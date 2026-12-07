@@ -1,0 +1,83 @@
+name: UC-088 one fiscal recipient per payment (no DB)
+
+on:
+  pull_request:
+    paths:
+      - 'sif/src/Service/SharedPaymentFiscalRecipientScopePolicy.php'
+      - 'sif/src/Http/RecipientScopedCheckoutEndpoint.php'
+      - 'sif/src/Service/RecipientScopedPaymentRuntimePolicy.php'
+      - 'sif/config/load-runtime-secrets.php'
+      - 'sif/tests/run-uc088-recipient-runtime-bootstrap-no-db.php'
+      - 'sif/src/Service/SharedPaymentFractionIngressBoundary.php'
+      - 'sif/src/Service/PackRecipientScopedPaymentConsentPolicy.php'
+      - 'sif/tests/run-uc088-scoped-consent-ingress-isolation-static.cjs'
+      - 'sif/config/pay-domain-deployment.json'
+      - 'sif/src/Repository/SharedPaymentFirstUnbilledScopeRepository.php'
+      - 'sif/src/Repository/PackRecipientLockedUnbilledScopeRepository.php'
+      - 'sif/src/Service/PackRecipientPaymentSlicePlanner.php'
+      - 'sif/tests/run-uc088-first-unbilled-locked-scope-fakepdo.php'
+      - 'sif/tests/run-uc088-fraction-ingress-no-db.php'
+      - 'sif/src/Service/RedsysPackPaymentIntentService.php'
+      - 'sif/src/Service/RedsysGroupPaymentIntentService.php'
+      - 'sif/src/Service/PackBillingConfirmationPolicy.php'
+      - 'sif/src/Service/GroupBillingConfirmationPolicy.php'
+      - 'sif/src/Service/SharedSingleRecipientWorkerBoundary.php'
+      - 'sif/tests/run-uc088-worker-single-recipient-boundary-no-db.php'
+      - 'sif/tests/run-uc088-single-recipient-payment-fraction-no-db.php'
+      - 'sif/tests/run-uc088-obsolete-one-charge-guard-wiring-static.php'
+      - 'sif/src/Repository/PackMultiRecipientLockedCoverageRepository.php'
+      - 'sif/src/Exception/SifException.php'
+      - 'sif/src/autoload.php'
+      - '.github/workflows/uc088-single-recipient-payment-fraction-no-db.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  single-payment-fiscal-scope:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          coverage: none
+      - name: Exact single-recipient scope syntax
+        run: |
+          php -l sif/src/Service/SharedPaymentFiscalRecipientScopePolicy.php
+          php -l sif/src/Http/RecipientScopedCheckoutEndpoint.php
+          php -l sif/src/Service/RecipientScopedPaymentRuntimePolicy.php
+          php -l sif/tests/run-uc088-recipient-runtime-bootstrap-no-db.php
+          php -l sif/src/Repository/SharedPaymentFirstUnbilledScopeRepository.php
+          php -l sif/src/Repository/PackRecipientLockedUnbilledScopeRepository.php
+          php -l sif/src/Service/PackRecipientPaymentSlicePlanner.php
+          php -l sif/tests/run-uc088-first-unbilled-locked-scope-fakepdo.php
+          php -l sif/src/Service/SharedPaymentFractionIngressBoundary.php
+          php -l sif/tests/run-uc088-fraction-ingress-no-db.php
+          php -l sif/src/Service/RedsysPackPaymentIntentService.php
+          php -l sif/src/Service/RedsysGroupPaymentIntentService.php
+          php -l sif/src/Service/PackBillingConfirmationPolicy.php
+          php -l sif/src/Service/GroupBillingConfirmationPolicy.php
+          php -l sif/src/Service/SharedSingleRecipientWorkerBoundary.php
+          php -l sif/tests/run-uc088-worker-single-recipient-boundary-no-db.php
+          php -l sif/tests/run-uc088-single-recipient-payment-fraction-no-db.php
+          php -l sif/tests/run-uc088-obsolete-one-charge-guard-wiring-static.php
+          php -l sif/src/Repository/PackMultiRecipientLockedCoverageRepository.php
+      - name: UC-088 native API reads trusted private runtime before feature gate (no DB)
+        run: php sif/tests/run-uc088-recipient-runtime-bootstrap-no-db.php
+      - name: UC-088 pure selected consent never bypasses bank ingress
+        run: |
+          node --check sif/tests/run-uc088-scoped-consent-ingress-isolation-static.cjs
+          node sif/tests/run-uc088-scoped-consent-ingress-isolation-static.cjs
+      - name: UC-088 reject silently ignored scope before bank intent (pure/static)
+        run: php sif/tests/run-uc088-fraction-ingress-no-db.php
+      - name: Existing frozen intents reject ignored partial fiscal selections
+        run: php sif/tests/run-uc088-worker-single-recipient-boundary-no-db.php
+      - name: UC-088 first unbilled per-enrollment SIF ownership under fake PDO
+        run: php sif/tests/run-uc088-first-unbilled-locked-scope-fakepdo.php
+      - name: UC-088 approved rule: one payment per fiscal recipient (pure)
+        run: php sif/tests/run-uc088-single-recipient-payment-fraction-no-db.php
+      - name: Old multi-recipient CHARGE plan must remain fail-closed
+        run: php sif/tests/run-uc088-obsolete-one-charge-guard-wiring-static.php

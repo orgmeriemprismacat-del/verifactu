@@ -164,7 +164,8 @@ final class ManualRefundServiceTest
             1,
             (int) $db->query(
                 "SELECT COUNT(*) FROM payment_external_receipt_claim
-                 WHERE RECEIPT_KEY = 'BANK_REF|EXT-RETURN-42'"
+                 WHERE RECEIPT_KEY = 'BANK_REFERENCE|EXT-RETURN-42'
+                   AND UUID_PAYMENT = " . $db->quote($first['uuid_payment'])
             )->fetchColumn()
         );
     }

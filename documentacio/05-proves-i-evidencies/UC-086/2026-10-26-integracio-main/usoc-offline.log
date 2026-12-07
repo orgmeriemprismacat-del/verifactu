@@ -1,0 +1,67 @@
+UC013 fiscal capabilities: 13 PASS / 0 FAIL; no database or fiscal approval
+UC-013 course-change exact input: 70 passed, 0 failed
+[PASS] testParsesAndFormatsExactCentsWithoutFloatArithmetic
+[PASS] testRejectsMoreThanTwoDecimalsScientificNotationAndMalformedValues
+UC-013 DecimalAmount no-DB: 2 passed, 0 failed
+[PASS] Prisma\Sif\Tests\Unit\UsocEntityInvoiceInputBoundaryTest::testExactMoneyAcceptedWithoutRounding
+[PASS] Prisma\Sif\Tests\Unit\UsocEntityInvoiceInputBoundaryTest::testSubcentAndExponentMoneyRejected
+[PASS] Prisma\Sif\Tests\Unit\UsocEntityInvoiceInputBoundaryTest::testFloatAndNonScalarMoneyRejected
+[PASS] Prisma\Sif\Tests\Unit\UsocEntityInvoiceInputBoundaryTest::testExistingPositiveShareRequirementPreserved
+[PASS] Prisma\Sif\Tests\Unit\UsocEntityInvoiceInputBoundaryTest::testExactPositiveIdentifiersAccepted
+[PASS] Prisma\Sif\Tests\Unit\UsocEntityInvoiceInputBoundaryTest::testLossyIdentifiersRejected
+[PASS] Prisma\Sif\Tests\Unit\UsocEntityInvoiceInputBoundaryTest::testNonPositiveAndNonScalarIdentifiersRejected
+[PASS] Prisma\Sif\Tests\Unit\UsocEntityInvoiceInputBoundaryTest::testBothMoneyInputsFailBeforeAnyRepositoryAccess
+[PASS] Prisma\Sif\Tests\Unit\UsocEntityInvoiceInputBoundaryTest::testBothIdentifiersFailBeforeAnyRepositoryAccess
+[PASS] Prisma\Sif\Tests\Unit\UsocEntityInvoiceInputBoundaryTest::testMissingBillingStillFailsBeforeAnyRepositoryAccess
+[PASS] Prisma\Sif\Tests\Unit\UsocFinancingCaseExactReplayTest::testStudentSubcentReplayRejected
+[PASS] Prisma\Sif\Tests\Unit\UsocFinancingCaseExactReplayTest::testEntitySubcentReplayRejected
+[PASS] Prisma\Sif\Tests\Unit\UsocFinancingCaseExactReplayTest::testExtraDecimalZeroAndExponentReplayRejected
+[PASS] Prisma\Sif\Tests\Unit\UsocFinancingCaseExactReplayTest::testMalformedFrozenAmountsRejected
+[PASS] Prisma\Sif\Tests\Unit\UsocFinancingCaseExactReplayTest::testExactEquivalentAmountsAccepted
+[PASS] Prisma\Sif\Tests\Unit\UsocFinancingCaseExactReplayTest::testStudentInvoiceIdentityStillProtected
+[PASS] Prisma\Sif\Tests\Unit\UsocFinancingCaseExactReplayTest::testSameEntityReplayPreservesPaymentReviewAndCorrelation
+[PASS] Prisma\Sif\Tests\Unit\UsocFinancingCaseExactReplayTest::testStudentReplayRejectsChangedAmountWithoutWrites
+[PASS] Prisma\Sif\Tests\Unit\UsocFinancingCaseExactReplayTest::testEntityReplayRejectsChangedAmountWithoutWrites
+[PASS] Prisma\Sif\Tests\Unit\DecimalAmountTest::testParsesAndFormatsExactCentsWithoutFloatArithmetic
+[PASS] Prisma\Sif\Tests\Unit\DecimalAmountTest::testRejectsMoreThanTwoDecimalsScientificNotationAndMalformedValues
+21 passed, 0 failed
+UC-013 payment/CLI input: 23 passed, 0 failed
+[PASS] testExplicitCancellationRoleAllowsNoRefundExecution
+[PASS] testGenericUsocManagementRoleCannotExecuteCancellation
+[PASS] testCancellationDisabledByDefaultEvenForWriteRole
+[PASS] testRefundRequiresIndependentFlagAndRole
+[PASS] testBothSpecificRolesAllowRefundWithoutFiscalRole
+[PASS] testMissingPayerDecisionIsRejected
+[PASS] testMalformedEconomicActionFailsClosed
+UC-013 cancellation/refund authorization: 7 passed, 0 failed
+UC013 declared PAY package: 60 USOC classes, two factory modes and nine missing-file controls PASS; 1519 total assertions; source-only, no deployment authorization
+[PASS] I student
+[PASS] I entity
+[PASS] S signed delta denied
+[PASS] S lowercase denied
+[PASS] unknown mode
+[PASS] empty mode
+[PASS] missing reason
+[PASS] one decimal exact normalization
+[PASS] overprecision fiscal delta rejected
+[PASS] fiscal scientific notation rejected
+[PASS] fiscal zero rejected
+[PASS] fiscal overflow rejected
+[PASS] fiscal floating input rejected
+[PASS] overprecision refund rejected
+[PASS] refund negative rejected
+[PASS] missing fiscal cause
+[PASS] missing UC074 approval UUID
+[PASS] invalid UC074 approval UUID
+[PASS] approval cannot authorize deferred decision
+[PASS] no fiscal effect
+[PASS] deferred
+[PASS] unknown fiscal action
+UC-013 USOC S/I request guard: 22 passed, 0 failed
+PASS: source identity invalid
+PASS: nested transaction refused
+PASS: busy source lock refused
+PASS: unknown lock result refused
+PASS: claim released when preparation absent
+PASS: durable interrupted marker blocks replay before fiscal services
+UC013 claim boundary: 6 PASS / 0 FAIL; PDO fixtures, no fiscal execution

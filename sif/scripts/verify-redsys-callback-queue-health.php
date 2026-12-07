@@ -1,39 +1,41 @@
 <?php
 
-require dirname(__DIR__) . '/src/autoload.php';
-
 use Prisma\Sif\Database\ConnectionFactory;
+use Prisma\Sif\Service\RedsysCallbackQueueClock;
 
 if (PHP_SAPI !== 'cli') {
     fwrite(STDERR, "This script can only run from CLI.\n");
     exit(1);
 }
 
-$config = require dirname(__DIR__) . '/config/sif.php';
 $staleAfterMinutes = 15;
+$seenOption = false;
+$usage = "Usage: php sif/scripts/verify-redsys-callback-queue-health.php "
+    . "[--stale-after-minutes=15]\n";
 
 foreach (array_slice($argv, 1) as $argument) {
-    if (str_starts_with((string) $argument, '--stale-after-minutes=')) {
-        $staleAfterMinutes = (int) substr(
-            (string) $argument,
-            strlen('--stale-after-minutes=')
-        );
+    if ($seenOption || !str_starts_with($argument, '--stale-after-minutes=')) {
+        fwrite(STDERR, $usage);
+        exit(1);
     }
-}
 
-if ($staleAfterMinutes < 1 || $staleAfterMinutes > 1440) {
-    fwrite(
-        STDERR,
-        "Usage: php sif/scripts/verify-redsys-callback-queue-health.php "
-        . "[--stale-after-minutes=15]\n"
-    );
-    exit(1);
+    $rawMinutes = substr($argument, strlen('--stale-after-minutes='));
+    // Reject silent integer casts (15junk, 1.5, +15), leading zeros and overflow.
+    if (preg_match('/^[1-9][0-9]{0,3}$/D', $rawMinutes) !== 1
+        || (int) $rawMinutes > 1440
+    ) {
+        fwrite(STDERR, $usage);
+        exit(1);
+    }
+
+    $staleAfterMinutes = (int) $rawMinutes;
+    $seenOption = true;
 }
 
 $result = [
     'ok' => false,
     'read_only' => true,
-    'environment' => (string) ($config['env'] ?? 'local'),
+    'environment' => null,
     'stale_after_minutes' => $staleAfterMinutes,
     'status_counts' => [],
     'due_backlog' => 0,
@@ -45,6 +47,10 @@ $result = [
 ];
 
 try {
+    // Both bootstrap and private configuration may throw; never print their messages.
+    require dirname(__DIR__) . '/src/autoload.php';
+    $config = require dirname(__DIR__) . '/config/sif.php';
+    $result['environment'] = (string) ($config['env'] ?? 'local');
     $db = ConnectionFactory::make($config);
 
     $stmt = $db->query(
@@ -57,7 +63,8 @@ try {
         $result['status_counts'][(string) $row['STATUS']] = (int) $row['TOTAL'];
     }
 
-    $now = new \DateTimeImmutable();
+    // All callback queue DATETIME fields use the SIF MySQL session wall clock.
+    $now = RedsysCallbackQueueClock::now($db);
     $staleThreshold = $now->modify("-{$staleAfterMinutes} minutes")
         ->format('Y-m-d H:i:s');
 

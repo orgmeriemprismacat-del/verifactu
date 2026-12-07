@@ -25,6 +25,20 @@ final class PayWebRouterTest
         }
     }
 
+    public function testOriginalPackAndPaymentHashPathsAreRoutedWithoutChangingToken(): void
+    {
+        $cases = [
+            ['/packs/confirmacio/v2.Example-_123', 'pagina_confirmacio_grup_automatic.php', 'v2.Example-_123'],
+            ['/pagaments/synthetic+Base64/withSlash==', 'pagina_pagament_grup_automatic.php', 'synthetic+Base64/withSlash=='],
+        ];
+        foreach ($cases as [$path, $file, $token]) {
+            $result = $this->router()->resolve($path, 'GET');
+            Assert::same(200, $result['status']);
+            Assert::same($file, $result['file']);
+            Assert::same($token, $result['key']);
+        }
+    }
+
     public function testPostBodyIsNotMappedIntoQueryStringOrRedirected(): void
     {
         $routes = require dirname(__DIR__, 2) . '/config/pay-web-routes.php';
@@ -76,10 +90,11 @@ final class PayWebRouterTest
     {
         $routes = require dirname(__DIR__, 2) . '/config/pay-web-routes.php';
         $root = dirname(__DIR__, 3) . '/web/';
+        require_once dirname(__DIR__, 2) . '/src/Service/PayCheckoutIncludeAudit.php';
         foreach (['pages', 'post', 'callbacks', 'returns', 'ajax', 'scripts'] as $group) {
             foreach ($routes[$group] as $file) {
                 $prefix = ['ajax' => 'ajax/', 'scripts' => 'js1619773569/'][$group] ?? '';
-                if (!is_file($root . $prefix . $file)) Assert::fail('Missing PAY runtime file: ' . $prefix . $file);
+                if (!is_file(\Prisma\Sif\Service\PayCheckoutIncludeAudit::sourcePath(rtrim($root, '/'), $prefix . $file))) Assert::fail('Missing PAY runtime file: ' . $prefix . $file);
             }
         }
     }

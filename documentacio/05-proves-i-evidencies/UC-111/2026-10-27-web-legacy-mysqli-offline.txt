@@ -1,0 +1,44 @@
+UC-111 A111-03 — WEB legacy Secretary mysqli boundaries
+Date: 2026-10-27 (Europe/Madrid)
+Owner: PR #1109 (OPEN/DRAFT, NO GO)
+Environment: audit container PHP 8.4.24 CLI, php -n; NO real DB/network/SMTP.
+
+Verified Git exact source blobs:
+intranet/LegacyNoviceDecisionWriter.php -> 57e2d1f7aee2925ce0fa276d0862af4f66c9121d
+intranet/LegacyNoviceValidationLookup.php -> 67b41c56dd51305a1ef1c43d87246d6828f198c4
+intranet/tests/uc111-legacy-validation-lookup-runtime-test.php -> 5ec6c6aa6432864ee1d40ed4d46d9c9dec5c92b6
+Published extended writer fixture:
+intranet/tests/uc111-legacy-decision-writer-runtime-test.php -> 0826e89e3a61447ad04c332282ff560a25f1978a
+
+Source Git blob verification: git hash-object against local copies matched all
+three files run (writer source, lookup source, lookup test).
+php -n -l intranet/LegacyNoviceDecisionWriter.php -> No syntax errors detected
+php -n -l intranet/LegacyNoviceValidationLookup.php -> No syntax errors detected
+php -n -l intranet/tests/uc111-legacy-validation-lookup-runtime-test.php -> No syntax errors detected
+
+Executed a local, isolated fake mysqli control-flow fixture against the actual
+writer source (fixture itself was NOT committed):
+UC111 real writer source, local silent mysqli fault fixture: 52 PASS / 0 FAIL
+Cases: pending -> approve/deny, same decision reused, conflicting decision
+rejected; prepare/bind/execute/store/bind_result/fetch failures; commit failure;
+statement closure and rollback. No real DB transaction verified.
+
+Negative baseline experiment with same local fixture and exact old writer blob
+4d545b38b5059abc92149b08139acb8036d2d98b:
+  Fatal error: LogicException: silent driver failure accepted: bind_select
+  Process exit 255 (expected regression reproduction).
+
+Executed the published lookup test with the exact published source files:
+php -n intranet/tests/uc111-legacy-validation-lookup-runtime-test.php
+  UC111 real legacy status lookup with fake WEB mysqli: 23 PASS / 0 FAIL; no DB.
+Temporary fake private config created under the system temp directory by the
+test, then cleaned in finally. No real credentials involved.
+
+The consolidated suite scripts now include the new published lookup runner:
+sif/tests/run-uc111-consolidated-offline.sh
+sif/tests/run-uc111-secretary-safe-pure.sh
+
+NOT EXECUTED: published full writer fixture independently on this HEAD;
+full consolidated suite on this HEAD; GitHub CI steps; MySQL real; concurrent
+connections; signed HTTP; SMTP; grants; DDL; migration; deployment.
+Secretary HTTP remains 503 unconditionally; operational flags OFF.

@@ -1,0 +1,18 @@
+[PASS] local preview with explicit type
+[PASS] local opt-in issue
+[PASS] issue without opt-in (rejected as expected)
+[PASS] production issue even with opt-in (rejected as expected)
+[PASS] production alias PROD (rejected as expected)
+[PASS] preproduction issue (rejected as expected)
+[PASS] preview disabled in PRE (rejected as expected)
+[PASS] missing explicit type (rejected as expected)
+[PASS] R2 excluded (rejected as expected)
+[PASS] R5 excluded (rejected as expected)
+[PASS] no unique reference (rejected as expected)
+[PASS] negative substitution final (rejected as expected)
+[PASS] zero substitution final (rejected as expected)
+[PASS] positive substitution final
+[PASS] unapproved direct AEAT tree (rejected as expected)
+[PASS] preview script enforces policy before connecting to SIF
+[PASS] process script enforces policy before connecting to SIF
+UC-005 legacy CLI safety: 17 passed, 0 failed

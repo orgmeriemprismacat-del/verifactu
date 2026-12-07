@@ -1,0 +1,43 @@
+{
+  "uc": "UC-088 / UC-087",
+  "timestamp": "2026-10-21",
+  "main_base": "8ad7eadac467e089cb1e672b240563f391288cc5",
+  "source_owner_pr": 856,
+  "source_blobs": {
+    "guard": "sif/src/Service/PackRecipientCommercialPartyMutationGuard.php@470bcd6ec91539370a7a4bedc7df43951a0a4e10",
+    "php_runner": "sif/tests/run-uc088-pack-recipient-binding-mutation-guard-no-db.php@b07ed058d17445b8952f494260c7a01a82c9adb1",
+    "static_runner": "sif/tests/run-uc088-binding-mutation-guard-static.cjs@0797f0a56f38b847fc88990cb717896d038a040c"
+  },
+  "static_execution": {
+    "passed": 19,
+    "total": 19,
+    "failed": 0,
+    "execution": "Exact source JS test under isolated V8, fs/path/assert backed by current GitHub owner blobs. No native PHP or Node."
+  },
+  "php_native": {
+    "status": "NOT EXECUTED",
+    "note": "Pure synthetic regression runner prepared; full checkout unavailable to current tools"
+  },
+  "database_e2e": {
+    "status": "NOT EXECUTED",
+    "note": "No MySQL, Redis/Redsys, HTTP/HMAC, AEAT or hosting invoked"
+  },
+  "assurances": [
+    "check complete operation membership under caller-supplied locked projection",
+    "reject double/fraudulent participant assignment",
+    "detect stored fiscal party/hash conflict and partial idempotency",
+    "preserve immutable commercial net vs partial receipt allocation",
+    "reject materialized bank/invoice operation by state",
+    "no SQL, no payment, no AEAT, no authorization proof"
+  ],
+  "not_assured": [
+    "caller truly held SIF locks",
+    "legal fiscal recipient entitlement",
+    "commercial party writer safe to activate",
+    "second installment ledger and refunds",
+    "bank intents with separate DS_ORDER and UUID_PAYMENT",
+    "race/deadlock/DB constraints"
+  ],
+  "writer_status": "PackRecipientCommercialPartyWriter exists only in #856 with unconditional conflict before DB; not included in selective PR.",
+  "activation": "No flags changed, no deployment, no schema or real data writes."
+}

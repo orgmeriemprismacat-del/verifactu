@@ -1,0 +1,35 @@
+/* Fitxa de perfil històrica, dins del shell autenticat actual. */
+#content-page .prisma-profile-card.card {margin:3rem 0 1rem;min-height:610px;overflow:visible}
+#content-page .prisma-profile-card>.card-header {margin:-35px 22px 18px;padding:10px;color:#fff;background:linear-gradient(60deg,var(--blauPrisma,#496baa),var(--blauFosc2,#22488c));border-radius:3px;box-shadow:0 4px 20px rgba(0,0,0,.13);text-align:center}
+#content-page .prisma-profile-card>.card-header h1 {margin:0;padding:14px 0;color:#fff;font-size:1rem;font-weight:700;text-transform:uppercase}
+#content-page .prisma-profile-card>.card-body {padding:1.25rem clamp(1rem,4vw,3.4rem) 2.8rem;text-align:left}
+#content-page .prisma-profile-card>.card-body p {text-align:inherit}
+#content-page .prisma-profile-photo {display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;margin:4px auto 1.5rem}
+#content-page .prisma-profile-photo .profile-avatar-large {display:flex;align-items:center;justify-content:center;width:210px;min-width:210px;height:210px;margin:0;border-radius:50%;border:3px solid #fff;object-fit:cover;background:#e0e8f4;font-size:4.5rem;box-shadow:0 0 0 1px rgba(73,107,170,.08)}
+#content-page .prisma-profile-photo .change-pass {padding:.6rem 1.35rem;border:0;border-radius:3px;background:var(--blauPrisma,#496baa);color:#fff;font-size:.9rem;font-weight:600;text-transform:uppercase;cursor:not-allowed;opacity:.7;box-shadow:0 5px 16px rgba(40,70,110,.2)}
+#content-page .prisma-profile-fields {max-width:1100px;margin:0 auto}
+#content-page .prisma-profile-fields h2 {margin:1.6rem 0 1.1rem;text-align:center;font-size:1rem;font-weight:700;color:var(--blauPrisma,#496baa)}
+#content-page .prisma-profile-fields dl {margin:0}
+#content-page .prisma-profile-fields dl>div {display:grid;grid-template-columns:minmax(110px,21%) minmax(0,1fr);align-items:center;gap:12px}
+#content-page .prisma-profile-fields dt {padding:.55rem 0;color:#626262;font-size:.83rem;font-weight:400;text-align:right}
+#content-page .prisma-profile-fields dd {min-width:0;padding:.6rem .1rem;margin:0;border-bottom:1px solid #d3d3d3;text-align:left;overflow-wrap:anywhere}
+#content-page .prisma-profile-roles {display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:.45rem;padding:.4rem 0 1.2rem}
+#content-page .prisma-profile-roles .rols {display:inline-block;width:auto;margin:0;padding:.48rem .65rem;border-radius:5px;font-size:.85rem;font-weight:600;color:var(--darkGray1,#495057);background:var(--lightGray2,#eee);text-align:center}
+#content-page .prisma-profile-roles .rol-1 {background:var(--lightPurple4,#d5c4ff)}
+#content-page .prisma-profile-roles .rol-2 {background:var(--lightBlue3,#c4e6ff)}
+#content-page .prisma-profile-roles .rol-3 {background:var(--lightGreen4,#97e1d3)}
+#content-page .prisma-profile-roles .rol-4 {background:var(--lightYellow1,#fdf4b9)}
+#content-page .prisma-profile-roles .rol-5 {background:var(--lightGreen3,#d6fbdb)}
+#content-page .prisma-profile-roles .rol-6 {background:var(--lightRose1,#ffcce8)}
+#content-page .prisma-profile-roles .rol-7 {background:var(--lightRed4,#ffc6d1)}
+#content-page .prisma-profile-roles .rol-8 {background:var(--lightPurple2,#eed7f9)}
+/* Rol tècnic SUPERADMIN (ID de catàleg 78): mateixa pastilla, color propi. */
+#content-page .prisma-profile-roles .rol-78 {background:#bce6dc;color:#1f554c}
+#content-page .prisma-profile-empty {color:#606b80;font-style:italic}
+@media(max-width:650px) {
+  #content-page .prisma-profile-card.card {min-height:0;margin-top:3rem}
+  #content-page .prisma-profile-card>.card-header {margin-left:10px;margin-right:10px}
+  #content-page .prisma-profile-photo .profile-avatar-large {width:160px;min-width:160px;height:160px}
+  #content-page .prisma-profile-fields dl>div {grid-template-columns:1fr;gap:0;margin-bottom:12px}
+  #content-page .prisma-profile-fields dt {text-align:left;padding:.4rem 0 0}
+}

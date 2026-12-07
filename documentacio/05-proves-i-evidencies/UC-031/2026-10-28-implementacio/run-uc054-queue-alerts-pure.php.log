@@ -1,0 +1,76 @@
+[PASS] UC054 stale_default_unset
+[PASS] UC054 stale_minimum_60
+[PASS] UC054 stale_explicit_900
+[PASS] UC054 stale_padded_60
+[PASS] UC054 stale_1_rejected
+[PASS] UC054 stale_59_rejected
+[PASS] UC054 stale_0_rejected
+[PASS] UC054 stale_empty_rejected
+[PASS] UC054 stale_bad_rejected
+[PASS] UC054 stale_overflow_rejected
+[PASS] UC054 threshold_default_unset
+[PASS] UC054 threshold_explicit
+[PASS] UC054 threshold_zero_padded
+[PASS] UC054 threshold_explicit_zero rejected
+[PASS] UC054 threshold_negative rejected
+[PASS] UC054 threshold_empty rejected
+[PASS] UC054 threshold_decimal rejected
+[PASS] UC054 threshold_overflow rejected
+[PASS] UC054 threshold_non_numeric rejected
+[PASS] UC054 queue alerts historical_rejections_with_verified_corrections
+[PASS] UC054 queue alerts one_unresolved_rejection_still_alerts
+[PASS] UC054 queue alerts resolution_decimal_strings
+[PASS] UC054 queue alerts changed_head_overrides_resolved_aggregate
+[PASS] UC054 queue alerts correction_resolution_does_not_clear_hold
+[PASS] UC054 queue alerts empty
+[PASS] UC054 queue alerts review_even_without_due
+[PASS] UC054 queue alerts all_alerts
+[PASS] UC054 queue alerts configurable_threshold
+[PASS] UC054 queue alerts pdo_decimal_strings
+[PASS] UC054 queue alerts padded_decimal_strings
+[PASS] UC054 queue alerts review_head_after_counts_read
+[PASS] UC054 queue alerts dead_letter_head_default_threshold
+[PASS] UC054 queue alerts dead_letter_head_blocks_even_below_threshold
+[PASS] UC054 queue alerts dead_letter_head_and_count_below_threshold
+[PASS] UC054 queue alerts dead_letter_head_at_threshold_uses_existing_alert
+[PASS] UC054 queue alerts processing_head_without_stale_lock
+[PASS] UC054 queue alerts pending_head_exhausted_even_without_due
+[PASS] UC054 queue alerts retry_head_exhausted
+[PASS] UC054 queue alerts pending_head_below_budget
+[PASS] UC054 queue alerts retry_head_below_custom_budget
+[PASS] UC054 queue alerts retry_head_at_custom_budget
+[PASS] UC054 queue alerts pending_head_at_one_attempt_budget
+[PASS] UC054 queue alerts processing_head_at_budget_not_exhaustion_alert
+[PASS] UC054 queue alerts durable_flow_control_hold
+[PASS] UC054 queue alerts flow_hold_with_review
+[PASS] UC054 partial_resolution_projection rejected
+[PASS] UC054 partial_unresolved_projection rejected
+[PASS] UC054 negative_resolution_counter rejected
+[PASS] UC054 boolean_resolution_counter rejected
+[PASS] UC054 overflow_resolution_counter rejected
+[PASS] UC054 more_resolved_than_history rejected
+[PASS] UC054 resolution_sum_mismatch rejected
+[PASS] UC054 counts_not_array rejected
+[PASS] UC054 invalid_due_threshold rejected
+[PASS] UC054 invalid_zero_attempt_budget rejected
+[PASS] UC054 invalid_negative_attempt_budget rejected
+[PASS] UC054 invalid_negative_dead_letter_threshold rejected
+[PASS] UC054 missing_pending_count rejected
+[PASS] UC054 missing_review_count rejected
+[PASS] UC054 unknown_queue_status rejected
+[PASS] UC054 negative_review_count rejected
+[PASS] UC054 invalid_processing_count rejected
+[PASS] UC054 boolean_sent_count rejected
+[PASS] UC054 overflow_pending_count rejected
+[PASS] UC054 missing_due rejected
+[PASS] UC054 negative_stale_locks rejected
+[PASS] UC054 boolean_due rejected
+[PASS] UC054 overflow_due rejected
+[PASS] UC054 missing_head rejected
+[PASS] UC054 head_not_array rejected
+[PASS] UC054 sent_cannot_be_queue_head rejected
+[PASS] UC054 negative_head_attempts rejected
+[PASS] UC054 invalid_head_locked_at rejected
+[PASS] UC054 head_missing_queue_id rejected
+[PASS] UC054 missing_flow_control rejected
+[PASS] UC054 flow_control_not_boolean rejected

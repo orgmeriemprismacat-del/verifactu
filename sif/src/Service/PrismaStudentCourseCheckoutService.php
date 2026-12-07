@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Prisma\Sif\Service;
 
+use Prisma\Sif\Database\CommercialOperationPartyDocumentCapacityGuard;
 use Prisma\Sif\Domain\PrismaStudentDiscountPolicy;
 use Prisma\Sif\Domain\UuidGenerator;
 use Prisma\Sif\Exception\SifException;
@@ -14,6 +15,7 @@ use Prisma\Sif\Repository\DiscountValidationRepository;
 use Prisma\Sif\Repository\EnrollmentPaymentFlowLockRepository;
 use Prisma\Sif\Repository\InvoiceBeforePaymentCoverageRepository;
 
+use Prisma\Sif\Repository\LegacyCourseSnapshotRepository;
 use Prisma\Sif\Repository\LegacyPrismaStudentHistoryRepository;
 use Prisma\Sif\Repository\OperationalEventRepository;
 use Prisma\Sif\Repository\RedsysPaymentIntentRepository;
@@ -74,13 +76,37 @@ final class PrismaStudentCourseCheckoutService
         }
 
         $enrollment = $this->enrollment($legacyDb, $enrollmentId);
-        $history = $this->history->findByDocument(
-            $legacyDb,
-            (string) $enrollment['DNI'],
-            $enrollmentId,
-            (string) $enrollment['DATA_INSC']
+        // Revalidate the WEB source for internal callers as well as PAY:
+        // a denied UC-019 AP enrollment cannot downgrade its rule version
+        // to the ordinary historic AP evaluator to bypass the frozen offer.
+        $documentaryRule=DocumentaryPrismaStudentDecisionPolicy::isDocumentaryRule($trustedPriceSnapshot['price_rule_version']??null);
+        $apRoute=$documentaryRule?'DOCUMENTARY_AP':UsocPrismaStudentCheckoutStatePolicy::resolve(
+            $enrollment, $trustedPriceSnapshot['price_rule_version'] ?? null
         );
-        $decision = $this->policy->evaluate($history);
+        if($documentaryRule){
+            $documentaryProof=(new DiscountEvidenceCheckoutProvenanceGuard())->verify($sifDb,$legacyDb,$enrollment);
+            $decision=DocumentaryPrismaStudentDecisionPolicy::fromProof($documentaryProof,$trustedPriceSnapshot,$enrollment);
+        }elseif ($apRoute === UsocPrismaStudentCheckoutStatePolicy::DENIED_USOC) {
+            // UC-019 reclassification: eligibility and price were frozen at
+            // the secretary DENIAL decision, not at the older DATA_INSC.
+            // This proof is reread from WEB and SIF, never from browser claims.
+            $courseContext = (new LegacyCourseSnapshotRepository())
+                ->loadCourseContextByIdpag($legacyDb, (int) $enrollment['IDPAG']);
+            $denialProof = (new UsocDeniedOfferCheckoutProof())
+                ->load($sifDb, $legacyDb, $courseContext, 1);
+            $decision = UsocDeniedPrismaStudentDecisionPolicy::fromProof(
+                $denialProof, $trustedPriceSnapshot, $enrollment
+            );
+        } else {
+            // Normal Alumne PrisMa keeps the original enrollment-time policy.
+            $history = $this->history->findByDocument(
+                $legacyDb,
+                (string) $enrollment['DNI'],
+                $enrollmentId,
+                (string) $enrollment['DATA_INSC']
+            );
+            $decision = $this->policy->evaluate($history);
+        }
         if (($decision['eligible'] ?? false) !== true) {
             throw SifException::conflict('Enrollment is not eligible for Alumne PrisMa under the selected rule version.');
         }
@@ -100,9 +126,25 @@ final class PrismaStudentCourseCheckoutService
             && ($requestedCents !== $price['net_cents'] || $priorLegacyCents !== 0)) {
             throw SifException::conflict('Non-fractional Alumne PrisMa checkout cannot stage an installment');
         }
-        $dsOrder = trim((string) ($intentRequest['ds_order'] ?? ''));
-        if ($dsOrder === '') {
-            throw SifException::validation('Alumne PrisMa checkout requires immutable DS_ORDER');
+        if ($apRoute === UsocPrismaStudentCheckoutStatePolicy::DENIED_USOC) {
+            // A denied USOC route is a NEW bank entrypoint. Preserve exact
+            // DS_ORDER bytes for direct/internal callers as the PAY producer
+            // already does; the token/offer is never payment authorization.
+            $rawDsOrder = $intentRequest['ds_order'] ?? null;
+            if (!is_string($rawDsOrder) && !is_int($rawDsOrder)) {
+                throw SifException::validation('Denied USOC AP checkout requires exact DS_ORDER');
+            }
+            $dsOrder = (string) $rawDsOrder;
+            if (preg_match('/^[0-9]{4}[A-Za-z0-9]{0,8}$/D', $dsOrder) !== 1) {
+                throw SifException::validation('Denied USOC AP DS_ORDER has invalid bank format');
+            }
+        } else {
+            // Legacy UC-020 remains independently owned. Do not change its
+            // established internal-call contract as part of UC-019.
+            $dsOrder = trim((string) ($intentRequest['ds_order'] ?? ''));
+            if ($dsOrder === '') {
+                throw SifException::validation('Alumne PrisMa checkout requires immutable DS_ORDER');
+            }
         }
         $operationKey = 'UC020|ALUMNE_PRISMA|INSCRIPCIO:' . $enrollmentId;
         $validationKey = $operationKey . '|VALIDATION|' . (string) $decision['rule_version'];
@@ -112,6 +154,24 @@ final class PrismaStudentCourseCheckoutService
             // UC-020 must share the UC-021/Redsys mutex even when its own
             // commercial and legacy pricing checks use different tables.
             (new EnrollmentPaymentFlowLockRepository())->lockInscription($sifDb, $enrollmentId);
+            // UC-112 cross-channel recovery: a historical USOC or CURS order
+            // may be retired yet receive a late signed callback or CHARGE.
+            // Reuse the canonical five-source check while the enrollment lock
+            // is still held, including direct internal AP callers.
+            $this->intents->assertRetiredEnrollmentOrdersStillUnpaid(
+                $sifDb, (int) $enrollment['IDPAG'], $enrollmentId
+            );
+            // UC116 documentary denial may now be TIPUS_DESC=1; recheck
+            // its SIF and WEB provenance inside the AP/UC021 payment lock.
+            $lockedDocumentary=(new DiscountEvidenceCheckoutProvenanceGuard())->verify(
+                $sifDb, $legacyDb, $enrollment
+            );
+            if($documentaryRule){
+                DocumentaryPrismaStudentDecisionPolicy::fromProof($lockedDocumentary,$trustedPriceSnapshot,$enrollment);
+            }elseif(($lockedDocumentary['provenance']??null)==='UC020B_VERIFIED'
+                ||isset($lockedDocumentary['projection_sha256'])){
+                throw SifException::conflict('Documentary AP checkout cannot downgrade its reviewed price rule.');
+            }
             (new PaymentLinkSourceBlockGuard())->assertCourseLinkUsable(
                 $sifDb, $enrollmentId, (int) $enrollment['IDPAG']
             );
@@ -147,6 +207,18 @@ final class PrismaStudentCourseCheckoutService
             // notification: prevents concurrent oversubscription. The same
             // DS_ORDER is still accepted for the idempotent retry.
             $this->assertNoUnsettledIntent($sifDb, $enrollmentId, (int) $enrollment['IDPAG'], $dsOrder);
+            // When the same DS_ORDER is being retried, supply its immutable UUID
+            // for the narrow PENDING exception. All other CURS/USOC unnotified
+            // attempts must block before commercial staging or fiscal issuance.
+            $sameBankOrder = $this->intentRecords->findByDsOrder($sifDb, $dsOrder, true);
+            $sameIntentUuid = is_array($sameBankOrder)
+                && is_string($sameBankOrder['UUID_INTENT'] ?? null)
+                && $sameBankOrder['UUID_INTENT'] !== ''
+                ? $sameBankOrder['UUID_INTENT'] : null;
+            $this->intents->assertNoCompetingUnnotifiedCourseIntent(
+                $sifDb, (int) $enrollment['IDPAG'], $enrollmentId,
+                'CURS', $sameIntentUuid
+            );
 
             $linkedIntent = '';
             $createdOperation = false;
@@ -180,6 +252,10 @@ final class PrismaStudentCourseCheckoutService
                 }
             } else {
                 $createdOperation = true;
+                CommercialOperationPartyDocumentCapacityGuard::assertParticipantFits(
+                    $sifDb,
+                    (string) $enrollment['DNI']
+                );
                 $uuidOperation = $this->uuids->generate();
                 $this->operations->insert($sifDb, [
                     'uuid_operation' => $uuidOperation,
@@ -302,6 +378,63 @@ final class PrismaStudentCourseCheckoutService
                 ],
             ];
 
+            // UC-020 used to freeze only DATAI and NOM_CURS even though
+            // LegacyCourseSnapshotRepository read DATAF, HORES and ID_PREU.
+            // New PAY intents now freeze the complete edition. Legacy direct
+            // callers without these optional fields keep their old contract.
+            foreach ([
+                'course_end_date' => 'DATAF',
+                'course_hours' => 'HORES',
+                'course_price_id' => 'ID_PREU',
+            ] as $inputField => $frozenField) {
+                $value = $intentRequest[$inputField] ?? null;
+                if ($value === null) {
+                    continue;
+                }
+                if (!is_string($value) && !is_int($value)) {
+                    throw SifException::validation('Invalid trusted academic course field');
+                }
+                $snapshot['course'][$frozenField] = (string) $value;
+            }
+
+            // Enrollment state is part of the original campus wording. It
+            // comes from trusted WEB inscription context, not browser data.
+            $enrollmentState = $intentRequest['enrollment_state'] ?? null;
+            if ($enrollmentState !== null) {
+                if (!is_string($enrollmentState)
+                    || !in_array($enrollmentState, ['0', '1', 'M'], true)) {
+                    throw SifException::validation('Invalid frozen course enrollment state');
+                }
+                $snapshot['inscription']['INSC CURS'] = $enrollmentState;
+            }
+
+            // On a replay, the *existing* bank intent is immutable. Keep its
+            // historical key shape, without adding data to a signed record.
+            // Redesigned fields are frozen only on fresh DS_ORDER intents.
+            if (is_array($sameBankOrder)) {
+                $prior = json_decode((string) ($sameBankOrder['SNAPSHOT_JSON'] ?? ''), true);
+                if (is_array($prior) && is_array($prior['course'] ?? null)) {
+                    foreach (['DATAF', 'HORES', 'ID_PREU'] as $field) {
+                        if (!array_key_exists($field, $prior['course'])) {
+                            unset($snapshot['course'][$field]);
+                        }
+                    }
+                }
+                if (is_array($prior) && is_array($prior['inscription'] ?? null)
+                    && !array_key_exists('INSC CURS', $prior['inscription'])) {
+                    unset($snapshot['inscription']['INSC CURS']);
+                }
+            }
+
+            if ($documentaryRule) {
+                // Keep the already revalidated price lineage in the immutable
+                // CURS intent. Post-payment novice reconciliation must not
+                // recover this contract from a later mutable WEB amount.
+                $snapshot['documentary_price_projection'] = $lockedDocumentary;
+                $snapshot['inscription']['TIPUS_DESC'] = (int)$enrollment['TIPUS_DESC'];
+                $snapshot['inscription']['VALID_DESC'] = (int)$enrollment['VALID_DESC'];
+            }
+
             if (isset($intentRequest['confirmed_billing'])) {
                 if (!is_array($intentRequest['confirmed_billing'])
                     || !is_array($intentRequest['declared_payer'] ?? null)
@@ -395,36 +528,97 @@ final class PrismaStudentCourseCheckoutService
     private function assertNoUnsettledIntent(
         \PDO $db, int $enrollmentId, int $idpag, string $requestedDsOrder
     ): void {
-        $stmt = $db->prepare(
-            "SELECT i.DS_ORDER, i.IDPAG, n.STATUS AS NOTIFICATION_STATUS,
-                    n.ID AS NOTIFICATION_ID,
+        // PDO::ERRMODE_SILENT may return false without raising an exception.
+        // Never treat a failed bank-evidence read as an empty enrollment ledger.
+        try {
+            $stmt = $db->prepare(
+            "SELECT i.DS_ORDER, i.IDPAG, i.SOURCE_TYPE, i.STATUS AS INTENT_STATUS,
+                    n.STATUS AS NOTIFICATION_STATUS, n.ID AS NOTIFICATION_ID,
+                    n.SIGNATURE_VALID AS NOTIFICATION_SIGNATURE_VALID,
+                    n.IDPAG AS NOTIFICATION_IDPAG,
+                    r.UUID_INTENT AS VERIFIED_RETIRED_UUID,
                     (SELECT COUNT(*)
                        FROM payment_transaction p
                       WHERE p.DS_ORDER = i.DS_ORDER
+                        AND BINARY p.DS_ORDER = BINARY i.DS_ORDER
                         AND p.IDPAG = i.IDPAG
                         AND p.METODE = 'REDSYS'
                         AND p.ESTAT = 'CONFIRMED'
                         AND p.TIPUS_MOVIMENT = 'CHARGE') AS CONFIRMED_RECEIPTS
              FROM redsys_payment_intent i
-             LEFT JOIN redsys_notifications n ON n.DS_ORDER = i.DS_ORDER
-             WHERE i.SOURCE_TYPE = 'CURS' AND i.SOURCE_ID = ?
+             LEFT JOIN redsys_notifications n
+                    ON n.DS_ORDER = i.DS_ORDER
+                   AND BINARY n.DS_ORDER = BINARY i.DS_ORDER
+             LEFT JOIN redsys_verified_intent_retirement r ON r.UUID_INTENT = i.UUID_INTENT
+             WHERE i.SOURCE_TYPE IN ('CURS', 'USOC_ALUMNE') AND i.SOURCE_ID = ?
              ORDER BY i.DS_ORDER FOR UPDATE"
-        );
-        $stmt->execute([(string) $enrollmentId]);
-        foreach ($stmt->fetchAll(\PDO::FETCH_ASSOC) as $intent) {
+            );
+            if ($stmt === false || $stmt->execute([(string) $enrollmentId]) !== true) {
+                throw SifException::unavailable('Course bank ledger query did not complete');
+            }
+            $intents = $stmt->fetchAll(\PDO::FETCH_ASSOC);
+            if (!is_array($intents)) {
+                throw SifException::unavailable('Course bank ledger result is unavailable');
+            }
+        } catch (\PDOException $error) {
+            // No raw SQL/credentials in a public API error; the caller's
+            // transaction is rolled back before another DS_ORDER can exist.
+            throw SifException::unavailable('Course bank ledger cannot be verified');
+        }
+        foreach ($intents as $intent) {
             if ((int) $intent['IDPAG'] !== $idpag) {
                 throw SifException::conflict('Redsys intent IDPAG differs from enrollment');
             }
             $sameDsOrder = (string) $intent['DS_ORDER'] === $requestedDsOrder;
             $notificationId = $intent['NOTIFICATION_ID'] ?? null;
             $recorded = (int) $intent['CONFIRMED_RECEIPTS'];
+            $sourceType = (string) ($intent['SOURCE_TYPE'] ?? '');
+            // A verified-retired order was rechecked against the bank journal
+            // under the same enrollment lock above. A merely CANCELLED intent,
+            // or a previously notified USOC payment, is NOT clearance for AP.
+            if (($intent['INTENT_STATUS'] ?? null) === 'CANCELLED'
+                && is_string($intent['VERIFIED_RETIRED_UUID'] ?? null)
+                && $intent['VERIFIED_RETIRED_UUID'] !== ''
+                && $notificationId === null && $recorded === 0) {
+                continue;
+            }
+            // A recorded charge cannot authorize another AP checkout when
+            // the bank intent was quarantined in REVIEW. A cancelled intent
+            // without its immutable verified-retirement proof is equally
+            // unresolved, even if DS_ORDER matches an idempotent retry.
+            // Settled older fractions remain eligible only in PENDING with
+            // a validated notification and one confirmed SIF CHARGE.
+            if (($intent['INTENT_STATUS'] ?? null) !== 'PENDING') {
+                throw SifException::conflict(
+                    'Previous course bank intent is not payable; reconcile its terminal or review state'
+                );
+            }
+            if ($sourceType === 'USOC_ALUMNE') {
+                throw SifException::conflict(
+                    'Previous USOC bank operation requires reconciliation before Alumne PrisMa checkout'
+                );
+            }
+            if ($sourceType !== 'CURS') {
+                throw SifException::conflict('Unknown course bank origin requires reconciliation');
+            }
             if ($sameDsOrder && $notificationId === null && $recorded === 0) {
                 continue; // Idempotent retry of the same pending checkout.
             }
+            // A validated label alone is not proof of a signed bank receipt.
+            // Mirror the UC-063 status reader: a legacy signed callback may
+            // have NULL IDPAG; an explicit payer must be canonical and exact.
+            $notificationIdpag = $intent['NOTIFICATION_IDPAG'] ?? null;
+            $notificationPayerMatches = $notificationIdpag === null
+                || ((is_int($notificationIdpag) && $notificationIdpag > 0)
+                    || (is_string($notificationIdpag)
+                        && preg_match('/^[1-9][0-9]*$/D', $notificationIdpag) === 1))
+                    && (string) $notificationIdpag === (string) $idpag;
             if (!$sameDsOrder && $notificationId !== null
                 && (string) $intent['NOTIFICATION_STATUS'] === 'VALIDATED'
+                && in_array($intent['NOTIFICATION_SIGNATURE_VALID'] ?? null, [1, '1', true], true)
+                && $notificationPayerMatches
                 && $recorded === 1) {
-                continue; // An earlier installment was settled in SIF.
+                continue; // Earlier signed installment settled in SIF.
             }
             throw SifException::conflict(
                 'Existing course bank intent is not reconciled; no new fiscal checkout allowed'
@@ -436,7 +630,8 @@ final class PrismaStudentCourseCheckoutService
     {
         $row = $this->one(
             $legacyDb,
-            'SELECT ID, IDPAG, ANY, MES, CURS, DATA_INSC, NOM, COGNOMS, DNI, A_PAGAR
+            'SELECT ID, IDPAG, `ANY`, MES, CURS, DATA_INSC, NOM, COGNOMS, DNI, A_PAGAR, PAGAMENT,
+                    TIPUS_DESC, VALID_DESC, USOC_PAYMENT_MODEL, ENTITAT
              FROM inscripcions WHERE ID = ?',
             [$enrollmentId]
         );

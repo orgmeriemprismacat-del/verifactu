@@ -1,0 +1,88 @@
+<?php
+declare(strict_types=1);
+
+require '/workspace/scratch/a9184ab7fcec/uc030/sif/tests/bootstrap.php';
+require '/workspace/scratch/a9184ab7fcec/uc030/sif/tests/Support/Uc030RejectedHeadFixture.php';
+
+use Prisma\Sif\Database\TransactionRunner;
+use Prisma\Sif\Aeat\SerialWorker;
+use Prisma\Sif\Service\{AeatRejectedHeadPolicy, AeatRejectedHeadReviewService, FiscalCorrectionCaseRuntime};
+
+$f = commonRecordFixture('ACCEPTED');
+$proposed = $f->core->handle($f->actor, commonRecordRequest($f, 'SUBSANACIO'));
+$executed = commonRecordConfirm($f, $proposed);
+commonRecordAssert($executed['state'] === 'COMPLETED', 'Real common UC031 case must complete');
+$record = $f->db->query('SELECT * FROM factura_registres ORDER BY ID DESC LIMIT 1')->fetch(PDO::FETCH_ASSOC);
+commonRecordAssert($record['TIPUS_REGISTRE'] === 'SUBSANACIO', 'Real UC031 writer must produce SUBSANACIO');
+$terminal = $f->db->setTerminal((int) $record['ID'], 'REJECTED');
+// The canonical UC031 fixture supplies anchored synthetic rejection evidence.
+// Clone only to use the existing UC030 MySQL-syntax/worker-lock SQLite adapter.
+$f->db = new Uc030RejectedHeadDatabase($f->db);
+$f->core = FiscalCorrectionCaseRuntime::make($f->db, $f->config);
+$f->actor['request_id'] = '10000000-0000-4000-8000-000000000004';
+$cancel = commonRecordRequest($f, 'ANULACIO');
+$cancel['operation_request_id'] = '20000000-0000-4000-8000-000000000004';
+$proposedCancel = $f->core->handle($f->actor, $cancel);
+commonRecordAssert($proposedCancel['state'] === 'PROPOSED', 'Existing UC074 classifier must propose cancellation');
+commonRecordAssert($proposedCancel['proposal']['display']['mode'] === 'RECHAZO_PREVIO', 'Existing policy must select RECHAZO_PREVIO');
+$createdCancel = commonRecordConfirm($f, $proposedCancel);
+commonRecordAssert($createdCancel['state'] === 'COMPLETED', 'Existing UC075 writer must execute the approved cancellation');
+$successor = $f->db->query('SELECT * FROM fiscal_queue ORDER BY ID DESC LIMIT 1')->fetch(PDO::FETCH_ASSOC);
+$payload = json_decode($successor['PAYLOAD_JSON'], true, 64, JSON_THROW_ON_ERROR);
+commonRecordAssert($payload['record_type'] === 'ANULACIO' && $payload['cancellation_mode'] === 'RECHAZO_PREVIO'
+    && $payload['previous_record']['tipus_registre'] === 'SUBSANACIO'
+    && $payload['previous_record']['estat_aeat'] === 'REJECTED', 'Canonical cancellation is bound to the rejected subsanation');
+echo "[PASS] Real UC031 producer creates an approved SUBSANACIO from the accepted ALTA\n";
+echo "[PASS] Canonical fixture anchors the SUBSANACIO rejection and preserves ALTA acceptance\n";
+echo "[PASS] Real UC074 classifier proposes ANULACIO/RECHAZO_PREVIO\n";
+echo "[PASS] Real UC075 writer creates the exact linked cancellation successor\n";
+echo json_encode(['head_queue_id' => $terminal['queue_id'], 'head_record_type' => 'SUBSANACIO',
+    'successor_queue_id' => (int) $successor['ID'], 'successor_record_type' => $payload['record_type'],
+    'mode' => $payload['cancellation_mode'], 'attempt_uuid' => $terminal['attempt_uuid']], JSON_THROW_ON_ERROR) . "\n";
+$policy = new AeatRejectedHeadPolicy(['enabled' => true, 'review_roles' => ['SYNTHETIC_STAFF']]);
+$context = ['source_environment' => 'test', 'submission_environment' => 'preproduction', 'release_id' => null];
+$review = new AeatRejectedHeadReviewService(new TransactionRunner($f->db), $policy, $context);
+$before = uc030FiscalSnapshot($f->db);
+try {
+    $discovery = $review->handle($f->actor, ['action' => 'discover']);
+    commonRecordAssert($discovery['state'] === 'READY_FOR_REVIEW', 'Discovery must reach an existing approved cancellation');
+    commonRecordAssert($before === uc030FiscalSnapshot($f->db), 'Discovery preserves all fiscal state');
+    echo "[PASS] UC030 discovery accepts this canonical predecessor without creating a subsanation\n";
+    $command = ['action' => 'confirm', 'head_queue_id' => $discovery['head_queue_id'],
+        'successor_queue_id' => $discovery['successor_queue_id'], 'attempt_uuid' => $discovery['attempt_uuid'],
+        'command_id' => '30000000-0000-4000-8000-000000000004',
+        'expected_fingerprint' => $discovery['proof_fingerprint'], 'confirmed' => true,
+        'reason' => 'Synthetic human review of the canonical cancellation after rejected subsanation.'];
+    $receipt = $review->handle($f->actor, $command);
+    commonRecordAssert($receipt['state'] === 'REVIEWED_FOR_CONTINUATION'
+        && $receipt['review']['predecessor']['record_type'] === 'SUBSANACIO', 'Explicit review binds the actual predecessor type');
+    echo "[PASS] Explicit UC030 confirmation records one receipt for the existing cancellation\n";
+    $headBefore = $f->db->query('SELECT * FROM fiscal_queue WHERE ID=' . $terminal['queue_id'])->fetch(PDO::FETCH_ASSOC);
+    $recordBefore = $f->db->query('SELECT * FROM factura_registres WHERE ID=' . $terminal['record_id'])->fetch(PDO::FETCH_ASSOC);
+    $transport = new Uc030AcceptedSyntheticTransport();
+    $worker = new SerialWorker($f->db, $transport, 3, 60, 3600, 'preproduction', null, $policy, $context);
+    $sent = $worker->runOnce();
+    commonRecordAssert(($sent['processed'] ?? false) === true && ($sent['aeat_status'] ?? null) === 'ACCEPTED'
+        && $transport->calls === 1 && $transport->orders === [$payload['fiscal_order']], 'Worker sends only the approved ANULACIO');
+    echo "[PASS] Canonical worker sends only the ANULACIO successor exactly once\n";
+    $status = $review->handle($f->actor, ['action' => 'status', 'head_queue_id' => $terminal['queue_id'],
+        'command_id' => $command['command_id']]);
+    $replay = $review->handle($f->actor, $command);
+    commonRecordAssert($status['receipt_event_uuid'] === $receipt['receipt_event_uuid']
+        && $replay['receipt_event_uuid'] === $receipt['receipt_event_uuid']
+        && $replay['idempotency_reused'] === true
+        && (int) $f->db->query("SELECT COUNT(*) FROM sif_audit_event WHERE ACTION='AEAT_REJECTED_HEAD_REVIEWED'")->fetchColumn() === 1,
+        'Status and exact replay recover the same receipt after worker progress');
+    echo "[PASS] Status and exact confirmation replay reuse the single receipt after delivery\n";
+    commonRecordAssert($headBefore === $f->db->query('SELECT * FROM fiscal_queue WHERE ID=' . $terminal['queue_id'])->fetch(PDO::FETCH_ASSOC)
+        && $recordBefore === $f->db->query('SELECT * FROM factura_registres WHERE ID=' . $terminal['record_id'])->fetch(PDO::FETCH_ASSOC)
+        && $worker->runOnce()['reason'] === 'EMPTY' && $transport->calls === 1,
+        'Rejected SUBSANACIO history remains immutable and cannot be resent');
+    echo "[PASS] Original rejected SUBSANACIO stays immutable and no duplicate transport occurs\n";
+    echo "9 PASS / 0 FAIL; no real AEAT, external DB or environment flags\n";
+} catch (Throwable $error) {
+    commonRecordAssert($before === uc030FiscalSnapshot($f->db), 'Refusal must leave fiscal state unchanged');
+    echo '[FAIL] Existing approved cancellation cannot reach UC030 review: ' . $error::class . ' '
+        . $error->getCode() . ' ' . $error->getMessage() . "\n";
+    exit(1);
+}

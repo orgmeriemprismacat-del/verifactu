@@ -1,0 +1,57 @@
+[
+  {
+    "path": "sif/src/Service/RefundRegistrationRequest.php",
+    "blob_sha": "836892580c02a45f69a058ed79ed0cb3cd4350ac",
+    "sha256": "9a97115890d1732852edcf42a6e26a066880f8c9d2a61efc4f27b5e6e654507f"
+  },
+  {
+    "path": "sif/src/Service/RefundRegistrationSql.php",
+    "blob_sha": "61dd47c330530ce2804b7e2ad189fb2af3891605",
+    "sha256": "8a81f1a7fdc09262d1c261e838aca24f43650c49cf71b62a23dc105e4e3bc5e4"
+  },
+  {
+    "path": "sif/src/Service/RefundRegistrationJournal.php",
+    "blob_sha": "49b3873a38e967eef8ebb1f27f246bab9cca2a53",
+    "sha256": "76feef06f7d9a07b83e95605f03fb208f8354de06ab8cd99bd6f9e045359c3ec"
+  },
+  {
+    "path": "sif/src/Service/RefundRegistrationSourceResolver.php",
+    "blob_sha": "7539ac60666a7ff0ca4f0a3213f297b6b9472f9a",
+    "sha256": "8c47a6ab4e4bc51a819e005c7adaf997bccfc9715347592b82af22bfd6dba73e"
+  },
+  {
+    "path": "sif/src/Service/RefundRegistrationCreditConsumer.php",
+    "blob_sha": "a987cd40f0b9901f4a97c3264ca9873a93bb64be",
+    "sha256": "cd647c57ee88aa78da5deba32adfcc86367735f788fe3a89d258705cca256387"
+  },
+  {
+    "path": "sif/src/Service/RefundRegistrationWorkflow.php",
+    "blob_sha": "a8b18ebad0029b3b3fe5bb6f56eb467b9e7cb738",
+    "sha256": "ff37c4d1e15e2624ce624cb6c2e8c82a605afe3a445f150a25cd5f3921c18399"
+  },
+  {
+    "path": "sif/src/Service/RefundRegistrationMonetaryLineage.php",
+    "blob_sha": "26fff96c2d5a23ed47ab3d95fb55f517daee0dd7",
+    "sha256": "a0b5b72ac15c7b214abc2862766960af60aebeb9b34fe10405d3aaf8dbfb274e"
+  },
+  {
+    "path": "sif/src/Service/RefundRegistrationFundWriter.php",
+    "blob_sha": "5710a4107857e8bb7d4b86f48d6ef86632803942",
+    "sha256": "384a7dfb6905844a3e5229ea945ad25ebb9bce345115c63cc563e8e827ee369b"
+  },
+  {
+    "path": "sif/tests/Support/RefundWorkflowPdo.php",
+    "blob_sha": "c77f43865757f554b36f2dce73d15a5023ffd4aa",
+    "sha256": "ac2fbf4a59ddc1c466cc181ee19ab5040656c5f78b3f70130a89a69608636ef0"
+  },
+  {
+    "path": "sif/tests/Unit/RefundRegistrationWorkflowTest.php",
+    "blob_sha": "b8ed93c422086322774588009188a00b06589d54",
+    "sha256": "ccda8ee4d11da4bd4648d9bacc22f75c151b7edc9157d28b5c9080a7de78c080"
+  },
+  {
+    "path": "sif/tests/run-uc028-workflow-no-db.php",
+    "blob_sha": "97f41065a2e0b5ece0300063cdca5cb01eceb2d1",
+    "sha256": "2ce8447fc0d6fc79e96c38459e29109c477c8af5c07e2764fd7b27a0209f79ea"
+  }
+]

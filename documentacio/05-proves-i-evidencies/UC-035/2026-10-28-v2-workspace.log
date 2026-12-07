@@ -1,0 +1,79 @@
+PASS Search exposes a bounded redacted page and explicit live AEAT consistency
+PASS Search filter invoice UUID
+PASS Search filter record ID
+PASS Search filter invoice number exact
+PASS Search filter literal wildcard number
+PASS Search filter SQL-looking number stays data
+PASS AEAT filter uses each record state, not current invoice state
+PASS Inclusive date range covers midnight and fractional final second only
+PASS Last supported calendar day remains searchable inclusively
+PASS History uses global predecessors and declares page-only integrity
+PASS 1203-record history traverses every page beyond the old 1000-row cap
+PASS Nonpositive fiscal orders remain visible across history pages
+PASS Nonpositive fiscal orders remain visible across search pages
+PASS A complete history includes invalid orders and cannot falsely report PASS
+PASS Exact positive record filter finds a record whose fiscal order is zero
+PASS Record detail with nonpositive order 1 is diagnostic, not unavailable
+PASS Record detail with nonpositive order 3 is diagnostic, not unavailable
+PASS Signed INT64 minimum order can continue to valid positive rows
+PASS Nonpositive record primary IDs are visible as null with FAIL in paginated search
+PASS Latest malformed order 0 and hash stay readable without raw hash disclosure
+PASS Latest malformed order -2 and hash stay readable without raw hash disclosure
+PASS Latest malformed order -9223372036854775808 and hash stay readable without raw hash disclosure
+PASS Immutable high-water mark excludes appends between pages; restart sees them
+PASS Mutable AEAT state is refreshed between bounded fiscal pages
+PASS Continuation rejects changed actor
+PASS Continuation rejects changed roles
+PASS Continuation rejects changed filter
+PASS Continuation rejects changed limit
+PASS Continuation rejects changed operation
+PASS Continuation rejects changed tamper
+PASS Changed persisted anchor requires a fresh query and audited 409
+PASS Record detail shows byte digests and exact selected ID without raw technical bytes
+PASS Record IDs above JavaScript exact integer range remain decimal strings
+PASS Adjacent BIGINT record IDs and signed maximum never alias in filters or detail
+PASS 2002 queues and 5002 attempts on one record all remain reachable
+PASS Queue and attempt cursors cannot be swapped or reused on another record
+PASS Negative and zero queue IDs remain visible before the following positive queue
+PASS Negative and zero attempt IDs remain visible before the following positive attempt
+PASS Signed transport key extremes keep all rows and exact positive identities
+PASS An entirely nonpositive transport collection is diagnosed instead of hidden
+PASS A new transport row after a first page is excluded until a new query
+PASS Malformed queue JSON and orphan attempt remain visible as INVALID
+PASS Queue with overflowing frozen order is visible as INVALID, not an outage
+PASS Attempt with null record relation remains visible through its invoice queue
+PASS A broken global chain is returned as audited FAIL rather than successful verification
+PASS Global count mismatch returns an audited incomplete FAIL without partial PASS
+PASS Actual search export bytes match hash and durable reason metadata
+PASS Actual history export bytes match hash and durable reason metadata
+PASS Actual record export bytes match hash and durable reason metadata
+PASS Export of a continuation is scoped to that page and strips its authenticators
+PASS Export audit identifies first and continued selection without retaining raw cursors
+PASS Unknown history is an audited 404
+PASS Unknown record is an audited 404
+PASS Unconfigured internal scope denies search without a fiscal read
+PASS Unconfigured internal scope denies history without a fiscal read
+PASS Unconfigured internal scope denies record without a fiscal read
+PASS Unconfigured internal scope denies chain without a fiscal read
+PASS Unconfigured internal scope denies export without a fiscal read
+PASS PDF-only external scope and browser-provided grant do not become fiscal read permission
+PASS Internal scope requires intersection with the shared read-role configuration
+PASS Workspace SELECT prepare_false cannot masquerade as an empty page
+PASS Workspace SELECT prepare_throw cannot masquerade as an empty page
+PASS Workspace SELECT execute_false cannot masquerade as an empty page
+PASS Workspace SELECT execute_throw cannot masquerade as an empty page
+PASS Workspace SELECT fetch_error cannot masquerade as an empty page
+PASS Workspace SELECT fetch_throw cannot masquerade as an empty page
+PASS Ignored audit INSERT blocks all search data or file bytes
+PASS Ignored audit INSERT blocks all record data or file bytes
+PASS Ignored audit INSERT blocks all chain data or file bytes
+PASS Ignored audit INSERT blocks all export data or file bytes
+PASS Export reason or actor altered by persistence blocks release
+PASS Export with commit_false releases no file bytes
+PASS Export with commit_throw releases no file bytes
+PASS Export with commit_unclosed releases no file bytes
+PASS Export with commit_false_after releases no file bytes
+PASS Export with commit_throw_after releases no file bytes
+PASS Real signed handler dispatches all five read operations with durable claims
+PASS Signed v2 continuation and Unicode reason can exceed the legacy 1024-byte limit
+UC035 workspace native SQLite: 78 PASS, 0 FAIL; synthetic fixtures only, no environment migrations.

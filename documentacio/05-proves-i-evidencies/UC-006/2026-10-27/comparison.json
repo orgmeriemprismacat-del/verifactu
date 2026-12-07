@@ -1,0 +1,49 @@
+{
+  "baseline": {
+    "passed": 138,
+    "failed": 34
+  },
+  "candidate": {
+    "passed": 154,
+    "failed": 18
+  },
+  "new_failures": [],
+  "resolved_failures": [
+    "Prisma\\Sif\\Tests\\Integration\\CompositePaymentAuditTest::testCancellationReplayRejectsChangedDecisionWithoutDuplicatingEffects",
+    "Prisma\\Sif\\Tests\\Integration\\CompositePaymentAuditTest::testEconomicReplayAfterMoodleFailureDoesNotConsumeFundsAgain",
+    "Prisma\\Sif\\Tests\\Integration\\CompositePaymentAuditTest::testStandaloneCancellationRollsBackFallbackReconciliationOnAuditFailure",
+    "Prisma\\Sif\\Tests\\Integration\\EnrollmentCancellationFinalizeServiceTest::testMoodleFailureBecomesRecoverableAcademicReview",
+    "Prisma\\Sif\\Tests\\Unit\\EnrollmentCancellationExecutionReplayTest::testBeginFailureDoesNotReadOrWriteTheCase",
+    "Prisma\\Sif\\Tests\\Unit\\EnrollmentCancellationExecutionReplayTest::testCallerOwnsTransactionForBothSuccessfulAndRejectedReplay",
+    "Prisma\\Sif\\Tests\\Unit\\EnrollmentCancellationExecutionReplayTest::testChangedAdministrativeOrFiscalEvidenceConflicts",
+    "Prisma\\Sif\\Tests\\Unit\\EnrollmentCancellationExecutionReplayTest::testChangedEconomicDecisionConflictsInEveryAppliedState",
+    "Prisma\\Sif\\Tests\\Unit\\EnrollmentCancellationExecutionReplayTest::testDatabaseJsonObjectKeyOrderDoesNotBreakReplay",
+    "Prisma\\Sif\\Tests\\Unit\\EnrollmentCancellationExecutionReplayTest::testEquivalentInputReplaysUsingOriginalSnapshotAfterFundsWereConsumed",
+    "Prisma\\Sif\\Tests\\Unit\\EnrollmentCancellationExecutionReplayTest::testMissingOrCorruptStoredEvidenceNeverReturnsSuccess",
+    "Prisma\\Sif\\Tests\\Unit\\EnrollmentCancellationExecutionReplayTest::testOtherActorAndMissingCaseRemainRejected",
+    "Prisma\\Sif\\Tests\\Unit\\EnrollmentCancellationExecutionReplayTest::testRollbackFailurePreservesOriginalConflict",
+    "Prisma\\Sif\\Tests\\Unit\\EnrollmentCancellationExecutionReplayTest::testSameDecisionReplaysEveryAppliedStateUnderLock",
+    "Prisma\\Sif\\Tests\\Unit\\EnrollmentCancellationExecutionReplayTest::testStandaloneMethodRejectsNestedTransactionWithoutTouchingIt",
+    "Prisma\\Sif\\Tests\\Unit\\EnrollmentCancellationExecutionReplayTest::testUnconfirmedCommitNeverReturnsSuccess"
+  ],
+  "persistent_failures": [
+    "Prisma\\Sif\\Tests\\Integration\\CourseChangeCommandServiceTest::testCreditCompensationBindsReplacementInvoiceToTarget",
+    "Prisma\\Sif\\Tests\\Integration\\CourseChangeCommandServiceTest::testEconomicCompleteReallocatesFundsBeforeAcademic",
+    "Prisma\\Sif\\Tests\\Integration\\CourseChangeCommandServiceTest::testEconomicCompleteRejectsLedgerDriftAfterConfirmation",
+    "Prisma\\Sif\\Tests\\Integration\\CourseChangeCommandServiceTest::testFingerprintCoversHolderAndSourceFunds",
+    "Prisma\\Sif\\Tests\\Integration\\CourseChangeCommandServiceTest::testLedgerBackedExcessCreatesCreditWithoutSifInvoice",
+    "Prisma\\Sif\\Tests\\Integration\\CourseChangeCommandServiceTest::testLedgerPaidMismatchBlocksBeforeCourseChangeEvent",
+    "Prisma\\Sif\\Tests\\Integration\\CourseChangeCommandServiceTest::testSameIdempotencyKeyCannotChangeExcessResolution",
+    "Prisma\\Sif\\Tests\\Integration\\CourseChangeCommandServiceTest::testSecondChangeIsBlockedWhileFirstEventIsPending",
+    "Prisma\\Sif\\Tests\\Integration\\CourseEnrollmentFundAllocationServiceTest::testEquivalentExternalAllocationReusesBusinessMovementAcrossKeys",
+    "Prisma\\Sif\\Tests\\Integration\\CourseEnrollmentFundAllocationServiceTest::testExternalAllocationsCannotExceedConfirmedCharge",
+    "Prisma\\Sif\\Tests\\Integration\\CreditBalanceActionServiceTest::testFailedAuditedCompensationRollsBackAndWritesFailed",
+    "Prisma\\Sif\\Tests\\Integration\\CreditBalanceServiceTest::testAllowsTwoLegitimateSameAmountCompensationsWithDifferentExplicitKeys",
+    "Prisma\\Sif\\Tests\\Integration\\CreditBalanceServiceTest::testAppliesCreditToEnrollmentAndRecordsCompensationAllocation",
+    "Prisma\\Sif\\Tests\\Integration\\EnrollmentFundTransferActionServiceTest::testFailedAuditedTransferRollsBackAndWritesFailed",
+    "Prisma\\Sif\\Tests\\Integration\\LegacyPrismaStudentCourseChangeBoundaryTest::testPostEconomicLegacyFailureOpensIdempotentIncident",
+    "Prisma\\Sif\\Tests\\Integration\\ManualRefundActionServiceTest::testAuditedRefundRejectsMissingSourceWithFailedAuditAndNoEconomicSideEffects",
+    "Prisma\\Sif\\Tests\\Integration\\ManualRefundActionServiceTest::testFailedAuditedRefundRollsBackPaymentAndWritesFailed",
+    "Prisma\\Sif\\Tests\\Integration\\ManualRefundServiceTest::testSameExternalRefundReferenceReusesAcrossDifferentKeys"
+  ]
+}

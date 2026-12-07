@@ -1,0 +1,118 @@
+{
+  "@context": "https://schema.org",
+  "@type": "Course",
+  "name": "Educació Segura: Bullying i Alteracions Greus de la Conducta",
+  "url": "https://www.prisma.cat/packs/bullying-alteracions-conducta",
+  "description": "Descobreix com gestionar situacions d’assetjament escolar i alteracions greus de conducta amb estratègies pràctiques i fonamentades en l’evidència científica. Aquest pack combina coneixements per intervenir de manera eficaç en el bon tracte, la prevenció del bullying i la gestió emocional i conductual de l’alumnat.\n\nAquestes competències es treballen a través de dos cursos complementaris. En el curs «Escoles Segures: Estratègies per Prevenir i Afrontar el Bullying» aprendràs a detectar situacions de maltractament i a implementar protocols d’actuació davant de qualsevol tipus de violència en l’àmbit educatiu, així com tècniques contrastades com el mètode Pikas. En el curs «Alteracions Greus de la Conducta en Entorns Educatius» reflexionaràs sobre la lògica interna de la conducta pertorbadora i aprendràs a aplicar recursos pedagògics per crear entorns escolars protectors i millorar la convivència.\n\nAmb la realització del pack es podrà aconseguir el perfil professional d’Atenció a la diversitat de l'alumnat.",
+  "about": [
+    "Convivència escolar",
+    "Bullying i assetjament escolar",
+    "Prevenció de la violència educativa",
+    "Alteracions greus de la conducta",
+    "Gestió emocional i conductual",
+    "Intervenció psicopedagògica",
+    "Educació inclusiva",
+    "Benestar i seguretat a l’aula"
+  ],
+  "teaches": [
+    "Detectar situacions d’assetjament escolar i maltractament",
+    "Aplicar protocols d’actuació davant la violència educativa",
+    "Implementar estratègies de prevenció del bullying",
+    "Aplicar tècniques d'intervenció com el mètode Pikas",
+    "Comprendre la lògica de les conductes greument pertorbadores",
+    "Identificar processos evolutius de la conducta",
+    "Aplicar estratègies d’acompanyament educatiu i construcció de vincles",
+    "Dissenyar entorns escolars protectors i inclusius",
+    "Millorar la convivència i el clima d’aula"
+  ],
+  "educationalLevel": ["Primària", "Secundària"],
+  "learningResourceType": ["Pack de cursos", "Formació permanent del professorat"],
+  "inLanguage": "ca",
+  "provider": {
+    "@type": "Organization",
+    "name": "PrisMa. Associació per al Desenvolupament Infantil i Familiar",
+    "sameAs": "https://www.prisma.cat/",
+    "logo": "https://www.prisma.cat/img/logo_prisma_light.png"
+  },
+  "audience": {
+    "@type": "EducationalAudience",
+    "educationalRole": "teacher"
+  },
+  "courseWorkload": "PT80H",
+  "hasCourseInstance": [
+    {
+      "@type": "CourseInstance",
+      "courseMode": "Online",
+      "timeRequired": "PT40H",
+      "name": "Alteracions Greus de la Conducta en Entorns Educatius",
+      "url": "https://www.prisma.cat/cursos/alteracions-greus-conducta-entorns-educatius",
+      "thumbnailUrl": "https://www.prisma.cat/img/cursos/alteracions-greus-conducta-entorns-educatius.jpg",
+      "description": "Curs sobre les alteracions greus de la conducta en contextos educatius que ofereix recursos pedagògics i organitzatius per acompanyar l'alumnat amb dificultats conductuals en entorns escolars.",
+      "instructor": [
+        {
+          "@type": "Person",
+          "name": "Núria Banal Farré",
+          "jobTitle": "Llicenciada en Filosofia i Ciències de l'Educació i màster en Artteràpia",
+          "image": "https://www.prisma.cat/img/docents/nuria-banal-farre-large.png"
+        },
+        {
+          "@type": "Person",
+          "name": "Cristina Carbonell Valls",
+          "jobTitle": "Mestra i consultora pedagògica",
+          "image": "https://www.prisma.cat/img/docents/cristina-carbonell-valls-large.png"
+        },
+        {
+          "@type": "Person",
+          "name": "Natàlia Cebrián Fernández",
+          "jobTitle": "Doctora en Psicologia i professora universitària",
+          "image": "https://www.prisma.cat/img/docents/natalia-cebrian-fernandez-large.png"
+        }
+      ]
+    },
+    {
+      "@type": "CourseInstance",
+      "courseMode": "Online",
+      "timeRequired": "PT40H",
+      "name": "Escoles Segures: Estratègies per Prevenir i Afrontar el Bullying",
+      "url": "https://www.prisma.cat/cursos/estrategies-prevenir-afrontar-bullying-escoles-segures",
+      "thumbnailUrl": "https://www.prisma.cat/img/cursos/estrategies-prevenir-afrontar-bullying-escoles-segures.jpg",
+      "description": "Curs que proporciona eines pràctiques per prevenir, detectar i afrontar situacions d’assetjament escolar i fomentar el bon tracte als centres educatius.",
+      "video": {
+        "@type": "VideoObject",
+        "name": "Escoles Segures: Estratègies per Prevenir i Afrontar el Bullying",
+        "description": "Presentació del curs amb estratègies per detectar, prevenir i intervenir davant situacions de bullying.",
+        "thumbnailUrl": "https://www.prisma.cat/img/covers/estrategies-prevenir-afrontar-bullying-escoles-segures.jpg",
+        "embedUrl": "https://www.youtube.com/embed/XCt29q9Ofrw",
+        "contentUrl": "https://www.youtube.com/watch?v=XCt29q9Ofrw",
+        "uploadDate": "2019-09-16T08:00:00+08:00"
+      },
+      "instructor": [
+        {
+          "@type": "Person",
+          "name": "Maria Elena Furió i Fuertes",
+          "jobTitle": "Psicopedagoga i formadora docent",
+          "image": "https://www.prisma.cat/img/docents/maria-elena-furio-fuertes-large.png"
+        },
+        {
+          "@type": "Person",
+          "name": "Laia Moix Gómez",
+          "jobTitle": "Psicopedagoga i formadora d'inclusió educativa",
+          "image": "https://www.prisma.cat/img/docents/laia-moix-gomez-large.png"
+        }
+      ]
+    }
+  ],
+  "offers": {
+    "@type": "Offer",
+    "url": "https://www.prisma.cat/packs/bullying-alteracions-conducta",
+    "priceCurrency": "EUR",
+    "price": "135",
+    "priceSpecification": {
+      "@type": "PriceSpecification",
+      "price": "180",
+      "priceCurrency": "EUR"
+    },
+    "availability": "https://schema.org/InStock",
+    "discount": "25%"
+  }
+}

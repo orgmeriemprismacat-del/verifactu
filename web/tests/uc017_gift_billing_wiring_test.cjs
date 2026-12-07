@@ -1,8 +1,9 @@
 'use strict';
+const {sourcePath} = require('./support/source-tree.cjs');
 const fs = require('node:fs');
 const path = require('node:path');
 const assert = require('node:assert/strict');
-const base = path.resolve(__dirname, '../..');
+const base = sourcePath(path.resolve(__dirname, '../..'));
 const source = p => fs.readFileSync(path.join(base, p), 'utf8');
 
 const entry = source('web/PagamentRegalAutomatic.php');

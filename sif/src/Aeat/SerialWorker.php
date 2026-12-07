@@ -4,16 +4,27 @@ namespace Prisma\Sif\Aeat;
 
 use Prisma\Sif\Contract\AeatTransport;
 use Prisma\Sif\Database\TransactionRunner;
-use Prisma\Sif\Repository\{AeatSubmissionAttemptRepository, FiscalQueueRepository, IncidentRepository};
+use Prisma\Sif\Repository\{AeatSubmissionAttemptRepository, FiscalQueueRepository, FiscalQueueIncidentRepository};
 use Prisma\Sif\Service\FiscalQueueProcessor;
+use Prisma\Sif\Service\AeatRejectedHeadPolicy;
 
 /** All real submissions for this single issuer must use this entry point. */
 final class SerialWorker
 {
     public function __construct(private \PDO $db, private AeatTransport $transport,
         private int $maxAttempts = 3, private int $baseRetrySeconds = 60, private int $maxRetrySeconds = 3600,
-        private string $submissionEnvironment = 'preproduction', private ?string $releaseId = null)
+        private string $submissionEnvironment = 'preproduction', private ?string $releaseId = null,
+        private ?AeatRejectedHeadPolicy $continuationPolicy = null, private array $continuationContext = [])
     {
+        // Direct callers bypass config/sif.php. Reject an invalid retry policy
+        // before runOnce can acquire locks or initialize persistent worker state.
+        if ($this->maxAttempts < 1) {
+            throw new \InvalidArgumentException('maxAttempts must be at least 1.');
+        }
+        if ($this->baseRetrySeconds < 1 || $this->maxRetrySeconds < $this->baseRetrySeconds) {
+            throw new \InvalidArgumentException('Invalid retry backoff configuration.');
+        }
+
         // Validate even injected/custom transports before the first DB write.
         new AeatSubmissionAttemptRepository($this->submissionEnvironment, $this->releaseId);
 
@@ -42,23 +53,33 @@ final class SerialWorker
         }
         try {
             $this->db->exec('INSERT IGNORE INTO aeat_worker_state (ID) VALUES (1)');
+            $queue = new FiscalQueueRepository($this->continuationPolicy,
+                array_replace($this->continuationContext, ['submission_environment' => $this->submissionEnvironment,
+                    'release_id' => $this->releaseId]));
             $processor = new FiscalQueueProcessor(new TransactionRunner($this->db),
-                new FiscalQueueRepository(), new FlowControlledTransport($this->db, $this->transport),
+                $queue, new FlowControlledTransport($this->db, $this->transport),
                 $this->maxAttempts, $this->baseRetrySeconds, $this->maxRetrySeconds,
                 new AeatSubmissionAttemptRepository($this->submissionEnvironment, $this->releaseId));
             if ($recoverStale) {
                 $processor->recoverStaleLocks(900);
             }
-            $head = $this->db->query("SELECT *, (NEXT_RETRY_AT IS NULL OR NEXT_RETRY_AT <= NOW()) AS DUE
-                FROM fiscal_queue WHERE STATUS <> 'SENT' ORDER BY ID LIMIT 1")->fetch(\PDO::FETCH_ASSOC);
+            $head = $queue->headForWorker($this->db);
             if (!$head) {
                 return ['ok' => true, 'processed' => false, 'reason' => 'EMPTY'];
             }
             if (in_array($head['STATUS'], ['PENDING', 'RETRY'], true) && (int) $head['ATTEMPTS'] >= $this->maxAttempts) {
                 (new TransactionRunner($this->db))->run(function (\PDO $db) use ($head): void {
                     (new FiscalQueueRepository())->exhaust($db, $head, 'Attempt budget exhausted after recovery');
-                    (new IncidentRepository())->open($db, $head['UUID_FACTURA'], 'AEAT_DEAD_LETTER',
-                        'Queue ID ' . $head['ID'] . ': attempt budget exhausted');
+                    (new FiscalQueueIncidentRepository())->openDetailedWithJournal($db, [
+                        'uuid_factura' => (string) $head['UUID_FACTURA'],
+                        'resource_type' => 'FISCAL_QUEUE', 'resource_id' => (string) $head['ID'],
+                        'source_type' => 'AEAT_WORKER', 'source_id' => (string) $head['ID'],
+                        'type' => 'AEAT_DEAD_LETTER', 'severity' => 'HIGH',
+                        'message' => 'Queue ID ' . $head['ID'] . ': attempt budget exhausted',
+                        'correlation_id' => 'FISCAL_QUEUE:' . $head['ID'],
+                        'idempotency_key' => 'AEAT_DEAD_LETTER|QUEUE:' . $head['ID'],
+                        'reason_code' => 'AEAT_RETRIES_EXHAUSTED',
+                    ]);
                 });
                 $head['STATUS'] = 'DEAD_LETTER';
             }
@@ -76,17 +97,10 @@ final class SerialWorker
                 return ['ok' => false, 'processed' => false,
                     'reason' => 'FLOW_CONTROL_HOLD_REQUIRES_REVIEW'];
             }
-            if (!(bool) $flow['READY'] || !(bool) $head['DUE']) {
+            if (!(bool) $flow['READY'] || !(bool) $head['IS_DUE']) {
                 return ['ok' => true, 'processed' => false, 'reason' => 'WAIT'];
             }
             $result = $processor->processNext();
-            if (($result['queue_status'] ?? '') !== 'REVIEW'
-                && (($result['queue_status'] ?? '') === 'DEAD_LETTER'
-                || ($result['requires_review'] ?? false) === true
-                || in_array($result['aeat_status'] ?? '', ['REJECTED', 'ACCEPTED_WITH_ERRORS'], true))) {
-                (new IncidentRepository())->open($this->db, $head['UUID_FACTURA'], 'AEAT_REVIEW',
-                    'Queue ID ' . $head['ID'] . ': review protected response/evidence');
-            }
             return $result;
         } finally {
             $release = $this->db->prepare('SELECT RELEASE_LOCK(?)');

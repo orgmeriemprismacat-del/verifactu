@@ -1,0 +1,74 @@
+{
+  "uc": "UC-112",
+  "date": "2026-10-19",
+  "repo": "orgmeriemprismacat-del/verifactu",
+  "baseline_main": "2e896a69ed75921cf65d157b1264f8590341eec5",
+  "validated_pr": 1096,
+  "validated_pr_head_before_evidence": "74deac5a48960952bee1e753d19b802541a8fe46",
+  "method": "Read-only GitHub Git Trees recursive query at pinned owner commit and exact sif/config/pay-domain-deployment.json at same commit; compare literal listed paths to Git tree and inspect tree modes.",
+  "tree": {
+    "api_requested_ref": "74deac5a48960952bee1e753d19b802541a8fe46",
+    "truncated": false,
+    "total_entries": 21042
+  },
+  "manifest": {
+    "path": "sif/config/pay-domain-deployment.json",
+    "blob": "97af56ef41c3b03c002fc9d0aed8d137c8bb585b",
+    "collections": {
+      "sifFiles": {
+        "source_prefix": "sif/",
+        "declared": 964,
+        "unique": 964,
+        "found": 964,
+        "missing": 0,
+        "symlink_or_gitlink": 0
+      },
+      "webFiles": {
+        "source_prefix": "web/",
+        "declared": 124,
+        "unique": 124,
+        "found": 124,
+        "missing": 0,
+        "symlink_or_gitlink": 0
+      },
+      "webRuntimeFiles": {
+        "source_prefix": "web/",
+        "declared": 676,
+        "unique": 676,
+        "found": 676,
+        "missing": 0,
+        "symlink_or_gitlink": 0
+      }
+    },
+    "total_declared": 1764,
+    "total_found": 1764,
+    "missing": 0,
+    "precision": "The same web path can be present in webFiles and webRuntimeFiles; counts are per declared collection, not necessarily unique across all three."
+  },
+  "owner_comparison": {
+    "head_ahead_main_commits": 44,
+    "behind_main_commits": 0,
+    "files_changed": 44,
+    "production_php_changed": [
+      "sif/src/Service/CourseIntentSnapshotValidator.php",
+      "sif/src/Service/CoursePaymentCommercialStager.php"
+    ]
+  },
+  "status": {
+    "source_path_existence": "PASS",
+    "physical_release_generated": "NOT_EXECUTED",
+    "php_lint_for_all_declared_sources": "NOT_EXECUTED",
+    "file_contents_in_deployed_package": "NOT_VERIFIED",
+    "dev_pre_prod": "NOT_EXECUTED",
+    "db_bank_aeat_smtp": "NOT_EXECUTED",
+    "uc_global": "PARCIAL/NO-GO E2E",
+    "owner_pr": "DRAFT/NOT MERGED"
+  },
+  "no_side_effects": [
+    "read-only GitHub tree and manifest API",
+    "no merge",
+    "no deploy",
+    "no FTP",
+    "no DB migrations or flags"
+  ]
+}

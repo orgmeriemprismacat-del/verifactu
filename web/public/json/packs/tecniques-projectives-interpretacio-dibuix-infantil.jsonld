@@ -1,0 +1,87 @@
+{
+  "@context": "https://schema.org",
+  "@type": "Course",
+  "name": "Tècniques Projectives: Interpretació del Dibuix Infantil",
+  "url": "https://www.prisma.cat/packs/tecniques-projectives-interpretacio-dibuix-infantil",
+  "thumbnailUrl": "https://www.prisma.cat/img/cursos/tecniques-projectives-interpretacio-dibuix-infantil.jpg",
+  "description": "A través del dibuix, els nens expressen emocions, pensaments i experiències que sovint no poden verbalitzar. Aquest pack ofereix eines per comprendre i analitzar el significat de les representacions gràfiques infantils i detectar indicadors emocionals, evolutius i relacionals que permetin una intervenció i derivació adequades.\n\nInclou formació especialitzada en la interpretació del Test Casa-Arbre-Persona (H-T-P), el Dibuix de la Figura Humana i l'anàlisi evolutiva del dibuix infantil, així com l'estudi del dibuix de la família com a tècnica projectiva per comprendre les dinàmiques familiars i els vincles afectius.",
+  "about": [
+    "Tècniques projectives gràfiques",
+    "Interpretació del dibuix infantil",
+    "Anàlisi emocional infantil",
+    "Avaluació psicopedagògica",
+    "Relacions familiars",
+    "Desenvolupament evolutiu infantil"
+  ],
+  "teaches": [
+    "Interpretar indicadors emocionals en el dibuix infantil",
+    "Analitzar el Test Casa-Arbre-Persona (H-T-P)",
+    "Aplicar criteris d'anàlisi de la Figura Humana",
+    "Comprendre les etapes evolutives del dibuix infantil",
+    "Interpretar el dibuix de la família com a prova projectiva",
+    "Detectar conflictes emocionals i dinàmiques familiars",
+    "Formular hipòtesis psicopedagògiques a partir de produccions gràfiques",
+    "Aplicar criteris de derivació professional"
+  ],
+  "educationalLevel": ["Infantil", "Primària", "Secundària", "EAP"],
+  "learningResourceType": ["Pack de cursos", "Formació permanent del professorat"],
+  "inLanguage": "ca",
+  "courseWorkload": "PT160H",
+  "provider": {
+    "@type": "Organization",
+    "name": "PrisMa. Associació per al Desenvolupament Infantil i Familiar",
+    "sameAs": "https://www.prisma.cat/",
+    "logo": "https://www.prisma.cat/img/logo_prisma_light.png"
+  },
+  "audience": {
+    "@type": "EducationalAudience",
+    "educationalRole": ["teacher", "psychologist", "psychopedagogist", "educational professional"]
+  },
+  "hasCourseInstance": [
+    {
+      "@type": "CourseInstance",
+      "courseMode": "Online",
+      "timeRequired": "PT100H",
+      "name": "Interpretació del Dibuix Infantil: Casa-Arbre-Persona",
+      "url": "https://www.prisma.cat/cursos/interpretacio-dibuix-infantil-casa-arbre-persona",
+      "instructor": [
+        {
+          "@type": "Person",
+          "name": "Ivon Oviedo Oller",
+          "jobTitle": "Psicòloga i postgraduada en problemes psicopatològics de la infància",
+          "description": "Psicòloga amb experiència en adopció internacional i clínica infantil. Ofereix consulta privada i participa en la xarxa d'assistència 'psi' Umbral.",
+          "image": "https://www.prisma.cat/img/docents/ivon-oviedo-oller-large.png"
+        }
+      ]
+    },
+    {
+      "@type": "CourseInstance",
+      "courseMode": "Online",
+      "timeRequired": "PT60H",
+      "name": "Interpretació del Dibuix Infantil: la Família",
+      "url": "https://www.prisma.cat/cursos/interpretacio-dibuix-infantil-familia",
+      "instructor": [
+        {
+          "@type": "Person",
+          "name": "Ivon Oviedo Oller",
+          "jobTitle": "Psicòloga i postgraduada en problemes psicopatològics de la infància",
+          "description": "Psicòloga amb experiència en adopció internacional i clínica infantil. Ofereix consulta privada i participa en la xarxa d'assistència 'psi' Umbral.",
+          "image": "https://www.prisma.cat/img/docents/ivon-oviedo-oller-large.png"
+        }
+      ]
+    }
+  ],
+  "offers": {
+    "@type": "Offer",
+    "url": "https://www.prisma.cat/packs/tecniques-projectives-interpretacio-dibuix-infantil",
+    "priceCurrency": "EUR",
+    "price": "250",
+    "priceSpecification": {
+      "@type": "PriceSpecification",
+      "price": "335",
+      "priceCurrency": "EUR"
+    },
+    "availability": "https://schema.org/InStock",
+    "discount": "25%"
+  }
+}

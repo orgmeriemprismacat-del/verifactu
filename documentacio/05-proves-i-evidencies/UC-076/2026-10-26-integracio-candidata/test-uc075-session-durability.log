@@ -1,0 +1,4 @@
+[PASS] UNKNOWN persisted before the network boundary
+[PASS] workflow rebound to the reopened session
+[PASS] APPROVED survives the next session open
+UC-075 file-session durability: 3 PASS / 0 FAIL (no HTTP/DB)

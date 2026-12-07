@@ -7,7 +7,7 @@ namespace Prisma\Sif\Tests\Unit;
 use Prisma\Sif\Tests\Support\Assert;
 use RuntimeException;
 
-require_once dirname(__DIR__, 3) . '/web/inc/JasomNovicePaymentGate.php';
+require_once dirname(__DIR__, 3) . '/web/app/inc/JasomNovicePaymentGate.php';
 
 final class JasomNovicePaymentGateTest
 {

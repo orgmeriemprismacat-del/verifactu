@@ -1,0 +1,106 @@
+{
+  "scope": "UC-003 CLI boundary only; complete CLI source, fake autoload/config, stop before real connection",
+  "date": "2026-10-14",
+  "baseline_commit": "78e6878c15b86092f80fc294c69df74a97a77d6c",
+  "php_version": "8.4.24",
+  "pdo_drivers": [],
+  "baseline_cli_git_blob": "87878f719dfe513c759116a49456341a4d13c9f1",
+  "patched_cli_git_blob": "2955c918786d77bdd3a3e6b4d7390d079f59b161",
+  "test_git_blob": "071268d2dfea78d5a7a591c188ca0e78e20543a8",
+  "before": {
+    "passed": 7,
+    "failed": 25,
+    "invalid_reaching_fake_connection": 15,
+    "invalid_rejected_after_config": 10,
+    "exit": 1,
+    "stdout": "UC-003 CLI boundary | PHP 8.4.24 | source_git_blob=87878f719dfe513c759116a49456341a4d13c9f1\nFAIL missing worker | exit=1 config=yes database_boundary=no parsed=null\nFAIL empty worker | exit=1 config=yes database_boundary=no parsed=null\nFAIL blank worker | exit=1 config=yes database_boundary=no parsed=null\nFAIL mistyped target must not become general | exit=93 config=yes database_boundary=yes parsed={\"limit\":25,\"worker_id\":\"uc003-test\",\"ds_order\":\"\",\"targeted\":false}\nFAIL unsupported dry-run must not run | exit=93 config=yes database_boundary=yes parsed={\"limit\":25,\"worker_id\":\"uc003-test\",\"ds_order\":\"\",\"targeted\":false}\nFAIL unknown option with target | exit=93 config=yes database_boundary=yes parsed={\"limit\":25,\"worker_id\":\"uc003-test\",\"ds_order\":\"1234TEST\",\"targeted\":true}\nFAIL positional argument | exit=93 config=yes database_boundary=yes parsed={\"limit\":25,\"worker_id\":\"uc003-test\",\"ds_order\":\"\",\"targeted\":false}\nFAIL separate target argument | exit=93 config=yes database_boundary=yes parsed={\"limit\":25,\"worker_id\":\"uc003-test\",\"ds_order\":\"\",\"targeted\":false}\nFAIL empty target | exit=1 config=yes database_boundary=no parsed=null\nFAIL blank target | exit=1 config=yes database_boundary=no parsed=null\nFAIL target over existing limit | exit=1 config=yes database_boundary=no parsed=null\nFAIL duplicate target different | exit=93 config=yes database_boundary=yes parsed={\"limit\":25,\"worker_id\":\"uc003-test\",\"ds_order\":\"1234BBBB\",\"targeted\":true}\nFAIL duplicate target identical | exit=93 config=yes database_boundary=yes parsed={\"limit\":25,\"worker_id\":\"uc003-test\",\"ds_order\":\"1234AAAA\",\"targeted\":true}\nFAIL duplicate worker | exit=93 config=yes database_boundary=yes parsed={\"limit\":25,\"worker_id\":\"other-worker\",\"ds_order\":\"\",\"targeted\":false}\nFAIL duplicate limit | exit=93 config=yes database_boundary=yes parsed={\"limit\":2,\"worker_id\":\"uc003-test\",\"ds_order\":\"\",\"targeted\":false}\nFAIL limit zero | exit=1 config=yes database_boundary=no parsed=null\nFAIL limit above bound | exit=1 config=yes database_boundary=no parsed=null\nFAIL limit negative | exit=1 config=yes database_boundary=no parsed=null\nFAIL limit empty | exit=1 config=yes database_boundary=no parsed=null\nFAIL limit suffix | exit=93 config=yes database_boundary=yes parsed={\"limit\":1,\"worker_id\":\"uc003-test\",\"ds_order\":\"\",\"targeted\":false}\nFAIL limit decimal | exit=93 config=yes database_boundary=yes parsed={\"limit\":1,\"worker_id\":\"uc003-test\",\"ds_order\":\"\",\"targeted\":false}\nFAIL limit exponent | exit=93 config=yes database_boundary=yes parsed={\"limit\":10,\"worker_id\":\"uc003-test\",\"ds_order\":\"\",\"targeted\":false}\nFAIL limit leading zero | exit=93 config=yes database_boundary=yes parsed={\"limit\":1,\"worker_id\":\"uc003-test\",\"ds_order\":\"\",\"targeted\":false}\nFAIL limit signed | exit=93 config=yes database_boundary=yes parsed={\"limit\":1,\"worker_id\":\"uc003-test\",\"ds_order\":\"\",\"targeted\":false}\nFAIL limit whitespace | exit=93 config=yes database_boundary=yes parsed={\"limit\":1,\"worker_id\":\"uc003-test\",\"ds_order\":\"\",\"targeted\":false}\nPASS general defaults\nPASS general minimum\nPASS general maximum\nPASS targeted exact\nPASS targeted existing 40 byte bound\nPASS existing whitespace normalization\nPASS production remains blocked\nUC-003 CLI boundary: 7 passed, 25 failed; no real DB/worker invoked.\n"
+  },
+  "after": {
+    "passed": 32,
+    "failed": 0,
+    "exit": 0,
+    "stdout": "UC-003 CLI boundary | PHP 8.4.24 | source_git_blob=35cd31a1f4201ab9a19b845c82abaaf39d7415d4\nPASS missing worker\nPASS empty worker\nPASS blank worker\nPASS mistyped target must not become general\nPASS unsupported dry-run must not run\nPASS unknown option with target\nPASS positional argument\nPASS separate target argument\nPASS empty target\nPASS blank target\nPASS target over existing limit\nPASS duplicate target different\nPASS duplicate target identical\nPASS duplicate worker\nPASS duplicate limit\nPASS limit zero\nPASS limit above bound\nPASS limit negative\nPASS limit empty\nPASS limit suffix\nPASS limit decimal\nPASS limit exponent\nPASS limit leading zero\nPASS limit signed\nPASS limit whitespace\nPASS general defaults\nPASS general minimum\nPASS general maximum\nPASS targeted exact\nPASS targeted existing 40 byte bound\nPASS existing whitespace normalization\nPASS production remains blocked\nUC-003 CLI boundary: 32 passed, 0 failed; no real DB/worker invoked.\n"
+  },
+  "lint": {
+    "passed": 2,
+    "failed": 0,
+    "files": [
+      "sif/scripts/process-redsys-callback-queue.php",
+      "sif/tests/run-uc003-cli-boundary.php"
+    ]
+  },
+  "static_check": {
+    "economic_wiring_after_first_connection": "changed only to classify terminal result and stale comments; worker/callback/settlement services unchanged"
+  },
+  "not_executed": [
+    "existing 11-test UC003 guard suite",
+    "full SIF suite",
+    "MySQL/concurrency",
+    "HTTP/browser",
+    "Redsys",
+    "SMTP",
+    "PDF/QR",
+    "AEAT",
+    "hosting/deployment",
+    "current full CLI lint after classifier wiring (CI job has not executed steps yet)"
+  ],
+  "restrictions": {
+    "merge": false,
+    "database_connections": false,
+    "database_migrations": false,
+    "deployment": false,
+    "runtime_flag_activation": false
+  },
+  "result_classifier": {
+    "class_git_blob": "925dee3e61c29d1b0be06280ae6da338add6d783",
+    "test_git_blob": "93bd99e169bcbb2b910a17e22c170111f44a511d",
+    "php_version": "8.4.24",
+    "passed": 12,
+    "failed": 0,
+    "exit": 0,
+    "contract": "PROCESSED only when ok=true and uuid_factura/uuid_payment are non-empty; RETRY/INCIDENT require ok=false; unknown/ambiguous results are rejected",
+    "local_lint": {
+      "passed": 2,
+      "failed": 0,
+      "files": [
+        "sif/src/Service/RedsysWorkerResultClassifier.php",
+        "sif/tests/run-uc003-result-classifier.php"
+      ]
+    }
+  },
+  "current_main_revalidated": "d3a7f647770f2b9995502af99eb3f537f4d0399d",
+  "current_main_cli_git_blob": "87878f719dfe513c759116a49456341a4d13c9f1",
+  "notes": [
+    "#898 concurrency/ingress guards are integrated at current_main_revalidated; this evidence file still describes the exact no-DB CLI/classifier executions from the same candidate blobs."
+  ],
+  "rebased_candidate_cli_git_blob": "c2646ef0fff01cf9c6f93659dc9de1a335b129da",
+  "rebase_execution_status": "NO EXECUTAT after rebase; prior 32/32 execution applies to the same parser contract on blob 2955c918..., not automatically to c2646ef0...",
+  "current_main_integrated_worker": {
+    "commit": "d3a7f647770f2b9995502af99eb3f537f4d0399d",
+    "worker_blob": "3758593ff86ec2f136b22ac6612fe9a832befc94",
+    "queue_blob": "c5fcbe6c8b15fb655657b7e10940fb39a41be920",
+    "status": "IMPLEMENTAT a main; MySQL/CI reexecution in this audit not accredited"
+  },
+  "rebased_ci": {
+    "workflow": "UC003 CLI boundary",
+    "run_id": 38677831442,
+    "first_job_id": 116235366641,
+    "rerun_job_id": 116235579803,
+    "first_result": "failure with steps=null",
+    "rerun_result": "failure with steps=null",
+    "classification": "NO EXECUTAT; runner did not start any step"
+  },
+  "final_candidate_cli_git_blob": "a0f2101ac95b373853a44537ad1767923b3b91b1",
+  "final_ds_order_contract": "^[A-Za-z0-9]{4,40}$, aligned with main RedsysCallbackWorker before config/DB",
+  "final_cli_test_delta": {
+    "added_invalid": [
+      "3-char DS_ORDER",
+      "DS_ORDER with hyphen",
+      "DS_ORDER with internal whitespace"
+    ],
+    "added_valid": [
+      "4-char alphanumeric DS_ORDER"
+    ],
+    "execution": "NO EXECUTAT on final blob; CI attempts had steps=null"
+  }
+}

@@ -1,0 +1,3 @@
+/tmp/uc035-php-runtime/bin/php intranet/tests/run-uc035-channel-no-db.php
+UC-035 channel boundaries: 61 PASS / 0 FAIL; no SQL, HTTP or external service
+Exit code: 0

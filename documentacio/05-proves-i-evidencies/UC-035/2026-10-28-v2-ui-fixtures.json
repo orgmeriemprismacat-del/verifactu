@@ -1,0 +1,1686 @@
+{
+    "search": {
+        "contract_version": "uc035.v2",
+        "operation": "search",
+        "queried_at": "2026-10-28T02:11:08+01:00",
+        "scope": {
+            "kind": "INTERNAL",
+            "source": "INTERNAL_ROLE",
+            "role": "AUDITOR_FISCAL",
+            "projection": "UC035_REDACTED",
+            "all_invoices": true
+        },
+        "warnings": [
+            "AEAT_RESPONSE_INVALID",
+            "AEAT_HASH_NOT_AVAILABLE"
+        ],
+        "records": [
+            {
+                "ID": "1",
+                "FISCAL_ORDER": "1",
+                "TIPUS_REGISTRE": "ALTA",
+                "HASH_FACT": "1b6de0f4b524b711e1f7288785f189669dd9ccfda4188344503af6fe645647f1",
+                "HASH_FACT_ANT": null,
+                "ESTAT_AEAT": "PENDING",
+                "DATE_CREATED": "2026-10-28 10:00:00",
+                "DATE_SENT": null,
+                "integrity": {
+                    "status": "PASS",
+                    "payload_hash": "PASS",
+                    "previous_link": "PASS",
+                    "aeat_hash": "NOT_AVAILABLE",
+                    "aeat_previous_link": "NOT_AVAILABLE",
+                    "issues": []
+                },
+                "response": {
+                    "status": "INVALID",
+                    "csv": null,
+                    "error_code": null
+                },
+                "queues": [],
+                "attempts": [],
+                "UUID_FACTURA": "11111111-1111-4111-8111-111111111111",
+                "NUM_VISIBLE": "A-2026-001"
+            },
+            {
+                "ID": "2",
+                "FISCAL_ORDER": "2",
+                "TIPUS_REGISTRE": "ALTA",
+                "HASH_FACT": "b035f8edcdc7fea244eaffb5f16a0165c0764c5495a183409e6ca2d9abbf1c45",
+                "HASH_FACT_ANT": "1b6de0f4b524b711e1f7288785f189669dd9ccfda4188344503af6fe645647f1",
+                "ESTAT_AEAT": "PENDING",
+                "DATE_CREATED": "2026-10-28 10:00:00",
+                "DATE_SENT": null,
+                "integrity": {
+                    "status": "PASS",
+                    "payload_hash": "PASS",
+                    "previous_link": "PASS",
+                    "aeat_hash": "NOT_AVAILABLE",
+                    "aeat_previous_link": "NOT_AVAILABLE",
+                    "issues": []
+                },
+                "response": {
+                    "status": "ABSENT",
+                    "csv": null,
+                    "error_code": null
+                },
+                "queues": [],
+                "attempts": [],
+                "UUID_FACTURA": "22222222-2222-4222-8222-222222222222",
+                "NUM_VISIBLE": "A-2026-002"
+            }
+        ],
+        "page": {
+            "next_cursor": "eyJiaW5kaW5nIjoiN2I5YjMwNTgxZTFiNjVjMjg4ZWVhNmIxMWQ0MjE4YTU2MWNjM2Y2YWUzYmY2NDYyYjFjZWE3MGY3NTkyNWM4NSIsImV4cCI6MTc5MzE1MDc2OCwiaWF0IjoxNzkzMTQ5ODY4LCJzdGF0ZSI6eyJhZnRlciI6IjIiLCJhZnRlcl9pZCI6IjIiLCJhbmNob3IiOnsiZmlzY2FsX29yZGVyIjoiNCIsImhhc2giOiIwZjdiMTc2ZTdjZGJiZGU0NWViMTQxZWM0NDVmYmE5NDE5OTM2YmI1YTNiOTlhNDNjOTM0OWFhYWRhMmFmNzk0IiwiaGFzaF9maW5nZXJwcmludCI6IjU3NjhkZDI0ZjZkNWRkNjE0YjM4YWU0MTMxMDkxZTQ1OTQwMWE0NzI3Nzc2ZmM4OWE2ZGMyMjgyNzIyZGE1NTUiLCJyZWNvcmRfaWQiOiI0IiwidmFsaWQiOnRydWV9LCJjb2xsZWN0aW9uIjoiY3Vyc29yIiwiZmlsdGVycyI6W10sImxpbWl0IjoyLCJvcGVyYXRpb24iOiJzZWFyY2gifSwidiI6MX0.NFX4LXlaQf3OabonxquRUTtj5k3kNPpX7Pzq3N3ra0s",
+            "has_more": true,
+            "limit": 2,
+            "after_order": "0",
+            "anchor": {
+                "fiscal_order": "4",
+                "hash": "0f7b176e7cdbbde45eb141ec445fba9419936bb5a3b99a43c9349aaada2af794",
+                "hash_fingerprint": "5768dd24f6d5dd614b38ae4131091e459401a4727776fc89a6dc2282722da555",
+                "record_id": "4",
+                "valid": true
+            },
+            "consistency": "FISCAL_HIGH_WATERMARK_LIVE_AEAT",
+            "starts_at_beginning": true,
+            "complete_history": false,
+            "date_field": "factura_registres.DATE_CREATED",
+            "timezone": "STORED_DATETIME_NO_OFFSET"
+        },
+        "criteria": [],
+        "supplemental": "OPEN_RECORD_FOR_TRANSPORT",
+        "audit_event_uuid": "61e44ead-1b65-4f69-a830-ab8f140f42e8"
+    },
+    "search_next": {
+        "contract_version": "uc035.v2",
+        "operation": "search",
+        "queried_at": "2026-10-28T02:11:08+01:00",
+        "scope": {
+            "kind": "INTERNAL",
+            "source": "INTERNAL_ROLE",
+            "role": "AUDITOR_FISCAL",
+            "projection": "UC035_REDACTED",
+            "all_invoices": true
+        },
+        "warnings": [
+            "AEAT_HASH_NOT_AVAILABLE"
+        ],
+        "records": [
+            {
+                "ID": "3",
+                "FISCAL_ORDER": "3",
+                "TIPUS_REGISTRE": "ANULACIO",
+                "HASH_FACT": "d4e79bb153d76b46b47310d8258a63f77bfc0c3e75d5bd26a0c809aa79ec1503",
+                "HASH_FACT_ANT": "b035f8edcdc7fea244eaffb5f16a0165c0764c5495a183409e6ca2d9abbf1c45",
+                "ESTAT_AEAT": "PENDING",
+                "DATE_CREATED": "2026-10-28 10:00:00",
+                "DATE_SENT": null,
+                "integrity": {
+                    "status": "PASS",
+                    "payload_hash": "PASS",
+                    "previous_link": "PASS",
+                    "aeat_hash": "NOT_AVAILABLE",
+                    "aeat_previous_link": "NOT_AVAILABLE",
+                    "issues": []
+                },
+                "response": {
+                    "status": "ABSENT",
+                    "csv": null,
+                    "error_code": null
+                },
+                "queues": [],
+                "attempts": [],
+                "UUID_FACTURA": "11111111-1111-4111-8111-111111111111",
+                "NUM_VISIBLE": "A-2026-001"
+            },
+            {
+                "ID": "4",
+                "FISCAL_ORDER": "4",
+                "TIPUS_REGISTRE": "SUBSANACIO",
+                "HASH_FACT": "0f7b176e7cdbbde45eb141ec445fba9419936bb5a3b99a43c9349aaada2af794",
+                "HASH_FACT_ANT": "d4e79bb153d76b46b47310d8258a63f77bfc0c3e75d5bd26a0c809aa79ec1503",
+                "ESTAT_AEAT": "PENDING",
+                "DATE_CREATED": "2026-10-28 10:00:00",
+                "DATE_SENT": null,
+                "integrity": {
+                    "status": "PASS",
+                    "payload_hash": "PASS",
+                    "previous_link": "PASS",
+                    "aeat_hash": "NOT_AVAILABLE",
+                    "aeat_previous_link": "NOT_AVAILABLE",
+                    "issues": []
+                },
+                "response": {
+                    "status": "ABSENT",
+                    "csv": null,
+                    "error_code": null
+                },
+                "queues": [],
+                "attempts": [],
+                "UUID_FACTURA": "11111111-1111-4111-8111-111111111111",
+                "NUM_VISIBLE": "A-2026-001"
+            }
+        ],
+        "page": {
+            "next_cursor": null,
+            "has_more": false,
+            "limit": 2,
+            "after_order": "2",
+            "anchor": {
+                "fiscal_order": "4",
+                "hash": "0f7b176e7cdbbde45eb141ec445fba9419936bb5a3b99a43c9349aaada2af794",
+                "hash_fingerprint": "5768dd24f6d5dd614b38ae4131091e459401a4727776fc89a6dc2282722da555",
+                "record_id": "4",
+                "valid": true
+            },
+            "consistency": "FISCAL_HIGH_WATERMARK_LIVE_AEAT",
+            "starts_at_beginning": false,
+            "complete_history": false,
+            "date_field": "factura_registres.DATE_CREATED",
+            "timezone": "STORED_DATETIME_NO_OFFSET"
+        },
+        "criteria": [],
+        "supplemental": "OPEN_RECORD_FOR_TRANSPORT",
+        "audit_event_uuid": "8b7516d5-44a4-42ca-ac9b-90d90851d863"
+    },
+    "search_empty": {
+        "contract_version": "uc035.v2",
+        "operation": "search",
+        "queried_at": "2026-10-28T02:11:08+01:00",
+        "scope": {
+            "kind": "INTERNAL",
+            "source": "INTERNAL_ROLE",
+            "role": "AUDITOR_FISCAL",
+            "projection": "UC035_REDACTED",
+            "all_invoices": true
+        },
+        "warnings": [],
+        "records": [],
+        "page": {
+            "next_cursor": null,
+            "has_more": false,
+            "limit": 25,
+            "after_order": "0",
+            "anchor": {
+                "fiscal_order": "4",
+                "hash": "0f7b176e7cdbbde45eb141ec445fba9419936bb5a3b99a43c9349aaada2af794",
+                "hash_fingerprint": "5768dd24f6d5dd614b38ae4131091e459401a4727776fc89a6dc2282722da555",
+                "record_id": "4",
+                "valid": true
+            },
+            "consistency": "FISCAL_HIGH_WATERMARK_LIVE_AEAT",
+            "starts_at_beginning": true,
+            "complete_history": false,
+            "date_field": "factura_registres.DATE_CREATED",
+            "timezone": "STORED_DATETIME_NO_OFFSET"
+        },
+        "criteria": {
+            "number": "DOES-NOT-EXIST"
+        },
+        "supplemental": "OPEN_RECORD_FOR_TRANSPORT",
+        "audit_event_uuid": "477a4927-ff80-4179-81e2-2e67708ce93f"
+    },
+    "history": {
+        "contract_version": "uc035.v2",
+        "operation": "history",
+        "queried_at": "2026-10-28T02:11:08+01:00",
+        "scope": {
+            "kind": "INTERNAL",
+            "source": "INTERNAL_ROLE",
+            "role": "AUDITOR_FISCAL",
+            "projection": "UC035_REDACTED",
+            "all_invoices": true
+        },
+        "warnings": [
+            "AEAT_RESPONSE_INVALID",
+            "AEAT_HASH_NOT_AVAILABLE"
+        ],
+        "records": [
+            {
+                "ID": "1",
+                "FISCAL_ORDER": "1",
+                "TIPUS_REGISTRE": "ALTA",
+                "HASH_FACT": "1b6de0f4b524b711e1f7288785f189669dd9ccfda4188344503af6fe645647f1",
+                "HASH_FACT_ANT": null,
+                "ESTAT_AEAT": "PENDING",
+                "DATE_CREATED": "2026-10-28 10:00:00",
+                "DATE_SENT": null,
+                "integrity": {
+                    "status": "PASS",
+                    "payload_hash": "PASS",
+                    "previous_link": "PASS",
+                    "aeat_hash": "NOT_AVAILABLE",
+                    "aeat_previous_link": "NOT_AVAILABLE",
+                    "issues": []
+                },
+                "response": {
+                    "status": "INVALID",
+                    "csv": null,
+                    "error_code": null
+                },
+                "queues": [],
+                "attempts": []
+            },
+            {
+                "ID": "3",
+                "FISCAL_ORDER": "3",
+                "TIPUS_REGISTRE": "ANULACIO",
+                "HASH_FACT": "d4e79bb153d76b46b47310d8258a63f77bfc0c3e75d5bd26a0c809aa79ec1503",
+                "HASH_FACT_ANT": "b035f8edcdc7fea244eaffb5f16a0165c0764c5495a183409e6ca2d9abbf1c45",
+                "ESTAT_AEAT": "PENDING",
+                "DATE_CREATED": "2026-10-28 10:00:00",
+                "DATE_SENT": null,
+                "integrity": {
+                    "status": "PASS",
+                    "payload_hash": "PASS",
+                    "previous_link": "PASS",
+                    "aeat_hash": "NOT_AVAILABLE",
+                    "aeat_previous_link": "NOT_AVAILABLE",
+                    "issues": []
+                },
+                "response": {
+                    "status": "ABSENT",
+                    "csv": null,
+                    "error_code": null
+                },
+                "queues": [],
+                "attempts": []
+            }
+        ],
+        "page": {
+            "next_cursor": "eyJiaW5kaW5nIjoiN2I5YjMwNTgxZTFiNjVjMjg4ZWVhNmIxMWQ0MjE4YTU2MWNjM2Y2YWUzYmY2NDYyYjFjZWE3MGY3NTkyNWM4NSIsImV4cCI6MTc5MzE1MDc2OCwiaWF0IjoxNzkzMTQ5ODY4LCJzdGF0ZSI6eyJhZnRlciI6IjMiLCJhZnRlcl9pZCI6IjMiLCJhbmNob3IiOnsiZmlzY2FsX29yZGVyIjoiNCIsImhhc2giOiIwZjdiMTc2ZTdjZGJiZGU0NWViMTQxZWM0NDVmYmE5NDE5OTM2YmI1YTNiOTlhNDNjOTM0OWFhYWRhMmFmNzk0IiwiaGFzaF9maW5nZXJwcmludCI6IjU3NjhkZDI0ZjZkNWRkNjE0YjM4YWU0MTMxMDkxZTQ1OTQwMWE0NzI3Nzc2ZmM4OWE2ZGMyMjgyNzIyZGE1NTUiLCJyZWNvcmRfaWQiOiI0IiwidmFsaWQiOnRydWV9LCJjb2xsZWN0aW9uIjoiY3Vyc29yIiwiZmlsdGVycyI6eyJ1dWlkX2ZhY3R1cmEiOiIxMTExMTExMS0xMTExLTQxMTEtODExMS0xMTExMTExMTExMTEifSwibGltaXQiOjIsIm9wZXJhdGlvbiI6Imhpc3RvcnkifSwidiI6MX0.I0WaXNBizV_D5mVAwkAbj9l-9FefRWTj6vqmra8XYdc",
+            "has_more": true,
+            "limit": 2,
+            "after_order": "0",
+            "anchor": {
+                "fiscal_order": "4",
+                "hash": "0f7b176e7cdbbde45eb141ec445fba9419936bb5a3b99a43c9349aaada2af794",
+                "hash_fingerprint": "5768dd24f6d5dd614b38ae4131091e459401a4727776fc89a6dc2282722da555",
+                "record_id": "4",
+                "valid": true
+            },
+            "consistency": "FISCAL_HIGH_WATERMARK_LIVE_AEAT",
+            "starts_at_beginning": true,
+            "complete_history": false,
+            "date_field": "factura_registres.DATE_CREATED",
+            "timezone": "STORED_DATETIME_NO_OFFSET"
+        },
+        "criteria": {
+            "uuid_factura": "11111111-1111-4111-8111-111111111111"
+        },
+        "supplemental": "OPEN_RECORD_FOR_TRANSPORT",
+        "invoice": {
+            "UUID_FACTURA": "11111111-1111-4111-8111-111111111111",
+            "NUM_VISIBLE": "A-2026-001",
+            "ESTAT_FACTURA": "CANCELLED",
+            "ESTAT_COBRAMENT": "PAID",
+            "ESTAT_AEAT": "PENDING"
+        },
+        "chain": {
+            "status": "PASS",
+            "scope": "PAGE_AND_GLOBAL_NEIGHBOURS",
+            "full_chain_verified": false,
+            "head": {
+                "LAST_FISCAL_ORDER": "4",
+                "LAST_HASH": "0f7b176e7cdbbde45eb141ec445fba9419936bb5a3b99a43c9349aaada2af794"
+            },
+            "issues": []
+        },
+        "audit_event_uuid": "deb799ac-02c5-4ad0-af15-03fb6aed23a2"
+    },
+    "history_complete": {
+        "contract_version": "uc035.v2",
+        "operation": "history",
+        "queried_at": "2026-10-28T02:11:08+01:00",
+        "scope": {
+            "kind": "INTERNAL",
+            "source": "INTERNAL_ROLE",
+            "role": "AUDITOR_FISCAL",
+            "projection": "UC035_REDACTED",
+            "all_invoices": true
+        },
+        "warnings": [
+            "AEAT_RESPONSE_INVALID",
+            "AEAT_HASH_NOT_AVAILABLE"
+        ],
+        "records": [
+            {
+                "ID": "1",
+                "FISCAL_ORDER": "1",
+                "TIPUS_REGISTRE": "ALTA",
+                "HASH_FACT": "1b6de0f4b524b711e1f7288785f189669dd9ccfda4188344503af6fe645647f1",
+                "HASH_FACT_ANT": null,
+                "ESTAT_AEAT": "PENDING",
+                "DATE_CREATED": "2026-10-28 10:00:00",
+                "DATE_SENT": null,
+                "integrity": {
+                    "status": "PASS",
+                    "payload_hash": "PASS",
+                    "previous_link": "PASS",
+                    "aeat_hash": "NOT_AVAILABLE",
+                    "aeat_previous_link": "NOT_AVAILABLE",
+                    "issues": []
+                },
+                "response": {
+                    "status": "INVALID",
+                    "csv": null,
+                    "error_code": null
+                },
+                "queues": [],
+                "attempts": []
+            },
+            {
+                "ID": "3",
+                "FISCAL_ORDER": "3",
+                "TIPUS_REGISTRE": "ANULACIO",
+                "HASH_FACT": "d4e79bb153d76b46b47310d8258a63f77bfc0c3e75d5bd26a0c809aa79ec1503",
+                "HASH_FACT_ANT": "b035f8edcdc7fea244eaffb5f16a0165c0764c5495a183409e6ca2d9abbf1c45",
+                "ESTAT_AEAT": "PENDING",
+                "DATE_CREATED": "2026-10-28 10:00:00",
+                "DATE_SENT": null,
+                "integrity": {
+                    "status": "PASS",
+                    "payload_hash": "PASS",
+                    "previous_link": "PASS",
+                    "aeat_hash": "NOT_AVAILABLE",
+                    "aeat_previous_link": "NOT_AVAILABLE",
+                    "issues": []
+                },
+                "response": {
+                    "status": "ABSENT",
+                    "csv": null,
+                    "error_code": null
+                },
+                "queues": [],
+                "attempts": []
+            },
+            {
+                "ID": "4",
+                "FISCAL_ORDER": "4",
+                "TIPUS_REGISTRE": "SUBSANACIO",
+                "HASH_FACT": "0f7b176e7cdbbde45eb141ec445fba9419936bb5a3b99a43c9349aaada2af794",
+                "HASH_FACT_ANT": "d4e79bb153d76b46b47310d8258a63f77bfc0c3e75d5bd26a0c809aa79ec1503",
+                "ESTAT_AEAT": "PENDING",
+                "DATE_CREATED": "2026-10-28 10:00:00",
+                "DATE_SENT": null,
+                "integrity": {
+                    "status": "PASS",
+                    "payload_hash": "PASS",
+                    "previous_link": "PASS",
+                    "aeat_hash": "NOT_AVAILABLE",
+                    "aeat_previous_link": "NOT_AVAILABLE",
+                    "issues": []
+                },
+                "response": {
+                    "status": "ABSENT",
+                    "csv": null,
+                    "error_code": null
+                },
+                "queues": [],
+                "attempts": []
+            }
+        ],
+        "page": {
+            "next_cursor": null,
+            "has_more": false,
+            "limit": 25,
+            "after_order": "0",
+            "anchor": {
+                "fiscal_order": "4",
+                "hash": "0f7b176e7cdbbde45eb141ec445fba9419936bb5a3b99a43c9349aaada2af794",
+                "hash_fingerprint": "5768dd24f6d5dd614b38ae4131091e459401a4727776fc89a6dc2282722da555",
+                "record_id": "4",
+                "valid": true
+            },
+            "consistency": "FISCAL_HIGH_WATERMARK_LIVE_AEAT",
+            "starts_at_beginning": true,
+            "complete_history": true,
+            "date_field": "factura_registres.DATE_CREATED",
+            "timezone": "STORED_DATETIME_NO_OFFSET"
+        },
+        "criteria": {
+            "uuid_factura": "11111111-1111-4111-8111-111111111111"
+        },
+        "supplemental": "OPEN_RECORD_FOR_TRANSPORT",
+        "invoice": {
+            "UUID_FACTURA": "11111111-1111-4111-8111-111111111111",
+            "NUM_VISIBLE": "A-2026-001",
+            "ESTAT_FACTURA": "CANCELLED",
+            "ESTAT_COBRAMENT": "PAID",
+            "ESTAT_AEAT": "PENDING"
+        },
+        "chain": {
+            "status": "PASS",
+            "scope": "PAGE_AND_GLOBAL_NEIGHBOURS",
+            "full_chain_verified": false,
+            "head": {
+                "LAST_FISCAL_ORDER": "4",
+                "LAST_HASH": "0f7b176e7cdbbde45eb141ec445fba9419936bb5a3b99a43c9349aaada2af794"
+            },
+            "issues": []
+        },
+        "audit_event_uuid": "83be6cc0-de3d-4529-bd27-5db3f22b55da"
+    },
+    "record": {
+        "contract_version": "uc035.v2",
+        "operation": "record",
+        "queried_at": "2026-10-28T02:11:08+01:00",
+        "scope": {
+            "kind": "INTERNAL",
+            "source": "INTERNAL_ROLE",
+            "role": "AUDITOR_FISCAL",
+            "projection": "UC035_REDACTED",
+            "all_invoices": true
+        },
+        "warnings": [
+            "AEAT_RESPONSE_INVALID",
+            "AEAT_HASH_NOT_AVAILABLE"
+        ],
+        "invoice": {
+            "UUID_FACTURA": "11111111-1111-4111-8111-111111111111",
+            "NUM_VISIBLE": "A-2026-001",
+            "ESTAT_FACTURA": "CANCELLED",
+            "ESTAT_COBRAMENT": "PAID",
+            "ESTAT_AEAT": "PENDING"
+        },
+        "record": {
+            "ID": "1",
+            "FISCAL_ORDER": "1",
+            "TIPUS_REGISTRE": "ALTA",
+            "HASH_FACT": "1b6de0f4b524b711e1f7288785f189669dd9ccfda4188344503af6fe645647f1",
+            "HASH_FACT_ANT": null,
+            "ESTAT_AEAT": "PENDING",
+            "DATE_CREATED": "2026-10-28 10:00:00",
+            "DATE_SENT": null,
+            "integrity": {
+                "status": "PASS",
+                "payload_hash": "PASS",
+                "previous_link": "PASS",
+                "aeat_hash": "NOT_AVAILABLE",
+                "aeat_previous_link": "NOT_AVAILABLE",
+                "issues": []
+            },
+            "response": {
+                "status": "INVALID",
+                "csv": null,
+                "error_code": null
+            },
+            "queues": [],
+            "attempts": []
+        },
+        "technical": {
+            "contract_version": "uc035.evidence.v1",
+            "record": {
+                "ID": "1",
+                "FISCAL_ORDER": "1",
+                "TIPUS_REGISTRE": "ALTA"
+            },
+            "payload": {
+                "status": "RECORDED",
+                "sha256": "8b44aaaeb57aec653bc7493077ea18963efee61be9d75c34e1321eb0507feda3",
+                "byte_count": "601",
+                "fiscal_order": "1",
+                "record_type": "ALTA",
+                "invoice_type": "F1",
+                "issued_at": "2026-10-28T10:00:00+01:00",
+                "line_count": "2",
+                "totals": {
+                    "import_base": "100.00",
+                    "discount": "0.00",
+                    "taxable_base": "100.00",
+                    "iva_import": "0.00",
+                    "total": "100.00"
+                }
+            },
+            "response": {
+                "source": "AEAT_RESPONSE_JSON",
+                "status": "RECORDED",
+                "sha256": "9643179b584ac264bc14a2548e14eccbda058e6886bfc3dcfc5c5dca6c2b3009",
+                "byte_count": "102"
+            },
+            "aeat": {
+                "status": "NOT_AVAILABLE",
+                "type": null,
+                "huella": null,
+                "previous_huella": null,
+                "hash_type": null,
+                "generated_at": null,
+                "invoice_type": null,
+                "cuota_total": null,
+                "importe_total": null
+            },
+            "xml": {
+                "status": "RECORDED",
+                "sha256": "5af08e2267f369b7d573cf5c634d3725c465dba02ca989a2b039c1cddf8d347d",
+                "byte_count": "59",
+                "verified": false
+            },
+            "warnings": [
+                "XML_BYTES_NOT_VALIDATED"
+            ]
+        },
+        "chain": {
+            "status": "PASS",
+            "scope": "RECORD_AND_GLOBAL_NEIGHBOURS",
+            "full_chain_verified": false,
+            "head": {
+                "LAST_FISCAL_ORDER": "4",
+                "LAST_HASH": "0f7b176e7cdbbde45eb141ec445fba9419936bb5a3b99a43c9349aaada2af794"
+            },
+            "issues": []
+        },
+        "queues": {
+            "items": [
+                {
+                    "ID": "1",
+                    "STATUS": "PENDING",
+                    "ATTEMPTS": "0",
+                    "NEXT_RETRY_AT": null,
+                    "SENT_AT": null,
+                    "AEAT_ERROR_CODE": null,
+                    "binding": "BOUND",
+                    "FACTURA_REGISTRE_ID": "1"
+                },
+                {
+                    "ID": "3",
+                    "STATUS": "PENDING",
+                    "ATTEMPTS": "0",
+                    "NEXT_RETRY_AT": null,
+                    "SENT_AT": null,
+                    "AEAT_ERROR_CODE": null,
+                    "binding": "OTHER_RECORD",
+                    "FACTURA_REGISTRE_ID": "3"
+                }
+            ],
+            "next_cursor": "eyJiaW5kaW5nIjoiN2I5YjMwNTgxZTFiNjVjMjg4ZWVhNmIxMWQ0MjE4YTU2MWNjM2Y2YWUzYmY2NDYyYjFjZWE3MGY3NTkyNWM4NSIsImV4cCI6MTc5MzE1MDc2OCwiaWF0IjoxNzkzMTQ5ODY4LCJzdGF0ZSI6eyJhZnRlciI6IjMiLCJhZnRlcl9pZCI6IjAiLCJhbmNob3IiOnsiZmlzY2FsX29yZGVyIjoiMSIsImhhc2giOiIxYjZkZTBmNGI1MjRiNzExZTFmNzI4ODc4NWYxODk2NjlkZDljY2ZkYTQxODgzNDQ1MDNhZjZmZTY0NTY0N2YxIiwiaGFzaF9maW5nZXJwcmludCI6IjU2ZDQwYTgzNDM0ZDQ3MDMyMWFmNTZlZTU0OWEwZjY3ZDE1MTBmYzE4MGZjZTcyOWI5MDM5ZGYyYzFhYTQ4NzgiLCJyZWNvcmRfaWQiOiIxIiwidXBwZXJfaWQiOiI0IiwidmFsaWQiOnRydWV9LCJjb2xsZWN0aW9uIjoicXVldWVfY3Vyc29yIiwiZmlsdGVycyI6eyJyZWNvcmRfaWQiOiIxIiwidXVpZF9mYWN0dXJhIjoiMTExMTExMTEtMTExMS00MTExLTgxMTEtMTExMTExMTExMTExIn0sImxpbWl0IjoyLCJvcGVyYXRpb24iOiJyZWNvcmQifSwidiI6MX0.0Y9LNEaCw3gxz_l7bjkSfFNVWhqTyJX55KUwn-GDFYE",
+            "has_more": true,
+            "limit": 2,
+            "after_id": "0",
+            "upper_id": "4",
+            "scope": "INVOICE_TRANSPORT",
+            "consistency": "ID_HIGH_WATERMARK_LIVE_TRANSPORT",
+            "complete": false
+        },
+        "attempts": {
+            "items": [
+                {
+                    "UUID_ATTEMPT": "aaaaaaaa-aaaa-4aaa-8aaa-000000000001",
+                    "ATTEMPT_NO": "1",
+                    "ENVIRONMENT": "preproduction",
+                    "ENDPOINT_CODE": "AEAT_PRE",
+                    "STATUS": "FAILED",
+                    "RESPONSE_CODE": null,
+                    "RESPONSE_CSV": null,
+                    "ERROR_CODE": "NETWORK",
+                    "STARTED_AT": "2026-10-28 10:00:00",
+                    "FINISHED_AT": "2026-10-28 10:00:01",
+                    "ID": "1",
+                    "FISCAL_QUEUE_ID": "1",
+                    "FACTURA_REGISTRE_ID": "1",
+                    "binding": "BOUND"
+                }
+            ],
+            "next_cursor": null,
+            "has_more": false,
+            "limit": 2,
+            "after_id": "0",
+            "upper_id": "1",
+            "scope": "INVOICE_TRANSPORT",
+            "consistency": "ID_HIGH_WATERMARK_LIVE_TRANSPORT",
+            "complete": true
+        },
+        "audit_event_uuid": "cb4c5de5-4094-4e9f-a9ac-a65657238703"
+    },
+    "chain": {
+        "contract_version": "uc035.v2",
+        "operation": "chain",
+        "queried_at": "2026-10-28T02:11:08+01:00",
+        "scope": {
+            "kind": "INTERNAL",
+            "source": "INTERNAL_ROLE",
+            "role": "AUDITOR_FISCAL",
+            "projection": "UC035_REDACTED",
+            "all_invoices": true
+        },
+        "warnings": [],
+        "chain": {
+            "status": "PASS",
+            "scope": "GLOBAL_SNAPSHOT",
+            "complete": true,
+            "full_chain_verified": true,
+            "record_count": "4",
+            "head": {
+                "LAST_FISCAL_ORDER": "4",
+                "LAST_HASH": "0f7b176e7cdbbde45eb141ec445fba9419936bb5a3b99a43c9349aaada2af794"
+            },
+            "issues": [],
+            "warnings": [
+                "AEAT_RESPONSE_INVALID",
+                "AEAT_HASH_NOT_AVAILABLE"
+            ],
+            "issue_count": "0",
+            "issues_truncated": false
+        },
+        "audit_event_uuid": "96557a30-a8ca-4e9f-86ca-c2bfbb5f26f2"
+    },
+    "export": {
+        "contract_version": "uc035.v2",
+        "operation": "export",
+        "scope": {
+            "kind": "INTERNAL",
+            "source": "INTERNAL_ROLE",
+            "role": "AUDITOR_FISCAL",
+            "projection": "UC035_REDACTED",
+            "all_invoices": true
+        },
+        "warnings": [
+            "AEAT_RESPONSE_INVALID",
+            "AEAT_HASH_NOT_AVAILABLE"
+        ],
+        "export": {
+            "filename": "uc035-aaaaaaaa-aaaa-4aaa-8aaa-000000000009.json",
+            "mime": "application/json",
+            "scope": "SELECTED_QUERY_PAGE",
+            "criteria": {
+                "action": "search",
+                "filters": [],
+                "limit": 2
+            },
+            "selection": {
+                "record_ids": [
+                    "1",
+                    "2"
+                ],
+                "queue_ids": [],
+                "attempt_ids": [],
+                "record_page": {
+                    "has_more": true,
+                    "limit": 2,
+                    "after_order": "0",
+                    "anchor": {
+                        "fiscal_order": "4",
+                        "hash": "0f7b176e7cdbbde45eb141ec445fba9419936bb5a3b99a43c9349aaada2af794",
+                        "hash_fingerprint": "5768dd24f6d5dd614b38ae4131091e459401a4727776fc89a6dc2282722da555",
+                        "record_id": "4",
+                        "valid": true
+                    },
+                    "consistency": "FISCAL_HIGH_WATERMARK_LIVE_AEAT",
+                    "starts_at_beginning": true,
+                    "complete_history": false,
+                    "date_field": "factura_registres.DATE_CREATED",
+                    "timezone": "STORED_DATETIME_NO_OFFSET"
+                },
+                "queues_have_more": false,
+                "attempts_have_more": false,
+                "queues_after_id": null,
+                "attempts_after_id": null,
+                "query_sha256": "da92ca47d31a30ba8ac1e6988967d3f0a69558194d626776197b57342bd95a33"
+            },
+            "reason": "Synthetic UI evidence",
+            "actor_id": "Synthetic auditor",
+            "authorized_by": "Synthetic auditor",
+            "authorization_basis": "INTERNAL_READ_ROLE",
+            "authorization_role": "AUDITOR_FISCAL",
+            "created_at": "2026-10-28T02:11:08+01:00",
+            "request_id": "aaaaaaaa-aaaa-4aaa-8aaa-000000000009",
+            "content": "{\n    \"contract_version\": \"uc035.export.v1\",\n    \"metadata\": {\n        \"filename\": \"uc035-aaaaaaaa-aaaa-4aaa-8aaa-000000000009.json\",\n        \"mime\": \"application/json\",\n        \"scope\": \"SELECTED_QUERY_PAGE\",\n        \"criteria\": {\n            \"action\": \"search\",\n            \"filters\": [],\n            \"limit\": 2\n        },\n        \"selection\": {\n            \"record_ids\": [\n                \"1\",\n                \"2\"\n            ],\n            \"queue_ids\": [],\n            \"attempt_ids\": [],\n            \"record_page\": {\n                \"has_more\": true,\n                \"limit\": 2,\n                \"after_order\": \"0\",\n                \"anchor\": {\n                    \"fiscal_order\": \"4\",\n                    \"hash\": \"0f7b176e7cdbbde45eb141ec445fba9419936bb5a3b99a43c9349aaada2af794\",\n                    \"hash_fingerprint\": \"5768dd24f6d5dd614b38ae4131091e459401a4727776fc89a6dc2282722da555\",\n                    \"record_id\": \"4\",\n                    \"valid\": true\n                },\n                \"consistency\": \"FISCAL_HIGH_WATERMARK_LIVE_AEAT\",\n                \"starts_at_beginning\": true,\n                \"complete_history\": false,\n                \"date_field\": \"factura_registres.DATE_CREATED\",\n                \"timezone\": \"STORED_DATETIME_NO_OFFSET\"\n            },\n            \"queues_have_more\": false,\n            \"attempts_have_more\": false,\n            \"queues_after_id\": null,\n            \"attempts_after_id\": null,\n            \"query_sha256\": \"da92ca47d31a30ba8ac1e6988967d3f0a69558194d626776197b57342bd95a33\"\n        },\n        \"reason\": \"Synthetic UI evidence\",\n        \"actor_id\": \"Synthetic auditor\",\n        \"authorized_by\": \"Synthetic auditor\",\n        \"authorization_basis\": \"INTERNAL_READ_ROLE\",\n        \"authorization_role\": \"AUDITOR_FISCAL\",\n        \"created_at\": \"2026-10-28T02:11:08+01:00\",\n        \"request_id\": \"aaaaaaaa-aaaa-4aaa-8aaa-000000000009\"\n    },\n    \"data\": {\n        \"contract_version\": \"uc035.v2\",\n        \"operation\": \"search\",\n        \"queried_at\": \"2026-10-28T02:11:08+01:00\",\n        \"scope\": {\n            \"kind\": \"INTERNAL\",\n            \"source\": \"INTERNAL_ROLE\",\n            \"role\": \"AUDITOR_FISCAL\",\n            \"projection\": \"UC035_REDACTED\",\n            \"all_invoices\": true\n        },\n        \"warnings\": [\n            \"AEAT_RESPONSE_INVALID\",\n            \"AEAT_HASH_NOT_AVAILABLE\"\n        ],\n        \"records\": [\n            {\n                \"ID\": \"1\",\n                \"FISCAL_ORDER\": \"1\",\n                \"TIPUS_REGISTRE\": \"ALTA\",\n                \"HASH_FACT\": \"1b6de0f4b524b711e1f7288785f189669dd9ccfda4188344503af6fe645647f1\",\n                \"HASH_FACT_ANT\": null,\n                \"ESTAT_AEAT\": \"PENDING\",\n                \"DATE_CREATED\": \"2026-10-28 10:00:00\",\n                \"DATE_SENT\": null,\n                \"integrity\": {\n                    \"status\": \"PASS\",\n                    \"payload_hash\": \"PASS\",\n                    \"previous_link\": \"PASS\",\n                    \"aeat_hash\": \"NOT_AVAILABLE\",\n                    \"aeat_previous_link\": \"NOT_AVAILABLE\",\n                    \"issues\": []\n                },\n                \"response\": {\n                    \"status\": \"INVALID\",\n                    \"csv\": null,\n                    \"error_code\": null\n                },\n                \"queues\": [],\n                \"attempts\": [],\n                \"UUID_FACTURA\": \"11111111-1111-4111-8111-111111111111\",\n                \"NUM_VISIBLE\": \"A-2026-001\"\n            },\n            {\n                \"ID\": \"2\",\n                \"FISCAL_ORDER\": \"2\",\n                \"TIPUS_REGISTRE\": \"ALTA\",\n                \"HASH_FACT\": \"b035f8edcdc7fea244eaffb5f16a0165c0764c5495a183409e6ca2d9abbf1c45\",\n                \"HASH_FACT_ANT\": \"1b6de0f4b524b711e1f7288785f189669dd9ccfda4188344503af6fe645647f1\",\n                \"ESTAT_AEAT\": \"PENDING\",\n                \"DATE_CREATED\": \"2026-10-28 10:00:00\",\n                \"DATE_SENT\": null,\n                \"integrity\": {\n                    \"status\": \"PASS\",\n                    \"payload_hash\": \"PASS\",\n                    \"previous_link\": \"PASS\",\n                    \"aeat_hash\": \"NOT_AVAILABLE\",\n                    \"aeat_previous_link\": \"NOT_AVAILABLE\",\n                    \"issues\": []\n                },\n                \"response\": {\n                    \"status\": \"ABSENT\",\n                    \"csv\": null,\n                    \"error_code\": null\n                },\n                \"queues\": [],\n                \"attempts\": [],\n                \"UUID_FACTURA\": \"22222222-2222-4222-8222-222222222222\",\n                \"NUM_VISIBLE\": \"A-2026-002\"\n            }\n        ],\n        \"page\": {\n            \"has_more\": true,\n            \"limit\": 2,\n            \"after_order\": \"0\",\n            \"anchor\": {\n                \"fiscal_order\": \"4\",\n                \"hash\": \"0f7b176e7cdbbde45eb141ec445fba9419936bb5a3b99a43c9349aaada2af794\",\n                \"hash_fingerprint\": \"5768dd24f6d5dd614b38ae4131091e459401a4727776fc89a6dc2282722da555\",\n                \"record_id\": \"4\",\n                \"valid\": true\n            },\n            \"consistency\": \"FISCAL_HIGH_WATERMARK_LIVE_AEAT\",\n            \"starts_at_beginning\": true,\n            \"complete_history\": false,\n            \"date_field\": \"factura_registres.DATE_CREATED\",\n            \"timezone\": \"STORED_DATETIME_NO_OFFSET\"\n        },\n        \"criteria\": [],\n        \"supplemental\": \"OPEN_RECORD_FOR_TRANSPORT\"\n    }\n}\n",
+            "sha256": "fc717d889f34b4fe286b667d3bf333af6bafe30b2d217d09b0585a925235f28e",
+            "bytes": 5347
+        },
+        "queried_at": "2026-10-28T02:11:08+01:00",
+        "audit_event_uuid": "67fc8a7f-6af4-4b61-98db-ae3116ad3ff9"
+    },
+    "record_invalid_transport": {
+        "contract_version": "uc035.v2",
+        "operation": "record",
+        "queried_at": "2026-10-28T02:11:08+01:00",
+        "scope": {
+            "kind": "INTERNAL",
+            "source": "INTERNAL_ROLE",
+            "role": "AUDITOR_FISCAL",
+            "projection": "UC035_REDACTED",
+            "all_invoices": true
+        },
+        "warnings": [
+            "AEAT_RESPONSE_INVALID",
+            "AEAT_HASH_NOT_AVAILABLE",
+            "QUEUE_BINDING_INVALID",
+            "ATTEMPT_BINDING_INVALID"
+        ],
+        "invoice": {
+            "UUID_FACTURA": "11111111-1111-4111-8111-111111111111",
+            "NUM_VISIBLE": "A-2026-001",
+            "ESTAT_FACTURA": "CANCELLED",
+            "ESTAT_COBRAMENT": "PAID",
+            "ESTAT_AEAT": "PENDING"
+        },
+        "record": {
+            "ID": "1",
+            "FISCAL_ORDER": "1",
+            "TIPUS_REGISTRE": "ALTA",
+            "HASH_FACT": "1b6de0f4b524b711e1f7288785f189669dd9ccfda4188344503af6fe645647f1",
+            "HASH_FACT_ANT": null,
+            "ESTAT_AEAT": "PENDING",
+            "DATE_CREATED": "2026-10-28 10:00:00",
+            "DATE_SENT": null,
+            "integrity": {
+                "status": "PASS",
+                "payload_hash": "PASS",
+                "previous_link": "PASS",
+                "aeat_hash": "NOT_AVAILABLE",
+                "aeat_previous_link": "NOT_AVAILABLE",
+                "issues": []
+            },
+            "response": {
+                "status": "INVALID",
+                "csv": null,
+                "error_code": null
+            },
+            "queues": [],
+            "attempts": []
+        },
+        "technical": {
+            "contract_version": "uc035.evidence.v1",
+            "record": {
+                "ID": "1",
+                "FISCAL_ORDER": "1",
+                "TIPUS_REGISTRE": "ALTA"
+            },
+            "payload": {
+                "status": "RECORDED",
+                "sha256": "8b44aaaeb57aec653bc7493077ea18963efee61be9d75c34e1321eb0507feda3",
+                "byte_count": "601",
+                "fiscal_order": "1",
+                "record_type": "ALTA",
+                "invoice_type": "F1",
+                "issued_at": "2026-10-28T10:00:00+01:00",
+                "line_count": "2",
+                "totals": {
+                    "import_base": "100.00",
+                    "discount": "0.00",
+                    "taxable_base": "100.00",
+                    "iva_import": "0.00",
+                    "total": "100.00"
+                }
+            },
+            "response": {
+                "source": "AEAT_RESPONSE_JSON",
+                "status": "RECORDED",
+                "sha256": "9643179b584ac264bc14a2548e14eccbda058e6886bfc3dcfc5c5dca6c2b3009",
+                "byte_count": "102"
+            },
+            "aeat": {
+                "status": "NOT_AVAILABLE",
+                "type": null,
+                "huella": null,
+                "previous_huella": null,
+                "hash_type": null,
+                "generated_at": null,
+                "invoice_type": null,
+                "cuota_total": null,
+                "importe_total": null
+            },
+            "xml": {
+                "status": "RECORDED",
+                "sha256": "5af08e2267f369b7d573cf5c634d3725c465dba02ca989a2b039c1cddf8d347d",
+                "byte_count": "59",
+                "verified": false
+            },
+            "warnings": [
+                "XML_BYTES_NOT_VALIDATED"
+            ]
+        },
+        "chain": {
+            "status": "PASS",
+            "scope": "RECORD_AND_GLOBAL_NEIGHBOURS",
+            "full_chain_verified": false,
+            "head": {
+                "LAST_FISCAL_ORDER": "4",
+                "LAST_HASH": "0f7b176e7cdbbde45eb141ec445fba9419936bb5a3b99a43c9349aaada2af794"
+            },
+            "issues": []
+        },
+        "queues": {
+            "items": [
+                {
+                    "ID": "1",
+                    "binding": "INVALID",
+                    "FACTURA_REGISTRE_ID": null,
+                    "STATUS": null,
+                    "ATTEMPTS": null,
+                    "NEXT_RETRY_AT": null,
+                    "SENT_AT": null,
+                    "AEAT_ERROR_CODE": null
+                },
+                {
+                    "ID": "3",
+                    "STATUS": "PENDING",
+                    "ATTEMPTS": "0",
+                    "NEXT_RETRY_AT": null,
+                    "SENT_AT": null,
+                    "AEAT_ERROR_CODE": null,
+                    "binding": "OTHER_RECORD",
+                    "FACTURA_REGISTRE_ID": "3"
+                },
+                {
+                    "ID": "4",
+                    "STATUS": "PENDING",
+                    "ATTEMPTS": "0",
+                    "NEXT_RETRY_AT": null,
+                    "SENT_AT": null,
+                    "AEAT_ERROR_CODE": null,
+                    "binding": "OTHER_RECORD",
+                    "FACTURA_REGISTRE_ID": "4"
+                }
+            ],
+            "next_cursor": null,
+            "has_more": false,
+            "limit": 25,
+            "after_id": "0",
+            "upper_id": "4",
+            "scope": "INVOICE_TRANSPORT",
+            "consistency": "ID_HIGH_WATERMARK_LIVE_TRANSPORT",
+            "complete": true
+        },
+        "attempts": {
+            "items": [
+                {
+                    "ID": "1",
+                    "binding": "INVALID",
+                    "UUID_ATTEMPT": null,
+                    "FACTURA_REGISTRE_ID": null,
+                    "FISCAL_QUEUE_ID": null,
+                    "ATTEMPT_NO": null,
+                    "STATUS": null,
+                    "ENVIRONMENT": null,
+                    "ENDPOINT_CODE": null,
+                    "RESPONSE_CODE": null,
+                    "RESPONSE_CSV": null,
+                    "ERROR_CODE": null,
+                    "STARTED_AT": null,
+                    "FINISHED_AT": null
+                }
+            ],
+            "next_cursor": null,
+            "has_more": false,
+            "limit": 25,
+            "after_id": "0",
+            "upper_id": "1",
+            "scope": "INVOICE_TRANSPORT",
+            "consistency": "ID_HIGH_WATERMARK_LIVE_TRANSPORT",
+            "complete": true
+        },
+        "audit_event_uuid": "09078e15-c8dd-4f8f-8f82-e1a6f21d6371"
+    },
+    "chain_fail": {
+        "contract_version": "uc035.v2",
+        "operation": "chain",
+        "queried_at": "2026-10-28T02:11:08+01:00",
+        "scope": {
+            "kind": "INTERNAL",
+            "source": "INTERNAL_ROLE",
+            "role": "AUDITOR_FISCAL",
+            "projection": "UC035_REDACTED",
+            "all_invoices": true
+        },
+        "warnings": [],
+        "chain": {
+            "status": "FAIL",
+            "scope": "GLOBAL_SNAPSHOT",
+            "complete": true,
+            "full_chain_verified": false,
+            "record_count": "4",
+            "head": {
+                "LAST_FISCAL_ORDER": "4",
+                "LAST_HASH": "0f7b176e7cdbbde45eb141ec445fba9419936bb5a3b99a43c9349aaada2af794"
+            },
+            "issues": [
+                {
+                    "code": "FROZEN_RECORD_IDENTITY_INVALID",
+                    "fiscal_order": "2"
+                },
+                {
+                    "code": "PAYLOAD_HASH_INVALID",
+                    "fiscal_order": "2"
+                },
+                {
+                    "code": "GLOBAL_PREVIOUS_LINK_INVALID",
+                    "fiscal_order": "3"
+                }
+            ],
+            "warnings": [
+                "AEAT_RESPONSE_INVALID",
+                "AEAT_HASH_NOT_AVAILABLE"
+            ],
+            "issue_count": "3",
+            "issues_truncated": false
+        },
+        "audit_event_uuid": "775164ce-aef3-4274-8576-41c8be0b0a1a"
+    },
+    "record_bigint": {
+        "contract_version": "uc035.v2",
+        "operation": "record",
+        "queried_at": "2026-10-28T02:11:08+01:00",
+        "scope": {
+            "kind": "INTERNAL",
+            "source": "INTERNAL_ROLE",
+            "role": "AUDITOR_FISCAL",
+            "projection": "UC035_REDACTED",
+            "all_invoices": true
+        },
+        "warnings": [
+            "AEAT_HASH_NOT_AVAILABLE",
+            "AEAT_RESPONSE_INVALID"
+        ],
+        "invoice": {
+            "UUID_FACTURA": "11111111-1111-4111-8111-111111111111",
+            "NUM_VISIBLE": "A-2026-001",
+            "ESTAT_FACTURA": "CANCELLED",
+            "ESTAT_COBRAMENT": "PAID",
+            "ESTAT_AEAT": "PENDING"
+        },
+        "record": {
+            "ID": "9007199254740993",
+            "FISCAL_ORDER": "5",
+            "TIPUS_REGISTRE": "SUBSANACIO",
+            "HASH_FACT": "3c0413256a734f35a3758c5af08f63a42d6ea71367caf652a20ac27178406988",
+            "HASH_FACT_ANT": "0f7b176e7cdbbde45eb141ec445fba9419936bb5a3b99a43c9349aaada2af794",
+            "ESTAT_AEAT": "PENDING",
+            "DATE_CREATED": "2026-10-28 12:00:00.000001",
+            "DATE_SENT": null,
+            "integrity": {
+                "status": "PASS",
+                "payload_hash": "PASS",
+                "previous_link": "PASS",
+                "aeat_hash": "NOT_AVAILABLE",
+                "aeat_previous_link": "NOT_AVAILABLE",
+                "issues": []
+            },
+            "response": {
+                "status": "ABSENT",
+                "csv": null,
+                "error_code": null
+            },
+            "queues": [],
+            "attempts": []
+        },
+        "technical": {
+            "contract_version": "uc035.evidence.v1",
+            "record": {
+                "ID": "9007199254740993",
+                "FISCAL_ORDER": "5",
+                "TIPUS_REGISTRE": "SUBSANACIO"
+            },
+            "payload": {
+                "status": "RECORDED",
+                "sha256": "5c754a5f94014c53853e66f4275249cba1d12106c875ef69e0d8bf31c13bdfba",
+                "byte_count": "175",
+                "fiscal_order": "5",
+                "record_type": "SUBSANACIO",
+                "invoice_type": null,
+                "issued_at": null,
+                "line_count": null,
+                "totals": {
+                    "import_base": null,
+                    "discount": null,
+                    "taxable_base": null,
+                    "iva_import": null,
+                    "total": null
+                }
+            },
+            "response": {
+                "source": "AEAT_RESPONSE_JSON",
+                "status": "ABSENT",
+                "sha256": null,
+                "byte_count": null
+            },
+            "aeat": {
+                "status": "NOT_AVAILABLE",
+                "type": null,
+                "huella": null,
+                "previous_huella": null,
+                "hash_type": null,
+                "generated_at": null,
+                "invoice_type": null,
+                "cuota_total": null,
+                "importe_total": null
+            },
+            "xml": {
+                "status": "ABSENT",
+                "sha256": null,
+                "byte_count": null,
+                "verified": false
+            },
+            "warnings": []
+        },
+        "chain": {
+            "status": "PASS",
+            "scope": "RECORD_AND_GLOBAL_NEIGHBOURS",
+            "full_chain_verified": false,
+            "head": {
+                "LAST_FISCAL_ORDER": "5",
+                "LAST_HASH": "3c0413256a734f35a3758c5af08f63a42d6ea71367caf652a20ac27178406988"
+            },
+            "issues": []
+        },
+        "queues": {
+            "items": [
+                {
+                    "ID": "1",
+                    "STATUS": "PENDING",
+                    "ATTEMPTS": "0",
+                    "NEXT_RETRY_AT": null,
+                    "SENT_AT": null,
+                    "AEAT_ERROR_CODE": null,
+                    "binding": "OTHER_RECORD",
+                    "FACTURA_REGISTRE_ID": "1"
+                },
+                {
+                    "ID": "3",
+                    "STATUS": "PENDING",
+                    "ATTEMPTS": "0",
+                    "NEXT_RETRY_AT": null,
+                    "SENT_AT": null,
+                    "AEAT_ERROR_CODE": null,
+                    "binding": "OTHER_RECORD",
+                    "FACTURA_REGISTRE_ID": "3"
+                },
+                {
+                    "ID": "4",
+                    "STATUS": "PENDING",
+                    "ATTEMPTS": "0",
+                    "NEXT_RETRY_AT": null,
+                    "SENT_AT": null,
+                    "AEAT_ERROR_CODE": null,
+                    "binding": "OTHER_RECORD",
+                    "FACTURA_REGISTRE_ID": "4"
+                }
+            ],
+            "next_cursor": null,
+            "has_more": false,
+            "limit": 25,
+            "after_id": "0",
+            "upper_id": "4",
+            "scope": "INVOICE_TRANSPORT",
+            "consistency": "ID_HIGH_WATERMARK_LIVE_TRANSPORT",
+            "complete": true
+        },
+        "attempts": {
+            "items": [
+                {
+                    "UUID_ATTEMPT": "aaaaaaaa-aaaa-4aaa-8aaa-000000000013",
+                    "ATTEMPT_NO": "1",
+                    "ENVIRONMENT": "preproduction",
+                    "ENDPOINT_CODE": "AEAT_PRE",
+                    "STATUS": "FAILED",
+                    "RESPONSE_CODE": null,
+                    "RESPONSE_CSV": null,
+                    "ERROR_CODE": "NETWORK",
+                    "STARTED_AT": "2026-10-28 10:00:00",
+                    "FINISHED_AT": "2026-10-28 10:00:01",
+                    "ID": "1",
+                    "FISCAL_QUEUE_ID": "1",
+                    "FACTURA_REGISTRE_ID": "1",
+                    "binding": "OTHER_RECORD"
+                }
+            ],
+            "next_cursor": null,
+            "has_more": false,
+            "limit": 25,
+            "after_id": "0",
+            "upper_id": "1",
+            "scope": "INVOICE_TRANSPORT",
+            "consistency": "ID_HIGH_WATERMARK_LIVE_TRANSPORT",
+            "complete": true
+        },
+        "audit_event_uuid": "e7794e03-de4d-4e1a-9002-f38f46ff16e7"
+    },
+    "history_nonpositive": {
+        "contract_version": "uc035.v2",
+        "operation": "history",
+        "queried_at": "2026-10-28T02:11:08+01:00",
+        "scope": {
+            "kind": "INTERNAL",
+            "source": "INTERNAL_ROLE",
+            "role": "AUDITOR_FISCAL",
+            "projection": "UC035_REDACTED",
+            "all_invoices": true
+        },
+        "warnings": [
+            "AEAT_RESPONSE_INVALID",
+            "AEAT_HASH_NOT_AVAILABLE"
+        ],
+        "records": [
+            {
+                "ID": "1",
+                "FISCAL_ORDER": null,
+                "TIPUS_REGISTRE": "ALTA",
+                "HASH_FACT": "1b6de0f4b524b711e1f7288785f189669dd9ccfda4188344503af6fe645647f1",
+                "HASH_FACT_ANT": null,
+                "ESTAT_AEAT": "PENDING",
+                "DATE_CREATED": "2026-10-28 10:00:00",
+                "DATE_SENT": null,
+                "integrity": {
+                    "status": "FAIL",
+                    "payload_hash": "PASS",
+                    "previous_link": "FAIL",
+                    "aeat_hash": "NOT_AVAILABLE",
+                    "aeat_previous_link": "NOT_AVAILABLE",
+                    "issues": [
+                        "FROZEN_RECORD_IDENTITY_INVALID",
+                        "GLOBAL_PREVIOUS_LINK_INVALID"
+                    ]
+                },
+                "response": {
+                    "status": "INVALID",
+                    "csv": null,
+                    "error_code": null
+                },
+                "queues": [],
+                "attempts": []
+            }
+        ],
+        "page": {
+            "next_cursor": "eyJiaW5kaW5nIjoiN2I5YjMwNTgxZTFiNjVjMjg4ZWVhNmIxMWQ0MjE4YTU2MWNjM2Y2YWUzYmY2NDYyYjFjZWE3MGY3NTkyNWM4NSIsImV4cCI6MTc5MzE1MDc2OCwiaWF0IjoxNzkzMTQ5ODY4LCJzdGF0ZSI6eyJhZnRlciI6Ii0yIiwiYWZ0ZXJfaWQiOiIxIiwiYW5jaG9yIjp7ImZpc2NhbF9vcmRlciI6IjQiLCJoYXNoIjoiMGY3YjE3NmU3Y2RiYmRlNDVlYjE0MWVjNDQ1ZmJhOTQxOTkzNmJiNWEzYjk5YTQzYzkzNDlhYWFkYTJhZjc5NCIsImhhc2hfZmluZ2VycHJpbnQiOiI1NzY4ZGQyNGY2ZDVkZDYxNGIzOGFlNDEzMTA5MWU0NTk0MDFhNDcyNzc3NmZjODlhNmRjMjI4MjcyMmRhNTU1IiwicmVjb3JkX2lkIjoiNCIsInZhbGlkIjp0cnVlfSwiY29sbGVjdGlvbiI6ImN1cnNvciIsImZpbHRlcnMiOnsidXVpZF9mYWN0dXJhIjoiMTExMTExMTEtMTExMS00MTExLTgxMTEtMTExMTExMTExMTExIn0sImxpbWl0IjoxLCJvcGVyYXRpb24iOiJoaXN0b3J5In0sInYiOjF9.5ztU04SLYCHXf_OXydlwI8lfqAAEH8omMYfC9599fZM",
+            "has_more": true,
+            "limit": 1,
+            "after_order": "0",
+            "anchor": {
+                "fiscal_order": "4",
+                "hash": "0f7b176e7cdbbde45eb141ec445fba9419936bb5a3b99a43c9349aaada2af794",
+                "hash_fingerprint": "5768dd24f6d5dd614b38ae4131091e459401a4727776fc89a6dc2282722da555",
+                "record_id": "4",
+                "valid": true
+            },
+            "consistency": "FISCAL_HIGH_WATERMARK_LIVE_AEAT",
+            "starts_at_beginning": true,
+            "complete_history": false,
+            "date_field": "factura_registres.DATE_CREATED",
+            "timezone": "STORED_DATETIME_NO_OFFSET"
+        },
+        "criteria": {
+            "uuid_factura": "11111111-1111-4111-8111-111111111111"
+        },
+        "supplemental": "OPEN_RECORD_FOR_TRANSPORT",
+        "invoice": {
+            "UUID_FACTURA": "11111111-1111-4111-8111-111111111111",
+            "NUM_VISIBLE": "A-2026-001",
+            "ESTAT_FACTURA": "CANCELLED",
+            "ESTAT_COBRAMENT": "PAID",
+            "ESTAT_AEAT": "PENDING"
+        },
+        "chain": {
+            "status": "FAIL",
+            "scope": "PAGE_AND_GLOBAL_NEIGHBOURS",
+            "full_chain_verified": false,
+            "head": {
+                "LAST_FISCAL_ORDER": "4",
+                "LAST_HASH": "0f7b176e7cdbbde45eb141ec445fba9419936bb5a3b99a43c9349aaada2af794"
+            },
+            "issues": [
+                "INVOICE_RECORD_INTEGRITY_FAILED"
+            ]
+        },
+        "audit_event_uuid": "2c36f9bb-0c2f-4bc8-bafd-493eb3be4f9f"
+    },
+    "search_nonpositive": {
+        "contract_version": "uc035.v2",
+        "operation": "search",
+        "queried_at": "2026-10-28T02:11:08+01:00",
+        "scope": {
+            "kind": "INTERNAL",
+            "source": "INTERNAL_ROLE",
+            "role": "AUDITOR_FISCAL",
+            "projection": "UC035_REDACTED",
+            "all_invoices": true
+        },
+        "warnings": [
+            "AEAT_RESPONSE_INVALID",
+            "AEAT_HASH_NOT_AVAILABLE"
+        ],
+        "records": [
+            {
+                "ID": "1",
+                "FISCAL_ORDER": null,
+                "TIPUS_REGISTRE": "ALTA",
+                "HASH_FACT": "1b6de0f4b524b711e1f7288785f189669dd9ccfda4188344503af6fe645647f1",
+                "HASH_FACT_ANT": null,
+                "ESTAT_AEAT": "PENDING",
+                "DATE_CREATED": "2026-10-28 10:00:00",
+                "DATE_SENT": null,
+                "integrity": {
+                    "status": "FAIL",
+                    "payload_hash": "PASS",
+                    "previous_link": "FAIL",
+                    "aeat_hash": "NOT_AVAILABLE",
+                    "aeat_previous_link": "NOT_AVAILABLE",
+                    "issues": [
+                        "FROZEN_RECORD_IDENTITY_INVALID",
+                        "GLOBAL_PREVIOUS_LINK_INVALID"
+                    ]
+                },
+                "response": {
+                    "status": "INVALID",
+                    "csv": null,
+                    "error_code": null
+                },
+                "queues": [],
+                "attempts": [],
+                "UUID_FACTURA": "11111111-1111-4111-8111-111111111111",
+                "NUM_VISIBLE": "A-2026-001"
+            }
+        ],
+        "page": {
+            "next_cursor": "eyJiaW5kaW5nIjoiN2I5YjMwNTgxZTFiNjVjMjg4ZWVhNmIxMWQ0MjE4YTU2MWNjM2Y2YWUzYmY2NDYyYjFjZWE3MGY3NTkyNWM4NSIsImV4cCI6MTc5MzE1MDc2OCwiaWF0IjoxNzkzMTQ5ODY4LCJzdGF0ZSI6eyJhZnRlciI6Ii0yIiwiYWZ0ZXJfaWQiOiIxIiwiYW5jaG9yIjp7ImZpc2NhbF9vcmRlciI6IjQiLCJoYXNoIjoiMGY3YjE3NmU3Y2RiYmRlNDVlYjE0MWVjNDQ1ZmJhOTQxOTkzNmJiNWEzYjk5YTQzYzkzNDlhYWFkYTJhZjc5NCIsImhhc2hfZmluZ2VycHJpbnQiOiI1NzY4ZGQyNGY2ZDVkZDYxNGIzOGFlNDEzMTA5MWU0NTk0MDFhNDcyNzc3NmZjODlhNmRjMjI4MjcyMmRhNTU1IiwicmVjb3JkX2lkIjoiNCIsInZhbGlkIjp0cnVlfSwiY29sbGVjdGlvbiI6ImN1cnNvciIsImZpbHRlcnMiOltdLCJsaW1pdCI6MSwib3BlcmF0aW9uIjoic2VhcmNoIn0sInYiOjF9.wWgEghtCRhHMHc_Atm0f9FVSGRiAuF9M7PCgLvCMHc0",
+            "has_more": true,
+            "limit": 1,
+            "after_order": "0",
+            "anchor": {
+                "fiscal_order": "4",
+                "hash": "0f7b176e7cdbbde45eb141ec445fba9419936bb5a3b99a43c9349aaada2af794",
+                "hash_fingerprint": "5768dd24f6d5dd614b38ae4131091e459401a4727776fc89a6dc2282722da555",
+                "record_id": "4",
+                "valid": true
+            },
+            "consistency": "FISCAL_HIGH_WATERMARK_LIVE_AEAT",
+            "starts_at_beginning": true,
+            "complete_history": false,
+            "date_field": "factura_registres.DATE_CREATED",
+            "timezone": "STORED_DATETIME_NO_OFFSET"
+        },
+        "criteria": [],
+        "supplemental": "OPEN_RECORD_FOR_TRANSPORT",
+        "audit_event_uuid": "2c2bcd12-92a8-4746-a275-697084968e15"
+    },
+    "record_nonpositive": {
+        "contract_version": "uc035.v2",
+        "operation": "record",
+        "queried_at": "2026-10-28T02:11:08+01:00",
+        "scope": {
+            "kind": "INTERNAL",
+            "source": "INTERNAL_ROLE",
+            "role": "AUDITOR_FISCAL",
+            "projection": "UC035_REDACTED",
+            "all_invoices": true
+        },
+        "warnings": [
+            "AEAT_RESPONSE_INVALID",
+            "AEAT_HASH_NOT_AVAILABLE",
+            "QUEUE_BINDING_INVALID",
+            "ATTEMPT_BINDING_INVALID"
+        ],
+        "invoice": {
+            "UUID_FACTURA": "11111111-1111-4111-8111-111111111111",
+            "NUM_VISIBLE": "A-2026-001",
+            "ESTAT_FACTURA": "CANCELLED",
+            "ESTAT_COBRAMENT": "PAID",
+            "ESTAT_AEAT": "PENDING"
+        },
+        "record": {
+            "ID": "1",
+            "FISCAL_ORDER": null,
+            "TIPUS_REGISTRE": "ALTA",
+            "HASH_FACT": "1b6de0f4b524b711e1f7288785f189669dd9ccfda4188344503af6fe645647f1",
+            "HASH_FACT_ANT": null,
+            "ESTAT_AEAT": "PENDING",
+            "DATE_CREATED": "2026-10-28 10:00:00",
+            "DATE_SENT": null,
+            "integrity": {
+                "status": "FAIL",
+                "payload_hash": "PASS",
+                "previous_link": "FAIL",
+                "aeat_hash": "NOT_AVAILABLE",
+                "aeat_previous_link": "NOT_AVAILABLE",
+                "issues": [
+                    "FROZEN_RECORD_IDENTITY_INVALID",
+                    "GLOBAL_PREVIOUS_LINK_INVALID"
+                ]
+            },
+            "response": {
+                "status": "INVALID",
+                "csv": null,
+                "error_code": null
+            },
+            "queues": [],
+            "attempts": []
+        },
+        "technical": {
+            "contract_version": "uc035.evidence.v1",
+            "record": {
+                "ID": "1",
+                "FISCAL_ORDER": null,
+                "TIPUS_REGISTRE": "ALTA"
+            },
+            "payload": {
+                "status": "RECORDED",
+                "sha256": "8b44aaaeb57aec653bc7493077ea18963efee61be9d75c34e1321eb0507feda3",
+                "byte_count": "601",
+                "fiscal_order": "1",
+                "record_type": "ALTA",
+                "invoice_type": "F1",
+                "issued_at": "2026-10-28T10:00:00+01:00",
+                "line_count": "2",
+                "totals": {
+                    "import_base": "100.00",
+                    "discount": "0.00",
+                    "taxable_base": "100.00",
+                    "iva_import": "0.00",
+                    "total": "100.00"
+                }
+            },
+            "response": {
+                "source": "AEAT_RESPONSE_JSON",
+                "status": "RECORDED",
+                "sha256": "9643179b584ac264bc14a2548e14eccbda058e6886bfc3dcfc5c5dca6c2b3009",
+                "byte_count": "102"
+            },
+            "aeat": {
+                "status": "NOT_AVAILABLE",
+                "type": null,
+                "huella": null,
+                "previous_huella": null,
+                "hash_type": null,
+                "generated_at": null,
+                "invoice_type": null,
+                "cuota_total": null,
+                "importe_total": null
+            },
+            "xml": {
+                "status": "RECORDED",
+                "sha256": "5af08e2267f369b7d573cf5c634d3725c465dba02ca989a2b039c1cddf8d347d",
+                "byte_count": "59",
+                "verified": false
+            },
+            "warnings": [
+                "RECORD_METADATA_INVALID",
+                "FROZEN_RECORD_METADATA_INVALID",
+                "XML_BYTES_NOT_VALIDATED"
+            ]
+        },
+        "chain": {
+            "status": "FAIL",
+            "scope": "RECORD_AND_GLOBAL_NEIGHBOURS",
+            "full_chain_verified": false,
+            "head": {
+                "LAST_FISCAL_ORDER": "4",
+                "LAST_HASH": "0f7b176e7cdbbde45eb141ec445fba9419936bb5a3b99a43c9349aaada2af794"
+            },
+            "issues": [
+                "INVOICE_RECORD_INTEGRITY_FAILED"
+            ]
+        },
+        "queues": {
+            "items": [
+                {
+                    "ID": null,
+                    "binding": "INVALID",
+                    "FACTURA_REGISTRE_ID": null,
+                    "STATUS": null,
+                    "ATTEMPTS": null,
+                    "NEXT_RETRY_AT": null,
+                    "SENT_AT": null,
+                    "AEAT_ERROR_CODE": null
+                },
+                {
+                    "ID": null,
+                    "binding": "INVALID",
+                    "FACTURA_REGISTRE_ID": null,
+                    "STATUS": null,
+                    "ATTEMPTS": null,
+                    "NEXT_RETRY_AT": null,
+                    "SENT_AT": null,
+                    "AEAT_ERROR_CODE": null
+                },
+                {
+                    "ID": "4",
+                    "STATUS": "PENDING",
+                    "ATTEMPTS": "0",
+                    "NEXT_RETRY_AT": null,
+                    "SENT_AT": null,
+                    "AEAT_ERROR_CODE": null,
+                    "binding": "OTHER_RECORD",
+                    "FACTURA_REGISTRE_ID": "4"
+                }
+            ],
+            "next_cursor": null,
+            "has_more": false,
+            "limit": 25,
+            "after_id": "0",
+            "upper_id": "4",
+            "scope": "INVOICE_TRANSPORT",
+            "consistency": "ID_HIGH_WATERMARK_LIVE_TRANSPORT",
+            "complete": true
+        },
+        "attempts": {
+            "items": [
+                {
+                    "ID": null,
+                    "binding": "INVALID",
+                    "UUID_ATTEMPT": null,
+                    "FACTURA_REGISTRE_ID": null,
+                    "FISCAL_QUEUE_ID": null,
+                    "ATTEMPT_NO": null,
+                    "STATUS": null,
+                    "ENVIRONMENT": null,
+                    "ENDPOINT_CODE": null,
+                    "RESPONSE_CODE": null,
+                    "RESPONSE_CSV": null,
+                    "ERROR_CODE": null,
+                    "STARTED_AT": null,
+                    "FINISHED_AT": null
+                }
+            ],
+            "next_cursor": null,
+            "has_more": false,
+            "limit": 25,
+            "after_id": "0",
+            "upper_id": "-2",
+            "scope": "INVOICE_TRANSPORT",
+            "consistency": "ID_HIGH_WATERMARK_LIVE_TRANSPORT",
+            "complete": true
+        },
+        "audit_event_uuid": "d3c87d52-dd7a-497d-b024-d07a49f33978"
+    },
+    "chain_incomplete": {
+        "contract_version": "uc035.v2",
+        "operation": "chain",
+        "queried_at": "2026-10-28T02:11:08+01:00",
+        "scope": {
+            "kind": "INTERNAL",
+            "source": "INTERNAL_ROLE",
+            "role": "AUDITOR_FISCAL",
+            "projection": "UC035_REDACTED",
+            "all_invoices": true
+        },
+        "warnings": [],
+        "chain": {
+            "status": "FAIL",
+            "scope": "GLOBAL_SNAPSHOT",
+            "complete": false,
+            "full_chain_verified": false,
+            "record_count": "200",
+            "head": {
+                "LAST_FISCAL_ORDER": "200",
+                "LAST_HASH": "c3ca66871ed7d2c0fb2eca78a4468cfa799f1d85bf0866ab7f5bcea400d80d0e"
+            },
+            "issues": [
+                {
+                    "code": "DUPLICATE_RECORD_ID",
+                    "fiscal_order": "200"
+                },
+                {
+                    "code": "GLOBAL_RECORD_COUNT_MISMATCH",
+                    "fiscal_order": null
+                }
+            ],
+            "warnings": [
+                "AEAT_RESPONSE_INVALID",
+                "AEAT_HASH_NOT_AVAILABLE"
+            ],
+            "issue_count": "2",
+            "issues_truncated": false
+        },
+        "audit_event_uuid": "78d873a4-e6a6-4519-9463-3f85c67b10b6"
+    },
+    "history_corrupt_anchor": {
+        "contract_version": "uc035.v2",
+        "operation": "history",
+        "queried_at": "2026-10-28T02:11:08+01:00",
+        "scope": {
+            "kind": "INTERNAL",
+            "source": "INTERNAL_ROLE",
+            "role": "AUDITOR_FISCAL",
+            "projection": "UC035_REDACTED",
+            "all_invoices": true
+        },
+        "warnings": [
+            "AEAT_RESPONSE_INVALID",
+            "AEAT_HASH_NOT_AVAILABLE"
+        ],
+        "records": [
+            {
+                "ID": "1",
+                "FISCAL_ORDER": null,
+                "TIPUS_REGISTRE": "ALTA",
+                "HASH_FACT": null,
+                "HASH_FACT_ANT": null,
+                "ESTAT_AEAT": "PENDING",
+                "DATE_CREATED": "2026-10-28 10:00:00",
+                "DATE_SENT": null,
+                "integrity": {
+                    "status": "FAIL",
+                    "payload_hash": "FAIL",
+                    "previous_link": "FAIL",
+                    "aeat_hash": "NOT_AVAILABLE",
+                    "aeat_previous_link": "NOT_AVAILABLE",
+                    "issues": [
+                        "FROZEN_RECORD_IDENTITY_INVALID",
+                        "PAYLOAD_HASH_INVALID",
+                        "GLOBAL_PREVIOUS_LINK_INVALID"
+                    ]
+                },
+                "response": {
+                    "status": "INVALID",
+                    "csv": null,
+                    "error_code": null
+                },
+                "queues": [],
+                "attempts": []
+            }
+        ],
+        "page": {
+            "next_cursor": null,
+            "has_more": false,
+            "limit": 25,
+            "after_order": "0",
+            "anchor": {
+                "fiscal_order": "-1",
+                "hash": null,
+                "hash_fingerprint": "a87bcf7dc1924803e170331c940509ddf6eabd034ff88a3355c0838f358733a9",
+                "record_id": "1",
+                "valid": false
+            },
+            "consistency": "FISCAL_HIGH_WATERMARK_LIVE_AEAT",
+            "starts_at_beginning": true,
+            "complete_history": true,
+            "date_field": "factura_registres.DATE_CREATED",
+            "timezone": "STORED_DATETIME_NO_OFFSET"
+        },
+        "criteria": {
+            "uuid_factura": "11111111-1111-4111-8111-111111111111"
+        },
+        "supplemental": "OPEN_RECORD_FOR_TRANSPORT",
+        "invoice": {
+            "UUID_FACTURA": "11111111-1111-4111-8111-111111111111",
+            "NUM_VISIBLE": "A-2026-001",
+            "ESTAT_FACTURA": "CANCELLED",
+            "ESTAT_COBRAMENT": "PAID",
+            "ESTAT_AEAT": "PENDING"
+        },
+        "chain": {
+            "status": "FAIL",
+            "scope": "PAGE_AND_GLOBAL_NEIGHBOURS",
+            "full_chain_verified": false,
+            "head": {
+                "LAST_FISCAL_ORDER": "1",
+                "LAST_HASH": "1b6de0f4b524b711e1f7288785f189669dd9ccfda4188344503af6fe645647f1"
+            },
+            "issues": [
+                "INVOICE_RECORD_INTEGRITY_FAILED",
+                "CHAIN_HEAD_MISMATCH"
+            ]
+        },
+        "audit_event_uuid": "73a51c93-02e5-4bc0-bc17-240d2550f032"
+    },
+    "search_corrupt_anchor": {
+        "contract_version": "uc035.v2",
+        "operation": "search",
+        "queried_at": "2026-10-28T02:11:08+01:00",
+        "scope": {
+            "kind": "INTERNAL",
+            "source": "INTERNAL_ROLE",
+            "role": "AUDITOR_FISCAL",
+            "projection": "UC035_REDACTED",
+            "all_invoices": true
+        },
+        "warnings": [
+            "AEAT_RESPONSE_INVALID",
+            "AEAT_HASH_NOT_AVAILABLE"
+        ],
+        "records": [
+            {
+                "ID": "1",
+                "FISCAL_ORDER": null,
+                "TIPUS_REGISTRE": "ALTA",
+                "HASH_FACT": null,
+                "HASH_FACT_ANT": null,
+                "ESTAT_AEAT": "PENDING",
+                "DATE_CREATED": "2026-10-28 10:00:00",
+                "DATE_SENT": null,
+                "integrity": {
+                    "status": "FAIL",
+                    "payload_hash": "FAIL",
+                    "previous_link": "FAIL",
+                    "aeat_hash": "NOT_AVAILABLE",
+                    "aeat_previous_link": "NOT_AVAILABLE",
+                    "issues": [
+                        "FROZEN_RECORD_IDENTITY_INVALID",
+                        "PAYLOAD_HASH_INVALID",
+                        "GLOBAL_PREVIOUS_LINK_INVALID"
+                    ]
+                },
+                "response": {
+                    "status": "INVALID",
+                    "csv": null,
+                    "error_code": null
+                },
+                "queues": [],
+                "attempts": [],
+                "UUID_FACTURA": "11111111-1111-4111-8111-111111111111",
+                "NUM_VISIBLE": "A-2026-001"
+            }
+        ],
+        "page": {
+            "next_cursor": null,
+            "has_more": false,
+            "limit": 25,
+            "after_order": "0",
+            "anchor": {
+                "fiscal_order": "-1",
+                "hash": null,
+                "hash_fingerprint": "a87bcf7dc1924803e170331c940509ddf6eabd034ff88a3355c0838f358733a9",
+                "record_id": "1",
+                "valid": false
+            },
+            "consistency": "FISCAL_HIGH_WATERMARK_LIVE_AEAT",
+            "starts_at_beginning": true,
+            "complete_history": false,
+            "date_field": "factura_registres.DATE_CREATED",
+            "timezone": "STORED_DATETIME_NO_OFFSET"
+        },
+        "criteria": [],
+        "supplemental": "OPEN_RECORD_FOR_TRANSPORT",
+        "audit_event_uuid": "18a0a9fd-0009-4153-866a-33b63d10c741"
+    }
+}

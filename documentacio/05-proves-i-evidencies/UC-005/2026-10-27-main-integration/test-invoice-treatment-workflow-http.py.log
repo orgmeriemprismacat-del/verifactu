@@ -1,0 +1,1 @@
+{"suite": "actual PHP workflow route + real HMAC transport", "checks": 64, "result": "PASS", "signed_requests": 8, "fiscal_confirm_gateway_calls": 1, "scope": "loopback; fixture session/read authority and SIF responses; no DB, bank, AEAT or fiscal issue"}

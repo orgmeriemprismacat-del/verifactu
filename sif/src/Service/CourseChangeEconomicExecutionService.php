@@ -28,6 +28,31 @@ final class CourseChangeEconomicExecutionService
         ?string $actorRole = null,
         array $input = []
     ): array {
+        return $this->executeCommand($uuidEvent, $targetEnrollmentId, $actorId, $actorRole, $input, false);
+    }
+
+    /** The caller owns BEGIN/COMMIT/ROLLBACK, including any audit terminal. */
+    public function executeInTransaction(
+        string $uuidEvent,
+        int $targetEnrollmentId,
+        string $actorId,
+        ?string $actorRole = null,
+        array $input = []
+    ): array {
+        if (!$this->db->inTransaction()) {
+            throw new \LogicException('Economic command requires an active transaction');
+        }
+        return $this->executeCommand($uuidEvent, $targetEnrollmentId, $actorId, $actorRole, $input, true);
+    }
+
+    private function executeCommand(
+        string $uuidEvent,
+        int $targetEnrollmentId,
+        string $actorId,
+        ?string $actorRole,
+        array $input,
+        bool $sharedTransaction
+    ): array {
         $uuidEvent = strtolower(trim($uuidEvent));
         $actorId = trim($actorId);
         if ($uuidEvent === '' || $targetEnrollmentId <= 0 || $actorId === '') {
@@ -36,7 +61,7 @@ final class CourseChangeEconomicExecutionService
             );
         }
 
-        $this->db->beginTransaction();
+        if (!$sharedTransaction) { $this->db->beginTransaction(); }
         try {
             $event = $this->events->findByUuid($this->db, $uuidEvent, true);
             if ($event === null) {
@@ -56,7 +81,7 @@ final class CourseChangeEconomicExecutionService
                 'COMMUNICATION_PENDING',
                 'COMPLETED',
             ], true)) {
-                $this->db->commit();
+                if (!$sharedTransaction) { $this->db->commit(); }
 
                 return [
                     'ok' => true,
@@ -284,7 +309,7 @@ final class CourseChangeEconomicExecutionService
                 $targetEnrollmentId
             );
 
-            $this->db->commit();
+            if (!$sharedTransaction) { $this->db->commit(); }
 
             return [
                 'ok' => true,
@@ -303,7 +328,7 @@ final class CourseChangeEconomicExecutionService
                 ),
             ];
         } catch (\Throwable $exception) {
-            if ($this->db->inTransaction()) {
+            if (!$sharedTransaction && $this->db->inTransaction()) {
                 $this->db->rollBack();
             }
             throw $exception;

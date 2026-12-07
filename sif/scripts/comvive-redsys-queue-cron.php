@@ -1,0 +1,104 @@
+<?php
+
+declare(strict_types=1);
+
+/**
+ * Permanent PAY-DEV Redsys queue launcher for Comvive's "execute a PHP file"
+ * cron interface (no command-line argument field).
+ *
+ * One scheduled invocation drains BOTH QUEUED and due RETRY jobs, and invokes
+ * the existing guarded recovery of stale PROCESSING claims. INCIDENT jobs are
+ * NOT automatically replayed.
+ *
+ * Non-public location on flat PAY-DEV: htdocs/scripts/.
+ * No HTTP access, no new fiscal handler, no new bank callback or payment.
+ *
+ * Default mode PREFLIGHT is read-only. RUN must be explicitly enabled using
+ * private SIF_REDSYS_CRON_DEV_MODE=RUN and SIF_REDSYS_CRON_DEV_ENABLED=1.
+ * This is an integration adapter, not authorization to enable a live cron.
+ */
+if (PHP_SAPI !== 'cli') {
+    if (!headers_sent()) {
+        http_response_code(404);
+    }
+    exit(1);
+}
+
+$root = dirname(__DIR__);
+
+try {
+    $configPath = $root . '/config/sif.php';
+    if (!is_file($configPath)) {
+        throw new \RuntimeException('Missing private SIF config');
+    }
+    $config = require $configPath;
+    if (!is_array($config) || ($config['env'] ?? null) !== 'development') {
+        fwrite(STDERR, "REDSYS_CRON_DEV_ONLY\n");
+        exit(1);
+    }
+} catch (\Throwable) {
+    fwrite(STDERR, "REDSYS_CRON_CONFIG_UNAVAILABLE\n");
+    exit(1);
+}
+
+$mode = strtoupper(trim((string) (getenv('SIF_REDSYS_CRON_DEV_MODE') ?: 'PREFLIGHT')));
+if ($mode === 'PREFLIGHT') {
+    // The canonical preflight calls exit(0/1) itself. Register a shutdown
+    // recorder BEFORE including it so both successful and failed results
+    // are saved as sanitized JSON in htdocs/private/logs/ via atomic rename.
+    // STDOUT and the preflight exit status are preserved.
+    require_once $root . '/src/Service/RedsysPreflightResultRecorder.php';
+    \Prisma\Sif\Service\RedsysPreflightResultRecorder::captureOnShutdown($root);
+    require __DIR__ . '/preflight-redsys-callback-queue.php';
+    exit(0);
+}
+
+if ($mode !== 'RUN' || getenv('SIF_REDSYS_CRON_DEV_ENABLED') !== '1') {
+    // If RUN was requested but the enable flag is missing, leave a private
+    // diagnostic without claiming a payment, even before loading the worker.
+    $recorderPath = $root . '/src/Service/RedsysQueueCronRunRecorder.php';
+    if ($mode === 'RUN' && is_file($recorderPath)) {
+        require_once $recorderPath;
+        \Prisma\Sif\Service\RedsysQueueCronRunRecorder::blocked($root);
+    }
+    fwrite(STDERR, "REDSYS_CRON_DISABLED\n");
+    exit(1);
+}
+
+// Never filter by DS_ORDER for the permanent cron; the same queue handles
+// all validated, eligible receipts and the retry/backoff of prior attempts.
+// The production worker enforces its own job locks and fiscal idempotency.
+$workerPath = __DIR__ . '/process-redsys-callback-queue.php';
+if (!is_file($workerPath)) {
+    fwrite(STDERR, "REDSYS_CRON_WORKER_UNAVAILABLE\n");
+    exit(1);
+}
+
+try {
+    // Distinct worker identity per invocation even when scheduled runs overlap.
+    $workerId = 'pay-dev-comvive-' . bin2hex(random_bytes(8));
+} catch (\Throwable) {
+    fwrite(STDERR, "REDSYS_CRON_WORKER_ID_UNAVAILABLE\n");
+    exit(1);
+}
+
+// Require an observable RUN before starting any economic operation.
+$recorderPath = $root . '/src/Service/RedsysQueueCronRunRecorder.php';
+if (!is_file($recorderPath)) {
+    fwrite(STDERR, "REDSYS_CRON_RUN_RECORDER_UNAVAILABLE\n");
+    exit(1);
+}
+require_once $recorderPath;
+if (!\Prisma\Sif\Service\RedsysQueueCronRunRecorder::start($root)) {
+    fwrite(STDERR, "REDSYS_CRON_RUN_RECORD_UNAVAILABLE\n");
+    exit(1);
+}
+
+$argv = [$workerPath, '--worker-id=' . $workerId, '--limit=10'];
+$argc = count($argv);
+$_SERVER['argv'] = $argv;
+$_SERVER['argc'] = $argc;
+
+// The already-reviewed worker owns QUEUED, due RETRY, stale recovery,
+// PROCESSING/PROCESSED/INCIDENT transitions, audit and exit codes.
+require $workerPath;

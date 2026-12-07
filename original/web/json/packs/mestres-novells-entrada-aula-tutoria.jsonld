@@ -1,0 +1,102 @@
+{
+  "@context": "https://schema.org",
+  "@type": "Course",
+  "name": "Mestres Novells: l’Entrada a l’Aula i la Tutoria",
+  "url": "https://www.prisma.cat/packs/mestres-novells-entrada-aula-tutoria",
+  "thumbnailUrl": "https://www.prisma.cat/img/cursos/mestres-novells-entrada-aula-tutoria.jpg",
+  "description": "Transforma els teus primers passos com a docent en una experiència d’èxit. Aquest pack ofereix contingut pràctic i orientat a les necessitats reals del dia a dia a l’aula, ajudant els docents novells a gestionar els reptes inicials amb seguretat i a establir relacions de qualitat amb alumnes, famílies i equips docents.\n\nInclou recursos per iniciar la carrera docent amb confiança i estratègies pràctiques per desenvolupar una tutoria eficaç i constructiva.",
+  "about": [
+    "Docents novells",
+    "Inici de la carrera docent",
+    "Acció tutorial",
+    "Gestió del grup classe",
+    "Comunicació família-escola",
+    "Clima d'aula"
+  ],
+  "teaches": [
+    "Orientar-se en l'accés al món laboral docent",
+    "Aplicar estratègies per gestionar el grup classe",
+    "Desenvolupar l'acció tutorial amb alumnat i famílies",
+    "Organitzar les primeres actuacions professionals com a docent",
+    "Aplicar tècniques per al control positiu del grup classe",
+    "Millorar la comunicació amb les famílies",
+    "Fomentar un clima d'aula positiu",
+    "Prevenir el desgast professional docent",
+    "Aplicar estratègies de tutoria eficaces"
+  ],
+  "educationalLevel": ["Infantil", "Primària", "Secundària"],
+  "learningResourceType": ["Pack de cursos", "Formació permanent del professorat"],
+  "inLanguage": "ca",
+  "courseWorkload": "PT60H",
+  "provider": {
+    "@type": "Organization",
+    "name": "PrisMa. Associació per al Desenvolupament Infantil i Familiar",
+    "sameAs": "https://www.prisma.cat/",
+    "logo": "https://www.prisma.cat/img/logo_prisma_light.png"
+  },
+  "audience": {
+    "@type": "EducationalAudience",
+    "educationalRole": ["teacher", "beginner teacher"]
+  },
+  "hasCourseInstance": [
+    {
+      "@type": "CourseInstance",
+      "courseMode": "online",
+      "timeRequired": "PT30H",
+      "name": "Ja som mestres... I ara què?",
+      "url": "https://www.prisma.cat/cursos/ja-som-mestres-ara-que",
+      "instructor": [
+        {
+          "@type": "Person",
+          "name": "Carol Esquinas Parron",
+          "jobTitle": "Mestra especialista en Educació Infantil i Primària",
+          "description": "Mestra especialista en Educació Infantil i Primària per la Universitat de Barcelona amb experiència docent en diferents centres educatius i en formació per a docents.",
+          "image": "https://www.prisma.cat/img/docents/carol-esquinas-parron-large.png"
+        }
+      ]
+    },
+    {
+      "@type": "CourseInstance",
+      "courseMode": "online",
+      "timeRequired": "PT30H",
+      "name": "Tutoria Eficaç: Tècniques i Recursos Pràctics",
+      "url": "https://www.prisma.cat/cursos/tutoria-eficac-tecniques-recursos-practics",
+      "instructor": [
+        {
+          "@type": "Person",
+          "name": "Jordi González Lozano",
+          "jobTitle": "Mestre i pedagog",
+          "image": "https://www.prisma.cat/img/docents/jordi-gonzalez-lozano-large.png"
+        },
+        {
+          "@type": "Person",
+          "name": "Òscar Lorenzo Romero",
+          "jobTitle": "Psicòleg i orientador educatiu",
+          "image": "https://www.prisma.cat/img/docents/oscar-lorenzo-romero-large.png"
+        }
+      ],
+      "video": {
+        "@type": "VideoObject",
+        "name": "Presentació del curs Tutoria Eficaç: Tècniques i Recursos Pràctics",
+        "description": "Estratègies i recursos pràctics per millorar la tasca tutorial i el clima de l'aula en les diferents etapes educatives.",
+        "thumbnailUrl": "https://www.prisma.cat/img/covers/tutoria-eficac-tecniques-recursos-practics.jpg",
+        "embedUrl": "https://www.youtube.com/embed/5HRtjFseWjA",
+        "contentUrl": "https://www.youtube.com/watch?v=5HRtjFseWjA",
+        "uploadDate": "2020-06-04T08:00:00+08:00"
+      }
+    }
+  ],
+  "offers": {
+    "@type": "Offer",
+    "url": "https://www.prisma.cat/packs/mestres-novells-entrada-aula-tutoria",
+    "priceCurrency": "EUR",
+    "price": "105",
+    "priceSpecification": {
+      "@type": "PriceSpecification",
+      "price": "140",
+      "priceCurrency": "EUR"
+    },
+    "availability": "https://schema.org/InStock",
+    "discount": "25%"
+  }
+}

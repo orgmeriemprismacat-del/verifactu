@@ -72,9 +72,20 @@ final class InvoicePdfJobRecoveryService
             $uuid = (string) $uuid;
             try {
                 $result = $this->transactions->run(function (\PDO $db) use ($uuid): ?array {
-                    // Lock the fiscal invoice, then recheck the eligibility
-                    // under the lock. Other workers may have recovered it.
-                    $lock = $db->prepare('SELECT UUID_FACTURA FROM factura WHERE UUID_FACTURA = ? FOR UPDATE');
+                    // Lock the fiscal invoice and repeat the original eligibility
+                    // predicates. A row could have been marked historical,
+                    // non-VERI*FACTU or migration-only since the preview.
+                    // Never enqueue a PDF for an ineligible invoice.
+                    // Other workers may also have recovered it.
+                    $lock = $db->prepare(
+                        "SELECT UUID_FACTURA
+                         FROM factura
+                         WHERE UUID_FACTURA = ?
+                           AND ESTAT_FACTURA <> 'HISTORICAL'
+                           AND ESTAT_AEAT <> 'NO_VERIFACTU'
+                           AND UPPER(SOURCE_CHANNEL) NOT IN ('MIGRACIO', 'MIGRATION')
+                         FOR UPDATE"
+                    );
                     $lock->execute([$uuid]);
                     if (!$lock->fetchColumn()) {
                         return null;

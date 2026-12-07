@@ -1,0 +1,46 @@
+{
+  "source_commit": "6045360d391563f6b2dd961c9d5cefdf1bbbd74d",
+  "main_baseline": "9dd5685d087ed291cb89e4e31411038548523208",
+  "pr": "https://github.com/orgmeriemprismacat-del/verifactu/pull/1357",
+  "tests": {
+    "uc006": {
+      "passed": 196,
+      "failed": 0
+    },
+    "uc029": {
+      "passed": 66,
+      "failed": 0
+    },
+    "uc029a": {
+      "passed": 81,
+      "failed": 0
+    },
+    "http": {
+      "passed": 23,
+      "failed": 0
+    },
+    "browser": {
+      "passed": 5,
+      "failed": 0
+    }
+  },
+  "protected_main_blobs": {
+    "sif/src/Repository/PaymentRepository.php": "78abec73ff54fdd4b067c9e47b043e22345a11a3",
+    "sif/src/Service/PaymentService.php": "82f5f2d907b9352d0319b299b635b3eb6e36afa5",
+    "sif/src/Service/CreditCreationWorkflow.php": "7fb5256cc3b0962ff39a47257a4dc4bb2e064aa7",
+    "sif/src/Service/CreditCreationSourceResolver.php": "73031e6845221656d0966ed57c1bf6110f6c7249",
+    "sif/src/Service/CreditCreationRequest.php": "3056857fa293b4eb5f83e841d09cb9d0879f602f",
+    "sif/src/Service/CreditBalanceActionService.php": "4b99939b93eebc76f3b79d205348682a0e4e15a7",
+    "sif/public/api/credits/apply.php": "684f359a80d59f25f800b588910c6f4aac56edae",
+    "sif/public/api/credits/create.php": "4b98357ef704eb510c06ec88e1a74da94a26fcb4",
+    "intranet/Uc029aCompensationWorkflow.php": "0ec779a8c44db0ed11e50bb730ae2f51d65d8fe3",
+    "intranet/SifInternalApiClient.php": "41a24b5521317e00d929a4c658766bb37912a9f9",
+    "sif/src/Service/LegacyReconciliationWorkflow.php": "d83dda00c5406db1adf093baee59750cb1399ac2",
+    "sif/src/Service/LegacyReconciliationComparisonService.php": "9013febb7c53f4093535aa3c93a76034bdbdeea6",
+    "sif/src/Service/RedsysCoursePaymentIntentService.php": "2b1ba3394025e1c4cd61c43be5717a1b28a2c637",
+    "sif/src/Service/Uc130CourseCheckoutContext.php": "644f7602da67e0bd3063f2b562c8e36a30dea7d8",
+    "sif/src/Service/Uc130CourseCheckoutConsumer.php": "7dc3602a99dfb32e88bfd2357369cfe039786cc2"
+  },
+  "remote_ci": "not asserted; local results only",
+  "deployed": false
+}

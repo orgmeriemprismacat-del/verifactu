@@ -36,6 +36,7 @@ final class WebSifInvoiceBridgePlanner
         }
         $sourceIds = [];
         $sourceGroups = [];
+        $sourcesWithoutGroup = [];
         foreach ($sifRelations as $relation) {
             if (!is_array($relation) || !isset($relation['source_type'])) {
                 $base['reason_codes'][] = 'INVALID_SIF_RELATION';
@@ -59,7 +60,16 @@ final class WebSifInvoiceBridgePlanner
                     return $base;
                 }
                 $sourceGroups[$id] = $sourceGroup;
+            } else {
+                $sourcesWithoutGroup[$id] = true;
             }
+        }
+        // Preserve absent-group evidence for each enrollment, regardless of
+        // row order. WEB membership cannot resolve contradictory SIF origins.
+        // Entirely absent groups retain the existing legacy resolution path.
+        if (array_intersect_key($sourceGroups, $sourcesWithoutGroup) !== []) {
+            $base['reason_codes'][] = 'MIXED_SIF_GROUP_EVIDENCE';
+            return $base;
         }
         if ($sourceIds === []) {
             $base['reason_codes'][] = 'NO_EXPLICIT_SIF_ENROLLMENT_RELATIONS';
@@ -76,9 +86,13 @@ final class WebSifInvoiceBridgePlanner
             $id = self::positiveInt($row['id'] ?? null);
             $group = self::positiveInt($row['factura_relacionada'] ?? null);
             $year = trim((string) ($row['academic_year'] ?? ''));
-            $entity = trim((string) ($row['entity'] ?? ''));
-            if ($id === null || $group === null || $year === '' || $entity === ''
-                || strlen($year) > 32 || strlen($entity) > 80) {
+            // WEB.ENTITAT is nullable: NULL is a legitimate private enrollment,
+            // but must remain a distinct scope from every named entity.
+            $rawEntity = $row['entity'] ?? null;
+            $entity = $rawEntity === null ? null : trim((string) $rawEntity);
+            if ($id === null || $group === null || $year === ''
+                || ($entity !== null && $entity === '')
+                || strlen($year) > 32 || ($entity !== null && strlen($entity) > 80)) {
                 $base['reason_codes'][] = 'INCOMPLETE_WEB_ENROLLMENT_SCOPE';
                 return $base;
             }
@@ -87,7 +101,7 @@ final class WebSifInvoiceBridgePlanner
                 return $base;
             }
             $matched[$id] = $group;
-            $allGroupScopes[$group][$year . "\0" . $entity] = true;
+            $allGroupScopes[$group][$year . "\0" . ($entity === null ? 'NULL' : 'ENTITY:' . $entity)] = true;
             $allGroupCounts[$group] = ($allGroupCounts[$group] ?? 0) + 1;
         }
         $groups = [];

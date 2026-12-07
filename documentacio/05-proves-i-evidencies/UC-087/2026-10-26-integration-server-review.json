@@ -1,0 +1,98 @@
+{
+  "reviewer": "/root/review_sif_capacity",
+  "created_utc": "2026-10-26T21:53:12.692731+00:00",
+  "head": "5e41adb5014d585a86ebf5ac609446f600ad544d",
+  "base": "46da43261aa29de0360ac4d99bf7830c6a7c5e6a",
+  "decision": "GO for repository code integration within reviewed scope; no demonstrated integration blocker",
+  "blockers": [],
+  "working_tree_clean": true,
+  "base_is_ancestor_of_head": true,
+  "diff_check_pass": true,
+  "scope": "SIF capacity/migration and participant replay; economic classification; USOC academic course-change copy/handoff; WEB capture/read failure and idempotency boundaries",
+  "accepted": [
+    "SIF capacity guard reads actual selected-schema metadata before first new operation insertion; shared party repository protects missing-participant replay repairs; complete immutable replays preserve their prior route. Physical20 accepts fitting short docs and refuses21–30 until additive migration.",
+    "Guard counts UTF8 characters, preserves original document strings, limits academicPARTICIPANT30 and otherroles20, refuses missing/generated/noncanonical metadata and incomplete status/cursor reads.",
+    "New migration widens only canonical nullable InnoDB varchar, preserves charset/collation/default/comment and widths>=30, emits no resultsets and uses DO0 for supported already-wide schema. Historical migrations/bootstrap remain unchanged.",
+    "USOC participant replay uses exact value comparison; fiscalPAYER canonical comparison, first-write document normalization, keys and snapshots remain unchanged.",
+    "Economic read includes classified anchor and all bounded DNI-matching rows, refuses contradictory known pairs and partial metadata before economics, preserves schema0/null-nulllegacy, original population predicates/ACL/auditwrapper, and strips the private added classification fields.",
+    "USOC course-change insertion copies both optional declaration fields withDNI in one transaction; source and destination classification checks precede campus/source effects or checkpoint advancement. New checkpoints freeze exact declaration; historical completed checkpoints retain old replay shape; native JSON keyorder is ignored without weakening value equality.",
+    "WEB capture retains original receipt/product replay before fresh typed/account claim; raw request fingerprints, coarse academic locks and connection scope remain. Fresh writes persist complete document declaration with enrollment atomically. Failed PACK reads/composition cannot authorize new claims; strict receipt rows reject false, prematureEOF, countmismatch and per-row/EOFerrno; confirmation renderer binds authenticated enrollmentID and cleans owned resources."
+  ],
+  "permitted_verification": [
+    {
+      "suite": "uc087_participant_capacity_source_model.py",
+      "kind": "Python source/model only",
+      "tests": 9,
+      "passed": true
+    },
+    {
+      "suite": "uc087_usoc_participant_replay_source_model.py",
+      "kind": "Python source/model only",
+      "tests": 6,
+      "passed": true
+    },
+    {
+      "suite": "uc087_economic_document_classification_source_model.py",
+      "kind": "Python source/model only",
+      "tests": 15,
+      "passed": true
+    },
+    {
+      "suite": "uc087_usoc_course_change_document_source_model.py",
+      "kind": "Python source/model only",
+      "tests": 10,
+      "passed": true
+    }
+  ],
+  "python_source_model_test_total": 40,
+  "prior_peer": {
+    "path": "/workspace/work/uc087-completion-server-peer.json",
+    "head": "0d2bd14f55ce41bb13cef3fee513f8c5d5fd2172",
+    "unchanged_source_count": 10,
+    "changed_sources": [
+      "00-control/01-governanca/EXEC-UC087-COMPLETITUD-2026-10-26-03.md"
+    ],
+    "change": "Decision document only records completion; all10previouslyreviewed runtime/test sources unchanged"
+  },
+  "native_php_node_sql_db_http_ddl_deploy_executed": false,
+  "limits": [
+    "GO applies to repository integration, with no deployment or environment validation claim.",
+    "Native PHP/Node/lints, SQL/MySQL/DDL, browser/HTTP, bank/AEAT/SMTP/PDF, package/deploy remain unexecuted and separately deferred.",
+    "Migration is a prepared candidate, not applied; schema-dependent documents fail closed until independently authorized schema work.",
+    "IDOtro issuance remains gatedOFF; pending fiscal/identity and owner-front decisions are not resolved by this review."
+  ],
+  "sources": {
+    "sif/src/Database/CommercialOperationPartyDocumentCapacityGuard.php": "240d15c70911ad5c9af7674d1d8c83b40f82b2cd42f3f92a9acf2ac587bea1cd",
+    "sif/database/migrations/2026_10_26_000002_uc087_academic_participant_capacity.sql": "0bbef2863017391511dc7678de00438e29fddfc117ec487164c8b34ee1370899",
+    "sif/src/Repository/CommercialOperationPartyRepository.php": "ce435161e43b866577f4a2329bfef25e327b96b087b1c71e45e0ff49c9d08661",
+    "sif/src/Service/CoursePaymentCommercialStager.php": "a2fd8774dd9c0841ea11c39da4fa41d7a7088c67d855dc677f760d520f8a2c18",
+    "sif/src/Service/GroupInvoiceCommercialStager.php": "804742b591cae217922a66b2f3cd574aa0d6a940b97d5d502f4b2474633bd761",
+    "sif/src/Service/PrismaStudentCourseCheckoutService.php": "1071dc363084453a2812aa8ef325d790a39f8f75a9d40e9dd50face55e09f7e0",
+    "sif/src/Service/UsocCommercialStager.php": "f98e8312542d35b22450d324b23d4948160d8ec020a51033d9910239e2bc9aef",
+    "sif/src/Repository/StudentEconomicReadRepository.php": "20b66a7805128489d80c4aace5e9bc35d0fc66723ae71e3f54582f1a3743deba",
+    "sif/src/Service/StudentEconomicReadService.php": "df04543024b5124cf1db89b66a33df28e08cf25bca6aa38107babbb167993ce7",
+    "intranet/UsocCourseChangeAcademicService.php": "f326d855935fafb92e9f5518e4d0f1695829a7bfa5af1c937fdd8c3172f86f9c",
+    "sif/src/Service/UsocCourseChangeLegacyHandoffService.php": "c82e6479844b6ad350de148a13b7fb45fcac31ef9c6cd82f58b7bd125f8168ad",
+    "web/ajax/enviarInscripcio.php": "9673d18db7ccb2929a60cf866f12e153d67ed5863ca1410078b2d24c67447159",
+    "web/ajax/enviarInscripcioAfiliat.php": "738121cea81e53d729a4f73ae43bcbb9f785dcc001c37e7fdafddd4108449915",
+    "web/ajax/enviarInscripcioPack.php": "9bc982fc9222d475abaf25c3b2a6b96808d4117416fa67a137de936af631b5ce",
+    "web/ajax/enviarInscripcioTaller.php": "d845cfeb00aaa48edca56b58632694c3f30660a4ee67cf87991e6d43c5af8481",
+    "web/ajax/enviaDades_DescompteGrup.php": "b83c3900b12501d06329b06a6f954a5af262c75feeafac55de953471275cc95e",
+    "web/DescompteGrup.php": "84701b1985d75c745f61b5a6c47a64e7b9e7d241b8a63abc0264ee4595939b77",
+    "web/PagamentCursAutomatic.php": "b28740ef374f3dd520a3f9597bd26d002e56329f5fe61235d8767f176567e90f",
+    "web/inc/Uc087EnrollmentDocumentInput.php": "a6c5c1c513f98b182d72da5d76ff456cf752afc00f85bdbf95ed07c434d1141b",
+    "web/inc/Uc087EnrollmentSchemaGuard.php": "23ef611fdea2c681286f8bb9521c7ff59124ceb46d47e55e4681241d270d6b15",
+    "web/inc/Uc087GroupStudentDocument.php": "139b2f1e72455a6c6028d228cf49ebab12dc8d05265f75700705a059c82ddc47",
+    "web/inc/Uc087LegacyStudentAccount.php": "ba4bb63aa2a63d462fd59683077d698791aee140802d58a7678499d0afb1aa12",
+    "web/inc/Uc087StudentDocument.php": "492021fba94fe8673a23a2ca15ebcec953ab75eabd79b441c5e10abcf6fea1e3",
+    "web/inc/Uc107EnrollmentMutex.php": "6a0d45d472af99b014ee3917f5e3ee8ad0cfbb9794e0f5621d414ec6a172ce09",
+    "web/inc/Uc107MysqliEnrollmentMutexStore.php": "bd04b969def89d693a2a9f90c35ea5f3fbb144248155aa871879a5d7c514edbc",
+    "web/inc/Uc107EnrollmentReceipt.php": "4a883b2a83a79ce58a4631ae2bf3349bb51741e15085c3c355f0bc018007cd5d",
+    "sif/config/pay-domain-deployment.json": "e349f368930738c775615e522974d0d51c986450e03b31e0d012052da8eb1da5",
+    "sif/config/pay-web-dependencies.json": "8ac0ef3a0f3155a8ccda0286734950bb97a97612c2a4beb9cfb8892c47435db6",
+    "sif/tests/uc087_participant_capacity_source_model.py": "9e2ae34ec87f00d212967d5dc3690eb8f7928922a3ab0438a1bfad146dc7dbb7",
+    "sif/tests/uc087_usoc_participant_replay_source_model.py": "7df0f26a0e288eb58b2b3743e49ce7585971cabaaeb765de5c45db40b9bbf88e",
+    "sif/tests/uc087_economic_document_classification_source_model.py": "15975eb4caaf139f48f4d458dfde274a5e6d2b08a30bfb141541244c23cadce4",
+    "sif/tests/uc087_usoc_course_change_document_source_model.py": "bcfe0be121bd1f6e16ad47fba8d539a74b236487e1644d888da7398058048dfb"
+  }
+}

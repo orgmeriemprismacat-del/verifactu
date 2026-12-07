@@ -1,0 +1,44 @@
+{
+  "uc": "UC-015",
+  "date": "2026-10-18",
+  "main_sha_initial": "8d22428c69ede6741a7ce582ea337619f1e5ade6",
+  "main_sha_refreshed": "3c5a869d487c6e66fc980ccf50a9700239af5a7f",
+  "source_main": "web/PackCheckoutToken.php",
+  "source_main_git_blob_sha": "5a59f3bab1e3f325b950d902dab311ed635de0f5",
+  "source_local_git_blob_sha": "5a59f3bab1e3f325b950d902dab311ed635de0f5",
+  "test": "web/tests/uc015_pack_checkout_hmac_boundary_no_db.php",
+  "test_git_blob_sha": "33d523a8f3916fd0e7544dbb2f1fa7ab118c3128",
+  "runtime": "PHP 8.4.24 CLI",
+  "checks": [
+    {
+      "name": "git source blob exact",
+      "status": "PASS"
+    },
+    {
+      "name": "php -l source PHP",
+      "status": "PASS"
+    },
+    {
+      "name": "php -l new test",
+      "status": "PASS"
+    },
+    {
+      "name": "PHP HMAC boundary assertions",
+      "status": "PASS",
+      "count_pass": 22,
+      "count_fail": 0
+    }
+  ],
+  "not_executed": [
+    "MySQL8",
+    "Redsys TEST",
+    "signed HTTP callback",
+    "checkout E2E",
+    "outbox/SMTP",
+    "PDF/QR/AEAT",
+    "DEV/PRE/PROD",
+    "deployment/DDL/flags"
+  ],
+  "publication_status": "LOCAL_EXECUTED_BEFORE_GITHUB_PR",
+  "notes": "Test uses a synthetic temporary key, restores previous env, and has no DB, HTTP, payment or fiscal writes."
+}

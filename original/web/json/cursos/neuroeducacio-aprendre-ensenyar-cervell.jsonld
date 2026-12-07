@@ -1,0 +1,80 @@
+{
+  "@context": "https://schema.org",
+  "@type": "Course",
+  "name": "La Neuroeducació: Aprendre i Ensenyar des del Cervell",
+  "url": "https://www.prisma.cat/cursos/neuroeducacio-aprendre-ensenyar-cervell",
+  "thumbnailUrl": "https://www.prisma.cat/img/cursos/neuroeducacio-aprendre-ensenyar-cervell.jpg",
+  "description": "Curs per apropar la neuroeducació a la comunitat educativa i compartir suggeriments pràctics que es puguin implementar a l’aula. Descobreix com aprèn el cervell, com influeixen les emocions, l’atenció, la memòria, la motivació i la música, i com utilitzar aquests coneixements per optimitzar els processos d’aprenentatge.",
+  "about": [
+      "Neuroeducació",
+      "Neurociència aplicada a l'educació",
+      "Processos d'aprenentatge",
+      "Processos cognitius d'aprenentatge",
+      "Emocions i aprenentatge",
+      "Atenció i memòria en l'aprenentatge",
+      "Funcionament del cervell en l'aprenentatge"
+ ],
+  "educationalCredentialAwarded": [
+    "Certificat de formació permanent per al professorat",
+    "Compta per acreditar el perfil professional Atenció a la diversitat de l'alumnat"
+  ],
+  "educationalLevel": ["Infantil", "Primària", "Secundària"],
+  "learningResourceType": ["Curs en línia", "Formació permanent del professorat"],
+  "inLanguage": "ca",
+  "provider": {
+    "@type": "Organization",
+    "name": "PrisMa. Associació per al Desenvolupament Infantil i Familiar",
+    "sameAs": "https://www.prisma.cat/",
+    "logo": "https://www.prisma.cat/img/logo_prisma_light.png"
+  },
+  "audience": {
+    "@type": "EducationalAudience",
+    "educationalRole": "teacher"
+  },
+  "teaches": [
+    "Fonaments de neuroeducació aplicats a l’aprenentatge",
+    "Com aprèn el cervell humà",
+    "Paper de les emocions, atenció i motivació en l’aprenentatge",
+    "Estratègies per optimitzar els processos d’aprenentatge",
+    "Integració de música i recursos neuroeducatius a l’aula",
+    "Bases pedagògiques fonamentades en evidència científica"
+  ],
+  "courseWorkload": "PT40H",
+  "video": {
+    "@type": "VideoObject",
+    "name": "Presentació del curs La Neuroeducació: Aprendre i Ensenyar des del Cervell",
+    "description": "En aquesta activitat formativa pretenem apropar la neuroeducació a la comunitat educativa i compartir suggeriments pràctics que es puguin implementar a l’aula. Descobreix com aprèn el cervell i com aplicar aquests coneixements a l’educació.",
+    "thumbnailUrl": "https://www.prisma.cat/img/covers/neuroeducacio-aprendre-ensenyar-cervell.jpg",
+    "embedUrl": "https://www.youtube.com/embed/wzvGX77Mj2w",
+    "contentUrl": "https://www.youtube.com/watch?v=wzvGX77Mj2w",
+    "uploadDate": "2019-09-16T08:00:00+08:00"
+  },
+  "hasCourseInstance": {
+    "@type": "CourseInstance",
+    "courseMode": "Online",
+    "timeRequired": "PT40H",
+    "instructor": [
+      {
+        "@type": "Person",
+        "name": "Elisabet Carbonell Pujol",
+        "jobTitle": "Mestra, professional de música, postgraduada i màster en dificultats d'aprenentatge",
+        "image": "https://www.prisma.cat/img/docents/elisabet-carbonell-pujol-large.png",
+        "description": "Com a professional de l'educació i mestra de música, ha investigat l'impacte de la música en l'aprenentatge i ha assessorat equips docents en neuroeducació."
+      },
+      {
+        "@type": "Person",
+        "name": "Tània Montoto Feliu",
+        "jobTitle": "Psicòloga i psicoterapeuta contemplativa i màster en neurociència educativa",
+        "image": "https://www.prisma.cat/img/docents/tania-montoto-feliu-large.png",
+        "description": "Especialitzada en neurociència educativa, intel·ligències múltiples i psicoteràpia contemplativa. Ha realitzat assessorament a docents i tallers de benestar i creixement personal."
+      }
+    ]
+  },
+  "offers": {
+    "@type": "Offer",
+    "url": "https://www.prisma.cat/cursos/neuroeducacio-aprendre-ensenyar-cervell",
+    "priceCurrency": "EUR",
+    "price": "90",
+    "availability": "https://schema.org/InStock"
+  }
+}

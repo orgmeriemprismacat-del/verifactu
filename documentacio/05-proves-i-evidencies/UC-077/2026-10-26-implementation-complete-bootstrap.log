@@ -1,0 +1,7 @@
+[PASS] UC054 worker bootstrap attempts_zero
+[PASS] UC054 worker bootstrap attempts_whitespace
+[PASS] UC054 worker bootstrap attempts_decimal
+[PASS] UC054 worker bootstrap attempts_overflow
+[PASS] UC054 worker bootstrap base_retry_zero
+[PASS] UC054 worker bootstrap inverted_retry
+[PASS] UC054 worker bootstrap malformed_private_ini

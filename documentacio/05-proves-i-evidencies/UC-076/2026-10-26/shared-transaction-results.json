@@ -1,0 +1,40 @@
+[
+  {
+    "runner": "sif/tests/run-uc055-invoice-queue-no-db.php",
+    "exit_code": 0,
+    "last_lines": [
+      "UC-055 producer-to-queue contract: 5/5 PASS (no database)"
+    ]
+  },
+  {
+    "runner": "sif/tests/run-uc055-document-queue-no-db.php",
+    "exit_code": 0,
+    "last_lines": [
+      "UC-055 document queue boundary: 29/29 PASS (no database)"
+    ]
+  },
+  {
+    "runner": "sif/tests/run-uc069-persistence-no-db.php",
+    "exit_code": 0,
+    "last_lines": [
+      "[PASS] real TransactionRunner keeps evidence unchanged on bad replay",
+      "UC-069 persistence seam: 23 PASS / 0 FAIL"
+    ]
+  },
+  {
+    "runner": "sif/tests/run-uc078-pdf-backfill-lock-no-db.php",
+    "exit_code": 0,
+    "last_lines": [
+      "[PASS] dry-run never acquires invoice locks",
+      "UC-078 PDF backfill lock revalidation: 7 PASS, 0 FAIL"
+    ]
+  },
+  {
+    "runner": "sif/tests/run-uc087-issuance-boundaries-no-db.php",
+    "exit_code": 0,
+    "last_lines": [
+      "PASS UC087 boundary: original payload and frozen identity remain immutable",
+      "UC087 issuance boundaries no-DB: 254 PASS"
+    ]
+  }
+]

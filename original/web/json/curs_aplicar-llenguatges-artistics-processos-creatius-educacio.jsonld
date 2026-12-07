@@ -1,0 +1,40 @@
+{
+	"@context": "https://schema.org",
+	"@type": "Course",
+	"url": "https://www.prisma.cat/cursos/aplicar-llenguatges-artistics-processos-creatius-educacio",
+	"thumbnailUrl": "https://www.prisma.cat/img/cursos/aplicar-llenguatges-artistics-processos-creatius-educacio.jpg",
+	"name": "Aplicar Llenguatges Artístics i Processos Creatius en l'Educació",
+	"description": "Per entendre què és un llenguatge artístic o un procés creatiu no hi ha altre camí que l'experiència. Aquest curs tracta de com aplicar els processos creatius i artístics en l'aprenentatge significatiu dels continguts curriculars, en els treballs transversals i en l'educació integral. Apostem per una educació polièdrica que alfabetitzi en la multiplicitat de llenguatges i desenvolupi la globalitat de les capacitats cognitives, emocionals i instrumentals dels alumnes.",
+	"courseCode": "ART",
+	"video":  {
+		"@type": "VideoObject",
+		"name": "Presentació curs Aplicar els Llenguatges Artístics i Processos Creatius en l'Educació | Núria Banal",
+		"description": "Aquest curs tracta de com aplicar-los a l’aprenentatge significatiu dels continguts curriculars, als treballs transversals i a l’educació integral.",
+		"thumbnailUrl": "https://www.prisma.cat/img/covers/aplicar-llenguatges-artistics-processos-creatius-educacio.jpg",
+		"embedUrl": "https://www.youtube.com/embed/WYBqULRoQ8M",
+		"uploadDate": "2019-12-16T08:00:00+08:00"
+	},
+	"provider": {
+		"@type": "Organization",
+		"name": "PrisMa. Associació per al Desenvolupament Infantil i Familiar",
+		"sameAs": "https://www.prisma.cat/",
+		"logo": "https://www.prisma.cat/img/logo_prisma_light.png"
+	},
+	"hasCourseInstance": [{
+	   "@type": "CourseInstance",
+	   "courseMode": "Online",
+		 "courseWorkload": "PT40H",
+	   "instructor": [{
+	      "@type" "Person",
+	      "name": "Núria Banal Farré",
+	      "description": "Llicenciada en Filosofia i Ciències de l'Educació i màster en Artteràpia",
+	      "image": "https://www.prisma.cat/img/docents/nuria-banal-farre-large.png"
+	   }]
+	}],
+	"offers": [{
+	   "@type": "Offer",
+	   "category": "Paid",
+	   "priceCurrency": "EUR",
+	   "price": 90
+	}]
+}

@@ -1,0 +1,11 @@
+PASS real signed session enters atomic mode without dispatch
+PASS manual OPEN is prepared and atomically recorded
+PASS assignment and evidence use the same server protocol
+PASS lost COMMIT response is checked and confirmed without a second RESOLVE
+PASS changed original content cannot be confirmed by status
+PASS another session of the same actor recovers the committed result
+PASS transport failure before dispatch leaves explicit cancellation, never success
+PASS reload keeps the server block and explicit cancellation preserves input
+PASS attempted but failed operation remains blocked and cannot be cancelled
+PASS no uncaught JavaScript errors
+10 atomic HTTP/browser checks passed; real PHP/MySQL and deliberate transport loss

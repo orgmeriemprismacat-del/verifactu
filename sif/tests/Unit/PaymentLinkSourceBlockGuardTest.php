@@ -32,13 +32,37 @@ final class PaymentLinkSourceBlockGuardTest
         });
     }
 
-    public function testOffFeatureDoesNotQueryUnmigratedDatabase(): void
+    public function testRevokedDevLinkIsBlockedEvenWithOldToggleOff(): void
     {
-        $this->withFeature('0', function (): void {
-            $db = new LinkBlockGuardFakePdo(true);
-            (new PaymentLinkSourceBlockGuard())->assertCourseLinkUsable($db, 501, 950);
-            Assert::same([], $db->params);
-        });
+        $before = getenv('SIF_ENV');
+        try {
+            putenv('SIF_ENV=development');
+            $this->withFeature('0', function (): void {
+                $db = new LinkBlockGuardFakePdo(true);
+                Assert::throws(SifException::class, static fn () =>
+                    (new PaymentLinkSourceBlockGuard())->assertCourseLinkUsable($db, 501, 950)
+                , 409);
+                Assert::same(['501', 950], $db->params);
+            });
+        } finally {
+            $before === false ? putenv('SIF_ENV') : putenv('SIF_ENV=' . $before);
+        }
+    }
+
+    public function testProductionWithOldFeatureOffDoesNotQueryUnmigratedTable(): void
+    {
+        $envBefore = getenv('SIF_ENV');
+        try {
+            putenv('SIF_ENV=production');
+            $this->withFeature('0', function (): void {
+                $db = new LinkBlockGuardFakePdo(true);
+                (new PaymentLinkSourceBlockGuard())->assertCourseLinkUsable($db, 501, 950);
+                Assert::same([], $db->params);
+            });
+        } finally {
+            $envBefore === false ? putenv('SIF_ENV')
+                : putenv('SIF_ENV=' . $envBefore);
+        }
     }
 
     public function testInvalidOriginalCourseScopeIsAlwaysRejected(): void
@@ -74,18 +98,27 @@ final class LinkBlockGuardFakePdo extends PDO
     {
     }
 
+    public function query(string $query, ?int $fetchMode = null, mixed ...$fetchModeArgs): PDOStatement|false
+    {
+        if ($query !== 'SELECT DATABASE()') {
+            throw new \RuntimeException('Unexpected identity query');
+        }
+        // The optional school-takeover ledger is not loaded in this pure test.
+        return new LinkBlockGuardFakeStatement($this, 'factures');
+    }
+
     public function prepare(string $query, array $options = []): PDOStatement|false
     {
         if (!str_contains($query, 'FROM payment_link_source_block')) {
             throw new \RuntimeException('Unexpected guard query');
         }
-        return new LinkBlockGuardFakeStatement($this, $this->revoked);
+        return new LinkBlockGuardFakeStatement($this, $this->revoked ? 1 : false);
     }
 }
 
 final class LinkBlockGuardFakeStatement extends PDOStatement
 {
-    public function __construct(private LinkBlockGuardFakePdo $db, private bool $revoked)
+    public function __construct(private LinkBlockGuardFakePdo $db, private mixed $result)
     {
     }
 
@@ -97,6 +130,8 @@ final class LinkBlockGuardFakeStatement extends PDOStatement
 
     public function fetchColumn(int $column = 0): mixed
     {
-        return $this->revoked ? 1 : false;
+        return $this->result;
     }
+
+    public function errorCode(): ?string { return '00000'; }
 }

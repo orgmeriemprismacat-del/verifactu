@@ -1,0 +1,23 @@
+{
+	"@context": "https://schema.org",
+	"@type": "Course",
+	"url": "https://www.prisma.cat/regal/consciencia-fonologica",
+	"thumbnailUrl": "https://www.prisma.cat/img/cursos/consciencia-fonologica.jpg",
+	"name": "Consciència Fonològica: Activitats i Jocs per a l'Aula",
+	"description": "Heu sentit parlar de la consciència fonològica? I sabeu què és exactament la consciència fonològica? Sabeu per què se'n parla tant i quina és la importància del seu correcte desenvolupament? Sabeu que és una habilitat fonamental per a l'aprenentatge de la lectura i l'escriptura i que prediu el grau d'èxit d'aquestes? En aquest curs oferim una forma estructurada, sintètica i sistematitzada d'avaluar i treballar la consciència fonològica.",
+	"courseCode": "FON",
+	"video":  {
+		"@type": "VideoObject",
+		"name": "Presentació del curs Consciència Fonològica: Activitats i Jocs per a l'Aula | Enriqueta Garriga",
+		"description": "Si estàs en el món de l'educació, deus haver sentit parlar de la consciència fonològica; és així? I... saps què és exactament la consciència fonològica? Saps per què se'n parla tant i quina és la importància del seu correcte desenvolupament? Saps que és una habilitat fonamental per a l'aprenentatge de la lectura i l'escriptura i que prediu el grau d'èxit d'aquestes? Saps com avaluar-la i treballar-la?",
+		"thumbnailUrl": "https://www.prisma.cat/img/covers/consciencia-fonologica.jpg",
+		"embedUrl": "https://www.youtube.com/embed/H-63Le00N_Y",
+		"uploadDate": "2019-09-16T08:00:00+08:00"
+	},
+	"provider": {
+		"@type": "Organization",
+		"name": "PrisMa. Associació per al Desenvolupament Infantil i Familiar",
+		"sameAs": "https://www.prisma.cat/",
+		"logo": "https://www.prisma.cat/img/logo_prisma_light.png"
+	}
+}

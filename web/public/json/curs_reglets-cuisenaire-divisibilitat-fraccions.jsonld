@@ -1,0 +1,38 @@
+{
+	"@context": "https://schema.org",
+	"@type": "Course",
+	"url": "https://www.prisma.cat/cursos/reglets-cuisenaire-divisibilitat-fraccions",
+	"thumbnailUrl": "https://www.prisma.cat/img/cursos/reglets-cuisenaire-divisibilitat-fraccions.jpg",
+	"name": "Reglets Cuisenaire II: Divisibilitat i Fraccions",
+	"description": "Aquest curs ofereix coneixements, estratègies i recursos relacionats amb els reglets Cuisenaire i la divisibilitat, el nombre racional i les operacions.",
+	"courseCode": "REGAP",
+	"provider": {
+		"@type": "Organization",
+		"name": "PrisMa. Associació per al Desenvolupament Infantil i Familiar",
+		"sameAs": "https://www.prisma.cat/",
+		"logo": "https://www.prisma.cat/img/logo_prisma_light.png"
+	},
+	"hasCourseInstance": [{
+	   "@type": "CourseInstance",
+	   "courseMode": "Online",
+	   "courseWorkload": "PT30H",
+	   "instructor": [{
+        "@type" "Person",
+        "name": "Pablo Martori Delupi",
+        "description": "Mestre d'Educació Primària i especialista en Matemàtiques i Ciències Naturals",
+        "image": "https://www.prisma.cat/img/docents/pablo-martori-delupi-large.png"
+     },
+     {
+        "@type" "Person",
+        "name": "Anna Noguera Garcia",
+        "description": "Mestra d'Educació Primària",
+        "image": "https://www.prisma.cat/img/docents/anna-noguera-garcia-large.png"
+     }]
+	}],
+	"offers": [{
+	   "@type": "Offer",
+	   "category": "Paid",
+	   "priceCurrency": "EUR",
+	   "price": 70
+	}]
+}

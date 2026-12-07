@@ -1,0 +1,508 @@
+{
+  "audit_date": "2026-10-28",
+  "reviewer": "uc007_runtime_audit",
+  "mode": "INDEPENDENT_STATIC_READ_ONLY",
+  "repository": "orgmeriemprismacat-del/verifactu",
+  "main_sha": "ebc252d5fbe687741405b14262c1feddb821b272",
+  "continuation_pr": 1395,
+  "continuation_base_sha": "b6865276f04f3c5703e4facd71751c238e40ad02",
+  "verdict": "CONFORME_STATIC_LIMITED_SCOPE",
+  "verdict_limit": "Final code pin/cachebuster and reviewed JS/page/gate blobs are coherent and acknowledged by root. This is static conformity within the reviewed UC007 read path, not release approval, environment validation or integration into main.",
+  "local_files_read": [
+    {
+      "path": "intranet/Uc007InvoiceEntryPageTag.php",
+      "blob": "56f3fa110dc2d9f07cea0338ee49340cf91fa27e",
+      "sha256": "dfb26dca6ec3aaf3919a49b2fd5a0b62d51156a425892ee4719ef66a68c72e0f",
+      "bytes": 1983,
+      "review": "STATIC_READ_ONLY"
+    },
+    {
+      "path": "intranet/js/uc007-invoice-entry.js",
+      "blob": "24cd4bff1185928a8bf38719b12a61a6c1e5f38b",
+      "sha256": "5c0089164799e914d86b29d67bc559b709ebd1993a0a6d1e77a09c12d4481083",
+      "bytes": 4120,
+      "review": "STATIC_READ_ONLY"
+    },
+    {
+      "path": "intranet/tests/uc007-invoice-entry-tag-no-db.php",
+      "blob": "bb9ced8b2d749142a4b59ae452651d10ac4edafa",
+      "sha256": "fe95865350195295f24fb29a902d72f59eaaa8a55e0e4c80972360705ec4a9d3",
+      "bytes": 2117,
+      "review": "STATIC_READ_ONLY"
+    },
+    {
+      "path": "intranet/tests/uc007-invoice-entry.test.cjs",
+      "blob": "37d747cbdc1701d95510cc3e5e5ff5fce8295b9d",
+      "sha256": "fe59412d25458fa414b856ca2da7aa6c242d74e2cf4a30292b29f0b26095964f",
+      "bytes": 9373,
+      "review": "STATIC_READ_ONLY"
+    },
+    {
+      "path": "intranet/alumnes-mostrar-alumne.php",
+      "blob": "fd033b579c1a1fb6aa84d186c7787a1341d156fb",
+      "sha256": "471b77c9b145b74cd116fb06c5e5d9d8cf7f4c02f6ff6aa85a47a742ba45ce0a",
+      "bytes": 8945,
+      "review": "STATIC_READ_ONLY"
+    },
+    {
+      "path": "intranet/alumnes-factura.php",
+      "blob": "a50039169448553325c18afea0ec7200aa9f04e3",
+      "sha256": "8000e640855899a533be0e7e0074f61a2938aea7b8f5d898a5bd365c61bd4ae5",
+      "bytes": 9862,
+      "review": "STATIC_READ_ONLY"
+    },
+    {
+      "path": "intranet/js/alumnes-factura.js",
+      "blob": "1e76bf117b086e248a9b384dee3f0ea72a2945d1",
+      "sha256": "e2b714888110a7a00a18d91d0a91dfbb9843f86ecd4c1c74cc16b43154b776cb",
+      "bytes": 46732,
+      "review": "STATIC_READ_ONLY"
+    },
+    {
+      "path": "intranet/tests/uc007-query-ui.test.cjs",
+      "blob": "f216b5498c48867495617c4fcf30a62f89285874",
+      "sha256": "ca36b5a4d6b19132d471900da80399df6c0c90af680583160a9a2f6a066cb8d8",
+      "bytes": 27601,
+      "review": "STATIC_READ_ONLY"
+    },
+    {
+      "path": "intranet/Uc001HistoricalDocumentReader.php",
+      "blob": "31719b6c1ff2fd85f7a16d77faf88a8a4380b56e",
+      "sha256": "ce61886aa22dfbea6dd3db202cdeae5f530e58f93d663575047507fec1e92af9",
+      "bytes": 7249,
+      "review": "STATIC_READ_ONLY"
+    },
+    {
+      "path": "intranet/tests/uc007-historical-document-availability-no-db.php",
+      "blob": "a32a451941bfadb1fc85e76e972ee31b2609c123",
+      "sha256": "1eb71f8b19f770f6190012497d2b0977fd3e308733ad826bb6f1d7fc89de09c1",
+      "bytes": 1603,
+      "review": "STATIC_READ_ONLY"
+    },
+    {
+      "path": "intranet/Uc001InvoicePageCutoverGate.php",
+      "blob": "d63ea0586b49162726fd2ed9e4f5142c915cab97",
+      "sha256": "9a811bbc1e65d062cec93af37e76765364be873e4808053fc16fa101ae647a8e",
+      "bytes": 8341,
+      "review": "STATIC_READ_ONLY"
+    },
+    {
+      "path": "intranet/LegacyInvoiceReadContext.php",
+      "blob": "d9454dffa94b5344d2380c75c4357a61f579d755",
+      "sha256": "56cc2046404b250f6a159e40220f6aeee605d248afb988fc2150f3d13a8247fd",
+      "bytes": 2588,
+      "review": "STATIC_READ_ONLY"
+    },
+    {
+      "path": "intranet/inc/comprovarSessio.php",
+      "blob": "d5a14eb918583ba487a547574c0c5df4635c324a",
+      "sha256": "be25895149c1a7578dde2a12245188be475fe6e10a5d0872a6954823ff767ddd",
+      "bytes": 5213,
+      "review": "STATIC_READ_ONLY"
+    },
+    {
+      "path": "intranet/InvoiceReadDatabaseConnection.php",
+      "blob": "df0528930ee7dd9c09037fd652f2acf1e7e5e19d",
+      "sha256": "c18bb89bab39a6ecf77edbb8350ab4bd054f735b5954e8a5fd002d83b2c944fe",
+      "bytes": 4185,
+      "review": "STATIC_READ_ONLY"
+    },
+    {
+      "path": "intranet/IntranetIdentityEnvironment.php",
+      "blob": "320abc7a7bcab5f7fac28178309f7c574367b4ba",
+      "sha256": "a91959c92974ce306386f7393f5d3c76de9659d4e0f3cec8ca09340e2c5a683d",
+      "bytes": 4854,
+      "review": "STATIC_READ_ONLY"
+    },
+    {
+      "path": "intranet/Uc001ReadChannelGate.php",
+      "blob": "d3d083ccd0427516be93c252bde1572021d6eff0",
+      "sha256": "329e44bff0b3087e511de61d54a49c2c5b7b6c22e68b11626e550758a593fa50",
+      "bytes": 3511,
+      "review": "STATIC_READ_ONLY"
+    },
+    {
+      "path": "intranet/LegacyInvoiceReadAuthorization.php",
+      "blob": "a3b88a836e5799ef581e4667abfab29532283acc",
+      "sha256": "450f5fe89e29ad0519b6e8368b76ce78ce8e5d36236ebe9796a98763891dc5c9",
+      "bytes": 1446,
+      "review": "STATIC_READ_ONLY"
+    },
+    {
+      "path": "intranet/LegacyInvoiceMutationAuthorization.php",
+      "blob": "214e56495463059d426261cc20d1877fa2601944",
+      "sha256": "4d52c2c44c2463d79ad1514beaf7de2a5a3201c49547348572ae2398eb6d2537",
+      "bytes": 2983,
+      "review": "STATIC_READ_ONLY"
+    },
+    {
+      "path": "intranet/SifAuthenticatedActor.php",
+      "blob": "74f5970bf8bb12ff68cf00cce93b71d19b10f4b7",
+      "sha256": "8026603c6480f17221c274d00e1502c39409a49e0b36d10335de0d7cec4f4ee6",
+      "bytes": 754,
+      "review": "STATIC_READ_ONLY"
+    },
+    {
+      "path": "intranet/Uc001LegacyInvoiceLookup.php",
+      "blob": "2411ff84d58ed14f181e40ff15896c36662c96be",
+      "sha256": "6195acf4e6c3e9e103d5e524482ebcd41fcff2b90481258a571a24ad4310a682",
+      "bytes": 12120,
+      "review": "STATIC_READ_ONLY"
+    },
+    {
+      "path": "intranet/Uc001LegacyInvoiceDetail.php",
+      "blob": "2d409a86867f5e8e93c34c8449c4a6f324a63e37",
+      "sha256": "40097d1a1a6bfd36fc458edb040f16c455a773f01d41f66c6e34a13a6211fc5e",
+      "bytes": 4764,
+      "review": "STATIC_READ_ONLY"
+    },
+    {
+      "path": "intranet/ajax/alumnes/sifFactures.php",
+      "blob": "86dadb110e299b81d4159a293e6238c17d1b9824",
+      "sha256": "0f9896309d6f5c57043838012b2d336d138f672e485b5d3fd2960ad287eb244d",
+      "bytes": 16013,
+      "review": "STATIC_READ_ONLY"
+    },
+    {
+      "path": "intranet/preflight-uc007-invoice-query.php",
+      "blob": "f093749e6cd84ae3ee78e8c0028fefba891339e7",
+      "sha256": "e888523da7587a42bbd8b74b949c6088bc26aaee36ab7f4cc911aa6734175be7",
+      "bytes": 10634,
+      "review": "STATIC_READ_ONLY"
+    },
+    {
+      "path": "intranet/tests/uc007-intranet-preflight-no-db.php",
+      "blob": "072ac54e166047047c1406a1aa48cde455f45ea9",
+      "sha256": "ca388f7a99abf6d0203455fd7d0719b5ff0d073fc19780824a64a321aa711b97",
+      "bytes": 20722,
+      "review": "STATIC_READ_ONLY"
+    },
+    {
+      "path": "sif/config/environments/uc007-query.runtime.example.ini",
+      "blob": "0521cc86387ecc045e53c10313beb214bcea6e1c",
+      "sha256": "470bdc7351833a60cdd2469b8aea1c8345f400c12564ab0b7334dd0d5e9680c7",
+      "bytes": 2304,
+      "review": "STATIC_READ_ONLY"
+    }
+  ],
+  "main_files_fetched": [
+    {
+      "path": "intranet/Intranet.php",
+      "blob": "0d6b91ef0951d6eb0a6877965343b5a526ac960f",
+      "main_sha": "ebc252d5fbe687741405b14262c1feddb821b272",
+      "review": "FULL_BLOB_FETCH_IMPORTS_MAGIC_HOOKS_AND_RELEVANT_READ_METHODS_ONLY"
+    },
+    {
+      "path": "intranet/IntranetProva.php",
+      "blob": "b4ef5815568c754365ebe2ce5692c61686e15dad",
+      "main_sha": "ebc252d5fbe687741405b14262c1feddb821b272",
+      "review": "FULL_BLOB_FETCH_IMPORTS_MAGIC_HOOKS_ONLY"
+    },
+    {
+      "path": "intranet/LegacyConnexioWeb.php",
+      "blob": "d5a49a608c97309aa89b36c9129a0d2355f90b25",
+      "main_sha": "ebc252d5fbe687741405b14262c1feddb821b272",
+      "review": "CONSTRUCTOR_AND_IMPORT_BOUNDARY_ONLY"
+    },
+    {
+      "path": "intranet/Usuari.php",
+      "blob": "1b24e7839b3950be3ec9449f7a32bfa79a143e91",
+      "main_sha": "ebc252d5fbe687741405b14262c1feddb821b272",
+      "review": "IMPORT_BOUNDARY"
+    },
+    {
+      "path": "intranet/ConnexioIntranet.php",
+      "blob": "5ba6f1aab474a669c7531a25529f9bb52370a12f",
+      "main_sha": "ebc252d5fbe687741405b14262c1feddb821b272",
+      "review": "READ_CONNECTION_SUBCLASS"
+    },
+    {
+      "path": "intranet/ConnexioGestio.php",
+      "blob": "4f579e4c4346541151c5ccfd5fd949116ba815ec",
+      "main_sha": "ebc252d5fbe687741405b14262c1feddb821b272",
+      "review": "HISTORY_ENVIRONMENT_MAPPING"
+    },
+    {
+      "path": "intranet/Uc001HistoricalFullReadGate.php",
+      "blob": "f593df082461e97586ac840f7299bd4af000e9f4",
+      "main_sha": "ebc252d5fbe687741405b14262c1feddb821b272",
+      "review": "FULL_READER_GATE"
+    },
+    {
+      "path": "intranet/SifRectificationAccess.php",
+      "blob": "cf6b4c0f5849d7009f7935a0b345680249dd8ce9",
+      "main_sha": "ebc252d5fbe687741405b14262c1feddb821b272",
+      "review": "PAGE_COMPOSITION_IMPORTS_AND_READ_ROLE_LOOKUPS_ONLY"
+    },
+    {
+      "path": "intranet/Uc049InvoiceMailPageConfig.php",
+      "blob": "37348ca07ae5de10c25f2f6ab54157837c3712a4",
+      "main_sha": "ebc252d5fbe687741405b14262c1feddb821b272",
+      "review": "PAGE_COMPOSITION_ONLY_NO_NOTIFICATION_EXECUTION"
+    },
+    {
+      "path": "intranet/js/uc002-legacy-modal-guard.js",
+      "blob": "03cb55cc08bfd801f48d03d7adc952cfb283a16e",
+      "main_sha": "ebc252d5fbe687741405b14262c1feddb821b272",
+      "review": "CAPTURE_SELECTOR_COMPATIBILITY_WITH_ENTRY"
+    },
+    {
+      "path": "intranet/README.md",
+      "blob": "a2c7c3249c045bb7d844c124b37f65d30129ec03",
+      "main_sha": "ebc252d5fbe687741405b14262c1feddb821b272",
+      "review": "LINES_48_58_HISTORY_DEV_TEST"
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-001/32-cercadors-i-historic-separat-2026-10-12.md",
+      "blob": "a677492fce7e4f2552bb8f54eb5a9e356619d620",
+      "main_sha": "ebc252d5fbe687741405b14262c1feddb821b272",
+      "review": "HISTORY_CONFIGURATION_BOUNDARY"
+    },
+    {
+      "path": "00-control/01-governanca/registre-decisions.md",
+      "blob": "9241a4e444d0f6b583f7456cf87acbe3a2f671cf",
+      "main_sha": "ebc252d5fbe687741405b14262c1feddb821b272",
+      "review": "LINES_636_648_UC001_INTEGRATION_AND_WEB_GESTIO"
+    }
+  ],
+  "external_dependency_sources": [
+    {
+      "repository": "twbs/bootstrap",
+      "ref": "v4.5.0",
+      "path": "js/src/modal.js",
+      "blob": "7338ffd376c5c01f3dfe54d1820bf6bd3bf3eee5",
+      "review": "show/hide transition guards and fade condition"
+    },
+    {
+      "repository": "twbs/bootstrap",
+      "ref": "v5.3.3",
+      "path": "js/src/dom/event-handler.js",
+      "blob": "561d8751d7ca9fa76a5a2ba1884adbe099269f28",
+      "review": "jQuery plus native event dispatch"
+    },
+    {
+      "repository": "twbs/bootstrap",
+      "ref": "v5.3.3",
+      "path": "js/src/modal.js",
+      "blob": "dd61649ecce0e0752a1fded72942ef02003e9d4d",
+      "review": "shown.bs.modal after transition completion"
+    }
+  ],
+  "entry_review": {
+    "result": "CONFORME_STATIC",
+    "path": "Consulta alumne -> Uc007InvoiceEntryPageTag -> js/uc007-invoice-entry.js -> /alumnes/factura/#/enrollment/<decimal> -> uc007ResolveEnrollment -> canonical POST view_by_enrollment",
+    "properties": [
+      "Tag is outside the UC116 discount gate and requires literal query/page flags 1.",
+      "No actor, role, fiscal payload, CSRF, release approval or internal service credential is minted or transported.",
+      "Fixed same-origin navigation; enrollment ID is preserved as decimal text and compared lexically with the host PHP_INT_MAX emitted by the Tag.",
+      "No-JavaScript form fallback has no named ID input, so it opens the general reader without an ID in the query string.",
+      "The invoice page and proxy independently revalidate their own session/ACL/actor; displaying an entry is not a permission grant.",
+      "The legacy modal ID is a div textContent generated by Intranet::__mostrarInput; the adapter handles it as well as an input value.",
+      "Delegated click rereads the current modal ID, so a retained old link cannot reuse its prior rendered ID.",
+      "Bootstrap 4 jQuery and Bootstrap 5 native/jQuery shown events are supported; repeated refresh is idempotent.",
+      "UC002 capture guard selectors target the payment section controls and do not intercept the newly appended invoice link.",
+      "No request goes to retired generation/payment/notification endpoints from this entry adapter."
+    ],
+    "consumer": [
+      "VIEW checks the common FULL/MINIMAL envelope; it cannot know an invoice UUID from an enrollment ID before resolution. The proxy binds the detail to the unique search UUID.",
+      "MULTIPLE requires more than one valid result/count and permits missing has_more or false, exactly matching the current proxy.",
+      "NO_SIF is explicit absence and offers the existing separate historical document route; errors/FEATURE_DISABLED do not become an arbitrary detail.",
+      "Search/secondary-result/detail generations reject stale responses; invalid and empty searches invalidate prior work.",
+      "Wrong criterion types and an empty result with has_more=true cannot silently become a narrower query or historical absence."
+    ]
+  },
+  "bootstrap_race": {
+    "finding": "A fast detail response could call show while the prior fade hide was still transitioning, so Bootstrap 4 ignored show; the loading modal could likewise ignore hide during its show.",
+    "classification": "MATERIAL_STATIC_FINDING_RESOLVED_IN_LOCAL_MARKUP",
+    "source_before_fix": "alumnes-factura.js fdc6423c432ae47be4f338b2afe23f3bfa828297 + five modal fade elements",
+    "primary_source": "https://github.com/twbs/bootstrap/blob/v4.5.0/js/src/modal.js",
+    "documentation": "https://getbootstrap.com/docs/4.5/components/modal/#asynchronous-methods-and-transitions",
+    "fix": "Root removed fade from the five local invoice-page modals; Bootstrap does not enter the fade transition state for these dialogs/backdrops.",
+    "modals": [
+      {
+        "id": "modalLoading",
+        "classes": "modal",
+        "has_fade": false
+      },
+      {
+        "id": "modalErrors",
+        "classes": "modal",
+        "has_fade": false
+      },
+      {
+        "id": "modalSuccess",
+        "classes": "modal",
+        "has_fade": false
+      },
+      {
+        "id": "modalConsultaInformacio",
+        "classes": "modal",
+        "has_fade": false
+      },
+      {
+        "id": "modalPrevisualizaFactura",
+        "classes": "modal",
+        "has_fade": false
+      }
+    ],
+    "independent_verification": "Markup and pinned Bootstrap source read only; no real browser execution.",
+    "owner_reported_regression": "UI owner reports 3 failures with the old fade markup and 55/55 PASS with the corrected markup using a deterministic modal transition model."
+  },
+  "pin_review": {
+    "js_blob": "1e76bf117b086e248a9b384dee3f0ea72a2945d1",
+    "gate_constant": "1e76bf117b086e248a9b384dee3f0ea72a2945d1",
+    "page_cachebuster": "1e76bf117b086e248a9b384dee3f0ea72a2945d1",
+    "all_equal": true,
+    "runtime_environment_approval_changed": false,
+    "root_final_cut_ack": "CONFIRMED",
+    "root_acknowledged_blobs": {
+      "intranet/js/alumnes-factura.js": "1e76bf117b086e248a9b384dee3f0ea72a2945d1",
+      "intranet/Uc001InvoicePageCutoverGate.php": "d63ea0586b49162726fd2ed9e4f5142c915cab97",
+      "intranet/alumnes-factura.php": "a50039169448553325c18afea0ec7200aa9f04e3"
+    }
+  },
+  "import_review": {
+    "result": "CONFORME_WITHIN_READ_PATH",
+    "graph": [
+      "LegacyInvoiceReadContext::open -> inc/comprovarSessio.php -> ConnexioIntranet/ConnexioWeb/Text/Usuari",
+      "LegacyInvoiceReadContext::open -> Intranet.php -> IntranetProva.php + LegacyConnexioWeb.php",
+      "IntranetProva.php -> LegacyConnexioWeb.php"
+    ],
+    "magic_hooks": "No __wakeup, __unserialize, __sleep, __serialize or __destruct found in Intranet, IntranetProva or LegacyConnexioWeb.",
+    "constructor_boundary": "LegacyConnexioWeb reads parametres-connexio-web.php only in its constructor. The read context loads class definitions and unserializes allowlisted classes; it does not instantiate this legacy connector or call the monolithic business methods.",
+    "role_refresh": "The optional page capabilities use Intranet::consultaRolsUsuari and consultaRolsEdiicio with canonical ConnexioIntranet. Read authorization is checked before the capabilities and rechecked afterwards.",
+    "gate_update": "IntranetProva.php and LegacyConnexioWeb.php are now inventoried as required read-path imports; this does not enable their writers.",
+    "scope_limit": "The monolithic business methods and external services are not globally audited or executed."
+  },
+  "uc049_page_composition": {
+    "result": "CONFORME_STATIC",
+    "reason": "alumnes-factura.php requires SifRectificationAccess.php and Uc049InvoiceMailPageConfig.php for every recognized SIF_ENV, even with UC005 OFF. They are therefore page-composition dependencies, not a new edit-right requirement.",
+    "closure": "The helpers add no further imports; they use already included authorization/actor classes, role queries and the session. Notification actions, workers, transport and SMTP are outside this review.",
+    "conditional_assets_present_in_main_tree": [
+      {
+        "path": "intranet/js/uc049-invoice-mail.js",
+        "blob": "5252676cfda89fca8624505aa08e345c06fd3272",
+        "review": "TREE_PRESENCE_ONLY"
+      },
+      {
+        "path": "intranet/css/uc049-invoice-mail.css",
+        "blob": "405feb0179659271ea89770c9f484857973a0a43",
+        "review": "TREE_PRESENCE_ONLY"
+      }
+    ],
+    "cli_check": "INVOICE_PAGE_COMPOSITION_IMPORTS_PRESENT checks only readable nonempty files, separately from the gate and optional UC005 rights; it does not include or execute the helpers."
+  },
+  "proxy_review": {
+    "path": "intranet/ajax/alumnes/sifFactures.php",
+    "blob": "86dadb110e299b81d4159a293e6238c17d1b9824",
+    "independent_reviewer": "uc007_pr_dependencies",
+    "mode": "READ_ONLY",
+    "result": "CONFORME",
+    "reviewed": "Exact positive ID before cast; common FULL/MINIMAL fields/containers; DDL non-null types; UUID binding; retained upstream error mapping.",
+    "prior_implementation_phase_execution_by_this_agent": "68 PASS / 0 FAIL; baseline 46 PASS / 22 FAIL; two local lints PASS. No reexecution in this independent review.",
+    "evidence": "audit_cache/uc007-completion-backend/proxy-consolidation.json"
+  },
+  "cli_template_review": {
+    "result": "CONFORME_STATIC",
+    "properties": [
+      "Help/invalid arguments precede dependency and environment inspection.",
+      "Uses existing canonical gates without normalizing away their current Intranet path/key/environment restrictions.",
+      "Reads inherited process environment and local files; does not load private INI/PHP, session, DB, network, nonce or document bytes.",
+      "Output buffering, warning conversion and caught failures suppress raw exception text; diagnostics contain fixed codes/counts/booleans only.",
+      "Origin syntax/environment checks are explicitly nonblocking observations, not invented authorization gates.",
+      "The UC049 composition presence check is independent and does not execute helpers.",
+      "safe_to_deploy is always false; cross-host/ACL/HTTP/private config parity remain explicitly unchecked.",
+      "The example has OFF flags, empty approval pins and empty granted role lists, environment placeholders, current names and no inert replay retention key."
+    ],
+    "tests": "Read the new isolated runner, real gates and filesystem sentinels. This reviewer did not execute it."
+  },
+  "historical_pdf_review": {
+    "result": "CONFORME_STATIC_ONLY",
+    "path": "intranet/Uc001HistoricalDocumentReader.php",
+    "change": "CREATED was removed from the list of advertised PDF states; only READY/ARCHIVED remain.",
+    "invariants": "Exact invoice/document identity, historical classification, re-resolution on each click, current signed SIF client and download checks preserved.",
+    "prepared_regression": "intranet/tests/uc007-historical-document-availability-no-db.php",
+    "execution": "NOT_EXECUTED",
+    "lint": "NOT_EXECUTED",
+    "deferral": "#1376"
+  },
+  "history_environment_boundary": {
+    "classification": "IMPLEMENTED_DEV_TEST_ONLY_NOT_A_SIMPLE_PENDING_QA_ITEM",
+    "applies_to": "Legacy GESTIO invoice metadata through Uc001LegacyInvoiceLookup::query and Uc001LegacyInvoiceDetail::render.",
+    "trace": [
+      {
+        "file": "intranet/ConnexioGestio.php",
+        "method": "configurationPrefix",
+        "value": "SIF_LEGACY_HISTORY_DB"
+      },
+      {
+        "file": "intranet/ConnexioGestio.php",
+        "method": "developmentDatabase",
+        "value": "gestio_dev"
+      },
+      {
+        "file": "intranet/ConnexioGestio.php",
+        "method": "testDatabase",
+        "value": "sif_test_uc001_history_gestio"
+      },
+      {
+        "file": "intranet/InvoiceReadDatabaseConnection.php",
+        "method": "connectarBD",
+        "behavior": "PRE/PROD delegates to IntranetIdentityEnvironment::configuration(prefix); DEV/TEST uses the explicit history DSN and fixed allowed database."
+      },
+      {
+        "file": "intranet/IntranetIdentityEnvironment.php",
+        "method": "configuration -> settings",
+        "behavior": "After identity preparation, only WEB/INTRANET PRE/PROD mappings exist. HISTORY reaches the default RuntimeException503: Destinacio d identitat desconeguda."
+      }
+    ],
+    "documentary_confirmation": [
+      {
+        "path": "intranet/README.md",
+        "blob": "a2c7c3249c045bb7d844c124b37f65d30129ec03",
+        "location": "UC-001 cercadors i historic 12/10, line53",
+        "rule": "ConnexioGestio requires external configuration, DEV/TEST only, no fallback to WEB or PROD."
+      },
+      {
+        "path": "documentacio/04-casos-us/UC-001/32-cercadors-i-historic-separat-2026-10-12.md",
+        "blob": "a677492fce7e4f2552bb8f54eb5a9e356619d620",
+        "rule": "Exact DEV/TEST history database boundaries; PRE/PROD not admitted."
+      },
+      {
+        "path": "00-control/01-governanca/registre-decisions.md",
+        "blob": "9241a4e444d0f6b583f7456cf87acbe3a2f671cf",
+        "location": "DEC-UC001-INTEGRACIO-PR809-2026-10-13-01",
+        "rule": "Integration of the DEV/TEST read channel and separate WEB/GESTIO connections; no PRE/PROD activation approval."
+      }
+    ],
+    "limits": "This does not invalidate the implemented DEV/TEST history path and does not apply to historical PDFs already custodied in SIF via the separate signed historical document reader. PRE/PROD GESTIO would require its own approved scope/mapping and implementation, not merely running tests or setting credentials.",
+    "actions_taken": "No history mapping, credential, flag, data, migration or permission was changed."
+  },
+  "owner_reported_tests_not_reexecuted": {
+    "root_entry_tag_php": "19 PASS / 0 FAIL",
+    "root_entry_adapter_node": "25 PASS / 0 FAIL",
+    "ui_owner_final_node": "55 PASS / 0 FAIL",
+    "attribution": "UI owner/provenance reported 55 PASS; root independently reexecuted 55 PASS on the final page/JS and linted gate/page. This reviewer read source/tests and verified blob metadata only; no new execution is claimed.",
+    "root_ui_rerun": "55 PASS / 0 FAIL on page a50039169448553325c18afea0ec7200aa9f04e3 and JS 1e76bf117b086e248a9b384dee3f0ea72a2945d1",
+    "root_final_gate_page_lint": "PASS for gate d63ea0586b49162726fd2ed9e4f5142c915cab97 and page a50039169448553325c18afea0ec7200aa9f04e3"
+  },
+  "not_executed_in_this_review": [
+    "Any product PHP/JS runtime or syntax lint",
+    "Real browser or Bootstrap DOM",
+    "HTTP/HMAC/replay",
+    "Session/ACL/role revocation against real databases",
+    "MySQL/WEB/GESTIO or fiscal data",
+    "Document QA/lint or bytes",
+    "Deferred suites #444/#1376/#696",
+    "UC005 mutation or UC049 send/transport",
+    "Hosting/deployment/FTP/migration/merge/flags/pins"
+  ],
+  "product_edits_by_reviewer": "NONE_IN_THIS_REVIEW",
+  "reproduction": [
+    "Read pinned main paths using GitHub fetch_file or large immutable blobs using fetch_blob.",
+    "Recompute each local Git blob as SHA1 of bytes \"blob <byte-length>\\0\" followed by exact file bytes.",
+    "Compare the JS blob with Uc001InvoicePageCutoverGate::INVOICE_JS_BLOB and the invoice-page script cachebuster.",
+    "Read the five modal class attributes and Bootstrap4.5 source guards; no runtime dependency is executed.",
+    "Read the exact HISTORY connection/mapping methods and the pinned README/dossier/decision passages."
+  ]
+}

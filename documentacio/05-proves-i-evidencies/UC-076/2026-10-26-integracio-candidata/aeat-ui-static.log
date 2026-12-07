@@ -1,0 +1,4 @@
+[PASS] testPanelUsesAuthenticatedServerSideBoundaryAndCsrfForReconciliation
+[PASS] testPanelKeepsTransportAndRemoteFiscalStatusesSeparateAndExposesNoProtectedPayload
+[PASS] testReconciliationUiNeverOffersASecondSoapSubmission
+UC009 static UI contracts: 3 PASS; file inspection only

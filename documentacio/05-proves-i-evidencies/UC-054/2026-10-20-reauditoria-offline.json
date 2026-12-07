@@ -1,0 +1,91 @@
+{
+  "uc": "UC-054",
+  "observed_date": "2026-10-20",
+  "main_sha": "2e896a69ed75921cf65d157b1264f8590341eec5",
+  "source_pr": {
+    "number": 924,
+    "head_sha": "c034f93a19641e6efd4a215a75f6943739363d84",
+    "state": "open_draft"
+  },
+  "integration_pr": {
+    "number": 1147,
+    "head_sha_before_audit": "384c722423a8ed010c1704bd5fe3fd680086b57d",
+    "state": "open_draft"
+  },
+  "compare": {
+    "source_changed_paths": 20,
+    "integrator_changed_paths": 90,
+    "source_paths_in_integrator": 20,
+    "matching_source_blobs": 20
+  },
+  "shas": {
+    "agents": "8ece6077a291e927a528219a3fc70a4564fadaef",
+    "decision_register": "fd9149ae82170c54cc174c7e6f7acbd4b96b0712",
+    "autoload": "90a706911186688d3f4e81cdcd3ef137dddadbd8",
+    "alerts": "e1f290136e8928edf46c903c0681d0cc4cf9fd2a",
+    "queue_metrics": "b31f3d26d35e59d8a092f059c22c2ac6cb8bcf66",
+    "queue_alerts_runner": "8056fbc95385cc1cdf1ac81ee20a1c2fc298e502",
+    "queue_head_runner": "0f3bb8d4c923fbe43794bcf120f63da04e34aa7b",
+    "release_manifest_runner": "0d4ee0cd80ae99d8e4af4d9c7dca45b65c0cc7a7",
+    "serial_worker_main": "e909da264a039b3a75da8f39d1af03299cd16080",
+    "integration_manifest": "79c091920828b57bf8abb20568887ca0dbd646d1"
+  },
+  "toolchain": {
+    "php": "8.4.24",
+    "node": "22.16.0",
+    "git": "2.47.3"
+  },
+  "tests_executed": [
+    {
+      "command": "php sif/tests/run-uc054-queue-alerts-pure.php",
+      "status": "PASS",
+      "cases_pass": 45,
+      "cases_total": 45,
+      "database": false
+    },
+    {
+      "command": "php sif/tests/run-uc054-queue-head-no-db.php",
+      "status": "PASS",
+      "cases_pass": 6,
+      "cases_total": 6,
+      "database": false
+    },
+    {
+      "command": "node sif/tests/run-uc054-release-manifest-no-db.cjs --self-test",
+      "status": "PASS",
+      "cases_pass": 5,
+      "cases_total": 5,
+      "database": false
+    },
+    {
+      "command": "php sif/tests/run-uc054-attempt-budget-gap-no-db.php",
+      "status": "KNOWN_GAP_REPRODUCED_NOT_FIXED",
+      "cases": [
+        "PENDING attempts=3 due=1 alerts=[]",
+        "RETRY attempts=3 due=1 alerts=[]",
+        "REVIEW attempts=3 alert AEAT_REVIEW_REQUIRED"
+      ],
+      "exit_code": 0
+    },
+    {
+      "command": "php -l on autoload, alerts, queue metrics, policy runner, head runner, gap characterization; node --check manifest runner",
+      "status": "PASS",
+      "php_files": 6,
+      "node_files": 1
+    }
+  ],
+  "git_blob_validation": "All six reproduced source blobs matched Git hash-object before executing the 56 canonical offline tests; new characterization test is locally authored.",
+  "not_executed": [
+    "Full branch checkout / 8 source contracts",
+    "MySQL",
+    "HTTP/HMAC/RBAC/CSRF",
+    "AEAT TEST/PROD",
+    "SMTP",
+    "Browser/hosting",
+    "Concurrent worker lock test",
+    "DDL/FTP/flag/deploy"
+  ],
+  "constraints": "No merge, no deployment, no DB mutations, no fiscal network calls, no runtime production code edited.",
+  "new_gap_owner": "PR #1147 / PR #924; needs explicit operational decision before modifying shared policy",
+  "environment_decision": "NO_GO_PRE_PROD"
+}

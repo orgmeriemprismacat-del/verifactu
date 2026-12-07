@@ -9,11 +9,43 @@ final class PrivateDocumentWriter implements DocumentStorageWriterInterface
 {
     private string $root;
 
-    public function __construct(string $root, private int $maxBytes = 20971520)
+    public function __construct(
+        string $root,
+        private int $maxBytes = 20971520,
+        ?string $publicRoot = null
+    )
     {
         $resolved = realpath(trim($root));
         if ($resolved === false || !is_dir($resolved) || !is_writable($resolved)) {
             throw new \RuntimeException('Private document root is not configured or writable');
+        }
+
+        // Operational workers supply their physical HTTP root before opening
+        // SQL. Keep this boundary in the existing deployed storage component.
+        if ($publicRoot !== null) {
+            $public = realpath(trim($publicRoot));
+            if ($public === false || !is_dir($public)) {
+                throw new \RuntimeException('SIF public root could not be resolved');
+            }
+            $public = rtrim($public, DIRECTORY_SEPARATOR) ?: DIRECTORY_SEPARATOR;
+            $private = rtrim($resolved, DIRECTORY_SEPARATOR) ?: DIRECTORY_SEPARATOR;
+            $publicPrefix = $public === DIRECTORY_SEPARATOR
+                ? DIRECTORY_SEPARATOR
+                : $public . DIRECTORY_SEPARATOR;
+            $privatePrefix = $private === DIRECTORY_SEPARATOR
+                ? DIRECTORY_SEPARATOR
+                : $private . DIRECTORY_SEPARATOR;
+            // The custody root must neither be public, reside inside public,
+            // NOR contain the HTTP root. An application-root setting must not
+            // be accepted as an allegedly private document directory.
+            if ($private === $public
+                || str_starts_with($private, $publicPrefix)
+                || str_starts_with($public, $privatePrefix)) {
+                throw SifException::conflict(
+                    'Private document root must be outside the HTTP document root. '
+                    . 'For flat PAY FTP deployments, use private/documents next to public/.'
+                );
+            }
         }
 
         $this->root = rtrim($resolved, DIRECTORY_SEPARATOR);
@@ -31,7 +63,11 @@ final class PrivateDocumentWriter implements DocumentStorageWriterInterface
         $hash = hash('sha256', $contents);
         $target = $this->targetPath($storageKey);
         $parent = dirname($target);
+        // Fail closed BEFORE a recursive mkdir can traverse an existing
+        // symlinked ancestor and create directories outside the intended key.
+        $this->assertNoSymlinkedAncestors($target);
         $this->ensureDirectory($parent);
+        // Keep the post-creation check: the path may change during mkdir.
         $this->assertNoSymlinkedAncestors($target);
 
         if (is_link($target)) {
@@ -39,7 +75,7 @@ final class PrivateDocumentWriter implements DocumentStorageWriterInterface
         }
 
         if (is_file($target)) {
-            return $this->existingResult($storageKey, $target, $hash, $size);
+            return $this->existingResult($storageKey, $hash, $size);
         }
 
         $tmp = tempnam($parent, '.sif-doc-');
@@ -66,7 +102,7 @@ final class PrivateDocumentWriter implements DocumentStorageWriterInterface
                     throw new \RuntimeException('Could not publish private document');
                 }
 
-                return $this->existingResult($storageKey, $target, $hash, $size);
+                return $this->existingResult($storageKey, $hash, $size);
             }
 
             @chmod($target, 0600);
@@ -151,21 +187,19 @@ final class PrivateDocumentWriter implements DocumentStorageWriterInterface
 
     private function existingResult(
         string $storageKey,
-        string $target,
         string $expectedHash,
         int $expectedSize
     ): array {
-        if (!is_readable($target)) {
-            throw SifException::unavailable('Existing private document is not readable');
-        }
-
-        $bytes = file_get_contents($target);
-        if ($bytes === false) {
+        // Reuse must meet the SAME fail-closed custody and stable-byte checks
+        // as crash recovery. A target could become a symlink after the early
+        // is_link() check or during an atomic hard-link collision.
+        $existing = $this->readVerifiedIfExists($storageKey);
+        if ($existing === null) {
             throw SifException::unavailable('Existing private document is unavailable');
         }
 
-        $actualHash = hash('sha256', $bytes);
-        if (!hash_equals($expectedHash, $actualHash) || strlen($bytes) !== $expectedSize) {
+        if (!hash_equals($expectedHash, $existing['hash'])
+            || $existing['size'] !== $expectedSize) {
             throw SifException::conflict(
                 'Private document storage key already exists with different contents'
             );
@@ -173,8 +207,8 @@ final class PrivateDocumentWriter implements DocumentStorageWriterInterface
 
         return [
             'storage_key' => $storageKey,
-            'hash' => $actualHash,
-            'size' => strlen($bytes),
+            'hash' => $existing['hash'],
+            'size' => $existing['size'],
             'reused' => true,
         ];
     }

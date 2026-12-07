@@ -1,0 +1,35 @@
+:root
+{
+  /************** BACKGROUNDS **************/
+  --main-bg-color: #6c7db6;
+  --main-bg-color-active: #515E89;
+  --main-bg-color-clar: #EDEFF6;
+  --warning-bg-color: #c7254e;
+  --warning-bg-color-contrast-fosc: #951C3B;
+  --warining-alert-bg-color: #f2dede;
+  --exlusivitat-prisma: #d9dded;
+  --regleta-nivell-1: #ffff;
+  --regleta-nivell-2: #d02630;
+  --regleta-nivell-3: #45ad4e;
+  --regleta-nivell-4: #e88e8c;
+  --regleta-nivell-5: #f4ea30;
+  --regleta-nivell-6: #4d6939;
+  --regleta-nivell-7: #040707;
+  --regleta-nivell-8: #8b6832;
+  --regleta-nivell-9: #465aa4;
+  --regleta-nivell-10: #f49951;
+  /************** TIPOLOGIA **************/
+  --warining-alert-color: #a94442;
+  --main-txt-color-clar: #ffffff;
+  --main-txt-color-navegador: #007bff;
+  --main-txt-color-blue: #4285f4;
+  --warning-txt-color-red: #c7254e;
+  --main-black: #000000;
+  --main-white: #ffffff;
+  --main-gray: #858585;
+  --text-exclusiu: #556bb6;
+  /************** BORDER **************/
+  --warining-alert-border-color: #ebccd1;
+  --border-gray-clar: #e3e3e3;
+  --border-blue-fosc: #515E89;
+}

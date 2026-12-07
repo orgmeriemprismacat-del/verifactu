@@ -1,0 +1,66 @@
+{
+  "case_id": "UC-069",
+  "date": "2026-10-17",
+  "status": "CODE_PUBLISHED_ON_1067_NOT_MERGED",
+  "repository": "orgmeriemprismacat-del/verifactu",
+  "main_reviewed": "489c2bcff4a1dae1b95c369c171e817f199a1142",
+  "sources": {
+    "legacy_builder_sha": "fcf7e1bc0e7d574f3b9c5cd7dc9945eb3b36a2b3",
+    "patched_builder_sha": "5d64e8c97ecc2e74309447557b436ad0ae4496a2",
+    "exception_sha": "666b776e462322f5112b52908a178e9a026cc979",
+    "runner_sha": "48274f2c6abc642118076d6a37277b8b5a094a92",
+    "policy_archived_501_sha": "bb8c6117d01f37d5caacdefe04da10c496d40527"
+  },
+  "commits": {
+    "fix": "039420c8ade1a272b3ec12e4074b851a2dbfd887",
+    "tests": "7af1c1dba6c446461dfc3f91f4588287f10953c5",
+    "workflow": "202cabbbb3925c4d589434ba70812ffdfeb7a64f"
+  },
+  "executed": [
+    {
+      "kind": "actual production builder and exact SifException in isolated copied file tree",
+      "language": "PHP",
+      "runtime": "8.4.24 -n",
+      "method": "versioned runner executed against old and patched exact blobs",
+      "cases": 20,
+      "baseline": {
+        "pass": 12,
+        "fail": 8,
+        "exit": 1
+      },
+      "after": {
+        "pass": 20,
+        "fail": 0,
+        "exit": 0
+      }
+    },
+    {
+      "kind": "PHP syntax",
+      "scopes": [
+        "builder after patch",
+        "runner"
+      ],
+      "pass": 2,
+      "fail": 0
+    },
+    {
+      "kind": "git hash-object byte identity",
+      "blobs": [
+        "fcf7e1bc0e7d574f3b9c5cd7dc9945eb3b36a2b3",
+        "5d64e8c97ecc2e74309447557b436ad0ae4496a2",
+        "48274f2c6abc642118076d6a37277b8b5a094a92",
+        "666b776e462322f5112b52908a178e9a026cc979"
+      ],
+      "result": "PASS"
+    }
+  ],
+  "not_executed": [
+    "whole UC069 GitHub Actions workflow on final HEAD",
+    "full PHP + MySQL integration suite",
+    "course-specific tax eligibility proof from authoritative course source",
+    "HTTP/TLS/HMAC/CSRF with real sessions",
+    "Redsys/AEAT/PDF/QR/SMTP",
+    "deploy/migration/flags"
+  ],
+  "caveat": "No implicit tax eligibility approval; the existing assembler's E1 classification remains a separate fiscal validation dependency."
+}

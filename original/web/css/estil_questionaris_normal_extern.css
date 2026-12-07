@@ -1,0 +1,55 @@
+@charset "utf-8";
+/* CSS Document */
+
+body 
+{
+	font-family: arial,helvetica,clean,sans-serif;
+	font-size:11px;
+	background: #F6F6F6;
+}
+
+#cos
+{
+	box-shadow: 0px 0px 30px -10px #565454;
+	width:800px; 
+	margin: auto;
+}
+
+font.titol 
+{
+	font-size: 16px; 
+	font-weight: bold;
+	color: #000000;
+}
+
+td
+{
+	font-family: arial,helvetica,clean,sans-serif;
+	font-size:14px;
+}
+
+#taula td
+{
+	font-family: arial,helvetica,clean,sans-serif;
+	font-size:14px;
+	height:25px;
+}
+
+#notinctemps ul li
+{
+	list-style:none;
+}
+
+a.link,
+a.link:hover
+{
+	color:#5a7cb8;
+	font-weight:bold;
+	text-decoration:none;
+}
+
+span.puntuacio
+{
+	font-size:10px;
+	color:#333333; 
+}

@@ -1,4 +1,32 @@
+> **Incidència PAY-DEV 09/11/2026 — rellotge de la cua Redsys:** auditats una notificació bancària validada i un job QUEUED/0, amb una hora de desfasament MySQL/UTC. [Auditoria i runbook de recuperació](24-incidencia-cua-redsys-rellotge-2026-11-09.md). Correcció preparada en branca; execució real del cron/worker i liquidació/factura encara no verificades. No implica GO ni desplegament.
+
 # UC-003 — Processar cobrament Redsys asíncron
+
+## Estat canònic posterior a les correccions — 18/10/2026
+
+**SHA de contrast de codi:** `main@2d96380637cbbe4161d45033ea33ce8bbbc0ec27`, després de les fusions [#1112](https://github.com/orgmeriemprismacat-del/verifactu/pull/1112) i [#1043](https://github.com/orgmeriemprismacat-del/verifactu/pull/1043). **Nucli asíncron compartit UC-003: desenvolupament integrat** per al recorregut revisat, sense mancances **pròpies** de codi conegudes en aquest tall. **UC-003: NO-GO d'entorn / E2E, no es declara tot el circuit comercial validat o desplegat.**
+
+Integrat a `main`: ingestió signada i deduplicació, cua/fencing, `DS_ORDER` exacte al repositori de notificacions, worker amb terminal coherent i protecció davant `RELEASE_LOCK` fallit abans/després de `PROCESSED`. Recorregut i dependències: [23 — consolidació postmerge](23-consolidacio-postmerge-2026-10-18.md), [21 — lock/recuperació](21-postterminal-lock-i-revalidacio-main-2026-10-17.md) i [22 — DS_ORDER exacte](22-notificacio-ds-order-exacte-auditoria-2026-10-17.md).
+
+**Evidència prèvia atribuïble als mateixos blobs**: #1043 té 10 PASS / 0 FAIL del runner postterminal; #1112, 11 PASS / 0 FAIL i 2 lint PASS del contrast de notificacions. **En aquest canvi documental NO s'han executat novament PHP, MySQL, Redsys, CI ni E2E**: aquestes xifres són de les PR fonts i no un nou gate verd. L'inventari estàtic del manifest a `main@2d96380637cbbe4161d45033ea33ce8bbbc0ec27` mostra **23/23 paths del nucli i 2/2 de projecció declarats**, cap duplicat; no acredita el paquet construït.
+
+**Altres fronts no absorbits:** #968 (receptor anòmal UC-051), #976 (manifest/GRUP/CLI), #1042 (preflight UC-052), #946 (projecció WEB) i #856 (multireceptor PACK) conserven el seu estat propi. El REGAL segueix aparcat. Proves amb dues connexions MySQL, sandbox Redsys, recuperació postcommit, PDF/AEAT/SMTP, hosting/cron i PRE es mantenen **ajornades**, sense DDL, flags ni desplegament.
+
+**SUPERADA PER aquesta actualització**, únicament quant a l'estat de codi ja fusionat, la qualificació «encara només en branca» dels dossiers 16/18/19/20/21/22 escrits abans dels merges. Els textos de cada tall queden intactes a continuació com a evidència històrica.
+
+## Revalidació consolidada 15/10/2026
+
+[Auditoria i consolidació](auditoria-consolidacio-2026-10-14.md) · [evidència CLI](evidencia-cli-2026-10-14.json).
+
+Base actual de consolidació: `main@d3a7f647770f2b9995502af99eb3f537f4d0399d`, que ja integra selectivament #898 (journal signat, lock per DS_ORDER, re-check del claim abans d'efectes i guards del worker). **UC-003 continua PARCIAL i sense GO PRE/PROD.**
+
+El delta propi d'aquest dossier corregeix exclusivament la frontera del CLI i el seu comptatge terminal: opcions desconegudes/duplicades fallen abans de config/BD, i només un resultat coherent `ok=true + uuid_factura + uuid_payment` compta com a processat. No duplica `RedsysCallbackWorker`, callback, queue repository ni custòdia de #898.
+
+Les proves de concurrència i recuperació postcommit **ja existeixen al main actual**: `RedsysIngressRecoveryTest` cobreix worker obsolet/reaper amb lock, i `ReviewedCourseReceiptSettlementTest::testFailureAfterCommitRecoversWithPersistedReceipt` cobreix retry després del commit sense segona F1/CHARGE. En aquesta represa s'han revisat estàticament, però **no s'han reexecutat amb MySQL**.
+
+**SUPERADA PER aquesta revalidació**, només per als punts contrastats: les lectures antigues que presentaven fencing/resultat terminal/pre-effect claim guard com a absents. Es conserva íntegrament l'antecedent del 09/10 a continuació.
+
+## Antecedent del 09/10/2026 — conservat
 
 Reconciliació documental **del 09/10/2026**, creada sobre `main` a `eda2f15fb6dc3bef8a3d78313e5f86b4d905e660`. No certifica producció ni acceptació final.
 

@@ -1,0 +1,10 @@
+{
+  "name": "verifactu-dev-tools",
+  "private": true,
+  "scripts": {
+    "test:e2e": "powershell -NoProfile -File ./playwright.ps1 test"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.64.0"
+  }
+}

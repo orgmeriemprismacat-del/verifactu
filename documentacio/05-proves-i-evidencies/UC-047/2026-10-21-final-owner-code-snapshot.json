@@ -1,0 +1,85 @@
+{
+  "uc": "UC-047",
+  "date": "2026-10-21",
+  "repo": "orgmeriemprismacat-del/verifactu",
+  "baseline_main": "bf492db536817dd200d075a8308df656cd75fb84",
+  "candidate_commit": "b393cb3b5ed760b399e05a7973c7678843b9597d",
+  "parent_main": "bf492db536817dd200d075a8308df656cd75fb84",
+  "comparison": {
+    "ahead": 1,
+    "behind": 0,
+    "changed_files": 70,
+    "added": 54,
+    "modified": 16
+  },
+  "original_candidate_archived": "archive/uc047-final-pre-main-20261021-98cffc02",
+  "decision_register": [
+    "DEC-UC047 in branch once",
+    "DEC-UC088 from main preserved"
+  ],
+  "journal": {
+    "source_blob": "05da80138930fd19739d740c93e3950e66296ede",
+    "guards": [
+      "finish",
+      "beginAttempt",
+      "reopen",
+      "supersede"
+    ],
+    "regression_blob": "ff4febf5cf0ca644664d5b3f1e3cf3a31d4aae94",
+    "regression_status": "NO EXECUTAT on full checkout"
+  },
+  "release_contract": {
+    "path": "sif/tests/Contract/uc047-worker-release-composition-no-db.php",
+    "blob": "99fa2bf6345a59fea495cc497dee01720cccec6f",
+    "workflow_blob": "dc3d31f0e028847ecaf84e8f7490e692299324a0",
+    "local_php": "8.4.24",
+    "lint": "PASS",
+    "old_synthetic_worker": {
+      "pass": 1,
+      "fail": 4,
+      "exit": 1
+    },
+    "composed_synthetic_worker": {
+      "pass": 5,
+      "fail": 0,
+      "exit": 0
+    },
+    "executed_source_sha_verified": true
+  },
+  "ci": {
+    "run_id": 39569163421,
+    "offline": {
+      "status": "failure",
+      "steps": 0
+    },
+    "release": {
+      "status": "failure",
+      "steps": 0
+    },
+    "php_executed": false
+  },
+  "external_dependency": {
+    "owner_pr": 976,
+    "owner_head": "867c5d09e0d1ef12c3e39253031fc77a03b7d461",
+    "manifest_missing_sif": 8,
+    "manifest_missing_web": 1,
+    "worker_writer_injection_missing": true
+  },
+  "not_executed": [
+    "full UC047 offline PHP suite",
+    "complete journal regression PHP on full checkout",
+    "MySQL/GET_LOCK/transactional multi-session",
+    "PAY builder with owner #976 composition",
+    "HTTP WEB/REGAL and Redsys E2E",
+    "DEV/PRE/PROD, AEAT, SMTP"
+  ],
+  "forbidden_operations_not_performed": [
+    "merge",
+    "FTP/deploy",
+    "migrations/DDL",
+    "flags/grants/secrets",
+    "cron",
+    "real payments"
+  ],
+  "global_status": "CODE OWNED BY UC047 PREPARED IN DRAFT PR; INTEGRATION/ENV NO-GO"
+}

@@ -1,0 +1,41 @@
+[PASS] real approval and execution certify the correction; rejected history stays immutable
+[PASS] approval without execution cannot resolve the terminal
+[PASS] invalid certificate blocks: missing certificate
+[PASS] invalid certificate blocks: duplicate certificate
+[PASS] invalid certificate blocks: proof digest changed
+[PASS] invalid certificate blocks: successor points to original queue
+[PASS] invalid certificate blocks: successor identifier overflows
+[PASS] invalid certificate blocks: approval UUID changed
+[PASS] invalid certificate blocks: approval failed
+[PASS] invalid certificate blocks: approval command changed with a recomputed approval fingerprint
+[PASS] invalid certificate blocks: execution audit missing
+[PASS] invalid certificate blocks: execution audit has another actor
+[PASS] invalid certificate blocks: execution result hash changed
+[PASS] invalid certificate blocks: correction control XML hash changed
+[PASS] invalid certificate blocks: correction queue payload changed
+[PASS] invalid certificate blocks: correction immutable hash changed
+[PASS] invalid certificate blocks: predecessor request hash changed
+[PASS] invalid certificate blocks: predecessor response evidence changed
+[PASS] invalid certificate blocks: predecessor latest terminal attempt changed
+[PASS] invalid certificate blocks: technical dead letter with no known fiscal rejection
+[PASS] A resolved, B pending, C correction preserves FIFO B before C
+[PASS] A resolved, B unresolved dead letter, C correction remains blocked at B
+[PASS] future RETRY of the correction blocks later pending work
+[PASS] an unresolved terminal correction remains the next blocking obligation
+[PASS] successive rejected corrections require and verify separate approved certificates
+[PASS] ordinary correction of an accepted record creates no terminal certificate
+[PASS] rejected subsanation with accepted history verifies S/S and its real approval
+[PASS] changed accepted history invalidates the S/S certificate despite an unchanged rejected predecessor
+[PASS] exact replay does not duplicate records, execution events or certificates
+[PASS] execute_record denies a missing certificate without writes or backfill
+[PASS] execute_record denies a tampered certificate without writes or backfill
+[PASS] get_record denies a missing certificate without writes or backfill
+[PASS] get_record denies a tampered certificate without writes or backfill
+[PASS] a terminal successor does not invalidate immutable replay or its predecessor certificate
+[PASS] certificate write failure rolls back record, queue, chain, control and execution audit
+[PASS] silent PDO certificate write failure still rolls back the complete correction graph
+[PASS] silent PDO read failure in sif_audit_event cannot skip or claim the rejected head
+[PASS] silent PDO read failure in aeat_submission_attempt cannot skip or claim the rejected head
+[PASS] certificate read SQL failure propagates without a claim or silent skip
+[PASS] certificate verification is read-only and preserves the global HOLD
+UC031 terminal recovery: 40 PASS / 0 FAIL; real workflow with SQLite synthetic evidence; MySQL/concurrency/AEAT/hosting NO EXECUTAT

@@ -28,6 +28,7 @@ if ($uuidCredit === null || $selector === null) {
 
 try {
     $sifDb = ConnectionFactory::make($config);
+    \Prisma\Sif\Service\PaymentCliReportAudit::start($sifDb, $config, 'preview-credit-compensation', 'EXPORT');
     $credit = loadCredit($sifDb, $uuidCredit);
     $invoice = loadInvoice($sifDb, $selector);
     $payload = (new CreditBalancePayloadBuilder())->forCompensation($credit['UUID_CREDIT'], $invoice['UUID_FACTURA'], $input, $invoice);

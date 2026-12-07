@@ -13,6 +13,58 @@ use Prisma\Sif\Tests\Support\TestDatabase;
 
 final class EnrollmentCancellationFinalizeServiceTest
 {
+    public function testConcurrentAcademicAndCommunicationRetriesCreateOneEventAndOneMessage(): void
+    {
+        $db = TestDatabase::fresh();
+        [, $requestId] = $this->preparedService($db);
+        $worker = tempnam(sys_get_temp_dir(), 'uc006-finalize-');
+        $code = <<<'PHP'
+<?php
+require BOOTSTRAP_PATH;
+$db = Prisma\Sif\Tests\Support\TestDatabase::connect();
+$service = new Prisma\Sif\Service\EnrollmentCancellationFinalizeService($db,
+    new Prisma\Sif\Repository\EnrollmentCancellationCaseRepository(new Prisma\Sif\Domain\UuidGenerator()),
+    new Prisma\Sif\Repository\AcademicEconomicStateEventRepository(new Prisma\Sif\Domain\UuidGenerator()),
+    new Prisma\Sif\Repository\NotificationOutboxRepository(new Prisma\Sif\Domain\UuidGenerator()));
+echo "READY\n"; flush();
+$service->recordAcademic('CANCEL-FINALIZE-1', 'operator-1', [
+    'legacy_status'=>'CANCELLED','moodle_status'=>'NOT_APPLICABLE','recipient_hash'=>hash('sha256','student@example.test')]);
+echo json_encode($service->communicate('CANCEL-FINALIZE-1','operator-1',false),JSON_THROW_ON_ERROR);
+PHP;
+        file_put_contents($worker, str_replace('BOOTSTRAP_PATH', var_export(dirname(__DIR__) . '/bootstrap.php', true), $code));
+        $processes = [];
+        $db->beginTransaction();
+        $stmt = $db->prepare('SELECT STATE FROM enrollment_cancellation_case WHERE REQUEST_ID=? FOR UPDATE'); $stmt->execute([$requestId]);
+        try {
+            for ($i = 0; $i < 2; ++$i) {
+                $process = proc_open([PHP_BINARY, $worker], [0=>['pipe','r'],1=>['pipe','w'],2=>['pipe','w']], $pipes);
+                if (!is_resource($process)) { throw new \RuntimeException('Could not start concurrent finalizer'); }
+                fclose($pipes[0]); stream_set_timeout($pipes[1], 10);
+                $processes[] = [$process, $pipes];
+                Assert::same("READY\n", fgets($pipes[1]));
+            }
+            // Both independent processes contend on the already locked case.
+            usleep(100000);
+            $db->commit();
+            foreach ($processes as [$process, $pipes]) {
+                $output = stream_get_contents($pipes[1]);
+                $reply = json_decode($output, true, 512, JSON_THROW_ON_ERROR);
+                Assert::same('COMPLETED', $reply['state']);
+                Assert::same('', stream_get_contents($pipes[2]));
+            }
+        } finally {
+            if ($db->inTransaction()) { $db->rollBack(); }
+            foreach ($processes as [$process, $pipes]) {
+                if (proc_get_status($process)['running']) { proc_terminate($process); }
+                fclose($pipes[1]); fclose($pipes[2]); proc_close($process);
+            }
+            unlink($worker);
+        }
+        Assert::same(1, (int) $db->query('SELECT COUNT(*) FROM academic_economic_state_event')->fetchColumn());
+        Assert::same(1, (int) $db->query('SELECT COUNT(*) FROM notification_outbox')->fetchColumn());
+        Assert::same('COMPLETED', $db->query('SELECT STATE FROM enrollment_cancellation_case')->fetchColumn());
+    }
+
     public function testMoodleFailureBecomesRecoverableAcademicReview(): void
     {
         $db = TestDatabase::fresh();
@@ -40,6 +92,9 @@ final class EnrollmentCancellationFinalizeServiceTest
             $review['state']
         );
         Assert::same(false, $review['can_communicate']);
+        Assert::same('CANCELLATION_ACCESS_REVIEW', $db->query(
+            'SELECT ACTION FROM academic_economic_state_event'
+        )->fetchColumn());
         Assert::same(
             0,
             (int) $db->query(

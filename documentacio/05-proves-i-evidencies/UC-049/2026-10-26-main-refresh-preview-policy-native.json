@@ -1,0 +1,93 @@
+{
+  "uc": "UC-049",
+  "date": "2026-10-26",
+  "repository": "orgmeriemprismacat-del/verifactu",
+  "branch": "audit/uc049-mail-boundary-20261020",
+  "main_reconciliation": {
+    "new_base": "c9cea28632b15d041b5e1bd3fd20cf9daa1f6a45",
+    "old_base": "175bb506144a2b13223f310a83e5a79e8eb4536f",
+    "old_head_archived": "39ea793df367ca052379691e7625471fa75f3b61",
+    "archive_branch": "archive/uc049-before-main-refresh-20261026-39ea793d",
+    "rebase_commit": "8386c5046b7b7d5581b182ee3676646637dcee53",
+    "method": "Rebuilt tree from latest main plus 54 added UC049 paths whose Git blob SHAs match old branch exactly. Verified no changed-path overlap with the intervening 32 main commits, saved old branch, moved feature branch with expected-SHA lease. Did NOT merge PR to main.",
+    "verified_after_rebase": {
+      "ahead": 1,
+      "behind": 0,
+      "added_files": 54
+    }
+  },
+  "preview_safety": {
+    "new_pure_class": "sif/src/Service/Uc049PreviewSummaryPolicy.php",
+    "new_class_blob": "3882d9cd7d8054fcb4558747a34528a86373de51",
+    "new_test": "sif/tests/run-uc049-preview-summary-pure.php",
+    "test_blob": "e8d4aebed2191301fd3f94ff3c48cf9f97d297c1",
+    "native_php": {
+      "version": "8.4.24",
+      "test_pass": 27,
+      "test_fail": 0,
+      "exit": 0,
+      "lint_class": "PASS",
+      "lint_test": "PASS",
+      "source_sha_verified": true
+    },
+    "behavior": "UC049PreviewAuditService validates the sanitized summary via pure class BEFORE append PREVIEW/ALLOWED; invalid fiscal contact evidence, scope/reason pair, subject/body or send/outbox flags leads to 409 and terminal FAILED (pending native full audit runner). Does not authorize SMTP."
+  },
+  "previous_native_guard_rechecked": {
+    "test": "sif/tests/run-uc049-immutable-receiver-equality-pure.php",
+    "test_blob": "4f9542c66b581af0c5895eb68349ba1fb270f23f",
+    "reader_blob": "c5d12fdd3612f2bce6764360280f7660ba0bb3f2",
+    "pass": 15,
+    "fail": 0,
+    "exit": 0
+  },
+  "structural_v8_after_change": {
+    "method": "Exact CJS GitHub source executed in V8 with read-only file and path shims; NOT native Node subprocess or native PHP audit integration.",
+    "contracts": [
+      {
+        "name": "UC049 preflight and fiscal mail",
+        "blob": "d4bba5e64217a7482836c0fcfde122ab8d8aea9a",
+        "pass": 37,
+        "fail": 0
+      },
+      {
+        "name": "UC049 preview API",
+        "blob": "ec7651552b35d1a572db9413c74c42a0b0f5fa90",
+        "pass": 21,
+        "fail": 0
+      },
+      {
+        "name": "UC049 preview audited boundary",
+        "blob": "433646943ff52fe0821eaab0ccfc91f39cb7e9c7",
+        "pass": 26,
+        "fail": 0
+      }
+    ],
+    "total_pass": 84,
+    "total_fail": 0
+  },
+  "offline_suite": {
+    "path": "sif/tests/run-uc049-offline-suite.cjs",
+    "blob": "80edaa3d937e26d9dde77a1c03cbbe4c02cd5e68",
+    "php_source_lints": 8,
+    "php_test_lints": 8,
+    "php_test_runners": 8,
+    "node_syntax": 5,
+    "node_contracts": 5,
+    "planned_processes": 34,
+    "entire_suite_executed": false
+  },
+  "pay_manifest": {
+    "runtime_uc049_files_required": 8,
+    "main_manifest_paths_present": 0,
+    "owner": "PR #976; shared manifest not changed",
+    "release_status": "NO-GO"
+  },
+  "not_executed": [
+    "Native full UC049 audited preview runner",
+    "Native full UC049 ALTA+PDF bridge",
+    "Native Node contracts (these were V8 structural only)",
+    "MySQL 8, signed HMAC HTTP, private PDF QR E2E, SMTP, browser, FTP hosting",
+    "Main-branch PR merge, flags, deployment"
+  ],
+  "status": "PR #1188 DRAFT; recipient rights NOT_PROVEN, send_allowed false, no queued email."
+}

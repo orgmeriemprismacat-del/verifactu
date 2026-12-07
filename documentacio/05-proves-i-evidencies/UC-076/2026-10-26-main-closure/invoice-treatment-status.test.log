@@ -1,0 +1,12 @@
+PASS invoice, payment and two AEAT states remain distinct; a declared divergence does not enable fiscal actions
+PASS only the strict canonical true flag displays divergence; neither unequal nor equal strings recalculate it
+PASS MINIMAL authorized payment and invoice AEAT metadata stay visible while redacted record details stay unknown
+PASS missing record availability never exposes its fields and no state axis substitutes for another
+PASS recorded state and fiscal metadata are text-only, accessible and limited to displayed fields
+PASS an explicit recorded execution is shown as the latest exposed classification, never a complete history or new proposal
+PASS explicit false describes the current query result and does not expose a contradictory execution object
+PASS missing or nonboolean execution remains unknown instead of false, with no inferred execution from object fields
+PASS PDF, rectification family, confirmed refund and paid status cannot infer execution, proposal or approval
+PASS a denied new query removes previous states, divergence and fiscal details without leaking backend text
+PASS a late response cannot restore a former invoice divergence or fiscal record after a newer query
+11 PASS / 0 FAIL; real Chromium DOM, synthetic HTTP only

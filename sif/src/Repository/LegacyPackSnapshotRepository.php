@@ -8,6 +8,17 @@ final class LegacyPackSnapshotRepository
 {
     public function loadByIdpag(\PDO $legacyDb, int $idpag, mixed $currentPaymentAmount): array
     {
+        return $this->load($legacyDb, $idpag, $currentPaymentAmount, false);
+    }
+
+    /** Commercial read for a scoped checkout; no fictitious receipt amount. */
+    public function loadCommercialByIdpag(\PDO $legacyDb, int $idpag): array
+    {
+        return $this->load($legacyDb, $idpag, null, true);
+    }
+
+    private function load(\PDO $legacyDb, int $idpag, mixed $currentPaymentAmount, bool $commercialOnly): array
+    {
         if ($idpag <= 0) {
             throw SifException::validation('Invalid legacy pack IDPAG');
         }
@@ -60,9 +71,8 @@ final class LegacyPackSnapshotRepository
         return [
             'pack' => array_replace(['ID_PACK' => $packId], $pack),
             'items' => $items,
-            'payment' => [
-                'amount' => $this->money($currentPaymentAmount),
-                'idpag' => $idpag,
+            'payment' => $commercialOnly ? ['idpag' => $idpag] : [
+                'amount' => $this->money($currentPaymentAmount), 'idpag' => $idpag,
             ],
         ];
     }
@@ -176,8 +186,33 @@ final class LegacyPackSnapshotRepository
             (string) $inscription['CURS'],
         ]);
         $row = $stmt->fetch(\PDO::FETCH_ASSOC);
+        if (!is_array($row)) return null;
 
-        return is_array($row) ? $row : null;
+        // Optional catalogue link. Its absence must never block a confirmed
+        // enrollment, fiscal settlement or the original course snapshot.
+        // Resolve it only while freezing the original payment intent.
+        try {
+            $link = $legacyDb->prepare(
+                'SELECT a.URL
+                 FROM informacio i
+                 INNER JOIN amigable a ON a.ID = i.ID_AMIGABLE
+                 WHERE i.CODI_CURS = ? AND i.ESTAT = 1
+                 ORDER BY i.ID LIMIT 1'
+            );
+            if ($link instanceof \PDOStatement
+                && $link->execute([(string) $inscription['CURS']])) {
+                $url = $link->fetch(\PDO::FETCH_ASSOC);
+                if (is_array($url) && is_string($url['URL'] ?? null)) {
+                    $row['COURSE_URL_PATH'] = $url['URL'];
+                }
+            }
+        } catch (\PDOException|\RuntimeException) {
+            // An optional link lookup cannot make the payment fail, including
+            // databases where the WEB catalogue table is not yet available.
+            // The renderer keeps the title in PrisMa blue without href.
+        }
+
+        return $row;
     }
 
     private function packIdFromInscriptions(array $inscriptions): int

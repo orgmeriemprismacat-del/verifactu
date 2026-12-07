@@ -1,0 +1,61 @@
+{
+  "schema": "uc091-evidence-v1",
+  "recorded_at": "2026-10-27",
+  "scope": "UC-091: validate SIF fiscal provenance relations exactly match frozen GRUP and all ID_INSC",
+  "branch": "audit/uc091-trams-20261024",
+  "status": "DRAFT_NO_GO",
+  "repository": "orgmeriemprismacat-del/verifactu",
+  "pr": 1291,
+  "files": [
+    {
+      "path": "sif/src/Service/Uc091GroupInvoicePayloadVerifier.php",
+      "blob_sha": "78b61587ed9c8f73dc86e4c3f1c09be28895af73",
+      "commit_sha": "96afd1f8286c7524f869103efb703f154da7963f"
+    },
+    {
+      "path": "sif/tests/run-uc091-built-payload-guard-pure.php",
+      "blob_sha": "424950eafed13f7b7beb55423a6d212b559ef088",
+      "commit_sha": "3a12492313201c6d4cea5d2b9a39aaad904ada6b"
+    },
+    {
+      "path": "sif/tests/run-uc091-commercial-preflight-fake-pdo.php",
+      "blob_sha": "58b9640c219569bda904ab34fbe5874c1703ed89",
+      "commit_sha": "96c077d8f6b3c50b1f09dd408795b8bcf849225e"
+    },
+    {
+      "path": "sif/tests/run-uc091-enricher-to-payload-pure.php",
+      "blob_sha": "25608acf2fd81273ef6972d302f93e63a6174117",
+      "commit_sha": "a60d9183f5638306a8f625df4300e03c52c63656"
+    },
+    {
+      "path": "sif/src/Service/LegacyGroupInvoicePayloadBuilder.php",
+      "blob_sha": "22727831112120f49338ba61912cb7c153b2a315",
+      "status": "EXISTING_UNMODIFIED"
+    }
+  ],
+  "assertions": {
+    "type": "STRUCTURAL_SOURCE_ASSERTIONS_V8_READ_ONLY",
+    "passed": 31,
+    "failed": 0,
+    "description": "Parsed source marker checks on fetched GitHub file contents at exact blob SHA, not PHP execution"
+  },
+  "implemented": [
+    "Every fiscal payload contains exactly one GRUP relation and one distinct INSCRIPCIO relation for each frozen ID_INSC; no more, no less",
+    "All relations reference the trusted IDPAG; order-independent, but non-list source, duplicate, missing, extra and noncanonical identifiers are rejected",
+    "Existing fiscal line unit/base/discount/net amounts and totals are still checked without using the payment fraction as full invoice",
+    "Pure negative regression fixtures and positive legacy builder-to-final-guard coverage versioned on branch"
+  ],
+  "not_executed": [
+    "PHP -l on full changed sources",
+    "Native PHP fake-PDO and legacy invoice builder test runners",
+    "MySQL8 locks, migrations, schema/grants, and HMAC environment",
+    "UC016 staging bank intent before DS_ORDER with SIF-locked coverage",
+    "HTTP CSRF checkout, Redsys callbacks, fiscal issue and full WEB-DEV→PAY-DEV→SIF"
+  ],
+  "dependencies": [
+    "PR #1328 WEB consumer still divergent from parent branch and must be reconciled",
+    "PR #1099 and #976 own UC016 bank/fiscal writer, not modified here",
+    "Tariff scoping descomptes_grup.CURS/MES remains undecided; no fallback assumed"
+  ],
+  "operational_changes": "NONE: no merge, DDL, payment, flag, FTP, SMTP or deployment"
+}

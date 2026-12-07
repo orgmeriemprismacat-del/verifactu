@@ -1,0 +1,48 @@
+{
+  "code_commit": "89a4acf4d6cbc41786a8dc1c2eb5c5c08cee4fcd",
+  "main": "33f16191f1d8006c94a742e011ddd04162a02a90",
+  "main_is_ancestor": true,
+  "merge_commits_created": [],
+  "protected_paths": {
+    "original": {
+      "main": "5e97a8fa1cdb199f0458d5670d38631740c6dc0d",
+      "candidate": "5e97a8fa1cdb199f0458d5670d38631740c6dc0d"
+    },
+    "codi-drive": {
+      "main": "162bed8e8165308b0efb216d61ef85427d1901dd",
+      "candidate": "162bed8e8165308b0efb216d61ef85427d1901dd"
+    },
+    "sif/database": {
+      "main": "f7fa7b770af617c7ab7388fa4cfba416930794d1",
+      "candidate": "f7fa7b770af617c7ab7388fa4cfba416930794d1"
+    },
+    "sif/config/sif.php": {
+      "main": "ae3d16d0f5bc04b4183c2995b427e7efa8118896",
+      "candidate": "ae3d16d0f5bc04b4183c2995b427e7efa8118896"
+    },
+    "sif/config/environments/production.runtime-secrets.example.ini": {
+      "main": "5a72752af8c1f1721c6dceedb6fcea445c983567",
+      "candidate": "5a72752af8c1f1721c6dceedb6fcea445c983567"
+    },
+    "intranet/InvoiceReadDatabaseConnection.php": {
+      "main": "bf7e41629cb654bcf06f91af7b86f33c326efe63",
+      "candidate": "bf7e41629cb654bcf06f91af7b86f33c326efe63"
+    }
+  },
+  "runtime_changed_after_tests": [],
+  "main_registry_missing_nonempty_lines": [],
+  "main_manifest_entries_missing": {
+    "sifFiles": [],
+    "webFiles": [],
+    "webRuntimeFiles": []
+  },
+  "config_delta": [
+    "M\tsif/config/pay-domain-deployment.json",
+    "A\tsif/config/uc074-fiscal-record.php"
+  ],
+  "new_config_uc074_exact_source": true,
+  "archive_ref": "archive/uc075-main-candidate-before-main33-20261026",
+  "archive_sha": "8477ccf6884299344a84e2315802daedb41092ad",
+  "expected_lease_head": "fff23b69d13cfc0bbbf27d2b228605492c64052f",
+  "registry_reference_correction": "Two unrelated 022 references from 58a3b04eb restored to 021 exactly as main."
+}

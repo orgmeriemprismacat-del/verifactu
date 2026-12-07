@@ -1,0 +1,83 @@
+{
+  "use_case": "UC-016 GRUP",
+  "date": "2026-10-27",
+  "status": "NATIVE_OFFLINE_EXACT_GIT_BLOBS_ONLY",
+  "source": {
+    "repository": "orgmeriemprismacat-del/verifactu",
+    "pr": 1350,
+    "pr_branch": "integration/uc016-main-safe-merge-20261027",
+    "examined_commit": "5ade9beed5361698595a7fed5dfa76f8676b21b0",
+    "baseline_main_included": "85f5205795b3e4051810d6a3d2fc499ae1733cfb",
+    "pr_draft": true,
+    "main_unchanged": true
+  },
+  "execution": {
+    "runtime": "PHP 8.4.24 CLI",
+    "place": "isolated /tmp fixture with original Git blobs, not full repo checkout",
+    "network": "none",
+    "database": "none",
+    "redsys": "none",
+    "aeat": "none",
+    "smtp": "none",
+    "php_lint_original_files": {
+      "pass": 7,
+      "fail": 0
+    }
+  },
+  "exact_source_blobs": {
+    "sif/src/autoload.php": "90a706911186688d3f4e81cdcd3ef137dddadbd8",
+    "sif/src/Exception/SifException.php": "666b776e462322f5112b52908a178e9a026cc979",
+    "sif/src/Service/SharedSingleRecipientWorkerBoundary.php": "b8331bdf0e9a54948b21cc32bde258a96209d0d0",
+    "sif/src/Service/SharedPaymentFractionIngressBoundary.php": "5be28a7d33c89af5c2f8fe214779740428589c1b",
+    "sif/src/Service/GroupConfirmedReceiptFundAttributionService.php": "7b0132045ca7be753ba963dd3b7f4ea3117fbc99",
+    "sif/tests/run-uc088-worker-single-recipient-boundary-no-db.php": "b0b71cc3c97caa2f10fd3a67a73fb6e18588b2ab",
+    "sif/tests/run-uc016-group-attribution-exact-money-no-db.php": "679aeea33d49e35974c3e0d3bccc84013a50ad6c"
+  },
+  "verification_method": "Each copied source and original runner matched git hash-object SHA-1 Git blob hash from fetched PR head before native lint/execution.",
+  "original_versioned_runner_results": [
+    {
+      "runner": "sif/tests/run-uc088-worker-single-recipient-boundary-no-db.php",
+      "pass": 144,
+      "fail": 0,
+      "exit_code": 0,
+      "scope": "PACK and GRUP one-recipient worker guard, frozen scopes, nulls, malformed entries; pure, no DB"
+    },
+    {
+      "runner": "sif/tests/run-uc016-group-attribution-exact-money-no-db.php",
+      "pass": 25,
+      "fail": 0,
+      "exit_code": 0,
+      "scope": "real GroupConfirmedReceiptFundAttributionService::cents via Reflection; exact money strings, rejects floats, exponents, subcents, overflow; no DB"
+    }
+  ],
+  "original_runner_totals": {
+    "pass": 169,
+    "fail": 0
+  },
+  "supplementary_unversioned_probe": {
+    "source": "local-uc016-fraction-ingress-probe.php",
+    "included_in_pr": false,
+    "exact_production_class_sha": "5be28a7d33c89af5c2f8fe214779740428589c1b",
+    "pass": 8,
+    "fail": 0,
+    "exit_code": 0,
+    "lint": "PASS",
+    "scope": "ordinary full-group allowed; empty/null/false and nested selected scopes rejected 409; excessive-depth arrays rejected 422"
+  },
+  "all_native_assertions_executed": {
+    "pass": 177,
+    "fail": 0,
+    "note": "Includes 8 local probes not present in Git; original repository suites account for 169."
+  },
+  "not_run": [
+    "Full repository checkout PHP lint and complete UC-016 suite",
+    "End-to-end checkout WEB/PAY-DEV HTTP",
+    "MySQL 8 transaction/isolation/locks/DDL/consistency",
+    "Redsys TEST DS_ORDER, signed callback and real banking",
+    "Post-commit WEB projection with actual database",
+    "SMTP/outbox/AEAT/PDF",
+    "Strict PAY builder --require-complete and physical deploy",
+    "Infrastructure CI workflow with executed steps"
+  ],
+  "merge_gate": "NO-GO: tests cover isolated exact files; owner review and native full checkout, strict builder and DEV validation remain prerequisites; PR stays DRAFT. No merges to main, no deploy, no flags or DDL."
+}

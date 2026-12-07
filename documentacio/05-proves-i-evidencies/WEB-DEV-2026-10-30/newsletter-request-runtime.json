@@ -1,0 +1,11 @@
+{
+    "scope": "ACTUAL_NEWSLETTER_REQUEST_SOURCE_WITH_OFFLINE_DEPENDENCY_DOUBLES",
+    "php": "8.4.27",
+    "passed": 40,
+    "total": 40,
+    "failed": [],
+    "mysqlExecuted": false,
+    "smtpExecuted": false,
+    "confirmationHandlerExecuted": false,
+    "realConfirmationSemanticsVerified": false
+}

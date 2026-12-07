@@ -1,0 +1,14 @@
+PASS panel loads current runs
+PASS comparison requires a preview
+PASS preview enables confirmation and shows differences
+PASS all actions send trusted CSRF token
+PASS confirmation sends the exact preview fingerprint and scope
+PASS completed comparison invalidates old preview
+PASS run view displays pending divergence
+PASS uncertain repair preserves the command and displays recovery
+PASS recovery retries exactly the same command
+PASS acknowledged resolution clears local recovery state
+PASS editing scope invalidates the preview
+PASS read-only actor cannot confirm from the panel
+PASS invalid scope is rejected before fetch
+UC082 panel: 13 PASS

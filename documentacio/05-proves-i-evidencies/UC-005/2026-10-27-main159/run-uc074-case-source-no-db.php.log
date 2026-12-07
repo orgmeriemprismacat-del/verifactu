@@ -1,0 +1,39 @@
+[PASS] no-effect proposal uses real canonical policy and read-only source
+[PASS] no-effect proof is tied to its own durable case and the evidence guard
+[PASS] a documentary declaration without a persisted case cannot prove no effect
+[PASS] unconfirmed durable proposal cannot supply executable no-effect evidence
+[PASS] no-effect verifier rejects another producer type
+[PASS] no-effect verifier rejects a different policy
+[PASS] no-effect verifier rejects a different invoice identity
+[PASS] foreign cancellation and course-change producers fail closed
+[PASS] invoice review cannot name an unrelated source identifier
+[PASS] BEFORE_PAYMENT remains a durable review without inventing an executor
+[PASS] NEW_ORDINARY remains a durable review without inventing an executor
+[PASS] OTHER remains a durable review without inventing an executor
+[PASS] disabled no-effect policy requires review
+[PASS] client no-fiscal-change statements cannot replace source evidence
+[PASS] registration cancellation rejects caller AEAT fields
+[PASS] registration subsanation rejects caller corrected fields
+[PASS] recipient correction rejects arbitrary fiscal overrides
+[PASS] invoice_state drift is detected even when the immutable fiscal hash is unchanged
+[PASS] invoice_aeat drift is detected even when the immutable fiscal hash is unchanged
+[PASS] record_aeat drift is detected even when the immutable fiscal hash is unchanged
+[PASS] queue_status drift is detected even when the immutable fiscal hash is unchanged
+[PASS] queue_attempts drift is detected even when the immutable fiscal hash is unchanged
+[PASS] accepted cancellation preview uses real AEAT factory without persistence
+[PASS] accepted subsanation preview regenerates the immutable registration only
+[PASS] REGISTRATION_CANCELLATION derives rejection mode from the real source
+[PASS] REGISTRATION_CANCELLATION derives never-attempted mode from the queue
+[PASS] REGISTRATION_CANCELLATION unresolved queue is a review rather than another route
+[PASS] REGISTRATION_SUBSANATION derives rejection mode from the real source
+[PASS] REGISTRATION_SUBSANATION derives never-attempted mode from the queue
+[PASS] REGISTRATION_SUBSANATION unresolved queue is a review rather than another route
+[PASS] recipient correction composes R4 substitution with exact original amounts
+[PASS] human proposal displays the frozen recipient and invoice detail before approval
+[PASS] difference proposal takes the original fiscal total from immutable AEAT data
+[PASS] recipient correction with unchanged billing is rejected by canonical policy
+[PASS] rejected original cannot be silently rectified instead of repaired
+[PASS] missing fiscal record cannot create a proposal
+[PASS] recipient total cannot launder a native float through the common source
+UC-074 concrete source composition: 37 PASS / 0 FAIL
+NO EXECUTAT: real MySQL locking/commit durability, fiscal mutation executors, HTTP/HMAC, AEAT delivery and hosting.

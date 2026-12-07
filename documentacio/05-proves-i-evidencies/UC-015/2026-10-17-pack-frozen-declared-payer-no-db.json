@@ -1,0 +1,118 @@
+{
+  "uc": "UC-015",
+  "date": "2026-10-17",
+  "defect": "UC015-FROZEN-PAYER-01",
+  "repo": "orgmeriemprismacat-del/verifactu",
+  "pr_number": 1006,
+  "prior_head": "f3939e5c0964101205610a26fee0975a2f96393a",
+  "main_sha": "489c2bcff4a1dae1b95c369c171e817f199a1142",
+  "source_contract": {
+    "class": "sif/src/Service/SharedReceiptCheckoutPayerResolver.php",
+    "repo_blob": "32032a61663ae165bd8463f92e7ceb379245528c",
+    "method": "fromFrozenIntent",
+    "policy": "sif/src/Service/SharedDeclaredPayerIdentityPolicy.php",
+    "policy_blob": "71b7911a35bf635b8b03d676f45483da67efb0fe"
+  },
+  "baseline": {
+    "policy_sha": "c6b8441361dd242ef289c465160473d451f7ca58",
+    "test_case": 120,
+    "expected": "REVIEW",
+    "prior_actual": "CONFIRMED",
+    "result": "FAIL as expected on old policy"
+  },
+  "modified_git_blobs": {
+    "sif/src/Service/PackReturnReceiptStatusPolicy.php": "3074665fef70df1a25b0f467084923d9592bc311",
+    "sif/tests/run-uc015-pack-return-no-db.php": "6ae7c8a2516859930c53a43cd89bb779f62482b9",
+    "sif/tests/run-uc015-pack-status-service-no-db.php": "4b5c14763aec130e34b83322d368eea4a393f423"
+  },
+  "native_local_runners": [
+    {
+      "file": "sif/tests/run-uc015-pack-return-no-db.php",
+      "passed": 130,
+      "failed": 0
+    },
+    {
+      "file": "sif/tests/run-uc015-pack-status-service-no-db.php",
+      "passed": 73,
+      "failed": 0,
+      "pdo": "fake"
+    },
+    {
+      "file": "web/tests/uc015_pack_return_browser_test.cjs",
+      "passed": 30,
+      "failed": 0
+    },
+    {
+      "file": "sif/tests/run-pay-web-dependencies-parser-test.php",
+      "passed": 16,
+      "failed": 0
+    },
+    {
+      "file": "sif/tests/run-uc015-pack-release-no-db.cjs",
+      "passed": 15,
+      "failed": 0
+    }
+  ],
+  "total_passed": 264,
+  "total_failed": 0,
+  "php": "8.4.24",
+  "node": "22.16.0",
+  "synthetic_only": true,
+  "helper_test_scope": "SharedDeclaredPayerIdentityPolicy byte-exact; unchanged SharedReceiptCheckoutPayerResolver fromFrozenIntent and cents methods reproduced faithfully in local isolated counterpart, not entire helper implementation",
+  "syntax_checks": "PHP lint and Node syntax PASS",
+  "positive_cases": [
+    "valid frozen payer and exact ownership SHA",
+    "partial installment with one of two frozen inscriptions",
+    "legacy verified-owner receipt without PAY confirmation"
+  ],
+  "negative_cases": [
+    "self-consistent substitution of payer in all lots",
+    "wrong OWNER_EVIDENCE_REF",
+    "substituted third-party ownership for frozen DIRECT",
+    "missing confirmed_pack_scope with declared payer",
+    "reordered inscription IDs",
+    "wrong pack_id",
+    "wrong amount on scope or frozen payment",
+    "bad confirmed timestamp",
+    "missing confirmed billing",
+    "unclassifiable payer document"
+  ],
+  "not_executed": [
+    "full repository checkout",
+    "full production helper outside pure copied method",
+    "GitHub Actions with test steps",
+    "MySQL8/two concurrent workers",
+    "Redsys sandbox/signed callback",
+    "live browser/cookie",
+    "SMTP/outbox",
+    "PDF/QR/AEAT",
+    "DEV/PRE/PROD"
+  ],
+  "go": "NO_GO",
+  "no_merge": true,
+  "no_ddl": true,
+  "no_ftp": true,
+  "no_flags": true,
+  "no_deploy": true,
+  "remaining": [
+    "multi-recipient executor and legal validation #856/#778/#679",
+    "SIF manifest 3 PACK paths #976",
+    "real environment schema and E2E evidence"
+  ],
+  "workflow_coverage_update": {
+    "path": ".github/workflows/uc015-pack-verified-return.yml",
+    "blob": "522fd2a6819c3c74ef5ad35077dca3c417855e62",
+    "additional_trigger_files": [
+      "sif/src/Service/SharedReceiptCheckoutPayerResolver.php",
+      "sif/src/Service/SharedDeclaredPayerIdentityPolicy.php",
+      "sif/src/Service/PackBillingConfirmationPolicy.php",
+      "sif/src/Service/RedsysPackPaymentIntentService.php"
+    ],
+    "extra_lint": [
+      "SharedReceiptCheckoutPayerResolver.php",
+      "SharedDeclaredPayerIdentityPolicy.php",
+      "run-uc015-pack-return-no-db.php"
+    ],
+    "status": "VERSIONED_NOT_CI_EXECUTED"
+  }
+}

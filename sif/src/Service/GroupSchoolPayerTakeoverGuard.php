@@ -47,10 +47,8 @@ final class GroupSchoolPayerTakeoverGuard
         if ($db->inTransaction()) {
             $sql .= ' FOR UPDATE';
         }
-        $stmt = $db->prepare($sql);
-        $stmt->execute([$idpag]);
-        $assumption = $stmt->fetch(\PDO::FETCH_ASSOC);
-        if (!is_array($assumption)) {
+        $assumption = $this->fetchOneRequired($this->executeRequired($db, $sql, [$idpag]));
+        if ($assumption === null) {
             return;
         }
         if (($assumption['STATUS'] ?? null) !== 'COMMITTED') {
@@ -101,15 +99,23 @@ final class GroupSchoolPayerTakeoverGuard
         if (!$this->hasLedger($db) || !$this->committed($db, $idpag)) {
             return;
         }
-        $stmt = $db->prepare(
+        $stmt = $this->executeRequired(
+            $db,
             "SELECT UUID_PAYMENT FROM payment_transaction
              WHERE DS_ORDER = ? AND IDPAG = ?
                AND ESTAT = 'CONFIRMED' AND TIPUS_MOVIMENT = 'CHARGE'
-             LIMIT 2 FOR UPDATE"
+             LIMIT 2 FOR UPDATE",
+            [$dsOrder, $idpag]
         );
-        $stmt->execute([$dsOrder, $idpag]);
-        $payments = $stmt->fetchAll(\PDO::FETCH_COLUMN);
-        if (!is_array($payments) || count($payments) !== 1) {
+        try {
+            $payments = $stmt->fetchAll(\PDO::FETCH_COLUMN);
+            if (!is_array($payments)) {
+                throw SifException::unavailable('School payer replay receipt lookup unavailable');
+            }
+        } catch (\PDOException $exception) {
+            throw SifException::unavailable('School payer replay receipt lookup unavailable');
+        }
+        if (count($payments) !== 1) {
             throw SifException::conflict(
                 'Late group callback after payer takeover requires manual Redsys review'
             );
@@ -124,9 +130,8 @@ final class GroupSchoolPayerTakeoverGuard
         if ($db->inTransaction()) {
             $sql .= " FOR UPDATE";
         }
-        $stmt = $db->prepare($sql);
-        $stmt->execute([$idpag]);
-        $status = $stmt->fetchColumn();
+        $stmt = $this->executeRequired($db, $sql, [$idpag]);
+        $status = $this->fetchColumnRequired($stmt);
         if ($status === false) {
             return false;
         }
@@ -141,19 +146,37 @@ final class GroupSchoolPayerTakeoverGuard
         // Transition stage is DEV/TEST-only. The absent optional migration
         // cannot break current production. On DEV/TEST, a committed transfer
         // remains enforceable EVEN WHEN the feature flag is later switched OFF.
-        $database = (string) $db->query('SELECT DATABASE()')->fetchColumn();
-        if (preg_match('/^sif_(?:dev|test)(?:_[a-z0-9_]+)?$/D', $database) !== 1) {
+        try {
+            $databaseQuery = $db->query('SELECT DATABASE()');
+            if ($databaseQuery === false) {
+                throw SifException::unavailable('School payer database identity unavailable');
+            }
+            $database = $databaseQuery->fetchColumn();
+            if (!is_string($database) || $database === '') {
+                throw SifException::unavailable('School payer database identity unavailable');
+            }
+        } catch (\PDOException $exception) {
+            throw SifException::unavailable('School payer database identity unavailable');
+        }
+        if (!SharedReceiptRuntimePolicy::matchesDatabase($database)) {
             if ((string) getenv('SIF_GROUP_SCHOOL_TAKEOVER_COMMIT_ENABLED') === '1') {
                 throw SifException::conflict('School payer takeover cannot run outside isolated DEV/TEST');
             }
             return false;
         }
-        $stmt = $db->prepare(
+        $stmt = $this->executeRequired(
+            $db,
             "SELECT COUNT(*) FROM information_schema.TABLES
-             WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = ?"
+             WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = ?",
+            ['group_school_payer_assumption']
         );
-        $stmt->execute(['group_school_payer_assumption']);
-        if ((int) $stmt->fetchColumn() !== 1) {
+        // COUNT(*) always returns exactly one numeric row. A failed read is
+        // NOT proof that the optional table is absent or the takeover revoked.
+        $count = $this->fetchColumnRequired($stmt);
+        if (!in_array($count, [0, '0', 1, '1'], true)) {
+            throw SifException::unavailable('School payer ledger discovery unavailable');
+        }
+        if ((int) $count !== 1) {
             if ((string) getenv('SIF_GROUP_SCHOOL_TAKEOVER_COMMIT_ENABLED') === '1') {
                 throw SifException::conflict('School payer takeover migration is missing');
             }
@@ -161,4 +184,51 @@ final class GroupSchoolPayerTakeoverGuard
         }
         return true;
     }
+    /** A broken query is never evidence of an absent school debt takeover. */
+    private function executeRequired(\PDO $db, string $sql, array $params): \PDOStatement
+    {
+        try {
+            $stmt = $db->prepare($sql);
+            if ($stmt === false || $stmt->execute($params) !== true) {
+                throw SifException::unavailable('School payer source query unavailable');
+            }
+            return $stmt;
+        } catch (\PDOException $exception) {
+            throw SifException::unavailable('School payer source query unavailable');
+        }
+    }
+
+    private function fetchColumnRequired(\PDOStatement $stmt): mixed
+    {
+        try {
+            $value = $stmt->fetchColumn();
+            if ($value === false
+                && !in_array($stmt->errorCode(), ['00000', '02000'], true)) {
+                throw SifException::unavailable('School payer source read unavailable');
+            }
+            return $value;
+        } catch (\PDOException $exception) {
+            throw SifException::unavailable('School payer source read unavailable');
+        }
+    }
+
+    private function fetchOneRequired(\PDOStatement $stmt): ?array
+    {
+        try {
+            $row = $stmt->fetch(\PDO::FETCH_ASSOC);
+            if ($row === false) {
+                if (!in_array($stmt->errorCode(), ['00000', '02000'], true)) {
+                    throw SifException::unavailable('School payer source read unavailable');
+                }
+                return null;
+            }
+            if (!is_array($row)) {
+                throw SifException::unavailable('School payer source read unavailable');
+            }
+            return $row;
+        } catch (\PDOException $exception) {
+            throw SifException::unavailable('School payer source read unavailable');
+        }
+    }
+
 }

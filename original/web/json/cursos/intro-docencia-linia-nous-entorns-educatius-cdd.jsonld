@@ -1,0 +1,40 @@
+{
+	"@context": "https://schema.org",
+	"@type": "Course",
+	"url": "https://www.prisma.cat/cursos/PATHURL",
+	"thumbnailUrl": "https://www.prisma.cat/img/cursos/PATHURL.jpg",
+	"name": "Introducció a la Docència en Línia. Nous Entorns Educatius (nivell específic A1 de la CDD)",
+	"description": "Aquest curs ofereix coneixements, estratègies i recursos relacionats amb la planificació i disseny de la docència en línia.",
+	"courseCode": "TIC",
+	"video":  {
+		"@type": "VideoObject",
+		"name": "Presentació curs Introducció a la Docència en Línia. Nous Entorns Educatius (nivell específic A1 de la CDD) per Cristina Peinado",
+		"description": "Aquest curs ofereix coneixements, estratègies i recursos relacionats amb la planificació i disseny de la docència en línia.",
+		"thumbnailUrl": "https://www.prisma.cat/img/covers/PATHURL.jpg",
+		"embedUrl": "https://www.youtube.com/embed/IOQ28nX9b6Y",
+		"uploadDate": "2019-09-16T08:00:00+08:00"
+	},
+	"provider": {
+		"@type": "Organization",
+		"name": "PrisMa. Associació per al Desenvolupament Infantil i Familiar",
+		"sameAs": "https://www.prisma.cat/",
+		"logo": "https://www.prisma.cat/img/logo_prisma_light.png"
+	},
+	"hasCourseInstance": [{
+	   "@type": "CourseInstance",
+	   "courseMode": "Online",
+	   "courseWorkload": "PT40H",
+	   "instructor": [{
+		    "@type" "Person",
+		    "name": "Cristina Carbonell Valls",
+		    "description": "Professora, consultora pedagògica i autora de cristic.com",
+		    "image": "https://www.prisma.cat/img/docents/cristina-carbonell-valls-large.png"
+		 }]
+	}],
+	"offers": [{
+	   "@type": "Offer",
+	   "category": "Paid",
+	   "priceCurrency": "EUR",
+	   "price": 90
+	}]
+}

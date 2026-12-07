@@ -1,0 +1,482 @@
+{
+  "observed_commit": "0cf89f42dc4ad4a67d6876c3d2aafe6819f06614",
+  "observed_at": "2026-10-26T11:12:44Z",
+  "runs_total": 36,
+  "conclusions": {
+    "failure": 36
+  },
+  "runs": [
+    {
+      "id": 40313306523,
+      "name": "UC087 WEB PAY manifest composition offline",
+      "status": "completed",
+      "conclusion": "failure",
+      "run_number": 732,
+      "jobs_url": "https://api.github.com/repos/orgmeriemprismacat-del/verifactu/actions/runs/40313306523/jobs",
+      "logs_url": "https://api.github.com/repos/orgmeriemprismacat-del/verifactu/actions/runs/40313306523/logs",
+      "workflow_id": 388104219
+    },
+    {
+      "id": 40313306515,
+      "name": "SIF checks",
+      "status": "completed",
+      "conclusion": "failure",
+      "run_number": 15586,
+      "jobs_url": "https://api.github.com/repos/orgmeriemprismacat-del/verifactu/actions/runs/40313306515/jobs",
+      "logs_url": "https://api.github.com/repos/orgmeriemprismacat-del/verifactu/actions/runs/40313306515/logs",
+      "workflow_id": 370594602
+    },
+    {
+      "id": 40313306545,
+      "name": "UC-078 PDF custody pure contracts",
+      "status": "completed",
+      "conclusion": "failure",
+      "run_number": 793,
+      "jobs_url": "https://api.github.com/repos/orgmeriemprismacat-del/verifactu/actions/runs/40313306545/jobs",
+      "logs_url": "https://api.github.com/repos/orgmeriemprismacat-del/verifactu/actions/runs/40313306545/logs",
+      "workflow_id": 387198806
+    },
+    {
+      "id": 40313306504,
+      "name": "UC-003 Redsys guard unit (no MySQL)",
+      "status": "completed",
+      "conclusion": "failure",
+      "run_number": 890,
+      "jobs_url": "https://api.github.com/repos/orgmeriemprismacat-del/verifactu/actions/runs/40313306504/jobs",
+      "logs_url": "https://api.github.com/repos/orgmeriemprismacat-del/verifactu/actions/runs/40313306504/logs",
+      "workflow_id": 379733219
+    },
+    {
+      "id": 40313306275,
+      "name": "UC020cd atomic stacked WEB to PAY offline",
+      "status": "completed",
+      "conclusion": "failure",
+      "run_number": 1134,
+      "jobs_url": "https://api.github.com/repos/orgmeriemprismacat-del/verifactu/actions/runs/40313306275/jobs",
+      "logs_url": "https://api.github.com/repos/orgmeriemprismacat-del/verifactu/actions/runs/40313306275/logs",
+      "workflow_id": 387472522
+    },
+    {
+      "id": 40313306588,
+      "name": "F-03 school payer atomic staging (NO-GO)",
+      "status": "completed",
+      "conclusion": "failure",
+      "run_number": 1903,
+      "jobs_url": "https://api.github.com/repos/orgmeriemprismacat-del/verifactu/actions/runs/40313306588/jobs",
+      "logs_url": "https://api.github.com/repos/orgmeriemprismacat-del/verifactu/actions/runs/40313306588/logs",
+      "workflow_id": 383774420
+    },
+    {
+      "id": 40313306420,
+      "name": "UC-015 SIF pack checks",
+      "status": "completed",
+      "conclusion": "failure",
+      "run_number": 12111,
+      "jobs_url": "https://api.github.com/repos/orgmeriemprismacat-del/verifactu/actions/runs/40313306420/jobs",
+      "logs_url": "https://api.github.com/repos/orgmeriemprismacat-del/verifactu/actions/runs/40313306420/logs",
+      "workflow_id": 374300347
+    },
+    {
+      "id": 40313306199,
+      "name": "UC-051 Redsys signed callback offline regressions",
+      "status": "completed",
+      "conclusion": "failure",
+      "run_number": 808,
+      "jobs_url": "https://api.github.com/repos/orgmeriemprismacat-del/verifactu/actions/runs/40313306199/jobs",
+      "logs_url": "https://api.github.com/repos/orgmeriemprismacat-del/verifactu/actions/runs/40313306199/logs",
+      "workflow_id": 387188155
+    },
+    {
+      "id": 40313306273,
+      "name": "Reviewed course installment integration",
+      "status": "completed",
+      "conclusion": "failure",
+      "run_number": 7440,
+      "jobs_url": "https://api.github.com/repos/orgmeriemprismacat-del/verifactu/actions/runs/40313306273/jobs",
+      "logs_url": "https://api.github.com/repos/orgmeriemprismacat-del/verifactu/actions/runs/40313306273/logs",
+      "workflow_id": 381554022
+    },
+    {
+      "id": 40313306482,
+      "name": "UC-069 shared signed client and central entry",
+      "status": "completed",
+      "conclusion": "failure",
+      "run_number": 508,
+      "jobs_url": "https://api.github.com/repos/orgmeriemprismacat-del/verifactu/actions/runs/40313306482/jobs",
+      "logs_url": "https://api.github.com/repos/orgmeriemprismacat-del/verifactu/actions/runs/40313306482/logs",
+      "workflow_id": 388053881
+    },
+    {
+      "id": 40313306450,
+      "name": "UC-111 integration verification",
+      "status": "completed",
+      "conclusion": "failure",
+      "run_number": 17453,
+      "jobs_url": "https://api.github.com/repos/orgmeriemprismacat-del/verifactu/actions/runs/40313306450/jobs",
+      "logs_url": "https://api.github.com/repos/orgmeriemprismacat-del/verifactu/actions/runs/40313306450/logs",
+      "workflow_id": 370244550
+    },
+    {
+      "id": 40313306442,
+      "name": "UC069 integrated atomic V2 offline",
+      "status": "completed",
+      "conclusion": "failure",
+      "run_number": 1014,
+      "jobs_url": "https://api.github.com/repos/orgmeriemprismacat-del/verifactu/actions/runs/40313306442/jobs",
+      "logs_url": "https://api.github.com/repos/orgmeriemprismacat-del/verifactu/actions/runs/40313306442/logs",
+      "workflow_id": 387274465
+    },
+    {
+      "id": 40313306212,
+      "name": "UC-005 rectification checks",
+      "status": "completed",
+      "conclusion": "failure",
+      "run_number": 4336,
+      "jobs_url": "https://api.github.com/repos/orgmeriemprismacat-del/verifactu/actions/runs/40313306212/jobs",
+      "logs_url": "https://api.github.com/repos/orgmeriemprismacat-del/verifactu/actions/runs/40313306212/logs",
+      "workflow_id": 374211278
+    },
+    {
+      "id": 40313306434,
+      "name": "UC-001 historical document reader",
+      "status": "completed",
+      "conclusion": "failure",
+      "run_number": 761,
+      "jobs_url": "https://api.github.com/repos/orgmeriemprismacat-del/verifactu/actions/runs/40313306434/jobs",
+      "logs_url": "https://api.github.com/repos/orgmeriemprismacat-del/verifactu/actions/runs/40313306434/logs",
+      "workflow_id": 386634387
+    },
+    {
+      "id": 40313306473,
+      "name": "UC-009 AEAT audit",
+      "status": "completed",
+      "conclusion": "failure",
+      "run_number": 5031,
+      "jobs_url": "https://api.github.com/repos/orgmeriemprismacat-del/verifactu/actions/runs/40313306473/jobs",
+      "logs_url": "https://api.github.com/repos/orgmeriemprismacat-del/verifactu/actions/runs/40313306473/logs",
+      "workflow_id": 374198864
+    },
+    {
+      "id": 40313306411,
+      "name": "UC-010 SIF version governance checks",
+      "status": "completed",
+      "conclusion": "failure",
+      "run_number": 5867,
+      "jobs_url": "https://api.github.com/repos/orgmeriemprismacat-del/verifactu/actions/runs/40313306411/jobs",
+      "logs_url": "https://api.github.com/repos/orgmeriemprismacat-del/verifactu/actions/runs/40313306411/logs",
+      "workflow_id": 374278187
+    },
+    {
+      "id": 40313306457,
+      "name": "UC-112 selective verified bank recovery (no DB)",
+      "status": "completed",
+      "conclusion": "failure",
+      "run_number": 4360,
+      "jobs_url": "https://api.github.com/repos/orgmeriemprismacat-del/verifactu/actions/runs/40313306457/jobs",
+      "logs_url": "https://api.github.com/repos/orgmeriemprismacat-del/verifactu/actions/runs/40313306457/logs",
+      "workflow_id": 387419214
+    },
+    {
+      "id": 40313306270,
+      "name": "SIF PHP MySQL tests",
+      "status": "completed",
+      "conclusion": "failure",
+      "run_number": 16225,
+      "jobs_url": "https://api.github.com/repos/orgmeriemprismacat-del/verifactu/actions/runs/40313306270/jobs",
+      "logs_url": "https://api.github.com/repos/orgmeriemprismacat-del/verifactu/actions/runs/40313306270/logs",
+      "workflow_id": 370631994
+    },
+    {
+      "id": 40313306235,
+      "name": "Developed channels checks",
+      "status": "completed",
+      "conclusion": "failure",
+      "run_number": 6579,
+      "jobs_url": "https://api.github.com/repos/orgmeriemprismacat-del/verifactu/actions/runs/40313306235/jobs",
+      "logs_url": "https://api.github.com/repos/orgmeriemprismacat-del/verifactu/actions/runs/40313306235/logs",
+      "workflow_id": 379229424
+    },
+    {
+      "id": 40313306175,
+      "name": "Course-change migration checks",
+      "status": "completed",
+      "conclusion": "failure",
+      "run_number": 1800,
+      "jobs_url": "https://api.github.com/repos/orgmeriemprismacat-del/verifactu/actions/runs/40313306175/jobs",
+      "logs_url": "https://api.github.com/repos/orgmeriemprismacat-del/verifactu/actions/runs/40313306175/logs",
+      "workflow_id": 380001511
+    },
+    {
+      "id": 40313306061,
+      "name": "UC-006 SIF economic flow checks",
+      "status": "completed",
+      "conclusion": "failure",
+      "run_number": 12062,
+      "jobs_url": "https://api.github.com/repos/orgmeriemprismacat-del/verifactu/actions/runs/40313306061/jobs",
+      "logs_url": "https://api.github.com/repos/orgmeriemprismacat-del/verifactu/actions/runs/40313306061/logs",
+      "workflow_id": 374296534
+    },
+    {
+      "id": 40313306218,
+      "name": "UC-019 secretaria offline contracts",
+      "status": "completed",
+      "conclusion": "failure",
+      "run_number": 2137,
+      "jobs_url": "https://api.github.com/repos/orgmeriemprismacat-del/verifactu/actions/runs/40313306218/jobs",
+      "logs_url": "https://api.github.com/repos/orgmeriemprismacat-del/verifactu/actions/runs/40313306218/logs",
+      "workflow_id": 386352983
+    },
+    {
+      "id": 40313306216,
+      "name": "UC-009 intranet AEAT overlay",
+      "status": "completed",
+      "conclusion": "failure",
+      "run_number": 197,
+      "jobs_url": "https://api.github.com/repos/orgmeriemprismacat-del/verifactu/actions/runs/40313306216/jobs",
+      "logs_url": "https://api.github.com/repos/orgmeriemprismacat-del/verifactu/actions/runs/40313306216/logs",
+      "workflow_id": 379305745
+    },
+    {
+      "id": 40313306292,
+      "name": "UC-055 document boundaries (no DB)",
+      "status": "completed",
+      "conclusion": "failure",
+      "run_number": 64,
+      "jobs_url": "https://api.github.com/repos/orgmeriemprismacat-del/verifactu/actions/runs/40313306292/jobs",
+      "logs_url": "https://api.github.com/repos/orgmeriemprismacat-del/verifactu/actions/runs/40313306292/logs",
+      "workflow_id": 386628172
+    },
+    {
+      "id": 40313306269,
+      "name": "Staged web and intranet route checks",
+      "status": "completed",
+      "conclusion": "failure",
+      "run_number": 6652,
+      "jobs_url": "https://api.github.com/repos/orgmeriemprismacat-del/verifactu/actions/runs/40313306269/jobs",
+      "logs_url": "https://api.github.com/repos/orgmeriemprismacat-del/verifactu/actions/runs/40313306269/logs",
+      "workflow_id": 380622781
+    },
+    {
+      "id": 40313306063,
+      "name": "UC-009 consolidated offline gate",
+      "status": "completed",
+      "conclusion": "failure",
+      "run_number": 234,
+      "jobs_url": "https://api.github.com/repos/orgmeriemprismacat-del/verifactu/actions/runs/40313306063/jobs",
+      "logs_url": "https://api.github.com/repos/orgmeriemprismacat-del/verifactu/actions/runs/40313306063/logs",
+      "workflow_id": 388053673
+    },
+    {
+      "id": 40313306052,
+      "name": "UC-054 AEAT queue read-only contracts",
+      "status": "completed",
+      "conclusion": "failure",
+      "run_number": 251,
+      "jobs_url": "https://api.github.com/repos/orgmeriemprismacat-del/verifactu/actions/runs/40313306052/jobs",
+      "logs_url": "https://api.github.com/repos/orgmeriemprismacat-del/verifactu/actions/runs/40313306052/logs",
+      "workflow_id": 388070866
+    },
+    {
+      "id": 40313306183,
+      "name": "UC-036 document ID and PAY manifest",
+      "status": "completed",
+      "conclusion": "failure",
+      "run_number": 731,
+      "jobs_url": "https://api.github.com/repos/orgmeriemprismacat-del/verifactu/actions/runs/40313306183/jobs",
+      "logs_url": "https://api.github.com/repos/orgmeriemprismacat-del/verifactu/actions/runs/40313306183/logs",
+      "workflow_id": 388053283
+    },
+    {
+      "id": 40313306251,
+      "name": "PAY domain boundary",
+      "status": "completed",
+      "conclusion": "failure",
+      "run_number": 9020,
+      "jobs_url": "https://api.github.com/repos/orgmeriemprismacat-del/verifactu/actions/runs/40313306251/jobs",
+      "logs_url": "https://api.github.com/repos/orgmeriemprismacat-del/verifactu/actions/runs/40313306251/logs",
+      "workflow_id": 380957388
+    },
+    {
+      "id": 40313306122,
+      "name": "UC-019 supplemental PACK-REGAL fake SMTP",
+      "status": "completed",
+      "conclusion": "failure",
+      "run_number": 1360,
+      "jobs_url": "https://api.github.com/repos/orgmeriemprismacat-del/verifactu/actions/runs/40313306122/jobs",
+      "logs_url": "https://api.github.com/repos/orgmeriemprismacat-del/verifactu/actions/runs/40313306122/logs",
+      "workflow_id": 384127756
+    },
+    {
+      "id": 40313306033,
+      "name": "UC-116 final consumers pure checks",
+      "status": "completed",
+      "conclusion": "failure",
+      "run_number": 931,
+      "jobs_url": "https://api.github.com/repos/orgmeriemprismacat-del/verifactu/actions/runs/40313306033/jobs",
+      "logs_url": "https://api.github.com/repos/orgmeriemprismacat-del/verifactu/actions/runs/40313306033/logs",
+      "workflow_id": 387297676
+    },
+    {
+      "id": 40313306101,
+      "name": "UC-019 integrated WEB-PAY-SIF offline gate",
+      "status": "completed",
+      "conclusion": "failure",
+      "run_number": 1408,
+      "jobs_url": "https://api.github.com/repos/orgmeriemprismacat-del/verifactu/actions/runs/40313306101/jobs",
+      "logs_url": "https://api.github.com/repos/orgmeriemprismacat-del/verifactu/actions/runs/40313306101/logs",
+      "workflow_id": 387414443
+    },
+    {
+      "id": 40313306036,
+      "name": "PAY-DEV GRUP monetary, payer and worker boundaries (no DB)",
+      "status": "completed",
+      "conclusion": "failure",
+      "run_number": 1442,
+      "jobs_url": "https://api.github.com/repos/orgmeriemprismacat-del/verifactu/actions/runs/40313306036/jobs",
+      "logs_url": "https://api.github.com/repos/orgmeriemprismacat-del/verifactu/actions/runs/40313306036/logs",
+      "workflow_id": 387185231
+    },
+    {
+      "id": 40313306118,
+      "name": "UC-014 SIF course checks",
+      "status": "completed",
+      "conclusion": "failure",
+      "run_number": 13714,
+      "jobs_url": "https://api.github.com/repos/orgmeriemprismacat-del/verifactu/actions/runs/40313306118/jobs",
+      "logs_url": "https://api.github.com/repos/orgmeriemprismacat-del/verifactu/actions/runs/40313306118/logs",
+      "workflow_id": 374171875
+    },
+    {
+      "id": 40313306085,
+      "name": "UC-004 SIF secure flow checks",
+      "status": "completed",
+      "conclusion": "failure",
+      "run_number": 13656,
+      "jobs_url": "https://api.github.com/repos/orgmeriemprismacat-del/verifactu/actions/runs/40313306085/jobs",
+      "logs_url": "https://api.github.com/repos/orgmeriemprismacat-del/verifactu/actions/runs/40313306085/logs",
+      "workflow_id": 371275376
+    },
+    {
+      "id": 40313306487,
+      "name": "UC-052 queue diagnostics without database",
+      "status": "completed",
+      "conclusion": "failure",
+      "run_number": 821,
+      "jobs_url": "https://api.github.com/repos/orgmeriemprismacat-del/verifactu/actions/runs/40313306487/jobs",
+      "logs_url": "https://api.github.com/repos/orgmeriemprismacat-del/verifactu/actions/runs/40313306487/logs",
+      "workflow_id": 386617914
+    }
+  ],
+  "selected_jobs": [
+    {
+      "run_id": 40313306515,
+      "run_name": "SIF checks",
+      "jobs": [
+        {
+          "id": 121539568053,
+          "name": "php-and-sif-tests",
+          "status": "completed",
+          "conclusion": "failure",
+          "run_id": 40313306515,
+          "logs_url": null,
+          "steps": null
+        }
+      ]
+    },
+    {
+      "run_id": 40313306212,
+      "run_name": "UC-005 rectification checks",
+      "jobs": [
+        {
+          "id": 121539567172,
+          "name": "uc005",
+          "status": "completed",
+          "conclusion": "failure",
+          "run_id": 40313306212,
+          "logs_url": null,
+          "steps": null
+        }
+      ]
+    },
+    {
+      "run_id": 40313306473,
+      "run_name": "UC-009 AEAT audit",
+      "jobs": [
+        {
+          "id": 121539568951,
+          "name": "uc009-aeat",
+          "status": "completed",
+          "conclusion": "failure",
+          "run_id": 40313306473,
+          "logs_url": null,
+          "steps": null
+        }
+      ]
+    },
+    {
+      "run_id": 40313306063,
+      "run_name": "UC-009 consolidated offline gate",
+      "jobs": [
+        {
+          "id": 121539565657,
+          "name": "uc009-offline",
+          "status": "completed",
+          "conclusion": "failure",
+          "run_id": 40313306063,
+          "logs_url": null,
+          "steps": null
+        }
+      ]
+    },
+    {
+      "run_id": 40313306052,
+      "run_name": "UC-054 AEAT queue read-only contracts",
+      "jobs": [
+        {
+          "id": 121539565352,
+          "name": "uc054-pure-and-source-contracts",
+          "status": "completed",
+          "conclusion": "failure",
+          "run_id": 40313306052,
+          "logs_url": null,
+          "steps": null
+        }
+      ]
+    }
+  ],
+  "steps": [
+    {
+      "job_id": 121539565657,
+      "steps": []
+    },
+    {
+      "job_id": 121539565352,
+      "steps": []
+    },
+    {
+      "job_id": 121539567172,
+      "steps": []
+    },
+    {
+      "job_id": 121539568951,
+      "steps": []
+    },
+    {
+      "job_id": 121539568053,
+      "steps": []
+    }
+  ],
+  "sample_log_result": {
+    "error": "GitHub API error 404: \ufeff<?xml version=\"1.0\" encoding=\"utf-8\"?><Error><Code>BlobNotFound</Code><Message>The specified blob does not exist.\nRequestId:ad8ad46e-f01e-00b6-623a-65e587000000\nTime:2026-10-26T11:12:44.1995919Z</Message></Error>",
+    "error_code": "NOT_FOUND",
+    "error_data": {
+      "error_str": "GitHub API error 404: \ufeff<?xml version=\"1.0\" encoding=\"utf-8\"?><Error><Code>BlobNotFound</Code><Message>The specified blob does not exist.\nRequestId:ad8ad46e-f01e-00b6-623a-65e587000000\nTime:2026-10-26T11:12:44.1995919Z</Message></Error>"
+    }
+  },
+  "interpretation": "CI FAILURE; five inspected jobs expose no executed steps; sample log 404 BlobNotFound; no code error demonstrated, cause not exposed; local PASS is separate",
+  "not_performed": [
+    "manual rerun of deferred global #1309",
+    "workflow changes to hide failures",
+    "merge/deploy/flags"
+  ]
+}

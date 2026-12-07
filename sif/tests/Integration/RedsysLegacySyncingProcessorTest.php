@@ -2,6 +2,7 @@
 
 namespace Prisma\Sif\Tests\Integration;
 
+use Prisma\Sif\Exception\SifException;
 use Prisma\Sif\Repository\LegacySyncRepository;
 use Prisma\Sif\Service\LegacySyncService;
 use Prisma\Sif\Service\RedsysJobProcessor;
@@ -10,13 +11,15 @@ use Prisma\Sif\Tests\Support\Assert;
 
 final class RedsysLegacySyncingProcessorTest
 {
-    public function testPackFullPaymentProjectsEachInscriptionBeforeJobCompletion(): void
+    /** Legacy direct payment writes are superseded by verified SIF fund allocation. */
+    public function testPackMissingPaymentUuidFailsBeforeLegacyProjection(): void
     {
         $legacyDb = new RedsysLegacySyncSpyPdo();
         $inner = new RedsysLegacySyncResultProcessor([
             'ok' => true,
             'uuid_factura' => '11111111-1111-4111-8111-111111111111',
             'num_visible' => 'A2026/15',
+            // No uuid_payment: this result can never be PROCESSED by the callback worker.
             'legacy_sync' => [
                 'mode' => 'PACK_FULL_PAYMENT',
                 'estat_cobrament' => 'PAID',
@@ -28,36 +31,17 @@ final class RedsysLegacySyncingProcessorTest
                 ],
             ],
         ]);
-
         $processor = new RedsysLegacySyncingProcessor(
-            $inner,
-            $legacyDb,
+            $inner, $legacyDb,
             new LegacySyncService(new LegacySyncRepository())
         );
-
-        $result = $processor->process(new RedsysLegacySyncDummyPdo(), ['ID' => 1]);
-
-        Assert::same(true, $result['legacy_sync_executed']);
-        Assert::same(4, count($legacyDb->executions));
-
-        $summaryWrites = array_values(array_filter(
-            $legacyDb->executions,
-            static fn (array $execution): bool => str_contains($execution['sql'], 'LOCATE(')
-        ));
-        $paymentWrites = array_values(array_filter(
-            $legacyDb->executions,
-            static fn (array $execution): bool => str_contains($execution['sql'], 'PAGAMENT = A_PAGAR')
-        ));
-
-        Assert::same(2, count($summaryWrites));
-        Assert::same(2, count($paymentWrites));
-        Assert::same(501, $summaryWrites[0]['params'][3]);
-        Assert::same(502, $summaryWrites[1]['params'][3]);
-        Assert::same('2026-09-30 01:45:00', $paymentWrites[0]['params'][0]);
-        Assert::same(501, $paymentWrites[0]['params'][1]);
-        Assert::same(502, $paymentWrites[1]['params'][1]);
-        Assert::stringContainsString('LOCATE(?, COALESCE(OBSERVACIONS', $summaryWrites[0]['sql']);
-        Assert::stringContainsString('DATA PAG', $paymentWrites[0]['sql']);
+        try {
+            $processor->process(new RedsysLegacySyncDummyPdo(), ['ID' => 1]);
+            Assert::fail('An incomplete SIF payment result must not update PACK WEB rows.');
+        } catch (SifException $exception) {
+            Assert::same(409, $exception->getCode());
+        }
+        Assert::same([], $legacyDb->executions);
     }
 
     public function testProcessorContainsCumulativeGroupPaymentProjectionHook(): void
@@ -106,6 +90,11 @@ final class RedsysLegacySyncDummyPdo extends \PDO
 {
     public function __construct()
     {
+    }
+
+    public function inTransaction(): bool
+    {
+        return false;
     }
 }
 

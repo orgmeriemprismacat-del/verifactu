@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 
-require_once dirname(__DIR__) . '/inc/RedsysExactMoney.php';
+require_once dirname(__DIR__) . '/app/inc/RedsysExactMoney.php';
 
 function checkSame(mixed $expected, mixed $actual, string $name): void
 {

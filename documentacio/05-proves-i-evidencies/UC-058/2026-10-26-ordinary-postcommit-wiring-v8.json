@@ -1,0 +1,52 @@
+{
+  "audit_date": "2026-10-26",
+  "scope": "UC-002 ordinary confirmed manual receipt: register → WEB → UC-047 → UC-058, and recover-uc002 CLI",
+  "repo": "orgmeriemprismacat-del/verifactu",
+  "branch": "integration/uc002-023-047-058-postcommit-20261026",
+  "classification": "28 structural predicates inspected against current GitHub source blobs in V8; not native PHP, database, HTTP, SMTP or E2E tests",
+  "sources": {
+    "sif/public/api/payments/register.php": "027e5200a41cc44594ecfb2e510e7dac3592a30d",
+    "sif/public/api/payments/manual-notice.php": "d3a9868475c4b8fb91bb09d6df19e57e54bd4bab",
+    "sif/scripts/recover-uc002-web-payment.php": "8351b012d1b64c746f24688c2ad25c17eedd5858",
+    "sif/src/Service/Uc002OrdinaryManualReceiptPostcommitRuntime.php": "8285a47f446a510bb5d1f3686d946c470a77f9e9",
+    "sif/src/Service/Uc047PostcommitInvoiceSummaryRuntime.php": "d6121f7fb18fb035ce674ab7d024c9db11d6cc75",
+    "sif/src/Service/ManualCourseReceiptNoticeService.php": "4a96a25d2fd9d3810a1c325d1d3595adf99f02bb",
+    "sif/src/Service/ManualCourseReceiptNoticePlan.php": "5ffde17060e08a71540e5c1d3d980d2f43a1dcf2",
+    "sif/tests/run-uc002-ordinary-postcommit-notice-no-db.php": "9039f6c80f98bc26b68cdaae7d7cac84f8c03f50",
+    "sif/tests/run-uc002-manual-notice-offline.php": "66e350627611016a6d62b0b19c60ae80a0921bbb",
+    "sif/tests/Contract/uc002-023-047-058-code-wiring-pure.php": "a6a0fe747e8ec66a8f28476bfce7b73cdc312779",
+    "sif/config/pay-domain-deployment.json": "04321a0f4cd053f2debc71a4c47527399a24b86f"
+  },
+  "checks_total": 28,
+  "checks_passed": 28,
+  "checks_failed": 0,
+  "group_coverage": [
+    "SIF COMMIT then WEB projection then notice",
+    "both postcommit exception fences",
+    "private OFF-by-default flags and environment",
+    "original payment idempotency, provenance and exact cents",
+    "one invoice F1/A and one enrollment, no linked rectification",
+    "versioned UC047 VERIFIED summary before UC058",
+    "reused outbox statuses never SMTP",
+    "existing manual-notice.php remains hard 503",
+    "existing recover-uc002 CLI inspect-only and bounded postcommit follow-up",
+    "manifest and source test registrations"
+  ],
+  "not_executed": [
+    "php -l",
+    "PHP unit/contract runners",
+    "24 UC-002 offline suites",
+    "PDO/MySQL8",
+    "HTTP/HMAC/CSRF",
+    "SMTP sink",
+    "two-session concurrency",
+    "DEV FTP",
+    "E2E/AEAT"
+  ],
+  "known_dependencies": [
+    "SAVE_SEND of notes remains HOLD_POLICY and issue #1237 requires remaining decisions, Intranet.php getauthSecretaria() signature not verified",
+    "UC-047 #946 has additional scope divergent from main; selective review required",
+    "UC-002/023/047/058 global activation and validation explicitly postponed to #1239"
+  ],
+  "release_status": "DRAFT_NO_GO_NO_MERGE_NO_FLAGS_NO_SMTP_NO_DEPLOY"
+}

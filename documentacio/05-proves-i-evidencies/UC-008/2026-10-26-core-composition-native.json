@@ -1,0 +1,122 @@
+{
+  "date": "2026-10-26",
+  "scope": "selective_core_on_main",
+  "base_commit": "c9cea28632b15d041b5e1bd3fd20cf9daa1f6a45",
+  "source_1176": "b800b8a87c509746fe318acf0a0afb2cfc44588c",
+  "owner_920": "7a00dd7acf616dd6f68e98382218c10b0750f154",
+  "files": {
+    "sif/src/Service/IncidentLifecycleService.php": {
+      "sha256": "fa16b22aa5dff1fd3c2e62459a5688d8c70aec902ec11a245a8b9d742b754285",
+      "git_blob": "82decaf2df1742f33a4e01a1ed3f62497a03d0ff"
+    },
+    "sif/src/Repository/IncidentActionRepository.php": {
+      "sha256": "10cc767151fff1d45a733f9e3a6ea15da8037fd78cc79e7ffaa7fe7efeb1560c",
+      "git_blob": "4720399cbe9b8f4182999a4faf3644bb65bb64ac"
+    },
+    "sif/src/Repository/IncidentRepository.php": {
+      "sha256": "4a41c4f6f66c94a53348bc36bcd5bee9ae25321de7179031362f72b223924d3b",
+      "git_blob": "d4512ce408262165a10d3013bb528f992d983bbd"
+    },
+    "sif/tests/Integration/IncidentLifecycleRecoveryTest.php": {
+      "sha256": "ff7d0b12130e5545db370be5e33062143457c82a63e5217d109e831ffc6e6625",
+      "git_blob": "36364ff9d5b2f5a6eec23e06b08236af71335729"
+    }
+  },
+  "mysql": {
+    "version": "8.4.13",
+    "selected_regressions": {
+      "passed": 122,
+      "failed": 0
+    },
+    "additional_collation_tests": {
+      "passed": 2,
+      "failed": 0
+    },
+    "source_1176_with_main_migrations": {
+      "passed": 36,
+      "failed": 0,
+      "overlaps_selected_regressions": true
+    },
+    "old_1176_literal_schema": {
+      "passed": 0,
+      "failed": 36,
+      "reason": "FK collation incompatibility 3780 before test scenarios"
+    }
+  },
+  "source_1176_offline": {
+    "panel_simulations_node_native": {
+      "passed": 152,
+      "failed": 0
+    },
+    "intranet_cache_node": {
+      "passed": 39,
+      "failed": 0
+    },
+    "durable_source_contract": {
+      "passed": 50,
+      "failed": 0
+    },
+    "session_handoff_before": {
+      "passed": 15,
+      "failed": 4
+    },
+    "session_handoff_after_quoting_fix": {
+      "passed": 19,
+      "failed": 0
+    },
+    "experimental_manifest_ready": false
+  },
+  "durable_protocol_imported": false,
+  "remote_ci_executed": false,
+  "hosting_validated": false,
+  "deployed": false,
+  "production_authorized": false,
+  "local_no_db": {
+    "atomic_contracts": {
+      "passed": 20,
+      "failed": 0
+    },
+    "exact_keys": {
+      "passed": 11,
+      "failed": 0
+    },
+    "recovery_pdo_model": {
+      "passed": 36,
+      "failed": 0
+    }
+  },
+  "companion_pr": 1335,
+  "published_pr": 1336,
+  "tested_code_commit": "ec200042e8a54aa6d0c9b95bd050dd83387f323b",
+  "ci_observed": [
+    {
+      "run": 40278318996,
+      "job": 121425785155,
+      "status": "completed",
+      "conclusion": "failure",
+      "steps": []
+    },
+    {
+      "run": 40278318785,
+      "job": 121425784483,
+      "status": "completed",
+      "conclusion": "failure",
+      "steps": null
+    },
+    {
+      "run": 40278319366,
+      "job": 121425786144,
+      "status": "completed",
+      "conclusion": "failure",
+      "steps": null
+    },
+    {
+      "run": 40278202041,
+      "job": 121425424755,
+      "status": "completed",
+      "conclusion": "failure",
+      "steps": null
+    }
+  ],
+  "ci_root_cause": "not_established"
+}

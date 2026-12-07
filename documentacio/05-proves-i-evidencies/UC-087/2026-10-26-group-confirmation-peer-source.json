@@ -1,0 +1,72 @@
+{
+  "review": "read-only source security peer review",
+  "reviewer": "/root/review_grup_security",
+  "timestamp_utc": "2026-10-26T10:40:04.365832+00:00",
+  "accepted_within_scope": true,
+  "checks": {
+    "binary_journal_bearer_lookup": true,
+    "exact_original_bearer_equality": true,
+    "journal_eof_errno": true,
+    "responsible_exact_cardinality": true,
+    "responsible_eof_errno": true,
+    "all_sibling_states_and_products": true,
+    "member_eof_errno": true,
+    "no_cbc_decrypt_or_payment_api": true,
+    "cleanup_before_confirmed_json": true,
+    "dom_text_only": true,
+    "legacy_amics_route_unchanged": true
+  },
+  "files": {
+    "web/inc/GroupEnrollmentConfirmation.php": {
+      "sha256": "10dcbdb906e10c81dfb8fa9c6aa49ea6a6ceea8458ddfff20db30334134ea2fd",
+      "bytes": 5381
+    },
+    "web/pagina_confirmacio_inscripcio_grup.php": {
+      "sha256": "98bc0798fa614e73e477a746a5a27eb12b8189dfd3c66579ad4e126ce10dc4e2",
+      "bytes": 4061
+    },
+    "web/ajax/mostrar_confirmacio_inscripcio_grup.php": {
+      "sha256": "ff91ebadc308d06213278edf2fc5d46866628862a3ad3d00d7aea7af75661950",
+      "bytes": 1669
+    },
+    "web/js1619773569/mostrarConfirmacioInscripcioGrup.js": {
+      "sha256": "0e040344f5eeecfa2f965a6d6bbeae5d3bda4ec64c92a58dedf0990ece9d852a",
+      "bytes": 1977
+    },
+    "web/js1619773569/mostrarDescompteGrup.min.js": {
+      "sha256": "07a4695ffaa3624ccecb97d349394cb81729ac5caf29b7964064016094ab41fb",
+      "bytes": 73672
+    },
+    "web/pagina_descompte_grup.php": {
+      "sha256": "be75b20d3b3ba310c2cfe519f2a0bcaf6647fedccfac454fa4c6384c73f85804",
+      "bytes": 4299
+    },
+    "web/.htaccess": {
+      "sha256": "3859e97e345f0be83f1bdb9613f7533aa07999d85ea6faa5eb603b3d0fe05ea3",
+      "bytes": 14780
+    },
+    "sif/config/pay-web-routes.php": {
+      "sha256": "6aed0228fa7313c0f55a5f327d4ef678ff9099a5b23016f17103d1e67330814d",
+      "bytes": 4190
+    },
+    "sif/src/Http/PayWebRouter.php": {
+      "sha256": "d20c7a0e05a56e0db015380fc093914af4c1f04399cc229201bdb4d24498b60e",
+      "bytes": 2244
+    },
+    "web/tests/uc087_group_confirmation_read_no_db.php": {
+      "sha256": "ed300ffdf0e6c2ae81cc716be42042da6f4cd4a55cfda221e8b48788918da188",
+      "bytes": 6770
+    },
+    "web/tests/uc087_group_confirmation_browser_pure.cjs": {
+      "sha256": "1bd81535b80a5bf0225e5a2a8547373aea1e83be7fbce6e80b4e59702bd92782",
+      "bytes": 6790
+    }
+  },
+  "limits": [
+    "No native PHP/Node execution",
+    "No actual DB, SQL, HTTP, browser, SMTP, bank or deployment execution",
+    "Runtime schema availability and journal-token lookup performance unmeasured"
+  ],
+  "scope": "Academic receipt only; exact journal-issued bearer, committed responsible proof, complete all-G sibling family; no fiscal/payment authorization",
+  "final_code_head": "ed47df4becd1542c22854cdd368171d625e1c83d"
+}

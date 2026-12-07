@@ -1,0 +1,11 @@
+[PASS] Real UC031 producer creates an approved SUBSANACIO from the accepted ALTA
+[PASS] Canonical fixture anchors the SUBSANACIO rejection and preserves ALTA acceptance
+[PASS] Real UC074 classifier proposes ANULACIO/RECHAZO_PREVIO
+[PASS] Real UC075 writer creates the exact linked cancellation successor
+{"head_queue_id":2,"head_record_type":"SUBSANACIO","successor_queue_id":3,"successor_record_type":"ANULACIO","mode":"RECHAZO_PREVIO","attempt_uuid":"31000000-0000-4000-8000-000000020001"}
+[PASS] UC030 discovery accepts this canonical predecessor without creating a subsanation
+[PASS] Explicit UC030 confirmation records one receipt for the existing cancellation
+[PASS] Canonical worker sends only the ANULACIO successor exactly once
+[PASS] Status and exact confirmation replay reuse the single receipt after delivery
+[PASS] Original rejected SUBSANACIO stays immutable and no duplicate transport occurs
+9 PASS / 0 FAIL; no real AEAT, external DB or environment flags

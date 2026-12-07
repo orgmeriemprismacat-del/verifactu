@@ -1,0 +1,85 @@
+{
+  "id": "UC069-20261016-V2-BOUNDARY-LOCAL",
+  "date": "2026-10-16",
+  "scope": "UC-069: typed INTRANET to SIF fiscal confirmation, UTF-8 observations and cross-front document type",
+  "main_sha_reviewed": "23d37db9ceb5b919fd9349ee1aee0c7cf9de0c0c",
+  "owner_pr": 944,
+  "owner_branch": "audit/uc069-snapshot-fiscal-20261016",
+  "owner_branch_implementation_head": "aa5cf1343fc1fb7d81cba8d3874f41b3a7102859",
+  "dependencies": {
+    "client_signed_pr852": "f2f4227942982356e3f63481d3d7e1eee382c88d",
+    "recipient_pay_pr945": "036e16993e9e6fb3e2c759052d2ee94671a297d5",
+    "recipient_sif_pr942": "eb3de3cc23adcd9e74e3deb9c5e1060360800323"
+  },
+  "execution_environment": {
+    "php": "8.4.24",
+    "mode": "CLI with -n (no php.ini/extensions such as mbstring)",
+    "database": false,
+    "network": false,
+    "http": false,
+    "synthetic_data": true
+  },
+  "verified_blobs": {
+    "intranet/SifUc004IssueRequestValidator.php": "11fb3ae75fd2a25162faf7c9fd6c9874f2a85bf3",
+    "intranet/tests/test-uc069-v2-fiscal-boundary-no-db.php": "58f38c371b492cd36b9c21bfb87206254e40a5d0",
+    "sif/src/Service/InvoiceBeforePaymentHttpInputValidator.php": "8d6322ad3e873bef89d382b9dabbc84a4f0073de",
+    "sif/tests/run-uc069-sif-http-consent-no-db.php": "8fe3bbb64fd208d0f6c1f22d1c9ea6f7bcffccf0",
+    "sif/src/Service/InvoiceBeforePaymentProvinceInput.php": "8b2c341b53d72abc3f4316724adfaec7468d75f1",
+    "sif/src/Service/InvoiceBeforePaymentRecipientInput.php": "439c508017dbb6fda65e1a4d04eef507a3f71435",
+    "sif/src/Exception/SifException.php": "666b776e462322f5112b52908a178e9a026cc979",
+    "sif/src/Service/CourseBillingConfirmationPolicy.php #945": "64b7ed63cd137979023b52f1ebe5cf2e9e72691d",
+    "sif/src/Service/FiscalRecipientIdentificationBoundary.php #942": "b83f70603bc935ead72e357b34b1b40fb2ab7f5b",
+    "sif/tests/diagnostics/uc069-web-recipient-contract.php #944": "8c9e75e1009499a4ccebce55ac33d1faa4f44a47"
+  },
+  "cases": [
+    {
+      "command": "php -n sif/tests/run-uc069-sif-http-consent-no-db.php",
+      "result": "PASS",
+      "passed": 14,
+      "failed": 0,
+      "notes": "Exact repository runner and exact four supporting production classes; no DB/HMAC transport."
+    },
+    {
+      "command": "php -n intranet/tests/test-uc069-v2-fiscal-boundary-no-db.php",
+      "result": "PASS",
+      "passed": 34,
+      "failed": 0,
+      "notes": "Exact repository test + exact request validator; UTF-8 invalid, 500/501 characters, V1 preview/V2 consent. Additional JSON-object inscription_ids negative vector (SIF array_is_list parity)."
+    },
+    {
+      "command": "php -n sif/tests/diagnostics/uc069-web-recipient-contract.php <#945-policy> <#942-src>",
+      "result": "PASS_SCOPED",
+      "passed": 1,
+      "failed": 0,
+      "notes": "Exact #945 policy, exact #942 recipient boundary and exact #944 diagnostic, all blob-verified. Country catalog was a test-only ES/FR two-code seam, not the complete pinned AEAT catalog. Only FR domicile + ES NIF classified."
+    }
+  ],
+  "lint": {
+    "result": "PASS",
+    "count": 10,
+    "notes": "PHP -n -l of two modified production classes, their support classes, runners and cross-front diagnosis; selective PHP lint, not the whole repo."
+  },
+  "ci": {
+    "state": "NOT_VERIFIED",
+    "notes": "GitHub Actions jobs on #944 previously returned failure without visible steps; not a demonstrated PHP functional regression or green CI."
+  },
+  "no_execution": [
+    "MySQL8 / real transactions / locks / nonce SQL",
+    "HTTP TLS HMAC with browser session/CSRF",
+    "real Redis/Redsys callbacks and worker",
+    "PDF QR AEAT XML XSD full country catalog",
+    "SMTP",
+    "hosting DEV PRE PROD",
+    "deployment/FTP/schema migration/flag activation"
+  ],
+  "conclusion": "Candidate owner PR #944 improved and tested locally; not integrated, not deployed, UC-069 globally PARTIAL.",
+  "previous_run": {
+    "passed_sif": 14,
+    "passed_intranet": 33,
+    "intranet_runner_blob": "11266007b0aae9c67a7d27653a20e07064484d76",
+    "comment": "Historical local PASS before typed JSON object/list parity correction."
+  },
+  "additional_implementation_commit": "5be31fa6eed03c348f973df168cfd9907d7ec60d",
+  "additional_regression_commit": "cacd48984da1a4fb82f3ba96401177a8aaa161e0",
+  "summary": "14 SIF + 34 INTRANET = 48 real PHP no-DB local passes; 1 scoped cross-front diagnostic PASS, 10 selective PHP lints PASS."
+}

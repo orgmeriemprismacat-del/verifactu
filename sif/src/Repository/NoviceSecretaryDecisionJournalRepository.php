@@ -6,7 +6,9 @@ namespace Prisma\Sif\Repository;
 
 use Prisma\Sif\Domain\UuidGenerator;
 use Prisma\Sif\Exception\SifException;
+use Prisma\Sif\Service\NovicePromotionLegacyStatus;
 use Prisma\Sif\Service\NoviceSecretaryDecisionJournalPolicy;
+use Prisma\Sif\Service\NoviceSecretaryOperationPolicy;
 
 /**
  * UC-111: durable, fail-closed journal of OBSERVED secretary decision phases.
@@ -32,7 +34,7 @@ final class NoviceSecretaryDecisionJournalRepository
         int $desiredValidat,
         string $actorId
     ): array {
-        $requestId = trim($requestId);
+        $requestId = NoviceSecretaryDecisionJournalPolicy::canonicalRequestId($requestId);
         $uuidOperation = strtolower(trim($uuidOperation));
         $actorId = trim($actorId);
         if ($requestId === '' || strlen($requestId) > 120
@@ -70,19 +72,20 @@ final class NoviceSecretaryDecisionJournalRepository
 
             $op = $this->one(
                 $sifDb,
-                'SELECT SOURCE_TYPE, SOURCE_ID, PRODUCT_TYPE, PRODUCT_CODE, STATUS
+                'SELECT SOURCE_TYPE, SOURCE_ID, PRODUCT_TYPE, PRODUCT_CODE, STATUS,
+                        OPERATION_TYPE, CLASSIFICATION, PRICE_SNAPSHOT_JSON, UUID_INTENT, UUID_PAYMENT, UUID_FACTURA
                  FROM commercial_operation
                  WHERE UUID_OPERATION = ? FOR UPDATE',
                 [$uuidOperation]
             );
             if ($op === null || (string) $op['SOURCE_TYPE'] !== 'CURS'
                 || (string) $op['PRODUCT_TYPE'] !== 'CURS'
-                || (string) $op['PRODUCT_CODE'] !== 'JASOM'
                 || (string) $op['SOURCE_ID'] !== (string) $idInsc
                 || (string) $op['STATUS'] !== 'PENDING_VALIDATION'
             ) {
                 throw SifException::conflict('An existing pending JASOM operation is required.');
             }
+            NoviceSecretaryOperationPolicy::administrative($op);
 
             try {
                 $this->exec(
@@ -127,6 +130,8 @@ final class NoviceSecretaryDecisionJournalRepository
         string $requestId,
         string $actorId
     ): array {
+        $requestId = NoviceSecretaryDecisionJournalPolicy::canonicalRequestId($requestId);
+        $this->assertCommittedLegacy($legacyDb);
         return $this->transaction($sifDb, function () use ($sifDb, $legacyDb, $requestId, $actorId): array {
             $row = $this->owned($sifDb, $requestId, $actorId);
             $status = $this->matchingLegacyStatus($sifDb, $legacyDb, $row);
@@ -155,6 +160,8 @@ final class NoviceSecretaryDecisionJournalRepository
         string $requestId,
         string $actorId
     ): array {
+        $requestId = NoviceSecretaryDecisionJournalPolicy::canonicalRequestId($requestId);
+        $this->assertCommittedLegacy($legacyDb);
         return $this->transaction($sifDb, function () use ($sifDb, $legacyDb, $requestId, $actorId): array {
             $row = $this->owned($sifDb, $requestId, $actorId);
             $desired = (int) $row['DESIRED_VALIDAT'];
@@ -186,6 +193,8 @@ final class NoviceSecretaryDecisionJournalRepository
         string $actorId,
         string $secretaryEmail
     ): array {
+        $requestId = NoviceSecretaryDecisionJournalPolicy::canonicalRequestId($requestId);
+        $this->assertCommittedLegacy($legacyDb);
         // The secretary address must come from trusted server configuration,
         // never a browser-controlled field. Both recipient hashes are checked.
         $secretaryHash = $this->normalizedEmailHash($secretaryEmail);
@@ -210,18 +219,19 @@ final class NoviceSecretaryDecisionJournalRepository
             // enrollment, never from the client or unverified outbox payload.
             $emailRows = $this->many(
                 $legacyDb,
-                "SELECT i.CORREU
+                "SELECT i.CORREU, i.CURS
                  FROM inscripcions i JOIN recent_titulat r ON r.ID_INSC = i.ID
-                 WHERE i.ID = ? AND i.CURS = 'JASOM' LIMIT 2",
+                 WHERE i.ID = ? LIMIT 2",
                 [(int) $row['ID_INSC']]
             );
             if (count($emailRows) !== 1) {
                 throw SifException::conflict('JASOM student email source is missing or ambiguous.');
             }
             $studentHash = $this->normalizedEmailHash((string) $emailRows[0]['CORREU']);
+            $course = NoviceSecretaryOperationPolicy::course($emailRows[0]['CURS'] ?? null);
             $expectedHashes = ['ALUMNE' => $studentHash, 'SECRETARIA' => $secretaryHash];
             $expectedResolution = [
-                'ALUMNE' => 'LEGACY_JASOM_EMAIL_HASH',
+                'ALUMNE' => NoviceSecretaryOperationPolicy::recipientResolution($course, 'ALUMNE'),
                 'SECRETARIA' => 'CONFIGURED_SECRETARY_EMAIL_HASH',
             ];
 
@@ -248,7 +258,7 @@ final class NoviceSecretaryDecisionJournalRepository
                 // rejects. This matches NoviceSecretaryOutboxDeliveryGate.
                 $expectedPayload = [
                     'source_type' => 'CURS',
-                    'course_code' => 'JASOM',
+                    'course_code' => $course,
                     'inscription_id' => (int) $row['ID_INSC'],
                     'decision' => $expected,
                     'recipient_resolution' => $expectedResolution[$type] ?? null,
@@ -270,7 +280,7 @@ final class NoviceSecretaryDecisionJournalRepository
                     || (string) ($payload['decision'] ?? '') !== $expected
                     || (int) ($payload['inscription_id'] ?? 0) !== (int) $row['ID_INSC']
                     || (string) ($payload['source_type'] ?? '') !== 'CURS'
-                    || (string) ($payload['course_code'] ?? '') !== 'JASOM'
+                    || (string) ($payload['course_code'] ?? '') !== $course
                     || (string) ($payload['recipient_resolution'] ?? '') !== $expectedResolution[$type]
                     || ($payload['contains_secret_or_code'] ?? null) !== false
                     || $payload !== $expectedPayload
@@ -304,6 +314,7 @@ final class NoviceSecretaryDecisionJournalRepository
         string $actorId,
         string $reason
     ): array {
+        $requestId = NoviceSecretaryDecisionJournalPolicy::canonicalRequestId($requestId);
         $reason = strtoupper(trim($reason));
         if (!preg_match('/^[A-Z0-9_]{3,120}$/D', $reason)) {
             throw SifException::validation('Use a non-sensitive review reason code.');
@@ -340,8 +351,9 @@ final class NoviceSecretaryDecisionJournalRepository
              ORDER BY REQUESTED_AT, UUID_JOURNAL
              LIMIT ?"
         );
-        $stmt->bindValue(1, $limit, \PDO::PARAM_INT);
-        $stmt->execute();
+        if ($stmt === false || !$stmt->bindValue(1, $limit, \PDO::PARAM_INT) || !$stmt->execute()) {
+            throw SifException::unavailable('Secretary journal candidate read failed.');
+        }
         return $stmt->fetchAll(\PDO::FETCH_ASSOC);
     }
 
@@ -351,7 +363,9 @@ final class NoviceSecretaryDecisionJournalRepository
         $sifRows = $this->many(
             $sifDb,
             "SELECT op.SOURCE_TYPE, op.SOURCE_ID, op.PRODUCT_CODE, op.PRODUCT_TYPE,
-                    op.STATUS AS OPERATION_STATUS, dv.STATUS AS DECISION_STATUS,
+                    op.STATUS AS OPERATION_STATUS, op.OPERATION_TYPE, op.CLASSIFICATION,
+                    op.PRICE_SNAPSHOT_JSON, op.UUID_INTENT, op.UUID_PAYMENT, op.UUID_FACTURA,
+                    dv.STATUS AS DECISION_STATUS,
                     dv.SUBJECT_PARTY_KEY, cp.PARTY_KEY
              FROM commercial_operation op
              JOIN discount_validation dv ON dv.UUID_OPERATION = op.UUID_OPERATION
@@ -364,17 +378,14 @@ final class NoviceSecretaryDecisionJournalRepository
         if (count($sifRows) !== 1
             || (string) $sifRows[0]['SOURCE_TYPE'] !== 'CURS'
             || (string) $sifRows[0]['PRODUCT_TYPE'] !== 'CURS'
-            || (string) $sifRows[0]['PRODUCT_CODE'] !== 'JASOM'
             || (string) $sifRows[0]['SOURCE_ID'] !== (string) $row['ID_INSC']
-            || !in_array((string) $sifRows[0]['OPERATION_STATUS'], [
-                'READY_FOR_PAYMENT', 'INVOICED', 'PAID', 'COMPLETED',
-            ], true)
             || (string) $sifRows[0]['DECISION_STATUS'] !== $expected
             || trim((string) $sifRows[0]['PARTY_KEY']) === ''
             || (string) $sifRows[0]['PARTY_KEY'] !== (string) $sifRows[0]['SUBJECT_PARTY_KEY']
         ) {
             throw SifException::conflict('SIF has not projected the same JASOM decision.');
         }
+        NoviceSecretaryOperationPolicy::assertProjected($sifRows[0]);
         return $expected;
     }
 
@@ -386,23 +397,28 @@ final class NoviceSecretaryDecisionJournalRepository
     {
         $rows = $this->many(
             $legacyDb,
-            "SELECT r.VALIDAT, i.DNI
+            "SELECT r.VALIDAT, i.DNI, i.CURS
              FROM recent_titulat r JOIN inscripcions i ON i.ID = r.ID_INSC
-             WHERE r.ID_INSC = ? AND i.CURS = 'JASOM' LIMIT 2",
+             WHERE r.ID_INSC = ? LIMIT 2",
             [(int) $journal['ID_INSC']]
         );
-        if (count($rows) !== 1 || !in_array((int) $rows[0]['VALIDAT'], [0, 1, 2], true)) {
+        if (count($rows) !== 1) {
             throw SifException::conflict('A unique JASOM novice decision is required.');
         }
+        // Check the uncast WEB value before either checkpoint may proceed.
+        $legacyStatus = NovicePromotionLegacyStatus::fromDatabase($rows[0]['VALIDAT'] ?? null);
 
         $participant = $this->many(
             $sifDb,
-            "SELECT PARTY_KEY, NIF_CIF
-             FROM commercial_operation_party
-             WHERE UUID_OPERATION = ? AND PARTY_ROLE = 'PARTICIPANT'",
+            "SELECT cp.PARTY_KEY, cp.NIF_CIF, op.PRODUCT_CODE, op.SOURCE_ID
+             FROM commercial_operation_party cp
+             JOIN commercial_operation op ON op.UUID_OPERATION=cp.UUID_OPERATION
+             WHERE cp.UUID_OPERATION = ? AND cp.PARTY_ROLE = 'PARTICIPANT'",
             [(string) $journal['UUID_OPERATION']]
         );
         if (count($participant) !== 1
+            || (string) $participant[0]['PRODUCT_CODE'] !== (string) $rows[0]['CURS']
+            || (string) $participant[0]['SOURCE_ID'] !== (string) $journal['ID_INSC']
             || trim((string) $participant[0]['PARTY_KEY']) === ''
             || $this->normalizedIdentity((string) $participant[0]['NIF_CIF']) === ''
             || $this->normalizedIdentity((string) $participant[0]['NIF_CIF'])
@@ -410,7 +426,7 @@ final class NoviceSecretaryDecisionJournalRepository
         ) {
             throw SifException::conflict('JASOM legacy enrollment and SIF participant identity disagree.');
         }
-        return (int) $rows[0]['VALIDAT'];
+        return $legacyStatus;
     }
 
     private function normalizedEmailHash(string $email): string
@@ -429,7 +445,8 @@ final class NoviceSecretaryDecisionJournalRepository
 
     private function owned(\PDO $db, string $requestId, string $actorId): array
     {
-        $requestId = trim($requestId);
+        // Revalidate on every replay/phase transition, not only first POST.
+        $requestId = NoviceSecretaryDecisionJournalPolicy::canonicalRequestId($requestId);
         $actorId = trim($actorId);
         if ($requestId === '' || $actorId === '') {
             throw SifException::validation('Secretary journal request and actor are required.');
@@ -500,20 +517,38 @@ final class NoviceSecretaryDecisionJournalRepository
 
     private function one(\PDO $db, string $sql, array $parameters): ?array
     {
-        return $this->many($db, $sql, $parameters)[0] ?? null;
+        $rows = $this->many($db, $sql, $parameters);
+        if (count($rows) > 1) {
+            throw SifException::conflict('Ambiguous secretary journal source.');
+        }
+        return $rows[0] ?? null;
     }
 
     private function many(\PDO $db, string $sql, array $parameters): array
     {
         $stmt = $db->prepare($sql);
-        $stmt->execute($parameters);
+        if ($stmt === false || !$stmt->execute($parameters)) {
+            throw SifException::unavailable('Secretary journal source read failed.');
+        }
         return $stmt->fetchAll(\PDO::FETCH_ASSOC);
     }
 
     private function exec(\PDO $db, string $sql, array $parameters): void
     {
         $stmt = $db->prepare($sql);
-        $stmt->execute($parameters);
+        if ($stmt === false || !$stmt->execute($parameters)) {
+            throw SifException::unavailable('Secretary journal write failed.');
+        }
+        if ($stmt->rowCount() !== 1) {
+            throw SifException::conflict('Secretary journal phase did not update exactly one row.');
+        }
+    }
+
+    private function assertCommittedLegacy(\PDO $db): void
+    {
+        if ($db->inTransaction()) {
+            throw new \LogicException('Secretary journal requires committed WEB observations.');
+        }
     }
 
     private function transaction(\PDO $db, callable $callback): array
@@ -521,10 +556,14 @@ final class NoviceSecretaryDecisionJournalRepository
         if ($db->inTransaction()) {
             throw new \LogicException('Secretary decision journal owns its SIF transaction.');
         }
-        $db->beginTransaction();
+        if (!$db->beginTransaction()) {
+            throw SifException::unavailable('Could not start secretary decision journal.');
+        }
         try {
             $result = $callback();
-            $db->commit();
+            if (!$db->commit()) {
+                throw SifException::unavailable('Secretary journal commit outcome requires review.');
+            }
             return $result;
         } catch (\Throwable $e) {
             if ($db->inTransaction()) {

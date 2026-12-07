@@ -1,0 +1,29 @@
+[PASS] Prisma\Sif\Tests\Unit\FiscalRectificationTypeCompatibilityTest::testFullInvoiceRejectsR5
+[PASS] Prisma\Sif\Tests\Unit\FiscalRectificationTypeCompatibilityTest::testF2SourceFailsClosedUntilBusinessFlowIsAccredited
+[PASS] Prisma\Sif\Tests\Unit\FiscalRectificationTypeCompatibilityTest::testRejectsInconsistentOrdinarySeriesAndType
+[PASS] Prisma\Sif\Tests\Unit\FiscalRectificationTypeCompatibilityTest::testAlreadyRectificativeSourceFailsClosed
+[PASS] Prisma\Sif\Tests\Unit\FiscalRectificationTypeCompatibilityTest::testF3SourceIsOutsideDeclaredScope
+[PASS] Prisma\Sif\Tests\Unit\FiscalRectificationTypeCompatibilityTest::testOrdinaryInvoiceAllowsOnlyR1R3R4
+[PASS] Prisma\Sif\Tests\Unit\FiscalRectificationTypeCompatibilityTest::testFullInvoiceCannotUseExcludedR2
+[PASS] Prisma\Sif\Tests\Unit\FiscalRectificationTypeCompatibilityTest::testRejectsMissingSourceSeriesFailClosed
+[PASS] Prisma\Sif\Tests\Unit\FiscalRectificationTypeCompatibilityTest::testRejectsUnknownSourceType
+[PASS] Prisma\Sif\Tests\Unit\FiscalRectificationTypeCompatibilityTest::testRejectsUnknownRectificationType
+[PASS] Prisma\Sif\Tests\Unit\FiscalRectificationTypeCompatibilityTest::testAcceptsCaseNormalizedSourceMetadata
+[PASS] Prisma\Sif\Tests\Unit\RectificationFiscalEffectCalculatorTest::testDifferencesUsesSignedDeltaWithoutCreatingRefund
+[PASS] Prisma\Sif\Tests\Unit\RectificationFiscalEffectCalculatorTest::testSubstitutionUsesFinalMinusOriginalNotFacialAmount
+[PASS] Prisma\Sif\Tests\Unit\RectificationFiscalEffectCalculatorTest::testSubstitutionOfPreviousNegativeRectificationIsMathematicallySupported
+[PASS] Prisma\Sif\Tests\Unit\RectificationFiscalEffectCalculatorTest::testZeroFinalSubstitutionIsDistinctFromZeroFiscalEffect
+[PASS] Prisma\Sif\Tests\Unit\RectificationFiscalEffectCalculatorTest::testRejectsMissingOriginalTotalInSubstitution
+[PASS] Prisma\Sif\Tests\Unit\RectificationFiscalEffectCalculatorTest::testRejectsInvalidModesAndImpreciseAmounts
+[PASS] Prisma\Sif\Tests\Unit\RectificationFiscalEffectCalculatorTest::testRejectsSubstitutionEffectOutsideSupportedPrecision
+[PASS] Prisma\Sif\Tests\Unit\FiscalCorrectionSourceGuardTest::testAcceptsCoherentAltaSource
+[PASS] Prisma\Sif\Tests\Unit\FiscalCorrectionSourceGuardTest::testRejectsHistoricalNoVerifactuSource
+[PASS] Prisma\Sif\Tests\Unit\FiscalCorrectionSourceGuardTest::testRejectsRejectedSourceAsSubsanationCase
+[PASS] Prisma\Sif\Tests\Unit\FiscalCorrectionSourceGuardTest::testRejectsAeatStateDivergence
+[PASS] Prisma\Sif\Tests\Unit\FiscalCorrectionSourceGuardTest::testRejectsLatestFiscalRecordThatIsNotAlta
+[PASS] Prisma\Sif\Tests\Unit\FiscalCorrectionSourceFingerprintTest::testIgnoresMutableLifecycleStates
+[PASS] Prisma\Sif\Tests\Unit\FiscalCorrectionSourceFingerprintTest::testChangesWhenStableFiscalInvoiceDataChanges
+[PASS] Prisma\Sif\Tests\Unit\FiscalCorrectionSourceFingerprintTest::testChangesWhenImmutableFiscalPayloadChanges
+[PASS] Prisma\Sif\Tests\Unit\FiscalCorrectionSourceFingerprintTest::testRejectsMissingFiscalRecordHash
+
+UC-005 fiscal guards: 27 passed, 0 failed

@@ -35,6 +35,19 @@ class Reconciliation(unittest.TestCase):
         self.assertEqual(r['counts']['invoice.groups_with_multiple_inscriptions'],1)
         for k in ['invoice.web_uuid_missing_sif','invoice.web_pair_not_in_sif_rels','invoice.sif_group_pair_not_in_web','invoice.duplicate_web_group_uuid','notif.source_incidents_without_projection']:
             self.assertEqual(r['counts'][k],0,k)
+    def test_rectificativa_matches_current_web_writer(self):
+        # SIF R1 is RECTIFICATIVA in the canonical WEB writer/contract.
+        self.data['sif_factura'][0]['TIPUS_FACTURA']='R1'
+        self.data['web_fact_rels'][0]['TIPUS_DOCUMENT']='RECTIFICATIVA'
+        r=self.run_reconcile()
+        self.assertTrue(r['ok_for_structural_reconciliation'])
+        self.assertEqual(r['counts']['invoice.web_type_conflict'],0)
+    def test_legacy_rectification_label_is_not_current_contract(self):
+        self.data['sif_factura'][0]['TIPUS_FACTURA']='R1'
+        self.data['web_fact_rels'][0]['TIPUS_DOCUMENT']='RECTIFICATION'
+        r=self.run_reconcile()
+        self.assertTrue(r['ok_for_structural_reconciliation'])
+        self.assertEqual(r['counts']['invoice.web_type_conflict'],1)
     def test_stale_incident_and_missing_invoice(self):
         self.data['intra_notificacions'][0]['ESTAT_ORIGEN']='RESOLVED'
         self.data['web_fact_rels'][0]['SIF_UUID_FACTURA']='aaaaaaaa-0000-4000-8000-000000000999'

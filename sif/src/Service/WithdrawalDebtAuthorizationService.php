@@ -123,12 +123,12 @@ final class WithdrawalDebtAuthorizationService
     {
         if (getenv('SIF_WITHDRAWAL_DEBT_AUTHORIZATION_ENABLED') !== '1'
             || getenv('SIF_PAYMENT_LINK_REVOCATION_ENABLED') !== '1'
-            || !in_array(strtolower((string) getenv('SIF_ENV')), ['dev', 'development', 'test'], true)
+            || !in_array(strtolower((string) getenv('SIF_ENV')), ['dev', 'development', 'test', 'preproduction'], true)
         ) {
             throw SifException::conflict('Withdrawal debt authorization is disabled');
         }
         $database = (string) $db->query('SELECT DATABASE()')->fetchColumn();
-        if ($database !== 'sif_dev'
+        if ($database !== (getenv('SIF_ENV') === 'preproduction' ? 'sif_pre' : 'sif_dev')
             && preg_match('/^sif_test(?:_[a-z0-9]+)*$/D', $database) !== 1
         ) {
             throw SifException::conflict('Withdrawal debt authorization requires isolated DEV/TEST');

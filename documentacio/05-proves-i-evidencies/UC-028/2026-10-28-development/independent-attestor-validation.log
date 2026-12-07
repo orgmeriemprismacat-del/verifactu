@@ -1,0 +1,6 @@
+$ /tmp/uc028-php-runtime/bin/php -l tools/uc028/attest-refund-evidence.php
+No syntax errors detected in tools/uc028/attest-refund-evidence.php
+$ /tmp/uc028-php-runtime/bin/php -l tools/uc028/tests/test-independent-attestor.php
+No syntax errors detected in tools/uc028/tests/test-independent-attestor.php
+$ /tmp/uc028-php-runtime/bin/php tools/uc028/tests/test-independent-attestor.php
+UC028 independent attestor: 35 PASS / 0 FAIL (native PHP/CLI, synthetic private evidence, no DB/network)

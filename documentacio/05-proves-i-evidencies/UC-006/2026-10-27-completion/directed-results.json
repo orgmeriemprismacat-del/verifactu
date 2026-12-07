@@ -1,0 +1,42 @@
+[
+  {
+    "log": "final-run-cancellation-no-fiscal-effect-pure.php.txt",
+    "summary": "UC-027 fiscal evidence guards: 18 pass, 0 fail"
+  },
+  {
+    "log": "final-run-course-change-consolidation-pure.php.txt",
+    "summary": "Course change consolidation: 20 PASS / 0 FAIL; pure plans and PDO fixtures, no effects"
+  },
+  {
+    "log": "final-run-money-trail-pure.php.txt",
+    "summary": "Money-trail pure checks: 42 pass / 0 fail"
+  },
+  {
+    "log": "final-run-payment-audit-tests.php.txt",
+    "summary": "43 passed, 0 failed"
+  },
+  {
+    "log": "final-run-uc006-cancellation-replay-no-db.php.txt",
+    "summary": "UC006 cancellation replay/transaction: 23 PASS / 0 FAIL"
+  },
+  {
+    "log": "final-run-uc006-debt-service-boundary-pure.php.txt",
+    "summary": "UC006 read-only debt service: 3 PASS / 0 FAIL"
+  },
+  {
+    "log": "final-run-uc006-readonly-pure.php.txt",
+    "summary": "UC006 readonly pure: 12 PASS / 0 FAIL"
+  },
+  {
+    "log": "final-run-uc006-refund-money-no-db.php.txt",
+    "summary": "UC-006 exact refund contract: 20 passed, 0 failed"
+  },
+  {
+    "log": "final-run-uc006-takeover-guard-pure.php.txt",
+    "summary": "UC006 dormant takeover guard: 6 PASS / 0 FAIL"
+  },
+  {
+    "log": "final-run-uc013-course-change-capabilities-no-db.php.txt",
+    "summary": "UC013 fiscal capabilities: 13 PASS / 0 FAIL; no database or fiscal approval"
+  }
+]

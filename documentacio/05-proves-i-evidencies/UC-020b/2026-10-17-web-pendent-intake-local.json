@@ -1,0 +1,65 @@
+{
+  "schema": "uc020b-web-pending-guard-offline-v1",
+  "date": "2026-10-17",
+  "repository": "orgmeriemprismacat-del/verifactu",
+  "pr": 973,
+  "branch": "audit/uc020b-sensitive-invoice-projection-20261016",
+  "main_sha_at_review": "489c2bcff4a1dae1b95c369c171e817f199a1142",
+  "previous_head": "134b2274e9ce616eb65df9105ac96d1ea4f7c4cc",
+  "source_blobs": {
+    "sif/src/Service/SensitiveDiscountPendingEnrollmentGuard.php": "7a0d07f8d60a91b609b6be1be769a6ea42d41893",
+    "sif/tests/run-uc020b-pending-web-enrollment-fakepdo.php": "e6f2ee00767fd35c05a6ef748a509dab90347430",
+    "sif/src/Service/SensitiveDiscountCaseIntakeAuthority.php": "a6848a0400eceee30dd9e4eb732fe9c194c9472c",
+    "sif/tests/run-uc020b-case-intake-authority-fakepdo.php": "de952bd375015e0ff27b44cb1570aaf003176a4d",
+    "sif/public/api/discount-sensitive/intake.php": "2894ec547987ed1d846ee9d2d16eee8381e8efe5",
+    "sif/tests/run-uc020b-offline-suite.php": "a614b729dd582ea21f6ed94dd79618c5e76836f1"
+  },
+  "runtime": "PHP 8.4.24 CLI",
+  "local_tests": [
+    {
+      "runner": "sif/tests/run-uc020b-pending-web-enrollment-fakepdo.php",
+      "pass": 25,
+      "fail": 0,
+      "uses": "exact Git service and runner, FakePDO"
+    },
+    {
+      "runner": "sif/tests/run-uc020b-case-intake-authority-fakepdo.php",
+      "pass": 23,
+      "fail": 0,
+      "uses": "exact Git authority, FakePDO operation grant, mock registration and WEB guard"
+    },
+    {
+      "runner": "intranet/tests/uc020b-signed-case-intake-pure.php",
+      "pass": 20,
+      "fail": 0,
+      "uses": "previously executed exact Git signed client"
+    },
+    {
+      "runner": "sif/tests/run-uc020b-offline-suite.php --only=<7>",
+      "processes_pass": 7,
+      "processes_fail": 0,
+      "asserts": 223
+    }
+  ],
+  "php_lint_pass_for_new_local_files": 4,
+  "git_blob_match": true,
+  "static_contract_checks": "mandatory WEB_DEV+InnoDB+source/price/type/edition, API WEB connector created after HMAC+body checks",
+  "not_executed": [
+    "full 23 runners; 16 absent in local subset",
+    "real WEB/SIF MySQL and transaction concurrency",
+    "HTTP HMAC roundtrip and sessions/CSRF",
+    "legacy payment ledger proof and #996 global payment fence",
+    "public WEB category 5..8 pending enrollment producer",
+    "UC116 per-case access grant administration",
+    "SMTP, fiscal PDF, Redsys, AEAT, DEV/PRE/PROD E2E"
+  ],
+  "production_changes": {
+    "merges": 0,
+    "ddl_executed": 0,
+    "flags_enabled": 0,
+    "deployments": 0,
+    "real_payments": 0,
+    "real_cases_created": 0
+  },
+  "note": "Do not interpret 223 local fake/pure checks as completed use case or payment approval."
+}

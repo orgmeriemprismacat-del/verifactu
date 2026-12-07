@@ -1,0 +1,116 @@
+{
+  "uc": "UC-015",
+  "date": "2026-10-17",
+  "repository": "orgmeriemprismacat-del/verifactu",
+  "base_main_sha": "04f2d65dadc08b91f0449bb32157fe5e251b5dd2",
+  "branch": "feat/uc015-pack-verified-return-status-20261016",
+  "code_commit_sha": "f3c9d938033783d57c568f128874b83b0b8b8e26",
+  "scope": "Fail-closed bank terminal state when the PACK DS_ORDER already has a payment_transaction row",
+  "prior_bug": {
+    "result": "FAIL reproduced",
+    "scenario": "signed ERROR code 0180 with stored CHARGE for same DS_ORDER",
+    "expected": "REVIEW",
+    "actual": "REJECTED"
+  },
+  "runtime": {
+    "php_cli": "8.4.24",
+    "mysql": "not used",
+    "http": "not used",
+    "redsys": "not used"
+  },
+  "exact_source_blobs": {
+    "sif/src/Service/PackReturnReceiptStatusPolicy.php": "cfc88fb5805a9c868b3bbe0b8e9cc34af53900d0",
+    "sif/src/Service/RedsysPackPaymentStatusService.php": "444e37d683e550007d708c23e4a84f91006b3258"
+  },
+  "native_local_executions": [
+    {
+      "kind": "real policy class with synthetic test harness",
+      "result": "PASS",
+      "checks": 25,
+      "prior_result": "FAIL on signed rejection with stored charge"
+    },
+    {
+      "kind": "real service + policy with fake PDO and repository classes",
+      "result": "PASS",
+      "checks": 17,
+      "prior_result": "FAIL on missing ledger read for PENDING"
+    },
+    {
+      "kind": "php -l each real production class",
+      "result": "PASS",
+      "checks": 2
+    }
+  ],
+  "repository_tests_extended": [
+    "sif/tests/run-uc015-pack-return-no-db.php",
+    "sif/tests/run-uc015-pack-status-service-no-db.php"
+  ],
+  "repository_runners_executed_on_final_head": false,
+  "explicitly_not_executed": [
+    "GitHub Actions with runner steps",
+    "full repo MySQL suite",
+    "real MySQL8/two sessions",
+    "Redsys sandbox/callback",
+    "WEB-PAY-SIF real HTTP/cookies",
+    "SMTP/outbox",
+    "PDF/QR/AEAT",
+    "PRE/PROD",
+    "full E2E"
+  ],
+  "runtime_release_gate": "NO_GO: three PACK status SIF manifest paths not declared in shared release front; no competing edit",
+  "overall": "IMPLEMENTED_IN_DRAFT_PR_NOT_MERGED_OR_DEPLOYED",
+  "code_head_for_exact_blob_tests": "005ac51664bff6927855fd3900fa613efdb0971c",
+  "exact_repo_runners_offline_local": [
+    {
+      "path": "sif/tests/run-uc015-pack-return-no-db.php",
+      "blob": "e03ee318416cb3ffe3a484ca45e3d27c23463dc0",
+      "result": "PASS",
+      "checks": 72
+    },
+    {
+      "path": "sif/tests/run-uc015-pack-status-service-no-db.php",
+      "blob": "0b6e61943e4a24cfac23a33682e0b27794fe73a6",
+      "result": "PASS",
+      "checks": 25
+    },
+    {
+      "path": "web/tests/uc015_pack_return_browser_test.cjs",
+      "blob": "2bdc9b7e0287cb46e56c70aa3d615e8f7820c285",
+      "result": "PASS",
+      "checks": 18
+    },
+    {
+      "path": "sif/tests/run-uc015-pack-release-no-db.cjs",
+      "blob": "2257751d79987875cb4c09176270c7445a2423ed",
+      "result": "PASS",
+      "checks": 15
+    },
+    {
+      "path": "sif/tests/run-pay-web-dependencies-parser-test.php",
+      "blob": "fc44d497f5e3e19b568a49c06c7aeedff66139b8",
+      "result": "PASS",
+      "checks": 16
+    }
+  ],
+  "exact_repo_runners_pass_total": 146,
+  "additional_exact_dependencies_sha": {
+    "web/js1619773569/pay-pack-return.js": "95669fefc6ff9522727c2055661ee3af0c53d0f9",
+    "sif/config/pay-web-dependencies.php": "5ef0ec4d077c70f25cdc7c360f04e093acea3a8c",
+    "sif/config/pay-web-dependencies.json": "bc4519191670a4f3042fd9eb83e1976e7b57c187",
+    "sif/scripts/check-uc015-pack-release.cjs": "0f479d92be73510bb4b4c9817c20115686de7329"
+  },
+  "execution_scope": "isolated local reconstructed subset, actual versioned pure test runners and actual source blobs; no real DB/network/bank/hosting",
+  "ci": {
+    "runs": [
+      38981366486,
+      38981366489
+    ],
+    "head": "005ac51664bff6927855fd3900fa613efdb0971c",
+    "conclusion": "failure",
+    "runner_id": 0,
+    "steps": [],
+    "tests_executed": false
+  },
+  "complete_repository_checkout_executed": false,
+  "full_environment_tests_executed": false
+}

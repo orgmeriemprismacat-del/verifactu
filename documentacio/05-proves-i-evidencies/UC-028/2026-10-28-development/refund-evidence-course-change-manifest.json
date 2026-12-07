@@ -1,0 +1,43 @@
+{
+  "schema_version": 1,
+  "uc": "UC-028",
+  "recorded_at": "2026-10-28T01:46:13.395456+00:00",
+  "command": "/tmp/uc028-php-runtime/bin/php sif/tests/run-uc028-evidence-no-db.php",
+  "exit_code": 0,
+  "pass": 34,
+  "fail": 0,
+  "runtime": "PHP 8.3.6 with real sodium",
+  "scope": "Real signed evidence verifier and custody, ephemeral keys and synthetic private documents; no DB/network",
+  "optional_extension": "credit_ownership_bindings over exact intermediate credit UUIDs; existing absent-field documents keep their hashes",
+  "previous_publication": "b75318acf7ec029c6233ea1e3042f5c1dbb68f8f",
+  "log_sha256": "549d0cad1f518d3693dcee722301298cdbb99ec94d2b120ebd1186de66e85f7c",
+  "files": [
+    {
+      "path": "sif/src/Service/RefundRegistrationEvidenceVerifier.php",
+      "blob": "04e50fdf450f37054631b8b66eace2fd3923f254",
+      "sha256": "f701f4603510e742a5a6adb1798b57f69cf3894022b12fe1cfab9ceee0a1f4fa"
+    },
+    {
+      "path": "sif/src/Service/RefundRegistrationEvidenceSource.php",
+      "blob": "fb20eb0d8e1d31777a986b568561c5db0f0a8a29",
+      "sha256": "338c1d914e074e3d6cde589b179d684652f4175851ec611294ff898d30d14a70"
+    },
+    {
+      "path": "sif/src/Service/RefundRegistrationConfiguration.php",
+      "blob": "bbedb63f8767bd197ce59fc07854ab6326d2d6ed",
+      "sha256": "1c75a26df33ab300465a88e8fc04c194329e90a87c3540b19eac6e42c7bbbb21"
+    },
+    {
+      "path": "sif/tests/Unit/RefundRegistrationEvidenceTest.php",
+      "blob": "ea1e31e367af065f1b635fe3c0265d59c055d462",
+      "sha256": "39193e2c5f802d58150e9bab7561752bf5181d344857f5ee6f24d594300885b8"
+    },
+    {
+      "path": "sif/tests/run-uc028-evidence-no-db.php",
+      "blob": "49773350c1671dbf8d5500b123fb204b2714b581",
+      "sha256": "2c14ce3227ee50d235b261d434f9b4a4d2c45bb49ad0879e29ff89e567714a94"
+    }
+  ],
+  "independent_static_review": "uc028_legacy_trace: no material defect in verifier or new test contract; no repeated test execution",
+  "log": "refund-evidence-course-change-no-db.txt"
+}

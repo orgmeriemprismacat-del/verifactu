@@ -1,0 +1,12 @@
+﻿Hola,
+
+Una solicitud para darse de alta a nuestra(s) lista(s) [LIST] con la dirección electrónica [EMAIL] nos ha sido transmitida.
+
+Con el fin de prevenir cualquier abuso, le enviamos este mensaje de confirmación para que pueda elegir. Si desea darse de alta basta con hacer click en el enlace siguiente (o copiar y pegarlo a su navegador):
+
+[CONFIRM_URL]
+
+Si no desea darse de alta, simplemente ignore este mensaje el cual quedará sin efecto.
+
+-- 
+[SIGNATURE]

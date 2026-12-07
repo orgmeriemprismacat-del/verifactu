@@ -1,0 +1,329 @@
+{
+  "date": "2026-10-26",
+  "baseline_sha": "132fefadecbf20a77ed9f2087e1e6f9cce2b7dd8",
+  "main_sha": "c9cea28632b15d041b5e1bd3fd20cf9daa1f6a45",
+  "mode": "functions.exec isolated V8 with in-memory fs/path/assert/DOM doubles; actual JS events and source checks/explicit models for PHP; no native PHP/Node/DB execution",
+  "results": [
+    {
+      "test": "web/tests/uc087_fetch_completion_contract.cjs",
+      "passed": true,
+      "result": {
+        "checks": 26,
+        "passed": true,
+        "execution": "PHP source contract plus modeled fetch API; no PHP/driver execution",
+        "models": [
+          {
+            "name": "empty clean EOF",
+            "before": {
+              "error": false,
+              "rows": 0
+            },
+            "after": {
+              "error": false,
+              "rows": 0
+            }
+          },
+          {
+            "name": "complete one row",
+            "before": {
+              "error": false,
+              "rows": 1
+            },
+            "after": {
+              "error": false,
+              "rows": 1
+            }
+          },
+          {
+            "name": "complete metadata",
+            "before": {
+              "error": false,
+              "rows": 3
+            },
+            "after": {
+              "error": false,
+              "rows": 3
+            }
+          },
+          {
+            "name": "false before first row",
+            "before": {
+              "error": false,
+              "rows": 0
+            },
+            "after": {
+              "error": true,
+              "rows": 0
+            }
+          },
+          {
+            "name": "false after one row",
+            "before": {
+              "error": false,
+              "rows": 1
+            },
+            "after": {
+              "error": true,
+              "rows": 1
+            }
+          },
+          {
+            "name": "false after all metadata",
+            "before": {
+              "error": false,
+              "rows": 3
+            },
+            "after": {
+              "error": true,
+              "rows": 3
+            }
+          },
+          {
+            "name": "driver error at EOF",
+            "before": {
+              "error": true,
+              "rows": 1
+            },
+            "after": {
+              "error": true,
+              "rows": 1
+            }
+          }
+        ]
+      },
+      "output": []
+    },
+    {
+      "test": "intranet/tests/uc087-summary-read-failclosed-static.cjs",
+      "passed": true,
+      "result": {
+        "checks": 21,
+        "mutations_rejected": 6,
+        "passed": true,
+        "execution": "PHP source only; no PHP or database execution"
+      },
+      "output": []
+    },
+    {
+      "test": "intranet/tests/uc1120-safe-readonly-modal.test.cjs",
+      "passed": true,
+      "output": [
+        "UC1120 static contract: 36 PASS / 0 FAIL"
+      ]
+    },
+    {
+      "test": "web/tests/uc087_document_event_lifecycle.cjs",
+      "passed": true,
+      "result": {
+        "checks": 717,
+        "passed": true,
+        "execution": "actual JS function with in-memory delegated events; PHP source-only"
+      },
+      "output": []
+    },
+    {
+      "test": "web/tests/uc087_student_collision_contract_static.cjs",
+      "passed": true,
+      "output": [
+        "UC087 academic collision static contract: 34/34 PASS (no PHP, DB, HTTP, Redsys or AEAT)."
+      ]
+    },
+    {
+      "test": "web/tests/uc087_confirmation_enrollment_binding_static.cjs",
+      "passed": true,
+      "result": {
+        "checks": 78,
+        "passed": true,
+        "execution": "PHP source inspection + declared row-selection model; not PHP or SQL execution"
+      },
+      "output": []
+    },
+    {
+      "test": "web/tests/uc107_confirmation_reader_mysqli_contract_test.cjs",
+      "passed": true,
+      "output": [
+        "UC107 confirmation mysqli contract: PASS 20/20"
+      ]
+    },
+    {
+      "test": "sif/tests/run-uc087-webpay-manifest-contract-no-db.cjs",
+      "passed": true,
+      "output": [
+        "{\n  \"scope\": \"source_closure_no_deploy\",\n  \"required_declarations\": 9,\n  \"sources_present\": true,\n  \"absent_sources\": [],\n  \"academic_include_edges\": 3,\n  \"package_built\": false,\n  \"deployment_authorized\": false\n}\n"
+      ]
+    }
+  ],
+  "source_code_head": "70a398cbbade12cc1be94374d6421bb6be5a6e3f",
+  "source_blobs": {
+    "intranet/UC116DiscountSummaryAccess.php": {
+      "sha256": "d5a75241b5bb70151e81b8eeeccfdd98dd77f90b506327994041a4c0c7ce9978",
+      "git_blob": "fa50b293b3699d141fcff4c092375ac83791555b"
+    },
+    "intranet/UC116DiscountSummaryReader.php": {
+      "sha256": "aec7b559058907aa64eee2d6f3ef908f7b833411d4e3e4f02e1fad4ad2c59045",
+      "git_blob": "d912fa5ce13614129c13f817c57d2cce032735db"
+    },
+    "intranet/ajax/alumnes/uc116ResumDescompte.php": {
+      "sha256": "743fd8fcb6ff3c1ac74df722f7d135807393bdcd2fc51b27e18d14a122c13f10",
+      "git_blob": "d6311dbb678a125526929d77c7f5d28e3ca053f2"
+    },
+    "intranet/alumnes-mostrar-alumne.php": {
+      "sha256": "198b7cc96d2f093ca730b854fe8dfefeefe8a4f2b99b83af376784141e7a10db",
+      "git_blob": "f166b41e32629ce5bfe8ffd3e756019545d97e1a"
+    },
+    "intranet/js/uc116-descompte-consulta.js": {
+      "sha256": "25a67fbc1104dcd6e62e186cc4689025d9bd84cdcf67c52a95c98cd102b29466",
+      "git_blob": "7a5059004e9eb60a60ca627389594db5eedc4932"
+    },
+    "intranet/tests/uc087-summary-read-failclosed-static.cjs": {
+      "sha256": "9b7b10ccf64bbe4ff577268ba2e821125d4622f0614e65010cedf42b786a6094",
+      "git_blob": "44f8c2148da56c8816dcf903ea2e737a355035e4"
+    },
+    "intranet/tests/uc1120-safe-readonly-modal.test.cjs": {
+      "sha256": "5d8395b19a859e3e3c02912f24280fedb2205e7bd677fc3632f0b6ff2a4c03d9",
+      "git_blob": "a52e7c16d8866e77342a8f2c930cfba05ac602fa"
+    },
+    "sif/config/pay-domain-deployment.json": {
+      "sha256": "b9909203ecf845056363d1972d640024e66bc1b8727436cea9896d5377a551cc",
+      "git_blob": "87260653e676ff592a5749d2c14fa3067642ee1f"
+    },
+    "sif/config/pay-web-dependencies.json": {
+      "sha256": "1c3a78e6b62e21ec53cf325b617c2a439b048a08903a125eab19f748f1f4492f",
+      "git_blob": "a98714ae4b8ba7c793cdab9889d2d7cf0ae06e17"
+    },
+    "sif/tests/run-uc087-webpay-manifest-contract-no-db.cjs": {
+      "sha256": "c7910f8fe62d073e8a62fe3545d4d5bb7222f3f8269b1e778b982976d1018250",
+      "git_blob": "1b00cd30b385ecbca4707b83db02b28befa3fcaf"
+    },
+    "web/PagamentCursAutomatic.php": {
+      "sha256": "a79afedd1fd18b9ee3d6c9dc75390528f7f2a28ec2ed0d4939968589af7b201e",
+      "git_blob": "c9b0ad27ac92e95520953d1afc5dd9cd955a1bae"
+    },
+    "web/PagamentTallerAutomatic.php": {
+      "sha256": "a68a7277337f6f820118a7cdc9f1df1f924c68d087df20798579d92d54945a99",
+      "git_blob": "248e2aa0e952814b1ab1987222d88f93eea9862b"
+    },
+    "web/ajax/buscarSiHaRealitzatElCurs.php": {
+      "sha256": "6a661b39aabae4e221d70301758e68e1e57221ba446c25c5c587ca853e0c15e3",
+      "git_blob": "2e4495832654486ba9918394f7d43b6ade3a6304"
+    },
+    "web/ajax/enviarInscripcio.php": {
+      "sha256": "9673d18db7ccb2929a60cf866f12e153d67ed5863ca1410078b2d24c67447159",
+      "git_blob": "f3a47f76140393e26667b72eee59aa71e8bf043e"
+    },
+    "web/ajax/enviarInscripcioAfiliat.php": {
+      "sha256": "738121cea81e53d729a4f73ae43bcbb9f785dcc001c37e7fdafddd4108449915",
+      "git_blob": "9c8af8bcb359695bf29ce388baa59990cce962ab"
+    },
+    "web/ajax/enviarInscripcioPack.php": {
+      "sha256": "4aa85bf868d84ca8215f91a0620fc7b5a0e5e4578424b40b8f6eee66e0090fc0",
+      "git_blob": "8608f09d304676928a42552a91f24ea204ddec8f"
+    },
+    "web/ajax/mostrar_confirmacio_inscripcio_automatic.php": {
+      "sha256": "432828ca6318475d1d77db155875a254aed6cb956bd774114d2ab10774ee27e5",
+      "git_blob": "f8ccc1e7b4e9ddb0d55e37264a7e6ea2226200ec"
+    },
+    "web/ajax/mostrar_confirmacio_taller_automatic.php": {
+      "sha256": "18a84f597daa4404c2109e139422e06bda8f2877d515896e36987bd99eb90a96",
+      "git_blob": "0e22795c205488b43691e54d8b80ecd94ab496b7"
+    },
+    "web/inc/FiscalRecipientIdentification.php": {
+      "sha256": "b6be3438276c62429331e1249760e38c80de5372f25bc7b253cdcf3542e44daa",
+      "git_blob": "734079d3f0c827bb294afbab4760e8bb6eb56ddc"
+    },
+    "web/inc/Uc087EnrollmentDocumentInput.php": {
+      "sha256": "a6c5c1c513f98b182d72da5d76ff456cf752afc00f85bdbf95ed07c434d1141b",
+      "git_blob": "b3a9d52eae54bc1cf117d4b99e93edd9f7775728"
+    },
+    "web/inc/Uc087EnrollmentSchemaGuard.php": {
+      "sha256": "23ef611fdea2c681286f8bb9521c7ff59124ceb46d47e55e4681241d270d6b15",
+      "git_blob": "8301439c05bb52d1c64d073abc2fdd01648de6b2"
+    },
+    "web/inc/Uc087GroupStudentDocument.php": {
+      "sha256": "139b2f1e72455a6c6028d228cf49ebab12dc8d05265f75700705a059c82ddc47",
+      "git_blob": "5dafa235a7f398d9561a3cf05918a6fa275498be"
+    },
+    "web/inc/Uc087LegacyStudentAccount.php": {
+      "sha256": "73045345ca561beab7508d7504e6dec660959eeaaafbdf7ef5bd358e3100a2c5",
+      "git_blob": "79905fa8115f957dfa3f66a97da61546aaa5b90c"
+    },
+    "web/inc/Uc087StudentDocument.php": {
+      "sha256": "492021fba94fe8673a23a2ca15ebcec953ab75eabd79b441c5e10abcf6fea1e3",
+      "git_blob": "f4ac0c1e832ae76b24b02d2e7d3c540512d68258"
+    },
+    "web/inc/Uc107EnrollmentBatchScope.php": {
+      "sha256": "ba69b3ad4e43eae2ca06f43a16270745e0ce3b29e7f620fc09b678c6692a1683",
+      "git_blob": "e83614c81025f0de9d4104279b2bfcb3c912851b"
+    },
+    "web/inc/Uc107EnrollmentMutex.php": {
+      "sha256": "6a0d45d472af99b014ee3917f5e3ee8ad0cfbb9794e0f5621d414ec6a172ce09",
+      "git_blob": "6462e050081aa34676faf4ba9cadb63748d74ef7"
+    },
+    "web/inc/Uc107EnrollmentReceipt.php": {
+      "sha256": "eeb6a9532857bb01ff92d141c08898d0cd6efb3a54447633facd11062babc186",
+      "git_blob": "4e5eb2137f6cf90a40525c9f86b5d3ec0fd1b917"
+    },
+    "web/inc/Uc107MysqliEnrollmentMutexStore.php": {
+      "sha256": "bd04b969def89d693a2a9f90c35ea5f3fbb144248155aa871879a5d7c514edbc",
+      "git_blob": "abd5e82a4e12d59d384d27e8c2bd77bc042d7b63"
+    },
+    "web/inc/uc087/AeatRecipientCountryCatalog.php": {
+      "sha256": "5fafb57a17ceaa785bf206d4ab46cdb4f761121fe5513fa11d0910ecefb3ad9e",
+      "git_blob": "9a52221e441f0cf5f36d7eec1af5ab4cbb5a2180"
+    },
+    "web/inc/uc087/FiscalRecipientIdentificationBoundary.php": {
+      "sha256": "a283babd6dfc32be130b297d89fe28e35ad998215e0724b748da6bfba810a674",
+      "git_blob": "18baaabd999c65a31ad5f10d9cb248bd982a3b3b"
+    },
+    "web/inc/uc087/SifException.php": {
+      "sha256": "463f4805a48f6540c8311b25f9fff23306a6859b367be4be6c601495863f656d",
+      "git_blob": "666b776e462322f5112b52908a178e9a026cc979"
+    },
+    "web/js1619773569/mostrarInscripcioPack.min.js": {
+      "sha256": "6af055033c65d6d525d20cb24b3463e850c92a27bed8598a30b820b8fff2836b",
+      "git_blob": "b1448a1bcd8730f8cb8c0efe3ddf96e731a15f93"
+    },
+    "web/js1619773569/mostrarInscripcioTaller.min.js": {
+      "sha256": "b123570e93f9ed841a3570e95be1385616990379c77c69290caad6666e562586",
+      "git_blob": "513441463ec1cda852d86d171c7c16ca2ed6923a"
+    },
+    "web/js1619773569/mostrarInscripcions.min.js": {
+      "sha256": "f215d69fbf7267436ee687c297f71e6ed486e6edfde56bcfdf3488df6acd04bf",
+      "git_blob": "270d874a29d4a56f3d37d32ec777f371d3fc5f35"
+    },
+    "web/js1619773569/mostrarInscripcionsAfiliats.min.js": {
+      "sha256": "8181eeeb8a857b842def141fc4053dfdc380cafe5fba6fa6d55192eeb386d6d1",
+      "git_blob": "5a7e3c8150aefc0c59e34df52f09658f769e9f7e"
+    },
+    "web/pagina_confirmar_facturacio_automatic.php": {
+      "sha256": "2206007487b76b41943be29978a7ad3f3ad92e99fe84ac6911faf4fe418efc36",
+      "git_blob": "dc2093759b5cfb30fa01f777df46d3b4535cd0af"
+    },
+    "web/tests/uc087_confirmation_enrollment_binding_static.cjs": {
+      "sha256": "eff2acb6ef70001a20c32b6b478da7788b76e85ed9d577880cc3b05c620b3b00",
+      "git_blob": "eb58cd52f43e432842d4d51cab106c1e9d2c174e"
+    },
+    "web/tests/uc087_document_event_lifecycle.cjs": {
+      "sha256": "87f9b923b6d123cabe87c56bf2ea51de0249798e86616f2e989fdb99b47b3da0",
+      "git_blob": "8d0964f5dfef177940f7aa73f17818b9e4ccda6a"
+    },
+    "web/tests/uc087_fetch_completion_contract.cjs": {
+      "sha256": "4a0b1557e834f77363e41d8c5187d8e9a629ea4abd8401162ba9d6c953130801",
+      "git_blob": "20f7de5075084a8978480e0031bc019a1368ce60"
+    },
+    "web/tests/uc087_student_collision_contract_static.cjs": {
+      "sha256": "b28b891908723d53e3adff0e70817424239787a0821087f1e5a729898d6526a4",
+      "git_blob": "5435efe9ac219c78a87bc8a2c1d609daaee5b599"
+    },
+    "web/tests/uc107_confirmation_reader_mysqli_contract_test.cjs": {
+      "sha256": "e6f7e16d254513585124b7f8870fed58f538843b62523fa4de399aac6d3f62f1",
+      "git_blob": "246ae28bb576fca78a4e794065cbba508d5cb5a5"
+    }
+  },
+  "limits": [
+    "The PHP guards and row-selection policies are source checks and explicitly labeled models, not PHP/SQL execution.",
+    "fs/path/assert/DOM doubles are in memory; regular source files independently checked with Python.",
+    "Three PHP fixtures prepared, not executed; one conditional-class declaration issue corrected by source review.",
+    "No PHP/Node CLI or native lint, SQL/MySQL/concurrency, HTTP/browser, SMTP, Redsys/AEAT/PDF, builder/package, hosting, DDL, FTP, merge into main or deployment."
+  ]
+}

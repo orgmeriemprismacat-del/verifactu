@@ -1,0 +1,38 @@
+{
+  "main_sha": "ebc252d5fbe687741405b14262c1feddb821b272",
+  "blobs": {
+    "evidence/uc053-runtime-baseline/LegacyReconciliationWorkflow.php": "d83dda00c5406db1adf093baee59750cb1399ac2",
+    "verifactu/sif/src/Service/LegacyReconciliationWorkflow.php": "3719e88486410754b2767cf583739ae9fc1c6754",
+    "verifactu/sif/tests/run-uc053-canonical-resolution-boundary-no-db.php": "7d8213b339e2ecd8976d5fe61924bcfbdbd5e114"
+  },
+  "red_exit": 1,
+  "red_summary": {
+    "pass": 14,
+    "fail": 47,
+    "php": "8.3.6",
+    "scope": "real Workflow; PDO/comparison/audit/gateway doubles; no database or environment"
+  },
+  "green_summary": {
+    "pass": 61,
+    "fail": 0,
+    "php": "8.3.6",
+    "scope": "real Workflow; PDO/comparison/audit/gateway doubles; no database or environment"
+  },
+  "runtime": [
+    "/tmp/uc028-php-runtime/root/usr/bin/php8.3",
+    "-d",
+    "extension=/tmp/uc028-php-runtime/root/usr/lib/php/20230831/pdo.so"
+  ],
+  "scope": "native production Workflow with in-memory PDO/comparison/audit/transaction doubles; no MySQL, DDL, network, or environment",
+  "commands": {
+    "candidate": [
+      "php",
+      "sif/tests/run-uc053-canonical-resolution-boundary-no-db.php"
+    ],
+    "negative_control": "Same candidate suite in isolated fixture with only the baseline Workflow and its canonical SifException dependency"
+  },
+  "logs": {
+    "candidate": "canonical-candidate.log",
+    "negative_control": "canonical-main-negative-control.log"
+  }
+}

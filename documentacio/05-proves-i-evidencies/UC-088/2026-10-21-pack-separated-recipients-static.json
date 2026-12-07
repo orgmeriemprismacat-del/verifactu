@@ -1,0 +1,23 @@
+{
+  "uc": "UC-088 / UC-087 dependency",
+  "date": "2026-10-21",
+  "baseline_main": "63f92dfe6c2729b8c673183febbf61f670a03aad",
+  "owner_pr": 856,
+  "owner_branch": "feat/f01-multirecipient-fiscal-boundary-20261014",
+  "owner_blobs": {
+    "source": "09a0a41288bbfe1a3037e3fb7639c896e3451756",
+    "runner": "b90adb653cfaeee032fdd7dff014338e75d61fd0",
+    "dossier": "3b63b03d0e1c51688f473b20446f3ab65ba3c2d7"
+  },
+  "result": {
+    "static_contracts": 14,
+    "pass": 14,
+    "fail": 0,
+    "method": "14 exact owner GitHub source checks: NIF canonical, SIF locked scope, IDPAG, duplicate and cross-invoice rejection, exact cents, deterministic per receiver, no SQL/CHARGE; not native PHP."
+  },
+  "native_php_test": "NOT EXECUTED / DEFERRED to full checkout",
+  "mysql_redsys_e2e": "NOT EXECUTED / DEFERRED",
+  "scope": "pure bounded per-fiscal-recipient payment slice planner; does not reserve DS_ORDER, UUID_PAYMENT or issue invoice; needs authenticated SIF locked adapter and real bank payment writer",
+  "governance": "DEC-UC088 one fiscal recipient per each actual CHARGE, different fiscal recipients require separate CHARGEs",
+  "impact": "No feature flag, routes, AEAT, PDF, DDL, FTP, payment, mutable invoice or deployment"
+}

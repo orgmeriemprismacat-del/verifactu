@@ -1,0 +1,51 @@
+[PASS] sif/tests/run-uc020b-sensitive-invoice-projection-pure.php
+[PASS] sif/tests/run-uc020b-case-registration-fakepdo.php
+[PASS] sif/tests/run-uc020b-approved-amount-fakepdo.php
+[PASS] sif/tests/run-uc020b-denial-offer-pure.php
+[PASS] sif/tests/run-uc020b-projection-preflight-fakepdo.php
+[PASS] sif/tests/run-uc020b-projection-payload-pure.php
+[PASS] sif/tests/run-uc020b-projection-journal-fakepdo.php
+[PASS] sif/tests/run-uc020b-projection-reconfirmation-fakepdo.php
+[PASS] sif/tests/run-uc020b-projection-recovery-pure.php
+[PASS] sif/tests/run-uc020b-web-projection-writer-fakepdo.php
+[PASS] sif/tests/run-uc020b-projection-finalizer-fakepdo.php
+[PASS] sif/tests/run-uc020b-public-line-pure.php
+[PASS] sif/tests/run-uc020b-web-receipt-verifier-fakepdo.php
+[PASS] sif/tests/run-uc020b-projection-coordinator-pure.php
+[PASS] sif/tests/run-uc020b-authorized-projection-adapter-pure.php
+[PASS] sif/tests/run-uc020b-projection-entry-boundary-fakepdo.php
+[PASS] sif/tests/run-uc020b-projection-route-config-offline.php
+[PASS] sif/tests/run-uc020b-postdone-notification-pure.php
+[PASS] sif/tests/run-uc020b-neutral-notification-plan-pure.php
+[PASS] sif/tests/run-uc020b-neutral-notification-outbox-fakepdo.php
+[PASS] intranet/tests/uc020b-secretaria-evidence-gate-pure.php
+[PASS] intranet/tests/uc020b-secretaria-page-static.php
+[PASS] sif/tests/run-uc020b-case-intake-authority-fakepdo.php
+[PASS] sif/tests/run-uc020b-pending-web-enrollment-fakepdo.php
+[PASS] sif/tests/run-uc020b-intake-surface-static.php
+[PASS] intranet/tests/uc020b-signed-case-intake-pure.php
+[PASS] web/tests/uc020b_sensitive_admission_pure.php
+[PASS] web/tests/uc020b_pending_enrollment_writer_fakepdo.php
+[PASS] web/tests/uc020b_pending_selection_pure.php
+[PASS] web/tests/uc020b_pending_stage_recovery_fakepdo.php
+[PASS] web/tests/uc020b_pending_stage_recovery_cli_offline.php
+[PASS] web/tests/uc020b_schema_readiness_fakepdo.php
+[PASS] web/tests/uc020b_schema_readiness_cli_offline.php
+[FAIL] sif/tests/run-uc020b-web-commercial-stager-fakepdo.php exit=255
+
+Fatal error: Uncaught LogicException: Unexpected stage SQL SELECT * FROM commercial_operation
+                WHERE SOURCE_TYPE = ? AND SOURCE_ID = ?
+                ORDER BY UUID in /workspace/work/uc020/sif/tests/run-uc020b-web-commercial-stager-fakepdo.php:118
+Stack trace:
+#0 /workspace/work/uc020/sif/src/Repository/CommercialOperationRepository.php(316): Uc020bStageFakeStmt->execute(Array)
+#1 /workspace/work/uc020/sif/src/Repository/CommercialOperationRepository.php(51): Prisma\Sif\Repository\CommercialPdoBoundary::run(Object(Uc020bStageFakeDb), 'SELECT * FROM c...', Array)
+#2 /workspace/work/uc020/sif/src/Service/SensitiveDiscountPendingCommercialStager.php(161): Prisma\Sif\Repository\CommercialOperationRepository->findBySource(Object(Uc020bStageFakeDb), 'INSCRIPCIO', '712', true)
+#3 /workspace/work/uc020/sif/tests/run-uc020b-web-commercial-stager-fakepdo.php(156): Prisma\Sif\Service\SensitiveDiscountPendingCommercialStager->stage(Object(Uc020bStageFakeDb), Object(Uc020bStageFakeDb), 'web-server', Array, 712, 'aaaaaaaaaaaaaaa...')
+#4 /workspace/work/uc020/sif/tests/run-uc020b-web-commercial-stager-fakepdo.php(158): run(Array)
+#5 {main}
+  thrown in /workspace/work/uc020/sif/tests/run-uc020b-web-commercial-stager-fakepdo.php on line 118
+[PASS] sif/tests/run-uc020b-pending-receipt-integrity-pure.php
+[PASS] web/tests/uc020b_web_stage_hmac_pure.php
+[PASS] web/tests/uc020b_pending_ui_static.php
+[PASS] intranet/tests/uc020b-projection-transport-pure.php
+UC020b offline suite: 37 runners PASS / 1 FAIL

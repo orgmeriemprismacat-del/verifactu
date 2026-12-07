@@ -1,3 +1,19 @@
+# Estat vigent — 07/12/2026
+
+**Correcció de vigència** CORR-DADES-WEB-SIF-2026-10-14-01, reconciliada amb main `596adf51808ac3d6af894368988190d54653233a`. Font: aclariment de la responsable del 14/10, reiterat el 07/12; [matriu P1](../../00-control/05-qualitat-i-cobertura/matriu-canonica-p1-web-pay-sif-2026-10-14.md), [PR #883](https://github.com/orgmeriemprismacat-del/verifactu/pull/883) i [PR #838](https://github.com/orgmeriemprismacat-del/verifactu/pull/838). No és una nova regla funcional o fiscal.
+
+| Front | Estat vigent | Treball restant |
+|---|---|---|
+| Càrrega històrica inicial | **EFECTUADA segons la responsable; dump DEV del 13/10 poblat.** | No repetir la càrrega inicial. La cobertura total i PRE/PROD no es dedueixen del dump. |
+| Conciliació històrica | **PENDENT de verificació completa** (no és una importació inicial). | Inventari per entorn, emissor i període; correspondències grup/UUID/origen/línia, duplicats, índexs, documents i estats. Revisió individual, sense `VERIFIED` massiu. |
+| Writer de noves operacions | **IMPLEMENTAT I INTEGRAT A MAIN**: #838 fusionada el 15/10/2026, merge `9539fa74eddb3e400434df3e6d68ed56f3698fe5`. | Validar configuració, migració additiva, flags, workers, reintents, concurrència, productors i E2E per entorn. No duplicar el writer ni reemetre factura/cobrament. |
+
+**Verificació estàtica (07/12):** existeixen a main `sif/src/Service/WebInvoiceRelationWriter.php`, `sif/src/Service/WebInvoiceRelationOutbox.php`, `sif/scripts/sync-web-invoice-relations.php` i `sif/database/migrations/2026_10_14_000001_add_web_invoice_relation_outbox.sql`. Vegeu [contracte operatiu del writer](WEB-SIF-FACT-RELS-WRITER-POSTCOMMIT-2026-10-14.md). No s'ha comprovat l'estat viu de MySQL ni l'activació, el desplegament o els resultats E2E; no s'ha executat cap script, DDL, backfill, flag o acció fiscal. No es tanca #561 ni UC-011 automàticament.
+
+**SUPERADA PER aquesta actualització** la lectura actual de les referències d'octubre a #838 oberta/draft/no integrada i al writer absent de main. A continuació es conserva la nota original íntegra com a fotografia del 14–15/10; els seus estats i SHA no són els actuals.
+
+---
+
 # Migració històrica carregada i sincronització nova WEB–SIF
 
 **ID de correcció:** CORR-DADES-WEB-SIF-2026-10-14-01.  
@@ -57,3 +73,4 @@ El `main` consultat conté `WebInvoiceRelationProjectionPlan` i `WebSifInvoiceBr
 | [Matriu P1](../../00-control/05-qualitat-i-cobertura/matriu-canonica-p1-web-pay-sif-2026-10-14.md) | Es concreta la separació ja registrada entre migració feta, conciliació i sincronització nova. No es reauditen totes les variants. |
 
 **DOCUMENTAT:** correcció en la branca/PR que la publica, pendent d'integració mentre no es fusioni. **IMPLEMENTAT en aquest lot:** només documentació, cap canvi funcional. **PROVAT/VERIFICAT:** comparació amb `main` i inspecció puntual d'estructura i presència de registres als dumps WEB/SIF; no hi ha validació completa de contingut, integritat transversal, tests PHP/MySQL, SMTP, Redsys, AEAT o hosting. **DESPLEGAT:** no. No s'atribueix aquesta revisió a les proves antigues ni es concedeix autorització fiscal o operativa.
+

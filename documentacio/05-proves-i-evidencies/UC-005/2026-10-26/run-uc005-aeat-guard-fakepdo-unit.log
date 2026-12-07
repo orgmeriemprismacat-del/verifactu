@@ -1,0 +1,31 @@
+[PASS] testAcceptedOriginalCanPassTheSendGuard
+[PASS] testAcceptedWithErrorsCanPassTheSendGuard
+[PASS] testUnrelatedQueueItemDoesNotRequireUc005Confirmation
+[PASS] testUnlinkedR1CannotBypassUc005SourceEvidence
+[PASS] testUnlinkedR4CannotBypassUc005SourceEvidence
+[PASS] testUnlinkedOrdinaryF2DoesNotRequireUc005Confirmation
+[PASS] testUnlinkedF3RetainsCurrentMainOrdinaryScope
+[PASS] testUnlinkedUnknownInvoiceTypeFailsClosed
+[PASS] testUnlinkedMissingInvoiceFailsClosed
+[PASS] testSelfReferentialRectificationSourceIsBlockedBeforeAeat
+[PASS] testCaseVariantSelfReferenceIsBlocked
+[PASS] testPendingOriginalIsBlocked
+[PASS] testRejectedOriginalIsBlocked
+[PASS] testDivergentAeatStateIsBlocked
+[PASS] testNonAltaRecordIsBlocked
+[PASS] testMissingSourceInvoiceIsBlocked
+[PASS] testMissingConfirmationEvidenceIsBlocked
+[PASS] testMalformedConfirmationEvidenceIsBlocked
+[PASS] testMissingSourceFingerprintIsBlocked
+[PASS] testPostConfirmationBillingMutationIsBlocked
+[PASS] testMultipleOriginalsWithoutCompleteEvidenceFailClosed
+[PASS] testMultipleOriginalsAreAllValidatedBeforeSend
+[PASS] testMultipleAcceptedOriginalsWithIndividualEvidencePass
+[PASS] testSelfReferentialSourceIsBlockedBeforeReadingEvidence
+[PASS] testProducerCapturesEveryOriginalAndGuardDetectsSecondMutation
+[PASS] testProducerEvidenceDoesNotAllowSecondOriginalRejectedAfterConfirmation
+[PASS] testProducerRetainsScalarEvidenceForSingleOriginal
+[PASS] testProducerRequiresTransactionAndValidLinks
+[PASS] testRectificationUuidIsRequired
+
+UC-005 fake PDO AEAT source guard: 29 passed, 0 failed

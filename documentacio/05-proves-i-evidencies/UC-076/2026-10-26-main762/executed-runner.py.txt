@@ -1,0 +1,47 @@
+from pathlib import Path
+import subprocess,concurrent.futures,json,os,hashlib
+root=Path('/workspace/work/uc076-main762-candidate');out=Path('/workspace/work/uc076-main762-evidence-20261026');out.mkdir(exist_ok=True)
+def git(*a):return subprocess.check_output(['git',*a],cwd=root,text=True).strip()
+code=git('rev-parse','HEAD');assert not git('status','--porcelain')
+seed=json.loads((root/'documentacio/05-proves-i-evidencies/UC-076/2026-10-26-intranet/results.json').read_text());files=[v['runner'] for v in seed['results']]
+old=json.loads((root/'documentacio/05-proves-i-evidencies/UC-075/2026-10-26-integracio-main.json').read_text());files += [v['command'][-1] for v in old['aeat_tests']['runners']]
+files += ['intranet/tests/run-uc009-prepared-browser-contract-no-db.cjs','intranet/tests/test-uc075-client-loopback.php','sif/tests/run-uc009-head-json-pure.php','sif/tests/run-uc077-integrity-read-failure-no-db.php']
+assert len(files)==len(set(files))==44
+files += ['intranet/tests/test-uc076-invoice-selection.php','intranet/tests/test-uc076-invoice-selection-browser.cjs','intranet/tests/test-uc076-common-entry-browser.cjs','intranet/tests/test-uc076-common-entry-http.py','sif/tests/run-uc081-recovery-no-db.php']
+files += ['intranet/tests/'+p for p in ['test-invoice-treatment-review.php','test-invoice-treatment-status.php','test-invoice-treatment-context.php','test-invoice-treatment-family.php','test-invoice-treatment-documents.php','test-invoice-treatment-workflow.php','invoice-treatment-review.test.cjs','invoice-treatment-status.test.cjs','invoice-treatment-documents.test.cjs','invoice-treatment-workflow.test.cjs','invoice-treatment-workflow-browser.test.cjs','test-invoice-treatment-review-http.py','test-invoice-treatment-workflow-http.py']]
+files += ['intranet/tests/'+p for p in ['test-uc076-identity-environments.php','test-uc007-session-bootstrap.php','test-uc001-session-approval-pins.php','test-uc001-invoice-page-cutover.php','test-uc007-read-context-cutover-gate.php','test-uc001-historical-full-read-gate.php']]
+extra=['sif/tests/'+p for p in ['run-uc077-queue-sqlite.php','run-uc077-provenance-no-db.php','run-uc077-cli-boundaries-no-db.php','run-aeat-invoice-types-pure.php','run-uc044-cli-no-db.php','run-uc044-entry-gates-no-db.php','run-uc044-fact-rels-no-db.php','run-uc044-maintenance-no-db.php','run-uc044-policy-smoke-no-db.php']]
+files += [p for p in extra if p not in files]
+prefix=['docker','run','--rm','--network','none','--mount',f'type=bind,src={root},dst=/repo,readonly','-w','/repo','verifactu-php:8.4','php']
+def run(path):
+ env=os.environ.copy()
+ if path.endswith('.cjs'):command=['node',path];kind='Chromium with synthetic HTTP' if 'invoice-treatment' in path or 'common-entry-browser' in path else 'Node DOM/fetch synthetic'
+ elif path=='intranet/tests/test-uc076-common-entry-http.py':
+  command=prefix[:];command[command.index('-w'):command.index('-w')]=['--mount','type=bind,src=/opt/codex/runtimes/codex-primary-runtime/dependencies/python,dst=/opt/python,readonly'];command=command[:-1]+['/opt/python/bin/python',path];kind='loopback real PHP/session/CSRF; auth and SIF doubles, Docker network none'
+ elif path.endswith('.py'):
+  command=['python',path];env['PHP_BINARY']='/workspace/work/uc076-php-http-fixture';kind='loopback real PHP/Chromium or HMAC; host network for loopback only, synthetic identity/upstream'
+ elif path=='intranet/tests/test-uc076-identity-environments.php':command=prefix+['-n',path];kind='actual connectors/bootstrap/session/contexts; synthetic mysqli driver; no real DB/network'
+ else:command=prefix+[path];kind='PHP no external network; SQLite/PDO fixtures or file sessions per runner'
+ r=subprocess.run(command,cwd=root,env=env,capture_output=True,text=True,timeout=180);log=Path(path).stem+'.log';(out/log).write_text(r.stdout+r.stderr)
+ v={'runner':path,'command':command,'exit_code':r.returncode,'log':log,'scope':kind,'tail':(r.stdout+r.stderr).splitlines()[-3:]};print(json.dumps({'runner':path,'exit_code':r.returncode,'tail':v['tail']}),flush=True);return v
+with concurrent.futures.ThreadPoolExecutor(max_workers=3) as pool:results=list(pool.map(run,files))
+checks=[]
+def check(label,command,log):
+ r=subprocess.run(command,cwd=root,capture_output=True,text=True,timeout=180);(out/log).write_text(r.stdout+r.stderr);v={'scope':label,'command':command,'exit_code':r.returncode,'log':log,'tail':(r.stdout+r.stderr).splitlines()[-2:]};checks.append(v);return r
+check('SIF declared PHP and physical closure',prefix+['sif/scripts/inspect-sif-code-release.php','/repo/sif'],'sif-inspector.json')
+check('UC009 190 provenance pins and operational barriers',prefix+['documentacio/05-proves-i-evidencies/UC-009/check-integrated-manifest.php','--uc077-candidate'],'uc009-provenance.log')
+static_code='require "sif/tests/bootstrap.php";$t=new Prisma\\Sif\\Tests\\Integration\\AeatIntranetUiContractTest();$n=0;foreach((new ReflectionClass($t))->getMethods(ReflectionMethod::IS_PUBLIC) as $m){if(str_starts_with($m->name,"test")){$m->invoke($t);echo "[PASS] ".$m->name."\\n";$n++;}}echo "UC009 static UI contracts: ".$n." PASS; file inspection only\\n";'
+check('AEAT UI static contract methods only; no TestDatabase',prefix+['-r',static_code],'aeat-ui-static.log')
+changed=git('diff','--name-only','91886dd521fb58a4ded88b9f95a40fc8f935d0ab','HEAD').splitlines();php=[p for p in changed if p.endswith('.php')];js=[p for p in changed if p.endswith(('.js','.cjs'))]
+lintcode='$paths=json_decode('+json.dumps(json.dumps(php))+',true);$r=[];foreach($paths as $p){$pipes=[];$proc=proc_open([PHP_BINARY,"-l",$p],[1=>["pipe","w"],2=>["pipe","w"]],$pipes);$s=stream_get_contents($pipes[1]).stream_get_contents($pipes[2]);fclose($pipes[1]);fclose($pipes[2]);$r[]=["path"=>$p,"exit_code"=>proc_close($proc),"output"=>$s];}echo json_encode($r);'
+r=subprocess.run(prefix+['-r',lintcode],capture_output=True,text=True);assert r.returncode==0,r.stderr;lint=json.loads(r.stdout)
+for p in js:
+ r=subprocess.run(['node','--check',p],cwd=root,capture_output=True,text=True);lint.append({'path':p,'exit_code':r.returncode,'output':r.stdout+r.stderr})
+(out/'lint.json').write_text(json.dumps(lint,indent=2)+'\n')
+configcode='$c=require "sif/config/uc074-fiscal-record.php";if($c["approval_enabled"]!==false||$c["execution_enabled"]!==false)exit(1);foreach(["approval_roles","execution_roles","allowed_record_types","anulacio_reason_codes","subsanacio_reason_codes"] as $k){if($c[$k]!==[])exit(2);}require "intranet/Uc076SubsanationConfig.php";echo json_encode(["uc074_defaults_off"=>true,"allowlists_empty"=>true]);'
+check('UC074 default OFF and empty allowed lists',prefix+['-r',configcode],'config-defaults.json')
+package=Path('/workspace/work/uc076-main762-pay-overlay-'+code[:10]);r=check('existing local code-only builder, no upload/activation',['node','sif/scripts/build-pay-dev-overlay.cjs',str(package)],'builder.log')
+if r.returncode==0:(out/'builder-artifact.json').write_text(json.dumps({'source_commit':code,'output':str(package),'local_only':True,'files_on_disk':sum(p.is_file() for p in package.rglob('*')),'git_status_at_build':git('status','--porcelain')},indent=2)+'\n')
+report={'local_code_commit':code,'main_reconsulted':'76261957de7c39f780273b360e017fcf69965779','candidate_base_main':'76261957de7c39f780273b360e017fcf69965779','local_main_equivalent':'91886dd521fb58a4ded88b9f95a40fc8f935d0ab','main_tree':'56c87bf25ab71241ae3ee478e5baf60634085fa7','code_tree':git('rev-parse','HEAD^{tree}'),'main':'76261957de7c39f780273b360e017fcf69965779','source_1316':'8e888c791caeab0a881b5202a217b3f07411905b','source_1333':'3eb803f4afe9c1358d36ea2b6d21f5762ed3db10','scope':'actual clean composed checkout; local-only fixtures, never application data or migrations','php':'8.4.27','node':subprocess.check_output(['node','--version'],text=True).strip(),'chromium':subprocess.check_output(['/usr/bin/chromium','--version'],text=True).strip(),'docker_image':'sha256:8edcd39082e743ffa52e0c44b33d878e7ece2f522f3e839e00e0cd411ac070a6','runners':results,'static_checks':checks,'lints':len(lint),'lint_failures':sum(v['exit_code']!=0 for v in lint),'not_executed':['global gate #1309','MySQL/concurrency/durability and migrations','real login/RBAC/hosting','project cross-host HMAC/TLS','AEAT TEST/PDF/QR/SMTP','deployment/FTP/flags']}
+(out/'results.json').write_text(json.dumps(report,indent=2)+'\n');print(json.dumps({'code':code,'runners':len(results),'failures':[r for r in results if r['exit_code']],'static_failures':[r for r in checks if r['exit_code']],'lints':len(lint),'lint_failures':report['lint_failures']},indent=2),flush=True)
+raise SystemExit(int(any(v['exit_code'] for v in results+checks) or report['lint_failures']>0))

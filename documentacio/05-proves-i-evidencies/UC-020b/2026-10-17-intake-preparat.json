@@ -1,0 +1,45 @@
+{
+  "schema": "uc020b-signed-case-intake-prepared-v1",
+  "date": "2026-10-17",
+  "pr": 973,
+  "repo": "orgmeriemprismacat-del/verifactu",
+  "base_head": "a494c1fb697dd2267d2a6ed67f93fd9016a079b8",
+  "main_sha": "489c2bcff4a1dae1b95c369c171e817f199a1142",
+  "source_blobs": {
+    "sif/src/Service/SensitiveDiscountCaseIntakeAuthority.php": "421146cdcafb81881d8539bc3d56de1ff59ae185",
+    "sif/config/uc020b-intake.php": "d7d8f8fb64a768cf8c1a5d8420f36e7ac24d75fc",
+    "sif/public/api/discount-sensitive/intake.php": "bf8f019cc4c934193e535cda272f67833d58abe8",
+    "sif/database/migrations/2026_10_17_000020_uc020b_operation_request_grant.sql": "16cd88a27475021b0cba800c5d05f19591d728b2",
+    "intranet/SifInternalSensitiveDiscountIntakeClient.php": "1f8d4a148ff68be75d6ea6d7f35e434a2970970b",
+    "intranet/ajax/alumnes/requestSensitiveDiscountCase.php": "e7385921d301b84d937f33e792149d35e17468f7",
+    "intranet/validar-descomptes-sensibles.php": "ebbfb7b0e0d4b1bc804b39bebc942bfc952b2a19",
+    "intranet/UC020bSecretaryEvidenceGate.php": "d4e619632252eb4a9a6e4c172df8c880a72710ec",
+    "intranet/ajax/alumnes/manageSensitiveDiscountEvidence.php": "14b3566fc2579fe63bfecdd12de78ad9ca314795"
+  },
+  "tests_versioned_blobs": {
+    "sif/tests/run-uc020b-case-intake-authority-fakepdo.php": "ee290624d3f9eb16c96cb030d1124d2513c0ca34",
+    "sif/tests/run-uc020b-intake-surface-static.php": "b92f0ff06205e792010411decfaeac0c0ed8fed2",
+    "intranet/tests/uc020b-signed-case-intake-pure.php": "fa4349046e437e43e3bd96f85a134e9a47a575b0",
+    "intranet/tests/uc020b-secretaria-evidence-gate-pure.php": "aefbf625245f1ac6ca70823cd3ec432da8933d55",
+    "intranet/tests/uc020b-secretaria-page-static.php": "f045c7b294488015c315d40b87477f4b1969eedc"
+  },
+  "tests_executed_this_turn": false,
+  "checks": "source/sha/static inspection; no inflated PASS",
+  "expected_offline_runners": 22,
+  "ci_at_initial_head": {
+    "count": 0,
+    "conclusion": "no CI PASS observed"
+  },
+  "dependencies": [
+    "UC116 #958/#972 unmerged",
+    "payment fence #996 unmerged",
+    "explicit intake roles/rules/grants not approved",
+    "existing SIF commercial operation prerequisite",
+    "WEB pending enrollment producer not built",
+    "UC116 case-specific grants not automatically provisioned"
+  ],
+  "migration_execution": "NOT_EXECUTED",
+  "flags": "DEFAULT_OFF",
+  "merge": "NO",
+  "deployment": "NO"
+}

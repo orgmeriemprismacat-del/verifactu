@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 'use strict';
+const {sourcePath} = require('./support/source-tree.cjs');
 
 // Read-only, deliberately conservative. Never promotes/executes legacy PHP.
 const fs = require('node:fs');
@@ -8,7 +9,7 @@ const crypto = require('node:crypto');
 const {phpRewriteTargets} = require('./web_release_route_coverage.cjs');
 
 function fileAt(root, rel) {
-    const absolute = path.join(root, rel);
+    const absolute = sourcePath(path.join(root, rel));
     if (!fs.existsSync(absolute)) return null;
     if (!fs.statSync(absolute).isFile() || fs.lstatSync(absolute).isSymbolicLink()) return null;
     return absolute;
@@ -60,8 +61,8 @@ function sourceInspection(file, text, webRoot) {
         safeToPromoteAutomatically: false
     };
 }
-function inspect(repositoryRoot = path.resolve(__dirname, '../..')) {
-    const htaccess = fs.readFileSync(path.join(repositoryRoot, 'web/.htaccess'), 'utf8');
+function inspect(repositoryRoot = sourcePath(path.resolve(__dirname, '../..'))) {
+    const htaccess = fs.readFileSync(sourcePath(path.join(repositoryRoot, 'web/.htaccess')), 'utf8');
     const targets = phpRewriteTargets(htaccess);
     const candidates = [];
     const missingNoReference = [];
@@ -74,7 +75,7 @@ function inspect(repositoryRoot = path.resolve(__dirname, '../..')) {
         const raw = fs.readFileSync(sources[0]);
         const source = raw.toString('utf8');
         const otherHashes = sources.slice(1).map(x => crypto.createHash('sha256').update(fs.readFileSync(x)).digest('hex'));
-        const detail = sourceInspection(filename, source, path.join(repositoryRoot, 'web'));
+        const detail = sourceInspection(filename, source, sourcePath(path.join(repositoryRoot, 'web')));
         // Trust file bytes for evidence, not an UTF-8 decoded/re-encoded representation.
         detail.sha256 = crypto.createHash('sha256').update(raw).digest('hex');
         const consistentSources = otherHashes.every(sha => sha === detail.sha256);

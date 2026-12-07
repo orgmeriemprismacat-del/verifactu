@@ -1,0 +1,48 @@
+{
+  "date": "2026-10-26",
+  "head": "6378229427299112771f1141ef10ca1357e3a2ad",
+  "scope": "Bounded WEB/CURS academic proposal, fiscal confirmation session/nonce, final PAY/SIF wiring",
+  "result": "No new independent safely implementable defect confirmed",
+  "checks": {
+    "correction presence handles missing action marker": true,
+    "action marker must be exact string1": true,
+    "csrf scope expires checked before nonce removal": true,
+    "old nonce removed before fiscal normalization": true,
+    "invalid action rejected after authenticated revocation": true,
+    "only nonce hash stored": true,
+    "server confirmation binds original checkout identity and amount": true,
+    "academic foreign types explicit editable proposal": true,
+    "DNI NIE retain NIF mapping": true,
+    "legacy metadata remains nullable": true,
+    "confirmed server data required before SIF intent": true,
+    "SIF validates confirmation and full frozen fields": true,
+    "IDOther issuance gate remains exact optin": true,
+    "WEB SIF pure identity boundary mirrored": true
+  },
+  "source_sha256": {
+    "web/pagina_confirmar_facturacio_automatic.php": "2206007487b76b41943be29978a7ad3f3ad92e99fe84ac6911faf4fe418efc36",
+    "web/inc/CourseBillingConfirmation.php": "4221a9f36cbaf20054cf6d52464768518750e1b6faa940cfbede9981e60a07f9",
+    "web/inc/FiscalRecipientIdentification.php": "b6be3438276c62429331e1249760e38c80de5372f25bc7b253cdcf3542e44daa",
+    "web/pagina_efectuar_pagament_automatic.php": "de3313c40a8063e0a0615ffd96f18844ec15cd03ad58d3a212bc3ac48c0935bb",
+    "sif/src/Service/CourseBillingConfirmationPolicy.php": "b0497bd292e2349110f43d0982bb82e046487f1a2b5cc97eea2eb42a119ef9c9",
+    "sif/src/Service/RedsysCoursePaymentIntentService.php": "53b341d7eba108ec452035c5a59809465768fd68382dfa13c05be33b937a860e",
+    "web/inc/uc087/FiscalRecipientIdentificationBoundary.php": "a283babd6dfc32be130b297d89fe28e35ad998215e0724b748da6bfba810a674",
+    "sif/src/Service/FiscalRecipientIdentificationBoundary.php": "a283babd6dfc32be130b297d89fe28e35ad998215e0724b748da6bfba810a674"
+  },
+  "known_owner_boundaries": [
+    "UC019 denial acceptance check precedes confirm and stays owner contract",
+    "PACK/GRUP consent owners1006/856 untouched",
+    "SIF participant VARCHAR20 owners1096/976 unresolved",
+    "UC130 separate metadata context untouched"
+  ],
+  "not_executed": [
+    "PHP or Node CLI/lint",
+    "DB/SQL/concurrency",
+    "HTTP/browser/SMTP",
+    "Redsys/AEAT/environment/deployment"
+  ],
+  "final_code_head": "7a032a6c4a8cf56f367184a47d0ed5a39078af2d",
+  "owned_code_head": "7a032a6c4a8cf56f367184a47d0ed5a39078af2d",
+  "post_merge_code_head": "8dd7ed4869f67a6033b6308e3a613bad8a04dde6",
+  "upstream_main_at_completion": "33f16191f1d8006c94a742e011ddd04162a02a90"
+}

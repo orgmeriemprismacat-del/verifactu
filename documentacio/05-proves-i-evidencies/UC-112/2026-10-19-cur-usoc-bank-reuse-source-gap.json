@@ -1,0 +1,83 @@
+{
+  "uc": "UC-112",
+  "recorded_date": "2026-10-19",
+  "main_sha": "2e896a69ed75921cf65d157b1264f8590341eec5",
+  "owner_pr_uc112": 1096,
+  "owner_pr_runtime": 1098,
+  "inspected_runtime_file": "sif/src/Service/RedsysCoursePaymentIntentService.php",
+  "runtime_sha_main": "f648618e9255a8a7a27aba44d4fe32b8328ff205",
+  "runtime_sha_pr1098": "7c6a287268362e550a429fd50e189ae34827bb55",
+  "pr1098_head": "60f961d057124579574c72e267450fd81bf35636",
+  "diagnostic": {
+    "file": "sif/tests/run-uc112-course-bank-evidence-contract-no-db.php",
+    "sha": "91e2124291ecb2a4cf08de654040885fe238383e",
+    "commit": "f0defd60dca63f8e81c3df938c6820349e566980",
+    "mode": "source-only / NOT wired into 34-process suite"
+  },
+  "executed": {
+    "php_version": "8.4.24",
+    "diagnostic_lint": "PASS",
+    "fixture_self_test": {
+      "pass": 6,
+      "fail": 0,
+      "exit_code": 0,
+      "stdout_sha256": "55357bb2231f1bb81c0a07856faa72f24a9bca56731667939b6238c0b4050638",
+      "stderr_bytes": 0
+    },
+    "main_source_method_excerpt": {
+      "method_source": "Two complete private method bodies extracted verbatim from authenticated GitHub file main_sha. Compared length and FNV-1a source fingerprints against connector result before executing --stdin. No semantic changes.",
+      "fragments": [
+        {
+          "name": "existingIntentResult",
+          "length": 2982,
+          "fnv1a32": "cacd106e",
+          "direct_evidence_sources_present": 0,
+          "required": 5
+        },
+        {
+          "name": "reuseUsocIntent",
+          "length": 2646,
+          "fnv1a32": "6b0e1ca8",
+          "direct_evidence_sources_present": 0,
+          "required": 5
+        }
+      ],
+      "command": "php sif/tests/run-uc112-course-bank-evidence-contract-no-db.php --stdin < course_reuse_main_methods.php",
+      "status": "SOURCE GAP",
+      "gap_count": 2,
+      "exit_code": 1,
+      "stdout_sha256": "ae02aa4c9ec8057ad642360b733a1c77f42b6e91d4012a1e730965a64f1edb22",
+      "stderr_bytes": 0
+    },
+    "owner_current_source_static": {
+      "reference": "PR #1098 HEAD",
+      "methods": [
+        "existingIntentResult",
+        "reuseUsocIntent"
+      ],
+      "direct_evidence_sources_present_in_each": 0,
+      "required_in_each": 5
+    },
+    "partial_checkout_default": {
+      "status": "NOT_EXECUTED",
+      "exit_code": 2,
+      "reason": "Full RedsysCoursePaymentIntentService.php absent from partial PHP tree; stdin mode used for exact production method slices"
+    }
+  },
+  "contract_description": "Both direct CURS and USOC_ALUMNE idempotent intent reuse returns must fail closed if signed journal, legacy notification, confirmed payment, external receipt claim or queued callback exists; SQL failures must not mean no bank evidence. Delegated owner implementation needs separate verification; this source-name inventory is not sufficient by itself to certify locks/behavior.",
+  "caveats": [
+    "This diagnostic checks literal names within methods; alternate shared-guard delegation can be valid and must be audited as such",
+    "Source GAP is NOT a runtime bank double-charge test",
+    "No MySQL8, Redsys, web HMAC, AEAT, SMTP, release or real bank was executed"
+  ],
+  "status": {
+    "uc112": "PARCIAL / NO-GO E2E",
+    "pr1096": "DRAFT / NO MERGE",
+    "pr1098": "OPEN / OWNER CHANGE PENDING",
+    "uc115": "PAUSADA"
+  },
+  "changes_not_made": [
+    "No edits to file owned by PR #1098",
+    "No merge/deploy/DB migrations/flags/FTP"
+  ]
+}

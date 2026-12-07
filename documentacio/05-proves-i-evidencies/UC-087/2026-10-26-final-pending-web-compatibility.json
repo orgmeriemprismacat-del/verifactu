@@ -1,0 +1,97 @@
+{
+  "scope": "UC087 compatibility for the gated UC020b pending writer; no activation or fiscal policy",
+  "web_writer_source_and_hash_model": {
+    "runner": "python web/tests/uc087_pending_document_compatibility_source_model.py",
+    "tests": 13,
+    "passed": true,
+    "mode": "PHP source contracts and explicit ordered-hash models only; no PHP runtime"
+  },
+  "ack_v8": {
+    "checks": 504,
+    "passed": true,
+    "execution": "exact JS callbacks/helpers with in-memory DOM/storage; transport shape only, no authentication or PHP/network"
+  },
+  "ack_negative_controls": [
+    {
+      "name": "pending seat flag",
+      "rejected": true,
+      "reason": "UC087 acknowledgment: pending PENDING_SIF never becomes a confirmation or payment token"
+    },
+    {
+      "name": "pending inert status",
+      "rejected": true,
+      "reason": "UC087 acknowledgment: pending PENDING_SIF renders fixed inert local status only"
+    },
+    {
+      "name": "pending terminal return",
+      "rejected": true,
+      "reason": "UC087 acknowledgment: pending PENDING_SIF never becomes a confirmation or payment token"
+    }
+  ],
+  "ack_mode": "Exact CommonJS helper/callback source in isolated functions.exec V8, memory-only DOM/AJAX/storage; no native Node/browser/HTTP",
+  "prepared_php_fixtures": "NOT_EXECUTED; actual method/fakePDO coverage for typed and legacy replay/schema/transaction cases",
+  "legacy_contract": "Proven receipt first, complete optional-column0/2 probe, actual both-NULL/absent declaration only, unchanged old fingerprint; no unclassified new row",
+  "native_php_node_db_sql_http_browser_ddl_deployment": "NOT_EXECUTED",
+  "freeze_note": "All 8 owned production/test files frozen after peer review and metadata0/2 projection-readiness alignment; no further source edits planned.",
+  "timestamp_utc": "2026-10-26T22:18:03.000720+00:00",
+  "head": "8502565758a84687bab807bc068189799367770e",
+  "files": {
+    "web/inc/UC020bPendingEnrollmentWriter.php": {
+      "sha256": "a83f374be97200a7bc8882d0c597588835f10a87f59c37028c951e76287f9fea",
+      "bytes": 25070
+    },
+    "web/inc/UC020bPendingSchemaReadiness.php": {
+      "sha256": "be3d15e2634748cb440ded4a6cba7b612918eede8f864a452f48429e6e86a6cf",
+      "bytes": 9982
+    },
+    "web/ajax/enviarInscripcio.php": {
+      "sha256": "a7146fbf38cc3e82d3269fa9f29ed28cbaafb307fbbe61064f39407da851329c",
+      "bytes": 57452
+    },
+    "web/tests/uc020b_pending_enrollment_writer_fakepdo.php": {
+      "sha256": "66e3a722e85734ea5e715f13dc1ef87c90d377a0890a0d9695ddd46d7b0c1b54",
+      "bytes": 36919
+    },
+    "web/tests/uc020b_schema_readiness_fakepdo.php": {
+      "sha256": "31f193de29fb96c72f27ea5358625f215ed720373f40a657225d101b41568510",
+      "bytes": 15735
+    },
+    "web/tests/uc087_pending_document_compatibility_source_model.py": {
+      "sha256": "791b9e89422aa68ff874e302eabd43accaf6054ac2e4b87f45fe1198af70be9d",
+      "bytes": 9172
+    },
+    "web/tests/uc087_pending_schema_readiness_source_model.py": {
+      "sha256": "17d968589fe543911b4f4e3c6b20416443e2650cfcf47e5c07665f2318ef6bf5",
+      "bytes": 8313
+    },
+    "web/tests/uc087_confirmation_acknowledgment_browser_pure.cjs": {
+      "sha256": "38a9a0632be5ad16f8cb0c4afd77f663bc54b48ca8eba7d630325b7d930316d7",
+      "bytes": 11223
+    }
+  },
+  "ack_source_hashes": {
+    "web/tests/uc087_confirmation_acknowledgment_browser_pure.cjs": "38a9a0632be5ad16f8cb0c4afd77f663bc54b48ca8eba7d630325b7d930316d7",
+    "web/js1619773569/mostrarInscripcions.min.js": "cfea98267cec78d0c701c22676599f3a494743c1a808a693c010c641cc762a1a",
+    "web/js1619773569/mostrarInscripcionsAfiliats.min.js": "ff147c4158513a73cf550d9b19e65aa68d48c43be2c26cd23d15edd122303e56",
+    "web/js1619773569/mostrarInscripcioTaller.min.js": "314004bd30e0c4dc7d654ca64d2f54c43b81dc00ac08c389f372d3382b128ac0",
+    "web/js1619773569/mostrarInscripcioPack.min.js": "db38d5a4bb3d76007f1b1b502478700963757478fa79b16241d39afccd08a828",
+    "web/js1619773569/mostrarDescompteGrup.min.js": "e56261b3321e10346ed5fbbed3beccfb8a130869163c617290b6ace95fdb3b75"
+  },
+  "readiness_source_model": {
+    "runner": "python web/tests/uc087_pending_schema_readiness_source_model.py",
+    "tests": 19,
+    "negative_controls": 4,
+    "passed": true,
+    "evidence": "/workspace/work/uc087-pending-readiness-source-model.json",
+    "mode": "PHP source checks and explicit metadata-layout models only; no PHP/DB runtime"
+  },
+  "prepared_writer_fixture": {
+    "evidence": "/workspace/work/uc087-pending-writer-prepared-fixture-review.json",
+    "native_execution": "NOT_EXECUTED",
+    "old_owner_assertion_start_lines_preserved": 41,
+    "textual_fixture_review_checks": 18
+  },
+  "freeze_timestamp_utc": "2026-10-26T22:19:02.299323+00:00",
+  "final_code_head": "9e094624ddeda676a4c8866a4cef13c3e86a64b4",
+  "latest_main": "1cd9bfc12737c71e136ea03cd64bdfa88291f2b4"
+}

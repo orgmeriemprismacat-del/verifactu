@@ -75,7 +75,7 @@ final class ManualRefundActionServiceTest
         )->fetchColumn());
     }
 
-    public function testFailedAuditedRefundRollsBackPaymentAndWritesFailed(): void
+    public function testRejectedAuditedRefundRollsBackPaymentAndWritesRejected(): void
     {
         $db = TestDatabase::fresh();
         $invoice = $this->paidInvoiceWithoutEnrollmentLedger($db, 'REFUND-AUDIT-FAIL');
@@ -104,7 +104,7 @@ final class ManualRefundActionServiceTest
 
         Assert::same(2, count($events));
         Assert::same('REQUESTED', $events[0]['RESULT']);
-        Assert::same('FAILED', $events[1]['RESULT']);
+        Assert::same('REJECTED', $events[1]['RESULT']);
         Assert::same(0, (int) $db->query(
             "SELECT COUNT(*) FROM payment_transaction
              WHERE TIPUS_MOVIMENT = 'REFUND'"
@@ -115,7 +115,7 @@ final class ManualRefundActionServiceTest
         )->fetchColumn());
     }
 
-    public function testAuditedRefundRejectsMissingSourceWithFailedAuditAndNoEconomicSideEffects(): void
+    public function testAuditedRefundRejectsMissingSourceWithRejectedAuditAndNoEconomicSideEffects(): void
     {
         $db = TestDatabase::fresh();
         $invoice = $this->paidEnrollmentWithFunds($db, 'REFUND-AUDIT-NO-ORIGIN');
@@ -134,7 +134,7 @@ final class ManualRefundActionServiceTest
             ), 422);
 
         Assert::same(
-            ['REQUESTED', 'FAILED'],
+            ['REQUESTED', 'REJECTED'],
             $db->query(
                 "SELECT RESULT FROM payment_action_event
                  WHERE ACTION = 'LINK_REFUND'

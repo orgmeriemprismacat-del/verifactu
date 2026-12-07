@@ -1,0 +1,71 @@
+$ /tmp/uc028-php-runtime/bin/php -l tools/uc028/tests/reproduce-shared-consumer-dependency.php
+No syntax errors detected in tools/uc028/tests/reproduce-shared-consumer-dependency.php
+$ /tmp/uc028-php-runtime/bin/php -l tools/uc028/tests/test-owner-handoff-903.php
+No syntax errors detected in tools/uc028/tests/test-owner-handoff-903.php
+$ /tmp/uc028-php-runtime/bin/php -l /workspace/scratch/3cecccf2c6dc/uc028-owner903-proposed-EnrollmentFundMovementRepository.php
+No syntax errors detected in /workspace/scratch/3cecccf2c6dc/uc028-owner903-proposed-EnrollmentFundMovementRepository.php
+$ /tmp/uc028-php-runtime/bin/php tools/uc028/tests/test-owner-handoff-903.php /workspace/scratch/3cecccf2c6dc/uc028-owner903-proposed-EnrollmentFundMovementRepository.php
+[PASS] existing:testPreviewDoesNotCreateAnyMoneyAndRedactsPrivateEvidence
+[PASS] existing:testConfirmCreatesOneRefundForNInvoicesAndCompleteProvenance
+[PASS] existing:testMultipleEnrollmentsOfOneInvoiceAreAggregatedExactly
+[PASS] existing:testReplayAndStatusUseCommittedEffectsWithoutRecalculatingSpentFunds
+[PASS] existing:testSourceDriftRejectsConfirmationAndCanBePreviewedAgain
+[PASS] existing:testExpiredPreviewRejectsBeforeMoney
+[PASS] existing:testChangedEvidenceCannotRewriteFrozenDestinationOrDecision
+[PASS] existing:testUnavailableEvidencePreservesFinancialStatusAndPreventsConfirmation
+[PASS] existing:testWrongActorAndReadOnlyRoleAreAuditedRejections
+[PASS] existing:testBrowserMoneyAndActorFieldsAreRejectedBeforeEvidenceRead
+[PASS] existing:testPlanRejectsUnbalancedMoneyDuplicateSourcesAndMoreThanFiftyParts
+[PASS] existing:testAttestedOwnerAndConsentAreRequiredWithoutFiscalRecipientInference
+[PASS] existing:testUnconfirmedChargeAndAnotherInvoiceCannotFundRefund
+[PASS] existing:testTransferredSourcesAndIncompleteOriginalReceiptListAreRejected
+[PASS] existing:testNthFundFailureRollsBackRefundAllocationsAndFirstProvenance
+[PASS] existing:testPartialProvenanceAndSuccessTraceFailuresRollBackAllEconomicEffects
+[PASS] existing:testCheckedLockAndSourceSqlFailClosedForPrepareExecuteAndSqlstate
+[PASS] existing:testRejectedBeginAndCommitCannotReturnFinancialSuccess
+[PASS] existing:testLostCommitAcknowledgementRecoversStatusWithoutSecondRefund
+[PASS] existing:testPostCommitNoticeFailureIsRecoverableWithoutRepeatingMoney
+[PASS] existing:testQueueBeforeFinancialCompletionIsRejected
+[PASS] existing:testReleaseFailurePreservesConfirmedFinancialResultAndIsVisible
+[PASS] existing:testExternalReceiptReuseChecksMetadataAndEntirePlanBeforeAdoption
+[PASS] existing:testCompletedCaseDoesNotHideMissingProvenanceOrExtraFundExits
+[PASS] existing:testExistingMonetaryCreditIsConsumedWithoutSecondEnrollmentExit
+[PASS] existing:testCreditZeroRemainderBecomesUsedAndReplayRemainsReadable
+[PASS] existing:testPromotionalWrongOwnerAndInsufficientCreditAreRejected
+[PASS] existing:testCreditUpdateMustAffectExactlyOneRowAndRollbackRefundOnFailure
+[PASS] existing:testMixedDirectAndCreditPlanRollsBackCreditWhenLaterTraceFails
+[PASS] existing:testCreditCannotUseProvenanceFromAnEqualOrFutureLedgerId
+[PASS] existing:testRealPrivateSignedSourceConnectsToWorkflowForTransferAndRedsys
+[PASS] existing:testSilentSharedReceiptClaimAndProvenanceWritesCannotCommitIncompleteMoney
+[PASS] existing:testTwoScopedTransfersPreservePartialAmountsAndConsumeOnlyImmediateSource
+[PASS] existing:testMissingTransferScopesReversedAncestorsAndCyclesAreRejected
+[PASS] existing:testAWholeForeignPayerLotIsPreservedWhileTheAttestedLotFundsTheReturn
+[PASS] existing:testPartialRefundCannotAttributeAMixedTransferToOnlyItsFirstRoot
+[PASS] existing:testCreditCreatedFromTransferredMoneyCanBeRefundedWithoutNewFundExit
+[PASS] existing:testWrongCreditBridgeOverspentBalanceAndContradictoryAllocationCannotAuthorizeMoney
+[PASS] existing:testUnattributedAndPartiallyAttributedHistoricalRefundsBlockAnotherReturn
+[PASS] existing:testUnknownCurrentCreditStatePreservesHistoricalRefundButPreventsNewSpending
+[PASS] existing:testSharedApprovalSeamRequiresCompletedCaseAndWholeImmutableEffect
+[PASS] existing:testSharedApprovalRejectsMissingMalformedJournalPaymentPlanAndDuplicateExit
+[PASS] candidate:transfer100_refund10_completed_credit90
+[PASS] candidate:applied_credit_completed_without_spending_ancestor_twice
+[PASS] candidate:reject_absent_without_new_commit
+[PASS] candidate:reject_previewed_without_new_commit
+[PASS] candidate:reject_case_hash_without_new_commit
+[PASS] candidate:reject_evidence_hash_without_new_commit
+[PASS] candidate:reject_plan_without_new_commit
+[PASS] candidate:reject_partial_provenance_without_new_commit
+[PASS] candidate:reject_actor_without_new_commit
+[PASS] candidate:reject_payment_without_new_commit
+{
+    "owner_pr": 903,
+    "owner_base_head": "34b1f6907ce37698620e2a2b7a8b9590fe3537fe",
+    "temporary_candidate_git_blob": "f67067b419d7d3e52c92fa1db4ef21e0fc91d295",
+    "pass": 52,
+    "fail": 0,
+    "scope": "Temporary owner candidate only; real workflow/gateway/journal/lineage and real signature verifier for transfer fixture; SQL-simulated PDO, synthetic notice, no DB/network or repository patch application",
+    "replaced_unpatched_expectations": [
+        "testIndirectWorkflowRollsBackAtRealSharedCompatibilityGateWithoutCommittingJournal",
+        "testAppliedCreditBridgeUsesCanonicalReceiptIdentityAndPreservesAncestorDebit"
+    ]
+}

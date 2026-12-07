@@ -1,0 +1,19 @@
+[PASS] response ACCEPTED
+[PASS] response ACCEPTED_WITH_ERRORS
+[PASS] response REJECTED
+[PASS] three certified pre-send failures exhaust budget and keep per-attempt ledger
+[PASS] untyped failure cannot trigger blind resend
+[PASS] technical integrity query failure is not payload corruption
+[PASS] tampered queue is quarantined before transport
+[PASS] obsolete claim cannot pass pre-send ownership check
+[PASS] alert failure rolls back rejected response, incident and journal together
+[PASS] same terminal response produces one incident, journal entry and pending alert
+[PASS] reconciliation preserves rejected response without sending again
+[PASS] accepted warning creates an alert without changing the remote acceptance
+[PASS] dead letter head blocks later invoices in the fiscal chain
+[PASS] stale processing becomes review, clears claim and marks attempt uncertain
+[PASS] SOAP preflight errors explicitly certify that no request was sent
+[PASS] serial worker delivers a certified UC031 correction without changing the rejected predecessor
+[PASS] serial worker preserves global HOLD even with a legitimate terminal certificate
+[PASS] missing terminal audit schema fails closed without claiming or sending
+18 cases, 0 failures (SQLite compatibility; no MySQL/network qualification)

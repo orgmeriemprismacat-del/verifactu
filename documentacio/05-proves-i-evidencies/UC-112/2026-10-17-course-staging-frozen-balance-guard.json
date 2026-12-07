@@ -1,0 +1,65 @@
+{
+  "schema": "prisma.uc112.pre_tpv_stage_balance.v1",
+  "date": "2026-10-17",
+  "repo": "orgmeriemprismacat-del/verifactu",
+  "main_sha": "c0f89f37e07c8784fd18b080a992276b56eab98a",
+  "branch": "audit/uc112-postmerge-snapshot-closure-20261017",
+  "source": {
+    "path": "sif/src/Service/CoursePaymentCommercialStager.php",
+    "main_blob": "a0ab69ce8be17fd3a87f80b97d6f305ed43366c8",
+    "candidate_blob": "52bdb95713075d6c8bd47417d2bc8d328b2248eb",
+    "extracted_guard_with_money_parser": {
+      "length_ascii_bytes": 1058,
+      "fnv1a32": "68220fe0",
+      "local_mirror_matches_remote_bytes": true
+    },
+    "relative_guard_location": "after exact money() normalization and before any commercial_operations lookup / INSERT"
+  },
+  "local_php": {
+    "php_version": "8.4.24",
+    "executed": "isolated byte-identical guard-method fragment plus equivalent decimal/string parser; NOT complete stager class",
+    "lint": "PASS",
+    "named_cases": {
+      "passed": 9,
+      "failed": 0
+    },
+    "cent_matrix": {
+      "paid_before_cents_range": [
+        0,
+        100
+      ],
+      "receipt_cents_range": [
+        1,
+        100
+      ],
+      "pairs": 10100,
+      "passed": 10100,
+      "failed": 0
+    },
+    "database_calls": 0,
+    "notes": "Synthetic inputs; 9 cases include malformed monetary text, negative paid_before, exact partials, zero balance and oversubscription. This is method-fragment execution, not the GitHub-published full-class runner."
+  },
+  "remote_source_checks": {
+    "files_checked": 9,
+    "contracts_passed": 15,
+    "contracts_failed": 0,
+    "classification": "Static checks on exact GitHub source blobs (no checkout execution)"
+  },
+  "published_runner": {
+    "path": "sif/tests/run-uc112-course-staging-balance-no-db.php",
+    "blob": "1183221b41d0d8e6dcda026555efd3e48ec6952d",
+    "compiled_and_executed_on_full_checkout": false,
+    "wired_into": "sif/tests/run-uc112-selective-offline.php",
+    "total_offline_subprocesses_including_this": 28
+  },
+  "not_executed": [
+    "28-process PHP offline suite",
+    "full stager class+mock PDO regression in checkout",
+    "MySQL concurrent transactions",
+    "Redsys signed callbacks/bank reconciliation",
+    "invoice/AEAT/PDF/email",
+    "DEV/PRE/PROD",
+    "migrations/flags/deploy"
+  ],
+  "policy": "No merge, no environment mutation, no new fiscal/seat-reservation decision"
+}

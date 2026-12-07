@@ -1,0 +1,1321 @@
+[
+  {
+    "path": "sif/src/Aeat/AeatRecipientCountryCatalog.php",
+    "executed_blob": "9a52221e441f0cf5f36d7eec1af5ab4cbb5a2180",
+    "main_blob": "9a52221e441f0cf5f36d7eec1af5ab4cbb5a2180",
+    "owners": [
+      880,
+      1296,
+      1322,
+      1333
+    ],
+    "same_as_main": true,
+    "owner_pr": null,
+    "source_kind": "main159"
+  },
+  {
+    "path": "sif/src/Aeat/FiscalMapper.php",
+    "executed_blob": "bbed967d1d79c8f3505d347ff76003a1c5c2c558",
+    "main_blob": "bbed967d1d79c8f3505d347ff76003a1c5c2c558",
+    "owners": [
+      1296,
+      1322,
+      1333
+    ],
+    "same_as_main": true,
+    "owner_pr": null,
+    "source_kind": "main159"
+  },
+  {
+    "path": "sif/src/Aeat/FiscalSnapshotFactory.php",
+    "executed_blob": "28fd61aab304e9d01e9e3276759ccc0abaf6da0d",
+    "main_blob": "28fd61aab304e9d01e9e3276759ccc0abaf6da0d",
+    "owners": [
+      1296,
+      1322,
+      1333
+    ],
+    "same_as_main": true,
+    "owner_pr": null,
+    "source_kind": "main159"
+  },
+  {
+    "path": "sif/src/Aeat/RecordFactory.php",
+    "executed_blob": "117624bf4614d40a2feecc786317d62bff22ffb4",
+    "main_blob": "117624bf4614d40a2feecc786317d62bff22ffb4",
+    "owners": [
+      880,
+      1296,
+      1322,
+      1333
+    ],
+    "same_as_main": true,
+    "owner_pr": null,
+    "source_kind": "main159"
+  },
+  {
+    "path": "sif/src/Aeat/RecordHash.php",
+    "executed_blob": "234a557dbf571bfd2d79287bd3c22bbf78561a18",
+    "main_blob": "234a557dbf571bfd2d79287bd3c22bbf78561a18",
+    "owners": [
+      880,
+      1296,
+      1322,
+      1333
+    ],
+    "same_as_main": true,
+    "owner_pr": null,
+    "source_kind": "main159"
+  },
+  {
+    "path": "sif/src/Aeat/RegistrationSnapshot.php",
+    "executed_blob": "add111be29912d637bf6a1350acb7d26f799d164",
+    "main_blob": "add111be29912d637bf6a1350acb7d26f799d164",
+    "owners": [
+      1296,
+      1322,
+      1333
+    ],
+    "same_as_main": true,
+    "owner_pr": null,
+    "source_kind": "main159"
+  },
+  {
+    "path": "sif/src/Aeat/SchemaManifest.php",
+    "executed_blob": "e8a96f465827c5a8ae1cef1ed15a88cb9afde76f",
+    "main_blob": "e8a96f465827c5a8ae1cef1ed15a88cb9afde76f",
+    "owners": [
+      880,
+      1296,
+      1322,
+      1333
+    ],
+    "same_as_main": true,
+    "owner_pr": null,
+    "source_kind": "main159"
+  },
+  {
+    "path": "sif/src/Aeat/XmlCodec.php",
+    "executed_blob": "098def05cd90f0b1446a5603b42fba219f82fbbd",
+    "main_blob": "098def05cd90f0b1446a5603b42fba219f82fbbd",
+    "owners": [
+      880,
+      1296,
+      1322,
+      1333
+    ],
+    "same_as_main": true,
+    "owner_pr": null,
+    "source_kind": "main159"
+  },
+  {
+    "path": "sif/src/Contract/DocumentStorageWriterInterface.php",
+    "executed_blob": "5d53464cfcae727a206ca43d3c9108b96418e17e",
+    "main_blob": "5d53464cfcae727a206ca43d3c9108b96418e17e",
+    "owners": [
+      880,
+      1296,
+      1322,
+      1333
+    ],
+    "same_as_main": true,
+    "owner_pr": null,
+    "source_kind": "main159"
+  },
+  {
+    "path": "sif/src/Contract/FiscalCorrectionCaseExecutorInterface.php",
+    "executed_blob": "e8ca7bbb8e9500bdedb62f196a2d334f7e5ede54",
+    "main_blob": "e8ca7bbb8e9500bdedb62f196a2d334f7e5ede54",
+    "owners": [],
+    "same_as_main": true,
+    "owner_pr": null,
+    "source_kind": "main159"
+  },
+  {
+    "path": "sif/src/Contract/FiscalCorrectionCaseSourceInterface.php",
+    "executed_blob": "68fe81eb1ae56142a6a2ade89383b70a7caf3572",
+    "main_blob": "68fe81eb1ae56142a6a2ade89383b70a7caf3572",
+    "owners": [],
+    "same_as_main": true,
+    "owner_pr": null,
+    "source_kind": "main159"
+  },
+  {
+    "path": "sif/src/Contract/FiscalCorrectionCaseStoreInterface.php",
+    "executed_blob": "70a188788e9bb710279eec8c701fb2d72af1c175",
+    "main_blob": "70a188788e9bb710279eec8c701fb2d72af1c175",
+    "owners": [],
+    "same_as_main": true,
+    "owner_pr": null,
+    "source_kind": "main159"
+  },
+  {
+    "path": "sif/src/Contract/FiscalDocumentRendererInterface.php",
+    "executed_blob": "6570a486a5baa73b5f3cbf7fdab38e56318d207d",
+    "main_blob": "6570a486a5baa73b5f3cbf7fdab38e56318d207d",
+    "owners": [
+      880,
+      1296,
+      1322,
+      1333
+    ],
+    "same_as_main": true,
+    "owner_pr": null,
+    "source_kind": "main159"
+  },
+  {
+    "path": "sif/src/Contract/InvoiceVisibilityPolicyInterface.php",
+    "executed_blob": "69ea0a2978feab19974e69612c238c2d4c5209b8",
+    "main_blob": "69ea0a2978feab19974e69612c238c2d4c5209b8",
+    "owners": [
+      880,
+      1296,
+      1322,
+      1333
+    ],
+    "same_as_main": true,
+    "owner_pr": null,
+    "source_kind": "main159"
+  },
+  {
+    "path": "sif/src/Contract/PayloadIdempotencyValidatorInterface.php",
+    "executed_blob": "68412d61dc0ca9976fcfd825e4cb4067ccd0bc9a",
+    "main_blob": "68412d61dc0ca9976fcfd825e4cb4067ccd0bc9a",
+    "owners": [
+      880,
+      1296,
+      1322,
+      1333
+    ],
+    "same_as_main": true,
+    "owner_pr": null,
+    "source_kind": "main159"
+  },
+  {
+    "path": "sif/src/Contract/PdfEngineInterface.php",
+    "executed_blob": "bc68e42053e72109931e600aa3c1339f9de4e783",
+    "main_blob": "bc68e42053e72109931e600aa3c1339f9de4e783",
+    "owners": [
+      880,
+      1296,
+      1322,
+      1333
+    ],
+    "same_as_main": true,
+    "owner_pr": null,
+    "source_kind": "main159"
+  },
+  {
+    "path": "sif/src/Contract/PdfQrReadbackVerifierInterface.php",
+    "executed_blob": "eb2422bf18f135046f60f22808f26307d734e574",
+    "main_blob": "eb2422bf18f135046f60f22808f26307d734e574",
+    "owners": [
+      880,
+      1296,
+      1322,
+      1333
+    ],
+    "same_as_main": true,
+    "owner_pr": null,
+    "source_kind": "main159"
+  },
+  {
+    "path": "sif/src/Contract/QrCodePayloadDecoderInterface.php",
+    "executed_blob": "dcaee23fbc3d0c3865b50df31c5083be2cad48b5",
+    "main_blob": "dcaee23fbc3d0c3865b50df31c5083be2cad48b5",
+    "owners": [
+      880,
+      1296,
+      1322,
+      1333
+    ],
+    "same_as_main": true,
+    "owner_pr": null,
+    "source_kind": "main159"
+  },
+  {
+    "path": "sif/src/Contract/QrCodePngEncoderInterface.php",
+    "executed_blob": "aeda965a249daad5b88d9d379087052ca23abb0b",
+    "main_blob": "aeda965a249daad5b88d9d379087052ca23abb0b",
+    "owners": [
+      880,
+      1296,
+      1322,
+      1333
+    ],
+    "same_as_main": true,
+    "owner_pr": null,
+    "source_kind": "main159"
+  },
+  {
+    "path": "sif/src/Database/TransactionRunner.php",
+    "executed_blob": "2d34fbabf9b24c6cebcfb1a848f6b05644347da9",
+    "main_blob": "2d34fbabf9b24c6cebcfb1a848f6b05644347da9",
+    "owners": [],
+    "same_as_main": true,
+    "owner_pr": null,
+    "source_kind": "main159"
+  },
+  {
+    "path": "sif/src/Domain/DecimalAmount.php",
+    "executed_blob": "1cc97a4125df109da1f73664fc5b4e9bc3f22dd9",
+    "main_blob": "1cc97a4125df109da1f73664fc5b4e9bc3f22dd9",
+    "owners": [
+      880,
+      1296,
+      1322,
+      1333
+    ],
+    "same_as_main": true,
+    "owner_pr": null,
+    "source_kind": "main159"
+  },
+  {
+    "path": "sif/src/Domain/HashCalculator.php",
+    "executed_blob": "da961c77daca03a625e0cc70aa05241b5685df08",
+    "main_blob": "da961c77daca03a625e0cc70aa05241b5685df08",
+    "owners": [
+      880,
+      1296,
+      1322,
+      1333
+    ],
+    "same_as_main": true,
+    "owner_pr": null,
+    "source_kind": "main159"
+  },
+  {
+    "path": "sif/src/Domain/PaymentStatusCalculator.php",
+    "executed_blob": "2bd641d8d7e251a1f8e4bc916786293b07b1e53c",
+    "main_blob": "2bd641d8d7e251a1f8e4bc916786293b07b1e53c",
+    "owners": [
+      880,
+      1296,
+      1322,
+      1333
+    ],
+    "same_as_main": true,
+    "owner_pr": null,
+    "source_kind": "main159"
+  },
+  {
+    "path": "sif/src/Domain/UuidGenerator.php",
+    "executed_blob": "7576a02193023ac92b6385964a7a40986fac3d23",
+    "main_blob": "7576a02193023ac92b6385964a7a40986fac3d23",
+    "owners": [
+      880,
+      1296,
+      1322,
+      1333
+    ],
+    "same_as_main": true,
+    "owner_pr": null,
+    "source_kind": "main159"
+  },
+  {
+    "path": "sif/src/Exception/SifException.php",
+    "executed_blob": "666b776e462322f5112b52908a178e9a026cc979",
+    "main_blob": "666b776e462322f5112b52908a178e9a026cc979",
+    "owners": [
+      880,
+      1296,
+      1322,
+      1333
+    ],
+    "same_as_main": true,
+    "owner_pr": null,
+    "source_kind": "main159"
+  },
+  {
+    "path": "sif/src/Repository/CommercialOperationRepository.php",
+    "executed_blob": "1c7ad52f058f7bf67820e6151ef3b8bc16e57928",
+    "main_blob": "1c7ad52f058f7bf67820e6151ef3b8bc16e57928",
+    "owners": [],
+    "same_as_main": true,
+    "owner_pr": null,
+    "source_kind": "main159"
+  },
+  {
+    "path": "sif/src/Repository/DocumentJobRepository.php",
+    "executed_blob": "315c94c9b6dca04d276b0fba1eebb4ef790d7052",
+    "main_blob": "315c94c9b6dca04d276b0fba1eebb4ef790d7052",
+    "owners": [
+      1296,
+      1322,
+      1333
+    ],
+    "same_as_main": true,
+    "owner_pr": null,
+    "source_kind": "main159"
+  },
+  {
+    "path": "sif/src/Repository/EnrollmentPaymentFlowLockRepository.php",
+    "executed_blob": "dffc0783e25a5ee4993df2a598a2cb2f2e89639c",
+    "main_blob": "dffc0783e25a5ee4993df2a598a2cb2f2e89639c",
+    "owners": [],
+    "same_as_main": true,
+    "owner_pr": null,
+    "source_kind": "main159"
+  },
+  {
+    "path": "sif/src/Repository/FiscalCorrectionCaseRepository.php",
+    "executed_blob": "1d2b1e812ad01c65c695446f5ae971396bcb07e5",
+    "main_blob": "1d2b1e812ad01c65c695446f5ae971396bcb07e5",
+    "owners": [],
+    "same_as_main": true,
+    "owner_pr": null,
+    "source_kind": "main159"
+  },
+  {
+    "path": "sif/src/Repository/FiscalCorrectionDecisionRepository.php",
+    "executed_blob": "13ec3287b613e59f77fb8395cf9188f855958797",
+    "main_blob": "13ec3287b613e59f77fb8395cf9188f855958797",
+    "owners": [
+      880,
+      1296,
+      1322,
+      1333
+    ],
+    "same_as_main": true,
+    "owner_pr": null,
+    "source_kind": "main159"
+  },
+  {
+    "path": "sif/src/Repository/FiscalQueueRepository.php",
+    "executed_blob": "995896ee1227bfbaf0d69a8090b9a2e526809d04",
+    "main_blob": "995896ee1227bfbaf0d69a8090b9a2e526809d04",
+    "owners": [],
+    "same_as_main": true,
+    "owner_pr": null,
+    "source_kind": "main159"
+  },
+  {
+    "path": "sif/src/Repository/FiscalRecordRepository.php",
+    "executed_blob": "82226be9ad5bda80569b7d5ff87ea62c87b087ba",
+    "main_blob": "82226be9ad5bda80569b7d5ff87ea62c87b087ba",
+    "owners": [],
+    "same_as_main": true,
+    "owner_pr": null,
+    "source_kind": "main159"
+  },
+  {
+    "path": "sif/src/Repository/FiscalSequenceRepository.php",
+    "executed_blob": "ee1520a1df3ce62baf1869801ddbe6407d649f5a",
+    "main_blob": "ee1520a1df3ce62baf1869801ddbe6407d649f5a",
+    "owners": [
+      880,
+      1296,
+      1322,
+      1333
+    ],
+    "same_as_main": true,
+    "owner_pr": null,
+    "source_kind": "main159"
+  },
+  {
+    "path": "sif/src/Repository/FiscalSubsanationSourceRepository.php",
+    "executed_blob": "cbab313392c06825fc47c07f6592f746ec50c2e6",
+    "main_blob": "cbab313392c06825fc47c07f6592f746ec50c2e6",
+    "owners": [],
+    "same_as_main": true,
+    "owner_pr": null,
+    "source_kind": "main159"
+  },
+  {
+    "path": "sif/src/Repository/InvoiceBeforePaymentCoverageRepository.php",
+    "executed_blob": "fd530d7a0d6fbf72572cdd23ee87e4f3d96f83cd",
+    "main_blob": "fd530d7a0d6fbf72572cdd23ee87e4f3d96f83cd",
+    "owners": [
+      880,
+      1296,
+      1322,
+      1333
+    ],
+    "same_as_main": true,
+    "owner_pr": null,
+    "source_kind": "main159"
+  },
+  {
+    "path": "sif/src/Repository/InvoiceBeforePaymentRedsysGuardRepository.php",
+    "executed_blob": "f146497485dd2aec17dd95b17f15433206513078",
+    "main_blob": "f146497485dd2aec17dd95b17f15433206513078",
+    "owners": [
+      880,
+      1296,
+      1322,
+      1333
+    ],
+    "same_as_main": true,
+    "owner_pr": null,
+    "source_kind": "main159"
+  },
+  {
+    "path": "sif/src/Repository/InvoiceReadRepository.php",
+    "executed_blob": "f6760847ad4fbcb918afe56bae35c1cf2f7c91e1",
+    "main_blob": "f6760847ad4fbcb918afe56bae35c1cf2f7c91e1",
+    "owners": [
+      880,
+      1296,
+      1322,
+      1333
+    ],
+    "same_as_main": true,
+    "owner_pr": null,
+    "source_kind": "main159"
+  },
+  {
+    "path": "sif/src/Repository/InvoiceRepository.php",
+    "executed_blob": "a88943b9ffc0cbd54ead7edac2a904b9530f4558",
+    "main_blob": "a88943b9ffc0cbd54ead7edac2a904b9530f4558",
+    "owners": [],
+    "same_as_main": true,
+    "owner_pr": null,
+    "source_kind": "main159"
+  },
+  {
+    "path": "sif/src/Repository/ManualPaymentInvoiceRepository.php",
+    "executed_blob": "d3a408682a7c84d07ba2f562c77666382f6200c1",
+    "main_blob": "d3a408682a7c84d07ba2f562c77666382f6200c1",
+    "owners": [
+      880,
+      1296,
+      1322,
+      1333
+    ],
+    "same_as_main": true,
+    "owner_pr": null,
+    "source_kind": "main159"
+  },
+  {
+    "path": "sif/src/Repository/OperationLineInvoiceLinkRepository.php",
+    "executed_blob": "a26f0e243ee7c55b85a55cdf91ec99645018704c",
+    "main_blob": "a26f0e243ee7c55b85a55cdf91ec99645018704c",
+    "owners": [
+      880,
+      1296,
+      1322,
+      1333
+    ],
+    "same_as_main": true,
+    "owner_pr": null,
+    "source_kind": "main159"
+  },
+  {
+    "path": "sif/src/Repository/OperationalEventRepository.php",
+    "executed_blob": "8765f00bce674af634fafb5d736d0d418094dbe9",
+    "main_blob": "8765f00bce674af634fafb5d736d0d418094dbe9",
+    "owners": [],
+    "same_as_main": true,
+    "owner_pr": null,
+    "source_kind": "main159"
+  },
+  {
+    "path": "sif/src/Repository/PaymentRepository.php",
+    "executed_blob": "81db57f2d41bb686f53be424ef4abf3a90041396",
+    "main_blob": "81db57f2d41bb686f53be424ef4abf3a90041396",
+    "owners": [],
+    "same_as_main": true,
+    "owner_pr": null,
+    "source_kind": "main159"
+  },
+  {
+    "path": "sif/src/Repository/RectificationRepository.php",
+    "executed_blob": "cfde6630d028dbc3f78f826f9f94f1198c04ab39",
+    "main_blob": "cfde6630d028dbc3f78f826f9f94f1198c04ab39",
+    "owners": [
+      880,
+      1296,
+      1322,
+      1333
+    ],
+    "same_as_main": true,
+    "owner_pr": null,
+    "source_kind": "main159"
+  },
+  {
+    "path": "sif/src/Repository/SifAuditEventRepository.php",
+    "executed_blob": "413ec87fa534d139ed7a7ad024f9032e510c7ba2",
+    "main_blob": "413ec87fa534d139ed7a7ad024f9032e510c7ba2",
+    "owners": [
+      880,
+      1296,
+      1322,
+      1333
+    ],
+    "same_as_main": true,
+    "owner_pr": null,
+    "source_kind": "main159"
+  },
+  {
+    "path": "sif/src/Service/AeatInvoiceQrUrlBuilder.php",
+    "executed_blob": "8c083352284616eb8eccafa94b8f2e8113f656cf",
+    "main_blob": "8c083352284616eb8eccafa94b8f2e8113f656cf",
+    "owners": [
+      880,
+      1296,
+      1322,
+      1333
+    ],
+    "same_as_main": true,
+    "owner_pr": null,
+    "source_kind": "main159"
+  },
+  {
+    "path": "sif/src/Service/AeatRectificationMapper.php",
+    "executed_blob": "75fd36a21bdfb094ca41f65d022957577e24bd40",
+    "main_blob": "75fd36a21bdfb094ca41f65d022957577e24bd40",
+    "owners": [
+      880,
+      1296,
+      1322,
+      1333
+    ],
+    "same_as_main": true,
+    "owner_pr": null,
+    "source_kind": "main159"
+  },
+  {
+    "path": "sif/src/Service/FiscalCancellationExecutionEvidence.php",
+    "executed_blob": "19989c92d7a18539b672e5f2bcd79f64d7b356ce",
+    "main_blob": "19989c92d7a18539b672e5f2bcd79f64d7b356ce",
+    "owners": [],
+    "same_as_main": true,
+    "owner_pr": null,
+    "source_kind": "main159"
+  },
+  {
+    "path": "sif/src/Service/FiscalCorrectionApprovalService.php",
+    "executed_blob": "75e25462aba9b5eb527b950d04ecf92426f75f10",
+    "main_blob": "97f5759ac5855f0e3e2da07975ca79ab734558c1",
+    "owners": [
+      1296
+    ],
+    "same_as_main": false,
+    "owner_pr": 1296,
+    "source_kind": "owner_delta_reconciled_if_needed"
+  },
+  {
+    "path": "sif/src/Service/FiscalCorrectionCaseExecutor.php",
+    "executed_blob": "861cd1e1778ab8b2438f126059d083dc73637cd7",
+    "main_blob": "f97b7d6ccdaedaa9a2c791e05d3e3faea6565c5e",
+    "owners": [],
+    "same_as_main": false,
+    "owner_pr": 1296,
+    "source_kind": "owner_delta_reconciled_if_needed"
+  },
+  {
+    "path": "sif/src/Service/FiscalCorrectionCaseNoEffectVerifier.php",
+    "executed_blob": "8e13431ea5077b6255829db945680d19eb8e0265",
+    "main_blob": "8e13431ea5077b6255829db945680d19eb8e0265",
+    "owners": [],
+    "same_as_main": true,
+    "owner_pr": null,
+    "source_kind": "main159"
+  },
+  {
+    "path": "sif/src/Service/FiscalCorrectionCaseRuntime.php",
+    "executed_blob": "2e604a2b139df318c2469dff71728b687dd40c05",
+    "main_blob": "2e604a2b139df318c2469dff71728b687dd40c05",
+    "owners": [],
+    "same_as_main": true,
+    "owner_pr": null,
+    "source_kind": "main159"
+  },
+  {
+    "path": "sif/src/Service/FiscalCorrectionCaseService.php",
+    "executed_blob": "d9ac5aa7c14672705edf88c4bd4a3e101a5cbb49",
+    "main_blob": "d9ac5aa7c14672705edf88c4bd4a3e101a5cbb49",
+    "owners": [],
+    "same_as_main": true,
+    "owner_pr": null,
+    "source_kind": "main159"
+  },
+  {
+    "path": "sif/src/Service/FiscalCorrectionCaseSource.php",
+    "executed_blob": "3bf0b6ddc73e58d792ca929a63e88b7def5c7bbb",
+    "main_blob": "ace3df61805bec4577deb6071cc2adb9492d51f7",
+    "owners": [],
+    "same_as_main": false,
+    "owner_pr": 1296,
+    "source_kind": "owner_delta_reconciled_if_needed"
+  },
+  {
+    "path": "sif/src/Service/FiscalCorrectionClassifier.php",
+    "executed_blob": "8d9cda237e88a76a60534e3c06c0ead1fb371f5f",
+    "main_blob": "5fbde4bd453065d7f87b849cc4dfa44708c08752",
+    "owners": [],
+    "same_as_main": false,
+    "owner_pr": 1296,
+    "source_kind": "owner_delta_reconciled_if_needed"
+  },
+  {
+    "path": "sif/src/Service/FiscalCorrectionDecisionGuard.php",
+    "executed_blob": "eb0a8d4bcd903fd083ee40d2448e52e4b661eef2",
+    "main_blob": "eb0a8d4bcd903fd083ee40d2448e52e4b661eef2",
+    "owners": [
+      880,
+      1296,
+      1322,
+      1333
+    ],
+    "same_as_main": true,
+    "owner_pr": null,
+    "source_kind": "main159"
+  },
+  {
+    "path": "sif/src/Service/FiscalCorrectionDecisionResolver.php",
+    "executed_blob": "31256756865cbff56d00ce1c27e368308518b781",
+    "main_blob": "31256756865cbff56d00ce1c27e368308518b781",
+    "owners": [
+      880,
+      1296,
+      1322,
+      1333
+    ],
+    "same_as_main": true,
+    "owner_pr": null,
+    "source_kind": "main159"
+  },
+  {
+    "path": "sif/src/Service/FiscalCorrectionPolicyVersionGuard.php",
+    "executed_blob": "5adb8a5bd0b0fd8df9570744910261e6c40bee54",
+    "main_blob": "5adb8a5bd0b0fd8df9570744910261e6c40bee54",
+    "owners": [
+      1296
+    ],
+    "same_as_main": true,
+    "owner_pr": null,
+    "source_kind": "main159"
+  },
+  {
+    "path": "sif/src/Service/FiscalCorrectionSourceFingerprint.php",
+    "executed_blob": "7abf37ab3b6c38e56efd99a9b579d970388dbd44",
+    "main_blob": "7abf37ab3b6c38e56efd99a9b579d970388dbd44",
+    "owners": [
+      880,
+      1296,
+      1322,
+      1333
+    ],
+    "same_as_main": true,
+    "owner_pr": null,
+    "source_kind": "main159"
+  },
+  {
+    "path": "sif/src/Service/FiscalCorrectionSourceGuard.php",
+    "executed_blob": "24df774570dd05f78227ee933fb13df90d284450",
+    "main_blob": "24df774570dd05f78227ee933fb13df90d284450",
+    "owners": [
+      880,
+      1296,
+      1322,
+      1333
+    ],
+    "same_as_main": true,
+    "owner_pr": null,
+    "source_kind": "main159"
+  },
+  {
+    "path": "sif/src/Service/FiscalNoEffectApprovalPolicy.php",
+    "executed_blob": "05f26bef3c54f19061de5d9a4209726292927eae",
+    "main_blob": "05f26bef3c54f19061de5d9a4209726292927eae",
+    "owners": [],
+    "same_as_main": true,
+    "owner_pr": null,
+    "source_kind": "main159"
+  },
+  {
+    "path": "sif/src/Service/FiscalNoEffectApprovalService.php",
+    "executed_blob": "2f2eab15d24eae0dd5b7c181a57f39a62887f3db",
+    "main_blob": "2f2eab15d24eae0dd5b7c181a57f39a62887f3db",
+    "owners": [],
+    "same_as_main": true,
+    "owner_pr": null,
+    "source_kind": "main159"
+  },
+  {
+    "path": "sif/src/Service/FiscalNoEffectSourceEvidenceGuard.php",
+    "executed_blob": "a9d9aa9a1539e815911c8b1cd5565b15c1f9f78f",
+    "main_blob": "a9d9aa9a1539e815911c8b1cd5565b15c1f9f78f",
+    "owners": [],
+    "same_as_main": true,
+    "owner_pr": null,
+    "source_kind": "main159"
+  },
+  {
+    "path": "sif/src/Service/FiscalNoEffectSourceUnavailableVerifier.php",
+    "executed_blob": "b7ba6737d5592cff943b60edc6ea3e39190a031e",
+    "main_blob": "b7ba6737d5592cff943b60edc6ea3e39190a031e",
+    "owners": [],
+    "same_as_main": true,
+    "owner_pr": null,
+    "source_kind": "main159"
+  },
+  {
+    "path": "sif/src/Service/FiscalNoEffectSourceVerifier.php",
+    "executed_blob": "804171b50741110a9612723b930883d01d5bef62",
+    "main_blob": "804171b50741110a9612723b930883d01d5bef62",
+    "owners": [],
+    "same_as_main": true,
+    "owner_pr": null,
+    "source_kind": "main159"
+  },
+  {
+    "path": "sif/src/Service/FiscalRecipientIdentificationBoundary.php",
+    "executed_blob": "18baaabd999c65a31ad5f10d9cb248bd982a3b3b",
+    "main_blob": "18baaabd999c65a31ad5f10d9cb248bd982a3b3b",
+    "owners": [
+      880,
+      1296,
+      1322,
+      1333
+    ],
+    "same_as_main": true,
+    "owner_pr": null,
+    "source_kind": "main159"
+  },
+  {
+    "path": "sif/src/Service/FiscalRecordExecutionObserver.php",
+    "executed_blob": "25f988d42af7d607e37c51276b1a202c068b6b3a",
+    "main_blob": "25f988d42af7d607e37c51276b1a202c068b6b3a",
+    "owners": [],
+    "same_as_main": true,
+    "owner_pr": null,
+    "source_kind": "main159"
+  },
+  {
+    "path": "sif/src/Service/FiscalRecordLegacyCliWriteGate.php",
+    "executed_blob": "5bb174394d48e646ddf42e5cf4828fbe3d29d385",
+    "main_blob": "5bb174394d48e646ddf42e5cf4828fbe3d29d385",
+    "owners": [],
+    "same_as_main": true,
+    "owner_pr": null,
+    "source_kind": "main159"
+  },
+  {
+    "path": "sif/src/Service/FiscalRecordLegacyTestAuthorization.php",
+    "executed_blob": "c4f057fc581a1083da45a931ae46d39d442d3e94",
+    "main_blob": "c4f057fc581a1083da45a931ae46d39d442d3e94",
+    "owners": [],
+    "same_as_main": true,
+    "owner_pr": null,
+    "source_kind": "main159"
+  },
+  {
+    "path": "sif/src/Service/FiscalRecordPayloadBuilder.php",
+    "executed_blob": "341c9428fdbc64b33f900b5d7729001bd98cc8fd",
+    "main_blob": "341c9428fdbc64b33f900b5d7729001bd98cc8fd",
+    "owners": [],
+    "same_as_main": true,
+    "owner_pr": null,
+    "source_kind": "main159"
+  },
+  {
+    "path": "sif/src/Service/FiscalRecordService.php",
+    "executed_blob": "a65d03c2c370e36878e02fdeb03a25eafdbeda4f",
+    "main_blob": "a65d03c2c370e36878e02fdeb03a25eafdbeda4f",
+    "owners": [],
+    "same_as_main": true,
+    "owner_pr": null,
+    "source_kind": "main159"
+  },
+  {
+    "path": "sif/src/Service/FiscalRecordTransitionValidator.php",
+    "executed_blob": "0bdc8d27b4d26e996cc02ade63bab3dd2d610217",
+    "main_blob": "0bdc8d27b4d26e996cc02ade63bab3dd2d610217",
+    "owners": [],
+    "same_as_main": true,
+    "owner_pr": null,
+    "source_kind": "main159"
+  },
+  {
+    "path": "sif/src/Service/FiscalRecordUc074AeatOriginGuard.php",
+    "executed_blob": "fcd0421f80497dd361fd2a6b1743ff899a7f0ac3",
+    "main_blob": "fcd0421f80497dd361fd2a6b1743ff899a7f0ac3",
+    "owners": [],
+    "same_as_main": true,
+    "owner_pr": null,
+    "source_kind": "main159"
+  },
+  {
+    "path": "sif/src/Service/FiscalRecordUc074ApprovalService.php",
+    "executed_blob": "3a50e966a4f75050687bbd391efd59aaf2de2591",
+    "main_blob": "3a50e966a4f75050687bbd391efd59aaf2de2591",
+    "owners": [],
+    "same_as_main": true,
+    "owner_pr": null,
+    "source_kind": "main159"
+  },
+  {
+    "path": "sif/src/Service/FiscalRecordUc074EvidenceGuard.php",
+    "executed_blob": "fe225766e27d65ca049a0634f3ae0307f65a3d85",
+    "main_blob": "fe225766e27d65ca049a0634f3ae0307f65a3d85",
+    "owners": [],
+    "same_as_main": true,
+    "owner_pr": null,
+    "source_kind": "main159"
+  },
+  {
+    "path": "sif/src/Service/FiscalRecordUc074Fingerprint.php",
+    "executed_blob": "164732ebcbb0b9ecfc8a368dd7f67fed72e10661",
+    "main_blob": "164732ebcbb0b9ecfc8a368dd7f67fed72e10661",
+    "owners": [],
+    "same_as_main": true,
+    "owner_pr": null,
+    "source_kind": "main159"
+  },
+  {
+    "path": "sif/src/Service/FiscalRecordUc074SubsanationSourceVerifier.php",
+    "executed_blob": "0b3ab4823fa8f7011f6d0145c1e5837cf01b9285",
+    "main_blob": "0b3ab4823fa8f7011f6d0145c1e5837cf01b9285",
+    "owners": [],
+    "same_as_main": true,
+    "owner_pr": null,
+    "source_kind": "main159"
+  },
+  {
+    "path": "sif/src/Service/FiscalRecordUc075CancellationOrigin.php",
+    "executed_blob": "93fcdf8cc315edfa7e421b9be1bb4c30f7da4054",
+    "main_blob": "93fcdf8cc315edfa7e421b9be1bb4c30f7da4054",
+    "owners": [],
+    "same_as_main": true,
+    "owner_pr": null,
+    "source_kind": "main159"
+  },
+  {
+    "path": "sif/src/Service/FiscalRecordUc075ExecutionContext.php",
+    "executed_blob": "76ff27d7d3025154a6d719ff9c126e92570b89b2",
+    "main_blob": "76ff27d7d3025154a6d719ff9c126e92570b89b2",
+    "owners": [],
+    "same_as_main": true,
+    "owner_pr": null,
+    "source_kind": "main159"
+  },
+  {
+    "path": "sif/src/Service/FiscalRectificationTypeCompatibility.php",
+    "executed_blob": "10b87d318df76f9c346484c1870edd0dc2b287e6",
+    "main_blob": "10b87d318df76f9c346484c1870edd0dc2b287e6",
+    "owners": [
+      880,
+      1296,
+      1322,
+      1333
+    ],
+    "same_as_main": true,
+    "owner_pr": null,
+    "source_kind": "main159"
+  },
+  {
+    "path": "sif/src/Service/FiscalSubsanationExecutionAudit.php",
+    "executed_blob": "3ca925fb403916d11fd244d8b0ac811b3e784551",
+    "main_blob": "3ca925fb403916d11fd244d8b0ac811b3e784551",
+    "owners": [],
+    "same_as_main": true,
+    "owner_pr": null,
+    "source_kind": "main159"
+  },
+  {
+    "path": "sif/src/Service/FiscalSubsanationFrozenInvoiceSource.php",
+    "executed_blob": "dcae4ebe2437ad7a493b21abdb4c22ac9d3db6e9",
+    "main_blob": "dcae4ebe2437ad7a493b21abdb4c22ac9d3db6e9",
+    "owners": [],
+    "same_as_main": true,
+    "owner_pr": null,
+    "source_kind": "main159"
+  },
+  {
+    "path": "sif/src/Service/FiscalTextXmlGuard.php",
+    "executed_blob": "e909bb94bb1af4f41c6726bfd42cf699ac527ef8",
+    "main_blob": "e909bb94bb1af4f41c6726bfd42cf699ac527ef8",
+    "owners": [
+      1296,
+      1322,
+      1333
+    ],
+    "same_as_main": true,
+    "owner_pr": null,
+    "source_kind": "main159"
+  },
+  {
+    "path": "sif/src/Service/FiscalYearResolver.php",
+    "executed_blob": "74970ea0cb520aefefc75c4e6d9ccca82ad98172",
+    "main_blob": "74970ea0cb520aefefc75c4e6d9ccca82ad98172",
+    "owners": [
+      880,
+      1296,
+      1322,
+      1333
+    ],
+    "same_as_main": true,
+    "owner_pr": null,
+    "source_kind": "main159"
+  },
+  {
+    "path": "sif/src/Service/InternalFiscalCorrectionScopeResolver.php",
+    "executed_blob": "ac0f7dbd1a5281ed16e09612e6833655e9946c76",
+    "main_blob": "ac0f7dbd1a5281ed16e09612e6833655e9946c76",
+    "owners": [
+      880,
+      1296,
+      1322,
+      1333
+    ],
+    "same_as_main": true,
+    "owner_pr": null,
+    "source_kind": "main159"
+  },
+  {
+    "path": "sif/src/Service/InternalFiscalNoEffectScopeResolver.php",
+    "executed_blob": "a1fefa1961d47a3382f6ee623554faec45d2c521",
+    "main_blob": "a1fefa1961d47a3382f6ee623554faec45d2c521",
+    "owners": [],
+    "same_as_main": true,
+    "owner_pr": null,
+    "source_kind": "main159"
+  },
+  {
+    "path": "sif/src/Service/InternalFiscalRecordApprovalScopeResolver.php",
+    "executed_blob": "d8b07e405c2aa0d384e3d0dbf1239b0ca1887dd9",
+    "main_blob": "d8b07e405c2aa0d384e3d0dbf1239b0ca1887dd9",
+    "owners": [],
+    "same_as_main": true,
+    "owner_pr": null,
+    "source_kind": "main159"
+  },
+  {
+    "path": "sif/src/Service/InternalFiscalRecordExecutionScopeResolver.php",
+    "executed_blob": "d330984ad48e5fad40d000dd09c651160cbbb9fb",
+    "main_blob": "d330984ad48e5fad40d000dd09c651160cbbb9fb",
+    "owners": [],
+    "same_as_main": true,
+    "owner_pr": null,
+    "source_kind": "main159"
+  },
+  {
+    "path": "sif/src/Service/InternalInvoiceIssueScopeResolver.php",
+    "executed_blob": "e004513caaf54a3dc49c11ce5d609d09e00471be",
+    "main_blob": "e004513caaf54a3dc49c11ce5d609d09e00471be",
+    "owners": [
+      880,
+      1296,
+      1322,
+      1333
+    ],
+    "same_as_main": true,
+    "owner_pr": null,
+    "source_kind": "main159"
+  },
+  {
+    "path": "sif/src/Service/InternalRectificationScopeResolver.php",
+    "executed_blob": "a7e6c49d93a2c419a83eb3abcfbc0fab19b08ab7",
+    "main_blob": "a7e6c49d93a2c419a83eb3abcfbc0fab19b08ab7",
+    "owners": [
+      880,
+      1296,
+      1322,
+      1333
+    ],
+    "same_as_main": true,
+    "owner_pr": null,
+    "source_kind": "main159"
+  },
+  {
+    "path": "sif/src/Service/InvoicePayloadValidator.php",
+    "executed_blob": "2cc4823726a9c9a2ef9df8c94c06f1cd80b81b83",
+    "main_blob": "2cc4823726a9c9a2ef9df8c94c06f1cd80b81b83",
+    "owners": [
+      1296,
+      1322,
+      1333
+    ],
+    "same_as_main": true,
+    "owner_pr": null,
+    "source_kind": "main159"
+  },
+  {
+    "path": "sif/src/Service/InvoiceQueryCriteriaValidator.php",
+    "executed_blob": "28fe1668e7d509004cddb8f370b818bfd08f4872",
+    "main_blob": "28fe1668e7d509004cddb8f370b818bfd08f4872",
+    "owners": [
+      880,
+      1296,
+      1322,
+      1333
+    ],
+    "same_as_main": true,
+    "owner_pr": null,
+    "source_kind": "main159"
+  },
+  {
+    "path": "sif/src/Service/InvoiceQueryService.php",
+    "executed_blob": "0d681c99857e864a2f65644c710461189232d31a",
+    "main_blob": "d260905a942764adc1ddcf0a99370053ccbdd8ed",
+    "owners": [
+      1296
+    ],
+    "same_as_main": false,
+    "owner_pr": 1296,
+    "source_kind": "owner_delta_reconciled_if_needed"
+  },
+  {
+    "path": "sif/src/Service/InvoiceService.php",
+    "executed_blob": "28b410a83b09e0bddacf4b2a550366ab43fd260f",
+    "main_blob": "28b410a83b09e0bddacf4b2a550366ab43fd260f",
+    "owners": [],
+    "same_as_main": true,
+    "owner_pr": null,
+    "source_kind": "main159"
+  },
+  {
+    "path": "sif/src/Service/ManualRectificationPayloadBuilder.php",
+    "executed_blob": "4d362803e3a07c6bf4c96b3bea9215f755df5d9b",
+    "main_blob": "f8e4ca27f4505986587ab8a4737076a78d2622fc",
+    "owners": [
+      880
+    ],
+    "same_as_main": false,
+    "owner_pr": 880,
+    "source_kind": "owner_delta_reconciled_if_needed"
+  },
+  {
+    "path": "sif/src/Service/ManualRectificationService.php",
+    "executed_blob": "f920994c7667b7fd1c650a4d71ba9a6f62ab080e",
+    "main_blob": "f920994c7667b7fd1c650a4d71ba9a6f62ab080e",
+    "owners": [
+      880,
+      1296,
+      1322,
+      1333
+    ],
+    "same_as_main": true,
+    "owner_pr": null,
+    "source_kind": "main159"
+  },
+  {
+    "path": "sif/src/Service/NormalizedRectificationLinesBuilder.php",
+    "executed_blob": "298408047dc77adcf35a8e394b4146cd4aa97160",
+    "main_blob": "298408047dc77adcf35a8e394b4146cd4aa97160",
+    "owners": [
+      880,
+      1296,
+      1322,
+      1333
+    ],
+    "same_as_main": true,
+    "owner_pr": null,
+    "source_kind": "main159"
+  },
+  {
+    "path": "sif/src/Service/PayloadIdempotencyValidator.php",
+    "executed_blob": "6d2403e986e3e9e552bab898b6eaa24a7e13d109",
+    "main_blob": "6d2403e986e3e9e552bab898b6eaa24a7e13d109",
+    "owners": [
+      880,
+      1296,
+      1322,
+      1333
+    ],
+    "same_as_main": true,
+    "owner_pr": null,
+    "source_kind": "main159"
+  },
+  {
+    "path": "sif/src/Service/PaymentPayloadValidator.php",
+    "executed_blob": "b27292b18847b1bcac4a00513e8c445e14a5a573",
+    "main_blob": "b27292b18847b1bcac4a00513e8c445e14a5a573",
+    "owners": [
+      880,
+      1296,
+      1322,
+      1333
+    ],
+    "same_as_main": true,
+    "owner_pr": null,
+    "source_kind": "main159"
+  },
+  {
+    "path": "sif/src/Service/PdfQrReadbackVerifier.php",
+    "executed_blob": "77c97e4c23a265ca95970381486e27c181a55223",
+    "main_blob": "77c97e4c23a265ca95970381486e27c181a55223",
+    "owners": [
+      880,
+      1296,
+      1322,
+      1333
+    ],
+    "same_as_main": true,
+    "owner_pr": null,
+    "source_kind": "main159"
+  },
+  {
+    "path": "sif/src/Service/PrivateDocumentStore.php",
+    "executed_blob": "b07c8d0b7fc45966d037a384d6ce37fbcb5f462d",
+    "main_blob": "b07c8d0b7fc45966d037a384d6ce37fbcb5f462d",
+    "owners": [
+      1296,
+      1322,
+      1333
+    ],
+    "same_as_main": true,
+    "owner_pr": null,
+    "source_kind": "main159"
+  },
+  {
+    "path": "sif/src/Service/PrivateDocumentWriter.php",
+    "executed_blob": "7f5711613403ccf59fd8dc5d96f718bec554ec49",
+    "main_blob": "7f5711613403ccf59fd8dc5d96f718bec554ec49",
+    "owners": [
+      1296,
+      1322,
+      1333
+    ],
+    "same_as_main": true,
+    "owner_pr": null,
+    "source_kind": "main159"
+  },
+  {
+    "path": "sif/src/Service/RectificationCliExecutionPolicy.php",
+    "executed_blob": "f054da14e6ca9c10cb61a8deb6a56cb511eda055",
+    "main_blob": "f054da14e6ca9c10cb61a8deb6a56cb511eda055",
+    "owners": [
+      880,
+      1296,
+      1322,
+      1333
+    ],
+    "same_as_main": true,
+    "owner_pr": null,
+    "source_kind": "main159"
+  },
+  {
+    "path": "sif/src/Service/RectificationCommandService.php",
+    "executed_blob": "eabc8eccf4ad7461b37bd013c854aaad087e185a",
+    "main_blob": "add62d3d636f1810d0eba16f377361347b9fa1ec",
+    "owners": [
+      1322
+    ],
+    "same_as_main": false,
+    "owner_pr": 1322,
+    "source_kind": "owner_delta_reconciled_if_needed"
+  },
+  {
+    "path": "sif/src/Service/RectificationConfirmationSourceEvidence.php",
+    "executed_blob": "7d7c2f0a0404a32240de2d585c745c5f55650e9c",
+    "main_blob": "7d7c2f0a0404a32240de2d585c745c5f55650e9c",
+    "owners": [
+      880,
+      1296,
+      1322,
+      1333
+    ],
+    "same_as_main": true,
+    "owner_pr": null,
+    "source_kind": "main159"
+  },
+  {
+    "path": "sif/src/Service/RectificationDecisionFingerprint.php",
+    "executed_blob": "566fb9422e9b2a9e4929e62bd40d0c8fdcd22448",
+    "main_blob": "566fb9422e9b2a9e4929e62bd40d0c8fdcd22448",
+    "owners": [
+      880,
+      1296,
+      1322,
+      1333
+    ],
+    "same_as_main": true,
+    "owner_pr": null,
+    "source_kind": "main159"
+  },
+  {
+    "path": "sif/src/Service/RectificationFiscalEffectCalculator.php",
+    "executed_blob": "98ae518156c4bb218db976765c436c391ec5767e",
+    "main_blob": "98ae518156c4bb218db976765c436c391ec5767e",
+    "owners": [
+      880,
+      1296,
+      1322,
+      1333
+    ],
+    "same_as_main": true,
+    "owner_pr": null,
+    "source_kind": "main159"
+  },
+  {
+    "path": "sif/src/Service/RectificationSourceAeatSendGuard.php",
+    "executed_blob": "c74813024619fd63d7e7b52d84396f3466a24e64",
+    "main_blob": "c74813024619fd63d7e7b52d84396f3466a24e64",
+    "owners": [
+      880,
+      1296,
+      1322,
+      1333
+    ],
+    "same_as_main": true,
+    "owner_pr": null,
+    "source_kind": "main159"
+  },
+  {
+    "path": "sif/src/Service/RectificationSourceAeatStatePolicy.php",
+    "executed_blob": "c792f7105bd0529c06a4a6869a3e63bc3151c55c",
+    "main_blob": "c792f7105bd0529c06a4a6869a3e63bc3151c55c",
+    "owners": [
+      880,
+      1296,
+      1322,
+      1333
+    ],
+    "same_as_main": true,
+    "owner_pr": null,
+    "source_kind": "main159"
+  },
+  {
+    "path": "sif/src/Service/ResolvedInvoiceVisibilityPolicy.php",
+    "executed_blob": "098b5158b83ffb254cdd45699db47836c5dc7a08",
+    "main_blob": "098b5158b83ffb254cdd45699db47836c5dc7a08",
+    "owners": [],
+    "same_as_main": true,
+    "owner_pr": null,
+    "source_kind": "main159"
+  },
+  {
+    "path": "sif/src/Service/VerifactuDocumentRuntimeVerifier.php",
+    "executed_blob": "95c411d506cfdc2fd59ad3d212c5a50522b4b469",
+    "main_blob": "95c411d506cfdc2fd59ad3d212c5a50522b4b469",
+    "owners": [
+      880,
+      1296,
+      1322,
+      1333
+    ],
+    "same_as_main": true,
+    "owner_pr": null,
+    "source_kind": "main159"
+  },
+  {
+    "path": "sif/src/Service/VerifactuFiscalPdfRenderer.php",
+    "executed_blob": "540bee6465e1182a5864c5152ca5361bd672eb5a",
+    "main_blob": "540bee6465e1182a5864c5152ca5361bd672eb5a",
+    "owners": [
+      1296,
+      1322,
+      1333
+    ],
+    "same_as_main": true,
+    "owner_pr": null,
+    "source_kind": "main159"
+  },
+  {
+    "path": "sif/src/autoload.php",
+    "executed_blob": "90a706911186688d3f4e81cdcd3ef137dddadbd8",
+    "main_blob": "90a706911186688d3f4e81cdcd3ef137dddadbd8",
+    "owners": [
+      880,
+      1296,
+      1322,
+      1333
+    ],
+    "same_as_main": true,
+    "owner_pr": null,
+    "source_kind": "main159"
+  }
+]

@@ -66,13 +66,16 @@ final class Uc003ZeroRowPdo extends \PDO
  */
 final class Uc003LostClaimStatement extends \PDOStatement
 {
-    public function __construct(private Uc003LostClaimPdo $owner, private bool $isSelect)
+    public function __construct(private Uc003LostClaimPdo $owner, private string $sql)
     {
     }
 
     public function execute(?array $params = null): bool
     {
         $this->owner->lastParams = $params ?? [];
+        if (str_contains($this->sql, "SET STATUS = 'PROCESSED'")) {
+            $this->owner->lastTerminalParams = $params ?? [];
+        }
         return true;
     }
 
@@ -81,9 +84,28 @@ final class Uc003LostClaimStatement extends \PDOStatement
         int $cursorOrientation = \PDO::FETCH_ORI_NEXT,
         int $cursorOffset = 0
     ): mixed {
-        return $this->isSelect
-            ? ['ID' => 17, 'ATTEMPTS' => 0, 'STATUS' => 'QUEUED']
+        return str_contains($this->sql, 'SELECT q.*')
+            ? ['ID' => 17, 'ATTEMPTS' => 0, 'STATUS' => 'QUEUED', 'DS_ORDER' => 'ORDER1']
             : false;
+    }
+
+    public function fetchColumn(int $column = 0): mixed
+    {
+        if (str_contains($this->sql, 'GET_LOCK(')
+            || str_contains($this->sql, 'RELEASE_LOCK(')
+            || str_contains($this->sql, 'SELECT 1 FROM redsys_callback_queue')) {
+            return 1;
+        }
+        throw new \RuntimeException('Unexpected scalar query in claim fixture');
+    }
+
+    public function fetchAll(int $mode = \PDO::FETCH_DEFAULT, mixed ...$args): array
+    {
+        if (str_contains($this->sql, 'SELECT DISTINCT n.DS_ORDER')
+            || str_contains($this->sql, 'FROM redsys_signed_callback_evidence')) {
+            return [];
+        }
+        throw new \RuntimeException('Unexpected list query in claim fixture');
     }
 
     public function rowCount(): int
@@ -100,6 +122,8 @@ final class Uc003LostClaimPdo extends \PDO
     public int $commits = 0;
     public string $lastSql = '';
     public array $lastParams = [];
+    public string $lastTerminalSql = '';
+    public array $lastTerminalParams = [];
 
     public function __construct()
     {
@@ -133,7 +157,10 @@ final class Uc003LostClaimPdo extends \PDO
     public function prepare(string $query, array $options = []): \PDOStatement|false
     {
         $this->lastSql = $query;
-        return new Uc003LostClaimStatement($this, str_contains($query, 'SELECT q.*'));
+        if (str_contains($query, "SET STATUS = 'PROCESSED'")) {
+            $this->lastTerminalSql = $query;
+        }
+        return new Uc003LostClaimStatement($this, $query);
     }
 }
 
@@ -145,10 +172,12 @@ final class Uc003CountingProcessor implements RedsysJobProcessor
 {
     public int $calls = 0;
 
+    public function __construct(private array $extraResult = []) {}
+
     public function process(\PDO $sifDb, array $job): array
     {
         ++$this->calls;
-        return [
+        return $this->extraResult + [
             'ok' => true,
             'uuid_factura' => '11111111-1111-4111-8111-111111111111',
             'uuid_payment' => '22222222-2222-4222-8222-222222222222',
@@ -338,9 +367,37 @@ final class RedsysCallbackGuardUnitTest
             Assert::same(false, $db->open);
             Assert::stringContainsString(
                 "AND STATUS = 'PROCESSING' AND LOCKED_BY = ? AND ATTEMPTS = ?",
-                $db->lastSql
+                $db->lastTerminalSql
             );
-            Assert::same([17, 'worker-a', 1], array_slice($db->lastParams, -3));
+            Assert::same([17, 'worker-a', 1], array_slice($db->lastTerminalParams, -3));
+        }
+    }
+
+    public function testWorkerSeparatesFiscalProjectionFromQueueStatus(): void
+    {
+        // Real worker + queue + CLI classifier; only PDO and settlement are doubles.
+        // InvoiceService and the shared bridge both use this fiscal status shape.
+        foreach ([
+            ['invoice' => 'ISSUED', 'payment' => 'PAID', 'aeat' => 'PENDING'],
+            ['invoice' => 'ISSUED', 'payment' => 'PARTIAL', 'aeat' => 'ACCEPTED',
+                'fiscal_queue' => 'DONE', 'document' => 'READY',
+                'document_type' => 'PDF', 'pdf' => 'READY'],
+        ] as $fiscalStatus) {
+            $db = new Uc003LostClaimPdo();
+            $db->updateCount = 1;
+            $processor = new Uc003CountingProcessor(['status' => $fiscalStatus]);
+            $worker = new RedsysCallbackWorker(
+                new RedsysCallbackQueueRepository(new UuidGenerator()),
+                $processor, new IncidentRepository(), 5
+            );
+            $result = $worker->runOne($db, 'worker-a', new \DateTimeImmutable('2030-06-19 10:00:00'));
+            Assert::same('PROCESSED',
+                (new \Prisma\Sif\Service\RedsysWorkerResultClassifier())->classify($result));
+            Assert::same('PROCESSED', $result['status']);
+            Assert::same($fiscalStatus, $result['fiscal_status']);
+            Assert::same($result, json_decode($db->lastTerminalParams[0], true, 512, JSON_THROW_ON_ERROR));
+            Assert::same(1, $processor->calls);
+            Assert::same([17, 'worker-a', 1], array_slice($db->lastTerminalParams, -3));
         }
     }
 

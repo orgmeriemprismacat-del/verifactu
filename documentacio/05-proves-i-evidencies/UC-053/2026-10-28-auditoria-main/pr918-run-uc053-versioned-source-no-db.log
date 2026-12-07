@@ -1,0 +1,70 @@
+PASS separate source read transactions finish
+PASS enrollment scope expands to linked invoice
+PASS free-text notes never escape source adapter
+PASS unpaid issued invoice and zero legacy payment are coherent
+PASS source state hash covers exact minimized snapshot
+PASS reader performs no data mutations
+PASS source cannot join fiscal transaction
+PASS source rejects same SIF/WEB session
+PASS nontransactional source rejected
+PASS missing source tables rejected
+PASS read outage surfaces
+PASS both reads roll back on source outage
+PASS truncated relation export never complete
+PASS existing UC-082 identity item is consumed unchanged
+PASS UC-082 frozen item rejects inconsistent SOURCE_REFERENCE
+PASS UC-082 frozen item rejects inconsistent DIFFERENCE_CODE
+PASS UC-082 changed code conflicts with frozen diagnostic_code
+PASS UC-082 frozen relation type is retained as the identity to verify
+PASS item provides explicit source scope
+PASS JSON member order does not invalidate UC-053 source evidence
+PASS journal writes require owned transaction
+PASS journal lock cannot join fiscal transaction
+PASS journal named-lock lifecycle and commit execute
+PASS journal callback failure surfaces
+PASS journal callback failure rolls back
+PASS occupied named lock fails closed
+PASS journal commit failure surfaces
+PASS failed commit rolls back operational transaction
+PASS actual repository writes intent and terminal audit
+PASS resolution state reloads from immutable audit event
+PASS inconsistent terminal evidence rejected: event_result
+PASS inconsistent terminal evidence rejected: event_item
+PASS inconsistent terminal evidence rejected: response_status
+PASS RESOLVED row without immutable terminal event cannot be accepted
+PASS replay rejects forged relation despite coherent state hash
+PASS replay rejects forged scope despite coherent state hash
+PASS replay rejects forged after_hash despite coherent state hash
+PASS mutation restricted to per-item state/audit: sif_audit_event
+PASS UC-082 frozen evidence is never updated
+PASS mutation restricted to per-item state/audit: reconciliation_item
+PASS UC-082 frozen evidence is never updated
+PASS mutation restricted to per-item state/audit: sif_audit_event
+PASS UC-082 frozen evidence is never updated
+PASS foreign environment item rejected
+PASS batch plan evidence hash unchanged after UC-053 resolution
+UC-053 PDO boundaries: 45 PASS / 0 FAIL (PDO doubles, no MySQL).
+PASS fully installed UC-047 schema selects versioned summary
+PASS verified current WEB state, history, SIF cursor and journal reconcile
+PASS reader exposes bounded, cross-checked current and history evidence
+PASS both source transactions have committed their readonly snapshots
+PASS versioned snapshot cannot mutate SIF or WEB
+PASS journal header VERIFIED without this enrollment checkpoint is not enough
+PASS journal enrollment checkpoint still RETRY cannot close a divergence
+PASS unacknowledged UC-047 journal cannot close divergence
+PASS lost WEB current state with existing history blocks unsafe fallback
+PASS previously VERIFIED SIF journal prevents an unsafe reproject after WEB data loss
+PASS previously RETRY SIF journal blocks a second UC-053 projection after WEB loss
+PASS previously REVIEW_REQUIRED SIF journal requires UC-047 review rather than blind recovery
+PASS never-projected WEB state can be recovered by UC-047 only
+PASS SIF installed but WEB summary tables missing fails closed
+PASS partial schema never opens source transactions
+PASS WEB installed but SIF cursor or journal missing fails closed
+PASS missing UC-047 SIF journal table sif_legacy_summary_projection_item fails closed
+PASS partial UC-047 SIF journal does not start source transactions: sif_legacy_summary_projection_item
+PASS missing UC-047 SIF journal table sif_legacy_summary_projection_event fails closed
+PASS partial UC-047 SIF journal does not start source transactions: sif_legacy_summary_projection_event
+PASS nontransactional UC-047 projection is forbidden
+PASS truncated WEB projection scope refuses to claim completeness
+PASS oversized WEB projection rolls back both read-only transactions
+UC053_VERSIONED_SOURCE: PDO-doubles PASS; no MySQL, hosting or cross-server atomicity verified

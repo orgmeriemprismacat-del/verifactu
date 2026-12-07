@@ -1,5 +1,8 @@
 # UC-45 · Activar un auditor temporal amb accés de només lectura
 
+> **UC035, candidata de 28/10/2026 — SUPERADA PARCIALMENT PER** [la implementació d'accés auditor del recorregut UC035](../../documentacio/04-casos-us/UC-035/07-acces-auditor-i-complecio-2026-10-28.md), exclusivament quant a compte verificat, concessió de factures exactes, lectura/exportació de consulta, caducitat, revocació i historial. Es conserva íntegra la font històrica. No s'acredita integració a main, DDL executada, concessió real ni implementació general de PDF UC080 o paquet/custòdia UC037/084.
+
+
 **Objectiu original:** consulta restringida en temps i abast, sense permisos de modificació. **Estat [DISSENY].** L'esquema conté `sif_audit_event`, `fiscal_export_access` i `fiscal_document_access` per deixar traça d'activitats, però **no s'ha identificat una taula d'atorgament temporal d'accés auditor ni un controlador PHP d'alta/caducitat/revocació d'aquest rol**. Una columna `ACTOR_ROLE` en un event no és un sistema d'autorització.
 
 ## 1. Fitxa específica

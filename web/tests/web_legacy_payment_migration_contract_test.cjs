@@ -1,10 +1,11 @@
 #!/usr/bin/env node
 'use strict';
+const {sourcePath} = require('./support/source-tree.cjs');
 const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const path=require('node:path');
 const root=path.resolve(__dirname,'../..');
-const read=p=>fs.readFileSync(path.join(root,p),'utf8');
+const read=p=>fs.readFileSync(sourcePath(path.join(root,p)),'utf8');
 const policy=JSON.parse(read('web/config/legacy-payment-compatibility-matrix.json'));
 const ledger=JSON.parse(read('web/config/full-web-remaining-route-blockers.json'));
 const a=read('codi-drive/web-actual/ajax/mostrar_confirmacio_inscripcio.php');

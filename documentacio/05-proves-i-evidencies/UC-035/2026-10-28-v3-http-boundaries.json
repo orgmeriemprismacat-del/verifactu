@@ -1,0 +1,32 @@
+{
+  "observed_at": "2026-10-28T02:10:26.416428+00:00",
+  "scope": "loopback HTTP; application config sentinel; no database or external service",
+  "runs": [
+    {
+      "path": "sif/tests/run-uc035-http-boundary-no-db.php",
+      "command": [
+        "/tmp/uc035-php-runtime/bin/php",
+        "sif/tests/run-uc035-http-boundary-no-db.php"
+      ],
+      "exit_code": 0,
+      "summary": "UC035 loopback HTTP boundary: 19 PASS, 0 FAIL; config sentinel, no DB or external services.",
+      "pass": 19,
+      "fail": 0,
+      "source_sha256": "61b30471cb2fb590cd81e5f1d208db445eb9ca7c9b74d12c87944bc17961a48c",
+      "source_stable": true
+    },
+    {
+      "path": "sif/tests/run-uc035-grant-http-boundary-no-db.php",
+      "command": [
+        "/tmp/uc035-php-runtime/bin/php",
+        "sif/tests/run-uc035-grant-http-boundary-no-db.php"
+      ],
+      "exit_code": 0,
+      "summary": "UC035 grant loopback HTTP boundary: 20 PASS, 0 FAIL; config sentinel, no DB or external services.",
+      "pass": 20,
+      "fail": 0,
+      "source_sha256": "e4041419ea8de7bd89a9c36311c1635f8017cae47eef05604f88bbb777a797ec",
+      "source_stable": true
+    }
+  ]
+}

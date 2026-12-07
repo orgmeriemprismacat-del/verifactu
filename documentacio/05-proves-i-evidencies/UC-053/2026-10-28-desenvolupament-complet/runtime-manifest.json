@@ -1,0 +1,2011 @@
+{
+  "subject": "UC053 candidate static runtime and PAY package closure",
+  "recorded_at": "2026-10-28T01:09:41.383202+00:00",
+  "main_sha": "ebc252d5fbe687741405b14262c1feddb821b272",
+  "candidate_pr": 1393,
+  "candidate_publication_state": "Completion content verified locally; final code commit is recorded in publication.json and dossier08 after publication.",
+  "status": "PASS",
+  "execution_kind": "STATIC: PHP tokenization and pure CJS manifest composition only. No application PHP execution, configuration include, PDO, source network, build or CI run.",
+  "counts": {
+    "module_files": 13,
+    "transitive_files_read": 67,
+    "class_dependency_edges": 142,
+    "base_sif_files": 1291,
+    "composed_sif_files": 1304
+  },
+  "checks": {
+    "all_13_module_sources_available": true,
+    "all_class_and_file_dependencies_declared": true,
+    "no_unread_source": true,
+    "no_unresolved_prisma_classes": true,
+    "no_unresolved_dynamic_class_creation": true,
+    "no_unhandled_grouped_use": true,
+    "base_manifest_untouched": true,
+    "base_order_preserved": true,
+    "base_metadata_preserved": true,
+    "no_duplicate_package_paths": true,
+    "uc091_paths_preserved": true,
+    "uc053_paths_included": true,
+    "route_and_asset_paths_declared": true,
+    "private_cli_paths_and_guards": true
+  },
+  "manifest_controls": [
+    {
+      "path": "sif/config/pay-domain-deployment.json",
+      "main_blob": "191a72fcebd2cc1257ab5bd2c2bc9bf11fd00738",
+      "expected_reviewed_blob": "191a72fcebd2cc1257ab5bd2c2bc9bf11fd00738",
+      "candidate_blob": "191a72fcebd2cc1257ab5bd2c2bc9bf11fd00738",
+      "status": "PASS"
+    },
+    {
+      "path": "sif/config/uc091-runtime-manifest.cjs",
+      "main_blob": "08480beef08b7c39fa33a7ae0d9111fc0c2a59a3",
+      "expected_reviewed_blob": "08480beef08b7c39fa33a7ae0d9111fc0c2a59a3",
+      "candidate_blob": "08480beef08b7c39fa33a7ae0d9111fc0c2a59a3",
+      "status": "PASS"
+    },
+    {
+      "path": "sif/scripts/build-pay-dev-overlay.cjs",
+      "main_blob": "f1603445b49787f5be82f67df4aae391c242ce06",
+      "candidate_blob": "6bcd8dac5fbc1cdf0ab3325962c5b39698c8f7bc",
+      "status": "PASS"
+    },
+    {
+      "path": "sif/config/uc053-runtime-manifest.cjs",
+      "main_blob": null,
+      "candidate_blob": "d078271b9970ae456f02dd0cd4d90537d23ce154",
+      "status": "PASS"
+    }
+  ],
+  "actual_builder_manifest_expression": "const manifest = require('../config/uc053-runtime-manifest.cjs')\n    .extend(require('../config/uc091-runtime-manifest.cjs')\n        .extend(require('../config/pay-domain-deployment.json')));",
+  "module_paths": [
+    "sif/config/uc053-runtime-manifest.cjs",
+    "sif/src/Service/LegacyVersionedSummaryEvidence.php",
+    "sif/src/Service/LegacyReconciliationSummaryReader.php",
+    "sif/src/Service/LegacyReconciliationEvidence.php",
+    "sif/src/Service/LegacyReconciliationDetailReader.php",
+    "sif/src/Service/LegacyReconciliationInvestigationService.php",
+    "sif/src/Repository/LegacyReconciliationCaseRepository.php",
+    "sif/src/Http/LegacyDivergencePanel.php",
+    "sif/public/sif/divergencies/index.php",
+    "sif/public/sif/divergencies/actions.php",
+    "sif/public/sif/divergencies/app.js",
+    "sif/scripts/review-legacy-divergence.php",
+    "sif/scripts/sync-web-invoice-relations.php"
+  ],
+  "files": [
+    {
+      "path": "sif/config/uc053-runtime-manifest.cjs",
+      "main_blob": null,
+      "declared_in_composed_manifest": true,
+      "source": "candidate",
+      "blob": "d078271b9970ae456f02dd0cd4d90537d23ce154",
+      "bytes": 1499,
+      "status": "PASS"
+    },
+    {
+      "path": "sif/src/Service/LegacyVersionedSummaryEvidence.php",
+      "main_blob": null,
+      "declared_in_composed_manifest": true,
+      "source": "candidate",
+      "blob": "dec47c5c9147fc8b2094a60b51d3b49ae8731f47",
+      "bytes": 7862,
+      "status": "PASS"
+    },
+    {
+      "path": "sif/src/Service/LegacyReconciliationSummaryReader.php",
+      "main_blob": null,
+      "declared_in_composed_manifest": true,
+      "source": "candidate",
+      "blob": "0af3689bf9b0bc4a6edf52b35c001a34b052918e",
+      "bytes": 21009,
+      "status": "PASS"
+    },
+    {
+      "path": "sif/src/Service/LegacyReconciliationEvidence.php",
+      "main_blob": null,
+      "declared_in_composed_manifest": true,
+      "source": "candidate",
+      "blob": "cfe124546451cb6aa7b4847de19e36109eddfa6c",
+      "bytes": 680,
+      "status": "PASS"
+    },
+    {
+      "path": "sif/src/Service/LegacyReconciliationDetailReader.php",
+      "main_blob": null,
+      "declared_in_composed_manifest": true,
+      "source": "candidate",
+      "blob": "f20c09452f93c637c5060fcea87f1158290da285",
+      "bytes": 29405,
+      "status": "PASS"
+    },
+    {
+      "path": "sif/src/Service/LegacyReconciliationInvestigationService.php",
+      "main_blob": null,
+      "declared_in_composed_manifest": true,
+      "source": "candidate",
+      "blob": "6cefee376aa461d806b1ff28b96de34a363f0b64",
+      "bytes": 15860,
+      "status": "PASS"
+    },
+    {
+      "path": "sif/src/Repository/LegacyReconciliationCaseRepository.php",
+      "main_blob": null,
+      "declared_in_composed_manifest": true,
+      "source": "candidate",
+      "blob": "460971df3cbb2a9d1abb99da73bddddb3569047a",
+      "bytes": 10457,
+      "status": "PASS"
+    },
+    {
+      "path": "sif/src/Http/LegacyDivergencePanel.php",
+      "main_blob": null,
+      "declared_in_composed_manifest": true,
+      "source": "candidate",
+      "blob": "70dc3a14df3810f044f1d2d47e07c2048bbec472",
+      "bytes": 2956,
+      "status": "PASS"
+    },
+    {
+      "path": "sif/public/sif/divergencies/index.php",
+      "main_blob": null,
+      "declared_in_composed_manifest": true,
+      "source": "candidate",
+      "blob": "d8426ccbe1ef9b1ba18c0830eb012bd33926b5f9",
+      "bytes": 8931,
+      "status": "PASS"
+    },
+    {
+      "path": "sif/public/sif/divergencies/actions.php",
+      "main_blob": null,
+      "declared_in_composed_manifest": true,
+      "source": "candidate",
+      "blob": "79fd266de9eac382352b940d95aee3f715c59611",
+      "bytes": 1962,
+      "status": "PASS"
+    },
+    {
+      "path": "sif/public/sif/divergencies/app.js",
+      "main_blob": null,
+      "declared_in_composed_manifest": true,
+      "source": "candidate",
+      "blob": "3dbb42ea42848260f679e6172e13eabd42bba19e",
+      "bytes": 25546,
+      "status": "PASS"
+    },
+    {
+      "path": "sif/scripts/review-legacy-divergence.php",
+      "main_blob": null,
+      "declared_in_composed_manifest": true,
+      "source": "candidate",
+      "blob": "b05ef8bc94c80c18b52acefabde5dd9f14690515",
+      "bytes": 1903,
+      "status": "PASS"
+    },
+    {
+      "path": "sif/scripts/sync-web-invoice-relations.php",
+      "main_blob": "0f439056fd5691c8b6dba5119ada4f8af6291a10",
+      "declared_in_composed_manifest": true,
+      "source": "candidate",
+      "blob": "f579d1aba04686384e5042304909800d6cd31c6f",
+      "bytes": 4593,
+      "status": "PASS"
+    },
+    {
+      "path": "sif/src/Service/LegacyReconciliationComparisonService.php",
+      "main_blob": "9013febb7c53f4093535aa3c93a76034bdbdeea6",
+      "declared_in_composed_manifest": true,
+      "source": "candidate",
+      "blob": "a5dffd6355ece4613e9c60d73cf98fcac82c8fc0",
+      "bytes": 17656,
+      "status": "PASS"
+    },
+    {
+      "path": "sif/src/Service/LegacyReconciliationWorkflow.php",
+      "main_blob": "d83dda00c5406db1adf093baee59750cb1399ac2",
+      "declared_in_composed_manifest": true,
+      "source": "candidate",
+      "blob": "b545bdfc2f46120c849665dfed19c46ff6c4dc24",
+      "bytes": 37667,
+      "status": "PASS"
+    },
+    {
+      "path": "sif/src/autoload.php",
+      "main_blob": "90a706911186688d3f4e81cdcd3ef137dddadbd8",
+      "declared_in_composed_manifest": true,
+      "source": "candidate",
+      "blob": "90a706911186688d3f4e81cdcd3ef137dddadbd8",
+      "bytes": 349,
+      "status": "PASS"
+    },
+    {
+      "path": "sif/config/sif.php",
+      "main_blob": "21c83b79d4e78f3528efea65b050b96cf3510232",
+      "declared_in_composed_manifest": true,
+      "source": "candidate",
+      "blob": "21c83b79d4e78f3528efea65b050b96cf3510232",
+      "bytes": 27782,
+      "status": "PASS"
+    },
+    {
+      "path": "sif/public/sif/incidencies/style.css",
+      "main_blob": "d84cf76c71fed6b2c3ea3735fa78cf729d14b883",
+      "declared_in_composed_manifest": true,
+      "source": "pinned-main-analysis-copy",
+      "blob": "d84cf76c71fed6b2c3ea3735fa78cf729d14b883",
+      "bytes": 4279,
+      "status": "PASS"
+    },
+    {
+      "path": "sif/public/sif/incidencies/index.php",
+      "main_blob": "e36e441c11b335afd340e2d6762e8023676d9bb2",
+      "declared_in_composed_manifest": true,
+      "source": "pinned-main-analysis-copy",
+      "blob": "e36e441c11b335afd340e2d6762e8023676d9bb2",
+      "bytes": 10596,
+      "status": "PASS"
+    },
+    {
+      "path": "sif/public/sif/reconciliacio/index.php",
+      "main_blob": "87d392b4dff5e4523c5b5cb45c4cf53a0fbc5052",
+      "declared_in_composed_manifest": true,
+      "source": "candidate",
+      "blob": "87d392b4dff5e4523c5b5cb45c4cf53a0fbc5052",
+      "bytes": 3229,
+      "status": "PASS"
+    },
+    {
+      "path": "sif/public/sif/reconciliacio/app.js",
+      "main_blob": "c8bacd320b5f66858fed3d052e58329c54948174",
+      "declared_in_composed_manifest": true,
+      "source": "candidate",
+      "blob": "c8bacd320b5f66858fed3d052e58329c54948174",
+      "bytes": 6113,
+      "status": "PASS"
+    },
+    {
+      "path": "sif/public/sif/reconciliacio/actions.php",
+      "main_blob": "9de090f5c73fb90d7707bce1062a59e0a0c8f7bf",
+      "declared_in_composed_manifest": true,
+      "source": "candidate",
+      "blob": "9de090f5c73fb90d7707bce1062a59e0a0c8f7bf",
+      "bytes": 2728,
+      "status": "PASS"
+    },
+    {
+      "path": "sif/config/load-runtime-secrets.php",
+      "main_blob": "f75129acfc3e6f3f2db1578ed464ca3769167d45",
+      "declared_in_composed_manifest": true,
+      "source": "pinned-main-analysis-copy",
+      "blob": "f75129acfc3e6f3f2db1578ed464ca3769167d45",
+      "bytes": 2782,
+      "status": "PASS"
+    },
+    {
+      "path": "sif/config/SifDatabaseCredentialBoundary.php",
+      "main_blob": "605cd2bd56a89d7ffb96b93886f175fc68eedb2f",
+      "declared_in_composed_manifest": true,
+      "source": "pinned-main-analysis-copy",
+      "blob": "605cd2bd56a89d7ffb96b93886f175fc68eedb2f",
+      "bytes": 4417,
+      "status": "PASS"
+    },
+    {
+      "path": "sif/public/sif/incidencies/app.js",
+      "main_blob": "7d5e43825e5db332d7dee6d5ef676dea61dcbcd5",
+      "declared_in_composed_manifest": true,
+      "source": "pinned-main-analysis-copy",
+      "blob": "7d5e43825e5db332d7dee6d5ef676dea61dcbcd5",
+      "bytes": 25625,
+      "status": "PASS"
+    },
+    {
+      "path": "sif/src/Exception/SifException.php",
+      "main_blob": "666b776e462322f5112b52908a178e9a026cc979",
+      "declared_in_composed_manifest": true,
+      "source": "candidate",
+      "blob": "666b776e462322f5112b52908a178e9a026cc979",
+      "bytes": 776,
+      "status": "PASS"
+    },
+    {
+      "path": "sif/src/Repository/LegacySummaryProjectionJournal.php",
+      "main_blob": "2eccf00be34a55d7aed991b0e96aa770accd2ec9",
+      "declared_in_composed_manifest": true,
+      "source": "candidate",
+      "blob": "2eccf00be34a55d7aed991b0e96aa770accd2ec9",
+      "bytes": 16227,
+      "status": "PASS"
+    },
+    {
+      "path": "sif/src/Domain/DecimalAmount.php",
+      "main_blob": "1cc97a4125df109da1f73664fc5b4e9bc3f22dd9",
+      "declared_in_composed_manifest": true,
+      "source": "candidate",
+      "blob": "1cc97a4125df109da1f73664fc5b4e9bc3f22dd9",
+      "bytes": 1946,
+      "status": "PASS"
+    },
+    {
+      "path": "sif/src/Domain/PaymentStatusCalculator.php",
+      "main_blob": "2bd641d8d7e251a1f8e4bc916786293b07b1e53c",
+      "declared_in_composed_manifest": true,
+      "source": "candidate",
+      "blob": "2bd641d8d7e251a1f8e4bc916786293b07b1e53c",
+      "bytes": 1670,
+      "status": "PASS"
+    },
+    {
+      "path": "sif/src/Service/ConfirmedInvoicePaymentBalanceReader.php",
+      "main_blob": "38a7ece70b50caf514ad508cef122f5808651f3c",
+      "declared_in_composed_manifest": true,
+      "source": "candidate",
+      "blob": "38a7ece70b50caf514ad508cef122f5808651f3c",
+      "bytes": 2691,
+      "status": "PASS"
+    },
+    {
+      "path": "sif/src/Database/TransactionRunner.php",
+      "main_blob": "2d34fbabf9b24c6cebcfb1a848f6b05644347da9",
+      "declared_in_composed_manifest": true,
+      "source": "candidate",
+      "blob": "2d34fbabf9b24c6cebcfb1a848f6b05644347da9",
+      "bytes": 1158,
+      "status": "PASS"
+    },
+    {
+      "path": "sif/src/Domain/UuidGenerator.php",
+      "main_blob": "7576a02193023ac92b6385964a7a40986fac3d23",
+      "declared_in_composed_manifest": true,
+      "source": "candidate",
+      "blob": "7576a02193023ac92b6385964a7a40986fac3d23",
+      "bytes": 342,
+      "status": "PASS"
+    },
+    {
+      "path": "sif/src/Repository/IncidentRepository.php",
+      "main_blob": "d4512ce408262165a10d3013bb528f992d983bbd",
+      "declared_in_composed_manifest": true,
+      "source": "candidate",
+      "blob": "d4512ce408262165a10d3013bb528f992d983bbd",
+      "bytes": 23953,
+      "status": "PASS"
+    },
+    {
+      "path": "sif/src/Repository/PaymentActionEventRepository.php",
+      "main_blob": "82cd514cbc0227948d61d2e924f884d8ad45cb4a",
+      "declared_in_composed_manifest": true,
+      "source": "candidate",
+      "blob": "82cd514cbc0227948d61d2e924f884d8ad45cb4a",
+      "bytes": 7479,
+      "status": "PASS"
+    },
+    {
+      "path": "sif/src/Service/PaymentActionGateway.php",
+      "main_blob": "5aedea378473c8b6a68e1622c3ad243c3e77c657",
+      "declared_in_composed_manifest": true,
+      "source": "candidate",
+      "blob": "5aedea378473c8b6a68e1622c3ad243c3e77c657",
+      "bytes": 2122,
+      "status": "PASS"
+    },
+    {
+      "path": "sif/src/Service/PaymentAuditContextFactory.php",
+      "main_blob": "63dce34c0467239151a40a5ce163d501448e367e",
+      "declared_in_composed_manifest": true,
+      "source": "candidate",
+      "blob": "63dce34c0467239151a40a5ce163d501448e367e",
+      "bytes": 5005,
+      "status": "PASS"
+    },
+    {
+      "path": "sif/src/Service/PaymentActionAttempt.php",
+      "main_blob": "0063d4e24c0a4087830f6ec5e6011f7a0d135410",
+      "declared_in_composed_manifest": true,
+      "source": "candidate",
+      "blob": "0063d4e24c0a4087830f6ec5e6011f7a0d135410",
+      "bytes": 6636,
+      "status": "PASS"
+    },
+    {
+      "path": "sif/src/Repository/IncidentActionRepository.php",
+      "main_blob": "a8cc66eec98ba9316f6b1112de0f729d04b4c10a",
+      "declared_in_composed_manifest": true,
+      "source": "candidate",
+      "blob": "a8cc66eec98ba9316f6b1112de0f729d04b4c10a",
+      "bytes": 15618,
+      "status": "PASS"
+    },
+    {
+      "path": "sif/src/Repository/SifAuditEventRepository.php",
+      "main_blob": "cca82bdd98446bf54a005ee8e1d1217145fab189",
+      "declared_in_composed_manifest": true,
+      "source": "candidate",
+      "blob": "cca82bdd98446bf54a005ee8e1d1217145fab189",
+      "bytes": 4843,
+      "status": "PASS"
+    },
+    {
+      "path": "sif/src/Database/ConnectionFactory.php",
+      "main_blob": "50008bd6516dcfa51f24b1d3c7b44ab0a1a1ad19",
+      "declared_in_composed_manifest": true,
+      "source": "candidate",
+      "blob": "50008bd6516dcfa51f24b1d3c7b44ab0a1a1ad19",
+      "bytes": 1638,
+      "status": "PASS"
+    },
+    {
+      "path": "sif/src/Database/Uc047LegacyWebWriterConnection.php",
+      "main_blob": "8a1e2a5554bcac191a899ec3f79ee94e29c8ed41",
+      "declared_in_composed_manifest": true,
+      "source": "candidate",
+      "blob": "8a1e2a5554bcac191a899ec3f79ee94e29c8ed41",
+      "bytes": 3272,
+      "status": "PASS"
+    },
+    {
+      "path": "sif/src/Http/IncidentPanelSession.php",
+      "main_blob": "d1a3ecf6c3f222f3649f7c9bc11379cf7e768ba4",
+      "declared_in_composed_manifest": true,
+      "source": "candidate",
+      "blob": "d1a3ecf6c3f222f3649f7c9bc11379cf7e768ba4",
+      "bytes": 3663,
+      "status": "PASS"
+    },
+    {
+      "path": "sif/src/Http/JsonResponse.php",
+      "main_blob": "f31acca01d9d79c5c6c970a6cd477eb6758a8df8",
+      "declared_in_composed_manifest": true,
+      "source": "candidate",
+      "blob": "f31acca01d9d79c5c6c970a6cd477eb6758a8df8",
+      "bytes": 964,
+      "status": "PASS"
+    },
+    {
+      "path": "sif/src/Service/WebInvoiceRelationOutbox.php",
+      "main_blob": "bd1889f6c2ac80f22ec59b5099a2f256e1af6f08",
+      "declared_in_composed_manifest": true,
+      "source": "candidate",
+      "blob": "bd1889f6c2ac80f22ec59b5099a2f256e1af6f08",
+      "bytes": 3828,
+      "status": "PASS"
+    },
+    {
+      "path": "sif/src/Service/WebInvoiceRelationWriter.php",
+      "main_blob": "a4ab7ac4f00ad2caf1fa4a15f59306298d207fbf",
+      "declared_in_composed_manifest": true,
+      "source": "candidate",
+      "blob": "a4ab7ac4f00ad2caf1fa4a15f59306298d207fbf",
+      "bytes": 12100,
+      "status": "PASS"
+    },
+    {
+      "path": "sif/src/Repository/EnrollmentFundMovementRepository.php",
+      "main_blob": "2f11eb5ad5c4a9cbc4e9aa67749afb0614e7a3d5",
+      "declared_in_composed_manifest": true,
+      "source": "candidate",
+      "blob": "2f11eb5ad5c4a9cbc4e9aa67749afb0614e7a3d5",
+      "bytes": 102340,
+      "status": "PASS"
+    },
+    {
+      "path": "sif/src/Repository/TpvReconciliationRepository.php",
+      "main_blob": "db86789cd691af232887f88deb9cc34c048fd570",
+      "declared_in_composed_manifest": true,
+      "source": "candidate",
+      "blob": "db86789cd691af232887f88deb9cc34c048fd570",
+      "bytes": 6126,
+      "status": "PASS"
+    },
+    {
+      "path": "sif/src/Repository/LegacySyncRepository.php",
+      "main_blob": "845b91751e871d5e9a4d8ccba6126533a2e0ac86",
+      "declared_in_composed_manifest": true,
+      "source": "candidate",
+      "blob": "845b91751e871d5e9a4d8ccba6126533a2e0ac86",
+      "bytes": 5600,
+      "status": "PASS"
+    },
+    {
+      "path": "sif/src/Service/LegacySummaryRecoveryService.php",
+      "main_blob": "1ee461ee329d1146e9da2dcb269f36d57cd65eec",
+      "declared_in_composed_manifest": true,
+      "source": "candidate",
+      "blob": "1ee461ee329d1146e9da2dcb269f36d57cd65eec",
+      "bytes": 12164,
+      "status": "PASS"
+    },
+    {
+      "path": "sif/src/Service/LegacySyncPostCommitVerifier.php",
+      "main_blob": "f603b38c61299e425235fe2a2f00e0276b41b55d",
+      "declared_in_composed_manifest": true,
+      "source": "candidate",
+      "blob": "f603b38c61299e425235fe2a2f00e0276b41b55d",
+      "bytes": 11426,
+      "status": "PASS"
+    },
+    {
+      "path": "sif/src/Http/IncidentIntranetUrl.php",
+      "main_blob": "e1ad160aedb86c4c1137916c9d28f69238d3b704",
+      "declared_in_composed_manifest": true,
+      "source": "pinned-main-analysis-copy",
+      "blob": "e1ad160aedb86c4c1137916c9d28f69238d3b704",
+      "bytes": 1648,
+      "status": "PASS"
+    },
+    {
+      "path": "sif/src/Repository/InternalApiRequestRepository.php",
+      "main_blob": "aa0e7fa5eb06cf5733ffa373081449f532b6b586",
+      "declared_in_composed_manifest": true,
+      "source": "pinned-main-analysis-copy",
+      "blob": "aa0e7fa5eb06cf5733ffa373081449f532b6b586",
+      "bytes": 2467,
+      "status": "PASS"
+    },
+    {
+      "path": "sif/src/Service/PanelLaunchAuthenticator.php",
+      "main_blob": "a794fe86c41fd37abfeb4ee9ca323d72a4d906ca",
+      "declared_in_composed_manifest": true,
+      "source": "pinned-main-analysis-copy",
+      "blob": "a794fe86c41fd37abfeb4ee9ca323d72a4d906ca",
+      "bytes": 3905,
+      "status": "PASS"
+    },
+    {
+      "path": "sif/src/Service/PayloadIdempotencyValidator.php",
+      "main_blob": "6d2403e986e3e9e552bab898b6eaa24a7e13d109",
+      "declared_in_composed_manifest": true,
+      "source": "candidate",
+      "blob": "6d2403e986e3e9e552bab898b6eaa24a7e13d109",
+      "bytes": 2028,
+      "status": "PASS"
+    },
+    {
+      "path": "sif/src/Repository/PaymentActionEventWriter.php",
+      "main_blob": "0173ab9f799eb4ec93bf6cc089e2a6959cbff3a9",
+      "declared_in_composed_manifest": true,
+      "source": "candidate",
+      "blob": "0173ab9f799eb4ec93bf6cc089e2a6959cbff3a9",
+      "bytes": 140,
+      "status": "PASS"
+    },
+    {
+      "path": "sif/src/Service/WebSifInvoiceBridgePlanner.php",
+      "main_blob": "f60a7fa78344d6527075dab07c352c47f3ec4174",
+      "declared_in_composed_manifest": true,
+      "source": "pinned-main-analysis-copy",
+      "blob": "f60a7fa78344d6527075dab07c352c47f3ec4174",
+      "bytes": 7041,
+      "status": "PASS"
+    },
+    {
+      "path": "sif/src/Domain/EnrollmentInvoiceNetCapacity.php",
+      "main_blob": "8351561cee395c277a3e3eb63234ebfe761682f7",
+      "declared_in_composed_manifest": true,
+      "source": "pinned-main-analysis-copy",
+      "blob": "8351561cee395c277a3e3eb63234ebfe761682f7",
+      "bytes": 2323,
+      "status": "PASS"
+    },
+    {
+      "path": "sif/src/Service/SensitiveDiscountPaymentFence.php",
+      "main_blob": "84ecccea1a47642901ee7a0e0e11406483b22c79",
+      "declared_in_composed_manifest": true,
+      "source": "pinned-main-analysis-copy",
+      "blob": "84ecccea1a47642901ee7a0e0e11406483b22c79",
+      "bytes": 9567,
+      "status": "PASS"
+    },
+    {
+      "path": "sif/src/Domain/CreditCompensationReceiptIdentity.php",
+      "main_blob": "d72e16f4393251667483a62d6a5dc1ddc104239b",
+      "declared_in_composed_manifest": true,
+      "source": "pinned-main-analysis-copy",
+      "blob": "d72e16f4393251667483a62d6a5dc1ddc104239b",
+      "bytes": 820,
+      "status": "PASS"
+    },
+    {
+      "path": "sif/src/Repository/LegacySummaryRevisionRepository.php",
+      "main_blob": "da7f5f9641e77a22ef258050aeb108ac391b9a08",
+      "declared_in_composed_manifest": true,
+      "source": "candidate",
+      "blob": "da7f5f9641e77a22ef258050aeb108ac391b9a08",
+      "bytes": 3606,
+      "status": "PASS"
+    },
+    {
+      "path": "sif/src/Repository/VersionedLegacySummaryRepository.php",
+      "main_blob": "bd890c23baffd27674f68167570d2d2edf26f890",
+      "declared_in_composed_manifest": true,
+      "source": "candidate",
+      "blob": "bd890c23baffd27674f68167570d2d2edf26f890",
+      "bytes": 7443,
+      "status": "PASS"
+    },
+    {
+      "path": "sif/src/Contract/PayloadIdempotencyValidatorInterface.php",
+      "main_blob": "68412d61dc0ca9976fcfd825e4cb4067ccd0bc9a",
+      "declared_in_composed_manifest": true,
+      "source": "candidate",
+      "blob": "68412d61dc0ca9976fcfd825e4cb4067ccd0bc9a",
+      "bytes": 454,
+      "status": "PASS"
+    },
+    {
+      "path": "sif/src/Domain/StrictMoneyCents.php",
+      "main_blob": "672e608abc8c76f6a9976e33a1d227776bab649f",
+      "declared_in_composed_manifest": true,
+      "source": "pinned-main-analysis-copy",
+      "blob": "672e608abc8c76f6a9976e33a1d227776bab649f",
+      "bytes": 840,
+      "status": "PASS"
+    },
+    {
+      "path": "sif/src/Repository/EnrollmentPaymentFlowLockRepository.php",
+      "main_blob": "dffc0783e25a5ee4993df2a598a2cb2f2e89639c",
+      "declared_in_composed_manifest": true,
+      "source": "pinned-main-analysis-copy",
+      "blob": "dffc0783e25a5ee4993df2a598a2cb2f2e89639c",
+      "bytes": 4077,
+      "status": "PASS"
+    },
+    {
+      "path": "sif/src/Service/SensitiveDiscountProjectionPayload.php",
+      "main_blob": "ba6b83055cb6effa0ba0d44cf4ce1155eeb4b75e",
+      "declared_in_composed_manifest": true,
+      "source": "pinned-main-analysis-copy",
+      "blob": "ba6b83055cb6effa0ba0d44cf4ce1155eeb4b75e",
+      "bytes": 7446,
+      "status": "PASS"
+    },
+    {
+      "path": "sif/src/Service/DiscountEvidenceReviewedCustody.php",
+      "main_blob": "42a7fd481a4e03fbeecb6fbb8a9b118effc50b78",
+      "declared_in_composed_manifest": true,
+      "source": "pinned-main-analysis-copy",
+      "blob": "42a7fd481a4e03fbeecb6fbb8a9b118effc50b78",
+      "bytes": 3311,
+      "status": "PASS"
+    },
+    {
+      "path": "sif/src/Service/DiscountEvidenceCheckoutProvenancePolicy.php",
+      "main_blob": "29041fc52d53dfd205d0eafecd76941f0844f067",
+      "declared_in_composed_manifest": true,
+      "source": "pinned-main-analysis-copy",
+      "blob": "29041fc52d53dfd205d0eafecd76941f0844f067",
+      "bytes": 10277,
+      "status": "PASS"
+    }
+  ],
+  "class_dependency_edges": [
+    {
+      "from": "sif/src/Service/LegacyReconciliationSummaryReader.php",
+      "to": "sif/src/Exception/SifException.php",
+      "class": "Prisma\\Sif\\Exception\\SifException",
+      "basis": "use",
+      "line": null
+    },
+    {
+      "from": "sif/src/Service/LegacyReconciliationSummaryReader.php",
+      "to": "sif/src/Repository/LegacySummaryProjectionJournal.php",
+      "class": "Prisma\\Sif\\Repository\\LegacySummaryProjectionJournal",
+      "basis": "use",
+      "line": null
+    },
+    {
+      "from": "sif/src/Service/LegacyReconciliationSummaryReader.php",
+      "to": "sif/src/Service/LegacyReconciliationEvidence.php",
+      "class": "Prisma\\Sif\\Service\\LegacyReconciliationEvidence",
+      "basis": "PHP name token (new/static/type/extends/use)",
+      "line": 174
+    },
+    {
+      "from": "sif/src/Service/LegacyReconciliationSummaryReader.php",
+      "to": "sif/src/Service/LegacyVersionedSummaryEvidence.php",
+      "class": "Prisma\\Sif\\Service\\LegacyVersionedSummaryEvidence",
+      "basis": "PHP name token (new/static/type/extends/use)",
+      "line": 209
+    },
+    {
+      "from": "sif/src/Service/LegacyReconciliationDetailReader.php",
+      "to": "sif/src/Domain/DecimalAmount.php",
+      "class": "Prisma\\Sif\\Domain\\DecimalAmount",
+      "basis": "use",
+      "line": null
+    },
+    {
+      "from": "sif/src/Service/LegacyReconciliationDetailReader.php",
+      "to": "sif/src/Domain/PaymentStatusCalculator.php",
+      "class": "Prisma\\Sif\\Domain\\PaymentStatusCalculator",
+      "basis": "use",
+      "line": null
+    },
+    {
+      "from": "sif/src/Service/LegacyReconciliationDetailReader.php",
+      "to": "sif/src/Exception/SifException.php",
+      "class": "Prisma\\Sif\\Exception\\SifException",
+      "basis": "use",
+      "line": null
+    },
+    {
+      "from": "sif/src/Service/LegacyReconciliationDetailReader.php",
+      "to": "sif/src/Service/ConfirmedInvoicePaymentBalanceReader.php",
+      "class": "Prisma\\Sif\\Service\\ConfirmedInvoicePaymentBalanceReader",
+      "basis": "PHP name token (new/static/type/extends/use)",
+      "line": 193
+    },
+    {
+      "from": "sif/src/Service/LegacyReconciliationInvestigationService.php",
+      "to": "sif/src/Database/TransactionRunner.php",
+      "class": "Prisma\\Sif\\Database\\TransactionRunner",
+      "basis": "use",
+      "line": null
+    },
+    {
+      "from": "sif/src/Service/LegacyReconciliationInvestigationService.php",
+      "to": "sif/src/Domain/UuidGenerator.php",
+      "class": "Prisma\\Sif\\Domain\\UuidGenerator",
+      "basis": "use",
+      "line": null
+    },
+    {
+      "from": "sif/src/Service/LegacyReconciliationInvestigationService.php",
+      "to": "sif/src/Exception/SifException.php",
+      "class": "Prisma\\Sif\\Exception\\SifException",
+      "basis": "use",
+      "line": null
+    },
+    {
+      "from": "sif/src/Service/LegacyReconciliationInvestigationService.php",
+      "to": "sif/src/Repository/IncidentRepository.php",
+      "class": "Prisma\\Sif\\Repository\\IncidentRepository",
+      "basis": "use",
+      "line": null
+    },
+    {
+      "from": "sif/src/Service/LegacyReconciliationInvestigationService.php",
+      "to": "sif/src/Repository/LegacyReconciliationCaseRepository.php",
+      "class": "Prisma\\Sif\\Repository\\LegacyReconciliationCaseRepository",
+      "basis": "use",
+      "line": null
+    },
+    {
+      "from": "sif/src/Service/LegacyReconciliationInvestigationService.php",
+      "to": "sif/src/Repository/PaymentActionEventRepository.php",
+      "class": "Prisma\\Sif\\Repository\\PaymentActionEventRepository",
+      "basis": "use",
+      "line": null
+    },
+    {
+      "from": "sif/src/Service/LegacyReconciliationInvestigationService.php",
+      "to": "sif/src/Service/LegacyReconciliationWorkflow.php",
+      "class": "Prisma\\Sif\\Service\\LegacyReconciliationWorkflow",
+      "basis": "PHP name token (new/static/type/extends/use)",
+      "line": 17
+    },
+    {
+      "from": "sif/src/Service/LegacyReconciliationInvestigationService.php",
+      "to": "sif/src/Service/PaymentActionGateway.php",
+      "class": "Prisma\\Sif\\Service\\PaymentActionGateway",
+      "basis": "PHP name token (new/static/type/extends/use)",
+      "line": 33
+    },
+    {
+      "from": "sif/src/Service/LegacyReconciliationInvestigationService.php",
+      "to": "sif/src/Service/PaymentAuditContextFactory.php",
+      "class": "Prisma\\Sif\\Service\\PaymentAuditContextFactory",
+      "basis": "PHP name token (new/static/type/extends/use)",
+      "line": 35
+    },
+    {
+      "from": "sif/src/Service/LegacyReconciliationInvestigationService.php",
+      "to": "sif/src/Service/PaymentActionAttempt.php",
+      "class": "Prisma\\Sif\\Service\\PaymentActionAttempt",
+      "basis": "PHP name token (new/static/type/extends/use)",
+      "line": 76
+    },
+    {
+      "from": "sif/src/Repository/LegacyReconciliationCaseRepository.php",
+      "to": "sif/src/Exception/SifException.php",
+      "class": "Prisma\\Sif\\Exception\\SifException",
+      "basis": "use",
+      "line": null
+    },
+    {
+      "from": "sif/src/Repository/LegacyReconciliationCaseRepository.php",
+      "to": "sif/src/Service/LegacyReconciliationEvidence.php",
+      "class": "Prisma\\Sif\\Service\\LegacyReconciliationEvidence",
+      "basis": "use",
+      "line": null
+    },
+    {
+      "from": "sif/src/Repository/LegacyReconciliationCaseRepository.php",
+      "to": "sif/src/Repository/IncidentRepository.php",
+      "class": "Prisma\\Sif\\Repository\\IncidentRepository",
+      "basis": "PHP name token (new/static/type/extends/use)",
+      "line": 60
+    },
+    {
+      "from": "sif/src/Repository/LegacyReconciliationCaseRepository.php",
+      "to": "sif/src/Repository/IncidentActionRepository.php",
+      "class": "Prisma\\Sif\\Repository\\IncidentActionRepository",
+      "basis": "PHP name token (new/static/type/extends/use)",
+      "line": 79
+    },
+    {
+      "from": "sif/src/Repository/LegacyReconciliationCaseRepository.php",
+      "to": "sif/src/Repository/SifAuditEventRepository.php",
+      "class": "Prisma\\Sif\\Repository\\SifAuditEventRepository",
+      "basis": "PHP name token (new/static/type/extends/use)",
+      "line": 93
+    },
+    {
+      "from": "sif/src/Http/LegacyDivergencePanel.php",
+      "to": "sif/src/Database/ConnectionFactory.php",
+      "class": "Prisma\\Sif\\Database\\ConnectionFactory",
+      "basis": "use",
+      "line": null
+    },
+    {
+      "from": "sif/src/Http/LegacyDivergencePanel.php",
+      "to": "sif/src/Database/Uc047LegacyWebWriterConnection.php",
+      "class": "Prisma\\Sif\\Database\\Uc047LegacyWebWriterConnection",
+      "basis": "use",
+      "line": null
+    },
+    {
+      "from": "sif/src/Http/LegacyDivergencePanel.php",
+      "to": "sif/src/Exception/SifException.php",
+      "class": "Prisma\\Sif\\Exception\\SifException",
+      "basis": "use",
+      "line": null
+    },
+    {
+      "from": "sif/src/Http/LegacyDivergencePanel.php",
+      "to": "sif/src/Service/LegacyReconciliationInvestigationService.php",
+      "class": "Prisma\\Sif\\Service\\LegacyReconciliationInvestigationService",
+      "basis": "use",
+      "line": null
+    },
+    {
+      "from": "sif/src/Http/LegacyDivergencePanel.php",
+      "to": "sif/src/Service/LegacyReconciliationWorkflow.php",
+      "class": "Prisma\\Sif\\Service\\LegacyReconciliationWorkflow",
+      "basis": "use",
+      "line": null
+    },
+    {
+      "from": "sif/src/Http/LegacyDivergencePanel.php",
+      "to": "sif/src/Http/IncidentPanelSession.php",
+      "class": "Prisma\\Sif\\Http\\IncidentPanelSession",
+      "basis": "PHP name token (new/static/type/extends/use)",
+      "line": 16
+    },
+    {
+      "from": "sif/public/sif/divergencies/index.php",
+      "to": "sif/src/Http/IncidentPanelSession.php",
+      "class": "Prisma\\Sif\\Http\\IncidentPanelSession",
+      "basis": "use",
+      "line": null
+    },
+    {
+      "from": "sif/public/sif/divergencies/index.php",
+      "to": "sif/src/Http/LegacyDivergencePanel.php",
+      "class": "Prisma\\Sif\\Http\\LegacyDivergencePanel",
+      "basis": "use",
+      "line": null
+    },
+    {
+      "from": "sif/public/sif/divergencies/actions.php",
+      "to": "sif/src/Exception/SifException.php",
+      "class": "Prisma\\Sif\\Exception\\SifException",
+      "basis": "use",
+      "line": null
+    },
+    {
+      "from": "sif/public/sif/divergencies/actions.php",
+      "to": "sif/src/Http/IncidentPanelSession.php",
+      "class": "Prisma\\Sif\\Http\\IncidentPanelSession",
+      "basis": "use",
+      "line": null
+    },
+    {
+      "from": "sif/public/sif/divergencies/actions.php",
+      "to": "sif/src/Http/JsonResponse.php",
+      "class": "Prisma\\Sif\\Http\\JsonResponse",
+      "basis": "use",
+      "line": null
+    },
+    {
+      "from": "sif/public/sif/divergencies/actions.php",
+      "to": "sif/src/Http/LegacyDivergencePanel.php",
+      "class": "Prisma\\Sif\\Http\\LegacyDivergencePanel",
+      "basis": "use",
+      "line": null
+    },
+    {
+      "from": "sif/scripts/review-legacy-divergence.php",
+      "to": "sif/src/Http/LegacyDivergencePanel.php",
+      "class": "Prisma\\Sif\\Http\\LegacyDivergencePanel",
+      "basis": "use",
+      "line": null
+    },
+    {
+      "from": "sif/scripts/sync-web-invoice-relations.php",
+      "to": "sif/src/Database/ConnectionFactory.php",
+      "class": "Prisma\\Sif\\Database\\ConnectionFactory",
+      "basis": "use",
+      "line": null
+    },
+    {
+      "from": "sif/scripts/sync-web-invoice-relations.php",
+      "to": "sif/src/Service/WebInvoiceRelationOutbox.php",
+      "class": "Prisma\\Sif\\Service\\WebInvoiceRelationOutbox",
+      "basis": "use",
+      "line": null
+    },
+    {
+      "from": "sif/scripts/sync-web-invoice-relations.php",
+      "to": "sif/src/Service/WebInvoiceRelationWriter.php",
+      "class": "Prisma\\Sif\\Service\\WebInvoiceRelationWriter",
+      "basis": "use",
+      "line": null
+    },
+    {
+      "from": "sif/src/Service/LegacyReconciliationComparisonService.php",
+      "to": "sif/src/Database/TransactionRunner.php",
+      "class": "Prisma\\Sif\\Database\\TransactionRunner",
+      "basis": "use",
+      "line": null
+    },
+    {
+      "from": "sif/src/Service/LegacyReconciliationComparisonService.php",
+      "to": "sif/src/Domain/UuidGenerator.php",
+      "class": "Prisma\\Sif\\Domain\\UuidGenerator",
+      "basis": "use",
+      "line": null
+    },
+    {
+      "from": "sif/src/Service/LegacyReconciliationComparisonService.php",
+      "to": "sif/src/Domain/DecimalAmount.php",
+      "class": "Prisma\\Sif\\Domain\\DecimalAmount",
+      "basis": "use",
+      "line": null
+    },
+    {
+      "from": "sif/src/Service/LegacyReconciliationComparisonService.php",
+      "to": "sif/src/Repository/PaymentActionEventRepository.php",
+      "class": "Prisma\\Sif\\Repository\\PaymentActionEventRepository",
+      "basis": "use",
+      "line": null
+    },
+    {
+      "from": "sif/src/Service/LegacyReconciliationComparisonService.php",
+      "to": "sif/src/Repository/EnrollmentFundMovementRepository.php",
+      "class": "Prisma\\Sif\\Repository\\EnrollmentFundMovementRepository",
+      "basis": "use",
+      "line": null
+    },
+    {
+      "from": "sif/src/Service/LegacyReconciliationComparisonService.php",
+      "to": "sif/src/Exception/SifException.php",
+      "class": "Prisma\\Sif\\Exception\\SifException",
+      "basis": "use",
+      "line": null
+    },
+    {
+      "from": "sif/src/Service/LegacyReconciliationComparisonService.php",
+      "to": "sif/src/Repository/SifAuditEventRepository.php",
+      "class": "Prisma\\Sif\\Repository\\SifAuditEventRepository",
+      "basis": "use",
+      "line": null
+    },
+    {
+      "from": "sif/src/Service/LegacyReconciliationComparisonService.php",
+      "to": "sif/src/Repository/TpvReconciliationRepository.php",
+      "class": "Prisma\\Sif\\Repository\\TpvReconciliationRepository",
+      "basis": "use",
+      "line": null
+    },
+    {
+      "from": "sif/src/Service/LegacyReconciliationComparisonService.php",
+      "to": "sif/src/Service/PaymentActionGateway.php",
+      "class": "Prisma\\Sif\\Service\\PaymentActionGateway",
+      "basis": "PHP name token (new/static/type/extends/use)",
+      "line": 39
+    },
+    {
+      "from": "sif/src/Service/LegacyReconciliationComparisonService.php",
+      "to": "sif/src/Service/PaymentAuditContextFactory.php",
+      "class": "Prisma\\Sif\\Service\\PaymentAuditContextFactory",
+      "basis": "PHP name token (new/static/type/extends/use)",
+      "line": 41
+    },
+    {
+      "from": "sif/src/Service/LegacyReconciliationComparisonService.php",
+      "to": "sif/src/Service/PaymentActionAttempt.php",
+      "class": "Prisma\\Sif\\Service\\PaymentActionAttempt",
+      "basis": "PHP name token (new/static/type/extends/use)",
+      "line": 55
+    },
+    {
+      "from": "sif/src/Service/LegacyReconciliationComparisonService.php",
+      "to": "sif/src/Service/LegacyReconciliationEvidence.php",
+      "class": "Prisma\\Sif\\Service\\LegacyReconciliationEvidence",
+      "basis": "PHP name token (new/static/type/extends/use)",
+      "line": 83
+    },
+    {
+      "from": "sif/src/Service/LegacyReconciliationComparisonService.php",
+      "to": "sif/src/Service/LegacyReconciliationSummaryReader.php",
+      "class": "Prisma\\Sif\\Service\\LegacyReconciliationSummaryReader",
+      "basis": "PHP name token (new/static/type/extends/use)",
+      "line": 169
+    },
+    {
+      "from": "sif/src/Service/LegacyReconciliationComparisonService.php",
+      "to": "sif/src/Service/LegacyReconciliationDetailReader.php",
+      "class": "Prisma\\Sif\\Service\\LegacyReconciliationDetailReader",
+      "basis": "PHP name token (new/static/type/extends/use)",
+      "line": 172
+    },
+    {
+      "from": "sif/src/Service/LegacyReconciliationWorkflow.php",
+      "to": "sif/src/Database/TransactionRunner.php",
+      "class": "Prisma\\Sif\\Database\\TransactionRunner",
+      "basis": "use",
+      "line": null
+    },
+    {
+      "from": "sif/src/Service/LegacyReconciliationWorkflow.php",
+      "to": "sif/src/Domain/UuidGenerator.php",
+      "class": "Prisma\\Sif\\Domain\\UuidGenerator",
+      "basis": "use",
+      "line": null
+    },
+    {
+      "from": "sif/src/Service/LegacyReconciliationWorkflow.php",
+      "to": "sif/src/Exception/SifException.php",
+      "class": "Prisma\\Sif\\Exception\\SifException",
+      "basis": "use",
+      "line": null
+    },
+    {
+      "from": "sif/src/Service/LegacyReconciliationWorkflow.php",
+      "to": "sif/src/Repository/PaymentActionEventRepository.php",
+      "class": "Prisma\\Sif\\Repository\\PaymentActionEventRepository",
+      "basis": "use",
+      "line": null
+    },
+    {
+      "from": "sif/src/Service/LegacyReconciliationWorkflow.php",
+      "to": "sif/src/Repository/SifAuditEventRepository.php",
+      "class": "Prisma\\Sif\\Repository\\SifAuditEventRepository",
+      "basis": "use",
+      "line": null
+    },
+    {
+      "from": "sif/src/Service/LegacyReconciliationWorkflow.php",
+      "to": "sif/src/Repository/LegacySyncRepository.php",
+      "class": "Prisma\\Sif\\Repository\\LegacySyncRepository",
+      "basis": "use",
+      "line": null
+    },
+    {
+      "from": "sif/src/Service/LegacyReconciliationWorkflow.php",
+      "to": "sif/src/Service/LegacyReconciliationComparisonService.php",
+      "class": "Prisma\\Sif\\Service\\LegacyReconciliationComparisonService",
+      "basis": "PHP name token (new/static/type/extends/use)",
+      "line": 38
+    },
+    {
+      "from": "sif/src/Service/LegacyReconciliationWorkflow.php",
+      "to": "sif/src/Service/PaymentActionGateway.php",
+      "class": "Prisma\\Sif\\Service\\PaymentActionGateway",
+      "basis": "PHP name token (new/static/type/extends/use)",
+      "line": 42
+    },
+    {
+      "from": "sif/src/Service/LegacyReconciliationWorkflow.php",
+      "to": "sif/src/Service/PaymentAuditContextFactory.php",
+      "class": "Prisma\\Sif\\Service\\PaymentAuditContextFactory",
+      "basis": "PHP name token (new/static/type/extends/use)",
+      "line": 44
+    },
+    {
+      "from": "sif/src/Service/LegacyReconciliationWorkflow.php",
+      "to": "sif/src/Service/PaymentActionAttempt.php",
+      "class": "Prisma\\Sif\\Service\\PaymentActionAttempt",
+      "basis": "PHP name token (new/static/type/extends/use)",
+      "line": 72
+    },
+    {
+      "from": "sif/src/Service/LegacyReconciliationWorkflow.php",
+      "to": "sif/src/Service/LegacySummaryRecoveryService.php",
+      "class": "Prisma\\Sif\\Service\\LegacySummaryRecoveryService",
+      "basis": "PHP name token (new/static/type/extends/use)",
+      "line": 126
+    },
+    {
+      "from": "sif/src/Service/LegacyReconciliationWorkflow.php",
+      "to": "sif/src/Service/LegacySyncPostCommitVerifier.php",
+      "class": "Prisma\\Sif\\Service\\LegacySyncPostCommitVerifier",
+      "basis": "PHP name token (new/static/type/extends/use)",
+      "line": 126
+    },
+    {
+      "from": "sif/src/Service/LegacyReconciliationWorkflow.php",
+      "to": "sif/src/Service/LegacyReconciliationDetailReader.php",
+      "class": "Prisma\\Sif\\Service\\LegacyReconciliationDetailReader",
+      "basis": "PHP name token (new/static/type/extends/use)",
+      "line": 159
+    },
+    {
+      "from": "sif/src/Service/LegacyReconciliationWorkflow.php",
+      "to": "sif/src/Service/LegacyReconciliationSummaryReader.php",
+      "class": "Prisma\\Sif\\Service\\LegacyReconciliationSummaryReader",
+      "basis": "PHP name token (new/static/type/extends/use)",
+      "line": 160
+    },
+    {
+      "from": "sif/src/Service/LegacyReconciliationWorkflow.php",
+      "to": "sif/src/Service/LegacyReconciliationEvidence.php",
+      "class": "Prisma\\Sif\\Service\\LegacyReconciliationEvidence",
+      "basis": "PHP name token (new/static/type/extends/use)",
+      "line": 316
+    },
+    {
+      "from": "sif/src/Service/LegacyReconciliationWorkflow.php",
+      "to": "sif/src/Domain/DecimalAmount.php",
+      "class": "Prisma\\Sif\\Domain\\DecimalAmount",
+      "basis": "PHP name token (new/static/type/extends/use)",
+      "line": 351
+    },
+    {
+      "from": "sif/public/sif/incidencies/index.php",
+      "to": "sif/src/Database/ConnectionFactory.php",
+      "class": "Prisma\\Sif\\Database\\ConnectionFactory",
+      "basis": "use",
+      "line": null
+    },
+    {
+      "from": "sif/public/sif/incidencies/index.php",
+      "to": "sif/src/Http/IncidentPanelSession.php",
+      "class": "Prisma\\Sif\\Http\\IncidentPanelSession",
+      "basis": "use",
+      "line": null
+    },
+    {
+      "from": "sif/public/sif/incidencies/index.php",
+      "to": "sif/src/Http/IncidentIntranetUrl.php",
+      "class": "Prisma\\Sif\\Http\\IncidentIntranetUrl",
+      "basis": "use",
+      "line": null
+    },
+    {
+      "from": "sif/public/sif/incidencies/index.php",
+      "to": "sif/src/Repository/InternalApiRequestRepository.php",
+      "class": "Prisma\\Sif\\Repository\\InternalApiRequestRepository",
+      "basis": "use",
+      "line": null
+    },
+    {
+      "from": "sif/public/sif/incidencies/index.php",
+      "to": "sif/src/Service/PanelLaunchAuthenticator.php",
+      "class": "Prisma\\Sif\\Service\\PanelLaunchAuthenticator",
+      "basis": "use",
+      "line": null
+    },
+    {
+      "from": "sif/public/sif/reconciliacio/index.php",
+      "to": "sif/src/Http/IncidentPanelSession.php",
+      "class": "Prisma\\Sif\\Http\\IncidentPanelSession",
+      "basis": "use",
+      "line": null
+    },
+    {
+      "from": "sif/public/sif/reconciliacio/actions.php",
+      "to": "sif/src/Database/ConnectionFactory.php",
+      "class": "Prisma\\Sif\\Database\\ConnectionFactory",
+      "basis": "use",
+      "line": null
+    },
+    {
+      "from": "sif/public/sif/reconciliacio/actions.php",
+      "to": "sif/src/Database/Uc047LegacyWebWriterConnection.php",
+      "class": "Prisma\\Sif\\Database\\Uc047LegacyWebWriterConnection",
+      "basis": "use",
+      "line": null
+    },
+    {
+      "from": "sif/public/sif/reconciliacio/actions.php",
+      "to": "sif/src/Exception/SifException.php",
+      "class": "Prisma\\Sif\\Exception\\SifException",
+      "basis": "use",
+      "line": null
+    },
+    {
+      "from": "sif/public/sif/reconciliacio/actions.php",
+      "to": "sif/src/Http/IncidentPanelSession.php",
+      "class": "Prisma\\Sif\\Http\\IncidentPanelSession",
+      "basis": "use",
+      "line": null
+    },
+    {
+      "from": "sif/public/sif/reconciliacio/actions.php",
+      "to": "sif/src/Http/JsonResponse.php",
+      "class": "Prisma\\Sif\\Http\\JsonResponse",
+      "basis": "use",
+      "line": null
+    },
+    {
+      "from": "sif/public/sif/reconciliacio/actions.php",
+      "to": "sif/src/Service/LegacyReconciliationWorkflow.php",
+      "class": "Prisma\\Sif\\Service\\LegacyReconciliationWorkflow",
+      "basis": "use",
+      "line": null
+    },
+    {
+      "from": "sif/src/Repository/LegacySummaryProjectionJournal.php",
+      "to": "sif/src/Exception/SifException.php",
+      "class": "Prisma\\Sif\\Exception\\SifException",
+      "basis": "use",
+      "line": null
+    },
+    {
+      "from": "sif/src/Domain/PaymentStatusCalculator.php",
+      "to": "sif/src/Exception/SifException.php",
+      "class": "Prisma\\Sif\\Exception\\SifException",
+      "basis": "use",
+      "line": null
+    },
+    {
+      "from": "sif/src/Service/ConfirmedInvoicePaymentBalanceReader.php",
+      "to": "sif/src/Exception/SifException.php",
+      "class": "Prisma\\Sif\\Exception\\SifException",
+      "basis": "use",
+      "line": null
+    },
+    {
+      "from": "sif/src/Database/TransactionRunner.php",
+      "to": "sif/src/Exception/SifException.php",
+      "class": "Prisma\\Sif\\Exception\\SifException",
+      "basis": "use",
+      "line": null
+    },
+    {
+      "from": "sif/src/Repository/IncidentRepository.php",
+      "to": "sif/src/Domain/UuidGenerator.php",
+      "class": "Prisma\\Sif\\Domain\\UuidGenerator",
+      "basis": "use",
+      "line": null
+    },
+    {
+      "from": "sif/src/Repository/IncidentRepository.php",
+      "to": "sif/src/Exception/SifException.php",
+      "class": "Prisma\\Sif\\Exception\\SifException",
+      "basis": "use",
+      "line": null
+    },
+    {
+      "from": "sif/src/Repository/IncidentRepository.php",
+      "to": "sif/src/Service/PayloadIdempotencyValidator.php",
+      "class": "Prisma\\Sif\\Service\\PayloadIdempotencyValidator",
+      "basis": "use",
+      "line": null
+    },
+    {
+      "from": "sif/src/Repository/IncidentRepository.php",
+      "to": "sif/src/Repository/IncidentActionRepository.php",
+      "class": "Prisma\\Sif\\Repository\\IncidentActionRepository",
+      "basis": "PHP name token (new/static/type/extends/use)",
+      "line": 231
+    },
+    {
+      "from": "sif/src/Repository/PaymentActionEventRepository.php",
+      "to": "sif/src/Domain/UuidGenerator.php",
+      "class": "Prisma\\Sif\\Domain\\UuidGenerator",
+      "basis": "use",
+      "line": null
+    },
+    {
+      "from": "sif/src/Repository/PaymentActionEventRepository.php",
+      "to": "sif/src/Exception/SifException.php",
+      "class": "Prisma\\Sif\\Exception\\SifException",
+      "basis": "use",
+      "line": null
+    },
+    {
+      "from": "sif/src/Repository/PaymentActionEventRepository.php",
+      "to": "sif/src/Repository/PaymentActionEventWriter.php",
+      "class": "Prisma\\Sif\\Repository\\PaymentActionEventWriter",
+      "basis": "PHP name token (new/static/type/extends/use)",
+      "line": 8
+    },
+    {
+      "from": "sif/src/Service/PaymentActionGateway.php",
+      "to": "sif/src/Database/TransactionRunner.php",
+      "class": "Prisma\\Sif\\Database\\TransactionRunner",
+      "basis": "use",
+      "line": null
+    },
+    {
+      "from": "sif/src/Service/PaymentActionGateway.php",
+      "to": "sif/src/Repository/PaymentActionEventWriter.php",
+      "class": "Prisma\\Sif\\Repository\\PaymentActionEventWriter",
+      "basis": "use",
+      "line": null
+    },
+    {
+      "from": "sif/src/Service/PaymentActionGateway.php",
+      "to": "sif/src/Service/PaymentActionAttempt.php",
+      "class": "Prisma\\Sif\\Service\\PaymentActionAttempt",
+      "basis": "PHP name token (new/static/type/extends/use)",
+      "line": 16
+    },
+    {
+      "from": "sif/src/Service/PaymentAuditContextFactory.php",
+      "to": "sif/src/Exception/SifException.php",
+      "class": "Prisma\\Sif\\Exception\\SifException",
+      "basis": "use",
+      "line": null
+    },
+    {
+      "from": "sif/src/Service/PaymentAuditContextFactory.php",
+      "to": "sif/src/Domain/UuidGenerator.php",
+      "class": "Prisma\\Sif\\Domain\\UuidGenerator",
+      "basis": "PHP name token (new/static/type/extends/use)",
+      "line": 12
+    },
+    {
+      "from": "sif/src/Service/PaymentActionAttempt.php",
+      "to": "sif/src/Exception/SifException.php",
+      "class": "Prisma\\Sif\\Exception\\SifException",
+      "basis": "use",
+      "line": null
+    },
+    {
+      "from": "sif/src/Service/PaymentActionAttempt.php",
+      "to": "sif/src/Repository/PaymentActionEventWriter.php",
+      "class": "Prisma\\Sif\\Repository\\PaymentActionEventWriter",
+      "basis": "use",
+      "line": null
+    },
+    {
+      "from": "sif/src/Repository/IncidentActionRepository.php",
+      "to": "sif/src/Domain/UuidGenerator.php",
+      "class": "Prisma\\Sif\\Domain\\UuidGenerator",
+      "basis": "use",
+      "line": null
+    },
+    {
+      "from": "sif/src/Repository/IncidentActionRepository.php",
+      "to": "sif/src/Exception/SifException.php",
+      "class": "Prisma\\Sif\\Exception\\SifException",
+      "basis": "use",
+      "line": null
+    },
+    {
+      "from": "sif/src/Repository/IncidentActionRepository.php",
+      "to": "sif/src/Service/PayloadIdempotencyValidator.php",
+      "class": "Prisma\\Sif\\Service\\PayloadIdempotencyValidator",
+      "basis": "use",
+      "line": null
+    },
+    {
+      "from": "sif/src/Repository/SifAuditEventRepository.php",
+      "to": "sif/src/Domain/UuidGenerator.php",
+      "class": "Prisma\\Sif\\Domain\\UuidGenerator",
+      "basis": "use",
+      "line": null
+    },
+    {
+      "from": "sif/src/Repository/SifAuditEventRepository.php",
+      "to": "sif/src/Exception/SifException.php",
+      "class": "Prisma\\Sif\\Exception\\SifException",
+      "basis": "use",
+      "line": null
+    },
+    {
+      "from": "sif/src/Database/Uc047LegacyWebWriterConnection.php",
+      "to": "sif/src/Exception/SifException.php",
+      "class": "Prisma\\Sif\\Exception\\SifException",
+      "basis": "use",
+      "line": null
+    },
+    {
+      "from": "sif/src/Http/IncidentPanelSession.php",
+      "to": "sif/src/Exception/SifException.php",
+      "class": "Prisma\\Sif\\Exception\\SifException",
+      "basis": "use",
+      "line": null
+    },
+    {
+      "from": "sif/src/Service/WebInvoiceRelationWriter.php",
+      "to": "sif/src/Service/WebSifInvoiceBridgePlanner.php",
+      "class": "Prisma\\Sif\\Service\\WebSifInvoiceBridgePlanner",
+      "basis": "PHP name token (new/static/type/extends/use)",
+      "line": 16
+    },
+    {
+      "from": "sif/src/Repository/EnrollmentFundMovementRepository.php",
+      "to": "sif/src/Domain/UuidGenerator.php",
+      "class": "Prisma\\Sif\\Domain\\UuidGenerator",
+      "basis": "use",
+      "line": null
+    },
+    {
+      "from": "sif/src/Repository/EnrollmentFundMovementRepository.php",
+      "to": "sif/src/Exception/SifException.php",
+      "class": "Prisma\\Sif\\Exception\\SifException",
+      "basis": "use",
+      "line": null
+    },
+    {
+      "from": "sif/src/Repository/EnrollmentFundMovementRepository.php",
+      "to": "sif/src/Domain/EnrollmentInvoiceNetCapacity.php",
+      "class": "Prisma\\Sif\\Domain\\EnrollmentInvoiceNetCapacity",
+      "basis": "PHP name token (new/static/type/extends/use)",
+      "line": 201
+    },
+    {
+      "from": "sif/src/Repository/EnrollmentFundMovementRepository.php",
+      "to": "sif/src/Service/SensitiveDiscountPaymentFence.php",
+      "class": "Prisma\\Sif\\Service\\SensitiveDiscountPaymentFence",
+      "basis": "PHP name token (new/static/type/extends/use)",
+      "line": 250
+    },
+    {
+      "from": "sif/src/Repository/EnrollmentFundMovementRepository.php",
+      "to": "sif/src/Domain/CreditCompensationReceiptIdentity.php",
+      "class": "Prisma\\Sif\\Domain\\CreditCompensationReceiptIdentity",
+      "basis": "PHP name token (new/static/type/extends/use)",
+      "line": 482
+    },
+    {
+      "from": "sif/src/Repository/TpvReconciliationRepository.php",
+      "to": "sif/src/Domain/UuidGenerator.php",
+      "class": "Prisma\\Sif\\Domain\\UuidGenerator",
+      "basis": "use",
+      "line": null
+    },
+    {
+      "from": "sif/src/Repository/LegacySyncRepository.php",
+      "to": "sif/src/Exception/SifException.php",
+      "class": "Prisma\\Sif\\Exception\\SifException",
+      "basis": "PHP name token (new/static/type/extends/use)",
+      "line": 38
+    },
+    {
+      "from": "sif/src/Service/LegacySummaryRecoveryService.php",
+      "to": "sif/src/Exception/SifException.php",
+      "class": "Prisma\\Sif\\Exception\\SifException",
+      "basis": "use",
+      "line": null
+    },
+    {
+      "from": "sif/src/Service/LegacySummaryRecoveryService.php",
+      "to": "sif/src/Repository/LegacySummaryProjectionJournal.php",
+      "class": "Prisma\\Sif\\Repository\\LegacySummaryProjectionJournal",
+      "basis": "use",
+      "line": null
+    },
+    {
+      "from": "sif/src/Service/LegacySummaryRecoveryService.php",
+      "to": "sif/src/Repository/LegacySummaryRevisionRepository.php",
+      "class": "Prisma\\Sif\\Repository\\LegacySummaryRevisionRepository",
+      "basis": "use",
+      "line": null
+    },
+    {
+      "from": "sif/src/Service/LegacySummaryRecoveryService.php",
+      "to": "sif/src/Service/LegacySyncPostCommitVerifier.php",
+      "class": "Prisma\\Sif\\Service\\LegacySyncPostCommitVerifier",
+      "basis": "PHP name token (new/static/type/extends/use)",
+      "line": 15
+    },
+    {
+      "from": "sif/src/Service/LegacySyncPostCommitVerifier.php",
+      "to": "sif/src/Exception/SifException.php",
+      "class": "Prisma\\Sif\\Exception\\SifException",
+      "basis": "use",
+      "line": null
+    },
+    {
+      "from": "sif/src/Service/LegacySyncPostCommitVerifier.php",
+      "to": "sif/src/Repository/LegacySyncRepository.php",
+      "class": "Prisma\\Sif\\Repository\\LegacySyncRepository",
+      "basis": "use",
+      "line": null
+    },
+    {
+      "from": "sif/src/Service/LegacySyncPostCommitVerifier.php",
+      "to": "sif/src/Repository/VersionedLegacySummaryRepository.php",
+      "class": "Prisma\\Sif\\Repository\\VersionedLegacySummaryRepository",
+      "basis": "use",
+      "line": null
+    },
+    {
+      "from": "sif/src/Repository/InternalApiRequestRepository.php",
+      "to": "sif/src/Exception/SifException.php",
+      "class": "Prisma\\Sif\\Exception\\SifException",
+      "basis": "use",
+      "line": null
+    },
+    {
+      "from": "sif/src/Service/PanelLaunchAuthenticator.php",
+      "to": "sif/src/Exception/SifException.php",
+      "class": "Prisma\\Sif\\Exception\\SifException",
+      "basis": "use",
+      "line": null
+    },
+    {
+      "from": "sif/src/Service/PanelLaunchAuthenticator.php",
+      "to": "sif/src/Repository/InternalApiRequestRepository.php",
+      "class": "Prisma\\Sif\\Repository\\InternalApiRequestRepository",
+      "basis": "use",
+      "line": null
+    },
+    {
+      "from": "sif/src/Service/PayloadIdempotencyValidator.php",
+      "to": "sif/src/Contract/PayloadIdempotencyValidatorInterface.php",
+      "class": "Prisma\\Sif\\Contract\\PayloadIdempotencyValidatorInterface",
+      "basis": "use",
+      "line": null
+    },
+    {
+      "from": "sif/src/Service/PayloadIdempotencyValidator.php",
+      "to": "sif/src/Exception/SifException.php",
+      "class": "Prisma\\Sif\\Exception\\SifException",
+      "basis": "use",
+      "line": null
+    },
+    {
+      "from": "sif/src/Domain/EnrollmentInvoiceNetCapacity.php",
+      "to": "sif/src/Exception/SifException.php",
+      "class": "Prisma\\Sif\\Exception\\SifException",
+      "basis": "use",
+      "line": null
+    },
+    {
+      "from": "sif/src/Domain/EnrollmentInvoiceNetCapacity.php",
+      "to": "sif/src/Domain/StrictMoneyCents.php",
+      "class": "Prisma\\Sif\\Domain\\StrictMoneyCents",
+      "basis": "PHP name token (new/static/type/extends/use)",
+      "line": 24
+    },
+    {
+      "from": "sif/src/Service/SensitiveDiscountPaymentFence.php",
+      "to": "sif/src/Exception/SifException.php",
+      "class": "Prisma\\Sif\\Exception\\SifException",
+      "basis": "use",
+      "line": null
+    },
+    {
+      "from": "sif/src/Service/SensitiveDiscountPaymentFence.php",
+      "to": "sif/src/Repository/EnrollmentPaymentFlowLockRepository.php",
+      "class": "Prisma\\Sif\\Repository\\EnrollmentPaymentFlowLockRepository",
+      "basis": "use",
+      "line": null
+    },
+    {
+      "from": "sif/src/Service/SensitiveDiscountPaymentFence.php",
+      "to": "sif/src/Service/SensitiveDiscountProjectionPayload.php",
+      "class": "Prisma\\Sif\\Service\\SensitiveDiscountProjectionPayload",
+      "basis": "PHP name token (new/static/type/extends/use)",
+      "line": 41
+    },
+    {
+      "from": "sif/src/Service/SensitiveDiscountPaymentFence.php",
+      "to": "sif/src/Service/DiscountEvidenceReviewedCustody.php",
+      "class": "Prisma\\Sif\\Service\\DiscountEvidenceReviewedCustody",
+      "basis": "PHP name token (new/static/type/extends/use)",
+      "line": 60
+    },
+    {
+      "from": "sif/src/Repository/LegacySummaryRevisionRepository.php",
+      "to": "sif/src/Exception/SifException.php",
+      "class": "Prisma\\Sif\\Exception\\SifException",
+      "basis": "use",
+      "line": null
+    },
+    {
+      "from": "sif/src/Repository/VersionedLegacySummaryRepository.php",
+      "to": "sif/src/Exception/SifException.php",
+      "class": "Prisma\\Sif\\Exception\\SifException",
+      "basis": "use",
+      "line": null
+    },
+    {
+      "from": "sif/src/Repository/VersionedLegacySummaryRepository.php",
+      "to": "sif/src/Repository/LegacySummaryRevisionRepository.php",
+      "class": "Prisma\\Sif\\Repository\\LegacySummaryRevisionRepository",
+      "basis": "PHP name token (new/static/type/extends/use)",
+      "line": 18
+    },
+    {
+      "from": "sif/src/Domain/StrictMoneyCents.php",
+      "to": "sif/src/Exception/SifException.php",
+      "class": "Prisma\\Sif\\Exception\\SifException",
+      "basis": "use",
+      "line": null
+    },
+    {
+      "from": "sif/src/Repository/EnrollmentPaymentFlowLockRepository.php",
+      "to": "sif/src/Exception/SifException.php",
+      "class": "Prisma\\Sif\\Exception\\SifException",
+      "basis": "use",
+      "line": null
+    },
+    {
+      "from": "sif/src/Service/SensitiveDiscountProjectionPayload.php",
+      "to": "sif/src/Exception/SifException.php",
+      "class": "Prisma\\Sif\\Exception\\SifException",
+      "basis": "use",
+      "line": null
+    },
+    {
+      "from": "sif/src/Service/DiscountEvidenceReviewedCustody.php",
+      "to": "sif/src/Exception/SifException.php",
+      "class": "Prisma\\Sif\\Exception\\SifException",
+      "basis": "use",
+      "line": null
+    },
+    {
+      "from": "sif/src/Service/DiscountEvidenceReviewedCustody.php",
+      "to": "sif/src/Service/DiscountEvidenceCheckoutProvenancePolicy.php",
+      "class": "Prisma\\Sif\\Service\\DiscountEvidenceCheckoutProvenancePolicy",
+      "basis": "PHP name token (new/static/type/extends/use)",
+      "line": 51
+    },
+    {
+      "from": "sif/src/Service/DiscountEvidenceCheckoutProvenancePolicy.php",
+      "to": "sif/src/Domain/DecimalAmount.php",
+      "class": "Prisma\\Sif\\Domain\\DecimalAmount",
+      "basis": "use",
+      "line": null
+    },
+    {
+      "from": "sif/src/Service/DiscountEvidenceCheckoutProvenancePolicy.php",
+      "to": "sif/src/Exception/SifException.php",
+      "class": "Prisma\\Sif\\Exception\\SifException",
+      "basis": "use",
+      "line": null
+    }
+  ],
+  "routes_and_assets": [
+    {
+      "path": "sif/public/sif/divergencies/index.php",
+      "candidate_blob": "d8426ccbe1ef9b1ba18c0830eb012bd33926b5f9",
+      "main_blob": null,
+      "declared": true,
+      "available_from": "candidate",
+      "status": "PASS"
+    },
+    {
+      "path": "sif/public/sif/divergencies/actions.php",
+      "candidate_blob": "79fd266de9eac382352b940d95aee3f715c59611",
+      "main_blob": null,
+      "declared": true,
+      "available_from": "candidate",
+      "status": "PASS"
+    },
+    {
+      "path": "sif/public/sif/divergencies/app.js",
+      "candidate_blob": "3dbb42ea42848260f679e6172e13eabd42bba19e",
+      "main_blob": null,
+      "declared": true,
+      "available_from": "candidate",
+      "status": "PASS"
+    },
+    {
+      "path": "sif/public/sif/reconciliacio/index.php",
+      "candidate_blob": "87d392b4dff5e4523c5b5cb45c4cf53a0fbc5052",
+      "main_blob": "87d392b4dff5e4523c5b5cb45c4cf53a0fbc5052",
+      "declared": true,
+      "available_from": "candidate",
+      "status": "PASS"
+    },
+    {
+      "path": "sif/public/sif/reconciliacio/actions.php",
+      "candidate_blob": "9de090f5c73fb90d7707bce1062a59e0a0c8f7bf",
+      "main_blob": "9de090f5c73fb90d7707bce1062a59e0a0c8f7bf",
+      "declared": true,
+      "available_from": "candidate",
+      "status": "PASS"
+    },
+    {
+      "path": "sif/public/sif/reconciliacio/app.js",
+      "candidate_blob": "c8bacd320b5f66858fed3d052e58329c54948174",
+      "main_blob": "c8bacd320b5f66858fed3d052e58329c54948174",
+      "declared": true,
+      "available_from": "candidate",
+      "status": "PASS"
+    },
+    {
+      "path": "sif/public/sif/incidencies/index.php",
+      "candidate_blob": "e36e441c11b335afd340e2d6762e8023676d9bb2",
+      "main_blob": "e36e441c11b335afd340e2d6762e8023676d9bb2",
+      "declared": true,
+      "available_from": "pinned-main inventory",
+      "status": "PASS"
+    },
+    {
+      "path": "sif/public/sif/incidencies/actions.php",
+      "candidate_blob": "066cb811ced9f7802aa1784f04e6a8c4b4d021df",
+      "main_blob": "066cb811ced9f7802aa1784f04e6a8c4b4d021df",
+      "declared": true,
+      "available_from": "pinned-main inventory",
+      "status": "PASS"
+    },
+    {
+      "path": "sif/public/sif/incidencies/app.js",
+      "candidate_blob": "7d5e43825e5db332d7dee6d5ef676dea61dcbcd5",
+      "main_blob": "7d5e43825e5db332d7dee6d5ef676dea61dcbcd5",
+      "declared": true,
+      "available_from": "pinned-main inventory",
+      "status": "PASS"
+    },
+    {
+      "path": "sif/public/sif/incidencies/style.css",
+      "candidate_blob": "d84cf76c71fed6b2c3ea3735fa78cf729d14b883",
+      "main_blob": "d84cf76c71fed6b2c3ea3735fa78cf729d14b883",
+      "declared": true,
+      "available_from": "pinned-main inventory",
+      "status": "PASS"
+    }
+  ],
+  "private_cli_guards": [
+    {
+      "path": "sif/scripts/review-legacy-divergence.php",
+      "blob": "b05ef8bc94c80c18b52acefabde5dd9f14690515",
+      "declared": true,
+      "private_output": "pay-dev/htdocs/scripts/review-legacy-divergence.php",
+      "document_root": "pay-dev/htdocs/public",
+      "php_sapi_guard_before_bootstrap": true,
+      "status": "PASS"
+    },
+    {
+      "path": "sif/scripts/sync-web-invoice-relations.php",
+      "blob": "f579d1aba04686384e5042304909800d6cd31c6f",
+      "declared": true,
+      "private_output": "pay-dev/htdocs/scripts/sync-web-invoice-relations.php",
+      "document_root": "pay-dev/htdocs/public",
+      "php_sapi_guard_before_bootstrap": true,
+      "status": "PASS"
+    }
+  ],
+  "reviewed_bootstrap_dependencies": [
+    "sif/src/autoload.php",
+    "sif/config/sif.php",
+    "sif/config/load-runtime-secrets.php",
+    "sif/config/SifDatabaseCredentialBoundary.php"
+  ],
+  "configuration_boundary": {
+    "config_files_are_code_only": true,
+    "private_runtime_secrets_read": false,
+    "secret_files_added_or_packaged": false,
+    "source_reader": "ConnectionFactory::makeLegacy",
+    "summary_writer": "Uc047LegacyWebWriterConnection::open: separate enabled non-reader credentials, fixed environment/database boundary, no invocation in this audit.",
+    "bridge_worker": "Published #997 worker retained with both enable flags and SIF/WEB database pair guard; flags not activated."
+  },
+  "no_execute": [
+    {
+      "area": "Global PAY builder and generated package",
+      "status": "NO EXECUTAT"
+    },
+    {
+      "area": "Browser/HTTP/session integration",
+      "status": "NO EXECUTAT"
+    },
+    {
+      "area": "MySQL/WEB schema and runtime transaction execution",
+      "status": "NO EXECUTAT"
+    },
+    {
+      "area": "Environment configuration, credentials and grants",
+      "status": "NO EXECUTAT"
+    },
+    {
+      "area": "CI workflows/checks/re-runs",
+      "status": "NO EXECUTAT"
+    },
+    {
+      "area": "Deployment, FTP, migrations, merge or flag activation",
+      "status": "NO EXECUTAT"
+    }
+  ],
+  "limits": [
+    "This establishes package declaration/source availability for UC053 and its traversed class closure. It does not certify behavior, SQL semantics, installed hosting or CI success.",
+    "The existing incident actions endpoint is checked as a retained handoff route only; independent UC081 operations are outside this closure.",
+    "Source file hashes reflect this timestamp. Root must recheck hashes after concurrent runtime edits and before publishing; any changed blob requires refreshing this static result."
+  ],
+  "ci_claim": "NONE. No CI check was queried or executed in this task, and static PASS must not be represented as CI PASS.",
+  "recheck": {
+    "command": "python3 evidence/uc053-closure-scan.py",
+    "compare": "Compare each files[].blob in evidence/uc053-runtime-closure-working.json against this report before publication. Root must append final unchanged/reviewed result.",
+    "tools": [
+      "evidence/uc053-closure-scan.py",
+      "evidence/uc053-closure-scan.php"
+    ]
+  },
+  "fresh_refs": {
+    "recorded_at": "2026-10-28T01:09:06.874Z",
+    "refs": [
+      {
+        "endpoint": "branches/main",
+        "sha": "ebc252d5fbe687741405b14262c1feddb821b272",
+        "tree": "60d4e64bfb154c302c0308201e93bf0f9b494949"
+      },
+      {
+        "endpoint": "pulls/1393",
+        "head": "d64c3d53523eb74f05f19a2d58a314bee588acd2",
+        "base": "ebc252d5fbe687741405b14262c1feddb821b272",
+        "state": "open",
+        "draft": true,
+        "changed_files": 49,
+        "updated_at": "2026-10-28T00:27:30Z"
+      },
+      {
+        "endpoint": "pulls/918",
+        "head": "80a78582d1559a8941e136a38f432acba16ea1ee",
+        "base": "6f72def5b5b638e0582733a174190da7717bd9c6",
+        "state": "open",
+        "draft": true,
+        "changed_files": 48,
+        "updated_at": "2026-10-22T13:16:22Z"
+      },
+      {
+        "endpoint": "pulls/992",
+        "head": "9d9d57158a987315f205c2c7c480add019081c8c",
+        "base": "0f26c771c20e01863a66637d59e715ebeece1566",
+        "state": "open",
+        "draft": true,
+        "changed_files": 50,
+        "updated_at": "2026-10-22T13:10:30Z"
+      },
+      {
+        "endpoint": "pulls/980",
+        "head": "3a36a882a924dfd9f4b029fc54b73cb12f0305c0",
+        "base": "16e9b300680c1b1f8705ab7a26aabe5f6165d6f8",
+        "state": "open",
+        "draft": true,
+        "changed_files": 3,
+        "updated_at": "2026-10-16T02:56:32Z"
+      },
+      {
+        "endpoint": "pulls/997",
+        "head": "49e38d1521d84c2ed9323e99760f66605958e68d",
+        "base": "ac7ca979e6e9019bf425f60054038c9f60a8b6d4",
+        "state": "open",
+        "draft": true,
+        "changed_files": 5,
+        "updated_at": "2026-10-16T11:23:20Z"
+      },
+      {
+        "endpoint": "pulls/1021",
+        "head": "2ac73d2d1e746b3e709d29421cb5d82206a090ff",
+        "base": "900ac0588b099435d3d4165dfdf9a5fb531a7537",
+        "state": "open",
+        "draft": true,
+        "changed_files": 3,
+        "updated_at": "2026-10-22T13:17:02Z"
+      },
+      {
+        "endpoint": "pulls/976",
+        "head": "cc78ab8038091a57aabd55bfd0ee62a2570aa3f6",
+        "base": "16e9b300680c1b1f8705ab7a26aabe5f6165d6f8",
+        "state": "open",
+        "draft": true,
+        "changed_files": 179,
+        "updated_at": "2026-10-26T05:15:20Z"
+      }
+    ],
+    "owner_path_checks": {
+      "at": "2026-10-28T01:05:25.187Z",
+      "paths": [
+        {
+          "path": "sif/tests/run-uc082-mysql.php",
+          "owners": []
+        },
+        {
+          "path": "sif/tests/uc053-investigation-panel.test.cjs",
+          "owners": []
+        }
+      ]
+    }
+  },
+  "final_recheck": {
+    "at_utc": "2026-10-28T01:15:00.554935+00:00",
+    "command": "python3 evidence/uc053-closure-scan.py",
+    "status": "PASS",
+    "read_files": 67,
+    "class_edges": 142,
+    "changed_since_first_scan": [
+      {
+        "path": "sif/src/Service/LegacyReconciliationInvestigationService.php",
+        "previous_blob": "4741a65df2a3fb198bceddf3c8704c1ea2659d85",
+        "final_blob": "6cefee376aa461d806b1ff28b96de34a363f0b64"
+      }
+    ],
+    "validated_suite": "validation.json"
+  },
+  "owner_promotions": [
+    {
+      "path": "documentacio/05-bases-de-dades/diagnostics/exports_4bd_2026_10_11/reconcile_4bd.py",
+      "source_pr": 980,
+      "source_head": "3a36a882a924dfd9f4b029fc54b73cb12f0305c0",
+      "source_blob": "e5c3c5d4f1c3d69dbbd7d169b366f79ba3c831bb",
+      "main_blob": "b10c307e7e7c1f021633d5d61e77b384fbfcc6cc",
+      "candidate_before_blob": null,
+      "candidate_blob": "e5c3c5d4f1c3d69dbbd7d169b366f79ba3c831bb",
+      "sha256": "cfd12d2dc63c14a0baca900489952f29fd9bafffa542130154d1563b044cc1a1",
+      "bytes": 10119,
+      "source_url": "https://github.com/orgmeriemprismacat-del/verifactu/blob/3a36a882a924dfd9f4b029fc54b73cb12f0305c0/documentacio/05-bases-de-dades/diagnostics/exports_4bd_2026_10_11/reconcile_4bd.py",
+      "operation": "exact published owner blob composition; no edits"
+    },
+    {
+      "path": "documentacio/05-bases-de-dades/diagnostics/exports_4bd_2026_10_11/test_reconcile_4bd.py",
+      "source_pr": 980,
+      "source_head": "3a36a882a924dfd9f4b029fc54b73cb12f0305c0",
+      "source_blob": "b96a55657f7eb9535deed55293c0d44db5bd6a98",
+      "main_blob": "ad05b7d300b14d56e031de5c8ae38f9f86dee242",
+      "candidate_before_blob": null,
+      "candidate_blob": "b96a55657f7eb9535deed55293c0d44db5bd6a98",
+      "sha256": "c12c3779a965627f2f5502b82eaf0818fb6e1e80a6cc156ecfceed71d7265211",
+      "bytes": 4394,
+      "source_url": "https://github.com/orgmeriemprismacat-del/verifactu/blob/3a36a882a924dfd9f4b029fc54b73cb12f0305c0/documentacio/05-bases-de-dades/diagnostics/exports_4bd_2026_10_11/test_reconcile_4bd.py",
+      "operation": "exact published owner blob composition; no edits"
+    },
+    {
+      "path": "sif/scripts/sync-web-invoice-relations.php",
+      "source_pr": 997,
+      "source_head": "49e38d1521d84c2ed9323e99760f66605958e68d",
+      "source_blob": "f579d1aba04686384e5042304909800d6cd31c6f",
+      "main_blob": "0f439056fd5691c8b6dba5119ada4f8af6291a10",
+      "candidate_before_blob": null,
+      "candidate_blob": "f579d1aba04686384e5042304909800d6cd31c6f",
+      "sha256": "be095fc08146998a805bf7532b6c59024e139d62403dda4ac5006900b8014ecf",
+      "bytes": 4593,
+      "source_url": "https://github.com/orgmeriemprismacat-del/verifactu/blob/49e38d1521d84c2ed9323e99760f66605958e68d/sif/scripts/sync-web-invoice-relations.php",
+      "operation": "exact published owner blob composition; no edits"
+    },
+    {
+      "path": "sif/tests/run-web-relation-worker-summary-no-db.php",
+      "source_pr": 997,
+      "source_head": "49e38d1521d84c2ed9323e99760f66605958e68d",
+      "source_blob": "7070c550f183b3efb82ac8320a3cd7889d9c34ee",
+      "main_blob": null,
+      "candidate_before_blob": null,
+      "candidate_blob": "7070c550f183b3efb82ac8320a3cd7889d9c34ee",
+      "sha256": "3bb026343c7053092b9b44259549ca0a9c3ea9e46098b73acae15cc487f05b7d",
+      "bytes": 3358,
+      "source_url": "https://github.com/orgmeriemprismacat-del/verifactu/blob/49e38d1521d84c2ed9323e99760f66605958e68d/sif/tests/run-web-relation-worker-summary-no-db.php",
+      "operation": "exact published owner blob composition; no edits"
+    },
+    {
+      "path": "sif/src/Service/LegacyVersionedSummaryEvidence.php",
+      "source_pr": 918,
+      "source_head": "80a78582d1559a8941e136a38f432acba16ea1ee",
+      "source_blob": "dec47c5c9147fc8b2094a60b51d3b49ae8731f47",
+      "candidate_blob": "dec47c5c9147fc8b2094a60b51d3b49ae8731f47",
+      "operation": "exact published owner blob composition; no edits"
+    },
+    {
+      "path": "sif/tests/run-uc053-versioned-evidence-pure.php",
+      "source_pr": 918,
+      "source_head": "80a78582d1559a8941e136a38f432acba16ea1ee",
+      "source_blob": "e30ed169fbeb1d789f14824cb3549362a35abcdc",
+      "candidate_blob": "e30ed169fbeb1d789f14824cb3549362a35abcdc",
+      "operation": "exact published owner blob composition; no edits"
+    }
+  ],
+  "final_publication_base": {
+    "sha": "673c94ab332e6495ce823fa0c101b76b0896b46b",
+    "tree": "cf376c31b73d6cbde0b708eda6d5b31809a7daaf",
+    "runtime_overlap": [],
+    "prior_audit_sha_preserved": "d64c3d53523eb74f05f19a2d58a314bee588acd2",
+    "evidence": "base-reconciliation.json"
+  }
+}

@@ -38,6 +38,7 @@ try {
     }
 
     $db = ConnectionFactory::make($config);
+    \Prisma\Sif\Service\PaymentCliReportAudit::start($db, $config, 'inspect-usoc-cancellation-recovery', 'EXPORT');
     $databaseName = (string) $db->query('SELECT DATABASE()')->fetchColumn();
     if (preg_match('/^sif_(?:dev|test)(?:_[a-z0-9_]+)?$/D', $databaseName) !== 1) {
         throw SifException::forbidden(

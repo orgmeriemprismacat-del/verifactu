@@ -1,0 +1,80 @@
+/* Contracte proposat per la portada nova: [data-home-topic] + ID_FUNCIO.
+   Carregar despres de general.min.css, inici.min.css i les CSS del shell. */
+#content-page .home-grid > .card-blau {
+  --home-topic-start:#466bab;
+  --home-topic-end:#254889;
+  --home-topic-solid:#385f9f;
+  --home-topic-hover:#24477e;
+}
+#content-page .home-grid > .card-blau[data-home-topic="developer"] {
+  --home-topic-start:#885caf;--home-topic-end:#60388a;
+  --home-topic-solid:#754b9e;--home-topic-hover:#583477;
+}
+#content-page .home-grid > .card-blau[data-home-topic="marketing"] {
+  --home-topic-start:#258b85;--home-topic-end:#176762;
+  --home-topic-solid:#207b75;--home-topic-hover:#155e59;
+}
+#content-page .home-grid > .card-blau[data-home-topic="academic"] {
+  --home-topic-start:#3c9877;--home-topic-end:#217054;
+  --home-topic-solid:#277c60;--home-topic-hover:#1b5d48;
+}
+#content-page .home-grid > .card-blau[data-home-topic="enrollment"] {
+  --home-topic-start:#2596a5;--home-topic-end:#166777;
+  --home-topic-solid:#1c7c8b;--home-topic-hover:#155c69;
+}
+#content-page .home-grid > .card-blau[data-home-topic="campus"] {
+  --home-topic-start:#4b7fb5;--home-topic-end:#2b5386;
+  --home-topic-solid:#35699d;--home-topic-hover:#254e7a;
+}
+#content-page .home-grid > .card-blau[data-home-topic="reports"] {
+  --home-topic-start:#6573b5;--home-topic-end:#404d8b;
+  --home-topic-solid:#5363a4;--home-topic-hover:#394781;
+}
+#content-page .home-grid > .card-blau[data-home-topic="payments"] {
+  --home-topic-start:#c08435;--home-topic-end:#925818;
+  --home-topic-solid:#a66927;--home-topic-hover:#83501d;
+}
+#content-page .home-grid > .card-blau[data-home-topic="withdrawals"] {
+  --home-topic-start:#c36c53;--home-topic-end:#954535;
+  --home-topic-solid:#a95540;--home-topic-hover:#873e2e;
+}
+#content-page .home-grid > .card-blau[data-home-topic="discounts"] {
+  --home-topic-start:#80963d;--home-topic-end:#526b26;
+  --home-topic-solid:#687e30;--home-topic-hover:#4c6124;
+}
+#content-page .home-grid > .card-blau[data-home-topic="images"] {
+  --home-topic-start:#b25d91;--home-topic-end:#803d67;
+  --home-topic-solid:#994c7d;--home-topic-hover:#75345c;
+}
+#content-page .home-grid > .card-blau[data-home-topic="data"] {
+  --home-topic-start:#667b90;--home-topic-end:#40556c;
+  --home-topic-solid:#526579;--home-topic-hover:#384b60;
+}
+#content-page .home-grid > .card-blau[data-home-topic="sif"] {
+  --home-topic-start:#366c91;--home-topic-end:#183f60;
+  --home-topic-solid:#285777;--home-topic-hover:#163b58;
+}
+#content-page .home-grid > .card-blau[data-home-topic="errors"] {
+  --home-topic-start:#bf454b;--home-topic-end:#8a292f;
+  --home-topic-solid:#a63138;--home-topic-hover:#7f242b;
+}
+#content-page .home-grid > .card-blau > .card-header {
+  /* Mateix color semàntic per a la capçalera i el botó, segons la paleta acordada. */
+  background:var(--home-topic-solid);
+  color:#fff;
+}
+#content-page .home-grid > .card-blau .card-body {text-align:center}
+#content-page .home-grid > .card-blau .card-body p {text-align:center}
+#content-page .home-grid > .card-blau .card-body .boto-blau {
+  display:flex;align-items:center;justify-content:center;
+  width:max-content!important;min-width:160px;max-width:100%;
+  margin-left:auto!important;margin-right:auto!important;
+  text-align:center;background:var(--home-topic-solid);color:#fff;
+}
+#content-page .home-grid > .card-blau .card-body .boto-blau:hover,
+#content-page .home-grid > .card-blau .card-body .boto-blau:focus-visible {
+  background:var(--home-topic-hover);
+}
+#content-page .home-grid > .card-blau .card-body .boto-blau::before {
+  background:var(--home-topic-hover);
+}

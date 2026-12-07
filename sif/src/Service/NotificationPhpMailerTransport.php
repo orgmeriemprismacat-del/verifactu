@@ -1,0 +1,204 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Prisma\Sif\Service;
+
+/**
+ * Private-only SMTP adapter. No PHP mail() fallback and no web endpoint.
+ * PHPMailer is loaded from PAY/SIF's vendored copy already present on main.
+ * In DEV, all mail is redirected to an explicit test inbox, never students.
+ */
+final class NotificationPhpMailerTransport implements NotificationMailTransportInterface
+{
+    public function __construct(private array $config)
+    {
+        foreach (['host', 'username', 'password', 'from_email'] as $name) {
+            if (trim((string) ($config[$name] ?? '')) === '') {
+                throw new \RuntimeException('SIF SMTP settings incomplete: ' . $name);
+            }
+        }
+        if (!in_array((string) ($config['env'] ?? ''), ['development', 'preproduction', 'production'], true)) {
+            throw new \RuntimeException('Real SMTP prohibited outside explicit PAY environments');
+        }
+        if (($config['env'] ?? '') === 'development') {
+            $qa = trim((string) ($config['dev_test_recipient'] ?? ''));
+            if (!filter_var($qa, FILTER_VALIDATE_EMAIL) || strpbrk($qa, "\r\n") !== false) {
+                throw new \RuntimeException('SIF DEV SMTP test recipient is required');
+            }
+        }
+        // Reuse the PAY/SIF-local, existing PHPMailer from current main.
+        $src = dirname(__DIR__, 2) . '/vendor/phpmailer/src';
+        foreach (['Exception.php', 'PHPMailer.php', 'SMTP.php'] as $file) {
+            if (!is_file($src . DIRECTORY_SEPARATOR . $file)) {
+                throw new \RuntimeException('Private PHPMailer source is unavailable');
+            }
+        }
+        if (!filter_var($config['from_email'], FILTER_VALIDATE_EMAIL)) {
+            throw new \RuntimeException('Notification SMTP sender is invalid');
+        }
+        if (!in_array(strtolower((string) ($config['security'] ?? 'tls')), ['tls', 'ssl'], true)) {
+            throw new \RuntimeException('Notification SMTP TLS mode is invalid');
+        }
+        foreach (['Exception.php', 'SMTP.php', 'PHPMailer.php'] as $file) {
+            require_once $src . DIRECTORY_SEPARATOR . $file;
+        }
+    }
+
+    /**
+     * Dev QA banner belongs inside the original document, not before DOCTYPE.
+     * For legacy HTML fragments without a <body> element, prefix the fragment.
+     * The receiver is validated by send() before reaching this helper.
+     */
+    public static function withDevBanner(
+        string $html, string $recipient, bool $originalPayment = false
+    ): string {
+        $label = $originalPayment
+            ? 'Prova DEV · destinatari original previst: '
+            : 'Simulació DEV. Destinatari previst: ';
+        $banner = '<p style="font:15px/1.6 Arial,Helvetica,sans-serif;'
+            . 'color:#30343b;margin:0 0 12px 0;">'
+            . $label
+            . htmlspecialchars($recipient, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8')
+            . '</p>';
+        $body = [];
+        if (preg_match('/<body\b[^>]*>/i', $html, $body, PREG_OFFSET_CAPTURE) === 1) {
+            $at = $body[0][1] + strlen($body[0][0]);
+            return substr($html, 0, $at) . $banner . substr($html, $at);
+        }
+        return $banner . $html;
+    }
+
+    public function send(array $message, string $messageKey): string
+    {
+        $recipient = (string) ($message['to'] ?? '');
+        if (!filter_var($recipient, FILTER_VALIDATE_EMAIL)) {
+            throw new \RuntimeException('Invalid resolved notification recipient');
+        }
+        if ($messageKey === '' || count($message['attachments'] ?? []) > 10) {
+            throw new \RuntimeException('Invalid notification message identity or attachments');
+        }
+
+        $mail = new \PHPMailer\PHPMailer\PHPMailer(true);
+        $mail->isSMTP();
+        $mail->Host = (string) $this->config['host'];
+        $mail->Port = (int) ($this->config['port'] ?? 587);
+        if ($mail->Port < 1 || $mail->Port > 65535) {
+            throw new \RuntimeException('Invalid notification SMTP port');
+        }
+        $mail->SMTPAuth = true;
+        $mail->Username = (string) $this->config['username'];
+        $mail->Password = (string) $this->config['password'];
+        $mail->SMTPSecure = strtolower((string) ($this->config['security'] ?? 'tls')) === 'ssl'
+            ? \PHPMailer\PHPMailer\PHPMailer::ENCRYPTION_SMTPS
+            : \PHPMailer\PHPMailer\PHPMailer::ENCRYPTION_STARTTLS;
+        $mail->SMTPAutoTLS = true;
+        $mail->Timeout = min(60, max(5, (int) ($this->config['timeout_seconds'] ?? 20)));
+        $mail->CharSet = 'UTF-8';
+        $mail->setFrom((string) $this->config['from_email'], (string) ($this->config['from_name'] ?? 'PrisMa'));
+        $destination = ($this->config['env'] ?? '') === 'development'
+            ? (string) $this->config['dev_test_recipient']
+            : $recipient;
+        $giftResguard = str_starts_with($messageKey, 'NOTIFY|' . GiftPaymentResguard::CODE . '|ORDER:');
+        $giftCard = str_starts_with($messageKey, 'NOTIFY|GIFT_PAYMENT_CONFIRMED|ORDER:')
+            || str_starts_with($messageKey, 'UC017|GIFT_CARD_RESEND|');
+        if ($giftResguard && (!GiftPaymentResguard::smtpAllowed()
+            || ($this->config['env'] ?? '') !== getenv('SIF_ENV')
+            || !PaymentResguardCopyPolicy::matchesRecipient($recipient)
+            || ($message['attachments'] ?? null) !== []
+            || ($message['archive_payment_copy'] ?? null) !== false
+            || (($this->config['env'] ?? '') === 'development'
+                && PaymentResguardCopyPolicy::matchesRecipient($destination)))) {
+            throw new \RuntimeException('Unsafe gift resguard envelope');
+        }
+        if ($giftCard && (($message['archive_payment_copy'] ?? false) !== false
+            || PaymentResguardCopyPolicy::matchesRecipient($recipient)
+            || PaymentResguardCopyPolicy::matchesRecipient($destination))) {
+            throw new \RuntimeException('Gift card cannot be delivered to payment archive');
+        }
+        $toName = (string)($message['to_name'] ?? '');
+        if (strpbrk($toName, "\r\n\0") !== false) {
+            throw new \RuntimeException('Invalid notification recipient name');
+        }
+        $mail->addAddress($destination, ($this->config['env'] ?? '') === 'development' ? '' : $toName);
+
+        // The exact same SMTP message (including its PDF attachments) is
+        // archived through BCC for a confirmed PACK/GRUP or recipient-scoped
+        // receipt. No secondary worker, no competing outbox or second SEND.
+        // Do not BCC internal/legacy notices, gifts or free-form messages.
+        $archivePayment = $message['archive_payment_copy'] ?? false;
+        if (!is_bool($archivePayment)) {
+            throw new \RuntimeException('Payment archive copy flag malformed');
+        }
+        $archive = PaymentResguardCopyPolicy::address(
+            (string) ($this->config['env'] ?? ''), $archivePayment
+        );
+        if ($archive !== null
+            && !PaymentResguardCopyPolicy::matchesRecipient($destination)
+            && $mail->addBCC($archive, 'Resguard Gestió PrisMa') !== true) {
+            throw new \RuntimeException('Payment resguard SMTP BCC could not be prepared');
+        }
+        $bannerMode = $message['dev_qa_banner'] ?? null;
+        if ($bannerMode !== null && $bannerMode !== 'ORIGINAL_PAYMENT') {
+            throw new \RuntimeException('Unknown DEV mail banner mode');
+        }
+        if (($this->config['env'] ?? '') === 'development') {
+            $message['subject'] = '[DEV] ' . (string) ($message['subject'] ?? '');
+            // A banner before <!doctype html> is invalid HTML and mail
+            // clients may split the message and its corporate signature.
+            // Place it INSIDE <body>, preserving a single document.
+            $originalPayment = $bannerMode === 'ORIGINAL_PAYMENT';
+            $message['html'] = self::withDevBanner(
+                (string) ($message['html'] ?? ''), $recipient, $originalPayment
+            );
+            $message['text'] = ($originalPayment
+                ? 'Prova DEV · destinatari original previst: '
+                : 'Simulació DEV. Destinatari previst: ')
+                . $recipient . "\n" . (string) ($message['text'] ?? '');
+        }
+        // Composers may select the original per-recipient Reply-To. A staff
+        // copy replies to the student; the student's notice to Secretariat.
+        // DEV still redirects both headers to the same explicit QA mailbox.
+        $replyTo = trim((string) ($message['reply_to'] ?? $this->config['reply_to'] ?? ''));
+        $replyName = (string)($message['reply_to_name'] ?? '');
+        if (strpbrk($replyName, "\r\n\0") !== false || strpbrk($replyTo, "\r\n\0") !== false) {
+            throw new \RuntimeException('Invalid notification reply-to');
+        }
+        if ($replyTo !== '') {
+            if (!filter_var($replyTo, FILTER_VALIDATE_EMAIL)) {
+                throw new \RuntimeException('Invalid SIF SMTP reply-to');
+            }
+            $mail->addReplyTo(($this->config['env'] ?? '') === 'development'
+                ? $destination : $replyTo,
+                ($this->config['env'] ?? '') === 'development' ? '' : $replyName);
+        }
+        $mail->Subject = (string) ($message['subject'] ?? '');
+        $mail->Body = (string) ($message['html'] ?? '');
+        $mail->AltBody = (string) ($message['text'] ?? '');
+        $mail->isHTML(true);
+        $domain = substr(strrchr((string) $this->config['from_email'], '@'), 1);
+        // Stable Message-ID helps a human reconcile a timeout/crash. Standard
+        // SMTP does NOT promise deduplication based on this header.
+        $mail->MessageID = '<' . hash('sha256', $messageKey) . '@' . $domain . '>';
+        foreach ($message['attachments'] ?? [] as $attachment) {
+            $mail->addStringAttachment(
+                (string) $attachment['bytes'],
+                (string) $attachment['name'],
+                \PHPMailer\PHPMailer\PHPMailer::ENCODING_BASE64,
+                'application/pdf'
+            );
+        }
+        if ($mail->send() !== true) {
+            throw new \RuntimeException('SMTP did not confirm acceptance');
+        }
+
+        $providerRef = $mail->getLastMessageID() ?: $mail->MessageID;
+        // The delivery ledger retains the explicit QA/real-envelope distinction.
+        // SMTP acceptance is not evidence that a human received/read the mail.
+        if ($giftResguard) {
+            $providerRef = (($this->config['env'] ?? '') === 'development'
+                ? 'QA:' : 'RESGUARD:') . $providerRef;
+        }
+        return substr($providerRef, 0, 120);
+    }
+}

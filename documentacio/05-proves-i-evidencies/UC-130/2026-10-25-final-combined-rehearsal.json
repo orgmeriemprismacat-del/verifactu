@@ -1,0 +1,19 @@
+{
+  "status": "PASS_ZERO_CONFLICTS_LOCAL_REHEARSAL_ONLY",
+  "method": "git merge-tree --write-tree on temporary commit objects of the exact staged final trees; no branch merge/ref update",
+  "main_runtime_code_base": "8f7c49766acf0c1ea45522c6a5a39a377bcc7893",
+  "owner1099_base": "701d17a22eb9cf5f3315e412dcbe052151b95132",
+  "reconciled_runtime_code_commit": "6e06af61385bd0c0a3a77cf58a058ccc118ac20d",
+  "main_temporary_snapshot": "f373a57b22c346ab07cb8273ed05a101b5bce278",
+  "candidate_temporary_snapshot": "e0944cd55da60426e1e48642346c02aabe8c8f73",
+  "rehearsal_tree": "27f0c5b1ac783e4da53e5d29a3715586eb2fcdf5",
+  "conflicts": [],
+  "runtime_source_changes_for_last_resolution": false,
+  "final_document_harmonization": [
+    "same decision06 references both original channel dossiers",
+    "canonical register retains full common baseline and explicit historical companion annex",
+    "same dossier23 and main technical evidence in both review trees"
+  ],
+  "operational_merge": false,
+  "not_a_ci_or_deployment_approval": true
+}

@@ -1,0 +1,75 @@
+{
+  "subject": "UC082 MySQL integration fixture adaptation required by UC053 V3 canonical comparison",
+  "recorded_at": "2026-10-28T01:14:28.706221+00:00",
+  "path": "sif/tests/run-uc082-mysql.php",
+  "main_sha": "ebc252d5fbe687741405b14262c1feddb821b272",
+  "main_blob": "5c0247bff977faed1e9c6ada04a2f155523c15d8",
+  "candidate_blob": "39d63bd33625c4216150570a6fc0aa2da4f040a0",
+  "sha256": "e3a373cc23d85af3a5f7cceb25a1259ab8360d3031351f916cd43c4a4eb2ec16",
+  "owner_check": {
+    "open_pr_inventory_count": 199,
+    "matching_other_owner_prs": [],
+    "evidence": "evidence/uc053-completion-final-refs.json"
+  },
+  "authorization": "Root explicitly authorized adapting this test only, preserving environment deferral and without executing MySQL, HTTP or DDL.",
+  "scope": [
+    "This test only; no runtime, migration, workflow, original or codi-drive modification."
+  ],
+  "changes": [
+    "All V3 detail fixture tables/columns are present: invoice fiscal identity/channel/total, relation and line IDs, rectification relationships, payment/allocation IDs and WEB invoice relation.",
+    "UC047 projection journal/revision/state/history migrations are declared at fixture setup before the first comparison.",
+    "Snapshot verification uses LegacyReconciliationEvidence::hash. Legacy notes neither alter the snapshot nor repair missing structured proof.",
+    "The first clean source is projected using real LegacySummaryRecoveryService with its real verifier/repository.",
+    "A fresh participant 3 exercises summary repair despite an existing verified projection for participant 1.",
+    "A new participant 4 exercises interruption after independent WEB commit. Existing state/history is never deleted to create this condition; participant 3 proof remains unchanged.",
+    "Commands include the reviewed frozen item anchor; complete and pending replay, idempotency, history deduplication and no-new-invoice/payment assertions remain.",
+    "Existing role/CSRF/session HTTP checks, CLI audit, source outage, amount, lock and rollback checks remain.",
+    "HTTP child receives the same explicitly isolated fixture database credentials as the parent test."
+  ],
+  "checks": [
+    {
+      "name": "PHP syntax only",
+      "status": "PASS",
+      "argv": [
+        "/workspace/scratch/9cccecca5e45/runtime-bin/php",
+        "-l",
+        "sif/tests/run-uc082-mysql.php"
+      ],
+      "exit_code": 0,
+      "log": "evidence/uc053-mysql-v3-fixture-lint.log"
+    },
+    {
+      "name": "Static fixture and source-consumer comparison",
+      "status": "PASS",
+      "note": "Compared column/table references of comparator, detail reader, summary reader and UC047 project path; this is not SQL execution."
+    },
+    {
+      "name": "Whitespace",
+      "status": "PASS",
+      "issues": []
+    },
+    {
+      "name": "MySQL suite execution including its disposable DDL and HTTP/CLI checks",
+      "status": "NO EXECUTAT",
+      "reason": "Environment verification explicitly deferred; no PDO, HTTP server or database connection was started."
+    }
+  ],
+  "no_execute": [
+    "MySQL server/queries/DDL",
+    "HTTP server or requests",
+    "Private CLI runtime invocation",
+    "CI workflow or rerun",
+    "Deployment or flags"
+  ],
+  "ci_claim": "NONE. Lint/static adaptation must not be reported as MySQL or CI PASS.",
+  "next_environment_gate": "Run the existing test in an explicitly authorized disposable local TEST environment, after verifying its dependency migrations and PDO/session extensions. Do not infer success from this adaptation.",
+  "independent_review": {
+    "reviewer": "/root/trace_runtime",
+    "recorded_at": "2026-10-28T01:14:44.013219+00:00",
+    "candidate_blob": "39d63bd33625c4216150570a6fc0aa2da4f040a0",
+    "kind": "STATIC_READ_ONLY",
+    "result": "PASS",
+    "finding": "New source3/source4 membership, preserved A state/history and original source1 journal are coherent with V3 projection membership. The real writer produces the payload/key validated by SummaryReader. No blocker identified in this fixture composition.",
+    "execution": "No MySQL/HTTP/DDL executed."
+  }
+}

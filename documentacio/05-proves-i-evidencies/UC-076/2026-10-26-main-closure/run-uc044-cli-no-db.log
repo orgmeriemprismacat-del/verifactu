@@ -1,0 +1,11 @@
+[PASS] dedicated_read_accounts_without_fiscal_credentials
+[PASS] legacy_uppercase_web_uuid_is_detected
+[PASS] missing_uuid
+[PASS] invalid_uuid
+[PASS] extra_argument
+[PASS] production_denied
+[PASS] missing_read_user_no_fiscal_fallback
+[PASS] wrong_sif_database
+[PASS] wrong_web_database
+[PASS] read_failure_is_redacted
+{"suite":"UC044_CLI_NO_DB","passed":10,"failed":0,"pdo_simulated":true,"mysql_executed":false}

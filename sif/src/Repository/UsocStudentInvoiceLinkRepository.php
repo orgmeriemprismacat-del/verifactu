@@ -2,6 +2,7 @@
 
 namespace Prisma\Sif\Repository;
 
+use Prisma\Sif\Domain\DecimalAmount;
 use Prisma\Sif\Exception\SifException;
 
 final class UsocStudentInvoiceLinkRepository
@@ -50,10 +51,19 @@ final class UsocStudentInvoiceLinkRepository
             throw SifException::conflict('USOC student invoice is not a Redsys USOC student invoice');
         }
 
-        if (
-            number_format((float) ($row['TOTAL'] ?? 0), 2, '.', '')
-            !== number_format((float) $studentAmount, 2, '.', '')
-        ) {
+        // A student invoice already exists at this boundary: never round its
+        // fiscal TOTAL (or the expected payment) to make a replay match.
+        $invoiceAmount = $row['TOTAL'] ?? null;
+        if ((!is_string($invoiceAmount) && !is_int($invoiceAmount))) {
+            throw SifException::conflict('USOC student invoice total must use exact decimal cents');
+        }
+        try {
+            $invoiceCents = DecimalAmount::cents($invoiceAmount);
+            $expectedCents = DecimalAmount::cents($studentAmount);
+        } catch (\InvalidArgumentException $exception) {
+            throw SifException::conflict('USOC student invoice total must use exact decimal cents');
+        }
+        if ($expectedCents <= 0 || $invoiceCents !== $expectedCents) {
             throw SifException::conflict('USOC student invoice amount does not match student amount');
         }
     }

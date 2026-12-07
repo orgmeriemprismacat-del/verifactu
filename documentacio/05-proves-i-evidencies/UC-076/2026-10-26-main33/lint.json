@@ -1,0 +1,402 @@
+[
+  {
+    "path": "documentacio/05-proves-i-evidencies/UC-009/check-integrated-manifest.php",
+    "exit_code": 0,
+    "output": "No syntax errors detected in documentacio/05-proves-i-evidencies/UC-009/check-integrated-manifest.php\n"
+  },
+  {
+    "path": "documentacio/05-proves-i-evidencies/UC-076/2026-10-26/probe-owner1316.php",
+    "exit_code": 0,
+    "output": "No syntax errors detected in documentacio/05-proves-i-evidencies/UC-076/2026-10-26/probe-owner1316.php\n"
+  },
+  {
+    "path": "intranet/SifInternalApiClient.php",
+    "exit_code": 0,
+    "output": "No syntax errors detected in intranet/SifInternalApiClient.php\n"
+  },
+  {
+    "path": "intranet/Uc075CancellationAccess.php",
+    "exit_code": 0,
+    "output": "No syntax errors detected in intranet/Uc075CancellationAccess.php\n"
+  },
+  {
+    "path": "intranet/Uc075CancellationConfig.php",
+    "exit_code": 0,
+    "output": "No syntax errors detected in intranet/Uc075CancellationConfig.php\n"
+  },
+  {
+    "path": "intranet/Uc075CancellationWorkflow.php",
+    "exit_code": 0,
+    "output": "No syntax errors detected in intranet/Uc075CancellationWorkflow.php\n"
+  },
+  {
+    "path": "intranet/Uc076SubsanationAccess.php",
+    "exit_code": 0,
+    "output": "No syntax errors detected in intranet/Uc076SubsanationAccess.php\n"
+  },
+  {
+    "path": "intranet/Uc076SubsanationConfig.php",
+    "exit_code": 0,
+    "output": "No syntax errors detected in intranet/Uc076SubsanationConfig.php\n"
+  },
+  {
+    "path": "intranet/Uc076SubsanationSessionTransport.php",
+    "exit_code": 0,
+    "output": "No syntax errors detected in intranet/Uc076SubsanationSessionTransport.php\n"
+  },
+  {
+    "path": "intranet/Uc076SubsanationWorkflow.php",
+    "exit_code": 0,
+    "output": "No syntax errors detected in intranet/Uc076SubsanationWorkflow.php\n"
+  },
+  {
+    "path": "intranet/ajax/alumnes/uc075-registre-anullacio.php",
+    "exit_code": 0,
+    "output": "No syntax errors detected in intranet/ajax/alumnes/uc075-registre-anullacio.php\n"
+  },
+  {
+    "path": "intranet/ajax/alumnes/uc076-registre-subsanacio.php",
+    "exit_code": 0,
+    "output": "No syntax errors detected in intranet/ajax/alumnes/uc076-registre-subsanacio.php\n"
+  },
+  {
+    "path": "intranet/js/uc075-registre-anullacio.js",
+    "exit_code": 0,
+    "output": ""
+  },
+  {
+    "path": "intranet/js/uc076-registre-subsanacio.js",
+    "exit_code": 0,
+    "output": ""
+  },
+  {
+    "path": "intranet/tests/test-uc075-cancellation-access.php",
+    "exit_code": 0,
+    "output": "No syntax errors detected in intranet/tests/test-uc075-cancellation-access.php\n"
+  },
+  {
+    "path": "intranet/tests/test-uc075-cancellation-browser.cjs",
+    "exit_code": 0,
+    "output": ""
+  },
+  {
+    "path": "intranet/tests/test-uc075-cancellation-workspace.php",
+    "exit_code": 0,
+    "output": "No syntax errors detected in intranet/tests/test-uc075-cancellation-workspace.php\n"
+  },
+  {
+    "path": "intranet/tests/test-uc075-client-loopback.php",
+    "exit_code": 0,
+    "output": "No syntax errors detected in intranet/tests/test-uc075-client-loopback.php\n"
+  },
+  {
+    "path": "intranet/tests/test-uc075-invoice-selection.php",
+    "exit_code": 0,
+    "output": "No syntax errors detected in intranet/tests/test-uc075-invoice-selection.php\n"
+  },
+  {
+    "path": "intranet/tests/test-uc075-session-durability.php",
+    "exit_code": 0,
+    "output": "No syntax errors detected in intranet/tests/test-uc075-session-durability.php\n"
+  },
+  {
+    "path": "intranet/tests/test-uc076-entrypoint-gates.php",
+    "exit_code": 0,
+    "output": "No syntax errors detected in intranet/tests/test-uc076-entrypoint-gates.php\n"
+  },
+  {
+    "path": "intranet/tests/test-uc076-session-durability.php",
+    "exit_code": 0,
+    "output": "No syntax errors detected in intranet/tests/test-uc076-session-durability.php\n"
+  },
+  {
+    "path": "intranet/tests/test-uc076-subsanation-access.php",
+    "exit_code": 0,
+    "output": "No syntax errors detected in intranet/tests/test-uc076-subsanation-access.php\n"
+  },
+  {
+    "path": "intranet/tests/test-uc076-subsanation-browser.cjs",
+    "exit_code": 0,
+    "output": ""
+  },
+  {
+    "path": "intranet/tests/test-uc076-subsanation-workflow.php",
+    "exit_code": 0,
+    "output": "No syntax errors detected in intranet/tests/test-uc076-subsanation-workflow.php\n"
+  },
+  {
+    "path": "intranet/uc075-registre-anullacio.php",
+    "exit_code": 0,
+    "output": "No syntax errors detected in intranet/uc075-registre-anullacio.php\n"
+  },
+  {
+    "path": "intranet/uc076-registre-subsanacio.php",
+    "exit_code": 0,
+    "output": "No syntax errors detected in intranet/uc076-registre-subsanacio.php\n"
+  },
+  {
+    "path": "sif/config/uc074-fiscal-record.php",
+    "exit_code": 0,
+    "output": "No syntax errors detected in sif/config/uc074-fiscal-record.php\n"
+  },
+  {
+    "path": "sif/public/api/factures/fiscal-record-correction.php",
+    "exit_code": 0,
+    "output": "No syntax errors detected in sif/public/api/factures/fiscal-record-correction.php\n"
+  },
+  {
+    "path": "sif/scripts/process-fiscal-record.php",
+    "exit_code": 0,
+    "output": "No syntax errors detected in sif/scripts/process-fiscal-record.php\n"
+  },
+  {
+    "path": "sif/src/Database/TransactionRunner.php",
+    "exit_code": 0,
+    "output": "No syntax errors detected in sif/src/Database/TransactionRunner.php\n"
+  },
+  {
+    "path": "sif/src/Repository/FiscalRecordRepository.php",
+    "exit_code": 0,
+    "output": "No syntax errors detected in sif/src/Repository/FiscalRecordRepository.php\n"
+  },
+  {
+    "path": "sif/src/Repository/FiscalSubsanationSourceRepository.php",
+    "exit_code": 0,
+    "output": "No syntax errors detected in sif/src/Repository/FiscalSubsanationSourceRepository.php\n"
+  },
+  {
+    "path": "sif/src/Service/FiscalRecordExecutionObserver.php",
+    "exit_code": 0,
+    "output": "No syntax errors detected in sif/src/Service/FiscalRecordExecutionObserver.php\n"
+  },
+  {
+    "path": "sif/src/Service/FiscalRecordLegacyCliWriteGate.php",
+    "exit_code": 0,
+    "output": "No syntax errors detected in sif/src/Service/FiscalRecordLegacyCliWriteGate.php\n"
+  },
+  {
+    "path": "sif/src/Service/FiscalRecordLegacyTestAuthorization.php",
+    "exit_code": 0,
+    "output": "No syntax errors detected in sif/src/Service/FiscalRecordLegacyTestAuthorization.php\n"
+  },
+  {
+    "path": "sif/src/Service/FiscalRecordPayloadBuilder.php",
+    "exit_code": 0,
+    "output": "No syntax errors detected in sif/src/Service/FiscalRecordPayloadBuilder.php\n"
+  },
+  {
+    "path": "sif/src/Service/FiscalRecordService.php",
+    "exit_code": 0,
+    "output": "No syntax errors detected in sif/src/Service/FiscalRecordService.php\n"
+  },
+  {
+    "path": "sif/src/Service/FiscalRecordTransitionValidator.php",
+    "exit_code": 0,
+    "output": "No syntax errors detected in sif/src/Service/FiscalRecordTransitionValidator.php\n"
+  },
+  {
+    "path": "sif/src/Service/FiscalRecordUc074AeatOriginGuard.php",
+    "exit_code": 0,
+    "output": "No syntax errors detected in sif/src/Service/FiscalRecordUc074AeatOriginGuard.php\n"
+  },
+  {
+    "path": "sif/src/Service/FiscalRecordUc074ApiRequest.php",
+    "exit_code": 0,
+    "output": "No syntax errors detected in sif/src/Service/FiscalRecordUc074ApiRequest.php\n"
+  },
+  {
+    "path": "sif/src/Service/FiscalRecordUc074ApprovalService.php",
+    "exit_code": 0,
+    "output": "No syntax errors detected in sif/src/Service/FiscalRecordUc074ApprovalService.php\n"
+  },
+  {
+    "path": "sif/src/Service/FiscalRecordUc074EvidenceGuard.php",
+    "exit_code": 0,
+    "output": "No syntax errors detected in sif/src/Service/FiscalRecordUc074EvidenceGuard.php\n"
+  },
+  {
+    "path": "sif/src/Service/FiscalRecordUc074Fingerprint.php",
+    "exit_code": 0,
+    "output": "No syntax errors detected in sif/src/Service/FiscalRecordUc074Fingerprint.php\n"
+  },
+  {
+    "path": "sif/src/Service/FiscalRecordUc074SubsanationSourceUnavailable.php",
+    "exit_code": 0,
+    "output": "No syntax errors detected in sif/src/Service/FiscalRecordUc074SubsanationSourceUnavailable.php\n"
+  },
+  {
+    "path": "sif/src/Service/FiscalRecordUc074SubsanationSourceVerifier.php",
+    "exit_code": 0,
+    "output": "No syntax errors detected in sif/src/Service/FiscalRecordUc074SubsanationSourceVerifier.php\n"
+  },
+  {
+    "path": "sif/src/Service/FiscalRecordUc075CancellationOrigin.php",
+    "exit_code": 0,
+    "output": "No syntax errors detected in sif/src/Service/FiscalRecordUc075CancellationOrigin.php\n"
+  },
+  {
+    "path": "sif/src/Service/FiscalRecordUc075ExecutionContext.php",
+    "exit_code": 0,
+    "output": "No syntax errors detected in sif/src/Service/FiscalRecordUc075ExecutionContext.php\n"
+  },
+  {
+    "path": "sif/src/Service/FiscalSubsanationExecutionAudit.php",
+    "exit_code": 0,
+    "output": "No syntax errors detected in sif/src/Service/FiscalSubsanationExecutionAudit.php\n"
+  },
+  {
+    "path": "sif/src/Service/FiscalSubsanationFrozenInvoiceSource.php",
+    "exit_code": 0,
+    "output": "No syntax errors detected in sif/src/Service/FiscalSubsanationFrozenInvoiceSource.php\n"
+  },
+  {
+    "path": "sif/src/Service/FiscalSubsanationWorkflow.php",
+    "exit_code": 0,
+    "output": "No syntax errors detected in sif/src/Service/FiscalSubsanationWorkflow.php\n"
+  },
+  {
+    "path": "sif/src/Service/InternalFiscalRecordApprovalScopeResolver.php",
+    "exit_code": 0,
+    "output": "No syntax errors detected in sif/src/Service/InternalFiscalRecordApprovalScopeResolver.php\n"
+  },
+  {
+    "path": "sif/src/Service/InternalFiscalRecordExecutionScopeResolver.php",
+    "exit_code": 0,
+    "output": "No syntax errors detected in sif/src/Service/InternalFiscalRecordExecutionScopeResolver.php\n"
+  },
+  {
+    "path": "sif/tests/Integration/AeatWorkflowTest.php",
+    "exit_code": 0,
+    "output": "No syntax errors detected in sif/tests/Integration/AeatWorkflowTest.php\n"
+  },
+  {
+    "path": "sif/tests/Integration/FiscalLifecycleCoverageTest.php",
+    "exit_code": 0,
+    "output": "No syntax errors detected in sif/tests/Integration/FiscalLifecycleCoverageTest.php\n"
+  },
+  {
+    "path": "sif/tests/Integration/FiscalRecordCliTest.php",
+    "exit_code": 0,
+    "output": "No syntax errors detected in sif/tests/Integration/FiscalRecordCliTest.php\n"
+  },
+  {
+    "path": "sif/tests/Integration/FiscalRecordServiceTest.php",
+    "exit_code": 0,
+    "output": "No syntax errors detected in sif/tests/Integration/FiscalRecordServiceTest.php\n"
+  },
+  {
+    "path": "sif/tests/Integration/FiscalRecordUc074BoundaryTest.php",
+    "exit_code": 0,
+    "output": "No syntax errors detected in sif/tests/Integration/FiscalRecordUc074BoundaryTest.php\n"
+  },
+  {
+    "path": "sif/tests/Support/SubsanationDatabase.php",
+    "exit_code": 0,
+    "output": "No syntax errors detected in sif/tests/Support/SubsanationDatabase.php\n"
+  },
+  {
+    "path": "sif/tests/Support/Uc075ExecutionPdo.php",
+    "exit_code": 0,
+    "output": "No syntax errors detected in sif/tests/Support/Uc075ExecutionPdo.php\n"
+  },
+  {
+    "path": "sif/tests/Unit/FiscalRecordCancellationTest.php",
+    "exit_code": 0,
+    "output": "No syntax errors detected in sif/tests/Unit/FiscalRecordCancellationTest.php\n"
+  },
+  {
+    "path": "sif/tests/Unit/FiscalRecordPayloadBuilderTest.php",
+    "exit_code": 0,
+    "output": "No syntax errors detected in sif/tests/Unit/FiscalRecordPayloadBuilderTest.php\n"
+  },
+  {
+    "path": "sif/tests/Unit/FiscalSubsanationWorkflowTest.php",
+    "exit_code": 0,
+    "output": "No syntax errors detected in sif/tests/Unit/FiscalSubsanationWorkflowTest.php\n"
+  },
+  {
+    "path": "sif/tests/Unit/SubsanationContractTest.php",
+    "exit_code": 0,
+    "output": "No syntax errors detected in sif/tests/Unit/SubsanationContractTest.php\n"
+  },
+  {
+    "path": "sif/tests/Unit/TransactionRunnerFailureTest.php",
+    "exit_code": 0,
+    "output": "No syntax errors detected in sif/tests/Unit/TransactionRunnerFailureTest.php\n"
+  },
+  {
+    "path": "sif/tests/run-uc074-aeat-origin-no-db.php",
+    "exit_code": 0,
+    "output": "No syntax errors detected in sif/tests/run-uc074-aeat-origin-no-db.php\n"
+  },
+  {
+    "path": "sif/tests/run-uc074-fiscal-record-approval-no-db.php",
+    "exit_code": 0,
+    "output": "No syntax errors detected in sif/tests/run-uc074-fiscal-record-approval-no-db.php\n"
+  },
+  {
+    "path": "sif/tests/run-uc074-fiscal-record-http-contract-no-db.php",
+    "exit_code": 0,
+    "output": "No syntax errors detected in sif/tests/run-uc074-fiscal-record-http-contract-no-db.php\n"
+  },
+  {
+    "path": "sif/tests/run-uc074-legacy-cli-gate-no-db.php",
+    "exit_code": 0,
+    "output": "No syntax errors detected in sif/tests/run-uc074-legacy-cli-gate-no-db.php\n"
+  },
+  {
+    "path": "sif/tests/run-uc074-record-approval-mysql.php",
+    "exit_code": 0,
+    "output": "No syntax errors detected in sif/tests/run-uc074-record-approval-mysql.php\n"
+  },
+  {
+    "path": "sif/tests/run-uc074-service-legacy-default-deny-no-db.php",
+    "exit_code": 0,
+    "output": "No syntax errors detected in sif/tests/run-uc074-service-legacy-default-deny-no-db.php\n"
+  },
+  {
+    "path": "sif/tests/run-uc074-service-legacy-pdo-no-db.php",
+    "exit_code": 0,
+    "output": "No syntax errors detected in sif/tests/run-uc074-service-legacy-pdo-no-db.php\n"
+  },
+  {
+    "path": "sif/tests/run-uc074-subsanation-source-no-db.php",
+    "exit_code": 0,
+    "output": "No syntax errors detected in sif/tests/run-uc074-subsanation-source-no-db.php\n"
+  },
+  {
+    "path": "sif/tests/run-uc075-approved-command-no-db.php",
+    "exit_code": 0,
+    "output": "No syntax errors detected in sif/tests/run-uc075-approved-command-no-db.php\n"
+  },
+  {
+    "path": "sif/tests/run-uc075-cancellation-no-db.php",
+    "exit_code": 0,
+    "output": "No syntax errors detected in sif/tests/run-uc075-cancellation-no-db.php\n"
+  },
+  {
+    "path": "sif/tests/run-uc075-cancellation-origin-no-db.php",
+    "exit_code": 0,
+    "output": "No syntax errors detected in sif/tests/run-uc075-cancellation-origin-no-db.php\n"
+  },
+  {
+    "path": "sif/tests/run-uc075-execution-context-no-db.php",
+    "exit_code": 0,
+    "output": "No syntax errors detected in sif/tests/run-uc075-execution-context-no-db.php\n"
+  },
+  {
+    "path": "sif/tests/run-uc075-shared-callers-no-db.php",
+    "exit_code": 0,
+    "output": "No syntax errors detected in sif/tests/run-uc075-shared-callers-no-db.php\n"
+  },
+  {
+    "path": "sif/tests/run-uc076-implementation.php",
+    "exit_code": 0,
+    "output": "No syntax errors detected in sif/tests/run-uc076-implementation.php\n"
+  },
+  {
+    "path": "sif/tests/run-uc076-offline.php",
+    "exit_code": 0,
+    "output": "No syntax errors detected in sif/tests/run-uc076-offline.php\n"
+  }
+]

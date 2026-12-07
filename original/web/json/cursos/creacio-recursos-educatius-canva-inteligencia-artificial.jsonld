@@ -1,0 +1,44 @@
+{
+  "@context": "https://schema.org",
+  "@type": "Course",
+  "name": "Creació de Recursos Educatius amb Canva i Eines d’IA",
+  "url": "https://www.prisma.cat/cursos/creacio-recursos-educatius-canva-inteligencia-artificial",
+  "thumbnailUrl": "https://www.prisma.cat/img/cursos/creacio-recursos-educatius-canva-inteligencia-artificial.jpg",
+  "description": "Curs online per aprendre a crear recursos educatius visuals amb Canva",
+  "educationalCredentialAwarded": [
+     "Certificat de formació permanent per al professorat",
+     "Compta per acreditar el perfil professional Competència digital docent"
+   ],
+   "educationalLevel": ["Infantil", "Primària", "Secundària"],
+   "learningResourceType": ["Curs en línia", "Formació permanent del professorat"],
+  "inLanguage": "ca",
+  "provider": {
+     "@type": "Organization",
+     "name": "PrisMa. Associació per al Desenvolupament Infantil i Familiar",
+     "sameAs": "https://www.prisma.cat/",
+     "logo": "https://www.prisma.cat/img/logo_prisma_light.png"
+  },
+  "audience": {
+    "@type": "EducationalAudience",
+    "educationalRole": "teacher"
+  },
+  "teaches": [
+    "Creació de recursos educatius amb Canva",
+    "Disseny de materials visuals per a l'aula",
+    "Creació d'activitats digitals",
+    "Presentacions educatives visuals"
+  ],
+  "courseWorkload": "PT30H",
+  "hasCourseInstance": {
+     "@type": "CourseInstance",
+     "courseMode": "Online",
+     "timeRequired": "PT30H",
+     "instructor": [{
+        "@type": "Person",
+        "name": "Cristina Carbonell Valls",
+        "jobTitle": "Professora i consultora pedagògica",
+        "description": "És mestra de Primària; màster en Creació i Producció Multimèdia, en Educació i TIC, en Psicologia Infantil i Juvenil, en Intel·ligència Emocional, en Coaching, i en PNL; i certificada en Disciplina Positiva per a famílies i aules.",
+        "image": "https://www.prisma.cat/img/docents/cristina-carbonell-valls-large.png"
+     }]
+  }
+}

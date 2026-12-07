@@ -1,0 +1,54 @@
+{
+  "uc": "UC-087",
+  "timestamp_date": "2026-10-24",
+  "repository": "orgmeriemprismacat-del/verifactu",
+  "inspected_main_commit": "62755589d449ea8ba2ce49a43f37bf2987e4bd74",
+  "baseline_branch_commit": "c42c88fe4a1dec0dd3a73c391bc0115888020302",
+  "verification_type": "V8 aïllat, fitxers exactes de GitHub, shims de fs/path/assert/vm només memòria; no Node natiu",
+  "change": "Afegit invariant que exigeix que F2 comprovi la presència del nom abans d'executar els guards XML i longitud, i mutant false&& que intenta saltar aquesta condició.",
+  "checked_source_files": {
+    "php": 18,
+    "tests_js": 2,
+    "total": 20
+  },
+  "tests": {
+    "static": {
+      "path": "sif/tests/run-uc087-postmerge-contract-static.cjs",
+      "blob_sha": "63a8d45b31216cf5e4abd66c8bbc760c707b2ff1",
+      "result": "PASS",
+      "checks": 19,
+      "failed": 0
+    },
+    "selftest": {
+      "path": "sif/tests/run-uc087-postmerge-contract-selftest.cjs",
+      "blob_sha": "091a6741f17e03e56c97667d392726af454c00d8",
+      "result": "PASS",
+      "checks": 23,
+      "baseline_runs": 1,
+      "negative_mutants_caught": 22,
+      "failed": 0
+    }
+  },
+  "immutable_runtime_f2": {
+    "path": "sif/src/Aeat/FiscalSnapshotFactory.php",
+    "blob_sha": "28fd61aab304e9d01e9e3276759ccc0abaf6da0d",
+    "modified": false
+  },
+  "historical_evidence_preserved": "2026-10-22-f2-postmerge-static-regression.json",
+  "environment_checks": {
+    "node_native": "NO EXECUTAT / AJORNAT EXPRESSAMENT",
+    "php_native": "NO EXECUTAT / AJORNAT EXPRESSAMENT",
+    "mysql8": "NO EXECUTAT",
+    "http": "NO EXECUTAT",
+    "redsys": "NO EXECUTAT",
+    "aeat_xsd": "NO EXECUTAT",
+    "pdf_qr": "NO EXECUTAT",
+    "ftp_deploy": "NO EXECUTAT"
+  },
+  "blockers": [
+    "UC087 IDOtro OFF",
+    "UC088 PACK split writer #856/#1006 not complete",
+    "postpublication validation #1150"
+  ],
+  "semantics": "Static tripwires do not prove native PHP execution, fiscal compliance or actual checkout behavior."
+}

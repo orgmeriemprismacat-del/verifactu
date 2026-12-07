@@ -1,0 +1,76 @@
+{
+  "reviewer": "/root/pack_pending_implementation",
+  "scope": "Read-only bounded SIF typed pending compatibility source review",
+  "head": "8502565758a84687bab807bc068189799367770e",
+  "status": "accepted; no demonstrated blocking integration defect",
+  "checks": [
+    {
+      "label": "ordinary role-specific entry unchanged",
+      "passed": true
+    },
+    {
+      "label": "ordinary20 and existing participant30 preserved",
+      "passed": true
+    },
+    {
+      "label": "academic role proof precedes storage proof and persist",
+      "passed": true
+    },
+    {
+      "label": "canonical fiscal aliases rejected",
+      "passed": true
+    },
+    {
+      "label": "one shared INSERT implementation",
+      "passed": true
+    },
+    {
+      "label": "optional0 or exactly2 schema proof",
+      "passed": true
+    },
+    {
+      "label": "metadata status checked before and after fetch",
+      "passed": true
+    },
+    {
+      "label": "typed receipt binding follows idpag",
+      "passed": true
+    },
+    {
+      "label": "legacy absent or bothNULL only",
+      "passed": true
+    },
+    {
+      "label": "single digest verification without fallback",
+      "passed": true
+    },
+    {
+      "label": "optional typed fields transported by both consumers",
+      "passed": true
+    },
+    {
+      "label": "newoperation capacity checked before INSERT",
+      "passed": true
+    },
+    {
+      "label": "missingparty repair uses academic guarded entry",
+      "passed": true
+    },
+    {
+      "label": "nonpayable and nonfiscal result preserved",
+      "passed": true
+    }
+  ],
+  "source_count": 5,
+  "sources": {
+    "sif/src/Repository/CommercialOperationPartyRepository.php": "24f44e9870b7a9e0cfcc9a4c6c2ad80960456d03b034844ded26d36f20132a05",
+    "sif/src/Service/SensitiveDiscountPendingReceiptIntegrity.php": "39e1e37a75959368fbea1efdbe16a9a83696fe1d9c232df0725c87aeabffd590",
+    "sif/src/Service/SensitiveDiscountPendingCommercialStager.php": "5b6bd63cdaac92e546c83a26f15e5b5e84b366591a57c15cd38d208b27805aa8",
+    "sif/src/Service/SensitiveDiscountCheckoutProvenanceReader.php": "0ee3e374fc33ffab59ae54affa99be0d3f43485d6cde350954501c1a11997dd9",
+    "sif/src/Database/CommercialOperationPartyDocumentCapacityGuard.php": "240d15c70911ad5c9af7674d1d8c83b40f82b2cd42f3f92a9acf2ac587bea1cd"
+  },
+  "native_php_node_sql_db_http_ddl_executed": false,
+  "limitations": "Source contracts only; no runtime PDO, SQL, PHP, fiscal or environment validation.",
+  "final_code_head": "9e094624ddeda676a4c8866a4cef13c3e86a64b4",
+  "latest_main": "1cd9bfc12737c71e136ea03cd64bdfa88291f2b4"
+}

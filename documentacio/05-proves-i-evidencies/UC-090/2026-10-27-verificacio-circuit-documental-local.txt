@@ -1,0 +1,72 @@
+UC090 local verification on 2026-10-27
+PHP CLI: 8.4.24
+26/26 runner PASS; 489 assertions PASS; 0 runner failures
+
+TEST  21 sif/tests/Unit/LateDiscountPostpaymentApprovalReadinessFakePdoTest.php
+TEST  11 sif/tests/Unit/LateDiscountPostpaymentApprovalSourceFactoryFakePdoTest.php
+TEST  27 sif/tests/Unit/LateDiscountPostpaymentApprovedPriceReaderFakePdoTest.php
+TEST  20 sif/tests/Unit/LateDiscountPostpaymentAuthoritiesFakePdoTest.php
+TEST  33 sif/tests/Unit/LateDiscountPostpaymentCaseAccessAndRuleReaderFakePdoTest.php
+TEST  46 sif/tests/Unit/LateDiscountPostpaymentCommercialDecisionPolicyPureTest.php
+TEST  17 sif/tests/Unit/LateDiscountPostpaymentCommercialGrantApplicationFakePdoTest.php
+TEST  17 sif/tests/Unit/LateDiscountPostpaymentDocumentaryGrantPreflightPureTest.php
+TEST  14 sif/tests/Unit/LateDiscountPostpaymentEvidencePreparationContractTest.php
+TEST  21 sif/tests/Unit/LateDiscountPostpaymentEvidencePreparationFakePdoTest.php
+TEST  21 sif/tests/Unit/LateDiscountPostpaymentOriginalInvoiceQuoteFakePdoTest.php
+TEST  11 sif/tests/Unit/LateDiscountPostpaymentPriceActionIsolationTest.php
+TEST  20 sif/tests/Unit/LateDiscountPostpaymentPriceAuthorizationFakePdoTest.php
+TEST  24 sif/tests/Unit/LateDiscountPostpaymentProofHttpPolicyPureTest.php
+TEST  33 sif/tests/Unit/LateDiscountPostpaymentProofLifecycleFakePdoTest.php
+TEST   8 sif/tests/Unit/LateDiscountPostpaymentReplayTimestampPureTest.php
+TEST  32 sif/tests/Unit/LateDiscountPostpaymentRequestServiceFakePdoTest.php
+TEST  18 sif/tests/Unit/LateDiscountPostpaymentReviewedProofReaderFakePdoTest.php
+TEST   9 sif/tests/Unit/LateDiscountPostpaymentStoredReviewFactoryPureTest.php
+TEST  16 sif/tests/Unit/LateDiscountPostpaymentVerifiedDecisionReaderPureTest.php
+TEST   9 sif/tests/Unit/LateDiscountTrustedPreparationFactoryPureTest.php
+TEST  10 intranet/tests/UC090SecretaryProofDeliveryGatePureTest.php
+TEST  12 intranet/tests/Uc090InternalApprovalClientPureTest.php
+TEST  12 intranet/tests/Uc090InternalPriceClientPureTest.php
+TEST  15 intranet/tests/Uc090InternalProofClientPureTest.php
+TEST  12 intranet/tests/Uc090InternalRequestClientPureTest.php
+
+PHP lint: 16/16 PASS
+LINT PASS sif/src/Service/LateDiscountPostpaymentProofHttpPolicy.php
+LINT PASS sif/public/api/late-discount/proof.php
+LINT PASS sif/src/Service/LateDiscountPostpaymentDocumentaryGrantPreflight.php
+LINT PASS sif/src/Service/LateDiscountPostpaymentCommercialGrantApplication.php
+LINT PASS sif/public/api/late-discount/approve.php
+LINT PASS sif/tests/Unit/LateDiscountPostpaymentProofHttpPolicyPureTest.php
+LINT PASS sif/tests/Unit/LateDiscountPostpaymentDocumentaryGrantPreflightPureTest.php
+LINT PASS sif/tests/Unit/LateDiscountPostpaymentCommercialGrantApplicationFakePdoTest.php
+LINT PASS intranet/SifInternalLateDiscountProofClient.php
+LINT PASS intranet/UC090SecretaryProofAccess.php
+LINT PASS intranet/ajax/uc090-justificant.php
+LINT PASS intranet/uc090-justificant.php
+LINT PASS intranet/tests/Uc090InternalProofClientPureTest.php
+LINT PASS intranet/tests/UC090SecretaryProofDeliveryGatePureTest.php
+LINT PASS intranet/SifInternalLateDiscountApprovalClient.php
+LINT PASS intranet/ajax/uc090-aprovar-descompte.php
+
+Node --check: 2/2 PASS
+JS PASS intranet/js/uc090-justificant.js
+JS PASS intranet/js/uc090-aprovar-descompte.js
+
+Git blobs of modified sources/tests:
+440eb4e7a95ccb51aa9c82dd7335fb6ca86bbc85  sif/src/Service/LateDiscountPostpaymentProofHttpPolicy.php
+130ea59bc43f05c537ed7ce4f4352fe136c26808  sif/public/api/late-discount/proof.php
+d3bf79a2607d9a7804eb96e92f31beac0b9f878e  sif/src/Service/LateDiscountPostpaymentDocumentaryGrantPreflight.php
+ca027c8319b2511e7ae713a117ea6024c98321e0  sif/src/Service/LateDiscountPostpaymentCommercialGrantApplication.php
+285ab57a2e77d39f3840c41d7f02c76889d1ff43  sif/public/api/late-discount/approve.php
+cd91bd2de4edf516103cfe714e0ab45cedfa3904  sif/tests/Unit/LateDiscountPostpaymentProofHttpPolicyPureTest.php
+5aae45262e505ba82ec52a60532cb65d69307977  sif/tests/Unit/LateDiscountPostpaymentDocumentaryGrantPreflightPureTest.php
+03acf53142b34103b771066bf68ba8681d9e8e3b  sif/tests/Unit/LateDiscountPostpaymentCommercialGrantApplicationFakePdoTest.php
+9ae91235c34ad0b35fb20db26ee7fb65653eaf5f  intranet/SifInternalLateDiscountProofClient.php
+92b8e25c578291ce7da7178a47a97eb884636e91  intranet/UC090SecretaryProofAccess.php
+c809532aa3ba14ea34efe848e9b1970e9848542f  intranet/ajax/uc090-justificant.php
+f419ddc4563eb1ce64a6f77ef017541b97b1758a  intranet/uc090-justificant.php
+dc7e0d5c6c720060dbb9f94efbf9c775e262c2c3  intranet/tests/Uc090InternalProofClientPureTest.php
+d8fc7c4cd726c2e41c522deb82eab48a977a64d9  intranet/tests/UC090SecretaryProofDeliveryGatePureTest.php
+8dab13eca0f9e1b61c02c8b9f8f89ff143ac55dc  intranet/SifInternalLateDiscountApprovalClient.php
+4a60333eb6024b8cd341432ef6c295d716c0f57a  intranet/ajax/uc090-aprovar-descompte.php
+2d8e48aadc1856c0953640a7e04ae083a99a79e1  intranet/js/uc090-justificant.js
+2bf1c0546bdccad0eb009d8599f8aafb8c802f79  intranet/js/uc090-aprovar-descompte.js

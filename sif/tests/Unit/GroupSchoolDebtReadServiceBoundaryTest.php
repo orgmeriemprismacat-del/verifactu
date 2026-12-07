@@ -25,12 +25,16 @@ final class GroupSchoolDebtReadServiceBoundaryTest
         Assert::same(0, $db->queryCount);
     }
 
-    public function testReadServiceMatchesCanonicalThreeArgumentReader(): void
+    public function testReadServiceCanUseCanonicalReaderWithoutAtomicRevocation(): void
     {
         $reader = new ReflectionClass(GroupSchoolTakeoverLockedSnapshotReader::class);
         $method = $reader->getMethod('read');
-        Assert::same(3, $method->getNumberOfParameters());
         Assert::same(3, $method->getNumberOfRequiredParameters());
+        $parameters = $method->getParameters();
+        Assert::same(4, count($parameters));
+        Assert::same('allowAtomicRevocation', $parameters[3]->getName());
+        Assert::same('bool', (string) $parameters[3]->getType());
+        Assert::same(false, $parameters[3]->getDefaultValue());
         $service = new ReflectionClass(GroupSchoolDebtReadService::class);
         Assert::same(['inspect'], array_map(
             static fn (\ReflectionMethod $m): string => $m->getName(),

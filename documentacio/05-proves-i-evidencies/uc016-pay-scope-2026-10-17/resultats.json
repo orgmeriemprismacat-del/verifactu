@@ -1,0 +1,110 @@
+{
+  "scope": "UC-016 PAY group ordinary checkout, no real DB/bank/fiscal writes",
+  "recorded_on": "2026-10-17",
+  "base_main_sha": "40a7c5cfae8b277d2aa4dbe923025b81388d72bb",
+  "candidate_branch": "audit/uc016-main-money-regression-20261017",
+  "source_blobs": {
+    "web_group_scope": "0abbe8f4dc2b0bdfbbc87969b992d70f9c6f9fab",
+    "web_checkout": "82904a0c1a5805b81e4048b3c9d12a7e2609a6c7",
+    "fake_mysqli_runner": "55a7904e75213edd8b3101674657a97d4def0021",
+    "pure_wiring_runner": "47eaf36ea58830763ed56d4a8a7a1bcc83162ef7",
+    "rejected_request_runner": "ab28787d294015d9553a97f8e1be62f7bacb3eae",
+    "workflow": "6eddb6103ce3f957c6cb85c0d2faf2c13a38d7a7",
+    "integration_checkout_boundary_test": "33fd9b3c56294090f937d8cdb6f0ee4100e6201f",
+    "readonly_legacy_diagnostic": "4c78b7d66e08a6ae51d5099cd3e1401404fa0f70",
+    "origins_runtime_runner": "b8502bca093e1bba987e0c797e68990ebcd25dbd",
+    "origins_static_runner": "d78e0ddc5bb602e5ed4b1125c48ce22658b97ef9",
+    "canonical_pay_urls": "97aa6fe16ad60fd489527b3ad6ff934d479b18da",
+    "canonical_redsys_gateway": "12565bec2cecaf9a24dc4341ff8e6c9d9cbc1908",
+    "web_group_return_context": "951e2b61a4097db9677fd8ffa6149c3f3e5458aa",
+    "group_origin_runtime_runner": "ef1aefec28b94d10e5e723a33982d988855444dd",
+    "release_builder_main": "9bc90248eafdaf322ee1266475c02448dead046c",
+    "release_dependencies_main": "7ef852d19c981e2e16c3818de5559513c7fc1fb7",
+    "uc016_index": "eb49262af6dada6d46087c8f222c01b7845b12b8"
+  },
+  "executed": {
+    "PHP 8.4.24 -n web/tests/uc016_group_scope_fake_mysqli_no_db.php": "PASS 135 / FAIL 0, exact reader/runner Git blobs, synthetic mysqli only",
+    "PHP 8.4.24 -n web/tests/uc016_group_origin_preflight_no_db.php": "PASS 24 / FAIL 0, exact PAY URL and Redsys gateway policy blobs, no external requests",
+    "PHP 8.4.24 -n web/tests/uc016_group_same_origin_preflight_no_db.php": "PASS 14 / FAIL 0, exact GroupReturnContext class and runner, no session mutations",
+    "PHP 8.4.24 -n web/tests/uc016_group_checkout_rejected_requests_no_db.php on local entry prefix": "PASS 24 / FAIL 0, exact guards and helper blobs from canonical checkout prefix; NOT the complete page",
+    "PHP 8.4.24 -n -l for seven mirrored PHP files": "PASS 7 / FAIL 0; GroupBillingScopeReader, PrismaPayUrls, PayGroupReturnContext and the four above-mentioned test runners",
+    "GitHub canonical source structural checks": "PASS 23 / FAIL 0; independent JS assertions over complete current page, GroupBillingScopeReader, PrismaPayUrls, PayGroupReturnContext and versioned wiring; not a PHP/HTTP execution"
+  },
+  "previous_reproduction": {
+    "fake_mysql_exception_before_early_try": "PASS 14 / FAIL 1 (leaked cursor on execute), fixed",
+    "first_closed_cursor_fix": "PASS 15 / FAIL 0",
+    "bounded_buffers_and_fetch_error_fix": "PASS 18 / FAIL 0",
+    "significance": "All exact-blob offline PHP fixtures test code without a MySQL driver. No real HTTP, fiscal writes, real card charging, CI steps or release build are claimed.",
+    "group_scope_before_grouped_preflight_methods": "PASS 18 / FAIL 0 (SUPERADA PER current 53/53)",
+    "grouped_preflight_candidate": "PASS 46 / FAIL 0 (SUPERADA PER 53/53 after additional failure coverage)",
+    "current_group_scope_fake_mysqli": "PASS 53 / FAIL 0",
+    "previous_reader_and_type_preflight": "PASS 53 / FAIL 0 (SUPERADA PER latest 67 PASS)",
+    "latest_pure_and_fake_mysqli": "PASS 135 / FAIL 0 (supersedes 124 / 0)",
+    "previous_group_scope_fake_mysqli": "PASS 67 / FAIL 0 (historical before typed HTTP fields)"
+  },
+  "not_executed": [
+    "Full php -l on complete candidate web/pagina_efectuar_pagament_grup_automatic.php",
+    "Full web/tests/uc016_group_scope_boundary_no_db.php on complete page source",
+    "Full 24-case web/tests/uc016_group_checkout_rejected_requests_no_db.php against COMPLETE checkout file (only exact initial prefix executed)",
+    "Node web/tests/uc016_group_origin_wiring_no_db.cjs on complete local checkout (23 equivalent structural checks on GitHub files; no full local checkout)",
+    "Native SIF integration suite, GitHub Actions steps (previous runs steps=[]), PAY builder --require-complete",
+    "Real MySQL8 transactions, queue locks, two workers, replay, ledger allocation and SIF callbacks",
+    "Redsys TEST real HTTP, browser, SMTP, PDF/QR, AEAT, PAY-DEV/WEB-DEV/PRE/PROD",
+    "Read-only WEB legacy diagnostic SELECTs; no database queried",
+    "Merge, deployment, FTP, migration, activation of flags, real payments or emails"
+  ],
+  "release_manifest_review": "Existing pay-domain-deployment.json declares group checkout as webFiles and GroupBillingScopeReader as webRuntimeFiles. No manifest edit.",
+  "state": "UC016_WEB_PAY_CODE_ON_DRAFT_PR_OFFLINE_135_24_14_AND_24_EARLY_PASS_GLOBAL_NOT_COMPLETE_NO_GO",
+  "prohibited_actions_not_performed": [
+    "merge",
+    "deployment",
+    "FTP",
+    "database migration",
+    "live flags",
+    "real payment",
+    "real SMTP"
+  ],
+  "remote_ci_observation": {
+    "workflow": "UC-016 PAY group scope and canonical checkout (no DB)",
+    "checked_commit": "47e65f7dc92076049980531e96b9ab50a0ca4c82",
+    "run_id": 38989179360,
+    "job_name": "pay-group-preflight",
+    "conclusion": "failure",
+    "steps": [],
+    "interpretation": "No workflow step ran (steps=[]). The failure is not a PHP/Node test execution result and grants no release confidence."
+  },
+  "further_code": {
+    "idpag": "Only canonical POST string IDPAG, no numeric coercion or whitespace normalization",
+    "classification": "One bounded, complete G or P type under mysqli, reject errors/mixed types",
+    "final_gate": "Exactly one SIF-validated intent of matching type required before any merchant form, tested pure via reader",
+    "callback": "PAY bank MerchantURL exclusively from SIF verified PACK/GRUP callback config; no V1 URL with personal data",
+    "order": "Signed SIF DS_ORDER exclusively; removed time() order and obsolete hardcoded merchant; hidden receipt field now uses DS_ORDER",
+    "recovery": "All preflight exceptions exit, including when classification did not complete",
+    "note": "Backend fiscal settlement and notification changes reserved to #976/#1017, not duplicated here",
+    "group_form": "GroupBillingScopeReader::groupFormFields() validates 3 exact POST strings before casting: amount <=32 bytes, token <=256, nonce <=128; downstream validators still decide exact money and HMAC",
+    "after_intent": "Removed second legacy mysqli enrollment/course lookup after the SIF intent; final payer/amount display uses only trusted validated snapshots, not POST fallbacks",
+    "diagnostics": "web/database/diagnostics/UC016_GROUP_CHECKOUT_PREFLIGHT_READ_ONLY.sql has 3 SELECT-only queries for per-member overpayment, mixed/oversized group and 0/>1 responsible rows. File published, NOT executed.",
+    "signed_intent_echo": "GroupBillingScopeReader::groupIntentEchoMatches validates exact IDPAG int or canonical string; rejects bool, float, array, leading zeros, amount/currency/status/terminal mismatch, malformed order, missing UUID before bank form.",
+    "origin_startup": "Required nonempty signed PAY callback URL, verified correct PAY origin, WEB asset base, Redsys gateway all resolved inside a guarded try/catch before any SIF intent; HTML uses cached WEB base. No WEB-TEST host is invented; rejected early.",
+    "negative_request_regressions": "Versioned isolated negative request runner expanded from 17 to 21 cases, with valid default callback so malformed IDPAG checks still reach the corresponding denial.",
+    "origin_before_intent": "PayGroupReturnContext::assertSameOriginPost checks HTTP_HOST, HTTP_ORIGIN, REQUEST_METHOD, HTTP_SEC_FETCH_SITE before GRUP SIF intent and again during remember(); denial preserves 403, other known type conflicts 409, unknown preflight 503.",
+    "release_composition": "PayGroupReturnContext.php is intentionally absent from generic webRuntimeFiles manifest: build-pay-dev-overlay.cjs explicitly lists it in groupReturnFiles and copies it to private PAY checkout root; pay-web-dependencies.json declares it.",
+    "signed_callback_exact_endpoint": "PrismaPayUrls::assertSignedRedsysCallbackUrl requires exactly https://<configured PAY host>/api/redsys/callback.php, not just a host match. Both PACK/GRUP use it before intent; legacy same-PAY-host callbacks and query paths denied.",
+    "billing_response_type": "groupIntentEchoMatches now rejects non-array or non-string billing name/NIF/email before PAY HTML rendering. Optional email absent or empty remains valid; 11 native cases added to fake-mysqli runner, 124->135 PASS.",
+    "callback_integration_boundary": "Exact SIF callback URL check is active in shared PACK/GRUP checkout, but #1006 PACK owns separate read-only browser return path. Both need selective integration, not branch file replacement."
+  },
+  "harness_sanity_check": {
+    "label": "Standalone 24-case negative request runner tested on exact initial PHP checkout boundary, not complete canonical page.",
+    "result": "PASS 24 / FAIL 0",
+    "scope": "GET/HEAD, malformed/missing IDPAG, merchant key missing, callback absent, wrong host, same-PAY-host legacy V1, query callback, missing WEB-TEST and wrong Redsys gateway. PHP subprocesses and exact helper/source SHA verified.",
+    "application_end_to_end": "NO EXECUTAT"
+  },
+  "revalidated_main_sha": "489c2bcff4a1dae1b95c369c171e817f199a1142",
+  "integration_test_ownership": "Existing test #1032 merged earlier; this candidate adapts only its stale DS_ORDER literal and adds explicit absence of retired V1 merchant paths, with no overlap against #976/#1017.",
+  "cross_pr_dependencies": {
+    "pr976": "Owner of SIF group settlement, exact paid amounts, callback and shared deployment manifest. Float conversions still observed in HEAD; no duplicate code.",
+    "pr1017": "Owner of group receipt ledger recheck before SMTP.",
+    "pr856": "Owner of fiscal multi-recipient restrictions (no approved fiscal writer).",
+    "pr1006": "Modifies same WEB checkout page with PACK opaque return capability; requires selective joint integration. Owner PR notified, no duplicate PACK return code staged here."
+  }
+}

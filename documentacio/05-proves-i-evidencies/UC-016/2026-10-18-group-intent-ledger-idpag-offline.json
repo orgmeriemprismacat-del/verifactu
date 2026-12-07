@@ -1,0 +1,53 @@
+{
+  "id": "UC016-GRUP-INTENT-LEDGER-2026-10-18",
+  "repo": "orgmeriemprismacat-del/verifactu",
+  "date": "2026-10-18",
+  "main_sha": "2e896a69ed75921cf65d157b1264f8590341eec5",
+  "owner_pr": 976,
+  "integrator_pr": 1099,
+  "owner_source_blob": "99aa5f4d881afb358a5632710ac7b8863cb5d091",
+  "owner_test_blob": "536f79820304f421f4d6e306d8d9982b86b47f88",
+  "actions": [
+    "read confirmed receipt ledger through existing ConfirmedInvoicePaymentBalanceReader",
+    "exact literal reuse amount, no floating point rounding",
+    "strict IDPAG identity without casts or overflow",
+    "preserve GroupSchoolPayerTakeoverGuard on main"
+  ],
+  "verified_native": {
+    "php": "8.4.24",
+    "execution": "isolation of exact production method bodies, copied into test classes, synthetic PDO. No repository checkout",
+    "components": [
+      {
+        "component": "paidTotalForInvoice and moneyEquals with existing reader",
+        "tests": 22,
+        "pass": 22,
+        "fail": 0,
+        "cmd": [
+          "php -l /tmp/uc016_grup_intent_probe.php",
+          "php /tmp/uc016_grup_intent_probe.php",
+          "php -n -d extension=pdo.so /tmp/uc016_grup_intent_probe.php"
+        ]
+      },
+      {
+        "component": "positiveInt",
+        "tests": 18,
+        "pass": 18,
+        "fail": 0,
+        "cmd": [
+          "php -l /tmp/uc016_idpag_probe.php",
+          "php /tmp/uc016_idpag_probe.php",
+          "php -n /tmp/uc016_idpag_probe.php"
+        ]
+      }
+    ]
+  },
+  "not_executed": [
+    "real PHP runner against full RedsysGroupPaymentIntentService via repository autoload",
+    "mysql8 concurrency/locks",
+    "web-dev/pay-dev HTTP HMAC and Redsys sandbox",
+    "CI step-executed workflow",
+    "SMTP, PDF/QR, AEAT, deployment"
+  ],
+  "statement": "No claim of 40/40 native full-class tests; only 40/40 across isolated exact method probes. No code merged to main or deployed.",
+  "status": "DRAFT_NO_GO"
+}

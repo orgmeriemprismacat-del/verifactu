@@ -1,135 +1,38 @@
 <?php
 
+declare(strict_types=1);
 require dirname(__DIR__) . '/src/autoload.php';
-
 use Prisma\Sif\Database\ConnectionFactory;
-use Prisma\Sif\Database\TransactionRunner;
-use Prisma\Sif\Domain\PaymentStatusCalculator;
 use Prisma\Sif\Domain\UuidGenerator;
 use Prisma\Sif\Exception\SifException;
-use Prisma\Sif\Repository\CreditBalanceRepository;
-use Prisma\Sif\Repository\ManualPaymentInvoiceRepository;
-use Prisma\Sif\Repository\PaymentRepository;
-use Prisma\Sif\Service\CreditBalancePayloadBuilder;
-use Prisma\Sif\Service\CreditBalanceService;
-use Prisma\Sif\Service\PaymentPayloadValidator;
+use Prisma\Sif\Service\CreditCreationWorkflow;
 
-if (PHP_SAPI !== 'cli') {
-    fwrite(STDERR, "This script can only run from CLI.\n");
-    exit(1);
-}
-
-$config = require dirname(__DIR__) . '/config/sif.php';
-
-if (($config['env'] ?? 'local') === 'production') {
-    fwrite(STDERR, "Refusing to process credit balances with SIF_ENV=production.\n");
-    exit(1);
-}
-
-$input = parseCreditBalanceArgs(array_slice($argv, 1));
-
+if (PHP_SAPI !== 'cli') { http_response_code(403); exit(1); }
 try {
-    $sifDb = ConnectionFactory::make($config);
-    $service = new CreditBalanceService(
-        new TransactionRunner($sifDb),
-        new CreditBalanceRepository(new UuidGenerator()),
-        new ManualPaymentInvoiceRepository(),
-        new CreditBalancePayloadBuilder(),
-        new PaymentPayloadValidator(),
-        new PaymentRepository(new UuidGenerator(), new PaymentStatusCalculator())
-    );
-    $result = $service->createCredit($input);
-
-    echo json_encode($result, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES), PHP_EOL;
-    exit(0);
-} catch (\Throwable $exception) {
-    echo json_encode([
-        'ok' => false,
-        'error' => $exception->getMessage(),
-        'code' => $exception->getCode(),
-    ], JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES), PHP_EOL;
-    exit(1);
-}
-
-function parseCreditBalanceArgs(array $args): array
-{
-    $positionals = [];
-    foreach ($args as $arg) {
-        if (!str_starts_with((string) $arg, '--')) {
-            $positionals[] = (string) $arg;
+    $config = require dirname(__DIR__) . '/config/sif.php';
+    if (($config['env'] ?? 'local') === 'production') throw SifException::forbidden('Refusing CLI credit creation with SIF_ENV=production');
+    $input=[];
+    foreach (array_slice($argv,1) as $arg) {
+        if (preg_match('/^--([a-z][a-z-]*)(?:=(.*))?$/D',$arg,$matches)!==1) throw SifException::validation('Use named UC029 workflow arguments');
+        $key=str_replace('-','_',$matches[1]);
+        if (array_key_exists($key,$input)) throw SifException::validation('Duplicate credit argument');
+        if (in_array($key,['ownership_confirmed','consent_confirmed'],true)) {
+            $input[$key]=!isset($matches[2]) || in_array($matches[2],['1','true'],true);
+        } else {
+            if (!isset($matches[2])) throw SifException::validation('Credit argument requires a value');
+            $input[$key]=$matches[2];
         }
     }
-
-    $input = [
-        'amount' => amount(optionValue($args, ['--amount=', '--import=']) ?? ($positionals[0] ?? null)),
-    ];
-
-    foreach ([
-        'idempotency_key' => ['--idempotency-key='],
-        'holder_type' => ['--holder-type=', '--tipus-titular='],
-        'holder_id' => ['--holder-id=', '--id-titular='],
-        'holder_nif_cif' => ['--holder-nif-cif=', '--nif-cif=', '--nif='],
-        'holder_name' => ['--holder-name=', '--holder-nom=', '--nom-titular='],
-        'source_type' => ['--source-type=', '--origen='],
-        'source_id' => ['--source-id=', '--id-origen='],
-        'source_enrollment_id' => ['--source-enrollment-id=', '--id-insc-origin=', '--id-insc-origen='],
-        'correlation_id' => ['--correlation-id='],
-        'uuid_operation' => ['--uuid-operation='],
-        'uuid_factura_origen' => ['--uuid-factura-origen=', '--invoice-origin-uuid='],
-        'uuid_factura_rectificativa' => ['--uuid-factura-rectificativa=', '--rectification-invoice-uuid='],
-        'review_after' => ['--review-after=', '--revisar-despres='],
-    ] as $key => $prefixes) {
-        $value = optionValue($args, $prefixes);
-        if ($value !== null) {
-            $input[$key] = $value;
-        }
-    }
-
-    if (!isset($input['holder_type'], $input['holder_name'], $input['source_type'])) {
-        usage('process');
-    }
-
-    return $input;
-}
-
-function amount(mixed $value): string
-{
-    if ($value === null || $value === '') {
-        usage('process');
-    }
-
-    if (!is_numeric($value)) {
-        throw SifException::validation('Invalid credit amount');
-    }
-
-    $amount = (float) $value;
-    if ($amount <= 0.0) {
-        throw SifException::validation('Invalid credit amount');
-    }
-
-    return number_format($amount, 2, '.', '');
-}
-
-function optionValue(array $args, array $prefixes): ?string
-{
-    foreach ($args as $arg) {
-        foreach ($prefixes as $prefix) {
-            if (str_starts_with((string) $arg, $prefix)) {
-                $value = trim(substr((string) $arg, strlen($prefix)));
-
-                return $value === '' ? null : $value;
-            }
-        }
-    }
-
-    return null;
-}
-
-function usage(string $script): void
-{
-    fwrite(
-        STDERR,
-        "Usage: php sif/scripts/{$script}-credit-balance.php AMOUNT --holder-type=STUDENT|ENTITY --holder-name=NAME --source-type=BAIXA|CANVI_CURS|RECTIFICATIVA [--holder-id=ID] [--holder-nif-cif=NIF] [--source-id=ID] [--uuid-factura-origen=UUID] [--uuid-factura-rectificativa=UUID] [--review-after=YYYY-MM-DD] [--idempotency-key=KEY] [--source-enrollment-id=ID] [--correlation-id=ID] [--uuid-operation=UUID]\n"
-    );
+    $actorId=getenv('SIF_CREDIT_CREATION_CLI_ACTOR_ID');
+    $roles=array_values(array_filter(array_map('trim',explode(',',getenv('SIF_CREDIT_CREATION_CLI_ROLES')?:''))));
+    if (!is_string($actorId) || trim($actorId)==='' || $roles===[]) throw SifException::forbidden('Configured CLI accountant identity and roles required');
+    $db=ConnectionFactory::make($config);
+    $result=(new CreditCreationWorkflow($db,$config))->run(['actor_id'=>trim($actorId),'roles'=>$roles,
+        'request_id'=>(new UuidGenerator())->generate()],$input,'CLI');
+    unset($result['payment_audit_changeset']);
+    echo json_encode($result,JSON_PRETTY_PRINT|JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES|JSON_THROW_ON_ERROR).PHP_EOL;
+} catch (Throwable $e) {
+    $code=in_array((int)$e->getCode(),[401,403,404,409,422],true)?(int)$e->getCode():503;
+    echo json_encode(['ok'=>false,'code'=>$code,'error'=>$code===503?'Credit workflow unavailable; consult the case before retrying':$e->getMessage()],JSON_PRETTY_PRINT|JSON_UNESCAPED_UNICODE).PHP_EOL;
     exit(1);
 }

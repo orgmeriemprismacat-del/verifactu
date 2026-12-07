@@ -1,0 +1,261 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Prisma\Sif\Service;
+
+use Prisma\Sif\Domain\DecimalAmount;
+use Prisma\Sif\Domain\UuidGenerator;
+use Prisma\Sif\Exception\SifException;
+use Prisma\Sif\Repository\CommercialOperationRepository;
+use Prisma\Sif\Repository\CommercialOperationLineRepository;
+use Prisma\Sif\Repository\CommercialOperationPartyRepository;
+
+/**
+ * Stages the accepted educational obligation, never a fiscal recipient.
+ * Input is a server-read commercial family, not a checkout/browser snapshot.
+ * UC-088 fiscal bindings live separately from academic participants/payers.
+ */
+final class SharedRecipientCommercialStager
+{
+    public function stage(\PDO $db, array $snapshot, string $sourceType, int $idpag, string $createdBy): array
+    {
+        (new RecipientScopedPaymentRuntimePolicy())->assertDatabase($db);
+        if (!$db->inTransaction() || !in_array($sourceType, ['PACK', 'GRUP'], true)
+            || $idpag <= 0 || trim($createdBy) === '' || strlen($createdBy) > 100
+            || !is_array($snapshot['items'] ?? null) || !array_is_list($snapshot['items'])
+            || count($snapshot['items']) < ($sourceType === 'PACK' ? 2 : 1)
+            || count($snapshot['items']) > 500) {
+            throw SifException::validation('Invalid authoritative shared commercial family');
+        }
+        $packId = null;
+        if ($sourceType === 'PACK') {
+            $packId = self::positiveId($snapshot['pack']['ID_PACK'] ?? $snapshot['pack']['id_pack'] ?? null);
+        }
+        $items = $snapshot['items'];
+        $hasOrdinals = array_filter($items, static fn($item) => is_array($item) && array_key_exists('ordinal', $item));
+        if ($hasOrdinals !== []) {
+            if (count($hasOrdinals) !== count($items)) {
+                throw SifException::conflict('Shared commercial family has incomplete ordinals');
+            }
+            usort($items, static fn($a, $b) => self::positiveId($a['ordinal']) <=> self::positiveId($b['ordinal']));
+        } else {
+            // Legacy GROUP repository has an authoritative ID order. PACK
+            // must carry accepted ordinals to preserve its discount order.
+            if ($sourceType === 'PACK') {
+                throw SifException::conflict('PACK scoped checkout requires accepted commercial ordinals');
+            }
+            usort($items, static fn($a, $b) => self::positiveId($a['inscription']['ID'] ?? null)
+                <=> self::positiveId($b['inscription']['ID'] ?? null));
+        }
+        $seen = []; $prepared = []; $gross = $discount = $net = 0;
+        foreach ($items as $index => $item) {
+            if (!is_array($item) || !is_array($item['inscription'] ?? null)
+                || !is_array($item['course'] ?? null)
+                || (isset($item['ordinal']) && self::positiveId($item['ordinal']) !== $index + 1)) {
+                throw SifException::validation('Invalid shared commercial item');
+            }
+            $inscription = $item['inscription'];
+            $id = self::positiveId($inscription['ID'] ?? null);
+            if (isset($seen[$id]) || self::positiveId($inscription['IDPAG'] ?? null) !== $idpag) {
+                throw SifException::conflict('Shared commercial enrollment family differs from IDPAG');
+            }
+            $seen[$id] = true;
+            if ($sourceType === 'PACK' && isset($inscription['ID_PACK'])
+                && self::positiveId($inscription['ID_PACK']) !== $packId) {
+                throw SifException::conflict('PACK enrollment belongs to another accepted product');
+            }
+            $netCents = self::cents($inscription['TOTAL'] ?? $inscription['total'] ?? $inscription['A_PAGAR'] ?? null);
+            $base = $inscription['IMPORT_BASE'] ?? $inscription['import_base'] ?? null;
+            $deduction = $inscription['DESC_IMPORT'] ?? $inscription['discount_amount'] ?? null;
+            if ($sourceType === 'PACK' && ($base === null || $deduction === null)) {
+                throw SifException::conflict('PACK accepted gross and discount are required');
+            }
+            $grossCents = $base === null ? $netCents : self::cents($base);
+            $discountCents = $deduction === null ? $grossCents - $netCents : self::cents($deduction);
+            if ($netCents <= 0 || $discountCents < 0 || $grossCents - $discountCents !== $netCents) {
+                throw SifException::conflict('Shared commercial original price and discount do not balance');
+            }
+            foreach ([$inscription, $item['course']] as $taxSource) {
+                if ((isset($taxSource['iva_regim']) && $taxSource['iva_regim'] !== 'EXEMPT')
+                    || (isset($taxSource['exemption_reason']) && $taxSource['exemption_reason'] !== 'E1')) {
+                    throw SifException::conflict('This shared educational checkout requires qualified EXEMPT E1 services');
+                }
+            }
+            $title = trim((string) ($item['course']['NOM_CURS'] ?? $item['course']['TITOL']
+                ?? $item['course']['title'] ?? ''));
+            if ($title === '' || mb_strlen($title) > 400 || !FiscalTextXmlGuard::hasMeaningfulXmlCharacters($title)) {
+                throw SifException::validation('Shared commercial course title is unavailable');
+            }
+            $courseCode = $inscription['CURS'] ?? null;
+            $year = self::positiveId($inscription['ANY'] ?? null);
+            $month = $inscription['MES'] ?? null;
+            $academicGroup = $inscription['Grup'] ?? $inscription['GRUP'] ?? '';
+            if ((!is_string($courseCode) && !is_int($courseCode)) || trim((string) $courseCode) === ''
+                || mb_strlen((string) $courseCode) > 80 || $year > 9999
+                || (!is_string($month) && !is_int($month)) || trim((string) $month) === ''
+                || mb_strlen((string) $month) > 16 || (!is_string($academicGroup) && !is_int($academicGroup))) {
+                throw SifException::validation('Shared accepted course identity is incomplete');
+            }
+            $commercial = [
+                'source_type' => 'INSCRIPCIO', 'source_id' => $id, 'idpag' => $idpag,
+                'ordinal' => $index + 1, 'gross_amount' => DecimalAmount::format($grossCents),
+                'discount_amount' => DecimalAmount::format($discountCents),
+                'net_amount' => DecimalAmount::format($netCents), 'course_title' => $title,
+                'product_code' => trim((string) $courseCode),
+                'product_edition' => $year . '/' . str_pad(trim((string) $month), 2, '0', STR_PAD_LEFT),
+                'academic_group' => (string) $academicGroup,
+                'tax_regime' => 'EXEMPT', 'exemption_reason' => 'E1',
+            ];
+            if ($discountCents > 0) {
+                // Same accepted PACK/GRUP provenance as the existing builders,
+                // frozen once so each installment can show its own exact share.
+                $commercial['discount_origin'] = $inscription['DESC_ORIGEN'] ?? $inscription['discount_origin'] ?? $sourceType;
+                $commercial['discount_text'] = $inscription['DESC_TEXT'] ?? $inscription['discount_text']
+                    ?? ($sourceType === 'PACK' ? 'Descompte pack' : 'Descompte grup');
+                foreach (['discount_origin' => 80, 'discount_text' => 250] as $field => $limit) {
+                    if (!is_string($commercial[$field]) || mb_strlen($commercial[$field]) > $limit
+                        || !FiscalTextXmlGuard::hasMeaningfulXmlCharacters($commercial[$field])) {
+                        throw SifException::validation('Shared accepted discount provenance is incomplete');
+                    }
+                    $commercial[$field] = trim($commercial[$field]);
+                }
+            }
+            $prepared[] = ['item' => $item, 'commercial' => $commercial];
+            $gross += $grossCents; $discount += $discountCents; $net += $netCents;
+        }
+        $sourceId = 'IDPAG:' . $idpag . ($sourceType === 'PACK' ? '|PACK:' . $packId : '');
+        $operationSource = $sourceType === 'PACK' ? 'PACK_PAYMENT' : 'GRUP_INVOICE';
+        $key = $sourceType === 'PACK' ? 'UC015|PACK_PAYMENT|' . $sourceId : 'UC016|GROUP_INVOICE|' . $sourceId;
+        $operations = new CommercialOperationRepository();
+        $operation = $operations->findByIdempotencyKey($db, $key, true);
+        if ($operation === null) {
+            try {
+                $uuid = (new UuidGenerator())->generate();
+                $operations->insert($db, [
+                    'uuid_operation' => $uuid, 'idempotency_key' => $key,
+                    'operation_type' => $sourceType === 'PACK' ? 'PACK_PAYMENT' : 'GROUP_INVOICE',
+                    'source_channel' => 'WEB', 'source_type' => $operationSource, 'source_id' => $sourceId,
+                    'product_type' => $sourceType, 'product_code' => $sourceType . '-' . ($packId ?? $idpag),
+                    'product_edition' => null, 'classification' => 'BILLABLE',
+                    'classification_reason' => 'RECIPIENT_SCOPED_EDUCATIONAL_OBLIGATION',
+                    'status' => $sourceType === 'PACK' ? 'READY_FOR_PAYMENT' : 'READY_FOR_INVOICE',
+                    'currency' => 'EUR', 'gross_amount' => DecimalAmount::format($gross),
+                    'discount_amount' => DecimalAmount::format($discount), 'net_amount' => DecimalAmount::format($net),
+                    'price_snapshot_json' => self::json(['source' => 'authoritative_shared_family',
+                        'idpag' => $idpag, 'items' => array_column($prepared, 'commercial')]),
+                    'capacity_snapshot_json' => null,
+                    'tax_snapshot_json' => self::json(['regime' => 'EXEMPT', 'rate' => '0.00', 'exemption_reason' => 'E1']),
+                    'expires_at' => null, 'created_by' => $createdBy,
+                ]);
+                $operation = $operations->findByUuid($db, $uuid, true);
+            } catch (\PDOException $error) {
+                if ((string) $error->getCode() !== '23000') throw $error;
+                $operation = $operations->findByIdempotencyKey($db, $key, true);
+                if ($operation === null) throw $error;
+            }
+        }
+        if (!is_array($operation) || ($operation['SOURCE_TYPE'] ?? null) !== $operationSource
+            || ($operation['SOURCE_ID'] ?? null) !== $sourceId || ($operation['CLASSIFICATION'] ?? null) !== 'BILLABLE'
+            || ($operation['CURRENCY'] ?? null) !== 'EUR'
+            || self::cents($operation['GROSS_AMOUNT']) !== $gross
+            || self::cents($operation['DISCOUNT_AMOUNT']) !== $discount
+            || self::cents($operation['NET_AMOUNT']) !== $net
+            || !in_array($operation['STATUS'] ?? null,
+                ['READY_FOR_PAYMENT', 'READY_FOR_INVOICE', 'CONFIRMED', 'PARTIALLY_PAID', 'PAID'], true)) {
+            throw SifException::conflict('Authoritative commercial family changed after staging');
+        }
+        $uuid = $operation['UUID_OPERATION'];
+        $family = $operations->findBySource($db, $operationSource, $sourceId, true);
+        if (count($family) !== 1 || $family[0]['UUID_OPERATION'] !== $uuid) {
+            throw SifException::conflict('Duplicate shared commercial source requires reconciliation');
+        }
+        $lineRepository = new CommercialOperationLineRepository();
+        $partyRepository = new CommercialOperationPartyRepository();
+        $snapshot['items'] = [];
+        $lineUuids = [];
+        foreach ($prepared as $entry) {
+            $c = $entry['commercial']; $item = $entry['item']; $ordinal = $c['ordinal'];
+            $line = $lineRepository->findByOperationAndOrder($db, $uuid, $ordinal, true);
+            if ($line === null) {
+                $partyKey = 'enrollment:' . $c['source_id'];
+                $person = $item['inscription'];
+                if ($partyRepository->find($db, $uuid, $partyKey, 'PARTICIPANT', true) === null) {
+                    $partyRepository->insert($db, [
+                        'uuid_operation' => $uuid, 'party_key' => $partyKey, 'party_role' => 'PARTICIPANT',
+                        'legacy_person_id' => null, 'nif_cif' => null,
+                        'nom_rao' => trim((string) ($person['NOM'] ?? '') . ' ' . (string) ($person['COGNOMS'] ?? ''))
+                            ?: 'Inscripcio ' . $c['source_id'],
+                        'email' => null, 'product_code' => null, 'product_edition' => null,
+                        'line_amount' => $c['net_amount'],
+                        'snapshot_json' => self::json(['source_type' => 'INSCRIPCIO', 'source_id' => $c['source_id']]),
+                    ]);
+                }
+                $lineUuid = (new UuidGenerator())->generate();
+                $lineRepository->insert($db, [
+                    'uuid_line' => $lineUuid, 'uuid_operation' => $uuid, 'parent_uuid_line' => null,
+                    'line_type' => 'PRODUCT', 'order' => $ordinal, 'product_type' => 'CURS',
+                    'product_code' => $c['product_code'], 'product_edition' => $c['product_edition'],
+                    'participant_party_key' => $partyKey, 'description' => $c['course_title'],
+                    'quantity' => '1.00', 'unit_price' => $c['gross_amount'], 'gross_amount' => $c['gross_amount'],
+                    'discount_amount' => $c['discount_amount'], 'net_amount' => $c['net_amount'],
+                    'tax_regime' => 'EXEMPT', 'tax_rate' => '0.00', 'tax_amount' => '0.00',
+                    'exemption_reason' => 'E1', 'price_rule_version' => 'UC088-SCOPED-V1',
+                    'snapshot_json' => self::json($c), 'status' => 'ACTIVE',
+                ]);
+                $line = $lineRepository->findByOperationAndOrder($db, $uuid, $ordinal, true);
+            }
+            $original = json_decode((string) ($line['SNAPSHOT_JSON'] ?? ''), true, 32, JSON_THROW_ON_ERROR);
+            if (!is_array($original) || ($original['source_type'] ?? null) !== 'INSCRIPCIO'
+                || (string) ($original['source_id'] ?? '') !== (string) $c['source_id']
+                || ($line['LINE_TYPE'] ?? null) !== 'PRODUCT' || ($line['TAX_REGIME'] ?? null) !== 'EXEMPT'
+                || ($line['PRODUCT_CODE'] ?? null) !== $c['product_code']
+                || ($line['PRODUCT_EDITION'] ?? null) !== $c['product_edition']
+                || ($line['EXEMPTION_OR_NON_SUBJECT_REASON'] ?? null) !== 'E1'
+                || self::cents($line['GROSS_AMOUNT']) !== self::cents($c['gross_amount'])
+                || self::cents($line['DISCOUNT_AMOUNT']) !== self::cents($c['discount_amount'])
+                || self::cents($line['NET_AMOUNT']) !== self::cents($c['net_amount'])
+                || (isset($c['discount_origin']) && (($original['discount_origin'] ?? null) !== $c['discount_origin']
+                    || ($original['discount_text'] ?? null) !== $c['discount_text']))
+                || (array_key_exists('academic_group', $original) && $original['academic_group'] !== $c['academic_group'])
+                || (array_key_exists('course_title', $original) && $original['course_title'] !== $c['course_title'])) {
+                throw SifException::conflict('Shared accepted enrollment line changed after staging');
+            }
+            $item['ordinal'] = $ordinal;
+            $item['operation_line_uuid'] = $line['UUID_LINE'];
+            $snapshot['items'][] = $item;
+            $lineUuids[$ordinal] = $line['UUID_LINE'];
+        }
+        $count = $db->prepare('SELECT UUID_LINE FROM commercial_operation_line WHERE UUID_OPERATION = ? ORDER BY ORDRE FOR UPDATE');
+        $count->execute([$uuid]);
+        if (count($count->fetchAll(\PDO::FETCH_COLUMN)) !== count($prepared)) {
+            throw SifException::conflict('Shared commercial scope contains additional unconfirmed lines');
+        }
+        $snapshot['source_type'] = $sourceType;
+        $snapshot['uuid_operation'] = $uuid;
+        $snapshot['operation'] = ['uuid' => $uuid, 'line_uuids_by_ordinal' => $lineUuids];
+        $snapshot['payment'] = ['idpag' => $idpag, 'amount' => DecimalAmount::format($net)];
+        return $snapshot;
+    }
+
+    private static function positiveId(mixed $value): int
+    {
+        if ((!is_int($value) && (!is_string($value) || preg_match('/^[1-9][0-9]{0,17}$/D', $value) !== 1))
+            || (int) $value <= 0) throw SifException::validation('Invalid shared commercial identifier');
+        return (int) $value;
+    }
+
+    private static function cents(mixed $value): int
+    {
+        if ((!is_int($value) && !is_string($value))
+            || preg_match('/^(?:0|[1-9][0-9]{0,8})(?:\.[0-9]{1,2})?$/D', (string) $value) !== 1) {
+            throw SifException::validation('Shared commercial amount must use exact nonnegative cents');
+        }
+        return DecimalAmount::cents($value);
+    }
+
+    private static function json(array $value): string
+    {
+        return json_encode($value, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+    }
+}

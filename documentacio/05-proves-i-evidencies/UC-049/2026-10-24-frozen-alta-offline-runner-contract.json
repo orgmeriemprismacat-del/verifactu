@@ -1,0 +1,89 @@
+{
+  "uc": "UC-049",
+  "date": "2026-10-24",
+  "baseline_main_sha": "175bb506144a2b13223f310a83e5a79e8eb4536f",
+  "branch": "audit/uc049-mail-boundary-20261020",
+  "immutable_bridge": {
+    "path": "sif/tests/run-uc049-frozen-snapshot-bridge-no-db.php",
+    "sha": "a901611a79431008cee0881c4182b09cab3a39ff",
+    "status": "WRITTEN_NOT_EXECUTED_NATIVE",
+    "dependencies": [
+      "InvoiceDocumentSnapshotRepository::loadFrozen",
+      "HashCalculator::calculate",
+      "InvoiceReadRepository",
+      "DocumentAccessRepository",
+      "PrivateDocumentStore::readVerified"
+    ],
+    "synthetic_scenarios": [
+      "Valid ALTA + invoice + private PDF results in REVIEW_REQUIRED/no send",
+      "Tampered ALTA HASH_FACT before custody read",
+      "Missing fiscal ALTA before custody read",
+      "Current billing email differs from immutable fiscal email",
+      "Duplicated frozen billing data differs despite recomputed ALTA hash"
+    ],
+    "sql_policy": "Synthetic PDO statement fixtures accept known SELECTs only; no DB operations",
+    "sql_matcher": "Fixture regex normalizes whitespace in canonical multiline SELECT ... FROM factura WHERE UUID_FACTURA = ?; not native executed."
+  },
+  "native_offline_suite": {
+    "path": "sif/tests/run-uc049-offline-suite.cjs",
+    "sha": "0a360ba8f17ed5777539394233bd54cd6fa073bb",
+    "status": "V8_PARSED_AND_SIMULATED_NOT_NATIVE",
+    "normal": {
+      "child_calls": 26,
+      "expected_exit": 0,
+      "strict_invocations": 0
+    },
+    "strict": {
+      "child_calls": 26,
+      "expected_exit_for_stubbed_success": 0,
+      "strict_invocations": 2
+    },
+    "simulated_failure": {
+      "failed_call": 2,
+      "expected_exit": 1
+    },
+    "forced_off_flags": [
+      "SIF_UC049_PREVIEW_ENABLED",
+      "SIF_UC049_INSPECTOR_ENABLED",
+      "SIF_NOTIFICATION_SMTP_ENABLED",
+      "SIF_NOTIFICATION_ALLOW_PRODUCTION"
+    ],
+    "runner_has_shell_false": true,
+    "known_blocking_strict_tests": [
+      "uc049-mail-boundary-no-db.cjs",
+      "uc049-preview-manifest-readonly.cjs"
+    ]
+  },
+  "structural_contracts": {
+    "method": "Exact CJS sources evaluated in V8 isolate with in-memory read-only fs/path shims, not native Node",
+    "results": [
+      {
+        "path": "sif/tests/Contract/uc049-invoice-mail-boundary-no-db.cjs",
+        "sha": "0ad05fd5cf3b5d3f815e7816c24549fb58c03301",
+        "pass": 31,
+        "fail": 0
+      },
+      {
+        "path": "sif/tests/Contract/uc049-preview-api-boundary-no-db.cjs",
+        "sha": "cc56c877de89e744c30f7d0af95a02cf1bfdf9f4",
+        "pass": 20,
+        "fail": 0
+      },
+      {
+        "path": "sif/tests/Contract/uc049-preview-audit-boundary-no-db.cjs",
+        "sha": "434f62441e8aebb36f487e824d0ee2357e8858f9",
+        "pass": 23,
+        "fail": 0
+      }
+    ],
+    "total_pass": 74,
+    "total_fail": 0
+  },
+  "non_execution": [
+    "No native PHP lint, native PHP test, native Node process or full checkout",
+    "No MySQL 8, HMAC/HTTP real, private production custody, QR optical scan, SMTP, FTP, deploy or GitHub Actions effective runner",
+    "No activation of UC049 preview or inspector",
+    "No fiscal recipient authorization, no outbox creation or email send"
+  ],
+  "overall": "IMPLEMENTED_IN_DRAFT_BRANCH_NOT_MAIN; NO_GO_SEND_AND_PREVIEW"
+}

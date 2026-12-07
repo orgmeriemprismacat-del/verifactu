@@ -1,0 +1,52 @@
+[
+  {
+    "runner": "run-uc006-cancellation-replay-no-db.php",
+    "exit_code": 0,
+    "summary": "UC006 cancellation replay/transaction: 23 PASS / 0 FAIL"
+  },
+  {
+    "runner": "run-uc006-refund-money-no-db.php",
+    "exit_code": 0,
+    "summary": "UC-006 exact refund contract: 20 passed, 0 failed"
+  },
+  {
+    "runner": "run-uc006-readonly-pure.php",
+    "exit_code": 0,
+    "summary": "UC006 readonly pure: 12 PASS / 0 FAIL"
+  },
+  {
+    "runner": "run-uc006-takeover-guard-pure.php",
+    "exit_code": 0,
+    "summary": "UC006 dormant takeover guard: 6 PASS / 0 FAIL"
+  },
+  {
+    "runner": "run-uc006-debt-service-boundary-pure.php",
+    "exit_code": 0,
+    "summary": "UC006 read-only debt service: 3 PASS / 0 FAIL"
+  },
+  {
+    "runner": "run-money-trail-pure.php",
+    "exit_code": 0,
+    "summary": "Money-trail pure checks: 42 pass / 0 fail"
+  },
+  {
+    "runner": "run-cancellation-no-fiscal-effect-pure.php",
+    "exit_code": 0,
+    "summary": "UC-027 fiscal evidence guards: 18 pass, 0 fail"
+  },
+  {
+    "runner": "run-uc027-rectification-wiring.php",
+    "exit_code": 0,
+    "summary": "[PASS] guard restricts R types and mode"
+  },
+  {
+    "runner": "run-uc027-runtime-no-effect-wiring.php",
+    "exit_code": 0,
+    "summary": "[PASS] fiscal evidence checked before economic processing"
+  },
+  {
+    "runner": "run-course-change-consolidation-pure.php",
+    "exit_code": 0,
+    "summary": "Course change consolidation: 20 PASS / 0 FAIL; pure plans and PDO fixtures, no effects"
+  }
+]

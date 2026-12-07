@@ -1,3 +1,14 @@
+> **Ampliació de la frontera WEB → PAY (14/11/2026, UC-1764):** el WEB conserva dades acadèmiques, curs i import; el PAY/SIF és propietari del control OTP, de les tres taules `payment_access_*`, de les sessions i de l'SMTP sota demanda. Intranet s'hi comunica només per API signada. La **UI de pagament mostra curs i fracció sense nom/DNI/correu**; després del codi, PAY mostra i confirma fiscalitat completa abans de Redsys. No hi ha migracions WEB/INTRA d'aquest mòdul ni nou worker. L'OTP està **en branca**, inicialment CURS/DEV. [Contracte integració](../03-contractes-i-integracions/PAY-ACCESS-OTP-CONTRACTE-2026-11-14.md) · [UML](../04-casos-us/UC-014/21-uml-acces-codi-temporal-2026-11-14.md). La sessió OTP `PRISMA_PAY_ACCESS` requereix prova amb les cookies per vista `pay_access_*` del fix 431, que es retiren després de llegir l'AJAX, sense rutes noves; cap GO de desplegament queda implícit.
+
+> **Actualització de layout WEB-DEV · PR #1439 (30/10/2026):** les instruccions
+> antigues de copiar WEB directament a `htdocs/` queden **SUPERADES** per la
+> [migració física public/app/vendor](../07-operacio-i-desplegaments/WEB-DEV-ARBRE-PUBLIC-PRIVAT-2026-10-30.md). El builder FTP canònic
+> selecciona `htdocs/public/` com a DocumentRoot WEB; les fonts reals viuen a
+> `web/public/`, `web/app/` i `web/vendor/`. El checkout PAY privat conserva el seu
+> contracte. SIF ja està instal·lat: no se'n demana reinstal·lació ni nova pujada.
+> La validació local de codi no resol els recursos absents de #688 ni acredita
+> hosting/E2E; els recomptes i pendents datats següents són històrics.
+
 # Separació de confirmacions i pagaments WWW → PAY
 
 Canvi implementat al repositori el 11/10/2026. **No desplegat ni validat al hosting.**
@@ -29,8 +40,8 @@ del repositori ni es copia tota la web dins public:
   d'entrada del [mapa de rutes](../../sif/config/pay-web-routes.php), des d'un
   runtime privat indicat per SIF_PAY_WEB_ROOT. Preserva cos POST, query i URI.
   Les dependències relatives ./ i ../ es resolen des del directori de cada handler.
-- [PrismaPayUrls.php](../../web/inc/PrismaPayUrls.php) i
-  [prisma-pay.js](../../web/js1619773569/prisma-pay.js):
+- [PrismaPayUrls.php](../../web/app/inc/PrismaPayUrls.php) i
+  [prisma-pay.js](../../web/public/js1619773569/prisma-pay.js):
   URLs directes per entorn; un entorn desconegut falla sense enviar res a producció.
 - [regles WWW](../../web/pay-redirects.htaccess): integrades també al .htaccess
   de `web/`, abans de la canonicalització i del router públic.

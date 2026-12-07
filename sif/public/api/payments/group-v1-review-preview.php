@@ -25,9 +25,9 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') {
     return;
 }
 $host = strtolower(trim((string) ($_SERVER['HTTP_HOST'] ?? '')));
-if (getenv('SIF_ENV') !== 'development'
+if (!in_array(getenv('SIF_ENV'), ['development', 'preproduction'], true)
     || getenv('SIF_GROUP_V1_REVIEW_PREVIEW_ENABLED') !== '1'
-    || $host !== 'pay-dev.prisma.cat') {
+    || $host !== (getenv('SIF_ENV') === 'preproduction' ? 'pay-pre.prisma.cat' : 'pay-dev.prisma.cat')) {
     JsonResponse::send(['ok' => false, 'error' => 'Review unavailable'], 503);
     return;
 }
@@ -48,40 +48,50 @@ try {
         (int) ($api['max_clock_skew_seconds'] ?? 300)
     ))->authenticate($_SERVER, $raw, 'POST',
         '/api/payments/group-v1-review-preview.php');
-    $allowed = array_values(array_filter(array_map(
-        static fn (mixed $v): string => strtoupper(trim((string) $v)),
-        (array) ($api['legacy_recovery_read_roles'] ?? [])
-    )));
-    $granted = array_values(array_filter(array_map(
-        static fn (mixed $v): string => strtoupper(trim((string) $v)),
-        (array) ($actor['roles'] ?? [])
-    )));
-    if ($allowed === [] || !array_intersect($allowed, $granted)) {
-        throw SifException::forbidden('Historical finance review role required');
-    }
-    $request = json_decode($raw, true, 8, JSON_THROW_ON_ERROR);
-    if (!is_array($request) || count($request) !== 2
-        || !array_key_exists('ds_order', $request)
-        || !array_key_exists('payload_sha256', $request)
-        || !is_string($request['ds_order'])
-        || !is_string($request['payload_sha256'])) {
-        throw SifException::validation('Invalid review reference');
-    }
-    $receipt = GroupV1ReviewEvidence::load(
-        trim((string) getenv('SIF_GROUP_LEGACY_REVIEW_DIR')),
-        $request['ds_order'], $request['payload_sha256']
+    $context = (new \Prisma\Sif\Service\PaymentAuditContextFactory())->build(
+        $config, $actor, [], 'VIEW', 'INTRANET', 'UC086_PAYMENT_REVIEW'
     );
-    $signed = GroupV1ReviewEvidence::reverify(
-        $receipt,
-        trim((string) getenv('SIF_GROUP_LEGACY_REDSYS_KEY')),
-        trim((string) getenv('SIF_GROUP_LEGACY_REDSYS_MERCHANT_CODE')),
-        trim((string) getenv('SIF_GROUP_LEGACY_REDSYS_TERMINAL'))
-    );
-    $result = (new GroupV1SifReadOnlyPreviewService())->inspect($sif, $signed);
-    JsonResponse::send(['ok' => true, 'dry_run' => true,
-        'signed_order_sha256' => hash('sha256', $signed['order']),
-        'signed_payload_sha256' => $signed['payload_hash'],
-        'review' => $result]);
+    $context['changeset'] = ['scope' => 'PAYMENTS_GROUP-V1-REVIEW-PREVIEW'];
+    $result = (new \Prisma\Sif\Service\PaymentActionGateway(
+        $sif, new \Prisma\Sif\Database\TransactionRunner($sif),
+        new \Prisma\Sif\Repository\PaymentActionEventRepository(new \Prisma\Sif\Domain\UuidGenerator())
+    ))->run($context, function () use ($sif, $config, $actor, $raw, $api): array {
+        $allowed = array_values(array_filter(array_map(
+            static fn (mixed $v): string => strtoupper(trim((string) $v)),
+            (array) ($api['legacy_recovery_read_roles'] ?? [])
+        )));
+        $granted = array_values(array_filter(array_map(
+            static fn (mixed $v): string => strtoupper(trim((string) $v)),
+            (array) ($actor['roles'] ?? [])
+        )));
+        if ($allowed === [] || !array_intersect($allowed, $granted)) {
+            throw SifException::forbidden('Historical finance review role required');
+        }
+        $request = json_decode($raw, true, 8, JSON_THROW_ON_ERROR);
+        if (!is_array($request) || count($request) !== 2
+            || !array_key_exists('ds_order', $request)
+            || !array_key_exists('payload_sha256', $request)
+            || !is_string($request['ds_order'])
+            || !is_string($request['payload_sha256'])) {
+            throw SifException::validation('Invalid review reference');
+        }
+        $receipt = GroupV1ReviewEvidence::load(
+            trim((string) getenv('SIF_GROUP_LEGACY_REVIEW_DIR')),
+            $request['ds_order'], $request['payload_sha256']
+        );
+        $signed = GroupV1ReviewEvidence::reverify(
+            $receipt,
+            trim((string) getenv('SIF_GROUP_LEGACY_REDSYS_KEY')),
+            trim((string) getenv('SIF_GROUP_LEGACY_REDSYS_MERCHANT_CODE')),
+            trim((string) getenv('SIF_GROUP_LEGACY_REDSYS_TERMINAL'))
+        );
+        $result = (new GroupV1SifReadOnlyPreviewService())->inspect($sif, $signed);
+        return ['ok' => true, 'dry_run' => true,
+            'signed_order_sha256' => hash('sha256', $signed['order']),
+            'signed_payload_sha256' => $signed['payload_hash'],
+            'review' => $result];
+    });
+    JsonResponse::send($result);
 } catch (\Throwable $error) {
     error_log('GROUP_V1_SIF_PREVIEW_ERROR:' . get_class($error));
     JsonResponse::send(['ok' => false, 'status' => 'REVIEW_REQUIRED',

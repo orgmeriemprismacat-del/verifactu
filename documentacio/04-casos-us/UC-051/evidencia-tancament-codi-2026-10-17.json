@@ -1,0 +1,93 @@
+{
+  "as_of": "2026-10-17",
+  "uc": "UC-051",
+  "repo": "orgmeriemprismacat-del/verifactu",
+  "owner_pr": 968,
+  "release_owner_pr": 976,
+  "decisions": [
+    "DEC-REDSYS-2026-10-12-01",
+    "DEC-REDSYS-REVIEW-FIRST-2026-10-12-01",
+    "DEC-GOV-2026-10-11-01"
+  ],
+  "recorded_real_commits": {
+    "validator_shape": "b7c10aa25e5490bc64b8c431fb32e36dc8457693",
+    "validator_size": "86f762c11d88fc291ec6682344452b02d08f6bc2",
+    "new_signed_shape_runner": "186cba359198ee45098dd832cb07d0b7cca151e7",
+    "signed_shape_size_case": "f3bceb60c880ee2f6abe59d529daa0d99f308d7b",
+    "callback_form_size": "35b028d583cf2c0015ab3fd116b7d47522fb870b",
+    "callback_boundary_size_runner": "2c5c88da68eb5cf403127a80fe065797c309f277",
+    "callback_boundary_warning_runner": "7d56ad273a7ecd6a8bbc3a50c04f6a9c48ecfdfa",
+    "uc051_aggregate": "35bb9dab7efe7e9dc9cd497bcfe44f16deecd7ab",
+    "uc051_workflow": "6cc91de86d8506ce404b32799784946a39ff71b1",
+    "owner_manifest_add": "b6a915a51ee41588fbaf5c9d93a1f242692a7628",
+    "owner_manifest_union": "a9016ff0b36c77567936f16b18006b9ff04341a5"
+  },
+  "reviewed_blobs": {
+    "callback": "9f9f95b3a0851f1847fb673dec18ba3057570de7",
+    "signature_validator": "d61a1cbcd7d5dd35697ed7859f6b73cacb60b889",
+    "review_service": "14e98d9f262d1111ee537e4f27583c0ee9e58078",
+    "signed_json_shape_runner": "46ae9d1259afdd693c175572bbb0590e291096fd",
+    "callback_boundary_runner": "2779b24be0797d10e37356d5d49dd59124b2ae1d",
+    "offline_launcher": "1ab1174c47eea8a0f080af2052543564c3a3fcea",
+    "workflow": "251bf8bff52aaca4950eee570772877258d7f609"
+  },
+  "new_contracts": {
+    "post_form": [
+      "Ds_MerchantParameters must be string, maximum 16384 bytes",
+      "Ds_Signature must be string, maximum 256 bytes",
+      "Ds_SignatureVersion must be string"
+    ],
+    "decoded_merchant_json": "All consumed Ds_* fields must be string/int/float/bool/null; never array/object to string",
+    "custody_parity": "Ds_MerchantParameters size cap matches RedsysSignedCallbackEvidenceRepository archiveVerified 16384",
+    "fiscal_semantics_changed": false
+  },
+  "tests": {
+    "historical": {
+      "pass_assertions": 95,
+      "failed": 0,
+      "php": "8.4.24",
+      "valid_for": "previous exact-blob offline simulated source subset only",
+      "new_head_pass": false
+    },
+    "new_prepared": {
+      "signed_json_shapes": 13,
+      "oversize_form_cases": 2,
+      "offline_subprocesses": 9
+    },
+    "this_continuation": {
+      "github_blob_checks": "PASS",
+      "manifest_additivity": "PASS",
+      "new_php_executions": "NOT_EXECUTED",
+      "combined_offline": "NOT_EXECUTED",
+      "mysql": "NOT_EXECUTED",
+      "real_http": "NOT_EXECUTED",
+      "redsys_sandbox": "NOT_EXECUTED",
+      "actions": "NOT_ESTABLISHED"
+    }
+  },
+  "release_owner_manifest": {
+    "blob": "f0b8b476ca640453ebb51fa764f85fff8e6018dd",
+    "sifFiles": 909,
+    "webFiles": 124,
+    "webRuntimeFiles": 653,
+    "review_declared": true,
+    "owner_source_composition_verified": false
+  },
+  "constraints": {
+    "main_merged": false,
+    "deployed": false,
+    "sql_migrations": false,
+    "flags": false,
+    "ftp": false,
+    "bank_calls": false
+  },
+  "status": {
+    "owned_code_implemented_in_pr": true,
+    "fully_integrated_in_main": false,
+    "operational_go": false
+  },
+  "references": [
+    "documentacio/04-casos-us/UC-051/2026-10-17-tancament-codi-parametres-manifest.md",
+    "documentacio/04-casos-us/UC-051/2026-10-17-main-1057-reconciliacio-selectiva.md"
+  ]
+}

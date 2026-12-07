@@ -1,0 +1,42 @@
+{
+  "uc": "UC-015",
+  "date": "2026-10-26",
+  "type": "readonly_git_tree_manifest_closure",
+  "candidate_head_at_audit": "fd61df868b0ab4b83b4b3f788208578f9e57ed3e",
+  "main_sha_merged": "c9cea28632b15d041b5e1bd3fd20cf9daa1f6a45",
+  "candidate_tree_sha": "6dea979afa2ae813a1ca435e22736d5f9ffcd888",
+  "manifest_blob_sha": "e28490d443911f3baecc3937485be9a7e3054d18",
+  "scope": "Isolated full PACK/single fiscal recipient; manifest SIF+WEB union with main; no release build or runtime execution",
+  "checks": {
+    "git_tree_recursive_truncated": false,
+    "sif_files_declared": 1071,
+    "web_files_declared": 128,
+    "web_runtime_files_declared": 683,
+    "pay_web_dependencies_declared": 83,
+    "declared_absent_paths": {
+      "sifFiles": 0,
+      "webFiles": 0,
+      "webRuntimeFiles": 0,
+      "payWebDependencies": 0
+    },
+    "duplicate_manifest_entries": {
+      "sifFiles": 0,
+      "webFiles": 0,
+      "webRuntimeFiles": 0
+    },
+    "builder_required_src_public_api_migrations_php_sql": 853,
+    "builder_required_runtime_omissions": 0,
+    "builder_runtime_symlinks": 0,
+    "builder_require_complete_executed": false,
+    "php_dependency_inspector_executed": false,
+    "php_sif_code_inspector_executed": false,
+    "browser_mysql_redsys_smtp_aeat_executed": false
+  },
+  "history_reconciled": "Previous note of 19 missing SIF runtime sources (UC-016/023/088/130) is superseded for STATIC manifest closure by the 29 additions from main. Utility scripts under sif/scripts are not part of builder's required runtime source walker.",
+  "limitations": [
+    "No actual build-pay-dev-overlay.cjs --require-complete executed in a whole checkout",
+    "SIF and WEB static presence does not prove dependency resolution or configuration at hosting",
+    "No financial, FTP, DB, SMTP or AEAT side effects",
+    "Keep UC-047/#946 and UC-058/#1221 owner validation separate"
+  ]
+}

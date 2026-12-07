@@ -1,0 +1,140 @@
+{
+  "base_remote": "c9cea28632b15d041b5e1bd3fd20cf9daa1f6a45",
+  "files": [
+    {
+      "path": "documentacio/04-casos-us/UC-005/2026-10-18-integracio-identitat-rectificativa-original.md",
+      "git_blob": "b0488253d27c38929f6ded486cd21f397be10c57",
+      "sha256": "7b7f53525d98f027d16f9bad17859fdf9641b667ba83123d2f1b10241dd9c161"
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-005/README.md",
+      "git_blob": "47978bd5537b80c2835166f8210a1269db7290a9",
+      "sha256": "5697363d559f0bd1749356c4335830cdf3ddb46313b4108b06cf202c1676eea2"
+    },
+    {
+      "path": "sif/src/Service/RectificationCommandService.php",
+      "git_blob": "adacf7bfa1db01ffef12e00c64c488d3fa812d74",
+      "sha256": "3dc362f13d98dff53f7b41eb4aa825818e67939e79a69c64301b799d678cc3b6"
+    },
+    {
+      "path": "sif/tests/Integration/RectificationCommandServiceTest.php",
+      "git_blob": "3617501751d455e516e95bff98aeac2437e35913",
+      "sha256": "94d98eb379247cf36ab4845d79335de078a3ab62902b811083d6ea0fed2e87c3"
+    },
+    {
+      "path": "sif/tests/Unit/FiscalIssuerAddressSnapshotTest.php",
+      "git_blob": "1d2a3795caf5f98a579fd31c8c2d2bbc06d4e181",
+      "sha256": "681542c17928a29b0f9b5ad06a318e33cd346fe6d9f78ba64585a8a9cdac17ac"
+    },
+    {
+      "path": ".github/workflows/uc005-document-handoff.yml",
+      "git_blob": "a6437e8302be92f1db1b8f2c6d247307989d2b1b",
+      "sha256": "e76f0d2f9d7b035ca5c528613583b0b1f7f2c7db0a025caf67d1337bbb5f7cb4"
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-005/2026-10-26-auditoria-consolidacio.md",
+      "git_blob": "5b8dfe59ed22d0c53fbc4a0b1dfefe42d75d1f05",
+      "sha256": "e57f15f13fc0ed1d6290d413394d3d9989922ab44e87aaedba80600164aa8c28"
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-005/2026-10-26-inventari.json",
+      "git_blob": "defa814c28dfa0a0ba7abb8c0321c025b577a95a",
+      "sha256": "bee215aff27352525b4c2a5495b1150b67fe44d91f8412bc743a8dc6c2e924bb"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-005/2026-10-26-pr-snapshot.json",
+      "git_blob": "7be17bc25e3941ee729fd89418486c7754ff16a9",
+      "sha256": "d779fb472b60d49dc928f9e9d06fc0582aca3119d61cee2f4e570713564be619"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-005/2026-10-26/baseline-document.log",
+      "git_blob": "7538de1a09f21023756841633bf38791e560930b",
+      "sha256": "8d0dae341de0ee10fd32875bc5d6b461c45388fec22cc9493ced915a9a768d00"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-005/2026-10-26/current-document.log",
+      "git_blob": "a3d27fe0059e816fce8d1208b90411009596d469",
+      "sha256": "319cc0251bb93646c19d1154d91ddb9e7410728237b758c9db769c2a3df8d091"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-005/2026-10-26/final-checks.json",
+      "git_blob": "38c33e1407879a06d8d4fd93f24113ad773d954a",
+      "sha256": "5f30f69f36229170e7e30168817c7ef240a69e1757d97bae38adde66aaea6cbe"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-005/2026-10-26/owner-uc074-reader-probe.log",
+      "git_blob": "ce2658d69cef05af09efa83f0806e48313a28181",
+      "sha256": "48038cf04dbe83427527ea96bbacacd5671dabc30454363a7c20e7570c517c13"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-005/2026-10-26/pdf-recheck.log",
+      "git_blob": "c2cd5519b248451a9657169843dff1a52ee064c9",
+      "sha256": "f9cacb7bba9a04ec085ba8f21cc8db5e4d49fbcc05306d90f11df5af4ac7dc0f"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-005/2026-10-26/proxy-probe.log",
+      "git_blob": "54a153c18b1c149099c0c499436d639b04a060d8",
+      "sha256": "d8761c23e3a2fb2628d4c67db0ffda9a5af636cb5295fb9a3d213e3ec96513d3"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-005/2026-10-26/run-pdf-fiscal-unit.log",
+      "git_blob": "63b6b7a82df7608273eb8ead29d6212191af0583",
+      "sha256": "ffd23d35bd01422e3a7e99c441a4ea51726f2da93ab8a5f9ea99c4bbd431232d"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-005/2026-10-26/run-uc005-aeat-guard-fakepdo-unit.log",
+      "git_blob": "6750000ba15f19be2d606bdede84079a4413a122",
+      "sha256": "9924be6129e8f2cdcf627a745e65d25c758d45874548a5adc4b1fcdf15914ba3"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-005/2026-10-26/run-uc005-aeat-source-unit.log",
+      "git_blob": "c47f3859f1f7ac5ee52b5dd20df7c52a9cfe4241",
+      "sha256": "be5e93d2309cc2cc519d56d013cee19aabbad866a61a83bc7fe3c13f6562bad8"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-005/2026-10-26/run-uc005-cli-safety-pure.log",
+      "git_blob": "0c59003d4710a271247f89cd276b36edd2e59c24",
+      "sha256": "d859a69b6cee20de6f5652cc0b47b36a6593af96b2a6d74deeb551ef96cc92bc"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-005/2026-10-26/run-uc005-fiscal-guards-unit.log",
+      "git_blob": "a2d236f6d946070664e01baf4f062dfa797c2897",
+      "sha256": "45a548fcab355906138f4ca11634d5564d519d813b93eded8739451ff9ee03e9"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-005/2026-10-26/run-uc005-money-boundaries-no-db.log",
+      "git_blob": "dace1afeeb758f864ef1c751b61f61794bcb21f7",
+      "sha256": "5f1c794448623d09b7f8a103e75a8ff75a72f97bc54b3fd3532f1a12f8efafe4"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-005/2026-10-26/run-uc005-resolver-fakepdo-unit.log",
+      "git_blob": "c80735d3abbaf2895a309ddefa3587b8f4d2afa6",
+      "sha256": "d59011baf17801fab17b57289b14382bc2ac047d5cac229e7168ddcf5ee2c9c2"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-005/2026-10-26/run-uc005-source-guard-pure.log",
+      "git_blob": "140f8a2730a49194f44f8aeb2136f1795243e1f7",
+      "sha256": "a5b409b6966e3afbfcd591ef16843743a209a5a3e0dc44cb91f6644757ad68a7"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-005/2026-10-26/run-uc007-document-read-pure.log",
+      "git_blob": "cc6d8c0cbcc0338e077a7980ffdf04b0244afdb3",
+      "sha256": "4b51113da7e3c6a739a97d83e4d87d1cd5163d8fbbbaedc32831b8c4debfd32e"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-005/2026-10-26/run-uc055-document-queue-no-db.log",
+      "git_blob": "094a29cdef75c2ecc69e9d090f10390bb7e33afe",
+      "sha256": "240de6bfa40914dd4b2fc0723fa5aeaa767badd035f0665182f6b3682d3fac17"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-005/2026-10-26/run-uc087-rectification-identity-no-db.log",
+      "git_blob": "a6f200c41c6ba9f830cef0e1f37d4492db192d0c",
+      "sha256": "c302a3e347008ed6408134488bb71e778bdd1a7149b5bcbfd6f45dc6b8de3e36"
+    },
+    {
+      "path": "sif/tests/run-uc005-document-handoff-no-db.php",
+      "git_blob": "827cd6699e63ec4d4d75df932a12d8b698c4deb8",
+      "sha256": "284fe3e482b2d80e81e2c6c65371c14178f74f8d242ac89eaa620f76acee150b"
+    }
+  ]
+}

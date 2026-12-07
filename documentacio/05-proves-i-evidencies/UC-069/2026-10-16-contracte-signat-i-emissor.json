@@ -1,0 +1,300 @@
+{
+  "main": "ac7ca979e6e9019bf425f60054038c9f60a8b6d4",
+  "pr944_parent": "4dfbfd507fd0c6f677f90fe08dfa7440c27d1886",
+  "pr852_parent": "0ea489d3a2e9fb3e01a5a84c448eacc77bfa6506",
+  "runtime": "PHP 8.3.6 with mbstring; Node 24.19.0",
+  "results": [
+    {
+      "command": [
+        "php",
+        "-d",
+        "extension=/workspace/scratch/cda61536b51c/php-runtime/usr/lib/php/20230831/mbstring.so",
+        "$WORK/candidate/sif/tests/run-uc069-confirmation-no-db.php"
+      ],
+      "environment": {},
+      "exit_code": 0,
+      "stdout": "[PASS] versioned snapshot from authenticated actor\n[PASS] stale amount or recipient rejected\n[PASS] tampered fingerprint rejected\n[PASS] missing actor role rejected\n[PASS] missing fiscal address rejected\n[PASS] ES recipient without confirmed province rejected\n[PASS] ES recipient without postcode rejected\n[PASS] changing accepted province requires a fresh preview\n[PASS] Unproven province from another record is rejected\n[PASS] country code must be provided precisely\n[PASS] external and non-UC004 callers rejected\n[PASS] no audit or version for unidentified invoice\nUC-069 no-db: 12 PASS / 0 FAIL\n",
+      "stderr": ""
+    },
+    {
+      "command": [
+        "php",
+        "-d",
+        "extension=/workspace/scratch/cda61536b51c/php-runtime/usr/lib/php/20230831/mbstring.so",
+        "$WORK/candidate/sif/tests/run-uc069-issue-gate-no-db.php"
+      ],
+      "environment": {},
+      "exit_code": 0,
+      "stdout": "[PASS] No callback blocked in (empty)\n[PASS] No callback blocked in local\n[PASS] No callback blocked in development\n[PASS] No callback blocked in dev\n[PASS] No callback blocked in preproduction\n[PASS] No callback blocked in production\n[PASS] Isolated test synthetic compatibility\n[PASS] Isolated testing synthetic compatibility\n[PASS] Isolated TEST synthetic compatibility\n[PASS] Explicit confirmation writer accepted in development\n[PASS] Explicit confirmation writer accepted in production\n[PASS] Real InvoiceBeforePaymentService entry point rejects no callback\nUC-069 UC004 consent gate: 12 PASS / 0 FAIL\n",
+      "stderr": ""
+    },
+    {
+      "command": [
+        "php",
+        "-d",
+        "extension=/workspace/scratch/cda61536b51c/php-runtime/usr/lib/php/20230831/mbstring.so",
+        "$WORK/candidate/sif/tests/run-uc069-persistence-no-db.php"
+      ],
+      "environment": {},
+      "exit_code": 0,
+      "stdout": "[PASS] atomic first confirmation inserts one version and audit\n[PASS] exact retry does not duplicate evidence\n[PASS] retry without historical evidence fails closed\n[PASS] different recipient on retry conflicts\n[PASS] initial issuance cannot overwrite version\n[PASS] corrupted historic snapshot blocks a retry\n[PASS] missing or duplicate audit blocks replay\n[PASS] audit failure rolls back the profile\n[PASS] invalid invoice result cannot add evidence\n[PASS] tampered confirmation digest fails before inserts\n[PASS] commit postcondition matches profile and audit\n[PASS] empty callback cannot authorize invoice\n[PASS] profile alone cannot authorize invoice\n[PASS] duplicate audit cannot authorize invoice\n[PASS] wrong snapshot digest cannot authorize invoice\n[PASS] central issuer wrapper rejects a no-op acceptance callback\n[PASS] central issuer wrapper accepts exact persisted evidence\n[PASS] central issuer wrapper forbids missing acceptance outside synthetic test\nUC-069 persistence seam: 18 PASS / 0 FAIL\n",
+      "stderr": ""
+    },
+    {
+      "command": [
+        "php",
+        "-d",
+        "extension=/workspace/scratch/cda61536b51c/php-runtime/usr/lib/php/20230831/mbstring.so",
+        "$WORK/candidate/sif/tests/run-uc069-preparation-no-db.php"
+      ],
+      "environment": {},
+      "exit_code": 0,
+      "stdout": "[PASS] Legacy province is absent, not inferred\n[PASS] Missing province cannot be confirmed for ES\n[PASS] Confirmed province is normalized in billing and payload\n[PASS] Provenance is frozen in the commercial snapshot\n[PASS] Equivalent normalized declarations share a fingerprint\n[PASS] Different province invalidates the preview fingerprint\n[PASS] Old preview rejected after an operator province change\n[PASS] Fresh preview accepts verified operator decision\n[PASS] Invalid province is rejected before fiscal snapshot preparation\nUC-069 preparation seam: 9 PASS / 0 FAIL\n",
+      "stderr": ""
+    },
+    {
+      "command": [
+        "php",
+        "-d",
+        "extension=/workspace/scratch/cda61536b51c/php-runtime/usr/lib/php/20230831/mbstring.so",
+        "$WORK/candidate/sif/tests/run-uc069-province-no-db.php"
+      ],
+      "environment": {},
+      "exit_code": 0,
+      "stdout": "[PASS] Province name preserves explicit value\n[PASS] Province is normalized before fingerprinting\n[PASS] UTF-8 human province names remain valid\n[PASS] Non-string values are rejected\n[PASS] Empty/unsafe/out-of-bounds province denied\n[PASS] SIF preview uses the signed declared province\n[PASS] SIF confirmation freezes same declared province\n[PASS] No province remains unset rather than guessed\n[PASS] Malformed province blocked before any SIF read\n[PASS] Provenance is deliberately recorded in the SIF preparation service\nUC-069 province contract: 10 PASS / 0 FAIL\n",
+      "stderr": ""
+    },
+    {
+      "command": [
+        "php",
+        "-d",
+        "extension=/workspace/scratch/cda61536b51c/php-runtime/usr/lib/php/20230831/mbstring.so",
+        "$WORK/candidate/sif/tests/run-uc069-sif-http-consent-no-db.php"
+      ],
+      "environment": {},
+      "exit_code": 0,
+      "stdout": "[PASS] SIF rejects consent missing\n[PASS] SIF rejects consent bool:false\n[PASS] SIF rejects consent int:0\n[PASS] SIF rejects consent int:1\n[PASS] SIF rejects consent string:\"true\"\n[PASS] SIF rejects consent array:{\"confirmed\":true}\n[PASS] SIF accepts signed explicit boolean consent\n[PASS] Preview is still read-only without consent\nUC-069 SIF HMAC consent: 8 PASS / 0 FAIL\n",
+      "stderr": ""
+    },
+    {
+      "command": [
+        "php",
+        "-d",
+        "extension=/workspace/scratch/cda61536b51c/php-runtime/usr/lib/php/20230831/mbstring.so",
+        "$WORK/candidate/intranet/tests/test-uc004-issue-request-validator.php"
+      ],
+      "environment": {},
+      "exit_code": 0,
+      "stdout": "[PASS] 67 UC-004 preview/confirm request boundary tests (no network/DB)\n",
+      "stderr": ""
+    },
+    {
+      "command": [
+        "php",
+        "-d",
+        "extension=/workspace/scratch/cda61536b51c/php-runtime/usr/lib/php/20230831/mbstring.so",
+        "$WORK/candidate/intranet/tests/test-uc069-old-client-gate.php"
+      ],
+      "environment": {},
+      "exit_code": 0,
+      "stdout": "UC-069 old-client gate: 1 PASS / 0 FAIL\n",
+      "stderr": ""
+    },
+    {
+      "command": [
+        "node",
+        "$WORK/candidate/intranet/tests/test-uc069-preview-runtime.cjs"
+      ],
+      "environment": {},
+      "exit_code": 0,
+      "stdout": "[PASS] Preview sends the normalized operator province\n[PASS] Missing province is omitted rather than inferred\n[PASS] Request immediately invalidates the previous acceptance\n[PASS] Matching server declaration becomes the current preview\n[PASS] Province changed while request was in flight discards its response\n[PASS] Late success and late failure cannot replace a newer preview\n[PASS] Server dropped or changed the declared province: reject preview\n[PASS] Unproven province cannot become an accepted preview\n[PASS] Different server entity or inscriptions cannot become current\n[PASS] Actual confirm click sends the same province and explicit boolean consent\n[PASS] Typing revokes acceptance immediately before any blur or request\n[PASS] Confirm after a declaration change requests another preview first\nUC-069 preview runtime seams: 12 PASS / 0 FAIL\n",
+      "stderr": ""
+    },
+    {
+      "command": [
+        "node",
+        "$WORK/candidate/intranet/tests/test-uc069-preview-boundary.cjs"
+      ],
+      "environment": {},
+      "exit_code": 0,
+      "stdout": "[PASS] JavaScript parses\n[PASS] SIF preview presents fiscal recipient and address\n[PASS] ES missing postcode/province is detected\n[PASS] Incomplete fiscal preview disables acceptance\n[PASS] Operator must consciously check acceptance\n[PASS] Confirmation sends exact JSON boolean true\n[PASS] Changing inputs invalidates accepted preview\n[PASS] New preview revokes prior fiscal acceptance\n[PASS] Stale asynchronous preview response is ignored\n[PASS] Server selection is checked before showing the proposal\n[PASS] Late HTTP failure cannot delete a newer preview\n[PASS] All fiscal values inserted as text rather than HTML\nUC-069 browser boundary: 12 PASS / 0 FAIL\n",
+      "stderr": ""
+    },
+    {
+      "command": [
+        "php",
+        "-n",
+        "$WORK/owner852/intranet/tests/test-uc069-signed-context.php"
+      ],
+      "environment": {},
+      "exit_code": 0,
+      "stdout": "[PASS] Preview signs normalized operator province without consent\n[PASS] Confirm signs exact true and the declared province\n[PASS] HMAC covers the exact body plus path, actor, role, timestamp and request ID\n[PASS] Unaccepted confirm denied before signing #3\n[PASS] Unaccepted confirm denied before signing #4\n[PASS] Unaccepted confirm denied before signing #5\n[PASS] Unaccepted confirm denied before signing #6\n[PASS] Unaccepted confirm denied before signing #7\n[PASS] Invalid province denied before signing #8\n[PASS] Invalid province denied before signing #9\n[PASS] Invalid province denied before signing #10\n[PASS] Invalid province denied before signing #11\n[PASS] Invalid province denied before signing #12\n[PASS] Invalid province denied before signing #13\n[PASS] Invalid province denied before signing #14\n[PASS] Invalid province denied before signing #15\n[PASS] Fiscal context cannot override action, entity or fingerprint\n[PASS] Legacy preview without fiscal context remains read-only\nUC-069 signer seam: 18 PASS / 0 FAIL (no network/DB)\n",
+      "stderr": ""
+    },
+    {
+      "command": [
+        "php",
+        "-n",
+        "$WORK/owner852/intranet/tests/test-uc069-signed-context.php"
+      ],
+      "environment": {
+        "UC069_COMMAND_ROOT": "$WORK/candidate/intranet"
+      },
+      "exit_code": 0,
+      "stdout": "[PASS] Preview signs normalized operator province without consent\n[PASS] Confirm signs exact true and the declared province\n[PASS] HMAC covers the exact body plus path, actor, role, timestamp and request ID\n[PASS] Unaccepted confirm denied before signing #3\n[PASS] Unaccepted confirm denied before signing #4\n[PASS] Unaccepted confirm denied before signing #5\n[PASS] Unaccepted confirm denied before signing #6\n[PASS] Unaccepted confirm denied before signing #7\n[PASS] Invalid province denied before signing #8\n[PASS] Invalid province denied before signing #9\n[PASS] Invalid province denied before signing #10\n[PASS] Invalid province denied before signing #11\n[PASS] Invalid province denied before signing #12\n[PASS] Invalid province denied before signing #13\n[PASS] Invalid province denied before signing #14\n[PASS] Invalid province denied before signing #15\n[PASS] Fiscal context cannot override action, entity or fingerprint\n[PASS] Legacy preview without fiscal context remains read-only\n[PASS] Real proxy preview signs a declaration without confirming it\n[PASS] Real proxy rejects missing acceptance before signer transport\n[PASS] Real proxy dispatcher feeds verified context into the real signer\nUC-069 signer seam: 21 PASS / 0 FAIL (no network/DB)\n",
+      "stderr": ""
+    },
+    {
+      "command": [
+        "php",
+        "-d",
+        "extension=/workspace/scratch/cda61536b51c/php-runtime/usr/lib/php/20230831/mbstring.so",
+        "$WORK/candidate/sif/tests/run-uc069-signed-chain-no-db.php"
+      ],
+      "environment": {
+        "UC069_SIGNER_RUNNER": "$WORK/owner852/intranet/tests/test-uc069-signed-context.php"
+      },
+      "exit_code": 0,
+      "stdout": "[PASS] Real SIF authenticator accepts the exact proxy/client signed body\n[PASS] Real SIF validator retains exact consent, province, IDs and fingerprint\n[PASS] Province tampering fails HMAC before claiming a request\n[PASS] Role-header tampering fails HMAC\n[PASS] Valid HMAC with a read-only role still fails write authorization\n[PASS] Authentic but invalid confirmed_fiscal_snapshot fails the SIF contract\n[PASS] Authentic but invalid billing_province fails the SIF contract\n[PASS] Authentic but invalid expected_fingerprint fails the SIF contract\nUC-069 signed chain: 8 PASS / 0 FAIL; signer 21 PASS (no HTTP/SQL)\n",
+      "stderr": ""
+    },
+    {
+      "command": [
+        "php",
+        "$WORK/owner852/sif/tests/run-uc069-central-entry-no-db.php"
+      ],
+      "environment": {},
+      "exit_code": 0,
+      "stdout": "UC-069 central entry: 6 PASS / 0 FAIL (no invoice/DB)\n",
+      "stderr": ""
+    },
+    {
+      "command": [
+        "php",
+        "$WORK/owner852/sif/tests/run-uc069-central-entry-no-db.php"
+      ],
+      "environment": {
+        "UC069_GATE_ROOT": "$WORK/candidate/sif/src"
+      },
+      "exit_code": 0,
+      "stdout": "UC-069 central entry: 6 PASS / 0 FAIL (no invoice/DB)\n",
+      "stderr": ""
+    }
+  ],
+  "lint_php_files": [
+    "candidate/intranet/SifUc004IssueCommand.php",
+    "candidate/intranet/SifUc004IssueRequestValidator.php",
+    "candidate/intranet/ajax/alumnes/sifFacturaAbansPagar.php",
+    "candidate/intranet/tests/test-uc004-issue-request-validator.php",
+    "candidate/intranet/tests/test-uc069-old-client-gate.php",
+    "candidate/sif/public/api/factures/before-payment.php",
+    "candidate/sif/src/Contract/InvoiceBeforePaymentDocumentQueueInterface.php",
+    "candidate/sif/src/Contract/PayloadIdempotencyValidatorInterface.php",
+    "candidate/sif/src/Domain/UuidGenerator.php",
+    "candidate/sif/src/Exception/SifException.php",
+    "candidate/sif/src/Repository/InvoiceBeforePaymentFiscalConfirmationRepository.php",
+    "candidate/sif/src/Repository/SifAuditEventRepository.php",
+    "candidate/sif/src/Service/InternalApiAuthenticator.php",
+    "candidate/sif/src/Service/InternalInvoiceBeforePaymentScopeResolver.php",
+    "candidate/sif/src/Service/InvoiceBeforePaymentCommandService.php",
+    "candidate/sif/src/Service/InvoiceBeforePaymentFiscalConfirmation.php",
+    "candidate/sif/src/Service/InvoiceBeforePaymentFiscalConsentGate.php",
+    "candidate/sif/src/Service/InvoiceBeforePaymentHttpInputValidator.php",
+    "candidate/sif/src/Service/InvoiceBeforePaymentLegacyPreparationService.php",
+    "candidate/sif/src/Service/InvoiceBeforePaymentProvinceInput.php",
+    "candidate/sif/src/Service/InvoiceBeforePaymentService.php",
+    "candidate/sif/src/Service/PayloadIdempotencyValidator.php",
+    "candidate/sif/src/autoload.php",
+    "candidate/sif/tests/Integration/InvoiceBeforePaymentCommandServiceTest.php",
+    "candidate/sif/tests/Integration/InvoiceBeforePaymentLegacyScriptsTest.php",
+    "candidate/sif/tests/Unit/InternalInvoiceBeforePaymentScopeResolverTest.php",
+    "candidate/sif/tests/Unit/InvoiceBeforePaymentHttpInputValidatorTest.php",
+    "candidate/sif/tests/bootstrap.php",
+    "candidate/sif/tests/run-uc069-confirmation-no-db.php",
+    "candidate/sif/tests/run-uc069-issue-gate-no-db.php",
+    "candidate/sif/tests/run-uc069-persistence-no-db.php",
+    "candidate/sif/tests/run-uc069-preparation-no-db.php",
+    "candidate/sif/tests/run-uc069-province-no-db.php",
+    "candidate/sif/tests/run-uc069-sif-http-consent-no-db.php",
+    "candidate/sif/tests/run-uc069-signed-chain-no-db.php",
+    "owner852/intranet/SifInternalApiClient.php",
+    "owner852/intranet/tests/test-uc069-signed-context.php",
+    "owner852/sif/src/Exception/SifException.php",
+    "owner852/sif/src/Service/InternalApiAuthenticator.php",
+    "owner852/sif/src/Service/InvoiceService.php",
+    "owner852/sif/src/autoload.php",
+    "owner852/sif/tests/run-uc069-central-entry-no-db.php"
+  ],
+  "git_blobs": {
+    "candidate/.github/workflows/uc069-confirmation-pure.yml": "c75f04da2d7e6b15371307aa461f19dc0ab83d41",
+    "candidate/intranet/SifUc004IssueCommand.php": "d3aa7e56fbdfa1465aa8189e37a68b4f099bc35d",
+    "candidate/intranet/SifUc004IssueRequestValidator.php": "67993a21a9adcdc3bd6c6a70dcb6e45a63c6977e",
+    "candidate/intranet/ajax/alumnes/sifFacturaAbansPagar.php": "b9594818f63d90757fc9a25874a0a98173d82be1",
+    "candidate/intranet/js/alumnes-genera-factura-abans-pagar.js": "c12898677fbba030fd5a30d6e7b767fe3c1e2c29",
+    "candidate/intranet/tests/test-uc004-issue-request-validator.php": "d517e3eb991b250dd279233cbe7d5d7db0a62b78",
+    "candidate/intranet/tests/test-uc069-old-client-gate.php": "8b830cc6e9c0ebed6327e39d4f4699c96a1fe97e",
+    "candidate/intranet/tests/test-uc069-preview-boundary.cjs": "b6b4fd03fa9900356463f6da4baa5a7fb4ebcfff",
+    "candidate/intranet/tests/test-uc069-preview-runtime.cjs": "eb994a52e2f21544b075aa654ffc1491b8cbfc06",
+    "candidate/sif/public/api/factures/before-payment.php": "cd95072c893713bd996df9a16e5addbdbf12c7ef",
+    "candidate/sif/src/Contract/InvoiceBeforePaymentDocumentQueueInterface.php": "6da6056a103ba8472a102b16c0479aa9380854f8",
+    "candidate/sif/src/Contract/PayloadIdempotencyValidatorInterface.php": "68412d61dc0ca9976fcfd825e4cb4067ccd0bc9a",
+    "candidate/sif/src/Domain/UuidGenerator.php": "7576a02193023ac92b6385964a7a40986fac3d23",
+    "candidate/sif/src/Exception/SifException.php": "666b776e462322f5112b52908a178e9a026cc979",
+    "candidate/sif/src/Repository/InvoiceBeforePaymentFiscalConfirmationRepository.php": "a9ec5a15c73132ce6278ec5548192f48fee67658",
+    "candidate/sif/src/Repository/SifAuditEventRepository.php": "413ec87fa534d139ed7a7ad024f9032e510c7ba2",
+    "candidate/sif/src/Service/InternalApiAuthenticator.php": "332dc71b65aef6d21ea359c9ba1324c1819fbb5b",
+    "candidate/sif/src/Service/InternalInvoiceBeforePaymentScopeResolver.php": "343b2dd6bb1e65d9c03ab72ed5bb317cfffad56c",
+    "candidate/sif/src/Service/InvoiceBeforePaymentCommandService.php": "5132f18790e84850ae98031afeb58fade7a8b666",
+    "candidate/sif/src/Service/InvoiceBeforePaymentFiscalConfirmation.php": "0eed8ff3bc4533cb73754b65745ce5fb054b81ca",
+    "candidate/sif/src/Service/InvoiceBeforePaymentFiscalConsentGate.php": "b83948270618e2fe9e04f582e0503ea2dde533d7",
+    "candidate/sif/src/Service/InvoiceBeforePaymentHttpInputValidator.php": "d3db3037b3f4cb91da78e7c1e14e8b559ac4802f",
+    "candidate/sif/src/Service/InvoiceBeforePaymentLegacyPreparationService.php": "263f783fff230c1313693ac27e29325c0676a176",
+    "candidate/sif/src/Service/InvoiceBeforePaymentProvinceInput.php": "88dfebcaf06c3173b6d361134b23a830031ad695",
+    "candidate/sif/src/Service/InvoiceBeforePaymentService.php": "b01cc950b036ec6fdf7b335b6bdad7cc0d5143e8",
+    "candidate/sif/src/Service/PayloadIdempotencyValidator.php": "6d2403e986e3e9e552bab898b6eaa24a7e13d109",
+    "candidate/sif/src/autoload.php": "90a706911186688d3f4e81cdcd3ef137dddadbd8",
+    "candidate/sif/tests/Integration/InvoiceBeforePaymentCommandServiceTest.php": "2e7b63eda4d9d2848c7b186c4c286754698342cb",
+    "candidate/sif/tests/Integration/InvoiceBeforePaymentLegacyScriptsTest.php": "47efc1af2d05bfbafc3b903f791bb6c262dbd065",
+    "candidate/sif/tests/Unit/InternalInvoiceBeforePaymentScopeResolverTest.php": "b57cc7991053c00c54cf541eee6a8070191df06a",
+    "candidate/sif/tests/Unit/InvoiceBeforePaymentHttpInputValidatorTest.php": "619d616f4fcf226024f17ee90001d81caff0c8d9",
+    "candidate/sif/tests/bootstrap.php": "09006c1a13385290e249d24cc0f7306fc6c3b98f",
+    "candidate/sif/tests/run-uc069-confirmation-no-db.php": "a60d6e54e16b60c2fb5a4e5d6f44421cc96bdd3b",
+    "candidate/sif/tests/run-uc069-issue-gate-no-db.php": "c0140ccf26d2dace6eb917bb29ea5088fb61f1f6",
+    "candidate/sif/tests/run-uc069-persistence-no-db.php": "ea34c92be9cbb137c567bd09fade4e35124a7ad2",
+    "candidate/sif/tests/run-uc069-preparation-no-db.php": "cff48c581af0a1fd4bcd27f0c5791ba37f46a3eb",
+    "candidate/sif/tests/run-uc069-province-no-db.php": "52fcbfb331f8ed48949f72f251910bf5c8c0b4f0",
+    "candidate/sif/tests/run-uc069-sif-http-consent-no-db.php": "e40ba764b2d09d72381eff4a284fba384738591b",
+    "candidate/sif/tests/run-uc069-signed-chain-no-db.php": "272391d473a44e44e77dde6420e8e16bbd4c25a9",
+    "owner852/.github/workflows/uc069-shared-client-and-entry-no-db.yml": "19148a60594113489928bcaa27bbb690f569f325",
+    "owner852/intranet/SifInternalApiClient.php": "da516c75810898709d5b8e9526b29a8245f3391e",
+    "owner852/intranet/tests/test-uc069-signed-context.php": "ad7d89f39fa6000dbe0b91c85fc1a795e02ba062",
+    "owner852/sif/src/Exception/SifException.php": "666b776e462322f5112b52908a178e9a026cc979",
+    "owner852/sif/src/Service/InternalApiAuthenticator.php": "332dc71b65aef6d21ea359c9ba1324c1819fbb5b",
+    "owner852/sif/src/Service/InvoiceService.php": "0f4b825d0201813f9ab32ef25a2844441578bb38",
+    "owner852/sif/src/autoload.php": "90a706911186688d3f4e81cdcd3ef137dddadbd8",
+    "owner852/sif/tests/run-uc069-central-entry-no-db.php": "d76dadedcb7b9d83907613479826d19fe5947a25"
+  },
+  "limitations": [
+    "Combined local candidate, not main or deployed",
+    "Synthetic HTTPS wrapper, no real network/TLS/HTTP server",
+    "InternalApiRequestRepository claim is a double: no SQL nonce/replay/concurrency test",
+    "PDO persistence and preparation are doubles",
+    "Central entry test uses Reflection before dependencies, not an invoice issuance",
+    "No MySQL migrations, AEAT, SMTP, Redsys, PDF/QR, hosting or flags"
+  ],
+  "case_counts_by_suite": {
+    "sif_no_db": 69,
+    "proxy_validator": 67,
+    "old_client_gate": 1,
+    "signer_owner_only": 18,
+    "signer_plus_proxy": 21,
+    "signed_receiver": 8,
+    "central_entry_owner_only": 6,
+    "central_entry_plus_gate": 6,
+    "js_runtime_seams": 12,
+    "js_static": 12
+  },
+  "count_note": "Combined signer tests include the 18 signer-only cases; receiver runner reexecutes 21 signer cases; central cases repeat in two candidate configurations. Do not sum as distinct E2E scenarios.",
+  "owner_pr852_commit": "44cb3587f1f4a549317f51611f82d0e535c4e0fe",
+  "workflow_yaml_parse": "PASS for both workflows; no remote CI execution claimed"
+}

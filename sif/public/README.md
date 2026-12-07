@@ -1,5 +1,8 @@
 # Superfície HTTP i panell SIF
 
+> **UC-1764 · rutes de codi temporal (candidata, 14/11/2026):** `pay-web.php` gestiona `POST /sollicitarCodiPagament/`, `/verificarCodiPagament/`, `/estatCodiPagament/`, i protegeix el POST fiscal `/confirmarFacturacioAuto/` i el POST de cobrament `/efectPagAuto/` **abans** de carregar el checkout privat. `api/payment-access/contact.php` és només API **interna HMAC** per Secretariat/Intranet amb `READ/SET/REVOKE` i rol signat; no és endpoint públic del comprador. Flag limitat a CURS/DEV, no integrat a `main` al tall. [Contracte HTTP i seguretat](../../documentacio/03-contractes-i-integracions/PAY-ACCESS-OTP-CONTRACTE-2026-11-14.md) · [matriu QA](../../documentacio/04-casos-us/UC-1764/02-matriu-proves-i-traçabilitat-2026-11-14.md).
+
+
 Aquesta carpeta conté les peces exposables del SIF.
 
 La separació de confirmacions/pagaments WWW → PAY incorpora un .htaccess propi

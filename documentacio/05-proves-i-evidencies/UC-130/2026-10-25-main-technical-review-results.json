@@ -1,0 +1,66 @@
+{
+  "status": "MAIN_LOCAL_REVIEW_PASS_NOT_HOSTING",
+  "baseline_pr1315_head": "8f7c49766acf0c1ea45522c6a5a39a377bcc7893",
+  "pass": {
+    "main_cross_schema_mdl_regression_and_benchmark_checks": 39,
+    "sif_fence_admission_checks": 72,
+    "web_fence_checks": 9,
+    "commercial_repository_checks": 36,
+    "commercial_concurrency_cases": 10,
+    "actual_browser_php_mysql_checks": 43,
+    "preflight_pure_checks": 37,
+    "preflight_mysql_total_checks": 84
+  },
+  "counts_scope": "37 preflight pure checks are included in the 84 MySQL-enabled total; counts belong to different suites, not one global acceptance number",
+  "fullstack_scope": "Production browser/PHP page/API/MySQL sources and production 27-trigger SIF+WEB fences; synthetic login bootstrap and source data; PHP8.4.27/MySQL8.4.13; no hosting/bank",
+  "source_sha256": {
+    "intranet/uc130/WebCommercialReadFence.php": "0f12a308ef97cc76eca632e65811060318a349382c2a149363a9bf27b8ec3e46",
+    "intranet/uc130/CommercialRepository.php": "405c24f26706517453d84d65738f76a7166370f464db06d305c9aff9d7070cba",
+    "sif/tests/run-uc130-fence-contention-mysql.php": "c4ea9bad7802e16d68214a6d79edc19ca3ee9d12859c8a451591c1f487f1fc3f",
+    "intranet/scripts/uc130-preflight.php": "0c5aced2bc1c3d4575869d94e1d39c02e049929da0bdad981e6832a43a31a822",
+    "intranet/tests/uc130_preflight_test.php": "116a556ee6050d250a38420fe5e903f45a9be1814727305603aaf8a77c3d1d85"
+  },
+  "cleanup_and_known_commit_semantics": "PASS_SOURCE_AND_REGRESSION_REVIEW",
+  "operational_changes": false,
+  "ci": "No remote CI PASS; sampled exact HEAD jobs fail without steps/logs under known open issue235",
+  "dev": "Explicitly deferred by responsible user; local preparation only",
+  "final_fullstack": {
+    "checks": 43,
+    "failed": 0,
+    "runtime": {
+      "fixture_ready": true,
+      "php": "8.4.27",
+      "mysql": "8.4.13",
+      "auth": "synthetic bootstrap + actual DB role rows",
+      "confirmation_fence": "production Uc130ReceiptFence +27 actual MySQL triggers in synthetic schema"
+    },
+    "scope": "Production browser + PHP page/API + MySQL repository and exact INTRA/WEB/SIF source schemas with production receipt/WEB fences; synthetic login bootstrap only; no hosting/bank claim"
+  },
+  "reconciled_owner_bridge": [
+    {
+      "suite": "UC130 actual main owner bridge",
+      "passed": 58,
+      "installment_fixture": false,
+      "php": "8.4.27",
+      "mysql": "8.4.13",
+      "owner_migration_scope": "full MigrationRunner with every SQL file and actual seeds; no exclusions",
+      "company_scope": "explicit synthetic CommercialSources only",
+      "bank_email_operations": 0
+    },
+    {
+      "suite": "UC130 actual main owner bridge",
+      "passed": 58,
+      "installment_fixture": true,
+      "php": "8.4.27",
+      "mysql": "8.4.13",
+      "owner_migration_scope": "full MigrationRunner with every SQL file and actual seeds; no exclusions",
+      "company_scope": "explicit synthetic CommercialSources only",
+      "bank_email_operations": 0
+    }
+  ],
+  "active_reconciled_companion": {
+    "pull_request": 1319,
+    "base1099": "701d17a22eb9cf5f3315e412dcbe052151b95132",
+    "code_commit_sha": "6e06af61385bd0c0a3a77cf58a058ccc118ac20d"
+  }
+}

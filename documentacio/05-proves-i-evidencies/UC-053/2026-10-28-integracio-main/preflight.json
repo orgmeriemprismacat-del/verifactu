@@ -1,0 +1,50 @@
+{
+  "schema": "UC053-INTEGRATION-PREFLIGHT-1",
+  "at_utc": "2026-10-28T01:55:02.194199+00:00",
+  "decision": "DEC-UC053-INTEGRACIO-2026-10-28-01",
+  "main_before": "e1a7f3bd9f0777b942e5a7e2bafba02af0bb6c6b",
+  "candidate_before": "db4ada526632d659256eb7f1fcb69b6ec3f43a1d",
+  "tested_code_commit": "8c615767c5bd233db3850072ac8f6c1d7de2e90f",
+  "review": "GO_STATIC_DEVELOPMENT_COMPLETE",
+  "acceptance_criteria": 17,
+  "code_blobs_identical": 32,
+  "runtime_sources_identical": 67,
+  "runtime_class_edges": 142,
+  "code_changes_in_integration": [],
+  "new_tests_executed": false,
+  "previous_tests": {
+    "suites": 14,
+    "checks_pass": 483,
+    "fail": 0,
+    "syntax_pass": 32,
+    "evidence": "../2026-10-28-desenvolupament-complet/validation.json",
+    "meaning": "Previous executions on exact tested blobs; no new execution in this integration review."
+  },
+  "concurrent_main": "concurrent-main.json",
+  "manifest_compatibility": "manifest-compatibility.json",
+  "review_gates": "review-gates.json",
+  "ci_previous_head": {
+    "head": "db4ada526632d659256eb7f1fcb69b6ec3f43a1d",
+    "runs": 21,
+    "jobs": 28,
+    "conclusion": "failure",
+    "jobs_with_steps": 0,
+    "jobs_with_runner": 0,
+    "ci_pass_claimed": false
+  },
+  "merge_method": "ordinary GitHub pull request merge with expected head; no bypass or gate modification",
+  "post_merge_verification_required": [
+    "merge result and parents",
+    "current main ancestry",
+    "all candidate changed blobs",
+    "32 tested code blobs",
+    "67 runtime source blobs",
+    "preservation of concurrent main delta and current PAY manifest"
+  ],
+  "environment": "NO EXECUTAT / AJORNAT",
+  "deploy_ftp_ddl_flags_authorized": false,
+  "intermediate_main_before": "ef345ce3bc0a1d329a9bc6b85d808d1dcbf14bcc",
+  "concurrent_main_followup": "concurrent-main-followup.json",
+  "last_main_recheck_at_utc": "2026-10-28T01:57:01.176340+00:00",
+  "main_registry_prefix_blob": "f9a65186714fc8d5825ca2e4803b621dfc5792dd"
+}

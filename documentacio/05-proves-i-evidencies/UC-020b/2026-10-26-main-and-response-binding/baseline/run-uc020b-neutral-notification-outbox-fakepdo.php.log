@@ -1,0 +1,39 @@
+[FAIL] outbox result bound to exact request and validated case
+[FAIL] outbox replay preserves business binding
+[PASS] first enqueue creates pending notification
+[PASS] outbox committed in SIF transaction
+[PASS] no SMTP and no payment granted
+[PASS] recipient is hashed, reviewer private
+[PASS] outbox bound to WEB receipt hash
+[PASS] replay returns same notification without duplication
+[PASS] no case authority blocks enqueue
+[PASS] unauthorized actor never enqueued
+[PASS] missing template approval blocks enqueue
+[PASS] unapproved template has no outbox effects
+[PASS] review PENDING not DONE
+[PASS] projection not DONE
+[PASS] tampered review hash
+[PASS] tampered projection hash
+[PASS] foreign evidence blocked
+[PASS] tampered WEB receipt checksum
+[PASS] invalid WEB recipient
+[PASS] email header injection blocked
+[PASS] changed WEB amount blocked
+[PASS] WEB category changed
+[PASS] outbox failure surfaces
+[PASS] outbox insert failure rolls back
+[PASS] SIF PDO fetch error blocks neutral outbox
+[PASS] SIF PDO fetch failure does not enqueue
+[PASS] WEB PDO fetchAll error blocks neutral outbox
+[PASS] WEB PDO fetchAll failure does not enqueue
+[PASS] SIF BEGIN false blocked
+[PASS] SIF COMMIT false cannot claim enqueued
+[PASS] COMMIT false rolls back provisional outbox
+[PASS] unresolved case blocked
+[PASS] USOC cannot use sensitive notification
+[PASS] non enrollment operation blocked
+[PASS] external SIF transaction blocked
+[PASS] external WEB transaction blocked
+[PASS] WEB recipient resolved at enqueue, not POST
+[PASS] replay with changed recipient rejected
+UC020b neutral notification outbox: 36 PASS / 2 FAIL

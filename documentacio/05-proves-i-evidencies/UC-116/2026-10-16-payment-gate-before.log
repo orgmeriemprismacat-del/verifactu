@@ -1,0 +1,122 @@
+FAIL WEB type=5 status=0: LogicException Pending/unknown state allowed
+FAIL create type=5 status=0: LogicException SIF I/O before pending gate
+FAIL createForPayCheckout type=5 status=0: LogicException SIF I/O before pending gate
+FAIL WEB type=5 status="0": LogicException Pending/unknown state allowed
+FAIL create type=5 status="0": LogicException SIF I/O before pending gate
+FAIL createForPayCheckout type=5 status="0": LogicException SIF I/O before pending gate
+FAIL WEB type=5 status=2: LogicException Pending/unknown state allowed
+FAIL create type=5 status=2: LogicException SIF I/O before pending gate
+FAIL createForPayCheckout type=5 status=2: LogicException SIF I/O before pending gate
+FAIL WEB type=5 status=null: LogicException Pending/unknown state allowed
+FAIL create type=5 status=null: LogicException SIF I/O before pending gate
+FAIL createForPayCheckout type=5 status=null: LogicException SIF I/O before pending gate
+FAIL WEB type=5 status="UNKNOWN": LogicException Pending/unknown state allowed
+FAIL create type=5 status="UNKNOWN": LogicException SIF I/O before pending gate
+FAIL createForPayCheckout type=5 status="UNKNOWN": LogicException SIF I/O before pending gate
+FAIL WEB type=5 status=true: LogicException Pending/unknown state allowed
+FAIL create type=5 status=true: LogicException SIF I/O before pending gate
+FAIL createForPayCheckout type=5 status=true: LogicException SIF I/O before pending gate
+FAIL WEB type=5 status="1junk": LogicException Pending/unknown state allowed
+FAIL create type=5 status="1junk": LogicException SIF I/O before pending gate
+FAIL createForPayCheckout type=5 status="1junk": LogicException SIF I/O before pending gate
+FAIL WEB type=5 status=1.5: LogicException Pending/unknown state allowed
+FAIL create type=5 status=1.5: LogicException SIF I/O before pending gate
+FAIL createForPayCheckout type=5 status=1.5: LogicException SIF I/O before pending gate
+PASS WEB type=5 status=1
+PASS create type=5 status=1
+PASS createForPayCheckout type=5 status=1
+PASS WEB type=5 status="1"
+PASS create type=5 status="1"
+PASS createForPayCheckout type=5 status="1"
+FAIL WEB type=6 status=0: LogicException Pending/unknown state allowed
+FAIL create type=6 status=0: LogicException SIF I/O before pending gate
+FAIL createForPayCheckout type=6 status=0: LogicException SIF I/O before pending gate
+FAIL WEB type=6 status="0": LogicException Pending/unknown state allowed
+FAIL create type=6 status="0": LogicException SIF I/O before pending gate
+FAIL createForPayCheckout type=6 status="0": LogicException SIF I/O before pending gate
+FAIL WEB type=6 status=2: LogicException Pending/unknown state allowed
+FAIL create type=6 status=2: LogicException SIF I/O before pending gate
+FAIL createForPayCheckout type=6 status=2: LogicException SIF I/O before pending gate
+FAIL WEB type=6 status=null: LogicException Pending/unknown state allowed
+FAIL create type=6 status=null: LogicException SIF I/O before pending gate
+FAIL createForPayCheckout type=6 status=null: LogicException SIF I/O before pending gate
+FAIL WEB type=6 status="UNKNOWN": LogicException Pending/unknown state allowed
+FAIL create type=6 status="UNKNOWN": LogicException SIF I/O before pending gate
+FAIL createForPayCheckout type=6 status="UNKNOWN": LogicException SIF I/O before pending gate
+FAIL WEB type=6 status=true: LogicException Pending/unknown state allowed
+FAIL create type=6 status=true: LogicException SIF I/O before pending gate
+FAIL createForPayCheckout type=6 status=true: LogicException SIF I/O before pending gate
+FAIL WEB type=6 status="1junk": LogicException Pending/unknown state allowed
+FAIL create type=6 status="1junk": LogicException SIF I/O before pending gate
+FAIL createForPayCheckout type=6 status="1junk": LogicException SIF I/O before pending gate
+FAIL WEB type=6 status=1.5: LogicException Pending/unknown state allowed
+FAIL create type=6 status=1.5: LogicException SIF I/O before pending gate
+FAIL createForPayCheckout type=6 status=1.5: LogicException SIF I/O before pending gate
+PASS WEB type=6 status=1
+PASS create type=6 status=1
+PASS createForPayCheckout type=6 status=1
+PASS WEB type=6 status="1"
+PASS create type=6 status="1"
+PASS createForPayCheckout type=6 status="1"
+FAIL WEB type=7 status=0: LogicException Pending/unknown state allowed
+FAIL create type=7 status=0: LogicException SIF I/O before pending gate
+FAIL createForPayCheckout type=7 status=0: LogicException SIF I/O before pending gate
+FAIL WEB type=7 status="0": LogicException Pending/unknown state allowed
+FAIL create type=7 status="0": LogicException SIF I/O before pending gate
+FAIL createForPayCheckout type=7 status="0": LogicException SIF I/O before pending gate
+FAIL WEB type=7 status=2: LogicException Pending/unknown state allowed
+FAIL create type=7 status=2: LogicException SIF I/O before pending gate
+FAIL createForPayCheckout type=7 status=2: LogicException SIF I/O before pending gate
+FAIL WEB type=7 status=null: LogicException Pending/unknown state allowed
+FAIL create type=7 status=null: LogicException SIF I/O before pending gate
+FAIL createForPayCheckout type=7 status=null: LogicException SIF I/O before pending gate
+FAIL WEB type=7 status="UNKNOWN": LogicException Pending/unknown state allowed
+FAIL create type=7 status="UNKNOWN": LogicException SIF I/O before pending gate
+FAIL createForPayCheckout type=7 status="UNKNOWN": LogicException SIF I/O before pending gate
+FAIL WEB type=7 status=true: LogicException Pending/unknown state allowed
+FAIL create type=7 status=true: LogicException SIF I/O before pending gate
+FAIL createForPayCheckout type=7 status=true: LogicException SIF I/O before pending gate
+FAIL WEB type=7 status="1junk": LogicException Pending/unknown state allowed
+FAIL create type=7 status="1junk": LogicException SIF I/O before pending gate
+FAIL createForPayCheckout type=7 status="1junk": LogicException SIF I/O before pending gate
+FAIL WEB type=7 status=1.5: LogicException Pending/unknown state allowed
+FAIL create type=7 status=1.5: LogicException SIF I/O before pending gate
+FAIL createForPayCheckout type=7 status=1.5: LogicException SIF I/O before pending gate
+PASS WEB type=7 status=1
+PASS create type=7 status=1
+PASS createForPayCheckout type=7 status=1
+PASS WEB type=7 status="1"
+PASS create type=7 status="1"
+PASS createForPayCheckout type=7 status="1"
+FAIL WEB type=8 status=0: LogicException Pending/unknown state allowed
+FAIL create type=8 status=0: LogicException SIF I/O before pending gate
+FAIL createForPayCheckout type=8 status=0: LogicException SIF I/O before pending gate
+FAIL WEB type=8 status="0": LogicException Pending/unknown state allowed
+FAIL create type=8 status="0": LogicException SIF I/O before pending gate
+FAIL createForPayCheckout type=8 status="0": LogicException SIF I/O before pending gate
+FAIL WEB type=8 status=2: LogicException Pending/unknown state allowed
+FAIL create type=8 status=2: LogicException SIF I/O before pending gate
+FAIL createForPayCheckout type=8 status=2: LogicException SIF I/O before pending gate
+FAIL WEB type=8 status=null: LogicException Pending/unknown state allowed
+FAIL create type=8 status=null: LogicException SIF I/O before pending gate
+FAIL createForPayCheckout type=8 status=null: LogicException SIF I/O before pending gate
+FAIL WEB type=8 status="UNKNOWN": LogicException Pending/unknown state allowed
+FAIL create type=8 status="UNKNOWN": LogicException SIF I/O before pending gate
+FAIL createForPayCheckout type=8 status="UNKNOWN": LogicException SIF I/O before pending gate
+FAIL WEB type=8 status=true: LogicException Pending/unknown state allowed
+FAIL create type=8 status=true: LogicException SIF I/O before pending gate
+FAIL createForPayCheckout type=8 status=true: LogicException SIF I/O before pending gate
+FAIL WEB type=8 status="1junk": LogicException Pending/unknown state allowed
+FAIL create type=8 status="1junk": LogicException SIF I/O before pending gate
+FAIL createForPayCheckout type=8 status="1junk": LogicException SIF I/O before pending gate
+FAIL WEB type=8 status=1.5: LogicException Pending/unknown state allowed
+FAIL create type=8 status=1.5: LogicException SIF I/O before pending gate
+FAIL createForPayCheckout type=8 status=1.5: LogicException SIF I/O before pending gate
+PASS WEB type=8 status=1
+PASS create type=8 status=1
+PASS createForPayCheckout type=8 status=1
+PASS WEB type=8 status="1"
+PASS create type=8 status="1"
+PASS createForPayCheckout type=8 status="1"
+UC-116 documentary payment gate: 24 PASS / 96 FAIL (synthetic PDO, no MySQL/HTTP/Redsys)
+exit=1

@@ -1,0 +1,819 @@
+SUITE sif/tests/run-uc074-scope-unit.php
+STATUS PASS
+[PASS] testResolvesAuthorizedFiscalCorrectionRole
+[PASS] testConfigurationMustContainAtLeastOneWriteRole
+[PASS] testRejectsConfiguredRoleBeyondAuditStorageLimit
+[PASS] testRejectsActorWithoutAuthorizedFiscalRole
+[PASS] testDoesNotTrustCallerProvidedScope
+[PASS] testRejectsMissingAuthenticatedActor
+[PASS] testRolesAreMatchedCaseInsensitivelyWithoutDuplication
+
+UC-074 fiscal scope: 7 passed, 0 failed
+
+SUITE sif/tests/run-uc074-policy-version-no-db.php
+STATUS PASS
+[PASS] valid policy
+[PASS] whitespace normalized
+[PASS] older policy denied
+[PASS] unconfigured server denied
+[PASS] missing client version denied
+[PASS] empty client version denied
+[PASS] non-string version denied
+UC-074 policy boundary: 7 PASS / 0 FAIL
+
+SUITE sif/tests/run-uc074-no-effect-no-db.php
+STATUS PASS
+[PASS] approved bounded evidence has no R fields
+[PASS] missing policy configuration fails closed
+[PASS] unlisted reason is denied
+[PASS] unlisted source operation is denied
+[PASS] human confirmation must be true boolean
+[PASS] narrative must be substantive
+[PASS] unknown fiscal fields not accepted
+[PASS] unknown evidence fields not accepted
+[PASS] invalid business-operation reference not accepted
+[PASS] role configuration must be explicit
+[PASS] secretaria, gestio, facturacio can be explicitly granted
+[PASS] role spoofing is denied
+[PASS] no implicit UC005 role grants no-effect
+UC074 NO_FISCAL_EFFECT policy and scopes: 13 PASS / 0 FAIL
+
+SUITE sif/tests/run-uc074-no-effect-source-evidence-no-db.php
+STATUS PASS
+[PASS] valid verified source proof
+[PASS] wrong fiscal classification rejected
+[PASS] wrong source UC rejected
+[PASS] false effect statement
+[PASS] source invoice mismatch
+[PASS] source operation kind mismatch
+[PASS] source operation id mismatch
+[PASS] original fingerprint changed
+[PASS] missing original source fingerprint
+[PASS] missing business source fingerprint
+[PASS] malformed business source fingerprint
+UC-074 source evidence: 11 PASS / 0 FAIL
+
+SUITE sif/tests/run-uc074-typed-reader-no-db.php
+STATUS PASS
+[PASS] rectification snapshot retains exact fingerprint and read readiness
+[PASS] correction drift cannot become executable through projection
+[PASS] approved operation description remains in the exact rectification snapshot
+[PASS] rectification missing snapshot remains unready
+[PASS] rectification requires valid correction fingerprint null0
+[PASS] rectification requires valid correction fingerprint string0
+[PASS] rectification requires valid correction fingerprint string64
+[PASS] rectification requires valid correction fingerprint array0
+[PASS] no-effect projection preserves its own approved operation without a correction
+[PASS] no-effect projection does not infer execution or expose private evidence
+[PASS] forged rectification fields do not enable no-effect approval for UC005
+[PASS] no-effect missing source_operation_type is not fabricated
+[PASS] no-effect missing source_operation_id is not fabricated
+[PASS] no-effect missing reason_code is not fabricated
+[PASS] no-effect missing policy_version is not fabricated
+[PASS] no-effect requires producer source_fingerprint
+[PASS] no-effect requires producer business_source_fingerprint
+[PASS] unrelated source UC cannot masquerade as a no-effect approval
+[PASS] unsupported decision stringREVIEW_REQUIRED stays unprojected
+[PASS] unsupported decision stringNEW_INVOICE stays unprojected
+[PASS] unsupported decision stringANULACIO stays unprojected
+[PASS] unsupported decision stringSUBSANACIO stays unprojected
+[PASS] unsupported decision string stays unprojected
+[PASS] unsupported decision null stays unprojected
+[PASS] unsupported decision array stays unprojected
+[PASS] empty and malformed immutable event data remains unavailable
+
+UC-074 typed approval reader: 26 passed, 0 failed; pure projection, no DB/producer execution
+
+SUITE sif/tests/run-uc074-case-workflow-no-db.php
+STATUS PASS
+[PASS] proposal is durable, private plan is absent and confirmation is explicit
+[PASS] human confirmation displays frozen recipient and line while filtering private display fields
+[PASS] functional request replay is canonical and does not re-read sources
+[PASS] same functional request with changed facts is rejected
+[PASS] client roles and unknown proposal fields are rejected
+[PASS] unversioned action aliases cannot enter the workflow
+[PASS] floating point amounts are rejected recursively
+[PASS] nonserializable nested objects are rejected
+[PASS] explicit null details is not an object
+[PASS] explicit null source type is not the omitted default
+[PASS] invalid UTF-8 in nested details is rejected
+[PASS] oversized nested details is rejected before source access
+[PASS] excessive JSON depth is rejected before source access
+[PASS] oversized business facts are rejected
+[PASS] short legal basis is rejected
+[PASS] malformed invoice UUID is rejected
+[PASS] approval scope must be a backend strict boolean
+[PASS] another actor cannot inspect or confirm the case
+[PASS] case cannot cross configured environments
+[PASS] unavailable treatment is review required and cannot execute
+[PASS] confirmation requires a strict true boolean
+[PASS] confirmation rejects client executor plans
+[PASS] executor permission is checked before acceptance audit
+[PASS] source drift fails before acceptance audit
+[PASS] policy drift requires a fresh proposal
+[PASS] expired proposal cannot execute
+[PASS] expiry boundary is exclusive at the exact expiry second
+[PASS] successful confirmation audits before executor and filters result
+[PASS] completed confirmation replay returns same result exactly once
+[PASS] completed replay survives later policy expiry and source changes
+[PASS] completed replay still rejects a different fingerprint
+[PASS] canonical acknowledgement loss reconciles without re-execution
+[PASS] completion audit acknowledgement loss does not duplicate the effect
+[PASS] failed executor preserves uncertain case and hides backend errors
+[PASS] uncertain status reconciles only and never invokes executor
+[PASS] uncertain status tolerates unavailable reconciliation without execution or leakage
+[PASS] uncertain retry checks authoritative source before a new effect
+[PASS] explicit uncertain retry reuses the same case identity
+[PASS] uncertain canonical result is recovered before stale source policy or expiry
+[PASS] status recovers a canonical effect without execution or current-source validation
+[PASS] expired uncertain case cannot start a fresh effect
+[PASS] started case after process loss is recoverable by status without execution
+[PASS] proposal request lock excludes concurrent duplicate construction
+[PASS] case lock excludes a concurrent second confirmation
+[PASS] lock contention fails before source or executor
+[PASS] unknown case status is not found
+[PASS] status rejects extra input and does not execute a proposed case
+[PASS] approval scope remains mandatory on status and completed replay
+UC-074 case workflow: 48 PASS / 0 FAIL
+NO EXECUTAT: MySQL persistence/advisory locks, HTTP/HMAC, hosting and fiscal executor integration.
+
+SUITE sif/tests/run-uc074-case-source-no-db.php
+STATUS PASS
+[PASS] no-effect proposal uses real canonical policy and read-only source
+[PASS] no-effect proof is tied to its own durable case and the evidence guard
+[PASS] a documentary declaration without a persisted case cannot prove no effect
+[PASS] unconfirmed durable proposal cannot supply executable no-effect evidence
+[PASS] no-effect verifier rejects another producer type
+[PASS] no-effect verifier rejects a different policy
+[PASS] no-effect verifier rejects a different invoice identity
+[PASS] foreign cancellation and course-change producers fail closed
+[PASS] invoice review cannot name an unrelated source identifier
+[PASS] BEFORE_PAYMENT remains a durable review without inventing an executor
+[PASS] NEW_ORDINARY remains a durable review without inventing an executor
+[PASS] OTHER remains a durable review without inventing an executor
+[PASS] disabled no-effect policy requires review
+[PASS] client no-fiscal-change statements cannot replace source evidence
+[PASS] registration cancellation rejects caller AEAT fields
+[PASS] registration subsanation rejects caller corrected fields
+[PASS] recipient correction rejects arbitrary fiscal overrides
+[PASS] invoice_state drift is detected even when the immutable fiscal hash is unchanged
+[PASS] invoice_aeat drift is detected even when the immutable fiscal hash is unchanged
+[PASS] record_aeat drift is detected even when the immutable fiscal hash is unchanged
+[PASS] queue_status drift is detected even when the immutable fiscal hash is unchanged
+[PASS] queue_attempts drift is detected even when the immutable fiscal hash is unchanged
+[PASS] accepted cancellation preview uses real AEAT factory without persistence
+[PASS] accepted subsanation preview regenerates the immutable registration only
+[PASS] REGISTRATION_CANCELLATION derives rejection mode from the real source
+[PASS] REGISTRATION_CANCELLATION derives never-attempted mode from the queue
+[PASS] REGISTRATION_CANCELLATION unresolved queue is a review rather than another route
+[PASS] REGISTRATION_SUBSANATION derives rejection mode from the real source
+[PASS] REGISTRATION_SUBSANATION derives never-attempted mode from the queue
+[PASS] REGISTRATION_SUBSANATION unresolved queue is a review rather than another route
+[PASS] recipient correction composes R4 substitution with exact original amounts
+[PASS] human proposal displays the frozen recipient and invoice detail before approval
+[PASS] difference proposal takes the original fiscal total from immutable AEAT data
+[PASS] recipient correction with unchanged billing is rejected by canonical policy
+[PASS] rejected original cannot be silently rectified instead of repaired
+[PASS] missing fiscal record cannot create a proposal
+UC-074 concrete source composition: 36 PASS / 0 FAIL
+NO EXECUTAT: real MySQL locking/commit durability, fiscal mutation executors, HTTP/HMAC, AEAT delivery and hosting.
+
+SUITE sif/tests/run-uc074-case-executor-no-db.php
+STATUS PASS
+[PASS] canonical target permission RECTIFICATION
+[PASS] canonical target permission ANULACIO
+[PASS] canonical target permission SUBSANACIO
+[PASS] canonical target permission NO_FISCAL_EFFECT
+[PASS] canonical target permission NEW_INVOICE
+[PASS] disabled workflow rejected before DB
+[PASS] wrong owner rejected before DB
+[PASS] wrong environment rejected before DB
+[PASS] stale policy rejected before DB
+[PASS] forged browser fiscal scope rejected before DB
+[PASS] record executor role missing rejected before DB
+[PASS] target cannot be relabelled by a proposal
+[PASS] independent executor role RECTIFICATION
+[PASS] independent executor role NO_FISCAL_EFFECT
+[PASS] independent executor role NEW_INVOICE
+[PASS] independent transaction required
+[PASS] queue recovery precedes policy/source drift and reuses the same key
+[PASS] same queue reference with changed evidence is rejected
+[PASS] record plan cannot execute payment
+[PASS] record plan cannot execute refund_amount
+[PASS] record plan cannot execute credit
+[PASS] record plan cannot execute payment_allocations
+[PASS] rectification recovery matches the canonical complete payload hash
+[PASS] committed invoice key cannot recover a different payload
+[PASS] tampered frozen rectification rejected before canonical lookup
+[PASS] no-effect recovery retains documentary evidence after current policy drift
+[PASS] no-effect recovery rejects unrelated RESOURCE_ID
+[PASS] no-effect recovery rejects unrelated ACTOR_ID
+[PASS] no-effect recovery rejects unrelated SOURCE_ENVIRONMENT
+[PASS] no-effect source cannot attest a course cancellation
+[PASS] new record rejects stale source under invoice and record lock, before writes
+[PASS] record replay survives own mutation before expected-source validation
+[PASS] UC-075 real canonical creation appends record, chain and queue in one transaction
+[PASS] UC-076 real canonical creation appends record, chain and queue in one transaction
+[PASS] no-effect real canonical approval writes evidence without fiscal or payment mutation
+[PASS] canonical rectification proposal validates exact payload without an approval write
+[PASS] UC005 command adapter rejects malformed source evidence before preview/audit
+[PASS] UC005 adapter reaches real approval, strict resolver, preview and issuer disappearance guard
+[PASS] UC005 actual issue stores frozen hash, recovers its mutation and rejects locked source drift
+
+UC-074 concrete executor: 39 passed, 0 failed; SQL-only PDO double, no MySQL/transport execution
+
+SUITE sif/tests/run-uc074-approval-snapshot-no-db.php
+STATUS PASS
+[PASS] actual alternate approval stores exact correction and reader validates it
+[PASS] actual alternate replay reuses immutable event without a second write
+[PASS] alternate request rejects changed correction and preserves existing event
+[PASS] reader detects drift in actual stored correction snapshot
+[PASS] actual alternate projection does not disclose approval evidence
+[PASS] actual alternate producer enforces role before SQL
+[PASS] rejected fiscal source cannot produce rectification approval
+[PASS] real documentary case confirms through real no-effect producer and verifier then remains readable
+[PASS] real no-effect verifier rejects attestation without persisted case
+[PASS] real no-effect verifier rejects proposed case before human confirmation
+[PASS] legacy unavailable verifier remains a real no-effect approval fence
+UC-074 actual approval snapshots: 11 PASS / 0 FAIL
+{"evidence_kind":"ACTUAL_APPROVAL_PRODUCERS_SQL_MODEL_TO_REAL_READER","source_identity":[{"path":"sif/src/Service/FiscalCorrectionApprovalService.php","git_blob_sha1":"a69b27d309c883c6b49e280779b07c8bf7f65897","sha256":"2271fa96cf692816106e77207ff95c4fbfb6d166f279a1057ac9a2658bffb464"},{"path":"sif/src/Service/FiscalNoEffectApprovalService.php","git_blob_sha1":"2f2eab15d24eae0dd5b7c181a57f39a62887f3db","sha256":"2824f2bd4785d4a488ffd65a4befd60cbd2085f33a36b62b0fbb880948113865"},{"path":"sif/src/Service/FiscalCorrectionCaseNoEffectVerifier.php","git_blob_sha1":"8e13431ea5077b6255829db945680d19eb8e0265","sha256":"0cbe7e43ac3ddcbbda38610a7af71233e6ae7bbde584d56cd21c81851051471e"},{"path":"sif/src/Service/FiscalCorrectionCaseSource.php","git_blob_sha1":"0f4796866970a943d77cb796fe2cecdcf87644af","sha256":"953b64f9fec6d355d8cf81b03ff50257f61e6470af24db28259990e19683a258"},{"path":"sif/src/Service/FiscalCorrectionCaseService.php","git_blob_sha1":"d9ac5aa7c14672705edf88c4bd4a3e101a5cbb49","sha256":"2311421033e45ddfd22c14a0826ae4d113c1143d44aed605344f6f28132336fc"},{"path":"sif/src/Service/FiscalCorrectionCaseExecutor.php","git_blob_sha1":"3f2a89575b8a14b2ddce6cedab3d60fe1dcca0c7","sha256":"f8454013d5304815c6a867692a20a41a1f580e969a1db75b599bbfc28f3ae3b1"},{"path":"sif/src/Repository/FiscalCorrectionCaseRepository.php","git_blob_sha1":"1d2b1e812ad01c65c695446f5ae971396bcb07e5","sha256":"e5fb7892b7d83e45113a515392fe24909443d84e496e3dc84ae7b1e80c0dd209"},{"path":"sif/src/Repository/SifAuditEventRepository.php","git_blob_sha1":"413ec87fa534d139ed7a7ad024f9032e510c7ba2","sha256":"932d9ce10bb1baf206de483a1641f64aae9aefd71483b5d078bfd3d9117db190"},{"path":"sif/src/Repository/OperationalEventRepository.php","git_blob_sha1":"9e9ff9d94460d7b4d4a14b7711f13301d292d5d0","sha256":"becf9e42840414d755168c22fac1bfec5256d3c0e8d2fefeada7080cf65eed09"},{"path":"sif/src/Service/InvoiceQueryService.php","git_blob_sha1":"d260905a942764adc1ddcf0a99370053ccbdd8ed","sha256":"4df028755eeb84d367faf597a4d078a83d6d2bc1ef47e7476c0efe2034e81be6"},{"path":"sif/src/Service/RectificationDecisionFingerprint.php","git_blob_sha1":"566fb9422e9b2a9e4929e62bd40d0c8fdcd22448","sha256":"12dc49f441a0432dc3d7854697d25671c59985e32908fe247c3c136b1ad6d7a0"},{"path":"sif/tests/run-uc074-approval-snapshot-no-db.php","git_blob_sha1":"256b869285831b968c1cc749c55be96fb91bcb36","sha256":"93602bed52787e307ea73a38ab9b7ef9328cc88a1b58b651052056dcd9605fd0"}],"service_mocks":false,"synthetic_sql_storage":true,"executed":["FiscalCorrectionApprovalService::approve","FiscalNoEffectApprovalService::approve","FiscalCorrectionCaseNoEffectVerifier::verify","InvoiceQueryService::correctionDecisionProjection"],"not_executed":["MySQL","real transactions/advisory locks","HTTP/HMAC","hosting","AEAT or fiscal issuance"]}
+
+SUITE sif/tests/run-uc005-source-guard-pure.php
+STATUS PASS
+[PASS] testAcceptedOriginalCanPassTheSendGuard
+[PASS] testAcceptedWithErrorsCanPassTheSendGuard
+[PASS] testUnrelatedQueueItemDoesNotRequireUc005Confirmation
+[PASS] testUnlinkedR1CannotBypassUc005SourceEvidence
+[PASS] testUnlinkedR4CannotBypassUc005SourceEvidence
+[PASS] testUnlinkedOrdinaryF2DoesNotRequireUc005Confirmation
+[PASS] testUnlinkedF3RetainsCurrentMainOrdinaryScope
+[PASS] testUnlinkedUnknownInvoiceTypeFailsClosed
+[PASS] testUnlinkedMissingInvoiceFailsClosed
+[PASS] testSelfReferentialRectificationSourceIsBlockedBeforeAeat
+[PASS] testCaseVariantSelfReferenceIsBlocked
+[PASS] testPendingOriginalIsBlocked
+[PASS] testRejectedOriginalIsBlocked
+[PASS] testDivergentAeatStateIsBlocked
+[PASS] testNonAltaRecordIsBlocked
+[PASS] testMissingSourceInvoiceIsBlocked
+[PASS] testMissingConfirmationEvidenceIsBlocked
+[PASS] testMalformedConfirmationEvidenceIsBlocked
+[PASS] testMissingSourceFingerprintIsBlocked
+[PASS] testPostConfirmationBillingMutationIsBlocked
+[PASS] testMultipleOriginalsWithoutCompleteEvidenceFailClosed
+[PASS] testMultipleOriginalsAreAllValidatedBeforeSend
+[PASS] testMultipleAcceptedOriginalsWithIndividualEvidencePass
+[PASS] testSelfReferentialSourceIsBlockedBeforeReadingEvidence
+[PASS] testProducerCapturesEveryOriginalAndGuardDetectsSecondMutation
+[PASS] testProducerEvidenceDoesNotAllowSecondOriginalRejectedAfterConfirmation
+[PASS] testProducerRetainsScalarEvidenceForSingleOriginal
+[PASS] testProducerRequiresTransactionAndValidLinks
+[PASS] testRectificationUuidIsRequired
+[PASS] testGuardRunsBeforeSubmissionAttemptAndTransport
+[PASS] testTechnicalPreflightFailureIsNotMislabelledAsAeatRejection
+[PASS] testBlockedSourceUsesReviewHoldWithNoAttempt
+UC-005 source/queue guard: 32 passed, 0 failed
+
+SUITE intranet/tests/test-invoice-fiscal-case-consumer.php
+STATUS PASS
+PASS case proposal retains a JSON object and binds the source to the selected invoice
+PASS cause is transported without choosing a treatment: RECIPIENT_CORRECTION
+PASS cause is transported without choosing a treatment: RECTIFICATION
+PASS cause is transported without choosing a treatment: REGISTRATION_CANCELLATION
+PASS cause is transported without choosing a treatment: REGISTRATION_SUBSANATION
+PASS cause is transported without choosing a treatment: NO_CHANGE_REVIEW
+PASS cause is transported without choosing a treatment: NEW_ORDINARY
+PASS cause is transported without choosing a treatment: BEFORE_PAYMENT
+PASS cause is transported without choosing a treatment: OTHER
+PASS browser cannot inject source_type
+PASS browser cannot inject source_id
+PASS browser cannot inject actor
+PASS browser cannot inject roles
+PASS browser cannot inject confirmed
+PASS browser cannot inject decision
+PASS browser cannot inject execute
+PASS missing proposal field rejected: action
+PASS missing proposal field rejected: operation_request_id
+PASS missing proposal field rejected: uuid_factura
+PASS missing proposal field rejected: cause
+PASS missing proposal field rejected: business_facts
+PASS missing proposal field rejected: legal_basis
+PASS missing proposal field rejected: details
+PASS invalid proposal field rejected: details
+PASS invalid proposal field rejected: cause
+PASS invalid proposal field rejected: uuid_factura
+PASS invalid proposal field rejected: operation_request_id
+PASS invalid proposal field rejected: business_facts
+PASS invalid proposal field rejected: legal_basis
+PASS Unicode narratives retain their content and ordinary multiline facts
+PASS control or malformed UTF-8 facts rejected #0
+PASS control or malformed UTF-8 facts rejected #1
+PASS control or malformed UTF-8 facts rejected #2
+PASS confirmation carries only an existing case, fingerprint and explicit acceptance
+PASS confirmation must be a real true boolean: bool
+PASS confirmation must be a real true boolean: string
+PASS confirmation must be a real true boolean: int
+PASS confirmation must be a real true boolean: null
+PASS a confirmation cannot replace the proposal facts or fiscal type
+PASS case status requires only its case UUID
+PASS real page edit policy is parameterized and matched to authenticated role identifiers
+PASS missing ambiguous or unauthorized edit policy fails closed #0
+PASS missing ambiguous or unauthorized edit policy fails closed #1
+PASS missing ambiguous or unauthorized edit policy fails closed #2
+PASS missing ambiguous or unauthorized edit policy fails closed #3
+PASS missing ambiguous or unauthorized edit policy fails closed #4
+PASS missing authenticated identity is not a page capability
+PASS dedicated client safely derives PAY-DEV from the existing canonical query endpoint
+PASS dedicated client accepts only an explicitly configured canonical workflow path
+PASS loopback HTTP is available only in the explicit test environment
+PASS unsafe workflow endpoint or identity rejected #0
+PASS unsafe workflow endpoint or identity rejected #1
+PASS unsafe workflow endpoint or identity rejected #2
+PASS unsafe workflow endpoint or identity rejected #3
+PASS unsafe workflow endpoint or identity rejected #4
+PASS unsafe workflow endpoint or identity rejected #5
+PASS unsafe workflow endpoint or identity rejected #6
+PASS unsafe workflow endpoint or identity rejected #7
+PASS unsafe workflow endpoint or identity rejected #8
+PASS unsafe workflow endpoint or identity rejected #9
+PASS unsafe workflow endpoint or identity rejected #10
+PASS disabled workflow bootstrap mints no new capability or token
+Fiscal case consumer: 62 PASS / 0 FAIL; DTO, edit policy and transport configuration only
+
+SUITE intranet/tests/test-invoice-treatment-review.php
+STATUS PASS
+PASS valid lookup forwards normalized UUID only once
+PASS invalid UUID #0 rejected before callback
+PASS invalid UUID #1 rejected before callback
+PASS invalid UUID #2 rejected before callback
+PASS invalid UUID #3 rejected before callback
+PASS invalid UUID #4 rejected before callback
+PASS invalid UUID #5 rejected before callback
+PASS invalid UUID #6 rejected before callback
+PASS invalid UUID #7 rejected before callback
+PASS invalid UUID #8 rejected before callback
+PASS rejects browser field action before callback
+PASS rejects browser field roles before callback
+PASS rejects browser field actor before callback
+PASS rejects browser field approval before callback
+PASS rejects browser field correction before callback
+PASS rejects browser field facts before callback
+PASS rejects browser field return_amount before callback
+PASS rejects browser field uuid_factura_other before callback
+PASS missing UUID and list-shaped request rejected
+PASS output allowlist omits raw fiscal XML, private billing and private payment references
+PASS unknown or redacted amounts are never inferred from payments
+PASS retains exact decimal string 0.00
+PASS retains exact decimal string -12.30
+PASS retains exact decimal string 999999999999.99
+PASS wrong response invoice cannot be displayed
+PASS malformed response #0 cannot be displayed
+PASS malformed response #1 cannot be displayed
+PASS malformed response #2 cannot be displayed
+PASS malformed response #3 cannot be displayed
+PASS upstream failure 401 cannot return invoice data
+PASS upstream failure 403 cannot return invoice data
+PASS upstream failure 404 cannot return invoice data
+PASS upstream failure 409 cannot return invoice data
+PASS upstream failure 500 cannot return invoice data
+PASS missing history does not infer NO_FISCAL_EFFECT or authority
+PASS recorded history cannot grant authority: executed=false
+PASS recorded history cannot grant authority: executed=true
+PASS recorded history cannot grant authority: executed='true'
+PASS all error messages omit driver messages and internal details
+PASS disabled or ambiguous read flags fail before session bootstrap
+PASS number search forwards normalized literal and rereads one UUID
+PASS number normalization counts Unicode characters and preserves literal separators
+PASS invalid invoice number #0 rejected before search or view
+PASS invalid invoice number #1 rejected before search or view
+PASS invalid invoice number #2 rejected before search or view
+PASS invalid invoice number #3 rejected before search or view
+PASS invalid invoice number #4 rejected before search or view
+PASS invalid invoice number #5 rejected before search or view
+PASS invalid invoice number #6 rejected before search or view
+PASS invalid invoice number #7 rejected before search or view
+PASS invalid invoice number #8 rejected before search or view
+PASS invalid invoice number #9 rejected before search or view
+PASS invalid invoice number #10 rejected before search or view
+PASS invalid invoice number #11 rejected before search or view
+PASS invalid invoice number #12 rejected before search or view
+PASS mixed or injected number criterion #0 rejected before callbacks
+PASS mixed or injected number criterion #1 rejected before callbacks
+PASS mixed or injected number criterion #2 rejected before callbacks
+PASS mixed or injected number criterion #3 rejected before callbacks
+PASS mixed or injected number criterion #4 rejected before callbacks
+PASS mixed or injected number criterion #5 rejected before callbacks
+PASS number lookup without search callback fails closed
+PASS zero authorized results is not found and does not view
+PASS duplicate accessible numbers never choose the first invoice
+PASS truncated number search with count=0 is ambiguous
+PASS truncated number search with count=1 is ambiguous
+PASS malformed number search response #0 rejected before view
+PASS malformed number search response #1 rejected before view
+PASS malformed number search response #2 rejected before view
+PASS malformed number search response #3 rejected before view
+PASS malformed number search response #4 rejected before view
+PASS malformed number search response #5 rejected before view
+PASS malformed number search response #6 rejected before view
+PASS malformed number search response #7 rejected before view
+PASS malformed number search response #8 rejected before view
+PASS search upstream failure 401 is never followed by view
+PASS search upstream failure 403 is never followed by view
+PASS search upstream failure 404 is never followed by view
+PASS search upstream failure 409 is never followed by view
+PASS search upstream failure 500 is never followed by view
+PASS invalid number-search candidate #0 rejected before view
+PASS invalid number-search candidate #1 rejected before view
+PASS invalid number-search candidate #2 rejected before view
+PASS invalid number-search candidate #3 rejected before view
+PASS number mismatch in search summary is a conflict without viewing
+PASS search metadata is not exposed or treated as the authorized view
+PASS number changed between search and authorized view is a conflict
+PASS missing number in reread cannot silently satisfy the search
+PASS changed UUID in authoritative reread is rejected
+PASS permission revoked after visible search is respected by reread
+Invoice treatment review backend: 90 PASS / 0 FAIL; pure adapter and deny-mode, no DB or HTTP
+
+SUITE intranet/tests/test-invoice-treatment-context.php
+STATUS PASS
+PASS direct canonical graph retains IDs without floating point conversion
+PASS rectified origin belongs to ancestor but is resolved for queried invoice
+PASS relation rows are neither deduplicated nor counted as unique participants
+PASS resolved_relations absent or redacted NULL
+PASS resolved_relations absent or redacted 'missing'
+PASS resolved_relations empty is only an empty projection
+PASS resolved_relations malformed collection/row #0
+PASS resolved_relations malformed collection/row #1
+PASS resolved_relations malformed collection/row #2
+PASS resolved_relations malformed collection/row #3
+PASS resolved_relations malformed collection/row #4
+PASS resolved_relations malformed collection/row #5
+PASS payments absent or redacted NULL
+PASS payments absent or redacted 'missing'
+PASS payments empty is only an empty projection
+PASS payments malformed collection/row #0
+PASS payments malformed collection/row #1
+PASS payments malformed collection/row #2
+PASS payments malformed collection/row #3
+PASS payments malformed collection/row #4
+PASS payments malformed collection/row #5
+PASS never falls back to raw relations when resolved graph is unavailable
+PASS rejects inconsistent graph field RESOLVED_FOR_UUID
+PASS rejects inconsistent graph field UUID_FACTURA
+PASS rejects inconsistent graph field RELATION_RESOLUTION
+PASS inherited resolution cannot point to the current owner
+PASS missing graph identity UUID_FACTURA fails closed
+PASS missing graph identity RESOLVED_FOR_UUID fails closed
+PASS missing graph identity RELATION_RESOLUTION fails closed
+PASS partial source metadata stays unknown instead of synthesized
+PASS transaction amount and invoice allocation are separate exact strings
+PASS multiple allocations from same transaction are preserved in order
+PASS exact decimal is preserved 0.00
+PASS exact decimal is preserved -0.00
+PASS exact decimal is preserved -40.00
+PASS exact decimal is preserved 999999999999.99
+PASS exact decimal is preserved 00001.20
+PASS unknown/noncanonical money stays null #0
+PASS unknown/noncanonical money stays null #1
+PASS unknown/noncanonical money stays null #2
+PASS unknown/noncanonical money stays null #3
+PASS unknown/noncanonical money stays null #4
+PASS unknown/noncanonical money stays null #5
+PASS unknown/noncanonical money stays null #6
+PASS unknown/noncanonical money stays null #7
+PASS unknown/noncanonical money stays null #8
+PASS unknown/noncanonical money stays null #9
+PASS unknown/noncanonical money stays null #10
+PASS unknown/noncanonical money stays null #11
+PASS unknown/noncanonical money stays null #12
+PASS unknown/noncanonical money stays null #13
+PASS malformed payment UUID #0
+PASS malformed payment UUID #1
+PASS malformed payment UUID #2
+PASS malformed payment UUID #3
+PASS bank, provider and unapproved metadata are not projected
+PASS canonical MINIMAL visibility redaction remains empty and neutral
+PASS invalid trusted target identity fails before projection
+Invoice treatment context: 58 PASS / 0 FAIL; pure projection, no DB or HTTP
+
+SUITE intranet/tests/test-invoice-treatment-family.php
+STATUS PASS
+PASS direct original to rectification preserves approved read fields only
+PASS querying the rectification accepts its original endpoint
+PASS full multi-hop family is accepted when querying root
+PASS full multi-hop family is accepted when querying middle
+PASS full multi-hop family is accepted when querying leaf
+PASS sibling rectification remains part of the family without touching current invoice
+PASS duplicates retain their source order rather than being hidden
+PASS connected graph does not classify fiscal legality or grant actions
+PASS uppercase UUIDs normalize without altering visible numbers
+PASS unrelated injected edge rejects the entire family
+PASS nonempty graph that omits queried invoice fails closed
+PASS self-loop is rejected even if connected to queried invoice
+PASS malformed family collection or row #0 fails closed
+PASS malformed family collection or row #1 fails closed
+PASS malformed family collection or row #2 fails closed
+PASS malformed family collection or row #3 fails closed
+PASS malformed family collection or row #4 fails closed
+PASS malformed family collection or row #5 fails closed
+PASS malformed family collection or row #6 fails closed
+PASS malformed family collection or row #7 fails closed
+PASS malformed endpoint UUID_FACTURA_RECTIFICADA #0 fails closed
+PASS malformed endpoint UUID_FACTURA_RECTIFICADA #1 fails closed
+PASS malformed endpoint UUID_FACTURA_RECTIFICADA #2 fails closed
+PASS malformed endpoint UUID_FACTURA_RECTIFICADA #3 fails closed
+PASS malformed endpoint UUID_FACTURA_RECTIFICADA #4 fails closed
+PASS malformed endpoint UUID_FACTURA_RECTIFICADA #5 fails closed
+PASS missing endpoint UUID_FACTURA_RECTIFICADA fails closed
+PASS malformed endpoint UUID_FACTURA_RECTIFICATIVA #0 fails closed
+PASS malformed endpoint UUID_FACTURA_RECTIFICATIVA #1 fails closed
+PASS malformed endpoint UUID_FACTURA_RECTIFICATIVA #2 fails closed
+PASS malformed endpoint UUID_FACTURA_RECTIFICATIVA #3 fails closed
+PASS malformed endpoint UUID_FACTURA_RECTIFICATIVA #4 fails closed
+PASS malformed endpoint UUID_FACTURA_RECTIFICATIVA #5 fails closed
+PASS missing endpoint UUID_FACTURA_RECTIFICATIVA fails closed
+PASS missing or null family is unavailable 'missing'
+PASS missing or null family is unavailable NULL
+PASS empty family is an empty projection not proof no rectifications exist
+PASS raw relations and history cannot substitute for absent family
+PASS absent or malformed optional descriptions remain unknown without inference
+PASS real canonical MINIMAL policy preserves redacted family as neutral empty projection
+PASS family projection does not alter existing relation and movement availability
+Invoice treatment fiscal family: 41 PASS / 0 FAIL; pure graph projection, no DB or HTTP
+
+SUITE intranet/tests/test-invoice-treatment-documents.php
+STATUS PASS
+PASS authorized document metadata is allowlisted with a decimal string identifier
+PASS owner UUID is case insensitive and projected canonically
+PASS requested UUID is normalized before document ownership validation
+PASS canonical document ID boundary #0
+PASS canonical document ID boundary #1
+PASS canonical document ID boundary #2
+PASS canonical document ID boundary #3
+PASS canonical document ID boundary #4
+PASS canonical document ID boundary #5
+PASS noncanonical or out-of-range document ID #0 fails closed
+PASS noncanonical or out-of-range document ID #1 fails closed
+PASS noncanonical or out-of-range document ID #2 fails closed
+PASS noncanonical or out-of-range document ID #3 fails closed
+PASS noncanonical or out-of-range document ID #4 fails closed
+PASS noncanonical or out-of-range document ID #5 fails closed
+PASS noncanonical or out-of-range document ID #6 fails closed
+PASS noncanonical or out-of-range document ID #7 fails closed
+PASS noncanonical or out-of-range document ID #8 fails closed
+PASS noncanonical or out-of-range document ID #9 fails closed
+PASS noncanonical or out-of-range document ID #10 fails closed
+PASS noncanonical or out-of-range document ID #11 fails closed
+PASS noncanonical or out-of-range document ID #12 fails closed
+PASS noncanonical or out-of-range document ID #13 fails closed
+PASS noncanonical or out-of-range document ID #14 fails closed
+PASS noncanonical or out-of-range document ID #15 fails closed
+PASS noncanonical or out-of-range document ID #16 fails closed
+PASS noncanonical or out-of-range document ID #17 fails closed
+PASS noncanonical or out-of-range document ID #18 fails closed
+PASS noncanonical or out-of-range document ID #19 fails closed
+PASS noncanonical or out-of-range document ID #20 fails closed
+PASS noncanonical or out-of-range document ID #21 fails closed
+PASS noncanonical or out-of-range document ID #22 fails closed
+PASS noncanonical or out-of-range document ID #23 fails closed
+PASS noncanonical or out-of-range document ID #24 fails closed
+PASS missing document ID is rejected
+PASS invalid or foreign document owner #0 fails closed
+PASS invalid or foreign document owner #1 fails closed
+PASS invalid or foreign document owner #2 fails closed
+PASS invalid or foreign document owner #3 fails closed
+PASS invalid or foreign document owner #4 fails closed
+PASS invalid or foreign document owner #5 fails closed
+PASS invalid or foreign document owner #6 fails closed
+PASS invalid or foreign document owner #7 fails closed
+PASS invalid or foreign document owner #8 fails closed
+PASS missing document owner is rejected
+PASS absent or redacted documents stay not exposed 'missing'
+PASS absent or redacted documents stay not exposed NULL
+PASS empty documents are an empty projection without an existence claim
+PASS malformed document collection or row #0 fails closed
+PASS malformed document collection or row #1 fails closed
+PASS malformed document collection or row #2 fails closed
+PASS malformed document collection or row #3 fails closed
+PASS malformed document collection or row #4 fails closed
+PASS malformed document collection or row #5 fails closed
+PASS malformed document collection or row #6 fails closed
+PASS a foreign second document invalidates the whole response instead of being omitted
+PASS order and duplicate document metadata are retained
+PASS missing optional metadata remains null
+PASS nonscalar metadata remains null without coercion
+PASS state and type are recorded text without readiness inference or permission
+PASS storage, paths, URL, hash, XML, details and job errors are excluded
+PASS document jobs cannot substitute for missing document metadata
+PASS real canonical MINIMAL policy retains neutral redaction without metadata fallback
+PASS Review lookup includes the validated document projection without raw metadata
+PASS Review preserves recorded PDF status string 'READY'
+PASS Review preserves recorded PDF status string 'NOT_ENQUEUED'
+PASS Review preserves recorded PDF status string 'QUEUED'
+PASS Review preserves recorded PDF status string 'FAILED'
+PASS Review preserves recorded PDF status string 'UNKNOWN_RECORDED_STATUS'
+PASS Review preserves recorded PDF status string '<b>READY</b>'
+PASS Review preserves recorded PDF status string ''
+PASS Review preserves missing PDF status as unknown
+PASS Review leaves non-string PDF status unknown #0
+PASS Review leaves non-string PDF status unknown #1
+PASS Review leaves non-string PDF status unknown #2
+PASS Review leaves non-string PDF status unknown #3
+PASS Review leaves non-string PDF status unknown #4
+PASS Review leaves non-string PDF status unknown #5
+PASS Review leaves non-string PDF status unknown #6
+PASS Review leaves non-string PDF status unknown #7
+PASS READY PDF job status does not infer metadata rows or fiscal capabilities
+PASS Review rejects foreign document metadata returned through the view callback
+PASS Review of real MINIMAL projection preserves PDF status without documents or permissions
+Invoice treatment documents: 83 PASS / 0 FAIL; pure projection, no DB or HTTP
+
+SUITE intranet/tests/test-invoice-treatment-status.php
+STATUS PASS
+PASS invoice, collection and both AEAT states remain separate recorded facts
+PASS canonical divergence false is retained even if visible states differ
+PASS canonical divergence true is retained even if visible states agree
+PASS absent divergence remains unknown rather than comparing AEAT states locally
+PASS nonboolean divergence flag #0 remains unknown
+PASS nonboolean divergence flag #1 remains unknown
+PASS nonboolean divergence flag #2 remains unknown
+PASS nonboolean divergence flag #3 remains unknown
+PASS nonboolean divergence flag #4 remains unknown
+PASS nonboolean divergence flag #5 remains unknown
+PASS nonboolean divergence flag #6 remains unknown
+PASS nonboolean divergence flag #7 remains unknown
+PASS nonboolean divergence flag #8 remains unknown
+PASS explicit canonical null AEAT value cannot fall back to a stale compatibility alias
+PASS explicit canonical empty AEAT value is retained without fallback
+PASS missing canonical AEAT key permits the already-authorized compatibility alias
+PASS missing both AEAT fields remains unknown without a fiscal-record fallback
+PASS missing collection state is not inferred from totals or an issued invoice
+PASS hostile status and record text remains data rather than HTML or a permission
+PASS latest fiscal record allowlist includes only its registered presentation metadata
+PASS unexposed fiscal record stays unknown 'missing'
+PASS unexposed fiscal record stays unknown NULL
+PASS record optional fields remain null without guessing from invoice metadata
+PASS record uppercase owner is normalized and accepted
+PASS malformed exposed fiscal record #0 fails closed
+PASS malformed exposed fiscal record #1 fails closed
+PASS malformed exposed fiscal record #2 fails closed
+PASS malformed exposed fiscal record #3 fails closed
+PASS malformed exposed fiscal record #4 fails closed
+PASS malformed exposed fiscal record #5 fails closed
+PASS malformed exposed fiscal record #6 fails closed
+PASS invalid or foreign fiscal record owner #0 fails closed
+PASS invalid or foreign fiscal record owner #1 fails closed
+PASS invalid or foreign fiscal record owner #2 fails closed
+PASS invalid or foreign fiscal record owner #3 fails closed
+PASS invalid or foreign fiscal record owner #4 fails closed
+PASS invalid or foreign fiscal record owner #5 fails closed
+PASS invalid or foreign fiscal record owner #6 fails closed
+PASS invalid or foreign fiscal record owner #7 fails closed
+PASS invalid or foreign fiscal record owner #8 fails closed
+PASS missing fiscal record owner fails closed
+PASS unexposed or empty invoice lines #0 stay empty without a count claim
+PASS unexposed or empty invoice lines #1 stay empty without a count claim
+PASS unexposed or empty invoice lines #2 stay empty without a count claim
+PASS malformed invoice lines collection #0 fails closed
+PASS malformed invoice lines collection #1 fails closed
+PASS malformed invoice lines collection #2 fails closed
+PASS malformed invoice lines collection #3 fails closed
+PASS malformed invoice lines collection #4 fails closed
+PASS malformed invoice lines collection #5 fails closed
+PASS malformed invoice lines collection #6 fails closed
+PASS malformed invoice line row #0 fails closed
+PASS malformed invoice line row #1 fails closed
+PASS malformed invoice line row #2 fails closed
+PASS malformed invoice line row #3 fails closed
+PASS malformed invoice line row #4 fails closed
+PASS malformed invoice line row #5 fails closed
+PASS invalid or foreign line owner #0 fails closed
+PASS invalid or foreign line owner #1 fails closed
+PASS invalid or foreign line owner #2 fails closed
+PASS invalid or foreign line owner #3 fails closed
+PASS invalid or foreign line owner #4 fails closed
+PASS invalid or foreign line owner #5 fails closed
+PASS invalid or foreign line owner #6 fails closed
+PASS invalid or foreign line owner #7 fails closed
+PASS invalid or foreign line owner #8 fails closed
+PASS missing line owner fails closed
+PASS a foreign second line invalidates the entire response rather than being silently omitted
+PASS line order and duplicates survive ownership validation with exact decimal strings
+PASS optional line values may remain unknown without dropping the authorized row
+PASS explicit execution evidence flag true stays explicit
+PASS explicit execution evidence flag false stays explicit
+PASS missing execution status is unknown, not a negative execution claim
+PASS nonboolean execution flag #0 stays unknown
+PASS nonboolean execution flag #1 stays unknown
+PASS nonboolean execution flag #2 stays unknown
+PASS nonboolean execution flag #3 stays unknown
+PASS nonboolean execution flag #4 stays unknown
+PASS nonboolean execution flag #5 stays unknown
+PASS nonboolean execution flag #6 stays unknown
+PASS execution object and stored approval do not invent execution status or enable fiscal actions
+PASS canonical MINIMAL policy preserves permitted collection and AEAT metadata without restoring hidden detail
+Invoice treatment status: 82 PASS / 0 FAIL; pure adapter, no DB or HTTP
+
+SUITE intranet/tests/invoice-fiscal-case.test.cjs
+STATUS PASS
+PASS absent workflow bootstrap preserves read-only behavior despite forged read capabilities
+PASS valid bootstrap enables a case request; missing facts and justification never reach transport
+PASS request freezes exact strings and canonical modes; proposal amounts render safely without private server fields
+PASS confirmation is explicit and single; lost ACK locks edits and recovers the same case by status without a second execution
+PASS page recovery retains only case/invoice identifiers and reads the durable result without replaying a mutation
+PASS editing facts invalidates the proposal, explicit confirmation and functional request identity
+PASS retry after a lost proposal response reuses the exact same functional request and review-only details
+PASS policy/source conflict invalidates permission; a server review result remains non-executable even after user acknowledgment
+PASS recipient correction submits billing only and leaves amount/type/mode derivation to the canonical server
+PASS ordinary and subsanation requests carry operation/summary evidence without arbitrary invoice or AEAT payloads
+PASS changing the invoice aborts and discards a stale proposal response instead of enabling an action for another invoice
+PASS legal-only draft participates in the native discard guard and survives a rejected discard
+PASS explicit renewal of an expired unexecuted case preserves facts and uses a fresh functional UUID only on the next request
+PASS confirmed, started, uncertain and completed cases retain their recovery identity and never expose proposal renewal
+PASS 14 workflow browser groups
+
+SUITE intranet/tests/invoice-treatment-review.test.cjs
+STATUS PASS
+PASS identifier validation rejects malformed, nil, unsupported version/variant and non-scalar values
+PASS visible-number normalization preserves zero padding, separators and Unicode with strict character/control validation
+PASS invalid lookup sends no HTTP and shows no stale detail
+PASS fixed POST lookup sends only UUID with required AJAX header and renders hostile values as text
+PASS proposal and confirmation stay blocked; economics separate and query link bound to invoice
+PASS facts remain transient without network, storage, or URL changes
+PASS declining clear preserves the unsent draft and invoice
+PASS declining new lookup preserves draft and sends no new request
+PASS accepted invoice change discards facts instead of submitting them
+PASS draft cancellation confirms discard without altering invoice or requesting mutation
+PASS authorization failure clears previous invoice and does not echo backend details
+PASS wrong-invoice server response is rejected before display
+PASS recorded execution displayed only as history; capability booleans cannot enable fiscal actions
+PASS accepted clear removes invoice and draft
+PASS unknown total is explicitly unavailable; zero total remains visible without phantom currency
+PASS new lookup aborts old request and ignores a late old success even if transport ignores abort
+PASS clear immediately removes previous data and late completion cannot restore it
+PASS real number selector defaults to visible number and sends only normalized exact text, preserving padding
+PASS ambiguous duplicate number fails closed with generic review message and no stale detail
+PASS valid invoice UUID with mismatched visible number is rejected
+PASS number lookup cannot disclose a response without a valid returned invoice UUID
+PASS declining mode change restores previous selector, label and name while preserving invoice and draft
+PASS accepted mode change discards draft and old criteria without submitting facts
+PASS explicit UUID selector retains the strict UUID-only request contract
+PASS changing mode aborts lookup and rejects late old number response; fresh UUID lookup stays isolated
+PASS relation graph displays exact references and inherited origin safely in an accessible table without academic inference
+PASS repeated movement allocations preserve zero and negative decimals without totals, deduplication, private fields or new actions
+PASS empty authorized projections do not assert that relations or economic movements do not exist
+PASS missing, redacted and malformed context stays unavailable instead of becoming invented rows or balances
+PASS clearing a review removes both context sections without persisting them
+PASS a failed replacement lookup removes the previous invoice context and hides raw failure data
+PASS criterion change preserves context when discard is declined and removes it when confirmed
+PASS a late response cannot restore origin or movement context after review clear
+PASS fiscal family renders both endpoints, multi-hop and sibling rows safely with accessible markup and current-invoice markers
+PASS declining a linked-invoice read preserves number mode, input, family and unsent draft without HTTP
+PASS accepted linked-invoice read asks once, switches to UUID and sends no facts or fiscal action
+PASS original and sibling navigation uses each endpoint UUID rather than assuming every edge touches the current invoice
+PASS linked invoice access denial clears the previous family and does not leak raw details or reuse related-invoice access
+PASS missing, minimal or malformed family data creates no inferred absence, unsafe target or fiscal authority
+PASS a stale linked-invoice response cannot overwrite a fresh authorized read even if transport ignores abort
+40 PASS / 0 FAIL; real Chromium DOM with synthetic HTTP only
+
+SUITE intranet/tests/invoice-treatment-documents.test.cjs
+STATUS PASS
+PASS document rows preserve duplicates and hostile text; only READY/ARCHIVED PDF has a read control, without prefetch
+PASS redacted, absent, malformed or foreign document metadata never creates a download target or inferred absence
+PASS PDF download uses fixed POST, ID alone and a deterministic attachment name; draft, history and storage stay unchanged
+PASS revoked document permission produces a local status, no download or leaked backend error, and preserves the draft
+PASS authentication, missing document, integrity and service failures use fixed messages and never publish files
+PASS success status with HTML, JSON, XML, PNG or generic binary MIME cannot masquerade as a PDF
+PASS an empty PDF body cannot be delivered
+PASS double click is serialized, clear aborts delivery, and detached or stale buttons cannot start a download
+PASS invoice changes cancel pending response bodies and suppress a late download even when transport ignores abort
+PASS a late denied response after clear cannot recreate document status or alter the fresh invoice state
+PASS invalid or oversized declared lengths fail before body read, and an oversized body without a length cannot be delivered
+PASS successful attachment URLs are temporary and revoked after delivery
+PASS query and return links each use one native unload warning; declining preserves the draft and accepting navigates
+PASS unload warnings are installed only for an actual unsent draft and removed on discard
+14 PASS / 0 FAIL; real Chromium, synthetic HTTP only
+
+SUITE intranet/tests/invoice-treatment-status.test.cjs
+STATUS PASS
+PASS invoice, payment and two AEAT states remain distinct; a declared divergence does not enable fiscal actions
+PASS only the strict canonical true flag displays divergence; neither unequal nor equal strings recalculate it
+PASS MINIMAL authorized payment and invoice AEAT metadata stay visible while redacted record details stay unknown
+PASS missing record availability never exposes its fields and no state axis substitutes for another
+PASS recorded state and fiscal metadata are text-only, accessible and limited to displayed fields
+PASS an explicit recorded execution is shown as the latest exposed classification, never a complete history or new proposal
+PASS explicit false describes the current query result and does not expose a contradictory execution object
+PASS missing or nonboolean execution remains unknown instead of false, with no inferred execution from object fields
+PASS PDF, rectification family, confirmed refund and paid status cannot infer execution, proposal or approval
+PASS a denied new query removes previous states, divergence and fiscal details without leaking backend text
+PASS a late response cannot restore a former invoice divergence or fiscal record after a newer query
+11 PASS / 0 FAIL; real Chromium DOM, synthetic HTTP only
+
+SUITE intranet/tests/test-invoice-fiscal-case-http.py
+STATUS PASS
+76 PASS / 0 FAIL; real page/proxy/origin/CSRF/fixed HMAC transport; fixture session/policy/SIF domain, no DB
+
+SUITE intranet/tests/test-invoice-treatment-review-http.py
+STATUS PASS
+PASS real Chromium + PHP page/proxy/gate/document download composition; fixture session and upstream
+65 PASS / 0 FAIL; real HTTP, real read gate; fixture identity/SIF, no DB or fiscal mutation

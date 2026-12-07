@@ -1,0 +1,117 @@
+{
+  "uc": "UC-016",
+  "date": "2026-10-17",
+  "phase": "post-merge-candidate UUID-bound browser return and HMAC status read; no merge or deployment",
+  "candidate_pr": 1099,
+  "prior_candidate_head": "eb778d4309c23fc856fc11ddff6bcad2d388cbfd",
+  "comparison_main": "894048e330ef52a3c5ddf67d2ec327b930ec3685",
+  "implementation": {
+    "identity": [
+      "GRUP session binds DS_ORDER, IDPAG, SOURCE_ID and immutable UUID_INTENT",
+      "same order with different UUID or balance fails closed 409",
+      "old session lacking UUID denied (410)",
+      "read-only PAY HMAC request includes UUID",
+      "SIF status compares DB UUID against supplied UUID before notification/CHARGE reads"
+    ],
+    "privacy": [
+      "4 KiB body size bound enforced before SIF DB/config bootstrap",
+      "public response maps errors without exception messages/secret/DSN disclosure",
+      "two-field signed internal SIF callers remain supported during transition"
+    ],
+    "changed_file_blobs": {
+      "web/inc/PayGroupReturnContext.php": "f97f12cbc8aedf59ced3b975cd1aca8a7aee74f1",
+      "web/inc/GroupBillingScopeReader.php": "4e8b6ed948bf3d81b4f55d1540a992604ec5fc34",
+      "web/inc/PayGroupStatusClient.php": "abba14961db088467644949a3995d972edf23845",
+      "sif/src/Service/RedsysGroupPaymentStatusService.php": "eaeef435d00caebf432ce66a3f5b6587f1acc147",
+      "sif/public/api/redsys/group-status.php": "948abfb00fd6c8053bc8a44b92646ab13f581af3"
+    }
+  },
+  "executed_offline_php_8_4_24": [
+    {
+      "suite": "PAY group session identity and replay with synthetic origin dependency",
+      "checks": 21,
+      "result": "PASS",
+      "exact_source": [
+        "web/inc/PayGroupReturnContext.php",
+        "web/inc/RedsysExactMoney.php",
+        "web/inc/RedsysGroupIntentSourceIdGuard.php"
+      ],
+      "stubs": [
+        "PrismaPayUrls"
+      ]
+    },
+    {
+      "suite": "Signed PAY GroupStatusClient with injected transport",
+      "checks": 11,
+      "result": "PASS",
+      "exact_source": [
+        "web/inc/PayGroupStatusClient.php"
+      ],
+      "stubs": [
+        "PrismaPayUrls",
+        "HMAC transport response"
+      ]
+    },
+    {
+      "suite": "SIF group status UUID identity with fake PDO and no notification",
+      "checks": 9,
+      "result": "PASS",
+      "exact_source": [
+        "sif/src/Service/RedsysGroupPaymentStatusService.php",
+        "sif/tests/run-uc016-group-status-intent-uuid-no-db.php"
+      ],
+      "stubs": [
+        "PDO repository collaborators",
+        "RedsysGroupPaymentStatusPolicy"
+      ]
+    },
+    {
+      "suite": "Real PHP group-status endpoint over 127.0.0.1 with stubbed authentication, DB and status",
+      "checks": 43,
+      "result": "PASS",
+      "exact_source": [
+        "sif/public/api/redsys/group-status.php",
+        "sif/src/autoload.php",
+        "sif/src/Http/JsonResponse.php"
+      ],
+      "stubs": [
+        "ConnectionFactory",
+        "InternalApiAuthenticator",
+        "RedsysGroupPaymentStatusService",
+        "repositories",
+        "test SIF config"
+      ],
+      "tested": [
+        "405 for GET",
+        "413 for body >4096",
+        "422 invalid JSON, invalid and array UUID",
+        "401/403/404/409/422/503 error mapping",
+        "no secret/DSN/HTML diagnostics reflected",
+        "200 authorized private status"
+      ]
+    }
+  ],
+  "total_executed_assertions": 84,
+  "verification_method": "Local git hash-object of each tested canonical source matched the exact GitHub blob; tests run in isolated working copies with explicitly stated doubles.",
+  "additional_static_checks": {
+    "uuid_status_chain": "12 of 12 string-level checks on published GitHub blobs PASS before final HTTP redaction",
+    "main_overlap_after_baseline": 0,
+    "main_files_changed_since_base": 13
+  },
+  "not_executed": [
+    "GitHub Actions PHP/Node jobs: failure with zero reported steps, no code execution evidence",
+    "New versioned Node loopback runner under sif/tests/run-uc016-group-status-public-errors-no-db.cjs; local HTTP equivalence tested separately with Python client",
+    "Full real PDO repositories + fiscal status policy in same test process",
+    "MySQL 8 including two workers and legacy data verification",
+    "Real Redsys merchant sandbox and bank callback HMAC",
+    "SMTP sink, PDF/QR, AEAT, release --require-complete build",
+    "PRE/PROD flags, migrations, FTP or any deployment"
+  ],
+  "latest_checked_actions": {
+    "run": 39020617019,
+    "job": 117361511861,
+    "platform_result": "FAIL",
+    "steps_reported": 0
+  },
+  "release_status": "UC-016 PARTIAL / DRAFT candidate / NO GO"
+}

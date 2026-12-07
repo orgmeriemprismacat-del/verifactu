@@ -1,0 +1,1247 @@
+{
+  "date": "2026-10-18",
+  "uc": "UC-016",
+  "repository": "orgmeriemprismacat-del/verifactu",
+  "pr": 1099,
+  "action": "rebase_selectiu_sense_merge",
+  "main_base_sha": "2d5d100555bb26e1e9e84a96ce5d5136bb31c919",
+  "previous_pr_head_sha": "f9b88f86fdf5cf9f4c64dc39f324997f5c9b2e90",
+  "previous_pr_tree_sha": "881d0a0aa24db0dea14b27a7ba7b030830aad63b",
+  "backup_branch": "backup/uc016-pr1099-before-main-sync-20261018-f9b88f86",
+  "expected_file_count": 160,
+  "source_stats": {
+    "added": 123,
+    "modified": 37,
+    "deleted": 0
+  },
+  "shared_with_new_main": {
+    "count": 10,
+    "identical_blobs": [
+      "sif/src/Repository/InvoiceBeforePaymentFiscalConfirmationRepository.php",
+      "sif/src/Service/InvoiceBeforePaymentEvidenceSchemaPreflight.php",
+      "sif/src/Service/InvoiceBeforePaymentFiscalConfirmation.php",
+      "sif/src/Service/InvoiceBeforePaymentFiscalConsentGate.php",
+      "sif/src/Service/InvoiceBeforePaymentProvinceInput.php",
+      "sif/src/Service/InvoiceBeforePaymentRecipientInput.php",
+      "sif/src/Service/RedsysGroupInvoiceService.php",
+      "sif/src/Service/RedsysGroupPaymentIntentService.php",
+      "sif/src/Service/RedsysSignedCallbackReviewService.php"
+    ],
+    "manifest_additive": "sif/config/pay-domain-deployment.json"
+  },
+  "manifest": {
+    "main": {
+      "sifFiles": 963,
+      "webFiles": 124,
+      "webRuntimeFiles": 673
+    },
+    "candidate": {
+      "sifFiles": 968,
+      "webFiles": 124,
+      "webRuntimeFiles": 674
+    },
+    "only_candidate": {
+      "sifFiles": [
+        "public/api/redsys/pack-status.php",
+        "src/Service/PackReturnFiscalProjectionPolicy.php",
+        "src/Service/PackReturnReceiptStatusPolicy.php",
+        "src/Service/RedsysPackPaymentStatusService.php",
+        "src/Service/GroupReceiptMailPolicy.php"
+      ],
+      "webRuntimeFiles": [
+        "inc/GroupBillingHandoffPolicy.php"
+      ]
+    },
+    "missing_from_candidate": []
+  },
+  "files": [
+    {
+      "path": ".github/workflows/uc015-pack-billing-session-isolation.yml",
+      "blob_sha": "d1675ba237bdbb4bc3fa0247bc5c5a759a344297",
+      "mode": "100644",
+      "change_at_source": "added",
+      "classification": "preservat_branca_pendent_main"
+    },
+    {
+      "path": ".github/workflows/uc015-pack-verified-return.yml",
+      "blob_sha": "76ba10417bdd78bc571d0a3d860c928de85da643",
+      "mode": "100644",
+      "change_at_source": "added",
+      "classification": "preservat_branca_pendent_main"
+    },
+    {
+      "path": ".github/workflows/uc016-consolidation-no-db.yml",
+      "blob_sha": "df6398e548523508c88a425fc5c6b5b517b8dc25",
+      "mode": "100644",
+      "change_at_source": "added",
+      "classification": "preservat_branca_pendent_main"
+    },
+    {
+      "path": ".github/workflows/uc016-group-mail-no-db.yml",
+      "blob_sha": "89ff0a6049d6e1e70082c7df511d07b1180c2b8a",
+      "mode": "100644",
+      "change_at_source": "added",
+      "classification": "preservat_branca_pendent_main"
+    },
+    {
+      "path": ".github/workflows/uc016-group-pay-scope-no-db.yml",
+      "blob_sha": "6eddb6103ce3f957c6cb85c0d2faf2c13a38d7a7",
+      "mode": "100644",
+      "change_at_source": "added",
+      "classification": "preservat_branca_pendent_main"
+    },
+    {
+      "path": ".github/workflows/uc016-group-view-hidden-fields-no-db.yml",
+      "blob_sha": "520552a2343a066778fc4647a94d5feed2407313",
+      "mode": "100644",
+      "change_at_source": "added",
+      "classification": "preservat_branca_pendent_main"
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-015/12-auditoria-consolidacio-guard-entorn-2026-10-14.md",
+      "blob_sha": "8211e912083b912f0c6957c93b059b77da6375ad",
+      "mode": "100644",
+      "change_at_source": "added",
+      "classification": "preservat_branca_pendent_main"
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-015/15-auditoria-consolidacio-sessions-pack-2026-10-16.md",
+      "blob_sha": "2372dfb20d76d9d35ccd199daf9bdef8048e06f9",
+      "mode": "100644",
+      "change_at_source": "added",
+      "classification": "preservat_branca_pendent_main"
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-015/16-retorn-pack-readonly-sif-2026-10-16.md",
+      "blob_sha": "fa74add24535b728991a3912628184a6a8faeece",
+      "mode": "100644",
+      "change_at_source": "added",
+      "classification": "preservat_branca_pendent_main"
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-015/17-uc128-csrf-before-recovery-and-payer-2026-10-17.md",
+      "blob_sha": "e4bb07c2f8b510c9fbbf106d2f7ebd140477bb2d",
+      "mode": "100644",
+      "change_at_source": "added",
+      "classification": "preservat_branca_pendent_main"
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-015/18-retorn-pack-intent-pending-utc-2026-10-17.md",
+      "blob_sha": "ea63e39ba159953210d6d72aff206aa0f268d141",
+      "mode": "100644",
+      "change_at_source": "added",
+      "classification": "preservat_branca_pendent_main"
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-015/19-retorn-pack-custodia-signada-2026-10-17.md",
+      "blob_sha": "502b218206b47d5dd18e7cef934d54f7eb6b8ea2",
+      "mode": "100644",
+      "change_at_source": "added",
+      "classification": "preservat_branca_pendent_main"
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-015/20-retorn-pack-contracte-origen-redsys-2026-10-17.md",
+      "blob_sha": "7966a02ae3b11ad64a878890f5a13d2be68a9c69",
+      "mode": "100644",
+      "change_at_source": "added",
+      "classification": "preservat_branca_pendent_main"
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-015/21-retorn-pack-procedencia-lots-fons-2026-10-17.md",
+      "blob_sha": "20e787072a5631afeebe5b2df41abdd297f92e6f",
+      "mode": "100644",
+      "change_at_source": "added",
+      "classification": "preservat_branca_pendent_main"
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-015/22-uc087-guard-xml-pagador-pack-2026-10-17.md",
+      "blob_sha": "49698bb22af995e6cd1f65ccc9f03abcb9fc6643",
+      "mode": "100644",
+      "change_at_source": "added",
+      "classification": "preservat_branca_pendent_main"
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-015/23-retorn-pack-coherencia-pagador-propietari-2026-10-17.md",
+      "blob_sha": "1f357e00ed355ffdd50d767eb146ebd716db78d5",
+      "mode": "100644",
+      "change_at_source": "added",
+      "classification": "preservat_branca_pendent_main"
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-015/24-retorn-pack-pagador-declarat-congelat-2026-10-17.md",
+      "blob_sha": "e7370f5b74cf815f85311993488dd0c3a7aedf29",
+      "mode": "100644",
+      "change_at_source": "added",
+      "classification": "preservat_branca_pendent_main"
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-015/25-reauditoria-junta-canonica-2026-10-17.md",
+      "blob_sha": "85a0488bcded0ce7a7d70507e5c90b98be9270b1",
+      "mode": "100644",
+      "change_at_source": "added",
+      "classification": "preservat_branca_pendent_main"
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-015/26-retorn-pack-projeccio-fiscal-worker-2026-10-17.md",
+      "blob_sha": "e64c901cc5d44f113869b5381e1fede2dd9def27",
+      "mode": "100644",
+      "change_at_source": "added",
+      "classification": "preservat_branca_pendent_main"
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-015/27-sync-selectiva-main-2026-10-17.md",
+      "blob_sha": "84eb473fecb537557f314f0150bd57e9ebbb88c8",
+      "mode": "100644",
+      "change_at_source": "added",
+      "classification": "preservat_branca_pendent_main"
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-015/28-retorn-pack-num-visible-sif-2026-10-17.md",
+      "blob_sha": "bd8d3a06f73962c87444504e5abff4b80b3e9593",
+      "mode": "100644",
+      "change_at_source": "added",
+      "classification": "preservat_branca_pendent_main"
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-015/29-endpoint-pack-status-ingress-2026-10-17.md",
+      "blob_sha": "82d82b4d17561a4ad138bb4004237326233a35b1",
+      "mode": "100644",
+      "change_at_source": "added",
+      "classification": "preservat_branca_pendent_main"
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-015/30-errors-publics-status-pack-2026-10-17.md",
+      "blob_sha": "7c76b98366da55105db81c513aa3b29106efb73c",
+      "mode": "100644",
+      "change_at_source": "added",
+      "classification": "preservat_branca_pendent_main"
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-015/31-coherencia-resultat-terminal-worker-fiscal-2026-10-17.md",
+      "blob_sha": "8eb3975ecb2e07639318f4d6b5b4ab3ef7ab896d",
+      "mode": "100644",
+      "change_at_source": "added",
+      "classification": "preservat_branca_pendent_main"
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-015/32-admissio-pay-pre-intent-i-identitat-pack-2026-10-17.md",
+      "blob_sha": "19ea9d5b50f6c1b6bd6030fca1f20d15ff5d7447",
+      "mode": "100644",
+      "change_at_source": "added",
+      "classification": "preservat_branca_pendent_main"
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-015/33-pack-snapshot-cardinalitat-i-batch-rid-rh1-2026-10-17.md",
+      "blob_sha": "93810de7fa128db62ac3684e4e055f9481879f0f",
+      "mode": "100644",
+      "change_at_source": "added",
+      "classification": "preservat_branca_pendent_main"
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-015/34-uc128-pagador-longitud-unicode-2026-10-17.md",
+      "blob_sha": "f1a123c571245b1ce954f884c23fc94db8d82ceb",
+      "mode": "100644",
+      "change_at_source": "added",
+      "classification": "preservat_branca_pendent_main"
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-015/35-consolidacio-selectiva-codi-pack-grup-main-2026-10-17.md",
+      "blob_sha": "d5e84a137308f32ece333299c43d03eaccb448a2",
+      "mode": "100644",
+      "change_at_source": "added",
+      "classification": "preservat_branca_pendent_main"
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-015/README.md",
+      "blob_sha": "20712c7c88e4bc10245fff80bb6b5c0b53056d1b",
+      "mode": "100644",
+      "change_at_source": "modified",
+      "classification": "preservat_branca_pendent_main"
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-015/evidencies/2026-10-14-pack-checkout-environment.json",
+      "blob_sha": "754d597e00ead6c53b04e1353ae3a8c70ceb48f9",
+      "mode": "100644",
+      "change_at_source": "added",
+      "classification": "preservat_branca_pendent_main"
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-016/20-reauditoria-consumer-grup-main-2026-10-17.md",
+      "blob_sha": "c660636246dd56189c594b44393ff8977caef133",
+      "mode": "100644",
+      "change_at_source": "added",
+      "classification": "preservat_branca_pendent_main"
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-016/21-reauditoria-main-i-regressio-monetaria-2026-10-17.md",
+      "blob_sha": "6cc657fd4409fa2ad628e6c07212d399901cbd06",
+      "mode": "100644",
+      "change_at_source": "added",
+      "classification": "preservat_branca_pendent_main"
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-016/22-reauditoria-main-html-grup-2026-10-17.md",
+      "blob_sha": "a06c01684bc381dec3796269bf2786a36aee8ce3",
+      "mode": "100644",
+      "change_at_source": "added",
+      "classification": "preservat_branca_pendent_main"
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-016/23-consolidacio-selectiva-main-2026-10-17.md",
+      "blob_sha": "be39259a3dc6b88937ae3767ade387f8b0174f90",
+      "mode": "100644",
+      "change_at_source": "added",
+      "classification": "preservat_branca_pendent_main"
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-016/24-reauditoria-main-release-view-2026-10-18.md",
+      "blob_sha": "9e2ecae533292587bb0d57b6eeff133793566527",
+      "mode": "100644",
+      "change_at_source": "added",
+      "classification": "preservat_branca_pendent_main"
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-016/25-reconciliacio-manifest-main-2026-10-18.md",
+      "blob_sha": "2d7acfcf3bb71156cb48198d0648668a6b17d176",
+      "mode": "100644",
+      "change_at_source": "added",
+      "classification": "preservat_branca_pendent_main"
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-016/README.md",
+      "blob_sha": "f134f39c1f91ee366e3758cb93c57282028e4725",
+      "mode": "100644",
+      "change_at_source": "added",
+      "classification": "preservat_branca_pendent_main"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-015/2026-10-16-pack-return-offline.json",
+      "blob_sha": "5c4307887f2209ae99505b8e870c9ce00742603f",
+      "mode": "100644",
+      "change_at_source": "added",
+      "classification": "preservat_branca_pendent_main"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-015/2026-10-17-consolidacio-offline.json",
+      "blob_sha": "576b60f1304f51c23fcdf4d79283e79a9c52b48e",
+      "mode": "100644",
+      "change_at_source": "added",
+      "classification": "preservat_branca_pendent_main"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-015/2026-10-17-pack-allocation-type-guard-native.json",
+      "blob_sha": "8453f09f95cd597bb6c67fcbe3b7ca07c465c0d4",
+      "mode": "100644",
+      "change_at_source": "added",
+      "classification": "preservat_branca_pendent_main"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-015/2026-10-17-pack-browser-stale-result-no-db.json",
+      "blob_sha": "8a13bfd6e843cfaa2ef8763732e32e9fb07c2489",
+      "mode": "100644",
+      "change_at_source": "added",
+      "classification": "preservat_branca_pendent_main"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-015/2026-10-17-pack-frozen-declared-payer-no-db.json",
+      "blob_sha": "22751632af33ff3c6b8f873a4eb8fc39bddb5cac",
+      "mode": "100644",
+      "change_at_source": "added",
+      "classification": "preservat_branca_pendent_main"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-015/2026-10-17-pack-frozen-members-no-db.json",
+      "blob_sha": "e7ea060c1c51169bf1395538c78b24199d5ad341",
+      "mode": "100644",
+      "change_at_source": "added",
+      "classification": "preservat_branca_pendent_main"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-015/2026-10-17-pack-fund-provenance-no-db.json",
+      "blob_sha": "076de5b6de5302d1d8231034db149f19b51f56c1",
+      "mode": "100644",
+      "change_at_source": "added",
+      "classification": "preservat_branca_pendent_main"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-015/2026-10-17-pack-group-code-reconciliation-git-tree.json",
+      "blob_sha": "3be40f82d3b6142ca282dd934c02cf120624638b",
+      "mode": "100644",
+      "change_at_source": "added",
+      "classification": "preservat_branca_pendent_main"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-015/2026-10-17-pack-immutable-visible-f1-no-db.json",
+      "blob_sha": "dd2184da6f886d8ae9c6344aac24c716b51cdb91",
+      "mode": "100644",
+      "change_at_source": "added",
+      "classification": "preservat_branca_pendent_main"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-015/2026-10-17-pack-metadata-rid-rh1-isolated-native.json",
+      "blob_sha": "cedbaa8904a3ff9e8cd72d71853c39a20ab0fc32",
+      "mode": "100644",
+      "change_at_source": "added",
+      "classification": "preservat_branca_pendent_main"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-015/2026-10-17-pack-owner-evidence-no-db.json",
+      "blob_sha": "4bdc0d3cdfc68d7ba74689f1a87a071b0e915c9c",
+      "mode": "100644",
+      "change_at_source": "added",
+      "classification": "preservat_branca_pendent_main"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-015/2026-10-17-pack-pay-preintent-origin-static.json",
+      "blob_sha": "812be61c1b631e655f100aa63afe0953a5b81209",
+      "mode": "100644",
+      "change_at_source": "added",
+      "classification": "preservat_branca_pendent_main"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-015/2026-10-17-pack-pending-utc-no-db.json",
+      "blob_sha": "73ba68690543ee351d42fb175b1da24be2d477c2",
+      "mode": "100644",
+      "change_at_source": "added",
+      "classification": "preservat_branca_pendent_main"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-015/2026-10-17-pack-redsys-charge-origin-no-db.json",
+      "blob_sha": "7312ad8ec07981cf02456b6538376d81e7aea84c",
+      "mode": "100644",
+      "change_at_source": "added",
+      "classification": "preservat_branca_pendent_main"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-015/2026-10-17-pack-signed-custody-no-db.json",
+      "blob_sha": "d8ff8befbf49c1c3e66ab2db67f6349a62d90d9f",
+      "mode": "100644",
+      "change_at_source": "added",
+      "classification": "preservat_branca_pendent_main"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-015/2026-10-17-pack-status-ingress-http.json",
+      "blob_sha": "2114c46e48f24b20e65ddc29342fbab4f20bac88",
+      "mode": "100644",
+      "change_at_source": "added",
+      "classification": "preservat_branca_pendent_main"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-015/2026-10-17-pack-status-public-errors-no-db.json",
+      "blob_sha": "2f41a7b44a8bdeacf4e09a32e5444cc305d0088f",
+      "mode": "100644",
+      "change_at_source": "added",
+      "classification": "preservat_branca_pendent_main"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-015/2026-10-17-pack-terminal-ledger-no-db.json",
+      "blob_sha": "1c1c6760e95c33c0b860cd83fd85215d6882b2e3",
+      "mode": "100644",
+      "change_at_source": "added",
+      "classification": "preservat_branca_pendent_main"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-015/2026-10-17-pack-worker-fiscal-projection-no-db.json",
+      "blob_sha": "d7a6775bc9b1d89c3446325a5817164e137dec87",
+      "mode": "100644",
+      "change_at_source": "added",
+      "classification": "preservat_branca_pendent_main"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-015/2026-10-17-pack-worker-terminal-scalar-no-db.json",
+      "blob_sha": "e3b92898c595ede0c339bb3962a81e1ff05edbf0",
+      "mode": "100644",
+      "change_at_source": "added",
+      "classification": "preservat_branca_pendent_main"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-015/2026-10-17-uc128-pack-auth-order-static.json",
+      "blob_sha": "a296c5ad03f52eb1efe919908b31d8e6b519ba25",
+      "mode": "100644",
+      "change_at_source": "added",
+      "classification": "preservat_branca_pendent_main"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-016/2026-10-17-consolidacio-selectiva-static.json",
+      "blob_sha": "76676533b5ea39669a21db8d22aa80978cdc5bbe",
+      "mode": "100644",
+      "change_at_source": "added",
+      "classification": "preservat_branca_pendent_main"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-016/2026-10-17-preview-pack-marker-source-exact-v2.json",
+      "blob_sha": "3c0572f8a3017e0a27353b4da0980d336084d14d",
+      "mode": "100644",
+      "change_at_source": "added",
+      "classification": "preservat_branca_pendent_main"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-016/2026-10-17-preview-pack-marker-source-exact.json",
+      "blob_sha": "784dc91b281b0484cf9570ddf025d2819064e159",
+      "mode": "100644",
+      "change_at_source": "added",
+      "classification": "preservat_branca_pendent_main"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-016/2026-10-17-retorn-uuid-http-local.json",
+      "blob_sha": "67bc6290d0e44d6bf137c328eea47a344eb03608",
+      "mode": "100644",
+      "change_at_source": "added",
+      "classification": "preservat_branca_pendent_main"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/uc016-group-ledger-guard-2026-10-17/resultats.json",
+      "blob_sha": "5d11c69b626ee37395db10039f4ccf54cf9365c0",
+      "mode": "100644",
+      "change_at_source": "added",
+      "classification": "preservat_branca_pendent_main"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/uc016-group-view-2026-10-17-local.json",
+      "blob_sha": "2b0666a5904225750be2a080a9e6c5404f63ef76",
+      "mode": "100644",
+      "change_at_source": "added",
+      "classification": "preservat_branca_pendent_main"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/uc016-group-view-methods-templates-2026-10-17-v2.json",
+      "blob_sha": "fadb52dfac5b7d667cbcc78ed2ed2ffaef6dc15b",
+      "mode": "100644",
+      "change_at_source": "added",
+      "classification": "preservat_branca_pendent_main"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/uc016-group-view-methods-templates-2026-10-17-v3.json",
+      "blob_sha": "d13bffcca9c398b1b7e43f3d60de659183de51e2",
+      "mode": "100644",
+      "change_at_source": "added",
+      "classification": "preservat_branca_pendent_main"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/uc016-group-view-methods-templates-2026-10-17.json",
+      "blob_sha": "b507375b1bb3d6c5388c07399ea64f6cdae51e47",
+      "mode": "100644",
+      "change_at_source": "added",
+      "classification": "preservat_branca_pendent_main"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/uc016-pay-scope-2026-10-17/resultats.json",
+      "blob_sha": "5179539714bb3aa28bbf1949d1417e4b3f5f02ba",
+      "mode": "100644",
+      "change_at_source": "added",
+      "classification": "preservat_branca_pendent_main"
+    },
+    {
+      "path": "sif/config/pay-domain-deployment.json",
+      "blob_sha": "4b90d887ce5fde5dbf903611a9eb254042d78e45",
+      "mode": "100644",
+      "change_at_source": "modified",
+      "classification": "adaptat_union_additiva"
+    },
+    {
+      "path": "sif/config/pay-web-dependencies.json",
+      "blob_sha": "cb142a6df5cc75445e17c2e896f8c9aa84b3d002",
+      "mode": "100644",
+      "change_at_source": "modified",
+      "classification": "preservat_branca_pendent_main"
+    },
+    {
+      "path": "sif/config/pay-web-dependencies.php",
+      "blob_sha": "5ef0ec4d077c70f25cdc7c360f04e093acea3a8c",
+      "mode": "100644",
+      "change_at_source": "modified",
+      "classification": "preservat_branca_pendent_main"
+    },
+    {
+      "path": "sif/config/pay-web-routes.php",
+      "blob_sha": "efb04cb8c9a31c26b70a0affe93f544896155af7",
+      "mode": "100644",
+      "change_at_source": "modified",
+      "classification": "preservat_branca_pendent_main"
+    },
+    {
+      "path": "sif/public/api/redsys/group-status.php",
+      "blob_sha": "34326a2a5428548b21b4fd69af5bce9b8e5493e3",
+      "mode": "100644",
+      "change_at_source": "modified",
+      "classification": "preservat_branca_pendent_main"
+    },
+    {
+      "path": "sif/public/api/redsys/pack-status.php",
+      "blob_sha": "bd6fe80138354a5bf1cf67a104b12d47fb325236",
+      "mode": "100644",
+      "change_at_source": "added",
+      "classification": "preservat_branca_pendent_main"
+    },
+    {
+      "path": "sif/scripts/build-pay-dev-overlay.cjs",
+      "blob_sha": "3a1e3600a1255e8c15e098b45fd418e90372f3d2",
+      "mode": "100644",
+      "change_at_source": "modified",
+      "classification": "preservat_branca_pendent_main"
+    },
+    {
+      "path": "sif/scripts/check-uc015-pack-release.cjs",
+      "blob_sha": "5bf0f7df28152aed06e7594287be5ead3f248e7a",
+      "mode": "100644",
+      "change_at_source": "added",
+      "classification": "preservat_branca_pendent_main"
+    },
+    {
+      "path": "sif/src/Http/PayBrowserPrivacy.php",
+      "blob_sha": "a418cc05651a1211552f38556a8bd52026f6c3fa",
+      "mode": "100644",
+      "change_at_source": "modified",
+      "classification": "preservat_branca_pendent_main"
+    },
+    {
+      "path": "sif/src/Repository/InvoiceBeforePaymentFiscalConfirmationRepository.php",
+      "blob_sha": "a9ec5a15c73132ce6278ec5548192f48fee67658",
+      "mode": "100644",
+      "change_at_source": "added",
+      "classification": "ja_integrat_main_blob_identic"
+    },
+    {
+      "path": "sif/src/Service/GroupBillingConfirmationPolicy.php",
+      "blob_sha": "aed42eff8943f08a766d3824ec092414d611142e",
+      "mode": "100644",
+      "change_at_source": "modified",
+      "classification": "preservat_branca_pendent_main"
+    },
+    {
+      "path": "sif/src/Service/GroupReceiptMailPolicy.php",
+      "blob_sha": "4aee196c70728b3952a45e67ae83afeccdebe0b2",
+      "mode": "100644",
+      "change_at_source": "added",
+      "classification": "preservat_branca_pendent_main"
+    },
+    {
+      "path": "sif/src/Service/InvoiceBeforePaymentEvidenceSchemaPreflight.php",
+      "blob_sha": "26c051dc0e8676f304b2729f819cbe3313489050",
+      "mode": "100644",
+      "change_at_source": "added",
+      "classification": "ja_integrat_main_blob_identic"
+    },
+    {
+      "path": "sif/src/Service/InvoiceBeforePaymentFiscalConfirmation.php",
+      "blob_sha": "fccfa294df1a73667da7873f5b6bebe1958afe4a",
+      "mode": "100644",
+      "change_at_source": "added",
+      "classification": "ja_integrat_main_blob_identic"
+    },
+    {
+      "path": "sif/src/Service/InvoiceBeforePaymentFiscalConsentGate.php",
+      "blob_sha": "34931684362d06c39f271065af90eb626f49f66d",
+      "mode": "100644",
+      "change_at_source": "added",
+      "classification": "ja_integrat_main_blob_identic"
+    },
+    {
+      "path": "sif/src/Service/InvoiceBeforePaymentProvinceInput.php",
+      "blob_sha": "9980a7dd7e15931ae999e6cad2f5d572d5611483",
+      "mode": "100644",
+      "change_at_source": "added",
+      "classification": "ja_integrat_main_blob_identic"
+    },
+    {
+      "path": "sif/src/Service/InvoiceBeforePaymentRecipientInput.php",
+      "blob_sha": "e0b099062de927610ecf9712731f6d4d2661aa0c",
+      "mode": "100644",
+      "change_at_source": "added",
+      "classification": "ja_integrat_main_blob_identic"
+    },
+    {
+      "path": "sif/src/Service/NotificationMailComposer.php",
+      "blob_sha": "f70b60915bf86fadad55d50eb6c55b0c5ff739db",
+      "mode": "100644",
+      "change_at_source": "modified",
+      "classification": "preservat_branca_pendent_main"
+    },
+    {
+      "path": "sif/src/Service/PackBillingConfirmationPolicy.php",
+      "blob_sha": "5f8c9e987cb71ce02df832152e98d33d439772dc",
+      "mode": "100644",
+      "change_at_source": "modified",
+      "classification": "preservat_branca_pendent_main"
+    },
+    {
+      "path": "sif/src/Service/PackReturnFiscalProjectionPolicy.php",
+      "blob_sha": "6af182f937298d57a0655eb4fd9960b10ccccecf",
+      "mode": "100644",
+      "change_at_source": "added",
+      "classification": "preservat_branca_pendent_main"
+    },
+    {
+      "path": "sif/src/Service/PackReturnReceiptStatusPolicy.php",
+      "blob_sha": "a830392fea3c7add498f550e0f5721a38b5d955a",
+      "mode": "100644",
+      "change_at_source": "added",
+      "classification": "preservat_branca_pendent_main"
+    },
+    {
+      "path": "sif/src/Service/RedsysGroupInvoiceService.php",
+      "blob_sha": "e5c82e953be81f22c0935b49037e2d7d4bf6e5e7",
+      "mode": "100644",
+      "change_at_source": "modified",
+      "classification": "ja_integrat_main_blob_identic"
+    },
+    {
+      "path": "sif/src/Service/RedsysGroupPaymentIntentService.php",
+      "blob_sha": "b763365cd0ca8178dc6988b0a43c029d7bc9c5c7",
+      "mode": "100644",
+      "change_at_source": "modified",
+      "classification": "ja_integrat_main_blob_identic"
+    },
+    {
+      "path": "sif/src/Service/RedsysGroupPaymentStatusService.php",
+      "blob_sha": "eaeef435d00caebf432ce66a3f5b6587f1acc147",
+      "mode": "100644",
+      "change_at_source": "modified",
+      "classification": "preservat_branca_pendent_main"
+    },
+    {
+      "path": "sif/src/Service/RedsysPackPaymentStatusService.php",
+      "blob_sha": "32074d5f11b4a4b67664ba96ec36c0c182b51856",
+      "mode": "100644",
+      "change_at_source": "added",
+      "classification": "preservat_branca_pendent_main"
+    },
+    {
+      "path": "sif/src/Service/RedsysSignedCallbackReviewService.php",
+      "blob_sha": "14e98d9f262d1111ee537e4f27583c0ee9e58078",
+      "mode": "100644",
+      "change_at_source": "added",
+      "classification": "ja_integrat_main_blob_identic"
+    },
+    {
+      "path": "sif/tests/Integration/RedsysGroupCheckoutBoundaryTest.php",
+      "blob_sha": "33fd9b3c56294090f937d8cdb6f0ee4100e6201f",
+      "mode": "100644",
+      "change_at_source": "modified",
+      "classification": "preservat_branca_pendent_main"
+    },
+    {
+      "path": "sif/tests/Unit/GroupBillingConfirmationPolicyTest.php",
+      "blob_sha": "bf2c58acf77cc16222327183974b8d9fe8c8d9e4",
+      "mode": "100644",
+      "change_at_source": "modified",
+      "classification": "preservat_branca_pendent_main"
+    },
+    {
+      "path": "sif/tests/Unit/PackBillingConfirmationPolicyTest.php",
+      "blob_sha": "dcac7dacbd83952fa6d1764395355df5ee07fd45",
+      "mode": "100644",
+      "change_at_source": "modified",
+      "classification": "preservat_branca_pendent_main"
+    },
+    {
+      "path": "sif/tests/run-pack-multi-recipient-no-db.php",
+      "blob_sha": "6161c4606a08c5e8d09ce715eb38e2e9f445be67",
+      "mode": "100644",
+      "change_at_source": "modified",
+      "classification": "preservat_branca_pendent_main"
+    },
+    {
+      "path": "sif/tests/run-pay-web-dependencies-parser-test.php",
+      "blob_sha": "fc44d497f5e3e19b568a49c06c7aeedff66139b8",
+      "mode": "100644",
+      "change_at_source": "modified",
+      "classification": "preservat_branca_pendent_main"
+    },
+    {
+      "path": "sif/tests/run-uc015-pack-fiscal-projection-no-db.php",
+      "blob_sha": "a9d2539dd0d973354662ad13e094304a6ccac167",
+      "mode": "100644",
+      "change_at_source": "added",
+      "classification": "preservat_branca_pendent_main"
+    },
+    {
+      "path": "sif/tests/run-uc015-pack-release-no-db.cjs",
+      "blob_sha": "07114eb7c7386b734995aa783912d18e0b55380e",
+      "mode": "100644",
+      "change_at_source": "added",
+      "classification": "preservat_branca_pendent_main"
+    },
+    {
+      "path": "sif/tests/run-uc015-pack-return-no-db.php",
+      "blob_sha": "84b1161befc00e8aefa30ce27eb60778c0857f76",
+      "mode": "100644",
+      "change_at_source": "added",
+      "classification": "preservat_branca_pendent_main"
+    },
+    {
+      "path": "sif/tests/run-uc015-pack-status-ingress-http.cjs",
+      "blob_sha": "b326ff5b3c60fb930ea7c68da5d98cf1e9895958",
+      "mode": "100644",
+      "change_at_source": "added",
+      "classification": "preservat_branca_pendent_main"
+    },
+    {
+      "path": "sif/tests/run-uc015-pack-status-public-errors-no-db.cjs",
+      "blob_sha": "9883b89b469ee1362ff4eaf1f8904719cc471c09",
+      "mode": "100644",
+      "change_at_source": "added",
+      "classification": "preservat_branca_pendent_main"
+    },
+    {
+      "path": "sif/tests/run-uc015-pack-status-service-no-db.php",
+      "blob_sha": "1c5a7e72a3b41d4551b8f2031dc68c57ceca8bce",
+      "mode": "100644",
+      "change_at_source": "added",
+      "classification": "preservat_branca_pendent_main"
+    },
+    {
+      "path": "sif/tests/run-uc015-pack-worker-producer-return-no-db.php",
+      "blob_sha": "0fb697600f10094b2c1829d7d3f7ffd1da1567b4",
+      "mode": "100644",
+      "change_at_source": "added",
+      "classification": "preservat_branca_pendent_main"
+    },
+    {
+      "path": "sif/tests/run-uc015-pay-return-privacy-no-db.php",
+      "blob_sha": "fcac81f11a429d2f7eda3d44baebc3dbee33b1e9",
+      "mode": "100644",
+      "change_at_source": "added",
+      "classification": "preservat_branca_pendent_main"
+    },
+    {
+      "path": "sif/tests/run-uc016-group-callback-exact-money-no-db.php",
+      "blob_sha": "2d56ce07f2e4fdade8214145fe33684b881d4a4a",
+      "mode": "100644",
+      "change_at_source": "added",
+      "classification": "preservat_branca_pendent_main"
+    },
+    {
+      "path": "sif/tests/run-uc016-group-ledger-guard-no-db.php",
+      "blob_sha": "f0c172b597969dcffe495f4ea77f663cd25368c1",
+      "mode": "100644",
+      "change_at_source": "added",
+      "classification": "preservat_branca_pendent_main"
+    },
+    {
+      "path": "sif/tests/run-uc016-group-receipt-consumer-no-db.php",
+      "blob_sha": "70a4ec0eafa8bfa3949d8fe656b41c9156f2e23e",
+      "mode": "100644",
+      "change_at_source": "added",
+      "classification": "preservat_branca_pendent_main"
+    },
+    {
+      "path": "sif/tests/run-uc016-group-status-intent-uuid-no-db.php",
+      "blob_sha": "bfb213e090f4a4dd2d86a1b9b0a9c8dcbf04d6ff",
+      "mode": "100644",
+      "change_at_source": "added",
+      "classification": "preservat_branca_pendent_main"
+    },
+    {
+      "path": "sif/tests/run-uc016-group-status-public-errors-no-db.cjs",
+      "blob_sha": "413217b6eadb1120173325a9c42baba95fef3b99",
+      "mode": "100644",
+      "change_at_source": "added",
+      "classification": "preservat_branca_pendent_main"
+    },
+    {
+      "path": "sif/tests/uc016-main-manifest-union-check.cjs",
+      "blob_sha": "54d2c2b64b023632b62d01a6be18d6515241af97",
+      "mode": "100644",
+      "change_at_source": "added",
+      "classification": "preservat_branca_pendent_main"
+    },
+    {
+      "path": "sif/tests/uc016_shared_consolidation_contract.test.cjs",
+      "blob_sha": "59c3e65212319db73e8f7caa6d6df9b37355196e",
+      "mode": "100644",
+      "change_at_source": "added",
+      "classification": "preservat_branca_pendent_main"
+    },
+    {
+      "path": "web/PagamentGrupAutomatic.php",
+      "blob_sha": "62805015407faf50e3e25160ccb706633efa2c7e",
+      "mode": "100644",
+      "change_at_source": "modified",
+      "classification": "preservat_branca_pendent_main"
+    },
+    {
+      "path": "web/Template.php",
+      "blob_sha": "d01fd373fc3f9054007d59c3a6037a7d8ccbfa32",
+      "mode": "100644",
+      "change_at_source": "modified",
+      "classification": "preservat_branca_pendent_main"
+    },
+    {
+      "path": "web/ajax/consultar_estat_pagament_grup.php",
+      "blob_sha": "c279865488e3e17defc7634c84969f721a3ba42a",
+      "mode": "100644",
+      "change_at_source": "modified",
+      "classification": "preservat_branca_pendent_main"
+    },
+    {
+      "path": "web/ajax/consultar_estat_pagament_pack.php",
+      "blob_sha": "8dd2f1a91fac898cb00a91b25a62b4cae9b49f9e",
+      "mode": "100644",
+      "change_at_source": "added",
+      "classification": "preservat_branca_pendent_main"
+    },
+    {
+      "path": "web/database/diagnostics/UC016_GROUP_CHECKOUT_PREFLIGHT_READ_ONLY.sql",
+      "blob_sha": "4c78b7d66e08a6ae51d5099cd3e1401404fa0f70",
+      "mode": "100644",
+      "change_at_source": "added",
+      "classification": "preservat_branca_pendent_main"
+    },
+    {
+      "path": "web/inc/GroupBillingConfirmation.php",
+      "blob_sha": "5b1cf55c87b7ec47b9ae8f60237700302f09718c",
+      "mode": "100644",
+      "change_at_source": "modified",
+      "classification": "preservat_branca_pendent_main"
+    },
+    {
+      "path": "web/inc/GroupBillingHandoffPolicy.php",
+      "blob_sha": "67970e97fabeb9efe3261de31ac2e01eb22db686",
+      "mode": "100644",
+      "change_at_source": "added",
+      "classification": "preservat_branca_pendent_main"
+    },
+    {
+      "path": "web/inc/GroupBillingScopeReader.php",
+      "blob_sha": "4e8b6ed948bf3d81b4f55d1540a992604ec5fc34",
+      "mode": "100644",
+      "change_at_source": "modified",
+      "classification": "preservat_branca_pendent_main"
+    },
+    {
+      "path": "web/inc/PackBillingConfirmation.php",
+      "blob_sha": "8ca6cceadc070dc4cc89c7279384dc7f156769e1",
+      "mode": "100644",
+      "change_at_source": "modified",
+      "classification": "preservat_branca_pendent_main"
+    },
+    {
+      "path": "web/inc/PackPaymentGate.php",
+      "blob_sha": "214f58982fca5449396c88231c2847fec802bb42",
+      "mode": "100644",
+      "change_at_source": "modified",
+      "classification": "preservat_branca_pendent_main"
+    },
+    {
+      "path": "web/inc/PayGroupReturnContext.php",
+      "blob_sha": "7b0667d8dd23d8637de9753af7de68544920c1e8",
+      "mode": "100644",
+      "change_at_source": "modified",
+      "classification": "preservat_branca_pendent_main"
+    },
+    {
+      "path": "web/inc/PayGroupStatusClient.php",
+      "blob_sha": "abba14961db088467644949a3995d972edf23845",
+      "mode": "100644",
+      "change_at_source": "modified",
+      "classification": "preservat_branca_pendent_main"
+    },
+    {
+      "path": "web/inc/PayPackReturnContext.php",
+      "blob_sha": "21dae6d5caa9a298b0408c10c0f226a0344251e0",
+      "mode": "100644",
+      "change_at_source": "added",
+      "classification": "preservat_branca_pendent_main"
+    },
+    {
+      "path": "web/inc/PayPackStatusClient.php",
+      "blob_sha": "c613ed77c35e2958b39c7a78d7d27a1b06d9c67b",
+      "mode": "100644",
+      "change_at_source": "added",
+      "classification": "preservat_branca_pendent_main"
+    },
+    {
+      "path": "web/inc/PrismaPayUrls.php",
+      "blob_sha": "97aa6fe16ad60fd489527b3ad6ff934d479b18da",
+      "mode": "100644",
+      "change_at_source": "modified",
+      "classification": "preservat_branca_pendent_main"
+    },
+    {
+      "path": "web/js1619773569/pay-pack-return.js",
+      "blob_sha": "375893ab520d45c1d7c141db16779ebc4b2c89ed",
+      "mode": "100644",
+      "change_at_source": "added",
+      "classification": "preservat_branca_pendent_main"
+    },
+    {
+      "path": "web/pagina_confirmar_facturacio_grup.php",
+      "blob_sha": "2c6dc4eb78d5b3169f1d655c25416ea0b8348cbf",
+      "mode": "100644",
+      "change_at_source": "modified",
+      "classification": "preservat_branca_pendent_main"
+    },
+    {
+      "path": "web/pagina_efectuar_pagament_grup_automatic.php",
+      "blob_sha": "e9dc0c2b0743ec2356ec4b27f2c902abfa4e4d15",
+      "mode": "100644",
+      "change_at_source": "modified",
+      "classification": "preservat_branca_pendent_main"
+    },
+    {
+      "path": "web/respostaPagamentPack.php",
+      "blob_sha": "01bdd808c7e89287b8e3400d7441839d7afd7106",
+      "mode": "100644",
+      "change_at_source": "added",
+      "classification": "preservat_branca_pendent_main"
+    },
+    {
+      "path": "web/templates/vistes/inputText.php",
+      "blob_sha": "3c0df6fb78c7927c9f8e5df8d6d9ed4e3d472467",
+      "mode": "100644",
+      "change_at_source": "modified",
+      "classification": "preservat_branca_pendent_main"
+    },
+    {
+      "path": "web/templates/vistes/paginaPagaments/grup.php",
+      "blob_sha": "dca96ad13239162cba113f0dba3e9af7612476b5",
+      "mode": "100644",
+      "change_at_source": "modified",
+      "classification": "preservat_branca_pendent_main"
+    },
+    {
+      "path": "web/templates/vistes/paginaPagaments/pack.php",
+      "blob_sha": "8fe01c8a0ad9fcb4f301d0bc4bffdbcfc04b20b8",
+      "mode": "100644",
+      "change_at_source": "modified",
+      "classification": "preservat_branca_pendent_main"
+    },
+    {
+      "path": "web/tests/pay_domain_release_safety_test.cjs",
+      "blob_sha": "853743bd8206acc585ae8ac572b3c8c87f3c3866",
+      "mode": "100644",
+      "change_at_source": "modified",
+      "classification": "preservat_branca_pendent_main"
+    },
+    {
+      "path": "web/tests/uc015_pack_canonical_seam_static_test.cjs",
+      "blob_sha": "f742363a3dc13a70cb1d1dcaea45057a6ad20aa1",
+      "mode": "100644",
+      "change_at_source": "added",
+      "classification": "preservat_branca_pendent_main"
+    },
+    {
+      "path": "web/tests/uc015_pack_fraction_checkout_test.php",
+      "blob_sha": "f6a9f526d485af707ebfa96ce716176f0865dff4",
+      "mode": "100644",
+      "change_at_source": "modified",
+      "classification": "preservat_branca_pendent_main"
+    },
+    {
+      "path": "web/tests/uc015_pack_origin_before_intent_no_db.php",
+      "blob_sha": "8e1db2e508a2b1b11e8023137d0c6a4a106b230f",
+      "mode": "100644",
+      "change_at_source": "added",
+      "classification": "preservat_branca_pendent_main"
+    },
+    {
+      "path": "web/tests/uc015_pack_parallel_checkouts_test.php",
+      "blob_sha": "6b0cdfdbd6ecc890e6c96c7e998c13bd9d6cdc7b",
+      "mode": "100644",
+      "change_at_source": "added",
+      "classification": "preservat_branca_pendent_main"
+    },
+    {
+      "path": "web/tests/uc015_pack_return_browser_test.cjs",
+      "blob_sha": "dee32da38c2074a325906c25c11485f8bccced58",
+      "mode": "100644",
+      "change_at_source": "added",
+      "classification": "preservat_branca_pendent_main"
+    },
+    {
+      "path": "web/tests/uc015_pack_return_idempotency_no_db.php",
+      "blob_sha": "337a59b95aed68572705ca4154bef358a1cbaf4d",
+      "mode": "100644",
+      "change_at_source": "added",
+      "classification": "preservat_branca_pendent_main"
+    },
+    {
+      "path": "web/tests/uc015_pack_return_offline_test.php",
+      "blob_sha": "2a84fd14836bad19d59124cf197137efea73845f",
+      "mode": "100644",
+      "change_at_source": "added",
+      "classification": "preservat_branca_pendent_main"
+    },
+    {
+      "path": "web/tests/uc016_group_billing_handoff_no_db.php",
+      "blob_sha": "67c8bc53d756adb1ee3e86243e238f7b4a2918b3",
+      "mode": "100644",
+      "change_at_source": "added",
+      "classification": "preservat_branca_pendent_main"
+    },
+    {
+      "path": "web/tests/uc016_group_billing_session_isolation_no_db.php",
+      "blob_sha": "fab62d2596fb5217510f89d4cd26f6079efa515d",
+      "mode": "100644",
+      "change_at_source": "added",
+      "classification": "preservat_branca_pendent_main"
+    },
+    {
+      "path": "web/tests/uc016_group_checkout_rejected_requests_no_db.php",
+      "blob_sha": "ab28787d294015d9553a97f8e1be62f7bacb3eae",
+      "mode": "100644",
+      "change_at_source": "added",
+      "classification": "preservat_branca_pendent_main"
+    },
+    {
+      "path": "web/tests/uc016_group_origin_preflight_no_db.php",
+      "blob_sha": "b8502bca093e1bba987e0c797e68990ebcd25dbd",
+      "mode": "100644",
+      "change_at_source": "added",
+      "classification": "preservat_branca_pendent_main"
+    },
+    {
+      "path": "web/tests/uc016_group_origin_wiring_no_db.cjs",
+      "blob_sha": "d78e0ddc5bb602e5ed4b1125c48ce22658b97ef9",
+      "mode": "100644",
+      "change_at_source": "added",
+      "classification": "preservat_branca_pendent_main"
+    },
+    {
+      "path": "web/tests/uc016_group_pack_edition_constructor_contract_no_db.php",
+      "blob_sha": "fbc8ad30cf0b78a421026ba4b91c25de6f87221b",
+      "mode": "100644",
+      "change_at_source": "added",
+      "classification": "preservat_branca_pendent_main"
+    },
+    {
+      "path": "web/tests/uc016_group_pack_preview_scope_no_db.php",
+      "blob_sha": "dc77f086794c7e97e53d2e918a6ed5eb3ee49fc5",
+      "mode": "100644",
+      "change_at_source": "added",
+      "classification": "preservat_branca_pendent_main"
+    },
+    {
+      "path": "web/tests/uc016_group_pack_summary_no_db.php",
+      "blob_sha": "e09de2451566ea39f15d57f5dcdfb4c35e45aada",
+      "mode": "100644",
+      "change_at_source": "added",
+      "classification": "preservat_branca_pendent_main"
+    },
+    {
+      "path": "web/tests/uc016_group_pack_transfer_reference_no_db.php",
+      "blob_sha": "73319c56f0ab0cafc3beb0125722f95d4d149a92",
+      "mode": "100644",
+      "change_at_source": "added",
+      "classification": "preservat_branca_pendent_main"
+    },
+    {
+      "path": "web/tests/uc016_group_return_no_network.php",
+      "blob_sha": "1cdae8870b7ca9911648f9600dc3b577652aa4c6",
+      "mode": "100644",
+      "change_at_source": "modified",
+      "classification": "preservat_branca_pendent_main"
+    },
+    {
+      "path": "web/tests/uc016_group_same_origin_preflight_no_db.php",
+      "blob_sha": "ef1aefec28b94d10e5e723a33982d988855444dd",
+      "mode": "100644",
+      "change_at_source": "added",
+      "classification": "preservat_branca_pendent_main"
+    },
+    {
+      "path": "web/tests/uc016_group_scope_boundary_no_db.php",
+      "blob_sha": "47eaf36ea58830763ed56d4a8a7a1bcc83162ef7",
+      "mode": "100644",
+      "change_at_source": "added",
+      "classification": "preservat_branca_pendent_main"
+    },
+    {
+      "path": "web/tests/uc016_group_scope_fake_mysqli_no_db.php",
+      "blob_sha": "5ddcba442a231b48a54079af4da99e203091e32d",
+      "mode": "100644",
+      "change_at_source": "added",
+      "classification": "preservat_branca_pendent_main"
+    },
+    {
+      "path": "web/tests/uc016_group_view_hidden_fields_no_db.php",
+      "blob_sha": "4f181215debe056ae790f14da71fe4c0b7649d7c",
+      "mode": "100644",
+      "change_at_source": "added",
+      "classification": "preservat_branca_pendent_main"
+    },
+    {
+      "path": "web/tests/uc016_group_view_methods_no_db.php",
+      "blob_sha": "c120d12512002ea3beeb73a3d3e152e4a8fbc6ba",
+      "mode": "100644",
+      "change_at_source": "added",
+      "classification": "preservat_branca_pendent_main"
+    },
+    {
+      "path": "web/tests/uc087_pack_payer_xml_pure.php",
+      "blob_sha": "733f6c2b080ce36de100536d0a8b50aea349d72f",
+      "mode": "100644",
+      "change_at_source": "added",
+      "classification": "preservat_branca_pendent_main"
+    }
+  ],
+  "verification": {
+    "source_tree_complete": true,
+    "sha_match_all": true,
+    "mode_preserved": true,
+    "unique_paths": true,
+    "source_files_referenced": 160,
+    "static_comparison": "PASS",
+    "php_cli_this_turn": "NO_EXECUTAT",
+    "node_suite_this_turn": "NO_EXECUTAT",
+    "mysql_http_redsys_smtp_aeat_pdf_e2e": "NO_EXECUTAT",
+    "immutable_reference_paths_untouched": true,
+    "secret_content_review": "NO_EXECUTAT",
+    "ci_remote_on_new_commit": {
+      "commit": "71c127ace96110d1c55d366cadff6593544b2955",
+      "observed_runs": [
+        {
+          "run_id": 39083312226,
+          "job_id": 117544591657,
+          "name": "UC-016 consolidated PAY/GRUP/PACK contracts",
+          "conclusion": "failure",
+          "steps": 0
+        },
+        {
+          "run_id": 39083312354,
+          "job_id": 117544591900,
+          "name": "PAY-DEV GRUP monetary, payer and worker boundaries",
+          "conclusion": "failure",
+          "steps": 0
+        },
+        {
+          "run_id": 39083312345,
+          "job_id": 117544591787,
+          "name": "UC-015 PACK billing session isolation",
+          "conclusion": "failure",
+          "steps": 0
+        },
+        {
+          "run_id": 39083312320,
+          "job_id": 117544591848,
+          "name": "UC-016 GRUP persisted ledger guard before mail",
+          "conclusion": "failure",
+          "steps": 0
+        }
+      ],
+      "interpretation": "FAIL de l'orquestrador sense cap pas; ni PASS ni FAIL del codi PHP/Node acreditat"
+    }
+  },
+  "source_reconciliation": {
+    "pr1078": {
+      "head": "bd599284b7afc9398840087c688266c7e233ce80",
+      "compared_paths": 15,
+      "exact_blobs": 12,
+      "adapted_blobs": 3,
+      "missing_paths": 0,
+      "adapted_paths": [
+        ".github/workflows/uc016-group-view-hidden-fields-no-db.yml",
+        "web/PagamentGrupAutomatic.php",
+        "web/tests/uc016_group_view_methods_no_db.php"
+      ]
+    },
+    "pr872": {
+      "path": "sif/src/Service/LegacyGroupInvoicePayloadBuilder.php",
+      "main_sha": "22727831112120f49338ba61912cb7c153b2a315",
+      "pr_sha": "22727831112120f49338ba61912cb7c153b2a315",
+      "integration_sha": "22727831112120f49338ba61912cb7c153b2a315",
+      "status": "ja_integrat_main"
+    }
+  }
+}

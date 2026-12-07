@@ -1,0 +1,666 @@
+[
+  {
+    "root": "verifactu",
+    "ref": "ebc252d5fbe687741405b14262c1feddb821b272",
+    "path": "AGENTS.md",
+    "sha": "8ece6077a291e927a528219a3fc70a4564fadaef",
+    "actual_sha": "8ece6077a291e927a528219a3fc70a4564fadaef",
+    "match": true
+  },
+  {
+    "root": "verifactu",
+    "ref": "ebc252d5fbe687741405b14262c1feddb821b272",
+    "path": "README.md",
+    "sha": "387f259d868d93c534b7522287ea178b8d3a6de0",
+    "actual_sha": "387f259d868d93c534b7522287ea178b8d3a6de0",
+    "match": true
+  },
+  {
+    "root": "verifactu",
+    "ref": "ebc252d5fbe687741405b14262c1feddb821b272",
+    "path": "documentacio/README.md",
+    "sha": "9f653618d287e118c98d62b15bffb595c3bed1e2",
+    "actual_sha": "9f653618d287e118c98d62b15bffb595c3bed1e2",
+    "match": true
+  },
+  {
+    "root": "verifactu",
+    "ref": "ebc252d5fbe687741405b14262c1feddb821b272",
+    "path": "sif/README.md",
+    "sha": "120f53b4f707390add3f42c446ffa00d1a54bb39",
+    "actual_sha": "120f53b4f707390add3f42c446ffa00d1a54bb39",
+    "match": true
+  },
+  {
+    "root": "verifactu",
+    "ref": "ebc252d5fbe687741405b14262c1feddb821b272",
+    "path": "00-control/01-governanca/registre-decisions.md",
+    "sha": "9241a4e444d0f6b583f7456cf87acbe3a2f671cf",
+    "actual_sha": "9241a4e444d0f6b583f7456cf87acbe3a2f671cf",
+    "match": true
+  },
+  {
+    "root": "verifactu",
+    "ref": "ebc252d5fbe687741405b14262c1feddb821b272",
+    "path": "00-control/01-governanca/PROTOCOL-DECISIONS-2026-10-11.md",
+    "sha": "cbaed7b42c4f4134b3d9ecce75b8af2ecc1c63da",
+    "actual_sha": "cbaed7b42c4f4134b3d9ecce75b8af2ecc1c63da",
+    "match": true
+  },
+  {
+    "root": "verifactu",
+    "ref": "ebc252d5fbe687741405b14262c1feddb821b272",
+    "path": ".github/PULL_REQUEST_TEMPLATE.md",
+    "sha": "c3573d393dae5c1204c1d0986f837a28cd6eaa18",
+    "actual_sha": "c3573d393dae5c1204c1d0986f837a28cd6eaa18",
+    "match": true
+  },
+  {
+    "root": "verifactu",
+    "ref": "ebc252d5fbe687741405b14262c1feddb821b272",
+    "path": "documentacio/04-casos-us/UC-082/README.md",
+    "sha": "45dcb7e9eb01d724218984a5826c5ae01c0dc057",
+    "actual_sha": "45dcb7e9eb01d724218984a5826c5ae01c0dc057",
+    "match": true
+  },
+  {
+    "root": "verifactu",
+    "ref": "ebc252d5fbe687741405b14262c1feddb821b272",
+    "path": "documentacio/04-casos-us/UC-082/2026-10-27-integracio-main.md",
+    "sha": "7fca7c1e870729e05a69c719925d67803ab1f68c",
+    "actual_sha": "7fca7c1e870729e05a69c719925d67803ab1f68c",
+    "match": true
+  },
+  {
+    "root": "verifactu",
+    "ref": "ebc252d5fbe687741405b14262c1feddb821b272",
+    "path": "sif/src/Service/LegacyReconciliationComparisonService.php",
+    "sha": "9013febb7c53f4093535aa3c93a76034bdbdeea6",
+    "actual_sha": "9013febb7c53f4093535aa3c93a76034bdbdeea6",
+    "match": true
+  },
+  {
+    "root": "verifactu",
+    "ref": "ebc252d5fbe687741405b14262c1feddb821b272",
+    "path": "sif/src/Service/LegacyReconciliationWorkflow.php",
+    "sha": "d83dda00c5406db1adf093baee59750cb1399ac2",
+    "actual_sha": "d83dda00c5406db1adf093baee59750cb1399ac2",
+    "match": true
+  },
+  {
+    "root": "verifactu",
+    "ref": "ebc252d5fbe687741405b14262c1feddb821b272",
+    "path": "sif/scripts/reconcile-sif-legacy.php",
+    "sha": "0c6abba2320235d73d80d19b0b04f462c90f1631",
+    "actual_sha": "0c6abba2320235d73d80d19b0b04f462c90f1631",
+    "match": true
+  },
+  {
+    "root": "verifactu",
+    "ref": "ebc252d5fbe687741405b14262c1feddb821b272",
+    "path": "sif/tests/uc082-panel.test.cjs",
+    "sha": "e7dfeaf1788695319b9f309f9550faeb1282cdcc",
+    "actual_sha": "e7dfeaf1788695319b9f309f9550faeb1282cdcc",
+    "match": true
+  },
+  {
+    "root": "verifactu",
+    "ref": "ebc252d5fbe687741405b14262c1feddb821b272",
+    "path": "sif/public/sif/reconciliacio/actions.php",
+    "sha": "9de090f5c73fb90d7707bce1062a59e0a0c8f7bf",
+    "actual_sha": "9de090f5c73fb90d7707bce1062a59e0a0c8f7bf",
+    "match": true
+  },
+  {
+    "root": "verifactu",
+    "ref": "ebc252d5fbe687741405b14262c1feddb821b272",
+    "path": "sif/public/sif/reconciliacio/index.php",
+    "sha": "87d392b4dff5e4523c5b5cb45c4cf53a0fbc5052",
+    "actual_sha": "87d392b4dff5e4523c5b5cb45c4cf53a0fbc5052",
+    "match": true
+  },
+  {
+    "root": "verifactu",
+    "ref": "ebc252d5fbe687741405b14262c1feddb821b272",
+    "path": "sif/public/sif/reconciliacio/app.js",
+    "sha": "c8bacd320b5f66858fed3d052e58329c54948174",
+    "actual_sha": "c8bacd320b5f66858fed3d052e58329c54948174",
+    "match": true
+  },
+  {
+    "root": "verifactu",
+    "ref": "ebc252d5fbe687741405b14262c1feddb821b272",
+    "path": "sif/tests/run-uc082-mysql.php",
+    "sha": "5c0247bff977faed1e9c6ada04a2f155523c15d8",
+    "actual_sha": "5c0247bff977faed1e9c6ada04a2f155523c15d8",
+    "match": true
+  },
+  {
+    "root": "verifactu",
+    "ref": "ebc252d5fbe687741405b14262c1feddb821b272",
+    "path": "sif/src/autoload.php",
+    "sha": "90a706911186688d3f4e81cdcd3ef137dddadbd8",
+    "actual_sha": "90a706911186688d3f4e81cdcd3ef137dddadbd8",
+    "match": true
+  },
+  {
+    "root": "verifactu",
+    "ref": "ebc252d5fbe687741405b14262c1feddb821b272",
+    "path": "sif/src/Exception/SifException.php",
+    "sha": "666b776e462322f5112b52908a178e9a026cc979",
+    "actual_sha": "666b776e462322f5112b52908a178e9a026cc979",
+    "match": true
+  },
+  {
+    "root": "verifactu",
+    "ref": "ebc252d5fbe687741405b14262c1feddb821b272",
+    "path": "sif/src/Repository/TpvReconciliationRepository.php",
+    "sha": "db86789cd691af232887f88deb9cc34c048fd570",
+    "actual_sha": "db86789cd691af232887f88deb9cc34c048fd570",
+    "match": true
+  },
+  {
+    "root": "verifactu",
+    "ref": "ebc252d5fbe687741405b14262c1feddb821b272",
+    "path": "sif/database/migrations/2026_09_15_000003_add_functional_audit_control.sql",
+    "sha": "7853919c63bbe39d712ffb715c89f1283badbdd9",
+    "actual_sha": "7853919c63bbe39d712ffb715c89f1283badbdd9",
+    "match": true
+  },
+  {
+    "root": "verifactu",
+    "ref": "ebc252d5fbe687741405b14262c1feddb821b272",
+    "path": "sif/database/migrations/2026_10_27_000001_add_legacy_reconciliation_commands.sql",
+    "sha": "cdf3ff6abf558fa054a8f91e5f9712b89c8e5543",
+    "actual_sha": "cdf3ff6abf558fa054a8f91e5f9712b89c8e5543",
+    "match": true
+  },
+  {
+    "root": "verifactu",
+    "ref": "ebc252d5fbe687741405b14262c1feddb821b272",
+    "path": "sif/scripts/review-sif-legacy.php",
+    "sha": "9d0ddc97be16bd7f05c08862cd63f812ac52eee8",
+    "actual_sha": "9d0ddc97be16bd7f05c08862cd63f812ac52eee8",
+    "match": true
+  },
+  {
+    "root": "verifactu",
+    "ref": "ebc252d5fbe687741405b14262c1feddb821b272",
+    "path": "sif/config/ENVIRONMENTS.md",
+    "sha": "fb5967509abdd37b9bb6e362d5d724fcdc63d53e",
+    "actual_sha": "fb5967509abdd37b9bb6e362d5d724fcdc63d53e",
+    "match": true
+  },
+  {
+    "root": "verifactu",
+    "ref": "ebc252d5fbe687741405b14262c1feddb821b272",
+    "path": "sif/config/pay-domain-deployment.json",
+    "sha": "191a72fcebd2cc1257ab5bd2c2bc9bf11fd00738",
+    "actual_sha": "191a72fcebd2cc1257ab5bd2c2bc9bf11fd00738",
+    "match": true
+  },
+  {
+    "root": "verifactu",
+    "ref": "ebc252d5fbe687741405b14262c1feddb821b272",
+    "path": "sif/src/Database/Uc047LegacyWebWriterConnection.php",
+    "sha": "8a1e2a5554bcac191a899ec3f79ee94e29c8ed41",
+    "actual_sha": "8a1e2a5554bcac191a899ec3f79ee94e29c8ed41",
+    "match": true
+  },
+  {
+    "root": "verifactu",
+    "ref": "ebc252d5fbe687741405b14262c1feddb821b272",
+    "path": "sif/src/Repository/EnrollmentFundMovementRepository.php",
+    "sha": "2f11eb5ad5c4a9cbc4e9aa67749afb0614e7a3d5",
+    "actual_sha": "2f11eb5ad5c4a9cbc4e9aa67749afb0614e7a3d5",
+    "match": true
+  },
+  {
+    "root": "verifactu",
+    "ref": "ebc252d5fbe687741405b14262c1feddb821b272",
+    "path": "sif/src/Repository/InvoiceRepository.php",
+    "sha": "a88943b9ffc0cbd54ead7edac2a904b9530f4558",
+    "actual_sha": "a88943b9ffc0cbd54ead7edac2a904b9530f4558",
+    "match": true
+  },
+  {
+    "root": "verifactu",
+    "ref": "ebc252d5fbe687741405b14262c1feddb821b272",
+    "path": "sif/src/Repository/LegacySummaryProjectionJournal.php",
+    "sha": "2eccf00be34a55d7aed991b0e96aa770accd2ec9",
+    "actual_sha": "2eccf00be34a55d7aed991b0e96aa770accd2ec9",
+    "match": true
+  },
+  {
+    "root": "verifactu",
+    "ref": "ebc252d5fbe687741405b14262c1feddb821b272",
+    "path": "sif/src/Repository/LegacySyncRepository.php",
+    "sha": "845b91751e871d5e9a4d8ccba6126533a2e0ac86",
+    "actual_sha": "845b91751e871d5e9a4d8ccba6126533a2e0ac86",
+    "match": true
+  },
+  {
+    "root": "verifactu",
+    "ref": "ebc252d5fbe687741405b14262c1feddb821b272",
+    "path": "sif/src/Service/LegacySummaryRecoveryService.php",
+    "sha": "1ee461ee329d1146e9da2dcb269f36d57cd65eec",
+    "actual_sha": "1ee461ee329d1146e9da2dcb269f36d57cd65eec",
+    "match": true
+  },
+  {
+    "root": "verifactu",
+    "ref": "ebc252d5fbe687741405b14262c1feddb821b272",
+    "path": "sif/src/Service/LegacySyncPostCommitVerifier.php",
+    "sha": "f603b38c61299e425235fe2a2f00e0276b41b55d",
+    "actual_sha": "f603b38c61299e425235fe2a2f00e0276b41b55d",
+    "match": true
+  },
+  {
+    "root": "verifactu",
+    "ref": "ebc252d5fbe687741405b14262c1feddb821b272",
+    "path": "sif/src/Service/PaymentActionAttempt.php",
+    "sha": "0063d4e24c0a4087830f6ec5e6011f7a0d135410",
+    "actual_sha": "0063d4e24c0a4087830f6ec5e6011f7a0d135410",
+    "match": true
+  },
+  {
+    "root": "verifactu",
+    "ref": "ebc252d5fbe687741405b14262c1feddb821b272",
+    "path": "sif/src/Service/PaymentActionGateway.php",
+    "sha": "5aedea378473c8b6a68e1622c3ad243c3e77c657",
+    "actual_sha": "5aedea378473c8b6a68e1622c3ad243c3e77c657",
+    "match": true
+  },
+  {
+    "root": "verifactu",
+    "ref": "ebc252d5fbe687741405b14262c1feddb821b272",
+    "path": "sif/src/Service/PaymentAuditContextFactory.php",
+    "sha": "63dce34c0467239151a40a5ce163d501448e367e",
+    "actual_sha": "63dce34c0467239151a40a5ce163d501448e367e",
+    "match": true
+  },
+  {
+    "root": "verifactu",
+    "ref": "ebc252d5fbe687741405b14262c1feddb821b272",
+    "path": "sif/src/Service/WebInvoiceRelationOutbox.php",
+    "sha": "bd1889f6c2ac80f22ec59b5099a2f256e1af6f08",
+    "actual_sha": "bd1889f6c2ac80f22ec59b5099a2f256e1af6f08",
+    "match": true
+  },
+  {
+    "root": "verifactu",
+    "ref": "ebc252d5fbe687741405b14262c1feddb821b272",
+    "path": "sif/src/Service/WebInvoiceRelationProjectionPlan.php",
+    "sha": "fd6ddadf585dea15e0b10ae7a3c3f592692d2dbe",
+    "actual_sha": "fd6ddadf585dea15e0b10ae7a3c3f592692d2dbe",
+    "match": true
+  },
+  {
+    "root": "verifactu",
+    "ref": "ebc252d5fbe687741405b14262c1feddb821b272",
+    "path": "sif/src/Service/WebInvoiceRelationWriter.php",
+    "sha": "a4ab7ac4f00ad2caf1fa4a15f59306298d207fbf",
+    "actual_sha": "a4ab7ac4f00ad2caf1fa4a15f59306298d207fbf",
+    "match": true
+  },
+  {
+    "root": "pr918",
+    "ref": "80a78582d1559a8941e136a38f432acba16ea1ee",
+    "path": "documentacio/04-casos-us/UC-053/00-auditoria-i-diagnostic-2026-10-15.md",
+    "sha": "cc7d5bd61efcdc25f2a80bbc185cfda1b39f27d6",
+    "actual_sha": "cc7d5bd61efcdc25f2a80bbc185cfda1b39f27d6",
+    "match": true
+  },
+  {
+    "root": "pr918",
+    "ref": "80a78582d1559a8941e136a38f432acba16ea1ee",
+    "path": "documentacio/04-casos-us/UC-053/02-implementacio-items-2026-10-16.md",
+    "sha": "b0dada79e24976e3337f743f59d01878e45dc40a",
+    "actual_sha": "b0dada79e24976e3337f743f59d01878e45dc40a",
+    "match": true
+  },
+  {
+    "root": "pr918",
+    "ref": "80a78582d1559a8941e136a38f432acba16ea1ee",
+    "path": "documentacio/04-casos-us/UC-053/03-comprovacio-economica-id-asc-2026-10-18.md",
+    "sha": "7fc0e9ce220cd2ab1700abee27574d5c94c7343e",
+    "actual_sha": "7fc0e9ce220cd2ab1700abee27574d5c94c7343e",
+    "match": true
+  },
+  {
+    "root": "pr918",
+    "ref": "80a78582d1559a8941e136a38f432acba16ea1ee",
+    "path": "documentacio/04-casos-us/UC-053/04-resum-web-versionat-uc047-2026-10-18.md",
+    "sha": "fa1ecb01f40ab281b904548d46935efd149703d5",
+    "actual_sha": "fa1ecb01f40ab281b904548d46935efd149703d5",
+    "match": true
+  },
+  {
+    "root": "pr918",
+    "ref": "80a78582d1559a8941e136a38f432acba16ea1ee",
+    "path": "documentacio/04-casos-us/UC-053/05-uml-recorrent-actual-vs-objectiu-2026-10-20.md",
+    "sha": "d85fc3900538628f877734c3ec4929850107640b",
+    "actual_sha": "d85fc3900538628f877734c3ec4929850107640b",
+    "match": true
+  },
+  {
+    "root": "pr918",
+    "ref": "80a78582d1559a8941e136a38f432acba16ea1ee",
+    "path": "documentacio/04-casos-us/UC-053/README.md",
+    "sha": "c362c2e2d23f0f3f5e0f5d0ca9722f04f4ee6c6c",
+    "actual_sha": "c362c2e2d23f0f3f5e0f5d0ca9722f04f4ee6c6c",
+    "match": true
+  },
+  {
+    "root": "pr918",
+    "ref": "80a78582d1559a8941e136a38f432acba16ea1ee",
+    "path": "sif/scripts/diagnose-uc053-offline.php",
+    "sha": "ca747ecd9a2103e16c350fc5014acf8799bd82bc",
+    "actual_sha": "ca747ecd9a2103e16c350fc5014acf8799bd82bc",
+    "match": true
+  },
+  {
+    "root": "pr918",
+    "ref": "80a78582d1559a8941e136a38f432acba16ea1ee",
+    "path": "sif/scripts/reconcile-legacy-divergences.php",
+    "sha": "73d36c18187a2fa8c32bdc1a21cecbd13a3c30da",
+    "actual_sha": "73d36c18187a2fa8c32bdc1a21cecbd13a3c30da",
+    "match": true
+  },
+  {
+    "root": "pr918",
+    "ref": "80a78582d1559a8941e136a38f432acba16ea1ee",
+    "path": "sif/src/Repository/LegacyDivergenceStore.php",
+    "sha": "49da9dfafb9df21f69dda52c411ed8913b847fe2",
+    "actual_sha": "49da9dfafb9df21f69dda52c411ed8913b847fe2",
+    "match": true
+  },
+  {
+    "root": "pr918",
+    "ref": "80a78582d1559a8941e136a38f432acba16ea1ee",
+    "path": "sif/src/Repository/PdoLegacyDivergenceStore.php",
+    "sha": "0ea05b8de8b87949a3aa168d2b9307f8cb2e1d67",
+    "actual_sha": "0ea05b8de8b87949a3aa168d2b9307f8cb2e1d67",
+    "match": true
+  },
+  {
+    "root": "pr918",
+    "ref": "80a78582d1559a8941e136a38f432acba16ea1ee",
+    "path": "sif/src/Service/LegacyDivergenceContract.php",
+    "sha": "891bd4b330bf9160367253c9297ed79c70eb28d1",
+    "actual_sha": "891bd4b330bf9160367253c9297ed79c70eb28d1",
+    "match": true
+  },
+  {
+    "root": "pr918",
+    "ref": "80a78582d1559a8941e136a38f432acba16ea1ee",
+    "path": "sif/src/Service/LegacyDivergenceSnapshotInspector.php",
+    "sha": "ef813113b30e8f84133fc8f8843c24204c85d208",
+    "actual_sha": "ef813113b30e8f84133fc8f8843c24204c85d208",
+    "match": true
+  },
+  {
+    "root": "pr918",
+    "ref": "80a78582d1559a8941e136a38f432acba16ea1ee",
+    "path": "sif/src/Service/LegacyDivergenceSource.php",
+    "sha": "59888ae06f4d66714fbde280123de47ec9b87915",
+    "actual_sha": "59888ae06f4d66714fbde280123de47ec9b87915",
+    "match": true
+  },
+  {
+    "root": "pr918",
+    "ref": "80a78582d1559a8941e136a38f432acba16ea1ee",
+    "path": "sif/src/Service/LegacyDivergenceSummaryRecovery.php",
+    "sha": "95ee0728ece56697463d278aa47d50d6084acd6d",
+    "actual_sha": "95ee0728ece56697463d278aa47d50d6084acd6d",
+    "match": true
+  },
+  {
+    "root": "pr918",
+    "ref": "80a78582d1559a8941e136a38f432acba16ea1ee",
+    "path": "sif/src/Service/LegacySharedEnrollmentEconomicVerifier.php",
+    "sha": "b41029c92b9806b8e57e12a77fd2bd6124e4e99c",
+    "actual_sha": "b41029c92b9806b8e57e12a77fd2bd6124e4e99c",
+    "match": true
+  },
+  {
+    "root": "pr918",
+    "ref": "80a78582d1559a8941e136a38f432acba16ea1ee",
+    "path": "sif/src/Service/LegacyVersionedSummaryEvidence.php",
+    "sha": "dec47c5c9147fc8b2094a60b51d3b49ae8731f47",
+    "actual_sha": "dec47c5c9147fc8b2094a60b51d3b49ae8731f47",
+    "match": true
+  },
+  {
+    "root": "pr918",
+    "ref": "80a78582d1559a8941e136a38f432acba16ea1ee",
+    "path": "sif/src/Service/PdoLegacyDivergenceSource.php",
+    "sha": "a395aa640cc2ec74c8bd60177ed46fb7e2b54e3a",
+    "actual_sha": "a395aa640cc2ec74c8bd60177ed46fb7e2b54e3a",
+    "match": true
+  },
+  {
+    "root": "pr918",
+    "ref": "80a78582d1559a8941e136a38f432acba16ea1ee",
+    "path": "sif/src/Service/PdoLegacySharedEnrollmentEconomicSource.php",
+    "sha": "f39b3c5aa608b54544cfd9df325d57e50e36de97",
+    "actual_sha": "f39b3c5aa608b54544cfd9df325d57e50e36de97",
+    "match": true
+  },
+  {
+    "root": "pr918",
+    "ref": "80a78582d1559a8941e136a38f432acba16ea1ee",
+    "path": "sif/src/Service/SifLegacyReconciliationService.php",
+    "sha": "399b74bfe35fcd1be18b055e193f4e21d00b706d",
+    "actual_sha": "399b74bfe35fcd1be18b055e193f4e21d00b706d",
+    "match": true
+  },
+  {
+    "root": "pr918",
+    "ref": "80a78582d1559a8941e136a38f432acba16ea1ee",
+    "path": "sif/tests/Contract/uc053_cli_contract_test.py",
+    "sha": "99031d2c8d91973638e2eaa0a7ee72be9a3a1c99",
+    "actual_sha": "99031d2c8d91973638e2eaa0a7ee72be9a3a1c99",
+    "match": true
+  },
+  {
+    "root": "pr918",
+    "ref": "80a78582d1559a8941e136a38f432acba16ea1ee",
+    "path": "sif/tests/fixtures/uc053-inspector-v1.json",
+    "sha": "3423a105f32fdeaf937eba49ad45c6cdfe62440a",
+    "actual_sha": "3423a105f32fdeaf937eba49ad45c6cdfe62440a",
+    "match": true
+  },
+  {
+    "root": "pr918",
+    "ref": "80a78582d1559a8941e136a38f432acba16ea1ee",
+    "path": "sif/tests/run-uc053-frozen-ledger-isolated-no-db.php",
+    "sha": "cb886ac549ba8972dcd5e025d7c9a0200069cd72",
+    "actual_sha": "cb886ac549ba8972dcd5e025d7c9a0200069cd72",
+    "match": true
+  },
+  {
+    "root": "pr918",
+    "ref": "80a78582d1559a8941e136a38f432acba16ea1ee",
+    "path": "sif/tests/run-uc053-inspector-compatibility-no-db.php",
+    "sha": "c9518eb2c43a721b6b52211c704409c22641cfed",
+    "actual_sha": "c9518eb2c43a721b6b52211c704409c22641cfed",
+    "match": true
+  },
+  {
+    "root": "pr918",
+    "ref": "80a78582d1559a8941e136a38f432acba16ea1ee",
+    "path": "sif/tests/run-uc053-operational-flow-isolated-no-db.php",
+    "sha": "3ed15eb9669244d82cfcf274d6e123d9d359ae58",
+    "actual_sha": "3ed15eb9669244d82cfcf274d6e123d9d359ae58",
+    "match": true
+  },
+  {
+    "root": "pr918",
+    "ref": "80a78582d1559a8941e136a38f432acba16ea1ee",
+    "path": "sif/tests/run-uc053-pdo-boundaries-no-db.php",
+    "sha": "85fdc666554087b76e678f3b6f483fac2bb97810",
+    "actual_sha": "85fdc666554087b76e678f3b6f483fac2bb97810",
+    "match": true
+  },
+  {
+    "root": "pr918",
+    "ref": "80a78582d1559a8941e136a38f432acba16ea1ee",
+    "path": "sif/tests/run-uc053-replay-frozen-isolated-no-db.php",
+    "sha": "953bb167a7fa8eec8d85bd420b381de9392acc36",
+    "actual_sha": "953bb167a7fa8eec8d85bd420b381de9392acc36",
+    "match": true
+  },
+  {
+    "root": "pr918",
+    "ref": "80a78582d1559a8941e136a38f432acba16ea1ee",
+    "path": "sif/tests/run-uc053-shared-economic-no-db.php",
+    "sha": "b06bfb7e2bf88d3a32e9bcaf5e033b50effb44a5",
+    "actual_sha": "b06bfb7e2bf88d3a32e9bcaf5e033b50effb44a5",
+    "match": true
+  },
+  {
+    "root": "pr918",
+    "ref": "80a78582d1559a8941e136a38f432acba16ea1ee",
+    "path": "sif/tests/run-uc053-shared-source-no-db.php",
+    "sha": "ab5ccdf5dd5a28fb654c709a88fe40011f479516",
+    "actual_sha": "ab5ccdf5dd5a28fb654c709a88fe40011f479516",
+    "match": true
+  },
+  {
+    "root": "pr918",
+    "ref": "80a78582d1559a8941e136a38f432acba16ea1ee",
+    "path": "sif/tests/run-uc053-snapshot-no-db.php",
+    "sha": "d6762f7f0570ab99da0bcf5ba9053a6e944ab854",
+    "actual_sha": "d6762f7f0570ab99da0bcf5ba9053a6e944ab854",
+    "match": true
+  },
+  {
+    "root": "pr918",
+    "ref": "80a78582d1559a8941e136a38f432acba16ea1ee",
+    "path": "sif/tests/run-uc053-uc082-compatibility-no-db.php",
+    "sha": "0315e903560cf91b349f6bcc747ecfbcecc26ab8",
+    "actual_sha": "0315e903560cf91b349f6bcc747ecfbcecc26ab8",
+    "match": true
+  },
+  {
+    "root": "pr918",
+    "ref": "80a78582d1559a8941e136a38f432acba16ea1ee",
+    "path": "sif/tests/run-uc053-versioned-evidence-pure.php",
+    "sha": "e30ed169fbeb1d789f14824cb3549362a35abcdc",
+    "actual_sha": "e30ed169fbeb1d789f14824cb3549362a35abcdc",
+    "match": true
+  },
+  {
+    "root": "pr918",
+    "ref": "80a78582d1559a8941e136a38f432acba16ea1ee",
+    "path": "sif/tests/run-uc053-versioned-source-no-db.php",
+    "sha": "a20b97f3245185a39611280b3ed1f9ccff7435f3",
+    "actual_sha": "a20b97f3245185a39611280b3ed1f9ccff7435f3",
+    "match": true
+  },
+  {
+    "root": "pr918",
+    "ref": "80a78582d1559a8941e136a38f432acba16ea1ee",
+    "path": "sif/tests/run-uc053-versioned-summary-no-db.php",
+    "sha": "080aacdd4f600d368ce1002d8039caa2aaccd37d",
+    "actual_sha": "080aacdd4f600d368ce1002d8039caa2aaccd37d",
+    "match": true
+  },
+  {
+    "root": "pr918",
+    "ref": "80a78582d1559a8941e136a38f432acba16ea1ee",
+    "path": "sif/tests/run-uc053-workflow-no-db.php",
+    "sha": "945be11e074e30c097a22f4ef0468f5e3472e1fc",
+    "actual_sha": "945be11e074e30c097a22f4ef0468f5e3472e1fc",
+    "match": true
+  },
+  {
+    "root": "pr918",
+    "ref": "80a78582d1559a8941e136a38f432acba16ea1ee",
+    "path": "AGENTS.md",
+    "sha": "c30d3d58bd74c7b2ffb4e474b734f8ab41eab9c3",
+    "actual_sha": "c30d3d58bd74c7b2ffb4e474b734f8ab41eab9c3",
+    "match": true
+  },
+  {
+    "root": "pr918",
+    "ref": "80a78582d1559a8941e136a38f432acba16ea1ee",
+    "path": "sif/src/autoload.php",
+    "sha": "90a706911186688d3f4e81cdcd3ef137dddadbd8",
+    "actual_sha": "90a706911186688d3f4e81cdcd3ef137dddadbd8",
+    "match": true
+  },
+  {
+    "root": "pr918",
+    "ref": "80a78582d1559a8941e136a38f432acba16ea1ee",
+    "path": "sif/tests/bootstrap.php",
+    "sha": "09006c1a13385290e249d24cc0f7306fc6c3b98f",
+    "actual_sha": "09006c1a13385290e249d24cc0f7306fc6c3b98f",
+    "match": true
+  },
+  {
+    "root": "pr918",
+    "ref": "80a78582d1559a8941e136a38f432acba16ea1ee",
+    "path": "sif/src/Domain/DecimalAmount.php",
+    "sha": "1cc97a4125df109da1f73664fc5b4e9bc3f22dd9",
+    "actual_sha": "1cc97a4125df109da1f73664fc5b4e9bc3f22dd9",
+    "match": true
+  },
+  {
+    "root": "pr918",
+    "ref": "80a78582d1559a8941e136a38f432acba16ea1ee",
+    "path": "sif/src/Exception/SifException.php",
+    "sha": "666b776e462322f5112b52908a178e9a026cc979",
+    "actual_sha": "666b776e462322f5112b52908a178e9a026cc979",
+    "match": true
+  },
+  {
+    "root": "pr918",
+    "ref": "80a78582d1559a8941e136a38f432acba16ea1ee",
+    "path": "sif/src/Service/ConfirmedInvoicePaymentBalanceReader.php",
+    "sha": "38a7ece70b50caf514ad508cef122f5808651f3c",
+    "actual_sha": "38a7ece70b50caf514ad508cef122f5808651f3c",
+    "match": true
+  },
+  {
+    "root": "pr918",
+    "ref": "80a78582d1559a8941e136a38f432acba16ea1ee",
+    "path": "sif/src/Service/SharedReceiptLegacyLedgerPolicy.php",
+    "sha": "779eed96bd87e5df9c6475197eecce4a095f9652",
+    "actual_sha": "779eed96bd87e5df9c6475197eecce4a095f9652",
+    "match": true
+  },
+  {
+    "root": "pr918",
+    "ref": "80a78582d1559a8941e136a38f432acba16ea1ee",
+    "path": "sif/src/Service/GroupPaymentAllocationPlanner.php",
+    "sha": "f68b507afe64b0cf991944999ed808514d5600b1",
+    "actual_sha": "f68b507afe64b0cf991944999ed808514d5600b1",
+    "match": true
+  },
+  {
+    "root": "pr918",
+    "ref": "80a78582d1559a8941e136a38f432acba16ea1ee",
+    "path": "sif/src/Domain/PaymentStatusCalculator.php",
+    "sha": "2bd641d8d7e251a1f8e4bc916786293b07b1e53c",
+    "actual_sha": "2bd641d8d7e251a1f8e4bc916786293b07b1e53c",
+    "match": true
+  },
+  {
+    "root": "pr992",
+    "ref": "9d9d57158a987315f205c2c7c480add019081c8c",
+    "path": "sif/src/Contract/LegacyReconciliationStore.php",
+    "sha": "426fb80d9b31249215deb9477ab30d2ac4870ac0",
+    "actual_sha": "426fb80d9b31249215deb9477ab30d2ac4870ac0",
+    "match": true
+  },
+  {
+    "root": "pr992",
+    "ref": "9d9d57158a987315f205c2c7c480add019081c8c",
+    "path": "sif/src/Repository/LegacyReconciliationRunRepository.php",
+    "sha": "75e4aba5972c4840c4809b2aa15fe43021bb1846",
+    "actual_sha": "75e4aba5972c4840c4809b2aa15fe43021bb1846",
+    "match": true
+  }
+]

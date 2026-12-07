@@ -45,11 +45,17 @@ try {
             new ManualPaymentPayloadBuilder(),
             $paymentService
         ),
-        new UsocCaseReconciler($cases)
+        new UsocCaseReconciler($cases),
+        novicePostcommit: \Prisma\Sif\Service\NovicePromotionUsocPostcommit::fromConfig($config)
     );
 
+    $auditContext = (new \Prisma\Sif\Service\PaymentAuditContextFactory())->build(
+        $config, ['request_id' => (new UuidGenerator())->generate(),
+            'actor_id' => 'usoc-entity-payment-cli', 'roles' => ['SYSTEM']],
+        [], 'CREATE', 'CLI', 'UC086_USOC_ENTITY'
+    );
     echo json_encode(
-        $service->registerByEntityInvoiceUuid($db, $uuidFactura, $input),
+        $service->registerByEntityInvoiceUuid($db, $uuidFactura, $input, $auditContext),
         JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES
     ), PHP_EOL;
     exit(0);
@@ -71,12 +77,17 @@ function parseArgs(array $args): array
     if ($uuidFactura === null || $amount === null || $movementDate === null) {
         usage();
     }
-    if (!is_numeric($amount) || (float) $amount <= 0.0) {
+    try {
+        $cents = \Prisma\Sif\Domain\DecimalAmount::cents($amount);
+    } catch (\InvalidArgumentException) {
+        throw SifException::validation('Invalid USOC entity payment amount');
+    }
+    if ($cents <= 0) {
         throw SifException::validation('Invalid USOC entity payment amount');
     }
 
     $input = [
-        'amount' => number_format((float) $amount, 2, '.', ''),
+        'amount' => \Prisma\Sif\Domain\DecimalAmount::format($cents),
         'movement_date' => $movementDate,
         'method' => optionValue($args, ['--method=', '--metode=']) ?? 'TRANSFERENCIA',
     ];

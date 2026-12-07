@@ -1,0 +1,46 @@
+{
+  "uc": "UC-058",
+  "date": "2026-10-24",
+  "commit": "b71e03d26d1189b33c43d3634607fb9c54bcfc4c",
+  "main_base": "175bb506144a2b13223f310a83e5a79e8eb4536f",
+  "method": "Structural examination of exact GitHub file blobs using 28 JavaScript/V8 predicates (NOT PHP/Node native execution)",
+  "result": {
+    "pass": 28,
+    "fail": 0,
+    "total": 28
+  },
+  "fix": "Fail closed on an incomplete WEB UC-023 PROJECTED ACK before any UC-058 manual notice enqueue",
+  "source_contract": {
+    "source": "sif/src/Service/Uc023WebPaymentProjectionRuntime.php",
+    "required": [
+      "status=PROJECTED",
+      "uuid_factura canonical UUID",
+      "inscription_id positive integer",
+      "projected_payment decimal with two digits",
+      "retry_payment=false"
+    ],
+    "downstream": "Uc023PostcommitManualNoticeRuntime::verifiedUc023Projection",
+    "existing_summary_guard": "Uc023PostcommitManualNoticeRuntime::verifiedUc047Summary",
+    "still_checks": "ManualCourseReceiptNoticeService rereads source SIF/WEB and recipient; none replaced by this gate"
+  },
+  "blobs": {
+    "runtime": "2c958e1ad4f4f009cb3f95f63ef9362af91ee350",
+    "test": "2e0864549d14dc61974a2ba6f985df6f05789ba8",
+    "producer_unchanged": "1203153a67ea95d7d502e8fe83210497f621d4fe",
+    "worker_unchanged": "9c3c032568bccd3961509f6bd61c1d66c9476c72"
+  },
+  "new_test_cases": "Synthetic negative scenarios for bare PROJECTED, missing/malformed UUID, invalid enrollment identity, decimal as float/3 places, retry_payment true. Source prepared, not executed",
+  "postponed_by": "#1239",
+  "not_executed": [
+    "php -l",
+    "PHP native PDO fake runner",
+    "24 UC002 acceptance suites",
+    "Node native",
+    "MySQL8",
+    "HTTP/browser",
+    "SMTP",
+    "Redsys/AEAT",
+    "E2E/concurrency/FTP"
+  ],
+  "safety": "DRAFT, no merge/deployment/flags/DDL/SMTP/CHARGE/F1. The #1218 recovery CLI remains its own owner's responsibility."
+}

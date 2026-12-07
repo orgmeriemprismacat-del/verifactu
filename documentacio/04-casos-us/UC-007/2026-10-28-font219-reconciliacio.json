@@ -1,0 +1,1405 @@
+{
+  "schema_version": 1,
+  "scope": "UC-007 / source PR219 only; path+SHA reconciliation, selected static deltas and separately identified candidate evidence",
+  "repository": "orgmeriemprismacat-del/verifactu",
+  "reviewed_main_sha": "ebc252d5fbe687741405b14262c1feddb821b272",
+  "source_pr": 219,
+  "source_head_sha": "76b56becc96be1188cefa5aae77256a5b5f7f654",
+  "source_base_sha": "8beb42d9582febcaacebf6aea1b50a69f8478c92",
+  "tracking_issue": 715,
+  "manifest": {
+    "path": "00-control/04-auditories/historic/PR147-210-240-219-170-174-fonts-pendents-2026-10-12.json",
+    "blob_sha": "5b79d1557e93ebab33d1f5e959d2effa112fa4ff",
+    "source_paths_count": 59,
+    "api_pr_files_count": 59,
+    "exact_paths_match": true
+  },
+  "methodology": [
+    "Inventaris Git complets per subarbre, no absència deduïda del checkout parcial.",
+    "Lectura del diff219 i fragments canònics pertinents; cap comparació integral dels documents antics ni del monòlit.",
+    "Diferència de path o blob no es qualifica com a defecte sense rastre de consumidor/contracte.",
+    "La reconciliació de fonts és estàtica. Els runners nous de la candidata tenen resultats d'execució separats; no són proves HTTP/MySQL ni una reexecució de suites ajornades.",
+    "Cap document antic promogut sense revalidació. Les adaptacions de codi i documentació d'aquest lot es distingeixen del main auditat."
+  ],
+  "classification_counts": {
+    "DEPENDENCIA_COMPARTIDA": 10,
+    "PATH_SUBSTITUIT": 13,
+    "MAIN_ACTUAL": 12,
+    "DOCUMENT_HISTORIC": 11,
+    "ADAPTAT_EN_AQUEST_LOT": 4,
+    "PENDENT_PROMOCIO": 9
+  },
+  "entries": [
+    {
+      "source": ".github/workflows/uc007-sif-checks.yml",
+      "source_sha": "c88a58a71195ae7ea7af388a9944360d5bb5979a",
+      "source_status": "added",
+      "destination": ".github/workflows/uc007-sif-checks.yml",
+      "main_sha": null,
+      "alternatives": [],
+      "entry": 1,
+      "classification": "DEPENDENCIA_COMPARTIDA",
+      "consolidation": "pendent de determinar",
+      "review": "path i SHA; delta font comparat estàticament",
+      "runtime_tests": "NO EXECUTAT",
+      "reason": "El workflow no és a main. La font executa paths codi-drive i SIF_TEST_CLASSES, contractes no equivalents al harness actual per fitxer. Hi ha CI separada UC001/UC007-documental; no s'ha provat equivalència del conjunt antic ni s'ha executat CI.",
+      "successors": [
+        ".github/workflows/uc001-integrated-no-db.yml",
+        ".github/workflows/uc001-legacy-guard-no-db.yml",
+        ".github/workflows/uc007-private-document-boundary.yml"
+      ],
+      "dependencies": [
+        "#715",
+        "#444",
+        "#1376"
+      ]
+    },
+    {
+      "source": "codi-drive/intranet-actual/Intranet.php",
+      "source_sha": "dbcf4ccc6fec322d0426ce2d862ffc593ec515d2",
+      "source_status": "modified",
+      "destination": "intranet/Intranet.php",
+      "main_sha": "0d6b91ef0951d6eb0a6877965343b5a526ac960f",
+      "alternatives": [],
+      "entry": 2,
+      "classification": "PATH_SUBSTITUIT",
+      "consolidation": "substituït",
+      "review": "path i SHA; delta font comparat estàticament",
+      "runtime_tests": "NO EXECUTAT",
+      "reason": "La font afegeix readOnly a dos renderers del monòlit. Els endpoints UC007 actuals deriven a lectors/HTML dedicats sense escriptura; no cal trasplantar callbacks del monòlit. No s'ha rellegit íntegrament Intranet.php.",
+      "successors": [
+        "intranet/Uc001LegacyLookupEndpoint.php",
+        "intranet/Uc001LegacyInvoiceDetail.php"
+      ],
+      "dependencies": []
+    },
+    {
+      "source": "codi-drive/intranet-actual/LegacyInvoiceMutationAuthorization.php",
+      "source_sha": "81608f829b6cb36ff2a1772a760f7b415751c025",
+      "source_status": "modified",
+      "destination": "intranet/LegacyInvoiceMutationAuthorization.php",
+      "main_sha": "214e56495463059d426261cc20d1877fa2601944",
+      "alternatives": [],
+      "entry": 3,
+      "classification": "MAIN_ACTUAL",
+      "consolidation": "adaptat",
+      "review": "path i SHA; delta font comparat estàticament",
+      "runtime_tests": "NO EXECUTAT",
+      "reason": "Same-origin/XHR es valida al servidor amb origen/referrer i allowlist. Es preserva el guard actual; no es declara equivalència byte a byte amb la font.",
+      "successors": [],
+      "dependencies": []
+    },
+    {
+      "source": "codi-drive/intranet-actual/SifLegacyInvoiceMutationGuard.php",
+      "source_sha": "adfc2237f30b1df9739f948750da8d9e5da72638",
+      "source_status": "modified",
+      "destination": "intranet/SifLegacyInvoiceMutationGuard.php",
+      "main_sha": "529cab0875ba9d90ca29929014a67c3e37fda0ca",
+      "alternatives": [],
+      "entry": 4,
+      "classification": "MAIN_ACTUAL",
+      "consolidation": "adaptat",
+      "review": "path i SHA; delta font comparat estàticament",
+      "runtime_tests": "NO EXECUTAT",
+      "reason": "El guard actual falla tancat també quan flags són OFF i valida el resultat SIF. El test antic que esperava bypass OFF és una expectativa retirada.",
+      "successors": [
+        "intranet/tests/test-uc007-legacy-relation-mysqli.php"
+      ],
+      "dependencies": [
+        "#1015",
+        "#945",
+        "#444"
+      ]
+    },
+    {
+      "source": "codi-drive/intranet-actual/ajax/alumnes/consultaUsuarisFacturaRelacionada.php",
+      "source_sha": "5c41090ff9e521a4e875e9aa41aae667447d8232",
+      "source_status": "modified",
+      "destination": "intranet/ajax/alumnes/consultaUsuarisFacturaRelacionada.php",
+      "main_sha": "e2ac8d65e0468ea3b0d2c6510a744e0ffa25b5ce",
+      "alternatives": [],
+      "entry": 5,
+      "classification": "PATH_SUBSTITUIT",
+      "consolidation": "substituït",
+      "review": "path i SHA; delta font comparat estàticament",
+      "runtime_tests": "NO EXECUTAT",
+      "reason": "El bridge actual invoca Uc001LegacyLookupEndpoint::serve('search') i exigeix POST; substitueix la lectura llegada del monòlit.",
+      "successors": [
+        "intranet/Uc001LegacyLookupEndpoint.php",
+        "intranet/Uc001LegacyInvoiceLookup.php"
+      ],
+      "dependencies": [
+        "#945"
+      ]
+    },
+    {
+      "source": "codi-drive/intranet-actual/ajax/alumnes/descarregaFactura.php",
+      "source_sha": "ff4aa3355764ee0cf74eed5cc8e34ee8139cb968",
+      "source_status": "modified",
+      "destination": "intranet/ajax/alumnes/descarregaFactura.php",
+      "main_sha": "a5c495f433b250f890861d8ebc919e6dff6da100",
+      "alternatives": [],
+      "entry": 6,
+      "classification": "PATH_SUBSTITUIT",
+      "consolidation": "substituït",
+      "review": "path i SHA; delta font comparat estàticament",
+      "runtime_tests": "NO EXECUTAT",
+      "reason": "El generador Dompdf de la font està retirat: endpoint actual 405/410. La recuperació històrica usa custòdia SIF; no restaurar generació llegada.",
+      "successors": [
+        "intranet/factures-historiques.php",
+        "intranet/ajax/alumnes/sifDocumentsHistorics.php"
+      ],
+      "dependencies": []
+    },
+    {
+      "source": "codi-drive/intranet-actual/ajax/alumnes/mostraModalConsultaInformacio_Factures.php",
+      "source_sha": "d43c3eda9f30d7e21eb39f5d442228b8c245e9da",
+      "source_status": "modified",
+      "destination": "intranet/ajax/alumnes/mostraModalConsultaInformacio_Factures.php",
+      "main_sha": "1bdc0c66f3f6bdb874a35879311fe929285a157a",
+      "alternatives": [],
+      "entry": 7,
+      "classification": "PATH_SUBSTITUIT",
+      "consolidation": "substituït",
+      "review": "path i SHA; delta font comparat estàticament",
+      "runtime_tests": "NO EXECUTAT",
+      "reason": "Deriva a Uc001LegacyInvoiceDetail::serve('detail'); reemplaça el modal llegat susceptible de mutació.",
+      "successors": [
+        "intranet/Uc001LegacyInvoiceDetail.php"
+      ],
+      "dependencies": [
+        "#945"
+      ]
+    },
+    {
+      "source": "codi-drive/intranet-actual/ajax/alumnes/mostraModalPrevFactura_Factures.php",
+      "source_sha": "29e003e9ddec839c883d0eb3c586f17e6e7f7ccc",
+      "source_status": "modified",
+      "destination": "intranet/ajax/alumnes/mostraModalPrevFactura_Factures.php",
+      "main_sha": "b78d75f6b28a14a960c741db5f52db6785b8a262",
+      "alternatives": [],
+      "entry": 8,
+      "classification": "PATH_SUBSTITUIT",
+      "consolidation": "substituït",
+      "review": "path i SHA; delta font comparat estàticament",
+      "runtime_tests": "NO EXECUTAT",
+      "reason": "Deriva a Uc001LegacyInvoiceDetail::serve('summary'); no s'ha de recuperar el renderer fiscal llegat.",
+      "successors": [
+        "intranet/Uc001LegacyInvoiceDetail.php"
+      ],
+      "dependencies": [
+        "#945"
+      ]
+    },
+    {
+      "source": "codi-drive/intranet-actual/ajax/alumnes/mostrarTaulaUsuaris2.php",
+      "source_sha": "4990ec9dd653d9659b7e55e38e4edd48cbd67917",
+      "source_status": "modified",
+      "destination": "intranet/ajax/alumnes/mostrarTaulaUsuaris2.php",
+      "main_sha": "eea97a0357afa213d7572b1748a8e6acc6c01a2e",
+      "alternatives": [],
+      "entry": 9,
+      "classification": "PATH_SUBSTITUIT",
+      "consolidation": "substituït",
+      "review": "path i SHA; delta font comparat estàticament",
+      "runtime_tests": "NO EXECUTAT",
+      "reason": "Deriva a Uc001LegacyLookupEndpoint::serve('candidates'), amb contracte estricte de POST i límits.",
+      "successors": [
+        "intranet/Uc001LegacyLookupEndpoint.php"
+      ],
+      "dependencies": [
+        "#945"
+      ]
+    },
+    {
+      "source": "codi-drive/intranet-actual/ajax/alumnes/mostrarTotesFacturesUsuari_Factures.php",
+      "source_sha": "ba2542db1ebd076752f6904203ecbf963ee0bbb0",
+      "source_status": "modified",
+      "destination": "intranet/ajax/alumnes/mostrarTotesFacturesUsuari_Factures.php",
+      "main_sha": "109246887646d3d99ec81b9d60fa09417f5d86dc",
+      "alternatives": [],
+      "entry": 10,
+      "classification": "PATH_SUBSTITUIT",
+      "consolidation": "substituït",
+      "review": "path i SHA; delta font comparat estàticament",
+      "runtime_tests": "NO EXECUTAT",
+      "reason": "Deriva a Uc001LegacyLookupEndpoint::serve('invoices'). Defecte de contracte asc='asc' al JS consumint asc 0/1 es documenta al front compartit, no es resol copiant la font.",
+      "successors": [
+        "intranet/Uc001LegacyLookupEndpoint.php",
+        "intranet/Uc001LegacyInvoiceLookup.php"
+      ],
+      "dependencies": [
+        "#945"
+      ]
+    },
+    {
+      "source": "codi-drive/intranet-actual/ajax/alumnes/sifDocument.php",
+      "source_sha": "5b5a5a8bd44edaed42e236d61e56c60b0be5ea57",
+      "source_status": "modified",
+      "destination": "intranet/ajax/alumnes/sifDocument.php",
+      "main_sha": "5c6a5ff8f1ee5eefc331b4eda4451f2d965ee5f8",
+      "alternatives": [],
+      "entry": 11,
+      "classification": "DEPENDENCIA_COMPARTIDA",
+      "consolidation": "adaptat",
+      "review": "path i SHA; delta font comparat estàticament",
+      "runtime_tests": "NO EXECUTAT",
+      "reason": "Proxy documental canònic amb límit/headers/identitat i diagnòstic UC080 actuals. Preservar política PDF i auditories; no revertir a la font219.",
+      "successors": [],
+      "dependencies": [
+        "#1363",
+        "#1376",
+        "UC-080",
+        "UC-078"
+      ]
+    },
+    {
+      "source": "codi-drive/intranet-actual/ajax/alumnes/sifFactures.php",
+      "source_sha": "01abd58b0cc1a0ca70d3aaf9cce5ceb5cee5bc83",
+      "source_status": "modified",
+      "destination": "intranet/ajax/alumnes/sifFactures.php",
+      "main_sha": "fa0a317449b1de00a159991e89f029825be6790e",
+      "alternatives": [],
+      "entry": 12,
+      "classification": "DEPENDENCIA_COMPARTIDA",
+      "consolidation": "adaptat",
+      "review": "path i SHA; delta font comparat estàticament",
+      "runtime_tests": "NO EXECUTAT",
+      "reason": "Bridge canònic present. Resten defectes estàtics D1 (cast ID abans del límit) i D4b (envelope view), registrats a 2026-10-28-defectes-compartits.md. Fitxer compartit amb #945.",
+      "successors": [],
+      "dependencies": [
+        "#945"
+      ]
+    },
+    {
+      "source": "codi-drive/intranet-actual/alumnes-factura.php",
+      "source_sha": "b1b7833abcebbba966674204393e8741f8b91510",
+      "source_status": "modified",
+      "destination": "intranet/alumnes-factura.php",
+      "main_sha": "7780fe35a1d10997f7d2b53658786998f24524f2",
+      "alternatives": [],
+      "entry": 13,
+      "classification": "MAIN_ACTUAL",
+      "consolidation": "adaptat",
+      "review": "path i SHA; delta font comparat estàticament",
+      "runtime_tests": "NO EXECUTAT",
+      "reason": "Pàgina autònoma canònica amb gate, pins i renderers dedicats; versions/rutes diferents de la font no constitueixen per si soles defecte.",
+      "successors": [
+        "intranet/Uc001InvoicePageCutoverGate.php",
+        "intranet/Uc001InvoicePageView.php"
+      ],
+      "dependencies": []
+    },
+    {
+      "source": "codi-drive/intranet-actual/alumnes-mostrar-alumne.php",
+      "source_sha": "9cddeb7e9c4661d65c4e8cbc2fc58e9c33419eb7",
+      "source_status": "modified",
+      "destination": "intranet/alumnes-mostrar-alumne.php",
+      "main_sha": "d3644f1c2f7b1e52e0e4567c36ebbca1bc1ddb0b",
+      "alternatives": [],
+      "entry": 14,
+      "classification": "DEPENDENCIA_COMPARTIDA",
+      "consolidation": "adaptat",
+      "review": "path i SHA; delta font comparat estàticament",
+      "runtime_tests": "NO EXECUTAT",
+      "reason": "Pàgina integrada inclou /js/alumnes-mostrar-alumne.js sempre i el JS econòmic si flag UC042=1; tots dos absents a l'arbre intranet canònic. Consulta alumne és una entrada adjacent, no una fallada demostrada de la pàgina autònoma UC007.",
+      "successors": [],
+      "dependencies": [
+        "#1167",
+        "#945",
+        "#1098",
+        "#1113",
+        "#1114",
+        "UC-002",
+        "UC-042"
+      ]
+    },
+    {
+      "source": "codi-drive/intranet-actual/js/alumnes-factura.js",
+      "source_sha": "5b574d60582cc9b39a46a8d193d9929b00c5e86a",
+      "source_status": "modified",
+      "destination": "intranet/js/alumnes-factura.js",
+      "main_sha": "bf2bf0c56edf8b5c0dd56fd3dae83f3185a74710",
+      "alternatives": [],
+      "entry": 15,
+      "classification": "DEPENDENCIA_COMPARTIDA",
+      "consolidation": "adaptat",
+      "review": "path i SHA; delta font comparat estàticament",
+      "runtime_tests": "NO EXECUTAT",
+      "reason": "JS canònic present i adaptat. D2 asc, D3 flags MINIMAL i D4 concurrència/envelope es documenten al front compartit; main i font no són intercanviables.",
+      "successors": [],
+      "dependencies": [
+        "#945",
+        "#1363"
+      ]
+    },
+    {
+      "source": "codi-drive/intranet-actual/js/alumnes-mostrar-alumne-economica-sif.js",
+      "source_sha": "6fc8a2821597342081ed06389cece910ae3964ed",
+      "source_status": "modified",
+      "destination": "intranet/js/alumnes-mostrar-alumne-economica-sif.js",
+      "main_sha": null,
+      "alternatives": [],
+      "entry": 16,
+      "classification": "DEPENDENCIA_COMPARTIDA",
+      "consolidation": "pendent de promoció",
+      "review": "path i SHA; delta font comparat estàticament",
+      "runtime_tests": "NO EXECUTAT",
+      "reason": "Asset exactament absent de main però referenciat amb SIF_UC042_ECONOMIC_UI_ENABLED=1 a la pàgina integrada. Cap PR oberta amb aquest path exacte en scan de 192; dependència amb pàgina compartida i contracte UC042/UC080 que requereix adaptació, no còpia cega.",
+      "successors": [
+        "intranet/alumnes-mostrar-alumne.php",
+        "intranet/ajax/alumnes/sifSituacioEconomica.php"
+      ],
+      "dependencies": [
+        "UC-042",
+        "UC-080",
+        "#1167",
+        "#945",
+        "#1098",
+        "#1113",
+        "#1114"
+      ]
+    },
+    {
+      "source": "codi-drive/intranet-actual/js/alumnes-mostrar-alumne-sif.js",
+      "source_sha": null,
+      "source_status": "removed",
+      "destination": "intranet/js/alumnes-mostrar-alumne-sif.js",
+      "main_sha": null,
+      "alternatives": [],
+      "entry": 17,
+      "classification": "PATH_SUBSTITUIT",
+      "consolidation": "substituït",
+      "review": "path i SHA; delta font comparat estàticament",
+      "runtime_tests": "NO EXECUTAT",
+      "reason": "La font elimina l'override alumnes-mostrar-alumne-sif.js; el path canònic també és absent. L'absència correspon a retirada, no a promoció pendent.",
+      "successors": [],
+      "dependencies": [],
+      "removed_previous_blob": "17f71f5019737d487d70ff6aa48fc6642b789107"
+    },
+    {
+      "source": "codi-drive/intranet-actual/js/alumnes-mostrar-alumne.js",
+      "source_sha": "e80d44a409c428e626eee5e18a36c3a7f7d36015",
+      "source_status": "modified",
+      "destination": "intranet/js/alumnes-mostrar-alumne.js",
+      "main_sha": null,
+      "alternatives": [],
+      "entry": 18,
+      "classification": "DEPENDENCIA_COMPARTIDA",
+      "consolidation": "pendent de promoció",
+      "review": "path i SHA; delta font comparat estàticament",
+      "runtime_tests": "NO EXECUTAT",
+      "reason": "Asset exacte absent a main i referenciat sempre a alumnes-mostrar-alumne.php. Implementació oberta al front #1130: no crear una competidora. El JS UC007 autònom és un consumidor separat.",
+      "successors": [],
+      "dependencies": [
+        "#1130"
+      ]
+    },
+    {
+      "source": "codi-drive/intranet-actual/preflight-uc007-invoice-query.php",
+      "source_sha": "cab95eb2e969b246bd4e360a7ee87030c16c0000",
+      "source_status": "added",
+      "destination": "intranet/preflight-uc007-invoice-query.php",
+      "main_sha": null,
+      "alternatives": [],
+      "entry": 19,
+      "classification": "PATH_SUBSTITUIT",
+      "consolidation": "substituït parcialment",
+      "review": "path i SHA; delta font comparat estàticament",
+      "runtime_tests": "NO EXECUTAT",
+      "reason": "El CLI antic no existeix. Gates actuals cobreixen flags, inventari/pins i target HMAC amb regles més estrictes. No equivalència total: falta diagnòstic CLI agregat d'orígens/entorn i pàgina Consulta alumne. La font comprova versions 1.10/2.3/1.2 i flags boolean permissius obsolets; no promoció directa.",
+      "successors": [
+        "intranet/Uc001InvoicePageCutoverGate.php",
+        "intranet/Uc001ReadChannelGate.php",
+        "intranet/tests/check-uc001-invoice-page-cutover.php"
+      ],
+      "dependencies": [
+        "#715",
+        "UC-001",
+        "UC-042"
+      ]
+    },
+    {
+      "source": "codi-drive/intranet-actual/uc007-runtime.example.env",
+      "source_sha": "abe9101394d9d7f23df19ae66588c0c3811fcdae",
+      "source_status": "added",
+      "destination": "intranet/uc007-runtime.example.env",
+      "main_sha": null,
+      "alternatives": [],
+      "entry": 20,
+      "classification": "PATH_SUBSTITUIT",
+      "consolidation": "substituït parcialment",
+      "review": "path i SHA; delta font comparat estàticament",
+      "runtime_tests": "NO EXECUTAT",
+      "reason": "No hi ha el .env antic. Config/README i gates canònics documenten/validen el canal; exemple antic conté semàntica de guard flag obsoleta i manca pins/identitat actuals. No es dedueix falta de runtime per faltar aquest exemplar.",
+      "successors": [
+        "sif/config/README.md",
+        "intranet/README.md",
+        "intranet/Uc001ReadChannelGate.php"
+      ],
+      "dependencies": [
+        "#715"
+      ]
+    },
+    {
+      "source": "documentacio/05-governanca-operacio/uc-007-consulta-factures-desplegament.md",
+      "source_sha": "82d11846b944e6c9bbe1b50a82cde4f3905b61df",
+      "source_status": "modified",
+      "destination": "documentacio-pendent-validacio/05-governanca-operacio/uc-007-consulta-factures-desplegament.md",
+      "main_sha": "b8f77844232a7f686352500040d9069499ae9e24",
+      "alternatives": [],
+      "entry": 21,
+      "classification": "DOCUMENT_HISTORIC",
+      "consolidation": "pendent de determinar",
+      "review": "només path/SHA; contingut històric NO revalidat íntegrament",
+      "runtime_tests": "NO EXECUTAT",
+      "reason": "Hi ha un homòleg a documentacio-pendent-validacio amb SHA diferent. Es preserva com a antecedent; només s'han reconciliat path/SHA i el dossier vigent, sense revalidació íntegra ni promoció del document antic.",
+      "successors": [
+        "documentacio/04-casos-us/UC-007/README.md"
+      ],
+      "dependencies": [
+        "#715"
+      ]
+    },
+    {
+      "source": "documentacio/06-fitxes-funcionals/uc-007.md",
+      "source_sha": "3dee7513dca32cd89c64d08ecde26c59d8baa536",
+      "source_status": "modified",
+      "destination": "documentacio-pendent-validacio/06-fitxes-funcionals/uc-007.md",
+      "main_sha": "43f40a2173b9d3d8da817cd1483407cd4e7d096c",
+      "alternatives": [],
+      "entry": 22,
+      "classification": "DOCUMENT_HISTORIC",
+      "consolidation": "pendent de determinar",
+      "review": "només path/SHA; contingut històric NO revalidat íntegrament",
+      "runtime_tests": "NO EXECUTAT",
+      "reason": "Hi ha un homòleg a documentacio-pendent-validacio amb SHA diferent. Es preserva com a antecedent; només s'han reconciliat path/SHA i el dossier vigent, sense revalidació íntegra ni promoció del document antic.",
+      "successors": [
+        "documentacio/04-casos-us/UC-007/README.md"
+      ],
+      "dependencies": [
+        "#715"
+      ]
+    },
+    {
+      "source": "documentacio/07-uml-integrat/03-proves-pendents-uc-007-implementacio.md",
+      "source_sha": "841079483d976a0d8f4dd479f76c27c6f5eaad75",
+      "source_status": "modified",
+      "destination": "documentacio-pendent-validacio/07-uml-integrat/03-proves-pendents-uc-007-implementacio.md",
+      "main_sha": "30357ae748c4a16a7c412a8d5d6430cb499e3e47",
+      "alternatives": [],
+      "entry": 23,
+      "classification": "DOCUMENT_HISTORIC",
+      "consolidation": "pendent de determinar",
+      "review": "només path/SHA; contingut històric NO revalidat íntegrament",
+      "runtime_tests": "NO EXECUTAT",
+      "reason": "Hi ha un homòleg a documentacio-pendent-validacio amb SHA diferent. Es preserva com a antecedent; només s'han reconciliat path/SHA i el dossier vigent, sense revalidació íntegra ni promoció del document antic.",
+      "successors": [
+        "documentacio/04-casos-us/UC-007/README.md"
+      ],
+      "dependencies": [
+        "#715"
+      ]
+    },
+    {
+      "source": "documentacio/07-uml-integrat/08-auditoria-tancament-uc-007-2026-10-08.md",
+      "source_sha": "ff09647e330a655e6ec911e8aa8d9fafb57a67bc",
+      "source_status": "added",
+      "destination": "documentacio-pendent-validacio/07-uml-integrat/08-auditoria-tancament-uc-007-2026-10-08.md",
+      "main_sha": null,
+      "alternatives": [],
+      "entry": 24,
+      "classification": "DOCUMENT_HISTORIC",
+      "consolidation": "pendent de determinar",
+      "review": "només path/SHA; contingut històric NO revalidat íntegrament",
+      "runtime_tests": "NO EXECUTAT",
+      "reason": "L'informe de tancament/CI de la font no té homòleg al path pendent-validacio de main. Es conserva la font immutable; l'absència d'un informe històric no és absència funcional ni motiu per copiar-ne estats.",
+      "successors": [
+        "documentacio/04-casos-us/UC-007/README.md"
+      ],
+      "dependencies": [
+        "#715"
+      ]
+    },
+    {
+      "source": "documentacio/07-uml-integrat/09-evidencia-ci-uc-007-pr219-2026-10-08.md",
+      "source_sha": "aa4d753319be0354af967868b1118ad1353af348",
+      "source_status": "added",
+      "destination": "documentacio-pendent-validacio/07-uml-integrat/09-evidencia-ci-uc-007-pr219-2026-10-08.md",
+      "main_sha": null,
+      "alternatives": [],
+      "entry": 25,
+      "classification": "DOCUMENT_HISTORIC",
+      "consolidation": "pendent de determinar",
+      "review": "només path/SHA; contingut històric NO revalidat íntegrament",
+      "runtime_tests": "NO EXECUTAT",
+      "reason": "L'informe de tancament/CI de la font no té homòleg al path pendent-validacio de main. Es conserva la font immutable; l'absència d'un informe històric no és absència funcional ni motiu per copiar-ne estats.",
+      "successors": [
+        "documentacio/04-casos-us/UC-007/README.md"
+      ],
+      "dependencies": [
+        "#715"
+      ]
+    },
+    {
+      "source": "documentacio/07-uml-integrat/uc-007-activitats-pagines-actual-final.md",
+      "source_sha": "6dd8ccd6cae924d9fef9d5317f8eb7ca154f9228",
+      "source_status": "modified",
+      "destination": "documentacio-pendent-validacio/07-uml-integrat/uc-007-activitats-pagines-actual-final.md",
+      "main_sha": "fd4747e1117ec4e2cd6db0db78d9ce99246fe630",
+      "alternatives": [],
+      "entry": 26,
+      "classification": "DOCUMENT_HISTORIC",
+      "consolidation": "pendent de determinar",
+      "review": "només path/SHA; contingut històric NO revalidat íntegrament",
+      "runtime_tests": "NO EXECUTAT",
+      "reason": "Hi ha un homòleg a documentacio-pendent-validacio amb SHA diferent. Es preserva com a antecedent; només s'han reconciliat path/SHA i el dossier vigent, sense revalidació íntegra ni promoció del document antic.",
+      "successors": [
+        "documentacio/04-casos-us/UC-007/README.md"
+      ],
+      "dependencies": [
+        "#715"
+      ]
+    },
+    {
+      "source": "documentacio/07-uml-integrat/uc-007-classes-actual-final.md",
+      "source_sha": "5cfda25eb3134bad7d72091ed6726c296006f3e3",
+      "source_status": "modified",
+      "destination": "documentacio-pendent-validacio/07-uml-integrat/uc-007-classes-actual-final.md",
+      "main_sha": "a57f6851433f677f0c9c9d03789f6e477f9419ec",
+      "alternatives": [],
+      "entry": 27,
+      "classification": "DOCUMENT_HISTORIC",
+      "consolidation": "pendent de determinar",
+      "review": "només path/SHA; contingut històric NO revalidat íntegrament",
+      "runtime_tests": "NO EXECUTAT",
+      "reason": "Hi ha un homòleg a documentacio-pendent-validacio amb SHA diferent. Es preserva com a antecedent; només s'han reconciliat path/SHA i el dossier vigent, sense revalidació íntegra ni promoció del document antic.",
+      "successors": [
+        "documentacio/04-casos-us/UC-007/README.md"
+      ],
+      "dependencies": [
+        "#715"
+      ]
+    },
+    {
+      "source": "documentacio/07-uml-integrat/uc-007-consultar-factura-estat-document.md",
+      "source_sha": "69d75f23531540b20e39f5556fdfa80677e23977",
+      "source_status": "modified",
+      "destination": "documentacio-pendent-validacio/07-uml-integrat/uc-007-consultar-factura-estat-document.md",
+      "main_sha": "df6a52fc90e919d3ffa4ea1bcc5f0b15779aa45e",
+      "alternatives": [],
+      "entry": 28,
+      "classification": "DOCUMENT_HISTORIC",
+      "consolidation": "pendent de determinar",
+      "review": "només path/SHA; contingut històric NO revalidat íntegrament",
+      "runtime_tests": "NO EXECUTAT",
+      "reason": "Hi ha un homòleg a documentacio-pendent-validacio amb SHA diferent. Es preserva com a antecedent; només s'han reconciliat path/SHA i el dossier vigent, sense revalidació íntegra ni promoció del document antic.",
+      "successors": [
+        "documentacio/04-casos-us/UC-007/README.md"
+      ],
+      "dependencies": [
+        "#715"
+      ]
+    },
+    {
+      "source": "documentacio/07-uml-integrat/uc-007-inventari-codi-php-js-actual-final.md",
+      "source_sha": "3a7b715dd04e80a3fda874172273cebb83ae7799",
+      "source_status": "modified",
+      "destination": "documentacio-pendent-validacio/07-uml-integrat/uc-007-inventari-codi-php-js-actual-final.md",
+      "main_sha": "b12465615065990b87e60145ba287b1eb86c7aea",
+      "alternatives": [],
+      "entry": 29,
+      "classification": "DOCUMENT_HISTORIC",
+      "consolidation": "pendent de determinar",
+      "review": "només path/SHA; contingut històric NO revalidat íntegrament",
+      "runtime_tests": "NO EXECUTAT",
+      "reason": "Hi ha un homòleg a documentacio-pendent-validacio amb SHA diferent. Es preserva com a antecedent; només s'han reconciliat path/SHA i el dossier vigent, sense revalidació íntegra ni promoció del document antic.",
+      "successors": [
+        "documentacio/04-casos-us/UC-007/README.md"
+      ],
+      "dependencies": [
+        "#715"
+      ]
+    },
+    {
+      "source": "documentacio/07-uml-integrat/uc-007-sequencies-actual-final.md",
+      "source_sha": "cdeee82266a591f7eb44da1264717f581920761a",
+      "source_status": "modified",
+      "destination": "documentacio-pendent-validacio/07-uml-integrat/uc-007-sequencies-actual-final.md",
+      "main_sha": "034d9afbbce99fbd47edbdf2836cc081b48319fe",
+      "alternatives": [],
+      "entry": 30,
+      "classification": "DOCUMENT_HISTORIC",
+      "consolidation": "pendent de determinar",
+      "review": "només path/SHA; contingut històric NO revalidat íntegrament",
+      "runtime_tests": "NO EXECUTAT",
+      "reason": "Hi ha un homòleg a documentacio-pendent-validacio amb SHA diferent. Es preserva com a antecedent; només s'han reconciliat path/SHA i el dossier vigent, sense revalidació íntegra ni promoció del document antic.",
+      "successors": [
+        "documentacio/04-casos-us/UC-007/README.md"
+      ],
+      "dependencies": [
+        "#715"
+      ]
+    },
+    {
+      "source": "documentacio/07-uml-integrat/uc-007-tracabilitat-estats-2026-10-03.md",
+      "source_sha": "c6da8808e8d2c042df60e7e1a7bb11184b8c8b21",
+      "source_status": "modified",
+      "destination": "documentacio-pendent-validacio/07-uml-integrat/uc-007-tracabilitat-estats-2026-10-03.md",
+      "main_sha": "28a95cf56a6799338bf6700f1a615b97c0ff6573",
+      "alternatives": [],
+      "entry": 31,
+      "classification": "DOCUMENT_HISTORIC",
+      "consolidation": "pendent de determinar",
+      "review": "només path/SHA; contingut històric NO revalidat íntegrament",
+      "runtime_tests": "NO EXECUTAT",
+      "reason": "Hi ha un homòleg a documentacio-pendent-validacio amb SHA diferent. Es preserva com a antecedent; només s'han reconciliat path/SHA i el dossier vigent, sense revalidació íntegra ni promoció del document antic.",
+      "successors": [
+        "documentacio/04-casos-us/UC-007/README.md"
+      ],
+      "dependencies": [
+        "#715"
+      ]
+    },
+    {
+      "source": "sif/config/README.md",
+      "source_sha": "e17bc0b27a3b2ff0721ad38d63c349032ac4ebbb",
+      "source_status": "modified",
+      "destination": "sif/config/README.md",
+      "main_sha": "12e1227ae8d36d538bf042053d8c198db122fafe",
+      "alternatives": [],
+      "entry": 32,
+      "classification": "ADAPTAT_EN_AQUEST_LOT",
+      "consolidation": "adaptat en aquest lot",
+      "review": "revisió estàtica limitada de la subsecció UC007 i de l'avís sobre l'ordre històric d'activació",
+      "runtime_tests": "NO EXECUTAT",
+      "reason": "Subsecció UC007 corregida: proxy OFF=HTTP200 FEATURE_DISABLED, pàgina sense gate=503, document proxy OFF=503 i guard de mutacions sense bypass OFF. Antecedent del blob 12e1227 preservat amb SUPERADES PER; ordre antic d'activació conservat i marcat SUPERAT. No s'ha revalidat íntegrament tot el README.",
+      "successors": [],
+      "dependencies": [],
+      "baseline_classification": "MAIN_ACTUAL",
+      "lot_status": "ADAPTAT_EN_AQUEST_LOT",
+      "lot_blob": "1f8aa472d58356779b895c84a14a18a3c6339722"
+    },
+    {
+      "source": "sif/config/environments/development.runtime-secrets.example.ini",
+      "source_sha": "765a7ac401b9e7a660c08dac6d30a017b18dfafa",
+      "source_status": "modified",
+      "destination": "sif/config/environments/development.runtime-secrets.example.ini",
+      "main_sha": "081cb17196ce4838230fcc1023cf1bf83b205eb8",
+      "alternatives": [],
+      "entry": 33,
+      "classification": "PENDENT_PROMOCIO",
+      "consolidation": "pendent de determinar",
+      "review": "path i SHA; delta font comparat estàticament",
+      "runtime_tests": "NO EXECUTAT",
+      "reason": "Plantilla actual present, però no conté el delta219 de signed paths, rols, max_results, max_bytes i replay_retention. Runtime/config/README defineixen els contractes de consulta: no és funcionalitat de lectura absent. Actualitzar plantilla només amb configuració revalidada; retention espera decisió cleanup.",
+      "successors": [
+        "sif/config/sif.php",
+        "sif/config/README.md"
+      ],
+      "dependencies": [
+        "#715",
+        "retenció nonce"
+      ]
+    },
+    {
+      "source": "sif/config/environments/preproduction.runtime-secrets.example.ini",
+      "source_sha": "4db0a470e702ead3449496aafb4eeb3756bcbd66",
+      "source_status": "modified",
+      "destination": "sif/config/environments/preproduction.runtime-secrets.example.ini",
+      "main_sha": "fea0e28b30e63b49a3a7dd73edef49b4e5f582c6",
+      "alternatives": [],
+      "entry": 34,
+      "classification": "PENDENT_PROMOCIO",
+      "consolidation": "pendent de determinar",
+      "review": "path i SHA; delta font comparat estàticament",
+      "runtime_tests": "NO EXECUTAT",
+      "reason": "Plantilla actual present, però no conté el delta219 de signed paths, rols, max_results, max_bytes i replay_retention. Runtime/config/README defineixen els contractes de consulta: no és funcionalitat de lectura absent. Actualitzar plantilla només amb configuració revalidada; retention espera decisió cleanup.",
+      "successors": [
+        "sif/config/sif.php",
+        "sif/config/README.md"
+      ],
+      "dependencies": [
+        "#715",
+        "retenció nonce"
+      ]
+    },
+    {
+      "source": "sif/config/environments/production.runtime-secrets.example.ini",
+      "source_sha": "f0a304c6130c4551aaad33a2a94d95dc1df9cbb3",
+      "source_status": "modified",
+      "destination": "sif/config/environments/production.runtime-secrets.example.ini",
+      "main_sha": "5a72752af8c1f1721c6dceedb6fcea445c983567",
+      "alternatives": [],
+      "entry": 35,
+      "classification": "PENDENT_PROMOCIO",
+      "consolidation": "pendent de determinar",
+      "review": "path i SHA; delta font comparat estàticament",
+      "runtime_tests": "NO EXECUTAT",
+      "reason": "Plantilla actual present, però no conté el delta219 de signed paths, rols, max_results, max_bytes i replay_retention. Runtime/config/README defineixen els contractes de consulta: no és funcionalitat de lectura absent. Actualitzar plantilla només amb configuració revalidada; retention espera decisió cleanup.",
+      "successors": [
+        "sif/config/sif.php",
+        "sif/config/README.md"
+      ],
+      "dependencies": [
+        "#715",
+        "retenció nonce"
+      ]
+    },
+    {
+      "source": "sif/config/environments/test.runtime-secrets.example.ini",
+      "source_sha": "8174103f83aa7c023177ebbdcbd2572398034b7c",
+      "source_status": "modified",
+      "destination": "sif/config/environments/test.runtime-secrets.example.ini",
+      "main_sha": "cf38788249711115c039690359cde53fc5de3e3d",
+      "alternatives": [],
+      "entry": 36,
+      "classification": "PENDENT_PROMOCIO",
+      "consolidation": "pendent de determinar",
+      "review": "path i SHA; delta font comparat estàticament",
+      "runtime_tests": "NO EXECUTAT",
+      "reason": "Plantilla actual present, però no conté el delta219 de signed paths, rols, max_results, max_bytes i replay_retention. Runtime/config/README defineixen els contractes de consulta: no és funcionalitat de lectura absent. Actualitzar plantilla només amb configuració revalidada; retention espera decisió cleanup.",
+      "successors": [
+        "sif/config/sif.php",
+        "sif/config/README.md"
+      ],
+      "dependencies": [
+        "#715",
+        "retenció nonce"
+      ]
+    },
+    {
+      "source": "sif/config/sif.php",
+      "source_sha": "93e1232ab20d72d9818387b40f44eddc473eab78",
+      "source_status": "modified",
+      "destination": "sif/config/sif.php",
+      "main_sha": "21c83b79d4e78f3528efea65b050b96cf3510232",
+      "alternatives": [],
+      "entry": 37,
+      "classification": "DEPENDENCIA_COMPARTIDA",
+      "consolidation": "adaptat",
+      "review": "path i SHA; delta font comparat estàticament",
+      "runtime_tests": "NO EXECUTAT",
+      "reason": "Config actual incorpora consulta/roles/documents però no replay_retention_seconds de #219. La retenció forma part del cleanup pendent; no afegir una variable inerta ni confondre-la amb absència d'antireplay.",
+      "successors": [
+        "sif/src/Repository/InternalApiRequestRepository.php"
+      ],
+      "dependencies": [
+        "#715",
+        "#1363",
+        "retenció nonce"
+      ]
+    },
+    {
+      "source": "sif/public/api/documents/download.php",
+      "source_sha": "9d6042bf6f6233b8feae38b5126e2965515b8f29",
+      "source_status": "modified",
+      "destination": "sif/public/api/documents/download.php",
+      "main_sha": "1ae94a0698c8d1cfe714922bdb13e73b270d8cd0",
+      "alternatives": [],
+      "entry": 38,
+      "classification": "MAIN_ACTUAL",
+      "consolidation": "adaptat",
+      "review": "path i SHA; delta font comparat estàticament",
+      "runtime_tests": "NO EXECUTAT",
+      "reason": "La redacció 5xx del delta219 existeix amb missatge actual 'Document service unavailable', més auditories UC080 i política PDF. Diferència de literal no és defecte.",
+      "successors": [],
+      "dependencies": [
+        "#1363",
+        "#1376"
+      ]
+    },
+    {
+      "source": "sif/public/api/factures/query.php",
+      "source_sha": "87207710c3c956633bb011b28359edc0f53d48b3",
+      "source_status": "modified",
+      "destination": "sif/public/api/factures/query.php",
+      "main_sha": "79d590f4ead2f0105e973d3e38b0e92744a2fe30",
+      "alternatives": [],
+      "entry": 39,
+      "classification": "ADAPTAT_EN_AQUEST_LOT",
+      "consolidation": "adaptat en aquest lot",
+      "review": "path i SHA; delta font comparat estàticament",
+      "runtime_tests": "PASS del runner candidat: 17/17 casos CLI i 2 lints; HTTP/BD/HMAC real NO EXECUTAT",
+      "reason": "Delta #219 de redacció 5xx absent del baseline 79d590, ara adaptat en el lot actual: només SifException 4xx conserva missatge; qualsevol 5xx o tipus inesperat retorna missatge genèric conservant l'estat HTTP vàlid. Cap propietari obert exacte. Runner CLI amb endpoint real: baseline 8 PASS / 9 FAIL, corregit 17 PASS / 0 FAIL; cap BD/HTTP/HMAC real.",
+      "successors": [
+        "sif/tests/run-uc007-query-errors-no-db.php"
+      ],
+      "dependencies": [
+        "lot actual"
+      ],
+      "baseline_classification": "PENDENT_PROMOCIO",
+      "lot_status": "ADAPTAT_EN_AQUEST_LOT",
+      "lot_blob": "f21dd831dcb1e479df36e48134ab9415df42f9ed"
+    },
+    {
+      "source": "sif/scripts/cleanup-internal-api-requests.php",
+      "source_sha": "817824140b7e23dc83c9c5a557590af09c47c82e",
+      "source_status": "added",
+      "destination": "sif/scripts/cleanup-internal-api-requests.php",
+      "main_sha": null,
+      "alternatives": [],
+      "entry": 40,
+      "classification": "PENDENT_PROMOCIO",
+      "consolidation": "pendent de promoció",
+      "review": "path i SHA; delta font comparat estàticament",
+      "runtime_tests": "NO EXECUTAT",
+      "reason": "Script cleanup absent. Font fa SELECT/DELETE per RECORDED_AT amb --apply; requereix retenció aprovada i preservació d'evidència antireplay/UC080. No és absència del control antireplay en runtime. No s'executa ni es copia com a part del lot.",
+      "successors": [
+        "sif/src/Repository/InternalApiRequestRepository.php"
+      ],
+      "dependencies": [
+        "#715",
+        "#1363",
+        "decisió de retenció nonce"
+      ]
+    },
+    {
+      "source": "sif/scripts/preflight-invoice-query.php",
+      "source_sha": "46aacbff6d6db60a1e55dcf83942c28a26223595",
+      "source_status": "added",
+      "destination": "sif/scripts/preflight-invoice-query.php",
+      "main_sha": null,
+      "alternatives": [],
+      "entry": 41,
+      "classification": "ADAPTAT_EN_AQUEST_LOT",
+      "consolidation": "adaptat en el lot actual",
+      "review": "path i SHA; delta font comparat estàticament",
+      "runtime_tests": "PASS del runner candidat: 48/48 casos sintètics; MySQL/HTTP/hosting NO EXECUTAT",
+      "reason": "Absent a main baseline. El lot incorpora una adaptació selectiva amb inspector separat i runner sense BD; no és còpia íntegra de #219 ni es declara integrada a main.",
+      "successors": [
+        "sif/src/Service/InvoiceQueryReadinessInspector.php",
+        "sif/tests/run-uc007-query-preflight-no-db.php"
+      ],
+      "dependencies": [
+        "lot actual"
+      ],
+      "lot_status": "ADAPTAT_EN_AQUEST_LOT",
+      "baseline_classification": "PENDENT_PROMOCIO"
+    },
+    {
+      "source": "sif/src/Repository/DocumentRepository.php",
+      "source_sha": "694b16603827299b90fb380cd1c7e0d4999fcaac",
+      "source_status": "modified",
+      "destination": "sif/src/Repository/DocumentRepository.php",
+      "main_sha": "adfc5aeb00cdbf411e92d5a3b4acccd6dad95928",
+      "alternatives": [],
+      "entry": 42,
+      "classification": "MAIN_ACTUAL",
+      "consolidation": "ja consolidat",
+      "review": "path i SHA; delta font comparat estàticament",
+      "runtime_tests": "NO EXECUTAT",
+      "reason": "El delta funcional de rebuig de contingut buit existeix: registerDocument() comprova $contents === '' i retorna validació abans del hash/INSERT. No equivalència de tot el fitxer.",
+      "successors": [],
+      "dependencies": []
+    },
+    {
+      "source": "sif/src/Repository/InvoiceReadRepository.php",
+      "source_sha": "b2a6c422fddb6eb4864be9583431a31069dd00f8",
+      "source_status": "modified",
+      "destination": "sif/src/Repository/InvoiceReadRepository.php",
+      "main_sha": "f6760847ad4fbcb918afe56bae35c1cf2f7c91e1",
+      "alternatives": [],
+      "entry": 43,
+      "classification": "MAIN_ACTUAL",
+      "consolidation": "adaptat",
+      "review": "path i SHA; delta font comparat estàticament",
+      "runtime_tests": "NO EXECUTAT",
+      "reason": "S'han confirmat findResolvedRelations amb ancestres, família fiscal i search amb offset: deltes funcionals219 presents. Preservar camps monetaris/documents/pagaments actuals; no sobreescriure el repositori.",
+      "successors": [],
+      "dependencies": []
+    },
+    {
+      "source": "sif/src/Service/InternalInvoiceScopeResolver.php",
+      "source_sha": "62fe7c967c8fc84c7162066617e98bb84918d90e",
+      "source_status": "modified",
+      "destination": "sif/src/Service/InternalInvoiceScopeResolver.php",
+      "main_sha": "9b684ed9da47c893265ac65fc1ebaf107f480f27",
+      "alternatives": [],
+      "entry": 44,
+      "classification": "MAIN_ACTUAL",
+      "consolidation": "adaptat",
+      "review": "path i SHA; delta font comparat estàticament",
+      "runtime_tests": "NO EXECUTAT",
+      "reason": "Rebuig d'intersecció FULL/MINIMAL i rol massa llarg presents. Main limita strlen a80bytes, font mb_strlen a80caràcters; diferència conservadora, no concloem defecte ni canviem política sense decisió.",
+      "successors": [],
+      "dependencies": []
+    },
+    {
+      "source": "sif/src/Service/InvoiceDocumentAccessService.php",
+      "source_sha": "11ba39e46dcff00bf78343e306118a0765e4fbc6",
+      "source_status": "modified",
+      "destination": "sif/src/Service/InvoiceDocumentAccessService.php",
+      "main_sha": "0f879760240d764556902ac40f8656c9ce50c415",
+      "alternatives": [],
+      "entry": 45,
+      "classification": "MAIN_ACTUAL",
+      "consolidation": "adaptat",
+      "review": "path i SHA; delta font comparat estàticament",
+      "runtime_tests": "NO EXECUTAT",
+      "reason": "La whitelist antiga PDF/XML/QR queda substituïda per política UC078 PDF-only, READY/ARCHIVED, comprovació de bytes PDF i auditoria durable. No restaurar XML/QR/CREATED des de #219.",
+      "successors": [],
+      "dependencies": [
+        "#1363",
+        "#1376",
+        "UC-078",
+        "UC-080"
+      ]
+    },
+    {
+      "source": "sif/src/Service/InvoiceQueryService.php",
+      "source_sha": "8a6e4e18a8424a460eca9b5f9bc0d48e86135b0b",
+      "source_status": "modified",
+      "destination": "sif/src/Service/InvoiceQueryService.php",
+      "main_sha": "0d681c99857e864a2f65644c710461189232d31a",
+      "alternatives": [],
+      "entry": 46,
+      "classification": "MAIN_ACTUAL",
+      "consolidation": "adaptat",
+      "review": "path i SHA; delta font comparat estàticament",
+      "runtime_tests": "NO EXECUTAT",
+      "reason": "Bucle per batches amb offset aplica límit després de visibilitat, com el delta219. La projecció/monetària i els altres canvis actuals es preserven.",
+      "successors": [],
+      "dependencies": [
+        "#1296"
+      ]
+    },
+    {
+      "source": "sif/src/Service/PrivateDocumentStore.php",
+      "source_sha": "e63dc9b99e47132b35905ef5a51bb93eb1bac6f5",
+      "source_status": "modified",
+      "destination": "sif/src/Service/PrivateDocumentStore.php",
+      "main_sha": "903738a2ce356cc0ea37dddfd47c9f257a855202",
+      "alternatives": [],
+      "entry": 47,
+      "classification": "MAIN_ACTUAL",
+      "consolidation": "adaptat",
+      "review": "path i SHA; delta font comparat estàticament",
+      "runtime_tests": "NO EXECUTAT",
+      "reason": "Rebuig de mida buida present i reforçat amb lectura limitada/hash/custòdia. No copiar versió anterior que perdria controls actuals.",
+      "successors": [],
+      "dependencies": [
+        "#1363",
+        "#1376"
+      ]
+    },
+    {
+      "source": "sif/tests/Integration/DocumentsAndIncidentsTest.php",
+      "source_sha": "acb8059174e9074ef9f28744a1e1d3285641e12a",
+      "source_status": "modified",
+      "destination": "sif/tests/Integration/DocumentsAndIncidentsTest.php",
+      "main_sha": "54c60161280e546f53131738a325aa9129add7aa",
+      "alternatives": [],
+      "entry": 48,
+      "classification": "PENDENT_PROMOCIO",
+      "consolidation": "pendent de determinar",
+      "review": "path i SHA; delta font comparat estàticament",
+      "runtime_tests": "NO EXECUTAT",
+      "reason": "Test principal present però falta el mètode #219 testRegisterDocumentRejectsEmptyContents. Control de runtime està present (entrada42); la cobertura equivalent en altres suites no s'ha establert. No executar suite BD ni atribuirPASS.",
+      "successors": [],
+      "dependencies": []
+    },
+    {
+      "source": "sif/tests/Integration/InternalApiReplayRetentionScriptTest.php",
+      "source_sha": "df748092d3f4e1164a31b866f8850d90cff3d556",
+      "source_status": "added",
+      "destination": "sif/tests/Integration/InternalApiReplayRetentionScriptTest.php",
+      "main_sha": null,
+      "alternatives": [],
+      "entry": 49,
+      "classification": "PENDENT_PROMOCIO",
+      "consolidation": "pendent de promoció",
+      "review": "path i SHA; delta font comparat estàticament",
+      "runtime_tests": "NO EXECUTAT",
+      "reason": "Test de cleanup absent amb el producte absent. Promoció depèn de la decisió de retenció i del contracte final del nou script; no assumir vàlid el DELETE antic.",
+      "successors": [],
+      "dependencies": [
+        "#715",
+        "#1363",
+        "retenció nonce"
+      ]
+    },
+    {
+      "source": "sif/tests/Integration/InvoiceDocumentAccessServiceTest.php",
+      "source_sha": "7916e364786e0205e1b4b55e486f055dd0756e60",
+      "source_status": "modified",
+      "destination": "sif/tests/Integration/InvoiceDocumentAccessServiceTest.php",
+      "main_sha": "c739e5796d241cd96ee83e48f351b3b39f266eae",
+      "alternatives": [],
+      "entry": 50,
+      "classification": "DEPENDENCIA_COMPARTIDA",
+      "consolidation": "adaptat",
+      "review": "path i SHA; delta font comparat estàticament",
+      "runtime_tests": "NO EXECUTAT",
+      "reason": "Suite actual té casos documentals nous, però no els dos mètodes219 per TIPUS invàlid i bytes buits. L'expectativa PDF/XML/QR antiga no coincideix amb política PDF-only. Cobertura equivalent completa no revalidada; no executar suite UC080 ajornada.",
+      "successors": [],
+      "dependencies": [
+        "#1363",
+        "#1376",
+        "UC-078"
+      ]
+    },
+    {
+      "source": "sif/tests/Integration/InvoiceQueryHttpBoundaryTest.php",
+      "source_sha": "681d1d3fe647f134af19c14e9468968b772c39cb",
+      "source_status": "added",
+      "destination": "sif/tests/Integration/InvoiceQueryHttpBoundaryTest.php",
+      "main_sha": null,
+      "alternatives": [],
+      "entry": 51,
+      "classification": "PENDENT_PROMOCIO",
+      "consolidation": "pendent de determinar",
+      "review": "path i SHA; delta font comparat estàticament",
+      "runtime_tests": "NO EXECUTAT",
+      "reason": "Test #219 absent al baseline; era lectura de text dels endpoints, no HTTP real. El nou runner CLI del lot valida comportament query amb endpoint/JsonResponse reals i doubles de config/factory (17 PASS). Part documental #219 no es copia ni s'executa per ajornament UC080; download ja redacta5xx amb literal vigent. No equivalència completa amb test vell.",
+      "successors": [],
+      "dependencies": [
+        "#715"
+      ],
+      "lot_status": "ADAPTAT_PARCIAL_EN_AQUEST_LOT",
+      "lot_successor": "sif/tests/run-uc007-query-errors-no-db.php"
+    },
+    {
+      "source": "sif/tests/Integration/InvoiceQueryIntranetPreflightScriptTest.php",
+      "source_sha": "ae4fc8d3d89314fa5752db8e2763b625a567070d",
+      "source_status": "added",
+      "destination": "sif/tests/Integration/InvoiceQueryIntranetPreflightScriptTest.php",
+      "main_sha": null,
+      "alternatives": [],
+      "entry": 52,
+      "classification": "PATH_SUBSTITUIT",
+      "consolidation": "substituït parcialment",
+      "review": "path i SHA; delta font comparat estàticament",
+      "runtime_tests": "NO EXECUTAT",
+      "reason": "Test específic de CLI Intranet absent; gates disposen de tests propis. No prova equivalència total amb diagnòstic219, i els pins/versions antigues invaliden promoció directa.",
+      "successors": [
+        "intranet/tests/test-uc001-invoice-page-cutover.php",
+        "intranet/tests/test-uc007-read-context-cutover-gate.php"
+      ],
+      "dependencies": [
+        "#715",
+        "#444"
+      ]
+    },
+    {
+      "source": "sif/tests/Integration/InvoiceQueryPreflightScriptTest.php",
+      "source_sha": "9f0a5bcaab6cd5e09a335673651dc0c561b68714",
+      "source_status": "added",
+      "destination": "sif/tests/Integration/InvoiceQueryPreflightScriptTest.php",
+      "main_sha": null,
+      "alternatives": [],
+      "entry": 53,
+      "classification": "ADAPTAT_EN_AQUEST_LOT",
+      "consolidation": "adaptat en el lot actual",
+      "review": "path i SHA; delta font comparat estàticament",
+      "runtime_tests": "PASS del runner candidat: 48/48 casos sintètics; MySQL/HTTP/hosting NO EXECUTAT",
+      "reason": "Test #219 absent a main. Nou runner pur de l'inspector en aquest lot cobreix configuració/metadades amb doubles; no substitueix prova MySQL/hosting/CLI d'entorn. No declarar el test antic integrat.",
+      "successors": [
+        "sif/tests/run-uc007-query-preflight-no-db.php"
+      ],
+      "dependencies": [
+        "lot actual",
+        "prova d'entorn"
+      ],
+      "lot_status": "ADAPTAT_EN_AQUEST_LOT",
+      "baseline_classification": "PENDENT_PROMOCIO"
+    },
+    {
+      "source": "sif/tests/Integration/InvoiceQueryServiceTest.php",
+      "source_sha": "51fd1f448c06be9bad966ee930dd3966c532b291",
+      "source_status": "modified",
+      "destination": "sif/tests/Integration/InvoiceQueryServiceTest.php",
+      "main_sha": "7268e170e17503423cb06951c71490e8a6692804",
+      "alternatives": [],
+      "entry": 54,
+      "classification": "MAIN_ACTUAL",
+      "consolidation": "adaptat",
+      "review": "path i SHA; delta font comparat estàticament",
+      "runtime_tests": "NO EXECUTAT",
+      "reason": "testSearchAppliesLimitAfterAuthorizationFiltering existeix al canònic i família/visibilitat han evolucionat. Només revisió estàtica; ni execució ni equivalència íntegra de la suite.",
+      "successors": [],
+      "dependencies": []
+    },
+    {
+      "source": "sif/tests/Integration/LegacyInvoiceMutationGuardTest.php",
+      "source_sha": "52f41370df21f182c2093ead92503a137ecc6a17",
+      "source_status": "added",
+      "destination": "sif/tests/Integration/LegacyInvoiceMutationGuardTest.php",
+      "main_sha": null,
+      "alternatives": [],
+      "entry": 55,
+      "classification": "PATH_SUBSTITUIT",
+      "consolidation": "substituït",
+      "review": "path i SHA; delta font comparat estàticament",
+      "runtime_tests": "NO EXECUTAT",
+      "reason": "La suite #219 absent inclou testGuardRemainsDisabledWhenBothFlagsAreOff i càrrega codi-drive: expectativa incompatible amb fail-closed actual. Conservar tests canònics de frontera/relació i no restaurar bypass.",
+      "successors": [
+        "intranet/tests/test-uc001-sif-boundary.php",
+        "intranet/tests/test-uc007-legacy-relation-mysqli.php"
+      ],
+      "dependencies": [
+        "#945",
+        "#1015",
+        "#444"
+      ]
+    },
+    {
+      "source": "sif/tests/Integration/StudentEconomicMostrarAlumneBoundaryTest.php",
+      "source_sha": "3c4af2123bc13860e12cd9d67b804069450c5725",
+      "source_status": "modified",
+      "destination": "sif/tests/Integration/StudentEconomicMostrarAlumneBoundaryTest.php",
+      "main_sha": "6bfba61442a284e5aad7f1d02173d54873256ef9",
+      "alternatives": [],
+      "entry": 56,
+      "classification": "DEPENDENCIA_COMPARTIDA",
+      "consolidation": "adaptat",
+      "review": "path i SHA; delta font comparat estàticament",
+      "runtime_tests": "NO EXECUTAT",
+      "reason": "Test existent continua llegint codi-drive/intranet-actual (línies13–22). No prova disponibilitat dels assets canònics de Consulta alumne. Adaptació de proves queda vinculada a UC042 i owner de la pàgina.",
+      "successors": [],
+      "dependencies": [
+        "UC-042",
+        "#1130",
+        "#1167"
+      ]
+    },
+    {
+      "source": "sif/tests/Integration/Uc007IntranetBoundaryTest.php",
+      "source_sha": "4110c0ced63cbf4c76b09495278ec992866918bf",
+      "source_status": "modified",
+      "destination": "sif/tests/Integration/Uc007IntranetBoundaryTest.php",
+      "main_sha": "85f1fd75aae07a6fa13714bef3dd8e03ea473aac",
+      "alternatives": [],
+      "entry": 57,
+      "classification": "PENDENT_PROMOCIO",
+      "consolidation": "pendent de determinar",
+      "review": "path i SHA; delta font comparat estàticament",
+      "runtime_tests": "NO EXECUTAT",
+      "reason": "Test existent però helper readIntranet() resol /codi-drive/intranet-actual/ (451): no valida paths canònics. Scan192 cap PR oberta exacta per aquest test. Cal separar antecedent de prova de main; no executar ni migrar cegament 21KB d'assertions històriques.",
+      "successors": [
+        "intranet/tests/test-uc007-invoice-read-authorization.php",
+        "intranet/tests/test-uc001-invoice-page-cutover.php"
+      ],
+      "dependencies": [
+        "#715",
+        "#444",
+        "#1376"
+      ]
+    },
+    {
+      "source": "sif/tests/Unit/InternalInvoiceScopeResolverTest.php",
+      "source_sha": "879aece6581b21d3a85f2a9f63e293df89d88587",
+      "source_status": "modified",
+      "destination": "sif/tests/Unit/InternalInvoiceScopeResolverTest.php",
+      "main_sha": "a75769682d9985a0d8062bd1a57115a5e4e297ac",
+      "alternatives": [],
+      "entry": 58,
+      "classification": "MAIN_ACTUAL",
+      "consolidation": "ja consolidat",
+      "review": "path i SHA; delta font comparat estàticament",
+      "runtime_tests": "NO EXECUTAT",
+      "reason": "Mètodes de prova d'intersecció FULL/MINIMAL i rol massa llarg de #219 presents al canònic. Estat només estàtic; no executat per aquesta revisió.",
+      "successors": [],
+      "dependencies": []
+    },
+    {
+      "source": "sif/tests/run-tests.php",
+      "source_sha": "2009835add72e100ec8155e5ce4c25df17a0495a",
+      "source_status": "modified",
+      "destination": "sif/tests/run-tests.php",
+      "main_sha": "b557e08438757ee899c0d88d4dd8f99e591ac37f",
+      "alternatives": [],
+      "entry": 59,
+      "classification": "PATH_SUBSTITUIT",
+      "consolidation": "substituït",
+      "review": "path i SHA; delta font comparat estàticament",
+      "runtime_tests": "NO EXECUTAT",
+      "reason": "Harness actual usa subprocessos run-test-file.php i protocol de resultats; SIF_TEST_CLASSES de #219 no hi és. No defecte funcional de UC007, però el workflow219 no es pot trasplantar assumint aquest filtre.",
+      "successors": [
+        "sif/tests/run-test-file.php"
+      ],
+      "dependencies": [
+        "#715"
+      ]
+    }
+  ],
+  "owner_evidence": {
+    "origin": "Scan de 192 PR obertes amb totes les llistes de paths i reconsulta puntual dels heads; resum al dossier 2026-10-28-auditoria-consolidacio.md.",
+    "exact_paths": {
+      "sif/public/api/factures/query.php": [],
+      "intranet/js/alumnes-mostrar-alumne-economica-sif.js": [],
+      "sif/tests/Integration/Uc007IntranetBoundaryTest.php": [],
+      "intranet/js/alumnes-mostrar-alumne.js": [
+        {
+          "pr": 1130,
+          "state": "open",
+          "head": "79c195e73bb5dd852f5c3429751bba34c4b0efcf"
+        }
+      ],
+      "intranet/alumnes-mostrar-alumne.php": [
+        {
+          "pr": 1167,
+          "state": "open",
+          "head": "96b319c7cc716678da5d4279ee8ac2fe0febbc0e"
+        },
+        {
+          "pr": 945,
+          "state": "open",
+          "head": "ce882f3f826b84686841c83fdaaac63c1d7ad331"
+        },
+        {
+          "pr": 1098,
+          "state": "open",
+          "head": "e8bec1c9b6cfe0c4e2aadc19bac99bd47ae42c75"
+        },
+        {
+          "pr": 1113,
+          "state": "open",
+          "head": "994d37be3e651a6b43b63577878f6a241875cfcc"
+        },
+        {
+          "pr": 1114,
+          "state": "open",
+          "head": "508b86af66b052e877fcdabfc6df3fa7c425052d"
+        }
+      ]
+    }
+  },
+  "confirmed_baseline_findings": [
+    {
+      "id": "S219-Q5XX",
+      "file": "sif/public/api/factures/query.php",
+      "blob": "79d590f4ead2f0105e973d3e38b0e92744a2fe30",
+      "fragment": "} catch (\\Throwable $exception) { JsonResponse::fromThrowable($exception); }",
+      "lines": "94-96",
+      "dependency_file": "sif/src/Http/JsonResponse.php",
+      "dependency_blob": "f31acca01d9d79c5c6c970a6cd477eb6758a8df8",
+      "dependency_fragment": "$status = is_int($code) && $code >= 400 && $code <= 599 ? $code : 500; ... 'error' => $exception->getMessage()",
+      "dependency_lines": "19-27",
+      "condition": "Qualsevol excepció no sanejada amb estat5xx arribant al catch, p.ex.PDO/config; no s'ha provocat cap excepció runtime.",
+      "owner_exact_open_prs": [],
+      "action": "Adaptat en la candidata del lot: blob f21dd831dcb1e479df36e48134ab9415df42f9ed, 17 PASS/0 FAIL i 2 lints PASS. El baseline ebc252d conserva el defecte; no es declara integració a main."
+    },
+    {
+      "id": "S219-STUDENT-JS",
+      "file": "intranet/alumnes-mostrar-alumne.php",
+      "blob": "d3644f1c2f7b1e52e0e4567c36ebbca1bc1ddb0b",
+      "fragment": "<script src=\"/js/alumnes-mostrar-alumne.js?ver=2.1\"></script>",
+      "lines": "121",
+      "missing_canonical": "intranet/js/alumnes-mostrar-alumne.js",
+      "condition": "Pàgina autenticada i configOk; tag incondicional.",
+      "owner_exact_open_prs": [
+        1130
+      ],
+      "action": "No implementar competidor; integrar front1130 i revalidar entrada UC007."
+    },
+    {
+      "id": "S219-ECONOMIC-JS",
+      "file": "intranet/alumnes-mostrar-alumne.php",
+      "blob": "d3644f1c2f7b1e52e0e4567c36ebbca1bc1ddb0b",
+      "fragment": "if (getenv('SIF_UC042_ECONOMIC_UI_ENABLED') === '1') { ... <script src=\"/js/alumnes-mostrar-alumne-economica-sif.js?ver=1.1\"></script>",
+      "lines": "123-125",
+      "missing_canonical": "intranet/js/alumnes-mostrar-alumne-economica-sif.js",
+      "condition": "Només amb flag UC042 igual a1; no s'ha activat ni provat en navegador.",
+      "owner_exact_open_prs": [],
+      "shared_page_open_prs": [
+        1167,
+        945,
+        1098,
+        1113,
+        1114
+      ],
+      "action": "Decidir adaptació UC042 amb owner de pàgina abans de promoció; no implica que tota consulta SIF sigui absent."
+    },
+    {
+      "id": "S219-TEST-REFERENCE",
+      "file": "sif/tests/Integration/Uc007IntranetBoundaryTest.php",
+      "blob": "85f1fd75aae07a6fa13714bef3dd8e03ea473aac",
+      "fragment": "$path = dirname(__DIR__, 3) . '/codi-drive/intranet-actual/' . $relativePath;",
+      "lines": "451",
+      "condition": "El helper valida la referència, no el codi executat canònic; no s'heretaPASS d'aquesta suite.",
+      "owner_exact_open_prs": [],
+      "action": "Adaptar cobertura seleccionada als paths vigents; no executar suites ajornades."
+    }
+  ],
+  "current_lot_preflight": {
+    "state": "ADAPTAT_EN_AQUEST_LOT; encara absent al main auditat",
+    "files": [
+      {
+        "path": "sif/scripts/preflight-invoice-query.php",
+        "blob": "a6fba757b8aa34fe2eb2a744bdaf03a9766503c6"
+      },
+      {
+        "path": "sif/src/Service/InvoiceQueryReadinessInspector.php",
+        "blob": "466b1095ca76dc3fe0ddbb7aed35db027df4cf87"
+      },
+      {
+        "path": "sif/tests/run-uc007-query-preflight-no-db.php",
+        "blob": "adfbccefaf8b5b0ea1862dffc19815ff233cdb2d"
+      }
+    ],
+    "note": "Hashes contrastats amb git hash-object. El runner sif/tests/run-uc007-query-preflight-no-db.php acredita 48 PASS/0 FAIL amb PDO doubles, sense MySQL/HTTP/UC080/hosting; evidència resumida a 2026-10-28-auditoria-consolidacio.md.",
+    "executed_evidence": {
+      "runner": "sif/tests/run-uc007-query-preflight-no-db.php",
+      "report": "2026-10-28-auditoria-consolidacio.md",
+      "passed": 48,
+      "failed": 0,
+      "scope": "PHP 8.3.6, PDO doubles; cap connexió MySQL/HTTP ni prova UC080"
+    }
+  },
+  "tests": {
+    "static_review": "PASS de completitud 59/59 del mapatge, coherència del diff documental limitat i hashes de candidata; defectes del baseline consignats. Cap PASS funcional global.",
+    "runtime_reconciliation": "NO EXECUTAT; la reconciliació de fonts no executa suites",
+    "candidate_executed_evidence": "Runners separats: preflight 48 PASS / 0 FAIL; queryerrors baseline 8 PASS / 9 FAIL i candidat 17 PASS / 0 FAIL,2 lints PASS. Consultar artefactes d'execució.",
+    "environment": "NO EXECUTAT; HTTP/MySQL/hosting/E2E i suites ajornades #444/#1376 no cobertes."
+  },
+  "limitations": [
+    "Les11 entrades documentals són antecedents de fonts, no documents promoguts/revalidats.",
+    "Els nombres de classificació no són percentatges de completitud funcional.",
+    "Absència del cleanup no significa absència d'antireplay.",
+    "No s'ha establert equivalència completa dels workflows/tests219 amb les suites actuals.",
+    "No s'ha auditat cap altra fontPR del manifest."
+  ],
+  "current_lot_query": {
+    "state": "ADAPTAT_EN_AQUEST_LOT; no integrat al main auditat",
+    "files": [
+      {
+        "path": "sif/public/api/factures/query.php",
+        "blob": "f21dd831dcb1e479df36e48134ab9415df42f9ed"
+      },
+      {
+        "path": "sif/tests/run-uc007-query-errors-no-db.php",
+        "blob": "a04a7259177a4d78e99f741f5c29f8d48f43edd6"
+      }
+    ],
+    "tests_reported_by": "Runner sif/tests/run-uc007-query-errors-no-db.php; resultats baseline/candidata resumits a 2026-10-28-auditoria-consolidacio.md.",
+    "baseline": {
+      "passed": 8,
+      "failed": 9
+    },
+    "corrected": {
+      "passed": 17,
+      "failed": 0
+    },
+    "lint": {
+      "passed": 2,
+      "failed": 0
+    },
+    "meaning": "Un defecte exercitat per nou variants negatives, no nou defectes. Fixtures CLI del codi real, sense connexió PDO ni HTTP real. La reconciliació confirma el catch i els hashes de la candidata."
+  },
+  "frozen_on": "2026-10-28",
+  "current_lot_documentation": {
+    "state": "APLICAT_I_REVISAT_ESTATICAMENT",
+    "path": "sif/config/README.md",
+    "baseline_blob": "12e1227ae8d36d538bf042053d8c198db122fafe",
+    "lot_blob": "1f8aa472d58356779b895c84a14a18a3c6339722",
+    "scope": "Subsecció UC007/Intranet i nota SUPERAT de l'ordre antic d'activació; resta del README fora d'aquesta revalidació",
+    "result": "PASS de coherència amb proxy/pàgina/guard canònics; no canvis efectius de configuració/flags/pins."
+  },
+  "published_artifact_paths": {
+    "json": "documentacio/04-casos-us/UC-007/2026-10-28-font219-reconciliacio.json",
+    "markdown": "documentacio/04-casos-us/UC-007/2026-10-28-font219-reconciliacio.md",
+    "shared_defects": "2026-10-28-defectes-compartits.md",
+    "audit_dossier": "2026-10-28-auditoria-consolidacio.md"
+  }
+}

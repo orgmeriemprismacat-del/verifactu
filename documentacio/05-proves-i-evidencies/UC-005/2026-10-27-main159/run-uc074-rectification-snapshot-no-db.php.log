@@ -1,0 +1,27 @@
+[PASS] actual approval persists exact executable snapshot
+[PASS] actual reader accepts actual approval event
+[PASS] reader preserves both tax lines
+[PASS] reader preserves description
+[PASS] same fingerprint through producer and reader
+[PASS] read snapshot still builds existing mixed-tax payload
+[PASS] replay reuses event without append or mutation
+[PASS] changed executable snapshot cannot reuse key
+[PASS] changed original source cannot reuse approval
+[PASS] altered line invalidates UI fingerprint
+[PASS] native AEAT addition cannot disappear into valid projection
+[PASS] legacy approval without snapshot needs a new approval key
+[PASS] legacy audit not backfilled
+[PASS] invalid line cannot be approved
+[PASS] validation rolls back before audit append
+[PASS] unknown snapshot field rejected before transaction
+[PASS] dedicated classifier preserves lines
+[PASS] dedicated money rejects invalid representation 0
+[PASS] dedicated money rejects invalid representation 1
+[PASS] dedicated money rejects invalid representation 2
+[PASS] dedicated money rejects invalid representation 3
+[PASS] dedicated producer rejects empty lines
+[PASS] alternate shares canonical header normalization
+[PASS] canonicalized alternate snapshot is reader-ready
+[PASS] ignored server fields never enter readable snapshot
+[PASS] absent optional fields canonicalized before hashing
+UC074 actual approval/reader snapshot: 26 passed, 0 failed (FakePDO, no MySQL/HTTP)

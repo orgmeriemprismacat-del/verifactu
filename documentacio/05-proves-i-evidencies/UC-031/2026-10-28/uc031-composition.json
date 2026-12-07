@@ -1,0 +1,86 @@
+{
+    "diagnostic": "UC031 terminal and queue composition",
+    "php": "8.3.6",
+    "storage": "SQLite in memory",
+    "remote_services_called": false,
+    "mysql_concurrency": "NO EXECUTAT",
+    "summary": {
+        "PASS": 3,
+        "FAIL": 2,
+        "OBSERVATION": 1
+    },
+    "results": [
+        {
+            "id": "control_rejected_sent_executes",
+            "status": "PASS",
+            "queue_origin": "SENT",
+            "aeat_origin": "REJECTED",
+            "result": "QUEUED",
+            "invoice_unchanged": true,
+            "records": 2
+        },
+        {
+            "id": "known_rejection_reaches_subsanation_preview",
+            "status": "FAIL",
+            "aeat_origin": "REJECTED",
+            "queue_origin": "DEAD_LETTER",
+            "observed_http_status": 409,
+            "message": "Subsanation requires a reconciled prior AEAT delivery state",
+            "records": 1,
+            "audit_events": 0,
+            "dependency": "UC076 terminal-source contract and UC077/UC054 correction recovery"
+        },
+        {
+            "id": "serial_hold_is_preserved_for_later_correction",
+            "status": "PASS",
+            "head_status": "DEAD_LETTER",
+            "claimed": null,
+            "later_correction_pending": true,
+            "composition_limit": "A source-only fix does not make the new correction sendable; authorized recovery is still required"
+        },
+        {
+            "id": "without_previous_record_fifo_observation",
+            "status": "OBSERVATION",
+            "created_result": "QUEUED",
+            "correction_rechazo_previo": "X",
+            "first_claimed_queue_id": 1,
+            "first_claimed_key": "AEAT|ORIGINAL",
+            "remaining_correction_status": "PENDING",
+            "requires_validation": "The original ALTA is selected before the correction marked X; preserve FIFO and validate the approved delivery policy"
+        },
+        {
+            "id": "initial_rejection_aeat_section_9_1_3_flags",
+            "status": "FAIL",
+            "prior_record_type": "ALTA",
+            "prior_aeat_status": "REJECTED",
+            "runtime_mode": "RECHAZO_PREVIO",
+            "observed_flags": {
+                "Subsanacion": "S",
+                "RechazoPrevio": "S"
+            },
+            "aeat_section_9_1_3_flags": {
+                "Subsanacion": "S",
+                "RechazoPrevio": "X"
+            },
+            "local_xml_xsd": "PASS",
+            "alternative_x_mode_allowed_for_rejected_alta": false,
+            "source": "https://sede.agenciatributaria.gob.es/static_files/AEAT_Desarrolladores/EEDD/IVA/VERI-FACTU/Veri-Factu_Descripcion_SWeb.pdf",
+            "source_version": "1.0.3 (2025-07-28), section 9.1.3, page 60/101",
+            "disposition": "PENDENT VALIDACIO FISCAL and owner UC074/UC076 correction; runtime unchanged"
+        },
+        {
+            "id": "rejected_subsanation_preserves_internal_mode_contract",
+            "status": "PASS",
+            "prior_record_type": "SUBSANACIO",
+            "prior_aeat_status": "REJECTED",
+            "runtime_mode": "SUBSANACION_RECHAZADA",
+            "basis": "INTERNAL_CONTRACT_CONTROL",
+            "observed_flags": {
+                "Subsanacion": "S",
+                "RechazoPrevio": "S"
+            },
+            "invoice_identity_preserved": true,
+            "local_xml_xsd": "PASS"
+        }
+    ]
+}

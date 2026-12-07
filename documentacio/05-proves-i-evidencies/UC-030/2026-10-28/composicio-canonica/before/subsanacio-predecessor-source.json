@@ -1,0 +1,7 @@
+{
+  "path": "sif/src/Service/AeatRejectedHeadProof.php",
+  "sha256": "b42aac06184b8bdf1ceed308b837d1bc47f6eda49850ea65bfe485c47570173d",
+  "git_blob": "4998719d1a9853ad33fd8ab4785800ffa565a0b3",
+  "bytes": 29981,
+  "note": "Proof after read-only composition change, immediately before accepting canonical SUBSANACIO predecessor; fail reproduction is subsanacio-predecessor-before.log."
+}

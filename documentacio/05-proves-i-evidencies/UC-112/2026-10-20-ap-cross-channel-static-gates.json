@@ -1,0 +1,118 @@
+{
+  "uc": "UC-112",
+  "date": "2026-10-20",
+  "baseline_main": "2e896a69ed75921cf65d157b1264f8590341eec5",
+  "candidate_sha": "037d8676a1cb6ced523bb939edf7f5aaef26ad87",
+  "test_scope": "observational static checks on exact GitHub blobs, NOT PHP execution",
+  "static_gate": {
+    "status": "PASS",
+    "checks": 15,
+    "failed": 0,
+    "notes": "14/15 initial test due to test needle missing a closing parenthesis; corrected source lookup verified true. Confirmed AP lock < bank retirement guard < discount provenance < unnotified guard < first insert, three public generic guards, wrappers preserved, single SQL origin, both channels and source test."
+  },
+  "source_sha": {
+    "RedsysCoursePaymentIntentService.php": "35ea0315d280cae98f4d9508b5e96d2bfe982f9a",
+    "RedsysPaymentIntentService.php": "0ebf89678cdcd29866acf2025b1debfc327a13c3",
+    "PrismaStudentCourseCheckoutService.php": "6fada70db5d7c6c3f7c30ce7ea90b51a81547b76",
+    "run-uc112-specialized-bank-reuse-no-db.php": "9683eef8fc899cf780aee4bafb29c16790143b49"
+  },
+  "executed_php_runners": 0,
+  "php_lint": "NO EXECUTAT",
+  "mysql": "NO EXECUTAT",
+  "redsys": "NO EXECUTAT",
+  "worker": "NO EXECUTAT",
+  "dev_pre": "NO EXECUTAT",
+  "deploy": "NO EXECUTAT",
+  "rollout": "NOT AUTHORIZED",
+  "remaining": "Reconcile with UC-020 owner #1162, execute native offline runner and UC020 dependent fixtures, two-session MySQL/HTTP/HMAC/bank and full settlement; no merge.",
+  "execution_2026_10_20": {
+    "environment": "PHP 8.4.24 CLI; isolated verbatim-method harness and synthetic PDO (not full repo checkout)",
+    "method_path": "sif/src/Service/PrismaStudentCourseCheckoutService.php",
+    "method_sha": "6fada70db5d7c6c3f7c30ce7ea90b51a81547b76",
+    "method_characters": 3163,
+    "fnv1a32_exact_source": 2311080337,
+    "fnv1a32_local_copy": 2311080337,
+    "source_content_identical": true,
+    "php_lint_local_harness": "PASS",
+    "executed_scenarios": 15,
+    "passed": 15,
+    "failed": 0,
+    "exact_native_repo_runner": "NO EXECUTAT",
+    "mysql": "NO EXECUTAT",
+    "http_redsys": "NO EXECUTAT",
+    "full_classes": "NO EXECUTAT",
+    "note": "15 isolated method executions, not complete checkout PHP runner"
+  },
+  "additional_extracted_2026_10_20": {
+    "language": "PHP 8.4.24",
+    "sourceVerifiedVia": "exact text length + FNV1a32 of verbatim GitHub method/function; synthetic dependencies",
+    "cases": [
+      {
+        "method": "PrismaStudentCourseCheckoutService::assertNoUnsettledIntent",
+        "length": 3163,
+        "fnv1a32": 2311080337,
+        "passed": 15,
+        "failed": 0
+      },
+      {
+        "method": "RedsysPaymentIntentService::assertNoCompetingUnnotifiedCourseIntent",
+        "length": 1761,
+        "fnv1a32": 3003067436,
+        "passed": 11,
+        "failed": 0
+      },
+      {
+        "method": "RedsysPaymentIntentService::assertVerifiedIndividualRetirementStillUnpaid",
+        "length": 4893,
+        "fnv1a32": 4154343883,
+        "passed": 18,
+        "failed": 0
+      },
+      {
+        "method": "uc112OfflineChildStatus + uc112OfflineExitStatus",
+        "individualFnv1a32": [
+          926998962,
+          68353436
+        ],
+        "passed": 13,
+        "failed": 0
+      }
+    ],
+    "totals": {
+      "passed": 57,
+      "failed": 0
+    },
+    "full_repo_php": "NO EXECUTAT",
+    "mysql": "NO EXECUTAT",
+    "http_redsys": "NO EXECUTAT",
+    "worker_invoice": "NO EXECUTAT",
+    "new_runner_expected_counts": {
+      "course_only": 13,
+      "all_channels": 38
+    },
+    "note": "Isolated method executions and local php -l, not full class or native repository runner."
+  },
+  "supersession_current_ap": {
+    "old_method_blob": "6fada70db5d7c6c3f7c30ce7ea90b51a81547b76",
+    "old_extracted_passes": 15,
+    "new_method_blob": "7e077fd139c2ba7e28eb51c907b7107105a71223",
+    "new_method_length": 4934,
+    "new_method_fnv1a32": 2062082814,
+    "new_is_exact_source": true,
+    "php_8_4_24_extracted_cases": 23,
+    "passed": 23,
+    "failed": 0,
+    "new_cases": "signed callback, IDPAG canonical, REVIEW/CANCELLED, legitimate confirmed installment",
+    "scope": "Method extracted verbatim; dependencies synthetic; full PHP checkout/runner NOT EXECUTED",
+    "current_total_extracted_focal_pass": 65,
+    "other_unchanged_method_cases": 42,
+    "explicit_no_go": [
+      "full native runner 13/38",
+      "MySQL/transactions",
+      "Redsys/HMAC HTTP",
+      "worker/CHARGE/F1",
+      "capacity UC-115 PAUSADA",
+      "fiscal validation/DEV/PRE/deploy"
+    ]
+  }
+}

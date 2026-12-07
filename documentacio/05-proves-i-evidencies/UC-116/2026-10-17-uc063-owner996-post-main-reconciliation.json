@@ -1,0 +1,55 @@
+{
+  "uc": "UC-063",
+  "owner": "PR#996",
+  "date": "2026-10-17",
+  "state": "IMPLEMENTED_IN_OWNER_BRANCH__NOT_MAIN",
+  "sha": {
+    "main_reconciled": "dcc8e9ebe39fe9284de4cdaab741a9121389e89f",
+    "owner_before": "1a6cf3a4e1ded341755923b393658ac09e6e9340",
+    "owner_after": "a8f4179bc7613b860f080f7c24acdcf1cf99f2bf",
+    "original_service_main": "7c6a287268362e550a429fd50e189ae34827bb55",
+    "owner_service": "f648618e9255a8a7a27aba44d4fe32b8328ff205",
+    "merged_workflow": "4695c2ae710c7eba74ae89947aa7e51b5db56ce4"
+  },
+  "merge_proof": {
+    "three_way_full_tree": true,
+    "main_already_includes_seven_owner_paths": true,
+    "conflicts_resolved": [
+      "only private positiveInt() in service; all other methods byte-identical to main",
+      "workflow based on current main with canonical 24-case runner added"
+    ],
+    "owner_only_files_preserved": 7,
+    "total_changed_paths": 9,
+    "archived_head": "archive/uc116-owner996-before-reconciliation-1a6cf3a-20261017"
+  },
+  "local_test": {
+    "runner": "sif/tests/run-uc063-course-owner-idpag-no-db.php",
+    "method": "Original production private positiveInt method text copied unchanged to isolated PHP class; normalized content FNV32 matches source: 69dc6d3a",
+    "php": "8.4.24",
+    "passed": 24,
+    "failed": 0,
+    "stdout_sha256": "6db4a4e3b83d4380635ca00d7d2d47dea5555b08c76880b3ef51a89d43fbaea9",
+    "full_original_service_class_executed": false
+  },
+  "ci": {
+    "run_id": 39071156073,
+    "workflow": "UC-112 offline frozen intent and expiry",
+    "result": "failure",
+    "jobs": [
+      {
+        "php": "8.2",
+        "steps": 0
+      },
+      {
+        "php": "8.4",
+        "steps": 0
+      }
+    ],
+    "interpretation": "NO EXECUTAT OBSERVABLE, not functional test failure"
+  },
+  "deferred": [
+    "native original full class runner on complete checkout",
+    "real MySQL, Redsys sandbox, E2E, deploy"
+  ],
+  "release": "DRAFT; not merged, no schema changes, no flags or environment changes"
+}

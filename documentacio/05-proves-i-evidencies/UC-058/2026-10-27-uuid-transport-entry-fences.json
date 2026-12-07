@@ -1,0 +1,94 @@
+{
+  "uc": "UC-058",
+  "date": "2026-10-27",
+  "scope": "canonical notification UUID in private delivery, manual retry and accepted-provider reconciliation; fail-before-I/O transport checks for individual and batch sender",
+  "branch": "integration/uc002-023-047-058-postcommit-20261026",
+  "main_base": "ef40b90933ece8a00956084f0f280b95bdf13b5c",
+  "reconciliation_commit": "ef9ed3dcbf33f28043eae76a4265febb06d31a10",
+  "backup_branch": "archive/uc058-1331-before-mainef40-20261027",
+  "source_commits": {
+    "worker_uuid": "fd9b151d43ddabc358f19e0deda4e6c7f46541f7",
+    "cli_uuid": "8acc372b1ace4847e83ba6ca6ead2749569ed6d3",
+    "source_test": "b07af8f7dae4aaeff663c066ea3569ab3a6205b7",
+    "gate": "77b7448f055733763c76d79cc0507f3dfeea7826",
+    "worker_single_early_transport": "9f68f9d4b286b59de49786fc21957b010a40acb3",
+    "worker_batch_early_transport": "f647da5b2bd01da0ef996ede5fcd12c1c677e93f",
+    "test_missing_transport": "f4db7f9bd5c3dc30931b83cdc992e524fcbf827b",
+    "test_batch_transport": "98110c64974fb6d3025e27505af2ceaa52fa9f4f",
+    "test_correct_scope": "59044f69032d39bde5bbd35c83829d6fe3e3aa6c"
+  },
+  "source_blobs": {
+    "worker": "b996ebc5d4e91c2efb27f0e28f753cf6383c6dbc",
+    "cli": "a4b14cd5be3a3da019d6f25cd76560435884014a",
+    "gate": "637598668c8a805dfa921f07b1019227f9557b33",
+    "source_test": "95a0ae2af33b28b6307d30ce50b25339c7a6a398"
+  },
+  "native_php_local_smoke": {
+    "environment": "PHP 8.4.24 CLI, local fixture, not a full GitHub checkout",
+    "exact_matched_source_method": {
+      "name": "PrivatePaymentNotificationWorker::validNotificationUuid",
+      "chars": 235,
+      "source_fingerprint_fnv1a32": "e585ad63",
+      "local_fingerprint_matches": true,
+      "passed": 17,
+      "failed": 0
+    },
+    "entry_boundary_source_equivalent": {
+      "input_cases": 3,
+      "passed": 3,
+      "failed": 0,
+      "scope": "isolate early methods/branches with stub PDO: malformed UUID, missing SMTP on single, missing SMTP on batch; not the real full class"
+    },
+    "fixture_sha256": {
+      "uuid_scope": "4e225c4b4241132a9691e882821904b2c14fe2a3982351cfb5d29ee1d9f47801",
+      "transport_gate": "3af232f65a3add382b36b48753ec6765d2a6309e1dd706f7cb2e93f314187719"
+    },
+    "php_lint": "PASS both isolated fixtures"
+  },
+  "source_inspection": {
+    "result": "11/11 PASS before reconciliation; same worker/CLI blob preserved after reconciliation",
+    "criteria": [
+      "single processOne UUID canonical and pre-SQL",
+      "single transport present before source SQL",
+      "batch transport present before any batch SQL",
+      "three runner CLI UUID entrypoint scopes",
+      "runner keeps dry-run default",
+      "regression has no-SMTP PDO-free cases",
+      "15 unique offline suites",
+      "no transport or payment/AEAT activation",
+      "postclaim SENDING safeguard preserved"
+    ],
+    "git_tree_check": {
+      "tree_complete": true,
+      "total_entries": 24259,
+      "registered_suites": 15,
+      "existing_files": 15,
+      "missing": 0,
+      "runtime_worker_cli_present": true,
+      "sif_manifest_entries": 1232,
+      "web_manifest_entries": 135,
+      "web_runtime_manifest_entries": 702,
+      "unique_manifest_entries": true
+    }
+  },
+  "full_checkout_gate": {
+    "suites": 15,
+    "status": "NOT_EXECUTED",
+    "native_pass_claimed": false
+  },
+  "environment": {
+    "mysql8": false,
+    "http": false,
+    "redsys": false,
+    "smtp": false,
+    "concurrency": false,
+    "ftp": false,
+    "aeat": false
+  },
+  "go_no_go": "CODE_IMPLEMENTED_IN_PR1331_DRAFT_NO_GO_FOR_MERGE_OR_DEPLOY",
+  "caveats": [
+    "The local PHP tests execute exact UUID predicate plus an isolated source-equivalent entry boundary, not the 15-suite source tree",
+    "CI remote failures without job steps do not certify runtime regressions",
+    "No DDL/flags/SMTP/payment/retry/deployment was activated"
+  ]
+}

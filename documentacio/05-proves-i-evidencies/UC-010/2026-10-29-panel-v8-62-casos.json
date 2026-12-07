@@ -1,0 +1,298 @@
+{
+  "format": "PRISMA_UC010_V8_CONCURRENT_REFRESH_AND_PREFLIGHT_BINDING_V4",
+  "date": "2026-10-29",
+  "source_head": "ca20e7b7548b4a3acf2940d6dd442702842ba818",
+  "source_git_blobs": [
+    {
+      "path": "sif/public/sif/versions/app.js",
+      "sha": "02db3e063b80a762bf2ed28dd7fdd1c15cca7d91"
+    },
+    {
+      "path": "sif/tests/uc010-version-panel-recovery.test.cjs",
+      "sha": "088431d7e16d2807a5985c9427ce8b43f53df30a"
+    },
+    {
+      "path": "sif/tests/Integration/VersionPanelUiContractTest.php",
+      "sha": "bd60889a0941e54f14c2191898c215e6de011659"
+    },
+    {
+      "path": "sif/tests/run-uc010-channel-pure.php",
+      "sha": "ff8d5562384ae474a0c5c16c2da76928bfbd9577"
+    }
+  ],
+  "method": "Exact GitHub app.js and Node test source evaluated in a V8 isolated Function harness; node:test/assert and VM adapted to the isolate. In-memory synthetic DOM/fetch only. NOT native node --test, not a browser, no PHP or MySQL.",
+  "results": {
+    "pass": 62,
+    "fail": 0,
+    "skip": 0
+  },
+  "test_cases": [
+    {
+      "name": "initial requests keep POST, same-origin and CSRF",
+      "status": "PASS"
+    },
+    {
+      "name": "read-only actor has no mutation listeners",
+      "status": "PASS"
+    },
+    {
+      "name": "ambiguous missing ok response retains operation id and permits exact retry",
+      "status": "PASS"
+    },
+    {
+      "name": "ambiguous array response retains operation id and permits exact retry",
+      "status": "PASS"
+    },
+    {
+      "name": "ambiguous string response retains operation id and permits exact retry",
+      "status": "PASS"
+    },
+    {
+      "name": "ambiguous boolean response retains operation id and permits exact retry",
+      "status": "PASS"
+    },
+    {
+      "name": "ambiguous numeric ok response retains operation id and permits exact retry",
+      "status": "PASS"
+    },
+    {
+      "name": "ambiguous string ok response retains operation id and permits exact retry",
+      "status": "PASS"
+    },
+    {
+      "name": "ambiguous null response retains operation id and permits exact retry",
+      "status": "PASS"
+    },
+    {
+      "name": "network mutation outcome retains the same id",
+      "status": "PASS"
+    },
+    {
+      "name": "invalid JSON mutation outcome retains the same id",
+      "status": "PASS"
+    },
+    {
+      "name": "503 mutation outcome retains the same id",
+      "status": "PASS"
+    },
+    {
+      "name": "unconfirmed 422 mutation outcome retains the same id",
+      "status": "PASS"
+    },
+    {
+      "name": "explicit 422 rejection permits corrected input with a new id",
+      "status": "PASS"
+    },
+    {
+      "name": "attach_declaration does not discard its id on unconfirmed success",
+      "status": "PASS"
+    },
+    {
+      "name": "activate does not discard its id on unconfirmed success",
+      "status": "PASS"
+    },
+    {
+      "name": "failed preflight clears previous GO and reports the failure without rejecting the handler",
+      "status": "PASS"
+    },
+    {
+      "name": "string false is not a successful preflight",
+      "status": "PASS"
+    },
+    {
+      "name": "contradictory successful preflight with failures is not GO",
+      "status": "PASS"
+    },
+    {
+      "name": "preflight returned for a previous version cannot certify the newly selected version",
+      "status": "PASS"
+    },
+    {
+      "name": "newest preflight wins when replies arrive out of order",
+      "status": "PASS"
+    },
+    {
+      "name": "editing backup evidence invalidates a successful preflight",
+      "status": "PASS"
+    },
+    {
+      "name": "failed logout keeps the page and reports an unconfirmed session revocation",
+      "status": "PASS"
+    },
+    {
+      "name": "confirmed logout still returns to the configured existing intranet destination",
+      "status": "PASS"
+    },
+    {
+      "name": "confirmed declaration keeps its success message after detail refresh",
+      "status": "PASS"
+    },
+    {
+      "name": "insecure ID fallback cannot submit a mutation",
+      "status": "PASS"
+    },
+    {
+      "name": "secure getRandomValues fallback creates UUID v4",
+      "status": "PASS"
+    },
+    {
+      "name": "late version A response cannot overwrite selected version B",
+      "status": "PASS"
+    },
+    {
+      "name": "closed version details stay closed after delayed view response",
+      "status": "PASS"
+    },
+    {
+      "name": "logout returns to configured preproduction intranet",
+      "status": "PASS"
+    },
+    {
+      "name": "ambiguous register cannot replay different values with the same id",
+      "status": "PASS"
+    },
+    {
+      "name": "ambiguous declaration cannot reuse an id after changing the document key",
+      "status": "PASS"
+    },
+    {
+      "name": "ambiguous activation cannot reuse id with a changed backup",
+      "status": "PASS"
+    },
+    {
+      "name": "a double submit cannot send two concurrent registration mutations",
+      "status": "PASS"
+    },
+    {
+      "name": "a double submit cannot send two concurrent activations",
+      "status": "PASS"
+    },
+    {
+      "name": "confirmed registration is not reclassified as failure if runtime refresh fails",
+      "status": "PASS"
+    },
+    {
+      "name": "confirmed declaration is not reclassified as failure if detail refresh fails",
+      "status": "PASS"
+    },
+    {
+      "name": "confirmed activation is not reclassified as failure if list refresh fails",
+      "status": "PASS"
+    },
+    {
+      "name": "preflight fails closed when checks contradict a claimed GO",
+      "status": "PASS"
+    },
+    {
+      "name": "view rejects a response for a different version",
+      "status": "PASS"
+    },
+    {
+      "name": "a late failed view cannot overwrite the newer version alert",
+      "status": "PASS"
+    },
+    {
+      "name": "register_current does not accept a bare ok:true without the resource ACK",
+      "status": "PASS"
+    },
+    {
+      "name": "attach_declaration does not accept a bare ok:true without the resource ACK",
+      "status": "PASS"
+    },
+    {
+      "name": "activate does not accept a bare ok:true without the resource ACK",
+      "status": "PASS"
+    },
+    {
+      "name": "an ACK with a mismatched declaration target keeps the original id",
+      "status": "PASS"
+    },
+    {
+      "name": "an ACK with a mismatched version code keeps the original id",
+      "status": "PASS"
+    },
+    {
+      "name": "a confirmed registration without refreshed evidence blocks a second mutation until refresh",
+      "status": "PASS"
+    },
+    {
+      "name": "runtime panel identifies failed migration checks without claiming migration authorization",
+      "status": "PASS"
+    },
+    {
+      "name": "schema inspection error shows unavailable details instead of zero blockers",
+      "status": "PASS"
+    },
+    {
+      "name": "migration keys are HTML-escaped even when an inspector returns unexpected text",
+      "status": "PASS"
+    },
+    {
+      "name": "stale earlier refresh cannot unlock an ACK when a later refresh failed",
+      "status": "PASS"
+    },
+    {
+      "name": "malformed version list cannot clear a confirmed operation lock",
+      "status": "PASS"
+    },
+    {
+      "name": "missing runtime cannot clear a confirmed operation lock",
+      "status": "PASS"
+    },
+    {
+      "name": "malformed activation history cannot be accepted as a successful view",
+      "status": "PASS"
+    },
+    {
+      "name": "malformed declaration cannot be accepted as a successful view",
+      "status": "PASS"
+    },
+    {
+      "name": "a superseded declaration refresh cannot unlock an ACK",
+      "status": "PASS"
+    },
+    {
+      "name": "preflight for another version cannot produce GO",
+      "status": "PASS"
+    },
+    {
+      "name": "preflight for another backup cannot produce GO",
+      "status": "PASS"
+    },
+    {
+      "name": "preflight with matching backup and correct version can still produce technical GO",
+      "status": "PASS"
+    },
+    {
+      "name": "preflight cannot claim GO if approved declaration is missing",
+      "status": "PASS"
+    },
+    {
+      "name": "preflight cannot claim GO if candidate was not DRAFT",
+      "status": "PASS"
+    },
+    {
+      "name": "preflight cannot claim GO with missing runtime verification",
+      "status": "PASS"
+    }
+  ],
+  "fixes_covered": [
+    "stale older read cannot unlock confirmed mutation",
+    "runtime/list/view malformed replies blocked",
+    "cross-version or cross-backup positive preflight blocked",
+    "pending idempotency payload frozen",
+    "single inflight mutation per form",
+    "ACK object verified and confirmed reply separated from refresh",
+    "runtime migration state shown read-only"
+  ],
+  "not_executed": [
+    "node --test native",
+    "PHP CLI",
+    "MySQL8/DDL",
+    "HTTP/browser E2E",
+    "hosting/FTP",
+    "GitHub Actions actual runner"
+  ],
+  "no_side_effects": true,
+  "production_authorized": false
+}

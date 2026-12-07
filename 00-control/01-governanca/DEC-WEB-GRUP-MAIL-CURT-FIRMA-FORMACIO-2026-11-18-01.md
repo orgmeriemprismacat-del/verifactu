@@ -1,0 +1,12 @@
+# DEC-WEB-GRUP-MAIL-CURT-FIRMA-FORMACIO-2026-11-18-01 — Correu curt GRUP i adreça de signatura corporativa
+
+- **Data i aprovació:** 18/11/2026, responsable de PrisMa, indicació explícita en revisió del correu curt d'inscripció grupal i recordatori de l'acord transversal sobre la signatura.
+- **Estat de decisió:** ACORDADA.
+- **Motiu:** el correu curt GRUP incloïa encapçalaments `h2`/`h3` visualment desproporcionats; el peu legal de transports WEB i altres copies conservava `atencio.usuari@prisma.cat` en lloc de la identitat de formació acordada. La plantilla fiscal moderna `OriginalPaymentMailTemplate` ja té el domini nou.
+- **Regla:** en el correu curt GRUP, els quatre títols «Dades de contacte», «Dades del curs», «Dades dels alumnes» i «Alumne [NUM]» s'han de mostrar com paràgrafs de 13 px i en negreta, no com a capçaleres grans. Es conserven les dades, els blocs visuals i les etiquetes d'informació.
+- **Regla transversal de signatura:** tots els peus legals operatius revisats a WEB, PAY, Intranet i SIF esmentaran exactament `atencio.usuari@formacio.prisma.cat`. Mantenir immutable l'històric de `original/` i les referències de `codi-drive/`.
+- **Exclusions explícites:** no modificar `From`, `To`, `Reply-To`, perfils `WEB.params`, BCC, motiu/assumpte de correus, credencials, URLs de pagament, idempotència, commit/SMTP, SIF, AEAT, Redsys o l'estat dels pagaments. `secretaria@prisma.cat` i `inscripcions@formacio.prisma.cat` conserven els rols establerts a DEC-WEB-INSCRIPCIONS-SMTP-UNIFICAT-2026-11-13-01.
+- **Alternativa descartada:** substituir les identitats SMTP o eliminar totes les capçaleres/dades: no és una petició de flux, sinó de presentació i contingut de l'avís legal.
+- **Abast de codi:** `web/app/templates/dades/dades{Contacte,Curs,Alumnes,Alumne}Centre.php`; `web/app/Mail*.php`; `intranet/app/MailSMTPComvive*.php`; `sif/templates/mail/discount-validation/enrollment.php`; miralls dels 8 fitxers de WEB a `sif/private/checkout-release/` amb hashes actualitzats al manifest.
+- **Prova pura:** `node web/tests/uc118_group_short_mail_signature_no_db.cjs` revisa capçaleres, camps del correu, adreça legal i paritat WEB/PAY sense enviar missatges; continuar passant `web/tests/web_enrollment_mail_formacio_no_db.cjs` i `sif/tests/run-uc058-original-corporate-signature-no-db.php`.
+- **Estat de lliurament:** DOCUMENTAT/IMPLEMENTAT en branca; PROVAT únicament quan hi hagi sortida real de les proves; VERIFICAT al hosting/SMTP/clients HTML pendent; DESPLEGAT pendent. No reenviar matriculacions reals per validar format.

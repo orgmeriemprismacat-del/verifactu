@@ -7,7 +7,7 @@ require_once __DIR__ . '/Uc001StagedInvoiceJsAudit.php';
 $root = dirname(__DIR__, 2);
 $paths = [
     'developed' => 'codi-drive/intranet-actual/js/alumnes-factura.js',
-    'staged' => 'intranet/js/alumnes-factura.js',
+    'staged' => 'intranet/public/js/alumnes-factura.js',
 ];
 $sources = [];
 foreach ($paths as $key => $relative) {

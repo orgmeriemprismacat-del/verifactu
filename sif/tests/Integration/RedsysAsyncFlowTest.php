@@ -24,9 +24,9 @@ final class RedsysAsyncFlowTest
     {
         $db = TestDatabase::fresh();
         [$callback, $worker] = $this->circuit($db);
-        $this->createIntent($db, 'ORDERASYNC1');
+        $this->createIntent($db, '063000000071');
 
-        $queued = $callback->receiveCallback($db, $this->callbackPayload('ORDERASYNC1'), true);
+        $queued = $callback->receiveCallback($db, $this->callbackPayload('063000000071'), true);
         Assert::same('QUEUED', $queued['queue_status']);
         Assert::same(0, (int) $db->query('SELECT COUNT(*) FROM factura')->fetchColumn());
         Assert::same(0, (int) $db->query('SELECT COUNT(*) FROM payment_transaction')->fetchColumn());
@@ -48,8 +48,8 @@ final class RedsysAsyncFlowTest
     {
         $dbA = TestDatabase::fresh();
         [$callback] = $this->circuit($dbA);
-        $this->createIntent($dbA, 'ORDERASYNC2');
-        $callback->receiveCallback($dbA, $this->callbackPayload('ORDERASYNC2'), true);
+        $this->createIntent($dbA, '063000000072');
+        $callback->receiveCallback($dbA, $this->callbackPayload('063000000072'), true);
         $dbB = TestDatabase::connect();
         $queueA = new RedsysCallbackQueueRepository(new UuidGenerator());
         $queueB = new RedsysCallbackQueueRepository(new UuidGenerator());

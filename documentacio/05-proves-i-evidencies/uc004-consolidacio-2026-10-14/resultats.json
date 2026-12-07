@@ -1,0 +1,85 @@
+{
+  "date": "2026-10-14",
+  "uc": "UC-004",
+  "base_commit": "78e6878c15b86092f80fc294c69df74a97a77d6c",
+  "runtime": {
+    "php": "8.4.24",
+    "bits": 64,
+    "checkout": "partial reconstructed GitHub blobs with Git SHA1 verification",
+    "pdo_mysql": false,
+    "mbstring": false,
+    "database_connected": false
+  },
+  "baseline_assembler_blob": "35b808f24dcd74948a10af263a43fa040633e739",
+  "tombstone_source_blob": "2367046254fcd9049928264056094cf62b3b6c8a",
+  "new_php_blobs": {
+    "sif/src/Service/InvoiceBeforePaymentServerPayloadAssembler.php": "4d99829612c3f51a4b8e613694be99ece15d1fd8",
+    "sif/tests/Unit/InvoiceBeforePaymentServerPayloadAssemblerMoneyTest.php": "1f59e1c8b9ac812681ea64896c298ccddc87bc53",
+    "sif/tests/run-uc004-money-precision-no-db.php": "6752f0cde117b7ce1f74e06997a41bcbac2c61fc",
+    "intranet/ajax/alumnes/generaFacturaElectronica_Factures.php": "1c8f0754fd43758623cba1c7c53ff522844f22b7",
+    "intranet/tests/test-uc004-retired-endpoint.php": "6d3883ae8e656ca55f32e61165969aa444c4252d"
+  },
+  "unchanged_verified_blobs": {
+    "sif/src/Domain/DecimalAmount.php": "1cc97a4125df109da1f73664fc5b4e9bc3f22dd9",
+    "sif/src/Exception/SifException.php": "666b776e462322f5112b52908a178e9a026cc979",
+    "sif/src/autoload.php": "90a706911186688d3f4e81cdcd3ef137dddadbd8",
+    "sif/tests/Support/Assert.php": "d0d2e652fd7129cc9009d9fd1091e0ef1230721f",
+    "sif/tests/Unit/DecimalAmountTest.php": "9c330b7f016ac47fd60a2b17d866484b686ae62d"
+  },
+  "results": {
+    "money_baseline": {
+      "status": "FAIL",
+      "passed_methods": 7,
+      "failed_methods": 6,
+      "exit_code": 1,
+      "output": "PASS testAcceptsExactStringsAndIntegers\nFAIL testRejectsSubcentsBeforeTheyBecomeUnpaid: Expected exception Prisma\\Sif\\Exception\\SifException was not thrown\nFAIL testRejectsSubcentsBeforeTheyBecomeInvoiceAmounts: Expected exception Prisma\\Sif\\Exception\\SifException was not thrown\nFAIL testRejectsFloatsForBothMonetaryInputs: Expected exception Prisma\\Sif\\Exception\\SifException was not thrown\nFAIL testRejectsScientificAndMalformedAmounts: Expected exception Prisma\\Sif\\Exception\\SifException was not thrown\nPASS testRejectsNonScalarCoercion\nPASS testPreservesLegacyNullPaymentConvention\nPASS testDoesNotConfuseAlreadyPaidWithInvalidInput\nPASS testAddsIntegerCentsWithoutBinaryRounding\nFAIL testUsesSharedParserRangeForLinesAndAggregate: Expected exception Prisma\\Sif\\Exception\\SifException was not thrown\nFAIL testRejectsInvalidSecondParticipant: Expected exception Prisma\\Sif\\Exception\\SifException was not thrown\nPASS testPreservesIdentityRelationsAndFiscalClassification\nPASS testKeepsExistingEligibilityGuards\n7/13 PASS\n"
+    },
+    "money_candidate": {
+      "status": "PASS",
+      "passed_methods": 13,
+      "failed_methods": 0,
+      "exit_code": 0,
+      "output": "PASS testAcceptsExactStringsAndIntegers\nPASS testRejectsSubcentsBeforeTheyBecomeUnpaid\nPASS testRejectsSubcentsBeforeTheyBecomeInvoiceAmounts\nPASS testRejectsFloatsForBothMonetaryInputs\nPASS testRejectsScientificAndMalformedAmounts\nPASS testRejectsNonScalarCoercion\nPASS testPreservesLegacyNullPaymentConvention\nPASS testDoesNotConfuseAlreadyPaidWithInvalidInput\nPASS testAddsIntegerCentsWithoutBinaryRounding\nPASS testUsesSharedParserRangeForLinesAndAggregate\nPASS testRejectsInvalidSecondParticipant\nPASS testPreservesIdentityRelationsAndFiscalClassification\nPASS testKeepsExistingEligibilityGuards\n13/13 PASS\n"
+    },
+    "existing_decimal": {
+      "status": "PASS",
+      "passed_methods": 2,
+      "exit_code": 0,
+      "output": "PASS testParsesAndFormatsExactCentsWithoutFloatArithmetic\nPASS testRejectsMoreThanTwoDecimalsScientificNotationAndMalformedValues\n2/2 PASS\n"
+    },
+    "retired_endpoint_cli": {
+      "status": "PASS",
+      "probes": 2,
+      "http_transport": false,
+      "output": "PASS GET: 410, fixed JSON, no dependencies or session\nPASS POST: 410, fixed JSON, no dependencies or session\n2/2 PASS\n"
+    },
+    "php_lint": {
+      "status": "PASS",
+      "files": 10,
+      "output": "No syntax errors detected in intranet/tests/test-uc004-retired-endpoint.php\nNo syntax errors detected in intranet/ajax/alumnes/generaFacturaElectronica_Factures.php\nNo syntax errors detected in sif/tests/Unit/InvoiceBeforePaymentServerPayloadAssemblerMoneyTest.php\nNo syntax errors detected in sif/tests/Unit/DecimalAmountTest.php\nNo syntax errors detected in sif/tests/run-uc004-money-precision-no-db.php\nNo syntax errors detected in sif/tests/Support/Assert.php\nNo syntax errors detected in sif/src/Service/InvoiceBeforePaymentServerPayloadAssembler.php\nNo syntax errors detected in sif/src/autoload.php\nNo syntax errors detected in sif/src/Domain/DecimalAmount.php\nNo syntax errors detected in sif/src/Exception/SifException.php\n"
+    },
+    "targeted_reproduction_before": "PAGAMENT='0.004' ACCEPTED total=100.00\nPAGAMENT='-0.004' ACCEPTED total=100.00\nA_PAGAR='100.005' ACCEPTED total=100.01\nA_PAGAR='100.000' ACCEPTED total=100.00\nA_PAGAR=100.0 ACCEPTED total=100.00\nA_PAGAR='1e2' ACCEPTED total=100.00\n",
+    "targeted_reproduction_after": "PAGAMENT='0.004' REJECTED code=422\nPAGAMENT='-0.004' REJECTED code=422\nA_PAGAR='100.005' REJECTED code=422\nA_PAGAR='100.000' REJECTED code=422\nA_PAGAR=100.0 REJECTED code=422\nA_PAGAR='1e2' REJECTED code=422\n"
+  },
+  "not_executed": [
+    "full SIF suite",
+    "UC004 input runner",
+    "full P06 runner",
+    "MySQL or concurrency",
+    "browser or live HMAC HTTP",
+    "PDF generation/QR/custody/crash",
+    "AEAT",
+    "SMTP",
+    "DEV/TEST/PRE/PROD"
+  ],
+  "deferred_pdf_crash": "Preserved: complete DEV release/config first, then authorized exclusive empty sif_test_pdf_crash without workers. No tool execution.",
+  "mutations": {
+    "merge": false,
+    "deployment": false,
+    "ftp": false,
+    "database_migration": false,
+    "flag_activation": false,
+    "original_changed": false,
+    "codi_drive_changed": false
+  }
+}

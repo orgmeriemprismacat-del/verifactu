@@ -1,0 +1,67 @@
+[
+  {
+    "path": "sif/src/Service/FiscalCorrectionClassifier.php",
+    "exit": 0,
+    "output": "No syntax errors detected in sif/src/Service/FiscalCorrectionClassifier.php"
+  },
+  {
+    "path": "sif/src/Service/FiscalCorrectionApprovalService.php",
+    "exit": 0,
+    "output": "No syntax errors detected in sif/src/Service/FiscalCorrectionApprovalService.php"
+  },
+  {
+    "path": "sif/src/Service/InvoiceQueryService.php",
+    "exit": 0,
+    "output": "No syntax errors detected in sif/src/Service/InvoiceQueryService.php"
+  },
+  {
+    "path": "sif/src/Service/FiscalCorrectionCaseSource.php",
+    "exit": 0,
+    "output": "No syntax errors detected in sif/src/Service/FiscalCorrectionCaseSource.php"
+  },
+  {
+    "path": "sif/public/api/factures/rectify.php",
+    "exit": 0,
+    "output": "No syntax errors detected in sif/public/api/factures/rectify.php"
+  },
+  {
+    "path": "sif/tests/run-uc074-approval-snapshot-no-db.php",
+    "exit": 0,
+    "output": "No syntax errors detected in sif/tests/run-uc074-approval-snapshot-no-db.php"
+  },
+  {
+    "path": "sif/tests/run-uc074-case-source-no-db.php",
+    "exit": 0,
+    "output": "No syntax errors detected in sif/tests/run-uc074-case-source-no-db.php"
+  },
+  {
+    "path": "sif/src/Service/RectificationCommandService.php",
+    "exit": 0,
+    "output": "No syntax errors detected in sif/src/Service/RectificationCommandService.php"
+  },
+  {
+    "path": "intranet/factura-tractament.php",
+    "exit": 0,
+    "output": "No syntax errors detected in intranet/factura-tractament.php"
+  },
+  {
+    "path": "intranet/js/invoice-treatment-review.js",
+    "exit": 0,
+    "output": ""
+  },
+  {
+    "path": "intranet/js/invoice-fiscal-case.js",
+    "exit": 0,
+    "output": ""
+  },
+  {
+    "path": "intranet/tests/invoice-fiscal-case.test.cjs",
+    "exit": 0,
+    "output": ""
+  },
+  {
+    "path": "git diff --check",
+    "exit": 0,
+    "output": ""
+  }
+]

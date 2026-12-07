@@ -1,0 +1,1437 @@
+{
+  "sources": [
+    {
+      "path": "documentacio/04-casos-us/UC-019/2026-10-16-secretaria-dev-segura.md",
+      "ref": "b37654e74e39c82241c2c7223191110744a70ab9",
+      "blob": "23089bce07be5d25a8c5d6ab45462f47353b5511",
+      "local_blob": "23089bce07be5d25a8c5d6ab45462f47353b5511",
+      "match": true
+    },
+    {
+      "path": "intranet/tests/uc019-secretaria-boundary.test.cjs",
+      "ref": "b37654e74e39c82241c2c7223191110744a70ab9",
+      "blob": "6d748323a02de107710b862dde0be9b8c0d32695",
+      "local_blob": "6d748323a02de107710b862dde0be9b8c0d32695",
+      "match": true
+    },
+    {
+      "path": "intranet/UC019SecretaryAccess.php",
+      "ref": "b37654e74e39c82241c2c7223191110744a70ab9",
+      "blob": "eb8b7245b6364da2552adaa2f0cf3212cd9aa763",
+      "local_blob": "eb8b7245b6364da2552adaa2f0cf3212cd9aa763",
+      "match": true
+    },
+    {
+      "path": "intranet/ajax/alumnes/sendMsgValidatCurosDescomptes.php",
+      "ref": "b37654e74e39c82241c2c7223191110744a70ab9",
+      "blob": "80e068e8e81bfea15d1aeb78ac648fd76ddb1cea",
+      "local_blob": "80e068e8e81bfea15d1aeb78ac648fd76ddb1cea",
+      "match": true
+    },
+    {
+      "path": "intranet/js/uc019-secretaria.js",
+      "ref": "b37654e74e39c82241c2c7223191110744a70ab9",
+      "blob": "6de4fcc9fa248e62dd5213e369be8d7b540e8064",
+      "local_blob": "6de4fcc9fa248e62dd5213e369be8d7b540e8064",
+      "match": true
+    },
+    {
+      "path": "intranet/alumnes-validar-descomptes.php",
+      "ref": "b37654e74e39c82241c2c7223191110744a70ab9",
+      "blob": "09bbb474f79401793fba2db7c6dfd67fb6c30b06",
+      "local_blob": "09bbb474f79401793fba2db7c6dfd67fb6c30b06",
+      "match": true
+    },
+    {
+      "path": "original/intranet/ajax/alumnes/sendMsgValidatCurosDescomptes.php",
+      "ref": "ac7ca979e6e9019bf425f60054038c9f60a8b6d4",
+      "blob": "69258e6048c7128a39120ce1519308b5595ae26a",
+      "local_blob": "69258e6048c7128a39120ce1519308b5595ae26a",
+      "match": true
+    },
+    {
+      "path": "sif/public/api/usoc/manage.php",
+      "ref": "b37654e74e39c82241c2c7223191110744a70ab9",
+      "blob": "1587f301df7540df62aac9dcf654f93ebe9da9ec",
+      "local_blob": "1587f301df7540df62aac9dcf654f93ebe9da9ec",
+      "match": true
+    },
+    {
+      "path": "sif/scripts/process-usoc-secretary-notifications.php",
+      "ref": "b37654e74e39c82241c2c7223191110744a70ab9",
+      "blob": "fe9e04b26e585c76494ccf07108c2f6d262b2511",
+      "local_blob": "fe9e04b26e585c76494ccf07108c2f6d262b2511",
+      "match": true
+    },
+    {
+      "path": "sif/src/Service/UsocSecretaryNotificationPlan.php",
+      "ref": "b37654e74e39c82241c2c7223191110744a70ab9",
+      "blob": "f383a6de77ad8a0728dc0ec2d33623a4b25d14fa",
+      "local_blob": "f383a6de77ad8a0728dc0ec2d33623a4b25d14fa",
+      "match": true
+    },
+    {
+      "path": "sif/src/Service/UsocSecretaryLegacyWriter.php",
+      "ref": "b37654e74e39c82241c2c7223191110744a70ab9",
+      "blob": "370de15aa112ea168a65bb0342f9c196ff1589d2",
+      "local_blob": "370de15aa112ea168a65bb0342f9c196ff1589d2",
+      "match": true
+    },
+    {
+      "path": "sif/src/Service/UsocSecretaryNotificationService.php",
+      "ref": "b37654e74e39c82241c2c7223191110744a70ab9",
+      "blob": "073a6eedd2b788e99b10a0048163a7e7e3846c85",
+      "local_blob": "073a6eedd2b788e99b10a0048163a7e7e3846c85",
+      "match": true
+    },
+    {
+      "path": "sif/src/Service/UsocSecretaryValidationService.php",
+      "ref": "b37654e74e39c82241c2c7223191110744a70ab9",
+      "blob": "11c139ecba57b581ee55f9fdfd695391f1e008a3",
+      "local_blob": "11c139ecba57b581ee55f9fdfd695391f1e008a3",
+      "match": true
+    },
+    {
+      "path": "sif/src/Database/ConnectionFactory.php",
+      "ref": "b37654e74e39c82241c2c7223191110744a70ab9",
+      "blob": "50008bd6516dcfa51f24b1d3c7b44ab0a1a1ad19",
+      "local_blob": "50008bd6516dcfa51f24b1d3c7b44ab0a1a1ad19",
+      "match": true
+    },
+    {
+      "path": "sif/config/sif.php",
+      "ref": "b37654e74e39c82241c2c7223191110744a70ab9",
+      "blob": "0d258c927044dcd265a0d4a4af2aa2524963d4bc",
+      "local_blob": "0d258c927044dcd265a0d4a4af2aa2524963d4bc",
+      "match": true
+    },
+    {
+      "path": "sif/tests/run-uc019-secretaria-web-cas-no-db.php",
+      "ref": "b37654e74e39c82241c2c7223191110744a70ab9",
+      "blob": "e93cf34f443f26b99887c29085744fcc765f19df",
+      "local_blob": "e93cf34f443f26b99887c29085744fcc765f19df",
+      "match": true
+    },
+    {
+      "path": "sif/tests/run-uc019-secretaria-outbox-no-db.php",
+      "ref": "b37654e74e39c82241c2c7223191110744a70ab9",
+      "blob": "0375b749bd8b7e96858a30a96118a6d2cc276a2f",
+      "local_blob": "0375b749bd8b7e96858a30a96118a6d2cc276a2f",
+      "match": true
+    },
+    {
+      "path": "sif/tests/run-uc019-secretaria-notification-plan-pure.php",
+      "ref": "b37654e74e39c82241c2c7223191110744a70ab9",
+      "blob": "bd2365c13d7269ab1fb0e865e09105583ed71629",
+      "local_blob": "bd2365c13d7269ab1fb0e865e09105583ed71629",
+      "match": true
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-019/2026-10-16-reauditoria-operativitat-no-go.md",
+      "ref": "ac7ca979e6e9019bf425f60054038c9f60a8b6d4",
+      "blob": "ab9c7acc228aa27fb57c740af579479eb7b2ce95",
+      "local_blob": "e1fc9c09365fff330cb3268d8c9cf921a9bbb461",
+      "match": false
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-019/2026-10-16-tarifa-conveni-descomptes.md",
+      "ref": "ac7ca979e6e9019bf425f60054038c9f60a8b6d4",
+      "blob": "1a3494c6331f3418ea5ab14baa23bca0032f0a80",
+      "local_blob": "1a3494c6331f3418ea5ab14baa23bca0032f0a80",
+      "match": true
+    },
+    {
+      "path": "documentacio/README.md",
+      "ref": "ac7ca979e6e9019bf425f60054038c9f60a8b6d4",
+      "blob": "032f0d2803c38df4ff654711e84844e1d227e8ff",
+      "local_blob": "032f0d2803c38df4ff654711e84844e1d227e8ff",
+      "match": true
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-019/2026-10-16-integracio-coordinada-938.md",
+      "ref": "ac7ca979e6e9019bf425f60054038c9f60a8b6d4",
+      "blob": "f51417ca9955f910dd88b9b3c678ccf91348d929",
+      "local_blob": "f51417ca9955f910dd88b9b3c678ccf91348d929",
+      "match": true
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-019/2026-10-13-consolidacio-validacio-usoc-637-759.md",
+      "ref": "ac7ca979e6e9019bf425f60054038c9f60a8b6d4",
+      "blob": "da3ef551157ab8c8e094411298c5b65712021448",
+      "local_blob": "da3ef551157ab8c8e094411298c5b65712021448",
+      "match": true
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-019/2026-10-16-revalidacio-main-019-019a-019b.md",
+      "ref": "ac7ca979e6e9019bf425f60054038c9f60a8b6d4",
+      "blob": "672bd4164b6d7cd8a2bdf52e05660f0dfd8e7eaf",
+      "local_blob": "7dbde49fe1029d94302d0b132d08087b793e8b4b",
+      "match": false
+    },
+    {
+      "path": "README.md",
+      "ref": "ac7ca979e6e9019bf425f60054038c9f60a8b6d4",
+      "blob": "387f259d868d93c534b7522287ea178b8d3a6de0",
+      "local_blob": "387f259d868d93c534b7522287ea178b8d3a6de0",
+      "match": true
+    },
+    {
+      "path": "codi-drive/intranet-actual/LegacyDiscountValidationLookup.php",
+      "ref": "ac7ca979e6e9019bf425f60054038c9f60a8b6d4",
+      "blob": "d101b978d93a3ccccfdd64799635c8c51fbb5b37",
+      "local_blob": "d101b978d93a3ccccfdd64799635c8c51fbb5b37",
+      "match": true
+    },
+    {
+      "path": "codi-drive/intranet-actual/ajax/alumnes/sendMsgValidatCurosDescomptes.php",
+      "ref": "ac7ca979e6e9019bf425f60054038c9f60a8b6d4",
+      "blob": "a8ff0df3782e5e2cf53400cc48f9c044804427af",
+      "local_blob": "a8ff0df3782e5e2cf53400cc48f9c044804427af",
+      "match": true
+    },
+    {
+      "path": "codi-drive/intranet-actual/alumnes-validar-descomptes.php",
+      "ref": "ac7ca979e6e9019bf425f60054038c9f60a8b6d4",
+      "blob": "7921d95529e2bf1cd03368aeb8366b3abfc9e086",
+      "local_blob": "7921d95529e2bf1cd03368aeb8366b3abfc9e086",
+      "match": true
+    },
+    {
+      "path": "codi-drive/intranet-actual/SifInternalUsocClient.php",
+      "ref": "ac7ca979e6e9019bf425f60054038c9f60a8b6d4",
+      "blob": "ffa8f1a657b9ece9c17e55cfff68f30721c96536",
+      "local_blob": "ffa8f1a657b9ece9c17e55cfff68f30721c96536",
+      "match": true
+    },
+    {
+      "path": "web/tests/usoc_payment_model_boundary_test.cjs",
+      "ref": "ac7ca979e6e9019bf425f60054038c9f60a8b6d4",
+      "blob": "5cb494a85b794d9d6c7cfdf18623115210a8bd44",
+      "local_blob": "5cb494a85b794d9d6c7cfdf18623115210a8bd44",
+      "match": true
+    },
+    {
+      "path": "sif/public/api/usoc/manage.php",
+      "ref": "ac7ca979e6e9019bf425f60054038c9f60a8b6d4",
+      "blob": "928d15b4a27e34406383692455db291822413d56",
+      "local_blob": "928d15b4a27e34406383692455db291822413d56",
+      "match": true
+    },
+    {
+      "path": "web/tests/usoc_financing_tariff_test.php",
+      "ref": "ac7ca979e6e9019bf425f60054038c9f60a8b6d4",
+      "blob": "837cf37193fe5fc57600ad33014f9f0dd0ca8653",
+      "local_blob": "837cf37193fe5fc57600ad33014f9f0dd0ca8653",
+      "match": true
+    },
+    {
+      "path": "web/tests/usoc_financing_tariff_wiring_test.cjs",
+      "ref": "ac7ca979e6e9019bf425f60054038c9f60a8b6d4",
+      "blob": "0cb0e917053abc18a060535697c02a6fcdbc7752",
+      "local_blob": "0cb0e917053abc18a060535697c02a6fcdbc7752",
+      "match": true
+    },
+    {
+      "path": "sif/src/Exception/SifException.php",
+      "ref": "ac7ca979e6e9019bf425f60054038c9f60a8b6d4",
+      "blob": "666b776e462322f5112b52908a178e9a026cc979",
+      "local_blob": "666b776e462322f5112b52908a178e9a026cc979",
+      "match": true
+    },
+    {
+      "path": "sif/README.md",
+      "ref": "ac7ca979e6e9019bf425f60054038c9f60a8b6d4",
+      "blob": "86847e678a5d08b7f38179a020994cedd8f721e4",
+      "local_blob": "86847e678a5d08b7f38179a020994cedd8f721e4",
+      "match": true
+    },
+    {
+      "path": "web/ajax/enviarInscripcioAfiliat.php",
+      "ref": "ac7ca979e6e9019bf425f60054038c9f60a8b6d4",
+      "blob": "d4b508776dfbe16a10c4147c517e784ae3904f0d",
+      "local_blob": "d4b508776dfbe16a10c4147c517e784ae3904f0d",
+      "match": true
+    },
+    {
+      "path": "sif/src/Service/RedsysUsocInvoiceService.php",
+      "ref": "ac7ca979e6e9019bf425f60054038c9f60a8b6d4",
+      "blob": "94351474c1be722a4e543c622d738d935e6870a1",
+      "local_blob": "94351474c1be722a4e543c622d738d935e6870a1",
+      "match": true
+    },
+    {
+      "path": "sif/src/Service/LegacyUsocPriceSnapshotResolver.php",
+      "ref": "ac7ca979e6e9019bf425f60054038c9f60a8b6d4",
+      "blob": "5306b4d56fa372f0eba49f08fb8bb9098099238a",
+      "local_blob": "5306b4d56fa372f0eba49f08fb8bb9098099238a",
+      "match": true
+    },
+    {
+      "path": "sif/src/Service/UsocCommercialStager.php",
+      "ref": "ac7ca979e6e9019bf425f60054038c9f60a8b6d4",
+      "blob": "88f238ef853c6f64fb08770e54db96b7aa4d54bf",
+      "local_blob": "88f238ef853c6f64fb08770e54db96b7aa4d54bf",
+      "match": true
+    },
+    {
+      "path": "sif/src/Service/UsocCheckoutModelPolicy.php",
+      "ref": "ac7ca979e6e9019bf425f60054038c9f60a8b6d4",
+      "blob": "1153070a171c8c63399a32c2050477e7cddd6ac0",
+      "local_blob": "1153070a171c8c63399a32c2050477e7cddd6ac0",
+      "match": true
+    },
+    {
+      "path": "sif/src/Service/RedsysCoursePaymentIntentService.php",
+      "ref": "ac7ca979e6e9019bf425f60054038c9f60a8b6d4",
+      "blob": "feb885e16323a0910437b066a2b7553d997af254",
+      "local_blob": "feb885e16323a0910437b066a2b7553d997af254",
+      "match": true
+    },
+    {
+      "path": "sif/src/Service/UsocValidationDecisionService.php",
+      "ref": "ac7ca979e6e9019bf425f60054038c9f60a8b6d4",
+      "blob": "e183adca94e3e92f26251b83835a654424f5bc56",
+      "local_blob": "e183adca94e3e92f26251b83835a654424f5bc56",
+      "match": true
+    },
+    {
+      "path": "sif/src/Service/UsocEntityPaymentService.php",
+      "ref": "ac7ca979e6e9019bf425f60054038c9f60a8b6d4",
+      "blob": "cb94d576b3c6cbf69576447d48c9dbdf30b92dc5",
+      "local_blob": "cb94d576b3c6cbf69576447d48c9dbdf30b92dc5",
+      "match": true
+    },
+    {
+      "path": "sif/src/Service/UsocEntityInvoiceService.php",
+      "ref": "ac7ca979e6e9019bf425f60054038c9f60a8b6d4",
+      "blob": "6e3594543b6db0ada7a6350d6e4ecec1c320da68",
+      "local_blob": "6e3594543b6db0ada7a6350d6e4ecec1c320da68",
+      "match": true
+    },
+    {
+      "path": "sif/src/Service/LegacyUsocInvoicePayloadBuilder.php",
+      "ref": "ac7ca979e6e9019bf425f60054038c9f60a8b6d4",
+      "blob": "29409be27f3d93e92cecc4e1c7b477fc6707c5f8",
+      "local_blob": "29409be27f3d93e92cecc4e1c7b477fc6707c5f8",
+      "match": true
+    },
+    {
+      "path": "sif/src/Service/UsocFundedCourseAmounts.php",
+      "ref": "ac7ca979e6e9019bf425f60054038c9f60a8b6d4",
+      "blob": "779d8e65422ffde9b5c394db09745862650031b2",
+      "local_blob": "779d8e65422ffde9b5c394db09745862650031b2",
+      "match": true
+    },
+    {
+      "path": "sif/src/Service/UsocIntentSnapshotValidator.php",
+      "ref": "ac7ca979e6e9019bf425f60054038c9f60a8b6d4",
+      "blob": "0e59ccd4bdd68a3f9ae4552a1e52f2e87f7b0bd2",
+      "local_blob": "03f037e0a9204a1d67c2a0f2a21199819f440591",
+      "match": false
+    },
+    {
+      "path": "sif/src/Service/FiscalYearResolver.php",
+      "ref": "ac7ca979e6e9019bf425f60054038c9f60a8b6d4",
+      "blob": "74970ea0cb520aefefc75c4e6d9ccca82ad98172",
+      "local_blob": "74970ea0cb520aefefc75c4e6d9ccca82ad98172",
+      "match": true
+    },
+    {
+      "path": "sif/src/Service/UsocFinancingTermsStateHasher.php",
+      "ref": "ac7ca979e6e9019bf425f60054038c9f60a8b6d4",
+      "blob": "033ca788268b95108e019062f6fa50d794091f01",
+      "local_blob": "033ca788268b95108e019062f6fa50d794091f01",
+      "match": true
+    },
+    {
+      "path": "sif/src/Database/UsocValidationSerializationSchemaInspector.php",
+      "ref": "ac7ca979e6e9019bf425f60054038c9f60a8b6d4",
+      "blob": "eb3ff7d99d1f0b78b2d50ae355d2a2e6cfd99f75",
+      "local_blob": "eb3ff7d99d1f0b78b2d50ae355d2a2e6cfd99f75",
+      "match": true
+    },
+    {
+      "path": "web/database/migrations/2026_10_16_usoc_enrollment_contract_quote.sql",
+      "ref": "ac7ca979e6e9019bf425f60054038c9f60a8b6d4",
+      "blob": "43cc98aa52767084b95011184ea48efc03052cbf",
+      "local_blob": "43cc98aa52767084b95011184ea48efc03052cbf",
+      "match": true
+    },
+    {
+      "path": "sif/src/autoload.php",
+      "ref": "ac7ca979e6e9019bf425f60054038c9f60a8b6d4",
+      "blob": "90a706911186688d3f4e81cdcd3ef137dddadbd8",
+      "local_blob": "90a706911186688d3f4e81cdcd3ef137dddadbd8",
+      "match": true
+    },
+    {
+      "path": "web/database/migrations/2026_10_15_usoc_payment_model.sql",
+      "ref": "ac7ca979e6e9019bf425f60054038c9f60a8b6d4",
+      "blob": "b54afee22cefdf0c847f0412a09927c2f333229c",
+      "local_blob": "b54afee22cefdf0c847f0412a09927c2f333229c",
+      "match": true
+    },
+    {
+      "path": "web/database/migrations/2026_10_16_usoc_financing_discount_tariff.sql",
+      "ref": "ac7ca979e6e9019bf425f60054038c9f60a8b6d4",
+      "blob": "ac03b06a0431844158ab7732131fad404e159cd2",
+      "local_blob": "ac03b06a0431844158ab7732131fad404e159cd2",
+      "match": true
+    },
+    {
+      "path": "sif/src/Repository/LegacyUsocSnapshotRepository.php",
+      "ref": "ac7ca979e6e9019bf425f60054038c9f60a8b6d4",
+      "blob": "1db9196cfda9db7de92c31abed413ac4a6d7f80b",
+      "local_blob": "1db9196cfda9db7de92c31abed413ac4a6d7f80b",
+      "match": true
+    },
+    {
+      "path": "sif/src/Repository/CommercialOperationRepository.php",
+      "ref": "ac7ca979e6e9019bf425f60054038c9f60a8b6d4",
+      "blob": "7899f61db1eac5074719925edbf2002a4990b0c1",
+      "local_blob": "7899f61db1eac5074719925edbf2002a4990b0c1",
+      "match": true
+    },
+    {
+      "path": "sif/src/Repository/UsocWebEnrollmentClassificationReader.php",
+      "ref": "ac7ca979e6e9019bf425f60054038c9f60a8b6d4",
+      "blob": "150bf002d5f264a6754cd6b6b96982a6196a32d5",
+      "local_blob": "150bf002d5f264a6754cd6b6b96982a6196a32d5",
+      "match": true
+    },
+    {
+      "path": "sif/src/Repository/UsocValidationDecisionRepository.php",
+      "ref": "ac7ca979e6e9019bf425f60054038c9f60a8b6d4",
+      "blob": "b8417dedc08b14491e154e6e6e9fe71f7d7f2c9c",
+      "local_blob": "b8417dedc08b14491e154e6e6e9fe71f7d7f2c9c",
+      "match": true
+    },
+    {
+      "path": "sif/src/Repository/CommercialOperationPartyRepository.php",
+      "ref": "ac7ca979e6e9019bf425f60054038c9f60a8b6d4",
+      "blob": "5e0235eb2fba6015fa323d591c4be248708669bf",
+      "local_blob": "5e0235eb2fba6015fa323d591c4be248708669bf",
+      "match": true
+    },
+    {
+      "path": "sif/src/Domain/UuidGenerator.php",
+      "ref": "ac7ca979e6e9019bf425f60054038c9f60a8b6d4",
+      "blob": "7576a02193023ac92b6385964a7a40986fac3d23",
+      "local_blob": "7576a02193023ac92b6385964a7a40986fac3d23",
+      "match": true
+    },
+    {
+      "path": "sif/src/Domain/DecimalAmount.php",
+      "ref": "ac7ca979e6e9019bf425f60054038c9f60a8b6d4",
+      "blob": "1cc97a4125df109da1f73664fc5b4e9bc3f22dd9",
+      "local_blob": "1cc97a4125df109da1f73664fc5b4e9bc3f22dd9",
+      "match": true
+    },
+    {
+      "path": "sif/src/Repository/LegacyCourseSnapshotRepository.php",
+      "ref": "ac7ca979e6e9019bf425f60054038c9f60a8b6d4",
+      "blob": "faaace012a7b89fd6a694b4f941f38a01ba13a09",
+      "local_blob": "faaace012a7b89fd6a694b4f941f38a01ba13a09",
+      "match": true
+    },
+    {
+      "path": "sif/src/Repository/UsocApprovedContractQuoteReader.php",
+      "ref": "ac7ca979e6e9019bf425f60054038c9f60a8b6d4",
+      "blob": "fca124a4d3cc273fee32359507bf9a5715176ff8",
+      "local_blob": "fca124a4d3cc273fee32359507bf9a5715176ff8",
+      "match": true
+    },
+    {
+      "path": "sif/src/Repository/CommercialOperationLineRepository.php",
+      "ref": "ac7ca979e6e9019bf425f60054038c9f60a8b6d4",
+      "blob": "21e1b34cb82d23da3524c0793f56e5df82bbd388",
+      "local_blob": "21e1b34cb82d23da3524c0793f56e5df82bbd388",
+      "match": true
+    },
+    {
+      "path": "web/inc/UsocFinancingTariff.php",
+      "ref": "ac7ca979e6e9019bf425f60054038c9f60a8b6d4",
+      "blob": "c49136b1f288b1dbbbefcf2807ff50efd02b5542",
+      "local_blob": "c49136b1f288b1dbbbefcf2807ff50efd02b5542",
+      "match": true
+    },
+    {
+      "path": "web/README.md",
+      "ref": "ac7ca979e6e9019bf425f60054038c9f60a8b6d4",
+      "blob": "caa8d4014c842a8877f70b5faa21d9531a84eff0",
+      "local_blob": "caa8d4014c842a8877f70b5faa21d9531a84eff0",
+      "match": true
+    },
+    {
+      "path": "sif/src/Repository/UsocStudentInvoiceLinkRepository.php",
+      "ref": "ac7ca979e6e9019bf425f60054038c9f60a8b6d4",
+      "blob": "cd346c7e3ab6c0e0b9f646d218b53a75a92c159e",
+      "local_blob": "cd346c7e3ab6c0e0b9f646d218b53a75a92c159e",
+      "match": true
+    },
+    {
+      "path": "sif/src/Repository/NotificationOutboxRepository.php",
+      "ref": "ac7ca979e6e9019bf425f60054038c9f60a8b6d4",
+      "blob": "40e45329e0ce462b345871d7519d4a52abc56282",
+      "local_blob": "40e45329e0ce462b345871d7519d4a52abc56282",
+      "match": true
+    },
+    {
+      "path": "sif/src/Repository/UsocAffiliateDiscountSnapshotReader.php",
+      "ref": "ac7ca979e6e9019bf425f60054038c9f60a8b6d4",
+      "blob": "b51eb42c4b8e2a8e8a9a288309d3bf29faf97318",
+      "local_blob": "b51eb42c4b8e2a8e8a9a288309d3bf29faf97318",
+      "match": true
+    },
+    {
+      "path": "00-control/01-governanca/DEC-UC019-DESCOMPTE-CONVENI-2026-10-16-01.md",
+      "ref": "ac7ca979e6e9019bf425f60054038c9f60a8b6d4",
+      "blob": "249ac541d7e8262107a0b16a59a1fdf6f38d88c5",
+      "local_blob": "249ac541d7e8262107a0b16a59a1fdf6f38d88c5",
+      "match": true
+    },
+    {
+      "path": "00-control/01-governanca/PROTOCOL-DECISIONS-2026-10-11.md",
+      "ref": "ac7ca979e6e9019bf425f60054038c9f60a8b6d4",
+      "blob": "cbaed7b42c4f4134b3d9ecce75b8af2ecc1c63da",
+      "local_blob": "cbaed7b42c4f4134b3d9ecce75b8af2ecc1c63da",
+      "match": true
+    },
+    {
+      "path": "00-control/01-governanca/DEC-USOC-JASOM-SALDOS-2026-10-15-01.md",
+      "ref": "ac7ca979e6e9019bf425f60054038c9f60a8b6d4",
+      "blob": "760099ce49705f1b8c19465bcab067731db8065e",
+      "local_blob": "760099ce49705f1b8c19465bcab067731db8065e",
+      "match": true
+    },
+    {
+      "path": "00-control/01-governanca/DEC-USOC-TARIFA-DESCOMPTES-2026-10-16-01.md",
+      "ref": "ac7ca979e6e9019bf425f60054038c9f60a8b6d4",
+      "blob": "f55682dec7f3e2e678aed9ba48261eacf91d9ae8",
+      "local_blob": "f55682dec7f3e2e678aed9ba48261eacf91d9ae8",
+      "match": true
+    },
+    {
+      "path": "00-control/01-governanca/registre-decisions.md",
+      "ref": "ac7ca979e6e9019bf425f60054038c9f60a8b6d4",
+      "blob": "3a8a07d8228fe3ef8d6bce9ecf1ac179a369a904",
+      "local_blob": "3a8a07d8228fe3ef8d6bce9ecf1ac179a369a904",
+      "match": true
+    },
+    {
+      "path": "sif/tests/run-uc019-funded-course-amounts-pure.php",
+      "ref": "ac7ca979e6e9019bf425f60054038c9f60a8b6d4",
+      "blob": "1c60a15ade0af972f160769c7f3dd5f2de95ec82",
+      "local_blob": "1c60a15ade0af972f160769c7f3dd5f2de95ec82",
+      "match": true
+    },
+    {
+      "path": "sif/tests/run-uc019-serialization-policy-pure.php",
+      "ref": "ac7ca979e6e9019bf425f60054038c9f60a8b6d4",
+      "blob": "6caeb577de1ebc81b66aa49c8031a6ba6bb4b5b8",
+      "local_blob": "6caeb577de1ebc81b66aa49c8031a6ba6bb4b5b8",
+      "match": true
+    },
+    {
+      "path": "sif/tests/run-uc019-commercial-stager-quote-guard-pure.php",
+      "ref": "ac7ca979e6e9019bf425f60054038c9f60a8b6d4",
+      "blob": "9705d15bfe22bff3a00005a1251a645d5730b65b",
+      "local_blob": "9705d15bfe22bff3a00005a1251a645d5730b65b",
+      "match": true
+    },
+    {
+      "path": "sif/tests/run-uc019-affiliate-discount-pure.php",
+      "ref": "ac7ca979e6e9019bf425f60054038c9f60a8b6d4",
+      "blob": "ffe4db58293d1033aae8faeb3b6d99c48dfa25bb",
+      "local_blob": "ffe4db58293d1033aae8faeb3b6d99c48dfa25bb",
+      "match": true
+    },
+    {
+      "path": "sif/tests/Support/Assert.php",
+      "ref": "ac7ca979e6e9019bf425f60054038c9f60a8b6d4",
+      "blob": "d0d2e652fd7129cc9009d9fd1091e0ef1230721f",
+      "local_blob": "d0d2e652fd7129cc9009d9fd1091e0ef1230721f",
+      "match": true
+    },
+    {
+      "path": "sif/tests/run-uc019-approved-quote-readonly-pure.php",
+      "ref": "ac7ca979e6e9019bf425f60054038c9f60a8b6d4",
+      "blob": "94c8490f37dbf650fe68f8391231d411fb1df4a7",
+      "local_blob": "94c8490f37dbf650fe68f8391231d411fb1df4a7",
+      "match": true
+    },
+    {
+      "path": "sif/tests/run-uc019-discounted-financing-contract-pure.php",
+      "ref": "ac7ca979e6e9019bf425f60054038c9f60a8b6d4",
+      "blob": "ca96f35689881ae27ff93ea6b4ce2b62964802c2",
+      "local_blob": "ca96f35689881ae27ff93ea6b4ce2b62964802c2",
+      "match": true
+    },
+    {
+      "path": "sif/tests/run-uc019-intent-snapshot-offline.php",
+      "ref": "ac7ca979e6e9019bf425f60054038c9f60a8b6d4",
+      "blob": "f10e8f5317062f8010c348a2bc40ead9ec1ac6f1",
+      "local_blob": "f10e8f5317062f8010c348a2bc40ead9ec1ac6f1",
+      "match": true
+    },
+    {
+      "path": "sif/tests/run-uc019-web-model-reader-pure.php",
+      "ref": "ac7ca979e6e9019bf425f60054038c9f60a8b6d4",
+      "blob": "61f82586b53146a25b65f088e75bce1bfe4c207d",
+      "local_blob": "61f82586b53146a25b65f088e75bce1bfe4c207d",
+      "match": true
+    },
+    {
+      "path": "sif/tests/uc019-uc106-reader-contract.cjs",
+      "ref": "ac7ca979e6e9019bf425f60054038c9f60a8b6d4",
+      "blob": "ebea994d73e5c4f89f719e352d6d6ec469776819",
+      "local_blob": "ebea994d73e5c4f89f719e352d6d6ec469776819",
+      "match": true
+    },
+    {
+      "path": "intranet/SifInternalUsocClient.php",
+      "ref": "ac7ca979e6e9019bf425f60054038c9f60a8b6d4",
+      "blob": "ffa8f1a657b9ece9c17e55cfff68f30721c96536",
+      "local_blob": "ffa8f1a657b9ece9c17e55cfff68f30721c96536",
+      "match": true
+    },
+    {
+      "path": "sif/tests/run-uc019-financing-hash-offline.php",
+      "ref": "ac7ca979e6e9019bf425f60054038c9f60a8b6d4",
+      "blob": "798faf736678a0fc9321af6f31dd738c61d1105d",
+      "local_blob": "798faf736678a0fc9321af6f31dd738c61d1105d",
+      "match": true
+    },
+    {
+      "path": "intranet/README.md",
+      "ref": "ac7ca979e6e9019bf425f60054038c9f60a8b6d4",
+      "blob": "12bbe5f7e0e331f01df9b2b06a12cba2bd958a9d",
+      "local_blob": "12bbe5f7e0e331f01df9b2b06a12cba2bd958a9d",
+      "match": true
+    },
+    {
+      "path": "sif/tests/run-uc019-entity-approved-quote-pure.php",
+      "ref": "ac7ca979e6e9019bf425f60054038c9f60a8b6d4",
+      "blob": "1f0ba2066b3471d8f8430966ef649abf088a878b",
+      "local_blob": "1f0ba2066b3471d8f8430966ef649abf088a878b",
+      "match": true
+    },
+    {
+      "path": "intranet/DiscountValidationRequestMemo.php",
+      "ref": "ac7ca979e6e9019bf425f60054038c9f60a8b6d4",
+      "blob": "ad541f299599a8ed395f9f008650d482dee339cc",
+      "local_blob": "ad541f299599a8ed395f9f008650d482dee339cc",
+      "match": true
+    },
+    {
+      "path": "intranet/tests/run-uc020-validation-memo-pure.php",
+      "ref": "ac7ca979e6e9019bf425f60054038c9f60a8b6d4",
+      "blob": "3947f426e4ec3c39cc5101083fd12e20f67648e0",
+      "local_blob": "3947f426e4ec3c39cc5101083fd12e20f67648e0",
+      "match": true
+    },
+    {
+      "path": "sif/tests/Unit/UsocIntentSnapshotValidatorOfflineTest.php",
+      "ref": "ac7ca979e6e9019bf425f60054038c9f60a8b6d4",
+      "blob": "11bc8f1bfeef4ec0e7372c630625607da7d14112",
+      "local_blob": "11bc8f1bfeef4ec0e7372c630625607da7d14112",
+      "match": true
+    },
+    {
+      "path": "sif/tests/Unit/UsocFinancingTermsStateHasherTest.php",
+      "ref": "ac7ca979e6e9019bf425f60054038c9f60a8b6d4",
+      "blob": "cef5b17418c67a562c5732fd6be18c1d0bf5d840",
+      "local_blob": "cef5b17418c67a562c5732fd6be18c1d0bf5d840",
+      "match": true
+    },
+    {
+      "path": "intranet/ajax/alumnes/sendMsgValidatCurosDescomptes.php",
+      "ref": "ac7ca979e6e9019bf425f60054038c9f60a8b6d4",
+      "blob": "453bae55207bd2e7ab85b289fb27131342102afc",
+      "local_blob": "453bae55207bd2e7ab85b289fb27131342102afc",
+      "match": true
+    },
+    {
+      "path": "sif/src/Domain/UuidGenerator.php",
+      "ref": "b37654e74e39c82241c2c7223191110744a70ab9",
+      "blob": "7576a02193023ac92b6385964a7a40986fac3d23",
+      "local_blob": "7576a02193023ac92b6385964a7a40986fac3d23",
+      "match": true
+    },
+    {
+      "path": "sif/src/Exception/SifException.php",
+      "ref": "b37654e74e39c82241c2c7223191110744a70ab9",
+      "blob": "666b776e462322f5112b52908a178e9a026cc979",
+      "local_blob": "666b776e462322f5112b52908a178e9a026cc979",
+      "match": true
+    },
+    {
+      "path": "sif/src/autoload.php",
+      "ref": "b37654e74e39c82241c2c7223191110744a70ab9",
+      "blob": "90a706911186688d3f4e81cdcd3ef137dddadbd8",
+      "local_blob": "90a706911186688d3f4e81cdcd3ef137dddadbd8",
+      "match": true
+    },
+    {
+      "path": "intranet/SifInternalUsocClient.php",
+      "ref": "b37654e74e39c82241c2c7223191110744a70ab9",
+      "blob": "f603dcd9e4cf471145edb8c34c7507eda0fe3310",
+      "local_blob": "f603dcd9e4cf471145edb8c34c7507eda0fe3310",
+      "match": true
+    },
+    {
+      "path": "sif/src/Repository/NotificationOutboxRepository.php",
+      "ref": "b37654e74e39c82241c2c7223191110744a70ab9",
+      "blob": "40e45329e0ce462b345871d7519d4a52abc56282",
+      "local_blob": "40e45329e0ce462b345871d7519d4a52abc56282",
+      "match": true
+    },
+    {
+      "path": "web/ajax/calcularPreu.php",
+      "ref": "ac7ca979e6e9019bf425f60054038c9f60a8b6d4",
+      "blob": "fd75ef966e3e46aeb01c3976e94d4d0c8fbb4653",
+      "local_blob": "fd75ef966e3e46aeb01c3976e94d4d0c8fbb4653",
+      "match": true
+    },
+    {
+      "path": "sif/config/ENVIRONMENTS.md",
+      "ref": "ac7ca979e6e9019bf425f60054038c9f60a8b6d4",
+      "blob": "25876fadf65abbf6c51e9a73ec25cca7d26e7def",
+      "local_blob": "25876fadf65abbf6c51e9a73ec25cca7d26e7def",
+      "match": true
+    },
+    {
+      "path": "web/ajax/enviarInscripcio.php",
+      "ref": "ac7ca979e6e9019bf425f60054038c9f60a8b6d4",
+      "blob": "bdf5e99a683c0d89a1effe1ff4e4435807e0b052",
+      "local_blob": "bdf5e99a683c0d89a1effe1ff4e4435807e0b052",
+      "match": true
+    },
+    {
+      "path": "original/intranet/alumnes-validar-descomptes.php",
+      "ref": "ac7ca979e6e9019bf425f60054038c9f60a8b6d4",
+      "blob": "07cabc76adcbd05ad0d17e142d56441d5ac8ebe4",
+      "local_blob": "07cabc76adcbd05ad0d17e142d56441d5ac8ebe4",
+      "match": true
+    },
+    {
+      "path": "documentacio-pendent-validacio/06-fitxes-funcionals/uc-019.md",
+      "ref": "ac7ca979e6e9019bf425f60054038c9f60a8b6d4",
+      "blob": "c4c28487019360680fd902c7125b4e010d2d16a4",
+      "local_blob": "c4c28487019360680fd902c7125b4e010d2d16a4",
+      "match": true
+    },
+    {
+      "path": "codi-drive/intranet-actual/js/alumnes-validar-descomptes.js",
+      "ref": "ac7ca979e6e9019bf425f60054038c9f60a8b6d4",
+      "blob": "dce06c04c5cb8b0ac476fc19b1ce482ef194fede",
+      "local_blob": "dce06c04c5cb8b0ac476fc19b1ce482ef194fede",
+      "match": true
+    },
+    {
+      "path": "documentacio-pendent-validacio/07-uml-integrat/uc-019-validar-afiliacio-usoc.md",
+      "ref": "ac7ca979e6e9019bf425f60054038c9f60a8b6d4",
+      "blob": "5eb56299d2d9a38f4990ef533d34e73f24903c6c",
+      "local_blob": "5eb56299d2d9a38f4990ef533d34e73f24903c6c",
+      "match": true
+    },
+    {
+      "path": "intranet/js/alumnes-validar-descomptes.js",
+      "ref": "ac7ca979e6e9019bf425f60054038c9f60a8b6d4",
+      "blob": "42e4823e544496cfb873edffc9143ac1da3ea516",
+      "local_blob": "42e4823e544496cfb873edffc9143ac1da3ea516",
+      "match": true
+    },
+    {
+      "path": "original/web/ajax/enviarInscripcioAfiliat.php",
+      "ref": "ac7ca979e6e9019bf425f60054038c9f60a8b6d4",
+      "blob": "8e01366e0273b30bb4fef06aa79023970711562a",
+      "local_blob": "8e01366e0273b30bb4fef06aa79023970711562a",
+      "match": true
+    },
+    {
+      "path": "codi-drive/web-actual/ajax/enviarInscripcio.php",
+      "ref": "ac7ca979e6e9019bf425f60054038c9f60a8b6d4",
+      "blob": "8bbb14c764ca4e576ef5da61812e7a3775a5c970",
+      "local_blob": "8bbb14c764ca4e576ef5da61812e7a3775a5c970",
+      "match": true
+    },
+    {
+      "path": "codi-drive/web-actual/ajax/enviarInscripcioAfiliat.php",
+      "ref": "ac7ca979e6e9019bf425f60054038c9f60a8b6d4",
+      "blob": "73ea0d64f81a03718d6f49a9b5b7feeac8361fc4",
+      "local_blob": "73ea0d64f81a03718d6f49a9b5b7feeac8361fc4",
+      "match": true
+    }
+  ],
+  "tests": [
+    {
+      "command": "php audit/sif/tests/run-uc019-affiliate-discount-pure.php",
+      "cwd": ".",
+      "exit_code": 0,
+      "stdout": "UC019 affiliate discount: 14 PASS / 0 FAIL\n",
+      "stderr": "",
+      "scope": "main baseline plus isolated identity fix"
+    },
+    {
+      "command": "php audit/sif/tests/run-uc019-approved-quote-readonly-pure.php",
+      "cwd": ".",
+      "exit_code": 0,
+      "stdout": "UC019 WEB approved quote: 31 PASS / 0 FAIL\n",
+      "stderr": "",
+      "scope": "main baseline plus isolated identity fix"
+    },
+    {
+      "command": "php audit/sif/tests/run-uc019-commercial-stager-quote-guard-pure.php",
+      "cwd": ".",
+      "exit_code": 0,
+      "stdout": "UC019 staging quote guards: 20 PASS / 0 FAIL\n",
+      "stderr": "",
+      "scope": "main baseline plus isolated identity fix"
+    },
+    {
+      "command": "php audit/sif/tests/run-uc019-discounted-financing-contract-pure.php",
+      "cwd": ".",
+      "exit_code": 0,
+      "stdout": "UC019 discounted financing pure: 23 PASS / 0 FAIL\n",
+      "stderr": "",
+      "scope": "main baseline plus isolated identity fix"
+    },
+    {
+      "command": "php audit/sif/tests/run-uc019-entity-approved-quote-pure.php",
+      "cwd": ".",
+      "exit_code": 0,
+      "stdout": "UC019 entity approved quote: 16 PASS / 0 FAIL\n",
+      "stderr": "",
+      "scope": "main baseline plus isolated identity fix"
+    },
+    {
+      "command": "php audit/sif/tests/run-uc019-financing-hash-offline.php",
+      "cwd": ".",
+      "exit_code": 0,
+      "stdout": "5 passed, 0 failed\n",
+      "stderr": "",
+      "scope": "main baseline plus isolated identity fix"
+    },
+    {
+      "command": "php audit/sif/tests/run-uc019-funded-course-amounts-pure.php",
+      "cwd": ".",
+      "exit_code": 0,
+      "stdout": "PASS: 12 assertions\n",
+      "stderr": "",
+      "scope": "main baseline plus isolated identity fix"
+    },
+    {
+      "command": "php audit/sif/tests/run-uc019-intent-snapshot-offline.php",
+      "cwd": ".",
+      "exit_code": 0,
+      "stdout": "USOC snapshot: 6 passed, 0 failed\n",
+      "stderr": "",
+      "scope": "main baseline plus isolated identity fix"
+    },
+    {
+      "command": "php audit/sif/tests/run-uc019-serialization-policy-pure.php",
+      "cwd": ".",
+      "exit_code": 0,
+      "stdout": "PASS: canonical index and generated expression\nPASS: missing index\nPASS: nonunique index\nPASS: composite unique does not serialize inscription alone\nPASS: wrong index column\nPASS: missing generated column\nPASS: ordinary column\nPASS: virtual column rejected\nPASS: wrong active state rejected\nPASS: different partition key rejected\nPASS: pending replay requires schema\nPASS: pending replay with canonical schema\nPASS: completed replay remains readable without schema\nPASS: another actor rejected before schema\nUC019 schema policy: 14 PASS / 0 FAIL (PDO metadata fixtures; not MySQL integration)\n",
+      "stderr": "",
+      "scope": "main baseline plus isolated identity fix"
+    },
+    {
+      "command": "php audit/sif/tests/run-uc019-snapshot-identity-range-pure.php",
+      "cwd": ".",
+      "exit_code": 0,
+      "stdout": "UC019 snapshot exact identity: 21 PASS / 0 FAIL (no SQL/HTTP)\n",
+      "stderr": "",
+      "scope": "main baseline plus isolated identity fix"
+    },
+    {
+      "command": "php audit/sif/tests/run-uc019-web-model-reader-pure.php",
+      "cwd": ".",
+      "exit_code": 0,
+      "stdout": "UC019 WEB classification reader: 17 PASS / 0 FAIL\n",
+      "stderr": "",
+      "scope": "main baseline plus isolated identity fix"
+    },
+    {
+      "command": "php audit/intranet/tests/run-uc020-validation-memo-pure.php",
+      "cwd": ".",
+      "exit_code": 0,
+      "stdout": "[PASS] reclassified USOC denial still uses durable SIF decision\n[PASS] different actor blocked\n[PASS] different enrollment blocked\n[PASS] different decision blocked\n[PASS] different request key blocked\n[PASS] old string memo blocked\n[PASS] old actorless tuple blocked\n[PASS] pending SIF decision blocked\n[PASS] lost SIF tracking blocked\n[PASS] wrong SIF request blocked\n[PASS] wrong SIF enrollment blocked\n[PASS] wrong SIF decision blocked\n[PASS] legacy mutation permission blocks replay\n[PASS] untracked discount retains actor binding\n[PASS] untracked memo cannot become SIF tracked silently\n[PASS] empty actor blocked\n[PASS] review required blocked\nUC020 validation memo: 17/17 passed; no DB/SMTP\n",
+      "stderr": "",
+      "scope": "main baseline plus isolated identity fix"
+    },
+    {
+      "command": "php -n web/tests/usoc_financing_tariff_test.php",
+      "cwd": "audit",
+      "exit_code": 0,
+      "stdout": "PASS 31 tariff checks (fake DB, no MySQL)\n",
+      "stderr": "",
+      "scope": "main baseline plus isolated identity fix"
+    },
+    {
+      "command": "node web/tests/usoc_payment_model_boundary_test.cjs",
+      "cwd": "audit",
+      "exit_code": 0,
+      "stdout": "PASS WEB USOC payment-model boundary\n",
+      "stderr": "",
+      "scope": "main baseline plus isolated identity fix"
+    },
+    {
+      "command": "node web/tests/usoc_financing_tariff_wiring_test.cjs",
+      "cwd": "audit",
+      "exit_code": 0,
+      "stdout": "PASS financing tariff wiring (structural; not HTTP/MySQL)\n",
+      "stderr": "",
+      "scope": "main baseline plus isolated identity fix"
+    },
+    {
+      "command": "node sif/tests/uc019-uc106-reader-contract.cjs",
+      "cwd": "audit",
+      "exit_code": 0,
+      "stdout": "PASS shared CURS reader: IDPAG, TALLER, DecimalAmount and USOC (structural)\n",
+      "stderr": "",
+      "scope": "main baseline plus isolated identity fix"
+    },
+    {
+      "command": "php branch987/sif/tests/run-uc019-secretaria-notification-plan-pure.php",
+      "cwd": ".",
+      "exit_code": 0,
+      "stdout": "UC019 secretary notice plan: 24 PASS / 0 FAIL\n",
+      "stderr": "",
+      "scope": "PR #987 candidate"
+    },
+    {
+      "command": "php branch987/sif/tests/run-uc019-secretaria-outbox-no-db.php",
+      "cwd": ".",
+      "exit_code": 0,
+      "stdout": "UC019 durable decision notices: 16 PASS / 0 FAIL\n",
+      "stderr": "",
+      "scope": "PR #987 candidate"
+    },
+    {
+      "command": "php branch987/sif/tests/run-uc019-secretaria-web-cas-no-db.php",
+      "cwd": ".",
+      "exit_code": 0,
+      "stdout": "UC019 secretary CAS: 35 PASS / 0 FAIL\n",
+      "stderr": "",
+      "scope": "PR #987 candidate"
+    },
+    {
+      "command": "node branch987/intranet/tests/uc019-secretaria-boundary.test.cjs",
+      "cwd": ".",
+      "exit_code": 0,
+      "stdout": "UC019 secretary boundary: 18 PASS / 0 FAIL\n",
+      "stderr": "",
+      "scope": "PR #987 candidate"
+    }
+  ],
+  "lint": [
+    {
+      "path": "audit/intranet/DiscountValidationRequestMemo.php",
+      "exit_code": 0,
+      "output": "No syntax errors detected in audit/intranet/DiscountValidationRequestMemo.php\n"
+    },
+    {
+      "path": "audit/intranet/SifInternalUsocClient.php",
+      "exit_code": 0,
+      "output": "No syntax errors detected in audit/intranet/SifInternalUsocClient.php\n"
+    },
+    {
+      "path": "audit/intranet/ajax/alumnes/sendMsgValidatCurosDescomptes.php",
+      "exit_code": 0,
+      "output": "No syntax errors detected in audit/intranet/ajax/alumnes/sendMsgValidatCurosDescomptes.php\n"
+    },
+    {
+      "path": "audit/intranet/tests/run-uc020-validation-memo-pure.php",
+      "exit_code": 0,
+      "output": "No syntax errors detected in audit/intranet/tests/run-uc020-validation-memo-pure.php\n"
+    },
+    {
+      "path": "audit/sif/public/api/usoc/manage.php",
+      "exit_code": 0,
+      "output": "No syntax errors detected in audit/sif/public/api/usoc/manage.php\n"
+    },
+    {
+      "path": "audit/sif/src/Database/UsocValidationSerializationSchemaInspector.php",
+      "exit_code": 0,
+      "output": "No syntax errors detected in audit/sif/src/Database/UsocValidationSerializationSchemaInspector.php\n"
+    },
+    {
+      "path": "audit/sif/src/Domain/DecimalAmount.php",
+      "exit_code": 0,
+      "output": "No syntax errors detected in audit/sif/src/Domain/DecimalAmount.php\n"
+    },
+    {
+      "path": "audit/sif/src/Domain/UuidGenerator.php",
+      "exit_code": 0,
+      "output": "No syntax errors detected in audit/sif/src/Domain/UuidGenerator.php\n"
+    },
+    {
+      "path": "audit/sif/src/Exception/SifException.php",
+      "exit_code": 0,
+      "output": "No syntax errors detected in audit/sif/src/Exception/SifException.php\n"
+    },
+    {
+      "path": "audit/sif/src/Repository/CommercialOperationLineRepository.php",
+      "exit_code": 0,
+      "output": "No syntax errors detected in audit/sif/src/Repository/CommercialOperationLineRepository.php\n"
+    },
+    {
+      "path": "audit/sif/src/Repository/CommercialOperationPartyRepository.php",
+      "exit_code": 0,
+      "output": "No syntax errors detected in audit/sif/src/Repository/CommercialOperationPartyRepository.php\n"
+    },
+    {
+      "path": "audit/sif/src/Repository/CommercialOperationRepository.php",
+      "exit_code": 0,
+      "output": "No syntax errors detected in audit/sif/src/Repository/CommercialOperationRepository.php\n"
+    },
+    {
+      "path": "audit/sif/src/Repository/LegacyCourseSnapshotRepository.php",
+      "exit_code": 0,
+      "output": "No syntax errors detected in audit/sif/src/Repository/LegacyCourseSnapshotRepository.php\n"
+    },
+    {
+      "path": "audit/sif/src/Repository/LegacyUsocSnapshotRepository.php",
+      "exit_code": 0,
+      "output": "No syntax errors detected in audit/sif/src/Repository/LegacyUsocSnapshotRepository.php\n"
+    },
+    {
+      "path": "audit/sif/src/Repository/NotificationOutboxRepository.php",
+      "exit_code": 0,
+      "output": "No syntax errors detected in audit/sif/src/Repository/NotificationOutboxRepository.php\n"
+    },
+    {
+      "path": "audit/sif/src/Repository/UsocAffiliateDiscountSnapshotReader.php",
+      "exit_code": 0,
+      "output": "No syntax errors detected in audit/sif/src/Repository/UsocAffiliateDiscountSnapshotReader.php\n"
+    },
+    {
+      "path": "audit/sif/src/Repository/UsocApprovedContractQuoteReader.php",
+      "exit_code": 0,
+      "output": "No syntax errors detected in audit/sif/src/Repository/UsocApprovedContractQuoteReader.php\n"
+    },
+    {
+      "path": "audit/sif/src/Repository/UsocStudentInvoiceLinkRepository.php",
+      "exit_code": 0,
+      "output": "No syntax errors detected in audit/sif/src/Repository/UsocStudentInvoiceLinkRepository.php\n"
+    },
+    {
+      "path": "audit/sif/src/Repository/UsocValidationDecisionRepository.php",
+      "exit_code": 0,
+      "output": "No syntax errors detected in audit/sif/src/Repository/UsocValidationDecisionRepository.php\n"
+    },
+    {
+      "path": "audit/sif/src/Repository/UsocWebEnrollmentClassificationReader.php",
+      "exit_code": 0,
+      "output": "No syntax errors detected in audit/sif/src/Repository/UsocWebEnrollmentClassificationReader.php\n"
+    },
+    {
+      "path": "audit/sif/src/Service/FiscalYearResolver.php",
+      "exit_code": 0,
+      "output": "No syntax errors detected in audit/sif/src/Service/FiscalYearResolver.php\n"
+    },
+    {
+      "path": "audit/sif/src/Service/LegacyUsocInvoicePayloadBuilder.php",
+      "exit_code": 0,
+      "output": "No syntax errors detected in audit/sif/src/Service/LegacyUsocInvoicePayloadBuilder.php\n"
+    },
+    {
+      "path": "audit/sif/src/Service/LegacyUsocPriceSnapshotResolver.php",
+      "exit_code": 0,
+      "output": "No syntax errors detected in audit/sif/src/Service/LegacyUsocPriceSnapshotResolver.php\n"
+    },
+    {
+      "path": "audit/sif/src/Service/RedsysCoursePaymentIntentService.php",
+      "exit_code": 0,
+      "output": "No syntax errors detected in audit/sif/src/Service/RedsysCoursePaymentIntentService.php\n"
+    },
+    {
+      "path": "audit/sif/src/Service/RedsysUsocInvoiceService.php",
+      "exit_code": 0,
+      "output": "No syntax errors detected in audit/sif/src/Service/RedsysUsocInvoiceService.php\n"
+    },
+    {
+      "path": "audit/sif/src/Service/UsocCheckoutModelPolicy.php",
+      "exit_code": 0,
+      "output": "No syntax errors detected in audit/sif/src/Service/UsocCheckoutModelPolicy.php\n"
+    },
+    {
+      "path": "audit/sif/src/Service/UsocCommercialStager.php",
+      "exit_code": 0,
+      "output": "No syntax errors detected in audit/sif/src/Service/UsocCommercialStager.php\n"
+    },
+    {
+      "path": "audit/sif/src/Service/UsocEntityInvoiceService.php",
+      "exit_code": 0,
+      "output": "No syntax errors detected in audit/sif/src/Service/UsocEntityInvoiceService.php\n"
+    },
+    {
+      "path": "audit/sif/src/Service/UsocEntityPaymentService.php",
+      "exit_code": 0,
+      "output": "No syntax errors detected in audit/sif/src/Service/UsocEntityPaymentService.php\n"
+    },
+    {
+      "path": "audit/sif/src/Service/UsocFinancingTermsStateHasher.php",
+      "exit_code": 0,
+      "output": "No syntax errors detected in audit/sif/src/Service/UsocFinancingTermsStateHasher.php\n"
+    },
+    {
+      "path": "audit/sif/src/Service/UsocFundedCourseAmounts.php",
+      "exit_code": 0,
+      "output": "No syntax errors detected in audit/sif/src/Service/UsocFundedCourseAmounts.php\n"
+    },
+    {
+      "path": "audit/sif/src/Service/UsocIntentSnapshotValidator.php",
+      "exit_code": 0,
+      "output": "No syntax errors detected in audit/sif/src/Service/UsocIntentSnapshotValidator.php\n"
+    },
+    {
+      "path": "audit/sif/src/Service/UsocValidationDecisionService.php",
+      "exit_code": 0,
+      "output": "No syntax errors detected in audit/sif/src/Service/UsocValidationDecisionService.php\n"
+    },
+    {
+      "path": "audit/sif/src/autoload.php",
+      "exit_code": 0,
+      "output": "No syntax errors detected in audit/sif/src/autoload.php\n"
+    },
+    {
+      "path": "audit/sif/tests/Support/Assert.php",
+      "exit_code": 0,
+      "output": "No syntax errors detected in audit/sif/tests/Support/Assert.php\n"
+    },
+    {
+      "path": "audit/sif/tests/Unit/UsocFinancingTermsStateHasherTest.php",
+      "exit_code": 0,
+      "output": "No syntax errors detected in audit/sif/tests/Unit/UsocFinancingTermsStateHasherTest.php\n"
+    },
+    {
+      "path": "audit/sif/tests/Unit/UsocIntentSnapshotValidatorOfflineTest.php",
+      "exit_code": 0,
+      "output": "No syntax errors detected in audit/sif/tests/Unit/UsocIntentSnapshotValidatorOfflineTest.php\n"
+    },
+    {
+      "path": "audit/sif/tests/run-uc019-affiliate-discount-pure.php",
+      "exit_code": 0,
+      "output": "No syntax errors detected in audit/sif/tests/run-uc019-affiliate-discount-pure.php\n"
+    },
+    {
+      "path": "audit/sif/tests/run-uc019-approved-quote-readonly-pure.php",
+      "exit_code": 0,
+      "output": "No syntax errors detected in audit/sif/tests/run-uc019-approved-quote-readonly-pure.php\n"
+    },
+    {
+      "path": "audit/sif/tests/run-uc019-commercial-stager-quote-guard-pure.php",
+      "exit_code": 0,
+      "output": "No syntax errors detected in audit/sif/tests/run-uc019-commercial-stager-quote-guard-pure.php\n"
+    },
+    {
+      "path": "audit/sif/tests/run-uc019-discounted-financing-contract-pure.php",
+      "exit_code": 0,
+      "output": "No syntax errors detected in audit/sif/tests/run-uc019-discounted-financing-contract-pure.php\n"
+    },
+    {
+      "path": "audit/sif/tests/run-uc019-entity-approved-quote-pure.php",
+      "exit_code": 0,
+      "output": "No syntax errors detected in audit/sif/tests/run-uc019-entity-approved-quote-pure.php\n"
+    },
+    {
+      "path": "audit/sif/tests/run-uc019-financing-hash-offline.php",
+      "exit_code": 0,
+      "output": "No syntax errors detected in audit/sif/tests/run-uc019-financing-hash-offline.php\n"
+    },
+    {
+      "path": "audit/sif/tests/run-uc019-funded-course-amounts-pure.php",
+      "exit_code": 0,
+      "output": "No syntax errors detected in audit/sif/tests/run-uc019-funded-course-amounts-pure.php\n"
+    },
+    {
+      "path": "audit/sif/tests/run-uc019-intent-snapshot-offline.php",
+      "exit_code": 0,
+      "output": "No syntax errors detected in audit/sif/tests/run-uc019-intent-snapshot-offline.php\n"
+    },
+    {
+      "path": "audit/sif/tests/run-uc019-serialization-policy-pure.php",
+      "exit_code": 0,
+      "output": "No syntax errors detected in audit/sif/tests/run-uc019-serialization-policy-pure.php\n"
+    },
+    {
+      "path": "audit/sif/tests/run-uc019-snapshot-identity-range-pure.php",
+      "exit_code": 0,
+      "output": "No syntax errors detected in audit/sif/tests/run-uc019-snapshot-identity-range-pure.php\n"
+    },
+    {
+      "path": "audit/sif/tests/run-uc019-web-model-reader-pure.php",
+      "exit_code": 0,
+      "output": "No syntax errors detected in audit/sif/tests/run-uc019-web-model-reader-pure.php\n"
+    },
+    {
+      "path": "audit/web/ajax/calcularPreu.php",
+      "exit_code": 0,
+      "output": "No syntax errors detected in audit/web/ajax/calcularPreu.php\n"
+    },
+    {
+      "path": "audit/web/ajax/enviarInscripcio.php",
+      "exit_code": 0,
+      "output": "No syntax errors detected in audit/web/ajax/enviarInscripcio.php\n"
+    },
+    {
+      "path": "audit/web/ajax/enviarInscripcioAfiliat.php",
+      "exit_code": 0,
+      "output": "No syntax errors detected in audit/web/ajax/enviarInscripcioAfiliat.php\n"
+    },
+    {
+      "path": "audit/web/inc/UsocFinancingTariff.php",
+      "exit_code": 0,
+      "output": "No syntax errors detected in audit/web/inc/UsocFinancingTariff.php\n"
+    },
+    {
+      "path": "audit/web/tests/usoc_financing_tariff_test.php",
+      "exit_code": 0,
+      "output": "No syntax errors detected in audit/web/tests/usoc_financing_tariff_test.php\n"
+    },
+    {
+      "path": "branch987/intranet/SifInternalUsocClient.php",
+      "exit_code": 0,
+      "output": "No syntax errors detected in branch987/intranet/SifInternalUsocClient.php\n"
+    },
+    {
+      "path": "branch987/intranet/UC019SecretaryAccess.php",
+      "exit_code": 0,
+      "output": "No syntax errors detected in branch987/intranet/UC019SecretaryAccess.php\n"
+    },
+    {
+      "path": "branch987/intranet/ajax/alumnes/sendMsgValidatCurosDescomptes.php",
+      "exit_code": 0,
+      "output": "No syntax errors detected in branch987/intranet/ajax/alumnes/sendMsgValidatCurosDescomptes.php\n"
+    },
+    {
+      "path": "branch987/intranet/alumnes-validar-descomptes.php",
+      "exit_code": 0,
+      "output": "No syntax errors detected in branch987/intranet/alumnes-validar-descomptes.php\n"
+    },
+    {
+      "path": "branch987/sif/config/sif.php",
+      "exit_code": 0,
+      "output": "No syntax errors detected in branch987/sif/config/sif.php\n"
+    },
+    {
+      "path": "branch987/sif/public/api/usoc/manage.php",
+      "exit_code": 0,
+      "output": "No syntax errors detected in branch987/sif/public/api/usoc/manage.php\n"
+    },
+    {
+      "path": "branch987/sif/scripts/process-usoc-secretary-notifications.php",
+      "exit_code": 0,
+      "output": "No syntax errors detected in branch987/sif/scripts/process-usoc-secretary-notifications.php\n"
+    },
+    {
+      "path": "branch987/sif/src/Database/ConnectionFactory.php",
+      "exit_code": 0,
+      "output": "No syntax errors detected in branch987/sif/src/Database/ConnectionFactory.php\n"
+    },
+    {
+      "path": "branch987/sif/src/Domain/UuidGenerator.php",
+      "exit_code": 0,
+      "output": "No syntax errors detected in branch987/sif/src/Domain/UuidGenerator.php\n"
+    },
+    {
+      "path": "branch987/sif/src/Exception/SifException.php",
+      "exit_code": 0,
+      "output": "No syntax errors detected in branch987/sif/src/Exception/SifException.php\n"
+    },
+    {
+      "path": "branch987/sif/src/Repository/NotificationOutboxRepository.php",
+      "exit_code": 0,
+      "output": "No syntax errors detected in branch987/sif/src/Repository/NotificationOutboxRepository.php\n"
+    },
+    {
+      "path": "branch987/sif/src/Service/UsocSecretaryLegacyWriter.php",
+      "exit_code": 0,
+      "output": "No syntax errors detected in branch987/sif/src/Service/UsocSecretaryLegacyWriter.php\n"
+    },
+    {
+      "path": "branch987/sif/src/Service/UsocSecretaryNotificationPlan.php",
+      "exit_code": 0,
+      "output": "No syntax errors detected in branch987/sif/src/Service/UsocSecretaryNotificationPlan.php\n"
+    },
+    {
+      "path": "branch987/sif/src/Service/UsocSecretaryNotificationService.php",
+      "exit_code": 0,
+      "output": "No syntax errors detected in branch987/sif/src/Service/UsocSecretaryNotificationService.php\n"
+    },
+    {
+      "path": "branch987/sif/src/Service/UsocSecretaryValidationService.php",
+      "exit_code": 0,
+      "output": "No syntax errors detected in branch987/sif/src/Service/UsocSecretaryValidationService.php\n"
+    },
+    {
+      "path": "branch987/sif/src/autoload.php",
+      "exit_code": 0,
+      "output": "No syntax errors detected in branch987/sif/src/autoload.php\n"
+    },
+    {
+      "path": "branch987/sif/tests/run-uc019-secretaria-notification-plan-pure.php",
+      "exit_code": 0,
+      "output": "No syntax errors detected in branch987/sif/tests/run-uc019-secretaria-notification-plan-pure.php\n"
+    },
+    {
+      "path": "branch987/sif/tests/run-uc019-secretaria-outbox-no-db.php",
+      "exit_code": 0,
+      "output": "No syntax errors detected in branch987/sif/tests/run-uc019-secretaria-outbox-no-db.php\n"
+    },
+    {
+      "path": "branch987/sif/tests/run-uc019-secretaria-web-cas-no-db.php",
+      "exit_code": 0,
+      "output": "No syntax errors detected in branch987/sif/tests/run-uc019-secretaria-web-cas-no-db.php\n"
+    }
+  ],
+  "additional": [
+    {
+      "command": "php sif/tests/run-uc019-snapshot-identity-range-pure.php",
+      "ref": "baseline-before-fix",
+      "exit_code": 255,
+      "output": "PHP Fatal error:  Uncaught RuntimeException: different enrollment collapsed to native maximum: invalid identity was accepted in <local>/before/sif/tests/run-uc019-snapshot-identity-range-pure.php:42\nStack trace:\n#0 <local>/before/sif/tests/run-uc019-snapshot-identity-range-pure.php(49): {closure}()\n#1 {main}\n  thrown in <local>/before/sif/tests/run-uc019-snapshot-identity-range-pure.php on line 42\n",
+      "expected": "FAIL reproduced"
+    },
+    {
+      "command": "CLI endpoint GET",
+      "ref": "baseline",
+      "exit_code": 0,
+      "output": "503 before session: PASS"
+    },
+    {
+      "command": "CLI endpoint POST",
+      "ref": "baseline",
+      "exit_code": 0,
+      "output": "503 before session: PASS"
+    },
+    {
+      "command": "CLI endpoint PUT",
+      "ref": "baseline",
+      "exit_code": 0,
+      "output": "503 before session: PASS"
+    },
+    {
+      "command": "node --check intranet/js/uc019-secretaria.js",
+      "ref": "pr987",
+      "exit_code": 0,
+      "output": ""
+    }
+  ],
+  "candidate_files": [
+    {
+      "path": "sif/src/Service/UsocIntentSnapshotValidator.php",
+      "blob_sha": "03f037e0a9204a1d67c2a0f2a21199819f440591"
+    },
+    {
+      "path": "sif/tests/run-uc019-snapshot-identity-range-pure.php",
+      "blob_sha": "c864defa6b93a79d33816ca0b5603346d10f0065"
+    }
+  ],
+  "baseline": "ac7ca979e6e9019bf425f60054038c9f60a8b6d4",
+  "candidate_branch": "audit/uc019-snapshot-identitat-20261016",
+  "date": "2026-10-16",
+  "runtime": {
+    "php": "8.3.6",
+    "node": "v24.19.0",
+    "mysqli": false,
+    "pdo_mysql": false
+  },
+  "scope": "UC-019 validation and necessary WEB/PAY/SIF boundaries; partial local source extraction",
+  "status": "PARTIAL / NO-GO operational; no merge, deployment, migrations, flags, real SQL, SMTP or money",
+  "not_executed": [
+    "MySQL 8",
+    "two real database sessions",
+    "HTTP/HMAC/session/role/CSRF E2E",
+    "SMTP",
+    "Redsys sandbox",
+    "PDF/QR/AEAT",
+    "hosting",
+    "CI verification"
+  ],
+  "pull_requests": [
+    {
+      "number": 900,
+      "state": "closed",
+      "merged": true,
+      "head_sha": "d8762642ca9a90bca0c7585c498009262a25bc6e",
+      "branch": "fix/web-usoc-jasom-balance-20261015",
+      "mergeable": false
+    },
+    {
+      "number": 938,
+      "state": "closed",
+      "merged": true,
+      "head_sha": "099305954ab35dc9e659a0cb73fe16c02863f9d7",
+      "branch": "audit/uc019-019a-019b-revalidacio-20261016",
+      "mergeable": false
+    },
+    {
+      "number": 985,
+      "state": "closed",
+      "merged": true,
+      "head_sha": "57cffa9efc81b16ed0cd1692914e053b00aad322",
+      "branch": "feat/usoc-financing-tariff-descomptes-20261016",
+      "mergeable": false
+    },
+    {
+      "number": 987,
+      "state": "open",
+      "merged": false,
+      "head_sha": "b37654e74e39c82241c2c7223191110744a70ab9",
+      "branch": "feat/uc019-secretaria-segura-20261016",
+      "mergeable": true
+    },
+    {
+      "number": 906,
+      "state": "open",
+      "merged": false,
+      "head_sha": "7dc2e281f34fa69df6eca12eb577f3dc7e3d455c",
+      "branch": "audit/uc019-validacio-reintent-idempotent-20261015",
+      "mergeable": false
+    },
+    {
+      "number": 907,
+      "state": "open",
+      "merged": false,
+      "head_sha": "f48183b7f8bde6d1bb8be59fe2f95c347ec0aa18",
+      "branch": "audit/uc019-web-lookup-readonly-20261015",
+      "mergeable": false
+    },
+    {
+      "number": 867,
+      "state": "open",
+      "merged": false,
+      "head_sha": "2021e1031c1e86dfd1d1babcef700ec31dec5a67",
+      "branch": "audit/uc013-exact-input-replay-20261014",
+      "mergeable": false
+    },
+    {
+      "number": 963,
+      "state": "open",
+      "merged": false,
+      "head_sha": "ca179c0d8b96e835677a244196a9e8fadee17728",
+      "branch": "fix/uc020-ap-fallback-preview-20261016",
+      "mergeable": false
+    },
+    {
+      "number": 968,
+      "state": "open",
+      "merged": false,
+      "head_sha": "7deb46b6aa2fad0207d41b60f05c914b98fa2f86",
+      "branch": "audit/uc-051-generic-intent-source-gate-20261016",
+      "mergeable": false
+    },
+    {
+      "number": 902,
+      "state": "open",
+      "merged": false,
+      "head_sha": "7bd5c3344b1dd2eb8cb10776cbb77b44ed3b34e1",
+      "branch": "feat/uc019-notifications-main-reconcile-20261015",
+      "mergeable": false
+    }
+  ]
+}

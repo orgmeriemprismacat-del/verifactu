@@ -99,7 +99,13 @@ final class MigrationRunner
                 }
             }
             // MySQL DDL commits implicitly: never mark a partially failed file as applied.
+            if ($name === WebInvoiceRelationOutboxMigrationGuard::MIGRATION) {
+                (new WebInvoiceRelationOutboxMigrationGuard())->assertBefore($db);
+            }
             $db->exec((string) file_get_contents($file));
+            if ($name === WebInvoiceRelationOutboxMigrationGuard::MIGRATION) {
+                (new WebInvoiceRelationOutboxMigrationGuard())->assertAfter($db);
+            }
             $record->execute([$name, hash_file('sha256', $file)]);
             $messages[] = "Migrated {$name}";
         }

@@ -1,0 +1,104 @@
+{
+  "uc": "UC-052",
+  "date": "2026-10-17",
+  "scope": "Preflight operatiu de cua Redsys amb noms exactes, columnes, índexs, integritat referencial i frontera CLI privada",
+  "main_reviewed": "489c2bcff4a1dae1b95c369c171e817f199a1142",
+  "candidate": {
+    "preflight": "sif/scripts/preflight-redsys-callback-queue.php",
+    "preflight_blob": "c99c482e260ebd754a6591e20e4393934e4fe468",
+    "runner": "sif/tests/run-uc052-preflight-exact-tables-no-db.php",
+    "runner_blob": "10258d69b34cf64e765dd09d5580173b3b73d84f",
+    "read_only_queries": [
+      "information_schema.TABLES",
+      "information_schema.COLUMNS",
+      "information_schema.STATISTICS",
+      "information_schema.KEY_COLUMN_USAGE"
+    ],
+    "cli_restricted_before_autoload": true,
+    "unique_notification_required": true,
+    "status_due_index_required": true,
+    "foreign_keys_required": [
+      {
+        "column": "NOTIFICATION_ID",
+        "target": "redsys_notifications.ID",
+        "schema": "same DATABASE()"
+      },
+      {
+        "column": "UUID_INTENT",
+        "target": "redsys_payment_intent.UUID_INTENT",
+        "schema": "same DATABASE()"
+      }
+    ],
+    "table_schema_alterations": false,
+    "financial_effects": false
+  },
+  "executed": {
+    "php": "8.4.24 CLI",
+    "source_blob_equals_github": true,
+    "runner_blob_equals_github": true,
+    "lint_preflight": "PASS",
+    "lint_runner": "PASS",
+    "runner_exit": 0,
+    "pass": 22,
+    "fail": 0,
+    "synthetic_only": true,
+    "real_mysql": false,
+    "cases": [
+      "schema complet",
+      "absència de redsys_payment_intent",
+      "absència de redsys_notifications",
+      "absència de redsys_callback_queue",
+      "absència de redsys_signed_callback_evidence",
+      "absència de notification_outbox",
+      "falta de LOCKED_BY",
+      "falta de PAYLOAD_HASH",
+      "falta de STATUS",
+      "falta de UUID_PAYMENT",
+      "falta de SIGNATURE_VERSION",
+      "índex NOTIFICATION_ID absent",
+      "índex NOTIFICATION_ID no únic",
+      "índex únic només com a part d'un compost",
+      "índex de disponibilitat absent",
+      "índex de disponibilitat en ordre incorrecte",
+      "FK NOTIFICATION_ID absent",
+      "FK NOTIFICATION_ID a taula errònia",
+      "FK UUID_INTENT absent",
+      "FK UUID_INTENT a columna errònia",
+      "excepció PDO sintètica sanititzada",
+      "producció bloquejada sense activació explícita"
+    ],
+    "runner_scope": "Actual preflight and actual published runner in isolated fake dependencies, with no real DB, Redsys or other network; no test result is inferred from a CI workflow with no steps."
+  },
+  "historical_evidence": [
+    {
+      "path": "evidencia-preflight-exact-2026-10-17.json",
+      "cases": 8,
+      "status": "SUPERADA PARCIALMENT per ampliació"
+    },
+    {
+      "path": "evidencia-preflight-esquema-indexos-2026-10-17.json",
+      "cases": 18,
+      "status": "SUPERADA PARCIALMENT per noves claus foranes"
+    }
+  ],
+  "pending_code_owned_elsewhere": [
+    "PR #1043: postterminal RELEASE_LOCK-safe worker recovery",
+    "PR #968: signed callback quarantine and review replay",
+    "PR #976: GRUP composition and reconciliation"
+  ],
+  "decision_pending": "Manual replay of an INCIDENT, including role/evidence/bank truth/locking/CAS/idempotency/journal",
+  "not_executed": [
+    "MySQL 8 direct/integration",
+    "Real two-worker concurrency",
+    "Postcommit crash recovery real",
+    "Redsys HTTP sandbox",
+    "PDF/QR/SMTP/AEAT",
+    "Hosting PRE/PROD",
+    "Real bundle",
+    "Migrations",
+    "FTP",
+    "Feature flags"
+  ],
+  "deployment_go": false,
+  "merge_performed": false
+}

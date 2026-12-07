@@ -1,0 +1,130 @@
+{
+  "@context": "https://schema.org",
+  "@type": "Course",
+  "name": "Activitats Competencials i Microhabilitats Comunicatives",
+  "url": "https://www.prisma.cat/packs/activitats-competencials-microhabilitats-comunicatives",
+  "thumbnailUrl": "https://www.prisma.cat/img/cursos/activitats-competencials-microhabilitats-comunicatives.jpg",
+  "description": "Pack formatiu per potenciar les competències comunicatives de l’alumnat i dissenyar activitats d’aprenentatge competencials significatives. Ofereix estratègies pedagògiques per estimular la participació activa, el pensament crític i la comunicació eficaç a l’aula.",
+  "about": [
+    "Aprenentatge competencial",
+    "Disseny d'activitats educatives",
+    "Competència comunicativa",
+    "Microhabilitats comunicatives",
+    "Didàctica de la comunicació",
+    "Estratègies pedagògiques actives"
+  ],
+  "teaches": [
+    "Dissenyar activitats d’aprenentatge competencials",
+    "Integrar les competències clau del currículum",
+    "Estimular el pensament crític i la participació activa",
+    "Desenvolupar la competència comunicativa de l’alumnat",
+    "Aplicar microhabilitats comunicatives a l’aula",
+    "Millorar la comprensió lectora i l’expressió oral i escrita",
+    "Aplicar estratègies didàctiques per a la comunicació eficaç"
+  ],
+  "educationalLevel": ["Primària", "Secundària"],
+  "learningResourceType": ["Pack de cursos", "Formació permanent del professorat"],
+  "inLanguage": "ca",
+  "provider": {
+    "@type": "Organization",
+    "name": "PrisMa. Associació per al Desenvolupament Infantil i Familiar",
+    "sameAs": "https://www.prisma.cat/",
+    "logo": "https://www.prisma.cat/img/logo_prisma_light.png"
+  },
+  "audience": {
+    "@type": "EducationalAudience",
+    "educationalRole": "teacher"
+  },
+  "courseWorkload": "PT70H",
+  "hasCourseInstance": [
+    {
+      "@type": "CourseInstance",
+      "courseMode": "Online",
+      "timeRequired": "PT40H",
+      "name": "Activitats Competencials: Fonamentació, Anàlisi i Disseny",
+      "url": "https://www.prisma.cat/cursos/activitats-competencials-fonamentacio-analisi-disseny",
+      "thumbnailUrl": "https://www.prisma.cat/img/cursos/activitats-competencials-fonamentacio-analisi-disseny.jpg",
+      "description": "Curs orientat al disseny d’experiències d’aprenentatge competencials que integrin les competències clau del currículum i promoguin la participació activa de l’alumnat.",
+      "video": {
+        "@type": "VideoObject",
+        "name": "Presentació del curs Activitats Competencials: Fonamentació, Anàlisi i Disseny",
+        "description": "D'acord amb el currículum actual, el curs mostra com identificar, millorar i crear activitats competencials que fomentin l'aprenentatge significatiu, posant l'alumnat davant de reptes reals i propers.",
+        "thumbnailUrl": "https://www.prisma.cat/img/covers/activitats-competencials-fonamentacio-analisi-disseny.jpg",
+        "embedUrl": "https://www.youtube.com/embed/n_jGMfOi_Tw",
+        "contentUrl": "https://www.youtube.com/watch?v=n_jGMfOi_Tw",
+        "uploadDate": "2019-09-16T08:00:00+08:00"
+      },
+      "instructor": [
+        {
+          "@type": "Person",
+          "name": "Rosa M. Fernández Serra",
+          "jobTitle": "Química, docent de Secundària i col·laboradora del Departament d'Educació",
+          "image": "https://www.prisma.cat/img/docents/rosa-m-fernandez-serra-large.png",
+          "description": "Professora de Secundària i Batxillerat amb àmplia experiència en coordinació i formació de docents. Especialista en metodologies d'ensenyament competencial i coordinadora de projectes d'innovació educativa."
+        },
+        {
+          "@type": "Person",
+          "name": "Mar Vizoso Rodríguez",
+          "jobTitle": "Música, especialista en pedagogia musical i aprenentatge competencial, i professora de Secundàrial",
+          "image": "https://www.prisma.cat/img/docents/mar-vizoso-rodriguez-large.png",
+          "description": "Professora de Secundària especialitzada en ensenyament competencial dins l'àmbit artístic, formadora de docents i fundadora de l'empresa Marmúsica."
+        },
+        {
+          "@type": "Person",
+          "name": "Arantxa Aparicio Garcia",
+          "jobTitle": "Llicenciada en Química",
+          "image": "https://www.prisma.cat/img/docents/arantxa-aparicio-garcia-large.png",
+          "description": "Docent amb experiència en formació de professorat i projectes tecnològics, especialista en aprenentatge competencial i metodologies de treball actiu."
+        }
+      ]
+    },
+    {
+      "@type": "CourseInstance",
+      "courseMode": "Online",
+      "timeRequired": "PT30H",
+      "name": "Microhabilitats Comunicatives per a l'Èxit Escolar",
+      "url": "https://www.prisma.cat/cursos/microhabilitats-comunicatives-exit-escolar",
+      "thumbnailUrl": "https://www.prisma.cat/img/cursos/microhabilitats-comunicatives-exit-escolar.jpg",
+      "description": "Curs per aprofundir en les microhabilitats comunicatives que intervenen en els processos de parlar, escoltar, llegir i escriure.",
+      "video": {
+        "@type": "VideoObject",
+        "name": "Presentació del curs Microhabilitats Comunicatives per a l'Èxit Escolar",
+        "description": "Presentació del curs sobre microhabilitats comunicatives aplicades a l’aula.",
+        "thumbnailUrl": "https://www.prisma.cat/img/covers/microhabilitats-comunicatives-exit-escolar.jpg",
+        "embedUrl": "https://www.youtube.com/embed/YDEsD950hD0",
+        "contentUrl": "https://www.youtube.com/watch?v=YDEsD950hD0",
+        "uploadDate": "2019-09-16T08:00:00+08:00"
+      },
+      "instructor": [
+        {
+          "@type": "Person",
+          "name": "Jordi González Lozano",
+          "jobTitle": "Mestre i pedagog",
+          "image": "https://www.prisma.cat/img/docents/jordi-gonzalez-lozano-large.png",
+          "description": "Mestre i pedagog amb àmplia experiència en competència lectora i didàctica de la lectoescriptura."
+        },
+        {
+          "@type": "Person",
+          "name": "Òscar Lorenzo Romero",
+          "jobTitle": "Psicòleg i orientador educatiu",
+          "image": "https://www.prisma.cat/img/docents/oscar-lorenzo-romero-large.png",
+          "description": "Psicòleg i orientador educatiu especialitzat en intervenció psicopedagògica en etapes de Primària i Secundària."
+        }
+      ]
+    }
+  ],
+  "offers": {
+    "@type": "Offer",
+    "url": "https://www.prisma.cat/packs/activitats-competencials-microhabilitats-comunicatives",
+    "priceCurrency": "EUR",
+    "price": "105",
+    "priceSpecification": {
+      "@type": "PriceSpecification",
+      "price": "140",
+      "priceCurrency": "EUR"
+    },
+    "availability": "https://schema.org/InStock",
+    "itemCondition": "https://schema.org/NewCondition",
+    "discount": "25%"
+  }
+}

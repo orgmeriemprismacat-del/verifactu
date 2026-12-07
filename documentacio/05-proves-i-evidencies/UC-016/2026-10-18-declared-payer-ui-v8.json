@@ -1,0 +1,53 @@
+{
+  "id": "UC016-UI-DECLARED-PAYER-2026-10-18-V8",
+  "date": "2026-10-18",
+  "scope": "UC-016 ordinary GRUP, browser displayed fields only",
+  "main_revalidated_sha": "ad46034fa540eb50013149d2db46b833623e7eac",
+  "main_rebase_commit": "c260daf62e9f9b62634e8993f6ba8d5254ee3749",
+  "source": {
+    "path": "web/js1619773569/mostrarPagamentGrupAutomatic.min.js",
+    "blob_sha": "8f25a472f8c068541e34b9dd75a96c79c425613e"
+  },
+  "test": {
+    "path": "web/tests/uc016_group_declared_payer_document_ui_no_db.cjs",
+    "blob_sha": "c261e1a490c56f7263dc7a49bfbfd435ce7388d6"
+  },
+  "execution": {
+    "runtime": "V8 isolated JS: exact CJS regression file evaluated with memory-only shims for Node fs/path/assert/test/vm. Two tests execute the exact source relabel block with an in-memory $ DOM adapter. No Node CLI, browser, MySQL or HTTP.",
+    "native_node_cli": false,
+    "php": false,
+    "mysql": false,
+    "browser_dom": false,
+    "redsys_http": false,
+    "environment": false,
+    "parser_results": {
+      "production_js": "PASS",
+      "regression_test_js": "PASS"
+    },
+    "suite_total": 10,
+    "suite_pass": 10,
+    "suite_fail": 0,
+    "suite_names": [
+      "NIF/NIE del pagador declarat i etiqueta historica es mantenen interpretables",
+      "Document alternatiu i passaport, nou i historic, no es confonen amb NIF",
+      "Selectors absents o malformats fallen tancats sense excepcio",
+      "El text de pagador nomes es reetiqueta per al token SIF del grup",
+      "El token GRUP realment canvia els quatre textos visibles",
+      "Sense token GRUP no canvia cap etiqueta de PACK/CURS",
+      "El nom introduit es presenta com a pagador declarat, no com a titular bancari",
+      "La manca del selector no provoca TypeError ni inici del cobrament",
+      "Les etiquetes de camp NIF/CIF i document alternatiu no canvien CURS/PACK",
+      "El formulari no afirma comprovar titularitat real de la targeta"
+    ]
+  },
+  "remote_ci": {
+    "prior_run_url": "https://github.com/orgmeriemprismacat-del/verifactu/actions/runs/39085061140",
+    "prior_job_id": 117549763951,
+    "prior_job_status": "failure",
+    "prior_steps_executed": 0,
+    "logs": "404 BlobNotFound",
+    "conclusion": "No CI test execution evidence for this source HEAD"
+  },
+  "business_limits": "No authoritative fiscal identities, cardholder verification, amount calculation, charges, database writes, document release, flags or deployment were tested or changed",
+  "uc_status": "PARCIAL/NO-GO"
+}

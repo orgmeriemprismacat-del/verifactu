@@ -1,0 +1,121 @@
+{
+  "schema": "prisma.uc112.frozen_pending_replay_20261017.v1",
+  "date": "2026-10-17",
+  "repository": "orgmeriemprismacat-del/verifactu",
+  "reviewed_main": "c7d65cc28fa4481cf4776028415af65e15f53b91",
+  "branch": "audit/uc112-postmerge-snapshot-closure-20261017",
+  "pr": 1096,
+  "source_git_blobs": {
+    "sif/src/Service/CourseIntentSnapshotValidator.php": "3b2a47b7de6b3934874baa1a3241c46ffe7a9f06",
+    "sif/src/Service/CoursePaymentCommercialStager.php": "a9a0ae3251bc32974ff15d91b504ec0100631398",
+    "sif/tests/run-uc112-course-frozen-nondiscount-no-db.php": "da705d116bf87fec5c036c2138436745ed54de23",
+    "sif/tests/run-uc112-course-staging-balance-no-db.php": "47255d6020e9b4e7b838e7b7f136da86eae1b8ed",
+    "sif/tests/run-uc112-course-staging-replay-fakepdo.php": "a97b95d6f961bc41cb04f295b0c4bca450f60ecb",
+    "sif/tests/run-uc112-selective-offline.php": "ffe8f08314f1df65bfeb3d306b77a2bfcb78fe41",
+    "sif/tests/uc112-pre-tpv-frozen-snapshot-contract.cjs": "2e6790331644df4658d521424e2287335baad573"
+  },
+  "risk_fixed": [
+    "Enrollment A_PAGAR may differ from frozen contract_total unless explicitly compared",
+    "payment.pending_before may contradict contract_total - paid_before or requested receipt",
+    "Commercial replay previously compared PRICE_SNAPSHOT_JSON but not TAX_SNAPSHOT_JSON",
+    "Commercial line replay previously compared NET_AMOUNT but not all frozen line amounts, tax, exemption, description or snapshot"
+  ],
+  "executed": {
+    "php_version": "8.4.24",
+    "method_balance": {
+      "scope": "byte-exact assertFrozenCourseBalance and moneyToCents private-method bodies extracted from candidate",
+      "length_bytes": 2006,
+      "fnv1a32": "03dbf335",
+      "pass": 10108,
+      "fail": 0,
+      "exit_code": 0,
+      "stdout_sha256": "88d0166925a260f5d47d3fafa678be8d00fb7ad27c701a8174b31094c0c279f6",
+      "coverage": "10,100 pairs of prior-paid cents and receipt cents, plus 8 pending/contract/legacy/bad-money fixtures",
+      "limitations": "Not the full CourseIntentSnapshotValidator class or full checkout, no MySQL"
+    },
+    "immutable_replay_methods": {
+      "scope": "byte-exact ensureLine, assertOperationMatches, moneyEquals and canonicalJson private method bodies extracted from candidate",
+      "bytes_and_fnv": {
+        "ensureLine": {
+          "length": 2981,
+          "fnv1a32": "f3920ba8"
+        },
+        "assertOperationMatches": {
+          "length": 1389,
+          "fnv1a32": "ac4dc3ca"
+        },
+        "moneyEquals": {
+          "length": 411,
+          "fnv1a32": "47d3d717"
+        },
+        "canonicalJson": {
+          "length": 355,
+          "fnv1a32": "277406bc"
+        }
+      },
+      "pass": 21,
+      "fail": 0,
+      "exit_code": 0,
+      "stdout_sha256": "2a2b278ca44c0cac8e9eb354cf67535ed359214e966ed27eaf7d77ea61ec8a21",
+      "coverage": "Valid replay, two equivalent reordered JSON snapshots, and 18 mutated operation/line amounts, tax, descriptions, snapshots and identity fixtures",
+      "limitations": "Executed exact methods in isolated class shell with fake line repository, not the full staging service"
+    },
+    "static_git_source": {
+      "files": 10,
+      "pass": 21,
+      "fail": 0,
+      "classification": "GitHub text/source structural checks; NOT PHP or Node test execution"
+    },
+    "syntax_local": {
+      "source": "Local development version of new positive fake-PDO test",
+      "php_lint": "PASS",
+      "note": "The remote published file is semantically related; byte equality of this local source to current GitHub blob was NOT asserted, so do not mark remote test lint as executed."
+    }
+  },
+  "prepared_not_executed": {
+    "php_validator_suite": {
+      "examples": 63,
+      "cent_grid": 10100,
+      "full_run": "NOT EXECUTED at current blob"
+    },
+    "php_stager_negative_suite": {
+      "examples": 35,
+      "cent_grid": 10100,
+      "full_run": "NOT EXECUTED at current blob"
+    },
+    "php_stager_positive_fakepdo": {
+      "path": "sif/tests/run-uc112-course-staging-replay-fakepdo.php",
+      "scope": "inserts, replay, frozen tax/line tamper, immutable intent link, next installment",
+      "full_run": "NOT EXECUTED"
+    },
+    "offline_aggregator": {
+      "lint_processes": 13,
+      "test_processes": 15,
+      "time_zone_probes": 6,
+      "total_subprocesses": 34,
+      "full_run": "NOT EXECUTED"
+    },
+    "node_source_probe": {
+      "current_blob": "2e6790331644df4658d521424e2287335baad573",
+      "full_run": "NOT EXECUTED"
+    }
+  },
+  "outside_scope": [
+    "UC-115 seating/capacity remains paused; no capacity reservation introduced",
+    "PR #978 UC-020c promotional/stacked receipt staging remains separate; no fiscal policy change",
+    "PR #852 owns generic Redsys identity/reuse; #976 owns GRUP; #856 owns PACK F-01",
+    "No MySQL8 real locking/transactions, Redsys bank/HTTP callback, fiscal worker, AEAT/PDF/SMTP, DEV/PRE/PROD or deployment was executed"
+  ],
+  "change_policy": "No merge, data writes, migration, real bank operation, FTP, flags or deploy",
+  "status": "Two scoped runtime fixes on open PR #1096; byte-identical private-method PHP 10108+21 PASS; full integration, environment and capacity NOT VERIFIED",
+  "static_schema_readonly": {
+    "checks": 10,
+    "pass": 10,
+    "fail": 0,
+    "migrations": {
+      "sif/database/migrations/2026_09_16_000004_add_commercial_operation_and_fiscal_fields.sql": "00519e69952fad9ed62bcd5116b005b26b76e82c",
+      "sif/database/migrations/2026_09_16_000005_add_operation_lifecycle_tables.sql": "4a7c29a2e92c7869835d567dcbd971a07abfca8b"
+    },
+    "guarantees": "TAX_RATE is DECIMAL(5,2); QUANTITY, UNIT_PRICE, GROSS_AMOUNT, DISCOUNT_AMOUNT, NET_AMOUNT, TAX_AMOUNT are DECIMAL(...,2), therefore exact 2-decimal moneyEquals is schema-compatible; commercial PRICE_SNAPSHOT_JSON, TAX_SNAPSHOT_JSON and line SNAPSHOT_JSON are JSON NOT NULL."
+  }
+}

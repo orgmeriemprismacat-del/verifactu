@@ -1,0 +1,74 @@
+{
+  "uc": "UC-058",
+  "date": "2026-10-27",
+  "source": "GitHub connector branch and local PHP 8.4.24 isolated method-slice fixture",
+  "main_reference_sha": "85f5205795b3e4051810d6a3d2fc499ae1733cfb",
+  "candidate_pull_request": 1331,
+  "source_blobs": {
+    "sif/src/Service/NotificationOutboxDeliveryService.php": "b95eb70875d89238fe28d1b77de1d188096e78c2",
+    "sif/tests/run-uc058-outbox-pdo-guards-no-db.php": "66fb846d15e821d7d5f6d46eacda73dd33e74b8d",
+    "sif/tests/run-uc058-implementation-offline.php": "2f8b716c2230c69c1c87c87f372e92ebf7b66106"
+  },
+  "scope": "Three private helper methods one(), scalar(), execute(); none of the full claim/cancelPending/complete methods executed locally.",
+  "exact_method_slices": {
+    "one": {
+      "fnv1a32": "f6bdf160",
+      "length": 550
+    },
+    "scalar": {
+      "fnv1a32": "fd8d908d",
+      "length": 870
+    },
+    "execute": {
+      "fnv1a32": "5783c746",
+      "length": 574
+    },
+    "verified_against_github": true
+  },
+  "php_version": "8.4.24",
+  "php_lint": {
+    "method_slice_fixture": "PASS",
+    "fake_pdo_harness": "PASS"
+  },
+  "local_executed": {
+    "checks": 21,
+    "pass": 21,
+    "fail": 0,
+    "technique": "Fake PDO and PDOStatement reflection invocation of an isolated class containing the exact private helpers from source; other service methods are not included.",
+    "mysql_connected": false,
+    "smtp_connected": false,
+    "mutation_tests": [
+      {
+        "name": "one_execute_false_guard_removed",
+        "test_failed_as_expected": true
+      },
+      {
+        "name": "scalar_attempt_validation_removed",
+        "test_failed_as_expected": true
+      },
+      {
+        "name": "execute_row_count_guard_removed",
+        "test_failed_as_expected": true
+      }
+    ]
+  },
+  "versioned_tests": {
+    "file": "sif/tests/run-uc058-outbox-pdo-guards-no-db.php",
+    "status": "CREATED_NOT_EXECUTED_ON_FULL_SERVICE_CHECKOUT",
+    "offline_gate": "sif/tests/run-uc058-implementation-offline.php",
+    "suite_count": 19,
+    "complete_gate_executed": false
+  },
+  "not_tested": [
+    "MySQL8",
+    "shared UC-111 producer/claim end-to-end",
+    "HTTP",
+    "SMTP",
+    "Redsys",
+    "multi-worker concurrency",
+    "DEV FTP",
+    "full repository PHP test suite"
+  ],
+  "deployment_status": "NO_GO",
+  "issue_for_deferred_joint_validation": 1239
+}

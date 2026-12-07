@@ -1,0 +1,49 @@
+name: UC-009 reconciliation integrity (pure)
+
+on:
+  pull_request:
+    paths:
+      - "sif/src/Service/AeatTerminalResponseConsistency.php"
+      - "sif/src/Service/AeatReconciliationRecordGuard.php"
+      - "sif/src/Service/AeatLatestSubmissionAttemptGuard.php"
+      - "sif/tests/run-uc009-latest-attempt-pure.php"
+      - "sif/src/Service/AeatEvidenceReconciliationService.php"
+      - "sif/tests/Integration/AeatEvidenceReconciliationServiceTest.php"
+      - "sif/tests/run-uc009-record-binding-pure.php"
+      - "sif/src/Service/AeatReviewReconciliationService.php"
+      - "sif/tests/Integration/AeatReviewReconciliationServiceTest.php"
+      - "sif/tests/run-uc009-terminal-response-pure.php"
+      - ".github/workflows/uc009-terminal-response-pure.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  terminal-response-pure:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.4"
+          extensions: mbstring
+          coverage: none
+      - name: Lint changed PHP sources
+        run: |
+          php -l sif/src/Service/AeatTerminalResponseConsistency.php
+          php -l sif/src/Service/AeatReconciliationRecordGuard.php
+          php -l sif/src/Service/AeatLatestSubmissionAttemptGuard.php
+          php -l sif/tests/run-uc009-latest-attempt-pure.php
+          php -l sif/src/Service/AeatEvidenceReconciliationService.php
+          php -l sif/tests/Integration/AeatEvidenceReconciliationServiceTest.php
+          php -l sif/tests/run-uc009-record-binding-pure.php
+          php -l sif/src/Service/AeatReviewReconciliationService.php
+          php -l sif/tests/Integration/AeatReviewReconciliationServiceTest.php
+          php -l sif/tests/run-uc009-terminal-response-pure.php
+      - name: Test AEAT terminal status and exact record binding without DB or transport
+        run: |
+          php sif/tests/run-uc009-terminal-response-pure.php
+          php sif/tests/run-uc009-record-binding-pure.php
+          php sif/tests/run-uc009-latest-attempt-pure.php

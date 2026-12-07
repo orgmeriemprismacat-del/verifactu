@@ -1,0 +1,75 @@
+{
+  "main_sha": "ebc252d5fbe687741405b14262c1feddb821b272",
+  "candidate_blobs": {
+    "verifactu/sif/src/Service/LegacyReconciliationWorkflow.php": "3719e88486410754b2767cf583739ae9fc1c6754",
+    "verifactu/sif/tests/run-uc053-canonical-resolution-boundary-no-db.php": "7d8213b339e2ecd8976d5fe61924bcfbdbd5e114"
+  },
+  "checks": [
+    {
+      "check": "suite",
+      "command": [
+        "$AUDIT_ROOT/runtime-bin/php",
+        "sif/tests/run-uc053-canonical-resolution-boundary-no-db.php"
+      ],
+      "cwd": "$AUDIT_ROOT/verifactu",
+      "exit_code": 0,
+      "status": "PASS",
+      "log": "independent-suite.log",
+      "summary": {
+        "pass": 61,
+        "fail": 0,
+        "php": "8.3.6",
+        "scope": "real Workflow; PDO/comparison/audit/gateway doubles; no database or environment"
+      }
+    },
+    {
+      "check": "workflow-lint",
+      "command": [
+        "$AUDIT_ROOT/runtime-bin/php",
+        "-l",
+        "sif/src/Service/LegacyReconciliationWorkflow.php"
+      ],
+      "cwd": "$AUDIT_ROOT/verifactu",
+      "exit_code": 0,
+      "status": "PASS",
+      "log": "canonical-workflow-lint.log"
+    },
+    {
+      "check": "suite-lint",
+      "command": [
+        "$AUDIT_ROOT/runtime-bin/php",
+        "-l",
+        "sif/tests/run-uc053-canonical-resolution-boundary-no-db.php"
+      ],
+      "cwd": "$AUDIT_ROOT/verifactu",
+      "exit_code": 0,
+      "status": "PASS",
+      "log": "canonical-suite-lint.log"
+    }
+  ],
+  "root_reexecution": {
+    "status": "PASS",
+    "suite_pass": 61,
+    "suite_fail": 0,
+    "lint_pass": 2,
+    "scope": "Same immutable candidate blobs; repeated verification, not additional unique assertions"
+  },
+  "not_executed": [
+    {
+      "status": "NO EXECUTAT",
+      "scope": "MySQL execution of the JSON_EXTRACT/CAST AS BINARY replay query, real DDL/column availability, real JSON storage round-trip and PDO returned types"
+    },
+    {
+      "status": "NO EXECUTAT",
+      "scope": "GET_LOCK/FOR UPDATE, real transaction isolation, concurrent workers, commit/rollback failure and independent WEB/SIF database commits"
+    },
+    {
+      "status": "NO EXECUTAT",
+      "scope": "HTTP/panel or CLI environment acceptance, roles/configuration/credentials, real writer privileges and production data"
+    },
+    {
+      "status": "NO EXECUTAT",
+      "scope": "Merge, deployment, FTP, database migrations and feature-flag activation"
+    }
+  ]
+}

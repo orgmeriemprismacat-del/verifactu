@@ -1,0 +1,15 @@
+No syntax errors detected in sif/src/Service/RefundRegistrationRequest.php
+No syntax errors detected in sif/src/Service/RefundRegistrationSql.php
+No syntax errors detected in sif/src/Service/RefundRegistrationJournal.php
+No syntax errors detected in sif/src/Service/RefundRegistrationSourceResolver.php
+No syntax errors detected in sif/src/Service/RefundRegistrationCreditConsumer.php
+No syntax errors detected in sif/src/Service/RefundRegistrationWorkflow.php
+No syntax errors detected in sif/src/Service/RefundRegistrationMonetaryLineage.php
+No syntax errors detected in sif/src/Service/RefundRegistrationFundWriter.php
+No syntax errors detected in sif/tests/Support/RefundWorkflowPdo.php
+No syntax errors detected in sif/tests/Unit/RefundRegistrationWorkflowTest.php
+No syntax errors detected in sif/tests/run-uc028-workflow-no-db.php
+No syntax errors detected in sif/src/Service/RefundRegistrationCourseChangeBinding.php
+No syntax errors detected in sif/tests/Support/RefundCourseChangeFixture.php
+No syntax errors detected in sif/src/Service/RefundRegistrationCancellationBinding.php
+No syntax errors detected in sif/tests/Support/RefundCancellationFixture.php

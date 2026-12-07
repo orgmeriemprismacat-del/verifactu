@@ -1,0 +1,203 @@
+{
+  "date": "2026-10-26",
+  "timezone": "Europe/Madrid",
+  "main": "c9cea28632b15d041b5e1bd3fd20cf9daa1f6a45",
+  "scope": "UC-075 local no-DB tests; no MySQL/migrations/HTTP/AEAT/SMTP/flags",
+  "php": {
+    "command": [
+      "/workspace/work/php/bin/php",
+      "-v"
+    ],
+    "exit": 0,
+    "stdout": "PHP 8.4.24 (cli) (built: Jul 31 2026 05:11:11) (NTS)\nCopyright (c) The PHP Group\nBuilt by Debian\nZend Engine v4.4.24, Copyright (c) Zend Technologies\n",
+    "stderr": ""
+  },
+  "baseline_validator_blob": "d5fc2faf5ab133de1e6719abdb5de671c967dcbc",
+  "baseline": {
+    "command": [
+      "/workspace/work/php/bin/php",
+      "/workspace/work/uc075-base-run.php"
+    ],
+    "exit": 1,
+    "stdout": "[FAIL] Prisma\\Sif\\Tests\\Unit\\FiscalRecordCancellationTest::testRejectedAltaRequiresExplicitRejectionIncludingDefaultMode: Expected exception Prisma\\Sif\\Exception\\SifException was not thrown\n[PASS] Prisma\\Sif\\Tests\\Unit\\FiscalRecordCancellationTest::testKnownAcceptedStatesStillAllowOrdinaryCancellation\n[PASS] Prisma\\Sif\\Tests\\Unit\\FiscalRecordCancellationTest::testRejectedRecordAllowsExplicitRejectionModeOnly\n[PASS] Prisma\\Sif\\Tests\\Unit\\FiscalRecordCancellationTest::testNoPreviousRecordRequiresUnattemptedPendingQueue\n[PASS] Prisma\\Sif\\Tests\\Unit\\FiscalRecordCancellationTest::testUnresolvedDeliveryBlocksEveryCancellationMode\n[PASS] Prisma\\Sif\\Tests\\Unit\\FiscalRecordCancellationTest::testOnlyRejectedCancellationCanHaveNewRejectionRecord\n[PASS] Prisma\\Sif\\Tests\\Unit\\FiscalRecordCancellationTest::testCancellationModesAndResponseCorrelationSurvivePersistedJson\n[PASS] Prisma\\Sif\\Tests\\Unit\\FiscalRecordCancellationTest::testCancellationHashUsesAnuladaIdentityAndGlobalPreviousHash\n[PASS] Prisma\\Sif\\Tests\\Unit\\AeatProtocolTest::testOfficialFirstRecordHashVector\n[PASS] Prisma\\Sif\\Tests\\Unit\\AeatProtocolTest::testAltaXsdEscapingAndStableRetry\n[PASS] Prisma\\Sif\\Tests\\Unit\\AeatProtocolTest::testCancellationChainsToGlobalPreviousRecord\n[PASS] Prisma\\Sif\\Tests\\Unit\\AeatProtocolTest::testRejectsTamperedHashMissingFieldAndInvalidDate\n[PASS] Prisma\\Sif\\Tests\\Unit\\AeatProtocolTest::testParsesAllLineStates\n[PASS] Prisma\\Sif\\Tests\\Unit\\AeatProtocolTest::testRejectsWrongInvoiceFaultAndEntities\n[PASS] Prisma\\Sif\\Tests\\Unit\\AeatProtocolTest::testDoesNotApplyOriginalAltaResponseToSubsanation\n[PASS] Prisma\\Sif\\Tests\\Unit\\AeatProtocolTest::testPersistedJsonKeyOrderDoesNotChangeRequestBytes\n[PASS] Prisma\\Sif\\Tests\\Unit\\AeatCorrectionPolicyTest::testSubsanationSeparatesRejectedFromMissingRemoteRecord\n[PASS] Prisma\\Sif\\Tests\\Unit\\AeatCorrectionPolicyTest::testTransitionPolicyRequiresKnownRemoteStateBeforeCorrection\n[PASS] Prisma\\Sif\\Tests\\Unit\\AeatCorrectionPolicyTest::testF3IsAnExplicitFunctionalExclusion\n[PASS] Prisma\\Sif\\Tests\\Unit\\FiscalRecordArgumentsTest::testReadsLocalCorrectedFieldsWithDecimalStrings\n[PASS] Prisma\\Sif\\Tests\\Unit\\FiscalRecordArgumentsTest::testRejectsAmbiguousAndIrrelevantOptions\n[PASS] Prisma\\Sif\\Tests\\Unit\\FiscalRecordArgumentsTest::testRejectsUrlsMalformedJsonListsAndOversizedFiles\n[PASS] Prisma\\Sif\\Tests\\Integration\\FiscalRecordScriptsTest::testPreviewDoesNotCreateFiscalRecordsOrPayments\n[PASS] Prisma\\Sif\\Tests\\Integration\\FiscalRecordScriptsTest::testProcessorBuildsFiscalRecordServiceWithoutPaymentsOrLegacySync\n23 PASS / 1 FAIL; no DB/HTTP, no environment certification\n",
+    "stderr": ""
+  },
+  "candidate": {
+    "command": [
+      "/workspace/work/php/bin/php",
+      "sif/tests/run-uc075-cancellation-no-db.php"
+    ],
+    "exit": 0,
+    "stdout": "[PASS] Prisma\\Sif\\Tests\\Unit\\FiscalRecordCancellationTest::testRejectedAltaRequiresExplicitRejectionIncludingDefaultMode\n[PASS] Prisma\\Sif\\Tests\\Unit\\FiscalRecordCancellationTest::testKnownAcceptedStatesStillAllowOrdinaryCancellation\n[PASS] Prisma\\Sif\\Tests\\Unit\\FiscalRecordCancellationTest::testRejectedRecordAllowsExplicitRejectionModeOnly\n[PASS] Prisma\\Sif\\Tests\\Unit\\FiscalRecordCancellationTest::testNoPreviousRecordRequiresUnattemptedPendingQueue\n[PASS] Prisma\\Sif\\Tests\\Unit\\FiscalRecordCancellationTest::testUnresolvedDeliveryBlocksEveryCancellationMode\n[PASS] Prisma\\Sif\\Tests\\Unit\\FiscalRecordCancellationTest::testOnlyRejectedCancellationCanHaveNewRejectionRecord\n[PASS] Prisma\\Sif\\Tests\\Unit\\FiscalRecordCancellationTest::testCancellationModesAndResponseCorrelationSurvivePersistedJson\n[PASS] Prisma\\Sif\\Tests\\Unit\\FiscalRecordCancellationTest::testCancellationHashUsesAnuladaIdentityAndGlobalPreviousHash\n[PASS] Prisma\\Sif\\Tests\\Unit\\AeatProtocolTest::testOfficialFirstRecordHashVector\n[PASS] Prisma\\Sif\\Tests\\Unit\\AeatProtocolTest::testAltaXsdEscapingAndStableRetry\n[PASS] Prisma\\Sif\\Tests\\Unit\\AeatProtocolTest::testCancellationChainsToGlobalPreviousRecord\n[PASS] Prisma\\Sif\\Tests\\Unit\\AeatProtocolTest::testRejectsTamperedHashMissingFieldAndInvalidDate\n[PASS] Prisma\\Sif\\Tests\\Unit\\AeatProtocolTest::testParsesAllLineStates\n[PASS] Prisma\\Sif\\Tests\\Unit\\AeatProtocolTest::testRejectsWrongInvoiceFaultAndEntities\n[PASS] Prisma\\Sif\\Tests\\Unit\\AeatProtocolTest::testDoesNotApplyOriginalAltaResponseToSubsanation\n[PASS] Prisma\\Sif\\Tests\\Unit\\AeatProtocolTest::testPersistedJsonKeyOrderDoesNotChangeRequestBytes\n[PASS] Prisma\\Sif\\Tests\\Unit\\AeatCorrectionPolicyTest::testSubsanationSeparatesRejectedFromMissingRemoteRecord\n[PASS] Prisma\\Sif\\Tests\\Unit\\AeatCorrectionPolicyTest::testTransitionPolicyRequiresKnownRemoteStateBeforeCorrection\n[PASS] Prisma\\Sif\\Tests\\Unit\\AeatCorrectionPolicyTest::testF3IsAnExplicitFunctionalExclusion\n[PASS] Prisma\\Sif\\Tests\\Unit\\FiscalRecordArgumentsTest::testReadsLocalCorrectedFieldsWithDecimalStrings\n[PASS] Prisma\\Sif\\Tests\\Unit\\FiscalRecordArgumentsTest::testRejectsAmbiguousAndIrrelevantOptions\n[PASS] Prisma\\Sif\\Tests\\Unit\\FiscalRecordArgumentsTest::testRejectsUrlsMalformedJsonListsAndOversizedFiles\n[PASS] Prisma\\Sif\\Tests\\Integration\\FiscalRecordScriptsTest::testPreviewDoesNotCreateFiscalRecordsOrPayments\n[PASS] Prisma\\Sif\\Tests\\Integration\\FiscalRecordScriptsTest::testProcessorBuildsFiscalRecordServiceWithoutPaymentsOrLegacySync\n24 PASS / 0 FAIL; no DB/HTTP, no environment certification\n",
+    "stderr": ""
+  },
+  "lint": [
+    {
+      "command": [
+        "/workspace/work/php/bin/php",
+        "-l",
+        "sif/src/Service/FiscalRecordTransitionValidator.php"
+      ],
+      "exit": 0,
+      "stdout": "No syntax errors detected in sif/src/Service/FiscalRecordTransitionValidator.php\n",
+      "stderr": "",
+      "blob": "804d76f9087e88ea24e210e5e7dbc2f12321e990"
+    },
+    {
+      "command": [
+        "/workspace/work/php/bin/php",
+        "-l",
+        "sif/tests/Unit/FiscalRecordCancellationTest.php"
+      ],
+      "exit": 0,
+      "stdout": "No syntax errors detected in sif/tests/Unit/FiscalRecordCancellationTest.php\n",
+      "stderr": "",
+      "blob": "c27fa6593ec74eedb6747366c6df420e1897610f"
+    },
+    {
+      "command": [
+        "/workspace/work/php/bin/php",
+        "-l",
+        "sif/tests/run-uc075-cancellation-no-db.php"
+      ],
+      "exit": 0,
+      "stdout": "No syntax errors detected in sif/tests/run-uc075-cancellation-no-db.php\n",
+      "stderr": "",
+      "blob": "871f6771af32357a5fe128b11ba3210a3b71645e"
+    }
+  ],
+  "tombstone": [
+    {
+      "command": [
+        "/workspace/work/php/bin/php",
+        "-r",
+        "$_SERVER['REQUEST_METHOD']='GET'; ob_start(); require 'intranet/ajax/alumnes/anularFactura_Factures.php'; $j=json_decode(ob_get_clean(),true,512,JSON_THROW_ON_ERROR); if (http_response_code()!==410 || ($j['mutation_performed']??null)!==false || ($j['ok']??null)!==false) {exit(1);} echo 'PASS GET 410 no mutation'.PHP_EOL;"
+      ],
+      "exit": 0,
+      "stdout": "PASS GET 410 no mutation\n",
+      "stderr": ""
+    },
+    {
+      "command": [
+        "/workspace/work/php/bin/php",
+        "-r",
+        "$_SERVER['REQUEST_METHOD']='POST'; ob_start(); require 'intranet/ajax/alumnes/anularFactura_Factures.php'; $j=json_decode(ob_get_clean(),true,512,JSON_THROW_ON_ERROR); if (http_response_code()!==410 || ($j['mutation_performed']??null)!==false || ($j['ok']??null)!==false) {exit(1);} echo 'PASS POST 410 no mutation'.PHP_EOL;"
+      ],
+      "exit": 0,
+      "stdout": "PASS POST 410 no mutation\n",
+      "stderr": ""
+    },
+    {
+      "command": [
+        "/workspace/work/php/bin/php",
+        "-r",
+        "$_SERVER['REQUEST_METHOD']='PUT'; ob_start(); require 'intranet/ajax/alumnes/anularFactura_Factures.php'; $j=json_decode(ob_get_clean(),true,512,JSON_THROW_ON_ERROR); if (http_response_code()!==410 || ($j['mutation_performed']??null)!==false || ($j['ok']??null)!==false) {exit(1);} echo 'PASS PUT 410 no mutation'.PHP_EOL;"
+      ],
+      "exit": 0,
+      "stdout": "PASS PUT 410 no mutation\n",
+      "stderr": ""
+    }
+  ],
+  "dependency_1316": {
+    "head": "404dfe239e5ec9ad9e8279b8d7bf524839007cde",
+    "pure_runners": [
+      {
+        "path": "sif/tests/run-uc074-aeat-origin-no-db.php",
+        "exit": 0,
+        "stdout": "[PASS] full source bound to SIF original\n[PASS] missing AEAT source\n[PASS] wrong AEAT record type\n[PASS] no issuer in header\n[PASS] issuer mismatch\n[PASS] invoice number mismatch\n[PASS] missing invoice visible number\n[PASS] bad issue date\n[PASS] malformed issue date with NUL\n[PASS] wrong lexical issue date\n[PASS] missing VERIFACTU usage flag\n[PASS] multi OT mode forbidden\n[PASS] multiple OT forbidden\n[PASS] missing AEAT invoice identity\nUC-074 bound AEAT ALTA: 14 PASS / 0 FAIL\n",
+        "stderr": ""
+      },
+      {
+        "path": "sif/tests/run-uc074-fiscal-record-approval-no-db.php",
+        "exit": 0,
+        "stdout": "[PASS] equivalent command has stable fingerprint\n[PASS] server-owned actor fields do not alter approval\n[PASS] adding classification event does not alter frozen business request\n[PASS] type change alters fingerprint\n[PASS] reason change alters fingerprint\n[PASS] mode change alters fingerprint\n[PASS] unknown record type rejected\n[PASS] missing role configuration is blocked\n[PASS] explicitly configured secretaria, gestio and facturacio are eligible\n[PASS] cannot forge server-owned fiscal role\n[PASS] UC005-only permissions do not grant record approval\nUC-074 fiscal record approval gates: 11 PASS / 0 FAIL\n",
+        "stderr": ""
+      },
+      {
+        "path": "sif/tests/run-uc074-fiscal-record-http-contract-no-db.php",
+        "exit": 0,
+        "stdout": "[PASS] approve_record accepted with normalized mode\n[PASS] execute_record keeps UUID binding\n[PASS] unknown action denied\n[PASS] native AEAT field denied\n[PASS] native corrected fields denied\n[PASS] unverified subsanation HTTP denied\n[PASS] unknown root field denied\n[PASS] unknown cancellation mode denied\n[PASS] approval cannot bring execution event\n[PASS] execution cannot bring approval evidence\n[PASS] execution must reference approved event\n[PASS] invalid invoice UUID denied\n[PASS] executing roles must be configured\n[PASS] execution and approval roles stay separate\n[PASS] forged execution role denied\nUC-074 fiscal record signed API: 15 PASS / 0 FAIL\n",
+        "stderr": ""
+      },
+      {
+        "path": "sif/tests/run-uc074-legacy-cli-gate-no-db.php",
+        "exit": 0,
+        "stdout": "[PASS] test isolated with explicit opt-in\n[PASS] test suffixed isolation\n[PASS] local even opted-in\n[PASS] development even opted-in\n[PASS] preproduction even opted-in\n[PASS] production even opted-in\n[PASS] test without opt-in\n[PASS] test with zero\n[PASS] test with yes\n[PASS] test with true\n[PASS] test with extra spaces\n[PASS] missing env\n[PASS] remote MySQL rejected\n[PASS] production database rejected\n[PASS] local non-test db rejected\n[PASS] SQLite rejected\n[PASS] duplicate DSN host rejected\n[PASS] socket override rejected\nUC-074 legacy CLI: 18 PASS / 0 FAIL\n",
+        "stderr": ""
+      },
+      {
+        "path": "sif/tests/run-uc074-service-legacy-default-deny-no-db.php",
+        "exit": 0,
+        "stdout": "[PASS] legacy cancellation by UUID: 403 before any database call\n[PASS] legacy cancellation by visible number: 403 before any database call\n[PASS] legacy subsanation by UUID: 403 before any database call\n[PASS] legacy subsanation by visible number: 403 before any database call\n[PASS] disallow production capability: 403\n[PASS] disallow real database capability: 403\n[PASS] disallow remote test capability: 403\n[PASS] test label forged from non-test runtime denied\nUC-074 default-deny service: 8 PASS / 0 FAIL\n",
+        "stderr": ""
+      },
+      {
+        "path": "sif/tests/run-uc074-service-legacy-pdo-no-db.php",
+        "exit": 0,
+        "stdout": "[PASS] valid test database\n[PASS] valid base test database\n[PASS] production invoice database denied\n[PASS] dev invoice database denied\n[PASS] noncanonical test database denied\n[PASS] missing database denied\n[PASS] runtime switched from test to production denied\nUC-074 live PDO test-capability gate: 7 PASS / 0 FAIL\n",
+        "stderr": ""
+      },
+      {
+        "path": "sif/tests/run-uc074-subsanation-source-no-db.php",
+        "exit": 0,
+        "stdout": "[PASS] UC-074 subsanation source missing -> 503, no DB/HTTP\n",
+        "stderr": ""
+      }
+    ],
+    "lint": {
+      "files": [
+        "sif/config/uc074-fiscal-record.php",
+        "sif/public/api/factures/fiscal-record-correction.php",
+        "sif/scripts/process-fiscal-record.php",
+        "sif/src/Repository/FiscalRecordRepository.php",
+        "sif/src/Service/FiscalRecordLegacyCliWriteGate.php",
+        "sif/src/Service/FiscalRecordLegacyTestAuthorization.php",
+        "sif/src/Service/FiscalRecordService.php",
+        "sif/src/Service/FiscalRecordUc074AeatOriginGuard.php",
+        "sif/src/Service/FiscalRecordUc074ApiRequest.php",
+        "sif/src/Service/FiscalRecordUc074ApprovalService.php",
+        "sif/src/Service/FiscalRecordUc074EvidenceGuard.php",
+        "sif/src/Service/FiscalRecordUc074Fingerprint.php",
+        "sif/src/Service/FiscalRecordUc074SubsanationSourceUnavailable.php",
+        "sif/src/Service/FiscalRecordUc074SubsanationSourceVerifier.php",
+        "sif/src/Service/InternalFiscalRecordApprovalScopeResolver.php",
+        "sif/src/Service/InternalFiscalRecordExecutionScopeResolver.php",
+        "sif/tests/Integration/FiscalRecordCliTest.php",
+        "sif/tests/Integration/FiscalRecordServiceTest.php",
+        "sif/tests/Integration/FiscalRecordUc074BoundaryTest.php",
+        "sif/tests/run-uc074-aeat-origin-no-db.php",
+        "sif/tests/run-uc074-fiscal-record-approval-no-db.php",
+        "sif/tests/run-uc074-fiscal-record-http-contract-no-db.php",
+        "sif/tests/run-uc074-legacy-cli-gate-no-db.php",
+        "sif/tests/run-uc074-record-approval-mysql.php",
+        "sif/tests/run-uc074-service-legacy-default-deny-no-db.php",
+        "sif/tests/run-uc074-service-legacy-pdo-no-db.php",
+        "sif/tests/run-uc074-subsanation-source-no-db.php"
+      ],
+      "errors": []
+    },
+    "reproduction_source": "<?php\nrequire '/workspace/work/uc075-owner/sif/tests/bootstrap.php';\nuse Prisma\\Sif\\Aeat\\RecordFactory;\nuse Prisma\\Sif\\Service\\FiscalRecordPayloadBuilder;\nuse Prisma\\Sif\\Service\\FiscalRecordTransitionValidator;\nuse Prisma\\Sif\\Service\\FiscalRecordUc074AeatOriginGuard;\nuse Prisma\\Sif\\Exception\\SifException;\nuse Prisma\\Sif\\Tests\\Support\\AeatFixtures;\n$original=AeatFixtures::snapshot();\n$cancel=(new RecordFactory())->cancel($original,$original,'NORMAL',new DateTimeImmutable('2026-10-26T12:00:00+01:00'));\n$invoice=['UUID_FACTURA'=>'00000000-0000-4000-8000-000000000075','NUM_VISIBLE'=>'12345678/G33','ESTAT_FACTURA'=>'CANCELLED','ESTAT_AEAT'=>'REJECTED'];\n$previous=['ID'=>2,'FISCAL_ORDER'=>2,'TIPUS_REGISTRE'=>'ANULACIO','HASH_FACT'=>str_repeat('a',64),'ESTAT_AEAT'=>'REJECTED','QUEUE_STATUS'=>'SENT','QUEUE_ATTEMPTS'=>1,'PAYLOAD_JSON'=>json_encode(['aeat'=>$cancel])];\n$payload=(new FiscalRecordPayloadBuilder())->cancellation($invoice,$previous,['reason'=>'SYNTHETIC_TEST','cancellation_mode'=>'RECHAZO_PREVIO']);\n(new FiscalRecordTransitionValidator())->validate($invoice,$previous,$payload);\necho \"RECOVERY transition: ALLOWED\\n\";\ntry {(new FiscalRecordUc074AeatOriginGuard())->assertOfficial($payload,$invoice);echo \"RECOVERY origin: ALLOWED\\n\";}catch(SifException $e){echo \"RECOVERY origin: \".$e->getCode().' '.$e->getMessage().\"\\n\";}\nclass NoDatabase extends PDO {public function __construct() {} public function beginTransaction(): bool {throw new RuntimeException('PDO TRIPWIRE');}}\nforeach ([['AeatWorkflowTest','service'],['FiscalLifecycleCoverageTest','fiscalRecordService']] as [$name,$factory]) {\n require '/workspace/work/uc075-owner/sif/tests/Integration/'.$name.'.php';\n $class='Prisma\\\\Sif\\\\Tests\\\\Integration\\\\'.$name;\n $object=new $class();\n $method=new ReflectionMethod($class,$factory);\n $service=$method->invoke($object,new NoDatabase());\n try {$service->createCancellationByUuid('fixture',['reason'=>'SYNTHETIC_TEST']);echo $name.\" factory: allowed\\n\";}catch(SifException $e){echo $name.' factory: '.$e->getCode().' '.$e->getMessage().\"\\n\";}\n}\n",
+    "reproduction": {
+      "command": [
+        "/workspace/work/php/bin/php",
+        "/workspace/work/uc075-owner-findings.php"
+      ],
+      "exit": 0,
+      "stdout": "RECOVERY transition: ALLOWED\nRECOVERY origin: 409 UC-074 requires an AEAT original ALTA bound to the same issued SIF invoice\nAeatWorkflowTest factory: 403 UC-074 requires a classified approval for fiscal record mutation\nFiscalLifecycleCoverageTest factory: 403 UC-074 requires a classified approval for fiscal record mutation\n",
+      "stderr": ""
+    }
+  },
+  "not_executed": [
+    "MySQL8",
+    "migrations",
+    "transaction/concurrency/rollback/uncertain COMMIT",
+    "real HTTP/HMAC/session/CSRF/RBAC/browser",
+    "worker with DB/network",
+    "AEAT TEST",
+    "SMTP",
+    "hosting/PRE/PROD",
+    "global CI/E2E"
+  ],
+  "environment_verified": false,
+  "deployed": false
+}

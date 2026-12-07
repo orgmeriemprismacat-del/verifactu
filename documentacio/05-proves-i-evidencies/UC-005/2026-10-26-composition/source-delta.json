@@ -1,0 +1,11 @@
+[
+  {
+    "path": "sif/tests/run-uc005-recipient-composition-no-db.php",
+    "blob": "2b98e8fbb4ae5006a08107d057293ae4fcfe63fa",
+    "classification": "adaptat",
+    "action": "publicar al mateix front propietari",
+    "origin": "canònic existent o prova nova, sense promoció d’orígens",
+    "codi_drive_and_original": "cap canvi; comparació/prioritat i fonts del lot anterior preservades",
+    "evidence": "UC005-RECOVERY-02; baseline17/3, candidat20/0 i proves del propietari"
+  }
+]

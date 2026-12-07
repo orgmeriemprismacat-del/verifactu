@@ -1,0 +1,57 @@
+name: UC-116 documentary bridge pure tests
+
+on:
+  pull_request:
+    paths:
+      - "sif/src/Service/DiscountEvidence*"
+      - "sif/public/api/discount-evidence/**"
+      - "sif/scripts/project-discount-evidence.php"
+      - "sif/tests/run-uc116-*"
+      - "web/inc/Uc116SifDocumentClient.php"
+      - "web/ajax/uc116-submeter-justificant.php"
+      - "web/js1619773569/uc116-upload.js"
+      - "web/tests/uc116_sif_client_pure_test.php"
+      - "web/database/migrations/2026_10_17_000116_discount_documentary_projection.sql"
+  workflow_dispatch:
+
+jobs:
+  isolated:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: PHP and Node versions
+        run: |
+          php -v
+          node --version
+      - name: PHP syntax without databases
+        run: |
+          set -eu
+          for f in \
+            sif/src/Service/DiscountEvidenceEnrollmentPolicy.php \
+            sif/src/Service/DiscountEvidenceEnrollmentStager.php \
+            sif/src/Service/DiscountEvidenceCommercialProjectionPolicy.php \
+            sif/src/Service/DiscountEvidenceCommercialProjectionService.php \
+            sif/src/Service/DiscountEvidenceWebWriterConnection.php \
+            sif/public/api/discount-evidence/enrollment.php \
+            sif/scripts/project-discount-evidence.php \
+            web/inc/Uc116SifDocumentClient.php \
+            web/ajax/uc116-submeter-justificant.php \
+            sif/tests/run-uc116-enrollment-policy-pure.php \
+            sif/tests/run-uc116-enrollment-stager-fakepdo.php \
+            sif/tests/run-uc116-commercial-projection-policy-pure.php \
+            sif/tests/run-uc116-commercial-projection-fakepdo.php \
+            sif/tests/run-uc116-web-writer-guard-pure.php \
+            web/tests/uc116_sif_client_pure_test.php
+          do
+            php -l "$f"
+          done
+          node --check web/js1619773569/uc116-upload.js
+      - name: Fail-closed offline functional regressions
+        run: |
+          set -eu
+          php sif/tests/run-uc116-enrollment-policy-pure.php
+          php sif/tests/run-uc116-enrollment-stager-fakepdo.php
+          php web/tests/uc116_sif_client_pure_test.php
+          php sif/tests/run-uc116-commercial-projection-policy-pure.php
+          php sif/tests/run-uc116-commercial-projection-fakepdo.php
+          php sif/tests/run-uc116-web-writer-guard-pure.php

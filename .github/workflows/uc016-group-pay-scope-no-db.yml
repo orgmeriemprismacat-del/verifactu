@@ -1,0 +1,57 @@
+name: UC-016 PAY group scope and canonical checkout (no DB)
+
+on:
+  pull_request:
+    paths:
+      - 'web/inc/GroupBillingScopeReader.php'
+      - 'web/inc/PrismaPayUrls.php'
+      - 'web/inc/PayGroupReturnContext.php'
+      - 'sif/config/pay-web-dependencies.json'
+      - 'sif/scripts/build-pay-dev-overlay.cjs'
+      - 'web/pagina_efectuar_pagament_grup_automatic.php'
+      - 'web/tests/uc016_group_scope_*.php'
+      - 'web/tests/uc016_group_checkout_rejected_requests_no_db.php'
+      - 'web/tests/uc016_group_origin_preflight_no_db.php'
+      - 'web/tests/uc016_group_same_origin_preflight_no_db.php'
+      - 'web/tests/uc016_group_origin_wiring_no_db.cjs'
+      - 'sif/tests/Integration/RedsysGroupCheckoutBoundaryTest.php'
+      - '.github/workflows/uc016-group-pay-scope-no-db.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  pay-group-preflight:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          coverage: none
+      - name: Lint canonical PHP and tests
+        run: |
+          php -l web/inc/GroupBillingScopeReader.php
+          php -l web/inc/PrismaPayUrls.php
+          php -l web/pagina_efectuar_pagament_grup_automatic.php
+          php -l web/tests/uc016_group_scope_boundary_no_db.php
+          php -n -l web/tests/uc016_group_scope_fake_mysqli_no_db.php
+          php -n -l web/tests/uc016_group_checkout_rejected_requests_no_db.php
+          php -n -l web/tests/uc016_group_origin_preflight_no_db.php
+          php -n -l web/inc/PayGroupReturnContext.php
+          php -n -l web/tests/uc016_group_same_origin_preflight_no_db.php
+          php -l sif/tests/Integration/RedsysGroupCheckoutBoundaryTest.php
+      - name: Pure participant balance and checkout wiring
+        run: php -n web/tests/uc016_group_scope_boundary_no_db.php
+      - name: Full group scope reader with fake mysqli and rollback paths
+        run: php -n web/tests/uc016_group_scope_fake_mysqli_no_db.php
+      - name: Canonical PAY/WEB origins and Redsys gateway are fail-closed
+        run: php -n web/tests/uc016_group_origin_preflight_no_db.php
+      - name: Startup origin gate precedes both SIF intents
+        run: node web/tests/uc016_group_origin_wiring_no_db.cjs
+      - name: Group PAY origin and Host deny before SIF intent
+        run: php -n web/tests/uc016_group_same_origin_preflight_no_db.php
+      - name: Actual PAY negative request boundary (PHP -n child processes)
+        run: php -n web/tests/uc016_group_checkout_rejected_requests_no_db.php

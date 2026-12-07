@@ -1,0 +1,11 @@
+{
+  "baseline": "802fb3dc22f81853226f51580f6bd13f5c78f785",
+  "command": "TestDatabase::fresh() on dedicated disposable sif_test_uc013",
+  "exit_code": 255,
+  "stdout": "\nFatal error: Uncaught PDOException: SQLSTATE[HY000]: General error: 3780 Referencing column 'UUID_FACTURA' and referenced column 'UUID_FACTURA' in foreign key constraint 'fk_web_invoice_relation_outbox_invoice' are incompatible. in /app/sif/src/Database/MigrationRunner.php:102\nStack trace:\n#0 /app/sif/src/Database/MigrationRunner.php(102): PDO->exec('-- Additive onl...')\n#1 /app/sif/src/Database/MigrationRunner.php(43): Prisma\\Sif\\Database\\MigrationRunner->migrateLocked(Object(PDO))\n#2 /app/sif/tests/Support/TestDatabase.php(26): Prisma\\Sif\\Database\\MigrationRunner->migrate(Object(PDO))\n#3 Command line code(1): Prisma\\Sif\\Tests\\Support\\TestDatabase::fresh()\n#4 {main}\n  thrown in /app/sif/src/Database/MigrationRunner.php on line 102\n",
+  "stderr": "",
+  "migration": "sif/database/migrations/2026_10_14_000001_add_web_invoice_relation_outbox.sql",
+  "migration_sha256": "69de262736a672fb95456355d29c20b7d51aaf96246bdc71c03dc759d9ccec15",
+  "migration_modified_in_task": false,
+  "suite_started": false
+}

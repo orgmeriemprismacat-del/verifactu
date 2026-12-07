@@ -1,0 +1,36 @@
+[PASS] context has no fiscal action
+[PASS] no confirm before approval/preview
+[PASS] browser cannot choose fiscal type/mode/amount
+[PASS] explicit approval required
+[PASS] server approval accepted
+[PASS] private snapshots and IDs stay out of browser response
+[PASS] stale tab cannot approve a different displayed proposal
+[PASS] stale view never reaches fiscal gateway
+[PASS] separate UC005 execution gate
+[PASS] preview uses only server-held approved snapshot
+[PASS] browser fingerprint injection rejected
+[PASS] preview expiry enforced
+[PASS] failed refresh invalidates previous preview
+[PASS] stale previous preview cannot confirm
+[PASS] lost response is surfaced
+[PASS] uncertain result is retained
+[PASS] must inspect status before retry
+[PASS] no blind fiscal retry
+[PASS] status recovers the correlated committed result
+[PASS] double confirm never re-sends after known success
+[PASS] per-invoice permission rechecked on recovery
+[PASS] denied object never reaches fiscal gateway
+[PASS] proposal-specific recovery works independently of latest read execution
+[PASS] proposal-specific recovery prevents another confirm
+[PASS] recovery keeps fiscal decision identifier private
+[PASS] a mismatched execution cannot mark this proposal committed
+[PASS] invalid recovery cannot clear uncertain state
+[PASS] requested audit is not committed execution
+[PASS] explicitly load existing canonical approval without creating a proposal
+[PASS] existing approval context remains private
+[PASS] resume the selected existing approval instead of latest unrelated proposal
+[PASS] browser cannot choose a fiscal approval identifier
+[PASS] loading an approved context cannot fabricate a new proposal approval
+[PASS] UC005 executor can initialize without UC074 approval capability
+[PASS] permission-change fallback keeps the uncertain decision pinned
+Invoice treatment workflow: 35 passed, 0 failed (gateway fixtures; no HTTP/SIF issue)

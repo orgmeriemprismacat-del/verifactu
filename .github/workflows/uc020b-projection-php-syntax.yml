@@ -1,0 +1,43 @@
+name: UC020b/UC116 projection PHP syntax guard
+
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/uc020b-projection-php-syntax.yml'
+      - 'sif/public/api/discount-sensitive/**'
+      - 'sif/public/api/discount-evidence/manage.php'
+      - 'sif/config/uc020b-projection*.php'
+      - 'sif/config/discount-evidence.php'
+      - 'sif/src/Service/SensitiveDiscount*.php'
+      - 'sif/src/Service/DiscountEvidence*.php'
+      - 'sif/src/Service/DiscountSectionIntranetAcl.php'
+      - 'sif/src/Http/Uc020bProjectionFailureDiagnostic.php'
+      - 'intranet/app/ajax/alumnes/projectSensitiveDiscountPrice.php'
+      - 'intranet/public/ajax/alumnes/projectSensitiveDiscountPrice.php'
+      - 'intranet/app/SifInternalUC020bProjectionClient.php'
+      - 'intranet/app/UC020bSecretaryProjectionGate.php'
+      - 'intranet/app/UC020bSecretaryEvidenceGate.php'
+      - 'intranet/app/IntranetDiscountSectionAccess.php'
+      - 'intranet/app/IntranetSensitiveDiscountProjectionDiagnostic.php'
+      - 'sif/tests/run-uc020b-uc116-projection-php-syntax-no-db.php'
+      - 'sif/tests/run-uc020b-projection-diagnostics-no-db.php'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  parser:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          coverage: none
+      - name: Parse full UC020b/UC116 PHP boundary and services
+        run: |
+          set -eu
+          php -v
+          php sif/tests/run-uc020b-uc116-projection-php-syntax-no-db.php
+          php sif/tests/run-uc020b-projection-diagnostics-no-db.php

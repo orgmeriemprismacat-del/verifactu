@@ -1,0 +1,38 @@
+PASS valid read-only preview and binding
+PASS valid decision preflight inside transaction
+PASS decision outside transaction rejected
+PASS missing grants deny by default
+PASS case scope denial before SQL
+PASS no ability to decide with view role
+PASS other role cannot access bytes
+PASS wrong commercial operation blocked
+PASS wrong enrolled subject blocked
+PASS resolved case not pending
+PASS USOC not documentary proof
+PASS two active versions ambiguous
+PASS PREPARED not reviewable
+PASS FAILED not reviewable
+PASS LEGACY_UNVERIFIED not reviewable
+PASS DELETED not reviewable
+PASS nonrestricted evidence denied
+PASS public path cannot be used
+PASS evidence hash tamper fails
+PASS missing bytes 503
+PASS read returns no path or bytes
+PASS authorized due date is candidate only, no removal
+PASS unreviewed pending cannot purge
+PASS no reviewer cannot purge
+PASS premature deletion blocked
+PASS wrong due date blocked
+PASS one month insufficient even if due agrees
+PASS overflow into fourth month is rejected
+PASS month-end deadline still rejects one second early
+PASS invalid calendar date rejected
+PASS already deleted cannot delete again
+PASS wrong policy does not allow purge
+PASS failed storage cannot purge
+PASS other validation cannot purge
+UC-116 synthetic review + retention: 34 PASS / 3 FAIL (no MySQL/HTTP/deletion)
+FAIL retention deadline is mandatory even with a historical hold: Wrong HTTP error 409
+FAIL January month end clamps to April 30 at the same UTC time: Wrong HTTP error 409
+FAIL calendar clamping handles leap year and year boundary: Call to undefined method Prisma\Sif\Service\DiscountEvidenceRetentionGate::dueAfterManualResolution()

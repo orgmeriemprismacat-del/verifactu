@@ -1,0 +1,50 @@
+{
+  "date": "2026-10-17",
+  "base": "8ce3e93b8b6cca89db204e952d8ac9e22f120f49",
+  "repository": "orgmeriemprismacat-del/verifactu",
+  "pr": 1015,
+  "files": {
+    "intranet/Uc001LegacyRelationProfile.php": "81fca773a7fe7002ab56f721cc19b4f344125b06",
+    "intranet/cli/uc001-legacy-relation-profile.php": "9b1f962c74b31aaff633f16c93cf64157e8c97eb",
+    "intranet/tests/test-uc001-legacy-relation-profile.php": "e8693e422d5b6d2800b9565cd630bab6b00db907"
+  },
+  "executed": [
+    {
+      "test": "php -l three new files",
+      "status": "PASS"
+    },
+    {
+      "test": "test-uc001-legacy-relation-profile.php",
+      "pass": 25,
+      "fail": 0
+    },
+    {
+      "test": "SIF_ENV=production CLI --inspect",
+      "exit": 2
+    },
+    {
+      "test": "SIF_ENV=test CLI --unknown",
+      "exit": 2
+    },
+    {
+      "test": "CLI missing --inspect",
+      "exit": 2
+    },
+    {
+      "test": "SIF_ENV=development --inspect with intentionally missing dependency in partial overlay",
+      "exit": 1,
+      "stderr": "generic only; no PHP Warning or path"
+    }
+  ],
+  "not_executed": [
+    "real MySQL query or schema inspection",
+    "full checkout runner",
+    "browser/HTTP",
+    "PRE/PROD",
+    "AEAT/PDF/SMTP"
+  ],
+  "flags_modified": false,
+  "migrations_executed": false,
+  "existing_policy_modified": false,
+  "note": "No real MySQL access. Negative missing-dependency scenario tested in intentionally partial local overlay."
+}

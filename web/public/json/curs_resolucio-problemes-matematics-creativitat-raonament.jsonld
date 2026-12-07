@@ -1,0 +1,46 @@
+{
+	"@context": "https://schema.org",
+	"@type": "Course",
+	"url": "https://www.prisma.cat/cursos/resolucio-problemes-matematics-creativitat-raonament",
+	"thumbnailUrl": "https://www.prisma.cat/img/cursos/resolucio-problemes-matematics-creativitat-raonament.jpg",
+	"name": "Resolució de Problemes Matemàtics: Creativitat i Raonament",
+	"description": "Què és un problema? Com ens hi enfrontem? Quines estratègies posem en joc? Resoldre problemes de matemàtiques va molt més enllà de l'exercitació d'algorismes formals, i aquest curs ofereix una proposta didàctica per treballar de manera sistemàtica la resolució de problemes des de la comprensió.",
+	"courseCode": "REP",
+	"video":  {
+		"@type": "VideoObject",
+		"name": "Presentació curs Resolució de Problemes Matemàtics: Creativitat i Raonament | J. A. Fernández Bravo",
+		"description": "Què és un problema? Com ens hi enfrontem? Quines estratègies posem en joc per resoldre'l? La capacitat de resoldre situacions problemàtiques dóna sentit a l'aprenentatge de la matemàtica escolar, alhora que representa el context ideal per desenvolupar els coneixements matemàtics. Resoldre problemes de matemàtiques va molt més enllà de l'exercitació d'algorismes formals.",
+		"thumbnailUrl": "https://www.prisma.cat/img/covers/resolucio-problemes-matematics-creativitat-raonament.jpg",
+		"embedUrl": "https://www.youtube.com/embed/YkodxaT6ffA",
+		"uploadDate": "2019-09-16T08:00:00+08:00"
+	},
+	"provider": {
+		"@type": "Organization",
+		"name": "PrisMa. Associació per al Desenvolupament Infantil i Familiar",
+		"sameAs": "https://www.prisma.cat/",
+		"logo": "https://www.prisma.cat/img/logo_prisma_light.png"
+	},
+	"hasCourseInstance": [{
+	   "@type": "CourseInstance",
+	   "courseMode": "Online",
+	   "courseWorkload": "PT40H",
+	   "instructor": [{
+		    "@type" "Person",
+		    "name": "Carol Esquinas Parron",
+		    "description": "Mestra especialista en Educació Infantil i Primària",
+		    "image": "https://www.prisma.cat/img/docents/carol-esquinas-parron-large.png"
+		 },
+		 {
+		    "@type" "Person",
+		    "name": "Pablo Martori Delupi",
+		    "description": "Mestre d'Educació Primària i especialista en Matemàtiques i Ciències Naturals",
+		    "image": "https://www.prisma.cat/img/docents/pablo-martori-delupi-large.png"
+		 }]
+	}],
+	"offers": [{
+	   "@type": "Offer",
+	   "category": "Paid",
+	   "priceCurrency": "EUR",
+	   "price": 90
+	}]
+}

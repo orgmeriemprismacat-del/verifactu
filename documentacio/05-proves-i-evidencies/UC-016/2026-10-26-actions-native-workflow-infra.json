@@ -1,0 +1,20 @@
+{
+  "uc": "UC-016",
+  "date": "2026-10-26",
+  "workflow": ".github/workflows/uc016-grup-funds-and-projection-no-db.yml",
+  "workflow_title": "UC-016 GRUP funds and postcommit projection (no DB)",
+  "run_id": 40272823189,
+  "run_url": "https://github.com/orgmeriemprismacat-del/verifactu/actions/runs/40272823189",
+  "head_sha": "ac6dd98332bed38d71e5f5e3f0671e24ba8d2e27",
+  "job_id": 121409147217,
+  "job_name": "group-funds-projection-no-db",
+  "reported_workflow_conclusion": "failure",
+  "reported_job_conclusion": "failure",
+  "reported_steps": [],
+  "steps_executed": 0,
+  "job_log_result": "NOT_FOUND (GitHub log blob missing)",
+  "classification": "NOT_EXECUTED_BY_INFRASTRUCTURE",
+  "interpretation": "A completed/failure status with no job steps and no log is not evidence of failed PHP tests. Do not claim CI PASS either.",
+  "verified_locally_separately": "Four byte-identical Git runners (8+16+12+25=61 cases) passed with PHP 8.4.24 in earlier local evidence; current fifth projector runner still needs native execution.",
+  "release": "NO-GO until full runtime checkout, builder, MySQL/Redsys in DEV as appropriate"
+}

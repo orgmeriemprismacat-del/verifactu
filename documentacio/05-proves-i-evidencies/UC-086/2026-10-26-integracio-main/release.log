@@ -1,0 +1,11 @@
+{
+    "ok": true,
+    "scope": "UC003_DECLARED_RELEASE_DEPENDENCIES_ONLY",
+    "manifest_sha256": "fc0f513cec06b182d37f3e7dec78011823119d264d864b6921d9dec4de4b010e",
+    "checked_core_paths": 30,
+    "missing_core_files": [],
+    "missing_projection_files": [],
+    "package_built": false,
+    "environment_verified": false,
+    "production_authorized": false
+}

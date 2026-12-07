@@ -1,0 +1,84 @@
+{
+  "uc": "UC-058",
+  "date": "2026-10-27",
+  "pr": 1331,
+  "branch": "integration/uc002-023-047-058-postcommit-20261026",
+  "run_environment": "PHP 8.4.24 CLI local isolated subset",
+  "source_provenance": "GitHub connector fetch_file → exact UTF-8 local copies. git hash-object compared with GitHub blobs after mutation testing.",
+  "blobs": {
+    "sif/src/Repository/NotificationOutboxRepository.php": "0065e617eacbe4b1aecb577f8e7a8c074720f0ba",
+    "sif/tests/run-uc058-outbox-enqueue-idempotency-no-db.php": "ba4fa3ab1bd16b11906ed8b21df4c372af4d50da",
+    "sif/src/Domain/UuidGenerator.php": "7576a02193023ac92b6385964a7a40986fac3d23",
+    "sif/src/Exception/SifException.php": "666b776e462322f5112b52908a178e9a026cc979",
+    "sif/src/autoload.php": "90a706911186688d3f4e81cdcd3ef137dddadbd8"
+  },
+  "executed": {
+    "command": "SIF_ENV=local php sif/tests/run-uc058-outbox-enqueue-idempotency-no-db.php",
+    "assertions": 25,
+    "passed": 25,
+    "failed": 0,
+    "source_class_exact": true,
+    "test_file_exact": true,
+    "data": "Synthetic UUIDs, hashes, idempotency keys, payloads and fake PDO/Statement; no remote dependency",
+    "suites": [
+      "12 fail-closed error/conflict cases",
+      "4 successful created/reused PACK/no-data cases",
+      "2 successful created/reused UC-111 generic outbox cases",
+      "5 whitespace identifier rejection cases",
+      "2 SELECT fetch error cases"
+    ],
+    "php_lint": {
+      "count": 5,
+      "passed": 5,
+      "failed": 0
+    },
+    "mutation_controls": [
+      {
+        "scenario": "remove SELECT execute acknowledgment",
+        "test_failed": true
+      },
+      {
+        "scenario": "ignore INSERT false",
+        "test_failed": true
+      },
+      {
+        "scenario": "skip persisted message equality check",
+        "test_failed": true
+      },
+      {
+        "scenario": "accept whitespace-only required fields",
+        "test_failed": true
+      },
+      {
+        "scenario": "ignore SELECT fetch error SQLSTATE",
+        "test_failed": true
+      }
+    ],
+    "restored_sha_verified": true,
+    "no_data_sqlstate_02000_verified": true
+  },
+  "offline_gate": {
+    "path": "sif/tests/run-uc058-implementation-offline.php",
+    "scripts": 20,
+    "complete_run": false
+  },
+  "limits": {
+    "real_mysql": false,
+    "mysql_isolation_and_concurrency": false,
+    "uc111_journal": false,
+    "http": false,
+    "smtp": false,
+    "redsys": false,
+    "full_checkout_gate": false,
+    "dev": false,
+    "ftp": false,
+    "aeat": false
+  },
+  "status": {
+    "implemented_in_branch": true,
+    "merged_to_main": false,
+    "deployed": false,
+    "release_decision": "NO-GO"
+  },
+  "acceptance_issue": 1239
+}

@@ -52,8 +52,64 @@ final class Uc001StagedInvoiceJsAudit
                 . substr($developed, $end);
         }
 
-        $add('STAGE-EXACT-ONLY-LEGACY-BLOCK-REMOVED',
-            $expected !== null && hash_equals($expected, $staged));
+        // UC-001 reviewed follow-up: precise HTTP envelopes for the historic
+        // search, invoice list, and the TWO modal response callbacks. These
+        // are reviewed finite transforms, never arbitrary staged JS edits.
+        $reviewed = $expected;
+        if ($reviewed !== null) {
+            $oldModal = 'if ( !res.toLowerCase().includes("error") ) {';
+            // Tiny audit fixtures may contain a placeholder preview function
+            // with no AJAX code. Full source and reviewed two-modal fixtures
+            // contain >=2 occurrences before any transformation.
+            $transformModals = substr_count($reviewed, $oldModal) >= 2;
+            $changes = [
+                [
+                    'function cercarFacturesLlegat(',
+                    "let vectDnies = dnies.split('#');",
+                    "let vectDnies = typeof dnies === 'string' ? dnies.split('#') : [];",
+                    850, true,
+                ],
+                [
+                    'function cercarFacturesLlegat(',
+                    'if (dnies.toLowerCase().includes("error")) {',
+                    'if (typeof dnies !== \'string\' || dnies.startsWith("Error:")) {',
+                    850, true,
+                ],
+                [
+                    'function cercarUSuari(',
+                    $oldModal,
+                    'if (typeof res === \'string\' && res.includes(\'id="totes-factures" class="regCursos"\')) {',
+                    500, true,
+                ],
+                [
+                    'function mostrarModalConsultaInformacio( id ) {',
+                    $oldModal,
+                    'if (typeof res === \'string\' && res.includes(\'class="uc001-historical-readonly"\')) {',
+                    500, $transformModals,
+                ],
+                [
+                    'function mostrarModalPrevisualitzaFactura( id ) {',
+                    $oldModal,
+                    'if (typeof res === \'string\' && res.includes(\'class="uc001-historical-readonly"\')) {',
+                    500, $transformModals,
+                ],
+            ];
+            foreach ($changes as [$marker, $before, $after, $maxDistance, $required]) {
+                $at = strpos($reviewed, $marker);
+                if ($at === false || !$required) {
+                    continue; // Fixture without that endpoint; source hash still pinned.
+                }
+                $guard = strpos($reviewed, $before, $at);
+                if ($guard === false || $guard > $at + $maxDistance) {
+                    $reviewed = null; // Fail closed if the reviewed source moved.
+                    break;
+                }
+                $reviewed = substr_replace($reviewed, $after, $guard, strlen($before));
+            }
+        }
+
+                $add('STAGE-EXACT-ONLY-LEGACY-BLOCK-REMOVED',
+            $reviewed !== null && hash_equals($reviewed, $staged));
 
         foreach ([
             'anularFactura_Factures.php',
@@ -81,8 +137,8 @@ final class Uc001StagedInvoiceJsAudit
             'source_blob' => $sourceSha,
             'staged_blob' => $stagedSha,
             'source_expected_blob' => $expectedSourceBlob,
-            'expected_staged_blob' => $expected === null ? null
-                : sha1('blob ' . strlen($expected) . "\0" . $expected),
+            'expected_staged_blob' => $reviewed === null ? null
+                : sha1('blob ' . strlen($reviewed) . "\0" . $reviewed),
             'source_line_of_removal' => $start === false ? null
                 : substr_count($developed, "\n", 0, $start) + 1,
             'removed_lines' => $expected === null ? null

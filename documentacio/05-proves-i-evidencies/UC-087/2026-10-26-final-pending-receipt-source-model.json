@@ -1,0 +1,25 @@
+{
+  "scope": "UC087 typed pending receipt source/models only; no PHP, SQL or DB execution.",
+  "tests_run": 11,
+  "successful": true,
+  "failures": 0,
+  "errors": 0,
+  "native_php_node_sql_db_http_ddl_executed": false,
+  "sources": {
+    "web/inc/UC020bPendingEnrollmentWriter.php": "a83f374be97200a7bc8882d0c597588835f10a87f59c37028c951e76287f9fea",
+    "sif/src/Service/SensitiveDiscountPendingReceiptIntegrity.php": "39e1e37a75959368fbea1efdbe16a9a83696fe1d9c232df0725c87aeabffd590",
+    "sif/src/Service/SensitiveDiscountPendingCommercialStager.php": "5b6bd63cdaac92e546c83a26f15e5b5e84b366591a57c15cd38d208b27805aa8",
+    "sif/src/Service/SensitiveDiscountCheckoutProvenanceReader.php": "0ee3e374fc33ffab59ae54affa99be0d3f43485d6cde350954501c1a11997dd9",
+    "sif/src/Repository/CommercialOperationPartyRepository.php": "24f44e9870b7a9e0cfcc9a4c6c2ad80960456d03b034844ded26d36f20132a05",
+    "sif/src/Database/CommercialOperationPartyDocumentCapacityGuard.php": "240d15c70911ad5c9af7674d1d8c83b40f82b2cd42f3f92a9acf2ac587bea1cd",
+    "sif/tests/uc087_pending_receipt_typed_source_model.py": "80d1be423587778203a6fc50c96f85061efe17e351ac982369f94e44c0fefe12",
+    "sif/tests/run-uc020b-pending-receipt-integrity-pure.php": "d979288d357768f8ce68c568c17c2c0c31f6a62714a0620f5b20bd86199d3f8c",
+    "sif/tests/run-uc020b-web-commercial-stager-fakepdo.php": "c994113523abe079eff8cf82915e5a8aa7fc1f1437cdfc6b907c637ddb8001b0",
+    "sif/tests/Support/Uc020bProjectionFlowPdo.php": "da2631290b4782ff7c80184e0c4c0c7e597787ff79a7f32aaa56a3377b719917"
+  },
+  "output": "test_all_types_and_foreign_number_boundaries (__main__.TypedPendingSourceModel.test_all_types_and_foreign_number_boundaries) ... ok\ntest_capacity_failure_precedes_new_operation_and_missing_party (__main__.TypedPendingSourceModel.test_capacity_failure_precedes_new_operation_and_missing_party) ... ok\ntest_explicit_academic_context_preserves_role_and_other_limits (__main__.TypedPendingSourceModel.test_explicit_academic_context_preserves_role_and_other_limits) ... ok\ntest_legacy_digest_remains_byte_exact (__main__.TypedPendingSourceModel.test_legacy_digest_remains_byte_exact) ... ok\ntest_no_partial_or_noncanonical_downgrade (__main__.TypedPendingSourceModel.test_no_partial_or_noncanonical_downgrade) ... ok\ntest_optional_fields_are_transported_without_referencing_old_schema (__main__.TypedPendingSourceModel.test_optional_fields_are_transported_without_referencing_old_schema) ... ok\ntest_shared_repository_sql_and_ordinary_entry_preserved (__main__.TypedPendingSourceModel.test_shared_repository_sql_and_ordinary_entry_preserved) ... ok\ntest_stage_capacity_and_role_proof_precede_operation (__main__.TypedPendingSourceModel.test_stage_capacity_and_role_proof_precede_operation) ... ok\ntest_type_and_issuer_are_bound_without_changing_academic_lock (__main__.TypedPendingSourceModel.test_type_and_issuer_are_bound_without_changing_academic_lock) ... ok\ntest_typed_row_cannot_reuse_old_digest (__main__.TypedPendingSourceModel.test_typed_row_cannot_reuse_old_digest) ... ok\ntest_web_sif_ordered_commitment_contract (__main__.TypedPendingSourceModel.test_web_sif_ordered_commitment_contract) ... ok\n\n----------------------------------------------------------------------\nRan 11 tests in 0.002s\n\nOK\n",
+  "revalidated_by_latest_51_source_model_run": true,
+  "committed_head_at_hash_verification": "9e094624ddeda676a4c8866a4cef13c3e86a64b4",
+  "final_code_head": "9e094624ddeda676a4c8866a4cef13c3e86a64b4",
+  "latest_main": "1cd9bfc12737c71e136ea03cd64bdfa88291f2b4"
+}

@@ -1,0 +1,33 @@
+{
+  "schema_version": 1,
+  "uc": "UC-028",
+  "decision": "DEC-UC028-INTEGRACIO-MAIN-2026-10-28-01",
+  "code_status": "DESENVOLUPAMENT COMPLET EN CANDIDATA",
+  "parent_release_preparation": "9d7866869b9731293e78404a2dd72d2870779936",
+  "prior_main": "9b0d86f752190496d29bf57aa896b5ee9c87fe39",
+  "owner_pr": 903,
+  "owner_commit": "431315be15166b26a5ce45d2da0bcd52f6679f11",
+  "source_file": "sif/src/Repository/EnrollmentFundMovementRepository.php",
+  "owner_ledger_blob": "f67067b419d7d3e52c92fa1db4ef21e0fc91d295",
+  "main_patched_ledger_blob": "20ba6e18edf8d7678cae4e45aa379731df1dba90",
+  "patch_blob": "a5b64275cb99e931fb5aeefaecf22e260dbb6f62",
+  "patch_lines": 14,
+  "proof": "Main and owner patch are exact same 14 lines; main patched ledger SHA equals previously tested 72 PASS candidate. No new MySQL or remote CI tests executed.",
+  "local_results": {
+    "manual": 40,
+    "evidence": 34,
+    "course_change": 42,
+    "cancellation": 41,
+    "workflow": 61,
+    "notification": 40,
+    "attestor": 37,
+    "intranet_php": 59,
+    "browser": 13,
+    "owner_handoff": 72,
+    "lint": 49
+  },
+  "historic_manifest": "development-manifest.json, previous snapshot with overall_development_complete=false; superseded for UC028 bounded scope",
+  "independent_upstream_limitation": "UC071 unscoped transfers -> CREDIT_CREATE 409 before REFUND (#739/#927)",
+  "deferred_environment_issue": 1396,
+  "ci_issue": 235
+}
