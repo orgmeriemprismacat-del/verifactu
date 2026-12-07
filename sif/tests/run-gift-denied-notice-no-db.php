@@ -72,7 +72,8 @@ try {
     checkGiftDenied(!str_contains(implode(' ',$notice),'REDEEM_SECRET_TEST'),'no redeem code in body or subject');
     $url='https://pay-dev.prisma.cat/regal/pagament/v2.'.str_repeat('a',40);
     $copy=Template::giftDenied($snapshot,'1234GIFT','120.00','0101',null,null,'RESGUARD');
-    checkGiftDenied(str_contains($copy['subject'],'1234GIFT') && str_contains($copy['text'],'no ha generat cap factura'),'internal metadata only');
+    checkGiftDenied(str_contains($copy['subject'],'1234GIFT') && str_contains($copy['text'],'Denegat 0101'),'internal metadata only');
+    checkGiftDenied(!str_contains(implode(' ',$copy),'no ha generat cap factura') && !str_contains(implode(' ',$copy),'Consulta l’estat actual al SIF'),'no technical instructions in internal mail');
     checkGiftDenied(!str_contains(implode(' ',$copy),'REDEEM_SECRET_TEST') && !str_contains(implode(' ',$copy),'/regal/pagament/') && !str_contains(implode(' ',$copy),'Buyer@example.test'),'internal copy excludes credentials and contact');
     $valid = $snapshot;
     $valid['gift']['NOMC'] = 'Compradora de prova';
