@@ -3,10 +3,12 @@ declare(strict_types=1);
 
 require_once __DIR__ . '/../src/Domain/DecimalAmount.php';
 require_once __DIR__ . '/../src/Service/PaymentResguardCopyPolicy.php';
+require_once __DIR__ . '/../src/Service/OriginalPaymentMailTemplate.php';
 require_once __DIR__ . '/../src/Service/GiftPaymentResguard.php';
 
 use Prisma\Sif\Service\GiftPaymentResguard as Receipt;
 use Prisma\Sif\Service\PaymentResguardCopyPolicy as Policy;
+use Prisma\Sif\Service\OriginalPaymentMailTemplate as Template;
 
 function check(bool $ok, string $label): void {
     if (!$ok) throw new RuntimeException($label);
@@ -28,9 +30,24 @@ $m = Receipt::render('1234REGAL001', 42, '99.00');
 check($m['to'] === Policy::RECIPIENT, 'Fixed destination');
 check($m['attachments'] === [] && $m['archive_payment_copy'] === false, 'No PDF or BCC');
 foreach (['html', 'text'] as $field) {
-    check(str_contains($m[$field], '99.00 EUR') && str_contains($m[$field], '1234REGAL001'), 'Payment identity');
-    check(!str_contains($m[$field], 'https://') && !str_contains($m[$field], 'targeta-regal.pdf'), 'No redeemable link or PDF');
+    check(str_contains($m[$field], '99,00') && str_contains($m[$field], '1234REGAL001'), 'Payment identity');
+    check(!str_contains($m[$field], '/regal/pagament/') && !str_contains($m[$field], '/targetes-regal/') && !str_contains($m[$field], 'targeta-regal.pdf'), 'No redeemable link or PDF');
 }
+$secret = 'SECRET-REGAL-TEST';
+check(Template::giftResguardField('Compradora de prova', $secret) === 'Compradora de prova', 'Allowed operational name');
+foreach ([$secret, 'prefix ' . strtolower($secret), 'https://example.test/x', '/regal/pagament/v2.xyz', '<b>test</b>', 'giftconf2.xyz', '%53ECRET-REGAL-TEST', '&#83;ECRET-REGAL-TEST'] as $bad) {
+    check(Template::giftResguardField($bad, $secret) === '', 'Reject credential, link or markup');
+}
+check(Template::giftResguardField('Nom', null) === '', 'Missing credential evidence fails closed');
+$m = Receipt::render('1234REGAL001', 42, '99.00', 'Compradora de prova', 'Curs de prova', '28/11/2026 10:00:00', 'A2026/42', '28/11/2027 10:00:00');
+check($m['subject'] === 'Confirmació de pagament del val regal - 1234REGAL001', 'Original safe subject');
+foreach (['html','text'] as $field) {
+    foreach (['Compradora de prova','Curs de prova','28/11/2026 10:00:00','A2026/42','28/11/2027 10:00:00','Departament de Formació'] as $expected) {
+        check(str_contains($m[$field], $expected), 'Operational detail and corporate signature: ' . $expected);
+    }
+    check(!str_contains($m[$field], $secret) && !str_contains($m[$field], '/targetes-regal/'), 'No redeemable capability');
+}
+check($m['attachments'] === [] && $m['archive_payment_copy'] === false, 'Enriched receipt has no attachment or BCC');
 rejects(fn() => Receipt::render('https://x', 42, '99.00'));
 rejects(fn() => Receipt::render('1234REGAL001', 42, '99.00 token'));
 rejects(fn() => Receipt::render('1234REGAL001', 42, '0.00'));
