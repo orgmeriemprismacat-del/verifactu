@@ -26,7 +26,7 @@ assert.ok(php.includes("['development', 'preproduction']"));
 assert.ok(read('sif/config/environments/preproduction.runtime-secrets.example.ini').toString().includes('SIF_PAYMENT_GIFT_ACCESS_CODE_ENABLED="0"'));
 console.log('UC-017 guarded gift purchase contract OK');
 
-// REGAL transfer offering with temporary manual invoice handling (#2086).
+ // REGAL commercial transfer option; no payment writer.
 for (const rel of ['RegalCurs.php','templates/dades/dadesNecesariesRegal.php']) {
   const a=read('web/app/'+rel), b=read('sif/private/checkout-release/'+rel);
   assert.deepEqual(a,b);assert.equal(manifest.files.find(f=>f.path===rel).sha256,crypto.createHash('sha256').update(b).digest('hex'));
@@ -34,8 +34,8 @@ for (const rel of ['RegalCurs.php','templates/dades/dadesNecesariesRegal.php']) 
 const order=read('web/app/RegalCurs.php').toString();
 const transfer=php.slice(php.indexOf('private function __mostrarPagamentTransferencia('),php.indexOf('private function __modalError('));
 assert.ok(transfer.includes("'REGAL-' . $this->idRegal"));
-assert.ok(transfer.includes('getTemplate_Web_Pagaments_PagamentAmbTransferencies($vista, \'R\')'));
-assert.ok(transfer.includes('$this->estaPagat()') && transfer.includes('$this->avisEstatSif() !== null'));
+assert.ok(transfer.includes("getTemplate_Web_Pagaments_PagamentAmbTransferencies($vista, 'R')"));
+for (const guard of ['SIF_REDSYS_GIFT_CUTOVER_ENABLED','$this->estaPagat()','$this->avisEstatSif() !== null','$this->sifSummary !== null',"!in_array($this->factrel, [0, '0', null], true)"]) assert.ok(transfer.includes(guard),guard);
 assert.ok(!transfer.includes('obtenirCodiRegal()'));
 assert.ok(order.includes("'REGAL-' . (int) $idInserit"));
 assert.ok(order.includes('getTemplate_Inscripcions_Pagaments_MissatgeTextManeresPagar2(false)'));

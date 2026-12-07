@@ -377,19 +377,22 @@ class PagamentRegal {
             l'apartat segons la pagina de la confirmació de pagament
    */
    private function __mostrarPagamentTransferencia( $vista ) {
-      // REGAL cutover: bank transfer is a commercial alternative. The
-      // confirmed bank movement is handled manually, never by this view.
+      // Commercial instructions only; never confirm a bank movement here.
+      // Keep legacy unchanged and withhold instructions for projected invoices
+      // or any non-zero/ambiguous legacy marker. Absence of projection is not
+      // proof that a bank movement has been reconciled.
       if (!filter_var(getenv('SIF_REDSYS_GIFT_CUTOVER_ENABLED') ?: '0', FILTER_VALIDATE_BOOLEAN)
           || $this->estaPagat() || $this->avisEstatSif() !== null
-          || (is_numeric($this->factrel) && (int) $this->factrel !== 0)) {
+          || $this->sifSummary !== null
+          || !in_array($this->factrel, [0, '0', null], true)) {
          return '';
       }
       require_once PrismaWebLayout::path('Template.php');
       $templates = new Template();
       $msg = $templates->getTemplate_Web_Pagaments_PagamentAmbTransferencies($vista, 'R');
       $reference = 'REGAL-' . $this->idRegal;
-      return str_replace('[CODI]', $reference, $msg)
-         . '<p>Si ja has fet un pagament o tens una operació pendent de confirmar, no en facis un altre; contacta amb PrisMa per revisar-ne l’estat.</p>';
+      return '<p>Si ja has fet un pagament o tens una operació pendent de confirmar, no en facis un altre; contacta amb PrisMa per revisar-ne l’estat.</p>'
+         . str_replace('[CODI]', $reference, $msg);
    }
 
    /*

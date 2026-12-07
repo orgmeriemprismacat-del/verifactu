@@ -5,6 +5,10 @@ declare(strict_types=1);
 namespace Prisma\Sif\Service;
 
 use Prisma\Sif\Domain\UuidGenerator;
+use Prisma\Sif\Domain\DecimalAmount;
+use Prisma\Sif\Repository\RedsysPaymentIntentRepository;
+use Prisma\Sif\Repository\RedsysNotificationRepository;
+use Prisma\Sif\Repository\RedsysCallbackQueueRepository;
 use Prisma\Sif\Repository\NotificationOutboxRepository;
 
 /**
@@ -88,21 +92,99 @@ final class GiftPaymentResguard
             throw new \RuntimeException('Gift receipt purchase identity mismatch');
         }
 
-        $stmt = $sif->prepare('SELECT TIPUS_MOVIMENT, ESTAT, DS_ORDER, IMPORT
-            FROM payment_transaction WHERE UUID_PAYMENT = ?');
-        if (!$stmt instanceof \PDOStatement || !$stmt->execute([$payment])) {
-            throw new \RuntimeException('Gift receipt payment lookup failed');
+        $status = (new RedsysGiftPaymentStatusService(
+            new RedsysPaymentIntentRepository(), new RedsysNotificationRepository(),
+            new RedsysCallbackQueueRepository(new UuidGenerator())
+        ))->status($sif, $order, $p['gift_id']);
+        if (!self::settlementReady($status, $invoice, $payment)) {
+            return ['ready' => false, 'reason' => 'WAIT_SETTLEMENT'];
+        }
+
+        // Match the entitlement, commercial operation, intent and bank charge.
+        // Neither the mail payload nor live WEB is evidence of the purchase.
+        $stmt = $sif->prepare("SELECT e.RULE_SNAPSHOT_JSON, e.FACE_VALUE, e.CURRENCY AS right_currency,
+            o.UUID_OPERATION, o.SOURCE_TYPE, o.SOURCE_ID, o.OPERATION_TYPE, o.STATUS AS operation_status,
+            o.UUID_FACTURA, o.UUID_PAYMENT, o.NET_AMOUNT, o.CURRENCY AS operation_currency,
+            p.TIPUS_MOVIMENT, p.ESTAT, p.METODE, p.DS_ORDER, p.IMPORT,
+            i.SOURCE_TYPE AS intent_source, i.SOURCE_ID AS intent_source_id, i.DS_ORDER AS intent_order,
+            i.EXPECTED_AMOUNT, i.CURRENCY AS intent_currency, i.SNAPSHOT_JSON
+            FROM commercial_entitlement e
+            JOIN commercial_operation o ON o.UUID_OPERATION = e.ORIGIN_UUID_OPERATION
+            JOIN payment_transaction p ON p.UUID_PAYMENT = o.UUID_PAYMENT
+            JOIN redsys_payment_intent i ON i.UUID_INTENT = o.UUID_INTENT
+            WHERE e.UUID_ENTITLEMENT = ? AND e.ENTITLEMENT_TYPE = 'GIFT' LIMIT 2");
+        if (!$stmt instanceof \PDOStatement || !$stmt->execute([$bp['uuid_entitlement']])) {
+            throw new \RuntimeException('Gift receipt purchase lookup failed');
         }
         $rows = $stmt->fetchAll(\PDO::FETCH_ASSOC);
-        $state = $stmt->errorCode();
-        if (!is_array($rows) || count($rows) !== 1
-            || ($state !== null && $state !== '' && !in_array($state, ['00000', '02000'], true))
-            || ($rows[0]['TIPUS_MOVIMENT'] ?? null) !== 'CHARGE'
-            || ($rows[0]['ESTAT'] ?? null) !== 'CONFIRMED'
-            || ($rows[0]['DS_ORDER'] ?? null) !== $order) {
-            throw new \RuntimeException('Gift receipt lacks confirmed bank charge');
+        if (count($rows) !== 1 || $stmt->errorCode() !== '00000') {
+            throw new \RuntimeException('Gift receipt purchase evidence ambiguous');
         }
-        return self::render($order, $p['gift_id'], (string) ($rows[0]['IMPORT'] ?? ''));
+        $o = $rows[0];
+        $snapshot = json_decode((string) $o['SNAPSHOT_JSON'], true, 64, JSON_THROW_ON_ERROR);
+        $rule = json_decode((string) $o['RULE_SNAPSHOT_JSON'], true, 32, JSON_THROW_ON_ERROR);
+        $gift = $snapshot['gift'] ?? null;
+        if (!is_array($gift) || !is_array($rule)
+            || $o['SOURCE_TYPE'] !== 'REGAL' || $o['OPERATION_TYPE'] !== 'GIFT_PURCHASE'
+            || (string) $o['SOURCE_ID'] !== (string) $p['gift_id']
+            || !in_array($o['operation_status'], ['PAID', 'INVOICED', 'COMPLETED'], true)
+            || $o['UUID_FACTURA'] !== $invoice || $o['UUID_PAYMENT'] !== $payment
+            || $o['TIPUS_MOVIMENT'] !== 'CHARGE' || $o['ESTAT'] !== 'CONFIRMED' || $o['METODE'] !== 'REDSYS'
+            || $o['DS_ORDER'] !== $order || $o['intent_order'] !== $order
+            || $o['intent_source'] !== 'REGAL' || (string) $o['intent_source_id'] !== (string) $p['gift_id']
+            || (string) ($gift['ID'] ?? '') !== (string) $p['gift_id']
+            || (string) ($rule['legacy_gift_id'] ?? '') !== (string) $p['gift_id']
+            || ($snapshot['operation']['uuid'] ?? null) !== $o['UUID_OPERATION']
+            || !is_string($gift['MAILC'] ?? null)
+            || !filter_var(strtolower(trim($gift['MAILC'])), FILTER_VALIDATE_EMAIL)
+            || !hash_equals((string) ($buyer['RECIPIENT_HASH'] ?? ''), hash('sha256', strtolower(trim($gift['MAILC']))))) {
+            throw new \RuntimeException('Gift receipt purchase origin mismatch');
+        }
+        // Missing historical provenance is a manual review, never a backfill.
+        $evidence = $snapshot['fiscal_checkout_evidence'] ?? null;
+        if (!is_array($evidence)) {
+            throw new \RuntimeException('Gift receipt authenticated checkout evidence missing');
+        }
+        GiftCheckoutFiscalEvidence::assertLinked($sif, $snapshot, $evidence);
+        foreach (['right_currency', 'operation_currency', 'intent_currency'] as $field) {
+            if ($o[$field] !== 'EUR') {
+                throw new \RuntimeException('Gift receipt currency mismatch');
+            }
+        }
+        $amount = self::confirmedAmount($o['IMPORT'], [
+            $o['FACE_VALUE'], $o['NET_AMOUNT'], $o['EXPECTED_AMOUNT'], $gift['IMPORT'] ?? null,
+        ]);
+        return self::render($order, $p['gift_id'], $amount);
+    }
+
+    /** Only an in-progress valid callback may be postponed without a claim. */
+    public static function settlementReady(array $status, string $invoice, string $payment): bool
+    {
+        if (($status['status'] ?? null) === 'PROCESSING') {
+            return false;
+        }
+        if (($status['status'] ?? null) !== 'CONFIRMED'
+            || ($status['queue_status'] ?? null) !== 'PROCESSED'
+            || ($status['uuid_factura'] ?? null) !== $invoice
+            || ($status['uuid_payment'] ?? null) !== $payment) {
+            throw new \RuntimeException('Gift receipt settlement not proven');
+        }
+        return true;
+    }
+
+    /** No floating-point coercion and no rounding of conflicting evidence. */
+    public static function confirmedAmount(mixed $charge, array $amounts): string
+    {
+        if ((!is_string($charge) && !is_int($charge)) || DecimalAmount::cents($charge) <= 0) {
+            throw new \RuntimeException('Gift receipt amount invalid');
+        }
+        $cents = DecimalAmount::cents($charge);
+        foreach ($amounts as $amount) {
+            if ((!is_string($amount) && !is_int($amount)) || DecimalAmount::cents($amount) !== $cents) {
+                throw new \RuntimeException('Gift receipt amount mismatch');
+            }
+        }
+        return DecimalAmount::format($cents);
     }
 
     /** Strict allowlist: never pass through snapshot titles, names or links. */
