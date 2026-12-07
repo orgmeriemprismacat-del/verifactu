@@ -33,7 +33,15 @@ if (substr_count($web, '$sendArchive($username, $password, $nameUser,') !== 2
 if (str_contains($web, 'Consulta l’estat actual abans de fer cap gestió')
     || str_contains($web, 'Resguard intern de gestió')
     || !str_contains($web, 'dos dies laborables')
-    || !str_contains($web, 'per acordar-la')) {
+    || !str_contains($web, '$giftByArrangement = true;')) {
     throw new RuntimeException('Legacy mail wording regression');
+}
+$templatePath = '/templates/dades/pagaments/missatgeTextManeresPagar2.php';
+$webOptions = file_get_contents($root . '/web/app' . $templatePath);
+$payOptions = file_get_contents($root . '/sif/private/checkout-release' . $templatePath);
+if (!is_string($webOptions) || $webOptions !== $payOptions
+    || !preg_match('~"path": "templates/dades/pagaments/missatgeTextManeresPagar2\.php",\s*"sha256": "([a-f0-9]{64})"~', $manifest, $match)
+    || !hash_equals($match[1], hash('sha256', $payOptions))) {
+    throw new RuntimeException('Shared payment template mirror/manifest mismatch');
 }
 echo "OK legacy REGAL source and manifest parity\n";
