@@ -536,23 +536,29 @@ require_once (is_file(__DIR__ . '/../app/PrismaWebLayout.php') ? __DIR__ . '/../
 			$connexio->desconectarBD();
 
 			$subject = "Error en el pagament del val regal ".$codiRegal;
+			$paymentOptions = (static function (): string {
+				$giftByArrangement = true;
+				$giftCardAvailable = true;
+				$missatge = '';
+				require PrismaWebLayout::path('templates/dades/pagaments/missatgeTextManeresPagar2.php');
+				return (string) $missatge;
+			})();
+			$paymentOptions = strtr($paymentOptions, [
+				'[URL_PAGAMENT]' => htmlspecialchars(PrismaPayUrls::url('/regal/pagament/').$hashIdPag, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'),
+				'[TYPE]' => 'val regal',
+				'[TITOL]' => htmlspecialchars((string) $nomCurs, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'),
+			]);
 
-			$missatge = "<p>Benvolgut/da ".$nomC.",</p>
-			<p>
-				Hem detectat que el teu pagament amb targeta de crèdit del curs <strong>".$nomCurs."</strong>
-				no s’ha completat amb èxit.
-			</p>
-			<p>
-				Pots <a title='Efectuar pagament amb targeta'
-					href='".PrismaPayUrls::url('/regal/pagament/').$hashIdPag."'
-				>tornar a la pàgina de pagament</a> i intentar-ho de nou.
-			</p>
-			<p>Si prefereixes fer el pagament amb transferència bancària, posa’t en contacte amb nosaltres per acordar-la.
-				Quan rebem correctament el pagament, en un màxim de dos dies laborables t'enviarem
-				un correu electrònic de confirmació del moviment bancari.
-			</p>
-			<p>Recorda que per realitzar el pagament cal que des de la teva entitat
-			bancària t'hagin activat el servei de pagament segur.</p>";
+			$missatge = "<p>Benvolgut/da ".htmlspecialchars((string) $nomC, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8').",</p>
+			<p>Hem detectat que el teu pagament amb targeta de crèdit del curs <strong>"
+				.htmlspecialchars((string) $nomCurs, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8')."</strong>
+				no s’ha completat amb èxit.</p>
+			<p>Pots tornar a intentar el pagament amb targeta o fer-lo per transferència:</p>"
+			.$paymentOptions.
+			"<p>Recorda que per realitzar el pagament amb targeta cal que des de la teva entitat
+			bancària t'hagin activat el servei de pagament segur.</p>
+			<p>Si fas el pagament per transferència, un cop l’hàgim rebut correctament, en dos dies laborables
+			com a màxim t’enviarem un correu electrònic de confirmació del moviment bancari.</p>";
 
 			$nomFromHead = $nameUser;
 			$correuFromHead = $username;
