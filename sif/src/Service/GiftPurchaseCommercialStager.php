@@ -2,6 +2,7 @@
 
 namespace Prisma\Sif\Service;
 
+use Prisma\Sif\Database\CommercialOperationPartyDocumentCapacityGuard;
 use Prisma\Sif\Domain\DecimalAmount;
 use Prisma\Sif\Domain\UuidGenerator;
 use Prisma\Sif\Exception\SifException;
@@ -83,6 +84,9 @@ final class GiftPurchaseCommercialStager
         $created = false;
 
         if ($operation === null) {
+            // Preserve the established PAYER role limit; the academic 30-char
+            // migration is not authority to widen a payer/fiscal identifier.
+            CommercialOperationPartyDocumentCapacityGuard::assertRoleValue('PAYER', $buyerNif);
             $uuidOperation = $this->uuids->generate();
             try {
                 $this->operations->insert($db, [

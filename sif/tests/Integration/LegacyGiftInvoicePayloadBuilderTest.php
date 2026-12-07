@@ -88,6 +88,22 @@ final class LegacyGiftInvoicePayloadBuilderTest
         Assert::same('Compradora Regal', $snapshot['gift']['NOMC']);
     }
 
+    public function testPartialFiscalConfirmationCannotFallBackToBuyer(): void
+    {
+        $builder = new LegacyGiftInvoicePayloadBuilder();
+        foreach (['declared_payer', 'billing_confirmed_at', 'confirmed_gift_scope', 'fiscal_checkout_evidence'] as $field) {
+            $snapshot = $this->giftSnapshot();
+            $snapshot[$field] = null;
+            Assert::throws(SifException::class, fn() => $builder->build($snapshot), 409);
+        }
+        foreach ([null, [], 'invalid'] as $invalid) {
+            $snapshot = $this->giftSnapshot();
+            $snapshot['confirmed_billing'] = $invalid;
+            Assert::throws(SifException::class, fn() => $builder->build($snapshot), 422);
+        }
+        Assert::same('55555555R', $builder->build($this->giftSnapshot())['billing']['nif']);
+    }
+
     public function testCarriesGiftCommercialOperationAndLineReferences(): void
     {
         $snapshot = $this->giftSnapshot();

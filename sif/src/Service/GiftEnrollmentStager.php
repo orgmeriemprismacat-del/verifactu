@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Prisma\Sif\Service;
 
+use Prisma\Sif\Database\CommercialOperationPartyDocumentCapacityGuard;
 use Prisma\Sif\Domain\UuidGenerator;
 use Prisma\Sif\Exception\SifException;
 use Prisma\Sif\Repository\CommercialEntitlementRepository;
@@ -209,17 +210,6 @@ final class GiftEnrollmentStager
             if (GiftRedemptionDocumentIdentity::resolvePartyKey($sifDb, $identity, $entitlement, $codeHash, $enrollmentId, true) !== $canonicalPartyKey) {
                 throw SifException::conflict('Trusted gift participant changed before staging');
             }
-            $claim = $this->entitlements->claimGiftHolder(
-                $sifDb,
-                $entitlement,
-                $codeHash,
-                $canonicalPartyKey,
-                'UC018-CLAIM-' . $enrollmentId,
-                'gift-enrollment-stager',
-                $idempotencyKey
-            );
-            $entitlement['HOLDER_PARTY_KEY'] = $claim['holder_party_key'];
-
             $existing = $this->one(
                 $sifDb,
                 'SELECT UUID_OPERATION, STATUS, SOURCE_TYPE, SOURCE_ID,
@@ -230,6 +220,25 @@ final class GiftEnrollmentStager
                  WHERE IDEMPOTENCY_KEY = ? FOR UPDATE',
                 [$idempotencyKey]
             );
+
+            if ($existing === null) {
+                // The raw stored value is the one written below. Check the real
+                // column before claiming or inserting; no truncation or rekey.
+                CommercialOperationPartyDocumentCapacityGuard::assertParticipantFits(
+                    $sifDb, (string) $legacyEnrollment['DNI']
+                );
+            }
+
+            $claim = $this->entitlements->claimGiftHolder(
+                $sifDb,
+                $entitlement,
+                $codeHash,
+                $canonicalPartyKey,
+                'UC018-CLAIM-' . $enrollmentId,
+                'gift-enrollment-stager',
+                $idempotencyKey
+            );
+            $entitlement['HOLDER_PARTY_KEY'] = $claim['holder_party_key'];
 
             if ($existing !== null) {
                 $this->assertExistingOperation(

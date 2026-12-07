@@ -304,6 +304,25 @@ final class GiftEnrollmentStagerTest
         Assert::throws(SifException::class, fn() => $resolver->resolve($db, $db, 501, $code), 409);
     }
 
+    public function testParticipantCapacityIsCheckedBeforeClaim(): void
+    {
+        [$db, $code] = $this->fixture();
+        $db->exec("ALTER TABLE commercial_operation_party MODIFY NIF_CIF VARCHAR(20) NULL");
+        $number = str_repeat('A', 30);
+        $db->exec("UPDATE inscripcions SET DNI='$number', TIPUS_DOCUMENT='PASSAPORT', PAIS_EMISSOR_DOCUMENT='FR' WHERE ID=501");
+        $resolver = new GiftRedemptionTrustedContextResolver(new CommercialEntitlementRepository(new UuidGenerator()));
+        $context = $resolver->resolve($db, $db, 501, $code);
+        Assert::throws(SifException::class, fn() => $this->stager()->stage(
+            $db, $db, 501, $code, $context['holder_party_key'], $context['trusted_price_snapshot']
+        ), 409);
+        Assert::same(0, (int) $db->query("SELECT COUNT(*) FROM commercial_entitlement_event WHERE ACTION='CLAIM'")->fetchColumn());
+        Assert::same(0, (int) $db->query("SELECT COUNT(*) FROM commercial_operation WHERE SOURCE_TYPE='INSCRIPCIO'")->fetchColumn());
+        $db->exec("ALTER TABLE commercial_operation_party MODIFY NIF_CIF VARCHAR(30) NULL");
+        $stage = $this->stager()->stage($db, $db, 501, $code, $context['holder_party_key'], $context['trusted_price_snapshot']);
+        Assert::same('RESERVED', $stage['status']);
+        Assert::same($number, $db->query("SELECT NIF_CIF FROM commercial_operation_party WHERE PARTY_ROLE='PARTICIPANT'")->fetchColumn());
+    }
+
     public function testSecondEnrollmentCannotStageSameReservedGift(): void
     {
         [$db, $code, $holder] = $this->fixture();
