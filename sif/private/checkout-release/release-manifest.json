@@ -495,7 +495,7 @@
     },
     {
       "path": "realitzaPagamentRegalAutomatic.php",
-      "sha256": "9974d9debbc6c1e49eca1db7344b4ab9e36d3d00aae3db33e30680861af5efd5"
+      "sha256": "ff6a7a1ce8e325c52662875032b822858234388c0b2b7b4e623185874a7d4641"
     },
     {
       "path": "realitzaPagamentTallerAutomatic.php",
@@ -3327,7 +3327,7 @@
     },
     {
       "path": "templates/dades/pagaments/missatgeTextManeresPagar2.php",
-      "sha256": "1be98458f86160ddd15462caf2012b40779be5161c13152f47838d712284f666"
+      "sha256": "39ec2a2b9973dff74cd408ff0a6502d934606cffaedbdb58783cbf883dbaee2e"
     },
     {
       "path": "templates/dades/pagaments/textManeresPagarVersioWebTargeta.php",
