@@ -108,7 +108,26 @@ final class GiftRedemptionDocumentIdentity
             throw SifException::conflict('Gift participant snapshot is invalid');
         }
         if (!array_key_exists('document_identity', $snapshot)) {
-            return;
+            // Existing stage snapshots predate typed evidence. Require the exact
+            // stored number and the server proof for an unknown or valid Spanish
+            // classification already admitted by the staging check. No metadata
+            // is inferred or persisted. Foreign typed snapshots remain REVIEW.
+            foreach ([[null, null], ['DNI', 'ES'], ['NIE', 'ES']] as [$type, $country]) {
+                try {
+                    $identity = self::fromRow([
+                        'DNI' => $party['NIF_CIF'] ?? null,
+                        'TIPUS_DOCUMENT' => $type,
+                        'PAIS_EMISSOR_DOCUMENT' => $country,
+                    ]);
+                } catch (SifException $exception) {
+                    continue;
+                }
+                if (is_string($expected) && hash_equals(self::verificationKey($identity), $expected)
+                    && self::matchesStoredParty($identity, $party, $holder)) {
+                    return;
+                }
+            }
+            throw SifException::conflict('Historical gift participant documentary evidence differs');
         }
         $frozen = $snapshot['document_identity'];
         if (!is_array($frozen) || !array_key_exists('type', $frozen) || !array_key_exists('country', $frozen)) {
