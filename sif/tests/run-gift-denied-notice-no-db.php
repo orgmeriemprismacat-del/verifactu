@@ -70,8 +70,8 @@ try {
     checkGiftDenied(!str_contains($notice['html'],'/regal/pagament/'),'no invalid retry link');
     checkGiftDenied(str_contains($notice['html'],'&lt;script&gt;')&&!str_contains($notice['html'],'<script>'),'escaped course');
     checkGiftDenied($notice['subject']==='Error en el pagament del val regal ABCDEFGH23','original KO buyer subject');
-    checkGiftDenied(!str_contains($notice['html'],'ABCDEFGH23') && !str_contains($notice['text'],'ABCDEFGH23'),'code stays outside buyer body');
-    checkGiftDenied(str_contains($notice['text'],'transferència bancària') && str_contains($notice['text'],'dos dies laborables') && str_contains($notice['text'],'posa’t en contacte amb nosaltres per fer-lo per transferència bancària'),'transfer by arrangement, no automated transfer claim');
+    checkGiftDenied(str_contains($notice['html'],'«ABCDEFGH23»') && str_contains($notice['text'],'«ABCDEFGH23»'),'verified original gift code as bank concept for buyer');
+    checkGiftDenied(str_contains($notice['text'],'transferència bancària') && str_contains($notice['text'],'dos dies laborables') && str_contains($notice['text'],'Transferència o ingrés bancari'),'original bank transfer option and confirmation term');
     $url='https://pay-dev.prisma.cat/regal/pagament/v2.'.str_repeat('a',40);
     $copy=Template::giftDenied($snapshot,'1234GIFT','120.00','0101',null,null,'RESGUARD');
     checkGiftDenied(str_contains($copy['subject'],'1234GIFT') && str_contains($copy['text'],'Denegat 0101'),'internal metadata only');
@@ -97,7 +97,11 @@ try {
     checkGiftDenied(!str_contains($copy['text'],'transferència bancària'),'no transfer instructions in internal copy');
     checkGiftDenied(str_contains($linked['html'],'Opció 1. Pagament amb targeta') && str_contains($linked['html'],'Opció 2. Transferència o ingrés bancari'),'same payment options as CURS');
     checkGiftDenied(!str_contains($notice['html'],'>Pagar amb targeta</a>') && !str_contains($notice['html'],'[URL_PAGAMENT]'),'no card button without verified URL');
-    checkGiftDenied(!str_contains($linked['html'],'Beneficiari:') && !str_contains($linked['html'],'[CODI]'),'no course bank instructions for REGAL');
+    checkGiftDenied(str_contains($linked['html'],'Beneficiari:') && str_contains($linked['html'],'CaixaBank (La Caixa)') && str_contains($linked['html'],'BBVA') && str_contains($linked['html'],'«ABCDEFGH23»'),'original accounts and gift transfer concept');
+    checkGiftDenied(!str_contains($linked['html'],'NIF/NIE/Passaport') && !str_contains($linked['html'],'[CODI]') && !str_contains($linked['html'],'[CONCEPTE_BANCARI]'),'no course concept or unresolved placeholders');
+    checkGiftDenied(!str_contains($copy['html'],'Beneficiari:') && !str_contains($copy['html'],'ABCDEFGH23'),'no transfer details or credentials in archive');
+    $badCode = $snapshot; $badCode['gift']['CODI'] = 'BAD<CODE>';
+    rejectGiftDenied(fn()=>Template::giftDenied($badCode,'1234GIFT','120.00','0101',null,$url),'invalid bank concept rejected');
     rejectGiftDenied(fn()=>Template::giftDenied($snapshot,'1234GIFT','120.00','0101',null,str_replace('pay-dev','pay-pre',$url)),'cross-environment link rejected');
     rejectGiftDenied(fn()=>Template::giftDenied($snapshot,'1234GIFT','120.00','0000',null,null),'successful payment cannot render KO');
     putenv('SIF_ENV=production');
