@@ -256,6 +256,7 @@ final class RedsysCoursePaymentIntentPrismaStudentTest
                 FRACCIO VARCHAR(20) NULL,
                 TIPUS_DESC INT NOT NULL DEFAULT 0,
                 VALID_DESC INT NOT NULL DEFAULT 1,
+                TIPUS_INSC VARCHAR(1) NOT NULL DEFAULT "I",
                 OBSERVACIONS VARCHAR(255) NULL,
                 pag_observacions VARCHAR(255) NULL,
                 GENERAT TINYINT NOT NULL DEFAULT 0

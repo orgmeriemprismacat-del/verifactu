@@ -256,6 +256,7 @@ final class GiftRedemptionEndToEndTest
                 FACTURA_RELACIONADA INT NULL,
                 pag_observacions VARCHAR(255) NULL,
                 IDPAG INT NOT NULL,
+                TIPUS_INSC VARCHAR(1) NOT NULL DEFAULT "I",
                 OBSERVACIONS VARCHAR(255) NULL
             )'
         );

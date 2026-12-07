@@ -232,6 +232,7 @@ final class GiftRedemptionTrustedContextResolverTest
                 A_PAGAR DECIMAL(12,2) NOT NULL,
                 FACTURA_RELACIONADA VARCHAR(30) NULL,
                 pag_observacions VARCHAR(255) NULL,
+                TIPUS_INSC VARCHAR(1) NOT NULL DEFAULT "I",
                 OBSERVACIONS VARCHAR(255) NULL
             )'
         );

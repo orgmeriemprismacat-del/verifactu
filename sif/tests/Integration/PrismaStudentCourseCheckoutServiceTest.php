@@ -402,6 +402,8 @@ final class PrismaStudentCourseCheckoutServiceTest
         $db->exec("INSERT INTO regal (CODI, USAT, FACT_REL) VALUES
             ('PENDING', NULL, 987), ('USED', 102, 987), ('DUPLICATE', 103, 987),
             ('DUPLICATE', NULL, 987), ('WRONG-FACT', 104, 999)");
+        // Typed gifts remain classified even if the free-text observation is absent.
+        $db->exec("UPDATE inscripcions SET TIPUS_INSC = 'R', OBSERVACIONS = NULL WHERE ID IN (101, 102)");
         $repository = new \Prisma\Sif\Repository\LegacyPrismaStudentHistoryRepository();
         $rows = $repository->findByDocument($db, '12345678Z', 200, '2026-09-30 10:00:00');
         Assert::same([102], array_map(static fn (array $row): int => (int) $row['ID'], $rows));
@@ -423,6 +425,7 @@ final class PrismaStudentCourseCheckoutServiceTest
                 DNI VARCHAR(20) NOT NULL,
                 A_PAGAR DECIMAL(12,2) NOT NULL,
                 PAGAMENT DECIMAL(12,2) NOT NULL DEFAULT 0,
+                TIPUS_INSC VARCHAR(1) NOT NULL DEFAULT "I",
                 OBSERVACIONS VARCHAR(255) NULL,
                 pag_observacions VARCHAR(255) NULL,
                 GENERAT TINYINT NOT NULL DEFAULT 0,
