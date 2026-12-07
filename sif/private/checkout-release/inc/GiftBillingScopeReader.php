@@ -53,6 +53,26 @@ final class GiftBillingScopeReader
         return ['province' => $province, 'id_type' => $type, 'id_country' => $issuer];
     }
 
+    /** Validate the same fields as PAY before a new eligible reservation is written.
+     * An explicitly unclassified or temporarily disabled foreign identifier can
+     * still reserve a gift, but must never become an automatic fiscal recipient.
+     */
+    public static function validateReservationBilling(array $billing, array $metadata): bool
+    {
+        if (!isset($metadata['id_type'])) return false;
+        try {
+            CourseBillingConfirmation::normalize(array_replace($billing, $metadata));
+            CourseBillingConfirmation::normalizePayer([
+                'name'=>$billing['name'], 'document'=>$billing['nif'],
+                'source'=>'PAY_CHECKOUT_DECLARED',
+            ]);
+            return true;
+        } catch (RuntimeException $error) {
+            if ($error->getMessage() === 'BILLING_IDENTIFICATION_REVIEW_REQUIRED') return false;
+            throw new InvalidArgumentException('GIFT_BUYER_FISCAL_VALIDATION_INVALID', 422, $error);
+        }
+    }
+
     public static function read(mysqli $db, int $giftId): array
     {
         if ($giftId <= 0) throw new RuntimeException('GIFT_CHECKOUT_ID_INVALID');
@@ -61,16 +81,16 @@ final class GiftBillingScopeReader
              FROM regal WHERE ID = ? LIMIT 2'
         );
         if (!$stmt) throw new RuntimeException('GIFT_CHECKOUT_QUERY_UNAVAILABLE');
-        $stmt->bind_param('i', $giftId);
-        $stmt->execute();
-        $stmt->store_result();
-        if ($stmt->num_rows !== 1) {
+        try {
+            if (!$stmt->bind_param('i', $giftId) || !$stmt->execute() || !$stmt->store_result()) {
+                throw new RuntimeException('GIFT_CHECKOUT_QUERY_UNAVAILABLE');
+            }
+            if ($stmt->num_rows !== 1) throw new RuntimeException('GIFT_NOT_FOUND_OR_DUPLICATED');
+            if (!$stmt->bind_result($id, $value, $code, $title, $name, $nif, $email, $address, $city, $cp, $invoice, $country, $metadataJson)
+                || $stmt->fetch() !== true) throw new RuntimeException('GIFT_CHECKOUT_QUERY_UNAVAILABLE');
+        } finally {
             $stmt->close();
-            throw new RuntimeException('GIFT_NOT_FOUND_OR_DUPLICATED');
         }
-        $stmt->bind_result($id, $value, $code, $title, $name, $nif, $email, $address, $city, $cp, $invoice, $country, $metadataJson);
-        $stmt->fetch();
-        $stmt->close();
         if ((int) $id !== $giftId || ($invoice !== null && trim((string) $invoice) !== '' && trim((string) $invoice) !== '0') || trim((string) $code) === '') {
             throw new RuntimeException('GIFT_ALREADY_ISSUED_OR_INVALID');
         }

@@ -32,8 +32,9 @@ final class GiftBillingConfirmation
         return [
             'billing' => $billing,
             // Existing signed SIF contract: the payer is not the cardholder proof.
-            'payer' => ['name'=>trim($verified['name']), 'document'=>strtoupper(trim($verified['document'])),
-                'source'=>'PAY_CHECKOUT_DECLARED'],
+            'payer' => CourseBillingConfirmation::normalizePayer([
+                'name'=>$verified['name'], 'document'=>$verified['document'], 'source'=>'PAY_CHECKOUT_DECLARED',
+            ]),
             'gift_scope' => $trusted['gift_scope'],
             'confirmed_at' => gmdate('Y-m-d\TH:i:s\Z'),
         ];

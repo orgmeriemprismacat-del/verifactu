@@ -130,7 +130,7 @@ try {
 catch(Throwable $e) {
     if ($e instanceof InvalidArgumentException && str_starts_with($e->getMessage(), 'GIFT_BUYER_FISCAL_')) {
         http_response_code(422);
-        echo '<p>Error: revisa la província i el tipus fiscal del document del comprador.</p>';
+        echo '<p>Error: revisa les dades fiscals del comprador (nom, document, adreça, codi postal, població, província, país i correu).</p>';
         return;
     }
     $isPostal = $e instanceof InvalidArgumentException && str_starts_with($e->getMessage(), 'ADDRESS_');

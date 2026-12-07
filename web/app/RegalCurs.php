@@ -775,12 +775,13 @@ class RegalCurs{
 
       $mostrar .= "<div class='col-12 px-0 mb-2'><label for='provincia_comprador'>Província o regió (obligatòria si el domicili és Espanya)</label>"
           . "<input class='form-control' id='provincia_comprador' name='provincia_comprador' maxlength='100' autocomplete='address-level1'></div>";
-      $mostrar .= "<div class='col-12 px-0 mb-2'><label for='tipus_fiscal_comprador'>Tipus fiscal del mateix document del comprador</label>"
+      $mostrar .= "<div id='gift-fiscal-document-wrap' class='col-12 px-0 mb-2'><label for='tipus_fiscal_comprador'>Tipus fiscal del mateix document del comprador</label>"
           . "<select class='form-control' id='tipus_fiscal_comprador' name='tipus_fiscal_comprador'>"
-          . "<option value=''>DNI/NIE espanyol automàtic o pendent de classificació</option>"
+          . "<option value=''>Pendent de classificació fiscal</option>"
           . "<option value='02'>NIF-IVA estranger</option><option value='03'>Passaport</option>"
           . "<option value='04'>Document d'identitat del país</option><option value='05'>Certificat de residència</option>"
-          . "<option value='06'>Altre document acreditatiu</option></select></div>";
+          . "<option value='06'>Altre document acreditatiu</option></select>"
+          . "<small>Si la identificació fiscal no està disponible, podràs reservar el regal però caldrà revisar les dades abans de pagar-lo amb targeta.</small></div>";
 
       //Comentaris
       $mostrar.="<div class='d-flex flex-row align-items-center justify-content-center w-100'>";
@@ -1085,13 +1086,18 @@ class RegalCurs{
             } else {
                $sameReservation = $sameReservation && ($countryBD === null || $countryBD === 'ES') && $existingCp === $cpBD && $existingCity === $pobleBD;
             }
-            if ($giftFiscal !== null) {
+            if ($giftFiscal !== null && $existingFiscal !== null) {
                $requestedFiscal = GiftBillingScopeReader::buyerFiscalMetadata((string)$countryBD,
                    $giftFiscal['province'] ?? null, $giftDocument, $giftFiscal['type'] ?? null);
                $storedFiscal = $existingFiscal === null ? null : json_decode($existingFiscal, true, 512, JSON_THROW_ON_ERROR);
                if (is_array($storedFiscal)) { ksort($storedFiscal); ksort($requestedFiscal); }
                $sameReservation = $sameReservation && $storedFiscal === $requestedFiscal;
+            } elseif ($existingFiscal !== null) {
+               // An old browser cannot downgrade the metadata of a newer reservation.
+               $sameReservation = false;
             }
+            // An existing historical row with no fiscal metadata is replay-only:
+            // never enrich it here, and never mint a fresh ticket for it.
             if (!$sameReservation) {
                throw new RuntimeException('GIFT_CODE_ALREADY_BOUND_TO_DIFFERENT_RESERVATION');
             }
@@ -1109,6 +1115,11 @@ class RegalCurs{
             if ($giftFiscal === null) throw new InvalidArgumentException('GIFT_BUYER_FISCAL_METADATA_REQUIRED', 422);
             $fiscalMetadata = GiftBillingScopeReader::buyerFiscalMetadata($countryBD,
                 $giftFiscal['province'] ?? null, $giftDocument, $giftFiscal['type'] ?? null);
+            require_once PrismaWebLayout::path('inc/CourseBillingConfirmation.php');
+            GiftBillingScopeReader::validateReservationBilling([
+                'name'=>$nomCognoms, 'nif'=>$dniBD, 'address'=>$adrecaBD,
+                'cp'=>$cpBD, 'city'=>$pobleBD, 'country'=>$countryBD, 'email'=>$emailBD,
+            ], $fiscalMetadata);
             $fiscalJson = json_encode($fiscalMetadata, JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR);
             $insertBD = "INSERT INTO regal (NOMC, NIFC, TIPUS_DOCUMENT_COMPRADOR, PAIS_EMISSOR_DOCUMENT_COMPRADOR, TELC, MAILC, CPC, ADRECAC,
                          POBLEC, DATA, CCURS, NOM_CURS, IMPORT, DESTI, DEDICATORIA,

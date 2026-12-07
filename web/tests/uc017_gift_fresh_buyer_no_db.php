@@ -7,6 +7,11 @@ final class GiftCheckoutToken {
 final class CourseBillingConfirmation {
     public static function normalize(array $input): array {
         if ($input['country'] === 'ES' && trim($input['province']) === '') throw new RuntimeException('missing province');
+        if (($input['id_type'] ?? '') !== 'NIF' && ($input['id_type'] ?? '') !== '') throw new RuntimeException('BILLING_IDENTIFICATION_REVIEW_REQUIRED');
+        return $input;
+    }
+    public static function normalizePayer(array $input): array {
+        if (trim($input['name']) === '') throw new RuntimeException('bad payer');
         return $input;
     }
 }
@@ -25,6 +30,10 @@ check(GiftBillingScopeReader::buyerFiscalMetadata('FR','',['type'=>'PASSAPORT','
 $trusted=['gift_scope'=>['gift_id'=>42,'amount'=>'150.00','code_sha256'=>str_repeat('a',64)],'amount'=>'150.00',
  'buyer_fiscal_classified'=>true,'billing'=>['name'=>'Persona QA','nif'=>'12345678Z','email'=>'qa@example.org','country'=>'ES','province'=>'Barcelona','address'=>'Carrer 1','cp'=>'08001','city'=>'Barcelona','id_type'=>'NIF']];
 $verified=['source'=>'PAY_ACCESS_FRESH_ENROLLMENT','source_type'=>'REGAL','kind'=>'GIFT_BUYER','idpag'=>42,'name'=>'Persona QA','document'=>'12345678Z','email'=>'QA@example.org'];
+check(GiftBillingScopeReader::validateReservationBilling($trusted['billing'], $metadata));
+check(!GiftBillingScopeReader::validateReservationBilling($trusted['billing'], ['province'=>'Barcelona']));
+check(!GiftBillingScopeReader::validateReservationBilling($trusted['billing'], ['province'=>'Barcelona','id_type'=>'03','id_country'=>'FR']));
+reject(fn()=>GiftBillingScopeReader::validateReservationBilling($trusted['billing'], ['province'=>'','id_type'=>'NIF']));
 $confirmation=GiftBillingConfirmation::forFreshBuyer($trusted,'gift-42',$verified);
 check($confirmation['billing']===$trusted['billing']);
 check($confirmation['payer']['name']===$trusted['billing']['name']);

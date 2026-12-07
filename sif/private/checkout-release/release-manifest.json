@@ -31,7 +31,7 @@
     },
     {
       "path": "RegalCurs.php",
-      "sha256": "94f9d06f86fd8f9bd578ab6448a4070eee2d63fd9dcff6acf883329965b7c97a"
+      "sha256": "dcb98a6dc2591373d1eaf289b2b40cb2b54255e8188831cfce9694e6f3882e90"
     },
     {
       "path": "Uc108ConfirmationToken.php",
@@ -243,7 +243,7 @@
     },
     {
       "path": "js1619773569/mostrarRegal.min.js",
-      "sha256": "981822542f73be8dbf24f7e326434a738a659dedac3d64e3c893551dddd07992"
+      "sha256": "0cd34d22b71a9be1eae1409fb7cc2b499c25cb1312182e79bdcb907a293647cc"
     },
     {
       "path": "js1619773569/mostrarRespostaKoPagamentAutomatic.min.js",
@@ -339,7 +339,7 @@
     },
     {
       "path": "pagina_confirmar_facturacio_regal.php",
-      "sha256": "b11beababf29006d01e2465a400d9bd50f9ef7408d36d777ef81f46de9aa3ac4"
+      "sha256": "514e502f2905f58846f7123d1a296a53f24cf82858bf9b2199d87f2086008fae"
     },
     {
       "path": "pagina_contacte.php",
@@ -395,7 +395,7 @@
     },
     {
       "path": "pagina_efectuar_pagament_regal_sif.php",
-      "sha256": "bcc8d26b80edca9abe06976b6f1a6440432f9fb8d97546c22a2e230855a17652"
+      "sha256": "47745c04275c78a9035066336e8424788bf031f3e06718c856b9881ce22461b1"
     },
     {
       "path": "pagina_efectuar_pagament_taller_automatic.php",
@@ -455,7 +455,7 @@
     },
     {
       "path": "pagina_regal.php",
-      "sha256": "a658175c8d48b005d77933fb21a02afa5bd74b0d9eddee9a623586c4b2f5f398"
+      "sha256": "3f9ac576c332525308e663e2b7e81753fcc3536fd119ba885be10c7c90367c8e"
     },
     {
       "path": "pagina_sortejos.php",
@@ -915,7 +915,7 @@
     },
     {
       "path": "ajax/enviarInscripcioRegal.php",
-      "sha256": "7eb0dfe53ee0405cbc1f554fd86e92f0fb5d4cab0157285b07207efe746edd1d"
+      "sha256": "11c3b3f9be066a7abae7dc63308e38507e507e06dfe4b38abfb40ad7c0ee5462"
     },
     {
       "path": "ajax/enviarInscripcioTastet.php",
@@ -1447,11 +1447,11 @@
     },
     {
       "path": "inc/GiftBillingConfirmation.php",
-      "sha256": "73856b904d193a7eb46d2d4fd815c63c46742c136647806adf01b54207109259"
+      "sha256": "10ceb90cb13c41bfb366e755c275ae01a59043b12c1b99a8852871d7aeb2d479"
     },
     {
       "path": "inc/GiftBillingScopeReader.php",
-      "sha256": "8501df23410d77d8022ed8550a2d5576c91ca96d5cb94ac77e2ab24aa8836bc6"
+      "sha256": "4684a99e0db3dbb60e6288368341289e0da43aba1cf01e2ee4ea16a34bbc397a"
     },
     {
       "path": "inc/GroupBillingConfirmation.php",
