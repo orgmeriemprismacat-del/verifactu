@@ -33,3 +33,89 @@ DOCUMENTAT / IMPLEMENTAT EN BRANCA / PROVES NATIVES PENDENTS / NO VERIFICAT / NO
 ## Revisió prèvia a la integració #2037
 
 - El mirall PAY de BESCANVIA encara conservava el perfil SMTP antic, `num_rows()` i `fetch()` post-INSERT. S'alinea byte a byte amb l'escriptor WEB canònic, inclosa la higiene mysqli ja aprovada a DEC-WEB-INSCRIPCIONS-SMTP-UNIFICAT-2026-11-13-01. No canvia transport ni política de destinataris. SHA-256 del manifest recalculat, regressió de paritat afegida. Proves natives i hosting pendents; desplegament coordinat WEB/PAY/SIF imprescindible. #2032 i #2038 segueixen separats.
+
+## Conciliació operativa dels destinataris històrics (28/11/2026)
+
+#2036 / #2037: el bloqueig `RECIPIENT_MISMATCH_REQUIRES_REVIEW` és deliberat. La PR #2037 és MERGED, però no acredita que existeixin files afectades ni que s'hagin conciliat. L'autoritat és `notification_outbox` + `notification_delivery_attempt`, i per al resultat extern el registre SMTP. No confondre aquest circuit UC-018 amb l'outbox de pagament UC-017 o els avisos de comanda #2068.
+
+### Inventari de només lectura (MySQL 8)
+
+Executar en una connexió de consulta a la BD SIF de l'entorn corresponent. No retorna el payload, correu, codi del regal, DNI, ni dades acadèmiques. Els UUID són referències internes; no difondre el resultat fora de l'equip autoritzat. Un resultat buit només acredita l'absència de coincidències en la BD consultada al moment de la consulta. No és una autorització per enviar o modificar.
+
+```sql
+SELECT
+    o.UUID_NOTIFICATION,
+    o.TEMPLATE_CODE,
+    o.STATUS,
+    COALESCE(a.total_attempts, 0) AS total_attempts,
+    COALESCE(a.sent_attempts, 0) AS sent_attempts,
+    COALESCE(a.sending_attempts, 0) AS sending_attempts,
+    CASE
+        WHEN o.STATUS = 'SENT' THEN 'PRESERVE_SENT'
+        WHEN o.STATUS = 'SENDING'
+             OR COALESCE(a.sending_attempts, 0) > 0
+             OR COALESCE(a.sent_attempts, 0) > 0
+             THEN 'REVIEW_SMTP_EVIDENCE'
+        WHEN o.STATUS = 'PENDING'
+             AND COALESCE(a.total_attempts, 0) = 0
+             AND o.TEMPLATE_VERSION = '1'
+             AND o.RECIPIENT_TYPE = 'EMAIL'
+             THEN 'REVIEW_UNATTEMPTED'
+        ELSE 'REVIEW_OTHER_STATE'
+    END AS reconciliation_class
+FROM notification_outbox AS o
+LEFT JOIN (
+    SELECT UUID_NOTIFICATION,
+           COUNT(*) AS total_attempts,
+           SUM(CASE WHEN STATUS = 'SENT' THEN 1 ELSE 0 END) AS sent_attempts,
+           SUM(CASE WHEN STATUS = 'SENDING' THEN 1 ELSE 0 END) AS sending_attempts
+    FROM notification_delivery_attempt
+    GROUP BY UUID_NOTIFICATION
+) AS a ON a.UUID_NOTIFICATION = o.UUID_NOTIFICATION
+WHERE (
+    o.TEMPLATE_CODE IN ('GIFT_REDEEM_INTERNAL_DETAIL_PRIMARY',
+                        'GIFT_REDEEM_SECRETARY_CONFIRMATION')
+    AND o.RECIPIENT_HASH = SHA2('inscripcions@prisma.cat', 256)
+) OR (
+    o.TEMPLATE_CODE IN ('GIFT_REDEEM_RESGUARD_PRIMARY',
+                        'GIFT_REDEEM_RESGUARD_SECONDARY')
+    AND o.RECIPIENT_HASH = SHA2('resguard.secretaria@prisma.cat', 256)
+)
+ORDER BY o.TEMPLATE_CODE, o.UUID_NOTIFICATION;
+```
+
+La correspondència vigent és `inscripcions@formacio.prisma.cat` i `resguard.secretaria@formacio.prisma.cat`, respectivament. Són quatre identitats de missatge independents: no agrupar ni deduplicar els resguards només perquè coincideix l'adreça. Gmail i l'alumne queden fora; canvis personals de matrícula es resolen pel procediment autoritzat de recuperació, no per substitució de domini.
+
+### Resolució individual
+
+| Classe | Acció |
+| --- | --- |
+| PRESERVE_SENT | Conservar fila, intents i ACK. No reenviar; una incoherència del journal es revisa separadament. |
+| REVIEW_SMTP_EVIDENCE | Comprovar registre SMTP, UUID d'intent i resultat real; no resetear SENDING ni reintentar un ACK incert. Un registre SENT no acredita necessàriament recepció final. |
+| REVIEW_UNATTEMPTED | Verificar consum CONSUMED, reconciliació RECONCILED, matrícula persistent i concordança de clau, correlació, plantilla i payload amb el bundle original. Confirmar absència d'enviament en logs històrics (també legacy) i vigència/necessitat del missatge. Només candidat a una resolució autoritzada. |
+| REVIEW_OTHER_STATE | Conservar; revisar FAILED/CANCELLED, intents anteriors, versions o identitat divergent, sense automatismes. |
+
+La decisió vigent preserva hash i clau immutables i no crea un segon outbox. Per tant, no executar UPDATE de RECIPIENT_HASH ni duplicar files amb una clau nova; tampoc forçar l'antic destinatari al client HMAC. Si el correu és obsolet i no s'ha enviat, una cancel·lació individual, motivada i auditada pot ser apropiada mitjançant el circuit autoritzat existent. Si segueix essent necessari, cal acordar el mecanisme de correcció auditat (p. ex. substitució versionada vinculada a l'original, amb cancel·lació i creació atòmiques, verificació sota lock, replay que resolgui la substitució, i prova de no duplicació). Aquesta opció NO s'aprova ni s'implementa aquí perquè canviaria el contracte vigent. No usar la cancel·lació com a autorització per crear un correu nou.
+
+### Acceptació pendent
+
+- Inventari a DEV/TEST/PRE i, només amb accés de consulta autoritzat, a PROD; registrar recompte per classe, entorn i data, sense secrets.
+- Contrast de logs SMTP i evidència de negoci per cada UUID real; no deduir un enviament o absència només de PENDING.
+- Regressió preparada dels quatre hashes antics, replays, SENT/SENDING i intents; execució MySQL8/SMTP pendent.
+- Cap enviament, mutació de BD, FTP, canvi de flags, desplegament ni resolució real acreditats en aquest tall. #2036 continua oberta.
+
+## Candidata de recuperació individual — 07/12/2026
+
+Continuació de #2090 i #2036 sobre main actual. Aquesta secció amplia la proposta anterior: substitució versionada implementada en branca, **no autoritza l'execució real ni el desplegament**. La petició de continuar s'interpreta com a desenvolupament del mecanisme candidat; no com a permís per modificar registres reals, activar SMTP o executar PROD.
+
+- `GiftHistoricalNotificationRecoveryService`: només quatre codis i hashes antics exactes, template 1 / bundle 2, clau, correlació i payload originals verificats, cap factura ni pagament associats. Exclusió de Gmail, alumne, avisos de compra, intents previs (qualsevol estat), SENT/SENDING/FAILED/CANCELLED no supersedits i identitats divergents.
+- `PENDING` sense intents: comprovar dret consumit, operació acadèmica completada, vinculació REGAL i matrícula amb USAT i codi coincidents. Comprovar manualment absència d'enviament legacy/SMTP, necessitat vigent i autorització; l'operador aporta el SHA-256 de l'evidència revisada, no el contingut sensible. El hash acredita la referència aportada, no substitueix la verificació humana.
+- Transacció única SIF: lock original i intents, crear un únic successor amb clau determinista original + `|RCPT2` (mateixa plantilla i payload), cancel·lar original amb `UC018_HISTORICAL_RECIPIENT_SUPERSEDED` i afegir esdeveniment `UC018_HISTORICAL_RECIPIENT_RECOVERY` amb reviewer, hash d'evidència i vinculació original-successor. No es reescriu el hash original. No es modifica el dret, la matrícula, el pagament o la factura.
+- Replay normal WEB/PAY valida la identitat original i resol el successor existent només amb cancel·lació i auditoria concordants. Si manca successor o audit, bloqueig; mai en crea un des del replay. El circuit existent de claim/complete conserva l'autoritat sobre l'enviament. La recuperació no envia SMTP ni crea un segon worker. Si una petició concurrent encara ha rebut UUID original, el seu claim veu CANCELLED; un replay posterior resol el successor.
+- La consulta WEB és de lectura i no és una transacció distribuïda; la posterior ruta normal de bescanvi ha de tornar a validar l'estat i les dades abans de claim. No enviar manualment des del CLI ni simular una confirmació.
+- CLI privat `sif/scripts/recover-historical-gift-notification.php`: DEV/TEST/PRE exclusivament i coincidència config/env. Requereix accés autoritzat al servidor. Preview per defecte:
+```bash
+php sif/scripts/recover-historical-gift-notification.php --uuid=UUID --reviewer=OPERATOR --evidence-sha256=HASH
+```
+Per a una execució futura expressament autoritzada i amb evidència revisada, afegir `--confirm=SUPERSEDE_REVIEWED_UNSENT_NOTICE`. No utilitzar en producció. Davant commit incert, inspeccionar original/successor/audit i no reenviar a cegues. Un nou replay de l'operació retorna el mateix successor si el primer commit va ser efectiu.
+- Regressions preparades: quatre hashes #2090; E2E amb compra/bescanvi, preview sense mutació, substitució, reexecució idempotent, replay, cancel·lació original i claim únic del successor, rebuig d'intent ambigu. Pendents execució PHP/MySQL8, verificació de locking i errors d'audit/commit, verificació real de dades i canal SMTP. No es disposa de l'inventari real ni evidència SMTP en aquesta sessió. No tancar #2036 fins que la validació i conciliació necessàries estiguin acreditades.
