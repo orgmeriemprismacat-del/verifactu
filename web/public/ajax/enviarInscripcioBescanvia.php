@@ -163,10 +163,10 @@ try {
 
 	if ($data_resol==null or $data_resol=='') {
 		$textCursReconegut = "<p>Aquest curs té una durada lectiva de <strong>";
-		$textCursReconegut .= $hores." hores</strong>.<p>
-		<p>PrisMa, com a entitat organitzadora, ha sol·licitat el reconeixement
-de les edicions del curs al Departament d'Educació. Tan bon
-		punt surti la resolució t'avisarem a través del correu electrònic.</p>";
+		$textCursReconegut .= $hores." hores</strong>.</p>
+		<p>El reconeixement d'aquesta edició pel Departament d'Educació encara
+		no consta confirmat. Quan es publiqui la resolució, t'avisarem a través
+		del correu electrònic.</p>";
 	}
 
 	if ($textPerfil->obtenirText()=='Consulta privada' ||
@@ -781,7 +781,8 @@ de les edicions del curs al Departament d'Educació. Tan bon
 	$msgInsc .= "<p><strong>Consentiment mailing:</strong> ".$escapeMail($constMailing)."</p>";
 	$msgInsc .= "<p><strong>Comentaris:</strong> ".$escapeMail($comentaris)."</p>";
 
-	$subjectMailInsc = $headerMail("Inscripció regal ".$codiCurs." ".$edicio." - matrícula ".(int) $idInserit);
+	// Restore the original internal subject (owner decision 2026-12-07).
+	$subjectMailInsc = $headerMail("Inscripció regal ".$codiCurs." ".$edicio." - ".$documentacio);
 	if ($comentaris != '') $subjectMailInsc .= " + O";
 
 
