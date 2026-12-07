@@ -74,6 +74,19 @@ try {
     $copy=Template::giftDenied($snapshot,'1234GIFT','120.00','0101',null,null,'RESGUARD');
     checkGiftDenied(str_contains($copy['subject'],'1234GIFT') && str_contains($copy['text'],'no ha generat cap factura'),'internal metadata only');
     checkGiftDenied(!str_contains(implode(' ',$copy),'REDEEM_SECRET_TEST') && !str_contains(implode(' ',$copy),'/regal/pagament/') && !str_contains(implode(' ',$copy),'Buyer@example.test'),'internal copy excludes credentials and contact');
+    $valid = $snapshot;
+    $valid['gift']['NOMC'] = 'Compradora de prova';
+    $valid['gift']['NOM_CURS'] = 'Curs de prova';
+    $safeCopy = Template::giftDenied($valid,'1234GIFT','120.00','0101','28/11/2026 10:00:00',null,'RESGUARD');
+    checkGiftDenied($safeCopy['subject']==='Error en el pagament del val regal - 1234GIFT','original safe KO subject');
+    foreach (['html','text'] as $field) {
+        checkGiftDenied(str_contains($safeCopy[$field],'Compradora de prova') && str_contains($safeCopy[$field],'Curs de prova'),'safe original operational fields');
+        checkGiftDenied(str_contains($safeCopy[$field],'28/11/2026 10:00:00') && str_contains($safeCopy[$field],'Departament de Formació'),'date and corporate signature');
+    }
+    $valid['gift']['NOMC'] = 'prefix REDEEM_SECRET_TEST';
+    $valid['gift']['NOM_CURS'] = 'https://example.test/targetes-regal/REDEEM_SECRET_TEST';
+    $redacted = Template::giftDenied($valid,'1234GIFT','120.00','0101',null,null,'RESGUARD');
+    checkGiftDenied(!str_contains(implode(' ',$redacted),'REDEEM_SECRET_TEST') && !str_contains(implode(' ',$redacted),'example.test/targetes-regal/'),'redact injected credentials in operational fields');
     rejectGiftDenied(fn()=>Template::giftDenied($snapshot,'1234GIFT','120.00','0101',null,$url,'RESGUARD'),'internal token rejected');
     $linked=Template::giftDenied($snapshot,'1234GIFT','120.00','0101',null,$url);
     checkGiftDenied(str_contains($linked['html'],$url)&&str_contains($linked['text'],$url),'authorized PAY link in both formats');
