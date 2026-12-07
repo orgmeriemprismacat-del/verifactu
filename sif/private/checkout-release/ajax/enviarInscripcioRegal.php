@@ -119,12 +119,20 @@ try {
         $desti,
         $dedicatoria,
         $postalAddress['country'],
-        $giftDocument
+        $giftDocument,
+        array_key_exists('provincia_comprador', $_POST) || array_key_exists('tipus_fiscal_comprador', $_POST)
+            ? ['province' => $_POST['provincia_comprador'] ?? null, 'type' => $_POST['tipus_fiscal_comprador'] ?? null]
+            : null
     );
 
     unset($_SESSION['uc017_gift_preview']);
 }
 catch(Throwable $e) {
+    if ($e instanceof InvalidArgumentException && str_starts_with($e->getMessage(), 'GIFT_BUYER_FISCAL_')) {
+        http_response_code(422);
+        echo '<p>Error: revisa la província i el tipus fiscal del document del comprador.</p>';
+        return;
+    }
     $isPostal = $e instanceof InvalidArgumentException && str_starts_with($e->getMessage(), 'ADDRESS_');
     http_response_code($isPostal ? 422 : ((int)$e->getCode() === 503 ? 503 : 400));
     error_log('UC-017 gift reservation rejected: ' . get_class($e));

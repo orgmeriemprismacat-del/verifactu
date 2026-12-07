@@ -1,0 +1,22 @@
+-- UC017 / #2137. PREPARED, NOT EXECUTED. WEB database only.
+-- Apply after the UC087 buyer-document and postal migrations, under a reviewed backup.
+-- No historical backfill and no fiscal classification inferred for legacy gifts.
+SET @uc017_metadata_count = (SELECT COUNT(*) FROM information_schema.COLUMNS
+ WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='regal' AND COLUMN_NAME='DADES_FISCALS_COMPRADOR');
+SET @uc017_metadata_ddl = CASE
+ WHEN (SELECT ENGINE FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='regal')='InnoDB'
+  AND (SELECT COUNT(*) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='regal'
+    AND COLUMN_NAME IN ('PAIS_DOMICILI','TIPUS_DOCUMENT_COMPRADOR','PAIS_EMISSOR_DOCUMENT_COMPRADOR'))=3
+ THEN CASE
+  WHEN @uc017_metadata_count=0 THEN 'ALTER TABLE regal ADD COLUMN DADES_FISCALS_COMPRADOR JSON NULL'
+  WHEN (SELECT COUNT(*) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='regal'
+    AND COLUMN_NAME='DADES_FISCALS_COMPRADOR' AND DATA_TYPE='json' AND IS_NULLABLE='YES' AND EXTRA='')=1
+   THEN 'SELECT ''UC017_BUYER_FISCAL_METADATA_ALREADY_APPLIED'' AS migration_status'
+  ELSE 'UC017_BUYER_FISCAL_METADATA_SCHEMA_ABORTED'
+ END
+ ELSE 'UC017_BUYER_FISCAL_METADATA_SCHEMA_ABORTED'
+END;
+SELECT @uc017_metadata_ddl AS reviewed_migration_statement;
+PREPARE uc017_metadata_stmt FROM @uc017_metadata_ddl;
+EXECUTE uc017_metadata_stmt;
+DEALLOCATE PREPARE uc017_metadata_stmt;

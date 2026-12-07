@@ -1,0 +1,5 @@
+# UC-017 / #2137 — Pagament fresh amb comprador fiscal
+
+Candidata en branca, no merge ni desplegament. Es manté #2015/#2019 i els flags actuals. Captura inicial de província i classificació fiscal explícita del mateix document; dades de domicili llegides de WEB; migració JSON additiva sense backfill. DNI/NIE espanyol és NIF; IDOtro no s'infereix ni s'activa. Un comprador sense classificació fiscal queda exclòs del circuit automàtic, sense crear intent; la recuperació segueix el circuit OTP. El router comprova la sessió fresh abans de la ruta SIF; el receptor surt de la fila regal i es verifica contra el comprador autenticat. El contracte signat i la congelació SIF es mantenen. L'OTP manté la confirmació manual. No es canvien flags, secrets, DDL efectiu, FTP o PROD.
+
+Pendent abans d'integrar: revisar UX i classificació estrangera amb #2134, compatibilitat de formularis antics, proves PHP i contractes existents, verificar migració WEB en DEV/PRE i acceptació HTTP amb sessió nova/caducada, URL directa/copied, POST manipulat, OTP, pagat, pendent/incert, reintents, callback independent de sessió i SMTP/Redsys TEST. No declarar GO.

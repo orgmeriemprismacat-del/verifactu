@@ -54,6 +54,10 @@ try {
     } finally {
         $db->desconectarBD();
     }
+    // The automatic route never exposes an editable fiscal recipient to a fresh session.
+    if (($GLOBALS['prisma_payment_verified_payer']['source'] ?? null) === 'PAY_ACCESS_FRESH_ENROLLMENT') {
+        throw new RuntimeException('GIFT_FRESH_USE_DIRECT_PAYMENT');
+    }
     $confirmed = ($_POST['confirmar_facturacio_regal'] ?? '') === '1';
     if (($_POST['billing_action'] ?? '') === 'edit') {
         $reviewNonce = $_POST['gift_billing_nonce'] ?? null;

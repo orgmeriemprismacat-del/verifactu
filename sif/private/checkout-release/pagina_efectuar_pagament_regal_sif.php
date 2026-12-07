@@ -54,9 +54,16 @@ try {
     } finally {
         $db->desconectarBD();
     }
-    $confirmation = GiftBillingConfirmation::requireConfirmed(
-        $trusted, $token, (string) ($_POST['gift_billing_nonce'] ?? '')
-    );
+    // The router has already checked session, token, source and purchase coverage.
+    // A browser field is never sufficient to select this branch.
+    $verified = $GLOBALS['prisma_payment_verified_payer'] ?? null;
+    if (is_array($verified) && ($verified['source'] ?? null) === 'PAY_ACCESS_FRESH_ENROLLMENT') {
+        $confirmation = GiftBillingConfirmation::forFreshBuyer($trusted, $token, $verified);
+    } else {
+        $confirmation = GiftBillingConfirmation::requireConfirmed(
+            $trusted, $token, (string) ($_POST['gift_billing_nonce'] ?? '')
+        );
+    }
 
     $merchantCode = trim((string) getenv('REDSYS_MERCHANT_CODE'));
     $merchantKey = trim((string) getenv('REDSYS_MERCHANT_KEY'));
