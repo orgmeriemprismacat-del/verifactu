@@ -842,7 +842,6 @@ final class OriginalPaymentMailTemplate
             throw new \RuntimeException('Invalid gift receipt presentation');
         }
         $intro = 'S’ha rebut correctament el pagament del val regal.';
-        $note = 'Resguard intern de gestió. La targeta regal i les credencials de bescanvi es lliuren exclusivament pel canal autoritzat del comprador.';
         return self::build('Confirmació de pagament del val regal - ' . $order, 'Gestió',
             self::esc($intro), $intro, [
                 'Comprador' => $buyer,
@@ -853,7 +852,7 @@ final class OriginalPaymentMailTemplate
                 'Identificador intern del regal' => (string) $giftId,
                 'Referència de factura' => $invoice,
                 'Data de caducitat' => $expiry,
-            ], '', '<p>' . self::esc($note) . '</p>', $note, '', '');
+            ], '', '', '', '', '');
     }
 
     /** REGAL KO uses the original wording, but no unsupported promise of a new charge. */
