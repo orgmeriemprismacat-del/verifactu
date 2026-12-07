@@ -79,6 +79,7 @@ require_once (is_file(__DIR__ . '/../app/PrismaWebLayout.php') ? __DIR__ . '/../
 		// Respect the existing DEV transport isolation and require explicit
 		// authorization for a real PRE archive copy, as in the SIF worker.
 		$env = (string) getenv('SIF_ENV');
+		if (!in_array($env, ['development', 'preproduction', 'production'], true)) return;
 		if ($env === 'preproduction' && getenv('SIF_POSTPAYMENT_RESGUARD_NONPROD_ENABLED') !== '1') return;
 		if ($env === 'development'
 			&& strtolower(trim((string) getenv('WEB_DEV_SMTP_MODE'))) === 'redirect'
