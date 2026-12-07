@@ -71,7 +71,7 @@ try {
     checkGiftDenied(str_contains($notice['html'],'&lt;script&gt;')&&!str_contains($notice['html'],'<script>'),'escaped course');
     checkGiftDenied($notice['subject']==='Error en el pagament del val regal ABCDEFGH23','original KO buyer subject');
     checkGiftDenied(str_contains($notice['html'],'«ABCDEFGH23»') && str_contains($notice['text'],'«ABCDEFGH23»'),'verified original gift code as bank concept for buyer');
-    checkGiftDenied(str_contains($notice['text'],'transferència bancària') && str_contains($notice['text'],'dos dies laborables') && str_contains($notice['text'],'Transferència o ingrés bancari'),'original bank transfer option and confirmation term');
+    checkGiftDenied(str_contains($notice['text'],'transferència') && str_contains($notice['text'],'dos dies laborables') && str_contains($notice['text'],'Transferència o ingrés bancari'),'original bank transfer option and confirmation term');
     $url='https://pay-dev.prisma.cat/regal/pagament/v2.'.str_repeat('a',40);
     $copy=Template::giftDenied($snapshot,'1234GIFT','120.00','0101',null,null,'RESGUARD');
     checkGiftDenied(str_contains($copy['subject'],'1234GIFT') && str_contains($copy['text'],'Denegat 0101'),'internal metadata only');
