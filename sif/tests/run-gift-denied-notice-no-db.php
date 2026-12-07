@@ -26,7 +26,7 @@ try {
         putenv($k.'='.$env[$k]);
     }
     $snapshot=['gift'=>['ID'=>42,'MAILC'=>' Buyer@example.test ','NOMC'=>'Nom <prova>',
-        'NOM_CURS'=>'Curs <script>','IMPORT'=>'120.00','CODI'=>'REDEEM_SECRET_TEST']];
+        'NOM_CURS'=>'Curs <script>','IMPORT'=>'120.00','CODI'=>'ABCDEFGH23']];
     $row=['SOURCE_TYPE'=>'REGAL','SOURCE_ID'=>'42','IDPAG'=>null,'DS_ORDER'=>'1234GIFT',
         'SNAPSHOT_JSON'=>json_encode($snapshot,JSON_THROW_ON_ERROR),'BANK_STATUS'=>'ERROR',
         'SIGNATURE_VALID'=>1,'RESPONSE_CODE'=>'0101','EVIDENCE_STATUS'=>'CAPTURED',
@@ -43,13 +43,13 @@ try {
     checkGiftDenied($internal['recipient_hash']===hash('sha256','resguard.gestio@formacio.prisma.cat'),'approved internal recipient');
     checkGiftDenied($internal['idempotency_key']==='NOTIFY|REDSYS_DENIED|GIFT_TPV_DENEGAT_RESGUARD|ORDER:1234GIFT','separate stable internal key');
     checkGiftDenied($internal['uuid_factura']===null && $internal['uuid_payment']===null,'internal no fiscal mutation');
-    checkGiftDenied(!str_contains(json_encode($internal),'REDEEM_SECRET_TEST'),'no internal secret in outbox');
+    checkGiftDenied(!str_contains(json_encode($internal),'ABCDEFGH23'),'no internal secret in outbox');
     checkGiftDenied(Planner::messages($row,$verified)===$messages,'stable replay for both roles');
     $message=$messages[0];
     checkGiftDenied($message['recipient_hash']===hash('sha256','buyer@example.test'),'frozen buyer hash');
     checkGiftDenied($message['uuid_factura']===null && $message['uuid_payment']===null,'no fiscal record or payment');
     checkGiftDenied($message['idempotency_key']==='NOTIFY|REDSYS_DENIED|GIFT_TPV_DENEGAT_COMPRADOR|ORDER:1234GIFT','stable key');
-    checkGiftDenied(!str_contains(json_encode($message),'REDEEM_SECRET_TEST'),'no redeem code in outbox');
+    checkGiftDenied(!str_contains(json_encode($message),'ABCDEFGH23'),'no redeem code in outbox');
     foreach(['IDPAG'=>42,'SOURCE_ID'=>'43','BANK_STATUS'=>'RECEIVED','SIGNATURE_VALID'=>0,
         'RESPONSE_CODE'=>'0000','EVIDENCE_STATUS'=>'REVIEW','EVIDENCE_HASH'=>str_repeat('b',64),
         'BANK_AMOUNT'=>'121.00','INTENT_TERMINAL'=>'2','INTENT_STATUS'=>'REVIEW'] as $k=>$v){
@@ -69,12 +69,14 @@ try {
     checkGiftDenied(str_contains($notice['text'],'revisar l’estat del pagament'),'contact fallback when retry unavailable');
     checkGiftDenied(!str_contains($notice['html'],'/regal/pagament/'),'no invalid retry link');
     checkGiftDenied(str_contains($notice['html'],'&lt;script&gt;')&&!str_contains($notice['html'],'<script>'),'escaped course');
-    checkGiftDenied(!str_contains(implode(' ',$notice),'REDEEM_SECRET_TEST'),'no redeem code in body or subject');
+    checkGiftDenied($notice['subject']==='Error en el pagament del val regal ABCDEFGH23','original KO buyer subject');
+    checkGiftDenied(!str_contains($notice['html'],'ABCDEFGH23') && !str_contains($notice['text'],'ABCDEFGH23'),'code stays outside buyer body');
+    checkGiftDenied(str_contains($notice['text'],'transferència bancària') && str_contains($notice['text'],'dos dies laborables') && str_contains($notice['text'],'per acordar-la'),'transfer by arrangement, no automated transfer claim');
     $url='https://pay-dev.prisma.cat/regal/pagament/v2.'.str_repeat('a',40);
     $copy=Template::giftDenied($snapshot,'1234GIFT','120.00','0101',null,null,'RESGUARD');
     checkGiftDenied(str_contains($copy['subject'],'1234GIFT') && str_contains($copy['text'],'Denegat 0101'),'internal metadata only');
     checkGiftDenied(!str_contains(implode(' ',$copy),'no ha generat cap factura') && !str_contains(implode(' ',$copy),'Consulta l’estat actual al SIF'),'no technical instructions in internal mail');
-    checkGiftDenied(!str_contains(implode(' ',$copy),'REDEEM_SECRET_TEST') && !str_contains(implode(' ',$copy),'/regal/pagament/') && !str_contains(implode(' ',$copy),'Buyer@example.test'),'internal copy excludes credentials and contact');
+    checkGiftDenied(!str_contains(implode(' ',$copy),'ABCDEFGH23') && !str_contains(implode(' ',$copy),'/regal/pagament/') && !str_contains(implode(' ',$copy),'Buyer@example.test'),'internal copy excludes credentials and contact');
     $valid = $snapshot;
     $valid['gift']['NOMC'] = 'Compradora de prova';
     $valid['gift']['NOM_CURS'] = 'Curs de prova';
@@ -84,13 +86,15 @@ try {
         checkGiftDenied(str_contains($safeCopy[$field],'Compradora de prova') && str_contains($safeCopy[$field],'Curs de prova'),'safe original operational fields');
         checkGiftDenied(str_contains($safeCopy[$field],'28/11/2026 10:00:00') && str_contains($safeCopy[$field],'Departament de Formació'),'date and corporate signature');
     }
-    $valid['gift']['NOMC'] = 'prefix REDEEM_SECRET_TEST';
-    $valid['gift']['NOM_CURS'] = 'https://example.test/targetes-regal/REDEEM_SECRET_TEST';
+    $valid['gift']['NOMC'] = 'prefix ABCDEFGH23';
+    $valid['gift']['NOM_CURS'] = 'https://example.test/targetes-regal/ABCDEFGH23';
     $redacted = Template::giftDenied($valid,'1234GIFT','120.00','0101',null,null,'RESGUARD');
-    checkGiftDenied(!str_contains(implode(' ',$redacted),'REDEEM_SECRET_TEST') && !str_contains(implode(' ',$redacted),'example.test/targetes-regal/'),'redact injected credentials in operational fields');
+    checkGiftDenied(!str_contains(implode(' ',$redacted),'ABCDEFGH23') && !str_contains(implode(' ',$redacted),'example.test/targetes-regal/'),'redact injected credentials in operational fields');
     rejectGiftDenied(fn()=>Template::giftDenied($snapshot,'1234GIFT','120.00','0101',null,$url,'RESGUARD'),'internal token rejected');
     $linked=Template::giftDenied($snapshot,'1234GIFT','120.00','0101',null,$url);
     checkGiftDenied(str_contains($linked['html'],$url)&&str_contains($linked['text'],$url),'authorized PAY link in both formats');
+    checkGiftDenied(str_contains($linked['html'],'Tornar a la pàgina de pagament') && str_contains($linked['text'],'dos dies laborables'),'retry and transfer options');
+    checkGiftDenied(!str_contains($copy['text'],'transferència bancària'),'no transfer instructions in internal copy');
     rejectGiftDenied(fn()=>Template::giftDenied($snapshot,'1234GIFT','120.00','0101',null,str_replace('pay-dev','pay-pre',$url)),'cross-environment link rejected');
     rejectGiftDenied(fn()=>Template::giftDenied($snapshot,'1234GIFT','120.00','0000',null,null),'successful payment cannot render KO');
     putenv('SIF_ENV=production');
