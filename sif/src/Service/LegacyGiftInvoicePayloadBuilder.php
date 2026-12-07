@@ -45,6 +45,12 @@ final class LegacyGiftInvoicePayloadBuilder
             }
         }
 
+        // Typed (or partially classified) buyer data is not fiscal evidence.
+        if (!$hasConfirmedBilling && (($gift['TIPUS_DOCUMENT_COMPRADOR'] ?? null) !== null
+            || ($gift['PAIS_EMISSOR_DOCUMENT_COMPRADOR'] ?? null) !== null)) {
+            throw SifException::conflict('Gift buyer document requires independent fiscal recipient confirmation');
+        }
+
         $payload = [
             'idempotency_key' => 'LEGACY|REGAL|ID:' . $giftId,
             'series' => 'A',

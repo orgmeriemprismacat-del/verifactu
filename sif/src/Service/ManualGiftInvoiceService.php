@@ -24,7 +24,7 @@ final class ManualGiftInvoiceService
             throw SifException::validation('Invalid legacy gift ID');
         }
 
-        $snapshot = $this->legacySnapshots->loadById($legacyDb, $giftId);
+        $snapshot = $this->legacySnapshots->loadById($legacyDb, $giftId, true);
 
         return $this->issueSnapshot($snapshot, $input);
     }
@@ -36,7 +36,7 @@ final class ManualGiftInvoiceService
             throw SifException::validation('Missing legacy gift code');
         }
 
-        $snapshot = $this->legacySnapshots->loadByCode($legacyDb, $giftCode);
+        $snapshot = $this->legacySnapshots->loadByCode($legacyDb, $giftCode, true);
 
         return $this->issueSnapshot($snapshot, $input);
     }
