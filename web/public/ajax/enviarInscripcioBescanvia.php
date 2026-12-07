@@ -18,6 +18,7 @@ include PrismaWebLayout::path('MailSMTPComvive.php');
 include PrismaWebLayout::path('inc/SifGiftRedemptionClient.php');
 require_once PrismaWebLayout::path('inc/GiftRedemptionConfirmationToken.php');
 require_once PrismaWebLayout::path('inc/Uc087EnrollmentDocumentInput.php');
+require_once PrismaWebLayout::path('inc/Uc087LegacyStudentAccount.php');
 require_once PrismaWebLayout::path('inc/Uc107MysqliEnrollmentMutexStore.php');
 require_once PrismaWebLayout::path('inc/Uc107EnrollmentWriteScope.php');
 header('Cache-Control: no-store, private');
@@ -163,10 +164,10 @@ try {
 
 	if ($data_resol==null or $data_resol=='') {
 		$textCursReconegut = "<p>Aquest curs té una durada lectiva de <strong>";
-		$textCursReconegut .= $hores." hores</strong>.<p>
-		<p>PrisMa, com a entitat organitzadora, ha sol·licitat el reconeixement
-de les edicions del curs al Departament d'Educació. Tan bon
-		punt surti la resolució t'avisarem a través del correu electrònic.</p>";
+		$textCursReconegut .= $hores." hores</strong>.</p>
+		<p>El reconeixement d'aquesta edició pel Departament d'Educació encara
+		no consta confirmat. Quan es publiqui la resolució, t'avisarem a través
+		del correu electrònic.</p>";
 	}
 
 	if ($textPerfil->obtenirText()=='Consulta privada' ||
@@ -444,16 +445,15 @@ de les edicions del curs al Departament d'Educació. Tan bon
 	else if ($mailing=='Yes') $mailingBD = '1';
 	else $mailingBD = '0';
 
-	$usuariBD = '';
-	$clean = preg_replace('~[^0-9]+~', '', $documentacioBD);
-	preg_match_all('!\d+!', $clean, $numero);
-	$usuariBD = implode(' ', $numero[0]);
+	// USUARI is resolved only from the locked replay or the new-enrollment guard.
 
 	$currentDate = 'CURRENT_DATE';
 	$perenne = 'X';
 	$aPagar = 0;
 
 	$legacyGiftTransaction = false;
+	$giftCommitConfirmed = false;
+	$giftWriterConnection = $connexio->connexio;
 	$giftEnrollmentScope = null;
 	$giftIdentity = ['dni' => $documentacioBD, 'curs' => $codiCursBD,
 		'any' => (int) $any, 'mes' => $edicioBD];
@@ -461,7 +461,7 @@ de les edicions del curs al Departament d'Educació. Tan bon
 	try {
 		// Use the same academic mutex as CURS/PACK/GRUP before taking the gift
 		// row lock. Check duplicates only for a new enrollment, not a replay.
-		$giftEnrollmentStore = new Uc107MysqliEnrollmentMutexStore($connexio->connexio, $giftDocument, [], true);
+		$giftEnrollmentStore = new Uc107MysqliEnrollmentMutexStore($giftWriterConnection, $giftDocument, [], true);
 		$giftEnrollmentScope = Uc107EnrollmentWriteScope::acquire(
 			$giftEnrollmentStore, $giftIdentity, 5, null, false
 		);
@@ -484,10 +484,11 @@ de les edicions del curs al Departament d'Educació. Tan bon
 			$engineResult->free();
 		}
 		$giftEnrollmentScope->assertOwned();
-		if (!$connexio->connexio->begin_transaction()) {
+		// Even a failed/ambiguous BEGIN must be cleaned on the owning session.
+		$legacyGiftTransaction = true;
+		if (!$giftWriterConnection->begin_transaction()) {
 			throw new RuntimeException('GIFT_TRANSACTION_BEGIN_FAILED', 503);
 		}
-		$legacyGiftTransaction = true;
 
 		$cnsGiftLock = "SELECT ID, FACT_REL, USAT FROM regal WHERE CODI=? FOR UPDATE";
 		$stmt=$connexio->prepare($cnsGiftLock);
@@ -593,7 +594,7 @@ de les edicions del curs al Departament d'Educació. Tan bon
 			// content for the same committed enrollment. No mutation here.
 			$stmt = $connexio->prepare("SELECT ANY, MES, NOM, COGNOMS, CORREU, ADRECA, Codi_Postal,
 				POBLACIO, PERFIL, TITULACIO, TELEFON, COMENTARIS, INSC_MAILING, PAIS_DOMICILI,
-				DATE_FORMAT(DATA_INSC, '%d-%m-%Y %H:%i'), TIPUS_DOCUMENT, PAIS_EMISSOR_DOCUMENT FROM inscripcions WHERE ID=? FOR UPDATE");
+				DATE_FORMAT(DATA_INSC, '%d-%m-%Y %H:%i'), TIPUS_DOCUMENT, PAIS_EMISSOR_DOCUMENT, USUARI FROM inscripcions WHERE ID=? FOR UPDATE");
 			if ($stmt === false) throw new RuntimeException('GIFT_REPLAY_PREPARE_FAILED', 503);
 			try {
 				if (!$stmt->bind_param("i", $idInserit) || !$stmt->execute() || !$stmt->store_result()) {
@@ -602,7 +603,7 @@ de les edicions del curs al Departament d'Educació. Tan bon
 				if ($stmt->num_rows !== 1) throw new RuntimeException('GIFT_REPLAY_ROW_CONFLICT', 409);
 				if (!$stmt->bind_result($storedAny, $storedMes, $storedNom, $storedCog, $storedEmail,
 					$storedAdreca, $storedCp, $storedPoble, $storedPerfil, $storedTitulacio,
-					$storedTelf, $storedComentaris, $storedMailing, $storedCountry, $storedDate, $storedDocumentType, $storedDocumentIssuer)
+					$storedTelf, $storedComentaris, $storedMailing, $storedCountry, $storedDate, $storedDocumentType, $storedDocumentIssuer, $storedUsuari)
 					|| ($storedFound = $stmt->fetch()) !== true || $stmt->errno !== 0) {
 					throw new RuntimeException('GIFT_REPLAY_RESULT_FAILED', 503);
 				}
@@ -629,6 +630,7 @@ de les edicions del curs al Departament d'Educació. Tan bon
 			$cog = (string) $storedCog;
 			$nomCognoms = trim($nom.' '.$cog);
 			$documentacio = (string) $candidateDni;
+			$usuariBD = (string) $storedUsuari;
 			$email = (string) $storedEmail;
 			$telf = (string) $storedTelf;
 			$adreca = (string) $storedAdreca;
@@ -647,6 +649,8 @@ de les edicions del curs al Departament d'Educació. Tan bon
 			if ($countryBD === null) throw new Exception('Cal indicar el país de domicili', 422);
 			// Legacy input is admitted only by the proven existing-candidate replay above.
             Uc087EnrollmentDocumentInput::requireTypedForNewEnrollment($giftDocument);
+            Uc087LegacyStudentAccount::assertStorageReady($connexio->connexio);
+            $usuariBD = Uc087LegacyStudentAccount::fromDocument($giftDocument['number']);
             // Validate the exact destination at SIF before reserving IDPAG or inserting.
 			if (preg_replace('/[^A-Z0-9]/', '', strtoupper(trim((string) $documentacioBD))) === '') {
 				throw new Exception('Document d’identitat invàlid', 409);
@@ -689,7 +693,7 @@ de les edicions del curs al Departament d'Educació. Tan bon
 			$stmt=$connexio->prepare($insertBD);
 			if ($stmt === false) throw new RuntimeException('GIFT_INSERT_PREPARE_FAILED', 503);
 			try {
-			if (!$stmt->bind_param("dsssssssssssssdsssdddsdsss",
+			if (!$stmt->bind_param("dsssssssssssssdsssdddsssss",
 				$any, $edicioBD, $codiCursBD, $nomBD, $cogBD, $emailBD, $documentacioBD,
                 $studentDocumentType, $studentDocumentIssuer,
 				$adrecaBD, $codiPostalBD, $poblacioBD,	$perfilsBD, $titulacionsBD, $telfBD,
@@ -715,16 +719,21 @@ de les edicions del curs al Departament d'Educació. Tan bon
 
 		$giftEnrollmentStore->assertSameConnection($connexio->connexio);
 		$giftEnrollmentScope->assertOwned();
-		if (!$connexio->connexio->commit()) {
+		if (!$giftWriterConnection->commit()) {
 			throw new RuntimeException('GIFT_ENROLLMENT_COMMIT_UNCERTAIN', 503);
 		}
 		$legacyGiftTransaction = false;
+		$giftCommitConfirmed = true;
 		$giftEnrollmentScope->confirmPersisted((int) $idInserit);
 	}
 	catch(Throwable $writerException) {
 
 		try {
-			if ($legacyGiftTransaction && !$connexio->connexio->rollback()) {
+			// A failed post-COMMIT unlock cannot be retried through an already closed scope.
+			if ($giftCommitConfirmed || $giftEnrollmentScope === null || $giftWriterConnection !== $connexio->connexio) {
+				throw new RuntimeException('GIFT_WRITER_SESSION_UNCERTAIN', 503);
+			}
+			if ($legacyGiftTransaction && !$giftWriterConnection->rollback()) {
 				throw new RuntimeException('GIFT_ROLLBACK_UNCERTAIN', 503);
 			}
 			if ($giftEnrollmentScope !== null) {
@@ -733,7 +742,10 @@ de les edicions del curs al Departament d'Educació. Tan bon
 		} catch (Throwable $cleanupFailure) {
 			// Close the owning session rather than release a named lock while
 			// a failed rollback might still hold the transaction open.
-			try { $connexio->desconectarBD(); } catch (Throwable $ignored) {}
+			try { $giftWriterConnection->close(); } catch (Throwable $ignored) { error_log('UC107_GIFT_WRITER_SESSION_CLOSE_FAILED'); }
+			if ($giftWriterConnection !== $connexio->connexio) {
+				try { $connexio->desconectarBD(); } catch (Throwable $ignored) {}
+			}
 			error_log('UC107_GIFT_WRITER_CLEANUP_UNCERTAIN');
 			throw new RuntimeException('GIFT_WRITER_CLEANUP_UNCERTAIN', 503, $writerException);
 		}
@@ -825,7 +837,8 @@ de les edicions del curs al Departament d'Educació. Tan bon
 	$msgInsc .= "<p><strong>Consentiment mailing:</strong> ".$escapeMail($constMailing)."</p>";
 	$msgInsc .= "<p><strong>Comentaris:</strong> ".$escapeMail($comentaris)."</p>";
 
-	$subjectMailInsc = $headerMail("Inscripció regal ".$codiCurs." ".$edicio." - matrícula ".(int) $idInserit);
+	// Restore the original internal subject (owner decision 2026-12-07).
+	$subjectMailInsc = $headerMail("Inscripció regal ".$codiCurs." ".$edicio." - ".$documentacio);
 	if ($comentaris != '') $subjectMailInsc .= " + O";
 
 
@@ -1003,7 +1016,7 @@ de les edicions del curs al Departament d'Educació. Tan bon
 
 			$insertMailing = "INSERT INTO mailing (mail, nom, usuari) VALUES (?, ?, ?)";
 			$stmt=$connexio->prepare($insertMailing);
-			$stmt->bind_param("ssd", $emailBD, $nomBD, $usuariBD);
+			$stmt->bind_param("sss", $emailBD, $nomBD, $usuariBD);
 			$stmt->execute();
 			
 		}
@@ -1111,6 +1124,24 @@ de les edicions del curs al Departament d'Educació. Tan bon
 	$connexio->desconectarBD();
 }
 catch(Throwable $e) {
+    if ($e instanceof Uc087LegacyStudentAccountStorageException) {
+        try { $connexio->desconectarBD(); }
+        catch (Throwable $closeFailure) { error_log('UC087_ACCOUNT_CONNECTION_CLOSE_FAILED'); }
+        error_log('UC087_LEGACY_STUDENT_ACCOUNT_STORAGE_REFUSED ' . get_class($e));
+        http_response_code(503);
+        echo 'Error: temporalment no es pot preparar la inscripció. Torna-ho a provar més tard.';
+        return;
+    }
+    if ($e instanceof InvalidArgumentException && $e->getCode() === 422
+        && $e->getMessage() === 'UC087_LEGACY_STUDENT_ACCOUNT_OUT_OF_RANGE') {
+        try { $connexio->desconectarBD(); }
+        catch (Throwable $closeFailure) { error_log('UC087_ACCOUNT_CONNECTION_CLOSE_FAILED'); }
+        http_response_code(422);
+        header('Content-Type: text/plain; charset=UTF-8');
+        header('X-Prisma-Error-Code: UC087_LEGACY_STUDENT_ACCOUNT_OUT_OF_RANGE');
+        echo 'Error: el format del document és vàlid, però supera la capacitat numèrica del sistema actual. No s’ha creat cap nova inscripció. Contacta amb PrisMa per resoldre la incidència.';
+        return;
+    }
     if ($e instanceof InvalidArgumentException && $e->getCode() === 422) {
         http_response_code(422);
         echo 'Error: selecciona el tipus i el país emissor del document abans de crear una nova inscripció.';

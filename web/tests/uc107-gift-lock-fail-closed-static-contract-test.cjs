@@ -16,7 +16,7 @@ const before = (a,b) => {
 };
 before('Uc107EnrollmentWriteScope::acquire(', 'SELECT ID, FACT_REL, USAT FROM regal WHERE CODI=? FOR UPDATE');
 before('GIFT_LOCK_ENGINE_UNSAFE', 'begin_transaction()');
-assert.ok(s.includes('if (!$connexio->connexio->begin_transaction())'));
+assert.ok(s.includes('if (!$giftWriterConnection->begin_transaction())'));
 assert.equal(s.split('$giftEnrollmentStore->assertSameConnection($connexio->connexio)').length - 1, 3);
 for (const stage of ['GIFT_LOCK','GIFT_USED_LOOKUP','GIFT_CANDIDATE','GIFT_REPLAY']) {
   assert.ok(s.includes(stage + '_PREPARE_FAILED'), stage);
@@ -37,4 +37,12 @@ before('->hasMatchingEnrollment($giftIdentity)', '->reserveIdPag()');
 before('GIFT_ROLLBACK_UNCERTAIN', '$giftEnrollmentScope->release($writerException)');
 before('GIFT_ENROLLMENT_COMMIT_UNCERTAIN','->redeemCommittedEnrollment(');
 assert.ok(s.includes('GIFT_REDEMPTION_PENDING'));
+before('$legacyGiftTransaction = true;', '$giftWriterConnection->begin_transaction()');
+before('$giftWriterConnection->rollback()', '$giftEnrollmentScope->release($writerException)');
+before('$giftCommitConfirmed = true;', '$giftEnrollmentScope->confirmPersisted(');
+assert.ok(s.includes('$giftWriterConnection->close()'));
+assert.ok(s.includes('$giftWriterConnection !== $connexio->connexio'));
+assert.ok(s.includes('$storedDocumentIssuer, $storedUsuari)'));
+assert.ok(s.includes('dsssssssssssssdsssdddsssss'));
+before('Uc087LegacyStudentAccount::fromDocument(', '->reserveIdPag()');
 console.log('PASS: UC107/018 REGAL writer static fail-closed contract (not MySQL/HTTP)');

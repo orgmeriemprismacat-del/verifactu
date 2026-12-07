@@ -20,7 +20,7 @@ de la responsable en aquesta tasca (11/10/2026).
 - WEB: `web/`.
 - PAY i nucli fiscal: `sif/`; conservar-ne l'estructura i les fronteres existents.
 - **Mirall privat PAY-DEV del retorn CURS:** quan es modifica `web/public/resposta{Ok,Ko}PagamentAutomatic.php`, `web/public/js1619773569/pay-course-return.js` o els CSS de retorn, actualitzar també les cinc còpies sota `sif/private/checkout-release/` i els cinc SHA-256 corresponents de `sif/private/checkout-release/release-manifest.json`. Comprovar-ho amb `node sif/tests/pay-course-return-private-mirror-no-db.cjs` abans de proposar la fusió. [Causa i rutes FTP](documentacio/07-operacio-i-desplegaments/PAY-DEV-RETORN-CURS-COPIA-PRIVADA-2026-11-13.md).
-- Intranet de gestió: `intranet/`.
+- Intranet de gestió: `intranet/` és el destí de tota la intranet principal amb VeriFactu integrat, inclòs el codi conservat sense canvis; vegeu [DEC-INTRANET-CODI-COMPLET-2026-10-14-01](00-control/01-governanca/DEC-INTRANET-CODI-COMPLET-2026-10-14.md). La completitud i el desplegament s'acrediten per separat.
 - Portal tutor/col·laborador: `intranet-tutor/`.
 - Portal alumne: `intranet-alumne/`.
 - `original/` és immutable; `codi-drive/` és referència de comparació. No aplicar-hi
