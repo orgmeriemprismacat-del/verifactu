@@ -879,14 +879,13 @@ final class OriginalPaymentMailTemplate
         $title=$context['title'];
         if ($recipientRole==='RESGUARD') {
             $intro='S’ha registrat un intent de pagament TPV denegat del val regal.';
-            $note='Aquest intent no és un cobrament confirmat i no ha generat cap factura. Consulta l’estat actual al SIF abans de fer cap gestió.';
             $giftCode = $snapshot['gift']['CODI'] ?? null;
             return self::build('Error en el pagament del val regal - '.$order,'Gestió',self::esc($intro),$intro,[
                 'Comprador'=>self::giftResguardField($snapshot['gift']['NOMC']??null,$giftCode),
                 'Curs o val regal'=>self::giftResguardField($title,$giftCode),'Import'=>self::displayMoney($amount).' €',
                 'N. de comanda'=>$order,'Data i hora'=>$bankDateTime??'',
                 'Resultat'=>'Denegat '.$response,
-            ],'', '<p>'.self::esc($note).'</p>',$note,'','');
+            ],'', '', '', '', '');
         }
         $intro='Hem detectat que el teu pagament amb targeta del val regal per al curs '.$title.' no s’ha completat amb èxit.';
         $help=$retryUrl===null
