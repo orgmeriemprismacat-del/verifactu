@@ -48,4 +48,24 @@ checkEditorial(str_contains($unsafe, 'Text segur'), 'safe text in wrapper surviv
 checkEditorial(!str_contains($unsafe, '<script') && !str_contains($unsafe, '<font')
     && !str_contains($unsafe, 'onclick=') && !str_contains($unsafe, 'href='),
     'unsafe markup and untrusted links remain blocked');
+// The HTTP upgrade must not weaken the existing URL restrictions.
+foreach ([
+    'http://user@dogc.gencat.cat/ca/',
+    'http://@dogc.gencat.cat/ca/',
+    'http://dogc.gencat.cat:80/ca/',
+    'http://dogc.gencat.cat:0/ca/',
+    'https://dogc.gencat.cat:443/ca/',
+    '//dogc.gencat.cat/ca/',
+] as $blockedUrl) {
+    $blockedLink = PublicCddCmsLayout::sanitize(
+        '<a href="' . htmlspecialchars($blockedUrl, ENT_QUOTES, 'UTF-8') . '">Text</a>'
+    );
+    checkEditorial(!str_contains($blockedLink, 'href='), 'reject credentials, ports and protocol-relative URLs');
+}
+$legacy = PublicCddCmsLayout::sanitize(
+    '<center><font><u>Text subratllat</u><iframe src="https://evil.example/"></iframe></font></center>'
+);
+checkEditorial(str_contains($legacy, '<u>Text subratllat</u>'), 'nested inert wrappers retain safe formatting');
+checkEditorial(!str_contains($legacy, '<center') && !str_contains($legacy, '<font')
+    && !str_contains($legacy, '<iframe'), 'nested wrappers do not restore active content');
 echo "WEB profiles editorial links and full paragraphs PASS\n";

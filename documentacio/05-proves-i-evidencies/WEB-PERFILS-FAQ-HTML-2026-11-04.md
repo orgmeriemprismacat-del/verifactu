@@ -43,3 +43,10 @@ php web/tests/public_cdd_cms_structural_test.php
 - **DESPLEGAT:** no hi ha accés FTP en aquesta sessió.
 
 Publicar només `web/app/inc/PublicCddCmsLayout.php` a `/htdocs/app/inc/PublicCddCmsLayout.php` després d'integrar i validar; no pujar tests, SQL, `original/`, SIF ni altres carpetes.
+
+## Reconciliació 07/12/2026
+
+- Correcció necessària per a la WEB completa; no és una dependència del cobrament per sessió ni del SIF.
+- Reconciliada amb main sense substituir cap fitxer aliè a la PR. Es mantenen les comprovacions SQL només lectura i el desplegament FTP selectiu.
+- Reforç de la validació d’URL: es rebutgen també credencials buides i port zero; fixtures de credencials, ports, URL relatives a protocol i formatadors niats.
+- Validació estàtica de canvis; execució PHP amb ext-dom, MySQL i navegador encara pendent. No implica autorització de desplegament ni modificació de dades.

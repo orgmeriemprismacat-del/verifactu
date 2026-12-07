@@ -286,8 +286,8 @@ final class PublicCddCmsLayout
         if (str_starts_with($value, 'https://')
             && filter_var($value, FILTER_VALIDATE_URL) !== false) {
             $parts = parse_url($value);
-            if (is_array($parts) && empty($parts['user']) && empty($parts['pass'])
-                && empty($parts['port'])) {
+            if (is_array($parts) && !isset($parts['user']) && !isset($parts['pass'])
+                && !isset($parts['port'])) {
                 return $value;
             }
         }
