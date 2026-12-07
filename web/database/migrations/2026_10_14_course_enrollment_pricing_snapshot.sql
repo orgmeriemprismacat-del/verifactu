@@ -24,7 +24,11 @@ CREATE TABLE IF NOT EXISTS course_enrollment_pricing_snapshot (
     CHECK (DISCOUNT_MODE IN ('PERCENT', 'AMOUNT', 'FIXED'))
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- Read-only post-migration checks:
-SELECT TABLE_NAME, ENGINE FROM information_schema.TABLES
-WHERE TABLE_SCHEMA = DATABASE()
-AND TABLE_NAME IN ('inscripcions', 'promocions', 'course_enrollment_pricing_snapshot');
+-- Read-only post-migration checks. Unlike querying information_schema directly,
+-- SHOW TABLE STATUS works with the existing privileges for the WEB database.
+-- Verify the Engine column is InnoDB for all three tables before enabling one-use codes.
+SHOW TABLE STATUS WHERE Name IN (
+  'inscripcions',
+  'promocions',
+  'course_enrollment_pricing_snapshot'
+);
