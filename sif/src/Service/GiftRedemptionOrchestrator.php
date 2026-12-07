@@ -55,6 +55,16 @@ final class GiftRedemptionOrchestrator
             ]
         );
 
+        // SIF is authoritative. USAT is only a compatibility projection.
+        if ($sifDb->inTransaction()
+            || ($result['status'] ?? null) !== 'CONSUMED'
+            || (string) ($result['enrollment_id'] ?? '') !== (string) $enrollmentId
+            || (string) ($result['uuid_operation'] ?? '') !== (string) $stage['uuid_operation']
+            || (string) ($result['uuid_entitlement'] ?? '') !== (string) $stage['uuid_entitlement']
+            || trim((string) ($result['fund_movement_uuid'] ?? '')) === '') {
+            throw \Prisma\Sif\Exception\SifException::conflict('Gift consumption is not confirmed for this enrollment');
+        }
+
         $legacyReconciliation = $this->legacyReconciler->reconcile(
             $legacyDb,
             $giftCode,

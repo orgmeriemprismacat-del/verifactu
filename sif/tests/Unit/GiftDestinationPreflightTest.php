@@ -139,10 +139,11 @@ final class GiftDestinationPreflightTest
     public function testLegacyAcademicQueriesAndDirectActionsAreGuarded(): void
     {
         $root = dirname(__DIR__, 3);
-        foreach (['Intranet.php' => 45, 'IntranetProva.php' => 43] as $file => $count) {
+        foreach (['Intranet.php' => 46, 'IntranetProva.php' => 44] as $file => $count) {
             $code = file_get_contents($root . '/intranet/app/' . $file);
             Assert::same(true, is_string($code));
             Assert::same($count + 1, substr_count($code, "NOT LIKE '%CURS REGAL%'"));
+            Assert::same($count + 1, substr_count($code, ".TIPUS_INSC, '') <> 'R'"));
             Assert::same(12, substr_count($code, '$this->assertAcademicEnrollmentAvailable('));
             foreach (['pujar_AO', 'pujar_Inscripcions'] as $name) {
                 $start = strpos($code, 'public function ' . $name . '(');
