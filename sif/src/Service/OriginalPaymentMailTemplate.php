@@ -813,6 +813,49 @@ final class OriginalPaymentMailTemplate
         ],'', $extraHtml,implode("\n\n",$extra),$invoice,$invoice);
     }
 
+    /** Only selected operational text; never render a redeemable capability. */
+    public static function giftResguardField(mixed $value, mixed $giftCode): string
+    {
+        if (!is_string($value) && !is_int($value)) return '';
+        if (!is_string($giftCode) || trim($giftCode) === '') return '';
+        $text = trim((string) $value);
+        // Reject markup, URLs, token fragments and the actual gift credential,
+        // including HTML-entity or URL-encoded representations of it.
+        $decoded = html_entity_decode(rawurldecode($text), ENT_QUOTES | ENT_HTML5, 'UTF-8');
+        if (strlen($text) > 250 || preg_match('~[\x00-\x1F\x7F<>]|://|www\.|/regal/|/targetes-regal/|(?:^|[^A-Za-z0-9])(?:v2|giftconf2)\.~i', $decoded)
+            || stripos($decoded, trim($giftCode)) !== false
+            || stripos($text, trim($giftCode)) !== false) {
+            return '';
+        }
+        return $text;
+    }
+
+    /** Internal OK deliberately does not inherit the buyer's MIME or instructions. */
+    public static function giftResguard(
+        string $order, int $giftId, string $amount,
+        string $buyer = '', string $course = '', string $paidAt = '',
+        string $invoice = '', string $expiry = ''
+    ): array {
+        if (preg_match('/^[0-9]{4}[A-Za-z0-9]{0,8}$/D', $order) !== 1 || $giftId <= 0
+            || preg_match('/^(?:0|[1-9][0-9]{0,9})\.[0-9]{2}$/D', $amount) !== 1
+            || $amount === '0.00') {
+            throw new \RuntimeException('Invalid gift receipt presentation');
+        }
+        $intro = 'S’ha rebut correctament el pagament del val regal.';
+        $note = 'Resguard intern de gestió. La targeta regal i les credencials de bescanvi es lliuren exclusivament pel canal autoritzat del comprador.';
+        return self::build('Confirmació de pagament del val regal - ' . $order, 'Gestió',
+            self::esc($intro), $intro, [
+                'Comprador' => $buyer,
+                'Curs o val regal' => $course,
+                'Import' => self::displayMoney($amount) . ' €',
+                'Data i hora de compra' => $paidAt,
+                'N. de comanda' => $order,
+                'Identificador intern del regal' => (string) $giftId,
+                'Referència de factura' => $invoice,
+                'Data de caducitat' => $expiry,
+            ], '', '<p>' . self::esc($note) . '</p>', $note, '', '');
+    }
+
     /** REGAL KO uses the original wording, but no unsupported promise of a new charge. */
     public static function giftDenied(array $snapshot,string $order,string $amount,string $response,
         ?string $bankDateTime,?string $retryUrl,string $recipientRole='COMPRADOR'): array
@@ -837,8 +880,10 @@ final class OriginalPaymentMailTemplate
         if ($recipientRole==='RESGUARD') {
             $intro='S’ha registrat un intent de pagament TPV denegat del val regal.';
             $note='Aquest intent no és un cobrament confirmat i no ha generat cap factura. Consulta l’estat actual al SIF abans de fer cap gestió.';
-            return self::build('Pagament TPV denegat - Val regal - '.$order,'Gestió',self::esc($intro),$intro,[
-                'Curs o val regal'=>$title,'Import'=>self::displayMoney($amount).' €',
+            $giftCode = $snapshot['gift']['CODI'] ?? null;
+            return self::build('Error en el pagament del val regal - '.$order,'Gestió',self::esc($intro),$intro,[
+                'Comprador'=>self::giftResguardField($snapshot['gift']['NOMC']??null,$giftCode),
+                'Curs o val regal'=>self::giftResguardField($title,$giftCode),'Import'=>self::displayMoney($amount).' €',
                 'N. de comanda'=>$order,'Data i hora'=>$bankDateTime??'',
                 'Resultat'=>'Denegat '.$response,
             ],'', '<p>'.self::esc($note).'</p>',$note,'','');
