@@ -1153,7 +1153,7 @@ class RegalCurs{
       // Reconstruct the short notice from the saved order, not the current POST.
       $noticeId = (int) $idInserit;
       $stmtNotice = $connexio->prepare(
-         "SELECT NOMC, MAILC, NOM_CURS, IMPORT, DATA, DESTI, DEDICATORIA, ORIGEN, ESTIL, OBSERVACIONS
+         "SELECT NOMC, MAILC, NOM_CURS, IMPORT, DATA, DESTI, DEDICATORIA, ORIGEN, ESTIL, OBSERVACIONS, CODI
           FROM regal WHERE ID=?"
       );
       $stmtNotice->bind_param("i", $noticeId);
@@ -1165,7 +1165,7 @@ class RegalCurs{
       }
       $stmtNotice->bind_result(
          $noticeName, $noticeEmail, $noticeCourse, $noticeAmount, $noticeDate,
-         $noticeDestination, $noticeDedication, $noticeOrigin, $noticeStyle, $noticeComments
+         $noticeDestination, $noticeDedication, $noticeOrigin, $noticeStyle, $noticeComments, $noticeGiftCode
       );
       $noticeFound = $stmtNotice->fetch();
       $connexio->closeStmt();
@@ -1175,7 +1175,8 @@ class RegalCurs{
       $noticeEscape = static function($value): string {
          return htmlspecialchars((string) $value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
       };
-      $noticeSubject = 'Curs regal: REGAL-' . $noticeId;
+      // Restore the original internal short-notice subject (owner decision 2026-12-07).
+      $noticeSubject = 'Curs regal: ' . trim(str_replace(["\r", "\n"], ' ', (string) $noticeGiftCode));
       $noticeCommon = '<p><strong>Referència:</strong> REGAL-' . $noticeId . '</p>'
          . '<p><strong>Curs:</strong> ' . $noticeEscape($noticeCourse) . '</p>'
          . '<p><strong>Preu:</strong> ' . number_format((float) $noticeAmount, 2, ',', '.') . ' euros</p>'
