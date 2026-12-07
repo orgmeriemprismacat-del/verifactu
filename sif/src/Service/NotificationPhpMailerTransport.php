@@ -99,21 +99,25 @@ final class NotificationPhpMailerTransport implements NotificationMailTransportI
         $destination = ($this->config['env'] ?? '') === 'development'
             ? (string) $this->config['dev_test_recipient']
             : $recipient;
+        $isGiftArchive = static fn(string $address): bool => in_array(
+            strtolower(trim($address)), [PaymentResguardCopyPolicy::RECIPIENT, 'resguard.gestio@prisma.cat'], true
+        );
         $giftResguard = str_starts_with($messageKey, 'NOTIFY|' . GiftPaymentResguard::CODE . '|ORDER:');
         $giftCard = str_starts_with($messageKey, 'NOTIFY|GIFT_PAYMENT_CONFIRMED|ORDER:')
-            || str_starts_with($messageKey, 'UC017|GIFT_CARD_RESEND|');
+            || str_starts_with($messageKey, 'UC017|GIFT_CARD_RESEND|')
+            || str_starts_with($messageKey, 'NOTIFY|REDSYS_DENIED|' . RedsysDeniedPaymentNoticePolicy::GIFT_BUYER . '|ORDER:');
         if ($giftResguard && (!GiftPaymentResguard::smtpAllowed()
             || ($this->config['env'] ?? '') !== getenv('SIF_ENV')
             || !PaymentResguardCopyPolicy::matchesRecipient($recipient)
             || ($message['attachments'] ?? null) !== []
             || ($message['archive_payment_copy'] ?? null) !== false
             || (($this->config['env'] ?? '') === 'development'
-                && PaymentResguardCopyPolicy::matchesRecipient($destination)))) {
+                && $isGiftArchive($destination)))) {
             throw new \RuntimeException('Unsafe gift resguard envelope');
         }
         if ($giftCard && (($message['archive_payment_copy'] ?? false) !== false
-            || PaymentResguardCopyPolicy::matchesRecipient($recipient)
-            || PaymentResguardCopyPolicy::matchesRecipient($destination))) {
+            || $isGiftArchive($recipient)
+            || $isGiftArchive($destination))) {
             throw new \RuntimeException('Gift card cannot be delivered to payment archive');
         }
         $toName = (string)($message['to_name'] ?? '');
