@@ -148,6 +148,26 @@ final class RedsysGiftInvoiceServiceTest
         Assert::same([['REGAL-77']], $legacyDb->executedParams);
     }
 
+    public function testTypedBuyerWithoutIntentCannotBecomeFiscalRecipient(): void
+    {
+        $db = TestDatabase::fresh();
+        $notifications = new RedsysNotificationRepository();
+        $notifications->recordReceived(
+            $db, 'ORDERGIFT85', null, '120.00', '0000', true,
+            ['source' => 'gift-test'], 'VALIDATED'
+        );
+        $gift = $this->giftRow();
+        $gift['TIPUS_DOCUMENT_COMPRADOR'] = 'PASSAPORT';
+        $gift['PAIS_EMISSOR_DOCUMENT_COMPRADOR'] = 'FR';
+        $gift['NIFC'] = 'AB/123';
+        $legacy = new RedsysGiftLegacySpyPdo([$gift]);
+        Assert::throws(SifException::class, fn() => $this->service($notifications, $db)
+            ->issueByGiftIdFromValidatedNotification($db, $legacy, 'ORDERGIFT85', 77), 409);
+        foreach (['factura', 'payment_transaction', 'commercial_entitlement'] as $table) {
+            Assert::same(0, (int) $db->query('SELECT COUNT(*) FROM ' . $table)->fetchColumn());
+        }
+    }
+
     public function testRejectsNonValidatedNotificationBeforeLoadingLegacyGift(): void
     {
         $sifDb = TestDatabase::fresh();
@@ -301,6 +321,8 @@ final class RedsysGiftInvoiceServiceTest
             'CCURS' => 'COM',
             'NOMC' => 'Compradora Regal',
             'NIFC' => '55555555R',
+            'TIPUS_DOCUMENT_COMPRADOR' => null,
+            'PAIS_EMISSOR_DOCUMENT_COMPRADOR' => null,
             'MAILC' => 'compradora@example.test',
             'ADRECAC' => 'Carrer Regal 5',
             'POBLEC' => 'Barcelona',

@@ -104,6 +104,24 @@ final class LegacyGiftInvoicePayloadBuilderTest
         Assert::same('55555555R', $builder->build($this->giftSnapshot())['billing']['nif']);
     }
 
+    public function testTypedOrPartialBuyerDoesNotAuthorizeFiscalFallback(): void
+    {
+        $builder = new LegacyGiftInvoicePayloadBuilder();
+        foreach ([
+            ['TIPUS_DOCUMENT_COMPRADOR' => 'DNI', 'PAIS_EMISSOR_DOCUMENT_COMPRADOR' => 'ES'],
+            ['TIPUS_DOCUMENT_COMPRADOR' => 'PASSAPORT', 'PAIS_EMISSOR_DOCUMENT_COMPRADOR' => 'FR'],
+            ['TIPUS_DOCUMENT_COMPRADOR' => null, 'PAIS_EMISSOR_DOCUMENT_COMPRADOR' => 'FR'],
+        ] as $classification) {
+            $snapshot = $this->giftSnapshot();
+            $snapshot['gift'] = array_replace($snapshot['gift'], $classification);
+            Assert::throws(SifException::class, fn() => $builder->build($snapshot), 409);
+        }
+        $snapshot = $this->giftSnapshot();
+        $snapshot['gift']['TIPUS_DOCUMENT_COMPRADOR'] = null;
+        $snapshot['gift']['PAIS_EMISSOR_DOCUMENT_COMPRADOR'] = null;
+        Assert::same($builder->build($this->giftSnapshot()), $builder->build($snapshot));
+    }
+
     public function testCarriesGiftCommercialOperationAndLineReferences(): void
     {
         $snapshot = $this->giftSnapshot();

@@ -36,6 +36,21 @@ final class LegacyGiftSnapshotRepositoryTest
         Assert::stringContainsString('WHERE CODI = ?', $db->preparedSql[0]);
     }
 
+    public function testFiscalReviewReadsBuyerClassificationWithoutChangingDefaultSnapshot(): void
+    {
+        $gift = $this->giftRow();
+        $typed = $gift + ['TIPUS_DOCUMENT_COMPRADOR' => 'PASSAPORT', 'PAIS_EMISSOR_DOCUMENT_COMPRADOR' => 'FR'];
+        $db = new LegacyGiftSpyPdo([$gift, $typed, $gift]);
+        $repo = new LegacyGiftSnapshotRepository();
+        $normal = $repo->loadById($db, 77);
+        Assert::same(false, array_key_exists('TIPUS_DOCUMENT_COMPRADOR', $normal['gift']));
+        Assert::same(false, str_contains($db->preparedSql[0], 'TIPUS_DOCUMENT_COMPRADOR'));
+        $review = $repo->loadById($db, 77, true);
+        Assert::same('PASSAPORT', $review['gift']['TIPUS_DOCUMENT_COMPRADOR']);
+        Assert::stringContainsString('TIPUS_DOCUMENT_COMPRADOR, PAIS_EMISSOR_DOCUMENT_COMPRADOR', $db->preparedSql[1]);
+        Assert::throws(SifException::class, fn() => $repo->loadById($db, 77, true), 503);
+    }
+
     public function testRejectsInvalidIdBeforeQueryingLegacy(): void
     {
         $db = new LegacyGiftSpyPdo([]);
