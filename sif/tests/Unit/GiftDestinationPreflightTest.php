@@ -93,6 +93,18 @@ final class GiftDestinationPreflightTest
         }, 409);
     }
 
+    public function testTypedGiftDoesNotDependOnObservations(): void
+    {
+        [$resolver, $sif, $legacy] = $this->fixture('TARGET', 30, true);
+        $legacy->enrollment['TIPUS_INSC'] = 'R';
+        $legacy->enrollment['OBSERVACIONS'] = '';
+        Assert::same('ACTIVE', $resolver->resolve($sif, $legacy, 501, 'test-code')['entitlement']['status']);
+        $legacy->enrollment['TIPUS_INSC'] = 'I';
+        Assert::throws(SifException::class, static function () use ($resolver, $sif, $legacy): void {
+            $resolver->resolve($sif, $legacy, 501, 'test-code');
+        }, 409);
+    }
+
     public function testAmbiguousUnusedGiftCannotSelectAnEnrollment(): void
     {
         [$resolver, $sif, $legacy] = $this->fixture('TARGET', 30, true);
@@ -183,7 +195,7 @@ final class GiftDestinationPreflightTest
         $legacy->gift = ['ID' => 77, 'CODI' => 'test-code', 'IMPORT' => '120.00', 'USAT' => 0, 'CCURS' => $purchased, 'FACT_REL' => 987];
         $legacy->enrollment = ['ID' => 501, 'CURS' => 'TARGET', 'ANY' => 2027, 'MES' => '01',
             'DNI' => '12345678Z', 'A_PAGAR' => '0.00', 'FACTURA_RELACIONADA' => 987,
-            'pag_observacions' => 'test-code', 'OBSERVACIONS' => 'CURS REGAL'];
+            'pag_observacions' => 'test-code', 'OBSERVACIONS' => 'CURS REGAL', 'TIPUS_INSC' => 'I'];
         $legacy->hours = $hours;
         $legacy->open = $open;
         return [new GiftRedemptionTrustedContextResolver(new CommercialEntitlementRepository(new UuidGenerator())), $sif, $legacy];

@@ -42,7 +42,7 @@ final class PrismaStudentDiscountPolicy
             $reason = null;
             if ($amountDue > 0.0 && $amountPaid > 0.0) {
                 $reason = 'POSITIVE_PAYMENT';
-            } elseif ($amountDue === 0.0 && str_contains($observations, 'CURS REGAL')) {
+            } elseif ($amountDue === 0.0 && ((string) ($row['TIPUS_INSC'] ?? '') === 'R' || str_contains($observations, 'CURS REGAL'))) {
                 $reason = 'GIFT_COURSE';
             } elseif ($generated) {
                 $reason = 'GENERATED';

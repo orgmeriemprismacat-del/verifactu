@@ -46,7 +46,7 @@ final class GiftRedemptionTrustedContextResolver
         $enrollment = $this->one(
             $legacyDb,
             'SELECT ID, ANY, MES, CURS, DNI, A_PAGAR, FACTURA_RELACIONADA,
-                    pag_observacions, OBSERVACIONS
+                    pag_observacions, OBSERVACIONS, TIPUS_INSC
              FROM inscripcions WHERE ID = ?',
             [$enrollmentId]
         );
@@ -414,7 +414,8 @@ final class GiftRedemptionTrustedContextResolver
             || trim((string) ($enrollment['pag_observacions'] ?? '')) !== $giftCode
             || (string) ($enrollment['FACTURA_RELACIONADA'] ?? '')
                 !== (string) ($gift['FACT_REL'] ?? '')
-            || stripos((string) ($enrollment['OBSERVACIONS'] ?? ''), 'CURS REGAL') === false
+            || ((string) ($enrollment['TIPUS_INSC'] ?? '') !== 'R'
+                && stripos((string) ($enrollment['OBSERVACIONS'] ?? ''), 'CURS REGAL') === false)
         ) {
             throw SifException::conflict(
                 'Committed enrollment does not satisfy the gift redemption contract'

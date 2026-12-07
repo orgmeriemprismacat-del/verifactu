@@ -123,7 +123,7 @@ final class GiftRedemptionConfirmationRecoveryReader
                     i.A_PAGAR, i.pag_observacions, i.OBSERVACIONS,
                     CASE WHEN i.TIPUS_INSC IN ('I','R') AND i.A_PAGAR = 0
                         AND BINARY i.pag_observacions = BINARY r.CODI
-                        AND i.OBSERVACIONS LIKE '%CURS REGAL%'
+                        AND (i.TIPUS_INSC = 'R' OR i.OBSERVACIONS LIKE '%CURS REGAL%')
                     THEN 1 ELSE 0 END AS ELIGIBLE
                FROM regal r
                INNER JOIN inscripcions i ON i.ID = r.USAT
