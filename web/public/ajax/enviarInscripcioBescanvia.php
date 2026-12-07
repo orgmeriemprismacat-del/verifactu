@@ -18,6 +18,7 @@ include PrismaWebLayout::path('MailSMTPComvive.php');
 include PrismaWebLayout::path('inc/SifGiftRedemptionClient.php');
 require_once PrismaWebLayout::path('inc/GiftRedemptionConfirmationToken.php');
 require_once PrismaWebLayout::path('inc/Uc087EnrollmentDocumentInput.php');
+require_once PrismaWebLayout::path('inc/Uc087LegacyStudentAccount.php');
 require_once PrismaWebLayout::path('inc/Uc107MysqliEnrollmentMutexStore.php');
 require_once PrismaWebLayout::path('inc/Uc107EnrollmentWriteScope.php');
 header('Cache-Control: no-store, private');
@@ -444,10 +445,7 @@ try {
 	else if ($mailing=='Yes') $mailingBD = '1';
 	else $mailingBD = '0';
 
-	$usuariBD = '';
-	$clean = preg_replace('~[^0-9]+~', '', $documentacioBD);
-	preg_match_all('!\d+!', $clean, $numero);
-	$usuariBD = implode(' ', $numero[0]);
+	// USUARI is resolved only from the locked replay or the new-enrollment guard.
 
 	$currentDate = 'CURRENT_DATE';
 	$perenne = 'X';
@@ -565,12 +563,12 @@ try {
 			// content for the same committed enrollment. No mutation here.
 			$stmt = $connexio->prepare("SELECT ANY, MES, NOM, COGNOMS, CORREU, ADRECA, Codi_Postal,
 				POBLACIO, PERFIL, TITULACIO, TELEFON, COMENTARIS, INSC_MAILING, PAIS_DOMICILI,
-				DATE_FORMAT(DATA_INSC, '%d-%m-%Y %H:%i'), TIPUS_DOCUMENT, PAIS_EMISSOR_DOCUMENT FROM inscripcions WHERE ID=? FOR UPDATE");
+				DATE_FORMAT(DATA_INSC, '%d-%m-%Y %H:%i'), TIPUS_DOCUMENT, PAIS_EMISSOR_DOCUMENT, USUARI FROM inscripcions WHERE ID=? FOR UPDATE");
 			$stmt->bind_param("i", $idInserit);
 			$stmt->execute();
 			$stmt->bind_result($storedAny, $storedMes, $storedNom, $storedCog, $storedEmail,
 				$storedAdreca, $storedCp, $storedPoble, $storedPerfil, $storedTitulacio,
-				$storedTelf, $storedComentaris, $storedMailing, $storedCountry, $storedDate, $storedDocumentType, $storedDocumentIssuer);
+				$storedTelf, $storedComentaris, $storedMailing, $storedCountry, $storedDate, $storedDocumentType, $storedDocumentIssuer, $storedUsuari);
 			$storedFound = $stmt->fetch();
 			$connexio->closeStmt();
 			$normalizeMailFields = static fn(array $values): array => array_map(
@@ -593,6 +591,7 @@ try {
 			$cog = (string) $storedCog;
 			$nomCognoms = trim($nom.' '.$cog);
 			$documentacio = (string) $candidateDni;
+			$usuariBD = (string) $storedUsuari;
 			$email = (string) $storedEmail;
 			$telf = (string) $storedTelf;
 			$adreca = (string) $storedAdreca;
@@ -611,6 +610,8 @@ try {
 			if ($countryBD === null) throw new Exception('Cal indicar el país de domicili', 422);
 			// Legacy input is admitted only by the proven existing-candidate replay above.
             Uc087EnrollmentDocumentInput::requireTypedForNewEnrollment($giftDocument);
+            Uc087LegacyStudentAccount::assertStorageReady($connexio->connexio);
+            $usuariBD = Uc087LegacyStudentAccount::fromDocument($giftDocument['number']);
             // Validate the exact destination at SIF before reserving IDPAG or inserting.
 			if (preg_replace('/[^A-Z0-9]/', '', strtoupper(trim((string) $documentacioBD))) === '') {
 				throw new Exception('Document d’identitat invàlid', 409);
@@ -651,7 +652,7 @@ try {
 					 A_PAGAR, FACTURA_RELACIONADA,pag_observacions, USUARI, PERENNE, CONEGUT, PAIS_DOMICILI)
 					 VALUES (?,?,?,CURRENT_TIME,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)";
 			$stmt=$connexio->prepare($insertBD);
-			$stmt->bind_param("dsssssssssssssdsssdddsdsss",
+			$stmt->bind_param("dsssssssssssssdsssdddsssss",
 				$any, $edicioBD, $codiCursBD, $nomBD, $cogBD, $emailBD, $documentacioBD,
                 $studentDocumentType, $studentDocumentIssuer,
 				$adrecaBD, $codiPostalBD, $poblacioBD,	$perfilsBD, $titulacionsBD, $telfBD,
@@ -946,7 +947,7 @@ try {
 
 			$insertMailing = "INSERT INTO mailing (mail, nom, usuari) VALUES (?, ?, ?)";
 			$stmt=$connexio->prepare($insertMailing);
-			$stmt->bind_param("ssd", $emailBD, $nomBD, $usuariBD);
+			$stmt->bind_param("sss", $emailBD, $nomBD, $usuariBD);
 			$stmt->execute();
 			
 		}
@@ -1054,6 +1055,24 @@ try {
 	$connexio->desconectarBD();
 }
 catch(Throwable $e) {
+    if ($e instanceof Uc087LegacyStudentAccountStorageException) {
+        try { $connexio->desconectarBD(); }
+        catch (Throwable $closeFailure) { error_log('UC087_ACCOUNT_CONNECTION_CLOSE_FAILED'); }
+        error_log('UC087_LEGACY_STUDENT_ACCOUNT_STORAGE_REFUSED ' . get_class($e));
+        http_response_code(503);
+        echo 'Error: temporalment no es pot preparar la inscripció. Torna-ho a provar més tard.';
+        return;
+    }
+    if ($e instanceof InvalidArgumentException && $e->getCode() === 422
+        && $e->getMessage() === 'UC087_LEGACY_STUDENT_ACCOUNT_OUT_OF_RANGE') {
+        try { $connexio->desconectarBD(); }
+        catch (Throwable $closeFailure) { error_log('UC087_ACCOUNT_CONNECTION_CLOSE_FAILED'); }
+        http_response_code(422);
+        header('Content-Type: text/plain; charset=UTF-8');
+        header('X-Prisma-Error-Code: UC087_LEGACY_STUDENT_ACCOUNT_OUT_OF_RANGE');
+        echo 'Error: el format del document és vàlid, però supera la capacitat numèrica del sistema actual. No s’ha creat cap nova inscripció. Contacta amb PrisMa per resoldre la incidència.';
+        return;
+    }
     if ($e instanceof InvalidArgumentException && $e->getCode() === 422) {
         http_response_code(422);
         echo 'Error: selecciona el tipus i el país emissor del document abans de crear una nova inscripció.';
