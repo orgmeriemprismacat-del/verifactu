@@ -537,7 +537,7 @@ require_once (is_file(__DIR__ . '/../app/PrismaWebLayout.php') ? __DIR__ . '/../
 
 			$subject = "Error en el pagament del val regal ".$codiRegal;
 			$paymentOptions = (static function (): string {
-				$giftByArrangement = true;
+				$giftPaymentOptions = true;
 				$giftCardAvailable = true;
 				$missatge = '';
 				require PrismaWebLayout::path('templates/dades/pagaments/missatgeTextManeresPagar2.php');
@@ -547,6 +547,7 @@ require_once (is_file(__DIR__ . '/../app/PrismaWebLayout.php') ? __DIR__ . '/../
 				'[URL_PAGAMENT]' => htmlspecialchars(PrismaPayUrls::url('/regal/pagament/').$hashIdPag, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'),
 				'[TYPE]' => 'val regal',
 				'[TITOL]' => htmlspecialchars((string) $nomCurs, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'),
+				'[CODI]' => htmlspecialchars((string) $codiRegal, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'),
 			]);
 
 			$missatge = "<p>Benvolgut/da ".htmlspecialchars((string) $nomC, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8').",</p>
