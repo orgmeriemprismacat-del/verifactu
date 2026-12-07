@@ -911,7 +911,7 @@
     },
     {
       "path": "ajax/enviarInscripcioBescanvia.php",
-      "sha256": "3161388850946b60f40d8379ae14a350b12218915d080ea7da8d6c4b8ca08eb3"
+      "sha256": "3b7f88d25093f70f2cb86a61dcae93e54c00b9f2211d3513c11740d60086d767"
     },
     {
       "path": "ajax/enviarInscripcioRegal.php",
@@ -3303,7 +3303,7 @@
     },
     {
       "path": "templates/dades/dadesNecesariesInscripcio.php",
-      "sha256": "f49124b28606ee6e42e9da922398c580995a0afd96e612e26ae29cf6089b900f"
+      "sha256": "8ead399af08f58a3c9c0523628d3cceb069ac92e0d2481758dd6c1e8559193cd"
     },
     {
       "path": "templates/dades/dadesNecesariesPack.php",
