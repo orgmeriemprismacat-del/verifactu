@@ -69,6 +69,25 @@ final class NotificationPhpMailerTransport implements NotificationMailTransportI
         return $banner . $html;
     }
 
+    /** Fail closed for the independent REGAL KO archive before SMTP delivery. */
+    public static function assertDeniedGiftResguardEnvelope(array $message, string $environment, string $destination): void
+    {
+        $recipient = (string) ($message['to'] ?? '');
+        if (!RedsysDeniedPaymentNoticePolicy::giftEnabled()
+            || $environment !== getenv('SIF_ENV')
+            || !PaymentResguardCopyPolicy::matchesRecipient($recipient)
+            || ($message['attachments'] ?? null) !== []
+            || ($message['archive_payment_copy'] ?? null) !== false
+            || ($environment === 'development'
+                && in_array(strtolower(trim($destination)), [
+                    PaymentResguardCopyPolicy::RECIPIENT, 'resguard.gestio@prisma.cat'
+                ], true))
+            || ($environment !== 'development'
+                && !PaymentResguardCopyPolicy::matchesRecipient($destination))) {
+            throw new \RuntimeException('Unsafe denied gift resguard envelope');
+        }
+    }
+
     public function send(array $message, string $messageKey): string
     {
         $recipient = (string) ($message['to'] ?? '');
@@ -103,6 +122,9 @@ final class NotificationPhpMailerTransport implements NotificationMailTransportI
             strtolower(trim($address)), [PaymentResguardCopyPolicy::RECIPIENT, 'resguard.gestio@prisma.cat'], true
         );
         $giftResguard = str_starts_with($messageKey, 'NOTIFY|' . GiftPaymentResguard::CODE . '|ORDER:');
+        if (str_starts_with($messageKey, 'NOTIFY|REDSYS_DENIED|' . RedsysDeniedPaymentNoticePolicy::GIFT_RESGUARD . '|ORDER:')) {
+            self::assertDeniedGiftResguardEnvelope($message, (string) ($this->config['env'] ?? ''), $destination);
+        }
         $giftCard = str_starts_with($messageKey, 'NOTIFY|GIFT_PAYMENT_CONFIRMED|ORDER:')
             || str_starts_with($messageKey, 'UC017|GIFT_CARD_RESEND|')
             || str_starts_with($messageKey, 'NOTIFY|REDSYS_DENIED|' . RedsysDeniedPaymentNoticePolicy::GIFT_BUYER . '|ORDER:');

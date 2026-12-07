@@ -5,6 +5,7 @@ require __DIR__.'/bootstrap.php';
 use Prisma\Sif\Service\RedsysDeniedPaymentNoticePolicy as Policy;
 use Prisma\Sif\Service\RedsysDeniedPaymentNoticePlanner as Planner;
 use Prisma\Sif\Service\OriginalPaymentMailTemplate as Template;
+use Prisma\Sif\Service\NotificationPhpMailerTransport as Transport;
 
 function checkGiftDenied(bool $ok,string $label): void {
     if (!$ok) throw new RuntimeException($label);
@@ -25,6 +26,25 @@ try {
         checkGiftDenied(!Policy::giftEnabled(),$k.' disabled');
         putenv($k.'='.$env[$k]);
     }
+    // Pure transport guard: no PHPMailer instance, DB or SMTP connection.
+    $archive = ['to'=>'resguard.gestio@formacio.prisma.cat','attachments'=>[],'archive_payment_copy'=>false];
+    Transport::assertDeniedGiftResguardEnvelope($archive,'development','qa@example.test');
+    checkGiftDenied(true,'KO archive accepts isolated DEV envelope');
+    foreach (['resguard.gestio@formacio.prisma.cat',' RESGUARD.GESTIO@PRISMA.CAT '] as $alias) {
+        rejectGiftDenied(fn()=>Transport::assertDeniedGiftResguardEnvelope($archive,'development',$alias),'KO archive rejects actual archive as DEV destination');
+    }
+    foreach (['to'=>'other@example.test','attachments'=>[['name'=>'targeta.pdf']],'archive_payment_copy'=>true] as $field=>$value) {
+        rejectGiftDenied(fn()=>Transport::assertDeniedGiftResguardEnvelope(array_replace($archive,[$field=>$value]),'development','qa@example.test'),'KO archive rejects unsafe '.$field);
+    }
+    rejectGiftDenied(fn()=>Transport::assertDeniedGiftResguardEnvelope($archive,'preproduction',$archive['to']),'KO archive rejects environment mismatch');
+    putenv('SIF_GIFT_DENIED_NOTICE_ENABLED=0');
+    rejectGiftDenied(fn()=>Transport::assertDeniedGiftResguardEnvelope($archive,'development','qa@example.test'),'KO archive rejects disabled policy');
+    putenv('SIF_GIFT_DENIED_NOTICE_ENABLED=1');
+    putenv('SIF_ENV=preproduction');
+    Transport::assertDeniedGiftResguardEnvelope($archive,'preproduction',$archive['to']);
+    checkGiftDenied(true,'KO archive retains existing PRE policy and exact destination');
+    rejectGiftDenied(fn()=>Transport::assertDeniedGiftResguardEnvelope($archive,'preproduction','other@example.test'),'KO archive rejects unrelated PRE destination');
+    putenv('SIF_ENV=development');
     $snapshot=['gift'=>['ID'=>42,'MAILC'=>' Buyer@example.test ','NOMC'=>'Nom <prova>',
         'NOM_CURS'=>'Curs <script>','IMPORT'=>'120.00','CODI'=>'ABCDEFGH23']];
     $row=['SOURCE_TYPE'=>'REGAL','SOURCE_ID'=>'42','IDPAG'=>null,'DS_ORDER'=>'1234GIFT',
