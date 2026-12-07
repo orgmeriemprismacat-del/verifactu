@@ -65,14 +65,14 @@ require_once (is_file(__DIR__ . '/../app/PrismaWebLayout.php') ? __DIR__ . '/../
 	$archiveBody = static function (bool $ok, array $details): string {
 		$body = '<p>Benvolgut/da Gestió,</p><p>' . ($ok
 			? 'Hem rebut correctament el pagament del val regal.'
-			: 'El pagament del val regal no s’ha confirmat. Consulta l’estat actual abans de fer cap gestió.')
+			: 'El pagament amb targeta de crèdit del val regal no s’ha completat amb èxit.')
 			. '</p><div style="background:#e8ecf5;border:1px solid #D7DEEE;padding:5px 25px;">';
 		foreach ($details as $label => $value) {
 			if ($value === '') continue;
 			$body .= '<p><strong>' . htmlspecialchars($label, ENT_QUOTES, 'UTF-8') . ':</strong> '
 				. htmlspecialchars((string) $value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . '</p>';
 		}
-		return $body . '</div><p>Resguard intern de gestió. Salutacions ben cordials,</p>';
+		return $body . '</div><p>Salutacions ben cordials,</p>';
 	};
 	$sendArchive = static function ($username, $password, $nameUser, $subject, $body)
 		use ($archiveAddress, $isArchive): void {
@@ -545,8 +545,10 @@ require_once (is_file(__DIR__ . '/../app/PrismaWebLayout.php') ? __DIR__ . '/../
 			<p>
 				Pots <a title='Efectuar pagament amb targeta'
 					href='".PrismaPayUrls::url('/regal/pagament/').$hashIdPag."'
-				>tornar a intentar-ho</a> o bé fer-lo amb transferència bancària;
-				quan el rebem correctament, en un màxim de dos dies laborables t'enviarem
+				>tornar a la pàgina de pagament</a> i intentar-ho de nou.
+			</p>
+			<p>Si prefereixes fer el pagament amb transferència bancària, posa’t en contacte amb nosaltres per acordar-la.
+				Quan rebem correctament el pagament, en un màxim de dos dies laborables t'enviarem
 				un correu electrònic de confirmació del moviment bancari.
 			</p>
 			<p>Recorda que per realitzar el pagament cal que des de la teva entitat
