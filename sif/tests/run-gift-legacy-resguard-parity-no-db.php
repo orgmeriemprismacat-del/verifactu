@@ -33,7 +33,7 @@ if (substr_count($web, '$sendArchive($username, $password, $nameUser,') !== 2
 if (str_contains($web, 'Consulta l’estat actual abans de fer cap gestió')
     || str_contains($web, 'Resguard intern de gestió')
     || !str_contains($web, 'dos dies laborables')
-    || !str_contains($web, '$giftByArrangement = true;')) {
+    || !str_contains($web, '$giftPaymentOptions = true;')) {
     throw new RuntimeException('Legacy mail wording regression');
 }
 $templatePath = '/templates/dades/pagaments/missatgeTextManeresPagar2.php';
