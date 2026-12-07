@@ -11,7 +11,7 @@ const js = read('public/js1619773569/prisma-resum.js');
 const catalog = read('app/inc/PublicCatalogReadOnlyPage.php');
 const summary = read('app/inc/PublicPrismaSummary.php');
 new Function(js);
-assert(catalog.includes('prisma-resum.js?ver=4'), 'CDD script version invalidated');
+assert(catalog.includes('prisma-resum.js?ver=6'), 'CDD script version invalidated');
 assert(catalog.includes('aria-haspopup="dialog"'), 'enhanced trigger announces dialog');
 assert(catalog.includes('cdd-tastet-trigger') && catalog.includes('$href'),
     'safe course link retained without JavaScript');

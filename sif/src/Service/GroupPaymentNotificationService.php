@@ -61,7 +61,13 @@ final class GroupPaymentNotificationService
         }
 
         $message = self::buildMessage($dsOrder, $snapshot, $settled, $payment, $invoices);
-        return $this->outbox->enqueue($db, $message);
+        $buyerNotice = $this->outbox->enqueue(
+            $db, OriginalPaymentMailSnapshot::preserveLegacyPayload($db, $this->outbox, $message)
+        );
+        (new ConfirmedPaymentExtraMail())->enqueueSafely(
+            $db, 'GRUP', $dsOrder, $snapshot, $settled, false
+        );
+        return $buyerNotice;
     }
 
     /**
@@ -131,6 +137,9 @@ final class GroupPaymentNotificationService
         usort($rows, static fn (array $a, array $b): int =>
             strcmp($a['uuid_factura'], $b['uuid_factura']));
 
+        // The original group receipt names the course and its dates. Freeze
+        // only a course shared by the entire signed participant scope.
+        $mailDetails = OriginalPaymentMailSnapshot::group($snapshot['items'] ?? []);
         return [
             'idempotency_key' => 'NOTIFY|GROUP_RECEIPT_CONFIRMED|ORDER:' . $dsOrder,
             'template_code' => 'GROUP_RECEIPT_CONFIRMED',
@@ -151,6 +160,7 @@ final class GroupPaymentNotificationService
                 'uuid_payment' => $uuidPayment,
                 'invoice_allocations' => $rows,
                 'recipient_resolution' => 'LEGACY_RESP_GRUPS_IDPAG_EMAIL_HASH',
+                ...($mailDetails !== [] ? ['mail_details' => $mailDetails] : []),
             ],
         ];
     }

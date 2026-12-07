@@ -1,0 +1,256 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Prisma\Sif\Service;
+
+use Prisma\Sif\Exception\SifException;
+
+/**
+ * Conclude one previous CURS TPV attempt only when the bank proves a FINAL,
+ * SIGNED refusal and there is NO collected money, invoice or queued receipt.
+ *
+ * Called solely while createCheckoutUsingContext holds the original named
+ * enrollment lock. Reuses the callback's order advisory lock and the current
+ * UC112 verified-retirement ledger; no new table, invoice or CHARGE.
+ */
+final class SignedDeniedCourseIntentRetirement
+{
+    public function reconcile(\PDO $db, int $idpag, int $inscriptionId): bool
+    {
+        if (!in_array(getenv('SIF_ENV'), ['development', 'preproduction'], true)
+            || $db->inTransaction() || $idpag <= 0 || $inscriptionId <= 0) {
+            return false; // No new production or arbitrary internal mutation.
+        }
+
+        // Never authorize a bank-state mutation against production data
+        // merely because an environment variable says development.
+        $schema = $db->query('SELECT DATABASE()');
+        if (!$schema instanceof \PDOStatement || $schema->fetchColumn() !== (getenv('SIF_ENV') === 'preproduction' ? 'sif_pre' : 'sif_dev')) {
+            throw SifException::forbidden('Signed refusal recovery requires sif_dev');
+        }
+
+        // The caller has already acquired this course-level advisory lock.
+        // A direct use outside that serialized PAY checkout is forbidden.
+        $name = 'sif:uc014:course:' . $inscriptionId;
+        $lock = $db->prepare('SELECT IS_USED_LOCK(?), CONNECTION_ID()');
+        if (!$lock instanceof \PDOStatement || !$lock->execute([$name])) {
+            throw SifException::unavailable('Course denial owner lock lookup unavailable');
+        }
+        $owner = $lock->fetch(\PDO::FETCH_NUM);
+        if (!is_array($owner) || (string) ($owner[0] ?? '') !== (string) ($owner[1] ?? '')
+            || (int) ($owner[1] ?? 0) < 1) {
+            throw SifException::conflict('Course signed denial retirement requires source lock');
+        }
+
+        // Discovery cannot authorize writes by itself; reread everything
+        // under both bank-order lock and InnoDB row locks below.
+        $find = $db->prepare(
+            "SELECT i.UUID_INTENT, i.DS_ORDER
+             FROM redsys_payment_intent i
+             JOIN commercial_operation o ON o.UUID_INTENT = i.UUID_INTENT
+             JOIN redsys_notifications n
+               ON n.DS_ORDER = i.DS_ORDER AND BINARY n.DS_ORDER = BINARY i.DS_ORDER
+             WHERE i.SOURCE_TYPE = 'CURS' AND i.SOURCE_ID = ?
+               AND i.IDPAG = ? AND i.STATUS = 'PENDING'
+               AND n.STATUS = 'ERROR'
+               AND o.STATUS = 'INTENT_CREATED'
+             ORDER BY i.DS_ORDER LIMIT 2"
+        );
+        if (!$find instanceof \PDOStatement
+            || !$find->execute([(string) $inscriptionId, $idpag])) {
+            throw SifException::unavailable('Terminal refused course intent discovery unavailable');
+        }
+        $candidates = $find->fetchAll(\PDO::FETCH_ASSOC);
+        if (!is_array($candidates)) {
+            throw SifException::unavailable('Refused course intent candidate read unavailable');
+        }
+        if ($candidates === []) return false;
+        if (count($candidates) !== 1) {
+            throw SifException::conflict('Multiple declined bank intents require operator reconciliation');
+        }
+        $candidate = $candidates[0];
+        $order = $candidate['DS_ORDER'] ?? null;
+        $uuid = $candidate['UUID_INTENT'] ?? null;
+        if (!is_string($order)
+            || preg_match('/^[0-9]{4}[A-Za-z0-9]{0,8}$/D', $order) !== 1
+            || !is_string($uuid) || trim($uuid) === '') {
+            throw SifException::conflict('Refused course bank order identity invalid');
+        }
+
+        $orderLock = RedsysOrderCriticalSection::acquire($db, $order);
+        try {
+            if (!$db->beginTransaction()) {
+                throw SifException::unavailable('Refused course reconciliation transaction unavailable');
+            }
+            try {
+                // Same lock order as approved verified retirement: enrollment
+                // coordination row, intent, operation, signed bank evidence.
+                $coord = $db->prepare(
+                    "SELECT SOURCE_ID FROM enrollment_payment_flow_lock
+                     WHERE SOURCE_TYPE = 'INSCRIPCIO' AND SOURCE_ID = ? FOR UPDATE"
+                );
+                if (!$coord instanceof \PDOStatement || !$coord->execute([$inscriptionId])
+                    || $coord->fetchColumn() === false) {
+                    throw SifException::conflict('Course payment coordination record missing');
+                }
+                $stmt = $db->prepare(
+                    'SELECT * FROM redsys_payment_intent
+                     WHERE UUID_INTENT = ? FOR UPDATE'
+                );
+                if (!$stmt instanceof \PDOStatement || !$stmt->execute([$uuid])) {
+                    throw SifException::unavailable('Original refused bank intent lock unavailable');
+                }
+                $intent = $stmt->fetch(\PDO::FETCH_ASSOC);
+                if (!is_array($intent)
+                    || (string) ($intent['UUID_INTENT'] ?? '') !== $uuid
+                    || ($intent['DS_ORDER'] ?? null) !== $order
+                    || (string) ($intent['SOURCE_ID'] ?? '') !== (string) $inscriptionId
+                    || (string) ($intent['IDPAG'] ?? '') !== (string) $idpag
+                    || ($intent['SOURCE_TYPE'] ?? null) !== 'CURS'
+                    || ($intent['STATUS'] ?? null) !== 'PENDING') {
+                    throw SifException::conflict('Previous refused bank intent changed');
+                }
+                $snapshot = json_decode((string) ($intent['SNAPSHOT_JSON'] ?? ''), true);
+                $operationId = is_array($snapshot)
+                    ? ($snapshot['operation']['uuid'] ?? null) : null;
+                if (!is_string($operationId)
+                    || preg_match('/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/Di', $operationId) !== 1
+                    || (string) ($snapshot['inscription']['ID'] ?? '') !== (string) $inscriptionId
+                    || (string) ($snapshot['payment']['idpag'] ?? '') !== (string) $idpag) {
+                    throw SifException::conflict('Frozen refused course payment source inconsistent');
+                }
+                $stmt = $db->prepare(
+                    'SELECT * FROM commercial_operation
+                     WHERE UUID_OPERATION = ? FOR UPDATE'
+                );
+                if (!$stmt instanceof \PDOStatement || !$stmt->execute([$operationId])) {
+                    throw SifException::unavailable('Refused commercial operation lock unavailable');
+                }
+                $operation = $stmt->fetch(\PDO::FETCH_ASSOC);
+                if (!is_array($operation)
+                    || ($operation['UUID_INTENT'] ?? null) !== $uuid
+                    || ($operation['STATUS'] ?? null) !== 'INTENT_CREATED'
+                    || ($operation['SOURCE_TYPE'] ?? null) !== 'CURS_PAYMENT'
+                    || ($operation['PRODUCT_TYPE'] ?? null) !== 'CURS'
+                    || ($operation['CLASSIFICATION'] ?? null) !== 'BILLABLE'
+                    || ($operation['CURRENCY'] ?? null) !== 'EUR'
+                    || (string) ($operation['PRODUCT_CODE'] ?? '')
+                        !== (string) ($snapshot['inscription']['CURS'] ?? '')
+                    || CourseLegacyNoticePolicy::cents($operation['NET_AMOUNT'] ?? null)
+                        !== CourseLegacyNoticePolicy::cents($intent['EXPECTED_AMOUNT'] ?? null)
+                    || (string) ($operation['SOURCE_ID'] ?? '') !==
+                        substr((string) ($operation['IDEMPOTENCY_KEY'] ?? ''), strlen('UC014|CURS_PAYMENT|'))
+                    || ($operation['UUID_FACTURA'] ?? null) !== null
+                    || ($operation['UUID_PAYMENT'] ?? null) !== null
+                    || !str_starts_with((string) ($operation['IDEMPOTENCY_KEY'] ?? ''),
+                        'UC014|CURS_PAYMENT|ID_INSC:' . $inscriptionId . '|IDPAG:' . $idpag . '|')) {
+                    throw SifException::conflict('Refused commercial operation not safe to reopen');
+                }
+                // A duplicate commercial owner of the same bank UUID would
+                // make a one-row release ambiguous, even if this row matches.
+                $owners = $db->prepare(
+                    'SELECT UUID_OPERATION FROM commercial_operation
+                     WHERE UUID_INTENT = ? LIMIT 2 FOR UPDATE'
+                );
+                if (!$owners instanceof \PDOStatement || !$owners->execute([$uuid])) {
+                    throw SifException::unavailable('Commercial intent owner scope unavailable');
+                }
+                $ownerRows = $owners->fetchAll(\PDO::FETCH_ASSOC);
+                if (!is_array($ownerRows) || count($ownerRows) !== 1
+                    || (string) ($ownerRows[0]['UUID_OPERATION'] ?? '') !== $operationId) {
+                    throw SifException::conflict('Multiple commercial owners of signed bank refusal');
+                }
+                // The declined order cannot hide a DIFFERENT authorized or
+                // unresolved TPV order for this enrollment. A prior settled
+                // installment is allowed; unsettled success, pending, REVIEW
+                // or an unretired refusal requires reconciliation first.
+                $other = $db->prepare(
+                    "SELECT i.UUID_INTENT
+                     FROM redsys_payment_intent i
+                     LEFT JOIN redsys_notifications n
+                       ON n.DS_ORDER = i.DS_ORDER
+                      AND BINARY n.DS_ORDER = BINARY i.DS_ORDER
+                     LEFT JOIN payment_transaction p
+                       ON p.DS_ORDER = i.DS_ORDER
+                      AND BINARY p.DS_ORDER = BINARY i.DS_ORDER
+                     WHERE i.SOURCE_TYPE IN ('CURS','USOC_ALUMNE')
+                       AND i.SOURCE_ID = ? AND i.UUID_INTENT <> ?
+                       AND (
+                         i.STATUS = 'REVIEW'
+                         OR (i.STATUS = 'PENDING' AND n.ID IS NULL)
+                         OR (n.STATUS = 'REVIEW')
+                         OR (n.STATUS = 'VALIDATED'
+                             AND (p.UUID_PAYMENT IS NULL
+                                  OR p.ESTAT <> 'CONFIRMED'))
+                         OR (n.STATUS = 'ERROR' AND i.STATUS = 'PENDING')
+                       )
+                     ORDER BY i.UUID_INTENT LIMIT 2 FOR UPDATE"
+                );
+                if (!$other instanceof \PDOStatement
+                    || !$other->execute([(string) $inscriptionId, $uuid])) {
+                    throw SifException::unavailable('Competing bank order proof unavailable');
+                }
+                $rivals = $other->fetchAll(\PDO::FETCH_ASSOC);
+                if (!is_array($rivals) || $rivals !== []) {
+                    throw SifException::conflict('Other unresolved enrollment bank result prevents retry');
+                }
+
+                $guard = new SignedDeniedCourseIntentProof();
+                $bank = $guard->verify($db, $intent);
+
+                // A signed bank refusal is a different evidence class from a
+                // no-callback external bank verification, so mark it expressly
+                // in the immutable proof ledger and revalidate it on renewals.
+                $stamp = gmdate('Y-m-d H:i:s');
+                $insert = $db->prepare(
+                    'INSERT INTO redsys_verified_intent_retirement
+                     (UUID_INTENT, DS_ORDER, UUID_OPERATION, IDPAG,
+                      SOURCE_TYPE, SOURCE_ID, SNAPSHOT_SHA256,
+                      BANK_REFERENCE, BANK_EVIDENCE_SHA256,
+                      BANK_VERIFIED_AT, VERIFIED_BY)
+                     VALUES (?,?,?,?,?,?,?,?,?,?,?)'
+                );
+                if (!$insert instanceof \PDOStatement
+                    || !$insert->execute([
+                        $uuid, $order, $operationId, $idpag, 'CURS',
+                        (string) $inscriptionId,
+                        hash('sha256', (string) $intent['SNAPSHOT_JSON']),
+                        $bank['bank_reference'], $bank['bank_hash'],
+                        $stamp, SignedDeniedCourseIntentProof::VERIFIED_BY,
+                    ])) {
+                    throw SifException::unavailable('Signed refusal retirement proof not saved');
+                }
+                $cancel = $db->prepare(
+                    "UPDATE redsys_payment_intent SET STATUS = 'CANCELLED'
+                     WHERE UUID_INTENT = ? AND STATUS = 'PENDING'"
+                );
+                if (!$cancel instanceof \PDOStatement || !$cancel->execute([$uuid])
+                    || $cancel->rowCount() !== 1) {
+                    throw SifException::conflict('Refused bank order cancellation not confirmed');
+                }
+                $reopen = $db->prepare(
+                    "UPDATE commercial_operation
+                     SET UUID_INTENT = NULL, STATUS = 'READY_FOR_PAYMENT'
+                     WHERE UUID_OPERATION = ? AND UUID_INTENT = ?
+                       AND STATUS = 'INTENT_CREATED'
+                       AND UUID_FACTURA IS NULL AND UUID_PAYMENT IS NULL"
+                );
+                if (!$reopen instanceof \PDOStatement
+                    || !$reopen->execute([$operationId, $uuid])
+                    || $reopen->rowCount() !== 1) {
+                    throw SifException::conflict('Refused course operation reopening not confirmed');
+                }
+                if (!$db->commit()) {
+                    throw SifException::unavailable('Refused course retirement commit not confirmed');
+                }
+                return true;
+            } catch (\Throwable $error) {
+                if ($db->inTransaction()) $db->rollBack();
+                throw $error;
+            }
+        } finally {
+            RedsysOrderCriticalSection::release($db, $orderLock);
+        }
+    }
+}

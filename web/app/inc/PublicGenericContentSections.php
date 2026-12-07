@@ -24,7 +24,7 @@ final class PublicGenericContentSections
     private static function faq(ConnexioBBDDSTMT $db): string
     {
         // faq.APARTAT is an INT: the legacy comparison to '' is invalid.
-        $stmt = $db->prepare("SELECT PREGUNTA, RESPOSTA FROM faq WHERE TIPUS = 1 " .
+        $stmt = $db->prepare("SELECT ID, PREGUNTA, RESPOSTA FROM faq WHERE TIPUS = 1 " .
             "AND (APARTAT = 0 OR APARTAT IS NULL) AND CURS = 'TOTS' " .
             'ORDER BY ORDRE, ID LIMIT 101');
         if (!$stmt) throw new RuntimeException('WEB_FAQ_QUERY_NOT_PREPARED');
@@ -34,9 +34,9 @@ final class PublicGenericContentSections
             if ($stmt->num_rows === 0 || $stmt->num_rows > 100) {
                 throw new RuntimeException('WEB_FAQ_DATA_MISSING_OR_EXCESSIVE');
             }
-            $stmt->bind_result($question, $answer);
+            $stmt->bind_result($id, $question, $answer);
             $rows = [];
-            while ($stmt->fetch()) $rows[] = [(string) $question, (string) $answer];
+            while ($stmt->fetch()) $rows[] = [(int) $id, (string) $question, (string) $answer];
         } finally {
             $db->closeStmt();
         }
@@ -69,20 +69,40 @@ final class PublicGenericContentSections
         return self::renderFissRows($rows);
     }
 
+    /**
+     * The original PrisMa FAQ is a Bootstrap 4 panel accordion rendered inside
+     * #accord-llistat-preguntes. Preserve the database IDs for the panel links.
+     * This markup is read-only and uses the existing local Bootstrap bundle.
+     *
+     * @param array<int, array{int, string, string}> $rows
+     */
     public static function renderFaqRows(array $rows): string
     {
         if (!$rows || count($rows) > 100) throw new RuntimeException('WEB_FAQ_ROWS_INVALID');
-        $out = '<section aria-label="Preguntes freqüents"><h2>Preguntes freqüents</h2>';
+        $out = '<div class="panel-group" id="accordion" role="tablist" aria-multiselectable="true">';
+        $seen = [];
         foreach ($rows as $row) {
-            if (!is_array($row) || count($row) !== 2 || !is_string($row[0]) || !is_string($row[1]) ||
-                trim($row[0]) === '' || trim($row[1]) === '') {
+            if (!is_array($row) || count($row) !== 3 || !is_int($row[0])
+                || $row[0] < 1 || !is_string($row[1]) || !is_string($row[2])
+                || trim($row[1]) === '' || trim($row[2]) === ''
+                || isset($seen[$row[0]])) {
                 throw new RuntimeException('WEB_FAQ_ROW_INVALID');
             }
-            $answer = PublicGenericContentPage::sanitize($row[1]);
+            $seen[$row[0]] = true;
+            $heading = 'heading' . $row[0];
+            $collapse = 'collapse' . $row[0];
+            $answer = PublicGenericContentPage::sanitize($row[2], true);
             if (trim(strip_tags($answer)) === '') throw new RuntimeException('WEB_FAQ_ANSWER_EMPTY');
-            $out .= '<details><summary>' . self::escape($row[0]) . '</summary>' . $answer . '</details>';
+            $out .= '<div class="panel panel-default">' .
+                '<div id="' . $heading . '" class="panel-heading collapsed" role="button" tabindex="0" ' .
+                'data-toggle="collapse" data-target="#' . $collapse . '" aria-expanded="false" ' .
+                'aria-controls="' . $collapse . '">' .
+                '<h2 class="panel-title">' . self::escape($row[1]) . '</h2></div>' .
+                '<div id="' . $collapse . '" class="panel-collapse collapse" role="region" ' .
+                'aria-labelledby="' . $heading . '"><div class="panel-body">' .
+                $answer . '</div></div></div>';
         }
-        return $out . '</section>';
+        return $out . '</div>';
     }
 
     public static function renderFissRows(array $rows): string

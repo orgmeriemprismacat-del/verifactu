@@ -20,9 +20,67 @@ $decode = static function(string $key): array {
     }
     return $value;
 };
+// Validate nested JSON shapes before passing them into typed PHP services.
+// A string in product_codes or beneficiary_roles must fail as configuration,
+// never as an unclassified TypeError during case registration.
+$roleList = static function (array $values, string $reason, string $pattern): array {
+    if (!array_is_list($values) || count($values) > 100) {
+        throw new \RuntimeException($reason, 503);
+    }
+    foreach ($values as $value) {
+        if (!is_string($value) || preg_match($pattern, $value) !== 1) {
+            throw new \RuntimeException($reason, 503);
+        }
+    }
+    return $values;
+};
+
+$requestRoles = isset($intranetDiscountAuthorization)
+    && $intranetDiscountAuthorization instanceof \Prisma\Sif\Service\DiscountSectionIntranetAcl
+    ? $intranetDiscountAuthorization->intakeRoles()
+    : $roleList(
+    $decode('SIF_UC020B_INTAKE_REQUEST_ROLES_JSON'),
+    'UC020B_INTAKE_REQUEST_ROLES_INVALID',
+    '/^[A-Z0-9][A-Z0-9_.:-]{0,63}$/D'
+);
+$pendingStates = $roleList(
+    $decode('SIF_UC020B_INTAKE_PENDING_STATES_JSON'),
+    'UC020B_INTAKE_PENDING_STATES_INVALID',
+    '/^[A-Z][A-Z0-9_]{1,39}$/D'
+);
+$beneficiaryRoles = $roleList(
+    $decode('SIF_UC020B_INTAKE_BENEFICIARY_ROLES_JSON'),
+    'UC020B_INTAKE_BENEFICIARY_ROLES_INVALID',
+    '/^[A-Z][A-Z0-9_]{1,29}$/D'
+);
+$rules = $decode('SIF_UC020B_INTAKE_RULES_JSON');
+if (array_is_list($rules)) {
+    throw new \RuntimeException('UC020B_INTAKE_RULES_INVALID', 503);
+}
+foreach ($rules as $type => $rule) {
+    if (!in_array((string)$type, ['5','6','7','8'], true)
+        || !is_array($rule)
+        || !is_string($rule['rule_code'] ?? null)
+        || preg_match('/^[A-Z][A-Z0-9_.:-]{2,59}$/D', $rule['rule_code']) !== 1
+        || !is_string($rule['rule_version'] ?? null)
+        || preg_match('/^[A-Za-z0-9_.:-]{1,40}$/D', $rule['rule_version']) !== 1) {
+        throw new \RuntimeException('UC020B_INTAKE_RULES_INVALID', 503);
+    }
+    $products = $rule['product_codes'] ?? null;
+    if (!is_array($products) || !array_is_list($products)
+        || $products === [] || count($products) > 100) {
+        throw new \RuntimeException('UC020B_INTAKE_RULE_PRODUCT_CODES_INVALID', 503);
+    }
+    foreach ($products as $product) {
+        if (!is_string($product)
+            || preg_match('/^[A-Z0-9_.:-]{1,40}$/D', $product) !== 1) {
+            throw new \RuntimeException('UC020B_INTAKE_RULE_PRODUCT_CODES_INVALID', 503);
+        }
+    }
+}
 return [
-    'request_roles'=>$decode('SIF_UC020B_INTAKE_REQUEST_ROLES_JSON'),
-    'pending_states'=>$decode('SIF_UC020B_INTAKE_PENDING_STATES_JSON'),
-    'beneficiary_roles'=>$decode('SIF_UC020B_INTAKE_BENEFICIARY_ROLES_JSON'),
-    'rules'=>$decode('SIF_UC020B_INTAKE_RULES_JSON'),
+    'request_roles'=>$requestRoles,
+    'pending_states'=>$pendingStates,
+    'beneficiary_roles'=>$beneficiaryRoles,
+    'rules'=>$rules,
 ];

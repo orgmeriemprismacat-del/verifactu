@@ -11,7 +11,7 @@ use Prisma\Sif\Exception\SifException;
  */
 final class CourseReceiptCoveragePlanner
 {
-    public function selectReceiptPlan(\PDO $db, int $idInsc, int $idpag, string $dsOrder, int $amountCents, int $contractCents, int $confirmedCents): array
+    public function selectReceiptPlan(\PDO $db, int $idInsc, int $idpag, string $dsOrder, int $amountCents, int $contractCents, int $confirmedCents, ?array $confirmedBilling = null): array
     {
         $stmt = $db->prepare(
             "SELECT DISTINCT f.UUID_FACTURA, f.NUM_VISIBLE, f.TOTAL, f.TIPUS_SERIE,
@@ -111,6 +111,14 @@ final class CourseReceiptCoveragePlanner
             $this->money($contractCents), $this->money($confirmedCents),
             $this->money($amountCents), $coverage, $idpag, $dsOrder
         );
+        // PAY preflight and the worker must agree BEFORE any new bank order
+        // is accepted. A paid old F1 is not allocated by this DS_ORDER, so it
+        // cannot force its recipient onto a separately invoiced fraction.
+        if ($confirmedBilling !== null) {
+            (new CourseReceiptFiscalRecipientGuard())->assertAllocationsMatch(
+                $db, $plan['invoice_allocations'], $confirmedBilling
+            );
+        }
         $plan['invoice_rows'] = $invoiceByUuid;
         return $plan;
     }

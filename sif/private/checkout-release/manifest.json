@@ -1,0 +1,16 @@
+{
+  "name": "Associació PrisMa",
+  "short_name": "PrisMa",
+  "lang": "ca",
+  "start_url": "/",
+  "scope": "/",
+  "display": "browser",
+  "background_color": "#ffffff",
+  "theme_color": "#496BAA",
+  "icons": [
+    {
+      "src": "/img/pagines/prisma-icon.png",
+      "type": "image/png"
+    }
+  ]
+}

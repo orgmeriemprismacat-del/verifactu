@@ -1,6 +1,7 @@
 <?php
 
 use Prisma\Sif\Database\ConnectionFactory;
+use Prisma\Sif\Service\RedsysCallbackQueueClock;
 
 if (PHP_SAPI !== 'cli') {
     fwrite(STDERR, "This script can only run from CLI.\n");
@@ -62,7 +63,8 @@ try {
         $result['status_counts'][(string) $row['STATUS']] = (int) $row['TOTAL'];
     }
 
-    $now = new \DateTimeImmutable();
+    // All callback queue DATETIME fields use the SIF MySQL session wall clock.
+    $now = RedsysCallbackQueueClock::now($db);
     $staleThreshold = $now->modify("-{$staleAfterMinutes} minutes")
         ->format('Y-m-d H:i:s');
 

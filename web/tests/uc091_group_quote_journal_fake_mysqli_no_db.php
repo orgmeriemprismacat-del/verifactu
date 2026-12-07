@@ -8,7 +8,6 @@ if (extension_loaded('mysqli')) {
 }
 final class mysqli {
     public bool $inTransaction = true;
-    public bool $transactionInstrumented = true;
     public string $isolation = 'REPEATABLE-READ';
     public string $clock = '2026-10-24 12:00:00';
     public array $editionRows = [['33','30','120.00','2026-01-01',null]];
@@ -43,11 +42,7 @@ final class Uc091JournalFakeStmt {
         return true;
     }
     public function execute(): bool {
-        if (str_contains($this->sql, 'performance_schema.events_transactions_current')) {
-            $this->rows = $this->db->transactionInstrumented
-                ? [[$this->db->inTransaction ? 'ACTIVE' : 'COMMITTED',
-                    str_replace('-', ' ', $this->db->isolation)]] : [];
-        } elseif (str_contains($this->sql, 'FROM group_enrollment_attempts')) {
+        if (str_contains($this->sql, 'FROM group_enrollment_attempts')) {
             $this->rows = $this->db->enrollmentExists
                 && $this->bindings[0] === $this->db->enrollmentRequest
                 ? [[$this->db->enrollmentIdpag, $this->db->enrollmentPayloadHash]] : [];
@@ -91,6 +86,17 @@ final class Uc091JournalFakeStmt {
     public function close(): bool {return true;}
 }
 
+final class ConnexioBBDDSTMT {
+    public function __construct(private mysqli $db) {}
+    public function assertActiveGroupTransaction(mysqli $db): void {
+        if ($db !== $this->db || !$db->inTransaction) {
+            throw new RuntimeException('UC091_GROUP_TRANSACTION_CONTEXT_INVALID');
+        }
+        if ($db->isolation !== 'REPEATABLE-READ') {
+            throw new DomainException('UC091_GROUP_TRANSACTION_ISOLATION_MISMATCH');
+        }
+    }
+}
 require_once dirname(__DIR__) . '/app/inc/Uc091GroupTierQuotePolicy.php';
 require_once dirname(__DIR__) . '/app/inc/Uc091GroupTierQuoteJournal.php';
 require_once dirname(__DIR__) . '/app/inc/Uc091GroupTierEnrollmentBridge.php';
@@ -112,7 +118,8 @@ function uc091Stage(mysqli $db, int $idpag, string $key, array $sealed): string 
     $session='fixture-session';$secret=str_repeat('S',48);$now=1792854000;
     $token=Uc091GroupQuoteAcceptance::issue($sealed,$key,$session,$secret,$now);
     return Uc091GroupTierQuoteJournal::stageInitial(
-        $db,$idpag,$key,$sealed,$token,$session,$secret,$now);
+        $db,$idpag,$key,$sealed,$token,$session,$secret,$now,
+        new ConnexioBBDDSTMT($db));
 }
 $ok = 0; $errors = [];
 $case = static function (string $name, callable $fn) use (&$ok,&$errors): void {
@@ -130,10 +137,22 @@ $case('stage-first-under-lock', static function () use ($sealed,$key,$check):voi
     $status = uc091Stage($db,77,$key,$sealed);
     $check($status === 'STAGED_UNCOMMITTED','Must not claim COMMITTED');
     $check($db->journal !== null, 'Row not staged');
-    $check(count($db->sql) === 5, 'Must use transaction, request lock, members, lookup, insert');
-    $check(str_contains($db->sql[1], 'group_enrollment_attempts'),'REQUEST_KEY not linked');
-    $check(str_contains($db->sql[2], 'FOR UPDATE'),'Members not locked');
-    $check(str_contains($db->sql[3], 'FOR UPDATE'),'Quote not locked');
+    $check(count($db->sql) === 4, 'Must use request lock, members, lookup, insert');
+    $check(str_contains($db->sql[0], 'group_enrollment_attempts'),'REQUEST_KEY not linked');
+    $check(str_contains($db->sql[1], 'FOR UPDATE'),'Members not locked');
+    $check(str_contains($db->sql[2], 'FOR UPDATE'),'Quote not locked');
+});
+$case('journal-denies-unmanaged-transaction',static function()use($sealed,$key,$check):void {
+    $db=new mysqli();$session='fixture-session';$secret=str_repeat('S',48);$now=1792854000;
+    $token=Uc091GroupQuoteAcceptance::issue($sealed,$key,$session,$secret,$now);
+    try {
+        Uc091GroupTierQuoteJournal::stageInitial($db,77,$key,$sealed,$token,$session,$secret,$now);
+    } catch (RuntimeException $e) {
+        $check($e->getMessage()==='UC091_GROUP_TRANSACTION_CONTEXT_INVALID','Missing scope rejection');
+        $check($db->journal===null && $db->sql===[], 'Unmanaged transaction reached SQL');
+        return;
+    }
+    throw new RuntimeException('Unmanaged transaction was accepted');
 });
 $case('same-request-reuse-no-reinsert', static function()use($sealed,$key,$check):void {
     $db = new mysqli();
@@ -144,7 +163,6 @@ $case('same-request-reuse-no-reinsert', static function()use($sealed,$key,$check
 });
 $variations = [
     'no-tx' => static function(mysqli $db,array &$s,string &$k,int &$id):void {$db->inTransaction=false;},
-    'no-performance-schema-observation' => static function(mysqli $db,array &$s,string &$k,int &$id):void {$db->transactionInstrumented=false;},
     'no-enrollment-journal' => static function(mysqli $db,array &$s,string &$k,int &$id):void {$db->enrollmentExists=false;},
     'enrollment-journal-wrong-idpag' => static function(mysqli $db,array &$s,string &$k,int &$id):void {$db->enrollmentIdpag=78;},
     'enrollment-journal-wrong-payload' => static function(mysqli $db,array &$s,string &$k,int &$id):void {$db->enrollmentPayloadHash=str_repeat('e',64);},
@@ -172,6 +190,38 @@ foreach($variations as $name=>$change) {
         $reject(static fn()=>uc091Stage($db,$id,$k,$s));
     });
 }
+// A field-specific failure must preserve the original fail-closed semantics:
+ // no staged quote, no automatic UC107 reconciliation and no personal values in errors.
+foreach ([
+    ['course-case', 1, 'g01', 'UC091_GROUP_MEMBER_COURSE_MISMATCH'],
+    ['year', 2, 2027, 'UC091_GROUP_MEMBER_YEAR_MISMATCH'],
+    ['edition', 3, '11', 'UC091_GROUP_MEMBER_EDITION_MISMATCH'],
+    ['type', 4, 'I', 'UC091_GROUP_MEMBER_TYPE_MISMATCH'],
+    ['status', 5, '9', 'UC091_GROUP_MEMBER_STATUS_MISMATCH'],
+    ['amount', 6, '99.99', 'UC091_GROUP_MEMBER_AMOUNT_MISMATCH'],
+    ['invalid-amount', 6, '100,00', 'UC091_GROUP_MEMBER_AMOUNT_FORMAT_INVALID'],
+    ['id', 0, 'abc', 'UC091_GROUP_MEMBER_ID_INVALID'],
+] as [$label, $column, $value, $reason]) {
+    $case('field-specific-'.$label, static function()use($sealed,$key,$check,$column,$value,$reason):void {
+        $db = new mysqli();
+        $db->members[0][$column] = $value;
+        $actual = null;
+        try {
+            uc091Stage($db, 77, $key, $sealed);
+        } catch (DomainException $error) {
+            $actual = $error->getMessage();
+        }
+        $check($actual === $reason, 'Wrong UC091 mismatch reason for '.$reason);
+        $check($db->journal === null, 'Invalid member staged quote evidence');
+    });
+}
+$case('legacy-decimal-whole-number-still-matches', static function()use($sealed,$key,$check):void {
+    $db = new mysqli();
+    $db->members[0][6] = '100';
+    $check(uc091Stage($db,77,$key,$sealed) === 'STAGED_UNCOMMITTED',
+        'Exact decimal 100 should normalize to 100.00');
+});
+
 $case('different-request-key-rejected', static function()use($sealed,$key,$reject):void {
     $db=new mysqli();
     uc091Stage($db,77,$key,$sealed);
@@ -197,7 +247,7 @@ $case('bridge-stages-with-trusted-web-quote',static function()use($key,$check):v
     $status=Uc091GroupTierEnrollmentBridge::stageAccepted(
         $db,77,$key,$quote,[101,102,103],
         Uc091GroupQuoteAcceptance::issue($quote,$key,'fixture-session',str_repeat('S',48),1792854000),
-        'fixture-session',str_repeat('S',48),1792854000);
+        'fixture-session',str_repeat('S',48),1792854000,new ConnexioBBDDSTMT($db));
     $check($status==='STAGED_UNCOMMITTED','Bridge failed to stage');
     $check($db->journal!==null,'Bridge lost durable quote');
     $record=json_decode($db->journal['json'],true,512,JSON_THROW_ON_ERROR);
@@ -212,7 +262,7 @@ $case('bridge-clock-advanced-with-same-tariff',static function()use($key,$check)
     $status=Uc091GroupTierEnrollmentBridge::stageAccepted(
         $db,77,$key,$quote,[101,102,103],
         Uc091GroupQuoteAcceptance::issue($quote,$key,'fixture-session',str_repeat('S',48),1792854000),
-        'fixture-session',str_repeat('S',48),1792854000);
+        'fixture-session',str_repeat('S',48),1792854000,new ConnexioBBDDSTMT($db));
     $check($status==='STAGED_UNCOMMITTED','False conflict from server clock');
 });
 $case('bridge-rejects-tariff-drift',static function()use($key,$reject):void{
@@ -224,7 +274,7 @@ $case('bridge-rejects-tariff-drift',static function()use($key,$reject):void{
     $reject(static fn()=>Uc091GroupTierEnrollmentBridge::stageAccepted(
         $db,77,$key,$quote,[101,102,103],
         Uc091GroupQuoteAcceptance::issue($quote,$key,'fixture-session',str_repeat('S',48),1792854000),
-        'fixture-session',str_repeat('S',48),1792854000));
+        'fixture-session',str_repeat('S',48),1792854000,new ConnexioBBDDSTMT($db)));
     if($db->journal!==null)throw new RuntimeException('Changed tariff was staged');
 });
 $case('bridge-rejects-read-committed',static function()use($key,$reject):void{
@@ -236,7 +286,7 @@ $case('bridge-rejects-read-committed',static function()use($key,$reject):void{
     $reject(static fn()=>Uc091GroupTierEnrollmentBridge::stageAccepted(
         $db,77,$key,$quote,[101,102,103],
         Uc091GroupQuoteAcceptance::issue($quote,$key,'fixture-session',str_repeat('S',48),1792854000),
-        'fixture-session',str_repeat('S',48),1792854000));
+        'fixture-session',str_repeat('S',48),1792854000,new ConnexioBBDDSTMT($db)));
 });
 $case('bridge-rejects-member-change',static function()use($key,$reject):void{
     $db=new mysqli();
@@ -247,7 +297,7 @@ $case('bridge-rejects-member-change',static function()use($key,$reject):void{
     $reject(static fn()=>Uc091GroupTierEnrollmentBridge::stageAccepted(
         $db,77,$key,$quote,[101,102,103],
         Uc091GroupQuoteAcceptance::issue($quote,$key,'fixture-session',str_repeat('S',48),1792854000),
-        'fixture-session',str_repeat('S',48),1792854000));
+        'fixture-session',str_repeat('S',48),1792854000,new ConnexioBBDDSTMT($db)));
     if($db->journal!==null)throw new RuntimeException('Wrong members were staged');
 });
 $case('bridge-denies-invalid-acceptance',static function()use($key,$quote,$reject):void{
@@ -269,7 +319,7 @@ $case('deny-substituted-group-on-same-count-and-price',static function()use($quo
     $replacement=$quote;$replacement['group_payload_sha256']=str_repeat('e',64);
     $reject(static fn()=>Uc091GroupTierEnrollmentBridge::stageAccepted(
         $db,77,$key,$replacement,[101,102,103],
-        $token,'fixture-session',str_repeat('S',48),1792854000));
+        $token,'fixture-session',str_repeat('S',48),1792854000,new ConnexioBBDDSTMT($db)));
     if($db->journal!==null)throw new RuntimeException('Replaced members reached quote storage');
 });
 $case('denies-HMAC-bypass-to-journal',static function()use($sealed,$key,$reject):void{

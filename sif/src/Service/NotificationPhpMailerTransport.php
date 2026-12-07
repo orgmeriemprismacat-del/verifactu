@@ -45,6 +45,30 @@ final class NotificationPhpMailerTransport implements NotificationMailTransportI
         }
     }
 
+    /**
+     * Dev QA banner belongs inside the original document, not before DOCTYPE.
+     * For legacy HTML fragments without a <body> element, prefix the fragment.
+     * The receiver is validated by send() before reaching this helper.
+     */
+    public static function withDevBanner(
+        string $html, string $recipient, bool $originalPayment = false
+    ): string {
+        $label = $originalPayment
+            ? 'Prova DEV · destinatari original previst: '
+            : 'Simulació DEV. Destinatari previst: ';
+        $banner = '<p style="font:15px/1.6 Arial,Helvetica,sans-serif;'
+            . 'color:#30343b;margin:0 0 12px 0;">'
+            . $label
+            . htmlspecialchars($recipient, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8')
+            . '</p>';
+        $body = [];
+        if (preg_match('/<body\b[^>]*>/i', $html, $body, PREG_OFFSET_CAPTURE) === 1) {
+            $at = $body[0][1] + strlen($body[0][0]);
+            return substr($html, 0, $at) . $banner . substr($html, $at);
+        }
+        return $banner . $html;
+    }
+
     public function send(array $message, string $messageKey): string
     {
         $recipient = (string) ($message['to'] ?? '');
@@ -75,22 +99,78 @@ final class NotificationPhpMailerTransport implements NotificationMailTransportI
         $destination = ($this->config['env'] ?? '') === 'development'
             ? (string) $this->config['dev_test_recipient']
             : $recipient;
-        $mail->addAddress($destination);
+        $giftResguard = str_starts_with($messageKey, 'NOTIFY|' . GiftPaymentResguard::CODE . '|ORDER:');
+        $giftCard = str_starts_with($messageKey, 'NOTIFY|GIFT_PAYMENT_CONFIRMED|ORDER:')
+            || str_starts_with($messageKey, 'UC017|GIFT_CARD_RESEND|');
+        if ($giftResguard && (!GiftPaymentResguard::smtpAllowed()
+            || ($this->config['env'] ?? '') !== getenv('SIF_ENV')
+            || !PaymentResguardCopyPolicy::matchesRecipient($recipient)
+            || ($message['attachments'] ?? null) !== []
+            || ($message['archive_payment_copy'] ?? null) !== false
+            || (($this->config['env'] ?? '') === 'development'
+                && PaymentResguardCopyPolicy::matchesRecipient($destination)))) {
+            throw new \RuntimeException('Unsafe gift resguard envelope');
+        }
+        if ($giftCard && (($message['archive_payment_copy'] ?? false) !== false
+            || PaymentResguardCopyPolicy::matchesRecipient($recipient)
+            || PaymentResguardCopyPolicy::matchesRecipient($destination))) {
+            throw new \RuntimeException('Gift card cannot be delivered to payment archive');
+        }
+        $toName = (string)($message['to_name'] ?? '');
+        if (strpbrk($toName, "\r\n\0") !== false) {
+            throw new \RuntimeException('Invalid notification recipient name');
+        }
+        $mail->addAddress($destination, ($this->config['env'] ?? '') === 'development' ? '' : $toName);
+
+        // The exact same SMTP message (including its PDF attachments) is
+        // archived through BCC for a confirmed PACK/GRUP or recipient-scoped
+        // receipt. No secondary worker, no competing outbox or second SEND.
+        // Do not BCC internal/legacy notices, gifts or free-form messages.
+        $archivePayment = $message['archive_payment_copy'] ?? false;
+        if (!is_bool($archivePayment)) {
+            throw new \RuntimeException('Payment archive copy flag malformed');
+        }
+        $archive = PaymentResguardCopyPolicy::address(
+            (string) ($this->config['env'] ?? ''), $archivePayment
+        );
+        if ($archive !== null
+            && !PaymentResguardCopyPolicy::matchesRecipient($destination)
+            && $mail->addBCC($archive, 'Resguard Gestió PrisMa') !== true) {
+            throw new \RuntimeException('Payment resguard SMTP BCC could not be prepared');
+        }
+        $bannerMode = $message['dev_qa_banner'] ?? null;
+        if ($bannerMode !== null && $bannerMode !== 'ORIGINAL_PAYMENT') {
+            throw new \RuntimeException('Unknown DEV mail banner mode');
+        }
         if (($this->config['env'] ?? '') === 'development') {
             $message['subject'] = '[DEV] ' . (string) ($message['subject'] ?? '');
-            $message['html'] = '<p>Simulació DEV. Destinatari previst: '
-                . htmlspecialchars($recipient, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8')
-                . '</p>' . (string) ($message['html'] ?? '');
-            $message['text'] = 'Simulació DEV. Destinatari previst: '
+            // A banner before <!doctype html> is invalid HTML and mail
+            // clients may split the message and its corporate signature.
+            // Place it INSIDE <body>, preserving a single document.
+            $originalPayment = $bannerMode === 'ORIGINAL_PAYMENT';
+            $message['html'] = self::withDevBanner(
+                (string) ($message['html'] ?? ''), $recipient, $originalPayment
+            );
+            $message['text'] = ($originalPayment
+                ? 'Prova DEV · destinatari original previst: '
+                : 'Simulació DEV. Destinatari previst: ')
                 . $recipient . "\n" . (string) ($message['text'] ?? '');
         }
-        $replyTo = trim((string) ($this->config['reply_to'] ?? ''));
+        // Composers may select the original per-recipient Reply-To. A staff
+        // copy replies to the student; the student's notice to Secretariat.
+        // DEV still redirects both headers to the same explicit QA mailbox.
+        $replyTo = trim((string) ($message['reply_to'] ?? $this->config['reply_to'] ?? ''));
+        $replyName = (string)($message['reply_to_name'] ?? '');
+        if (strpbrk($replyName, "\r\n\0") !== false || strpbrk($replyTo, "\r\n\0") !== false) {
+            throw new \RuntimeException('Invalid notification reply-to');
+        }
         if ($replyTo !== '') {
             if (!filter_var($replyTo, FILTER_VALIDATE_EMAIL)) {
                 throw new \RuntimeException('Invalid SIF SMTP reply-to');
             }
             $mail->addReplyTo(($this->config['env'] ?? '') === 'development'
-                ? $destination : $replyTo);
+                ? $destination : $replyTo,
+                ($this->config['env'] ?? '') === 'development' ? '' : $replyName);
         }
         $mail->Subject = (string) ($message['subject'] ?? '');
         $mail->Body = (string) ($message['html'] ?? '');
@@ -112,6 +192,13 @@ final class NotificationPhpMailerTransport implements NotificationMailTransportI
             throw new \RuntimeException('SMTP did not confirm acceptance');
         }
 
-        return substr($mail->getLastMessageID() ?: $mail->MessageID, 0, 120);
+        $providerRef = $mail->getLastMessageID() ?: $mail->MessageID;
+        // The delivery ledger retains the explicit QA/real-envelope distinction.
+        // SMTP acceptance is not evidence that a human received/read the mail.
+        if ($giftResguard) {
+            $providerRef = (($this->config['env'] ?? '') === 'development'
+                ? 'QA:' : 'RESGUARD:') . $providerRef;
+        }
+        return substr($providerRef, 0, 120);
     }
 }

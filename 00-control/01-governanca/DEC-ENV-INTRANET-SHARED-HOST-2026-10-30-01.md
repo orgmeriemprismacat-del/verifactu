@@ -1,6 +1,6 @@
 # DEC-ENV-INTRANET-SHARED-HOST-2026-10-30-01 — Intranet DEV/PRE en un host amb paths separats
 
-**Estat:** ACORDADA, confirmació expressa de la responsable del projecte el 30/10/2026.
+**Estat vigent: SUPERADA** per [DEC-ENV-INTRANET-SEPARATE-ROOTS-2026-10-30-02](DEC-ENV-INTRANET-SEPARATE-ROOTS-2026-10-30-02.md). Conservar aquest document únicament com a antecedent; no reutilitzar el host compartit ni els prefixos en cap deploy.\n\n**Estat històric:** ACORDADA, confirmació expressa de la responsable del projecte el 30/10/2026.
 **Abast:** topologia de desplegament de la intranet i URLs de retorn SIF UC-008/UC-010; cap canvi de política fiscal ni de la separació de BD.
 **Antecedent:** `sif/config/ENVIRONMENTS.md` ja advertia que `intranet-pre.prisma.cat` servia selecció DEV/PRE però la implementació continuava requerint l'host DEV fictici i paths arrel. Aquest acord concreta l'adreça i substitueix la hipòtesi anterior, no la política de separació de sistemes.
 

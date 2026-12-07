@@ -52,7 +52,7 @@ try {
     $actualSif = (string) $sif->query('SELECT DATABASE()')->fetchColumn();
     $actualWeb = (string) $web->query('SELECT DATABASE()')->fetchColumn();
     $expected = match ($env) {
-        'development' => ['sif_dev', 'web_dev'],
+        'development' => [(getenv('SIF_ENV') === 'preproduction' ? 'sif_pre' : 'sif_dev'), (getenv('SIF_ENV') === 'preproduction' ? 'web_pre' : 'web_dev')],
         'preproduction' => ['sif_pre', 'web_pre'],
         'test' => ['sif_test_uc002_notice', 'sif_test_uc002_notice_web'],
     };

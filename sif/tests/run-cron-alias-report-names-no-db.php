@@ -1,0 +1,141 @@
+<?php
+
+declare(strict_types=1);
+
+require_once __DIR__ . '/../src/Service/CronLogFileNamer.php';
+require_once __DIR__ . '/../src/Service/PostPaymentCronResultRecorder.php';
+require_once __DIR__ . '/../src/Service/AeatComviveWorkerResultRecorder.php';
+require_once __DIR__ . '/../src/Service/RedsysPreflightResultRecorder.php';
+require_once __DIR__ . '/../src/Service/RedsysQueueCronRunRecorder.php';
+
+use Prisma\Sif\Service\AeatComviveWorkerResultRecorder;
+use Prisma\Sif\Service\CronLogFileNamer;
+use Prisma\Sif\Service\PostPaymentCronResultRecorder;
+use Prisma\Sif\Service\RedsysPreflightResultRecorder;
+use Prisma\Sif\Service\RedsysQueueCronRunRecorder;
+
+/**
+ * Offline regression: each readable Comvive alias writes its own JSON;
+ * running an original launcher still writes the untouched historical JSON.
+ * This test performs no DB, SMTP, Redsys, PDF or AEAT operations.
+ */
+$root = sys_get_temp_dir() . '/prisma-cron-json-' . bin2hex(random_bytes(8));
+$originalEntry = $_SERVER['SCRIPT_FILENAME'] ?? null;
+$checks = 0;
+
+function requireReport(string $path, string $status): void
+{
+    if (!is_file($path)) {
+        throw new RuntimeException('MISSING_REPORT_' . basename($path));
+    }
+    $content = json_decode((string) file_get_contents($path), true);
+    if (!is_array($content) || ($content['status'] ?? null) !== $status) {
+        throw new RuntimeException('INVALID_REPORT_' . basename($path));
+    }
+}
+
+try {
+    if (!mkdir($root . '/scripts/cron', 0700, true)
+        || !mkdir($root . '/private/logs', 0700, true)) {
+        throw new RuntimeException('TEMP_DIRECTORY_UNAVAILABLE');
+    }
+    $aliases = [
+        'AEAT_TEST' => ['factures-enviar-registres-aeat', 'postpayment-aeat-test-last.json'],
+        'AEAT_BATCH20_DEV' => ['factures-enviar-registres-aeat-lot20', 'aeat-batch20-dev-last.json'],
+        'PDF' => ['factures-generar-pdf', 'postpayment-pdf-last.json'],
+        'COURSE_SMTP_QA' => ['correus-confirmacio-pagament-curs', 'postpayment-course-mail-last.json'],
+        'RECEIPT_SMTP_QA' => ['correus-resguards-pack-grup', 'postpayment-receipt-mail-last.json'],
+        'PAYMENT_DENIED_MAIL_QA' => ['correus-pagaments-denegats', 'postpayment-denied-mail-last.json'],
+        'COURSE_LEGACY_PLAN' => ['avisos-interns-curs-preparar-cua', 'course-legacy-notice-plan-last.json'],
+        'COURSE_LEGACY_SMTP_QA' => ['correus-avisos-interns-curs', 'course-legacy-notice-mail-last.json'],
+        'USOC_SECRETARY_SMTP_QA' => ['correus-validacions-usoc', 'usoc-secretary-mail-last.json'],
+        'DISCOUNT_EVIDENCE_SMTP_QA' => ['correus-descomptes-documentals', 'discount-evidence-mail-last.json'],
+        'NOVICE_SECRETARY_SMTP_QA' => ['correus-docent-novell', 'novice-secretary-mail-last.json'],
+        'AEAT_INCIDENT_MAIL' => ['correus-incidencies-aeat', 'aeat-incident-mail-last.json'],
+    ];
+    foreach ($aliases as $role => [$alias, $legacyName]) {
+        $entry = $root . '/scripts/cron/' . $alias . '.php';
+        file_put_contents($entry, "<?php\n");
+        $_SERVER['SCRIPT_FILENAME'] = $entry;
+        PostPaymentCronResultRecorder::blocked($root, $role, 'OFFLINE_TEST');
+        requireReport($root . '/private/logs/' . $alias . '-last.json', 'BLOCKED');
+        if (is_file($root . '/private/logs/' . $legacyName)) {
+            throw new RuntimeException('LEGACY_OVERWRITTEN_' . $role);
+        }
+        $checks++;
+
+        $_SERVER['SCRIPT_FILENAME'] = $root . '/scripts/comvive-original.php';
+        PostPaymentCronResultRecorder::blocked($root, $role, 'OFFLINE_TEST');
+        requireReport($root . '/private/logs/' . $legacyName, 'BLOCKED');
+        $checks++;
+    }
+    // The same AEAT alias covers the non-DEV recorder, with identical naming.
+    $_SERVER['SCRIPT_FILENAME'] = $root . '/scripts/cron/factures-enviar-registres-aeat.php';
+    if (!AeatComviveWorkerResultRecorder::blocked($root, 'preproduction', 'test', 'OFFLINE_TEST')) {
+        throw new RuntimeException('AEAT_NAMED_REPORT_FAILED');
+    }
+    requireReport($root . '/private/logs/factures-enviar-registres-aeat-last.json', 'BLOCKED');
+    $checks++;
+    $_SERVER['SCRIPT_FILENAME'] = $root . '/scripts/comvive-original.php';
+    if (!AeatComviveWorkerResultRecorder::blocked($root, 'preproduction', 'test', 'OFFLINE_TEST')) {
+        throw new RuntimeException('AEAT_LEGACY_REPORT_FAILED');
+    }
+    requireReport($root . '/private/logs/postpayment-aeat-worker-last.json', 'BLOCKED');
+    $checks++;
+
+    $redsysAlias = 'pagaments-redsys-processar-cua';
+    $redsysEntry = $root . '/scripts/cron/' . $redsysAlias . '.php';
+    file_put_contents($redsysEntry, "<?php\n");
+    $_SERVER['SCRIPT_FILENAME'] = $redsysEntry;
+    if (!RedsysPreflightResultRecorder::save($root, '{"ok":true}')) {
+        throw new RuntimeException('REDSYS_NAMED_PREFLIGHT_FAILED');
+    }
+    if (!is_file($root . '/private/logs/' . $redsysAlias . '-preflight-last.json')) {
+        throw new RuntimeException('REDSYS_NAMED_PREFLIGHT_MISSING');
+    }
+    $checks++;
+    if (!RedsysQueueCronRunRecorder::blocked($root)) {
+        throw new RuntimeException('REDSYS_NAMED_RUN_FAILED');
+    }
+    requireReport($root . '/private/logs/' . $redsysAlias . '-run-last.json', 'BLOCKED');
+    $checks++;
+    $_SERVER['SCRIPT_FILENAME'] = $root . '/scripts/comvive-original.php';
+    if (!RedsysPreflightResultRecorder::save($root, '{"ok":true}')
+        || !RedsysQueueCronRunRecorder::blocked($root)) {
+        throw new RuntimeException('REDSYS_LEGACY_REPORT_FAILED');
+    }
+    if (!is_file($root . '/private/logs/redsys-preflight-last.json')) {
+        throw new RuntimeException('REDSYS_LEGACY_PREFLIGHT_MISSING');
+    }
+    requireReport($root . '/private/logs/redsys-worker-last.json', 'BLOCKED');
+    $checks += 2;
+
+    // A user-controlled or unrecognized entrypoint cannot redirect the log.
+    $_SERVER['SCRIPT_FILENAME'] = $root . '/scripts/cron/unrelated.php';
+    if (CronLogFileNamer::forAlias($root, 'factures-generar-pdf',
+            'postpayment-pdf-last.json') !== 'postpayment-pdf-last.json') {
+        throw new RuntimeException('ARBITRARY_ENTRYPOINT_ACCEPTED');
+    }
+    $checks++;
+    echo json_encode(['ok' => true, 'checks' => $checks], JSON_THROW_ON_ERROR), PHP_EOL;
+} catch (Throwable $error) {
+    fwrite(STDERR, 'CRON_JSON_NAME_TEST_FAILED ' . $error->getMessage() . PHP_EOL);
+    exit(1);
+} finally {
+    if ($originalEntry === null) {
+        unset($_SERVER['SCRIPT_FILENAME']);
+    } else {
+        $_SERVER['SCRIPT_FILENAME'] = $originalEntry;
+    }
+    foreach (glob($root . '/private/logs/*.json') ?: [] as $path) {
+        @unlink($path);
+    }
+    foreach (glob($root . '/scripts/cron/*.php') ?: [] as $path) {
+        @unlink($path);
+    }
+    @rmdir($root . '/private/logs');
+    @rmdir($root . '/private');
+    @rmdir($root . '/scripts/cron');
+    @rmdir($root . '/scripts');
+    @rmdir($root);
+}

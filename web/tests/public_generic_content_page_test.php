@@ -143,4 +143,53 @@ try {
 } catch (RuntimeException $e) {
     expect($e->getMessage() === 'WEB_CMS_CONTENT_TOO_LARGE', 'oversized content code');
 }
+// FAQ hyperlinks in the original CMS can be first-party absolute URLs or
+// official external resources; preserve navigation without script schemes.
+$faqLinks = $method->invoke(null,
+    '<p><a href="https://www.prisma.cat/cursos">Cursos</a> ' .
+    '<a href="https://xtec.gencat.cat/ca/serveis">XTEC</a> ' .
+    '<a href="mailto:secretaria@prisma.cat">Secretaria</a> ' .
+    '<a href="javascript:alert(1)">No segur</a> ' .
+    '<a href="https://user:pass@example.com/">No credencials</a> ' .
+    '<a href="//evil.example/">No extern relatiu</a>' .
+    '<a href="https://example.org/recurs" target="_blank">Obrir</a></p>', true);
+expect(str_contains($faqLinks, 'href="/cursos"'), 'WWW FAQ URL maps to local DEV route');
+expect(str_contains($faqLinks, 'href="https://xtec.gencat.cat/ca/serveis"'), 'public XTEC link kept');
+expect(str_contains($faqLinks, 'href="mailto:secretaria@prisma.cat"'), 'safe email link kept');
+expect(str_contains($faqLinks, 'rel="noopener noreferrer"'), 'new-tab links secured');
+expect(!str_contains($faqLinks, 'href="javascript:') && !str_contains($faqLinks, 'href="//evil'),
+    'unsafe FAQ links are not clickable');
+expect(!str_contains($faqLinks, 'href="https://user:pass@'),
+    'userinfo URLs rejected');
+$notFaqLinks = $method->invoke(null, '<a href="https://example.org/">Extern</a>');
+expect(!str_contains($notFaqLinks, 'href="https://example.org/'),
+    'other generic pages preserve preexisting conservative policy');
+
+// The legacy CMS holds an empty FAQ slot between the introduction and footer
+// copy. The migrated renderer must fill it, not append another section.
+$slot = new ReflectionMethod(PublicGenericContentPage::class, 'fillCmsSlot');
+$cms = '<div class="container"><p id="intro">Text inicial</p>' .
+    '<div id="accord-llistat-preguntes" class="faq-slot"></div>' .
+    '<p id="after">Text final</p></div>';
+$rendered = $slot->invoke(null, $cms, 'accord-llistat-preguntes',
+    '<div id="accordion" class="panel-group"><div class="panel panel-default">Resposta</div></div>');
+expect(substr_count($rendered, 'id="accordion"') === 1,
+    'FAQ accordion appears once in the original CMS slot');
+expect(strpos($rendered, 'id="intro"') < strpos($rendered, 'id="accordion"')
+    && strpos($rendered, 'id="accordion"') < strpos($rendered, 'id="after"'),
+    'FAQ appears between original CMS content sections');
+expect(str_contains($rendered, 'id="accord-llistat-preguntes"'),
+    'original placeholder retained');
+$fallback = $slot->invoke(null, '<p>Sense contenidor</p>',
+    'accord-llistat-preguntes', '<div id="accordion">FAQ</div>');
+expect(str_contains($fallback, 'id="accordion"'), 'missing migrated slot retains FAQ');
+try {
+    $slot->invoke(null, str_repeat('a', 1800001),
+        'accord-llistat-preguntes', '<div>FAQ</div>');
+    expect(false, 'oversized HTML must reject');
+} catch (RuntimeException $e) {
+    expect($e->getMessage() === 'WEB_CMS_SECTION_TOO_LARGE',
+        'oversized FAQ section code');
+}
+
 echo "Public generic content sanitizer: PASS (offline, no DB)\n";

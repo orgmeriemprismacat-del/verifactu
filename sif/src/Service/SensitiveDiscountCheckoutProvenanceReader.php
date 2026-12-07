@@ -21,7 +21,7 @@ final class SensitiveDiscountCheckoutProvenanceReader
         if($origins===[])return null;
         if(count($origins)!==1)throw SifException::conflict('UC020b checkout origin ambiguous.');
         $this->engines($sif,['commercial_operation','commercial_operation_party','discount_validation','discount_evidence','discount_evidence_work']);
-        $this->engines($web,['inscripcions','uc020b_pending_enrollment_request','uc020b_web_projection_receipt']);
+        $this->engines($web,['inscripcions','uc020b_web_projection_receipt']);
         $op=$origins[0];
         $cases=$this->rows($sif,'SELECT * FROM discount_validation WHERE UUID_OPERATION=? LIMIT 2 FOR UPDATE',[$op['UUID_OPERATION']]);
         if(count($cases)!==1)throw SifException::conflict('UC020b checkout case ambiguous.');
@@ -30,7 +30,7 @@ final class SensitiveDiscountCheckoutProvenanceReader
         catch(\JsonException){$source=null;}
         $idpag=filter_var($enrollment['IDPAG']??null,FILTER_VALIDATE_INT);
         if(!is_int($idpag)||$idpag<1||$idpag>2147483647||!is_array($source)
-            ||($source['schema']??null)!=='UC020B_WEB_PENDING_V1'||($source['idpag']??null)!==$idpag
+            ||!in_array($source['schema']??null,['UC020B_WEB_PENDING_V1',SensitiveDiscountLegacyPendingOrigin::SCHEMA],true)||($source['idpag']??null)!==$idpag
             ||($source['source_id']??null)!==$id||($case['UUID_OPERATION']??null)!==($op['UUID_OPERATION']??null)
             ||!in_array($case['STATUS']??null,['APPROVED','REJECTED'],true)){
             throw SifException::conflict('UC020b checkout has no bound payer or completed documentary decision.');
@@ -42,27 +42,12 @@ final class SensitiveDiscountCheckoutProvenanceReader
         }
         $review=$reviews[0];$work=$works[0];
         $payload=SensitiveDiscountProjectionPayload::decodeVerified($work['PAYLOAD_JSON']??null,$work['PAYLOAD_HASH']??null,'DONE');
-        try{$reviewed=json_decode((string)($review['PAYLOAD_JSON']??''),true,32,JSON_THROW_ON_ERROR);}
-        catch(\JsonException){$reviewed=null;}
-        if(!is_array($reviewed)||($reviewed['validation']??null)!==$uuid
-            ||($reviewed['operation']??null)!==$op['UUID_OPERATION']
-            ||($reviewed['subject']??null)!==($case['SUBJECT_PARTY_KEY']??null)
-            ||($reviewed['actor']??null)!==($case['VALIDATED_BY']??null)
-            ||($reviewed['decision']??null)!==$case['STATUS']
-            ||($review['UUID_EVIDENCE']??null)!==($work['UUID_EVIDENCE']??null)
+        $reviewed=DiscountEvidenceReviewRecord::decode($case,$review);
+        if(($review['UUID_EVIDENCE']??null)!==($work['UUID_EVIDENCE']??null)
             ||($payload['review_sha256']??null)!==($review['PAYLOAD_HASH']??null)
-            ||($payload['actor_sha256']??null)!==hash('sha256',(string)($work['ACTOR_ID']??''))){
-            throw SifException::conflict('UC020b checkout review identity changed.');
-        }
-        $canonical=json_encode(['actor'=>$reviewed['actor'],'validation'=>$uuid,'operation'=>$op['UUID_OPERATION'],
-            'subject'=>$reviewed['subject'],'decision'=>$reviewed['decision'],'content_hash'=>$reviewed['content_hash']??null],JSON_THROW_ON_ERROR);
-        if(!hash_equals((string)$review['PAYLOAD_HASH'],hash('sha256',$canonical)))throw SifException::conflict('UC020b checkout review digest changed.');
-        $evidence=$this->rows($sif,'SELECT * FROM discount_evidence WHERE UUID_EVIDENCE=? AND UUID_VALIDATION=? LIMIT 2 FOR UPDATE',[$work['UUID_EVIDENCE'],$uuid]);
-        if(count($evidence)!==1||($evidence[0]['ACCESS_CLASSIFICATION']??null)!=='RESTRICTED'
-            ||($evidence[0]['CONTENT_HASH']??null)!==($reviewed['content_hash']??null)){
-            throw SifException::conflict('UC020b checkout documentary evidence changed.');
-        }
-        DiscountEvidenceReviewedCustody::assertReviewed($sif,$case,$evidence[0],(string)$reviewed['content_hash']);
+            ||($payload['actor_sha256']??null)!==hash('sha256',(string)($work['ACTOR_ID']??'')))
+            throw SifException::conflict('UC020b review/projection lineage changed.');
+        DiscountEvidenceReviewRecord::assertCustody($sif,$case,$review,$reviewed);
         $parties=$this->rows($sif,'SELECT * FROM commercial_operation_party WHERE UUID_OPERATION=? AND PARTY_KEY=? LIMIT 2 FOR UPDATE',[$op['UUID_OPERATION'],$case['SUBJECT_PARTY_KEY']]);
         if(count($parties)!==1||strtoupper(trim((string)($parties[0]['NIF_CIF']??'')))!==strtoupper(trim((string)($enrollment['DNI']??'')))){
             throw SifException::conflict('UC020b checkout participant does not match enrollment.');
@@ -74,10 +59,16 @@ final class SensitiveDiscountCheckoutProvenanceReader
             $current=$this->rows($web,'SELECT ID,IDPAG,DNI,CURS,`ANY`,MES,TIPUS_DESC,VALID_DESC,A_PAGAR,PAGAMENT'
                 .$documentColumns.' FROM inscripcions WHERE ID=? LIMIT 2 FOR SHARE',[$id]);
             $receipts=$this->rows($web,'SELECT * FROM uc020b_web_projection_receipt WHERE ID_INSC=? LIMIT 2 FOR SHARE',[$id]);
-            $pending=$this->rows($web,'SELECT * FROM uc020b_pending_enrollment_request WHERE ID_INSC=? LIMIT 2 FOR SHARE',[$id]);
-            if(count($current)!==1||count($receipts)!==1||count($pending)!==1)throw SifException::conflict('UC020b checkout WEB receipt absent or ambiguous.');
-            $original=$current[0];$original['TIPUS_DESC']=$case['DISCOUNT_TYPE'];
-            SensitiveDiscountPendingReceiptIntegrity::assertMatches((string)($source['request_sha256']??''),$original,$pending[0],(string)($source['gross']??''),(string)($source['net']??''));
+            if(count($current)!==1||count($receipts)!==1)throw SifException::conflict('UC020b checkout WEB receipt absent or ambiguous.');
+            if(($source['schema']??null)===SensitiveDiscountLegacyPendingOrigin::SCHEMA){
+                SensitiveDiscountLegacyPendingOrigin::assertMatches($source,$current[0],(string)$case['DISCOUNT_TYPE'],(string)$source['gross'],(string)$source['net']);
+            }else{
+                $this->engines($web,['uc020b_pending_enrollment_request']);
+                $pending=$this->rows($web,'SELECT * FROM uc020b_pending_enrollment_request WHERE ID_INSC=? LIMIT 2 FOR SHARE',[$id]);
+                if(count($pending)!==1)throw SifException::conflict('UC020b checkout pending receipt unavailable.');
+                $original=$current[0];$original['TIPUS_DESC']=$case['DISCOUNT_TYPE'];
+                SensitiveDiscountPendingReceiptIntegrity::assertMatches((string)($source['request_sha256']??''),$original,$pending[0],(string)($source['gross']??''),(string)($source['net']??''));
+            }
             foreach(['ID','IDPAG','DNI','CURS','ANY','MES','TIPUS_DESC','VALID_DESC','A_PAGAR','PAGAMENT'] as $field){
                 if(!array_key_exists($field,$enrollment)||!array_key_exists($field,$current[0])||(string)$enrollment[$field]!==(string)$current[0][$field]){
                     throw SifException::conflict('UC020b checkout enrollment snapshot changed.');

@@ -31,7 +31,7 @@ $setUc015ConfirmationCookie = static function ($token) use (
     $uc015ConfirmationCookie,
     $uc015ConfirmationCookiePath
 ) {
-    setcookie($uc015ConfirmationCookie, $token, [
+    return setcookie($uc015ConfirmationCookie, $token, [
         'expires' => time() + 86400,
         'path' => $uc015ConfirmationCookiePath,
         'secure' => true,
@@ -82,9 +82,10 @@ if (strtoupper((string) ($_SERVER['REQUEST_METHOD'] ?? '')) === 'POST') {
     }
 }
 else {
-    // Compatibilitat temporal: un client amb JS 7.6 pot haver enviat el token v2
-    // al path. Es captura abans de carregar scripts i es redirigeix a la URL neta.
+    // Contracte original PrisMa: HASH en el path. Es captura abans
+    // de renderitzar la pàgina i es conserva a la mateixa URL.
     $requestPath = parse_url((string) ($_SERVER['REQUEST_URI'] ?? ''), PHP_URL_PATH);
+    $uc015PathTokenAccepted = false;
     if (is_string($requestPath)
         && preg_match(
             '#^/packs/confirmacio/(v2\.[A-Za-z0-9_-]+)/?$#D',
@@ -93,11 +94,15 @@ else {
         ) === 1
     ) {
         if (strlen($pathMatch[1]) > 2048) $rejectUc015Confirmation();
-        $setUc015ConfirmationCookie($pathMatch[1]);
-        header('Location: /packs/confirmacio/', true, 303);
-        exit;
+        // Preserve the original shareable URL /packs/confirmacio/HASH.
+        // The AJAX reader still verifies the v2 MAC, edition and 24h TTL.
+        if (!$setUc015ConfirmationCookie($pathMatch[1])) {
+            $rejectUc015Confirmation(503);
+        }
+        // No 303: the HASH is the path identity of this browser visit.
+        $uc015PathTokenAccepted = true;
     }
-    if (is_string($requestPath)
+    if (!$uc015PathTokenAccepted && is_string($requestPath)
         && str_starts_with($requestPath, '/packs/confirmacio/')
         && $requestPath !== '/packs/confirmacio/') {
         $rejectUc015Confirmation();
@@ -143,7 +148,8 @@ else {
    <meta charset="utf-8">
    <meta http-equiv="X-UA-Compatible" content="IE=edge">
    <meta name="viewport" content="width=device-width, initial-scale=1">
-   <?php include PrismaWebLayout::path('inc/buscarMetaTags.php');flush();?>
+   <title>Confirmació de la inscripció · PrisMa</title>
+   <meta name="referrer" content="no-referrer">
    <style>.url-no-mostrar{display:none}</style>
    <link rel='stylesheet' href='<?= PrismaPayUrls::webBase() ?>/css1619773569/estructura.min.css?ver=5.0' />
    <script src="/js1619773569/jquery-3.5.1.min.js"></script>
@@ -166,8 +172,8 @@ else {
       $('head').append(headerCSS);
       $('head').append(footerCSS);
    </script>
-   <link rel='stylesheet' href='<?= PrismaPayUrls::webBase() ?>/css1619773569/pagamentGrup.min.css?ver=5.0' />
-   <script async src="/js1619773569/mostrarConfirmacioPagamentGrupAutomatic.min.js?ver=pay-privacy-1-web-flow-20261030"></script>
+   <link rel='stylesheet' href='<?= PrismaPayUrls::webBase() ?>/css1619773569/pagamentGrup.min.css?ver=5.0-confirm-amount-20261117' />
+   <script async src="/js1619773569/mostrarConfirmacioPagamentGrupAutomatic.min.js?ver=pay-pack-audit-20261114-render-diagnostic-20261115-confirm-amount-20261117-fresh-session-20261117"></script>
    <script async src="<?= PrismaPayUrls::webBase() ?>/js1619773569/obrirTancar.min.js"></script>
    <script async src="<?= PrismaPayUrls::webBase() ?>/js1619773569/lazysizes.min.js"></script>
    <script async src="/js1619773569/bootstrap-4.5.0.min.js"></script>

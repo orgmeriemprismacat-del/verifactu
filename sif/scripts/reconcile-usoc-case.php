@@ -39,13 +39,14 @@ try {
     $case = (new PaymentActionGateway(
         $db, new TransactionRunner($db), new PaymentActionEventRepository(new UuidGenerator())
     ))->run($context, fn (\PDO $db): array => $reconciler->reconcile($db, $inscriptionId, $idpag));
+    $promotion=\Prisma\Sif\Service\NovicePromotionUsocPostcommit::fromConfig($config)->afterCommit($db,$case);
 
     echo json_encode([
         'ok' => true,
         'id_insc' => $inscriptionId,
         'idpag' => $idpag,
         'case' => $case,
-    ], JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES), PHP_EOL;
+    ] + $promotion, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES), PHP_EOL;
     exit(0);
 } catch (\Throwable $exception) {
     echo json_encode([

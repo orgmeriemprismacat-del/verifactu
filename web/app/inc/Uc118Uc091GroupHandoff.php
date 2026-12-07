@@ -177,7 +177,8 @@ final class Uc118Uc091GroupHandoff
      */
     public static function stageBeforeCommit(
         mysqli $db, mixed $handoff, int $idpag,
-        string $requestKey, string $finalPayloadHash, array $insertedIds
+        string $requestKey, string $finalPayloadHash, array $insertedIds,
+        ?ConnexioBBDDSTMT $transactionOwner = null
     ): string {
         if (!is_array($handoff)
             || !is_string($handoff['request_key'] ?? null)
@@ -239,7 +240,8 @@ final class Uc118Uc091GroupHandoff
         $stage = Uc091GroupTierEnrollmentBridge::stageFromConfirmedSummary(
             $db, $_SESSION, $idpag, $requestKey,
             $quote, $insertedIds, $handoff['token'],
-            $handoff['session_id'], self::signingSecret(), $handoff['verified_at']
+            $handoff['session_id'], self::signingSecret(), $handoff['verified_at'],
+            $transactionOwner
         );
         if ($stage !== 'STAGED_UNCOMMITTED') {
             throw new DomainException('UC118_UC091_UNEXPECTED_QUOTE_STAGE');

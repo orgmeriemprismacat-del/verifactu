@@ -1,26 +1,29 @@
 <?php
    $textPreu = '';
-
-   if ( !($numeroCursosDiff > 1) ) {
-      if ( !$fracc ) {
-         $textPreu .= "<p class='dades'>Preu: <span class='dada'>[PAY] euros</span></p>";
-      }
-      else {
-         $textPreu .= "<p>Has triat l'opció de pagament fraccionat (sense recàrrec).</p>
-         <p>Els pagaments fraccionats es poden fer abans o després de l'inici del curs.
-         Els imports no abonats continuen pendents segons els venciments acordats;
-         la data d'inici o de final del curs no genera per si sola cap cobrament.</p>
-         <p class='dades'>Preu: <span class='dada'>[PAY] euros</span></p>";
-      }
+   if ($fracc) {
+      $textPreu .= "<p>Has triat l'opció de pagament fraccionat (sense recàrrec).
+         Pots fer diversos pagaments fins a completar l'import pendent.</p>";
    }
 
-   if ( $preuPagat > 0 ) {
-      $textPreu .= "<p class='dades'>S'ha pagat: <span class='dada'>[PREU_PAGAT] euros</span></p>
-      <p class='dades'>Falta pagar: <span class='dada'>[FALTA_PAGAR]euros</span></p>";
-   }
+   // The PACK summary is display only; PAY/SIF authorize the actual charge.
+   $textPreu .= "<section class='prisma-installment-summary prisma-pack-summary'
+      data-prisma-payment-ui='uc015-pack-20261116b' aria-label='Estat del pagament'>
+      <h3>Estat del pagament</h3>
+      <div class='prisma-installment-figures'>
+         <div><span>Preu del pack</span><strong>[PAY] €</strong></div>
+         <div><span>Pagat</span><strong>[PREU_PAGAT] €</strong></div>
+         <div><span>Pendent</span><strong>[FALTA_PAGAR] €</strong></div>
+      </div>
+      <div class='prisma-installment-track' role='progressbar'
+         aria-label='Percentatge abonat' aria-valuemin='0' aria-valuemax='100'
+         aria-valuenow='[PERCENT_PAID]'><span style='width:[PERCENT_PAID]%'></span></div>
+      <div class='prisma-installment-caption'>
+         <span>[PERCENT_PAID]% abonat</span><span>[PERCENT_PENDING]% pendent</span>
+      </div>
+   </section>";
 
-   $missatge ="<div class='d-flex flex-column'>
-      <div class=''>
+   $missatge = "<div class='d-flex flex-column prisma-pack-checkout'>
+      <div>
          <h1 class='mb-4'>[TITOL_PAGE]</h1>
          <p class='dades pt-3'><em>Pack</em>: <span class='dada titol'>[TITOL]</span></p>
          <ul>[TEXT_INFO_PACK]</ul>
@@ -28,5 +31,4 @@
          [VISTA_PAY]
       </div>
    </div>";
-
 ?>

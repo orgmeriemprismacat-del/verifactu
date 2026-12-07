@@ -8,7 +8,7 @@ use Prisma\Sif\Repository\EnrollmentPaymentFlowLockRepository;
 /** Shared SIF mutation fence. Projectors and financial writers use the same enrollment mutex. */
 final class SensitiveDiscountPaymentFence
 {
-    private const ORIGIN="o.SOURCE_TYPE='INSCRIPCIO' AND (JSON_UNQUOTE(JSON_EXTRACT(o.PRICE_SNAPSHOT_JSON,'$.schema'))='UC020B_WEB_PENDING_V1' OR EXISTS (SELECT 1 FROM discount_validation v WHERE v.UUID_OPERATION=o.UUID_OPERATION AND v.DISCOUNT_TYPE IN ('5','6','7','8')))";
+    private const ORIGIN="o.SOURCE_TYPE='INSCRIPCIO' AND (JSON_UNQUOTE(JSON_EXTRACT(o.PRICE_SNAPSHOT_JSON,'$.schema')) IN ('UC020B_WEB_PENDING_V1','UC020B_LEGACY_PENDING_V1') OR EXISTS (SELECT 1 FROM discount_validation v WHERE v.UUID_OPERATION=o.UUID_OPERATION AND v.DISCOUNT_TYPE IN ('5','6','7','8')))";
 
     /** Before locking the operation: FLOW -> OPERATION -> CASE -> WORK -> WEB. */
     public static function lockProjection(\PDO $db,string $uuidOperation):int
@@ -39,25 +39,12 @@ final class SensitiveDiscountPaymentFence
         }
         $review=$reviews[0];$work=$works[0];
         $payload=SensitiveDiscountProjectionPayload::decodeVerified($work['PAYLOAD_JSON']??null,$work['PAYLOAD_HASH']??null,SensitiveDiscountProjectionPayload::DONE);
-        try{$reviewed=json_decode((string)($review['PAYLOAD_JSON']??''),true,32,JSON_THROW_ON_ERROR);}
-        catch(\JsonException){$reviewed=null;}
-        if(!is_array($reviewed)||($reviewed['validation']??null)!==$uuid
-            ||($reviewed['operation']??null)!==($op['UUID_OPERATION']??null)
-            ||($reviewed['subject']??null)!==($case['SUBJECT_PARTY_KEY']??null)
-            ||($reviewed['actor']??null)!==($case['VALIDATED_BY']??null)
-            ||($reviewed['decision']??null)!==$case['STATUS']
-            ||!preg_match('/^[a-f0-9]{64}$/D',(string)($reviewed['content_hash']??''))
-            ||($review['UUID_EVIDENCE']??null)!==($work['UUID_EVIDENCE']??null)
+        $reviewed=DiscountEvidenceReviewRecord::decode($case,$review);
+        if(($review['UUID_EVIDENCE']??null)!==($work['UUID_EVIDENCE']??null)
             ||($payload['review_sha256']??null)!==($review['PAYLOAD_HASH']??null)
-            ||($payload['actor_sha256']??null)!==hash('sha256',(string)($work['ACTOR_ID']??''))){
-            throw SifException::conflict('UC020b payment review lineage changed.');
-        }
-        $canonical=json_encode(['actor'=>$reviewed['actor'],'validation'=>$uuid,'operation'=>$op['UUID_OPERATION'],
-            'subject'=>$reviewed['subject'],'decision'=>$reviewed['decision'],'content_hash'=>$reviewed['content_hash']],JSON_THROW_ON_ERROR);
-        if(!hash_equals((string)$review['PAYLOAD_HASH'],hash('sha256',$canonical)))throw SifException::conflict('UC020b payment review digest changed.');
-        $evidence=self::rows($db,'SELECT * FROM discount_evidence WHERE UUID_VALIDATION=? AND UUID_EVIDENCE=? LIMIT 2'.$suffix,[$uuid,$review['UUID_EVIDENCE']]);
-        if(count($evidence)!==1)throw SifException::conflict('UC020b payment evidence lineage missing or ambiguous.');
-        DiscountEvidenceReviewedCustody::assertReviewed($db,$case,$evidence[0],$reviewed['content_hash'],$locked);
+            ||($payload['actor_sha256']??null)!==hash('sha256',(string)($work['ACTOR_ID']??'')))
+            throw SifException::conflict('UC020b review/projection lineage changed.');
+        DiscountEvidenceReviewRecord::assertCustody($db,$case,$review,$reviewed,$locked);
     }
 
     public static function lockAndAssertRelations(\PDO $db,array $relations):void

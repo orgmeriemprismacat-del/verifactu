@@ -38,7 +38,7 @@ $inspect = static fn (array $settings): array =>
     Uc001InvoicePageCutoverGate::inspect($root, $settings);
 
 $write = static function (string $relative, string $body) use ($root): void {
-    $path = $root . '/' . $relative;
+    $path = $root . '/' . (preg_match('~^(?:css|js|img)/~', $relative) === 1 ? 'public/' . $relative : $relative);
     if (!is_dir(dirname($path)) && !mkdir(dirname($path), 0700, true)
         && !is_dir(dirname($path))) {
         throw new RuntimeException('Cannot prepare fixture directory');
@@ -50,8 +50,8 @@ $write = static function (string $relative, string $body) use ($root): void {
 };
 
 $fixturePinned = [
-    'js/alumnes-factura.js' => 'intranet/js/alumnes-factura.js',
-    'js/uc001-read-ui.js' => 'intranet/js/uc001-read-ui.js',
+    'js/alumnes-factura.js' => 'intranet/public/js/alumnes-factura.js',
+    'js/uc001-read-ui.js' => 'intranet/public/js/uc001-read-ui.js',
     'ajax/alumnes/guardarDadesFactura_Factures.php'
         => 'intranet/ajax/alumnes/guardarDadesFactura_Factures.php',
     'ajax/alumnes/anularFactura_Factures.php'
@@ -239,7 +239,7 @@ try {
     $check('missing release SHA fails closed', !$inspect($noPin)['ready_for_authenticated_runtime']);
 
     foreach (array_keys($fixturePinned) as $path) {
-        $valid = file_get_contents($root . '/' . $path);
+        $valid = file_get_contents($root . '/' . (str_starts_with($path, 'js/') ? 'public/' . $path : $path));
         if (!is_string($valid)) {
             throw new RuntimeException('Cannot read temporary fixture');
         }

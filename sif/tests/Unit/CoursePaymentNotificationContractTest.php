@@ -108,7 +108,7 @@ final class CoursePaymentNotificationContractTest
             } elseif ($change === 'payment_amount') {
                 $snapshot['payment']['amount'] = '20.00';
             } elseif ($change === 'recipient') {
-                $snapshot['inscription']['CORREU'] = 'another-course@example.test';
+                $snapshot['confirmed_billing']['email'] = 'another-billing@example.test';
             } else {
                 $snapshot['course']['NOM_CURS'] = 'Un altre curs';
             }
@@ -118,6 +118,35 @@ final class CoursePaymentNotificationContractTest
             });
             Assert::same(2, $db->queries);
         }
+    }
+
+    public function testAcademicEmailIsNotPaymentNotificationRecipient(): void
+    {
+        [$snapshot, $invoice, $legacy] = $this->fixture();
+        unset($snapshot['inscription']['CORREU']);
+        $db = new CourseNotificationExistingRowPdo($this->persistedReceipt());
+        $result = $this->service()->enqueue(
+            $db, '1234Course01', $snapshot, $invoice, $legacy
+        );
+        Assert::same('SENT', $result['status']);
+        Assert::same(true, $result['idempotency_reused']);
+        Assert::same(2, $db->queries);
+    }
+
+    public function testMissingOrInvalidFrozenBillingEmailFailsBeforeSql(): void
+    {
+        foreach ([null, '', 'not-an-email', [], "\nunsafe@example.test"] as $bad) {
+            [$snapshot, $invoice, $legacy] = $this->fixture();
+            if ($bad === null) {
+                unset($snapshot['confirmed_billing']['email']);
+            } else {
+                $snapshot['confirmed_billing']['email'] = $bad;
+            }
+            $this->assertFailsBeforeSql('1234Course01', $snapshot, $invoice, $legacy);
+        }
+        [$snapshot, $invoice, $legacy] = $this->fixture();
+        unset($snapshot['confirmed_billing']);
+        $this->assertFailsBeforeSql('1234Course01', $snapshot, $invoice, $legacy);
     }
 
     public function testCorruptedHistoricalProjectionCannotBeReplayed(): void
@@ -142,7 +171,7 @@ final class CoursePaymentNotificationContractTest
             'TEMPLATE_CODE' => 'COURSE_PAYMENT_CONFIRMED',
             'TEMPLATE_VERSION' => 'v1',
             'RECIPIENT_TYPE' => 'ALUMNE',
-            'RECIPIENT_HASH' => hash('sha256', 'course@example.test'),
+            'RECIPIENT_HASH' => hash('sha256', 'billing@example.test'),
             'UUID_FACTURA' => '11111111-1111-4111-8111-111111111111',
             'UUID_PAYMENT' => '22222222-2222-4222-8222-222222222222',
             'STATUS' => 'SENT',
@@ -161,7 +190,7 @@ final class CoursePaymentNotificationContractTest
                 'remaining_after' => '90.00',
                 'payment_status' => 'PARTIALLY_PAID',
                 'num_visible' => 'F1-2026-123',
-                'recipient_resolution' => 'LEGACY_INSCRIPTION_EMAIL_HASH',
+                'recipient_resolution' => \Prisma\Sif\Service\CoursePaymentBillingRecipient::RESOLUTION,
             ], JSON_THROW_ON_ERROR),
         ];
     }
@@ -190,8 +219,9 @@ final class CoursePaymentNotificationContractTest
     {
         return [
             [
-                'inscription' => ['ID' => 34, 'IDPAG' => 12, 'CORREU' => 'course@example.test',
+                'inscription' => ['ID' => 34, 'IDPAG' => 12, 'CORREU' => 'academic@example.test',
                     'A_PAGAR' => '100.00', 'CURS' => 'TEST'],
+                'confirmed_billing' => ['email' => 'billing@example.test', 'name' => 'Titular de prova'],
                 'course' => ['NOM_CURS' => 'Curs de prova'],
                 'payment' => ['idpag' => 12, 'amount' => '10.00'],
             ],

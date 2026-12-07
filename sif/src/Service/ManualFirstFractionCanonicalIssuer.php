@@ -120,6 +120,21 @@ final class ManualFirstFractionCanonicalIssuer
             || ($external['bank'] ?? null) !== ($payload['payment']['bank'] ?? null)) {
             throw SifException::conflict('UC023 issuer cannot bypass locked independent payment evidence');
         }
+        // The fiscal day cannot be substituted between the approved handoff
+        // and the canonical writer. Recalculate it from the locked independent
+        // bank/accounting receipt before fiscal numbering and chain mutation.
+        if (($prepared['fiscal_classification'] ?? null) === 'ADVANCE') {
+            if (($payload['operation_date'] ?? null)
+                !== InvoiceOperationDate::fromVerifiedManualAdvance($external['movement_date'])) {
+                throw SifException::conflict('UC023 advance operation date differs from locked receipt');
+            }
+        } elseif (($prepared['fiscal_classification'] ?? null) === 'POST_SERVICE') {
+            if (isset($payload['operation_date'])) {
+                throw SifException::conflict('UC023 post-service receipt cannot set an unproved service date');
+            }
+        } else {
+            throw SifException::conflict('UC023 missing frozen manual fiscal classification');
+        }
 
         $uuids = new UuidGenerator();
         $invoices = new InvoiceRepository($uuids, new HashCalculator());
@@ -137,6 +152,15 @@ final class ManualFirstFractionCanonicalIssuer
             || ($operation['UUID_FACTURA'] ?? null) !== null
                 && ($operation['UUID_FACTURA'] ?? null) !== '') {
             throw SifException::conflict('UC023 commercial operation is absent or already invoiced');
+        }
+        // Bind the fiscal timing to the locked commercial TAX snapshot, not
+        // merely to an in-process "prepared" claim or an operator's date.
+        $frozenTax = json_decode((string) ($operation['TAX_SNAPSHOT_JSON'] ?? ''), true);
+        if (!is_array($frozenTax)
+            || !in_array($frozenTax['fiscal_classification'] ?? null, ['ADVANCE', 'POST_SERVICE'], true)
+            || ($frozenTax['fiscal_classification'] ?? null) !== ($prepared['fiscal_classification'] ?? null)
+            || ($frozenTax['fiscal_timing'] ?? null) !== 'ON_RECEIPT') {
+            throw SifException::conflict('UC023 fiscal timing differs from locked SIF commercial operation');
         }
         $resolved = (new CourseCommercialReceiptScope())->resolve(
             $operation, $inscription, $idpag, (string) $payload['payment']['amount']

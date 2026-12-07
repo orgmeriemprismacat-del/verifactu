@@ -4,14 +4,14 @@ declare(strict_types=1);
 
 if(PHP_SAPI!=='cli'){http_response_code(404);exit(1);}
 $root=dirname(__DIR__);
-$page=@file_get_contents($root.'/validar-descomptes-sensibles.php');
-$handler=@file_get_contents($root.'/ajax/alumnes/manageSensitiveDiscountEvidence.php');
+$page=@file_get_contents($root.'/app/pages/validar-descomptes-sensibles.php');
+$handler=@file_get_contents($root.'/app/ajax/alumnes/manageSensitiveDiscountEvidence.php');
 if(!is_string($page)||!is_string($handler)){
     fwrite(STDERR,'[FAIL] Secure UC020b secretary files missing'.PHP_EOL);exit(1);
 }
 $checks=[
     'page gates DEV before HTML'=>strpos($page,'UC020bSecretaryEvidenceGate::assertEnabled()')<strpos($page,'<!doctype html>'),
-    'page revalidates credential session'=>str_contains($page,"require __DIR__.'/inc/comprovarSessio.php'"),
+    'page revalidates credential session'=>str_contains($page,"require dirname(__DIR__).'/inc/comprovarSessio.php'"),
     'page checks current intake or preview role'=>str_contains($page,"::pageActor((bool)(\$configOk??false))"),
     'page mints session CSRF'=>str_contains($page,"\$_SESSION['csrf_uc020b_evidence']=bin2hex(random_bytes(32))"),
     'nonce CSP limits inline scripts'=>str_contains($page,'script-src \'nonce-$nonce\''),
@@ -50,7 +50,7 @@ $checks=[
     'projection cannot collect raw sensitive category or price'=>!str_contains($page,'id="uc020bProjectionConsentProof"')&&!str_contains($page,'id="uc020bProjectionInternalReason"'),
     'projection phases begin disabled'=>str_contains($page,'id="uc020bProjectionComplete" type="button" disabled')&&!str_contains($page,'id="uc020bProjectionAcknowledge"'),
     'approved amount binding is an explicit disabled action'=>str_contains($page,'id="uc020bProjectionBind" type="button" disabled'),
-    'projection JS uses CSP nonce and local path'=>str_contains($page,'src="js/uc020b-price-projection.js"')&&str_contains($page,'<script nonce="<?= htmlspecialchars($nonce,ENT_QUOTES,\'UTF-8\') ?>" src="js/uc020b-price-projection.js"'),
+    'projection JS uses CSP nonce and local path'=>str_contains($page,'src="/js/uc020b-price-projection.js"')&&str_contains($page,'<script nonce="<?= htmlspecialchars($nonce,ENT_QUOTES,\'UTF-8\') ?>" src="/js/uc020b-price-projection.js"'),
 ];
 $pass=0;$fail=0;
 foreach($checks as $name=>$ok){if($ok){++$pass;echo '[PASS] '.$name.PHP_EOL;}else{++$fail;fwrite(STDERR,'[FAIL] '.$name.PHP_EOL);}}

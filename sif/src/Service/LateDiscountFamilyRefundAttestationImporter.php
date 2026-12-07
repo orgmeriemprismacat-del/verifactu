@@ -9,7 +9,7 @@ final class LateDiscountFamilyRefundAttestationImporter
 {
     public function import(\PDO $db,array $values,string $signature,array $config,string $staff):array
     {
-        if(PHP_SAPI!=='cli'||getenv('SIF_ENV')!=='development'
+        if(PHP_SAPI!=='cli'||!in_array(getenv('SIF_ENV'), ['development', 'preproduction'], true)
             ||getenv('SIF_UC090_FAMILY_REFUND_IMPORT_DEV_ENABLED')!=='1'){
             throw new \LogicException('UC090 private CLI importer disabled.');
         }
@@ -23,7 +23,7 @@ final class LateDiscountFamilyRefundAttestationImporter
     public function importFromVerifiedCollector(\PDO $db,array $values,
         string $signature,array $config,string $collector):array
     {
-        if(getenv('SIF_ENV')!=='development'
+        if(!in_array(getenv('SIF_ENV'), ['development', 'preproduction'], true)
             ||getenv('SIF_UC090_FAMILY_REFUND_COLLECTOR_DEV_ENABLED')!=='1'){
             throw new \LogicException('UC090 external bank collector endpoint disabled.');
         }
@@ -39,7 +39,7 @@ final class LateDiscountFamilyRefundAttestationImporter
         }
         $check=$db->query('SELECT DATABASE()');
         if(!$check instanceof \PDOStatement
-            ||$check->fetchColumn()!=='sif_dev'
+            ||$check->fetchColumn()!==(getenv('SIF_ENV') === 'preproduction' ? 'sif_pre' : 'sif_dev')
             ||$db->getAttribute(\PDO::ATTR_ERRMODE)!==\PDO::ERRMODE_EXCEPTION){
             throw new \LogicException('UC090 family refund importer needs isolated SIF DEV.');
         }
@@ -98,7 +98,7 @@ final class LateDiscountFamilyRefundAttestationImporter
                     .'EXTERNAL_SIGNATURE,IMPORTED_BY) '
                     ."VALUES (?,?,?,?,?,?,'CONFIRMED',?,?,?,?)",
                     [$values['evidence_id'],$case,$values['settlement_request_id'],
-                        $values['external_reference'],'development',$signed['key_id'],
+                        $values['external_reference'],(string)getenv('SIF_ENV'),$signed['key_id'],
                         $signed['canonical_json'],$signed['hash'],$signed['signature'],$staff]);
                 $reused=false;
             }

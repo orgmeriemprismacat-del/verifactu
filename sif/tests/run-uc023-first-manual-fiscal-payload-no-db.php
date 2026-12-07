@@ -36,6 +36,7 @@ function uc023FiscalPayloadFixture(): array
         'evidence_id'=>'22222222-2222-4222-8222-222222222222',
         'evidence_sha256'=>hash('sha256','isolated private evidence fixture'),
         'candidate_invoice'=>$candidate,
+        'fiscal_classification'=>$scope['fiscal_classification'],
     ];
     $fiscal = [
         'origin'=>'SIF_FROZEN_APPROVED',
@@ -77,6 +78,8 @@ uc023FiscalCheck('E1 frozen payload validates without issuing money',static func
     uc023FiscalSame('VALIDATED_FISCAL_PAYLOAD_NOT_ISSUED',$result['status']);
     uc023FiscalSame(true,$result['requires_atomic_issuer']);
     uc023FiscalSame('40.00',$result['invoice_payload']['totals']['total']);
+    uc023FiscalSame('2026-10-17',$result['invoice_payload']['operation_date'] ?? null);
+    uc023FiscalSame('ADVANCE',$result['fiscal_classification']);
 });
 uc023FiscalCheck('gross product is one anchored line and discounts have no owner',static function():void {
     [$prepared,$fiscal]=uc023FiscalPayloadFixture();
@@ -136,6 +139,8 @@ foreach ([
     'preflight bypass'=>static function(array &$p,array &$f):void{$p['status']='UNVERIFIED';},
     'foreign discount identity'=>static function(array &$p,array &$f):void{$p['candidate_invoice']['lines'][1]['discount_origin']=[];},
     'missing E1 legal wording'=>static function(array &$p,array &$f):void{$f['product']['detail']='Unapproved narrative';},
+    'missing frozen fiscal classification'=>static function(array &$p,array &$f):void{unset($p['fiscal_classification']);},
+    'forged frozen fiscal classification'=>static function(array &$p,array &$f):void{$p['fiscal_classification']='CALLER_ADVANCE';},
 ] as $label=>$mutator) {
     uc023FiscalCheck('reject '.$label,static function()use($mutator):void {
         [$prepared,$fiscal]=uc023FiscalPayloadFixture();
@@ -144,5 +149,39 @@ foreach ([
             (new ManualFirstFractionFiscalPayloadAssembler())->assemble($prepared,$fiscal));
     });
 }
+uc023FiscalCheck('POST_SERVICE payment does not invent date of service',static function():void {
+    [$prepared,$fiscal]=uc023FiscalPayloadFixture();
+    $prepared['fiscal_classification']='POST_SERVICE';
+    $result=(new ManualFirstFractionFiscalPayloadAssembler())->assemble($prepared,$fiscal);
+    uc023FiscalSame('POST_SERVICE',$result['fiscal_classification']);
+    if (array_key_exists('operation_date',$result['invoice_payload'])) {
+        throw new RuntimeException('Post-service payment date was used as service date');
+    }
+});
+uc023FiscalCheck('verified manual advance accepts full bank timestamp',static function():void {
+    [$prepared,$fiscal]=uc023FiscalPayloadFixture();
+    $prepared['candidate_invoice']['payment']['movement_date']='2026-10-17 23:59:59';
+    $result=(new ManualFirstFractionFiscalPayloadAssembler())->assemble($prepared,$fiscal);
+    uc023FiscalSame('2026-10-17',$result['invoice_payload']['operation_date']);
+});
+uc023FiscalCheck('browser-proposed operation date never overrides verified date',static function():void {
+    [$prepared,$fiscal]=uc023FiscalPayloadFixture();
+    $prepared['candidate_invoice']['operation_date']='2026-10-01';
+    $fiscal['operation_date']='2026-10-01';
+    $result=(new ManualFirstFractionFiscalPayloadAssembler())->assemble($prepared,$fiscal);
+    uc023FiscalSame('2026-10-17',$result['invoice_payload']['operation_date']);
+});
+uc023FiscalCheck('bad verified manual receipt date is rejected',static function():void {
+    [$prepared,$fiscal]=uc023FiscalPayloadFixture();
+    $prepared['candidate_invoice']['payment']['movement_date']='2026-02-30';
+    uc023FiscalReject(static fn()=>
+        (new ManualFirstFractionFiscalPayloadAssembler())->assemble($prepared,$fiscal));
+});
+uc023FiscalCheck('unverified manual receipt timestamp format is rejected',static function():void {
+    [$prepared,$fiscal]=uc023FiscalPayloadFixture();
+    $prepared['candidate_invoice']['payment']['movement_date']='17/10/2026 12:00';
+    uc023FiscalReject(static fn()=>
+        (new ManualFirstFractionFiscalPayloadAssembler())->assemble($prepared,$fiscal));
+});
 printf("UC023 fiscal F1 stage, real SIF validator: %d PASS / %d FAIL\n",$pass,$fail);
-exit($fail===0 && $pass===15?0:1);
+exit($fail===0 && $pass===22?0:1);

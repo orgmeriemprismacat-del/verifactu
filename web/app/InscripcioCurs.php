@@ -1,5 +1,6 @@
 <?php
 require_once __DIR__ . '/PrismaWebLayout.php';
+require_once __DIR__ . '/PrismaFormFields.php';
 require_once PrismaWebLayout::path('inc/PrismaPayUrls.php');
 require_once PrismaWebLayout::path('inc/Uc111EvidencePortalHandoff.php');
 
@@ -450,6 +451,7 @@ class InscripcioCurs {
          <div class='d-flex flex-column flex-md-row algin-items-center justify-content-center'>
             <div class='col-12 pl-0 pr-0 pr-md-2'>".$this->mostrarInput("adreca", "Adreça (carrer, número...)", "text", "adreca_erroni", "1")."</div>
         </div>
+        ".self::postalCountrySelect()."
         <div class='d-flex flex-column flex-md-row algin-items-center justify-content-center'>
            <div class='col-12 col-md-3 pl-0 pr-0 pr-md-2'>".$this->mostrarInput("cp", "Codi postal", "text", "cp_erroni", "1")."</div>
            <div class='col-12 col-md-9 pl-0 pr-0 pr-md-2'>".$this->mostrarInput("poble", "Població", "text", "poble_erroni", "1")."</div>
@@ -546,8 +548,8 @@ class InscripcioCurs {
       </div>";
       // The provisional UC020b enrollment is deliberately not a document
       // ingress. Do not collect a sensitive file that will not be transmitted.
-      $uc020bPending = getenv('SIF_ENV') === 'development'
-          && getenv('WEB_DB_NAME') === 'web_dev'
+      $uc020bPending = in_array(getenv('SIF_ENV'), ['development', 'preproduction'], true)
+          && getenv('WEB_DB_NAME') === (getenv('SIF_ENV') === 'preproduction' ? 'web_pre' : 'web_dev')
           && getenv('WEB_UC020B_PENDING_ENROLLMENT_DEV_ENABLED') === '1';
       $uc020bEvidenceEnabled = $uc020bPending
           && getenv('WEB_UC020B_SIF_STAGE_DEV_ENABLED') === '1'
@@ -650,6 +652,15 @@ class InscripcioCurs {
                <span>Saldo disponible d'exemple</span>
                <strong id='credit_saldo_disponible'>35,00 € ficticis</strong>
              </div>
+             <div class='credit-saldo-amount credit-saldo-fixture'>
+               <label class='credit-saldo-amount-label' for='credit_saldo_simulat'>Saldo fictici disponible per a la prova</label>
+               <div class='credit-saldo-amount-entry'>
+                 <input type='number' class='form-control' id='credit_saldo_simulat'
+                        min='0' max='100000.00' step='0.01' inputmode='decimal'
+                        value='35.00' aria-describedby='saldo_credit_info'>
+                 <span aria-hidden='true'>€</span>
+               </div>
+             </div>
              <div class='credit-saldo-toggle'>
                <label class='credit-saldo-check' for='aplicar_saldo_credit'>
                  <input type='checkbox' id='aplicar_saldo_credit'>
@@ -686,11 +697,31 @@ class InscripcioCurs {
              </div>
              <input type='hidden' id='saldo_credit_uuid' value=''>
              <p class='credit-saldo-notice' id='saldo_credit_info'>
-               Exemple fictici només per revisar el formulari a DEV.
+               Pots editar el saldo fictici de la prova; no correspon al DNI ni a cap saldo del SIF.
                No consulta el saldo real ni autoritza pagaments o compensacions.
                Per inscriure't, desmarca aquesta simulació: el saldo encara no es pot aplicar.
              </p>
            </section>";
+          // This test action is NOT a checkout. It keeps the existing SIF and
+          // course-enrollment guards intact, and is hidden unless explicitly
+          // provisioned with a separate private QA secret in WEB-DEV.
+          $testKey = getenv('WEB_DEV_CREDIT_SIMULATION_TEST_KEY');
+          if (getenv('WEB_DEV_CREDIT_SIMULATION_CONSUME_ENABLED') === '1'
+              && is_string($testKey) && strlen($testKey) >= 24) {
+            $mostrar .= "<section class='credit-saldo-card mt-3' id='credit_saldo_dev_actions'>
+              <h4>Consum de saldo fictici de prova</h4>
+              <p>Registra el consum en aquesta sessió de WEB-DEV. No formalitza cap matrícula, cobrament, factura ni operació SIF.</p>
+              <label for='credit_saldo_dev_test_key'>Clau privada de proves DEV</label>
+              <input type='password' class='form-control' id='credit_saldo_dev_test_key'
+                     autocomplete='off' spellcheck='false'>
+              <div class='credit-saldo-dev-buttons mt-2'>
+                <button type='button' id='credit_saldo_dev_authorize'>Autoritzar prova</button>
+                <button type='button' id='credit_saldo_dev_reset'>Restablir saldo de prova</button>
+                <button type='button' id='credit_saldo_dev_consume'>Consumir saldo de prova</button>
+              </div>
+              <p id='credit_saldo_dev_result' class='mt-2' role='status' aria-live='polite'></p>
+            </section>";
+          }
         }
       }
       if ( $this->cursEsSubvencionat() ) {
@@ -773,58 +804,38 @@ class InscripcioCurs {
 	* $vectCrearLlistat és un vector d'elements per crear la continuació del select.
    */
 	public function mostrarSelect($idSelect, $valorSelect, $llistatSelect, $idLlistat, $idError) {
-      $textIdLlistat = '';
-      if ( $idLlistat != '' )
-         $textIdLlistat = " id = ".$idLlistat;
-
-      $mostrar = "<div class='form-group field-wrap position-relative p-1 w-100'>
-			<div id='".$idSelect."' class='select d-flex flex-column justify-content-center position-relative m-0'>
-				<span class='element-selected font-weight-normal w-100'>".$valorSelect."<span class='req ml-1'>*</span></span>
-				<ul".$textIdLlistat." class='select-list position-absolute ps' style='display: none;'>
-					".$llistatSelect."
-				</ul>
-				<i class='fa triangle-inferior fa-angle-down position-absolute'></i>
-			</div>
-         <span id='".$idError."' class='select_erroni'></span>
-		</div>";
-		return $mostrar;
-	}
+      $label = html_entity_decode(str_replace('&oacute ', '&oacute; ', $valorSelect), ENT_QUOTES | ENT_HTML5, 'UTF-8');
+      return PrismaFormFields::selector($idSelect, $label, $llistatSelect, $idLlistat, $idError);
+   }
 
    /*
       * @brief Mostra un input del formulari de contacte de PrisMa
       * @return El formulari de contacte de PrisMa llest per omplir
    */
+   private static function postalCountrySelect(): string {
+      require_once PrismaWebLayout::path('inc/PostalAddressValidation.php');
+      return PostalAddressValidation::countrySelect();
+   }
+
    function mostrarInput($idInput, $nomInput, $typeInput, $idError, $required) {
-      $textAsterisk = "";
-	  $textRequired = "";
-      $pattern = "";
-      $length = "";
-      $llistat = "";
-
-      if ( $required == "1" ) {
-	     $textAsterisk = "<span class='req ml-1'>*</span>";
-         $textRequired = " aria-required required";
-	  }
-
-      if ( $typeInput == "tel" )
-         $pattern = " pattern='[6-9]{1}[0-9]{8}'";
-
-      if ( $idInput == "cp" ) {
-         $length = " maxlength='50'";
-         $idDiv = " id='cp_box'";
+      $options = [];
+      $llistat = '';
+      $idDiv = '';
+      if ($typeInput === 'tel') {
+         $options['pattern'] = '[6-9]{1}[0-9]{8}';
       }
-      else if ( $idInput == "poble" ) {
-         $llistat = " <ul id='llistat_poblacions' style='display: none'
-         class='select-list position-absolute' role='listbox'></ul>";
+      if ($idInput === 'cp') {
+         $options['maxlength'] = 50;
+         $idDiv = " id='cp_box'";
+      } elseif ($idInput === 'poble') {
+         $options['maxlength'] = 150;
+         $llistat = " <ul id='llistat_poblacions' style='display: none' class='select-list position-absolute' role='listbox'></ul>";
          $idDiv = " id='poble_box'";
       }
-
-      $mostrar .= "<div class='form-group field-wrap position-relative'".$idDiv.">
-      <label for='".$idInput."'><span class='camp'>".$nomInput."</span>".$textAsterisk."</label>
-      <input type='".$typeInput."' class='form-control' id='".$idInput."' name='".$idInput."'".$length.$pattern.$textRequired.">
-      <span id='".$idError."'></span>".$llistat."</div>";
-
-      return $mostrar;
+      $control = PrismaFormFields::control($idInput, html_entity_decode(str_replace('&oacute ', '&oacute; ', $nomInput), ENT_QUOTES | ENT_HTML5, 'UTF-8'), $typeInput, $required == "1", $idError, $options);
+      return "<div class='form-group field-wrap position-relative'".$idDiv.">".$control
+         .($idError !== '' ? "<span id='".htmlspecialchars($idError, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8')."'></span>" : '')
+         .$llistat."</div>";
    }
 
    /*

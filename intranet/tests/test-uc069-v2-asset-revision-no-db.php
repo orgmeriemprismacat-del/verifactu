@@ -5,7 +5,7 @@ declare(strict_types=1);
 /** UC-069 release contract: no stale browser cache for V2 fiscal inputs. */
 $root = dirname(__DIR__);
 $page = file_get_contents($root . '/alumnes-genera-factura-abans-pagar.php');
-$script = file_get_contents($root . '/js/alumnes-genera-factura-abans-pagar.js');
+$script = file_get_contents($root . '/public/js/alumnes-genera-factura-abans-pagar.js');
 if (!is_string($page) || !is_string($script)) {
     throw new RuntimeException('UC069 page or JavaScript asset missing');
 }

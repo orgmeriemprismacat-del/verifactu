@@ -1,6 +1,6 @@
 <?php
 declare(strict_types=1);
-require dirname(__DIR__).'/UC116SecretaryResolutionResult.php';
+require dirname(__DIR__).'/app/UC116SecretaryResolutionResult.php';
 $n=0;function ok(bool $x):void{global $n;if(!$x)throw new RuntimeException('FAIL');$n++;}
 $base=['uuid_validation'=>'case-123','status'=>'REJECTED','projection_status'=>'PENDING_PROJECTION','idempotency_reused'=>false];
 foreach(['PENDING_PROJECTION','PROJECTED','AWAITING_RECONFIRMATION'] as $state){

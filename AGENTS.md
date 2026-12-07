@@ -19,6 +19,7 @@ de la responsable en aquesta tasca (11/10/2026).
 
 - WEB: `web/`.
 - PAY i nucli fiscal: `sif/`; conservar-ne l'estructura i les fronteres existents.
+- **Mirall privat PAY-DEV del retorn CURS:** quan es modifica `web/public/resposta{Ok,Ko}PagamentAutomatic.php`, `web/public/js1619773569/pay-course-return.js` o els CSS de retorn, actualitzar també les cinc còpies sota `sif/private/checkout-release/` i els cinc SHA-256 corresponents de `sif/private/checkout-release/release-manifest.json`. Comprovar-ho amb `node sif/tests/pay-course-return-private-mirror-no-db.cjs` abans de proposar la fusió. [Causa i rutes FTP](documentacio/07-operacio-i-desplegaments/PAY-DEV-RETORN-CURS-COPIA-PRIVADA-2026-11-13.md).
 - Intranet de gestió: `intranet/`.
 - Portal tutor/col·laborador: `intranet-tutor/`.
 - Portal alumne: `intranet-alumne/`.
@@ -62,6 +63,15 @@ La completitud del codi i la validació d'entorn/desplegament són estats separa
   No confondre una plantilla amb la configuració efectiva del hosting.
 
 ## Entorns
+
+**PRE (decisió expressa 17/11/2026):** consultar
+`00-control/01-governanca/DEC-ENV-PRE-DEV-PARITY-NATURAL-MAIL-2026-11-17-01.md`
+i el runbook PRE enllaçat. PRE pot executar els fluxos funcionals ampliats
+amb `SIF_ENV=preproduction`, BDs `sif_pre`/`web_pre`/`intra_pre` i destinataris
+originals de correu. No identificar PRE com DEV ni usar-ne la bústia QA.
+DEV manté QA; Redsys i AEAT PRE són de proves. Conservar els gates de negoci,
+les credencials independents i els límits PROD. Hosting i desplegament
+continuen sent estats que requereixen evidència pròpia.
 
 Consultar `sif/config/ENVIRONMENTS.md`. El destí indicat per a aquesta separació
 és `pay-dev.prisma.cat`, amb `SIF_ENV=development`. `sif/public/` correspon al

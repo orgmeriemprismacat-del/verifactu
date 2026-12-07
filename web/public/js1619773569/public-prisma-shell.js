@@ -170,6 +170,16 @@
     });
 
     document.addEventListener('keydown', function (event) {
+        // The legacy FAQ uses clickable div.panel-heading controls. Make
+        // them keyboard-usable without changing their original visual markup.
+        var faqHeading = event.target instanceof Element
+            ? event.target.closest('#accordion .panel-heading[data-toggle="collapse"]')
+            : null;
+        if (faqHeading && (event.key === 'Enter' || event.key === ' ')) {
+            event.preventDefault();
+            faqHeading.click();
+            return;
+        }
         if (event.key === 'Enter' && event.target && event.target.id === 'adreca-electronica') {
             event.preventDefault();
             requestNewsletter();

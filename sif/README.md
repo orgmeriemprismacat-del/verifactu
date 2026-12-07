@@ -1,5 +1,18 @@
 # SIF PrisMa · Nucli executable
 
+> **PRE (17/11/2026):** [paritat funcional DEV, BDs pròpies i correus als destinataris originals](../documentacio/07-operacio-i-desplegaments/PRE-PARITAT-DEV-CORREU-DESTINATARIS-2026-11-17.md). `SIF_ENV=preproduction`, `sif_pre`/`web_pre`/`intra_pre`, sense bústia QA; DEV conserva QA. Les exclusions històriques de PRE dels fluxos ampliats queden superades només en aquest abast. Gates particulars i transport bancari/AEAT de proves preservats. Codi candidat; hosting i desplegament pendents.
+
+> **UC-1764 · revalidació 16/11/2026:** les PR #1768, #1777, #1781 i #1782 de codi OTP i checkout estan **fusionades a `main`**. [Revisió de fonts, proves disponibles i límits](../documentacio/04-casos-us/UC-1764/03-revalidacio-main-esquema-i-auditoria-2026-11-16.md). L'antic estat de «codi en branca» que apareix en els avisos de 14/11 queda **superat per la integració**, no per E2E ni per FTP. Correcció d'auditoria d'errors proposta per separat; schema físic i SMTP continuen pendents.
+
+
+> **Numeració visible SIF (14/11/2026):** per a noves emissions, `A2026/2934` (no `A2026/002934`), mantenint `NUM_SEQ` i ALTA/hash/AEAT/PDF coherents. Les factures ja emeses no es renumeren. [DEC-SIF-NUMERACIO-SENSE-ZEROS-2026-11-14-01](../00-control/01-governanca/DEC-SIF-NUMERACIO-SENSE-ZEROS-2026-11-14-01.md) · [diagnòstic de només lectura](database/diagnostics/2026_11_14_invoice_visible_number_audit_readonly.sql). Canvi candidat; MySQL8, hosting i desplegament pendents.
+
+> **UC-1764 · dossier complet i límit d'activació (14/11/2026):** [funcional i pantalles](../documentacio/04-casos-us/UC-1764/README.md) · [API i integracions](../documentacio/03-contractes-i-integracions/PAY-ACCESS-OTP-CONTRACTE-2026-11-14.md) · [separació de correus/worker](../documentacio/04-casos-us/UC-058/README.md) · [matriu QA](../documentacio/04-casos-us/UC-1764/02-matriu-proves-i-traçabilitat-2026-11-14.md) · [runbook DEV](../documentacio/07-operacio-i-desplegaments/PAY-ACCESS-OTP-DEV-2026-11-14.md). La base física i el nou camp `SMTP_DESTINATION_EMAIL` resten pendents de contrast; OTP no modifica cap cobrament, factura ni worker.
+
+
+> **UC-1764 · accés al pagament CURS amb codi temporal (14/11/2026):** [decisió acordada](../00-control/01-governanca/DEC-PAY-ACCESS-OTP-2026-11-14-01.md) · [diccionari de les tres taules `payment_access_*`](../documentacio/05-bases-de-dades/PAYMENT-ACCESS-OTP-UC1764-2026-11-14.md) · [UML complet](../documentacio/04-casos-us/UC-014/21-uml-acces-codi-temporal-2026-11-14.md). Migració i runtime encara en branca candidata; la responsable informa d'aplicació manual del DDL a DEV, pendent de contrast amb la BD. Només `CURS`, flag només DEV, sense alterar Redsys, notificacions postpagament ni fiscalitat.
+
+
 > **UC-088 · circuit local complet (27/10/2026):** [checkout per receptor, intent independent, callback i liquidació atòmica](../documentacio/04-casos-us/UC-088/21-completitud-implementacio-2026-10-27.md). Migració additiva i acceptació local amb dades sintètiques; flag DEV/TEST OFF a les plantilles. Sense activació o desplegament.
 
 > **UC130 · checkout selectiu sobre main (26/10/2026):** [consumidor CURS, consentiment, fraccions/replay i launch PAY dins el mateix arbre de fonts](../documentacio/04-casos-us/UC-130/25-checkout-selectiu-main-2026-10-26.md). Preparat/provat localment, desactivat i pendent de validació DEV; no requereix importar tot #1099/#1319.

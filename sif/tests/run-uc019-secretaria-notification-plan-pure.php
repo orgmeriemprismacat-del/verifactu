@@ -50,6 +50,19 @@ $eq(false, array_key_exists('email', $student['payload']), 'no email in payload'
 $eq(false, array_key_exists('payment_url', $student['payload']), 'no raw URL in payload');
 $eq($request, $student['payload']['request_id'], 'journal binding');
 $eq(1, $funded['payload']['desired_valid_desc'], 'funded uses same membership decision');
+foreach (['AFFILIATE_DISCOUNT', 'ENTITY_FINANCING'] as $model) {
+    foreach ([1, 2] as $decision) {
+        $offer = $decision === 2 ? ['original_model' => $model, 'request_id' => $request, 'entity_amount' => '0.00'] : null;
+        $both = $plan->buildAll(101, 202, $model, $decision, 'student@example.com', $request, $offer);
+        $eq(['ALUMNE', 'SECRETARIA'], array_keys($both), 'both original recipients');
+        $eq($plan->build(101, 202, $model, $decision, 'student@example.com', $request, $offer), $both['ALUMNE'], 'historical student job unchanged');
+        $eq($both['ALUMNE']['idempotency_key'] . '|RECIPIENT:SECRETARIA', $both['SECRETARIA']['idempotency_key'], 'independent receipt deduplication');
+        $eq('SECRETARIA', $both['SECRETARIA']['recipient_type'], 'secretary delivery role');
+        $eq(hash('sha256', UsocSecretaryNotificationPlan::SECRETARY_RECIPIENT), $both['SECRETARIA']['recipient_hash'], 'original secretary receipt address');
+        $eq($both['ALUMNE']['recipient_hash'], $both['SECRETARIA']['payload']['student_recipient_hash'], 'receipt PAY access remains student-bound');
+        $eq(false, isset($both['SECRETARIA']['payload']['email']), 'receipt contains no plaintext address');
+    }
+}
 foreach ([
     [0, 202, 'AFFILIATE_DISCOUNT', 1, 'student@example.com', $request],
     [101, 0, 'ENTITY_FINANCING', 1, 'student@example.com', $request],

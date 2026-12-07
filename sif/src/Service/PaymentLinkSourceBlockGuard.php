@@ -18,9 +18,16 @@ final class PaymentLinkSourceBlockGuard
         (new GroupSchoolPayerTakeoverGuard())->assertOriginalIndividualCheckoutAllowed(
             $db, $idInsc, $idpag
         );
-        // Migration is required before enabling this flag; a missing table or
-        // query error must fail closed, never be swallowed.
-        if (getenv('SIF_PAYMENT_LINK_REVOCATION_ENABLED') !== '1') {
+        // On DEV/TEST an issued cancellation is ALWAYS enforced, regardless
+        // of the former feature toggle. A missing ledger is a deployment
+        // failure (fail-closed), never an excuse to reuse a revoked IDPAG.
+        //
+        // Preserve the historical production cutover while DB migrations are
+        // staged separately: this change must not enable new production writes.
+        $environment = strtolower(trim((string) getenv('SIF_ENV')));
+        if (!in_array($environment, ['dev', 'development', 'test'], true)
+            && getenv('SIF_PAYMENT_LINK_REVOCATION_ENABLED') !== '1'
+        ) {
             return;
         }
         try {

@@ -51,7 +51,14 @@ final class PayCourseReturnContext
                     return (string) $view; // Same attempt, no sliding expiry.
                 }
             }
-            if (count($entries) >= self::LIMIT) throw new RuntimeException('RETURN_CONTEXT_LIMIT', 409);
+            // The selector only authorizes a read of a TPV result. Keeping
+            // twenty old selectors must not block a new, independently
+            // authorised payment. Evict the oldest read-only view, not the
+            // bank order, notification, payment or fiscal record.
+            // Insertion order is stable in a PHP associative session array.
+            while (count($entries) >= self::LIMIT) {
+                array_shift($entries);
+            }
             $view = bin2hex(random_bytes(16));
             $entries[$view] = ['ds_order' => $order, 'idpag' => $idpag,
                 'origin' => PrismaPayUrls::base(), 'expires_at' => $now + self::TTL];

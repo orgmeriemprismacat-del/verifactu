@@ -9,7 +9,14 @@ const stager=fs.readFileSync(sourcePath(path.join(root,'sif/src/Service/Sensitiv
 const webTest=fs.readFileSync(sourcePath(path.join(root,'web/tests/uc020b_web_stage_hmac_pure.php')),'utf8');
 const sifTest=fs.readFileSync(sourcePath(path.join(root,'sif/tests/run-uc020b-web-commercial-stager-fakepdo.php')),'utf8');
 const api=fs.readFileSync(sourcePath(path.join(root,'sif/public/api/discount-sensitive/stage-pending.php')),'utf8');
+const sifConfig=fs.readFileSync(sourcePath(path.join(root,'sif/config/sif.php')),'utf8');
+const bootstrap=api.indexOf("$config=require dirname(__DIR__,3).'/config/sif.php';");
+const devGate=api.indexOf("if(getenv('SIF_ENV')");
 const checks=[
+ ['private PAY runtime is loaded before stage gates',bootstrap>=0 && devGate>bootstrap
+  && sifConfig.includes("require_once __DIR__ . '/load-runtime-secrets.php';")],
+ ['SIF stage reads request body exactly once',(api.match(/file_get_contents\('php:\/\/input'/g)||[]).length===1],
+ ['SIF stage does not duplicate DEV enable guard',(api.match(/getenv\('SIF_UC020B_WEB_STAGE_DEV_ENABLED'\)/g)||[]).length===1],
  ['WEB response accepts canonical status only',client.includes("($op['status']??null)!=='PENDING_VALIDATION'")],
  ['WEB rejects malformed or missing op',client.includes("!is_array($op)")],
  ['WEB binds source ID and party',client.includes("($op['subject_party_key']??null)!=='INSCRIPCIO:'.$idInsc")],

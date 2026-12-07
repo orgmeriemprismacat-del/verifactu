@@ -1,7 +1,7 @@
 const fs=require('node:fs');
 const vm=require('node:vm');
 const assert=require('node:assert/strict');
-const source=fs.readFileSync(require('node:path').join(__dirname,'../js/facturacio-relacions.js'),'utf8');
+const source=fs.readFileSync(require('node:path').join(__dirname,'../public/js/facturacio-relacions.js'),'utf8');
 class Element {
   constructor(tag='div'){this.tag=tag;this.children=[];this.events={};this.dataset={};this.hidden=false;this.disabled=false;this.checked=false;this.value='';this.textContent='';}
   append(...nodes){this.children.push(...nodes);}

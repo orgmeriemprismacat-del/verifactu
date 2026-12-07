@@ -1,6 +1,7 @@
 <?php
 require_once __DIR__ . '/PrismaWebLayout.php';
 require_once PrismaWebLayout::path('inc/PrismaPayUrls.php');
+require_once PrismaWebLayout::path('inc/PaymentMailAltBody.php');
 
 /**
     * @class MailSMTP
@@ -82,7 +83,7 @@ class MailSMTPComvive {
    			<img border='0' style='height: 28px;' src='" . PrismaPayUrls::webBase() . "/img/social/firma/tiktok.png'>
    		</a>
    	</div>");
-   	$priv = ("<p style='font-size:10px' align=justify><br />Aquest missatge es dirigeix exclusivament al seu destinatari; si no &eacute;s aix&iacute;, et preguem que ens ho comuniquis i l’esborris. La informaci&oacute; tractada pot ser confidencial i no est&agrave; permesa la seva comunicaci&oacute;, reproducci&oacute; o distribuci&oacute;. De conformitat amb el que disposa la normativa vigent en protecció de dades (<em>RGPD</em> i <em>LOPD</em>), les teves dades personals estan incorporades als nostres fitxers amb la finalitat de dur a terme correctament les gestions acad&eacute;miques i administratives i mantenir el contacte amb tu per via correu electr&ograve;nic. En qualsevol moment pots exercir els teus drets d'acc&eacute;s, rectificaci&oacute;, cancel·laci&oacute; i oposici&oacute; escrivint a l'Associaci&oacute; per al Desenvolupament Infantil i Familiar PrisMa  a atencio.usuari@prisma.cat. Consulta l’<a title=\"Avís legal\" name=\"Avís legal\" href=\"" . PrismaPayUrls::webBase() . "/avis-legal\" target=\"_blank\">Av&iacute;s legal</a> per a més informaci&oacute;.</p>");
+   	$priv = ("<p style='font-size:10px' align=justify><br />Aquest missatge es dirigeix exclusivament al seu destinatari; si no &eacute;s aix&iacute;, et preguem que ens ho comuniquis i l’esborris. La informaci&oacute; tractada pot ser confidencial i no est&agrave; permesa la seva comunicaci&oacute;, reproducci&oacute; o distribuci&oacute;. De conformitat amb el que disposa la normativa vigent en protecció de dades (<em>RGPD</em> i <em>LOPD</em>), les teves dades personals estan incorporades als nostres fitxers amb la finalitat de dur a terme correctament les gestions acad&eacute;miques i administratives i mantenir el contacte amb tu per via correu electr&ograve;nic. En qualsevol moment pots exercir els teus drets d'acc&eacute;s, rectificaci&oacute;, cancel·laci&oacute; i oposici&oacute; escrivint a l'Associaci&oacute; per al Desenvolupament Infantil i Familiar PrisMa  a atencio.usuari@formacio.prisma.cat. Consulta l’<a title=\"Avís legal\" name=\"Avís legal\" href=\"" . PrismaPayUrls::webBase() . "/avis-legal\" target=\"_blank\">Av&iacute;s legal</a> per a més informaci&oacute;.</p>");
 
       $firma = "<div style='font: 13px/ 1.5  Arial,Helvetica,sans-serif; '>
          ".$depart."
@@ -111,6 +112,9 @@ class MailSMTPComvive {
          $missatges = $missatge.$this->firma->obtenirText();
       }
       $this->mailer->msgHTML($missatges);
+      $this->mailer->AltBody = PaymentMailAltBody::withCardLink(
+         (string) $this->mailer->AltBody, $missatges
+      );
       $this->enviat = $this->mailer->send();
    }
 

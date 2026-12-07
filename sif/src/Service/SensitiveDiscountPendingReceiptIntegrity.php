@@ -28,7 +28,9 @@ final class SensitiveDiscountPendingReceiptIntegrity
         $type = $enrollment['TIPUS_DESC'] ?? null;
         $academicDocument = self::academicDocument($enrollment);
         $idpag=filter_var($enrollment['IDPAG']??null,FILTER_VALIDATE_INT);
+        $fractionated=$enrollment['FRACCIONAT']??0; // old receipts were nonfractional
         if (!is_int($idpag)||$idpag<1||$idpag>2147483647
+            || !in_array($fractionated,[0,1,'0','1'],true)
             || !is_string($dni)
             || ($academicDocument === null && preg_match('/^[A-Z0-9-]{4,10}$/D', $dni) !== 1)
             || !is_string($course) || preg_match('/^[A-Z0-9_.:-]{1,10}$/D', $course) !== 1
@@ -43,7 +45,7 @@ final class SensitiveDiscountPendingReceiptIntegrity
             throw SifException::conflict('UC020b WEB receipt identity is not canonical.');
         }
         $academic = 'uc107:reg:' . substr(hash('sha256', json_encode(
-            ['web_dev', $dni, $course, (int)$year, $edition],
+            [(getenv('SIF_ENV') === 'preproduction' ? 'web_pre' : 'web_dev'), $dni, $course, (int)$year, $edition],
             JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR
         )), 0, 54);
         $quoteData = [
@@ -57,6 +59,8 @@ final class SensitiveDiscountPendingReceiptIntegrity
             'net' => $net,
             'idpag' => $idpag,
         ];
+        // Preserve the original order of every nonfractional digest.
+        if ((string)$fractionated==='1') $quoteData['fractionated']=1;
         if ($academicDocument !== null) {
             // Presence versions the commitment. Never try the old digest for
             // a typed row, or infer a missing declaration from its number.

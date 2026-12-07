@@ -70,6 +70,21 @@ foreach(['5','6','7','8'] as $category){
         REQUEST_SHA,$subject,$receipt,'100.00','80.00')['quote_fingerprint']===$receipt['QUOTE_FINGERPRINT'],
         'category '.$category.' retains exact byte-compatible quote');
 }
+[$e,$r]=fixture();$e['FRACCIONAT']=1;
+$r['QUOTE_FINGERPRINT']=hash('sha256',json_encode([
+    'academic_lock'=>$r['ACADEMIC_KEY'],'request_hash'=>REQUEST_SHA,
+    'course'=>'COURSE_A','year'=>2026,'edition'=>'O1','type'=>5,
+    'gross'=>'100.00','net'=>'80.00','idpag'=>901,'fractionated'=>1
+],JSON_UNESCAPED_SLASHES|JSON_THROW_ON_ERROR));
+check(SensitiveDiscountPendingReceiptIntegrity::assertMatches(
+    REQUEST_SHA,$e,$r,'100.00','80.00')['quote_fingerprint']===$r['QUOTE_FINGERPRINT'],
+    'fractional preference is signed without authorizing payment');
+$e['FRACCIONAT']=0;
+blocks(fn()=>SensitiveDiscountPendingReceiptIntegrity::assertMatches(
+    REQUEST_SHA,$e,$r,'100.00','80.00'),'cannot change installment receipt to single payment');
+$e['FRACCIONAT']=2;
+blocks(fn()=>SensitiveDiscountPendingReceiptIntegrity::assertMatches(
+    REQUEST_SHA,$e,$r,'100.00','80.00'),'invalid persisted installment state rejected');
 [$e,$r]=fixture();$r['ACADEMIC_KEY']='uc107:reg:'.str_repeat('f',54);
 blocks(fn()=>SensitiveDiscountPendingReceiptIntegrity::assertMatches(REQUEST_SHA,$e,$r,'100.00','80.00'),'altered academic key rejected');
 [$e,$r]=fixture();$r['QUOTE_FINGERPRINT']=str_repeat('b',64);
@@ -200,5 +215,17 @@ foreach(['prepare_false','execute_false','fetch_hy000','info_empty','close_false
     check($fault==='prepare_false'?$db->statement===null:$db->statement?->closes===1,
         'metadata failure closes any created cursor once');
 }
+// Regression for WEB->PAY UC116: the standalone fingerprint verifier already
+// handles FRACCIONAT=1, but the actual case-registration SELECT must fetch it.
+// Otherwise a real 1 from web_dev becomes a default 0 during re-verification.
+$bridgeSource=file_get_contents(__DIR__.'/../src/Service/Uc020bEnrollmentEvidenceBridge.php');
+check(is_string($bridgeSource)
+    && preg_match('/SELECT ID,DNI,CURS,`ANY`,MES,IDPAG,TIPUS_DESC,VALID_DESC,\\s*A_PAGAR,PAGAMENT,FRACCIONAT\\x27/s',
+        $bridgeSource)===1,
+    'UC116 re-reads FRACCIONAT from committed WEB row before fingerprint check');
+check(is_string($bridgeSource)
+    && str_contains($bridgeSource,'SensitiveDiscountPendingReceiptIntegrity::assertMatches('),
+    'UC116 uses the authoritative existing receipt verifier');
+
 echo "UC020b pending receipt integrity: $passed PASS / $failed FAIL\n";
 exit($failed ? 1 : 0);

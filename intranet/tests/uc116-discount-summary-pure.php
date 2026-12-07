@@ -6,7 +6,7 @@ declare(strict_types=1);
  * Intentionally not executed in the post-merge validation deferral.
  * Run later: php intranet/tests/uc116-discount-summary-pure.php
  */
-require_once dirname(__DIR__) . '/UC116DiscountSummary.php';
+require_once dirname(__DIR__) . '/app/UC116DiscountSummary.php';
 
 $pass = 0;
 $fail = 0;

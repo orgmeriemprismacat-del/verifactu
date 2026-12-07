@@ -242,10 +242,13 @@ final class SharedReceiptLegacyProjectionService
                 if ($target['paid'] !== $target['cap']) {
                     $fullyPaid = false;
                 }
+                // WEB inscripcions.`DATA PAG` is nullable DATETIME, not VARCHAR.
+                // Comparing it with an empty string causes MySQL 1525;
+                // retain the original date, or fill it on full settlement.
                 $legacyDb->prepare(
                     "UPDATE inscripcions SET PAGAMENT = ?,
                        `DATA PAG` = CASE WHEN ? >= A_PAGAR
-                            THEN COALESCE(NULLIF(`DATA PAG`, ''), ?)
+                            THEN COALESCE(`DATA PAG`, ?)
                             ELSE `DATA PAG` END,
                        `INSC CURS` = CASE WHEN ? >= A_PAGAR AND `INSC CURS` = 'M'
                             THEN '1' ELSE `INSC CURS` END

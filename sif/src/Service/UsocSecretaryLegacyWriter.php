@@ -18,10 +18,8 @@ final class UsocSecretaryLegacyWriter
         if ($afterId < 0) {
             throw SifException::validation('Invalid USOC queue cursor');
         }
-        $stmt = $webDb->prepare('SELECT ID, NOM, COGNOMS, CURS, MES, USOC_PAYMENT_MODEL '
+        $stmt = $webDb->prepare('SELECT ID, NOM, COGNOMS, CURS, MES, TIPUS_DESC, USOC_PAYMENT_MODEL, ENTITAT, CONEGUT '
             . 'FROM inscripcions WHERE ID > ? AND TIPUS_DESC = 4 AND VALID_DESC = 0 '
-            . "AND (USOC_PAYMENT_MODEL = 'AFFILIATE_DISCOUNT' OR "
-            . "(USOC_PAYMENT_MODEL = 'ENTITY_FINANCING' AND UPPER(TRIM(ENTITAT)) = 'USOC')) "
             . "AND `INSC CURS` IN ('0', '1', 'M') AND (TIPUS_INSC IS NULL OR TIPUS_INSC <> 'T') "
             . 'ORDER BY ID LIMIT 26');
         $stmt->execute([$afterId]);
@@ -30,13 +28,19 @@ final class UsocSecretaryLegacyWriter
         $entries = [];
         foreach (array_slice($rows, 0, 25) as $row) {
             $id = filter_var($row['ID'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
-            if ($id === false || $id <= $afterId
-                || !in_array($row['USOC_PAYMENT_MODEL'] ?? null, ['AFFILIATE_DISCOUNT', 'ENTITY_FINANCING'], true)) {
+            if ($id === false || $id <= $afterId) {
                 throw SifException::conflict('Invalid USOC work queue row');
+            }
+            try {
+                $model = UsocSecretaryEnrollmentModel::resolve($row);
+            } catch (SifException $error) {
+                // Keep an ambiguous legacy case visible for review; never guess
+                // that every type 4 enrollment has a 10 EUR student contribution.
+                $model = 'UNCLASSIFIED';
             }
             $entries[] = ['id_insc' => $id, 'name' => trim((string) $row['NOM'] . ' ' . (string) $row['COGNOMS']),
                 'course' => (string) $row['CURS'], 'edition' => (string) $row['MES'],
-                'payment_model' => $row['USOC_PAYMENT_MODEL']];
+                'payment_model' => $model, 'review_required' => $model === 'UNCLASSIFIED'];
         }
         return ['entries' => $entries, 'has_more' => $more,
             'next_after_id' => $entries === [] ? $afterId : $entries[array_key_last($entries)]['id_insc']];
@@ -88,23 +92,30 @@ final class UsocSecretaryLegacyWriter
             if ($before !== 0) {
                 throw SifException::conflict('The WEB enrollment already has a different validation decision');
             }
+            $row = $this->sourceRow($webDb, $idInsc, true);
+            $storedModel = $row['USOC_PAYMENT_MODEL'] ?? null;
+            // Normalize only the explicit original route under the same row lock.
+            // This local value also preserves the original model in a denial offer.
+            $row['USOC_PAYMENT_MODEL'] = $current['payment_model'];
             if ($desiredValidDesc === 2) {
                 $engine = $webDb->query("SELECT ENGINE FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'usoc_secretary_denial_offer'")->fetchColumn();
                 if (strtoupper((string) $engine) !== 'INNODB') throw SifException::conflict('USOC denial offer requires InnoDB');
-                $row = $this->sourceRow($webDb, $idInsc, true);
                 $offers = new UsocSecretaryDenialOffer();
                 $offer = $offers->prepare($webDb, $row);
                 $offers->store($webDb, $row, $offer, $requestId);
                 $stmt = $webDb->prepare('UPDATE inscripcions SET VALID_DESC = 2, TIPUS_DESC = ?, A_PAGAR = ?, USOC_PAYMENT_MODEL = NULL, ENTITAT = NULL '
-                    . 'WHERE ID = ? AND TIPUS_DESC = 4 AND VALID_DESC = 0 AND USOC_PAYMENT_MODEL = ?');
-                $stmt->execute([$offer['target_type'], $offer['net_amount'], $idInsc, $current['payment_model']]);
+                    . 'WHERE ID = ? AND TIPUS_DESC = 4 AND VALID_DESC = 0 AND USOC_PAYMENT_MODEL <=> ?');
+                $stmt->execute([$offer['target_type'], $offer['net_amount'], $idInsc, $storedModel]);
             } else {
+                $payable = (new UsocSecretaryEnrollmentPriceStage())->prepare($webDb, $row, $current['payment_model']);
                 $stmt = $webDb->prepare(
-                    'UPDATE inscripcions SET VALID_DESC = ? '
+                    'UPDATE inscripcions SET VALID_DESC = ?, USOC_PAYMENT_MODEL = ?, ENTITAT = ?, A_PAGAR = ? '
                     . 'WHERE ID = ? AND TIPUS_DESC = 4 AND VALID_DESC = 0 '
-                    . 'AND USOC_PAYMENT_MODEL = ?'
+                    . 'AND USOC_PAYMENT_MODEL <=> ?'
                 );
-                $stmt->execute([$desiredValidDesc, $idInsc, $current['payment_model']]);
+                $stmt->execute([$desiredValidDesc, $current['payment_model'],
+                    $current['payment_model'] === 'ENTITY_FINANCING' ? 'USOC' : ($row['ENTITAT'] ?? null),
+                    $payable, $idInsc, $storedModel]);
             }
             if ($stmt->rowCount() !== 1) {
                 throw SifException::conflict('USOC validation changed concurrently; reconcile before retry');
@@ -135,12 +146,7 @@ final class UsocSecretaryLegacyWriter
         if ((int) $row['VALID_DESC'] === 2) {
             $offer = (new UsocSecretaryDenialOffer())->validate($webDb, $row);
         }
-        $model = $offer['original_model'] ?? (string) ($row['USOC_PAYMENT_MODEL'] ?? '');
-        if (!in_array($model, ['AFFILIATE_DISCOUNT', 'ENTITY_FINANCING'], true)
-            || ($offer === null && $model === 'ENTITY_FINANCING'
-                && strtoupper(trim((string) ($row['ENTITAT'] ?? ''))) !== 'USOC')) {
-            throw SifException::conflict('WEB enrollment has an ambiguous USOC payment model');
-        }
+        $model = $offer['original_model'] ?? UsocSecretaryEnrollmentModel::resolve($row);
         return [
             'denial_offer' => $offer,
             'id_insc' => $idInsc,
@@ -158,7 +164,7 @@ final class UsocSecretaryLegacyWriter
         if ($idInsc <= 0) {
             throw SifException::validation('Invalid USOC enrollment identifier');
         }
-        $sql = 'SELECT ID, TIPUS_DESC, VALID_DESC, USOC_PAYMENT_MODEL, ENTITAT, '
+        $sql = 'SELECT ID, TIPUS_DESC, VALID_DESC, USOC_PAYMENT_MODEL, ENTITAT, CONEGUT, '
             . 'NOM, COGNOMS, CURS, MES, IDPAG, `ANY`, DNI, A_PAGAR, PAGAMENT, FACTURA_RELACIONADA, GENERAT, `INSC CURS`, TIPUS_INSC '
             . 'FROM inscripcions WHERE ID = ? LIMIT 2';
         if ($forUpdate) {

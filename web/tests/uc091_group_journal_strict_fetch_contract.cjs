@@ -8,6 +8,7 @@ const journal = fs.readFileSync(sourcePath(path.join(root, 'web/inc/Uc091GroupTi
 const negative = fs.readFileSync(sourcePath(path.join(root, 'web/tests/uc091_group_journal_strict_fetch_fake_mysqli_no_db.php')), 'utf8');
 const priceReader = fs.readFileSync(sourcePath(path.join(root, 'web/inc/Uc091GroupTierQuoteReader.php')), 'utf8');
 const priceGuard = fs.readFileSync(sourcePath(path.join(root, 'web/inc/Uc118GroupCurrentPriceGuard.php')), 'utf8');
+const dbOwner = fs.readFileSync(sourcePath(path.join(root, 'web/app/ConnexioBBDD_PreparedStatment.php')), 'utf8');
 const fakeReader = fs.readFileSync(sourcePath(path.join(root, 'web/tests/uc091_group_tier_reader_fake_mysqli_no_db.php')), 'utf8');
 const fakePrice = fs.readFileSync(sourcePath(path.join(root, 'web/tests/uc118_group_current_price_reader_fake_db.php')), 'utf8');
 let pass = 0;
@@ -21,10 +22,17 @@ const tx = section('private static function requireTransaction(', 'private stati
 const req = section('private static function lockEnrollmentRequest(', 'private static function lockAndCheckMembers(');
 const members = section('private static function lockAndCheckMembers(', 'private static function exactMoney(');
 const find = journal.slice(journal.indexOf('private static function findInitialForUpdate('));
-ok(/\$first\s*=\s*\$stmt->fetch\(\)/.test(tx), 'transaction fetch state captured');
-ok(tx.includes('$first !== true || $stmt->errno !== 0'), 'transaction query errors fail closed');
-ok(tx.includes('$stmt->fetch() !== null || $stmt->errno !== 0'), 'transaction clean singleton EOF');
-ok(tx.includes('!$stmt->bind_result('), 'transaction bound-result failure rejected');
+ok(tx.includes('$transactionOwner->assertActiveGroupTransaction($db)'),
+  'transaction scope must require the managed WEB DB connection');
+ok(tx.includes('UC091_GROUP_TRANSACTION_CONTEXT_INVALID'),
+  'absence of a transaction owner must fail closed');
+ok(!tx.includes('performance_schema'), 'journal cannot query privileged transaction instrumentation');
+ok(dbOwner.includes('public function assertActiveGroupTransaction(mysqli $db)'),
+  'connection wrapper must assert transaction ownership');
+ok(dbOwner.includes('SELECT @@SESSION.transaction_isolation'),
+  'normal session isolation read must replace performance_schema');
+ok(dbOwner.includes('$this->transactionThreadId') && dbOwner.includes('$this->transactionActive'),
+  'transaction check must bind the same still-active connection');
 ok(req.includes('LIMIT 2 FOR UPDATE'), 'enrollment request read bounded');
 ok(req.includes('$first !== true || $stmt->errno !== 0'), 'enrollment read explicit first row');
 ok(req.includes('$stmt->fetch() !== null || $stmt->errno !== 0'), 'enrollment read full EOF');
@@ -54,10 +62,9 @@ ok(!/new MailSMTPComvive|reserveIdPag\(|commitTransaction\(/.test(journal),
   'UC091 journal never performs irreversible financial or messaging effects');
 // The quote *reader* also runs before SMTP and must never mistake false
 // (error) for null (clean EOF) at its transaction, clock, edition or tier reads.
-ok(priceReader.includes("$first !== true || $preflight->errno !== 0"),
-  'quote reader rejects failed active transaction lookup');
-ok(priceReader.includes("$preflight->fetch() !== null || $preflight->errno !== 0"),
-  'quote reader requires clean transaction EOF');
+ok(priceReader.includes('$transactionOwner->assertActiveGroupTransaction($db)'),
+  'locked quote requires the same live WEB transaction owner');
+ok(!priceReader.includes('performance_schema'), 'tier reader must not read MySQL instrumentation');
 ok(priceReader.includes("$clockRow !== true || $query->errno !== 0"),
   'server database clock requires one verified row');
 ok(priceReader.includes("$query->fetch() !== null || $query->errno !== 0"),

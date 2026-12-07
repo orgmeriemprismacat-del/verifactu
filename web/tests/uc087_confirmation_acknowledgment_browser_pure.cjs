@@ -102,7 +102,11 @@ module.exports=async function runConfirmationAcknowledgmentContract(read,evaluat
         check(s.removed.length===0&&s.cleared===0,'GRUP does not clear unrelated capabilities');
       } else {
         const route=channel==='TALLER'?'/tallers/confirmacio/':'/confirmacio/';
-        check(s.redirects.length===1&&s.redirects[0]==='https://pay.example.invalid'+route+'#'+encodeURIComponent(token),channel+' preserves V2 private fragment');
+        const confirmationUrl = channel==='CURS'
+          ? 'https://pay.example.invalid/confirmacio/'+encodeURIComponent(token)
+          : 'https://pay.example.invalid'+route+'#'+encodeURIComponent(token);
+        check(s.redirects.length===1&&s.redirects[0]===confirmationUrl,
+          channel+(channel==='CURS'?' preserves V2 HASH in original URL path':' preserves V2 private fragment'));
         check(s.removed.length===0&&s.cleared===0,channel+' keeps original request capability');
       }
     }

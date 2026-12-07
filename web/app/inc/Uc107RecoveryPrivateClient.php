@@ -52,7 +52,7 @@ final class Uc107RecoveryPrivateClient
         $allowed=[];
         foreach (explode(',',strtoupper($raw)) as $role) {
             $role=trim($role);
-            if (preg_match('/^[A-Z0-9_-]{2,50}$/D',$role)!==1) return false;
+            if (preg_match('/^(?:[1-9]|[A-Z0-9_-]{2,50})$/D',$role)!==1) return false;
             $allowed[]=$role;
         }
         foreach ($roles as $role) {

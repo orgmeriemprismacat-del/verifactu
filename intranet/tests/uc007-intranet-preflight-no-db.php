@@ -19,7 +19,7 @@ $uc007SourcePaths = [
 $uc007Sources = [];
 $uc007SourceBlobs = [];
 foreach ($uc007SourcePaths as $uc007Path) {
-    $uc007Bytes = file_get_contents($uc007SourceRoot . '/' . $uc007Path);
+    $uc007Bytes = file_get_contents($uc007SourceRoot . '/' . (preg_match('~^(?:css|js|img)/~', $uc007Path) === 1 ? 'public/' . $uc007Path : $uc007Path));
     if (!is_string($uc007Bytes) || $uc007Bytes === '') {
         throw new RuntimeException('Required preflight test source is unavailable');
     }
@@ -34,7 +34,7 @@ $uc007PinnedFiles = $uc007GateReflection->getConstant('PINNED_BLOBS');
 $uc007SecurityFiles = $uc007GateReflection->getConstant('SECURITY_FILE_APPROVAL_ENV');
 $uc007IdentityFiles = (new ReflectionClass(IntranetIdentityEnvironment::class))->getConstant('SOURCES');
 foreach ($uc007PinnedFiles as $uc007Path => $uc007ExpectedBlob) {
-    $uc007Bytes = file_get_contents($uc007SourceRoot . '/' . $uc007Path);
+    $uc007Bytes = file_get_contents($uc007SourceRoot . '/' . (preg_match('~^(?:css|js|img)/~', $uc007Path) === 1 ? 'public/' . $uc007Path : $uc007Path));
     if (!is_string($uc007Bytes)
         || sha1('blob ' . strlen($uc007Bytes) . "\0" . $uc007Bytes) !== $uc007ExpectedBlob
     ) {
@@ -69,7 +69,7 @@ function uc007PreflightRemoveFixture(string $directory): void
 
 function uc007PreflightFixtureFile(string $root, string $relative, string $bytes): void
 {
-    $path = $root . '/' . $relative;
+    $path = $root . '/' . (preg_match('~^(?:css|js|img)/~', $relative) === 1 ? 'public/' . $relative : $relative);
     if (!is_dir(dirname($path))) mkdir(dirname($path), 0700, true);
     file_put_contents($path, $bytes);
 }
@@ -168,10 +168,10 @@ $uc007Add('Missing transitive dependency is found by the current page gate',
     $uc007Gap('PAGE_DEPENDENCIES_PRESENT'));
 $uc007Add('Changed pinned JS is found without accepting its observed hash',
     static function (string $root, array &$env): void {
-        file_put_contents($root . '/js/alumnes-factura.js', "\n", FILE_APPEND);
+        file_put_contents($root . '/public/js/alumnes-factura.js', "\n", FILE_APPEND);
     }, $uc007Gap('PAGE_ASSET_PINS_MATCH'));
 $uc007Add('Missing new student entry is reported',
-    static function (string $root, array &$env): void { unlink($root . '/js/uc007-invoice-entry.js'); },
+    static function (string $root, array &$env): void { unlink($root . '/public/js/uc007-invoice-entry.js'); },
     $uc007Gap('STUDENT_INVOICE_ENTRY_FILES_PRESENT'));
 foreach (['SifRectificationAccess.php', 'Uc049InvoiceMailPageConfig.php'] as $uc007CompositionImport) {
     $uc007Add('Invoice-page composition import is required even with UC005 OFF: ' . $uc007CompositionImport,
@@ -328,7 +328,7 @@ try {
         $uc007Result = [
             'exit' => $uc007Exit, 'stdout' => $uc007Stdout,
             'json' => json_decode($uc007Stdout, true),
-            'legacy_asset_absent' => !file_exists($uc007Root . '/js/alumnes-mostrar-alumne.js'),
+            'legacy_asset_absent' => !file_exists($uc007Root . '/public/js/alumnes-mostrar-alumne.js'),
         ];
         try {
             uc007PreflightAssert($uc007Stderr === '', 'Unexpected diagnostic stderr');

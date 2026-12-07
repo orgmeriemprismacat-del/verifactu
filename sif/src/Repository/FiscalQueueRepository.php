@@ -16,9 +16,9 @@ final class FiscalQueueRepository
         $this->schedulingHead = new FiscalQueueSchedulingHead($continuationPolicy, $context);
     }
 
-    public function headForWorker(\PDO $db): ?array
+    public function headForWorker(\PDO $db, ?int $afterId = null): ?array
     {
-        $row = $this->schedulingHead->next($db);
+        $row = $this->schedulingHead->next($db, false, $afterId);
         if ($row !== null) $row['DUE'] = $row['IS_DUE']; // Preserve the UC030 caller projection.
         return $row;
     }
@@ -36,12 +36,13 @@ final class FiscalQueueRepository
         return $stmt->rowCount();
     }
 
-    public function claimNext(\PDO $db, int $maxAttempts): ?array
+    public function claimNext(\PDO $db, int $maxAttempts, ?int $afterId = null): ?array
     {
-        // Re-evaluate under queue locks. Only a fully verified, approved
-        // correction certificate can resolve a known rejected terminal.
-        // All remaining obligations retain their original FIFO order.
-        $row = $this->schedulingHead->next($db, true);
+        // Re-evaluate under queue locks. An approved correction or a separately
+        // proven, definitive AEAT rejection can unblock DELIVERY scheduling.
+        // Neither path rewrites the original DEAD_LETTER or closes its incident.
+        // All actionable obligations retain their fiscal generation order.
+        $row = $this->schedulingHead->next($db, true, $afterId);
         if ($row === null
             || !in_array((string) $row['STATUS'], ['PENDING', 'RETRY'], true)
             || (int) $row['ATTEMPTS'] >= $maxAttempts

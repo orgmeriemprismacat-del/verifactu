@@ -1,6 +1,6 @@
 <?php
 declare(strict_types=1);
-require __DIR__.'/../SifInternalDiscountEvidenceClient.php';
+require __DIR__.'/../app/SifInternalDiscountEvidenceClient.php';
 $secret=str_repeat('synthetic-test-key-',3);$pass=0;$fail=0;
 $test=static function(string $n,callable $f)use(&$pass,&$fail){try{$f();$pass++;echo "PASS $n\n";}catch(Throwable $e){$fail++;echo "FAIL $n\n";}};
 $assert=static function(bool $v){if(!$v)throw new LogicException('assertion failed');};

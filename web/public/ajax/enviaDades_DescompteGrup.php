@@ -1,4 +1,6 @@
 <?php
+// Match CURS/PACK: keep headers mutable despite legacy includes/output.
+ob_start(static function (string $body): string { return trim($body); });
 require_once (is_file(__DIR__ . '/../../app/PrismaWebLayout.php') ? __DIR__ . '/../../app/PrismaWebLayout.php' : __DIR__ . '/../PrismaWebLayout.php');
 
 /**
@@ -51,6 +53,9 @@ require_once PrismaWebLayout::path('DescompteGrup.php');
 require_once PrismaWebLayout::path('inc/buscarPaginaStmt.php');
 require_once PrismaWebLayout::path('inc/missatgesError.php');
 
+// Closed, non-sensitive checkpoints for a 409 without exposing commercial or
+// personal payloads. A rejection does not prove that the quoted euros changed.
+$groupSubmitStage = 'GROUP_INPUT';
 try {
     $comentaris = $_POST['comentaris'] ?? '';
     $mailing = $_POST['mailing'] ?? '';
@@ -62,6 +67,7 @@ try {
         echo 'Error: dades de la inscripcio no valides';
         exit;
     }
+    $groupSubmitStage = 'GROUP_SESSION';
     $descompteGrup = unserialize($_SESSION['descompteGrup'], array(
         'allowed_classes' => true
     ));
@@ -76,6 +82,7 @@ try {
     // expired; no new IDPAG, email, enrollment or acceptance is allowed here.
     // CSRF and the server-owned serialized group were validated above.
     if (($_POST['recuperar_confirmada'] ?? null) === '1') {
+        $groupSubmitStage = 'READ_ONLY_RECOVERY';
         $completedToken = $descompteGrup->consultarInscripcioConfirmada(
             $comentaris, $mailing, $tipusInsc
         );
@@ -97,21 +104,25 @@ try {
     // PREVIOUS GET. This is pre-IDPAG / pre-SMTP; any changed quote is a 409.
     require_once PrismaWebLayout::path('inc/Uc118Uc091GroupHandoff.php');
     try {
+        $groupSubmitStage = 'COMMERCIAL_CONTEXT';
         $commercialContext = $descompteGrup->obtenirContextComercialUc091();
         $quoteDb = new ConnexioBBDDSTMT();
         $quoteDb->connectarBD();
         try {
+            $groupSubmitStage = 'UC091_CURRENT_QUOTE';
             $currentUc091Quote = Uc118Uc091GroupHandoff::readCurrentQuote(
                 $quoteDb->connexio, $commercialContext
             );
             require_once PrismaWebLayout::path('inc/Uc118GroupEditionDetailsReader.php');
             require_once PrismaWebLayout::path('inc/Uc118GroupPresentedQuoteGate.php');
+            $groupSubmitStage = 'UC118_ACADEMIC';
             $uc118Academic = Uc118GroupEditionDetailsReader::read(
                 $quoteDb->connexio, $commercialContext['course'], $commercialContext['year'],
                 $commercialContext['month'], $commercialContext['price_id']
             );
             // Any change to actual DATAI/DATAF/HORES/DATA_RESOL since the
             // previous GET requires a new summary, even with identical euros.
+            $groupSubmitStage = 'UC118_CONSENT';
             Uc118GroupPresentedQuoteGate::verify(
                 $_SESSION, $_POST['quote_token'] ?? null,
                 $_POST['confirmacio_oferta'] ?? null,
@@ -123,6 +134,7 @@ try {
         } finally {
             $quoteDb->desconectarBD();
         }
+        $groupSubmitStage = 'UC091_SIGNED_CONSENT';
         $uc091Handoff = Uc118Uc091GroupHandoff::verifyPost(
             $_SESSION, $commercialContext, $currentUc091Quote,
             $_POST['uc091_quote_token'] ?? null, session_id(), time()
@@ -130,6 +142,7 @@ try {
         // Freeze the accepted proof before legacy Text normalization. Its
         // digest and accepted_at are server-owned; the final RR stage checks
         // the actual academic row against this same GET, not a later read.
+        $groupSubmitStage = 'UC118_ACCEPTED_PROOF';
         $uc091Handoff['uc118_consent'] = Uc118GroupPresentedQuoteGate::captureAccepted(
             $_SESSION, $commercialContext, $uc118Academic, $tipusInsc,
             $_POST['quote_token'] ?? null, $_POST['confirmacio_oferta'] ?? null,
@@ -142,13 +155,30 @@ try {
 
     // The existing enrollment transaction stages UC091 atomically, not here.
     // A COMMITTED replay continues returning the original enrollment token.
+    $groupSubmitStage = 'ENROLLMENT';
     $token = $descompteGrup->enviarDades(
         $comentaris, $mailing, $tipusInsc, true, $uc091Handoff
     );
     if (!is_string($token) || $token === '') {
         throw new RuntimeException('Token del grup no valid');
     }
+    $groupSubmitStage = 'SESSION_SAVE';
     $_SESSION['descompteGrup'] = serialize($descompteGrup);
+    // Never mint a new confirmation session for a committed replay.
+    $fresh = $descompteGrup->freshGroupEnrollment();
+    if (is_array($fresh)) {
+        try {
+            require_once PrismaWebLayout::path('inc/FreshConfirmationTicket.php');
+            $handoff = FreshConfirmationTicket::issue('GRUP',
+                (int)$fresh['idpag'], (int)$fresh['id_insc'], $token);
+            if (is_string($handoff)) {
+                header('X-Prisma-Fresh-Confirmation-Ticket: ' . $handoff);
+            }
+        } catch (Throwable $ignored) {
+            // Existing academic confirmation remains valid without this option.
+            error_log('FRESH_CONFIRMATION_GROUP_ISSUE_UNAVAILABLE');
+        }
+    }
     echo $token;
 } catch (Throwable $error) {
     // Nomes el llindar verificat ABANS d'obrir BD pot retornar 422 amb seguretat.
@@ -172,6 +202,12 @@ try {
         // student identity locks, never after the commercial commit.
         http_response_code(409);
         echo 'Error: les dades documentals d un participant entren en conflicte amb una matricula existent.';
+    } elseif ($error instanceof RuntimeException
+        && $error->getMessage() === 'UC118_GROUP_SMTP_DEV_CONFIG_UNAVAILABLE') {
+        // Mode or test inbox invalid; no IDPAG, academic INSERT or SMTP was attempted.
+        error_log('UC118_GROUP_SMTP_DEV_PREFLIGHT_REFUSED');
+        http_response_code(503);
+        echo 'Error: el correu de proves no esta configurat correctament. Contacta amb Secretaria.';
     } elseif ($error instanceof DomainException
         && in_array($error->getMessage(), array(
             'UC118_GROUP_OFFER_STALE',
@@ -180,13 +216,175 @@ try {
             'UC118_UC091_OFFER_STALE',
             'UC118_UC091_HANDOFF_INVALID'
         ), true)) {
-        // Canvi verificat abans d'IDPAG/SMTP/INSERT: nova acceptacio necessaria.
+        // The public reason is an allowlisted diagnosis, not the raw
+        // exception. The preflight preserves the underlying DomainException
+        // as previous so the 409 can distinguish PRICE from SESSION/CONSENT.
+        $underlying = $error->getMessage() === 'UC118_UC091_OFFER_STALE'
+            && $error->getPrevious() instanceof DomainException
+            ? $error->getPrevious()->getMessage() : $error->getMessage();
+        $publicCode = match ($underlying) {
+            'UC118_GROUP_QUOTE_CHANGED',
+            'UC118_GROUP_OFFER_STALE' => 'UC118_GROUP_OFFER_CHANGED',
+            'UC118_UC091_COMMERCIAL_MISMATCH',
+            'UC118_GROUP_TIER_SCOPE_MISMATCH' => 'UC118_GROUP_PRICE_CONFLICT',
+            'UC118_GROUP_PRESENTATION_REQUIRED' =>
+                'UC118_GROUP_SUMMARY_CONFIRMATION_INVALID',
+            'UC118_UC091_PRESENTATION_REQUIRED',
+            'UC091 offer was not previously displayed in this session',
+            'UC091 quote acceptance mismatch or expired',
+            'UC091 quote acceptance HMAC mismatch',
+            'UC091 invalid quote acceptance token',
+            'UC091 malformed quote acceptance' =>
+                'UC118_GROUP_SIGNED_QUOTE_INVALID',
+            'UC118_UC091_HANDOFF_INVALID' =>
+                'UC118_GROUP_HANDOFF_INVALID',
+            default => 'UC118_GROUP_REVIEW_REQUIRED',
+        };
+        $publicStages = [
+            'GROUP_INPUT', 'COMMERCIAL_CONTEXT', 'UC091_CURRENT_QUOTE',
+            'UC118_ACADEMIC', 'UC118_CONSENT', 'UC091_SIGNED_CONSENT',
+            'UC118_ACCEPTED_PROOF', 'ENROLLMENT',
+        ];
+        $publicStage = in_array($groupSubmitStage, $publicStages, true)
+            ? $groupSubmitStage : 'UNKNOWN';
+        $trace = bin2hex(random_bytes(6));
+        error_log('UC118_GROUP_POST_REJECTED trace=' . $trace .
+            ' stage=' . $publicStage . ' code=' . $publicCode .
+            ' exception=' . $error::class);
+        header('X-Prisma-Group-Error: ' . $publicCode);
+        header('X-Prisma-Group-Stage: ' . $publicStage);
+        header('X-Prisma-Group-Trace: ' . $trace);
         http_response_code(409);
+        // Keep the existing text/plain contract for old clients.
         echo 'Error: cal tornar a revisar el resum i confirmar expressament els imports del grup';
     } else {
         // No exposar detalls SMTP, dades personals ni SQL al navegador.
+        // Diagnostic only: the response remains fail-closed and the HTTP status
+        // remains as before. Trace is random and never contains request/PII data.
+        $groupTrace = bin2hex(random_bytes(6));
+        $groupKnownReasons = array_fill_keys(array(
+            'UC118_GROUP_SMTP_CONFIG_UNAVAILABLE',
+            'UC118_GROUP_SMTP_DEV_CONFIG_UNAVAILABLE',
+            'UC118_GROUP_TABLE_ENGINE_INVALID',
+            'UC118_GROUP_ENGINE_PREFLIGHT_UNAVAILABLE',
+            'UC118_CONTACT_SCHEMA_MIGRATION_REQUIRED',
+            'UC118_CONTACT_SCHEMA_PREFLIGHT_UNAVAILABLE',
+            'UC087_WEB_SCHEMA_MIGRATION_REQUIRED',
+            'UC087_WEB_SCHEMA_PREFLIGHT_UNAVAILABLE',
+            'UC087_LEGACY_STUDENT_ACCOUNT_STORAGE_INCOMPATIBLE',
+            'UC087_LEGACY_STUDENT_ACCOUNT_STORAGE_UNAVAILABLE',
+            'UC118_GROUP_CONFIRMATION_KEY_UNAVAILABLE',
+            'UC091_GROUP_HMAC_CONFIG_UNAVAILABLE',
+            'UC091_GROUP_TRANSACTION_CONTEXT_INVALID',
+            'UC091_GROUP_TRANSACTION_ISOLATION_UNAVAILABLE',
+            'UC091_GROUP_TRANSACTION_ISOLATION_MISMATCH',
+            'UC-091 transaction preflight unavailable',
+            'UC-091 transaction preflight failed',
+            'UC-091 transaction preflight binding failed',
+            'UC-091 transaction preflight incomplete',
+            'UC-091 requires an active REPEATABLE READ WEB enrollment transaction',
+            'UC-091 locking preflight unavailable',
+            'UC-091 locking preflight failed',
+            'UC-091 locking preflight binding failed',
+            'UC-091 locking preflight incomplete',
+            'UC-091 requires an active REPEATABLE READ enrollment transaction',
+            'UC091_GROUP_STAGE_REVIEW_REQUIRED',
+            'UC091_GROUP_MEMBER_ID_INVALID',
+            'UC091_GROUP_MEMBER_COURSE_MISMATCH',
+            'UC091_GROUP_MEMBER_YEAR_MISMATCH',
+            'UC091_GROUP_MEMBER_EDITION_MISMATCH',
+            'UC091_GROUP_MEMBER_TYPE_MISMATCH',
+            'UC091_GROUP_MEMBER_STATUS_MISMATCH',
+            'UC091_GROUP_MEMBER_AMOUNT_FORMAT_INVALID',
+            'UC091_GROUP_MEMBER_AMOUNT_MISMATCH',
+            'UC091_GROUP_MEMBER_DUPLICATE',
+            'UC091_GROUP_MEMBER_LIMIT_EXCEEDED',
+            'UC091_GROUP_MEMBER_SET_MISMATCH',
+            'UC118_GROUP_LOCKED_RECHECK_REVIEW_REQUIRED',
+            'UC118_UC091_OFFER_STALE',
+            'UC118_UC091_HANDOFF_INVALID',
+            'UC118_GROUP_ACADEMIC_CONSENT_INVALID',
+            'UC118_GROUP_EDITION_DETAILS_UNAVAILABLE',
+            'UC118_GROUP_EDITION_DETAILS_INVALID',
+            'UC118_GROUP_RECOVERY_CONTEXT_INVALID',
+            'UC087_GROUP_REPLAY_LOOKUP_UNAVAILABLE',
+            'UC107_BATCH_REVIEW_REQUIRED',
+            'UC107_WRITE_CONNECTION_PROOF_REQUIRED',
+            'UC107_LOCK_UNAVAILABLE',
+            'UC107_DUPLICATE_BATCH_COMPONENT',
+            'UC107_EXISTING_ACTIVE_ENROLLMENT',
+            'UC107_LOCK_OWNER_PREPARE_FAILED',
+            'UC107_LOCK_OWNER_QUERY_FAILED',
+            'UC107_LOCK_OWNER_UNCERTAIN',
+            'UC107_LOCK_PREPARE_FAILED',
+            'UC107_LOCK_EXECUTION_FAILED',
+            'UC107_LOCK_RESULT_FAILED',
+            'UC107_LOCK_DB_ERROR',
+            'UC107_JOURNAL_SCHEMA_REQUIRED',
+            'UC107_IDPAG_SEQUENCE_NOT_INITIALIZED',
+            'UC107_JOURNAL_REQUIRES_AUTOCOMMIT',
+            'UC107_JOURNAL_QUERY_FAILED',
+            'UC107_JOURNAL_PREPARE_FAILED',
+            'UC107_JOURNAL_WRITE_FAILED',
+            'UC107_ATTEMPT_REVIEW_REQUIRED',
+            'UC107_BATCH_REVIEW_REQUIRED',
+            'UC107_INVALID_BATCH_RECEIPT',
+            'UC107_DATABASE_SCOPE_CHANGED',
+            'UC107_DB_SCOPE_QUERY_FAILED',
+            'UC087_COLLISION_LOOKUP_PREPARE_FAILED',
+            'UC087_COLLISION_LOOKUP_FAILED',
+            'UC087_COLLISION_LOOKUP_RESULT_FAILED',
+            'UC087_ACADEMIC_DOCUMENT_IDENTITY_COLLISION',
+        ), true);
+        $groupRootError = $error;
+        $groupReason = 'UNCLASSIFIED';
+        for ($groupDepth = 0, $groupCause = $error;
+             $groupDepth < 6 && $groupCause instanceof Throwable;
+             ++$groupDepth, $groupCause = $groupCause->getPrevious()) {
+            $groupRootError = $groupCause;
+            if (isset($groupKnownReasons[$groupCause->getMessage()])) {
+                $groupReason = $groupCause->getMessage();
+            }
+        }
+        $groupSqlState = 'NONE';
+        if ($groupRootError instanceof mysqli_sql_exception
+            && method_exists($groupRootError, 'getSqlState')) {
+            $groupSqlStateCandidate = (string) $groupRootError->getSqlState();
+            if (preg_match('/^[A-Z0-9]{5}$/D', $groupSqlStateCandidate) === 1) {
+                $groupSqlState = $groupSqlStateCandidate;
+            }
+        }
+        // A prior UC107 academic receipt is pending reconciliation. This
+        // new POST has not reserved its own IDPAG or sent mail. Keep HTTP 503
+        // so legacy clients cannot treat this as a safe-to-reconfirm 409.
+        // Existing receipts, payment IDs and academic locks remain untouched.
+        $groupRequiresReconciliation = $groupSubmitStage === 'ENROLLMENT'
+            && $groupReason === 'UC107_ATTEMPT_REVIEW_REQUIRED';
+        error_log('UC118_GROUP_SUBMIT_REJECTED trace=' . $groupTrace
+            . ' stage=' . $groupSubmitStage
+            . ' reason=' . $groupReason
+            . ' class=' . get_class($error)
+            . ' root_class=' . get_class($groupRootError)
+            . ' root_code=' . (int) $groupRootError->getCode()
+            . ' source=' . basename(str_replace('\\', '/', $groupRootError->getFile()))
+            . ':' . (int) $groupRootError->getLine()
+            . ' sqlstate=' . $groupSqlState
+            . ' public_error=' . ($groupRequiresReconciliation
+                ? 'UC107_GROUP_PENDING_RECONCILIATION' : 'GROUP_UNAVAILABLE'));
+        if ($groupRequiresReconciliation) {
+            // No academic identifiers, tokens or payment references in HTTP.
+            header('X-Prisma-Group-Error: UC107_GROUP_PENDING_RECONCILIATION');
+        }
+        header('X-Prisma-Group-Trace: ' . $groupTrace);
+        if (getenv('SIF_ENV') === 'development') {
+            // Bounded server-authored checkpoint and allowlisted reason only.
+            header('X-Prisma-Group-Stage: ' . $groupSubmitStage);
+            header('X-Prisma-Group-Reason: ' . $groupReason);
+        }
         error_log('UC-015 GRUP endpoint error; type=' . get_class($error));
         http_response_code(503);
-        echo 'Error: no es pot confirmar la inscripcio; revisa el seu estat abans de repetir-la';
+        echo $groupRequiresReconciliation
+            ? 'Error: hi ha un intent anterior de grup pendent de conciliacio. No repeteixis la inscripcio; contacta amb Secretaria.'
+            : 'Error: no es pot confirmar la inscripcio; revisa el seu estat abans de repetir-la';
     }
 }

@@ -14,7 +14,7 @@ const requests=[];
 const storage = new Map();
 const scope={document:{getElementById:element,querySelector:()=>({content:'csrf-token'})},window:{crypto:{randomUUID:()=> 'fixed-request-uuid'}},sessionStorage:{getItem:key=>storage.get(key)||null,setItem:(key,value)=>storage.set(key,value)},
     fetch:async (url,options)=>{requests.push({url,options,payload:JSON.parse(options.body)});const response=responses.shift();if(response instanceof Error)throw response;return {ok:true,json:async()=>response};}};
-vm.runInNewContext(fs.readFileSync(path.join(__dirname,'../js/alumnes-usoc-canvi-curs.js'),'utf8'),scope);
+vm.runInNewContext(fs.readFileSync(path.join(__dirname,'../public/js/alumnes-usoc-canvi-curs.js'),'utf8'),scope);
 const pricing={contract_quote:{base_amount:'120.00',discount_amount:'30.00',contract_amount:'90.00',student_amount:'10.00',entity_amount:'80.00'},management_fee:'0.00'};
 const preview={requires_review:false,fund_plan:{payers:{student:{compensate_amount:'10.00',amount_due:'0.00',excess_amount:'0.00'},entity:{compensate_amount:'15.00',amount_due:'65.00',excess_amount:'0.00'}}}};
 (async()=>{

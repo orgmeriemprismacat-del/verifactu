@@ -69,6 +69,7 @@ final class DenialStmt extends PDOStatement
         if(str_contains($this->sql,'FROM preu '))return $this->db->bases;
         if(str_contains($this->sql,'FROM descomptes'))return $this->db->tariffs;
         if(str_contains($this->sql,'FROM inscripcions'))return [$this->db->row];
+        if(str_contains($this->sql,'FROM commercial_operation'))return $this->db->effect==='commercial_operation'?[['UUID_OPERATION'=>'existing']]:[];
         throw new RuntimeException('Unexpected SELECT '.$this->sql);
     }
     public function fetch(int $mode=PDO::FETCH_DEFAULT,int $orientation=PDO::FETCH_ORI_NEXT,int $offset=0): mixed {
@@ -88,6 +89,17 @@ $assert=static function(bool $ok,string $label)use(&$pass):void{if(!$ok)throw ne
 $reject=static function(callable $fn,string $label)use($assert):void{try{$fn();}catch(SifException|PDOException $e){$assert(true,$label);return;}throw new RuntimeException('FAIL accepted '.$label);};
 $uuid='123e4567-e89b-42d3-a456-426614174000';
 $writer=new UsocSecretaryLegacyWriter();$offers=new UsocSecretaryDenialOffer();
+foreach (['AFFILIATE_DISCOUNT','ENTITY_FINANCING'] as $model) {
+    $db = new DenialWeb($model);
+    $db->row['USOC_PAYMENT_MODEL'] = null;
+    $db->row['ENTITAT'] = '';
+    $db->row['CONEGUT'] = $model === 'ENTITY_FINANCING' ? 'Altres: Curs gratüit USOC' : 'Cercador';
+    $result = $writer->apply($db, 101, 2, $uuid);
+    $assert($result['denial_offer']['original_model'] === $model, 'legacy denial keeps original route');
+    $assert($db->row['A_PAGAR'] === '100.00' && $db->row['USOC_PAYMENT_MODEL'] === null, 'legacy denial pays full ordinary amount');
+    $writer->apply($db, 101, 2, $uuid);
+    $assert($db->writes === 1, 'legacy denial retry no economic rewrite');
+}
 foreach(['AFFILIATE_DISCOUNT','ENTITY_FINANCING'] as $model)foreach([false,true] as $ap){
     $db=new DenialWeb($model);$db->ap=$ap;
     $result=$writer->apply($db,101,2,$uuid);$offer=$result['denial_offer'];
@@ -133,7 +145,7 @@ foreach(['redsys_payment_intent','usoc_financing_case','commercial_operation','f
 }
 $offers->assertNoSifEffects(new DenialWeb(),101,201);$assert(true,'no prior SIF effects');
 putenv('SIF_ENV=development');putenv('SIF_UC019_SECRETARIA_DEV_ENABLED=1');
-putenv('SIF_PAY_WEB_ROOT='.dirname(__DIR__,2).'/web');putenv('SIF_UC019_PAYMENT_HANDOFF_SECRET='.str_repeat('fixture-only-',8));
+putenv('SIF_PAY_WEB_ROOT='.dirname(__DIR__,2).'/web/app');putenv('SIF_UC019_PAYMENT_HANDOFF_SECRET='.str_repeat('fixture-only-',8));
 foreach([0,1] as $type)foreach(['AFFILIATE_DISCOUNT','ENTITY_FINANCING'] as $model){
     $db=new Uc019DeliveryFixture($model,2);
     if($type===1){$db->row['TIPUS_DESC']=1;$db->row['A_PAGAR']='75.00';$db->offer['TARGET_TYPE']=1;$db->offer['DISCOUNT_AMOUNT']='25.00';$db->offer['NET_AMOUNT']='75.00';}
@@ -156,3 +168,4 @@ foreach([0,1] as $type)foreach(['AFFILIATE_DISCOUNT','ENTITY_FINANCING'] as $mod
     $reject(fn()=>(new UsocSecretaryPaymentAccessService())->create($db,$db,101),'access price drift');
 }
 echo "UC019 denial ordinary/AP transaction, recovery, notice and access: {$pass} PASS / 0 FAIL (PDO model, no MySQL/SMTP)\n";
+

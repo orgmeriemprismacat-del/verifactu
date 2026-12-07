@@ -1,101 +1,353 @@
-/* Single PrisMa WEB-DEV summary layout for course, CDD and pack contexts.
- * Inherits existing variables, typography, Bootstrap and modal styles.
+/*
+ * Shared WEB-DEV "Mostrar un resum", retaining the original PrisMa
+ * crearTastet() DOM/appearance (original/web/Curs.php and estructura.min.css).
+ * Course, PACK, CDD, profile and tastet use this ONE modal.
+ * AJAX also carries the same essential fallback rules for partial FTP deploys.
  */
-.prisma-summary-modal .modal-dialog{max-width:820px;width:calc(100% - 1.5rem)}
-.prisma-summary-modal .modal-content{background:var(--bg-white);border-radius:4px;overflow:hidden}
-.prisma-summary-modal .modal-body{padding:0}
+.prisma-summary-modal .modal-dialog{
+  max-width:750px;
+  width:calc(100% - 2rem);
+}
+.prisma-summary-modal .modal-content{
+  max-height:calc(100vh - 2rem);
+  max-height:calc(100dvh - 2rem);
+  background:var(--bg-white,#fff);
+  overflow:hidden;
+}
+.prisma-summary-modal .modal-body{
+  display:flex;
+  flex-direction:column;
+  padding:0;
+  overflow-y:auto;
+  overscroll-behavior:contain;
+  min-height:0;
+}
 .prisma-summary-modal .modal-close{
- background:var(--bg-white);color:var(--bg-button-close-modal);
- border:0;border-radius:50%;font-size:1.55rem;line-height:1.15;
- width:36px;height:36px;top:.65rem;right:.75rem;z-index:8;
- cursor:pointer
+  top:.4rem;
+  right:.45rem;
+  z-index:90;
+  width:36px;
+  height:36px;
+  padding:0;
+  border:0;
+  cursor:pointer;
+  font-size:1.67rem;
+  line-height:1;
+  background:var(--bg-button-close-modal,#212121);
+  color:var(--text-button-close-modal,#f1f6ff);
 }
-.prisma-summary-modal .modal-close:focus-visible{outline:3px solid var(--text-blue-link)}
+.prisma-summary-modal .modal-close:focus-visible,
+.prisma-summary-modal .summary-play:focus-visible,
+.prisma-summary-modal .summary-course-link:focus-visible{
+  outline:3px solid var(--text-blue-link,#496baa);
+  outline-offset:2px;
+}
 .prisma-summary-modal .summary-media{
- position:relative;background:var(--bg-body-destacat-color);
- min-height:150px;display:flex;align-items:center;justify-content:center;
- overflow:hidden
+  position:relative;
+  width:100%;
+  flex:0 0 auto;
+  overflow:hidden;
 }
-.prisma-summary-modal .summary-poster{
- max-height:385px;min-height:165px;object-fit:cover;display:block
+.prisma-summary-modal .summary-media.has-video{
+  height:auto;
+  padding:0;
+  aspect-ratio:16/9;
+  background:#212121;
 }
-.prisma-summary-modal .summary-play{
- position:absolute;bottom:1.15rem;left:50%;transform:translateX(-50%);
- display:inline-flex;align-items:center;gap:.55rem;
- border:1px solid var(--bg-black);border-radius:3px;
- color:var(--bg-white);background:rgba(0,0,0,.88);
- font-size:.93rem;line-height:1.4;padding:.65rem 1rem;z-index:2;
- cursor:pointer;white-space:nowrap
+/* Original player fills its entire upper 750x422 px region. */
+.prisma-summary-modal .summary-media.has-video .summary-poster{
+  position:absolute;
+  inset:0;
+  display:block;
+  width:100%;
+  height:100%;
+  object-fit:contain;
 }
-.prisma-summary-modal .summary-play:hover,.prisma-summary-modal .summary-play:focus-visible{
- color:var(--bg-white);background:var(--text-dark-gray);outline:2px solid var(--bg-white);
- outline-offset:2px
+.prisma-summary-modal .summary-media:not(.has-video) .summary-poster{
+  display:block;
+  width:100%;
+  height:auto;
+  object-fit:contain;
 }
-.prisma-summary-modal .summary-video{display:block;aspect-ratio:16/9;min-height:250px}
-.prisma-summary-modal .summary-primary{padding:1.35rem 1.2rem}
+.prisma-summary-modal .summary-media .summary-play{
+  position:absolute;
+  top:50%;
+  left:50%;
+  transform:translate(-50%,-50%);
+  width:68px;
+  height:48px;
+  padding:0;
+  margin:0;
+  border:0;
+  background:none;
+  cursor:pointer;
+  z-index:63;
+}
+.prisma-summary-modal .summary-video{
+  position:absolute;
+  inset:0;
+  width:100%;
+  height:100%;
+  border:0;
+}
+.prisma-summary-modal .summary-content{
+  display:flex;
+  flex-direction:row;
+  flex-wrap:wrap;
+  width:100%;
+  flex:0 0 auto;
+}
+.prisma-summary-modal .summary-primary,
+.prisma-summary-modal .summary-aside{
+  box-sizing:border-box;
+  min-width:0;
+}
+.prisma-summary-modal .summary-primary{
+  padding-left:10px;
+  padding-right:5px;
+}
 .prisma-summary-modal .modal-titol-curs{
- font-size:1.27rem;font-weight:600;line-height:1.65rem;
- margin:0 0 1rem;display:block
+  margin:10px 0 0 3px;
+  font-size:1.2rem;
+  line-height:27px;
+  color:var(--text-dark-gray,#505050);
+}
+.prisma-summary-modal .summary-description{
+  margin:10px 8px 10px 3px;
+  color:var(--text-gray,#6a6a6a);
+  line-height:1.55;
+  text-align:justify;
+  overflow-wrap:break-word;
+}
+/* Unlike the previous DIV-only reconstruction, simple courses use the
+   exact historical P element and its global .modal-descripcio-curta styles. */
+.prisma-summary-modal p.modal-descripcio-curta{
+  margin:10px 8px 10px 3px;
+}
+.prisma-summary-modal .summary-description p{
+  margin:0 0 .65rem;
+}
+.prisma-summary-modal .summary-description ul,
+.prisma-summary-modal .summary-description ol{
+  list-style:initial;
+  padding-left:1.25rem;
+  margin:.4rem 0 1rem;
 }
 .prisma-summary-modal .summary-label{
- background:var(--bg-body-destacat-color);color:var(--text-dark-gray);
- display:inline-flex;align-items:center;margin:0 .45rem .3rem 0;
- padding:.15rem .5rem;font-size:.8rem;line-height:1.4;
- vertical-align:middle;border-radius:2px
+  display:inline-block;
+  margin-right:.4rem;
+  padding:.1rem .4rem;
+  font-size:.8rem;
+  line-height:1.4;
+  vertical-align:middle;
+  background:var(--bg-body-destacat-color,#eee);
+  color:var(--text-dark-gray,#444);
 }
-.prisma-summary-modal .summary-label-cdd{background:var(--bg-cdd);color:var(--bg-white)}
-.prisma-summary-modal .summary-description{
- color:var(--text-body-gray);line-height:1.56rem;font-size:.98rem
+.prisma-summary-modal .summary-label-cdd{
+  background:var(--bg-cdd,#7e528c);
+  color:#fff;
 }
-.prisma-summary-modal .summary-description p{margin:0 0 .8rem}
-.prisma-summary-modal .summary-description ul,.prisma-summary-modal .summary-description ol{
- margin:.5rem 0 1rem;padding-left:1.5rem
+.prisma-summary-modal .summary-aside{
+  margin:10px 0;
+  padding:0 10px;
 }
-.prisma-summary-modal .summary-description li{margin-bottom:.38rem}
-.prisma-summary-modal .summary-description h3,.prisma-summary-modal .summary-description h4{
- font-size:1.05rem;line-height:1.4;margin:1rem 0 .5rem
+.prisma-summary-modal .summary-facts{
+  margin:0;
+  padding:0 5px;
+  list-style:none;
 }
-.prisma-summary-modal .summary-included-courses{margin:.8rem 0 0}
+.prisma-summary-modal .summary-facts li{
+  display:flex;
+  align-items:center;
+  gap:.25rem;
+  padding:3px 0 5px;
+  border-bottom:1px solid var(--border-bottom-gray-extra-light,#eee);
+  line-height:30px;
+  color:var(--text-gray,#6a6a6a);
+  font-weight:400;
+}
+.prisma-summary-modal .summary-facts li:last-child{
+  border:0;
+}
+.prisma-summary-modal .summary-facts li i{
+  margin-right:5px;
+  color:var(--text-gray,#6a6a6a);
+}
+.prisma-summary-modal .summary-fact-label{
+  flex:1 1 auto;
+  min-width:0;
+}
+.prisma-summary-modal .summary-fact-value{
+  max-width:58%;
+  text-align:right;
+  overflow-wrap:anywhere;
+  font-weight:500;
+}
+.prisma-summary-modal .summary-included-courses{
+  margin:.8rem .3rem 1rem;
+}
 .prisma-summary-modal .summary-included-courses h3{
- font-size:1.02rem;margin:0 0 .5rem;font-weight:600
+  margin:0 0 .5rem;
+  font-size:1rem;
 }
 .prisma-summary-modal .summary-included-courses ul{
- padding-left:1.35rem;margin:0 0 .8rem
+  list-style:disc;
+  margin:0 0 .8rem;
+  padding-left:1.35rem;
 }
-.prisma-summary-modal .summary-included-courses li{margin:.2rem 0;line-height:1.45}
-.prisma-summary-modal .summary-included-courses small{color:var(--text-gray)}
-.prisma-summary-modal .summary-aside{
- padding:1.5rem 1.1rem;background:var(--bg-body-white);
- display:flex;flex-direction:column;align-items:stretch;gap:1rem
+.prisma-summary-modal .summary-included-courses ul li{
+  padding:.15rem 0;
+  border:0;
+  line-height:1.45;
+}
+.prisma-summary-modal .modal-footer{
+  padding:0;
+  flex:0 0 auto;
 }
 .prisma-summary-modal .summary-course-link{
- display:block;text-align:center;background:var(--text-blue-link);
- border:1px solid var(--text-blue-link);border-radius:3px;
- color:var(--bg-white);padding:.6rem .75rem;font-weight:600;
- text-decoration:none;line-height:1.4
+  display:block;
+  width:100%;
+  padding:8px;
+  border:0;
+  background:var(--bg-mes-info,#e8ecf5);
+  color:var(--text-mes-info,#4668a7);
+  text-align:center;
+  text-decoration:none;
+  font-size:1.13rem;
+  line-height:1.5;
 }
-.prisma-summary-modal .summary-course-link:hover,.prisma-summary-modal .summary-course-link:focus{
- background:var(--text-blue-active);color:var(--bg-white)
+.prisma-summary-modal .summary-course-link:hover,
+.prisma-summary-modal .summary-course-link:focus{
+  color:var(--text-mes-info-hover,#40619e);
+  text-decoration:none;
 }
-.prisma-summary-modal .summary-facts{list-style:none;margin:.4rem 0;padding:0}
-.prisma-summary-modal .summary-facts li{
- display:grid;grid-template-columns:1.4rem 5rem 1fr;align-items:start;
- gap:.35rem;padding:.55rem 0;border-bottom:1px solid var(--borders);
- line-height:1.45
-}
-.prisma-summary-modal .summary-facts li:last-child{border:0}
-.prisma-summary-modal .summary-facts i{color:var(--text-blue-link);margin-top:.2rem}
-.prisma-summary-modal .summary-fact-label{font-size:.88rem;color:var(--text-gray)}
-.prisma-summary-modal .summary-fact-value{font-weight:500;font-size:.93rem;overflow-wrap:anywhere}
 .prisma-summary-feedback{
- font-size:.9rem;color:var(--color-danger);margin:.55rem 0;
- padding:.45rem .6rem;background:var(--bg-white);
- border-left:3px solid var(--color-danger)
+  padding:.45rem .6rem;
+  margin:.55rem 0;
+  border-left:3px solid var(--color-danger,#c00);
+  background:var(--bg-white,#fff);
+  color:var(--color-danger,#c00);
+  font-size:.9rem;
 }
-@media(max-width:767px){
- .prisma-summary-modal .modal-dialog{max-width:calc(100vw - 1rem);margin:.5rem auto}
- .prisma-summary-modal .summary-primary{padding:1rem}
- .prisma-summary-modal .summary-aside{padding:1rem;border-left:0!important;border-top:1px solid var(--borders)}
- .prisma-summary-modal .summary-play{white-space:normal;width:max-content;max-width:calc(100% - 1rem)}
- .prisma-summary-modal .summary-video{min-height:180px}
+
+/* Original course-preview sidebar: historical controls and metadata rows. */
+.prisma-summary-modal .summary-enroll,
+.prisma-summary-modal .summary-gift{
+  display:block;
+  flex:0 0 auto;
+  width:100%;
+  border-radius:2px;
+  text-decoration:none;
+  text-align:center;
+  font-weight:500;
+}
+.prisma-summary-modal .summary-enroll{
+  margin:5px 0;
+  padding:12px 4px;
+  font-size:1.33rem;
+  line-height:1.4;
+  background:var(--boto-inscripcio,#c1525b);
+  color:#fff!important;
+}
+.prisma-summary-modal .summary-enroll:hover,
+.prisma-summary-modal .summary-enroll:focus{
+  background:var(--boto-inscripcio-before,#ac4d54);
+  color:#fff!important;
+}
+.prisma-summary-modal .summary-gift{
+  margin:2px 0 5px;
+  padding:3px 4px;
+  font-size:1rem;
+  line-height:1.5;
+  border:1px solid var(--border-bottom-gray-extra-light,#eee);
+  background:var(--bg-mes-info,#e8ecf5);
+  color:var(--text-mes-info,#4668a7);
+}
+.prisma-summary-modal .summary-gift:hover,
+.prisma-summary-modal .summary-gift:focus{
+  background:var(--bg-mes-info-hover,#d6dce5);
+  color:var(--text-mes-info-hover,#40619e);
+}
+.prisma-summary-modal .summary-level-values{
+  flex:0 1 56%;
+  min-width:0;
+  margin-left:auto;
+  text-align:right;
+}
+.prisma-summary-modal .summary-level-values .niv-apartat{
+  display:block;
+  line-height:22px;
+  white-space:normal;
+}
+.prisma-summary-modal .summary-levels{
+  align-items:flex-start!important;
+}
+.prisma-summary-modal .summary-profile-link{
+  display:inline-block;
+  flex:0 0 auto;
+  padding:0 6px;
+  border:1px solid var(--border-bottom-gray-extra-light,#eee);
+  border-radius:2px;
+  background:var(--bg-mes-info,#e8ecf5);
+  color:var(--text-mes-info,#4668a7);
+  font-weight:500;
+  line-height:28px;
+  text-align:center;
+  text-decoration:none;
+}
+.prisma-summary-modal .summary-profile-link:hover,
+.prisma-summary-modal .summary-profile-link:focus{
+  background:var(--bg-mes-info-hover,#d6dce5);
+  color:var(--text-mes-info-hover,#40619e);
+}
+.prisma-summary-modal .summary-fact-value a{
+  color:var(--text-mes-info,#4668a7);
+  text-decoration:none;
+}
+.prisma-summary-modal .summary-enroll:focus-visible,
+.prisma-summary-modal .summary-gift:focus-visible,
+.prisma-summary-modal .summary-profile-link:focus-visible{
+  outline:3px solid var(--text-blue-link,#496baa);
+  outline-offset:2px;
+}
+
+@media (min-width:768px){
+  .prisma-summary-modal .summary-primary{
+    flex:0 0 66.666667%;
+    max-width:66.666667%;
+  }
+  .prisma-summary-modal .summary-aside{
+    flex:0 0 33.333333%;
+    max-width:33.333333%;
+  }
+  /* Original global CSS removes the aside border at widths <=992px.
+     This scoped rule restores the photographed separator. */
+  .prisma-summary-modal .modal-body .summary-aside{
+    border-left:1px solid var(--borders,#e1e1e1)!important;
+  }
+}
+@media (max-width:767px){
+  .prisma-summary-modal .modal-dialog{
+    width:calc(100% - 1rem);
+    max-width:none;
+    margin:.5rem auto;
+  }
+  .prisma-summary-modal .modal-content{
+    max-height:calc(100vh - 1rem);
+    max-height:calc(100dvh - 1rem);
+  }
+  .prisma-summary-modal .summary-primary,
+  .prisma-summary-modal .summary-aside{
+    flex:0 0 100%;
+    max-width:100%;
+  }
+  .prisma-summary-modal .summary-primary{
+    padding:10px 12px;
+  }
+  .prisma-summary-modal .summary-aside{
+    margin:5px 0;
+    padding:8px 12px;
+    border-left:0!important;
+    border-top:1px solid var(--borders,#e1e1e1);
+  }
 }

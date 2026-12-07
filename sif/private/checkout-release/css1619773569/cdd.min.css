@@ -1,0 +1,360 @@
+h2{line-height:2.33rem;margin-bottom:1.5rem;padding-top:0rem}.diversitat{color:var(--text-diversitat)}.immersio{color:var(--text-immersio)}.biblioteca{color:var(--text-biblioteca)}.plastica{color:var(--text-plastica)}.competencia_digital{color:var(--text-competencia)}.metodes{color:var(--text-metodes)}hr{margin:1rem auto}.cursos-cdd{background:var(--bg-body-destacat-color)}.titol-cdd{line-height:2rem}.cnt-icona-titol{display:inline-block;height:1rem}.cnt-icona-titol i.fas.fa-square.titol{font-size:.47rem;margin-right:.33rem;margin-top:.4rem}.curs-cdd-container{background-color:var(--borders-hover);border:1px solid var(--borders)}.curs-cdd-container:hover{border:1px solid var(--borders-hover);box-shadow:var(--box-shadow-curs) 0 0 10px}.curs-cdd{background:var(--bg-white)}.curs-cdd .nou{font-size:1rem;margin-top:0;padding:3px 8px}.curs-cdd .nou.cdd{background:var(--bg-cdd) !important;}.curs-cdd a h4{font-size:1.27rem;line-height:1.8rem}.curs-cdd .event-schedule{line-height:1.87rem}.prisma-cdd-overlay{height:130px}.curs-cdd-container:hover .prisma-cdd-overlay{opacity:.8}.prisma-cdd-overlay img{backface-visibility:hidden;display:block;cursor:pointer;object-fit:cover;opacity:1;transition:.5s ease}.prisma-cdd-overlay .prisma-cdd-middle{left:50%;opacity:0;top:50%;transform:translate(-50%,-50%);-webkit-transform:translate(-50%,-50%);-ms-transform:translate(-50%,-50%);transition:.5s ease}.curs-cdd-container:hover .prisma-cdd-middle{opacity:1}.prisma-cdd-overlay .prisma-cdd-middle button{background-color:var(--bg-black);border:1px solid var(--bg-black);color:var(--bg-white);outline:none;padding:.13rem .73rem;transition:all 0.3s ease}@media screen and (min-width:768px){.curs-cdd{border:0}.prisma-cdd-overlay{height:auto}}.atri{margin-top:1rem;width:100%}@media screen and (min-width:768px){.atri{max-width:815px}}
+
+/*
+ * CDD 2026: visual parity with original/web/ajax/mostrar_tots_cdd.php
+ * and CursActualSubvencio::mostrarCursCDD().
+ *
+ * The original uses ONE full-width grey band containing two (or more) school
+ * years. Only the content is Bootstrap-container width. Do not draw a grey
+ * card around each year or assign a fixed 185px media height.
+ * Keep all overrides scoped to CDD; the generic summary and other courses
+ * are not affected.
+ */
+#contingut_perfils{min-height:280px}
+#contingut_perfils .cdd-intro{padding-top:1.5rem;padding-bottom:.5rem}
+#contingut_perfils .prisma-main-title{margin-top:0;margin-bottom:1.25rem;line-height:1.25}
+#contingut_perfils .cdd-last-update{
+  margin:.55rem 0 .15rem;
+  text-align:right;
+  font-size:.96rem;
+  color:var(--text-body-gray);
+}
+
+/* #cdd sometimes lives inside the CMS intro container. Paint the same
+   viewport-width background without changing or duplicating that container. */
+#contingut_perfils #cdd,
+#contingut_perfils #catalog-courses-slot{
+  position:relative;
+  isolation:isolate;
+  box-sizing:border-box;
+  min-width:0;
+  background:transparent;
+  padding:2.5rem 0;
+  margin:0;
+}
+#contingut_perfils #cdd::before,
+#contingut_perfils #catalog-courses-slot::before{
+  content:"";
+  position:absolute;
+  z-index:-1;
+  top:0;
+  bottom:0;
+  left:50%;
+  width:100vw;
+  transform:translateX(-50%);
+  background:var(--bg-body-destacat-color);
+  pointer-events:none;
+}
+#contingut_perfils #cdd>.cdd-catalog-container{
+  padding-top:0!important;
+  padding-bottom:0!important;
+  margin-bottom:0!important;
+}
+#contingut_perfils .cdd-year-group{
+  box-sizing:border-box;
+  width:100%;
+  min-width:0;
+  background:transparent;
+  border:0;
+  border-radius:0;
+  margin:0;
+  padding:0;
+}
+#contingut_perfils .cdd-year-group+.cdd-year-group{margin-top:3.8rem}
+#contingut_perfils .cdd-year-group>h2{
+  font-size:1.5rem;
+  font-weight:600;
+  line-height:1.45;
+  margin:0 0 1.35rem;
+  padding:0;
+}
+#contingut_perfils .cdd-year-group .cursos-cdd{
+  width:100%;
+  min-width:0;
+  background:transparent;
+  margin:0;
+  padding:0;
+}
+#contingut_perfils .cdd-year-group .curs-cdd-container{
+  display:flex;
+  flex-flow:row nowrap;
+  align-items:stretch;
+  min-height:120px;
+  width:100%;
+  min-width:0;
+  margin:0 0 .25rem!important;
+  background:var(--bg-white);
+  border:1px solid var(--borders);
+  border-radius:0;
+  overflow:hidden;
+}
+#contingut_perfils .cdd-year-group .curs-cdd-container:hover{
+  border-color:var(--borders-hover);
+  box-shadow:0 0 10px var(--box-shadow-curs);
+}
+#contingut_perfils .cdd-year-group .curs-cdd{
+  flex:0 0 66.666667%;
+  max-width:66.666667%;
+  min-width:0;
+  padding:.65rem 1rem .7rem!important;
+  background:var(--bg-white);
+  border:0;
+}
+#contingut_perfils .cdd-year-group .cdd-card-header{
+  display:block;
+  margin:0 0 .38rem!important;
+  line-height:1.55;
+}
+#contingut_perfils .cdd-year-group .cdd-card-badges{
+  display:inline;
+  margin:0 .28rem 0 0;
+  padding:0;
+}
+#contingut_perfils .cdd-year-group .cdd-card-badges .nou.cdd{
+  display:inline-block;
+  float:none!important;
+  vertical-align:baseline;
+  padding:.12rem .48rem;
+  margin:0 .25rem .15rem 0;
+  border-radius:2px;
+  font-size:.9rem;
+  font-weight:600;
+  line-height:1.25;
+  background:var(--bg-cdd);
+}
+#contingut_perfils .cdd-year-group .curs-cdd a.color-text{
+  display:inline;
+  color:inherit;
+}
+#contingut_perfils .cdd-year-group .curs-cdd a.color-text h4{
+  display:inline;
+  margin:0!important;
+  font-size:1.16rem;
+  line-height:1.52;
+  font-weight:700;
+  overflow-wrap:break-word;
+}
+#contingut_perfils .cdd-year-group .event-schedule{
+  display:flex;
+  flex-flow:row wrap;
+  align-items:center;
+  column-gap:1rem;
+  row-gap:.35rem;
+  margin:0!important;
+  padding:0;
+  line-height:1.6;
+  font-size:.98rem;
+  color:var(--text-body-gray);
+}
+#contingut_perfils .cdd-year-group .event-schedule .element{
+  display:inline-flex;
+  flex:0 1 auto;
+  align-items:center;
+  min-width:0;
+  max-width:100%;
+  margin:0!important;
+  padding:0;
+}
+#contingut_perfils .cdd-year-group .event-schedule .element i{margin-right:.4rem}
+#contingut_perfils .cdd-year-group .event-schedule .element span{
+  overflow-wrap:anywhere;
+}
+#contingut_perfils .cdd-year-group .consulta-edicions{
+  display:inline-block;
+  flex:0 0 auto;
+  max-width:100%;
+  width:auto;
+  margin:0;
+  padding:0;
+  line-height:1.6;
+  font-weight:400;
+  white-space:normal;
+  text-decoration:none;
+}
+#contingut_perfils .cdd-year-group .consulta-edicions:hover,
+#contingut_perfils .cdd-year-group .consulta-edicions:focus-visible{
+  text-decoration:underline;
+}
+#contingut_perfils .cdd-year-group .cdd-card-media{
+  position:relative;
+  flex:0 0 33.333333%;
+  max-width:33.333333%;
+  min-width:0;
+  min-height:120px;
+  height:auto;
+  align-self:stretch;
+  background:var(--bg-body-destacat-color);
+  overflow:hidden;
+}
+#contingut_perfils .cdd-year-group .cdd-card-media>a.cdd-card-photo,
+#contingut_perfils .cdd-year-group .cdd-card-media>a.cdd-card-image-fallback{
+  position:absolute;
+  inset:0;
+  display:block;
+  width:100%;
+  height:100%;
+  min-height:0;
+}
+#contingut_perfils .cdd-year-group .cdd-card-media .cdd-card-photo img{
+  position:absolute;
+  inset:0;
+  display:block;
+  width:100%;
+  height:100%;
+  min-height:0;
+  object-fit:cover;
+  object-position:center;
+}
+#contingut_perfils .cdd-card-image-fallback{
+  display:grid!important;
+  place-items:center;
+  background:var(--bg-mes-info);
+  color:var(--text-blue-link);
+  font-weight:700;
+  text-align:center;
+}
+#contingut_perfils .cdd-card-media .prisma-cdd-middle{
+  position:absolute;
+  top:50%;
+  left:50%;
+  width:max-content;
+  max-width:calc(100% - 1rem);
+  transform:translate(-50%,-50%);
+  opacity:0;
+  transition:opacity .2s ease;
+  z-index:3;
+  pointer-events:none;
+}
+#contingut_perfils .cdd-card-media:hover .prisma-cdd-middle,
+#contingut_perfils .cdd-card-media:focus-within .prisma-cdd-middle{opacity:1}
+#contingut_perfils .cdd-card-media .cdd-tastet-trigger{
+  pointer-events:auto;
+  cursor:pointer;
+  background:rgba(0,0,0,.9);
+  color:var(--bg-white);
+  border:1px solid var(--bg-black);
+  border-radius:2px;
+  padding:.35rem .7rem;
+  font-size:.93rem;
+  font-weight:600;
+}
+#contingut_perfils .cdd-card-media .cdd-tastet-trigger:focus-visible{
+  outline:2px solid var(--bg-white);
+  outline-offset:2px;
+}
+
+/* Restore the original Bootstrap accordion (no second heading/accordion). */
+#contingut_perfils #accord .panel-default,
+#contingut_perfils #catalog-faq-slot .panel-default{
+  margin:.4rem 0;
+  border:1px solid var(--bg-accord);
+  border-radius:3px;
+  background:var(--bg-mes-info);
+  overflow:hidden;
+}
+#contingut_perfils #accord .cdd-faq-heading,
+#contingut_perfils #catalog-faq-slot .cdd-faq-heading{
+  display:block;
+  width:100%;
+  border:0;
+  cursor:pointer;
+  padding:.7rem 1rem;
+  background:var(--bg-accord);
+  color:var(--text-capcalera-marcada);
+}
+#contingut_perfils #accord .cdd-faq-heading.collapsed,
+#contingut_perfils #catalog-faq-slot .cdd-faq-heading.collapsed{
+  color:var(--text-body-gray);
+  background:var(--bg-mes-info);
+}
+#contingut_perfils #accord .cdd-faq-heading h3,
+#contingut_perfils #catalog-faq-slot .cdd-faq-heading h3{
+  font-size:1.13rem;
+  font-weight:500;
+  line-height:1.5;
+  margin:0;
+}
+#contingut_perfils #accord .cdd-faq-heading:focus-visible,
+#contingut_perfils #catalog-faq-slot .cdd-faq-heading:focus-visible{
+  outline:2px solid var(--text-blue-link);
+  outline-offset:-2px;
+}
+#contingut_perfils #accord .panel-body,
+#contingut_perfils #catalog-faq-slot .panel-body{
+  padding:15px;
+  background:var(--bg-body-white);
+  border-top:1px solid var(--border-capcalera);
+}
+
+/* Tablet retains the 8/4 original, then mobile stacks at Bootstrap md. */
+@media(max-width:767px){
+  #contingut_perfils #cdd,
+  #contingut_perfils #catalog-courses-slot{padding:1.75rem 0}
+  #contingut_perfils .cdd-year-group+.cdd-year-group{margin-top:2.3rem}
+  #contingut_perfils .cdd-year-group>h2{
+    font-size:1.27rem;
+    line-height:1.42;
+    margin-bottom:.85rem;
+  }
+  #contingut_perfils .cdd-year-group .curs-cdd-container{flex-direction:column}
+  #contingut_perfils .cdd-year-group .curs-cdd{
+    flex:0 0 auto;
+    width:100%;
+    max-width:100%;
+    padding:.85rem 1rem!important;
+  }
+  #contingut_perfils .cdd-year-group .curs-cdd a.color-text h4{font-size:1.07rem}
+  #contingut_perfils .cdd-year-group .cdd-card-media{
+    flex:0 0 auto;
+    width:100%;
+    max-width:100%;
+    min-height:185px;
+  }
+  #contingut_perfils .cdd-card-media .prisma-cdd-middle{
+    opacity:1;
+    top:auto;
+    bottom:.7rem;
+    transform:translateX(-50%);
+  }
+}
+@media(hover:none){
+  #contingut_perfils .cdd-card-media .prisma-cdd-middle{opacity:1}
+}
+
+
+/* CDD accessibility and the original gap between the course band and FAQ.
+ * The tastet is an enhanced link: native navigation survives a failed JS load. */
+#contingut_perfils .cdd-card-media .prisma-cdd-middle .cdd-tastet-trigger{
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  pointer-events:auto;
+  text-align:center;
+  text-decoration:none;
+  line-height:1.5;
+  white-space:normal;
+}
+#contingut_perfils .cdd-card-media .prisma-cdd-middle .cdd-tastet-trigger:hover,
+#contingut_perfils .cdd-card-media .prisma-cdd-middle .cdd-tastet-trigger:focus-visible{
+  color:var(--bg-white);
+  text-decoration:none;
+}
+#contingut_perfils #accord,
+#contingut_perfils #catalog-faq-slot{
+  margin-top:1.75rem!important;
+}
+#contingut_perfils .cdd-year-group .prisma-summary-feedback{
+  display:block;
+  width:100%;
+  max-width:100%;
+  margin:.45rem 0 1rem;
+  clear:both;
+}
+@media(max-width:767px){
+  #contingut_perfils #accord,
+  #contingut_perfils #catalog-faq-slot{
+    margin-top:1.25rem!important;
+  }
+}
+
+/* WEB_CDD_STYLES_20261103_V9 — first-party CDD stylesheet release marker. */

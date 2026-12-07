@@ -30,10 +30,11 @@ final class CoursePaymentNotificationService
             throw SifException::validation('Invalid course notification snapshot');
         }
 
-        $email = strtolower(trim((string) ($inscription['CORREU'] ?? $inscription['correu'] ?? '')));
-        if ($email === '' || !filter_var($email, FILTER_VALIDATE_EMAIL)) {
-            throw SifException::validation('Invalid course notification recipient');
-        }
+        // The person/entity paying may use a different mailbox from WEB's
+        // academic enrollment. PAY already validated confirmed_billing.email
+        // before signing this immutable Redsys intent. Never use CORREU here.
+        $recipient = CoursePaymentBillingRecipient::fromSnapshot($snapshot);
+        $email = $recipient['email'];
 
         $idpag = $this->positiveInt(
             $legacyPaymentSync['idpag'] ?? $payment['idpag'] ?? $inscription['IDPAG'] ?? null,
@@ -137,9 +138,16 @@ final class CoursePaymentNotificationService
                 'remaining_after' => $remainingAfter,
                 'payment_status' => $paymentStatus,
                 'num_visible' => $numVisible,
-                'recipient_resolution' => 'LEGACY_INSCRIPTION_EMAIL_HASH',
+                'recipient_resolution' => CoursePaymentBillingRecipient::RESOLUTION,
             ],
         ];
+
+        // Preserve academic dates from the signed checkout snapshot. The
+        // private mailer must not consult mutable WEB course editions.
+        $mailDetails = OriginalPaymentMailSnapshot::course($course);
+        if ($mailDetails !== []) {
+            $message['payload']['mail_details'] = $mailDetails;
+        }
 
         // A Redsys job may replay after another confirmed installment changed
         // the aggregate WEB projection. The original receipt's immutable
@@ -157,6 +165,11 @@ final class CoursePaymentNotificationService
             $storedPayload = json_decode((string) ($existing['PAYLOAD_JSON'] ?? ''), true);
             if (!is_array($storedPayload)) {
                 throw SifException::conflict('Stored course notification payload is invalid');
+            }
+            // Historical outboxes are immutable, including those already
+            // SENT. Do not change the payload shape on an old DS_ORDER replay.
+            if (!array_key_exists('mail_details', $storedPayload)) {
+                unset($message['payload']['mail_details']);
             }
             foreach (['confirmed_amount', 'projected_payment',
                       'remaining_after', 'payment_status'] as $aggregateField) {

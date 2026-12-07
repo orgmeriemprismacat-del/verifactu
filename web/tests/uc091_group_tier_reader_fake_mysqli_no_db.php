@@ -16,7 +16,6 @@ final class mysqli {
     public bool $failQuery = false;
     public array $fetchFaults = []; // keyed by transaction, clock, edition, tiers
     public bool $inTransaction = true;
-    public bool $transactionInstrumented = true;
     public string $isolation = 'REPEATABLE-READ';
     public function prepare(string $sql): Uc091FakeStmt|false {
         $this->sql[] = $sql;
@@ -35,11 +34,7 @@ final class Uc091FakeStmt {
         return true;
     }
     public function execute(): bool {
-        if (str_contains($this->sql, 'performance_schema.events_transactions_current')) {
-            $this->rows = $this->db->transactionInstrumented
-                ? [[$this->db->inTransaction ? 'ACTIVE' : 'COMMITTED',
-                    str_replace('-', ' ', $this->db->isolation)]] : [];
-        } elseif (str_contains($this->sql, 'CURRENT_TIMESTAMP')) {
+        if (str_contains($this->sql, 'CURRENT_TIMESTAMP')) {
             $this->rows = [[$this->db->clock]];
         } elseif (str_contains($this->sql, 'INNER JOIN preu')) {
             if ($this->bindings[0] !== 'G01' || $this->bindings[1] !== 2026 || $this->bindings[2] !== $this->db->expectedEdition) {
@@ -62,9 +57,8 @@ final class Uc091FakeStmt {
     }
     public int $errno = 0;
     public function fetch(): ?bool {
-        $stage = str_contains($this->sql, 'events_transactions_current') ? 'transaction'
-            : (str_contains($this->sql, 'CURRENT_TIMESTAMP') ? 'clock'
-                : (str_contains($this->sql, 'INNER JOIN preu') ? 'edition' : 'tiers'));
+        $stage = str_contains($this->sql, 'CURRENT_TIMESTAMP') ? 'clock'
+            : (str_contains($this->sql, 'INNER JOIN preu') ? 'edition' : 'tiers');
         $fault = $this->db->fetchFaults[$stage] ?? [];
         if (($fault['at'] ?? null) === $this->i) {
             ++$this->i;
@@ -79,6 +73,17 @@ final class Uc091FakeStmt {
         return true;
     }
     public function close(): bool {return true;}
+}
+final class ConnexioBBDDSTMT {
+    public function __construct(private mysqli $db) {}
+    public function assertActiveGroupTransaction(mysqli $db): void {
+        if ($db !== $this->db || !$db->inTransaction) {
+            throw new RuntimeException('UC091_GROUP_TRANSACTION_CONTEXT_INVALID');
+        }
+        if ($db->isolation !== 'REPEATABLE-READ') {
+            throw new DomainException('UC091_GROUP_TRANSACTION_ISOLATION_MISMATCH');
+        }
+    }
 }
 require_once dirname(__DIR__).'/app/inc/Uc091GroupTierQuoteReader.php';
 require_once dirname(__DIR__).'/app/inc/Uc091GroupTierQuoteSeal.php';
@@ -133,17 +138,13 @@ foreach (['clock'=>1,'edition'=>1,'tiers'=>2] as $stage=>$rowCount) {
         $reject(static fn()=>$quote($db));
     });
 }
-foreach ([0,1] as $at) {
-    $run('locking-transaction-fetch-false-'.$at,static function()use($reject,$at){
-        $db=new mysqli();$db->fetchFaults['transaction']=['at'=>$at,'errno'=>0];
-        $reject(static fn()=>Uc091GroupTierQuoteReader::preview($db,'G01',2026,'10',3,true));
-    });
-}
-$run('locking-transaction-eof-error',static function()use($reject){
-    $db=new mysqli();$db->fetchFaults['transaction']=['eof_errno'=>2013];
-    $reject(static fn()=>Uc091GroupTierQuoteReader::preview($db,'G01',2026,'10',3,true));
+$run('locked-quote-requires-real-owner',static function()use($reject){
+    $db=new mysqli();$reject(static fn()=>Uc091GroupTierQuoteReader::preview($db,'G01',2026,'10',3,true));
 });
-
+$run('locked-quote-rejects-another-connection',static function()use($reject){
+    $db=new mysqli();$other=new mysqli();
+    $reject(static fn()=>Uc091GroupTierQuoteReader::preview($db,'G01',2026,'10',3,true,new ConnexioBBDDSTMT($other)));
+});
 foreach($cases as $name=>$change)$run('reject-'.$name,static function()use($change,$quote,$reject){
     $db=new mysqli();$change($db);$reject(static fn()=>$quote($db));
 });
@@ -163,24 +164,21 @@ foreach (['G01;DROP TABLE x','',str_repeat('A',11)] as $bad)$run('bad-code-'.$ba
     if($db->sql!==[])throw new RuntimeException('Bad code reached SQL');
 });
 $run('locked-quote-in-same-transaction',static function()use($assert){
-    $db = new mysqli();
-    $result = Uc091GroupTierQuoteReader::preview($db,'G01',2026,'10',3,true);
+    $db=new mysqli();
+    $result=Uc091GroupTierQuoteReader::preview($db,'G01',2026,'10',3,true,new ConnexioBBDDSTMT($db));
     $assert($result['group_total']==='300.00','Unexpected locked quote');
-    $assert(count($db->sql)===4,'Missing locking preflight');
-    $assert(str_contains($db->sql[2],'FOR SHARE'),'Edition tariff not locked');
-    $assert(str_contains($db->sql[3],'FOR SHARE'),'Tier rows not locked');
+    $assert(count($db->sql)===3,'Expected only clock and tariff reads');
+    $assert(str_contains($db->sql[1],'FOR SHARE'),'Edition tariff not locked');
+    $assert(str_contains($db->sql[2],'FOR SHARE'),'Tier rows not locked');
+    $assert(!str_contains(implode(' ',$db->sql),'performance_schema'),'Forbidden privileged table read');
 });
-$run('locked-quote-requires-transaction',static function()use($reject){
-    $db = new mysqli();$db->inTransaction=false;
-    $reject(static fn()=>Uc091GroupTierQuoteReader::preview($db,'G01',2026,'10',3,true));
-});
-$run('locked-quote-rejects-uninstrumented-server',static function()use($reject){
-    $db = new mysqli();$db->transactionInstrumented = false;
-    $reject(static fn()=>Uc091GroupTierQuoteReader::preview($db,'G01',2026,'10',3,true));
+$run('locked-quote-rejects-closed-transaction',static function()use($reject){
+    $db=new mysqli();$db->inTransaction=false;
+    $reject(static fn()=>Uc091GroupTierQuoteReader::preview($db,'G01',2026,'10',3,true,new ConnexioBBDDSTMT($db)));
 });
 $run('locked-quote-rejects-read-committed',static function()use($reject){
-    $db = new mysqli();$db->isolation='READ-COMMITTED';
-    $reject(static fn()=>Uc091GroupTierQuoteReader::preview($db,'G01',2026,'10',3,true));
+    $db=new mysqli();$db->isolation='READ-COMMITTED';
+    $reject(static fn()=>Uc091GroupTierQuoteReader::preview($db,'G01',2026,'10',3,true,new ConnexioBBDDSTMT($db)));
 });
 foreach (['A','B2','0','00','12','1'] as $edition) {
     $run('valid-UC118-alphanumeric-edition-'.$edition,static function()use($edition,$assert){

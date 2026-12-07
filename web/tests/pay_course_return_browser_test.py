@@ -80,7 +80,8 @@ try:
         checks+=1
         (fixture/'state').write_text('PENDING')
         page.goto('https://bank.example.invalid/bounce?back='+quote(back,safe=''))
-        page.wait_for_function("document.querySelector('#pay-course-return-status h1').textContent.includes('pendent de confirmació')")
+        page.wait_for_function("document.querySelector('#pay-course-return-status').getAttribute('data-payment-status')==='PENDING'")
+        assert 'Estem confirmant el teu pagament' in page.locator('#pay-course-return-status h1').inner_text()
         checks+=1
         nav=[h for method,url,h in requests if url==back and method=='GET'][-1]
         ajax=[h for method,url,h in requests if '/ajax/consultar_estat' in url][-1]
@@ -88,10 +89,12 @@ try:
         assert 'PRISMA_PAY_RETURN=' in ajax.get('cookie','')
         checks+=2
         (fixture/'state').write_text('PROCESSING')
-        page.wait_for_function("document.querySelector('#pay-course-return-status h1').textContent.includes('processament')",timeout=10000)
+        page.wait_for_function("document.querySelector('#pay-course-return-status').getAttribute('data-payment-status')==='PROCESSING'",timeout=10000)
         (fixture/'state').write_text('CONFIRMED')
         page.wait_for_function("document.querySelector('#pay-course-return-status h1').textContent.includes('confirmat')",timeout=10000)
-        assert 'PDF ja estigui disponible' in page.locator('#pay-course-return-status').inner_text()
+        assert 'Hem confirmat el cobrament d’aquest pagament' in page.locator('#pay-course-return-status').inner_text()
+        assert 'Rebràs un correu de confirmació del pagament. Pot trigar aproximadament 5 minuts a arribar.' in page.locator('#pay-course-return-status').inner_text()
+        assert 'La factura i el correu de confirmació es gestionen per separat' not in page.locator('#pay-course-return-status').inner_text()
         assert 'PII_CANARY' not in page.content()
         checks+=4
         count=len([r for r in requests if r[0]=='POST'])

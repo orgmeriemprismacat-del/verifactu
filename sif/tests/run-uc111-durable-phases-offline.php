@@ -32,6 +32,7 @@ function refuses(callable $run, int $code = 503): void
 {
     try { $run(); }
     catch (SifException $e) { verify($e->getCode() === $code, 'exact failure classification'); return; }
+    catch (RuntimeException $e) { verify($code === 503 && $e->getCode() === 0, 'technical outbox failure remains unavailable'); return; }
     throw new RuntimeException('A failed/ambiguous phase returned success');
 }
 function selectRows(string $source, array|Closure $rows): array { return ['sql' => $source, 'rows' => $rows]; }
@@ -45,7 +46,8 @@ function journalRow(string $state = 'REQUESTED'): array
             'desired_validat' => 1, 'actor_id' => 'offline-secretary',
         ], JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES))];
 }
-function participant(): array { return ['PARTY_KEY' => HOLDER, 'NIF_CIF' => '12345678Z']; }
+function participant(): array { return ['PARTY_KEY' => HOLDER, 'NIF_CIF' => '12345678Z',
+    'PRODUCT_CODE'=>'JASOM','SOURCE_ID'=>'77']; }
 function projected(): array
 {
     return ['SOURCE_TYPE' => 'CURS', 'SOURCE_ID' => '77', 'PRODUCT_TYPE' => 'CURS', 'PRODUCT_CODE' => 'JASOM',
@@ -92,10 +94,10 @@ foreach (['confirmLegacy' => ['REQUESTED', 'LEGACY_COMMITTED'],
     foreach ([false, true] as $replay) {
         $sif = [selectRows('WHERE REQUEST_ID', [journalRow($replay ? $to : $from)]),
             selectRows('FROM commercial_operation_party', [participant()])];
-        $web = [selectRows('FROM recent_titulat', [['VALIDAT' => 1, 'DNI' => '12345678Z']])];
+        $web = [selectRows('FROM recent_titulat', [['VALIDAT' => 1, 'DNI' => '12345678Z','CURS'=>'JASOM']])];
         if ($method !== 'confirmLegacy') $sif[] = selectRows('FROM commercial_operation op', [projected()]);
         if ($method === 'confirmOutbox') {
-            $web[] = selectRows('SELECT i.CORREU', [['CORREU' => 'student@example.invalid']]);
+            $web[] = selectRows('SELECT i.CORREU', [['CORREU' => 'student@example.invalid','CURS'=>'JASOM']]);
             $sif[] = selectRows('FROM notification_outbox', array_map('messageRow', messages()));
         }
         if (!$replay) $sif[] = writeRow('UPDATE novice_secretary');
@@ -144,8 +146,10 @@ foreach ([false, true] as $replay) {
     foreach (messages() as $index => $message) {
         $sif[] = selectRows('FROM notification_outbox', $replay ? [messageRow($message)] : []);
         if (!$replay) {
-            $sif[] = writeRow('INSERT INTO notification_outbox');
-            $sif[] = selectRows('FROM notification_outbox', [messageRow($message)]);
+            $sif[] = writeRow('INSERT INTO notification_outbox') + ['capture'=>'notification-'.$index];
+            $sif[] = selectRows('FROM notification_outbox', static fn(Uc111FaultPdo $db): array => [
+                array_replace(messageRow($message),['UUID_NOTIFICATION'=>$db->captured['notification-'.$index][0]])
+            ]);
         }
     }
     $cases['notifications' . ($replay ? ' replay' : '')] = [
@@ -171,6 +175,8 @@ $grantNew = [selectRows('FROM commercial_operation WHERE', [$grantOp]),
     selectRows('FROM novice_promotion_grant', []),
     selectRows('FROM factura f', [['UUID_FACTURA' => 'offline-invoice', 'TOTAL' => '90.00',
         'ESTAT_COBRAMENT' => 'PAID', 'ESTAT_FACTURA' => 'ISSUED']]),
+    selectRows('FROM commercial_operation op', []),
+    selectRows('FROM usoc_validation_decision', []),
     selectRows('FROM payment_allocation', [['NET_CASH' => '90.00']]),
     writeRow('INSERT INTO commercial_entitlement'), writeRow('INSERT INTO novice_promotion_grant'),
     writeRow('INSERT INTO commercial_entitlement_event'), writeRow('UPDATE discount_validation')];
@@ -308,8 +314,8 @@ verify($summary['errors'] === 1 && $summary['conflicts'] === 0 && $summary['issu
 // Simulate a concurrent UNIQUE-holder winner. Only a confirmed rollback
 // permits the committed winner read, and another origin must still conflict.
 foreach ([OP, VALIDATION] as $winnerOrigin) {
-    $plans = array_slice($grantNew, 0, 9);
-    $plans[8]['exception'] = new PDOException('OFFLINE_UNIQUE_HOLDER', 23000);
+    $plans = array_slice($grantNew, 0, 11);
+    $plans[10]['exception'] = new PDOException('OFFLINE_UNIQUE_HOLDER', 23000);
     $winner = $grantRow; $winner['ORIGIN_UUID_OPERATION'] = $winnerOrigin;
     $plans[] = selectRows('FROM novice_promotion_grant', [$winner]);
     $sif = new Uc111FaultPdo($plans);
@@ -322,7 +328,7 @@ foreach ([OP, VALIDATION] as $winnerOrigin) {
         'winner observed only after confirmed rollback');
     $sif = new Uc111FaultPdo($plans, ['rollback_false' => true]);
     refuses(static fn() => $grant->issueForOperation($sif, OP));
-    verify(count($sif->queries) === 9 && count($sif->plans) === 1 && $sif->active,
+    verify(count($sif->queries) === 11 && count($sif->plans) === 1 && $sif->active,
         'failed rollback forbids concurrent winner resolution');
 }
 
@@ -339,3 +345,4 @@ verify($summary['conflicts'] === 1 && $summary['errors'] === 0 && $summary['issu
     'missing business source is a conflict');
 
 echo "UC111 durable secretary/outbox/grant phases: {$passed} PASS / 0 FAIL; scripted PDO, no DB/SMTP/fiscal effects.\n";
+

@@ -7,22 +7,19 @@ $textImportAPagar = "<p>L'import a pagar és de <span class='font-weight-bold'>
 /* ###################   Preparem el text introductori   #################### */
 /* ######################################################################### */
 if ($vista==2) {
-   $textIntro = "<p>Per tal de poder realitzar el <span class='font-weight-bold'>
-   pagament amb targeta</span>, cal que tinguis activat el codi
-   de compra segura facilitat per la teva entitat bancària.</p>";
+   $textIntro = "";
    $textImportAPagar = "";
    $msgPagar = "Vull pagar ara";
 }
 else {
-   $textIntro = "<h3>Pagament amb targeta</h3>
-   <p>Per tal de poder realitzar el pagament amb targeta, cal que tinguis activat
-   el <span class='font-weight-bold'>codi de compra segura</span> facilitat per
-   la teva entitat bancària.</p>";
+   $textIntro = "<h3>Pagament amb targeta</h3>";
    $msgPagar = "Efectua el pagament";
 }
 
 $inputsHidden = "[INPUTS_HIDDEN]";
 if ( $potsFracc && !$fracc ) {
+   // Ordinari: keep the approved amount as text; only fractional checkouts
+   // expose an editable amount. Preserve the legacy POST and server recheck.
    $inputsHidden .= "<input type='hidden' id='importPagare' name='importPagare' value='[PAY_FALTA]'>";
    $inputsHidden .= "<input type='hidden' id='frac' name='frac' value='0'>";
    $vistaImportAPagar = $textImportAPagar;

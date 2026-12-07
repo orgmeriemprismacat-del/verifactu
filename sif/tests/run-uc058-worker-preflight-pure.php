@@ -22,6 +22,14 @@ foreach (['scripts', 'src', 'config'] as $directory) {
     }
 }
 file_put_contents($fixtureRoot . '/scripts/worker.php', $source);
+// The real worker renders the original PrisMa template even on dry-run;
+// install that pure template inside the isolated fixture, never load the
+// actual DB, SMTP service or production runtime.
+mkdir($fixtureRoot . '/src/Service', 0700, true);
+copy(__DIR__ . '/../src/Service/OriginalPaymentMailTemplate.php',
+    $fixtureRoot . '/src/Service/OriginalPaymentMailTemplate.php');
+copy(__DIR__ . '/../src/Service/CourseCampusMailPolicy.php',
+    $fixtureRoot . '/src/Service/CourseCampusMailPolicy.php');
 file_put_contents($fixtureRoot . '/config/sif.php', <<<'CONFIG'
 <?php
 return ['env' => getenv('UC058_FIXTURE_ENV') ?: 'test'];
@@ -178,6 +186,25 @@ namespace Prisma\Sif\Database {
     }
 }
 namespace Prisma\Sif\Service {
+    // This isolated worker probe intentionally tests SMTP/claim fences, not
+    // the real signed bank source. The real evidence service is exercised
+    // by run-uc058-original-course-full-template-no-db.php with fake PDO.
+    final class CoursePaymentMailPresentation {
+        public function enrich(
+            \PDO $sif, \PDO $web, array $payload, string $env
+        ): array {
+            \Prisma\Sif\Tests\Uc058\event('MAIL_PRESENTATION_READ');
+            return $payload; // Actual rules have independent synthetic PDO tests.
+        }
+    }
+    final class CoursePaymentMailEvidence {
+        public function forConfirmed(
+            \PDO $db, array $row, array $payload, string $email
+        ): array {
+            \Prisma\Sif\Tests\Uc058\event('MAIL_EVIDENCE_READ');
+            return $payload;
+        }
+    }
     final class NotificationOutboxDeliveryService {
         public function __construct(mixed $uuids) {}
         public function claim(mixed ...$arguments): array {
@@ -204,6 +231,10 @@ namespace Prisma\Sif\Service {
         }
     }
 }
+namespace {
+    require_once __DIR__ . '/Service/CourseCampusMailPolicy.php';
+    require_once __DIR__ . '/Service/OriginalPaymentMailTemplate.php';
+}
 STUBS
 );
 
@@ -224,6 +255,10 @@ final class PHPMailer {
     public function addReplyTo(string $email, string $name): void {}
     public function addAddress(string $email, string $name): void {
         \Prisma\Sif\Tests\Uc058\event('MAIL_ADDRESS');
+    }
+    public function addBCC(string $email, string $name = ''): bool {
+        \Prisma\Sif\Tests\Uc058\event('MAIL_BCC');
+        return true;
     }
     public function send(): bool {
         \Prisma\Sif\Tests\Uc058\event('SMTP_SEND');
@@ -665,12 +700,15 @@ try {
         $expect($exit === 0 && ($result['status'] ?? '') === 'IDLE', 'Empty batch not idle');
     });
 } finally {
-    foreach (['scripts/worker.php', 'src/autoload.php', 'config/sif.php', 'row.json', 'events.txt',
+    foreach (['scripts/worker.php', 'src/autoload.php',
+        'src/Service/OriginalPaymentMailTemplate.php',
+        'src/Service/CourseCampusMailPolicy.php',
+        'config/sif.php', 'row.json', 'events.txt',
         'vendor/phpmailer/src/Exception.php', 'vendor/phpmailer/src/SMTP.php',
         'vendor/phpmailer/src/PHPMailer.php'] as $file) {
         if (is_file($fixtureRoot . '/' . $file)) { unlink($fixtureRoot . '/' . $file); }
     }
-    foreach (['vendor/phpmailer/src', 'vendor/phpmailer', 'vendor', 'scripts', 'src', 'config'] as $directory) {
+    foreach (['vendor/phpmailer/src', 'vendor/phpmailer', 'vendor', 'scripts', 'src/Service', 'src', 'config'] as $directory) {
         rmdir($fixtureRoot . '/' . $directory);
     }
     rmdir($fixtureRoot);

@@ -53,8 +53,8 @@ final class PublicGenericContentPage
         }
 
         // Never enable these unfinished pages on WWW/PRE/PROD even if a flag is mis-set.
-        if (getenv('SIF_ENV') !== 'development'
-            || strtolower((string) ($_SERVER['HTTP_HOST'] ?? '')) !== 'web-dev.prisma.cat'
+        if (!in_array(getenv('SIF_ENV'), ['development', 'preproduction'], true)
+            || strtolower((string) ($_SERVER['HTTP_HOST'] ?? '')) !== (getenv('SIF_ENV') === 'preproduction' ? 'web-pre.prisma.cat' : 'web-dev.prisma.cat')
             || getenv('WEB_GENERIC_PAGES_ENABLED') !== '1') {
             self::fail(503, 'WEB_GENERIC_PAGE_NOT_READY');
         }
@@ -67,11 +67,16 @@ final class PublicGenericContentPage
         try {
             $record = self::fetchReadOnly($path);
             if ($record === null) self::fail(404, 'PAGE_NOT_FOUND');
-            $content = self::sanitize((string) $record['html']);
+            $content = self::sanitize((string) $record['html'], $path === '/preguntes-frequents');
             if (in_array($path, ['/preguntes-frequents',
                 '/activitats-formacio-interes-serveis-socials'], true)) {
                 require_once PrismaWebLayout::path('inc/PublicGenericContentSections.php');
-                $content .= PublicGenericContentSections::read($path);
+                $section = PublicGenericContentSections::read($path);
+                // The legacy FAQ AJAX filled this exact CMS slot. Appending it
+                // after the CMS body changed the original page layout.
+                $content = $path === '/preguntes-frequents'
+                    ? self::fillCmsSlot($content, 'accord-llistat-preguntes', $section)
+                    : $content . $section;
             }
             // Legacy Page::getContent uses pagina.TITOL only with a banner.
             // Ordinary CMS pages keep their full HTML without a new heading.
@@ -119,6 +124,57 @@ final class PublicGenericContentPage
     }
 
     /**
+     * Replace the original empty AJAX placeholder without changing the order
+     * of its surrounding CMS content. Both inputs have been sanitized, and
+     * these fragments are never evaluated as scripts.
+     */
+    private static function fillCmsSlot(string $content, string $slotId, string $section): string
+    {
+        if (strlen($content) + strlen($section) > 1800000) {
+            throw new RuntimeException('WEB_CMS_SECTION_TOO_LARGE');
+        }
+        $document = new DOMDocument('1.0', 'UTF-8');
+        $source = new DOMDocument('1.0', 'UTF-8');
+        $previous = libxml_use_internal_errors(true);
+        try {
+            $flags = LIBXML_NONET | LIBXML_NOERROR | LIBXML_NOWARNING;
+            $validDocument = $document->loadHTML(
+                '<?xml encoding="UTF-8"?><div id="cms-slot-root">' . $content . '</div>',
+                $flags
+            );
+            $validSource = $source->loadHTML(
+                '<?xml encoding="UTF-8"?><div id="cms-source-root">' . $section . '</div>',
+                $flags
+            );
+        } finally {
+            libxml_clear_errors();
+            libxml_use_internal_errors($previous);
+        }
+        if (!$validDocument || !$validSource) {
+            throw new RuntimeException('WEB_CMS_SLOT_INVALID');
+        }
+        $root = $document->getElementById('cms-slot-root');
+        $insertion = $source->getElementById('cms-source-root');
+        if (!$root instanceof DOMElement || !$insertion instanceof DOMElement) {
+            throw new RuntimeException('WEB_CMS_SLOT_INVALID');
+        }
+        $slot = $document->getElementById($slotId);
+        if (!$slot instanceof DOMElement) {
+            // Continue to serve the questions if migrated CMS data lacks the
+            // original placeholder, but report the missing layout component.
+            error_log('WEB_CMS_SLOT_MISSING: ' . $slotId);
+            return $content . $section;
+        }
+        while ($slot->firstChild) $slot->removeChild($slot->firstChild);
+        foreach ($insertion->childNodes as $child) {
+            $slot->appendChild($document->importNode($child, true));
+        }
+        $output = '';
+        foreach ($root->childNodes as $child) $output .= $document->saveHTML($child);
+        return $output;
+    }
+
+    /**
      * Uses the configured WEB environment adapter, never a legacy parameters file.
      * Exactly one active CMS row is required.
      */
@@ -155,7 +211,7 @@ final class PublicGenericContentPage
      * Conservative HTML allowlist: drop active elements and event handlers.
      * No inline styles, forms, iframe, external image requests or executable URLs.
      */
-    public static function sanitize(string $html): string
+    public static function sanitize(string $html, bool $preserveFaqLinks = false): string
     {
         if (strlen($html) > 250000) throw new RuntimeException('WEB_CMS_CONTENT_TOO_LARGE');
         $dom = new DOMDocument('1.0', 'UTF-8');
@@ -171,7 +227,7 @@ final class PublicGenericContentPage
         }
         $root = $dom->getElementById('cms-content-root');
         if (!$root) throw new RuntimeException('WEB_CMS_CONTENT_INVALID');
-        self::cleanNode($root);
+        self::cleanNode($root, $preserveFaqLinks);
         $out = '';
         foreach ($root->childNodes as $child) $out .= $dom->saveHTML($child);
         return $out;
@@ -183,7 +239,7 @@ final class PublicGenericContentPage
      * Render safe images with native src/srcset on the current WEB host, without
      * running the legacy scripts or trusting third-party image URLs.
      */
-    private static function cleanNode(DOMNode $node): void
+    private static function cleanNode(DOMNode $node, bool $preserveFaqLinks = false): void
     {
         $allowed = ['p', 'div', 'span', 'section', 'details', 'summary', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'ul', 'ol', 'li',
             'a', 'button', 'strong', 'em', 'b', 'i', 'br', 'hr', 'blockquote', 'small', 'sup', 'sub',
@@ -235,8 +291,14 @@ final class PublicGenericContentPage
                 $keep = ($attribute === 'class' || $attribute === 'id')
                     && (bool) preg_match('/^[a-zA-Z0-9_ -]{1,180}$/D', $value);
                 if ($attribute === 'href' && $tag === 'a') {
-                    $keep = (bool) preg_match('~^/(?!/)[a-zA-Z0-9_./%?=&#+-]*$~D', $value)
-                        && !str_contains($value, '..') && !str_contains($value, '%');
+                    $href = $preserveFaqLinks ? self::normalizeFaqHref($value) : null;
+                    $keep = $href !== null
+                        || ((bool) preg_match('~^/(?!/)[a-zA-Z0-9_./%?=&#+-]*$~D', $value)
+                            && !str_contains($value, '..') && !str_contains($value, '%'));
+                    if ($href !== null) $child->setAttribute('href', $href);
+                }
+                if ($attribute === 'target' && $tag === 'a') {
+                    $keep = $preserveFaqLinks && $value === '_blank';
                 }
                 // Do not admit arbitrary Bootstrap widgets or selectors.
                 // Only a trigger bound to a CMS .collapse panel may retain
@@ -291,11 +353,59 @@ final class PublicGenericContentPage
             } elseif ($tag === 'source' && $srcset !== null) {
                 $child->setAttribute('srcset', $srcset);
             }
-            if ($tag === 'a' && !$child->hasAttribute('href')) {
-                $child->setAttribute('aria-disabled', 'true');
+            if ($tag === 'a') {
+                if (!$child->hasAttribute('href')) {
+                    $child->removeAttribute('target');
+                    $child->setAttribute('aria-disabled', 'true');
+                } elseif ($child->getAttribute('target') === '_blank') {
+                    $child->setAttribute('rel', 'noopener noreferrer');
+                }
             }
-            self::cleanNode($child);
+            self::cleanNode($child, $preserveFaqLinks);
         }
+    }
+
+    /**
+     * Only FAQ content may retain the public hyperlinks from the original CMS.
+     * Convert first-party absolute URLs to WEB-local routes, and never admit
+     * executable schemes, credentials or protocol-relative URLs.
+     */
+    private static function normalizeFaqHref(string $href): ?string
+    {
+        if ($href === '' || strlen($href) > 2048
+            || preg_match('/[[:cntrl:][:space:]]/', $href) === 1
+            || str_contains($href, chr(92))) {
+            return null;
+        }
+        if (preg_match('~^/(?!/)[a-zA-Z0-9_./?=&#+-]*$~D', $href) === 1
+            && !str_contains($href, '..') && !str_contains($href, '%')) {
+            return $href;
+        }
+        if (preg_match('~^mailto:[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}$~D', $href) === 1) {
+            return $href;
+        }
+        if (preg_match('~^https?://~i', $href) !== 1 || filter_var($href, FILTER_VALIDATE_URL) === false) {
+            return null;
+        }
+        $parts = parse_url($href);
+        if (!is_array($parts) || isset($parts['user']) || isset($parts['pass'])
+            || !isset($parts['host'], $parts['scheme'])
+            || filter_var($parts['host'], FILTER_VALIDATE_DOMAIN, FILTER_FLAG_HOSTNAME) === false
+            || !in_array(strtolower($parts['scheme']), ['http', 'https'], true)) {
+            return null;
+        }
+        $host = strtolower($parts['host']);
+        if (in_array($host, ['www.prisma.cat', 'prisma.cat',
+            (getenv('SIF_ENV') === 'preproduction' ? 'web-pre.prisma.cat' : 'web-dev.prisma.cat'), 'web-pre.prisma.cat'], true)) {
+            if (isset($parts['port']) && !in_array($parts['port'], [80, 443], true)) return null;
+            $path = $parts['path'] ?? '/';
+            if (!str_starts_with($path, '/') || str_starts_with($path, '//')
+                || str_contains($path, '..') || str_contains($path, '%')) return null;
+            return $path .
+                (isset($parts['query']) ? '?' . $parts['query'] : '') .
+                (isset($parts['fragment']) ? '#' . $parts['fragment'] : '');
+        }
+        return $href;
     }
 
     /**

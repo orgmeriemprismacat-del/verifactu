@@ -79,6 +79,9 @@ final class LegacySyncRepository
         return is_array($row) ? $row : null;
     }
 
+    // WEB inscripcions.`DATA PAG` is nullable DATETIME: testing against ''
+    // can raise SQLSTATE HY000/1525 in strict MySQL. Test only for NULL and
+    // preserve the existing first settlement date.
     public function syncGroupPaymentTarget(
         \PDO $legacyDb,
         int $idInsc,
@@ -90,7 +93,7 @@ final class LegacySyncRepository
              SET PAGAMENT = ?,
                  `DATA PAG` = CASE
                      WHEN CAST(? AS DECIMAL(12,2)) >= CAST(A_PAGAR AS DECIMAL(12,2))
-                       AND (`DATA PAG` IS NULL OR `DATA PAG` = '')
+                       AND `DATA PAG` IS NULL
                      THEN ?
                      ELSE `DATA PAG`
                  END
@@ -139,7 +142,7 @@ final class LegacySyncRepository
         $stmt = $legacyDb->prepare(
             "UPDATE inscripcions
              SET PAGAMENT = ?,
-                 `DATA PAG` = CASE WHEN `DATA PAG` IS NULL OR `DATA PAG` = ''
+                 `DATA PAG` = CASE WHEN `DATA PAG` IS NULL
                      THEN ? ELSE `DATA PAG` END,
                  `INSC CURS` = CASE WHEN `INSC CURS` = 'M' THEN '1' ELSE `INSC CURS` END
              WHERE ID = ? AND TIPUS_INSC = 'P'

@@ -93,17 +93,21 @@ try {
 	// never be promoted into an alternative course-payment bypass.
 	if (!UsocPaymentHandoffToken::matches($accessToken)) {
 		$denied = $connexio->prepare(
-			'SELECT ID FROM inscripcions WHERE IDPAG = ? '
-			. 'AND VALID_DESC = 2 AND TIPUS_DESC IN (0, 1) LIMIT 1'
+			'SELECT ID,TIPUS_DESC,A_PAGAR FROM inscripcions WHERE IDPAG = ? '
+			. 'AND VALID_DESC = 2 AND TIPUS_DESC IN (0, 1) LIMIT 2'
 		);
 		$denyIdpag = (string) $originalIdPag;
 		$denied->bind_param('s', $denyIdpag);
 		$denied->execute();
 		$denied->store_result();
 		$hasDenied = $denied->num_rows > 0;
+        if($denied->num_rows>1)throw new RuntimeException('PAYMENT_ENROLLMENT_NOT_UNIQUE',409);
+        if($hasDenied){$denied->bind_result($deniedId,$deniedType,$deniedAmount);$denied->fetch();}
 		$denied->close();
 		if ($hasDenied) {
-			throw new RuntimeException('UC019_DENIAL_REQUIRES_USOC2_HANDOFF', 409);
+            require_once PrismaWebLayout::path('inc/Uc020bDeniedWebOfferGuard.php');
+            if(!str_starts_with($accessToken,'v1.')||Uc020bDeniedWebOfferGuard::find($connexio->connexio,(int)$deniedId,(int)$originalIdPag,(int)$deniedType,$deniedAmount)===null)
+                throw new RuntimeException('UC019_DENIAL_REQUIRES_USOC2_HANDOFF',409);
 		}
 	}
 	$mostrar = '';
@@ -136,6 +140,12 @@ try {
 	else {
 		$pagamentInscripcio = new PagamentCursAutomatic($originalIdPag);
 		$mostrar = $pagamentInscripcio->mostrar();
+		// Public, non-personal release marker to distinguish stale PHP/Template.php
+		// from stale CSS/JS without exposing private paths or the payment token.
+		$uiMarker = "data-prisma-payment-ui='uc014-20261116f'";
+		header('X-Prisma-Course-Payment-UI: ' . (
+			str_contains($mostrar, $uiMarker) ? 'uc014-20261116f' : 'legacy-template'
+		));
 	}
 
 	$connexio->desconectarBD();

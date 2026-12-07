@@ -6,6 +6,7 @@ namespace Prisma\Sif\Aeat;
 
 use Prisma\Sif\Service\FiscalRecipientIdentificationBoundary;
 use Prisma\Sif\Service\FiscalTextXmlGuard;
+use Prisma\Sif\Service\InvoiceOperationDate;
 use Prisma\Sif\Service\MultiConceptInvoiceDecisionService;
 use Prisma\Sif\Exception\SifException;
 
@@ -42,7 +43,7 @@ final class FiscalSnapshotFactory
                 'number' => $invoiceNumber,
                 'type' => (string) $payload['type'],
                 'issued_at' => $issuedAt->format(\DateTimeInterface::ATOM),
-                'operation_date' => $payload['operation_date'] ?? null,
+                'operation_date' => InvoiceOperationDate::normalize($payload['operation_date'] ?? null, $issuedAt),
                 'description' => $payload['operation_description']
                     ?? $payload['description']
                     ?? null,
@@ -209,17 +210,22 @@ final class FiscalSnapshotFactory
 
     private function runtimeIdentity(): array
     {
+        $environment = strtoupper(trim((string) (getenv('SIF_ENV') ?: 'LOCAL')));
         $qualified = in_array(
-            strtoupper(trim((string) (getenv('SIF_ENV') ?: 'DEVELOPMENT'))),
+            $environment,
             ['PROD', 'PRODUCTION', 'PRE', 'PREPROD', 'PREPRODUCTION'],
             true
         );
+        // A fiscal ALTA must NEVER freeze a guessed issuer in DEV, PRE or
+        // PROD. Only explicit LOCAL/TEST fixtures may use the legal-name
+        // fallback; their records are not a deployment configuration.
+        $issuerNameRequired = !in_array($environment, ['LOCAL', 'TEST'], true);
 
         $issuerNif = self::runtimeIssuerNif();
         $issuerName = $this->runtimeValue(
             'SIF_ISSUER_NAME',
-            'Associacio PrisMa',
-            $qualified
+            'Associació per al Desenvolupament Infantil i Familiar PrisMa',
+            $issuerNameRequired
         );
         // Freeze the fiscal postal address at issuance, never at PDF output.
         $issuerPostal = [

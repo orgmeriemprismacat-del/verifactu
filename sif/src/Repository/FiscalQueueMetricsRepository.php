@@ -93,9 +93,12 @@ final class FiscalQueueMetricsRepository
             ];
         }
 
-        return [
+        $summary = [
             'counts' => $counts,
             'resolved_terminal' => $terminal['resolved'],
+            // Historical fiscal obligations remain unresolved until correction.
+            // A verified terminal rejection can be nonblocking for delivery
+            // without being marked RESOLVED or hidden from the intranet.
             'unresolved_dead_letter' => $terminal['unresolved'],
             'due' => $due,
             'stale_locks' => $this->nonNegativeInteger($stale->fetchColumn()),
@@ -103,6 +106,12 @@ final class FiscalQueueMetricsRepository
             'head' => $head,
             'flow_control_hold' => $this->hasFlowControlHold($db),
         ];
+        if (array_key_exists('continued', $terminal)
+            && array_key_exists('blocked', $terminal)) {
+            $summary['continued_terminal'] = $terminal['continued'];
+            $summary['blocked_terminal'] = $terminal['blocked'];
+        }
+        return $summary;
     }
 
 

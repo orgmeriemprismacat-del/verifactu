@@ -64,12 +64,38 @@ if (!is_array($values)) {
     throw new RuntimeException('Private runtime secrets file is invalid.');
 }
 
+// In PAY the private INI is shared by SIF and the legacy browser checkout.
+// Accept project-owned non-SIF namespaces, but never arbitrary environment keys
+// (PATH, PHP_INI_SCAN_DIR, etc.), WEB_DB credentials or unknown REDSYS_* keys.
+$payRedsysAllowed = [
+    'REDSYS_MERCHANT_CODE' => true,
+    'REDSYS_MERCHANT_KEY' => true,
+    'REDSYS_TERMINAL' => true,
+    'REDSYS_GATEWAY_URL' => true,
+];
+// GROUPED_PAYMENT_*: pack/group legacy-token compatibility.
+// WEB_* (except WEB_DB_*): checkout/discount configuration, e.g. UC020B.
+// PRISMA_CAMPUS_*: campus origin checks.
+// UCnnn_*: use-case-specific switches, role lists and HMAC secrets (UC091/107).
+$payAuxiliaryNamePattern =
+    '/^(?:(?:GROUPED_PAYMENT_|WEB_|PRISMA_CAMPUS_)[A-Z0-9_]+|UC[0-9]{3}[A-Z]?_[A-Z0-9_]+)$/D';
+
 foreach ($values as $name => $value) {
-    if (!is_string($name) || preg_match('/^SIF_[A-Z0-9_]+$/D', $name) !== 1) {
+    if (!is_string($name)) {
+        continue;
+    }
+    $sifName = preg_match('/^SIF_[A-Z0-9_]+$/D', $name) === 1;
+    $auxiliaryName = preg_match($payAuxiliaryNamePattern, $name) === 1
+        && preg_match('/^WEB_(?:DB_|RUNTIME_SECRETS_LOADED$)/D', $name) !== 1;
+    if (!$sifName && !isset($payRedsysAllowed[$name]) && !$auxiliaryName) {
         continue;
     }
     if (!is_string($value)) {
         continue;
+    }
+    // Do not allow an INI value to inject additional environment settings.
+    if (str_contains($value, "\0") || str_contains($value, "\n") || str_contains($value, "\r")) {
+        throw new RuntimeException('Private runtime secrets file contains invalid value.');
     }
     putenv($name . '=' . $value);
 }

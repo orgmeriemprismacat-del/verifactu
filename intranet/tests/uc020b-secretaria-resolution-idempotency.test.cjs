@@ -7,7 +7,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
 const {createHash, webcrypto} = require('node:crypto');
-const html = fs.readFileSync(path.join(__dirname,'..','validar-descomptes-sensibles.php'),'utf8');
+const html = fs.readFileSync(path.join(__dirname,'..','app','pages','validar-descomptes-sensibles.php'),'utf8');
 const match = html.match(/<script\s+nonce="[^"]*">([\s\S]*?)<\/script>/i);
 if (!match) throw new Error('UC020b Secretary inline script missing');
 const CASE = '22222222-2222-4222-8222-222222222222';

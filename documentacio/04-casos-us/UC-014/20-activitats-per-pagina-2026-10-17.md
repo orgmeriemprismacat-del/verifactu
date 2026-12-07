@@ -1,5 +1,8 @@
 # UC-014 — activitats UML desglossades per pàgina / consumidor (17/10/2026)
 
+> **ADDENDA P-CUR-02 / P-CUR-03 (14/11/2026):** la branca UC-1764 preveu una activitat intermèdia **P-CUR-02a Sol·licitar codi** i **P-CUR-02b Verificar codi** abans del POST de confirmació fiscal. El botó és voluntari/sota demanda, no automàtic en obrir la URL. Sense codi, els POST directes a P-CUR-03a/03b es deneguen pel router PAY abans de llegir fiscalitat o crear intenció. La quantitat fraccionada és visible/editable **abans** de l'OTP, sempre revalidada al backend. La pantalla posterior manté fiscalitat completa; si hi ha contacte alternatiu, no precàrrega de NIF/adreça/correu acadèmic. Aquestes activitats són **candidates**, i no s'han d'atribuir als diagrames històrics de MAIN següents. [UML nou](21-uml-acces-codi-temporal-2026-11-14.md) · [fitxa UC-1764](../UC-1764/README.md).
+
+
 **Tall de lectura:** `main@c2082d981f7520846b4a1c17286139a3be7a3457`. Complement del [model UML transversal](18-uml-vigent-2026-10-17.md) i la [fitxa funcional](01-fitxa-funcional-vigent-2026-10-17.md). Els diagrames són models **documentals de les accions connectades al codi**, no evidència d'execució o desplegament. Cada activitat declara una frontera distinta, fins i tot quan l'executor no és una pàgina HTML. No s'ha executat PlantUML.
 
 ## P-CUR-01 — confirmar la inscripció (WEB)

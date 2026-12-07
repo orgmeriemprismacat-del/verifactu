@@ -9,7 +9,7 @@ const assert = require('node:assert/strict');
     const errors = []; page.on('pageerror', error => errors.push(error.message));
     await page.route('https://intranet.test/', route => route.fulfill({contentType: 'text/html', body: '<html lang="ca"><meta charset="utf-8"><div id="uc130-app"><nav id="uc130-nav"></nav><div id="uc130-notice" hidden tabindex="-1"></div><div id="uc130-view"></div></div><script type="application/json" id="uc130-config">{"api_url":"https://intranet.test/api","csrf_token":"csrf-fixture","uc107_url":"https://intranet.test/enroll"}</script><dialog id="uc130-confirm-dialog"><form method="dialog"><div id="uc130-confirm-summary"></div><button value="cancel">Tornar a revisar</button><button id="uc130-confirm-submit" value="confirm">Confirmar conjuntament</button></form></dialog></html>'}));
     await page.goto('https://intranet.test/');
-    await page.addStyleTag({content: fs.readFileSync(path.join(__dirname, '../css/uc130-groups.css'), 'utf8')});
+    await page.addStyleTag({content: fs.readFileSync(path.join(__dirname, '../public/css/uc130-groups.css'), 'utf8')});
     await page.evaluate(() => {
         window.commands = [];
         const line = (id, cents, course = 'Curs 1') => ({id_insc:id,display_name:'Alumne '+id,course_edition:course,current_cents:cents,candidate_cents:cents,web_pending_cents:5000,price_basis:'tariff'});
@@ -51,7 +51,7 @@ const assert = require('node:assert/strict');
             return {ok:true,status:200,json:async()=>({data:structuredClone(data)})};
         };
     });
-    await page.addScriptTag({content: fs.readFileSync(path.join(__dirname, '../js/uc130-groups.js'), 'utf8')});
+    await page.addScriptTag({content: fs.readFileSync(path.join(__dirname, '../public/js/uc130-groups.js'), 'utf8')});
     let checks=0;
     const check = condition => { assert.ok(condition, 'check '+(checks+1)); checks++; };
     const idle = () => page.waitForFunction(() => document.getElementById('uc130-app').getAttribute('aria-busy') === 'false');

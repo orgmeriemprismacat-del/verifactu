@@ -31,7 +31,7 @@ if (!is_string($source)
     || !str_contains($source, "NotificationOutboxDeliveryService")
     || !str_contains($source, "SMTP_OUTCOME_AMBIGUOUS_REQUIRES_REVIEW")
     || !str_contains($source, "SIF_DEV_SMTP_TEST_RECIPIENT")
-    || !str_contains($source, "NoviceSecretaryNotificationTemplate")
+    || !str_contains($source, "NoviceSecretaryNotificationMessage::compose")
 ) {
     throw new RuntimeException('UC111 worker and claim/recipient guards drifted.');
 }
@@ -49,4 +49,21 @@ if (!is_file($selectorPath)
     || str_contains($source, 'function uc111NextNotification(')) {
     throw new RuntimeException('UC111 secretary worker missing its canonical PAY runtime selector dependency.');
 }
-echo "UC111 worker OFF and manifest boundary: 3 PASS / 0 FAIL (no SMTP, DB, HTTP)\n";
+$runtime=tempnam(sys_get_temp_dir(),'uc111-runtime-');
+if(!is_string($runtime))throw new RuntimeException('Cannot create synthetic private runtime');
+try {
+    file_put_contents($runtime,"SIF_UC111_SECRETARY_SMTP_ENABLED=1\nSIF_ENV=test\n");
+    chmod($runtime,0600);
+    // A malformed CLI reference exits before config/DB/transport. Reaching
+    // that guard proves the private INI was loaded before the OFF env flag.
+    $runtimeEnv=$env+['SIF_RUNTIME_SECRETS_FILE'=>$runtime];
+    $runtimeEnv['SIF_RUNTIME_SECRETS_FILE']=$runtime;
+    $process=proc_open([PHP_BINARY,'-n',$worker,'--synthetic-invalid-reference'],
+        [0=>['pipe','r'],1=>['pipe','w'],2=>['pipe','w']],$pipes,null,$runtimeEnv);
+    if(!is_resource($process))throw new RuntimeException('Cannot launch runtime bootstrap check');
+    fclose($pipes[0]);$stdout=stream_get_contents($pipes[1]);$stderr=stream_get_contents($pipes[2]);
+    fclose($pipes[1]);fclose($pipes[2]);$exit=proc_close($process);
+    if($exit!==1||$stdout!==''||$stderr!=="Invalid UC111 notification reference.\n")
+        throw new RuntimeException('Private runtime must load before UC111 SMTP flag without opening a DB');
+}finally{unlink($runtime);}
+echo "UC111 worker OFF, private runtime precedence and manifest: 4 PASS / 0 FAIL (no SMTP, DB, HTTP)\n";

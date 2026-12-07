@@ -16,6 +16,15 @@ final class Uc111FaultPdo extends PDO
 
     public function inTransaction(): bool { return $this->active; }
 
+    public function getAttribute(int $attribute): mixed
+    {
+        return match ($attribute) {
+            PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
+            PDO::ATTR_DRIVER_NAME => 'mysql',
+            default => null,
+        };
+    }
+
     public function beginTransaction(): bool
     {
         ++$this->begins;
@@ -84,11 +93,23 @@ final class Uc111FaultStatement extends PDOStatement
         return $this->plan['sql_state'] ?? '00000';
     }
 
+    public function errorInfo(): array { return [$this->errorCode(), null, null]; }
+
+    public function closeCursor(): bool { return $this->plan['close_ok'] ?? true; }
+
     public function fetchAll(int $mode = PDO::FETCH_DEFAULT, mixed ...$args): array
     {
         $rows = $this->plan['rows'] ?? [];
         return is_callable($rows) ? $rows($this->db) : $rows;
     }
 
+    public function fetchColumn(int $column=0): mixed
+    {
+        $rows=$this->fetchAll();
+        if($rows===[])return false;
+        return is_array($rows[0])?(array_values($rows[0])[$column]??false):$rows[0];
+    }
+
     public function rowCount(): int { return $this->plan['affected'] ?? 1; }
 }
+

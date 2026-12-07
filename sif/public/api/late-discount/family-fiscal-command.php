@@ -21,7 +21,7 @@ if(($_SERVER['REQUEST_METHOD']??'')!=='POST') {
 }
 try {
     require dirname(__DIR__,3).'/config/load-runtime-secrets.php';
-    if (getenv('SIF_ENV')!=='development'
+    if (!in_array(getenv('SIF_ENV'), ['development', 'preproduction'], true)
         || getenv('SIF_UC090_FAMILY_SCOPE_DEV_ENABLED')!=='1'
         || getenv('SIF_UC090_FAMILY_FISCAL_DEV_ENABLED')!=='1'
         || getenv('SIF_UC090_FAMILY_FISCAL_EXECUTE_DEV_ENABLED')!=='1') {
@@ -32,12 +32,12 @@ try {
         throw SifException::validation('UC090 family fiscal request too large.');
     }
     $config=require dirname(__DIR__,3).'/config/sif.php';
-    if(($config['env']??null)!=='development') {
+    if(!in_array(($config['env']??null), ['development', 'preproduction'], true)) {
         throw SifException::unavailable('UC090 family fiscal commands require DEV.');
     }
     $db=ConnectionFactory::make($config);
     if($db->getAttribute(PDO::ATTR_ERRMODE)!==PDO::ERRMODE_EXCEPTION
-        || $db->query('SELECT DATABASE()')->fetchColumn()!=='sif_dev') {
+        || $db->query('SELECT DATABASE()')->fetchColumn()!==(getenv('SIF_ENV') === 'preproduction' ? 'sif_pre' : 'sif_dev')) {
         throw SifException::unavailable('UC090 family fiscal command requires isolated SIF DEV.');
     }
     $internal=$config['internal_api']??[];

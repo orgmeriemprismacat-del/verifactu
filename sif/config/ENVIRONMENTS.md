@@ -1,5 +1,10 @@
 # Entorns SIF · DEV / TEST / PRE / PROD
 
+> **PRE · ampliació aprovada 17/11/2026:** [paritat funcional DEV amb BDs PRE i correus als destinataris originals](../../documentacio/07-operacio-i-desplegaments/PRE-PARITAT-DEV-CORREU-DESTINATARIS-2026-11-17.md). `SIF_ENV=preproduction`, `sif_pre`/`web_pre`/`intra_pre`, Redsys i AEAT de proves. **SUPERADES PARCIALMENT PER [DEC-ENV-PRE-DEV-PARITY-NATURAL-MAIL-2026-11-17-01](../../00-control/01-governanca/DEC-ENV-PRE-DEV-PARITY-NATURAL-MAIL-2026-11-17-01.md)** les exclusions PRE dels fluxos funcionals ampliats; PROD continua amb els seus gates. Les notes anteriors següents es conserven com a antecedent. Preparació en branca, hosting pendent de verificació.
+
+> **UC-1764 · política d'entorns (14/11/2026):** mòdul de codi temporal de pagament **només CURS/DEV** a la candidata. Requereix `SIF_PAYMENT_ACCESS_OTP_ENABLED=1` **i** `SIF_ENV=development` més secrets, SMTP a bústia QA, taules SIF i checkout canònic amb mirrors alineats. **No habilitar en TEST, PRE ni PROD** sense canvis aprovats de disseny, proves i release; la branca actual els bloqueja. **No hi ha taules noves WEB ni INTRANET.** [Runbook](../../documentacio/07-operacio-i-desplegaments/PAY-ACCESS-OTP-DEV-2026-11-14.md) · [config completa](README.md) · [API](../../documentacio/03-contractes-i-integracions/PAY-ACCESS-OTP-CONTRACTE-2026-11-14.md).
+
+
 **Precisió WEB PROD futura:** la promoció serà `web_pre` → `web`, **DDL-only**, després de validar físicament PRE; no és una còpia de registres de prova, ni un clon `web` → `web_pre`. El traspàs de registres productius de `gestio` és un pas posterior independent. Fins al cutover, l'aplicació WEB PROD continua connectada a `gestio`, i PAY/SIF PROD a `factures`. [Runbook](../../documentacio/05-bases-de-dades/TRANSICIO-WEB-PRODUCCIO-web-2026-10-10.md).
 
 
@@ -42,17 +47,24 @@ L'entorn `sif_test` és exclusiu del SIF. Les BDs locals com `sif_legacy_test` i
 - PRE: `web-pre.prisma.cat` (BD `web_pre`) → `pay-pre.prisma.cat` (BD `sif_pre`).
 - PROD: `prisma.cat` (BD `gestio`) → `pay.prisma.cat` (BD `factures`).
 
-### INTRANET — domini compartit, instal·lacions separades (confirmat 30/10/2026)
+### INTRANET — dominis independents a l'arrel (decisió vigent 30/10/2026)
 
-| Entorn | URL base real de la intranet | BD INTRA | Enllaç SIF |
+| Entorn | URL base canònica | BD INTRA | Enllaç SIF |
 | --- | --- | --- | --- |
-| DEV | `https://intranet-pre.prisma.cat/intranet-dev/` | `intra_dev` | PAY-DEV, `sif_dev` |
-| PRE | `https://intranet-pre.prisma.cat/intranet-pre/` | `intra_pre` | PAY-PRE, `sif_pre` |
+| DEV | `https://intranet-dev.prisma.cat/` | `intra_dev` | PAY-DEV, `sif_dev` |
+| PRE | `https://intranet-pre.prisma.cat/` | `intra_pre` | PAY-PRE, `sif_pre` |
 | PROD | `https://intranet.prisma.cat/` | `intranet_prisma` | PAY-PROD, `factures` |
 
-**No existeix `intranet-dev.prisma.cat`.** El codi SIF de UC-008/010 ara valida host i *path de desplegament* exactes: el mateix origen PRE no autoritza a DEV a entrar al prefix de PRE. Els assets i endpoints de la pantalla `sif-verifactu.php` són relatius a la seva carpeta d'intranet.
+La topologia compartida `intranet-pre.prisma.cat/intranet-dev/` o `/intranet-pre/` és **superada**.
+El validador SIF `IncidentIntranetUrl::forEnvironment()` exigeix el host HTTPS exacte, arrel i cap prefix heretat.
+L'override privat `SIF_INTRANET_BASE_URL` ha de coincidir amb l'entorn; un valor antic és rebutjat,
+sense redirecció ni fallback creuat. DEV requereix `DocumentRoot=intranet/public/` a la instal·lació pròpia;
+PRE ha de tenir el seu propi vhost i webroot físic verificat (no inferir-lo del codi DEV).
 
-La separació real de cookies/sessions, credencials i destí de base de dades a cada instal·lació s'ha de contrastar al hosting abans de fer E2E. La resolució del SIF continua sent autoritativa del servidor i no deriva l'entorn del navegador ni del rol escollit. [Decisió](../../00-control/01-governanca/DEC-ENV-INTRANET-SHARED-HOST-2026-10-30-01.md).
+**La coincidència del codi no acredita encara** la separació real de cookies/sessions,
+configuració PHP/Apache, secrets ni credencials de cada host. Acreditar-la al servidor abans de desplegar.
+[Decisió vigent](../../00-control/01-governanca/DEC-ENV-INTRANET-SEPARATE-ROOTS-2026-10-30-02.md).
+[Seguiment d'accés](https://github.com/orgmeriemprismacat-del/verifactu/issues/1576).
 
 **Font detallada i estat d'inventari:** [Catàleg de BD i esquema](../../documentacio/05-bases-de-dades/CATALEG-DEV-TEST-PRE-2026-10-10.md).
 
@@ -101,6 +113,40 @@ En la topologia imbricada, el DocumentRoot és `<arrel-entorn>/sif/public/`. En 
 
 ## Secrets/configuració
 
+### Connexió WEB del checkout privat PAY
+
+El checkout legacy executat per `sif/public/pay-web.php` consulta la BD WEB mitjançant
+`WebDatabaseConfig::read()`, que espera `WEB_DB_HOST`, `WEB_DB_NAME`,
+`WEB_DB_USER`, `WEB_DB_PASSWORD` i opcionalment `WEB_DB_PORT` (3306 per defecte).
+El carregador privat de PAY **no** importa `WEB_DB_*` genèrics: per a un
+desplegament només per FTP, cal configurar **al fitxer privat de PAY**
+`private/config/runtime-secrets.ini` aquests alias específics:
+
+```ini
+SIF_PAY_WEB_DB_HOST="<host-mysql-de-web_dev>"
+SIF_PAY_WEB_DB_NAME="web_dev"
+SIF_PAY_WEB_DB_USER="<usuari-mysql-exclusiu-checkout>"
+SIF_PAY_WEB_DB_PASSWORD="<contrasenya-privada>"
+SIF_PAY_WEB_DB_PORT="3306"
+```
+
+`PayCheckoutWebDatabaseEnvironment::apply()` només els tradueix a `WEB_DB_*`
+dins les rutes PHP del checkout, mai per servir JS ni per als processos WEB de
+l'altre host. Si ja existeixen variables `WEB_DB_*` al procés PHP, continuen
+sent vàlides; qualsevol conflicte amb els alias privats fa fallar tancat.
+La BD queda fixada per entorn (`web_dev`, `web_pre`, `gestio`/`web`
+només després del cutover autoritzat). Per TEST, només fixtures a loopback.
+
+No deduir credencials de `SIF_DB_*` ni heretar les de
+`SIF_LEGACY_DB_*`: aquest últim és el lector del nucli SIF i pot tenir
+privilegis diferents. Assignar al checkout els permisos mínims necessaris
+sobre **la BD WEB del mateix entorn**. No publicar cap secret al repositori
+ni a `public/`. El canvi de codi per si sol **no acredita** la connexió MySQL,
+les taules de matrícula, l'FTP ni el pagament Redsys. Davant
+`WEB_DATABASE_CONFIGURATION_INVALID`, comprovar nom, presència i
+importació de credencials abans de diagnosticar errors SQL.
+
+
 No guardar valors reals a Git, Trello o documentació. Per cada entorn crear un `private/config/runtime-secrets.ini` propi.
 
 Plantilles de referència:
@@ -111,6 +157,33 @@ Plantilles de referència:
 - `environments/production.runtime-secrets.example.ini`
 
 Cada entorn ha de tenir claus HMAC, sessions, paths, logs i credencials pròpies.
+
+### Què cal emplenar (i què no) de la plantilla runtime de PAY-DEV
+
+La plantilla `sif/config/environments/development.runtime-secrets.example.ini` és **inventari i guia**, no un fitxer de configuració actiu ni una llista de valors obligatoris. Només cal fusionar al `htdocs/private/config/runtime-secrets.ini` els valors que consumeix el flux que realment s'està desplegant; mantenir els flags i els secrets previs. Les línies que comencen per `;` són exemples comentats i no tenen efecte.
+
+| Variable | Ús real / decisió per al PAY-DEV |
+| --- | --- |
+| `SIF_SMTP_HOST/PORT/USERNAME/PASSWORD/ENCRYPTION` | Exclusivament transport de **workers privats SIF**, no escullen un dels transports WEB. Els workers CURS, rebut privat, UC111 i USOC consulten un mateix conjunt global. **No emplenar ni activar** si no hi ha compte SMTP autoritzat per a aquests fluxos; si cadascun necessita un compte diferent cal canviar explícitament l'arquitectura i els tests, no inventar valors. |
+| `SIF_SMTP_FROM_EMAIL/FROM_NAME/REPLY_TO` | Identitat autoritzada per al compte SMTP del worker, no remitent universal de WEB. No donar per fet `secretaria@prisma.cat` per a tots els missatges. |
+| `SIF_DEV_SMTP_TEST_RECIPIENT` | A **development**, un correu vàlid activa `SIF_NOTIFICATION_SMTP_ENABLED=1` des del carregador general; protegeix els workers que utilitzen aquest gate. **Excepció específica:** `comvive-aeat-incident-mail.php` usa en DEV `WEB_DEV_SMTP_MODE=redirect` + `WEB_DEV_SMTP_TEST_RECIPIENT` i el seu flag `SIF_AEAT_INCIDENT_MAIL_ENABLED=1`, **sense requerir aquesta variable SIF** ni activar els altres workers. No hi ha fallback a destinataris originals. [Decisió](../../00-control/01-governanca/DEC-AEAT-INCIDENT-WEB-QA-2026-11-16-01.md). |
+| `GROUPED_PAYMENT_LEGACY_TOKEN_COMPAT_UNTIL` | **Ometre** si `GROUPED_PAYMENT_LEGACY_TOKEN_COMPAT` no és `1`. Si s'aprova el drenatge V1, definir una data final real `YYYY-MM-DD` en `Europe/Madrid`, sense inventar-la. |
+| `GROUPED_PAYMENT_LEGACY_TOKEN_SHA256_ALLOWLIST` | **Ometre** fora del drenatge V1 aprovat. Si s'utilitza, valors `SHA-256` hex de 64 dígits dels tokens històrics exactes auditats; llista separada per comes. Mai tokens en clar. |
+| `WEB_UC020B_PENDING_CATALOG_JSON` | **Opcional al runtime WEB-DEV**, no cal a PAY: sense variable, la política DEV fa servir tipus 5, 6, 7 i 8 amb `TOTS`, però continua exigint tarifa real i flags d'activació. Només afegir un mapa JSON per restringir més els cursos. |
+| `WEB_UC020B_SIF_STAGE_ROLES` | **Retirada**; el client WEB utilitza el rol tècnic fix `WEB_PENDING_OPERATOR`. No configurar-la. El SIF manté `SIF_UC020B_WEB_STAGE_ROLES_JSON` i els seus gates propis. |
+| `PRISMA_CAMPUS_EXPECTED_ORIGIN` | Només quan el flux que la consumeix es desplega: origen HTTPS exacte del Campus (protocol + host i port si escau), verificat en l'entorn. No suposar cap host per omissió. |
+| `UC107_CONFIRMATION_RECOVERY_STAFF_ROLES` | Per a la recuperació autenticada UC107, valors acordats `secretaria,administrador,developer,superadmin`, només si `UC107_CONFIRMATION_RECOVERY_ENABLED=1`. El rol es valida al client WEB i al receptor signat PAY: cal coherència als dos entorns. |
+| `SIF_AEAT_WSDL` | **No necessària per a l'enviament actual**: `SoapTransport` empra cURL i els esquemes versionats localment. `AeatPreflight` manté `wsdl_https` només com a diagnòstic exclòs dels checks requerits. Deixar-la sense configurar si no es necessita el diagnòstic històric. |
+| `SIF_AEAT_XSD_PATH` | **No necessària per a l'enviament actual**: `AeatPreflight` comprova els XSD empaquetats a `sif/resources/aeat/` i `SchemaManifest`. El `xsd_readable` per al path personalitzat només és diagnòstic opcional. |
+| `SIF_LEGACY_RECOVERY_EXPECTED_HOST` | `pay-dev.prisma.cat` és correcte per a la ruta interna de preview a DEV. El codi exigeix aquest host exactament quan s'activa. |
+| `SIF_LEGACY_RECOVERY_READ_ROLES` | **`""` (buit) mentre la preview estigui OFF**; així no hi ha rols autoritzats. Si s'activa, cal aprovar rols HMAC de lectura de conciliació, no heretar-los d'UC107. |
+| `SIF_INTERNAL_LEGACY_RECOVERY_SIGNED_PATH` | Ruta exacta `/api/payments/legacy-recovery-preview.php`; ja té aquest valor per defecte al codi i no necessita cap secret ni una altra ruta inventada. |
+
+La preview de recuperació V1 continua limitada a POST intern signat, `SIF_ENV=development`, `SIF_LEGACY_RECOVERY_PREVIEW_ENABLED=1`, `pay-dev.prisma.cat` i un rol HMAC explícit. És només lectura: mai autoritza un cobrament ni reemet una factura. Les credencials `WEB_DB_*` no s'importen arbitràriament del privat PAY: s'utilitzen aliases `SIF_PAY_WEB_DB_*` específics o configuració de procés segons el flux, amb usuaris separats de `SIF_DB_*`.
+
+**Càrrega del runtime privat PAY (09/11/2026):** `sif/config/load-runtime-secrets.php` importa `SIF_*`, les quatre claus REDSYS legacy autoritzades (`REDSYS_MERCHANT_CODE`, `REDSYS_MERCHANT_KEY`, `REDSYS_TERMINAL`, `REDSYS_GATEWAY_URL`) i els noms de projecte `GROUPED_PAYMENT_*`, `WEB_*` (excepte `WEB_DB_*` i `WEB_RUNTIME_SECRETS_LOADED`), `PRISMA_CAMPUS_*` i `UCnnn_*` (amb sufix numèric de tres dígits i opcional lletra). Això dona cobertura a `GROUPED_PAYMENT_LEGACY_TOKEN_*`, `WEB_UC020B_*`, `PRISMA_CAMPUS_EXPECTED_ORIGIN` i `UC107_CONFIRMATION_RECOVERY_STAFF_ROLES` sense obrir un import arbitrari de `PATH`, `PHP_*` o altres variables de sistema. Els valors amb salts de línia o NUL es rebutgen. El carregador WEB, a `web/app/inc/WebRuntimeSecrets.php`, reconeix també `PRISMA_CAMPUS_*` i `UCnnn_*`; manté la seva exclusió de credencials `SIF_DB_*`.
+
+El checkout **CURS amb cutover SIF** exigeix `SIF_REDSYS_MERCHANT_CODE`, `SIF_REDSYS_MERCHANT_KEY` i `SIF_REDSYS_TERMINAL`; el flux legacy i les operacions PACK/GRUP que encara en depenen llegeixen les variables `REDSYS_*`. En DEV els dos conjunts han de representar el mateix TPV de proves autoritzat, i no s'han de confondre amb les credencials de producció. El fitxer `runtime-secrets.ini` és privat per host i mai s'ha de commitar.
 
 **Credencials MySQL: separació obligatòria per base de dades i entorn.** Els noms de
 variable es repeteixen a les plantilles DEV/TEST/PRE/PROD perquè cada host carrega

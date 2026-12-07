@@ -16,7 +16,7 @@ final class Uc107MysqliEnrollmentMutexStore implements Uc107EnrollmentConnection
      * @param array{type:string,country:string,number:string}|null $student
      * @param array<string,array{type:string,country:string,number:string}> $studentsByDocument GRUP only; same legacy keys.
      */
-    public function __construct(private mysqli $db, private ?array $student = null, private array $studentsByDocument = [])
+    public function __construct(private mysqli $db, private ?array $student = null, private array $studentsByDocument = [], private bool $bufferCourseProofs = false)
     {
         if ($student !== null) {
             foreach (['type', 'country', 'number'] as $field) {
@@ -45,6 +45,21 @@ final class Uc107MysqliEnrollmentMutexStore implements Uc107EnrollmentConnection
         }
     }
 
+    /**
+     * CURS only: small named-lock/scope SELECTs are single-row reads. Buffer
+     * their complete result BEFORE fetch so mysqlnd cannot keep this mysqli
+     * link in FETCHING_RESULTS before the later INSERT.
+     *
+     * Default false preserves PACK/GRUP/USOC/TALLER behavior.
+     * Do not consume another statement's result or alter transaction state.
+     */
+    private function bufferCourseProof(mysqli_stmt $statement): void
+    {
+        if ($this->bufferCourseProofs && !$statement->store_result()) {
+            throw new RuntimeException('UC107_COURSE_PROOF_BUFFER_FAILED');
+        }
+    }
+
     public function databaseScope(): string
     {
         // Source of truth is the selected database on the write connection,
@@ -57,6 +72,7 @@ final class Uc107MysqliEnrollmentMutexStore implements Uc107EnrollmentConnection
             if (!$stmt->execute()) {
                 throw new RuntimeException('UC107_DB_SCOPE_QUERY_FAILED');
             }
+            $this->bufferCourseProof($stmt);
             $schema = null;
             if (!$stmt->bind_result($schema) || !$stmt->fetch()
                 || !is_string($schema) || $schema === '') {
@@ -83,6 +99,7 @@ final class Uc107MysqliEnrollmentMutexStore implements Uc107EnrollmentConnection
             if (!$stmt->bind_param('si', $lockName, $timeoutSeconds) || !$stmt->execute()) {
                 throw new RuntimeException('UC107_LOCK_EXECUTION_FAILED');
             }
+            $this->bufferCourseProof($stmt);
             $obtained = null;
             if (!$stmt->bind_result($obtained) || !$stmt->fetch()) {
                 throw new RuntimeException('UC107_LOCK_RESULT_FAILED');
@@ -114,6 +131,7 @@ final class Uc107MysqliEnrollmentMutexStore implements Uc107EnrollmentConnection
             if (!$stmt->bind_param('s', $lockName) || !$stmt->execute()) {
                 throw new RuntimeException('UC107_LOCK_OWNER_QUERY_FAILED');
             }
+            $this->bufferCourseProof($stmt);
             $owned = null;
             if (!$stmt->bind_result($owned) || !$stmt->fetch() || $owned === null) {
                 throw new RuntimeException('UC107_LOCK_OWNER_UNCERTAIN');
@@ -189,6 +207,7 @@ final class Uc107MysqliEnrollmentMutexStore implements Uc107EnrollmentConnection
                 || !$stmt->execute()) {
                 throw new RuntimeException('UC087_COLLISION_LOOKUP_FAILED');
             }
+            $this->bufferCourseProof($stmt);
             $type = null; $issuer = null;
             if (!$stmt->bind_result($type, $issuer)) {
                 throw new RuntimeException('UC087_COLLISION_LOOKUP_RESULT_FAILED');
@@ -237,6 +256,7 @@ final class Uc107MysqliEnrollmentMutexStore implements Uc107EnrollmentConnection
             if (!$stmt->bind_param('s', $lockName) || !$stmt->execute()) {
                 throw new RuntimeException('UC107_UNLOCK_EXECUTION_FAILED');
             }
+            $this->bufferCourseProof($stmt);
             $released = null;
             if (!$stmt->bind_result($released) || !$stmt->fetch() || (int) $released !== 1) {
                 throw new RuntimeException('UC107_UNLOCK_UNCERTAIN');

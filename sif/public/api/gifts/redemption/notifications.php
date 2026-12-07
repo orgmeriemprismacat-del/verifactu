@@ -66,9 +66,23 @@ try {
     assertGiftNotificationScope($db, $uuidNotification);
 
     if ($action === 'claim') {
+        $recipientHash = $payload['recipient_hash'] ?? null;
+        $messageCode = $payload['message_code'] ?? null;
+        if (!is_string($recipientHash) || preg_match('/^[a-f0-9]{64}$/D', $recipientHash) !== 1
+            || !is_string($messageCode) || !in_array($messageCode, [
+                'GIFT_REDEEM_INTERNAL_DETAIL_PRIMARY',
+                'GIFT_REDEEM_RESGUARD_PRIMARY',
+                'GIFT_REDEEM_SECRETARY_CONFIRMATION',
+                'GIFT_REDEEM_INTERNAL_DETAIL_GMAIL',
+                'GIFT_REDEEM_RESGUARD_SECONDARY',
+                'GIFT_REDEEM_STUDENT_CONFIRMATION',
+            ], true)
+        ) {
+            throw SifException::validation('Gift notification recipient and message identity required');
+        }
         JsonResponse::send([
             'ok' => true,
-            'claim' => $service->claim($db, $uuidNotification, 'SMTP'),
+            'claim' => $service->claim($db, $uuidNotification, 'SMTP', $recipientHash, $messageCode),
         ]);
         return;
     }

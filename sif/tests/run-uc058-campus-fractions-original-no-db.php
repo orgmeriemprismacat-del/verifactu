@@ -1,0 +1,341 @@
+<?php
+
+declare(strict_types=1);
+
+/**
+ * UC-058: pure offline checks for the historic course campus states and
+ * original encrypted installment continuation URL. No MySQL/SMTP/network.
+ */
+if (PHP_SAPI !== 'cli' || count($argv) !== 1
+    || in_array(strtolower((string) getenv('SIF_ENV')), ['preproduction','production'], true)) {
+    exit(2);
+}
+require dirname(__DIR__) . '/src/autoload.php';
+
+use Prisma\Sif\Service\CourseCampusMailPolicy;
+use Prisma\Sif\Service\CoursePaymentContinuationLink;
+use Prisma\Sif\Service\CoursePaymentMailPresentation;
+use Prisma\Sif\Service\OriginalPaymentMailTemplate;
+
+final class CampusMailProbeStmt extends PDOStatement
+{
+    public function __construct(private array $data, private array $expected) {}
+    public function execute(?array $params = null): bool
+    {
+        if ($params !== $this->expected) {
+            throw new RuntimeException('Unapproved source identity or payment-time parameter');
+        }
+        return true;
+    }
+    public function fetchAll(int $mode = PDO::FETCH_DEFAULT, mixed ...$args): array { return $this->data; }
+    public function errorCode(): ?string { return '00000'; }
+}
+final class CampusMailProbeWeb extends PDO
+{
+    public array $enrollments;
+    public array $historic;
+    public array $keys;
+    public int $reads = 0;
+    public function __construct(
+        array $enrollments,
+        array $historic = [['VALOR' => '40|7']],
+        array $keys = [['VALOR' => 'mock-strong-web-encryption-key-2026']]
+    ) {
+        $this->enrollments = $enrollments;
+        $this->historic = $historic;
+        $this->keys = $keys;
+    }
+    public function prepare(string $query, array $options = []): PDOStatement|false
+    {
+        if (!str_starts_with(ltrim($query), 'SELECT ')) {
+            throw new RuntimeException('Mail link must never write WEB');
+        }
+        ++$this->reads;
+        if (str_contains($query, 'FROM inscripcions')) {
+            if (!str_contains($query, 'NOT EXISTS')
+                || !str_contains($query, 'IDPAG = ?')) {
+                throw new RuntimeException('Missing IDPAG uniqueness in continuation link');
+            }
+            return new CampusMailProbeStmt($this->enrollments, [502, 77]);
+        }
+        if (str_contains($query, 'FROM params') && str_contains($query, 'CURRENT_TIMESTAMP')) {
+            return new CampusMailProbeStmt($this->keys, ['keyEncriptar']);
+        }
+        if (str_contains($query, 'FROM params') && str_contains($query, 'DATAI <= ?')) {
+            return new CampusMailProbeStmt($this->historic, [
+                'dies-inscriu-cursos', '2026-11-13 20:48:00',
+                '2026-11-13 20:48:00', '40|%',
+            ]);
+        }
+        throw new RuntimeException('Unexpected historic mail database read');
+    }
+}
+final class CampusMailProbeSif extends PDO
+{
+    public array $funds;
+    public function __construct(?array $funds = null)
+    {
+        $this->funds = $funds ?? [[
+            'MOVEMENT_TYPE' => 'EXTERNAL_ALLOCATION',
+            'IMPORT' => '20.00',
+            'TIPUS_MOVIMENT' => 'CHARGE',
+            'ESTAT' => 'CONFIRMED',
+        ]];
+    }
+    public function prepare(string $query, array $options = []): PDOStatement|false
+    {
+        if (!str_contains($query, 'FROM enrollment_fund_movement')
+            || !str_contains($query, 'LEFT JOIN payment_transaction')
+            || !str_starts_with(trim($query), 'SELECT ')) {
+            throw new RuntimeException('Unexpected or writing SIF mail link query');
+        }
+        return new CampusMailProbeStmt($this->funds, [502, 502]);
+    }
+}
+
+$checks = 0;
+$check = static function (bool $ok, string $name) use (&$checks): void {
+    if (!$ok) throw new RuntimeException('UC058 CAMPUS/FRAC FAIL: ' . $name);
+    ++$checks;
+};
+$mustFail = static function (callable $f) use ($check): void {
+    try { $f(); } catch (InvalidArgumentException) {
+        $check(true, 'unsafe URL rejected'); return;
+    }
+    throw new RuntimeException('Invalid continuation URL accepted');
+};
+
+$payload = [
+    'source_type' => 'CURS',
+    'ds_order' => '202611139999',
+    'idpag' => 77,
+    'inscription_id' => 502,
+    'course_title' => 'Creació de Materials Pedagògics amb Intel·ligència Artificial',
+    'mail_details' => ['start_date' => '2026-12-01', 'end_date' => '2026-12-22'],
+    'mail_course_hours' => '40',
+    'mail_enrollment_state' => '0',
+    'payment_datetime' => '2026-11-13 20:48:00',
+    'payment_amount' => '20.00',
+    'projected_payment' => '20.00',
+    'confirmed_amount' => '20.00',
+    'contract_total' => '100.00',
+    'remaining_after' => '80.00',
+    'payment_status' => 'PARTIALLY_PAID',
+    'num_visible' => 'A2026/300',
+];
+$withDate = static function (string $date, string $state = '0') use ($payload): array {
+    $value = $payload;
+    $value['payment_datetime'] = $date;
+    $value['mail_enrollment_state'] = $state;
+    return $value;
+};
+$check(CourseCampusMailPolicy::classify($withDate('2026-11-13 20:48:00'), 7)['state'] === 'BEFORE_START',
+    'payment before course starts: original welcome and activation');
+$check(CourseCampusMailPolicy::classify($withDate('2026-12-01 00:00:00'), 7)['state'] === 'STARTED_OPEN',
+    'day one of course remains in registration window');
+$check(CourseCampusMailPolicy::classify($withDate('2026-12-07 18:00:00'), 7)['state'] === 'STARTED_OPEN',
+    'last open-registration day matches original strict window');
+$check(CourseCampusMailPolicy::classify($withDate('2026-12-08 08:00:00'), 7)['state'] === 'STARTED_CLOSED',
+    'closed after seven days, no original prestart promise');
+$check(CourseCampusMailPolicy::classify($withDate('2026-12-22 23:59:59'), 30)['state'] === 'STARTED_OPEN',
+    'last course day included in interval');
+$check(CourseCampusMailPolicy::classify($withDate('2026-12-23 00:00:00'), 30)['state'] === 'FINISHED',
+    'day after course end never promises access');
+$check(CourseCampusMailPolicy::classify($withDate('2026-12-07 12:00:00'), null)['state'] === 'STARTED_WINDOW_UNKNOWN',
+    'missing historic WEB policy is explicit, never assumed open');
+$check(CourseCampusMailPolicy::classify($withDate('2026-11-13 20:48:00'), null)['state'] === 'BEFORE_START',
+    'prestart access does not require an enrollment-window policy');
+$bad = $payload;
+$bad['mail_details']['start_date'] = '2026-02-30';
+$check(CourseCampusMailPolicy::classify($bad, 7)['state'] === 'UNKNOWN',
+    'invalid course dates cannot authorize a campus promise');
+
+$web = new CampusMailProbeWeb([[
+    'ID' => 502, 'IDPAG' => 77, 'A_PAGAR' => '100.00',
+    'PAGAMENT' => '20.00', 'INSC CURS' => '0',
+    'TIPUS_INSC' => 'I', 'TIPUS_DESC' => '0', 'VALID_DESC' => '1',
+]]);
+$sif = new CampusMailProbeSif();
+$guardChecks = 0;
+$issuer = new CoursePaymentContinuationLink(
+    static function (PDO $db, int $insc, int $idpag) use (&$guardChecks): void {
+        if ($insc !== 502 || $idpag !== 77) {
+            throw new RuntimeException('Wrong course payment source');
+        }
+        ++$guardChecks;
+    }
+);
+$presenter = new CoursePaymentMailPresentation($issuer);
+$prepared = $presenter->enrich($sif, $web, $payload, 'development');
+$check(($prepared['campus_context']['state'] ?? null) === 'BEFORE_START',
+    'true historical WEB.params registration policy applied to signed payment day');
+$url = $prepared['payment_continue_url'] ?? null;
+$check(is_string($url)
+    && str_starts_with($url, 'https://pay-dev.prisma.cat/pagament/#')
+    && !str_contains($url, '?idpag=')
+    && $guardChecks === 1, 'eligible installment emits verified PAY-DEV fragment URL after SIF source gate');
+$token = rawurldecode((string) parse_url($url, PHP_URL_FRAGMENT));
+$decoded = base64_decode($token, true);
+$key = 'mock-strong-web-encryption-key-2026';
+$iv = substr((string) $decoded, 0, 16);
+$mac = substr((string) $decoded, 16, 32);
+$cipher = substr((string) $decoded, 48);
+$plain = openssl_decrypt($cipher, 'AES-128-CBC', $key, OPENSSL_RAW_DATA, $iv);
+$check(is_string($decoded) && strlen($decoded) > 48
+    && hash_equals($mac, hash_hmac('sha256', $cipher, $key, true))
+    && $plain === '77',
+    'PAY legacy decoder-compatible AES/HMAC token identifies exact frozen IDPAG');
+
+$mail = OriginalPaymentMailTemplate::course($prepared, 'Pere');
+$check(str_contains($mail['html'], 'Pendent de pagar')
+    && str_contains($mail['html'], '80,00 €')
+    && str_contains($mail['html'], '100,00 €')
+    && str_contains($mail['html'], '20 % del curs pagat')
+    && str_contains($mail['html'], 'Et recordem l’enllaç per fer els')
+    && str_contains($mail['html'], 'https://pay-dev.prisma.cat/pagament/#')
+    && str_contains($mail['text'], $url),
+    'original installment reminder shows pending amount and live verified link');
+$check(str_contains($mail['html'], 'Dos dies laborables')
+    && str_contains($mail['html'], 'Feu per primera vegada')
+    && str_contains($mail['html'], 'Ja havíeu fet algun curs'),
+    'before-start message retains full original campus list');
+$check(str_contains($mail['html'], 'A2026/300')
+    && str_contains($mail['html'], 'Pendent de pagar'),
+    'new link does not alter fiscal invoice or frozen balance');
+
+$alreadyPaid = $web->enrollments;
+$alreadyPaid[0]['PAGAMENT'] = '100.00';
+$settledWeb = new CampusMailProbeWeb($alreadyPaid);
+$settled = $presenter->enrich($sif, $settledWeb, $payload, 'development');
+$check(!isset($settled['payment_continue_url'])
+    && str_contains(OriginalPaymentMailTemplate::course($settled, 'Pere')['html'],
+        'Pendent de pagar'),
+    'old partial email retains historical balance but never links a fully paid enrollment');
+
+$revoke = new CoursePaymentContinuationLink(
+    static function (PDO $db, int $id, int $idpag): void {
+        throw new RuntimeException('Source block has revoked the link');
+    }
+);
+$blocked = (new CoursePaymentMailPresentation($revoke))
+    ->enrich($sif, $web, $payload, 'development');
+$check(!isset($blocked['payment_continue_url']),
+    'SIF source-block denial never emits a payment link');
+
+$ambiguous = new CampusMailProbeWeb([$web->enrollments[0], $web->enrollments[0]]);
+$check($issuer->issue($sif, $ambiguous, $payload, 'development') === null,
+    'duplicate or ambiguous enrollment never receives bearer URL');
+
+$alreadySettledSif = new CampusMailProbeSif([[
+    'MOVEMENT_TYPE' => 'EXTERNAL_ALLOCATION', 'IMPORT' => '100.00',
+    'TIPUS_MOVIMENT' => 'CHARGE', 'ESTAT' => 'CONFIRMED',
+]]);
+$check($issuer->issue($alreadySettledSif, $web, $payload, 'development') === null,
+    'late SIF fully settled ledger prevents stale WEB underpaid link');
+$progressedSif = new CampusMailProbeSif([[
+    'MOVEMENT_TYPE' => 'EXTERNAL_ALLOCATION', 'IMPORT' => '40.00',
+    'TIPUS_MOVIMENT' => 'CHARGE', 'ESTAT' => 'CONFIRMED',
+]]);
+$check($issuer->issue($progressedSif, $web, $payload, 'development') === null,
+    'WEB projection behind later SIF funds never advertises stale pay balance');
+$reversedSif = new CampusMailProbeSif([[
+    'MOVEMENT_TYPE' => 'TRANSFER_OUT', 'IMPORT' => '20.00',
+    'TIPUS_MOVIMENT' => 'CHARGE', 'ESTAT' => 'CONFIRMED',
+]]);
+$check($issuer->issue($reversedSif, $web, $payload, 'development') === null,
+    'transfers and reversals require SIF reconciliation before issuing a mail bearer link');
+
+$invalidState = $web->enrollments;
+$invalidState[0]['INSC CURS'] = 'B';
+$check($issuer->issue($sif, new CampusMailProbeWeb($invalidState), $payload, 'development') === null,
+    'cancelled course enrollment never receives bearer URL');
+$expiredOffer = $web->enrollments;
+$expiredOffer[0]['TIPUS_DESC'] = '4'; $expiredOffer[0]['VALID_DESC'] = '2';
+$check($issuer->issue($sif, new CampusMailProbeWeb($expiredOffer), $payload, 'development') === null,
+    'unsupported USOC discounted enrollment not promoted by ordinary link');
+
+$full = $payload;
+$full['payment_status'] = 'PAID'; $full['remaining_after'] = '0.00';
+$check($issuer->issue($sif, $web, $full, 'development') === null,
+    'fully paid outbox never includes continuation link');
+$check($issuer->issue($sif, $web, $payload, 'unknown') === null,
+    'unrecognized environment cannot create cross-host payment link');
+
+$preprodFlag = getenv('SIF_PAYMENT_LINK_REVOCATION_ENABLED');
+try {
+    putenv('SIF_PAYMENT_LINK_REVOCATION_ENABLED=0');
+    $check($issuer->issue($sif, $web, $payload, 'preproduction') === null
+        && $issuer->issue($sif, $web, $payload, 'production') === null,
+        'PRE/PROD legacy payment URLs unavailable before the official source-revocation cutover');
+} finally {
+    $preprodFlag === false
+        ? putenv('SIF_PAYMENT_LINK_REVOCATION_ENABLED')
+        : putenv('SIF_PAYMENT_LINK_REVOCATION_ENABLED=' . $preprodFlag);
+}
+
+$fallback = CoursePaymentMailPresentation::withoutWeb($payload);
+$check(($fallback['campus_context']['state'] ?? null) === 'BEFORE_START'
+    && !array_key_exists('payment_continue_url', $fallback),
+    'missing optional WEB policy does not suppress a real receipt or invent a bearer URL');
+
+
+$startedOpen = $withDate('2026-12-05 10:15:00', '1');
+$startedOpen['campus_context'] = CourseCampusMailPolicy::classify($startedOpen, 7);
+$openMail = OriginalPaymentMailTemplate::course($startedOpen, 'Pere');
+$check(str_contains($openMail['html'], 'En menys de 24 hores laborables'),
+    'started-open registration and enrollment 0 must include the independent original 24h notice');
+
+$check(str_contains($openMail['html'], 'heu rebut un correu electrònic')
+    && str_contains($openMail['html'], '«Els meus cursos»')
+    && !str_contains($openMail['html'], 'Dos dies laborables abans'),
+    'course started and enrollment open: historic already-sent credentials with no past prestart promise');
+
+$startedClosed = $withDate('2026-12-12 11:30:00', '0');
+$startedClosed['campus_context'] = CourseCampusMailPolicy::classify($startedClosed, 7);
+$closedMail = OriginalPaymentMailTemplate::course($startedClosed, 'Pere');
+$check(str_contains($closedMail['html'], 'En menys de 24 hores laborables')
+    && !str_contains($closedMail['html'], 'Dos dies laborables abans'),
+    'course started/registration closed with INSC CURS 0 retains original activation expectation');
+
+$finished = $withDate('2026-12-24 12:00:00', '1');
+$finished['campus_context'] = CourseCampusMailPolicy::classify($finished, 7);
+$finishedMail = OriginalPaymentMailTemplate::course($finished, 'Pere');
+$check(str_contains($finishedMail['html'], 'posa’t en contacte')
+    && !str_contains($finishedMail['html'], 'Dos dies laborables')
+    && !str_contains($finishedMail['html'], '24 hores laborables'),
+    'course finished: neutral help rather than impossible future campus access');
+
+$overlap = new CampusMailProbeWeb([], [
+    ['VALOR' => '40|7'], ['VALOR' => '40|14'],
+]);
+$check(CoursePaymentMailPresentation::historicOpenDays(
+    $overlap, '40', '2026-11-13 20:48:00'
+) === null, 'ambiguous historical registration configuration never guessed');
+
+$missing = new CampusMailProbeWeb([], []);
+$check(CoursePaymentMailPresentation::historicOpenDays(
+    $missing, '40', '2026-11-13 20:48:00'
+) === null, 'missing historical registration configuration never guessed');
+
+$badUrl = $payload;
+$badUrl['payment_continue_url'] = 'https://evil.example/checkout/#token';
+$mustFail(static fn () => OriginalPaymentMailTemplate::course($badUrl, 'Pere'));
+
+$manifest = json_decode((string) file_get_contents(
+    dirname(__DIR__) . '/config/pay-domain-deployment.json'
+), true, 512, JSON_THROW_ON_ERROR);
+foreach (['CoursePaymentMailPresentation','CourseCampusMailPolicy','CoursePaymentContinuationLink']
+    as $class) {
+    $check(count(array_filter($manifest['sifFiles'] ?? [], static fn ($p) =>
+        $p === 'src/Service/' . $class . '.php')) === 1,
+        $class . ' included exactly once in PAY manifest');
+}
+$worker = (string) file_get_contents(dirname(__DIR__)
+    . '/scripts/process-course-notification-outbox.php');
+$check(str_contains($worker, 'CoursePaymentMailPresentation')
+    && str_contains($worker, '$mailPresenter->enrich(')
+    && str_contains($worker, '$preparedUrl !== $recheckedUrl')
+    && str_contains($worker, '$mail->addBCC('),
+    'canonical worker prepares and reconfirms the link without changing original archive SMTP');
+
+echo "UC058_CAMPUS_FRAC_CONFIRMATION_PASS: {$checks} (NO DB/SMTP)\n";

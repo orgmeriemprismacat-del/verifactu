@@ -1,3 +1,37 @@
+## WEB-DEV · Lateral del resum original complet (17/11/2026)
+
+Restaurada la **composició funcional** de l'original `Curs::crearTastet()`: botó «Inscripció» (navegació condicionada a una edició pública futura), «Regala aquest curs» (no subvencionat), «Durada», «Nivells» apilats, «Preu» (rang orientatiu llegit de tarifes vigents o «Consulta preus»), i «Edicions amb perfil» amb `+ info`. No es mostra l'antiga fila sintètica «Perfils: ...» en CURS; els packs conserven el seu model sense accions de CURS. CSS compartit `prisma-resum.css?ver=7` i marcador AJAX `20261117-original-sidebar`. Les pàgines de destí validen novament disponibilitat, imports i permisos: el resum no inicia cap cobrament.
+
+[Decisió i límits](../00-control/01-governanca/DEC-WEB-RESUM-LATERAL-ORIGINAL-2026-11-17-02.md) · [Proves i guia FTP](../documentacio/07-operacio-i-desplegaments/WEB-DEV-RESUM-LATERAL-ORIGINAL-2026-11-17.md). Mantenir separat «integrat a GitHub» de «comprovat al WEB-DEV».
+
+---
+
+> **PRE (17/11/2026):** [paritat funcional DEV, BDs pròpies i correus als destinataris originals](../documentacio/07-operacio-i-desplegaments/PRE-PARITAT-DEV-CORREU-DESTINATARIS-2026-11-17.md). `SIF_ENV=preproduction`, `sif_pre`/`web_pre`/`intra_pre`, sense bústia QA; DEV conserva QA. Les exclusions històriques de PRE dels fluxos ampliats queden superades només en aquest abast. Gates particulars i transport bancari/AEAT de proves preservats. Codi candidat; hosting i desplegament pendents.
+
+## WEB-DEV · Recuperació HTML fidel del resum original (17/11/2026)
+
+La correcció de paritat parcial de la PR #1868 s'ha ampliat al **DOM real de `crearTastet()`**: paràgraf original `p.modal-descripcio-curta` per a textos simples (sense invalidar contingut editorial amb múltiples blocs), columnes `d-flex flex-row` 8/4, portada gran existent al WEB amb fallback a imatge de perfil, player 16:9, separador visible també a 784px, tancament fosc i franja `Més informació` blau pàl·lid. L'únic CSS `prisma-resum.css?ver=6` és compartit per curs, pack, CDD, perfils i tastets. HTML d'AJAX identificable amb `data-summary-build="20261117-original-dom"`. No s'activen ni preus ni botons antics d'inscripció/regal.
+
+[Decisió](../00-control/01-governanca/DEC-WEB-RESUM-HTML-ORIGINAL-2026-11-17-01.md) · [Proves i FTP](../documentacio/07-operacio-i-desplegaments/WEB-DEV-RESUM-HTML-ORIGINAL-2026-11-17.md). Distingir integració a GitHub de prova HTTP, comparació visual real i desplegament.
+
+---
+
+## WEB-DEV · «Mostrar un resum» amb paritat visual original (16/11/2026)
+
+La captura de referència del resum de curs confirma que cal mantenir el **modal original de PrisMa**: vídeo/caràtula superior, dues columnes 8/4, botó de tancament fosc i peu blau clar «Més informació». La recuperació anterior de #1583 estava integrada però no tenia validació visual/FTP acreditada. El renderitzador únic `app/inc/PublicPrismaSummary.php` ara inclou CSS crític de presentació dins de la resposta AJAX i només accepta `videos.CARATULA` quan existeix al WEB; `public/css1619773569/prisma-resum.css` té les mateixes regles. Tots els consumidors WEB-DEV carreguen CSS **v5**; perfils corregeix també JS a **v6**. La resposta es pot identificar amb `data-summary-build="20261116-parity"`.
+
+**Decisió:** [DEC-WEB-RESUM-PARITAT-VISUAL-2026-11-16-01](../00-control/01-governanca/DEC-WEB-RESUM-PARITAT-VISUAL-2026-11-16-01.md) · **QA/FTP:** [WEB-DEV-RESUM-VISUAL-ORIGINAL-2026-11-16](../documentacio/07-operacio-i-desplegaments/WEB-DEV-RESUM-VISUAL-ORIGINAL-2026-11-16.md). Encara no hi ha verificació PHP/MySQL/navegador/FTP. No s'introdueixen preus ni inscripcions, i PRE/PROD no es modifiquen.
+
+---
+
+## Inscripcions · SMTP de WEB.params unificat amb CURS (13/11/2026)
+
+**CURS, PACK, GRUP, afiliats USOC, TALLER i BESCANVIA** consulten `WEB.params` amb `TIPUS='autentificacioInscripcioCopiaInscripcionsFormacio'` per autenticar el correu curt i `TIPUS='autentificacioInscripcio'` per als altres avisos. Transport original `MailSMTPComvive`, sense credencials `WEB_SMTP_*` ni `SIF_SMTP_*`. Els avisos interns d'inscripció i de resguard són `@formacio.prisma.cat`, també en GRUP; la persona responsable i cada alumne conserven les seves notificacions. A DEV, `WEB_DEV_SMTP_MODE=redirect` només redirigeix **destinataris** a QA, no altera la credencial ni el From. **No repetir una inscripció per provar el correu.** [Decisió canònica](../00-control/01-governanca/DEC-WEB-INSCRIPCIONS-SMTP-UNIFICAT-2026-11-13-01.md). Codi **integrat a main per PR #1748 (595cac7e)**; verificació de PHP/DB/SMTP/FTP a WEB-DEV encara pendent.
+
+**Compatibilitat mysqli dels altres escriptors:** USOC/Afiliat, TALLER i BESCANVIA també buiden els resultats de les dues SELECT `WEB.params`, eliminen `fetch()` després d'INSERT i BESCANVIA utilitza la propietat `num_rows`, no el mètode inexistent. Regressió: `web/tests/web_enrollment_auxiliary_mysql_smtp_hygiene_no_db.cjs`. Els fluxos de pagament, els destinataris i les plantilles no es modifiquen.
+
+---
+
 ## Contacte · Mail.php natiu per als dos tiquets (03/11/2026)
 
 **Canvi aprovat 04/11/2026:** l'emissor actual de confirmació és `no-reply@formacio.prisma.cat`, no el de l'arxiu original `no-reply@prisma.cat`. [Decisió](../00-control/01-governanca/DEC-WEB-CONTACTE-FROM-FORMACIO-2026-11-04-01.md).
@@ -40,6 +74,14 @@ anterior a DEV **només amb el host i la BD WEB-DEV vàlids**. Una cadena buida 
   quan `SIF_ENV=development`, `WEB_DB_NAME=web_dev` i
   `HTTP_HOST=web-dev.prisma.cat` coincideixen exactament.
   Mai a PRE/PROD, ni consumeix crèdit, ni activa pagaments.
+  A partir de la prova WEB-DEV del 06/11/2026, la targeta inclou el camp
+  `Saldo fictici disponible per a la prova`: 35,00 € inicials **editables**
+  directament al formulari (0–100.000 €; 2 decimals). En canviar-lo,
+  recalcula la previsualització de l'import aplicable i del pendent amb
+  targeta. No té relació amb el DNI introduït; no consulta SIF ni envia
+  aquesta xifra al servidor de cobrament. Per formalitzar una inscripció,
+  cal desmarcar el saldo simulat.
+
 * `real`: mode de preparació, **encara sense consulta operativa**. El mòdul
   fictici no es mostra. La consulta d'una persona requereix identitat
   autenticada/autoritzada, un lector SIF acotat i un contracte de saldo
@@ -124,9 +166,10 @@ el checkout Git sencer ni reconstruir o reinstal·lar el SIF ja instal·lat.
 El builder canònic `sif/scripts/build-pay-dev-overlay.cjs --web-public-layout`
 prepara `web-dev/htdocs/{public,app,vendor}`; el verificador independent és
 `web/tools/verify-web-dev-public-staging.cjs`. `config/`, `tools/`, `database/`
-i `tests/` del repositori no es publiquen. Els secrets WEB continuen requerint
-la configuració del procés PHP (`SIF_ENV`, `WEB_DB_*`, etc.); no s'afegeix cap
-càrrega automàtica de secrets ni es canvia cap flag.
+i `tests/` del repositori no es publiquen. Els secrets WEB poden configurar-se al procés PHP o carregar-se del fitxer privat
+`htdocs/private/config/runtime-secrets.ini` mitjançant `app/PrismaWebLayout.php`.
+No s'executa l'INI com a PHP ni es publica cap secret; cap flag s'activa automàticament.
+El checkout privat PAY manté el carregador SIF independent.
 
 [Guia, proves i límits de la migració](../documentacio/07-operacio-i-desplegaments/WEB-DEV-ARBRE-PUBLIC-PRIVAT-2026-10-30.md).
 El DocumentRoot canviat és una operació comunicada per la responsable; la
@@ -197,3 +240,43 @@ contracte separat de consentiment. La política i els límits de la reconciliaci
 #666/#678 es documenten a [PAY privadesa](../00-control/01-governanca/PAY-ANALITICA-I-PRIVACITAT-2026-10-12.md)
 i [reconciliació de branques](../00-control/01-governanca/PAY-PRIVACITAT-RECONCILIACIO-666-678-2026-10-12.md).
 El transport legacy no demostra expiració i no està autoritzat per desplegar.
+
+
+## Configuració privada WEB-DEV per FTP (02/11/2026)
+
+Si el servidor no proporciona les variables d'entorn al procés PHP, el bootstrap
+`web/app/PrismaWebLayout.php` carrega ara `web/app/inc/WebRuntimeSecrets.php` i llegeix
+`htdocs/private/config/runtime-secrets.ini` (el directori és germà de `public/`).
+L'INI és text de configuració, no codi executable. Cap secret es puja a GitHub.
+Cal transferir **tots dos PHP** actualitzats a `htdocs/app/` i `htdocs/app/inc/`;
+no cal modificar `htdocs/public/ajax/dev-course-preflight.php`.
+
+Exemple de claus (els placeholders no són valors vàlids):
+
+```ini
+SIF_ENV="development"
+WEB_DB_HOST="<host-mysql>"
+WEB_DB_PORT="3306"
+WEB_DB_NAME="web_dev"
+WEB_DB_USER="<web-dev-user>"
+WEB_DB_PASSWORD="<secret-privat>"
+WEB_DEV_PREFLIGHT_TOKEN="<token-aleatori-de-32-caracters-o-mes>"
+WEB_DEV_SMTP_MODE="mock"
+SIF_INTERNAL_API_BASE_URL="https://pay-dev.prisma.cat"
+WEB_COURSE_PROMO_FISCAL_BRIDGE_CONFIRMED="0"
+SIF_AEAT_PRODUCTION_ENABLED="0"
+```
+
+El carregador importa només claus amb prefix `WEB_`, `SIF_`, `REDSYS_`
+o `GROUPED_PAYMENT_`, més `UC091_GROUP_QUOTE_HMAC_SECRET` de forma explícita,
+exclou les credencials de BD privades de SIF,
+manté prioritat del procés PHP quan ja defineix un valor i rebutja una
+identitat d'entorn o BD contradictòria. Un INI aliassat cap a `public/`
+també es rebutja. Un error de parsing no mostra la ruta ni el valor secret.
+
+Primer obrir `https://web-dev.prisma.cat/ajax/dev-course-preflight.php`.
+Si l'INI s'ha llegit amb `SIF_ENV=development` i token vàlid,
+ha d'aparèixer el formulari de token. El POST autenticat només llegeix
+configuració i metadades; no autoritza inscripcions, SQL, Redsys, AEAT o SMTP.
+Retirar l'endpoint temporal després de l'acceptació. La validació del servidor
+real i la configuració de PHP/host/credencials encara són independents.

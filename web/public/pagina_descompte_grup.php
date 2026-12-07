@@ -1,6 +1,7 @@
 <!DOCTYPE HTML PUBLIC "-/W3C/DTD HTML 4.01/EN" "http://www.w3.org/TR/html4/strict.dtd">
 <html lang="ca" prefix="og: http:/ogp.me/ns# fb: http:/ogp.me/ns/fb# video: http:/ogp.me/ns/video#">
 <head>
+    <script defer src="/js1619773569/prisma-autocomplete-off.js?ver=20261121"></script>
 	<script src="/js1619773569/prisma-pay.js?ver=2"></script>
 	<script>
   window.dataLayer = window.dataLayer || [];
@@ -96,8 +97,10 @@ require_once (is_file(__DIR__ . '/../app/PrismaWebLayout.php') ? __DIR__ . '/../
       $('head').append(headerCSS);
       $('head').append(footerCSS);
    </script>
-   <link rel='stylesheet' href='/css1619773569/descompte-grup.min.css?ver=uc118-passport-summary-20261104' />
-   <script async src="/js1619773569/mostrarDescompteGrup.min.js?ver=uc118-passport-summary-20261104"></script>
+   <link rel='stylesheet' href='/css1619773569/descompte-grup.min.css?ver=uc118-document-spacing-20261118-uc118-inline-20261207' />
+		<link rel='stylesheet' href='/css1619773569/mailing-consent.css?ver=20261104-4' />
+   <script defer src="/js1619773569/prisma-email-reentry.js?ver=20261120"></script>
+<script async src="/js1619773569/mostrarDescompteGrup.min.js?ver=uc118-post-409-diagnostics-20261115-uc107-pending-20261116-uc118-gc2-hash-ui-20261116-uc118-uppercase-code-20261118-uc118-inline-20261207"></script>
    <script async src="/js1619773569/obrirTancar.min.js?ver=1.0"></script>
    <script async src="/js1619773569/lazysizes.min.js?ver=1.0"></script>
    <script async src="https://stackpath.bootstrapcdn.com/bootstrap/4.5.0/js/bootstrap.min.js"></script>

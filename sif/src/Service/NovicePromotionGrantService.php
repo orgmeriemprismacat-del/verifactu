@@ -180,9 +180,16 @@ final class NovicePromotionGrantService
                 [(int) $sourceId]
             );
 
-            $operationNet = $this->money((string) $operation['NET_AMOUNT']);
+            $contract = NovicePromotionResolvedContract::read($db, $operation + ['UUID_OPERATION'=>$uuidOperation]);
+            $financing = $contract['financing'] ?? null;
+            $operationNet = $contract['total_amount_cents'] ?? $contract['amount_cents'];
+            if (is_array($financing) && (($financing['ready'] ?? false) !== true
+                || ($financing['student_invoice_uuid'] ?? null) !== $uuidInvoice)) {
+                throw SifException::conflict('JASOM financing is not fully reconciled for its student origin.');
+            }
             $invoicedTotal = 0;
             $netCash = 0;
+            $eligibleCash = 0;
             $originInvoiceFound = false;
             $invoiceIds = [];
 
@@ -218,12 +225,24 @@ final class NovicePromotionGrantService
                     throw SifException::conflict('JASOM invoice has mixed, missing or overpaid cash allocations.');
                 }
 
+                if (is_array($financing)) {
+                    $student = $uuid === $financing['student_invoice_uuid'];
+                    if ((!$student && $uuid !== $financing['entity_invoice_uuid'])
+                        || $invoiceTotal !== ($student ? $contract['amount_cents'] : $contract['entity_amount_cents'])) {
+                        throw SifException::conflict('JASOM financing invoice does not match its separate obligation.');
+                    }
+                    if ($student) $eligibleCash += $invoiceNetCash;
+                } else {
+                    $eligibleCash += $invoiceNetCash;
+                }
+
                 $invoicedTotal += $invoiceTotal;
                 $netCash += $invoiceNetCash;
             }
 
             if (!$originInvoiceFound || $netCash <= 0 || $invoicedTotal !== $operationNet
-                || $netCash !== $operationNet
+                || $netCash !== $operationNet || $eligibleCash !== $contract['amount_cents']
+                || (is_array($financing) && count($invoiceIds) !== 2)
             ) {
                 throw SifException::conflict('JASOM enrollment is not fully reconciled across all origin invoices.');
             }
@@ -233,7 +252,7 @@ final class NovicePromotionGrantService
             $utc = new \DateTimeZone('UTC');
             $issuedAt = $localNow->setTimezone($utc)->format('Y-m-d H:i:s');
             $expiresAt = $localNow->modify('+1 year')->setTimezone($utc)->format('Y-m-d H:i:s');
-            $amount = $this->formatMoney($netCash);
+            $amount = $this->formatMoney($eligibleCash);
             $uuidEntitlement = $this->uuids->generate();
             $snapshot = json_encode([
                 'rule' => self::RULE_VERSION,
@@ -244,6 +263,7 @@ final class NovicePromotionGrantService
                 'validation_ref' => (string) $validation['UUID_VALIDATION'],
                 'origin_invoice_ref' => $uuidInvoice,
                 'origin_invoice_refs' => $invoiceIds,
+                'origin_contract' => $contract,
             ], JSON_UNESCAPED_SLASHES);
             if ($snapshot === false) {
                 throw new \RuntimeException('Could not encode novice promotion rule snapshot.');
@@ -444,3 +464,4 @@ final class NovicePromotionGrantService
         }
     }
 }
+

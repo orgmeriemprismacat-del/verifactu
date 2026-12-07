@@ -36,6 +36,14 @@ final class UC020bPendingSchemaReadiness
         ],
     ];
 
+    // Original WEB form columns are required for *new* detailed UC020b
+    // receipts, but historical pending/recovery layouts remain readable.
+    private const ORIGINAL_FORM_COLUMNS = [
+        'DATA_INSC','ADRECA','CODI_POSTAL','PERFIL','TITULACIO',
+        'OBSERVACIONS','COMENTARIS','FRACCIONAT','INSC_MAILING',
+        'PERENNE','CONEGUT',
+    ];
+
     private const REQUIRED_UNIQUE_COLUMNS = [
         'inscripcions' => ['ID'],
         'uc020b_pending_enrollment_request' => [
@@ -58,7 +66,7 @@ final class UC020bPendingSchemaReadiness
             'SELECT DATABASE() AS schema_name, @@autocommit AS autocommit_enabled'
         );
         if (count($session) !== 1
-            || ($session[0]['schema_name'] ?? null) !== 'web_dev'
+            || ($session[0]['schema_name'] ?? null) !== (getenv('SIF_ENV') === 'preproduction' ? 'web_pre' : 'web_dev')
             || (int) ($session[0]['autocommit_enabled'] ?? -1) !== 1) {
             throw new RuntimeException('UC020B_SCHEMA_WRONG_SESSION', 503);
         }
@@ -166,6 +174,13 @@ final class UC020bPendingSchemaReadiness
                 }
             }
         }
+        $checks['inscripcions_original_form_columns'] = true;
+        foreach (self::ORIGINAL_FORM_COLUMNS as $field) {
+            if (!isset($columns['inscripcions'][$field])) {
+                $checks['inscripcions_original_form_columns'] = false;
+                break;
+            }
+        }
         // A missing academic cutover migration must block new admissions,
         // without disabling projection/recovery of already committed legacy rows.
         try {
@@ -185,7 +200,8 @@ final class UC020bPendingSchemaReadiness
             && $checks['uc020b_pending_enrollment_request_innodb']
             && $checks['uc020b_pending_enrollment_request_columns']
             && $checks['uc020b_pending_enrollment_request_single_column_unique_keys'];
-        $pending = $legacyPending && $checks['inscripcions_typed_document_columns'];
+        $pending = $legacyPending && $checks['inscripcions_typed_document_columns']
+            && $checks['inscripcions_original_form_columns'];
         $projection = $legacyPending
             && $checks['inscripcions_document_columns_consistent']
             && $checks['uc020b_web_projection_receipt_innodb']

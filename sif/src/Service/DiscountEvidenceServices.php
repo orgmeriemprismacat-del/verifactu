@@ -6,6 +6,18 @@ use Prisma\Sif\Domain\UuidGenerator;
 /** One composition shared by the internal HTTP endpoint and CLI worker. */
 final class DiscountEvidenceServices
 {
+
+    /** A missing document can be denied even when no private file needs opening. */
+    public static function administrativeGate(\PDO $db,array $policy,array $trustedRoles,?DiscountSectionIntranetAcl $verifiedStaff=null):DiscountEvidenceReviewGate
+    {
+        $access=new DiscountEvidenceCaseAccess($db,$policy['roles_by_action'],$verifiedStaff);
+        return new DiscountEvidenceReviewGate(
+            array_intersect_key($policy['roles_by_action'],array_flip([DiscountEvidenceReviewGate::READ,DiscountEvidenceReviewGate::DECIDE])),
+            $policy['discount_types'],$policy['retention_code'],
+            static fn($a,$v,$o,$s,$action)=>$access->allowed($a,$v,$o,$s,$action,$trustedRoles),
+            static fn($ref,$hash,$size)=>(new DiscountEvidencePrivateStorage($policy['private_root'],$policy['document_root'],$policy['max_bytes'],$policy['mime_types']))->verifyPrivate($ref,$hash,$size)
+        );
+    }
     public readonly DiscountEvidencePrivateStorage $storage;
     public readonly DiscountEvidenceCaseAccess $access;
     public readonly DiscountEvidenceReviewGate $gate;
@@ -13,10 +25,10 @@ final class DiscountEvidenceServices
     public readonly DiscountEvidenceContentService $content;
     public readonly DiscountEvidenceResolutionService $resolution;
     public readonly DiscountEvidencePurgeService $purge;
-    public function __construct(\PDO $db,array $policy,array $trustedRoles)
+    public function __construct(\PDO $db,array $policy,array $trustedRoles,?DiscountSectionIntranetAcl $verifiedStaff=null)
     {
         $this->storage=new DiscountEvidencePrivateStorage($policy['private_root'],$policy['document_root'],$policy['max_bytes'],$policy['mime_types']);
-        $this->access=new DiscountEvidenceCaseAccess($db,$policy['roles_by_action']);
+        $this->access=new DiscountEvidenceCaseAccess($db,$policy['roles_by_action'],$verifiedStaff);
         $this->gate=new DiscountEvidenceReviewGate(
             array_intersect_key($policy['roles_by_action'],array_flip([DiscountEvidenceReviewGate::READ,DiscountEvidenceReviewGate::DECIDE])),
             $policy['discount_types'],$policy['retention_code'],

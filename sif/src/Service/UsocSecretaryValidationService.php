@@ -49,8 +49,8 @@ final class UsocSecretaryValidationService
             throw SifException::conflict('This enrollment has an incompatible prior decision');
         }
 
-        if ($desired === 2 && $current['valid_desc'] === 0) {
-            (new UsocSecretaryDenialOffer())->assertNoSifEffects($sifDb, $idInsc, $current['idpag']);
+        if ($current['valid_desc'] === 0) {
+            (new UsocSecretaryDenialOffer())->assertNoSifEffects($sifDb, $idInsc, $current['idpag'], $webReadDb);
         }
 
         // An old MyISAM WEB cannot support the required rollback/CAS. Check
@@ -76,7 +76,7 @@ final class UsocSecretaryValidationService
             }
             // Once WEB has committed, never repeat this write with a new requestId.
             // A timeout after this point is recoverable with the same requestId.
-            if ($desired === 2) (new UsocSecretaryDenialOffer())->assertNoSifEffects($sifDb, $idInsc, $current['idpag']);
+            (new UsocSecretaryDenialOffer())->assertNoSifEffects($sifDb, $idInsc, $current['idpag'], $webReadDb);
             $this->webWriter->apply($webWriteDb, $idInsc, $desired, $requestId);
         } elseif ($state !== 'COMMITTED') {
             throw SifException::conflict('Unexpected USOC journal state');
@@ -99,6 +99,7 @@ final class UsocSecretaryValidationService
         return [
             'denial_offer' => $this->webWriter->inspect($webReadDb, $idInsc)['denial_offer'],
             'notification_status' => $notice['status'],
+            'notification_deliveries' => $notice['deliveries'],
             'uuid_notification' => $notice['uuid_notification'],
             'notification_idempotency_reused' => $notice['idempotency_reused'],
             'payment_link_created' => false,

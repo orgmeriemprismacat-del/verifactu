@@ -48,7 +48,7 @@ final class RecipientScopedBillingConfirmation
     public static function confirm(
         array $scope, string $token, string $csrf,
         mixed $selectedIds, mixed $amount, array $billing, array $payer,
-        bool $inputValid = true
+        bool $inputValid = true, ?string $fiscalChoice = null
     ): array {
         RecipientScopedCheckout::token($scope['source_type'], $token, $scope['idpag']);
         $scope = RecipientScopedCheckout::scope($scope, $scope['source_type'], $scope['idpag']);
@@ -72,6 +72,16 @@ final class RecipientScopedBillingConfirmation
             // an earlier recipient resumable or mint a replacement nonce.
             if (!$inputValid) {
                 throw new RuntimeException('RECIPIENT_CHECKOUT_POST_INVALID', 409);
+            }
+            // The user must explicitly have the enrollment fiscal-data option
+            // or the alternative-recipient option on every new checkout.
+            // The choice never substitutes for validation of submitted fields.
+            $allowedFiscalChoices = ['other'];
+            foreach ($scope['billing_proposals'] ?? [] as $proposal) {
+                $allowedFiscalChoices[] = $proposal['choice'];
+            }
+            if (!is_string($fiscalChoice) || !in_array($fiscalChoice, $allowedFiscalChoices, true)) {
+                throw new RuntimeException('RECIPIENT_FISCAL_CHOICE_REQUIRED', 422);
             }
             $selected = RecipientScopedCheckout::selection($scope, $selectedIds, $amount);
             $billing = CourseBillingConfirmation::normalize($billing);
@@ -106,8 +116,57 @@ final class RecipientScopedBillingConfirmation
             ];
             $_SESSION[self::KEY][$slot]['confirmed'] = [
                 'nonce_hash' => hash('sha256', $nonce), 'request' => $request,
+                'fiscal_choice' => $fiscalChoice,
             ];
             return ['nonce' => $nonce, 'request' => $request];
+        } finally { session_write_close(); }
+    }
+
+    /**
+     * Reopen an unlaunched review. The session lock makes this mutually
+     * exclusive with forLaunch(): a bank attempt can never become editable.
+     * Invalidate both the final nonce and the old CSRF before returning data.
+     */
+    public static function editConfirmed(
+        string $sourceType, int $idpag, string $token, string $csrf, string $nonce
+    ): array {
+        RecipientScopedCheckout::token($sourceType, $token, $idpag);
+        if (!preg_match('/^[a-f0-9]{64}$/D', $csrf) || !preg_match('/^[a-f0-9]{64}$/D', $nonce)) {
+            throw new RuntimeException('RECIPIENT_BILLING_CONFIRMATION_STALE', 409);
+        }
+        self::open();
+        try {
+            $slot = self::slot($sourceType, $idpag);
+            $entry = self::entries()[$slot] ?? null;
+            $confirmed = is_array($entry) ? ($entry['confirmed'] ?? null) : null;
+            if (!self::matches($entry, $token) || !is_array($confirmed)
+                || !is_string($entry['csrf'] ?? null) || !hash_equals($entry['csrf'], $csrf)
+                || !is_string($confirmed['nonce_hash'] ?? null)
+                || !hash_equals($confirmed['nonce_hash'], hash('sha256', $nonce))
+                || !is_array($confirmed['request'] ?? null)
+                || !is_array($entry['scope'] ?? null)
+                || ($confirmed['request']['source_type'] ?? null) !== $sourceType
+                || ($confirmed['request']['idpag'] ?? null) !== $idpag
+                || ($confirmed['request']['scope_sha256'] ?? null) !== ($entry['scope']['scope_sha256'] ?? null)) {
+                throw new RuntimeException('RECIPIENT_BILLING_CONFIRMATION_STALE', 409);
+            }
+            if (!empty($confirmed['attempted'])) {
+                throw new RuntimeException('RECIPIENT_PAYMENT_ALREADY_STARTED', 409);
+            }
+            $request = $confirmed['request'];
+            $newCsrf = bin2hex(random_bytes(32));
+            unset($_SESSION[self::KEY][$slot]['confirmed']);
+            $_SESSION[self::KEY][$slot]['csrf'] = $newCsrf;
+            return [
+                'scope' => $entry['scope'],
+                'csrf' => $newCsrf,
+                'billing' => $request['billing_confirmation']['billing'],
+                'payer' => $request['billing_confirmation']['payer'],
+                'selected_inscription_ids' => $request['selected_inscription_ids'],
+                'requested_amount' => $request['requested_amount'],
+                'fiscal_choice' => is_string($confirmed['fiscal_choice'] ?? null)
+                    ? $confirmed['fiscal_choice'] : 'other',
+            ];
         } finally { session_write_close(); }
     }
 
@@ -162,6 +221,14 @@ final class RecipientScopedBillingConfirmation
                 || !is_array($confirmed['request'] ?? null) || !is_array($entry['scope'] ?? null)
                 || ($confirmed['request']['source_type'] ?? null) !== $sourceType
                 || ($confirmed['request']['idpag'] ?? null) !== $idpag) return null;
+            // Never skip the mandatory fiscal-choice screen for an unlaunched
+            // receipt merely because a previous browser visit reached its
+            // summary. The fresh begin() revokes that obsolete review/nonce.
+            // Once the bank launch was attempted, the frozen fiscal identity
+            // must instead be recovered read-only with its same request key.
+            if ($csrf === null && empty($confirmed['attempted'])) {
+                return null;
+            }
             if ($csrf !== null) {
                 if (empty($confirmed['attempted'])) {
                     // Do this before the caller reads the SIF scope: an outage

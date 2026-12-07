@@ -10,6 +10,7 @@ final class EnrollmentStageStatement extends PDOStatement {
     public function __construct(private array $plan) {}
     public function execute(?array $params=null):bool {return $this->plan['execute_ok']??true;}
     public function fetchAll(int $mode=PDO::FETCH_DEFAULT,mixed ...$args):array {return $this->plan['rows']??[];}
+    public function errorCode():?string {return $this->plan['sql_state']??'00000';}
 }
 final class EnrollmentStagePdo extends PDO {
     public array $queries=[];public bool $active=false;public int $commits=0;public int $rollbacks=0;
@@ -99,3 +100,4 @@ $dirtyWeb=legacyStage();$dirtyWeb->active=true;$sif=new EnrollmentStagePdo([]);
 try{$stager->stage($sif,$dirtyWeb,77,$key,$price);throw new RuntimeException('Uncommitted WEB accepted');}
 catch(LogicException $error){stageCheck($dirtyWeb->queries===[]&&$sif->queries===[],'reject caller WEB transaction before reads');}
 echo "UC111 actual enrollment stager: {$passed} PASS / 0 FAIL; fake PDO only, no DB or fiscal effects.\n";
+

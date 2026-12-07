@@ -15,7 +15,7 @@ for (const expected of [
   'tastet-course-preview-trigger',
   'El ',
   ' tutoritzar:',
-  '/js1619773569/prisma-resum.js?ver=5'
+  '/js1619773569/prisma-resum.js?ver=6'
 ]) assert(layout.includes(expected), 'missing original course block: ' + expected);
 assert(!layout.includes('Entorn de proves: el formulari'), 'not an original public message');
 assert(!layout.includes('tastet-course-info-link'), 'invented course link removed');

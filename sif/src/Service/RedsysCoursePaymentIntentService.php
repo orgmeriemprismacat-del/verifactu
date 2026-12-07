@@ -123,6 +123,24 @@ final class RedsysCoursePaymentIntentService
             (new PaymentLinkSourceBlockGuard())->assertCourseLinkUsable(
                 $sifDb, (int) $sourceId, $idpag
             );
+            // Reject malformed payment requests before retiring a validly denied bank order.
+            $requested = $this->cents($input['requested_amount'] ?? null, 'requested amount');
+            $terminal = trim((string) ($input['terminal'] ?? ''));
+            if ($requested <= 0 || !preg_match('/^[0-9]{1,3}$/D', $terminal)) {
+                throw SifException::validation('Invalid course payment amount or terminal');
+            }
+
+            // Final signed Redsys refusal: end the old attempt under BOTH
+            // source and bank advisory locks, then allow the ordinary checkout
+            // to create a brand-new DS_ORDER. An unsigned, reviewed, pending
+            // or settled bank result NEVER qualifies.
+            //
+            // Isolated DEV only: PROD/PRE retain the existing review path.
+            if (getenv('SIF_ENV') === 'development') {
+                (new SignedDeniedCourseIntentRetirement())->reconcile(
+                    $sifDb, $idpag, (int) $sourceId
+                );
+            }
             $unnotified = array_merge(
                 $this->intentRecords->findUnnotifiedBySource($sifDb, 'CURS', $sourceId, true),
                 $this->intentRecords->findUnnotifiedBySource($sifDb, 'USOC_ALUMNE', $sourceId, true)
@@ -131,11 +149,6 @@ final class RedsysCoursePaymentIntentService
                 throw SifException::conflict('Multiple unsettled course intents require reconciliation');
             }
 
-            $requested = $this->cents($input['requested_amount'] ?? null, 'requested amount');
-            $terminal = trim((string) ($input['terminal'] ?? ''));
-            if ($requested <= 0 || !preg_match('/^[0-9]{1,3}$/D', $terminal)) {
-                throw SifException::validation('Invalid course payment amount or terminal');
-            }
             if ($unnotified !== []) {
                 $existing = $unnotified[0];
                 // The signed bank order must be compared byte for byte.
@@ -377,7 +390,13 @@ final class RedsysCoursePaymentIntentService
                     'expected_amount' => $requested,
                     'contract_total' => $total,
                     'paid_before' => $paid,
+                    // All academic fields come from the same trusted WEB
+                    // course edition read for this bank intent.
                     'course_start_date' => $context['course']['DATAI'] ?? null,
+                    'course_end_date' => $context['course']['DATAF'] ?? null,
+                    'course_hours' => $context['course']['HORES'] ?? null,
+                    'course_price_id' => $context['course']['ID_PREU'] ?? null,
+                    'enrollment_state' => $inscription['INSC CURS'] ?? null,
                     'fractional' => $fractional,
                     'confirmed_billing' => $context['confirmed_billing'] ?? null,
                     'declared_payer' => $context['declared_payer'] ?? null,
@@ -456,6 +475,16 @@ final class RedsysCoursePaymentIntentService
                 is_array($context['confirmed_billing'] ?? null) ? $context['confirmed_billing'] : []
             );
 
+            // DEC-UC014: for ONE course enrollment, an existing F1 is not
+            // permission to change the legal recipient on a later fraction.
+            // This is checked BEFORE creating any new bank order and repeated
+            // at signed callback settlement. A different cardholder is allowed.
+            (new CourseInstallmentBillingContinuityGuard())->check(
+                $sifDb, (int) $inscription['ID'], $idpag,
+                is_array($context['confirmed_billing'] ?? null)
+                    ? $context['confirmed_billing'] : []
+            );
+
             // PAY and Redsys now use the exact same fiscal coverage planner.
             // Run before creating the external payment order; settlement
             // reruns it under its own lock after the signed callback.
@@ -466,7 +495,9 @@ final class RedsysCoursePaymentIntentService
                 'UC014-PREFLIGHT-IDPAG-' . $idpag,
                 $requestedCents,
                 $totalCents,
-                $balance['paid_cents']
+                $balance['paid_cents'],
+                is_array($context['confirmed_billing'] ?? null)
+                    ? $context['confirmed_billing'] : null
             );
             // An invoice-before-payment claim must never fall back to issuing
             // a new invoice, even if other coverage rows were reconciled.

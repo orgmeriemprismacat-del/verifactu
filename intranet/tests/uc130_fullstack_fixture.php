@@ -102,7 +102,7 @@ $seed($w,'descomptes_grup',['ID'=>1,'ID_PREU'=>1,'NUM_ALUMN_MIN'=>2,'NUM_ALUMN_M
 
 $public=$temporary.'/public';
 $copy=static function(string $relative)use($repo,$public):void {
-    $from=$repo.'/intranet/'.$relative;$to=$public.'/'.$relative;
+    $from=$repo.'/intranet/'.(preg_match('~^(?:js|css)/~', $relative) === 1 ? 'public/' : '').$relative;$to=$public.'/'.$relative;
     if(is_dir($from)){
         $iterator=new RecursiveIteratorIterator(new RecursiveDirectoryIterator($from,FilesystemIterator::SKIP_DOTS));
         foreach($iterator as $file){$target=$to.'/'.substr($file->getPathname(),strlen($from)+1);if(!is_dir(dirname($target)))mkdir(dirname($target),0700,true);copy($file->getPathname(),$target);}

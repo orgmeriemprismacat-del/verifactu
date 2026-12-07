@@ -128,7 +128,8 @@ final class FiscalSubsanationAeatState
      * Anchors are checked against the persisted ledger; external evidence files
      * are not read and a local successful check is not an AEAT environment test.
      */
-    public function terminalProof(\PDO $db, array $record, array $queue, bool $forUpdate = false): array
+    public function terminalProof(\PDO $db, array $record, array $queue, bool $forUpdate = false,
+        bool $allowRejectedCancellation = false): array
     {
         $this->transaction($db, $forUpdate);
         $recordId = $this->positive($record['ID'] ?? null);
@@ -157,14 +158,20 @@ final class FiscalSubsanationAeatState
         $queue = $storedQueue;
         $status = $record['ESTAT_AEAT'] ?? null;
         $queueStatus = $queue['STATUS'] ?? null;
-        if (!in_array($record['TIPUS_REGISTRE'] ?? null, ['ALTA', 'SUBSANACIO'], true)
+        $rejectedCancellation = $allowRejectedCancellation
+            && ($record['TIPUS_REGISTRE'] ?? null) === 'ANULACIO'
+            && $status === 'REJECTED';
+        if ((!in_array($record['TIPUS_REGISTRE'] ?? null, ['ALTA', 'SUBSANACIO'], true)
+                && !$rejectedCancellation)
             || !in_array($status, ['ACCEPTED', 'ACCEPTED_WITH_ERRORS', 'REJECTED'], true)
             || $queueStatus !== ($status === 'REJECTED' ? 'DEAD_LETTER' : 'SENT')) {
             throw SifException::conflict('Subsanation requires a known, reconciled terminal AEAT delivery');
         }
         $attempts = $this->positive($queue['ATTEMPTS'] ?? null);
         $payload = $this->json($queue['PAYLOAD_JSON'] ?? null, 'queue payload');
-        if (!is_array($payload['aeat'] ?? null) || ($payload['aeat']['type'] ?? null) !== 'RegistroAlta'
+        $expectedType = $rejectedCancellation ? 'RegistroAnulacion' : 'RegistroAlta';
+        if (!is_array($payload['aeat'] ?? null)
+            || ($payload['aeat']['type'] ?? null) !== $expectedType
             || ($payload['uuid_factura'] ?? null) !== ($record['UUID_FACTURA'] ?? null)) {
             throw SifException::conflict('Subsanation terminal has no immutable alta payload');
         }

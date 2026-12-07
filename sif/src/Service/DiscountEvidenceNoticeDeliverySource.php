@@ -17,7 +17,7 @@ final class DiscountEvidenceNoticeDeliverySource
             if(!in_array($q->errorCode(),['00000','02000'],true))throw SifException::unavailable('Documentary notice lookup unavailable.');
         }catch(\PDOException){throw SifException::unavailable('Documentary notice lookup unavailable.');}
         if(is_array($notice)&&($notice['UUID_NOTIFICATION']??null)!==$uuid)throw SifException::conflict('Documentary notice identity changed.');
-        if(is_array($notice)&&($notice['TEMPLATE_CODE']??null)==='COURSE_PRICE_UPDATED_ALUMNE'){
+        if(is_array($notice)&&in_array($notice['TEMPLATE_CODE']??null,['COURSE_PRICE_UPDATED_ALUMNE','COURSE_PRICE_UPDATED_SECRETARIA'],true)){
             return (new SensitiveDiscountNoticeDeliverySource())->load($sif,$web,$notice);
         }
         if(!is_array($notice)||!in_array($notice['STATUS']??null,['PENDING','SENDING'],true)
@@ -60,6 +60,6 @@ final class DiscountEvidenceNoticeDeliverySource
         }
         $email=strtolower(trim((string)$enrollments[0]['CORREU']));
         if(!hash_equals($plan['recipient_hash'],hash('sha256',$email)))throw SifException::conflict('UC116 notice recipient changed.');
-        return ['email'=>$email,'notification'=>$notice,'plan'=>$plan];
+        return ['email'=>$email,'notification'=>$notice,'plan'=>$plan,'review_result'=>['decision'=>$s['DECISION_STATUS'],'reason'=>$s['DECISION_STATUS']==='REJECTED'?'NOT_CONFIRMED':null,'discount_type'=>(int)$projections[0]['ORIGINAL_TYPE'],'projection_status'=>$s['WORK_STATUS']]];
     }
 }

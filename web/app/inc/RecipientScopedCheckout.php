@@ -14,7 +14,7 @@ final class RecipientScopedCheckout
     {
         return getenv('SIF_UC088_RECIPIENT_PAYMENTS_ENABLED') === '1'
             && in_array(strtolower(trim((string) getenv('SIF_ENV'))),
-                ['dev', 'development', 'test', 'testing'], true);
+                ['dev', 'development', 'test', 'testing', 'preproduction'], true);
     }
 
     public static function token(string $sourceType, string $token, int $idpag): array
@@ -73,12 +73,52 @@ final class RecipientScopedCheckout
                 'pending_amount' => $line['pending_amount'], 'recipient_key' => $recipient,
             ];
         }
+        // A fiscal proposal is only a prefill from the SIF's HMAC-authenticated
+        // enrollment scope, never an authorised invoice identity. Exact payment
+        // selection, receiver binding and fiscal validation still happen later.
+        $purchaseTitle = $input['purchase_title'] ?? '';
+        if (!is_string($purchaseTitle) || strlen($purchaseTitle) > 1000
+            || preg_match('//u', $purchaseTitle) !== 1
+            || ($sourceType === 'GRUP' && $purchaseTitle !== '')) {
+            throw new RuntimeException('RECIPIENT_CHECKOUT_TITLE_INVALID', 502);
+        }
+        $proposals = $input['billing_proposals'] ?? [];
+        if (!is_array($proposals) || !array_is_list($proposals) || count($proposals) > 500) {
+            throw new RuntimeException('RECIPIENT_CHECKOUT_FISCAL_PROPOSALS_INVALID', 502);
+        }
+        $billingProposals = []; $seenChoices = [];
+        foreach ($proposals as $proposal) {
+            if (!is_array($proposal) || !is_string($proposal['choice'] ?? null)
+                || !is_string($proposal['label'] ?? null) || !is_array($proposal['billing'] ?? null)) {
+                throw new RuntimeException('RECIPIENT_CHECKOUT_FISCAL_PROPOSALS_INVALID', 502);
+            }
+            $choice = $proposal['choice'];
+            if (($sourceType === 'GRUP' && $choice !== 'responsible')
+                || ($sourceType === 'PACK' && (!preg_match('/^inscription:([1-9][0-9]*)$/D', $choice, $m)
+                    || !isset($ids[(int) $m[1]])))
+                || isset($seenChoices[$choice]) || strlen($proposal['label']) > 400
+                || preg_match('//u', $proposal['label']) !== 1) {
+                throw new RuntimeException('RECIPIENT_CHECKOUT_FISCAL_PROPOSALS_INVALID', 502);
+            }
+            $seenChoices[$choice] = true;
+            $fiscalFields = ['name','nif','address','cp','city','province','country','email','id_type','id_country'];
+            $draft = [];
+            foreach ($fiscalFields as $field) {
+                $value = $proposal['billing'][$field] ?? null;
+                if (!is_string($value) || strlen($value) > 500 || preg_match('//u', $value) !== 1) {
+                    throw new RuntimeException('RECIPIENT_CHECKOUT_FISCAL_PROPOSALS_INVALID', 502);
+                }
+                $draft[$field] = $value;
+            }
+            $billingProposals[] = ['choice' => $choice, 'label' => $proposal['label'], 'billing' => $draft];
+        }
         usort($lines, static fn(array $a, array $b): int => $a['id_insc'] <=> $b['id_insc']);
         return [
             'uuid_operation' => $input['uuid_operation'], 'source_type' => $sourceType,
             'idpag' => $idpag, 'scope_sha256' => $input['scope_sha256'],
             'total_amount' => self::money($total), 'paid_before' => self::money($total - $pending),
             'pending_before' => self::money($pending), 'lines' => $lines,
+            'purchase_title' => $purchaseTitle, 'billing_proposals' => $billingProposals,
         ];
     }
 

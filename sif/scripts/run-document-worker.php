@@ -19,6 +19,7 @@ if (PHP_SAPI !== 'cli') {
     exit(1);
 }
 
+$stage = 'CONFIG';
 try {
     $config = require dirname(__DIR__) . '/config/sif.php';
     $documents = $config['documents'] ?? [];
@@ -30,13 +31,16 @@ try {
     }
 
     // Enforce private custody before opening SQL, claiming a job or rendering.
+    $stage = 'PRIVATE_STORAGE';
     $storage = new PrivateDocumentWriter(
         $root,
         (int) ($documents['max_bytes'] ?? 20971520),
         publicRoot: dirname(__DIR__) . '/public'
     );
 
+    $stage = 'SIF_DATABASE';
     $db = ConnectionFactory::make($config);
+    $stage = 'RENDERER_SETUP';
     $renderer = new VerifactuFiscalPdfRenderer(
         PdfEngineFactory::fromConfig($documents),
         QrCodePngEncoderFactory::fromConfig($documents),
@@ -49,6 +53,7 @@ try {
         (int) ($documents['qr_size_mm'] ?? 35)
     );
 
+    $stage = 'PROCESSOR_SETUP';
     $processor = new FiscalDocumentJobProcessor(
         $db,
         new TransactionRunner($db),
@@ -59,6 +64,7 @@ try {
         documentTypeFilter: 'PDF'
     );
 
+    $stage = 'DOCUMENT_QUEUE';
     $result = $processor->processNext();
     echo json_encode(
         $result ?? ['ok' => true, 'status' => 'IDLE'],
@@ -67,6 +73,17 @@ try {
 
     exit(($result === null || ($result['ok'] ?? false)) ? 0 : 1);
 } catch (Throwable $error) {
-    fwrite(STDERR, "Document worker failed: " . $error->getMessage() . "\n");
+    // Do not expose private document paths, SQL errors, invoice content or
+    // renderer exceptions in cron output. Only phase-level diagnostics.
+    $safeStage = in_array($stage, [
+        'CONFIG','PRIVATE_STORAGE','SIF_DATABASE',
+        'RENDERER_SETUP','PROCESSOR_SETUP','DOCUMENT_QUEUE',
+    ], true) ? $stage : 'UNKNOWN';
+    echo json_encode([
+        'ok' => false, 'status' => 'BLOCKED_OR_FAILED',
+        'stage' => $safeStage,
+        'reason' => 'DOCUMENT_' . $safeStage . '_FAILED',
+    ], JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR), PHP_EOL;
+    fwrite(STDERR, "Document worker blocked or failed; see private report.\n");
     exit(1);
 }

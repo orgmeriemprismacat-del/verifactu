@@ -52,7 +52,7 @@ async function fixture(options = {}) {
         return elements.get(id);
     };
     el('incident-app').dataset = {csrf: 'synthetic-csrf', canManage: options.readOnly ? '0' : '1',
-        intranetBase: 'https://intranet-pre.prisma.cat/intranet-dev'};
+        intranetBase: 'https://intranet-dev.prisma.cat'};
     const calls = [];
     let mutationCompleted = false;
     let releaseHeldMutation = null;
@@ -282,8 +282,8 @@ test('missing secure random generator is visible before sending', async () => {
 });
 test('repair links retain the configured intranet environment', async () => {
     const f = await fixture();
-    assert.match(f.el('repair-links').innerHTML, /https:\/\/intranet-pre\.prisma\.cat\/intranet-dev\/alumnes-factura\.php/);
-    assert.match(f.el('repair-links').innerHTML, /https:\/\/intranet-pre\.prisma\.cat\/intranet-dev\/sif-registres-aeat\.php/);
+    assert.match(f.el('repair-links').innerHTML, /https:\/\/intranet-dev\.prisma\.cat\/alumnes-factura\.php/);
+    assert.match(f.el('repair-links').innerHTML, /https:\/\/intranet-dev\.prisma\.cat\/sif-registres-aeat\.php/);
     assert.doesNotMatch(f.el('repair-links').innerHTML, /https:\/\/intranet\.prisma\.cat/);
 });
 

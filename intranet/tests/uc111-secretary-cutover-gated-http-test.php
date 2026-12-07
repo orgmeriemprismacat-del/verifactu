@@ -6,7 +6,7 @@ declare(strict_types=1);
  * Never perform an enabled POST: we test the default-off 503 and pre-bootstrap
  * method guard only. No secret is required.
  */
-$target = dirname(__DIR__) . '/ajax/alumnes/sendMsgValidatProfessorNovell.php';
+$target = dirname(__DIR__) . '/app/ajax/alumnes/sendMsgValidatProfessorNovell.php';
 $source = file_get_contents($target);
 if (!is_string($source)) throw new RuntimeException('Missing canonical handler source');
 
@@ -65,12 +65,14 @@ try {
 // authenticated objects must be used; no serialized session values as objects.
 $checks = [
     'double-gated preflight' => str_contains($source, 'NoviceSecretaryRuntimeGate::fromEnvironment()'),
-    'no unconditional front 503' => strpos($source, 'NoviceSecretaryRuntimeGate::fromEnvironment()')
-        < strpos($source, 'http_response_code(503);'),
+    'private runtime loaded before feature gate' => strpos($source, 'IntranetRuntimeEnvironment::load()')
+        < strpos($source, 'NoviceSecretaryRuntimeGate::fromEnvironment()'),
+    'feature gate before session bootstrap' => strpos($source, 'NoviceSecretaryRuntimeGate::fromEnvironment()')
+        < strpos($source, "require \$root . '/app/inc/comprovarSessio.php'"),
     'method checked before session bootstrap' => strpos($source, 'METHOD_NOT_ALLOWED')
-        < strpos($source, 'LegacyInvoiceReadContext::open('),
-    'authenticated user object' => str_contains($source, '$secretaryUser->tePermisVisualitzacio('),
-    'authenticated intranet object' => str_contains($source, '$secretaryIntranet->consultaRolsEdiicio('),
+        < strpos($source, 'IntranetDiscountSectionAccess::actor('),
+    'current apartats edit permission' => str_contains($source, "'WRITE'"),
+    'no obsolete intranet session object' => !str_contains($source, 'LegacyInvoiceReadContext::open('),
     'no serialized session objects' => !str_contains($source, "\$_SESSION['usuari']->")
         && !str_contains($source, "\$_SESSION['intranet']->"),
     'utf8mb4 before legacy writer' => strpos($source, "set_charset('utf8mb4')")
@@ -83,3 +85,4 @@ foreach ($checks as $name => $ok) {
     ++$pass;
 }
 echo "UC111 secretary gated HTTP preflight: {$pass} PASS / 0 FAIL; no DB/HMAC/SMTP.\n";
+

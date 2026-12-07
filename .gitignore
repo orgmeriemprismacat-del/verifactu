@@ -22,7 +22,6 @@ runtime-secrets.ini
 *.key
 *.crt
 *.cer
-private/
 certificates/
 secrets/
 
@@ -36,7 +35,6 @@ parametres-connexio*.php
 parametres_connexio.php
 codi-drive/**/parametres-connexio*.php
 codi-drive/**/parametres_connexio.php
-
 
 # Artefactes temporals generats durant les revisions locals.
 .codex-temp/
@@ -54,3 +52,6 @@ playwright/.cache/
 **/service-account*.json
 **/service_account*.json
 **/oauth*secret*.json
+
+# Fotografies personals d'INTRANET: només emmagatzematge privat FTP.
+intranet/private/assets/img/profiles/

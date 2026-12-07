@@ -55,12 +55,12 @@ write('inventory/connections.json', {
     payBusinessData:{database:'web_dev',configuration:'PHP process WEB_DB_* plus SIF_LEGACY_DB_* for SIF adapters'},
     intranetBridge:{database:'intra_dev',configuration:'SIF_LEGACY_INTRANET_DB_*; verify if enabled'},
     external:{smtp:'MailSMTP smtp.gmail.com: TLS; MailSMTPComvive/MailSMTPFile prisma.cat: TLS; credentials supplied by callers, not a universal SMTP env loader',redsys:'sandbox and keys pending physical verification',aeat:'TEST transport, private certificate and evidence paths pending physical verification',carnetJove:'disabled by default; HTTPS/SOAP configuration required'},
-    runtimeLoader:'SIF_* only; WEB_* and REDSYS_* in INI are ignored'
+    runtimeLoader:'SIF_*; allowlisted REDSYS_MERCHANT_CODE/KEY, REDSYS_TERMINAL and REDSYS_GATEWAY_URL; GROUPED_PAYMENT_*, WEB_* excluding WEB_DB_*/internal loader marker, PRISMA_CAMPUS_*, UCnnn_*; PATH/PHP_* ignored'
 });
 fs.copyFileSync(path.join(root,'sif/config/web-pay-dependency-inventory.json'),path.join(output,'inventory/dependencies.json'));
 const runbook = path.join(root,'documentacio/07-operacio-i-desplegaments/PAQUET-FTP-WEB-PAY-2026-10-12.md');
 fs.copyFileSync(runbook,path.join(output,'INSTAL-LACIO-FTP.md'));
-write('configuration/web-process.environment.example.txt', 'SIF_ENV=development\nWEB_DB_HOST=<mysql-host>\nWEB_DB_PORT=3306\nWEB_DB_NAME=web_dev\nWEB_DB_USER=<web-dev-runtime-user>\nWEB_DB_PASSWORD=<secret>\n\nApply these variables to BOTH WEB and PAY PHP processes via hosting configuration.\nDo not upload this file to a DocumentRoot. The SIF INI loader does not import WEB_*.\n');
+write('configuration/web-process.environment.example.txt', 'SIF_ENV=development\nWEB_DB_HOST=<mysql-host>\nWEB_DB_PORT=3306\nWEB_DB_NAME=web_dev\nWEB_DB_USER=<web-dev-runtime-user>\nWEB_DB_PASSWORD=<secret>\n\nApply these variables to BOTH WEB and PAY PHP processes via hosting configuration.\nDo not upload this file to a DocumentRoot. PAY's SIF loader imports only project-allowlisted WEB_* non-DB values from its private INI; WEB_DB_* remains process configuration.\n');
 write('inventory/physical-validation.json',{status:'PENDING_HOSTING_VERIFICATION',checks:['DocumentRoot WEB and PAY','PHP handler/environment variables/extensions','MySQL DATABASE() CURRENT_USER() and grants for each connector','SIF migration ledger names and SHA256','WEB actual schema and synthetic fixtures','private directories inaccessible over HTTP','SMTP sandbox recipients','Redsys sandbox callback/return','PDF QR custody and workers','AEAT TEST'],readyToActivate:false});
 // Require the full WEB route boundary as part of each FTP bundle (NO-GO).
 const webStage = JSON.parse(execFileSync(process.execPath,

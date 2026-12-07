@@ -3,7 +3,7 @@
 declare(strict_types=1);
 
 /** SQL/transaction double for the real UC020b factory and services; no service classes replaced. */
-final class Uc020bProjectionFlowPdo extends PDO
+class Uc020bProjectionFlowPdo extends PDO
 {
     public const CASE_ID='22222222-2222-4222-8222-222222222222';
     public const OP='11111111-1111-4111-8111-111111111111';
@@ -62,6 +62,10 @@ final class Uc020bProjectionFlowPdo extends PDO
         ];
     }
     public function inTransaction():bool{return $this->active;}
+    public function getAttribute(int $attribute):mixed{
+        if($attribute===PDO::ATTR_ERRMODE)return PDO::ERRMODE_EXCEPTION;
+        throw new LogicException('Unmodeled PDO attribute');
+    }
     public function beginTransaction():bool{
         if($this->active)throw new LogicException('Nested transaction');
         $this->backup=$this->data;$this->active=true;return true;
@@ -102,9 +106,10 @@ final class Uc020bProjectionFlowStatement extends PDOStatement
         if(str_contains($s,'FROM enrollment_payment_flow_lock')){
             $this->rows=[['SOURCE_ID'=>$p[1]]];
         }elseif(str_contains($s,'SELECT CURRENT_TIMESTAMP AS quote_at')){$this->rows=[['quote_at'=>$d['catalogue']['clock']]];
-        }elseif(str_contains($s,'FROM curs WHERE')){$this->rows=$d['catalogue']['courses'];
+        }elseif(str_contains($s,'FROM curs WHERE')||str_contains($s,'FROM curs c WHERE')){$this->rows=$d['catalogue']['courses'];
         }elseif(str_contains($s,'FROM preu WHERE')){$this->rows=$d['catalogue']['base'];
         }elseif(str_contains($s,'FROM descomptes WHERE')){$this->rows=$d['catalogue'][($p[1]??null)===1?'ap':'documentary'];
+        }elseif(str_contains($s,'FROM params WHERE')){$this->rows=($p[0]??null)==='keyEncriptar' ? [['VALOR'=>'synthetic-only-mail-invitation-key']] : ($d['mail_alerts']??[]);
         }elseif(str_contains($s,'FROM fact_rels WHERE')){$this->rows=$d['invoice_origins']??[];
         }elseif(str_contains($s,'FROM information_schema.COLUMNS')){
             $this->rows=$d['academic_columns']??[];
@@ -135,9 +140,16 @@ final class Uc020bProjectionFlowStatement extends PDOStatement
                 $this->rows=[$d['projection']];
             }
         }elseif(str_contains($s,'FROM discount_evidence ')){
-            if(in_array($p[0]??null,[Uc020bProjectionFlowPdo::CASE_ID,Uc020bProjectionFlowPdo::EVIDENCE],true))$this->rows=[$d['evidence']];
+            if(in_array($p[0]??null,[Uc020bProjectionFlowPdo::CASE_ID,Uc020bProjectionFlowPdo::EVIDENCE],true)&&is_array($d['evidence']))$this->rows=[$d['evidence']];
+        }elseif(str_contains($s,'JOIN recent_titulat ')){
+            $this->rows=$d['novice_join']??[];
+        }elseif(str_contains($s,'FROM recent_titulat ')){
+            $this->rows=$d['novice']??[];
+        }elseif(str_contains($s,'FROM novice_secretary_decision_journal ')){
+            $this->rows=$d['novice_journal']??[];
         }elseif(str_contains($s,'FROM inscripcions ')){
             if(str_contains($s,'WHERE DNI'))$this->rows=$d['catalogue']['history'];
+            elseif(str_contains($s,'WHERE IDPAG=?'))$this->rows=$d['payer_rows']??[['ID'=>$d['web']['ID']]];
             elseif(($p[0]??null)===712)$this->rows=[$d['web']];
         }elseif(str_contains($s,'FROM uc020b_pending_enrollment_request ')){$this->rows=[$d['pending']];
         }elseif(str_contains($s,'FROM uc020b_web_projection_receipt ')){

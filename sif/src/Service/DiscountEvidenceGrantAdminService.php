@@ -25,13 +25,22 @@ final class DiscountEvidenceGrantAdminService
                 .'FROM discount_validation v JOIN commercial_operation o ON o.UUID_OPERATION=v.UUID_OPERATION '
                 .'WHERE v.UUID_VALIDATION=? FOR UPDATE');
             $s->execute([$validation]);$rows=$s->fetchAll(\PDO::FETCH_ASSOC);
-            if(count($rows)!==1
+            // The same grant owner may authorize ONLY reading a novice
+            // qualification. No documentary decision/purge/price capability
+            // is inherited by the novice review or by the section's WRITE ACL.
+            $novice=count($rows)===1 && ($rows[0]['DISCOUNT_TYPE']??null)==='NOVICE_TEACHER';
+            if($novice && ($action!=='READ_EVIDENCE' || ($rows[0]['SOURCE_TYPE']??null)!=='CURS'
+                || !ctype_digit((string)($rows[0]['SOURCE_ID']??''))
+                || !in_array($rows[0]['STATUS']??null,['PENDING','VALIDATED','REJECTED'],true))) {
+                throw SifException::conflict('Novice grants authorize private qualification reading only.');
+            }
+            if(!$novice && (count($rows)!==1
                 ||($revoke ? !in_array((string)$rows[0]['STATUS'],['PENDING','APPROVED','REJECTED'],true) : ($action==='PURGE_EVIDENCE'||$priceAction
-                    ? !in_array((string)$rows[0]['STATUS'],['APPROVED','REJECTED'],true)
+                    ? !in_array((string)$rows[0]['STATUS'],$priceAction?['PENDING','APPROVED','REJECTED']:['APPROVED','REJECTED'],true)
                     : (string)$rows[0]['STATUS']!=='PENDING'))
                 ||!in_array((string)$rows[0]['DISCOUNT_TYPE'],['5','6','7','8'],true)
                 ||!in_array($rows[0]['SOURCE_TYPE'],['UC116_DOC','INSCRIPCIO'],true)
-                ||!ctype_digit((string)$rows[0]['SOURCE_ID']))
+                ||!ctype_digit((string)$rows[0]['SOURCE_ID'])))
                 throw SifException::conflict('UC116 grant requires an unresolved documentary source.');
             if($rows[0]['SOURCE_TYPE']==='INSCRIPCIO'){
                 $rule=json_decode((string)($rows[0]['RULE_SNAPSHOT_JSON']??''),true);
@@ -45,7 +54,7 @@ final class DiscountEvidenceGrantAdminService
             // Revocation never depends on retaining the document. A price
             // action may also recover after mandatory erasure: its services
             // independently verify REVIEW and the completed erasure journal.
-            if(!$revoke && !$priceAction){
+            if(!$revoke && !$priceAction && $action!=='DECIDE_DISCOUNT'){
                 $s=$db->prepare("SELECT UUID_EVIDENCE FROM discount_evidence WHERE UUID_VALIDATION=? "
                     ."AND STORAGE_STATUS='READY' AND DELETED_AT IS NULL LIMIT 2 FOR UPDATE");
                 $s->execute([$validation]);$evidence=$s->fetchAll(\PDO::FETCH_ASSOC);
@@ -75,8 +84,11 @@ final class DiscountEvidenceGrantAdminService
             }
             if($apply){
                 $expires=gmdate('Y-m-d H:i:s',time()+$hours*3600);
+                // CREATED_AT must match the UTC time basis of EXPIRES_AT and the
+                // UTC_TIMESTAMP() used to authorize every per-case action.
                 $s=$db->prepare('INSERT INTO discount_evidence_access_grant '
-                    .'(UUID_VALIDATION,ACTOR_ID,ACTION_CODE,GRANTED_BY,EXPIRES_AT) VALUES (?,?,?,?,?)');
+                    .'(UUID_VALIDATION,ACTOR_ID,ACTION_CODE,GRANTED_BY,EXPIRES_AT,CREATED_AT) '
+                    .'VALUES (?,?,?,?,?,UTC_TIMESTAMP())');
                 $s->execute([$validation,$actor,$action,$admin,$expires]);
             }
             $db->commit();return ['allowed'=>true,'already_granted'=>false,'applied'=>$apply,'revoked'=>false];

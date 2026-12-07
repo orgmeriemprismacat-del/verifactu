@@ -16,7 +16,26 @@ final class CourseBillingConfirmation
     private const TTL = 1800;
     private const SESSION_KEY = 'uc014_billing_confirmation_v1';
 
-    public static function begin(array $approved, string $checkoutToken, array $payer): string
+    /**
+     * A no-referrer policy makes browsers send Origin: null on ordinary HTML
+     * form POST navigations. Accept that privacy case ONLY with browser Fetch
+     * Metadata proving the same PAY origin and a document navigation.
+     * The caller still checks the expected PAY host, cutover flags, POST method
+     * and the signed checkout token before any fiscal action.
+     */
+    public static function isPrivacyNullOriginSameOriginNavigation(
+        string $origin,
+        string $fetchSite,
+        string $fetchMode,
+        string $fetchDest
+    ): bool {
+        return $origin === 'null'
+            && $fetchSite === 'same-origin'
+            && $fetchMode === 'navigate'
+            && $fetchDest === 'document';
+    }
+
+    public static function begin(array $approved, string $checkoutToken, array $payer, array $student = []): string
     {
         $identity = CourseCheckoutToken::verify($checkoutToken);
         self::assertIdentity($approved, $identity);
@@ -30,10 +49,164 @@ final class CourseBillingConfirmation
             'key' => $sessionKey,
             'csrf' => $csrf,
             'payer' => $canonicalPayer,
+            'student' => [
+                'name' => trim((string) ($student['name'] ?? '')),
+                'document' => trim((string) ($student['document'] ?? '')),
+                'email' => trim((string) ($student['email'] ?? '')),
+            ],
             'expires_at' => min($identity['expires_at'], time() + self::TTL),
         ];
         session_write_close();
         return $csrf;
+    }
+
+    /**
+     * Phase 1 -> 2 (UC-014): review is an ephemeral, server-held draft, NOT
+     * a billing confirmation, bank order, fiscal invoice or payment intent.
+     * The CSRF, checkout scope and validity are authenticated before reading
+     * fiscal data. An invalid correction revokes any previous review/nonce.
+     * @return array{billing:array,payer:array,student:array,review_nonce:string,csrf:string}
+     */
+    public static function review(
+        array $approved, string $checkoutToken, string $csrf, array $billing,
+        bool $actionValid = true,
+        ?callable $authoritativeBillingCheck = null
+    ): array {
+        $identity = CourseCheckoutToken::verify($checkoutToken);
+        self::assertIdentity($approved, $identity);
+        $sessionKey = self::key($approved, $checkoutToken);
+        self::start();
+        $entry = $_SESSION[self::SESSION_KEY] ?? null;
+        if (!is_array($entry) || !is_string($entry['key'] ?? null)
+            || !hash_equals($entry['key'], $sessionKey)
+            || !is_string($entry['csrf'] ?? null)
+            || !hash_equals($entry['csrf'], $csrf)
+            || (int) ($entry['expires_at'] ?? 0) <= time()) {
+            session_write_close();
+            throw new RuntimeException('BILLING_CONFIRMATION_STALE');
+        }
+        // Authenticated changes must invalidate all prior frozen versions.
+        unset($_SESSION[self::SESSION_KEY]['confirmed'], $_SESSION[self::SESSION_KEY]['review']);
+        try {
+            if (!$actionValid) throw new RuntimeException('BILLING_REVIEW_POST_MALFORMED');
+            $canonical = self::normalize($billing);
+            // Authenticate token/CSRF, normalize, and check SIF BEFORE
+            // issuing a review nonce. Never create a Redsys intent here.
+            if ($authoritativeBillingCheck !== null) {
+                $authoritativeBillingCheck($canonical);
+            }
+        } catch (\Throwable $error) {
+            session_write_close();
+            throw $error;
+        }
+        $nonce = bin2hex(random_bytes(32));
+        $_SESSION[self::SESSION_KEY]['review'] = [
+            'billing' => $canonical,
+            'review_nonce_hash' => hash('sha256', $nonce),
+        ];
+        session_write_close();
+        return [
+            'billing' => $canonical,
+            'payer' => $entry['payer'],
+            'student' => $entry['student'] ?? [],
+            'review_nonce' => $nonce,
+            'csrf' => $csrf,
+        ];
+    }
+
+    /**
+     * Resume editing from the authenticated review. Rotating CSRF invalidates
+     * the old review and any previous billing confirmation.
+     * @return array{billing:array,payer:array,student:array,csrf:string}
+     */
+    public static function editReviewed(
+        array $approved, string $checkoutToken, string $csrf, string $reviewNonce
+    ): array {
+        $identity = CourseCheckoutToken::verify($checkoutToken);
+        self::assertIdentity($approved, $identity);
+        $sessionKey = self::key($approved, $checkoutToken);
+        self::start();
+        $entry = $_SESSION[self::SESSION_KEY] ?? null;
+        $review = is_array($entry) ? ($entry['review'] ?? null) : null;
+        if (!is_array($entry) || !is_array($review)
+            || !is_string($entry['key'] ?? null) || !hash_equals($entry['key'], $sessionKey)
+            || !is_string($entry['csrf'] ?? null) || !hash_equals($entry['csrf'], $csrf)
+            || !preg_match('/^[a-f0-9]{64}$/D', $reviewNonce)
+            || !is_string($review['review_nonce_hash'] ?? null)
+            || !hash_equals($review['review_nonce_hash'], hash('sha256', $reviewNonce))
+            || (int) ($entry['expires_at'] ?? 0) <= time()) {
+            session_write_close();
+            throw new RuntimeException('BILLING_REVIEW_STALE');
+        }
+        $billing = $review['billing'];
+        unset($_SESSION[self::SESSION_KEY]['review'], $_SESSION[self::SESSION_KEY]['confirmed']);
+        $newCsrf = bin2hex(random_bytes(32));
+        $_SESSION[self::SESSION_KEY]['csrf'] = $newCsrf;
+        session_write_close();
+        return [
+            'billing' => $billing,
+            'payer' => $entry['payer'],
+            'student' => $entry['student'] ?? [],
+            'csrf' => $newCsrf,
+        ];
+    }
+
+    /**
+     * Final confirmation: only /efectPagAuto/ may call this after the
+     * authorised checkout/payment preflight. Never accept fiscal data again
+     * from the final POST: use only the reviewed, normalized session snapshot.
+     * @return array{nonce:string,billing:array}
+     */
+    public static function confirmReviewed(
+        array $approved, string $checkoutToken, string $csrf, string $reviewNonce
+    ): array {
+        $identity = CourseCheckoutToken::verify($checkoutToken);
+        self::assertIdentity($approved, $identity);
+        $sessionKey = self::key($approved, $checkoutToken);
+        self::start();
+        $entry = $_SESSION[self::SESSION_KEY] ?? null;
+        $review = is_array($entry) ? ($entry['review'] ?? null) : null;
+        if (!is_array($entry) || !is_array($review)
+            || !is_string($entry['key'] ?? null) || !hash_equals($entry['key'], $sessionKey)
+            || !is_string($entry['csrf'] ?? null) || !hash_equals($entry['csrf'], $csrf)
+            || !preg_match('/^[a-f0-9]{64}$/D', $reviewNonce)
+            || !is_string($review['review_nonce_hash'] ?? null)
+            || !hash_equals($review['review_nonce_hash'], hash('sha256', $reviewNonce))
+            || (int) ($entry['expires_at'] ?? 0) <= time()) {
+            session_write_close();
+            throw new RuntimeException('BILLING_REVIEW_STALE');
+        }
+        try {
+            $canonical = self::normalize($review['billing']);
+        } catch (\Throwable $error) {
+            unset($_SESSION[self::SESSION_KEY]['review'], $_SESSION[self::SESSION_KEY]['confirmed']);
+            session_write_close();
+            throw $error;
+        }
+        // The review is single-use. A second submit cannot create a new nonce.
+        unset($_SESSION[self::SESSION_KEY]['review'], $_SESSION[self::SESSION_KEY]['confirmed']);
+        $nonce = bin2hex(random_bytes(32));
+        // The email code establishes access, not a declared fiscal NIF.
+        // The actual NIF is supplied and reviewed in this fiscal form.
+        $confirmedPayer = self::payer($entry['payer']);
+        if (in_array($confirmedPayer['source'], ['PAY_ACCESS_EMAIL_VERIFIED','PAY_ACCESS_FRESH_ENROLLMENT'], true)) {
+            $document = $confirmedPayer['document'] !== ''
+                ? $confirmedPayer['document'] // Student: verified academic payer.
+                : $canonical['nif']; // Centre: declared after fiscal review.
+            $confirmedPayer = self::payer([
+                'name' => $confirmedPayer['name'],
+                'document' => $document,
+                'source' => 'PAY_CHECKOUT_DECLARED',
+            ]);
+        }
+        $_SESSION[self::SESSION_KEY]['confirmed'] = [
+            'billing' => $canonical,
+            'payer' => $confirmedPayer,
+            'nonce_hash' => hash('sha256', $nonce),
+            'confirmed_at' => gmdate('Y-m-d\TH:i:s\Z'),
+        ];
+        session_write_close();
+        return ['nonce' => $nonce, 'billing' => $canonical];
     }
 
     /**
@@ -115,6 +288,15 @@ final class CourseBillingConfirmation
     /** @return array<string,string> */
     public static function normalize(array $input): array
     {
+        // Els POST publics exigeixen reentrada; els callers interns no tenen formulari.
+        if (array_key_exists('email_confirmation', $input)) {
+            $email = $input['email'] ?? null;
+            $confirmation = $input['email_confirmation'];
+            if (!is_string($email) || !is_string($confirmation)
+                || trim($confirmation) === '' || !hash_equals(trim($email), trim($confirmation))) {
+                throw new RuntimeException('BILLING_EMAIL_CONFIRMATION_MISMATCH');
+            }
+        }
         $input = FiscalRecipientIdentification::normalize($input);
         $rules = [
             'name' => [2, 120], 'nif' => [1, 80], 'address' => [3, 180],
@@ -172,6 +354,21 @@ final class CourseBillingConfirmation
         if (!$error instanceof \RuntimeException) {
             return null;
         }
+        if ($error->getMessage() === 'BILLING_EMAIL_CONFIRMATION_MISMATCH') {
+            return 'Els dos correus de facturació han de coincidir. Escriu el de confirmació de nou abans de continuar.';
+        }
+        if ($error->getMessage() === 'COURSE_INSTALLMENT_BILLING_REVIEW_REQUIRED') {
+            return 'Aquest curs ja té una factura anterior amb dades fiscals diferents. '
+                . 'Per continuar amb una altra fracció, cal mantenir el destinatari fiscal '
+                . 'de la matrícula o sol·licitar una revisió a Secretaria. '
+                . 'Si només canvia qui paga amb targeta, no cal canviar el destinatari de la factura. '
+                . 'No s\'ha iniciat cap nou cobrament.';
+        }
+        if ($error->getMessage() === 'COURSE_BILLING_CHECK_UNAVAILABLE') {
+            return 'No podem verificar les dades fiscals amb les factures anteriors. '
+                . 'Per seguretat, no es pot continuar cap a Redsys. '
+                . 'Contacta amb suport.informatic@prisma.cat. No s\'ha iniciat cap cobrament.';
+        }
         if ($error->getMessage() === 'BILLING_IDENTIFICATION_REVIEW_REQUIRED') {
             return 'La facturació amb aquest tipus d’identificador fiscal encara no està habilitada. '
                 . 'Pots corregir les dades si el receptor fiscal és diferent de l’alumne. '
@@ -210,6 +407,16 @@ final class CourseBillingConfirmation
         }
         $name = trim($data['name']);
         $document = strtoupper(trim($data['document']));
+        $source = (string) ($data['source'] ?? 'PAY_CHECKOUT_DECLARED');
+        $verifiedEmailDraft = in_array($source, ['PAY_ACCESS_EMAIL_VERIFIED','PAY_ACCESS_FRESH_ENROLLMENT'], true);
+        if (!$verifiedEmailDraft && $source !== 'PAY_CHECKOUT_DECLARED') {
+            throw new RuntimeException('PAYMENT_PAYER_DATA_INVALID');
+        }
+        // Use a non-slash PCRE delimiter; the previous escaped slash could
+        // be interpreted as a premature delimiter (PREG_INTERNAL_ERROR).
+        $documentPattern = $verifiedEmailDraft
+            ? '~^[A-Z0-9./ -]{0,30}$~D'
+            : '~^[A-Z0-9./ -]{3,30}$~D';
         $payerCharacters = preg_match_all('/./us', $name);
         if (!is_int($payerCharacters) || $payerCharacters < 2 || $payerCharacters > 150
             || preg_match('/[^\p{Z}\p{C}]/u', $name) !== 1
@@ -221,10 +428,10 @@ final class CourseBillingConfirmation
             // A declared payer can use the same short/slash-containing
             // document accepted at academic enrollment. Preserve legacy
             // punctuation; this is not an AEAT recipient classification.
-            || !preg_match('/^[A-Z0-9.\/\- ]{3,30}$/D', $document)) {
+            || !preg_match($documentPattern, $document)) {
             throw new RuntimeException('PAYMENT_PAYER_DATA_INVALID');
         }
-        return ['name' => $name, 'document' => $document, 'source' => 'PAY_CHECKOUT_DECLARED'];
+        return ['name' => $name, 'document' => $document, 'source' => $source];
     }
 
     private static function key(array $approved, string $token): string

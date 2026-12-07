@@ -8,12 +8,12 @@
     if (!document.querySelector('link[href*="/prisma-resum.css"]')) {
         var css = document.createElement('link');
         css.rel = 'stylesheet';
-        css.href = '/css1619773569/prisma-resum.css?ver=1';
+        css.href = '/css1619773569/prisma-resum.css?ver=7';
         document.head.appendChild(css);
     }
     if (!document.querySelector('script[src*="/prisma-resum.js"]')) {
         var js = document.createElement('script');
-        js.src = '/js1619773569/prisma-resum.js?ver=1';
+        js.src = '/js1619773569/prisma-resum.js?ver=6';
         document.head.appendChild(js);
     }
 }());

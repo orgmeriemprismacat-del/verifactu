@@ -116,6 +116,10 @@ final class EvidenceVerifier
             'submission_attempt_uuid' => $requestMetadata['submission_attempt_uuid'] ?? null,
             'uuid_factura' => $requestMetadata['uuid_factura'] ?? null,
             'fiscal_order' => $requestMetadata['fiscal_order'] ?? null,
+            // Batch-only metadata; preserve original single-register verifier behavior.
+            'batch_size' => $requestMetadata['batch_size'] ?? null,
+            'batch_index' => $requestMetadata['batch_index'] ?? null,
+            'record_hash' => $requestMetadata['record_hash'] ?? null,
             'environment' => $requestMetadata['environment'] ?? null,
             'aeat_transport_mode' => $requestMetadata['aeat_transport_mode'] ?? null,
             'release_id' => $requestMetadata['release_id'] ?? null,

@@ -2,6 +2,7 @@
 declare(strict_types=1);
 namespace Prisma\Sif\Service;
 
+use Prisma\Sif\Domain\DecimalAmount;
 use Prisma\Sif\Exception\SifException;
 use Prisma\Sif\Repository\LegacyCourseSnapshotRepository;
 
@@ -26,9 +27,23 @@ final class UsocSecretaryPaymentAccessService
         $sourceRows = $sourceStmt->fetchAll(\PDO::FETCH_ASSOC);
         if (count($sourceRows) !== 1) throw SifException::conflict('USOC access source not unique');
         $source = $sourceRows[0];
+        foreach (['ID', 'IDPAG', 'ANY', 'MES', 'CURS', 'A_PAGAR', 'TIPUS_DESC', 'VALID_DESC'] as $field) {
+            if ((string) ($source[$field] ?? '') !== (string) ($context['inscription'][$field] ?? '')) {
+                throw SifException::conflict('USOC access source changed during preparation');
+            }
+        }
         $desired = (int) ($source['VALID_DESC'] ?? 0);
         $offer = $desired === 2 ? (new UsocSecretaryDenialOffer())->validate($web, $source) : null;
         $model = $offer === null ? (new UsocCheckoutModelPolicy())->resolve($context) : UsocSecretaryDenialOffer::accessModel($offer);
+        if ($offer === null && (($source['USOC_PAYMENT_MODEL'] ?? null) !== $model
+            || ($model === 'ENTITY_FINANCING' && strtoupper(trim((string) ($source['ENTITAT'] ?? ''))) !== 'USOC'))) {
+            throw SifException::conflict('USOC access model changed during preparation');
+        }
+        if ($offer === null && $model === 'ENTITY_FINANCING'
+            && DecimalAmount::cents($source['A_PAGAR']) !== DecimalAmount::cents(
+                $context['usoc_approved_terms']['student_amount'] ?? null)) {
+            throw SifException::conflict('USOC access amount differs from its approved student share');
+        }
         $journalStmt = $sif->prepare('SELECT REQUEST_ID, STATE, ID_INSC, DESIRED_VALID_DESC, ACTOR_ID '
             . 'FROM usoc_validation_decision WHERE ID_INSC = ? ORDER BY ID DESC LIMIT 1');
         $journalStmt->execute([$idInsc]);
@@ -42,11 +57,17 @@ final class UsocSecretaryPaymentAccessService
             throw SifException::conflict('Latest USOC decision does not authorize enrollment access');
         }
         $email = strtolower(trim((string) ($context['inscription']['CORREU'] ?? '')));
-        if (filter_var($email, FILTER_VALIDATE_EMAIL) === false) {
+        if (filter_var($email, FILTER_VALIDATE_EMAIL) === false || strpbrk($email, "\r\n\0") !== false) {
             throw SifException::conflict('USOC access recipient is invalid');
         }
+        $novices = $web->prepare('SELECT ID, VALIDAT FROM recent_titulat WHERE ID_INSC = ? LIMIT 2');
+        $novices->execute([$idInsc]);
+        $reviews = $novices->fetchAll(\PDO::FETCH_ASSOC);
+        if (count($reviews) > 1 || ($reviews !== [] && !in_array($reviews[0]['VALIDAT'] ?? null, [1, 2, '1', '2'], true))) {
+            throw SifException::conflict('USOC payment access waits for the other enrollment validation');
+        }
         $token = self::issueToken($idInsc, $idpag, $model, hash('sha256', $email), (string) $journal['REQUEST_ID']);
-        return ['url' => 'https://pay-dev.prisma.cat/pagament/' . $token,
+        return ['url' => (getenv('SIF_ENV') === 'preproduction' ? 'https://pay-pre.prisma.cat/pagament/' : 'https://pay-dev.prisma.cat/pagament/') . $token,
             'id_insc' => $idInsc, 'expires_in_seconds' => 86400,
             'purpose' => 'ENROLLMENT_ACCESS_ONLY', 'payment_created' => false,
             'notification_sent' => false];

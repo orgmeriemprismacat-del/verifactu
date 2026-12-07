@@ -68,6 +68,36 @@ if (undeclaredRuntime.length) {
     throw new Error('FTP manifest missing SIF runtime: ' + undeclaredRuntime.join(', '));
 }
 
+// Mandatory offline syntax gate for EVERY SIF PHP file in the FTP inventory.
+// Stop before creating/copying any transfer package. A missing PHP executable
+// is a blocked release, not a reason to skip the check.
+const sifPhpFiles = manifest.sifFiles.filter(file => file.endsWith('.php'))
+    .map(file => 'sif/' + file);
+const syntaxGate = spawnSync(process.env.PHP_BINARY || 'php', [
+    path.join(root, 'sif/tools/validate-release-php-syntax.php'),
+], {
+    cwd:root, input:JSON.stringify(sifPhpFiles), encoding:'utf8',
+    windowsHide:true, maxBuffer:1024*1024,
+});
+if (syntaxGate.error || syntaxGate.status !== 0) {
+    const stderr = (syntaxGate.stderr || '').trim();
+    // Only validator-generated fixed codes and safe repository paths escape.
+    const parts = stderr.split(' ');
+    const allowedCode = ['PAY_DEV_PHP_SYNTAX_INVALID',
+        'PAY_DEV_PHP_SOURCE_UNAVAILABLE', 'PAY_DEV_PHP_SOURCE_UNREADABLE'];
+    const safe = (stderr === 'PAY_DEV_PHP_SYNTAX_GATE_FAILED'
+        || (parts.length === 2 && allowedCode.includes(parts[0])
+            && sifPhpFiles.includes(parts[1])))
+        ? stderr : 'PAY_DEV_PHP_SYNTAX_GATE_UNAVAILABLE';
+    throw new Error('PAY-DEV bundle blocked by PHP syntax validation: ' + safe);
+}
+let syntaxReport;
+try { syntaxReport = JSON.parse(syntaxGate.stdout); }
+catch { throw new Error('PAY-DEV bundle blocked by invalid PHP syntax gate result'); }
+if (syntaxReport.ok !== true || syntaxReport.checked !== sifPhpFiles.length) {
+    throw new Error('PAY-DEV bundle blocked: incomplete PHP syntax validation');
+}
+
 const output = path.resolve(process.argv[2] || path.join(root,'.codex-temp/pay-dev-overlay'));
 // This gate describes source-literal resources only. Dynamic/CMS resources and
 // hosting readiness remain independent, even when every literal is present.
@@ -143,6 +173,10 @@ const packReturnFiles = [
     'respostaPagamentPack.php',
 ];
 const privatePackReturnDependencies = new Set(packReturnFiles);
+const privateGiftReturnDependencies = new Set([
+    'inc/PayGiftReturnContext.php', 'inc/PayGiftStatusClient.php',
+    'ajax/consultar_estat_pagament_regal.php', 'js1619773569/pay-gift-return.js',
+]);
 // GRUP status and return capabilities are PAY-session-only: never place in WEB public.
 const privateGroupReturnDependencies = new Set([
     'inc/PayGroupReturnContext.php',
@@ -184,7 +218,7 @@ for (const file of manifest.webFiles) {
     // The private PAY copy never becomes a public DocumentRoot.
     if (file !== '.htaccess') copy('web/'+file,'pay-dev/htdocs/private/checkout-release/'+file);
     if (!privatePackReturnDependencies.has(file) && !privateGroupReturnDependencies.has(file)
-        && !privateRecipientReturnDependencies.has(file)) {
+        && !privateRecipientReturnDependencies.has(file) && !privateGiftReturnDependencies.has(file)) {
         copyWebRuntime(file);
     }
 }
@@ -204,7 +238,7 @@ function copySharedWebRuntime(file, destination) {
 for (const file of manifest.webRuntimeFiles || []) {
     copySharedWebRuntime(file,'pay-dev/htdocs/private/checkout-release/'+file);
     if (!privateCourseDependencies.has(file) && !privatePackReturnDependencies.has(file)
-        && !privateGroupReturnDependencies.has(file) && !privateRecipientReturnDependencies.has(file)) {
+        && !privateGroupReturnDependencies.has(file) && !privateRecipientReturnDependencies.has(file) && !privateGiftReturnDependencies.has(file)) {
         copyWebRuntime(file);
     }
 }
@@ -240,6 +274,10 @@ for (const file of packReturnFiles) {
     if (!dependencies.includes(file)) throw new Error('Missing declared PACK return dependency: ' + file);
     if (!destinations.has(payPrefix + file)) copy('web/' + file, payPrefix + file);
 }
+for (const file of privateGiftReturnDependencies) {
+    if (!dependencies.includes(file)) throw new Error('Missing declared REGAL return dependency: ' + file);
+    if (!destinations.has(payPrefix + file)) copy('web/' + file, payPrefix + file);
+}
 for (const file of privateRecipientReturnDependencies) {
     if ((manifest.webFiles.includes(file) || (manifest.webRuntimeFiles || []).includes(file))
         && !destinations.has(payPrefix + file)) {
@@ -248,10 +286,11 @@ for (const file of privateRecipientReturnDependencies) {
 }
 // Defense in depth for both WEB layouts, even after future manifest changes.
 for (const file of new Set([...privatePackReturnDependencies,
-    ...privateGroupReturnDependencies, ...privateRecipientReturnDependencies,
+    ...privateGroupReturnDependencies, ...privateRecipientReturnDependencies, ...privateGiftReturnDependencies,
     ...courseReturnFiles])) {
     if (destinations.has('web-dev/htdocs/' + file)
         || destinations.has('web-dev/htdocs/public/' + file)
+        || destinations.has('web-dev/htdocs/app/' + file)
         || destinations.has('pay-dev/htdocs/public/' + file)) {
         throw new Error('PAY return was copied outside private checkout: ' + file);
     }

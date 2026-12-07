@@ -29,6 +29,8 @@ class Curs {
    protected $dispositiu; /**< string Mobil si el dispositiu és mobil, altrament ordindador */
    protected $estat; /**< string Si el curs (info) està actiu o no */
    protected $edicions; /**< Array Les edicions del curs */
+   protected bool $giftCatalog = false;
+   protected bool $giftHasEligibleEdition = false;
    protected $edicionsReconegudes; /**< Numero Les edicions del curs disponibles amb reconeixement */
 
    /*********************************** FUNCIONS CONSTRUCTORS ***********************************/
@@ -41,7 +43,8 @@ class Curs {
       $codi, els perfils que té la pròxima edició oberta de la taula PERFILS i les ids del video
       i de les imatges de la taula INFORMACIO corresponent al codi_curs $codi i ESTAT = 1
    */
-   public function __construct($codi, $dispositiu) {
+   public function __construct($codi, $dispositiu, bool $giftCatalog = false) {
+      $this->giftCatalog = $giftCatalog;
       require_once PrismaWebLayout::path('Text.php');
       $this->codi = new Text($codi);
       $this->dispositiu = $dispositiu;
@@ -102,6 +105,17 @@ class Curs {
          else
             $this->img_perfil = null;
 
+         if ($this->giftCatalog) {
+            require_once PrismaWebLayout::path('inc/GiftCourseCatalog.php');
+            $presentation = GiftCourseCatalog::presentation($connexio, (string) $codi);
+            $this->giftHasEligibleEdition = $presentation !== null;
+            // Keep historical metadata renderable without claiming availability.
+            $presentation = $presentation ?? GiftCourseCatalog::presentation($connexio, (string) $codi, true);
+            $this->estat = $this->giftHasEligibleEdition ? 1 : 0;
+            if ($presentation !== null) {
+               [$hores, $cursEscolar, $gtaf, $idPreu, $cdd] = $presentation;
+            }
+         } else {
          $dates = "";
          /* Busco els dies que poden estar obert els cursos després de la data d'inscripció */
          $cnsParams="SELECT VALOR FROM params WHERE TIPUS LIKE ? AND
@@ -118,11 +132,15 @@ class Curs {
             $valors = explode('|',$valor);
             if (count($valors) == 2) {
                if ( $dates != '' ) $dates .= " OR ";
-               $dates .= "(DATAI + ".$valors[1]." > CURRENT_DATE AND c.HORES=".$valors[0].")";
+               $dates .= "(DATE_ADD(DATAI, INTERVAL ".$valors[1]." DAY) > CURRENT_DATE AND c.HORES=".$valors[0].")";
             }
          }
          $connexio->closeStmt();
          if ( $dates != '' ) $dates = "(".$dates.")";
+         // No active days-inscriu-cursos rule must NOT produce SQL "AND ()".
+         // An always-false predicate uses the pre-existing fallback for the
+         // next eligible academic edition, without bypassing payment checks.
+         else $dates = '0=1';
 
          /* Es busca les hores i el id_preu de la pròxima edició oberta del curs */
          $consultaHoresPreu = "SELECT HORES, CURS_ESCOLAR, GTAF, ID_PREU, CDD FROM curs
@@ -175,7 +193,7 @@ class Curs {
              // echo "diesOB:".$diesObets;
 
              $consultaHoresPreu = "SELECT HORES, CURS_ESCOLAR, GTAF, ID_PREU, CDD FROM curs WHERE
-                DATAI+?>CURRENT_DATE AND CURS LIKE ? AND ESTAT != '0' AND PUBLIC=1
+                DATE_ADD(DATAI, INTERVAL ? DAY)>CURRENT_DATE AND CURS LIKE ? AND ESTAT != '0' AND PUBLIC=1
                 AND (CURS NOT LIKE '%JOR%') AND (CURS NOT LIKE '%0%')
                 ORDER BY ANY, MES LIMIT 1";
              $stmtHoresPreu=$connexio->prepare($consultaHoresPreu);
@@ -192,7 +210,9 @@ class Curs {
              $connexio->closeStmt();
         }
 
-        if ( $this->estat==1) {
+         }
+
+         if ($this->estat==1 || ($this->giftCatalog && isset($presentation))) {
             require_once PrismaWebLayout::path('Numero.php');
             if ($hores!=null and $hores!='')
                $this->hores = new Numero($hores);
@@ -332,7 +352,7 @@ class Curs {
          }
          else {
             $this->estat=0;
-            $connexio->closeStmt();
+            // The fallback statement was already closed above; do not close it twice.
          }
       }
       else {
@@ -2076,7 +2096,67 @@ class Curs {
    * @brief Comprova si el curs és només per l'estiu
    * @return Retirna si el curs és només per l'estiu
    */
+   private function giftOnlySummer() {
+      require_once PrismaWebLayout::path('ConnexioBBDD_PreparedStatment.php');
+      require_once PrismaWebLayout::path('inc/GiftCourseCatalog.php');
+      $db = new ConnexioBBDDSTMT();
+      $db->connectarBD();
+      $code = $this->obtenirCodi()->obtenirText();
+      $year = (int) date('Y');
+      $month = (int) date('n');
+      $schoolYear = $month < 8 ? ($year - 1)."/".$year : $year."/".($year + 1);
+      $nextYear = $year."/".($year + 1);
+      try {
+         $stmt = $db->prepare("SELECT MES FROM curs WHERE PUBLIC=1 AND CURS=? AND ANY=? ORDER BY MES LIMIT 1");
+         try {
+            $stmt->bind_param("si", $code, $year);
+            $stmt->execute();
+            $stmt->bind_result($firstMonth);
+            $hasFirst = $stmt->fetch();
+         } finally {
+            $db->closeStmt();
+         }
+         if (!$hasFirst || !in_array((int) $firstMonth, [7, 8], true)) {
+            return 0;
+         }
+         if (!GiftCourseCatalog::hasEdition($db, $code, (string) $year, (string) $firstMonth)) {
+            $stmt = $db->prepare("SELECT MES FROM curs WHERE CURS=? AND CURS_ESCOLAR=? ORDER BY DATAI LIMIT 1");
+            try {
+               $stmt->bind_param("ss", $code, $schoolYear);
+               $stmt->execute();
+               $stmt->bind_result($nextMonth);
+               if ($stmt->fetch() && !in_array((int) $nextMonth, [7, 8], true)) {
+                  return 0;
+               }
+            } finally {
+               $db->closeStmt();
+            }
+         }
+         if ($month >= 7) {
+            $stmt = $db->prepare("SELECT 1 FROM curs WHERE CURS=? AND CURS_ESCOLAR=?
+               AND MES NOT IN ('06','07','08') LIMIT 1");
+            try {
+               $stmt->bind_param("ss", $code, $nextYear);
+               $stmt->execute();
+               $stmt->bind_result($found);
+               if ($stmt->fetch()) {
+                  return 0;
+               }
+            } finally {
+               $db->closeStmt();
+            }
+         }
+         return 1;
+      } finally {
+         $db->desconectarBD();
+      }
+   }
+
+
    public function __esCursPerNomesEstiu() {
+      if ($this->giftCatalog) {
+         return $this->giftHasEligibleEdition ? $this->giftOnlySummer() : 0;
+      }
       $nomestiu = 0;
 
       require_once PrismaWebLayout::path('ConnexioBBDD_PreparedStatment.php');
@@ -2165,7 +2245,7 @@ class Curs {
          $cnsEdOberta = "SELECT MES, ANY FROM curs AS c INNER JOIN aula AS a ON c.ID_AULA=a.ID_AULA
          INNER JOIN rel_cuho AS r ON r.ID_CUHO=a.ID_CUHO INNER JOIN honoraris AS h
          ON r.ID_HONO=h.ID WHERE PUBLIC=1 AND c.CURS!='PROVA' AND c.CURS NOT
-         LIKE '%0%' AND c.ESTAT!='0' AND r.ACTIU=1 AND (DATEDIFF(DATAI + ?,CURRENT_DATE)>0)
+         LIKE '%0%' AND c.ESTAT!='0' AND r.ACTIU=1 AND (DATEDIFF(DATE_ADD(DATAI, INTERVAL ? DAY),CURRENT_DATE)>0)
          AND c.CURS NOT LIKE '%JOR%' AND (a.ID_CUHO=17 OR a.ID_CUHO=13 OR
          (a.ID_CUHO!=17 AND h.DNI_TUTOR='GENERIC') OR (a.ID_CUHO!=17 AND
          h.DNI_TUTOR!='GENERIC' AND AULA='A' AND perfil='tutor' AND ORDRE_TUTOR=1))
@@ -2390,6 +2470,18 @@ class Curs {
       $connexio = new ConnexioBBDDSTMT();
       $connexio->connectarBD();
 
+      if ($this->giftCatalog) {
+         if (!$this->giftHasEligibleEdition) {
+            $connexio->desconectarBD();
+            return '';
+         }
+         require_once PrismaWebLayout::path('inc/GiftCourseCatalog.php');
+         $limitEd = GiftCourseCatalog::editionLimit($connexio);
+         $edicions = [];
+         foreach (GiftCourseCatalog::editions($connexio, $this->obtenirCodi()->obtenirText(), $limitEd) as $edition) {
+            $edicions[] = $edition[3];
+         }
+      } else {
       $cnsParams="SELECT VALOR FROM params WHERE TIPUS LIKE ? AND
             DATAI<=CURRENT_TIME AND (DATAF IS NULL OR CURRENT_TIME<=DATAF) ORDER BY ?";
       $stmtParam = $connexio->prepare($cnsParams);
@@ -2426,7 +2518,7 @@ class Curs {
       //    ORDER BY ANY, MES LIMIT ?";
       $consultaEd = "SELECT MES, DATA_RESOL FROM curs WHERE CURS=? AND PUBLIC = 1
          AND CURS!='PROVA' AND CURS NOT LIKE '%0%' AND CURS NOT LIKE '%JOR%' AND
-         (DATEDIFF(DATAI + ?,CURRENT_DATE)>0) AND ESTAT!='0'
+         (DATEDIFF(DATE_ADD(DATAI, INTERVAL ? DAY),CURRENT_DATE)>0) AND ESTAT!='0'
          ORDER BY ANY, MES";
       $stmtEd = $connexio->prepare($consultaEd);
       $stmtEd->bind_param("sd", $codiCurs, $diesObets);
@@ -2440,6 +2532,9 @@ class Curs {
       }
 
       $connexio->closeStmt();
+
+      }
+
 
       $consDesc = "SELECT TIPUS, DESCRIPCIO, MES, CURS, PERCENTATGE, PREU
                   FROM descomptes WHERE DATAI<=CURRENT_TIMESTAMP AND TIPUS > 10 AND
@@ -2752,7 +2847,7 @@ class Curs {
 
 	  $consultaEdRec = "SELECT DATA_RESOL FROM curs WHERE CURS=? AND PUBLIC = 1
          AND CURS!='PROVA' AND CURS NOT LIKE '%0%' AND CURS NOT LIKE '%JOR%' AND
-         (DATEDIFF(DATAI + ?,CURRENT_DATE)>0) AND ESTAT!='0'
+         (DATEDIFF(DATE_ADD(DATAI, INTERVAL ? DAY),CURRENT_DATE)>0) AND ESTAT!='0'
          ORDER BY ANY, MES LIMIT ?";
       $stmtEdRec = $connexio->prepare($consultaEdRec);
       // LIMIT accepts an integer bind; binding it as "d" causes MySQL 1210.

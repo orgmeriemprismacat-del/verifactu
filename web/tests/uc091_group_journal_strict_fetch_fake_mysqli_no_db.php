@@ -9,6 +9,8 @@ if (extension_loaded('mysqli')) {
 class mysqli
 {
     public array $queries = [];
+    public bool $active = true;
+    public string $isolation = 'REPEATABLE READ';
     public ?mysqli_stmt $last = null;
     public function __construct(public array $rows = [], public array $faults = []) {}
     public function prepare(string $sql): mysqli_stmt|false
@@ -56,6 +58,18 @@ class mysqli_stmt
     }
     public function close(): bool { $this->closed = true; return true; }
 }
+class ConnexioBBDDSTMT
+{
+    public function __construct(private mysqli $db) {}
+    public function assertActiveGroupTransaction(mysqli $db): void {
+        if ($db !== $this->db || !$db->active) {
+            throw new RuntimeException('UC091_GROUP_TRANSACTION_CONTEXT_INVALID');
+        }
+        if ($db->isolation !== 'REPEATABLE READ') {
+            throw new DomainException('UC091_GROUP_TRANSACTION_ISOLATION_MISMATCH');
+        }
+    }
+}
 require_once dirname(__DIR__).'/app/inc/Uc091GroupTierQuoteJournal.php';
 
 $pass = 0;
@@ -101,9 +115,11 @@ $members = [
     ['102','C01','2026','A1','G','1','80'],
     ['103','C01','2026','A1','G','M','80.0'],
 ];
-$ok('transaction-valid',static function()use($call,$transaction):void {
-    $db=new mysqli($transaction);
-    $call('requireTransaction',$db);
+$ok('transaction-valid-managed-owner',static function():void {
+    $db=new mysqli();$owner=new ConnexioBBDDSTMT($db);
+    (new ReflectionMethod(Uc091GroupTierQuoteJournal::class,'requireTransaction'))
+        ->invoke(null,$db,$owner);
+    if ($db->queries!==[]) throw new RuntimeException('Managed transaction used privileged SQL');
 });
 $ok('journal-valid-exactly-one',static function()use($call,$journal,$key,$hash):void {
     $db=new mysqli($journal);
@@ -123,7 +139,6 @@ $ok('quote-single-complete',static function()use($call,$quote):void {
 });
 
 foreach ([
-    'transaction'=> ['requireTransaction',$transaction,[],],
     'journal'=> ['lockEnrollmentRequest',$journal,[77,$key,$hash]],
     'members'=> ['lockAndCheckMembers',$members,[77,$sealed]],
     'quote'=> ['findInitialForUpdate',$quote,[77]]
@@ -138,8 +153,6 @@ foreach ([
         'failed-execute'=>['execute'=>false],
         'failed-bind-param'=>['bind_param'=>false]
     ] as $failure=>$faults) {
-        // Transaction preflight takes no bound params.
-        if ($section==='transaction' && $failure==='failed-bind-param') continue;
         $ok($section.'-'.$failure,static function()use($call,$deny,$method,$rows,$faults,$args):void {
             $deny(static fn()=>$call($method,new mysqli($rows,$faults),...$args));
         });
@@ -154,12 +167,27 @@ $ok('journal-duplicate',static fn()=>$deny(
 $ok('journal-wrong-hash',static fn()=>$deny(
     static fn()=>$call('lockEnrollmentRequest',new mysqli([['77',str_repeat('e',64)]]),77,$key,$hash)
 ));
-$ok('transaction-duplicate-row',static fn()=>$deny(
-    static fn()=>$call('requireTransaction',new mysqli([$transaction[0],$transaction[0]]))
-));
-$ok('transaction-wrong-isolation',static fn()=>$deny(
-    static fn()=>$call('requireTransaction',new mysqli([['ACTIVE','READ COMMITTED']]))
-));
+$ok('transaction-without-owner-denied',static function()use($deny):void {
+    $db=new mysqli();
+    $deny(static fn()=>(new ReflectionMethod(Uc091GroupTierQuoteJournal::class,'requireTransaction'))
+        ->invoke(null,$db,null));
+    if ($db->queries!==[]) throw new RuntimeException('Unmanaged transaction reached SQL');
+});
+$ok('transaction-wrong-owner-denied',static function()use($deny):void {
+    $db=new mysqli();$owner=new ConnexioBBDDSTMT(new mysqli());
+    $deny(static fn()=>(new ReflectionMethod(Uc091GroupTierQuoteJournal::class,'requireTransaction'))
+        ->invoke(null,$db,$owner));
+});
+$ok('transaction-closed-denied',static function()use($deny):void {
+    $db=new mysqli();$db->active=false;$owner=new ConnexioBBDDSTMT($db);
+    $deny(static fn()=>(new ReflectionMethod(Uc091GroupTierQuoteJournal::class,'requireTransaction'))
+        ->invoke(null,$db,$owner));
+});
+$ok('transaction-wrong-isolation-denied',static function()use($deny):void {
+    $db=new mysqli();$db->isolation='READ COMMITTED';$owner=new ConnexioBBDDSTMT($db);
+    $deny(static fn()=>(new ReflectionMethod(Uc091GroupTierQuoteJournal::class,'requireTransaction'))
+        ->invoke(null,$db,$owner));
+});
 $ok('members-incomplete-clean-eof',static fn()=>$deny(
     static fn()=>$call('lockAndCheckMembers',new mysqli(array_slice($members,0,2)),77,$sealed)
 ));

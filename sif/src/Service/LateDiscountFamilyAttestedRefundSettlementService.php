@@ -31,7 +31,7 @@ final class LateDiscountFamilyAttestedRefundSettlementService
     {
         $p=self::parse($input);
         if($this->db->inTransaction()
-            ||getenv('SIF_ENV')!=='development'
+            ||!in_array(getenv('SIF_ENV'), ['development', 'preproduction'], true)
             ||getenv('SIF_UC090_FAMILY_REFUND_SETTLEMENT_DEV_ENABLED')!=='1'
             ||getenv('SIF_UC090_FAMILY_SETTLEMENT_PREVIEW_DEV_ENABLED')!=='1'){
             throw new \LogicException('UC090 family REFUND settlement disabled.');

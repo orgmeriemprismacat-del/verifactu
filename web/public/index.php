@@ -63,11 +63,11 @@ require_once (is_file(__DIR__ . '/../app/PrismaWebLayout.php') ? __DIR__ . '/../
 		<link rel='stylesheet' href='<?= PrismaPayUrls::webBase() ?>/css1619773569/estructura.min.css?ver=6.3' />
 		<script src="https://cdnjs.cloudflare.com/ajax/libs/jquery/3.5.1/jquery.min.js"></script>
 		<script src="https://cdnjs.cloudflare.com/ajax/libs/jquery.touchswipe/1.6.4/jquery.touchSwipe.min.js"> </script>
-	<?php if (getenv('SIF_ENV') === 'development'
-    && strtolower((string) ($_SERVER['HTTP_HOST'] ?? '')) === 'web-dev.prisma.cat'
+	<?php if (in_array(getenv('SIF_ENV'), ['development', 'preproduction'], true)
+    && strtolower((string) ($_SERVER['HTTP_HOST'] ?? '')) === (getenv('SIF_ENV') === 'preproduction' ? 'web-pre.prisma.cat' : 'web-dev.prisma.cat')
     && getenv('WEB_CATALOG_READ_ONLY_ENABLED') === '1'): ?>
-<link rel="stylesheet" href="/css1619773569/prisma-resum.css?ver=1">
-<script defer src="/js1619773569/prisma-resum.js?ver=1"></script>
+<link rel="stylesheet" href="/css1619773569/prisma-resum.css?ver=7">
+<script defer src="/js1619773569/prisma-resum.js?ver=6"></script>
 <?php endif; ?>
 </head>
 	<body class="index">
@@ -97,7 +97,7 @@ require_once (is_file(__DIR__ . '/../app/PrismaWebLayout.php') ? __DIR__ . '/../
 		<noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:100,100i,300,400,400i,500,500i,700,700i|Nunito+Sans&display=swap"></noscript>
 
 		<script async src="<?= PrismaPayUrls::webBase() ?>/js1619773569/mostrarHome.min.js?ver=20.7"></script>
-		<script async src="<?= PrismaPayUrls::webBase() ?>/js1619773569/mostrarHomePostLoad.min.js?ver=20.3-web-flow-20261030"></script>
+		<script async src="<?= PrismaPayUrls::webBase() ?>/js1619773569/mostrarHomePostLoad.min.js?ver=20.4-shared-summary-20261105"></script>
 		<script async src="<?= PrismaPayUrls::webBase() ?>/js1619773569/lazysizes.min.js?ver=1.0"></script>
 		<script async src="https://stackpath.bootstrapcdn.com/bootstrap/4.5.0/js/bootstrap.min.js"></script>
 	</body>

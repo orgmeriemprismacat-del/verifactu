@@ -1,5 +1,11 @@
 # SIF PrisMa · Fitxes de casos d'ús i UML integrats
 
+> **Ampliació integral UC-1764 · 14/11/2026:** [dossier funcional](../04-casos-us/UC-1764/README.md) · [contracte WEB/PAY/Intranet](../03-contractes-i-integracions/PAY-ACCESS-OTP-CONTRACTE-2026-11-14.md) · [sis diagrames UML](../04-casos-us/UC-014/21-uml-acces-codi-temporal-2026-11-14.md) · [QA](../04-casos-us/UC-1764/02-matriu-proves-i-traçabilitat-2026-11-14.md). **Distingir 17/10 MAIN ordinari i 14/11 OTP en branca**; el model UC-021 d'empresa pagadora no equival a l'accés OTP a un CURS únic.
+
+
+> **UC-014 / UC-1764 · 14/11/2026:** [UML transversal de codi temporal per accedir a pagaments CURS](../04-casos-us/UC-014/21-uml-acces-codi-temporal-2026-11-14.md): casos d'ús, components, ER, seqüència, activitat i estats. [Diccionari de les tres taules SIF](../05-bases-de-dades/PAYMENT-ACCESS-OTP-UC1764-2026-11-14.md). **Candidat de branca, no funcionalitat certificada a `main` ni PRE/PROD.**
+
+
 **UC-116 actualitzada (17/10/2026):** [UML de casos, components, classes, seqüències, estats i dades](uc-116-custodiar-evidencies-descompte.md) i [activitats per pàgina ACTUAL main / FINAL](uc-116-activitats-pagines-justificants-actual-final.md). Històric de setembre conservat; cap prova de desplegament.
 
 Aquesta carpeta conté les **142 fitxes integrades del catàleg**, amb una revisió funcional **progressiva per acció concreta**. La presència de la fitxa i dels tres blocs de diagrama no significa que totes les accions estiguin completament auditades o provades; les ampliacions dirigides i els seus límits queden identificats a la matriu de traçabilitat. No és una substitució automàtica ni una còpia massiva dels esborranys de `../06-fitxes-funcionals/`. La carpeta forma part de `main`; els documents datats o d'auditoria continuen sent fotografies del tall que indiquen.

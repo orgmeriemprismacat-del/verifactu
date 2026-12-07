@@ -19,6 +19,7 @@ h2,.h2{font-size:1.71rem;line-height:2.33rem}h2 .nom-curs{color:var(--text-gray)
 .prisma-container #credit_saldo_bloc .credit-saldo-check{display:flex;align-items:center;gap:10px;width:100%;cursor:pointer;font-size:.96rem;line-height:1.4}
 .prisma-container #credit_saldo_bloc #aplicar_saldo_credit{position:static;flex:0 0 auto;width:17px;height:17px;margin:0;cursor:pointer}
 .prisma-container #credit_saldo_bloc .credit-saldo-amount{padding:16px 2px 2px}
+.prisma-container #credit_saldo_bloc .credit-saldo-fixture{padding:10px 2px 14px;margin-bottom:12px}
 .prisma-container #credit_saldo_bloc .credit-saldo-amount-label{display:block;margin:0 0 7px;font-size:.94rem;font-weight:500}
 .prisma-container #credit_saldo_bloc .credit-saldo-amount-entry{display:flex;align-items:stretch;width:210px;max-width:100%;overflow:hidden;border:1px solid var(--border-input,#ccc);border-radius:4px;background:var(--bg-white,#fff)}
 .prisma-container #credit_saldo_bloc .credit-saldo-amount-entry:focus-within{border-color:var(--color-label-input-focus,#60759A);box-shadow:0 0 0 2px rgba(73,107,170,.12)}
@@ -40,4 +41,44 @@ h2,.h2{font-size:1.71rem;line-height:2.33rem}h2 .nom-curs{color:var(--text-gray)
     max-width:16.666667%;
     min-width:0
   }
+}
+
+.prisma-container #credit_saldo_dev_actions .credit-saldo-dev-buttons{display:flex;flex-wrap:wrap;gap:9px}
+.prisma-container #credit_saldo_dev_actions button{padding:8px 12px;border:1px solid #496baa;border-radius:4px;background:#fff;color:#244477;cursor:pointer}
+.prisma-container #credit_saldo_dev_actions button:disabled{opacity:.6;cursor:not-allowed}
+.prisma-container #credit_saldo_dev_test_key{max-width:330px}
+.prisma-container #credit_saldo_dev_result{overflow-wrap:anywhere}
+
+/* UC020b: keep only the document-upload label and file control in normal flow. */
+.prisma-container #cnt_input_carnet[data-uc020b-evidence-upload='1'] > label#text_carnet{
+  position:static;
+  display:block;
+  left:auto;
+  margin:0 0 .6rem;
+  padding:0;
+  pointer-events:auto;
+  transform:none;
+  -webkit-transform:none;
+  transition:none;
+  font-size:.95rem;
+  font-weight:600;
+  line-height:1.45;
+}
+.prisma-container #cnt_input_carnet[data-uc020b-evidence-upload='1'] > input#carnet[type=file]{
+  display:block;
+  position:static;
+  width:100%;
+  max-width:100%;
+  min-height:44px;
+  height:auto;
+  box-sizing:border-box;
+  padding:.5rem;
+  margin:0;
+  font-size:.9rem;
+  line-height:1.4;
+}
+.prisma-container #cnt_input_carnet[data-uc020b-evidence-upload='1'] > p{
+  position:static;
+  margin:.65rem 0 0;
+  line-height:1.5;
 }

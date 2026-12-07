@@ -37,11 +37,14 @@ final class NovicePromotionInvoiceLinkService
 
             $operations = $this->many(
                 $db,
-                "SELECT UUID_OPERATION, UUID_FACTURA, STATUS, NET_AMOUNT
+                "SELECT *
                  FROM commercial_operation
                  WHERE SOURCE_TYPE = 'CURS' AND SOURCE_ID = ? AND PRODUCT_TYPE = 'CURS'
-                   AND PRODUCT_CODE = 'JASOM' FOR UPDATE",
-                [(string) $enrollmentId]
+                   AND PRODUCT_CODE = 'JASOM' AND IDEMPOTENCY_KEY = ?
+                   AND EXISTS (SELECT 1 FROM discount_validation v
+                       WHERE v.UUID_OPERATION = commercial_operation.UUID_OPERATION
+                         AND v.DISCOUNT_TYPE = 'NOVICE_TEACHER') FOR UPDATE",
+                [(string) $enrollmentId, 'NOVICE|JASOM|INSCRIPCIO:' . $enrollmentId]
             );
             if ($operations === []) {
                 $db->commit();
@@ -109,12 +112,30 @@ final class NovicePromotionInvoiceLinkService
                 throw SifException::conflict('Issued JASOM invoice is not an origin invoice for the enrollment.');
             }
 
-            $expectedCents = $this->cents((string) $operation['NET_AMOUNT']);
+            $contract = NovicePromotionResolvedContract::read($db, $operation);
+            $financing = $contract['financing'] ?? null;
+            $expectedCents = $contract['total_amount_cents'] ?? $contract['amount_cents'];
+            if (is_array($financing)) {
+                $owned = array_values(array_filter([
+                    $financing['student_invoice_uuid'] ?? null,
+                    $financing['entity_invoice_uuid'] ?? null,
+                ], 'is_string'));
+                foreach ($invoiceIds as $invoiceId) {
+                    if (!in_array($invoiceId, $owned, true)) {
+                        throw SifException::conflict('JASOM financing includes an invoice outside its approved case.');
+                    }
+                }
+                if ($alreadyLinked !== '' && $alreadyLinked !== $financing['student_invoice_uuid']) {
+                    throw SifException::conflict('JASOM promotion origin must remain the student invoice.');
+                }
+            }
             if ($expectedCents <= 0 || $invoicedCents > $expectedCents) {
                 throw SifException::conflict('Origin invoices exceed the approved JASOM course total.');
             }
 
-            $fullyPaid = $invoicedCents === $expectedCents && $everyInvoicePaid;
+            $fullyPaid = $invoicedCents === $expectedCents && $everyInvoicePaid
+                && (!is_array($financing) || (($financing['ready'] ?? false) === true
+                    && count($invoiceIds) === 2));
             $nextStatus = $fullyPaid ? 'PAID' : 'PAYMENT_PENDING';
             if ($operation['STATUS'] === 'COMPLETED' && $fullyPaid) {
                 $nextStatus = 'COMPLETED';
@@ -125,7 +146,9 @@ final class NovicePromotionInvoiceLinkService
                  SET UUID_FACTURA = ?, STATUS = ?
                  WHERE UUID_OPERATION = ?'
             );
-            $stmt->execute([$alreadyLinked !== '' ? $alreadyLinked : $uuidInvoice, $nextStatus, (string) $operation['UUID_OPERATION']]);
+            $originInvoice = is_array($financing) ? $financing['student_invoice_uuid']
+                : ($alreadyLinked !== '' ? $alreadyLinked : $uuidInvoice);
+            $stmt->execute([$originInvoice, $nextStatus, (string) $operation['UUID_OPERATION']]);
 
             $approved = $validations[0]['STATUS'] === 'VALIDATED';
             $db->commit();

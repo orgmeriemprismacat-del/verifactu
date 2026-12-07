@@ -51,7 +51,8 @@ final class NovicePromotionSecretaryDecisionProjector
             $operation = $this->one(
                 $sifDb,
                 'SELECT UUID_OPERATION, SOURCE_TYPE, SOURCE_ID, PRODUCT_TYPE, PRODUCT_CODE,
-                        STATUS, CREATED_AT
+                        STATUS, CREATED_AT, OPERATION_TYPE, CLASSIFICATION, PRICE_SNAPSHOT_JSON,
+                        UUID_INTENT, UUID_PAYMENT, UUID_FACTURA
                  FROM commercial_operation WHERE UUID_OPERATION = ? FOR UPDATE',
                 [$uuidOperation]
             );
@@ -59,11 +60,13 @@ final class NovicePromotionSecretaryDecisionProjector
             if ($operation === null
                 || $operation['SOURCE_TYPE'] !== 'CURS'
                 || $operation['PRODUCT_TYPE'] !== 'CURS'
-                || $operation['PRODUCT_CODE'] !== 'JASOM'
-                || !in_array($operation['STATUS'], ['PENDING_VALIDATION', 'READY_FOR_PAYMENT'], true)
+                || !in_array($operation['STATUS'], ['PENDING_VALIDATION', 'READY_FOR_PAYMENT', 'PAYMENT_PENDING',
+                    'INVOICED', 'PAID', 'COMPLETED', NoviceSecretaryOperationPolicy::REVIEW_COMPLETE], true)
             ) {
-                throw SifException::conflict('A pending JASOM origin operation is required.');
+                throw SifException::conflict('A staged novice review operation is required.');
             }
+            $administrative = NoviceSecretaryOperationPolicy::administrative($operation);
+            $course = NoviceSecretaryOperationPolicy::course($operation['PRODUCT_CODE']);
 
             $enrollmentId = trim((string) $operation['SOURCE_ID']);
             if ($enrollmentId === '' || !ctype_digit($enrollmentId) || (int) $enrollmentId <= 0) {
@@ -85,7 +88,7 @@ final class NovicePromotionSecretaryDecisionProjector
                 ? NovicePromotionLegacyStatus::fromDatabase($legacy[0]['VALIDAT'] ?? null)
                 : null;
             if (count($legacy) !== 1
-                || (string) $legacy[0]['CURS'] !== 'JASOM'
+                || (string) $legacy[0]['CURS'] !== $course
                 || !in_array($legacyStatus, [1, 2], true)
             ) {
                 throw SifException::conflict('Legacy secretary decision must be recorded before projection.');
@@ -120,11 +123,12 @@ final class NovicePromotionSecretaryDecisionProjector
             $decidedAt ??= new \DateTimeImmutable('now', new \DateTimeZone('Europe/Madrid'));
             $timestamp = $decidedAt->setTimezone(new \DateTimeZone('UTC'))->format('Y-m-d H:i:s');
             $ruleSnapshot = json_encode([
-                'rule' => NovicePromotionGrantService::RULE_VERSION,
+                'rule' => $administrative ? 'UC111_MANUAL_REVIEW_V1' : NovicePromotionGrantService::RULE_VERSION,
                 'legacy_decision_status' => $legacyStatus,
                 'secretary_manual_review' => true,
-                'origin_program' => 'JASOM',
+                'origin_program' => $course,
                 'not_an_origin_course_discount' => true,
+                'promotion_eligible' => !$administrative,
                 'source' => 'secretary_action_legacy_recent_titulat',
             ], JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES);
 
@@ -137,9 +141,7 @@ final class NovicePromotionSecretaryDecisionProjector
 
                 $existingStatus = (string) $existing[0]['STATUS'];
                 if ($existingStatus === $status) {
-                    if ($operation['STATUS'] !== 'READY_FOR_PAYMENT') {
-                        throw SifException::conflict('Projected decision is inconsistent with payment gate.');
-                    }
+                    NoviceSecretaryOperationPolicy::assertProjected($operation);
 
                     $this->commit($sifDb);
                     return [
@@ -162,7 +164,7 @@ final class NovicePromotionSecretaryDecisionProjector
                 );
                 if ($updatedValidation === false || !$updatedValidation->execute([
                     $status,
-                    NovicePromotionGrantService::RULE_VERSION,
+                    $administrative ? 'UC111_MANUAL_REVIEW_V1' : NovicePromotionGrantService::RULE_VERSION,
                     $ruleSnapshot,
                     $approved ? $timestamp : null,
                     $secretaryActor,
@@ -196,7 +198,7 @@ final class NovicePromotionSecretaryDecisionProjector
                         NovicePromotionGrantService::VALIDATION_TYPE,
                         (string) $participant[0]['PARTY_KEY'],
                         $status,
-                        NovicePromotionGrantService::RULE_VERSION,
+                        $administrative ? 'UC111_MANUAL_REVIEW_V1' : NovicePromotionGrantService::RULE_VERSION,
                         $ruleSnapshot,
                         (string) $operation['CREATED_AT'],
                         $approved ? $timestamp : null,
@@ -207,8 +209,12 @@ final class NovicePromotionSecretaryDecisionProjector
                 );
             }
 
-            $updated = $sifDb->prepare(
-                "UPDATE commercial_operation
+            $updated = $sifDb->prepare($administrative
+                ? "UPDATE commercial_operation
+                   SET STATUS = 'REVIEW_COMPLETED', CLASSIFICATION = 'NON_BILLABLE',
+                       CLASSIFICATION_REASON = 'NOVICE_REVIEW_ONLY'
+                   WHERE UUID_OPERATION = ? AND STATUS = 'PENDING_VALIDATION'"
+                : "UPDATE commercial_operation
                  SET STATUS = 'READY_FOR_PAYMENT',
                      CLASSIFICATION = 'BILLABLE',
                      CLASSIFICATION_REASON = 'NOVICE_DECIDED'

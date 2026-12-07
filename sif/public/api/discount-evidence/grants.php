@@ -21,8 +21,11 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') {
     return;
 }
 try {
+    // Load the private SIF runtime before reading DEV-only activation flags.
+    // config/sif.php later uses require_once, so secrets are not reloaded.
+    require_once dirname(__DIR__, 3) . '/config/load-runtime-secrets.php';
     // Owner-only administrative API; never grants without a specific POST.
-    if (getenv('SIF_ENV') !== 'development'
+    if (!in_array(getenv('SIF_ENV'), ['development', 'preproduction'], true)
         || getenv('SIF_UC020B_GRANT_ADMIN_WEB_DEV_ENABLED') !== '1'
         || getenv('SIF_UC116_GRANT_ADMIN_ENABLED') !== '1') {
         throw SifException::unavailable('UC020b owner grant administration disabled.');
@@ -39,7 +42,7 @@ try {
     }
     $config=require dirname(__DIR__,3).'/config/sif.php';
     $db=ConnectionFactory::make($config);
-    if($db->query('SELECT DATABASE()')->fetchColumn()!=='sif_dev'){
+    if($db->query('SELECT DATABASE()')->fetchColumn()!==(getenv('SIF_ENV') === 'preproduction' ? 'sif_pre' : 'sif_dev')){
         throw SifException::unavailable('UC020b owner grants require sif_dev.');
     }
     // Administration has a *different* HMAC key from WEB checkout/staging.
@@ -66,6 +69,49 @@ try {
         throw SifException::validation('UC020b owner grant object required.');
     }
     $keys=array_keys($body);sort($keys);
+
+    if(($body['action']??null)==='grant-current-case'){
+        if($keys!==['action','id_insc','uuid_validation']||!is_int($body['id_insc'])||$body['id_insc']<1||$body['id_insc']>2147483647
+            ||!is_string($body['uuid_validation'])||!preg_match('/^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/D',$body['uuid_validation']))
+            throw SifException::validation('UC020b current-case owner scope invalid.');
+        // The dedicated owner identity/key above remains mandatory. The
+        // existing live apartats permission is checked independently as well.
+        $intranetDiscountAuthorization=\Prisma\Sif\Service\DiscountSectionIntranetAcl::authorize($config,$who,'uc116','grant-current-case');
+        $policy=require dirname(__DIR__,3).'/config/discount-evidence.php';
+        $projection=require dirname(__DIR__,3).'/config/uc020b-projection.php';
+        new SensitiveDiscountProjectionCaseAuthority($projection['roles_by_action'],$projection['grant_codes_by_action']);
+        $s=$db->prepare("SELECT v.UUID_VALIDATION,v.STATUS FROM commercial_operation o JOIN discount_validation v ON v.UUID_OPERATION=o.UUID_OPERATION
+            WHERE o.SOURCE_CHANNEL='WEB' AND o.SOURCE_TYPE='INSCRIPCIO' AND o.SOURCE_ID=?
+            AND v.DISCOUNT_TYPE IN ('5','6','7','8') AND v.STATUS IN ('PENDING','APPROVED','REJECTED')
+            AND JSON_UNQUOTE(JSON_EXTRACT(o.PRICE_SNAPSHOT_JSON,'$.schema')) IN ('UC020B_WEB_PENDING_V1','UC020B_LEGACY_PENDING_V1')
+            AND JSON_UNQUOTE(JSON_EXTRACT(v.RULE_SNAPSHOT_JSON,'$.kind'))='SENSITIVE_DOCUMENTARY_PENDING' LIMIT 2");
+        if($s===false||$s->execute([(string)$body['id_insc']])!==true)throw SifException::unavailable('UC020b owner case lookup unavailable.');
+        $rows=$s->fetchAll(PDO::FETCH_ASSOC);
+        if(count($rows)!==1||$rows[0]['UUID_VALIDATION']!==$body['uuid_validation'])throw SifException::conflict('UC020b owner enrollment/case binding changed.');
+        $actions=[];
+        if($rows[0]['STATUS']==='PENDING'){
+            $actions[]='DECIDE_DISCOUNT';
+            $s=$db->prepare("SELECT UUID_EVIDENCE FROM discount_evidence WHERE UUID_VALIDATION=? AND STORAGE_STATUS='READY' AND DELETED_AT IS NULL LIMIT 2");
+            if($s===false||$s->execute([$body['uuid_validation']])!==true)throw SifException::unavailable('UC020b owner evidence lookup unavailable.');
+            $proofs=$s->fetchAll(PDO::FETCH_ASSOC);
+            if(count($proofs)>1)throw SifException::conflict('UC020b owner evidence versions require reconciliation.');
+            if(count($proofs)===1)$actions[]='READ_EVIDENCE';
+        }
+        foreach(['inspect','bind-approved-amount','prepare','complete','reconcile','reconcile-notification'] as $action){
+            $code=$projection['grant_codes_by_action'][$action]??null;
+            if(!is_string($code)||!isset($projection['roles_by_action'][$action]))throw SifException::unavailable('UC020b owner projection mapping incomplete.');
+            $policy['roles_by_action'][$code]=$projection['roles_by_action'][$action];$actions[]=$code;
+        }
+        $writer=new DiscountEvidenceGrantAdminService();
+        foreach($actions as $code){
+            $matching=array_values(array_intersect((array)($who['roles']??[]),(array)($policy['roles_by_action'][$code]??[])));
+            if($matching===[])throw SifException::forbidden('UC020b owner does not hold an approved operational role.');
+            $result=$writer->change($db,$policy['roles_by_action'],$admin,$body['uuid_validation'],$who['actor_id'],$matching[0],$code,96,true,false);
+            if(($result['allowed']??null)!==true)throw SifException::conflict('UC020b case access was not fully prepared.');
+        }
+        JsonResponse::send(['ok'=>true,'result'=>['id_insc'=>$body['id_insc'],'uuid_validation'=>$body['uuid_validation'],'access_prepared'=>true]]);
+        return;
+    }
     if(($body['action']??null)==='list') {
         if($keys!==['action']) {
             throw SifException::validation('UC020b owner pending list shape invalid.');
@@ -79,7 +125,7 @@ try {
              WHERE o.SOURCE_CHANNEL='WEB' AND o.SOURCE_TYPE='INSCRIPCIO'
                AND v.STATUS='PENDING' AND e.STORAGE_STATUS='READY'
                AND e.DELETED_AT IS NULL
-               AND JSON_UNQUOTE(JSON_EXTRACT(o.PRICE_SNAPSHOT_JSON,'$.schema'))='UC020B_WEB_PENDING_V1'
+               AND JSON_UNQUOTE(JSON_EXTRACT(o.PRICE_SNAPSHOT_JSON,'$.schema')) IN ('UC020B_WEB_PENDING_V1','UC020B_LEGACY_PENDING_V1')
                AND JSON_UNQUOTE(JSON_EXTRACT(v.RULE_SNAPSHOT_JSON,'$.kind'))='SENSITIVE_DOCUMENTARY_PENDING'
              ORDER BY v.REQUESTED_AT DESC,v.UUID_VALIDATION DESC LIMIT 31"
         );
@@ -119,7 +165,7 @@ try {
              JOIN discount_validation v ON v.UUID_OPERATION=o.UUID_OPERATION
              WHERE o.SOURCE_CHANNEL='WEB' AND o.SOURCE_TYPE='INSCRIPCIO'
                AND o.SOURCE_ID=?
-               AND JSON_UNQUOTE(JSON_EXTRACT(o.PRICE_SNAPSHOT_JSON,'$.schema'))='UC020B_WEB_PENDING_V1'
+               AND JSON_UNQUOTE(JSON_EXTRACT(o.PRICE_SNAPSHOT_JSON,'$.schema')) IN ('UC020B_WEB_PENDING_V1','UC020B_LEGACY_PENDING_V1')
                AND JSON_UNQUOTE(JSON_EXTRACT(v.RULE_SNAPSHOT_JSON,'$.kind'))='SENSITIVE_DOCUMENTARY_PENDING'
              LIMIT 2"
         );

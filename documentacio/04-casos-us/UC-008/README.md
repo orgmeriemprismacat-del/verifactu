@@ -1,3 +1,5 @@
+> **Topologia actualitzada 05/11/2026:** DEV `https://intranet-dev.prisma.cat/` i PRE `https://intranet-pre.prisma.cat/` tenen dominis independents i URLs d'arrel. La nota històrica inferior del host compartit és **SUPERADA** per [DEC-ENV-INTRANET-SEPARATE-ROOTS-2026-10-30-02](../../../00-control/01-governanca/DEC-ENV-INTRANET-SEPARATE-ROOTS-2026-10-30-02.md). Els retorns UC-008 estan vinculats al host exacte de cada entorn; no s'han validat sessions ni redirects HTTP reals al hosting. Seguiment #1576.
+
 > **Aclariment d'entorns compartits 30/10/2026:** el retorn del panell UC-008 utilitza el mateix validador segur que UC-010 i respecta `https://intranet-pre.prisma.cat/intranet-dev` (DEV) versus `https://intranet-pre.prisma.cat/intranet-pre` (PRE). Els links es creen dins el prefix de l'aplicació i no al domini arrel. Gate d'UC-008/DEV/PRE i sessions sense activar per aquesta correcció. [Decisió](../../../00-control/01-governanca/DEC-ENV-INTRANET-SHARED-HOST-2026-10-30-01.md).
 
 # UC-008 — Gestionar incidència · auditoria i reconciliació 2026-10-09

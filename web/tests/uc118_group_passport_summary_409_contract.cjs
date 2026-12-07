@@ -64,7 +64,7 @@ assert.match(css, /#modalAfegirAlumne \.uc118-group-student-document-row #dni_er
 assert.match(css, /position:static!important/);
 assert.match(css, /background:transparent!important/);
 assert.match(css, /#dni_erroni\.erroni:after\{\s*content:none!important/);
-assert.match(page, /mostrarDescompteGrup\.min\.js\?ver=uc118-passport-summary-20261104/);
+assert.match(page, /mostrarDescompteGrup\.min\.js\?ver=uc118-post-409-diagnostics-20261115/);
 assert.match(page, /descompte-grup\.min\.css\?ver=uc118-passport-summary-20261104/);
 
 const conflict=js.slice(js.indexOf('requestPagina5.fail('),

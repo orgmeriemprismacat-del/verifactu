@@ -22,6 +22,7 @@ class PagamentCursAutomatic {
    private $dni; /** Text El dni de la Inscripcio ex: 77922662L */
    private $tipusDesc; /** Text El dni de la Inscripcio ex: 77922662L */
    private $validDesc; /** Text El dni de la Inscripcio ex: 77922662L */
+   private bool $documentaryDenied = false;
    private $idpag; /** Text El dni de la Inscripcio ex: 77922662L */
 
    /*********************************** FUNCIONS CONSTRUCTORS ***********************************/
@@ -104,6 +105,10 @@ class PagamentCursAutomatic {
          try { $stmt->close(); }
          catch (Throwable $closeFailure) { error_log('UC107_COURSE_CONFIRMATION_STATEMENT_CLOSE_FAILED'); }
          $stmt = null;
+         if(in_array((int)$tipusDesc,[0,1],true)&&(int)$validDesc===2){
+            require_once PrismaWebLayout::path('inc/Uc020bDeniedWebOfferGuard.php');
+            $this->documentaryDenied=Uc020bDeniedWebOfferGuard::find($connexio->connexio,(int)$idInsc,(int)$idpag,(int)$tipusDesc,$aPagarInsc)!==null;
+         }
          if ($this->anyInsc!=null and $this->mesInsc!=null and $this->cursInsc!=null) {
             $cnsEd = "SELECT NOM_CURS, HORES, DATAI, DATAF FROM curs WHERE ANY=? AND MES=? AND CURS=?";
       		$stmt=$connexio->prepare($cnsEd);
@@ -361,8 +366,11 @@ class PagamentCursAutomatic {
          }
          else {
             $vistaPag .= $this->__mostrarPagamentTargeta(1);
-            if ( $this->validDesc == 1 && !($this->tipusDesc == 1 && $this->obtenirFraccionat()) )
+            // També en fraccionat: només quan el descompte és validat.
+            // L'ingrés bancari no es considera cobrat fins a conciliació.
+            if ($this->validDesc == 1) {
                $vistaPag .= $this->__mostrarPagamentTransferencia(1);
+            }
          }
          $vistaPag .= $this->__modalError();
          $vistaPag .= $this->__modalSuccess();
@@ -375,11 +383,26 @@ class PagamentCursAutomatic {
       require_once PrismaWebLayout::path('Template.php');
       $templates = new Template();
       $msg = $templates->getTemplate_Pagament_VistaCurs( $this->obtenirFraccionat() );
+      // Detect a mixed FTP deployment: new renderer with an old private template.
+      // Do not change payment authorization or leak private paths to the browser.
+      if (getenv('SIF_ENV') === 'development'
+         && !str_contains($msg, "data-prisma-payment-ui='uc014-20261116f'")) {
+         error_log('UC014_PAYMENT_UI_TEMPLATE_MISMATCH revision=uc014-20261116f');
+      }
       $names_template = array("[TITOL_PAGE]", "[TITOL]", "[DATAI_FATAF]", "[DURADA]",
          "[PAY]", "[PRICE_PAY]", "[FALTA_PAY]", "[VISTA_PAY]");
       $names_function   = array($titolPage, $titol, $dates, $durada,
          $preuAPagar, $preuPagat, $faltaPagar, $vistaPag);
       $mostrar = str_replace($names_template, $names_function, $msg);
+      // El resum econòmic apareix tant en pagament complet com fraccionat.
+      $pct = $preuAPagarCents > 0
+         ? (int) round(100 * min($preuAPagarCents, max(0, $preuPagatCents)) / $preuAPagarCents)
+         : 100;
+      $mostrar = str_replace(
+         ['[PERCENT_PAID]', '[PERCENT_PENDING]'],
+         [(string) $pct, (string) (100 - $pct)],
+         $mostrar
+      );
 
       return $mostrar;
    }
@@ -423,8 +446,31 @@ class PagamentCursAutomatic {
       $templates = new Template();
       $msg = $templates->getTemplate_Pagament_VistaPagHeader($mostrarImport);
    	$names_template = array("[EMAIL]", "[PAY]", "[TITOL_PAGE]", "[REBUT_CONF]");
-   	$names_function   = array($this->obtenirCorreu()->obtenirText(), $preuAPagar, $titolPagina, $rebutConfirmacio);
+   	// Only a verified fresh enrollment session may show academic email here;
+      // a shared/reopened confirmation link must not disclose it pre-code.
+      $freshConfirmation = $GLOBALS['prisma_fresh_confirmation_proof'] ?? null;
+      $showConfirmedEmail = getenv('SIF_PAYMENT_ACCESS_OTP_ENABLED') !== '1'
+         || (is_string($freshConfirmation) && preg_match('/^[a-f0-9]{64}$/D', $freshConfirmation) === 1);
+      $correuVisible = $showConfirmedEmail ? $this->obtenirCorreu()->obtenirText() : 'l’adreça autoritzada';
+      $names_function   = array($correuVisible, $preuAPagar, $titolPagina, $rebutConfirmacio);
    	$mostrar = str_replace($names_template, $names_function, $msg);
+      // Resum informatiu amb les mateixes magnituds que la pàgina de pagament.
+      if ($mostrarImport && $faltaPagarCents > 0) {
+         $percent = $preuAPagarCents > 0 ? (int) round(100 * min($preuAPagarCents, max(0, $preuPagatCents)) / $preuAPagarCents) : 100;
+         $percent = max(0, min(100, $percent));
+         $balancePercent = 100 - $percent;
+         $summary = "<section class='prisma-confirmation-payment-summary' aria-label='Estat del pagament'>"
+           . "<h2>Estat del pagament</h2><div class='prisma-installment-figures'>"
+           . "<div><span>Preu del curs</span><strong>" . htmlspecialchars($preuAPagar, ENT_QUOTES, 'UTF-8') . " €</strong></div>"
+           . "<div><span>Pagat</span><strong>" . htmlspecialchars($preuPagat, ENT_QUOTES, 'UTF-8') . " €</strong></div>"
+           . "<div><span>Pendent</span><strong>" . htmlspecialchars($faltaPagar, ENT_QUOTES, 'UTF-8') . " €</strong></div>"
+           . "</div><div class='prisma-installment-track' role='progressbar' aria-label='Percentatge abonat' aria-valuemin='0' aria-valuemax='100' aria-valuenow='" . $percent . "'>"
+           . "<span style='width:" . $percent . "%'></span></div>"
+           . "<div class='prisma-installment-caption'><span>" . $percent . "% abonat</span><span>" . $balancePercent . "% pendent</span></div></section>";
+         $oldAmount = "<p>L'import a pagar és de <span class='font-weight-bold'>" . $preuAPagar . "</span> euros.</p>";
+         if (str_contains($mostrar, $oldAmount)) $mostrar = str_replace($oldAmount, $summary, $mostrar);
+      }
+
 
       if ( $faltaPagarCents > 0 &&
          ( ( $this->obtenirCodi()->obtenirText() == 'JASOM' && $recentTitulat == 0 ) ||
@@ -445,16 +491,9 @@ class PagamentCursAutomatic {
         $mostrar .= $this->__mostrarPagamentTransferencia(2);
       }
 
-      $mostrar .= "<div class='d-flex flex-column'>";
-      $mostrar .= "<div class='container'><div class='row'>";
-      if ( $this->validDesc == 1  ) $mostrar .= $templates->getTemplate_Pagament_VistaPagFooter();
-      else $mostrar .= "<p>Si la inscripció no s'ha realitzat correctament, contacta amb
-                    nosaltres al telèfon 972 21 75 65 o a través del correu electrònic
-                    <span class='font-weight-bold email'>secretaria@prisma.cat</span>.</p>
-                    <p style='margin-bottom: 100px'>Gràcies per confiar en PrisMa.</p>";
-      $mostrar .= "</div></div></div>";
-
-      $mostrar .= $templates->getTemplate_Pagament_VistaPagFooter();
+      // The footer template already contains the contact and thank-you message.
+      // Render the shared footer once for all enrollment discount states.
+      $mostrar .= "<div class='mb-5'>" . $templates->getTemplate_Pagament_VistaPagFooter() . "</div>";
       $mostrar .= $this->__modalLoading();
       return $mostrar;
    }
@@ -502,6 +541,14 @@ class PagamentCursAutomatic {
       $urlEfectPagament = PrismaPayUrls::url('/efectPagAuto/');
       $cutover = filter_var(getenv('SIF_REDSYS_COURSE_CUTOVER_ENABLED') ?: '0', FILTER_VALIDATE_BOOLEAN);
       $drain = filter_var(getenv('SIF_REDSYS_COURSE_LEGACY_DRAIN_CONFIRMED') ?: '0', FILTER_VALIDATE_BOOLEAN);
+      $otpEnabled = getenv('SIF_PAYMENT_ACCESS_OTP_ENABLED') === '1';
+      $freshProof = $vista === 2
+         ? ($GLOBALS['prisma_fresh_confirmation_proof'] ?? null) : null;
+      $useFresh = $otpEnabled && is_string($freshProof)
+         && preg_match('/^[a-f0-9]{64}$/D', $freshProof) === 1;
+      if ($otpEnabled && !$cutover) {
+         throw new RuntimeException('PAYMENT_OTP_REQUIRES_CANONICAL_SIF_CHECKOUT');
+      }
       if ($cutover !== $drain) {
          throw new RuntimeException('COURSE_CHECKOUT_CUTOVER_PHASE_INVALID');
       }
@@ -543,19 +590,22 @@ class PagamentCursAutomatic {
          // enrollment. An usoc2 handoff was checked by the AJAX selector;
          // the WEB POST and SIF independently reread the immutable offer.
          require_once PrismaWebLayout::path('inc/Uc019DeniedWebOfferGuard.php');
-         $uc019DeniedView = Uc019DeniedWebOfferGuard::mayDisplay(
+         $uc019DeniedView = !$this->documentaryDenied && Uc019DeniedWebOfferGuard::mayDisplay(
             (int) $this->tipusDesc, (int) $this->validDesc
          );
       }
-      if ($this->validDesc == 1 || $uc019DeniedView) {
+      if ($this->validDesc == 1 || $uc019DeniedView || $this->documentaryDenied) {
          $inputNom = $templates->getTemplate_Web_Formulari_Nom();
          $names_template = array("[NOM_LABEL]", "[ID_INPUT]", "[ID_SPAN_ERRONI]");
-         $names_function   = array("Nom i cognoms del titular de la targeta", 'nom-titular');
+         $names_function   = array("Nom i cognoms de l'alumne inscrit", 'nom-titular', 'nom_cognom_titular_erroni');
          $formNom = str_replace($names_template, $names_function, $inputNom);
+         // UC014: server-side PAY requires at least two characters; enforce
+         // the same minimum on the enrolled-student field before handoff.
+         $formNom = str_replace("name='nom-titular'", "name='nom-titular' required minlength='2' maxlength='150'", $formNom);
 
          $inputDni = $templates->getTemplate_Web_Formulari_Dni();
          $names_template = array("[NOM_LABEL]", "[ID_INPUT]", "[ID_SPAN_ERRONI]");
-         $names_function   = array("DNI amb lletra", 'nif', 'dni_erroni');
+         $names_function   = array("DNI/NIE de l'alumne inscrit", 'nif', 'dni_erroni');
          $formDni = str_replace($names_template, $names_function, $inputDni);
 
 
@@ -564,6 +614,25 @@ class PagamentCursAutomatic {
          $names_function   = array("Quantitat que vull pagar ara",
          'importPagare', 'import_erroni', 'import', 'importPagat');
          $formFracc = str_replace($names_template, $names_function, $input);
+         if ($this->obtenirFraccionat()) {
+            // Visible label, decimal keyboard and accessible help/error.
+            // Preserve the input id/name and the server-side amount gate.
+            $formFracc = str_replace("<label>", "<label for='importPagare'>", $formFracc);
+            $formFracc = str_replace(
+               "id='importPagare' name='importPagare'",
+               "id='importPagare' name='importPagare' inputmode='decimal' autocomplete='off' placeholder='0,00' aria-required='true' aria-describedby='prisma-installment-help import_erroni'",
+               $formFracc
+            );
+            $formFracc = str_replace(
+               "id='import_erroni'",
+               "id='import_erroni' role='alert' aria-live='polite'",
+               $formFracc
+            );
+            $formFracc = "<section class='prisma-installment-amount' aria-label='Pagament fraccionat'>"
+               . $formFracc
+               . "<p id='prisma-installment-help' class='prisma-installment-help'>Pots escriure una quantitat o seleccionar un import ràpid.</p>"
+               . "<div class='prisma-installment-shortcuts' role='group' aria-label='Imports ràpids'></div></section>";
+         }
 
          // Client-side installment entry must be bounded by the remaining
          // course balance, never by the historical full contract amount.
@@ -584,8 +653,11 @@ class PagamentCursAutomatic {
          }
          $textInputs .= "<input type='hidden' id='codiCurs' name='codiCurs' value='".$this->obtenirCodi()->obtenirText()."'>";
          $textInputs .= "<input type='hidden' id='titol' name='titol' value=\"".$this->obtenirTitol()->obtenirText()."\">";
-         $textInputs .= "<input type='hidden' id='dniInscrit' name='dniInscrit' value=\"".$this->obtenirDni()->obtenirText()."\">";
-         $textInputs .= "<input type='hidden' id='email' name='email' value='".$this->obtenirCorreu()->obtenirText()."'>";
+         // Academic identifiers never reach an unverified browser.
+         if (!$otpEnabled) {
+            $textInputs .= "<input type='hidden' id='dniInscrit' name='dniInscrit' value=\"" . htmlspecialchars($this->obtenirDni()->obtenirText(), ENT_QUOTES, 'UTF-8') . "\">";
+            $textInputs .= "<input type='hidden' id='email' name='email' value='" . htmlspecialchars($this->obtenirCorreu()->obtenirText(), ENT_QUOTES, 'UTF-8') . "'>";
+         }
 
          /* #################################################################### */
 
@@ -595,13 +667,50 @@ class PagamentCursAutomatic {
 
          $inputNom = $templates->getTemplate_Web_Formulari_Nom();
          $names_template = array("[NOM_LABEL]", "[ID_INPUT]", "[ID_SPAN_ERRONI]");
-         $names_function   = array("Nom i cognoms del titular de la targeta", 'nom-titular');
+         $names_function   = array("Nom i cognoms de l'alumne inscrit", 'nom-titular', 'nom_cognom_titular_erroni');
          $formNom = str_replace($names_template, $names_function, $inputNom);
+         // UC014: server-side PAY requires at least two characters; enforce
+         // the same minimum on the enrolled-student field before handoff.
+         $formNom = str_replace("name='nom-titular'", "name='nom-titular' required minlength='2' maxlength='150'", $formNom);
 
          $inputDni = $templates->getTemplate_Web_Formulari_Dni();
          $names_template = array("[NOM_LABEL]", "[ID_INPUT]", "[ID_SPAN_ERRONI]");
-         $names_function   = array("DNI amb lletra", 'nif', 'dni_erroni');
+         $names_function   = array("DNI/NIE de l'alumne inscrit", 'nif', 'dni_erroni');
          $formDni = str_replace($names_template, $names_function, $inputDni);
+
+         if ($otpEnabled && !$useFresh) {
+            // Keep course/price/installment UI unchanged and replace only the
+            // pre-fiscal student identity fields with the email challenge.
+            $otpPanel = '<section class="prisma-pay-otp" aria-labelledby="prisma-pay-access-heading">'
+               . '<h3 id="prisma-pay-access-heading">Verificació de l\'accés</h3>'
+               . '<p class="prisma-pay-otp-description">Per continuar amb el pagament, sol·licita un codi temporal '
+               . 'al correu autoritzat per a aquesta matrícula. No cal indicar el nom ni el DNI de l\'alumne.</p>'
+               . '<div class="prisma-pay-otp-actions">'
+               . '<button type="button" id="prisma-pay-request-code" class="prisma-pay-otp-request">'
+               . 'Sol·licita codi d\'accés</button></div>'
+               . '<div id="prisma-pay-code-step" class="prisma-pay-otp-code-step" hidden>'
+               . '<label for="prisma-pay-code">Introdueix el codi temporal de 6 xifres</label>'
+               . '<div class="prisma-pay-otp-code-fields">'
+               . '<input type="text" class="form-control" id="prisma-pay-code" maxlength="6"'
+               . ' inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}">'
+               . '<button type="button" id="prisma-pay-verify-code" class="prisma-pay-otp-confirm">'
+               . 'Verifica el codi</button></div></div>'
+               . '<p id="prisma-pay-code-status" class="prisma-pay-otp-status"'
+               . ' role="status" aria-live="polite"></p>'
+               . '<input type="hidden" id="prisma-pay-otp-verified" value="0"></section>';
+            // Hidden input slot is placed AFTER the amount selection, so the
+            // payment sum is visible/editable before requesting the OTP.
+            $textInputs .= $otpPanel;
+            $formNom = '';
+            $formDni = '';
+         }
+
+         if ($useFresh) {
+            $textInputs .= "<input type='hidden' name='fresh_authorization' id='prisma-fresh-confirmation-authorization' value='"
+               . htmlspecialchars($freshProof, ENT_QUOTES, 'UTF-8') . "'>";
+            $formNom = '';
+            $formDni = '';
+         }
 
          $msg = $templates->getTemplate_Web_Pagaments_PagamentAmbTargeta( $vista, "N", 1, $this->obtenirFraccionat() );
       	$names_template = array("[PAY_ORIG]", "[PAY_PAGAT]", "[PAY_FALTA]",
@@ -609,13 +718,34 @@ class PagamentCursAutomatic {
       	$names_function   = array($valueInputPayOrig, $valueInputPayPayed, $valueInputPayFalta,
             $urlEfectPagament, $formNom, $formDni, $formFracc, $textInputs);
       	$mostrar = str_replace($names_template, $names_function, $msg);
-         if ($uc019DeniedView) {
+         if ($this->obtenirFraccionat()) {
+            // Style only the CURS installment checkout; do not alter PACK/GRUP.
+            $mostrar = str_replace(
+               "<div class='form-dades'>",
+               "<div class='form-dades prisma-course-installment-checkout'>",
+               $mostrar
+            );
+         }
+         if ($otpEnabled && !$useFresh) {
+            // The original CTA is an anchor. Render disabled semantics even
+            // before JavaScript loads; server-side OTP remains authoritative.
+            $mostrar = str_replace(
+               "id='form_enviar_dades' role='button'",
+               "id='form_enviar_dades' role='button' aria-disabled='true' tabindex='-1' data-otp-locked='1'",
+               $mostrar
+            );
+         }
+         if (!$otpEnabled) {
+            $identityNotice = "<p class='prisma-checkout-student-note'>Introdueix les dades de l'alumne inscrit per comprovar les dades de la matrícula. No cal que l'alumne sigui el titular de la targeta. Les dades de facturació es revisaran al pas següent.</p>";
+            $mostrar = str_replace($formNom, $identityNotice . $formNom, $mostrar);
+         }
+         if ($uc019DeniedView || $this->documentaryDenied) {
             // The user sees the complete WEB price and must actively
             // reconfirm the offer during the separate billing step.
             // The browser has no authority to change the frozen price.
             $kind = (int) $this->tipusDesc === 1
                ? 'tarifa Alumne PrisMa' : 'tarifa ordinària';
-            $mostrar = '<p>La sol·licitud de descompte USOC ha estat denegada. '
+            $mostrar = ($this->documentaryDenied ? '<p>La documentació no ha permès validar el descompte. ' : '<p>La sol·licitud de descompte USOC ha estat denegada. ')
                . 'Se t\'ofereix la ' . $kind
                . ' i l\'import complet és a càrrec teu. '
                . 'Revisa les dades i l\'import abans de confirmar.</p>'

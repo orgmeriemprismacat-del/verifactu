@@ -5,9 +5,9 @@ declare(strict_types=1);
 require_once dirname(__DIR__) . '/Uc001InvoicePageCutoverGate.php';
 
 $root = dirname(__DIR__, 2);
-$page = file_get_contents($root . '/intranet/alumnes-factura.php');
-$script = file_get_contents($root . '/intranet/js/alumnes-factura.js');
-$stylesheet = file_get_contents($root . '/intranet/css/general.min.css');
+$page = file_get_contents($root . '/intranet/app/pages/alumnes-factura.php');
+$script = file_get_contents($root . '/intranet/public/js/alumnes-factura.js');
+$stylesheet = file_get_contents($root . '/intranet/public/css/general.min.css');
 if (!is_string($page) || !is_string($script)) {
     fwrite(STDERR, "NO_GO: page or JS staged missing\n");
     exit(1);
@@ -68,7 +68,7 @@ try {
         $check('source references ' . $relative, str_contains($source, $literal));
         $check('gate requires ' . $relative, in_array($relative, $initial['missing_files'], true));
 
-        $filename = $tmp . '/' . $relative;
+        $filename = $tmp . '/' . (preg_match('~^(?:css|js|img)/~', $relative) === 1 ? 'public/' . $relative : $relative);
         if (!is_dir(dirname($filename)) && !mkdir(dirname($filename), 0700, true)
             && !is_dir(dirname($filename))) {
             throw new RuntimeException('Cannot prepare asset fixture');

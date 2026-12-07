@@ -23,7 +23,7 @@ final class Uc020bEnrollmentEvidenceBridge
         string $actor, string $role, int $ttl
     ): array {
         if ($sif->inTransaction() || $web->inTransaction()
-            || getenv('SIF_ENV') !== 'development'
+            || !in_array(getenv('SIF_ENV'), ['development', 'preproduction'], true)
             || getenv('SIF_UC020B_ENROLLMENT_EVIDENCE_DEV_ENABLED') !== '1'
             || getenv('SIF_UC020B_INTAKE_DEV_ENABLED') !== '1'
             || $id < 1 || $id > 2147483647 || $idpag < 1 || $idpag > 2147483647
@@ -33,15 +33,23 @@ final class Uc020bEnrollmentEvidenceBridge
             || $ttl < 300 || $ttl > 604800) {
             throw SifException::unavailable('UC020b enrollment evidence bridge unavailable.');
         }
-        if (!in_array($role, $this->policy['request_roles'] ?? [], true)
-            || !in_array('PENDING_VALIDATION', $this->policy['pending_states'] ?? [], true)) {
+        // Defend direct service callers as well as the HTTP config loader.
+        // Invalid JSON shapes must not raise TypeError or grant access.
+        if (!is_array($this->policy['request_roles'] ?? null)
+            || !is_array($this->policy['pending_states'] ?? null)
+            || !is_array($this->policy['beneficiary_roles'] ?? null)
+            || !is_array($this->policy['rules'] ?? null)) {
+            throw SifException::unavailable('UC020b documentary policy shape invalid.');
+        }
+        if (!in_array($role, $this->policy['request_roles'], true)
+            || !in_array('PENDING_VALIDATION', $this->policy['pending_states'], true)) {
             throw SifException::forbidden('UC020b enrollment evidence role or status unapproved.');
         }
 
         // The WEB capability was authenticated by WEB before HMAC. SIF proves
         // its digest against the original committed enrollment and SIF snapshot.
         $schema=$sif->query('SELECT DATABASE()')->fetchColumn();
-        if ($schema !== 'sif_dev') {
+        if ($schema !== (getenv('SIF_ENV') === 'preproduction' ? 'sif_pre' : 'sif_dev')) {
             throw SifException::unavailable('UC020b documentary case must remain in sif_dev.');
         }
         $opKey = 'UC020B|WEB_PENDING|ID_INSC:' . $id;
@@ -79,8 +87,11 @@ final class Uc020bEnrollmentEvidenceBridge
         if (!is_array($rule)
             || !is_string($rule['rule_code'] ?? null)
             || !is_string($rule['rule_version'] ?? null)
-            || !in_array((string)($op['PRODUCT_CODE'] ?? ''), $rule['product_codes'] ?? [], true)
-                && !in_array('TOTS', $rule['product_codes'] ?? [], true)) {
+            || !is_array($rule['product_codes'] ?? null)
+            || !array_is_list($rule['product_codes'])
+            || $rule['product_codes'] === []
+            || (!in_array((string)($op['PRODUCT_CODE'] ?? ''), $rule['product_codes'], true)
+                && !in_array('TOTS', $rule['product_codes'], true))) {
             throw SifException::unavailable('UC020b documentary rule has not been approved for this course.');
         }
 
@@ -146,9 +157,11 @@ final class Uc020bEnrollmentEvidenceBridge
             $grants = $q->fetchAll(\PDO::FETCH_ASSOC);
             if (count($grants) > 1) throw SifException::conflict('UC020b duplicate upload grant.');
             if (!$grants) {
+                // Both DATETIME columns use UTC. Do not inherit the MySQL session
+                // timezone for CREATED_AT while EXPIRES_AT is built with gmdate().
                 $q = $sif->prepare('INSERT INTO discount_evidence_access_grant
-                    (UUID_VALIDATION,ACTOR_ID,ACTION_CODE,GRANTED_BY,EXPIRES_AT)
-                    VALUES (?,?,?,?,?)');
+                    (UUID_VALIDATION,ACTOR_ID,ACTION_CODE,GRANTED_BY,EXPIRES_AT,CREATED_AT)
+                    VALUES (?,?,?,?,?,UTC_TIMESTAMP())');
                 $q->execute([
                     $case['uuid_validation'], $actor, 'SUBMIT_EVIDENCE',
                     'UC020B_ENROLLMENT_BRIDGE', gmdate('Y-m-d H:i:s', time() + $ttl),
@@ -206,8 +219,11 @@ final class Uc020bEnrollmentEvidenceBridge
     ): void {
         if (!$web->inTransaction()) throw SifException::conflict('UC020b WEB read lock lost.');
         $columns = SensitiveDiscountPendingReceiptIntegrity::documentColumnSuffix($web);
+        // FRACCIONAT=1 is part of the immutable WEB quote fingerprint. Re-read
+        // it with the original enrollment; otherwise the verifier defaults to 0
+        // and incorrectly rejects legitimate documentary installments.
         $q = $web->prepare('SELECT ID,DNI,CURS,`ANY`,MES,IDPAG,TIPUS_DESC,VALID_DESC,
-            A_PAGAR,PAGAMENT' . $columns . ' FROM inscripcions WHERE ID=? LIMIT 2 FOR SHARE');
+            A_PAGAR,PAGAMENT,FRACCIONAT' . $columns . ' FROM inscripcions WHERE ID=? LIMIT 2 FOR SHARE');
         $q->execute([$id]);
         $rows = $q->fetchAll(\PDO::FETCH_ASSOC);
         $q = $web->prepare('SELECT REQUEST_HASH,ACADEMIC_KEY,ID_INSC,

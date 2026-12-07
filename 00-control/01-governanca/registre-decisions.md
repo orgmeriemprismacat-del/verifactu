@@ -1,3 +1,497 @@
+## 2026-11-28 · DEC-WEB-DOMICILI-POSTAL-2026-11-28-01 — Domicili i validació postal WEB
+
+**ACORDADA en abast tècnic** a petició de la responsable: CP textual 50, població Unicode 150, país de domicili separat del documental i fiscal, NULL històric sense backfill; unificar CURS/REGALA/BESCANVIA, catàleg espanyol exclusiu. Patrons inicials i ampliació internacional pendents de QA; cap nova política fiscal. DDL manual, no executat; codi candidat #2074. [Decisió](DEC-WEB-DOMICILI-POSTAL-2026-11-28-01.md).
+
+---
+
+## 2026-11-21 (abast aclarit el 2026-11-22) · DEC-UI-FORM-AUTOCOMPLETE-OFF-2026-11-21-01 — Desactivar l'autocompletat només als formularis WEB d'inscripció i facturació
+
+**ACORDADA AMB ACLARIMENT EXPRESSAMENT APROVAT PER LA RESPONSABLE (22/11/2026):** aplicar `autocomplete="off"` a tots els camps editables dels formularis WEB de CURS, PACK, GRUP i facturació, inclosos els carregats per AJAX. **INTRANET QUEDA EXCLOSA**: hi emplena les dades l'equip i es manté el seu comportament d'autocompletat sense canvis. No esborra preemplenament del servidor ni impedeix tècnicament tots els autocompletats del navegador; no toca copiar/enganxar, Redsys ni regles fiscals. **Codi WEB en branca; validació navegadors/HTTP, merge i desplegament pendents.** [Decisió i prova](DEC-UI-FORM-AUTOCOMPLETE-OFF-2026-11-21-01.md).
+
+---
+
+## 2026-11-20 · DEC-WEB-CONFIRMACIO-CORREU-SENSE-ENGANXAR-2026-11-20-01 — Reentrada manual del correu de confirmació
+
+**ACORDADA expressament per la responsable:** impedir enganxar en el camp de confirmació de correu a les inscripcions normal, PACK i GRUP i a la confirmació de facturació pública. A facturació, incorporar camp absent, reentrada obligatòria i comprovació de coincidència al servidor. GRUP no preomple el camp. El correu principal i els pagaments no canvien. **INTRANET exclosa expressament, inclosa la facturació manual: sense bloqueig d'enganxar, ni ara ni en formularis futurs.** **Implementada en branca; QA real, FTP i desplegament pendents.** [Decisió](DEC-WEB-CONFIRMACIO-CORREU-SENSE-ENGANXAR-2026-11-20-01.md).
+
+---
+
+## 2026-11-19 · DEC-UC014-PAY-RETORN-CURS-CORREU-5MIN-2026-11-19-01 — CURS: avís del correu en uns 5 minuts
+
+**ACORDADA expressament per la responsable:** quan la confirmació de CURS té estat CONFIRMED, mantenir els textos de cobrament i fraccionament i substituir l'avís tècnic sobre PDF/SMTP per «Rebràs un correu de confirmació del pagament. Pot trigar aproximadament 5 minuts a arribar.». Només és una estimació, no una garantia de lliurament; estats pendents, revisió, cancel·lats o rebutjats no l'han de mostrar. **SUPERADA PARCIALMENT** la línia «Límit documental» de la decisió CURS del 12/11, sense tocar l'arquitectura ni els controls de cobrament. Codi WEB i miralls PAY, manifest i regressions actualitzats; **sense acreditació de QA d'entorn ni desplegament**. [Decisió i límits](DEC-UC014-PAY-RETORN-CURS-CORREU-5MIN-2026-11-19-01.md).
+
+---
+
+## 2026-11-18 · DEC-WEB-GRUP-MAIL-CURT-FIRMA-FORMACIO-2026-11-18-01 — Títols discrets al correu curt GRUP i adreça de privacitat unificada
+
+**ACORDADA expressament per la responsable:** les capçaleres de les seccions del correu curt GRUP han de tenir la mateixa mida que el text, sense `h2`/`h3` sobredimensionats, i la signatura/avís de protecció de dades dels correus operatius revisats ha d'indicar `atencio.usuari@formacio.prisma.cat`. No canviar el From, Reply-To, destinataris, credencials SMTP, contingut comercial, matrícula, Redsys ni facturació. Inclou WEB, mirall privat PAY, Intranet i una plantilla SIF de descomptes; `original/` continua immutable. **Documentat i implementat en branca; prova estàtica de contracte; HTML real de clients, SMTP, FTP i desplegament pendents.** [Decisió i abast](DEC-WEB-GRUP-MAIL-CURT-FIRMA-FORMACIO-2026-11-18-01.md).
+
+---
+
+## 2026-11-18 · DEC-UC020-AP-DOCUMENT-PREVIEW-2026-11-18-01 — Evitar «Alumne PrisMa» residual en canviar document
+
+**CORRECCIÓ DE PARITAT acordada arran de la incidència reportada:** el formulari invalida el càlcul, el tipus 1 i l'import visual anterior en començar a editar DNI/NIE/passaport, canviar-ne el tipus o deixar-lo buit/no vàlid; mostra només el preu base pendent de verificació i bloqueja la confirmació fins a una resposta nova del servidor. El codi original ja acceptava pagament, regal o `GENERAT=1`: no es modifica l'elegibilitat d'AP ni cap flux fiscal. **Implementat en branca; prova sintètica V8 limitada; MySQL/HTTP, verificació de la dada concreta, merge i desplegament pendents.** [Decisió i proves](DEC-UC020-AP-DOCUMENT-PREVIEW-2026-11-18-01.md).
+
+---
+
+## 2026-11-18 · DEC-WEB-GRUP-MODAL-ESPAI-DOCUMENT-2026-11-18-02 — Restaurar el formulari i corregir només l'espai
+
+**ACORDADA per aclariment exprés de la responsable:** recuperar el disseny previ a #1947 de tots els camps i dels errors del modal GRUP. L'únic canvi nou és reduir l'alçada buida de les etiquetes de document en pantalles amples (`2.5rem → 1.25rem`), amb l'espai per a text de dues línies conservat en resolucions estretes. **Codi candidat en branca; QA visual/HTTP i FTP pendents.** [Decisió](DEC-WEB-GRUP-MODAL-ESPAI-DOCUMENT-2026-11-18-02.md).
+
+---
+
+## 2026-11-18 · DEC-WEB-GRUP-MODAL-DADES-ERRORS-INLINE-2026-11-18-01 — Proposta errònia de redisseny GRUP (SUPERADA)
+
+**SUPERADA PER DEC-WEB-GRUP-MODAL-ESPAI-DOCUMENT-2026-11-18-02:** la PR #1947 va modificar etiquetes i errors sense que la responsable ho hagués demanat, i va generar una regressió visual. S'ha ordenat recuperar la versió anterior; es conserva només l'històric de la interpretació errònia. [Històric](DEC-WEB-GRUP-MODAL-DADES-ERRORS-INLINE-2026-11-18-01.md).
+
+---
+
+## 2026-11-18 · DEC-SIF-CRON-ALERTA-WORKERS-2026-11-18-01 — Correus d'incidència dels crons Comvive
+
+**ACORDADA a petició de la responsable:** monitoritzar els informes privats dels 13 àlies /scripts/cron amb un supervisor OFF per defecte, alertes agrupades i deduplicades, detecció de fallades/revisió i heartbeat opcional dels crons realment programats. No tocar fluxos fiscals ni cobraments. **Implementat en branca; proves reals, SMTP, FTP i alta del cron pendents.** [Decisió](DEC-SIF-CRON-ALERTA-WORKERS-2026-11-18-01.md).
+
+---
+
+## 2026-11-18 · DEC-UC088-RETORN-RECEPTOR-PARITAT-CURS-2026-11-18-01 — Confirmació per receptor amb presentació de CURS i saldo real
+
+**ACORDADA per petició de paritat visual:** el retorn PACK/GRUP per receptor manté els missatges de CURS, avís de correu de ~5 minuts i lectura autoritativa de l'intent. La consulta de compra només es mostra com a saldo pendent si el SIF retorna pendent positiu; saldo zero l'oculta i error de lectura només permet una consulta neutra, sense afirmar un deute. No canvia cap cobrament, factura, Redsys, consentiment o emissió. **Codi candidat en branca; proves natives, HTTP, FTP i desplegament pendents.** [Decisió i proves](DEC-UC088-RETORN-RECEPTOR-PARITAT-CURS-2026-11-18-01.md).
+
+---
+
+## 2026-11-17 · DEC-GIT-PREPROD-PROD-2026-11-17-01 — Branques `preprod` i `prod` de VeriFactu
+
+**ACORDADA expressament per la responsable:** crear les dues branques al repositori `verifactu`. **IMPLEMENTAT I VERIFICAT A GITHUB:** `preprod` i `prod` inicialitzades a `1b28f90793641535ab526eeb8b560cdb8b73494a`, el mateix SHA de `main` comprovat després de crear-les. `main` i el codi es conserven. La base inicial de `prod` encara no està qualificada com a release productiva; la promoció manté DEV/TEST → PRE → GO/NO-GO → PROD. [Decisió, aprovació, papers de les branques i límits](DEC-GIT-PREPROD-PROD-2026-11-17-01.md). Integració canònica acreditada per l'estat de fusió de la [PR #1914](https://github.com/orgmeriemprismacat-del/verifactu/pull/1914); proves de producte, proteccions de branca, automatització i desplegaments PRE/PROD no acreditats per aquesta operació.
+
+---
+
+## 2026-11-17 · DEC-INTRA-DEV-RECUPERACIO-CLAUS-2026-11-17-01 — Contrasenyes de dos comptes a INTRA DEV sense accedir al panell
+
+**ACORDADA expressament:** preparar la creació/restabliment segur de contrasenya dels comptes existents `45171998` i `40360802` a `intra_dev` mentre no és possible accedir al login. Eina HTML local sense xarxa, compatibilitat amb el format legacy vigent, SQL exactament acotat a `ID + USUARI`, inicialització només quan és buida per defecte i restabliment només amb selecció expressa. Login autoritzat posteriorment exclusivament si els dos ID reals s'han verificat a la BD i fixat al JSON privat V2; cap privilegi nou, cap endpoint públic, cap clau al repositori, ni cap canvi PRE/PROD. No resol altres errors 503 del hosting. [Decisió](DEC-INTRA-DEV-RECUPERACIO-CLAUS-2026-11-17-01.md) · [Runbook](../../intranet/tools/dev-password-recovery/README.md). **Codi en PR; SQL real, FTP, validació HTTP i desplegament pendents.**
+
+---
+
+## 2026-11-17 · DEC-PAY-RETORNS-PACK-GRUP-CORREU-5MIN-2026-11-17-01 — Confirmació de PACK i GRUP amb avís del correu
+
+**ACORDADA expressament per la responsable:** als retorns clàssics de PACK i GRUP amb cobrament `CONFIRMED`, mostrar «El pagament s’ha registrat correctament», «Hem rebut correctament el teu pagament.» i «Rebràs un correu de confirmació del pagament. Pot trigar aproximadament 5 minuts a arribar.». Retirar els avisos interns sobre SIF/PDF de la pantalla d'èxit i simplificar els textos inicials de comprovació. Només s'informa del rebut actual: no es garanteix ni el termini SMTP ni el saldo global. Complementa el canvi ja aplicat al retorn de receptor fiscal. **Codi i miralls PAY amb manifest en branca; QA real i desplegament pendents.** [Decisió](DEC-PAY-RETORNS-PACK-GRUP-CORREU-5MIN-2026-11-17-01.md).
+
+---
+
+## 2026-11-17 · DEC-UC020B-CORREU-CURT-ASSUMPTE-TITOL-2026-11-17-01 — Assumpte neutre i títol llegible al correu curt
+
+**ACORDADA expressament:** Inscripcions conserva «Inscripció CODI MES + O», sense «revisió documental», i el títol del curs es mostra sense entitats HTML literals. Els tres avisos, l'outbox idempotent, l'avís de validació al cos, l'aïllament DEV i la barrera de pagament no canvien. [Decisió i proves](DEC-UC020B-CORREU-CURT-ASSUMPTE-TITOL-2026-11-17-01.md). **Implementada en branca; proves natives, HTTP/SMTP/FTP i desplegament pendents.**
+
+---
+
+## 2026-11-17 · DEC-WEB-PRE-INSCRIPCIO-SALDO-OFF-2026-11-17-01 — ocultar el saldo a la inscripció de WEB-PRE
+
+**ACORDADA expressament:** a WEB-PRE no s'ha de veure el bloc «Utilitzar el meu saldo» ni la simulació, els imports, caselles o avisos associats. La política PHP força `off` si l'entorn, la BD o el host indiquen PRE, fins i tot amb `WEB_CREDIT_BALANCE_MODE=real`; DEV i PROD no canvien, ni tampoc el SIF, el preu ni Redsys. **SUPERADA PARCIALMENT** l'opció `real` teòrica a PRE de DEC-WEB-CREDIT-BALANCE-MODES-2026-11-03-01. [Decisió i proves](DEC-WEB-PRE-INSCRIPCIO-SALDO-OFF-2026-11-17-01.md). **Implementat en branca; PHP/HTTP/FTP PRE i desplegament pendents de validar.**
+
+---
+
+## 2026-11-17 · DEC-UI-NIF-ETIQUETES-FISCALS-2026-11-17-01 — Etiqueta única «NIF» als formularis fiscals
+
+**ACORDADA expressament per la responsable:** unificar a «NIF» les etiquetes fiscals visibles «DNI/NIF» i «NIF/CIF» dels formularis de CURS, PACK, GRUP, receptor, REGAL i intranet, sense tocar identificadors interns, validacions ni el tractament dels documents estrangers. [Decisió i traçabilitat](DEC-UI-NIF-ETIQUETES-FISCALS-2026-11-17-01.md). **Codi proposat en aquesta PR; QA HTTP, tests natius i desplegament pendents.**
+
+---
+
+## 2026-11-17 · DEC-AEAT-LOT20-2026-11-17-01 — un SOAP amb 20 registres fiscals, amb cadència AEAT
+
+**ACORDADA expressament:** «mentre en facis 20 cada minut ... que no siguin menys» → definir capacitat nominal de 20 registres per petició i per cron, sempre que n'hi hagi almenys 20 elegibles, el control de flux ho permeti i no hi hagi dependències bloquejades. No fabricar registres, ajornar els paquets inferiors a 20 ni superar l'espera AEAT. Candidat DEV/TEST independent, OFF i separat del worker fiscal existent; parser de resposta per factura, evidències per intent, FIFO i transacció de resultat conjunta. **No desplegat ni integrat; validació MySQL8/AEAT TEST pendent.** [Decisió completa](DEC-AEAT-LOT20-2026-11-17-01.md) · [Guia de prova](../../documentacio/07-operacio-i-desplegaments/AEAT-LOT20-DEV-2026-11-17.md).
+
+---
+
+## 2026-11-17 · DEC-SIF-CRON-LOTS-IDEMPOTENTS-2026-11-17-01 — múltiples avisos SMTP per execució sense duplicar enviaments
+
+**ACORDADA expressament:** enviar en una mateixa execució els correus pendents d'un expedient (alumne/Secretaria i altres notificacions), sense esperar un minut entre registres i sense reintents automàtics de SMTP ambigu. Límits: 20 avisos per worker i 45 s abans d'iniciar un altre enviament; PDF fins a 10. Es conserva `PENDING → SENDING → SENT`, bloqueig transaccional, revalidació postclaim, claus d'idempotència i revisió de `SENDING/FAILED`. AEAT continua serial amb espera mínima de 60 s i Redsys conserva 10. **Codi separat i preparat per integrar: els processos antics es mantenen byte-idèntics; proves MySQL/SMTP i desplegament pendents.** [Decisió](DEC-SIF-CRON-LOTS-IDEMPOTENTS-2026-11-17-01.md).
+
+---
+
+## 2026-11-17 · DEC-UC058-PACK-CORREU-PARITAT-2026-11-17-01 — Confirmació original de pagament PACK
+
+**ACORDADA expressament per la responsable:** recuperar el correu de confirmació de pagament PACK de PrisMa: salutació amb el nom real, noms dels cursos en blau PrisMa amb enllaç segur a la fitxa WEB de l'entorn, hores per curs i dates en negreta, requadre blau amb data i hora del pagament, indicacions d'accés al campus segons inici del primer curs i estat d'inscripció («rebreu», «heu rebut», «en menys de 24 hores laborables» quan escau), singular per a un únic PDF realment adjunt i plural per a més d'un, sense perdre el saldo fraccionat. No alterar els payloads idempotents, ni el circuit de PDF fiscal, ni Redsys/AEAT. [Decisió i límits](DEC-UC058-PACK-CORREU-PARITAT-2026-11-17-01.md). **IMPLEMENTAT A `main` via PR #1910 (squash `03aa0fe7a6938c6a18099be7d9aa4fc5ebb7afb3`); QA estàtica PASS, tests natius PHP i MySQL/SMTP/DEV/PRE/FTP pendents; NO desplegat a producció.**
+
+---
+
+## 2026-11-17 · DEC-UC088-EDITOR-FISCAL-COM-CURS-2026-11-17-01 — Edició PACK/GRUP amb el disseny de CURS
+
+**ACORDADA expressament per la responsable:** la pantalla «Modificar dades fiscals» de PACK/GRUP només ha de mostrar els dos paràgrafs introductoris aprovats, els camps fiscals i el mateix avís legal que CURS. Retirades la selecció ordinària d'inscripcions, el selector visual de font fiscal i el bloc de pagador declarat. **La selecció de fraccions/receptors i l'import es conserven en un desplegable opcional** per no perdre funcionalitat. Es preserven pagador d'origen (GRUP `nif`, PACK `dni`, proposta SIF única quan escau), CSRF/nonce, un receptor per rebut, validació de saldo i idempotència. **Supersedeix només la presentació visual** de DEC-UC088-PAS-FISCAL-OBLIGATORI-2026-11-16-01; no canvia les regles fiscals de DEC-UC088-RECEPTOR-UNIC-PER-PAGAMENT-2026-10-20-01 ni el fraccionament. [Decisió, proves i límits](DEC-UC088-EDITOR-FISCAL-COM-CURS-2026-11-17-01.md). Codi preparat; les proves HTTP/PHP natives i el desplegament requereixen verificació separada.
+
+---
+
+## 2026-11-17 · DEC-PAY-RETORN-RECEPTOR-CORREU-5MIN-2026-11-17-01 — Avís de correu al retorn confirmat PACK/GRUP
+
+**ACORDADA expressament per la responsable:** després de confirmar el cobrament, mostrar «Rebràs un correu de confirmació del pagament. Pot trigar aproximadament 5 minuts a arribar.», sense garantir cap màxim ni afirmar que el correu s'ha enviat. Retirar l'avís tècnic sobre PDF/SMTP i no extrapolar el saldo global a partir d'un sol rebut. No canvia SIF, Redsys, workers ni facturació. [Decisió, motiu i límits](DEC-PAY-RETORN-RECEPTOR-CORREU-5MIN-2026-11-17-01.md). **IMPLEMENTAT en branca**; verificació PHP/DOM real, HTTP/SMTP i FTP pendents.
+
+---
+
+## 2026-11-17 · DEC-UC1764-MASCARA-CORREU-OTP-2026-11-17-01 — Adreça emmascarada al codi d'accés de CURS, PACK i GRUP
+
+**ACORDADA expressament:** mostrar després de l'acceptació SMTP el correu de destinació real emmascarat amb tres caràcters inicials com a màxim, quatre asteriscs i el domini intacte. En DEV es mostra la bústia QA efectiva, no el contacte de matrícula. Sense retorn de l'adreça completa ni canvis a l'autorització o a Redsys. [Decisió i límits](DEC-UC1764-MASCARA-CORREU-OTP-2026-11-17-01.md). **IMPLEMENTAT a `main` via PR #1908 (squash `75f6682d0dd42b710cdd3eeca1699101ec911366`); prova pura PHP i contrast estàtic WEB/PAY PASS; HTTP/SMTP DEV, CI i desplegament pendents.**
+
+---
+
+## 2026-11-17 · DEC-INTRA-DESCOMPTES-BOTO-OBTENIR-RESULTATS-2026-11-17-01 — També el botó «Obtenir» al bloc de resultats
+
+**ACORDADA expressament:** el botó «Obtenir enllaç de pagament» ha de baixar al bloc «Resultats i incidències» de cada inscripció, igual que el vincle activat a la PR #1902; no ha de quedar sota «APLICAT». El botó està ocult abans de resoldre la validació i visible en completar-la; el bloc ha de seguir visible per poder-lo clicar. **SUPERA PARCIALMENT** la ubicació del botó de DEC-INTRA-DESCOMPTES-FEEDBACK-ENLLAC-2026-11-17-01. [Decisió i límits](DEC-INTRA-DESCOMPTES-BOTO-OBTENIR-RESULTATS-2026-11-17-01.md). **IMPLEMENTAT a `main` per la PR #1903 (squash `fe5331ae24667f7a32abe729ff9b82d8784aa7cf`); proves DOM/HTTP i desplegament pendents.**
+
+---
+
+## 2026-11-17 · DEC-INTRA-DESCOMPTES-FEEDBACK-ENLLAC-2026-11-17-01 — Estat d'avisos concís i enllaç de pagament al resultat
+
+**ACORDADA expressament per la responsable:** retirar les dues línies «Alumne/Secretaria: Avís registrat; enviament no consultat» que no es refresquen i traslladar el vincle «Obrir enllaç de pagament» de sota el botó a «Resultats i incidències» de la inscripció, només després d'obtenir-lo i validar-lo. Continua el resum de validació i d'incidències; no canvia el worker de correus, el circuit de pagament ni l'ACL. **SUPERA PARCIALMENT** el detall per destinatari de DEC-INTRA-DESCOMPTES-JUSTIFICANTS-RESOLTS-FEEDBACK-2026-11-16-01. [Decisió i límits](DEC-INTRA-DESCOMPTES-FEEDBACK-ENLLAC-2026-11-17-01.md). **IMPLEMENTAT A `main` via PR #1902 (squash `099d9272fdc392c053bb28a85ff43b55fa088ed9`); proves DOM/E2E i desplegament pendents.**
+
+---
+
+## 2026-11-17 · DEC-UC020B-KEYENCRIPTAR-LEGACY-PARITAT-2026-11-17-01 — invitacions documentals compatibles amb la clau WEB existent
+
+**ACORDADA expressament per la responsable («ja es fa servir a per tot arreu la key d'encriptacio... arregla-ho»):** la generació de l'enllaç reutilitzable de correu UC020b/UC116 ha de fer servir exactament la `keyEncriptar` existent, igual que el lector PAY, sense imposar un mínim unilateral de 8 bytes que rebutja la clau legacy activa de 6. No es canvia `web_dev.params` ni el lector d'enllaços, no se salta l'OTP ni els guards SIF; els avisos 55–58 resten pendents fins a confirmar el desplegament. **RISC EXPLÍCIT:** clau legacy curta, migració a secrets forts versionats pendent de decisió i disseny, no afegir seguretat fictícia. [Decisió i límits](DEC-UC020B-KEYENCRIPTAR-LEGACY-PARITAT-2026-11-17-01.md) · [PR #1894](https://github.com/orgmeriemprismacat-del/verifactu/pull/1894). **Implementació candidata; PHP de parella AES/HMAC sintètic PASS; E2E/FTP/SMTP pendents.**
+
+---
+
+## 2026-11-17 · DEC-WEB-UC020B-ORFE-125400-2026-11-17-01 — quarantena segura d'un rebut sense matrícula
+
+**ACORDADA PER OBJECTIU («DONCS ARREGLAHO»):** reconciliar l'orfe WEB `ID_INSC=125400` sense esborrar traça ni tocar `idpag_sequence` (LAST_IDPAG 3000016 > MAX 3000013 és una reserva admissible). Les consultes prèvies WEB i SIF han de demostrar que el rebut no té matrícula, projecció, notificacions, rebuts comercials/UC107, intents UC106 ni SIF/UC116 relacionats. Només si els resultats són zero es pot posar el rebut en quarantena auditada i alliberar la seva `ACADEMIC_KEY`. **No s'ha executat la mutació, ni hi ha prova de SIF net; el SQL està apagat per defecte.** [Decisió](DEC-WEB-UC020B-ORFE-125400-2026-11-17-01.md) · [runbook](../../documentacio/07-operacio-i-desplegaments/WEB-DEV-UC020B-ORPHAN-125400-RECUPERACIO-2026-11-17.md).
+
+---
+
+## 2026-11-16 · DEC-UC088-PAS-FISCAL-OBLIGATORI-2026-11-16-01 — elecció de dades fiscals sempre visible en PACK/GRUP
+
+**ACORDADA expressament per la responsable:** cada nou pagament PACK/GRUP ha de passar obligatòriament per l'opció de **confirmar les dades fiscals de la inscripció o introduir-ne unes altres**, abans del resum final i abans de Redsys, fins i tot quan hi hagi una revisió anterior no llançada. La confirmació no és automàtica per tenir dades suggerides; el pagador i el receptor són figures diferents. Els intents bancaris ja iniciats continuen congelats i només es reprenen/consulten, sense recrear-los. [Decisió completa](DEC-UC088-PAS-FISCAL-OBLIGATORI-2026-11-16-01.md). **Implementació candidata en branca** `fix/uc088-required-fiscal-choice-pack-group-20261116`; proves i desplegament pendents.
+
+---
+
+## 2026-11-17 · DEC-UC020B-FRACCIONAMENT-2026-11-17-01 — matrícula amb descompte documental i fraccionament
+
+**ACORDADA expressament per la responsable («el que no entenc es perque ho prohibeix. ho podem habilitar?»):** els descomptes documentals tipus 5–8 admeten sol·licitar fraccionament. El writer UC020b registra `FRACCIONAT=1` i vincula la modalitat al rebut immutable WEB/SIF; Secretaria ha d'aprovar abans de qualsevol cobrament, i les fraccions es liquidaran per les regles ordinàries, sobre el preu net aprovat. Es conserva la prohibició d'altres acumulacions i el bloqueig de Redsys/factures mentre `VALID_DESC=0`. **SUPERADA PARCIALMENT** l'exclusió específica del dossier UC020b/30, no la resta de guards. [Decisió](DEC-UC020B-FRACCIONAMENT-2026-11-17-01.md) · [PR #1890](https://github.com/orgmeriemprismacat-del/verifactu/pull/1890). **PR #1890 FUSIONADA A MAIN** (`a0a229fe34f847fabdfb35e249fb6ac6fd3b75dd`), 54/54 comprovacions PHP natives del guard i 22/22 controls estàtics PASS. **No és autorització de desplegament ni cobrament prevalidació:** MySQL8, HTTP, Redsys i validació fiscal E2E pendents.
+
+---
+
+## 2026-11-16 · DEC-WEB-GRUP-UC091-MEMBER-PARITY-2026-11-16-01 — GRUP: mateix curs/import i motiu concret del 503
+
+**ACORDADA expressament («fem això»):** el codi del curs de l'oferta signada GET/POST es conserva idèntic en l'INSERT acadèmic, sense convertir-lo a majúscules posteriorment; `A_PAGAR DECIMAL(10,2)` es converteix a text canònic de cèntims i es vincula amb mysqli `s`, contrastat amb el preu UC091 abans de reservar UC107/IDPAG. El guard `FOR UPDATE` de UC091 conserva l'estrictesa i ara informa només del **camp de discrepància** amb codi controlat en logs i capçaleres DEV. `INSC CURS` a `web_dev` ja té `DEFAULT '0'` i no es modifica. Els rebuts `GRUP/ID_RESERVED` anteriors **no s'eliminen ni es reconcilien automàticament**; continua vigent `DEC-WEB-GRUP-UC107-PENDING-ERROR-2026-11-16-01`. [Decisió i proves](DEC-WEB-GRUP-UC091-MEMBER-PARITY-2026-11-16-01.md) · [Runbook](../../documentacio/07-operacio-i-desplegaments/WEB-DEV-GRUP-503-2026-11-14.md). **Integrat a `main` via [PR #1887](https://github.com/orgmeriemprismacat-del/verifactu/pull/1887) (`1a7ee9781c93a8d087759e7e96e9214675f30912`);** validació PHP/MySQL8/HTTP/FTP i desplegament pendents.
+
+---
+
+## 2026-11-16 · DEC-UC014-CONTINUITAT-DESTINATARI-FRACCIONS-2026-11-16-01 — mateixa matrícula, mateix receptor fiscal
+
+**ACORDADA expressament per la responsable:** quan una matrícula individual CURS fraccionada ja té una F1 anterior, cada nou cobrament manté el destinatari fiscal de la prestació. Es revisa la nova informació de facturació contra l'ALTA original abans del consentiment final i abans d'enviar a Redsys. Si el destinatari o les dades fiscals són diferents, **alerta i revisió de Secretaria sense nou DS_ORDER**; el pagador material/titular de targeta pot variar. El SIF repeteix el guard a l'intent i al worker. Canviar de destinatari per una mateixa prestació queda pendent de qualificació fiscal, no automàticament permès. **SUPERADA l'extensió tècnica permissiva inicial de #1883 per una única matrícula CURS; DEC-UC088 de separació entre compres diferents PACK/GRUP continua vigent.** [Decisió completa](DEC-UC014-CONTINUITAT-DESTINATARI-FRACCIONS-2026-11-16-01.md) · [PR #1883](https://github.com/orgmeriemprismacat-del/verifactu/pull/1883) · [incident i recuperació](../../documentacio/07-operacio-i-desplegaments/PAY-DEV-UC014-SEGONA-FRACCIO-INCIDENT-2026-11-16.md). **Integrat a main via PR #1883** (`e083c7dd5dd3eeb10a767205b3273bc8e7176ba5`); **38/38 proves PHP sintètiques natives PASS**, però **MySQL/HTTP/FTP/TPV encara NO verificats ni desplegats**; el cobrament bancari incident 837771993415 segueix pendent de conciliació.
+
+---
+
+## 2026-11-16 · UC-014 — Implementació candidata del receptor per fracció (sense decisió nova)
+
+**Incidència bancària real:** matrícula 125374, IDPAG 2000074, DS_ORDER 837771993415 aprovat 0000 amb cua INCIDENT i sense payment_transaction; primera F1 A2026/2942 de 10 EUR confirmada. `CommercialCourseInvoiceCoverageRepository` pot rebutjar la segona F1 perquè compara incondicionalment cada NIF històric amb el NIF de la nova fracció, fins i tot si l'anterior està cobrada. Es proposa conservar la concordança de cada F1 amb la seva pròpia ALTA i validar el receptor només de les factures que el CHARGE actual imputarà, tant abans de Redsys com en la transacció fiscal. **Manté DEC-FRAC-2026-10-11-01 i DEC-UC088-RECEPTOR-UNIC-PER-PAGAMENT-2026-10-20-01; no aprova una classificació fiscal nova.** La causa exacta (COVERED_AMOUNT <=0 o receptor diferent) requereix SQL read-only; no s'ha acreditat cap recuperació de l'INCIDENT ni desplegament. **PENDENT VALIDACIÓ FISCAL** un possible canvi de receptor de la mateixa prestació. [Runbook, prova i diagnòstic](../../documentacio/07-operacio-i-desplegaments/PAY-DEV-UC014-SEGONA-FRACCIO-INCIDENT-2026-11-16.md).
+
+---
+
+## 2026-11-16 · DEC-AEAT-INCIDENT-SUPORT-VISUAL-LECTURA-2026-11-16-02 — Avís AEAT només Suport i consulta SIF
+
+**ACORDADA expressament:** el correu d'incidència i de resolució AEAT tindrà requadre blau PrisMa amb plantilla compartida i descripció humana segura del codi de rebuig. Només s'enviarà un avís lògic a suport.informatic@prisma.cat; les notificacions antigues de Secretaria queden en historial i no s'envien de nou. Pablo podrà consultar el panell autenticat d'incidències amb els permisos de l'apartat INTRA i els rols SIF existents (SIF_INCIDENT_READ_ROLES), sense correus ni drets de gestió; cal verificar els seus rols vigents i no ampliar permisos d'altres usuaris accidentalment. **SUPERADA PARCIALMENT** la política anterior de doble destinatari; SMTP DEV amb WEB QA intacte. [Decisió i proves pendents](DEC-AEAT-INCIDENT-SUPORT-VISUAL-LECTURA-2026-11-16-02.md). Codi en branca candidata, sense E2E/FTP confirmats.
+
+## 2026-11-16 · DEC-UC116-MAIL-PAGAMENT-REUTILITZABLE-2026-11-16-01 — Enllaç reutilitzable als correus de validació documental
+
+**ACORDADA funcionalment en diagnosticar el 400 `COURSE_CHECKOUT_TOKEN_EXPIRED`:** els correus de descompte documental amb matrícula validada i import pendent no poden enviar com a invitació l'efímer `CourseCheckoutToken` de 30 minuts. La invitació reutilitza el transport xifrat de matrícula CURS existent; el formulari PAY emet un nou token de 30 min en obrir-la. Es preserven `?view` com a selector intern, la revocació SIF, OTP, els imports i el TPV. USOC i les accions directes d'Intranet no canvien. [Decisió i verificació pendent](DEC-UC116-MAIL-PAGAMENT-REUTILITZABLE-2026-11-16-01.md). **Implementat en branca**, proves PHP/HTTP/SMTP/FTP i desplegament pendents; els correus ja enviats no es corregeixen retroactivament.
+
+---
+
+## 2026-11-16 · DEC-UC091-TRANSACCIO-CONTEXT-WEB-2026-11-16-01 — corregir MySQL 1142 sense root ni performance_schema
+
+**ACORDADA expressament:** substituir els preflights de `performance_schema` de UC091 pel context transaccional gestionat per WEB amb aïllament RR, mateix mysqli, `thread_id` i cicle `begin/commit/rollback`. No canviar credencials, secrets, `ENV` ni permisos MySQL; preservar els locks, HMAC i la recuperació de rebuts UC107 pendents. [Decisió](DEC-UC091-TRANSACCIO-CONTEXT-WEB-2026-11-16-01.md) · PR #1855. Proves PHP/MySQL/HTTP/FTP pendents.
+
+---
+
+## 2026-11-16 · DEC-UC088-RECIPIENT-RETURN-PARITY-2026-11-16-01 — Retorn TPV PACK/GRUP amb experiència de CURS
+
+**ACORDADA per la responsable:** el retorn TPV del receptor PACK/GRUP no ha de semblar una pàgina independent: s'unifica el shell PrisMa, indicador visual, reconsulta automàtica de l'estat SIF i missatges de confirmació amb el retorn del CURS. Es preserven el selector per rebut, la sessió segura, els estats de només lectura i la continuació de saldo amb autoritat vigent, sense crear càrrecs nous ni atribuir entrega de factura/SMTP. [Decisió i traçabilitat](DEC-UC088-RECIPIENT-RETURN-PARITY-2026-11-16-01.md). **Implementat en branca:** paritat dels dos miralls PHP/JS i SHA-256; 15 comprovacions sintètiques V8 superades. Proves Node/PHP, Redsys/HTTP i desplegament PAY-DEV/FTP **pendents**.
+
+---
+
+## 2026-11-16 · DEC-UC088-PAY-PRISMA-SHELL-2026-11-16-01 — Confirmació fiscal PACK/GRUP amb disseny PrisMa del CURS
+
+**ACORDADA per la responsable en comparar les captures:** la pantalla de resum de dades fiscals del PACK no ha de semblar una pàgina externa a PrisMa. La plantilla compartida de receptor PACK/GRUP reaprofita la capçalera, el footer, els passos, les targetes de revisió, la tipografia i els botons del CURS. Es conserva el pagament d'un únic destinatari fiscal per rebut, les inscripcions seleccionades i el POST/nonce immutable; **no** s'afegeix una edició insegura d'un rebut ja preparat ni es modifica Redsys/SIF/AEAT. [Decisió, codi i proves](DEC-UC088-PAY-PRISMA-SHELL-2026-11-16-01.md). **Documentat i implementat en branca**, paritat i manifest controlats estàticament; validació PHP/HTTP/FTP de PAY-DEV pendent.
+
+---
+
+## 2026-11-16 · DEC-UC014-RESTAURAR-ESTIL-TRANSFERENCIA-FRACC-2026-11-16-02 — Curs: estètica anterior, fraccionament i document al concepte
+
+**ACORDADA expressament per la responsable:** tornar a la presentació anterior a les PR #1849/#1857, sense wrapper global de 940/1140 px ni targeta bancària afegida. En CURS ordinari amb `VALID_DESC==1` i pendent es mostra transferència tant si és complet com fraccionat, inclòs `TIPUS_DESC==1`. La pantalla identifica el concepte `[CODI]-[MES] + el número del teu NIF/NIE/Passaport`, com el correu. El concepte PACK (`ID_PACK`) i el de GRUP no canvien; ni Redsys, ni el registre del cobrament, ni JASOM. **SUPERADA PARCIALMENT:** DEC-UC014-CHECKOUT-AMPLADA-TRANSFERENCIA-2026-11-16-01; les decisions de resum i formulari d'import continuen vigents. [Decisió detallada](DEC-UC014-RESTAURAR-ESTIL-TRANSFERENCIA-FRACC-2026-11-16-02.md).
+
+---
+
+## 2026-11-16 · DEC-WEB-GRUP-UC107-PENDING-ERROR-2026-11-16-01 — Error de GRUP pendent de conciliació
+
+**ACORDADA PER OBJECTIU (error definit per a un intent no conciliat):** quan el POST d'alta GRUP és rebutjat per `UC107_ATTEMPT_REVIEW_REQUIRED` durant `ENROLLMENT`, exposar `UC107_GROUP_PENDING_RECONCILIATION` amb HTTP 503, referència opaca, missatge útil i recuperació només de lectura, mantenint bloquejat qualsevol reintent d'alta. No confondre'l amb el 409 d'oferta caducada. Evidència WEB-DEV: tres rebuts `GRUP/ID_RESERVED` de `IDPAG 2000067`, sense files confirmades en els journals comercials, però sense prova que es puguin retirar automàticament. **Només tipificació, sense reconciliació, DDL, FTP ni reintents nous.** [Decisió i límits](DEC-WEB-GRUP-UC107-PENDING-ERROR-2026-11-16-01.md); validació d'entorn pendent.
+
+---
+## 2026-11-16 · DEC-UC015-PACK-REFERENCIA-IDPACK-2026-11-16-03 — Concepte de transferència PACK amb ID_PACK
+
+**CRITERI VIGENT, aclarit després de la fusió de PR #1852:** el concepte bancari del PACK és **`[ID_PACK] + el número del teu NIF/NIE/Passaport`**, no IDPAG ni `info_pack.CODI`. La pantalla de pagament i el correu fan servir l'ID_PACK numèric de catàleg; IDPAG continua essent el token/enllaç de pagament. L'aclariment supera la decisió intermèdia DEC-UC015-PACK-REFERENCIA-IDPAG-2026-11-16-02 i només la referència bancària de DEC-UC015-PACK-TARGETA-CONCEPTE-2026-11-16-01; les millores d'UX queden vigents. [Decisió i traçabilitat](DEC-UC015-PACK-REFERENCIA-IDPACK-2026-11-16-03.md). Integració de codi no equival a desplegament; proves HTTP/SMTP/MySQL8/FTP pendents.
+
+---
+
+## 2026-11-16 · DEC-AEAT-INCIDENT-WEB-QA-2026-11-16-01 — Bústia WEB de proves única per als avisos interns AEAT en DEV
+
+**ACORDADA per indicació expressa de la responsable:** el worker `comvive-aeat-incident-mail.php` en DEV ha de fer servir `WEB_DEV_SMTP_MODE=redirect` i `WEB_DEV_SMTP_TEST_RECIPIENT` del runtime privat PAY com a **única destinació QA**, sense requerir `SIF_DEV_SMTP_TEST_RECIPIENT` ni el flag global derivat d'aquesta variable. L'autenticació SMTP continua a `web_dev.params.autentificacioSecretaria`; el flag específic `SIF_AEAT_INCIDENT_MAIL_ENABLED=1` és obligatori. No es modifica el carregador compartit ni cap altre worker, i PRE/PROD mantenen els seus gates. [Decisió, motivació i proves](DEC-AEAT-INCIDENT-WEB-QA-2026-11-16-01.md). **Només el codi de la branca candidata queda modificat; SMTP real, MySQL8 i desplegament s'han de validar a PAY-DEV.**
+
+---
+
+## 2026-11-16 · DEC-UC015-PACK-REFERENCIA-IDPAG-2026-11-16-02 — Concepte de transferència PACK amb IDPAG (HISTÒRICA / SUPERADA)
+
+**ACORDADA expressament per la responsable:** el concepte de transferència/ingrés bancari del PACK ha de ser **`[IDPAG] + el número del teu NIF/NIE/Passaport`**, no `info_pack.CODI`, `ID_PACK` ni `P+ID_PACK`. La pàgina i el correu del PACK utilitzen l'IDPAG de la inscripció; CURS i GRUP no canvien. **SUPERADA PARCIALMENT** la referència bancària de DEC-UC015-PACK-TARGETA-CONCEPTE-2026-11-16-01; la resta d'UX segueix vigent. [Nova decisió i traçabilitat](DEC-UC015-PACK-REFERENCIA-IDPAG-2026-11-16-02.md). Implementació en branca; proves HTTP/SMTP/FTP pendents.
+
+---
+
+## 2026-11-16 · DEC-UC014-CHECKOUT-AMPLADA-TRANSFERENCIA-2026-11-16-01 — Pagament CURS alineat i transferència condicional
+
+**ACORDADA la millora visual; NO autoritzat canviar la política de cobrament:** limitar l'amplada del checkout CURS a 940 px centrats, amb títol, resum, formulari i verificació del mateix ample. La transferència, quan ja és elegible pel guard existent `VALID_DESC=1` i no `TIPUS_DESC=1` amb fraccionament (i fora del circuit especial JASOM), s'ha de poder trobar des d'un enllaç a la targeta i s'ha de presentar amb el mateix estil. Quan no està disponible, informar-ne i remetre a Secretaria; **no exposar IBAN com si s'hagués autoritzat un cobrament manual**. [Decisió](DEC-UC014-CHECKOUT-AMPLADA-TRANSFERENCIA-2026-11-16-01.md). **Integrat a main via PR #1849** (`3185dd79e0a3af4f488c0505deaeafcd380789e8`); 110 comprovacions de contracte V8 i 14 postfusió, però FTP/HTTP i revisió visual pendents. PRE/PROD no autoritzats.
+
+----
+
+## 2026-11-16 · DEC-MAIL-PAGAMENT-CTA-TEXT-2026-11-16-01 — Correu de pagament amb botó i text pla operatiu
+
+**ACORDADA expressament («fem això»):** les notificacions d'inscripció/validació que ofereixen targeta i transferència presentaran dues opcions llegibles amb botó «Pagar amb targeta», els dos IBAN i el concepte actual, sense mostrar com a text HTML la URL extensa. La URL original continua al `href` i ha de constar completa a l'alternativa `text/plain` de PAY/SIF i WEB SMTP. No escurçament de tokens, ni canvis a imports, Redsys, SMTP, fiscalitat o caducitat. [Decisió, fitxers i QA](DEC-MAIL-PAGAMENT-CTA-TEXT-2026-11-16-01.md). **Documentat i implementat en branca candidata; proves completes, revisió, integració a main, validació de correus reals i FTP pendents.**
+
+---
+
+## 2026-11-16 · DEC-UC015-PACK-TARGETA-CONCEPTE-2026-11-16-01 — TARGETA PACK i referència bancària
+
+**ACORDADA expressament:** modernitzar el pagament del PACK com el de CURS (resum de preu, pagat, pendent, formulari centrat, errors visibles i, si està activat el fraccionament, imports ràpids) i utilitzar `info_pack.CODI` —mai `ID_PACK`— amb la indicació del NIF/NIE/passaport al concepte de transferència. Preservar PAY/SIF, Redsys, `PackCheckoutToken`, la confirmació fiscal i el GRUP. L'OTP de CURS no s'afegeix al PACK perquè no té backend autoritzat. [Decisió](DEC-UC015-PACK-TARGETA-CONCEPTE-2026-11-16-01.md), [PR #1845](https://github.com/orgmeriemprismacat-del/verifactu/pull/1845) i test `web/tests/uc015_pack_payment_ui_no_db.cjs`. Miralls i SHA-256 inclosos; HTTP/FTP/TPV pendents.
+
+---
+
+## 2026-11-16 · DEC-PAY-GRUP-READONLY-CLOSE-RECOVERY-2026-11-16-01 — Recuperació acotada del tancament repetit al GET GRUP/PACK
+
+**ACORDADA PER OBJECTIU (reparar el 1501 real de GRUP/PACK):** després del fix #1813 i dels diagnòstics #1834, PAY-DEV continua retornant HTTP 503 amb `reason=MYSQLI_STMT_ALREADY_CLOSED stage=ENROLLMENT_SCOPE callsite=OTHER` (16/11/2026 11:19). Es permet **exclusivament** dins del GET autenticat de consulta GRUP/PACK una compatibilitat temporal i delimitada amb `try/finally` per al `closeStmt()` d'una sentència que ja està tancada. Continua **DESCARTAT** silenciar globalment excepcions MySQL o modificar els pagaments. Es registra el caller permès una vegada per GET; altres errors i tota la resta de rutes es mantenen fail-closed. [Decisió i comprovacions](DEC-PAY-GRUP-READONLY-CLOSE-RECOVERY-2026-11-16-01.md). PR #1840 **FUSIONADA a main** (`418d7a07b04fa8d894fa37b7f3e4b9ec2973683b`); PHP/Node natius, MySQL/HTTP de PAY-DEV i FTP encara pendents.
+
+---
+
+## 2026-11-16 · DEC-INTRA-DESCOMPTES-REINTENTS-24H-2026-11-16-01 — Caducitat dels reintents locals i aïllament dels 409
+
+**ACORD FUNCIONAL de correcció («fes això ... caducitat»):** afegir caducitat a la recuperació local de Validar descomptes, aïllar de la cua els reintents de matrícules eliminades/ambigües amb 409 i oferir reconsulta i descart local confirmat. El termini **24 h** és valor tècnic inicial pendent de validació operativa; no s'esborren automàticament requestIds d'operació incerta. Chrome pot restaurar `sessionStorage`, per això el tancament de pestanya no és una garantia. El reintent original, els drets de secretaria i les comprovacions SIF es mantenen. [Decisió detallada](DEC-INTRA-DESCOMPTES-REINTENTS-24H-2026-11-16-01.md) · [Runbook](../../documentacio/07-operacio-i-desplegaments/INTRA-DEV-DESCOMPTES-REINTENTS-DIAGNOSTIC-2026-11-16.md). **IMPLEMENTAT I INTEGRAT A `main` via PR #1833, fusió `1f8c01539dae143a28f8614e3f81d3dfd2fad26a`. Proves sintètiques parcials; HTTP/MySQL i FTP de DEV pendents, sense desplegament a PRE/PROD.**
+
+---
+
+## 2026-11-16 · DEC-UC014-FORMULARI-IMPORT-UX-2026-11-16-01 — Formulari fraccionat alineat, error sota el camp i 10/20/40/total
+
+**ACORDADA expressament per la responsable:** centrar el formulari de l'import i el bloc de verificació en una mateixa columna PrisMa (fins a 720 px), substituir la bafarada «Camp obligatori» per un error llegible sota el camp i oferir els imports ràpids 10 €, 20 €, 40 € i tot el pendent, sense duplicats ni superar el saldo. El camp segueix editable i es mantenen intactes OTP, Redsys, SIF, imports i factures. **Refina parcialment** DEC-UC014-PAGAMENT-RESUM-VISUAL-2026-11-15-01 únicament en les opcions ràpides i l'estil del formulari. [Decisió](DEC-UC014-FORMULARI-IMPORT-UX-2026-11-16-01.md). Codi **integrat a main via PR #1839** (`a6e59242a34906ab0a61ae4123c9f86c9fb81e70`); 88 comprovacions de contracte V8 amb mòduls simulats, però verificació visual/FTP a WEB-DEV i PAY-DEV pendent.
+
+----
+
+## 2026-11-16 · DEC-UC020B-HMAC-ROLS-NUMERICS-MAIN-2026-11-16-01 — Integració de la correcció dels rols HMAC numèrics
+
+**ACORDADA expressament per la responsable («integra amb el main»):** fusionar la PR #1827, que corregeix el 403 `SIGNED_ROLES_INVALID` de `bind-approved-amount` preservant `'1'`, `'2'` i `'78'` com a valors string després de normalitzar els rols autenticats. El codi actual retornava enters per l'ús de `array_keys()` en claus numèriques. No es concedeixen rols nous, no es canvia `apartats`, HMAC, grants ni control comercial; la signatura i el payload continuen equivalents. **Integració a `main` autoritzada; sense autorització de FTP, activació, revalidació de matrícula ni PRE/PROD.** El 409 de `manageSensitiveDiscountEvidence.php` es diagnostica per separat. [Diagnòstic i proves pendents](../../documentacio/07-operacio-i-desplegaments/INTRA-PAY-UC020B-HMAC-ROLS-NUMERICS-2026-11-16.md). Estat: documentat, implementat en branca; verificació real de DEV i desplegament pendents.
+
+---
+
+## 2026-11-16 · DEC-PAY-GRUP-CURS-DOUBLE-CLOSE-MAIN-2026-11-16-01 — Integrar a main el fix 1501 del pagament GRUP
+
+**ACORDADA expressament («integra amb el main»):** fusionar la PR #1813 per evitar el segon `closeStmt()` a `Curs::__construct()` quan no hi ha edició elegible, preservant `estat=0`, el codi del checkout, el mirall privat PAY i el manifest SHA-256 coherent. El log de PAY-DEV apunta a `ConnexioBBDD_PreparedStatment.php:274`, però la causalitat exacta del nou 503 encara requereix comprovació. Només integració a `main`; **no** FTP, reintents de cobrament, MySQL/HTTP real, Redsys, AEAT ni PRE/PROD. [Decisió i límits](DEC-PAY-GRUP-CURS-DOUBLE-CLOSE-MAIN-2026-11-16-01.md) · [runbook](../../documentacio/07-operacio-i-desplegaments/PAY-DEV-GRUP-CURS-DOUBLE-CLOSE-2026-11-15.md). Proves natives i desplegament DEV pendents.
+
+---
+
+## 2026-11-15 · DEC-PAY-PACK-INFO-MAIN-2026-11-15-01 — Integrar la reparació de confirmació i pagament PACK a main
+
+**ACORDADA expressament («integra»):** autoritzar la fusió de la PR #1810, limitada a la presentació del PACK en WEB i PAY privat, amb miralls i hashes de manifest reconciliats amb els canvis recents de CURS a `main`. Sense FTP, flags, cobrament, SIF, Redsys, SMTP, AEAT ni PRE/PROD; verificació PHP/MySQL/HTTP/TPV i desplegament DEV pendents. [Decisió i garanties](DEC-PAY-PACK-INFO-MAIN-2026-11-15-01.md) · [runbook](../../documentacio/07-operacio-i-desplegaments/PAY-DEV-PACK-INFO-RENDER-2026-11-15.md).
+
+---
+
+## 2026-11-15 · DEC-UC107-ALERTA-DUPLICAT-2026-11-15-01 — Restaurar l'avís de matrícula duplicada
+
+**ACORDADA expressament per la responsable:** quan el POST de matrícula CURS (inclòs UC020b) trobi una inscripció existent per DNI, CURS, ANY i MES, amb `INSC CURS` 0 o 1, recuperar l'alerta original de PrisMa («Ja t'has inscrit...»), sense modificar el predicat, duplicar IDPAG ni reobrir el precheck anònim GET. Distingir el duplicat exacte de qualsevol altre 409, preservar el replay de la petició original i escapar nom/dates del curs. **Implementat en branca, proves de navegador/BD i desplegament pendents; privacitat del marcador POST pendent de revisió abans de PRE/PROD.** [Decisió i contracte](DEC-UC107-ALERTA-DUPLICAT-2026-11-15-01.md).
+
+## 2026-11-15 · DEC-UC014-PAGAMENT-RESUM-VISUAL-2026-11-15-01 — Resum visual Preu / Pagat / Pendent al checkout CURS
+
+**ACORDADA expressament per la responsable:** aplicar el disseny de tres columnes (preu del curs, pagat i pendent) i percentatge/barra de progrés tant al pagament complet com al fraccionat, seguint l'estètica PrisMa ja valorada als correus de pagament. Només les fraccions ofereixen camp editable i imports ràpids. Es preserven OTP, validació de preus server-side, Redsys, SIF, AEAT, correus i rutes. WEB i mirall privat PAY amb manifest de hashes coherent; **no equival a publicació FTP**. [Decisió i estats](DEC-UC014-PAGAMENT-RESUM-VISUAL-2026-11-15-01.md). Integrat a `main` via PR #1809 (fusió `5a8c8747e1ae2646166c69e24112b9b6422b006a`), reconciliant selectivament la candidata original #1791. Comprovacions estàtiques i sintaxi JS amb V8; proves natives i verificació a PAY-DEV pendents.
+
+----
+
+## 2026-11-15 · DEC-UC006-INTRA-CSRF-TRANSPORT-2026-11-15-01 — Integració autoritzada del transport CSRF
+
+**ACORDADA per integrar codi a `main`** el 15/11/2026, per instrucció explícita de la responsable. Tots els tokens que arriben han de coincidir amb la mateixa sessió i es mantenen l'origen i els permisos `apartats` VIEW+EDIT. PR #1800 fusionada (`b541bc2912d192e8b87930e6f22ca282aeec6da9`); NO s'acredita ni autoritza FTP, prova real d'anul·lació o desplegament PRE/PROD. [Decisió](DEC-UC006-INTRA-CSRF-TRANSPORT-2026-11-15-01.md).
+
+## 2026-11-15 · DEC-UC006-ALERTES-ERRORS-2026-11-15-01 — Errors vermells i referències de la intranet
+
+**ACORDADA la part visual per la responsable:** les alertes d'error d'«Anul·lar enllaç de pagament» han de seguir el patró vermell de la intranet; confirmacions correctes verdes i informacions blaves. El missatge genèric 503 s'ha de diagnosticar amb etapa/referència sense presumir que el SIF ha caigut, sense exposar dades ni reintentar operacions amb resultat incert. Integrat a `main` mitjançant la PR #1800 per autorització expressa posterior de la responsable, conservant les validacions de sessió, origen i ACL. Proves HTTP, comprovació real del SIF i FTP pendents. [Decisió](DEC-UC006-ALERTES-ERRORS-2026-11-15-01.md).
+
+
+
+## 2026-11-15 · DEC-UC020B-CORREUS-ORIGINALS-COMPLETS-2026-11-15-01 — Correus originals amb descompte i referència interna
+
+**ACORDADA expressament per la responsable:** restaurar totes les dades originals als tres correus d'inscripció pendent de descompte, mantenint la referència interna. Es corregiran el SELECT que ometia document/població, la persistència dels camps WEB, les dates llargues originals i el camp Novell del correu intern JASOM. Pendent documental sense URL ni IDPAG de pagament; privadesa pendent abans de SMTP real. **IMPLEMENTAT a `main` via PR #1805 (`cbe9e97ac24a701966b277302874d83d4465c784`); PR #1670 desfasada i no fusionada. Proves nadiues, hosting i SMTP real pendents.** [Decisió](DEC-UC020B-CORREUS-ORIGINALS-COMPLETS-2026-11-15-01.md).
+
+----
+
+## 2026-11-15 · DEC-UC020B-PERMISOS-UTC-96H-2026-11-15-01 — Revisió documental quatre dies i dates UTC coherents
+
+**ACORDADA expressament per la responsable:** ampliar a **96 h (4 dies)** les concessions de revisió/projecció per expedient de Secretaria (substitueix la proposta de 72 h d'aquesta PR abans de la fusió), mantenint el TTL curt i separat de `SUBMIT_EVIDENCE` de WEB. Als tres emissors de concessions SIF, escriure `CREATED_AT` en UTC per evitar desfasament amb `EXPIRES_AT` (també UTC) i substituir la comparació `strtotime()` dependent de zona PHP en l'stager UC116. Sense alterar la zona global de MySQL, les dades existents ni les concessions caducades. Les cinc validacions del 15/11 notificades tenen document `READY`; el 503 de gestió segueix com a incidència separada. [Contracte i garanties](DEC-UC020B-PERMISOS-UTC-96H-2026-11-15-01.md). **DOCUMENTAT i IMPLEMENTAT a main per la PR #1804, fusió `d97ce4004a86cbe7df35a8ac3cd4c072b8ca48bb`; comprovació estàtica i prova horària sintètica PHP PASS; PHP/Node de checkout complet, MySQL/HTTP, FTP i desplegament pendents.**
+
+## 2026-11-15 · DEC-INTRA-ERROR-PAGE-2026-11-15-01 — Pantalla d’error PrisMa a INTRA DEV
+
+**ACORDADA expressament per la responsable:** substituir la pàgina negra i el missatge de text pla quan caduca la sessió per una resposta HTML accessible amb **els components exactes d'accés de la Intranet DEV** (`auth-card`, fons i CSS locals), mai amb estètica WEB o PAY. Primera aplicació a Validar descomptes (original/alternativa) i Històric; conservar codis HTTP, sessió/ACL, registres d'error i endpoints AJAX. Component reutilitzable, sense canvis fiscals ni de BD. **IMPLEMENTAT I PROVAT LOCALMENT / HTTP real, FTP i DESPLEGAMENT PENDENTS.** [Decisió i criteris](DEC-INTRA-ERROR-PAGE-2026-11-15-01.md).
+
+## 2026-11-15 · DEC-INTRA-IDENTITAT-VISUAL-ENTORNS-2026-11-15-01 — Fons i barra lateral diferenciats sense etiqueta
+
+**ACORDADA funcionalment:** conservar PROD blau i amb les imatges originals; diferenciar DEV amb violeta i imatges noves, i preparar PRE amb terracota i recursos propis, sense crear cap etiqueta d'entorn. En aquesta branca s'ha preparat el CSS i els recursos locals, activant el tema només al shell DEV; PRE/PROD no s'han desplegat ni modificat. Les il·lustracions i el contrast resten pendents de revisió visual. [Decisió i garanties](DEC-INTRA-IDENTITAT-VISUAL-ENTORNS-2026-11-15-01.md).
+
+## 2026-11-15 · DEC-PAY-SUPORT-I-CONTINUITAT-2026-11-15-01 — Continuïtat de fraccions i suport informàtic
+
+**ACORDADA expressament:** després d'un cobrament confirmat i conciliat amb saldo pendent, la matrícula ha de poder efectuar una altra fracció sense neteja de registres. Els errors tècnics de pagament de CURS/PACK/GRUP adreçaran a suport.informatic@prisma.cat en lloc de Secretaria, i els errors amb traça mostraran una referència no sensible. S'elimina el bloqueig per 20 selectors antics de retorn (són de només lectura). La continuïtat no autoritza repetir un càrrec amb resultat bancari incert: preservem locks, notificacions, ledger i conciliació. **Implementació parcial a PR #1789, pending E2E/hosting; recuperació de KO signat de PR #1774 encara NO-GO.** [Decisió completa](DEC-PAY-SUPORT-I-CONTINUITAT-2026-11-15-01.md).
+
+## 2026-11-14 · DEC-SIF-NUMERACIO-SENSE-ZEROS-2026-11-14-01 — Format sense zeros en noves factures
+
+**ACORDADA expressament per la responsable:** recuperar el número `A2026/2934` en lloc de `A2026/002934`. La seqüència `NUM_SEQ` i l'ordre/hash fiscal no es modifiquen; el número visible es construeix sense padding **abans** de l'ALTA immutable, que continua sent la font d'AEAT i PDF. Factures ja emeses, reintents i documents antics no es renumeren: qualsevol actuació retrospectiva és **PENDENT VALIDACIÓ FISCAL**. SQL de diagnòstic de només lectura; implementació i proves candidates en branca, sense MySQL real ni desplegament. [Decisió i garanties](DEC-SIF-NUMERACIO-SENSE-ZEROS-2026-11-14-01.md).
+
+## 2026-11-14 · DEC-PAY-COOKIE-431-2026-11-14-01 — Neteja de cookies PAY, sense canviar URL
+
+**ACORD FUNCIONAL:** conservar les URL originals i eliminar cookies quan es deixen d'utilitzar. **REAPLICACIÓ ACORDADA 14/11/2026:** expiració de la cookie individual en la primera lectura AJAX i TTL de 15 minuts si no es consumeix. [Decisió](DEC-PAY-COOKIE-431-2026-11-14-01.md) · [runbook](../../documentacio/07-operacio-i-desplegaments/PAY-COOKIE-431-2026-11-14.md). La PR #1765 es va revertir temporalment i s'ha autoritzat a recuperar-ne el codi; proves HTTP, desplegament i validació del resultat al TPV pendents.
+
+
+## 2026-11-14 · DEC-SIF-FACTURA-PROJECCIONS-2026-11-14-01 — Metadades fiscals i DATA_PAGAMENT
+
+**ACORDADA per la responsable («aplica»):** completar les columnes de projecció `factura` i `factura_registres` amb els valors exactes de l'ALTA immutable, i `DATA_PAGAMENT` en liquidacions íntegres confirmades per moviments de cobrament, preservant pagaments parcials, compensacions, devolucions i reintents al ledger. El desfasament Madrid d'hivern/estiu es guarda sense recalcular el snapshot. Reconciliació de les nou factures de PAY-DEV només amb comprovació de hash, dry-run, control de conflictes i aprovació explícita abans de qualsevol UPDATE. **No es toca DATA_OPERACIO de #1761, ni HASH_FACT, ni XML/JSON AEAT, ni PDFs.** No es declara fusió ni desplegament fins a proves MySQL8 i acceptació DEV. [Decisió completa](DEC-SIF-FACTURA-PROJECCIONS-2026-11-14-01.md).
+
+## 2026-11-14 · DEC-PAY-ACCESS-OTP-2026-11-14-01 — Protegir el pagament amb codi per correu
+
+**ACORDADA (criteri funcional):** la responsable ha aprovat el codi temporal abans de consultar dades fiscals o pagar, en lloc d'emmascarar amb asteriscs, mantenint els imports, fraccions i el circuit habitual Redsys/SIF, sense verificar per Moodle. **Disseny tècnic candidat** amb tres taules `payment_access_*` a SIF, contacte acadèmic per defecte/alternatiu autoritzat per Secretaria i limitació inicial a CURS. [Decisió, alternatives i estats](DEC-PAY-ACCESS-OTP-2026-11-14-01.md) · [diccionari DDL](../../documentacio/05-bases-de-dades/PAYMENT-ACCESS-OTP-UC1764-2026-11-14.md) · [UML](../../documentacio/04-casos-us/UC-014/21-uml-acces-codi-temporal-2026-11-14.md). La responsable comunica que les taules ja s'han creat a la seva BD; **no** s'ha fet validació física, integració de la branca funcional a main, E2E SMTP/Redsys ni desplegament del nou flux.
+
+## 2026-11-14 · DEC-UC023-INTEGRACIO-MAIN-PROVES-2026-11-14-01 — Fusió a main per validar PAY-DEV
+
+**ACORDADA expressament** («integra'm el main per fer aixo no?»): autoritzar la fusió de la PR #1761 a `main` **per poder publicar selectivament el diagnòstic i les correccions al DEV i provar el circuit real**. [Decisió i límits](DEC-UC023-INTEGRACIO-MAIN-PROVES-2026-11-14-01.md). Revisió: `mergeable=true`, sense solapament de fitxers respecte del `main` recent, comprovacions offline documentades, però CI sense proves executades i E2E MySQL/Redsys/PDF/AEAT pendent. **SUPERADA PARCIALMENT** la prohibició de merge de les revisions anteriors, només per a aquesta validació DEV; no implica GO de servei, FTP, activació, dades històriques ni PRE/PROD. El SHA efectiu de fusió es consulta a GitHub.
+
+## 2026-11-13 · DEC-SIF-DATA-OPERACIO-2026-11-13-01 — Data fiscal d'operació i vinculació de fraccions
+
+**ACORDADA per la responsable («fes»):** corregir la manca de persistència de `DATA_OPERACIO` a l'emissió central. La data congelada al snapshot fiscal s'escriu a `factura` abans del commit, i l'emissor de bestretes CURS pren la data del cobrament signat de Redsys (no la del callback/worker). Es conserven relacions `fact_rels`, cobertures de cada `UUID_FACTURA` i imputacions econòmiques per a fraccions independents; no són rectificatives. Dates de prestació no acreditades no s'infereixen de l'inici del curs ni del cobrament posterior. Cap backfill o modificació de factures segellades. **PENDENT VALIDACIÓ FISCAL** en casos posteriors a l'inici/prestacions especials. [Decisió i límits](DEC-SIF-DATA-OPERACIO-2026-11-13-01.md) · [dossier UC-023 i matriu de proves](../../documentacio/04-casos-us/UC-023/80-data-operacio-factures-fraccionades-2026-11-13.md). Estat: codi/documentació en candidata; proves, host, AEAT i desplegament només acreditats segons evidències de la PR.
+
+## 2026-11-13 · Validar descomptes: CSP i lectura del carnet després de #1745
+
+Continuació tècnica de `DEC-INTRA-DESCOMPTES-DUES-VISTES-2026-11-13-01` després de «segueix sense funcionar i els canvis no estan aplicats». El JS i els dos CSS públics s’han contrastat per hash amb #1745; la pantalla autenticada queda pendent. Es reprodueixen i corregeixen la CSP del visor sobreescrita per notificacions i la lectura READ_EVIDENCE bloquejada per falta de permisos de validació. Es preserven les dues vistes, els grants i ENVIA bloquejat quan correspon. [Causa, dos fitxers de runtime, proves i límits](../../documentacio/07-operacio-i-desplegaments/INTRA-DEV-DESCOMPTES-VISOR-CSP-GRANTS-2026-11-13.md). 8 suites / 1.207 comprovacions locals PASS; cap validació, concessió, SMTP ni desplegament real executats.
+
+## 2026-11-13 · DEC-INTRA-DESCOMPTES-DUES-VISTES-2026-11-13-01 — Carnet, disponibilitat i dues presentacions funcionals
+
+**ACORDADA expressament per Meriem:** corregir l’obertura del carnet, completar el punt 2 de disponibilitat/preparació i duplicar la presentació per comparar-la mantenint tots dos apartats funcionals. Original conservat i alternativa a `/alumnes/validar-descomptes-alternatiu/`, mateix circuit i ACL canònica; visor privat verificat, disponibilitat coherent en refrescar, reintents compartits i estats independents dels avisos. Històric separat. [Decisió i límits](DEC-INTRA-DESCOMPTES-DUES-VISTES-2026-11-13-01.md) · [procediment vigent](../../documentacio/07-operacio-i-desplegaments/INTRA-DEV-DESCOMPTES-PREFLIGHT-2026-11-13.md). S’amplia la presentació prevista a -2026-11-12-02 amb l’alternativa; no s’escull encara un disseny definitiu. Implementat/provat localment; commit i integració a la PR. Hosting, DDL, permisos efectius, cron, SMTP i desplegament no acreditats.
+
+## 2026-11-13 · DEC-INTRA-NOTIFICACIONS-INTEGRACIO-MAIN-2026-11-13-01
+
+**ACORDADA per Meriem:** «si no hi ha problemes integra-la amb el main», després del lliurament de #1691 i les seves proves locals. S'autoritza la fusió d'aquesta candidata a main després de revalidar abast, conflictes i regressions. Runtime byte-idèntic als 44 blobs de les proves MySQL/HTTP/Chromium del 12/11; reconciliació amb `a621bf013` sense conflictes i runners offline/lint correctes. Les fallades de GitHub Actions no executen passos i també es reprodueixen a main; no es presenten com a PASS. [Autorització, estat, proves i límits](DEC-INTRA-NOTIFICACIONS-INTEGRACIO-MAIN-2026-11-13-01.md). **SUPERADA PARCIALMENT** la prohibició de fusionar de les fotografies anteriors, només per aquesta integració autoritzada. SHA i estat efectius a la PR; hosting, DDL, rols, secrets, flags, cron, correus i desplegament continuen separats.
+
+## 2026-11-12 · DEC-INTRA-DESCOMPTES-CASOS-CORREUS-2026-11-12-03 — Completar validacions i correspondència
+
+**ACORDADA expressament per Meriem:** «donc implementa i arregla», després de l’auditoria #1720. Correus originals complets amb alumne i resguard independents; recuperació USOC/documental amb origen verificable; denegació administrativa expressa sense prova; docent novell de qualsevol curs, sense saldo fora de JASOM; combinacions, contracte final i cobrament conciliat; accés privat a titulació i reintents sense duplicar decisions. Es mantenen `apartats`, grants per cas, propietari explícit, història separada i regles de saldo. [Decisió i límits](DEC-INTRA-DESCOMPTES-CASOS-CORREUS-2026-11-12-03.md) · [Lliurament i proves](../../documentacio/07-operacio-i-desplegaments/INTRA-DEV-DESCOMPTES-COMPLECIO-2026-11-12.md). Implementat/provat localment; integració efectiva a la PR. FTP, DDL/DB real, activacions i SMTP no acreditats. JASOM antic sense origen comercial autoritzat continua exigint conciliació de dades.
+
+## 2026-11-12 · DEC-UC014-RETOUR-CURS-AUTOESTAT-2026-11-12-01 — Espera amable i reconsulta CURS
+
+**ACORDADA expressament:** en retornar de Redsys, «Estem confirmant el teu pagament» substitueix els missatges tècnics PENDING/PROCESSING; GET de només lectura al SIF cada 3–8 segons, avís a partir de 30 segons i reconsulta manual als 120 segons/24 lectures. Només CONFIRMED del servei canònic acredita aquest cobrament. **Es conserva la confirmació ja aprovada** a [DEC-UC014-PAY-RETORN-CONFIRMAT-UX-2026-11-12-01](DEC-UC014-PAY-RETORN-CONFIRMAT-UX-2026-11-12-01.md), incloent-hi els textos de fraccionament i PDF/correu. REVIEW/REJECTED/CANCELLED, errors i caducitat diferenciats. Cap segon pagament, POST de checkout o canvi fiscal. [Decisió, proves i límits](DEC-UC014-RETOUR-CURS-AUTOESTAT-2026-11-12-01.md). Implementat **en branca**, encara no desplegat ni integrat a main.
+
+## 2026-11-12 · DEC-UC014-PAY-RETORN-CONFIRMAT-UX-2026-11-12-01 — Confirmació de cobrament clara a PAY
+
+**ACORDADA expressament («fem-ho»):** substituir l’etiqueta tècnica del cobrament `CONFIRMED` per «El pagament s’ha registrat correctament», amb indicador visual, advertiment prudent sobre fraccionament i estat de factura/correu no verificat. Sense canviar el lector signat SIF, la sessió opaca, els altres estats ni els reintents. [Decisió, abast, proves i publicació pendent](DEC-UC014-PAY-RETORN-CONFIRMAT-UX-2026-11-12-01.md). Implementació en branca; proves d’entorn i FTP separats.
+
+## 2026-11-12 · Validar descomptes: auditoria de casos/correus i reintent UC111
+
+Seguiment tècnic de `DEC-INTRA-DESCOMPTES-PANTALLA-ORIGINAL-2026-11-12-02`, arran de la pregunta expressa de Meriem sobre tots els casos i els correus. La revisió del main #1719 confirma que la paritat funcional continua incompleta: USOC/documental només planifiquen ALUMNE, els tres circuits simplifiquen els correus, hi ha casos bloquejats i no s’ha acreditat SMTP al hosting. Es corregeix el 409 reproduït de reintent UC111 amb mateixa sessió, conservant la resposta anterior només després del checkpoint viu i de l’autorització actual. [Matriu, fonts, proves i pendents](../../documentacio/07-operacio-i-desplegaments/INTRA-DEV-DESCOMPTES-AUDITORIA-CASOS-CORREUS-2026-11-12.md). No canvia política comercial, permisos, imports, flags ni enviaments; no és una certificació global de posada en servei.
+
+## 2026-11-12 · Validar descomptes: reparar el 503 de la cua de pendents
+
+Continuació tècnica de `DEC-INTRA-DESCOMPTES-PANTALLA-ORIGINAL-2026-11-12-02`, arran de la incidència de Meriem: el missatge d’operació no confirmada apareix en carregar la pantalla i no es veu una inscripció pendent. El bootstrap de sessió real sobreescrivia `$root` i el controlador cercava dependències a `app/app`, retornant 503 abans de consultar els pendents. Rutes d’inclusió independents, error de lectura propi i regressió amb el bootstrap real; es conserven consultes originals, `apartats`, CSRF i reintents. [Causa, proves, dos fitxers de runtime i desplegament pendent](../../documentacio/07-operacio-i-desplegaments/INTRA-DEV-DESCOMPTES-CUA-503-2026-11-12.md). No canvia cap regla comercial, fiscal ni de permisos.
+
+## 2026-11-12 · Continuació del sistema nou de notificacions INTRA DEV
+
+**ENCARREGADA expressament per Meriem:** «continua doncs», després de la revisió de main i #1691. Es completen els hooks d’errors WEB/INTRANET, registre privat, feed WEB signat de només lectura i consumidor CLI idempotent; es corregeix el bootstrap de l’AJAX i es proven permisos, concurrència, HTTP i navegador amb dades sintètiques. Rols/ruta d’`apartats` i SMTP actual preservats. [Abast, alternatives i límits](EXEC-INTRA-NOTIFICACIONS-CONTINUACIO-2026-11-12-01.md). **En candidata #1691, sense fusió, DDL live, flags ni desplegament.**
+
+## 2026-11-11 · DEC-INTRA-NOTIFICACIONS-ROL-RUTA-2026-11-11-01 — Notificacions per rols i apartat sense .php
+
+**ACORDADA expressament:** les notificacions es mostren segons els rols vigents de la intranet i els permisos de la fila real d'`apartats`; l'apartat té URL neta `/notificacions/` i es resol pel despatxador existent, no per una URL `.php` desada a BD. Els correus d'errors continuen intactes; campana i safata són complements. **Codi revisat en PR #1691 DRAFT, no fusionat, sense SQL/HTTP/HMAC executat ni desplegament.** [Decisió i riscos](DEC-INTRA-NOTIFICACIONS-ROL-RUTA-2026-11-11-01.md).
+
+## 2026-11-12 · UC020b/UC116: correcció tècnica de l’acció de custòdia
+
+Continuació de `DEC-UC020B-PROVA-DOCUMENTAL-MATRICULA-2026-11-03-01`, sense nova política ni ampliació de permisos. El log aportat per Meriem i la reproducció PHP identifiquen la col·lisió de `$action` en carregar `sif/config/discount-evidence.php`: una pujada `submit` acabava en previsualització i 403. La configuració s’aïlla mantenint l’ACL d’Intranet i el grant WEB exclusiu `SUBMIT_EVIDENCE`. [Causa, procedència, proves i aplicació a PAY-DEV](../../documentacio/04-casos-us/UC-020b/76-custodia-accio-config-scope-2026-11-12.md). Implementat/provat localment; desplegament pendent. Cap canvi de dades, permisos, flags o regles fiscals.
+
+**DEC-UC116-INTEGRACIO-MAIN-2026-11-12-01 — ACORDADA.** Meriem autoritza expressament «integra-ho amb el main» el 12/11/2026 en el seguiment d’aquesta incidència, després de revisar la correcció i les proves de la [PR #1718](https://github.com/orgmeriemprismacat-del/verifactu/pull/1718). L’abast és integrar aquesta PR a main preservant l’autorització documental existent; substitueix l’estat de fusió pendent d’aquesta correcció. Motiu: reparar el 403 de la pujada sense donar drets de lectura al canal WEB. Es descarten ampliar permisos o alterar dades per esquivar el defecte. L’execució i SHA efectius es consignen a la PR; FTP, desplegament, DDL, flags, permisos, reenviaments i validació real del hosting continuen separats.
+
+## 2026-11-12 · Restaurar Validar descomptes i traslladar l’històric
+
+**ACORDADA expressament per Meriem:** recuperar les dues taules, columnes i accions per alumne del codi original, i situar l’històric a `/dades/historic/validacio-descomptes/`, dins Dades → Històric. **SUPERADA PARCIALMENT PER aquesta correcció** la presentació de #1673; es mantenen apartats, HMAC, concessions documentals i writers. [Decisió, fonts i límits](DEC-INTRA-DESCOMPTES-PANTALLA-ORIGINAL-2026-11-12-02.md) · [codi, proves i desplegament pendent](../../documentacio/07-operacio-i-desplegaments/INTRA-DEV-DESCOMPTES-PANTALLA-ORIGINAL-2026-11-12.md).
+
+## 2026-11-12 · Validar descomptes operatiu a INTRA DEV
+
+**ACORDADA per Meriem:** corregir «Consulta de descomptes no disponible o no autoritzada» i preparar l'apartat per utilitzar-lo. Autorització del personal exclusivament amb `apartats`, comprovació independent al SIF, integració visual, separació READ/WRITE i cua de docent novell amb reintents. Es reprèn #1673 sense restaurar el monòlit ni accessos públics als justificants. [Decisió, límits i traça](DEC-INTRA-DESCOMPTES-OPERATIU-DEV-2026-11-12-01.md) · [acord original d'apartats](DEC-INTRA-DESCOMPTES-APARTATS-2026-11-10-01.md). Estat de proves i desplegament al procediment de lliurament.
+
+## 2026-11-11 · DEC-UC020B-CORREU-MOTIU-DOCUMENTAL-2026-11-11-01 — Restaurar el motiu del descompte al correu original
+
+**ACORDADA expressament per la responsable:** recuperar l'explicació específica dels tipus documentals 5–8 del correu original de matrícula en els **cossos** dirigits a l'alumne i al resguard de Secretaria; la còpia genèrica d'Inscripcions, l'assumpte, la pàgina pública i les URLs continuen sense aquest motiu. Queda **SUPERADA PARCIALMENT** l'exclusió de categoria de `DEC-UC020B-CONFIRMACIO-AVISOS-2026-11-09-01`; la custòdia, el bloqueig de cobrament i l'SMTP DEV es mantenen. **PENDENT VALIDACIÓ DE PRIVADESA abans de SMTP real.** [Decisió i traçabilitat](DEC-UC020B-CORREU-MOTIU-DOCUMENTAL-2026-11-11-01.md) · PR #1677. Cap FTP/DDL/desplegament autoritzat.
+
+## 2026-11-10 · DEC-UC004-QR-PRIMERA-PAGINA-2026-11-10-01 — QR tributari a l'inici del PDF
+
+**ACORDADA expressament:** un únic QR fiscal de 35 mm i llegenda `VERI*FACTU` al principi de la **primera pàgina, abans del contingut**. Correcció de layout de `VerifactuFiscalPdfRenderer` sobre `main`, sense nous correus ni efectes fiscals. **IMPLEMENTAT EN BRANCA, NO EXECUTAT PDF FINAL / NO DESPLEGAT.** Conservar PDF custodiat immutable i jobs existents; lectura òptica final segons DEC-DOC-2026-10-12-01 obligatòria. [Decisió i controls](DEC-UC004-QR-PRIMERA-PAGINA-2026-11-10-01.md).
+
+## 2026-11-10 · DEC-UC058-LEGACY-SMTP-I-AVISOS-2026-11-10-01 — Font SMTP WEB params i diversos avisos CURS
+
+**ACORDADA expressament («doncs fes»):** `original/web/realitzaPagamentAutomatic.php` llegeix `WEB.params.autentificacioPagament` i envia avisos diferenciats a Gestió, Suport, resguard intern, comprador i Secretaria quan es liquida un deute; per denegació, un altre conjunt. A PAY-DEV s'ha implementat en branca el lector SMTP original, més els 7 tipus d'outbox independents per banc signat, CHARGE/factura confirmada o denegació sense efecte fiscal, plantilles de missatge i workers privats Comvive amb dues activacions separades OFF per defecte i redirecció obligatòria a QA. El comprador confirmat conserva exclusivament el correu fiscal canònic amb PDF. Els antics correus tècnics amb DNI es descarten. **IMPLEMENTAT EN BRANCA, NO PROVAT EN MySQL/SMTP, NO DESPLEGAT**, sense autorització de comunicacions reals o canvi PRE/PROD. [Evidència, codi i GO/NO-GO](DEC-UC058-LEGACY-SMTP-I-AVISOS-2026-11-10-01.md).
+
+## 2026-11-10 · DEC-UC006-INTRA-REVOCACIO-MENU-ACL-2026-11-10-01 — Gestió d’enllaços amb apartats i rols de la intranet
+
+**ACORDADA expressament per la responsable:** el mòdul «Anul·lar enllaç de pagament» depèn de «Facturació → Gestió de pagaments», utilitza la mateixa UI, sessió i menú d'INTRA DEV, i autoritza amb els camps vigents ROLS_VISUALITZAR i ROLS_EDITAR de intra_dev.apartats en lloc de configurar rols al runtime SIF. Per defecte només SUPERADMIN; els altres rols es gestionen a l'apartat existent «Gestionar accessos». El SIF rep una afirmació de privilegi signada i manté intactes deutes, factures i cobraments. **Codi i SQL en branca, no desplegat ni verificat en MySQL/HTTP.** [Decisió i GO/NO-GO](DEC-UC006-INTRA-REVOCACIO-MENU-ACL-2026-11-10-01.md).
+
+## 2026-11-09 · DEC-UC014-UC107-RESTORE-PRISMA-SHELL-DIRECT-HASH-2026-11-09-01 — UI original, HASH directe i correus DEV
+
+**ACORDADA expressament:** restaurar capçalera, footer i estil PrisMa a PAY sense recuperar un pas intermedi ni alterar Redsys/SIF; fer que la confirmació de matrícula CURS mantingui `/confirmacio/HASH` amb token V2 verificat i selector AJAX opac, sense fragment `#`. Conservar el mail d'inscripció UC107 (mode DEV `mock/sink/redirect`, sense entrega a alumnes a DEV) separat del correu SIF després de cobrament confirmat. [Decisió, restriccions i evidència de codi](DEC-UC014-UC107-RESTORE-PRISMA-SHELL-DIRECT-HASH-2026-11-09-01.md). Cap HTTP/FTP/SMTP real autoritzat per aquesta implementació.
+
+## 2026-11-09 · DEC-UC003-COMVIVE-CRON-2026-11-09-01 — Consumidor de cua Redsys permanent a PAY-DEV
+
+**ACORDADA per a integració de codi a `main` per la responsable:** conservar el callback Redsys curt i la cua asíncrona aprovada el 19/06/2026; corregir el rellotge MySQL/PHP i disposar d'un únic llançador PHP privat de Comvive per processar `QUEUED`, `RETRY` i recuperar `PROCESSING` obsolets. Els `INCIDENT` no es reintenten sense revisió. El llançador queda en `PREFLIGHT` (només lectura) per defecte; activació `RUN`, cron del hosting, FTP, cobrament, factura, AEAT i SMTP **no s'autoritzen pel merge**. Cal conciliar la comanda pendent `373172386332` abans d'activar `RUN`. [Decisió i límits](DEC-UC003-COMVIVE-CRON-2026-11-09-01.md) · [PR #1658](https://github.com/orgmeriemprismacat-del/verifactu/pull/1658). Proves locals PHP parcials; validació MySQL/hosting pendent.
+
+## 2026-11-09 · DEC-UC020B-CONFIRMACIO-AVISOS-2026-11-09-01 — Restaurar confirmació i avisos d'inscripció amb document
+
+**ACORDADA expressament per la responsable** després de comparar `original/web`: recuperar la sortida del formulari cap a una confirmació de matrícula pendent i els correus a alumne/Secretaria, però únicament després de la custòdia `READY` verificada. La ruta és **WEB-only** `/inscripcions/confirmacio-pendent/`, no el checkout `/confirmacio/` de PAY; sessió temporal sense requestToken ni DNI a la URL. Avisos de descompte documental 5–8 via outbox MySQL idempotent, sense fitxers, motiu sensible ni pagament; en DEV els correus no es lliuren a alumnat real. **Cap autorització per desplegar, aplicar DDL, enviar SMTP real ni habilitar pagament**. [Decisió detallada](DEC-UC020B-CONFIRMACIO-AVISOS-2026-11-09-01.md). IMPLEMENTAT en branca, proves i desplegament pendents.
+
+## 2026-11-09 · DEC-UC014-PAYMENT-FORM-PARITY-2026-11-09-02 — Formularis CURS alineats visualment
+
+**ACORDADA expressament per la responsable:** pagament ordinari i fraccionat han de mostrar el mateix patró de nom, document (tipus i número), import i acció. El pagament complet mostrava l'import aprovat de només lectura (**SUPERAT per l'aclariment posterior**); el fraccionat conserva el camp editable. Els CSS diferents de pagament i confirmació, així com les còpies PAY i versions d'assets, s'alineen. Regles fiscals i econòmiques intactes. [Decisió i evidència de codi](DEC-UC014-PAYMENT-FORM-PARITY-2026-11-09-02.md). Proves al hosting i desplegament pendents.
+
+**ACLARIMENT POSTERIOR APROVAT:** el pagament ordinari recupera el text «L'import a pagar és de ... euros», i l'import del POST torna a ser un camp ocult (sense crear fraccions); el fraccionat continua editable. S'afegeix protecció de marge 0 al selector de tipus de document per evitar desalineaments amb estils antics. [Regla vigent](DEC-UC014-PAYMENT-FORM-PARITY-2026-11-09-02.md).
+
+## 2026-11-09 · DEC-UC014-FISCAL-UI-QUALITY-2026-11-09-01 — Auditoria i correcció de la IU fiscal CURS
+
+**ACORDADA (11 punts observats en captures PAY-DEV):** capçalera/footer compartits sense duplicació, icones carregades amb CSP `font-src` restringit, validació de nom d'alumne mínim 2 caràcters abans de POST, indicador «Dades de l'alumne», retorn per historial quan és possible (reubicat a la fila inferior amb «Continuar amb el pagament»), eliminació del kicker redundant, tipografia i hover corporatius, lectura de les dades fiscals abans de mostrar formulari, edició opcional amb icona, identificació estrangera dins els detalls fiscals, botó en una línia i avís precoç d'adreça curta/província buida. **Sense canvis a les autoritzacions SIF/Redsys**; pendent de proves navegador/hosting i conciliació semàntica `declared_payer` (#1629). [Decisió i limitacions](DEC-UC014-FISCAL-UI-QUALITY-2026-11-09-01.md).
+
+**ACLARIMENT POSTERIOR APROVAT 09/11/2026:** la targeta «Document de matrícula» es retira de la confirmació fiscal CURS, juntament amb l'explicació duplicada; queda una frase breu de destinatari fiscal en consulta/edició. **SUPERADA** la presentació informativa anterior del document, però **vigents** la validació interna UC-087, la revisió de matrícula, HMAC/CSRF i SIF/Redsys. Vegeu [l'aclariment al mateix document de decisió](DEC-UC014-FISCAL-UI-QUALITY-2026-11-09-01.md).
+
+**AJUST VISUAL POSTERIOR (09/11/2026):** la responsable considera massa gran el botó blau d'edició i molest el marc gris del resum fiscal. Compactat el botó (40 px en escriptori / 44 px en mòbil) i eliminats el marc i el fons interior, conservant tot el flux de revisió, les dades fiscals i les validacions UC-087. [Decisió actualitzada](DEC-UC014-FISCAL-UI-QUALITY-2026-11-09-01.md).
+
+## 2026-11-09 · DEC-UC107-STAFF-ROLES-2026-11-09-01 — recuperació UC107 per rols numèrics reals
+
+**ACORDADA expressament per la responsable:** la recuperació de confirmacions UC107 des d'Intranet ha d'autoritzar Administrador (`1`), Secretaria (`2`), Developer (`8`) i Superadmin (`78`), amb `UC107_CONFIRMATION_RECOVERY_STAFF_ROLES="1,2,8,78"`. Els dos validadors WEB/client acceptaran rols numèrics d'un dígit i els carregadors privats WEB i Intranet permetran exclusivament les claus UC107 necessàries; sessions, CSRF, HMAC segregada, verificació personal i auditoria no es relaxen. **Implementació de codi i proves offline separades de l'activació i HTTP/hosting, pendents de verificació del rol 78 a intra_dev.** [Decisió detallada](DEC-UC107-STAFF-ROLES-2026-11-09-01.md).
+
+## 2026-11-09 · DEC-UC014-ACADEMIC-IDENTITY-CHECKOUT-2026-11-09-01 — identificació de l'alumne al pagament
+
+**ACORDADA (còpia IU) per la responsable:** els camps `nom-titular` i `dni` de pagament CURS s'emplenen amb les dades **de l'alumne inscrit**, no necessàriament del titular bancari. Corregir les etiquetes, ajuda i missatges d'error, sense canviar la ruta fiscal posterior. **PENDENT DE DECISIÓ/VALIDACIÓ**: el SIF actual conserva aquests valors a `declared_payer` com si fossin dades del pagador; no s'ha reclassificat ni s'ha fet prova d'identitat server-side. Mantenir les barreres de HMAC, idempotència i la separació fiscal. [Decisió](DEC-UC014-ACADEMIC-IDENTITY-CHECKOUT-2026-11-09-01.md).
+
+## 2026-11-09 · DEC-UC014-REVIEW-2026-11-09-01 — revisió fiscal en dos passos CURS
+
+**ACORDADA (IU) per la responsable:** dins de `/confirmarFacturacioAuto/`, dades preemplenades en consulta, botó per modificar opcionalment, avís legal, revisió final de matrícula/destinatari/pagador/import i confirmació definitiva abans de preparar la intenció SIF a `/efectPagAuto/`. El modal genèric es descarta com a redundant. La fase de revisió només grava un esborrany protegit en sessió; cap factura, registre AEAT, intenció ni cobrament. Es conserva `DEC-PAY-BILLING-CONFIRM-2026-10-12-01`, HMAC, CSRF, nonce, idempotència i les regles de fraccionament. **PENDENT VALIDACIÓ FISCAL:** escola contractant vs tercer pagador, factura prèvia i dates d'expedició/operació de PDF; no es decideix per simple pagament. [Decisió detallada](DEC-UC014-REVIEW-2026-11-09-01.md).
+
+## 2026-11-05 · DEC-INTRA-ACCESS-MANAGER-2026-11-04-01 — SUPERADMIN numèric a la nova distribució
+
+**ACORDADA per la responsable, conciliada amb #1554:** rol `SUPERADMIN` amb ID real a `rols`, assignable exclusivament a `77922662` (ID 1) i `meriem_developer` (ID 17), afegit a tots els `apartats.ROLS_VISUALITZAR` sense eliminar rols anteriors. Pàgina privada `app/pages`, passarel·la `public/`, autentificació DEV dels dos comptes amb ID del segon pinat en configuració privada, control del menú i de permisos al servidor. Operacions de contrasenya inactives per defecte; codi de la PR #1584 integrat a main; migracions MySQL/HTTP i desplegament al servidor pendents. [Decisió i dependències](DEC-INTRA-ACCESS-MANAGER-2026-11-04-01.md).
+
+**Correcció 06/11/2026:** la consulta real de `intra_dev` confirma el compte existent `77922662` (sense lletra), ID 1, sense contrasenya. La migració i la política s'han corregit sense crear usuaris ni alterar les dades; els rols existents, inclòs `0`, s'han de conservar.
+
+## 2026-11-05 · Reconciliació DEC-INTRA-PERFIL-ORIGINAL-2026-11-04-01 (PR #1543)
+Restauració del perfil i la ruta originals dins del shell autenticat actual, fotografies privades servides amb validació d'usuari, rols en etiquetes i canvi de contrasenya legacy desactivat. Sense controlador paral·lel ni canvi del manifest DEV. [Decisió](DEC-INTRA-PERFIL-ORIGINAL-2026-11-04-01.md).
+
+## 2026-11-05 · DEC-WEB-PAY-HASH-DIRECTE-2026-11-05-01 — hash de PACK i pagaments en el path
+**ACORDADA per la responsable i contrastada amb `original/web`:** `/packs/confirmacio/HASH` i `/pagaments/HASH`, sense fragment `#` ni redirect netejant la URL. El server PAY resol les identitats de matrícula/IDPAG amb els guards actuals i intercanvia tokens amb cookies HttpOnly/selector intern; WEB manté els emails i autenticació demanats. Supera la proposta de `#HASH` tancada #1565. PRs #1557, #1563, #1566; checkout privat/FTP independent #1564. **PREPARADA EN BRANQUES / NO HTTP NI FTP REAL VERIFICATS.** [Decisió](DEC-WEB-PAY-HASH-DIRECTE-2026-11-05-01.md).
+
+## 2026-11-04 · DEC-WEB-INSCRIPCIONS-SMTP-FORMACIO-2026-11-04-01 — remitent d'inscripcions i destinataris de resguard
+**ACORDADA per la responsable:** passar `From/To: inscripcions@prisma.cat` a `inscripcions@formacio.prisma.cat` i `resguard.secretaria@prisma.cat` a `resguard.secretaria@formacio.prisma.cat` als escriptors WEB d'inscripció revisats; el correu curt **manté** les credencials originals de `autentificacioInscripcioCopiaInscripcions`, sense substituir-les per `autentificacioInscripcio` (correcció expressa posterior de la responsable). `WEB_DEV_SMTP_MODE=redirect` conserva destinació de proves, prefix `[DEV · ...]` i From configurat: verificar que el compte SMTP original d'inscripcions autoritza el nou From abans del desplegament. Sense canvis a SIF/PAY, SMTP real o pagaments. **IMPLEMENTAT EN BRANCA / NO PROVAT AL HOSTING / NO DESPLEGAT.** [Decisió](DEC-WEB-INSCRIPCIONS-SMTP-FORMACIO-2026-11-04-01.md).
+
+## 2026-11-05 · Conciliació de #1431 amb main posterior a #1554 — DEV/PRE en dominis independents
+
+**Decisió vigent:** [DEC-ENV-INTRANET-SEPARATE-ROOTS-2026-10-30-02](DEC-ENV-INTRANET-SEPARATE-ROOTS-2026-10-30-02.md). DEV `https://intranet-dev.prisma.cat/`, PRE `https://intranet-pre.prisma.cat/`, PROD `https://intranet.prisma.cat/`; no hi ha prefix compartit `/intranet-dev/` ni `/intranet-pre/`. El SIF valida host+arrel exactes. La separació de sessions, cookies, vhosts, manifest DEV V2 i autenticació real continua condicionada a proves HTTP del servidor (#1576). **Integrar codi no és desplegar-lo ni autoritza activacions fiscals.** L'acord del domini compartit és històric i queda expressament superat.
+
+## 2026-11-04 · DEC-INTRA-PUBLIC-2026-11-04-01 — preparar DocumentRoot públic i preservar codi privat
+**ACORDADA per la responsable:** establir `intranet/public/` com a futur DocumentRoot, amb CSS/JS/recursos estàtics públics, endpoints HTTP AJAX revisats, classes/serveis a `app/` i plantilles PHP privades a `templates/`. Auditat el ZIP actual INTRA-DEV: 46 fitxers sota pin SHA-256, 27 còpies datades i un manifest privat NO disponible; només staging de CSS/JS en repositori, sense portar el login ni AJAX del ZIP en bloc. Detectada la incompatibilitat dels selectors de colors amb el renderer actual sense `id`; categorizació futura per `ID_FUNCIO`. **IMPLEMENTAT EN BRANCA ESTRUCTURAL / NO DESPLEGAT / NO-GO DE CUTOVER** fins a conciliació i proves. [Decisió](DEC-INTRA-PUBLIC-2026-11-04-01.md) · [Auditoria](../../documentacio/07-operacio-i-desplegaments/2026-11-04-intranet-public-zip-auditoria.md).
+
 ## 2026-11-03 · DEC-UC118-CONTACTE-DOCUMENT-TIPAT-2026-11-03-02 — document de contacte tipat a GRUP
 
 **ACORDADA expressament:** després de contrastar el formulari de grup amb el de cursos i confirmar que la identitat documental és necessària per al recorregut d'inscripció/pagament, la responsable indica «fes». La WEB GRUP admet DNI/NIF, NIE, passaport, document estranger i altre document acreditatiu amb emissor ISO; per centres, CIF/ES. El servidor conserva número/tipus/país del **contacte** a `respGrups`, sense atribuir automàticament al contacte els rols de pagador o destinatari fiscal. PAY conserva la confirmació independent del pagador i receptor de factura. Migració additive de schema preparada, NO executada; registre fail-closed quan no sigui aplicada; sense activar SMTP, TPV, SIF ni AEAT. [Decisió i abast](DEC-UC118-CONTACTE-DOCUMENT-TIPAT-2026-11-03-02.md). Proves de MySQL8/HTTP/FTP pendents.
@@ -3775,3 +4269,186 @@ GitHub confirma PR #1390 **MERGED** a `main@fdd153e718d26932e68f174e4d3a111dc6ae
 ## 2026-11-04 · DEC-WEB-CONTACTE-FROM-FORMACIO-2026-11-04-01 — From de confirmació Contacte
 
 **ACORDADA EXPRESSAMENT:** canviar només l'emissor del missatge de confirmació de `/contacte` de `no-reply@prisma.cat` a `no-reply@formacio.prisma.cat`. El `Reply-To` de Secretaria, el destinatari lògic, el From de la notificació interna, les plantilles, `Mail.php`/`mb_send_mail()` i els modes de prova DEV es mantenen. [Decisió i límits](DEC-WEB-CONTACTE-FROM-FORMACIO-2026-11-04-01.md). **SUPERADA PARCIALMENT** la DEC-WEB-CONTACTE-MAIL-NATIU-2026-11-03-02 i l'historial de la DEC-WEB-CONTACTE-IDENTITATS-SMTP-2026-11-03-01 exclusivament en l'emissor de confirmació. **IMPLEMENTAT EN BRANCA, tests PHP/hosting/FTP pendents**; no prova d'enviament real ni canvi DNS.
+
+
+## 2026-11-09 · DEC-WEB-DEV-SIM-CONSUM-MERGE-2026-11-09-01 — Integració de consum fictici a WEB-DEV
+
+**ACORDADA EXPRESSAMENT** per la responsable («integra'l amb el main»). PR #1620 (inclou la dependència PR #1603) **MERGED** a `main@a42d6a26946595c253d483a30b194dbd13d0179b`. Proporciona un consumidor de saldo estrictament **fictici i limitat a la sessió PHP WEB-DEV**, amb clau privada de QA, entorn simulation i flag OFF per defecte, sense inscripcions, crèdit monetari SIF, factures ni pagaments. No supera el bloqueig `COURSE_CREDIT_CHECKOUT_NOT_AVAILABLE`. Aquest merge **NO** autoritza desplegament ni activació, no conclou la issue #1619 de checkout real amb saldo i Redsys TEST. Comprovacions de càlcul/codi JS 20/20; PHP natiu/HTTP/FTP/BDD no executats en aquesta integració. [Decisió completa](DEC-WEB-DEV-SIM-CONSUM-MERGE-2026-11-09-01.md) i [dossier](../../documentacio/04-casos-us/UC-029/WEB-DEV-SIM-CONSUM-2026-11-08.md).
+
+## 2026-11-09 · Proposta automàtica de província al pas fiscal de PAY CURS
+
+**DEC-UC014-POSTAL-PROVINCE-AUTOFILL-2026-11-09-01 · ACORDADA.** La responsable decideix mantenir la inscripció sense província i proposar-la únicament a `/confirmarFacturacioAuto/` a partir del prefix del CP fiscal espanyol, editable i sense sobreescriure dades manuals. El resum i l'avís s'actualitzen; cap nova validació postal obligatòria ni canvi a SIF/CSRF/Redsys. [Regla, alternativa i traçabilitat](DEC-UC014-POSTAL-PROVINCE-AUTOFILL-2026-11-09-01.md). Estat: IMPLEMENTAT en codi, prova funcional PAY-DEV i desplegament pendents.
+
+## 2026-11-09 · DEC-UC014-REDSYS-AUTO-HANDOFF-2026-11-09-01 — Eliminar el pas visual redundant de `efectPagAuto`
+
+**ACORDADA EXPRESSAMENT:** la responsable del projecte confirma «eliminem la pantalla doncs». La revisió fiscal i el botó final continuen a `confirmarFacturacioAuto/`. `efectPagAuto/` **no s'elimina com a endpoint**: revalida el POST, sessió i nonce, matrícula, revocació, dades fiscals, credencials, intenció SIF i signatura Redsys, i fa POST automàtic amb els camps signats directament al TPV. S'elimina únicament la segona pantalla amb DNI/titular/import i els botons «En un altre moment» / «Confirmo el pagament»; queda el botó de navegació accessible sense JS. CURS/fraccions; PACK/GRUP/REGAL/TALLER no canvien. **COMPLEMENTA** `DEC-UC014-REVIEW-2026-11-09-01` (no supera la revisió final ni l'acceptació fiscal). [Decisió, alternatives, proves i límits](DEC-UC014-REDSYS-AUTO-HANDOFF-2026-11-09-01.md). **IMPLEMENTAT EN BRANCA**, proves de contracte pendents d'execució Node/PHP i E2E PAY-DEV/Redsys/SIF, no desplegat ni autoritzat PRE/PROD.
+
+
+## 2026-11-10 · DEC-UC003-LAZY-REDSYS-DISPATCH-2026-11-10-01 — Processador Redsys només per origen seleccionat
+
+**ACORDADA EXPRESSAMENT** («aplica-la doncs»). Un error de càrrega de `RedsysGroupInvoiceService.php:502` feia fallar `WORKER_SETUP_HANDLERS` abans de reclamar una notificació `CURS` perquè el worker instanciava anticipadament també PACK/GRUP/REGAL/USOC. El worker passa a registrar factories tancades per `SOURCE_TYPE` i a crear només el handler seleccionat dins del circuit canònic de claims, mutex, custòdia, auditoria i retries. Es manté el `RedsysCallbackDispatcher` original per validar el snapshot, sense modificar la factura, el cobrament ni l'AEAT. No hi ha fallback entre orígens; `WITHDRAWN_COURSE_DEBT` conserva el seu opt-in privat. [Decisió detallada](DEC-UC003-LAZY-REDSYS-DISPATCH-2026-11-10-01.md) i [dossier UC-003](../../documentacio/04-casos-us/UC-003/24-incidencia-cua-redsys-rellotge-2026-11-09.md). **Desenvolupament sense BD, 18 proves locals natives PASS, sense validació MySQL/Comvive/FTP/TPV/factura/correu**. Activar o deixar actiu RUN podrà processar els jobs pendents previs; conciliació econòmica obligatòria abans d'acceptació.
+
+
+## 2026-11-10 · DEC-UC058-PAY-BILLING-EMAIL-2026-11-10-01 — Destinatari del rebut de pagament CURS
+
+**ACORDADA EXPRESSAMENT** («el correu electronic que s'ha d'agafar es el que posem a la confirmacio de dades de facturacio»): les confirmacions de cobrament de curs han d'utilitzar `confirmed_billing.email` de la intenció immutable PAY/SIF i **no** `WEB.inscripcions.CORREU`. Es conserva el hash de destinatari a l'outbox, es torna a validar contra l'intent signat abans i després del claim SMTP, sense canviar F1/CHARGE, callback, idempotència ni les regles de missatgeria acadèmica. El marcador `FROZEN_PAY_BILLING_EMAIL_HASH` distingeix el nou contracte; missatges antics adreçats a `CORREU` pendents es bloquegen per conciliació, mai es reescriuen ni s'envien a un destinatari diferent automàticament. Els dos cobraments DEV `375760856418` i `622133539556` consten `CONFIRMED` amb factures `A2026/002923` i `A2026/002922`, però les feines `INCIDENT` requereixen recuperació postcommit separada, sense reemesos fiscals. [Decisió, proves i límits](DEC-UC058-PAY-BILLING-EMAIL-2026-11-10-01.md). Sense SMTP, FTP, MySQL, AEAT ni recuperació real executats per aquesta decisió.
+
+
+## 2026-11-10 · DEC-UC058-POSTCOMMIT-NOTICE-RECOVERY-2026-11-10-01 — Recuperar avisos de factures ja emeses
+
+**CONTINUACIÓ TÈCNICA de [DEC-UC058-PAY-BILLING-EMAIL-2026-11-10-01](DEC-UC058-PAY-BILLING-EMAIL-2026-11-10-01.md)**, amb dades aportades per la responsable: els rebuts CURS `375760856418` i `622133539556` tenen `CHARGE CONFIRMED` i factures `A2026/002923` i `A2026/002922` `ISSUED`, però els jobs estan en `INCIDENT` per la validació de destinatari i `notification_outbox` continua sense files. Es prepara recuperació CLI privada i estrictament DEV de l'outbox amb mode `INSPECT` sense escriptures i mode `APPLY` amb doble opt-in i DS_ORDER explícits; comprova prova bancària, factura, origen i correu de facturació immutable; casos múltiples, mixtos o inconsistents = revisió manual. **No es modifiquen cua, incidències, banc, F1, AEAT, WEB ni SMTP; no s'executa la recuperació en hosting.** [Decisió i controls](DEC-UC058-POSTCOMMIT-NOTICE-RECOVERY-2026-11-10-01.md). L'outbox PENDING no acredita enviament; els incidents originals es concilien separadament.
+
+
+## 2026-11-10 · DEC-UC014-POSTPAYMENT-PIPELINE-2026-11-10-01 — AEAT TEST + PDF/QR + correu de cobrament amb PDF
+
+**ENCOMANAT expressament per la responsable:** «podem resoldre de cop perquè no rebem correus, perquè no es genera el pdf, perquè no s'envia a l'aeat». Els dos rebuts CURS `375760856418` i `622133539556` consten `CONFIRMED/ISSUED`, però `factura.ESTAT_AEAT=PENDING`, `factura_documents=0` i `notification_outbox=PENDING`. Es manté l'emissor fiscal canònic i les tres cues existents; s'afegeixen un inspector únic read-only i adaptadors Comvive privats, DEV-only i OFF per defecte per delegar als workers originals AEAT TEST, PDF/QR i SMTP QA. El consumidor CURS no lliura cap factura sense PDF privat READY amb hash i destinatari fiscal ALTA verificats ni sense un resultat AEAT ACCEPTED; conserva PENDING amb WAIT_AEAT/WAIT_PDF, adjunta el PDF quan està preparat i revalida després del claim abans d'SMTP. No canvia drets, facturació, Redsys, fiscal_queue, document_job ni la cadena AEAT; no envia a producció. **La creació del PDF no es confon amb l'acceptació AEAT i el QR final requereix encara readback independent (DEC-PDF-QR-FINAL).** Codi i procediment: [decisió](DEC-UC014-POSTPAYMENT-PIPELINE-2026-11-10-01.md) i [runbook](../../documentacio/07-operacio-i-desplegaments/PAY-DEV-POSTPAYMENT-AEAT-PDF-SMTP-2026-11-10.md). Tests PHP, MySQL, hosting, SMTP, AEAT TEST, lectura QR i activació Comvive pendents; merge GitHub no equival a desplegament ni a enviament.
+
+## 2026-11-12 · EXEC-AEAT-MIGRATION-RECONCILIATION-2026-11-12-01 — Conciliació de SCHEMA_AUDIT a DEV
+
+Continuació tècnica expressament encomanada de DEC-UC014-POSTPAYMENT-PIPELINE-2026-11-10-01. L'inspector existent compara els 60 noms/hashes del bootstrap, classifica les 85 migracions pendents i separa definicions UC010, registre del seed i estat físic de cadena. Preserva les fallades globals; cap compte root, DDL/DML, ledger fictici, excepció DEV ni canvi al worker/preflight. [Abast, alternatives, procedència i límits](EXEC-AEAT-MIGRATION-RECONCILIATION-2026-11-12-01.md). IMPLEMENTAT EN BRANCA #1688, proves locals nadiues amb fonts/PDO simulat; MySQL8/Comvive, integració, desplegament i remissió no acreditats.
+
+
+## 2026-11-12 · DEC-AEAT-DRIFT-MERGE-2026-11-12-01 — Integració del diagnòstic AEAT #1688
+
+**ACORDADA EXPRESSAMENT** per Meriem: integrar la PR si el canvi de diagnòstic no presenta problemes, per executar després l'inspector privat a DEV. Revalidació local: 59/59 PASS amb PHP 8.4.27, revisió independent sense defectes bloquejants; codi de dades només lectura, worker/preflight/SQL històrics preservats. Conciliació amb main dc6ed5e, conservant #1718. **SUPERADA** la restricció anterior de draft/integració pendent, sense ampliar permisos de remissió o reparació. [Autorització, evidències i límits](EXEC-AEAT-MIGRATION-RECONCILIATION-2026-11-12-01.md). Resultat efectiu a [PR #1688](https://github.com/orgmeriemprismacat-del/verifactu/pull/1688); hosting/MySQL8 i informe V3 real pendents. CI GitHub no acreditada: els dos jobs inspeccionats no van executar passos.
+
+
+## 2026-11-13 · DEC-WEB-INSCRIPCIONS-SMTP-UNIFICAT-2026-11-13-01 — unificació del perfil WEB.params d'inscripció
+
+**ACORDADA EXPRESSAMENT:** la responsable confirma que on aparegui la clau de còpia `autentificacioInscripcioCopiaInscripcions` s'ha d'alinear amb el CURS normal: **`autentificacioInscripcioCopiaInscripcionsFormacio`** per a CURS, PACK, GRUP, USOC/Afiliat, TALLER i BESCANVIA. No s'ha de canviar mai el transport `MailSMTPComvive` ni les credencials originals de `WEB.params`; el perfil `autentificacioInscripcio` continua separat. S'actualitzen els avisos interns del GRUP a `inscripcions@formacio.prisma.cat` i `resguard.secretaria@formacio.prisma.cat` sense alterar els correus dels participants, plantilles, composició acadèmica, `IDPAG`, COMMIT ni SIF. **SUPERADA PARCIALMENT** la clau `params` de la decisió [04/11](DEC-WEB-INSCRIPCIONS-SMTP-FORMACIO-2026-11-04-01.md), i la PR #1739 de reversió del CURS queda desfasada; es consoliden les correccions tècniques de PACK #1731 i GRUP #1737. [Decisió completa](DEC-WEB-INSCRIPCIONS-SMTP-UNIFICAT-2026-11-13-01.md). Els tres escriptors complementaris també tenen corregits els SELECT SMTP reexecutats i els INSERT sense cursor, sense alterar la semàntica. **IMPLEMENTAT A MAIN (PR #1748, commit 595cac7e08c672eaeb54911a3f4a181dc39eacbb) / PROVES ESTÀTIQUES**, MySQL8/SMTP Comvive/bústia QA/FTP/host pendents. No s'ha repetit cap inscripció ni enviat cap correu real.
+
+---
+
+## 2026-11-15 · DEC-UC058-WORKER-DENEGATS-2026-11-15-02 — Un sol worker de denegacions per CURS/PACK/GRUP
+
+**ACORDADA expressament:** el correu de pagament denegat no es tramita des de PHP-FPM, sinó des d'un **únic worker privat Comvive** per als tres tipus CURS/PACK/GRUP. Es notifica el comprador o responsable, Gestió i `resguard.gestio@formacio.prisma.cat` només per KO Redsys definitiu i signat. Outbox idempotent, permisos/identitats congelats, tres missatges per comanda, cap factura ni CHARGE, QA exclusiu a DEV. **SUPERADA PER aquesta decisió la via post-ACK de DEC-UC058-CORREU-IMMEDIAT-DENEGAT-2026-11-15-01.** Implementació en PR #1801 (integració de codi a main autoritzada 16/11/2026), PHP/MySQL/SMTP/Comvive pendents. [Decisió vigent](DEC-UC058-WORKER-DENEGATS-2026-11-15-02.md) · [auditoria dels correus originals](../../documentacio/04-casos-us/UC-058/2026-11-15-auditoria-correus-pagament-denegat.md).
+
+## 2026-11-15 · DEC-UC058-CORREU-IMMEDIAT-DENEGAT-2026-11-15-01 — Avís de denegació al comprador i Resguard després del callback Redsys
+
+**SUPERADA PEL WORKER ÚNIC (DEC-UC058-WORKER-DENEGATS-2026-11-15-02).** Aprovació històrica: quan un pagament CURS té un resultat bancari **definitiu, signat i sense CHARGE**, avisar immediatament el comprador i `resguard.gestio@formacio.prisma.cat` sense esperar al cron ordinari. L'ACK de Redsys es completa abans de fer cap outbox/SMTP; no s'envia dins la transacció bancària. La via curta només és PAY-DEV/QA (FastCGI, cutoff i flags explícites), amb els crons idempotents existents com a recuperació i sense correus per estats intermedis/REVIEW. **Implementat a PR #1801; fusió de codi autoritzada 16/11/2026, PHP natiu/MySQL/SMTP/hosting/FTP, enviament real i PRE/PROD PENDENTS**. [Decisió i controls](DEC-UC058-CORREU-IMMEDIAT-DENEGAT-2026-11-15-01.md).
+
+---
+
+## 2026-11-16 · DEC-UC058-CORREU-DENEGAT-PARITAT-ORIGINAL-2026-11-16-01 — Recuperar el correu original de denegació
+
+**ACORDADA per la responsable en una reclamació funcional sobre el worker negatiu integrat:** recuperar el text, requadre de la comanda i **firma de PrisMa de sempre**, la capçalera de redirecció QA `Prova DEV · destinatari original previst: <email>` com a primera línia del correu, i treure «· COMPRADOR» (i qualsevol rol tècnic) dels assumptes de denegació. CURS/PACK/GRUP utilitzen `OriginalPaymentMailTemplate::denied()` i el mateix footer que el pagament confirmat; el transport només canvia el banner per al missatge negatiu. Les URLs antigues amb tokens AES i IBAN històrics no es publiquen sense validació de vigència; es conserva el consell de targeta/transferència. **Aquesta és una correcció de presentació sense modificacions de Redsys, facturació, cuers AEAT o idempotència.** [Decisió i abast](DEC-UC058-CORREU-DENEGAT-PARITAT-ORIGINAL-2026-11-16-01.md) · [auditoria](../../documentacio/04-casos-us/UC-058/2026-11-15-auditoria-correus-pagament-denegat.md). Implementat en candidata, proves PHP/MySQL/SMTP i desplegament pendents.
+
+---
+
+## 2026-11-16 · DEC-UC058-KO-ASSUMPTE-IBANS-REINTENT-2026-11-16-02 — Assumpte original i reintent amb bancs actualment a la plantilla PAY
+
+**ACORDADA expressament per la responsable:** l'assumpte del correu de pagament denegat no ha de mostrar mai un codi d'exemple sinó el codi real de la inscripció, tal com fa l'original en CURS/GRUP. En PACK, la variable original `$codiCurs` estava indefinida; no substituir-la per dades fictícies. Recuperar els dos IBAN i beneficiaris exactament des de les plantilles WEB/PAY de pagaments `missatgeTextManeresPagar{,2}.php`, i reconstruir una URL funcional de reintent abans d'SMTP amb `CoursePaymentContinuationLink` (CURS) o `GroupedPaymentAccessToken` (PACK/GRUP), llegint `keyEncriptar` vigent, data de tall i custòdia bancària signada, comprovant IDPAG, saldo, permís i revocacions. Caducitat gp2 acotada a 7 dies quan no està configurada una durada inferior; token només a memòria del worker, estable pre/postclaim i compartit en les còpies d'una ordre. **SUPERADA** l'excepció anterior de no incloure IBAN ni URL; el worker únic, la firma original, el banner DEV i els controls SIF continuen vigents. **IMPLEMENTAT EN BRANCA, PHP/MySQL/SMTP/navegador PAY i desplegament no acreditats.** [Decisió i procediment](DEC-UC058-KO-ASSUMPTE-IBANS-REINTENT-2026-11-16-02.md) · [UC-058](../../documentacio/04-casos-us/UC-058/2026-11-15-auditoria-correus-pagament-denegat.md).
+
+---
+
+## 2026-11-16 · DEC-UC014-REDSYS-DENEGAT-REINTENT-2026-11-16-01 — Nou pagament de CURS després de Redsys denegat definitivament
+
+**Petició de la responsable:** una denegació Redsys definitiva no ha de bloquejar indefinidament un nou intent de pagament. Referència del checkout reportada: `9ee6b0cb3319e596` (el log privat és necessari per identificar la causa exacta, no disponible aquí). **Implementació en branca:** el pagament CURS DEV pot retirar atòmicament la intenció anterior amb notificació signada `ERROR` i una única evidència `CAPTURED`, només si no hi ha cap cobrament, factura, claim, cua Redsys o un altre TPV sense resoldre; es registra prova immutable a `redsys_verified_intent_retirement`, s'allibera la vinculació comercial i es prepara un nou `DS_ORDER`. La via administrativa UC112 sense callback, els altres tipus, PRE i PROD romanen intactes. **Pendent:** execució PHP, MySQL8/Redsys/HTTP/FTP i verificació a PAY-DEV. [Decisió i garanties](DEC-UC014-REDSYS-DENEGAT-REINTENT-2026-11-16-01.md).
+
+
+---
+
+## 2026-11-16 · DEC-WEB-RESUM-PARITAT-VISUAL-2026-11-16-01 — Recuperar la paritat visual de «Mostrar un resum»
+
+**ACORDADA EXPRESSAMENT:** la responsable aporta una captura del modal original i indica que el resum de curs actual havia de mantenir exactament aquell estil. La font visual és `original/web/Curs.php::crearTastet()` i `Video::mostrarVideoTastet()`; es manté l'únic renderitzador segur `PublicPrismaSummary` a WEB-DEV. S'estabilitza també dins del fragment AJAX el tancament negre, el vídeo/caràtula superior, les columnes 8/4 i el peu blau clar; portada de vídeo només si l'arxiu existeix, en cas contrari imatge del curs. Invalida CSS v5 per inici, curs, packs, CDD, tastets i perfils, i corregeix el JS obsolet de perfils a v6. Sense ampliar preus, inscripció/regal, PAY/SIF ni PRE/PROD. [Decisió detallada](DEC-WEB-RESUM-PARITAT-VISUAL-2026-11-16-01.md) · [runbook de comprovació FTP/visual](../../documentacio/07-operacio-i-desplegaments/WEB-DEV-RESUM-VISUAL-ORIGINAL-2026-11-16.md). **DOCUMENTAT i IMPLEMENTAT EN BRANCA, proves natives/HTTP/FTP i comparació visual encara pendents.**
+
+## 2026-11-16 · DEC-INTRA-DESCOMPTES-JUSTIFICANTS-RESOLTS-FEEDBACK-2026-11-16-01 — Justificants resolts i missatges sota la taula
+
+**ACORDADA expressament:** la responsable indica que, quan la validació documental ja està resolta, el justificant no s'ha de poder tornar a obrir des de «Validar descomptes», ja que la revisió tancada retorna 409. També exigeix distingir en el missatge els conflictes de resolució, absència de document, integritat i estat, sense interpretar qualsevol 409 com a document inexistent. Els missatges d'estat de validació, avisos a ALUMNE/SECRETARIA i informacions de pagament es traslladen de sota el botó ENVIA/APLICAT a un bloc discret sota la taula corresponent, separat per inscripció; la columna conserva només controls. Els guards de PAY, la custòdia de justificants, el circuit de pagament, el journal idempotent i les notificacions no canvien. [Decisió i casos límit](DEC-INTRA-DESCOMPTES-JUSTIFICANTS-RESOLTS-FEEDBACK-2026-11-16-01.md). **IMPLEMENTAT EN BRANCA**, regressions actualitzades, sense proves E2E PHP/MySQL/HTTP/FTP ni desplegament; no fusionat a main.
+
+
+---
+
+## 2026-11-17 · DEC-WEB-RESUM-HTML-ORIGINAL-2026-11-17-01 — Recuperació real del DOM «Mostrar un resum»
+
+**ACORDADA EXPRESSAMENT («FES»)** després de la constatació que la PR #1868, tot i estar integrada, no s'assemblava a la captura original. **SUPERADA PARCIALMENT** la interpretació visual de [DEC-WEB-RESUM-PARITAT-VISUAL-2026-11-16-01](DEC-WEB-RESUM-PARITAT-VISUAL-2026-11-16-01.md): el nou codi restaura el `p.modal-descripcio-curta` quan la descripció és un paràgraf, el DOM de columnes `d-flex flex-row` / `col-md-8` / `col-md-4`, selecciona imatges grans existents amb fallback a perfil, obliga 16:9 i impedeix que el breakpoint CSS antic oculti el separador dret. Reescriu un únic CSS compartit i el carrega en v6 a tots els consumidors; conserva la càrrega diferida de YouTube i els controls WEB-DEV sense activar pagaments ni inscripcions. Inclou test browser sintètic (1024/784/390px), proves estàtiques i runbook FTP. [Decisió detallada](DEC-WEB-RESUM-HTML-ORIGINAL-2026-11-17-01.md) · [runbook](../../documentacio/07-operacio-i-desplegaments/WEB-DEV-RESUM-HTML-ORIGINAL-2026-11-17.md). **IMPLEMENTAT EN BRANCA, QA HTTP/FTP WEB-DEV encara pendent.**
+
+
+---
+
+## 2026-11-17 · DEC-WEB-RESUM-LATERAL-ORIGINAL-2026-11-17-02 — Restauració real del lateral de «Mostrar un resum»
+
+**ACORDADA EXPRESSAMENT («restaura»)** arran de dues captures on el lateral nou només contenia «Durada» i «Perfils», però l'original mostrava en aquest ordre **Inscripció, Regala aquest curs, Durada, Nivells, Preu i Edicions amb perfil + info**. Se supera parcialment la restauració de DOM anterior, que no recuperava les dades ni els controls. `PublicPrismaSummary` manté el model read-only: comprova la pròxima edició pública per oferir **enllaços de navegació locals** a WEB, llegeix tarifes vigents base i Alumne PrisMa com a **rang orientatiu** (sense promesa d'elegibilitat; checkout valida preu definitiu), conserva la supressió de regal subvencionat i mostra `+ info` només davant perfils registrats o pendents identificables. Cap alta, Redsys, pagament, factura ni canvi PRE/PROD. CSS v7, una sola plantilla compartida, proteccions i regressions CURS/PACK. [Decisió](DEC-WEB-RESUM-LATERAL-ORIGINAL-2026-11-17-02.md) · [runbook](../../documentacio/07-operacio-i-desplegaments/WEB-DEV-RESUM-LATERAL-ORIGINAL-2026-11-17.md). **DOCUMENTAT/IMPLEMENTAT en branca; les proves reals PHP/MySQL/Chromium/WEB-DEV/FTP segueixen pendents fins a evidència.**
+
+## 2026-11-17 · DEC-UC118-GRUP-CONFIRMACIO-PAGAMENT-2026-11-17-01 — Continuació del pagament des del comprovant grupal
+
+**ACORDADA EXPRESSAMENT:** la confirmació de matrícula de grup recupera el títol real, convocatòria i contacte emmascarat; permet navegar al pagament amb un POST del mateix origen que valida de nou el journal acadèmic i genera una invitació PAY separada, V1 o gp2 segons la política existent. Es mantenen el hash directe a /pagaments/HASH, OTP, pagador, receptor fiscal, Redsys i SIF sense iniciar operacions econòmiques en el rebut. Modifica parcialment la restricció original de lectura estrictament acadèmica, sense convertir gc2 en un token de pagament.
+
+Decisió detallada: DEC-UC118-GRUP-CONFIRMACIO-PAGAMENT-2026-11-17-01.md. IMPLEMENTADA EN BRANCA, PENDENT proves HTTP/MySQL/PAY-DEV i desplegament.
+
+## 2026-11-18 · DEC-UC118-GRUP-CODI-CURS-MAJUSCULES-2026-11-18-01 — Codi acadèmic majúscul abans de la proposta signada
+
+**ACORDADA EXPRESSAMENT** (observació de la responsable sobre matrícules GRUP amb codi en minúscules): normalitzar `codi` a majúscules al primer POST acadèmic i al resum GET, no després de signar el pressupost UC118/UC091. El DOM del catàleg pot conservar l'ID en minúscules. Corregit el selector de targetes amb guions, les entrades per URL directa i la visualització dels codis històrics; no es reescriuen altes ja registrades ni el flux PAY/SIF. [Decisió](DEC-UC118-GRUP-CODI-CURS-MAJUSCULES-2026-11-18-01.md). **CODI EN PR #1936; proves natives i desplegament pendents.**
+
+---
+
+## 2026-11-17 · DEC-ENV-PRE-DEV-PARITY-NATURAL-MAIL-2026-11-17-01 — PRE funcional amb dades pròpies i destinataris originals
+
+**ACORDADA expressament:** PRE ha de poder executar els fluxos desenvolupats com DEV, amb `SIF_ENV=preproduction`, `web_pre`/`sif_pre`/`intra_pre` i correus als destinataris corresponents, sense bústia QA. DEV conserva QA; PRE conserva banc i AEAT de proves, flags específiques i controls de negoci. **SUPERADES PARCIALMENT** les exclusions PRE d'OTP, avisos de pagament i Secretaria USOC en l'abast d'aquesta ampliació. [Decisió, aprovació, alternatives i estats](DEC-ENV-PRE-DEV-PARITY-NATURAL-MAIL-2026-11-17-01.md). Preparació en branca; proves i hosting s'evidencien separadament, sense atribuir desplegament o correus enviats.
+
+---
+
+## 2026-11-18 · DEC-ENV-CODI-UNIC-MAIN-MULTIENTORN-2026-11-18-01 — Main únic per DEV, PRE i PROD
+
+**ACORDADA EXPRESSAMENT:** un mateix codi a `main` ha de reconèixer `SIF_ENV=development`, `preproduction` i `production` sense duplicar variants PHP. Les branques `preprod` i `prod` són canals de promoció del codi; els servidors defineixen l'entorn i les BD per configuració privada, mai per un valor fix a la branca. Es preserven gates de funcionalitats, SMTP, Redsys, AEAT i secrets propis. [Decisió](DEC-ENV-CODI-UNIC-MAIN-MULTIENTORN-2026-11-18-01.md). Implementació en integració; hosting/E2E pendents.
+
+## 2026-11-18 · DEC-UC118-CONFIRMACIO-PARITAT-PACK-2026-11-18-02 — Presentació de GRUP igual a PACK
+
+**ACORDADA EXPRESSAMENT:** la responsable descarta la fitxa acadèmica de la pantalla grupal i demana reutilitzar la confirmació de PACK, amb títol i textos de confirmació, targeta i transferència, CSS pagamentGrup.min.css i botó «Vull pagar ara», sense dades del curs ni nova pàgina visual diferenciada. Es conserva la verificació gc2, el POST separat d'accés PAY i el control OTP. **SUPERADA PARCIALMENT** la presentació amb dades acadèmiques de DEC-UC118-GRUP-CONFIRMACIO-PAGAMENT-2026-11-17-01. [Decisió](DEC-UC118-CONFIRMACIO-PARITAT-PACK-2026-11-18-02.md). Implementat en PR; verificació real i FTP pendents.
+
+## 2026-11-27 · DEC-UC018-REGAL-PAGAT-SIF-2026-11-27-01 — Unificar la validació del regal pagat
+
+**ACORD FUNCIONAL de la responsable:** el SIF decideix si el regal està pagat; els regals històrics pendents seguiran el mateix contracte després d'una migració acreditada. No utilitzar FACT_REL ni OBSERVACIONS com a prova de pagament. [Contracte, límits i proves](DEC-UC018-REGAL-PAGAT-SIF-2026-11-27-01.md). Candidata en branca; cap merge, migració o desplegament autoritzat.
+
+## 2026-11-23 · DEC-UC017-UC018-REPRESA-2026-11-23-01 — Represa de Regala i bescanvia només en branca
+
+**ACORDADA expressament per la responsable:** reprendre el desenvolupament de compra REGAL (UC-017) i bescanvi (UC-018). **SUPERADA PARCIALMENT** la pausa de priorització registrada a #1916; cap autorització de merge, desplegament, DDL o activació. Recuperar selectivament #837/#160/#1128 sobre `main` sense copiar branches obsoletes; mantenir comprador, PAYER fiscal i bescanviador separats, compra amb 1 factura/1 CHARGE/1 dret i bescanvi amb 1 inscripció/1 consum/0 nous cobraments i factures. **PENDENT VALIDACIÓ FISCAL** restitució, valor residual i canvis de política; proves WEB/PAY/SIF i entorn pendents. [Decisió, gates i abast](DEC-UC017-UC018-REPRESA-2026-11-23-01.md).
+
+---
+
+
+## 2026-11-28 · DEC-UC017-IDEMPOTENCIA-INTEGRACIO-2026-11-28-01 — Integració selectiva idempotència REGAL
+
+**ACORDADA expressament («doncs fes»):** reconciliar #2021 amb main, preservar #1962, validar i integrar el codi si la revisió és satisfactòria. Complementa la represa #1916 només en aquest abast. 23/23 comprovacions PHP natives amb dobles i lint del servei PASS, MySQL/Redsys/entorn pendents. Cap activació, desplegament o migració. [Decisió i evidència](DEC-UC017-IDEMPOTENCIA-INTEGRACIO-2026-11-28-01.md).
+
+## 2026-11-27 · DEC-UC017-PAGAMENT-RECUPERAT-2026-11-27-01 — Pagament recuperat REGAL
+
+**ACORDADA EXPRESSAMENT:** adaptar la pantalla de pagament recuperat i verificar el codi temporal. Reutilitzar CURS i l'OTP existent, sense canviar la compra immediata ni activar flags. [Decisió i límits](DEC-UC017-PAGAMENT-RECUPERAT-2026-11-27-01.md). Issue #2015. Implementació visual parcial en branca, proves i verificació servidor/entorn pendents.
+
+
+## 2026-11-27 — DEC-UC017-PAY-BILLING-UI-2026-11-27-01
+
+**ACORDADA en l'abast explícit**: adaptar la confirmació fiscal REGAL a la interfície PAY. [Decisió, límits i proves](DEC-UC017-PAY-BILLING-UI-2026-11-27-01.md). Codi candidat en branca; cap canvi fiscal, merge, desplegament o activació. Proves natives i funcionals pendents.
+
+
+**Actualització 28/11/2026 — ACORDADA EXPRESSAMENT:** «ignora els github actions i integra. ja quan penji tots els ultims canvis revisarem els errors». SUPERAT el NO-GO de fusió només per a #2020; [autorització i límits](DEC-UC017-PAY-BILLING-UI-2026-11-27-01.md). CI i proves reals pendents, no desplegament ni activació. Integració només acreditada per merged=true.
+
+
+## 2026-11-28 · DEC-UC017-PDF-REGAL-EXTRACCIO-2026-11-28-01 — Extracció del generador PDF comercial REGAL
+
+**ACORDADA expressament** per la responsable: «Extreure el generador PDF de RegalCurs.php». Renderitzador independent WEB i mirall PAY, conserva disseny, guard de reserva legacy i separació de la factura fiscal; no autoritza generació abans del cobrament en SIF ni canvis SMTP. [Decisió i límits](DEC-UC017-PDF-REGAL-EXTRACCIO-2026-11-28-01.md). Implementació en branca; PDF real i DEV pendents.
+
+## 2026-11-28 · DEC-UC017-PDF-REGAL-UTF8-2026-11-28-01 — Codificació explícita del PDF comercial REGAL
+
+**ACORDADA** la correcció de la incidència per petició expressa de la responsable: «No s'especifica explícitament la codificació UTF-8 a Dompdf». Declarar UTF-8 a l'HTML i a la càrrega Dompdf; no confiar només en la detecció implícita. Preservar el disseny, les fonts, els camps, el guard legacy i la separació fiscal de DEC-UC017-PDF-REGAL-EXTRACCIO-2026-11-28-01. Aplicar a la font WEB i mirall PAY amb SHA-256 actualitzat. Regressió a `web/tests/gift_card_pdf_generator_no_db.php`; prova Dompdf real i validació visual pendents. Seguiment #1916, #2026 (integrada), #2032 (candidata); no autoritza merge, desplegament, SMTP ni canvi de regles fiscals.
+
+
+## 2026-11-28 · DEC-UC017-PDF-REGAL-POSTPAGAMENT-2026-11-28-01 — Targeta privada després del cobrament
+
+**ACORDADA per a desenvolupament en branca:** generar la targeta original només amb cobrament i dret GIFT acreditats; guardar-la en custòdia privada, recuperar els mateixos bytes i codi. [Decisió](DEC-UC017-PDF-REGAL-POSTPAGAMENT-2026-11-28-01.md), #2028 / #2026 / #2027 / #2025. Primer tall de snapshot i custòdia implementat en candidata; render, SMTP, autorització de reenviament i proves d'entorn pendents. No merge ni desplegament.
+
+
+**Actualització 28/11/2026 — ACORDADA EXPRESSAMENT:** integrar #2032 («INTEGRA DONCS»), amb proves globals REGAL ajornades. Còpia KO interna a `resguard.gestio@formacio.prisma.cat` segons decisió expressa; notificació separada sense credencials. Autorització de fusió de codi, no de desplegament, migracions, flags ni SMTP. Integració només acreditada per merged=true.
+
+
+## 2026-11-28 · DEC-UC018-RECUPERACIO-SECRETARIA-2026-11-28-01 — Recuperació de confirmació de bescanvi caducada
+
+**ACORDADA en l'abast funcional:** via Secretaria com a primera opció («FES»), sense autoservei OTP. Verificar titularitat i consum SIF, generar únicament un nou enllaç temporal de lectura, sense cap mutació econòmica o acadèmica. [Decisió i límits](DEC-UC018-RECUPERACIO-SECRETARIA-2026-11-28-01.md). #2042/#2080. Implementat en branca amb gates OFF; rols concrets, verificació operativa, QA, conciliació i desplegament pendents.
+
+## 2026-11-28 · DEC-UC017-UC018-DOCUMENT-UI-CURS-2026-11-28-01 — Paritat documental REGAL amb CURS
+**ACORDADA expressament** en la disposició de la interfície: fila 3/3/2/4 (tipus, número, país emissor, telèfon) en escriptori, vertical en mòbil; la responsable confirma continuar. Mateix contracte UC087, preservació #2012, mutex UC107 i separació comprador/PAYER/receptor fiscal. [Decisió i límits](DEC-UC017-UC018-DOCUMENT-UI-CURS-2026-11-28-01.md). Candidata reconciliada en branca; cap autorització de merge, DDL, desplegament o canvi de flags. #2062/#2067.
+
+
+## 2026-12-07 · DEC-WEB-RECO-CORREUS-2026-12-07-01 — Referències escolars obsoletes als correus
+
+**ACORDADA** la correcció i continuació de la integració per la responsable («fes», després de la proposta de #2084 i la incidència CURS). Quan `DATA_RESOL` és absent, informar que el reconeixement de l'edició no consta confirmat i que s'avisarà quan es publiqui la resolució; no inferir curs escolar ni afirmar una sol·licitud no acreditada. Alternativa descartada: substituir l'any fix per un altre. Conservar les hores, el text de cursos amb resolució, els avisos de perfil i el text neutre de recuperació de #2085; no canviar regles de reconeixement, dades, SMTP, fiscalitat o històric. WEB/PAY i manifest en paritat. Seguiment #2036/#2084/#2085; abast de fusió limitat a aquesta correcció, no desplegament ni activació. Proves de PHP/SMTP/entorn pendents; comprovacions estàtiques i hashes acreditats en la candidata `fix/reconeixement-correus-regal-curs-20261207`.

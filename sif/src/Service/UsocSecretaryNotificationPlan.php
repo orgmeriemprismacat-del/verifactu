@@ -12,6 +12,32 @@ use Prisma\Sif\Exception\SifException;
  */
 final class UsocSecretaryNotificationPlan
 {
+    public const SECRETARY_RECIPIENT = 'resguard.secretaria@formacio.prisma.cat';
+
+    /** Each recipient owns its delivery state; the historical ALUMNE key is retained. */
+    public function buildAll(
+        int $idInsc,
+        int $idpag,
+        string $model,
+        int $validDesc,
+        string $studentEmail,
+        string $requestId,
+        ?array $denialOffer = null
+    ): array {
+        $student = $this->build($idInsc, $idpag, $model, $validDesc, $studentEmail, $requestId, $denialOffer);
+        $secretary = $student;
+        $secretary['idempotency_key'] .= '|RECIPIENT:SECRETARIA';
+        $secretary['template_code'] = 'USOC_VALIDATION_'
+            . ($validDesc === 1 ? 'APPROVED' : 'REJECTED') . '_SECRETARIA';
+        $secretary['recipient_type'] = 'SECRETARIA';
+        $secretary['recipient_hash'] = hash('sha256', self::SECRETARY_RECIPIENT);
+        $secretary['payload']['recipient_resolution'] = 'SECRETARIA_RECEIPT_EMAIL_HASH';
+        // The receipt carries access for the same student. Bind that identity
+        // separately: its recipient hash must never become the PAY bearer hash.
+        $secretary['payload']['student_recipient_hash'] = $student['recipient_hash'];
+        return ['ALUMNE' => $student, 'SECRETARIA' => $secretary];
+    }
+
     public function build(
         int $idInsc,
         int $idpag,

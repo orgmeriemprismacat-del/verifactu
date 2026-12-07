@@ -38,9 +38,11 @@ assert(legacyEndpoint.includes('$curs->crearTastet()'),
 assert(cddAdapter.includes('PublicPrismaSummary::respondLegacyJson()'),
     'old CDD JSON URL is only a compatibility wrapper');
 assert(!cddAdapter.includes('SELECT'), 'CDD adapter has no duplicate data queries');
-assert(cddPage.includes('prisma-resum.js?ver=4'), 'CDD loads common JS');
-assert(cddPage.includes('prisma-resum.css?ver=1'), 'CDD loads common CSS');
+assert(cddPage.includes('prisma-resum.js?ver=6'), 'CDD loads common JS');
+assert(cddPage.includes('prisma-resum.css?ver=7'), 'CDD loads updated common CSS');
 assert(!cddPage.includes('cdd-tastet.js?ver='), 'CDD specific JS is not loaded');
+assert(oldCddScript.includes('prisma-resum.css?ver=7'),
+       'CDD fallback uses the fresh shared CSS URL');
 assert(oldCddScript.includes('/js1619773569/prisma-resum.js'),
     'stale cached CDD pages redirect to the common controller');
 assert(!oldCddScript.includes('async function openPreview'),
@@ -106,6 +108,96 @@ assert(sharedJS.includes('clearFeedback(trigger)'),
 
 assert(sharedCSS.includes('.prisma-summary-modal .summary-description'), 'rich text styling');
 assert(sharedCSS.includes('.prisma-summary-modal .summary-facts'), 'shared facts styling');
+assert(sharedCSS.includes('object-fit:contain') &&
+       sharedCSS.includes('.prisma-summary-modal .summary-media.has-video'),
+       'shared styling restores the original full-width video poster');
+assert(provider.includes('data-summary-layout="original"') &&
+       provider.includes('video-responsive video-tastet') &&
+       provider.includes('mesinformacio position-relative'),
+       'the single renderer mirrors the legacy DOM and footer');
+assert(provider.includes('aspect-ratio:16/9') &&
+       provider.includes('object-fit:contain'),
+       'critical inline CSS preserves original media proportions');
+// The supplied original screenshot is a release contract, not merely
+// an 8/4 DOM structure. Inline AJAX fallback must survive stale FTP CSS.
+assert(provider.includes('data-summary-build="20261117-original-sidebar"'),
+       'summary AJAX carries a visual-parity deployment marker');
+for (const part of [
+ 'var(--bg-button-close-modal,#212121)',
+ 'var(--bg-mes-info,#e8ecf5)',
+ 'font-size:1.2rem;line-height:27px',
+ 'aspect-ratio:16/9',
+ 'flex:0 0 66.666667%',
+ 'flex:0 0 33.333333%'
+]) assert(provider.includes(part), 'critical historical style: '+part);
+for (const part of [
+ 'var(--bg-button-close-modal,#212121)',
+ 'var(--bg-mes-info,#e8ecf5)',
+ '.prisma-summary-modal .modal-titol-curs',
+ 'flex:0 0 66.666667%',
+ 'flex:0 0 33.333333%'
+]) assert(sharedCSS.includes(part), 'public historical style: '+part);
+assert(provider.includes("is_file(PrismaWebLayout::path(ltrim($image, '/')))"),
+       'missing video cover falls back to the course image');
+const profilePage=read('app/inc/PublicProfilesOriginalLayout.php');
+assert(profilePage.includes('prisma-resum.css?ver=7') &&
+       profilePage.includes('prisma-resum.js?ver=6'),
+       'profiles do not keep outdated summary CSS/JS cached');
+assert(read('public/js1619773569/cdd-tastet.js').includes('prisma-resum.css?ver=7'),
+       'CDD legacy fallback uses current summary stylesheet');
+
+// Screenshot-driven markup contract: same element/class structure as
+// original/web/Curs.php::crearTastet(), not merely similar custom CSS.
+assert(provider.includes('d-flex flex-row summary-content') &&
+       provider.includes('col-md-8 summary-primary') &&
+       provider.includes('col-md-4 d-flex flex-column border-left'),
+       'the original 8/4 grid and legacy class selectors are rendered');
+assert(provider.includes('<p class="modal-descripcio-curta summary-description">') &&
+       provider.includes('substr_count($description,'),
+       'a single original short description renders as a real paragraph');
+assert(provider.includes("loading=\"eager\" decoding=\"async\""),
+       'AJAX poster loads upon opening the summary');
+assert(provider.includes('private static function courseCover(') &&
+       provider.includes('COALESCE(imgLarge.URL') &&
+       provider.includes('COALESCE(imgProfile.URL'),
+       'course cover fallback checks both real WEB assets, not DB nonempty strings');
+assert(sharedCSS.includes('aspect-ratio:16/9') &&
+       sharedCSS.includes('flex:0 0 auto') &&
+       sharedCSS.includes('.modal-body .summary-aside') &&
+       provider.includes('.modal-body .summary-aside{border-left:1px'),
+       'media aspect ratio and divider survive the legacy <=992px CSS override');
+assert(!sharedCSS.includes('padding-bottom:47%'),
+       'mobile CSS never combines padding with the explicit 16:9 ratio');
+
+// Original screenshot's RIGHT SIDEBAR is not a generic profile tag:
+// show enrollment/gift controls, academic levels, price and a +info link.
+for(const expected of [
+ 'summary-enroll','summary-gift','summary-level-values',
+ 'Edicions amb perfil','summary-profile-link','Preu',
+ 'readNextPublicEdition','readIndicativePrice',
+ "self::courseAction($url, 'inscripcions')",
+ "self::courseAction($url, 'regal')",
+ "self::courseAction($url, 'perfils-professionals')"
+]) assert(provider.includes(expected), 'original sidebar: '+expected);
+assert(provider.includes("TIPUS=1") &&
+       provider.includes("ID_PREU=?") &&
+       provider.includes("CURRENT_TIMESTAMP"),
+       'public price comes only from the dated WEB base/discount tariff');
+assert(provider.includes("c.DATAI >= CURRENT_DATE") &&
+       provider.includes("c.PUBLIC=1") && provider.includes("c.ESTAT='1'"),
+       'enrollment navigation only on a published upcoming edition');
+assert(provider.includes('return [false,') &&
+       provider.includes('publicPriceCents(') &&
+       provider.includes("is_file(PrismaWebLayout::path"),
+       'missing tariff/edition/image does not fabricate data');
+for(const klass of ['.summary-enroll','.summary-gift',
+    '.summary-level-values','.summary-profile-link']) {
+ assert(sharedCSS.includes(klass), 'shared CSS for original sidebar '+klass);
+ assert(provider.includes(klass), 'inline modal fallback for '+klass);
+}
+
+assert(sharedJS.includes(".summary-media.has-video .summary-poster"),
+       'clicking the poster starts video as in the original modal');
 
 const entrypoints = [
  'public/index.php', 'public/pagina_cursos.php', 'public/pagina_packs.php',
@@ -123,9 +215,14 @@ for(const file of entrypoints) {
  const page=read(file);
  assert(page.includes("getenv('SIF_ENV') === 'development'"), file+' DEV-only');
  assert(page.includes("WEB_CATALOG_READ_ONLY_ENABLED"), file+' catalog gate');
- assert(page.includes('prisma-resum.js?ver=1'), file+' shared script');
- assert(page.includes('prisma-resum.css?ver=1'), file+' shared style');
+ assert(page.includes('prisma-resum.js?ver=6'), file+' shared script');
+ assert(page.includes('prisma-resum.css?ver=7'), file+' shared style');
 }
+const homepage = read('public/js1619773569/mostrarHomePostLoad.min.js');
+assert(homepage.includes("if (window.location.hostname === 'web-dev.prisma.cat')"),
+       'home refuses stale legacy modal on DEV when shared JS is unavailable');
+assert(read('public/index.php').includes('mostrarHomePostLoad.min.js?ver=20.4-shared-summary-20261105'),
+       'home JS has an updated cache version');
 for(const file of scripts) {
  const code=read(file);
  new Function(code);

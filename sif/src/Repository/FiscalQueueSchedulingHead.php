@@ -4,12 +4,14 @@ declare(strict_types=1);
 namespace Prisma\Sif\Repository;
 
 use Prisma\Sif\Exception\SifException;
-use Prisma\Sif\Service\{AeatRejectedHeadPolicy, AeatReviewedHeadReceipt};
+use Prisma\Sif\Service\{AeatRejectedHeadPolicy, AeatReviewedHeadReceipt,
+    AeatDefinitiveRejectionContinuationProof};
 
 /**
- * Shared FIFO read model. A known terminal rejection may stop blocking only
- * after its exact approved correction is durably certified. Historical states
- * and incidents are preserved; this helper never claims or modifies a job.
+ * Shared FIFO read model. A definitive, evidence-anchored AEAT rejection
+ * may be bypassed for DELIVERY scheduling only when explicitly enabled.
+ * The original DEAD_LETTER, fiscal record and unresolved incident are NEVER
+ * changed. Unknown, duplicate or inconsistent results remain blocking.
  */
 final class FiscalQueueSchedulingHead
 {
@@ -17,6 +19,7 @@ final class FiscalQueueSchedulingHead
 
     private AeatRejectedHeadPolicy $continuationPolicy;
     private array $continuationContext;
+    private bool $continueVerifiedRejections;
 
     public function __construct(?AeatRejectedHeadPolicy $continuationPolicy = null, array $context = [])
     {
@@ -26,11 +29,21 @@ final class FiscalQueueSchedulingHead
         // context validation, including the worker, claim and read models.
         $this->continuationContext = $this->continuationPolicy->enabled()
             ? AeatRejectedHeadPolicy::context($context) : [];
+        // Explicit feature gate; OFF by default, independent of UC030/UC031.
+        // The same policy is read by the serial worker, claim and preflight.
+        $mode = getenv('SIF_AEAT_MODE') ?: getenv('SIF_AEAT_TRANSPORT_MODE');
+        $this->continueVerifiedRejections =
+            getenv('SIF_AEAT_VERIFIED_REJECTION_CONTINUE_ENABLED') === '1'
+            && in_array(getenv('SIF_ENV'), ['development', 'test', 'preproduction', 'production'], true)
+            && in_array($mode, ['test', 'production'], true);
     }
 
-    public function next(\PDO $db, bool $forUpdate = false): ?array
+    public function next(\PDO $db, bool $forUpdate = false, ?int $startAfter = null): ?array
     {
-        $after = null;
+        if ($startAfter !== null && $startAfter < 1) {
+            throw new \InvalidArgumentException('Invalid AEAT FIFO cursor.');
+        }
+        $after = $startAfter;
         while (true) {
             $sql = "SELECT *, (NEXT_RETRY_AT IS NULL OR NEXT_RETRY_AT <= NOW()) AS IS_DUE
                 FROM fiscal_queue WHERE STATUS <> 'SENT'";
@@ -52,11 +65,12 @@ final class FiscalQueueSchedulingHead
                 throw new \UnexpectedValueException('Invalid fiscal queue scheduling head');
             }
             if (($row['STATUS'] ?? null) !== 'DEAD_LETTER'
-                || !$this->resolved($db, $row)) {
+                || $this->disposition($db, $row) === 'BLOCKED') {
                 return $row;
             }
-            // resolved() has validated a positive, bounded queue ID. Continue
-            // in FIFO order, never jump directly to the certified successor.
+            // Only the DELIVERY head advances. The rejected row remains
+            // DEAD_LETTER and the unresolved incident remains untouched.
+            // No invoice/record/attempt is rewritten or resent here.
             $after = (int) $row['ID'];
         }
     }
@@ -66,21 +80,42 @@ final class FiscalQueueSchedulingHead
     {
         $query = $db->query("SELECT * FROM fiscal_queue WHERE STATUS = 'DEAD_LETTER' ORDER BY ID");
         if ($query === false) throw new \RuntimeException('Fiscal queue terminal count query failed');
-        $total = $resolved = 0;
+        $total = $resolved = $continued = $blocked = 0;
         while (($row = $query->fetch(\PDO::FETCH_ASSOC)) !== false) {
             if (!is_array($row)) {
                 throw new \UnexpectedValueException('Invalid fiscal queue terminal row');
             }
             $total++;
-            if ($this->resolved($db, $row)) {
+            $state = $this->disposition($db, $row);
+            if ($state === 'RESOLVED') {
                 $resolved++;
+            } elseif ($state === 'CONTINUED_REJECTED') {
+                $continued++;
+            } else {
+                $blocked++;
             }
         }
-        return ['total' => $total, 'resolved' => $resolved, 'unresolved' => $total - $resolved];
+        // "unresolved" retains its historical meaning: a continued rejection
+        // still needs fiscal correction in the intranet. Only "blocked" is
+        // relevant to AEAT delivery availability.
+        $result = [
+            'total' => $total, 'resolved' => $resolved,
+            'unresolved' => $total - $resolved,
+        ];
+        // Preserve the exact historic contract with this feature OFF.
+        if ($this->continueVerifiedRejections) {
+            $result['continued'] = $continued;
+            $result['blocked'] = $blocked;
+        }
+        return $result;
     }
 
-    /** The two certificate families remain distinct; neither can replace the other. */
-    private function resolved(\PDO $db, array $queue): bool
+    /**
+     * The two human/approved certificates remain distinct and outrank any
+     * automatic continuation. A broken certificate is NEVER bypassed.
+     * @return 'RESOLVED'|'CONTINUED_REJECTED'|'BLOCKED'
+     */
+    private function disposition(\PDO $db, array $queue): string
     {
         $id = $queue['ID'] ?? null;
         if ((!is_int($id) && !is_string($id))
@@ -109,15 +144,15 @@ final class FiscalQueueSchedulingHead
         if (isset($present[FiscalQueueTerminalResolutionRepository::ACTION])) {
             try {
                 (new FiscalQueueTerminalResolutionRepository())->assertForQueue($db, $queue);
-                return true;
+                return 'RESOLVED';
             } catch (SifException $error) {
                 // Preserve UC031's existing blocked-head behavior for invalid
                 // certificate content. Infrastructure failures must escape;
                 // never use verified()'s broad catch as a fallback to UC030.
-                if (in_array($error->getCode(), [409, 422], true)) return false;
+                if (in_array($error->getCode(), [409, 422], true)) return 'BLOCKED';
                 throw $error;
             } catch (\JsonException) {
-                return false; // Malformed stored certificate JSON is not a SQL failure.
+                return 'BLOCKED'; // Malformed stored certificate JSON is not a SQL failure.
             }
         }
         if (isset($present[AeatReviewedHeadReceipt::ACTION])) {
@@ -127,8 +162,24 @@ final class FiscalQueueSchedulingHead
                 throw SifException::conflict('UC030 continuation evidence changed during selection');
             }
             $receipts->verify($db, $queue, $receipt, $this->continuationContext);
-            return true;
+            return 'RESOLVED';
         }
-        return false;
+        if (!$this->continueVerifiedRejections) {
+            return 'BLOCKED';
+        }
+        try {
+            (new AeatDefinitiveRejectionContinuationProof())->assertContinuable($db, $queue);
+            return 'CONTINUED_REJECTED';
+        } catch (SifException $error) {
+            // A malformed/uncertain/duplicate rejection remains the head.
+            // Infrastructure failures must escape, never be swallowed as a
+            // business decision or an implicit permission to continue.
+            if (in_array($error->getCode(), [409, 422], true)) {
+                return 'BLOCKED';
+            }
+            throw $error;
+        } catch (\JsonException) {
+            return 'BLOCKED';
+        }
     }
 }

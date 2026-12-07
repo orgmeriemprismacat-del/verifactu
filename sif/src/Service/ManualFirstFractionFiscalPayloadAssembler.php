@@ -21,6 +21,7 @@ final class ManualFirstFractionFiscalPayloadAssembler
             || ($prepared['has_registered_charge'] ?? null) !== false
             || ($prepared['has_written_funds'] ?? null) !== false
             || !is_array($prepared['candidate_invoice'] ?? null)
+            || !in_array($prepared['fiscal_classification'] ?? null, ['ADVANCE', 'POST_SERVICE'], true)
             || !is_string($prepared['evidence_id'] ?? null)
             || !is_string($prepared['evidence_sha256'] ?? null)
             || preg_match('/^[a-f0-9]{64}$/D', $prepared['evidence_sha256']) !== 1
@@ -78,6 +79,13 @@ final class ManualFirstFractionFiscalPayloadAssembler
         if (!is_string($gross) || !is_string($discount) || !is_string($net)) {
             throw SifException::validation('UC023 fiscal amount requires exact string cents');
         }
+        // This classification was read from the locked SIF commercial/tax
+        // source by ManualUncoveredInstallmentPreflight, not supplied by a UI.
+        // Receipt movement date was matched to the independent bank/accounting
+        // evidence under the very same transaction before assembly.
+        $operationDate = $prepared['fiscal_classification'] === 'ADVANCE'
+            ? InvoiceOperationDate::fromVerifiedManualAdvance($draft['payment']['movement_date'] ?? null)
+            : null;
         $payload = [
             'idempotency_key' => $draft['idempotency_key'],
             'series' => 'A', 'type' => 'F1', 'source_channel' => 'INTRANET',
@@ -107,6 +115,11 @@ final class ManualFirstFractionFiscalPayloadAssembler
             // the approved ledger writer, enrollment ID, bank and fund owner.
             'payment' => $draft['payment'],
         ];
+        if ($operationDate !== null) {
+            $payload['operation_date'] = $operationDate;
+        }
+        // POST_SERVICE requires a separately proven actual service date:
+        // its verified payment day is never silently used instead.
         $payload = (new InvoiceDiscountLineSplitter())->split($payload,
             $components === [] ? null : $components);
         $payload = (new InvoicePayloadValidator())->validate($payload);
@@ -117,6 +130,7 @@ final class ManualFirstFractionFiscalPayloadAssembler
             'evidence_id' => $prepared['evidence_id'],
             'evidence_sha256' => $prepared['evidence_sha256'],
             'evidence_provenance' => $prepared['evidence_provenance'] ?? null,
+            'fiscal_classification' => $prepared['fiscal_classification'],
         ];
     }
 }

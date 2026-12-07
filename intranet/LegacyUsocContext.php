@@ -1,18 +1,3 @@
 <?php
-
-declare(strict_types=1);
-
-require_once __DIR__ . '/LegacyInvoiceReadContext.php';
-
-final class LegacyUsocContext
-{
-    public static function open(): array
-    {
-        return LegacyInvoiceReadContext::open('/alumnes/mostrar-alumne/');
-    }
-
-    public static function persist($user, $intranet): void
-    {
-        LegacyInvoiceReadContext::persist($user, $intranet);
-    }
-}
+// Private compatibility bridge. The implementation is canonical in app/.
+require_once __DIR__ . '/app/LegacyUsocContext.php';

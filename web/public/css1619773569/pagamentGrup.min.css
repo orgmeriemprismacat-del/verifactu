@@ -379,3 +379,148 @@ h3 {
 		height: 40vh
 	}
 }
+
+/* UC-015: visual language of the course checkout, scoped to PACK only. */
+.prisma-pack-summary{box-sizing:border-box;border:1px solid #dce3eb;border-radius:7px;background:#fff;padding:17px 19px;margin:18px 0 25px;box-shadow:0 3px 13px rgba(36,57,84,.055)}
+.prisma-pack-summary h3{font-size:1.1rem;color:#414b59;margin:0 0 15px}
+.prisma-pack-summary .prisma-installment-figures{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+.prisma-pack-summary .prisma-installment-figures>div{display:flex;flex-direction:column;align-items:center;gap:5px;min-width:0;padding:5px 8px 12px;text-align:center}
+.prisma-pack-summary .prisma-installment-figures>div+div{border-left:1px solid #e1e5eb}
+.prisma-pack-summary .prisma-installment-figures span{font-size:.9rem;color:#596574}
+.prisma-pack-summary .prisma-installment-figures strong{font-size:1.45rem;color:#454b55;font-variant-numeric:tabular-nums}
+.prisma-pack-summary .prisma-installment-figures>div:nth-child(2) strong{color:#25724a}
+.prisma-pack-summary .prisma-installment-track{height:8px;margin-top:10px;border-radius:12px;background:#e2e7ee;overflow:hidden}
+.prisma-pack-summary .prisma-installment-track span{display:block;height:100%;border-radius:12px;background:#496baa}
+.prisma-pack-summary .prisma-installment-caption{display:flex;justify-content:space-between;gap:12px;font-size:.84rem;color:#667386;margin-top:8px}
+.form-dades.prisma-pack-card{box-sizing:border-box}
+.form-dades.prisma-pack-card>h3,.form-dades.prisma-pack-card>p{box-sizing:border-box;width:100%;max-width:1140px;margin-left:auto;margin-right:auto}
+.form-dades.prisma-pack-card>p{line-height:1.6;margin-bottom:14px}
+.form-dades.prisma-pack-card #frm{width:100%;max-width:1140px;min-width:0;margin:0 auto}
+.form-dades.prisma-pack-card .prisma-pack-payer-note{background:#f7f9fc;border:0;border-left:3px solid #496baa;border-radius:0 5px 5px 0;padding:11px 14px;color:#536178;font-size:.91rem;line-height:1.55;margin:6px 0 20px}
+.form-dades.prisma-pack-card .form-group{min-width:0}
+.form-dades.prisma-pack-card .form-group>label,.form-dades.prisma-pack-card .form-group>label.active{display:block;position:static;left:auto;margin:0 0 6px;padding:0;background:transparent;color:#516174;font-size:.91rem;line-height:1.4;transform:none;-webkit-transform:none;transition:none;pointer-events:auto}
+.form-dades.prisma-pack-card .form-group>label .fons{display:none}
+.form-dades.prisma-pack-card .form-group>label .camp,.form-dades.prisma-pack-card .form-group>label.active .camp{padding:0}
+.form-dades.prisma-pack-card .form-group>label .req,.form-dades.prisma-pack-card .form-group>label.active .req{display:inline}
+.form-dades.prisma-pack-card .form-group .form-control{box-sizing:border-box;width:100%;min-width:0;min-height:44px;height:44px;padding:9px 13px;border:1px solid #b8c3d4;border-radius:5px;box-shadow:none;background:#fff;color:#263a59}
+.form-dades.prisma-pack-card .form-group .form-control:focus{border-color:#496baa;box-shadow:0 0 0 3px rgba(73,107,170,.15)}
+.form-dades.prisma-pack-card .prisma-payment-document-label{display:block;position:static;left:auto;margin:0 0 6px;padding:0;font-size:.91rem;color:#516174;line-height:1.4}
+.form-dades.prisma-pack-card .prisma-payment-document-row{align-items:flex-start}
+.form-dades.prisma-pack-card .prisma-payment-document-row>div{min-width:0}
+.form-dades.prisma-pack-card .prisma-payment-document-row #doc.select{box-sizing:border-box;width:100%;height:44px;min-height:44px;margin:0!important;padding:0 40px 0 13px;display:flex;justify-content:center;overflow:visible;border-radius:5px}
+.form-dades.prisma-pack-card .prisma-payment-document-row #doc.select>.element-selected{display:block;min-width:0;max-width:100%;white-space:nowrap;text-overflow:ellipsis;overflow:hidden;line-height:1.4}
+.form-dades.prisma-pack-card .prisma-payment-document-row #doc.select>i{top:50%;right:17px;transform:translateY(-50%);pointer-events:none}
+.form-dades.prisma-pack-card .prisma-payment-document-row #doc.select>ul{top:100%;left:0;right:auto;width:100%;max-height:220px;margin:0;overflow-y:auto;z-index:60}
+.form-dades.prisma-pack-card .erroni,.form-dades.prisma-pack-card .prisma-installment-error{display:block;position:static!important;top:auto!important;right:auto!important;background:transparent!important;color:#a7373a!important;border:0!important;border-radius:0!important;margin:7px 0 0!important;padding:0!important;font-size:.88rem;font-weight:600;line-height:1.4;text-align:left!important;white-space:normal;overflow-wrap:anywhere}
+.form-dades.prisma-pack-card .erroni:empty,.form-dades.prisma-pack-card .prisma-installment-error:empty{display:none!important}
+.form-dades.prisma-pack-card .erroni:after,.form-dades.prisma-pack-card .prisma-installment-error:after{display:none!important;content:none!important}
+.form-dades.prisma-pack-card .prisma-installment-amount{box-sizing:border-box;width:100%;max-width:1140px;margin:16px auto;padding:20px 22px;border-radius:9px;border:1px solid #dce4ee;background:#f9fbfe}
+.form-dades.prisma-pack-card .prisma-installment-amount .row{margin:0;justify-content:flex-start!important}
+.form-dades.prisma-pack-card .prisma-installment-amount .col-12{min-width:0;padding:0}
+.form-dades.prisma-pack-card .prisma-installment-amount .form-group{padding:0!important;margin:0}
+.form-dades.prisma-pack-card .prisma-installment-amount #importPagare{height:48px;font-size:1.15rem;font-weight:600}
+.form-dades.prisma-pack-card .prisma-installment-help{margin:9px 0 12px;color:#596b82;font-size:.88rem;line-height:1.5}
+.form-dades.prisma-pack-card .prisma-installment-shortcuts{display:flex;flex-wrap:wrap;gap:9px}
+.form-dades.prisma-pack-card .prisma-installment-shortcuts button{flex:1 1 105px;min-height:43px;padding:8px 11px;background:#fff;border:1px solid #b5c6de;border-radius:6px;color:#395c9b;font-size:.91rem;font-weight:600;cursor:pointer}
+.form-dades.prisma-pack-card .prisma-installment-shortcuts button:last-child{flex:1 1 190px}
+.form-dades.prisma-pack-card .prisma-installment-shortcuts button:hover{background:#eef3fb;border-color:#496baa}
+.form-dades.prisma-pack-card .prisma-installment-shortcuts button:focus-visible{outline:3px solid #a8bfe8;outline-offset:2px}
+.form-dades.prisma-pack-card .prisma-installment-shortcuts button[aria-pressed=true]{background:#496baa;border-color:#496baa;color:#fff}
+.form-dades.prisma-pack-card .cnt_enviar_dades{max-width:1140px;margin:8px auto 18px}
+@media(max-width:575px){.prisma-pack-summary{padding:13px 9px}.prisma-pack-summary .prisma-installment-figures>div{padding:5px 3px 10px}.prisma-pack-summary .prisma-installment-figures span{font-size:.76rem}.prisma-pack-summary .prisma-installment-figures strong{font-size:1.12rem}.form-dades.prisma-pack-card .prisma-installment-amount{padding:17px 13px}.form-dades.prisma-pack-card .prisma-installment-shortcuts button{flex:1 1 110px}}
+
+/* UC015 2026-11-16b: PACK layout parity; GRUP is unaffected. */
+.prisma-pack-checkout,.prisma-pack-checkout>div,.form-dades.prisma-pack-card{box-sizing:border-box;width:100%;min-width:0}
+.form-dades.prisma-pack-card .prisma-payment-document-row .form-group{padding:0!important;margin-bottom:0}
+.form-dades.prisma-pack-card .prisma-payment-document-row #doc.select{align-items:stretch;justify-content:center;position:relative;border-radius:6px}
+.form-dades.prisma-pack-card .prisma-payment-document-row #doc.select>.element-selected{text-decoration:none!important;line-height:1.5}
+.form-dades.prisma-pack-card .prisma-payment-document-row #doc.select>i,
+.form-dades.prisma-pack-card .prisma-payment-document-row #doc.select>svg{display:none!important}
+.form-dades.prisma-pack-card .prisma-payment-document-row #doc.select::after{content:'';position:absolute;right:18px;top:50%;width:9px;height:9px;border:solid #496baa;border-width:0 2px 2px 0;transform:translateY(-65%) rotate(45deg);pointer-events:none}
+.form-dades.prisma-pack-card .prisma-payment-document-row #doc.select[aria-expanded=true]::after{transform:translateY(-25%) rotate(225deg)}
+.form-dades.prisma-pack-card .prisma-payment-document-row #doc.select:focus-visible{outline:3px solid #a8bfe8;outline-offset:2px}
+.prisma-pack-checkout>div>.form-dades:not(.prisma-pack-card){box-sizing:border-box;width:100%;max-width:1140px;margin:26px auto 18px;padding:22px 24px;border:1px solid #dce3eb;border-left:3px solid #496baa;border-radius:7px;background:#fff}
+.prisma-pack-checkout>div>.form-dades:not(.prisma-pack-card)>h3{color:#354c72;margin-top:0}
+@media(max-width:575px){.prisma-pack-checkout>div>.form-dades:not(.prisma-pack-card){padding:17px 14px}.form-dades.prisma-pack-card .prisma-payment-document-row #doc.select{padding-right:40px}}
+
+
+/* UC-1764: compact, centered secondary verification step; payment remains the
+   single primary action and is visibly locked until server OTP verification. */
+.form-dades .prisma-pay-otp{box-sizing:border-box;max-width:720px;margin:22px auto 16px;padding:22px 24px;background:#f9fbfe;border:1px solid #dce4ee;border-radius:9px;text-align:center;color:#334155}
+.form-dades .prisma-pay-otp h3{font-size:1.07rem;line-height:1.4;font-weight:650;color:#364861;margin:0 0 10px}
+.form-dades .prisma-pay-otp-description{font-size:.92rem;line-height:1.65;margin:0 auto 17px;max-width:590px;color:#536178}
+.form-dades .prisma-pay-otp-actions{display:flex;justify-content:center;align-items:center;margin:6px 0 5px}
+.form-dades .prisma-pay-otp-request{appearance:none;-webkit-appearance:none;border:1px solid #496baa;background:#fff;color:#395c9b;border-radius:5px;padding:10px 22px;font-size:.91rem;font-weight:600;min-height:43px;cursor:pointer;transition:background-color .18s,border-color .18s,box-shadow .18s}
+.form-dades .prisma-pay-otp-request:hover:not(:disabled){background:#eef3fb;border-color:#34528b;color:#2f528e}
+.form-dades .prisma-pay-otp-request:focus-visible,.form-dades .prisma-pay-otp-confirm:focus-visible{outline:3px solid #a8bfe8;outline-offset:2px}
+.form-dades .prisma-pay-otp-request:disabled,.form-dades .prisma-pay-otp-confirm:disabled{opacity:.55;cursor:wait}
+.form-dades .prisma-pay-otp-code-step[hidden],.form-dades .prisma-pay-otp-request[hidden]{display:none!important}
+.form-dades .prisma-pay-otp-code-step{margin:15px auto 5px}
+.form-dades .prisma-pay-otp-code-step>label{display:block;position:static;font-size:.91rem;font-weight:600;color:#45546b;margin:0 0 9px}
+.form-dades .prisma-pay-otp-code-fields{display:flex;justify-content:center;align-items:center;gap:10px;flex-wrap:wrap}
+.form-dades .prisma-pay-otp-code-fields #prisma-pay-code{box-sizing:border-box;width:164px;max-width:100%;height:42px;margin:0;padding:9px 13px;text-align:center;letter-spacing:.16em;font-size:1.05rem;background:#fff;border:1px solid #b8c3d4;border-radius:5px}
+.form-dades .prisma-pay-otp-confirm{appearance:none;border:1px solid #496baa;border-radius:5px;background:#496baa;color:#fff;padding:10px 18px;min-height:42px;font-size:.91rem;font-weight:600;cursor:pointer}
+.form-dades .prisma-pay-otp-confirm:hover:not(:disabled){background:#34538d;color:#fff}
+.form-dades .prisma-pay-otp-status{font-size:.88rem;line-height:1.5;margin:12px 0 0;min-height:1.25em;color:#4f6075;overflow-wrap:anywhere}
+.form-dades .prisma-pay-otp-status[data-state=error]{color:#a13b3b}
+.form-dades .prisma-pay-otp-status[data-state=success]{color:#256344}
+.form-dades #form_enviar_dades[data-otp-locked='1']{pointer-events:none;cursor:not-allowed;opacity:.46;filter:saturate(.35)}
+.form-dades #form_enviar_dades[data-otp-locked='0']{pointer-events:auto;cursor:pointer;opacity:1;filter:none}
+@media(max-width:575px){.form-dades .prisma-pay-otp{padding:17px 13px;margin:18px 0}.form-dades .prisma-pay-otp-code-fields{flex-direction:column}.form-dades .prisma-pay-otp-request,.form-dades .prisma-pay-otp-confirm{width:100%;max-width:320px}.form-dades .prisma-pay-otp-code-fields #prisma-pay-code{width:100%;max-width:320px}}
+
+
+
+/* Grouped verification is the only identification on the first screen. */
+.form-dades .prisma-pay-otp{max-width:720px}
+.form-dades .prisma-pay-otp #prisma-pay-code{position:static!important}
+.form-dades .prisma-pay-otp-verified[hidden]{display:none!important}
+
+/* Resum econòmic de confirmació: mateix aspecte que al checkout. */
+.prisma-confirmation-payment-summary{box-sizing:border-box;width:100%;max-width:720px;margin:18px auto 26px;padding:18px 20px;border:1px solid #dce3eb;border-radius:7px;background:#fff;box-shadow:0 3px 13px rgba(36,57,84,.055)}
+.prisma-confirmation-payment-summary h2{margin:0 0 15px;color:#414b59;font-size:1.12rem;font-weight:700}
+.prisma-confirmation-payment-summary .prisma-installment-figures{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+.prisma-confirmation-payment-summary .prisma-installment-figures>div{display:flex;flex-direction:column;align-items:center;min-width:0;gap:5px;padding:5px 8px 12px;text-align:center}
+.prisma-confirmation-payment-summary .prisma-installment-figures>div+div{border-left:1px solid #e1e5eb}
+.prisma-confirmation-payment-summary .prisma-installment-figures span{font-size:.9rem;color:#596574}
+.prisma-confirmation-payment-summary .prisma-installment-figures strong{font-size:1.45rem;font-weight:700;color:#454b55;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.prisma-confirmation-payment-summary .prisma-installment-figures>div:nth-child(2) strong{color:#25724a}
+.prisma-confirmation-payment-summary .prisma-installment-track{height:8px;margin-top:10px;border-radius:12px;background:#e2e7ee;overflow:hidden}
+.prisma-confirmation-payment-summary .prisma-installment-track span{display:block;height:100%;border-radius:12px;background:#496baa}
+.prisma-confirmation-payment-summary .prisma-installment-caption{display:flex;justify-content:space-between;gap:12px;margin-top:8px;color:#667386;font-size:.84rem}
+@media(max-width:575px){.prisma-confirmation-payment-summary{padding:13px 9px}.prisma-confirmation-payment-summary .prisma-installment-figures>div{padding:5px 3px 10px}.prisma-confirmation-payment-summary .prisma-installment-figures span{font-size:.76rem}.prisma-confirmation-payment-summary .prisma-installment-figures strong{font-size:1.12rem}}
+
+/* UC014 - installment payment form: same centered column as OTP, PrisMa controls. */
+.form-dades.prisma-group-confirmation-checkout>h3,
+.form-dades.prisma-group-confirmation-checkout>p{box-sizing:border-box;width:100%;max-width:720px;margin-left:auto;margin-right:auto}
+.form-dades.prisma-group-confirmation-checkout>h3{margin-bottom:12px}
+.form-dades.prisma-group-confirmation-checkout>p{line-height:1.6;margin-bottom:14px}
+.form-dades.prisma-group-confirmation-checkout #frm{width:100%;min-width:0}
+.form-dades.prisma-group-confirmation-checkout .prisma-installment-amount{box-sizing:border-box;width:100%;max-width:720px;margin:16px auto 14px;padding:22px 24px;background:#f9fbfe;border:1px solid #dce4ee;border-radius:9px;color:#334155;text-align:left}
+.form-dades.prisma-group-confirmation-checkout .prisma-pay-otp{box-sizing:border-box;width:100%;max-width:720px;margin:14px auto 16px}
+.form-dades.prisma-group-confirmation-checkout .prisma-pay-otp.prisma-pay-otp--verified{width:100%;max-width:720px;margin:14px auto 16px;text-align:left}
+.form-dades.prisma-group-confirmation-checkout .prisma-installment-amount .row{margin:0;justify-content:flex-start!important}
+.form-dades.prisma-group-confirmation-checkout .prisma-installment-amount .col-12{min-width:0;padding:0}
+.form-dades.prisma-group-confirmation-checkout .prisma-installment-amount .form-group{box-sizing:border-box;padding:0!important;margin:0!important;min-width:0}
+.form-dades.prisma-group-confirmation-checkout .prisma-installment-amount .form-group>label,
+.form-dades.prisma-group-confirmation-checkout .prisma-installment-amount .form-group>label.active{display:block!important;position:static!important;left:auto!important;margin:0 0 9px!important;padding:0;background:transparent!important;transform:none!important;-webkit-transform:none!important;transition:none;font-weight:650;font-size:.97rem!important;line-height:1.4!important;color:#364861!important;pointer-events:auto}
+.form-dades.prisma-group-confirmation-checkout .prisma-installment-amount .form-group>label .fons{display:none!important}
+.form-dades.prisma-group-confirmation-checkout .prisma-installment-amount .form-group>label .camp{padding:0!important}
+.form-dades.prisma-group-confirmation-checkout .prisma-installment-amount .form-group>label .req{color:#9b5a60}
+.form-dades.prisma-group-confirmation-checkout .prisma-installment-amount #importPagare{box-sizing:border-box;display:block;width:100%;height:48px;padding:10px 14px;background:#fff;border:1px solid #aebfd4;border-radius:6px;box-shadow:none;color:#263a59;font-size:1.16rem;font-weight:600;line-height:1.35}
+.form-dades.prisma-group-confirmation-checkout .prisma-installment-amount #importPagare::placeholder{color:#95a0b1;font-weight:400}
+.form-dades.prisma-group-confirmation-checkout .prisma-installment-amount #importPagare:focus{outline:0;border-color:#496baa;box-shadow:0 0 0 3px rgba(73,107,170,.16)}
+.form-dades.prisma-group-confirmation-checkout .prisma-installment-amount #importPagare[aria-invalid=true]{border-color:#b4484c}
+.form-dades.prisma-group-confirmation-checkout .prisma-installment-amount #importPagare[aria-invalid=true]:focus{box-shadow:0 0 0 3px rgba(180,72,76,.12)}
+.form-dades.prisma-group-confirmation-checkout .prisma-installment-amount #import_erroni.prisma-installment-error,
+.form-dades.prisma-group-confirmation-checkout .prisma-installment-amount #import_erroni.erroni{display:block;position:static!important;top:auto!important;right:auto!important;z-index:auto;background:transparent!important;color:#a7373a!important;border:0!important;border-radius:0;padding:0!important;margin:8px 0 0;font-size:.87rem;font-weight:600;line-height:1.45;text-align:left!important;box-shadow:none!important;white-space:normal;overflow-wrap:anywhere}
+.form-dades.prisma-group-confirmation-checkout .prisma-installment-amount #import_erroni:empty{display:none!important}
+.form-dades.prisma-group-confirmation-checkout .prisma-installment-amount #import_erroni:after{display:none!important;content:none!important}
+.form-dades.prisma-group-confirmation-checkout .prisma-installment-help{font-size:.88rem;line-height:1.5;margin:13px 0 10px;color:#596b82}
+.form-dades.prisma-group-confirmation-checkout .prisma-installment-shortcuts{display:flex;flex-wrap:wrap;gap:9px}
+.form-dades.prisma-group-confirmation-checkout .prisma-installment-shortcuts button{box-sizing:border-box;flex:1 1 110px;min-height:44px;padding:9px 12px;border:1px solid #b5c6de;background:#fff;border-radius:6px;color:#395c9b;font-size:.91rem;font-weight:600;line-height:1.35;cursor:pointer;transition:background-color .16s,border-color .16s,box-shadow .16s}
+.form-dades.prisma-group-confirmation-checkout .prisma-installment-shortcuts button:last-child{flex:1 1 200px}
+.form-dades.prisma-group-confirmation-checkout .prisma-installment-shortcuts button:hover{background:#eef3fb;border-color:#496baa}
+.form-dades.prisma-group-confirmation-checkout .prisma-installment-shortcuts button:focus-visible{outline:3px solid #a8bfe8;outline-offset:2px}
+.form-dades.prisma-group-confirmation-checkout .prisma-installment-shortcuts button[aria-pressed=true]{background:#496baa;border-color:#496baa;color:#fff}
+.form-dades.prisma-group-confirmation-checkout .cnt_enviar_dades{max-width:720px;margin:6px auto 20px}
+@media(max-width:575px){.form-dades.prisma-group-confirmation-checkout .prisma-installment-amount{padding:18px 15px;margin:16px auto 12px}.form-dades.prisma-group-confirmation-checkout .prisma-pay-otp{margin:12px auto 16px}.form-dades.prisma-group-confirmation-checkout .prisma-installment-shortcuts button{flex:1 1 112px}.form-dades.prisma-group-confirmation-checkout .prisma-installment-shortcuts button:last-child{flex:1 1 170px}}

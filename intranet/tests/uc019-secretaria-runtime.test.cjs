@@ -3,10 +3,10 @@
 const fs = require('node:fs');
 const vm = require('node:vm');
 const assert = require('node:assert/strict');
-const source = fs.readFileSync(require('node:path').join(__dirname, '../js/uc019-secretaria.js'), 'utf8');
+const source = fs.readFileSync(require('node:path').join(__dirname, '../public/js/uc019-secretaria.js'), 'utf8');
 const flush = () => new Promise(resolve => setImmediate(resolve));
 const storage = new Map();
-function app() {
+function app(canWrite = true) {
   class Element {
     constructor() { this.listeners = {}; this.hidden = false; this.disabled = false; this.value = ''; this.children = []; this.classList = { toggle() {} }; }
     addEventListener(name, fn) { this.listeners[name] = fn; }
@@ -21,7 +21,7 @@ function app() {
   const requests = [];
   const context = { Map, URLSearchParams, Uint8Array, Error, JSON, Number, String, Array,
     sessionStorage: { getItem: key => storage.get(key) ?? null, setItem: (key, value) => storage.set(key, value), removeItem: key => storage.delete(key) },
-    document: { body: { getAttribute: () => 'actor-fixture' }, getElementById: el,
+    document: { body: { getAttribute: name => name === 'data-uc019-can-write' ? (canWrite ? '1' : '0') : 'actor-fixture' }, getElementById: el,
       querySelector: () => ({ content: 'csrf-fixture' }), createElement: () => new Element() },
     window: { crypto: { getRandomValues() {}, randomUUID: () => '123e4567-e89b-42d3-a456-426614174000' } },
     fetch: (_url, options) => new Promise(resolve => requests.push({ data: Object.fromEntries(options.body),
@@ -90,5 +90,17 @@ async function initialQueue(a) {
   assert.match(c.el('uc019-resum').textContent, /Tarifa Alumne PrisMa: alumne 75.00 EUR; USOC 0.00 EUR/);passed++;
   c.el('uc019-acces').listeners.click();
   assert.equal(c.requests.shift().data.action, 'payment-access', 'denied access uses same authorized endpoint');passed++;
+  const readOnly = app(false);await initialQueue(readOnly);
+  readOnly.el('uc019-id').value = '105';readOnly.el('uc019-consulta').requestSubmit();
+  readOnly.requests.shift().resolve({ ok: true, enrollment: row(105) });await flush();
+  assert.equal(readOnly.el('uc019-decisio').hidden, true, 'READ user does not see decision controls');passed++;
+  readOnly.el('uc019-acreditacio').checked = true;readOnly.el('uc019-confirmar').listeners.click();
+  assert.equal(readOnly.requests.length, 0, 'READ user cannot invoke decision even by a scripted click');passed++;
+  readOnly.el('uc019-id').value = '106';readOnly.el('uc019-consulta').requestSubmit();
+  readOnly.requests.shift().resolve({ ok: true, enrollment: { ...row(106), valid_desc: 1 } });await flush();
+  assert.equal(readOnly.el('uc019-acces').hidden, true, 'READ user does not see payment-access creation');passed++;
+  readOnly.el('uc019-acces').listeners.click();
+  assert.equal(readOnly.requests.length, 0, 'READ user cannot request payment access');passed++;
   console.log(`UC019 browser controller: ${passed} PASS / 0 FAIL (DOM/fetch fixtures)`);
 })().catch(error => { console.error(error); process.exitCode = 1; });
+

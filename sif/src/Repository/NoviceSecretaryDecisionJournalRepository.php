@@ -8,6 +8,7 @@ use Prisma\Sif\Domain\UuidGenerator;
 use Prisma\Sif\Exception\SifException;
 use Prisma\Sif\Service\NovicePromotionLegacyStatus;
 use Prisma\Sif\Service\NoviceSecretaryDecisionJournalPolicy;
+use Prisma\Sif\Service\NoviceSecretaryOperationPolicy;
 
 /**
  * UC-111: durable, fail-closed journal of OBSERVED secretary decision phases.
@@ -71,19 +72,20 @@ final class NoviceSecretaryDecisionJournalRepository
 
             $op = $this->one(
                 $sifDb,
-                'SELECT SOURCE_TYPE, SOURCE_ID, PRODUCT_TYPE, PRODUCT_CODE, STATUS
+                'SELECT SOURCE_TYPE, SOURCE_ID, PRODUCT_TYPE, PRODUCT_CODE, STATUS,
+                        OPERATION_TYPE, CLASSIFICATION, PRICE_SNAPSHOT_JSON, UUID_INTENT, UUID_PAYMENT, UUID_FACTURA
                  FROM commercial_operation
                  WHERE UUID_OPERATION = ? FOR UPDATE',
                 [$uuidOperation]
             );
             if ($op === null || (string) $op['SOURCE_TYPE'] !== 'CURS'
                 || (string) $op['PRODUCT_TYPE'] !== 'CURS'
-                || (string) $op['PRODUCT_CODE'] !== 'JASOM'
                 || (string) $op['SOURCE_ID'] !== (string) $idInsc
                 || (string) $op['STATUS'] !== 'PENDING_VALIDATION'
             ) {
                 throw SifException::conflict('An existing pending JASOM operation is required.');
             }
+            NoviceSecretaryOperationPolicy::administrative($op);
 
             try {
                 $this->exec(
@@ -217,18 +219,19 @@ final class NoviceSecretaryDecisionJournalRepository
             // enrollment, never from the client or unverified outbox payload.
             $emailRows = $this->many(
                 $legacyDb,
-                "SELECT i.CORREU
+                "SELECT i.CORREU, i.CURS
                  FROM inscripcions i JOIN recent_titulat r ON r.ID_INSC = i.ID
-                 WHERE i.ID = ? AND i.CURS = 'JASOM' LIMIT 2",
+                 WHERE i.ID = ? LIMIT 2",
                 [(int) $row['ID_INSC']]
             );
             if (count($emailRows) !== 1) {
                 throw SifException::conflict('JASOM student email source is missing or ambiguous.');
             }
             $studentHash = $this->normalizedEmailHash((string) $emailRows[0]['CORREU']);
+            $course = NoviceSecretaryOperationPolicy::course($emailRows[0]['CURS'] ?? null);
             $expectedHashes = ['ALUMNE' => $studentHash, 'SECRETARIA' => $secretaryHash];
             $expectedResolution = [
-                'ALUMNE' => 'LEGACY_JASOM_EMAIL_HASH',
+                'ALUMNE' => NoviceSecretaryOperationPolicy::recipientResolution($course, 'ALUMNE'),
                 'SECRETARIA' => 'CONFIGURED_SECRETARY_EMAIL_HASH',
             ];
 
@@ -255,7 +258,7 @@ final class NoviceSecretaryDecisionJournalRepository
                 // rejects. This matches NoviceSecretaryOutboxDeliveryGate.
                 $expectedPayload = [
                     'source_type' => 'CURS',
-                    'course_code' => 'JASOM',
+                    'course_code' => $course,
                     'inscription_id' => (int) $row['ID_INSC'],
                     'decision' => $expected,
                     'recipient_resolution' => $expectedResolution[$type] ?? null,
@@ -277,7 +280,7 @@ final class NoviceSecretaryDecisionJournalRepository
                     || (string) ($payload['decision'] ?? '') !== $expected
                     || (int) ($payload['inscription_id'] ?? 0) !== (int) $row['ID_INSC']
                     || (string) ($payload['source_type'] ?? '') !== 'CURS'
-                    || (string) ($payload['course_code'] ?? '') !== 'JASOM'
+                    || (string) ($payload['course_code'] ?? '') !== $course
                     || (string) ($payload['recipient_resolution'] ?? '') !== $expectedResolution[$type]
                     || ($payload['contains_secret_or_code'] ?? null) !== false
                     || $payload !== $expectedPayload
@@ -360,7 +363,9 @@ final class NoviceSecretaryDecisionJournalRepository
         $sifRows = $this->many(
             $sifDb,
             "SELECT op.SOURCE_TYPE, op.SOURCE_ID, op.PRODUCT_CODE, op.PRODUCT_TYPE,
-                    op.STATUS AS OPERATION_STATUS, dv.STATUS AS DECISION_STATUS,
+                    op.STATUS AS OPERATION_STATUS, op.OPERATION_TYPE, op.CLASSIFICATION,
+                    op.PRICE_SNAPSHOT_JSON, op.UUID_INTENT, op.UUID_PAYMENT, op.UUID_FACTURA,
+                    dv.STATUS AS DECISION_STATUS,
                     dv.SUBJECT_PARTY_KEY, cp.PARTY_KEY
              FROM commercial_operation op
              JOIN discount_validation dv ON dv.UUID_OPERATION = op.UUID_OPERATION
@@ -373,17 +378,14 @@ final class NoviceSecretaryDecisionJournalRepository
         if (count($sifRows) !== 1
             || (string) $sifRows[0]['SOURCE_TYPE'] !== 'CURS'
             || (string) $sifRows[0]['PRODUCT_TYPE'] !== 'CURS'
-            || (string) $sifRows[0]['PRODUCT_CODE'] !== 'JASOM'
             || (string) $sifRows[0]['SOURCE_ID'] !== (string) $row['ID_INSC']
-            || !in_array((string) $sifRows[0]['OPERATION_STATUS'], [
-                'READY_FOR_PAYMENT', 'INVOICED', 'PAID', 'COMPLETED',
-            ], true)
             || (string) $sifRows[0]['DECISION_STATUS'] !== $expected
             || trim((string) $sifRows[0]['PARTY_KEY']) === ''
             || (string) $sifRows[0]['PARTY_KEY'] !== (string) $sifRows[0]['SUBJECT_PARTY_KEY']
         ) {
             throw SifException::conflict('SIF has not projected the same JASOM decision.');
         }
+        NoviceSecretaryOperationPolicy::assertProjected($sifRows[0]);
         return $expected;
     }
 
@@ -395,9 +397,9 @@ final class NoviceSecretaryDecisionJournalRepository
     {
         $rows = $this->many(
             $legacyDb,
-            "SELECT r.VALIDAT, i.DNI
+            "SELECT r.VALIDAT, i.DNI, i.CURS
              FROM recent_titulat r JOIN inscripcions i ON i.ID = r.ID_INSC
-             WHERE r.ID_INSC = ? AND i.CURS = 'JASOM' LIMIT 2",
+             WHERE r.ID_INSC = ? LIMIT 2",
             [(int) $journal['ID_INSC']]
         );
         if (count($rows) !== 1) {
@@ -408,12 +410,15 @@ final class NoviceSecretaryDecisionJournalRepository
 
         $participant = $this->many(
             $sifDb,
-            "SELECT PARTY_KEY, NIF_CIF
-             FROM commercial_operation_party
-             WHERE UUID_OPERATION = ? AND PARTY_ROLE = 'PARTICIPANT'",
+            "SELECT cp.PARTY_KEY, cp.NIF_CIF, op.PRODUCT_CODE, op.SOURCE_ID
+             FROM commercial_operation_party cp
+             JOIN commercial_operation op ON op.UUID_OPERATION=cp.UUID_OPERATION
+             WHERE cp.UUID_OPERATION = ? AND cp.PARTY_ROLE = 'PARTICIPANT'",
             [(string) $journal['UUID_OPERATION']]
         );
         if (count($participant) !== 1
+            || (string) $participant[0]['PRODUCT_CODE'] !== (string) $rows[0]['CURS']
+            || (string) $participant[0]['SOURCE_ID'] !== (string) $journal['ID_INSC']
             || trim((string) $participant[0]['PARTY_KEY']) === ''
             || $this->normalizedIdentity((string) $participant[0]['NIF_CIF']) === ''
             || $this->normalizedIdentity((string) $participant[0]['NIF_CIF'])

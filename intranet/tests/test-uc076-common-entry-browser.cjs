@@ -36,8 +36,8 @@ function view(uuid) { return {ok: true, invoice: {uuid, number: uuid===A?'A/1':'
             return route.abort();
         });
         await page.goto('http://uc076.synthetic.test/');
-        for (const file of ['invoice-treatment-workflow.js','invoice-treatment-review.js']) await page.addScriptTag({content:fs.readFileSync(path.join(common,'js',file),'utf8')});
-        await page.addScriptTag({content:fs.readFileSync(path.join(own,'js/uc076-invoice-selection.js'),'utf8')});
+        for (const file of ['invoice-treatment-workflow.js','invoice-treatment-review.js']) await page.addScriptTag({content:fs.readFileSync(path.join(common,'public','js',file),'utf8')});
+        await page.addScriptTag({content:fs.readFileSync(path.join(own,'public/js/uc076-invoice-selection.js'),'utf8')});
         await page.fill('#treatment-uuid',A);await page.click('#treatment-search button[type=submit]');
         await page.waitForSelector('#treatment-subsanation-open');
         assert.equal(selections.length,0);pass('authorized invoice view mounts real UC076 entry without automatic request');

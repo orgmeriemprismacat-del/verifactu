@@ -6,7 +6,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
-const source = fs.readFileSync(path.join(__dirname, '..', 'js', 'alumnes-pagaments.js'), 'utf8');
+const source = fs.readFileSync(path.join(__dirname, '..', 'public', 'js', 'alumnes-pagaments.js'), 'utf8');
 new vm.Script(source, {filename: 'alumnes-pagaments.js'});
 const start = source.indexOf('function renderSearchResults(');
 const end = source.indexOf('function paymentRowsHtml(', start);

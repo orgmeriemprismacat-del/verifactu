@@ -3,7 +3,7 @@
 const fs=require('node:fs');
 const path=require('node:path');
 const vm=require('node:vm');
-const source=fs.readFileSync(path.join(__dirname,'../js/uc090-liquidacio-saldo.js'),'utf8');
+const source=fs.readFileSync(path.join(__dirname,'../public/js/uc090-liquidacio-saldo.js'),'utf8');
 const original='11111111-1111-4111-8111-111111111111';
 const created='22222222-2222-4222-8222-222222222222';
 const credit='33333333-3333-4333-8333-333333333333';

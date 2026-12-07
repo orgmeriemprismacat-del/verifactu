@@ -22,6 +22,7 @@ if (count($argv) !== 2
 $dsOrder = $matches[1];
 
 use Prisma\Sif\Database\ConnectionFactory;
+use Prisma\Sif\Service\RedsysCallbackQueueClock;
 
 $result = [
     'ok' => false,
@@ -61,7 +62,8 @@ try {
          WHERE n.DS_ORDER = ? AND BINARY n.DS_ORDER = BINARY ?
          ORDER BY q.ID DESC LIMIT 51'
     );
-    $staleThreshold = (new \DateTimeImmutable())->modify('-15 minutes')->format('Y-m-d H:i:s');
+    // Match the connection's CURRENT_TIMESTAMP backing LOCKED_AT.
+    $staleThreshold = RedsysCallbackQueueClock::now($db)->modify('-15 minutes')->format('Y-m-d H:i:s');
     $statement->execute([$staleThreshold, $dsOrder, $dsOrder]);
     $rows = $statement->fetchAll(\PDO::FETCH_ASSOC);
     $result['truncated'] = count($rows) > 50;

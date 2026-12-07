@@ -270,6 +270,7 @@ final class RedsysPaymentIntentService
             $expiresAt = is_string($expiryRaw)
                 ? \DateTimeImmutable::createFromFormat('!Y-m-d H:i:s', $expiryRaw, $utc)
                 : false;
+            $signedDenial = SignedDeniedCourseIntentProof::isSignedRetirement($proof);
             if (!is_string($snapshotHash)
                 || preg_match('/^[a-f0-9]{64}$/D', $snapshotHash) !== 1
                 || !hash_equals($snapshotHash, hash('sha256', (string) ($oldIntent['SNAPSHOT_JSON'] ?? '')))
@@ -279,16 +280,28 @@ final class RedsysPaymentIntentService
                 || !is_string($verifiedBy) || trim($verifiedBy) === ''
                 || !$verifiedAt || $verifiedAt->format('Y-m-d H:i:s') !== $verifiedRaw
                 || !$expiresAt || $expiresAt->format('Y-m-d H:i:s') !== $expiryRaw
-                || $verifiedAt < $expiresAt
+                // Manual, no-callback retirements require expiry FIRST.
+                // An already signed bank refusal is definitive before TTL.
+                || (!$signedDenial && $verifiedAt < $expiresAt)
                 || $verifiedAt > new \DateTimeImmutable('now', $utc)) {
                 throw SifException::conflict(
                     'Individual bank retirement lacks valid immutable verification evidence'
                 );
             }
 
-            // One late signed callback, payment, claim or queue on ANY retired
-            // attempt requires reconciliation, not another payable order.
-            $this->assertNoBankEvidenceForRetiredCourseOrder($db, $oldIntent);
+            if ($signedDenial) {
+                // A final Redsys refusal is an affirmative signed non-payment
+                // proof, NOT the no-callback proof used by UC112's CLI.
+                // Recheck the same bank journal/claims/queue after every
+                // further refusal, before each new DS_ORDER.
+                (new SignedDeniedCourseIntentProof())->verifyRetired(
+                    $db, $oldIntent, $proof
+                );
+            } else {
+                // Old UC112 bank-verification path stays strictly empty of
+                // all callbacks, payments, claims and queue records.
+                $this->assertNoBankEvidenceForRetiredCourseOrder($db, $oldIntent);
+            }
         }
     }
 

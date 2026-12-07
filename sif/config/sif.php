@@ -98,7 +98,10 @@ $configuration = [
     ],
     'issuer' => [
         'nif' => getenv('SIF_ISSUER_NIF') ?: 'G00000000',
-        'name' => getenv('SIF_ISSUER_NAME') ?: 'Associacio PrisMa',
+        // Deployed environments must supply the exact fiscal issuer.
+        // The legal-name fallback exists only for LOCAL/TEST fixtures.
+        'name' => getenv('SIF_ISSUER_NAME') ?: ($allowLocalFixtureFallback
+            ? 'Associació per al Desenvolupament Infantil i Familiar PrisMa' : ''),
     ],
     'series' => [
         'invoice' => getenv('SIF_SERIES_INVOICE') ?: 'A',
@@ -448,9 +451,9 @@ $configuration = [
         'version_launch_path' => getenv('SIF_PANEL_VERSIONS_PATH') ?: '/sif/versions/',
         'intranet_base_url' => getenv('SIF_INTRANET_BASE_URL') ?: match (strtolower((string) (getenv('SIF_ENV') ?: getenv('PRISMA_ENV') ?: 'local'))) {
             'production' => 'https://intranet.prisma.cat',
-            'preproduction' => 'https://intranet-pre.prisma.cat/intranet-pre',
+            'preproduction' => 'https://intranet-pre.prisma.cat',
             'test' => 'https://intranet-test.prisma.cat',
-            'development', 'dev' => 'https://intranet-pre.prisma.cat/intranet-dev',
+            'development', 'dev' => 'https://intranet-dev.prisma.cat',
             default => '',
         },
         'max_clock_skew_seconds' => (int) (getenv('SIF_PANEL_LAUNCH_MAX_SKEW') ?: 120),

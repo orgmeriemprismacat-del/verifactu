@@ -223,6 +223,9 @@ RewriteRule ^inscripcions/usoc/activitats-competencials-fonamentacio-analisi-dis
 RewriteRule ^inscripcions/usoc/microhabilitats-comunicatives-exit-escolar/2026/05 /pagina_inscripcio_afiliats.php
 RewriteRule ^inscripcions/usoc/veu-nostre-instrument/2026/07 /pagina_inscripcio_afiliats.php
 RewriteRule ^inscripcions/usoc/creacio-recursos-educatius-canva-inteligencia-artificial/2026/10 /pagina_inscripcio_afiliats.php
+# UC020b DEV-only pending confirmation. Never route to PAY /confirmacio/.
+RewriteCond %{HTTP_HOST} ^web-dev\.prisma\.cat$ [NC]
+RewriteRule ^inscripcions/confirmacio-pendent/?$ /pagina_confirmacio_descompte_pendent.php [END]
 RewriteRule ^inscripcions/packs/(.+) /pagina_inscripcio_pack.php
 RewriteRule ^inscripcions/tastets/(.+) /pagina_inscripcions_tastets.php
 RewriteRule ^inscripcions/tallers/(.+) /pagina_inscripcio_taller.php

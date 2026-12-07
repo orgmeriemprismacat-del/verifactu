@@ -42,7 +42,7 @@ final class SensitiveDiscountProjectionBackend
             'notification'=>['template_code'=>SensitiveDiscountNoticeDeliverySource::TEMPLATE_CODE,
                 'template_version'=>SensitiveDiscountNoticeDeliverySource::TEMPLATE_VERSION,
                 'approve_template'=>static fn(string $code,string $version,array $case):bool=>
-                    $code===SensitiveDiscountNoticeDeliverySource::TEMPLATE_CODE
+                    in_array($code,[SensitiveDiscountNoticeDeliverySource::TEMPLATE_CODE,'COURSE_PRICE_UPDATED_SECRETARIA'],true)
                     &&$version===SensitiveDiscountNoticeDeliverySource::TEMPLATE_VERSION
                     &&in_array($case['STATUS']??null,['APPROVED','REJECTED'],true)
                     &&in_array((string)($case['DISCOUNT_TYPE']??''),['5','6','7','8'],true)
@@ -105,13 +105,17 @@ final class SensitiveDiscountProjectionBackend
             throw SifException::conflict('UC020b enrollment is not an unpaid unfiscalized course.');
         }
         try{$source=json_decode((string)($op['PRICE_SNAPSHOT_JSON']??''),true,32,JSON_THROW_ON_ERROR);}catch(\JsonException){$source=null;}
-        if(!is_array($source)||($source['schema']??null)!=='UC020B_WEB_PENDING_V1'||($source['source_id']??null)!==(int)$row['ID']||($source['idpag']??null)!==$payer
+        if(!is_array($source)||!in_array($source['schema']??null,['UC020B_WEB_PENDING_V1',SensitiveDiscountLegacyPendingOrigin::SCHEMA],true)||($source['source_id']??null)!==(int)$row['ID']||($source['idpag']??null)!==$payer
             ||($source['gross']??null)!==(string)$op['GROSS_AMOUNT']||($source['net']??null)!==(string)$op['NET_AMOUNT']){
             throw SifException::conflict('UC020b original pending price or payer changed.');
         }
-        $receipt=$this->one($this->web,'SELECT * FROM uc020b_pending_enrollment_request WHERE ID_INSC=? LIMIT 2',[(int)$row['ID']]);
-        $original=$row;$original['TIPUS_DESC']=$case['DISCOUNT_TYPE'];
-        SensitiveDiscountPendingReceiptIntegrity::assertMatches((string)($source['request_sha256']??''),$original,$receipt,$op['GROSS_AMOUNT'],$op['NET_AMOUNT']);
+        if(($source['schema']??null)===SensitiveDiscountLegacyPendingOrigin::SCHEMA){
+            SensitiveDiscountLegacyPendingOrigin::assertMatches($source,$row,(string)$case['DISCOUNT_TYPE'],$op['GROSS_AMOUNT'],$op['NET_AMOUNT']);
+        }else{
+            $receipt=$this->one($this->web,'SELECT * FROM uc020b_pending_enrollment_request WHERE ID_INSC=? LIMIT 2',[(int)$row['ID']]);
+            $original=$row;$original['TIPUS_DESC']=$case['DISCOUNT_TYPE'];
+            SensitiveDiscountPendingReceiptIntegrity::assertMatches((string)($source['request_sha256']??''),$original,$receipt,$op['GROSS_AMOUNT'],$op['NET_AMOUNT']);
+        }
         $party=$this->one($sif,'SELECT * FROM commercial_operation_party WHERE UUID_OPERATION=? AND PARTY_KEY=? LIMIT 2'.($sif->inTransaction()?' FOR UPDATE':''),[$op['UUID_OPERATION'],$case['SUBJECT_PARTY_KEY']]);
         if(strtoupper(trim((string)($party['NIF_CIF']??'')))!==strtoupper(trim((string)$row['DNI'])))throw SifException::conflict('UC020b reviewed participant changed.');
         return $row;
@@ -136,6 +140,21 @@ final class SensitiveDiscountProjectionBackend
             &&is_array($rule)&&($rule['kind']??null)==='SENSITIVE_DOCUMENTARY_PENDING'&&($rule['discount_type']??null)===(string)$case['DISCOUNT_TYPE']
             &&($rule['rule_version']??null)===($case['RULE_VERSION']??null)&&($rule['price_applied']??null)==='NO';
     }
+    /** Canonical existing tariff only; preparing a case never reprices WEB. */
+    public function pendingAmounts(array $row):array
+    {
+        $at=$this->one($this->web,'SELECT CURRENT_TIMESTAMP AS quote_at',[])['quote_at']??null;
+        if(!is_string($at))throw SifException::unavailable('UC020b catalogue clock unavailable.');
+        $course=$this->one($this->web,'SELECT ID_PREU,HORES FROM curs WHERE `ANY`=? AND MES=? AND CURS=? LIMIT 2',[$row['ANY'],$row['MES'],$row['CURS']]);
+        $price=filter_var($course['ID_PREU']??null,FILTER_VALIDATE_INT);
+        if((!is_string($course['ID_PREU']??null)&&!is_int($course['ID_PREU']??null))
+            ||!is_int($price)||$price<1)throw SifException::conflict('UC020b historical course price unavailable.');
+        $base=$this->one($this->web,'SELECT IMPORT FROM preu WHERE ID=? AND DATAI<=? AND (DATAF IS NULL OR DATAF>=?) LIMIT 2',[$price,$at,$at]);
+        $gross=self::money($base['IMPORT']??null);$net=$this->tariff($price,(int)$row['TIPUS_DESC'],$row,$course,$at);
+        if($gross<=$net||$net<=0||$net!==self::money($row['A_PAGAR']??null))throw SifException::conflict('UC020b historical price requires explicit reconciliation.');
+        return ['gross'=>DecimalAmount::format($gross),'net'=>DecimalAmount::format($net)];
+    }
+
     private function tariff(int $price,int $type,array $row,array $course,string $at):int
     {
         $result=$this->one($this->web,"SELECT PREU FROM descomptes WHERE ID_PREU=? AND TIPUS=? AND DATAI<=? AND (DATAF IS NULL OR DATAF>=?) AND (CURS='TOTS' OR CURS=? OR CURS=?) AND (MES='TOTS' OR MES=?) LIMIT 2",[$price,$type,$at,$at,$row['CURS'],$course['HORES'],$row['MES']]);

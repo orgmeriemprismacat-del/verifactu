@@ -12,6 +12,11 @@ class ConnexioBBDDSTMT {
    public $numRows;
    public $port;
    private $transactionActive = false;
+   private ?int $transactionThreadId = null;
+   // Compatibility is disabled by default on all routes and enabled only
+   // around the authenticated, read-only GROUP/PACK checkout GET.
+   private static bool $groupedReadOnlyDuplicateCloseRecovery = false;
+   private static bool $groupedReadOnlyDuplicateCloseReported = false;
    public $password; /**< string Contrasenyaa de l'usuari */
 
    public $connexio; /**< string La connexio a la base de dades. Ex: $connexio = mysqli_connect('localhost',$usuari,$pw,$bbdd);  */
@@ -47,6 +52,8 @@ class ConnexioBBDDSTMT {
    public function connectarBD()
    {
       /* Obrim la connexió */
+      $this->transactionActive = false;
+      $this->transactionThreadId = null;
       $this->connexio = new mysqli($this->servidor,$this->nomUsuari,$this->password, $this->nomBD, $this->port);
 
       /* Comprovem la connexió */
@@ -86,6 +93,7 @@ class ConnexioBBDDSTMT {
          throw new Exception('No es pot iniciar la transacció');
       }
       $this->transactionActive = true;
+      $this->transactionThreadId = (int) $this->connexio->thread_id;
    }
 
    /*
@@ -97,6 +105,7 @@ class ConnexioBBDDSTMT {
          throw new Exception('No es pot confirmar la transacció');
       }
       $this->transactionActive = false;
+      $this->transactionThreadId = null;
    }
 
    /*
@@ -104,9 +113,54 @@ class ConnexioBBDDSTMT {
    */
    function rollbackTransaction()
    {
-      if (isset($this->connexio) && $this->connexio) {
-         $this->connexio->rollback();
+      try {
+         if (isset($this->connexio) && $this->connexio) {
+            $this->connexio->rollback();
+         }
+      } finally {
          $this->transactionActive = false;
+         $this->transactionThreadId = null;
+      }
+   }
+
+   /**
+    * UC091: the same managed WEB connection must still own the transaction.
+    * No performance_schema permissions are required. Querying a session
+    * variable alone does NOT prove an active transaction: that is why
+    * we also require the same owner, thread ID and begin/commit lifecycle.
+    */
+   public function assertActiveGroupTransaction(mysqli $db): void
+   {
+      if (!$this->transactionActive
+         || !($this->connexio instanceof mysqli)
+         || $this->connexio !== $db
+         || $this->transactionThreadId === null
+         || $this->transactionThreadId < 1
+         || (int) $db->thread_id !== $this->transactionThreadId) {
+         throw new RuntimeException('UC091_GROUP_TRANSACTION_CONTEXT_INVALID');
+      }
+
+      $stmt = $db->prepare('SELECT @@SESSION.transaction_isolation');
+      if (!$stmt) {
+         throw new RuntimeException('UC091_GROUP_TRANSACTION_ISOLATION_UNAVAILABLE');
+      }
+      try {
+         if (!$stmt->execute() || !$stmt->bind_result($isolation)) {
+            throw new RuntimeException('UC091_GROUP_TRANSACTION_ISOLATION_UNAVAILABLE');
+         }
+         $first = $stmt->fetch();
+         if ($first !== true || $stmt->errno !== 0) {
+            throw new RuntimeException('UC091_GROUP_TRANSACTION_ISOLATION_UNAVAILABLE');
+         }
+         if (!is_string($isolation)
+            || strtoupper(str_replace(' ', '-', trim($isolation))) !== 'REPEATABLE-READ') {
+            throw new DomainException('UC091_GROUP_TRANSACTION_ISOLATION_MISMATCH');
+         }
+         if ($stmt->fetch() !== null || $stmt->errno !== 0) {
+            throw new RuntimeException('UC091_GROUP_TRANSACTION_ISOLATION_UNAVAILABLE');
+         }
+      } finally {
+         $stmt->close();
       }
    }
 
@@ -269,9 +323,49 @@ class ConnexioBBDDSTMT {
    * @brief Tanca la sessió de la base de dades
    * @return Tanca la sessió de la base de dades
    */
+   /**
+    * Scope a legacy duplicate-close compatibility exception to the
+    * authenticated grouped-payment GET only. Not an implicit global recovery:
+    * all mutation and non-group routes keep the original close semantics.
+    */
+   public static function setGroupedReadOnlyDuplicateCloseRecovery(bool $enabled): void
+   {
+      self::$groupedReadOnlyDuplicateCloseRecovery = $enabled;
+      if (!$enabled) {
+         self::$groupedReadOnlyDuplicateCloseReported = false;
+      }
+   }
+
    function closeStmt()
    {
-      $this->sentencia->close();
+      try {
+         $this->sentencia->close();
+      } catch (Error $error) {
+         // A second close has no DB effect. Do not turn a read-only payment
+         // view into HTTP 503 for exactly this already-closed condition.
+         // Never suppress other Error, mysqli_sql_exception, or bad prepares.
+         if (!self::$groupedReadOnlyDuplicateCloseRecovery
+            || !str_contains($error->getMessage(), 'mysqli_stmt object is already closed')) {
+            throw $error;
+         }
+         if (!self::$groupedReadOnlyDuplicateCloseReported) {
+            self::$groupedReadOnlyDuplicateCloseReported = true;
+            // A bounded, argument-free trace: the first frame is the exact
+            // legacy caller of closeStmt(), not the internal mysqli error.
+            $frames = debug_backtrace(DEBUG_BACKTRACE_IGNORE_ARGS, 1);
+            $frame = $frames[0] ?? [];
+            $name = basename((string) ($frame['file'] ?? ''));
+            $safe = [
+               'PagamentGrupAutomatic.php', 'Edicio.php', 'EdicioPack.php',
+               'Curs.php', 'Info.php', 'InfoPack.php',
+               'Perfil.php', 'Video.php', 'Imatge.php', 'Url.php', 'Text.php',
+            ];
+            $caller = in_array($name, $safe, true) ? $name : 'OTHER';
+            $line = max(0, (int) ($frame['line'] ?? 0));
+            error_log('PAY_GROUP_VIEW_ALREADY_CLOSED_STMT_RECOVERED caller='
+               . $caller . ':' . $line);
+         }
+      }
    }
 
    /*
@@ -280,8 +374,12 @@ class ConnexioBBDDSTMT {
    */
    function desconectarBD()
    {
-      // mysqli_close($this->connexio);
-      $this->connexio->close();
+      try {
+         $this->connexio->close();
+      } finally {
+         $this->transactionActive = false;
+         $this->transactionThreadId = null;
+      }
    }
 }
 ?>

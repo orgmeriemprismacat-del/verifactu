@@ -45,7 +45,8 @@ try {
             new ManualPaymentPayloadBuilder(),
             $paymentService
         ),
-        new UsocCaseReconciler($cases)
+        new UsocCaseReconciler($cases),
+        novicePostcommit: \Prisma\Sif\Service\NovicePromotionUsocPostcommit::fromConfig($config)
     );
 
     $auditContext = (new \Prisma\Sif\Service\PaymentAuditContextFactory())->build(

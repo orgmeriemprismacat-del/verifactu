@@ -112,26 +112,12 @@ class LlistatCursos {
    * @return Ordena els cursos aleatoriament
    */
    public function ordenaAleatoriament($dispositiu) {
-      /* Creo una llista a partir de la llista actual */
-      for ( $i = 0; $i < $this->nElements; $i++ ) {
-         $copiaLlista[$i] = $this->llista[$i];
+      // Una llista buida no necessita ordenació.
+      // shuffle() evita crear una còpia no inicialitzada i manté les claus consecutives.
+      if ($this->nElements === 0) {
+         return;
       }
-
-      $this->llista = [];
-
-      /* Mentre existeixin elements a la llista copiada, generem un numero aletori $rand
-      entre 0 i el numero d'elements que conté $copiaLlista, seleccionem l'element $rand
-      de la llista  $copiaLlista i l'afegim al final de la nostra llista*/
-      while ( count($copiaLlista) > 0 ) {
-         /* Genero un numero aletori $rand entre 0 i el numero d'elements que conté $copiaLlista */
-         $rand = rand( 0, (count($copiaLlista)-1) );
-         /* Afegim l'element $rand de $copiaLlista al final de la nostra llista */
-         $this->llista[] = $copiaLlista[$rand];
-         /* Destruim l'element de l'array */
-         unset( $copiaLlista[$rand] );
-         /* Actualitzem les claus de l'array */
-         $copiaLlista = array_values( $copiaLlista );
-      }
+      shuffle($this->llista);
    }
 
    /**

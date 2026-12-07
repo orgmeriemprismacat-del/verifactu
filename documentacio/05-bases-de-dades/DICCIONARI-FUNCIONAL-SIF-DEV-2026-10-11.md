@@ -1,5 +1,8 @@
 # Diccionari funcional de les taules PAY/SIF — sif_dev
 
+> **Ampliació documentada al 14/11/2026 — UC-1764:** [annex específic amb els camps, restriccions, usos i relacions de `payment_access_contact`, `payment_access_challenge` i `payment_access_audit`](PAYMENT-ACCESS-OTP-UC1764-2026-11-14.md). El recompte de **89 taules** següent és el tall **històric de l'11/10**, que no s'ha d'alterar retroactivament; aquest annex descriu tres taules addicionals d'una branca candidata i la seva presència física no s'ha verificat des d'aquí.
+
+
 **Tall documental:** 11/10/2026. **Font:** SQL de les 60 migracions en `sif/database/migrations/`, bootstrap de la branca `docs/sql-bootstrap-sif-dev-2026-10-11` i definicions de `main` observades en aquest tall. **Estat:** inventari funcional del DDL versionat; **NO acredita taules físiques, dades, càrrega de seeds, cobertura E2E ni desplegament real**. Les funcions descrites són responsabilitats de disseny derivades del DDL; cal verificar quin codi PHP escriu/llegeix cada taula abans de certificar-la com a operativa.
 
 ## Com interpretar el recompte

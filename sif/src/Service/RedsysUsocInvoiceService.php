@@ -20,7 +20,8 @@ final class RedsysUsocInvoiceService implements RedsysIntentHandler
         private InvoiceService $invoices,
         ?UsocFinancingCaseRepository $cases = null,
         ?UsocCommercialStager $commercialStager = null,
-        ?RedsysPaymentIntentRepository $intents = null
+        ?RedsysPaymentIntentRepository $intents = null,
+        private ?NovicePromotionUsocPostcommit $novicePostcommit = null
     ) {
         $this->cases = $cases ?? new UsocFinancingCaseRepository(new UuidGenerator());
         $this->commercialStager = $commercialStager
@@ -84,7 +85,7 @@ final class RedsysUsocInvoiceService implements RedsysIntentHandler
             'id_insc' => (int) ($snapshot['inscription']['ID'] ?? 0),
         ];
 
-        return $result;
+        return $this->afterCommittedStudentInvoice($sifDb, $result);
     }
 
     public function issueStudentFromValidatedNotification(
@@ -145,7 +146,15 @@ final class RedsysUsocInvoiceService implements RedsysIntentHandler
             'id_insc' => (int) $snapshot['inscription']['ID'],
         ];
 
-        return $result;
+        return $this->afterCommittedStudentInvoice($sifDb, $result);
+    }
+
+    private function afterCommittedStudentInvoice(\PDO $db, array $result): array
+    {
+        if ($this->novicePostcommit === null) return $result;
+        // Both the fiscal result and financing case are already durable.
+        // A promotion failure is reported separately and never retries cash.
+        return $result + $this->novicePostcommit->afterCommit($db, $result['usoc_case'] ?? []);
     }
 
     private function stageStudentPayload(

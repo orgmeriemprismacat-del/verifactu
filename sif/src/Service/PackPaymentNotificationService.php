@@ -98,7 +98,7 @@ final class PackPaymentNotificationService
         usort($invoiceRows, static fn (array $a, array $b): int =>
             strcmp($a['uuid_factura'], $b['uuid_factura']));
 
-        return $this->outbox->enqueue($db, [
+        $message = [
             'idempotency_key' => 'NOTIFY|PACK_RECEIPT_CONFIRMED|ORDER:' . $dsOrder,
             'template_code' => 'PACK_RECEIPT_CONFIRMED',
             'template_version' => 'v1',
@@ -122,7 +122,18 @@ final class PackPaymentNotificationService
                 'invoice_allocations' => $invoiceRows,
                 'recipient_resolution' => 'LEGACY_IDPAG_AND_HASH',
             ],
-        ]);
+        ];
+        $mailDetails = OriginalPaymentMailSnapshot::pack($items);
+        if ($mailDetails !== []) {
+            $message['payload']['mail_details'] = $mailDetails;
+        }
+        $buyerNotice = $this->outbox->enqueue(
+            $db, OriginalPaymentMailSnapshot::preserveLegacyPayload($db, $this->outbox, $message)
+        );
+        (new ConfirmedPaymentExtraMail())->enqueueSafely(
+            $db, 'PACK', $dsOrder, $snapshot, $settled, false
+        );
+        return $buyerNotice;
     }
 
     private function cents(string $amount): int
@@ -174,7 +185,7 @@ final class PackPaymentNotificationService
             $inscriptionIds[] = (int) $id;
         }
 
-        return $this->outbox->enqueue($db, [
+        $message = [
             'idempotency_key' => 'NOTIFY|PACK_PAYMENT_CONFIRMED|ORDER:' . $dsOrder,
             'template_code' => 'PACK_PAYMENT_CONFIRMED',
             'template_version' => 'v1',
@@ -193,6 +204,13 @@ final class PackPaymentNotificationService
                 'num_visible' => (string) ($invoiceResult['num_visible'] ?? ''),
                 'recipient_resolution' => 'LEGACY_IDPAG_AND_HASH',
             ],
-        ]);
+        ];
+        $mailDetails = OriginalPaymentMailSnapshot::pack($items);
+        if ($mailDetails !== []) {
+            $message['payload']['mail_details'] = $mailDetails;
+        }
+        return $this->outbox->enqueue(
+            $db, OriginalPaymentMailSnapshot::preserveLegacyPayload($db, $this->outbox, $message)
+        );
     }
 }

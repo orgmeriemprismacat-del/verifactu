@@ -33,6 +33,7 @@ class DescompteGrup {
 	private $groupQuotedPriceId = null; // Tarifa acceptada al resum de l'edicio
 	private $groupQuotedSnapshotHash = null; // Composicio/dades/preus revisats al resum
 	private $groupEnrollmentCommitted = false;
+	private ?array $freshGroupEnrollment = null; // Only a newly committed group, never a recovered receipt.
 
 	/*********************************** FUNCIONS CONSTRUCTORS ***********************************/
 
@@ -50,6 +51,11 @@ class DescompteGrup {
 		$this->groupEnrollmentRequestKey = bin2hex(random_bytes(16));
 		$this->groupQuotedPriceId = null;
 		$this->groupQuotedSnapshotHash = null;
+	}
+
+	/** New commit only; a GET/replay must not manufacture a fresh access grant. */
+	public function freshGroupEnrollment(): ?array {
+		return $this->freshGroupEnrollment;
 	}
 
 	/*********************************** FUNCIONS CONSULTAR ATRIBUTS ***********************************/
@@ -843,7 +849,7 @@ class DescompteGrup {
 						<span class='camp'>Confirmaci&oacute del correu electrònic</span>
 						<span class='req font-weight-bold'>*</span>
 					</label>
-					<input type='email' class='form-control' id='email_conf' name='email_conf'  value=\"".$email."\">
+					<input type='email' class='form-control' id='email_conf' name='email_conf'  value=\"\">
 					<span id='correu_conf_erroni' class='d-flex justify-content-center align-items-center px-2 position-absolute text-center text-white'></span>
 				</div>
 			</div>
@@ -1393,7 +1399,7 @@ class DescompteGrup {
             'ALTRE_ACREDITATIU'=>'Altre document acreditatiu', 'CIF'=>'CIF'];
         $contactDocumentLabel = Uc118GroupSummaryHtml::escape(
             ($contactLabels[$contactDocument['type']] ?? '') .
-            ' · País emissor: ' . $contactDocument['country']
+            ' (' . $contactDocument['country'] . ')'
         );
 		$contacteVisuals = array_map([Uc118GroupSummaryHtml::class, 'escape'], $this->dadesContacte[0]);
 		$nomCursVisual = Uc118GroupSummaryHtml::escape($this->obtenirNomCurs()->obtenirText());
@@ -1405,7 +1411,6 @@ class DescompteGrup {
 		$dadesCurs = "<h3>Dades del curs</h3>
 			<p>Nom del curs: <strong>".$nomCursVisual."</strong></p>
 			<p>Total alumnes: ".$numAlumnes."</p>
-			<p>Els imports s'han revisat per a l'edició seleccionada. Comprova el preu abans de prémer «Envia dades».</p>
 			<p>Preu total: <span class='tatxat'>".$totalPreuSenseDescompte." euros</span> <span class='font-weight-bold preu_descompte'>".$totalPreuDescompte." euros</span></p>
 			<p>Dates: <strong>".$datesVisuals."</strong></p>
 			<p>Com has conegut el curs: <strong>".$conegutVisual."</strong></p>
@@ -1482,7 +1487,7 @@ class DescompteGrup {
 			$dadesInici = $dadesNomCognoms.$dadesDniTel;
 
 
-		$dadesContacte = "<h3>Dades de contacte</h3><p>Document de contacte: <strong>".$contactDocumentLabel."</strong>. Aquest document no determina automàticament qui paga ni a nom de qui s’emet la factura.</p>
+		$dadesContacte = "<h3>Dades de contacte</h3><p class='uc118-contact-document-summary'>Identificació del contacte: <strong>".$contactDocumentLabel."</strong></p>
 		<div class='d-flex flex-column align-items-center justify-content-center'>
 			".$dadesInici."
 			<div class='d-flex flex-column flex-md-row align-items-center justify-content-center w-100'>
@@ -1557,10 +1562,10 @@ class DescompteGrup {
 		}
 		$csrfInput = "<input type='hidden' id='grup-inscripcio-csrf' value='" .
 			htmlspecialchars($_SESSION['group_enrollment_csrf'], ENT_QUOTES, 'UTF-8') . "'>";
-		$confirmacioOferta = "<div class='form-check my-3'>"
-			. "<input class='form-check-input' type='checkbox' id='uc118_confirmar_oferta' value='1'>"
-			. "<label class='form-check-label' for='uc118_confirmar_oferta'>"
-			. "He revisat la composicio del grup i confirmo expressament els imports mostrats."
+		$confirmacioOferta = "<div class='uc118-offer-confirmation my-3'>"
+			. "<input type='checkbox' id='uc118_confirmar_oferta' value='1'>"
+			. "<label for='uc118_confirmar_oferta'>"
+			. "He revisat els alumnes del grup i confirmo els imports mostrats."
 			. "</label></div>";
 		$pagina .= $dadesCurs.$dadesContacte.$dadesGrup.$rebreMailing.$comentari.$csrfInput.$confirmacioOferta.$containerSequencia;
 
@@ -1735,6 +1740,7 @@ class DescompteGrup {
 	}
 
 	public function enviarDades($comentaris, $mailing, $tipusInsc, $uc118PresentedQuoteVerified = false, $uc091Handoff = null) {
+		$this->freshGroupEnrollment = null;
 
 		$numAlumnes = count($this->dadesGrup);
 		if ($numAlumnes < 3) {
@@ -1804,7 +1810,9 @@ class DescompteGrup {
 		$numPreuSenseDescompte = $this->obtenirPreuSenseDescompte();
 		$numPreuDescompte = new Numero($this->preus[$i][2]);
 
-		$textCodiCurs->arreglarParaulaBD('text_maj');
+		// UC118/UC091: the signed GET quote and academic INSERT must use
+		// the same course code. Do not uppercase the legacy Text object here:
+		// MySQL may match it case-insensitively while the sealed quote does not.
 		$textTitolCurs->arreglarParaulaBD('text_no_mod');
 		$textDates->arreglarParaulaBD('text_min');
 		$textConegut->arreglarParaulaBD('text_no_mod');
@@ -1827,6 +1835,16 @@ class DescompteGrup {
 			|| !is_string($uc091Handoff['commercial_sha256'] ?? null)
 			|| !is_string($this->groupQuotedSnapshotHash)
 			|| !hash_equals($this->groupQuotedSnapshotHash, $uc091Handoff['commercial_sha256'])) {
+			throw new DomainException('UC118_UC091_HANDOFF_INVALID');
+		}
+		// Fail before UC107's durable STARTED/ID_RESERVED claims if the
+		// exact academic identity differs from the accepted server quote.
+		$acceptedEdition = $uc091Handoff['quote']['edition'] ?? null;
+		if (!is_array($acceptedEdition)
+			|| !is_string($acceptedEdition['course_code'] ?? null)
+			|| !hash_equals($acceptedEdition['course_code'], (string) $codiCurs)
+			|| ($acceptedEdition['year'] ?? null) !== (int) $any
+			|| ($acceptedEdition['month'] ?? null) !== (string) $edicio) {
 			throw new DomainException('UC118_UC091_HANDOFF_INVALID');
 		}
 		[$groupLegacyPayloadHash, $groupPayloadHash] = $this->groupEnrollmentPayloadHashes(
@@ -1950,7 +1968,16 @@ class DescompteGrup {
 		/* ######################################################################### */
 
 		$preuSenseDescompte = $numPreuSenseDescompte->obtenirNumero();
-		$preuDescompte = $numPreuDescompte->obtenirNumero();
+		// DECIMAL(10,2) is sent as decimal TEXT (mysqli 's'), never as a
+		// double. The same cents must be in the signed UC091 quote.
+		$groupUnitCents = Uc118GroupCurrentPriceGuard::cents($numPreuDescompte->obtenirNumero());
+		$preuDescompte = intdiv($groupUnitCents, 100) . '.'
+			. str_pad((string) ($groupUnitCents % 100), 2, '0', STR_PAD_LEFT);
+		$acceptedAmount = $uc091Handoff['quote']['participant']['TOTAL'] ?? null;
+		if (!is_string($acceptedAmount) || !hash_equals($acceptedAmount, $preuDescompte)) {
+			// No UC107 durable receipt or IDPAG has been reserved yet.
+			throw new DomainException('UC118_UC091_HANDOFF_INVALID');
+		}
 		$totalPreuSenseDescompte = Uc118GroupCurrentPriceGuard::formatGroupTotal(
 			$preuSenseDescompte, $numAlumnes
 		);
@@ -1960,18 +1987,34 @@ class DescompteGrup {
 
 		/* ######################################################################### */
 
+		// Match CURS preflight: deny a missing DEV mail test sink before UC107/IDPAG.
+		// SMTP credentials always come from the original WEB.params identities.
+		if (getenv('SIF_ENV') === 'development') {
+			$groupDevSmtpMode = strtolower(trim((string) getenv('WEB_DEV_SMTP_MODE')));
+			if (!in_array($groupDevSmtpMode, ['mock', 'sink', 'redirect'], true)) {
+				throw new RuntimeException('UC118_GROUP_SMTP_DEV_CONFIG_UNAVAILABLE', 503);
+			}
+			if ($groupDevSmtpMode === 'redirect') {
+				$groupTestInbox = trim((string) getenv('WEB_DEV_SMTP_TEST_RECIPIENT'));
+				if ($groupTestInbox === '' || filter_var($groupTestInbox, FILTER_VALIDATE_EMAIL) === false
+					|| strpbrk($groupTestInbox, "\r\n") !== false) {
+					throw new RuntimeException('UC118_GROUP_SMTP_DEV_CONFIG_UNAVAILABLE', 503);
+				}
+				unset($groupTestInbox);
+			}
+		}
 		//buscar el username i el password d'autentificació de prisma
 		// Both active SMTP identities must be read once and validated before
 		// any UC107 receipt claim or IDPAG reservation. Keep legacy fields.
 		require_once PrismaWebLayout::path('inc/Uc118GroupSmtpCredentialsReader.php');
 		$uc118SmtpConfig = Uc118GroupSmtpCredentialsReader::read($connexio->connexio);
 		[$usernameInsc, $passwordInsc, $nameUserInsc] =
-			$uc118SmtpConfig['autentificacioInscripcioCopiaInscripcions'];
+			$uc118SmtpConfig['autentificacioInscripcioCopiaInscripcionsFormacio'];
 		[$username, $password, $nameUser] =
 			$uc118SmtpConfig['autentificacioInscripcio'];
 		unset($uc118SmtpConfig);
 
-      // echo "autentificacioInscripcioCopiaInscripcions<br />";
+      // echo "autentificacioInscripcioCopiaInscripcionsFormacio<br />";
 		/* ######################################################################### */
 
 		/* ############# Obtinc les dades de contacte per la inscripció ############# */
@@ -2029,8 +2072,11 @@ class DescompteGrup {
 		// confirmation secret is absent, ambiguous or partially read.
 		require_once PrismaWebLayout::path('inc/Uc118GroupConfirmationKeyReader.php');
 		$keyEncr = Uc118GroupConfirmationKeyReader::read($connexio->connexio);
-		// Verify OpenSSL and obtain a strong random IV before reserving IDPAG.
-		// Its bytes are consumed only once by the eventual V1 journal token.
+		// Preflight both capabilities BEFORE claiming UC107 receipts/IDPAG.
+		// The new academic hash is deliberately independent of the PAY token.
+		require_once PrismaWebLayout::path('inc/Uc118GroupConfirmationTokenV2.php');
+		$uc118ConfirmationNonce = Uc118GroupConfirmationTokenV2::prepareNonce();
+		// The historical V1 payment fallback is still supported if gp2 is off.
 		require_once PrismaWebLayout::path('inc/Uc118GroupLegacyConfirmationEncoder.php');
 		$uc118ConfirmationIv = Uc118GroupLegacyConfirmationEncoder::prepareIv();
 		$uc107GroupBatch = Uc107EnrollmentBatchScope::begin(
@@ -2049,28 +2095,35 @@ class DescompteGrup {
 		// the UC107 receipt claim and IDPAG reservation. Never use a new or
 		// fallback key here: historic confirmation and journal must agree.
 
-		// This legacy token remains the *enrollment confirmation* identity.
-		// It is returned to the existing /descompte-curs-grup/confirmacio/
-		// browser and kept in group_enrollment_attempts.RETURN_TOKEN.
-		// Do NOT replace it with gp2: that confirmation consumer is separate.
-		$hashIdPag = Uc118GroupLegacyConfirmationEncoder::issue(
-			$idPag, $keyEncr, $uc118ConfirmationIv
+		// Stable read-only academic capability for the committed journal.
+		// New receipts use a path-safe HMAC hash; replay returns exactly the
+		// original RETURN_TOKEN, never a second IDPAG or email.
+		$hashIdPag = Uc118GroupConfirmationTokenV2::issue(
+			(int) $idPag, (string) $keyEncr, $uc118ConfirmationNonce
+		);
+		unset($uc118ConfirmationNonce);
+
+		// Never send the academic gc2 hash to the payment checkout. Keep
+		// the existing legacy PAY fallback and gp2 cutover independent.
+		$legacyPaymentToken = Uc118GroupLegacyConfirmationEncoder::issue(
+			(int) $idPag, (string) $keyEncr, $uc118ConfirmationIv
 		);
 		unset($uc118ConfirmationIv);
-
-		// Only the PAY *payment invitation link* is eligible for gp2.
-		// This keeps the confirmation and idempotent enrollment journal stable.
 		require_once PrismaWebLayout::path('inc/GroupedPaymentAccessToken.php');
 		require_once PrismaWebLayout::path('inc/GroupedPaymentTokenPolicy.php');
-		$paymentToken = $hashIdPag;
+		$paymentToken = $legacyPaymentToken;
 		if (GroupedPaymentTokenPolicy::cutoverEnabled()) {
 			$paymentToken = GroupedPaymentAccessToken::encode(
 				$idPag, (string) $keyEncr, GroupedPaymentTokenPolicy::expiryFromEnvironment()
 			);
 		}
-		// Only new payment invitations move to a fragment, including V1.
-		// The separate V1 enrollment-confirmation token/journal is unchanged.
-		$urlIdPag = PrismaPayUrls::url('/pagaments/') . '#' . $paymentToken;
+		// The agreed, bookmarkable payment link keeps its bearer in the
+		// PATH (/pagaments/HASH), never a #fragment or a ?view selector.
+		// The PAY gateway supports URL-safe gp2 and original V1 Base64
+		// (including +, / and =) as complete suffixes; do not rawurlencode
+		// V1 slashes into %2F without an Apache AllowEncodedSlashes review.
+		// This token is for payment access only, NOT academic gc2.
+		$urlIdPag = PrismaPayUrls::url('/pagaments/') . $paymentToken;
 
 		// El responsable es guarda atomicament amb els alumnes ABANS de qualsevol correu.
 
@@ -2232,6 +2285,7 @@ class DescompteGrup {
 		// UC118: no SMTP before a committed WEB enrollment. Any email failure
 		// belongs to the post-COMMIT notification journal, never the transaction
 		// which seals the exact UC091 quote and the group members.
+		$groupSqlStage = 'BEGIN_TRANSACTION';
 		$connexio->beginTransaction();
 		try {
 			// UC118: locking recheck BEFORE any SMTP and before commercial INSERT. Course/price/tier row locks
@@ -2270,6 +2324,7 @@ class DescompteGrup {
 				);
 			}
 			// UNIQUE REQUEST_KEY i alta transaccional: no hi ha duplicacio amb reintents.
+			$groupSqlStage = 'INSERT_GROUP_ATTEMPT';
 			$requestStmt = $connexio->prepare(
 				"INSERT INTO group_enrollment_attempts (REQUEST_KEY, PAYLOAD_SHA256, IDPAG, RETURN_TOKEN) VALUES (?, ?, ?, ?)"
 			);
@@ -2284,6 +2339,7 @@ class DescompteGrup {
 			} finally {
 				$requestStmt->close();
 			}
+			$groupSqlStage = 'INSERT_RESPONSIBLE';
 			$insertRespGrup = "INSERT INTO respGrups (NOM, COGNOMS, DNI,
                          TIPUS_DOCUMENT, PAIS_EMISSOR_DOCUMENT,
                          TELEFON, CORREU, ADRECA, CODI_POSTAL, POBLACIO, IDPAG)
@@ -2322,6 +2378,7 @@ class DescompteGrup {
 
 		$uc091InsertedIds = [];
 		for ($i = 0; $i < $numAlumnes; $i++) {
+			$groupSqlStage = 'INSERT_PARTICIPANT';
 			// UC087 academic document was validated and frozen before any SMTP.
 			$uc087GroupStudent = Uc087GroupStudentDocument::fromParticipant($this->dadesGrup[$i]);
 			$uc087StudentType = $uc087GroupStudent['type'];
@@ -2383,7 +2440,7 @@ class DescompteGrup {
 			if (!$stmt) {
 				throw new RuntimeException('No es pot preparar la inscripcio GRUP');
 			}
-			$stmt->bind_param("dsssssssssssssdssdsdsdsssss", $any, $edicio, $codiCurs,
+			$stmt->bind_param("dsssssssssssssdssdsssdsssss", $any, $edicio, $codiCurs,
 			$nomAlumne, $cogAlumne, $emailAlumne, $dniAlumne, $uc087StudentType, $uc087Issuer, $adrecaAlumne, $cpAlumne,
 			$poblacioAlumne, $perfilAlumne, $titulacioAlumne, $telefonAlumne, $obsAlumne,
 			$comentarisAlumne, $pagFraccAlumne, $mailingAlumne, $preuDescompte, $usuariAlumne,
@@ -2402,9 +2459,9 @@ class DescompteGrup {
 				throw new RuntimeException('UC091_GROUP_INSERT_ID_MISSING');
 			}
 			$uc091InsertedIds[] = $uc107LastGroupId;
-			$stmt->fetch();
 			$connexio->closeStmt();
 
+			$groupSqlStage = 'INSERT_PARTICIPANT_LOCATION';
 			$stmt=$connexio->prepare($cnsPoble);
 			$stmt->bind_param("ds", $cpAlumne, $poblacioAlumne);
 			$stmt->execute();
@@ -2420,19 +2477,20 @@ class DescompteGrup {
 				if (!$stmt->execute()) {
 					throw new RuntimeException('No es pot registrar la poblacio GRUP');
 				}
-				$stmt->fetch();
 			}
 			$connexio->closeStmt();
 		}
 
 			$uc107GroupBatch->assertOwned();
+			$groupSqlStage = 'UC091_STAGE';
 			// Stage quote and exact newly inserted IDs within the existing
 			// commercial COMMIT, before any bank intent or post-COMMIT SMTP.
 			try {
 				require_once PrismaWebLayout::path('inc/Uc118Uc091GroupHandoff.php');
 				Uc118Uc091GroupHandoff::stageBeforeCommit(
 					$connexio->connexio, $uc091Handoff, (int) $idPag,
-					$groupRequestKey, $groupPayloadHash, $uc091InsertedIds
+					$groupRequestKey, $groupPayloadHash, $uc091InsertedIds,
+					$connexio
 				);
 			} catch (Throwable $uc091StageError) {
 				// No emails yet, but IDPAG/UC107 may be reserved. Fail closed
@@ -2441,10 +2499,33 @@ class DescompteGrup {
 			}
 			// The UC107 group lease must still be held after all UC091 SQL reads.
 			$uc107GroupBatch->assertOwned();
+			$groupSqlStage = 'BUSINESS_COMMIT';
 			$connexio->commitTransaction();
 			$this->groupEnrollmentCommitted = true;
+			// The committed academic component IDs are the only safe fresh
+			// access anchor; use the first (lowest) member ID of this IDPAG.
+			if (count($uc091InsertedIds) > 0) {
+				$this->freshGroupEnrollment = ['idpag' => (int)$idPag,
+					'id_insc' => min(array_map('intval', $uc091InsertedIds))];
+			}
 			$uc107GroupBatch->confirmPersisted($uc107LastGroupId);
 		} catch (Throwable $enrollmentError) {
+			// Preserve the original mysqli cause before rollback/replay cleanup.
+			// Only a fixed phase, integer errno and 5-char SQLSTATE are logged.
+			$groupSqlError = $enrollmentError;
+			for ($groupDepth = 0; $groupDepth < 4 && $groupSqlError instanceof Throwable; ++$groupDepth) {
+				if ($groupSqlError instanceof mysqli_sql_exception) {
+					$groupSqlState = method_exists($groupSqlError, 'getSqlState')
+						? (string) $groupSqlError->getSqlState() : '';
+					if (preg_match('/^[A-Z0-9]{5}$/D', $groupSqlState) !== 1) {
+						$groupSqlState = 'UNKNOWN';
+					}
+					error_log('UC118_GROUP_SQL_FAILURE stage=' . $groupSqlStage
+						. ' errno=' . (int) $groupSqlError->getCode() . ' sqlstate=' . $groupSqlState);
+					break;
+				}
+				$groupSqlError = $groupSqlError->getPrevious();
+			}
 			try {
 				$connexio->rollbackTransaction();
 			} catch (Throwable $rollbackError) {
@@ -2465,20 +2546,23 @@ class DescompteGrup {
 		}
 
 		// Despres del COMMIT, les notificacions no han de fer repetir la inscripcio.
+		$groupMailStage = 'BEFORE_NOTIFICATION';
+		$groupSmtpFailed = false;
 		try {
 		// SMTP is post-COMMIT only. The journal already contains the
 		// unchanged enrollment, its IDPAG, the UC107 receipts and UC091 quote.
 		// A partial mail delivery is REVIEW_REQUIRED, never a second enrollment.
 		/* ############# Envio el missatge curt que rep PrisMa ############# */
 		$nomFromHead = 'Inscripcions PrisMa';
-		$correuFromHead = 'inscripcions@prisma.cat';
+		$correuFromHead = 'inscripcions@formacio.prisma.cat';
 		$nomReplyHead = $nomCogPersonaContacte;
 		$correuReplyHead = $emailPersonaContacte;
 
 		$nomTo = 'Inscripcions PrisMa';
-		$correuTo = 'inscripcions@prisma.cat';
+		$correuTo = 'inscripcions@formacio.prisma.cat';
       // $correuTo = 'meriem.prisma.cat@gmail.com';
 
+		$groupMailStage = 'CONTACT_SHORT_INTERNAL';
 		$this->groupAssertCommittedBeforeSmtp();
 		$mailInscripcions = new MailSMTPComvive($usernameInsc, $passwordInsc, $nomFromHead, $correuFromHead,
 											$nomReplyHead, $correuReplyHead, $nomTo, $correuTo,
@@ -2499,9 +2583,10 @@ class DescompteGrup {
 		$correuReplyHead = $emailPersonaContacte;
 
 		$nomTo = "PrisMa Secretaria";
-		$correuTo = "resguard.secretaria@prisma.cat";
+		$correuTo = "resguard.secretaria@formacio.prisma.cat";
       // $correuTo = 'meriem.prisma.cat@gmail.com';
 
+		$groupMailStage = 'CONTACT_RESERVE';
 		$this->groupAssertCommittedBeforeSmtp();
 		$mailCopiaSecre = new MailSMTPComvive($username, $password, $nomFromHead, $correuFromHead,
 											$nomReplyHead, $correuReplyHead, $nomTo, $correuTo,
@@ -2509,15 +2594,16 @@ class DescompteGrup {
 			$this->groupRequireSmtpAccepted($mailCopiaSecre);
 
 		$nomTo = 'Secretaria PrisMa';
-		$correuTo = 'inscripcions@prisma.cat';
+		$correuTo = 'inscripcions@formacio.prisma.cat';
       // $correuTo = 'meriem.prisma.cat@gmail.com';
 
+		$groupMailStage = 'CONTACT_SECRETARIA';
 		$this->groupAssertCommittedBeforeSmtp();
 		$mailCopiaSecre = new MailSMTPComvive($username, $password, $nomFromHead, $correuFromHead,
 											$nomReplyHead, $correuReplyHead, $nomTo, $correuTo,
 											$subjectMailPersCont, $msgPersonaContactLlarg);
 			$this->groupRequireSmtpAccepted($mailCopiaSecre);
-		// echo "envia missatge llarg de la persona de contacte a inscripcions@prisma.cat<br />";
+		// echo "envia missatge llarg de la persona de contacte a inscripcions@formacio.prisma.cat<br />";
 
 		/* ############# Preparo el subjtect del missatge llarg que ############# */
 		/* #############        hauria de rebre cada alumne        ############# */
@@ -2553,12 +2639,13 @@ class DescompteGrup {
 			$correuReplyHead = $email;
 
 			$nomTo = "PrisMa Secretaria";
-			$correuTo = "resguard.secretaria@prisma.cat";
+			$correuTo = "resguard.secretaria@formacio.prisma.cat";
          // $correuTo = 'meriem.prisma.cat@gmail.com';
 
 			$subject2 = "Inscripció al curs ".$titolCurs." ".$dataInsc;
 
-			$this->groupAssertCommittedBeforeSmtp();
+			$groupMailStage = 'STUDENT_RESERVE';
+		$this->groupAssertCommittedBeforeSmtp();
 			$mailCopiaSecre = new MailSMTPComvive($username, $password, $nomFromHead, $correuFromHead,
 												$nomReplyHead, $correuReplyHead, $nomTo, $correuTo,
 												$subjectMailAlumne2, $msgAlumneLlarg);
@@ -2566,15 +2653,16 @@ class DescompteGrup {
                                     // echo "enviamentMissatgeCopia<br />";
 
 			$nomTo = 'Secretaria PrisMa';
-			$correuTo = 'inscripcions@prisma.cat';
+			$correuTo = 'inscripcions@formacio.prisma.cat';
          // $correuTo = 'meriem.prisma.cat@gmail.com';
 
-			$this->groupAssertCommittedBeforeSmtp();
+			$groupMailStage = 'STUDENT_SECRETARIA';
+		$this->groupAssertCommittedBeforeSmtp();
 			$mailCopiaSecre = new MailSMTPComvive($username, $password, $nomFromHead, $correuFromHead,
 												$nomReplyHead, $correuReplyHead, $nomTo, $correuTo,
 												$subjectMailAlumne, $msgAlumneLlarg);
 			$this->groupRequireSmtpAccepted($mailCopiaSecre);
-			// echo "envia missatge llarg de cada alumne a inscripcions@prisma.cat<br />";
+			// echo "envia missatge llarg de cada alumne a inscripcions@formacio.prisma.cat<br />";
 		}
 
 		/* ############# Envio el missatge curt que rep PrisMa ############# */
@@ -2587,6 +2675,7 @@ class DescompteGrup {
 		$correuTo = "inscripcions.prisma@gmail.com";
       // $correuTo = 'meriem.prisma.cat@gmail.com';
 
+		$groupMailStage = 'CONTACT_ARCHIVE';
 		$this->groupAssertCommittedBeforeSmtp();
 		$mailCopia = new MailSMTPComvive($username, $password, $nomFromHead, $correuFromHead,
 											$nomReplyHead, $correuReplyHead, $nomTo, $correuTo,
@@ -2594,6 +2683,9 @@ class DescompteGrup {
 		$this->groupRequireSmtpAccepted($mailCopia);
 		// echo "envia missatge curt amb les dades de la persona de contacte i les dades de l'alumne a inscripcions.prisma@gmail.com<br />";
 
+		// Postcommit auxiliary writes do not control academic enrollment or SMTP.
+		// An aux failure must not suppress remaining original email notifications.
+		try {
 		if ($mailing=='Registred') $mailingBD = 'X';
 		else if ($mailing=='Yes') $mailingBD = '1';
 		else $mailingBD = '0';
@@ -2610,8 +2702,9 @@ class DescompteGrup {
 				$insertMailing = "INSERT INTO mailing (mail,nom,usuari) VALUES (?,?,?)";
 				$stmt=$connexio->prepare($insertMailing);
 				$stmt->bind_param("sss", $emailPersonaContacte, $nomPersonaContacte, $usuariAlumne);
-				$stmt->execute();
-				$stmt->fetch();
+				if (!$stmt->execute()) {
+					throw new RuntimeException('UC118_GROUP_POSTCOMMIT_MAILING_INSERT_FAILED');
+				}
 			}
 			$connexio->closeStmt();
 		}
@@ -2625,10 +2718,21 @@ class DescompteGrup {
 
 			$stmt=$connexio->prepare($insertPoblacions);
 			$stmt->bind_param("ds", $cpPersonaContacte, $poblacioPersonaContacte);
-			$stmt->execute();
-			$stmt->fetch();
+			if (!$stmt->execute()) {
+				throw new RuntimeException('UC118_GROUP_POSTCOMMIT_LOCATION_INSERT_FAILED');
+			}
 		}
 		$connexio->closeStmt();
+
+		} catch (Throwable $groupAuxError) {
+			// Close a possibly pending mysqli result before updating the durable
+			// notification journal; otherwise errno 2014 can mask SMTP outcomes.
+			try { $connexio->closeStmt(); }
+			catch (Throwable $closeAuxError) {
+				error_log('UC118_GROUP_POSTCOMMIT_AUX_STMT_CLOSE_REVIEW');
+			}
+			error_log('UC118_GROUP_POSTCOMMIT_AUX_REVIEW class=' . get_class($groupAuxError));
+		}
 
 		/* ######################################################################### */
 
@@ -2644,9 +2748,10 @@ class DescompteGrup {
 		$correuReplyHead = $emailPersonaContacte;
 
 		$nomTo = "PrisMa Secretaria";
-		$correuTo = "resguard.secretaria@prisma.cat";
+		$correuTo = "resguard.secretaria@formacio.prisma.cat";
       // $correuTo = 'meriem.prisma.cat@gmail.com';
 
+		$groupMailStage = 'CONTACT_RESERVE_COPY';
 		$this->groupAssertCommittedBeforeSmtp();
 		$mailPersCont = new MailSMTPComvive(	$username, $password, $nomFromHead, $correuFromHead,
 												$nomReplyHead, $correuReplyHead, $nomTo,
@@ -2656,6 +2761,7 @@ class DescompteGrup {
 		$nomTo = $nomCogPersonaContacte;
 		$correuTo = $emailPersonaContacte;
 
+		$groupMailStage = 'CONTACT_RECEIPT';
 		$this->groupAssertCommittedBeforeSmtp();
 		$mailPersCont = new MailSMTPComvive(	$username, $password, $nomFromHead, $correuFromHead,
 												$nomReplyHead, $correuReplyHead, $nomTo,
@@ -2690,10 +2796,11 @@ class DescompteGrup {
 			$correuReplyHead = $emailPersonaContacte;
 
 			$nomTo = "PrisMa Secretaria";
-			$correuTo = "resguard.secretaria@prisma.cat";
+			$correuTo = "resguard.secretaria@formacio.prisma.cat";
          // $correuTo = 'meriem.prisma.cat@gmail.com';
 
-			$this->groupAssertCommittedBeforeSmtp();
+			$groupMailStage = 'STUDENT_RESERVE_COPY';
+		$this->groupAssertCommittedBeforeSmtp();
 			$mailPersCont = new MailSMTPComvive(	$username, $password, $nomFromHead, $correuFromHead,
 													$nomReplyHead, $correuReplyHead, $nomTo,
 													$correuTo, $subjectMailAlumne2, $msgAlumneLlarg);
@@ -2702,15 +2809,20 @@ class DescompteGrup {
 			$nomTo = $nom." ".$cog;
 			$correuTo = $email;
 
-			$this->groupAssertCommittedBeforeSmtp();
+			$groupMailStage = 'STUDENT_RECEIPT';
+		$this->groupAssertCommittedBeforeSmtp();
 			$mailPersCont = new MailSMTPComvive(	$username, $password, $nomFromHead, $correuFromHead,
 													$nomReplyHead, $correuReplyHead, $nomTo,
 													$correuTo, $subjectMailAlumne, $msgAlumneLlarg);
 		$this->groupRequireSmtpAccepted($mailPersCont);
 			// echo "envia missatge dades de cada alumne a la cada alumnes<br />";
 		}
+				$groupMailStage = 'NOTIFICATION_JOURNAL';
 				$this->groupEnrollmentNotificationStatus($connexio, $groupRequestKey, 'SMTP_ACCEPTED');
 		} catch (Throwable $postCommitError) {
+			$groupSmtpFailed = true;
+			error_log('UC118_GROUP_POSTCOMMIT_REVIEW stage=' . $groupMailStage
+				. ' class=' . get_class($postCommitError));
 			try {
 				$this->groupEnrollmentNotificationStatus($connexio, $groupRequestKey, 'REVIEW_REQUIRED');
 			} catch (Throwable $statusError) {
@@ -2720,6 +2832,16 @@ class DescompteGrup {
 			error_log('GRUP postcommit incident; idpag=' . (int) $idPag . '; tipus=' . get_class($postCommitError));
 		} finally {
 			$connexio->desconectarBD();
+		}
+		if (getenv('SIF_ENV') === 'development') {
+			$groupMode = strtolower(trim((string) getenv('WEB_DEV_SMTP_MODE')));
+			if (in_array($groupMode, ['mock', 'sink', 'redirect'], true)) {
+				header('X-Prisma-Enrollment-Mail-Mode: ' . strtoupper($groupMode));
+				header('X-Prisma-Enrollment-Mail-Handoff: '
+					. ($groupMode === 'mock' ? 'NOT_SENT'
+						: (($groupSmtpFailed && $groupMailStage === 'NOTIFICATION_JOURNAL' ? 'NOTIFICATION_REVIEW'
+							: ($groupSmtpFailed ? 'SMTP_FAILURE_REVIEW' : 'TRANSPORT_ACCEPTED_NOT_DELIVERED')))));
+			}
 		}
 		return $hashIdPag;
 		} catch (Throwable $uc107Error) {
@@ -3141,7 +3263,7 @@ class DescompteGrup {
 						<span class='camp'>Confirmaci&oacute del correu electrònic</span>
 						<span class='req font-weight-bold'>*</span>
 					</label>
-					<input type='email' class='form-control' id='email_conf' name='email_conf'  value=\"".$email."\">
+					<input type='email' class='form-control' id='email_conf' name='email_conf'  value=\"\">
 					<span id='correu_conf_erroni' class='d-flex justify-content-center align-items-center px-2 position-absolute text-center text-white'></span>
 				</div>
 			</div>

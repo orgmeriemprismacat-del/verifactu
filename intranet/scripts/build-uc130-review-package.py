@@ -72,6 +72,10 @@ def source_policy(source: str, category: str) -> None:
                 or any(part in {"scripts", "config", "database"} for part in parts)
                 or leaf.endswith(".example.php") or leaf in {"runtime.php", "config.php"}):
             fail("INVALID_PUBLIC_SOURCE")
+        # Browser files live in the DocumentRoot subtree. Never reintroduce
+        # root-level intranet/js or intranet/css to satisfy a review package.
+        if suffix in {".js", ".css"} and not source.startswith("intranet/public/"):
+            fail("INVALID_PUBLIC_SOURCE")
     elif category == "private-sif":
         if not source.startswith("sif/src/") or suffix != ".php":
             fail("INVALID_PRIVATE_SOURCE")
@@ -96,7 +100,10 @@ def source_policy(source: str, category: str) -> None:
 def destination_policy(source: str, destination: str, category: str) -> None:
     """Keep reviewed relative layouts; a safe source cannot be renamed to a secret."""
     if category == "public-intranet":
-        expected = "public-intranet/" + source[len("intranet/"):]
+        relative = source[len("intranet/"):]
+        if relative.startswith("public/"):
+            relative = relative[len("public/"):]
+        expected = "public-intranet/" + relative
     elif category == "private-sif":
         expected = "private-sif/" + source[len("sif/"):]
     elif category == "private-config-example":

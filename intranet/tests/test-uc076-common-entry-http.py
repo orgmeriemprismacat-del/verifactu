@@ -36,11 +36,23 @@ def main():
         for name in files:
             target = fixture / name
             target.parent.mkdir(parents=True, exist_ok=True)
-            shutil.copy2(ROOT / name, target)
+            browser_asset = name.startswith(('js/', 'css/'))
+            source_file = ROOT / ('public/' + name if browser_asset else name)
+            shutil.copy2(source_file, target)
+            if browser_asset:
+                canonical = fixture / 'public' / name
+                canonical.parent.mkdir(parents=True, exist_ok=True)
+                shutil.copy2(source_file, canonical)
         for name in ['factura-tractament.php', 'js/invoice-treatment-review.js', 'js/invoice-treatment-workflow.js', 'css/invoice-treatment-review.css']:
             target = fixture / name
             target.parent.mkdir(parents=True, exist_ok=True)
-            shutil.copy2(COMMON / name, target)
+            browser_asset = name.startswith(('js/', 'css/'))
+            source_file = COMMON / ('public/' + name if browser_asset else name)
+            shutil.copy2(source_file, target)
+            if browser_asset:
+                canonical = fixture / 'public' / name
+                canonical.parent.mkdir(parents=True, exist_ok=True)
+                shutil.copy2(source_file, canonical)
         (fixture / 'sessions').mkdir()
         (fixture / 'LegacyInvoiceReadAuthorization.php').write_text('''<?php
 final class LegacyInvoiceReadAuthorization { static function assertCanView($user,$page):void {

@@ -9,6 +9,7 @@ use Prisma\Sif\Exception\SifException;
 use Prisma\Sif\Http\JsonResponse;
 use Prisma\Sif\Repository\InternalApiRequestRepository;
 use Prisma\Sif\Service\InternalApiAuthenticator;
+use Prisma\Sif\Service\DiscountSectionIntranetAcl;
 use Prisma\Sif\Service\SensitiveDiscountCaseIntakeAuthority;
 use Prisma\Sif\Service\SensitiveDiscountPendingEnrollmentGuard;
 
@@ -23,7 +24,10 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') {
     return;
 }
 try {
-    if (getenv('SIF_ENV') !== 'development'
+    // Load the private SIF runtime before reading DEV-only activation flags.
+    // config/sif.php later uses require_once, so secrets are not reloaded.
+    require_once dirname(__DIR__, 3) . '/config/load-runtime-secrets.php';
+    if (!in_array(getenv('SIF_ENV'), ['development', 'preproduction'], true)
         || getenv('SIF_UC020B_INTAKE_DEV_ENABLED') !== '1') {
         throw SifException::unavailable('UC020b private intake not enabled.');
     }
@@ -32,7 +36,6 @@ try {
         throw SifException::validation('UC020b pending-case request is too large.');
     }
     $config=require dirname(__DIR__,3).'/config/sif.php';
-    $policy=require dirname(__DIR__,3).'/config/uc020b-intake.php';
     $db=ConnectionFactory::make($config);
     $api=$config['internal_api']??[];
     $identity=(new InternalApiAuthenticator(
@@ -54,6 +57,10 @@ try {
         || !is_string($p['request_id'])) {
         throw SifException::validation('Invalid UC020b intake shape.');
     }
+    $intranetDiscountAuthorization = DiscountSectionIntranetAcl::authorize(
+        $config, $identity, 'uc020b-intake', 'request'
+    );
+    $policy=require dirname(__DIR__,3).'/config/uc020b-intake.php';
     // Authenticate and validate the signed request BEFORE opening WEB.
     // The separate read-only legacy connection must still prove web_dev/InnoDB.
     $webReadDb=ConnectionFactory::makeLegacy($config);

@@ -1,5 +1,30 @@
 # Configuració SIF
 
+> **UC-1764 · estat 16/11/2026:** implementació integrada al repositori via #1768/#1777/#1781/#1782; **flag de runtime i secrets no verificats a PAY-DEV**. Només `SIF_ENV=development` amb opció activa; mai assumir que `main` activa OTP. [Diagnòstic read-only de schema](../database/diagnostics/2026_11_16_uc1764_payment_access_schema_readonly.sql) i [runbook DEV](../../documentacio/07-operacio-i-desplegaments/PAY-ACCESS-OTP-DEV-2026-11-14.md). L'ampliació d'auditoria en aquesta PR no canvia SMTP, import ni cobrament.
+
+
+## UC-1764 · Accés al pagament CURS amb codi temporal (DEV candidat 14/11/2026)
+
+**Configuració proposada, no activada a `main`:** [fitxa funcional](../../documentacio/04-casos-us/UC-1764/README.md), [contracte API](../../documentacio/03-contractes-i-integracions/PAY-ACCESS-OTP-CONTRACTE-2026-11-14.md), [runbook](../../documentacio/07-operacio-i-desplegaments/PAY-ACCESS-OTP-DEV-2026-11-14.md). La branca `feat/payment-access-otp-uc1764-20261114` fa `assertEnabled()` només amb **`SIF_ENV=development`** i **`SIF_PAYMENT_ACCESS_OTP_ENABLED=1`**; tots els altres entorns estan restringits pel mateix codi. Inicialment deixar flag **0** fins a comprovar físicament DDL, secrets, SMTP QA, mirrored checkout i E2E.
+
+| Variable | Contracte de la branca candidata |
+| --- | --- |
+| `SIF_PAYMENT_ACCESS_OTP_ENABLED` | 0 per defecte; 1 només amb GO DEV i circuit CURS canònic |
+| `SIF_PAYMENT_ACCESS_OTP_SECRET` | Secret independent de mínim 32 caràcters, privat, per HMAC del codi; mai al repositori |
+| `UC014_COURSE_CHECKOUT_HMAC_SECRET` | HMAC existent que firma el token CURS `v1.*`; preservar i no confondre amb secret OTP |
+| `SIF_DEV_SMTP_TEST_RECIPIENT` | Bústia QA necessària per als fluxos DEV que segueixen el gate general SIF (inclòs el candidat UC-1764); cap destinatari real. **Excepció acotada:** els avisos interns AEAT en DEV utilitzen `WEB_DEV_SMTP_MODE=redirect` i `WEB_DEV_SMTP_TEST_RECIPIENT`, segons [DEC-AEAT-INCIDENT-WEB-QA-2026-11-16-01](../../00-control/01-governanca/DEC-AEAT-INCIDENT-WEB-QA-2026-11-16-01.md). |
+| `SIF_ENV` | Només `development` admet l'opció candidata |
+| `SIF_DB_DSN`, `SIF_LEGACY_DB_DSN` | SIF amb les 3 taules; WEB llegida amb permisos mínims |
+| `SIF_REDSYS_COURSE_CUTOVER_ENABLED`, `SIF_REDSYS_COURSE_LEGACY_DRAIN_CONFIRMED` | Checkout CURS SIF canònic necessari per no fer bypass OTP |
+| `SIF_PAYMENT_LINK_REVOCATION_ENABLED` | Quan 1, control de bloqueig `payment_link_source_block` també s'aplica a l'accés |
+| `SIF_PAY_WEB_ROOT` | Ruta privada del checkout desplegat, amb manifest sincronitzat |
+| `SIF_INTERNAL_API_*` | Credencials servidor-servidor existents per a `READ/SET/REVOKE` de contactes, amb rol específic |
+ 
+**Correu:** perfil existent `WEB.params/autentificacioPagament` i `NotificationPhpMailerTransport`, enviament sota demanda, **sense** nou cron/worker ni `notification_outbox`. `RECIPIENT_EMAIL_SNAPSHOT` és la destinació prevista; `SMTP_DESTINATION_EMAIL` la destinació efectiva QA de DEV. El perfil de resguard de pagament existent **no** es duplica per OTP. **No es comprova Moodle ni NIF censal** per enviar un codi.
+
+**Drift conegut:** revisar si la BD creada manualment conté `payment_access_challenge.SMTP_DESTINATION_EMAIL`. La migració candidata ha evolucionat; no reexecutar un SQL `CREATE TABLE IF NOT EXISTS` com si actualitzés columnes. Veure [diccionari](../../documentacio/05-bases-de-dades/PAYMENT-ACCESS-OTP-UC1764-2026-11-14.md).
+
+
 
 ## Rebut manual ordinari UC-002 → UC-047 → UC-058 (candidata #1331, OFF)
 
@@ -465,8 +490,8 @@ UC-010 és **fail-closed**. El repositori pot contenir el codi del circuit, per�
 - `SIF_VERSION_REQUIRE_BACKUP_EVIDENCE`: per defecte 1. Si és 1, l'activació exigeix una evidència UC-85 del mateix entorn amb estat/integritat satisfactoris i evidència mínima completa (hash, scope, RPO/RTO i finalització).
 - `SIF_VERSION_REQUIRE_MAKER_CHECKER`: per defecte 0. Si és 1, l'actor que activa no pot coincidir amb `APPROVED_BY` de la declaració vinculada.
 - `SIF_PANEL_VERSIONS_PATH`: path del panell al SIF; default `/sif/versions/`.
-- `SIF_INTRANET_BASE_URL` al **servidor PAY** permet un override de retorn, validat per host i path exactes. Defaults aprovats: DEV `https://intranet-pre.prisma.cat/intranet-dev`, PRE `https://intranet-pre.prisma.cat/intranet-pre`, PROD `https://intranet.prisma.cat`. No hi ha `intranet-dev.prisma.cat`. Si hi ha un override antic divergent, el panell rebutja el retorn; no fer fallback a PRE ni PROD.
-- A la **intranet**, `SIF_PANEL_VERSIONS_URL` defineix la URL HTTPS completa del PAY del mateix entorn (DEV `https://pay-dev.prisma.cat/sif/versions/`, PRE `https://pay-pre.prisma.cat/sif/versions/`) i `SIF_PANEL_VERSIONS_PATH` ha de coincidir exactament amb el path signat. Les instal·lacions DEV i PRE comparteixen host però no credentials, cookies o sessions autoritzades. [Decisió](../../00-control/01-governanca/DEC-ENV-INTRANET-SHARED-HOST-2026-10-30-01.md).
+- `SIF_INTRANET_BASE_URL` al **servidor PAY** permet un override HTTPS de retorn, validat per host i arrel d'entorn exactes. Defaults: DEV `https://intranet-dev.prisma.cat`, PRE `https://intranet-pre.prisma.cat`, PROD `https://intranet.prisma.cat`. Els overrides antics amb `/intranet-dev` o `/intranet-pre` han de fallar explícitament; no fer fallback a PRE/PROD.
+- A la **intranet**, `SIF_PANEL_VERSIONS_URL` apunta al PAY del mateix entorn (DEV `https://pay-dev.prisma.cat/sif/versions/`, PRE `https://pay-pre.prisma.cat/sif/versions/`). DEV i PRE són **vhosts diferents** i no han de compartir cookies, sessions, credencials o configuració. Verificació HTTP encara pendent. [Decisió vigent](../../00-control/01-governanca/DEC-ENV-INTRANET-SEPARATE-ROOTS-2026-10-30-02.md).
 
 ### Variables d'E2E UC-010
 

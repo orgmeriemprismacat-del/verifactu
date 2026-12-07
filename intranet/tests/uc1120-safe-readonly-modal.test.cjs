@@ -10,7 +10,7 @@ const path = require('node:path');
 
 const root = path.resolve(__dirname, '..');
 const page = fs.readFileSync(path.join(root, 'alumnes-mostrar-alumne.php'), 'utf8');
-const js = fs.readFileSync(path.join(root, 'js/uc116-descompte-consulta.js'), 'utf8');
+const js = fs.readFileSync(path.join(root, 'public/js/uc116-descompte-consulta.js'), 'utf8');
 const api = fs.readFileSync(path.join(root, 'ajax/alumnes/uc116ResumDescompte.php'), 'utf8');
 const gate = fs.readFileSync(path.join(root, 'UC116DiscountSummaryAccess.php'), 'utf8');
 const reader = fs.readFileSync(path.join(root, 'UC116DiscountSummaryReader.php'), 'utf8');

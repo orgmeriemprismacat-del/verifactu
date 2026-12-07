@@ -24,13 +24,15 @@ if(($_SERVER['REQUEST_METHOD']??'')!=='POST'){
     return;
 }
 try{
-    if(getenv('SIF_ENV')!=='development'
+    // Private PAY runtime values must be loaded before evaluating DEV gates.
+    // config/sif.php loads the SIF runtime INI; no database is opened here.
+    $config=require dirname(__DIR__,3).'/config/sif.php';
+    if(!in_array(getenv('SIF_ENV'), ['development', 'preproduction'], true)
         ||getenv('SIF_UC020B_WEB_STAGE_DEV_ENABLED')!=='1'){
         throw SifException::unavailable('UC020b stage disabled.');
     }
     $body=file_get_contents('php://input',false,null,0,2049);
     if(!is_string($body)||strlen($body)>2048)throw SifException::validation('UC020b stage request too large.');
-    $config=require dirname(__DIR__,3).'/config/sif.php';
     $policy=require dirname(__DIR__,3).'/config/uc020b-stage.php';
     $sif=ConnectionFactory::make($config);
     $auth=$config['internal_api']??[];

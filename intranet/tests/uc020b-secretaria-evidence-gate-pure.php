@@ -3,7 +3,7 @@
 declare(strict_types=1);
 
 if(PHP_SAPI!=='cli'){http_response_code(404);exit(1);}
-require __DIR__.'/../UC020bSecretaryEvidenceGate.php';
+require __DIR__.'/../app/UC020bSecretaryEvidenceGate.php';
 const CASE_ID='22222222-2222-4222-8222-222222222222';
 const HEX='aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa';
 $pass=0;$fail=0;
@@ -121,6 +121,49 @@ $changed=$authorized;unset($changed['content_hash']);
 blocked(409,fn()=>UC020bSecretaryEvidenceGate::assertDownloadMatchesPreview($bytesReply,$changed,CASE_ID),'unbound preview hash refused');
 $changed=$bytesReply;$changed['size_bytes']='9';
 blocked(409,fn()=>UC020bSecretaryEvidenceGate::assertDownloadMatchesPreview($changed,$authorized,CASE_ID),'download size must match integer-typed preview');
+
+foreach(['prepare-enrollment','payment-access'] as $action) {
+    $request=['action'=>$action,'id_insc'=>'77','csrfToken'=>HEX];
+    ok(UC020bSecretaryEvidenceGate::payload($request)===['action'=>$action,'id_insc'=>77],$action.' is bound to integer enrollment');
+    foreach(['0','-1','1e2','2147483648'] as $invalid) {
+        blocked(422,fn()=>UC020bSecretaryEvidenceGate::payload(array_replace($request,['id_insc'=>$invalid])),$action.' rejects invalid enrollment '.$invalid);
+    }
+    blocked(422,fn()=>UC020bSecretaryEvidenceGate::payload($request+['actor'=>'other']),$action.' cannot select another actor');
+}
+$admin=['action'=>'resolve-without-evidence','uuid_validation'=>CASE_ID,'csrfToken'=>HEX,
+    'request_id'=>'uc020b:admin:01','decision'=>'REJECTED','reason'=>'NOT_PROVIDED','evidence_state_hash'=>HEX];
+$adminPayload=UC020bSecretaryEvidenceGate::payload($admin);
+ok($adminPayload['decision']==='REJECTED'&&!isset($adminPayload['content_hash']),'Administrative denial does not fabricate a reviewed document');
+foreach([['decision'=>'APPROVED'],['reason'=>'personal explanation'],['evidence_state_hash'=>'bad']] as $bad) {
+    blocked(422,fn()=>UC020bSecretaryEvidenceGate::payload(array_replace($admin,$bad)),'Administrative denial requires explicit permitted reason, decision and state digest');
+}
+blocked(422,fn()=>UC020bSecretaryEvidenceGate::payload($admin+['content_hash'=>HEX]),'Administrative denial cannot mix proof modes');
+blocked(409,fn()=>UC020bSecretaryEvidenceGate::publicResult('resolve-without-evidence',$decision,CASE_ID,'APPROVED'),'Administrative response can never confirm approval');
+ok(UC020bSecretaryEvidenceGate::publicResult('resolve-without-evidence',$rejected,CASE_ID,'REJECTED')['status']==='REJECTED','Administrative rejection result retains ordinary durable binding');
+$state=['uuid_validation'=>CASE_ID,'evidence_state'=>'NOT_PROVIDED','evidence_state_hash'=>HEX,'allowed_decisions'=>['REJECTED'],'storage_ref'=>'private'];
+$safe=UC020bSecretaryEvidenceGate::publicResult('review-state',$state,CASE_ID);
+ok($safe['allowed_decisions']===['REJECTED']&&!isset($safe['storage_ref']),'Review state reveals only allowed decisions and opaque digest');
+blocked(409,fn()=>UC020bSecretaryEvidenceGate::publicResult('review-state',array_replace($state,['allowed_decisions'=>['APPROVED']]),CASE_ID),'Missing proof cannot advertise approval');
+blocked(409,fn()=>UC020bSecretaryEvidenceGate::publicResult('review-state',array_replace($state,['evidence_state_hash'=>'bad']),CASE_ID),'Unbound review state rejected');
+$prepared=['id_insc'=>77,'uuid_validation'=>CASE_ID,'status'=>'PENDING','needs_case_access'=>true,'allowed_actions'=>[],'grant_created'=>true];
+$safe=UC020bSecretaryEvidenceGate::enrollmentResult('prepare-enrollment',$prepared,77);
+ok($safe['needs_case_access']===true&&!isset($safe['grant_created']),'Case preparation exposes permission gap without claiming a grant');
+blocked(409,fn()=>UC020bSecretaryEvidenceGate::enrollmentResult('prepare-enrollment',$prepared,78),'Preparation for another enrollment rejected');
+blocked(409,fn()=>UC020bSecretaryEvidenceGate::enrollmentResult('prepare-enrollment',array_replace($prepared,['needs_case_access'=>'true']),77),'Permission result requires a boolean');
+$payment=['id_insc'=>77,'available'=>true,'url'=>'https://pay-dev.prisma.cat/pagament/#v2.synthetic-token-1234567890',
+    'expires_in_seconds'=>1800,'payment_created'=>false,'notification_sent'=>false];
+ok(UC020bSecretaryEvidenceGate::enrollmentResult('payment-access',$payment,77)['url']===$payment['url'],'Bound current DEV payment access accepted without charging or sending');
+foreach(['https://pay.prisma.cat/pagament/','https://pay-dev.prisma.cat@other.test/','javascript:alert(1)','https://pay-dev.prisma.cat:443/pagament/'] as $badUrl){
+    blocked(409,fn()=>UC020bSecretaryEvidenceGate::enrollmentResult('payment-access',array_replace($payment,['url'=>$badUrl]),77),'Noncanonical payment URL rejected');
+}
+foreach([['payment_created'=>true],['notification_sent'=>true],['expires_in_seconds'=>0],['id_insc'=>78]] as $bad) {
+    blocked(409,fn()=>UC020bSecretaryEvidenceGate::enrollmentResult('payment-access',array_replace($payment,$bad),77),'Payment result cannot imply side effects or foreign identity');
+}
+foreach(['VALIDATION_PENDING','NO_PENDING_AMOUNT'] as $reason){
+    $notReady=array_replace($payment,['available'=>false,'reason'=>$reason,'url'=>null]);
+    ok(UC020bSecretaryEvidenceGate::enrollmentResult('payment-access',$notReady,77)['available']===false,'No link when '.$reason);
+    blocked(409,fn()=>UC020bSecretaryEvidenceGate::enrollmentResult('payment-access',array_replace($notReady,['url'=>$payment['url']]),77),'Unavailable response cannot retain payment URL');
+}
 
 echo 'UC020b secretary evidence gate: '.$pass.' PASS / '.$fail.' FAIL'.PHP_EOL;
 exit($fail>0?1:0);

@@ -4,6 +4,10 @@ on:
   pull_request:
     paths:
       - 'sif/src/Service/SharedPaymentFiscalRecipientScopePolicy.php'
+      - 'sif/src/Http/RecipientScopedCheckoutEndpoint.php'
+      - 'sif/src/Service/RecipientScopedPaymentRuntimePolicy.php'
+      - 'sif/config/load-runtime-secrets.php'
+      - 'sif/tests/run-uc088-recipient-runtime-bootstrap-no-db.php'
       - 'sif/src/Service/SharedPaymentFractionIngressBoundary.php'
       - 'sif/src/Service/PackRecipientScopedPaymentConsentPolicy.php'
       - 'sif/tests/run-uc088-scoped-consent-ingress-isolation-static.cjs'
@@ -43,6 +47,9 @@ jobs:
       - name: Exact single-recipient scope syntax
         run: |
           php -l sif/src/Service/SharedPaymentFiscalRecipientScopePolicy.php
+          php -l sif/src/Http/RecipientScopedCheckoutEndpoint.php
+          php -l sif/src/Service/RecipientScopedPaymentRuntimePolicy.php
+          php -l sif/tests/run-uc088-recipient-runtime-bootstrap-no-db.php
           php -l sif/src/Repository/SharedPaymentFirstUnbilledScopeRepository.php
           php -l sif/src/Repository/PackRecipientLockedUnbilledScopeRepository.php
           php -l sif/src/Service/PackRecipientPaymentSlicePlanner.php
@@ -58,6 +65,8 @@ jobs:
           php -l sif/tests/run-uc088-single-recipient-payment-fraction-no-db.php
           php -l sif/tests/run-uc088-obsolete-one-charge-guard-wiring-static.php
           php -l sif/src/Repository/PackMultiRecipientLockedCoverageRepository.php
+      - name: UC-088 native API reads trusted private runtime before feature gate (no DB)
+        run: php sif/tests/run-uc088-recipient-runtime-bootstrap-no-db.php
       - name: UC-088 pure selected consent never bypasses bank ingress
         run: |
           node --check sif/tests/run-uc088-scoped-consent-ingress-isolation-static.cjs

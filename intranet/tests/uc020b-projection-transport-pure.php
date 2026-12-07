@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 // No DB, HTTP, filesystem mutation, mail, payment or fiscal effects.
 if (PHP_SAPI !== 'cli') { http_response_code(404); exit(2); }
-require __DIR__.'/../SifInternalUC020bProjectionClient.php';
-require __DIR__.'/../UC020bSecretaryProjectionGate.php';
+require __DIR__.'/../app/SifInternalUC020bProjectionClient.php';
+require __DIR__.'/../app/UC020bSecretaryProjectionGate.php';
 
 const UUID = '22222222-2222-4222-8222-222222222222';
 const REQUEST = 'uc020b:projection:01';

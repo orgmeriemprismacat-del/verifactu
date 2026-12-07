@@ -3,7 +3,7 @@ const { chromium } = require('@playwright/test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
-const script = fs.readFileSync(path.join(__dirname, '../js/alumnes-baixa-sif.js'), 'utf8');
+const script = fs.readFileSync(path.join(__dirname, '../public/js/alumnes-baixa-sif.js'), 'utf8');
 const html = '<!doctype html><html><head><meta name="csrf-token-alumnes-lifecycle" content="' + 'a'.repeat(64) + '"></head><body><section id="modalDonarBaixa"><div class="modal-body"><div id="dades-baixa-inscripcio"><span id="id-baixa">10</span></div><div id="dades-baixa-motiu"><textarea id="motiu-baixa"></textarea></div><input type="checkbox" id="no-enviar-correu-alumne-baixa"></div><button class="confirma-baixa disabled">Confirmar</button></section></body></html>';
 const preview = { ok: true, state: 'DECISION_REQUIRED', request_id: 'frozen-request',
     snapshot: { available_funds: '0.00', invoice_count: 0, invoices: [] },

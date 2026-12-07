@@ -102,13 +102,22 @@ try {
         $json = json_decode($stdout, true);
         $leaked = str_contains($stdout . $stderr, 'UC052_SYNTHETIC_PRIVATE_MARKER');
         $injected = str_contains($events, "injected-exception\n");
+        $expectedStage = match ($stage) {
+            'bootstrap' => 'BOOTSTRAP',
+            'config' => 'SIF_CONFIGURATION',
+            'connection', 'production_allowed' => 'SIF_DATABASE',
+            'legacy' => 'WEB_DATABASE',
+            'construction' => 'WORKER_SETUP',
+            default => null,
+        };
         $ok = match ($stage) {
             'invalid' => $exit === 1 && $stdout === '' && $events === '' && str_contains($stderr, 'Usage:'),
             'production_denied' => $exit === 1 && $stdout === ''
                 && $events === "autoload\nconfig\n" && str_contains($stderr, 'Refusing Redsys'),
             default => $exit === 1 && $stderr === '' && $injected && !$leaked
                 && is_array($json) && ($json['ok'] ?? null) === false
-                && ($json['error'] ?? null) === 'REDSYS_CALLBACK_QUEUE_PROCESSING_FAILED',
+                && ($json['error'] ?? null) === 'REDSYS_CALLBACK_QUEUE_PROCESSING_FAILED'
+                && ($json['stage'] ?? null) === $expectedStage,
         };
         if (!$ok) $failed++;
         // Never echo even synthetic exception messages or captured streams.

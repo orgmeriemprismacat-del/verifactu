@@ -272,6 +272,18 @@
             playVideo(play);
             return;
         }
+        // Original Video::mostrarVideoTastet also played on poster click.
+        // The central button remains available for keyboard activation.
+        var poster = target.closest('.prisma-summary-modal .summary-media.has-video .summary-poster');
+        if (poster) {
+            var posterMedia = poster.closest('.summary-media');
+            var posterPlay = posterMedia && posterMedia.querySelector('[data-summary-video]');
+            if (posterPlay) {
+                event.preventDefault();
+                playVideo(posterPlay);
+                return;
+            }
+        }
         var closeButton = target.closest('.prisma-summary-modal .modal-close');
         if (closeButton) {
             event.preventDefault();

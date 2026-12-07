@@ -30,41 +30,68 @@ final class RecipientScopedReceiptMailComposer
             throw new \RuntimeException('Recipient receipt notification differs from its committed scope');
         }
         $scope = $evidence['scope'];
-        $lines = [
-            'Hem registrat el pagament confirmat per al destinatari fiscal indicat.',
-            'Referència del cobrament: ' . $scope['ds_order'],
-            'Import del rebut: ' . $scope['receipt_amount'] . ' EUR.',
-            'Aquest rebut acredita aquest pagament; pot quedar un saldo pendent de la compra.',
-        ];
         $attachments = [];
         $invoices = $scope['invoice_allocations'];
-        // Large historical invoice families still receive one receipt notice;
-        // their documents remain available through the authorized SIF channel.
+        // The original buyer/management emails never authorize fiscal
+        // attachments. This composer serves ONLY the confirmed F1 recipient.
+        // Preserve the existing guarded verified-PDF delivery gate.
         $attach = count($invoices) <= 10;
         foreach ($invoices as $invoice) {
-            $lines[] = 'Factura ' . $invoice['num_visible'] . ': ' . $invoice['amount'] . ' EUR.';
             if (!$attach) continue;
             $statement = $sif->prepare(
                 "SELECT PATH_FITXER, STORAGE_REF, HASH_FITXER FROM factura_documents
-                 WHERE UUID_FACTURA = ? AND TIPUS = 'PDF' AND ESTAT IN ('READY', 'ARCHIVED') ORDER BY ID DESC LIMIT 1"
+                 WHERE UUID_FACTURA = ? AND TIPUS = 'PDF' AND ESTAT IN ('READY', 'ARCHIVED')
+                 ORDER BY ID DESC LIMIT 1"
             );
             if ($statement === false || !$statement->execute([$invoice['uuid_factura']])) {
                 throw new \RuntimeException('Recipient fiscal document lookup unavailable');
             }
             $document = $statement->fetch(\PDO::FETCH_ASSOC);
-            if (!is_array($document)) return ['ready' => false, 'reason' => 'WAIT_DOCUMENT', 'uuid_notification' => $row['UUID_NOTIFICATION'] ?? null];
+            if (!is_array($document)) {
+                return ['ready' => false, 'reason' => 'WAIT_DOCUMENT',
+                    'uuid_notification' => $row['UUID_NOTIFICATION'] ?? null];
+            }
             $storedPath = trim((string) ($document['STORAGE_REF'] ?? ''));
             if ($storedPath === '') $storedPath = (string) $document['PATH_FITXER'];
-            $bytes = (new PrivateDocumentStore($documentRoot))->readVerified($storedPath, (string) $document['HASH_FITXER']);
+            $bytes = (new PrivateDocumentStore($documentRoot))->readVerified(
+                $storedPath, (string) $document['HASH_FITXER']
+            );
             $attachments[] = ['name' => 'factura-' . $invoice['uuid_factura'] . '.pdf', 'bytes' => $bytes];
         }
-        if (!$attach) $lines[] = 'Les factures es consulten als canals autoritzats.';
-        $subject = 'Confirmació del rebut';
-        $text = implode("\n", $lines) . "\n\nEquip PrisMa";
-        $html = '<!doctype html><html lang="ca"><body><h2>' . $subject . '</h2>';
-        foreach ($lines as $line) $html .= '<p>' . htmlspecialchars($line, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . '</p>';
-        $html .= '<p>Equip PrisMa</p></body></html>';
-        return ['ready' => true, 'to' => $scope['email'], 'subject' => $subject,
-            'html' => $html, 'text' => $text, 'attachments' => $attachments];
+
+        // Rebuild only the PRESENTATION, never the immutable v1 outbox payload.
+        // The receipt evidence already verified the unique CHARGE, per-recipient
+        // ledger, original intent and all invoice ownership boundaries.
+        $source = (string) $scope['source_type'];
+        $snapshot = $evidence['snapshot'];
+        if (!in_array($source, ['PACK', 'GRUP'], true) || !is_array($snapshot)) {
+            throw new \RuntimeException('Unsupported frozen original receipt source');
+        }
+        $context = ConfirmedPaymentExtraMail::transientPresentation(
+            $sif, $source, $snapshot, $scope['ds_order'],
+            $scope['email'], $scope['receipt_amount']
+        );
+        $context['mail_invoice_numbers'] = array_map(
+            static fn (array $invoice): string => (string) $invoice['num_visible'],
+            $invoices
+        );
+        $context['mail_invoice_attached'] = $attach && count($attachments) === count($invoices);
+        $billing = $scope['billing'];
+        $name = is_array($billing)
+            ? trim((string) ($billing['name'] ?? $billing['legal_name'] ?? ''))
+            : '';
+        $rendered = $source === 'PACK'
+            ? OriginalPaymentMailTemplate::pack(
+                $context, $name, $scope['receipt_amount'],
+                $context['mail_invoice_numbers']
+            )
+            : OriginalPaymentMailTemplate::group($context, $name);
+        return [
+            'ready' => true, 'to' => $scope['email'],
+            'subject' => $rendered['subject'],
+            'html' => $rendered['html'], 'text' => $rendered['text'],
+            'attachments' => $attachments, 'archive_payment_copy' => true,
+            'dev_qa_banner' => 'ORIGINAL_PAYMENT',
+        ];
     }
 }

@@ -27,6 +27,7 @@ use Prisma\Sif\Repository\UsocLifecycleExecutionRepository;
 use Prisma\Sif\Repository\DocumentJobRepository;
 use Prisma\Sif\Repository\SifAuditEventRepository;
 use Prisma\Sif\Service\InternalApiAuthenticator;
+use Prisma\Sif\Service\DiscountSectionIntranetAcl;
 use Prisma\Sif\Service\InvoicePayloadValidator;
 use Prisma\Sif\Service\InvoiceService;
 use Prisma\Sif\Service\LegacyUsocInvoicePayloadBuilder;
@@ -185,6 +186,10 @@ try {
                 }
                 return $result;
             });
+            if ($action === 'reconcile') {
+                $result += \Prisma\Sif\Service\NovicePromotionUsocPostcommit::fromConfig($config)
+                    ->afterCommit($db, $result['case']);
+            }
         } else {
             // Begin before authorization/input validation, then consume this
             // exact attempt inside the payment transaction. No nested gateway.
@@ -207,7 +212,8 @@ try {
                             new PaymentRepository(new UuidGenerator(), new PaymentStatusCalculator())
                         )
                     ),
-                    new UsocCaseReconciler($cases)
+                    new UsocCaseReconciler($cases),
+                    novicePostcommit: \Prisma\Sif\Service\NovicePromotionUsocPostcommit::fromConfig($config)
                 );
                 $result = ['ok' => true, 'payment' => $service->registerByEntityInvoiceUuid(
                     $db, $uuidFactura, $paymentInput, $auditContext, $attempt
@@ -222,7 +228,16 @@ try {
         return;
     }
 
-    assertUsocRole($actor, $manageRoles, 'manage');
+    $discountSectionAuthorization = null;
+    if (DiscountSectionIntranetAcl::supports('uc019', $action)) {
+        // These four secretary operations use the same live apartats policy
+        // as INTRA. This grants no entity invoicing, payment or lifecycle right.
+        $discountSectionAuthorization = DiscountSectionIntranetAcl::authorize(
+            $config, $actor, 'uc019', $action
+        );
+    } else {
+        assertUsocRole($actor, $manageRoles, 'manage');
+    }
 
     if ($action === 'course_change_notification_recipient') {
         $status=buildUsocCourseChangeCommands($db,$cases)->status((string)$actor['actor_id'],requiredRequestId($payload['request_id'] ?? null));
@@ -364,13 +379,13 @@ try {
     if (in_array($action, ['secretary_validation_list', 'secretary_payment_access', 'secretary_validation_preview', 'secretary_validation_apply'], true)) {
         // A source-controlled implementation is not an authorization to
         // mutate DEV/TEST/PROD. Real cutover remains explicitly gated.
-        if (($config['env'] ?? null) !== 'development'
+        if (!in_array(($config['env'] ?? null), ['development', 'preproduction'], true)
             || getenv('SIF_UC019_SECRETARIA_DEV_ENABLED') !== '1') {
             throw SifException::unavailable('UC-019 secretary validation is not enabled');
         }
         $legacyDb = ConnectionFactory::makeLegacy($config);
-        if ((string) $db->query('SELECT DATABASE()')->fetchColumn() !== 'sif_dev'
-            || (string) $legacyDb->query('SELECT DATABASE()')->fetchColumn() !== 'web_dev') {
+        if ((string) $db->query('SELECT DATABASE()')->fetchColumn() !== (getenv('SIF_ENV') === 'preproduction' ? 'sif_pre' : 'sif_dev')
+            || (string) $legacyDb->query('SELECT DATABASE()')->fetchColumn() !== (getenv('SIF_ENV') === 'preproduction' ? 'web_pre' : 'web_dev')) {
             throw SifException::unavailable('UC-019 secretary databases are not the DEV pair');
         }
         $secretary = new UsocSecretaryValidationService(
@@ -412,7 +427,7 @@ try {
         // Never escalate the shared SIF_LEGACY_DB read-only account.
         // This additional WEB credential may update only VALID_DESC in DEV.
         $writerDb = ConnectionFactory::makeUsocSecretaryWriter($config);
-        if ((string) $writerDb->query('SELECT DATABASE()')->fetchColumn() !== 'web_dev') {
+        if ((string) $writerDb->query('SELECT DATABASE()')->fetchColumn() !== (getenv('SIF_ENV') === 'preproduction' ? 'web_pre' : 'web_dev')) {
             throw SifException::unavailable('UC-019 writer database is not web_dev');
         }
         JsonResponse::send([
@@ -423,7 +438,7 @@ try {
                 $idInsc,
                 desiredValidDesc($payload['desired_valid_desc'] ?? null),
                 (string) ($actor['actor_id'] ?? ''),
-                (array) ($actor['roles'] ?? [])
+                $discountSectionAuthorization->currentRoles()
             ),
         ]);
         return;

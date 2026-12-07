@@ -24,7 +24,7 @@ check(hashBeforeDb > 0 && hashBeforeDb < dbConnect && dbConnect < idpag,
   'Canonical request hash/shape checked before any DB or IDPAG');
 check(source.includes('PackEnrollmentRequestFingerprint::hash($request)'),
   'Writer delegates to the pure immutable RID/RH1 fingerprint');
-check(source.includes("require_once __DIR__ . '/../inc/PackEnrollmentRequestFingerprint.php';"),
+check(source.includes("require_once PrismaWebLayout::path('inc/PackEnrollmentRequestFingerprint.php');"),
   'Canonical fingerprint helper required by real writer');
 check(source.includes("$e instanceof InvalidArgumentException && $e->getCode() === 422"),
   'Malformed nested POST returns a controlled 422 without exposing data');
@@ -50,8 +50,8 @@ check(source.includes('UC015_PACK_COMMIT_OUTCOME_UNKNOWN'),
 
 check(price >= 0 && price < idpag && idpag < insert, 'Exact price before IDPAG and INSERT');
 check(insert < commit && commit < committed && committed < postMail, 'Postcommit gating order');
-check(source.includes("require_once __DIR__ . '/../inc/PackEnrollmentMoneyAllocator.php';"), 'Allocator loaded');
-check(source.includes("require_once __DIR__ . '/../inc/PackEnrollmentPostCommitMailer.php';"), 'Postcommit helper loaded');
+check(source.includes("require_once PrismaWebLayout::path('inc/PackEnrollmentMoneyAllocator.php');"), 'Allocator loaded');
+check(source.includes("require_once PrismaWebLayout::path('inc/PackEnrollmentPostCommitMailer.php');"), 'Postcommit helper loaded');
 check(source.includes("$preuPack = $packPriceAllocation['pack_amount'];"), 'Exact pack amount');
 check(source.includes("$preuCursos = $packPriceAllocation['original_amount'];"), 'Exact original amount');
 check(source.includes("$preuCurs = $priceLine['payable'];"), 'Exact line payable');
@@ -71,7 +71,7 @@ check(postMail < mailing && mailing < location, 'Confirmed notices run before op
 const batchStart = source.indexOf('$packPostCommitMails = [', committed);
 check(batchStart > committed && batchStart < postMail, 'All notices prepared only after commit');
 check((source.slice(batchStart, postMail).match(/\[\$username, \$password, \$nameUser, \$username, \$nomCognoms, \$email,/g) || []).length === 3, 'Three original postcommit recipients/ordered message arrays preserved');
-check(source.includes("'resguard.secretaria@prisma.cat'") && source.includes("'inscripcions.prisma@gmail.com'"), 'Original internal destinations preserved');
+check(source.includes("'resguard.secretaria@formacio.prisma.cat'") && source.includes("'inscripcions.prisma@gmail.com'"), 'Updated resguard destination and unchanged internal Gmail archive');
 check(source.includes('UC015_PACK_POSTCOMMIT_MAIL_REVIEW'), 'Review status without student data');
 check(source.includes('UC015_PACK_PRICE_REVIEW_REQUIRED'), 'Invalid commercial price logged without PII');
 // Assert that the money column is sent as a decimal text parameter

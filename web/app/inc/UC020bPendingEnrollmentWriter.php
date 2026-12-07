@@ -10,6 +10,7 @@ require_once PrismaWebLayout::path('inc/UC020bPendingSelectionGuard.php');
 require_once PrismaWebLayout::path('inc/Uc087EnrollmentDocumentInput.php');
 require_once PrismaWebLayout::path('inc/Uc087EnrollmentSchemaGuard.php');
 require_once PrismaWebLayout::path('inc/UC020bPendingCatalogPolicy.php');
+require_once PrismaWebLayout::path('inc/PostalAddressValidation.php');
 
 /**
  * UC-020b dedicated WEB pending enrollment writer (NEVER a checkout).
@@ -25,6 +26,8 @@ final class UC020bPendingEnrollmentWriter
 {
     /** @var array<int,array<string,true>> */
     private array $approvedRequestableProducts = [];
+    // Optional private quarantine is absent until an operator has created it.
+    private bool $orphanQuarantineInstalled = false;
 
     /** @param array<string,list<string>> $approvedRequestableProducts */
     public function __construct(private PDO $db, array $approvedRequestableProducts, private ?Closure $reserveIdpag=null)
@@ -50,8 +53,8 @@ final class UC020bPendingEnrollmentWriter
 
     public static function fromEnvironment(PDO $db): self
     {
-        if (getenv('SIF_ENV') !== 'development'
-            || getenv('WEB_DB_NAME') !== 'web_dev'
+        if (!in_array(getenv('SIF_ENV'), ['development', 'preproduction'], true)
+            || getenv('WEB_DB_NAME') !== (getenv('SIF_ENV') === 'preproduction' ? 'web_pre' : 'web_dev')
             || getenv('WEB_UC020B_PENDING_ENROLLMENT_DEV_ENABLED') !== '1') {
             throw new RuntimeException('UC020B_PENDING_NOT_ENABLED',503);
         }
@@ -75,6 +78,7 @@ final class UC020bPendingEnrollmentWriter
         }
         $type = (int)$type;
         UC020bPendingSelectionGuard::assertCompatible($posted,$type);
+        $fractionated=UC020bPendingSelectionGuard::installmentRequested($posted);
         $course=self::field($posted,'codiCurs',10,'/^[A-Z0-9_.:-]{1,10}$/D');
         // 'TOTS' follows the original descomptes.CURS scope. The later
         // authoritativeQuote still requires exactly one active tariff for
@@ -97,12 +101,25 @@ final class UC020bPendingEnrollmentWriter
             : $student['number'];
         $first=self::field($posted,'nom',50);
         $last=self::field($posted,'cog',50);
-        $city=self::field($posted,'poblacio',50);
+        // Older capability payloads may only replay existing receipts.
+        $postalAddress=null;
+        if (array_key_exists('paisDomicili',$posted)) {
+            try {
+                $postalAddress=PostalAddressValidation::validate($posted['paisDomicili'],$posted['codiPostal']??null,$posted['poblacio']??null);
+            } catch (InvalidArgumentException $error) {
+                throw new RuntimeException('UC020B_PENDING_ADDRESS_INVALID',422,$error);
+            }
+        }
+        $city=$postalAddress===null?self::field($posted,'poblacio',50):$postalAddress['city'];
         $email=strtolower(self::field($posted,'email',80));
         if (filter_var($email,FILTER_VALIDATE_EMAIL)===false || strpbrk($email,"\r\n")!==false) {
             throw new RuntimeException('UC020B_ENROLLMENT_EMAIL_INVALID',422);
         }
         $telephone=self::field($posted,'telf',9,'/^[0-9]{6,9}$/D');
+        // New UC020b applications must preserve the original WEB enrollment
+        // form fields; historical replays may have been written before this
+        // extension and must remain recoverable without duplicating rows.
+        $details=self::legacyFormDetails($posted,$postalAddress);
         $requestToken=self::field($posted,'requestToken',64,'/^[a-f0-9]{64}$/D',false);
         if (preg_match('/^0{64}$/D',$requestToken))throw new RuntimeException('UC020B_INVALID_REQUEST_CAPABILITY',422);
         $requestHash=hash('sha256',$requestToken);
@@ -111,7 +128,9 @@ final class UC020bPendingEnrollmentWriter
         // and the pending INSERT. GET_LOCK belongs to this PDO connection.
         $identity=Uc107EnrollmentMutex::normalize(['dni'=>$dni,'curs'=>$course,'any'=>$year,'mes'=>$edition]);
         $schema=$this->one('SELECT DATABASE() AS schema_name',[]);
-        if (($schema['schema_name']??null)!=='web_dev')throw new RuntimeException('UC020B_WRONG_WEB_SCHEMA',503);
+        if (($schema['schema_name']??null)!==(getenv('SIF_ENV') === 'preproduction' ? 'web_pre' : 'web_dev'))throw new RuntimeException('UC020B_WRONG_WEB_SCHEMA',503);
+        // Postal schema is required before taking a lock or allocating IDPAG.
+        $this->assertPostalSchema();
         if ($student!==null) {
             // Read-only deployment-order guard, before mutex/allocator/INSERT.
             // Historical proof-only replay uses the separate old0/new2 probe.
@@ -127,7 +146,7 @@ final class UC020bPendingEnrollmentWriter
             // are re-read and verified under the unchanged academic mutex.
             $documentColumns=$this->legacyDocumentColumnSuffix();
         }
-        $lock=Uc107EnrollmentMutex::lockName($identity,'web_dev');
+        $lock=Uc107EnrollmentMutex::lockName($identity,(getenv('SIF_ENV') === 'preproduction' ? 'web_pre' : 'web_dev'));
         $locked=$this->one('SELECT GET_LOCK(?,5) AS acquired',[$lock]);
         if ((int)($locked['acquired']??0)!==1)throw new RuntimeException('UC020B_ACADEMIC_LOCK_BUSY',409);
         $primary=null;
@@ -138,12 +157,14 @@ final class UC020bPendingEnrollmentWriter
             try {
                 // No client supplied amount may enter the financial snapshot.
                 $quote=$this->authoritativeQuote($course,(int)$year,$edition,$type,$posted);
-                $fingerprintFor=static function(int $idpag)use($lock,$requestHash,$course,$year,$edition,$type,$quote,$student):string {
+                $fingerprintFor=static function(int $idpag)use($lock,$requestHash,$course,$year,$edition,$type,$quote,$student,$fractionated):string {
                     $snapshot=[
                         'academic_lock'=>$lock,'request_hash'=>$requestHash,'course'=>$course,
                         'year'=>(int)$year,'edition'=>$edition,'type'=>$type,
                         'gross'=>$quote['gross'],'net'=>$quote['net'],'idpag'=>$idpag,
                     ];
+                    // Keep the old no-installment fingerprint byte-identical.
+                    if ($fractionated===1) $snapshot['fractionated']=1;
                     if ($student!==null) {
                         $snapshot['academic_document']=[
                             'number'=>$student['number'],'type'=>$student['type'],'country'=>$student['country'],
@@ -156,13 +177,18 @@ final class UC020bPendingEnrollmentWriter
                 if (count($receipts)===1) {
                     $saved=$receipts[0];
                     $id=(int)($saved['ID_INSC']??0);
-                    $actual=$this->all('SELECT ID,DNI,CURS,ANY,MES,NOM,COGNOMS,CORREU,POBLACIO,TELEFON,IDPAG,PAGAMENT,TIPUS_DESC,VALID_DESC,A_PAGAR'
-                        .$documentColumns.' FROM inscripcions WHERE ID=? LIMIT 2 FOR UPDATE',[$id]);
+                    $actual=$this->all('SELECT ID,DNI,CURS,ANY,MES,NOM,COGNOMS,CORREU,POBLACIO,TELEFON,IDPAG,PAGAMENT,TIPUS_DESC,VALID_DESC,A_PAGAR,'
+                        .'ADRECA,Codi_Postal,PERFIL,TITULACIO,COMENTARIS,FRACCIONAT,INSC_MAILING,PERENNE,CONEGUT'
+                         .',PAIS_DOMICILI'.$documentColumns.' FROM inscripcions WHERE ID=? LIMIT 2 FOR UPDATE',[$id]);
                     if ($id<1 || count($actual)!==1
                         || ($saved['ACADEMIC_KEY']??null)!==$lock
                         || ($saved['QUOTE_FINGERPRINT']??null)!==$fingerprintFor((int)($actual[0]['IDPAG']??0))
                         || (int)($saved['DISCOUNT_TYPE']??0)!==$type
-                        || !$this->samePending($actual[0],$identity,$type,$quote['net'],$first,$last,$email,$city,$telephone,$student,$documentColumns!=='')) {
+                        || (($actual[0]['PAIS_DOMICILI']??null) !== null
+                            && ($postalAddress===null || $actual[0]['PAIS_DOMICILI']!==$postalAddress['country']
+                                || (string)$actual[0]['Codi_Postal']!==$postalAddress['postal']))
+                        || (($actual[0]['PAIS_DOMICILI']??null) === null && $postalAddress!==null && $postalAddress['country']!=='ES')
+                        || !$this->samePending($actual[0],$identity,$type,$quote['net'],$first,$last,$email,$city,$telephone,$student,$documentColumns!=='',$details,$fractionated)) {
                         throw new RuntimeException('UC020B_PENDING_REQUEST_RECONCILIATION_REQUIRED',409);
                     }
                     $this->commitConfirmed();
@@ -171,33 +197,84 @@ final class UC020bPendingEnrollmentWriter
                 // An unclassified request can recover only its original
                 // committed pending receipt, never create another enrollment.
                 if ($student===null)throw new RuntimeException('UC087_PENDING_DOCUMENT_FIELDS_REQUIRED',422);
+                // Never turn the original capability of a quarantined orphan
+                // into a different registration. Only a NEW request token
+                // may create a new WEB row after the operator's reconciliation.
+                if ($this->orphanQuarantineInstalled) {
+                    $archived=$this->all(
+                        'SELECT ID_INSC FROM uc020b_orphan_receipt_quarantine WHERE REQUEST_HASH=? LIMIT 2 FOR UPDATE',
+                        [$requestHash]
+                    );
+                    if ($archived!==[]) {
+                        throw new RuntimeException('UC020B_PENDING_ARCHIVED_REQUEST_CONFLICT',409);
+                    }
+                }
                 // The same academic lock is used by every normal UC-107 course writer.
                 $existing=$this->all("SELECT ID FROM inscripcions WHERE DNI=? AND CURS=? AND ANY=? AND MES=? "
                     ."AND (`INSC CURS`='0' OR `INSC CURS`='1') LIMIT 2 FOR UPDATE",
                     [$identity['dni'],$identity['curs'],$identity['any'],$identity['mes']]);
                 if ($existing!==[])throw new RuntimeException('UC020B_ENROLLMENT_ALREADY_EXISTS',409);
+                // The canonical academic receipt is independently UNIQUE.
+                // Old WEB rows can have historic status values outside 0/1;
+                // the ordinary enrollment SELECT alone cannot prove absence.
+                // Under the same named academic lock, inspect the immutable
+                // receipt BEFORE allocating a new IDPAG or inserting a row.
+                $academicReceipts=$this->all(
+                    'SELECT REQUEST_HASH FROM uc020b_pending_enrollment_request WHERE ACADEMIC_KEY=? LIMIT 2 FOR UPDATE',
+                    [$lock]
+                );
+                if ($academicReceipts!==[]) {
+                    throw new RuntimeException('UC020B_PENDING_ACADEMIC_RECEIPT_CONFLICT',409);
+                }
+                if ($postalAddress===null) throw new RuntimeException('UC020B_PENDING_ADDRESS_REQUIRED',422);
                 if ($this->reserveIdpag===null)throw new RuntimeException('UC020B_CANONICAL_IDPAG_ALLOCATOR_MISSING',503);
                 $idpag=($this->reserveIdpag)();
                 if (!is_int($idpag)||$idpag<1||$idpag>2147483647)throw new RuntimeException('UC020B_IDPAG_RESERVATION_INVALID',503);
                 $fingerprint=$fingerprintFor($idpag);
-                $insert=$this->db->prepare('INSERT INTO inscripcions '
-                    .'(ANY,MES,CURS,DATA_INSC,NOM,COGNOMS,CORREU,DNI,TIPUS_DOCUMENT,PAIS_EMISSOR_DOCUMENT,POBLACIO,TELEFON,A_PAGAR,USUARI,IDPAG,PAGAMENT,TIPUS_DESC,VALID_DESC) '
-                    .'VALUES (?,?,?,UTC_TIMESTAMP(),?,?,?,?,?,?,?,?,?,0,?,0.00,?,0)');
-                if ($insert===false || $insert->execute([
-                    (int)$year,$edition,$course,$first,$last,$email,$dni,$student['type'],$student['country'],
-                    $city,(int)$telephone,$quote['net'],$idpag,$type,
-                ])!==true || $insert->rowCount()!==1) {
-                    throw new RuntimeException('UC020B_PENDING_INSERT_FAILED',503);
+                if ($details===null) {
+                    // Old minimal payload is recovery-only, not a new enrollment.
+                    throw new RuntimeException('UC020B_PENDING_ORIGINAL_FIELDS_REQUIRED',422);
+                }
+                // Column names are fixed constants, never derived from POST.
+                // Retain the full original WEB enrollment facts alongside the
+                // pending state without granting a payment/Moodle entitlement.
+                $columns=['ANY','MES','CURS','NOM','COGNOMS','CORREU','DNI',
+                    'TIPUS_DOCUMENT','PAIS_EMISSOR_DOCUMENT','ADRECA','Codi_Postal',
+                    'PAIS_DOMICILI','POBLACIO','PERFIL','TITULACIO','TELEFON','OBSERVACIONS',
+                    'COMENTARIS','FRACCIONAT','INSC_MAILING','A_PAGAR','USUARI',
+                    'IDPAG','PAGAMENT','PERENNE','CONEGUT','TIPUS_DESC','VALID_DESC'];
+                $values=[(int)$year,$edition,$course,$first,$last,$email,$dni,
+                    $student['type'],$student['country'],$details['ADRECA'],$details['Codi_Postal'],
+                    $postalAddress['country'],$city,$details['PERFIL'],$details['TITULACIO'],$telephone,$details['OBSERVACIONS'],
+                    $details['COMENTARIS'],$fractionated,$details['INSC_MAILING'],$quote['net'],0,
+                    $idpag,'0.00','X',$details['CONEGUT'],$type,0];
+                try {
+                    $insert=$this->db->prepare(
+                        'INSERT INTO inscripcions (DATA_INSC,'.implode(',',$columns).') '
+                        .'VALUES (UTC_TIMESTAMP(),'.implode(',',array_fill(0,count($columns),'?')).')'
+                    );
+                    if ($insert===false || $insert->execute($values)!==true || $insert->rowCount()!==1) {
+                        throw new RuntimeException('UC020B_PENDING_INSERT_FAILED',503);
+                    }
+                } catch (PDOException $dbError) {
+                    // A 1062 is a UNIQUE conflict, not infrastructure downtime.
+                    // Never retry another INSERT/IDPAG or include the raw duplicate
+                    // value (potentially identifying) in the public or private log.
+                    throw self::classifyWriteFailure($dbError,'ENROLLMENT');
                 }
                 $id=(int) $this->db->lastInsertId();
                 if ($id<=0)throw new RuntimeException('UC020B_PENDING_INSERT_ID_UNAVAILABLE',503);
-                $stmt=$this->db->prepare('INSERT INTO uc020b_pending_enrollment_request '
-                    .'(REQUEST_HASH,ACADEMIC_KEY,ID_INSC,QUOTE_FINGERPRINT,DISCOUNT_TYPE,GROSS_AMOUNT,NET_AMOUNT,CREATED_AT) '
-                    .'VALUES (?,?,?,?,?,?,?,UTC_TIMESTAMP())');
-                if ($stmt===false || $stmt->execute([
-                    $requestHash,$lock,$id,$fingerprint,$type,$quote['gross'],$quote['net']
-                ])!==true || $stmt->rowCount()!==1) {
-                    throw new RuntimeException('UC020B_PENDING_RECEIPT_INSERT_FAILED',503);
+                try {
+                    $stmt=$this->db->prepare('INSERT INTO uc020b_pending_enrollment_request '
+                        .'(REQUEST_HASH,ACADEMIC_KEY,ID_INSC,QUOTE_FINGERPRINT,DISCOUNT_TYPE,GROSS_AMOUNT,NET_AMOUNT,CREATED_AT) '
+                        .'VALUES (?,?,?,?,?,?,?,UTC_TIMESTAMP())');
+                    if ($stmt===false || $stmt->execute([
+                        $requestHash,$lock,$id,$fingerprint,$type,$quote['gross'],$quote['net']
+                    ])!==true || $stmt->rowCount()!==1) {
+                        throw new RuntimeException('UC020B_PENDING_RECEIPT_INSERT_FAILED',503);
+                    }
+                } catch (PDOException $dbError) {
+                    throw self::classifyWriteFailure($dbError,'RECEIPT');
                 }
                 $this->assertNamedLock($lock);
                 $this->commitConfirmed();
@@ -223,6 +300,35 @@ final class UC020bPendingEnrollmentWriter
                 throw new RuntimeException('UC020B_ACADEMIC_LOCK_RELEASE_UNCERTAIN',409,$primary);
             }
         }
+    }
+
+    /**
+     * Classify only a confirmed MySQL duplicate key from either WRITE.
+     * The existing outer diagnostic logs this enum and PDO_MYSQL_1062 under
+     * one opaque reference; no raw SQL exception or duplicate value is logged.
+     * The transaction still rolls back and the same request needs review.
+     */
+    private static function classifyWriteFailure(PDOException $error,string $phase): Throwable
+    {
+        if ((int)($error->errorInfo[1]??0)!==1062) return $error;
+        $detail=$error->errorInfo[2]??null;
+        $key='UNKNOWN_KEY';
+        if (is_string($detail)
+            && preg_match("~for key\\s+['\x22`]?([A-Za-z0-9_.]{1,128})['\x22`]?~i", $detail, $matches)===1) {
+            $index=strtolower(substr(strrchr('.'.$matches[1],'.'),1));
+            if ($phase==='RECEIPT') {
+                $key=match($index) {
+                    'primary'=>'REQUEST_HASH',
+                    'uq_uc020b_pending_academic'=>'ACADEMIC_KEY',
+                    'uq_uc020b_pending_insc'=>'ID_INSC',
+                    default=>'OTHER_UNIQUE',
+                };
+            } else {
+                $key=$index==='primary'?'PRIMARY_ID':
+                    (str_contains($index,'idpag')?'IDPAG':'OTHER_UNIQUE');
+            }
+        }
+        return new RuntimeException('UC020B_PENDING_'.$phase.'_DUPLICATE_'.$key,409,$error);
     }
 
     private function authoritativeQuote(string $course,int $year,string $edition,int $type,array $posted):array
@@ -295,6 +401,21 @@ final class UC020bPendingEnrollmentWriter
         }
     }
 
+    private function assertPostalSchema(): void
+    {
+        $rows=$this->all("SELECT UPPER(COLUMN_NAME) AS col, DATA_TYPE, CHARACTER_MAXIMUM_LENGTH, CHARACTER_SET_NAME, IS_NULLABLE, EXTRA FROM information_schema.COLUMNS WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='inscripcions' AND UPPER(COLUMN_NAME) IN ('CODI_POSTAL','POBLACIO','PAIS_DOMICILI')",[]);
+        $ready=[];
+        foreach ($rows as $row) {
+            $name=$row['col'];
+            $length=(int)$row['CHARACTER_MAXIMUM_LENGTH'];
+            if (stripos((string)$row['EXTRA'],'GENERATED')!==false) continue;
+            if ($name==='CODI_POSTAL' && $row['DATA_TYPE']==='varchar' && $length>=50) $ready[$name]=true;
+            if ($name==='POBLACIO' && $row['DATA_TYPE']==='varchar' && $length>=150 && $row['CHARACTER_SET_NAME']==='utf8mb4') $ready[$name]=true;
+            if ($name==='PAIS_DOMICILI' && $row['DATA_TYPE']==='char' && $length===2 && $row['IS_NULLABLE']==='YES') $ready[$name]=true;
+        }
+        if (count($ready)!==3) throw new RuntimeException('UC020B_PENDING_ADDRESS_SCHEMA_REQUIRED',503);
+    }
+
     private function assertTypedDocumentSchema(): void
     {
         $rows=$this->all("SELECT COLUMN_NAME, DATA_TYPE, CHARACTER_MAXIMUM_LENGTH, IS_NULLABLE, EXTRA "
@@ -324,12 +445,24 @@ final class UC020bPendingEnrollmentWriter
     private function assertTransactionalSchema(): void
     {
         $rows=$this->all("SELECT TABLE_NAME,ENGINE FROM information_schema.TABLES "
-            ."WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME IN ('inscripcions','uc020b_pending_enrollment_request')",[]);
-        $names=[];foreach($rows as $row)$names[$row['TABLE_NAME']??'']=strtoupper((string)($row['ENGINE']??''));
-        if (count($names)!==2 || ($names['inscripcions']??null)!=='INNODB'
-            || ($names['uc020b_pending_enrollment_request']??null)!=='INNODB') {
+            ."WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME IN "
+            ."('inscripcions','uc020b_pending_enrollment_request','uc020b_orphan_receipt_quarantine')",[]);
+        $names=[];
+        foreach($rows as $row) {
+            $table=$row['TABLE_NAME']??null;
+            if (!is_string($table) || isset($names[$table])) {
+                throw new RuntimeException('UC020B_PENDING_INNODB_NOT_READY',503);
+            }
+            $names[$table]=strtoupper((string)($row['ENGINE']??''));
+        }
+        if (!in_array(count($names),[2,3],true)
+            || ($names['inscripcions']??null)!=='INNODB'
+            || ($names['uc020b_pending_enrollment_request']??null)!=='INNODB'
+            || (isset($names['uc020b_orphan_receipt_quarantine'])
+                && $names['uc020b_orphan_receipt_quarantine']!=='INNODB')) {
             throw new RuntimeException('UC020B_PENDING_INNODB_NOT_READY',503);
         }
+        $this->orphanQuarantineInstalled=isset($names['uc020b_orphan_receipt_quarantine']);
     }
 
     private function assertNamedLock(string $lock): void
@@ -338,13 +471,26 @@ final class UC020bPendingEnrollmentWriter
         if((int)($row['owned']??0)!==1)throw new RuntimeException('UC020B_ACADEMIC_LOCK_LOST',409);
     }
 
-    private function samePending(array $row,array $key,int $type,string $net,string $first,string $last,string $email,string $city,string $telephone,?array $student,bool $hasDocumentColumns): bool
+    private function samePending(array $row,array $key,int $type,string $net,string $first,string $last,string $email,string $city,string $telephone,?array $student,bool $hasDocumentColumns,?array $details,int $fractionated): bool
     {
         try {
             $amount=CourseRegistrationPriceGuard::cents((string)($row['A_PAGAR']??null));
             $paid=CourseRegistrationPriceGuard::cents((string)($row['PAGAMENT']??null));
         }
         catch (Throwable $e) {return false;}
+        // Older committed UC020b receipts did not persist the original WEB
+        // registration extras. Do not rewrite those rows on a recovery retry.
+        $isNewLayout=($row['PAIS_DOMICILI']??null)!==null || ((string)($row['ADRECA']??'')!=='' && (string)($row['Codi_Postal']??'')!=='');
+        if ($isNewLayout) {
+            if ($details===null) return false;
+            foreach (['ADRECA','Codi_Postal','PERFIL','TITULACIO','COMENTARIS',
+                'INSC_MAILING','CONEGUT'] as $column) {
+                if ((string)($row[$column]??'')!==(string)$details[$column]) return false;
+            }
+            if ((int)($row['FRACCIONAT']??-1)!==$fractionated || (string)($row['PERENNE']??'')!=='X') {
+                return false;
+            }
+        }
         return (int)($row['ID']??0)>0
             && (string)($row['DNI']??'')===$key['dni']
             && ($student===null
@@ -367,6 +513,73 @@ final class UC020bPendingEnrollmentWriter
             && (int)($row['IDPAG']??0)>0
             && $paid===0
             && $amount===CourseRegistrationPriceGuard::cents($net);
+    }
+
+    /**
+     * Preserve the fields sent by the original WEB form; discount and price
+     * claims remain validated by UC020bPendingSelectionGuard/authoritativeQuote.
+     * For old request-token replays, all-new-fields-absent returns null.
+     *
+     * @return array<string,string>|null
+     */
+    private static function legacyFormDetails(array $posted, ?array $postalAddress): ?array
+    {
+        $required=['adreca','codiPostal','perfil','titulacio','conegut','mailing'];
+        $present=0;
+        foreach ($required as $name) {
+            if (array_key_exists($name,$posted)) ++$present;
+        }
+        if ($present===0) return null;
+        if ($present!==count($required)) {
+            throw new RuntimeException('UC020B_PENDING_ORIGINAL_FIELDS_REQUIRED',422);
+        }
+        $street=self::field($posted,'adreca',100,null,false);
+        $postcode=$postalAddress===null?self::field($posted,'codiPostal',10,'/^[A-Za-z0-9 -]{3,10}$/D',false):$postalAddress['postal'];
+        $profile=self::field($posted,'perfil',100,null,false);
+        $profileOther=self::optionalFormField($posted,'perfilAltres',100);
+        if ($profileOther!=='') $profile.=': '.$profileOther;
+        $qualification=self::field($posted,'titulacio',100,null,false);
+        foreach (['titulacioAltres','titulacioSecundaria','titulacioEstudiant'] as $field) {
+            $extra=self::optionalFormField($posted,$field,100);
+            if ($extra!=='') {
+                $qualification.=', '.$extra;
+            }
+        }
+        $also=self::optionalFormField($posted,'tbTitulacio',100);
+        if ($also!=='') $qualification.=', També tinc la titulació de: '.$also;
+        if (strlen($profile)>200 || strlen($qualification)>200) {
+            throw new RuntimeException('UC020B_PENDING_ORIGINAL_FIELDS_INVALID',422);
+        }
+        $known=self::field($posted,'conegut',180,null,false);
+        $comments=self::optionalFormField($posted,'comentaris',1000);
+        $mailing=strtolower(self::field($posted,'mailing',15,null,false));
+        if (!in_array($mailing,['registred','yes','no'],true)) {
+            throw new RuntimeException('UC020B_PENDING_ORIGINAL_FIELDS_INVALID',422);
+        }
+        $type=(int)$posted['tipusDescompte'];
+        $observation=match ($type) {
+            5=>'Carnet de discapacitat',
+            6=>'Carnet de familia nombrosa',
+            7=>'Carnet de familia monoparental',
+            default=>'',
+        };
+        return ['ADRECA'=>$street,'Codi_Postal'=>$postcode,'PERFIL'=>$profile,
+            'TITULACIO'=>$qualification,'COMENTARIS'=>$comments,
+            'INSC_MAILING'=>match ($mailing) {'registred'=>'X','yes'=>'1',default=>'0'},
+            'CONEGUT'=>$known,'OBSERVACIONS'=>$observation];
+    }
+
+    private static function optionalFormField(array $posted,string $name,int $max): string
+    {
+        if (!array_key_exists($name,$posted) || $posted[$name]==='') return '';
+        if (!is_string($posted[$name]) && !is_int($posted[$name])) {
+            throw new RuntimeException('UC020B_PENDING_ORIGINAL_FIELDS_INVALID',422);
+        }
+        $value=trim((string)$posted[$name]);
+        if (strlen($value)>$max || strpbrk($value,"\x00\r\n")!==false) {
+            throw new RuntimeException('UC020B_PENDING_ORIGINAL_FIELDS_INVALID',422);
+        }
+        return $value;
     }
 
     private static function field(array $post,string $name,int $max,?string $pattern=null,bool $uppercase=true):string

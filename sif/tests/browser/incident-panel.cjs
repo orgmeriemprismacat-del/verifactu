@@ -8,7 +8,7 @@ const panel = path.resolve(__dirname, '../../public/sif/incidencies');
 const source = fs.readFileSync(path.join(panel, 'index.php'), 'utf8');
 // Use the actual template and script; session/API are synthetic in this test.
 const template = source.slice(source.lastIndexOf('<!doctype html>')).replace(/<\?php[\s\S]*?\?>/g, '')
-    .replace(/<\?=[\s\S]*?\?>/g, '1').replace('data-atomic-recovery="1"', 'data-atomic-recovery="0"').replace('data-intranet-base="1"', 'data-intranet-base="https://intranet-pre.prisma.cat/intranet-dev"');
+    .replace(/<\?=[\s\S]*?\?>/g, '1').replace('data-atomic-recovery="1"', 'data-atomic-recovery="0"').replace('data-intranet-base="1"', 'data-intranet-base="https://intranet-dev.prisma.cat"');
 (async () => {
     const browser = await chromium.launch({headless: true, executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH});
     const page = await browser.newPage();
