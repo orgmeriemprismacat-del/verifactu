@@ -689,7 +689,7 @@ class RegalCurs{
       $mostrar.="</div></div></div>";
 
       //select, dni, telefon
-      $mostrar .= "<div class='d-flex flex-column flex-md-row align-items-start justify-content-center w-100'>";
+      $mostrar .= "<div class='prisma-gift-document-row d-flex flex-column flex-md-row align-items-start justify-content-center w-100'>";
          $mostrar .= "<div class='col-12 col-md-3 pl-0 pr-0 pr-md-2'>";
             $mostrar .= "<div class='form-group field-wrap position-relative'>";
                $mostrar .= "<div id='doc' class='select d-flex flex-column justify-content-center w-100 position-relative m-0'>";

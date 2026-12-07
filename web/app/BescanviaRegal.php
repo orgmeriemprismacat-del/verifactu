@@ -438,7 +438,7 @@ class BescanviaRegal {
 				</div>
 			</div>
 		</div>";
-      $mostrar .= "<div class='d-flex flex-column flex-md-row align-items-start justify-content-center'>
+      $mostrar .= "<div class='prisma-gift-document-row d-flex flex-column flex-md-row align-items-start justify-content-center'>
 	      <div class='col-12 col-md-3 pl-0 pr-0 pr-md-2'>
 		      <div class='form-group field-wrap position-relative'>
 		         <div id='doc' class='select d-flex flex-column justify-content-center
