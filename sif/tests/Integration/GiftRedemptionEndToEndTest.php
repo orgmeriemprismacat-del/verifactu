@@ -225,6 +225,73 @@ final class GiftRedemptionEndToEndTest
                    AND SOURCE_ID='501'"
             )->fetchColumn()
         );
+
+        // Historical internal mail correction after an actual consumed gift.
+        $outbox = new \Prisma\Sif\Repository\NotificationOutboxRepository(new UuidGenerator());
+        $bundle = new \Prisma\Sif\Service\GiftRedemptionNotificationBundleService($outbox);
+        $recovery = new \Prisma\Sif\Service\GiftHistoricalNotificationRecoveryService(
+            $outbox, new \Prisma\Sif\Repository\SifAuditEventRepository()
+        );
+        $firstMail = $bundle->enqueue($db, $db, 501, $first);
+        $ids = array_column($firstMail['notifications'], 'uuid_notification', 'message_code');
+        $code = 'GIFT_REDEEM_INTERNAL_DETAIL_PRIMARY';
+        $oldUuid = $ids[$code];
+        $oldHash = hash('sha256', 'inscripcions@prisma.cat');
+        $currentHash = hash('sha256', 'inscripcions@formacio.prisma.cat');
+        // Fixture simulates a pre-policy row, not a production hash update.
+        $setOld = $db->prepare('UPDATE notification_outbox SET RECIPIENT_HASH = ? WHERE UUID_NOTIFICATION = ?');
+        $setOld->execute([$oldHash, $oldUuid]);
+        $auditCount = (int) $db->query('SELECT COUNT(*) FROM sif_audit_event')->fetchColumn();
+        $evidence = hash('sha256', 'synthetic-reviewed-evidence');
+        $preview = $recovery->recover($db, $db, $oldUuid, 'qa-reviewer', $evidence, 'test');
+        Assert::same('ELIGIBLE_FOR_REVIEWED_RECOVERY', $preview['status']);
+        Assert::same(false, $preview['applied']);
+        Assert::same(6, (int) $db->query('SELECT COUNT(*) FROM notification_outbox')->fetchColumn());
+        Assert::same($auditCount, (int) $db->query('SELECT COUNT(*) FROM sif_audit_event')->fetchColumn());
+
+        $corrected = $recovery->recover($db, $db, $oldUuid, 'qa-reviewer', $evidence, 'test', true);
+        Assert::same(true, $corrected['applied']);
+        Assert::same('PENDING', $corrected['status']);
+        Assert::same(false, $corrected['uuid_notification'] === $oldUuid);
+        $replacementUuid = $corrected['uuid_notification'];
+        $again = $recovery->recover($db, $db, $oldUuid, 'qa-reviewer', $evidence, 'test', true);
+        Assert::same(false, $again['applied']);
+        Assert::same($replacementUuid, $again['uuid_notification']);
+        Assert::same($auditCount + 1, (int) $db->query('SELECT COUNT(*) FROM sif_audit_event')->fetchColumn());
+
+        $original = $db->prepare('SELECT STATUS, RECIPIENT_HASH, CANCEL_REASON FROM notification_outbox WHERE UUID_NOTIFICATION = ?');
+        $original->execute([$oldUuid]);
+        $row = $original->fetch(\PDO::FETCH_ASSOC);
+        Assert::same('CANCELLED', $row['STATUS']);
+        Assert::same($oldHash, $row['RECIPIENT_HASH']);
+        Assert::same(\Prisma\Sif\Service\GiftHistoricalNotificationRecoveryService::CANCEL_REASON, $row['CANCEL_REASON']);
+
+        $replayed = $bundle->enqueue($db, $db, 501, $second);
+        $newIds = array_column($replayed['notifications'], 'uuid_notification', 'message_code');
+        $ids[$code] = $replacementUuid;
+        Assert::same($ids, $newIds);
+        Assert::same(true, $replayed['idempotency_reused']);
+        Assert::same(7, (int) $db->query('SELECT COUNT(*) FROM notification_outbox')->fetchColumn());
+        Assert::same(0, (int) $db->query('SELECT COUNT(*) FROM notification_delivery_attempt')->fetchColumn());
+
+        $delivery = new \Prisma\Sif\Service\NotificationOutboxDeliveryService(new UuidGenerator());
+        Assert::same(false, $delivery->claim($db, $oldUuid, 'SMTP', $oldHash, $code)['should_send']);
+        $claim = $delivery->claim($db, $replacementUuid, 'SMTP', $currentHash, $code);
+        Assert::same(true, $claim['should_send']);
+        $delivery->complete($db, $replacementUuid, $claim['uuid_delivery_attempt'], true);
+        Assert::same(false, $delivery->claim($db, $replacementUuid, 'SMTP', $currentHash, $code)['should_send']);
+
+        // Ambiguous pre-policy SMTP claim must not be superseded.
+        $other = 'GIFT_REDEEM_SECRETARY_CONFIRMATION';
+        $setOld->execute([$oldHash, $ids[$other]]);
+        Assert::same(true, $delivery->claim($db, $ids[$other], 'SMTP', $oldHash, $other)['should_send']);
+        Assert::throws(\Prisma\Sif\Exception\SifException::class, function () use ($recovery, $db, $ids, $other, $evidence): void {
+            $recovery->recover($db, $db, $ids[$other], 'qa-reviewer', $evidence, 'test', true);
+        }, 409);
+        Assert::same(7, (int) $db->query('SELECT COUNT(*) FROM notification_outbox')->fetchColumn());
+        Assert::same($auditCount + 1, (int) $db->query('SELECT COUNT(*) FROM sif_audit_event')->fetchColumn());
+        Assert::same($chargesBefore, (int) $db->query("SELECT COUNT(*) FROM payment_transaction WHERE TIPUS_MOVIMENT='CHARGE'")->fetchColumn());
+        Assert::same(501, (int) $db->query('SELECT USAT FROM regal WHERE ID=177')->fetchColumn());
     }
 
     private function createLegacyTables(\PDO $db): void
@@ -254,7 +321,8 @@ final class GiftRedemptionEndToEndTest
                 FACTURA_RELACIONADA INT NULL,
                 pag_observacions VARCHAR(255) NULL,
                 IDPAG INT NOT NULL,
-                OBSERVACIONS VARCHAR(255) NULL
+                OBSERVACIONS VARCHAR(255) NULL,
+                CORREU VARCHAR(255) NOT NULL DEFAULT \'student@example.test\'
             )'
         );
     }
