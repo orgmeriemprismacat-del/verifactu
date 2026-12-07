@@ -7,10 +7,10 @@ $textCursReconegut = "<p>Aquest curs està reconegut pel Departament d'Educació
 Generalitat de Catalunya i té una durada lectiva de <strong>[HORES] hores</strong>.</p>";
 
 if ( $dataResol == null || $dataResol == '' )
-   $textCursReconegut = "<p>Aquest curs té una durada lectiva de <strong>[HORES] hores</strong>.<p>
-   <p>PrisMa, com a entitat organitzadora, ha sol·licitat el reconeixement de
-   les edicions del curs escolar 2024-2025 al Departament d'Educació. Tan bon
-   punt surti la resolució t'avisarem a través del correu electrònic.";
+   $textCursReconegut = "<p>Aquest curs té una durada lectiva de <strong>[HORES] hores</strong>.</p>
+   <p>El reconeixement d'aquesta edició pel Departament d'Educació encara
+   no consta confirmat. Quan es publiqui la resolució, t'avisarem a través
+   del correu electrònic.</p>";
 
 if ( $titolDocencia )
    $textCursReconegut .= "Els nostres cursos compten com a formació permanent del
