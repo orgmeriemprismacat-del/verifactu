@@ -110,7 +110,15 @@ foreach (['AB/123','AB-123','AB.123','AB 123'] as $document) {
     check($matches->invoke($stager,$document,strtolower($document),'pay_checkout_declared'),'confirmed PAYER exact normalized replay');
     check(!$matches->invoke($stager,$document,'AB123','pay_checkout_declared'),'confirmed PAYER significant separator differs');
 }
-check($matches->invoke($stager,'AB-123','AB123','legacy_gift_buyer'),'legacy buyer comparison unchanged');
+foreach (['AB/123','AB-123','AB.123','AB 123'] as $document) {
+    check($matches->invoke($stager,$document,strtolower($document),'legacy_gift_buyer'),'exact legacy buyer replay');
+    check(!$matches->invoke($stager,$document,'AB123','legacy_gift_buyer'),'legacy buyer separator collision requires reconciliation');
+}
+check(!$matches->invoke($stager,'',' ','legacy_gift_buyer'),'empty frozen buyer denied');
+check(!$matches->invoke($stager,'AB123','AB123','unknown'),'unknown payer provenance denied');
+$legacyKey=$stagerClass->getMethod('canonicalNif');
+check($legacyKey->invoke($stager,'AB-123')===$legacyKey->invoke($stager,'AB123'),'historical purchase key derivation unchanged');
+check($legacyKey->invoke($stager,'AB/123')==='AB/123','historical purchase slash key unchanged');
 $db=new DocPdo();
 $codeHash=hash('sha256','fixture');
 $entitlement=['UUID_ENTITLEMENT'=>'fixture','HOLDER_PARTY_KEY'=>CommercialEntitlementRepository::unclaimedGiftHolderKey($codeHash)];

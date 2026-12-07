@@ -382,15 +382,19 @@ final class GiftPurchaseCommercialStager
         }
     }
 
-    /** Keep legacy party keys and old unclassified buyer replay semantics.
-     * A confirmed PAYER document is frozen literally; separators are significant.
+    /** Keep the historical party key, but never treat it as documentary proof.
+     * Neither a declared PAYER nor a legacy buyer has reliable type/country in
+     * this frozen row. A separator difference requires reconciliation; do not
+     * infer a Spanish document or rewrite the stored key to make a replay pass.
      */
     private function matchesFrozenPayerDocument(string $stored, string $declared, string $source): bool
     {
-        if ($source === 'pay_checkout_declared') {
-            return strtoupper(trim($stored)) === strtoupper(trim($declared));
+        if (!in_array($source, ['pay_checkout_declared', 'legacy_gift_buyer'], true)) {
+            return false;
         }
-        return $this->canonicalNif($stored) === $this->canonicalNif($declared);
+        $stored = strtoupper(trim($stored));
+        $declared = strtoupper(trim($declared));
+        return $stored !== '' && $stored === $declared;
     }
 
     private function canonicalNif(string $value): string
