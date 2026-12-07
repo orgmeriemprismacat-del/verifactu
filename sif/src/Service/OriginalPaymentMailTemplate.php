@@ -900,12 +900,18 @@ final class OriginalPaymentMailTemplate
         if (!is_file($file) || is_link($file)) {
             throw new \RuntimeException('Original gift payment options unavailable');
         }
-        $giftCode = trim((string) ($snapshot['gift']['CODI'] ?? ''));
-        if (preg_match('/^[A-Za-z0-9]{10}(?:[A-Za-z0-9]{2})?$/D', $giftCode) !== 1) {
-            throw new \RuntimeException('Verified gift transfer concept unavailable');
+        // DEC 28/11/2026 (#2101): use the stable public order reference,
+        // never the redemption credential as a SIF bank transfer concept.
+        $giftId = $snapshot['gift']['ID'] ?? null;
+        if ((!is_int($giftId) && !is_string($giftId))
+            || preg_match('/^[1-9][0-9]{0,9}$/D', (string) $giftId) !== 1) {
+            throw new \RuntimeException('Verified gift transfer reference unavailable');
         }
+        $paymentReference = 'REGAL-' . $giftId;
         $options = (static function (string $file, bool $giftCardAvailable): string {
             $giftPaymentOptions = true;
+            // Without a verified retry link, #2101 requires contact before another payment.
+            $cardOnly = !$giftCardAvailable;
             $missatge = '';
             require $file;
             return (string) $missatge;
@@ -914,16 +920,16 @@ final class OriginalPaymentMailTemplate
             '[URL_PAGAMENT]' => self::esc($retryUrl ?? ''),
             '[TYPE]' => 'val regal',
             '[TITOL]' => self::esc($title),
-            '[CODI]' => self::esc($giftCode),
+            '[CODI]' => self::esc($paymentReference),
         ]);
         if (preg_match('/\[(?:URL_PAGAMENT|TYPE|TITOL|CODI|CONCEPTE_BANCARI)\]/', $options)) {
             throw new \RuntimeException('Unresolved gift payment options');
         }
         $opening = $retryUrl === null
-            ? 'Consulta les opcions de pagament següents:'
+            ? 'Abans de tornar a fer el pagament:'
             : 'Pots tornar a intentar el pagament amb targeta o fer-lo per transferència:';
         $bank='Recorda que per realitzar el pagament amb targeta cal que des de la teva entitat bancària t’hagin activat el servei de pagament segur.';
-        $confirmation='Si fas el pagament per transferència, un cop l’hàgim rebut correctament, en dos dies laborables com a màxim t’enviarem un correu electrònic de confirmació del moviment bancari.';
+        $confirmation=$retryUrl === null ? '' : 'Si fas el pagament per transferència, un cop l’hàgim rebut correctament, en dos dies laborables com a màxim t’enviarem un correu electrònic de confirmació del moviment bancari.';
         $html='<p>'.self::esc($opening).'</p>'.$options;
         $plainOptions = html_entity_decode(strip_tags((string) preg_replace(
             '~</(?:p|td|tr|table)>|<br\s*/?>~i', "\n", $options
@@ -942,8 +948,8 @@ final class OriginalPaymentMailTemplate
                 'Curs o val regal'=>$title,'Import'=>self::displayMoney($amount).' €',
                 'N. de comanda'=>$order,'Data i hora'=>$bankDateTime??'',
                 'Resultat'=>'Denegat '.$response,
-            ],'', $html.'<p>'.self::esc($bank).'</p><p>'.self::esc($confirmation).'</p>',
-            $text."\n\n".$bank."\n\n".$confirmation,'','');
+            ],'', $html.'<p>'.self::esc($bank).'</p>'.($confirmation === '' ? '' : '<p>'.self::esc($confirmation).'</p>'),
+            $text."\n\n".$bank.($confirmation === '' ? '' : "\n\n".$confirmation),'','');
     }
 
     private static function build(
