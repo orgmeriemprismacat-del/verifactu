@@ -19,7 +19,7 @@ final class PaidGiftCardService
     /**
      * @param callable(array): string $render receives only the frozen card fields.
      */
-    public function prepare(\PDO $db, string $notificationUuid, string $buyerEmail, callable $render, bool $allowCreate = true): ?array
+    public function prepare(\PDO $db, string $notificationUuid, string $buyerEmail, callable $render, bool $allowCreate = true, bool $includeBuyerSubjectCode = false): ?array
     {
         if ($db->inTransaction()) {
             throw new \LogicException('Gift card generation requires committed purchase data');
@@ -135,6 +135,8 @@ final class PaidGiftCardService
                 $result['amount'] = DecimalAmount::format($cents);
                 $result['ds_order'] = $order;
                 $result['purchase_date'] = (string) $origin['DATA_MOVIMENT'];
+                // Only the private purchase composer opts in; never expose in custody metadata or recovery API.
+                if ($includeBuyerSubjectCode) $result['buyer_subject_code'] = $card['code'];
             }
             return $result;
         } finally {

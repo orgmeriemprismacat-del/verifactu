@@ -102,15 +102,16 @@ final class GiftPaymentResguard
 
         // Match the entitlement, commercial operation, intent and bank charge.
         // Neither the mail payload nor live WEB is evidence of the purchase.
-        $stmt = $sif->prepare("SELECT e.RULE_SNAPSHOT_JSON, e.FACE_VALUE, e.CURRENCY AS right_currency,
+        $stmt = $sif->prepare("SELECT e.RULE_SNAPSHOT_JSON, e.FACE_VALUE, e.CURRENCY AS right_currency, e.CODE_HASH, e.EXPIRES_AT,
             o.UUID_OPERATION, o.SOURCE_TYPE, o.SOURCE_ID, o.OPERATION_TYPE, o.STATUS AS operation_status,
             o.UUID_FACTURA, o.UUID_PAYMENT, o.NET_AMOUNT, o.CURRENCY AS operation_currency,
-            p.TIPUS_MOVIMENT, p.ESTAT, p.METODE, p.DS_ORDER, p.IMPORT,
+            p.TIPUS_MOVIMENT, p.ESTAT, p.METODE, p.DS_ORDER, p.IMPORT, p.DATA_MOVIMENT, f.NUM_VISIBLE,
             i.SOURCE_TYPE AS intent_source, i.SOURCE_ID AS intent_source_id, i.DS_ORDER AS intent_order,
             i.EXPECTED_AMOUNT, i.CURRENCY AS intent_currency, i.SNAPSHOT_JSON
             FROM commercial_entitlement e
             JOIN commercial_operation o ON o.UUID_OPERATION = e.ORIGIN_UUID_OPERATION
             JOIN payment_transaction p ON p.UUID_PAYMENT = o.UUID_PAYMENT
+            JOIN factura f ON f.UUID_FACTURA = o.UUID_FACTURA
             JOIN redsys_payment_intent i ON i.UUID_INTENT = o.UUID_INTENT
             WHERE e.UUID_ENTITLEMENT = ? AND e.ENTITLEMENT_TYPE = 'GIFT' LIMIT 2");
         if (!$stmt instanceof \PDOStatement || !$stmt->execute([$bp['uuid_entitlement']])) {
@@ -154,7 +155,37 @@ final class GiftPaymentResguard
         $amount = self::confirmedAmount($o['IMPORT'], [
             $o['FACE_VALUE'], $o['NET_AMOUNT'], $o['EXPECTED_AMOUNT'], $gift['IMPORT'] ?? null,
         ]);
-        return self::render($order, $p['gift_id'], $amount);
+        // Only enrich the already verified purchase with frozen contact and
+        // commercial text; the code itself is never passed to the renderer.
+        $code = $gift['CODI'] ?? null;
+        if (!is_string($code) || trim($code) === ''
+            || !hash_equals((string) $o['CODE_HASH'], hash('sha256', trim($code)))) {
+            throw new \RuntimeException('Gift receipt credential provenance mismatch');
+        }
+        $safe = static fn(mixed $value): string => OriginalPaymentMailTemplate::giftResguardField($value, $code);
+        $paidAt = '';
+        $expiry = '';
+        try {
+            $movement = $o['DATA_MOVIMENT'] ?? null;
+            $expectedExpiry = GiftValidityPolicy::expiryFromMovement($movement);
+            $paidAt = (new \DateTimeImmutable(substr($movement, 0, 19),
+                new \DateTimeZone('Europe/Madrid')))->format('d/m/Y H:i:s');
+            if (is_string($o['EXPIRES_AT'] ?? null)
+                && substr($o['EXPIRES_AT'], 0, 19) === $expectedExpiry) {
+                $expiry = (new \DateTimeImmutable($expectedExpiry, new \DateTimeZone('UTC')))
+                    ->setTimezone(new \DateTimeZone('Europe/Madrid'))->format('d/m/Y H:i:s');
+            }
+        } catch (\Prisma\Sif\Exception\SifException $error) {
+            // Missing/invalid historic dates must not invent a date or block
+            // an otherwise proven payment receipt.
+        }
+        $number = (string) ($o['NUM_VISIBLE'] ?? '');
+        if ($number !== (string) ($bp['num_visible'] ?? '')) {
+            $number = ''; // Do not display an uncorroborated fiscal reference.
+        }
+        return self::render($order, $p['gift_id'], $amount,
+            $safe($gift['NOMC'] ?? null), $safe($gift['NOM_CURS'] ?? null),
+            $safe($paidAt), $safe($number), $safe($expiry));
     }
 
     /** Only an in-progress valid callback may be postponed without a claim. */
@@ -187,36 +218,21 @@ final class GiftPaymentResguard
         return DecimalAmount::format($cents);
     }
 
-    /** Strict allowlist: never pass through snapshot titles, names or links. */
-    public static function render(string $order, int $giftId, string $amount): array
-    {
+    /** Receives only explicit presentation fields, never a buyer message or card. */
+    public static function render(
+        string $order, int $giftId, string $amount,
+        string $buyer = '', string $course = '', string $paidAt = '',
+        string $invoice = '', string $expiry = ''
+    ): array {
         self::key($order);
-        if ($giftId <= 0 || preg_match('/^(?:0|[1-9][0-9]{0,9})\.[0-9]{2}$/D', $amount) !== 1
-            || $amount === '0.00') {
-            throw new \RuntimeException('Invalid gift receipt amount or ID');
-        }
-        $subject = 'REGAL · Resguard intern de pagament confirmat';
-        $lines = [
-            'S’ha registrat un cobrament confirmat de REGAL.',
-            'Referència Redsys: ' . $order,
-            'Identificador intern del regal: ' . $giftId,
-            'Import: ' . $amount . ' EUR',
-            'Resguard intern de gestió. No és una targeta regal ni una factura.',
-        ];
-        $html = '<!doctype html><html lang="ca"><body><h2>' . $subject . '</h2>';
-        foreach ($lines as $line) {
-            $html .= '<p>' . htmlspecialchars($line, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . '</p>';
-        }
-        return [
-            'ready' => true,
-            'to' => PaymentResguardCopyPolicy::RECIPIENT,
-            'subject' => $subject,
-            'html' => $html . '</body></html>',
-            'text' => implode("\n", $lines),
-            'attachments' => [],
-            'archive_payment_copy' => false,
-            'dev_qa_banner' => 'ORIGINAL_PAYMENT',
-        ];
+        return ['ready' => true, 'to' => PaymentResguardCopyPolicy::RECIPIENT]
+            + OriginalPaymentMailTemplate::giftResguard(
+                $order, $giftId, $amount, $buyer, $course, $paidAt, $invoice, $expiry
+            ) + [
+                'attachments' => [],
+                'archive_payment_copy' => false,
+                'dev_qa_banner' => 'ORIGINAL_PAYMENT',
+            ];
     }
 
     private static function uuid(string $value): bool
