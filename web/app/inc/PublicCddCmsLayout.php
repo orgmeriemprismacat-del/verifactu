@@ -179,7 +179,7 @@ final class PublicCddCmsLayout
         $allowed = [
             'p','div','span','section','article','main','figure','figcaption',
             'h1','h2','h3','h4','h5','h6','ul','ol','li','a','strong','em','b',
-            'i','br','hr','blockquote','small','sup','sub','img','picture',
+            'i','u','br','hr','blockquote','small','sup','sub','img','picture',
             'table','thead','tbody','tr','td','th','details','summary'
         ];
         foreach (iterator_to_array($node->childNodes) as $child) {
@@ -190,7 +190,15 @@ final class PublicCddCmsLayout
             if (!$child instanceof DOMElement) continue;
             $tag = strtolower($child->tagName);
             if (!in_array($tag, $allowed, true)) {
-                // Do not unwrap script/form/iframe: none of its active descendants survives.
+                // Legacy editors wrapped full paragraphs and anchors in inert
+                // formatting tags. Preserve their safe contents, not attributes.
+                // Active and unknown containers remain excluded.
+                if (in_array($tag, ['font', 'center', 'big', 'tt', 'nobr', 's', 'strike'], true)) {
+                    self::cleanChildren($child);
+                    while ($child->firstChild !== null) {
+                        $node->insertBefore($child->firstChild, $child);
+                    }
+                }
                 $node->removeChild($child);
                 continue;
             }
@@ -220,7 +228,7 @@ final class PublicCddCmsLayout
                 $href = self::safeHref($attrs['href'] ?? '');
                 if ($href !== null) {
                     $child->setAttribute('href', $href);
-                    if (str_starts_with($href, 'https://')) {
+                    if (preg_match('~^https?://~i', $href) === 1) {
                         $child->setAttribute('rel', 'noopener noreferrer');
                         $child->setAttribute('target', '_blank');
                     }
@@ -252,6 +260,16 @@ final class PublicCddCmsLayout
         if ($value === '' || strlen($value) > 1200 || preg_match('/[\x00-\x1F\x7F\\\\]/', $value)) {
             return null;
         }
+        if (preg_match('~^http://~i', $value) === 1) {
+            // Upgrade only historical first-party and institutional links.
+            // Other insecure HTTP URLs remain non-clickable.
+            $legacy = parse_url($value);
+            $host = is_array($legacy) ? strtolower((string) ($legacy['host'] ?? '')) : '';
+            if (preg_match('/(?:^|\\.)(?:gencat\\.cat|prisma\\.cat)$/D', $host) !== 1) {
+                return null;
+            }
+            $value = 'https://' . substr($value, 7);
+        }
         foreach (['https://www.prisma.cat', 'https://prisma.cat',
             'https://web-dev.prisma.cat'] as $origin) {
             if (str_starts_with($value, $origin . '/')) {
@@ -268,8 +286,8 @@ final class PublicCddCmsLayout
         if (str_starts_with($value, 'https://')
             && filter_var($value, FILTER_VALIDATE_URL) !== false) {
             $parts = parse_url($value);
-            if (is_array($parts) && empty($parts['user']) && empty($parts['pass'])
-                && empty($parts['port'])) {
+            if (is_array($parts) && !isset($parts['user']) && !isset($parts['pass'])
+                && !isset($parts['port'])) {
                 return $value;
             }
         }
