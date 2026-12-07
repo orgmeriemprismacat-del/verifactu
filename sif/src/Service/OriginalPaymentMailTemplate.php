@@ -900,8 +900,12 @@ final class OriginalPaymentMailTemplate
         if (!is_file($file) || is_link($file)) {
             throw new \RuntimeException('Original gift payment options unavailable');
         }
+        $giftCode = trim((string) ($snapshot['gift']['CODI'] ?? ''));
+        if (preg_match('/^[A-Za-z0-9]{10}(?:[A-Za-z0-9]{2})?$/D', $giftCode) !== 1) {
+            throw new \RuntimeException('Verified gift transfer concept unavailable');
+        }
         $options = (static function (string $file, bool $giftCardAvailable): string {
-            $giftByArrangement = true;
+            $giftPaymentOptions = true;
             $missatge = '';
             require $file;
             return (string) $missatge;
@@ -910,8 +914,9 @@ final class OriginalPaymentMailTemplate
             '[URL_PAGAMENT]' => self::esc($retryUrl ?? ''),
             '[TYPE]' => 'val regal',
             '[TITOL]' => self::esc($title),
+            '[CODI]' => self::esc($giftCode),
         ]);
-        if (preg_match('/\[(?:URL_PAGAMENT|TYPE|TITOL|CODI)\]/', $options)) {
+        if (preg_match('/\[(?:URL_PAGAMENT|TYPE|TITOL|CODI|CONCEPTE_BANCARI)\]/', $options)) {
             throw new \RuntimeException('Unresolved gift payment options');
         }
         $opening = $retryUrl === null
