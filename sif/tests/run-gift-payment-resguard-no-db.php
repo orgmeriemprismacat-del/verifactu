@@ -48,6 +48,7 @@ foreach (['html','text'] as $field) {
     check(!str_contains($m[$field], $secret) && !str_contains($m[$field], '/targetes-regal/'), 'No redeemable capability');
 }
 check($m['attachments'] === [] && $m['archive_payment_copy'] === false, 'Enriched receipt has no attachment or BCC');
+check(!str_contains(implode(' ', [$m['html'], $m['text']]), 'Resguard intern de gestió') && !str_contains(implode(' ', [$m['html'], $m['text']]), 'credencials de bescanvi'), 'No technical explanations in OK receipt');
 rejects(fn() => Receipt::render('https://x', 42, '99.00'));
 rejects(fn() => Receipt::render('1234REGAL001', 42, '99.00 token'));
 rejects(fn() => Receipt::render('1234REGAL001', 42, '0.00'));
