@@ -14,7 +14,28 @@ $missatge = <<<'HTML'
   </tr>
 HTML;
 
-if (!empty($cardOnly)) {
+if (!empty($giftByArrangement)) {
+    // REGAL uses the same visual block, but its bank transfer writer is
+    // not yet enabled. No copied course concept, IBAN or gift credential.
+    if (isset($giftCardAvailable) && $giftCardAvailable === false) {
+        $missatge = preg_replace(
+            "~<p style='margin:0 0 16px;font-size:14px;line-height:1.6'>.*?</p>\\s*<a href='\\[URL_PAGAMENT\\]'[^>]*>Pagar amb targeta</a>\\s*<!-- PAYMENT_URL_TEXT_FALLBACK -->\\s*<p[^>]*>.*?</p>~s",
+            "<p style='margin:0;font-size:14px;line-height:1.6'>Posa’t en contacte amb nosaltres perquè puguem revisar l’estat del pagament abans que ho tornis a intentar.</p>",
+            $missatge, 1
+        );
+        if (!is_string($missatge) || str_contains($missatge, '[URL_PAGAMENT]')) {
+            throw new RuntimeException('Unavailable gift card action was not removed');
+        }
+    }
+    $missatge .= "\n" . <<<'HTML'
+  <tr>
+    <td align='center' style='padding:22px;border-top:1px solid #e0e6ec;text-align:center'>
+      <p style='margin:0 0 10px;font-size:16px;font-weight:bold;color:#24394b'>Opció 2. Transferència o ingrés bancari</p>
+      <p style='margin:0;font-size:14px;line-height:1.6'>Si no has pogut fer el pagament amb targeta, posa’t en contacte amb nosaltres per fer-lo per transferència bancària.</p>
+    </td>
+  </tr>
+HTML;
+} elseif (!empty($cardOnly)) {
     $missatge = str_replace('Opció 1. Pagament amb targeta', 'Pagament amb targeta', $missatge);
 } else {
     $missatge .= "\n" . <<<'HTML'
