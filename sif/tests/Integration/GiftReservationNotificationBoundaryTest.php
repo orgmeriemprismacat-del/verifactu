@@ -96,6 +96,8 @@ final class GiftReservationNotificationBoundaryTest
         }
         Assert::stringContainsString('SELECT NOMC, MAILC, NOM_CURS, IMPORT, DATA, DESTI', $writer);
         Assert::stringContainsString('$missatgeCurtGestio', $writer);
+        Assert::stringContainsString('$noticeSubject = \'Curs regal: \'', $writer);
+        Assert::stringContainsString('(string) $noticeGiftCode', $writer);
         Assert::stringContainsString('$missatgeCurtWebmaster = $noticeCommon . $noticeStatus', $writer);
         Assert::stringContainsString('webmaster_required', $writer);
         Assert::stringContainsString('gestio_short_required', $writer);
