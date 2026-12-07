@@ -13,7 +13,7 @@ $paid=(new DateTimeImmutable('now',new DateTimeZone('Europe/Madrid')))->modify('
 $expires=Validity::expiryFromMovement($paid);
 $buy=static fn(bool $invoice,bool $resend=false)=>Template::gift(
     'Comprador <prova> & família','Curs d’educació <script>alert(1)</script>',
-    '120.00','1234ABC',$paid,$expires,$invoice,$resend
+    '120.00','1234ABC',$paid,$expires,$invoice,$resend,'ABCDEFGH23'
 );
 $normal=$buy(true);
 $separate=$buy(false);
@@ -29,7 +29,10 @@ foreach ([$normal,$separate,$resend] as $mail) {
     checkGiftMail(!str_contains($mail['subject'],'1234ABC'),'subject without identifiers');
 }
 checkGiftMail(str_contains($normal['text'],'També t’adjuntem la factura.'),'fiscal PDF only when attached');
-checkGiftMail(str_contains($separate['text'],'canal fiscal autoritzat')&&!str_contains($separate['text'],'t’adjuntem la factura'),'different fiscal recipient wording');
+checkGiftMail(!str_contains($separate['text'],'canal fiscal autoritzat')&&!str_contains($separate['text'],'t’adjuntem la factura'),'omit fiscal wording when not attached');
+checkGiftMail($normal['subject']==='Confirmació de pagament del val regal ABCDEFGH23' && $separate['subject']===$normal['subject'],'original buyer subject');
+checkGiftMail($resend['subject']==='Reenviament de la targeta regal','resend subject unchanged');
+checkGiftMail(!str_contains($normal['html'],'ABCDEFGH23') && !str_contains($normal['text'],'ABCDEFGH23'),'code stays outside buyer body');
 checkGiftMail(!str_contains($resend['text'],'factura')&&str_contains($resend['text'],'vigència originals no han canviat'),'resend commercial only');
 $failed=false;
 try { Template::gift('Prova','Curs','120.00','1234ABC',$paid,'2099-01-01 00:00:00',false); } catch(Throwable) {$failed=true;}
