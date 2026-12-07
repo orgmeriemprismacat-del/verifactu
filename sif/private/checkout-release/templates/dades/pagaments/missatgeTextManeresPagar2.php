@@ -14,9 +14,8 @@ $missatge = <<<'HTML'
   </tr>
 HTML;
 
-if (!empty($giftByArrangement)) {
-    // REGAL uses the same visual block, but its bank transfer writer is
-    // not yet enabled. No copied course concept, IBAN or gift credential.
+if (!empty($giftPaymentOptions)) {
+    // REGAL uses its original transfer concept, not the course/pack NIF format.
     if (isset($giftCardAvailable) && $giftCardAvailable === false) {
         $missatge = preg_replace(
             "~<p style='margin:0 0 16px;font-size:14px;line-height:1.6'>.*?</p>\\s*<a href='\\[URL_PAGAMENT\\]'[^>]*>Pagar amb targeta</a>\\s*<!-- PAYMENT_URL_TEXT_FALLBACK -->\\s*<p[^>]*>.*?</p>~s",
@@ -27,22 +26,16 @@ if (!empty($giftByArrangement)) {
             throw new RuntimeException('Unavailable gift card action was not removed');
         }
     }
-    $missatge .= "\n" . <<<'HTML'
-  <tr>
-    <td align='center' style='padding:22px;border-top:1px solid #e0e6ec;text-align:center'>
-      <p style='margin:0 0 10px;font-size:16px;font-weight:bold;color:#24394b'>Opció 2. Transferència o ingrés bancari</p>
-      <p style='margin:0;font-size:14px;line-height:1.6'>Si no has pogut fer el pagament amb targeta, posa’t en contacte amb nosaltres per fer-lo per transferència bancària.</p>
-    </td>
-  </tr>
-HTML;
-} elseif (!empty($cardOnly)) {
+}
+
+if (!empty($cardOnly)) {
     $missatge = str_replace('Opció 1. Pagament amb targeta', 'Pagament amb targeta', $missatge);
 } else {
     $missatge .= "\n" . <<<'HTML'
   <tr>
     <td align='center' style='padding:22px;border-top:1px solid #e0e6ec;text-align:center'>
       <p style='margin:0 0 10px;font-size:16px;font-weight:bold;color:#24394b'>Opció 2. Transferència o ingrés bancari</p>
-      <p style='margin:0 0 16px;font-size:14px;line-height:1.6'>Indica clarament el concepte <strong>«[CODI]+ el número del teu NIF/NIE/Passaport»</strong> i fes el pagament en qualsevol dels comptes següents:</p>
+      <p style='margin:0 0 16px;font-size:14px;line-height:1.6'>Indica clarament el concepte <strong>«[CONCEPTE_BANCARI]»</strong> i fes el pagament en qualsevol dels comptes següents:</p>
       <table role='presentation' cellpadding='0' cellspacing='0' border='0' width='100%' style='background:#eff6fb;border-radius:6px'>
         <tr><td align='center' style='padding:14px 16px;border-bottom:1px solid #d0e4ef;line-height:1.6;text-align:center'>
           <strong>CaixaBank (La Caixa)</strong><br>
@@ -59,6 +52,9 @@ HTML;
     </td>
   </tr>
 HTML;
+    $missatge = str_replace('[CONCEPTE_BANCARI]',
+        !empty($giftPaymentOptions) ? '[CODI]' : '[CODI]+ el número del teu NIF/NIE/Passaport',
+        $missatge);
 }
 $missatge .= "\n" . <<<'HTML'
 </table>
