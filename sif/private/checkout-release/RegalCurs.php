@@ -678,7 +678,7 @@ class RegalCurs{
       $mostrar.="<div class='d-flex flex-column align-items-center justify-content-center'>";
 
       //Nom i cognoms
-      $mostrar.="<div class='d-flex flex-column flex-md-row align-items-center justify-content-center w-100'>";
+      $mostrar.="<div class='d-flex flex-column flex-md-row align-items-start justify-content-center w-100'>";
       $mostrar.="<div class='col-12 col-md-6 pl-0 pr-0 pr-md-2'><div class='form-group field-wrap position-relative'>";
       $mostrar .= PrismaFormFields::control('nom', 'Nom', 'text', true, 'nom_cognom_erroni', ['autofocus' => true], true);
       $mostrar.="<span id='nom_cognom_erroni' class='d-flex justify-content-center align-items-center px-2 position-absolute text-center text-white'></span>";
@@ -689,7 +689,7 @@ class RegalCurs{
       $mostrar.="</div></div></div>";
 
       //select, dni, telefon
-      $mostrar .= "<div class='d-flex flex-column flex-md-row align-items-center justify-content-center w-100'>";
+      $mostrar .= "<div class='d-flex flex-column flex-md-row align-items-start justify-content-center w-100'>";
          $mostrar .= "<div class='col-12 col-md-3 pl-0 pr-0 pr-md-2'>";
             $mostrar .= "<div class='form-group field-wrap position-relative'>";
                $mostrar .= "<div id='doc' class='select d-flex flex-column justify-content-center w-100 position-relative m-0'>";
@@ -715,7 +715,7 @@ class RegalCurs{
   <div class='form-group field-wrap position-relative prisma-issuer-field'>
     <label class='active' for='pais_emissor_document'><span class='fons'></span><span class='camp'>País emissor</span><span class='req'>*</span></label>
     <input type='text' class='form-control' id='pais_emissor_document' name='pais_emissor_document' data-uc087-issuer-countries='".$documentIssuerCountries."' value='ES' maxlength='2' title='Codi de dues lletres del país emissor del document' required aria-required='true' aria-describedby='pais_emissor_erroni' readonly>
-    <small id='pais_emissor_erroni' class='prisma-issuer-error' role='status' aria-live='polite'></small>
+    <small id='pais_emissor_erroni' class='prisma-issuer-error h-auto text-break' role='status' aria-live='polite'></small>
   </div>
 </div>";
          $mostrar .= "<div class='col-12 col-md-4 pl-0 pr-0 pr-md-2'>";
@@ -727,7 +727,7 @@ class RegalCurs{
       $mostrar .= "</div>";
 
       //correus
-      $mostrar .= "<div class='d-flex flex-column flex-md-row align-items-center justify-content-center w-100'>";
+      $mostrar .= "<div class='d-flex flex-column flex-md-row align-items-start justify-content-center w-100'>";
          $mostrar .= "<div class='col-12 col-md-6 pl-0 pr-0 pr-md-2'>";
             $mostrar .= "<div class='form-group field-wrap position-relative'>";
                $mostrar .= PrismaFormFields::control('email', 'Correu electrònic', 'email', true, 'correu_erroni', [], true);
@@ -744,7 +744,7 @@ class RegalCurs{
       $mostrar .= $this->__modalCorreuValid();
 
       //adreça
-      $mostrar .= "<div class='d-flex flex-column flex-md-row align-items-center justify-content-center w-100'>";
+      $mostrar .= "<div class='d-flex flex-column flex-md-row align-items-start justify-content-center w-100'>";
          $mostrar .= "<div class='col-12 pl-0 pr-0 pr-md-2'>";
             $mostrar .= "<div class='form-group field-wrap position-relative'>";
                $mostrar .= PrismaFormFields::control('adreca', 'Adreça (carrer, número...)', 'text', true, 'adreca_erroni', ['maxlength' => 150], true);
@@ -756,7 +756,7 @@ class RegalCurs{
       require_once PrismaWebLayout::path('inc/PostalAddressValidation.php');
       $mostrar .= PostalAddressValidation::countrySelect();
       //cp, poblacio
-      $mostrar .= "<div class='d-flex flex-column flex-md-row align-items-center justify-content-center w-100'>";
+      $mostrar .= "<div class='d-flex flex-column flex-md-row align-items-start justify-content-center w-100'>";
          $mostrar .= "<div class='col-12 col-md-3 pl-0 pr-0 pr-md-2'>";
             $mostrar .= "<div class='cnt-cp form-group field-wrap position-relative' id='cp_box'>";
                $mostrar .= PrismaFormFields::control('cp', 'Codi postal', 'text', true, 'cp_erroni', ['maxlength' => 50, 'autocomplete' => 'off'], true);
@@ -1153,7 +1153,7 @@ class RegalCurs{
       // Reconstruct the short notice from the saved order, not the current POST.
       $noticeId = (int) $idInserit;
       $stmtNotice = $connexio->prepare(
-         "SELECT NOMC, MAILC, NOM_CURS, IMPORT, DATA, DESTI, DEDICATORIA, ORIGEN, ESTIL, OBSERVACIONS
+         "SELECT NOMC, MAILC, NOM_CURS, IMPORT, DATA, DESTI, DEDICATORIA, ORIGEN, ESTIL, OBSERVACIONS, CODI
           FROM regal WHERE ID=?"
       );
       $stmtNotice->bind_param("i", $noticeId);
@@ -1165,7 +1165,7 @@ class RegalCurs{
       }
       $stmtNotice->bind_result(
          $noticeName, $noticeEmail, $noticeCourse, $noticeAmount, $noticeDate,
-         $noticeDestination, $noticeDedication, $noticeOrigin, $noticeStyle, $noticeComments
+         $noticeDestination, $noticeDedication, $noticeOrigin, $noticeStyle, $noticeComments, $noticeGiftCode
       );
       $noticeFound = $stmtNotice->fetch();
       $connexio->closeStmt();
@@ -1175,7 +1175,9 @@ class RegalCurs{
       $noticeEscape = static function($value): string {
          return htmlspecialchars((string) $value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
       };
-      $noticeSubject = 'Curs regal: REGAL-' . $noticeId;
+      // Restore the original internal short-notice subject (owner decision 2026-12-07).
+      $noticeSubject = 'Curs regal: ' . trim(str_replace(["\r", "\n"], ' ', (string) $noticeGiftCode));
+      $previousNoticeSubject = 'Curs regal: REGAL-' . $noticeId;
       $noticeCommon = '<p><strong>Referència:</strong> REGAL-' . $noticeId . '</p>'
          . '<p><strong>Curs:</strong> ' . $noticeEscape($noticeCourse) . '</p>'
          . '<p><strong>Preu:</strong> ' . number_format((float) $noticeAmount, 2, ',', '.') . ' euros</p>'
@@ -1279,6 +1281,8 @@ class RegalCurs{
                'GIFT_RESERVATION_INTERNAL_CONFIRMATION' => hash('sha256', $subject . "\0" . $missatgeGestio),
                'GIFT_RESERVATION_INTERNAL_GESTIO_SHORT' => hash('sha256', $noticeSubject . "\0" . $missatgeCurtGestio),
                'GIFT_RESERVATION_WEBMASTER_CONFIRMATION' => hash('sha256', $noticeSubject . "\0" . $missatgeCurtWebmaster),
+               'GIFT_RESERVATION_INTERNAL_GESTIO_SHORT_PREVIOUS_SUBJECT' => hash('sha256', $previousNoticeSubject . "\0" . $missatgeCurtGestio),
+               'GIFT_RESERVATION_WEBMASTER_CONFIRMATION_PREVIOUS_SUBJECT' => hash('sha256', $previousNoticeSubject . "\0" . $missatgeCurtWebmaster),
             ]
          );
          foreach ((array) ($reservationBundle['notifications'] ?? []) as $notification) {
@@ -1294,6 +1298,17 @@ class RegalCurs{
          if (!is_bool($reservationBundle['webmaster_required'] ?? null)
              || !is_bool($reservationBundle['gestio_short_required'] ?? null)) {
             throw new RuntimeException('GIFT_RESERVATION_NOTIFICATION_VERSION_MISMATCH');
+         }
+         // The SIF selects the exact immutable render for each previously queued short notice.
+         $governedShortSubjects = [];
+         if ($reservationBundle['gestio_short_required']) {
+            foreach (['GIFT_RESERVATION_INTERNAL_GESTIO_SHORT', 'GIFT_RESERVATION_WEBMASTER_CONFIRMATION'] as $shortMessageCode) {
+               $previousSubject = $reservationBundle['previous_short_subjects'][$shortMessageCode] ?? null;
+               if (!is_bool($previousSubject)) {
+                  throw new RuntimeException('GIFT_RESERVATION_NOTIFICATION_VERSION_MISMATCH');
+               }
+               $governedShortSubjects[$shortMessageCode] = $previousSubject ? $previousNoticeSubject : $noticeSubject;
+            }
          }
          $requiredMessageCodes = [
             'GIFT_RESERVATION_BUYER_CONFIRMATION',
@@ -1411,9 +1426,9 @@ class RegalCurs{
 
          // Recover both original short notices as distinct governed messages.
          foreach ([
-            ['GIFT_RESERVATION_INTERNAL_GESTIO_SHORT', 'gestio@prisma.cat', 'PrisMa Gestio', $noticeSubject, $missatgeCurtGestio],
+            ['GIFT_RESERVATION_INTERNAL_GESTIO_SHORT', 'gestio@prisma.cat', 'PrisMa Gestio', $governedShortSubjects['GIFT_RESERVATION_INTERNAL_GESTIO_SHORT'] ?? $noticeSubject, $missatgeCurtGestio],
             ['GIFT_RESERVATION_WEBMASTER_CONFIRMATION', 'webmaster@formacio.prisma.cat', 'PrisMa Webmaster',
-               $reservationBundle['gestio_short_required'] ? $noticeSubject : $subjectInternal,
+               $reservationBundle['gestio_short_required'] ? $governedShortSubjects['GIFT_RESERVATION_WEBMASTER_CONFIRMATION'] : $subjectInternal,
                $reservationBundle['gestio_short_required'] ? $missatgeCurtWebmaster : $legacyWebmaster],
          ] as [$shortCode, $shortRecipient, $shortName, $shortSubject, $shortBody]) {
             if (!isset($giftReservationNotifications[$shortCode])) {

@@ -1153,7 +1153,7 @@ class RegalCurs{
       // Reconstruct the short notice from the saved order, not the current POST.
       $noticeId = (int) $idInserit;
       $stmtNotice = $connexio->prepare(
-         "SELECT NOMC, MAILC, NOM_CURS, IMPORT, DATA, DESTI, DEDICATORIA, ORIGEN, ESTIL, OBSERVACIONS
+         "SELECT NOMC, MAILC, NOM_CURS, IMPORT, DATA, DESTI, DEDICATORIA, ORIGEN, ESTIL, OBSERVACIONS, CODI
           FROM regal WHERE ID=?"
       );
       $stmtNotice->bind_param("i", $noticeId);
@@ -1165,7 +1165,7 @@ class RegalCurs{
       }
       $stmtNotice->bind_result(
          $noticeName, $noticeEmail, $noticeCourse, $noticeAmount, $noticeDate,
-         $noticeDestination, $noticeDedication, $noticeOrigin, $noticeStyle, $noticeComments
+         $noticeDestination, $noticeDedication, $noticeOrigin, $noticeStyle, $noticeComments, $noticeGiftCode
       );
       $noticeFound = $stmtNotice->fetch();
       $connexio->closeStmt();
@@ -1175,7 +1175,9 @@ class RegalCurs{
       $noticeEscape = static function($value): string {
          return htmlspecialchars((string) $value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
       };
-      $noticeSubject = 'Curs regal: REGAL-' . $noticeId;
+      // Restore the original internal short-notice subject (owner decision 2026-12-07).
+      $noticeSubject = 'Curs regal: ' . trim(str_replace(["\r", "\n"], ' ', (string) $noticeGiftCode));
+      $previousNoticeSubject = 'Curs regal: REGAL-' . $noticeId;
       $noticeCommon = '<p><strong>Referència:</strong> REGAL-' . $noticeId . '</p>'
          . '<p><strong>Curs:</strong> ' . $noticeEscape($noticeCourse) . '</p>'
          . '<p><strong>Preu:</strong> ' . number_format((float) $noticeAmount, 2, ',', '.') . ' euros</p>'
@@ -1279,6 +1281,8 @@ class RegalCurs{
                'GIFT_RESERVATION_INTERNAL_CONFIRMATION' => hash('sha256', $subject . "\0" . $missatgeGestio),
                'GIFT_RESERVATION_INTERNAL_GESTIO_SHORT' => hash('sha256', $noticeSubject . "\0" . $missatgeCurtGestio),
                'GIFT_RESERVATION_WEBMASTER_CONFIRMATION' => hash('sha256', $noticeSubject . "\0" . $missatgeCurtWebmaster),
+               'GIFT_RESERVATION_INTERNAL_GESTIO_SHORT_PREVIOUS_SUBJECT' => hash('sha256', $previousNoticeSubject . "\0" . $missatgeCurtGestio),
+               'GIFT_RESERVATION_WEBMASTER_CONFIRMATION_PREVIOUS_SUBJECT' => hash('sha256', $previousNoticeSubject . "\0" . $missatgeCurtWebmaster),
             ]
          );
          foreach ((array) ($reservationBundle['notifications'] ?? []) as $notification) {
@@ -1294,6 +1298,17 @@ class RegalCurs{
          if (!is_bool($reservationBundle['webmaster_required'] ?? null)
              || !is_bool($reservationBundle['gestio_short_required'] ?? null)) {
             throw new RuntimeException('GIFT_RESERVATION_NOTIFICATION_VERSION_MISMATCH');
+         }
+         // The SIF selects the exact immutable render for each previously queued short notice.
+         $governedShortSubjects = [];
+         if ($reservationBundle['gestio_short_required']) {
+            foreach (['GIFT_RESERVATION_INTERNAL_GESTIO_SHORT', 'GIFT_RESERVATION_WEBMASTER_CONFIRMATION'] as $shortMessageCode) {
+               $previousSubject = $reservationBundle['previous_short_subjects'][$shortMessageCode] ?? null;
+               if (!is_bool($previousSubject)) {
+                  throw new RuntimeException('GIFT_RESERVATION_NOTIFICATION_VERSION_MISMATCH');
+               }
+               $governedShortSubjects[$shortMessageCode] = $previousSubject ? $previousNoticeSubject : $noticeSubject;
+            }
          }
          $requiredMessageCodes = [
             'GIFT_RESERVATION_BUYER_CONFIRMATION',
@@ -1411,9 +1426,9 @@ class RegalCurs{
 
          // Recover both original short notices as distinct governed messages.
          foreach ([
-            ['GIFT_RESERVATION_INTERNAL_GESTIO_SHORT', 'gestio@prisma.cat', 'PrisMa Gestio', $noticeSubject, $missatgeCurtGestio],
+            ['GIFT_RESERVATION_INTERNAL_GESTIO_SHORT', 'gestio@prisma.cat', 'PrisMa Gestio', $governedShortSubjects['GIFT_RESERVATION_INTERNAL_GESTIO_SHORT'] ?? $noticeSubject, $missatgeCurtGestio],
             ['GIFT_RESERVATION_WEBMASTER_CONFIRMATION', 'webmaster@formacio.prisma.cat', 'PrisMa Webmaster',
-               $reservationBundle['gestio_short_required'] ? $noticeSubject : $subjectInternal,
+               $reservationBundle['gestio_short_required'] ? $governedShortSubjects['GIFT_RESERVATION_WEBMASTER_CONFIRMATION'] : $subjectInternal,
                $reservationBundle['gestio_short_required'] ? $missatgeCurtWebmaster : $legacyWebmaster],
          ] as [$shortCode, $shortRecipient, $shortName, $shortSubject, $shortBody]) {
             if (!isset($giftReservationNotifications[$shortCode])) {
