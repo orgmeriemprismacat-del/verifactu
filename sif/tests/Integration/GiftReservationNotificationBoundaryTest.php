@@ -96,6 +96,13 @@ final class GiftReservationNotificationBoundaryTest
         }
         Assert::stringContainsString('SELECT NOMC, MAILC, NOM_CURS, IMPORT, DATA, DESTI', $writer);
         Assert::stringContainsString('$missatgeCurtGestio', $writer);
+        Assert::stringContainsString('$noticeSubject = \'Curs regal: \'', $writer);
+        Assert::stringContainsString('(string) $noticeGiftCode', $writer);
+        Assert::stringContainsString('GIFT_RESERVATION_INTERNAL_GESTIO_SHORT_PREVIOUS_SUBJECT', $writer);
+        Assert::stringContainsString('GIFT_RESERVATION_WEBMASTER_CONFIRMATION_PREVIOUS_SUBJECT', $writer);
+        Assert::stringContainsString('previous_short_subjects', $writer);
+        Assert::stringContainsString('$previousSubject ? $previousNoticeSubject : $noticeSubject', $writer);
+        Assert::stringContainsString('hash_equals($storedFingerprint, $previousFingerprint)', $service);
         Assert::stringContainsString('$missatgeCurtWebmaster = $noticeCommon . $noticeStatus', $writer);
         Assert::stringContainsString('webmaster_required', $writer);
         Assert::stringContainsString('gestio_short_required', $writer);

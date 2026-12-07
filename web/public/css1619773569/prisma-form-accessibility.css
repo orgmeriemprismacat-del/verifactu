@@ -74,3 +74,45 @@
         max-height: 12rem;
     }
 }
+/* Mobile controls: keep the desktop contract and enlarge tap targets. */
+@media (max-width: 767.98px) {
+    .prisma-container .form-group > .select,
+    .prisma-container .form-group > select.form-control,
+    .prisma-container select#pais_domicili.form-control {
+        min-height: 44px;
+        height: auto;
+    }
+    .prisma-container .form-group > .select > ul.select-list > li {
+        min-height: 44px;
+        box-sizing: border-box;
+    }
+}
+
+/* REGAL UC087: avoid four cramped document fields at tablet widths.
+ * Explicit row scope keeps CURS and other form rows unchanged. */
+.prisma-container .prisma-gift-document-row {
+    width: 100%;
+    align-items: flex-start !important;
+}
+.prisma-container .prisma-gift-document-row > div {
+    min-width: 0;
+}
+.prisma-container .prisma-gift-document-row #doc .element-selected,
+.prisma-container .prisma-gift-document-row #doc .select-list a {
+    white-space: normal;
+    overflow-wrap: anywhere;
+}
+.prisma-container .prisma-gift-document-row #doc .select-list a {
+    display: block;
+    text-indent: 0;
+    line-height: 1.35;
+}
+@media (min-width: 768px) and (max-width: 991.98px) {
+    .prisma-container .prisma-gift-document-row {
+        flex-wrap: wrap;
+    }
+    .prisma-container .prisma-gift-document-row > div {
+        flex: 0 0 50%;
+        max-width: 50%;
+    }
+}
