@@ -1,0 +1,23 @@
+{
+	"@context": "https://schema.org",
+	"@type": "Course",
+	"url": "https://www.prisma.cat/regal/enfangat-taller-aula",
+	"thumbnailUrl": "https://www.prisma.cat/img/cursos/enfangat-taller-aula.jpg",
+	"name": "Enfanga't. El Taller a l'Aula",
+	"description": "Un tros de fang fresc és un regal per als sentits. En aquest curs es pretén facilitar als educadors eines per dur a terme l'educació plàstica a través del fang. El fang permet explorar i propiciar les possibilitats expressives i comunicatives dels infants, fer progressar el seu desenvolupament emocional i autoestima, estimular els sentits, expressar les formes en pla i en volum, treballar la proporció, aprendre diferents tècniques i estratègies per treballar el llenguatge visual, i enfortir el desenvolupament muscular i la motricitat fina.",
+	"courseCode": "FANG",
+	"video":  {
+		"@type": "VideoObject",
+		"name": "Presentació del curs Enfanga't. El Taller a l'Aula a càrrec de Marina Borda",
+		"description": "Un tros de fang fresc és un regal per als sentits. Als nens els encanta tocar el fang i experimentar les sensacions que provoca aquest material humit, modelable i suau. Fer veure als nens que, encara que hi ha centenars de materials per modelar, ho poden fer amb una cosa tan senzilla com la terra, és fomentar la unió del nen amb la natura, cosa que hauria de ser primordial en aquest món d'avui en què la tecnologia ens està apartant del treball manual i del contacte directe amb el nostre entorn.",
+		"thumbnailUrl": "https://www.prisma.cat/img/covers/enfangat-taller-aula.jpg",
+		"embedUrl": "https://www.youtube.com/embed/GpIXMHgYwyY",
+		"uploadDate": "2019-09-16T08:00:00+08:00"
+	},
+	"provider": {
+		"@type": "Organization",
+		"name": "PrisMa. Associació per al Desenvolupament Infantil i Familiar",
+		"sameAs": "https://www.prisma.cat/",
+		"logo": "https://www.prisma.cat/img/logo_prisma_light.png"
+	}
+}

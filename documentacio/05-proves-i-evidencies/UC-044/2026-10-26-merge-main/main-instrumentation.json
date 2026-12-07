@@ -1,0 +1,18 @@
+{
+  "sif/tests/run-tests.php": {
+    "main_before_sha256": "4650b27d78260714030b2362c56958d1fa5ae29fcbac2fa2251e7831b4c710d7",
+    "instrumented_sha256": "afbd4089f31e9c99cbf455947c33796b04bab7e42d57a003667a31b15dde18ba"
+  },
+  "sif/tests/run-test-file.php": {
+    "main_before_sha256": null,
+    "instrumented_sha256": "c75d120680beb121dd47e3b97849a05c93b4251eae71e8e1d30cf7565deebaa6"
+  },
+  "sif/tests/Unit/TestRunnerFailureIsolationTest.php": {
+    "main_before_sha256": null,
+    "instrumented_sha256": "32fd991db7273823bb04a78ba2640831ae4fa6340f39045f39063e1e31a3ace3"
+  },
+  "sif/tests/Unit/Uc112VerifiedSharedIntentRetirementTest.php": {
+    "main_before_sha256": "393d2ec3c75f22443715b10277c085dabcf924188f680d537b11186b0c00dc72",
+    "instrumented_sha256": "241bd34ac199f8e047f97c8abe9187310dc6f7f38cb4d42e500ad81092cbfc15"
+  }
+}

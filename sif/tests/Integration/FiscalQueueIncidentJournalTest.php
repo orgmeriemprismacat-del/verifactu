@@ -185,7 +185,7 @@ final class FiscalQueueIncidentJournalTest
                     throw new AeatDeliveryUncertainException('Synthetic uncertain delivery');
                 }
                 if ($this->fail) {
-                    throw new \RuntimeException('Synthetic AEAT outage');
+                    throw new \Prisma\Sif\Exception\AeatNotSentException('Synthetic AEAT outage');
                 }
                 return ['status' => 'ACCEPTED', 'response' => []];
             }

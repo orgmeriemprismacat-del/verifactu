@@ -64,13 +64,14 @@ final class SifDeclarationRepository
         $hash = $this->idempotency->calculateHash($payload);
 
         try {
-            $db->prepare(
+            $insert = $db->prepare(
                 'INSERT INTO sif_declaration (
                     UUID_DECLARATION, UUID_VERSION, DECLARATION_VERSION, DOCUMENT_HASH,
                     STORAGE_KEY, APPROVED_BY, APPROVED_AT, STATUS,
                     IDEMPOTENCY_KEY, IDEMPOTENCY_PAYLOAD_HASH
                  ) VALUES (?, ?, ?, ?, ?, ?, ?, \'APPROVED\', ?, ?)'
-            )->execute([
+            );
+            if ($insert === false || $insert->execute([
                 $uuid,
                 $uuidVersion,
                 $declarationVersion,
@@ -80,7 +81,9 @@ final class SifDeclarationRepository
                 $approvedAt,
                 $idempotencyKey,
                 $hash,
-            ]);
+            ]) !== true || $insert->rowCount() !== 1) {
+                throw SifException::unavailable('SIF declaration INSERT was not confirmed');
+            }
         } catch (\PDOException $exception) {
             if ((string) $exception->getCode() === '23000') {
                 $existing = $this->findByIdempotencyKey($db, $idempotencyKey, true);
@@ -93,10 +96,30 @@ final class SifDeclarationRepository
             throw $exception;
         }
 
-        return [
-            'reused' => false,
-            'declaration' => $this->findByUuid($db, $uuid) ?? throw new \RuntimeException('Created declaration not found'),
-        ];
+        $created = $this->findByUuid($db, $uuid);
+        if ($created === null) {
+            throw SifException::unavailable('SIF declaration readback missing');
+        }
+        foreach ([
+            'UUID_DECLARATION' => $uuid,
+            'UUID_VERSION' => $uuidVersion,
+            'DECLARATION_VERSION' => $declarationVersion,
+            'DOCUMENT_HASH' => $documentHash,
+            'STORAGE_KEY' => $storageKey,
+            'APPROVED_BY' => $approvedBy,
+            'STATUS' => 'APPROVED',
+            'IDEMPOTENCY_KEY' => $idempotencyKey,
+            'IDEMPOTENCY_PAYLOAD_HASH' => $hash,
+        ] as $field => $expected) {
+            if (($created[$field] ?? null) !== $expected) {
+                throw SifException::unavailable('SIF declaration readback mismatch: ' . $field);
+            }
+        }
+        if (!is_string($created['APPROVED_AT'] ?? null)
+            || trim($created['APPROVED_AT']) === '') {
+            throw SifException::unavailable('SIF declaration authoritative approval time missing');
+        }
+        return ['reused' => false, 'declaration' => $created];
     }
 
     public function assertReplay(array $existing, array $input): void
@@ -125,8 +148,13 @@ final class SifDeclarationRepository
             $sql .= ' FOR UPDATE';
         }
         $stmt = $db->prepare($sql);
-        $stmt->execute([$uuidVersion]);
+        if ($stmt === false || $stmt->execute([$uuidVersion]) !== true) {
+            throw SifException::unavailable('SIF approved declaration lookup failed');
+        }
         $row = $stmt->fetch(\PDO::FETCH_ASSOC);
+        if ($row === false && !in_array((string) $stmt->errorCode(), ['00000', '02000'], true)) {
+            throw SifException::unavailable('SIF approved declaration fetch failed');
+        }
 
         return is_array($row) ? $row : null;
     }
@@ -134,8 +162,13 @@ final class SifDeclarationRepository
     public function findByUuid(\PDO $db, string $uuid): ?array
     {
         $stmt = $db->prepare('SELECT * FROM sif_declaration WHERE UUID_DECLARATION = ? LIMIT 1');
-        $stmt->execute([$uuid]);
+        if ($stmt === false || $stmt->execute([$uuid]) !== true) {
+            throw SifException::unavailable('SIF declaration UUID lookup failed');
+        }
         $row = $stmt->fetch(\PDO::FETCH_ASSOC);
+        if ($row === false && !in_array((string) $stmt->errorCode(), ['00000', '02000'], true)) {
+            throw SifException::unavailable('SIF declaration UUID fetch failed');
+        }
 
         return is_array($row) ? $row : null;
     }
@@ -147,8 +180,13 @@ final class SifDeclarationRepository
             $sql .= ' FOR UPDATE';
         }
         $stmt = $db->prepare($sql);
-        $stmt->execute([$key]);
+        if ($stmt === false || $stmt->execute([$key]) !== true) {
+            throw SifException::unavailable('SIF declaration idempotency lookup failed');
+        }
         $row = $stmt->fetch(\PDO::FETCH_ASSOC);
+        if ($row === false && !in_array((string) $stmt->errorCode(), ['00000', '02000'], true)) {
+            throw SifException::unavailable('SIF declaration idempotency fetch failed');
+        }
 
         return is_array($row) ? $row : null;
     }

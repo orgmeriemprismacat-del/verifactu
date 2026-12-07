@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 // Smoke de la frontera fiscal sense connexio MySQL ni enviament AEAT.
 // NO acredita la classificacio juridica R1-R4 ni el desplegament.
-require dirname(__DIR__) . '/src/autoload.php';
+require __DIR__ . '/bootstrap.php';
 
 use Prisma\Sif\Exception\SifException;
 use Prisma\Sif\Service\FiscalRectificationTypeCompatibility;
@@ -32,31 +32,12 @@ $expectFailure = static function (
     throw new RuntimeException('FAIL: ' . $label . ' was accepted');
 };
 
-$fixture = [
+// Shared complete synthetic fiscal snapshot: postal and exemption fields
+// are mandatory even in this pure boundary smoke.
+$fixture = \Prisma\Sif\Tests\Support\Fixtures::invoicePayload([
     'idempotency_key' => 'TEST|TIPUS|AEAT',
-    'series' => 'A',
-    'type' => 'F1',
     'source_channel' => 'INTRANET',
-    'billing' => [
-        'name' => 'Client de prova',
-        'nif' => '12345678Z',
-    ],
-    'totals' => [
-        'import_base' => '10.00',
-        'taxable_base' => '10.00',
-        'iva_regim' => 'EXEMPT',
-        'iva_pct' => '0.00',
-        'iva_import' => '0.00',
-        'total' => '10.00',
-    ],
-    'lines' => [[
-        'concept' => 'Curs de prova',
-        'quantity' => '1.00',
-        'unit_price' => '10.00',
-        'base' => '10.00',
-        'total' => '10.00',
-    ]],
-];
+]);
 
 try {
     $validator = new InvoicePayloadValidator();

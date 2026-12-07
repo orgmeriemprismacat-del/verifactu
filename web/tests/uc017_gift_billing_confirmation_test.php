@@ -1,10 +1,10 @@
 <?php
 declare(strict_types=1);
 
-require dirname(__DIR__) . '/GiftCheckoutToken.php';
-require dirname(__DIR__) . '/inc/CourseBillingConfirmation.php';
-require dirname(__DIR__) . '/inc/GiftBillingConfirmation.php';
-require dirname(__DIR__) . '/inc/GiftBillingScopeReader.php';
+require dirname(__DIR__) . '/app/GiftCheckoutToken.php';
+require dirname(__DIR__) . '/app/inc/CourseBillingConfirmation.php';
+require dirname(__DIR__) . '/app/inc/GiftBillingConfirmation.php';
+require dirname(__DIR__) . '/app/inc/GiftBillingScopeReader.php';
 
 ob_start();
 $old = getenv('SIF_UC017_GIFT_CHECKOUT_HMAC_SECRET');
@@ -54,6 +54,37 @@ try {
         'city' => 'Girona', 'province' => 'Girona',
         'country' => 'ES', 'email' => 'factures@example.org',
     ];
+    // UC-128: payer name min/max are Unicode characters, not UTF-8 bytes.
+    foreach (['À', str_repeat('À', 151)] as $invalidName) {
+        giftReject(fn () => GiftBillingConfirmation::begin($scope, $token,
+            ['name' => $invalidName, 'document' => '12345678Z']));
+        giftCheck(true, '1 or 151 Unicode payer characters are rejected');
+    }
+    foreach (['Àè', str_repeat('À', 150)] as $validName) {
+        $unicodeCsrf = GiftBillingConfirmation::begin($scope, $token,
+            ['name' => $validName, 'document' => '12345678Z']);
+        giftCheck(preg_match('/^[a-f0-9]{64}$/D', $unicodeCsrf) === 1,
+            '2 or 150 accented payer characters are accepted');
+    }
+    foreach (["Persona\u{200B}Pagadora", "Persona\u{202E}Pagadora",
+              "Persona\u{FFFE}Pagadora"] as $spoofedPayer) {
+        giftReject(fn () => GiftBillingConfirmation::begin($scope, $token,
+            ['name' => $spoofedPayer, 'document' => '12345678Z']));
+        giftCheck(true, 'Embedded invisible or XML noncharacter payer refused');
+    }
+    // UC087: payer transport must not reject short or slash-bearing documents
+    // accepted by SIF, and must not alter the confirmed fiscal recipient.
+    foreach (['abc' => 'ABC', 'ab12' => 'AB12', 'ab/12' => 'AB/12', str_repeat('A', 30) => str_repeat('A', 30)] as $rawDocument => $expectedDocument) {
+        $typedCsrf = GiftBillingConfirmation::begin($scope, $token, ['name' => $payer['name'], 'document' => $rawDocument]);
+        $typedResult = GiftBillingConfirmation::confirm($scope, $token, $typedCsrf, $billing);
+        $typedRecord = GiftBillingConfirmation::requireConfirmed($scope, $token, $typedResult['nonce']);
+        giftCheck($typedRecord['payer']['document'] === $expectedDocument, 'declared payer document preserved');
+        giftCheck($typedRecord['billing']['nif'] === $billing['nif'], 'fiscal document remains independent');
+    }
+    foreach (['AB', str_repeat('A', 31), 'A<B', 'A@B', "AB\nCD"] as $invalidDocument) {
+        giftReject(fn () => GiftBillingConfirmation::begin($scope, $token, ['name' => $payer['name'], 'document' => $invalidDocument]));
+        giftCheck(true, 'invalid declared payer document rejected');
+    }
     $csrf = GiftBillingConfirmation::begin($scope, $token, $payer);
     giftCheck(preg_match('/^[0-9a-f]{64}$/D', $csrf) === 1, 'CSRF created');
     giftReject(fn () => GiftBillingConfirmation::confirm($scope, $token, 'forged', $billing));

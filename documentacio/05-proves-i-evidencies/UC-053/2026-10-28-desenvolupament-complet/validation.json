@@ -1,0 +1,287 @@
+{
+  "schema": "UC053-COMPLETION-VALIDATION-1",
+  "recorded_at_utc": "2026-10-28T01:12:29.567059+00:00",
+  "main_sha": "ebc252d5fbe687741405b14262c1feddb821b272",
+  "candidate_parent_sha": "d64c3d53523eb74f05f19a2d58a314bee588acd2",
+  "runtime": {
+    "php": "8.3.6",
+    "node": "v24.22.1",
+    "python": "Python 3.12.14"
+  },
+  "suites": [
+    {
+      "name": "uc053-v2-anchor",
+      "argv": [
+        "php-with-pdo-ctype-mbstring",
+        "sif/tests/run-uc053-canonical-resolution-boundary-no-db.php"
+      ],
+      "path": "sif/tests/run-uc053-canonical-resolution-boundary-no-db.php",
+      "expected_checks": 61,
+      "scope": "Workflow real; comparador/gateway/auditoria i PDO simulats",
+      "cwd": ".",
+      "status": "PASS",
+      "exit_code": 0,
+      "checks_passed": 61,
+      "test_blob": "7d8213b339e2ecd8976d5fe61924bcfbdbd5e114",
+      "log": "uc053-v2-anchor.log"
+    },
+    {
+      "name": "uc053-v3",
+      "argv": [
+        "php-with-pdo-ctype-mbstring",
+        "sif/tests/run-uc053-canonical-v3-no-db.php"
+      ],
+      "path": "sif/tests/run-uc053-canonical-v3-no-db.php",
+      "expected_checks": 71,
+      "scope": "Productor, consumidor, validadors, gateway i repositoris reals; PDO simulat",
+      "cwd": ".",
+      "status": "PASS",
+      "exit_code": 0,
+      "checks_passed": 71,
+      "test_blob": "8f27af3ad4668abbf05d7553b03d199955318624",
+      "log": "uc053-v3.log"
+    },
+    {
+      "name": "uc053-recovery",
+      "argv": [
+        "php-with-pdo-ctype-mbstring",
+        "sif/tests/run-uc053-canonical-v3-recovery-no-db.php"
+      ],
+      "path": "sif/tests/run-uc053-canonical-v3-recovery-no-db.php",
+      "expected_checks": 14,
+      "scope": "Workflow real; PDO i mutació UC047 substituïts explícitament",
+      "cwd": ".",
+      "status": "PASS",
+      "exit_code": 0,
+      "checks_passed": 14,
+      "test_blob": "dd910ecc6f91fb602684e79508fa172bdfcf7405",
+      "log": "uc053-recovery.log"
+    },
+    {
+      "name": "uc053-uc047-composition",
+      "argv": [
+        "php-with-pdo-ctype-mbstring",
+        "sif/tests/run-uc053-canonical-uc047-composition-no-db.php"
+      ],
+      "path": "sif/tests/run-uc053-canonical-uc047-composition-no-db.php",
+      "expected_checks": 17,
+      "scope": "Composició UC053→UC047 amb serveis i repositoris reals; només PDO simulat",
+      "cwd": ".",
+      "status": "PASS",
+      "exit_code": 0,
+      "checks_passed": 17,
+      "test_blob": "fc3e830dedf042fb76ca09eb8df61e17df6088c5",
+      "log": "uc053-uc047-composition.log"
+    },
+    {
+      "name": "uc053-detail",
+      "argv": [
+        "php-with-pdo-ctype-mbstring",
+        "sif/tests/run-uc053-detail-reader-no-db.php"
+      ],
+      "path": "sif/tests/run-uc053-detail-reader-no-db.php",
+      "expected_checks": 66,
+      "scope": "Lector i càlculs monetaris reals; PDO simulat",
+      "cwd": ".",
+      "status": "PASS",
+      "exit_code": 0,
+      "checks_passed": 66,
+      "test_blob": "44a7361a93958a3e6f144a661b0b5b3771cb61a9",
+      "log": "uc053-detail.log"
+    },
+    {
+      "name": "uc053-investigation",
+      "argv": [
+        "php-with-pdo-ctype-mbstring",
+        "sif/tests/run-uc053-investigation-no-db.php"
+      ],
+      "path": "sif/tests/run-uc053-investigation-no-db.php",
+      "expected_checks": 68,
+      "scope": "Workflow, investigació, UC086 i repositoris UC081 reals; només PDO simulat",
+      "cwd": ".",
+      "status": "PASS",
+      "exit_code": 0,
+      "checks_passed": 68,
+      "test_blob": "30102158fc5a312bc43de0a38d606e5e7e5320c1",
+      "log": "uc053-investigation.log"
+    },
+    {
+      "name": "uc053-panel-boundary",
+      "argv": [
+        "php-with-pdo-ctype-mbstring",
+        "sif/tests/run-uc053-panel-boundary-no-db.php"
+      ],
+      "path": "sif/tests/run-uc053-panel-boundary-no-db.php",
+      "expected_checks": 17,
+      "scope": "14 comprovacions natives de sessió/helper CLI i 3 estàtiques dels adaptadors; no HTTP",
+      "cwd": ".",
+      "status": "PASS",
+      "exit_code": 0,
+      "checks_passed": 17,
+      "test_blob": "660fbaf4aa88e74c9baea70b729151f7759c36fd",
+      "log": "uc053-panel-boundary.log"
+    },
+    {
+      "name": "uc053-cli-boundary",
+      "argv": [
+        "php-with-pdo-ctype-mbstring",
+        "sif/tests/run-uc053-cli-boundary-no-db.php"
+      ],
+      "path": "sif/tests/run-uc053-cli-boundary-no-db.php",
+      "expected_checks": 11,
+      "scope": "Subprocessos CLI rebutjats abans de configuració/PDO; sense negoci ni xarxa",
+      "cwd": ".",
+      "status": "PASS",
+      "exit_code": 0,
+      "checks_passed": 11,
+      "test_blob": "2cffdae7f5b869b2ad40d0042f2f779f89930dfb",
+      "log": "uc053-cli-boundary.log"
+    },
+    {
+      "name": "uc053-versioned-pure",
+      "argv": [
+        "php-with-pdo-ctype-mbstring",
+        "sif/tests/run-uc053-versioned-evidence-pure.php"
+      ],
+      "path": "sif/tests/run-uc053-versioned-evidence-pure.php",
+      "expected_checks": 25,
+      "scope": "Classificador exacte #918 amb dades sintètiques; sense DB",
+      "cwd": ".",
+      "status": "PASS",
+      "exit_code": 0,
+      "checks_passed": 25,
+      "test_blob": "e30ed169fbeb1d789f14824cb3549362a35abcdc",
+      "log": "uc053-versioned-pure.log"
+    },
+    {
+      "name": "owner997",
+      "argv": [
+        "php-with-pdo-ctype-mbstring",
+        "sif/tests/run-web-relation-worker-summary-no-db.php"
+      ],
+      "path": "sif/tests/run-web-relation-worker-summary-no-db.php",
+      "expected_checks": 9,
+      "scope": "Bucle/recompte del worker exacte #997; dependències I/O simulades",
+      "cwd": ".",
+      "status": "PASS",
+      "exit_code": 0,
+      "checks_passed": 9,
+      "test_blob": "7070c550f183b3efb82ac8320a3cd7889d9c34ee",
+      "log": "owner997.log"
+    },
+    {
+      "name": "uc053-ui",
+      "argv": [
+        "node",
+        "sif/tests/uc053-investigation-panel.test.cjs"
+      ],
+      "path": "sif/tests/uc053-investigation-panel.test.cjs",
+      "expected_checks": 80,
+      "scope": "JavaScript real; DOM/fetch/storage simulats",
+      "cwd": ".",
+      "status": "PASS",
+      "exit_code": 0,
+      "checks_passed": 80,
+      "test_blob": "677f7880c0dc83cd8477b7166fb430abd4825f2c",
+      "log": "uc053-ui.log"
+    },
+    {
+      "name": "uc082-ui",
+      "argv": [
+        "node",
+        "sif/tests/uc082-panel.test.cjs"
+      ],
+      "path": "sif/tests/uc082-panel.test.cjs",
+      "expected_checks": 13,
+      "scope": "Regressió del panell canònic sense canvis; DOM/fetch simulats",
+      "cwd": ".",
+      "status": "PASS",
+      "exit_code": 0,
+      "checks_passed": 13,
+      "test_blob": "e7dfeaf1788695319b9f309f9550faeb1282cdcc",
+      "log": "uc082-ui.log"
+    },
+    {
+      "name": "uc053-packaging",
+      "argv": [
+        "node",
+        "sif/tests/run-uc053-canonical-runtime-manifest-no-db.cjs"
+      ],
+      "path": "sif/tests/run-uc053-canonical-runtime-manifest-no-db.cjs",
+      "expected_checks": 25,
+      "scope": "Mòdul i composició real del manifest; sense build global",
+      "cwd": ".",
+      "status": "PASS",
+      "exit_code": 0,
+      "checks_passed": 25,
+      "test_blob": "67a53bcba642422ebb35a090601459aa6c08da08",
+      "log": "uc053-packaging.log"
+    },
+    {
+      "name": "owner980",
+      "argv": [
+        "python3",
+        "-B",
+        "-m",
+        "unittest",
+        "-v",
+        "test_reconcile_4bd.py"
+      ],
+      "path": "documentacio/05-bases-de-dades/diagnostics/exports_4bd_2026_10_11/test_reconcile_4bd.py",
+      "expected_checks": 6,
+      "scope": "Diagnòstic CSV exacte #980 amb fixtures sintètiques",
+      "cwd": "documentacio/05-bases-de-dades/diagnostics/exports_4bd_2026_10_11",
+      "status": "PASS",
+      "exit_code": 0,
+      "checks_passed": 6,
+      "test_blob": "b96a55657f7eb9535deed55293c0d44db5bd6a98",
+      "log": "owner980.log"
+    }
+  ],
+  "totals": {
+    "suites": 14,
+    "checks_passed": 483,
+    "failing_suites": 0
+  },
+  "environment": {
+    "mysql": "NO EXECUTAT",
+    "http_browser_sso": "NO EXECUTAT",
+    "ci_this_continuation": "NO EXECUTAT",
+    "global_package": "NO EXECUTAT",
+    "deploy_ftp_ddl_flags": "NO EXECUTAT"
+  },
+  "limits": [
+    "Les comprovacions no equivalen a casos independents ni a cobertura universal de la UC.",
+    "PDO dobles no acrediten sintaxi SQL executada, locks reals, aïllament MySQL ni transacció entre servidors.",
+    "No s’ha emprat cap secret ni connexió real."
+  ],
+  "syntax": {
+    "status": "PASS",
+    "count": 32,
+    "details": "syntax.json"
+  },
+  "final_code_manifest": "code-manifest.json",
+  "static_closure": {
+    "status": "PASS",
+    "files": 67,
+    "edges": 142,
+    "details": "runtime-manifest.json"
+  },
+  "mysql_suite": {
+    "status": "NO EXECUTAT",
+    "path": "sif/tests/run-uc082-mysql.php",
+    "candidate_blob": "39d63bd33625c4216150570a6fc0aa2da4f040a0",
+    "source_syntax": "PASS",
+    "fixture_evidence": "mysql-fixture.json"
+  },
+  "final_publication_base": {
+    "sha": "673c94ab332e6495ce823fa0c101b76b0896b46b",
+    "tree": "cf376c31b73d6cbde0b708eda6d5b31809a7daaf",
+    "runtime_overlap": [],
+    "prior_audit_sha_preserved": "d64c3d53523eb74f05f19a2d58a314bee588acd2",
+    "evidence": "base-reconciliation.json"
+  },
+  "previous_candidate_sha_role": "Comparison baseline for the completion delta; not the final Git parent.",
+  "publication_parent_sha": "673c94ab332e6495ce823fa0c101b76b0896b46b",
+  "published_code_commit_sha": "8c615767c5bd233db3850072ac8f6c1d7de2e90f"
+}

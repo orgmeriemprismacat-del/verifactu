@@ -1,3 +1,7 @@
+> **27/10/2026 · Integració autoritzada UC005:** [fonts, proves i estat](2026-10-27-integracio-main.md). Històric anterior preservat; hosting i activació separats.
+
+> **CANDIDATA RECTIFICACIÓ UC-005 / UC-087 (18/10/2026):** [promoció selectiva de la identificació AEAT original i imports exactes](2026-10-18-integracio-identitat-rectificativa-original.md). Quatre PHP actualitzats directament del propietari #880 amb blobs Git idèntics sobre `main@de7a8ff15cbea7c6d6f43dcd07510baee3ba7f2b`; els guards NIF/IDOtro de main ja hi eren per #1146, no s'han copiat. **22/22 controls ESTÀTICS PASS**, tests PHP complets de la candidata i entorn **NO EXECUTATS / AJORNATS**. IDOtro OFF, rectificativa ≠ devolució bancària, original immutable. El PDF/QR és a main per #1170 però la descàrrega real té deps #876/#921/#923. **Codi propi en branca, no a main; NO-GO d'activació, sense FTP/DDL/flags/deploy.**
+
 # UC-005 · Crear rectificativa — índex canònic de reauditoria
 
 > **Gate de worker en desenvolupament (12/10/2026):** [14 · Preflight AEAT sobre totes les originals](14-guard-worker-totes-originals-2026-10-12.md), branca `fix/uc005-aeat-worker-all-origins-2026-10-12`, reconciliació #541/#381. **Encara DRAFT/NO-GO**: el productor no aporta fingerprints múltiples i falten proves de PHP/MySQL, concurrència i TEST. La presència d'aquest document no significa integració a main ni desplegament.

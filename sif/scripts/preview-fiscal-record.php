@@ -23,6 +23,7 @@ if (($config['env'] ?? 'local') === 'production') {
 try {
     [$recordType, $selector, $input] = (new \Prisma\Sif\Cli\FiscalRecordArguments())->parse(array_slice($argv, 1));
     $sifDb = ConnectionFactory::make($config);
+    \Prisma\Sif\Service\PaymentCliReportAudit::start($sifDb, $config, 'preview-fiscal-record', 'EXPORT');
     $invoices = new ManualPaymentInvoiceRepository();
     $invoice = $selector['type'] === 'uuid'
         ? $invoices->findByUuid($sifDb, $selector['value'])

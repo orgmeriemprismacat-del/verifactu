@@ -1,0 +1,130 @@
+<?php
+
+declare(strict_types=1);
+
+/**
+ * UC-111 A111-01: one-shot WEB -> PAY staging outbox entrypoint.
+ * Never scheduled or enabled by this commit. No fallback identity or price.
+ * Uses the persisted-source factory and versioned approved JASOM tax rule.
+ * The #1018 signed PAY client remains a separate canonical dependency.
+ *
+ * php web/scripts/process-uc111-jasom-stage.php --execute --limit=10
+ */
+if (PHP_SAPI !== 'cli') {
+    http_response_code(404);
+    exit(2);
+}
+
+$execute = false;
+$limit = 10;
+$limitSeen = false;
+foreach (array_slice($argv, 1) as $argument) {
+    if ($argument === '--execute' && !$execute) {
+        $execute = true;
+        continue;
+    }
+    if (!$limitSeen && preg_match('/^--limit=([1-9]|1[0-9]|20)$/D', $argument, $match) === 1) {
+        $limit = (int) $match[1];
+        $limitSeen = true;
+        continue;
+    }
+    fwrite(STDERR, "UC111_STAGE_CLI_INVALID_ARGUMENTS\n");
+    exit(2);
+}
+
+$env = (string) getenv('SIF_ENV');
+if (!$execute
+    || !in_array($env, ['development', 'test', 'preproduction'], true)
+    || getenv('UC111_STAGE_OUTBOX_DISPATCH_ENABLED') !== '1'
+    || getenv('SIF_NOVICE_ENROLLMENT_STAGE_ENABLED') !== '1') {
+    fwrite(STDERR, "UC111_STAGE_CLI_DISABLED\n");
+    exit(3);
+}
+
+$root = dirname(__DIR__);
+$factoryPath = $root . '/inc/Uc111JasomApprovedSourceFactory.php';
+$payClientPath = $root . '/inc/SifNoviceEnrollmentStageClient.php';
+
+// Critical order: neither db config nor a mysqli instance is opened until an
+// explicitly reviewed provider (#1173) and signed client (#1018) exist in
+// the canonical WEB channel. No fake/synthetic/dynamic environment source.
+if (!is_file($factoryPath) || !is_file($payClientPath)) {
+    fwrite(STDERR, "UC111_STAGE_CLI_DEPENDENCIES_UNAVAILABLE\n");
+    exit(3);
+}
+try {
+    require_once $factoryPath;
+    if (!class_exists('Uc111JasomApprovedSourceFactory',false)
+        || !Uc111JasomApprovedSourceFactory::isAvailable()) {
+        throw new RuntimeException('UC111_STAGE_FISCAL_POLICY_UNAVAILABLE');
+    }
+} catch (Throwable $ignored) {
+    fwrite(STDERR, "UC111_STAGE_CLI_DEPENDENCIES_UNAVAILABLE\n");
+    exit(3);
+}
+
+$db = null;
+$exitStatus = 3;
+try {
+    require_once $root . '/inc/WebDatabaseConfig.php';
+    require_once $root . '/inc/Uc111JasomStageWebConnection.php';
+    require_once $root . '/inc/Uc111JasomStageTrustedContextSource.php';
+    require_once $root . '/inc/Uc111JasomStageDispatchCoordinator.php';
+    require_once $root . '/inc/Uc111JasomStageBatchProcessor.php';
+    require_once $factoryPath;
+    require_once $payClientPath;
+
+    if (!class_exists('Uc111JasomApprovedSourceFactory', false)
+        || !is_callable(['Uc111JasomApprovedSourceFactory', 'create'])
+        || !class_exists('SifNoviceEnrollmentStageClient', false)
+        || !extension_loaded('mysqli')) {
+        throw new RuntimeException('UC111_STAGE_COMPOSITION_UNAVAILABLE');
+    }
+
+    $config = WebDatabaseConfig::read();
+    // An environment label plus a configured DB name are not sufficient:
+    // check an independently constrained WEB DEV/isolated TEST namespace
+    // before any mysqli constructor or future PAY staging attempt.
+    $db=Uc111JasomStageWebConnection::open($env,$config);
+
+    // The factory is required to return a separately approved, fresh
+    // authority resolver. An interface/JSON seal alone does not prove it.
+    $source = Uc111JasomApprovedSourceFactory::create($db);
+    if (!$source instanceof Uc111JasomStageTrustedContextSource) {
+        throw new RuntimeException('UC111_STAGE_AUTHORITY_UNAVAILABLE');
+    }
+
+    $runner = new Uc111JasomStageBatchProcessor(
+        new Uc111JasomStageDispatchCoordinator(
+            $source,
+            new SifNoviceEnrollmentStageClient()
+        )
+    );
+    $result = $runner->run($db, $limit);
+    if (!is_array($result)
+        || array_keys($result) !== ['selected', 'acknowledged', 'not_acknowledged']
+        || !is_int($result['selected'])
+        || !is_int($result['acknowledged'])
+        || !is_int($result['not_acknowledged'])
+        || $result['selected'] < 0 || $result['selected'] > $limit
+        || $result['acknowledged'] < 0 || $result['not_acknowledged'] < 0
+        || $result['acknowledged'] + $result['not_acknowledged'] !== $result['selected']) {
+        throw new RuntimeException('UC111_STAGE_BATCH_RESULT_UNTRUSTED');
+    }
+    echo json_encode([
+        'ok' => $result['not_acknowledged'] === 0,
+        'selected' => $result['selected'],
+        'acknowledged' => $result['acknowledged'],
+        'not_acknowledged' => $result['not_acknowledged'],
+    ], JSON_THROW_ON_ERROR), PHP_EOL;
+    $exitStatus = $result['not_acknowledged'] === 0 ? 0 : 4;
+} catch (Throwable $ignored) {
+    // No credentials, student identity, URLs, tokens, price or SQL exceptions.
+    fwrite(STDERR, "UC111_STAGE_CLI_UNAVAILABLE\n");
+    $exitStatus = 3;
+} finally {
+    if ($db instanceof mysqli) {
+        $db->close();
+    }
+}
+exit($exitStatus);

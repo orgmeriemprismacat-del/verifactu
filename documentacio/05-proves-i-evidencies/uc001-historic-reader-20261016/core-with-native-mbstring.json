@@ -1,0 +1,276 @@
+{
+    "uc": "UC-001",
+    "mode": "--unit",
+    "php_version": "8.3.6",
+    "date_utc": "2026-10-16T11:36:46+00:00",
+    "passed": 66,
+    "failed": 0,
+    "infrastructure_error": null,
+    "tests": [
+        {
+            "test": "Prisma\\Sif\\Tests\\Unit\\FiscalYearResolverTest::testUsesEuropeMadridIssueYear",
+            "passed": true
+        },
+        {
+            "test": "Prisma\\Sif\\Tests\\Unit\\FiscalYearResolverTest::testRejectsAcademicOrCallerYearDifferentFromIssueYear",
+            "passed": true
+        },
+        {
+            "test": "Prisma\\Sif\\Tests\\Unit\\InvoicePayloadValidatorTest::testValidInvoicePayloadPasses",
+            "passed": true
+        },
+        {
+            "test": "Prisma\\Sif\\Tests\\Unit\\InvoicePayloadValidatorTest::testRejectsF3ForAllEntryChannelsAndSeries",
+            "passed": true
+        },
+        {
+            "test": "Prisma\\Sif\\Tests\\Unit\\InvoicePayloadValidatorTest::testMissingRequiredInvoiceFieldThrowsValidationError",
+            "passed": true
+        },
+        {
+            "test": "Prisma\\Sif\\Tests\\Unit\\InvoicePayloadValidatorTest::testInvalidInvoiceSeriesThrowsValidationError",
+            "passed": true
+        },
+        {
+            "test": "Prisma\\Sif\\Tests\\Unit\\InvoicePayloadValidatorTest::testRejectsRectificationTypeInOrdinarySeries",
+            "passed": true
+        },
+        {
+            "test": "Prisma\\Sif\\Tests\\Unit\\InvoicePayloadValidatorTest::testRejectsOrdinaryTypeInRectificationSeries",
+            "passed": true
+        },
+        {
+            "test": "Prisma\\Sif\\Tests\\Unit\\InvoicePayloadValidatorTest::testAcceptsRectificationTypeInRectificationSeries",
+            "passed": true
+        },
+        {
+            "test": "Prisma\\Sif\\Tests\\Unit\\InvoicePayloadValidatorTest::testRejectsOutOfScopeRectificationTypesInEveryChannel",
+            "passed": true
+        },
+        {
+            "test": "Prisma\\Sif\\Tests\\Unit\\InvoicePayloadValidatorTest::testPermitsInScopeR1R3R4AtThePayloadBoundaryOnly",
+            "passed": true
+        },
+        {
+            "test": "Prisma\\Sif\\Tests\\Unit\\InvoicePayloadValidatorTest::testRejectsMissingVatQuotaNeededByFinalPdf",
+            "passed": true
+        },
+        {
+            "test": "Prisma\\Sif\\Tests\\Unit\\InvoicePayloadValidatorTest::testRejectsMissingVatClassificationNeededByFinalPdf",
+            "passed": true
+        },
+        {
+            "test": "Prisma\\Sif\\Tests\\Unit\\InvoicePayloadValidatorTest::testInvoiceRequiresAtLeastOneLine",
+            "passed": true
+        },
+        {
+            "test": "Prisma\\Sif\\Tests\\Unit\\InvoicePayloadValidatorTest::testNormalizesIdempotencyKeyAndSourceChannel",
+            "passed": true
+        },
+        {
+            "test": "Prisma\\Sif\\Tests\\Unit\\InvoicePayloadValidatorTest::testRejectsBlankIdempotencyKey",
+            "passed": true
+        },
+        {
+            "test": "Prisma\\Sif\\Tests\\Unit\\InvoicePayloadValidatorTest::testRejectsIdempotencyKeyLongerThanDatabaseColumn",
+            "passed": true
+        },
+        {
+            "test": "Prisma\\Sif\\Tests\\Unit\\InvoicePayloadValidatorTest::testRejectsHeaderTotalThatDoesNotMatchLines",
+            "passed": true
+        },
+        {
+            "test": "Prisma\\Sif\\Tests\\Unit\\InvoicePayloadValidatorTest::testRejectsHeaderDiscountThatDoesNotMatchLines",
+            "passed": true
+        },
+        {
+            "test": "Prisma\\Sif\\Tests\\Unit\\InvoicePayloadValidatorTest::testRejectsHeaderTaxableBaseThatDoesNotMatchLines",
+            "passed": true
+        },
+        {
+            "test": "Prisma\\Sif\\Tests\\Unit\\InvoicePayloadValidatorTest::testRejectsBlankSourceChannel",
+            "passed": true
+        },
+        {
+            "test": "Prisma\\Sif\\Tests\\Unit\\InvoicePayloadValidatorTest::testRejectsHeaderImportBaseThatDoesNotMatchLines",
+            "passed": true
+        },
+        {
+            "test": "Prisma\\Sif\\Tests\\Unit\\InvoicePayloadValidatorTest::testRejectsHeaderVatThatDoesNotMatchLines",
+            "passed": true
+        },
+        {
+            "test": "Prisma\\Sif\\Tests\\Unit\\InvoicePayloadValidatorTest::testRejectsWhitespaceBillingIdentity",
+            "passed": true
+        },
+        {
+            "test": "Prisma\\Sif\\Tests\\Unit\\InvoicePayloadValidatorTest::testNormalizesBillingIdentityAndLineConcept",
+            "passed": true
+        },
+        {
+            "test": "Prisma\\Sif\\Tests\\Unit\\InvoicePayloadValidatorTest::testRejectsBlankLineConcept",
+            "passed": true
+        },
+        {
+            "test": "Prisma\\Sif\\Tests\\Unit\\InvoicePayloadValidatorTest::testRejectsInvalidCommercialOperationLineUuid",
+            "passed": true
+        },
+        {
+            "test": "Prisma\\Sif\\Tests\\Unit\\InvoicePayloadValidatorTest::testRejectsCommercialOperationLineWithoutOperationUuid",
+            "passed": true
+        },
+        {
+            "test": "Prisma\\Sif\\Tests\\Unit\\InvoicePayloadValidatorTest::testRejectsInvalidCommercialOperationUuid",
+            "passed": true
+        },
+        {
+            "test": "Prisma\\Sif\\Tests\\Unit\\InvoicePayloadValidatorTest::testNormalizesCommercialOperationUuid",
+            "passed": true
+        },
+        {
+            "test": "Prisma\\Sif\\Tests\\Unit\\InvoicePayloadValidatorTest::testRejectsOversizedOrNonCanonicalTraceMetadata",
+            "passed": true
+        },
+        {
+            "test": "Prisma\\Sif\\Tests\\Unit\\InvoicePayloadValidatorTest::testAcceptsCanonicalTraceMetadata",
+            "passed": true
+        },
+        {
+            "test": "Prisma\\Sif\\Tests\\Unit\\InvoicePayloadValidatorTest::testRejectsMissingExemptionAtHeaderAndLine",
+            "passed": true
+        },
+        {
+            "test": "Prisma\\Sif\\Tests\\Unit\\InvoicePayloadValidatorTest::testRejectsExemptNonZeroVatWithoutRounding",
+            "passed": true
+        },
+        {
+            "test": "Prisma\\Sif\\Tests\\Unit\\InvoicePayloadValidatorTest::testExemptionCodeValidationDoesNotInferEligibility",
+            "passed": true
+        },
+        {
+            "test": "Prisma\\Sif\\Tests\\Unit\\InvoicePayloadValidatorTest::testRejectsSubcentTotalsIncludingOptionalDiscount",
+            "passed": true
+        },
+        {
+            "test": "Prisma\\Sif\\Tests\\Unit\\InvoicePayloadValidatorTest::testRejectsSubcentLineAmountsIncludingFieldsOutsideReconciliation",
+            "passed": true
+        },
+        {
+            "test": "Prisma\\Sif\\Tests\\Unit\\InvoicePayloadValidatorTest::testRejectsSubcentFloatsScientificNotationAndNonCanonicalMoney",
+            "passed": true
+        },
+        {
+            "test": "Prisma\\Sif\\Tests\\Unit\\InvoicePayloadValidatorTest::testRejectsEvenWholeValuedFloatMoneyAtTheFiscalBoundary",
+            "passed": true
+        },
+        {
+            "test": "Prisma\\Sif\\Tests\\Unit\\InvoicePayloadValidatorTest::testAcceptsExactIntegerAndOneDecimalMoneyWithoutRewritingIt",
+            "passed": true
+        },
+        {
+            "test": "Prisma\\Sif\\Tests\\Unit\\ManualInvoicePayloadBuilderTest::testBuildsManualInvoicePayloadFromReference",
+            "passed": true
+        },
+        {
+            "test": "Prisma\\Sif\\Tests\\Unit\\ManualInvoicePayloadBuilderTest::testBuildsManualInvoicePaymentBlockWhenInvoiceIsBornPaid",
+            "passed": true
+        },
+        {
+            "test": "Prisma\\Sif\\Tests\\Unit\\ManualInvoicePayloadBuilderTest::testFallbackIdempotencyUsesUserDateAndPayloadHash",
+            "passed": true
+        },
+        {
+            "test": "Prisma\\Sif\\Tests\\Unit\\ManualInvoicePayloadBuilderTest::testRejectsMissingManualIssuer",
+            "passed": true
+        },
+        {
+            "test": "Prisma\\Sif\\Tests\\Unit\\ManualInvoicePayloadBuilderTest::testDoesNotInventE1ForHeaderOrLine",
+            "passed": true
+        },
+        {
+            "test": "Prisma\\Sif\\Tests\\Unit\\InternalInvoiceIssueScopeResolverTest::testAllowsConfiguredWriteRole",
+            "passed": true
+        },
+        {
+            "test": "Prisma\\Sif\\Tests\\Unit\\InternalInvoiceIssueScopeResolverTest::testRejectsActorWithoutWriteRole",
+            "passed": true
+        },
+        {
+            "test": "Prisma\\Sif\\Tests\\Unit\\InternalInvoiceIssueScopeResolverTest::testFailsClosedWhenWriteRolesAreNotConfigured",
+            "passed": true
+        },
+        {
+            "test": "Prisma\\Sif\\Tests\\Unit\\InternalInvoiceIssuePayloadPolicyTest::testUsesAuthenticatedActorWithoutCreatingNativeAeatFields",
+            "passed": true
+        },
+        {
+            "test": "Prisma\\Sif\\Tests\\Unit\\InternalInvoiceIssuePayloadPolicyTest::testPropagatesAuthenticatedRequestContextWithoutChangingBusinessFields",
+            "passed": true
+        },
+        {
+            "test": "Prisma\\Sif\\Tests\\Unit\\InternalInvoiceIssuePayloadPolicyTest::testRejectsCallerSuppliedNativeAeatStructures",
+            "passed": true
+        },
+        {
+            "test": "Prisma\\Sif\\Tests\\Unit\\InternalInvoiceIssuePayloadPolicyTest::testRejectsRedsysInvoiceThroughGenericInternalEndpoint",
+            "passed": true
+        },
+        {
+            "test": "Prisma\\Sif\\Tests\\Unit\\InternalInvoiceIssuePayloadPolicyTest::testRejectsRedsysPaymentThroughGenericInternalEndpoint",
+            "passed": true
+        },
+        {
+            "test": "Prisma\\Sif\\Tests\\Unit\\InternalInvoiceIssuePayloadPolicyTest::testRejectsInvoiceBeforePaymentBypass",
+            "passed": true
+        },
+        {
+            "test": "Prisma\\Sif\\Tests\\Unit\\PayloadIdempotencyValidatorTest::testCanonicalAssociativeKeysHaveSameHash",
+            "passed": true
+        },
+        {
+            "test": "Prisma\\Sif\\Tests\\Unit\\PayloadIdempotencyValidatorTest::testTraceMetadataDoesNotChangeBusinessIdempotencyHash",
+            "passed": true
+        },
+        {
+            "test": "Prisma\\Sif\\Tests\\Unit\\PayloadIdempotencyValidatorTest::testChangingMoneyOrListOrderIsConflict",
+            "passed": true
+        },
+        {
+            "test": "Prisma\\Sif\\Tests\\Unit\\PayloadIdempotencyValidatorTest::testRejectsMissingHashAndMalformedPayload",
+            "passed": true
+        },
+        {
+            "test": "Prisma\\Sif\\Tests\\Unit\\PayloadIdempotencyValidatorTest::testLiteralLegacyBytesHaveDifferentMeaningFromCanonicalArray",
+            "passed": true
+        },
+        {
+            "test": "Prisma\\Sif\\Tests\\Unit\\FiscalPdfPreissueValidationTest::testFullInvoiceRecipientAddressIsRequiredInAllEnvironments",
+            "passed": true
+        },
+        {
+            "test": "Prisma\\Sif\\Tests\\Unit\\FiscalPdfPreissueValidationTest::testDevelopmentMissingIssuerPostalSettingsAreRejectedBeforeFreeze",
+            "passed": true
+        },
+        {
+            "test": "Prisma\\Sif\\Tests\\Unit\\FiscalPdfPreissueValidationTest::testDevelopmentRejectsIssuerValuesTheRendererCannotPrint",
+            "passed": true
+        },
+        {
+            "test": "Prisma\\Sif\\Tests\\Unit\\FiscalPdfPreissueValidationTest::testMissingPdfTaxMetadataIsRejectedBeforeFiscalSnapshot",
+            "passed": true
+        },
+        {
+            "test": "Prisma\\Sif\\Tests\\Unit\\FiscalPdfPreissueValidationTest::testSimplifiedF2MayOmitRecipientPostalDataButNotIssuerPostalData",
+            "passed": true
+        },
+        {
+            "test": "Prisma\\Sif\\Tests\\Integration\\InvoiceIssueHttpEndpointTest::testGenericIssueEndpointRequiresSignedInternalActorAndWriteScope",
+            "passed": true
+        },
+        {
+            "test": "Prisma\\Sif\\Tests\\Integration\\InvoiceIssuePreflightScriptTest::testPreflightChecksSecureInvoiceIssueReadinessWithoutMutatingData",
+            "passed": true
+        }
+    ],
+    "limits": "--unit includes static endpoint assertions, not real HTTP; --mysql uses synthetic local data, not hosting/PROD or browser E2E."
+}

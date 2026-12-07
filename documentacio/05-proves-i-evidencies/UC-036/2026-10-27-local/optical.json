@@ -1,0 +1,160 @@
+{
+    "status": "PASS",
+    "scope": "LOCAL_READBACK_OF_DOWNLOADED_CUSTODIED_BYTES",
+    "expected_metadata_source": "user-supplied SIF custody metadata; not independently authenticated",
+    "checked_at_utc": "2026-10-27T02:28:41+00:00",
+    "documents": [
+        {
+            "file": "tfpdf-F1.pdf",
+            "ok": true,
+            "custody_sha256_matches": true,
+            "custody_bytes_match": true,
+            "readback": {
+                "ok": true,
+                "decoded_url_matches": true,
+                "page_count": 1,
+                "qr_page": 1,
+                "qr_size_mm": 34.97,
+                "expected_size_mm": 35,
+                "raster_dpi": 300,
+                "payload_hash": "31772066a05f4c25fa1fda7689b999209fb6e0984f180c17c5ddfc1e96f1a796",
+                "pdf_hash": "f54952864d41fbf832c7108697e9c5bdd8bf7dbb7b8ab17fbe1f8676e5dfc19d",
+                "reader": "poppler-pdftoppm/zbarimg",
+                "measurement": "pdfimages-effective-ppi"
+            }
+        },
+        {
+            "file": "tfpdf-R1-I.pdf",
+            "ok": true,
+            "custody_sha256_matches": true,
+            "custody_bytes_match": true,
+            "readback": {
+                "ok": true,
+                "decoded_url_matches": true,
+                "page_count": 1,
+                "qr_page": 1,
+                "qr_size_mm": 34.97,
+                "expected_size_mm": 35,
+                "raster_dpi": 300,
+                "payload_hash": "05c9b866f9475c03e1f6edf3301a8b93cfc68c2e2c3afe27ef0a328d27c89752",
+                "pdf_hash": "7f1a4687d0400cafbc0c4c86197d4197a83305a4f51d0261c549aa59da52f663",
+                "reader": "poppler-pdftoppm/zbarimg",
+                "measurement": "pdfimages-effective-ppi"
+            }
+        },
+        {
+            "file": "tfpdf-R1-S.pdf",
+            "ok": true,
+            "custody_sha256_matches": true,
+            "custody_bytes_match": true,
+            "readback": {
+                "ok": true,
+                "decoded_url_matches": true,
+                "page_count": 1,
+                "qr_page": 1,
+                "qr_size_mm": 34.97,
+                "expected_size_mm": 35,
+                "raster_dpi": 300,
+                "payload_hash": "ce73875aacc0da1070182b0e8f0b3b7cf873aac9df149d1fb87895afabc3ea9d",
+                "pdf_hash": "ab4d009e44c4ac09053068813f99222200e08a0a7835d40cf43ec4205918364e",
+                "reader": "poppler-pdftoppm/zbarimg",
+                "measurement": "pdfimages-effective-ppi"
+            }
+        },
+        {
+            "file": "tfpdf-F1-MULTI.pdf",
+            "ok": true,
+            "custody_sha256_matches": true,
+            "custody_bytes_match": true,
+            "readback": {
+                "ok": true,
+                "decoded_url_matches": true,
+                "page_count": 6,
+                "qr_page": 6,
+                "qr_size_mm": 34.97,
+                "expected_size_mm": 35,
+                "raster_dpi": 300,
+                "payload_hash": "31772066a05f4c25fa1fda7689b999209fb6e0984f180c17c5ddfc1e96f1a796",
+                "pdf_hash": "1cc4ad477ee8eb7ffd70098d5b00cafee8d9ff6f98014e27537407db8ddac2e3",
+                "reader": "poppler-pdftoppm/zbarimg",
+                "measurement": "pdfimages-effective-ppi"
+            }
+        },
+        {
+            "file": "dompdf-F1.pdf",
+            "ok": true,
+            "custody_sha256_matches": true,
+            "custody_bytes_match": true,
+            "readback": {
+                "ok": true,
+                "decoded_url_matches": true,
+                "page_count": 1,
+                "qr_page": 1,
+                "qr_size_mm": 34.97,
+                "expected_size_mm": 35,
+                "raster_dpi": 300,
+                "payload_hash": "31772066a05f4c25fa1fda7689b999209fb6e0984f180c17c5ddfc1e96f1a796",
+                "pdf_hash": "0fb884922a0ea7e9f226d08afb761b403338f4e4a61f07ab5791f519f453e8af",
+                "reader": "poppler-pdftoppm/zbarimg",
+                "measurement": "pdfimages-effective-ppi"
+            }
+        },
+        {
+            "file": "dompdf-R1-I.pdf",
+            "ok": true,
+            "custody_sha256_matches": true,
+            "custody_bytes_match": true,
+            "readback": {
+                "ok": true,
+                "decoded_url_matches": true,
+                "page_count": 1,
+                "qr_page": 1,
+                "qr_size_mm": 34.97,
+                "expected_size_mm": 35,
+                "raster_dpi": 300,
+                "payload_hash": "05c9b866f9475c03e1f6edf3301a8b93cfc68c2e2c3afe27ef0a328d27c89752",
+                "pdf_hash": "ed22fb1af7e91776a381130c12c01e7e4cec44bb923659132626e8f1c1f64944",
+                "reader": "poppler-pdftoppm/zbarimg",
+                "measurement": "pdfimages-effective-ppi"
+            }
+        },
+        {
+            "file": "dompdf-R1-S.pdf",
+            "ok": true,
+            "custody_sha256_matches": true,
+            "custody_bytes_match": true,
+            "readback": {
+                "ok": true,
+                "decoded_url_matches": true,
+                "page_count": 1,
+                "qr_page": 1,
+                "qr_size_mm": 34.97,
+                "expected_size_mm": 35,
+                "raster_dpi": 300,
+                "payload_hash": "ce73875aacc0da1070182b0e8f0b3b7cf873aac9df149d1fb87895afabc3ea9d",
+                "pdf_hash": "bdb1a4762d10e87d766bc569c3812127cea7ebb18b6b46034af28d4420141625",
+                "reader": "poppler-pdftoppm/zbarimg",
+                "measurement": "pdfimages-effective-ppi"
+            }
+        },
+        {
+            "file": "dompdf-F1-MULTI.pdf",
+            "ok": true,
+            "custody_sha256_matches": true,
+            "custody_bytes_match": true,
+            "readback": {
+                "ok": true,
+                "decoded_url_matches": true,
+                "page_count": 5,
+                "qr_page": 5,
+                "qr_size_mm": 34.97,
+                "expected_size_mm": 35,
+                "raster_dpi": 300,
+                "payload_hash": "31772066a05f4c25fa1fda7689b999209fb6e0984f180c17c5ddfc1e96f1a796",
+                "pdf_hash": "6b5f34511077232e60678281544fdd0d4654f4add405315004a1916ada5faa05",
+                "reader": "poppler-pdftoppm/zbarimg",
+                "measurement": "pdfimages-effective-ppi"
+            }
+        }
+    ]
+}

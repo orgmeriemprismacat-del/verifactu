@@ -1,0 +1,353 @@
+{
+  "uc": "UC-106",
+  "version": 13,
+  "status": "CODE_LAYOUTS_IN_MAIN_NOT_DEPLOYED",
+  "portal_public_files": [
+    "meus-cursos.php",
+    "pagaments-cursos.php",
+    "inc/CampusPaymentSession.php",
+    "ajax/cursos/obtenirUrlPagament.php",
+    "ajax/cursos/contextPagament.php",
+    "js/course-payment.js",
+    "css/variables.css",
+    "css/general.css",
+    "css/forms.css",
+    "css/table.css",
+    "css/table-responsive.css",
+    "css/alerts.css",
+    "css/modals.css",
+    "css/meus-cursos.css",
+    "img/sidebar.jpg",
+    "inc/Uc106StudentShellAuth.php"
+  ],
+  "intranet_public_files": [
+    "alumnes-mostrar-alumne.php",
+    "enllac-pagament-curs.php",
+    "js/uc106-course-payment-navigation.js"
+  ],
+  "private_shared_web_files": [
+    "PrismaWebLayout.php",
+    "CourseCheckoutToken.php",
+    "inc/ExistingCoursePaymentAccess.php",
+    "inc/PrismaPayUrls.php",
+    "inc/WebDatabaseConfig.php",
+    "inc/Uc106VerifiedCampusAccess.php"
+  ],
+  "layout_deltas": [
+    {
+      "target": "intranet-alumne/meus-cursos.php",
+      "source_git_blob": "f409d45f582c9b51a36d82caff2bc9448054084a",
+      "patch": "intranet-alumne/integration/uc106-meus-cursos.patch",
+      "applied": true,
+      "canonical_path": "intranet-alumne/meus-cursos.php",
+      "integration_method": "selective-reviewed-legacy-HTML-promotion-with-origin-neutral-assets",
+      "original_patch_directly_applied": false,
+      "runtime_dependencies_verified_on_hosting": false
+    },
+    {
+      "target": "intranet/alumnes-mostrar-alumne.php",
+      "source_git_blob": "83d6165b3e0fb243e475cbf5663b0dd6cc316e69",
+      "patch": "intranet/integration/uc106-consulta-alumne.patch",
+      "applied": true,
+      "canonical_path": "intranet/alumnes-mostrar-alumne.php",
+      "integration_method": "selective-reviewed-legacy-HTML-promotion-with-origin-neutral-assets",
+      "original_patch_directly_applied": false,
+      "runtime_dependencies_verified_on_hosting": false
+    }
+  ],
+  "consumer_dependency": {
+    "pr": 1004,
+    "reviewed_head": "f3545532ae0d2e972cf7ceab295cc6613d63df9f",
+    "uc106_course_token_status": "INTEGRATED_IN_MAIN",
+    "integrated_via_pr": 1037,
+    "merge_commit": "ee8a0c1db9c89a8e9158818d86420eb4440926a1",
+    "selector_git_blob": "3a3ffaa2982ef66b0c838809a2e1eea947a07e47",
+    "owner_pr_other_usoc_flows_not_merged": false,
+    "owner_pr_merge_commit": "252cb7514c709f800c64b14638e5df1cfabff8e3"
+  },
+  "blocked_payment_dependency": {
+    "pr": 996,
+    "reviewed_head": "6d3940b0d21d2483691e1afb1ff51d27ab3b29cd",
+    "case": "AP after USOC denial, VALID_DESC=2"
+  },
+  "notes": [
+    "Partial channel module: never copy all original/codi-drive or the full repository.",
+    "Keep private shared code outside the DocumentRoot; PRISMA_COURSE_ACCESS_CODE_ROOT selects it.",
+    "Existing intranet authentication/read dependencies remain required.",
+    "Layout sources need a fresh hash check before applying an overlay.",
+    "No automatic DB/flag/configuration changes or deployment.",
+    "All integrated entries refer to GitHub code, not deployed hosting or approved activation.",
+    "The physical Moodle-to-WEB identity mapping, installed legacy layout assets, WEB journals/receipts schema, and E2E are still unresolved; the HTML page hooks are integrated in code.",
+    "Both canonical PHP layouts now include the UC106 adapters, preserve the legacy page features, and use same-origin asset paths; reference patches remain historical.",
+    "Existing legacy JS/CSS, config.php and comprovSessio.php files needed by these host pages have not been ported or verified; this remains a partial channel, not a self-contained standalone release.",
+    "The verified production campus keeps legacy JS; development/preproduction deliberately skip hard-coded PROD campus scripts. The UC106 module remains usable via authenticated HTML navigation; old campus assets/endpoints are not verified in other environments.",
+    "Student payment listing and token issuance use explicit verified per-enrollment Moodle account binding; missing or unverified WEB table/record fails closed. Secretary route remains independent and authorized.",
+    "UC107 #1053 (merged) uses signed stable Moodle identity and WEB verified-binding authorization under lock. #1054 updates the portal V2 button. Hosting/DDL/real enrollment binding still not verified.",
+    "Private UC106 CLI-only configuration preflight checks code roots, WEB/PAY environment boundary and optional UC107 dependencies without reading student records or printing secrets. It is NOT an automatic gate that grants deployment.",
+    "UC106/20: offline preflight checks ../config.php and legacy authentication include. Modern and legacy Moodle bootstrap must resolve to one config path; PROD requires its hard-coded campus legacy JS.",
+    "UC107 standalone script only emitted when recovery flag=1 and Moodle sesskey() returns a nonempty string; issuer and POST still authorize independently.",
+    "UC106/21: live CampusPaymentSession::open rejects cross-environment Moodle origins before loading config and disallows padded SIF_ENV despite historical trim in PrismaPayUrls. New code in PR #1054, not main or deployed.",
+    "UC106/22: native PHP 168/168 offline assertions and source-level CJS 83/83 V8 checks have passed; actions/hardware/real bindings not verified. No DDL, flag, secret or deploy.",
+    "UC106/23: promoted precisely the seven CSS linked from meus-cursos.php, the @import dependency variables.css, and same-original sidebar.jpg. Only general.css rewrites a fixed production image URL to same-origin; no JS/endpoint promotion. GitHub code does not prove resources deployed.",
+    "UC106/24: DEV/PRE/TEST Meu cursos entrance authenticates with the live CampusPaymentSession principal and private codeRoot, not legacy serialized Moodle objects/AJAX. PROD retains its old session and JS. Unknown SIF_ENV denies without bootstrap. Same-origin payment route and binding-controlled endpoint unchanged.",
+    "UC106/24: standalone shell is code in PR #1054 only; its access does not validate the physical database, installed Moodle permissions, host or acceptance. The legacy include/bootstrap requirements are production-only.",
+    "UC106/26: standalone DEV/PRE/TEST shell is GET-only before Moodle bootstrap; 405 methods do not redirect to login, 401 denied principals may go to login, and 503 config/host/unknown environment directs to Secretaria without a misleading login loop. Code remains in draft #1054.",
+    "SUPERADA PER UC106/31: PR #1054 and #1082 are merged into main; runtime origin, GET/401/405/503 and CSS are code in main, not deployed. Earlier PR-only notes are historical snapshots.",
+    "UC106/31: three public payment entrypoints now enforce method and AJAX origin before loading Moodle, reject a private WEB codeRoot inside their public root (including symlinks), and catch missing/corrupt session helpers with generic 503. These changes are in a separate PR; physical host/DDL/bindings and end-to-end remain unverified.",
+    "UC106/31: optional aggregate read-only diagnostic counts collisions of document-derived legacy USUARI and duplicate IDPAG groups without exposing any identity or constructing a VERIFIED account binding. SQL has not been run on a physical WEB schema.",
+    "UC106/32: Secretary link route now rejects non-GET before session and private WEB code; it rechecks the existing page permission before including WEB bridge and rejects private WEB codeRoot inside intranet public root including symlinks. The change is code only in a separate PR until merged; no new role or payment/DB writes.",
+    "UC106/33: added runtime realpath checks for each PHP helper loaded from a private WEB root, rejecting file-level symlinks that resolve back into an HTTP public root, on Secretary and three student routes; no new authorization or billing rule.",
+    "UC106/33: read-only CLI Secretary preflight reports only boolean flags and cannot certify actual session, binding DB, Redsys, SMTP, deployment or fiscal settlement. Pure and temporary filesystem suites executed locally; host checks require separate authorization.",
+    "UC106/33b: four canonical PHP public entrypoints ran natively from byte-identical GitHub blobs against PHP file symlinks resolving to public trap files: 36 PASS, no target execution; this is only synthetic local testing, not a host acceptance.",
+    "SUPERADA PER DEC-UC106-IDENTITAT-AUTOMATICA-2026-10-17-02: former VERIFIED binding/read metadata is historical only. The original Moodle.username matches numeric WEB.inscripcions.USUARI automatically; Secretary never manually approves or links student accounts. No new UC106 table/grants/backfill are required.",
+    "UC106/34: identity auto-lookup code and UC107 original-owner lock changes are branch-only until merged; neither code revision nor PHP fixtures confirms host credentials, existing data anomalies, SMTP, Redsys/SIF, or deployed flags."
+  ],
+  "integrated_course_access": [
+    {
+      "pr": 998,
+      "feature": "authenticated campus and secretary access",
+      "status": "MAIN"
+    },
+    {
+      "pr": 1012,
+      "merge_commit": "c0982d16e30d93a559d3d1444e4f00f827b8a347",
+      "feature": "WEB/Moodle exact owner and IDPAG unicity",
+      "status": "MAIN"
+    },
+    {
+      "pr": 1031,
+      "merge_commit": "5de30febb4c2ee367a876786988bafc632381a51",
+      "feature": "strict CURS client navigation",
+      "status": "MAIN"
+    },
+    {
+      "pr": 1037,
+      "merge_commit": "ee8a0c1db9c89a8e9158818d86420eb4440926a1",
+      "feature": "CURS HMAC v1 PAY selector",
+      "status": "MAIN"
+    }
+  ],
+  "portal_identity_contract": {
+    "method": "AUTOMATIC_ORIGINAL_MOODLE_USERNAME_EQUALS_WEB_USUARI",
+    "decision": "DEC-UC106-IDENTITAT-AUTOMATICA-2026-10-17-02",
+    "principal_source": "CampusPaymentSession::principal() after live Moodle login and origin/host checks",
+    "academic_owner_source": "WEB.inscripcions.USUARI",
+    "canonical_username_required": true,
+    "query": "PREPARED_SELECT_AND_LITERAL_PHP_OWNER_RECHECK_NO_FLOAT_CAST",
+    "no_automatic_mapping_by": [
+      "Moodle_user_id_as_WEB_owner",
+      "browser_supplied_DNI",
+      "browser_supplied_username",
+      "email"
+    ],
+    "manual_secretary_linking_or_verification": false,
+    "requires_verified_binding_per_enrollment": false,
+    "physical_schema_status": "EXISTING_INSCRIPCIONS_ONLY_NO_NEW_UC106_BINDING_TABLE",
+    "obsolete_migration": "web/database/migrations/2026_10_17_uc106_verified_campus_binding.sql",
+    "obsolete_migration_status": "DO_NOT_APPLY_HISTORICAL_ONLY",
+    "admission": "AUTHENTICATED_MOODLE_USERNAME_MATCHES_WEB_USUARI",
+    "same_original_idpag_and_enrollment": true,
+    "payment_guards": "UNIQUE_IDPAG_STATUS_PRODUCT_BALANCE",
+    "uc107_confirmation": "OWNER_RECHECK_FOR_UPDATE_WHEN_ENABLED",
+    "runtime_host_verified": false
+  },
+  "private_cli_diagnostics_not_for_document_root": [
+    "scripts/uc106-runtime-preflight.php"
+  ],
+  "legacy_campus_shell_external_dependencies": {
+    "status": "PRODUCTION_ONLY_LEGACY_BACKEND_NOT_VERIFIED",
+    "legacy_php_include": "inc/comprovarSessio.php",
+    "legacy_moodle_config": "../config.php",
+    "must_resolve_to": "PRISMA_CAMPUS_CONFIG_FILE",
+    "production_only_js": [
+      "js/general.js",
+      "js/meus-cursos.js"
+    ],
+    "nonproduction_behavior": "OLD_JS_SKIPPED_UC106_STATIC_LINK_AVAILABLE",
+    "verified_by_cli": "scripts/uc106-runtime-preflight.php",
+    "not_verified": "Legacy authentication implementation, CSS/AJAX dependencies, real Moodle session and hosting",
+    "legacy_php_include_condition": "SIF_ENV=production or historically absent only",
+    "moodle_config_condition": "PROD shell keeps ../config.php, modern DEV/PRE/TEST uses PRISMA_CAMPUS_CONFIG_FILE",
+    "modern_standalone_auth": "inc/Uc106StudentShellAuth.php",
+    "modern_standalone_requires_old_session_objects": false,
+    "modern_standalone_environments": [
+      "development",
+      "preproduction",
+      "test"
+    ],
+    "invalid_environment_behavior": "FAIL_CLOSED_NO_MOODLE_BOOTSTRAP"
+  },
+  "runtime_campus_environment_boundary": {
+    "status": "IN_MAIN_PR1054_NOT_DEPLOYED",
+    "entrypoint": "intranet-alumne/inc/CampusPaymentSession.php",
+    "prebootstrap": {
+      "sif_env_exact": [
+        "development",
+        "test",
+        "preproduction",
+        "production"
+      ],
+      "prod_campus": "https://campus.prisma.cat",
+      "deny_prod_origin_on_nonprod": true,
+      "deny_nonprod_origin_on_prod": true,
+      "require_canonical_https_origin": true
+    },
+    "postbootstrap": [
+      "SIF_ENV unmodified",
+      "PRISMA_CAMPUS_EXPECTED_ORIGIN unmodified",
+      "CFG.wwwroot exact",
+      "HTTP_HOST exact",
+      "live Moodle authentication and user ID"
+    ],
+    "no_new_configuration_variables": true,
+    "native_test": "intranet-alumne/tests/uc106_campus_session_boundary_test.php",
+    "environment_verified": false,
+    "standalone_http": {
+      "method": "GET_ONLY",
+      "method_refusal_status": 405,
+      "moodle_principal_refusal_status": 401,
+      "private_code_or_moodle_config_unavailable_status": 503,
+      "unknown_environment_status": 503,
+      "on_503": "GENERIC_SECRETARY_RECOVERY_NO_LOGIN_REDIRECT",
+      "implemented_in": "IN_MAIN_PR1082_NOT_DEPLOYED"
+    }
+  },
+  "private_preflight_scoped_secret_guard": {
+    "status": "IMPLEMENTED_IN_PR1054_NOT_MERGED",
+    "preflight": "scripts/uc106-runtime-preflight.php",
+    "uc107_if_enabled": "portal HMAC cannot be whitespace-only, shorter than 32, longer than 4096 or identical to UC014 checkout HMAC",
+    "no_configuration_mutation": true,
+    "not_operational_verification": true
+  },
+  "legacy_style_assets": {
+    "status": "PROMOTED_TO_MAIN_BY_PR1054_NOT_DEPLOYED",
+    "source": "original/intranet-alumne/css and original/intranet-alumne/img",
+    "required_by": "intranet-alumne/meus-cursos.php",
+    "test": "intranet-alumne/tests/uc106_css_assets_contract_test.cjs",
+    "source_review": {
+      "css/general.css": {
+        "original_git_blob": "114bd5ac4a8cf97e75037f90691a70ac96626a4b",
+        "canonical_git_blob": "e66868424c06f208567c12bb63a4cd66e8ef0653",
+        "delta": "replace one hard-coded campus.prisma.cat sidebar image URL with same-origin /intranet-alumnes/img/sidebar.jpg"
+      },
+      "other": "All remaining CSS and sidebar.jpg use exactly the pinned original git blob; no changes."
+    },
+    "canonically_promoted_files": {
+      "css/variables.css": "a72d81c0176c962611eece0029aedc89cc8a8362",
+      "css/general.css": "e66868424c06f208567c12bb63a4cd66e8ef0653",
+      "css/forms.css": "f29713d368daf8aec84d2c683d9aec14818784af",
+      "css/table.css": "66c7851513c20285fe261ae87eca5e468eab259f",
+      "css/table-responsive.css": "b872fdecafa69916c889538b01a6572dbcb6cb99",
+      "css/alerts.css": "ade18863fc69fbf1eca2945fee64e657316b7afc",
+      "css/modals.css": "df189f84a9d7955f89e3d660fb46fdab9569dbfd",
+      "css/meus-cursos.css": "8c1020713ae656b55b9f762d5fecbe2ee586b5ce",
+      "img/sidebar.jpg": "6c8e6aebbe89a85bbbf701085e70d1267c19d733"
+    },
+    "release_requires_real_host_validation": true,
+    "original_js_still_unpromoted": true
+  },
+  "portal_entrypoint_private_boundary": {
+    "status": "IMPLEMENTED_IN_CODE_NOT_VERIFIED_AT_HOSTING",
+    "files": [
+      "pagaments-cursos.php",
+      "ajax/cursos/obtenirUrlPagament.php",
+      "ajax/cursos/contextPagament.php"
+    ],
+    "method": "GET_ONLY_BEFORE_MOODLE_BOOTSTRAP",
+    "cross_site_ajax": "DENY_WHEN_SEC_FETCH_SITE_NOT_SAME_ORIGIN",
+    "session_dependency": "CHECK_EXISTENCE_AND_READABILITY_INSIDE_TRY",
+    "private_web_code_root": "REJECT_DOCUMENT_ROOT_AND_REALPATH_SYMLINK_DESCENDANTS",
+    "errors": "GENERIC_503_FOR_UNAVAILABLE_OR_BROKEN_BOOTSTRAP_NO_SECRETS",
+    "python_fixture": "tests/uc106_portal_entrypoint_boundary_test.py",
+    "node_contract": "tests/uc106_portal_entrypoint_private_root_contract_test.cjs",
+    "runtime_host_verified": false
+  },
+  "legacy_identity_diagnostics": {
+    "status": "SELECT_ONLY_SOURCE_PREPARED_NOT_EXECUTED",
+    "file": "web/database/diagnostics/UC106_LEGACY_ACCOUNT_COLLISIONS_READ_ONLY.sql",
+    "returns_only": [
+      "enrollment_and_missing_field_counts",
+      "document_derived_legacy_owner_collision_group_count",
+      "duplicate_idpag_group_and_row_counts"
+    ],
+    "never_returns": [
+      "DNI",
+      "USUARI",
+      "IDPAG",
+      "Moodle_user_id",
+      "email"
+    ],
+    "creates_verified_bindings": false,
+    "operator_authorization_required_for_real_web_db": true,
+    "no_cross_database_moodle_join": true
+  },
+  "secretary_entrypoint_private_boundary": {
+    "status": "IMPLEMENTED_IN_CODE_NOT_VERIFIED_AT_HOSTING",
+    "entrypoint": "intranet/enllac-pagament-curs.php",
+    "legacy_authorization": "LegacyInvoiceReadContext::open('/alumnes/mostrar-alumne/')",
+    "authorization_order": "GET_ONLY_BEFORE_SESSION_THEN_EXISTING_SECRETARY_PAGE_PERMISSION_BEFORE_PRIVATE_WEB_CODE",
+    "private_code_root": "REJECT_OWN_DOCUMENT_ROOT_AND_REALPATH_SYMLINK_DESCENDANTS",
+    "error_response": "401_403_405_409_OR_GENERIC_503",
+    "payment_token": "REUSES_ORIGINAL_ENROLLMENT_IDPAG_HMAC_NOT_AN_AUTHORIZATION_TO_CHARGE",
+    "native_test": "intranet/tests/uc106_secretary_entrypoint_boundary_test.py",
+    "native_test_data": "ISOLATED_SYNTHETIC_SECRETARY_AND_WEB_NO_DATABASE",
+    "host_verified": false
+  },
+  "private_php_target_realpath_guard": {
+    "status": "IMPLEMENTED_IN_CODE_NOT_HOST_VERIFIED",
+    "applies_to": [
+      "intranet/enllac-pagament-curs.php",
+      "intranet-alumne/pagaments-cursos.php",
+      "intranet-alumne/ajax/cursos/obtenirUrlPagament.php",
+      "intranet-alumne/ajax/cursos/contextPagament.php"
+    ],
+    "policy": "REJECT_ANY_REQUIRED_PRIVATE_PHP_FILE_RESOLVING_INTO_ITS_CALLER_PUBLIC_DOCUMENTROOT",
+    "includes_symlink_target_validation": true,
+    "identity_policy_unchanged": true,
+    "fallback_to_legacy_checkout": false,
+    "real_php_sentinel_test": "intranet/tests/uc106_private_symlink_runtime_test.py",
+    "real_php_sentinel_local_status": "36_PASS_OFFLINE_NO_DB",
+    "runtime_host_verified": false
+  },
+  "secretary_cli_release_preflight": {
+    "status": "IMPLEMENTED_SOURCE_NOT_EXECUTED_ON_REAL_HOST",
+    "script": "intranet/scripts/uc106-secretary-preflight.php",
+    "environment": "LOCAL_CLI_ONLY",
+    "reports": "BOOLEANS_ONLY_NO_PATHS_DNI_OR_SECRETS",
+    "files_checked": "PUBLIC_AUTH_DEPENDENCIES_AND_PRIVATE_SHARED_WEB_PHP_REALPATH",
+    "native_pure_test": "intranet/tests/uc106-secretary-preflight-no-db.php",
+    "native_filesystem_test": "intranet/tests/uc106-secretary-preflight-filesystem-no-db.php",
+    "cannot_approve_real_verified_bindings": true,
+    "no_operational_acceptance": true
+  },
+  "uc111_private_evidence_layout": {
+    "status": "SOURCE_COMPATIBILITY_IMPLEMENTED_NOT_HOST_VERIFIED",
+    "portal_public_files": [
+      "titulacio-docent-novell.php",
+      "ajax/cursos/enviarTitulacioNovell.php",
+      "js/uc111-novice-evidence.js"
+    ],
+    "private_shared_web_files": [
+      "PrismaWebLayout.php",
+      "CourseCheckoutToken.php",
+      "inc/ExistingCoursePaymentAccess.php",
+      "inc/Uc106VerifiedCampusAccess.php",
+      "inc/PrismaPayUrls.php",
+      "inc/WebDatabaseConfig.php",
+      "inc/Uc111PortalEvidencePrivateClient.php",
+      "inc/Uc111PortalEvidenceSignedProtocol.php"
+    ],
+    "canonical_sources": "web/app/<logical-path>",
+    "supported_private_layouts": [
+      "app/ canonical private source component",
+      "flat private PAY projection"
+    ],
+    "generated_web_runtime_is_complete_portal_component": false,
+    "full_web_copy_required": false,
+    "private_file_realpath_guard": "OUTSIDE_CALLER_PORTAL_AND_DOCUMENT_ROOT_WITHIN_PRIVATE_COMPONENT",
+    "operational_flags_changed": false,
+    "runtime_test": "intranet-alumne/tests/uc111_evidence_source_layout_no_db.php",
+    "source_layout_runtime_cases": 23,
+    "hosting_verified": false
+  }
+}

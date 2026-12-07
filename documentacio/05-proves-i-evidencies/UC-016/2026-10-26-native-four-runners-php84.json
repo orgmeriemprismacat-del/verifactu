@@ -1,0 +1,74 @@
+{
+  "use_case": "UC-016",
+  "date": "2026-10-26",
+  "pr": 1312,
+  "branch": "integration/uc016-ledger-projection-reconciled-20261024",
+  "php": "PHP 8.4.24 CLI",
+  "source_provenance": "Exact UTF-8 content fetched from connected GitHub and re-materialized locally; git hash-object matched all nine listed blobs",
+  "production_blobs": {
+    "SifException.php": "666b776e462322f5112b52908a178e9a026cc979",
+    "GroupPaymentAllocationPlanner.php": "f68b507afe64b0cf991944999ed808514d5600b1",
+    "GroupPaymentAllocationPayloadAdapter.php": "85d117d15a24e45e1cc87167eb637b0eab568d84",
+    "SharedReceiptLegacyLedgerPolicy.php": "b35818c2047d26192b94dc2561cd806deaa5dab9",
+    "GroupConfirmedReceiptFundAttributionService.php": "7b0132045ca7be753ba963dd3b7f4ea3117fbc99"
+  },
+  "native_runner_results": [
+    {
+      "path": "sif/tests/run-uc016-one-idpag-multiple-enrollments-no-db.php",
+      "git_blob": "d5da94555e41c71f480c05d222ecdf2cfc125ea0",
+      "passed": 8,
+      "failed": 0,
+      "php_lint": "PASS",
+      "mode": "Original PHP runner, real pure planner and adapter, minimal autoload"
+    },
+    {
+      "path": "sif/tests/run-uc016-grup-postcommit-ledger-no-db.php",
+      "git_blob": "8b3612b225f0af3a6655089a57bd143d1395ad10",
+      "passed": 16,
+      "failed": 0,
+      "php_lint": "PASS",
+      "mode": "Original PHP runner, real planner, adapter, ledger policy, minimal autoload"
+    },
+    {
+      "path": "sif/tests/run-uc016-group-fiscal-source-id-no-db.php",
+      "git_blob": "4924cafa64a8e89a1547e30c3c23e96b7941fc81",
+      "passed": 12,
+      "failed": 0,
+      "php_lint": "PASS",
+      "mode": "Original PHP runner, real attribution service code and synthetic constructor dependency stubs, fake PDO sentinel; no settlement"
+    },
+    {
+      "path": "sif/tests/run-uc016-group-attribution-exact-money-no-db.php",
+      "git_blob": "679aeea33d49e35974c3e0d3bccc84013a50ad6c",
+      "passed": 25,
+      "failed": 0,
+      "php_lint": "PASS",
+      "mode": "Original PHP runner, real service parser by reflection, constructor skipped"
+    }
+  ],
+  "total_runner_scenarios_passed": 61,
+  "total_runner_failures": 0,
+  "additional_local_policy_regression": {
+    "status": "PASS",
+    "passed": 43,
+    "failed": 0,
+    "source_blob": "b35818c2047d26192b94dc2561cd806deaa5dab9",
+    "test_provenance": "Custom local synthetic harness (not the repository runner)",
+    "negative_baseline": "26 PASS, 17 expected FAIL from a reconstructed prior cast-based policy; NOT a byte-exact historic Git source"
+  },
+  "restrictions": {
+    "complete_checkout_autoload": "NOT_EXECUTED; a minimal local loader was used",
+    "mysql": "NOT_EXECUTED",
+    "redsys": "NOT_EXECUTED",
+    "concurrent_sessions": "NOT_EXECUTED",
+    "full_service_callback_worker": "NOT_EXECUTED",
+    "web_dev_pay_dev_e2e": "NOT_EXECUTED",
+    "github_actions": "NOT_EXECUTED",
+    "ftp": "NOT_DEPLOYED",
+    "merge": "NOT_MERGED",
+    "aeat": "NOT_EXECUTED",
+    "smtp": "NOT_EXECUTED",
+    "release_builder": "NOT_EXECUTED"
+  },
+  "status": "FOUR EXACT GIT TEST FILES PASS LOCALLY; UC-016 FUNCTIONAL IMPLEMENTATION NOT CERTIFIED END-TO-END"
+}

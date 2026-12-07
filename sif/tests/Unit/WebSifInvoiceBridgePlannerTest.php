@@ -116,4 +116,29 @@ final class WebSifInvoiceBridgePlannerTest
         $r=(new WebSifInvoiceBridgePlanner())->plan($d,$l,$w);
         $this->verify($r['candidates']===[],'reject noncanonical id');
     }
+    public function testMixedAbsentAndKnownGroupsRejectEitherOrder(): void
+    {
+        [$document,$relations,$web] = $this->fixture();
+        foreach ([null, ''] as $missing) {
+            $duplicate=$relations[1];$duplicate['factura_relacionada']=$missing;
+            $evidence=[$relations[1],$duplicate,$relations[2]];
+            foreach ([$evidence,array_reverse($evidence)] as $ordered) {
+                $r=(new WebSifInvoiceBridgePlanner())->plan($document,$ordered,$web);
+                $this->verify($r['candidates']===[],'mixed evidence never becomes a candidate');
+                $this->verify($r['reason_codes']===['MIXED_SIF_GROUP_EVIDENCE'],'stable mixed-evidence reason');
+            }
+        }
+    }
+
+    public function testMissingGroupForDifferentSourcePreservesLegacyBehavior(): void
+    {
+        [$document,$relations,$web] = $this->fixture();
+        $relations[1]['factura_relacionada']=null;
+        $r=(new WebSifInvoiceBridgePlanner())->plan($document,$relations,$web);
+        $this->verify(count($r['candidates'])===1,'different source evidence must not be conflated');
+        $relations[2]['factura_relacionada']=null;
+        $r=(new WebSifInvoiceBridgePlanner())->plan($document,$relations,$web);
+        $this->verify(count($r['candidates'])===1,'entirely absent legacy SIF groups keep WEB resolution');
+    }
+
 }

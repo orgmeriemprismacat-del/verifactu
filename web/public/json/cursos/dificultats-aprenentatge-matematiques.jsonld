@@ -1,0 +1,57 @@
+[
+  {
+    "@context": "https://schema.org",
+    "@type": "Course",
+    "name": "Dificultats d'Aprenentatge de les Matemàtiques",
+    "url": "https://www.prisma.cat/cursos/dificultats-aprenentatge-matematiques",
+    "thumbnailUrl": "https://www.prisma.cat/img/cursos/dificultats-aprenentatge-matematiques.jpg",
+    "description": "Curs destinat a docents i professionals de l'educació per reconèixer i intervenir en les dificultats d'aprenentatge de les matemàtiques, millorant l'avaluació i la resolució de problemes dels alumnes.",
+    "about": ["Dificultats en matemàtiques", "Resolució de problemes", "Intervenció educativa", "Detecció precoç"],
+    "educationalCredentialAwarded": [
+      "Certificat de formació permanent per al professorat",
+      "Compta per acreditar el perfil professional Atenció a la diversitat de l'alumnat"
+    ],
+    "educationalLevel": ["Infantil", "Primària", "Secundària"],
+    "learningResourceType": ["Curs en línia", "Formació permanent del professorat"],
+    "inLanguage": "ca",
+    "provider": {
+      "@type": "Organization",
+      "name": "PrisMa. Associació per al Desenvolupament Infantil i Familiar",
+      "sameAs": "https://www.prisma.cat/",
+      "logo": "https://www.prisma.cat/img/logo_prisma_light.png"
+    },
+    "audience": {
+      "@type": "EducationalAudience",
+      "educationalRole": "teacher"
+    },
+    "teaches": [
+      "Processos cognitius de l'aprenentatge matemàtic",
+      "Dificultats específiques en càlcul i resolució de problemes",
+      "Detecció i avaluació de dificultats en matemàtiques",
+      "Estratègies d'intervenció educativa",
+      "Activitats pràctiques per desenvolupar continguts matemàtics bàsics"
+    ],
+    "courseWorkload": "PT100H",
+    "hasCourseInstance": {
+      "@type": "CourseInstance",
+      "courseMode": "Online",
+      "timeRequired": "PT100H",
+      "instructor": [
+         {
+            "@type": "Person",
+            "name": "Carol Esquinas Parron",
+            "jobTitle": "Mestra especialista en Educació Infantil i Primària",
+            "description": "Mestra especialista en Educació Infantil i Primària per la Universitat de Barcelona amb experiència docent en centres educatius. Ha participat en el disseny i coordinació d'activitats educatives i en projectes relacionats amb la competència matemàtica a Educació Primària.",
+            "image": "https://www.prisma.cat/img/docents/carol-esquinas-parron-large.png"
+         }
+      ],
+      "offers": {
+        "@type": "Offer",
+        "url": "https://www.prisma.cat/cursos/dificultats-aprenentatge-matematiques",
+        "price": "200",
+        "priceCurrency": "EUR",
+        "availability": "https://schema.org/InStock"
+      }
+    }
+  }
+]

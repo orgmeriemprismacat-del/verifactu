@@ -1,0 +1,6 @@
+{
+  "file": "approval-race-baseline.log",
+  "normalization": "Only trailing line whitespace removed for git diff --check; no assertions or values changed",
+  "original_stdout_sha256": "8c0a4e4a0fa50a15752fff9ea8264d310b2bb7a19c6ffade90ca5e21f051efb0",
+  "normalized_stdout_sha256": "9dcc64e2b42a064c822cda23dd515d945299d003dadfd94e9a486ed1f301b357"
+}

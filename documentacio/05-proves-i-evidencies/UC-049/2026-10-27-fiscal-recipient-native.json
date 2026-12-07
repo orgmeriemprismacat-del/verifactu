@@ -1,0 +1,59 @@
+{
+  "date": "2026-10-27",
+  "uc": "UC-049",
+  "branch": "audit/uc049-mail-boundary-20261020",
+  "scope": "Fail closed GRUP fiscal PDFs and PACK/GIFT invoice attachments before private document reads",
+  "native_php": {
+    "version": "8.4.24",
+    "isolated_workspace": true,
+    "tests": [
+      {
+        "path": "sif/tests/run-uc049-fiscal-attachment-recipient-pure.php",
+        "passed": 19,
+        "failed": 0,
+        "exit_code": 0,
+        "source_blob": "409697561f9283dba1ee8cd8f9146219be42e152"
+      },
+      {
+        "path": "sif/tests/run-uc049-fiscal-attachment-pdo-no-db.php",
+        "passed": 11,
+        "failed": 0,
+        "exit_code": 0,
+        "source_blob": "e7a214015c65e93a3a44d9b3601164d93ee8de92"
+      }
+    ],
+    "source_guard_blob": "6962e4ac4a7f3071cf116f4081756c5d5d5b6490",
+    "source_test_blobs_match_repo": true,
+    "dependency_limit": "Native scripts were run in isolated local workspace with a test-only copy of Uc049FiscalContactEvidenceReader::assertCurrentInvoiceMatchesFrozen, not a full checkout of its GitHub PHP file; the real immutable snapshot SQL layer was stubbed in the fake-PDO test.",
+    "php_lint": [
+      "Uc049FiscalAttachmentRecipientGuard.php PASS",
+      "run-uc049-fiscal-attachment-recipient-pure.php PASS",
+      "run-uc049-fiscal-attachment-pdo-no-db.php PASS"
+    ]
+  },
+  "static_github": {
+    "passed": 20,
+    "failed": 0,
+    "source_shas": {
+      "Uc049FiscalAttachmentRecipientGuard.php": "6962e4ac4a7f3071cf116f4081756c5d5d5b6490",
+      "NotificationMailComposer.php": "f6030a9adb9fbea4031bf3855d0e67d6469e3a4b",
+      "pay-domain-deployment.json": "95af19844df57580eaa4333adc8efbd1020f16ff",
+      "uc049-mail-boundary-no-db.cjs": "762d9ff7df54f6ce34b5fd31fc8b333856254b3e"
+    },
+    "assertions": "20 in-memory exact GitHub file-content invariant checks; this is not the Node runner executing on a full checkout."
+  },
+  "not_executed": [
+    "native complete offline suite on full checkout",
+    "real InvoiceDocumentSnapshotRepository with MySQL TEST",
+    "actual GROUP and PACK SMTP with real provider",
+    "HTTP HMAC and intranet session",
+    "all deployments and fiscal PDF byte E2E",
+    "GitHub Actions real assertion steps"
+  ],
+  "ownership": {
+    "group_ledger_guard": "UC-016 PR #1017 remains separate for payment_allocation re-read",
+    "smtp_delivery": "UC-058 owns retry, claim and SMTP; no new SMTP worker created"
+  },
+  "delivery_state": "BRANCH_IMPLEMENTED_NOT_MERGED_NO_PRODUCTION_GO",
+  "developament_complet": false
+}

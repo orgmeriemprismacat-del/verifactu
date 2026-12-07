@@ -1,0 +1,26 @@
+{
+  "uc": "UC-076",
+  "implementation_status": "TANCADA I INTEGRADA A MAIN",
+  "pr": 1332,
+  "merged": true,
+  "merge_sha": "c9c055b642502ceab7777dc7256348061e807a30",
+  "merged_at": "2026-10-26T22:06:28Z",
+  "reviewed_head": "ac732830f48b24f04998842b5e7638e1eba2d8fd",
+  "reviewed_tree": "13b0b58ffa69faf0ecac1d08bfea6a02fc518a3e",
+  "merge_tree": "13b0b58ffa69faf0ecac1d08bfea6a02fc518a3e",
+  "verified_main_relation": "identical, ahead0/behind0 at verification",
+  "verified_main_test_blob": "8335eed47599990862b187cf753492dd806f3723",
+  "verification": "GitHub get_pr_info + main file fetch + no-change tree derivation + compare merge..main",
+  "application_deployed": false,
+  "flags_activated": false,
+  "application_migrations_applied": false,
+  "code_pending_for_reviewed_uc076_route": [],
+  "environment_and_fiscal_pending": "All explicitly deferred checks and effective fiscal policy/roles/configuration remain pending; see canonical dossier",
+  "final_head_ci_observation": {
+    "head": "ac732830f48b24f04998842b5e7638e1eba2d8fd",
+    "workflow_runs": 42,
+    "failures": 42,
+    "remote_pass_claimed": false,
+    "previous_job_samples": "ci-observation.json:3 jobs without steps/log URLs; cause not established"
+  }
+}

@@ -15,7 +15,7 @@ final class IncidentReadProjectionTest
     {
         $db = TestDatabase::fresh();
         $service = $this->service($db);
-        $manager = ['actor_id' => 'uc008-manager', 'roles' => ['SIF_ADMIN']];
+        $manager = ['actor_id' => 'uc008-manager', 'roles' => ['SIF_ADMIN'], 'request_id' => 'uc008-projection'];
         $readOnly = ['actor_id' => 'uc008-auditor', 'roles' => ['AUDITOR_FISCAL']];
 
         $created = $service->open($manager, [
@@ -61,7 +61,7 @@ final class IncidentReadProjectionTest
     {
         $db = TestDatabase::fresh();
         $service = $this->service($db);
-        $manager = ['actor_id' => 'uc008-manager', 'roles' => ['SIF_ADMIN']];
+        $manager = ['actor_id' => 'uc008-manager', 'roles' => ['SIF_ADMIN'], 'request_id' => 'uc008-projection'];
 
         $one = $service->open($manager, [
             'type' => 'READ_FILTER',

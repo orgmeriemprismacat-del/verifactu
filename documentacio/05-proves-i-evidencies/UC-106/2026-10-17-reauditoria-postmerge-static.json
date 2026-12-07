@@ -1,0 +1,85 @@
+{
+  "uc": "UC-106",
+  "date": "2026-10-17",
+  "repository": "orgmeriemprismacat-del/verifactu",
+  "main_initial": "1d8538ad50af6da47e3db4f64a36acf041528d50",
+  "main_post_1050": "40a7c5cfae8b277d2aa4dbe923025b81388d72bb",
+  "main_after_1053": "04f2d65dadc08b91f0449bb32157fe5e251b5dd2",
+  "candidate_commit_tested": "51256073f4d0d6605cbbe2f7222f601db1609e75",
+  "pr": 1054,
+  "blobs": {
+    "web/tests/uc106_verified_binding_contract_test.cjs": "f254a92bebdf3b618d9db6f68534080aa8894abf",
+    "intranet-alumne/pagaments-cursos.php": "6aca6ee014caf7d3b8c0755270f90f2f7c22bdf1",
+    "intranet-alumne/tests/course_payment_runtime_test.php": "e1e3f48eab7cfd1183d439c0a4397f37876f25f4",
+    "web/inc/Uc106VerifiedCampusAccess.php (main #1053)": "8bfa6716f21d95dc25ba9ccb67693c07aa7792c9",
+    "intranet-alumne/ajax/cursos/obtenirUrlConfirmacio.php (main #1053)": "698270bb582abc84bc336f51bc3d868061e18c47"
+  },
+  "executed": [
+    {
+      "name": "Run exact CJS source under V8 with simulated CommonJS fs/path/assert, injecting exact GitHub blobs from PR and latest main #1053",
+      "status": "PASS",
+      "checks": 52,
+      "failed": 0,
+      "limitations": "NOT a native Node CLI run, not PHP source execution, not MySQL, not real browser/HTTP"
+    },
+    {
+      "name": "Run UC107 #1053 source-level recovery broker CJS under V8 with simulated CommonJS fs/path/assert against main merged #1053 and PR#1054 modified UC106 portal page",
+      "status": "PASS",
+      "checks": 64,
+      "failed": 0,
+      "source_test_blob": "5fa682ada36986de69db1a1e1a7f01c346563a3b",
+      "portal_page_blob": "6aca6ee014caf7d3b8c0755270f90f2f7c22bdf1",
+      "limitations": "Static structural assertions with V8 shim; not native Node/PHP/MySQL/HTTP or actual V2 reissue"
+    }
+  ],
+  "github_actions": [
+    {
+      "run_id": 38980061490,
+      "workflow": "UC106 verified campus enrollment binding (no database)",
+      "status": "completed",
+      "conclusion": "failure",
+      "jobs": [
+        {
+          "name": "offline-contract",
+          "conclusion": "failure",
+          "step_count": 0
+        }
+      ],
+      "interpretation": "No individual test step executed; no basis to diagnose code test failure or mark CI PASS"
+    },
+    {
+      "run_id": 38980061483,
+      "workflow": "Staged web and intranet route checks",
+      "status": "completed",
+      "conclusion": "failure",
+      "jobs": [
+        {
+          "name": "channel-scope",
+          "conclusion": "failure",
+          "step_count": 0
+        }
+      ],
+      "interpretation": "No individual test step executed"
+    }
+  ],
+  "prepared_not_executed": [
+    "php -l on changed PHP page and test in complete checkout",
+    "php intranet-alumne/tests/course_payment_runtime_test.php",
+    "php -n intranet-alumne/tests/course_payment_verified_binding_test.php",
+    "node web/tests/uc106_verified_binding_contract_test.cjs (native CLI)",
+    "python3 web/tests/uc106_verified_binding_sqlite_model_test.py (native checkout)",
+    "HTTP/Moodle sessions/cookies/CSRF with UC107 flag approved by owner",
+    "WEB MySQL 8 physical schema/grants and verified real enrollment-to-Moodle bindings",
+    "SMTP,Redsys,SIF,AEAT,E2E"
+  ],
+  "source_change_scope": {
+    "production_behavior": "Only UC106 portal confirmation-button visibility for explicitly verified binding after merged UC107 #1053; no server authorization relaxation",
+    "test_behavior": "Numeric WEB owner distinct from Moodle username; revoked/mismatched owner snapshots and paid/unpaid V2 button scenarios",
+    "database_writes": false,
+    "ddl_executed": false,
+    "merge": false,
+    "deploy": false,
+    "flags_activated": false
+  },
+  "overall": "UC106 code main partially integrated; PR1054 draft, no environment GO"
+}

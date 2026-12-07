@@ -1,0 +1,50 @@
+{
+  "schema": "uc020b-intake-cross-db-shared-lock-v1",
+  "date": "2026-10-17",
+  "repository": "orgmeriemprismacat-del/verifactu",
+  "pr": 973,
+  "branch": "audit/uc020b-sensitive-invoice-projection-20261016",
+  "base_main": "489c2bcff4a1dae1b95c369c171e817f199a1142",
+  "prior_branch_head": "41bbf37075f7f6e4e257f4e1cf792117955a1e8e",
+  "php_version": "8.4.24",
+  "source_blobs": {
+    "sif/src/Service/SensitiveDiscountPendingEnrollmentGuard.php": "dd311e5d4742a197a5d79aa36b102e5efb2ff2b6",
+    "sif/src/Service/SensitiveDiscountCaseIntakeAuthority.php": "d0c51989b90c25d5377e600cf36ebf181855f8d8",
+    "sif/tests/run-uc020b-pending-web-enrollment-fakepdo.php": "d9a6095586cddaadc51dc5f2802984923903d7ca",
+    "sif/tests/run-uc020b-case-intake-authority-fakepdo.php": "eea0d28e8313124e9da607e7f625c4951099a067"
+  },
+  "runs": [
+    {
+      "command": "php sif/tests/run-uc020b-pending-web-enrollment-fakepdo.php",
+      "passed": 36,
+      "failed": 0,
+      "kind": "Fake PDO/InnoDB FOR SHARE SQL simulated"
+    },
+    {
+      "command": "php sif/tests/run-uc020b-case-intake-authority-fakepdo.php",
+      "passed": 28,
+      "failed": 0,
+      "kind": "Fake SIF grant and WEB held lock lifecycle"
+    }
+  ],
+  "php_lint": {
+    "files": 4,
+    "passed": 4,
+    "failed": 0
+  },
+  "total_cases_pass": 64,
+  "fail": 0,
+  "hash_match": {
+    "files": 4,
+    "matched": true
+  },
+  "fencing_boundary": "WEB shared lock ends AFTER SIF case commit; does not establish a durable all-channel payment fence",
+  "not_run": [
+    "MySQL 8 real transactions/FOR SHARE permissions",
+    "real enrollment creation",
+    "HTTP HMAC/session/CSRF",
+    "Redsys/SMTP/AEAT/E2E",
+    "DDL/hosting/DEV/PRE/PROD"
+  ],
+  "changes_affecting_deployment": false
+}

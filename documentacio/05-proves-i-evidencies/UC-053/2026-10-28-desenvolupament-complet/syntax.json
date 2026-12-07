@@ -1,0 +1,260 @@
+{
+  "at_utc": "2026-10-28T01:15:47.069066+00:00",
+  "status": "PASS",
+  "checks": [
+    {
+      "path": "sif/scripts/sync-web-invoice-relations.php",
+      "check": "PHP lint",
+      "status": "PASS",
+      "blob": "f579d1aba04686384e5042304909800d6cd31c6f",
+      "exit_code": 0,
+      "output": "No syntax errors detected in /workspace/scratch/9cccecca5e45/verifactu/sif/scripts/sync-web-invoice-relations.php\n"
+    },
+    {
+      "path": "sif/scripts/build-pay-dev-overlay.cjs",
+      "check": "Node syntax",
+      "status": "PASS",
+      "blob": "6bcd8dac5fbc1cdf0ab3325962c5b39698c8f7bc",
+      "exit_code": 0,
+      "output": ""
+    },
+    {
+      "path": "sif/scripts/review-legacy-divergence.php",
+      "check": "PHP lint",
+      "status": "PASS",
+      "blob": "b05ef8bc94c80c18b52acefabde5dd9f14690515",
+      "exit_code": 0,
+      "output": "No syntax errors detected in /workspace/scratch/9cccecca5e45/verifactu/sif/scripts/review-legacy-divergence.php\n"
+    },
+    {
+      "path": "sif/config/uc053-runtime-manifest.cjs",
+      "check": "Node syntax",
+      "status": "PASS",
+      "blob": "d078271b9970ae456f02dd0cd4d90537d23ce154",
+      "exit_code": 0,
+      "output": ""
+    },
+    {
+      "path": "sif/tests/run-uc053-cli-boundary-no-db.php",
+      "check": "PHP lint",
+      "status": "PASS",
+      "blob": "2cffdae7f5b869b2ad40d0042f2f779f89930dfb",
+      "exit_code": 0,
+      "output": "No syntax errors detected in /workspace/scratch/9cccecca5e45/verifactu/sif/tests/run-uc053-cli-boundary-no-db.php\n"
+    },
+    {
+      "path": "sif/tests/run-web-relation-worker-summary-no-db.php",
+      "check": "PHP lint",
+      "status": "PASS",
+      "blob": "7070c550f183b3efb82ac8320a3cd7889d9c34ee",
+      "exit_code": 0,
+      "output": "No syntax errors detected in /workspace/scratch/9cccecca5e45/verifactu/sif/tests/run-web-relation-worker-summary-no-db.php\n"
+    },
+    {
+      "path": "sif/tests/run-uc053-canonical-runtime-manifest-no-db.cjs",
+      "check": "Node syntax",
+      "status": "PASS",
+      "blob": "67a53bcba642422ebb35a090601459aa6c08da08",
+      "exit_code": 0,
+      "output": ""
+    },
+    {
+      "path": "sif/tests/run-uc053-investigation-no-db.php",
+      "check": "PHP lint",
+      "status": "PASS",
+      "blob": "30102158fc5a312bc43de0a38d606e5e7e5320c1",
+      "exit_code": 0,
+      "output": "No syntax errors detected in /workspace/scratch/9cccecca5e45/verifactu/sif/tests/run-uc053-investigation-no-db.php\n"
+    },
+    {
+      "path": "sif/tests/uc053-investigation-panel.test.cjs",
+      "check": "Node syntax",
+      "status": "PASS",
+      "blob": "677f7880c0dc83cd8477b7166fb430abd4825f2c",
+      "exit_code": 0,
+      "output": ""
+    },
+    {
+      "path": "sif/tests/run-uc053-detail-reader-no-db.php",
+      "check": "PHP lint",
+      "status": "PASS",
+      "blob": "44a7361a93958a3e6f144a661b0b5b3771cb61a9",
+      "exit_code": 0,
+      "output": "No syntax errors detected in /workspace/scratch/9cccecca5e45/verifactu/sif/tests/run-uc053-detail-reader-no-db.php\n"
+    },
+    {
+      "path": "sif/tests/run-uc053-versioned-evidence-pure.php",
+      "check": "PHP lint",
+      "status": "PASS",
+      "blob": "e30ed169fbeb1d789f14824cb3549362a35abcdc",
+      "exit_code": 0,
+      "output": "No syntax errors detected in /workspace/scratch/9cccecca5e45/verifactu/sif/tests/run-uc053-versioned-evidence-pure.php\n"
+    },
+    {
+      "path": "sif/tests/run-uc053-canonical-v3-recovery-no-db.php",
+      "check": "PHP lint",
+      "status": "PASS",
+      "blob": "dd910ecc6f91fb602684e79508fa172bdfcf7405",
+      "exit_code": 0,
+      "output": "No syntax errors detected in /workspace/scratch/9cccecca5e45/verifactu/sif/tests/run-uc053-canonical-v3-recovery-no-db.php\n"
+    },
+    {
+      "path": "sif/tests/run-uc053-canonical-uc047-composition-no-db.php",
+      "check": "PHP lint",
+      "status": "PASS",
+      "blob": "fc3e830dedf042fb76ca09eb8df61e17df6088c5",
+      "exit_code": 0,
+      "output": "No syntax errors detected in /workspace/scratch/9cccecca5e45/verifactu/sif/tests/run-uc053-canonical-uc047-composition-no-db.php\n"
+    },
+    {
+      "path": "sif/tests/run-uc082-mysql.php",
+      "check": "PHP lint",
+      "status": "PASS",
+      "blob": "39d63bd33625c4216150570a6fc0aa2da4f040a0",
+      "exit_code": 0,
+      "output": "No syntax errors detected in /workspace/scratch/9cccecca5e45/verifactu/sif/tests/run-uc082-mysql.php\n"
+    },
+    {
+      "path": "sif/tests/run-uc053-panel-boundary-no-db.php",
+      "check": "PHP lint",
+      "status": "PASS",
+      "blob": "660fbaf4aa88e74c9baea70b729151f7759c36fd",
+      "exit_code": 0,
+      "output": "No syntax errors detected in /workspace/scratch/9cccecca5e45/verifactu/sif/tests/run-uc053-panel-boundary-no-db.php\n"
+    },
+    {
+      "path": "sif/tests/run-uc053-canonical-v3-no-db.php",
+      "check": "PHP lint",
+      "status": "PASS",
+      "blob": "8f27af3ad4668abbf05d7553b03d199955318624",
+      "exit_code": 0,
+      "output": "No syntax errors detected in /workspace/scratch/9cccecca5e45/verifactu/sif/tests/run-uc053-canonical-v3-no-db.php\n"
+    },
+    {
+      "path": "sif/public/sif/divergencies/app.js",
+      "check": "Node syntax",
+      "status": "PASS",
+      "blob": "3dbb42ea42848260f679e6172e13eabd42bba19e",
+      "exit_code": 0,
+      "output": ""
+    },
+    {
+      "path": "sif/public/sif/divergencies/index.php",
+      "check": "PHP lint",
+      "status": "PASS",
+      "blob": "d8426ccbe1ef9b1ba18c0830eb012bd33926b5f9",
+      "exit_code": 0,
+      "output": "No syntax errors detected in /workspace/scratch/9cccecca5e45/verifactu/sif/public/sif/divergencies/index.php\n"
+    },
+    {
+      "path": "sif/public/sif/divergencies/actions.php",
+      "check": "PHP lint",
+      "status": "PASS",
+      "blob": "79fd266de9eac382352b940d95aee3f715c59611",
+      "exit_code": 0,
+      "output": "No syntax errors detected in /workspace/scratch/9cccecca5e45/verifactu/sif/public/sif/divergencies/actions.php\n"
+    },
+    {
+      "path": "sif/src/Repository/LegacyReconciliationCaseRepository.php",
+      "check": "PHP lint",
+      "status": "PASS",
+      "blob": "460971df3cbb2a9d1abb99da73bddddb3569047a",
+      "exit_code": 0,
+      "output": "No syntax errors detected in /workspace/scratch/9cccecca5e45/verifactu/sif/src/Repository/LegacyReconciliationCaseRepository.php\n"
+    },
+    {
+      "path": "sif/src/Http/LegacyDivergencePanel.php",
+      "check": "PHP lint",
+      "status": "PASS",
+      "blob": "70dc3a14df3810f044f1d2d47e07c2048bbec472",
+      "exit_code": 0,
+      "output": "No syntax errors detected in /workspace/scratch/9cccecca5e45/verifactu/sif/src/Http/LegacyDivergencePanel.php\n"
+    },
+    {
+      "path": "sif/src/Service/LegacyReconciliationSummaryReader.php",
+      "check": "PHP lint",
+      "status": "PASS",
+      "blob": "0af3689bf9b0bc4a6edf52b35c001a34b052918e",
+      "exit_code": 0,
+      "output": "No syntax errors detected in /workspace/scratch/9cccecca5e45/verifactu/sif/src/Service/LegacyReconciliationSummaryReader.php\n"
+    },
+    {
+      "path": "sif/src/Service/LegacyReconciliationComparisonService.php",
+      "check": "PHP lint",
+      "status": "PASS",
+      "blob": "a5dffd6355ece4613e9c60d73cf98fcac82c8fc0",
+      "exit_code": 0,
+      "output": "No syntax errors detected in /workspace/scratch/9cccecca5e45/verifactu/sif/src/Service/LegacyReconciliationComparisonService.php\n"
+    },
+    {
+      "path": "sif/src/Service/LegacyReconciliationWorkflow.php",
+      "check": "PHP lint",
+      "status": "PASS",
+      "blob": "b545bdfc2f46120c849665dfed19c46ff6c4dc24",
+      "exit_code": 0,
+      "output": "No syntax errors detected in /workspace/scratch/9cccecca5e45/verifactu/sif/src/Service/LegacyReconciliationWorkflow.php\n"
+    },
+    {
+      "path": "sif/src/Service/LegacyReconciliationDetailReader.php",
+      "check": "PHP lint",
+      "status": "PASS",
+      "blob": "f20c09452f93c637c5060fcea87f1158290da285",
+      "exit_code": 0,
+      "output": "No syntax errors detected in /workspace/scratch/9cccecca5e45/verifactu/sif/src/Service/LegacyReconciliationDetailReader.php\n"
+    },
+    {
+      "path": "sif/src/Service/LegacyVersionedSummaryEvidence.php",
+      "check": "PHP lint",
+      "status": "PASS",
+      "blob": "dec47c5c9147fc8b2094a60b51d3b49ae8731f47",
+      "exit_code": 0,
+      "output": "No syntax errors detected in /workspace/scratch/9cccecca5e45/verifactu/sif/src/Service/LegacyVersionedSummaryEvidence.php\n"
+    },
+    {
+      "path": "sif/src/Service/LegacyReconciliationEvidence.php",
+      "check": "PHP lint",
+      "status": "PASS",
+      "blob": "cfe124546451cb6aa7b4847de19e36109eddfa6c",
+      "exit_code": 0,
+      "output": "No syntax errors detected in /workspace/scratch/9cccecca5e45/verifactu/sif/src/Service/LegacyReconciliationEvidence.php\n"
+    },
+    {
+      "path": "sif/src/Service/LegacyReconciliationInvestigationService.php",
+      "check": "PHP lint",
+      "status": "PASS",
+      "blob": "6cefee376aa461d806b1ff28b96de34a363f0b64",
+      "exit_code": 0,
+      "output": "No syntax errors detected in /workspace/scratch/9cccecca5e45/verifactu/sif/src/Service/LegacyReconciliationInvestigationService.php\n"
+    },
+    {
+      "path": "sif/tests/Support/Uc053SummaryCompositionPdo.php",
+      "check": "PHP lint",
+      "status": "PASS",
+      "blob": "f6482a1343f0ddecb322b248fa28bacecf822cff",
+      "exit_code": 0,
+      "output": "No syntax errors detected in /workspace/scratch/9cccecca5e45/verifactu/sif/tests/Support/Uc053SummaryCompositionPdo.php\n"
+    },
+    {
+      "path": "sif/tests/Support/Uc053CanonicalPdo.php",
+      "check": "PHP lint",
+      "status": "PASS",
+      "blob": "ee7aad3e9628a57b8d4533595f8e5c36baa28c43",
+      "exit_code": 0,
+      "output": "No syntax errors detected in /workspace/scratch/9cccecca5e45/verifactu/sif/tests/Support/Uc053CanonicalPdo.php\n"
+    },
+    {
+      "path": "documentacio/05-bases-de-dades/diagnostics/exports_4bd_2026_10_11/test_reconcile_4bd.py",
+      "check": "Python AST syntax",
+      "status": "PASS",
+      "blob": "b96a55657f7eb9535deed55293c0d44db5bd6a98"
+    },
+    {
+      "path": "documentacio/05-bases-de-dades/diagnostics/exports_4bd_2026_10_11/reconcile_4bd.py",
+      "check": "Python AST syntax",
+      "status": "PASS",
+      "blob": "e5c3c5d4f1c3d69dbbd7d169b366f79ba3c831bb"
+    }
+  ],
+  "count": 32,
+  "limits": "Syntax only; MySQL/HTTP test source was not executed."
+}

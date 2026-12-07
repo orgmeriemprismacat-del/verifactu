@@ -1,0 +1,3929 @@
+{
+  "environment": "development",
+  "files": [
+    {
+      "path": "DescompteAmic.php",
+      "sha256": "b587c8fed8d057b06828552d7a62389341913fcf9636d23cfcd22146e86cae28"
+    },
+    {
+      "path": "DescompteGrup.php",
+      "sha256": "0c1c8d8743352ceff8288af213a0e10eb9d1a6dfad9425169f9ba3f5ca456bed"
+    },
+    {
+      "path": "PagamentCursAutomatic.php",
+      "sha256": "c14f6d8725c20834bf417fc6a7e470acb935d6749e62f214d5cc15abee107771"
+    },
+    {
+      "path": "PagamentGrupAutomatic.php",
+      "sha256": "61b29bd9fe1e36aaf64b6a1d96b562aebf644b725e3075fc10b60c83b12c7800"
+    },
+    {
+      "path": "PagamentRegalAutomatic.php",
+      "sha256": "f5a59ecd4a8fdf137b570fc1dbbab16da232358ef57a9fc265ee7fa2f319dbce"
+    },
+    {
+      "path": "PagamentTallerAutomatic.php",
+      "sha256": "ee815e204e760e4e1f368954e854e018877184df341e102fe614456095d15b7a"
+    },
+    {
+      "path": "GiftCardPdfGenerator.php",
+      "sha256": "a98bd3b327a6e14b23d381b80605ee161a90f98c3f90b2adbfc7fa9bba396e1b"
+    },
+    {
+      "path": "RegalCurs.php",
+      "sha256": "1c90d71c6ba6171a683c4cfbecd41c9a9a170e733c0f1e1f83a9fe95533cdddd"
+    },
+    {
+      "path": "Uc108ConfirmationToken.php",
+      "sha256": "d742bb5d13db1c74b64e47efb8846f11cfbea33b05a802e6a3010dffdec9effc"
+    },
+    {
+      "path": "ajax/consultar_estat_pagament_pack.php",
+      "sha256": "6b2df789738d75e8632821d27453827ad2badc7230ac34060e7d212a41008e91"
+    },
+    {
+      "path": "ajax/enviarInscripcio.php",
+      "sha256": "3c4818d0900e00c9af586a7be3ff7017c822dbe2013c94797cbdba17e7e0bcdc"
+    },
+    {
+      "path": "ajax/enviarInscripcioAfiliat.php",
+      "sha256": "3198c7f9d56aba4c103c2aec5ad866da79cbce91bbc289f8bf1368202acc870d"
+    },
+    {
+      "path": "ajax/enviarInscripcioPack.php",
+      "sha256": "9008b6d3f635ac7aeaee13fb36fda91802af1f18ab3d78dd168dbcb4290b601b"
+    },
+    {
+      "path": "ajax/enviarInscripcioTaller.php",
+      "sha256": "3841087a849eadaa6cbec185cd73f8559d0f12f87efaffa4fb66f47986648c0e"
+    },
+    {
+      "path": "ajax/mostrarErrorEfectuarPagamentAutomatic.php",
+      "sha256": "562776b92ecee92d328039abe0aa556a31aa3f3acd7226ac40f516492d526d57"
+    },
+    {
+      "path": "ajax/mostrar_confirmacio_bescanvia.php",
+      "sha256": "f717efd4a25c357864baa4934aea818eda7e2fe81b7a302e07cdb3a345b6dfed"
+    },
+    {
+      "path": "ajax/mostrar_confirmacio_inscripcio_automatic.php",
+      "sha256": "c3b79873e9a4e66e9b8ff5f261f5a6f0df7ee9664b46988c1bc2dea1b6bcb54e"
+    },
+    {
+      "path": "ajax/mostrar_confirmacio_inscripcio_grup.php",
+      "sha256": "8d9f026c2b6031cb50f8dbb447143f090620a8111733628b23594bd1cf28266f"
+    },
+    {
+      "path": "ajax/mostrar_confirmacio_inscripcio_tastet_automatic.php",
+      "sha256": "08520e5037ab1fea756cc7ead13d8a507109d34a220e885b66d92fbb37742be4"
+    },
+    {
+      "path": "ajax/mostrar_confirmacio_regal_pagament_automatic.php",
+      "sha256": "f9ac1a84a64ff63e4c6771f4c758a77b521596822817efafb97560a42dbb26ac"
+    },
+    {
+      "path": "ajax/mostrar_confirmacio_taller_automatic.php",
+      "sha256": "2cac279b57201dbf8e0a91340b2592485825805c40cdd5b86ac204e75a45b638"
+    },
+    {
+      "path": "ajax/mostrar_footer_2.php",
+      "sha256": "49e1fd9b59b6dc39d38bca9319ac181201520fdad793f7e34f051d79cc9dcb84"
+    },
+    {
+      "path": "ajax/mostrar_header_2.php",
+      "sha256": "b5db5a5635801c28e3ef6082ec2f4d8b2c3ff131ffa0b7d6e1eea2dc81cc04ef"
+    },
+    {
+      "path": "ajax/mostrar_pagina_confirmacio_pagament_grup_automatic.php",
+      "sha256": "bdab8931e19084f6ca0a6a32f854754343ddda77f64c1f06ea87b9dbb1a6ad34"
+    },
+    {
+      "path": "ajax/mostrar_pagina_pagament_automatic.php",
+      "sha256": "92fc49fa7812f3e36b24812df5d97b32792ac1a8a481a0337b1ee83aae2cda04"
+    },
+    {
+      "path": "ajax/mostrar_pagina_pagament_grup_automatic.php",
+      "sha256": "2b93d1c9c14cd169ecc90f2a6abaca213cb6a50f40d00856eb8e49e4aa168875"
+    },
+    {
+      "path": "ajax/mostrar_pagina_pagament_regal_automatic.php",
+      "sha256": "62180a694e2da79aa3daf96c2b12e72f6bac083466d67ab775653da928ba7918"
+    },
+    {
+      "path": "ajax/uc107ConfirmationRecoveryInternal.php",
+      "sha256": "2f33b03d1e94f02476f1cb1f2bc80ead72706a94bbcb9f12e7f61a06d942061e"
+    },
+    {
+      "path": "inc/GroupLegacyCallbackVerifier.php",
+      "sha256": "2c46084f4c6fd45828d9a25888e57def6f3e374c20600681e53621d859ca4509"
+    },
+    {
+      "path": "inc/GroupLegacyReviewInbox.php",
+      "sha256": "e268f119f1b9d8a13a14eaaf724ae2dcae24aa2e260d84e4484e3a1ffcac8979"
+    },
+    {
+      "path": "inc/PayBrowserAccess.php",
+      "sha256": "3567a976b76db9e371d71b37032817f28f8eeffe0daca9d769397541979f4dbc"
+    },
+    {
+      "path": "inc/PrismaPayUrls.php",
+      "sha256": "c5773121d1aa61b35c12afa5435031cb8569536f65391a00a1abde6a6686c18f"
+    },
+    {
+      "path": "inc/PublicWebMutationAuthorization.php",
+      "sha256": "ff02c21c6ca9b82ae38bfa6d92cf7c52d65eaaea0937dd25db0d4fa973094586"
+    },
+    {
+      "path": "inc/RedsysExactMoney.php",
+      "sha256": "5960f0b0da94b0d83f68a6c357000f8cb25cd6cd761f9361e39ab5a3e5065925"
+    },
+    {
+      "path": "inc/TallerLegacyAmountGuard.php",
+      "sha256": "ab383b099889810b9aee3465e46321a0e5f283f06c2c7b53b23693ccbfc68c4a"
+    },
+    {
+      "path": "inc/TallerLegacyCallbackVerifier.php",
+      "sha256": "ac6ac1dabcadf973f55b2520f279eb8bf7aab8b835bbf7af441cd9cba32f72a4"
+    },
+    {
+      "path": "inc/TallerLegacyReviewInbox.php",
+      "sha256": "49eee9963a1c4b9179d37c31d249b3d75c2b145711919edaf1380950ec96de9d"
+    },
+    {
+      "path": "js1619773569/bootstrap-4.5.0.min.js",
+      "sha256": "38544024da1a0fc2f706be6582557b5722d17f48ad9a8073594a0cf928e2e3ff"
+    },
+    {
+      "path": "js1619773569/fontawesome-free-7.3.1.min.js",
+      "sha256": "a037687ecd935e57d214d7003d744ce483896c01f594e137cefa4f7352953118"
+    },
+    {
+      "path": "js1619773569/jquery-3.5.1.min.js",
+      "sha256": "f7f6a5894f1d19ddad6fa392b2ece2c5e578cbf7da4ea805b6885eb6985b6e3d"
+    },
+    {
+      "path": "js1619773569/mostrarBescanvia.min.js",
+      "sha256": "24133f8f77987195282c82a3c6c5787d91011d51352785a5ab4b42429978cb79"
+    },
+    {
+      "path": "js1619773569/mostrarConfirmacioBescanvia.min.js",
+      "sha256": "b9290526e6c96810b3c55a9f366fc61386b97181f984094d7d6ca8d4989706a3"
+    },
+    {
+      "path": "js1619773569/mostrarConfirmacioInscripcioAutomatic.min.js",
+      "sha256": "8e0e39f7f719f97b025c3a84808693c8205ad7fba0083eba38570eaa95fd8fd9"
+    },
+    {
+      "path": "js1619773569/mostrarConfirmacioInscripcioGrup.js",
+      "sha256": "6276e8d454542369d0dcf3d2eccca0a91b4d2f0967a1bf5a796065cab8e1f0b2"
+    },
+    {
+      "path": "js1619773569/mostrarConfirmacioInscripcioTastetAutomatic.min.js",
+      "sha256": "dfe7c5036e4655efe57fa4ba861bef07f4bf60553863c48e29b31122f0e5b1a6"
+    },
+    {
+      "path": "js1619773569/mostrarConfirmacioPagamentGrupAutomatic.min.js",
+      "sha256": "d273e6d24c7297b500f6df21970ac5da8aa1c2895c8a9d096543afb4423b5822"
+    },
+    {
+      "path": "js1619773569/mostrarConfirmacioRegal.min.js",
+      "sha256": "d20f5bc202e9ff2ae61b35aed1a8340b00f4ce45696351fb63cb98f9e221d956"
+    },
+    {
+      "path": "js1619773569/mostrarConfirmacioTallerAutomatic.min.js",
+      "sha256": "513a290bd3cede11ac630a60a2a80ee1ec46eef4f2c3f1c965a984839fc228bf"
+    },
+    {
+      "path": "js1619773569/mostrarEfectuarPagamentAutomatic.js",
+      "sha256": "e4eccc388d45b2e4b75dfe92d24293b5c5ea749318392e2bfe56543c256b1a5d"
+    },
+    {
+      "path": "js1619773569/mostrarEfectuarPagamentGrupAutomatic.min.js",
+      "sha256": "196e9669ede9c35eaa6d0761836e1683b417091971227f0832c298468f60a307"
+    },
+    {
+      "path": "js1619773569/mostrarEfectuarPagamentRegal.min.js",
+      "sha256": "8ef0478465428acfaff7247839210b23f62871c61548946081aba0159d7691ac"
+    },
+    {
+      "path": "js1619773569/mostrarEfectuarPagamentTallerAutomatic.js",
+      "sha256": "e4eccc388d45b2e4b75dfe92d24293b5c5ea749318392e2bfe56543c256b1a5d"
+    },
+    {
+      "path": "js1619773569/mostrarInscripcioPack.min.js",
+      "sha256": "28aebf4629a6500188b384bd694a0fad652b153cf3f7b338fac47e49e3f68ff8"
+    },
+    {
+      "path": "js1619773569/mostrarInscripcioTaller.min.js",
+      "sha256": "f8272de52341675c619d02826b44fde03378af814b75cede29cd6479551c1878"
+    },
+    {
+      "path": "js1619773569/mostrarInscripcions.min.js",
+      "sha256": "0e84e2b52b16d099cb8238afedb4d1f1ea23dd60a6e554e8cd61a9a4563066fd"
+    },
+    {
+      "path": "js1619773569/mostrarInscripcionsAfiliats.min.js",
+      "sha256": "5b2b5132b17d4e24538c5d4f649ea6cb67717b57481042f35f9a1490d19618c8"
+    },
+    {
+      "path": "js1619773569/mostrarInscripcionsTastets.min.js",
+      "sha256": "2bccd84a1162b557c79951a1f0c42a934c612be67fec2fb01378f4244343edb7"
+    },
+    {
+      "path": "js1619773569/mostrarPagamentAutomatic.min.js",
+      "sha256": "631a097f13f0b2aca097b6fb0341da1237f0a372b438c378016f0954fbccbd70"
+    },
+    {
+      "path": "js1619773569/mostrarPagamentGrupAutomatic.min.js",
+      "sha256": "23764c447854637cbd704f046f2c90f3f16869a6d84997b99c67e12366d4e1f2"
+    },
+    {
+      "path": "js1619773569/mostrarPagamentRegal.min.js",
+      "sha256": "f5802cda26619ac62c97c2b12a8eb7e306928b189879e773da7facda6aaf3a16"
+    },
+    {
+      "path": "js1619773569/mostrarRegal.min.js",
+      "sha256": "22e1d291f6d6b1c0c69901fcad2e8f0eb91eb540a676be100987282322cbb27f"
+    },
+    {
+      "path": "js1619773569/mostrarRespostaKoPagamentAutomatic.min.js",
+      "sha256": "d44a0b4ba11b78e9bdedfc29f9346f021c13fdf327fe7baa62ac71854b931fed"
+    },
+    {
+      "path": "js1619773569/mostrarRespostaOkPagamentAutomatic.min.js",
+      "sha256": "d44a0b4ba11b78e9bdedfc29f9346f021c13fdf327fe7baa62ac71854b931fed"
+    },
+    {
+      "path": "js1619773569/mostrarRespostaPagamentRegal.min.js",
+      "sha256": "6e3f7e1a851d3106b51213095f6282808badf595a84721f1db9c3a64d35654f3"
+    },
+    {
+      "path": "js1619773569/pay-browser-privacy.js",
+      "sha256": "19c2a96c9827fb4d1e1838e9100a5bc0fd744e04c57dff405356844bdfbf5833"
+    },
+    {
+      "path": "js1619773569/pay-pack-return.js",
+      "sha256": "34244035ace8154d1f34d575ad22a0f382fbe4e35d30a0702b1f9c0de59aaf70"
+    },
+    {
+      "path": "js1619773569/prisma-group-confirmation-shell.js",
+      "sha256": "087b3bb0b476f12da73f5dcc5757f386355776b586dbdaa66507291314287699"
+    },
+    {
+      "path": "js1619773569/prisma-pay.js",
+      "sha256": "7fb7f5105cc31833e3fb1cdbeb05b66bfa51f8e241d9f50695f4a8486e44f6fd"
+    },
+    {
+      "path": "pagina.php",
+      "sha256": "785137142dd266b3fadcf0d5ec9d4f9a5898a0293a768771cdd916d3c9e0b40e"
+    },
+    {
+      "path": "pagina_autor.php",
+      "sha256": "e2abf3cccabb2fb997aacd60074aff7ebf2cf7786ca5fbfcb9ce0ccf2dc8c1b6"
+    },
+    {
+      "path": "pagina_autors.php",
+      "sha256": "d16758354d2a7f5e31dfe31171ac163b2b3f817d178bfa0f6d0fb9c23d6fa366"
+    },
+    {
+      "path": "pagina_bescanvia.php",
+      "sha256": "0c2ba725e2ca85ef632d41950c58d6e9053aa89d5742aff101a80c39a2074b84"
+    },
+    {
+      "path": "pagina_cdd.php",
+      "sha256": "d3cb9d2c8b55fdd504bf45777d4233b8b7242f29e0ab1bace7e54ec8c12b9eff"
+    },
+    {
+      "path": "pagina_confirmacio_bescanvia.php",
+      "sha256": "5322c2f41e9517d45d8fc9efbe3e203f0c7348861b3821320edae7f37ba18c6f"
+    },
+    {
+      "path": "pagina_confirmacio_descompte_grup.php",
+      "sha256": "7f6eb50ff94d6db9d52fe5a4dcff76a2826f723ee8940d7afd4e634eae40caff"
+    },
+    {
+      "path": "pagina_confirmacio_grup_automatic.php",
+      "sha256": "a7db78f8fe10a1e4763b6222a0d06063ebdc2256781fb32851e83c9ede20c21c"
+    },
+    {
+      "path": "pagina_confirmacio_inscripcio_automatic.php",
+      "sha256": "78110a4a5697240b7ff8e1ba5f35f7c685198c1310ac93f975b58e44c5554c11"
+    },
+    {
+      "path": "pagina_confirmacio_inscripcio_grup.php",
+      "sha256": "b9d53fa910bebd231d931bd73a13874fa846d0ef08b1853c685a79d7dff7f91b"
+    },
+    {
+      "path": "pagina_confirmacio_regal_automatic.php",
+      "sha256": "fc1342361f8e4963fcb2d54ff8aaaef6aabcf5fb0a52d5bbe103f4765c6c70f4"
+    },
+    {
+      "path": "pagina_confirmacio_taller_automatic.php",
+      "sha256": "ef406df82726cb3c6a9ecd715703be3aa9dc0626b175232f26b867da1f2a5f3c"
+    },
+    {
+      "path": "pagina_confirmacio_tastets_automatic.php",
+      "sha256": "8a717740e7360d50d1ba915db95e510d7934cd04dadae23ac47dc4de07f6bb72"
+    },
+    {
+      "path": "pagina_confirmar_facturacio_automatic.php",
+      "sha256": "c686569f5f0e5f0ad88a9f9597b6c9c5786e1fcb1ebc162ce2e887f15ef8ae4f"
+    },
+    {
+      "path": "pagina_confirmar_facturacio_grup.php",
+      "sha256": "4027b218cf265a0c26c450c4bf45cf2faac699a66cc3aeec85f2c1ee1e72ebfd"
+    },
+    {
+      "path": "pagina_confirmar_facturacio_pack.php",
+      "sha256": "7fedebd23bf241d5c9552d3c4ec15f989b5c37f9088bd047f079b0ec2ae1fa0f"
+    },
+    {
+      "path": "pagina_confirmar_facturacio_regal.php",
+      "sha256": "879cff0589fa933b60296cc94177585109ab6e526beaee962c1c7f180523f793"
+    },
+    {
+      "path": "pagina_contacte.php",
+      "sha256": "e58009bc063c96784af183360b4a7ac4972f6f0933e98d16edb4276e38f0932b"
+    },
+    {
+      "path": "pagina_curs_cdd.php",
+      "sha256": "50918cde7b20bb6cc5b9d56ab73eb1b69a16f4aabadd080cb270e28583693484"
+    },
+    {
+      "path": "pagina_cursos_escola_estiu.php",
+      "sha256": "447393e7ac18b5b83a5d9024104d2acb161526b6c9589020abf0824b2e51cf2c"
+    },
+    {
+      "path": "pagina_cursos_nomes_edicions_estiu.php",
+      "sha256": "f1abe79d26ec9ee33ae4eb40916f41f70358d539cdf09b580d1d172573df415a"
+    },
+    {
+      "path": "pagina_cursos_subvencionats.php",
+      "sha256": "b8453e96eb708659ecdb9dda77fba95172e877e36c6cec2ad4e3894806d2e067"
+    },
+    {
+      "path": "pagina_descomptes.php",
+      "sha256": "4c1baec877ffea819cf0d8e96e90a9f28cbdbdc3fd82abc3fca813a71c6036b9"
+    },
+    {
+      "path": "pagina_descomptes_usoc.php",
+      "sha256": "7f24e8fcdfc3e32aab4601238a9625828549ffbead4107329cd3bb91b11bfe8a"
+    },
+    {
+      "path": "pagina_deute_baixa.php",
+      "sha256": "9185e1b7a5de8cc9b3a104e505b12e1790f6d4d3112cf6e7b7ae785488091c06"
+    },
+    {
+      "path": "pagina_deute_baixa_confirmar.php",
+      "sha256": "2974ecd044e34d47891de5886daa6b35b8433e44401c2b5c1c52ea2a59c7cb0b"
+    },
+    {
+      "path": "pagina_docents.php",
+      "sha256": "bcdadd9ad060dff3b81b3bf3a5a6fcbf27739fc4cb395bcfa85af2f0c771861c"
+    },
+    {
+      "path": "pagina_efectuar_pagament_automatic.php",
+      "sha256": "d3a2ef6498e467919633ea5adef291df1e003e4a82bf614cb8a9b74f9d14bf9e"
+    },
+    {
+      "path": "pagina_efectuar_pagament_grup_automatic.php",
+      "sha256": "e4e9280521f4545ae375e5c5328f3f2e9bcd5f6cb6aa9230b3b05ca79cef01fc"
+    },
+    {
+      "path": "pagina_efectuar_pagament_regal_automatic.php",
+      "sha256": "087cfdfb05a87ce45d7fecea2ed20f3d26178a7ee6ecdd72419c0018e1baf80d"
+    },
+    {
+      "path": "pagina_efectuar_pagament_regal_sif.php",
+      "sha256": "c9b090446a49ba786324eb68c56ea5ac87f6e8d29237469394a7844ca05cba68"
+    },
+    {
+      "path": "pagina_efectuar_pagament_taller_automatic.php",
+      "sha256": "9e56963c51e361258f1ae9145143142a3d29f8fde5585def9b37e39ee99e2ec7"
+    },
+    {
+      "path": "pagina_inscripcio_afiliats.php",
+      "sha256": "ab15b6dac13ebed9040d0cf255a85269d639adf11290099bf2252f438dcb0404"
+    },
+    {
+      "path": "pagina_inscripcio_pack.php",
+      "sha256": "51a8b9263f6f649fed0a6a13aa9a6deabff9939b81de8025a8e24cc9464b6866"
+    },
+    {
+      "path": "pagina_inscripcio_taller.php",
+      "sha256": "b4e2af5e7828baffe29c0e55a9a80ac01217990ec28fe5ac6134fd888fb19a20"
+    },
+    {
+      "path": "pagina_inscripcions.php",
+      "sha256": "7326b1f6c89420d9cb1e097057ebf93d6d64675834614e86a3f137e4f2fed759"
+    },
+    {
+      "path": "pagina_inscripcions_tastets.php",
+      "sha256": "8d30c4b75873f0bb1c530644ed0ac9047d9ebabd1cfbbe2250d1e80f42a6c94d"
+    },
+    {
+      "path": "pagina_jornada.php",
+      "sha256": "91e1b31bf817b329943df862f3bc4b3f987182fcf454d056f84746d22ebbbcda"
+    },
+    {
+      "path": "pagina_jornades.php",
+      "sha256": "5fbede3665a4243f18a5b4e960928eeb7093d9d450349073597b9c2ee2903647"
+    },
+    {
+      "path": "pagina_nofollow.php",
+      "sha256": "3340f36a247a19ddcd2c7836323331b9899a6c8e84a7de88b2c98070c6781853"
+    },
+    {
+      "path": "pagina_pagament_automatic.php",
+      "sha256": "291ccaa88cd111ea29cdddb59af88ecadc9b9d904d9e4723d0b0f28dfa6cc530"
+    },
+    {
+      "path": "pagina_pagament_grup_automatic.php",
+      "sha256": "c6e49f318db0e7d8b5a4750e8cf0597d3c08c25d6ef2d8bc9ccf6366b5c4241b"
+    },
+    {
+      "path": "pagina_pagament_regal_automatic.php",
+      "sha256": "967acd36b518c96e8763b138b7b9018ab5640a3cb47ccbd7331823e46fb0e445"
+    },
+    {
+      "path": "pagina_perfil.php",
+      "sha256": "838854e9dfe6ad959ab9d42528ba7149e26030dfa12ea299dbb64639266529ba"
+    },
+    {
+      "path": "pagina_perfils.php",
+      "sha256": "f1b423c1090fdf6834d7317f66e7c68c05d5cc595c479579bd40c274550fa9e3"
+    },
+    {
+      "path": "pagina_regal.php",
+      "sha256": "9bb743b2ceef7129bbb620f7dc2fe7e49689964aacb1b9a94c536713c4ed4288"
+    },
+    {
+      "path": "pagina_sortejos.php",
+      "sha256": "71f43f01db466e24aeda71b4240d8517a47aca8efe9b1c23173b6a9dbee6ff6e"
+    },
+    {
+      "path": "pagina_tallers.php",
+      "sha256": "5d40e078f902deb54010edf2704269a60257f6b54e8c14cb245efbb1b2e764b2"
+    },
+    {
+      "path": "pagina_tastet.php",
+      "sha256": "212493cb1d60de11fa1ac0c9227ee16b393865d503c18403806d72ae3b227011"
+    },
+    {
+      "path": "pagina_tastets.php",
+      "sha256": "b85991db1ce3a17c5ed1d7827eb810e5e154d068c7c21d2a1edf516dff121c37"
+    },
+    {
+      "path": "pagina_trobada.php",
+      "sha256": "112062838c65d8ba1d105e389fa5b20203cc5368ff63a1ede5b69178cd029117"
+    },
+    {
+      "path": "pagina_trobades.php",
+      "sha256": "0203e7e08c316a08f520553b59c554999f7abb15299a0cd8effafc84f9c50db9"
+    },
+    {
+      "path": "pagina_tutor.php",
+      "sha256": "c0a999a915bac1bb2daad0b363d9b49b79bea20bee906a2a409e83188ff9b1b3"
+    },
+    {
+      "path": "realitzaPagamentAutomatic.php",
+      "sha256": "44f2b81da216d57e7c02a7719d1dee567bb7dda1d74d55dba17873f1d8ba7f41"
+    },
+    {
+      "path": "realitzaPagamentGrupAutomatic.php",
+      "sha256": "2911f14015f0c4776b15bdb6d4394f002a27adcee4ff9ddc6b7145e135aeaec5"
+    },
+    {
+      "path": "realitzaPagamentRegalAutomatic.php",
+      "sha256": "aa785a1fcf3365873a7b0b07272e7a2017c3a3846ae2cc8ec7f94934fb937b45"
+    },
+    {
+      "path": "realitzaPagamentTallerAutomatic.php",
+      "sha256": "ff0d383ec301d2ad9c10306e21351d8a61959cdf672897fcd77176578f4af35d"
+    },
+    {
+      "path": "respostaKoPagamentAutomatic.php",
+      "sha256": "ba621ed47c5192d227104441b757def286a7c5ddb796592def4134664efc957b"
+    },
+    {
+      "path": "respostaKoPagamentRegal.php",
+      "sha256": "7f8645162dbe2a8308fbe4430148395139ee0aeb2f747fec223d7489301b3057"
+    },
+    {
+      "path": "respostaOkPagamentAutomatic.php",
+      "sha256": "7757de08f2a4590953f5db20d9a10ee38aa6881a6aae58021f5b46ccee4d5569"
+    },
+    {
+      "path": "respostaOkPagamentRegal.php",
+      "sha256": "2c772509b01c24e17587a77a9cb55fed7a60bd018267ca9fbd721d267fee68bd"
+    },
+    {
+      "path": "respostaPagamentPack.php",
+      "sha256": "263388ef7cb5ffc47c52921924f0fae6b9e05907f856d2ef1c2e5914d584f0da"
+    },
+    {
+      "path": "inc/SifLegacySummaryReader.php",
+      "sha256": "4a156ff770c2b9341b02c6b04bf1c04363a46efa12d0e70f716c4ad6fe597459"
+    },
+    {
+      "path": "ajax/consultar_estat_pagament_receptor.php",
+      "sha256": "6a74812a2a4c576641ccd61a4fb2260782d58d415b7eb36990a4fdf3d5d8d63d"
+    },
+    {
+      "path": "js1619773569/pay-recipient-return.js",
+      "sha256": "079b2c94ba5d9d24385222497f66c4a757a2d38ee12c4747172fbbbeca2c787f"
+    },
+    {
+      "path": "js1619773569/pay-recipient-handoff.js",
+      "sha256": "f9b4406c50caa1cd483f95459e9b1aef81aa4d3bc2d9370012948b06c70629d6"
+    },
+    {
+      "path": "pagina_pagament_receptor.php",
+      "sha256": "506b155be2ba8cf411963347b9c014177ebf821548122d58a8784bcd47ded552"
+    },
+    {
+      "path": "respostaPagamentReceptor.php",
+      "sha256": "062d5601b172af5dce18d5958de03d5fe48520da5801403b1aa4de0e6938c84d"
+    },
+    {
+      "path": "ajax/afegirAlumne_desompteGrup.php",
+      "sha256": "71c425be389e57489535bb1b614b34161e76c19a3d5187f7182e1c79d0d83c98"
+    },
+    {
+      "path": "ajax/enviaDades_DescompteGrup.php",
+      "sha256": "c0d4977367baae4f74fe6ac94a8c7ab8a89d142ed64d03003ca0e4c47874f751"
+    },
+    {
+      "path": "ajax/mostrar_resum_dades_descompte_grup.php",
+      "sha256": "24b9010a524faccec2874e26416ef4ab1187f5cc13c756d27900166628e2f636"
+    },
+    {
+      "path": "ajax/mostra_dades_curs_i_grup.php",
+      "sha256": "384448a3e1d7ca38699bc783acad1ea341c6b3dbbd429c918b3789a847534ad6"
+    },
+    {
+      "path": "js1619773569/mostrarDescompteGrup.min.js",
+      "sha256": "1c8f4128626131775dbfab66bafedf4486ab723035cdbcf2b110256a847f9745"
+    },
+    {
+      "path": "pagina_descompte_grup.php",
+      "sha256": "d13e3c22cbf0c15298158db9b1dfe02432635adbca99ada5a2cc6c42c02c150b"
+    },
+    {
+      "path": "ajax/mosrar_cursos_descompte_grup.php",
+      "sha256": "01f197758fbe7e90652b4495f3c05609399cec13efb9922cd9ad9f2f2cbebb69"
+    },
+    {
+      "path": "ajax/mostrar_formulari_dades_contacte.php",
+      "sha256": "23c5e604b6c29d09435618fe1fd89d2db337930447e53fce4e84eccc599e46e4"
+    },
+    {
+      "path": "ajax/mostrar_formulari_inscripcions_grup.php",
+      "sha256": "ea1188a151bc3d367d20cb6ee182881d55345e8b774f2a8cf733e7a4771cb91a"
+    },
+    {
+      "path": "ajax/mostrar_pagina_descompte_grup.php",
+      "sha256": "ff4299249daa82c6f1addba221a66b59fa2ae9a8e6a1ef2b22df3c124c4f5293"
+    },
+    {
+      "path": "css1619773569/descompte-grup.min.css",
+      "sha256": "f676e7100d85c5c66288c8e616aff023110ab2892ca94f6859d734f2c7bc8fc7"
+    },
+    {
+      "path": "regal/dompdf/vendor/dompdf/php-font-lib/src/FontLib/Table/Type/prep.php",
+      "sha256": "0de63095c9f765fc3afd971c03a92cf69c3a5908ef5d387755f3063f7e373533"
+    },
+    {
+      "path": "fonts/Gobold_Bold.ttf",
+      "sha256": "70a1676a7f22dd08e1f7de4373119288d3f6765d721b1c943cfcf8364258f422"
+    },
+    {
+      "path": "fonts/Gobold_CUTS.ttf",
+      "sha256": "a8b07415870cb3b606c5a2b3e58793faa43dc306288e62b38da21ea2bc31e57f"
+    },
+    {
+      "path": "fonts/SignPainter-HouseScript-Regular.ttf",
+      "sha256": "9ce447d20ffcc2b27feafcaa13dcb20f61cf7388ef6b4e4900ada4d06d1a50e0"
+    },
+    {
+      "path": "mailing/subscripcio.php",
+      "sha256": "ac3a10a06c6b08e211be912c4cd88da8eec7ca464ee06960c56245fa6a609cb8"
+    },
+    {
+      "path": "Article.php",
+      "sha256": "d85547802f8f2887fb98bab3c6c6b6f138cf31658dc823406a7884fddcb3763c"
+    },
+    {
+      "path": "BescanviaRegal.php",
+      "sha256": "b1de3e2c38f96923686eb59abfb0d6288c5c538998af0e1990fe434036ee277e"
+    },
+    {
+      "path": "Caroussel.php",
+      "sha256": "1ce44f87c3d8b78151d85778633c2c9b8dc18b7876e88d260caf4c9efa71ee11"
+    },
+    {
+      "path": "CarousselFiss.php",
+      "sha256": "01a67b520ca7760df962d2308f10f12f03cd8eb05224f991df35b297d4ae1c3b"
+    },
+    {
+      "path": "CarousselPerfils.php",
+      "sha256": "85abe3b56e396170305d8e7859a7a193f828d0bb513b3841ea07d70b2a814461"
+    },
+    {
+      "path": "CarousselTastets.php",
+      "sha256": "97c4f69b5cd3bb0c08103264a339cf1161ec1a74857c31ba61995f8c03615d51"
+    },
+    {
+      "path": "ConnexioBBDD.php",
+      "sha256": "ef60ea5497d4384ce825eab3d526795cea1c2360b9dba0059cc25911b7af5c08"
+    },
+    {
+      "path": "ConnexioBBDD_PreparedStatment.php",
+      "sha256": "3b567ab117186f2a0dad03146e6aab0b5aaf00ee273fd6c71e3e7177a2c0ec85"
+    },
+    {
+      "path": "CourseCheckoutPostGuard.php",
+      "sha256": "fdadf95b493307d7396cf9d7245f4e9b312e6bc0c6337f7684405a370f4e3fc2"
+    },
+    {
+      "path": "CourseCheckoutToken.php",
+      "sha256": "c5e138412d132933814df9dd792622cf1c363c607b3a849e82730cfb5f8b5151"
+    },
+    {
+      "path": "Curs.php",
+      "sha256": "8bc2474662e27e188bc222efef63d025d57aaf042187e51f37745f2cb5602c1c"
+    },
+    {
+      "path": "Date.php",
+      "sha256": "a554cf30268135b0baf8e61271b7af6f76ec5f4b32a5b524eb529b41dbb475d0"
+    },
+    {
+      "path": "Docent.php",
+      "sha256": "2c7cd8fbfca55e198d8cf48dbee4a452244a4cd472a80b8d7bca1728764dcbdf"
+    },
+    {
+      "path": "Edicio.php",
+      "sha256": "170c97ea7a7b40fe9a0ac954e442944a8a0302b414254abc62494a4e860067af"
+    },
+    {
+      "path": "EdicioPack.php",
+      "sha256": "2b0333677a5573a18861517719154c1c4162440719f9e3dfe930b94d8832331b"
+    },
+    {
+      "path": "Filtres.php",
+      "sha256": "8a4bca8be3f08a616afe951cdb17b28ed3414a485b8fba6312880f7abff78b36"
+    },
+    {
+      "path": "FiltresPacks.php",
+      "sha256": "f6147f22979380671321219c17aa8e727452f494cf764755d6bbc6f6cc0b90eb"
+    },
+    {
+      "path": "GiftCheckoutToken.php",
+      "sha256": "e0918cb2a66da00805f8f355e169a4c8486e78b3d9c492dbadaca54b0fb15d3d"
+    },
+    {
+      "path": "GiftLegacyLinkToken.php",
+      "sha256": "20fc1c5ff098c6a8b8a15bbc61ffcda50c79623e4426870086fad7e7d2440890"
+    },
+    {
+      "path": "GroupCheckoutToken.php",
+      "sha256": "c225943c1dabb483e1c9f6bbd6309ced89defc05086edc5e4aad23aa2cad2cb7"
+    },
+    {
+      "path": "Imatge.php",
+      "sha256": "58c2467c65bd74d43421788a8931210ecffb7b41fa1c281367fc5aa64ac4e3df"
+    },
+    {
+      "path": "Info.php",
+      "sha256": "78ce70110c0c28d254c4393be62a36141c2410514326c75f29a61be830557e2a"
+    },
+    {
+      "path": "InfoPack.php",
+      "sha256": "0c20e61f9ad0aca890ec78540aca5305b3b217290b85a3a0671a7aaeb5c329b7"
+    },
+    {
+      "path": "InfoTaller.php",
+      "sha256": "17e339f1bb2ba59998d306beb3894e49de2ccc49142416a170f590a52677c47d"
+    },
+    {
+      "path": "InscripcioCurs.php",
+      "sha256": "db707d186de513e4fb7604fbd6c72d86bf69c8284570bc8dcf8465a03f735893"
+    },
+    {
+      "path": "InscripcioCursAfiliat.php",
+      "sha256": "e2adc3f264a7708e64ec6169078c2d5090ed8d738e9d46807b525a2d97fb7004"
+    },
+    {
+      "path": "InscripcioPack.php",
+      "sha256": "1e277a571502462981d05239bcabec4c7c3436df0419efeea20119080bb8aa74"
+    },
+    {
+      "path": "InscripcioTaller.php",
+      "sha256": "b3e71ae61793224ef0e991144c0f3a1240207c01fd720be524d307a27309c93f"
+    },
+    {
+      "path": "InscripcioTastet.php",
+      "sha256": "a9863bd06b2b06d679001775005f2a54644b1435321fe642617a4dfaac2ec558"
+    },
+    {
+      "path": "LlistatCursos.php",
+      "sha256": "1b6228ec8eaee0d03dc23bff2debafd0fb8a13e286c75c02fcdb21e07218be46"
+    },
+    {
+      "path": "Mail.php",
+      "sha256": "efd34b97db9e29b77314f69052ec642d51d85d758915af38006da93362f2404f"
+    },
+    {
+      "path": "MailSMTP.php",
+      "sha256": "8954d405868a7695920284341d413c8e778019484cad86b41e1f3f88279995d9"
+    },
+    {
+      "path": "MailSMTPComvive.php",
+      "sha256": "3e84c4d3f2bcb80165d37f50d981cdd918b9689ddd14882f4ae4b364d748c07d"
+    },
+    {
+      "path": "MailSMTPFile.php",
+      "sha256": "00726481ee4aadd2b9a5c186a40b844618b88b14e096b9e3f92895a23f1d7878"
+    },
+    {
+      "path": "Numero.php",
+      "sha256": "2fa5ec0a1756fcbf5d004c055bbcfdff3d69867c28cdfef55e990d9019c876f2"
+    },
+    {
+      "path": "PHPMailerAutoload.php",
+      "sha256": "2b0a678b54ff75d50fd396346c795dced37a510856480daa6e1bb99240245a86"
+    },
+    {
+      "path": "Pack.php",
+      "sha256": "71fabbbb493af04dc20209b85926af97854fac8c20f054cc31681bd3bfcdf385"
+    },
+    {
+      "path": "PackCheckoutToken.php",
+      "sha256": "11421a0077b5042b03dad0ad7202b29869a0ae760e153c85b24b846d38772cf3"
+    },
+    {
+      "path": "PagamentRegal.php",
+      "sha256": "531e86d264dcf57ad2e7581616dc457a6c6dae14bccef882aa356e3c48c99a0b"
+    },
+    {
+      "path": "PaginaConfirmacioTastet.php",
+      "sha256": "2d6a327419daa95da799ab91c0d7363e058f7dd7ae3f7df4c4d940c13edbe7fb"
+    },
+    {
+      "path": "Perfil.php",
+      "sha256": "d8f1d008d2e05e584815e07baf737c0597c455f923d525f615f4ba5f1e1cb929"
+    },
+    {
+      "path": "SifPaymentLinkStatusClient.php",
+      "sha256": "11a810685d9787c6b45d959f1e9cdb2a6dfd2853c7bd28085868910d6d12a207"
+    },
+    {
+      "path": "SifCourseBillingContinuityClient.php",
+      "sha256": "725945c3f151cd027f0c53d919b63cf1105ea557d50ad7b9c7e42252bd145925"
+    },
+    {
+      "path": "SifRedsysCourseIntentClient.php",
+      "sha256": "81f124a7978e6bfacc0c2e7e04401340e5762574fbd75b4016f0d0490aa000dc"
+    },
+    {
+      "path": "SifRedsysGiftIntentClient.php",
+      "sha256": "150883d2c86c3a8534a1a1872a2fee74ea57ebe26a433af9044aec4d7906e809"
+    },
+    {
+      "path": "SifWithdrawnDebtCheckoutClient.php",
+      "sha256": "cc150a554e5c71e56022781644763807c08c9d91143f4c2d1990e91283205818"
+    },
+    {
+      "path": "Slider.php",
+      "sha256": "0e0a6ec9e15366dd7777128ad49709f4ccf6f1deb31119c00d2538a6cbfa98cf"
+    },
+    {
+      "path": "Slideshow.php",
+      "sha256": "e741166f0dccd190cad86e6f14c3207666375777a9e7d61708ecb41a45ea7b02"
+    },
+    {
+      "path": "Tastet.php",
+      "sha256": "aab309800351d93c99f463aa549b4a61dbeb477eb611b68a476aadc481b161c0"
+    },
+    {
+      "path": "Template.php",
+      "sha256": "c982cd085e02fbfdfce9b2bad849034a3317c330d807135a2b6b0be349921a23"
+    },
+    {
+      "path": "Text.php",
+      "sha256": "fa5d18be627be3aa70639213147333ebcf71628a1d3d6a102cd69e36f04be09a"
+    },
+    {
+      "path": "Tutor.php",
+      "sha256": "8e85cdb3100faa7fbc7f9659d92eda0c10e18be02f9f75917b19d6c600b447b0"
+    },
+    {
+      "path": "Url.php",
+      "sha256": "a355467e36b4fb181e8a4bf4d5db130c12302bc8db9329b80d9e07dddf3b1247"
+    },
+    {
+      "path": "Video.php",
+      "sha256": "8c763566c927496df144da7a6ea03ce0998254aa8f30a62580bf861d78b0498f"
+    },
+    {
+      "path": "WithdrawnDebtPaySession.php",
+      "sha256": "e609faaae4b9b5a65c63653cfdee332b997edb893173e9ee627bc905a97b63de"
+    },
+    {
+      "path": "ajax/bescanviaUnCurs.php",
+      "sha256": "29d9778dcaa08c3cf4446800de6144c6ff11fb6e83e0f039fd4383d4f43b63d1"
+    },
+    {
+      "path": "ajax/buscarCodiCursDeriva.php",
+      "sha256": "ec2d1223f721a5a143c2739d06bcce024868ef1ac1ed05ffebabb7b6187a7f9b"
+    },
+    {
+      "path": "ajax/buscarCorreusNoValid.php",
+      "sha256": "7eb6d47026f9c64ef987becd8a6ac7d8e9e528416d5d20e9925956fe94329ae4"
+    },
+    {
+      "path": "ajax/buscarCursRegalat.php",
+      "sha256": "6e42be7504a0f41d4e2dffa55cfac796256638982c1c6e72f0d592e4fd8d5d0e"
+    },
+    {
+      "path": "ajax/buscarPoblacio.php",
+      "sha256": "a7c2ef60910472e5360370e808132d6b527a82862d157a559f6df24be62a9e71"
+    },
+    {
+      "path": "ajax/buscarSiHaRealitzatElCurs.php",
+      "sha256": "4813fad3324c513ae4c5c8ac7098e91758b9b918198d51d999dc673c9395e75a"
+    },
+    {
+      "path": "ajax/buscarSiHaRealitzatElTastet.php",
+      "sha256": "18e0972db16ddd3e18df4ba05583be1eb7ecd8bfcd2e0c4d00f429dfbcd95e24"
+    },
+    {
+      "path": "ajax/calcularPreu.php",
+      "sha256": "58516b4834ca4ceaa5e8022b85211b450be85ede19cb59da0f0fa529c080ad6d"
+    },
+    {
+      "path": "ajax/canviaCurs.php",
+      "sha256": "820d6597d0325259507acee7e5b34ce6cfc2df757baf2c7895f8d56cb4ba205a"
+    },
+    {
+      "path": "ajax/codiRegalValid.php",
+      "sha256": "3ec3623f288fceb7bbc7302c19b45e73c440604662317c455545e28636c0a55a"
+    },
+    {
+      "path": "ajax/comHasConegutPrisma.php",
+      "sha256": "405bfd05b1d4cd2484f1947e343c7ad5a3b853859349fb25583b8d43b0001af9"
+    },
+    {
+      "path": "ajax/consultaEdicions.php",
+      "sha256": "f724099e63dc05e05a61558b365239d63786746287012aad849b260ce984d7a6"
+    },
+    {
+      "path": "ajax/cursTePerfil.php",
+      "sha256": "b7cfb8ca9754ca482506d4fdb1c22f0d754293927bef87ab57c0f3637a8c17dd"
+    },
+    {
+      "path": "ajax/dev-course-preflight.php",
+      "sha256": "48c8e5c1b31779410a27394c728d7b5fb80024b0ec16b54bee2da913824bf5d7"
+    },
+    {
+      "path": "ajax/edicioNoReconeguda.php",
+      "sha256": "7aab2c1bd3d7189f84e2d74b124b45731c029f5db9beb92998f15554943a571e"
+    },
+    {
+      "path": "ajax/edicioTePerfil.php",
+      "sha256": "1cd79865b04415ce6a0531953417944ddbeb291fe2c4d31a41d9340948aea370"
+    },
+    {
+      "path": "ajax/enviamentPubli.php",
+      "sha256": "89e15bfe1fc3630bf18b246e68e3fc3d27c16ea11a8294cdeb49c6ea28042a37"
+    },
+    {
+      "path": "ajax/enviarConsultaCursNoRec.php",
+      "sha256": "909906f46f6d201fed7b859eefe83ff22a73cd3f8f93a8b8cf38e68ebd977a23"
+    },
+    {
+      "path": "ajax/enviarImatgeCarnetInscripcio.php",
+      "sha256": "75439ea3162a3f68e351e2a77b5fd24e5152b4105578fb025cb721a55c3af5cf"
+    },
+    {
+      "path": "ajax/enviarImatgeSocRecentTitulat.php",
+      "sha256": "5e5fb09de235c1473a24d35eab1aeb7503a4ddafefe8ab35faa0b5a4119ae551"
+    },
+    {
+      "path": "ajax/enviarInscripcioBescanvia.php",
+      "sha256": "3b7f88d25093f70f2cb86a61dcae93e54c00b9f2211d3513c11740d60086d767"
+    },
+    {
+      "path": "ajax/enviarInscripcioRegal.php",
+      "sha256": "cba783c8f724bd543380a8847db1117976613e903b90cd4917d28c98694851a9"
+    },
+    {
+      "path": "ajax/enviarInscripcioTastet.php",
+      "sha256": "18e0972db16ddd3e18df4ba05583be1eb7ecd8bfcd2e0c4d00f429dfbcd95e24"
+    },
+    {
+      "path": "ajax/escollirCurs.php",
+      "sha256": "3ff4bb5dd8e6a1fcac0f1ff841c3982e19a8e7faadc12e4e79bacc1e1e76dde3"
+    },
+    {
+      "path": "ajax/inscripcioDuplicada.php",
+      "sha256": "963a0cb3223384f5f73e6e9923562d0b3a52eba93130ff27e49cb83ef543d76a"
+    },
+    {
+      "path": "ajax/mailingNou.php",
+      "sha256": "e8c5defbf86fb4e80d0dbdc992b2611ff47cdd07459543fae4bfda6de24e8000"
+    },
+    {
+      "path": "ajax/mostrar_baner_cdd.php",
+      "sha256": "e58180051039dad54d5b8c4419ad6262b959f52aabc58cbb779abe9ed1f5e8e6"
+    },
+    {
+      "path": "ajax/mostrar_baner_cursos_estiu.php",
+      "sha256": "f166700d71deebeeb1680de43b59bc3db85e6bb2c98634a60410aabbbf0efb9b"
+    },
+    {
+      "path": "ajax/mostrar_baner_descompte_grup.php",
+      "sha256": "e32c073690450c410c63a2ed54f9c602f05a701419fa7b7838f67c9a61463db6"
+    },
+    {
+      "path": "ajax/mostrar_baner_descomptes_socials.php",
+      "sha256": "78ccc88f9994faa5074f3aa931134c5adc68a8aa6f39e9244bb6f727ed55f5ad"
+    },
+    {
+      "path": "ajax/mostrar_baner_regala_curs.php",
+      "sha256": "bf8e8f918ec7e9cb88bfdde5e7760467cf66f9ede4caf5d10ea12a77270e6597"
+    },
+    {
+      "path": "ajax/mostrar_baner_subvencions.php",
+      "sha256": "f65a673d9ebd793def0402101fb5bf8a0124621098c82fb233005a4cc19bfd15"
+    },
+    {
+      "path": "ajax/mostrar_baner_taller.php",
+      "sha256": "1dff0786114b9b9b994fd5cacaa13f8f6940d283ee8e910947b21a2f9a94e865"
+    },
+    {
+      "path": "ajax/mostrar_baner_trobades.php",
+      "sha256": "0bd86df438a5fd968fd238df56267293b8bb9bb9bf733c4a64c589ecb74ba0dd"
+    },
+    {
+      "path": "ajax/mostrar_bloc_cursos.php",
+      "sha256": "5c37261161b04c6603ce14cd32795af224a31fec643af501b9ca2ae286ffb4d8"
+    },
+    {
+      "path": "ajax/mostrar_bloc_filtres.php",
+      "sha256": "ecf06a630bf7e937dc3726851b03cbd045dbf47ec82adafb6fdcd7354f2db7ec"
+    },
+    {
+      "path": "ajax/mostrar_bloc_filtres_packs.php",
+      "sha256": "7a7157b6a5c5c0338e5041e58f10004bd3f28babdb8c770addcab1569fdf3aa2"
+    },
+    {
+      "path": "ajax/mostrar_bloc_titol_filtres.php",
+      "sha256": "30b189c7c77a18d5810b867cad1d959dee401ef1a7d56f80c587fac291c8abef"
+    },
+    {
+      "path": "ajax/mostrar_butlleti_electronic_home.php",
+      "sha256": "3d506fe8068ac255ee51019d5dbcf570ac7cb1f972a959f75dd3ad009950956c"
+    },
+    {
+      "path": "ajax/mostrar_caroussel_fiss.php",
+      "sha256": "3c109d7b0ebb9750aa628da02d499f8cf537fde90046a50a3b13c16f86ebc7cf"
+    },
+    {
+      "path": "ajax/mostrar_caroussel_perfils.php",
+      "sha256": "7a35c95796b5be4575f8487051e3162d56e2c18b953a7862a46230e7c5060f77"
+    },
+    {
+      "path": "ajax/mostrar_caroussel_tastets.php",
+      "sha256": "047547d5d2fe39663514d5da2fcd0102898ec7ff4e44e7617a52065ea159481e"
+    },
+    {
+      "path": "ajax/mostrar_cercador_home.php",
+      "sha256": "38630df4ef87d3bea8b8985409c4dbe6612b4856e40fa850e3fea899875d17e6"
+    },
+    {
+      "path": "ajax/mostrar_comptador_usuaris.php",
+      "sha256": "238d8e9f718972fe2185eb8619fc0d708f035c85448d8319864ec2665ecf4e9a"
+    },
+    {
+      "path": "ajax/mostrar_curs.php",
+      "sha256": "4e94bfbc086d90f77c134f4e71196a46344cc84fd7de85b1c4229a016f4b593c"
+    },
+    {
+      "path": "ajax/mostrar_cursos_regal.php",
+      "sha256": "d9a9dccdcd4938d2962bca21b8d2cb1ec143524a05ce9b5dd35b74393d44f367"
+    },
+    {
+      "path": "ajax/mostrar_cursos_sense_edicions_estiu.php",
+      "sha256": "91a20a2177efd348c9bf7a0044f5bda9a048e7f6dcfde13058bdbaa86ec47fc0"
+    },
+    {
+      "path": "ajax/mostrar_footer_usoc.php",
+      "sha256": "24b424895c8151c99787b42fed0ef79cedac96c575239a86571df414f68487ab"
+    },
+    {
+      "path": "ajax/mostrar_formulari_afortunat_regal.php",
+      "sha256": "8ea8b4ae3f67731c2b4b3c085db314463adcfba5b8691f4ff3a48569ca5c10f9"
+    },
+    {
+      "path": "ajax/mostrar_formulari_comprador.php",
+      "sha256": "8c5c9aeee940a40cad51c2e13f009f2def8f68ed9e7cde642227313c6b3bfc13"
+    },
+    {
+      "path": "ajax/mostrar_header_usoc.php",
+      "sha256": "6a910393e403a8bbd0e78a46e9a5942f5d8f7fbf90fd47dcf301e6f33d8dd5f8"
+    },
+    {
+      "path": "ajax/mostrar_home.php",
+      "sha256": "2bdfca53c254faa8e9ae33e63e8f02de750fbdb7a7251bee11930c9f5876a859"
+    },
+    {
+      "path": "ajax/mostrar_inscripcio.php",
+      "sha256": "1c7e8a2098ebfc3e600b51a4c8dc68467b84c58f7914e40cd59e8dab814c3a4d"
+    },
+    {
+      "path": "ajax/mostrar_inscripcio_afiliat.php",
+      "sha256": "932007249e59c871a8ecf7b378e9b10d739203137926f3892c9409aea6ee9782"
+    },
+    {
+      "path": "ajax/mostrar_inscripcio_packs.php",
+      "sha256": "2600e2819767c654a5c36e5bd6802547f9f9acebb658b303303dc978f7cb45e7"
+    },
+    {
+      "path": "ajax/mostrar_inscripcio_taller.php",
+      "sha256": "83b9281cea0fe4f55347e620db34b524548529104404c65ce75fec72154a78f2"
+    },
+    {
+      "path": "ajax/mostrar_inscripcio_tastets.php",
+      "sha256": "cc7ffd049d90ac94ec378a9aa4295ac52b269c6099cf143a25c3af944d4ea434"
+    },
+    {
+      "path": "ajax/mostrar_pack.php",
+      "sha256": "4a703a7154ac5b7d3c8985639a9dc24b17cc9b3dff79961e77a342c4b0f7277c"
+    },
+    {
+      "path": "ajax/mostrar_packs.php",
+      "sha256": "5db62e6de813fffbf41e33c01dc5c266001bc0ab49a9e43b7dee109f85d490b3"
+    },
+    {
+      "path": "ajax/mostrar_pagina_bescanvia.php",
+      "sha256": "c784c43ebd4a7ece30913c12dc06b00ff546b6598e485bc60e805bce007f27ef"
+    },
+    {
+      "path": "ajax/mostrar_pagina_regal.php",
+      "sha256": "a1767304b81ae74be459a0583369426ec5fe6bfc50eb8c0682cf760a9e881237"
+    },
+    {
+      "path": "ajax/mostrar_pagines_externes.php",
+      "sha256": "6e7087f5a08556e38b4a84ee1539ed0e0c77bd9db2673d1233f0e572ea7577ac"
+    },
+    {
+      "path": "ajax/mostrar_punts_forts.php",
+      "sha256": "529b2e3f2cefb9264864ca9b0de987c52bde016d46a67bdbef3a07d9665805c5"
+    },
+    {
+      "path": "ajax/mostrar_slideshow.php",
+      "sha256": "ba8370a5f04ab16a2d656004965dbefe091c9440d2a19fbdc3d6f4540524880d"
+    },
+    {
+      "path": "ajax/mostrar_taller.php",
+      "sha256": "6cf316765ad8f548ab7b5dec2e270db38f72bfb620970f6fb68f0164908de7f8"
+    },
+    {
+      "path": "ajax/mostrar_tastet.php",
+      "sha256": "46bd500a275cf8db274780f4b3647d0916d3459f55c845782fd341c43bc1d3bc"
+    },
+    {
+      "path": "ajax/mostrar_tastet_cdd.php",
+      "sha256": "76791a1673d7cf2f228165b4c81a932bb16f635b681e09fcd5e12fe2a621e5fc"
+    },
+    {
+      "path": "ajax/mostrar_text_head_cursos.php",
+      "sha256": "0401b80ea1883625a9219fd82f30282c2f060534003b4d842c34e45c789feace"
+    },
+    {
+      "path": "ajax/mostrar_titol_filtres_cursos.php",
+      "sha256": "4e1fca8ea035c4c563f1204c529b5cbf678e36c9ba40a0902869be1f22f6bc10"
+    },
+    {
+      "path": "ajax/mostrar_titol_filtres_packs.php",
+      "sha256": "47cf582563ae7419a9da1ae9b2d71b58ac2a3a4597cc8afc31fdb1f4fddf8d58"
+    },
+    {
+      "path": "ajax/mostrar_titol_home.php",
+      "sha256": "9d01e6dddec4a9bcd275c171ad86f6003fed375bd42b8ef064054fb568848e4c"
+    },
+    {
+      "path": "ajax/mostrar_video_spot_home.php",
+      "sha256": "b8fc1640623a45031c0929d1216796a2d5758c8fb5330b3eec9d8f816f9d57c5"
+    },
+    {
+      "path": "ajax/obtenirCodiCurs.php",
+      "sha256": "278808a540f2b3bf3eca06926eaf3e1876f661ddc6d75699d4492685300c0957"
+    },
+    {
+      "path": "ajax/obtenirCodiTastet.php",
+      "sha256": "f5643298c7a21a3b689fac3a09457b512bc95256122bfa5bae0a51009d14e41e"
+    },
+    {
+      "path": "ajax/obtenirCodiTipusCurs.php",
+      "sha256": "74e4d46b119b9d406bdd9fa2ad43f26b828dfbc902a397365401ad3e313f8136"
+    },
+    {
+      "path": "ajax/obtenirCodisPromo.php",
+      "sha256": "f8dd4ffd28586034dd58d5dde1cf3afbe567281e56500349d534ad648766451b"
+    },
+    {
+      "path": "ajax/obtenirDadesPromo.php",
+      "sha256": "4cfed0b730d4e03418558f2271d6a948b3d72a1b490a358b1d73ed617e75c014"
+    },
+    {
+      "path": "ajax/obtenirIdPack.php",
+      "sha256": "aa25ff05630a5a5d586c53b336ae81037312b0b2c7e5a29640673626540015a4"
+    },
+    {
+      "path": "ajax/obtenirIdPreu.php",
+      "sha256": "eaa36b7a92267bc36e7d9fdb5ac9a2e83a66de7ff98af83555a4a006c39c8bb3"
+    },
+    {
+      "path": "ajax/obtenirIdPreuPack.php",
+      "sha256": "23b0b341bab5b7c62fb6e634d8d04f3e903d62a8d1e93b50cbca28e5541e02eb"
+    },
+    {
+      "path": "ajax/obtenirIdPreuTaller.php",
+      "sha256": "2fe63ef10c257e00dc33cb5f8073c7b8aa8c55ee431c850a5551d0f7602b514b"
+    },
+    {
+      "path": "ajax/obtenirIdTaller.php",
+      "sha256": "ebbce3b959adc952806b756b43cbce86ab14f4096dad3bff42fe891dab975d1d"
+    },
+    {
+      "path": "ajax/obtenirPreuCar.php",
+      "sha256": "2b842d28f7c631b9f8b10c8242b011c005d630c025dffd066c374518e7c628d2"
+    },
+    {
+      "path": "ajax/obtenirPreuHoresNomCursRegal.php",
+      "sha256": "47f31c90ed30d1416ce32d4895ccff7864ea6da028dfdc565b88f695e50df248"
+    },
+    {
+      "path": "ajax/obtenirPreuTaller.php",
+      "sha256": "bcaa3af6400f339f3467d2502b05e41d5c2b17d5aad1c9f2f6aa56e5b4d02f25"
+    },
+    {
+      "path": "ajax/obtenirPreusPack.php",
+      "sha256": "c55a7c5d1b88d2708bcd0f4720c77c6487a61332c92d405f6a94129525d0bf46"
+    },
+    {
+      "path": "ajax/previsualitza_regal.php",
+      "sha256": "b583fa70b4001d5b96afe5c9b947cf87df7318c3b86386f270285a1a6f9037b5"
+    },
+    {
+      "path": "ajax/carnets/.htaccess",
+      "sha256": "0772d716505ee92bb070e324c3e47bb714995e214adf1f6fe45bec9169943c18"
+    },
+    {
+      "path": "ajax/uc116-acceptar-oferta.php",
+      "sha256": "521c47c206ef54e82e7507bd40a08224ea44f79dc3c401ff0073175a460937e0"
+    },
+    {
+      "path": "ajax/uc020b-submeter-justificant.php",
+      "sha256": "1ebcb3c1eafccffa7eb8c6509c82b38da2963e4a6a5daa3e55ed3b5acd301c5b"
+    },
+    {
+      "path": "ajax/uc116-submeter-justificant.php",
+      "sha256": "3c463816c9bd59e1193a0a82f6e101c5fb756e243a9230f99b3244feacf45ac7"
+    },
+    {
+      "path": "class.phpmailer.php",
+      "sha256": "7aa54b40e6a3afa695d6324b9fea3900c831eafd64330a7c9559871b48ae0b9b"
+    },
+    {
+      "path": "class.smtp.php",
+      "sha256": "7aa54b40e6a3afa695d6324b9fea3900c831eafd64330a7c9559871b48ae0b9b"
+    },
+    {
+      "path": "css1619773569/404.min.css",
+      "sha256": "7d3bd4010df8ed7d43761b6bb0c6f3081e0d52fce303de5d2e58d4062fb2078a"
+    },
+    {
+      "path": "css1619773569/blocTastet.min.css",
+      "sha256": "0a4d3412bec8fdf53be3c6b2c8a8bb83a5040200200eee7c37700e60f75a0bea"
+    },
+    {
+      "path": "css1619773569/bescanvia.min.css",
+      "sha256": "90f526d25b7d5907a785a4a057001e9aabf51a8a6121a06848d6d2f8b8bc751b"
+    },
+    {
+      "path": "css1619773569/tastet.min.css",
+      "sha256": "841126b12db5bd6b485f85e0ec2daaacee3f85cbdbe45568501c0a678a05671f"
+    },
+    {
+      "path": "css1619773569/tastets.min.css",
+      "sha256": "c245ad313d8ec18f12e76e39b83fc1b9be65f0d60d5ab954792ab9ff1e4042be"
+    },
+    {
+      "path": "css1619773569/tastets-compat.css",
+      "sha256": "c0846c9bb2f21eca1803ede83df5d70346ed4c8c90905c31bfa7f387f6e26930"
+    },
+    {
+      "path": "css1619773569/cdd.min.css",
+      "sha256": "1e62fa42abf4c2ded7addfa832c857e447a2fa8f8db9a36eb282eb26268afdd3"
+    },
+    {
+      "path": "css1619773569/prisma-resum.css",
+      "sha256": "603460a45e3c4ba3a40cb8c00780f7d7ccc23f1e17578c07befc4ff945f05344"
+    },
+    {
+      "path": "css1619773569/confirmacioBescanvia.min.css",
+      "sha256": "ceda791f5c19bf0146e2a538f26668550589bce3881e80051eeaabd9a228a46a"
+    },
+    {
+      "path": "css1619773569/confirmacioInscripcio.min.css",
+      "sha256": "9cab8d3be66d2c3b82e1135c784cee68e590d274ffebe5d08987f7fbd933a52a"
+    },
+    {
+      "path": "css1619773569/confirmacioRegal.min.css",
+      "sha256": "4edf164521a3ce1a3aff801799ffa04b811b6a4ac7e60fc681c0b5f0637903b7"
+    },
+    {
+      "path": "css1619773569/curs.min.css",
+      "sha256": "58a97cd03e8f6c768a61613ed6a16b43f474fafa13e81199d86bf59b29b994fc"
+    },
+    {
+      "path": "css1619773569/cursos.min.css",
+      "sha256": "506c163506055c8b63d840ef0f14633371752b919f7a65c19d35bda721659f72"
+    },
+    {
+      "path": "css1619773569/efectuarPagament.min.css",
+      "sha256": "b16b72118d01b6aefc33734f67b5dac40da712d0acab8ad2dd7bf129d42e9eab"
+    },
+    {
+      "path": "css1619773569/efectuarPagamentGrup.min.css",
+      "sha256": "b16b72118d01b6aefc33734f67b5dac40da712d0acab8ad2dd7bf129d42e9eab"
+    },
+    {
+      "path": "css1619773569/efectuarPagamentRegal.min.css",
+      "sha256": "ad37515dfe6f46029da10a95fca261fb7e59c6fa6d2fb174b079e9888e184ca4"
+    },
+    {
+      "path": "css1619773569/estructura.min.css",
+      "sha256": "8c74a57a147ff7fa4f2fd9c5cc51b1fc4dfcc41b39c8e5aacbadff04c761f579"
+    },
+    {
+      "path": "css1619773569/font-awesome-prisma.min.css",
+      "sha256": "abf5ba2bb9edab72714320c283bafb59e55a4b5e95ed082ab5e207601d25dcee"
+    },
+    {
+      "path": "css1619773569/footer.min.css",
+      "sha256": "f28b5ad13afa93999cd90b510a2c1d06ba5879a046640d3c63f64668f5238c0a"
+    },
+    {
+      "path": "css1619773569/contacte.min.css",
+      "sha256": "6718c3ecaa55d9d0461faea09fa70f6666b97baecce858fefd1825759ae514ce"
+    },
+    {
+      "path": "css1619773569/contacte-recovery.css",
+      "sha256": "f912640db8fa7c2290837f256c08f6c1beec5d8785c6d977ddad01c9cd402194"
+    },
+    {
+      "path": "js1619773569/contacte-form.js",
+      "sha256": "da0c4e02f3a5d694862d81f57424323756a49f1f129a2d62f5d1ddc7e40c0a36"
+    },
+    {
+      "path": "css1619773569/header.min.css",
+      "sha256": "cda8c4b897afa3a11aa357097833fc651d2c6b6bfddce3ac2c3b364086a3cc7f"
+    },
+    {
+      "path": "css1619773569/header_mbl.min.css",
+      "sha256": "2d3193aef0a7f750933277ff5400b84a939c248c365b1e1178d545863857ff97"
+    },
+    {
+      "path": "css1619773569/header_wind.min.css",
+      "sha256": "2bd1e2361015e43d45ddb26529aee0be7a4d6bcd91a4b8b0442c62448721b9f6"
+    },
+    {
+      "path": "css1619773569/home.min.css",
+      "sha256": "d6b83621806cedbac198cf1790c4d209dd8c6ecea218da51faf7cc36a8596d62"
+    },
+    {
+      "path": "css1619773569/info.min.css",
+      "sha256": "e46c22aa681f158ec4c2d1a0706bb7eee87de19bf62c5e5f534b4db23bb30aeb"
+    },
+    {
+      "path": "css1619773569/inscripcio.min.css",
+      "sha256": "2e0f86eeffabc79d6f60c7f6742108361a35a43f96db9044b447ded908344d7a"
+    },
+    {
+      "path": "css1619773569/mostrarRespostaKoPagamentAutomatic.min.css",
+      "sha256": "b14812af43b9a0b26804b50db2dbcf2f7159ebf69cd9bfcb3c95ad257077c17c"
+    },
+    {
+      "path": "css1619773569/mostrarRespostaOkPagamentAutomatic.min.css",
+      "sha256": "cd084f4865c60cfe5dcee3fde7bc827e258149afc11edd9afdbe744825b061b6"
+    },
+    {
+      "path": "css1619773569/pack.min.css",
+      "sha256": "87aed0a68dd0980c187c3e0600326900638345e33a47d0349d5ab82b9fd28d59"
+    },
+    {
+      "path": "css1619773569/packs.min.css",
+      "sha256": "1207f9076a5a8090337948937c53e0f0f8d3cd3edcc1811433f009ce22bea647"
+    },
+    {
+      "path": "css1619773569/pagamentGrup.min.css",
+      "sha256": "0c6e556953d40ea8db8279a38bef0a951d1ab46a7eddf38f1d39260c3603e1e2"
+    },
+    {
+      "path": "css1619773569/pagamentInscripcio.min.css",
+      "sha256": "7ae19cd69028562d3068e2c529224a6cfcaf41b75d75817d7e8b286094f4b4db"
+    },
+    {
+      "path": "css1619773569/pagamentRegal.min.css",
+      "sha256": "6687f0d2e2b82568e30c835ad0ef96cf994256d49174276c0ba115a4bec9adcd"
+    },
+    {
+      "path": "css1619773569/pagina.min.css",
+      "sha256": "52137f15dc8ed04ed54bd1547008bc7d7327484fa20d8e5936a7ec29d8042ce1"
+    },
+    {
+      "path": "css1619773569/paginaNoFollow.min.css",
+      "sha256": "be98256fc6d27f4205e91fb4a7a9074f8524ec8288dbae38cfb85369b0adb21e"
+    },
+    {
+      "path": "css1619773569/perfil.min.css",
+      "sha256": "68da58e92f62408a2df3627986e7fe41de52a60a88a65d8898de9a980ea916c5"
+    },
+    {
+      "path": "css1619773569/perfils.min.css",
+      "sha256": "3ce24b5435bd59e42747f352f241feeb520e3cc669c42d1372bf9592c3c08270"
+    },
+    {
+      "path": "css1619773569/regal.min.css",
+      "sha256": "13f3a43c5e25e66c9d01023387b0a1df94ff0ec00c1e12471a828d505fb456e6"
+    },
+    {
+      "path": "css1619773569/regal_targetes.min.css",
+      "sha256": "5886186bd28302c52b53c593aee7492f0d402d0d958e73b31788e2f6547e1359"
+    },
+    {
+      "path": "css1619773569/variables.min.css",
+      "sha256": "caf6aeabb1a4a764f3314644fc272ce6aff6889cf8b21756ef31943ade338e80"
+    },
+    {
+      "path": "errors/404.html",
+      "sha256": "64f8683a8bd69dc39dddda13fd40569e3498ea9140d3835c43550f81762a1732"
+    },
+    {
+      "path": "inc/CourseBillingConfirmation.php",
+      "sha256": "f83fb5f9579b1e3c127a3c3e961fd6dd2670e61eeb432a89deeeac739ebfbd61"
+    },
+    {
+      "path": "inc/CoursePromotionClaimFingerprint.php",
+      "sha256": "411bb77aa30adeaaae87a21b2ec905143e9029fda290d79139a4a5b81780c1a1"
+    },
+    {
+      "path": "inc/CoursePromotionMailDescription.php",
+      "sha256": "f2d5fdb2ccba1535b295abd2dc55a72a25bf860d45d9eba4526b7b6c14de586c"
+    },
+    {
+      "path": "inc/CoursePromotionSequentialQuote.php",
+      "sha256": "78c6a4025074789b1b3abc87c497a66dc60b24526aadb4a58982e9aa23fbfac7"
+    },
+    {
+      "path": "inc/CourseRedsysGatewayGuard.php",
+      "sha256": "465ee9ec29716262800f965f018d3e167094ae58644c7ea87a1a197ccd6ad89a"
+    },
+    {
+      "path": "inc/CourseRegistrationDevActivation.php",
+      "sha256": "86c105a53eb81351536e5dd6635395e06d9fd8be54436de4ab91c76e25311bff"
+    },
+    {
+      "path": "inc/CourseRegistrationPriceGuard.php",
+      "sha256": "001edb5432c1ef42a5759145768190c03106e890add471e30a8e368ba4abca18"
+    },
+    {
+      "path": "inc/CourseRegistrationPromotionGuard.php",
+      "sha256": "82e608cef0d2e3514662a6affbee98cb921200fca0cfee08c30527706235cf90"
+    },
+    {
+      "path": "inc/CourseTemporalPromotionAccumulationPolicy.php",
+      "sha256": "e502b2ca8200ea9a485e0a1f73d1a4fe9d619836ece6db85d15950e4d0d30c96"
+    },
+    {
+      "path": "inc/CourseTemporalPromotionEnrollment.php",
+      "sha256": "1c5da386f3d17135dca24f391c1e8d8523d494db87fb9dcfc437a74a7df35f6b"
+    },
+    {
+      "path": "inc/CourseTemporalPromotionProof.php",
+      "sha256": "af2aa217f83d736b4c62a00b8132f1e079fc210532de3259558184f5230df0fc"
+    },
+    {
+      "path": "inc/CourseTemporalStackedEvidence.php",
+      "sha256": "8db4559c6fc92c835710535a76ef15bce6d405459c4360e8bdef101cfdf31e15"
+    },
+    {
+      "path": "inc/CourseTemporalStackedSnapshotEnrollment.php",
+      "sha256": "79b2b9adc1638c7ce54fdffb7ae67702c061c62ebd95213c2f5316f94f864128"
+    },
+    {
+      "path": "inc/ExistingCoursePaymentAccess.php",
+      "sha256": "c5fee588b7083d68220a421f2c5181e385bf69a5e62850666b5d959e154a121d"
+    },
+    {
+      "path": "inc/FiscalRecipientIdentification.php",
+      "sha256": "c29e740a8538c2c16fc496541182b0b624fc9583cd599b05ce28b20264addf7f"
+    },
+    {
+      "path": "inc/uc087/AeatRecipientCountryCatalog.php",
+      "sha256": "5fafb57a17ceaa785bf206d4ab46cdb4f761121fe5513fa11d0910ecefb3ad9e"
+    },
+    {
+      "path": "inc/uc087/FiscalRecipientIdentificationBoundary.php",
+      "sha256": "a283babd6dfc32be130b297d89fe28e35ad998215e0724b748da6bfba810a674"
+    },
+    {
+      "path": "inc/uc087/SifException.php",
+      "sha256": "463f4805a48f6540c8311b25f9fff23306a6859b367be4be6c601495863f656d"
+    },
+    {
+      "path": "inc/GiftBillingConfirmation.php",
+      "sha256": "92f5606c52bf43291755b893cb6fe83ca1f4ec136dbef1c24e1f2fe91e81acad"
+    },
+    {
+      "path": "inc/GiftBillingScopeReader.php",
+      "sha256": "0c2bbf0411c9eb225fcc877e8c826719311baacf908fd936512e10f8c6011691"
+    },
+    {
+      "path": "inc/GroupBillingConfirmation.php",
+      "sha256": "28b457ea0c0a73b366e016b317d48e6216c304aff279b76d91a95a7c0c93fbd7"
+    },
+    {
+      "path": "inc/GroupBillingScopeReader.php",
+      "sha256": "e557f30b8a642cf02c613a4a6dc900bf79ae46b93f03cc2269eb24a31f049fa3"
+    },
+    {
+      "path": "inc/GroupEnrollmentConfirmation.php",
+      "sha256": "0ac8ff9182fea52f62c463bbb851891fd762758020ffd4e940dde193392edb89"
+    },
+    {
+      "path": "inc/Uc118GroupConfirmationTokenV2.php",
+      "sha256": "60736f11ee949bd5d678721cc79deb62c2e101adb9f45bdbb036f81337c7c9b0"
+    },
+    {
+      "path": "inc/JasomNovicePaymentGate.php",
+      "sha256": "54a4ed6de6cfd2db62b184a670b56afae5faa5e1b222fe67e8f626d36ddc6181"
+    },
+    {
+      "path": "inc/LegacyPaymentToken.php",
+      "sha256": "8d5c19ace91ef74d9d9e9b245f6d940b61069400b80696bb34346b938a5d1eb6"
+    },
+    {
+      "path": "inc/LegacyWebErrorLogger.php",
+      "sha256": "ce7fada53e09921c05f8b3b26b16ea5b0bcbd4571bd53a2d812a4e82c0f61886"
+    },
+    {
+      "path": "inc/MeetingPromotionPreview.php",
+      "sha256": "8d7853f1518503c8735e3d941fa71120612f097bc8eaddcd2fcfbb048935899b"
+    },
+    {
+      "path": "inc/PackBillingConfirmation.php",
+      "sha256": "6b26e09bb73437bfa4a587752f3de6f52840bb544843ac6787f69e177233f622"
+    },
+    {
+      "path": "inc/PackBillingScope.php",
+      "sha256": "fe6fdd585a0997ee8fb590065381b51c0e3cb20391e92311dce1734310d6f9ec"
+    },
+    {
+      "path": "inc/PackConfirmationToken.php",
+      "sha256": "ed64e6a8ad4230a32946519d279373455714dbc8e13856017cbfb68fb24d61a4"
+    },
+    {
+      "path": "inc/PackPaymentGate.php",
+      "sha256": "dd64e0b87e1974e6d6975a61867226325a263e3693ec3dd544889a581baec019"
+    },
+    {
+      "path": "inc/PersonalPromotionPreview.php",
+      "sha256": "3fcd0cd7c83874acb6bca4fa672b6a68274a513477e5a0372cf97f0edb7a6124"
+    },
+    {
+      "path": "inc/PublicAccreditationDetailPage.php",
+      "sha256": "90e22c5f901a1aeea5b070ca50e5a936b26933e7694d4d0276f696c607fc6842"
+    },
+    {
+      "path": "inc/PublicAuthorDetailPage.php",
+      "sha256": "fe60f625fb85a5aff32dcbaf48b7aa6508e2bd7f20aee270672399cf2c85af86"
+    },
+    {
+      "path": "inc/PublicCatalogReadOnlyPage.php",
+      "sha256": "34f498214538072a83a1167ee1b59bc5fccbd5bf32f2d1627180483555b84b64"
+    },
+    {
+      "path": "inc/PublicCddCmsLayout.php",
+      "sha256": "6520c86c42f7e12ea7580ba5f46fa3b2c936f4aea5191907a7f0eadba5f442e4"
+    },
+    {
+      "path": "inc/PublicContactPage.php",
+      "sha256": "48a08c31d51da4133fa86f992f73be9b0c04d97afc5b699a6afd59f41299feb6"
+    },
+    {
+      "path": "inc/PublicContactSubmission.php",
+      "sha256": "34a122e9144a5c4d61e3d3726ceff8eaee485b462014b209d318f785fd12df9f"
+    },
+    {
+      "path": "inc/PublicContestsReadOnlyPage.php",
+      "sha256": "a92ee6fa919b5d8074efa23d06e530fbfb390374514fa8091dea255d7b2e7d99"
+    },
+    {
+      "path": "inc/PublicCourseEditionLimit.php",
+      "sha256": "bb0143be7a66e10cd83d6181fb2578390c95156634832b8a91262c0d3a530009"
+    },
+    {
+      "path": "inc/PublicCourseRelatedPack.php",
+      "sha256": "cb5ea74186817f89857b6e806879d83c480cbb6c2885a1466991e099d68e6ee8"
+    },
+    {
+      "path": "inc/PublicDiscountInformationPage.php",
+      "sha256": "1890fee4961dec642138b37fc720adcfeaade17f71395e87a818acf9fa8182db"
+    },
+    {
+      "path": "inc/PublicGenericContentPage.php",
+      "sha256": "d9a372f7e61d4ab2b9e604146c7109f579fa6bcf69fb465542a90385d52aa08f"
+    },
+    {
+      "path": "inc/PublicGenericContentSections.php",
+      "sha256": "2c57afc3b4c292cb9c3f1c560bee156e7740b04849af7a2c3f62cff2abec9ee3"
+    },
+    {
+      "path": "inc/PublicJornadesReadOnlyPage.php",
+      "sha256": "fc5cfc6924f3b16a99ae79cda7e41ce7f2ce92c84b0600ef746a33b228e10556"
+    },
+    {
+      "path": "inc/PublicMeetingsReadOnlyPage.php",
+      "sha256": "ed6f9a30d285771aff45ef9346d99cdb1797c84de6426f3bc5817f547d97f6aa"
+    },
+    {
+      "path": "inc/PublicPeopleListPage.php",
+      "sha256": "f674d2d4570b57f50de29249570c06d1b5fab06f366c30bd51e103ee6f8a75dd"
+    },
+    {
+      "path": "inc/PublicPrismaShell.php",
+      "sha256": "d08ed799d0cf2d2487eca79e493286f0a071343bed8c4ceb6a29c480d042d51c"
+    },
+    {
+      "path": "inc/PublicPrismaSummary.php",
+      "sha256": "befc6154ee911d1b2707975017184138596f80cbb524b48f38a3d819f0c5ca3c"
+    },
+    {
+      "path": "inc/PublicProfilesReadOnlyPage.php",
+      "sha256": "94c15ad2b16869343018e950cb28de06297b2c905f2010c3558d7d54c892953d"
+    },
+    {
+      "path": "inc/PublicProfilesOriginalLayout.php",
+      "sha256": "d921738c358b52f4e995147b20fd8f2128ed9c18d49eea9f20556bbd6e85125d"
+    },
+    {
+      "path": "inc/PublicReadOnlyRouteUri.php",
+      "sha256": "a426aa38db9665d4941ec634266009144779acfe47912bf7a70c7b754aeec52f"
+    },
+    {
+      "path": "inc/PublicSummerCatalogPage.php",
+      "sha256": "aff1ff817161d2f7a05ba151c12339cdedd737f27b3e9af8bf6525c514193cd1"
+    },
+    {
+      "path": "inc/PublicTastetsOriginalLayout.php",
+      "sha256": "5bc4e92f4cdf02da08bd74965371072b081ff95557c48bc4f9c64dae4fbb09b2"
+    },
+    {
+      "path": "inc/PublicTastetSignupMeta.php",
+      "sha256": "2d67c4d467471b69fa61a586785bf6c8663f44728fe1a48f14c0ace4f3d5ee69"
+    },
+    {
+      "path": "inc/PublicTastetsReadOnlyPage.php",
+      "sha256": "0526e6a4ef5f43ac45b958a4f93db3c9663f18179f11e4a897027f3ee16da530"
+    },
+    {
+      "path": "inc/PublicTutorDetailPage.php",
+      "sha256": "bbe18767f7c481ba5459bfd5b664c7a1c64052abf571671ed6c6be2542e27895"
+    },
+    {
+      "path": "inc/PublicWorkshopsListPage.php",
+      "sha256": "345ffbd7bbc6c9d7b877e3fb6756a1bc3ce4d030737c2538826005d5f16060df"
+    },
+    {
+      "path": "inc/RedsysGroupIntentSourceIdGuard.php",
+      "sha256": "eff9a3f447e527354d180c4abb9ea41266b52eca31ce5afaaf860f9def47606f"
+    },
+    {
+      "path": "inc/SifGiftRedemptionClient.php",
+      "sha256": "f0655dd4e88a1b758defd1da3b5c7ad97b81ab62fe26892e837521b60c1abf82"
+    },
+    {
+      "path": "inc/SifGiftReservationNotificationClient.php",
+      "sha256": "9db46bb15ae16425ce1b474c0c3683a75d0934bc07080d9d02c9af11a5d9e0e2"
+    },
+    {
+      "path": "inc/SifPaymentIntentClient.php",
+      "sha256": "b9b2df473e65927c7f0808665401d6b9173689709cab6a8e6983ce2facc99472"
+    },
+    {
+      "path": "inc/SifRedsysGroupIntentClient.php",
+      "sha256": "bd2e3598ffc57ac66ebf1e0dd11fcbe8900d53a5d402f01a848ecd0a7f0ad8e6"
+    },
+    {
+      "path": "inc/Uc019AffiliateEnrollmentPriceFreeze.php",
+      "sha256": "786d30369d846575719b1fdf4bd69105065defc4f40e9901eaecd53b1f148d92"
+    },
+    {
+      "path": "inc/Uc019DeniedOfferConsentPolicy.php",
+      "sha256": "7ece450135cfcdbc32d9bddfd3caefe1a912efb1dff6e6ca9a8c9e0ae420f222"
+    },
+    {
+      "path": "inc/Uc019DeniedWebOfferGuard.php",
+      "sha256": "b9f6811b071f1a869e5ba097e837f9b4dac2db397ccded406f72b3cb35db60b0"
+    },
+    {
+      "path": "inc/Uc087EnrollmentDocumentInput.php",
+      "sha256": "742459c240c6f04f4ccd7a61f502e4646e67fce3f8adbc64aae759bc519cbbce"
+    },
+    {
+      "path": "inc/Uc087EnrollmentSchemaGuard.php",
+      "sha256": "23ef611fdea2c681286f8bb9521c7ff59124ceb46d47e55e4681241d270d6b15"
+    },
+    {
+      "path": "inc/Uc087GroupStudentDocument.php",
+      "sha256": "f291247cd0960198b515ac9b73789700eae89518b2041692430f2e225a740bbb"
+    },
+    {
+      "path": "inc/Uc087LegacyStudentAccount.php",
+      "sha256": "ba4bb63aa2a63d462fd59683077d698791aee140802d58a7678499d0afb1aa12"
+    },
+    {
+      "path": "inc/Uc087StudentDocument.php",
+      "sha256": "f0a356939c4d80a0127b8b4fcfa753fe674090d8d98086ea6282e9ce59ce05df"
+    },
+    {
+      "path": "inc/Uc106EnrollmentAttemptJournal.php",
+      "sha256": "c15fd14c08b30500088194f1988b13eb99b28536b55f002f7443eaf348b98c93"
+    },
+    {
+      "path": "inc/Uc106VerifiedCampusAccess.php",
+      "sha256": "bae014f56ce93c58989f9423f00253c471c3eae014378a78fa10d3c2de102105"
+    },
+    {
+      "path": "inc/Uc107ConfirmationRecovery.php",
+      "sha256": "c80fd04dac67b98b875a834b62887719c38abca6e5330d507c2fb3b542da5e30"
+    },
+    {
+      "path": "inc/Uc107ConfirmationTokenV2.php",
+      "sha256": "c80863ae3ca690c5d6c59ad53efa576faddcfa231f2cf4b4e58834e86b59e305"
+    },
+    {
+      "path": "inc/Uc107EnrollmentBatchScope.php",
+      "sha256": "e76db39bdbd8613aa6395fdaea50d2d8ae65cf9a80954b06ef33839aa0b99bbe"
+    },
+    {
+      "path": "inc/Uc107EnrollmentMutex.php",
+      "sha256": "6a0d45d472af99b014ee3917f5e3ee8ad0cfbb9794e0f5621d414ec6a172ce09"
+    },
+    {
+      "path": "inc/Uc107EnrollmentReceipt.php",
+      "sha256": "b3f43d882d6ca3be7288f9ccdf2dc1f28d6ab7c4b6910a0b808f1f450b2204b3"
+    },
+    {
+      "path": "inc/Uc107EnrollmentWriteScope.php",
+      "sha256": "624756bfcf6d5a80e6bdd12e721113d5054047458122c41577922f713c927c02"
+    },
+    {
+      "path": "inc/Uc107MysqliEnrollmentMutexStore.php",
+      "sha256": "4695a960f64d2c3c796c4d2f5f6accf135e5328c743ad20f665ba75aacea59be"
+    },
+    {
+      "path": "inc/Uc107RecoveryPrivateClient.php",
+      "sha256": "704ccc27ae3afb20b6cfc46416675d467a7078559de669886350c650ef8c1aca"
+    },
+    {
+      "path": "inc/Uc107RecoverySignedProtocol.php",
+      "sha256": "e6e16f0cde2bb4524e94f328354d4f95629ec880a4cca299960b74a2a4f01da5"
+    },
+    {
+      "path": "inc/UsocFinancingTariff.php",
+      "sha256": "472fcd14ed3479a9be09c49425d382edd113a2ae797d46994a2aecd1d74de10b"
+    },
+    {
+      "path": "inc/WebDatabaseConfig.php",
+      "sha256": "591b29cf952c1c2852325859690dd8461e1743d5ad9d86c38903ff00f1c99c73"
+    },
+    {
+      "path": "inc/WebRuntimeSecrets.php",
+      "sha256": "57b956907d52feeb0be27dc72eef37adb20e11bcf0229d771e05bbb51f0349f4"
+    },
+    {
+      "path": "inc/analitics.html",
+      "sha256": "ba9081c6aaf6c54887c18116146e13407e79c05ce5b1bb9a128e7587391a6c4e"
+    },
+    {
+      "path": "inc/apiRedsys.php",
+      "sha256": "d32699899297d1ac20386e9e4b995df1fb9ddfb895d259ac31e32ee847a78d58"
+    },
+    {
+      "path": "inc/buscantCursosDisponibles.php",
+      "sha256": "189e5d0bd66ee4783c8ee030391985ce8ee4b07f3f7c2db4defa75c1c2664c5d"
+    },
+    {
+      "path": "inc/buscantCursosDisponiblesSenseEdicionsEstiu.php",
+      "sha256": "ca6c4a93aab9af1eca59d3ba98d2a3818340e38a1aeb9311e115912e71e8f452"
+    },
+    {
+      "path": "inc/buscantPacksDisponibles.php",
+      "sha256": "c10d8001d80b63f108a7e89db7f487adf010ed1f10ef3274d142ffa012b2da8a"
+    },
+    {
+      "path": "inc/buscarAlumneCarnetJove.php",
+      "sha256": "f39f9b8da3595e0d56a0415ed0ecee19482dc4ce8faf1b8cadb695d6a641b2af"
+    },
+    {
+      "path": "inc/buscarAlumneJornada.php",
+      "sha256": "e0e4482b2d9b05a7c0261f7dcd8f254315f0509576a4ee0c2c961e4c5db24145"
+    },
+    {
+      "path": "inc/buscarAlumnePrisMa.php",
+      "sha256": "7f1486793adbbea66fc3839bb4a2eb754a00bb1dbb1fb0be66dfc803e998d1b7"
+    },
+    {
+      "path": "inc/buscarMetaTags.php",
+      "sha256": "197cdcd3dc7343b963ba23e47ee3e2629198ebf4aa01e5be675e709fc632f226"
+    },
+    {
+      "path": "inc/buscarMetaTagsStmt.php",
+      "sha256": "62271b723b0ba701680523f2b9eba64dd9a635c154c994a1adba7481f68f50a5"
+    },
+    {
+      "path": "inc/buscarMetaTagsStmtCursos.php",
+      "sha256": "f4decb80973f833f189883124e55440649701f658f6adf2cc5d5ba5e97bb3882"
+    },
+    {
+      "path": "inc/buscarPagina.php",
+      "sha256": "3b1dd0c5cae1e87a37216029333faaa9b41df0f1416ddec001f15e7da701466e"
+    },
+    {
+      "path": "inc/buscarPaginaStmt.php",
+      "sha256": "49e37c6289762eaaa048d02733a71291c633d7448b9d3f95d7131e860062764d"
+    },
+    {
+      "path": "inc/missatgesError.php",
+      "sha256": "1b6f3cfa3fd95691c5f51abf02149e128e094bf4bc61f98ebebe73e9d7bc5665"
+    },
+    {
+      "path": "inc/Uc116DocumentaryAcceptanceService.php",
+      "sha256": "b9416c503599e3e16606dd4d66ee0aa6c7d33adea91744e4b88431b61df50435"
+    },
+    {
+      "path": "inc/Uc116ReissuedReceiptGate.php",
+      "sha256": "901d313a0e60168bf428d59b2ee5b756d59e0f043121a2a0cdd396137872455e"
+    },
+    {
+      "path": "inc/Uc116SifDocumentClient.php",
+      "sha256": "bf6904b1216c405faeb235513637c4d92fc0859a6d1f36fdb4920472f8988cc2"
+    },
+    {
+      "path": "img/pagines/prisma-icon.png",
+      "sha256": "24be6f1c06b24cd726cce9f0e47ae147d39ca54d2e98cbd3a9dc38d0a90cac4c"
+    },
+    {
+      "path": "index.php",
+      "sha256": "6e354e6ac52243e550a94d8db802f77019a2a583965b940ab3099bb0a42c9706"
+    },
+    {
+      "path": "manifest.json",
+      "sha256": "977d72336a6afe45bb1fef1f28611addc5b2a62b4672200b55d0fc47729b03f2"
+    },
+    {
+      "path": "js1619773569/cdd-tastet.js",
+      "sha256": "e3e9e51debd374033fbbff4f90a4c084756d8f36f63dec0892d567f6b7051628"
+    },
+    {
+      "path": "js1619773569/lazysizes.min.js",
+      "sha256": "cfcbd0403f194eb6aaff86d6ef980ae93535165ebf39820f866d631beb4fb36b"
+    },
+    {
+      "path": "js1619773569/mostrarCurs.min.js",
+      "sha256": "21a8fdf9db3f344fddef4f2f4c3cc13507050125d330da84c07ff5094dd971d2"
+    },
+    {
+      "path": "js1619773569/mostrarCursPostLoad.min.js",
+      "sha256": "d4227636e323e9838c1687898c66e2e9f0674119178e36c3b4601d3b99751168"
+    },
+    {
+      "path": "js1619773569/mostrarCursos.min.js",
+      "sha256": "2cdf8b6d89f90c248a62bcbdbd91c5c40591c51bfca4f5dac94293387cb10dd5"
+    },
+    {
+      "path": "js1619773569/mostrarCursosPostLoad.min.js",
+      "sha256": "af8f7d0a977b676faa07b140d3f218d2c5b382df5c7edbc49392df0b829531ab"
+    },
+    {
+      "path": "js1619773569/mostrarHome.min.js",
+      "sha256": "27385a4f23f014d42f5eacae03643623977b0395b59caddbd2d5104544ca93ba"
+    },
+    {
+      "path": "js1619773569/mostrarHomePostLoad.min.js",
+      "sha256": "af0b7be1f5d4ae9403d9a71fe61841578ddd6c3a3fb3a71e3ad544fdc4518fba"
+    },
+    {
+      "path": "js1619773569/mostrarPack.min.js",
+      "sha256": "ebc57bb68d8e44dee6f9ca386216465e4d9ac6b3cbfa25ab37031dcfc43ddf34"
+    },
+    {
+      "path": "js1619773569/mostrarPackPostLoad.min.js",
+      "sha256": "1e74954a8bd21c9f513c97eecbdae27e03c50b8f33414b9d0d5cc50a5e62a6a2"
+    },
+    {
+      "path": "js1619773569/mostrarPacks.min.js",
+      "sha256": "2cbccbaaa9247cf226ddeb34aab579b9b989e2c76fcc6b9f0545c64d98b03675"
+    },
+    {
+      "path": "js1619773569/mostrarPacksPostLoad.min.js",
+      "sha256": "7658de82e7819a6c0fe90be21b1a5533fe33c8742ba9058cb9de93265d476630"
+    },
+    {
+      "path": "js1619773569/mostrarTaller.min.js",
+      "sha256": "8cd38fc755c257e42de1f1adebe83678b73dd3960d04c70bc89bad89b40980b5"
+    },
+    {
+      "path": "js1619773569/mostrarTallerPostLoad.min.js",
+      "sha256": "941dfa40752b081f578b1b170e5eb590e74503cebb6eb110b38dc24b0a644148"
+    },
+    {
+      "path": "js1619773569/obrirTancar.min.js",
+      "sha256": "76165fca395d86bf9a0278482cd43eca00005e92e390503d596dac2fdc56e62c"
+    },
+    {
+      "path": "js1619773569/public-prisma-cdd-shell.js",
+      "sha256": "9a52bb4400a3aba00dffe5f59fa5094e13293d9e7ccf99575bdfcc7f85d6ddf8"
+    },
+    {
+      "path": "js1619773569/public-prisma-shell.js",
+      "sha256": "8d1b2d49749c6a60291067bb0489b9146ab0b56cd66d78c6b43df46a8a68214a"
+    },
+    {
+      "path": "js1619773569/prisma-resum.js",
+      "sha256": "34cf9c32b2f7bb9660d7a6e430bbe46a1ebf8b6f76b97bef497efe1f70e98b25"
+    },
+    {
+      "path": "js1619773569/prisma-perfils.js",
+      "sha256": "41555fe676f769a28a2e92d862664add591784cb689e97560d490f685e459d49"
+    },
+    {
+      "path": "js1619773569/tastets-images.js",
+      "sha256": "f04f0d8813d6b35841fe2149cdd489c5e1fed542dbd75d402c1b6c3fe233e59b"
+    },
+    {
+      "path": "js1619773569/uc107-request.js",
+      "sha256": "5f666e3ac17423393e3decd68061b779df3c8640903950ca695cbc7458387d86"
+    },
+    {
+      "path": "js1619773569/uc116-accept-offer.js",
+      "sha256": "d4899ad1251cdcf6b129996f5ea07cbb24bd14c6248788f907142698f939a966"
+    },
+    {
+      "path": "js1619773569/uc116-capability-store.js",
+      "sha256": "442a0c9b1fbe09791407404f55de9387ad2f61a1f9f131f1a7ba92b60194691f"
+    },
+    {
+      "path": "js1619773569/uc116-reissued-link.js",
+      "sha256": "0d55f5c8b13a72246706253f4ad49347b0b49e318f9ed041049c7fc9fde6aaa3"
+    },
+    {
+      "path": "js1619773569/uc020b-upload.js",
+      "sha256": "b206010d5216ef88f1e3a15f160afab9510b43e29e4d7fba40d2fd2e0b4f3083"
+    },
+    {
+      "path": "js1619773569/uc116-upload.js",
+      "sha256": "dc7dea9e260a1b6855023d81ffd07c8b09ea2898fba154a87db50dd489fe47da"
+    },
+    {
+      "path": "pagina_curs.php",
+      "sha256": "4def05f5eae066598a6854cdbb4f46661dcd0d5b655ceb7d606076d1273a119d"
+    },
+    {
+      "path": "pagina_cursos.php",
+      "sha256": "69db94894ec54c1ac0d30a170ee0bac73b2e34ec088fda965cbc2a670566e43a"
+    },
+    {
+      "path": "pagina_pack.php",
+      "sha256": "498cd1d00f73d3685dae8cfc2c0b95d4dddc682db7499deb3fcf80ce807589cd"
+    },
+    {
+      "path": "pagina_packs.php",
+      "sha256": "54a6a9dd4ca2f10c8e94ba349879d44f17a397c573555769792067cd11f422af"
+    },
+    {
+      "path": "pagina_taller.php",
+      "sha256": "89c55c38d8bed5bc2af39c9d48df93c8fe6d41c8ab6226b2ffabd862e6a9be86"
+    },
+    {
+      "path": "regal/dompdf/autoload.inc.php",
+      "sha256": "7f1b4af81f31279b422b7944023fcda3bd62e9d2526a783142853ed8015f7917"
+    },
+    {
+      "path": "regal/dompdf/vendor/autoload.php",
+      "sha256": "ea2ae4f93e7aaef8a160782adda0164eb113ba9d27fb5d578c5746336dc7921e"
+    },
+    {
+      "path": "regal/dompdf/vendor/composer/ClassLoader.php",
+      "sha256": "c944c4b1228ef6bef01b0029205c562c96536f8e550052d753b57723d520e69a"
+    },
+    {
+      "path": "regal/dompdf/vendor/composer/InstalledVersions.php",
+      "sha256": "c13545b80c74150db8ef2e6e6ae614ca5bab5d02eb0a2e90e20123177fdc330b"
+    },
+    {
+      "path": "regal/dompdf/vendor/composer/LICENSE",
+      "sha256": "c8cce4b6b9729f264ffdf9296d505d63432497feeed1f586d1902b942197e024"
+    },
+    {
+      "path": "regal/dompdf/vendor/composer/autoload_classmap.php",
+      "sha256": "ded20eeae95d1f39fc6b33eea2c4f62d8931bb3c772238d2a0069ad76a9af8f0"
+    },
+    {
+      "path": "regal/dompdf/vendor/composer/autoload_namespaces.php",
+      "sha256": "6d1b582b311799934568f00d45e01de7a04f8a1865a8a72c7841904ad4dac3a7"
+    },
+    {
+      "path": "regal/dompdf/vendor/composer/autoload_psr4.php",
+      "sha256": "870770f2f5ad80c04c127f091a8bcfed28a56f307b92538e573f8575cf4d352b"
+    },
+    {
+      "path": "regal/dompdf/vendor/composer/autoload_real.php",
+      "sha256": "2c34443531c625ff8d2a2821354623dc6b9d084974e1f303d5e3d582cb74a3e3"
+    },
+    {
+      "path": "regal/dompdf/vendor/composer/autoload_static.php",
+      "sha256": "9e8b6bb0bd2ca46732347c3415d68db0ffacfcdeefa320fc26b823c005ad864f"
+    },
+    {
+      "path": "regal/dompdf/vendor/composer/installed.json",
+      "sha256": "e558d80c327dc183536abad03862bde52ab38154bedba30e91189794bf7c1f36"
+    },
+    {
+      "path": "regal/dompdf/vendor/composer/installed.php",
+      "sha256": "19fe4abf441fb899a6aede42e6ad61f77adaf2fc577985cdac9a35f3a5b509d7"
+    },
+    {
+      "path": "regal/dompdf/vendor/composer/platform_check.php",
+      "sha256": "818a5ae174e8ee3a95878379a3a345d02fd9a17e7a7a27bd5b604eebe7c64cb2"
+    },
+    {
+      "path": "regal/dompdf/vendor/dompdf/dompdf/AUTHORS.md",
+      "sha256": "77ea0ce6fa0498844411b5e35fdb93f75dd2d7723b729d0a913f50629bed14ac"
+    },
+    {
+      "path": "regal/dompdf/vendor/dompdf/dompdf/LICENSE.LGPL",
+      "sha256": "a90fe41057cac85869176942a0bca3da94a49e277ee5f8c5284be1aeaa59497e"
+    },
+    {
+      "path": "regal/dompdf/vendor/dompdf/dompdf/README.md",
+      "sha256": "a52f80fb0099b14634635b6e296be800ba6ac81371c4dca184fa00d66eac9df7"
+    },
+    {
+      "path": "regal/dompdf/vendor/dompdf/dompdf/VERSION",
+      "sha256": "b2f44d3b6e29f8b1b73ea4735f006affc4d198e1fd9c7d50e736159b1ef636c6"
+    },
+    {
+      "path": "regal/dompdf/vendor/dompdf/dompdf/composer.json",
+      "sha256": "446542a406056e23e3fdad779732a7c1b0dfe68f58f93c88a0cc36c00bdd63c4"
+    },
+    {
+      "path": "regal/dompdf/vendor/dompdf/dompdf/lib/Cpdf.php",
+      "sha256": "6704c77ef504c8206593c60c69f1b9bfd123235ea8abb3a10a97557872e24e8c"
+    },
+    {
+      "path": "regal/dompdf/vendor/dompdf/dompdf/lib/fonts/Courier-Bold.afm",
+      "sha256": "e73d344a91f54b6ba611248e79522f6a17fdc7b0d936fdc371dbcf0a4237f498"
+    },
+    {
+      "path": "regal/dompdf/vendor/dompdf/dompdf/lib/fonts/Courier-BoldOblique.afm",
+      "sha256": "1de0553ab42cbaaec28d7b2be892aa64a2045acb0bced2a3a93af1bbc4a2463a"
+    },
+    {
+      "path": "regal/dompdf/vendor/dompdf/dompdf/lib/fonts/Courier-Oblique.afm",
+      "sha256": "bc34ed0d0881dea3fb23d8ee8195a4412670721499dd233a4eecedfbddcf5991"
+    },
+    {
+      "path": "regal/dompdf/vendor/dompdf/dompdf/lib/fonts/Courier.afm",
+      "sha256": "6c2bf0b9e8d743acb7bf6235d68cc4a59a96c04b1b5b571487b56a72fc54c4fb"
+    },
+    {
+      "path": "regal/dompdf/vendor/dompdf/dompdf/lib/fonts/DejaVuSans-Bold.ttf",
+      "sha256": "e6476c1b80502924294eed40894c5b18e06c181444ca953e5334262df9c27724"
+    },
+    {
+      "path": "regal/dompdf/vendor/dompdf/dompdf/lib/fonts/DejaVuSans-Bold.ufm",
+      "sha256": "7db5542a1d3767dbada39b7bdb69be104c27674a9455aeecb43636373d197f6f"
+    },
+    {
+      "path": "regal/dompdf/vendor/dompdf/dompdf/lib/fonts/DejaVuSans-BoldOblique.ttf",
+      "sha256": "eb436dca0c2594b73d8b603b892e374fdfd8d885d25ffb4f18df4c4c0b49e50f"
+    },
+    {
+      "path": "regal/dompdf/vendor/dompdf/dompdf/lib/fonts/DejaVuSans-BoldOblique.ufm",
+      "sha256": "936c7595366d6408fe808ab9b6d28b099e5d8e848cf26a96a338ec1e44a4a8bf"
+    },
+    {
+      "path": "regal/dompdf/vendor/dompdf/dompdf/lib/fonts/DejaVuSans-Oblique.ttf",
+      "sha256": "4af75fa16ee6d3ad43e1ecec41862c24954af26a55c6bb1ebb27bd486a50f5f4"
+    },
+    {
+      "path": "regal/dompdf/vendor/dompdf/dompdf/lib/fonts/DejaVuSans-Oblique.ufm",
+      "sha256": "32ae0d1e8bfe5503d2b1d0e9804a05db0caf52c8f72d76930d136668bf62d6c7"
+    },
+    {
+      "path": "regal/dompdf/vendor/dompdf/dompdf/lib/fonts/DejaVuSans.ttf",
+      "sha256": "7da195a74c55bef988d0d48f9508bd5d849425c1770dba5d7bfc6ce9ed848954"
+    },
+    {
+      "path": "regal/dompdf/vendor/dompdf/dompdf/lib/fonts/DejaVuSans.ufm",
+      "sha256": "2bac7acfea072267e034c64c564d701fbd368bd67eb16c10ddd856fd0b5a7845"
+    },
+    {
+      "path": "regal/dompdf/vendor/dompdf/dompdf/lib/fonts/DejaVuSansMono-Bold.ttf",
+      "sha256": "bce60f1b4421acd9ea51ba6623d7024ecbe6817a953e3654df62a5e6bdf8f769"
+    },
+    {
+      "path": "regal/dompdf/vendor/dompdf/dompdf/lib/fonts/DejaVuSansMono-Bold.ufm",
+      "sha256": "ee94bee18a8656bf7e0ed1bbf648bb0841c14862a9729f18b0e0301f079b9c02"
+    },
+    {
+      "path": "regal/dompdf/vendor/dompdf/dompdf/lib/fonts/DejaVuSansMono-BoldOblique.ttf",
+      "sha256": "91713a71d550bba22c2a6b2bb2a9ad8f9a159e12e4e9f0a5b2677998ba21213e"
+    },
+    {
+      "path": "regal/dompdf/vendor/dompdf/dompdf/lib/fonts/DejaVuSansMono-BoldOblique.ufm",
+      "sha256": "76cf3c2cc2050fb087efc8c010b858e2ea71591efa15df38c18eb6c8c53054a4"
+    },
+    {
+      "path": "regal/dompdf/vendor/dompdf/dompdf/lib/fonts/DejaVuSansMono-Oblique.ttf",
+      "sha256": "742097840c541870e8d6dc5c9b37bb1ceeea6c0dedd1d475faf903ef9df734b0"
+    },
+    {
+      "path": "regal/dompdf/vendor/dompdf/dompdf/lib/fonts/DejaVuSansMono-Oblique.ufm",
+      "sha256": "f7516e86350c208441363ba7fa8814128e9fb034b32970c2ca1be2f3e2250d5d"
+    },
+    {
+      "path": "regal/dompdf/vendor/dompdf/dompdf/lib/fonts/DejaVuSansMono.ttf",
+      "sha256": "b4a6c3e4faab8773f4ff761d56451646409f29abedd68f05d38c2df667d3c582"
+    },
+    {
+      "path": "regal/dompdf/vendor/dompdf/dompdf/lib/fonts/DejaVuSansMono.ufm",
+      "sha256": "5ff9e15e4789ab096ce90cce7163c5a2f1e0fc660a5c71d9e936f7c6f94aaa80"
+    },
+    {
+      "path": "regal/dompdf/vendor/dompdf/dompdf/lib/fonts/DejaVuSerif-Bold.ttf",
+      "sha256": "c47b5527bcdc8dcf9ea8c77054454c5a884beaca2f44851a2a823ee639cbf07f"
+    },
+    {
+      "path": "regal/dompdf/vendor/dompdf/dompdf/lib/fonts/DejaVuSerif-Bold.ufm",
+      "sha256": "9e2717af074f44d030300af9cc53992cd67379a918edac7f076f0e93ea4822a0"
+    },
+    {
+      "path": "regal/dompdf/vendor/dompdf/dompdf/lib/fonts/DejaVuSerif-BoldItalic.ttf",
+      "sha256": "8d3dd3d31350309042ed226af82b34539bd773518e6107cb352712853ba80308"
+    },
+    {
+      "path": "regal/dompdf/vendor/dompdf/dompdf/lib/fonts/DejaVuSerif-BoldItalic.ufm",
+      "sha256": "03fddc0b5b365c815bb9786b80136eb25db5cc2b337a96bc733562957f4a2ea2"
+    },
+    {
+      "path": "regal/dompdf/vendor/dompdf/dompdf/lib/fonts/DejaVuSerif-Italic.ttf",
+      "sha256": "2e39b1d50f90b933b00c7bb54a96afd3f86419b3d717c7cf202e36f2d4973e47"
+    },
+    {
+      "path": "regal/dompdf/vendor/dompdf/dompdf/lib/fonts/DejaVuSerif-Italic.ufm",
+      "sha256": "d68db053ac01f0bfc5702e50bff358749ca551d78107e42c85527fc9f3471569"
+    },
+    {
+      "path": "regal/dompdf/vendor/dompdf/dompdf/lib/fonts/DejaVuSerif.ttf",
+      "sha256": "42d1edeb7952f31b1f96d767ed7030b08a39e0c372b0071641518864e2bffb51"
+    },
+    {
+      "path": "regal/dompdf/vendor/dompdf/dompdf/lib/fonts/DejaVuSerif.ufm",
+      "sha256": "86d2d73799268d79139efd2ed07e4f49271b1ff75ce7e633b6969200a2dc1027"
+    },
+    {
+      "path": "regal/dompdf/vendor/dompdf/dompdf/lib/fonts/Helvetica-Bold.afm",
+      "sha256": "d57be3aab2461979ca602d929a66926dc4796d10852ea74ad059027da4a40fb2"
+    },
+    {
+      "path": "regal/dompdf/vendor/dompdf/dompdf/lib/fonts/Helvetica-Bold.afm.json",
+      "sha256": "d3ff2c8c7389aba925b2f68cf29e01af881f41dd9512340e4d6d90d3583f4554"
+    },
+    {
+      "path": "regal/dompdf/vendor/dompdf/dompdf/lib/fonts/Helvetica-BoldOblique.afm",
+      "sha256": "35597f0789026f9dc75e558fbb68c72dfa2c78b23353235cfe219628f136ff2d"
+    },
+    {
+      "path": "regal/dompdf/vendor/dompdf/dompdf/lib/fonts/Helvetica-Oblique.afm",
+      "sha256": "45bebe1e6fdac38d80b57434cbdafe6fefc7d10f8593f3f99c967b1e1a83b8a0"
+    },
+    {
+      "path": "regal/dompdf/vendor/dompdf/dompdf/lib/fonts/Helvetica.afm",
+      "sha256": "c7c2a52fb6555eba2cbd855a2220c5833c943f985111bf290793b60820aaf189"
+    },
+    {
+      "path": "regal/dompdf/vendor/dompdf/dompdf/lib/fonts/Helvetica.afm.json",
+      "sha256": "5759b810307f043d401677f6b7327d0ca492bea33e4490f657a48a7b8daeaf1e"
+    },
+    {
+      "path": "regal/dompdf/vendor/dompdf/dompdf/lib/fonts/Symbol.afm",
+      "sha256": "3f951aa17af8cb4aa1e1288c6b9baa8a30d3e990ebdbe8cf9a3d5acabcb9f771"
+    },
+    {
+      "path": "regal/dompdf/vendor/dompdf/dompdf/lib/fonts/Times-Bold.afm",
+      "sha256": "1f47b3522cc31b7314632fdc0be62ac2c3f006a5eecb40f75dab95f47e18f493"
+    },
+    {
+      "path": "regal/dompdf/vendor/dompdf/dompdf/lib/fonts/Times-BoldItalic.afm",
+      "sha256": "30cd217ab482695431145e2b96a8e20f6e8b3583536c7cd3892af701b2da79bd"
+    },
+    {
+      "path": "regal/dompdf/vendor/dompdf/dompdf/lib/fonts/Times-Italic.afm",
+      "sha256": "b8b195e0540ef959b62f964402c25256e98bf7293cc211d437bb8bbf1962bae6"
+    },
+    {
+      "path": "regal/dompdf/vendor/dompdf/dompdf/lib/fonts/Times-Roman.afm",
+      "sha256": "8777f91ed450959c8c58ebe2ab6cd175aebf30c7c9b8c12be8cb88d595cb82cb"
+    },
+    {
+      "path": "regal/dompdf/vendor/dompdf/dompdf/lib/fonts/Times-Roman.afm.json",
+      "sha256": "fe1b1a76cbe5206768d1913b30cd35e28e612a9881324a2fa69fd59560fa2584"
+    },
+    {
+      "path": "regal/dompdf/vendor/dompdf/dompdf/lib/fonts/ZapfDingbats.afm",
+      "sha256": "66e3a6b7d19c2a87e374eabc92a84f86d00884ec242f6ad3253999c408c56a40"
+    },
+    {
+      "path": "regal/dompdf/vendor/dompdf/dompdf/lib/fonts/gobold_bold_normal_fbe5634b08a8575f11a91df2dca603c2.ttf",
+      "sha256": "70a1676a7f22dd08e1f7de4373119288d3f6765d721b1c943cfcf8364258f422"
+    },
+    {
+      "path": "regal/dompdf/vendor/dompdf/dompdf/lib/fonts/gobold_bold_normal_fbe5634b08a8575f11a91df2dca603c2.ufm",
+      "sha256": "67877a0dc874e65451c4b563ad6b099d78b30466fa6914e886a43ed0cc2a7bfe"
+    },
+    {
+      "path": "regal/dompdf/vendor/dompdf/dompdf/lib/fonts/gobold_bold_normal_fbe5634b08a8575f11a91df2dca603c2.ufm.json",
+      "sha256": "c20741ad9f4e23b37b6d2c7022e8c372bf5797a448755301361a1f6a11866957"
+    },
+    {
+      "path": "regal/dompdf/vendor/dompdf/dompdf/lib/fonts/gobold_cuts_normal_843c35ea3623b39650cdbf98f2cd3fd1.ttf",
+      "sha256": "a8b07415870cb3b606c5a2b3e58793faa43dc306288e62b38da21ea2bc31e57f"
+    },
+    {
+      "path": "regal/dompdf/vendor/dompdf/dompdf/lib/fonts/gobold_cuts_normal_843c35ea3623b39650cdbf98f2cd3fd1.ufm",
+      "sha256": "5a51d0795f9dd2ff3cc8d7e26a3b65700857690b2b87f4d00a07834ef5881fe2"
+    },
+    {
+      "path": "regal/dompdf/vendor/dompdf/dompdf/lib/fonts/gobold_cuts_normal_843c35ea3623b39650cdbf98f2cd3fd1.ufm.json",
+      "sha256": "92ca80a5dabf49f22f67bedf1d9d32e9c22912129b5ebbbed0753f1468580884"
+    },
+    {
+      "path": "regal/dompdf/vendor/dompdf/dompdf/lib/fonts/installed-fonts.dist.json",
+      "sha256": "2f283514d03165b050cebcf8bcb73e4089fe3eefd528d36659ff2636861d5555"
+    },
+    {
+      "path": "regal/dompdf/vendor/dompdf/dompdf/lib/fonts/installed-fonts.json",
+      "sha256": "700657c82f833509e1803b66599c355eb01131d0fcdeda135652fa8dd0d7ed9e"
+    },
+    {
+      "path": "regal/dompdf/vendor/dompdf/dompdf/lib/fonts/mustRead.html",
+      "sha256": "d95f12680c210b9b058381728edfd745089653ae27e2f6d16e908b54cca69d8e"
+    },
+    {
+      "path": "regal/dompdf/vendor/dompdf/dompdf/lib/fonts/roboto_500_947f3c107f46aee70a82dc5f0f0f422d.ttf",
+      "sha256": "6b469cef903a5fa8b793d100d77fe34fe61e8c27d5d4485694b0b0c1848709db"
+    },
+    {
+      "path": "regal/dompdf/vendor/dompdf/dompdf/lib/fonts/roboto_500_947f3c107f46aee70a82dc5f0f0f422d.ufm",
+      "sha256": "91a4b9cc4ab68a911137db1384ba993eec523636f3fcf0c1e52600c256642305"
+    },
+    {
+      "path": "regal/dompdf/vendor/dompdf/dompdf/lib/fonts/roboto_500_italic_769b189cee8aadd8cbab96e46d821a46.ttf",
+      "sha256": "87e6c588f5f00d7c18ea1e36e10ddb6893e7f956b6500a1d4354832cc2442dfd"
+    },
+    {
+      "path": "regal/dompdf/vendor/dompdf/dompdf/lib/fonts/roboto_500_italic_769b189cee8aadd8cbab96e46d821a46.ufm",
+      "sha256": "7a7a5f80ecf5180ef91c79025cf34a3ca499e67783d152b7a2387cbc2bd3ccfb"
+    },
+    {
+      "path": "regal/dompdf/vendor/dompdf/dompdf/lib/fonts/roboto_bold_7add27c6330be31e8750ec1816378b48.ttf",
+      "sha256": "e49a95a6cb116a47384db5589f573ef89c1772cef04d6e1b2d8cfdf1f5d4c40d"
+    },
+    {
+      "path": "regal/dompdf/vendor/dompdf/dompdf/lib/fonts/roboto_bold_7add27c6330be31e8750ec1816378b48.ufm",
+      "sha256": "3743f19de35e85dd0309248e676e58259f843a89d7562809b90b44ae4e884aef"
+    },
+    {
+      "path": "regal/dompdf/vendor/dompdf/dompdf/lib/fonts/roboto_bold_italic_38ba22b0395b13566aa06b61be58ad8a.ttf",
+      "sha256": "df83ebe94828eed3ed1cab5971bba6dea43b4c015e40e9845acb3fe5a7ff0e1e"
+    },
+    {
+      "path": "regal/dompdf/vendor/dompdf/dompdf/lib/fonts/roboto_bold_italic_38ba22b0395b13566aa06b61be58ad8a.ufm",
+      "sha256": "94772ec13baa6b61a20bc4ec9ca8b84afec434a77be2b1db91613e0227dcdd2c"
+    },
+    {
+      "path": "regal/dompdf/vendor/dompdf/dompdf/lib/fonts/roboto_italic_6fe52bc5f04f4989a8b9a456c8ff1789.ttf",
+      "sha256": "5c364bb6c0bd58938923803e6a179092fe6289e9d78f9bbc8f48cdd3f1a3cb0e"
+    },
+    {
+      "path": "regal/dompdf/vendor/dompdf/dompdf/lib/fonts/roboto_italic_6fe52bc5f04f4989a8b9a456c8ff1789.ufm",
+      "sha256": "134ae67f3ecdc1bcc98fadcf28c1187cdd20088e85d91189dfcde183992ce529"
+    },
+    {
+      "path": "regal/dompdf/vendor/dompdf/dompdf/lib/fonts/roboto_normal_19250a3c7a2346a578e91836ef344bb1.ttf",
+      "sha256": "67a09262294ed5d0783c5f2ab20d9673654c2de3d038704737ebfe9e826ed613"
+    },
+    {
+      "path": "regal/dompdf/vendor/dompdf/dompdf/lib/fonts/roboto_normal_19250a3c7a2346a578e91836ef344bb1.ufm",
+      "sha256": "d90a3dfef2629ade6d0e042d58a89b3fe4973e7ea6c7ec933d2aa179ca281beb"
+    },
+    {
+      "path": "regal/dompdf/vendor/dompdf/dompdf/lib/fonts/roboto_normal_19250a3c7a2346a578e91836ef344bb1.ufm.json",
+      "sha256": "cab2255cb047258ccf403ddcd748c84bbf664c1e01b2572ddc38d2d4aae8a14f"
+    },
+    {
+      "path": "regal/dompdf/vendor/dompdf/dompdf/lib/fonts/signpainter_normal_805df126d8b3bb008bdbd3aae5aeab6f.ttf",
+      "sha256": "9ce447d20ffcc2b27feafcaa13dcb20f61cf7388ef6b4e4900ada4d06d1a50e0"
+    },
+    {
+      "path": "regal/dompdf/vendor/dompdf/dompdf/lib/fonts/signpainter_normal_805df126d8b3bb008bdbd3aae5aeab6f.ufm",
+      "sha256": "ca8c1838f4562aa79334ea9550725b28078138a07423fc0a5fd116399fd45662"
+    },
+    {
+      "path": "regal/dompdf/vendor/dompdf/dompdf/lib/fonts/signpainter_normal_805df126d8b3bb008bdbd3aae5aeab6f.ufm.json",
+      "sha256": "4d844658353ad039bb225eb36f65e0e3726c399e7d28b97cdf66e65d9c4923f9"
+    },
+    {
+      "path": "regal/dompdf/vendor/dompdf/dompdf/lib/res/broken_image.png",
+      "sha256": "4f718b373d94cec5d6589ef33ebc2ef5003a3362529a18835203831b2ca7e08d"
+    },
+    {
+      "path": "regal/dompdf/vendor/dompdf/dompdf/lib/res/broken_image.svg",
+      "sha256": "0878bc39f6c8ad9397b985ef3728531aa6f70a00c3524650cd0e5b2270cbd1ba"
+    },
+    {
+      "path": "regal/dompdf/vendor/dompdf/dompdf/lib/res/html.css",
+      "sha256": "a2ff4a84942f8a9fc7d80e34f6efe34e8d2cd7412b728130049db6ddb70df3c9"
+    },
+    {
+      "path": "regal/dompdf/vendor/dompdf/dompdf/lib/res/sRGB2014.icc",
+      "sha256": "384b832de3412066743b52a75ee906b6fb9fb8d9e09e936fc2c43223815c6e0a"
+    },
+    {
+      "path": "regal/dompdf/vendor/dompdf/dompdf/lib/res/sRGB2014.icc.LICENSE",
+      "sha256": "9cf90e74c374f17628dc52e4b3d3470795627225572c2484317b3c4bd61a5c42"
+    },
+    {
+      "path": "regal/dompdf/vendor/dompdf/dompdf/phpunit.xml",
+      "sha256": "63ca60e4e226365fd2bdef0cac8b6d47a81721832b33f3d251b0b793fcc44fbc"
+    },
+    {
+      "path": "regal/dompdf/vendor/dompdf/dompdf/src/Adapter/CPDF.php",
+      "sha256": "c144471d52308dfb4680b35c18938434e0bb624c5d0308ccd59aeb4f8a108035"
+    },
+    {
+      "path": "regal/dompdf/vendor/dompdf/dompdf/src/Adapter/GD.php",
+      "sha256": "b558823c9fb64dc17edc212afebc45e61f7738d09faf6c4514351fa971ea1dfe"
+    },
+    {
+      "path": "regal/dompdf/vendor/dompdf/dompdf/src/Adapter/PDFLib.php",
+      "sha256": "3d2f81b83cd44c19f7fe2576aab6d8a8a811e03c686abf6ceaf1a65802b17ff7"
+    },
+    {
+      "path": "regal/dompdf/vendor/dompdf/dompdf/src/Canvas.php",
+      "sha256": "f076a318e78fc8309b66cbcad3f89da7d0114640e8bec3461b8c9d3295bd3e77"
+    },
+    {
+      "path": "regal/dompdf/vendor/dompdf/dompdf/src/CanvasFactory.php",
+      "sha256": "992b478bc9f700e0a3ddaa22b9fb56f8159c944abb7974def1fc57ad35c439ba"
+    },
+    {
+      "path": "regal/dompdf/vendor/dompdf/dompdf/src/Cellmap.php",
+      "sha256": "3e8b362d19c59769f678d457ac4381b4c8a44c6e4e4ae46e17d5e4c5ee9cbfc4"
+    },
+    {
+      "path": "regal/dompdf/vendor/dompdf/dompdf/src/Css/AttributeTranslator.php",
+      "sha256": "0aea20c777cb3127fac4fea2933568350e5bb4ed787e3ea04a02d7e60a287c5b"
+    },
+    {
+      "path": "regal/dompdf/vendor/dompdf/dompdf/src/Css/Color.php",
+      "sha256": "67d8e7f246fab689f313398fab16a284f5d76746098029d3bdc4ad11980a9e25"
+    },
+    {
+      "path": "regal/dompdf/vendor/dompdf/dompdf/src/Css/Content/Attr.php",
+      "sha256": "633ebf6b27f5386d047ffb2bb38bd1fbaddff730aef60f501826992667d5ad42"
+    },
+    {
+      "path": "regal/dompdf/vendor/dompdf/dompdf/src/Css/Content/CloseQuote.php",
+      "sha256": "be641efbae44620e6333a3fe63c20ac73cac8bc78309485ebce48fd260dad4a9"
+    },
+    {
+      "path": "regal/dompdf/vendor/dompdf/dompdf/src/Css/Content/ContentPart.php",
+      "sha256": "40007d32b85c974fa44cd8995006dca0c72533c694fb35420ba44e1224d31e5f"
+    },
+    {
+      "path": "regal/dompdf/vendor/dompdf/dompdf/src/Css/Content/Counter.php",
+      "sha256": "8fb37771b42d6d7b8ae339d71df2f8dd97d64a903ef3479391506273493be419"
+    },
+    {
+      "path": "regal/dompdf/vendor/dompdf/dompdf/src/Css/Content/Counters.php",
+      "sha256": "c0ddee0c37b55fc665249dc747d8f32fbf32470f759d9baa7685b979f057eab6"
+    },
+    {
+      "path": "regal/dompdf/vendor/dompdf/dompdf/src/Css/Content/NoCloseQuote.php",
+      "sha256": "7fc87a31f32677509f5dfeca6df488b372e05d7025159c6b1bcc006cfc57dc9d"
+    },
+    {
+      "path": "regal/dompdf/vendor/dompdf/dompdf/src/Css/Content/NoOpenQuote.php",
+      "sha256": "2ca17e043e26fda130594ea6f512d44d0ee20c0e520a0d4482b0ed8271b98289"
+    },
+    {
+      "path": "regal/dompdf/vendor/dompdf/dompdf/src/Css/Content/OpenQuote.php",
+      "sha256": "405ce66757266b6a791aa7a4c5d3c88581ae9588c2bb4b084c7fc41c772cf552"
+    },
+    {
+      "path": "regal/dompdf/vendor/dompdf/dompdf/src/Css/Content/StringPart.php",
+      "sha256": "cd072116ac43c1fd73bde9d37f591bb7c60aaecdede2c940f5e721f1935edd57"
+    },
+    {
+      "path": "regal/dompdf/vendor/dompdf/dompdf/src/Css/Content/Url.php",
+      "sha256": "6c037c75b2d15c62fd23ab46eb253aa9b44dc7990d6d79692e7e9da1e7c704a3"
+    },
+    {
+      "path": "regal/dompdf/vendor/dompdf/dompdf/src/Css/Style.php",
+      "sha256": "7fe266e1e36b012ede9a15bfd768b248b70bc928b660a0616a4bed029fac82d3"
+    },
+    {
+      "path": "regal/dompdf/vendor/dompdf/dompdf/src/Css/Stylesheet.php",
+      "sha256": "65545b8d4400802f985e89695196d401d137ef5ab468d086788193cc570cb15d"
+    },
+    {
+      "path": "regal/dompdf/vendor/dompdf/dompdf/src/Dompdf.php",
+      "sha256": "13eb0904a5123b1cc9f853a46b0dc7d136cd0e7dc0e9f1365cfca0c4c4eb9d0c"
+    },
+    {
+      "path": "regal/dompdf/vendor/dompdf/dompdf/src/Exception.php",
+      "sha256": "059a9eafb1e4a192f530e09d6b6ecb38fe2e9ffd64a3bc424a805369e79daa3e"
+    },
+    {
+      "path": "regal/dompdf/vendor/dompdf/dompdf/src/Exception/ImageException.php",
+      "sha256": "6520a06c37519b1445d2e4706b9476b530d3521327a4891e985a9c123e4d3bcf"
+    },
+    {
+      "path": "regal/dompdf/vendor/dompdf/dompdf/src/FontMetrics.php",
+      "sha256": "10f2a988fa9447604fd7aafa64992e714fae00fc43012a61bce0a80d3ef6d003"
+    },
+    {
+      "path": "regal/dompdf/vendor/dompdf/dompdf/src/Frame.php",
+      "sha256": "cdc99df26e6307387c8eaf42b8dff9fbce9df67fa030392a2c5f5edb9740b095"
+    },
+    {
+      "path": "regal/dompdf/vendor/dompdf/dompdf/src/Frame/Factory.php",
+      "sha256": "f3eefc443b64dfe7b0bac3332ccdd32566baefee4529ecec327b1c004d0b36ed"
+    },
+    {
+      "path": "regal/dompdf/vendor/dompdf/dompdf/src/Frame/FrameListIterator.php",
+      "sha256": "7290e898b692ed5a8bbd595d915a7b9b214b5aeba43b8564c41bb99b2780ebe6"
+    },
+    {
+      "path": "regal/dompdf/vendor/dompdf/dompdf/src/Frame/FrameTree.php",
+      "sha256": "afb047edd5e3327701fbce9494ebc1f618274735853adca257b69573d2fed197"
+    },
+    {
+      "path": "regal/dompdf/vendor/dompdf/dompdf/src/Frame/FrameTreeIterator.php",
+      "sha256": "0dfd34f4c85a757a6c52b03dc3719afc18b8586d355a8a9e3e424261f11982dc"
+    },
+    {
+      "path": "regal/dompdf/vendor/dompdf/dompdf/src/FrameDecorator/AbstractFrameDecorator.php",
+      "sha256": "aa8536e588939477078822bff2249491449807142d0c898dbe115b152ba2b9d5"
+    },
+    {
+      "path": "regal/dompdf/vendor/dompdf/dompdf/src/FrameDecorator/Block.php",
+      "sha256": "7a29df5f144fb8cd1409404a0dd76cd1cade1054fb60b68290841747fae13315"
+    },
+    {
+      "path": "regal/dompdf/vendor/dompdf/dompdf/src/FrameDecorator/Image.php",
+      "sha256": "807bbc00c9ca0e03964324f2d71a002ceecde4a49b029f335ed0146655ffc8c0"
+    },
+    {
+      "path": "regal/dompdf/vendor/dompdf/dompdf/src/FrameDecorator/Inline.php",
+      "sha256": "2a0a62860d46404870a6574ffef24c25b417a35a47813bdab808b70b70f3d1cb"
+    },
+    {
+      "path": "regal/dompdf/vendor/dompdf/dompdf/src/FrameDecorator/ListBullet.php",
+      "sha256": "b01ab031dde5e75bf1f6caa7b76d9054b719aec67f401c8e816814aac3248fd6"
+    },
+    {
+      "path": "regal/dompdf/vendor/dompdf/dompdf/src/FrameDecorator/ListBulletImage.php",
+      "sha256": "49d4c3aa177a53caf2537eb8dc2fc1c2d7c2b079b783b49dd173fbbcabe94a44"
+    },
+    {
+      "path": "regal/dompdf/vendor/dompdf/dompdf/src/FrameDecorator/NullFrameDecorator.php",
+      "sha256": "4a23432e903970961e03c222f4dbc7f08609a2d5a812f39927b8c3bbbb50e8d2"
+    },
+    {
+      "path": "regal/dompdf/vendor/dompdf/dompdf/src/FrameDecorator/Page.php",
+      "sha256": "b252bf4d14cbb699f3f9015584fce9d1cc22616526d4b6b64b2543d0b43c91f6"
+    },
+    {
+      "path": "regal/dompdf/vendor/dompdf/dompdf/src/FrameDecorator/Table.php",
+      "sha256": "dba407a9d94e869c07e31c880955714d47428183d9e1748562e29abd8047a563"
+    },
+    {
+      "path": "regal/dompdf/vendor/dompdf/dompdf/src/FrameDecorator/TableCell.php",
+      "sha256": "74ef22ec5ae7a68eb50e602cd6565b67826738bf0e3f500ee119c167533a6fb2"
+    },
+    {
+      "path": "regal/dompdf/vendor/dompdf/dompdf/src/FrameDecorator/TableRow.php",
+      "sha256": "b5091613c614d2676f28b15dd1639cd1e8dcee9c9ccc61aff6e62f85ae53f6f0"
+    },
+    {
+      "path": "regal/dompdf/vendor/dompdf/dompdf/src/FrameDecorator/TableRowGroup.php",
+      "sha256": "39c0513b5986c9ba5eeed09a596e61489319ac56f110130c15262ed3959e28f5"
+    },
+    {
+      "path": "regal/dompdf/vendor/dompdf/dompdf/src/FrameDecorator/Text.php",
+      "sha256": "7a3958cc41e36fc79e36b24167353d601029e7b64daea670d42ad863fd066d20"
+    },
+    {
+      "path": "regal/dompdf/vendor/dompdf/dompdf/src/FrameReflower/AbstractFrameReflower.php",
+      "sha256": "21642332978c9549c87df66c58bba618b007e71b7ca8c092f07368808013dc69"
+    },
+    {
+      "path": "regal/dompdf/vendor/dompdf/dompdf/src/FrameReflower/Block.php",
+      "sha256": "d89df1b5a3ca144fa5623c09ca2801cade84d18f2ed191f96014554b92620809"
+    },
+    {
+      "path": "regal/dompdf/vendor/dompdf/dompdf/src/FrameReflower/Image.php",
+      "sha256": "dfc36c123d2983295f0ac84e1057b99e616b676d9f09af697768f1f38eab9e9b"
+    },
+    {
+      "path": "regal/dompdf/vendor/dompdf/dompdf/src/FrameReflower/Inline.php",
+      "sha256": "6122d1ac5f9e86a57e4eaedfee7231e147967fef653a597337f1fe2ad72b28dc"
+    },
+    {
+      "path": "regal/dompdf/vendor/dompdf/dompdf/src/FrameReflower/ListBullet.php",
+      "sha256": "e6b401d71a6f043b3e609dbbdc710284cf0c6e3e5f49595581dd473c4353a7af"
+    },
+    {
+      "path": "regal/dompdf/vendor/dompdf/dompdf/src/FrameReflower/NullFrameReflower.php",
+      "sha256": "596322683288979433299afe474c4c14c5c781dc7efab6c8e8623003ed52226a"
+    },
+    {
+      "path": "regal/dompdf/vendor/dompdf/dompdf/src/FrameReflower/Page.php",
+      "sha256": "ac778138e3223effa9776ad98044222e132d71e662f3e938dce6e1f487fc85d8"
+    },
+    {
+      "path": "regal/dompdf/vendor/dompdf/dompdf/src/FrameReflower/Table.php",
+      "sha256": "10711dd54b3f613222fa835f4a09fd606d375a84485db24021c828ac7834309f"
+    },
+    {
+      "path": "regal/dompdf/vendor/dompdf/dompdf/src/FrameReflower/TableCell.php",
+      "sha256": "550ce6b6eea4658b92dcf1a3d70c2d624c86e9f7b4eed839a9f7dbd027284542"
+    },
+    {
+      "path": "regal/dompdf/vendor/dompdf/dompdf/src/FrameReflower/TableRow.php",
+      "sha256": "b5ad41cd6ddb7fdc0751c96a49101034a11ca5df45509968dd3940d75cde82b7"
+    },
+    {
+      "path": "regal/dompdf/vendor/dompdf/dompdf/src/FrameReflower/TableRowGroup.php",
+      "sha256": "a780a278d8a27ddef4265fe1c8549f2ce524036d61d1f5755d1964c824edb1c0"
+    },
+    {
+      "path": "regal/dompdf/vendor/dompdf/dompdf/src/FrameReflower/Text.php",
+      "sha256": "724757852fc0834f10db41929caab85aa11861a20e67229fb61bebab7cb05c38"
+    },
+    {
+      "path": "regal/dompdf/vendor/dompdf/dompdf/src/Helpers.php",
+      "sha256": "a72b2458479903e5fe7a80a24566cade82f7c3d1772d70bc86850608416b7c77"
+    },
+    {
+      "path": "regal/dompdf/vendor/dompdf/dompdf/src/Image/Cache.php",
+      "sha256": "efc5ddd769ca2c0df2aabc501f4cecaf40d10d2e88e924287b506f7505a1a01b"
+    },
+    {
+      "path": "regal/dompdf/vendor/dompdf/dompdf/src/JavascriptEmbedder.php",
+      "sha256": "ea5f773881ff4bb847fa52b0dd2ba11c92a785081cc4a71c745b800ed290abda"
+    },
+    {
+      "path": "regal/dompdf/vendor/dompdf/dompdf/src/LineBox.php",
+      "sha256": "fb0d9233c99a54db7fa933fb065ad502b2f2864af315078858aa6596a2a92c40"
+    },
+    {
+      "path": "regal/dompdf/vendor/dompdf/dompdf/src/Options.php",
+      "sha256": "f92094a04087a9cbd5ba05c8f1a6ac207039f2009cd9e4d7a5a70ea6796b8167"
+    },
+    {
+      "path": "regal/dompdf/vendor/dompdf/dompdf/src/PhpEvaluator.php",
+      "sha256": "25755287d6d4e970b96d4c47d625eed07c6d10ed9f11933966fda5ee2887aaa0"
+    },
+    {
+      "path": "regal/dompdf/vendor/dompdf/dompdf/src/Positioner/Absolute.php",
+      "sha256": "3896ed95eba2eb718d14c42caa5f42baa2fc1ffd10212e42e6a3a01462550c94"
+    },
+    {
+      "path": "regal/dompdf/vendor/dompdf/dompdf/src/Positioner/AbstractPositioner.php",
+      "sha256": "3d4056f5f7eb2cd067695b9cd35d6f7b53f1ac47b78674504a020f9e7439c2d7"
+    },
+    {
+      "path": "regal/dompdf/vendor/dompdf/dompdf/src/Positioner/Block.php",
+      "sha256": "8079a0a6511c3b6255872b182b174902239338cd0eb727222e1ddee761028d39"
+    },
+    {
+      "path": "regal/dompdf/vendor/dompdf/dompdf/src/Positioner/Fixed.php",
+      "sha256": "8697355a0aa32d83521f654afc7069d44cf0abca934bf0a4ddd080458851ffe0"
+    },
+    {
+      "path": "regal/dompdf/vendor/dompdf/dompdf/src/Positioner/Inline.php",
+      "sha256": "8f41e5a2829f2466946c4322e56027b72189e4428248de0b00c0ff538b9caa5c"
+    },
+    {
+      "path": "regal/dompdf/vendor/dompdf/dompdf/src/Positioner/ListBullet.php",
+      "sha256": "f2abf034d889e0ea192ebc03fe7e912b36dbc0b17360c3b759ef1854136436c4"
+    },
+    {
+      "path": "regal/dompdf/vendor/dompdf/dompdf/src/Positioner/NullPositioner.php",
+      "sha256": "c16193e5fb12e8cc70c6d1e4d4b65eac739ebdc8f94a933a4ae8a3ac89de7ea6"
+    },
+    {
+      "path": "regal/dompdf/vendor/dompdf/dompdf/src/Positioner/TableCell.php",
+      "sha256": "5d26edfc1c3defea1efeb0d39047ba147e9a10787433ce71ce0487b8edbdccee"
+    },
+    {
+      "path": "regal/dompdf/vendor/dompdf/dompdf/src/Positioner/TableRow.php",
+      "sha256": "e0a089cd53d6a17b5d7cb183686d924818c0f58c3fba058a838c82b4640f27a7"
+    },
+    {
+      "path": "regal/dompdf/vendor/dompdf/dompdf/src/Renderer.php",
+      "sha256": "cd538c4c809d07dd8cad7e6d6c11c1d54688df8d48661f6c68214e98083495f5"
+    },
+    {
+      "path": "regal/dompdf/vendor/dompdf/dompdf/src/Renderer/AbstractRenderer.php",
+      "sha256": "dfe5107670141c2bb2fbabd769f74613bf624b3f44a788d679307ef16eca93e0"
+    },
+    {
+      "path": "regal/dompdf/vendor/dompdf/dompdf/src/Renderer/Block.php",
+      "sha256": "edef0e185f81b44f0d0c6e465f544b25805290617e94d52cca6924e7e2f2c4fa"
+    },
+    {
+      "path": "regal/dompdf/vendor/dompdf/dompdf/src/Renderer/Image.php",
+      "sha256": "dd7066aa06e33e7ebe7fde16700a64b18b6e4df55ab2ba3a3d83dac59fd0572e"
+    },
+    {
+      "path": "regal/dompdf/vendor/dompdf/dompdf/src/Renderer/Inline.php",
+      "sha256": "d037839e2ac43f708689a5ce3113b3951f876902e2ae961b8e633b3f5d8455ad"
+    },
+    {
+      "path": "regal/dompdf/vendor/dompdf/dompdf/src/Renderer/ListBullet.php",
+      "sha256": "60b320d2e1f79eae752ad3efa6e0fd3cd38a1d8f25f78a98e1a30872bddff0af"
+    },
+    {
+      "path": "regal/dompdf/vendor/dompdf/dompdf/src/Renderer/TableCell.php",
+      "sha256": "13a6259681af8329677c1bf08a2cd07bf5e8f967c823077c8f5dabbbdb060681"
+    },
+    {
+      "path": "regal/dompdf/vendor/dompdf/dompdf/src/Renderer/TableRow.php",
+      "sha256": "a8ee13601a583693ea1715f9aeb539bc5f6e0d3655eeec3136128facc564b6da"
+    },
+    {
+      "path": "regal/dompdf/vendor/dompdf/dompdf/src/Renderer/TableRowGroup.php",
+      "sha256": "29a35412319555463deef042575854e024ef306fdd022a561c154242cd333722"
+    },
+    {
+      "path": "regal/dompdf/vendor/dompdf/dompdf/src/Renderer/Text.php",
+      "sha256": "cb443537ba5bb1d4714b8623f0b515821047bdd250bf9b7a76b544b0eaf096b5"
+    },
+    {
+      "path": "regal/dompdf/vendor/dompdf/php-font-lib/AUTHORS.md",
+      "sha256": "922167b196015f6ba6b8f127940489c976be6bad13aae8ca8f0941b7d9fa733c"
+    },
+    {
+      "path": "regal/dompdf/vendor/dompdf/php-font-lib/LICENSE",
+      "sha256": "273cc5937b062c569acdd8c4cc8a4440ff4dcddbc33a7b2baa8f4ff0611ae403"
+    },
+    {
+      "path": "regal/dompdf/vendor/dompdf/php-font-lib/README.md",
+      "sha256": "1defaae9d01dd1e2affc0049be4daa56e6224e33c49c4be04da654138f6744c6"
+    },
+    {
+      "path": "regal/dompdf/vendor/dompdf/php-font-lib/composer.json",
+      "sha256": "18a900adf23d019b4d68bed1a659f7985e9962b9d251c97781f727c14e7446cd"
+    },
+    {
+      "path": "regal/dompdf/vendor/dompdf/php-font-lib/maps/adobe-standard-encoding.map",
+      "sha256": "045862c7f7ee25f3189bcb4ddad71b4a4a3d83be6014caa6a78c526d83e6c677"
+    },
+    {
+      "path": "regal/dompdf/vendor/dompdf/php-font-lib/maps/cp1250.map",
+      "sha256": "1f066ac80d413996ea573b7b7f5ab538f69935529f694815eaf155f4a487a28e"
+    },
+    {
+      "path": "regal/dompdf/vendor/dompdf/php-font-lib/maps/cp1251.map",
+      "sha256": "1ac1898fb1eea72798cd1955671f782350dc583e536a844a20435f2357762868"
+    },
+    {
+      "path": "regal/dompdf/vendor/dompdf/php-font-lib/maps/cp1252.map",
+      "sha256": "0e86449f41c6ddb555035043b357cf14b3f62b73b2689d551a011e814268f66d"
+    },
+    {
+      "path": "regal/dompdf/vendor/dompdf/php-font-lib/maps/cp1253.map",
+      "sha256": "9deca8de9b942161427810f50d912018ea0d702a5efe4e6643b1efae7d843c63"
+    },
+    {
+      "path": "regal/dompdf/vendor/dompdf/php-font-lib/maps/cp1254.map",
+      "sha256": "a315c4702d79764001d9ecb7452b0d9eed1fd15432c440608aed8d18b0bbab4a"
+    },
+    {
+      "path": "regal/dompdf/vendor/dompdf/php-font-lib/maps/cp1255.map",
+      "sha256": "76b6ad5b40bd62a92ef1f9e06e2a956a3f3b818815558c59d9980063aba04c2d"
+    },
+    {
+      "path": "regal/dompdf/vendor/dompdf/php-font-lib/maps/cp1257.map",
+      "sha256": "ad0a233ec62a1f43905118e2e7b3d68a263576cc53c08b609300add0e46919f7"
+    },
+    {
+      "path": "regal/dompdf/vendor/dompdf/php-font-lib/maps/cp1258.map",
+      "sha256": "66bb92568ca7517b27cc8796f8396dac0fa6419d8dcfd6f7c944fcd44759c10d"
+    },
+    {
+      "path": "regal/dompdf/vendor/dompdf/php-font-lib/maps/cp874.map",
+      "sha256": "73e1adb50c80d112fe12e0aa2d3bd5d9fc88d385b916637234328d29ddef4b07"
+    },
+    {
+      "path": "regal/dompdf/vendor/dompdf/php-font-lib/maps/iso-8859-1.map",
+      "sha256": "4610c0447829ab94d9bd15130f57dc60ac524b79ed5e9c46e04c6b9ff96b5674"
+    },
+    {
+      "path": "regal/dompdf/vendor/dompdf/php-font-lib/maps/iso-8859-11.map",
+      "sha256": "a1e0ad79a8dfc00c4d4cad59f6f734403b8d1e4281ec39d0012d8a2d1160cac4"
+    },
+    {
+      "path": "regal/dompdf/vendor/dompdf/php-font-lib/maps/iso-8859-15.map",
+      "sha256": "ff13201689af608fb834eb11d4b02a714f24953ebe54d9faff15cad5a41bbeee"
+    },
+    {
+      "path": "regal/dompdf/vendor/dompdf/php-font-lib/maps/iso-8859-16.map",
+      "sha256": "e792b80fa17b08bd9a90d891c0034173c4abfb394e4e2932ee1b06acff5a7fd8"
+    },
+    {
+      "path": "regal/dompdf/vendor/dompdf/php-font-lib/maps/iso-8859-2.map",
+      "sha256": "4b569d73ac29b3ab5dbd14989e7398d993069cbddcd80a008b1093ca17521ce4"
+    },
+    {
+      "path": "regal/dompdf/vendor/dompdf/php-font-lib/maps/iso-8859-4.map",
+      "sha256": "3d8b417e076cf51dd610fe5c27e8749a96be7b79854132435b120600c3dd524a"
+    },
+    {
+      "path": "regal/dompdf/vendor/dompdf/php-font-lib/maps/iso-8859-5.map",
+      "sha256": "505823fe910cb90831b1ea50037cf8343ef94b7a64112db3118a1b6aa3f5dd6b"
+    },
+    {
+      "path": "regal/dompdf/vendor/dompdf/php-font-lib/maps/iso-8859-7.map",
+      "sha256": "ba728c29fac64d7d9336f9003f659db94235fe3c8487acfcefac0fa774ac5c8f"
+    },
+    {
+      "path": "regal/dompdf/vendor/dompdf/php-font-lib/maps/iso-8859-9.map",
+      "sha256": "3bc7fc6710c800c6da91750b0ab57ac0ac60a1222d4003b586372d73a6c81b5f"
+    },
+    {
+      "path": "regal/dompdf/vendor/dompdf/php-font-lib/maps/koi8-r.map",
+      "sha256": "770135967b723a1b5a31fc25d90172a40648a8143d92c1a29f5817639108cd9d"
+    },
+    {
+      "path": "regal/dompdf/vendor/dompdf/php-font-lib/maps/koi8-u.map",
+      "sha256": "9b765ae7cdf70a88ddcd8782f4c4202315b106e4f73c288c44ae88a05ef73864"
+    },
+    {
+      "path": "regal/dompdf/vendor/dompdf/php-font-lib/src/FontLib/AdobeFontMetrics.php",
+      "sha256": "5db7607bd69ef98543cae508dcf94b8876c4496403c313c112f1febdee77e774"
+    },
+    {
+      "path": "regal/dompdf/vendor/dompdf/php-font-lib/src/FontLib/BinaryStream.php",
+      "sha256": "8164d4ab3581a39a23725905382ce03668957f7d697487429006c22e4e5287d8"
+    },
+    {
+      "path": "regal/dompdf/vendor/dompdf/php-font-lib/src/FontLib/EOT/File.php",
+      "sha256": "6204903f1bf871d85619c6038b9add0aff0b4efbf664c90cd0f96504b300ea93"
+    },
+    {
+      "path": "regal/dompdf/vendor/dompdf/php-font-lib/src/FontLib/EOT/Header.php",
+      "sha256": "e3cd35b2a14f01d51f482f6a2c5d6c65fc0c184f5cdbaeed41bfaab4178a90f8"
+    },
+    {
+      "path": "regal/dompdf/vendor/dompdf/php-font-lib/src/FontLib/EncodingMap.php",
+      "sha256": "3c6dfa01ba0f9a6d9e9614ad86741b9927a38e4c1a91f0d4fb59a2f306de3994"
+    },
+    {
+      "path": "regal/dompdf/vendor/dompdf/php-font-lib/src/FontLib/Exception/FontNotFoundException.php",
+      "sha256": "3ac23f1460dd369575e5c4b65015a21d2eba3b28fe08dc84dc71651f8c196108"
+    },
+    {
+      "path": "regal/dompdf/vendor/dompdf/php-font-lib/src/FontLib/Font.php",
+      "sha256": "1b7fa263eab4b414f4c27bc2b10b298f2b89e95fa0e976a3c648c7d1d78c4504"
+    },
+    {
+      "path": "regal/dompdf/vendor/dompdf/php-font-lib/src/FontLib/Glyph/Outline.php",
+      "sha256": "2189f5bdc68be4da31383709675447c30e220639aff0742432b0ad4247a8a71b"
+    },
+    {
+      "path": "regal/dompdf/vendor/dompdf/php-font-lib/src/FontLib/Glyph/OutlineComponent.php",
+      "sha256": "13faeef9f9020e111e48c16c099abd82f38fe86bc91f1a86bb3176065e11ec84"
+    },
+    {
+      "path": "regal/dompdf/vendor/dompdf/php-font-lib/src/FontLib/Glyph/OutlineComposite.php",
+      "sha256": "f10d1cf4a9f2d82b054be6653461381339c71fcd07e3fcfebc695b6b34eb4b75"
+    },
+    {
+      "path": "regal/dompdf/vendor/dompdf/php-font-lib/src/FontLib/Glyph/OutlineSimple.php",
+      "sha256": "30fd3d0918e8d3bdb93ce38a4279112a1fb8596732789c37b5baf176bac411e3"
+    },
+    {
+      "path": "regal/dompdf/vendor/dompdf/php-font-lib/src/FontLib/Header.php",
+      "sha256": "d0ffa585a7e9c67d3ed096672061de2afe0b5a204329a2171798183d8175c030"
+    },
+    {
+      "path": "regal/dompdf/vendor/dompdf/php-font-lib/src/FontLib/OpenType/File.php",
+      "sha256": "f42aef187645f22fea9903cf4c6ce20f7e36ecff9e3b2e56d9f7868b5d24f563"
+    },
+    {
+      "path": "regal/dompdf/vendor/dompdf/php-font-lib/src/FontLib/OpenType/TableDirectoryEntry.php",
+      "sha256": "514da70c395f441c03e9107d35c4ffd7753f54f4864ced5ae8837eb77ddd7fdd"
+    },
+    {
+      "path": "regal/dompdf/vendor/dompdf/php-font-lib/src/FontLib/Table/DirectoryEntry.php",
+      "sha256": "304f7ff9b04a597023d72cac51f0fa6e5cef25065f5f5b627e8f7c85ba1b0401"
+    },
+    {
+      "path": "regal/dompdf/vendor/dompdf/php-font-lib/src/FontLib/Table/Table.php",
+      "sha256": "9f804110a9aa5762d3fb29569b7f1d181b6352b33d81b2e7bfc79524d7dd0bce"
+    },
+    {
+      "path": "regal/dompdf/vendor/dompdf/php-font-lib/src/FontLib/Table/Type/cmap.php",
+      "sha256": "98ee19e441708d001cef5732c4793789e3c36b00162675a1cc00bfdb5732987d"
+    },
+    {
+      "path": "regal/dompdf/vendor/dompdf/php-font-lib/src/FontLib/Table/Type/cvt.php",
+      "sha256": "3ec465f9f51c755ed4f0fc3eb57abf7716772a803eccbda7c0d196f4b66969e7"
+    },
+    {
+      "path": "regal/dompdf/vendor/dompdf/php-font-lib/src/FontLib/Table/Type/fpgm.php",
+      "sha256": "2fc38f013b42eb02dda79e0930ddfd4c76784f33fa6acc0b2f50d483eec9f01f"
+    },
+    {
+      "path": "regal/dompdf/vendor/dompdf/php-font-lib/src/FontLib/Table/Type/glyf.php",
+      "sha256": "963910ef75c0ea4b5f68ccab106be6facfd22c012f05a4c3e74b5c23b47d1c76"
+    },
+    {
+      "path": "regal/dompdf/vendor/dompdf/php-font-lib/src/FontLib/Table/Type/head.php",
+      "sha256": "33c1cf826ad18c30ce345bc8aee141535f3efb3c6c5d59b131c0f9f4ae91f23f"
+    },
+    {
+      "path": "regal/dompdf/vendor/dompdf/php-font-lib/src/FontLib/Table/Type/hhea.php",
+      "sha256": "60c24538eea3ea0f38d750fb84fe6b7ee6562a5af61af3bc51968f72a7d0dbea"
+    },
+    {
+      "path": "regal/dompdf/vendor/dompdf/php-font-lib/src/FontLib/Table/Type/hmtx.php",
+      "sha256": "05fcddd5aa5375cb60f679f20f4fb0ac8a64e4f6077ccf32b207b4857cb81888"
+    },
+    {
+      "path": "regal/dompdf/vendor/dompdf/php-font-lib/src/FontLib/Table/Type/kern.php",
+      "sha256": "cc38a25a3dedb5e82fb0a289d7bac5fd70bd4b62f09226b5e99a2442dd43bc33"
+    },
+    {
+      "path": "regal/dompdf/vendor/dompdf/php-font-lib/src/FontLib/Table/Type/loca.php",
+      "sha256": "2717daff5c49eea77fca56a961096097f0b9704f21635bddaa338c84ef747a8e"
+    },
+    {
+      "path": "regal/dompdf/vendor/dompdf/php-font-lib/src/FontLib/Table/Type/maxp.php",
+      "sha256": "ccb8eb8ffb66f1f8e09833f51670fbfdedfdf365a09d4b5099fe2fb61d9f68ee"
+    },
+    {
+      "path": "regal/dompdf/vendor/dompdf/php-font-lib/src/FontLib/Table/Type/name.php",
+      "sha256": "7be6193f04b9c4737e7edc2769b236eaf9062117fbfec25788d9c31d71cd199a"
+    },
+    {
+      "path": "regal/dompdf/vendor/dompdf/php-font-lib/src/FontLib/Table/Type/nameRecord.php",
+      "sha256": "f198ce644429c8e3873ff06ab0250d66c83cecd9f6cf62ebe1dcb2b20b91ee40"
+    },
+    {
+      "path": "regal/dompdf/vendor/dompdf/php-font-lib/src/FontLib/Table/Type/os2.php",
+      "sha256": "e8f252f7721a1b1f60ad1ec75fcd06c31cdddbca92acfbdd3a977a728102a786"
+    },
+    {
+      "path": "regal/dompdf/vendor/dompdf/php-font-lib/src/FontLib/Table/Type/post.php",
+      "sha256": "c67ba7eea25395f58b84e86b59400158da7daa6699eb82dc3f03c4888c150766"
+    },
+    {
+      "path": "regal/dompdf/vendor/dompdf/php-font-lib/src/FontLib/TrueType/Collection.php",
+      "sha256": "fdeba2c58b6fb2420d1b96c951847f0a05df324cf464255eb851890187164c16"
+    },
+    {
+      "path": "regal/dompdf/vendor/dompdf/php-font-lib/src/FontLib/TrueType/File.php",
+      "sha256": "a4625a75ae6357e401a2c462e39b35382af22c843f960471f2e8a7782a83accc"
+    },
+    {
+      "path": "regal/dompdf/vendor/dompdf/php-font-lib/src/FontLib/TrueType/Header.php",
+      "sha256": "6978f491f7a73fe3adc8bbc2c4a0938bb4ee8636d50aff16bb4663d0ba9ff587"
+    },
+    {
+      "path": "regal/dompdf/vendor/dompdf/php-font-lib/src/FontLib/TrueType/TableDirectoryEntry.php",
+      "sha256": "987650b226d5666b50fb47f9e26d69de78458b610e9c1cb98147809a325e05b8"
+    },
+    {
+      "path": "regal/dompdf/vendor/dompdf/php-font-lib/src/FontLib/WOFF/File.php",
+      "sha256": "713affcc3d6f6e417d1c8c52a26d7a52a59a64b147c7a0334ce8d478892f9225"
+    },
+    {
+      "path": "regal/dompdf/vendor/dompdf/php-font-lib/src/FontLib/WOFF/Header.php",
+      "sha256": "2a7e86727a65829632b6019d89e4f33e3fd76d650eca09981a00953e61bf9ff1"
+    },
+    {
+      "path": "regal/dompdf/vendor/dompdf/php-font-lib/src/FontLib/WOFF/TableDirectoryEntry.php",
+      "sha256": "8b169414c8ed44ab1c4290ac5e075bf33caabaffc74ed205f4792649ad4ce603"
+    },
+    {
+      "path": "regal/dompdf/vendor/dompdf/php-svg-lib/AUTHORS.md",
+      "sha256": "340d560f854b6d3ef6aa7a88aa0998badf7e7eff981abda69790a476eb50cc2e"
+    },
+    {
+      "path": "regal/dompdf/vendor/dompdf/php-svg-lib/LICENSE",
+      "sha256": "e3a994d82e644b03a792a930f574002658412f62407f5fee083f2555c5f23118"
+    },
+    {
+      "path": "regal/dompdf/vendor/dompdf/php-svg-lib/README.md",
+      "sha256": "b7ad4c209df68438677b077d776d8b47868cea5d268b3674755f69ea3b945d95"
+    },
+    {
+      "path": "regal/dompdf/vendor/dompdf/php-svg-lib/composer.json",
+      "sha256": "950d3045339f514ae7e641c87cd7f5a73517ff0c5643540fdf2b936501e63a96"
+    },
+    {
+      "path": "regal/dompdf/vendor/dompdf/php-svg-lib/src/Svg/CssLength.php",
+      "sha256": "28409008601d8f740d4082103a8adf0612b1ea20d23067dc2c28d1826b0e56d4"
+    },
+    {
+      "path": "regal/dompdf/vendor/dompdf/php-svg-lib/src/Svg/DefaultStyle.php",
+      "sha256": "de59b8d5ab9deee9882f22f92f0deae1499e9138d8c9a1719cda0c42ff7c6050"
+    },
+    {
+      "path": "regal/dompdf/vendor/dompdf/php-svg-lib/src/Svg/Document.php",
+      "sha256": "fdfb478affb8e74064efb17c26e9c4572247a8d5205711e43ddae7bbc438be4b"
+    },
+    {
+      "path": "regal/dompdf/vendor/dompdf/php-svg-lib/src/Svg/Gradient/Stop.php",
+      "sha256": "da93e66da71b3925be0ad7432fa9c3a6609c82a3f41a517718ae0f64fb5e8caf"
+    },
+    {
+      "path": "regal/dompdf/vendor/dompdf/php-svg-lib/src/Svg/Style.php",
+      "sha256": "fec4825cb10474971700813205864d63c0bf8d93d53abe2c4f805378b478b603"
+    },
+    {
+      "path": "regal/dompdf/vendor/dompdf/php-svg-lib/src/Svg/Surface/CPdf.php",
+      "sha256": "c860a468f8e476b66244827fb2557cc82cf04188b847e0d33208c9bdeab0f6fe"
+    },
+    {
+      "path": "regal/dompdf/vendor/dompdf/php-svg-lib/src/Svg/Surface/SurfaceCpdf.php",
+      "sha256": "4fea0ead17cf7f683a4d477cbdbae3c5f509c32993c893568ca0f0449caf0b46"
+    },
+    {
+      "path": "regal/dompdf/vendor/dompdf/php-svg-lib/src/Svg/Surface/SurfaceInterface.php",
+      "sha256": "82b07df3f89e0fa61d0ad5ff1ea37a57ccce391aadd82375548e936f6e8970a9"
+    },
+    {
+      "path": "regal/dompdf/vendor/dompdf/php-svg-lib/src/Svg/Surface/SurfacePDFLib.php",
+      "sha256": "464c3018d91f3e4b9a0e652de966af27d5f270c890584f2de18982d8b7b21a2e"
+    },
+    {
+      "path": "regal/dompdf/vendor/dompdf/php-svg-lib/src/Svg/Tag/AbstractTag.php",
+      "sha256": "61f3d5f9c1241e11806fd31c9c17b42eefee8eed2f86c997aa4d5bc947358b26"
+    },
+    {
+      "path": "regal/dompdf/vendor/dompdf/php-svg-lib/src/Svg/Tag/Anchor.php",
+      "sha256": "9ad41c62aa03309fabd2fcc0737e473952f7044614dda98df429a449094f366c"
+    },
+    {
+      "path": "regal/dompdf/vendor/dompdf/php-svg-lib/src/Svg/Tag/Circle.php",
+      "sha256": "f9b05167bcc5bbbc486d633b828d35142c66d435ec51ca5c332d547a8fa739f2"
+    },
+    {
+      "path": "regal/dompdf/vendor/dompdf/php-svg-lib/src/Svg/Tag/ClipPath.php",
+      "sha256": "d02b5de167478596eea4f876dc456905ffc69520a3cb0d44f55d8e496a4b53dc"
+    },
+    {
+      "path": "regal/dompdf/vendor/dompdf/php-svg-lib/src/Svg/Tag/Ellipse.php",
+      "sha256": "aa0b54ca84fe941d0960d7a761a15ba8491d3f1116a204c33683ebc95aa437a6"
+    },
+    {
+      "path": "regal/dompdf/vendor/dompdf/php-svg-lib/src/Svg/Tag/Group.php",
+      "sha256": "a36f245b208c7afb15e8b16c52ba646e2dd39ccb5bdb6f68e4b968807d8dd609"
+    },
+    {
+      "path": "regal/dompdf/vendor/dompdf/php-svg-lib/src/Svg/Tag/Image.php",
+      "sha256": "15953e64346872f49440d0d28939654553d8ee9072565a09878a2bacdcf5ddc6"
+    },
+    {
+      "path": "regal/dompdf/vendor/dompdf/php-svg-lib/src/Svg/Tag/Line.php",
+      "sha256": "c862733735750b9c8d3d4dcce700cccef280411beb82e88a40261a8b15bffeb6"
+    },
+    {
+      "path": "regal/dompdf/vendor/dompdf/php-svg-lib/src/Svg/Tag/LinearGradient.php",
+      "sha256": "ed668101e36cbbd52fe95a93e0b6e9e6d6b1d0e19a0676ba42fdcfd4aea8d679"
+    },
+    {
+      "path": "regal/dompdf/vendor/dompdf/php-svg-lib/src/Svg/Tag/Path.php",
+      "sha256": "419d6c5bd3231d08a80f20fba1154084c8d8e1efbab0928d78f3037507c4965b"
+    },
+    {
+      "path": "regal/dompdf/vendor/dompdf/php-svg-lib/src/Svg/Tag/Polygon.php",
+      "sha256": "baa5379b75fb18219b989a9340354fcad1bf1d634778500f02b9a28a6f18faf8"
+    },
+    {
+      "path": "regal/dompdf/vendor/dompdf/php-svg-lib/src/Svg/Tag/Polyline.php",
+      "sha256": "8b1e698d33a9864baed9b09aa0134ef392b4ff80a6256727ea5c67ba52f8d9f0"
+    },
+    {
+      "path": "regal/dompdf/vendor/dompdf/php-svg-lib/src/Svg/Tag/RadialGradient.php",
+      "sha256": "fd3961089e0aa0a043b6878ddb96bae6ed16f732c9a27404069bfb9d331ac967"
+    },
+    {
+      "path": "regal/dompdf/vendor/dompdf/php-svg-lib/src/Svg/Tag/Rect.php",
+      "sha256": "0f4c81ee59d9fd33f922a68f336ad1bdaab8cd287d12dd45a58376ca246c02ed"
+    },
+    {
+      "path": "regal/dompdf/vendor/dompdf/php-svg-lib/src/Svg/Tag/Shape.php",
+      "sha256": "5a4bacb6e18ea9cc6be366932d69d89e658b982ca2a706021b5ed2b285605a33"
+    },
+    {
+      "path": "regal/dompdf/vendor/dompdf/php-svg-lib/src/Svg/Tag/Stop.php",
+      "sha256": "b70d97da441e9307a399538c472bd71573b4446e7dc4c33b3b92849e4aaf9f1a"
+    },
+    {
+      "path": "regal/dompdf/vendor/dompdf/php-svg-lib/src/Svg/Tag/StyleTag.php",
+      "sha256": "09b56f2909137c8a993e8f91a84411522bfb271f601d0da542f4b36398323a6b"
+    },
+    {
+      "path": "regal/dompdf/vendor/dompdf/php-svg-lib/src/Svg/Tag/Symbol.php",
+      "sha256": "4421a534c77da6506665f9e6e24338e16b924e04d15eaff106d39043b0454129"
+    },
+    {
+      "path": "regal/dompdf/vendor/dompdf/php-svg-lib/src/Svg/Tag/Text.php",
+      "sha256": "304611faa7dced08bec5d114a48c1a68912c4db9ac1dd3e1812ca33ed56410b0"
+    },
+    {
+      "path": "regal/dompdf/vendor/dompdf/php-svg-lib/src/Svg/Tag/UseTag.php",
+      "sha256": "cd5d6d30faf148589bfc551ba1be6878025b8b400146f55d451e0ffc341a90c2"
+    },
+    {
+      "path": "regal/dompdf/vendor/masterminds/html5/CREDITS",
+      "sha256": "c200beec6b198f14e98293647d729317f74e18422c2bc13d792b9bf4985d87e7"
+    },
+    {
+      "path": "regal/dompdf/vendor/masterminds/html5/LICENSE.txt",
+      "sha256": "fef48d3bbf037920a4f52ade06733b18ce31217a5847447a348dfef2e2e196cb"
+    },
+    {
+      "path": "regal/dompdf/vendor/masterminds/html5/README.md",
+      "sha256": "ccbdbcd5a9af56d220bff7bfc351428d91c775b75782b78323edea302457ecee"
+    },
+    {
+      "path": "regal/dompdf/vendor/masterminds/html5/RELEASE.md",
+      "sha256": "cb57c732944c979447db0c4e8526667da0d218afa5e29f7972eee894b18cf40a"
+    },
+    {
+      "path": "regal/dompdf/vendor/masterminds/html5/UPGRADING.md",
+      "sha256": "53910b638c095dd11dce06e13eb027c6f3cae8d0e1f0338505e6377cb4a4c8d6"
+    },
+    {
+      "path": "regal/dompdf/vendor/masterminds/html5/bin/entities.php",
+      "sha256": "e01995619d9dbd7d7928c2700d377988003b463a40f7269b0f4fbac6595c2ad1"
+    },
+    {
+      "path": "regal/dompdf/vendor/masterminds/html5/composer.json",
+      "sha256": "cfcc0dedb03b6ce8a6afce867a2747ea4671f9ae24a65c1b4f8439a772a67f86"
+    },
+    {
+      "path": "regal/dompdf/vendor/masterminds/html5/src/HTML5.php",
+      "sha256": "da68d65548b18c39e6faae2732b4906494affdf983ce3dbfb35f19caac0ec719"
+    },
+    {
+      "path": "regal/dompdf/vendor/masterminds/html5/src/HTML5/Elements.php",
+      "sha256": "81035f4c41fae903a40d791569a2e4c823a3fde959d123b1e9386770e8f69b5e"
+    },
+    {
+      "path": "regal/dompdf/vendor/masterminds/html5/src/HTML5/Entities.php",
+      "sha256": "77a7a65408e5a9b606fc207a5a7ccee328fba18404e9cca76f86dad09a9f6ba6"
+    },
+    {
+      "path": "regal/dompdf/vendor/masterminds/html5/src/HTML5/Exception.php",
+      "sha256": "98e1aff973669aef2875b7e7c81cf188a699416d03ffff729b2450755db672fb"
+    },
+    {
+      "path": "regal/dompdf/vendor/masterminds/html5/src/HTML5/InstructionProcessor.php",
+      "sha256": "45f57ef9b2ebbf7cbabd2a63157795e320a93309748f0e9c564efda2640f2533"
+    },
+    {
+      "path": "regal/dompdf/vendor/masterminds/html5/src/HTML5/Parser/CharacterReference.php",
+      "sha256": "4a11601c8e00bac01ecca3bc1860bd556689b808d49d5c66082c743adee963d6"
+    },
+    {
+      "path": "regal/dompdf/vendor/masterminds/html5/src/HTML5/Parser/DOMTreeBuilder.php",
+      "sha256": "33d49d80fd97d33f21440a9aa720b938cec59fe1429ec1fc97136d65de627528"
+    },
+    {
+      "path": "regal/dompdf/vendor/masterminds/html5/src/HTML5/Parser/EventHandler.php",
+      "sha256": "cca5854a372d1016de77f5797d40e1c7c80b9e225b937f516ad7388dd82fc8bd"
+    },
+    {
+      "path": "regal/dompdf/vendor/masterminds/html5/src/HTML5/Parser/FileInputStream.php",
+      "sha256": "0edf5d09d02cc5228849eb0d4bb220cd6f29786d30814f447c851042e4ff9e32"
+    },
+    {
+      "path": "regal/dompdf/vendor/masterminds/html5/src/HTML5/Parser/InputStream.php",
+      "sha256": "c3e48ea4183ea18e1e1a8fa385f131e1cb19d0d0180bc6248406c4e3dca6e63f"
+    },
+    {
+      "path": "regal/dompdf/vendor/masterminds/html5/src/HTML5/Parser/ParseError.php",
+      "sha256": "f53c9a4482dce16027a6335ed5f1f82655d148d3ec1b96594bf4e4927461cd12"
+    },
+    {
+      "path": "regal/dompdf/vendor/masterminds/html5/src/HTML5/Parser/README.md",
+      "sha256": "77fa7822c19040035f13136de8471da108d24ee11dd84327f8735c22f61e1612"
+    },
+    {
+      "path": "regal/dompdf/vendor/masterminds/html5/src/HTML5/Parser/Scanner.php",
+      "sha256": "82a2a92d7cf4f973d941f144ba83991f07ca43425e07cbb053993baa005987e8"
+    },
+    {
+      "path": "regal/dompdf/vendor/masterminds/html5/src/HTML5/Parser/StringInputStream.php",
+      "sha256": "f094e4493e107eddf2d594cfa3f5965e11cbc996ead5bc43593200bb9cec6d1a"
+    },
+    {
+      "path": "regal/dompdf/vendor/masterminds/html5/src/HTML5/Parser/Tokenizer.php",
+      "sha256": "e0570b05a3866a16a0c6bbd8542be089b8a0341b9d1e081b38c247abd4131aa5"
+    },
+    {
+      "path": "regal/dompdf/vendor/masterminds/html5/src/HTML5/Parser/TreeBuildingRules.php",
+      "sha256": "96e8e50c27a59a0ec4b9ee6e6294c6771149c7eb90bf0643a5618c1dce7c123d"
+    },
+    {
+      "path": "regal/dompdf/vendor/masterminds/html5/src/HTML5/Parser/UTF8Utils.php",
+      "sha256": "b9c8e677e6d6296e58e212a3fab19b304e4c4b477ae6c3fbbc803405d92736ab"
+    },
+    {
+      "path": "regal/dompdf/vendor/masterminds/html5/src/HTML5/Serializer/HTML5Entities.php",
+      "sha256": "3bb133248b05db95f451c985f267bdeff3732ec7174d93a46d19181b732e20e5"
+    },
+    {
+      "path": "regal/dompdf/vendor/masterminds/html5/src/HTML5/Serializer/OutputRules.php",
+      "sha256": "167e4634ca893a484fa0952424e47ad256fb1fb1ba25d2257baf838d88689f9c"
+    },
+    {
+      "path": "regal/dompdf/vendor/masterminds/html5/src/HTML5/Serializer/README.md",
+      "sha256": "be020e06a6e202d7c3a1c52a84fb235b42810eaffe991d7dbdeac5297b98ab8a"
+    },
+    {
+      "path": "regal/dompdf/vendor/masterminds/html5/src/HTML5/Serializer/RulesInterface.php",
+      "sha256": "4e9491f1fed7ae267c9ad0f5e55ce1439f9dc31864c0285db7891b80b3f08885"
+    },
+    {
+      "path": "regal/dompdf/vendor/masterminds/html5/src/HTML5/Serializer/Traverser.php",
+      "sha256": "5e791a46bab9cddeef168a53a9d441fad9f3c627ab5438300664d590f7dc4be6"
+    },
+    {
+      "path": "regal/dompdf/vendor/sabberworm/php-css-parser/CHANGELOG.md",
+      "sha256": "eb55a3387f66d36fdc05bf8bc99c15191ed53767680f3522c046aa1a84006390"
+    },
+    {
+      "path": "regal/dompdf/vendor/sabberworm/php-css-parser/LICENSE",
+      "sha256": "48d350a9bc14589e71bd4256c3ca2539d02232fa482f155d9bb61f8f71d39575"
+    },
+    {
+      "path": "regal/dompdf/vendor/sabberworm/php-css-parser/README.md",
+      "sha256": "85ce61fdf391aecb1e91543c4afed235328e7a194673987af9052814ee72f259"
+    },
+    {
+      "path": "regal/dompdf/vendor/sabberworm/php-css-parser/composer.json",
+      "sha256": "1c0aa7641cedbb7e7731dec7bae030692703d713105c347cef14d39dd81f33f4"
+    },
+    {
+      "path": "regal/dompdf/vendor/sabberworm/php-css-parser/src/CSSList/AtRuleBlockList.php",
+      "sha256": "d9cbb033df216481a5477f2525a1f1e55ee2f91dd0c352fc8df700611885abe2"
+    },
+    {
+      "path": "regal/dompdf/vendor/sabberworm/php-css-parser/src/CSSList/CSSBlockList.php",
+      "sha256": "9fa0c6c949198c5641999f3f06180848a5a70bc3598420d4d964067b94e7e653"
+    },
+    {
+      "path": "regal/dompdf/vendor/sabberworm/php-css-parser/src/CSSList/CSSList.php",
+      "sha256": "6447c1aa114dd93ec4b3a3cb22c34f79e243faa675936f11aa0cef66e3fbfe10"
+    },
+    {
+      "path": "regal/dompdf/vendor/sabberworm/php-css-parser/src/CSSList/Document.php",
+      "sha256": "26ca5e70d90629426dffa994403ae961355fa2abc5ce99840a6557c9466abf3d"
+    },
+    {
+      "path": "regal/dompdf/vendor/sabberworm/php-css-parser/src/CSSList/KeyFrame.php",
+      "sha256": "ecff3967aad3fe4d5d61af1f196835f549179c3d9bdbb031e00af37f55f97f52"
+    },
+    {
+      "path": "regal/dompdf/vendor/sabberworm/php-css-parser/src/Comment/Comment.php",
+      "sha256": "0f4db933b4196393e7686b604dcac19e853df1b3d7d5a4ecf5824a30676f6feb"
+    },
+    {
+      "path": "regal/dompdf/vendor/sabberworm/php-css-parser/src/Comment/Commentable.php",
+      "sha256": "7c7e16b258d5e444caa9fba0e6b82521ec44549c12c0e89d7d82987924076215"
+    },
+    {
+      "path": "regal/dompdf/vendor/sabberworm/php-css-parser/src/OutputFormat.php",
+      "sha256": "a4a38f6f25e8aaa8e3c77410b18a9019948f406a118667eef6cc409202459784"
+    },
+    {
+      "path": "regal/dompdf/vendor/sabberworm/php-css-parser/src/OutputFormatter.php",
+      "sha256": "8da3ea951e93024967bc1a2f9b8d4ce88495dc1d9b1560dd3e27233f5d1b0a1f"
+    },
+    {
+      "path": "regal/dompdf/vendor/sabberworm/php-css-parser/src/Parser.php",
+      "sha256": "6f8b9416c2dd386f4cd70ae580de7ddbf6168c481858a300c3bc0dc498bc17ab"
+    },
+    {
+      "path": "regal/dompdf/vendor/sabberworm/php-css-parser/src/Parsing/Anchor.php",
+      "sha256": "cd41c3e7c0566dcb9882fefb6ab98701cca98163d0be74be34abd4574816dd7b"
+    },
+    {
+      "path": "regal/dompdf/vendor/sabberworm/php-css-parser/src/Parsing/OutputException.php",
+      "sha256": "f905d3dbd772ee82aae33b387b67f2878d94d532b19b1e7d333b1f342c1da1c5"
+    },
+    {
+      "path": "regal/dompdf/vendor/sabberworm/php-css-parser/src/Parsing/ParserState.php",
+      "sha256": "ba184f255ca1df1b0f2e9897bb28df73945c05d0c4fbcf918b35150f7957c6b7"
+    },
+    {
+      "path": "regal/dompdf/vendor/sabberworm/php-css-parser/src/Parsing/SourceException.php",
+      "sha256": "1c30b2acce0eae6d95e325f4c3d7fd62fde7e8aaf720b5e694c442051afd5904"
+    },
+    {
+      "path": "regal/dompdf/vendor/sabberworm/php-css-parser/src/Parsing/UnexpectedEOFException.php",
+      "sha256": "8dd4143d1aca069df14155c2379eabab99d2f6233dda5b1ce4dcf755071b3ab5"
+    },
+    {
+      "path": "regal/dompdf/vendor/sabberworm/php-css-parser/src/Parsing/UnexpectedTokenException.php",
+      "sha256": "f75073305bb3ca7018f94d646a7645175788e2a0b965846956383dfa738fe40e"
+    },
+    {
+      "path": "regal/dompdf/vendor/sabberworm/php-css-parser/src/Property/AtRule.php",
+      "sha256": "f1b30c9eca85f17930b2734a1031c0e54aee7b90f9552fc1fe4fc605ca211df6"
+    },
+    {
+      "path": "regal/dompdf/vendor/sabberworm/php-css-parser/src/Property/CSSNamespace.php",
+      "sha256": "c7bc57cde3eb84538347bf1bc45777f37388b3d9b6f4e6ee0c37f3d2447c84a1"
+    },
+    {
+      "path": "regal/dompdf/vendor/sabberworm/php-css-parser/src/Property/Charset.php",
+      "sha256": "55aad18c435eb8e7273145e0035dfbb21b20c7f505b10af23dc6145808557f92"
+    },
+    {
+      "path": "regal/dompdf/vendor/sabberworm/php-css-parser/src/Property/Import.php",
+      "sha256": "ae9c8d7d37935a1b954667b18589f2e4b4ffeacdc6dfdddb9e12f337639de54c"
+    },
+    {
+      "path": "regal/dompdf/vendor/sabberworm/php-css-parser/src/Property/KeyframeSelector.php",
+      "sha256": "09f570068df3e716c22286d94a89f1a3b5a7cf85e99bbd315d8d69ef2f282bd5"
+    },
+    {
+      "path": "regal/dompdf/vendor/sabberworm/php-css-parser/src/Property/Selector.php",
+      "sha256": "757a30f7a23ded55b4c97b0f62bdd9b5f8dd184bfc305cf50af3274b149073fe"
+    },
+    {
+      "path": "regal/dompdf/vendor/sabberworm/php-css-parser/src/Renderable.php",
+      "sha256": "8bbce04b44591fe399d39126ac61b87733b40c2f5f62821128d5a3720ae66735"
+    },
+    {
+      "path": "regal/dompdf/vendor/sabberworm/php-css-parser/src/Rule/Rule.php",
+      "sha256": "81f0cfcbb782d5fcb194a5222f2e9f592de623cb4f801a6bf295a7aca9684f25"
+    },
+    {
+      "path": "regal/dompdf/vendor/sabberworm/php-css-parser/src/RuleSet/AtRuleSet.php",
+      "sha256": "8a857fd7bd7c376d757c41ad9a424fcd0e94a366a9ea57bf41370ae1bd8c1ba2"
+    },
+    {
+      "path": "regal/dompdf/vendor/sabberworm/php-css-parser/src/RuleSet/DeclarationBlock.php",
+      "sha256": "c4b776dd9b1b05c26130147395567292ad0de0838ac6ea2bbb74b7714b9b8347"
+    },
+    {
+      "path": "regal/dompdf/vendor/sabberworm/php-css-parser/src/RuleSet/RuleSet.php",
+      "sha256": "84747ff07dfdaeb5ca9b2e3afe3df0c7538f7766b0a1cd6a4e31bcc41dd20799"
+    },
+    {
+      "path": "regal/dompdf/vendor/sabberworm/php-css-parser/src/Settings.php",
+      "sha256": "1c9534ed932a348a43209a774c026d4e6e0e123fe8631b7c91c73e629eb0cf54"
+    },
+    {
+      "path": "regal/dompdf/vendor/sabberworm/php-css-parser/src/Value/CSSFunction.php",
+      "sha256": "d73110a476fd244ef59a1227df068900235b6d299e592e78e18db2d543e14f51"
+    },
+    {
+      "path": "regal/dompdf/vendor/sabberworm/php-css-parser/src/Value/CSSString.php",
+      "sha256": "05609077ad63b618164ee296af7f4954eb1e12d1cb44bebd762d0f9bdb746843"
+    },
+    {
+      "path": "regal/dompdf/vendor/sabberworm/php-css-parser/src/Value/CalcFunction.php",
+      "sha256": "14232e226ddb5bda7ce6a6b475f98a09e6cd7e7e2cf403b17280819e7659d661"
+    },
+    {
+      "path": "regal/dompdf/vendor/sabberworm/php-css-parser/src/Value/CalcRuleValueList.php",
+      "sha256": "0c5429777d0e9e237f61fb8de629a28306637cf9db45f8623529a4fe20997487"
+    },
+    {
+      "path": "regal/dompdf/vendor/sabberworm/php-css-parser/src/Value/Color.php",
+      "sha256": "589e77dceff3732c5312f0473664bd26d8d2a760c309f64ce6d069aa5f4b55e3"
+    },
+    {
+      "path": "regal/dompdf/vendor/sabberworm/php-css-parser/src/Value/LineName.php",
+      "sha256": "94cd6d654f6094a00235d726cb0026476938c2a42d76a4cf329ba338ec3ab3c4"
+    },
+    {
+      "path": "regal/dompdf/vendor/sabberworm/php-css-parser/src/Value/PrimitiveValue.php",
+      "sha256": "0ad2bd7eab0798eb7e1fae74bd2e1cb74c4fa796b581df12a7e08b56cdbf7b90"
+    },
+    {
+      "path": "regal/dompdf/vendor/sabberworm/php-css-parser/src/Value/RuleValueList.php",
+      "sha256": "2fe68d7ad4e010ce20d69ae028c52f0c8958551d500f8b9885e78a9d29c6fcfa"
+    },
+    {
+      "path": "regal/dompdf/vendor/sabberworm/php-css-parser/src/Value/Size.php",
+      "sha256": "dafe8fe8192a94e7e449736af33a62813d5c0aab93b348a2610e3b25b8a3339c"
+    },
+    {
+      "path": "regal/dompdf/vendor/sabberworm/php-css-parser/src/Value/URL.php",
+      "sha256": "5b05b7f58587bc494ee8caaf808ab0c94df23e10c869d91108b0c968fe3bb554"
+    },
+    {
+      "path": "regal/dompdf/vendor/sabberworm/php-css-parser/src/Value/Value.php",
+      "sha256": "a7ee473e6ccc5748b46b132f5a35f4868c159205b35b84499f78f4fafdb508b3"
+    },
+    {
+      "path": "regal/dompdf/vendor/sabberworm/php-css-parser/src/Value/ValueList.php",
+      "sha256": "49ab24190c8470b1dd78d42752bc1d56044524a8107618e61ac193e8582f7a13"
+    },
+    {
+      "path": "scripts/preflight-course-dev.php",
+      "sha256": "d8b89333e0e6b52f5ae1c3550f2726bd2b5a022d4f21d521f11b80a03499e7c1"
+    },
+    {
+      "path": "templates/dades/dadesAlumneCentre.php",
+      "sha256": "578da09df7ade13cf0bb77ff4f125b4dd8043d3b0066070f583fcdbee24e1aa2"
+    },
+    {
+      "path": "templates/dades/dadesAlumnesCentre.php",
+      "sha256": "a0ae57471134371f664b9c10eaa320a1c045eef1b4a7ee9c2ecb5f5adb31fc7f"
+    },
+    {
+      "path": "templates/dades/dadesContacteCentre.php",
+      "sha256": "cb3e18b474a97227f78adf1869f3c7c772554f6f8c446b8263ef78c193f69f68"
+    },
+    {
+      "path": "templates/dades/dadesCursCentre.php",
+      "sha256": "4218d230437dfa3f930a535376c570e593467628bb9d989255d7e2c7243239f0"
+    },
+    {
+      "path": "templates/dades/dadesNecesariesAlumnesDescompteGrup.php",
+      "sha256": "f7f58a8fc7c0c5730a5e90142516ddfecb30dae57323ef6d5697e1b612fbfeee"
+    },
+    {
+      "path": "templates/dades/dadesNecesariesContacteDescompteGrup.php",
+      "sha256": "e2e1b146f6e566538d66413da1ca5c14e7c4a245d8a2c68a264dd6fc02986757"
+    },
+    {
+      "path": "templates/dades/dadesNecesariesInscripcio.php",
+      "sha256": "8ead399af08f58a3c9c0523628d3cceb069ac92e0d2481758dd6c1e8559193cd"
+    },
+    {
+      "path": "templates/dades/dadesNecesariesPack.php",
+      "sha256": "5a427ff499d2a99d1a25f513046aea76217a4c24624d7fc243ad89e4604d1ce0"
+    },
+    {
+      "path": "templates/dades/dadesNecesariesRegal.php",
+      "sha256": "8075a24840317bbface01c8cb85a3f7c4647ad46a792c6b9594797bf5056f522"
+    },
+    {
+      "path": "templates/dades/pagaments/dadesComanda.php",
+      "sha256": "0158390584d4aedf14963b92dd2c48b138ba42394298db60f6e726a1b00b0d47"
+    },
+    {
+      "path": "templates/dades/pagaments/dadesComandaNoPagament.php",
+      "sha256": "ed0185df2032f2ba8492023d854424b511704a206856eaf6c2e5a8c813b939a5"
+    },
+    {
+      "path": "templates/dades/pagaments/missatgeTextManeresPagar.php",
+      "sha256": "9226c48a0222ac61e91c8cb6f4b2e900ebc958ea62a7e716e244e2747a58a8db"
+    },
+    {
+      "path": "templates/dades/pagaments/missatgeTextManeresPagar2.php",
+      "sha256": "a9e8c35603115e05498ae304eb5f63303581893056291451e783386a49a2e209"
+    },
+    {
+      "path": "templates/dades/pagaments/textManeresPagarVersioWebTargeta.php",
+      "sha256": "b7f8ec47812c0ce6eeae170e990f391dfddc73c5b85ea297854fd3f7cfc8d48b"
+    },
+    {
+      "path": "templates/dades/pagaments/textManeresPagarVersioWebTransferencia.php",
+      "sha256": "b448ddd22981861c8a172d10c6d937aee056ed84ace1d78554439f9c1933da6c"
+    },
+    {
+      "path": "templates/dades/requadreDadesCurs_DescompteGrup.php",
+      "sha256": "ad412b7ebe2057d7d6b81bded91fa224be2b4507e72c92e1ed7671dd13bbc4da"
+    },
+    {
+      "path": "templates/dades/requadreDadesPersonals.php",
+      "sha256": "2e495a24a6df369cb353f19680c7f5ac4c785461978cb8a8c86c9350762eb383"
+    },
+    {
+      "path": "templates/dades/requadreDadesPersonalsCurs.php",
+      "sha256": "93de1892f9e0c90d6489d50552901e5d56fbdd5e7c85588c2adf67d27ebcd3f4"
+    },
+    {
+      "path": "templates/dades/requadreDadesPersonalsProfessionals.php",
+      "sha256": "936aaf31113b2e07d631adc4d972ced80bb654ad36c137949f2c88d31f55978b"
+    },
+    {
+      "path": "templates/inscripcions/enviamentAlumnesDescompteGrup.php",
+      "sha256": "6d78c223c93a72314459a1fa30946df216e25ba66c09002682ca63dca57c40c9"
+    },
+    {
+      "path": "templates/inscripcions/enviamentBescanvia.php",
+      "sha256": "f127e6bab5cc694944197e9d8fc29c2c106016c070ba5100c6495a19ea486d80"
+    },
+    {
+      "path": "templates/inscripcions/enviamentContacteDescompteGrup.php",
+      "sha256": "4894a3da310bcdea43283361d551929544b58e0c77b54506cd199e014b6b173c"
+    },
+    {
+      "path": "templates/inscripcions/enviamentInscripcio.php",
+      "sha256": "f48cc0d455741c08791b42c45e1ff987d94f7405f8dead569446dd3c8b2ab190"
+    },
+    {
+      "path": "templates/inscripcions/enviamentInscripcioAmbDescompte.php",
+      "sha256": "e995fe04f652dcd5e802fb3dd6e902d5cfe3e254fced5e8754c73eb8e06d2825"
+    },
+    {
+      "path": "templates/inscripcions/enviamentInscripcioCurt.php",
+      "sha256": "fde612c1ef6819b6b684b421fa6b736d9d9e8184817bb675b233e96bd5c3f3a9"
+    },
+    {
+      "path": "templates/inscripcions/enviamentPack.php",
+      "sha256": "fb2a601960251eab73e6d9a84c7c670124b1f6a6445b877a919000077f3dfda2"
+    },
+    {
+      "path": "templates/inscripcions/enviamentPackCurt.php",
+      "sha256": "b4f64e605cfe44e3a39c05224c554113dee32e47de09e5c68598602b9a588d14"
+    },
+    {
+      "path": "templates/inscripcions/enviamentRegal.php",
+      "sha256": "07510f099fce6057349bad63cda387f10fe4984296732b676132ed33986e5576"
+    },
+    {
+      "path": "templates/inscripcions/enviamentRegalCurt.php",
+      "sha256": "7d29b8136a1d56540af810d3d47399c76e688978cee6266f4e1508f9c5321f3d"
+    },
+    {
+      "path": "templates/inscripcions/enviamentUSOC.php",
+      "sha256": "21ffa3b5e5bf15587fd8deeed88b13f4129aa8f2945db6f1fed29bf18188a1e8"
+    },
+    {
+      "path": "templates/inscripcions/enviamentUSOCCurt.php",
+      "sha256": "8f0427e7de188d8dc03cf539bc81de32f7416b231d29b641c79062737714eb11"
+    },
+    {
+      "path": "templates/inscripcions/usoc/enviamentInscripcioAmbDescompte.php",
+      "sha256": "c866c0cba9c2d48e4a2d494295ec0e0d5cee62ddafc72441b1a9843d442efd0c"
+    },
+    {
+      "path": "templates/vistes/inputText.php",
+      "sha256": "3e332d4a0e411f1317301182e88976f69864476624af6e2d5c05bd5ef3b8bb2f"
+    },
+    {
+      "path": "templates/vistes/paginaPagamentError.php",
+      "sha256": "841c5d39a360894b23b3c8ae667ab2e13350049b97752df52645fffdb2b86d94"
+    },
+    {
+      "path": "templates/vistes/paginaPagamentVistaFooter.php",
+      "sha256": "5668db659ef1fdd1accb79b16d95804e51293475ebadfd08c5fc88a5cb2b6249"
+    },
+    {
+      "path": "templates/vistes/paginaPagamentVistaHeader.php",
+      "sha256": "b126901e588a37dd68fe1a415a009ff6ee0aca185a7489e09e7cdd412e0caca7"
+    },
+    {
+      "path": "templates/vistes/paginaPagaments/curs.php",
+      "sha256": "e2bb7a65e9f4e24485485b5689ba6fbf29fbd164c401a5843ffe307646e6188f"
+    },
+    {
+      "path": "templates/vistes/paginaPagaments/grup.php",
+      "sha256": "82da679ed2be6838f64ceeafca208f973b501c137d84a23baf1989a3f2aa2e7c"
+    },
+    {
+      "path": "templates/vistes/paginaPagaments/html/inputDNI.php",
+      "sha256": "523c468b7b969fd61ed15f8b202811cc2b080151ed6d6bc60bd95d1684c56b33"
+    },
+    {
+      "path": "templates/vistes/paginaPagaments/html/inputFraccionat.php",
+      "sha256": "88c8ba378b9b3ab28a0e2e71c518b711f78a2e3c0f21ac0ce1a442b04afdb73c"
+    },
+    {
+      "path": "templates/vistes/paginaPagaments/html/inputNom.php",
+      "sha256": "45267ee112660ad991ffbcbbf09dc87aa3847e5194fa1ba34ecc9c4e4f5b81d0"
+    },
+    {
+      "path": "templates/vistes/paginaPagaments/pack.php",
+      "sha256": "7f2fa5f088cf511c40b282aa2c9df95f27fb98a833ea53f2874ad3b24a9543ef"
+    },
+    {
+      "path": "templates/vistes/paginaPagaments/regal.php",
+      "sha256": "3bda31a5d8a71b1c1bee86ab8fccfcc5c2458c3c7c2b9feee93909c1f67bae68"
+    },
+    {
+      "path": "vendor/phpmailer/LICENSE",
+      "sha256": "a1a33180d02960ab1c5de36cf20b1a2f0fe9888d83826ad263da5db52f1b183b"
+    },
+    {
+      "path": "vendor/phpmailer/src/Exception.php",
+      "sha256": "22ab858ae438d98f58f41f38ad2191d1b0d59570aebea0463a7948cfae1021b7"
+    },
+    {
+      "path": "vendor/phpmailer/src/OAuthTokenProvider.php",
+      "sha256": "f2318ea1b2841b2481b636e205c281a733f9de944a71ae403e0b59fa71219572"
+    },
+    {
+      "path": "vendor/phpmailer/src/PHPMailer.php",
+      "sha256": "45599a196ae7944ee2dcd4f3d3da0ac4243513d346b2d77bbd15dbd0c37f7064"
+    },
+    {
+      "path": "vendor/phpmailer/src/SMTP.php",
+      "sha256": "522bcf0d07be7e7e00114711db5c9ce2b4d59ac041c5ec36eaadd979d5fa7046"
+    },
+    {
+      "path": "uc116-acceptar-oferta.php",
+      "sha256": "996a8cb9ed6eea985285a69bbf8cae27efb2b22bfde48a9d80144537129c0b7a"
+    },
+    {
+      "path": "inc/PayPackReturnContext.php",
+      "sha256": "5e6fe99dda56cfbdc77ae26a61bfb3ba06a7fda6d5443495669df54f500b5ff7"
+    },
+    {
+      "path": "inc/PayPackStatusClient.php",
+      "sha256": "c8ce158f49bc81bc45991e84f73f77c4405470914d9df7d8d3948c298377b044"
+    },
+    {
+      "path": "inc/RecipientScopedBillingConfirmation.php",
+      "sha256": "ec38e7ffcbfb1a42effadd05739e4e69c0454f92ffcd8840db228b1192c0aec0"
+    },
+    {
+      "path": "inc/RecipientScopedCheckout.php",
+      "sha256": "d400d14073dd578204a476e93f08eefec27eb13273fbbe6ea9772807907411f2"
+    },
+    {
+      "path": "inc/RecipientScopedGateway.php",
+      "sha256": "79bde0a30ca3d04c34612d77dc1c78e0a36a4f37a8aa45a31eba3d66c8de9fa8"
+    },
+    {
+      "path": "inc/RecipientScopedReturnContext.php",
+      "sha256": "990f1d39141edb2f5aa0f733ea55e4354c2320ea74c2d3472dfab772ea8e6d11"
+    },
+    {
+      "path": "inc/SifRecipientPaymentIntentClient.php",
+      "sha256": "32a8b3a13179f99432e0ec1609e6bea265e851f55c19ccfe48f19900e0deb5e9"
+    },
+    {
+      "path": "pagina_confirmar_facturacio_receptor.php",
+      "sha256": "49d0b44bb47fc72683a4b6601652d02cc58c0b112cfbd4ffb79fc895a06bdc9b"
+    },
+    {
+      "path": "ajax/requestSensitiveDiscountPendingEnrollment.php",
+      "sha256": "25bc2f56a17afea62d29dfc0e7afea69ded369d346533879548f412a6ebc0316"
+    },
+    {
+      "path": "inc/UC020bPendingCatalogPolicy.php",
+      "sha256": "401a52ee1cfb6c7ac4c4c3bebb70b8364baa8449881bcd52b52ca0aa63f95348"
+    },
+    {
+      "path": "inc/UC020bPendingEnrollmentWriter.php",
+      "sha256": "8e60b21841782ed42092e38b1852700894ea2c935215efbc1cb3acb3f7ca58f7"
+    },
+    {
+      "path": "inc/UC020bPendingSchemaReadiness.php",
+      "sha256": "d10ed3828e8f9b0c4d17573e507ff5e224cb1d637a0ec24a7ba530bb3d445f6e"
+    },
+    {
+      "path": "inc/UC020bPendingSelectionGuard.php",
+      "sha256": "a7fdcbcf505d595515478e6f6d16b418c55a8aa4edc45e23fc4313cfda9c13ff"
+    },
+    {
+      "path": "inc/UC020bPendingStageRecovery.php",
+      "sha256": "090b813eeb58db4fed12db2356dca3c404c26b2dd94ab1afbcceb124bf1b365b"
+    },
+    {
+      "path": "inc/UC020bSensitiveDiscountAdmission.php",
+      "sha256": "04c7e4cc359c977afd54a5e07b455d4083978f4d3cb9f10e133a1fbc4f31baf7"
+    },
+    {
+      "path": "inc/UC020bWebStageClient.php",
+      "sha256": "431277d37294bceb3b69ca3637cc0e19772b9df7fc4f00f9945ffb2bef85de50"
+    },
+    {
+      "path": "inc/PackEnrollmentMoneyAllocator.php",
+      "sha256": "0311057c56b1183c3ff1511029218cfe1b9ea601e9e118c472b7e1baee833273"
+    },
+    {
+      "path": "inc/PackEnrollmentPostCommitMailer.php",
+      "sha256": "7cfa03fdf9b753ff26a4962da2fbf9c075c38adeeabd5b66c97021a0e8fd6ebe"
+    },
+    {
+      "path": "inc/PackEnrollmentRequestFingerprint.php",
+      "sha256": "b1404c63ac1fb63d3cc7d7f5416e01ae5b8449671fcd7ea1613a8561d905594f"
+    },
+    {
+      "path": "inc/PackIntentResponseGuard.php",
+      "sha256": "f44e499901d36b1d4970e21eb1f963f723f27de7647ad67001d18553809b637e"
+    },
+    {
+      "path": "inc/PackPaymentConfirmationPost.php",
+      "sha256": "094c2a3789437b57af63fa1e79fabd958e4368334730667cb8b05849cd135fda"
+    },
+    {
+      "path": "ajax/uc111PortalEvidenceInternal.php",
+      "sha256": "ca50bdb92fe919b1cdf935eb1022e2b0682b15679e0cbc142017c9e77d49cef8"
+    },
+    {
+      "path": "inc/SifNoviceEnrollmentStageClient.php",
+      "sha256": "c57835ad42022075dd43d3a9729892eefb5238a28709ccfb18e70651c239ab81"
+    },
+    {
+      "path": "inc/SifNovicePrivateEvidenceClient.php",
+      "sha256": "a269c4c86d2647b8b09321f8276ec324c5b35652b2986ece71f136cca0e16fe3"
+    },
+    {
+      "path": "inc/Uc111JasomApprovedSourceFactory.php",
+      "sha256": "08ac0c2b9b9ae08353ba0ef72c505584f1c3f01a42bfb3a46e7d94f58ddcbb0e"
+    },
+    {
+      "path": "inc/Uc111JasomCommercialPriceSnapshot.php",
+      "sha256": "507c6bcfda39a6807c42a322af90adfb54ae83aee546755c992af2c73fe2162c"
+    },
+    {
+      "path": "inc/Uc111JasomEnrollmentFacts.php",
+      "sha256": "a5978d8d69a9c1e1bcd0a74fc90a9bb852a2da3a4b298faa10d8dad9500e4be1"
+    },
+    {
+      "path": "inc/Uc111JasomEnrollmentLink.php",
+      "sha256": "92d0961c6f2c1caf288a80a25ef4f1050645fe259f62dd66004aa302b5fa606c"
+    },
+    {
+      "path": "inc/Uc111JasomEnrollmentPersonSource.php",
+      "sha256": "4d07371d4037af1f84116f9d7ed2bf3b5f51b16fd0ad08ae433d707ffa5cd45b"
+    },
+    {
+      "path": "inc/Uc111JasomEnrollmentPriceSource.php",
+      "sha256": "ab696ccaceb47c0fd363e0bbc37093dcda1c778ca277341989187901a23b9236"
+    },
+    {
+      "path": "inc/Uc111JasomFiscalPolicy.php",
+      "sha256": "2189d89c96e3d8e0e107b39309b0baa4b1131a851eb3bb50f1a67a752045b5ac"
+    },
+    {
+      "path": "inc/Uc111JasomStageBatchProcessor.php",
+      "sha256": "81804f20d97ed9e1d77700b20cdde7a2f752df3de7fde821ce657a868e0b48c3"
+    },
+    {
+      "path": "inc/Uc111JasomStageDispatchCoordinator.php",
+      "sha256": "39ed82d8e12c912916b78f59b0f99585f602f2c434e4da15f58be235934d0590"
+    },
+    {
+      "path": "inc/Uc111JasomStageOutbox.php",
+      "sha256": "f62250f99dfa08448dd81c235e5ed56a2933bb3e84424f64088ee93740055e42"
+    },
+    {
+      "path": "inc/Uc111JasomStageOutboxDelivery.php",
+      "sha256": "23e0551d7e04c9fcc5e9d53aacdd239741a034d1336668c0f83ae05f993bd61c"
+    },
+    {
+      "path": "inc/Uc111JasomStageRecoveryAssessment.php",
+      "sha256": "3198675034d7819b545ea51cd2b6441958c1c2c20b13c2f20772d9c0b45eb931"
+    },
+    {
+      "path": "inc/Uc111JasomStageRecoveryPreview.php",
+      "sha256": "0e9f19ce1756fd9b9d8d148f81093ae74cf4a5f3c32553e142ba0a91fc83d3a8"
+    },
+    {
+      "path": "inc/Uc111JasomStageSessionGuard.php",
+      "sha256": "2fc131cb4ad013df6b48099e018e783aa7b1315330cc67c279898398c9145a7c"
+    },
+    {
+      "path": "inc/Uc111JasomStageSourceInspector.php",
+      "sha256": "e024bc7dc1feaf56e63af0c420d7dd1e7971a896428358d5f86429b70f14a4cf"
+    },
+    {
+      "path": "inc/Uc111JasomStageTrustedContext.php",
+      "sha256": "c7f51f8903cdfa1065c46842af6308f76706508b2ada7a02dc5082d4f2e33a0c"
+    },
+    {
+      "path": "inc/Uc111JasomStageTrustedContextSource.php",
+      "sha256": "6259bf6c0526a531bdc43abcc307fcf42d04162929185b9eb94dbc65564974df"
+    },
+    {
+      "path": "inc/Uc111JasomStageWebConnection.php",
+      "sha256": "a83357fcf88b5343dcbcfdf80b49bea7f2edef6b067b418dbb2ef0d63fb66f69"
+    },
+    {
+      "path": "inc/Uc111JasomStageWebDbBoundary.php",
+      "sha256": "196af6df08147266c169c2953dc158d13e53b3a0cbff574149e3d29f507ad9e3"
+    },
+    {
+      "path": "inc/Uc111PortalEvidenceAdmission.php",
+      "sha256": "370a437b49b1dbb3160a54eb8409e9b5c6994401e34a02b662550c90581bf153"
+    },
+    {
+      "path": "inc/Uc111PortalEvidencePrivateClient.php",
+      "sha256": "d16e6b55daf0b28ede8e34df4cb4aee376fc9a5517f2bf8c5a9c618d2db41715"
+    },
+    {
+      "path": "inc/Uc111PortalEvidenceSignedProtocol.php",
+      "sha256": "8f22f2b9b137ef69e26bfa4fa0e8ef76db8db30df5483909238bae9b5ef6c493"
+    },
+    {
+      "path": "scripts/inspect-uc111-jasom-recovery.php",
+      "sha256": "3d8cd82b05d2c51c03d171792fc03166643459e95127bc3fb6f40e26e27a9d19"
+    },
+    {
+      "path": "scripts/process-uc111-jasom-stage.php",
+      "sha256": "ed29f6ce91829f9685b8aa5626aa09d1474b5bdcb1461ffcd39da06f0514918b"
+    },
+    {
+      "path": "inc/Uc091GroupQuoteAcceptance.php",
+      "sha256": "779efdd4525981d8f002e73c5e1c7d2046396ba86b22ed9d647c03af42d4f0ce"
+    },
+    {
+      "path": "inc/Uc091GroupQuotePresentationGate.php",
+      "sha256": "92b5dd459ff2e5373214e561efefd014d10edaadba86d2e97a3d679707cec201"
+    },
+    {
+      "path": "inc/Uc091GroupTierEnrollmentBridge.php",
+      "sha256": "cd2768da64469bd3e83564f9519f958a986d588ebcc562f3a5fd18c70ef39cc6"
+    },
+    {
+      "path": "inc/Uc091GroupTierQuoteJournal.php",
+      "sha256": "dd0313dd27dff77f28486419f831f9737dc68b26ce255231ed67ab3a6457cabd"
+    },
+    {
+      "path": "inc/Uc091GroupTierQuotePolicy.php",
+      "sha256": "dbb046b72da42face17724d6d5c052fb7a524bc2afd39a102089f486cc79b451"
+    },
+    {
+      "path": "inc/Uc091GroupTierQuoteReader.php",
+      "sha256": "1eff1b02f09ae06abf0d898e994729fd0aa580872dee4965be202c02c84d64ff"
+    },
+    {
+      "path": "inc/Uc091GroupTierQuoteSeal.php",
+      "sha256": "527f851bb6e7921cc3cd810ad0d0073a58619a6b79cc1cc5065c18c6ab61e02a"
+    },
+    {
+      "path": "inc/Uc118GroupConfirmationKeyReader.php",
+      "sha256": "930d7df13606140596e7bec0ce7b96fece564bae2c15cfec484732e9145bb931"
+    },
+    {
+      "path": "inc/Uc118GroupCurrentPriceGuard.php",
+      "sha256": "7b9fc448663b219600a78d78e599a2ab52d0548e2c21c3eb4b4cc38d41cc325e"
+    },
+    {
+      "path": "inc/Uc118GroupEditionDetailsReader.php",
+      "sha256": "ba4ba895e3363d0ee1f127078f50210808c3481c2368ab12abd79c75e4be4390"
+    },
+    {
+      "path": "inc/Uc118GroupLegacyConfirmationEncoder.php",
+      "sha256": "581f9be4ced623b064d42dac833121186f564c270d9548f0b7011eb52b9c009d"
+    },
+    {
+      "path": "inc/Uc118GroupPresentedQuoteGate.php",
+      "sha256": "8ae88d96d7eeef1cd4358aa3ec763e535dc723f94b6623777e6899efa894c4f1"
+    },
+    {
+      "path": "inc/Uc118GroupSmtpCredentialsReader.php",
+      "sha256": "dd9f70bfab36cf7c0f73b03909b8b91129cce6f3589e1cadcda229b73177c379"
+    },
+    {
+      "path": "inc/Uc118GroupStorageEngineGuard.php",
+      "sha256": "c7d1f5f1cbd241dbdea5d74f57767ea76a19ca36bcdf29e32c615c6649a7afab"
+    },
+    {
+      "path": "inc/Uc118GroupSummaryHtml.php",
+      "sha256": "4619b4207df061c9d1b6a5986257b5d48365dd6ff849c10f0a98d5d4ebafd88a"
+    },
+    {
+      "path": "inc/Uc118GroupTierScopeGuard.php",
+      "sha256": "15474eb651e84e0642a7638c6ac53009d194eca06c1479d2d785ea0fe6addf01"
+    },
+    {
+      "path": "inc/Uc118Uc091GroupHandoff.php",
+      "sha256": "9df428a37c91d45d1e7fcac58f3255227ad4c683c49b638ba9fbc23bf685e430"
+    },
+    {
+      "path": "inc/GroupBillingHandoffPolicy.php",
+      "sha256": "f44f2d7830e145aae9c9e8429e97155e84e62dfba9946ec87929f33fd026ad74"
+    },
+    {
+      "path": "inc/GroupedPaymentAccessToken.php",
+      "sha256": "bc6589f023e13b3315e1f6f9024a1b52485ff0bf0e8c28d469691207cac12511"
+    },
+    {
+      "path": "inc/GroupedPaymentLegacyCompatibility.php",
+      "sha256": "012b4ac7723f806075f2316f09ef13363f76193263c132b2930f9030deaf2f06"
+    },
+    {
+      "path": "inc/GroupedPaymentTokenPolicy.php",
+      "sha256": "7e1b52878fe2d27fb89044338bbf7bbaf2b470be785b3a0eaa22aa857751c6b1"
+    },
+    {
+      "path": "PrismaWebLayout.php",
+      "sha256": "58c43d73c0de7dfca385709af3e65bb069e643e4209eaa4b55b5e8ab14dbb5b5"
+    },
+    {
+      "path": "inc/Uc118GroupFormTransport.php",
+      "sha256": "21622649ea1d73788fe1c473f6974539b32624decb8f44805b730ad598e0b078"
+    },
+    {
+      "path": "inc/NewsletterSubmissionRequest.php",
+      "sha256": "576b333083aea57504c847acba4c1c30c9c6ed26e8043a5d389da4cec0706c8c"
+    },
+    {
+      "path": "inc/Uc111EvidencePortalHandoff.php",
+      "sha256": "7f83e09dc09271d4a1984bb96cfcabd63bb22ec879d39cbe6b1224d36ff3c62a"
+    },
+    {
+      "path": "inc/NewsletterConfirmationCapability.php",
+      "sha256": "d4f14177c96956cde6c0c9e2909eb2d31ab4c1beeac51481ed244c13b123005d"
+    },
+    {
+      "path": "inc/NewsletterConfirmation.php",
+      "sha256": "522bf8720087449d9db1e90721a1259a8090e6704b2109e2064d8b8ad022c9ba"
+    },
+    {
+      "path": "scripts/prune-newsletter-confirmations.php",
+      "sha256": "49179f0c9aac8e8252e7fd1a1a84bd907dc3370624bcebdedf2c2f86c00c4f09"
+    },
+    {
+      "path": "inc/PayCourseReturnContext.php",
+      "sha256": "cabde71b5d7ddcb3c121a184a20e553be67585aaaa94dd99b56a55c1ad573353"
+    },
+    {
+      "path": "inc/PayCourseStatusClient.php",
+      "sha256": "bb61eaaefc57ed5c7056d8b077781a4b635f0ab987c2849b38f250c8eb8d8d5b"
+    },
+    {
+      "path": "ajax/consultar_estat_pagament_curs.php",
+      "sha256": "21400a57b62c610eda5e456c5a3e7a24970de6db95f3ed69c8cc6c7fb4a1a311"
+    },
+    {
+      "path": "js1619773569/pay-course-return.js",
+      "sha256": "20601249e0b2ffd8da02b2785e6fc111a6b2c2eba6f3b16f8cb17129b7ebf3fd"
+    },
+    {
+      "path": "inc/PayGroupReturnContext.php",
+      "sha256": "4eb200e7bbc0ba359565e9f0ac570f39f50c931783972e747588a14d3b5b24d4"
+    },
+    {
+      "path": "inc/PayGroupStatusClient.php",
+      "sha256": "77d599d8e698fdf6de76d5c8cbb6fdd2ace372b698059fcd7a1ebb7bdcadd4e4"
+    },
+    {
+      "path": "ajax/consultar_estat_pagament_grup.php",
+      "sha256": "f88119ca87c68f4f10a7b79e3718e6330add7d2a7b024b51a7091ec015ce9509"
+    },
+    {
+      "path": "js1619773569/pay-group-return.js",
+      "sha256": "0bbd328ab02b791c87022d62c735e8d32b0f1e6a980b7f9b7fc3c7f39b48ac3f"
+    },
+    {
+      "path": "js1619773569/pay-billing-confirmation-shell.js",
+      "sha256": "1a6934d0687830504fdaf1b338fe38948c3f2e0dbb7186cbe945ed0c04c0c578"
+    },
+    {
+      "path": "js1619773569/pay-recipient-fiscal-choice.js",
+      "sha256": "b7021160465f8a675f04b058b4ab8ea5dbf7031f9bcea7f2da4725a46caa4849"
+    },
+    {
+      "path": "inc/Uc020bDeniedWebOfferGuard.php",
+      "sha256": "edec4d59b4d5a007a95d7e5b3b764c483acd535f08a02cbbb7a6a68853b0e33c"
+    },
+    {
+      "path": "inc/Uc118GroupContactDocument.php",
+      "sha256": "afb42823403db5cea1a158693d7f3f65a21dfda171f0c8618d98cebf2abe2ce8"
+    },
+    {
+      "path": "inc/Uc118GroupContactSchemaGuard.php",
+      "sha256": "2ebf9ac250ecaa7706f771e6f7a5fc43b5356e28306dbe48c50e85ee575551d7"
+    },
+    {
+      "path": "inc/Uc107CourseFailureDiagnostic.php",
+      "sha256": "481912a8625bdc3fc8eb0bd23a64c5f1c8bb523beb350869a98564e24f31ae7f"
+    },
+    {
+      "path": "pagina_continuar_pagament_grup.php",
+      "sha256": "2b184c8909fa121d7d32c32620414d39f9bb28a85d58e7ca9708c1d3a6fea0d9"
+    },
+    {
+      "path": "inc/FreshConfirmationTicket.php",
+      "sha256": "b6610e1f4f469b6af5909b23d0e4b7552c1f8afbb5400bb40bed780931316740"
+    },
+    {
+      "path": "js1619773569/prisma-email-reentry.js",
+      "sha256": "8a31db6b5530b869102263c5e461935c646576a864360aac0605de89125d683e"
+    },
+    {
+      "path": "js1619773569/prisma-autocomplete-off.js",
+      "sha256": "5a396dc778774105916b0635931b221f1be732d123f548dae68aeb371b6f16f5"
+    },
+    {
+      "path": "js1619773569/fresh-group-confirmation.js",
+      "sha256": "34e9a0f19ea879bb581c8d364d1c69ab975213d16b87d29b4838d3cc4c81d754"
+    },
+    {
+      "path": "js1619773569/fresh-paid-access-code.js",
+      "sha256": "614e8a5ef7599e90a8e75efa8773911d75f7539ae0d0167d4c82f1aa390202fb"
+    },
+    {
+      "path": "inc/GiftRedemptionConfirmationToken.php",
+      "sha256": "812613012e7906a777f443622f2a70404918f7798c09961bf8b91c990b387fb7"
+    },
+    {
+      "path": "ajax/consultar_estat_pagament_regal.php",
+      "sha256": "bf614e5fbf05592c127eea63ebb55497723ff6f209002c61e9c9fc46d4ff5af6"
+    },
+    {
+      "path": "inc/PayGiftReturnContext.php",
+      "sha256": "b8773c4e799a228f3a7f12e6e506bfa2f51d9fbe6bb94d657716247c1e7c6075"
+    },
+    {
+      "path": "inc/PayGiftStatusClient.php",
+      "sha256": "488f60eb0f65ec5ecf797bc491a9e7d727fe8bf28d76f808211498763e71996b"
+    },
+    {
+      "path": "js1619773569/pay-gift-return.js",
+      "sha256": "c88863e032210e4ed0701d533f823fdb529a0518b0ef906f68455e18160f393b"
+    },
+    {
+      "path": "img/regal/val-regal-estil-1.jpg",
+      "sha256": "bba07ffc3bf3b879ff70227488e9470fd4fcd1dbc81ca356496cee522c913bd8"
+    },
+    {
+      "path": "img/regal/val-regal-estil-2.jpg",
+      "sha256": "b68af17e97a0df06b85f4ea469594b4ea0d721862abb196a9b85beace4450472"
+    },
+    {
+      "path": "img/regal/val-regal-estil-3.jpg",
+      "sha256": "600cb6cf875a65eeebce5a530ff1e7c21b91acae2e2cbc2413575bf271b52ac8"
+    },
+    {
+      "path": "img/regal/val-regal-estil-4.jpg",
+      "sha256": "407da023bca5517e1387d40db6cf8599ad19cbc79ccee87d7ec879a83249b695"
+    },
+    {
+      "path": "img/regal/val-regal-estil-5.jpg",
+      "sha256": "3e751a2a6f94d6eff92234e7dedb970fd818bb6b766947ec07b3f1e51ae2f829"
+    },
+    {
+      "path": "img/regal/val-regal-estil-6.jpg",
+      "sha256": "b577caa573a4e454b76daf2725bfa7bf5a7fb5d934d10dc429d98fcb1d8b71dc"
+    },
+    {
+      "path": "inc/GiftCourseCatalog.php",
+      "sha256": "f2124b6c2eb364344c9f34baaccf2780d198317897cf862e77cf2995c47b5fff"
+    },
+    {
+      "path": "inc/PostalAddressValidation.php",
+      "sha256": "89a3a64147f79a29a2ceccc6fa42fdd6ab997416cc570dc29fb204579fb2b01d"
+    },
+    {
+      "path": "js1619773569/prisma-postal-address.js",
+      "sha256": "91cdf191bd0543c0493f23a57eeb96ce78220a33008ad2d1aed603e64905f131"
+    },
+    {
+      "path": "PrismaFormFields.php",
+      "sha256": "4f91041451cee6688f891cc3ecdf9ab8e874116261ed124f4ce1c9804a30631b"
+    },
+    {
+      "path": "css1619773569/prisma-form-accessibility.css",
+      "sha256": "785a0345a167fdfdd9226cf0ee04a2a7ffb22fb83a6071db17133fc20d926dd0"
+    },
+    {
+      "path": "js1619773569/prisma-form-accessibility.js",
+      "sha256": "e86e7c71b7a2986c05697e603efb11c0f3cc955c317326ba7d52c50df6d162b6"
+    }
+  ]
+}

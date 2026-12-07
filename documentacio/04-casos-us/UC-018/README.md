@@ -1,3 +1,49 @@
+# UC-018 · BESCANVIA — consum del regal (R02)
+
+**Revisió documental:** 07/12/2026 · tall de main [596adf51808a](https://github.com/orgmeriemprismacat-del/verifactu/commit/596adf51808ac3d6af894368988190d54653233a). Estat: **consolidació parcial actualitzada; NO-GO operatiu**. S'han consultat els estats de les PR i la governança; no s'ha reauditat tot el codi ni executat les suites. Les PR fusionades a main acrediten integració de codi, no l'activació al hosting. La represa s'empara en [DEC-UC017-UC018-REPRESA-2026-11-23-01](../../../00-control/01-governanca/DEC-UC017-UC018-REPRESA-2026-11-23-01.md); les autoritzacions posteriors són selectives. Cap nova regla fiscal ni autorització de desplegament.
+
+## Contracte i recorregut vigent documentat
+
+Consulta i verificació SIF del regal pagat → selecció de curs/edició autoritzats, inclosa alternativa de les mateixes hores quan correspon → validació de destí abans de la inscripció → formulari i identitat UC087 → operació de bescanvi idempotent → matrícula, compensació i consum → confirmació i correus. La prova de pagament és SIF, no FACT_REL ni OBSERVACIONS. Un dret existent s'utilitza una sola vegada: **zero nous CHARGE i zero noves factures**. No considerar resoltes les barreres acadèmiques d'alta provisional que continuen en branques obertes. La recuperació de confirmació és lectura autoritzada i no repeteix el bescanvi. El període transitori fiscal no transforma el consum en un nou fet de facturació; no exigir QR ni enviament AEAT quan estiguin voluntàriament desactivats en el contracte transversal.
+
+## Adaptacions de novembre integrades (segons metadades GitHub)
+
+| Àmbit | PR / abast |
+|---|---|
+| Import exacte, caducitat prèvia a claim i idempotència | [#1962](https://github.com/orgmeriemprismacat-del/verifactu/pull/1962) |
+| Curs de les mateixes hores i validació autoritativa SIF de regal pagat | [#2010](https://github.com/orgmeriemprismacat-del/verifactu/pull/2010), [#2011](https://github.com/orgmeriemprismacat-del/verifactu/pull/2011); [DEC-UC018-REGAL-PAGAT-SIF-2026-11-27-01](../../../00-control/01-governanca/DEC-UC018-REGAL-PAGAT-SIF-2026-11-27-01.md) |
+| Catàleg i preflight de destí abans de matrícula | [#2047](https://github.com/orgmeriemprismacat-del/verifactu/pull/2047); absorbeix #2049, no fusionar-la separadament |
+| Preservació del formulari quan es canvia curs | [#2050](https://github.com/orgmeriemprismacat-del/verifactu/pull/2050) |
+| Confirmació AEAD/TTL, recuperació d'errors temporals i resposta perduda | [#2009](https://github.com/orgmeriemprismacat-del/verifactu/pull/2009), [#2040](https://github.com/orgmeriemprismacat-del/verifactu/pull/2040), [#2066](https://github.com/orgmeriemprismacat-del/verifactu/pull/2066) |
+| Recuperació de confirmació caducada via Secretaria, titularitat i ambigüitats | [#2080](https://github.com/orgmeriemprismacat-del/verifactu/pull/2080), [#2096](https://github.com/orgmeriemprismacat-del/verifactu/pull/2096); [dossier recuperació](recuperacio-confirmacio-caducada-2042.md); [DEC-UC018-RECUPERACIO-SECRETARIA-2026-11-28-01](../../../00-control/01-governanca/DEC-UC018-RECUPERACIO-SECRETARIA-2026-11-28-01.md) |
+| Correus originals i reconstrucció amb dades persistides sota lock després d'ACK CONSUMED + RECONCILED; text de matrícula i eliminació 2020-2021 | [#2037](https://github.com/orgmeriemprismacat-del/verifactu/pull/2037), [#2098](https://github.com/orgmeriemprismacat-del/verifactu/pull/2098); [reconciliació de correus](2026-11-28-reconciliacio-correus-originals.md). #2085/#2088 són fonts de selecció, no fusionar en bloc. |
+| Diagnòstic de regals històrics | [#2079](https://github.com/orgmeriemprismacat-del/verifactu/pull/2079); no acredita conciliació de dades |
+
+| Àmbit comú | Traçabilitat integrada a main |
+|---|---|
+| Identificació UC-087, tipus i país emissor; paritat amb CURS | [#2077](https://github.com/orgmeriemprismacat-del/verifactu/pull/2077); #2067 és antecedent, no fusionar en bloc |
+| Domicili i CP textual, població i país separats; catàleg ES | [#2074](https://github.com/orgmeriemprismacat-del/verifactu/pull/2074), [#2092](https://github.com/orgmeriemprismacat-del/verifactu/pull/2092); aplicació física de DDL i QA no acreditades |
+| Accessibilitat, camps obligatoris i renderitzador dinàmic compartit | [#2065](https://github.com/orgmeriemprismacat-del/verifactu/pull/2065), [#2094](https://github.com/orgmeriemprismacat-del/verifactu/pull/2094) |
+| Catàleg i terminis; DATE_ADD i exclusió d'edicions tancades | [#2014](https://github.com/orgmeriemprismacat-del/verifactu/pull/2014), [#2044](https://github.com/orgmeriemprismacat-del/verifactu/pull/2044), [#2047](https://github.com/orgmeriemprismacat-del/verifactu/pull/2047) |
+| Correus originals, claims per destinatari, històric immutable | [#2037](https://github.com/orgmeriemprismacat-del/verifactu/pull/2037); respectar DEC-WEB-INSCRIPCIONS-SMTP-UNIFICAT-2026-11-13-01 |
+
+## Pendents i exclusions explícites (07/12)
+
+| Estat | Abast |
+|---|---|
+| Oberta / no draft | [#2131](https://github.com/orgmeriemprismacat-del/verifactu/pull/2131): restauració d'assumpte original amb DNI/document validat, decisió 07/12; main conserva la versió #2098 fins a integració. |
+| Obertes / draft | [#2075](https://github.com/orgmeriemprismacat-del/verifactu/pull/2075), [#2108](https://github.com/orgmeriemprismacat-del/verifactu/pull/2108), [#2109](https://github.com/orgmeriemprismacat-del/verifactu/pull/2109), [#2110](https://github.com/orgmeriemprismacat-del/verifactu/pull/2110): alta provisional, barrera acadèmica, lectures sota lock fail-closed i identitat exacta/historial tipat. No declarar-los resolts. |
+| Obertes / draft | [#2100](https://github.com/orgmeriemprismacat-del/verifactu/pull/2100), [#2107](https://github.com/orgmeriemprismacat-del/verifactu/pull/2107): compatibilitat documental històrica i layout responsive/alineació. |
+| Ajornada / NO-GO | [#2081](https://github.com/orgmeriemprismacat-del/verifactu/pull/2081): recuperació de bescanvi interromput i alta provisional des de Gestió de regals Intranet; mantenir separada de la recuperació de confirmació ja integrada. #2089 és candidata dependent. |
+| Proves / dades | Compra → bescanvi, destí incorrecte, doble consum concurrent, replays, recuperació, SMTP, QA visual, MySQL/HTTP i conciliació de regals històrics. Verificar DDL, ACL/rols i gates reals. |
+| Validació fiscal | Diferències de valor, romanent, complement, restitució/transferibilitat: no donar per aprovades variants pendents. |
+
+**Acceptació mínima:** compra pagada i dret SIF inequívoc, una matrícula/compensació/consum, cap nou cobrament o factura; destí invàlid rebutjat abans d'escriptura; reintents no dupliquen alta, consum o correus. [UC-017](../UC-017/README.md) és la compra original.
+
+## Antecedent íntegre del 14/10/2026 (històric)
+
+La fotografia següent conserva les onze fonts i els resultats CI del 07/10. Els estats d'octubre queden **SUPERATS PARCIALMENT PER la revisió anterior** només en els deltes identificats. Els 1108 PASS corresponen exclusivament al tall històric, no al HEAD de desembre.
+
 # UC-018 · Bescanviar regal · Dossier inicial P1
 
 **Data:** 14/10/2026. **Variant:** R02 de la [matriu canònica WEB–PAY–SIF](../../../00-control/05-qualitat-i-cobertura/matriu-canonica-p1-web-pay-sif-2026-10-14.md).  

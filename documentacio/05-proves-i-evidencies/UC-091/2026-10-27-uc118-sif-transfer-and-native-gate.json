@@ -1,0 +1,85 @@
+{
+  "schema": "prisma-uc091-integration-evidence-v1",
+  "date": "2026-10-27",
+  "branch": "integration/uc091-sif-hardening-uc118-20261027",
+  "review_pr": 1364,
+  "parent_pr": 1328,
+  "parent_head_at_creation": "b1e70bf028d69201bd631fa45f2940a773aa121f",
+  "source_pr": 1291,
+  "source_head_at_transfer": "ed5072f746a34da114eddc54e16125c86159deb3",
+  "code_transfer": {
+    "method": "one Git tree/commit, no overwrite of WEB UC-118 edited files",
+    "git_commit": "a33a28c9c0730816950ea6e121a82c611b7c739b",
+    "paths": 9,
+    "matched_blob_shas": 9
+  },
+  "runtime_manifest": {
+    "path": "sif/config/pay-domain-deployment.json",
+    "sha": "ebca9dc3f6c5e4f2972f58300df5fcf26e7423a3",
+    "counts": {
+      "sifFiles": 1047,
+      "webFiles": 137,
+      "webRuntimeFiles": 694
+    },
+    "new_sif_runtime_files": [
+      "src/Repository/Uc091FrozenGroupQuoteReader.php",
+      "src/Service/Uc091FrozenGroupQuoteContract.php",
+      "src/Service/Uc091FrozenGroupSnapshotEnricher.php",
+      "src/Service/Uc091GroupInvoicePayloadVerifier.php",
+      "src/Service/Uc091GroupCommercialPreflight.php"
+    ],
+    "duplicates": 0,
+    "ddl_executed": false
+  },
+  "offline_gate": {
+    "file": "scripts/uc091-sif-native-gate.cjs",
+    "blob_sha": "a43ebc10d8f54cdbf221877d254296f2ad1a1bfc",
+    "checks": {
+      "php_lint_and_runner_jobs_defined": 19,
+      "runtime_files": 5,
+      "php_test_runners": 7
+    },
+    "native_node_check": {
+      "version": "Node.js 22.16.0",
+      "result": "PASS",
+      "verified_source_sha": "a43ebc10d8f54cdbf221877d254296f2ad1a1bfc"
+    },
+    "native_node_self_test": {
+      "result": "PASS",
+      "scope": "UC091_SIF_NATIVE_GATE_DESCRIPTOR",
+      "jobs": 19,
+      "php": "NOT_EXECUTED",
+      "mysql": "NOT_EXECUTED"
+    },
+    "aggregate_gate": {
+      "path": "scripts/uc118-uc091-native-gate.cjs",
+      "blob_sha": "8491df8112afd952bd5e389d9b1a0f6284b72c74",
+      "sif_runner_included": true,
+      "pass_accounting_corrected": true
+    },
+    "php_gate_execution": "NOT_EXECUTED_ON_REPOSITORY_CHECKOUT",
+    "native_node_negative_missing_manifest": {
+      "result": "PASS_FAIL_CLOSED",
+      "exit_code": 1,
+      "output": "UC091 SIF manifest FAIL ...; UC091 SIF local gate: 0/19 PHP jobs passed; failures=1",
+      "scenario": "Exact SHA-identical CLI source executed from a local directory WITHOUT the full repository/manifest. No PHP jobs attempted.",
+      "verified_source_sha": "a43ebc10d8f54cdbf221877d254296f2ad1a1bfc"
+    }
+  },
+  "static_contract": {
+    "method": "V8 read-only assertions on exact GitHub sources",
+    "passed": 17,
+    "failed": 0
+  },
+  "bank_boundary": "NOT_WIRED; UC016 #1099/#976 still owns RedsysGroupPaymentIntentService",
+  "not_executed": [
+    "PHP -l on complete checkout",
+    "Seven UC091 PHP runners from complete checkout",
+    "MySQL8 RR concurrent/gap lock and WEB migration",
+    "HTTP/CSRF/HMAC real WEB-DEV",
+    "SIF locked coverage and fiscal recipient before DS_ORDER",
+    "Redsys callback/AEAT/SMTP/E2E",
+    "merge into main/DDL/flags/FTP/deploy"
+  ],
+  "status": "DRAFT_NO_GO"
+}

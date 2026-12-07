@@ -1,0 +1,19 @@
+{
+  "mainReviewed": "3bca3eb9e82ad745ab1bc4af3a62ca0b53114161",
+  "changes": [
+    {
+      "source": "sif/src/Service/RedsysGroupInvoiceService.php",
+      "beforeGitBlobSha": "7f56a24a0490eb3121efd4a775d510b1053a01c3",
+      "afterGitBlobSha": "28a03a3f33d00aaa3f76fd5466da0c57c50ed558",
+      "scope": "PHP parser syntax only; no monetary, fiscal or idempotency rule changed"
+    },
+    {
+      "source": "sif/src/Service/LateDiscountFamilyFiscalAllocationJournal.php",
+      "beforeGitBlobSha": "6e0d2f3615f4c82ae7e14dca4b02922295840bf3",
+      "afterGitBlobSha": "5d36969a1e2f6fe134d0ddeb981b44b524ae5701",
+      "scope": "PHP parser syntax only; no monetary, fiscal or idempotency rule changed"
+    }
+  ],
+  "deployed": false,
+  "sifTransferAuthorized": false
+}

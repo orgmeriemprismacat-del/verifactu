@@ -1,0 +1,62 @@
+{
+  "relative_links_checked": 365,
+  "missing_links": [
+    {
+      "file": "00-control/01-governanca/registre-decisions.md",
+      "link": "DEC-UC130-PAQUET-MIGRACIONS-2026-10-25-07.md",
+      "resolved": "00-control/01-governanca/DEC-UC130-PAQUET-MIGRACIONS-2026-10-25-07.md",
+      "preexisting_outside_uc031": true
+    },
+    {
+      "file": "00-control/01-governanca/registre-decisions.md",
+      "link": "../../documentacio/04-casos-us/UC-130/21-resolucio-dependencies-migracions-2026-10-25.md",
+      "resolved": "documentacio/04-casos-us/UC-130/21-resolucio-dependencies-migracions-2026-10-25.md",
+      "preexisting_outside_uc031": true
+    }
+  ],
+  "historical_preservation": [
+    {
+      "path": "00-control/01-governanca/registre-decisions.md",
+      "historical_lines_preserved": true,
+      "non_additive_operations": []
+    },
+    {
+      "path": "documentacio/06-compliment-aeat/decisio-rectificatives-subsanacions-anullacions-recuperacio-2026-10-10.md",
+      "historical_lines_preserved": true,
+      "non_additive_operations": []
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-076/README.md",
+      "historical_lines_preserved": true,
+      "non_additive_operations": []
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-077/README.md",
+      "historical_lines_preserved": true,
+      "non_additive_operations": []
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-054/2026-10-26-regla-vigent-reintents.md",
+      "historical_lines_preserved": true,
+      "non_additive_operations": []
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-031/01-recorregut-i-contracte-2026-10-28.md",
+      "historical_lines_preserved": true,
+      "non_additive_operations": []
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-031/02-auditoria-proves-i-dependencies-2026-10-28.md",
+      "historical_lines_preserved": true,
+      "non_additive_operations": []
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-031/README.md",
+      "historical_lines_preserved": true,
+      "non_additive_operations": []
+    }
+  ],
+  "known_later_generated_path": "UC031/05-consolidacio-implementacio-2026-10-28.json",
+  "new_links_pass": true,
+  "note": "Two preexisting UC130 historical references remain absent from fixed main; unchanged and outside UC031. New UC031 links resolve in candidate including the generated inventory."
+}

@@ -1,0 +1,82 @@
+{
+  "id": "UC015-PACK-WORKER-FISCAL-PROJECTION-20261017",
+  "date": "2026-10-17",
+  "baseline_main": "489c2bcff4a1dae1b95c369c171e817f199a1142",
+  "candidate_pr": 1006,
+  "candidate_branch": "feat/uc015-pack-verified-return-status-20261016",
+  "candidate_head_before_evidence": "ac8c63f5a02924565d279a45a993753e087ca3fd",
+  "scope": "Read-only worker RESULT_JSON fiscal projection vs payment_allocation and issued document consistency",
+  "code_blobs": {
+    "sif/src/Service/PackReturnFiscalProjectionPolicy.php": "1cd6d1c1c38e56ea9059259f44296d05b8abfeb5",
+    "sif/src/Service/PackReturnReceiptStatusPolicy.php": "a830392fea3c7add498f550e0f5721a38b5d955a",
+    "sif/tests/run-uc015-pack-fiscal-projection-no-db.php": "d20cf0a0fc8a45adaa47bc85c8e050d3e43db724",
+    "sif/tests/run-uc015-pack-return-no-db.php": "1e14dea0140bf9e571e06ed9765c3bf253421faa",
+    "sif/tests/run-uc015-pack-status-service-no-db.php": "b2be3284d5a581e93a01e9a061e1f0d85caaad0e",
+    "sif/scripts/check-uc015-pack-release.cjs": "5bf0f7df28152aed06e7594287be5ead3f248e7a",
+    "sif/tests/run-uc015-pack-release-no-db.cjs": "07114eb7c7386b734995aa783912d18e0b55380e",
+    ".github/workflows/uc015-pack-verified-return.yml": "c56b609cfa6d312aa9914a825577e34548e96f9d"
+  },
+  "executed": [
+    {
+      "command": "php -l sif/src/Service/PackReturnFiscalProjectionPolicy.php",
+      "result": "PASS",
+      "environment": "isolated exact Git blob PHP 8.4.24"
+    },
+    {
+      "command": "php -l sif/tests/run-uc015-pack-fiscal-projection-no-db.php",
+      "result": "PASS",
+      "environment": "isolated exact Git blob PHP 8.4.24"
+    },
+    {
+      "command": "php sif/tests/run-uc015-pack-fiscal-projection-no-db.php",
+      "result": "PASS",
+      "checks_passed": 39,
+      "checks_failed": 0,
+      "environment": "isolated exact Git blobs PHP 8.4.24, synthetic arrays only"
+    },
+    {
+      "command": "node --check sif/scripts/check-uc015-pack-release.cjs",
+      "result": "PASS",
+      "environment": "isolated exact Git blob Node 22.16.0"
+    },
+    {
+      "command": "node --check sif/tests/run-uc015-pack-release-no-db.cjs",
+      "result": "PASS",
+      "environment": "isolated exact Git blob Node 22.16.0"
+    },
+    {
+      "command": "node sif/tests/run-uc015-pack-release-no-db.cjs",
+      "result": "PASS",
+      "checks_passed": 18,
+      "checks_failed": 0,
+      "environment": "isolated exact Git blobs Node 22.16.0, synthetic manifests"
+    }
+  ],
+  "added_but_not_executed": [
+    "six new full-PACK classifier regressions in sif/tests/run-uc015-pack-return-no-db.php",
+    "complete sif/tests/run-uc015-pack-return-no-db.php",
+    "complete sif/tests/run-uc015-pack-status-service-no-db.php",
+    "PHP lint of all modified original SIF runners and the full policy",
+    "GitHub Actions workflow execution on current head",
+    "MySQL 8 (two transactions), Redsys HTTP, bank callbacks, shared worker, hosting cookies, SMTP, AEAT, PDF/QR, release builder"
+  ],
+  "release": {
+    "status": "NO_GO",
+    "owner_pr": 976,
+    "missing_sif_paths": [
+      "public/api/redsys/pack-status.php",
+      "src/Service/PackReturnReceiptStatusPolicy.php",
+      "src/Service/PackReturnFiscalProjectionPolicy.php",
+      "src/Service/RedsysPackPaymentStatusService.php"
+    ],
+    "prior_sif_manifest_blob": "2b5ebe6a6fb9496efa2a26e19d610f451a74eb59",
+    "note": "Manifest changes belong to #976; no manifest or flag writes performed."
+  },
+  "operational_state": {
+    "main_integrated": false,
+    "deployed": false,
+    "db_migration_executed": false,
+    "flags_activated": false,
+    "merge_performed": false
+  }
+}

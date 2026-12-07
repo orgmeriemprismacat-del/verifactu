@@ -1,0 +1,69 @@
+{
+  "uc": "UC-088",
+  "date": "2026-10-22",
+  "pr": 1099,
+  "main_integrated": "0f26c771c20e01863a66637d59e715ebeece1566",
+  "main_sync_commit": "c9fdac7e065cb06286bb59ed3c32879c90dd10c7",
+  "backup_branch": "archive/uc088-1099-before-20261022-main-4a9acb77",
+  "decision": "DEC-UC088-RECEPTOR-UNIC-PER-PAGAMENT-2026-10-20-01",
+  "change": "Guard unsupported selected payment confirmation aliases and reject explicit null enrollment wrappers, while preserving GRUP historical omitted-wrapper compatibility.",
+  "file_blobs": [
+    {
+      "path": ".github/workflows/uc088-single-recipient-payment-fraction-no-db.yml",
+      "sha": "a7950f02a2221af90bf0e987a3b2dbd2bd4d05fa"
+    },
+    {
+      "path": "sif/src/Service/SharedPaymentFractionIngressBoundary.php",
+      "sha": "5be28a7d33c89af5c2f8fe214779740428589c1b"
+    },
+    {
+      "path": "sif/tests/run-uc088-fraction-ingress-no-db.php",
+      "sha": "06c0d9eb108e48b7f2dea86cb8155b359435fd23"
+    },
+    {
+      "path": "sif/src/Service/SharedSingleRecipientWorkerBoundary.php",
+      "sha": "fa50ac7999a47ce3663c93e3e3ec0381d1ba54b3"
+    },
+    {
+      "path": "sif/tests/run-uc088-worker-single-recipient-boundary-no-db.php",
+      "sha": "292cdceadae3096db8e27704e964c377a0909417"
+    }
+  ],
+  "checks": [
+    {
+      "type": "Git object SHAs",
+      "result": "VERIFIED",
+      "files": 5
+    },
+    {
+      "type": "source inspection against current Git blobs",
+      "result": "PASS",
+      "count": 10,
+      "details": [
+        "workflow invokes both guard suites",
+        "both tests are path triggers",
+        "confirmed_recipient_payment_scope rejected even null",
+        "regression covers root/confirmation/nested inscription",
+        "present null inscription is not omitted historical field",
+        "PACK-specific aliases retained",
+        "PAY release includes both scope and ingress policy",
+        "no producer or signed receipt was activated"
+      ]
+    },
+    {
+      "type": "PHP 8.4.24 full actual repo tests",
+      "result": "NOT_EXECUTED",
+      "reason": "No authenticated full checkout in container; GitHub Actions known pre-runner startup failure"
+    }
+  ],
+  "owner_compatibility": "Four of five overlapping PR/main paths were byte-identical; preserved PR-specific explicit-null guard on fifth. All 18 nonoverlapping new main files imported with full two-parent merge. One CHARGE / multiple fiscal recipients remains retired.",
+  "runtime_status": "Only prebank/frozen-worker fail-closed improved, no per-receiver end-to-end bank writer or invoice issuance",
+  "blocking_dependencies": [
+    "PackRecipientFiscalEligibilityVerifier has no SIF-authoritative implementation connected",
+    "PackRecipientCommercialPartyWriter in #856 still throws 409 unconditionally before PDO",
+    "SIF per-inscription fiscal entitlement not persisted/verified end-to-end",
+    "Redsys one DS_ORDER/UUID_PAYMENT per selected fiscal receiver not wired",
+    "E2E and MySQL concurrency rollback/replay tests not run"
+  ],
+  "safety": "NO MERGE #1099, NO DEPLOY, NO DDL, NO FTP, NO FLAGS, NO REDSYS/AEAT ACTIONS."
+}

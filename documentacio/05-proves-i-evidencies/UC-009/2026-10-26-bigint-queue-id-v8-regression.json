@@ -1,0 +1,35 @@
+{
+  "title": "UC-009 exact BIGINT queue ID browser contract, in-memory simulated DOM",
+  "date": "2026-10-26",
+  "branch": "integration/uc009-main-sync-20261024",
+  "head_before_evidence": "0e463f9e5559e0a4bd2c18977d6588b03e26d219",
+  "source_blobs": {
+    "intranet/js/sif-registres-aeat.js": "c7514adbe24feb2bd436d0e5a59f8f2f7e624a70",
+    "intranet/tests/run-uc009-prepared-browser-contract-no-db.cjs": "be3ebdf3a3beb9e674280a76528c14093c6ef714"
+  },
+  "execution_environment": "V8 isolated with simulated Node fs/vm/assert/path, URLSearchParams and in-memory HTTP responses; no native Node CLI, checkout, browser, MySQL, PHP, SOAP or network",
+  "actual_source": {
+    "passed": 15,
+    "failed": 0,
+    "exit_code": 0
+  },
+  "mutation_details": [
+    {
+      "mutation": "For a BIGINT > 2^53, convert exactQueueId to Number() before detail POST",
+      "exit_code": 1,
+      "passed_before_failure": 10,
+      "observed_error": "9007199254740992 !== 9007199254740993",
+      "detected": true
+    },
+    {
+      "mutation": "Convert selected currentQueueId to Number() before in-memory reconcile POST",
+      "exit_code": 1,
+      "passed_before_failure": 10,
+      "observed_error": "selected BIGINT queue ID rounded during reconciliation: 9007199254740992 !== 9007199254740993",
+      "detected": true
+    }
+  ],
+  "assertions": "Capture the outgoing in-memory reconcile payload directly and assert its queue_id and CSRF token; do not rely on exceptions thrown inside fetch, which browser error handlers catch",
+  "server_contract": "Backend AeatQueueIdInput strict decimal parse is independently authoritative; SIF read model projects ID as string",
+  "limits": "Not a full checkout or native Node/PHP/MySQL/HTTP authentication execution. No release or cutover authorization."
+}

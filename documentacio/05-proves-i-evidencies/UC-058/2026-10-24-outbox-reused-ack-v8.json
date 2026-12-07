@@ -1,0 +1,45 @@
+{
+  "uc": "UC-058",
+  "date": "2026-10-24",
+  "source_commit": "a72c15ef14b412154bbb58e8c98007971f5d4cbc",
+  "main_base": "0393b9b277791c08b3c16e25749151492b6e775a",
+  "test_kind": "GitHub blob inspection + 27 JavaScript/V8 structural checks only; does not run PHP parser, PHP tests, MySQL, SMTP or browser",
+  "status": {
+    "pass": 27,
+    "fail": 0,
+    "total": 27
+  },
+  "covered": [
+    "UC-047 VERIFIED summary guard ahead of optional UC-058 enqueue",
+    "UUID_PAYMENT and invoice count exactly typed / original receipt",
+    "legacy-payment recovery remains outside current PR and does not retry money",
+    "postcommit dispatcher order and no second settlement",
+    "UC-058 result distinguishes PENDING from reused SENT/SENDING via outbox_status and idempotency_reused",
+    "private first-F1 result carries original notification UUID/status/reuse only after positive queue ACK",
+    "new pure-PHP source regressions prepared for accepted/reused/fresh-invalid states and OFF-mode",
+    "manifest 1042 unique files and 503 HTTP barrier preserved",
+    "course notification producer and worker blobs unchanged"
+  ],
+  "files": {
+    "runtime": "sif/src/Service/Uc023PostcommitManualNoticeRuntime.php",
+    "runtime_blob": "7f546f90323cd9da6bd2fc242794c6ec2fe652e1",
+    "dispatcher": "sif/src/Service/Uc023FirstManualSettlementDispatcher.php",
+    "dispatcher_blob": "b92692c694a1b9b56858c111e99a2327a05c2a73",
+    "test": "sif/tests/run-uc058-postcommit-summary-guard-no-db.php",
+    "test_blob": "75d62def55211478251d6431871117bac3113890"
+  },
+  "not_executed": [
+    "php -l",
+    "php sif/tests/run-uc058-postcommit-summary-guard-no-db.php",
+    "24 suites UC-002",
+    "Node native",
+    "MySQL8, migrations, concurrency",
+    "HTTP and HMAC",
+    "SMTP / provider acceptance",
+    "web and UC-047 recovery integration",
+    "Redsys / AEAT / deployment / FTP"
+  ],
+  "test_deferment": "issue #1239 (deliberate); PASS structural is not native functional PASS",
+  "pending": "#1218 owns recover-uc023-web-family.php; resume UC-047 summary and UC-058 notification after a recovered WEB projection, with exact UUID_PAYMENT and no duplicate payment or SMTP replay",
+  "safety": "No merge, FTP, DDL, flags, payment, F1, SMTP, AEAT or production changes"
+}

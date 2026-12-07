@@ -1,0 +1,84 @@
+<?php
+declare(strict_types=1);
+
+namespace Prisma\Sif\Service;
+
+use PDO;
+use Prisma\Sif\Exception\SifException;
+
+/**
+ * Independent SIF backstop for the existing Intranet ACL.
+ *
+ * A signed HMAC role assertion is not sufficient: internal clients may share
+ * credentials. The real human actor must still possess VIEW and EDIT on the
+ * exact canonical apartats URL in the current, read-only INTRA database.
+ */
+final class PaymentLinkIntranetAcl
+{
+    private const ROUTE = '/facturacio-sif-bloquejar-enllac.php';
+
+    public function assertAllowed(PDO $intranetDb, string $actorId): void
+    {
+        if ($actorId === '' || trim($actorId) !== $actorId || strlen($actorId) > 120) {
+            throw SifException::forbidden('Invalid Intranet payment-link actor');
+        }
+        try {
+            $identityQuery = $intranetDb->query('SELECT DATABASE()');
+            if ($identityQuery === false) {
+                throw SifException::unavailable('Intranet database identity unreadable');
+            }
+            $database = $identityQuery->fetchColumn();
+            $environment = strtolower(trim((string) getenv('SIF_ENV')));
+            if (($environment === 'development' || $environment === 'dev')
+                ? $database !== 'intra_dev'
+                : ($environment !== 'test' || $database !== 'sif_test_uc001_identity_intra')) {
+                throw SifException::forbidden('Payment-link ACL is outside isolated Intranet');
+            }
+
+            $userQuery = $intranetDb->prepare(
+                'SELECT ROLS FROM usuaris WHERE BINARY USUARI = BINARY ? LIMIT 2'
+            );
+            if ($userQuery === false || $userQuery->execute([$actorId]) !== true) {
+                throw SifException::unavailable('Intranet actor lookup failed');
+            }
+            $users = $userQuery->fetchAll(PDO::FETCH_COLUMN);
+            if (!is_array($users) || count($users) !== 1
+                || !is_string($users[0]) || $users[0] === '') {
+                throw SifException::forbidden('Unknown or ambiguous Intranet actor');
+            }
+
+            $routeQuery = $intranetDb->prepare(
+                'SELECT ROLS_VISUALITZAR, ROLS_EDITAR FROM apartats '
+                . 'WHERE BINARY URL = BINARY ? LIMIT 2'
+            );
+            if ($routeQuery === false || $routeQuery->execute([self::ROUTE]) !== true) {
+                throw SifException::unavailable('Intranet payment-link ACL unavailable');
+            }
+            $routes = $routeQuery->fetchAll(PDO::FETCH_ASSOC);
+            if (!is_array($routes) || count($routes) !== 1) {
+                throw SifException::forbidden('Missing or ambiguous Intranet payment-link ACL');
+            }
+            $roles = $this->parseRoles($users[0]);
+            $view = $this->parseRoles((string) ($routes[0]['ROLS_VISUALITZAR'] ?? ''));
+            $edit = $this->parseRoles((string) ($routes[0]['ROLS_EDITAR'] ?? ''));
+            if (!array_intersect($roles, $view) || !array_intersect($roles, $edit)) {
+                throw SifException::forbidden('Intranet payment-link permission denied');
+            }
+        } catch (\PDOException $error) {
+            throw SifException::unavailable('Intranet payment-link authorization lookup failed');
+        }
+    }
+
+    private function parseRoles(string $text): array
+    {
+        $roles = [];
+        foreach (explode('|', $text) as $token) {
+            $token = trim($token);
+            if (preg_match('/^[1-9][0-9]{0,9}$/D', $token) === 1
+                && (float) $token <= 2147483647) {
+                $roles[$token] = true;
+            }
+        }
+        return array_keys($roles);
+    }
+}

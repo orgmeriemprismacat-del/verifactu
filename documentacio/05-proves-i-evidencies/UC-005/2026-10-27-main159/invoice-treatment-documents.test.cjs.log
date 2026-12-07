@@ -1,0 +1,15 @@
+PASS document rows preserve duplicates and hostile text; only READY/ARCHIVED PDF has a read control, without prefetch
+PASS redacted, absent, malformed or foreign document metadata never creates a download target or inferred absence
+PASS PDF download uses fixed POST, ID alone and a deterministic attachment name; draft, history and storage stay unchanged
+PASS revoked document permission produces a local status, no download or leaked backend error, and preserves the draft
+PASS authentication, missing document, integrity and service failures use fixed messages and never publish files
+PASS success status with HTML, JSON, XML, PNG or generic binary MIME cannot masquerade as a PDF
+PASS an empty PDF body cannot be delivered
+PASS double click is serialized, clear aborts delivery, and detached or stale buttons cannot start a download
+PASS invoice changes cancel pending response bodies and suppress a late download even when transport ignores abort
+PASS a late denied response after clear cannot recreate document status or alter the fresh invoice state
+PASS invalid or oversized declared lengths fail before body read, and an oversized body without a length cannot be delivered
+PASS successful attachment URLs are temporary and revoked after delivery
+PASS query and return links each use one native unload warning; declining preserves the draft and accepting navigates
+PASS unload warnings are installed only for an actual unsent draft and removed on discard
+14 PASS / 0 FAIL; real Chromium, synthetic HTTP only

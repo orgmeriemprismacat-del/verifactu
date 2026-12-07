@@ -1,0 +1,248 @@
+{
+  "task": "UC087 PACK complete composition read",
+  "authorization": "DEC-UC087-TRES-PENDENTS-TECNICS-2026-10-26-02",
+  "working_head": "05ca57599176cf513949131b620eba1525fc6a7b",
+  "bounded_reconstruction_equals_authorized_baseline": true,
+  "all_sql_assignment_literals_unchanged": true,
+  "sql_literal_count": 14,
+  "pure_fingerprint_and_confirmation_functions_unchanged": true,
+  "references": {
+    "user_fes_baseline": {
+      "commit": "fdb63b80c817f4620f36345b3b9e535139e92606",
+      "file_sha256": "de8a1999403df9ee3f3f3b9df0ef97bb272a15ee7a9b76438d633ba4fd0b7bbe",
+      "same_as_authorized_baseline": true
+    },
+    "main_before_fes": {
+      "commit": "cf062bcf0260d551f0c0f2d6dfd4471adfbc718c",
+      "file_sha256": "b51ca6e0fe09b0344b0187c5125a3fd954c22d9ed1d03ac15a8cc29ec6d45941",
+      "same_as_authorized_baseline": false
+    },
+    "authorized_decision": {
+      "commit": "05ca57599176cf513949131b620eba1525fc6a7b",
+      "file_sha256": "de8a1999403df9ee3f3f3b9df0ef97bb272a15ee7a9b76438d633ba4fd0b7bbe",
+      "same_as_authorized_baseline": true
+    },
+    "original": {
+      "path": "original/web/ajax/enviarInscripcioPack.php",
+      "sha256": "abb950db83af53bd515d01dd23c71e25fcc895c85e92b07587f35db64c4fd23e",
+      "immutable": true
+    },
+    "codi_drive": {
+      "path": "codi-drive/web-actual/ajax/enviarInscripcioPack.php",
+      "sha256": "f2a01f66452afcad2edb50a0a4eff6f91e630891f5bd0de54c502abd725f1a6c",
+      "immutable": true
+    }
+  },
+  "files": {
+    "web/ajax/enviarInscripcioPack.php": {
+      "sha256": "9bc982fc9222d475abaf25c3b2a6b96808d4117416fa67a137de936af631b5ce",
+      "bytes": 41912
+    },
+    "web/tests/uc087_pack_composition_read_static.cjs": {
+      "sha256": "e285addf1fe60944e797eaa7bc29af7e0de7b0f630365766867a90a77d488fd7",
+      "bytes": 7558
+    },
+    "web/tests/uc087_legacy_replay_no_db.php": {
+      "sha256": "6885e468d9c66f43f88dee2c02b7b921c25be6f2870168c00b9db01086407373",
+      "bytes": 18878
+    }
+  },
+  "limitations": [
+    "PHP fixture extended and source-reviewed only; not executed",
+    "No native PHP, native Node, lint, SQL engine, DB, HTTP, browser, SMTP, deployment or enrollment effects executed"
+  ],
+  "isolated_v8": {
+    "composition": {
+      "checks": 43,
+      "mutations_rejected": 11,
+      "passed": true,
+      "models": [
+        {
+          "name": "complete two",
+          "before": {
+            "accepted": true,
+            "rows": 2
+          },
+          "after": {
+            "accepted": true,
+            "rows": 2
+          }
+        },
+        {
+          "name": "complete three",
+          "before": {
+            "accepted": true,
+            "rows": 3
+          },
+          "after": {
+            "accepted": true,
+            "rows": 3
+          }
+        },
+        {
+          "name": "zero courses",
+          "before": {
+            "accepted": false,
+            "rows": 0
+          },
+          "after": {
+            "accepted": false,
+            "rows": 0
+          }
+        },
+        {
+          "name": "one course",
+          "before": {
+            "accepted": false,
+            "rows": 1
+          },
+          "after": {
+            "accepted": false,
+            "rows": 1
+          }
+        },
+        {
+          "name": "false before first",
+          "before": {
+            "accepted": false,
+            "rows": 0
+          },
+          "after": {
+            "accepted": false,
+            "rows": 0
+          }
+        },
+        {
+          "name": "two of three then false",
+          "before": {
+            "accepted": true,
+            "rows": 2
+          },
+          "after": {
+            "accepted": false,
+            "rows": 2
+          }
+        },
+        {
+          "name": "two of three then premature EOF",
+          "before": {
+            "accepted": true,
+            "rows": 2
+          },
+          "after": {
+            "accepted": false,
+            "rows": 2
+          }
+        },
+        {
+          "name": "error after complete prefix",
+          "before": {
+            "accepted": true,
+            "rows": 2
+          },
+          "after": {
+            "accepted": false,
+            "rows": 2
+          }
+        },
+        {
+          "name": "excess row",
+          "before": {
+            "accepted": true,
+            "rows": 3
+          },
+          "after": {
+            "accepted": false,
+            "rows": 3
+          }
+        }
+      ],
+      "execution": "PHP source guards and explicit cursor model only; no PHP/SQL/SMTP execution"
+    },
+    "replay": {
+      "checks": 32,
+      "mutations_rejected": 9,
+      "passed": true,
+      "execution": "PHP source checks and explicit cursor model only; no PHP/SQL/SMTP execution",
+      "models": [
+        {
+          "name": "empty EOF",
+          "before": {
+            "error": false,
+            "rows": 0
+          },
+          "after": {
+            "error": false,
+            "rows": 0
+          }
+        },
+        {
+          "name": "full PACK",
+          "before": {
+            "error": false,
+            "rows": 2
+          },
+          "after": {
+            "error": false,
+            "rows": 2
+          }
+        },
+        {
+          "name": "false before first row",
+          "before": {
+            "error": false,
+            "rows": 0
+          },
+          "after": {
+            "error": true,
+            "rows": 0
+          }
+        },
+        {
+          "name": "false after valid PACK prefix",
+          "before": {
+            "error": false,
+            "rows": 2
+          },
+          "after": {
+            "error": true,
+            "rows": 2
+          }
+        },
+        {
+          "name": "premature EOF after valid PACK prefix",
+          "before": {
+            "error": false,
+            "rows": 2
+          },
+          "after": {
+            "error": true,
+            "rows": 2
+          }
+        },
+        {
+          "name": "error at EOF",
+          "before": {
+            "error": false,
+            "rows": 1
+          },
+          "after": {
+            "error": true,
+            "rows": 1
+          }
+        }
+      ]
+    },
+    "schema": {
+      "checks": 16,
+      "mutations": 8,
+      "passed": true
+    },
+    "legacy": {
+      "checks": 27,
+      "mutations": 11,
+      "passed": true
+    }
+  },
+  "final_code_head": "ed47df4becd1542c22854cdd368171d625e1c83d"
+}

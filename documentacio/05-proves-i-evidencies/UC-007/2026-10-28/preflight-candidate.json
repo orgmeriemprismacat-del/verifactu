@@ -1,0 +1,208 @@
+{
+    "scope": "UC007_PREFLIGHT_SYNTHETIC_NO_DB",
+    "php": "8.3.6",
+    "passed": 48,
+    "failed": 0,
+    "tests": [
+        {
+            "name": "Complete synthetic schema uses only two metadata SELECTs and never grants deployment",
+            "status": "PASS"
+        },
+        {
+            "name": "Minimal-only policy is supported without inspecting document custody",
+            "status": "PASS"
+        },
+        {
+            "name": "Configured contract without a false failure signed_path 2",
+            "status": "PASS"
+        },
+        {
+            "name": "Configured contract without a false failure signed_path 3",
+            "status": "PASS"
+        },
+        {
+            "name": "Configured contract without a false failure key_id 4",
+            "status": "PASS"
+        },
+        {
+            "name": "Configured contract without a false failure key_id 5",
+            "status": "PASS"
+        },
+        {
+            "name": "Configured contract without a false failure env 6",
+            "status": "PASS"
+        },
+        {
+            "name": "Configured contract without a false failure env 7",
+            "status": "PASS"
+        },
+        {
+            "name": "Missing required query table document_job",
+            "status": "PASS"
+        },
+        {
+            "name": "Missing required query table sif_audit_event",
+            "status": "PASS"
+        },
+        {
+            "name": "Missing required query table internal_api_request",
+            "status": "PASS"
+        },
+        {
+            "name": "Missing selected field is diagnosed by name without reading data",
+            "status": "PASS"
+        },
+        {
+            "name": "Missing exact nonce unique index prevents ready",
+            "status": "PASS"
+        },
+        {
+            "name": "Unsupported PDO state transaction does not query",
+            "status": "PASS"
+        },
+        {
+            "name": "Unsupported PDO state autocommit does not query",
+            "status": "PASS"
+        },
+        {
+            "name": "Unsupported PDO state mode does not query",
+            "status": "PASS"
+        },
+        {
+            "name": "Unsupported PDO state driver does not query",
+            "status": "PASS"
+        },
+        {
+            "name": "SQL failure prepare_false is redacted and never ready",
+            "status": "PASS"
+        },
+        {
+            "name": "SQL failure prepare_throw is redacted and never ready",
+            "status": "PASS"
+        },
+        {
+            "name": "SQL failure execute_false is redacted and never ready",
+            "status": "PASS"
+        },
+        {
+            "name": "SQL failure fetch_throw is redacted and never ready",
+            "status": "PASS"
+        },
+        {
+            "name": "SQL failure bad_row is redacted and never ready",
+            "status": "PASS"
+        },
+        {
+            "name": "Invalid configuration environment_supported env 22",
+            "status": "PASS"
+        },
+        {
+            "name": "Invalid configuration invoice_query_max_results_valid max_results 23",
+            "status": "PASS"
+        },
+        {
+            "name": "Invalid configuration invoice_query_max_results_valid max_results 24",
+            "status": "PASS"
+        },
+        {
+            "name": "Invalid configuration invoice_query_max_results_valid max_results 25",
+            "status": "PASS"
+        },
+        {
+            "name": "Invalid configuration invoice_read_roles_valid full_read_roles 26",
+            "status": "PASS"
+        },
+        {
+            "name": "Invalid configuration invoice_read_roles_valid full_read_roles 27",
+            "status": "PASS"
+        },
+        {
+            "name": "Invalid configuration invoice_read_roles_valid full_read_roles 28",
+            "status": "PASS"
+        },
+        {
+            "name": "Invalid configuration invoice_read_role_sets_disjoint minimal_read_roles 29",
+            "status": "PASS"
+        },
+        {
+            "name": "Invalid configuration internal_api_key_id_valid key_id 30",
+            "status": "PASS"
+        },
+        {
+            "name": "Invalid configuration internal_api_key_id_valid key_id 31",
+            "status": "PASS"
+        },
+        {
+            "name": "Invalid configuration internal_api_key_id_valid key_id 32",
+            "status": "PASS"
+        },
+        {
+            "name": "Invalid configuration internal_api_secret_configured secret 33",
+            "status": "PASS"
+        },
+        {
+            "name": "Invalid configuration internal_api_secret_configured secret 34",
+            "status": "PASS"
+        },
+        {
+            "name": "Invalid configuration internal_api_clock_skew_valid max_clock_skew_seconds 35",
+            "status": "PASS"
+        },
+        {
+            "name": "Invalid configuration invoice_query_signed_path_valid signed_path 36",
+            "status": "PASS"
+        },
+        {
+            "name": "Invalid configuration invoice_query_signed_path_valid signed_path 37",
+            "status": "PASS"
+        },
+        {
+            "name": "Invalid configuration invoice_query_signed_path_valid signed_path 38",
+            "status": "PASS"
+        },
+        {
+            "name": "Invalid configuration invoice_query_signed_path_valid signed_path 39",
+            "status": "PASS"
+        },
+        {
+            "name": "Invalid configuration invoice_query_signed_path_valid signed_path 40",
+            "status": "PASS"
+        },
+        {
+            "name": "Invalid configuration invoice_query_signed_path_valid signed_path 41",
+            "status": "PASS"
+        },
+        {
+            "name": "No roles, undeclared environment and missing connection stay incomplete",
+            "status": "PASS"
+        },
+        {
+            "name": "CLI arguments [\"--help\"]",
+            "status": "PASS"
+        },
+        {
+            "name": "CLI arguments [\"--help\",\"--help\"]",
+            "status": "PASS"
+        },
+        {
+            "name": "CLI arguments [\"--unknown\"]",
+            "status": "PASS"
+        },
+        {
+            "name": "CLI arguments [\"--apply\"]",
+            "status": "PASS"
+        },
+        {
+            "name": "CLI arguments []",
+            "status": "PASS"
+        }
+    ],
+    "limitations": [
+        "PDO_DOUBLES_ONLY",
+        "NO_MYSQL",
+        "NO_HTTP",
+        "NO_UC080_QA",
+        "NO_HOSTING"
+    ]
+}
+

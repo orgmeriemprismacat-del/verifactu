@@ -1,0 +1,22 @@
+{
+  "uc": "UC088/UC087",
+  "date": "2026-10-21",
+  "base_main": "cf72f8b37c44f1ff9564b32d985e19d077ce3b31",
+  "owner_pr": 856,
+  "blobs": {
+    "reader": "80ea787aa1f1d0ff2f37dccfc01b7fe0dee99033",
+    "static": "4d9282b412c83a39017ea3fd54e8552a6f8033e7",
+    "main_guard": "ab1026726915ad89537a479b69a36eec195b9ab8"
+  },
+  "static": {
+    "checks": 19,
+    "pass": 19,
+    "fail": 0,
+    "method": "exact GitHub JS runner in isolated V8 over three GitHub source blobs, not native Node"
+  },
+  "php_mysql_redsys_e2e": "NOT EXECUTED / DEFERRED",
+  "scope": "read-only SELECT FOR UPDATE complete SIF family and historical payment/fiscal evidence followed by canonical pure collision guard",
+  "writer": "not included; #856 prototype unconditionally throws 409",
+  "flags_changed": false,
+  "deployed": false
+}

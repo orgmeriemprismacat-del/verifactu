@@ -1,0 +1,111 @@
+name: UC-054 AEAT queue read-only contracts
+
+on:
+  pull_request:
+    paths:
+      - 'sif/src/Service/AeatQueueOperationalAlerts.php'
+      - 'sif/src/Service/FiscalQueueProcessor.php'
+      - 'sif/src/Aeat/SerialWorker.php'
+      - 'sif/tests/run-uc054-worker-constructor-no-db.php'
+      - 'sif/src/Repository/FiscalQueueRepository.php'
+      - 'sif/tests/run-uc054-recovery-clock-no-db.php'
+      - 'sif/tests/run-uc077-recovery-clock-no-db.php'
+      - 'sif/tests/run-uc077-retry-clock-no-db.php'
+      - 'sif/tests/run-uc077-integrity-read-failure-no-db.php'
+      - 'sif/src/Service/AeatPreflight.php'
+      - 'sif/src/Repository/FiscalQueueMetricsRepository.php'
+      - 'sif/scripts/preflight-aeat-worker.php'
+      - 'sif/public/api/aeat/operations.php'
+      - 'sif/tests/Integration/AeatOperationsPreflightContractTest.php'
+      - 'sif/tests/Integration/AeatWorkerPreflightScriptTest.php'
+      - 'sif/tests/Integration/FiscalQueueMetricsRepositoryTest.php'
+      - 'sif/tests/run-uc054-queue-alerts-pure.php'
+      - 'sif/tests/Unit/AeatPreflightTest.php'
+      - 'sif/tests/run-uc054-attempt-budget-gap-no-db.php'
+      - 'sif/tests/run-uc054-retry-config-no-db.php'
+      - 'sif/tests/run-uc054-config-preflight-bootstrap-no-db.php'
+      - 'sif/tests/run-uc054-worker-bootstrap-no-db.php'
+      - 'sif/scripts/run-aeat-worker.php'
+      - 'sif/tests/fixtures/uc054-malformed-runtime-secrets.ini'
+      - 'sif/config/sif.php'
+      - 'sif/tests/run-uc054-queue-head-no-db.php'
+      - 'sif/tests/run-uc054-metrics-fail-closed-no-db.php'
+      - 'sif/tests/run-uc054-preflight-contract-no-db.php'
+      - 'sif/tests/run-uc054-release-manifest-no-db.cjs'
+      - 'sif/config/pay-domain-deployment.json'
+      - '.github/workflows/uc054-queue-preflight.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  uc054-pure-and-source-contracts:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          coverage: none
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: PHP syntax
+        run: |
+          php -l sif/src/Service/AeatQueueOperationalAlerts.php
+          php -l sif/src/Service/FiscalQueueProcessor.php
+          php -l sif/src/Aeat/SerialWorker.php
+          php -l sif/tests/run-uc054-worker-constructor-no-db.php
+          php -l sif/tests/run-uc054-recovery-clock-no-db.php
+          php -l sif/tests/run-uc077-recovery-clock-no-db.php
+          php -l sif/tests/run-uc077-retry-clock-no-db.php
+          php -l sif/src/Service/AeatPreflight.php
+          php -l sif/tests/Unit/AeatPreflightTest.php
+          php -l sif/src/Repository/FiscalQueueMetricsRepository.php
+          php -l sif/scripts/preflight-aeat-worker.php
+          php -l sif/public/api/aeat/operations.php
+          php -l sif/tests/Integration/AeatOperationsPreflightContractTest.php
+          php -l sif/tests/Integration/AeatWorkerPreflightScriptTest.php
+          php -l sif/tests/Integration/FiscalQueueMetricsRepositoryTest.php
+          php -l sif/tests/run-uc054-queue-alerts-pure.php
+          php -l sif/tests/run-uc054-attempt-budget-gap-no-db.php
+          php -l sif/tests/run-uc054-retry-config-no-db.php
+          php -l sif/tests/run-uc054-config-preflight-bootstrap-no-db.php
+          php -l sif/tests/run-uc054-worker-bootstrap-no-db.php
+          php -l sif/scripts/run-aeat-worker.php
+          php -l sif/config/sif.php
+          php -l sif/tests/run-uc054-queue-head-no-db.php
+          php -l sif/tests/run-uc054-metrics-fail-closed-no-db.php
+          php -l sif/tests/run-uc054-preflight-contract-no-db.php
+      - name: Recovery and retry share database clock (no DB)
+        run: |
+          php sif/tests/run-uc054-recovery-clock-no-db.php
+          php sif/tests/run-uc077-recovery-clock-no-db.php
+          php sif/tests/run-uc077-retry-clock-no-db.php
+          php sif/tests/run-uc077-integrity-read-failure-no-db.php
+      - name: Direct worker rejects invalid configuration before DB (no DB)
+        run: php sif/tests/run-uc054-worker-constructor-no-db.php
+      - name: Queue alert policy (no DB)
+        run: php sif/tests/run-uc054-queue-alerts-pure.php
+      - name: Attempt budget matches serial worker (no DB)
+        run: php sif/tests/run-uc054-attempt-budget-gap-no-db.php
+      - name: Retry configuration is fail-closed (no DB)
+        run: php sif/tests/run-uc054-retry-config-no-db.php
+      - name: Invalid config returns redacted CLI JSON (no DB)
+        run: php sif/tests/run-uc054-config-preflight-bootstrap-no-db.php
+      - name: Invalid config blocks actual AEAT worker before SOAP (no DB)
+        run: php sif/tests/run-uc054-worker-bootstrap-no-db.php
+      - name: Queue-head and AEAT HOLD PDO doubles (no DB)
+        run: php sif/tests/run-uc054-queue-head-no-db.php
+      - name: Malformed metrics fail closed before preflight (no DB)
+        run: php sif/tests/run-uc054-metrics-fail-closed-no-db.php
+      - name: CLI and API source contracts (no DB)
+        run: php sif/tests/run-uc054-preflight-contract-no-db.php
+      - name: PAY release manifest fixtures (no DB)
+        run: node sif/tests/run-uc054-release-manifest-no-db.cjs --self-test
+      - name: PAY release manifest gate (required runtime class)
+        run: node sif/tests/run-uc054-release-manifest-no-db.cjs --check-current

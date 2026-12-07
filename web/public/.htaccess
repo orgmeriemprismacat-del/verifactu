@@ -1,0 +1,300 @@
+# WEB-DEV htdocs/public/.htaccess — DEC-WEB-DEV-ARBRE-PUBLIC-PRIVAT-2026-10-30-01.
+# public/ is the only DocumentRoot; app/ and vendor/ are private siblings.
+# Local Apache coverage does not certify the hosting or authorize activation.
+Options +FollowSymLinks -Indexes -MultiViews
+RewriteEngine on
+# WEB hosts only. Never reflect an arbitrary Host in an HTTPS redirect.
+RewriteCond %{HTTP_HOST} !^(?:(?:www\.)?prisma\.cat|web-(?:dev|pre)\.prisma\.cat)$ [NC]
+RewriteRule ^ - [R=400,END]
+
+# Keep ACME validation reachable; all other dotfiles and private artifacts stay private.
+RewriteCond %{REQUEST_METHOD} ^(?:GET|HEAD)$
+RewriteRule ^\.well-known/acme-challenge/[A-Za-z0-9_-]+$ - [END]
+# Historical content URL exception is exact and is rewritten below HTTPS handling.
+# This virtual route does not expose the physical private app/ directory.
+RewriteCond %{REQUEST_URI} !^/app/reglets-cuisenaire/?$ [NC]
+RewriteRule ^(?:app|inc|vendor|templates|checkout-support|scripts|tools|config|private|database|tests|public)(?:/|$) - [R=404,END,NC]
+RewriteRule ^regal/dompdf(?:/|$) - [R=404,END,NC]
+# PAY-only status/return handlers are present as audited source but are
+# intentionally excluded from WEB runtime releases. Deny them even if an
+# operator accidentally copies the full public/ source tree via FTP.
+RewriteRule ^ajax/consultar_estat_pagament_(?:curs|grup|pack|receptor)\.php(?:/|$) - [R=404,END,NC]
+RewriteRule ^respostaPagament(?:Pack|Receptor)\.php(?:/|$) - [R=404,END,NC]
+RewriteRule ^js1619773569/pay-(?:course|group|pack|recipient)-return\.js(?:/|$) - [R=404,END,NC]
+# Only the reviewed public confirmation belongs to this namespace. Original
+# mailing administration, preferences, logs, uploads and subscriber exports do not.
+# Keep PATH_INFO closed rather than treating it as another confirmation URL.
+RewriteRule ^mailing(?:$|/(?!subscripcio\.php$)) - [R=404,END,NC]
+# Discount certificates and enrollment evidence are never public downloads.
+RewriteRule ^ajax/(?:carnets|resguards)(?:/|$) - [R=403,END,NC]
+# Retired adapter URL remains denied after the physical migration.
+RewriteRule ^_web-entrypoint\.php$ - [R=404,END,NC]
+RewriteRule (^|/)(?:\.|private(?:/|$)|config(?:/|$)|database(?:/|$)|tests(?:/|$)) - [R=404,END,NC]
+RewriteRule \.(?:env|ini|log|sql|bak|backup|old|orig|save|swp|zip|gz|tar|7z)(?:[./]|$) - [R=404,END,NC]
+RewriteRule (^|/)parametres[-_]connexio[^/]*\.php(?:/|$) - [R=404,END,NC]
+RewriteRule ~ - [R=404,END]
+
+# Retired test entrypoints. A word inside an opaque confirmation token is not a route.
+RewriteRule ^(?:(?:confirmacio|pagament|pagaments|efectPagAuto|efectPagGrupsAuto)Prova(?:/|$)|(?:regal|bescanvia|packs|tallers|descompte-curs-grup)/(?:confirmacio|pagament|efectuarPagament)Prova(?:/|$)|(?:bescanvia-regal|descompte-curs-grup)-prova(?:/|$)) - [R=404,END,NC]
+RewriteRule ^(?:pagina_|realitzaPagament)[^/]*prova[^/]*\.php(?:/|$) - [R=404,END,NC]
+
+# Staged WEB recovery: never promote a legacy payment URL/token to PAY.
+# Direct access stays blocked even after accidental FTP upload of obsolete PHP.
+RewriteRule ^(?:confirmacio_antic|pagament_antic|efectuarPagament_antic)(?:/|$) - [R=404,END,NC]
+RewriteRule ^(?:pagina_confirmacio_inscripcio|pagina_pagament|pagina_efectuar_pagament|pagina_descompte_amic)\.php(?:/|$) - [R=404,END,NC]
+# GRUP: match the normalized initial request, including encoded names/PATH_INFO.
+# A friendly rewrite reaches the PHP on an internal pass (REDIRECT_STATUS set).
+RewriteCond %{ENV:REDIRECT_STATUS} ^$
+RewriteRule ^pagina_descompte_grup\.php(?:/|$) - [R=404,END,NC]
+
+# DEV only: retired mutating V1 callbacks fail without ACK; canonical SIF callback is separate.
+# Same narrow restriction as release PRs #1409/#1426; PRE/PROD behavior is preserved.
+RewriteCond %{HTTP_HOST} ^web-dev\.prisma\.cat$ [NC]
+RewriteRule ^(?:realitzaPagamentAutomatic|realitzaPagamentRegalAutomatic)\.php(?:/|$) - [R=503,END,NC]
+
+# BEGIN PAY migration: temporary GET/HEAD compatibility only
+RewriteCond %{HTTP_HOST} ^(?:www\.)?prisma\.cat$ [NC]
+RewriteCond %{REQUEST_METHOD} ^(?:GET|HEAD)$
+RewriteRule ^(?:confirmacio|pagament|pagaments|(?:packs|tallers|regal|bescanvia|tastets|descompte-amic|descompte-curs-grup)/confirmacio|regal/pagament)(?:/.*)?$ - [E=PRISMA_PAY_REDIRECT:1]
+RewriteCond %{HTTP_HOST} ^(?:www\.)?prisma\.cat$ [NC]
+RewriteCond %{REQUEST_METHOD} ^(?:GET|HEAD)$
+RewriteCond %{THE_REQUEST} "\s(/[^\s?]*)(?:\?[^\s]*)?\s"
+RewriteRule ^(?:confirmacio|pagament|pagaments|(?:packs|tallers|regal|bescanvia|tastets|descompte-amic|descompte-curs-grup)/confirmacio|regal/pagament)(?:/.*)?$ https://pay.prisma.cat%1 [R=302,END,NE]
+RewriteCond %{HTTP_HOST} ^web-dev\.prisma\.cat$ [NC]
+RewriteCond %{REQUEST_METHOD} ^(?:GET|HEAD)$
+RewriteRule ^(?:confirmacio|pagament|pagaments|(?:packs|tallers|regal|bescanvia|tastets|descompte-amic|descompte-curs-grup)/confirmacio|regal/pagament)(?:/.*)?$ - [E=PRISMA_PAY_REDIRECT:1]
+RewriteCond %{HTTP_HOST} ^web-dev\.prisma\.cat$ [NC]
+RewriteCond %{REQUEST_METHOD} ^(?:GET|HEAD)$
+RewriteCond %{THE_REQUEST} "\s(/[^\s?]*)(?:\?[^\s]*)?\s"
+RewriteRule ^(?:confirmacio|pagament|pagaments|(?:packs|tallers|regal|bescanvia|tastets|descompte-amic|descompte-curs-grup)/confirmacio|regal/pagament)(?:/.*)?$ https://pay-dev.prisma.cat%1 [R=302,END,NE]
+RewriteCond %{HTTP_HOST} ^web-pre\.prisma\.cat$ [NC]
+RewriteCond %{REQUEST_METHOD} ^(?:GET|HEAD)$
+RewriteRule ^(?:confirmacio|pagament|pagaments|(?:packs|tallers|regal|bescanvia|tastets|descompte-amic|descompte-curs-grup)/confirmacio|regal/pagament)(?:/.*)?$ - [E=PRISMA_PAY_REDIRECT:1]
+RewriteCond %{HTTP_HOST} ^web-pre\.prisma\.cat$ [NC]
+RewriteCond %{REQUEST_METHOD} ^(?:GET|HEAD)$
+RewriteCond %{THE_REQUEST} "\s(/[^\s?]*)(?:\?[^\s]*)?\s"
+RewriteRule ^(?:confirmacio|pagament|pagaments|(?:packs|tallers|regal|bescanvia|tastets|descompte-amic|descompte-curs-grup)/confirmacio|regal/pagament)(?:/.*)?$ https://pay-pre.prisma.cat%1 [R=302,END,NE]
+Header always set Cache-Control "private, no-store, max-age=0" env=PRISMA_PAY_REDIRECT
+Header always set X-Robots-Tag "noindex, nofollow, noarchive" env=PRISMA_PAY_REDIRECT
+# END PAY migration
+# Retain the last effective legacy 404 handler; /errors/404.html remains
+# a separately reviewable static asset, not the active ErrorDocument.
+ErrorDocument 404 /pagina.php
+
+# Apache 2.4 native authorization; keep the legacy IP restriction.
+<RequireAll>
+    Require all granted
+    Require not ip 91.192.110.79
+</RequireAll>
+
+<IfModule mod_rewrite.c>
+RewriteCond %{REQUEST_METHOD} ^(?:GET|HEAD)$
+RewriteCond %{ENV:REDIRECT_STATUS} ^$
+RewriteCond %{HTTP_HOST} ^prisma\.cat$ [NC]
+RewriteCond %{THE_REQUEST} "\s(/[^\s?]*)(?:\?[^\s]*)?\s"
+RewriteRule ^ https://www.prisma.cat%1 [R=301,END,NE]
+</IfModule>
+
+RewriteRule ^documents/(?:test/med/kilman/kilman\.php|material/intel/test_midas\.pdf)(?:/|$) - [R=403,END]
+
+# Historical navigation redirects must never convert a POST into a GET.
+<If "%{REQUEST_METHOD} == 'GET' || %{REQUEST_METHOD} == 'HEAD'">
+Redirect 301 /prova/web/informacio/daniel-gabarro.php /302
+Redirect 301 /formacio/trobades-en-linia-daniel-gabarro /302
+Redirect 301 /formacio/trobades-en-linia-angel-guirado /302
+Redirect 301 /formacio/activitats-practiques-marina-borda /302
+Redirect 301 /formacio/trobades-en-linia-iniesta-miret /302
+Redirect 301 /formacio/trobades-en-linia /302
+Redirect 301 /formacio/ /302
+
+Redirect 301 /trobades-en-linia-daniel-gabarro /302
+Redirect 301 /activitats-practiques-marina-borda /302
+Redirect 301 /trobades-en-linia-angel-guirado /302
+Redirect 301 /trobades-en-linia-francesc-sedo /302
+Redirect 301 /trobades-en-linia-iniesta-miret /302
+Redirect 301 /trobades-en-linia-ferreros-sedo /302
+Redirect 301 /trobades-en-linia-nuria-banal /302
+Redirect 301 /trobades-en-linia-veronica-trujillo /302
+Redirect 301 /trobades-en-linia-2020 /302
+
+RedirectMatch 301 /botiga https://shop.prisma.cat
+RedirectMatch 301 /campus https://campus.prisma.cat
+RedirectMatch 301 /campus/(.*) https://campus.prisma.cat
+
+Redirect 301 /altres /formacio-colaboradors
+</If>
+
+# enable expirations
+<IfModule mod_expires.c>
+ExpiresActive On
+ExpiresDefault "access plus 1 year"
+ExpiresByType text/html "access plus 1 seconds"
+ExpiresByType image/jpeg "access plus 1 month"
+ExpiresByType image/jpg "access plus 1 month"
+ExpiresByType image/png "access plus 1 month"
+ExpiresByType text/css "access plus 1 month"
+ExpiresByType text/javascript "access plus 1 month"
+ExpiresByType application/javascript "access plus 1 month"
+ExpiresByType application/x-javascript "access plus 1 month"
+ExpiresByType application/pdf "access plus 1 month"
+</IfModule>
+
+RewriteEngine on
+RewriteCond %{REQUEST_METHOD} ^(?:GET|HEAD)$
+RewriteCond %{ENV:REDIRECT_STATUS} ^$
+RewriteCond %{HTTPS} !=on
+RewriteCond %{THE_REQUEST} "\s(/[^\s?]*)(?:\?[^\s]*)?\s"
+RewriteRule ^ https://%{HTTP_HOST}%1 [R=301,END,NE]
+
+AddType image/x-icon .ico
+AddOutputFilterByType DEFLATE image/svg+xml
+AddOutputFilterByType DEFLATE text/html
+AddOutputFilterByType DEFLATE text/plain
+AddOutputFilterByType DEFLATE text/xml
+AddOutputFilterByType DEFLATE application/x-javascript
+AddOutputFilterByType DEFLATE application/javascript
+AddOutputFilterByType DEFLATE text/javascript
+AddOutputFilterByType DEFLATE text/x-js
+AddOutputFilterByType DEFLATE text/css
+AddOutputFilterByType DEFLATE image/x-icon
+
+RewriteRule ^campus/documents/media/(.+)/(.+) /campus/documents/media/videos.php
+
+RewriteRule ^avis-legal /pagina_nofollow.php
+RewriteRule ^politica-privacitat /pagina_nofollow.php
+RewriteRule ^cookies /pagina_nofollow.php
+RewriteRule ^activitats-formacio-interes-serveis-socials /pagina.php
+RewriteRule ^contacte /pagina_contacte.php
+RewriteRule ^cursos/(.+)/(.+) /pagina_cursos.php
+RewriteRule ^cursos/novetats /pagina_cursos.php
+RewriteRule ^cursos/cdd /pagina_cursos.php
+RewriteRule ^cursos/mixtos /pagina_cursos.php
+RewriteRule ^cursos/subvencionats /pagina_cursos.php
+RewriteRule ^cursos/promo20anys /pagina_cursos.php
+RewriteRule ^cursos/tema/salut-mental /pagina_cursos.php
+RewriteRule ^cursos/tema/autoconeixement /pagina_cursos.php
+RewriteRule ^cursos/tema/gestio-escolar /pagina_cursos.php
+RewriteRule ^cursos/tema/art-creativitat /pagina_cursos.php
+RewriteRule ^cursos/tema/competencia-digital /pagina_cursos.php
+RewriteRule ^cursos/tema/lectoescriptura /pagina_cursos.php
+RewriteRule ^cursos/tema/metodologies-competencies /pagina_cursos.php
+RewriteRule ^cursos/tema/diversitat /pagina_cursos.php
+RewriteRule ^cursos/tema/educacio-emocional /pagina_cursos.php
+RewriteRule ^cursos/tema/interpretacio-dibuix /pagina_cursos.php
+RewriteRule ^cursos/nivell/educacio-infantil /pagina_cursos.php
+RewriteRule ^cursos/nivell/educacio-primaria /pagina_cursos.php
+RewriteRule ^cursos/nivell/educacio-secundaria /pagina_cursos.php
+RewriteRule ^cursos/durada/15-hores /pagina_cursos.php
+RewriteRule ^cursos/durada/30-hores /pagina_cursos.php
+RewriteRule ^cursos/durada/40-hores /pagina_cursos.php
+RewriteRule ^cursos/durada/50-hores /pagina_cursos.php
+RewriteRule ^cursos/durada/60-hores /pagina_cursos.php
+RewriteRule ^cursos/durada/100-hores /pagina_cursos.php
+RewriteRule ^cursos/totes-edicions /pagina_cursos.php
+RewriteRule ^cursos/(.+) /pagina_curs.php
+RewriteRule ^cursos-subvencionats /pagina_cursos_subvencionats.php
+RewriteRule ^cursos-exclusius-estiu /pagina_cursos_nomes_edicions_estiu.php
+RewriteRule ^cursos-estiu /pagina_cursos_escola_estiu.php
+RewriteRule ^cursos /pagina_cursos.php
+RewriteRule ^competencia-digital/(.+) /pagina_curs_cdd.php
+RewriteRule ^competencia-digital /pagina_cdd.php
+RewriteRule ^docents/(.+) /pagina_tutor.php
+RewriteRule ^docents /pagina_docents.php
+RewriteRule ^autors/(.+) /pagina_autor.php
+RewriteRule ^autors /pagina_autors.php
+RewriteRule ^tastets/confirmacio/(.+)$ /pagina_confirmacio_tastets_automatic.php [L,QSA]
+RewriteRule ^tastets/(.+) /pagina_tastet.php
+RewriteRule ^tastets /pagina_tastets.php
+RewriteRule ^metodologia /pagina.php
+RewriteRule ^nomenaments-juliol /pagina.php
+RewriteRule ^perfils-professionals/(.+) /pagina_perfil.php
+RewriteRule ^perfils-professionals /pagina_perfils.php
+RewriteRule ^sortejos /pagina_sortejos.php
+RewriteRule ^preguntes-frequents /pagina.php
+RewriteRule ^404 /pagina.php
+RewriteRule ^qui-som /pagina.php
+RewriteRule ^reconeixements-certificacio /pagina.php
+RewriteRule ^app/reglets-cuisenaire/?$ /pagina.php [END]
+RewriteRule ^inscripcions/usoc/alteracions-greus-conducta-entorns-educatius/2025/03 /pagina_inscripcio_afiliats.php
+RewriteRule ^inscripcions/usoc/catala-aules-educacio-linguistica-docents-alumnes/2025/03 /pagina_inscripcio_afiliats.php
+RewriteRule ^inscripcions/usoc/us-aplicacio-tic-educacio-recursos-estrategies-aula/2025/07 /pagina_inscripcio_afiliats.php
+RewriteRule ^inscripcions/usoc/creacio-materials-pedagogics-inteligencia-artificial/2025/10 /pagina_inscripcio_afiliats.php
+RewriteRule ^inscripcions/usoc/activitats-competencials-fonamentacio-analisi-disseny/2026/04 /pagina_inscripcio_afiliats.php
+RewriteRule ^inscripcions/usoc/microhabilitats-comunicatives-exit-escolar/2026/05 /pagina_inscripcio_afiliats.php
+RewriteRule ^inscripcions/usoc/veu-nostre-instrument/2026/07 /pagina_inscripcio_afiliats.php
+RewriteRule ^inscripcions/usoc/creacio-recursos-educatius-canva-inteligencia-artificial/2026/10 /pagina_inscripcio_afiliats.php
+# UC020b DEV-only pending confirmation. Never route to PAY /confirmacio/.
+RewriteCond %{HTTP_HOST} ^web-dev\.prisma\.cat$ [NC]
+RewriteRule ^inscripcions/confirmacio-pendent/?$ /pagina_confirmacio_descompte_pendent.php [END]
+RewriteRule ^inscripcions/packs/(.+) /pagina_inscripcio_pack.php
+RewriteRule ^inscripcions/tastets/(.+) /pagina_inscripcions_tastets.php
+RewriteRule ^inscripcions/tallers/(.+) /pagina_inscripcio_taller.php
+RewriteRule ^inscripcions/(.+) /pagina_inscripcions.php
+RewriteRule ^confirmacio_antic/(.+) /pagina_confirmacio_inscripcio.php?key=$2
+RewriteRule ^pagament_antic/(.+) /pagina_pagament.php?key=$2
+RewriteRule ^efectuarPagament_antic/ /pagina_efectuar_pagament.php
+# Compatibility handlers read the original URI in their JS; keep the original query.
+RewriteRule ^confirmacio/(.+) /pagina_confirmacio_inscripcio_automatic.php [END]
+RewriteRule ^pagament/(.+) /pagina_pagament_automatic.php [END]
+RewriteRule ^efectPagAuto/?$ /pagina_efectuar_pagament_automatic.php [END]
+
+RewriteRule ^demo/matematiques-reglets-cuisenaire /campus/documents/activitat/reg/demo/index.php
+
+RewriteRule ^regal/confirmacio/(.+) /pagina_confirmacio_regal_automatic.php
+RewriteRule ^regal/pagament/(.+) /pagina_pagament_regal_automatic.php
+RewriteRule ^regal/efectuarPagament/?$ /pagina_efectuar_pagament_regal_automatic.php [END]
+RewriteRule ^regal/(.+) /pagina_regal.php
+RewriteRule ^regal /pagina_regal.php
+RewriteRule ^bescanvia/confirmacio/(.+) /pagina_confirmacio_bescanvia.php
+RewriteRule ^bescanvia-regal/?$ /pagina_bescanvia.php [END]
+
+RewriteRule ^descomptes-usoc /pagina_descomptes_usoc.php
+RewriteRule ^descomptes /pagina_descomptes.php
+RewriteRule ^descompte-amic/confirmacio/(.+) /pagina_confirmacio_descompte_grup.php
+RewriteRule ^descompte-amic /pagina_descompte_amic.php
+RewriteRule ^descompte-curs-grup/confirmacio/(.+) /pagina_confirmacio_inscripcio_grup.php
+RewriteRule ^descompte-curs-grup/(.+) /pagina_descompte_grup.php
+RewriteRule ^descompte-curs-grup /pagina_descompte_grup.php
+
+RewriteRule ^intranet/inici/(.+) /intranet/inici.php?key=$2
+
+RewriteRule ^trobades-en-linia/(.+) /pagina_trobada.php
+RewriteRule ^trobades-en-linia /pagina_trobades.php
+
+RewriteRule ^jornades/(.+) /pagina_jornada.php
+RewriteRule ^jornades /pagina_jornades.php
+
+RewriteRule ^packs/confirmacio/?$ /pagina_confirmacio_grup_automatic.php [L,QSA]
+RewriteRule ^packs/confirmacio/(.+) /pagina_confirmacio_grup_automatic.php [L,QSA]
+RewriteRule ^tallers/confirmacio/(.+) /pagina_confirmacio_taller_automatic.php [END]
+RewriteRule ^tallers/efectuarPagament/?$ /pagina_efectuar_pagament_taller_automatic.php [END]
+RewriteRule ^pagaments/(.+) /pagina_pagament_grup_automatic.php [END]
+RewriteRule ^efectPagGrupsAuto/?$ /pagina_efectuar_pagament_grup_automatic.php [END]
+
+RewriteRule ^packs/(.+)/(.+) /pagina_cursos.php
+RewriteRule ^packs/(.+) /pagina_pack.php
+RewriteRule ^packs /pagina_packs.php
+
+RewriteRule ^tallers/(.+) /pagina_taller.php
+RewriteRule ^tallers /pagina_tallers.php
+
+RewriteRule ^campus/alumnes/dades /campus/intranet-alumnes/dades-personals.php
+RewriteRule ^campus/alumnes/meus-cursos /campus/intranet-alumnes/meus-cursos.php
+RewriteRule ^campus/alumnes/cursos-no-he-realitzat /campus/intranet-alumnes/cursos-no-he-realitzat.php
+RewriteRule ^campus/alumnes/contacte /campus/intranet-alumnes/contacte.php
+RewriteRule ^campus/alumnes/contacte/queixes /campus/intranet-alumnes/contacte.php
+RewriteRule ^campus/alumnes/contacte/suggeriments /campus/intranet-alumnes/contacte.php
+RewriteRule ^campus/alumnes/contacte/consultes-generals /campus/intranet-alumnes/contacte.php
+RewriteRule ^campus/alumnes/contacte/incidencies /campus/intranet-alumnes/contacte.php
+RewriteRule ^campus/alumnes /campus/intranet-alumnes/inici.php
+
+<ifModule mod_gzip.c>
+mod_gzip_on Yes
+mod_gzip_dechunk Yes
+mod_gzip_item_include file .(html?|txt|css|js|php|pl)$
+mod_gzip_item_include handler ^cgi-script$
+mod_gzip_item_include mime ^text/.*
+mod_gzip_item_include mime ^application/x-javascript.*
+mod_gzip_item_exclude mime ^image/.*
+mod_gzip_item_exclude rspheader ^Content-Encoding:.*gzip.*
+</ifModule>

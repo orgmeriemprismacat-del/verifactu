@@ -1,0 +1,31 @@
+{
+  "native_output": "/workspace/work/uc130-integration-review/package-04",
+  "native_builder_exit": 0,
+  "code_dependencies_complete": true,
+  "ready_to_activate": false,
+  "copies": 2701,
+  "sif_php": 917,
+  "web_php": 606,
+  "include_operations": 1159,
+  "include_sources": 395,
+  "dynamic_includes_pending": 0,
+  "missing_required": [],
+  "missing_ajax": [],
+  "new_helper_private_boundary": "PASS",
+  "source_and_copy_byte_sha_verification": "PASS_ALL",
+  "report_sha256": {
+    "manifest.json": "070558f5c95829813ed399c2b767e1c15854fe16560aa31047085d398309063d",
+    "dependency-report.json": "2851fb137f885cb12c8ca134d9de660b5bf1135f2a79cd1d7c56ccd3c8de00c7",
+    "sif-code-report.json": "df0ff0082f68f9a97df59912cff6e63bb7ca013dfaa6a613c121575953fd7271"
+  },
+  "archive": {
+    "path": "/workspace/work/uc130-integration-review/uc130-owner1099-review-20261025.tar.gz",
+    "sha256": "1c8160a90dd8ba537bd2adcb844255cd525d6c8fb80580f5ba022514061c5650",
+    "bytes": 13944296,
+    "regular_members": 2706,
+    "prefix": "UC130-OWNER1099-REVIEW-NOT-DEPLOYMENT/",
+    "every_member_matches_verified_output": true,
+    "links_or_unsafe_paths": false,
+    "review_only": true
+  }
+}

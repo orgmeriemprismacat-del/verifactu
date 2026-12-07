@@ -1,0 +1,52 @@
+{
+  "recorded_at": "2026-10-28T01:53:43.774Z",
+  "kind": "STATIC READ ONLY; module/test/build not executed",
+  "base": {
+    "ref": "673c94ab332e6495ce823fa0c101b76b0896b46b",
+    "blob": "191a72fcebd2cc1257ab5bd2c2bc9bf11fd00738",
+    "sif_files": 1291
+  },
+  "new_main": {
+    "ref": "ef345ce3bc0a1d329a9bc6b85d808d1dcbf14bcc",
+    "blob": "68d8c775dd6a28e6184f06e8ef1115964e958ecd",
+    "sif_files": 1294
+  },
+  "published_uc053_head": "db4ada526632d659256eb7f1fcb69b6ec3f43a1d",
+  "module_blob": "d078271b9970ae456f02dd0cd4d90537d23ce154",
+  "test_blob": "67a53bcba642422ebb35a090601459aa6c08da08",
+  "uc091_blob": "08480beef08b7c39fa33a7ae0d9111fc0c2a59a3",
+  "added_entries": [
+    "src/Repository/FiscalQueueSchedulingHead.php",
+    "src/Repository/FiscalQueueTerminalResolutionRepository.php",
+    "src/Service/FiscalSubsanationAeatState.php"
+  ],
+  "removed_entries": [],
+  "other_manifest_fields_unchanged": true,
+  "original_entry_order_preserved": true,
+  "hardcoded_old_hash_or_count": {
+    "module": false,
+    "test": false
+  },
+  "static_source_proof": {
+    "module": "extend copies all base.sifFiles first, appends only absent module entries, returns {...base,sifFiles:combined}. No allowlist or count excludes new owner entries.",
+    "test": "Loads current baseManifest via require and loops over every [...baseManifest.sifFiles,...uc091.sifFiles]; no fixed main hash/base size. Three-public-file assertion examines only UC053 additions.",
+    "uc091": "Uses the same preserve-base-and-append pattern; unchanged blob."
+  },
+  "cardinality_derivation": {
+    "method": "Parse JSON base lists and literal UC091/UC053 arrays; compute ordered membership union without executing module or test.",
+    "uc091_declared_entries": 13,
+    "uc053_declared_entries": 13,
+    "uc091_new_entries": [],
+    "expected_composed_before": 1304,
+    "expected_composed_after": 1307,
+    "three_uc031_entries_preserved": true
+  },
+  "status": "PASS_STATIC",
+  "no_execute": [
+    "run-uc053-canonical-runtime-manifest-no-db.cjs",
+    "global PAY builder",
+    "runtime PHP",
+    "CI or environment tests"
+  ],
+  "candidate_or_runtime_edits": false
+}

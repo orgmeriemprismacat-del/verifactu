@@ -1,4 +1,22 @@
+> **Topologia actualitzada 05/11/2026:** DEV `https://intranet-dev.prisma.cat/` i PRE `https://intranet-pre.prisma.cat/` tenen dominis independents i URLs d'arrel. La nota històrica inferior del host compartit és **SUPERADA** per [DEC-ENV-INTRANET-SEPARATE-ROOTS-2026-10-30-02](../../../00-control/01-governanca/DEC-ENV-INTRANET-SEPARATE-ROOTS-2026-10-30-02.md). Els retorns UC-008 estan vinculats al host exacte de cada entorn; no s'han validat sessions ni redirects HTTP reals al hosting. Seguiment #1576.
+
+> **Aclariment d'entorns compartits 30/10/2026:** el retorn del panell UC-008 utilitza el mateix validador segur que UC-010 i respecta `https://intranet-pre.prisma.cat/intranet-dev` (DEV) versus `https://intranet-pre.prisma.cat/intranet-pre` (PRE). Els links es creen dins el prefix de l'aplicació i no al domini arrel. Gate d'UC-008/DEV/PRE i sessions sense activar per aquesta correcció. [Decisió](../../../00-control/01-governanca/DEC-ENV-INTRANET-SHARED-HOST-2026-10-30-01.md).
+
 # UC-008 — Gestionar incidència · auditoria i reconciliació 2026-10-09
+
+> **Comprovació aprovada i implementada en local (26/10/2026):** [resposta perduda, contingut/journal atòmics i recuperació](29-comprovacio-atomica-aprovada-2026-10-26.md). 22 MySQL + 10 HTTP de recuperació PASS; mode OFF per defecte, sense desplegament. SUPERADA la marca pendent dels talls següents només per al desenvolupament local aprovat.
+
+
+> **Recuperació, 26/10/2026:** [7 comprovacions MySQL del rebut d'identitat i proposta de binding pendent](28-revisio-recuperacio-i-decisio-2026-10-26.md). No equival a prova del contingut ni aprova el protocol durable.
+
+
+> **HTTP local 26/10/2026:** [sessió/HMAC/CSRF/navegador/MySQL reals i redacció d'errors](27-http-sessio-csrf-i-errors-2026-10-26.md), 17/17 PASS amb dades sintètiques. Intranet operativa/TLS/hosting/PRE encara no verificats.
+
+
+> **Continuació local 26/10/2026:** [nucli UC008/081 reconciliat selectivament i proves natives](26-consolidacio-core-i-proves-natives-2026-10-26.md). 122 + 2 casos MySQL PASS; protocol durable de #1176 encara separat i pendent. Integració/CI/hosting no acreditats.
+
+
+> **Increment local 26/10/2026:** [obertura manual, errors/reintents i replay segur de tancament](15-implementacio-panell-i-replay-2026-10-26.md). Revalidació local sobre `c9cea2863`; l’auditoria datada següent es conserva com a tall històric. Integració i acceptació d’entorn pendents.
 
 > **Estat:** REVALIDACIÓ ESTÀTICA PARCIAL SOBRE MAIN, amb codi preexistent; ENDURIMENT PENDENT D'INTEGRACIÓ; CI SHA ACTUAL I ACCEPTACIÓ D'ENTORN NO VERIFICATS. Aquesta carpeta no acredita desplegament ni lliurament final.
 

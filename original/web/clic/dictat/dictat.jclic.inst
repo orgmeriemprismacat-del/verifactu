@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<JClicInstall title="Dictat de paraules" authors="Marta Padulles i Roig" folder="dictat">
+ <file src="dictat.jclic.zip" />
+ <file src="dictat.jclic.inst" />
+ <shortcut project="dictat.jclic.zip" text="Dictat de paraules" description="" icon="" />
+</JClicInstall>
+

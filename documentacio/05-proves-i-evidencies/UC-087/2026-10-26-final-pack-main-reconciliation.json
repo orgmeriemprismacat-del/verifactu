@@ -1,0 +1,265 @@
+{
+  "refs": {
+    "old_main": "46da43261aa29de0360ac4d99bf7830c6a7c5e6a",
+    "latest_main": "df6aebefdbb94ec62f85b9a6c2bb49212a71b026",
+    "uc087_head": "2de24ead4df0ab3397e9646ea9c8f3b41d0de4c0"
+  },
+  "mode": "Python source preservation and explicit canonicalization model only; no PHP/SQL/SMTP/native Node execution",
+  "proofs": {
+    "authoritative_membership_sql": true,
+    "uc087_replay_read": true,
+    "uc087_composition_guard": true,
+    "exact_allocation": true,
+    "frozen_money_lines": true,
+    "postcommit_mail_helper": true,
+    "owner_helpers_byte_identical": true,
+    "only_sql_delta_is_typed_enrollment_insert": true,
+    "binds_25_and_exact_money_account_idpag": true,
+    "owner_early422_limited_to_pre_db_shape_errors": true,
+    "legacy_and_typed_hash_golden_parity_model": true
+  },
+  "sql_assignment_count_old_uc087": 14,
+  "sql_assignment_count_new_main": 13,
+  "sql_assignment_count_combined": 13,
+  "golden_model": {
+    "legacy": {
+      "sha256": "af577000a770e38dbaaad605af5c1b52dc54c22010688b0be008c28e53894f5d",
+      "old_payload_equals_combined": true
+    },
+    "typed": {
+      "sha256": "344252e41cb84eeb34bb1be0da4fda126e74b1f158c133193a2fb0a7c933b2af",
+      "old_payload_equals_combined": true
+    }
+  },
+  "files": {
+    "web/ajax/enviarInscripcioPack.php": {
+      "sha256": "5d179d8cd08ea4b2b12f3192e8ede637d2ff252aef5bfad0530184a3fbad07ac",
+      "bytes": 43531
+    },
+    "web/tests/uc087_legacy_replay_static.cjs": {
+      "sha256": "2e10a7eea7a2e5eb14e6c5395bc5ac6f6961a8a3224e18845b46b741f6b496e7",
+      "bytes": 9013
+    },
+    "web/tests/uc087_legacy_replay_no_db.php": {
+      "sha256": "3c6f47b347cad67575ff203f611f9c613f181498bce7594b5211d03cbd70bcec",
+      "bytes": 19467
+    },
+    "web/tests/uc015_pack_enrollment_writer_contract.cjs": {
+      "sha256": "746f15eecd6d46fb9cb250f20ca6f56efbae492dea107dc780b4bcdf5d304b8c",
+      "bytes": 7377
+    },
+    "web/inc/PackEnrollmentMoneyAllocator.php": {
+      "sha256": "0311057c56b1183c3ff1511029218cfe1b9ea601e9e118c472b7e1baee833273",
+      "bytes": 3796
+    },
+    "web/inc/PackEnrollmentPostCommitMailer.php": {
+      "sha256": "7cfa03fdf9b753ff26a4962da2fbf9c075c38adeeabd5b66c97021a0e8fd6ebe",
+      "bytes": 2391
+    },
+    "web/inc/PackEnrollmentRequestFingerprint.php": {
+      "sha256": "b1404c63ac1fb63d3cc7d7f5416e01ae5b8449671fcd7ea1613a8561d905594f",
+      "bytes": 1673
+    }
+  },
+  "isolated_v8": {
+    "composition": {
+      "checks": 43,
+      "mutations_rejected": 11,
+      "passed": true,
+      "models": [
+        {
+          "name": "complete two",
+          "before": {
+            "accepted": true,
+            "rows": 2
+          },
+          "after": {
+            "accepted": true,
+            "rows": 2
+          }
+        },
+        {
+          "name": "complete three",
+          "before": {
+            "accepted": true,
+            "rows": 3
+          },
+          "after": {
+            "accepted": true,
+            "rows": 3
+          }
+        },
+        {
+          "name": "zero courses",
+          "before": {
+            "accepted": false,
+            "rows": 0
+          },
+          "after": {
+            "accepted": false,
+            "rows": 0
+          }
+        },
+        {
+          "name": "one course",
+          "before": {
+            "accepted": false,
+            "rows": 1
+          },
+          "after": {
+            "accepted": false,
+            "rows": 1
+          }
+        },
+        {
+          "name": "false before first",
+          "before": {
+            "accepted": false,
+            "rows": 0
+          },
+          "after": {
+            "accepted": false,
+            "rows": 0
+          }
+        },
+        {
+          "name": "two of three then false",
+          "before": {
+            "accepted": true,
+            "rows": 2
+          },
+          "after": {
+            "accepted": false,
+            "rows": 2
+          }
+        },
+        {
+          "name": "two of three then premature EOF",
+          "before": {
+            "accepted": true,
+            "rows": 2
+          },
+          "after": {
+            "accepted": false,
+            "rows": 2
+          }
+        },
+        {
+          "name": "error after complete prefix",
+          "before": {
+            "accepted": true,
+            "rows": 2
+          },
+          "after": {
+            "accepted": false,
+            "rows": 2
+          }
+        },
+        {
+          "name": "excess row",
+          "before": {
+            "accepted": true,
+            "rows": 3
+          },
+          "after": {
+            "accepted": false,
+            "rows": 3
+          }
+        }
+      ],
+      "execution": "PHP source guards and explicit cursor model only; no PHP/SQL/SMTP execution"
+    },
+    "replay": {
+      "checks": 32,
+      "mutations_rejected": 9,
+      "passed": true,
+      "execution": "PHP source checks and explicit cursor model only; no PHP/SQL/SMTP execution",
+      "models": [
+        {
+          "name": "empty EOF",
+          "before": {
+            "error": false,
+            "rows": 0
+          },
+          "after": {
+            "error": false,
+            "rows": 0
+          }
+        },
+        {
+          "name": "full PACK",
+          "before": {
+            "error": false,
+            "rows": 2
+          },
+          "after": {
+            "error": false,
+            "rows": 2
+          }
+        },
+        {
+          "name": "false before first row",
+          "before": {
+            "error": false,
+            "rows": 0
+          },
+          "after": {
+            "error": true,
+            "rows": 0
+          }
+        },
+        {
+          "name": "false after valid PACK prefix",
+          "before": {
+            "error": false,
+            "rows": 2
+          },
+          "after": {
+            "error": true,
+            "rows": 2
+          }
+        },
+        {
+          "name": "premature EOF after valid PACK prefix",
+          "before": {
+            "error": false,
+            "rows": 2
+          },
+          "after": {
+            "error": true,
+            "rows": 2
+          }
+        },
+        {
+          "name": "error at EOF",
+          "before": {
+            "error": false,
+            "rows": 1
+          },
+          "after": {
+            "error": true,
+            "rows": 1
+          }
+        }
+      ]
+    },
+    "schema": {
+      "checks": 16,
+      "mutations": 8,
+      "passed": true
+    },
+    "legacy": {
+      "checks": 29,
+      "mutations": 13,
+      "passed": true
+    },
+    "owner_writer": {
+      "passed": true,
+      "output": [
+        "UC015 PACK writer static contract: 40 PASS / 0 FAIL (source-only, no PHP runtime)"
+      ]
+    }
+  },
+  "final_code_head": "9e094624ddeda676a4c8866a4cef13c3e86a64b4",
+  "latest_main": "1cd9bfc12737c71e136ea03cd64bdfa88291f2b4"
+}

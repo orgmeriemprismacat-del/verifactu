@@ -1,0 +1,51 @@
+{
+  "uc": "UC-087",
+  "date": "2026-10-20",
+  "repo": "orgmeriemprismacat-del/verifactu",
+  "baseline_main": "0e2d556e8c12c67d9f3e128f37069dbf1ea2de54",
+  "runner": "sif/tests/run-uc087-postmerge-contract-static.cjs",
+  "runner_blob_sha": "6106ee6caf837fd96b3b5be91fc0e811bb10148d",
+  "execution": {
+    "status": "PASS",
+    "checks_pass": 15,
+    "checks_fail": 0,
+    "method": "Exact GitHub HEAD runner JavaScript executed under isolated V8 with node:fs/path/assert shims and file reads backed by 18 exact real main GitHub file blobs. Same assertions and original source strings; no native Node runtime or complete checkout.",
+    "limitations": [
+      "No node CLI/require/file-system execution of the test on a complete checkout; native Node runner remains NOT EXECUTED",
+      "No PHP unit/runner execution, DB, HTTP, Redsys, AEAT, PDF or E2E",
+      "Does not establish functional PACK completeness or fiscal authorization"
+    ]
+  },
+  "covered": [
+    "3 independent WEB/SIF pure blob parity checks",
+    "validator and invoice service pretransaction order",
+    "freeze and registration pre-PDO order",
+    "F2 sparse postal exception and supplied name length",
+    "immutable AEAT name Unicode max 120",
+    "WEB/SIF signed name max 120 and separate payer max 150",
+    "CURS/GRUP/REGAL fields max 120",
+    "IDOtro exact enabled flag guard (no flag changed)",
+    "XML format-control rejection guard",
+    "PDF immutable recipient equality"
+  ],
+  "known_gap": {
+    "status": "UNRESOLVED / OWNER #945",
+    "defect": "Potential prebuilt F2 snapshot with XML-invalid but short billing.name passes pre-PDO F2 length-only guard; normal InvoicePayloadValidator path does validate XML",
+    "affected_files": [
+      "sif/src/Aeat/FiscalSnapshotFactory.php",
+      "sif/src/Aeat/RegistrationSnapshot.php",
+      "sif/src/Aeat/FiscalMapper.php"
+    ],
+    "owner_pr": 945,
+    "owner_comment_id": 6285121304,
+    "reproduction_proposed": "F2 supplied XML-invalid name (U+FFFE), Unicode-whitespace-only, malformed utf8, non-string; tripwire PDO must not be accessed; valid 120-char F2 without postal must still pass",
+    "runtime_php_reproduction": "NOT EXECUTED",
+    "action": "No duplicate implementation in #1192 because #945 edits same runtime paths and runner"
+  },
+  "other_owner_gaps": {
+    "pack_pr": 1006,
+    "multirecipient_pr": 856,
+    "issue": 1150
+  },
+  "authorization": "No merge, deployment, FTP, DDL, secrets, real data or feature flags"
+}

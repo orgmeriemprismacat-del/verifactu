@@ -1,0 +1,1299 @@
+{
+  "mode": "Python SHA256 exact source bytes only; no PHP/Node/DB/HTTP/browser",
+  "head_before": "9e094624ddeda676a4c8866a4cef13c3e86a64b4",
+  "files": {
+    "sif/config/pay-domain-deployment.json": {
+      "sha256": "f231096dc02af6a08a01d4bec2134657c7774e6833e500924435b99d425422b4",
+      "bytes": 110403,
+      "regular": true,
+      "symlink": false
+    },
+    "sif/config/pay-web-dependencies.json": {
+      "sha256": "d2f11fa041cc60aec79ce5a810ca76c2411975ae79082944714a41d7be02754e",
+      "bytes": 3037,
+      "regular": true,
+      "symlink": false
+    },
+    "sif/config/pay-web-routes.php": {
+      "sha256": "6aed0228fa7313c0f55a5f327d4ef678ff9099a5b23016f17103d1e67330814d",
+      "bytes": 4190,
+      "regular": true,
+      "symlink": false
+    },
+    "sif/src/Database/CommercialOperationPartyDocumentCapacityGuard.php": {
+      "sha256": "240d15c70911ad5c9af7674d1d8c83b40f82b2cd42f3f92a9acf2ac587bea1cd",
+      "bytes": 4806,
+      "regular": true,
+      "symlink": false
+    },
+    "sif/src/Exception/SifException.php": {
+      "sha256": "463f4805a48f6540c8311b25f9fff23306a6859b367be4be6c601495863f656d",
+      "bytes": 776,
+      "regular": true,
+      "symlink": false
+    },
+    "sif/src/Http/PayWebRouter.php": {
+      "sha256": "d20c7a0e05a56e0db015380fc093914af4c1f04399cc229201bdb4d24498b60e",
+      "bytes": 2244,
+      "regular": true,
+      "symlink": false
+    },
+    "sif/src/Repository/CommercialOperationPartyRepository.php": {
+      "sha256": "24f44e9870b7a9e0cfcc9a4c6c2ad80960456d03b034844ded26d36f20132a05",
+      "bytes": 4173,
+      "regular": true,
+      "symlink": false
+    },
+    "sif/src/Repository/CommercialOperationRepository.php": {
+      "sha256": "32e7a38ab1ceb30fa912bbfd94f70ce36495538443dad5c3402382fd49885866",
+      "bytes": 14069,
+      "regular": true,
+      "symlink": false
+    },
+    "sif/src/Service/SensitiveDiscountCheckoutProvenanceReader.php": {
+      "sha256": "0ee3e374fc33ffab59ae54affa99be0d3f43485d6cde350954501c1a11997dd9",
+      "bytes": 10583,
+      "regular": true,
+      "symlink": false
+    },
+    "sif/src/Service/SensitiveDiscountPendingCommercialStager.php": {
+      "sha256": "5b6bd63cdaac92e546c83a26f15e5b5e84b366591a57c15cd38d208b27805aa8",
+      "bytes": 18370,
+      "regular": true,
+      "symlink": false
+    },
+    "sif/src/Service/SensitiveDiscountPendingReceiptIntegrity.php": {
+      "sha256": "39e1e37a75959368fbea1efdbe16a9a83696fe1d9c232df0725c87aeabffd590",
+      "bytes": 7441,
+      "regular": true,
+      "symlink": false
+    },
+    "sif/tests/Support/Uc020bProjectionFlowPdo.php": {
+      "sha256": "da2631290b4782ff7c80184e0c4c0c7e597787ff79a7f32aaa56a3377b719917",
+      "bytes": 14609,
+      "regular": true,
+      "symlink": false
+    },
+    "sif/tests/run-uc020b-pending-receipt-integrity-pure.php": {
+      "sha256": "d979288d357768f8ce68c568c17c2c0c31f6a62714a0620f5b20bd86199d3f8c",
+      "bytes": 11359,
+      "regular": true,
+      "symlink": false
+    },
+    "sif/tests/run-uc020b-web-commercial-stager-fakepdo.php": {
+      "sha256": "c994113523abe079eff8cf82915e5a8aa7fc1f1437cdfc6b907c637ddb8001b0",
+      "bytes": 20989,
+      "regular": true,
+      "symlink": false
+    },
+    "sif/tests/run-uc087-webpay-manifest-contract-no-db.cjs": {
+      "sha256": "a5cef991e836da667fba614b890d71cf99b69f4ec5815daaceae1fb802c475a6",
+      "bytes": 9923,
+      "regular": true,
+      "symlink": false
+    },
+    "sif/tests/run-uc112-course-staging-replay-fakepdo.php": {
+      "sha256": "5faa9c9d1a51cf5dacea20d93c5fe436dd38f03e8a40812cb471b959e02a659c",
+      "bytes": 29267,
+      "regular": true,
+      "symlink": false
+    },
+    "sif/tests/uc087_pending_receipt_typed_source_model.py": {
+      "sha256": "80d1be423587778203a6fc50c96f85061efe17e351ac982369f94e44c0fefe12",
+      "bytes": 11675,
+      "regular": true,
+      "symlink": false
+    },
+    "web/.htaccess": {
+      "sha256": "3859e97e345f0be83f1bdb9613f7533aa07999d85ea6faa5eb603b3d0fe05ea3",
+      "bytes": 14780,
+      "regular": true,
+      "symlink": false
+    },
+    "web/ConnexioBBDD_PreparedStatment.php": {
+      "sha256": "a9506d973068a3540be69b5cdc65cbedbe6268ab12028eb8e275bf5040bdf2e0",
+      "bytes": 8802,
+      "regular": true,
+      "symlink": false
+    },
+    "web/DescompteGrup.php": {
+      "sha256": "84701b1985d75c745f61b5a6c47a64e7b9e7d241b8a63abc0264ee4595939b77",
+      "bytes": 132930,
+      "regular": true,
+      "symlink": false
+    },
+    "web/InscripcioCurs.php": {
+      "sha256": "12fadf7861e1991a56f2edad6dae108ea160f68f193c197aac69a851341d5f18",
+      "bytes": 45860,
+      "regular": true,
+      "symlink": false
+    },
+    "web/InscripcioCursAfiliat.php": {
+      "sha256": "9d4ec33b1308cc90ef38cdc191a52c469bf85d5316a7ccc2185769abb180793a",
+      "bytes": 40994,
+      "regular": true,
+      "symlink": false
+    },
+    "web/InscripcioPack.php": {
+      "sha256": "7a20833589b44c45e831dd5041fe4ae7396af3a4f3b72a775ded4d12fe338e4f",
+      "bytes": 24902,
+      "regular": true,
+      "symlink": false
+    },
+    "web/InscripcioTaller.php": {
+      "sha256": "9cbf01379b3ead6220aefcffb827cc67eeeb46ac9f1f4c8e4836c17c2dbc1c43",
+      "bytes": 25564,
+      "regular": true,
+      "symlink": false
+    },
+    "web/PagamentCursAutomatic.php": {
+      "sha256": "b28740ef374f3dd520a3f9597bd26d002e56329f5fe61235d8767f176567e90f",
+      "bytes": 31133,
+      "regular": true,
+      "symlink": false
+    },
+    "web/PagamentTallerAutomatic.php": {
+      "sha256": "a68a7277337f6f820118a7cdc9f1df1f924c68d087df20798579d92d54945a99",
+      "bytes": 28725,
+      "regular": true,
+      "symlink": false
+    },
+    "web/ajax/afegirAlumne_desompteGrup.php": {
+      "sha256": "8e6566d8fea07326178afe7c91946845ef6e4b0f81f88ef3bde1f3c43628ad0e",
+      "bytes": 2551,
+      "regular": true,
+      "symlink": false
+    },
+    "web/ajax/buscarSiHaRealitzatElCurs.php": {
+      "sha256": "6a661b39aabae4e221d70301758e68e1e57221ba446c25c5c587ca853e0c15e3",
+      "bytes": 1511,
+      "regular": true,
+      "symlink": false
+    },
+    "web/ajax/enviaDades_DescompteGrup.php": {
+      "sha256": "b83c3900b12501d06329b06a6f954a5af262c75feeafac55de953471275cc95e",
+      "bytes": 4026,
+      "regular": true,
+      "symlink": false
+    },
+    "web/ajax/enviarInscripcio.php": {
+      "sha256": "a7146fbf38cc3e82d3269fa9f29ed28cbaafb307fbbe61064f39407da851329c",
+      "bytes": 57452,
+      "regular": true,
+      "symlink": false
+    },
+    "web/ajax/enviarInscripcioAfiliat.php": {
+      "sha256": "738121cea81e53d729a4f73ae43bcbb9f785dcc001c37e7fdafddd4108449915",
+      "bytes": 33769,
+      "regular": true,
+      "symlink": false
+    },
+    "web/ajax/enviarInscripcioPack.php": {
+      "sha256": "5d179d8cd08ea4b2b12f3192e8ede637d2ff252aef5bfad0530184a3fbad07ac",
+      "bytes": 43531,
+      "regular": true,
+      "symlink": false
+    },
+    "web/ajax/enviarInscripcioTaller.php": {
+      "sha256": "d845cfeb00aaa48edca56b58632694c3f30660a4ee67cf87991e6d43c5af8481",
+      "bytes": 27880,
+      "regular": true,
+      "symlink": false
+    },
+    "web/ajax/mosrar_cursos_descompte_grup.php": {
+      "sha256": "8edcec2741bdb6e7327ed374b157bacecf893e5ff5e77857d52ca53fcacca2fe",
+      "bytes": 694,
+      "regular": true,
+      "symlink": false
+    },
+    "web/ajax/mostra_dades_curs_i_grup.php": {
+      "sha256": "f4fb7bfe51ca9f653de5a1652e1b1bcf11520905e14a24fbb1655c4acd79fc99",
+      "bytes": 1581,
+      "regular": true,
+      "symlink": false
+    },
+    "web/ajax/mostrar_confirmacio_inscripcio_automatic.php": {
+      "sha256": "432828ca6318475d1d77db155875a254aed6cb956bd774114d2ab10774ee27e5",
+      "bytes": 2587,
+      "regular": true,
+      "symlink": false
+    },
+    "web/ajax/mostrar_confirmacio_inscripcio_grup.php": {
+      "sha256": "ff91ebadc308d06213278edf2fc5d46866628862a3ad3d00d7aea7af75661950",
+      "bytes": 1669,
+      "regular": true,
+      "symlink": false
+    },
+    "web/ajax/mostrar_confirmacio_taller_automatic.php": {
+      "sha256": "18a84f597daa4404c2109e139422e06bda8f2877d515896e36987bd99eb90a96",
+      "bytes": 2802,
+      "regular": true,
+      "symlink": false
+    },
+    "web/ajax/mostrar_formulari_dades_contacte.php": {
+      "sha256": "3e12ca9ce869818d6954d51ef991abdc8b46c4382b60f755d416052904a16782",
+      "bytes": 1205,
+      "regular": true,
+      "symlink": false
+    },
+    "web/ajax/mostrar_formulari_inscripcions_grup.php": {
+      "sha256": "dea071685bc2bf3b46fc8324038b679ef903ebd7c8c7c21c9de79ef11ff89bef",
+      "bytes": 1536,
+      "regular": true,
+      "symlink": false
+    },
+    "web/ajax/mostrar_pagina_descompte_grup.php": {
+      "sha256": "087408a1fa075ccb97347fa9096d00a5cf380fabd742c2a62f888801c96aecd3",
+      "bytes": 778,
+      "regular": true,
+      "symlink": false
+    },
+    "web/ajax/mostrar_resum_dades_descompte_grup.php": {
+      "sha256": "2f172a425c90dee3a1a36991ada8a04a7f126650ac8c52904454bbc846ae6797",
+      "bytes": 991,
+      "regular": true,
+      "symlink": false
+    },
+    "web/css1619773569/descompte-grup.min.css": {
+      "sha256": "f56efa4d4f37da3c6ed05b656770447583abfe16228b42a978b4d4a6bb6fe9fd",
+      "bytes": 8649,
+      "regular": true,
+      "symlink": false
+    },
+    "web/inc/CourseRegistrationPriceGuard.php": {
+      "sha256": "8999ef0e6a89f083d85676d57c18a5ac804f77c3f9538b927e850f71885f15ea",
+      "bytes": 19986,
+      "regular": true,
+      "symlink": false
+    },
+    "web/inc/FiscalRecipientIdentification.php": {
+      "sha256": "b6be3438276c62429331e1249760e38c80de5372f25bc7b253cdcf3542e44daa",
+      "bytes": 3166,
+      "regular": true,
+      "symlink": false
+    },
+    "web/inc/GroupEnrollmentConfirmation.php": {
+      "sha256": "10dcbdb906e10c81dfb8fa9c6aa49ea6a6ceea8458ddfff20db30334134ea2fd",
+      "bytes": 5381,
+      "regular": true,
+      "symlink": false
+    },
+    "web/inc/PackEnrollmentMoneyAllocator.php": {
+      "sha256": "0311057c56b1183c3ff1511029218cfe1b9ea601e9e118c472b7e1baee833273",
+      "bytes": 3796,
+      "regular": true,
+      "symlink": false
+    },
+    "web/inc/PackEnrollmentPostCommitMailer.php": {
+      "sha256": "7cfa03fdf9b753ff26a4962da2fbf9c075c38adeeabd5b66c97021a0e8fd6ebe",
+      "bytes": 2391,
+      "regular": true,
+      "symlink": false
+    },
+    "web/inc/PackEnrollmentRequestFingerprint.php": {
+      "sha256": "b1404c63ac1fb63d3cc7d7f5416e01ae5b8449671fcd7ea1613a8561d905594f",
+      "bytes": 1673,
+      "regular": true,
+      "symlink": false
+    },
+    "web/inc/UC020bPendingEnrollmentWriter.php": {
+      "sha256": "a83f374be97200a7bc8882d0c597588835f10a87f59c37028c951e76287f9fea",
+      "bytes": 25070,
+      "regular": true,
+      "symlink": false
+    },
+    "web/inc/UC020bPendingSchemaReadiness.php": {
+      "sha256": "be3d15e2634748cb440ded4a6cba7b612918eede8f864a452f48429e6e86a6cf",
+      "bytes": 9982,
+      "regular": true,
+      "symlink": false
+    },
+    "web/inc/UC020bPendingSelectionGuard.php": {
+      "sha256": "a7fdcbcf505d595515478e6f6d16b418c55a8aa4edc45e23fc4313cfda9c13ff",
+      "bytes": 1945,
+      "regular": true,
+      "symlink": false
+    },
+    "web/inc/UC020bSensitiveDiscountAdmission.php": {
+      "sha256": "04c7e4cc359c977afd54a5e07b455d4083978f4d3cb9f10e133a1fbc4f31baf7",
+      "bytes": 719,
+      "regular": true,
+      "symlink": false
+    },
+    "web/inc/Uc087EnrollmentDocumentInput.php": {
+      "sha256": "a6c5c1c513f98b182d72da5d76ff456cf752afc00f85bdbf95ed07c434d1141b",
+      "bytes": 1811,
+      "regular": true,
+      "symlink": false
+    },
+    "web/inc/Uc087EnrollmentSchemaGuard.php": {
+      "sha256": "23ef611fdea2c681286f8bb9521c7ff59124ceb46d47e55e4681241d270d6b15",
+      "bytes": 3923,
+      "regular": true,
+      "symlink": false
+    },
+    "web/inc/Uc087GroupStudentDocument.php": {
+      "sha256": "139b2f1e72455a6c6028d228cf49ebab12dc8d05265f75700705a059c82ddc47",
+      "bytes": 1855,
+      "regular": true,
+      "symlink": false
+    },
+    "web/inc/Uc087LegacyStudentAccount.php": {
+      "sha256": "ba4bb63aa2a63d462fd59683077d698791aee140802d58a7678499d0afb1aa12",
+      "bytes": 4273,
+      "regular": true,
+      "symlink": false
+    },
+    "web/inc/Uc087StudentDocument.php": {
+      "sha256": "492021fba94fe8673a23a2ca15ebcec953ab75eabd79b441c5e10abcf6fea1e3",
+      "bytes": 4715,
+      "regular": true,
+      "symlink": false
+    },
+    "web/inc/Uc107EnrollmentBatchScope.php": {
+      "sha256": "ba69b3ad4e43eae2ca06f43a16270745e0ce3b29e7f620fc09b678c6692a1683",
+      "bytes": 6256,
+      "regular": true,
+      "symlink": false
+    },
+    "web/inc/Uc107EnrollmentMutex.php": {
+      "sha256": "6a0d45d472af99b014ee3917f5e3ee8ad0cfbb9794e0f5621d414ec6a172ce09",
+      "bytes": 8873,
+      "regular": true,
+      "symlink": false
+    },
+    "web/inc/Uc107EnrollmentReceipt.php": {
+      "sha256": "4a883b2a83a79ce58a4631ae2bf3349bb51741e15085c3c355f0bc018007cd5d",
+      "bytes": 21560,
+      "regular": true,
+      "symlink": false
+    },
+    "web/inc/Uc107MysqliEnrollmentMutexStore.php": {
+      "sha256": "bd04b969def89d693a2a9f90c35ea5f3fbb144248155aa871879a5d7c514edbc",
+      "bytes": 10170,
+      "regular": true,
+      "symlink": false
+    },
+    "web/inc/uc087/AeatRecipientCountryCatalog.php": {
+      "sha256": "5fafb57a17ceaa785bf206d4ab46cdb4f761121fe5513fa11d0910ecefb3ad9e",
+      "bytes": 6110,
+      "regular": true,
+      "symlink": false
+    },
+    "web/inc/uc087/FiscalRecipientIdentificationBoundary.php": {
+      "sha256": "a283babd6dfc32be130b297d89fe28e35ad998215e0724b748da6bfba810a674",
+      "bytes": 5549,
+      "regular": true,
+      "symlink": false
+    },
+    "web/inc/uc087/SifException.php": {
+      "sha256": "463f4805a48f6540c8311b25f9fff23306a6859b367be4be6c601495863f656d",
+      "bytes": 776,
+      "regular": true,
+      "symlink": false
+    },
+    "web/js1619773569/mostrarConfirmacioInscripcioAutomatic.min.js": {
+      "sha256": "8169e7aad31aac27b2d7d72118e13ff833ce8e8d7c4a2051ec7a67cdee9cce1e",
+      "bytes": 16135,
+      "regular": true,
+      "symlink": false
+    },
+    "web/js1619773569/mostrarConfirmacioInscripcioGrup.js": {
+      "sha256": "0e040344f5eeecfa2f965a6d6bbeae5d3bda4ec64c92a58dedf0990ece9d852a",
+      "bytes": 1977,
+      "regular": true,
+      "symlink": false
+    },
+    "web/js1619773569/mostrarDescompteGrup.min.js": {
+      "sha256": "e56261b3321e10346ed5fbbed3beccfb8a130869163c617290b6ace95fdb3b75",
+      "bytes": 77251,
+      "regular": true,
+      "symlink": false
+    },
+    "web/js1619773569/mostrarInscripcioPack.min.js": {
+      "sha256": "db38d5a4bb3d76007f1b1b502478700963757478fa79b16241d39afccd08a828",
+      "bytes": 51422,
+      "regular": true,
+      "symlink": false
+    },
+    "web/js1619773569/mostrarInscripcioTaller.min.js": {
+      "sha256": "314004bd30e0c4dc7d654ca64d2f54c43b81dc00ac08c389f372d3382b128ac0",
+      "bytes": 46178,
+      "regular": true,
+      "symlink": false
+    },
+    "web/js1619773569/mostrarInscripcions.min.js": {
+      "sha256": "cfea98267cec78d0c701c22676599f3a494743c1a808a693c010c641cc762a1a",
+      "bytes": 100291,
+      "regular": true,
+      "symlink": false
+    },
+    "web/js1619773569/mostrarInscripcionsAfiliats.min.js": {
+      "sha256": "ff147c4158513a73cf550d9b19e65aa68d48c43be2c26cd23d15edd122303e56",
+      "bytes": 49717,
+      "regular": true,
+      "symlink": false
+    },
+    "web/js1619773569/mostrarPagamentAutomatic.min.js": {
+      "sha256": "e2979cc807422ceb88cb49dd95138a401a63344feb67d5b18332e4a55831cc39",
+      "bytes": 15153,
+      "regular": true,
+      "symlink": false
+    },
+    "web/pagina_confirmacio_inscripcio_automatic.php": {
+      "sha256": "f0df3aea98bc37d07be3913e602ce14ddde5220dd14bf7bd3f6344947a57339a",
+      "bytes": 2412,
+      "regular": true,
+      "symlink": false
+    },
+    "web/pagina_confirmacio_inscripcio_grup.php": {
+      "sha256": "98bc0798fa614e73e477a746a5a27eb12b8189dfd3c66579ad4e126ce10dc4e2",
+      "bytes": 4061,
+      "regular": true,
+      "symlink": false
+    },
+    "web/pagina_confirmar_facturacio_automatic.php": {
+      "sha256": "2206007487b76b41943be29978a7ad3f3ad92e99fe84ac6911faf4fe418efc36",
+      "bytes": 15007,
+      "regular": true,
+      "symlink": false
+    },
+    "web/pagina_descompte_grup.php": {
+      "sha256": "ed0c0d78794d1dd8ec9cd7f5b8b3f3d36c5ac028e44f875e822f40a961131d8a",
+      "bytes": 4294,
+      "regular": true,
+      "symlink": false
+    },
+    "web/pagina_inscripcio_afiliats.php": {
+      "sha256": "40adf339febb64f7d4cecfd4435ef5c3b7fe2cd7d65735d672953ee62eaa6f3a",
+      "bytes": 3749,
+      "regular": true,
+      "symlink": false
+    },
+    "web/pagina_inscripcio_pack.php": {
+      "sha256": "c45faebfe07345c8357e49c7fac39d7e13180c9f7a8d0d42a237547a5dafce43",
+      "bytes": 3742,
+      "regular": true,
+      "symlink": false
+    },
+    "web/pagina_inscripcio_taller.php": {
+      "sha256": "7de952d1a2d6a0d968e6a9ad82e4937938e50596c9de2b8b5e002a92381ecb51",
+      "bytes": 3670,
+      "regular": true,
+      "symlink": false
+    },
+    "web/pagina_inscripcions.php": {
+      "sha256": "14ab96e16f39443d417a0413135baf043f4344fa586b9ca9e64a6a0d3e2ad4e8",
+      "bytes": 4069,
+      "regular": true,
+      "symlink": false
+    },
+    "web/pagina_pagament_automatic.php": {
+      "sha256": "f0944c158bec9acb495e16c115ba98d8a42943926d997e5ba350c2144211747f",
+      "bytes": 2372,
+      "regular": true,
+      "symlink": false
+    },
+    "web/tests/fixtures/uc107_receipt_mysqli_model.php": {
+      "sha256": "75efb29141d19d04424963c6d926e821b24ae1abc6d3f572c5bc33b8400937a1",
+      "bytes": 5947,
+      "regular": true,
+      "symlink": false
+    },
+    "web/tests/group_enrollment_channel_contract_test.cjs": {
+      "sha256": "3d6a8dd8533182be046b58a9249f91964d078fe310086d855663c1b13b05f889",
+      "bytes": 2994,
+      "regular": true,
+      "symlink": false
+    },
+    "web/tests/uc015_pack_enrollment_writer_contract.cjs": {
+      "sha256": "746f15eecd6d46fb9cb250f20ca6f56efbae492dea107dc780b4bcdf5d304b8c",
+      "bytes": 7377,
+      "regular": true,
+      "symlink": false
+    },
+    "web/tests/uc020b_pending_enrollment_writer_fakepdo.php": {
+      "sha256": "66e3a722e85734ea5e715f13dc1ef87c90d377a0890a0d9695ddd46d7b0c1b54",
+      "bytes": 36919,
+      "regular": true,
+      "symlink": false
+    },
+    "web/tests/uc020b_schema_readiness_fakepdo.php": {
+      "sha256": "31f193de29fb96c72f27ea5358625f215ed720373f40a657225d101b41568510",
+      "bytes": 15735,
+      "regular": true,
+      "symlink": false
+    },
+    "web/tests/uc087_completion_reads_no_db.php": {
+      "sha256": "3540eea1a0861471f8ec8c62c2a86f6bd8728f677ee3a01ec29b3cd5c5b61d9f",
+      "bytes": 12472,
+      "regular": true,
+      "symlink": false
+    },
+    "web/tests/uc087_completion_reads_static.cjs": {
+      "sha256": "e21827ad527dc3be3f6e7e805d2fcb9cb9205ca8b03ec72047b3a75e0cf75956",
+      "bytes": 9202,
+      "regular": true,
+      "symlink": false
+    },
+    "web/tests/uc087_confirmation_acknowledgment_browser_pure.cjs": {
+      "sha256": "38a9a0632be5ad16f8cb0c4afd77f663bc54b48ca8eba7d630325b7d930316d7",
+      "bytes": 11223,
+      "regular": true,
+      "symlink": false
+    },
+    "web/tests/uc087_confirmation_enrollment_binding_no_db.php": {
+      "sha256": "8d9aeb5962ee1b8ee57e91ac2614494b11fec17ee097a960d3b5264d9a6f4907",
+      "bytes": 7761,
+      "regular": true,
+      "symlink": false
+    },
+    "web/tests/uc087_confirmation_enrollment_binding_static.cjs": {
+      "sha256": "eff2acb6ef70001a20c32b6b478da7788b76e85ed9d577880cc3b05c620b3b00",
+      "bytes": 7520,
+      "regular": true,
+      "symlink": false
+    },
+    "web/tests/uc087_document_event_lifecycle.cjs": {
+      "sha256": "87f9b923b6d123cabe87c56bf2ea51de0249798e86616f2e989fdb99b47b3da0",
+      "bytes": 9778,
+      "regular": true,
+      "symlink": false
+    },
+    "web/tests/uc087_group_confirmation_browser_pure.cjs": {
+      "sha256": "920a73a45d488415faaa19e9cf5db5e6e0fc23ab48941d8fc38c92cca45b8e4e",
+      "bytes": 6785,
+      "regular": true,
+      "symlink": false
+    },
+    "web/tests/uc087_group_document_browser_pure.cjs": {
+      "sha256": "fe451caefa54288936b58648360a3ec534b51e27262bf6ba0442913231560d87",
+      "bytes": 2084,
+      "regular": true,
+      "symlink": false
+    },
+    "web/tests/uc087_group_staging_browser_pure.cjs": {
+      "sha256": "933da2a0e6721a9a57f8096605847c5c23ab52a4c378ac1edae7f56b1b87939a",
+      "bytes": 14047,
+      "regular": true,
+      "symlink": false
+    },
+    "web/tests/uc087_legacy_replay_static.cjs": {
+      "sha256": "2e10a7eea7a2e5eb14e6c5395bc5ac6f6961a8a3224e18845b46b741f6b496e7",
+      "bytes": 9013,
+      "regular": true,
+      "symlink": false
+    },
+    "web/tests/uc087_pack_composition_read_static.cjs": {
+      "sha256": "e285addf1fe60944e797eaa7bc29af7e0de7b0f630365766867a90a77d488fd7",
+      "bytes": 7558,
+      "regular": true,
+      "symlink": false
+    },
+    "web/tests/uc087_pack_schema_failure_static.cjs": {
+      "sha256": "490ae0577f350c4690693c5207a4455de1abaaf3880fefd553dc2d798760892f",
+      "bytes": 5402,
+      "regular": true,
+      "symlink": false
+    },
+    "web/tests/uc087_pay_academic_lookup_browser_pure.cjs": {
+      "sha256": "d834338ea49f803a72cdf8747d8b512ec1cb2924e3ad2d818362535280b0b536",
+      "bytes": 12301,
+      "regular": true,
+      "symlink": false
+    },
+    "web/tests/uc087_pending_document_compatibility_source_model.py": {
+      "sha256": "791b9e89422aa68ff874e302eabd43accaf6054ac2e4b87f45fe1198af70be9d",
+      "bytes": 9172,
+      "regular": true,
+      "symlink": false
+    },
+    "web/tests/uc087_pending_schema_readiness_source_model.py": {
+      "sha256": "17d968589fe543911b4f4e3c6b20416443e2650cfcf47e5c07665f2318ef6bf5",
+      "bytes": 8313,
+      "regular": true,
+      "symlink": false
+    },
+    "web/tests/uc087_product_replay_completion_static.cjs": {
+      "sha256": "466e4c2cc09e56ed39b118698b8be419dcc15cbae397e30a2af0ee84e1fb541c",
+      "bytes": 7718,
+      "regular": true,
+      "symlink": false
+    },
+    "web/tests/uc087_student_collision_contract_static.cjs": {
+      "sha256": "b28b891908723d53e3adff0e70817424239787a0821087f1e5a729898d6526a4",
+      "bytes": 6959,
+      "regular": true,
+      "symlink": false
+    },
+    "web/tests/uc087_student_document_browser_pure.cjs": {
+      "sha256": "39eeb5097b8f055f3cd7678db86b76924f80aa8f48fa6f65c1d533daa8245ae6",
+      "bytes": 6398,
+      "regular": true,
+      "symlink": false
+    },
+    "web/tests/uc087_student_document_request_parity.cjs": {
+      "sha256": "a439c760b52a25b9a0f89fa7bcbcae374190a68ae5055fd230c2deecc3992015",
+      "bytes": 12672,
+      "regular": true,
+      "symlink": false
+    },
+    "web/tests/uc087_taller_capture_contract_static.cjs": {
+      "sha256": "c23f98d7b16d4413d1af325c122e8c1d48d6cfa3b5003e2c4a5e19e4ebff944f",
+      "bytes": 7214,
+      "regular": true,
+      "symlink": false
+    }
+  },
+  "postrun_identical_to_prerun": true,
+  "changed_during_run": [],
+  "crlf_source_files": [],
+  "unsafe_source_files": [],
+  "postrun_files": {
+    "sif/config/pay-domain-deployment.json": {
+      "sha256": "f231096dc02af6a08a01d4bec2134657c7774e6833e500924435b99d425422b4",
+      "bytes": 110403,
+      "regular": true,
+      "symlink": false
+    },
+    "sif/config/pay-web-dependencies.json": {
+      "sha256": "d2f11fa041cc60aec79ce5a810ca76c2411975ae79082944714a41d7be02754e",
+      "bytes": 3037,
+      "regular": true,
+      "symlink": false
+    },
+    "sif/config/pay-web-routes.php": {
+      "sha256": "6aed0228fa7313c0f55a5f327d4ef678ff9099a5b23016f17103d1e67330814d",
+      "bytes": 4190,
+      "regular": true,
+      "symlink": false
+    },
+    "sif/src/Database/CommercialOperationPartyDocumentCapacityGuard.php": {
+      "sha256": "240d15c70911ad5c9af7674d1d8c83b40f82b2cd42f3f92a9acf2ac587bea1cd",
+      "bytes": 4806,
+      "regular": true,
+      "symlink": false
+    },
+    "sif/src/Exception/SifException.php": {
+      "sha256": "463f4805a48f6540c8311b25f9fff23306a6859b367be4be6c601495863f656d",
+      "bytes": 776,
+      "regular": true,
+      "symlink": false
+    },
+    "sif/src/Http/PayWebRouter.php": {
+      "sha256": "d20c7a0e05a56e0db015380fc093914af4c1f04399cc229201bdb4d24498b60e",
+      "bytes": 2244,
+      "regular": true,
+      "symlink": false
+    },
+    "sif/src/Repository/CommercialOperationPartyRepository.php": {
+      "sha256": "24f44e9870b7a9e0cfcc9a4c6c2ad80960456d03b034844ded26d36f20132a05",
+      "bytes": 4173,
+      "regular": true,
+      "symlink": false
+    },
+    "sif/src/Repository/CommercialOperationRepository.php": {
+      "sha256": "32e7a38ab1ceb30fa912bbfd94f70ce36495538443dad5c3402382fd49885866",
+      "bytes": 14069,
+      "regular": true,
+      "symlink": false
+    },
+    "sif/src/Service/SensitiveDiscountCheckoutProvenanceReader.php": {
+      "sha256": "0ee3e374fc33ffab59ae54affa99be0d3f43485d6cde350954501c1a11997dd9",
+      "bytes": 10583,
+      "regular": true,
+      "symlink": false
+    },
+    "sif/src/Service/SensitiveDiscountPendingCommercialStager.php": {
+      "sha256": "5b6bd63cdaac92e546c83a26f15e5b5e84b366591a57c15cd38d208b27805aa8",
+      "bytes": 18370,
+      "regular": true,
+      "symlink": false
+    },
+    "sif/src/Service/SensitiveDiscountPendingReceiptIntegrity.php": {
+      "sha256": "39e1e37a75959368fbea1efdbe16a9a83696fe1d9c232df0725c87aeabffd590",
+      "bytes": 7441,
+      "regular": true,
+      "symlink": false
+    },
+    "sif/tests/Support/Uc020bProjectionFlowPdo.php": {
+      "sha256": "da2631290b4782ff7c80184e0c4c0c7e597787ff79a7f32aaa56a3377b719917",
+      "bytes": 14609,
+      "regular": true,
+      "symlink": false
+    },
+    "sif/tests/run-uc020b-pending-receipt-integrity-pure.php": {
+      "sha256": "d979288d357768f8ce68c568c17c2c0c31f6a62714a0620f5b20bd86199d3f8c",
+      "bytes": 11359,
+      "regular": true,
+      "symlink": false
+    },
+    "sif/tests/run-uc020b-web-commercial-stager-fakepdo.php": {
+      "sha256": "c994113523abe079eff8cf82915e5a8aa7fc1f1437cdfc6b907c637ddb8001b0",
+      "bytes": 20989,
+      "regular": true,
+      "symlink": false
+    },
+    "sif/tests/run-uc087-webpay-manifest-contract-no-db.cjs": {
+      "sha256": "a5cef991e836da667fba614b890d71cf99b69f4ec5815daaceae1fb802c475a6",
+      "bytes": 9923,
+      "regular": true,
+      "symlink": false
+    },
+    "sif/tests/run-uc112-course-staging-replay-fakepdo.php": {
+      "sha256": "5faa9c9d1a51cf5dacea20d93c5fe436dd38f03e8a40812cb471b959e02a659c",
+      "bytes": 29267,
+      "regular": true,
+      "symlink": false
+    },
+    "sif/tests/uc087_pending_receipt_typed_source_model.py": {
+      "sha256": "80d1be423587778203a6fc50c96f85061efe17e351ac982369f94e44c0fefe12",
+      "bytes": 11675,
+      "regular": true,
+      "symlink": false
+    },
+    "web/.htaccess": {
+      "sha256": "3859e97e345f0be83f1bdb9613f7533aa07999d85ea6faa5eb603b3d0fe05ea3",
+      "bytes": 14780,
+      "regular": true,
+      "symlink": false
+    },
+    "web/ConnexioBBDD_PreparedStatment.php": {
+      "sha256": "a9506d973068a3540be69b5cdc65cbedbe6268ab12028eb8e275bf5040bdf2e0",
+      "bytes": 8802,
+      "regular": true,
+      "symlink": false
+    },
+    "web/DescompteGrup.php": {
+      "sha256": "84701b1985d75c745f61b5a6c47a64e7b9e7d241b8a63abc0264ee4595939b77",
+      "bytes": 132930,
+      "regular": true,
+      "symlink": false
+    },
+    "web/InscripcioCurs.php": {
+      "sha256": "12fadf7861e1991a56f2edad6dae108ea160f68f193c197aac69a851341d5f18",
+      "bytes": 45860,
+      "regular": true,
+      "symlink": false
+    },
+    "web/InscripcioCursAfiliat.php": {
+      "sha256": "9d4ec33b1308cc90ef38cdc191a52c469bf85d5316a7ccc2185769abb180793a",
+      "bytes": 40994,
+      "regular": true,
+      "symlink": false
+    },
+    "web/InscripcioPack.php": {
+      "sha256": "7a20833589b44c45e831dd5041fe4ae7396af3a4f3b72a775ded4d12fe338e4f",
+      "bytes": 24902,
+      "regular": true,
+      "symlink": false
+    },
+    "web/InscripcioTaller.php": {
+      "sha256": "9cbf01379b3ead6220aefcffb827cc67eeeb46ac9f1f4c8e4836c17c2dbc1c43",
+      "bytes": 25564,
+      "regular": true,
+      "symlink": false
+    },
+    "web/PagamentCursAutomatic.php": {
+      "sha256": "b28740ef374f3dd520a3f9597bd26d002e56329f5fe61235d8767f176567e90f",
+      "bytes": 31133,
+      "regular": true,
+      "symlink": false
+    },
+    "web/PagamentTallerAutomatic.php": {
+      "sha256": "a68a7277337f6f820118a7cdc9f1df1f924c68d087df20798579d92d54945a99",
+      "bytes": 28725,
+      "regular": true,
+      "symlink": false
+    },
+    "web/ajax/afegirAlumne_desompteGrup.php": {
+      "sha256": "8e6566d8fea07326178afe7c91946845ef6e4b0f81f88ef3bde1f3c43628ad0e",
+      "bytes": 2551,
+      "regular": true,
+      "symlink": false
+    },
+    "web/ajax/buscarSiHaRealitzatElCurs.php": {
+      "sha256": "6a661b39aabae4e221d70301758e68e1e57221ba446c25c5c587ca853e0c15e3",
+      "bytes": 1511,
+      "regular": true,
+      "symlink": false
+    },
+    "web/ajax/enviaDades_DescompteGrup.php": {
+      "sha256": "b83c3900b12501d06329b06a6f954a5af262c75feeafac55de953471275cc95e",
+      "bytes": 4026,
+      "regular": true,
+      "symlink": false
+    },
+    "web/ajax/enviarInscripcio.php": {
+      "sha256": "a7146fbf38cc3e82d3269fa9f29ed28cbaafb307fbbe61064f39407da851329c",
+      "bytes": 57452,
+      "regular": true,
+      "symlink": false
+    },
+    "web/ajax/enviarInscripcioAfiliat.php": {
+      "sha256": "738121cea81e53d729a4f73ae43bcbb9f785dcc001c37e7fdafddd4108449915",
+      "bytes": 33769,
+      "regular": true,
+      "symlink": false
+    },
+    "web/ajax/enviarInscripcioPack.php": {
+      "sha256": "5d179d8cd08ea4b2b12f3192e8ede637d2ff252aef5bfad0530184a3fbad07ac",
+      "bytes": 43531,
+      "regular": true,
+      "symlink": false
+    },
+    "web/ajax/enviarInscripcioTaller.php": {
+      "sha256": "d845cfeb00aaa48edca56b58632694c3f30660a4ee67cf87991e6d43c5af8481",
+      "bytes": 27880,
+      "regular": true,
+      "symlink": false
+    },
+    "web/ajax/mosrar_cursos_descompte_grup.php": {
+      "sha256": "8edcec2741bdb6e7327ed374b157bacecf893e5ff5e77857d52ca53fcacca2fe",
+      "bytes": 694,
+      "regular": true,
+      "symlink": false
+    },
+    "web/ajax/mostra_dades_curs_i_grup.php": {
+      "sha256": "f4fb7bfe51ca9f653de5a1652e1b1bcf11520905e14a24fbb1655c4acd79fc99",
+      "bytes": 1581,
+      "regular": true,
+      "symlink": false
+    },
+    "web/ajax/mostrar_confirmacio_inscripcio_automatic.php": {
+      "sha256": "432828ca6318475d1d77db155875a254aed6cb956bd774114d2ab10774ee27e5",
+      "bytes": 2587,
+      "regular": true,
+      "symlink": false
+    },
+    "web/ajax/mostrar_confirmacio_inscripcio_grup.php": {
+      "sha256": "ff91ebadc308d06213278edf2fc5d46866628862a3ad3d00d7aea7af75661950",
+      "bytes": 1669,
+      "regular": true,
+      "symlink": false
+    },
+    "web/ajax/mostrar_confirmacio_taller_automatic.php": {
+      "sha256": "18a84f597daa4404c2109e139422e06bda8f2877d515896e36987bd99eb90a96",
+      "bytes": 2802,
+      "regular": true,
+      "symlink": false
+    },
+    "web/ajax/mostrar_formulari_dades_contacte.php": {
+      "sha256": "3e12ca9ce869818d6954d51ef991abdc8b46c4382b60f755d416052904a16782",
+      "bytes": 1205,
+      "regular": true,
+      "symlink": false
+    },
+    "web/ajax/mostrar_formulari_inscripcions_grup.php": {
+      "sha256": "dea071685bc2bf3b46fc8324038b679ef903ebd7c8c7c21c9de79ef11ff89bef",
+      "bytes": 1536,
+      "regular": true,
+      "symlink": false
+    },
+    "web/ajax/mostrar_pagina_descompte_grup.php": {
+      "sha256": "087408a1fa075ccb97347fa9096d00a5cf380fabd742c2a62f888801c96aecd3",
+      "bytes": 778,
+      "regular": true,
+      "symlink": false
+    },
+    "web/ajax/mostrar_resum_dades_descompte_grup.php": {
+      "sha256": "2f172a425c90dee3a1a36991ada8a04a7f126650ac8c52904454bbc846ae6797",
+      "bytes": 991,
+      "regular": true,
+      "symlink": false
+    },
+    "web/css1619773569/descompte-grup.min.css": {
+      "sha256": "f56efa4d4f37da3c6ed05b656770447583abfe16228b42a978b4d4a6bb6fe9fd",
+      "bytes": 8649,
+      "regular": true,
+      "symlink": false
+    },
+    "web/inc/CourseRegistrationPriceGuard.php": {
+      "sha256": "8999ef0e6a89f083d85676d57c18a5ac804f77c3f9538b927e850f71885f15ea",
+      "bytes": 19986,
+      "regular": true,
+      "symlink": false
+    },
+    "web/inc/FiscalRecipientIdentification.php": {
+      "sha256": "b6be3438276c62429331e1249760e38c80de5372f25bc7b253cdcf3542e44daa",
+      "bytes": 3166,
+      "regular": true,
+      "symlink": false
+    },
+    "web/inc/GroupEnrollmentConfirmation.php": {
+      "sha256": "10dcbdb906e10c81dfb8fa9c6aa49ea6a6ceea8458ddfff20db30334134ea2fd",
+      "bytes": 5381,
+      "regular": true,
+      "symlink": false
+    },
+    "web/inc/PackEnrollmentMoneyAllocator.php": {
+      "sha256": "0311057c56b1183c3ff1511029218cfe1b9ea601e9e118c472b7e1baee833273",
+      "bytes": 3796,
+      "regular": true,
+      "symlink": false
+    },
+    "web/inc/PackEnrollmentPostCommitMailer.php": {
+      "sha256": "7cfa03fdf9b753ff26a4962da2fbf9c075c38adeeabd5b66c97021a0e8fd6ebe",
+      "bytes": 2391,
+      "regular": true,
+      "symlink": false
+    },
+    "web/inc/PackEnrollmentRequestFingerprint.php": {
+      "sha256": "b1404c63ac1fb63d3cc7d7f5416e01ae5b8449671fcd7ea1613a8561d905594f",
+      "bytes": 1673,
+      "regular": true,
+      "symlink": false
+    },
+    "web/inc/UC020bPendingEnrollmentWriter.php": {
+      "sha256": "a83f374be97200a7bc8882d0c597588835f10a87f59c37028c951e76287f9fea",
+      "bytes": 25070,
+      "regular": true,
+      "symlink": false
+    },
+    "web/inc/UC020bPendingSchemaReadiness.php": {
+      "sha256": "be3d15e2634748cb440ded4a6cba7b612918eede8f864a452f48429e6e86a6cf",
+      "bytes": 9982,
+      "regular": true,
+      "symlink": false
+    },
+    "web/inc/UC020bPendingSelectionGuard.php": {
+      "sha256": "a7fdcbcf505d595515478e6f6d16b418c55a8aa4edc45e23fc4313cfda9c13ff",
+      "bytes": 1945,
+      "regular": true,
+      "symlink": false
+    },
+    "web/inc/UC020bSensitiveDiscountAdmission.php": {
+      "sha256": "04c7e4cc359c977afd54a5e07b455d4083978f4d3cb9f10e133a1fbc4f31baf7",
+      "bytes": 719,
+      "regular": true,
+      "symlink": false
+    },
+    "web/inc/Uc087EnrollmentDocumentInput.php": {
+      "sha256": "a6c5c1c513f98b182d72da5d76ff456cf752afc00f85bdbf95ed07c434d1141b",
+      "bytes": 1811,
+      "regular": true,
+      "symlink": false
+    },
+    "web/inc/Uc087EnrollmentSchemaGuard.php": {
+      "sha256": "23ef611fdea2c681286f8bb9521c7ff59124ceb46d47e55e4681241d270d6b15",
+      "bytes": 3923,
+      "regular": true,
+      "symlink": false
+    },
+    "web/inc/Uc087GroupStudentDocument.php": {
+      "sha256": "139b2f1e72455a6c6028d228cf49ebab12dc8d05265f75700705a059c82ddc47",
+      "bytes": 1855,
+      "regular": true,
+      "symlink": false
+    },
+    "web/inc/Uc087LegacyStudentAccount.php": {
+      "sha256": "ba4bb63aa2a63d462fd59683077d698791aee140802d58a7678499d0afb1aa12",
+      "bytes": 4273,
+      "regular": true,
+      "symlink": false
+    },
+    "web/inc/Uc087StudentDocument.php": {
+      "sha256": "492021fba94fe8673a23a2ca15ebcec953ab75eabd79b441c5e10abcf6fea1e3",
+      "bytes": 4715,
+      "regular": true,
+      "symlink": false
+    },
+    "web/inc/Uc107EnrollmentBatchScope.php": {
+      "sha256": "ba69b3ad4e43eae2ca06f43a16270745e0ce3b29e7f620fc09b678c6692a1683",
+      "bytes": 6256,
+      "regular": true,
+      "symlink": false
+    },
+    "web/inc/Uc107EnrollmentMutex.php": {
+      "sha256": "6a0d45d472af99b014ee3917f5e3ee8ad0cfbb9794e0f5621d414ec6a172ce09",
+      "bytes": 8873,
+      "regular": true,
+      "symlink": false
+    },
+    "web/inc/Uc107EnrollmentReceipt.php": {
+      "sha256": "4a883b2a83a79ce58a4631ae2bf3349bb51741e15085c3c355f0bc018007cd5d",
+      "bytes": 21560,
+      "regular": true,
+      "symlink": false
+    },
+    "web/inc/Uc107MysqliEnrollmentMutexStore.php": {
+      "sha256": "bd04b969def89d693a2a9f90c35ea5f3fbb144248155aa871879a5d7c514edbc",
+      "bytes": 10170,
+      "regular": true,
+      "symlink": false
+    },
+    "web/inc/uc087/AeatRecipientCountryCatalog.php": {
+      "sha256": "5fafb57a17ceaa785bf206d4ab46cdb4f761121fe5513fa11d0910ecefb3ad9e",
+      "bytes": 6110,
+      "regular": true,
+      "symlink": false
+    },
+    "web/inc/uc087/FiscalRecipientIdentificationBoundary.php": {
+      "sha256": "a283babd6dfc32be130b297d89fe28e35ad998215e0724b748da6bfba810a674",
+      "bytes": 5549,
+      "regular": true,
+      "symlink": false
+    },
+    "web/inc/uc087/SifException.php": {
+      "sha256": "463f4805a48f6540c8311b25f9fff23306a6859b367be4be6c601495863f656d",
+      "bytes": 776,
+      "regular": true,
+      "symlink": false
+    },
+    "web/js1619773569/mostrarConfirmacioInscripcioAutomatic.min.js": {
+      "sha256": "8169e7aad31aac27b2d7d72118e13ff833ce8e8d7c4a2051ec7a67cdee9cce1e",
+      "bytes": 16135,
+      "regular": true,
+      "symlink": false
+    },
+    "web/js1619773569/mostrarConfirmacioInscripcioGrup.js": {
+      "sha256": "0e040344f5eeecfa2f965a6d6bbeae5d3bda4ec64c92a58dedf0990ece9d852a",
+      "bytes": 1977,
+      "regular": true,
+      "symlink": false
+    },
+    "web/js1619773569/mostrarDescompteGrup.min.js": {
+      "sha256": "e56261b3321e10346ed5fbbed3beccfb8a130869163c617290b6ace95fdb3b75",
+      "bytes": 77251,
+      "regular": true,
+      "symlink": false
+    },
+    "web/js1619773569/mostrarInscripcioPack.min.js": {
+      "sha256": "db38d5a4bb3d76007f1b1b502478700963757478fa79b16241d39afccd08a828",
+      "bytes": 51422,
+      "regular": true,
+      "symlink": false
+    },
+    "web/js1619773569/mostrarInscripcioTaller.min.js": {
+      "sha256": "314004bd30e0c4dc7d654ca64d2f54c43b81dc00ac08c389f372d3382b128ac0",
+      "bytes": 46178,
+      "regular": true,
+      "symlink": false
+    },
+    "web/js1619773569/mostrarInscripcions.min.js": {
+      "sha256": "cfea98267cec78d0c701c22676599f3a494743c1a808a693c010c641cc762a1a",
+      "bytes": 100291,
+      "regular": true,
+      "symlink": false
+    },
+    "web/js1619773569/mostrarInscripcionsAfiliats.min.js": {
+      "sha256": "ff147c4158513a73cf550d9b19e65aa68d48c43be2c26cd23d15edd122303e56",
+      "bytes": 49717,
+      "regular": true,
+      "symlink": false
+    },
+    "web/js1619773569/mostrarPagamentAutomatic.min.js": {
+      "sha256": "e2979cc807422ceb88cb49dd95138a401a63344feb67d5b18332e4a55831cc39",
+      "bytes": 15153,
+      "regular": true,
+      "symlink": false
+    },
+    "web/pagina_confirmacio_inscripcio_automatic.php": {
+      "sha256": "f0df3aea98bc37d07be3913e602ce14ddde5220dd14bf7bd3f6344947a57339a",
+      "bytes": 2412,
+      "regular": true,
+      "symlink": false
+    },
+    "web/pagina_confirmacio_inscripcio_grup.php": {
+      "sha256": "98bc0798fa614e73e477a746a5a27eb12b8189dfd3c66579ad4e126ce10dc4e2",
+      "bytes": 4061,
+      "regular": true,
+      "symlink": false
+    },
+    "web/pagina_confirmar_facturacio_automatic.php": {
+      "sha256": "2206007487b76b41943be29978a7ad3f3ad92e99fe84ac6911faf4fe418efc36",
+      "bytes": 15007,
+      "regular": true,
+      "symlink": false
+    },
+    "web/pagina_descompte_grup.php": {
+      "sha256": "ed0c0d78794d1dd8ec9cd7f5b8b3f3d36c5ac028e44f875e822f40a961131d8a",
+      "bytes": 4294,
+      "regular": true,
+      "symlink": false
+    },
+    "web/pagina_inscripcio_afiliats.php": {
+      "sha256": "40adf339febb64f7d4cecfd4435ef5c3b7fe2cd7d65735d672953ee62eaa6f3a",
+      "bytes": 3749,
+      "regular": true,
+      "symlink": false
+    },
+    "web/pagina_inscripcio_pack.php": {
+      "sha256": "c45faebfe07345c8357e49c7fac39d7e13180c9f7a8d0d42a237547a5dafce43",
+      "bytes": 3742,
+      "regular": true,
+      "symlink": false
+    },
+    "web/pagina_inscripcio_taller.php": {
+      "sha256": "7de952d1a2d6a0d968e6a9ad82e4937938e50596c9de2b8b5e002a92381ecb51",
+      "bytes": 3670,
+      "regular": true,
+      "symlink": false
+    },
+    "web/pagina_inscripcions.php": {
+      "sha256": "14ab96e16f39443d417a0413135baf043f4344fa586b9ca9e64a6a0d3e2ad4e8",
+      "bytes": 4069,
+      "regular": true,
+      "symlink": false
+    },
+    "web/pagina_pagament_automatic.php": {
+      "sha256": "f0944c158bec9acb495e16c115ba98d8a42943926d997e5ba350c2144211747f",
+      "bytes": 2372,
+      "regular": true,
+      "symlink": false
+    },
+    "web/tests/fixtures/uc107_receipt_mysqli_model.php": {
+      "sha256": "75efb29141d19d04424963c6d926e821b24ae1abc6d3f572c5bc33b8400937a1",
+      "bytes": 5947,
+      "regular": true,
+      "symlink": false
+    },
+    "web/tests/group_enrollment_channel_contract_test.cjs": {
+      "sha256": "3d6a8dd8533182be046b58a9249f91964d078fe310086d855663c1b13b05f889",
+      "bytes": 2994,
+      "regular": true,
+      "symlink": false
+    },
+    "web/tests/uc015_pack_enrollment_writer_contract.cjs": {
+      "sha256": "746f15eecd6d46fb9cb250f20ca6f56efbae492dea107dc780b4bcdf5d304b8c",
+      "bytes": 7377,
+      "regular": true,
+      "symlink": false
+    },
+    "web/tests/uc020b_pending_enrollment_writer_fakepdo.php": {
+      "sha256": "66e3a722e85734ea5e715f13dc1ef87c90d377a0890a0d9695ddd46d7b0c1b54",
+      "bytes": 36919,
+      "regular": true,
+      "symlink": false
+    },
+    "web/tests/uc020b_schema_readiness_fakepdo.php": {
+      "sha256": "31f193de29fb96c72f27ea5358625f215ed720373f40a657225d101b41568510",
+      "bytes": 15735,
+      "regular": true,
+      "symlink": false
+    },
+    "web/tests/uc087_completion_reads_no_db.php": {
+      "sha256": "3540eea1a0861471f8ec8c62c2a86f6bd8728f677ee3a01ec29b3cd5c5b61d9f",
+      "bytes": 12472,
+      "regular": true,
+      "symlink": false
+    },
+    "web/tests/uc087_completion_reads_static.cjs": {
+      "sha256": "e21827ad527dc3be3f6e7e805d2fcb9cb9205ca8b03ec72047b3a75e0cf75956",
+      "bytes": 9202,
+      "regular": true,
+      "symlink": false
+    },
+    "web/tests/uc087_confirmation_acknowledgment_browser_pure.cjs": {
+      "sha256": "38a9a0632be5ad16f8cb0c4afd77f663bc54b48ca8eba7d630325b7d930316d7",
+      "bytes": 11223,
+      "regular": true,
+      "symlink": false
+    },
+    "web/tests/uc087_confirmation_enrollment_binding_no_db.php": {
+      "sha256": "8d9aeb5962ee1b8ee57e91ac2614494b11fec17ee097a960d3b5264d9a6f4907",
+      "bytes": 7761,
+      "regular": true,
+      "symlink": false
+    },
+    "web/tests/uc087_confirmation_enrollment_binding_static.cjs": {
+      "sha256": "eff2acb6ef70001a20c32b6b478da7788b76e85ed9d577880cc3b05c620b3b00",
+      "bytes": 7520,
+      "regular": true,
+      "symlink": false
+    },
+    "web/tests/uc087_document_event_lifecycle.cjs": {
+      "sha256": "87f9b923b6d123cabe87c56bf2ea51de0249798e86616f2e989fdb99b47b3da0",
+      "bytes": 9778,
+      "regular": true,
+      "symlink": false
+    },
+    "web/tests/uc087_group_confirmation_browser_pure.cjs": {
+      "sha256": "920a73a45d488415faaa19e9cf5db5e6e0fc23ab48941d8fc38c92cca45b8e4e",
+      "bytes": 6785,
+      "regular": true,
+      "symlink": false
+    },
+    "web/tests/uc087_group_document_browser_pure.cjs": {
+      "sha256": "fe451caefa54288936b58648360a3ec534b51e27262bf6ba0442913231560d87",
+      "bytes": 2084,
+      "regular": true,
+      "symlink": false
+    },
+    "web/tests/uc087_group_staging_browser_pure.cjs": {
+      "sha256": "933da2a0e6721a9a57f8096605847c5c23ab52a4c378ac1edae7f56b1b87939a",
+      "bytes": 14047,
+      "regular": true,
+      "symlink": false
+    },
+    "web/tests/uc087_legacy_replay_static.cjs": {
+      "sha256": "2e10a7eea7a2e5eb14e6c5395bc5ac6f6961a8a3224e18845b46b741f6b496e7",
+      "bytes": 9013,
+      "regular": true,
+      "symlink": false
+    },
+    "web/tests/uc087_pack_composition_read_static.cjs": {
+      "sha256": "e285addf1fe60944e797eaa7bc29af7e0de7b0f630365766867a90a77d488fd7",
+      "bytes": 7558,
+      "regular": true,
+      "symlink": false
+    },
+    "web/tests/uc087_pack_schema_failure_static.cjs": {
+      "sha256": "490ae0577f350c4690693c5207a4455de1abaaf3880fefd553dc2d798760892f",
+      "bytes": 5402,
+      "regular": true,
+      "symlink": false
+    },
+    "web/tests/uc087_pay_academic_lookup_browser_pure.cjs": {
+      "sha256": "d834338ea49f803a72cdf8747d8b512ec1cb2924e3ad2d818362535280b0b536",
+      "bytes": 12301,
+      "regular": true,
+      "symlink": false
+    },
+    "web/tests/uc087_pending_document_compatibility_source_model.py": {
+      "sha256": "791b9e89422aa68ff874e302eabd43accaf6054ac2e4b87f45fe1198af70be9d",
+      "bytes": 9172,
+      "regular": true,
+      "symlink": false
+    },
+    "web/tests/uc087_pending_schema_readiness_source_model.py": {
+      "sha256": "17d968589fe543911b4f4e3c6b20416443e2650cfcf47e5c07665f2318ef6bf5",
+      "bytes": 8313,
+      "regular": true,
+      "symlink": false
+    },
+    "web/tests/uc087_product_replay_completion_static.cjs": {
+      "sha256": "466e4c2cc09e56ed39b118698b8be419dcc15cbae397e30a2af0ee84e1fb541c",
+      "bytes": 7718,
+      "regular": true,
+      "symlink": false
+    },
+    "web/tests/uc087_student_collision_contract_static.cjs": {
+      "sha256": "b28b891908723d53e3adff0e70817424239787a0821087f1e5a729898d6526a4",
+      "bytes": 6959,
+      "regular": true,
+      "symlink": false
+    },
+    "web/tests/uc087_student_document_browser_pure.cjs": {
+      "sha256": "39eeb5097b8f055f3cd7678db86b76924f80aa8f48fa6f65c1d533daa8245ae6",
+      "bytes": 6398,
+      "regular": true,
+      "symlink": false
+    },
+    "web/tests/uc087_student_document_request_parity.cjs": {
+      "sha256": "a439c760b52a25b9a0f89fa7bcbcae374190a68ae5055fd230c2deecc3992015",
+      "bytes": 12672,
+      "regular": true,
+      "symlink": false
+    },
+    "web/tests/uc087_taller_capture_contract_static.cjs": {
+      "sha256": "c23f98d7b16d4413d1af325c122e8c1d48d6cfa3b5003e2c4a5e19e4ebff944f",
+      "bytes": 7214,
+      "regular": true,
+      "symlink": false
+    }
+  },
+  "head_after": "9e094624ddeda676a4c8866a4cef13c3e86a64b4",
+  "sif_peer_hashes_match_final_sources": true,
+  "final_code_head": "9e094624ddeda676a4c8866a4cef13c3e86a64b4"
+}

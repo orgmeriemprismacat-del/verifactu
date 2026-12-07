@@ -1,6 +1,6 @@
 <?php
-require_once __DIR__ . '/../Uc108Validation.php';
-require_once __DIR__ . '/../Uc108SubmissionBoundary.php';
+require_once __DIR__ . '/../app/Uc108Validation.php';
+require_once __DIR__ . '/../app/Uc108SubmissionBoundary.php';
 
 $base = [
     'nom' => '  Ada  ', 'cog' => 'Lovelace',

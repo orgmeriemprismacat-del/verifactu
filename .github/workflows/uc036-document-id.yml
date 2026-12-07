@@ -1,0 +1,130 @@
+name: UC-036 document ID and PAY manifest
+
+on:
+  pull_request:
+    paths:
+      - ".github/workflows/uc036-document-id.yml"
+      - "sif/public/api/documents/download.php"
+      - "sif/src/Service/DocumentDownloadId.php"
+      - "sif/src/Exception/SifException.php"
+      - "sif/src/autoload.php"
+      - "sif/config/pay-domain-deployment.json"
+      - "sif/tests/run-uc036-document-id-pure.php"
+      - "sif/tests/run-uc036-signed-download-boundary-no-db.php"
+      - "sif/tests/run-uc036-download-body-http-no-db.php"
+      - "sif/src/Service/InternalApiAuthenticator.php"
+      - "sif/src/Repository/InternalApiRequestRepository.php"
+      - "sif/src/Service/InternalInvoiceScopeResolver.php"
+      - "sif/src/Service/ResolvedDocumentAuthorizationPolicy.php"
+      - "sif/src/Service/PrivateDocumentStore.php"
+      - "sif/src/Service/InvoiceDocumentAccessService.php"
+      - "sif/src/Repository/DocumentAccessRepository.php"
+      - "sif/src/Repository/FiscalDocumentAccessRepository.php"
+      - "sif/src/Repository/InvoiceReadRepository.php"
+      - "sif/src/Domain/UuidGenerator.php"
+      - "sif/tests/run-uc036-document-access-sqlite.php"
+      - "sif/tests/uc036-manifest-coverage.test.cjs"
+      - "sif/tests/run-uc036-documents-mysql.php"
+      - "sif/tests/run-uc036-signed-download-mysql-http.php"
+      - "sif/tests/run-pdf-worker-e2e.php"
+      - "sif/scripts/verify-custodied-pdf-qr.php"
+      - "sif/src/Service/*Document*.php"
+      - "sif/src/Service/*Pdf*.php"
+      - "sif/src/Repository/Document*.php"
+      - "sif/database/**"
+      - "sif/tests/Integration/*Document*Test.php"
+      - "sif/tests/Support/**"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  uc036-php-boundary:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout exact PR commit
+        uses: actions/checkout@v4
+      - name: PHP 8.4 CLI
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.4"
+          extensions: pdo_sqlite
+          coverage: none
+      - name: Lint PHP document boundary
+        run: |
+          php -l sif/src/Exception/SifException.php
+          php -l sif/src/Service/DocumentDownloadId.php
+          php -l sif/public/api/documents/download.php
+          php -l sif/tests/run-uc036-document-id-pure.php
+          php -l sif/tests/run-uc036-signed-download-boundary-no-db.php
+          php -l sif/tests/run-uc036-download-body-http-no-db.php
+          php -l sif/src/Service/PrivateDocumentStore.php
+          php -l sif/tests/run-uc036-document-access-sqlite.php
+      - name: Strict signed-download ID regression (no DB)
+        run: php sif/tests/run-uc036-document-id-pure.php
+      - name: HMAC replay ID and FULL scope without MySQL
+        run: php sif/tests/run-uc036-signed-download-boundary-no-db.php
+      - name: Bounded real local HTTP without SQL
+        run: php sif/tests/run-uc036-download-body-http-no-db.php
+      - name: Real custody ACL and mandatory audit with synthetic SQLite
+        run: php sif/tests/run-uc036-document-access-sqlite.php
+
+  uc036-pay-package:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout exact PR commit
+        uses: actions/checkout@v4
+      - name: Verify PAY deployment manifest contains required runtime
+        run: node sif/tests/uc036-manifest-coverage.test.cjs
+
+  uc036-mysql-http-pdf:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_ROOT_PASSWORD: uc036-synthetic-ci
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping --silent"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=30
+    env:
+      SIF_ENV: test
+      SIF_DB_DSN: "mysql:host=127.0.0.1;port=3306;dbname=sif_test_uc036_ci;charset=utf8mb4"
+      SIF_DB_USER: root
+      SIF_DB_PASSWORD: uc036-synthetic-ci
+      SIF_ISSUER_NIF: G00000000
+      SIF_ISSUER_NAME: PROVA SINTETICA
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.4"
+          extensions: pdo_mysql, mbstring, dom, gd
+          coverage: none
+      - name: Install independent PDF and QR readers
+        run: sudo apt-get update -qq && sudo apt-get install -y poppler-utils zbar-tools
+      - name: Create isolated synthetic databases
+        env:
+          MYSQL_PWD: uc036-synthetic-ci
+        run: |
+          mysql -h 127.0.0.1 -uroot -e 'CREATE DATABASE sif_test_uc036_ci CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci; CREATE DATABASE sif_test_pdf_qr_20261027 CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;'
+      - name: Worker custody and access integration
+        run: php sif/tests/run-uc036-documents-mysql.php
+      - name: Real signed HTTP download with MySQL claims and mandatory audit
+        run: php sif/tests/run-uc036-signed-download-mysql-http.php
+      - name: Generate immutable PDFs with both engines
+        env:
+          SIF_DB_DSN: "mysql:host=127.0.0.1;port=3306;dbname=sif_test_pdf_qr_20261027;charset=utf8mb4"
+        run: |
+          mkdir -p work/uc036
+          php sif/tests/run-pdf-worker-e2e.php "$PWD/work/uc036/pdf"
+      - name: Decode QR from exact final PDFs independently
+        run: php sif/scripts/verify-custodied-pdf-qr.php work/uc036/pdf/manifest.json

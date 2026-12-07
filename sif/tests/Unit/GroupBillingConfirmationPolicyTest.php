@@ -38,6 +38,35 @@ final class GroupBillingConfirmationPolicyTest
             GroupBillingConfirmationPolicy::normalize($reverse, $this->snapshot(), 940, '80.00'), 409);
     }
 
+    public function testRejectsUnsupportedMultiRecipientBillingInsteadOfDroppingIt(): void
+    {
+        foreach (['recipients', 'group_recipients', 'fiscal_recipients',
+            'billing_by_inscription', 'recipient_by_inscription',
+            'confirmed_group_recipients'] as $field) {
+            $raw = $this->payload();
+            $raw[$field] = [
+                ['id_insc' => 701, 'recipient_key' => 'NIF:12345678Z'],
+                ['id_insc' => 702, 'recipient_key' => 'NIF:B12345678'],
+            ];
+            Assert::throws(SifException::class, fn () =>
+                GroupBillingConfirmationPolicy::normalize(
+                    $raw, $this->snapshot(), 940, '80.00'
+                ), 409);
+        }
+    }
+
+    public function testRejectsNestedMultiRecipientScope(): void
+    {
+        $raw = $this->payload();
+        $raw['group_scope']['recipients'] = [
+            ['id_insc' => 701, 'recipient_key' => 'NIF:12345678Z'],
+        ];
+        Assert::throws(SifException::class, fn () =>
+            GroupBillingConfirmationPolicy::normalize(
+                $raw, $this->snapshot(), 940, '80.00'
+            ), 409);
+    }
+
     public function testAmountAndIdpagMustMatchTrustedValues(): void
     {
         Assert::throws(SifException::class, fn () =>
@@ -49,7 +78,7 @@ final class GroupBillingConfirmationPolicyTest
     public function testRejectsDuplicateEnrollmentAndNonCanonicalId(): void
     {
         $duplicate = $this->snapshot();
-        $duplicate['items'][1]['inscription']['ID'] = 701;
+        $duplicate['items'][1]['inscription']['ID'] = 702;
         Assert::throws(SifException::class, fn () =>
             GroupBillingConfirmationPolicy::idsFromSnapshot($duplicate), 409);
         $malformed = $this->snapshot();
@@ -67,7 +96,7 @@ final class GroupBillingConfirmationPolicyTest
             'confirmed_group_scope' => $original['group_scope'],
         ];
         $changed = $original;
-        $changed['billing']['nif'] = 'B12345678';
+        $changed['billing']['nif'] = 'B98765432';
         Assert::throws(SifException::class, fn () =>
             GroupBillingConfirmationPolicy::assertSameFrozen($stored, $changed), 409);
         $changed = $original;

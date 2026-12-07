@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 'use strict';
+const {sourcePath} = require('./support/source-tree.cjs');
 // Pure PHP subprocess route checks. Every valid request uses gate OFF;
 // all credential-like query parameters must fail *before* opening a DB.
 const assert = require('node:assert/strict');
@@ -27,11 +28,11 @@ const entries = [
 ];
 let cases = 0;
 for (const [file, uri, flag, gated] of entries) {
-  const entry = path.join(root, file);
+  const entry = sourcePath(path.join(root, file));
   const source = fs.readFileSync(entry,'utf8');
   const target = source.match(/require_once __DIR__ \. '\/inc\/(Public[A-Za-z]+\.php)'/);
   assert.ok(target, 'Missing staged entrypoint include: ' + file);
-  const handler = fs.readFileSync(path.join(root,'inc',target[1]),'utf8');
+  const handler = fs.readFileSync(sourcePath(path.join(root,'inc',target[1])),'utf8');
   assert.match(handler,/PublicReadOnlyRouteUri::path/, 'No route parser in '+target[1]);
   for (const [requestUri, enabled, expected] of [
     [uri + '?utm_source=newsletter&utm_medium=email', '0', gated],

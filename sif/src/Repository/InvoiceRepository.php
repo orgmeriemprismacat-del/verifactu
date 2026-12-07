@@ -3,10 +3,13 @@
 namespace Prisma\Sif\Repository;
 
 use Prisma\Sif\Aeat\FiscalSnapshotFactory;
+use Prisma\Sif\Aeat\FiscalInvoiceMetadata;
 use Prisma\Sif\Aeat\RegistrationSnapshot;
+use Prisma\Sif\Domain\FiscalInvoiceNumber;
 use Prisma\Sif\Domain\HashCalculator;
 use Prisma\Sif\Domain\UuidGenerator;
 use Prisma\Sif\Exception\SifException;
+use Prisma\Sif\Service\GroupInvoiceDiscountLineSplitter;
 use Prisma\Sif\Service\PayloadIdempotencyValidator;
 use Prisma\Sif\Service\SharedInstallmentFiscalLinkPolicy;
 
@@ -120,9 +123,13 @@ final class InvoiceRepository
 
     public function createInvoiceGraph(\PDO $db, array $payload, int $seq, array $chainState, bool $courseInstallment = false): array
     {
+        $enrollmentOrigins=array_filter($payload['relations']??[],static fn($r)=>is_array($r)
+            &&strtoupper((string)($r['source_type']??''))==='INSCRIPCIO'
+            &&strtoupper((string)($r['relation_type']??'ORIGIN'))==='ORIGIN');
+        if($enrollmentOrigins!==[])\Prisma\Sif\Service\SensitiveDiscountPaymentFence::lockAndAssertRelations($db,$enrollmentOrigins);
         $uuid = $this->uuidGenerator->generate();
         $year = (int) ($payload['year'] ?? date('Y'));
-        $numVisible = sprintf('%s%d/%06d', $payload['series'], $year, $seq);
+        $numVisible = FiscalInvoiceNumber::format((string) $payload['series'], $year, $seq);
         $fiscalOrder = (int) $chainState['LAST_FISCAL_ORDER'] + 1;
         $previousHash = $chainState['LAST_HASH'] ?? null;
 
@@ -151,8 +158,9 @@ final class InvoiceRepository
         );
         $hash = $this->hashCalculator->calculate($recordPayload, $previousHash);
         $jsonPayload = $this->encodePayload($recordPayload);
+        $metadata = FiscalInvoiceMetadata::fromFrozenRecord($recordPayload);
 
-        $this->insertInvoice($db, $payload, $uuid, $year, $seq, $numVisible, $issuedAt);
+        $this->insertInvoice($db, $payload, $uuid, $year, $seq, $numVisible, $issuedAt, $fiscalSnapshot, $metadata);
         $lineIdsBySource = $this->insertLines($db, $payload, $uuid, $courseInstallment);
         $fiscalRecordId = $this->insertFiscalRecord(
             $db,
@@ -160,12 +168,20 @@ final class InvoiceRepository
             $fiscalOrder,
             $hash,
             $previousHash,
-            $jsonPayload
+            $jsonPayload,
+            $metadata
         );
         $this->insertFiscalRecordControl($db, $fiscalRecordId, $chainState, $payload);
         $this->updateChainState($db, $fiscalOrder, $hash);
         $this->insertFiscalQueue($db, $uuid, $payload['idempotency_key'], $jsonPayload);
         $this->insertRelations($db, $payload, $uuid, $lineIdsBySource);
+        // Same SIF transaction as invoice, lines and fiscal_queue. WEB is
+        // deliberately NOT contacted during issuance: a WEB outage must never
+        // cause a second invoice. Explicit deployment switch requires the
+        // additive outbox migration to be present before activation.
+        if (getenv('SIF_WEB_FACT_RELS_OUTBOX_ENABLED') === '1') {
+            (new \Prisma\Sif\Service\WebInvoiceRelationOutbox())->enqueue($db, $uuid);
+        }
 
         return [
             'uuid_factura' => $uuid,
@@ -177,17 +193,19 @@ final class InvoiceRepository
     }
 
     private function insertInvoice(\PDO $db, array $payload, string $uuid, int $year, int $seq, string $numVisible,
-        \DateTimeImmutable $issuedAt): void
+        \DateTimeImmutable $issuedAt, array $fiscalSnapshot, array $metadata): void
     {
         $stmt = $db->prepare(
             'INSERT INTO factura (
                 UUID_FACTURA, IDEMPOTENCY_KEY, IDEMPOTENCY_PAYLOAD_HASH, TIPUS_SERIE, ANY_FACT, NUM_SEQ, NUM_VISIBLE,
-                TIPUS_FACTURA, DATA_EMISSIO, EMESA_ABANS_COBRAMENT, E_FACT, ESTAT_COBRAMENT,
+                TIPUS_FACTURA, DATA_EMISSIO, DATA_OPERACIO, EMESA_ABANS_COBRAMENT, E_FACT, ESTAT_COBRAMENT,
                 ESTAT_FACTURA, ESTAT_AEAT, BILLING_NOM_RAO, BILLING_NIF_CIF, BILLING_ADRECA,
                 BILLING_CP, BILLING_POBLACIO, BILLING_PROVINCIA, BILLING_PAIS, BILLING_EMAIL,
                 IMPORT_BASE, DESC_IMPORT, BASE_IMPOSABLE, IVA_REGIM, IVA_PCT, IVA_IMPORT,
-                CAUSA_EXEMPCIO_NO_SUBJECTA, TOTAL, SOURCE_CHANNEL, CREATED_BY
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?, \'ISSUED\', \'PENDING\', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
+                CAUSA_EXEMPCIO_NO_SUBJECTA, TOTAL, SOURCE_CHANNEL, CREATED_BY,
+                EMISSOR_NIF, EMISSOR_NOM, DESCRIPCIO_OPERACIO, SIF_CODE, SIF_VERSION,
+                PRODUCTOR_NIF, GENERATED_TIMEZONE
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?, \'ISSUED\', \'PENDING\', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
         );
 
         $stmt->execute([
@@ -200,6 +218,9 @@ final class InvoiceRepository
             $numVisible,
             $payload['type'],
             $issuedAt->format('Y-m-d H:i:s'),
+            ($fiscalSnapshot['invoice']['operation_date'] ?? null) === null
+                ? null
+                : $fiscalSnapshot['invoice']['operation_date'] . ' 00:00:00',
             !empty($payload['emesa_abans_cobrament']) ? 1 : 0,
             isset($payload['payment']) ? 'PAID' : 'PENDING',
             $payload['billing']['name'],
@@ -220,6 +241,13 @@ final class InvoiceRepository
             $payload['totals']['total'],
             $payload['source_channel'],
             $payload['created_by'] ?? null,
+            $metadata['issuer_nif'],
+            $metadata['issuer_name'],
+            $metadata['description'],
+            $metadata['sif_code'],
+            $metadata['sif_version'],
+            $metadata['producer_nif'],
+            $metadata['generated_timezone'],
         ]);
     }
 
@@ -246,6 +274,26 @@ final class InvoiceRepository
             throw SifException::conflict(
                 'Shared partial fiscal links require an explicitly authorized installment issuer'
             );
+        }
+
+        // The legacy GRUP issuer uses one commercial line per enrollment.
+        // With separate visible discounts the linked amount MUST be that
+        // enrollment's NET, never its gross product row or the group's total.
+        // Shared installments already carry their own locked NET manifest.
+        $groupNetByIndex = null;
+        if ($sharedLinks === null && ($payload['source_type'] ?? null) === 'GRUP') {
+            foreach ($payload['lines'] as $candidate) {
+                if (is_array($candidate)
+                    && is_string($candidate['total'] ?? null)
+                    && str_starts_with($candidate['total'], '-')) {
+                    // The legacy/manual GRUP payload can legitimately carry
+                    // its discount inside each enrollment row. Apply the new
+                    // NET-link policy only to *separate negative fiscal rows*.
+                    $groupNetByIndex = (new GroupInvoiceDiscountLineSplitter())
+                        ->linkedNetByProductIndex($payload);
+                    break;
+                }
+            }
         }
 
         foreach ($payload['lines'] as $index => $line) {
@@ -285,18 +333,21 @@ final class InvoiceRepository
                 continue;
             }
             if ($uuidOperationLine !== '') {
+                $explicitGroupNet = $groupNetByIndex[$index] ?? null;
                 $this->assertOperationLineMaterialization(
                     $db,
                     $payload,
                     $line,
                     $uuidOperationLine,
-                    $courseInstallment
+                    $courseInstallment,
+                    $explicitGroupNet
                 );
-                // With separate discount rows, the commercial operation
-                // covers the NET invoice amount, not the positive price row.
-                $linkedAmount = $this->hasSeparatedDiscountRows($payload)
-                    ? (string) $payload['totals']['total']
-                    : (string) $line['total'];
+                // Each GRUP course row links only its own NET after discount.
+                // The existing one-product course discount rule is unchanged.
+                $linkedAmount = $explicitGroupNet
+                    ?? ($this->hasSeparatedDiscountRows($payload)
+                        ? (string) $payload['totals']['total']
+                        : (string) $line['total']);
                 $this->operationLineLinks->link(
                     $db,
                     $uuidOperationLine,
@@ -445,13 +496,19 @@ final class InvoiceRepository
         int $fiscalOrder,
         string $hash,
         ?string $previousHash,
-        string $jsonPayload
+        string $jsonPayload,
+        array $metadata
     ): int {
         $db->prepare(
             'INSERT INTO factura_registres (
-                UUID_FACTURA, FISCAL_ORDER, TIPUS_REGISTRE, HASH_FACT, HASH_FACT_ANT, PAYLOAD_JSON
-            ) VALUES (?, ?, ?, ?, ?, ?)'
-        )->execute([$uuid, $fiscalOrder, 'ALTA', $hash, $previousHash, $jsonPayload]);
+                UUID_FACTURA, FISCAL_ORDER, TIPUS_REGISTRE, HASH_FACT, HASH_FACT_ANT, PAYLOAD_JSON,
+                GENERATED_TIMEZONE, SIF_CODE, SIF_VERSION, PRODUCTOR_NIF
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
+        )->execute([
+            $uuid, $fiscalOrder, 'ALTA', $hash, $previousHash, $jsonPayload,
+            $metadata['generated_timezone'], $metadata['sif_code'],
+            $metadata['sif_version'], $metadata['producer_nif'],
+        ]);
 
         return (int) $db->lastInsertId();
     }
@@ -480,7 +537,17 @@ final class InvoiceRepository
         if ($correlationId === '') {
             $correlationId = (string) $payload['idempotency_key'];
         }
-        $correlationId = mb_substr($correlationId, 0, 120, 'UTF-8');
+        // The internal UC069 HMAC correlation is UTF-8 and at most 120
+        // characters. Do not crash a fiscal transaction without mbstring.
+        if (preg_match('//u', $correlationId) !== 1) {
+            throw SifException::validation('Invalid fiscal registration correlation ID UTF-8');
+        }
+        if (function_exists('mb_substr')) {
+            $correlationId = mb_substr($correlationId, 0, 120, 'UTF-8');
+        } else {
+            preg_match_all('/./us', $correlationId, $characters);
+            $correlationId = implode('', array_slice($characters[0], 0, 120));
+        }
 
         $db->prepare(
             'INSERT INTO factura_registre_control (

@@ -1,0 +1,145 @@
+{
+  "uc": "UC-112",
+  "checked_date": "2026-10-19",
+  "main_sha": "2e896a69ed75921cf65d157b1264f8590341eec5",
+  "owned_pr": 1096,
+  "ownership": "draft owner branch; no merge to main",
+  "changed_files": [
+    {
+      "path": "sif/tests/run-uc112-selective-offline.php",
+      "before_sha": "3147a8863bc984fff49a94f87562a056e1b20cef",
+      "after_sha": "38c2399c9fb758d59a922b998ca16ff307a5a94e",
+      "commit": "e1e04d5e0f57b2b277692cc0513e535803f34ec5"
+    },
+    {
+      "path": "sif/tests/run-uc112-selective-integration-scope-no-db.php",
+      "before_sha": "4b867b68ce9708822d599e62cd8d3231d756aea9",
+      "after_sha": "0434077aa52e4c1977f83e2271a8ec5ec913f18b",
+      "commit": "324b27fcbf05a49789884b1225807fcdd6c4a1b2"
+    }
+  ],
+  "defects": [
+    {
+      "type": "false assertion after main merge #1151",
+      "before": "F-03 takeover guard must be absent from generic source",
+      "after": "committed F-03 payer takeover guard must revoke old CURS and GRUP links; generic source allowlist must not admit CURS/GRUP",
+      "status": "fixed in owner test; not a feature activation"
+    },
+    {
+      "type": "parent runner misclassification",
+      "before": "a child process exit 2 is counted as FAIL",
+      "after": "child exit 0 PASS; exit 2 NOT_EXECUTED; 1,255 or unexpected exit FAIL; parent overall exit 2 if incomplete and no executed failures",
+      "status": "fixed and tested natively"
+    }
+  ],
+  "php_execution": {
+    "environment": "PHP 8.4.24 CLI on local partial reconstructed checkout, no DB/network/bank",
+    "parent_runner_git_blob": "38c2399c9fb758d59a922b998ca16ff307a5a94e",
+    "parent_syntax": {
+      "pass": 1,
+      "fail": 0
+    },
+    "parent_self_test": {
+      "pass": 13,
+      "fail": 0,
+      "exit_code": 0,
+      "stdout_sha256": "4aa7f4b3560a59256695ef7fb4bdd849bb8037c0c7f3618d3e0c57331dc640f0"
+    },
+    "focused_clean": {
+      "pass": 8,
+      "fail": 0,
+      "not_executed": 0,
+      "exit_code": 0,
+      "stdout_sha256": "9d2b6898db7ed320b54f68497d52f227ddab44f01705140f857e6faa03064b2e"
+    },
+    "general_partial": {
+      "pass": 8,
+      "fail": 0,
+      "not_executed": 26,
+      "exit_code": 2
+    },
+    "child_exit_injection": [
+      {
+        "child_exit": 2,
+        "parent_exit": 2,
+        "pass": 7,
+        "fail": 0,
+        "not_executed": 1
+      },
+      {
+        "child_exit": 1,
+        "parent_exit": 1,
+        "pass": 7,
+        "fail": 1,
+        "not_executed": 0
+      },
+      {
+        "child_exit": 255,
+        "parent_exit": 1,
+        "pass": 7,
+        "fail": 1,
+        "not_executed": 0
+      }
+    ],
+    "mutation_restoration": {
+      "mutated_only_temp_local_copy": true,
+      "restored_child_sha": "581b06de8fa035747922e0fe2a8e49005450e32b",
+      "restored_runner_sha": "38c2399c9fb758d59a922b998ca16ff307a5a94e",
+      "restored_clean_exit": 0
+    }
+  },
+  "f03_boundary": {
+    "new_test_blob": "0434077aa52e4c1977f83e2271a8ec5ec913f18b",
+    "source_blobs": {
+      "generic": "516fd963e7b4d9b43b50977a4219a53ed23cd01c",
+      "school_takeover_guard": "c31c034ccd613cfd240a8b05cdd900306689e3a0",
+      "generic_allowlist_guard": "5094e460c066267700684370f57664d29baa756e",
+      "signed_api": "1b64fdab5f1cc029dc0626d135e8c196148c97c2"
+    },
+    "verified_static_source_predicates": {
+      "pass": 10,
+      "fail": 0
+    },
+    "isolated_php_pure_helper_fixtures": {
+      "pass": 6,
+      "fail": 0,
+      "exit_code": 0,
+      "stdout_sha256": "6d13b55ed36e4edc1b483702cbf487c374c9dbf51db4b6a4981cdef41099feba",
+      "scope": "Method faithfully extracted to standalone PHP synthetic test; full test script on full manifest checkout not executed."
+    },
+    "operative_limitation": "Guard presence does not establish F-03 checkout activation. School takeover still subject to its own owner and DEV/TEST restriction; never interpret as fiscal or operational GO."
+  },
+  "static_source_probe": {
+    "gate_blob": "bc8a35e662939549f81b849f922afa53ec523c81",
+    "checks": 50,
+    "pass": 50,
+    "fail": 0,
+    "fixture_pass": 6,
+    "method": "actual gate JavaScript evaluated in V8 with file reads provided from pinned authenticated GitHub source blobs, not Node CLI on a physical checkout"
+  },
+  "not_executed": [
+    "full 34-process multichannel gate on complete private repo checkout (26 files absent from partial local tree)",
+    "complete integration-scope PHP test against all 964 manifest paths",
+    "native PHP on full F-03-scope script (its pure helper was executed in isolation)",
+    "real MySQL8 two-session concurrency",
+    "bank/Redsys signed callback",
+    "worker CHARGE and invoice/AEAT/PDF/SMTP",
+    "DEV/PRE/PROD configuration and physical release"
+  ],
+  "unchanged_boundaries": [
+    "DEC-UC112-RENEWAL-2026-10-16-01 bank-final-closure proof",
+    "UC-106 persistent enrollment",
+    "UC-115 capacity PAUSED",
+    "owner #976 GRUP and #856 PACK/F-01 separate"
+  ],
+  "operations_not_performed": [
+    "merge",
+    "deployment",
+    "FTP",
+    "database migration",
+    "flag activation",
+    "production data mutation",
+    "bank or fiscal write"
+  ],
+  "overall": "UC-112 PARCIAL / NO-GO E2E; only owner branch code/tests/docs revised"
+}

@@ -1,0 +1,84 @@
+{
+  "date": "2026-10-26",
+  "main": "c9cea28632b15d041b5e1bd3fd20cf9daa1f6a45",
+  "prs": [
+    {
+      "number": 1316,
+      "url": "https://github.com/orgmeriemprismacat-del/verifactu/pull/1316",
+      "state": "open",
+      "merged": false,
+      "head": "feat/uc074-fiscal-record-approval-boundary-20261024",
+      "head_sha": "404dfe239e5ec9ad9e8279b8d7bf524839007cde",
+      "base_sha": "175bb506144a2b13223f310a83e5a79e8eb4536f"
+    },
+    {
+      "number": 1296,
+      "url": "https://github.com/orgmeriemprismacat-del/verifactu/pull/1296",
+      "state": "open",
+      "merged": false,
+      "head": "audit/uc074-policy-boundary-20261024",
+      "head_sha": "77adaea33b8486e056159073189d4f3dee6d2c5c",
+      "base_sha": "62755589d449ea8ba2ce49a43f37bf2987e4bd74"
+    },
+    {
+      "number": 1313,
+      "url": "https://github.com/orgmeriemprismacat-del/verifactu/pull/1313",
+      "state": "open",
+      "merged": false,
+      "head": "feat/uc074-no-fiscal-effect-producer-20261024",
+      "head_sha": "7039d528ede10dc7e7fee99a364fef8d7d8ed7d2",
+      "base_sha": "175bb506144a2b13223f310a83e5a79e8eb4536f"
+    },
+    {
+      "number": 995,
+      "url": "https://github.com/orgmeriemprismacat-del/verifactu/pull/995",
+      "state": "open",
+      "merged": false,
+      "head": "audit/uc009-live-release-metadata-20261016",
+      "head_sha": "d9c956e28458d3d1eb1dbc32e26bf8f136df7161",
+      "base_sha": "ac7ca979e6e9019bf425f60054038c9f60a8b6d4"
+    },
+    {
+      "number": 180,
+      "url": "https://github.com/orgmeriemprismacat-del/verifactu/pull/180",
+      "state": "closed",
+      "merged": false,
+      "head": "fix/aeat-compliance-mapper-documents-2026-10-04",
+      "head_sha": "7701368e9783d13f0a6cc144d7f0ea9674c0bf03",
+      "base_sha": "e1c36544d1ebfe1052b322f5219b1f59aa7a3555"
+    },
+    {
+      "number": 922,
+      "url": "https://github.com/orgmeriemprismacat-del/verifactu/pull/922",
+      "state": "open",
+      "merged": false,
+      "head": "audit/uc077-aeat-incidents-20261015",
+      "head_sha": "c0b0b9353e3ea1a88b2dc05b97514030f313ab56",
+      "base_sha": "6f72def5b5b638e0582733a174190da7717bd9c6"
+    },
+    {
+      "number": 924,
+      "url": "https://github.com/orgmeriemprismacat-del/verifactu/pull/924",
+      "state": "open",
+      "merged": false,
+      "head": "audit/uc054-queue-review-preflight-20261015",
+      "head_sha": "c034f93a19641e6efd4a215a75f6943739363d84",
+      "base_sha": "6f72def5b5b638e0582733a174190da7717bd9c6"
+    },
+    {
+      "number": 1297,
+      "url": "https://github.com/orgmeriemprismacat-del/verifactu/pull/1297",
+      "state": "open",
+      "merged": false,
+      "head": "integration/uc009-main-sync-20261024",
+      "head_sha": "df7e75fd7999b27dd4f0858853d5a93aa7a155d7",
+      "base_sha": "62755589d449ea8ba2ce49a43f37bf2987e4bd74"
+    }
+  ],
+  "additional_local_reference": {
+    "branch": "feat/intranet-invoice-treatment-review-20261024",
+    "sha": "7b29731d544cb33d945731b5d9a22ca4e6efe74a",
+    "status": "local reference; not integrated main",
+    "decision": "DEC-UC074-TANCAMENT-CIRCUIT-COMU-2026-10-26-01"
+  }
+}

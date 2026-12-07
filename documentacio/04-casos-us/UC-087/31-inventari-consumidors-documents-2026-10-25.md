@@ -1,0 +1,66 @@
+# UC087 consumer and writer audit — 25/10/2026
+
+> Annex de fonts de la revisió; les referències al working tree descriuen el moment de preparació. Les correccions s’han incorporat als commits fixats al [dossier 30](30-continuacio-captura-i-contractes-2026-10-25.md). Les excepcions i proves no executades continuen vigents.
+
+Baseline #1307: `fb2a293e789b2b2041f7ead283f67c95a5e62d89`; main `175bb506144a2b13223f310a83e5a79e8eb4536f`. Runtime code revisions below are EN BRANCA only. No PHP/Node native tests, lint, MySQL, SQL, HTTP, SMTP, browser or environment tests were executed by this agent. Python textual inspection and git diff checks only. Legacy/fiscal flags unchanged.
+
+## Fixed in this continuation
+
+- `intranet/UC116DiscountSummaryReader.php`, `intranet/ajax/alumnes/uc116ResumDescompte.php`, `intranet/alumnes-mostrar-alumne.php`, `intranet/js/uc116-descompte-consulta.js`: old exact-document query rejected all 3–5 and 21–30 character student documents and any dots/spaces/slashes. Shared PHP `documentQuery` now accepts the bounded academic alphabet and preserves separators, uppercase and historical punctuation. Exact `DNI=?`, bound string, LIMIT21, per-ID selection, original session/roles/CSRF/page permission and no document in response unchanged. Updated scoped asset cache version.
+- `sif/src/Service/DiscountEvidenceEnrollmentPolicy.php`: old normalized4–32/alphanumeric-only format gate rejected valid academic documents `ABC`, `A.B`, `AB/CD`. Accept raw valid academic3–30 as UNION with old historical acceptance. Exact old normalization and `legacy-dni-sha256` hash unchanged; ID/IDPAG, pending documentary category5–8, status0, uncharged/unbilled/ungenerated enrollment, state0/1 and TALLER exclusions unchanged. This does not waive social-discount evidence or manually verify student-document authenticity.
+- `web/DescompteGrup.php`, `web/ajax/afegirAlumne_desompteGrup.php`, `web/ajax/enviaDades_DescompteGrup.php`, `web/js1619773569/mostrarDescompteGrup.min.js`, `web/pagina_descompte_grup.php`, `web/inc/Uc087GroupStudentDocument.php`: active GRUP participant capture now has five explicit types and issuer; type/country appended at indices11/12 while indices0–10 remain unchanged; staging validates/canonicalizes with shared UC087 helper; browser differentiated DNI/NIE/checksum and foreign3–30/country validation. Old visible8-column summary loops fixed so appended metadata does not expose unrelated fields or shift layout. Contact/payer/fiscal identity unchanged.
+- GRUP new writes: original matching committed journal replay returns original token before requiring new metadata/schema. Otherwise every participant is revalidated, and schema preflight occurs before locks/claims/IDPAG/SMTP. Full serialized payload hash includes appended metadata. Two typed columns join the same atomic enrollment INSERT (28 columns including CURRENT_TIME,27 placeholders/types/args). Same original UC107 receipts, key, global lock ordering and commit/rollback remain.
+- `web/inc/Uc107MysqliEnrollmentMutexStore.php`: additive third constructor argument selects typed identity per exact number for GRUP under same connection and old lock; missing/mismatched map entries fail closed. `Uc087GroupStudentDocument::map` refuses same number/different type or issuer before insertion; same-class repetitions still hit original duplicate batch rule. No new composed academic key.
+
+Prepared, NOT EXECUTED: `intranet/tests/uc087-academic-document-query-pure.php`, extended existing `intranet/tests/uc1120-safe-readonly-modal.test.cjs`, `sif/tests/run-uc087-uc116-document-format-no-db.php`, `web/tests/uc087_group_student_document_no_db.php`, `web/tests/uc087_group_document_browser_pure.cjs`.
+
+## Canonical writes affecting/reference inscripcions.DNI
+
+Static quoted-SQL extraction is in [inventari de SQL literal](../../05-proves-i-evidencies/UC-087/2026-10-25-document-write-statements.json): 10 INSERT occurrences and4 UPDATE occurrences. This is a source inventory, not a runtime or dynamic SQL completeness certification. Current working-tree line numbers can shift; baseline blob SHAs are pinned in JSON.
+
+| Statements | Classification | Action/remaining contract |
+|---|---|---|
+| `web/ajax/enviarInscripcio.php` INSERT | Already typed in #1307; continuation belongs writer_integrity | Preserve approved CURS prices, locks, receipts and legacy replay path |
+| `web/ajax/enviarInscripcioAfiliat.php` INSERT | Already typed in #1307; continuation belongs writer_integrity | Preserve USOC/category-specific rules, no new approval of affiliation |
+| `web/ajax/enviarInscripcioPack.php` INSERT | Already typed in #1307; continuation belongs writer_integrity | Fiscal checkout/return owner #1006 and #856 not duplicated |
+| `web/ajax/enviarInscripcioTaller.php` INSERT | Active; initially missing typed capture; separate current agent taller_capture implements | Distinguish academic implementation from TALLER fiscal/pay-specific gates |
+| `web/DescompteGrup.php` INSERT | FIXED here | Typed metadata atomic, preserve contact/fiscal separation and original batch locks |
+| `web/DescompteAmic.php` INSERT query-map and direct method | AMICS parked by UC107 decisions | No reactivation or new implementation here |
+| `web/ajax/enviarInscripcioBescanvia.php` INSERT | REGAL/BESCANVI parked/owner UC017/018 #837 per dossier | No reactivation; physical route is not proven disabled merely because policy says parked |
+| `intranet/Intranet.php` `insertRegInscCanvi` INSERT | UC006/course-change owner contract | Must carry source typed document metadata when future owner safely copies a registration; do not resurrect legacy course-change economics here |
+| `intranet/IntranetProva.php` corresponding INSERT | Noncanonical experimental duplicate of owner legacy module | No promotion or copying; same metadata contract if later retained |
+| `intranet/Intranet.php` `updInscDadesPersCerca` and `updInscDadesPersInfo` UPDATE | Personal-data editing owner / intranet consolidation dependency | Existing SQL changes DNI alone; future owner must update/revalidate number/type/issuer atomically and preserve fiscal snapshots and UC107 identity policy. This continuation does not enable or rebuild those editors |
+| `intranet/IntranetProva.php` corresponding two UPDATEs | Experimental owner duplicate | No activation or promotion |
+
+No direct DNI assignment writes were found in `sif/src/` quoted SQL. SIF `GiftEnrollmentStager`, `NovicePromotionEnrollmentStager` read existing WEB registration and write SIF commercial operation/parties rather than creating WEB enrollment. `StudentProfileService::proposeChange` journals a REQUESTED change; does not UPDATE WEB.DNI. Future apply/propagation remains its owner contract.
+
+## Readers, validations, prices, messages and portal
+
+[inventari de consumidors](../../05-proves-i-evidencies/UC-087/2026-10-25-document-consumer-inventory.json) records74 candidate canonical PHP/JS files containing BOTH `inscripcions` and `DNI`, with line references and pinned baseline blobs. Pure helpers receiving propagated arrays are reviewed separately below; the74 candidates are not represented as74 proven direct DNI SQL readers.
+
+| Area | Paths / classification |
+|---|---|
+| Exact price/history/promotion | `web/inc/CourseRegistrationPriceGuard.php`, `CourseRegistrationPromotionGuard.php`, `PersonalPromotionPreview.php`, `buscarAlumnePrisMa.php`, `buscarAlumneJornada.php`, `web/ajax/obtenirDadesPromo.php`, `buscarSiHaRealitzatElCurs.php` use bound full strings/exact comparisons; preview limit32 already accepts30. Existing fiscal/promotional eligibility and document-specific historical keys unchanged. No truncation of academic number found in these guards |
+| Confirmations/receipts/recovery | `web/ajax/mostrar_confirmacio_inscripcio_automatic.php`, `mostrar_confirmacio_taller_automatic.php`, `web/inc/Uc107ConfirmationTokenV2.php`, `Uc107ConfirmationRecovery.php`, `Uc107EnrollmentReceipt.php`, `Uc106EnrollmentAttemptJournal.php` recover by authenticated receipt/ID, not a10-character document. Typed new input and old committed replay handled by writer owner; receipt is not authorization to charge |
+| PAY/CURS | `web/pagina_confirmar_facturacio_automatic.php` owned by repo_context agent. Independent fiscal recipient confirmation; no new student identity used as company NIF |
+| PAY/PACK and GRUP fiscal | `web/pagina_confirmar_facturacio_pack.php`, `pagina_confirmar_facturacio_grup.php`, `web/inc/PackPaymentGate.php`, `GroupBillingScopeReader.php`, SIF pack/group snapshot readers: existing fiscal data transport/nonce/frozen/previous invoices owned by #1006/#856. Academic GRUP completion does not complete multi-recipient charging or approve IDOtro |
+| Communications | `web/Template.php`, enrollment handlers, group mail templates interpolate full document strings, no observed fixed10 truncation; names `[DNI]` retained as legacy placeholders only. Typed metadata not transformed into proof of authenticity. SMTP behavior not tested |
+| Intranet lookup | Exact minimal UC116/Consulta alumne lookup FIXED as above. Broader `Intranet.php`, `IntranetProva.php` SQL monolith and `SifUc004InscriptionSearchHtml.php` retain owner boundaries and existing withdrawal of economic GET actions |
+| Student profile | `sif/src/Repository/StudentProfileReadRepository.php` reads full DNI; `StudentProfileService` returns profile / journals change only, no fixed10 limit. Extending type/country presentation/apply belongs profile owner |
+| UC116 documentary dossier | Format FIXED above; `DiscountEvidenceCommercialProjectionPolicy`, `DiscountEvidenceCheckoutProvenancePolicy`, `DiscountEvidenceDenialAcceptancePolicy` and `web/inc/Uc116DocumentaryAcceptanceService.php` retain exact historical subject hashing and explicit enrollment binding. They do not silently authenticate identity; specific discount evidence remains required |
+| TASTET/UC108 | `web/Uc108Validation.php`, `Uc108LegacyRegistrationReadModel.php`, `Tastet.php`, `PaginaConfirmacioTastet.php` target separate `inscripcions_reptes`, not `inscripcions`. Existing UC108 NIF/NIE vs Altres contract is separate; this migration does not alter its DNI width, identity key or readiness. No ordinary academic enrollment INSERT found there |
+| Future WEB schema | Historical bootstrap/schema-next/schema-candidates retain dated snapshots; schema_safety owns explicit UC087 overlay/prerequisite and runbook rather than silently rewriting historical DDL. Other tables' DNI columns may hold staff/contact/fiscal identities, not automatically widened |
+
+## USUARI / Moodle ownership blocker (real code/policy dependency)
+
+Current WEB writers derive `USUARI` by stripping non-digits from document, then bind it as `d`. Exact `inscripcions.usuari` in dated greenfield and candidate DDL is signed INT NOT NULL, not an arbitrary username field. All-letter documents yield empty/0; >2147483647 digits can fail or truncate depending actual SQL mode; floating values beyond2^53 lose precision before DB. Different documents can also produce same numeric digits.
+
+`DEC-UC106-IDENTITAT-AUTOMATICA-2026-10-17-02` explicitly preserves authenticated canonical numeric `Moodle.username = WEB.USUARI`, rejects0/leading-zero/exponent/noncanonical names and prohibits routine manual linkage. `web/inc/ExistingCoursePaymentAccess.php` and `Uc106VerifiedCampusAccess.php` enforce literal numeric correspondence and deny0. It is NOT safe to invent a username, widen portal ownership implicitly, turn text into another person's key, or add a manual linking table. New account identity/nonrepresentable-document handling requires the UC106 policy/owner; document the insertion/portal limitation as real, not just missing tests. Direct original private confirmation and authorized secretary recovery remain separate ways and do not repair Moodle ownership by inference.
+
+## Provenance and checks
+
+- GRUP baseline `web/DescompteGrup.php` blob `f92159e04b20d891bf1fbb5f8b6c97a2a698304d`; immutable original `dcda092f484ddf962d0ad4869514b32aa093846e`; codi-drive `75967f7ee77ad68654619cc74071dfa7bb2a4d8b`. New code is additive over current branch, not copied from old reference.
+- Original Intranet page blob `dd97d9047081f26ce9765fc7250a6a9ff6b92b4b`; codi-drive page `83d6165b3e0fb243e475cbf5663b0dd6cc316e69`. Modern minimal UC116 reader/endpoint/JS have no counterparts at those old paths; do not restore old monolith/modal.
+- `UC116DiscountSummaryReader.php` baseline `0f9adaf6e27d8a7d7025311d23a089d8b6535fe9`; endpoint `8e96d1cab7ffdddf08c38cdb4496d64b9a1af69d`; JS `5bddcbebbdfb77a6c4e67f93351677a55a53fdec`; policy `fc51e87bd814a006eec56a4aaf4f494bc20df35a`.
+- Python textual inspection11/11 PASS for consumer query/legacy hash/security invariants in [evidència de consumidors](../../05-proves-i-evidencies/UC-087/2026-10-25-consumer-format-static.json). GRUP static inspection verifies atomic INSERT27placeholder/type/args, replay→schema→locks→IDPAG order and visible row indices. These are source checks, not runtime guarantees.
+- Independent taller_capture review found no new GRUP blocker: indices, map collisions, original replay order, same locks/receipts, INSERT alignment, contact separation. document_validation parsed full actual GRUP JS in isolated V8 successfully; no native CLI/browser executed.

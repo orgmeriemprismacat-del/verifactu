@@ -1,0 +1,871 @@
+{
+  "date": "2026-10-16",
+  "baseline": "ac7ca979e6e9019bf425f60054038c9f60a8b6d4",
+  "baseline_tree": "4acbe126b9719c44bcd8c030f28129cff73d4df5",
+  "scope": "UC-063 intent creation, immediate callback and CURS read-only recovery boundary",
+  "status": "PARTIAL",
+  "runtime": "PHP 8.3.6 CLI",
+  "sources": [
+    {
+      "path": "README.md",
+      "blob_sha": "387f259d868d93c534b7522287ea178b8d3a6de0"
+    },
+    {
+      "path": "web/SifRedsysCourseIntentClient.php",
+      "blob_sha": "5d448ab6b97cc2a29b5bbb4fba683176072099b6"
+    },
+    {
+      "path": "web/pagina_efectuar_pagament_automatic.php",
+      "blob_sha": "361cfe89ca969c24c8742a84da45db31609c5d6e"
+    },
+    {
+      "path": "documentacio/README.md",
+      "blob_sha": "032f0d2803c38df4ff654711e84844e1d227e8ff"
+    },
+    {
+      "path": "codi-drive/pay-prisma-cat-canvis-verifactu/SifRedsysCourseIntentClient.php",
+      "blob_sha": "81b6a19ce97c2f03a161fc4fe894abb2c1cc044b"
+    },
+    {
+      "path": "codi-drive/pay-prisma-cat-canvis-verifactu/pagina_efectuar_pagament_automatic.php",
+      "blob_sha": "a3a5620864a31368edae63c0cd378f57c8ea87aa"
+    },
+    {
+      "path": ".github/workflows/uc063-offline-idempotency.yml",
+      "blob_sha": "f48912c797bbde94e9b838a752c01d668535c98a"
+    },
+    {
+      "path": "sif/config/ENVIRONMENTS.md",
+      "blob_sha": "25876fadf65abbf6c51e9a73ec25cca7d26e7def"
+    },
+    {
+      "path": "sif/scripts/process-redsys-callback-queue.php",
+      "blob_sha": "a0f2101ac95b373853a44537ad1767923b3b91b1"
+    },
+    {
+      "path": "sif/tests/README.md",
+      "blob_sha": "dd596a64e4232bccec9fc3df9516be862ed7222d"
+    },
+    {
+      "path": "sif/tests/run-uc063-expiry-probe.php",
+      "blob_sha": "870045e7e16cc5103198825371afe3ceb5b01d35"
+    },
+    {
+      "path": "sif/tests/run-uc063-mysql-races.php",
+      "blob_sha": "9a1e0c4f9c3dd39ada6fda793368dab8902ad1ff"
+    },
+    {
+      "path": "sif/tests/run-uc063-offline.php",
+      "blob_sha": "364c8f2a88abcea71f7c9f0a613884e636e075ab"
+    },
+    {
+      "path": "sif/src/autoload.php",
+      "blob_sha": "90a706911186688d3f4e81cdcd3ef137dddadbd8"
+    },
+    {
+      "path": "sif/tests/Unit/RedsysCallbackIntentIdentityUnitTest.php",
+      "blob_sha": "46ad98f45a6996e0c25c6824dc82b8d4974ee850"
+    },
+    {
+      "path": "sif/tests/Unit/RedsysPaymentIntentRecoveryUnitTest.php",
+      "blob_sha": "4614c713c13f3ee759f2e4309cc3848ec3cd1687"
+    },
+    {
+      "path": "sif/tests/Integration/RedsysCoursePaymentStatusServiceTest.php",
+      "blob_sha": "e8ac7de6c4d816667983260febaaaf2f730703ab"
+    },
+    {
+      "path": "sif/tests/Support/Assert.php",
+      "blob_sha": "d0d2e652fd7129cc9009d9fd1091e0ef1230721f"
+    },
+    {
+      "path": "sif/src/Domain/UuidGenerator.php",
+      "blob_sha": "7576a02193023ac92b6385964a7a40986fac3d23"
+    },
+    {
+      "path": "sif/src/Repository/RedsysCallbackQueueRepository.php",
+      "blob_sha": "c5fcbe6c8b15fb655657b7e10940fb39a41be920"
+    },
+    {
+      "path": "sif/src/Repository/RedsysNotificationRepository.php",
+      "blob_sha": "e71ab197f16c14bdda6c663bb3e36b1b052cab64"
+    },
+    {
+      "path": "sif/src/Repository/RedsysSignedCallbackEvidenceRepository.php",
+      "blob_sha": "b96637a22f49f4252aff313ed9676ae888a46671"
+    },
+    {
+      "path": "sif/src/Repository/RedsysPaymentIntentRepository.php",
+      "blob_sha": "a22cc9073b0cd692fb3f7f0d72454c9a697bfd80"
+    },
+    {
+      "path": "sif/src/Service/CourseIntentSnapshotValidator.php",
+      "blob_sha": "da2a66ad7aae2a73982a3f6ff3afe84afae7f0c1"
+    },
+    {
+      "path": "sif/src/Service/RedsysPaymentIntentService.php",
+      "blob_sha": "4c6af7971804e6a61b8742a035d6cc7db5e5b02a"
+    },
+    {
+      "path": "sif/src/Service/RedsysDsOrderGenerator.php",
+      "blob_sha": "ecdf95ae32fe17bc0075480b372cba8d997a031b"
+    },
+    {
+      "path": "sif/src/Service/RedsysCoursePaymentStatusService.php",
+      "blob_sha": "0e703aaba7572f0a1d069222be9166ce6a3cfe0f"
+    },
+    {
+      "path": "sif/src/Service/RedsysGroupPaymentIntentService.php",
+      "blob_sha": "30e1145dc096758e534c42cfd90e0501403f7e94"
+    },
+    {
+      "path": "sif/src/Service/RedsysCallbackWorker.php",
+      "blob_sha": "3758593ff86ec2f136b22ac6612fe9a832befc94"
+    },
+    {
+      "path": "sif/src/Service/RedsysOrderCriticalSection.php",
+      "blob_sha": "d7982ef2ac7156f0e960a2ac1127f144589f8d75"
+    },
+    {
+      "path": "sif/src/Service/RedsysCallbackService.php",
+      "blob_sha": "fbbbe4430615c08f9d7e659bae877c82e54a1221"
+    },
+    {
+      "path": "sif/src/Service/RedsysCoursePaymentIntentService.php",
+      "blob_sha": "feb885e16323a0910437b066a2b7553d997af254"
+    },
+    {
+      "path": "sif/src/Service/RedsysSignatureValidator.php",
+      "blob_sha": "9bdcb779cfc40b205ee7330674596a3560605bb8"
+    },
+    {
+      "path": "sif/src/Service/RedsysGiftPaymentIntentService.php",
+      "blob_sha": "92e5db79379bc1079f06e434621b00c24b7ae73e"
+    },
+    {
+      "path": "sif/src/Service/RedsysPackPaymentIntentService.php",
+      "blob_sha": "fd3acea2b09ab81a5836b5e419685b688381cb32"
+    },
+    {
+      "path": "sif/src/Exception/SifException.php",
+      "blob_sha": "666b776e462322f5112b52908a178e9a026cc979"
+    },
+    {
+      "path": "sif/public/api/redsys/course-status.php",
+      "blob_sha": "9e8a9d407f96b2384739d606585f8bdfb23510c2"
+    },
+    {
+      "path": "sif/public/api/redsys/course-intent.php",
+      "blob_sha": "2628916530eb4f653702f71daacb7bb95e9dd9d0"
+    },
+    {
+      "path": "sif/public/api/redsys/callback.php",
+      "blob_sha": "15bf0259ffab16f13c4c5ee31626a3db17a25e14"
+    },
+    {
+      "path": "sif/public/api/redsys/intents/create.php",
+      "blob_sha": "5cb65378b29414193b3838c38bc632db09faf798"
+    },
+    {
+      "path": "web/inc/PayCourseReturnContext.php",
+      "blob_sha": "3700c1695a65050cced7ec53770cad2d5863bf30"
+    },
+    {
+      "path": "web/inc/PayCourseStatusClient.php",
+      "blob_sha": "ff2e36a6e631677ce808e4e848260a8aed09bab0"
+    },
+    {
+      "path": "00-control/01-governanca/registre-decisions.md",
+      "blob_sha": "3a8a07d8228fe3ef8d6bce9ecf1ac179a369a904"
+    },
+    {
+      "path": "00-control/01-governanca/DECISIO-PACK-GRUP-COBERTURA-2026-10-12.md",
+      "blob_sha": "fa144e984a33cd97891aab008c14c14bb55c5bb7"
+    },
+    {
+      "path": "00-control/01-governanca/PROTOCOL-DECISIONS-2026-10-11.md",
+      "blob_sha": "cbaed7b42c4f4134b3d9ecce75b8af2ecc1c63da"
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-112/22-reauditoria-main-2026-10-16.md",
+      "blob_sha": "9eff6f4cdd82805737af1ae195e0827a4dabf5d6"
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-063/12-aprovacio-integracio-condicionada-ci-2026-10-12.md",
+      "blob_sha": "b77e4df5e80ccbca060ed51f8332a07cb992b870"
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-063/13-auditoria-i-consolidacio-2026-10-14.md",
+      "blob_sha": "e6eec9645dc5eb95a2bd1519ea13752793d6b82c"
+    },
+    {
+      "path": "original/web/pagina_efectuar_pagament_automatic.php",
+      "blob_sha": "8f3487a2ecd45ba5852d6b84c693a486262fbbd0"
+    },
+    {
+      "path": "AGENTS.md",
+      "blob_sha": "c30d3d58bd74c7b2ffb4e474b734f8ab41eab9c3"
+    },
+    {
+      "path": ".github/PULL_REQUEST_TEMPLATE.md",
+      "blob_sha": "c3573d393dae5c1204c1d0986f837a28cd6eaa18"
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-063/README.md",
+      "blob_sha": "e650c9e125dd6dbbdd6f8bbaf7b71ae9b2722044"
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-063/16-reconciliacio-producer-redsys-main-2026-10-16.md",
+      "blob_sha": "cdbf426fa14ef2e38da313595c7766712b07c397"
+    },
+    {
+      "path": "codi-drive/pay-prisma-cat-canvis-verifactu/CoursePaymentReturnStatus.php",
+      "blob_sha": "efa16a7043b4316d33282789663982d3f38bd2ec"
+    },
+    {
+      "path": "codi-drive/pay-prisma-cat-canvis-verifactu/SifRedsysCourseStatusClient.php",
+      "blob_sha": "52f4f207051ca36ac604758c0b446c87933a0f38"
+    }
+  ],
+  "pull_requests": [
+    {
+      "number": 652,
+      "state": "closed",
+      "merged": true,
+      "head": "76f02384b849ccde4e7575cb1a52b8e86cb915c6"
+    },
+    {
+      "number": 875,
+      "state": "closed",
+      "merged": true,
+      "head": "7a9f8ad3665c6dffe3d36563fe7d482bc80a7854"
+    },
+    {
+      "number": 898,
+      "state": "closed",
+      "merged": true,
+      "head": "fee07bfb70f9a69c421472534cdd336035a2bcd2"
+    },
+    {
+      "number": 901,
+      "state": "closed",
+      "merged": true,
+      "head": "f542e9dae8c763e5d89fa3748f3a33359f625114"
+    },
+    {
+      "number": 904,
+      "state": "closed",
+      "merged": true,
+      "head": "445a4073a47dfe117b71e51eeed69b8e5697f4f5"
+    },
+    {
+      "number": 984,
+      "state": "closed",
+      "merged": true,
+      "head": "cfca2d251ceac7c64413f82dc3ec06a651b4e6af"
+    },
+    {
+      "number": 986,
+      "state": "closed",
+      "merged": true,
+      "head": "d169d4a5cf84f70214907b70a91fff6e439fdcb2"
+    },
+    {
+      "number": 989,
+      "state": "closed",
+      "merged": true,
+      "head": "7f68231dcbd455d1527435615edab159cfa20a75"
+    },
+    {
+      "number": 960,
+      "state": "closed",
+      "merged": false,
+      "head": "6cd21028fd1b7fd035997df1a6920db8c3d6a7f2"
+    },
+    {
+      "number": 955,
+      "state": "open",
+      "merged": false,
+      "head": "a3c6b95cbb0ddc71fd5a7834050d5d2955e652fc",
+      "changed_paths": [
+        "documentacio/04-casos-us/UC-063/README.md"
+      ]
+    },
+    {
+      "number": 874,
+      "state": "open",
+      "merged": false,
+      "head": "574c6c11839bfd9e91da0140596a3ab7dbf7833e",
+      "changed_paths": [
+        "documentacio/04-casos-us/UC-014/2026-10-14-auditoria-consolidacio-client-pay.md",
+        "documentacio/04-casos-us/UC-014/2026-10-14-evidencia-contracte-client.json",
+        "documentacio/04-casos-us/UC-014/README-historic-tall-2026-10-09.md",
+        "documentacio/04-casos-us/UC-014/README.md",
+        "web/SifRedsysCourseIntentClient.php",
+        "web/tests/uc014_course_intent_client_contract_test.php"
+      ]
+    },
+    {
+      "number": 885,
+      "state": "open",
+      "merged": false,
+      "head": "a86de5f8436742b72bc2bca6dce276a74a80317f",
+      "changed_paths": [
+        ".github/scripts/run-channel-route-checks.sh",
+        ".github/scripts/test-channel-route-checks.py",
+        "documentacio/04-casos-us/UC-014/2026-10-14-auditoria-consolidacio-client-pay.md",
+        "documentacio/04-casos-us/UC-014/2026-10-14-candidata-curs-lot1.md",
+        "documentacio/04-casos-us/UC-014/2026-10-14-evidencia-contracte-client.json",
+        "documentacio/04-casos-us/UC-014/README-historic-tall-2026-10-09.md",
+        "documentacio/04-casos-us/UC-014/README.md",
+        "documentacio/05-proves-i-evidencies/2026-10-14-candidata-curs-lot1.json",
+        "documentacio/05-proves-i-evidencies/2026-10-14-pay-course-return-status-evidence.json",
+        "documentacio/05-proves-i-evidencies/2026-10-14-pay-course-return-status.md",
+        "documentacio/05-proves-i-evidencies/2026-10-14-web-pay-route-recovery.md",
+        "sif/config/pay-web-dependencies.json",
+        "sif/config/pay-web-routes.php",
+        "sif/scripts/build-pay-dev-overlay.cjs",
+        "sif/src/Http/PayBrowserPrivacy.php",
+        "web/SifRedsysCourseIntentClient.php",
+        "web/ajax/consultar_estat_pagament_curs.php",
+        "web/inc/PayCourseReturnContext.php",
+        "web/inc/PayCourseStatusClient.php",
+        "web/index.php",
+        "web/js1619773569/mostrarCursPostLoad.min.js",
+        "web/js1619773569/mostrarPackPostLoad.min.js",
+        "web/js1619773569/mostrarRespostaPagamentRegal.min.js",
+        "web/js1619773569/mostrarTallerPostLoad.min.js",
+        "web/js1619773569/pay-browser-privacy.js",
+        "web/js1619773569/pay-course-return.js",
+        "web/js1619773569/prisma-pay.js",
+        "web/pagina_confirmacio_grup_automatic.php",
+        "web/pagina_curs.php",
+        "web/pagina_cursos.php",
+        "web/pagina_efectuar_pagament_automatic.php",
+        "web/pagina_pack.php",
+        "web/pagina_packs.php",
+        "web/pagina_taller.php",
+        "web/respostaKoPagamentAutomatic.php",
+        "web/respostaKoPagamentRegal.php",
+        "web/respostaOkPagamentAutomatic.php",
+        "web/respostaOkPagamentRegal.php",
+        "web/tests/course_candidate_intent_return_contract_test.php",
+        "web/tests/pay_course_return_browser_test.py",
+        "web/tests/pay_course_return_frontend_test.cjs",
+        "web/tests/pay_course_return_http_test.cjs",
+        "web/tests/pay_course_return_test.php",
+        "web/tests/run-pay-course-return.sh",
+        "web/tests/uc014_course_intent_client_contract_test.php",
+        "web/tests/web_pay_route_recovery_frontend_test.cjs",
+        "web/tests/web_pay_route_recovery_runtime_test.cjs"
+      ]
+    },
+    {
+      "number": 852,
+      "state": "open",
+      "merged": false,
+      "head": "0ea489d3a2e9fb3e01a5a84c448eacc77bfa6506",
+      "changed_paths": [
+        ".github/workflows/f03-school-payer-atomic-staging.yml",
+        "documentacio/04-casos-us/UC-006/14-f03-escola-integracio-atomica-2026-10-14.md",
+        "documentacio/04-casos-us/UC-112/13-guard-caducitat-GRUP-pr852-2026-10-16.md",
+        "intranet/SifInternalApiClient.php",
+        "intranet/SifPaymentLinkAdminService.php",
+        "intranet/SifSchoolPayerAdminAccess.php",
+        "intranet/ajax/facturacio/sifPagadorEscola.php",
+        "intranet/facturacio-sif-pagador-escola.php",
+        "intranet/js/sif-school-payer-admin.js",
+        "sif/database/migrations/2026_10_12_000015_group_school_payer_assumption.sql",
+        "sif/database/migrations/2026_10_12_000016_group_school_administrative_evidence.sql",
+        "sif/public/api/groups/school-payer.php",
+        "sif/src/Service/GroupSchoolPayerTakeoverCommitService.php",
+        "sif/src/Service/GroupSchoolTakeoverLockedSnapshotReader.php",
+        "sif/src/Service/GroupSchoolTakeoverPreviewService.php",
+        "sif/src/Service/InvoiceService.php",
+        "sif/src/Service/ManualSharedExistingInvoicePaymentService.php",
+        "sif/src/Service/PaymentLinkService.php",
+        "sif/src/Service/PaymentLinkSourceBlockGuard.php",
+        "sif/src/Service/RedsysGroupInvoiceService.php",
+        "sif/src/Service/RedsysGroupPaymentIntentService.php",
+        "sif/src/Service/RedsysPaymentIntentService.php",
+        "sif/tests/Unit/GroupSchoolIntranetAdministrationTest.php",
+        "sif/tests/Unit/GroupSchoolPayerTakeoverCommitServiceTest.php",
+        "sif/tests/run-f03-school-assumption-pure.php"
+      ]
+    },
+    {
+      "number": 856,
+      "state": "open",
+      "merged": false,
+      "head": "87fd02d5ba85e4db67459a2e6a4fd2c4fe4347a8",
+      "changed_paths": [
+        "documentacio/04-casos-us/UC-112/14-guard-caducitat-PACK-pr856-2026-10-16.md",
+        "sif/docs/F01-pack-grup-multi-recipient-boundary.md",
+        "sif/src/Repository/PackMultiRecipientLockedCoverageRepository.php",
+        "sif/src/Service/GroupBillingConfirmationPolicy.php",
+        "sif/src/Service/PackBillingConfirmationPolicy.php",
+        "sif/src/Service/PackMultiRecipientFrozenRecipientGuard.php",
+        "sif/src/Service/PackSharedProjectedBalanceGuard.php",
+        "sif/src/Service/RedsysPackPaymentIntentService.php",
+        "sif/tests/Integration/RedsysPackPaymentIntentServiceTest.php",
+        "sif/tests/Unit/GroupBillingConfirmationPolicyTest.php",
+        "sif/tests/Unit/PackBillingConfirmationPolicyTest.php",
+        "sif/tests/Unit/PackMultiRecipientFrozenRecipientGuardTest.php",
+        "sif/tests/Unit/PackSharedProjectedBalanceGuardTest.php",
+        "sif/tests/run-uc112-pack-balance-guard-offline.php"
+      ]
+    },
+    {
+      "number": 862,
+      "state": "open",
+      "merged": false,
+      "head": "a876f93e44c43fbddb2c61458db3963ba12c49db",
+      "changed_paths": [
+        "documentacio/04-casos-us/UC-016/12-grup-receipt-outbox-2026-10-14.md",
+        "sif/config/pay-domain-deployment.json",
+        "sif/scripts/process-redsys-callback-queue.php",
+        "sif/src/Service/GroupPaymentNotificationService.php",
+        "sif/src/Service/RedsysGroupInvoiceService.php",
+        "sif/src/Service/RedsysGroupPaymentIntentService.php",
+        "sif/tests/run-group-receipt-outbox-pure.php"
+      ]
+    },
+    {
+      "number": 962,
+      "state": "open",
+      "merged": false,
+      "head": "477a20406560a09c3128502e1ec09039702ba989",
+      "changed_paths": [
+        ".github/workflows/uc088-shared-worker-failclosed.yml",
+        "documentacio/04-casos-us/UC-088/03-worker-fail-closed-multireceptor-2026-10-16.md",
+        "sif/src/Service/SharedReceiptFiscalDocumentReader.php",
+        "sif/src/Service/SharedReceiptFiscalDocuments.php",
+        "sif/src/Service/SharedReceiptWorkerBridge.php",
+        "sif/src/Service/SharedSingleRecipientWorkerBoundary.php",
+        "sif/tests/run-uc088-fiscal-document-reader-no-db.php",
+        "sif/tests/run-uc088-shared-fiscal-documents-no-db.php",
+        "sif/tests/run-uc088-worker-result-classifier-no-db.php",
+        "sif/tests/run-uc088-worker-single-recipient-boundary-no-db.php"
+      ]
+    }
+  ],
+  "not_executed": [
+    "MySQL 8 / concurrency / actual collation",
+    "HTTP/HMAC and bank-signed receipts",
+    "Redsys sandbox / fiscal worker / E2E",
+    "SMTP / PDF / QR / AEAT / hosting",
+    "PHP 8.2/8.4 GitHub Actions execution not established by local tests"
+  ],
+  "actions": {
+    "merge": false,
+    "deploy": false,
+    "ftp": false,
+    "database_migrations": false,
+    "flags_changed": false,
+    "operational_database_access": false
+  },
+  "limits": [
+    "Selective source snapshot, not complete clone",
+    "Driver-free PDO doubles, full classes and canonical repositories",
+    "REVIEW projection only; does not mutate intent or enrollment",
+    "CURS-only reader; USOC recovery not added",
+    "README UC-063 owned by open PR #955, left untouched"
+  ],
+  "local_exact_base_blobs_verified": [
+    "README.md",
+    "web/SifRedsysCourseIntentClient.php",
+    "web/pagina_efectuar_pagament_automatic.php",
+    "documentacio/README.md",
+    "codi-drive/pay-prisma-cat-canvis-verifactu/SifRedsysCourseIntentClient.php",
+    "codi-drive/pay-prisma-cat-canvis-verifactu/pagina_efectuar_pagament_automatic.php",
+    "sif/config/ENVIRONMENTS.md",
+    "sif/scripts/process-redsys-callback-queue.php",
+    "sif/tests/README.md",
+    "sif/tests/run-uc063-expiry-probe.php",
+    "sif/tests/run-uc063-mysql-races.php",
+    "sif/tests/run-uc063-offline.php",
+    "sif/src/autoload.php",
+    "sif/tests/Unit/RedsysCallbackIntentIdentityUnitTest.php",
+    "sif/tests/Unit/RedsysPaymentIntentRecoveryUnitTest.php",
+    "sif/tests/Integration/RedsysCoursePaymentStatusServiceTest.php",
+    "sif/tests/Support/Assert.php",
+    "sif/src/Domain/UuidGenerator.php",
+    "sif/src/Repository/RedsysCallbackQueueRepository.php",
+    "sif/src/Repository/RedsysNotificationRepository.php",
+    "sif/src/Repository/RedsysSignedCallbackEvidenceRepository.php",
+    "sif/src/Repository/RedsysPaymentIntentRepository.php",
+    "sif/src/Service/CourseIntentSnapshotValidator.php",
+    "sif/src/Service/RedsysPaymentIntentService.php",
+    "sif/src/Service/RedsysDsOrderGenerator.php",
+    "sif/src/Service/RedsysGroupPaymentIntentService.php",
+    "sif/src/Service/RedsysCallbackWorker.php",
+    "sif/src/Service/RedsysOrderCriticalSection.php",
+    "sif/src/Service/RedsysCallbackService.php",
+    "sif/src/Service/RedsysCoursePaymentIntentService.php",
+    "sif/src/Service/RedsysSignatureValidator.php",
+    "sif/src/Service/RedsysGiftPaymentIntentService.php",
+    "sif/src/Service/RedsysPackPaymentIntentService.php",
+    "sif/src/Exception/SifException.php",
+    "sif/public/api/redsys/course-status.php",
+    "sif/public/api/redsys/course-intent.php",
+    "sif/public/api/redsys/callback.php",
+    "sif/public/api/redsys/intents/create.php",
+    "web/inc/PayCourseReturnContext.php",
+    "web/inc/PayCourseStatusClient.php",
+    "00-control/01-governanca/registre-decisions.md",
+    "00-control/01-governanca/DECISIO-PACK-GRUP-COBERTURA-2026-10-12.md",
+    "00-control/01-governanca/PROTOCOL-DECISIONS-2026-10-11.md",
+    "documentacio/04-casos-us/UC-112/22-reauditoria-main-2026-10-16.md",
+    "documentacio/04-casos-us/UC-063/12-aprovacio-integracio-condicionada-ci-2026-10-12.md",
+    "documentacio/04-casos-us/UC-063/13-auditoria-i-consolidacio-2026-10-14.md",
+    "original/web/pagina_efectuar_pagament_automatic.php"
+  ],
+  "executed": [
+    {
+      "command": [
+        "php",
+        "-d",
+        "date.timezone=UTC",
+        "sif/tests/run-uc063-offline.php"
+      ],
+      "exit_code": 0,
+      "stdout": "[PASS] testEquivalentDuplicateReusesCommittedWinner\n[PASS] testDivergentDuplicateBecomesConflict409\n[PASS] testDifferentSqlFailurePropagatesWithoutRetry\n[PASS] testDuplicateOfDifferentKeyDoesNotBecomeSuccessfulReplay\n[PASS] testDuplicateCodeWithNonIntegritySqlStatePropagates\n[PASS] testForeignKeyIntegrityErrorDoesNotRecover\n[PASS] testChangedFrozenSnapshotBecomesConflict409\n[PASS] testPendingReplayReturnsContractWithoutPrivateSnapshot\n[PASS] testExistingIntentOnFirstSelectNeverInserts\n[PASS] testDifferentCaseDsOrderFoundInitiallyIsConflict409\n[PASS] testDifferentCaseDsOrderAfterInsertRaceIsConflict409\n[PASS] testNonPendingFirstReadRequiresReconciliation\n[PASS] testNonPendingRaceWinnerRequiresReconciliation\n[PASS] testEveryMaterialIdentityChangeConflictsOnBothReadPaths\n[PASS] testInvalidStoredSnapshotConflictsOnBothReadPaths\n[PASS] testListOrderIsMaterialOnBothReadPaths\n[PASS] testFreshInsertPersistsIntentOnlyAndReturnsLimitedContract\n[PASS] testOtherUniqueViolationPreservesOriginalException\n[PASS] testExpiredPendingInitialReadRequiresReconciliation\n[PASS] testExpiredRaceWinnerRejectsEvenWhenNewCandidateIsFresh\n[PASS] testNewIntentWithPastDeadlineRejectedBeforeInsert\n[PASS] testMalformedDeadlineRejectedBeforeInsert\n[PASS] testFutureDeadlineMayBeReusedOnBothReadPaths\n[PASS] testInvalidBankOrderNeverReachesDatabase\n[PASS] testBankOrderBoundaryLengthsCanCreateFreshIntents\n[PASS] testUnsupportedThreeLetterCurrenciesRejectedBeforeDatabase\n[PASS] testInvalidBankTerminalsRejectedBeforeDatabase\n[PASS] testEuroAndBankTerminalBoundariesAcceptedForFreshIntents\n[PASS] testInvalidBankIdentityCannotReachGiftCommercialLedger\n[PASS] testMatchingIdentityPassesPureCheck\n[PASS] testDifferentCaseIsRejectedBeforeNotification\n[PASS] testDifferentOrderIsRejectedBeforeNotification\n[PASS] testMissingStoredOrderIsRejectedBeforeNotification\n[PASS] testAmountMismatchStillRejected\n[PASS] testCurrencyMismatchStillRejected\n[PASS] testTerminalMismatchStillRejected\n36 passed, 0 failed\n",
+      "stderr": ""
+    },
+    {
+      "command": [
+        "php",
+        "-d",
+        "date.timezone=UTC",
+        "sif/tests/run-uc063-expiry-probe.php"
+      ],
+      "exit_code": 0,
+      "stdout": "[PASS] initial-read: expired intent rejected\n[PASS] duplicate-key-recovery: expired intent rejected\n2 passed, 0 failed\n",
+      "stderr": ""
+    },
+    {
+      "command": [
+        "php",
+        "-d",
+        "date.timezone=UTC",
+        "sif/tests/run-uc063-course-status-offline.php"
+      ],
+      "exit_code": 0,
+      "stdout": "[PASS] legacy-null\n[PASS] future\n[PASS] near-future-utc\n[PASS] near-past-utc\n[PASS] expired\n[PASS] invalid-calendar\n[PASS] malformed-expiry\n[PASS] cancelled\n[PASS] review\n[PASS] unknown-state\n[PASS] bank-rejected-after-ttl\n[PASS] review-notification\n[PASS] validated-no-job-after-ttl\n[PASS] queued-after-ttl\n[PASS] confirmed-after-ttl\n[PASS] incomplete-processed\n[PASS] incident\n[PASS] cancelled-with-callback\n[PASS] case-insensitive-lookup\n[PASS] missing-stored-order\n[PASS] wrong-idpag\n[PASS] wrong-source\n[PASS] missing-intent\n23 passed, 0 failed\n",
+      "stderr": ""
+    },
+    {
+      "command": [
+        "php",
+        "-d",
+        "date.timezone=Europe/Madrid",
+        "sif/tests/run-uc063-offline.php"
+      ],
+      "exit_code": 0,
+      "stdout": "[PASS] testEquivalentDuplicateReusesCommittedWinner\n[PASS] testDivergentDuplicateBecomesConflict409\n[PASS] testDifferentSqlFailurePropagatesWithoutRetry\n[PASS] testDuplicateOfDifferentKeyDoesNotBecomeSuccessfulReplay\n[PASS] testDuplicateCodeWithNonIntegritySqlStatePropagates\n[PASS] testForeignKeyIntegrityErrorDoesNotRecover\n[PASS] testChangedFrozenSnapshotBecomesConflict409\n[PASS] testPendingReplayReturnsContractWithoutPrivateSnapshot\n[PASS] testExistingIntentOnFirstSelectNeverInserts\n[PASS] testDifferentCaseDsOrderFoundInitiallyIsConflict409\n[PASS] testDifferentCaseDsOrderAfterInsertRaceIsConflict409\n[PASS] testNonPendingFirstReadRequiresReconciliation\n[PASS] testNonPendingRaceWinnerRequiresReconciliation\n[PASS] testEveryMaterialIdentityChangeConflictsOnBothReadPaths\n[PASS] testInvalidStoredSnapshotConflictsOnBothReadPaths\n[PASS] testListOrderIsMaterialOnBothReadPaths\n[PASS] testFreshInsertPersistsIntentOnlyAndReturnsLimitedContract\n[PASS] testOtherUniqueViolationPreservesOriginalException\n[PASS] testExpiredPendingInitialReadRequiresReconciliation\n[PASS] testExpiredRaceWinnerRejectsEvenWhenNewCandidateIsFresh\n[PASS] testNewIntentWithPastDeadlineRejectedBeforeInsert\n[PASS] testMalformedDeadlineRejectedBeforeInsert\n[PASS] testFutureDeadlineMayBeReusedOnBothReadPaths\n[PASS] testInvalidBankOrderNeverReachesDatabase\n[PASS] testBankOrderBoundaryLengthsCanCreateFreshIntents\n[PASS] testUnsupportedThreeLetterCurrenciesRejectedBeforeDatabase\n[PASS] testInvalidBankTerminalsRejectedBeforeDatabase\n[PASS] testEuroAndBankTerminalBoundariesAcceptedForFreshIntents\n[PASS] testInvalidBankIdentityCannotReachGiftCommercialLedger\n[PASS] testMatchingIdentityPassesPureCheck\n[PASS] testDifferentCaseIsRejectedBeforeNotification\n[PASS] testDifferentOrderIsRejectedBeforeNotification\n[PASS] testMissingStoredOrderIsRejectedBeforeNotification\n[PASS] testAmountMismatchStillRejected\n[PASS] testCurrencyMismatchStillRejected\n[PASS] testTerminalMismatchStillRejected\n36 passed, 0 failed\n",
+      "stderr": ""
+    },
+    {
+      "command": [
+        "php",
+        "-d",
+        "date.timezone=Europe/Madrid",
+        "sif/tests/run-uc063-expiry-probe.php"
+      ],
+      "exit_code": 0,
+      "stdout": "[PASS] initial-read: expired intent rejected\n[PASS] duplicate-key-recovery: expired intent rejected\n2 passed, 0 failed\n",
+      "stderr": ""
+    },
+    {
+      "command": [
+        "php",
+        "-d",
+        "date.timezone=Europe/Madrid",
+        "sif/tests/run-uc063-course-status-offline.php"
+      ],
+      "exit_code": 0,
+      "stdout": "[PASS] legacy-null\n[PASS] future\n[PASS] near-future-utc\n[PASS] near-past-utc\n[PASS] expired\n[PASS] invalid-calendar\n[PASS] malformed-expiry\n[PASS] cancelled\n[PASS] review\n[PASS] unknown-state\n[PASS] bank-rejected-after-ttl\n[PASS] review-notification\n[PASS] validated-no-job-after-ttl\n[PASS] queued-after-ttl\n[PASS] confirmed-after-ttl\n[PASS] incomplete-processed\n[PASS] incident\n[PASS] cancelled-with-callback\n[PASS] case-insensitive-lookup\n[PASS] missing-stored-order\n[PASS] wrong-idpag\n[PASS] wrong-source\n[PASS] missing-intent\n23 passed, 0 failed\n",
+      "stderr": ""
+    },
+    {
+      "command": [
+        "php",
+        "-d",
+        "date.timezone=Asia/Tokyo",
+        "sif/tests/run-uc063-offline.php"
+      ],
+      "exit_code": 0,
+      "stdout": "[PASS] testEquivalentDuplicateReusesCommittedWinner\n[PASS] testDivergentDuplicateBecomesConflict409\n[PASS] testDifferentSqlFailurePropagatesWithoutRetry\n[PASS] testDuplicateOfDifferentKeyDoesNotBecomeSuccessfulReplay\n[PASS] testDuplicateCodeWithNonIntegritySqlStatePropagates\n[PASS] testForeignKeyIntegrityErrorDoesNotRecover\n[PASS] testChangedFrozenSnapshotBecomesConflict409\n[PASS] testPendingReplayReturnsContractWithoutPrivateSnapshot\n[PASS] testExistingIntentOnFirstSelectNeverInserts\n[PASS] testDifferentCaseDsOrderFoundInitiallyIsConflict409\n[PASS] testDifferentCaseDsOrderAfterInsertRaceIsConflict409\n[PASS] testNonPendingFirstReadRequiresReconciliation\n[PASS] testNonPendingRaceWinnerRequiresReconciliation\n[PASS] testEveryMaterialIdentityChangeConflictsOnBothReadPaths\n[PASS] testInvalidStoredSnapshotConflictsOnBothReadPaths\n[PASS] testListOrderIsMaterialOnBothReadPaths\n[PASS] testFreshInsertPersistsIntentOnlyAndReturnsLimitedContract\n[PASS] testOtherUniqueViolationPreservesOriginalException\n[PASS] testExpiredPendingInitialReadRequiresReconciliation\n[PASS] testExpiredRaceWinnerRejectsEvenWhenNewCandidateIsFresh\n[PASS] testNewIntentWithPastDeadlineRejectedBeforeInsert\n[PASS] testMalformedDeadlineRejectedBeforeInsert\n[PASS] testFutureDeadlineMayBeReusedOnBothReadPaths\n[PASS] testInvalidBankOrderNeverReachesDatabase\n[PASS] testBankOrderBoundaryLengthsCanCreateFreshIntents\n[PASS] testUnsupportedThreeLetterCurrenciesRejectedBeforeDatabase\n[PASS] testInvalidBankTerminalsRejectedBeforeDatabase\n[PASS] testEuroAndBankTerminalBoundariesAcceptedForFreshIntents\n[PASS] testInvalidBankIdentityCannotReachGiftCommercialLedger\n[PASS] testMatchingIdentityPassesPureCheck\n[PASS] testDifferentCaseIsRejectedBeforeNotification\n[PASS] testDifferentOrderIsRejectedBeforeNotification\n[PASS] testMissingStoredOrderIsRejectedBeforeNotification\n[PASS] testAmountMismatchStillRejected\n[PASS] testCurrencyMismatchStillRejected\n[PASS] testTerminalMismatchStillRejected\n36 passed, 0 failed\n",
+      "stderr": ""
+    },
+    {
+      "command": [
+        "php",
+        "-d",
+        "date.timezone=Asia/Tokyo",
+        "sif/tests/run-uc063-expiry-probe.php"
+      ],
+      "exit_code": 0,
+      "stdout": "[PASS] initial-read: expired intent rejected\n[PASS] duplicate-key-recovery: expired intent rejected\n2 passed, 0 failed\n",
+      "stderr": ""
+    },
+    {
+      "command": [
+        "php",
+        "-d",
+        "date.timezone=Asia/Tokyo",
+        "sif/tests/run-uc063-course-status-offline.php"
+      ],
+      "exit_code": 0,
+      "stdout": "[PASS] legacy-null\n[PASS] future\n[PASS] near-future-utc\n[PASS] near-past-utc\n[PASS] expired\n[PASS] invalid-calendar\n[PASS] malformed-expiry\n[PASS] cancelled\n[PASS] review\n[PASS] unknown-state\n[PASS] bank-rejected-after-ttl\n[PASS] review-notification\n[PASS] validated-no-job-after-ttl\n[PASS] queued-after-ttl\n[PASS] confirmed-after-ttl\n[PASS] incomplete-processed\n[PASS] incident\n[PASS] cancelled-with-callback\n[PASS] case-insensitive-lookup\n[PASS] missing-stored-order\n[PASS] wrong-idpag\n[PASS] wrong-source\n[PASS] missing-intent\n23 passed, 0 failed\n",
+      "stderr": ""
+    }
+  ],
+  "lint": [
+    {
+      "path": "sif/public/api/redsys/callback.php",
+      "exit_code": 0,
+      "stdout": "No syntax errors detected in /workspace/scratch/d92065e0c337/snapshot/sif/public/api/redsys/callback.php\n",
+      "stderr": ""
+    },
+    {
+      "path": "sif/public/api/redsys/course-intent.php",
+      "exit_code": 0,
+      "stdout": "No syntax errors detected in /workspace/scratch/d92065e0c337/snapshot/sif/public/api/redsys/course-intent.php\n",
+      "stderr": ""
+    },
+    {
+      "path": "sif/public/api/redsys/course-status.php",
+      "exit_code": 0,
+      "stdout": "No syntax errors detected in /workspace/scratch/d92065e0c337/snapshot/sif/public/api/redsys/course-status.php\n",
+      "stderr": ""
+    },
+    {
+      "path": "sif/public/api/redsys/intents/create.php",
+      "exit_code": 0,
+      "stdout": "No syntax errors detected in /workspace/scratch/d92065e0c337/snapshot/sif/public/api/redsys/intents/create.php\n",
+      "stderr": ""
+    },
+    {
+      "path": "sif/scripts/process-redsys-callback-queue.php",
+      "exit_code": 0,
+      "stdout": "No syntax errors detected in /workspace/scratch/d92065e0c337/snapshot/sif/scripts/process-redsys-callback-queue.php\n",
+      "stderr": ""
+    },
+    {
+      "path": "sif/src/Domain/UuidGenerator.php",
+      "exit_code": 0,
+      "stdout": "No syntax errors detected in /workspace/scratch/d92065e0c337/snapshot/sif/src/Domain/UuidGenerator.php\n",
+      "stderr": ""
+    },
+    {
+      "path": "sif/src/Exception/SifException.php",
+      "exit_code": 0,
+      "stdout": "No syntax errors detected in /workspace/scratch/d92065e0c337/snapshot/sif/src/Exception/SifException.php\n",
+      "stderr": ""
+    },
+    {
+      "path": "sif/src/Repository/RedsysCallbackQueueRepository.php",
+      "exit_code": 0,
+      "stdout": "No syntax errors detected in /workspace/scratch/d92065e0c337/snapshot/sif/src/Repository/RedsysCallbackQueueRepository.php\n",
+      "stderr": ""
+    },
+    {
+      "path": "sif/src/Repository/RedsysNotificationRepository.php",
+      "exit_code": 0,
+      "stdout": "No syntax errors detected in /workspace/scratch/d92065e0c337/snapshot/sif/src/Repository/RedsysNotificationRepository.php\n",
+      "stderr": ""
+    },
+    {
+      "path": "sif/src/Repository/RedsysPaymentIntentRepository.php",
+      "exit_code": 0,
+      "stdout": "No syntax errors detected in /workspace/scratch/d92065e0c337/snapshot/sif/src/Repository/RedsysPaymentIntentRepository.php\n",
+      "stderr": ""
+    },
+    {
+      "path": "sif/src/Repository/RedsysSignedCallbackEvidenceRepository.php",
+      "exit_code": 0,
+      "stdout": "No syntax errors detected in /workspace/scratch/d92065e0c337/snapshot/sif/src/Repository/RedsysSignedCallbackEvidenceRepository.php\n",
+      "stderr": ""
+    },
+    {
+      "path": "sif/src/Service/CourseIntentSnapshotValidator.php",
+      "exit_code": 0,
+      "stdout": "No syntax errors detected in /workspace/scratch/d92065e0c337/snapshot/sif/src/Service/CourseIntentSnapshotValidator.php\n",
+      "stderr": ""
+    },
+    {
+      "path": "sif/src/Service/RedsysCallbackService.php",
+      "exit_code": 0,
+      "stdout": "No syntax errors detected in /workspace/scratch/d92065e0c337/snapshot/sif/src/Service/RedsysCallbackService.php\n",
+      "stderr": ""
+    },
+    {
+      "path": "sif/src/Service/RedsysCallbackWorker.php",
+      "exit_code": 0,
+      "stdout": "No syntax errors detected in /workspace/scratch/d92065e0c337/snapshot/sif/src/Service/RedsysCallbackWorker.php\n",
+      "stderr": ""
+    },
+    {
+      "path": "sif/src/Service/RedsysCoursePaymentIntentService.php",
+      "exit_code": 0,
+      "stdout": "No syntax errors detected in /workspace/scratch/d92065e0c337/snapshot/sif/src/Service/RedsysCoursePaymentIntentService.php\n",
+      "stderr": ""
+    },
+    {
+      "path": "sif/src/Service/RedsysCoursePaymentStatusService.php",
+      "exit_code": 0,
+      "stdout": "No syntax errors detected in /workspace/scratch/d92065e0c337/snapshot/sif/src/Service/RedsysCoursePaymentStatusService.php\n",
+      "stderr": ""
+    },
+    {
+      "path": "sif/src/Service/RedsysDsOrderGenerator.php",
+      "exit_code": 0,
+      "stdout": "No syntax errors detected in /workspace/scratch/d92065e0c337/snapshot/sif/src/Service/RedsysDsOrderGenerator.php\n",
+      "stderr": ""
+    },
+    {
+      "path": "sif/src/Service/RedsysGiftPaymentIntentService.php",
+      "exit_code": 0,
+      "stdout": "No syntax errors detected in /workspace/scratch/d92065e0c337/snapshot/sif/src/Service/RedsysGiftPaymentIntentService.php\n",
+      "stderr": ""
+    },
+    {
+      "path": "sif/src/Service/RedsysGroupPaymentIntentService.php",
+      "exit_code": 0,
+      "stdout": "No syntax errors detected in /workspace/scratch/d92065e0c337/snapshot/sif/src/Service/RedsysGroupPaymentIntentService.php\n",
+      "stderr": ""
+    },
+    {
+      "path": "sif/src/Service/RedsysOrderCriticalSection.php",
+      "exit_code": 0,
+      "stdout": "No syntax errors detected in /workspace/scratch/d92065e0c337/snapshot/sif/src/Service/RedsysOrderCriticalSection.php\n",
+      "stderr": ""
+    },
+    {
+      "path": "sif/src/Service/RedsysPackPaymentIntentService.php",
+      "exit_code": 0,
+      "stdout": "No syntax errors detected in /workspace/scratch/d92065e0c337/snapshot/sif/src/Service/RedsysPackPaymentIntentService.php\n",
+      "stderr": ""
+    },
+    {
+      "path": "sif/src/Service/RedsysPaymentIntentService.php",
+      "exit_code": 0,
+      "stdout": "No syntax errors detected in /workspace/scratch/d92065e0c337/snapshot/sif/src/Service/RedsysPaymentIntentService.php\n",
+      "stderr": ""
+    },
+    {
+      "path": "sif/src/Service/RedsysSignatureValidator.php",
+      "exit_code": 0,
+      "stdout": "No syntax errors detected in /workspace/scratch/d92065e0c337/snapshot/sif/src/Service/RedsysSignatureValidator.php\n",
+      "stderr": ""
+    },
+    {
+      "path": "sif/src/autoload.php",
+      "exit_code": 0,
+      "stdout": "No syntax errors detected in /workspace/scratch/d92065e0c337/snapshot/sif/src/autoload.php\n",
+      "stderr": ""
+    },
+    {
+      "path": "sif/tests/Integration/RedsysCoursePaymentStatusServiceTest.php",
+      "exit_code": 0,
+      "stdout": "No syntax errors detected in /workspace/scratch/d92065e0c337/snapshot/sif/tests/Integration/RedsysCoursePaymentStatusServiceTest.php\n",
+      "stderr": ""
+    },
+    {
+      "path": "sif/tests/Support/Assert.php",
+      "exit_code": 0,
+      "stdout": "No syntax errors detected in /workspace/scratch/d92065e0c337/snapshot/sif/tests/Support/Assert.php\n",
+      "stderr": ""
+    },
+    {
+      "path": "sif/tests/Unit/RedsysCallbackIntentIdentityUnitTest.php",
+      "exit_code": 0,
+      "stdout": "No syntax errors detected in /workspace/scratch/d92065e0c337/snapshot/sif/tests/Unit/RedsysCallbackIntentIdentityUnitTest.php\n",
+      "stderr": ""
+    },
+    {
+      "path": "sif/tests/Unit/RedsysPaymentIntentRecoveryUnitTest.php",
+      "exit_code": 0,
+      "stdout": "No syntax errors detected in /workspace/scratch/d92065e0c337/snapshot/sif/tests/Unit/RedsysPaymentIntentRecoveryUnitTest.php\n",
+      "stderr": ""
+    },
+    {
+      "path": "sif/tests/run-uc063-course-status-offline.php",
+      "exit_code": 0,
+      "stdout": "No syntax errors detected in /workspace/scratch/d92065e0c337/snapshot/sif/tests/run-uc063-course-status-offline.php\n",
+      "stderr": ""
+    },
+    {
+      "path": "sif/tests/run-uc063-expiry-probe.php",
+      "exit_code": 0,
+      "stdout": "No syntax errors detected in /workspace/scratch/d92065e0c337/snapshot/sif/tests/run-uc063-expiry-probe.php\n",
+      "stderr": ""
+    },
+    {
+      "path": "sif/tests/run-uc063-mysql-races.php",
+      "exit_code": 0,
+      "stdout": "No syntax errors detected in /workspace/scratch/d92065e0c337/snapshot/sif/tests/run-uc063-mysql-races.php\n",
+      "stderr": ""
+    },
+    {
+      "path": "sif/tests/run-uc063-offline.php",
+      "exit_code": 0,
+      "stdout": "No syntax errors detected in /workspace/scratch/d92065e0c337/snapshot/sif/tests/run-uc063-offline.php\n",
+      "stderr": ""
+    },
+    {
+      "path": "web/SifRedsysCourseIntentClient.php",
+      "exit_code": 0,
+      "stdout": "No syntax errors detected in /workspace/scratch/d92065e0c337/snapshot/web/SifRedsysCourseIntentClient.php\n",
+      "stderr": ""
+    },
+    {
+      "path": "web/inc/PayCourseReturnContext.php",
+      "exit_code": 0,
+      "stdout": "No syntax errors detected in /workspace/scratch/d92065e0c337/snapshot/web/inc/PayCourseReturnContext.php\n",
+      "stderr": ""
+    },
+    {
+      "path": "web/inc/PayCourseStatusClient.php",
+      "exit_code": 0,
+      "stdout": "No syntax errors detected in /workspace/scratch/d92065e0c337/snapshot/web/inc/PayCourseStatusClient.php\n",
+      "stderr": ""
+    },
+    {
+      "path": "web/pagina_efectuar_pagament_automatic.php",
+      "exit_code": 0,
+      "stdout": "No syntax errors detected in /workspace/scratch/d92065e0c337/snapshot/web/pagina_efectuar_pagament_automatic.php\n",
+      "stderr": ""
+    }
+  ],
+  "yaml": "PASS",
+  "bash_syntax": "PASS",
+  "baseline_regression": {
+    "exit_code": 1,
+    "stdout": "[PASS] legacy-null\n[PASS] future\n[PASS] near-future-utc\n[FAIL] near-past-utc: Expected 'REVIEW', got 'PENDING'\n[FAIL] expired: Expected 'REVIEW', got 'PENDING'\n[FAIL] invalid-calendar: Expected 'REVIEW', got 'PENDING'\n[FAIL] malformed-expiry: Expected 'REVIEW', got 'PENDING'\n[PASS] cancelled\n[PASS] review\n[PASS] unknown-state\n[PASS] bank-rejected-after-ttl\n[PASS] review-notification\n[PASS] validated-no-job-after-ttl\n[PASS] queued-after-ttl\n[PASS] confirmed-after-ttl\n[PASS] incomplete-processed\n[PASS] incident\n[PASS] cancelled-with-callback\n[FAIL] case-insensitive-lookup: Expected exception Prisma\\Sif\\Exception\\SifException was not thrown\n[FAIL] missing-stored-order: Expected exception Prisma\\Sif\\Exception\\SifException was not thrown\n[PASS] wrong-idpag\n[PASS] wrong-source\n[PASS] missing-intent\n17 passed, 6 failed\n",
+    "stderr": ""
+  },
+  "changed_files": [
+    {
+      "path": "sif/src/Service/RedsysCoursePaymentStatusService.php",
+      "git_blob_sha": "0a27116fce4990c7db0f03d139d3112f1b7683d7"
+    },
+    {
+      "path": ".github/workflows/uc063-offline-idempotency.yml",
+      "git_blob_sha": "5aed556ea5b17a203afc429acf9101e41c786b3e"
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-063/16-reconciliacio-producer-redsys-main-2026-10-16.md",
+      "git_blob_sha": "8474a055608b76cf78915d87d0ce129dab602aaf"
+    },
+    {
+      "path": "sif/tests/run-uc063-course-status-offline.php",
+      "git_blob_sha": "f4345541fb7eb4939fd219022ed0f6443c293541"
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-063/17-reauditoria-estat-i-recuperacio-2026-10-16.md",
+      "git_blob_sha": "fd4e3354b58b15c7a0ac0ec98387156410622e7d"
+    }
+  ]
+}

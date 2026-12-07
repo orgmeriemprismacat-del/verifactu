@@ -1,0 +1,11 @@
+{
+  "main": "7bfe070da5398c5a26d5d9252ccafdb451820923",
+  "main_tree": "311370b65c5077149049d088aa1b9fd83cab608d",
+  "prior_public_candidate": "163103bc47903046296fba9741545ae81c74773b",
+  "first_merge_result": "GitHub405 Pull Request has merge conflicts",
+  "conflict": "sif/config/pay-domain-deployment.json; additive union preserving UC015 and UC075/076",
+  "checker_fix": "Canonical main private inventory83 vs stale exact81; exact83 plus two explicit required private dependencies; historical manifest/loader unchanged",
+  "application_uc076_unchanged": true,
+  "repeated_checks": "provenance/inspector/builder/commonUC076/implementationUC076/queueUC077/threeUC015",
+  "environment_checks_executed": false
+}

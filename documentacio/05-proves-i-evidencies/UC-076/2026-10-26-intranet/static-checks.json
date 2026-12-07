@@ -1,0 +1,37 @@
+{
+  "code_commit": "90981ed7c4efa9aaaf81d587e8f1e84255a9a95c",
+  "checks": [
+    {
+      "scope": "code/docs diff whitespace, raw evidence logs excluded",
+      "command": [
+        "git",
+        "diff",
+        "--check",
+        "a146a0fd41ff3ed045c5c42c1a7737bf9c669401",
+        "--",
+        ".",
+        ":(exclude)*.log"
+      ],
+      "exit_code": 0,
+      "output": ""
+    },
+    {
+      "scope": "runtime identical to tested code commit",
+      "command": [
+        "git",
+        "diff",
+        "--exit-code",
+        "90981ed7c4efa9aaaf81d587e8f1e84255a9a95c",
+        "HEAD",
+        "--",
+        "intranet",
+        ":(exclude)intranet/README.md",
+        "sif/src",
+        "sif/config",
+        "sif/database"
+      ],
+      "exit_code": 0,
+      "output": ""
+    }
+  ]
+}

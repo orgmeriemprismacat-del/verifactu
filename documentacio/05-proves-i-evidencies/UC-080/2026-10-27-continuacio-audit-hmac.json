@@ -1,0 +1,114 @@
+{
+  "uc": "UC-080",
+  "date": "2026-10-27",
+  "base_main_sha": "85f5205795b3e4051810d6a3d2fc499ae1733cfb",
+  "pr": 1363,
+  "branch": "audit/uc080-access-failclosed-20261027",
+  "companion_pr_ownership": {
+    "pr": 1362,
+    "scope": "UC-078 recipient PDF-only policy",
+    "status": "OPEN DRAFT, not integrated in this branch"
+  },
+  "execution": {
+    "environment": "Local PHP 8.4.24 CLI; synthetic PDO/PDOStatement; minimal reconstructed autoload; no real DB/network",
+    "repo_root": "Local subset of exact Git blobs, not full private GitHub checkout",
+    "baseline_failure": {
+      "source": "sif/src/Repository/InternalApiRequestRepository.php",
+      "blob_sha": "c83cc6d7706b01150a90e37593b4e04096ac102e",
+      "command": "php sif/tests/run-uc080-hmac-claim-no-db.php",
+      "status": "FAIL EXPECTED BEFORE FIX",
+      "exit_code": 255,
+      "observed": "Second identical request ID not rejected because PDOStatement::execute(false) was ignored",
+      "note": "Reproduced with exact original production source blob and synthetic PDO silent duplicate, then source was restored to fixed version."
+    },
+    "fixed": {
+      "document_access": {
+        "command": "php sif/tests/run-uc080-document-access-no-db.php",
+        "status": "PASS",
+        "checks": 17,
+        "failures": 0,
+        "notes": "Actual service + audit repository + policy/private store exact blobs; InvoiceReadRepository limited to two method equivalents; synthetic PDO. Covers READY/ARCHIVED, CREATED, MINIMAL, SHA mismatch, audited failures, active caller-owned transaction and implicit transaction begun during audit, silent PDO audit INSERT errors and missing document."
+      },
+      "replay": {
+        "command": "php sif/tests/run-uc080-hmac-claim-no-db.php",
+        "status": "PASS",
+        "checks": 15,
+        "failures": 0,
+        "notes": "Actual InternalApiRequestRepository exact Git blob with synthetic PDO; first claim, replay 409, false prepare, false execute, SQLSTATE 23000 with silent and exception mode, other exception propagation."
+      },
+      "syntax": {
+        "status": "PASS",
+        "files": 8,
+        "failures": 0,
+        "tool": "php -l PHP 8.4.24"
+      }
+    },
+    "composed_local_smoke": {
+      "owner_pr": 1362,
+      "owner_head_seen": "53e17f82fc279b541ae4863901fe1724df65154d",
+      "owner_policy_blob": "f5d9172e6ea0e3d789aee0f0f338f5c5c199592f",
+      "setup": "Temporary isolated overlay of exact UC-078 policy blob onto the UC-080 local subset, restored to original main policy afterward; neither branch modified.",
+      "result": {
+        "document_access_runner": "PASS 17/17",
+        "format_and_binding_smoke": "PASS 4/4 (PDF, XML, QR, mismatched document UUID)",
+        "php_lint": "PASS"
+      },
+      "limits": "Not a combined GitHub checkout; PR #1362 is open/draft and its head may change; no MySQL/HTTP."
+    },
+    "ci": {
+      "run_id": 40444777420,
+      "job_id": 121993328170,
+      "workflow": "UC-080 signed document access and durable audit (offline)",
+      "status": "failure",
+      "executed_steps": [],
+      "classification": "CI INFRASTRUCTURE BLOCKED - NO PHP ASSERTIONS EXECUTED",
+      "concurrent_comparison": {
+        "workflow": "UC-036 document ID and PAY manifest",
+        "run_id": 40444777548,
+        "observed_steps": []
+      }
+    }
+  },
+  "exact_blobs": {
+    "sif/src/Repository/FiscalDocumentAccessRepository.php": "cff17f5b7b12e48ee994543d4d757f0a7ad30856",
+    "sif/src/Repository/InternalApiRequestRepository.php": "a5d0ff91152416d3c8692439c20767cddf87078e",
+    "sif/src/Service/InvoiceDocumentAccessService.php": "bb7b6d220841dfe3f349304e77dba3832124927f",
+    "sif/tests/run-uc080-document-access-no-db.php": "6a837aac5fbd528caa2afad38b7ee353eb0e223f",
+    "sif/tests/run-uc080-hmac-claim-no-db.php": "277fe36e92efac74b8ed1d441639d3e1cfb3cb2b",
+    "sif/src/Service/PrivateDocumentStore.php": "903738a2ce356cc0ea37dddfd47c9f257a855202",
+    "sif/src/Repository/DocumentAccessRepository.php": "e9e958148620bfd04ac9ddbdb8b4c84b98ddbd8c",
+    "sif/src/Service/ResolvedDocumentAuthorizationPolicy.php": "6a98804ccda22444475253631369e042809510ea"
+  },
+  "non_executed": [
+    "Full native private repository checkout",
+    "Actual GitHub Actions PHP tests (workflow attempted but job steps=[])",
+    "PDO MySQL 8 or SQLite real database integration",
+    "HTTP signed request with real HMAC and browser actor scopes",
+    "Real external recipient/group/enterprise ACL",
+    "PAY-DEV/TEST document filesystem/custody and hosting"
+  ],
+  "deferred": [
+    "Physical crash of PDF #696 expressly postponed"
+  ],
+  "operations_excluded": [
+    "merge",
+    "FTP",
+    "deployment",
+    "database migrations",
+    "flags",
+    "SMTP",
+    "AEAT",
+    "real personal data"
+  ],
+  "caveat": "Companion PR #1362 is required for PDF-only recipient format rejection and is not on main or UC-080 branch.",
+  "static_manifest": {
+    "source": "sif/config/pay-domain-deployment.json",
+    "base_main_sha": "85f5205795b3e4051810d6a3d2fc499ae1733cfb",
+    "blob_sha": "e94a10e1426968d72205e8238c8a41e80531e54d",
+    "sifFiles": 1230,
+    "requiredPaths": 9,
+    "presentPaths": 9,
+    "status": "PASS - STATIC MEMBERSHIP ONLY",
+    "notes": "Not a deployment or proof that filesystem exists on host."
+  }
+}

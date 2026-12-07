@@ -1,0 +1,13 @@
+[PASS] valid MySQL numeric strings, leading zeroes and UUID case
+[PASS] different queue id blocked (409)
+[PASS] different frozen record id blocked (409)
+[PASS] different invoice UUID blocked (409)
+[PASS] different fiscal order blocked (409)
+[PASS] missing attempt record FK blocked (409)
+[PASS] missing attempt queue FK blocked (409)
+[PASS] zero record FK blocked (409)
+[PASS] missing queue invoice blocked (409)
+[PASS] missing fiscal order blocked (409)
+[PASS] scientific record id must be rejected blocked (409)
+[PASS] noninteger order must be rejected blocked (409)
+UC-009 record binding pure: 12 passed, 0 failed

@@ -1,0 +1,1323 @@
+<?php
+
+class SifInternalApiClient
+{
+    private const UC004_CONTRACT_VERSION = 'UC004-V1';
+    private const UC004_RECIPIENT_CONTRACT_VERSION = 'UC004-V2';
+    public const UC004_FISCAL_CONTEXT_VERSION = 1;
+    public const UC004_RECIPIENT_CONTEXT_VERSION = 2;
+    private string $url;
+    private string $signedPath;
+    private string $keyId;
+    private string $secret;
+    private string $courseChangeUrl;
+    private string $courseChangeSignedPath;
+    private string $courseChangeManageUrl;
+    private string $courseChangeManageSignedPath;
+    private string $rectificationUrl;
+    private string $rectificationSignedPath;
+    private string $studentEconomicsUrl;
+    private string $studentEconomicsSignedPath;
+    private string $cancellationUrl;
+    private string $cancellationSignedPath;
+    private string $paymentUrl;
+    private string $paymentSignedPath;
+    private string $paymentReconciliationUrl;
+    private string $paymentReconciliationSignedPath;
+    private string $creditApplyUrl;
+    private string $creditApplySignedPath;
+    private string $invoiceIssueUrl;
+    private string $invoiceIssueSignedPath;
+    private int $timeout;
+
+    public function __construct(
+        ?string $url = null,
+        ?string $signedPath = null,
+        ?string $keyId = null,
+        ?string $secret = null,
+        int $timeout = 10,
+        ?string $courseChangeUrl = null,
+        ?string $courseChangeSignedPath = null,
+        ?string $rectificationUrl = null,
+        ?string $rectificationSignedPath = null,
+        ?string $studentEconomicsUrl = null,
+        ?string $studentEconomicsSignedPath = null,
+        ?string $cancellationUrl = null,
+        ?string $cancellationSignedPath = null,
+        ?string $paymentUrl = null,
+        ?string $paymentSignedPath = null,
+        ?string $paymentReconciliationUrl = null,
+        ?string $paymentReconciliationSignedPath = null,
+        ?string $creditApplyUrl = null,
+        ?string $creditApplySignedPath = null,
+        ?string $invoiceIssueUrl = null,
+        ?string $invoiceIssueSignedPath = null
+    ) {
+        $this->url = trim((string) ($url ?? getenv('SIF_INTERNAL_API_URL') ?: ''));
+        $this->signedPath = trim((string) ($signedPath ?? getenv('SIF_INTERNAL_API_SIGNED_PATH') ?: '/api/factures/query.php'));
+        $this->keyId = trim((string) ($keyId ?? getenv('SIF_INTERNAL_API_KEY_ID') ?: ''));
+        $configuredSecret = $secret !== null
+            ? $secret
+            : (getenv('SIF_INTERNAL_API_SECRET') ?: '');
+        $this->secret = (string) $configuredSecret;
+        $this->courseChangeUrl = trim((string) ($courseChangeUrl ?? getenv('SIF_COURSE_CHANGE_API_URL') ?: ''));
+        $this->courseChangeSignedPath = trim((string) ($courseChangeSignedPath ?? getenv('SIF_INTERNAL_COURSE_CHANGE_SIGNED_PATH') ?: '/api/course-changes/preview.php'));
+        $defaultManageUrl = $this->courseChangeUrl !== ''
+            ? preg_replace('~/preview\\.php$~', '/manage.php', $this->courseChangeUrl)
+            : '';
+        $this->courseChangeManageUrl = trim((string) (getenv('SIF_COURSE_CHANGE_MANAGE_API_URL') ?: $defaultManageUrl));
+        $this->courseChangeManageSignedPath = trim((string) (getenv('SIF_INTERNAL_COURSE_CHANGE_MANAGE_SIGNED_PATH') ?: '/api/course-changes/manage.php'));
+        $this->rectificationUrl = trim((string) (
+            $rectificationUrl ?? getenv('SIF_RECTIFICATION_API_URL') ?: ''
+        ));
+        $this->rectificationSignedPath = trim((string) (
+            $rectificationSignedPath
+            ?? getenv('SIF_INTERNAL_RECTIFICATION_SIGNED_PATH')
+            ?: '/api/factures/rectify.php'
+        ));
+        $this->studentEconomicsUrl = trim((string) (
+            $studentEconomicsUrl
+            ?? getenv('SIF_STUDENT_ECONOMIC_API_URL')
+            ?: ''
+        ));
+        $this->studentEconomicsSignedPath = trim((string) (
+            $studentEconomicsSignedPath
+            ?? getenv('SIF_INTERNAL_STUDENT_ECONOMICS_SIGNED_PATH')
+            ?: '/api/students/economics.php'
+        ));
+        $this->cancellationUrl = trim((string) (
+            $cancellationUrl
+            ?? getenv('SIF_ENROLLMENT_CANCELLATION_API_URL')
+            ?: $this->url
+        ));
+        $this->cancellationSignedPath = trim((string) (
+            $cancellationSignedPath
+            ?? getenv('SIF_INTERNAL_ENROLLMENT_CANCELLATION_SIGNED_PATH')
+            ?: '/api/enrollment-cancellations/manage.php'
+        ));
+        $this->paymentSignedPath = trim((string) (
+            $paymentSignedPath
+            ?? getenv('SIF_INTERNAL_PAYMENT_SIGNED_PATH')
+            ?: '/api/payments/register.php'
+        ));
+        $this->paymentUrl = trim((string) (
+            $paymentUrl
+            ?? getenv('SIF_PAYMENT_API_URL')
+            ?: $this->urlWithPath($this->url, $this->paymentSignedPath, $this->signedPath)
+        ));
+        $this->paymentReconciliationSignedPath = trim((string) (
+            $paymentReconciliationSignedPath
+            ?? getenv('SIF_INTERNAL_PAYMENT_RECONCILIATION_SIGNED_PATH')
+            ?: '/api/payments/reconcile.php'
+        ));
+        $this->paymentReconciliationUrl = trim((string) (
+            $paymentReconciliationUrl
+            ?? getenv('SIF_PAYMENT_RECONCILIATION_API_URL')
+            ?: $this->urlWithPath($this->url, $this->paymentReconciliationSignedPath, $this->signedPath)
+        ));
+        $this->creditApplySignedPath = trim((string) (
+            $creditApplySignedPath
+            ?? getenv('SIF_INTERNAL_CREDIT_APPLY_SIGNED_PATH')
+            ?: '/api/credits/apply.php'
+        ));
+        $this->creditApplyUrl = trim((string) (
+            $creditApplyUrl
+            ?? getenv('SIF_CREDIT_APPLY_API_URL')
+            ?: $this->urlWithPath($this->url, $this->creditApplySignedPath, $this->signedPath)
+        ));
+        $this->invoiceIssueSignedPath = trim((string) (
+            $invoiceIssueSignedPath
+            ?? getenv('SIF_INTERNAL_INVOICE_ISSUE_SIGNED_PATH')
+            ?: '/api/factures/issue.php'
+        ));
+        $this->invoiceIssueUrl = trim((string) (
+            $invoiceIssueUrl
+            ?? getenv('SIF_INVOICE_ISSUE_API_URL')
+            ?: $this->urlWithPath($this->url, $this->invoiceIssueSignedPath, $this->signedPath)
+        ));
+        $this->timeout = max(1, min(30, $timeout));
+
+        if ($this->url === '' || $this->keyId === '' || $this->secret === '') {
+            throw new RuntimeException('SIF internal API is not configured');
+        }
+
+        $this->assertSecureUrl($this->url);
+        if ($this->courseChangeUrl !== '') {
+            $this->assertSecureUrl($this->courseChangeUrl);
+        }
+        if ($this->courseChangeManageUrl !== '') {
+            $this->assertSecureUrl($this->courseChangeManageUrl);
+        }
+        if ($this->rectificationUrl !== '') {
+            $this->assertSecureUrl($this->rectificationUrl);
+        }
+        if ($this->studentEconomicsUrl !== '') {
+            $this->assertSecureUrl($this->studentEconomicsUrl);
+        }
+        if ($this->cancellationUrl !== '') {
+            $this->assertSecureUrl($this->cancellationUrl);
+        }
+        $this->assertSecureUrl($this->paymentUrl);
+        $this->assertSecureUrl($this->paymentReconciliationUrl);
+        $this->assertSecureUrl($this->creditApplyUrl);
+        $this->assertSecureUrl($this->invoiceIssueUrl);
+    }
+
+    /**
+     * UC-1764: secretary-only payer contact CRUD with HMAC actor/ACL binding.
+     * Only this signed backend route may update SIF payer contacts.
+     */
+    public function managePaymentAccessContact(string $actorId, array $roles, array $request): array
+    {
+        $path = '/api/payment-access/contact.php';
+        $url = $this->urlWithPath($this->url, $path, $this->signedPath);
+        $this->assertSecureUrl($url);
+        return $this->requestTo($url, $path, $actorId, $roles, $request);
+    }
+
+    public function manageGroupSchoolPayer(string $actorId, array $roles, array $request): array
+    {
+        $path = trim((string) (getenv('SIF_INTERNAL_GROUP_SCHOOL_ADMIN_SIGNED_PATH')
+            ?: '/api/groups/school-payer.php'));
+        $url = trim((string) (getenv('SIF_GROUP_SCHOOL_ADMIN_API_URL')
+            ?: $this->urlWithPath($this->url, $path, $this->signedPath)));
+        $this->assertSecureUrl($url);
+        return $this->requestTo($url, $path, $actorId, $roles, $request);
+    }
+
+    /** Read the audited UC049 summary over its own exact signed route. */
+    /** Fixed HMAC route for the private REGAL document; no recipient override. */
+    public function manageGiftCard(string $actorId, array $roles, array $command): array
+    {
+        $path = '/api/gifts/card-recovery.php';
+        $url = $this->urlWithPath($this->url, $path, $this->signedPath);
+        $this->assertSecureUrl($url);
+        // Candidate only for the existing dedicated DEV intranet.
+        if (getenv('SIF_ENV') !== 'development' || parse_url($url, PHP_URL_HOST) !== 'pay-dev.prisma.cat') {
+            throw new RuntimeException('Gift card API environment mismatch', 503);
+        }
+        return $this->requestTo($url, $path, $actorId, $roles, $command);
+    }
+
+    /** Separate UC-018 HMAC key; never expose this capability to the browser. */
+    public function recoverGiftConfirmation(string $actorId, array $roles, array $command): array
+    {
+        $path = '/api/gifts/redemption/confirmation-recovery.php';
+        $url = $this->urlWithPath($this->url, $path, $this->signedPath);
+        $key = (string) getenv('SIF_UC018_RECOVERY_KEY_ID');
+        $secret = (string) getenv('SIF_UC018_RECOVERY_SECRET');
+        if (getenv('SIF_ENV') !== 'development'
+            || $url !== 'https://pay-dev.prisma.cat'.$path
+            || $key === '' || strlen($secret) < 32
+            || $key === (string)getenv('SIF_INTERNAL_API_KEY_ID')
+            || hash_equals((string)getenv('SIF_INTERNAL_API_SECRET'), $secret)
+            || $this->keyId !== $key || !hash_equals($this->secret, $secret)) {
+            throw new RuntimeException('Gift confirmation recovery unavailable', 503);
+        }
+        return $this->requestTo($url, $path, $actorId, $roles, $command);
+    }
+
+    public function previewUc049InvoiceMail(
+        string $actorId, array $roles, int $documentId
+    ): array {
+        if ($documentId < 1 || $documentId > 2147483647) {
+            throw new InvalidArgumentException('UC049 invalid preview document', 422);
+        }
+        $path = '/api/notifications/uc049-preview.php';
+        $url = $this->urlWithPath($this->url, $path, $this->signedPath);
+        $this->assertSecureUrl($url);
+        return $this->requestTo($url, $path, $actorId, $roles, [
+            'document_id' => $documentId,
+        ]);
+    }
+
+    public function previewUc049FiscalInvoiceMail(string $actorId, array $roles, int $documentId): array
+    {
+        if ($documentId < 1 || $documentId > 2147483647) {
+            throw new InvalidArgumentException('UC049 invalid invoice document', 422);
+        }
+        return $this->requestUc049Fiscal($actorId, $roles, 'preview', ['document_id' => $documentId]);
+    }
+
+    public function requestUc049InvoiceMail(
+        string $actorId, array $roles, int $documentId, string $commandId
+    ): array {
+        if ($documentId < 1 || $documentId > 2147483647) {
+            throw new InvalidArgumentException('UC049 invalid invoice document', 422);
+        }
+        return $this->requestUc049Fiscal($actorId, $roles, 'send', [
+            'document_id' => $documentId,
+            'command_id' => $this->uc049CommandId($commandId),
+            'confirmation' => 'SEND_CONFIRMED_FISCAL_CONTACT',
+        ]);
+    }
+
+    public function readUc049InvoiceMailStatus(string $actorId, array $roles, string $commandId): array
+    {
+        return $this->requestUc049Fiscal($actorId, $roles, 'status', [
+            'command_id' => $this->uc049CommandId($commandId),
+        ]);
+    }
+
+    public function cancelUc049InvoiceMail(string $actorId, array $roles, string $commandId): array
+    {
+        return $this->requestUc049Fiscal($actorId, $roles, 'cancel', [
+            'command_id' => $this->uc049CommandId($commandId),
+            'confirmation' => 'CANCEL_UNSENT_FISCAL_INVOICE',
+        ]);
+    }
+
+    private function uc049CommandId(string $commandId): string
+    {
+        if (preg_match('/^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/Di', $commandId) !== 1) {
+            throw new InvalidArgumentException('UC049 command must be UUIDv4', 422);
+        }
+        return strtolower($commandId);
+    }
+
+    private function requestUc049Fiscal(string $actorId, array $roles, string $action, array $payload): array
+    {
+        $path = match ($action) {
+            'preview' => '/api/notifications/uc049-preview-fiscal.php',
+            'send' => '/api/notifications/uc049-send-fiscal.php',
+            'status' => '/api/notifications/uc049-status-fiscal.php',
+            'cancel' => '/api/notifications/uc049-cancel-fiscal.php',
+            default => throw new InvalidArgumentException('UC049 invalid fiscal action', 422),
+        };
+        $url = $this->urlWithPath($this->url, $path, $this->signedPath);
+        $this->assertSecureUrl($url);
+        return $this->requestTo($url, $path, $actorId, $roles, $payload);
+    }
+
+    /**
+     * UC-049: sign the exact DEV-QA fiscal mail command. This method does not
+     * choose a recipient or send email. SIF checks the real environment/actor.
+     */
+    public function requestUc049DevInvoiceQa(
+        string $actorId, array $roles, int $documentId, string $commandId
+    ): array {
+        if ($documentId < 1 || $documentId > 2147483647
+            || preg_match('/^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/Di', $commandId) !== 1
+        ) {
+            throw new InvalidArgumentException('UC049 invalid QA document command', 422);
+        }
+        $path = '/api/notifications/uc049-send-dev.php';
+        $url = $this->urlWithPath($this->url, $path, $this->signedPath);
+        $this->assertSecureUrl($url);
+        return $this->requestTo($url, $path, $actorId, $roles, [
+            'document_id' => $documentId,
+            'command_id' => strtolower($commandId),
+            'confirmation' => 'SEND_DEV_TEST_ONLY',
+        ]);
+    }
+
+    /**
+     * Read UC049 DEV QA SMTP state without re-sending or claiming the outbox.
+     * Only the original HMAC actor may see the status in PAY.
+     */
+    public function readUc049DevInvoiceQaStatus(
+        string $actorId, array $roles, string $commandId
+    ): array {
+        if (preg_match('/^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/Di', $commandId) !== 1) {
+            throw new InvalidArgumentException('UC049 invalid status command', 422);
+        }
+        $path = '/api/notifications/uc049-status-dev.php';
+        $url = $this->urlWithPath($this->url, $path, $this->signedPath);
+        $this->assertSecureUrl($url);
+        return $this->requestTo($url, $path, $actorId, $roles, [
+            'command_id' => strtolower($commandId),
+        ]);
+    }
+
+    /** Cancel an unsent, actor-owned UC049 DEV QA outbox notification. */
+    public function cancelUc049DevInvoiceQa(
+        string $actorId, array $roles, string $commandId
+    ): array {
+        if (preg_match('/^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/Di', $commandId) !== 1) {
+            throw new InvalidArgumentException('UC049 invalid cancel command', 422);
+        }
+        $path = '/api/notifications/uc049-cancel-dev.php';
+        $url = $this->urlWithPath($this->url, $path, $this->signedPath);
+        $this->assertSecureUrl($url);
+        return $this->requestTo($url, $path, $actorId, $roles, [
+            'command_id' => strtolower($commandId),
+            'confirmation' => 'CANCEL_UNSENT_DEV_QA',
+        ]);
+    }
+
+    public function viewInvoice(string $actorId, array $roles, string $uuidFactura): array
+    {
+        return $this->request($actorId, $roles, [
+            'action' => 'view',
+            'uuid_factura' => trim($uuidFactura),
+        ]);
+    }
+
+    public function searchInvoices(string $actorId, array $roles, array $criteria, int $limit = 50): array
+    {
+        return $this->request($actorId, $roles, [
+            'action' => 'search',
+            'criteria' => $criteria,
+            'limit' => max(1, min(100, $limit)),
+        ]);
+    }
+
+    /**
+     * UC-023 signed READ-ONLY observation of a SIF-frozen CURS_PAYMENT event.
+     * No browser-derived enrollment, IDPAG, invoice or fiscal recipient here.
+     * Caller must separately revalidate the session ACL and operation ownership.
+     */
+    public function inspectUc023CommercialScope(
+        string $actorId,
+        array $roles,
+        string $operationUuid,
+        string $receiptAmount
+    ): array {
+        $path = '/api/payments/uc023-frozen-scope.php';
+        if (preg_match('/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/Di', $operationUuid) !== 1
+            || preg_match('/^(?:0|[1-9][0-9]{0,9})(?:\\.[0-9]{1,2})?$/D', $receiptAmount) !== 1) {
+            throw new InvalidArgumentException('Invalid UC023 commercial scope request', 422);
+        }
+        $url = $this->urlWithPath($this->url, $path, $this->signedPath);
+        $this->assertSecureUrl($url);
+        return $this->requestTo($url, $path, $actorId, $roles, [
+            'action'=>'INSPECT_SCOPE',
+            'uuid_operation'=>strtolower($operationUuid),
+            'amount'=>$receiptAmount,
+        ]);
+    }
+
+    /**
+     * UC-023 safe HMAC-only observation: IDPAG comes from WEB read-only server,
+     * and SIF must find exactly one immutable matching CURS_PAYMENT event.
+     */
+    public function resolveUc023EnrollmentScope(
+        string $actorId, array $roles, int $idInsc, int $idpag, string $amount
+    ): array {
+        if ($idInsc <= 0 || $idpag <= 0
+            || preg_match('/^(?:0|[1-9][0-9]{0,9})(?:\\.[0-9]{1,2})?$/D', $amount) !== 1) {
+            throw new InvalidArgumentException('Invalid UC023 WEB enrollment scope', 422);
+        }
+        $path = '/api/payments/uc023-frozen-scope.php';
+        $url = $this->urlWithPath($this->url, $path, $this->signedPath);
+        $this->assertSecureUrl($url);
+        return $this->requestTo($url, $path, $actorId, $roles, [
+            'action'=>'RESOLVE_ENROLLMENT', 'id_insc'=>$idInsc,
+            'idpag'=>$idpag, 'amount'=>$amount,
+        ]);
+    }
+
+    /**
+     * UC-023 server-to-server fiscal PREVIEW/CONFIRM, separate from payment.
+     * The caller MUST first resolve enrollment IDPAG and edit ACL in INTRANET.
+     * The SIF then independently re-reads the WEB, INTRANET and fiscal source.
+     */
+    public function uc023FiscalApproval(string $actorId, array $roles, array $request): array
+    {
+        $action = $request['action'] ?? null;
+        if (!in_array($action, ['PREVIEW','CONFIRM'], true)
+            || !is_int($request['id_insc'] ?? null)
+            || !is_int($request['idpag'] ?? null)
+            || $request['id_insc'] < 1 || $request['idpag'] < 1
+            || !is_string($request['amount'] ?? null)) {
+            throw new InvalidArgumentException('Invalid UC023 signed fiscal request', 422);
+        }
+        $path = '/api/payments/uc023-fiscal-approval.php';
+        $url = $this->urlWithPath($this->url, $path, $this->signedPath);
+        $this->assertSecureUrl($url);
+        return $this->requestTo($url, $path, $actorId, $roles, $request);
+    }
+
+    /**
+     * UC-023 TERMINAL payment/fiscal command: dedicated signed server-only
+     * route, accepts only the SIF UUID of a pre-existing audited bank review.
+     * Never send a browser amount, fiscal receiver, bank boolean or DS_ORDER.
+     */
+    public function settleUc023FirstManual(
+        string $actorId, array $roles, string $uuidReview
+    ): array {
+        if (preg_match('/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/Di',
+            $uuidReview) !== 1) {
+            throw new InvalidArgumentException('UC023 original SIF bank review UUID invalid',422);
+        }
+        $path = '/api/payments/uc023-first-manual-settlement.php';
+        $url = $this->urlWithPath($this->url,$path,$this->signedPath);
+        $this->assertSecureUrl($url);
+        return $this->requestTo($url,$path,$actorId,$roles,[
+            'action'=>'ISSUE_FIRST_MANUAL_F1',
+            'uuid_review'=>strtolower($uuidReview)
+        ]);
+    }
+
+    public function viewStudentEconomics(
+        string $actorId,
+        array $roles,
+        int $idInsc,
+        ?string $correlationId = null
+    ): array {
+        if ($this->studentEconomicsUrl === '') {
+            throw new RuntimeException('SIF student economic API is not configured');
+        }
+        if ($idInsc <= 0) {
+            throw new InvalidArgumentException('Invalid student enrollment id');
+        }
+
+        $payload = [
+            'id_insc' => $idInsc,
+        ];
+        $correlationId = trim((string) $correlationId);
+        if ($correlationId !== '') {
+            $payload['correlation_id'] = $correlationId;
+        }
+
+        return $this->requestTo(
+            $this->studentEconomicsUrl,
+            $this->studentEconomicsSignedPath,
+            $actorId,
+            $roles,
+            $payload
+        );
+    }
+
+    public function previewInvoiceBeforePayment(
+        string $actorId,
+        array $roles,
+        array $inscriptionIds,
+        int $entityId,
+        string $observations = '',
+        array $fiscalContext = []
+    ): array {
+        return $this->request($actorId, $roles, array_merge([
+            'contract_version' => array_intersect(array_keys($fiscalContext),
+                ['billing_country', 'billing_id_type', 'billing_id_country', 'billing_document']) !== []
+                ? self::UC004_RECIPIENT_CONTRACT_VERSION : self::UC004_CONTRACT_VERSION,
+            'action' => 'preview',
+            'inscription_ids' => array_values($inscriptionIds),
+            'entity_id' => $entityId,
+            'observations' => trim($observations),
+        ], $this->uc004FiscalContext($fiscalContext, false)));
+    }
+
+    public function confirmInvoiceBeforePayment(
+        string $actorId,
+        array $roles,
+        array $inscriptionIds,
+        int $entityId,
+        string $expectedFingerprint,
+        string $observations = '',
+        array $fiscalContext = []
+    ): array {
+        return $this->request($actorId, $roles, array_merge([
+            'contract_version' => self::UC004_RECIPIENT_CONTRACT_VERSION,
+            'action' => 'confirm',
+            'inscription_ids' => array_values($inscriptionIds),
+            'entity_id' => $entityId,
+            'expected_fingerprint' => strtolower(trim($expectedFingerprint)),
+            'observations' => trim($observations),
+        ], $this->uc004FiscalContext($fiscalContext, true)));
+    }
+
+    /** UC-069: only explicitly accepted fiscal context enters the signed body. */
+    private function uc004FiscalContext(array $input, bool $confirm): array
+    {
+        if (array_diff(array_keys($input), ['billing_province', 'confirmed_fiscal_snapshot', 'billing_country', 'billing_id_type', 'billing_id_country', 'billing_document']) !== []) {
+            throw new InvalidArgumentException('Unsupported UC004 fiscal context', 422);
+        }
+        $result = [];
+        if (array_key_exists('billing_province', $input)) {
+            if (!is_string($input['billing_province'])) {
+                throw new InvalidArgumentException('Invalid UC004 billing province', 422);
+            }
+            $province = trim($input['billing_province']);
+            // The signed client must reject the same invalid provincial
+            // inputs as the SIF receiver, also when mbstring is unavailable.
+            $length = function_exists('mb_strlen')
+                ? mb_strlen($province, 'UTF-8')
+                : preg_match_all('/./us', $province);
+            if (!is_int($length) || $length < 2 || $length > 100
+                || preg_match('/[^\p{Z}\p{C}]/u', $province) !== 1
+                || preg_match('/\p{Cf}/u', $province) === 1
+                // Match UC-069's SIF/proxy XML-invalid Unicode guard before HMAC.
+                || preg_match('/\A[\x{9}\x{A}\x{D}\x{20}-\x{D7FF}\x{E000}-\x{FFFD}\x{10000}-\x{10FFFF}]+\z/uD', $province) !== 1
+                || preg_match('/[\x00-\x1f\x7f<>]/', $province) === 1) {
+                throw new InvalidArgumentException('Invalid UC004 billing province', 422);
+            }
+            $result['billing_province'] = $province;
+        }
+        foreach (['billing_country', 'billing_id_type', 'billing_id_country'] as $field) {
+            if (!array_key_exists($field, $input)) continue;
+            if (!is_string($input[$field])) throw new InvalidArgumentException('Invalid UC004 ' . $field, 422);
+            $value = strtoupper(trim($input[$field]));
+            $valid = $field === 'billing_id_type'
+                ? in_array($value, ['NIF', '02', '03', '04', '05', '06'], true)
+                : preg_match('/^[A-Z]{2}$/D', $value) === 1;
+            if (!$valid) throw new InvalidArgumentException('Invalid UC004 ' . $field, 422);
+            $result[$field] = $value;
+        }
+        if (array_key_exists('billing_document', $input)) {
+            $document = $input['billing_document'];
+            if (!is_string($document)) {
+                throw new InvalidArgumentException('Invalid UC004 billing document', 422);
+            }
+            $document = trim($document);
+            $length = preg_match('//u', $document) === 1
+                ? preg_match_all('/./us', $document) : false;
+            if (!is_int($length) || $length < 1 || $length > 20
+                || preg_match('/\\S/u', $document) !== 1
+                || preg_match('/\\p{Cf}/u', $document) === 1
+                || preg_match('/[\\x00-\\x1F\\x7F<>]/', $document) === 1
+                || preg_match('/\\A[\\x{20}-\\x{D7FF}\\x{E000}-\\x{FFFD}\\x{10000}-\\x{10FFFF}]+\\z/uD', $document) !== 1) {
+                throw new InvalidArgumentException('Invalid UC004 billing document', 422);
+            }
+            $type = $result['billing_id_type']
+                ?? (($result['billing_country'] ?? 'ES') === 'ES' ? 'NIF' : null);
+            if ($type === 'NIF' && preg_match('/^[A-Z0-9]{9}$/D', $document) !== 1) {
+                throw new InvalidArgumentException('Invalid UC004 canonical NIF document', 422);
+            }
+            $result['billing_document'] = $document;
+        }
+        if ($confirm) {
+            if (!isset($result['billing_country'])) throw new InvalidArgumentException('Explicit UC004 fiscal country is required', 422);
+            if (($input['confirmed_fiscal_snapshot'] ?? null) !== true) {
+                throw new InvalidArgumentException('Explicit UC004 fiscal acceptance is required', 422);
+            }
+            $result['confirmed_fiscal_snapshot'] = true;
+        }
+        return $result;
+    }
+
+    /**
+     * UC-074 explicit human fiscal classification. Never infer invoice_type
+     * from refund amounts or USOC cancellation. The SIF endpoint performs
+     * independent fiscal permission and source-fingerprint verification.
+     */
+    public function approveFiscalCorrection(
+        string $actorId,
+        array $roles,
+        string $uuidFactura,
+        array $correction,
+        array $classification,
+        array $approvalEvidence,
+        string $approvalRequestId
+    ): array {
+        $this->assertRectificationConfigured();
+
+        return $this->requestTo(
+            $this->rectificationUrl,
+            $this->rectificationSignedPath,
+            $actorId,
+            $roles,
+            [
+                'action' => 'approve_classification',
+                'approval_request_id' => trim($approvalRequestId),
+                'uuid_factura' => trim($uuidFactura),
+                'correction' => $correction,
+                'classification' => $classification,
+                'approval_evidence' => $approvalEvidence,
+            ]
+        );
+    }
+
+    public function previewRectification(
+        string $actorId,
+        array $roles,
+        string $uuidFactura,
+        array $correction,
+        string $classificationEventUuid
+    ): array {
+        $this->assertRectificationConfigured();
+
+        return $this->requestTo(
+            $this->rectificationUrl,
+            $this->rectificationSignedPath,
+            $actorId,
+            $roles,
+            [
+                'action' => 'preview',
+                'uuid_factura' => trim($uuidFactura),
+                'correction' => $correction,
+                'classification_event_uuid' => strtolower(trim($classificationEventUuid)),
+            ]
+        );
+    }
+
+    public function confirmRectification(
+        string $actorId,
+        array $roles,
+        string $uuidFactura,
+        array $correction,
+        string $classificationEventUuid,
+        string $expectedFingerprint
+    ): array {
+        $this->assertRectificationConfigured();
+
+        return $this->requestTo(
+            $this->rectificationUrl,
+            $this->rectificationSignedPath,
+            $actorId,
+            $roles,
+            [
+                'action' => 'confirm',
+                'uuid_factura' => trim($uuidFactura),
+                'correction' => $correction,
+                'classification_event_uuid' => strtolower(trim($classificationEventUuid)),
+                'expected_fingerprint' => strtolower(trim($expectedFingerprint)),
+            ]
+        );
+    }
+
+    public function registerPayment(
+        string $actorId,
+        array $roles,
+        array $payload
+    ): array {
+        return $this->requestTo(
+            $this->paymentUrl,
+            $this->paymentSignedPath,
+            $actorId,
+            $roles,
+            $payload
+        );
+    }
+
+    /**
+     * Signed back-office transfer capture. Never transmits browser-supplied
+     * per-enrollment allocations; SIF freezes and orders those itself.
+     * The recorded payer is a staff declaration from the receipt, not a
+     * certified bank-account holder.
+     */
+    /**
+     * SIF read-only scope lookup for a PACK/GRUP receipt.
+     * This does not authorize posting or promise that a balance remains.
+     */
+    /**
+     * Staff-only legacy V1 evidence; HMAC signed, no PAY/browser token and no
+     * authority to issue invoice or initiate payment.
+     */
+    public function previewLegacyPaymentRecovery(
+        string $actorId, array $roles, string $identityType, int $id
+    ): array {
+        require_once __DIR__ . '/LegacyPaymentRecoveryIntranetGate.php';
+        // Converts only an already validated server-side identity. Browser
+        // cannot pass amount, raw V1 token or an authority-bearing field.
+        LegacyPaymentRecoveryIntranetGate::assertEnabled($_SERVER);
+        $validated = LegacyPaymentRecoveryIntranetGate::normalize([
+            'identity_type' => $identityType,
+            'id' => (string) $id,
+        ]);
+        $path = trim((string) (getenv('SIF_INTERNAL_LEGACY_RECOVERY_SIGNED_PATH')
+            ?: '/api/payments/legacy-recovery-preview.php'));
+        $url = $this->urlWithPath($this->url, $path, $this->signedPath);
+        $this->assertSecureUrl($url);
+        return $this->requestTo($url, $path, $actorId, $roles, $validated);
+    }
+
+    public function previewOrderedSharedReceipt(
+        string $actorId, array $roles, string $uuidFactura
+    ): array {
+        $path = trim((string) (getenv('SIF_INTERNAL_SHARED_PREVIEW_SIGNED_PATH')
+            ?: '/api/payments/shared-receipt-preview.php'));
+        $url = trim((string) (getenv('SIF_SHARED_PREVIEW_API_URL')
+            ?: $this->urlWithPath($this->url, $path, $this->signedPath)));
+        $this->assertSecureUrl($url);
+        return $this->requestTo($url, $path, $actorId, $roles, [
+            'action' => 'preview',
+            'uuid_factura' => strtolower(trim($uuidFactura)),
+        ]);
+    }
+
+    public function registerOrderedSharedReceipt(
+        string $actorId, array $roles, array $receipt
+    ): array {
+        $path = trim((string) (getenv('SIF_INTERNAL_BANK_RECEIPT_SIGNED_PATH')
+            ?: '/api/payments/bank-receipt.php'));
+        $url = trim((string) (getenv('SIF_BANK_RECEIPT_API_URL')
+            ?: $this->urlWithPath($this->url, $path, $this->signedPath)));
+        $this->assertSecureUrl($url);
+        $receipt['action'] = 'ordered_shared';
+        return $this->requestTo($url, $path, $actorId, $roles, $receipt);
+    }
+
+    public function reconcileTpvFile(
+        string $actorId,
+        array $roles,
+        array $payload
+    ): array {
+        return $this->requestTo(
+            $this->paymentReconciliationUrl,
+            $this->paymentReconciliationSignedPath,
+            $actorId,
+            $roles,
+            $payload
+        );
+    }
+
+    public function previewCredit(string $actorId, array $roles, string $uuidCredit, string $uuidFactura, array $payment): array
+    {
+        return $this->requestTo($this->creditApplyUrl, $this->creditApplySignedPath, $actorId, $roles, [
+            'action' => 'preview_credit', 'uuid_credit' => $uuidCredit,
+            'uuid_factura' => $uuidFactura, 'payment' => $payment,
+        ]);
+    }
+
+    public function applyCredit(
+        string $actorId,
+        array $roles,
+        string $uuidCredit,
+        string $uuidFactura,
+        array $payment
+    ): array {
+        return $this->requestTo(
+            $this->creditApplyUrl,
+            $this->creditApplySignedPath,
+            $actorId,
+            $roles,
+            [
+                'action' => 'apply_credit',
+                'uuid_credit' => trim($uuidCredit),
+                'uuid_factura' => trim($uuidFactura),
+                'payment' => $payment,
+            ]
+        );
+    }
+
+    public function issueInvoiceWithPayment(
+        string $actorId,
+        array $roles,
+        array $invoicePayload,
+        array $payment
+    ): array {
+        $invoicePayload['payment'] = $payment;
+
+        return $this->requestTo(
+            $this->invoiceIssueUrl,
+            $this->invoiceIssueSignedPath,
+            $actorId,
+            $roles,
+            $invoicePayload
+        );
+    }
+
+    public function previewCourseChange(string $actorId, array $roles, array $payload): array
+    {
+        if ($this->courseChangeUrl === '') {
+            throw new RuntimeException('SIF course change API is not configured');
+        }
+
+        return $this->requestTo(
+            $this->courseChangeUrl,
+            $this->courseChangeSignedPath,
+            $actorId,
+            $roles,
+            $payload
+        );
+    }
+
+    public function confirmCourseChange(string $actorId, array $roles, array $payload): array
+    {
+        return $this->manageCourseChange($actorId, $roles, 'confirm', $payload);
+    }
+
+    public function completeCourseChangeFiscal(string $actorId, array $roles, array $payload): array
+    {
+        return $this->manageCourseChange($actorId, $roles, 'fiscal_complete', $payload);
+    }
+
+    /**
+     * UC-006: only the authenticated backend may attest an inactive target.
+     * The SIF endpoint still independently validates the stored event state.
+     */
+    public function reserveCourseChangeTarget(string $actorId, array $roles, array $payload): array
+    {
+        return $this->manageCourseChange($actorId, $roles, 'target_reserve', $payload);
+    }
+
+    public function completeCourseChangeEconomic(string $actorId, array $roles, array $payload): array
+    {
+        return $this->manageCourseChange($actorId, $roles, 'economic_complete', $payload);
+    }
+
+    public function completeCourseChangeAcademic(string $actorId, array $roles, array $payload): array
+    {
+        return $this->manageCourseChange($actorId, $roles, 'academic_complete', $payload);
+    }
+
+    public function courseChangeStatus(string $actorId, array $roles, string $uuidEvent): array
+    {
+        return $this->manageCourseChange($actorId, $roles, 'status', [
+            'uuid_event' => strtolower(trim($uuidEvent)),
+        ]);
+    }
+
+    private function manageCourseChange(
+        string $actorId,
+        array $roles,
+        string $action,
+        array $payload
+    ): array {
+        if ($this->courseChangeManageUrl === '') {
+            throw new RuntimeException('SIF course change manage API is not configured');
+        }
+
+        $payload['action'] = $action;
+
+        return $this->requestTo(
+            $this->courseChangeManageUrl,
+            $this->courseChangeManageSignedPath,
+            $actorId,
+            $roles,
+            $payload
+        );
+    }
+
+    public function manageEnrollmentCancellation(
+        string $actorId,
+        array $roles,
+        array $payload
+    ): array {
+        if ($this->cancellationUrl === '' || $this->cancellationSignedPath === '') {
+            throw new RuntimeException('SIF enrollment cancellation API is not configured');
+        }
+
+        return $this->requestTo(
+            $this->cancellationUrl,
+            $this->cancellationSignedPath,
+            $actorId,
+            $roles,
+            $payload
+        );
+    }
+
+    /** UC-075 uses the existing HMAC transport and a dedicated fiscal path. */
+    public function manageFiscalRecordCorrection(string $actorId, array $roles, array $payload): array
+    {
+        $path = '/api/factures/fiscal-record-correction.php';
+        $url = $this->urlWithPath($this->url, $path, $this->signedPath);
+        $this->assertSecureUrl($url);
+        return $this->requestTo($url, $path, $actorId, $roles, $payload);
+    }
+
+    private function assertRectificationConfigured(): void
+    {
+        if ($this->rectificationUrl === '' || $this->rectificationSignedPath === '') {
+            throw new RuntimeException('SIF rectification API is not configured');
+        }
+    }
+
+    /**
+     * Trusted backoffice only. Invalidates the ORIGINAL enrollment IDPAG
+     * authorization, not the course debt, invoice or already collected money.
+     * The SIF will bind the action to the signed actor identity.
+     */
+    /** Minimal SIF identity preflight; does not inspect or alter fiscal debt. */
+    public function previewOriginalCoursePaymentLink(
+        string $actorId, array $roles, int $idInsc, int $idpag
+    ): array {
+        return $this->requestOriginalCoursePaymentLink(
+            $actorId, $roles, $idInsc, $idpag, 'ADMIN_INVALIDATION', 'CURS', true
+        );
+    }
+
+    public function blockOriginalCoursePaymentLink(
+        string $actorId,
+        array $roles,
+        int $idInsc,
+        int $idpag,
+        string $reasonCode,
+        string $sourceType = 'CURS'
+    ): array {
+        return $this->requestOriginalCoursePaymentLink(
+            $actorId, $roles, $idInsc, $idpag, $reasonCode, $sourceType, false
+        );
+    }
+
+    private function requestOriginalCoursePaymentLink(
+        string $actorId,
+        array $roles,
+        int $idInsc,
+        int $idpag,
+        string $reasonCode,
+        string $sourceType,
+        bool $preview
+    ): array {
+        if ($idInsc <= 0 || $idpag <= 0
+            || !in_array($sourceType, ['CURS', 'USOC_ALUMNE'], true)
+        ) {
+            throw new InvalidArgumentException('Invalid original payment link identity');
+        }
+        $signedPath = trim((string) (
+            getenv('SIF_INTERNAL_PAYMENT_LINK_BLOCK_SIGNED_PATH')
+            ?: '/api/redsys/payment-link/block.php'
+        ));
+        if ($signedPath !== '/api/redsys/payment-link/block.php') {
+            throw new RuntimeException('Unexpected signed payment link block path');
+        }
+        $url = trim((string) (
+            getenv('SIF_PAYMENT_LINK_BLOCK_API_URL')
+            ?: $this->urlWithPath($this->url, $signedPath, $this->signedPath)
+        ));
+        $this->assertSecureUrl($url);
+        $parts = parse_url($url);
+        $base = parse_url($this->url);
+        if (!is_array($parts) || !is_array($base)
+            || strtolower((string) ($parts['host'] ?? '')) !== strtolower((string) ($base['host'] ?? ''))
+            || ($parts['path'] ?? '') !== $signedPath
+            || isset($parts['query']) || isset($parts['fragment'])
+        ) {
+            throw new RuntimeException('Payment link block URL must use the configured SIF endpoint');
+        }
+        return $this->requestTo(
+            $url, $signedPath, $actorId, $roles,
+            [
+                'action' => $preview ? 'preview_original_course_link' : 'block_original_course_link',
+                'source_type' => $sourceType,
+                'source_id' => (string) $idInsc,
+                'idpag' => $idpag,
+                'reason_code' => $reasonCode,
+            ]
+        );
+    }
+
+    /**
+     * SIF finance-only withdrawal debt preview/prepare. The result never
+     * includes a bearer link or a REDSYS order; PREPARED is non-payable.
+     */
+    public function manageWithdrawnCourseDebt(
+        string $actorId, array $roles, int $idInsc,
+        string $action, ?string $fingerprint = null
+    ): array {
+        if ($idInsc < 1 || !in_array($action, ['preview', 'prepare'], true)) {
+            throw new InvalidArgumentException('Invalid withdrawn-course debt request', 422);
+        }
+        $path = '/api/withdrawn-course-debt/manage.php';
+        $url = $this->urlWithPath($this->url, $path, $this->signedPath);
+        $this->assertSecureUrl($url);
+        $base = parse_url($this->url);
+        $target = parse_url($url);
+        if (!is_array($base) || !is_array($target)
+            || strtolower((string) ($target['host'] ?? ''))
+                !== strtolower((string) ($base['host'] ?? ''))
+            || ($target['path'] ?? '') !== $path
+            || isset($target['query']) || isset($target['fragment'])
+        ) {
+            throw new RuntimeException('Withdrawn-course SIF endpoint origin mismatch');
+        }
+        $payload = ['action' => $action, 'id_insc' => $idInsc];
+        if ($action === 'prepare') {
+            if (!is_string($fingerprint) || preg_match('/^[0-9a-f]{64}$/D', $fingerprint) !== 1) {
+                throw new InvalidArgumentException('Withdrawn debt preview fingerprint required', 422);
+            }
+            $payload['expected_fingerprint'] = $fingerprint;
+        }
+        return $this->requestTo($url, $path, $actorId, $roles, $payload);
+    }
+
+    /**
+     * Cancels a NEW withdrawn-course bearer link, or a pending order only if
+     * no Redsys bank notification/payment has been received yet.
+     */
+    public function cancelWithdrawnCourseDebtLink(
+        string $actorId, array $roles, int $idInsc, string $uuidAuth
+    ): array {
+        if ($idInsc < 1 || preg_match('/^[a-f0-9-]{36}$/D', $uuidAuth) !== 1) {
+            throw new InvalidArgumentException('Invalid withdrawn debt link cancellation scope', 422);
+        }
+        $path = '/api/withdrawn-course-debt/manage.php';
+        $url = $this->urlWithPath($this->url, $path, $this->signedPath);
+        $this->assertSecureUrl($url);
+        $base = parse_url($this->url);
+        $target = parse_url($url);
+        if (!is_array($base) || !is_array($target)
+            || strtolower((string) ($base['host'] ?? ''))
+                !== strtolower((string) ($target['host'] ?? ''))
+            || ($target['path'] ?? '') !== $path
+            || isset($target['query']) || isset($target['fragment'])
+        ) {
+            throw new RuntimeException('Withdrawn debt cancellation endpoint origin mismatch');
+        }
+        return $this->requestTo($url, $path, $actorId, $roles, [
+            'action' => 'cancel_link',
+            'id_insc' => $idInsc,
+            'uuid_auth' => $uuidAuth,
+            'confirmed' => true,
+        ]);
+    }
+
+    public function publishWithdrawnCourseDebtLink(
+        string $actorId, array $roles, int $idInsc, string $uuidAuth
+    ): array {
+        if ($idInsc < 1 || preg_match('/^[a-f0-9-]{36}$/D', $uuidAuth) !== 1) {
+            throw new InvalidArgumentException('Invalid withdrawn debt publication scope', 422);
+        }
+        $path = '/api/withdrawn-course-debt/manage.php';
+        $url = $this->urlWithPath($this->url, $path, $this->signedPath);
+        $this->assertSecureUrl($url);
+        $base = parse_url($this->url);
+        $target = parse_url($url);
+        if (!is_array($base) || !is_array($target)
+            || strtolower((string) ($base['host'] ?? ''))
+                !== strtolower((string) ($target['host'] ?? ''))
+            || ($target['path'] ?? '') !== $path
+            || isset($target['query']) || isset($target['fragment'])
+        ) {
+            throw new RuntimeException('Withdrawn debt publication origin does not match SIF');
+        }
+        return $this->requestTo($url, $path, $actorId, $roles, [
+            'action' => 'publish_link',
+            'id_insc' => $idInsc,
+            'uuid_auth' => $uuidAuth,
+            'confirmed' => true,
+        ]);
+    }
+
+    /**
+     * One canonical HMAC feed for SIF incident notifications.
+     * Callers must validate the allowed host and source environment independently.
+     * This method reuses the existing signed transport and does not read details.
+     */
+    public function incidentSyncPage(
+        string $actorId,
+        array $roles,
+        int $afterId = 0,
+        int $limit = 50
+    ): array {
+        if ($afterId < 0 || $limit < 1 || $limit > 100) {
+            throw new InvalidArgumentException('Invalid SIF incident sync paging');
+        }
+        $url = trim((string) (getenv('SIF_INTERNAL_INCIDENTS_URL') ?: ''));
+        $path = trim((string) (
+            getenv('SIF_INTERNAL_INCIDENT_SIGNED_PATH') ?: '/api/incidents/manage.php'
+        ));
+        $parts = parse_url($url);
+        if (!is_array($parts)
+            || strtolower((string) ($parts['scheme'] ?? '')) !== 'https'
+            || empty($parts['host'])
+            || (string) ($parts['path'] ?? '') !== $path
+            || isset($parts['user']) || isset($parts['pass'])
+            || isset($parts['query']) || isset($parts['fragment'])
+            || $url === '' || $path === '') {
+            throw new RuntimeException('Unapproved SIF incident sync URL');
+        }
+        $this->assertSecureUrl($url);
+
+        return $this->requestTo($url, $path, $actorId, $roles, [
+            'action' => 'sync_page',
+            'after_id' => $afterId,
+            'limit' => $limit,
+        ]);
+    }
+
+    private function request(string $actorId, array $roles, array $payload): array
+    {
+        return $this->requestTo($this->url, $this->signedPath, $actorId, $roles, $payload);
+    }
+
+    private function requestTo(string $url, string $signedPath, string $actorId, array $roles, array $payload): array
+    {
+        $actorId = trim($actorId);
+        if ($actorId === '') {
+            throw new InvalidArgumentException('Missing SIF actor id');
+        }
+
+        $roles = $this->normalizeRoles($roles);
+        if ($roles === []) {
+            throw new InvalidArgumentException('Missing SIF actor roles');
+        }
+
+        $body = json_encode(
+            $payload,
+            JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_PRESERVE_ZERO_FRACTION
+        );
+        if ($body === false) {
+            throw new RuntimeException('Could not encode SIF request payload');
+        }
+
+        $timestamp = (string) time();
+        $requestId = $this->uuidV4();
+        $canonicalRoles = implode(',', $roles);
+        $bodyHash = hash('sha256', $body);
+        $canonical = implode("\n", [
+            'POST',
+            $signedPath,
+            $timestamp,
+            $requestId,
+            $actorId,
+            $canonicalRoles,
+            $bodyHash,
+        ]);
+        $signature = hash_hmac('sha256', $canonical, $this->secret);
+
+        $headers = [
+            'Content-Type: application/json; charset=utf-8',
+            'Accept: application/json',
+            'X-SIF-Key-Id: ' . $this->keyId,
+            'X-SIF-Timestamp: ' . $timestamp,
+            'X-SIF-Request-Id: ' . $requestId,
+            'X-SIF-Actor-Id: ' . $actorId,
+            'X-SIF-Actor-Roles: ' . $canonicalRoles,
+            'X-SIF-Signature: ' . $signature,
+        ];
+
+        [$status, $response] = $this->send($url, $headers, $body);
+
+        $decoded = json_decode($response, true);
+        if (!is_array($decoded)) {
+            throw new RuntimeException('Invalid SIF internal API response');
+        }
+
+        $decoded['_http_status'] = $status;
+        return $decoded;
+    }
+
+    private function send(string $url, array $headers, string $body): array
+    {
+        if (function_exists('curl_init')) {
+            $curl = curl_init($url);
+            if ($curl === false) {
+                throw new RuntimeException('Could not initialize SIF HTTP client');
+            }
+
+            curl_setopt_array($curl, [
+                CURLOPT_POST => true,
+                CURLOPT_HTTPHEADER => $headers,
+                CURLOPT_POSTFIELDS => $body,
+                CURLOPT_RETURNTRANSFER => true,
+                CURLOPT_TIMEOUT => $this->timeout,
+                CURLOPT_FOLLOWLOCATION => false,
+            ]);
+
+            $response = curl_exec($curl);
+            $status = (int) curl_getinfo($curl, CURLINFO_HTTP_CODE);
+            $error = curl_error($curl);
+            curl_close($curl);
+
+            if (!is_string($response)) {
+                throw new RuntimeException(
+                    $error !== '' ? 'Could not reach SIF internal API: ' . $error : 'Could not reach SIF internal API'
+                );
+            }
+
+            return [$status, $response];
+        }
+
+        $context = stream_context_create([
+            'http' => [
+                'method' => 'POST',
+                'header' => implode("\r\n", $headers),
+                'content' => $body,
+                'timeout' => $this->timeout,
+                'ignore_errors' => true,
+                'follow_location' => 0,
+                'max_redirects' => 0,
+            ],
+        ]);
+
+        $response = file_get_contents($url, false, $context);
+        if ($response === false) {
+            throw new RuntimeException('Could not reach SIF internal API');
+        }
+
+        return [$this->httpStatus($http_response_header ?? []), $response];
+    }
+
+    private function assertSecureUrl(string $url): void
+    {
+        $parts = parse_url($url);
+        if (!is_array($parts)) {
+            throw new RuntimeException('Invalid SIF internal API URL');
+        }
+
+        $scheme = strtolower((string) ($parts['scheme'] ?? ''));
+        $host = strtolower((string) ($parts['host'] ?? ''));
+
+        if ($scheme === 'https') {
+            return;
+        }
+
+        $allowLocalHttp = filter_var(
+            getenv('SIF_INTERNAL_API_ALLOW_HTTP') ?: '0',
+            FILTER_VALIDATE_BOOLEAN
+        );
+
+        if ($allowLocalHttp
+            && $scheme === 'http'
+            && in_array($host, ['127.0.0.1', 'localhost', '::1'], true)) {
+            return;
+        }
+
+        throw new RuntimeException('SIF internal API requires HTTPS');
+    }
+
+    private function urlWithPath(
+        string $url,
+        string $path,
+        ?string $baseSignedPath = null
+    ): string {
+        $parts = parse_url($url);
+        if (!is_array($parts)
+            || !isset($parts['scheme'], $parts['host'])
+            || trim($path) === ''
+        ) {
+            throw new RuntimeException('Could not derive SIF internal API URL');
+        }
+
+        $authority = $parts['scheme'] . '://' . $parts['host'];
+        if (isset($parts['port'])) {
+            $authority .= ':' . $parts['port'];
+        }
+
+        $prefix = '';
+        $urlPath = (string) ($parts['path'] ?? '');
+        $baseSignedPath = trim((string) $baseSignedPath);
+        if ($urlPath !== '' && $baseSignedPath !== '') {
+            $canonicalBase = '/' . ltrim($baseSignedPath, '/');
+            if (str_ends_with($urlPath, $canonicalBase)) {
+                $prefix = substr($urlPath, 0, -strlen($canonicalBase));
+            }
+        }
+
+        return rtrim($authority . $prefix, '/') . '/' . ltrim($path, '/');
+    }
+
+    private function normalizeRoles(array $roles): array
+    {
+        $normalized = [];
+        foreach ($roles as $role) {
+            $value = strtoupper(trim((string) $role));
+            if ($value !== '') {
+                $normalized[$value] = true;
+            }
+        }
+
+        return array_keys($normalized);
+    }
+
+    private function httpStatus(array $headers): int
+    {
+        foreach ($headers as $header) {
+            if (preg_match('/^HTTP\/\S+\s+(\d{3})\b/', (string) $header, $matches) === 1) {
+                return (int) $matches[1];
+            }
+        }
+
+        return 0;
+    }
+
+    private function uuidV4(): string
+    {
+        $bytes = random_bytes(16);
+        $bytes[6] = chr((ord($bytes[6]) & 0x0f) | 0x40);
+        $bytes[8] = chr((ord($bytes[8]) & 0x3f) | 0x80);
+        $hex = bin2hex($bytes);
+
+        return sprintf(
+            '%s-%s-%s-%s-%s',
+            substr($hex, 0, 8),
+            substr($hex, 8, 4),
+            substr($hex, 12, 4),
+            substr($hex, 16, 4),
+            substr($hex, 20, 12)
+        );
+    }
+}
+

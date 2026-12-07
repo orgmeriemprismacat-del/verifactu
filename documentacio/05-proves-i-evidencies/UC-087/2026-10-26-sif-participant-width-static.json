@@ -1,0 +1,223 @@
+{
+  "date": "2026-10-26",
+  "mode": "read-only Python source inspection; no PHP/Node/MySQL/HTTP/runtime execution",
+  "reviewed_branch_head": "0535247e631076138a50cf99b12d5fb47bb18ccc",
+  "baseline": "575f20227d06c35308c08a8db44a8fa2ef32020f",
+  "main": "c9cea28632b15d041b5e1bd3fd20cf9daa1f6a45",
+  "finding": "SIF commercial participant raw academic document stored in20-character column although WEB allows30; implementation owner dependency",
+  "implemented": false,
+  "ddl_executed": false,
+  "tests_native_executed": false,
+  "owner_refs": [
+    {
+      "pr": 1096,
+      "head": "bb888f1ad602427516e4ec8df9f362eab66903e2",
+      "state": "open",
+      "merged": false,
+      "scope": "CoursePaymentCommercialStager / CURS frozen commercial state"
+    },
+    {
+      "pr": 976,
+      "head": "cc78ab8038091a57aabd55bfd0ee62a2570aa3f6",
+      "state": "open",
+      "merged": false,
+      "scope": "UsocCommercialStager / shared fiscal/payment runtime"
+    },
+    {
+      "pr": 1099,
+      "head": "701d17a22eb9cf5f3315e412dcbe052151b95132",
+      "state": "open",
+      "merged": false,
+      "scope": "GRUP/PACK integrator; does not modify these CURS/AP stagers"
+    },
+    {
+      "pr": 1320,
+      "head": "cc2c96abe2daac12a54aa211cddd588adfd2da1e",
+      "state": "closed",
+      "merged": true,
+      "merge": "c9cea28632b15d041b5e1bd3fd20cf9daa1f6a45",
+      "scope": "UC130 checkout context now main; academic type/issuer not transported"
+    }
+  ],
+  "example": {
+    "academic_document": "ABCDEFGHIJKLMNOPQRSTUVWXY12345",
+    "length": 30,
+    "type": "PASSAPORT",
+    "issuer": "FR",
+    "legacy_usuari": "12345",
+    "independent_fiscal_recipient": {
+      "name": "Receptor independent",
+      "nif": "12345678Z",
+      "id_type": "NIF",
+      "country": "ES"
+    },
+    "meaning": "Meets source-level academic format/range; no enrollment or fiscal API executed"
+  },
+  "checks": [
+    {
+      "name": "academic example is 30 ASCII characters",
+      "pass": true
+    },
+    {
+      "name": "academic example matches declared foreign format",
+      "pass": true
+    },
+    {
+      "name": "academic digits fit signed WEB INT",
+      "pass": true
+    },
+    {
+      "name": "academic example exceeds commercial participant storage",
+      "pass": true
+    },
+    {
+      "name": "SIF shared commercial column still20",
+      "pass": true
+    },
+    {
+      "name": "dated full bootstrap also20",
+      "pass": true
+    },
+    {
+      "name": "fiscal invoice column separately20",
+      "pass": true
+    },
+    {
+      "name": "CURS participant takes academic DNI",
+      "pass": true
+    },
+    {
+      "name": "CURS persists participant document in NIF_CIF",
+      "pass": true
+    },
+    {
+      "name": "USOC participant takes academic DNI",
+      "pass": true
+    },
+    {
+      "name": "USOC same party writer persists document",
+      "pass": true
+    },
+    {
+      "name": "AP participant takes academic DNI",
+      "pass": true
+    },
+    {
+      "name": "repository binds full document without truncation",
+      "pass": true
+    },
+    {
+      "name": "legacy course reader omits typed metadata",
+      "pass": true
+    },
+    {
+      "name": "UC130 course context omits typed metadata",
+      "pass": true
+    },
+    {
+      "name": "UC130 canonical entry exists",
+      "pass": true
+    },
+    {
+      "name": "UC130 calls canonical owner",
+      "pass": true
+    },
+    {
+      "name": "shared fiscal guard selects PAYER role independently",
+      "pass": true
+    },
+    {
+      "name": "UC116 deliberately omits participant raw document",
+      "pass": true
+    }
+  ],
+  "source_files": [
+    {
+      "path": "sif/database/migrations/2026_09_16_000004_add_commercial_operation_and_fiscal_fields.sql",
+      "sha256": "68282c6ea16051372a74a4ca86ba7b6f00f823d895086959db89d115a6d289b5",
+      "git_blob": "00519e69952fad9ed62bcd5116b005b26b76e82c"
+    },
+    {
+      "path": "sif/database/bootstrap/sif_dev_full_2026-10-11.sql",
+      "sha256": "2aff2817574e9546f7c7b375f13eefacc1e6cfa404b675acb69df97c6a80588f",
+      "git_blob": "aa50acd6de91de4f9d66e9c2166c16cbff257e6c"
+    },
+    {
+      "path": "sif/database/migrations/2026_06_02_000001_create_sif_core.sql",
+      "sha256": "1c132b701622accfbc15b9a2483175da1b37fa93f251c69ebc853e18241f64bd",
+      "git_blob": "5576add8216fe877fd8f0b8e1500fea59c04aa6d"
+    },
+    {
+      "path": "sif/src/Service/CoursePaymentCommercialStager.php",
+      "sha256": "c4b815c431f9ef89805ad0e7b8bd34f0b0b6e1b2e7aea016decbb65bf0b358bc",
+      "git_blob": "199970d1217543f5f30ff684262428f27803157c"
+    },
+    {
+      "path": "sif/src/Service/UsocCommercialStager.php",
+      "sha256": "5dd6386ad7aadc11254c60ca1cc710e862f8901332f59ca2fb710e36ba83b144",
+      "git_blob": "88f238ef853c6f64fb08770e54db96b7aa4d54bf"
+    },
+    {
+      "path": "sif/src/Service/PrismaStudentCourseCheckoutService.php",
+      "sha256": "cd4f1dacfefbb91eac8b079b44620ae6aa0197d67f0f766de25a7237ab8dd1b0",
+      "git_blob": "73c5af67d8f069e144ba1eb6881392dd48e5069a"
+    },
+    {
+      "path": "sif/src/Repository/CommercialOperationPartyRepository.php",
+      "sha256": "a255c09fc2a7be361213e83bf8498a3cf417499ce4433e867f7e54c1ab84e7f9",
+      "git_blob": "5e0235eb2fba6015fa323d591c4be248708669bf"
+    },
+    {
+      "path": "sif/src/Repository/LegacyCourseSnapshotRepository.php",
+      "sha256": "044fb5c097d6ea161b6604d20385a5dab9003a2820254b048ff5ba26ef5ddd3d",
+      "git_blob": "8a6d9a5284e6e793e1cd31f94cbfd6e380dd3da3"
+    },
+    {
+      "path": "sif/src/Service/RedsysCoursePaymentIntentService.php",
+      "sha256": "53b341d7eba108ec452035c5a59809465768fd68382dfa13c05be33b937a860e",
+      "git_blob": "8868c79343555f97232e7d550dd13c547676c132"
+    },
+    {
+      "path": "sif/src/Service/Uc130CourseCheckoutContext.php",
+      "sha256": "6c20a91ae9d91a0c6d1de2bcf85f2c077cd304513b030cbca204e1d0d3aa4496",
+      "git_blob": "3631df5c97f2efabf6d027597ea9d38a937e2b92"
+    },
+    {
+      "path": "sif/src/Service/Uc130CourseCheckoutConsumer.php",
+      "sha256": "db2cd433ebdd01092c7761fe5f0f09c3d4516cde3b0be2a39d28b61fdd3bc972",
+      "git_blob": "da3ef62deccf3d19acbabaf65bac6cc542fb2764"
+    },
+    {
+      "path": "sif/src/Service/SharedCheckoutFiscalRecipientPreflightGuard.php",
+      "sha256": "5600ffe12920b8e6abfedf22cf84ae8aee4ba9781406de2c1ffc7a44e3b096b6",
+      "git_blob": "1684940c85dc11f9b816fa63ec696d189ad73202"
+    },
+    {
+      "path": "sif/src/Service/DiscountEvidenceEnrollmentStager.php",
+      "sha256": "585f05813846b3bbe0a9c0c3c48e1cb9a8681656c9914ab5de90481121f3f430",
+      "git_blob": "870f18b80ef432091cfb92fc9ea6d245b979140a"
+    },
+    {
+      "path": "web/inc/Uc087StudentDocument.php",
+      "sha256": "492021fba94fe8673a23a2ca15ebcec953ab75eabd79b441c5e10abcf6fea1e3",
+      "git_blob": "f4ac0c1e832ae76b24b02d2e7d3c540512d68258"
+    },
+    {
+      "path": "web/inc/Uc087LegacyStudentAccount.php",
+      "sha256": "73045345ca561beab7508d7504e6dec660959eeaaafbdf7ef5bd358e3100a2c5",
+      "git_blob": "79905fa8115f957dfa3f66a97da61546aaa5b90c"
+    }
+  ],
+  "not_executed": [
+    "PHP CLI/lint",
+    "Node CLI",
+    "SQL/DDL/MySQL",
+    "HTTP/browser",
+    "SIF intent",
+    "Redsys",
+    "SMTP",
+    "AEAT",
+    "deployment"
+  ],
+  "final_code_head": "b4d94aeed07d63003df6f1106b9bb6a9a27aa933"
+}

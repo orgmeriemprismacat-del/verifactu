@@ -1,0 +1,9 @@
+[PASS] --list enumerates exactly 25 checks
+[PASS] 25 child processes succeed in isolated fixture
+[PASS] explicit candidate flag reaches only the provenance child
+[PASS] default runner keeps historical mode
+[PASS] child exit 42 propagates as gate exit 1
+[PASS] missing checkout file fails closed
+[PASS] unknown arguments are rejected
+[PASS] PHP lint failure propagates
+UC-009 offline gate SELF-TEST (stubs only): 8 PASS / 0 FAIL

@@ -1,5 +1,5 @@
 <?php
-require_once __DIR__ . '/../Uc108LegacySchemaReadiness.php';
+require_once __DIR__ . '/../app/Uc108LegacySchemaReadiness.php';
 
 $columns = [];
 foreach ([

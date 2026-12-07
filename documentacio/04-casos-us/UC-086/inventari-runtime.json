@@ -1,0 +1,342 @@
+{
+  "scope": "Canonical PAY PHP entrypoints directly constructing payment writers, querying payment ledger or using the listed audit/read adapters. Static reviewed inventory, not a formal call graph.",
+  "entries": [
+    {
+      "path": "sif/public/api/claim-payments/register.php",
+      "classification": "AUDITED",
+      "sha256": "5b9fcc750e1bbf0c2764c5986b5349b62e29f863f0b25e247addb2bb0b1f7885"
+    },
+    {
+      "path": "sif/public/api/course-changes/manage.php",
+      "classification": "AUDITED",
+      "sha256": "f31d0ce4d658f04388b4ffacc1be14b99423a9aaa316c5b372e020225c485881"
+    },
+    {
+      "path": "sif/public/api/credits/apply.php",
+      "classification": "AUDITED",
+      "sha256": "77538cf4d119c3be442aa5657c9c40ce2086ded7c8401f07ac7dfb16d3292ab4"
+    },
+    {
+      "path": "sif/public/api/enrollment-cancellations/manage.php",
+      "classification": "AUDITED",
+      "sha256": "fa60d51f68f7097f762acb647aeae6d77fd38c7bdd222f58052c4592a92c0d9d"
+    },
+    {
+      "path": "sif/public/api/factures/issue.php",
+      "classification": "AUDITED",
+      "sha256": "99d6b0b6ef8f1465e5cb83972a9016b61aa0803b1e9c9446376dc6b31a95fb5f"
+    },
+    {
+      "path": "sif/public/api/payments/bank-receipt.php",
+      "classification": "AUDITED",
+      "sha256": "1d9d117b57690b2934fdd27d94c8b3ab1863dd19683392183ea668f9f28439fd"
+    },
+    {
+      "path": "sif/public/api/payments/group-v1-review-preview.php",
+      "classification": "AUDITED",
+      "sha256": "0b4e001b55f626ef7e1be07f43ee379c6cea57fa9647ab9b50765b26f296d235"
+    },
+    {
+      "path": "sif/public/api/payments/installment.php",
+      "classification": "AUDITED",
+      "sha256": "2c1aa5b8dc2e5044fbd0c638cdb17d2f86f259b24644b0bf97438752a29118a2"
+    },
+    {
+      "path": "sif/public/api/payments/legacy-recovery-preview.php",
+      "classification": "AUDITED",
+      "sha256": "0881cd1ee524fd8a6e17d0f8be501a18ab5b327f8ec6b26e1b3f07959a44e3c5"
+    },
+    {
+      "path": "sif/public/api/payments/manual-notice.php",
+      "classification": "CLOSED_BEFORE_DISPATCH",
+      "sha256": "313bb4ed6cc355f8991734ab166d9ebe2dcfe2b6f0420f3034c7f3584cbb3408"
+    },
+    {
+      "path": "sif/public/api/payments/reconcile.php",
+      "classification": "AUDITED",
+      "sha256": "ed0cc35d545cd1c29b254d4cb11c60c32b8c485ef4c27c3daefebabfb9405c51"
+    },
+    {
+      "path": "sif/public/api/payments/register.php",
+      "classification": "AUDITED",
+      "sha256": "fd66f14ca8e63f4989cf7e33fc02b3349b7e3594e1a581a24d0659f869730ca6"
+    },
+    {
+      "path": "sif/public/api/payments/shared-receipt-preview.php",
+      "classification": "AUDITED",
+      "sha256": "3b8c489cc39e2e27921f335433b46685534a5195267f725f6d4f4a3546f5d170"
+    },
+    {
+      "path": "sif/public/api/redsys/callback.php",
+      "classification": "AUDITED",
+      "sha256": "0152477549accfedd2adf1317740824c4a8aa92e589a95641d98a820bcb95697"
+    },
+    {
+      "path": "sif/public/api/students/economics.php",
+      "classification": "AUDITED",
+      "sha256": "ab204cddd2babaff176989b013c1191508f34263e5fdd3f877cdf598fadbfa59"
+    },
+    {
+      "path": "sif/public/api/usoc/manage.php",
+      "classification": "AUDITED",
+      "sha256": "ff9024eee1ff4347d88d32f686d168fc3ff058e0cc559ad7cf0385cb094201a6"
+    },
+    {
+      "path": "sif/scripts/import-uc023-independent-receipt.php",
+      "classification": "AUDITED",
+      "sha256": "44ab38374d68dfc47e46411d3d0c16e743724cceb67eb58ea0d58e5b4726f6da"
+    },
+    {
+      "path": "sif/scripts/inspect-redsys-callback-queue.php",
+      "classification": "AUDITED",
+      "sha256": "785ab294e54a5d6119d3248727800c9b502ad935e7e6ce5d23351c791aad7b4b"
+    },
+    {
+      "path": "sif/scripts/inspect-usoc-cancellation-recovery.php",
+      "classification": "AUDITED",
+      "sha256": "a3224095e4f4037bca3db827c6d83d64f6364f5bcb98a7c4b4802a3fdbaa05bf"
+    },
+    {
+      "path": "sif/scripts/preview-claim-payment.php",
+      "classification": "AUDITED",
+      "sha256": "dab21d89bf905944b4d5ed2f3b8ef274fa2a384e1da8ebfa108cdcd44a430856"
+    },
+    {
+      "path": "sif/scripts/preview-credit-compensation.php",
+      "classification": "AUDITED",
+      "sha256": "b9b3132c866fe13726b9137e6f6f4f58b1ae1eed83e1d31a025f68dfe0672f9c"
+    },
+    {
+      "path": "sif/scripts/preview-fiscal-record.php",
+      "classification": "AUDITED",
+      "sha256": "a2d3f07582e9ef3c98c07cecc4e84fda899a087e089c6d8629744ab975094e36"
+    },
+    {
+      "path": "sif/scripts/preview-invoice-before-payment-from-legacy.php",
+      "classification": "AUDITED",
+      "sha256": "0c0a6a8b4a629b3e581bcbdb3fdae801d4807815596e710e56a1449f230afbbb"
+    },
+    {
+      "path": "sif/scripts/preview-manual-installment.php",
+      "classification": "AUDITED",
+      "sha256": "835f784886452425af9289315be687a77369af243e9b354b190820a277f6ea28"
+    },
+    {
+      "path": "sif/scripts/preview-manual-payment.php",
+      "classification": "AUDITED",
+      "sha256": "1062c97dc89de4557e61ff05a258dd92adcc57c57a3ad9cab377ed072c95385e"
+    },
+    {
+      "path": "sif/scripts/preview-manual-rectification.php",
+      "classification": "AUDITED",
+      "sha256": "4bd57a8030d2e4cd2de0bb0bb73089c21b4b5328fabb339317eca611ce98e9bd"
+    },
+    {
+      "path": "sif/scripts/preview-manual-refund.php",
+      "classification": "AUDITED",
+      "sha256": "6a506860a323db137f9b5c8eaa6658dfb255e44eb35ca2b3d14109c8236bb413"
+    },
+    {
+      "path": "sif/scripts/preview-redsys-course.php",
+      "classification": "AUDITED",
+      "sha256": "8596715bf61bb2d5ae1807f28f4db9e7e8e9ce6c4cffff556963c19b9d263f47"
+    },
+    {
+      "path": "sif/scripts/preview-redsys-gift.php",
+      "classification": "AUDITED",
+      "sha256": "03ecb3a4541436261deb9b698f191e6eed69d1aa348078ceba78349c9e709478"
+    },
+    {
+      "path": "sif/scripts/preview-redsys-group.php",
+      "classification": "AUDITED",
+      "sha256": "274968e181549f747340875ea4fcd5ca797c2f33ef4b0b595946df0a46104034"
+    },
+    {
+      "path": "sif/scripts/preview-redsys-pack.php",
+      "classification": "AUDITED",
+      "sha256": "4b8699ec8c10e21011b15d24faa1baaa2e4245c47ccea99a6ba201762aea10cd"
+    },
+    {
+      "path": "sif/scripts/preview-redsys-usoc.php",
+      "classification": "AUDITED",
+      "sha256": "d610cfaafcc8ef8aa8828ae2b70694146f16b27d86c94c67683a0a14ed33d2e3"
+    },
+    {
+      "path": "sif/scripts/process-claim-payment.php",
+      "classification": "AUDITED",
+      "sha256": "70a02fce24457f613cfa225e12babd0ac56537388f8730d090423aa6dc546676"
+    },
+    {
+      "path": "sif/scripts/process-course-notification-outbox.php",
+      "classification": "NOTIFICATION_PRECONDITION_ONLY",
+      "sha256": "77ce05ff0decb6e9b67e79a52192ba9e594903ee903532d7a97eb578c3ab37a1"
+    },
+    {
+      "path": "sif/scripts/process-credit-balance.php",
+      "classification": "AUDITED",
+      "sha256": "03aab12fdd7155cb2404f4f6a49ae1408462b06b9d29b6c6531ea4bb463b9a82"
+    },
+    {
+      "path": "sif/scripts/process-credit-compensation.php",
+      "classification": "AUDITED",
+      "sha256": "6d5c84c28871e109145ffffb468b500036c69518e3bdb179edeaf68feaa36c6f"
+    },
+    {
+      "path": "sif/scripts/process-enrollment-fund-transfer-reversal.php",
+      "classification": "AUDITED",
+      "sha256": "d77e0696d436e72cdd6f076dc96a9f27100783ded7ebbc57e9a0d60c724f789e"
+    },
+    {
+      "path": "sif/scripts/process-enrollment-fund-transfer.php",
+      "classification": "AUDITED",
+      "sha256": "6c19a7989d2190c92e12a30a970f5916c9699b1901ad60759af0eb454e9eaaea"
+    },
+    {
+      "path": "sif/scripts/process-manual-course.php",
+      "classification": "AUDITED",
+      "sha256": "fbd2dc34fa8ace88bd4bb4072c7a45eaf016b39ca304515753edb7e6475bd681"
+    },
+    {
+      "path": "sif/scripts/process-manual-gift.php",
+      "classification": "AUDITED",
+      "sha256": "3f2021961bcfd58e7b6384dcc292aa1cc57be639e26282de7d28c23e46d7bf2f"
+    },
+    {
+      "path": "sif/scripts/process-manual-group.php",
+      "classification": "AUDITED",
+      "sha256": "845e93f119e6c33e6eb9157a6d130aa3daf874f39f09b6ae4ba1ba3cb917360a"
+    },
+    {
+      "path": "sif/scripts/process-manual-installment.php",
+      "classification": "AUDITED",
+      "sha256": "41bd413b7b114ab451ad39a7e362504722b2f2469c3709d56b4d3e3ad2b891fb"
+    },
+    {
+      "path": "sif/scripts/process-manual-invoice.php",
+      "classification": "AUDITED",
+      "sha256": "11ad4dc921936d7d2f292c5a4719790983d98a37097a5aeff994d8297300618f"
+    },
+    {
+      "path": "sif/scripts/process-manual-pack.php",
+      "classification": "AUDITED",
+      "sha256": "111a6b256eec5510c1d3e9ecfcb1b19a49f07d9b0e6836524666aa29e8da38f6"
+    },
+    {
+      "path": "sif/scripts/process-manual-payment.php",
+      "classification": "AUDITED",
+      "sha256": "40c12675dcb7f64b147777f125db18766ecfa75d8864c00b80a1c77b4ffb5bda"
+    },
+    {
+      "path": "sif/scripts/process-manual-refund.php",
+      "classification": "AUDITED",
+      "sha256": "9ed16ded3b0b205a21cd29c9e31f415e23c15e1ec927c0d373446f315593941f"
+    },
+    {
+      "path": "sif/scripts/process-redsys-callback-queue.php",
+      "classification": "AUDITED_WORKER_CONSTRUCTION",
+      "sha256": "2f82f714c235e8aeb48a875b7932e31b638e3fa93af1fbe2422623598f371aec"
+    },
+    {
+      "path": "sif/scripts/process-redsys-course.php",
+      "classification": "AUDITED",
+      "sha256": "11f2b0f0ef520dfe0d274c5dc784ecaa8913346d5a467ca7bc6c3e292932d486"
+    },
+    {
+      "path": "sif/scripts/process-redsys-gift.php",
+      "classification": "AUDITED",
+      "sha256": "04d25d468f434177189816dc014584b5afebe4348fb20c0fac73476bea6548b8"
+    },
+    {
+      "path": "sif/scripts/process-redsys-group.php",
+      "classification": "AUDITED",
+      "sha256": "2e202f60261d0a1d860d6bb9167181fe177b65f6cb535a4ca488eae133e50cde"
+    },
+    {
+      "path": "sif/scripts/process-redsys-pack.php",
+      "classification": "AUDITED",
+      "sha256": "b9bdcc12337ee79296a2b3ab647dfb1b24eee569ad12fe5745b8f53e311f8449"
+    },
+    {
+      "path": "sif/scripts/process-redsys-usoc.php",
+      "classification": "AUDITED",
+      "sha256": "6152b84688415e1bf7a3ec5ab2be82d7a8f8803b6de282424973fd4b9ec00c67"
+    },
+    {
+      "path": "sif/scripts/process-usoc-entity-payment.php",
+      "classification": "AUDITED_CONTEXT_DELEGATION",
+      "sha256": "0800b10c6af32ed2114138629895d4bdc1687093004ab2811239f2a98a1ef30d"
+    },
+    {
+      "path": "sif/scripts/queue-uc002-manual-receipt-notice.php",
+      "classification": "AUDITED",
+      "sha256": "562c72f8b2b44021e58dd3d6a26026f8289032c19e3c4e5622284f5eb721c74f"
+    },
+    {
+      "path": "sif/scripts/reconcile-payment-actions.php",
+      "classification": "AUDIT_MAINTENANCE_ONLY",
+      "sha256": "ba327794601d856f9ab78ad50808755c5182e250e8362cb418379a5f043bc374"
+    },
+    {
+      "path": "sif/scripts/reconcile-usoc-case.php",
+      "classification": "AUDITED",
+      "sha256": "0516f7f3fc3ec64c7a2cf900c8a33de48d0fc63bfd3841601e97f02086f23a2e"
+    },
+    {
+      "path": "sif/scripts/recover-legacy-summary.php",
+      "classification": "AUDITED",
+      "sha256": "2aa7a1eb77d2e56482ff9fd1a0b6dfef7518ee6e4872e36bed43b31065fd9c18"
+    },
+    {
+      "path": "sif/scripts/recover-uc002-web-payment.php",
+      "classification": "AUDITED",
+      "sha256": "748ad8aa6adb69bc6527f649cf6de86ca9ef139f47883dcddafd128168fdfa7f"
+    },
+    {
+      "path": "sif/scripts/recover-uc023-web-family.php",
+      "classification": "AUDITED",
+      "sha256": "4fdb65cfafe5a0a7e1575598d08e895394209f4e4ccfb9f8922fba48b8a5d6cc"
+    },
+    {
+      "path": "sif/scripts/verify-gift-redemption-preproduction.php",
+      "classification": "AUDITED",
+      "sha256": "80d1250cf84c5f189e6c941bf80fb5bc3c09edec3964a0a7a19d60dccf0921c9"
+    },
+    {
+      "path": "sif/scripts/verify-manual-installment-evidence.php",
+      "classification": "AUDITED",
+      "sha256": "0b85ce783a5842c4d0a2e7bcc197402297c4a9f38be113d225ee38aa144296d7"
+    },
+    {
+      "path": "sif/scripts/verify-money-trail-coverage.php",
+      "classification": "AUDITED",
+      "sha256": "29ddc9c901a74e163c78f0f0047e987d50190804e088f3f35b7af07537040e64"
+    },
+    {
+      "path": "sif/scripts/verify-redsys-gift-preproduction.php",
+      "classification": "AUDITED",
+      "sha256": "53f6230753d953890c1cad4895051eeea39756234ae88a3a608c9e523503969b"
+    },
+    {
+      "path": "sif/scripts/verify-redsys-group-preproduction.php",
+      "classification": "AUDITED",
+      "sha256": "d789f7ab2d9d957139660b2b6850a94a0c9a16835be9f2a7ca2bab78eba429d9"
+    },
+    {
+      "path": "sif/scripts/verify-redsys-pack-evidence.php",
+      "classification": "AUDITED",
+      "sha256": "4f990ab79a41abf0145d253da57492b43919319a330a88c5c7e23bed612b7bea"
+    },
+    {
+      "path": "sif/scripts/verify-uc002-payment-evidence.php",
+      "classification": "AUDITED",
+      "sha256": "d8af697af5b25015cce9f811f9d9581eb320ce688788902f869f23092cb17587"
+    }
+  ],
+  "inactive_services": {
+    "NovicePromotionRootRefundExecutionService": "no operative caller; handles promotional consequences after a separately verified refund, not bank refund creation"
+  },
+  "interpretation": "AUDITED includes declared independent-commit process boundaries; notification predicate is an internal UC058 sendability check, not payment data returned to an actor. Schema/environment preflights do not represent payment commands.",
+  "activated_since_previous_cut": {
+    "UsocCourseChangeExecutionService": "UC013 PR1341 adds operative factory/API caller; reconciled UC086 process and atomic compensation adapters in this integration"
+  }
+}

@@ -1,0 +1,70 @@
+# Configure on WEB-DEV and, only where required, the separate PAY-DEV PHP process.
+# Each host has its OWN environment; never copy passwords between databases.
+# This file is configuration material, not an automatically loaded runtime file.
+# Keep real credentials private. Do not upload this file to the DocumentRoot.
+SIF_ENV=development
+WEB_DB_HOST=<mysql-host>
+WEB_DB_PORT=3306
+WEB_DB_NAME=web_dev
+WEB_DB_USER=<web-dev-runtime-user>
+WEB_DB_PASSWORD=<password-for-web_dev-only>
+
+# UC-020a Carnet Jove: optional external verification, independently OFF.
+# This is NOT an automatically loaded env file. Store real secrets only in
+# private WEB-DEV process configuration; never upload WSDL credentials to Git.
+# Obtain a current, authorized HTTPS WSDL and rotate historical credentials
+# with the ACJ before enabling real verification.
+# WEB_CARNET_JOVE_ENABLED=0
+# WEB_CARNET_JOVE_WSDL=https://<provider-authorized-endpoint>?wsdl
+# WEB_CARNET_JOVE_USER=<private-account-name>
+# WEB_CARNET_JOVE_PASSWORD=<private-secret>
+# The existing /ajax/dev-course-preflight.php requires a strong private token.
+# WEB_DEV_PREFLIGHT_TOKEN=<private-random-32-plus-character-token>
+
+# UC-020c automatic temporal promotions: explicit independent OFF defaults.
+# Do not activate before the WEB snapshot + immutability trigger migrations,
+# the database privileges review, a matching PAY reader and DEV E2E.
+# The commercial bridge flag also affects other promotional flows: keep OFF.
+WEB_COURSE_PROMO_FISCAL_BRIDGE_CONFIRMED=0
+WEB_COURSE_TEMPORAL_PROMOTION_ENABLED=0
+# UC-020c+d requires paired immutable WEB snapshots and SIF independent flag.
+# Keep OFF until MySQL concurrency + full PAY/SIF fiscal E2E.
+WEB_COURSE_STACKED_PROMOTION_ENABLED=0
+
+# Optional PACK receipt fractions — OFF until DEV/TEST integration checks.
+# Configure on both WEB and PAY PHP processes; SIF revalidates locked ledger.
+SIF_REDSYS_PACK_FRACTION_CHECKOUT_ENABLED=0
+SIF_SHARED_RECEIPT_ATOMIC_ENABLED=0
+SIF_REDSYS_PACK_BILLING_CONFIRM_ENABLED=0
+
+# UC-015/016: gp2 payment invitation cutover (OFF, no authorized TTL yet).
+# WEB and PAY for the SAME environment must agree before enablement.
+# The key is read from the private WEB `params.keyEncriptar` and must be >=32 bytes
+# before enabling; do not put the key or real token allowlist into this template.
+SIF_GROUPED_PAYMENT_TOKEN_CUTOVER_ENABLED=0
+GROUPED_PAYMENT_LEGACY_TOKEN_COMPAT=0
+# Set SIF_GROUPED_PAYMENT_LINK_TTL_SECONDS only after business approval (300..2592000).
+# A temporary V1 drain also needs GROUPED_PAYMENT_LEGACY_TOKEN_COMPAT_UNTIL
+# and GROUPED_PAYMENT_LEGACY_TOKEN_SHA256_ALLOWLIST in PRIVATE config.
+
+# PAY/SIF-DEV has three INDEPENDENT database credential groups in its PRIVATE
+# runtime-secrets.ini, not here: SIF_DB_* (sif_dev), SIF_LEGACY_DB_* (web_dev),
+# SIF_LEGACY_INTRANET_DB_* (intra_dev). This WEB_DB_PASSWORD is only for
+# the WEB principal connection to web_dev. If PAY needs a separate read-only
+# user to that same web_dev database, set SIF_LEGACY_DB_USER/PASSWORD there;
+# never infer it from WEB_DB_PASSWORD or SIF_DB_PASSWORD.
+# Fresh confirmation only: DEV-only, OFF until one-time SIF migration, shared
+# private key, PAY rollout and end-to-end authorization tests are complete.
+SIF_FRESH_CONFIRMATION_SESSION_ENABLED=0
+
+# Protection for resumed TALLER and REGAL checkout. Keep OFF until
+# PAY-DEV has the additive access-code migration, tests and matching runtime.
+SIF_PAYMENT_TALLER_ACCESS_CODE_ENABLED=0
+SIF_PAYMENT_GIFT_ACCESS_CODE_ENABLED=0
+
+# SIF_FRESH_CONFIRMATION_SESSION_SECRET=<unique-random-private-value-at-least-32-bytes>
+# PAY-DEV must have exactly the same secret in private runtime settings.
+# PRE/PROD also use their own private values, independent from DEV.
+
+# UC-018: 32 random bytes in hexadecimal (64 characters); same private value on WEB/PAY for this environment only.
+# SIF_GIFT_REDEMPTION_CONFIRMATION_SECRET=<64-hex-private-secret>

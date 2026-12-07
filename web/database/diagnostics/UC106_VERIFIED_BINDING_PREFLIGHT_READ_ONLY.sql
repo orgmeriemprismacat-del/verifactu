@@ -1,0 +1,56 @@
+-- SUPERADA PER DEC-UC106-IDENTITAT-AUTOMATICA-2026-10-17-02
+-- NO EXECUTAR: previous manual VERIFIED binding diagnostic no longer applies.
+-- Original automatic Moodle.username -> WEB.inscripcions.USUARI is authoritative.
+-- For approved aggregate diagnostics without exposing identities, use
+-- web/database/diagnostics/UC106_LEGACY_ACCOUNT_COLLISIONS_READ_ONLY.sql.
+-- Historical preflight preserved as comments, no executable SQL follows.
+-- Original historical Git blob: f3490830c349a91d27321b82b785043bb154b0d1
+--
+-- [OBSOLETE] -- UC-106 explicit Moodle↔WEB enrollment binding: SELECT-only preflight.
+-- [OBSOLETE] -- Use separately on each authorized WEB schema after approval/migration.
+-- [OBSOLETE] -- Does not disclose DNI, names, emails, usernames or enrollment identifiers.
+-- [OBSOLETE] -- Section A may run even before the additive table exists.
+-- [OBSOLETE] 
+-- [OBSOLETE] SELECT DATABASE() AS current_web_schema, VERSION() AS mysql_version;
+-- [OBSOLETE] 
+-- [OBSOLETE] SELECT TABLE_NAME, ENGINE
+-- [OBSOLETE] FROM information_schema.TABLES
+-- [OBSOLETE] WHERE TABLE_SCHEMA = DATABASE()
+-- [OBSOLETE]   AND TABLE_NAME IN ('inscripcions', 'uc106_campus_enrollment_binding')
+-- [OBSOLETE] ORDER BY TABLE_NAME;
+-- [OBSOLETE] 
+-- [OBSOLETE] SELECT TABLE_NAME, COLUMN_NAME, DATA_TYPE, COLUMN_TYPE, COLLATION_NAME
+-- [OBSOLETE] FROM information_schema.COLUMNS
+-- [OBSOLETE] WHERE TABLE_SCHEMA = DATABASE()
+-- [OBSOLETE]   AND TABLE_NAME IN ('inscripcions', 'uc106_campus_enrollment_binding')
+-- [OBSOLETE]   AND COLUMN_NAME IN ('ID','IDPAG','USUARI',
+-- [OBSOLETE]                       'ENROLLMENT_ID','IDPAG_SNAPSHOT','WEB_OWNER_SNAPSHOT',
+-- [OBSOLETE]                       'MOODLE_ORIGIN','MOODLE_USER_ID','STATUS',
+-- [OBSOLETE]                       'VERIFICATION_REF_SHA256','VERIFIED_AT','REVOKED_AT')
+-- [OBSOLETE] ORDER BY TABLE_NAME, ORDINAL_POSITION;
+-- [OBSOLETE] 
+-- [OBSOLETE] SELECT TABLE_NAME, INDEX_NAME, SEQ_IN_INDEX, COLUMN_NAME, NON_UNIQUE
+-- [OBSOLETE] FROM information_schema.STATISTICS
+-- [OBSOLETE] WHERE TABLE_SCHEMA = DATABASE()
+-- [OBSOLETE]   AND TABLE_NAME IN ('inscripcions', 'uc106_campus_enrollment_binding')
+-- [OBSOLETE] ORDER BY TABLE_NAME, INDEX_NAME, SEQ_IN_INDEX;
+-- [OBSOLETE] 
+-- [OBSOLETE] -- Section B: ONLY once the approved binding table physically exists.
+-- [OBSOLETE] -- Aggregate counts; no student row values or binding IDs returned.
+-- [OBSOLETE] SELECT STATUS, COUNT(*) AS binding_count
+-- [OBSOLETE] FROM uc106_campus_enrollment_binding
+-- [OBSOLETE] GROUP BY STATUS
+-- [OBSOLETE] ORDER BY STATUS;
+-- [OBSOLETE] 
+-- [OBSOLETE] SELECT
+-- [OBSOLETE]   COUNT(*) AS verified_bindings,
+-- [OBSOLETE]   SUM(CASE WHEN i.ID IS NULL THEN 1 ELSE 0 END) AS missing_enrollment,
+-- [OBSOLETE]   SUM(CASE WHEN i.ID IS NOT NULL AND
+-- [OBSOLETE]                  (b.IDPAG_SNAPSHOT <> i.IDPAG
+-- [OBSOLETE]                    OR NOT (BINARY b.WEB_OWNER_SNAPSHOT =
+-- [OBSOLETE]                             BINARY CAST(i.USUARI AS CHAR)))
+-- [OBSOLETE]            THEN 1 ELSE 0 END) AS stale_snapshot,
+-- [OBSOLETE]   SUM(CASE WHEN b.REVOKED_AT IS NOT NULL THEN 1 ELSE 0 END) AS revoked_with_verified_status
+-- [OBSOLETE] FROM uc106_campus_enrollment_binding b
+-- [OBSOLETE] LEFT JOIN inscripcions i ON i.ID=b.ENROLLMENT_ID
+-- [OBSOLETE] WHERE b.STATUS='VERIFIED';

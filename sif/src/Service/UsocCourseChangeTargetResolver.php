@@ -67,14 +67,16 @@ final class UsocCourseChangeTargetResolver
 
     private function money(mixed $value, string $field): int
     {
-        if ($value === null) {
+        if (!is_string($value) && !is_int($value)) {
             throw SifException::validation('Missing USOC course change field: ' . $field);
         }
 
         try {
-            return DecimalAmount::cents(
-                str_replace(',', '.', trim((string) $value))
-            );
+            $cents = DecimalAmount::cents(str_replace(',', '.', trim((string) $value)));
+            if ($cents < 0) {
+                throw new \InvalidArgumentException('Negative USOC target amount');
+            }
+            return $cents;
         } catch (\InvalidArgumentException) {
             throw SifException::validation(
                 'Invalid USOC course change monetary field: ' . $field

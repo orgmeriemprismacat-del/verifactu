@@ -1,0 +1,2504 @@
+{
+  "date": "2026-10-26",
+  "main": "c9cea28632b15d041b5e1bd3fd20cf9daa1f6a45",
+  "code_commit": "d1125b2344fd5e2eb8f278b3dbdb1730d0284059",
+  "owner1316": "404dfe239e5ec9ad9e8279b8d7bf524839007cde",
+  "scope": "UC076 engine, queue/transport, query boundary, runtime assets and candidate approval; static class closure plus manually checked entries/resources. Not an audit of every feature in transitively shared classes.",
+  "inventory_reused": [
+    "00-control/03-inventaris/matriu-candidats-codi-php-js-css-2026-10-09.jsonl",
+    "00-control/05-qualitat-i-cobertura/auditoria-carpetes-finals-2026-10-14.md",
+    "sif/config/pay-domain-deployment.json",
+    "sif/scripts/inspect-sif-code-release.php"
+  ],
+  "files": [
+    {
+      "destination": "intranet/SifInternalApiClient.php",
+      "owner_uc": "UC-076 or shared dependency listed in dossier",
+      "source": [
+        "codi-drive/intranet-actual/SifInternalApiClient.php"
+      ],
+      "main_blob": "8cee8301b4868fb784841c2ded4149ff37be9a30",
+      "developed_blob": "8cee8301b4868fb784841c2ded4149ff37be9a30",
+      "sha256": "7530f6b7e70ca90a3a1e9587b69cfa49e046e4cb4025366b51acef1ffdb3660d",
+      "original_blob": null,
+      "codi_drive_blob": "3744c655b8c044c704655634f112035ce7dc177e",
+      "status": "adaptat",
+      "action": "retain reviewed canonical file",
+      "dependencies": [],
+      "consumers": [],
+      "runtime_manifest_declared": null,
+      "priority": "dependency",
+      "evidence": "offline-final.log; dossier trace; existing-sif-inspector.json (scope differs by file)"
+    },
+    {
+      "destination": "intranet/ajax/alumnes/anularFactura_Factures.php",
+      "owner_uc": "UC-076 or shared dependency listed in dossier",
+      "source": [
+        "codi-drive/intranet-actual/ajax/alumnes/anularFactura_Factures.php",
+        "original/intranet/ajax/alumnes/anularFactura_Factures.php"
+      ],
+      "main_blob": "291830a5443da1c4bafbd10c6ff6bd4a5e0b79e6",
+      "developed_blob": "291830a5443da1c4bafbd10c6ff6bd4a5e0b79e6",
+      "sha256": "a9046b67eff0ae6a9003844555e0bfa49661b7f87244cc7adf932ad169a2e81c",
+      "original_blob": "3b619093356a8de0f20f68bd71b4d93fb5ae20f9",
+      "codi_drive_blob": "3b9828ad37771a1b465dd14e0188f2107472ddeb",
+      "status": "substituït",
+      "action": "retain reviewed canonical file",
+      "dependencies": [],
+      "consumers": [],
+      "runtime_manifest_declared": null,
+      "priority": "dependency",
+      "evidence": "offline-final.log; dossier trace; existing-sif-inspector.json (scope differs by file)"
+    },
+    {
+      "destination": "intranet/ajax/alumnes/sifFactures.php",
+      "owner_uc": "UC-076 or shared dependency listed in dossier",
+      "source": [
+        "codi-drive/intranet-actual/ajax/alumnes/sifFactures.php"
+      ],
+      "main_blob": "fa0a317449b1de00a159991e89f029825be6790e",
+      "developed_blob": "fa0a317449b1de00a159991e89f029825be6790e",
+      "sha256": "aea8eb515aa34a2b10ba8335d03a8b103611b1cc2a89813cb7572d97dbebc59e",
+      "original_blob": null,
+      "codi_drive_blob": "05c0107eedb7b8c42eaf8576321d12f39f7128d4",
+      "status": "adaptat",
+      "action": "retain reviewed canonical file",
+      "dependencies": [],
+      "consumers": [],
+      "runtime_manifest_declared": null,
+      "priority": "dependency",
+      "evidence": "offline-final.log; dossier trace; existing-sif-inspector.json (scope differs by file)"
+    },
+    {
+      "destination": "intranet/ajax/sif/sifAeat.php",
+      "owner_uc": "UC-076 or shared dependency listed in dossier",
+      "source": [
+        "codi-drive/intranet-actual/ajax/sif/sifAeat.php"
+      ],
+      "main_blob": "a8f1ad5e1b09419516a772a342e8587b88dbd4dd",
+      "developed_blob": "a8f1ad5e1b09419516a772a342e8587b88dbd4dd",
+      "sha256": "afec80c1bf834031461f54fcbba6f0af84b15103685e0bf581cbb88659ca629b",
+      "original_blob": null,
+      "codi_drive_blob": "402c67bf92838c0bcc339e7a35c0f135f5206b3c",
+      "status": "adaptat",
+      "action": "retain reviewed canonical file",
+      "dependencies": [],
+      "consumers": [],
+      "runtime_manifest_declared": null,
+      "priority": "dependency",
+      "evidence": "offline-final.log; dossier trace; existing-sif-inspector.json (scope differs by file)"
+    },
+    {
+      "destination": "intranet/js/alumnes-factura.js",
+      "owner_uc": "UC-076 or shared dependency listed in dossier",
+      "source": [
+        "codi-drive/intranet-actual/js/alumnes-factura.js",
+        "original/intranet/js/alumnes-factura.js"
+      ],
+      "main_blob": "80f805aecb14823ff73788acb8626c626d9ab8ec",
+      "developed_blob": "80f805aecb14823ff73788acb8626c626d9ab8ec",
+      "sha256": "d2061c6dcbb28afb8bcc797bdf324dfcdd89729a6e29bd4b15a8e5179181a0b8",
+      "original_blob": "4bbe64ccd7434c8aa907d04cb26c8a096be58422",
+      "codi_drive_blob": "967395873d063b2b6564c331878c4b9e6a7a02bf",
+      "status": "adaptat",
+      "action": "retain reviewed canonical file",
+      "dependencies": [],
+      "consumers": [],
+      "runtime_manifest_declared": null,
+      "priority": "dependency",
+      "evidence": "offline-final.log; dossier trace; existing-sif-inspector.json (scope differs by file)"
+    },
+    {
+      "destination": "intranet/js/sif-registres-aeat.js",
+      "owner_uc": "UC-076 or shared dependency listed in dossier",
+      "source": [
+        "codi-drive/intranet-actual/js/sif-registres-aeat.js"
+      ],
+      "main_blob": "444a8b5289bb9fef563ace42cb6a00c3f98a92b9",
+      "developed_blob": "444a8b5289bb9fef563ace42cb6a00c3f98a92b9",
+      "sha256": "0ae4fa21c4ad7bbca673d02004a7d508db1488255604d7f5aa7336db4ebf2aab",
+      "original_blob": null,
+      "codi_drive_blob": "7c3cfbabfa1ab472c1d29429ea0500493969b141",
+      "status": "adaptat",
+      "action": "retain reviewed canonical file",
+      "dependencies": [],
+      "consumers": [],
+      "runtime_manifest_declared": null,
+      "priority": "dependency",
+      "evidence": "offline-final.log; dossier trace; existing-sif-inspector.json (scope differs by file)"
+    },
+    {
+      "destination": "intranet/sif-registres-aeat.php",
+      "owner_uc": "UC-076 or shared dependency listed in dossier",
+      "source": [
+        "codi-drive/intranet-actual/sif-registres-aeat.php"
+      ],
+      "main_blob": "7d8650c84bd7628630a7b6667afc2d17160fe65d",
+      "developed_blob": "7d8650c84bd7628630a7b6667afc2d17160fe65d",
+      "sha256": "3c8c8e7c3d42e3404cb6bbb2682d2196b5d106d20a118af5500d630606b31aaf",
+      "original_blob": null,
+      "codi_drive_blob": "30608ac6bade61f2192743ebb5ffaa575b951300",
+      "status": "adaptat",
+      "action": "retain reviewed canonical file",
+      "dependencies": [],
+      "consumers": [],
+      "runtime_manifest_declared": null,
+      "priority": "dependency",
+      "evidence": "offline-final.log; dossier trace; existing-sif-inspector.json (scope differs by file)"
+    },
+    {
+      "destination": "sif/config/SifDatabaseCredentialBoundary.php",
+      "owner_uc": "UC-076 or shared dependency listed in dossier",
+      "source": [
+        "canonical SIF/main; no corresponding codi-drive/original file located"
+      ],
+      "main_blob": "605cd2bd56a89d7ffb96b93886f175fc68eedb2f",
+      "developed_blob": "605cd2bd56a89d7ffb96b93886f175fc68eedb2f",
+      "sha256": "b0b450c9bb06b8cda0e63557d71f8a4853e9fe2453ea431dcd26ea61ad6b61c8",
+      "original_blob": null,
+      "codi_drive_blob": null,
+      "status": "ja consolidat",
+      "action": "retain reviewed canonical file",
+      "dependencies": [],
+      "consumers": [],
+      "runtime_manifest_declared": true,
+      "priority": "dependency",
+      "evidence": "offline-final.log; dossier trace; existing-sif-inspector.json (scope differs by file)"
+    },
+    {
+      "destination": "sif/config/load-runtime-secrets.php",
+      "owner_uc": "UC-076 or shared dependency listed in dossier",
+      "source": [
+        "canonical SIF/main; no corresponding codi-drive/original file located"
+      ],
+      "main_blob": "b831ddb7c221eba40179f2da6cedc5dd00ee47d6",
+      "developed_blob": "b831ddb7c221eba40179f2da6cedc5dd00ee47d6",
+      "sha256": "e3e4096b2793e46e640dc08096f2cdb868aaf88aac9dd91e78c68a22404a424b",
+      "original_blob": null,
+      "codi_drive_blob": null,
+      "status": "ja consolidat",
+      "action": "retain reviewed canonical file",
+      "dependencies": [],
+      "consumers": [],
+      "runtime_manifest_declared": true,
+      "priority": "dependency",
+      "evidence": "offline-final.log; dossier trace; existing-sif-inspector.json (scope differs by file)"
+    },
+    {
+      "destination": "sif/config/pay-domain-deployment.json",
+      "owner_uc": "UC-076 or shared dependency listed in dossier",
+      "source": [
+        "canonical SIF/main; no corresponding codi-drive/original file located"
+      ],
+      "main_blob": "1f7275932d5d82f162a2c9b657c4e6250f5b38bd",
+      "developed_blob": "1f7275932d5d82f162a2c9b657c4e6250f5b38bd",
+      "sha256": "485dde7c56113d7e183cb582cef925f614710a47a7ebdcd1a9aebd9b487bd645",
+      "original_blob": null,
+      "codi_drive_blob": null,
+      "status": "ja consolidat",
+      "action": "retain reviewed canonical file",
+      "dependencies": [],
+      "consumers": [],
+      "runtime_manifest_declared": true,
+      "priority": "dependency",
+      "evidence": "offline-final.log; dossier trace; existing-sif-inspector.json (scope differs by file)"
+    },
+    {
+      "destination": "sif/config/sif.php",
+      "owner_uc": "UC-076 or shared dependency listed in dossier",
+      "source": [
+        "canonical SIF/main; no corresponding codi-drive/original file located"
+      ],
+      "main_blob": "0d258c927044dcd265a0d4a4af2aa2524963d4bc",
+      "developed_blob": "0d258c927044dcd265a0d4a4af2aa2524963d4bc",
+      "sha256": "867df6994c2dd332e54923f9147a6ed009dca25336b3c0d3a09ac1a4122ef860",
+      "original_blob": null,
+      "codi_drive_blob": null,
+      "status": "ja consolidat",
+      "action": "retain reviewed canonical file",
+      "dependencies": [],
+      "consumers": [],
+      "runtime_manifest_declared": true,
+      "priority": "dependency",
+      "evidence": "offline-final.log; dossier trace; existing-sif-inspector.json (scope differs by file)"
+    },
+    {
+      "destination": "sif/database/migrations/2026_06_02_000001_create_sif_core.sql",
+      "owner_uc": "UC-076 or shared dependency listed in dossier",
+      "source": [
+        "canonical SIF/main; no corresponding codi-drive/original file located"
+      ],
+      "main_blob": "5576add8216fe877fd8f0b8e1500fea59c04aa6d",
+      "developed_blob": "5576add8216fe877fd8f0b8e1500fea59c04aa6d",
+      "sha256": "1c132b701622accfbc15b9a2483175da1b37fa93f251c69ebc853e18241f64bd",
+      "original_blob": null,
+      "codi_drive_blob": null,
+      "status": "ja consolidat",
+      "action": "retain reviewed canonical file",
+      "dependencies": [],
+      "consumers": [],
+      "runtime_manifest_declared": true,
+      "priority": "dependency",
+      "evidence": "offline-final.log; dossier trace; existing-sif-inspector.json (scope differs by file)"
+    },
+    {
+      "destination": "sif/database/migrations/2026_09_15_000003_add_functional_audit_control.sql",
+      "owner_uc": "UC-076 or shared dependency listed in dossier",
+      "source": [
+        "canonical SIF/main; no corresponding codi-drive/original file located"
+      ],
+      "main_blob": "7853919c63bbe39d712ffb715c89f1283badbdd9",
+      "developed_blob": "7853919c63bbe39d712ffb715c89f1283badbdd9",
+      "sha256": "5e6cd5b8a52904f6fb919f0d25e74aefde6286c3a878a41d4b3cec8768785cc9",
+      "original_blob": null,
+      "codi_drive_blob": null,
+      "status": "ja consolidat",
+      "action": "retain reviewed canonical file",
+      "dependencies": [],
+      "consumers": [],
+      "runtime_manifest_declared": true,
+      "priority": "dependency",
+      "evidence": "offline-final.log; dossier trace; existing-sif-inspector.json (scope differs by file)"
+    },
+    {
+      "destination": "sif/database/migrations/2026_09_16_000004_add_commercial_operation_and_fiscal_fields.sql",
+      "owner_uc": "UC-076 or shared dependency listed in dossier",
+      "source": [
+        "canonical SIF/main; no corresponding codi-drive/original file located"
+      ],
+      "main_blob": "00519e69952fad9ed62bcd5116b005b26b76e82c",
+      "developed_blob": "00519e69952fad9ed62bcd5116b005b26b76e82c",
+      "sha256": "68282c6ea16051372a74a4ca86ba7b6f00f823d895086959db89d115a6d289b5",
+      "original_blob": null,
+      "codi_drive_blob": null,
+      "status": "ja consolidat",
+      "action": "retain reviewed canonical file",
+      "dependencies": [],
+      "consumers": [],
+      "runtime_manifest_declared": true,
+      "priority": "dependency",
+      "evidence": "offline-final.log; dossier trace; existing-sif-inspector.json (scope differs by file)"
+    },
+    {
+      "destination": "sif/database/migrations/2026_09_23_000008_add_aeat_flow_control.sql",
+      "owner_uc": "UC-076 or shared dependency listed in dossier",
+      "source": [
+        "canonical SIF/main; no corresponding codi-drive/original file located"
+      ],
+      "main_blob": "1949a363e228f8e880e7842b46720d5b4c9b7275",
+      "developed_blob": "1949a363e228f8e880e7842b46720d5b4c9b7275",
+      "sha256": "3700728e26108367f1c029104e7c6b417b23c8b623fffec864e72f8d88d18458",
+      "original_blob": null,
+      "codi_drive_blob": null,
+      "status": "ja consolidat",
+      "action": "retain reviewed canonical file",
+      "dependencies": [],
+      "consumers": [],
+      "runtime_manifest_declared": true,
+      "priority": "dependency",
+      "evidence": "offline-final.log; dossier trace; existing-sif-inspector.json (scope differs by file)"
+    },
+    {
+      "destination": "sif/database/migrations/2026_09_29_000010_add_aeat_queue_claim_token.sql",
+      "owner_uc": "UC-076 or shared dependency listed in dossier",
+      "source": [
+        "canonical SIF/main; no corresponding codi-drive/original file located"
+      ],
+      "main_blob": "4e45edf45d28418bbc0f45f5eb9c0781e82d8e61",
+      "developed_blob": "4e45edf45d28418bbc0f45f5eb9c0781e82d8e61",
+      "sha256": "fa8ecd949a2b38a9a6946729926855627206f41484aacb1fe12d195d0ac05934",
+      "original_blob": null,
+      "codi_drive_blob": null,
+      "status": "ja consolidat",
+      "action": "retain reviewed canonical file",
+      "dependencies": [],
+      "consumers": [],
+      "runtime_manifest_declared": true,
+      "priority": "dependency",
+      "evidence": "offline-final.log; dossier trace; existing-sif-inspector.json (scope differs by file)"
+    },
+    {
+      "destination": "sif/database/migrations/2026_10_04_000033_add_aeat_attempt_evidence_id.sql",
+      "owner_uc": "UC-076 or shared dependency listed in dossier",
+      "source": [
+        "canonical SIF/main; no corresponding codi-drive/original file located"
+      ],
+      "main_blob": "4685043907a3928fe099a7c4fb452fe20e43b164",
+      "developed_blob": "4685043907a3928fe099a7c4fb452fe20e43b164",
+      "sha256": "d0dc1e46137214f907f60a99378c834503fb317672fbb431904635ef15dd3014",
+      "original_blob": null,
+      "codi_drive_blob": null,
+      "status": "ja consolidat",
+      "action": "retain reviewed canonical file",
+      "dependencies": [],
+      "consumers": [],
+      "runtime_manifest_declared": true,
+      "priority": "dependency",
+      "evidence": "offline-final.log; dossier trace; existing-sif-inspector.json (scope differs by file)"
+    },
+    {
+      "destination": "sif/database/migrations/2026_10_04_000034_anchor_aeat_evidence_response.sql",
+      "owner_uc": "UC-076 or shared dependency listed in dossier",
+      "source": [
+        "canonical SIF/main; no corresponding codi-drive/original file located"
+      ],
+      "main_blob": "d660dae18fbe71a32fd155cd5baf625c5b89814a",
+      "developed_blob": "d660dae18fbe71a32fd155cd5baf625c5b89814a",
+      "sha256": "82556a5e5683ed71872031dc0751de80d0847bf4a7896a4b7f7a3b393063e940",
+      "original_blob": null,
+      "codi_drive_blob": null,
+      "status": "ja consolidat",
+      "action": "retain reviewed canonical file",
+      "dependencies": [],
+      "consumers": [],
+      "runtime_manifest_declared": true,
+      "priority": "dependency",
+      "evidence": "offline-final.log; dossier trace; existing-sif-inspector.json (scope differs by file)"
+    },
+    {
+      "destination": "sif/database/migrations/2026_10_08_000001_add_aeat_attempt_release_id.sql",
+      "owner_uc": "UC-076 or shared dependency listed in dossier",
+      "source": [
+        "canonical SIF/main; no corresponding codi-drive/original file located"
+      ],
+      "main_blob": "4a96e68144aa09084bf46315e29a24b3c4f38a92",
+      "developed_blob": "4a96e68144aa09084bf46315e29a24b3c4f38a92",
+      "sha256": "d90ede3d48f167cf498c61ae54e479f9c3bc77980a90fb173619b42719038bd9",
+      "original_blob": null,
+      "codi_drive_blob": null,
+      "status": "ja consolidat",
+      "action": "retain reviewed canonical file",
+      "dependencies": [],
+      "consumers": [],
+      "runtime_manifest_declared": true,
+      "priority": "dependency",
+      "evidence": "offline-final.log; dossier trace; existing-sif-inspector.json (scope differs by file)"
+    },
+    {
+      "destination": "sif/public/api/factures/query.php",
+      "owner_uc": "UC-076 or shared dependency listed in dossier",
+      "source": [
+        "canonical SIF/main; no corresponding codi-drive/original file located"
+      ],
+      "main_blob": "79d590f4ead2f0105e973d3e38b0e92744a2fe30",
+      "developed_blob": "79d590f4ead2f0105e973d3e38b0e92744a2fe30",
+      "sha256": "ad75e2db8f55f7cdb79b5e4433c85e61f0393c494453e0185ae710a60b32be53",
+      "original_blob": null,
+      "codi_drive_blob": null,
+      "status": "ja consolidat",
+      "action": "retain reviewed canonical file",
+      "dependencies": [],
+      "consumers": [],
+      "runtime_manifest_declared": true,
+      "priority": "dependency",
+      "evidence": "offline-final.log; dossier trace; existing-sif-inspector.json (scope differs by file)"
+    },
+    {
+      "destination": "sif/resources/aeat/RespuestaSuministro.xsd",
+      "owner_uc": "UC-076 or shared dependency listed in dossier",
+      "source": [
+        "canonical SIF/main; no corresponding codi-drive/original file located"
+      ],
+      "main_blob": "7268573de5ee475e014154a777d28823c018171f",
+      "developed_blob": "7268573de5ee475e014154a777d28823c018171f",
+      "sha256": "82acf80f785643caac13087aae66808ed721a13f08ca5218cf8ae81b695549ef",
+      "original_blob": null,
+      "codi_drive_blob": null,
+      "status": "ja consolidat",
+      "action": "retain reviewed canonical file",
+      "dependencies": [],
+      "consumers": [],
+      "runtime_manifest_declared": true,
+      "priority": "dependency",
+      "evidence": "offline-final.log; dossier trace; existing-sif-inspector.json (scope differs by file)"
+    },
+    {
+      "destination": "sif/resources/aeat/SistemaFacturacion.wsdl",
+      "owner_uc": "UC-076 or shared dependency listed in dossier",
+      "source": [
+        "canonical SIF/main; no corresponding codi-drive/original file located"
+      ],
+      "main_blob": "3d40d898b9af1d5a592da25f3d5c7d3d1669d3e1",
+      "developed_blob": "3d40d898b9af1d5a592da25f3d5c7d3d1669d3e1",
+      "sha256": "69cec5e85f39d1ca9f0a6b85b68419996c2945f9bc8354e42135bd6236e66226",
+      "original_blob": null,
+      "codi_drive_blob": null,
+      "status": "ja consolidat",
+      "action": "retain reviewed canonical file",
+      "dependencies": [],
+      "consumers": [],
+      "runtime_manifest_declared": true,
+      "priority": "dependency",
+      "evidence": "offline-final.log; dossier trace; existing-sif-inspector.json (scope differs by file)"
+    },
+    {
+      "destination": "sif/resources/aeat/SuministroInformacion.xsd",
+      "owner_uc": "UC-076 or shared dependency listed in dossier",
+      "source": [
+        "canonical SIF/main; no corresponding codi-drive/original file located"
+      ],
+      "main_blob": "4f1dff055944561b500db64d4a31921ae15a31d4",
+      "developed_blob": "4f1dff055944561b500db64d4a31921ae15a31d4",
+      "sha256": "ee4c1655175644de44c4c25055ffeb8e5f4bb4bc3834ce8254d4222ef18c8aa1",
+      "original_blob": null,
+      "codi_drive_blob": null,
+      "status": "ja consolidat",
+      "action": "retain reviewed canonical file",
+      "dependencies": [],
+      "consumers": [],
+      "runtime_manifest_declared": true,
+      "priority": "dependency",
+      "evidence": "offline-final.log; dossier trace; existing-sif-inspector.json (scope differs by file)"
+    },
+    {
+      "destination": "sif/resources/aeat/SuministroLR.xsd",
+      "owner_uc": "UC-076 or shared dependency listed in dossier",
+      "source": [
+        "canonical SIF/main; no corresponding codi-drive/original file located"
+      ],
+      "main_blob": "0800e246cd7d6533202f15d955255c098b46c30d",
+      "developed_blob": "0800e246cd7d6533202f15d955255c098b46c30d",
+      "sha256": "cbdac8d427cc5ab5d77ca48974cab0f35d6bb819c4c66db361681e3710aeba36",
+      "original_blob": null,
+      "codi_drive_blob": null,
+      "status": "ja consolidat",
+      "action": "retain reviewed canonical file",
+      "dependencies": [],
+      "consumers": [],
+      "runtime_manifest_declared": true,
+      "priority": "dependency",
+      "evidence": "offline-final.log; dossier trace; existing-sif-inspector.json (scope differs by file)"
+    },
+    {
+      "destination": "sif/resources/aeat/manifest.json",
+      "owner_uc": "UC-076 or shared dependency listed in dossier",
+      "source": [
+        "canonical SIF/main; no corresponding codi-drive/original file located"
+      ],
+      "main_blob": "456063c15682c3eecda59ab0b073ad88ab029a24",
+      "developed_blob": "456063c15682c3eecda59ab0b073ad88ab029a24",
+      "sha256": "ce595d2d3721aafc55f20b13c1d60963e0aea10745ea0355b9cf63d956f5567e",
+      "original_blob": null,
+      "codi_drive_blob": null,
+      "status": "ja consolidat",
+      "action": "retain reviewed canonical file",
+      "dependencies": [],
+      "consumers": [],
+      "runtime_manifest_declared": true,
+      "priority": "dependency",
+      "evidence": "offline-final.log; dossier trace; existing-sif-inspector.json (scope differs by file)"
+    },
+    {
+      "destination": "sif/resources/aeat/xmldsig-core-schema.xsd",
+      "owner_uc": "UC-076 or shared dependency listed in dossier",
+      "source": [
+        "canonical SIF/main; no corresponding codi-drive/original file located"
+      ],
+      "main_blob": "fde79bfc8077d847ce26cdf04a5e6c646588cb75",
+      "developed_blob": "fde79bfc8077d847ce26cdf04a5e6c646588cb75",
+      "sha256": "d102ad3df7664c307e0c2c776ba4a90513b1969974d8a940bae1a77f9f21e15d",
+      "original_blob": null,
+      "codi_drive_blob": null,
+      "status": "ja consolidat",
+      "action": "retain reviewed canonical file",
+      "dependencies": [],
+      "consumers": [],
+      "runtime_manifest_declared": true,
+      "priority": "dependency",
+      "evidence": "offline-final.log; dossier trace; existing-sif-inspector.json (scope differs by file)"
+    },
+    {
+      "destination": "sif/scripts/preview-fiscal-record.php",
+      "owner_uc": "UC-076 or shared dependency listed in dossier",
+      "source": [
+        "canonical SIF/main; no corresponding codi-drive/original file located"
+      ],
+      "main_blob": "5ac7a8fe56996fa3b970826355e81e3729f72bce",
+      "developed_blob": "5ac7a8fe56996fa3b970826355e81e3729f72bce",
+      "sha256": "5e9c2e78b880d2f1c1d58c10937370d10eb2b0574b953105adf4a4a5888fbcc9",
+      "original_blob": null,
+      "codi_drive_blob": null,
+      "status": "ja consolidat",
+      "action": "retain reviewed canonical file",
+      "dependencies": [],
+      "consumers": [],
+      "runtime_manifest_declared": true,
+      "priority": "dependency",
+      "evidence": "offline-final.log; dossier trace; existing-sif-inspector.json (scope differs by file)"
+    },
+    {
+      "destination": "sif/scripts/process-fiscal-record.php",
+      "owner_uc": "UC-076 or shared dependency listed in dossier",
+      "source": [
+        "canonical SIF/main; no corresponding codi-drive/original file located"
+      ],
+      "main_blob": "d199eee3e79e4db25e3ef2ac05e6aa448f7e64ce",
+      "developed_blob": "d199eee3e79e4db25e3ef2ac05e6aa448f7e64ce",
+      "sha256": "2b6c4a53aaab021a34c4463e9e8317a2354115f2abd5ab851a1a0168cb932db5",
+      "original_blob": null,
+      "codi_drive_blob": null,
+      "status": "ja consolidat",
+      "action": "retain reviewed canonical file",
+      "dependencies": [],
+      "consumers": [],
+      "runtime_manifest_declared": true,
+      "priority": "dependency",
+      "evidence": "offline-final.log; dossier trace; existing-sif-inspector.json (scope differs by file)"
+    },
+    {
+      "destination": "sif/scripts/run-aeat-worker.php",
+      "owner_uc": "UC-076 or shared dependency listed in dossier",
+      "source": [
+        "canonical SIF/main; no corresponding codi-drive/original file located"
+      ],
+      "main_blob": "eae36bc415181f69ac015cfa9942ceea0058589c",
+      "developed_blob": "eae36bc415181f69ac015cfa9942ceea0058589c",
+      "sha256": "2a5694532f274099623b509a4a0361bbe3b6f96b90c6056f7e41582996759f9e",
+      "original_blob": null,
+      "codi_drive_blob": null,
+      "status": "ja consolidat",
+      "action": "retain reviewed canonical file",
+      "dependencies": [],
+      "consumers": [],
+      "runtime_manifest_declared": true,
+      "priority": "dependency",
+      "evidence": "offline-final.log; dossier trace; existing-sif-inspector.json (scope differs by file)"
+    },
+    {
+      "destination": "sif/src/Aeat/AeatRecipientCountryCatalog.php",
+      "owner_uc": "UC-076 or shared dependency listed in dossier",
+      "source": [
+        "canonical SIF/main; no corresponding codi-drive/original file located"
+      ],
+      "main_blob": "9a52221e441f0cf5f36d7eec1af5ab4cbb5a2180",
+      "developed_blob": "9a52221e441f0cf5f36d7eec1af5ab4cbb5a2180",
+      "sha256": "5fafb57a17ceaa785bf206d4ab46cdb4f761121fe5513fa11d0910ecefb3ad9e",
+      "original_blob": null,
+      "codi_drive_blob": null,
+      "status": "ja consolidat",
+      "action": "retain reviewed canonical file",
+      "dependencies": [],
+      "consumers": [
+        "sif/src/Service/FiscalRecipientIdentificationBoundary.php"
+      ],
+      "runtime_manifest_declared": true,
+      "priority": "dependency",
+      "evidence": "offline-final.log; dossier trace; existing-sif-inspector.json (scope differs by file)"
+    },
+    {
+      "destination": "sif/src/Aeat/AeatReleaseGate.php",
+      "owner_uc": "UC-076 or shared dependency listed in dossier",
+      "source": [
+        "canonical SIF/main; no corresponding codi-drive/original file located"
+      ],
+      "main_blob": "9a8f416e502a9defe708315d2c53f2f5ce58057e",
+      "developed_blob": "9a8f416e502a9defe708315d2c53f2f5ce58057e",
+      "sha256": "ecc7053ecc7db252419d87f0842b0d3c38042f783982fc4db809284bcaafc1be",
+      "original_blob": null,
+      "codi_drive_blob": null,
+      "status": "ja consolidat",
+      "action": "retain reviewed canonical file",
+      "dependencies": [
+        "sif/src/Aeat/PrivateRuntimePathPolicy.php",
+        "sif/src/Aeat/SoapTransport.php"
+      ],
+      "consumers": [
+        "sif/src/Aeat/SoapTransport.php",
+        "sif/src/Service/AeatPreflight.php"
+      ],
+      "runtime_manifest_declared": true,
+      "priority": "dependency",
+      "evidence": "offline-final.log; dossier trace; existing-sif-inspector.json (scope differs by file)"
+    },
+    {
+      "destination": "sif/src/Aeat/ClientCertificate.php",
+      "owner_uc": "UC-076 or shared dependency listed in dossier",
+      "source": [
+        "canonical SIF/main; no corresponding codi-drive/original file located"
+      ],
+      "main_blob": "8a92eed3715b1457e5a0ef002a8b55a1cb92f795",
+      "developed_blob": "8a92eed3715b1457e5a0ef002a8b55a1cb92f795",
+      "sha256": "5ecca1e21517f99f982111705ba4ef3696e8f26c227b8d970d57bf6b9fa7c41a",
+      "original_blob": null,
+      "codi_drive_blob": null,
+      "status": "ja consolidat",
+      "action": "retain reviewed canonical file",
+      "dependencies": [
+        "sif/src/Aeat/PrivateRuntimePathPolicy.php"
+      ],
+      "consumers": [
+        "sif/src/Aeat/SoapTransport.php",
+        "sif/src/Service/AeatPreflight.php"
+      ],
+      "runtime_manifest_declared": true,
+      "priority": "dependency",
+      "evidence": "offline-final.log; dossier trace; existing-sif-inspector.json (scope differs by file)"
+    },
+    {
+      "destination": "sif/src/Aeat/EvidenceStore.php",
+      "owner_uc": "UC-076 or shared dependency listed in dossier",
+      "source": [
+        "canonical SIF/main; no corresponding codi-drive/original file located"
+      ],
+      "main_blob": "7bf6e3f70a68ffdea92ee4d9e361ffba33047707",
+      "developed_blob": "7bf6e3f70a68ffdea92ee4d9e361ffba33047707",
+      "sha256": "1376e3ee3cb3add435b82154436d8a38c0a755bf7820218cbb0a9e5a21e24ee3",
+      "original_blob": null,
+      "codi_drive_blob": null,
+      "status": "ja consolidat",
+      "action": "retain reviewed canonical file",
+      "dependencies": [
+        "sif/src/Aeat/PrivateRuntimePathPolicy.php"
+      ],
+      "consumers": [
+        "sif/src/Aeat/SoapTransport.php",
+        "sif/src/Repository/AeatSubmissionAttemptRepository.php",
+        "sif/src/Service/AeatPreflight.php"
+      ],
+      "runtime_manifest_declared": true,
+      "priority": "dependency",
+      "evidence": "offline-final.log; dossier trace; existing-sif-inspector.json (scope differs by file)"
+    },
+    {
+      "destination": "sif/src/Aeat/FiscalMapper.php",
+      "owner_uc": "UC-076 or shared dependency listed in dossier",
+      "source": [
+        "canonical SIF/main; no corresponding codi-drive/original file located"
+      ],
+      "main_blob": "bbed967d1d79c8f3505d347ff76003a1c5c2c558",
+      "developed_blob": "bbed967d1d79c8f3505d347ff76003a1c5c2c558",
+      "sha256": "546c41922e72cb89c1c0a66293d30c97640c815ddfb32b3f5f63d19a32335a57",
+      "original_blob": null,
+      "codi_drive_blob": null,
+      "status": "ja consolidat",
+      "action": "retain reviewed canonical file",
+      "dependencies": [
+        "sif/src/Exception/SifException.php",
+        "sif/src/Service/FiscalRecipientIdentificationBoundary.php"
+      ],
+      "consumers": [
+        "sif/src/Aeat/FiscalSnapshotFactory.php",
+        "sif/src/Aeat/RegistrationSnapshot.php"
+      ],
+      "runtime_manifest_declared": true,
+      "priority": "dependency",
+      "evidence": "offline-final.log; dossier trace; existing-sif-inspector.json (scope differs by file)"
+    },
+    {
+      "destination": "sif/src/Aeat/FiscalSnapshotFactory.php",
+      "owner_uc": "UC-076 or shared dependency listed in dossier",
+      "source": [
+        "canonical SIF/main; no corresponding codi-drive/original file located"
+      ],
+      "main_blob": "28fd61aab304e9d01e9e3276759ccc0abaf6da0d",
+      "developed_blob": "28fd61aab304e9d01e9e3276759ccc0abaf6da0d",
+      "sha256": "68e5cc5cd9da3a788b98e890edd24ca1fda877e699e6ee4829bcb1cc4260974e",
+      "original_blob": null,
+      "codi_drive_blob": null,
+      "status": "ja consolidat",
+      "action": "retain reviewed canonical file",
+      "dependencies": [
+        "sif/src/Aeat/FiscalMapper.php",
+        "sif/src/Aeat/RegistrationSnapshot.php",
+        "sif/src/Exception/SifException.php",
+        "sif/src/Service/FiscalRecipientIdentificationBoundary.php",
+        "sif/src/Service/FiscalTextXmlGuard.php"
+      ],
+      "consumers": [
+        "sif/src/Aeat/RegistrationSnapshot.php"
+      ],
+      "runtime_manifest_declared": true,
+      "priority": "dependency",
+      "evidence": "offline-final.log; dossier trace; existing-sif-inspector.json (scope differs by file)"
+    },
+    {
+      "destination": "sif/src/Aeat/FlowControlledTransport.php",
+      "owner_uc": "UC-076 or shared dependency listed in dossier",
+      "source": [
+        "canonical SIF/main; no corresponding codi-drive/original file located"
+      ],
+      "main_blob": "824ec64258d922f85beadc42773835bfd986221a",
+      "developed_blob": "824ec64258d922f85beadc42773835bfd986221a",
+      "sha256": "758756fdfb7052c475a226b2548ef31743abd6e86c55206924dc9510c311e7a9",
+      "original_blob": null,
+      "codi_drive_blob": null,
+      "status": "ja consolidat",
+      "action": "retain reviewed canonical file",
+      "dependencies": [
+        "sif/src/Aeat/SerialWorker.php",
+        "sif/src/Contract/AeatTransport.php"
+      ],
+      "consumers": [
+        "sif/src/Aeat/SerialWorker.php"
+      ],
+      "runtime_manifest_declared": true,
+      "priority": "dependency",
+      "evidence": "offline-final.log; dossier trace; existing-sif-inspector.json (scope differs by file)"
+    },
+    {
+      "destination": "sif/src/Aeat/PrivateRuntimePathPolicy.php",
+      "owner_uc": "UC-076 or shared dependency listed in dossier",
+      "source": [
+        "canonical SIF/main; no corresponding codi-drive/original file located"
+      ],
+      "main_blob": "f93835cd3cb1f410a5ad1197c7c3a0635c367a2f",
+      "developed_blob": "f93835cd3cb1f410a5ad1197c7c3a0635c367a2f",
+      "sha256": "eff24b5a6264794531c01867eb9dd2da955aec613a542cda29867101a4ea5e24",
+      "original_blob": null,
+      "codi_drive_blob": null,
+      "status": "ja consolidat",
+      "action": "retain reviewed canonical file",
+      "dependencies": [],
+      "consumers": [
+        "sif/src/Aeat/AeatReleaseGate.php",
+        "sif/src/Aeat/ClientCertificate.php",
+        "sif/src/Aeat/EvidenceStore.php"
+      ],
+      "runtime_manifest_declared": true,
+      "priority": "dependency",
+      "evidence": "offline-final.log; dossier trace; existing-sif-inspector.json (scope differs by file)"
+    },
+    {
+      "destination": "sif/src/Aeat/RecordFactory.php",
+      "owner_uc": "UC-076 or shared dependency listed in dossier",
+      "source": [
+        "canonical SIF/main; no corresponding codi-drive/original file located"
+      ],
+      "main_blob": "117624bf4614d40a2feecc786317d62bff22ffb4",
+      "developed_blob": "117624bf4614d40a2feecc786317d62bff22ffb4",
+      "sha256": "5ad9ac224944b3b68c0f35f8a5012f4372075f3626fc9ded3accead7287f576a",
+      "original_blob": null,
+      "codi_drive_blob": null,
+      "status": "ja consolidat",
+      "action": "retain reviewed canonical file",
+      "dependencies": [
+        "sif/src/Aeat/RecordHash.php",
+        "sif/src/Aeat/XmlCodec.php"
+      ],
+      "consumers": [
+        "sif/src/Aeat/RegistrationSnapshot.php",
+        "sif/src/Aeat/ResponseParser.php",
+        "sif/src/Repository/FiscalRecordRepository.php"
+      ],
+      "runtime_manifest_declared": true,
+      "priority": "dependency",
+      "evidence": "offline-final.log; dossier trace; existing-sif-inspector.json (scope differs by file)"
+    },
+    {
+      "destination": "sif/src/Aeat/RecordHash.php",
+      "owner_uc": "UC-076 or shared dependency listed in dossier",
+      "source": [
+        "canonical SIF/main; no corresponding codi-drive/original file located"
+      ],
+      "main_blob": "234a557dbf571bfd2d79287bd3c22bbf78561a18",
+      "developed_blob": "234a557dbf571bfd2d79287bd3c22bbf78561a18",
+      "sha256": "e0bbe8468a6004e7cf4cc35da638c0c7e00ad53b2a5e66a84f08909faa77f198",
+      "original_blob": null,
+      "codi_drive_blob": null,
+      "status": "ja consolidat",
+      "action": "retain reviewed canonical file",
+      "dependencies": [],
+      "consumers": [
+        "sif/src/Aeat/RecordFactory.php",
+        "sif/src/Aeat/XmlCodec.php"
+      ],
+      "runtime_manifest_declared": true,
+      "priority": "dependency",
+      "evidence": "offline-final.log; dossier trace; existing-sif-inspector.json (scope differs by file)"
+    },
+    {
+      "destination": "sif/src/Aeat/RegistrationSnapshot.php",
+      "owner_uc": "UC-076 or shared dependency listed in dossier",
+      "source": [
+        "canonical SIF/main; no corresponding codi-drive/original file located"
+      ],
+      "main_blob": "add111be29912d637bf6a1350acb7d26f799d164",
+      "developed_blob": "add111be29912d637bf6a1350acb7d26f799d164",
+      "sha256": "078c3305dce0ad0d605c7bf0a505078899ad598f0c09cbaccc0e49440753cb5c",
+      "original_blob": null,
+      "codi_drive_blob": null,
+      "status": "ja consolidat",
+      "action": "retain reviewed canonical file",
+      "dependencies": [
+        "sif/src/Aeat/FiscalMapper.php",
+        "sif/src/Aeat/FiscalSnapshotFactory.php",
+        "sif/src/Aeat/RecordFactory.php"
+      ],
+      "consumers": [
+        "sif/src/Aeat/FiscalSnapshotFactory.php",
+        "sif/src/Repository/FiscalRecordRepository.php"
+      ],
+      "runtime_manifest_declared": true,
+      "priority": "dependency",
+      "evidence": "offline-final.log; dossier trace; existing-sif-inspector.json (scope differs by file)"
+    },
+    {
+      "destination": "sif/src/Aeat/ResponseParser.php",
+      "owner_uc": "UC-076 or shared dependency listed in dossier",
+      "source": [
+        "canonical SIF/main; no corresponding codi-drive/original file located"
+      ],
+      "main_blob": "8d2f43ade67d5b94778e089ce733c1789811747d",
+      "developed_blob": "8d2f43ade67d5b94778e089ce733c1789811747d",
+      "sha256": "1849ac858b85f2defa74e1629dac612b6dc52491a17ea26f083a3b2ef93fa6d3",
+      "original_blob": null,
+      "codi_drive_blob": null,
+      "status": "ja consolidat",
+      "action": "retain reviewed canonical file",
+      "dependencies": [
+        "sif/src/Aeat/RecordFactory.php",
+        "sif/src/Aeat/XmlCodec.php"
+      ],
+      "consumers": [
+        "sif/src/Aeat/SoapTransport.php"
+      ],
+      "runtime_manifest_declared": true,
+      "priority": "dependency",
+      "evidence": "offline-final.log; dossier trace; existing-sif-inspector.json (scope differs by file)"
+    },
+    {
+      "destination": "sif/src/Aeat/SchemaManifest.php",
+      "owner_uc": "UC-076 or shared dependency listed in dossier",
+      "source": [
+        "canonical SIF/main; no corresponding codi-drive/original file located"
+      ],
+      "main_blob": "e8a96f465827c5a8ae1cef1ed15a88cb9afde76f",
+      "developed_blob": "e8a96f465827c5a8ae1cef1ed15a88cb9afde76f",
+      "sha256": "cb009eb51bb361fead6696533e9298ea806433f7c514f2e11868a369eedf120f",
+      "original_blob": null,
+      "codi_drive_blob": null,
+      "status": "ja consolidat",
+      "action": "retain reviewed canonical file",
+      "dependencies": [],
+      "consumers": [
+        "sif/src/Aeat/XmlCodec.php",
+        "sif/src/Service/AeatPreflight.php"
+      ],
+      "runtime_manifest_declared": true,
+      "priority": "dependency",
+      "evidence": "offline-final.log; dossier trace; existing-sif-inspector.json (scope differs by file)"
+    },
+    {
+      "destination": "sif/src/Aeat/SerialWorker.php",
+      "owner_uc": "UC-076 or shared dependency listed in dossier",
+      "source": [
+        "canonical SIF/main; no corresponding codi-drive/original file located"
+      ],
+      "main_blob": "e909da264a039b3a75da8f39d1af03299cd16080",
+      "developed_blob": "e909da264a039b3a75da8f39d1af03299cd16080",
+      "sha256": "a543692a64db6570e46a08a11c9fc1844a5a2caacbd40451e534ad20f5d70ba6",
+      "original_blob": null,
+      "codi_drive_blob": null,
+      "status": "ja consolidat",
+      "action": "retain reviewed canonical file",
+      "dependencies": [
+        "sif/src/Aeat/FlowControlledTransport.php",
+        "sif/src/Aeat/SoapTransport.php",
+        "sif/src/Contract/AeatTransport.php",
+        "sif/src/Database/TransactionRunner.php",
+        "sif/src/Repository/AeatSubmissionAttemptRepository.php",
+        "sif/src/Repository/FiscalQueueRepository.php",
+        "sif/src/Repository/IncidentRepository.php",
+        "sif/src/Service/FiscalQueueProcessor.php"
+      ],
+      "consumers": [
+        "sif/src/Aeat/FlowControlledTransport.php"
+      ],
+      "runtime_manifest_declared": true,
+      "priority": "dependency",
+      "evidence": "offline-final.log; dossier trace; existing-sif-inspector.json (scope differs by file)"
+    },
+    {
+      "destination": "sif/src/Aeat/SoapTransport.php",
+      "owner_uc": "UC-076 or shared dependency listed in dossier",
+      "source": [
+        "canonical SIF/main; no corresponding codi-drive/original file located"
+      ],
+      "main_blob": "ad26a6bd08236020633d1637a77bfa0cf0481419",
+      "developed_blob": "ad26a6bd08236020633d1637a77bfa0cf0481419",
+      "sha256": "8bafac7f2b6e5bcf6157676c6983a54c056a2a7f136d551e71b856a11a5490fd",
+      "original_blob": null,
+      "codi_drive_blob": null,
+      "status": "ja consolidat",
+      "action": "retain reviewed canonical file",
+      "dependencies": [
+        "sif/src/Aeat/AeatReleaseGate.php",
+        "sif/src/Aeat/ClientCertificate.php",
+        "sif/src/Aeat/EvidenceStore.php",
+        "sif/src/Aeat/ResponseParser.php",
+        "sif/src/Aeat/XmlCodec.php",
+        "sif/src/Contract/AeatTransport.php",
+        "sif/src/Exception/AeatDeliveryUncertainException.php"
+      ],
+      "consumers": [
+        "sif/src/Aeat/AeatReleaseGate.php",
+        "sif/src/Aeat/SerialWorker.php",
+        "sif/src/Service/AeatPreflight.php"
+      ],
+      "runtime_manifest_declared": true,
+      "priority": "dependency",
+      "evidence": "offline-final.log; dossier trace; existing-sif-inspector.json (scope differs by file)"
+    },
+    {
+      "destination": "sif/src/Aeat/XmlCodec.php",
+      "owner_uc": "UC-076 or shared dependency listed in dossier",
+      "source": [
+        "canonical SIF/main; no corresponding codi-drive/original file located"
+      ],
+      "main_blob": "098def05cd90f0b1446a5603b42fba219f82fbbd",
+      "developed_blob": "098def05cd90f0b1446a5603b42fba219f82fbbd",
+      "sha256": "c43976b9604ae82ea2bb2081fbd97a6aba4422336ef1352f45a356f53a889b45",
+      "original_blob": null,
+      "codi_drive_blob": null,
+      "status": "ja consolidat",
+      "action": "retain reviewed canonical file",
+      "dependencies": [
+        "sif/src/Aeat/RecordHash.php",
+        "sif/src/Aeat/SchemaManifest.php"
+      ],
+      "consumers": [
+        "sif/src/Aeat/RecordFactory.php",
+        "sif/src/Aeat/ResponseParser.php",
+        "sif/src/Aeat/SoapTransport.php",
+        "sif/src/Repository/AeatSubmissionAttemptRepository.php",
+        "sif/src/Service/AeatReviewReconciliationService.php"
+      ],
+      "runtime_manifest_declared": true,
+      "priority": "dependency",
+      "evidence": "offline-final.log; dossier trace; existing-sif-inspector.json (scope differs by file)"
+    },
+    {
+      "destination": "sif/src/Cli/FiscalRecordArguments.php",
+      "owner_uc": "UC-076 or shared dependency listed in dossier",
+      "source": [
+        "canonical SIF/main; no corresponding codi-drive/original file located"
+      ],
+      "main_blob": "385562f9a599715de06393796c35f95b81b02432",
+      "developed_blob": "385562f9a599715de06393796c35f95b81b02432",
+      "sha256": "6cf8725ca684d130204b5e88f1a189cff5e0437d5cbeecdb06413b8b7f246e11",
+      "original_blob": null,
+      "codi_drive_blob": null,
+      "status": "ja consolidat",
+      "action": "retain reviewed canonical file",
+      "dependencies": [],
+      "consumers": [],
+      "runtime_manifest_declared": true,
+      "priority": "dependency",
+      "evidence": "offline-final.log; dossier trace; existing-sif-inspector.json (scope differs by file)"
+    },
+    {
+      "destination": "sif/src/Contract/AeatTransport.php",
+      "owner_uc": "UC-076 or shared dependency listed in dossier",
+      "source": [
+        "canonical SIF/main; no corresponding codi-drive/original file located"
+      ],
+      "main_blob": "aa4e35a3dbd57f54f95caebb2f2fe82fd0a71f67",
+      "developed_blob": "aa4e35a3dbd57f54f95caebb2f2fe82fd0a71f67",
+      "sha256": "4e99ca588f63888ce5c397f2a9fef0a801e0bf505e4f408d3ae7eee102ae2732",
+      "original_blob": null,
+      "codi_drive_blob": null,
+      "status": "ja consolidat",
+      "action": "retain reviewed canonical file",
+      "dependencies": [],
+      "consumers": [
+        "sif/src/Aeat/FlowControlledTransport.php",
+        "sif/src/Aeat/SerialWorker.php",
+        "sif/src/Aeat/SoapTransport.php",
+        "sif/src/Service/FiscalQueueProcessor.php"
+      ],
+      "runtime_manifest_declared": true,
+      "priority": "dependency",
+      "evidence": "offline-final.log; dossier trace; existing-sif-inspector.json (scope differs by file)"
+    },
+    {
+      "destination": "sif/src/Contract/InvoiceVisibilityPolicyInterface.php",
+      "owner_uc": "UC-076 or shared dependency listed in dossier",
+      "source": [
+        "canonical SIF/main; no corresponding codi-drive/original file located"
+      ],
+      "main_blob": "69ea0a2978feab19974e69612c238c2d4c5209b8",
+      "developed_blob": "69ea0a2978feab19974e69612c238c2d4c5209b8",
+      "sha256": "6c76d7866932a2123e1c8c756a6ae77bb7cf2d925d12d10f1512556c6c980271",
+      "original_blob": null,
+      "codi_drive_blob": null,
+      "status": "ja consolidat",
+      "action": "retain reviewed canonical file",
+      "dependencies": [],
+      "consumers": [
+        "sif/src/Service/InvoiceQueryService.php"
+      ],
+      "runtime_manifest_declared": true,
+      "priority": "dependency",
+      "evidence": "offline-final.log; dossier trace; existing-sif-inspector.json (scope differs by file)"
+    },
+    {
+      "destination": "sif/src/Contract/PayloadIdempotencyValidatorInterface.php",
+      "owner_uc": "UC-076 or shared dependency listed in dossier",
+      "source": [
+        "canonical SIF/main; no corresponding codi-drive/original file located"
+      ],
+      "main_blob": "68412d61dc0ca9976fcfd825e4cb4067ccd0bc9a",
+      "developed_blob": "68412d61dc0ca9976fcfd825e4cb4067ccd0bc9a",
+      "sha256": "bdc507ed170c8fdcfab56e683276d1b2d2daae76ebd2ed1521831ffddbd0e20b",
+      "original_blob": null,
+      "codi_drive_blob": null,
+      "status": "ja consolidat",
+      "action": "retain reviewed canonical file",
+      "dependencies": [
+        "sif/src/Exception/SifException.php"
+      ],
+      "consumers": [
+        "sif/src/Repository/FiscalQueueRepository.php",
+        "sif/src/Service/PayloadIdempotencyValidator.php"
+      ],
+      "runtime_manifest_declared": true,
+      "priority": "dependency",
+      "evidence": "offline-final.log; dossier trace; existing-sif-inspector.json (scope differs by file)"
+    },
+    {
+      "destination": "sif/src/Database/ConnectionFactory.php",
+      "owner_uc": "UC-076 or shared dependency listed in dossier",
+      "source": [
+        "canonical SIF/main; no corresponding codi-drive/original file located"
+      ],
+      "main_blob": "50008bd6516dcfa51f24b1d3c7b44ab0a1a1ad19",
+      "developed_blob": "50008bd6516dcfa51f24b1d3c7b44ab0a1a1ad19",
+      "sha256": "91e381ffcb295a19596caa6168bbdfe6dafa6e599b1b85a7485fe2e2f1d7a46f",
+      "original_blob": null,
+      "codi_drive_blob": null,
+      "status": "ja consolidat",
+      "action": "retain reviewed canonical file",
+      "dependencies": [],
+      "consumers": [],
+      "runtime_manifest_declared": true,
+      "priority": "dependency",
+      "evidence": "offline-final.log; dossier trace; existing-sif-inspector.json (scope differs by file)"
+    },
+    {
+      "destination": "sif/src/Database/TransactionRunner.php",
+      "owner_uc": "UC-076 or shared dependency listed in dossier",
+      "source": [
+        "canonical SIF/main; no corresponding codi-drive/original file located"
+      ],
+      "main_blob": "a4d951e371e6f64d8301f13baa9a0d26233f93c8",
+      "developed_blob": "2d34fbabf9b24c6cebcfb1a848f6b05644347da9",
+      "sha256": "abb4e67062b9d1d41df6646f820ef78a10ad438f6a138a17470a8b211c113b7f",
+      "original_blob": null,
+      "codi_drive_blob": null,
+      "status": "adaptat",
+      "action": "adapt in this change; tests and provenance preserved",
+      "dependencies": [
+        "sif/src/Exception/SifException.php"
+      ],
+      "consumers": [
+        "sif/src/Aeat/SerialWorker.php",
+        "sif/src/Service/AeatReviewReconciliationService.php",
+        "sif/src/Service/FiscalQueueProcessor.php",
+        "sif/src/Service/FiscalRecordService.php"
+      ],
+      "runtime_manifest_declared": true,
+      "priority": "P1",
+      "evidence": "offline-final.log; dossier trace; existing-sif-inspector.json (scope differs by file)"
+    },
+    {
+      "destination": "sif/src/Domain/HashCalculator.php",
+      "owner_uc": "UC-076 or shared dependency listed in dossier",
+      "source": [
+        "canonical SIF/main; no corresponding codi-drive/original file located"
+      ],
+      "main_blob": "da961c77daca03a625e0cc70aa05241b5685df08",
+      "developed_blob": "da961c77daca03a625e0cc70aa05241b5685df08",
+      "sha256": "a36f4df5e2662a11e063c4aed1ac615b2d24af780dded8a1eacb2f956bff4010",
+      "original_blob": null,
+      "codi_drive_blob": null,
+      "status": "ja consolidat",
+      "action": "retain reviewed canonical file",
+      "dependencies": [],
+      "consumers": [
+        "sif/src/Repository/FiscalQueueRepository.php",
+        "sif/src/Repository/FiscalRecordRepository.php"
+      ],
+      "runtime_manifest_declared": true,
+      "priority": "dependency",
+      "evidence": "offline-final.log; dossier trace; existing-sif-inspector.json (scope differs by file)"
+    },
+    {
+      "destination": "sif/src/Domain/UuidGenerator.php",
+      "owner_uc": "UC-076 or shared dependency listed in dossier",
+      "source": [
+        "canonical SIF/main; no corresponding codi-drive/original file located"
+      ],
+      "main_blob": "7576a02193023ac92b6385964a7a40986fac3d23",
+      "developed_blob": "7576a02193023ac92b6385964a7a40986fac3d23",
+      "sha256": "8e797b0a4c0a2be7c7548503533c1c61762c92920c1da52128772afaaaea47d7",
+      "original_blob": null,
+      "codi_drive_blob": null,
+      "status": "ja consolidat",
+      "action": "retain reviewed canonical file",
+      "dependencies": [],
+      "consumers": [
+        "sif/src/Repository/IncidentActionRepository.php",
+        "sif/src/Repository/IncidentRepository.php",
+        "sif/src/Repository/OperationalEventRepository.php",
+        "sif/src/Service/AeatReviewReconciliationService.php"
+      ],
+      "runtime_manifest_declared": true,
+      "priority": "dependency",
+      "evidence": "offline-final.log; dossier trace; existing-sif-inspector.json (scope differs by file)"
+    },
+    {
+      "destination": "sif/src/Exception/AeatDeliveryUncertainException.php",
+      "owner_uc": "UC-076 or shared dependency listed in dossier",
+      "source": [
+        "canonical SIF/main; no corresponding codi-drive/original file located"
+      ],
+      "main_blob": "a1f05075c19aa2441cbd97f4d2af7c48bb0c3d9d",
+      "developed_blob": "a1f05075c19aa2441cbd97f4d2af7c48bb0c3d9d",
+      "sha256": "fb3445534c54e592256abd2b48ed7e7b349a90dfabc778befa76c48788e6e196",
+      "original_blob": null,
+      "codi_drive_blob": null,
+      "status": "ja consolidat",
+      "action": "retain reviewed canonical file",
+      "dependencies": [],
+      "consumers": [
+        "sif/src/Aeat/SoapTransport.php",
+        "sif/src/Service/FiscalQueueProcessor.php"
+      ],
+      "runtime_manifest_declared": true,
+      "priority": "dependency",
+      "evidence": "offline-final.log; dossier trace; existing-sif-inspector.json (scope differs by file)"
+    },
+    {
+      "destination": "sif/src/Exception/SifException.php",
+      "owner_uc": "UC-076 or shared dependency listed in dossier",
+      "source": [
+        "canonical SIF/main; no corresponding codi-drive/original file located"
+      ],
+      "main_blob": "666b776e462322f5112b52908a178e9a026cc979",
+      "developed_blob": "666b776e462322f5112b52908a178e9a026cc979",
+      "sha256": "463f4805a48f6540c8311b25f9fff23306a6859b367be4be6c601495863f656d",
+      "original_blob": null,
+      "codi_drive_blob": null,
+      "status": "ja consolidat",
+      "action": "retain reviewed canonical file",
+      "dependencies": [],
+      "consumers": [
+        "sif/src/Aeat/FiscalMapper.php",
+        "sif/src/Aeat/FiscalSnapshotFactory.php",
+        "sif/src/Contract/PayloadIdempotencyValidatorInterface.php",
+        "sif/src/Database/TransactionRunner.php",
+        "sif/src/Repository/FiscalQueueRepository.php",
+        "sif/src/Repository/FiscalRecordRepository.php",
+        "sif/src/Repository/IncidentActionRepository.php",
+        "sif/src/Repository/IncidentRepository.php",
+        "sif/src/Repository/InternalApiRequestRepository.php",
+        "sif/src/Repository/InvoiceReadRepository.php",
+        "sif/src/Repository/OperationalEventRepository.php",
+        "sif/src/Service/AeatReviewReconciliationService.php",
+        "sif/src/Service/FiscalCorrectionSourceFingerprint.php",
+        "sif/src/Service/FiscalCorrectionSourceGuard.php",
+        "sif/src/Service/FiscalQueueProcessor.php",
+        "sif/src/Service/FiscalRecipientIdentificationBoundary.php",
+        "sif/src/Service/FiscalRecordPayloadBuilder.php",
+        "sif/src/Service/FiscalRecordService.php",
+        "sif/src/Service/FiscalRecordTransitionValidator.php",
+        "sif/src/Service/InternalApiAuthenticator.php",
+        "sif/src/Service/InternalInvoiceScopeResolver.php",
+        "sif/src/Service/InvoiceQueryCriteriaValidator.php",
+        "sif/src/Service/InvoiceQueryService.php",
+        "sif/src/Service/PayloadIdempotencyValidator.php",
+        "sif/src/Service/RectificationSourceAeatSendGuard.php",
+        "sif/src/Service/RectificationSourceAeatStatePolicy.php"
+      ],
+      "runtime_manifest_declared": true,
+      "priority": "dependency",
+      "evidence": "offline-final.log; dossier trace; existing-sif-inspector.json (scope differs by file)"
+    },
+    {
+      "destination": "sif/src/Repository/AeatSubmissionAttemptRepository.php",
+      "owner_uc": "UC-076 or shared dependency listed in dossier",
+      "source": [
+        "canonical SIF/main; no corresponding codi-drive/original file located"
+      ],
+      "main_blob": "4d51affeb3a1decb4169dfb797df6fb3003c3a15",
+      "developed_blob": "4d51affeb3a1decb4169dfb797df6fb3003c3a15",
+      "sha256": "0aa47e0bbfa3d48cf3c9cc05355c1742053fe8d41cc366349bdbaa3a3d20a365",
+      "original_blob": null,
+      "codi_drive_blob": null,
+      "status": "ja consolidat",
+      "action": "retain reviewed canonical file",
+      "dependencies": [
+        "sif/src/Aeat/EvidenceStore.php",
+        "sif/src/Aeat/XmlCodec.php"
+      ],
+      "consumers": [
+        "sif/src/Aeat/SerialWorker.php",
+        "sif/src/Service/FiscalQueueProcessor.php"
+      ],
+      "runtime_manifest_declared": true,
+      "priority": "dependency",
+      "evidence": "offline-final.log; dossier trace; existing-sif-inspector.json (scope differs by file)"
+    },
+    {
+      "destination": "sif/src/Repository/FiscalQueueRepository.php",
+      "owner_uc": "UC-076 or shared dependency listed in dossier",
+      "source": [
+        "canonical SIF/main; no corresponding codi-drive/original file located"
+      ],
+      "main_blob": "337b98e557e9ef2d8cc72423961e47d1e98d1d1d",
+      "developed_blob": "337b98e557e9ef2d8cc72423961e47d1e98d1d1d",
+      "sha256": "fecd2537536e958fe346f0e21f82c0a48a12a55af3e80864a379498fddaf107e",
+      "original_blob": null,
+      "codi_drive_blob": null,
+      "status": "ja consolidat",
+      "action": "retain reviewed canonical file",
+      "dependencies": [
+        "sif/src/Contract/PayloadIdempotencyValidatorInterface.php",
+        "sif/src/Domain/HashCalculator.php",
+        "sif/src/Exception/SifException.php"
+      ],
+      "consumers": [
+        "sif/src/Aeat/SerialWorker.php",
+        "sif/src/Service/AeatReviewReconciliationService.php",
+        "sif/src/Service/FiscalQueueProcessor.php"
+      ],
+      "runtime_manifest_declared": true,
+      "priority": "dependency",
+      "evidence": "offline-final.log; dossier trace; existing-sif-inspector.json (scope differs by file)"
+    },
+    {
+      "destination": "sif/src/Repository/FiscalRecordRepository.php",
+      "owner_uc": "UC-076 or shared dependency listed in dossier",
+      "source": [
+        "canonical SIF/main; no corresponding codi-drive/original file located"
+      ],
+      "main_blob": "7caf9de9153c58b23ad8bacaa7590820f2fb8abd",
+      "developed_blob": "7caf9de9153c58b23ad8bacaa7590820f2fb8abd",
+      "sha256": "e42729f0b21ec1a7ff370f8c56f055dde03bc13a51cfa63747b447f13a1df0c6",
+      "original_blob": null,
+      "codi_drive_blob": null,
+      "status": "ja consolidat",
+      "action": "retain reviewed canonical file",
+      "dependencies": [
+        "sif/src/Aeat/RecordFactory.php",
+        "sif/src/Aeat/RegistrationSnapshot.php",
+        "sif/src/Domain/HashCalculator.php",
+        "sif/src/Exception/SifException.php"
+      ],
+      "consumers": [
+        "sif/src/Service/FiscalRecordService.php"
+      ],
+      "runtime_manifest_declared": true,
+      "priority": "dependency",
+      "evidence": "offline-final.log; dossier trace; existing-sif-inspector.json (scope differs by file)"
+    },
+    {
+      "destination": "sif/src/Repository/IncidentActionRepository.php",
+      "owner_uc": "UC-076 or shared dependency listed in dossier",
+      "source": [
+        "canonical SIF/main; no corresponding codi-drive/original file located"
+      ],
+      "main_blob": "285e01c16ac21b2cdb6be0cccb8007c9e4598203",
+      "developed_blob": "285e01c16ac21b2cdb6be0cccb8007c9e4598203",
+      "sha256": "de13baf61a27a6844cdfce3884a22171e9999a1032cdebc33584f825dbe9bd73",
+      "original_blob": null,
+      "codi_drive_blob": null,
+      "status": "ja consolidat",
+      "action": "retain reviewed canonical file",
+      "dependencies": [
+        "sif/src/Domain/UuidGenerator.php",
+        "sif/src/Exception/SifException.php",
+        "sif/src/Service/PayloadIdempotencyValidator.php"
+      ],
+      "consumers": [
+        "sif/src/Repository/IncidentRepository.php"
+      ],
+      "runtime_manifest_declared": true,
+      "priority": "dependency",
+      "evidence": "offline-final.log; dossier trace; existing-sif-inspector.json (scope differs by file)"
+    },
+    {
+      "destination": "sif/src/Repository/IncidentRepository.php",
+      "owner_uc": "UC-076 or shared dependency listed in dossier",
+      "source": [
+        "canonical SIF/main; no corresponding codi-drive/original file located"
+      ],
+      "main_blob": "83812c081f6a68509af86a91faa70a171a2ce19f",
+      "developed_blob": "83812c081f6a68509af86a91faa70a171a2ce19f",
+      "sha256": "075253179cb43592017de3dd40e97da4542d7d22e98627d09a690d3dca5b6257",
+      "original_blob": null,
+      "codi_drive_blob": null,
+      "status": "ja consolidat",
+      "action": "retain reviewed canonical file",
+      "dependencies": [
+        "sif/src/Domain/UuidGenerator.php",
+        "sif/src/Exception/SifException.php",
+        "sif/src/Repository/IncidentActionRepository.php",
+        "sif/src/Service/PayloadIdempotencyValidator.php"
+      ],
+      "consumers": [
+        "sif/src/Aeat/SerialWorker.php",
+        "sif/src/Service/AeatReviewReconciliationService.php",
+        "sif/src/Service/FiscalQueueProcessor.php"
+      ],
+      "runtime_manifest_declared": true,
+      "priority": "dependency",
+      "evidence": "offline-final.log; dossier trace; existing-sif-inspector.json (scope differs by file)"
+    },
+    {
+      "destination": "sif/src/Repository/InternalApiRequestRepository.php",
+      "owner_uc": "UC-076 or shared dependency listed in dossier",
+      "source": [
+        "canonical SIF/main; no corresponding codi-drive/original file located"
+      ],
+      "main_blob": "c83cc6d7706b01150a90e37593b4e04096ac102e",
+      "developed_blob": "c83cc6d7706b01150a90e37593b4e04096ac102e",
+      "sha256": "c6ebdaa9a86b4119904ebd226b17022e5b7f1acabd6f086abd6a29ba92d592c1",
+      "original_blob": null,
+      "codi_drive_blob": null,
+      "status": "ja consolidat",
+      "action": "retain reviewed canonical file",
+      "dependencies": [
+        "sif/src/Exception/SifException.php"
+      ],
+      "consumers": [
+        "sif/src/Service/InternalApiAuthenticator.php"
+      ],
+      "runtime_manifest_declared": true,
+      "priority": "dependency",
+      "evidence": "offline-final.log; dossier trace; existing-sif-inspector.json (scope differs by file)"
+    },
+    {
+      "destination": "sif/src/Repository/InvoiceReadRepository.php",
+      "owner_uc": "UC-076 or shared dependency listed in dossier",
+      "source": [
+        "canonical SIF/main; no corresponding codi-drive/original file located"
+      ],
+      "main_blob": "f6760847ad4fbcb918afe56bae35c1cf2f7c91e1",
+      "developed_blob": "f6760847ad4fbcb918afe56bae35c1cf2f7c91e1",
+      "sha256": "51a24fe059616b6fb4e8b84609a4ce4b81343142130c806416c7432f4596921a",
+      "original_blob": null,
+      "codi_drive_blob": null,
+      "status": "ja consolidat",
+      "action": "retain reviewed canonical file",
+      "dependencies": [
+        "sif/src/Exception/SifException.php"
+      ],
+      "consumers": [
+        "sif/src/Service/InvoiceQueryService.php"
+      ],
+      "runtime_manifest_declared": true,
+      "priority": "dependency",
+      "evidence": "offline-final.log; dossier trace; existing-sif-inspector.json (scope differs by file)"
+    },
+    {
+      "destination": "sif/src/Repository/ManualPaymentInvoiceRepository.php",
+      "owner_uc": "UC-076 or shared dependency listed in dossier",
+      "source": [
+        "canonical SIF/main; no corresponding codi-drive/original file located"
+      ],
+      "main_blob": "d3a408682a7c84d07ba2f562c77666382f6200c1",
+      "developed_blob": "d3a408682a7c84d07ba2f562c77666382f6200c1",
+      "sha256": "ff43870ebbb744020b1af80c021b33f53f2264fa82d30d99133f0e486f119f5d",
+      "original_blob": null,
+      "codi_drive_blob": null,
+      "status": "ja consolidat",
+      "action": "retain reviewed canonical file",
+      "dependencies": [],
+      "consumers": [
+        "sif/src/Service/FiscalRecordService.php",
+        "sif/src/Service/RectificationSourceAeatSendGuard.php"
+      ],
+      "runtime_manifest_declared": true,
+      "priority": "dependency",
+      "evidence": "offline-final.log; dossier trace; existing-sif-inspector.json (scope differs by file)"
+    },
+    {
+      "destination": "sif/src/Repository/OperationalEventRepository.php",
+      "owner_uc": "UC-076 or shared dependency listed in dossier",
+      "source": [
+        "canonical SIF/main; no corresponding codi-drive/original file located"
+      ],
+      "main_blob": "9e9ff9d94460d7b4d4a14b7711f13301d292d5d0",
+      "developed_blob": "9e9ff9d94460d7b4d4a14b7711f13301d292d5d0",
+      "sha256": "becf9e42840414d755168c22fac1bfec5256d3c0e8d2fefeada7080cf65eed09",
+      "original_blob": null,
+      "codi_drive_blob": null,
+      "status": "ja consolidat",
+      "action": "retain reviewed canonical file",
+      "dependencies": [
+        "sif/src/Domain/UuidGenerator.php",
+        "sif/src/Exception/SifException.php"
+      ],
+      "consumers": [
+        "sif/src/Service/AeatReviewReconciliationService.php"
+      ],
+      "runtime_manifest_declared": true,
+      "priority": "dependency",
+      "evidence": "offline-final.log; dossier trace; existing-sif-inspector.json (scope differs by file)"
+    },
+    {
+      "destination": "sif/src/Service/AeatPreflight.php",
+      "owner_uc": "UC-076 or shared dependency listed in dossier",
+      "source": [
+        "canonical SIF/main; no corresponding codi-drive/original file located"
+      ],
+      "main_blob": "b62a1e5e5124d59da767b3c7a1c22d85a623cc86",
+      "developed_blob": "b62a1e5e5124d59da767b3c7a1c22d85a623cc86",
+      "sha256": "77355ec168003c8ec8cd08e084a4af07c209d8621985338bdae33b67449bb717",
+      "original_blob": null,
+      "codi_drive_blob": null,
+      "status": "ja consolidat",
+      "action": "retain reviewed canonical file",
+      "dependencies": [
+        "sif/src/Aeat/AeatReleaseGate.php",
+        "sif/src/Aeat/ClientCertificate.php",
+        "sif/src/Aeat/EvidenceStore.php",
+        "sif/src/Aeat/SchemaManifest.php",
+        "sif/src/Aeat/SoapTransport.php"
+      ],
+      "consumers": [],
+      "runtime_manifest_declared": true,
+      "priority": "dependency",
+      "evidence": "offline-final.log; dossier trace; existing-sif-inspector.json (scope differs by file)"
+    },
+    {
+      "destination": "sif/src/Service/AeatReviewReconciliationService.php",
+      "owner_uc": "UC-076 or shared dependency listed in dossier",
+      "source": [
+        "canonical SIF/main; no corresponding codi-drive/original file located"
+      ],
+      "main_blob": "e19537fe35ebea8bc72dd991eac8f608ce41f5fd",
+      "developed_blob": "e19537fe35ebea8bc72dd991eac8f608ce41f5fd",
+      "sha256": "fe8605b94e8c8f548b8cadd825561ae555a209a5c30b43f64fe7f5dc0c1bc8e1",
+      "original_blob": null,
+      "codi_drive_blob": null,
+      "status": "ja consolidat",
+      "action": "retain reviewed canonical file",
+      "dependencies": [
+        "sif/src/Aeat/XmlCodec.php",
+        "sif/src/Database/TransactionRunner.php",
+        "sif/src/Domain/UuidGenerator.php",
+        "sif/src/Exception/SifException.php",
+        "sif/src/Repository/FiscalQueueRepository.php",
+        "sif/src/Repository/IncidentRepository.php",
+        "sif/src/Repository/OperationalEventRepository.php"
+      ],
+      "consumers": [],
+      "runtime_manifest_declared": true,
+      "priority": "dependency",
+      "evidence": "offline-final.log; dossier trace; existing-sif-inspector.json (scope differs by file)"
+    },
+    {
+      "destination": "sif/src/Service/FiscalCorrectionSourceFingerprint.php",
+      "owner_uc": "UC-076 or shared dependency listed in dossier",
+      "source": [
+        "canonical SIF/main; no corresponding codi-drive/original file located"
+      ],
+      "main_blob": "7abf37ab3b6c38e56efd99a9b579d970388dbd44",
+      "developed_blob": "7abf37ab3b6c38e56efd99a9b579d970388dbd44",
+      "sha256": "4698d9d1ed249bb60351e6372d0800e189b727a8af63228b9fd206598a3c11c8",
+      "original_blob": null,
+      "codi_drive_blob": null,
+      "status": "ja consolidat",
+      "action": "retain reviewed canonical file",
+      "dependencies": [
+        "sif/src/Exception/SifException.php",
+        "sif/src/Service/PayloadIdempotencyValidator.php"
+      ],
+      "consumers": [
+        "sif/src/Service/RectificationSourceAeatSendGuard.php"
+      ],
+      "runtime_manifest_declared": true,
+      "priority": "dependency",
+      "evidence": "offline-final.log; dossier trace; existing-sif-inspector.json (scope differs by file)"
+    },
+    {
+      "destination": "sif/src/Service/FiscalCorrectionSourceGuard.php",
+      "owner_uc": "UC-076 or shared dependency listed in dossier",
+      "source": [
+        "canonical SIF/main; no corresponding codi-drive/original file located"
+      ],
+      "main_blob": "24df774570dd05f78227ee933fb13df90d284450",
+      "developed_blob": "24df774570dd05f78227ee933fb13df90d284450",
+      "sha256": "4a2f5d04a03365fb4393d9e8a7e20d951f4b061b5de7c6071ddfc1e3e731827a",
+      "original_blob": null,
+      "codi_drive_blob": null,
+      "status": "ja consolidat",
+      "action": "retain reviewed canonical file",
+      "dependencies": [
+        "sif/src/Exception/SifException.php"
+      ],
+      "consumers": [
+        "sif/src/Service/RectificationSourceAeatStatePolicy.php"
+      ],
+      "runtime_manifest_declared": true,
+      "priority": "dependency",
+      "evidence": "offline-final.log; dossier trace; existing-sif-inspector.json (scope differs by file)"
+    },
+    {
+      "destination": "sif/src/Service/FiscalQueueProcessor.php",
+      "owner_uc": "UC-076 or shared dependency listed in dossier",
+      "source": [
+        "canonical SIF/main; no corresponding codi-drive/original file located"
+      ],
+      "main_blob": "4f0e52916def2356de34888830f3bfb5fc8c9263",
+      "developed_blob": "4f0e52916def2356de34888830f3bfb5fc8c9263",
+      "sha256": "2e66b9798fe30a2a21c2747860462e278d0f350a84c5b2d66b1f54bbb45ac8fe",
+      "original_blob": null,
+      "codi_drive_blob": null,
+      "status": "ja consolidat",
+      "action": "retain reviewed canonical file",
+      "dependencies": [
+        "sif/src/Contract/AeatTransport.php",
+        "sif/src/Database/TransactionRunner.php",
+        "sif/src/Exception/AeatDeliveryUncertainException.php",
+        "sif/src/Exception/SifException.php",
+        "sif/src/Repository/AeatSubmissionAttemptRepository.php",
+        "sif/src/Repository/FiscalQueueRepository.php",
+        "sif/src/Repository/IncidentRepository.php",
+        "sif/src/Service/PayloadIdempotencyValidator.php",
+        "sif/src/Service/RectificationSourceAeatSendGuard.php"
+      ],
+      "consumers": [
+        "sif/src/Aeat/SerialWorker.php"
+      ],
+      "runtime_manifest_declared": true,
+      "priority": "dependency",
+      "evidence": "offline-final.log; dossier trace; existing-sif-inspector.json (scope differs by file)"
+    },
+    {
+      "destination": "sif/src/Service/FiscalRecipientIdentificationBoundary.php",
+      "owner_uc": "UC-076 or shared dependency listed in dossier",
+      "source": [
+        "canonical SIF/main; no corresponding codi-drive/original file located"
+      ],
+      "main_blob": "18baaabd999c65a31ad5f10d9cb248bd982a3b3b",
+      "developed_blob": "18baaabd999c65a31ad5f10d9cb248bd982a3b3b",
+      "sha256": "a283babd6dfc32be130b297d89fe28e35ad998215e0724b748da6bfba810a674",
+      "original_blob": null,
+      "codi_drive_blob": null,
+      "status": "ja consolidat",
+      "action": "retain reviewed canonical file",
+      "dependencies": [
+        "sif/src/Aeat/AeatRecipientCountryCatalog.php",
+        "sif/src/Exception/SifException.php"
+      ],
+      "consumers": [
+        "sif/src/Aeat/FiscalMapper.php",
+        "sif/src/Aeat/FiscalSnapshotFactory.php"
+      ],
+      "runtime_manifest_declared": true,
+      "priority": "dependency",
+      "evidence": "offline-final.log; dossier trace; existing-sif-inspector.json (scope differs by file)"
+    },
+    {
+      "destination": "sif/src/Service/FiscalRecordPayloadBuilder.php",
+      "owner_uc": "UC-076 or shared dependency listed in dossier",
+      "source": [
+        "canonical SIF/main; no corresponding codi-drive/original file located"
+      ],
+      "main_blob": "b0481a585290d0091a7a1fab49f9cdf36687d284",
+      "developed_blob": "341c9428fdbc64b33f900b5d7729001bd98cc8fd",
+      "sha256": "e327cccd7fef1db5532b757c8023cfa156f04ac23c682d8f3e1b48894b89dea1",
+      "original_blob": null,
+      "codi_drive_blob": null,
+      "status": "adaptat",
+      "action": "adapt in this change; tests and provenance preserved",
+      "dependencies": [
+        "sif/src/Exception/SifException.php",
+        "sif/src/Service/PayloadIdempotencyValidator.php"
+      ],
+      "consumers": [
+        "sif/src/Service/FiscalRecordService.php"
+      ],
+      "runtime_manifest_declared": true,
+      "priority": "P1",
+      "evidence": "offline-final.log; dossier trace; existing-sif-inspector.json (scope differs by file)"
+    },
+    {
+      "destination": "sif/src/Service/FiscalRecordService.php",
+      "owner_uc": "UC-076 or shared dependency listed in dossier",
+      "source": [
+        "canonical SIF/main; no corresponding codi-drive/original file located"
+      ],
+      "main_blob": "778295d0b32c02666cd3ad89e0dde9622376093f",
+      "developed_blob": "778295d0b32c02666cd3ad89e0dde9622376093f",
+      "sha256": "95202b3a94c8de77287240e6ebb99f1aae5ef699a361e18f182cbe58ee1f24a4",
+      "original_blob": null,
+      "codi_drive_blob": null,
+      "status": "ja consolidat",
+      "action": "retain reviewed canonical file",
+      "dependencies": [
+        "sif/src/Database/TransactionRunner.php",
+        "sif/src/Exception/SifException.php",
+        "sif/src/Repository/FiscalRecordRepository.php",
+        "sif/src/Repository/ManualPaymentInvoiceRepository.php",
+        "sif/src/Service/FiscalRecordPayloadBuilder.php",
+        "sif/src/Service/FiscalRecordTransitionValidator.php"
+      ],
+      "consumers": [],
+      "runtime_manifest_declared": true,
+      "priority": "dependency",
+      "evidence": "offline-final.log; dossier trace; existing-sif-inspector.json (scope differs by file)"
+    },
+    {
+      "destination": "sif/src/Service/FiscalRecordTransitionValidator.php",
+      "owner_uc": "UC-076 or shared dependency listed in dossier",
+      "source": [
+        "canonical SIF/main; no corresponding codi-drive/original file located"
+      ],
+      "main_blob": "d5fc2faf5ab133de1e6719abdb5de671c967dcbc",
+      "developed_blob": "d5fc2faf5ab133de1e6719abdb5de671c967dcbc",
+      "sha256": "0f4ef7dbc6a70cb7fa66163fdd2d4c3148aceb763e8afd15bd09f6d7b378ea60",
+      "original_blob": null,
+      "codi_drive_blob": null,
+      "status": "ja consolidat",
+      "action": "retain reviewed canonical file",
+      "dependencies": [
+        "sif/src/Exception/SifException.php"
+      ],
+      "consumers": [
+        "sif/src/Service/FiscalRecordService.php"
+      ],
+      "runtime_manifest_declared": true,
+      "priority": "dependency",
+      "evidence": "offline-final.log; dossier trace; existing-sif-inspector.json (scope differs by file)"
+    },
+    {
+      "destination": "sif/src/Service/FiscalTextXmlGuard.php",
+      "owner_uc": "UC-076 or shared dependency listed in dossier",
+      "source": [
+        "canonical SIF/main; no corresponding codi-drive/original file located"
+      ],
+      "main_blob": "e909bb94bb1af4f41c6726bfd42cf699ac527ef8",
+      "developed_blob": "e909bb94bb1af4f41c6726bfd42cf699ac527ef8",
+      "sha256": "2feb52f794a616f0cec0379a48080eae170ba8685366a0e15421d9cbcdea9b42",
+      "original_blob": null,
+      "codi_drive_blob": null,
+      "status": "ja consolidat",
+      "action": "retain reviewed canonical file",
+      "dependencies": [],
+      "consumers": [
+        "sif/src/Aeat/FiscalSnapshotFactory.php"
+      ],
+      "runtime_manifest_declared": true,
+      "priority": "dependency",
+      "evidence": "offline-final.log; dossier trace; existing-sif-inspector.json (scope differs by file)"
+    },
+    {
+      "destination": "sif/src/Service/InternalApiAuthenticator.php",
+      "owner_uc": "UC-076 or shared dependency listed in dossier",
+      "source": [
+        "canonical SIF/main; no corresponding codi-drive/original file located"
+      ],
+      "main_blob": "23b43d847d8781e746d6571bc7c6f7dc31424ada",
+      "developed_blob": "23b43d847d8781e746d6571bc7c6f7dc31424ada",
+      "sha256": "9903a218caea5e564b92aa27cd1135a2c9d67b475d9e9b1bbe5cffc561f3a96b",
+      "original_blob": null,
+      "codi_drive_blob": null,
+      "status": "ja consolidat",
+      "action": "retain reviewed canonical file",
+      "dependencies": [
+        "sif/src/Exception/SifException.php",
+        "sif/src/Repository/InternalApiRequestRepository.php"
+      ],
+      "consumers": [],
+      "runtime_manifest_declared": true,
+      "priority": "dependency",
+      "evidence": "offline-final.log; dossier trace; existing-sif-inspector.json (scope differs by file)"
+    },
+    {
+      "destination": "sif/src/Service/InternalInvoiceScopeResolver.php",
+      "owner_uc": "UC-076 or shared dependency listed in dossier",
+      "source": [
+        "canonical SIF/main; no corresponding codi-drive/original file located"
+      ],
+      "main_blob": "9b684ed9da47c893265ac65fc1ebaf107f480f27",
+      "developed_blob": "9b684ed9da47c893265ac65fc1ebaf107f480f27",
+      "sha256": "be8399188d48522fbfce3c7828f4cd0ceae9d9267f21aae7202268eea1503344",
+      "original_blob": null,
+      "codi_drive_blob": null,
+      "status": "ja consolidat",
+      "action": "retain reviewed canonical file",
+      "dependencies": [
+        "sif/src/Exception/SifException.php"
+      ],
+      "consumers": [
+        "sif/src/Service/InvoiceQueryGateway.php"
+      ],
+      "runtime_manifest_declared": true,
+      "priority": "dependency",
+      "evidence": "offline-final.log; dossier trace; existing-sif-inspector.json (scope differs by file)"
+    },
+    {
+      "destination": "sif/src/Service/InvoiceQueryCriteriaValidator.php",
+      "owner_uc": "UC-076 or shared dependency listed in dossier",
+      "source": [
+        "canonical SIF/main; no corresponding codi-drive/original file located"
+      ],
+      "main_blob": "28fe1668e7d509004cddb8f370b818bfd08f4872",
+      "developed_blob": "28fe1668e7d509004cddb8f370b818bfd08f4872",
+      "sha256": "311131aa3820303e6cac78615d71daaaf5f560e6f5a4cb83822d3439be3634ec",
+      "original_blob": null,
+      "codi_drive_blob": null,
+      "status": "ja consolidat",
+      "action": "retain reviewed canonical file",
+      "dependencies": [
+        "sif/src/Exception/SifException.php"
+      ],
+      "consumers": [
+        "sif/src/Service/InvoiceQueryService.php"
+      ],
+      "runtime_manifest_declared": true,
+      "priority": "dependency",
+      "evidence": "offline-final.log; dossier trace; existing-sif-inspector.json (scope differs by file)"
+    },
+    {
+      "destination": "sif/src/Service/InvoiceQueryGateway.php",
+      "owner_uc": "UC-076 or shared dependency listed in dossier",
+      "source": [
+        "canonical SIF/main; no corresponding codi-drive/original file located"
+      ],
+      "main_blob": "772d80cb4bfa31e3457c5f705b9d01c9d1f56be2",
+      "developed_blob": "772d80cb4bfa31e3457c5f705b9d01c9d1f56be2",
+      "sha256": "b1598d485d8081ab90f2b0265c2aafc0c8cd99f0f444ce9d5263e66e53646ad1",
+      "original_blob": null,
+      "codi_drive_blob": null,
+      "status": "ja consolidat",
+      "action": "retain reviewed canonical file",
+      "dependencies": [
+        "sif/src/Service/InternalInvoiceScopeResolver.php",
+        "sif/src/Service/InvoiceQueryService.php"
+      ],
+      "consumers": [],
+      "runtime_manifest_declared": true,
+      "priority": "dependency",
+      "evidence": "offline-final.log; dossier trace; existing-sif-inspector.json (scope differs by file)"
+    },
+    {
+      "destination": "sif/src/Service/InvoiceQueryService.php",
+      "owner_uc": "UC-076 or shared dependency listed in dossier",
+      "source": [
+        "canonical SIF/main; no corresponding codi-drive/original file located"
+      ],
+      "main_blob": "aff75c383f55279b1cbff0426cb4ba01d0ad1550",
+      "developed_blob": "aff75c383f55279b1cbff0426cb4ba01d0ad1550",
+      "sha256": "7eac96427a735ba34b679ccc3d71a0260d4486b1c03e038e91ebcfeb14ee7822",
+      "original_blob": null,
+      "codi_drive_blob": null,
+      "status": "ja consolidat",
+      "action": "retain reviewed canonical file",
+      "dependencies": [
+        "sif/src/Contract/InvoiceVisibilityPolicyInterface.php",
+        "sif/src/Exception/SifException.php",
+        "sif/src/Repository/InvoiceReadRepository.php",
+        "sif/src/Service/InvoiceQueryCriteriaValidator.php",
+        "sif/src/Service/RectificationDecisionFingerprint.php"
+      ],
+      "consumers": [
+        "sif/src/Service/InvoiceQueryGateway.php"
+      ],
+      "runtime_manifest_declared": true,
+      "priority": "dependency",
+      "evidence": "offline-final.log; dossier trace; existing-sif-inspector.json (scope differs by file)"
+    },
+    {
+      "destination": "sif/src/Service/PayloadIdempotencyValidator.php",
+      "owner_uc": "UC-076 or shared dependency listed in dossier",
+      "source": [
+        "canonical SIF/main; no corresponding codi-drive/original file located"
+      ],
+      "main_blob": "6d2403e986e3e9e552bab898b6eaa24a7e13d109",
+      "developed_blob": "6d2403e986e3e9e552bab898b6eaa24a7e13d109",
+      "sha256": "7f839638af5f12079d7c16e1c28e0b85a01b9c8d7a3d81eb1fb0f3c17032de0b",
+      "original_blob": null,
+      "codi_drive_blob": null,
+      "status": "ja consolidat",
+      "action": "retain reviewed canonical file",
+      "dependencies": [
+        "sif/src/Contract/PayloadIdempotencyValidatorInterface.php",
+        "sif/src/Exception/SifException.php"
+      ],
+      "consumers": [
+        "sif/src/Repository/IncidentActionRepository.php",
+        "sif/src/Repository/IncidentRepository.php",
+        "sif/src/Service/FiscalCorrectionSourceFingerprint.php",
+        "sif/src/Service/FiscalQueueProcessor.php",
+        "sif/src/Service/FiscalRecordPayloadBuilder.php",
+        "sif/src/Service/RectificationDecisionFingerprint.php"
+      ],
+      "runtime_manifest_declared": true,
+      "priority": "dependency",
+      "evidence": "offline-final.log; dossier trace; existing-sif-inspector.json (scope differs by file)"
+    },
+    {
+      "destination": "sif/src/Service/RectificationDecisionFingerprint.php",
+      "owner_uc": "UC-076 or shared dependency listed in dossier",
+      "source": [
+        "canonical SIF/main; no corresponding codi-drive/original file located"
+      ],
+      "main_blob": "566fb9422e9b2a9e4929e62bd40d0c8fdcd22448",
+      "developed_blob": "566fb9422e9b2a9e4929e62bd40d0c8fdcd22448",
+      "sha256": "12dc49f441a0432dc3d7854697d25671c59985e32908fe247c3c136b1ad6d7a0",
+      "original_blob": null,
+      "codi_drive_blob": null,
+      "status": "ja consolidat",
+      "action": "retain reviewed canonical file",
+      "dependencies": [
+        "sif/src/Service/PayloadIdempotencyValidator.php"
+      ],
+      "consumers": [
+        "sif/src/Service/InvoiceQueryService.php"
+      ],
+      "runtime_manifest_declared": true,
+      "priority": "dependency",
+      "evidence": "offline-final.log; dossier trace; existing-sif-inspector.json (scope differs by file)"
+    },
+    {
+      "destination": "sif/src/Service/RectificationSourceAeatSendGuard.php",
+      "owner_uc": "UC-076 or shared dependency listed in dossier",
+      "source": [
+        "canonical SIF/main; no corresponding codi-drive/original file located"
+      ],
+      "main_blob": "c74813024619fd63d7e7b52d84396f3466a24e64",
+      "developed_blob": "c74813024619fd63d7e7b52d84396f3466a24e64",
+      "sha256": "adc025d30ed8a75e97455d9ce84718e5d08a82fb3d2d38c7b780347314b41521",
+      "original_blob": null,
+      "codi_drive_blob": null,
+      "status": "ja consolidat",
+      "action": "retain reviewed canonical file",
+      "dependencies": [
+        "sif/src/Exception/SifException.php",
+        "sif/src/Repository/ManualPaymentInvoiceRepository.php",
+        "sif/src/Service/FiscalCorrectionSourceFingerprint.php",
+        "sif/src/Service/RectificationSourceAeatStatePolicy.php"
+      ],
+      "consumers": [
+        "sif/src/Service/FiscalQueueProcessor.php"
+      ],
+      "runtime_manifest_declared": true,
+      "priority": "dependency",
+      "evidence": "offline-final.log; dossier trace; existing-sif-inspector.json (scope differs by file)"
+    },
+    {
+      "destination": "sif/src/Service/RectificationSourceAeatStatePolicy.php",
+      "owner_uc": "UC-076 or shared dependency listed in dossier",
+      "source": [
+        "canonical SIF/main; no corresponding codi-drive/original file located"
+      ],
+      "main_blob": "c792f7105bd0529c06a4a6869a3e63bc3151c55c",
+      "developed_blob": "c792f7105bd0529c06a4a6869a3e63bc3151c55c",
+      "sha256": "661818c336bac1d49f6649292a5e452415eac7d26dced36d1f28356db469d513",
+      "original_blob": null,
+      "codi_drive_blob": null,
+      "status": "ja consolidat",
+      "action": "retain reviewed canonical file",
+      "dependencies": [
+        "sif/src/Exception/SifException.php",
+        "sif/src/Service/FiscalCorrectionSourceGuard.php"
+      ],
+      "consumers": [
+        "sif/src/Service/RectificationSourceAeatSendGuard.php"
+      ],
+      "runtime_manifest_declared": true,
+      "priority": "dependency",
+      "evidence": "offline-final.log; dossier trace; existing-sif-inspector.json (scope differs by file)"
+    },
+    {
+      "destination": "sif/src/autoload.php",
+      "owner_uc": "UC-076 or shared dependency listed in dossier",
+      "source": [
+        "canonical SIF/main; no corresponding codi-drive/original file located"
+      ],
+      "main_blob": "90a706911186688d3f4e81cdcd3ef137dddadbd8",
+      "developed_blob": "90a706911186688d3f4e81cdcd3ef137dddadbd8",
+      "sha256": "12d02df5522a96ab19dfb8ac4a0b30aa06e5fc2092a73122c242cd5f950ba110",
+      "original_blob": null,
+      "codi_drive_blob": null,
+      "status": "ja consolidat",
+      "action": "retain reviewed canonical file",
+      "dependencies": [],
+      "consumers": [],
+      "runtime_manifest_declared": true,
+      "priority": "dependency",
+      "evidence": "offline-final.log; dossier trace; existing-sif-inspector.json (scope differs by file)"
+    },
+    {
+      "destination": "sif/tests/Unit/FiscalRecordPayloadBuilderTest.php",
+      "owner_uc": "UC-076 or shared dependency listed in dossier",
+      "source": [
+        "canonical SIF/main; no corresponding codi-drive/original file located"
+      ],
+      "main_blob": null,
+      "developed_blob": "2d0911fe7baf944dba61e219cbe15c50b1dc9318",
+      "sha256": "1b2e231db2a19490ab0e15efd6cd00b5d00f0f32d79c13658ff1a7fe76d6f187",
+      "original_blob": null,
+      "codi_drive_blob": null,
+      "status": "adaptat",
+      "action": "adapt in this change; tests and provenance preserved",
+      "dependencies": [],
+      "consumers": [],
+      "runtime_manifest_declared": null,
+      "priority": "P1",
+      "evidence": "offline-final.log; dossier trace; existing-sif-inspector.json (scope differs by file)"
+    },
+    {
+      "destination": "sif/tests/Unit/SubsanationContractTest.php",
+      "owner_uc": "UC-076 or shared dependency listed in dossier",
+      "source": [
+        "canonical SIF/main; no corresponding codi-drive/original file located"
+      ],
+      "main_blob": null,
+      "developed_blob": "5eaaf50552063e0d9435f578144b0d3c339299da",
+      "sha256": "5af2a991188c35d01b4029eba42bf3136f7a133f0146bb1fd99c2d779f528f10",
+      "original_blob": null,
+      "codi_drive_blob": null,
+      "status": "adaptat",
+      "action": "adapt in this change; tests and provenance preserved",
+      "dependencies": [],
+      "consumers": [],
+      "runtime_manifest_declared": null,
+      "priority": "P1",
+      "evidence": "offline-final.log; dossier trace; existing-sif-inspector.json (scope differs by file)"
+    },
+    {
+      "destination": "sif/tests/Unit/TransactionRunnerFailureTest.php",
+      "owner_uc": "UC-076 or shared dependency listed in dossier",
+      "source": [
+        "canonical SIF/main; no corresponding codi-drive/original file located"
+      ],
+      "main_blob": null,
+      "developed_blob": "bf78767bfe7b6b050f7bf694e358bb16a972e0e8",
+      "sha256": "c87170050a5215d63a400d9fe68f5db5e22d907b7ee30f55a7e4a7458ab7895b",
+      "original_blob": null,
+      "codi_drive_blob": null,
+      "status": "adaptat",
+      "action": "adapt in this change; tests and provenance preserved",
+      "dependencies": [],
+      "consumers": [],
+      "runtime_manifest_declared": null,
+      "priority": "P1",
+      "evidence": "offline-final.log; dossier trace; existing-sif-inspector.json (scope differs by file)"
+    },
+    {
+      "destination": "sif/tests/run-uc076-offline.php",
+      "owner_uc": "UC-076 or shared dependency listed in dossier",
+      "source": [
+        "canonical SIF/main; no corresponding codi-drive/original file located"
+      ],
+      "main_blob": null,
+      "developed_blob": "a4ff6ebe9757584ced91af0f0aa7ee93a7098553",
+      "sha256": "0be67c53dc02020b862193ed0752428cb8a83dd648c677db255b11f156c5e001",
+      "original_blob": null,
+      "codi_drive_blob": null,
+      "status": "adaptat",
+      "action": "adapt in this change; tests and provenance preserved",
+      "dependencies": [],
+      "consumers": [],
+      "runtime_manifest_declared": null,
+      "priority": "P1",
+      "evidence": "offline-final.log; dossier trace; existing-sif-inspector.json (scope differs by file)"
+    },
+    {
+      "source_ref": "404dfe239e5ec9ad9e8279b8d7bf524839007cde",
+      "source": "sif/config/uc074-fiscal-record.php",
+      "destination": "sif/config/uc074-fiscal-record.php",
+      "main_blob": null,
+      "source_blob": "adb8b54b1783397ec11a77f8b1e4c381fff0b16e",
+      "status": "pendent de promoció",
+      "action": "defer to owner #1316; do not copy or reimplement",
+      "priority": "P1",
+      "dependencies": [
+        "UC074 authoritative corrected-fields source",
+        "approval/execute common contract",
+        "legacy test caller migration"
+      ],
+      "evidence": "owner1316-results.json; probe-owner1316.log",
+      "owner_pr": 1316
+    },
+    {
+      "source_ref": "404dfe239e5ec9ad9e8279b8d7bf524839007cde",
+      "source": "sif/public/api/factures/fiscal-record-correction.php",
+      "destination": "sif/public/api/factures/fiscal-record-correction.php",
+      "main_blob": null,
+      "source_blob": "9c8cadda55bde14c531f32d1781fa8649df2ff89",
+      "status": "pendent de promoció",
+      "action": "defer to owner #1316; do not copy or reimplement",
+      "priority": "P1",
+      "dependencies": [
+        "UC074 authoritative corrected-fields source",
+        "approval/execute common contract",
+        "legacy test caller migration"
+      ],
+      "evidence": "owner1316-results.json; probe-owner1316.log",
+      "owner_pr": 1316
+    },
+    {
+      "source_ref": "404dfe239e5ec9ad9e8279b8d7bf524839007cde",
+      "source": "sif/scripts/process-fiscal-record.php",
+      "destination": "sif/scripts/process-fiscal-record.php",
+      "main_blob": "d199eee3e79e4db25e3ef2ac05e6aa448f7e64ce",
+      "source_blob": "8cc64aac36374507e55f6cb956d41c7c7632826f",
+      "status": "pendent de promoció",
+      "action": "defer to owner #1316; do not copy or reimplement",
+      "priority": "P1",
+      "dependencies": [
+        "UC074 authoritative corrected-fields source",
+        "approval/execute common contract",
+        "legacy test caller migration"
+      ],
+      "evidence": "owner1316-results.json; probe-owner1316.log",
+      "owner_pr": 1316
+    },
+    {
+      "source_ref": "404dfe239e5ec9ad9e8279b8d7bf524839007cde",
+      "source": "sif/src/Repository/FiscalRecordRepository.php",
+      "destination": "sif/src/Repository/FiscalRecordRepository.php",
+      "main_blob": "7caf9de9153c58b23ad8bacaa7590820f2fb8abd",
+      "source_blob": "a0c0c9df44b7f097d8c15cd9122db566687b9127",
+      "status": "pendent de promoció",
+      "action": "defer to owner #1316; do not copy or reimplement",
+      "priority": "P1",
+      "dependencies": [
+        "UC074 authoritative corrected-fields source",
+        "approval/execute common contract",
+        "legacy test caller migration"
+      ],
+      "evidence": "owner1316-results.json; probe-owner1316.log",
+      "owner_pr": 1316
+    },
+    {
+      "source_ref": "404dfe239e5ec9ad9e8279b8d7bf524839007cde",
+      "source": "sif/src/Service/FiscalRecordLegacyCliWriteGate.php",
+      "destination": "sif/src/Service/FiscalRecordLegacyCliWriteGate.php",
+      "main_blob": null,
+      "source_blob": "5bb174394d48e646ddf42e5cf4828fbe3d29d385",
+      "status": "pendent de promoció",
+      "action": "defer to owner #1316; do not copy or reimplement",
+      "priority": "P1",
+      "dependencies": [
+        "UC074 authoritative corrected-fields source",
+        "approval/execute common contract",
+        "legacy test caller migration"
+      ],
+      "evidence": "owner1316-results.json; probe-owner1316.log",
+      "owner_pr": 1316
+    },
+    {
+      "source_ref": "404dfe239e5ec9ad9e8279b8d7bf524839007cde",
+      "source": "sif/src/Service/FiscalRecordLegacyTestAuthorization.php",
+      "destination": "sif/src/Service/FiscalRecordLegacyTestAuthorization.php",
+      "main_blob": null,
+      "source_blob": "c4f057fc581a1083da45a931ae46d39d442d3e94",
+      "status": "pendent de promoció",
+      "action": "defer to owner #1316; do not copy or reimplement",
+      "priority": "P1",
+      "dependencies": [
+        "UC074 authoritative corrected-fields source",
+        "approval/execute common contract",
+        "legacy test caller migration"
+      ],
+      "evidence": "owner1316-results.json; probe-owner1316.log",
+      "owner_pr": 1316
+    },
+    {
+      "source_ref": "404dfe239e5ec9ad9e8279b8d7bf524839007cde",
+      "source": "sif/src/Service/FiscalRecordService.php",
+      "destination": "sif/src/Service/FiscalRecordService.php",
+      "main_blob": "778295d0b32c02666cd3ad89e0dde9622376093f",
+      "source_blob": "54605972b7cb77aa1120f9620571e05bbc53bab4",
+      "status": "pendent de promoció",
+      "action": "defer to owner #1316; do not copy or reimplement",
+      "priority": "P1",
+      "dependencies": [
+        "UC074 authoritative corrected-fields source",
+        "approval/execute common contract",
+        "legacy test caller migration"
+      ],
+      "evidence": "owner1316-results.json; probe-owner1316.log",
+      "owner_pr": 1316
+    },
+    {
+      "source_ref": "404dfe239e5ec9ad9e8279b8d7bf524839007cde",
+      "source": "sif/src/Service/FiscalRecordUc074AeatOriginGuard.php",
+      "destination": "sif/src/Service/FiscalRecordUc074AeatOriginGuard.php",
+      "main_blob": null,
+      "source_blob": "fcd0421f80497dd361fd2a6b1743ff899a7f0ac3",
+      "status": "pendent de promoció",
+      "action": "defer to owner #1316; do not copy or reimplement",
+      "priority": "P1",
+      "dependencies": [
+        "UC074 authoritative corrected-fields source",
+        "approval/execute common contract",
+        "legacy test caller migration"
+      ],
+      "evidence": "owner1316-results.json; probe-owner1316.log",
+      "owner_pr": 1316
+    },
+    {
+      "source_ref": "404dfe239e5ec9ad9e8279b8d7bf524839007cde",
+      "source": "sif/src/Service/FiscalRecordUc074ApiRequest.php",
+      "destination": "sif/src/Service/FiscalRecordUc074ApiRequest.php",
+      "main_blob": null,
+      "source_blob": "da0f030b198126effc3b25c14fffd6f3609e8bc7",
+      "status": "pendent de promoció",
+      "action": "defer to owner #1316; do not copy or reimplement",
+      "priority": "P1",
+      "dependencies": [
+        "UC074 authoritative corrected-fields source",
+        "approval/execute common contract",
+        "legacy test caller migration"
+      ],
+      "evidence": "owner1316-results.json; probe-owner1316.log",
+      "owner_pr": 1316
+    },
+    {
+      "source_ref": "404dfe239e5ec9ad9e8279b8d7bf524839007cde",
+      "source": "sif/src/Service/FiscalRecordUc074ApprovalService.php",
+      "destination": "sif/src/Service/FiscalRecordUc074ApprovalService.php",
+      "main_blob": null,
+      "source_blob": "2723537d6edb4fddf89a5ef34c12914f2713906d",
+      "status": "pendent de promoció",
+      "action": "defer to owner #1316; do not copy or reimplement",
+      "priority": "P1",
+      "dependencies": [
+        "UC074 authoritative corrected-fields source",
+        "approval/execute common contract",
+        "legacy test caller migration"
+      ],
+      "evidence": "owner1316-results.json; probe-owner1316.log",
+      "owner_pr": 1316
+    },
+    {
+      "source_ref": "404dfe239e5ec9ad9e8279b8d7bf524839007cde",
+      "source": "sif/src/Service/FiscalRecordUc074EvidenceGuard.php",
+      "destination": "sif/src/Service/FiscalRecordUc074EvidenceGuard.php",
+      "main_blob": null,
+      "source_blob": "fe225766e27d65ca049a0634f3ae0307f65a3d85",
+      "status": "pendent de promoció",
+      "action": "defer to owner #1316; do not copy or reimplement",
+      "priority": "P1",
+      "dependencies": [
+        "UC074 authoritative corrected-fields source",
+        "approval/execute common contract",
+        "legacy test caller migration"
+      ],
+      "evidence": "owner1316-results.json; probe-owner1316.log",
+      "owner_pr": 1316
+    },
+    {
+      "source_ref": "404dfe239e5ec9ad9e8279b8d7bf524839007cde",
+      "source": "sif/src/Service/FiscalRecordUc074Fingerprint.php",
+      "destination": "sif/src/Service/FiscalRecordUc074Fingerprint.php",
+      "main_blob": null,
+      "source_blob": "164732ebcbb0b9ecfc8a368dd7f67fed72e10661",
+      "status": "pendent de promoció",
+      "action": "defer to owner #1316; do not copy or reimplement",
+      "priority": "P1",
+      "dependencies": [
+        "UC074 authoritative corrected-fields source",
+        "approval/execute common contract",
+        "legacy test caller migration"
+      ],
+      "evidence": "owner1316-results.json; probe-owner1316.log",
+      "owner_pr": 1316
+    },
+    {
+      "source_ref": "404dfe239e5ec9ad9e8279b8d7bf524839007cde",
+      "source": "sif/src/Service/FiscalRecordUc074SubsanationSourceUnavailable.php",
+      "destination": "sif/src/Service/FiscalRecordUc074SubsanationSourceUnavailable.php",
+      "main_blob": null,
+      "source_blob": "a5089caa010adc45a1fe752604434e1df0d74df2",
+      "status": "pendent de promoció",
+      "action": "defer to owner #1316; do not copy or reimplement",
+      "priority": "P1",
+      "dependencies": [
+        "UC074 authoritative corrected-fields source",
+        "approval/execute common contract",
+        "legacy test caller migration"
+      ],
+      "evidence": "owner1316-results.json; probe-owner1316.log",
+      "owner_pr": 1316
+    },
+    {
+      "source_ref": "404dfe239e5ec9ad9e8279b8d7bf524839007cde",
+      "source": "sif/src/Service/FiscalRecordUc074SubsanationSourceVerifier.php",
+      "destination": "sif/src/Service/FiscalRecordUc074SubsanationSourceVerifier.php",
+      "main_blob": null,
+      "source_blob": "0b3ab4823fa8f7011f6d0145c1e5837cf01b9285",
+      "status": "pendent de promoció",
+      "action": "defer to owner #1316; do not copy or reimplement",
+      "priority": "P1",
+      "dependencies": [
+        "UC074 authoritative corrected-fields source",
+        "approval/execute common contract",
+        "legacy test caller migration"
+      ],
+      "evidence": "owner1316-results.json; probe-owner1316.log",
+      "owner_pr": 1316
+    },
+    {
+      "source_ref": "404dfe239e5ec9ad9e8279b8d7bf524839007cde",
+      "source": "sif/src/Service/InternalFiscalRecordApprovalScopeResolver.php",
+      "destination": "sif/src/Service/InternalFiscalRecordApprovalScopeResolver.php",
+      "main_blob": null,
+      "source_blob": "d8b07e405c2aa0d384e3d0dbf1239b0ca1887dd9",
+      "status": "pendent de promoció",
+      "action": "defer to owner #1316; do not copy or reimplement",
+      "priority": "P1",
+      "dependencies": [
+        "UC074 authoritative corrected-fields source",
+        "approval/execute common contract",
+        "legacy test caller migration"
+      ],
+      "evidence": "owner1316-results.json; probe-owner1316.log",
+      "owner_pr": 1316
+    },
+    {
+      "source_ref": "404dfe239e5ec9ad9e8279b8d7bf524839007cde",
+      "source": "sif/src/Service/InternalFiscalRecordExecutionScopeResolver.php",
+      "destination": "sif/src/Service/InternalFiscalRecordExecutionScopeResolver.php",
+      "main_blob": null,
+      "source_blob": "d330984ad48e5fad40d000dd09c651160cbbb9fb",
+      "status": "pendent de promoció",
+      "action": "defer to owner #1316; do not copy or reimplement",
+      "priority": "P1",
+      "dependencies": [
+        "UC074 authoritative corrected-fields source",
+        "approval/execute common contract",
+        "legacy test caller migration"
+      ],
+      "evidence": "owner1316-results.json; probe-owner1316.log",
+      "owner_pr": 1316
+    },
+    {
+      "source_ref": "404dfe239e5ec9ad9e8279b8d7bf524839007cde",
+      "source": "sif/tests/Integration/FiscalRecordCliTest.php",
+      "destination": "sif/tests/Integration/FiscalRecordCliTest.php",
+      "main_blob": "af0070f9f4a338319504eaf149e2ac772e5985fc",
+      "source_blob": "0f6eb115d5146f2bc3ee7006405eda2637b75cab",
+      "status": "pendent de promoció",
+      "action": "defer to owner #1316; do not copy or reimplement",
+      "priority": "P1",
+      "dependencies": [
+        "UC074 authoritative corrected-fields source",
+        "approval/execute common contract",
+        "legacy test caller migration"
+      ],
+      "evidence": "owner1316-results.json; probe-owner1316.log",
+      "owner_pr": 1316
+    },
+    {
+      "source_ref": "404dfe239e5ec9ad9e8279b8d7bf524839007cde",
+      "source": "sif/tests/Integration/FiscalRecordServiceTest.php",
+      "destination": "sif/tests/Integration/FiscalRecordServiceTest.php",
+      "main_blob": "cb406a4922b6ea85d8d923103d1841ef07bf7e61",
+      "source_blob": "cb81a4ef45ee7b78645d5df99ea313fcc462d1a2",
+      "status": "pendent de promoció",
+      "action": "defer to owner #1316; do not copy or reimplement",
+      "priority": "P1",
+      "dependencies": [
+        "UC074 authoritative corrected-fields source",
+        "approval/execute common contract",
+        "legacy test caller migration"
+      ],
+      "evidence": "owner1316-results.json; probe-owner1316.log",
+      "owner_pr": 1316
+    },
+    {
+      "source_ref": "404dfe239e5ec9ad9e8279b8d7bf524839007cde",
+      "source": "sif/tests/Integration/FiscalRecordUc074BoundaryTest.php",
+      "destination": "sif/tests/Integration/FiscalRecordUc074BoundaryTest.php",
+      "main_blob": null,
+      "source_blob": "e784bb3c7ea90c628367e34fc54a4d427cf1f4bf",
+      "status": "pendent de promoció",
+      "action": "defer to owner #1316; do not copy or reimplement",
+      "priority": "P1",
+      "dependencies": [
+        "UC074 authoritative corrected-fields source",
+        "approval/execute common contract",
+        "legacy test caller migration"
+      ],
+      "evidence": "owner1316-results.json; probe-owner1316.log",
+      "owner_pr": 1316
+    },
+    {
+      "source_ref": "404dfe239e5ec9ad9e8279b8d7bf524839007cde",
+      "source": "sif/tests/run-uc074-aeat-origin-no-db.php",
+      "destination": "sif/tests/run-uc074-aeat-origin-no-db.php",
+      "main_blob": null,
+      "source_blob": "7cbe302eca5177012fb23e23987ac68d133aa44f",
+      "status": "pendent de promoció",
+      "action": "defer to owner #1316; do not copy or reimplement",
+      "priority": "P1",
+      "dependencies": [
+        "UC074 authoritative corrected-fields source",
+        "approval/execute common contract",
+        "legacy test caller migration"
+      ],
+      "evidence": "owner1316-results.json; probe-owner1316.log",
+      "owner_pr": 1316
+    },
+    {
+      "source_ref": "404dfe239e5ec9ad9e8279b8d7bf524839007cde",
+      "source": "sif/tests/run-uc074-fiscal-record-approval-no-db.php",
+      "destination": "sif/tests/run-uc074-fiscal-record-approval-no-db.php",
+      "main_blob": null,
+      "source_blob": "b6ee6d70b2aeeea42252a0dec330e5e0a24ec11d",
+      "status": "pendent de promoció",
+      "action": "defer to owner #1316; do not copy or reimplement",
+      "priority": "P1",
+      "dependencies": [
+        "UC074 authoritative corrected-fields source",
+        "approval/execute common contract",
+        "legacy test caller migration"
+      ],
+      "evidence": "owner1316-results.json; probe-owner1316.log",
+      "owner_pr": 1316
+    },
+    {
+      "source_ref": "404dfe239e5ec9ad9e8279b8d7bf524839007cde",
+      "source": "sif/tests/run-uc074-fiscal-record-http-contract-no-db.php",
+      "destination": "sif/tests/run-uc074-fiscal-record-http-contract-no-db.php",
+      "main_blob": null,
+      "source_blob": "5a199b59f4e493e331060361b2625fbaa70cfb99",
+      "status": "pendent de promoció",
+      "action": "defer to owner #1316; do not copy or reimplement",
+      "priority": "P1",
+      "dependencies": [
+        "UC074 authoritative corrected-fields source",
+        "approval/execute common contract",
+        "legacy test caller migration"
+      ],
+      "evidence": "owner1316-results.json; probe-owner1316.log",
+      "owner_pr": 1316
+    },
+    {
+      "source_ref": "404dfe239e5ec9ad9e8279b8d7bf524839007cde",
+      "source": "sif/tests/run-uc074-legacy-cli-gate-no-db.php",
+      "destination": "sif/tests/run-uc074-legacy-cli-gate-no-db.php",
+      "main_blob": null,
+      "source_blob": "5ec68292ab94979fefce6ca3b08b21cafeaa7e57",
+      "status": "pendent de promoció",
+      "action": "defer to owner #1316; do not copy or reimplement",
+      "priority": "P1",
+      "dependencies": [
+        "UC074 authoritative corrected-fields source",
+        "approval/execute common contract",
+        "legacy test caller migration"
+      ],
+      "evidence": "owner1316-results.json; probe-owner1316.log",
+      "owner_pr": 1316
+    },
+    {
+      "source_ref": "404dfe239e5ec9ad9e8279b8d7bf524839007cde",
+      "source": "sif/tests/run-uc074-record-approval-mysql.php",
+      "destination": "sif/tests/run-uc074-record-approval-mysql.php",
+      "main_blob": null,
+      "source_blob": "c1d041daccef7c03b367cd29c9c8d4155c5af2a2",
+      "status": "pendent de promoció",
+      "action": "defer to owner #1316; do not copy or reimplement",
+      "priority": "P1",
+      "dependencies": [
+        "UC074 authoritative corrected-fields source",
+        "approval/execute common contract",
+        "legacy test caller migration"
+      ],
+      "evidence": "owner1316-results.json; probe-owner1316.log",
+      "owner_pr": 1316
+    },
+    {
+      "source_ref": "404dfe239e5ec9ad9e8279b8d7bf524839007cde",
+      "source": "sif/tests/run-uc074-service-legacy-default-deny-no-db.php",
+      "destination": "sif/tests/run-uc074-service-legacy-default-deny-no-db.php",
+      "main_blob": null,
+      "source_blob": "9fc2c8d53f9fe466cd94fd44f6c907db2adf51dc",
+      "status": "pendent de promoció",
+      "action": "defer to owner #1316; do not copy or reimplement",
+      "priority": "P1",
+      "dependencies": [
+        "UC074 authoritative corrected-fields source",
+        "approval/execute common contract",
+        "legacy test caller migration"
+      ],
+      "evidence": "owner1316-results.json; probe-owner1316.log",
+      "owner_pr": 1316
+    },
+    {
+      "source_ref": "404dfe239e5ec9ad9e8279b8d7bf524839007cde",
+      "source": "sif/tests/run-uc074-service-legacy-pdo-no-db.php",
+      "destination": "sif/tests/run-uc074-service-legacy-pdo-no-db.php",
+      "main_blob": null,
+      "source_blob": "636c35165b54bbab471caa0e85983f947491b78f",
+      "status": "pendent de promoció",
+      "action": "defer to owner #1316; do not copy or reimplement",
+      "priority": "P1",
+      "dependencies": [
+        "UC074 authoritative corrected-fields source",
+        "approval/execute common contract",
+        "legacy test caller migration"
+      ],
+      "evidence": "owner1316-results.json; probe-owner1316.log",
+      "owner_pr": 1316
+    },
+    {
+      "source_ref": "404dfe239e5ec9ad9e8279b8d7bf524839007cde",
+      "source": "sif/tests/run-uc074-subsanation-source-no-db.php",
+      "destination": "sif/tests/run-uc074-subsanation-source-no-db.php",
+      "main_blob": null,
+      "source_blob": "c9b0162ce287949becf12d66fe7ae62d81e1b4ce",
+      "status": "pendent de promoció",
+      "action": "defer to owner #1316; do not copy or reimplement",
+      "priority": "P1",
+      "dependencies": [
+        "UC074 authoritative corrected-fields source",
+        "approval/execute common contract",
+        "legacy test caller migration"
+      ],
+      "evidence": "owner1316-results.json; probe-owner1316.log",
+      "owner_pr": 1316
+    }
+  ],
+  "not_files_yet": [
+    {
+      "requirement": "Authoritative corrected-fields business source and verifier",
+      "status": "pendent de determinar",
+      "action": "owner to define/provide; no invented route or source file"
+    },
+    {
+      "requirement": "UC074 common typed proposal/confirmation/result contract and consumer",
+      "status": "pendent de determinar",
+      "action": "owner to define/provide; no invented route or source file"
+    },
+    {
+      "requirement": "Business/fiscal causes and real roles",
+      "status": "pendent de determinar",
+      "action": "owner to define/provide; no invented route or source file"
+    },
+    {
+      "requirement": "Correction control-row policy and approved notification requirement if any",
+      "status": "pendent de determinar",
+      "action": "owner to define/provide; no invented route or source file"
+    }
+  ],
+  "protected_trees": {
+    "original": {
+      "base_tree": "5e97a8fa1cdb199f0458d5670d38631740c6dc0d",
+      "code_tree": "5e97a8fa1cdb199f0458d5670d38631740c6dc0d",
+      "unchanged": true
+    },
+    "codi-drive": {
+      "base_tree": "162bed8e8165308b0efb216d61ef85427d1901dd",
+      "code_tree": "162bed8e8165308b0efb216d61ef85427d1901dd",
+      "unchanged": true
+    }
+  },
+  "runtime_not_declared": [],
+  "summary": {
+    "adaptat": 12,
+    "substituït": 1,
+    "ja consolidat": 75,
+    "pendent de promoció": 27
+  }
+}

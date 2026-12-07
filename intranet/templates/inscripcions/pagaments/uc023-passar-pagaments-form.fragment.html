@@ -1,0 +1,166 @@
+<!-- UC-023 · FRAGMENT D'INTERFÍCIE CANDIDAT. No és una ruta ni un formulari operatiu.
+     El propietari del consumidor #903/#1233 només el pot muntar darrere
+     d'una sessió autoritzada i després de resoldre el receptor al servidor.
+     Els endpoints actuals de Passar pagaments segueixen a 503.
+-->
+<section id="uc023-passar-pagaments" aria-labelledby="uc023-heading">
+  <h2 id="uc023-heading">Passar pagaments · revisió del cobrament</h2>
+  <div class="form-group">
+    <label for="uc023-id-insc">Matrícula seleccionada al resultat SIF</label>
+    <select id="uc023-id-insc" data-uc023-id-insc class="form-control" required>
+      <option value="">Obre una factura CURS amb inscripcions verificades...</option>
+    </select>
+    <p class="form-text">L'identificador es contrasta amb WEB.IDPAG i l'operació
+      CURS_PAYMENT del SIF. Seleccionar-lo no acredita diners ni receptor fiscal.</p>
+  </div>
+  <div class="form-group">
+    <label for="uc023-origin">Origen del cobrament</label>
+    <select id="uc023-origin" data-uc023-origin class="form-control" required>
+      <option value="TPV">TPV</option>
+      <option value="BBVA">BBVA</option>
+      <option value="CAIXA">Caixa</option>
+    </select>
+  </div>
+  <div class="form-group">
+    <label for="uc023-reference" data-uc023-reference-label>Número de comanda</label>
+    <div class="input-group">
+      <input id="uc023-reference" data-uc023-reference class="form-control"
+             type="text" maxlength="120" autocomplete="off" required>
+      <div class="input-group-append">
+        <button type="button" class="btn btn-outline-secondary"
+                data-uc023-help-button aria-controls="uc023-reference-help"
+                aria-expanded="false" aria-label="On puc trobar la referència?">?</button>
+      </div>
+    </div>
+    <p id="uc023-reference-help" class="form-text" data-uc023-help role="note" hidden></p>
+  </div>
+  <div class="form-group">
+    <label for="uc023-amount">Import del moviment (€)</label>
+    <input id="uc023-amount" data-uc023-amount class="form-control"
+           type="text" inputmode="decimal" maxlength="13" autocomplete="off"
+           pattern="(?:0|[1-9][0-9]{0,9})(?:\\.[0-9]{1,2})?" required
+           aria-describedby="uc023-amount-help">
+    <p id="uc023-amount-help" class="form-text">
+      Import exacte en euros, amb punt decimal i màxim dos decimals.
+      No s'arrodoneix al navegador; el SIF valida els cèntims.
+    </p>
+  </div>
+  <div class="form-group">
+    <label for="uc023-movement-date">Data del moviment</label>
+    <input id="uc023-movement-date" data-uc023-movement-date
+           class="form-control" type="date" required>
+  </div>
+  <div class="form-group">
+    <button type="button" data-uc023-scope-preview-button>
+      Comprovar matrícula i cobertura al SIF
+    </button>
+    <p data-uc023-scope-preview-status role="status" aria-live="polite">
+      Encara no s'ha confirmat cap operació econòmica.
+    </p>
+  </div>
+  <div data-uc023-bank-review-group hidden>
+    <label for="uc023-bank-review">
+      <input type="checkbox" id="uc023-bank-review" data-uc023-bank-review>
+      Confirmo que he consultat el banc seleccionat i he comprovat que
+      l'ingrés consta rebut, per l'import i la data indicats.
+    </label>
+    <p class="form-text text-muted">Aquesta és una verificació humana; no és una certificació signada del banc.</p>
+  </div>
+  <div class="form-group">
+    <button type="button" data-uc023-review-submit disabled>
+      Registrar comprovació bancària al SIF
+    </button>
+    <p data-uc023-review-status role="status" aria-live="polite">
+      Només registra una revisió humana, mai un cobrament ni una factura.
+      Abans cal comprovar el context SIF i confirmar els camps.
+    </p>
+  </div>
+  <fieldset>
+    <legend>Dades de facturació</legend>
+    <label for="uc023-billing-mode">Receptor fiscal</label>
+    <select id="uc023-billing-mode" data-uc023-billing-mode class="form-control">
+      <option value="ORIGINAL">Mantenir les dades del client original</option>
+      <option value="SAVED_ENTITY">Seleccionar una entitat guardada</option>
+      <option value="CUSTOM">Introduir altres dades de facturació</option>
+    </select>
+    <div class="form-group" data-uc023-saved-entity-group hidden>
+      <label for="uc023-entity-search">Cerca d'entitats per raó social o NIF</label>
+      <div class="input-group">
+        <input id="uc023-entity-search" data-uc023-entity-search type="search"
+               class="form-control" minlength="2" maxlength="80" autocomplete="off">
+        <button type="button" data-uc023-entity-search-button>
+          Cerca entitat
+        </button>
+      </div>
+      <p data-uc023-entity-status role="status" aria-live="polite"></p>
+      <label for="uc023-saved-entity">Entitat guardada</label>
+      <select id="uc023-saved-entity" data-uc023-saved-entity class="form-control">
+        <option value="">Selecciona una entitat...</option>
+      </select>
+      <p class="form-text text-muted">Les entitats es carreguen per ID des de la intranet autoritzada.
+        Seleccionar-les no confirma les dades ni canvia la seva fitxa.</p>
+      <div data-uc023-entity-preview role="group" aria-label="Proposta de dades fiscals de l'entitat" hidden>
+        <p>Consulta de proposta fiscal: no és una confirmació del receptor al SIF.</p>
+        <dl data-uc023-entity-fields></dl>
+        <p data-uc023-entity-missing></p>
+      </div>
+    </div>
+    <div data-uc023-custom-group hidden>
+      <div class="form-group"><label>Nom fiscal / raó social
+        <input data-uc023-billing-name type="text" class="form-control" maxlength="160"></label></div>
+      <div class="form-group"><label>NIF / CIF
+        <input data-uc023-billing-nif type="text" class="form-control" maxlength="32"></label></div>
+      <div class="form-group"><label>Adreça
+        <input data-uc023-billing-address type="text" class="form-control" maxlength="200"></label></div>
+      <div class="form-group"><label>Població
+        <input data-uc023-billing-city type="text" class="form-control" maxlength="100"></label></div>
+      <div class="form-group"><label>Província
+        <input data-uc023-billing-province type="text" class="form-control" maxlength="100"></label></div>
+      <div class="form-group"><label>País fiscal
+        <input data-uc023-billing-country type="text" class="form-control"
+               maxlength="2" value="ES"></label></div>
+      <div class="form-group"><label>Codi postal
+        <input data-uc023-billing-cp type="text" class="form-control" maxlength="20"></label></div>
+    </div>
+    <div class="form-group" data-uc023-fiscal-province-group>
+      <label for="uc023-fiscal-province">Província fiscal confirmada (receptor original o entitat guardada)</label>
+      <input id="uc023-fiscal-province" type="text" data-uc023-fiscal-province
+             maxlength="100" autocomplete="off">
+      <p class="form-text">La província es declara expressament per aquesta factura.
+        No es dedueix del codi postal ni de l'alumne.</p>
+    </div>
+    <div class="form-group">
+      <button type="button" data-uc023-fiscal-preview-button>
+        Previsualitzar receptor fiscal al SIF
+      </button>
+      <div data-uc023-fiscal-preview-panel hidden>
+        <p>Proposta fiscal de lectura SIF, encara no confirmada.</p>
+        <dl data-uc023-fiscal-preview-fields></dl>
+      </div>
+      <button type="button" data-uc023-fiscal-approve-button disabled>
+        Confirmar dades fiscals per a aquesta operació
+      </button>
+      <p data-uc023-fiscal-approval-status role="status" aria-live="polite">
+        L'aprovació fiscal i el cobrament encara no estan habilitats.
+      </p>
+    </div>
+    <label for="uc023-fiscal-confirmation">
+      <input id="uc023-fiscal-confirmation" data-uc023-fiscal-confirmation type="checkbox">
+      He revisat les dades fiscals mostrades per a aquesta operació.
+    </label>
+    <p class="form-text text-muted">La confirmació final requereix el snapshot fiscal
+      del servidor i no permet substituir el receptor d'una factura ja emesa.</p>
+  </fieldset>
+  <section aria-label="Liquidació fiscal final de la transferència">
+    <h3>Liquidació de primera fracció (F1)</h3>
+    <p>Només després de disposar al SIF d'una revisió bancària registrada
+      i de la confirmació immutable del receptor fiscal. Aquesta acció
+      pot crear una factura i un únic cobrament real quan s'autoritzi.</p>
+    <button type="button" data-uc023-final-settlement-button disabled>
+      Emetre F1 i registrar el cobrament verificat
+    </button>
+    <p data-uc023-final-settlement-status role="status" aria-live="polite">
+      Liquidació desactivada fins a l'acceptació conjunta del SIF.
+    </p>
+  </section>
+</section>

@@ -12,7 +12,7 @@ function auditUc002ModalCutover(string $repoRoot): array
     $canonical = $repoRoot . '/intranet';
     $snapshot = $repoRoot . '/codi-drive/intranet-actual';
     $canonicalPage = $canonical . '/alumnes-mostrar-alumne.php';
-    $canonicalJs = $canonical . '/js/alumnes-mostrar-alumne.js';
+    $canonicalJs = $canonical . '/public/js/alumnes-mostrar-alumne.js';
     $legacyPage = $snapshot . '/alumnes-mostrar-alumne.php';
     $legacyJs = $snapshot . '/js/alumnes-mostrar-alumne.js';
 

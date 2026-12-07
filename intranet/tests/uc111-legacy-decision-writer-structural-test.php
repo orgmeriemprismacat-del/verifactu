@@ -18,7 +18,7 @@ $required = [
     'row lock' => 'LIMIT 2 FOR UPDATE',
     'JASOM only' => "i.CURS = 'JASOM'",
     'exactly one validation row' => '$stmt->num_rows !== 1',
-    'valid decisions are pending/approved/rejected' => 'in_array($current, [0, 1, 2], true)',
+    'valid decisions are pending/approved/rejected' => "in_array(\$current, [0, 1, 2, '0', '1', '2'], true)",
     'compare-and-swap UPDATE' => 'WHERE ID_INSC = ? AND VALIDAT = 0',
     'single updated row' => '$update->affected_rows !== 1',
     'idempotent same decision replay' => "'status' => 'REUSED'",

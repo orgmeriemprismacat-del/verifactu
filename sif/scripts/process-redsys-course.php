@@ -3,6 +3,7 @@
 require dirname(__DIR__) . '/src/autoload.php';
 
 use Prisma\Sif\Database\ConnectionFactory;
+use Prisma\Sif\Database\Uc047LegacyWebWriterConnection;
 use Prisma\Sif\Database\TransactionRunner;
 use Prisma\Sif\Domain\HashCalculator;
 use Prisma\Sif\Domain\PaymentStatusCalculator;
@@ -93,68 +94,75 @@ try {
         )
     );
 
-    $result = $service->issueFromValidatedNotification($sifDb, $legacyDb, $dsOrder, $discountSnapshot);
-    $legacySync = $result['legacy_sync'] ?? ['relations' => [], 'estat_cobrament' => 'PAID'];
+    $result = (new \Prisma\Sif\Service\PaymentProcessPhaseAudit())->run(
+        $sifDb, $config, $dsOrder, 'redsys-course-cli',
+        static function (\PDO $sifDb) use ($service, $legacyDb, $dsOrder, $discountSnapshot, $syncLegacy, $config, $notifications, $legacySnapshots): array {
+        $result = $service->issueFromValidatedNotification($sifDb, $legacyDb, $dsOrder, $discountSnapshot);
+        $legacySync = $result['legacy_sync'] ?? ['relations' => [], 'estat_cobrament' => 'PAID'];
 
-    if ($syncLegacy && ($result['ok'] ?? false) === true) {
-        $relations = $legacySync['relations'] ?? [];
-        (new LegacySyncService(new LegacySyncRepository()))->syncAfterSifSuccess(
-            $legacyDb,
-            $relations,
-            (string) $result['uuid_factura'],
-            (string) $result['num_visible'],
-            (string) ($legacySync['estat_cobrament'] ?? 'PAID')
-        );
+        if ($syncLegacy && ($result['ok'] ?? false) === true) {
+            $relations = $legacySync['relations'] ?? [];
+            $result['legacy_summary_projection'] = (new LegacySyncService(new LegacySyncRepository()))->syncAfterSifSuccess(
+                Uc047LegacyWebWriterConnection::open($config, $legacyDb),
+                $relations,
+                (string) $result['uuid_factura'],
+                (string) $result['num_visible'],
+                (string) ($legacySync['estat_cobrament'] ?? 'PAID'),
+                $sifDb,
+                isset($result['uuid_payment']) ? (string) $result['uuid_payment'] : null
+            );
 
-        $notification = $notifications->findByDsOrder($sifDb, $dsOrder);
-        $idpag = is_array($notification) ? (int) ($notification['IDPAG'] ?? 0) : 0;
-        $idInsc = 0;
-        foreach ($relations as $relation) {
-            if (($relation['source_type'] ?? '') === 'INSCRIPCIO' && isset($relation['source_id'])) {
-                $idInsc = (int) $relation['source_id'];
-                break;
+            $notification = $notifications->findByDsOrder($sifDb, $dsOrder);
+            $idpag = is_array($notification) ? (int) ($notification['IDPAG'] ?? 0) : 0;
+            $idInsc = 0;
+            foreach ($relations as $relation) {
+                if (($relation['source_type'] ?? '') === 'INSCRIPCIO' && isset($relation['source_id'])) {
+                    $idInsc = (int) $relation['source_id'];
+                    break;
+                }
             }
+
+            if ($idpag <= 0 || $idInsc <= 0) {
+                throw SifException::conflict('Could not resolve course identity for economic legacy sync');
+            }
+
+            $result['legacy_payment_sync'] = (new CourseLegacyPaymentSyncService())->sync(
+                $sifDb,
+                $legacyDb,
+                $idpag,
+                $idInsc,
+                (string) $result['uuid_factura'],
+                (string) $result['num_visible']
+            );
+
+            $rawAmount = is_array($notification)
+                ? trim(str_replace(',', '.', (string) ($notification['IMPORT'] ?? '')))
+                : '';
+            if (!preg_match('/^\\d{1,10}(?:\\.\\d{1,2})?$/D', $rawAmount)) {
+                throw SifException::conflict('Could not resolve course amount for notification outbox');
+            }
+            [$euros, $decimals] = array_pad(explode('.', $rawAmount, 2), 2, '');
+            $amountCents = (int) $euros * 100 + (int) str_pad($decimals, 2, '0');
+            $amount = intdiv($amountCents, 100)
+                . '.'
+                . str_pad((string) ($amountCents % 100), 2, '0', STR_PAD_LEFT);
+            $notificationSnapshot = $legacySnapshots->loadByIdpag($legacyDb, $idpag, $amount);
+            $result['notification_outbox'] = (new CoursePaymentNotificationService(
+                new NotificationOutboxRepository(new UuidGenerator())
+            ))->enqueue(
+                $sifDb,
+                $dsOrder,
+                $notificationSnapshot,
+                $result,
+                $result['legacy_payment_sync']
+            );
+            $result['legacy_sync_executed'] = true;
+        } else {
+            $result['legacy_sync_executed'] = false;
         }
 
-        if ($idpag <= 0 || $idInsc <= 0) {
-            throw SifException::conflict('Could not resolve course identity for economic legacy sync');
-        }
-
-        $result['legacy_payment_sync'] = (new CourseLegacyPaymentSyncService())->sync(
-            $sifDb,
-            $legacyDb,
-            $idpag,
-            $idInsc,
-            (string) $result['uuid_factura'],
-            (string) $result['num_visible']
-        );
-
-        $rawAmount = is_array($notification)
-            ? trim(str_replace(',', '.', (string) ($notification['IMPORT'] ?? '')))
-            : '';
-        if (!preg_match('/^\\d{1,10}(?:\\.\\d{1,2})?$/D', $rawAmount)) {
-            throw SifException::conflict('Could not resolve course amount for notification outbox');
-        }
-        [$euros, $decimals] = array_pad(explode('.', $rawAmount, 2), 2, '');
-        $amountCents = (int) $euros * 100 + (int) str_pad($decimals, 2, '0');
-        $amount = intdiv($amountCents, 100)
-            . '.'
-            . str_pad((string) ($amountCents % 100), 2, '0', STR_PAD_LEFT);
-        $notificationSnapshot = $legacySnapshots->loadByIdpag($legacyDb, $idpag, $amount);
-        $result['notification_outbox'] = (new CoursePaymentNotificationService(
-            new NotificationOutboxRepository(new UuidGenerator())
-        ))->enqueue(
-            $sifDb,
-            $dsOrder,
-            $notificationSnapshot,
-            $result,
-            $result['legacy_payment_sync']
-        );
-        $result['legacy_sync_executed'] = true;
-    } else {
-        $result['legacy_sync_executed'] = false;
-    }
-
+        return $result;
+    });
     unset($result['legacy_sync']);
     echo json_encode($result, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES), PHP_EOL;
     exit(0);

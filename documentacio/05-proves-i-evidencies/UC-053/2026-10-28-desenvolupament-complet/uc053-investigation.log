@@ -1,0 +1,69 @@
+PASS real V3 producer feeds frozen and live investigation
+PASS only isolated missing projection offers UC047 sync
+PASS separate economic review does not block scoped summary action
+PASS unverified source identity cannot enable summary action
+PASS investigation never exposes historical free-text notes
+PASS investigation closes both source and audit transactions
+PASS WEB outage preserves frozen investigation without apparent live success
+PASS referral creates pending corrective work, never a resolved divergence
+PASS operator reference is explicitly unverified
+PASS one UC081 incident and immutable OPEN; frozen item remains unchanged
+PASS incident journal uses an authorized opening role
+PASS referral needs no WEB connection and releases advisory locks
+PASS lost reply repeats the exact receipt without another incident
+PASS legitimate UC081 lifecycle does not invalidate immutable referral receipt
+PASS investigation exposes bounded corrective history
+PASS real UC086 terminal distinguishes creation and replay
+PASS opening failure surfaces
+PASS opening failure rolls back incident, OPEN and case receipt together
+PASS opening failure cannot resolve item or leave transaction open
+PASS opening recovery creates one atomic referral
+PASS receipt failure surfaces
+PASS receipt failure rolls back incident, OPEN and case receipt together
+PASS receipt failure cannot resolve item or leave transaction open
+PASS receipt recovery creates one atomic referral
+PASS terminal failure surfaces
+PASS terminal failure rolls back incident, OPEN and case receipt together
+PASS terminal failure cannot resolve item or leave transaction open
+PASS terminal recovery creates one atomic referral
+PASS read role cannot refer
+PASS manage role without incident opening cannot refer
+PASS read permission checked before investigation
+PASS destination must match server diagnostic
+PASS stale frozen evidence cannot be referred
+PASS external reference is bounded token, not free text
+PASS nontransactional incident journal fails closed
+PASS rejected preconditions create no incident
+PASS same key cannot change destination
+PASS same key cannot change external_reference
+PASS same key cannot change reason
+PASS same key cannot change authenticated actor
+PASS payload conflicts do not create competing incidents
+PASS global command key cannot move to another valid item
+PASS lost commit reply surfaces
+PASS uncertain reply does not undo a durable commit
+PASS same command recovers durable receipt after lost commit reply
+PASS later item resolution preserves original referral receipt
+PASS resolved item cannot open a new referral
+PASS incident_missing cannot be accepted as a completed referral
+PASS incident_uuid cannot be accepted as a completed referral
+PASS incident_item cannot be accepted as a completed referral
+PASS opening_missing cannot be accepted as a completed referral
+PASS opening_payload cannot be accepted as a completed referral
+PASS audit_hash cannot be accepted as a completed referral
+PASS audit_semantics cannot be accepted as a completed referral
+PASS duplicate_receipt cannot be accepted as a completed referral
+PASS history exposes at most fifty minimal events
+PASS changed history payload must agree with its terminal hash
+PASS malformed history is not silently presented as valid
+PASS SIF_RELATION_INVALID allows its detail reader owner UC-044
+PASS SIF_RELATION_AMBIGUOUS allows its detail reader owner UC-044
+PASS SIF_INVOICE_MISSING allows its detail reader owner UC-044
+PASS WEB_LINK_MISSING allows its detail reader owner UC-044
+PASS SIF_PAYMENT_STATE_CONFLICT allows its detail reader owner UC-074
+PASS PAYMENT_BALANCE_REVIEW allows its detail reader owner UC-074
+PASS ECONOMIC_HISTORY_REVIEW allows its detail reader owner UC-074
+PASS PAYMENT_AMOUNT_CONFLICT allows its detail reader owner UC-056
+PASS panel exposes separate read/manage/incident capabilities
+PASS empty configuration grants no role
+{"pass":68,"fail":0,"php":"8.3.6","scope":"real investigation, canonical workflow, gateway and incident repositories; PDO doubles only"}

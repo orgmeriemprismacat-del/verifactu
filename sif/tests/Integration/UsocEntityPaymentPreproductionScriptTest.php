@@ -21,7 +21,7 @@ final class UsocEntityPaymentPreproductionScriptTest
         Assert::stringContainsString('new UsocFinancingCaseRepository(', $source);
         Assert::stringContainsString('new ManualPaymentService(', $source);
         Assert::stringContainsString('new UsocCaseReconciler(', $source);
-        Assert::stringContainsString('registerByEntityInvoiceUuid($db, $uuidFactura, $input)', $source);
+        Assert::stringContainsString('registerByEntityInvoiceUuid($db, $uuidFactura, $input, $auditContext)', $source);
         Assert::stringContainsString('--uuid-factura=', $source);
         Assert::stringContainsString('--amount=', $source);
         Assert::stringContainsString('--movement-date=', $source);

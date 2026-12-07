@@ -1,0 +1,7 @@
+[PASS] server identity and explicit approver scope
+[PASS] executor is not implicitly approver
+[PASS] unconfigured role denied despite edit
+[PASS] fiscal role does not bypass invoice menu edit
+[PASS] fiscal role does not bypass invoice read
+[PASS] empty fiscal cause configuration fails closed
+UC-075 access: 6 PASS / 0 FAIL (menu/user doubles)

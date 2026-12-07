@@ -1,0 +1,44 @@
+{
+  "uc": "UC-087",
+  "date": "2026-10-20",
+  "repo": "orgmeriemprismacat-del/verifactu",
+  "main_sha": "0e2d556e8c12c67d9f3e128f37069dbf1ea2de54",
+  "selftest_path": "sif/tests/run-uc087-postmerge-contract-selftest.cjs",
+  "selftest_blob": "7188345dc57f0df77fcc5a20676bc1d65d55bf14",
+  "static_runner": "sif/tests/run-uc087-postmerge-contract-static.cjs",
+  "static_runner_blob": "6106ee6caf837fd96b3b5be91fc0e811bb10148d",
+  "result": {
+    "status": "PASS",
+    "checks_total": 9,
+    "checks_pass": 9,
+    "checks_fail": 0,
+    "baseline_accepted": 1,
+    "negative_mutants_rejected": 8
+  },
+  "negative_controls": [
+    "WEB/SIF identification pure copy mismatch",
+    "InvoicePayloadValidator canonical recipient pretransaction guard removed",
+    "RegistrationSnapshot pre-PDO check removed",
+    "F2 recipient name 120-character guard removed",
+    "WEB recipient max relaxed to 150",
+    "signed SIF payer max relaxed to 180",
+    "IDOtro exact OFF guard modified in both WEB/SIF matching copies (preserve parity to reach specific check)",
+    "PDF immutable recipient comparison removed"
+  ],
+  "execution": {
+    "type": "Isolated V8 JavaScript execution with memory-backed Node fs/path/assert/vm shims over exact GitHub blob contents (18 main PHP files + 2 branch JS files); no checkout filesystem",
+    "syntax": "V8 compilation PASS",
+    "scope": "Regression runner selftest logic, not native Node execution; does not prove application functionality",
+    "native_node": "NO EXECUTAT / AJORNAT",
+    "php": "NO EXECUTAT / AJORNAT",
+    "e2e_http_mysql_redsys_pdf_aeat_smtp": "NO EXECUTAT / AJORNAT"
+  },
+  "details": "Initial mutation run caught 7/8 and flagged the IDOtro mutant as caught by parity instead of its dedicated assertion. The selftest now applies this mutation to both WEB and SIF pure copies, maintaining parity and exercising the intended IDOtro check. A cross-realm instanceof Error predicate was also corrected to read error.message safely for real Node vm contexts.",
+  "owner_boundaries": [
+    "#945 FiscalSnapshotFactory / InvoicePayloadValidator F2 supplied XML name, no competitor fix",
+    "#1006 PACK session/CSRF and fiscal editor",
+    "#856 multirecipient"
+  ],
+  "flags_changed": false,
+  "production_source_changed": false
+}

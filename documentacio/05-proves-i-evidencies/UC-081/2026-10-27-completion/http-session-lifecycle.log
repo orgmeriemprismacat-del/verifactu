@@ -1,0 +1,20 @@
+PASS anonymous request rejected before any mutation
+PASS GET actions rejected
+PASS expired and tampered signed launches rejected
+PASS manager signed launch establishes protected session cookie
+PASS read-only launch renders no management form
+PASS CSRF failure and forged browser role cannot open
+PASS malformed JSON rejected with validation status
+PASS manual form creates actual incident and OPEN journal
+PASS same open command reuses identity; changed payload conflicts
+PASS actual assignment and evidence recorded from browser forms
+PASS resolution persists criterion/evidence; changed criterion conflicts
+PASS reopen rejects stale resolution replay and preserves OPEN
+PASS panel requires the viewed version for a new mutation
+PASS stale browser decision conflicts until explicit refresh
+PASS reader sees journal without idempotency keys or hashes
+PASS unexpected database failure is redacted with 503
+PASS responses prohibit caching of authenticated incident data
+PASS logout needs CSRF and invalidates real session
+PASS actual page has no uncaught JavaScript errors
+19 HTTP/browser checks passed; real PHP/session/HMAC/CSRF/MySQL; synthetic data only

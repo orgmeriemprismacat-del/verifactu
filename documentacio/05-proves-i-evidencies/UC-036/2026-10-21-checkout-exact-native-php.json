@@ -1,0 +1,107 @@
+{
+  "uc": "UC-036",
+  "date": "2026-10-21",
+  "repository": "orgmeriemprismacat-del/verifactu",
+  "branch": "audit/uc036-revalidacio-recorrut-regressio-legacy-20261020",
+  "branch_head_after_code_fix": "41e188e9112b206d5621b306c987f0d366a8533a",
+  "main_at_test": "c9b69d6da6f746131402725da030fc81cc83a681",
+  "scope": "INTRANET real OFF endpoints and retired legacy PDF route. Not an enabled HMAC/MySQL/hosting E2E.",
+  "sources_full_and_byte_exact": {
+    "intranet/ajax/alumnes/sifDocument.php": "d25ced18f9fc9e6973d2e0d614b222e5c0608f52",
+    "intranet/ajax/alumnes/sifFactures.php": "fa0a317449b1de00a159991e89f029825be6790e",
+    "intranet/ajax/alumnes/descarregaFactura.php": "a5c495f433b250f890861d8ebc919e6dff6da100",
+    "intranet/tests/run-uc036-entrypoints-http-offline.php": "2f75e4f9449897313a4d9ff33c981abed1d01d10",
+    "intranet/tests/run-uc036-document-disabled-gates-pure.php": "a427f0724da84195424546700e10ae52d7ac9f44",
+    "intranet/tests/run-uc036-retired-legacy-download-pure.php": "e9784da59a069b5855a9adbee158bb703b855baf"
+  },
+  "provenance": "Fetched from GitHub at exact commit SHAs, transferred into isolated local filesystem; git hash-object verified each source blob before native execution; no production files edited.",
+  "runtime": "PHP 8.4.24 CLI on Linux",
+  "checks": [
+    {
+      "command": "php -l [three canonical endpoints + three exact branch runners]",
+      "pass": 6,
+      "fail": 0,
+      "mode": "native lint full bytes"
+    },
+    {
+      "command": "php intranet/tests/run-uc036-entrypoints-http-offline.php",
+      "pass": 6,
+      "fail": 0,
+      "mode": "native PHP server on 127.0.0.1; POST and GET; no external network"
+    },
+    {
+      "command": "php intranet/tests/run-uc036-document-disabled-gates-pure.php",
+      "pass": 11,
+      "fail": 0,
+      "mode": "native PHP subprocesses, each full PHP endpoint loaded separately; sterile OFF env"
+    },
+    {
+      "command": "php intranet/tests/run-uc036-retired-legacy-download-pure.php",
+      "pass": 2,
+      "fail": 0,
+      "mode": "native PHP full legacy endpoint; GET=405 POST=410"
+    }
+  ],
+  "defect_reproduced_and_fixed": {
+    "old_runner_blob": "a4888045ceb8dfac4ef55b66c3249af69fca5a45",
+    "failure": "PHP Fatal error: Cannot redeclare function enrollmentIdsByIdentity() when requiring full sifFactures.php repeatedly in same CLI process.",
+    "cause": "PHP compiles global function definitions despite endpoint returning early while OFF; multiple includes in same process collide.",
+    "fix": "Spawn separate sterile PHP CLI subprocess per case, no external credentials inherited, capture status+base64(body) through a structured envelope.",
+    "fixed_runner_blob": "a427f0724da84195424546700e10ae52d7ac9f44",
+    "fix_commit": "41e188e9112b206d5621b306c987f0d366a8533a",
+    "after_fix": "11 PASS / 0 FAIL on exact full endpoint bytes"
+  },
+  "not_executed": [
+    "GitHub Actions jobs with steps=[]: no reliable CI pass for this head",
+    "real enabled HMAC, roles and request replay with MySQL",
+    "real private file custody and PDF optical QR",
+    "DEV/PRE/PROD functional environment tests",
+    "crash PDF #696 (expressly deferred)"
+  ],
+  "other_owner_prs": [
+    1183,
+    1184
+  ],
+  "no_action": [
+    "No merge",
+    "No deployment or FTP",
+    "No production migration/DDL",
+    "No feature flags enabled",
+    "No changes to original/ or codi-drive/"
+  ],
+  "followup_2026_10_21": {
+    "latest_main_checked": "ab6bed85cbab626661c80c9c4a422af69f9535a3",
+    "branch_pre_update_head": "eed0e28528a0aa7ad07e67ca1bed1e7121f4299e",
+    "main_changes_in_uc036_scope": "None in compared canonical PHP endpoints and #1190 owned paths; branch remains intentionally unmerged",
+    "exact_local_reexecution": {
+      "source_sha_verification": "git hash-object exact match for three complete main endpoints and three exact PR runners",
+      "cli_runtime": "PHP 8.4.24",
+      "disabled_gates": {
+        "pass": 11,
+        "fail": 0
+      },
+      "loopback_http": {
+        "pass": 6,
+        "fail": 0
+      },
+      "retired_legacy": {
+        "pass": 2,
+        "fail": 0
+      },
+      "environment": "local isolated copy, flags OFF, no database/secrets/remote network"
+    },
+    "github_actions_targeted_rerun": {
+      "workflow_run_id": 39567717234,
+      "action": "Re-run only failed uc036-intranet-gates job (no other workflows)",
+      "rerun_accepted": true,
+      "new_job_id": 119130668393,
+      "conclusion": "failure",
+      "steps": [],
+      "decoded_job_logs": "404 BlobNotFound",
+      "assessment": "Failure before any observable test step; cannot attribute to PHP test failure or claim remote PASS",
+      "previous_job_id": 119113939820
+    },
+    "remaining_validation": "Native PHP code and isolated OFF contract complete; CI infrastructure and environment/E2E remain unverified; other ownership in PR #1183 and #1184",
+    "restrictions": "No main merge/rebase, deploy, FTP, migrations, secrets, production writes, or feature flag activation"
+  }
+}

@@ -1,0 +1,149 @@
+{
+  "date": "2026-10-24",
+  "main_reconsulted": "175bb506144a2b13223f310a83e5a79e8eb4536f",
+  "baseline_commit": "9061e53d1c3fafb4257f89fae1eab533bc7f09fa",
+  "pr": 1315,
+  "runtime": {
+    "php": "8.4.27",
+    "mysql": "8.4.13",
+    "browser": "Chromium/Playwright local"
+  },
+  "status": {
+    "code_implemented_in_branch": true,
+    "complete_http_local_fixture_tested": true,
+    "receipt_fence_protocol": "PROPOSED/PENDING TECHNICAL DEPLOYMENT REVIEW",
+    "synthetic_ddl_triggers_grants_applied": true,
+    "operational_ddl_grants_flags_applied": false,
+    "hosting_verified": false,
+    "deployed": false,
+    "owner_new_payment_creator_changed": false,
+    "handoff_ack_is_payment_authorization": false
+  },
+  "results": [
+    {
+      "suite": "intranet/tests/uc130_fullstack_browser_test.cjs",
+      "assertions": 42,
+      "status": "PASS",
+      "scope": "browser→production PHP API→exact-source MySQL schemas, concrete SIF and WEB fences; synthetic credential bootstrap only"
+    },
+    {
+      "suite": "sif/tests/run-uc130-receipt-fence-mysql.php",
+      "assertions": 52,
+      "status": "PASS",
+      "scope": "MySQL8 independent processes/MDL/DML/DDL/grants; minimal nine-table protocol fixtures"
+    },
+    {
+      "suite": "intranet/tests/uc130_web_fence_mysql_test.php",
+      "assertions": 9,
+      "status": "PASS",
+      "scope": "actual source table CREATE; concurrent tariff UPDATE/tier INSERT blocked"
+    },
+    {
+      "suite": "intranet/tests/uc130_uc107_association_mysql_test.php",
+      "assertions": 32,
+      "status": "PASS",
+      "scope": "actual commercial service+UC107 receipt schema; synthetic scope/tariff/fiscal reader; preserve academic row"
+    },
+    {
+      "suite": "intranet/tests/uc130_payment_snapshot_test.php",
+      "assertions": 28,
+      "status": "PASS",
+      "scope": "pure immutable snapshot and exact owner proof validation"
+    },
+    {
+      "suite": "intranet/tests/uc130_payment_handoff_mysql_test.php",
+      "assertions": 33,
+      "status": "PASS",
+      "scope": "actual PDO outbox and owner intent source schema; synthetic persisted owner snapshots; synchronized recovery"
+    },
+    {
+      "suite": "intranet/tests/uc130_continuation_browser_test.cjs",
+      "assertions": 34,
+      "status": "PASS",
+      "scope": "production UI with fixture transport; auxiliary recovery, partial/read-only payment actions, stale ACK badge"
+    },
+    {
+      "suite": "intranet/tests/uc130_http_test.php",
+      "assertions": 53,
+      "status": "PASS",
+      "scope": "actual HTTP classes, fixture session/current roles; CSRF/origin/input/auxiliary operation binding"
+    },
+    {
+      "suite": "intranet/tests/uc130_sources_test.php",
+      "assertions": 36,
+      "status": "PASS",
+      "scope": "source adapter PDO simulations; canonical JSON key ordering and current WEB reads"
+    },
+    {
+      "suite": "intranet/tests/uc130_commercial_mysql_test.php",
+      "assertions": 36,
+      "status": "PASS",
+      "scope": "real commercial repository/service; synthetic sources; reject non-InnoDB before write"
+    },
+    {
+      "suite": "intranet/tests/uc130_commercial_concurrency_mysql_test.php",
+      "assertions": 10,
+      "status": "PASS",
+      "scope": "actual multiple processes and connections; versions, uniqueness and journal synchronization"
+    }
+  ],
+  "checks": {
+    "php_lint": "PASS",
+    "node_syntax": "PASS",
+    "git_diff_check": "PASS"
+  },
+  "commands": {
+    "fullstack": "UC130_FULLSTACK_TEST=1 UC130_MYSQL_PASSWORD=<synthetic> UC130_PLAYWRIGHT_MODULE=<local playwright-core path> node intranet/tests/uc130_fullstack_browser_test.cjs",
+    "receipt_fence": "UC130_FENCE_MYSQL_TEST=1 UC130_FENCE_MYSQL_HOST=uc130-test-mysql UC130_FENCE_MYSQL_PASSWORD=<synthetic> php sif/tests/run-uc130-receipt-fence-mysql.php",
+    "web_fence": "UC130_WEB_FENCE_TEST=1 UC130_MYSQL_HOST=uc130-test-mysql UC130_MYSQL_PASSWORD=<synthetic> php intranet/tests/uc130_web_fence_mysql_test.php",
+    "association": "UC130_ASSOCIATION_TEST=1 UC130_MYSQL_HOST=uc130-test-mysql UC130_MYSQL_PASSWORD=<synthetic> php intranet/tests/uc130_uc107_association_mysql_test.php",
+    "handoff": "UC130_HANDOFF_MYSQL_TEST=1 UC130_MYSQL_HOST=uc130-test-mysql UC130_MYSQL_PASSWORD=<synthetic> php intranet/tests/uc130_payment_handoff_mysql_test.php",
+    "UI": "UC130_PLAYWRIGHT_MODULE=<local playwright-core path> node intranet/tests/uc130_continuation_browser_test.cjs"
+  },
+  "material_limits": [
+    "Global sentinel serializes all guarded SIF writers, even outside commercial confirmation; performance/operator review required",
+    "TRIGGER capability permits DDL; not a SELECT-only runtime identity. Financial DML not required",
+    "No bank-wide or distributed atomicity claim",
+    "Real hosting credentials/bootstrap, live WEB/PAY/SIF callbacks, bank/SMTP/AEAT NOT EXECUTED",
+    "17 explicitly deferred final UC107 tests remain deferred",
+    "Economic owner must consume frozen commercial metadata or exact edition proof; automatic new intent/link creation remains owner integration, not implemented via an alternative fiscal writer"
+  ],
+  "regressions_reproduced_and_fixed": [
+    "MySQL JSON key normalization caused false UC130_SOURCE_CHANGED on real persisted pact confirmation; source hash is now canonical",
+    "Fresh WEB pending amount enrichment used wrong field name",
+    "Current reads prevent stale RR source views after lock waits",
+    "Non-InnoDB commercial installation rejected before callbacks/business writes",
+    "Auxiliary journal binds payment operation, not just actor/request ID",
+    "Stale or unavailable owner proof displays REVIEW rather than old ACK badge"
+  ],
+  "code_blobs": {
+    "intranet/ajax/uc130/groups.php": "9ef19f3f4e38f76934d0a395cffe79eb3dc7f8e8",
+    "intranet/css/uc130-groups.css": "a6439679a4c3eecac853463350bb6bce16f6f39b",
+    "intranet/database/schema-candidates/uc130_payment_handoff_mysql8.sql": "a8be27c45f9cfba6a070ee29b2bdfff100aa8904",
+    "intranet/database/schema-candidates/uc130_uc107_association_mysql8.sql": "664bba5a4635454a9a5caef18c1db837eb3416cd",
+    "intranet/js/uc130-groups.js": "09ee9d922c4aefcbd14415487f93f6902bf032f5",
+    "intranet/tests/uc130_commercial_mysql_test.php": "7eb02169541fc75a34114be70c55776bfd09347e",
+    "intranet/tests/uc130_continuation_browser_test.cjs": "420a53d33b8558cdecb42cac4a8fbb59e532f74e",
+    "intranet/tests/uc130_fullstack_browser_test.cjs": "ca7c5c249ad813d15b21472984aea4a4b828c7a6",
+    "intranet/tests/uc130_fullstack_fixture.php": "9450fa9c1a32742c19cbf5878e27383d9f2f650b",
+    "intranet/tests/uc130_http_test.php": "6b4401f6c3191ee84771710742d2594ad0ef170e",
+    "intranet/tests/uc130_payment_handoff_mysql_test.php": "62129ffd827e01df0c3c32ffbeae16d92ce51c2f",
+    "intranet/tests/uc130_payment_snapshot_test.php": "b11dca001549bfdce1e3bc1ff5a8a16aa99a96f4",
+    "intranet/tests/uc130_sources_test.php": "abd5178b11981ae417abb392b55b11a67ad7947b",
+    "intranet/tests/uc130_uc107_association_mysql_test.php": "3e2dcd5200cc103f0547f01d412363e409317c86",
+    "intranet/tests/uc130_web_fence_mysql_test.php": "cd6dbc70f8634f33e0b8703e7675ebdeb22fdb1c",
+    "intranet/uc130/CommercialPaymentHandoff.php": "d77c3e92bb37e81dc44949e23affe2b89eb53462",
+    "intranet/uc130/CommercialPaymentSnapshot.php": "8182d6a9d510f792cc2721f469248c0850164c8f",
+    "intranet/uc130/CommercialRepository.php": "e02710b8b711822a71aebb03b4f29463f914695a",
+    "intranet/uc130/CommercialService.php": "63ae31b82dd0e34274b92638fe525b2fc09edf51",
+    "intranet/uc130/HttpBootstrap.php": "7b5ff478d9d1cb2ab6f5c84ea858647d84b55f79",
+    "intranet/uc130/HttpController.php": "2d7916cb69e217d2a39ff026a6b69025850dbe57",
+    "intranet/uc130/LegacyCommercialSources.php": "b8f06b3e498e8cd1c9612eb787b22436733d4c00",
+    "intranet/uc130/Uc107CommercialAssociation.php": "bcad9b427332cf9485c04caef130f9bfb2883a8c",
+    "intranet/uc130/WebCommercialReadFence.php": "f455772beccca38e903399b6e013052928fc4e73",
+    "intranet/uc130/runtime.example.php": "8a4831aa61a43fef64ff47cd819232c44b247b2d",
+    "sif/database/schema-candidates/uc130_receipt_fence_mysql8.sql": "41d214e9017304573693ef8d8195b741d2bae39e",
+    "sif/src/Service/Uc130ReceiptFence.php": "54c25c9d65ae32ad66eb53879e849b3f6b3a3be9",
+    "sif/tests/run-uc130-receipt-fence-mysql.php": "b883c5c94b4691562ce73cd1ac928d61195aba0b"
+  }
+}

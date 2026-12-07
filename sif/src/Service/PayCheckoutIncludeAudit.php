@@ -27,7 +27,7 @@ final class PayCheckoutIncludeAudit
             }
         } else {
             foreach ($entrypoints as $relative) {
-                $file = realpath($root . '/' . $relative);
+                $file = realpath(self::sourcePath($root, $relative));
                 if (is_string($file) && str_starts_with($file, $root . DIRECTORY_SEPARATOR)
                     && is_file($file) && pathinfo($file, PATHINFO_EXTENSION) === 'php') $paths[] = $file;
             }
@@ -53,16 +53,16 @@ final class PayCheckoutIncludeAudit
                     continue;
                 }
                 ++$operations;
-                $value = self::literalPath($tokens, $i + 1, $path);
+                $value = self::literalPath($tokens, $i + 1, $path, $root);
                 if ($value === null) {
-                    $normalizedRelative = str_replace('\\', '/', $relative);
+                    $normalizedRelative = self::logicalPath(str_replace('\\', '/', $relative));
                     $declared = $dynamicImports[$normalizedRelative . ':' . ($token[2] ?? 0)] ?? null;
                     $covered = is_array($declared) && isset($declared['sha256'], $declared['targets'])
                         && hash_equals($declared['sha256'], hash_file('sha256', $path))
                         && is_array($declared['targets']) && $declared['targets'] !== [];
                     if ($covered) {
                         foreach ($declared['targets'] as $target => $sha256) {
-                            $resolved = realpath($root . '/' . $target);
+                            $resolved = realpath(self::sourcePath($root, $target));
                             if ($resolved === false || !is_file($resolved)
                                 || !str_starts_with($resolved, $root . DIRECTORY_SEPARATOR)
                                 || !hash_equals($sha256, hash_file('sha256', $resolved))) {
@@ -135,58 +135,109 @@ final class PayCheckoutIncludeAudit
             || preg_match('~^[A-Za-z]:[\\\\/]~', $path) === 1;
     }
 
-    /**
-     * Resolve only literal include paths:
-     *   require 'foo.php';
-     *   require __DIR__ . '/foo.php';
-     *   require dirname(__DIR__) . '/foo.php';
-     * Any other expression stays explicitly pending.
-     */
-    private static function literalPath(array $tokens, int $index, string $path): ?string
+    /** Map stable manifest IDs to physical sources; generated PAY stays flat. */
+    public static function sourcePath(string $root, string $logical): string
     {
-        $index = self::skipWhitespace($tokens, $index);
-        $wrapped = ($tokens[$index] ?? null) === '(';
-        if ($wrapped) $index = self::skipWhitespace($tokens, $index + 1);
-
-        $base = '';
-        $token = $tokens[$index] ?? null;
-        if (is_array($token) && $token[0] === T_DIR) {
-            $base = dirname($path);
-            $index = self::skipWhitespace($tokens, $index + 1);
-        } elseif (is_array($token) && $token[0] === T_STRING
-            && strtolower($token[1]) === 'dirname') {
-            $index = self::skipWhitespace($tokens, $index + 1);
-            if (($tokens[$index] ?? null) !== '(') return null;
-            $index = self::skipWhitespace($tokens, $index + 1);
-            if (!is_array($tokens[$index] ?? null)
-                || $tokens[$index][0] !== T_DIR) return null;
-            $index = self::skipWhitespace($tokens, $index + 1);
-            if (($tokens[$index] ?? null) !== ')') return null;
-            $base = dirname(dirname($path));
-            $index = self::skipWhitespace($tokens, $index + 1);
+        if ($logical === '' || str_contains($logical, "\0") || str_contains($logical, '\\')
+            || str_starts_with($logical, '/')
+            || preg_match('~(?:^|/)(?:\.|\.\.)(?:/|$)~D', $logical)
+            || preg_match('~^[a-z][a-z0-9+.-]*:~i', $logical)) {
+            throw new \InvalidArgumentException('Invalid internal WEB file path');
         }
-        if ($base !== '') {
-            if (($tokens[$index] ?? null) !== '.') return null;
-            $index = self::skipWhitespace($tokens, $index + 1);
+        if (!is_file($root . '/app/PrismaWebLayout.php') || !is_dir($root . '/public')) {
+            return $root . '/' . $logical;
         }
-        $token = $tokens[$index] ?? null;
-        if (!is_array($token) || $token[0] !== T_CONSTANT_ENCAPSED_STRING) {
-            return null;
+        if (preg_match('~^(?:app|public|vendor)/~D', $logical)) return $root . '/' . $logical;
+        if (str_starts_with($logical, 'regal/dompdf/')) {
+            return $root . '/vendor/dompdf/' . substr($logical, strlen('regal/dompdf/'));
         }
-        $quote = $token[1];
-        $value = substr($quote, 1, -1);
-        if ($value === '' || str_contains($value, '$')
-            || str_contains($value, '://') || str_contains($value, "\0")) {
-            return null;
+        if (preg_match('~^(?:inc|checkout-support|templates|scripts)(?:/|$)~D', $logical)
+            || (!str_contains($logical, '/') && str_ends_with($logical, '.php')
+                && !preg_match('~^(?:index|pagina(?:_[^/]+)?|resposta[A-Za-z0-9_-]*|realitzaPagament[A-Za-z0-9_-]*|uc116-acceptar-oferta)\.php$~D', $logical))) {
+            return $root . '/app/' . $logical;
         }
-
-        $next = self::skipWhitespace($tokens, $index + 1);
-        if ($wrapped) {
-            if (($tokens[$next] ?? null) !== ')') return null;
-            $next = self::skipWhitespace($tokens, $next + 1);
-        }
-        if (($tokens[$next] ?? null) !== ';') return null;
-        return $base === '' ? $value : $base . '/' . ltrim($value, '/');
+        return $root . '/public/' . $logical;
     }
 
+    private static function logicalPath(string $relative): string
+    {
+        if (str_starts_with($relative, 'vendor/dompdf/')) {
+            return 'regal/dompdf/' . substr($relative, strlen('vendor/dompdf/'));
+        }
+        if (str_starts_with($relative, 'app/')) return substr($relative, 4);
+        if (str_starts_with($relative, 'public/')) return substr($relative, 7);
+        return $relative;
+    }
+
+    /**
+     * Parse a deliberately limited internal path expression without eval/require.
+     * Any variable, arbitrary function or unsupported expression stays pending.
+     */
+    private static function literalPath(array $tokens, int $index, string $path, string $root): ?string
+    {
+        $expression = '';
+        for (; isset($tokens[$index]); ++$index) {
+            $token = $tokens[$index];
+            if ($token === ';') break;
+            if (is_array($token)) {
+                if (in_array($token[0], [T_WHITESPACE, T_COMMENT, T_DOC_COMMENT], true)) continue;
+                $expression .= $token[1];
+            } else $expression .= $token;
+        }
+        return self::pathExpression($expression, $path, $root);
+    }
+
+    private static function pathExpression(string $expression, string $path, string $root): ?string
+    {
+        // Parentheses around the complete expression, never around a fragment.
+        while (str_starts_with($expression, '(') && str_ends_with($expression, ')')) {
+            $depth = 0; $quote = null; $escaped = false; $whole = true;
+            for ($i = 0, $n = strlen($expression); $i < $n; ++$i) {
+                $c = $expression[$i];
+                if ($quote !== null) {
+                    if ($escaped) $escaped = false;
+                    elseif ($c === '\\') $escaped = true;
+                    elseif ($c === $quote) $quote = null;
+                    continue;
+                }
+                if ($c === "'" || $c === '"') { $quote = $c; continue; }
+                if ($c === '(') ++$depth;
+                elseif ($c === ')' && --$depth === 0 && $i !== $n - 1) { $whole = false; break; }
+            }
+            if (!$whole) break;
+            $expression = substr($expression, 1, -1);
+        }
+        $literal = static function (string $value): ?string {
+            if (strlen($value) < 2 || !in_array($value[0], ["'", '"'], true)
+                || substr($value, -1) !== $value[0]) return null;
+            $body = substr($value, 1, -1);
+            if (str_contains($body, '$') || str_contains($body, '://') || str_contains($body, "\0")) return null;
+            // Literal path strings in this contract contain no expression text.
+            if (preg_match('~(?<!\\\\)' . preg_quote($value[0], '~') . '~', $body)) return null;
+            return $value[0] === "'" ? str_replace(["\\'", '\\\\'], ["'", '\\'], $body) : stripcslashes($body);
+        };
+        if (preg_match('~^PrismaWebLayout::path\((.*)\)$~D', $expression, $m)) {
+            $logical = $literal($m[1]);
+            if ($logical === null) return null;
+            try { return self::sourcePath($root, $logical); }
+            catch (\InvalidArgumentException) { return null; }
+        }
+        if (preg_match('~^is_file\((.+)\)\?(.+):(.+)$~D', $expression, $m)) {
+            $condition = self::pathExpression($m[1], $path, $root);
+            $yes = self::pathExpression($m[2], $path, $root);
+            $no = self::pathExpression($m[3], $path, $root);
+            if ($condition === null || $yes === null || $no === null || $condition !== $yes) return null;
+            return is_file($condition) ? $yes : $no;
+        }
+        $value = $literal($expression);
+        if ($value !== null) return $value;
+        if (preg_match('~^(__DIR__|dirname\(__DIR__(?:,([1-8]))?\))\.(.+)$~D', $expression, $m)) {
+            $tail = $literal($m[3]);
+            if ($tail === null) return null;
+            $base = dirname($path);
+            if ($m[1] !== '__DIR__') $base = dirname($base, (int) ($m[2] ?: 1));
+            return $base . '/' . ltrim($tail, '/');
+        }
+        return null;
+    }
 }

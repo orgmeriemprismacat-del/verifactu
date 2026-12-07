@@ -57,14 +57,6 @@ try {
     );
 
     $payload = json_decode($rawBody, true);
-    if (!is_array($payload)) {
-        throw SifException::validation('Invalid JSON');
-    }
-    $action = strtolower(trim((string) ($payload['action'] ?? 'register')));
-    if (!in_array($action, ['register', 'ordered_shared'], true)) {
-        throw SifException::validation('Unknown bank receipt operation');
-    }
-
     $roles = array_values(array_filter(array_map(
         static fn (mixed $role): string => strtoupper(trim((string) $role)),
         (array) ($actor['roles'] ?? [])
@@ -73,66 +65,53 @@ try {
         static fn (mixed $role): string => strtoupper(trim((string) $role)),
         (array) ($config['payments']['reconcile_roles'] ?? [])
     )));
-    if ($allowedRoles === [] || array_intersect($roles, $allowedRoles) === []) {
-        throw SifException::forbidden(
-            'Bank receipt reconciliation role is not authorized'
-        );
-    }
-
-    $transactions = new TransactionRunner($db);
-    $paymentService = new PaymentService(
-        $transactions,
-        new PaymentPayloadValidator(),
-        new PaymentRepository(
-            new UuidGenerator(),
-            new PaymentStatusCalculator()
-        )
-    );
-    $service = new BankReceiptPaymentService(
-        new ManualPaymentInvoiceRepository(),
-        $paymentService
-    );
-
+    $input = is_array($payload) ? $payload : [];
+    $receiptType = $input['external_receipt_type'] ?? '';
+    $receiptId = $input['external_receipt_id'] ?? $input['receipt_id'] ?? '';
     $auditKey = 'BANK_RECEIPT|AUDIT:'
-        . trim((string) ($payload['external_receipt_type'] ?? ''))
-        . ':'
-        . trim((string) ($payload['external_receipt_id'] ?? $payload['receipt_id'] ?? ''));
+        . (is_string($receiptType) ? trim($receiptType) : '') . ':'
+        . (is_string($receiptId) || is_int($receiptId) ? trim((string) $receiptId) : '');
     if (mb_strlen($auditKey, 'UTF-8') > 120) {
         $auditKey = 'BANK_RECEIPT|AUDIT_HASH:' . hash('sha256', $auditKey);
     }
-
-    $auditPayload = [
-        'idempotency_key' => $auditKey,
-        'source_channel' => 'INTRANET',
-        'movement_type' => 'CHARGE',
-        'method' => 'TRANSFERENCIA',
-        'amount' => (string) ($payload['amount'] ?? $payload['import'] ?? ''),
-        'movement_date' => (string) ($payload['movement_date'] ?? $payload['data_pag'] ?? ''),
-        'allocations' => is_array($payload['allocations'] ?? null)
-            ? $payload['allocations']
-            : [],
-    ];
     $auditContext = (new PaymentAuditContextFactory())->build(
-        $config,
-        $actor,
-        $auditPayload,
-        'CREATE'
+        $config, $actor, ['idempotency_key' => $auditKey], 'CREATE', 'INTRANET'
     );
-
-    if ($action === 'register') {
-        $payload['created_by'] = (string) ($actor['actor_id'] ?? '');
-    }
-
     $result = (new PaymentActionGateway(
-        $db,
-        $transactions,
-        new PaymentActionEventRepository(new UuidGenerator())
-    ))->run(
-        $auditContext,
-        static fn (\PDO $txDb): array => $action === 'ordered_shared'
+        $db, new TransactionRunner($db), new PaymentActionEventRepository(new UuidGenerator())
+    ))->run($auditContext, static function (\PDO $txDb) use ($db, $payload, $actor, $roles, $allowedRoles): array {
+        if (!is_array($payload)) { throw SifException::validation('Invalid JSON'); }
+        $action = strtolower(trim((string) ($payload['action'] ?? 'register')));
+        if (!in_array($action, ['register', 'ordered_shared'], true)) {
+            throw SifException::validation('Unknown bank receipt operation');
+        }
+        if ($allowedRoles === [] || array_intersect($roles, $allowedRoles) === []) {
+            throw SifException::forbidden(
+                'Bank receipt reconciliation role is not authorized'
+            );
+        }
+
+        $transactions = new TransactionRunner($db);
+        $paymentService = new PaymentService(
+            $transactions,
+            new PaymentPayloadValidator(),
+            new PaymentRepository(
+                new UuidGenerator(),
+                new PaymentStatusCalculator()
+            )
+        );
+        $service = new BankReceiptPaymentService(
+            new ManualPaymentInvoiceRepository(),
+            $paymentService
+        );
+
+        if ($action === 'register') {
+            $payload['created_by'] = (string) ($actor['actor_id'] ?? '');
+        }
+        return $action === 'ordered_shared'
             ? (new ManualSharedIntranetReceiptAdapter($service))->register($txDb, $payload, $actor)
-            : $service->register($txDb, $payload)
-    );
+            : $service->register($txDb, $payload);
+    });
 
     $result['actor_id'] = (string) ($actor['actor_id'] ?? '');
     $result['request_id'] = (string) ($actor['request_id'] ?? '');

@@ -1,0 +1,40 @@
+{
+  "scope": "static recheck only; no code imported, tests or deployment of #1333 claimed",
+  "pr": 1333,
+  "initial_common_sha": "7b29731d544cb33d945731b5d9a22ca4e6efe74a",
+  "reviewed_common_sha": "756858770288101617bcbf0338956fb5245917f4",
+  "files": [
+    {
+      "path": "intranet/InvoiceTreatmentWorkflow.php",
+      "git_blob": "38fc673cb7d4bdd006c7003eb09b5c96838dd12e",
+      "sha256": "27588459c738dffdd5e9b681206d835a3b804160e934eaf3b898dcae5fbe3df7"
+    },
+    {
+      "path": "intranet/InvoiceTreatmentWorkflowRuntime.php",
+      "git_blob": "c42690d4b0aed16fd0bdd08a4955071d6e8c9ae3",
+      "sha256": "c31b1d5663075d226a9ab8385b07de0918a8c34fa00c59a5c7a3b3a522f80407"
+    },
+    {
+      "path": "intranet/js/invoice-treatment-workflow.js",
+      "git_blob": "4faf424538abc2ced0b72282b1796bc7d2d0ff04",
+      "sha256": "f798ed86d8f70add27a9d19335ff8f4405078ecd1dc4cc322e0cd54d80d6504a"
+    },
+    {
+      "path": "intranet/js/invoice-treatment-review.js",
+      "git_blob": "450579908c71fdb00c12114a3a635fbcc3a1f841",
+      "sha256": "49aa5b4011fca50c9f9b917373010334cad46430184f74bb716cf4b5ca6ee080"
+    },
+    {
+      "path": "intranet/factura-tractament.php",
+      "git_blob": "9c5b92d712b6d79f38e5ad515ecb1c2ddb5b259f",
+      "sha256": "d0d615a2e8e132d2df31a8a4101055ed1d71d009b18fc6100b5f92729484ab90"
+    }
+  ],
+  "checks": {
+    "recipient_proposal_present": true,
+    "gateway_fixed_rectify": true,
+    "recipient_ui_present": true,
+    "uc076_native_actions_absent": true
+  },
+  "conclusion": "UC005 recipient correction present in branch; UC076 handoff remains absent and owned by #1333"
+}

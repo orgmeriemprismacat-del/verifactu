@@ -44,19 +44,20 @@ try {
         $paymentService
     );
 
-    if (($selector['type'] ?? '') === 'uuid') {
-        $result = $service->registerByUuid(
-            $sifDb,
-            (string) ($selector['value'] ?? ''),
-            $input
-        );
-    } else {
-        $result = $service->registerByNumVisible(
-            $sifDb,
-            (string) ($selector['value'] ?? ''),
-            $input
-        );
-    }
+    $auditContext = (new \Prisma\Sif\Service\PaymentAuditContextFactory())->build(
+        $config,
+        ['request_id' => (new UuidGenerator())->generate(),
+         'actor_id' => $input['created_by'] ?? 'claim-payment-cli', 'roles' => ['SYSTEM']],
+        [], 'LINK_CLAIM_PAYMENT', 'CLI', 'UC086_CLAIM_PAYMENT'
+    );
+    $result = (new \Prisma\Sif\Service\PaymentActionGateway(
+        $sifDb, new TransactionRunner($sifDb),
+        new \Prisma\Sif\Repository\PaymentActionEventRepository(new UuidGenerator())
+    ))->run($auditContext, static function (\PDO $db) use ($selector, $input, $service): array {
+        return ($selector['type'] ?? '') === 'uuid'
+            ? $service->registerByUuidInTransaction($db, (string) $selector['value'], $input)
+            : $service->registerByNumVisibleInTransaction($db, (string) $selector['value'], $input);
+    });
 
     echo json_encode($result, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES), PHP_EOL;
     exit(0);

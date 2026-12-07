@@ -1,0 +1,150 @@
+/*
+ * Complement mínim del component històric de PrisMa.
+ * Estructura visual: card-blau, apartat, titol-apartat, __mostrarInput
+ * (form-group/field-wrap/form-control), obtenirLabel (label lightBlue)
+ * i boto-blau. La resta prové de general.min.css / forms.min.css.
+ */
+#content-page .prisma-access-manager {
+    max-width:1100px;
+    margin:3.2rem auto 2.5rem;
+    color:var(--darkGray1,#445366);
+}
+#content-page .prisma-access-manager>.card {
+    overflow:visible;
+    min-height:0;
+}
+#content-page .prisma-access-manager .manager-intro {
+    font-size:.92rem;
+    line-height:1.6;
+    max-width:800px;
+}
+#content-page .prisma-access-manager .manager-state {
+    max-width:850px;
+    padding:.75rem 1rem;
+    border-left:3px solid var(--blauPrisma,#496baa);
+    background:var(--lightBlue1,#eef4fa);
+    color:var(--blauFosc2,#22488c);
+    border-radius:3px;
+    font-size:.88rem;
+}
+#content-page .prisma-access-manager .manager-state .material-icons {
+    display:inline-block;
+    vertical-align:middle;
+    margin-right:.35rem;
+    font-size:1.2rem;
+}
+#content-page .prisma-access-manager .manager-credential {
+    display:block;
+    overflow-wrap:anywhere;
+    margin-top:.55rem;
+    background:#fff;
+    padding:.55rem;
+}
+#content-page .prisma-access-manager .manager-section {
+    padding:.5rem .8rem;
+}
+#content-page .prisma-access-manager h3.titol-apartat,
+#content-page .prisma-access-manager h4.titol-apartat {
+    text-align:center;
+    font-size:1rem;
+    font-weight:700;
+    color:var(--blauPrisma,#496baa);
+    text-transform:uppercase;
+}
+#content-page .prisma-access-manager h4.titol-apartat {font-size:.88rem;}
+#content-page .prisma-access-manager .apartat .form-group select.form-control {
+    display:block;
+    min-height:36px;
+    padding:.3rem 1.5rem .3rem .45rem;
+    color:var(--darkGray1,#445366);
+    background-color:var(--white,#fff);
+    border:0;
+    border-bottom:1px solid var(--lightGray2,#cbd2dc);
+    border-radius:0;
+    box-shadow:none;
+    font:inherit;
+    font-size:.94rem;
+}
+#content-page .prisma-access-manager .apartat .form-group select.form-control:focus {
+    border-bottom:2px solid var(--blauPrisma,#496baa);
+    outline:none;
+}
+#content-page .prisma-access-manager .manager-options {
+    gap:.45rem;
+    padding:.35rem .3rem;
+}
+#content-page .prisma-access-manager label.manager-option {
+    display:inline-flex;
+    position:relative;
+    left:auto;
+    transform:none;
+    align-items:center;
+    justify-content:center;
+    width:auto;
+    gap:.5rem;
+    margin:0;
+    padding:.5rem .8rem;
+    border-radius:4px;
+    font-size:.81rem;
+    font-weight:600;
+    text-transform:uppercase;
+    cursor:pointer;
+}
+#content-page .prisma-access-manager .manager-option input[type="checkbox"] {
+    position:static;
+    width:16px;
+    height:16px;
+    margin:0;
+    flex:none;
+    accent-color:var(--blauPrisma,#496baa);
+}
+#content-page .prisma-access-manager .manager-hint {
+    color:var(--gray2,#65758a);
+    font-size:.79rem;
+    line-height:1.5;
+    max-width:850px;
+}
+#content-page .prisma-access-manager .manager-actions .boto-blau {
+    position:relative;
+    min-height:37px;
+    width:auto;
+    color:var(--white,#fff);
+    font-weight:600;
+    text-align:center;
+}
+#content-page .prisma-access-manager .manager-actions .boto-blau:disabled {
+    background:var(--lightGray2,#dce3ed);
+    color:var(--gray1,#6b7788);
+    box-shadow:none;
+    cursor:not-allowed;
+}
+#content-page .prisma-access-manager .manager-actions .boto-blau:disabled:before {
+    display:none;
+}
+#content-page .prisma-access-manager .manager-divider {
+    border:0;
+    border-top:1px solid var(--lightGray2,#d6dce5);
+    opacity:1;
+    max-width:95%;
+    margin:1.2rem auto;
+}
+#content-page .prisma-access-manager .manager-footer {
+    color:var(--gray2,#65758a);
+    font-size:.78rem;
+    line-height:1.5;
+}
+@media(max-width:700px) {
+    #content-page .prisma-access-manager {margin:3.4rem auto 1.5rem;}
+    #content-page .prisma-access-manager .manager-section {padding:.35rem 0;}
+    #content-page .prisma-access-manager .manager-actions {flex-direction:column;}
+    #content-page .prisma-access-manager .apartat .form-group {
+        flex-direction:column;
+        align-items:stretch;
+    }
+    #content-page .prisma-access-manager .apartat .form-group label,
+    #content-page .prisma-access-manager .apartat .form-group select.form-control {
+        width:100%;
+        text-align:left;
+        padding-right:0;
+    }
+}

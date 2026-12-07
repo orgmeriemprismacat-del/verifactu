@@ -1,0 +1,43 @@
+name: UC-036 INTRANET document OFF and retired legacy guards
+
+on:
+  pull_request:
+    paths:
+      - ".github/workflows/uc036-intranet-entrypoint-gates.yml"
+      - "intranet/ajax/alumnes/sifDocument.php"
+      - "intranet/ajax/alumnes/sifFactures.php"
+      - "intranet/ajax/alumnes/descarregaFactura.php"
+      - "intranet/tests/run-uc036-document-disabled-gates-pure.php"
+      - "intranet/tests/run-uc036-retired-legacy-download-pure.php"
+      - "intranet/tests/run-uc036-entrypoints-http-offline.php"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  uc036-intranet-gates:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout candidate
+        uses: actions/checkout@v4
+      - name: PHP 8.4 CLI
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.4"
+          coverage: none
+      - name: Lint actual boundaries and offline regressions
+        run: |
+          php -l intranet/ajax/alumnes/sifDocument.php
+          php -l intranet/ajax/alumnes/sifFactures.php
+          php -l intranet/ajax/alumnes/descarregaFactura.php
+          php -l intranet/tests/run-uc036-document-disabled-gates-pure.php
+          php -l intranet/tests/run-uc036-retired-legacy-download-pure.php
+          php -l intranet/tests/run-uc036-entrypoints-http-offline.php
+      - name: Disabled UC-007 and UC-080 HTTP entrypoint guards
+        run: php intranet/tests/run-uc036-document-disabled-gates-pure.php
+      - name: Retired legacy PDF path must remain unavailable
+        run: php intranet/tests/run-uc036-retired-legacy-download-pure.php
+      - name: Real disabled endpoints and legacy route over isolated loopback
+        run: php intranet/tests/run-uc036-entrypoints-http-offline.php

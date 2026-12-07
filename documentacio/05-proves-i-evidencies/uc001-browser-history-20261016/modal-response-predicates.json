@@ -1,0 +1,32 @@
+{
+  "uc": "UC-001",
+  "date": "2026-10-16",
+  "pr": 939,
+  "area": "historic invoice modal HTML success predicate",
+  "staged_js_blob_sha": "3f265d381d69a75ee66e996d9b1b633bcabe8e16",
+  "source": "intranet/js/alumnes-factura.js",
+  "test_source": "intranet/tests/uc001_historic_modal_response_test.cjs",
+  "test_source_blob_sha": "4cb5b769e41ebe647769b66855d2ca68df43931c",
+  "executed_on": "isolated JavaScript runtime, expressions extracted directly from the GitHub blob after exact whitelist verification",
+  "cases_each": 7,
+  "functions": [
+    "mostrarModalConsultaInformacio",
+    "mostrarModalPrevisualitzaFactura"
+  ],
+  "passed": 14,
+  "failed": 0,
+  "cases": [
+    "authorized history response containing Error in course",
+    "normal authorized history response",
+    "plain Error response",
+    "generic Error HTML",
+    "wrong class HTML",
+    "empty text",
+    "null payload"
+  ],
+  "static_audit": "The staged JS exactly equals the historic source with its legacy cancellation block removed and only the two reviewed predicates replaced.",
+  "checkout_node_cli_run": false,
+  "http_browser_mysql_run": false,
+  "production_deployed": false,
+  "explanation": "This executes the exact predicates from the committed staged JavaScript with synthetic responses. It does NOT exercise jQuery Ajax, browser event binding, permission checks, HTTP or DB."
+}

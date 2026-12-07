@@ -1,0 +1,58 @@
+{
+  "path": "sif/config/pay-domain-deployment.json",
+  "main_blob": "191a72fcebd2cc1257ab5bd2c2bc9bf11fd00738",
+  "pr1392_blob": "68d8c775dd6a28e6184f06e8ef1115964e958ecd",
+  "new_runtime_required": [
+    {
+      "path": "sif/public/api/aeat/rejected-head-review.php",
+      "listed_in_main": false,
+      "listed_in_pr1392": false,
+      "parent_blob": "438cf3109f2093d2876c0b719d5970c25ad7d2dd",
+      "candidate_blob": "438cf3109f2093d2876c0b719d5970c25ad7d2dd"
+    },
+    {
+      "path": "sif/src/Service/AeatEffectiveQueueHead.php",
+      "listed_in_main": false,
+      "listed_in_pr1392": false,
+      "parent_blob": "ac87d7930c19ef96b06fe9c959f2abd4cde2cad9",
+      "candidate_blob": "ac87d7930c19ef96b06fe9c959f2abd4cde2cad9"
+    },
+    {
+      "path": "sif/src/Service/AeatRejectedHeadPolicy.php",
+      "listed_in_main": false,
+      "listed_in_pr1392": false,
+      "parent_blob": "fc51845cb759d7558dd24256f62d5519c2bff5b0",
+      "candidate_blob": "fc51845cb759d7558dd24256f62d5519c2bff5b0"
+    },
+    {
+      "path": "sif/src/Service/AeatRejectedHeadProof.php",
+      "listed_in_main": false,
+      "listed_in_pr1392": false,
+      "parent_blob": "37883a8962ed4f9a58794115175c4a492f55e348",
+      "candidate_blob": "37883a8962ed4f9a58794115175c4a492f55e348"
+    },
+    {
+      "path": "sif/src/Service/AeatRejectedHeadReviewService.php",
+      "listed_in_main": false,
+      "listed_in_pr1392": false,
+      "parent_blob": "a76d144d2a1e15af953db5c888045e599af657c0",
+      "candidate_blob": "973bd5b1c8ba06dbc65447140d14a80fddefa35a"
+    },
+    {
+      "path": "sif/src/Service/AeatReviewedHeadReceipt.php",
+      "listed_in_main": false,
+      "listed_in_pr1392": false,
+      "parent_blob": "3efc5d0e2dea98daaf9049cc38a0ddfffc34c62f",
+      "candidate_blob": "3efc5d0e2dea98daaf9049cc38a0ddfffc34c62f"
+    }
+  ],
+  "status": "PENDING_SHARED_PACKAGE_COMPOSITION",
+  "scope": "Static manifest membership; code exists canonically. No package generated or deployed.",
+  "owner_fronts": [
+    1316,
+    922,
+    924,
+    1392
+  ],
+  "action": "Add these canonical files to the shared source inventory while preserving all owner entries; execute the owner's package checks before any authorized delivery."
+}

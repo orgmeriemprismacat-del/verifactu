@@ -1,0 +1,100 @@
+$ php sif/tests/run-uc116-private-storage-pure.php
+PASS reject private root inside DocumentRoot
+PASS reject private root that encloses DocumentRoot
+PASS reject overly broad private root mode
+PASS reject symlink private root
+PASS reject empty MIME allowlist
+PASS reject script-compatible MIME policy
+PASS reject traversal storage reference
+PASS reject malformed digest
+PASS reject wrong digest
+PASS reject wrong expected size
+PASS reject disallowed real MIME not filename extension
+PASS reject empty file
+PASS reject oversized file
+PASS read-only source preflight exposes no public path
+PASS valid synthetic PDF is stored under opaque reference
+PASS private root and object have restricted permissions
+PASS verified read returns metadata not sensitive bytes
+PASS same reference + same content is idempotent
+PASS same reference + different content cannot overwrite
+PASS mismatched metadata is blocked
+PASS tamper of private bytes is detected
+PASS ref with symlink target is rejected
+PASS symlink folder rejected before writing outside
+PASS verified read never creates missing storage folder
+PASS symlinked source file rejected
+UC-116 private storage: 25 PASS / 0 FAIL (pure synthetic filesystem; no HTTP/DB)
+
+
+exit=0
+$ php sif/tests/run-uc116-submission-fakepdo.php
+PASS reject missing actor before SQL
+PASS reject untrusted wrong operation
+PASS reject untrusted wrong subject
+PASS reject unapproved discount type
+PASS reject nonpending validation
+PASS prepare + private store + READY without fiscal effects
+PASS same replay does not insert another row
+PASS new request key with same content reuses validation evidence
+PASS replay rejects invalid lifecycle field DELETED_AT
+PASS replay rejects invalid lifecycle field DELETION_PROOF_HASH
+PASS replay rejects invalid lifecycle field ACCESS_CLASSIFICATION
+PASS replay rejects invalid lifecycle field DELETE_AFTER
+PASS READY replay rechecks a concurrently resolved owner
+PASS READY finalization rejects concurrent resolved
+PASS READY finalization rejects concurrent deleted
+PASS reused key with changed bytes fails closed
+PASS separate validation never reuses other identity
+PASS failed private write records FAILED but preserves metadata for retry
+PASS retry FAILED metadata writes bytes and reaches READY
+PASS missing READY private bytes never treated as successful replay
+UC-116 fake PDO submission: 20 PASS / 0 FAIL (no MySQL/HTTP/SMTP)
+
+
+exit=0
+$ php sif/tests/run-uc116-review-retention-pure.php
+PASS valid read-only preview and binding
+PASS valid decision preflight inside transaction
+PASS decision outside transaction rejected
+PASS missing grants deny by default
+PASS case scope denial before SQL
+PASS no ability to decide with view role
+PASS other role cannot access bytes
+PASS wrong commercial operation blocked
+PASS wrong enrolled subject blocked
+PASS resolved case not pending
+PASS USOC not documentary proof
+PASS two active versions ambiguous
+PASS PREPARED not reviewable
+PASS FAILED not reviewable
+PASS LEGACY_UNVERIFIED not reviewable
+PASS DELETED not reviewable
+PASS nonrestricted evidence denied
+PASS public path cannot be used
+PASS evidence hash tamper fails
+PASS missing bytes 503
+PASS read returns no path or bytes
+PASS authorized due date is candidate only, no removal
+PASS retention hold blocks
+PASS unreviewed pending cannot purge
+PASS no reviewer cannot purge
+PASS premature deletion blocked
+PASS wrong due date blocked
+PASS one month insufficient even if due agrees
+PASS end-of-month rollover is unresolved
+PASS invalid calendar date rejected
+PASS already deleted cannot delete again
+PASS wrong policy does not allow purge
+PASS failed storage cannot purge
+PASS other validation cannot purge
+UC-116 synthetic review + retention: 34 PASS / 0 FAIL (no MySQL/HTTP/deletion)
+
+
+exit=0
+$ php web/tests/uc116_legacy_upload_closed_test.php
+UC-116 legacy upload barrier: 16/16 PASS (CLI; no HTTP/storage/E2E)
+
+
+exit=0
+PHP 8.3.6: 10 PHP files lint PASS; synthetic partial source tree, no MySQL/HTTP.

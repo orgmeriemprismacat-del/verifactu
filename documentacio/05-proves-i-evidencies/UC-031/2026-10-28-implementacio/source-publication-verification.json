@@ -1,0 +1,1618 @@
+{
+  "main_sha": "ebc252d5fbe687741405b14262c1feddb821b272",
+  "source_commits": [
+    {
+      "pr": 1316,
+      "branch": "feat/uc074-fiscal-record-approval-boundary-20261024",
+      "parent": "8e888c791caeab0a881b5202a217b3f07411905b",
+      "commit": "07939f6150571881b1bd480314bac7dff0e02d6c",
+      "tree": "89824bc1210e799811ac21cc416665685e806af0",
+      "files": 30,
+      "verified_blobs": 30
+    },
+    {
+      "pr": 1296,
+      "branch": "audit/uc074-policy-boundary-20261024",
+      "parent": "a24b5ab08cc64c89bc14f33b40e940237d82a584",
+      "commit": "b55604b9812964e39d6291559621818c2f079a07",
+      "tree": "003503ea229801f7c489212cf255fd5deaa2c195",
+      "files": 44,
+      "verified_blobs": 44
+    },
+    {
+      "pr": 922,
+      "branch": "audit/uc077-aeat-incidents-20261015",
+      "parent": "417c1d6b629f6e2a31476c9eacef4d209e885023",
+      "commit": "3c40534ac691b8ae8df6f6f97439bd180529bcb9",
+      "tree": "1403c633efc51a8a18b1335070f8c4f3209f3526",
+      "files": 49,
+      "verified_blobs": 49
+    },
+    {
+      "pr": 924,
+      "branch": "audit/uc054-queue-review-preflight-20261015",
+      "parent": "c034f93a19641e6efd4a215a75f6943739363d84",
+      "commit": "a06978916f28c56adbb6edba018fb6b2276de3cf",
+      "tree": "2b832d41b7153fc12ef54ea51c5a868752aa4962",
+      "files": 52,
+      "verified_blobs": 52
+    }
+  ],
+  "blobs": [
+    {
+      "pr": 1316,
+      "commit": "07939f6150571881b1bd480314bac7dff0e02d6c",
+      "path": "documentacio/06-compliment-aeat/decisio-rectificatives-subsanacions-anullacions-recuperacio-2026-10-10.md",
+      "expected_blob_sha": "b2018b9f5f453109405ab05e78a206de11633f45",
+      "remote_blob_sha": "b2018b9f5f453109405ab05e78a206de11633f45",
+      "pass": true,
+      "kind": "source_history_additive_note"
+    },
+    {
+      "pr": 1316,
+      "commit": "07939f6150571881b1bd480314bac7dff0e02d6c",
+      "path": "intranet/Uc076SubsanationWorkflow.php",
+      "expected_blob_sha": "71aab6a21fae7f3b664504bb38491b3e573620be",
+      "remote_blob_sha": "71aab6a21fae7f3b664504bb38491b3e573620be",
+      "pass": true,
+      "kind": "own_delta"
+    },
+    {
+      "pr": 1316,
+      "commit": "07939f6150571881b1bd480314bac7dff0e02d6c",
+      "path": "intranet/tests/test-uc076-common-entry-http.py",
+      "expected_blob_sha": "33ec05f27d06d778f3c15ea91d2ee869486aab32",
+      "remote_blob_sha": "33ec05f27d06d778f3c15ea91d2ee869486aab32",
+      "pass": true,
+      "kind": "own_delta"
+    },
+    {
+      "pr": 1316,
+      "commit": "07939f6150571881b1bd480314bac7dff0e02d6c",
+      "path": "intranet/tests/test-uc076-invoice-selection.php",
+      "expected_blob_sha": "88fbf873c0b9100259c99130bb48412199ffb577",
+      "remote_blob_sha": "88fbf873c0b9100259c99130bb48412199ffb577",
+      "pass": true,
+      "kind": "own_delta"
+    },
+    {
+      "pr": 1316,
+      "commit": "07939f6150571881b1bd480314bac7dff0e02d6c",
+      "path": "intranet/tests/test-uc076-preview-recovery-contract.php",
+      "expected_blob_sha": "63a98eaf0114928344c8e65aa44c20374bdc7226",
+      "remote_blob_sha": "63a98eaf0114928344c8e65aa44c20374bdc7226",
+      "pass": true,
+      "kind": "own_delta"
+    },
+    {
+      "pr": 1316,
+      "commit": "07939f6150571881b1bd480314bac7dff0e02d6c",
+      "path": "intranet/tests/test-uc076-subsanation-workflow.php",
+      "expected_blob_sha": "c07d230e0f5b2eef08b1a90bba133c80ba742dff",
+      "remote_blob_sha": "c07d230e0f5b2eef08b1a90bba133c80ba742dff",
+      "pass": true,
+      "kind": "own_delta"
+    },
+    {
+      "pr": 1316,
+      "commit": "07939f6150571881b1bd480314bac7dff0e02d6c",
+      "path": "intranet/uc076-registre-subsanacio.php",
+      "expected_blob_sha": "f40430f6a3e3c28799860096facf15e57c04d3e8",
+      "remote_blob_sha": "f40430f6a3e3c28799860096facf15e57c04d3e8",
+      "pass": true,
+      "kind": "own_delta"
+    },
+    {
+      "pr": 1316,
+      "commit": "07939f6150571881b1bd480314bac7dff0e02d6c",
+      "path": "sif/src/Repository/FiscalRecordRepository.php",
+      "expected_blob_sha": "5a7722aada58b7c0d4449b9468400328d4c1db6e",
+      "remote_blob_sha": "5a7722aada58b7c0d4449b9468400328d4c1db6e",
+      "pass": true,
+      "kind": "own_delta"
+    },
+    {
+      "pr": 1316,
+      "commit": "07939f6150571881b1bd480314bac7dff0e02d6c",
+      "path": "sif/src/Service/FiscalRecordPayloadBuilder.php",
+      "expected_blob_sha": "07a381ce10607e81fd61475e9362574042b6da48",
+      "remote_blob_sha": "07a381ce10607e81fd61475e9362574042b6da48",
+      "pass": true,
+      "kind": "own_delta"
+    },
+    {
+      "pr": 1316,
+      "commit": "07939f6150571881b1bd480314bac7dff0e02d6c",
+      "path": "sif/src/Service/FiscalRecordService.php",
+      "expected_blob_sha": "0f2c5e2ee0ad0365a3a33f5f96d06cf0b8a4da84",
+      "remote_blob_sha": "0f2c5e2ee0ad0365a3a33f5f96d06cf0b8a4da84",
+      "pass": true,
+      "kind": "own_delta"
+    },
+    {
+      "pr": 1316,
+      "commit": "07939f6150571881b1bd480314bac7dff0e02d6c",
+      "path": "sif/src/Service/FiscalRecordTransitionValidator.php",
+      "expected_blob_sha": "2ff19b7f0e51ac05f57442b37b552e7ab9b941b0",
+      "remote_blob_sha": "2ff19b7f0e51ac05f57442b37b552e7ab9b941b0",
+      "pass": true,
+      "kind": "own_delta"
+    },
+    {
+      "pr": 1316,
+      "commit": "07939f6150571881b1bd480314bac7dff0e02d6c",
+      "path": "sif/src/Service/FiscalSubsanationAeatState.php",
+      "expected_blob_sha": "774d4029c033c613766b6283b00591c3666e3ef6",
+      "remote_blob_sha": "774d4029c033c613766b6283b00591c3666e3ef6",
+      "pass": true,
+      "kind": "own_delta"
+    },
+    {
+      "pr": 1316,
+      "commit": "07939f6150571881b1bd480314bac7dff0e02d6c",
+      "path": "sif/src/Service/FiscalSubsanationExecutionAudit.php",
+      "expected_blob_sha": "a50808665e98ffd490d3ae6bbda6d99c6c4eb5c7",
+      "remote_blob_sha": "a50808665e98ffd490d3ae6bbda6d99c6c4eb5c7",
+      "pass": true,
+      "kind": "own_delta"
+    },
+    {
+      "pr": 1316,
+      "commit": "07939f6150571881b1bd480314bac7dff0e02d6c",
+      "path": "sif/src/Service/FiscalSubsanationFrozenInvoiceSource.php",
+      "expected_blob_sha": "0227c5c0042979c00acd2cd08b653d5f76173d17",
+      "remote_blob_sha": "0227c5c0042979c00acd2cd08b653d5f76173d17",
+      "pass": true,
+      "kind": "own_delta"
+    },
+    {
+      "pr": 1316,
+      "commit": "07939f6150571881b1bd480314bac7dff0e02d6c",
+      "path": "sif/tests/Support/SubsanationDatabase.php",
+      "expected_blob_sha": "865467921ebe9248abe89bab9ea3fe804c6c3289",
+      "remote_blob_sha": "865467921ebe9248abe89bab9ea3fe804c6c3289",
+      "pass": true,
+      "kind": "own_delta"
+    },
+    {
+      "pr": 1316,
+      "commit": "07939f6150571881b1bd480314bac7dff0e02d6c",
+      "path": "sif/tests/Unit/AeatCorrectionPolicyTest.php",
+      "expected_blob_sha": "d2a9be2ab15eafce27f759807cc3341b93c238c9",
+      "remote_blob_sha": "d2a9be2ab15eafce27f759807cc3341b93c238c9",
+      "pass": true,
+      "kind": "own_delta"
+    },
+    {
+      "pr": 1316,
+      "commit": "07939f6150571881b1bd480314bac7dff0e02d6c",
+      "path": "sif/tests/Unit/FiscalSubsanationWorkflowTest.php",
+      "expected_blob_sha": "f3c3186de98cf41957f5bea07b8f7a03efd4f03e",
+      "remote_blob_sha": "f3c3186de98cf41957f5bea07b8f7a03efd4f03e",
+      "pass": true,
+      "kind": "own_delta"
+    },
+    {
+      "pr": 1316,
+      "commit": "07939f6150571881b1bd480314bac7dff0e02d6c",
+      "path": "sif/tests/Unit/SubsanationContractTest.php",
+      "expected_blob_sha": "1a8ba8041da9d64a79c24a3c1a0549b9bfe6f99e",
+      "remote_blob_sha": "1a8ba8041da9d64a79c24a3c1a0549b9bfe6f99e",
+      "pass": true,
+      "kind": "own_delta"
+    },
+    {
+      "pr": 1316,
+      "commit": "07939f6150571881b1bd480314bac7dff0e02d6c",
+      "path": "sif/tests/run-uc031-producer-offline.php",
+      "expected_blob_sha": "71a2d68297584e1f6de1f14f1186b1df376d8d1d",
+      "remote_blob_sha": "71a2d68297584e1f6de1f14f1186b1df376d8d1d",
+      "pass": true,
+      "kind": "own_delta"
+    },
+    {
+      "pr": 1316,
+      "commit": "07939f6150571881b1bd480314bac7dff0e02d6c",
+      "path": "sif/src/Repository/SifAuditEventRepository.php",
+      "expected_blob_sha": "cca82bdd98446bf54a005ee8e1d1217145fab189",
+      "remote_blob_sha": "cca82bdd98446bf54a005ee8e1d1217145fab189",
+      "pass": true,
+      "kind": "canonical_dependency_port"
+    },
+    {
+      "pr": 1316,
+      "commit": "07939f6150571881b1bd480314bac7dff0e02d6c",
+      "path": "sif/src/Service/AeatLatestSubmissionAttemptGuard.php",
+      "expected_blob_sha": "50df73477038927355e7367ee51fa92d39b57e55",
+      "remote_blob_sha": "50df73477038927355e7367ee51fa92d39b57e55",
+      "pass": true,
+      "kind": "canonical_dependency_port"
+    },
+    {
+      "pr": 1316,
+      "commit": "07939f6150571881b1bd480314bac7dff0e02d6c",
+      "path": "sif/src/Service/AeatReconciliationRecordGuard.php",
+      "expected_blob_sha": "7013a918d3e88a243cc349ab162f8081df12b72f",
+      "remote_blob_sha": "7013a918d3e88a243cc349ab162f8081df12b72f",
+      "pass": true,
+      "kind": "canonical_dependency_port"
+    },
+    {
+      "pr": 1316,
+      "commit": "07939f6150571881b1bd480314bac7dff0e02d6c",
+      "path": "sif/src/Service/AeatTerminalResponseConsistency.php",
+      "expected_blob_sha": "57eee07b46d6d28284f4f154050feba8dbbb1220",
+      "remote_blob_sha": "57eee07b46d6d28284f4f154050feba8dbbb1220",
+      "pass": true,
+      "kind": "canonical_dependency_port"
+    },
+    {
+      "pr": 1316,
+      "commit": "07939f6150571881b1bd480314bac7dff0e02d6c",
+      "path": "sif/src/Repository/FiscalQueueSchedulingHead.php",
+      "expected_blob_sha": "2e3b8e96a7505ba914a1cee492996e5fd653c6fd",
+      "remote_blob_sha": "2e3b8e96a7505ba914a1cee492996e5fd653c6fd",
+      "pass": true,
+      "kind": "exact_peer_dependency_port"
+    },
+    {
+      "pr": 1316,
+      "commit": "07939f6150571881b1bd480314bac7dff0e02d6c",
+      "path": "sif/src/Repository/FiscalQueueTerminalResolutionRepository.php",
+      "expected_blob_sha": "735d1f7d528fdf494da4be6e42156ccf33b8c22c",
+      "remote_blob_sha": "735d1f7d528fdf494da4be6e42156ccf33b8c22c",
+      "pass": true,
+      "kind": "exact_peer_dependency_port"
+    },
+    {
+      "pr": 1316,
+      "commit": "07939f6150571881b1bd480314bac7dff0e02d6c",
+      "path": "00-control/01-governanca/registre-decisions.md",
+      "expected_blob_sha": "3c661763e4142193785d0afc1ad85a3b115a36c4",
+      "remote_blob_sha": "3c661763e4142193785d0afc1ad85a3b115a36c4",
+      "pass": true,
+      "kind": "source_history_additive_note"
+    },
+    {
+      "pr": 1316,
+      "commit": "07939f6150571881b1bd480314bac7dff0e02d6c",
+      "path": "documentacio/04-casos-us/UC-076/README.md",
+      "expected_blob_sha": "ab6219c614061c37255d4b721ed8239a940e9f06",
+      "remote_blob_sha": "ab6219c614061c37255d4b721ed8239a940e9f06",
+      "pass": true,
+      "kind": "source_history_additive_note"
+    },
+    {
+      "pr": 1316,
+      "commit": "07939f6150571881b1bd480314bac7dff0e02d6c",
+      "path": "00-control/01-governanca/DEC-UC031-COMPLETAR-DESENVOLUPAMENT-2026-10-28-01.md",
+      "expected_blob_sha": "230062a129ff1c14f7a6216541952bf20b1509d4",
+      "remote_blob_sha": "230062a129ff1c14f7a6216541952bf20b1509d4",
+      "pass": true,
+      "kind": "shared_decision_reference"
+    },
+    {
+      "pr": 1316,
+      "commit": "07939f6150571881b1bd480314bac7dff0e02d6c",
+      "path": "sif/config/pay-domain-deployment.json",
+      "expected_blob_sha": "77c969f14a1e15b3c3bbfa9b666e45ba273e5120",
+      "remote_blob_sha": "77c969f14a1e15b3c3bbfa9b666e45ba273e5120",
+      "pass": true,
+      "kind": "source_specific_additive_manifest"
+    },
+    {
+      "pr": 1316,
+      "commit": "07939f6150571881b1bd480314bac7dff0e02d6c",
+      "path": "documentacio/04-casos-us/UC-031/2026-10-28-continuacio-front-1316.md",
+      "expected_blob_sha": "c671f2ba2be784cb26dac58b2d8bfe3dc8459bad",
+      "remote_blob_sha": "c671f2ba2be784cb26dac58b2d8bfe3dc8459bad",
+      "pass": true,
+      "kind": "source_increment_documentation"
+    },
+    {
+      "pr": 1296,
+      "commit": "b55604b9812964e39d6291559621818c2f079a07",
+      "path": "sif/src/Service/FiscalCorrectionCaseSource.php",
+      "expected_blob_sha": "c792227dd2688ef5881c936403c216b4853925fd",
+      "remote_blob_sha": "c792227dd2688ef5881c936403c216b4853925fd",
+      "pass": true,
+      "kind": "own_delta"
+    },
+    {
+      "pr": 1296,
+      "commit": "b55604b9812964e39d6291559621818c2f079a07",
+      "path": "sif/tests/Support/CommonRecordCaseFixture.php",
+      "expected_blob_sha": "c776485f21509ade73e4f24b77aad51796aa4c21",
+      "remote_blob_sha": "c776485f21509ade73e4f24b77aad51796aa4c21",
+      "pass": true,
+      "kind": "own_delta"
+    },
+    {
+      "pr": 1296,
+      "commit": "b55604b9812964e39d6291559621818c2f079a07",
+      "path": "sif/tests/run-uc031-common-case.php",
+      "expected_blob_sha": "426b58bffea6d1c6708b1a99b1eefc5c789fd5de",
+      "remote_blob_sha": "426b58bffea6d1c6708b1a99b1eefc5c789fd5de",
+      "pass": true,
+      "kind": "own_delta"
+    },
+    {
+      "pr": 1296,
+      "commit": "b55604b9812964e39d6291559621818c2f079a07",
+      "path": "sif/tests/run-uc076-common-closure-no-db.php",
+      "expected_blob_sha": "b5a27e5b4381a9fdea7b96e13db574246474416a",
+      "remote_blob_sha": "b5a27e5b4381a9fdea7b96e13db574246474416a",
+      "pass": true,
+      "kind": "own_delta"
+    },
+    {
+      "pr": 1296,
+      "commit": "b55604b9812964e39d6291559621818c2f079a07",
+      "path": "sif/config/uc074-fiscal-record.php",
+      "expected_blob_sha": "adb8b54b1783397ec11a77f8b1e4c381fff0b16e",
+      "remote_blob_sha": "adb8b54b1783397ec11a77f8b1e4c381fff0b16e",
+      "pass": true,
+      "kind": "canonical_dependency_port"
+    },
+    {
+      "pr": 1296,
+      "commit": "b55604b9812964e39d6291559621818c2f079a07",
+      "path": "sif/src/Contract/FiscalCorrectionCaseExecutorInterface.php",
+      "expected_blob_sha": "e8ca7bbb8e9500bdedb62f196a2d334f7e5ede54",
+      "remote_blob_sha": "e8ca7bbb8e9500bdedb62f196a2d334f7e5ede54",
+      "pass": true,
+      "kind": "canonical_dependency_port"
+    },
+    {
+      "pr": 1296,
+      "commit": "b55604b9812964e39d6291559621818c2f079a07",
+      "path": "sif/src/Contract/FiscalCorrectionCaseSourceInterface.php",
+      "expected_blob_sha": "68fe81eb1ae56142a6a2ade89383b70a7caf3572",
+      "remote_blob_sha": "68fe81eb1ae56142a6a2ade89383b70a7caf3572",
+      "pass": true,
+      "kind": "canonical_dependency_port"
+    },
+    {
+      "pr": 1296,
+      "commit": "b55604b9812964e39d6291559621818c2f079a07",
+      "path": "sif/src/Contract/FiscalCorrectionCaseStoreInterface.php",
+      "expected_blob_sha": "70a188788e9bb710279eec8c701fb2d72af1c175",
+      "remote_blob_sha": "70a188788e9bb710279eec8c701fb2d72af1c175",
+      "pass": true,
+      "kind": "canonical_dependency_port"
+    },
+    {
+      "pr": 1296,
+      "commit": "b55604b9812964e39d6291559621818c2f079a07",
+      "path": "sif/src/Database/TransactionRunner.php",
+      "expected_blob_sha": "2d34fbabf9b24c6cebcfb1a848f6b05644347da9",
+      "remote_blob_sha": "2d34fbabf9b24c6cebcfb1a848f6b05644347da9",
+      "pass": true,
+      "kind": "canonical_dependency_port"
+    },
+    {
+      "pr": 1296,
+      "commit": "b55604b9812964e39d6291559621818c2f079a07",
+      "path": "sif/src/Repository/FiscalCorrectionCaseRepository.php",
+      "expected_blob_sha": "1d2b1e812ad01c65c695446f5ae971396bcb07e5",
+      "remote_blob_sha": "1d2b1e812ad01c65c695446f5ae971396bcb07e5",
+      "pass": true,
+      "kind": "canonical_dependency_port"
+    },
+    {
+      "pr": 1296,
+      "commit": "b55604b9812964e39d6291559621818c2f079a07",
+      "path": "sif/src/Repository/FiscalSubsanationSourceRepository.php",
+      "expected_blob_sha": "cbab313392c06825fc47c07f6592f746ec50c2e6",
+      "remote_blob_sha": "cbab313392c06825fc47c07f6592f746ec50c2e6",
+      "pass": true,
+      "kind": "canonical_dependency_port"
+    },
+    {
+      "pr": 1296,
+      "commit": "b55604b9812964e39d6291559621818c2f079a07",
+      "path": "sif/src/Repository/SifAuditEventRepository.php",
+      "expected_blob_sha": "cca82bdd98446bf54a005ee8e1d1217145fab189",
+      "remote_blob_sha": "cca82bdd98446bf54a005ee8e1d1217145fab189",
+      "pass": true,
+      "kind": "canonical_dependency_port"
+    },
+    {
+      "pr": 1296,
+      "commit": "b55604b9812964e39d6291559621818c2f079a07",
+      "path": "sif/src/Service/AeatLatestSubmissionAttemptGuard.php",
+      "expected_blob_sha": "50df73477038927355e7367ee51fa92d39b57e55",
+      "remote_blob_sha": "50df73477038927355e7367ee51fa92d39b57e55",
+      "pass": true,
+      "kind": "canonical_dependency_port"
+    },
+    {
+      "pr": 1296,
+      "commit": "b55604b9812964e39d6291559621818c2f079a07",
+      "path": "sif/src/Service/AeatReconciliationRecordGuard.php",
+      "expected_blob_sha": "7013a918d3e88a243cc349ab162f8081df12b72f",
+      "remote_blob_sha": "7013a918d3e88a243cc349ab162f8081df12b72f",
+      "pass": true,
+      "kind": "canonical_dependency_port"
+    },
+    {
+      "pr": 1296,
+      "commit": "b55604b9812964e39d6291559621818c2f079a07",
+      "path": "sif/src/Service/AeatTerminalResponseConsistency.php",
+      "expected_blob_sha": "57eee07b46d6d28284f4f154050feba8dbbb1220",
+      "remote_blob_sha": "57eee07b46d6d28284f4f154050feba8dbbb1220",
+      "pass": true,
+      "kind": "canonical_dependency_port"
+    },
+    {
+      "pr": 1296,
+      "commit": "b55604b9812964e39d6291559621818c2f079a07",
+      "path": "sif/src/Service/FiscalCorrectionCaseRuntime.php",
+      "expected_blob_sha": "2e604a2b139df318c2469dff71728b687dd40c05",
+      "remote_blob_sha": "2e604a2b139df318c2469dff71728b687dd40c05",
+      "pass": true,
+      "kind": "canonical_dependency_port"
+    },
+    {
+      "pr": 1296,
+      "commit": "b55604b9812964e39d6291559621818c2f079a07",
+      "path": "sif/src/Service/FiscalCorrectionCaseService.php",
+      "expected_blob_sha": "d9ac5aa7c14672705edf88c4bd4a3e101a5cbb49",
+      "remote_blob_sha": "d9ac5aa7c14672705edf88c4bd4a3e101a5cbb49",
+      "pass": true,
+      "kind": "canonical_dependency_port"
+    },
+    {
+      "pr": 1296,
+      "commit": "b55604b9812964e39d6291559621818c2f079a07",
+      "path": "sif/src/Service/FiscalRecordExecutionObserver.php",
+      "expected_blob_sha": "25f988d42af7d607e37c51276b1a202c068b6b3a",
+      "remote_blob_sha": "25f988d42af7d607e37c51276b1a202c068b6b3a",
+      "pass": true,
+      "kind": "canonical_dependency_port"
+    },
+    {
+      "pr": 1296,
+      "commit": "b55604b9812964e39d6291559621818c2f079a07",
+      "path": "sif/src/Service/FiscalRecordLegacyCliWriteGate.php",
+      "expected_blob_sha": "5bb174394d48e646ddf42e5cf4828fbe3d29d385",
+      "remote_blob_sha": "5bb174394d48e646ddf42e5cf4828fbe3d29d385",
+      "pass": true,
+      "kind": "canonical_dependency_port"
+    },
+    {
+      "pr": 1296,
+      "commit": "b55604b9812964e39d6291559621818c2f079a07",
+      "path": "sif/src/Service/FiscalRecordLegacyTestAuthorization.php",
+      "expected_blob_sha": "c4f057fc581a1083da45a931ae46d39d442d3e94",
+      "remote_blob_sha": "c4f057fc581a1083da45a931ae46d39d442d3e94",
+      "pass": true,
+      "kind": "canonical_dependency_port"
+    },
+    {
+      "pr": 1296,
+      "commit": "b55604b9812964e39d6291559621818c2f079a07",
+      "path": "sif/src/Service/FiscalRecordUc074AeatOriginGuard.php",
+      "expected_blob_sha": "fcd0421f80497dd361fd2a6b1743ff899a7f0ac3",
+      "remote_blob_sha": "fcd0421f80497dd361fd2a6b1743ff899a7f0ac3",
+      "pass": true,
+      "kind": "canonical_dependency_port"
+    },
+    {
+      "pr": 1296,
+      "commit": "b55604b9812964e39d6291559621818c2f079a07",
+      "path": "sif/src/Service/FiscalRecordUc074ApprovalService.php",
+      "expected_blob_sha": "3a50e966a4f75050687bbd391efd59aaf2de2591",
+      "remote_blob_sha": "3a50e966a4f75050687bbd391efd59aaf2de2591",
+      "pass": true,
+      "kind": "canonical_dependency_port"
+    },
+    {
+      "pr": 1296,
+      "commit": "b55604b9812964e39d6291559621818c2f079a07",
+      "path": "sif/src/Service/FiscalRecordUc074EvidenceGuard.php",
+      "expected_blob_sha": "fe225766e27d65ca049a0634f3ae0307f65a3d85",
+      "remote_blob_sha": "fe225766e27d65ca049a0634f3ae0307f65a3d85",
+      "pass": true,
+      "kind": "canonical_dependency_port"
+    },
+    {
+      "pr": 1296,
+      "commit": "b55604b9812964e39d6291559621818c2f079a07",
+      "path": "sif/src/Service/FiscalRecordUc074Fingerprint.php",
+      "expected_blob_sha": "164732ebcbb0b9ecfc8a368dd7f67fed72e10661",
+      "remote_blob_sha": "164732ebcbb0b9ecfc8a368dd7f67fed72e10661",
+      "pass": true,
+      "kind": "canonical_dependency_port"
+    },
+    {
+      "pr": 1296,
+      "commit": "b55604b9812964e39d6291559621818c2f079a07",
+      "path": "sif/src/Service/FiscalRecordUc074SubsanationSourceUnavailable.php",
+      "expected_blob_sha": "a5089caa010adc45a1fe752604434e1df0d74df2",
+      "remote_blob_sha": "a5089caa010adc45a1fe752604434e1df0d74df2",
+      "pass": true,
+      "kind": "canonical_dependency_port"
+    },
+    {
+      "pr": 1296,
+      "commit": "b55604b9812964e39d6291559621818c2f079a07",
+      "path": "sif/src/Service/FiscalRecordUc074SubsanationSourceVerifier.php",
+      "expected_blob_sha": "0b3ab4823fa8f7011f6d0145c1e5837cf01b9285",
+      "remote_blob_sha": "0b3ab4823fa8f7011f6d0145c1e5837cf01b9285",
+      "pass": true,
+      "kind": "canonical_dependency_port"
+    },
+    {
+      "pr": 1296,
+      "commit": "b55604b9812964e39d6291559621818c2f079a07",
+      "path": "sif/src/Service/FiscalRecordUc075CancellationOrigin.php",
+      "expected_blob_sha": "93fcdf8cc315edfa7e421b9be1bb4c30f7da4054",
+      "remote_blob_sha": "93fcdf8cc315edfa7e421b9be1bb4c30f7da4054",
+      "pass": true,
+      "kind": "canonical_dependency_port"
+    },
+    {
+      "pr": 1296,
+      "commit": "b55604b9812964e39d6291559621818c2f079a07",
+      "path": "sif/src/Service/FiscalRecordUc075ExecutionContext.php",
+      "expected_blob_sha": "76ff27d7d3025154a6d719ff9c126e92570b89b2",
+      "remote_blob_sha": "76ff27d7d3025154a6d719ff9c126e92570b89b2",
+      "pass": true,
+      "kind": "canonical_dependency_port"
+    },
+    {
+      "pr": 1296,
+      "commit": "b55604b9812964e39d6291559621818c2f079a07",
+      "path": "sif/src/Service/InternalFiscalRecordApprovalScopeResolver.php",
+      "expected_blob_sha": "d8b07e405c2aa0d384e3d0dbf1239b0ca1887dd9",
+      "remote_blob_sha": "d8b07e405c2aa0d384e3d0dbf1239b0ca1887dd9",
+      "pass": true,
+      "kind": "canonical_dependency_port"
+    },
+    {
+      "pr": 1296,
+      "commit": "b55604b9812964e39d6291559621818c2f079a07",
+      "path": "sif/src/Service/InternalFiscalRecordExecutionScopeResolver.php",
+      "expected_blob_sha": "d330984ad48e5fad40d000dd09c651160cbbb9fb",
+      "remote_blob_sha": "d330984ad48e5fad40d000dd09c651160cbbb9fb",
+      "pass": true,
+      "kind": "canonical_dependency_port"
+    },
+    {
+      "pr": 1296,
+      "commit": "b55604b9812964e39d6291559621818c2f079a07",
+      "path": "sif/src/Repository/FiscalQueueSchedulingHead.php",
+      "expected_blob_sha": "2e3b8e96a7505ba914a1cee492996e5fd653c6fd",
+      "remote_blob_sha": "2e3b8e96a7505ba914a1cee492996e5fd653c6fd",
+      "pass": true,
+      "kind": "exact_peer_dependency_port"
+    },
+    {
+      "pr": 1296,
+      "commit": "b55604b9812964e39d6291559621818c2f079a07",
+      "path": "sif/src/Repository/FiscalQueueTerminalResolutionRepository.php",
+      "expected_blob_sha": "735d1f7d528fdf494da4be6e42156ccf33b8c22c",
+      "remote_blob_sha": "735d1f7d528fdf494da4be6e42156ccf33b8c22c",
+      "pass": true,
+      "kind": "exact_peer_dependency_port"
+    },
+    {
+      "pr": 1296,
+      "commit": "b55604b9812964e39d6291559621818c2f079a07",
+      "path": "sif/src/Repository/FiscalRecordRepository.php",
+      "expected_blob_sha": "5a7722aada58b7c0d4449b9468400328d4c1db6e",
+      "remote_blob_sha": "5a7722aada58b7c0d4449b9468400328d4c1db6e",
+      "pass": true,
+      "kind": "exact_peer_dependency_port"
+    },
+    {
+      "pr": 1296,
+      "commit": "b55604b9812964e39d6291559621818c2f079a07",
+      "path": "sif/src/Service/FiscalRecordPayloadBuilder.php",
+      "expected_blob_sha": "07a381ce10607e81fd61475e9362574042b6da48",
+      "remote_blob_sha": "07a381ce10607e81fd61475e9362574042b6da48",
+      "pass": true,
+      "kind": "exact_peer_dependency_port"
+    },
+    {
+      "pr": 1296,
+      "commit": "b55604b9812964e39d6291559621818c2f079a07",
+      "path": "sif/src/Service/FiscalRecordService.php",
+      "expected_blob_sha": "0f2c5e2ee0ad0365a3a33f5f96d06cf0b8a4da84",
+      "remote_blob_sha": "0f2c5e2ee0ad0365a3a33f5f96d06cf0b8a4da84",
+      "pass": true,
+      "kind": "exact_peer_dependency_port"
+    },
+    {
+      "pr": 1296,
+      "commit": "b55604b9812964e39d6291559621818c2f079a07",
+      "path": "sif/src/Service/FiscalRecordTransitionValidator.php",
+      "expected_blob_sha": "2ff19b7f0e51ac05f57442b37b552e7ab9b941b0",
+      "remote_blob_sha": "2ff19b7f0e51ac05f57442b37b552e7ab9b941b0",
+      "pass": true,
+      "kind": "exact_peer_dependency_port"
+    },
+    {
+      "pr": 1296,
+      "commit": "b55604b9812964e39d6291559621818c2f079a07",
+      "path": "sif/src/Service/FiscalSubsanationAeatState.php",
+      "expected_blob_sha": "774d4029c033c613766b6283b00591c3666e3ef6",
+      "remote_blob_sha": "774d4029c033c613766b6283b00591c3666e3ef6",
+      "pass": true,
+      "kind": "exact_peer_dependency_port"
+    },
+    {
+      "pr": 1296,
+      "commit": "b55604b9812964e39d6291559621818c2f079a07",
+      "path": "sif/src/Service/FiscalSubsanationExecutionAudit.php",
+      "expected_blob_sha": "a50808665e98ffd490d3ae6bbda6d99c6c4eb5c7",
+      "remote_blob_sha": "a50808665e98ffd490d3ae6bbda6d99c6c4eb5c7",
+      "pass": true,
+      "kind": "exact_peer_dependency_port"
+    },
+    {
+      "pr": 1296,
+      "commit": "b55604b9812964e39d6291559621818c2f079a07",
+      "path": "sif/src/Service/FiscalSubsanationFrozenInvoiceSource.php",
+      "expected_blob_sha": "0227c5c0042979c00acd2cd08b653d5f76173d17",
+      "remote_blob_sha": "0227c5c0042979c00acd2cd08b653d5f76173d17",
+      "pass": true,
+      "kind": "exact_peer_dependency_port"
+    },
+    {
+      "pr": 1296,
+      "commit": "b55604b9812964e39d6291559621818c2f079a07",
+      "path": "sif/tests/Support/SubsanationDatabase.php",
+      "expected_blob_sha": "865467921ebe9248abe89bab9ea3fe804c6c3289",
+      "remote_blob_sha": "865467921ebe9248abe89bab9ea3fe804c6c3289",
+      "pass": true,
+      "kind": "exact_peer_dependency_port"
+    },
+    {
+      "pr": 1296,
+      "commit": "b55604b9812964e39d6291559621818c2f079a07",
+      "path": "00-control/01-governanca/registre-decisions.md",
+      "expected_blob_sha": "bc9b4c0af59a631d7abf74b405c80cdb5453e70b",
+      "remote_blob_sha": "bc9b4c0af59a631d7abf74b405c80cdb5453e70b",
+      "pass": true,
+      "kind": "source_history_additive_note"
+    },
+    {
+      "pr": 1296,
+      "commit": "b55604b9812964e39d6291559621818c2f079a07",
+      "path": "00-control/01-governanca/DEC-UC031-COMPLETAR-DESENVOLUPAMENT-2026-10-28-01.md",
+      "expected_blob_sha": "230062a129ff1c14f7a6216541952bf20b1509d4",
+      "remote_blob_sha": "230062a129ff1c14f7a6216541952bf20b1509d4",
+      "pass": true,
+      "kind": "shared_decision_reference"
+    },
+    {
+      "pr": 1296,
+      "commit": "b55604b9812964e39d6291559621818c2f079a07",
+      "path": "sif/config/pay-domain-deployment.json",
+      "expected_blob_sha": "a4ea7680e9086c25677fbdc39ef139f67e2e2905",
+      "remote_blob_sha": "a4ea7680e9086c25677fbdc39ef139f67e2e2905",
+      "pass": true,
+      "kind": "source_specific_additive_manifest"
+    },
+    {
+      "pr": 1296,
+      "commit": "b55604b9812964e39d6291559621818c2f079a07",
+      "path": "documentacio/04-casos-us/UC-031/2026-10-28-continuacio-front-1296.md",
+      "expected_blob_sha": "24b413e3a4b4245bda77fe77a2b1ad6ef6a94b46",
+      "remote_blob_sha": "24b413e3a4b4245bda77fe77a2b1ad6ef6a94b46",
+      "pass": true,
+      "kind": "source_increment_documentation"
+    },
+    {
+      "pr": 922,
+      "commit": "3c40534ac691b8ae8df6f6f97439bd180529bcb9",
+      "path": "sif/src/Aeat/SerialWorker.php",
+      "expected_blob_sha": "bf05937171ffef1c6ddfd2d13d581972e8e57b50",
+      "remote_blob_sha": "bf05937171ffef1c6ddfd2d13d581972e8e57b50",
+      "pass": true,
+      "kind": "own_delta"
+    },
+    {
+      "pr": 922,
+      "commit": "3c40534ac691b8ae8df6f6f97439bd180529bcb9",
+      "path": "sif/src/Repository/AeatOperationsReadRepository.php",
+      "expected_blob_sha": "48366296e8dd74dc907f7f5e436d7b648654531d",
+      "remote_blob_sha": "48366296e8dd74dc907f7f5e436d7b648654531d",
+      "pass": true,
+      "kind": "own_delta"
+    },
+    {
+      "pr": 922,
+      "commit": "3c40534ac691b8ae8df6f6f97439bd180529bcb9",
+      "path": "sif/src/Repository/FiscalQueueRepository.php",
+      "expected_blob_sha": "c8560dc13a998a6032275018e105a2f0619bdbc0",
+      "remote_blob_sha": "c8560dc13a998a6032275018e105a2f0619bdbc0",
+      "pass": true,
+      "kind": "own_delta"
+    },
+    {
+      "pr": 922,
+      "commit": "3c40534ac691b8ae8df6f6f97439bd180529bcb9",
+      "path": "sif/src/Repository/FiscalQueueSchedulingHead.php",
+      "expected_blob_sha": "2e3b8e96a7505ba914a1cee492996e5fd653c6fd",
+      "remote_blob_sha": "2e3b8e96a7505ba914a1cee492996e5fd653c6fd",
+      "pass": true,
+      "kind": "own_delta"
+    },
+    {
+      "pr": 922,
+      "commit": "3c40534ac691b8ae8df6f6f97439bd180529bcb9",
+      "path": "sif/src/Repository/FiscalQueueTerminalResolutionRepository.php",
+      "expected_blob_sha": "735d1f7d528fdf494da4be6e42156ccf33b8c22c",
+      "remote_blob_sha": "735d1f7d528fdf494da4be6e42156ccf33b8c22c",
+      "pass": true,
+      "kind": "own_delta"
+    },
+    {
+      "pr": 922,
+      "commit": "3c40534ac691b8ae8df6f6f97439bd180529bcb9",
+      "path": "sif/tests/run-uc031-terminal-recovery.php",
+      "expected_blob_sha": "b4df556e635b17e02b006efa909da3661d5bfa8d",
+      "remote_blob_sha": "b4df556e635b17e02b006efa909da3661d5bfa8d",
+      "pass": true,
+      "kind": "own_delta"
+    },
+    {
+      "pr": 922,
+      "commit": "3c40534ac691b8ae8df6f6f97439bd180529bcb9",
+      "path": "sif/tests/run-uc077-queue-sqlite.php",
+      "expected_blob_sha": "e5d389557bd3396765fb46f13c3137d9a7c83807",
+      "remote_blob_sha": "e5d389557bd3396765fb46f13c3137d9a7c83807",
+      "pass": true,
+      "kind": "own_delta"
+    },
+    {
+      "pr": 922,
+      "commit": "3c40534ac691b8ae8df6f6f97439bd180529bcb9",
+      "path": "sif/src/Aeat/FlowControlledTransport.php",
+      "expected_blob_sha": "e4025b7ce32df1a7db88cfb27180886f5578a3bb",
+      "remote_blob_sha": "e4025b7ce32df1a7db88cfb27180886f5578a3bb",
+      "pass": true,
+      "kind": "canonical_dependency_port"
+    },
+    {
+      "pr": 922,
+      "commit": "3c40534ac691b8ae8df6f6f97439bd180529bcb9",
+      "path": "sif/src/Aeat/SoapTransport.php",
+      "expected_blob_sha": "7ce673b34eaad3ccefd35476cb989adf6462e4fe",
+      "remote_blob_sha": "7ce673b34eaad3ccefd35476cb989adf6462e4fe",
+      "pass": true,
+      "kind": "canonical_dependency_port"
+    },
+    {
+      "pr": 922,
+      "commit": "3c40534ac691b8ae8df6f6f97439bd180529bcb9",
+      "path": "sif/src/Contract/AeatTransport.php",
+      "expected_blob_sha": "50e3531de3d32ca0c9828750b6763dc98d56c17e",
+      "remote_blob_sha": "50e3531de3d32ca0c9828750b6763dc98d56c17e",
+      "pass": true,
+      "kind": "canonical_dependency_port"
+    },
+    {
+      "pr": 922,
+      "commit": "3c40534ac691b8ae8df6f6f97439bd180529bcb9",
+      "path": "sif/src/Database/TransactionRunner.php",
+      "expected_blob_sha": "2d34fbabf9b24c6cebcfb1a848f6b05644347da9",
+      "remote_blob_sha": "2d34fbabf9b24c6cebcfb1a848f6b05644347da9",
+      "pass": true,
+      "kind": "canonical_dependency_port"
+    },
+    {
+      "pr": 922,
+      "commit": "3c40534ac691b8ae8df6f6f97439bd180529bcb9",
+      "path": "sif/src/Exception/AeatNotSentException.php",
+      "expected_blob_sha": "f7b464deecfafde02388591f14f043e8f8d2526c",
+      "remote_blob_sha": "f7b464deecfafde02388591f14f043e8f8d2526c",
+      "pass": true,
+      "kind": "canonical_dependency_port"
+    },
+    {
+      "pr": 922,
+      "commit": "3c40534ac691b8ae8df6f6f97439bd180529bcb9",
+      "path": "sif/src/Repository/FiscalQueueIncidentRepository.php",
+      "expected_blob_sha": "232e7a62de7d97fae427e2206286a36c9eaa6440",
+      "remote_blob_sha": "232e7a62de7d97fae427e2206286a36c9eaa6440",
+      "pass": true,
+      "kind": "canonical_dependency_port"
+    },
+    {
+      "pr": 922,
+      "commit": "3c40534ac691b8ae8df6f6f97439bd180529bcb9",
+      "path": "sif/src/Repository/FiscalSubsanationSourceRepository.php",
+      "expected_blob_sha": "cbab313392c06825fc47c07f6592f746ec50c2e6",
+      "remote_blob_sha": "cbab313392c06825fc47c07f6592f746ec50c2e6",
+      "pass": true,
+      "kind": "canonical_dependency_port"
+    },
+    {
+      "pr": 922,
+      "commit": "3c40534ac691b8ae8df6f6f97439bd180529bcb9",
+      "path": "sif/src/Repository/SifAuditEventRepository.php",
+      "expected_blob_sha": "cca82bdd98446bf54a005ee8e1d1217145fab189",
+      "remote_blob_sha": "cca82bdd98446bf54a005ee8e1d1217145fab189",
+      "pass": true,
+      "kind": "canonical_dependency_port"
+    },
+    {
+      "pr": 922,
+      "commit": "3c40534ac691b8ae8df6f6f97439bd180529bcb9",
+      "path": "sif/src/Service/AeatLatestSubmissionAttemptGuard.php",
+      "expected_blob_sha": "50df73477038927355e7367ee51fa92d39b57e55",
+      "remote_blob_sha": "50df73477038927355e7367ee51fa92d39b57e55",
+      "pass": true,
+      "kind": "canonical_dependency_port"
+    },
+    {
+      "pr": 922,
+      "commit": "3c40534ac691b8ae8df6f6f97439bd180529bcb9",
+      "path": "sif/src/Service/AeatQueueHeadJsonProjection.php",
+      "expected_blob_sha": "be66275b3e3300f8036b96596ba2025eef740cbd",
+      "remote_blob_sha": "be66275b3e3300f8036b96596ba2025eef740cbd",
+      "pass": true,
+      "kind": "canonical_dependency_port"
+    },
+    {
+      "pr": 922,
+      "commit": "3c40534ac691b8ae8df6f6f97439bd180529bcb9",
+      "path": "sif/src/Service/AeatReconciliationRecordGuard.php",
+      "expected_blob_sha": "7013a918d3e88a243cc349ab162f8081df12b72f",
+      "remote_blob_sha": "7013a918d3e88a243cc349ab162f8081df12b72f",
+      "pass": true,
+      "kind": "canonical_dependency_port"
+    },
+    {
+      "pr": 922,
+      "commit": "3c40534ac691b8ae8df6f6f97439bd180529bcb9",
+      "path": "sif/src/Service/AeatTerminalResponseConsistency.php",
+      "expected_blob_sha": "57eee07b46d6d28284f4f154050feba8dbbb1220",
+      "remote_blob_sha": "57eee07b46d6d28284f4f154050feba8dbbb1220",
+      "pass": true,
+      "kind": "canonical_dependency_port"
+    },
+    {
+      "pr": 922,
+      "commit": "3c40534ac691b8ae8df6f6f97439bd180529bcb9",
+      "path": "sif/src/Service/FiscalQueueProcessor.php",
+      "expected_blob_sha": "44927c38c8fb5f6918788a9ca2992b4fb177f454",
+      "remote_blob_sha": "44927c38c8fb5f6918788a9ca2992b4fb177f454",
+      "pass": true,
+      "kind": "canonical_dependency_port"
+    },
+    {
+      "pr": 922,
+      "commit": "3c40534ac691b8ae8df6f6f97439bd180529bcb9",
+      "path": "sif/src/Service/FiscalRecordExecutionObserver.php",
+      "expected_blob_sha": "25f988d42af7d607e37c51276b1a202c068b6b3a",
+      "remote_blob_sha": "25f988d42af7d607e37c51276b1a202c068b6b3a",
+      "pass": true,
+      "kind": "canonical_dependency_port"
+    },
+    {
+      "pr": 922,
+      "commit": "3c40534ac691b8ae8df6f6f97439bd180529bcb9",
+      "path": "sif/src/Service/FiscalRecordLegacyCliWriteGate.php",
+      "expected_blob_sha": "5bb174394d48e646ddf42e5cf4828fbe3d29d385",
+      "remote_blob_sha": "5bb174394d48e646ddf42e5cf4828fbe3d29d385",
+      "pass": true,
+      "kind": "canonical_dependency_port"
+    },
+    {
+      "pr": 922,
+      "commit": "3c40534ac691b8ae8df6f6f97439bd180529bcb9",
+      "path": "sif/src/Service/FiscalRecordLegacyTestAuthorization.php",
+      "expected_blob_sha": "c4f057fc581a1083da45a931ae46d39d442d3e94",
+      "remote_blob_sha": "c4f057fc581a1083da45a931ae46d39d442d3e94",
+      "pass": true,
+      "kind": "canonical_dependency_port"
+    },
+    {
+      "pr": 922,
+      "commit": "3c40534ac691b8ae8df6f6f97439bd180529bcb9",
+      "path": "sif/src/Service/FiscalRecordUc074AeatOriginGuard.php",
+      "expected_blob_sha": "fcd0421f80497dd361fd2a6b1743ff899a7f0ac3",
+      "remote_blob_sha": "fcd0421f80497dd361fd2a6b1743ff899a7f0ac3",
+      "pass": true,
+      "kind": "canonical_dependency_port"
+    },
+    {
+      "pr": 922,
+      "commit": "3c40534ac691b8ae8df6f6f97439bd180529bcb9",
+      "path": "sif/src/Service/FiscalRecordUc074ApiRequest.php",
+      "expected_blob_sha": "4059ff669b9bd7074a1c55fc2cdeaf11a5f60db8",
+      "remote_blob_sha": "4059ff669b9bd7074a1c55fc2cdeaf11a5f60db8",
+      "pass": true,
+      "kind": "canonical_dependency_port"
+    },
+    {
+      "pr": 922,
+      "commit": "3c40534ac691b8ae8df6f6f97439bd180529bcb9",
+      "path": "sif/src/Service/FiscalRecordUc074ApprovalService.php",
+      "expected_blob_sha": "3a50e966a4f75050687bbd391efd59aaf2de2591",
+      "remote_blob_sha": "3a50e966a4f75050687bbd391efd59aaf2de2591",
+      "pass": true,
+      "kind": "canonical_dependency_port"
+    },
+    {
+      "pr": 922,
+      "commit": "3c40534ac691b8ae8df6f6f97439bd180529bcb9",
+      "path": "sif/src/Service/FiscalRecordUc074EvidenceGuard.php",
+      "expected_blob_sha": "fe225766e27d65ca049a0634f3ae0307f65a3d85",
+      "remote_blob_sha": "fe225766e27d65ca049a0634f3ae0307f65a3d85",
+      "pass": true,
+      "kind": "canonical_dependency_port"
+    },
+    {
+      "pr": 922,
+      "commit": "3c40534ac691b8ae8df6f6f97439bd180529bcb9",
+      "path": "sif/src/Service/FiscalRecordUc074Fingerprint.php",
+      "expected_blob_sha": "164732ebcbb0b9ecfc8a368dd7f67fed72e10661",
+      "remote_blob_sha": "164732ebcbb0b9ecfc8a368dd7f67fed72e10661",
+      "pass": true,
+      "kind": "canonical_dependency_port"
+    },
+    {
+      "pr": 922,
+      "commit": "3c40534ac691b8ae8df6f6f97439bd180529bcb9",
+      "path": "sif/src/Service/FiscalRecordUc074SubsanationSourceUnavailable.php",
+      "expected_blob_sha": "a5089caa010adc45a1fe752604434e1df0d74df2",
+      "remote_blob_sha": "a5089caa010adc45a1fe752604434e1df0d74df2",
+      "pass": true,
+      "kind": "canonical_dependency_port"
+    },
+    {
+      "pr": 922,
+      "commit": "3c40534ac691b8ae8df6f6f97439bd180529bcb9",
+      "path": "sif/src/Service/FiscalRecordUc074SubsanationSourceVerifier.php",
+      "expected_blob_sha": "0b3ab4823fa8f7011f6d0145c1e5837cf01b9285",
+      "remote_blob_sha": "0b3ab4823fa8f7011f6d0145c1e5837cf01b9285",
+      "pass": true,
+      "kind": "canonical_dependency_port"
+    },
+    {
+      "pr": 922,
+      "commit": "3c40534ac691b8ae8df6f6f97439bd180529bcb9",
+      "path": "sif/src/Service/FiscalRecordUc075CancellationOrigin.php",
+      "expected_blob_sha": "93fcdf8cc315edfa7e421b9be1bb4c30f7da4054",
+      "remote_blob_sha": "93fcdf8cc315edfa7e421b9be1bb4c30f7da4054",
+      "pass": true,
+      "kind": "canonical_dependency_port"
+    },
+    {
+      "pr": 922,
+      "commit": "3c40534ac691b8ae8df6f6f97439bd180529bcb9",
+      "path": "sif/src/Service/FiscalRecordUc075ExecutionContext.php",
+      "expected_blob_sha": "76ff27d7d3025154a6d719ff9c126e92570b89b2",
+      "remote_blob_sha": "76ff27d7d3025154a6d719ff9c126e92570b89b2",
+      "pass": true,
+      "kind": "canonical_dependency_port"
+    },
+    {
+      "pr": 922,
+      "commit": "3c40534ac691b8ae8df6f6f97439bd180529bcb9",
+      "path": "sif/src/Service/FiscalSubsanationWorkflow.php",
+      "expected_blob_sha": "e2056fbf6cec4170d238fb9f114a3b182f6ea753",
+      "remote_blob_sha": "e2056fbf6cec4170d238fb9f114a3b182f6ea753",
+      "pass": true,
+      "kind": "canonical_dependency_port"
+    },
+    {
+      "pr": 922,
+      "commit": "3c40534ac691b8ae8df6f6f97439bd180529bcb9",
+      "path": "sif/src/Service/InternalFiscalRecordApprovalScopeResolver.php",
+      "expected_blob_sha": "d8b07e405c2aa0d384e3d0dbf1239b0ca1887dd9",
+      "remote_blob_sha": "d8b07e405c2aa0d384e3d0dbf1239b0ca1887dd9",
+      "pass": true,
+      "kind": "canonical_dependency_port"
+    },
+    {
+      "pr": 922,
+      "commit": "3c40534ac691b8ae8df6f6f97439bd180529bcb9",
+      "path": "sif/src/Service/InternalFiscalRecordExecutionScopeResolver.php",
+      "expected_blob_sha": "d330984ad48e5fad40d000dd09c651160cbbb9fb",
+      "remote_blob_sha": "d330984ad48e5fad40d000dd09c651160cbbb9fb",
+      "pass": true,
+      "kind": "canonical_dependency_port"
+    },
+    {
+      "pr": 922,
+      "commit": "3c40534ac691b8ae8df6f6f97439bd180529bcb9",
+      "path": "sif/src/Repository/FiscalQueueMetricsRepository.php",
+      "expected_blob_sha": "61a3d65915d49592c8d1e9909bf319aea607f9b6",
+      "remote_blob_sha": "61a3d65915d49592c8d1e9909bf319aea607f9b6",
+      "pass": true,
+      "kind": "exact_peer_dependency_port"
+    },
+    {
+      "pr": 922,
+      "commit": "3c40534ac691b8ae8df6f6f97439bd180529bcb9",
+      "path": "sif/src/Repository/FiscalRecordRepository.php",
+      "expected_blob_sha": "5a7722aada58b7c0d4449b9468400328d4c1db6e",
+      "remote_blob_sha": "5a7722aada58b7c0d4449b9468400328d4c1db6e",
+      "pass": true,
+      "kind": "exact_peer_dependency_port"
+    },
+    {
+      "pr": 922,
+      "commit": "3c40534ac691b8ae8df6f6f97439bd180529bcb9",
+      "path": "sif/src/Service/FiscalRecordPayloadBuilder.php",
+      "expected_blob_sha": "07a381ce10607e81fd61475e9362574042b6da48",
+      "remote_blob_sha": "07a381ce10607e81fd61475e9362574042b6da48",
+      "pass": true,
+      "kind": "exact_peer_dependency_port"
+    },
+    {
+      "pr": 922,
+      "commit": "3c40534ac691b8ae8df6f6f97439bd180529bcb9",
+      "path": "sif/src/Service/FiscalRecordService.php",
+      "expected_blob_sha": "0f2c5e2ee0ad0365a3a33f5f96d06cf0b8a4da84",
+      "remote_blob_sha": "0f2c5e2ee0ad0365a3a33f5f96d06cf0b8a4da84",
+      "pass": true,
+      "kind": "exact_peer_dependency_port"
+    },
+    {
+      "pr": 922,
+      "commit": "3c40534ac691b8ae8df6f6f97439bd180529bcb9",
+      "path": "sif/src/Service/FiscalRecordTransitionValidator.php",
+      "expected_blob_sha": "2ff19b7f0e51ac05f57442b37b552e7ab9b941b0",
+      "remote_blob_sha": "2ff19b7f0e51ac05f57442b37b552e7ab9b941b0",
+      "pass": true,
+      "kind": "exact_peer_dependency_port"
+    },
+    {
+      "pr": 922,
+      "commit": "3c40534ac691b8ae8df6f6f97439bd180529bcb9",
+      "path": "sif/src/Service/FiscalSubsanationAeatState.php",
+      "expected_blob_sha": "774d4029c033c613766b6283b00591c3666e3ef6",
+      "remote_blob_sha": "774d4029c033c613766b6283b00591c3666e3ef6",
+      "pass": true,
+      "kind": "exact_peer_dependency_port"
+    },
+    {
+      "pr": 922,
+      "commit": "3c40534ac691b8ae8df6f6f97439bd180529bcb9",
+      "path": "sif/src/Service/FiscalSubsanationExecutionAudit.php",
+      "expected_blob_sha": "a50808665e98ffd490d3ae6bbda6d99c6c4eb5c7",
+      "remote_blob_sha": "a50808665e98ffd490d3ae6bbda6d99c6c4eb5c7",
+      "pass": true,
+      "kind": "exact_peer_dependency_port"
+    },
+    {
+      "pr": 922,
+      "commit": "3c40534ac691b8ae8df6f6f97439bd180529bcb9",
+      "path": "sif/src/Service/FiscalSubsanationFrozenInvoiceSource.php",
+      "expected_blob_sha": "0227c5c0042979c00acd2cd08b653d5f76173d17",
+      "remote_blob_sha": "0227c5c0042979c00acd2cd08b653d5f76173d17",
+      "pass": true,
+      "kind": "exact_peer_dependency_port"
+    },
+    {
+      "pr": 922,
+      "commit": "3c40534ac691b8ae8df6f6f97439bd180529bcb9",
+      "path": "sif/tests/Support/SubsanationDatabase.php",
+      "expected_blob_sha": "865467921ebe9248abe89bab9ea3fe804c6c3289",
+      "remote_blob_sha": "865467921ebe9248abe89bab9ea3fe804c6c3289",
+      "pass": true,
+      "kind": "exact_peer_dependency_port"
+    },
+    {
+      "pr": 922,
+      "commit": "3c40534ac691b8ae8df6f6f97439bd180529bcb9",
+      "path": "00-control/01-governanca/registre-decisions.md",
+      "expected_blob_sha": "68f3427581fb9c0aaebc203211e72af42feab139",
+      "remote_blob_sha": "68f3427581fb9c0aaebc203211e72af42feab139",
+      "pass": true,
+      "kind": "source_history_additive_note"
+    },
+    {
+      "pr": 922,
+      "commit": "3c40534ac691b8ae8df6f6f97439bd180529bcb9",
+      "path": "documentacio/04-casos-us/UC-077/README.md",
+      "expected_blob_sha": "4766cee117c8f0e312bd82129ef4ec5d226f2f29",
+      "remote_blob_sha": "4766cee117c8f0e312bd82129ef4ec5d226f2f29",
+      "pass": true,
+      "kind": "source_history_additive_note"
+    },
+    {
+      "pr": 922,
+      "commit": "3c40534ac691b8ae8df6f6f97439bd180529bcb9",
+      "path": "00-control/01-governanca/DEC-UC031-COMPLETAR-DESENVOLUPAMENT-2026-10-28-01.md",
+      "expected_blob_sha": "230062a129ff1c14f7a6216541952bf20b1509d4",
+      "remote_blob_sha": "230062a129ff1c14f7a6216541952bf20b1509d4",
+      "pass": true,
+      "kind": "shared_decision_reference"
+    },
+    {
+      "pr": 922,
+      "commit": "3c40534ac691b8ae8df6f6f97439bd180529bcb9",
+      "path": "sif/config/pay-domain-deployment.json",
+      "expected_blob_sha": "2f30363de73a890af45bc01c633b5ae4c88b7760",
+      "remote_blob_sha": "2f30363de73a890af45bc01c633b5ae4c88b7760",
+      "pass": true,
+      "kind": "source_specific_additive_manifest"
+    },
+    {
+      "pr": 922,
+      "commit": "3c40534ac691b8ae8df6f6f97439bd180529bcb9",
+      "path": "documentacio/04-casos-us/UC-031/2026-10-28-continuacio-front-922.md",
+      "expected_blob_sha": "ce48cfcf2ce8a16e23f4e6f4bb595a262b6a1523",
+      "remote_blob_sha": "ce48cfcf2ce8a16e23f4e6f4bb595a262b6a1523",
+      "pass": true,
+      "kind": "source_increment_documentation"
+    },
+    {
+      "pr": 924,
+      "commit": "a06978916f28c56adbb6edba018fb6b2276de3cf",
+      "path": "sif/src/Repository/FiscalQueueMetricsRepository.php",
+      "expected_blob_sha": "61a3d65915d49592c8d1e9909bf319aea607f9b6",
+      "remote_blob_sha": "61a3d65915d49592c8d1e9909bf319aea607f9b6",
+      "pass": true,
+      "kind": "own_delta"
+    },
+    {
+      "pr": 924,
+      "commit": "a06978916f28c56adbb6edba018fb6b2276de3cf",
+      "path": "sif/src/Service/AeatQueueOperationalAlerts.php",
+      "expected_blob_sha": "58486c59d981c298db28f33685c8da5d7ee6250f",
+      "remote_blob_sha": "58486c59d981c298db28f33685c8da5d7ee6250f",
+      "pass": true,
+      "kind": "own_delta"
+    },
+    {
+      "pr": 924,
+      "commit": "a06978916f28c56adbb6edba018fb6b2276de3cf",
+      "path": "sif/tests/Integration/AeatOperationsPreflightContractTest.php",
+      "expected_blob_sha": "81a69fd7ddd47b57e75cc822df5765e7b8f9d611",
+      "remote_blob_sha": "81a69fd7ddd47b57e75cc822df5765e7b8f9d611",
+      "pass": true,
+      "kind": "own_delta"
+    },
+    {
+      "pr": 924,
+      "commit": "a06978916f28c56adbb6edba018fb6b2276de3cf",
+      "path": "sif/tests/run-uc031-read-model.php",
+      "expected_blob_sha": "0e88b53eb7fb234744b8c255b620d681f557badd",
+      "remote_blob_sha": "0e88b53eb7fb234744b8c255b620d681f557badd",
+      "pass": true,
+      "kind": "own_delta"
+    },
+    {
+      "pr": 924,
+      "commit": "a06978916f28c56adbb6edba018fb6b2276de3cf",
+      "path": "sif/tests/run-uc054-queue-alerts-pure.php",
+      "expected_blob_sha": "846e9cb298f47622ae157e01449d679951839678",
+      "remote_blob_sha": "846e9cb298f47622ae157e01449d679951839678",
+      "pass": true,
+      "kind": "own_delta"
+    },
+    {
+      "pr": 924,
+      "commit": "a06978916f28c56adbb6edba018fb6b2276de3cf",
+      "path": "sif/tests/run-uc054-queue-head-no-db.php",
+      "expected_blob_sha": "a6c2c2de75f2c3837cb65ebd7a3f1f631d7784fe",
+      "remote_blob_sha": "a6c2c2de75f2c3837cb65ebd7a3f1f631d7784fe",
+      "pass": true,
+      "kind": "own_delta"
+    },
+    {
+      "pr": 924,
+      "commit": "a06978916f28c56adbb6edba018fb6b2276de3cf",
+      "path": "sif/src/Aeat/FlowControlledTransport.php",
+      "expected_blob_sha": "e4025b7ce32df1a7db88cfb27180886f5578a3bb",
+      "remote_blob_sha": "e4025b7ce32df1a7db88cfb27180886f5578a3bb",
+      "pass": true,
+      "kind": "canonical_dependency_port"
+    },
+    {
+      "pr": 924,
+      "commit": "a06978916f28c56adbb6edba018fb6b2276de3cf",
+      "path": "sif/src/Aeat/SoapTransport.php",
+      "expected_blob_sha": "7ce673b34eaad3ccefd35476cb989adf6462e4fe",
+      "remote_blob_sha": "7ce673b34eaad3ccefd35476cb989adf6462e4fe",
+      "pass": true,
+      "kind": "canonical_dependency_port"
+    },
+    {
+      "pr": 924,
+      "commit": "a06978916f28c56adbb6edba018fb6b2276de3cf",
+      "path": "sif/src/Contract/AeatTransport.php",
+      "expected_blob_sha": "50e3531de3d32ca0c9828750b6763dc98d56c17e",
+      "remote_blob_sha": "50e3531de3d32ca0c9828750b6763dc98d56c17e",
+      "pass": true,
+      "kind": "canonical_dependency_port"
+    },
+    {
+      "pr": 924,
+      "commit": "a06978916f28c56adbb6edba018fb6b2276de3cf",
+      "path": "sif/src/Database/TransactionRunner.php",
+      "expected_blob_sha": "2d34fbabf9b24c6cebcfb1a848f6b05644347da9",
+      "remote_blob_sha": "2d34fbabf9b24c6cebcfb1a848f6b05644347da9",
+      "pass": true,
+      "kind": "canonical_dependency_port"
+    },
+    {
+      "pr": 924,
+      "commit": "a06978916f28c56adbb6edba018fb6b2276de3cf",
+      "path": "sif/src/Exception/AeatNotSentException.php",
+      "expected_blob_sha": "f7b464deecfafde02388591f14f043e8f8d2526c",
+      "remote_blob_sha": "f7b464deecfafde02388591f14f043e8f8d2526c",
+      "pass": true,
+      "kind": "canonical_dependency_port"
+    },
+    {
+      "pr": 924,
+      "commit": "a06978916f28c56adbb6edba018fb6b2276de3cf",
+      "path": "sif/src/Repository/FiscalQueueIncidentRepository.php",
+      "expected_blob_sha": "232e7a62de7d97fae427e2206286a36c9eaa6440",
+      "remote_blob_sha": "232e7a62de7d97fae427e2206286a36c9eaa6440",
+      "pass": true,
+      "kind": "canonical_dependency_port"
+    },
+    {
+      "pr": 924,
+      "commit": "a06978916f28c56adbb6edba018fb6b2276de3cf",
+      "path": "sif/src/Repository/FiscalSubsanationSourceRepository.php",
+      "expected_blob_sha": "cbab313392c06825fc47c07f6592f746ec50c2e6",
+      "remote_blob_sha": "cbab313392c06825fc47c07f6592f746ec50c2e6",
+      "pass": true,
+      "kind": "canonical_dependency_port"
+    },
+    {
+      "pr": 924,
+      "commit": "a06978916f28c56adbb6edba018fb6b2276de3cf",
+      "path": "sif/src/Repository/SifAuditEventRepository.php",
+      "expected_blob_sha": "cca82bdd98446bf54a005ee8e1d1217145fab189",
+      "remote_blob_sha": "cca82bdd98446bf54a005ee8e1d1217145fab189",
+      "pass": true,
+      "kind": "canonical_dependency_port"
+    },
+    {
+      "pr": 924,
+      "commit": "a06978916f28c56adbb6edba018fb6b2276de3cf",
+      "path": "sif/src/Service/AeatLatestSubmissionAttemptGuard.php",
+      "expected_blob_sha": "50df73477038927355e7367ee51fa92d39b57e55",
+      "remote_blob_sha": "50df73477038927355e7367ee51fa92d39b57e55",
+      "pass": true,
+      "kind": "canonical_dependency_port"
+    },
+    {
+      "pr": 924,
+      "commit": "a06978916f28c56adbb6edba018fb6b2276de3cf",
+      "path": "sif/src/Service/AeatQueueHeadJsonProjection.php",
+      "expected_blob_sha": "be66275b3e3300f8036b96596ba2025eef740cbd",
+      "remote_blob_sha": "be66275b3e3300f8036b96596ba2025eef740cbd",
+      "pass": true,
+      "kind": "canonical_dependency_port"
+    },
+    {
+      "pr": 924,
+      "commit": "a06978916f28c56adbb6edba018fb6b2276de3cf",
+      "path": "sif/src/Service/AeatReconciliationRecordGuard.php",
+      "expected_blob_sha": "7013a918d3e88a243cc349ab162f8081df12b72f",
+      "remote_blob_sha": "7013a918d3e88a243cc349ab162f8081df12b72f",
+      "pass": true,
+      "kind": "canonical_dependency_port"
+    },
+    {
+      "pr": 924,
+      "commit": "a06978916f28c56adbb6edba018fb6b2276de3cf",
+      "path": "sif/src/Service/AeatTerminalResponseConsistency.php",
+      "expected_blob_sha": "57eee07b46d6d28284f4f154050feba8dbbb1220",
+      "remote_blob_sha": "57eee07b46d6d28284f4f154050feba8dbbb1220",
+      "pass": true,
+      "kind": "canonical_dependency_port"
+    },
+    {
+      "pr": 924,
+      "commit": "a06978916f28c56adbb6edba018fb6b2276de3cf",
+      "path": "sif/src/Service/FiscalQueueProcessor.php",
+      "expected_blob_sha": "44927c38c8fb5f6918788a9ca2992b4fb177f454",
+      "remote_blob_sha": "44927c38c8fb5f6918788a9ca2992b4fb177f454",
+      "pass": true,
+      "kind": "canonical_dependency_port"
+    },
+    {
+      "pr": 924,
+      "commit": "a06978916f28c56adbb6edba018fb6b2276de3cf",
+      "path": "sif/src/Service/FiscalRecordExecutionObserver.php",
+      "expected_blob_sha": "25f988d42af7d607e37c51276b1a202c068b6b3a",
+      "remote_blob_sha": "25f988d42af7d607e37c51276b1a202c068b6b3a",
+      "pass": true,
+      "kind": "canonical_dependency_port"
+    },
+    {
+      "pr": 924,
+      "commit": "a06978916f28c56adbb6edba018fb6b2276de3cf",
+      "path": "sif/src/Service/FiscalRecordLegacyCliWriteGate.php",
+      "expected_blob_sha": "5bb174394d48e646ddf42e5cf4828fbe3d29d385",
+      "remote_blob_sha": "5bb174394d48e646ddf42e5cf4828fbe3d29d385",
+      "pass": true,
+      "kind": "canonical_dependency_port"
+    },
+    {
+      "pr": 924,
+      "commit": "a06978916f28c56adbb6edba018fb6b2276de3cf",
+      "path": "sif/src/Service/FiscalRecordLegacyTestAuthorization.php",
+      "expected_blob_sha": "c4f057fc581a1083da45a931ae46d39d442d3e94",
+      "remote_blob_sha": "c4f057fc581a1083da45a931ae46d39d442d3e94",
+      "pass": true,
+      "kind": "canonical_dependency_port"
+    },
+    {
+      "pr": 924,
+      "commit": "a06978916f28c56adbb6edba018fb6b2276de3cf",
+      "path": "sif/src/Service/FiscalRecordUc074AeatOriginGuard.php",
+      "expected_blob_sha": "fcd0421f80497dd361fd2a6b1743ff899a7f0ac3",
+      "remote_blob_sha": "fcd0421f80497dd361fd2a6b1743ff899a7f0ac3",
+      "pass": true,
+      "kind": "canonical_dependency_port"
+    },
+    {
+      "pr": 924,
+      "commit": "a06978916f28c56adbb6edba018fb6b2276de3cf",
+      "path": "sif/src/Service/FiscalRecordUc074ApiRequest.php",
+      "expected_blob_sha": "4059ff669b9bd7074a1c55fc2cdeaf11a5f60db8",
+      "remote_blob_sha": "4059ff669b9bd7074a1c55fc2cdeaf11a5f60db8",
+      "pass": true,
+      "kind": "canonical_dependency_port"
+    },
+    {
+      "pr": 924,
+      "commit": "a06978916f28c56adbb6edba018fb6b2276de3cf",
+      "path": "sif/src/Service/FiscalRecordUc074ApprovalService.php",
+      "expected_blob_sha": "3a50e966a4f75050687bbd391efd59aaf2de2591",
+      "remote_blob_sha": "3a50e966a4f75050687bbd391efd59aaf2de2591",
+      "pass": true,
+      "kind": "canonical_dependency_port"
+    },
+    {
+      "pr": 924,
+      "commit": "a06978916f28c56adbb6edba018fb6b2276de3cf",
+      "path": "sif/src/Service/FiscalRecordUc074EvidenceGuard.php",
+      "expected_blob_sha": "fe225766e27d65ca049a0634f3ae0307f65a3d85",
+      "remote_blob_sha": "fe225766e27d65ca049a0634f3ae0307f65a3d85",
+      "pass": true,
+      "kind": "canonical_dependency_port"
+    },
+    {
+      "pr": 924,
+      "commit": "a06978916f28c56adbb6edba018fb6b2276de3cf",
+      "path": "sif/src/Service/FiscalRecordUc074Fingerprint.php",
+      "expected_blob_sha": "164732ebcbb0b9ecfc8a368dd7f67fed72e10661",
+      "remote_blob_sha": "164732ebcbb0b9ecfc8a368dd7f67fed72e10661",
+      "pass": true,
+      "kind": "canonical_dependency_port"
+    },
+    {
+      "pr": 924,
+      "commit": "a06978916f28c56adbb6edba018fb6b2276de3cf",
+      "path": "sif/src/Service/FiscalRecordUc074SubsanationSourceUnavailable.php",
+      "expected_blob_sha": "a5089caa010adc45a1fe752604434e1df0d74df2",
+      "remote_blob_sha": "a5089caa010adc45a1fe752604434e1df0d74df2",
+      "pass": true,
+      "kind": "canonical_dependency_port"
+    },
+    {
+      "pr": 924,
+      "commit": "a06978916f28c56adbb6edba018fb6b2276de3cf",
+      "path": "sif/src/Service/FiscalRecordUc074SubsanationSourceVerifier.php",
+      "expected_blob_sha": "0b3ab4823fa8f7011f6d0145c1e5837cf01b9285",
+      "remote_blob_sha": "0b3ab4823fa8f7011f6d0145c1e5837cf01b9285",
+      "pass": true,
+      "kind": "canonical_dependency_port"
+    },
+    {
+      "pr": 924,
+      "commit": "a06978916f28c56adbb6edba018fb6b2276de3cf",
+      "path": "sif/src/Service/FiscalRecordUc075CancellationOrigin.php",
+      "expected_blob_sha": "93fcdf8cc315edfa7e421b9be1bb4c30f7da4054",
+      "remote_blob_sha": "93fcdf8cc315edfa7e421b9be1bb4c30f7da4054",
+      "pass": true,
+      "kind": "canonical_dependency_port"
+    },
+    {
+      "pr": 924,
+      "commit": "a06978916f28c56adbb6edba018fb6b2276de3cf",
+      "path": "sif/src/Service/FiscalRecordUc075ExecutionContext.php",
+      "expected_blob_sha": "76ff27d7d3025154a6d719ff9c126e92570b89b2",
+      "remote_blob_sha": "76ff27d7d3025154a6d719ff9c126e92570b89b2",
+      "pass": true,
+      "kind": "canonical_dependency_port"
+    },
+    {
+      "pr": 924,
+      "commit": "a06978916f28c56adbb6edba018fb6b2276de3cf",
+      "path": "sif/src/Service/FiscalSubsanationWorkflow.php",
+      "expected_blob_sha": "e2056fbf6cec4170d238fb9f114a3b182f6ea753",
+      "remote_blob_sha": "e2056fbf6cec4170d238fb9f114a3b182f6ea753",
+      "pass": true,
+      "kind": "canonical_dependency_port"
+    },
+    {
+      "pr": 924,
+      "commit": "a06978916f28c56adbb6edba018fb6b2276de3cf",
+      "path": "sif/src/Service/InternalFiscalRecordApprovalScopeResolver.php",
+      "expected_blob_sha": "d8b07e405c2aa0d384e3d0dbf1239b0ca1887dd9",
+      "remote_blob_sha": "d8b07e405c2aa0d384e3d0dbf1239b0ca1887dd9",
+      "pass": true,
+      "kind": "canonical_dependency_port"
+    },
+    {
+      "pr": 924,
+      "commit": "a06978916f28c56adbb6edba018fb6b2276de3cf",
+      "path": "sif/src/Service/InternalFiscalRecordExecutionScopeResolver.php",
+      "expected_blob_sha": "d330984ad48e5fad40d000dd09c651160cbbb9fb",
+      "remote_blob_sha": "d330984ad48e5fad40d000dd09c651160cbbb9fb",
+      "pass": true,
+      "kind": "canonical_dependency_port"
+    },
+    {
+      "pr": 924,
+      "commit": "a06978916f28c56adbb6edba018fb6b2276de3cf",
+      "path": "sif/src/Aeat/SerialWorker.php",
+      "expected_blob_sha": "bf05937171ffef1c6ddfd2d13d581972e8e57b50",
+      "remote_blob_sha": "bf05937171ffef1c6ddfd2d13d581972e8e57b50",
+      "pass": true,
+      "kind": "exact_peer_dependency_port"
+    },
+    {
+      "pr": 924,
+      "commit": "a06978916f28c56adbb6edba018fb6b2276de3cf",
+      "path": "sif/src/Repository/AeatOperationsReadRepository.php",
+      "expected_blob_sha": "48366296e8dd74dc907f7f5e436d7b648654531d",
+      "remote_blob_sha": "48366296e8dd74dc907f7f5e436d7b648654531d",
+      "pass": true,
+      "kind": "exact_peer_dependency_port"
+    },
+    {
+      "pr": 924,
+      "commit": "a06978916f28c56adbb6edba018fb6b2276de3cf",
+      "path": "sif/src/Repository/FiscalQueueRepository.php",
+      "expected_blob_sha": "c8560dc13a998a6032275018e105a2f0619bdbc0",
+      "remote_blob_sha": "c8560dc13a998a6032275018e105a2f0619bdbc0",
+      "pass": true,
+      "kind": "exact_peer_dependency_port"
+    },
+    {
+      "pr": 924,
+      "commit": "a06978916f28c56adbb6edba018fb6b2276de3cf",
+      "path": "sif/src/Repository/FiscalQueueSchedulingHead.php",
+      "expected_blob_sha": "2e3b8e96a7505ba914a1cee492996e5fd653c6fd",
+      "remote_blob_sha": "2e3b8e96a7505ba914a1cee492996e5fd653c6fd",
+      "pass": true,
+      "kind": "exact_peer_dependency_port"
+    },
+    {
+      "pr": 924,
+      "commit": "a06978916f28c56adbb6edba018fb6b2276de3cf",
+      "path": "sif/src/Repository/FiscalQueueTerminalResolutionRepository.php",
+      "expected_blob_sha": "735d1f7d528fdf494da4be6e42156ccf33b8c22c",
+      "remote_blob_sha": "735d1f7d528fdf494da4be6e42156ccf33b8c22c",
+      "pass": true,
+      "kind": "exact_peer_dependency_port"
+    },
+    {
+      "pr": 924,
+      "commit": "a06978916f28c56adbb6edba018fb6b2276de3cf",
+      "path": "sif/src/Repository/FiscalRecordRepository.php",
+      "expected_blob_sha": "5a7722aada58b7c0d4449b9468400328d4c1db6e",
+      "remote_blob_sha": "5a7722aada58b7c0d4449b9468400328d4c1db6e",
+      "pass": true,
+      "kind": "exact_peer_dependency_port"
+    },
+    {
+      "pr": 924,
+      "commit": "a06978916f28c56adbb6edba018fb6b2276de3cf",
+      "path": "sif/src/Service/FiscalRecordPayloadBuilder.php",
+      "expected_blob_sha": "07a381ce10607e81fd61475e9362574042b6da48",
+      "remote_blob_sha": "07a381ce10607e81fd61475e9362574042b6da48",
+      "pass": true,
+      "kind": "exact_peer_dependency_port"
+    },
+    {
+      "pr": 924,
+      "commit": "a06978916f28c56adbb6edba018fb6b2276de3cf",
+      "path": "sif/src/Service/FiscalRecordService.php",
+      "expected_blob_sha": "0f2c5e2ee0ad0365a3a33f5f96d06cf0b8a4da84",
+      "remote_blob_sha": "0f2c5e2ee0ad0365a3a33f5f96d06cf0b8a4da84",
+      "pass": true,
+      "kind": "exact_peer_dependency_port"
+    },
+    {
+      "pr": 924,
+      "commit": "a06978916f28c56adbb6edba018fb6b2276de3cf",
+      "path": "sif/src/Service/FiscalRecordTransitionValidator.php",
+      "expected_blob_sha": "2ff19b7f0e51ac05f57442b37b552e7ab9b941b0",
+      "remote_blob_sha": "2ff19b7f0e51ac05f57442b37b552e7ab9b941b0",
+      "pass": true,
+      "kind": "exact_peer_dependency_port"
+    },
+    {
+      "pr": 924,
+      "commit": "a06978916f28c56adbb6edba018fb6b2276de3cf",
+      "path": "sif/src/Service/FiscalSubsanationAeatState.php",
+      "expected_blob_sha": "774d4029c033c613766b6283b00591c3666e3ef6",
+      "remote_blob_sha": "774d4029c033c613766b6283b00591c3666e3ef6",
+      "pass": true,
+      "kind": "exact_peer_dependency_port"
+    },
+    {
+      "pr": 924,
+      "commit": "a06978916f28c56adbb6edba018fb6b2276de3cf",
+      "path": "sif/src/Service/FiscalSubsanationExecutionAudit.php",
+      "expected_blob_sha": "a50808665e98ffd490d3ae6bbda6d99c6c4eb5c7",
+      "remote_blob_sha": "a50808665e98ffd490d3ae6bbda6d99c6c4eb5c7",
+      "pass": true,
+      "kind": "exact_peer_dependency_port"
+    },
+    {
+      "pr": 924,
+      "commit": "a06978916f28c56adbb6edba018fb6b2276de3cf",
+      "path": "sif/src/Service/FiscalSubsanationFrozenInvoiceSource.php",
+      "expected_blob_sha": "0227c5c0042979c00acd2cd08b653d5f76173d17",
+      "remote_blob_sha": "0227c5c0042979c00acd2cd08b653d5f76173d17",
+      "pass": true,
+      "kind": "exact_peer_dependency_port"
+    },
+    {
+      "pr": 924,
+      "commit": "a06978916f28c56adbb6edba018fb6b2276de3cf",
+      "path": "sif/tests/Support/SubsanationDatabase.php",
+      "expected_blob_sha": "865467921ebe9248abe89bab9ea3fe804c6c3289",
+      "remote_blob_sha": "865467921ebe9248abe89bab9ea3fe804c6c3289",
+      "pass": true,
+      "kind": "exact_peer_dependency_port"
+    },
+    {
+      "pr": 924,
+      "commit": "a06978916f28c56adbb6edba018fb6b2276de3cf",
+      "path": "00-control/01-governanca/registre-decisions.md",
+      "expected_blob_sha": "68f3427581fb9c0aaebc203211e72af42feab139",
+      "remote_blob_sha": "68f3427581fb9c0aaebc203211e72af42feab139",
+      "pass": true,
+      "kind": "source_history_additive_note"
+    },
+    {
+      "pr": 924,
+      "commit": "a06978916f28c56adbb6edba018fb6b2276de3cf",
+      "path": "00-control/01-governanca/DEC-UC031-COMPLETAR-DESENVOLUPAMENT-2026-10-28-01.md",
+      "expected_blob_sha": "230062a129ff1c14f7a6216541952bf20b1509d4",
+      "remote_blob_sha": "230062a129ff1c14f7a6216541952bf20b1509d4",
+      "pass": true,
+      "kind": "shared_decision_reference"
+    },
+    {
+      "pr": 924,
+      "commit": "a06978916f28c56adbb6edba018fb6b2276de3cf",
+      "path": "documentacio/04-casos-us/UC-054/2026-10-26-regla-vigent-reintents.md",
+      "expected_blob_sha": "9a9963f45f71fa849558d8263f770413ab70d2b9",
+      "remote_blob_sha": "9a9963f45f71fa849558d8263f770413ab70d2b9",
+      "pass": true,
+      "kind": "canonical_policy_with_additive_note"
+    },
+    {
+      "pr": 924,
+      "commit": "a06978916f28c56adbb6edba018fb6b2276de3cf",
+      "path": "sif/config/pay-domain-deployment.json",
+      "expected_blob_sha": "77cacd6507a56d46c1b6b311440edb66acb8f72a",
+      "remote_blob_sha": "77cacd6507a56d46c1b6b311440edb66acb8f72a",
+      "pass": true,
+      "kind": "source_specific_additive_manifest"
+    },
+    {
+      "pr": 924,
+      "commit": "a06978916f28c56adbb6edba018fb6b2276de3cf",
+      "path": "documentacio/04-casos-us/UC-031/2026-10-28-continuacio-front-924.md",
+      "expected_blob_sha": "f0a4fe5fc945094b4f85da7f1003f6df0303ad7b",
+      "remote_blob_sha": "f0a4fe5fc945094b4f85da7f1003f6df0303ad7b",
+      "pass": true,
+      "kind": "source_increment_documentation"
+    }
+  ]
+}

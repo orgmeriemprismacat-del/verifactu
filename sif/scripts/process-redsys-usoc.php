@@ -54,16 +54,22 @@ try {
         new LegacyUsocSnapshotRepository(),
         new LegacyUsocInvoicePayloadBuilder(),
         new RedsysInvoicePayloadBuilder($notifications),
-        $invoiceService
+        $invoiceService,
+        novicePostcommit: \Prisma\Sif\Service\NovicePromotionUsocPostcommit::fromConfig($config)
     );
 
-    $result = $service->issueStudentFromValidatedNotification($sifDb, $legacyDb, $dsOrder, $usocAmount, $inscriptionId);
-    $result['entity_invoice_pending'] = $result['entity_invoice_pending'] ?? [
-        'source_type' => 'USOC_ENTITAT',
-        'requires_explicit_billing' => true,
-        'entity_amount' => $usocAmount,
-    ];
-    $result['legacy_sync_executed'] = false;
+    $result = (new \Prisma\Sif\Service\PaymentProcessPhaseAudit())->run(
+        $sifDb, $config, $dsOrder, 'redsys-usoc-cli',
+        static function (\PDO $sifDb) use ($service, $legacyDb, $dsOrder, $usocAmount, $inscriptionId): array {
+        $result = $service->issueStudentFromValidatedNotification($sifDb, $legacyDb, $dsOrder, $usocAmount, $inscriptionId);
+        $result['entity_invoice_pending'] = $result['entity_invoice_pending'] ?? [
+            'source_type' => 'USOC_ENTITAT',
+            'requires_explicit_billing' => true,
+            'entity_amount' => $usocAmount,
+        ];
+        $result['legacy_sync_executed'] = false;
+        return $result;
+    });
     unset($result['legacy_sync']);
 
     echo json_encode($result, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES), PHP_EOL;
@@ -114,16 +120,19 @@ function parseRedsysUsocArgs(array $args): array
 
 function amount(mixed $value): string
 {
-    if ($value === null || $value === '' || !is_numeric($value)) {
-        throw SifException::validation('Invalid USOC entity amount');
+    $message = 'Invalid USOC entity amount';
+    if (!is_string($value) && !is_int($value)) {
+        throw SifException::validation($message);
     }
-
-    $amount = (float) $value;
-    if ($amount <= 0.0) {
-        throw SifException::validation('Invalid USOC entity amount');
+    try {
+        $cents = \Prisma\Sif\Domain\DecimalAmount::cents($value);
+    } catch (\InvalidArgumentException) {
+        throw SifException::validation($message);
     }
-
-    return number_format($amount, 2, '.', '');
+    if ($cents <= 0) {
+        throw SifException::validation($message);
+    }
+    return \Prisma\Sif\Domain\DecimalAmount::format($cents);
 }
 
 function usage(string $script): void

@@ -42,6 +42,14 @@ jobs:
       - run: php sif/tests/run-uc023-discount-installments-pure.php
       - run: php sif/tests/run-uc023-discount-usoc-model-pure.php
       - run: php sif/tests/run-uc023-installment-fiscal-contract-pure.php
+      - name: UC023 first MANUAL F1 fiscal date and evidence
+        run: php sif/tests/run-uc023-first-manual-fiscal-payload-no-db.php
+      - name: UC023 operation date persistence and family (no DB)
+        run: php sif/tests/run-uc023-operation-date-and-family-no-db.php
+      - name: UC023 snapshot/AEAT stored-date consistency (no DB)
+        run: php sif/tests/run-uc023-operation-date-readiness-no-db.php
+      - name: UC023 Comvive private runtime bootstrap with fake PDO
+        run: php sif/tests/run-uc023-comvive-config-bootstrap-no-db.php
 
   mysql-receipts:
     runs-on: ubuntu-latest

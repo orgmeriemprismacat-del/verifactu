@@ -1406,8 +1406,8 @@ class IntranetTutor
 		// }
 		else if ( $typeCons == 'dept-fac' ) {
 			$tipusConsulta = "Facturació";
-			$correuTo = "facturacio@formacio.prisma.cat";
-			$correuReplyHeadAl = "facturacio@formacio.prisma.cat";
+			$correuTo = "facturacio@prisma.cat";
+			$correuReplyHeadAl = "facturacio@prisma.cat";
 		}
 
 		$missatgePrisMa = "<p>Hola,</p>

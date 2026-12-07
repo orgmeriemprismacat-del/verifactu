@@ -1,0 +1,20 @@
+{
+  "base_blob": "68d8c775dd6a28e6184f06e8ef1115964e958ecd",
+  "candidate_blob": "aacd7b6adeb0d43f3a8db105da19d78ef399f1a3",
+  "canonical_entries_preserved": 1294,
+  "candidate_entries_unique": 1300,
+  "added": [
+    "public/api/aeat/rejected-head-review.php",
+    "src/Service/AeatEffectiveQueueHead.php",
+    "src/Service/AeatRejectedHeadPolicy.php",
+    "src/Service/AeatRejectedHeadProof.php",
+    "src/Service/AeatRejectedHeadReviewService.php",
+    "src/Service/AeatReviewedHeadReceipt.php"
+  ],
+  "missing_canonical_git_sources": [],
+  "other_manifest_keys_and_order_preserved": true,
+  "release_built": false,
+  "shared_fronts": {
+    "1394": "UC035 adds 12 distinct files on an older manifest; no UC030 overlap. Do not overwrite canonical UC031/UC030 entries with that old variant; no UC035 changes imported."
+  }
+}

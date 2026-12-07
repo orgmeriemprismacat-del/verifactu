@@ -1,0 +1,86 @@
+{
+  "uc": "UC-047",
+  "date": "2026-10-18",
+  "objective": "PROJECTION_KEY provenance between structured WEB state and immutable WEB history",
+  "repository": "orgmeriemprismacat-del/verifactu",
+  "pr_owner": 946,
+  "main_observed": "de7a8ff15cbea7c6d6f43dcd07510baee3ba7f2b",
+  "code_previous": {
+    "path": "sif/src/Repository/VersionedLegacySummaryRepository.php",
+    "blob_sha": "1a4b0b8353eac76585876b01c1b5aaac6f7c7ba1",
+    "test_result": {
+      "pass": 2,
+      "fail": 5,
+      "exit": 1
+    }
+  },
+  "code_fixed": {
+    "path": "sif/src/Repository/VersionedLegacySummaryRepository.php",
+    "blob_sha": "bd890c23baffd27674f68167570d2d2edf26f890",
+    "commit": "78c9668d9f82a40ea570e09d626bcefe9bf097ef",
+    "test_result": {
+      "pass": 7,
+      "fail": 0,
+      "exit": 0
+    }
+  },
+  "test": {
+    "path": "sif/tests/Contract/uc047-projection-key-provenance-no-db.php",
+    "blob_sha": "121a6789106b7254ea0e2d32e609b993d4b5f4a9",
+    "commit": "652b779cf285b710473ca69fc6175360401fc9bb"
+  },
+  "real_dependencies": [
+    {
+      "path": "sif/src/Repository/LegacySummaryRevisionRepository.php",
+      "sha": "f5586836d5d28f53d3e332eb2e2ea056da226d33"
+    },
+    {
+      "path": "sif/src/Exception/SifException.php",
+      "sha": "666b776e462322f5112b52908a178e9a026cc979"
+    }
+  ],
+  "runtime": "PHP 8.4.24 cli local; PDO/PDOStatement fake, no MySQL driver used",
+  "executed": [
+    {
+      "command": "php -l VersionedLegacySummaryRepository.php",
+      "result": "PASS"
+    },
+    {
+      "command": "php -l uc047-projection-key-provenance-no-db.php",
+      "result": "PASS"
+    },
+    {
+      "command": "php uc047-projection-key-provenance-no-db.php",
+      "source": "original blob",
+      "result": "2 PASS / 5 FAIL / exit 1 (expected detection)"
+    },
+    {
+      "command": "php uc047-projection-key-provenance-no-db.php",
+      "source": "corrected blob",
+      "result": "7 PASS / 0 FAIL / exit 0"
+    }
+  ],
+  "scenarios": [
+    "same-key ALREADY_SYNCED",
+    "different-attempt-key same-state ALREADY_SYNCED",
+    "state key differs from history key 409",
+    "history key differs from state key 409",
+    "malformed key 409",
+    "post-update state key unchanged 409",
+    "post-insert history key incorrect 409"
+  ],
+  "static_checks": [
+    "test and code blob SHAs match GitHub and local git hash-object",
+    "offline runner references new contract",
+    "workflow includes new contract in PHP lint"
+  ],
+  "not_executed": [
+    "aggregate UC-047 runners on full repo checkout",
+    "GitHub Actions PHP at final HEAD",
+    "MySQL physical transactions and two sessions",
+    "HTTP REGAL with native mysqli and hosting",
+    "Redsys callbacks, bank, SMTP, AEAT, DEV/PRE/PROD"
+  ],
+  "physical_mutations": "NONE: no DDL, merge, FTP, flags, cron, deploy, production data",
+  "global_status": "PARTIAL / NO-GO"
+}

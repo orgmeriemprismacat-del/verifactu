@@ -1,0 +1,193 @@
+{
+  "date": "2026-10-26",
+  "baseline_sha": "132fefadecbf20a77ed9f2087e1e6f9cce2b7dd8",
+  "main_sha": "c9cea28632b15d041b5e1bd3fd20cf9daa1f6a45",
+  "result": {
+    "checks": 26,
+    "passed": true,
+    "execution": "PHP source contract plus modeled fetch API; no PHP/driver execution",
+    "models": [
+      {
+        "name": "empty clean EOF",
+        "before": {
+          "error": false,
+          "rows": 0
+        },
+        "after": {
+          "error": false,
+          "rows": 0
+        }
+      },
+      {
+        "name": "complete one row",
+        "before": {
+          "error": false,
+          "rows": 1
+        },
+        "after": {
+          "error": false,
+          "rows": 1
+        }
+      },
+      {
+        "name": "complete metadata",
+        "before": {
+          "error": false,
+          "rows": 3
+        },
+        "after": {
+          "error": false,
+          "rows": 3
+        }
+      },
+      {
+        "name": "false before first row",
+        "before": {
+          "error": false,
+          "rows": 0
+        },
+        "after": {
+          "error": true,
+          "rows": 0
+        }
+      },
+      {
+        "name": "false after one row",
+        "before": {
+          "error": false,
+          "rows": 1
+        },
+        "after": {
+          "error": true,
+          "rows": 1
+        }
+      },
+      {
+        "name": "false after all metadata",
+        "before": {
+          "error": false,
+          "rows": 3
+        },
+        "after": {
+          "error": true,
+          "rows": 3
+        }
+      },
+      {
+        "name": "driver error at EOF",
+        "before": {
+          "error": true,
+          "rows": 1
+        },
+        "after": {
+          "error": true,
+          "rows": 1
+        }
+      }
+    ]
+  },
+  "prepared_not_executed": {
+    "file": "web/tests/uc087_fetch_completion_no_db.php",
+    "in_memory_php_checks": 28,
+    "run_after_authorization": "php -n web/tests/uc087_fetch_completion_no_db.php"
+  },
+  "source_snapshot": [
+    {
+      "path": "web/inc/Uc107MysqliEnrollmentMutexStore.php",
+      "sha256": "bd04b969def89d693a2a9f90c35ea5f3fbb144248155aa871879a5d7c514edbc",
+      "counterparts": [
+        {
+          "reference": "132fefadecbf20a77ed9f2087e1e6f9cce2b7dd8:web/inc/Uc107MysqliEnrollmentMutexStore.php",
+          "exists": true,
+          "sha256": "d0f2b813da5c23799c4f922cb1515c15dca7452e7cace226c39ffa038f17835b"
+        },
+        {
+          "reference": "c9cea28632b15d041b5e1bd3fd20cf9daa1f6a45:web/inc/Uc107MysqliEnrollmentMutexStore.php",
+          "exists": true,
+          "sha256": "423dd7566be89864143e3cec7dd95befa2680e966e0aca890fa23fe670b60ea6"
+        },
+        {
+          "reference": "132fefadecbf20a77ed9f2087e1e6f9cce2b7dd8:original/web/inc/Uc107MysqliEnrollmentMutexStore.php",
+          "exists": false
+        },
+        {
+          "reference": "132fefadecbf20a77ed9f2087e1e6f9cce2b7dd8:codi-drive/web-actual/inc/Uc107MysqliEnrollmentMutexStore.php",
+          "exists": false
+        }
+      ]
+    },
+    {
+      "path": "web/inc/Uc087EnrollmentSchemaGuard.php",
+      "sha256": "23ef611fdea2c681286f8bb9521c7ff59124ceb46d47e55e4681241d270d6b15",
+      "counterparts": [
+        {
+          "reference": "132fefadecbf20a77ed9f2087e1e6f9cce2b7dd8:web/inc/Uc087EnrollmentSchemaGuard.php",
+          "exists": true,
+          "sha256": "2024ff8d10817bdae116f521ac0e6d94fc2a0c674e2929f67db7eff10ff65c18"
+        },
+        {
+          "reference": "c9cea28632b15d041b5e1bd3fd20cf9daa1f6a45:web/inc/Uc087EnrollmentSchemaGuard.php",
+          "exists": false
+        },
+        {
+          "reference": "132fefadecbf20a77ed9f2087e1e6f9cce2b7dd8:original/web/inc/Uc087EnrollmentSchemaGuard.php",
+          "exists": false
+        },
+        {
+          "reference": "132fefadecbf20a77ed9f2087e1e6f9cce2b7dd8:codi-drive/web-actual/inc/Uc087EnrollmentSchemaGuard.php",
+          "exists": false
+        }
+      ]
+    },
+    {
+      "path": "web/tests/uc087_fetch_completion_contract.cjs",
+      "sha256": "4a0b1557e834f77363e41d8c5187d8e9a629ea4abd8401162ba9d6c953130801",
+      "counterparts": [
+        {
+          "reference": "132fefadecbf20a77ed9f2087e1e6f9cce2b7dd8:web/tests/uc087_fetch_completion_contract.cjs",
+          "exists": false
+        },
+        {
+          "reference": "c9cea28632b15d041b5e1bd3fd20cf9daa1f6a45:web/tests/uc087_fetch_completion_contract.cjs",
+          "exists": false
+        },
+        {
+          "reference": "132fefadecbf20a77ed9f2087e1e6f9cce2b7dd8:original/web/tests/uc087_fetch_completion_contract.cjs",
+          "exists": false
+        },
+        {
+          "reference": "132fefadecbf20a77ed9f2087e1e6f9cce2b7dd8:codi-drive/web-actual/tests/uc087_fetch_completion_contract.cjs",
+          "exists": false
+        }
+      ]
+    },
+    {
+      "path": "web/tests/uc087_fetch_completion_no_db.php",
+      "sha256": "ebcb48b3683bc009f66b68c06da8a3d689f9480be8c2f22b65b7038dcfe67ddd",
+      "counterparts": [
+        {
+          "reference": "132fefadecbf20a77ed9f2087e1e6f9cce2b7dd8:web/tests/uc087_fetch_completion_no_db.php",
+          "exists": false
+        },
+        {
+          "reference": "c9cea28632b15d041b5e1bd3fd20cf9daa1f6a45:web/tests/uc087_fetch_completion_no_db.php",
+          "exists": false
+        },
+        {
+          "reference": "132fefadecbf20a77ed9f2087e1e6f9cce2b7dd8:original/web/tests/uc087_fetch_completion_no_db.php",
+          "exists": false
+        },
+        {
+          "reference": "132fefadecbf20a77ed9f2087e1e6f9cce2b7dd8:codi-drive/web-actual/tests/uc087_fetch_completion_no_db.php",
+          "exists": false
+        }
+      ]
+    }
+  ],
+  "limitations": [
+    "PHP and Node native runtimes/lints not run.",
+    "The V8 stream examples model the documented tri-state fetch API; they do not execute PHP or mysqli.",
+    "No MySQL, SQL/DDL, HTTP/browser, SMTP, Redsys/AEAT, flags, deployment or main mutation."
+  ],
+  "final_code_head": "70a398cbbade12cc1be94374d6421bb6be5a6e3f"
+}

@@ -1,0 +1,29 @@
+{
+  "uc": "UC-088 / UC-087",
+  "date": "2026-10-21",
+  "base": "main@e97d239b3d015990aad70b7411b7ee55629d55ae",
+  "origin_owner": "#856 DRAFT",
+  "code": {
+    "policy": "sif/src/Service/PackRecipientScopedPaymentConsentPolicy.php@2f3f742fcb7877de9f02594441decadfbb14daaf",
+    "native_runner": "sif/tests/run-uc088-pack-recipient-scoped-consent-no-db.php@fd3b4a43c48288c0933f097d9ef3bddde8b83b1d",
+    "static_runner": "sif/tests/run-uc088-recipient-payment-consent-static.cjs@c4358e3fa10f188a3b2f48ac922adb0ac2ecc078",
+    "main_course_validator": "sif/src/Service/CourseBillingConfirmationPolicy.php@31f6d2ce7978003b9a6e4850e804476eb39d844d"
+  },
+  "static": {
+    "status": "PASS",
+    "checks": 23,
+    "total": 23,
+    "fail": 0,
+    "execution": "Exact JavaScript runner executed under isolated V8 with fs/path/assert shims populated from six exact GitHub integration source blobs; not native Node."
+  },
+  "owner_branch_static": {
+    "status": "FAIL as expected for deprecated validator",
+    "reason": "Original #856 branch uses old CourseBillingConfirmationPolicy 150 limit; this is deliberately NOT promoted."
+  },
+  "php_native": "NOT EXECUTED / DEFERRED",
+  "mysql_redsys_http_aeat": "NOT EXECUTED / DEFERRED",
+  "safety": "One fiscal NIF per selected payment; selected enrollment IDs subset of SIF/PAY signed full PACK scope; payer separately confirmed; no writes, no bank or issuer.",
+  "authorization_limit": "SIF legal rights and actual fiscal eligibility NOT established by this pure technical consent binder; needs trusted writer/locks and human fiscal policy.",
+  "flags_changed": false,
+  "deploy": false
+}

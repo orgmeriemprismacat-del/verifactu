@@ -1,0 +1,93 @@
+{
+  "baseline_main_sha": "ebc252d5fbe687741405b14262c1feddb821b272",
+  "read_only": true,
+  "sources": [
+    {
+      "path": "sif/src/Service/ExternalDocumentGrantPolicy.php",
+      "blob_sha": "21aed0fb786b48cc5bf638043028ee1cb1c4852f",
+      "api": "authorize(array principal,array grant,int documentId,string invoiceUuid,DateTimeImmutable now):array",
+      "scope": "One PDF document and one invoice; current UC102 identity and UC126 representation; returns EXTERNAL_PORTAL actor and per-invoice FULL scope. Not auditor search/chain/export authorization."
+    },
+    {
+      "path": "sif/src/Service/ExternalDocumentPrincipalResolver.php",
+      "blob_sha": "3a44bec808bc626f5431b60bb4517d0bd47fe630",
+      "api": "resolve(PDO db,string provider,string origin,string providerSubjectId,?string identityBindingId=null):array",
+      "scope": "MOODLE only; private fiscal_document_identity_binding current VERIFIED row; strict PDO/autocommit. Never trusts browser identity flags."
+    },
+    {
+      "path": "sif/src/Service/ExternalDocumentGrantAdministrationService.php",
+      "blob_sha": "8f449541dd61e6e23882f32a022990f2592b4f01",
+      "api": "verifyBinding(array operator,array data):string; revokeBinding(array operator,string bindingId):bool; revokeGrant(array operator,string grantUuid):bool",
+      "scope": "Private UC080 administrator; internal authenticated roles; writes identity/document grant records and audit. Not used or invoked by UC035."
+    },
+    {
+      "path": "sif/src/Service/ExternalDocumentGrantIssuer.php",
+      "blob_sha": "684a1a6d9368390e665fb77de40e98c558ea9de5",
+      "api": "issue(array operator,string campusOrigin,string authenticatedMoodleUserId,string identityBindingId,int documentId,int ttlSeconds,string evidenceId):array",
+      "scope": "Default OFF; PDF READY/ARCHIVED and frozen recipient check; 60..86400 second grant; token returned after grant + audit commit. Not general auditor grant."
+    },
+    {
+      "path": "sif/src/Service/ExternalDocumentAccessService.php",
+      "blob_sha": "c461d25af2a1a2d4fb89a87d8e151822d9982c7e",
+      "api": "download(string campusOrigin,string authenticatedMoodleUserId,string token,int documentId):array",
+      "scope": "Re-resolves identity and representation, checks per-document grant, claims durable grant before bytes, invokes sole InvoiceDocumentAccessService custody; roles explicitly empty."
+    },
+    {
+      "path": "sif/src/Repository/ExternalDocumentGrantRepository.php",
+      "blob_sha": "9d95e9f9747335682348fad996e1236167292bac",
+      "api": "findForDocument(PDO,string,int):?array; claimDownload(PDO,array,string,string):void; revoke(PDO,string,string):bool",
+      "scope": "fiscal_document_access_grant + fiscal_document_identity_binding; expiry/revocation enforced by durable conditional claim. Not a UC035 grant resolver."
+    },
+    {
+      "path": "sif/src/Service/InvoiceDocumentAccessService.php",
+      "blob_sha": "0f879760240d764556902ac40f8656c9ce50c415",
+      "api": "download(array actor,int documentId):array",
+      "scope": "PDF-only immutable custody; rechecks invoice document policy and durable document-access journal before returning bytes."
+    },
+    {
+      "path": "sif/src/Repository/FiscalDocumentAccessRepository.php",
+      "blob_sha": "cff17f5b7b12e48ee994543d4d757f0a7ad30856",
+      "api": "append(PDO,array event):string",
+      "scope": "Journal writer only; ACTOR_ROLE does not create or prove authorization."
+    },
+    {
+      "path": "sif/database/migrations/2026_10_27_000080_external_fiscal_document_grants.sql",
+      "blob_sha": "dbc26d33a0e832e55b1bc98bc03784cb233a1e91",
+      "api": null,
+      "scope": "Versioned DDL only; fiscal_document_identity_binding and fiscal_document_access_grant; foreign keys to identity, factura_documents and factura. No environment DDL run."
+    },
+    {
+      "path": "sif/src/Service/InternalInvoiceScopeResolver.php",
+      "blob_sha": "9b684ed9da47c893265ac65fc1ebaf107f480f27",
+      "api": "__construct(array fullReadRoles,array minimalReadRoles=[]); resolve(array authenticatedActor):array",
+      "scope": "Internal role resolver; returns invoice_scope all=true/projection FULL|MINIMAL and INTERNAL_ROLE source. No temporary grant, expiry or revocation API."
+    },
+    {
+      "path": "sif/src/Service/ResolvedDocumentAuthorizationPolicy.php",
+      "blob_sha": "4044d82d5f908e7110de404be353c1b9c7ea6cdc",
+      "api": "canDownload(array actor,array invoice,array relations,array document):bool",
+      "scope": "PDF-only; UUID matches document; trusted per-invoice FULL or global FULL. Not fiscal record authorization."
+    },
+    {
+      "path": "documentacio-pendent-validacio/06-fitxes-funcionals/uc-059.md",
+      "blob_sha": "a8a6c8318efb15718b2f049d9b3f75259ddecbbb",
+      "api": null,
+      "scope": "NOT_COMPLETE / STRUCTURED_DRAFT_NEEDS_CASE_REVIEW; UC059 is design. Not promoted or interpreted as implemented."
+    },
+    {
+      "path": "documentacio-pendent-validacio/07-uml-integrat/uc-059-concedir-caducar-revocar-acces-auditor.md",
+      "blob_sha": "0e13dab2dc4010c314b4e58f332402d27107d316",
+      "api": null,
+      "scope": "DISSENY; explicit absence of identified temporary auditor-grant schema and AuditorAccessLifecycleService; requires fresh current scope at every request."
+    }
+  ],
+  "finding": "No executable UC059 temporary auditor grant lifecycle or matching canonical table identified in the main SIF/intranet trees, functional schema and the current UC059 dossiers reviewed. Existing UC080 document-specific grants must not be promoted to fiscal audit permissions.",
+  "consumer_constraint": "UC035 may consume separately configured authenticated internal roles. External/temporary auditor access must deny without a live UC059 authority. A cursor is only a bound continuation; never identity, role or grant.",
+  "not_executed": [
+    "No real grants read or created",
+    "No credential or secret files accessed",
+    "No environment DB/DDL",
+    "No UC080 services invoked",
+    "No grants/invoice scope implementations edited"
+  ]
+}

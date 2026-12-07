@@ -6,6 +6,9 @@ use Prisma\Sif\Exception\SifException;
 
 final class StudentEconomicReadRepository
 {
+    private const DOCUMENT_CLASSIFICATION_SELECT = ', TIPUS_DOCUMENT, PAIS_EMISSOR_DOCUMENT';
+    private const DOCUMENT_TYPES = ['DNI', 'NIE', 'PASSAPORT', 'DOC_ID_ESTRANGER', 'ALTRE_ACREDITATIU'];
+
     public function __construct(private int $maxEnrollments = 200)
     {
         $this->maxEnrollments = max(1, min(1000, $this->maxEnrollments));
@@ -28,19 +31,29 @@ final class StudentEconomicReadRepository
         $surname = mb_strtoupper(trim((string) ($anchor['COGNOMS'] ?? '')), 'UTF-8');
 
         if ($document !== '') {
-            $stmt = $legacyDb->prepare(
+            $classified = $this->hasDocumentClassificationColumns($legacyDb);
+            $classificationSelect = $classified ? self::DOCUMENT_CLASSIFICATION_SELECT : '';
+            $classifiedAnchor = null;
+            if ($classified) {
+                $classifiedAnchor = $this->findEnrollment($legacyDb, $anchorEnrollmentId, $classificationSelect);
+                if ($classifiedAnchor === null
+                    || mb_strtoupper(trim((string) ($classifiedAnchor['DNI'] ?? '')), 'UTF-8') !== $document) {
+                    throw SifException::conflict('Student enrollment changed during the identity read');
+                }
+            }
+            $rows = $this->readIdentityRows($legacyDb,
                 'SELECT ID, NOM, COGNOMS, CORREU, DNI, TELEFON, ADRECA,
                         Codi_Postal AS CODI_POSTAL, Poblacio AS POBLACIO,
-                        PERFIL, Titulacio AS TITULACIO
+                        PERFIL, Titulacio AS TITULACIO' . $classificationSelect . '
                  FROM inscripcions
                  WHERE UPPER(TRIM(DNI)) = ?
                  ORDER BY ID ASC
-                 LIMIT ' . ($this->maxEnrollments + 1)
+                 LIMIT ' . ($this->maxEnrollments + 1),
+                [$document]
             );
-            $stmt->execute([$document]);
             $basis = 'DNI';
         } elseif ($email !== '' && $name !== '' && $surname !== '') {
-            $stmt = $legacyDb->prepare(
+            $rows = $this->readIdentityRows($legacyDb,
                 'SELECT ID, NOM, COGNOMS, CORREU, DNI, TELEFON, ADRECA,
                         Codi_Postal AS CODI_POSTAL, Poblacio AS POBLACIO,
                         PERFIL, Titulacio AS TITULACIO
@@ -49,9 +62,9 @@ final class StudentEconomicReadRepository
                    AND UPPER(TRIM(NOM)) = ?
                    AND UPPER(TRIM(COGNOMS)) = ?
                  ORDER BY ID ASC
-                 LIMIT ' . ($this->maxEnrollments + 1)
+                 LIMIT ' . ($this->maxEnrollments + 1),
+                [$email, $name, $surname]
             );
-            $stmt->execute([$email, $name, $surname]);
             $basis = 'EMAIL_NAME';
         } else {
             return [
@@ -60,11 +73,20 @@ final class StudentEconomicReadRepository
             ];
         }
 
-        $rows = $stmt->fetchAll(\PDO::FETCH_ASSOC);
         if (count($rows) > $this->maxEnrollments) {
             throw SifException::validation(
                 'Too many enrollments match the person identity; refine the identity before querying economics'
             );
+        }
+
+        if ($basis === 'DNI' && $classified) {
+            // Unknown legacy rows do not choose a class. Every known pair,
+            // including the anchor, must agree before economics can be read.
+            $this->assertNoDocumentClassificationConflict(array_merge([$classifiedAnchor], $rows));
+            foreach ($rows as &$row) {
+                unset($row['TIPUS_DOCUMENT'], $row['PAIS_EMISSOR_DOCUMENT']);
+            }
+            unset($row);
         }
 
         if ($rows === []) {
@@ -475,18 +497,18 @@ final class StudentEconomicReadRepository
         return $stmt->fetchAll(\PDO::FETCH_ASSOC);
     }
 
-    private function findEnrollment(\PDO $legacyDb, int $id): ?array
+    private function findEnrollment(\PDO $legacyDb, int $id, string $classificationSelect = ''): ?array
     {
-        $stmt = $legacyDb->prepare(
+        $rows = $this->readIdentityRows($legacyDb,
             'SELECT ID, NOM, COGNOMS, CORREU, DNI, TELEFON, ADRECA,
                     Codi_Postal AS CODI_POSTAL, Poblacio AS POBLACIO,
-                    PERFIL, Titulacio AS TITULACIO
+                    PERFIL, Titulacio AS TITULACIO' . $classificationSelect . '
              FROM inscripcions
              WHERE ID = ?
-             LIMIT 1'
+             LIMIT 1',
+            [$id]
         );
-        $stmt->execute([$id]);
-        $row = $stmt->fetch(\PDO::FETCH_ASSOC);
+        $row = $rows[0] ?? null;
 
         if (!is_array($row)) {
             return null;
@@ -494,6 +516,101 @@ final class StudentEconomicReadRepository
 
         $row['ID'] = (int) $row['ID'];
         return $row;
+    }
+
+    private function hasDocumentClassificationColumns(\PDO $legacyDb): bool
+    {
+        $rows = $this->readIdentityRows($legacyDb,
+            "SELECT COLUMN_NAME FROM information_schema.COLUMNS
+             WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'inscripcions'
+               AND COLUMN_NAME IN ('TIPUS_DOCUMENT', 'PAIS_EMISSOR_DOCUMENT')",
+            []
+        );
+        if ($rows === []) {
+            return false;
+        }
+        $names = array_column($rows, 'COLUMN_NAME');
+        sort($names);
+        if (count($rows) !== 2 || $names !== ['PAIS_EMISSOR_DOCUMENT', 'TIPUS_DOCUMENT']) {
+            throw SifException::unavailable('Student document classification schema requires review');
+        }
+        return true;
+    }
+
+    private function assertNoDocumentClassificationConflict(array $rows): void
+    {
+        $known = null;
+        foreach ($rows as $row) {
+            if (!is_array($row) || !array_key_exists('TIPUS_DOCUMENT', $row)
+                || !array_key_exists('PAIS_EMISSOR_DOCUMENT', $row)) {
+                throw SifException::unavailable('Student document classification read is incomplete');
+            }
+            $type = $row['TIPUS_DOCUMENT'];
+            $issuer = $row['PAIS_EMISSOR_DOCUMENT'];
+            if ($type === null && $issuer === null) {
+                continue;
+            }
+            // Compare the persisted classification verbatim. This is no
+            // admission/ISO/fiscal eligibility check and creates no identity.
+            if (!is_string($type) || !in_array($type, self::DOCUMENT_TYPES, true)
+                || !is_string($issuer) || preg_match('/^[A-Z]{2}$/D', $issuer) !== 1) {
+                throw SifException::conflict('Student document classification requires review');
+            }
+            $pair = [$type, $issuer];
+            if ($known !== null && $known !== $pair) {
+                throw SifException::conflict('Conflicting student document classifications prevent an economic read');
+            }
+            $known = $pair;
+        }
+    }
+
+    /** Only identity/schema reads use this complete-read boundary. */
+    private function readIdentityRows(\PDO $db, string $sql, array $params): array
+    {
+        try {
+            $stmt = $db->prepare($sql);
+        } catch (\PDOException $exception) {
+            throw SifException::unavailable('Student identity read is unavailable');
+        }
+        if ($stmt === false) {
+            throw SifException::unavailable('Student identity read is unavailable');
+        }
+        try {
+            if ($stmt->execute($params) !== true) {
+                throw SifException::unavailable('Student identity read failed');
+            }
+            $this->assertIdentityReadSucceeded($stmt);
+            $rows = $stmt->fetchAll(\PDO::FETCH_ASSOC);
+            $this->assertIdentityReadSucceeded($stmt);
+        } catch (\PDOException $exception) {
+            throw SifException::unavailable('Student identity read failed');
+        } finally {
+            try {
+                $closed = $stmt->closeCursor();
+            } catch (\PDOException $exception) {
+                throw SifException::unavailable('Student identity read did not close');
+            }
+        }
+        if ($closed !== true) {
+            throw SifException::unavailable('Student identity read did not close');
+        }
+        foreach ($rows as $row) {
+            if (!is_array($row)) {
+                throw SifException::unavailable('Student identity read is incomplete');
+            }
+        }
+        return $rows;
+    }
+
+    private function assertIdentityReadSucceeded(\PDOStatement $stmt): void
+    {
+        $info = $stmt->errorInfo();
+        if ($stmt->errorCode() !== '00000' || !is_array($info)
+            || ($info[0] ?? null) !== '00000'
+            || !in_array($info[1] ?? null, [null, 0, '0'], true)
+            || !in_array($info[2] ?? null, [null, ''], true)) {
+            throw SifException::unavailable('Student identity read is incomplete');
+        }
     }
 
     private function positiveInts(array $values): array

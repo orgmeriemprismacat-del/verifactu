@@ -1,0 +1,75 @@
+{
+  "use_case": "UC-016",
+  "date": "2026-10-26",
+  "branch": "integration/uc016-guards-release-combined-20261026",
+  "pr": 1334,
+  "execution": {
+    "kind": "native_php_cli",
+    "version": "8.4.24",
+    "command": "php -d error_reporting=32767 -d display_errors=1 sif/tests/run-uc016-shared-projection-caller-no-db.php",
+    "working_copy": "Exact UTF-8 GitHub blobs individually verified with git hash-object in isolated local directory; original SIF PSR-4 autoload",
+    "pdo_extension": "loaded",
+    "pdo_backend": "simulated PDO and PDOStatement objects (NO MySQL)",
+    "passed": 18,
+    "failed": 0,
+    "exit_code": 0,
+    "php_lint": "PASS for all 5 source/runner files",
+    "output_summary": "18 PASS / 0 FAIL (real projection service, fake PDO; no DB)"
+  },
+  "git_source_blobs": {
+    "sif/tests/run-uc016-shared-projection-caller-no-db.php": "5ec1a7510c49f74acebc1ad1a0aaf687000a2666",
+    "sif/src/Service/SharedReceiptLegacyProjectionService.php": "3a2277c453895b87bd6732d5da35fde256777aa5",
+    "sif/src/Service/SharedReceiptLegacyLedgerPolicy.php": "b35818c2047d26192b94dc2561cd806deaa5dab9",
+    "sif/src/Exception/SifException.php": "666b776e462322f5112b52908a178e9a026cc979",
+    "sif/src/autoload.php": "90a706911186688d3f4e81cdcd3ef137dddadbd8"
+  },
+  "scope": [
+    "three signed receipt identities with one commercial group IDPAG and 3 enrollments",
+    "idempotent replay against confirmed SIF data",
+    "partial 80 EUR against a 300 EUR group does not mark full payment",
+    "canonical idpag and source_id accepted; malformed numeric aliases rejected",
+    "foreign commercial obligation and wrong enrollment blocked",
+    "fund ledger missing evidence and historical adjustments blocked",
+    "rollback of earlier WEB mock updates on enrollment inconsistency",
+    "exact SQL raw fiscal lot identifiers ID_INSC_DESTI/FISCAL_SOURCE_ID/ID_FACTURA_LINIA rejected when malformed"
+  ],
+  "prior_executed_other_runners": {
+    "status": "HISTORICAL_LOCAL_PASS",
+    "cases": 61,
+    "reference": "documentacio/05-proves-i-evidencies/UC-016/2026-10-26-native-four-runners-php84.json"
+  },
+  "cumulative_native_pure_cases_passed": 79,
+  "limits": {
+    "mysql_real_sql": "NOT_EXECUTED",
+    "database_transactions_locks": "NOT_EXECUTED",
+    "redsys_bank_callback": "NOT_EXECUTED",
+    "worker_smtp": "NOT_EXECUTED",
+    "builder_require_complete": "NOT_EXECUTED",
+    "web_dev_pay_dev_e2e": "NOT_EXECUTED",
+    "github_actions": "NOT_VERIFIED",
+    "aeat": "NOT_EXECUTED",
+    "deployment": "NOT_DEPLOYED",
+    "merge": "NOT_MERGED"
+  },
+  "status": "FIFTH_EXACT_GITHUB_PHP_RUNNER_PASS_NO_DB; UC-016 still needs checkout release and DEV acceptance",
+  "negative_control": {
+    "status": "EXPECTED_FAILURE",
+    "method": "LOCAL_MUTANT_ONLY; copy of the byte-identical production projector with three raw lot identifier mappings intentionally changed back to (int) casts; exact GitHub policy, exception, original test runner otherwise unchanged",
+    "changed_only_in_temporary_copy": [
+      "ID_FACTURA_LINIA -> (int) before ledger validation",
+      "ID_INSC_DESTI -> (int) before ledger validation",
+      "FISCAL_SOURCE_ID -> (int) before ledger validation"
+    ],
+    "php_version": "8.4.24",
+    "passed": 15,
+    "failed": 3,
+    "exit_code": 1,
+    "failed_scenarios": [
+      "malformed fund destination ID cannot alias another enrollment",
+      "malformed immutable fiscal fund SOURCE_ID blocks WEB projection",
+      "malformed invoice line ID blocks the entire fiscal lot"
+    ],
+    "meaning": "New three regression scenarios are mutation-sensitive and detect premature coercion. This is not an exact historical Git blob, and no real DB is used.",
+    "original_repository_files_mutated": false
+  }
+}

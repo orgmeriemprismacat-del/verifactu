@@ -4,6 +4,10 @@ declare(strict_types=1);
 
 namespace Prisma\Sif\Aeat;
 
+use Prisma\Sif\Service\FiscalRecipientIdentificationBoundary;
+use Prisma\Sif\Service\FiscalTextXmlGuard;
+use Prisma\Sif\Service\InvoiceOperationDate;
+use Prisma\Sif\Service\MultiConceptInvoiceDecisionService;
 use Prisma\Sif\Exception\SifException;
 
 /**
@@ -29,7 +33,8 @@ final class FiscalSnapshotFactory
         }
 
         $identity = $this->runtimeIdentity();
-        $this->assertCompleteRecipientBeforeFreezing($payload);
+        self::assertCompleteRecipientBeforeRegistration($payload);
+        MultiConceptInvoiceDecisionService::assertSingleDocument($payload);
         $this->assertPdfTaxHeaderBeforeFreezing($payload);
 
         return [
@@ -38,7 +43,7 @@ final class FiscalSnapshotFactory
                 'number' => $invoiceNumber,
                 'type' => (string) $payload['type'],
                 'issued_at' => $issuedAt->format(\DateTimeInterface::ATOM),
-                'operation_date' => $payload['operation_date'] ?? null,
+                'operation_date' => InvoiceOperationDate::normalize($payload['operation_date'] ?? null, $issuedAt),
                 'description' => $payload['operation_description']
                     ?? $payload['description']
                     ?? null,
@@ -60,12 +65,30 @@ final class FiscalSnapshotFactory
      * This guard is environment-independent: development must not persist
      * immutable invoices that the final fiscal PDF cannot render.
      */
-    private function assertCompleteRecipientBeforeFreezing(array $payload): void
+    public static function assertCompleteRecipientBeforeRegistration(array $payload): void
     {
         $type = strtoupper(trim((string) ($payload['type'] ?? '')));
-        // Same exception as VerifactuFiscalPdfRenderer: simplified invoices
-        // do not require the complete Article 6 recipient postal address.
+        // F2/R5 do not require complete Article 6 recipient postal data.
+        // They DO still go through FiscalMapper::billing(), which rejects
+        // a supplied NombreRazon longer than 120 Unicode characters.
+        // Preserve the historic direct-freeze exception for absent F2
+        // billing without inventing recipient identity or postal fields.
         if (in_array($type, ['F2', 'R5'], true)) {
+            // F2 may omit recipient details; when a name IS supplied, it must
+            // be valid XML 1.0 and have AEAT-compatible length *before*
+            // RegistrationSnapshot reads the preceding fiscal chain via PDO.
+            // A direct/prebuilt snapshot must not bypass InvoicePayloadValidator.
+            if (array_key_exists('billing', $payload)
+                && !is_array($payload['billing'])) {
+                throw SifException::validation('Invalid simplified invoice recipient billing');
+            }
+            $billing = $payload['billing'] ?? [];
+            if (array_key_exists('name', $billing)) {
+                if (!FiscalTextXmlGuard::hasMeaningfulXmlCharacters($billing['name'])) {
+                    throw SifException::validation('Invalid simplified invoice recipient name XML');
+                }
+                self::assertAeatRecipientNameLength($billing['name']);
+            }
             return;
         }
         $billing = $payload['billing'] ?? null;
@@ -73,11 +96,97 @@ final class FiscalSnapshotFactory
             throw SifException::validation('Full fiscal invoice requires frozen recipient billing');
         }
         foreach (['name', 'address', 'cp', 'city', 'country'] as $field) {
-            if (trim((string) ($billing[$field] ?? '')) === '') {
+            $value = $billing[$field] ?? null;
+            // Presence must be meaningful UTF-8, not just nonempty under
+            // ASCII trim (which accepts a field of Unicode whitespace).
+            if (!FiscalTextXmlGuard::hasMeaningfulXmlCharacters($value)) {
                 throw SifException::validation(
                     'Missing mandatory full invoice recipient field: billing.' . $field
                 );
             }
+        }
+        // In both complete and simplified invoices, mirror the immutable
+        // AEAT NombreRazon length limit before issuing fiscal records.
+        self::assertAeatRecipientNameLength($billing['name']);
+
+        // UC-087 / UC-128: the confirmed ES recipient must retain an actual
+        // province at the immutable fiscal boundary, including direct issuers.
+        // Country is checked canonically by the identification guard below.
+        // A non-ES domicile does not acquire a fictitious Spanish province.
+        if (($billing['country'] ?? null) === 'ES'
+            && (!is_string($billing['province'] ?? null)
+                || !FiscalTextXmlGuard::hasMeaningfulXmlCharacters($billing['province']))) {
+            throw SifException::validation('Full ES invoice recipient requires billing.province');
+        }
+
+        // A province outside ES is optional. If one was explicitly
+        // supplied, it must still be a meaningful XML-safe fiscal text;
+        // otherwise malformed bytes could enter an immutable snapshot and
+        // later corrupt the PDF even though the field is not in AEAT XML.
+        if (($billing['country'] ?? null) !== 'ES'
+            && array_key_exists('province', $billing)
+            && !FiscalTextXmlGuard::isAbsentOrMeaningful($billing['province'])) {
+            throw SifException::validation('Invalid optional foreign invoice recipient province');
+        }
+
+        // Apply the same guard at fiscal freeze and at the early invoice
+        // intake validator; it is idempotent and never normalizes frozen data.
+        self::assertCanonicalRecipientForDocument($payload);
+
+        // UC-087: seal only a classified AEAT identifier. IDOtro issuance
+        // remains fail-closed until separately authorized; foreign domicile
+        // with a confirmed Spanish NIF can use the NIF representation.
+        FiscalRecipientIdentificationBoundary::assertReadyToIssue($billing);
+    }
+
+    /**
+     * The canonical AEAT mapper validates billing.name length even for F2.
+     * Count Unicode code points just as its textLength() does; this does not
+     * authorize a fiscal country/id type or require any F2 postal field.
+     */
+    private static function assertAeatRecipientNameLength(string $name): void
+    {
+        $characters = preg_match_all('/./us', trim($name));
+        if (!is_int($characters) || $characters > 120) {
+            throw SifException::validation('Fiscal recipient name exceeds AEAT 120-character maximum');
+        }
+    }
+
+    /**
+     * UC-087: direct/manual invoice intake and immutable registration must
+     * agree on the exact recipient bytes shown on the fiscal PDF. An AEAT
+     * mapper may uppercase/trim an explicit document type or trim IDOtro's
+     * ASCII edges; silently doing so only at fiscal mapping makes the
+     * later immutable PDF disagree with the record.
+     *
+     * F2/R5 retain their historical recipient exception. Other metadata
+     * are classified separately by FiscalRecipientIdentificationBoundary.
+     */
+    public static function assertCanonicalRecipientForDocument(array $payload): void
+    {
+        $type = strtoupper(trim((string) ($payload['type'] ?? '')));
+        if (in_array($type, ['F2', 'R5'], true)) {
+            return;
+        }
+
+        $billing = $payload['billing'] ?? null;
+        if (!is_array($billing)) {
+            throw SifException::validation('Full fiscal invoice requires frozen recipient billing');
+        }
+
+        if (array_key_exists('id_type', $billing)
+            && (!is_string($billing['id_type'])
+                || trim($billing['id_type']) !== $billing['id_type']
+                || strtoupper($billing['id_type']) !== $billing['id_type'])) {
+            throw SifException::validation('Full invoice recipient requires canonical billing.id_type');
+        }
+
+        // The current IDOtro issuance flag remains OFF. Reject malformed
+        // fiscal documents with 422 before either gate (409) or DB sequence.
+        if (in_array($billing['id_type'] ?? null, ['02', '03', '04', '05', '06'], true)
+            && is_string($billing['nif'] ?? null)
+            && trim($billing['nif']) !== $billing['nif']) {
+            throw SifException::validation('Full foreign invoice recipient requires canonical billing.nif');
         }
     }
 
@@ -101,27 +210,23 @@ final class FiscalSnapshotFactory
 
     private function runtimeIdentity(): array
     {
+        $environment = strtoupper(trim((string) (getenv('SIF_ENV') ?: 'LOCAL')));
         $qualified = in_array(
-            strtoupper(trim((string) (getenv('SIF_ENV') ?: 'DEVELOPMENT'))),
+            $environment,
             ['PROD', 'PRODUCTION', 'PRE', 'PREPROD', 'PREPRODUCTION'],
             true
         );
+        // A fiscal ALTA must NEVER freeze a guessed issuer in DEV, PRE or
+        // PROD. Only explicit LOCAL/TEST fixtures may use the legal-name
+        // fallback; their records are not a deployment configuration.
+        $issuerNameRequired = !in_array($environment, ['LOCAL', 'TEST'], true);
 
-        $issuerNif = $this->runtimeValue(
-            'SIF_ISSUER_NIF',
-            'G00000000',
-            $qualified
-        );
+        $issuerNif = self::runtimeIssuerNif();
         $issuerName = $this->runtimeValue(
             'SIF_ISSUER_NAME',
-            'Associacio PrisMa',
-            $qualified
+            'Associació per al Desenvolupament Infantil i Familiar PrisMa',
+            $issuerNameRequired
         );
-        if ($qualified && strtoupper($issuerNif) === 'G00000000') {
-            throw SifException::validation(
-                'Placeholder issuer NIF is forbidden in qualified AEAT environments'
-            );
-        }
         // Freeze the fiscal postal address at issuance, never at PDF output.
         $issuerPostal = [
             'address' => trim((string) (getenv('SIF_ISSUER_ADDRESS') ?: '')),
@@ -191,6 +296,24 @@ final class FiscalSnapshotFactory
                 'installation_id' => $installationId,
             ],
         ];
+    }
+
+    /** Shared by immutable freeze and UC-088's explicit issuer intake guard. */
+    public static function runtimeIssuerNif(): string
+    {
+        $qualified = in_array(
+            strtoupper(trim((string) (getenv('SIF_ENV') ?: 'DEVELOPMENT'))),
+            ['PROD', 'PRODUCTION', 'PRE', 'PREPROD', 'PREPRODUCTION'], true
+        );
+        $nif = trim((string) (getenv('SIF_ISSUER_NIF') ?: ''));
+        if ($nif === '') {
+            if ($qualified) throw SifException::validation('Missing required AEAT runtime setting SIF_ISSUER_NIF');
+            $nif = 'G00000000';
+        }
+        if ($qualified && strtoupper($nif) === 'G00000000') {
+            throw SifException::validation('Placeholder issuer NIF is forbidden in qualified AEAT environments');
+        }
+        return $nif;
     }
 
     private function runtimeValue(string $name, string $developmentDefault, bool $required): string

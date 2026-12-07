@@ -1,0 +1,600 @@
+{
+  "base_commit": "ebc252d5fbe687741405b14262c1feddb821b272",
+  "review_date": "2026-10-28",
+  "remote_services_called": false,
+  "files": [
+    {
+      "path": "sif/public/api/factures/fiscal-record-correction.php",
+      "github_blob_sha": "10597c9e608a204cfbe5bb629c97eeb8b9b9679f",
+      "local_blob_sha": "10597c9e608a204cfbe5bb629c97eeb8b9b9679f",
+      "sha256": "e206d2cd1c4d0a285615679bafe5210e0a474f02f1cf396a2766530da664f5ff",
+      "bytes": 6627,
+      "exact_match": true
+    },
+    {
+      "path": "sif/resources/aeat/RespuestaSuministro.xsd",
+      "github_blob_sha": "7268573de5ee475e014154a777d28823c018171f",
+      "local_blob_sha": "7268573de5ee475e014154a777d28823c018171f",
+      "sha256": "82acf80f785643caac13087aae66808ed721a13f08ca5218cf8ae81b695549ef",
+      "bytes": 6259,
+      "exact_match": true
+    },
+    {
+      "path": "sif/resources/aeat/SistemaFacturacion.wsdl",
+      "github_blob_sha": "3d40d898b9af1d5a592da25f3d5c7d3d1669d3e1",
+      "local_blob_sha": "3d40d898b9af1d5a592da25f3d5c7d3d1669d3e1",
+      "sha256": "69cec5e85f39d1ca9f0a6b85b68419996c2945f9bc8354e42135bd6236e66226",
+      "bytes": 8670,
+      "exact_match": true
+    },
+    {
+      "path": "sif/resources/aeat/SuministroInformacion.xsd",
+      "github_blob_sha": "4f1dff055944561b500db64d4a31921ae15a31d4",
+      "local_blob_sha": "4f1dff055944561b500db64d4a31921ae15a31d4",
+      "sha256": "ee4c1655175644de44c4c25055ffeb8e5f4bb4bc3834ce8254d4222ef18c8aa1",
+      "bytes": 49540,
+      "exact_match": true
+    },
+    {
+      "path": "sif/resources/aeat/SuministroLR.xsd",
+      "github_blob_sha": "0800e246cd7d6533202f15d955255c098b46c30d",
+      "local_blob_sha": "0800e246cd7d6533202f15d955255c098b46c30d",
+      "sha256": "cbdac8d427cc5ab5d77ca48974cab0f35d6bb819c4c66db361681e3710aeba36",
+      "bytes": 1573,
+      "exact_match": true
+    },
+    {
+      "path": "sif/resources/aeat/manifest.json",
+      "github_blob_sha": "456063c15682c3eecda59ab0b073ad88ab029a24",
+      "local_blob_sha": "456063c15682c3eecda59ab0b073ad88ab029a24",
+      "sha256": "ce595d2d3721aafc55f20b13c1d60963e0aea10745ea0355b9cf63d956f5567e",
+      "bytes": 1462,
+      "exact_match": true
+    },
+    {
+      "path": "sif/resources/aeat/xmldsig-core-schema.xsd",
+      "github_blob_sha": "fde79bfc8077d847ce26cdf04a5e6c646588cb75",
+      "local_blob_sha": "fde79bfc8077d847ce26cdf04a5e6c646588cb75",
+      "sha256": "d102ad3df7664c307e0c2c776ba4a90513b1969974d8a940bae1a77f9f21e15d",
+      "bytes": 10292,
+      "exact_match": true
+    },
+    {
+      "path": "sif/scripts/preview-fiscal-record.php",
+      "github_blob_sha": "93c49f68043ae687448bf71ed4eeff6552033e04",
+      "local_blob_sha": "93c49f68043ae687448bf71ed4eeff6552033e04",
+      "sha256": "a2d3f07582e9ef3c98c07cecc4e84fda899a087e089c6d8629744ab975094e36",
+      "bytes": 3411,
+      "exact_match": true
+    },
+    {
+      "path": "sif/scripts/process-fiscal-record.php",
+      "github_blob_sha": "8cc64aac36374507e55f6cb956d41c7c7632826f",
+      "local_blob_sha": "8cc64aac36374507e55f6cb956d41c7c7632826f",
+      "sha256": "8c291064998e6d2f66d9a2529419491c078c0ea0fd3a4cbff1e7618ea3f1ed3a",
+      "bytes": 2624,
+      "exact_match": true
+    },
+    {
+      "path": "sif/src/Aeat/AeatRecipientCountryCatalog.php",
+      "github_blob_sha": "9a52221e441f0cf5f36d7eec1af5ab4cbb5a2180",
+      "local_blob_sha": "9a52221e441f0cf5f36d7eec1af5ab4cbb5a2180",
+      "sha256": "5fafb57a17ceaa785bf206d4ab46cdb4f761121fe5513fa11d0910ecefb3ad9e",
+      "bytes": 6110,
+      "exact_match": true
+    },
+    {
+      "path": "sif/src/Aeat/FiscalMapper.php",
+      "github_blob_sha": "c86224d9a3f13f154c243da32229d7ac84524350",
+      "local_blob_sha": "c86224d9a3f13f154c243da32229d7ac84524350",
+      "sha256": "d79a7707539af7b2c8314fe0ed6e12b5f9f5cd883fdd1075af86adda62d1b210",
+      "bytes": 21911,
+      "exact_match": true
+    },
+    {
+      "path": "sif/src/Aeat/RecordFactory.php",
+      "github_blob_sha": "117624bf4614d40a2feecc786317d62bff22ffb4",
+      "local_blob_sha": "117624bf4614d40a2feecc786317d62bff22ffb4",
+      "sha256": "5ad9ac224944b3b68c0f35f8a5012f4372075f3626fc9ded3accead7287f576a",
+      "bytes": 8081,
+      "exact_match": true
+    },
+    {
+      "path": "sif/src/Aeat/RecordHash.php",
+      "github_blob_sha": "234a557dbf571bfd2d79287bd3c22bbf78561a18",
+      "local_blob_sha": "234a557dbf571bfd2d79287bd3c22bbf78561a18",
+      "sha256": "e0bbe8468a6004e7cf4cc35da638c0c7e00ad53b2a5e66a84f08909faa77f198",
+      "bytes": 1386,
+      "exact_match": true
+    },
+    {
+      "path": "sif/src/Aeat/RegistrationSnapshot.php",
+      "github_blob_sha": "969c4226eb5257b6ad8cc3e2261ec83fe5961018",
+      "local_blob_sha": "969c4226eb5257b6ad8cc3e2261ec83fe5961018",
+      "sha256": "b037638110b5579a9a672b66c996b59cdd05ea00d0a494677a033db65b0a2f2c",
+      "bytes": 2609,
+      "exact_match": true
+    },
+    {
+      "path": "sif/src/Aeat/ResponseParser.php",
+      "github_blob_sha": "8d2f43ade67d5b94778e089ce733c1789811747d",
+      "local_blob_sha": "8d2f43ade67d5b94778e089ce733c1789811747d",
+      "sha256": "1849ac858b85f2defa74e1629dac612b6dc52491a17ea26f083a3b2ef93fa6d3",
+      "bytes": 3823,
+      "exact_match": true
+    },
+    {
+      "path": "sif/src/Aeat/SchemaManifest.php",
+      "github_blob_sha": "e8a96f465827c5a8ae1cef1ed15a88cb9afde76f",
+      "local_blob_sha": "e8a96f465827c5a8ae1cef1ed15a88cb9afde76f",
+      "sha256": "cb009eb51bb361fead6696533e9298ea806433f7c514f2e11868a369eedf120f",
+      "bytes": 1686,
+      "exact_match": true
+    },
+    {
+      "path": "sif/src/Aeat/SerialWorker.php",
+      "github_blob_sha": "30b2a357f019eef56ca4cc4e6b28af666413df33",
+      "local_blob_sha": "30b2a357f019eef56ca4cc4e6b28af666413df33",
+      "sha256": "b35d740f6af6c2e89c1d8d846850d3fbd67ef7413939beba768d63a91dee89aa",
+      "bytes": 5797,
+      "exact_match": true
+    },
+    {
+      "path": "sif/src/Aeat/XmlCodec.php",
+      "github_blob_sha": "098def05cd90f0b1446a5603b42fba219f82fbbd",
+      "local_blob_sha": "098def05cd90f0b1446a5603b42fba219f82fbbd",
+      "sha256": "c43976b9604ae82ea2bb2081fbd97a6aba4422336ef1352f45a356f53a889b45",
+      "bytes": 6917,
+      "exact_match": true
+    },
+    {
+      "path": "sif/src/Cli/FiscalRecordArguments.php",
+      "github_blob_sha": "385562f9a599715de06393796c35f95b81b02432",
+      "local_blob_sha": "385562f9a599715de06393796c35f95b81b02432",
+      "sha256": "6cf8725ca684d130204b5e88f1a189cff5e0437d5cbeecdb06413b8b7f246e11",
+      "bytes": 4122,
+      "exact_match": true
+    },
+    {
+      "path": "sif/src/Contract/PayloadIdempotencyValidatorInterface.php",
+      "github_blob_sha": "68412d61dc0ca9976fcfd825e4cb4067ccd0bc9a",
+      "local_blob_sha": "68412d61dc0ca9976fcfd825e4cb4067ccd0bc9a",
+      "sha256": "bdc507ed170c8fdcfab56e683276d1b2d2daae76ebd2ed1521831ffddbd0e20b",
+      "bytes": 454,
+      "exact_match": true
+    },
+    {
+      "path": "sif/src/Database/TransactionRunner.php",
+      "github_blob_sha": "2d34fbabf9b24c6cebcfb1a848f6b05644347da9",
+      "local_blob_sha": "2d34fbabf9b24c6cebcfb1a848f6b05644347da9",
+      "sha256": "abb4e67062b9d1d41df6646f820ef78a10ad438f6a138a17470a8b211c113b7f",
+      "bytes": 1158,
+      "exact_match": true
+    },
+    {
+      "path": "sif/src/Domain/HashCalculator.php",
+      "github_blob_sha": "da961c77daca03a625e0cc70aa05241b5685df08",
+      "local_blob_sha": "da961c77daca03a625e0cc70aa05241b5685df08",
+      "sha256": "a36f4df5e2662a11e063c4aed1ac615b2d24af780dded8a1eacb2f956bff4010",
+      "bytes": 1105,
+      "exact_match": true
+    },
+    {
+      "path": "sif/src/Domain/UuidGenerator.php",
+      "github_blob_sha": "7576a02193023ac92b6385964a7a40986fac3d23",
+      "local_blob_sha": "7576a02193023ac92b6385964a7a40986fac3d23",
+      "sha256": "8e797b0a4c0a2be7c7548503533c1c61762c92920c1da52128772afaaaea47d7",
+      "bytes": 342,
+      "exact_match": true
+    },
+    {
+      "path": "sif/src/Exception/SifException.php",
+      "github_blob_sha": "666b776e462322f5112b52908a178e9a026cc979",
+      "local_blob_sha": "666b776e462322f5112b52908a178e9a026cc979",
+      "sha256": "463f4805a48f6540c8311b25f9fff23306a6859b367be4be6c601495863f656d",
+      "bytes": 776,
+      "exact_match": true
+    },
+    {
+      "path": "sif/src/Repository/FiscalQueueRepository.php",
+      "github_blob_sha": "995896ee1227bfbaf0d69a8090b9a2e526809d04",
+      "local_blob_sha": "995896ee1227bfbaf0d69a8090b9a2e526809d04",
+      "sha256": "764a49c602818f59c7cbce6785e5bab03fe0b985e6806ac8ce93a22ff5235bf5",
+      "bytes": 14780,
+      "exact_match": true
+    },
+    {
+      "path": "sif/src/Repository/FiscalRecordRepository.php",
+      "github_blob_sha": "82226be9ad5bda80569b7d5ff87ea62c87b087ba",
+      "local_blob_sha": "82226be9ad5bda80569b7d5ff87ea62c87b087ba",
+      "sha256": "7b0585c235a0bbe6ec6369a26946f9751743d14d145eabefb16bbdd1c220950f",
+      "bytes": 10309,
+      "exact_match": true
+    },
+    {
+      "path": "sif/src/Repository/FiscalSubsanationSourceRepository.php",
+      "github_blob_sha": "cbab313392c06825fc47c07f6592f746ec50c2e6",
+      "local_blob_sha": "cbab313392c06825fc47c07f6592f746ec50c2e6",
+      "sha256": "2df9b96e90da896c84617894f18c6bc5c4355d27c1cc0f3b97b7c33b9ee3929d",
+      "bytes": 921,
+      "exact_match": true
+    },
+    {
+      "path": "sif/src/Repository/ManualPaymentInvoiceRepository.php",
+      "github_blob_sha": "d3a408682a7c84d07ba2f562c77666382f6200c1",
+      "local_blob_sha": "d3a408682a7c84d07ba2f562c77666382f6200c1",
+      "sha256": "ff43870ebbb744020b1af80c021b33f53f2264fa82d30d99133f0e486f119f5d",
+      "bytes": 1370,
+      "exact_match": true
+    },
+    {
+      "path": "sif/src/Repository/SifAuditEventRepository.php",
+      "github_blob_sha": "cca82bdd98446bf54a005ee8e1d1217145fab189",
+      "local_blob_sha": "cca82bdd98446bf54a005ee8e1d1217145fab189",
+      "sha256": "08316e4a3357daa452d87fd4ae2c2f45ad0c3dcffcfead0d8065d14c6731f711",
+      "bytes": 4843,
+      "exact_match": true
+    },
+    {
+      "path": "sif/src/Service/AeatEvidenceReconciliationService.php",
+      "github_blob_sha": "13b0533be11a0f2a6c843a97e3d45584319aaaaa",
+      "local_blob_sha": "13b0533be11a0f2a6c843a97e3d45584319aaaaa",
+      "sha256": "be378b6110e53d56454d93b05b4abf3e54fcf1e17639b14c124ed2edf5f86b45",
+      "bytes": 12766,
+      "exact_match": true
+    },
+    {
+      "path": "sif/src/Service/AeatReviewReconciliationService.php",
+      "github_blob_sha": "ab83e67bcaa6ab16c7b3d204ce66a1424a644a8b",
+      "local_blob_sha": "ab83e67bcaa6ab16c7b3d204ce66a1424a644a8b",
+      "sha256": "4a5ca0c33763e426dae8c42b7d158a994a85692462fbadc79ed1968599bddc21",
+      "bytes": 8100,
+      "exact_match": true
+    },
+    {
+      "path": "sif/src/Service/AeatTerminalResponseConsistency.php",
+      "github_blob_sha": "57eee07b46d6d28284f4f154050feba8dbbb1220",
+      "local_blob_sha": "57eee07b46d6d28284f4f154050feba8dbbb1220",
+      "sha256": "65f13b612451226c743dd05273782185fb6eadaa347c3106060f4538da981576",
+      "bytes": 3445,
+      "exact_match": true
+    },
+    {
+      "path": "sif/src/Service/FiscalCorrectionSourceFingerprint.php",
+      "github_blob_sha": "7abf37ab3b6c38e56efd99a9b579d970388dbd44",
+      "local_blob_sha": "7abf37ab3b6c38e56efd99a9b579d970388dbd44",
+      "sha256": "4698d9d1ed249bb60351e6372d0800e189b727a8af63228b9fd206598a3c11c8",
+      "bytes": 2383,
+      "exact_match": true
+    },
+    {
+      "path": "sif/src/Service/FiscalQueueProcessor.php",
+      "github_blob_sha": "44927c38c8fb5f6918788a9ca2992b4fb177f454",
+      "local_blob_sha": "44927c38c8fb5f6918788a9ca2992b4fb177f454",
+      "sha256": "94c8a93284a09448c47f52166272e8a786e16f6fd814678c0f11e0688e4044ef",
+      "bytes": 25407,
+      "exact_match": true
+    },
+    {
+      "path": "sif/src/Service/FiscalRecipientIdentificationBoundary.php",
+      "github_blob_sha": "18baaabd999c65a31ad5f10d9cb248bd982a3b3b",
+      "local_blob_sha": "18baaabd999c65a31ad5f10d9cb248bd982a3b3b",
+      "sha256": "a283babd6dfc32be130b297d89fe28e35ad998215e0724b748da6bfba810a674",
+      "bytes": 5549,
+      "exact_match": true
+    },
+    {
+      "path": "sif/src/Service/FiscalRecordExecutionObserver.php",
+      "github_blob_sha": "25f988d42af7d607e37c51276b1a202c068b6b3a",
+      "local_blob_sha": "25f988d42af7d607e37c51276b1a202c068b6b3a",
+      "sha256": "994308ee41e928a0bc0b66d455d2b20cdb08f61ad64b61360d7872f74b89ec92",
+      "bytes": 272,
+      "exact_match": true
+    },
+    {
+      "path": "sif/src/Service/FiscalRecordPayloadBuilder.php",
+      "github_blob_sha": "341c9428fdbc64b33f900b5d7729001bd98cc8fd",
+      "local_blob_sha": "341c9428fdbc64b33f900b5d7729001bd98cc8fd",
+      "sha256": "e327cccd7fef1db5532b757c8023cfa156f04ac23c682d8f3e1b48894b89dea1",
+      "bytes": 5855,
+      "exact_match": true
+    },
+    {
+      "path": "sif/src/Service/FiscalRecordService.php",
+      "github_blob_sha": "a65d03c2c370e36878e02fdeb03a25eafdbeda4f",
+      "local_blob_sha": "a65d03c2c370e36878e02fdeb03a25eafdbeda4f",
+      "sha256": "a39311091b20f951e5faf4b9cfeac387f82b53d18e5cad3e5e20037d6f3b2b1e",
+      "bytes": 15003,
+      "exact_match": true
+    },
+    {
+      "path": "sif/src/Service/FiscalRecordTransitionValidator.php",
+      "github_blob_sha": "0bdc8d27b4d26e996cc02ade63bab3dd2d610217",
+      "local_blob_sha": "0bdc8d27b4d26e996cc02ade63bab3dd2d610217",
+      "sha256": "343afa0f8dd4c06b95fc0e493eeb18d4a6aa6d504980b349e9ba13d780d806f7",
+      "bytes": 3755,
+      "exact_match": true
+    },
+    {
+      "path": "sif/src/Service/FiscalRecordUc074AeatOriginGuard.php",
+      "github_blob_sha": "fcd0421f80497dd361fd2a6b1743ff899a7f0ac3",
+      "local_blob_sha": "fcd0421f80497dd361fd2a6b1743ff899a7f0ac3",
+      "sha256": "7d5a5a2c6870288cef4fe66af052a11c097cb3b664ae2245a04bcaa9f2f02709",
+      "bytes": 2501,
+      "exact_match": true
+    },
+    {
+      "path": "sif/src/Service/FiscalRecordUc074ApiRequest.php",
+      "github_blob_sha": "4059ff669b9bd7074a1c55fc2cdeaf11a5f60db8",
+      "local_blob_sha": "4059ff669b9bd7074a1c55fc2cdeaf11a5f60db8",
+      "sha256": "bfc60daf57c603160619d980e3fba1eb3440fb51d73b3e884f67f65e926f1f09",
+      "bytes": 10409,
+      "exact_match": true
+    },
+    {
+      "path": "sif/src/Service/FiscalRecordUc074ApprovalService.php",
+      "github_blob_sha": "3a50e966a4f75050687bbd391efd59aaf2de2591",
+      "local_blob_sha": "3a50e966a4f75050687bbd391efd59aaf2de2591",
+      "sha256": "b1715d4dff6332e530000311b1450953a47d7b6121415333d7184f7923c38503",
+      "bytes": 15927,
+      "exact_match": true
+    },
+    {
+      "path": "sif/src/Service/FiscalRecordUc074EvidenceGuard.php",
+      "github_blob_sha": "fe225766e27d65ca049a0634f3ae0307f65a3d85",
+      "local_blob_sha": "fe225766e27d65ca049a0634f3ae0307f65a3d85",
+      "sha256": "155df2efba3bc4706f28671d795125e2ffacc15ab9fa38e1496d110e68fa7bdf",
+      "bytes": 6174,
+      "exact_match": true
+    },
+    {
+      "path": "sif/src/Service/FiscalRecordUc074Fingerprint.php",
+      "github_blob_sha": "164732ebcbb0b9ecfc8a368dd7f67fed72e10661",
+      "local_blob_sha": "164732ebcbb0b9ecfc8a368dd7f67fed72e10661",
+      "sha256": "7e9735ccdb6025943698c777900bdc9563aea82e9fd84b56e4ee25b1df93b29a",
+      "bytes": 974,
+      "exact_match": true
+    },
+    {
+      "path": "sif/src/Service/FiscalRecordUc074SubsanationSourceVerifier.php",
+      "github_blob_sha": "0b3ab4823fa8f7011f6d0145c1e5837cf01b9285",
+      "local_blob_sha": "0b3ab4823fa8f7011f6d0145c1e5837cf01b9285",
+      "sha256": "cda4d01960cb3df8a572a1ea44b77c347656ca953707f3b997d60cc632b547b5",
+      "bytes": 515,
+      "exact_match": true
+    },
+    {
+      "path": "sif/src/Service/FiscalRecordUc075CancellationOrigin.php",
+      "github_blob_sha": "93fcdf8cc315edfa7e421b9be1bb4c30f7da4054",
+      "local_blob_sha": "93fcdf8cc315edfa7e421b9be1bb4c30f7da4054",
+      "sha256": "c76c6868ecc5a6d2b01fa0dc97b911ce3f856edcafb29e4222ed190ea340624e",
+      "bytes": 6665,
+      "exact_match": true
+    },
+    {
+      "path": "sif/src/Service/FiscalSubsanationExecutionAudit.php",
+      "github_blob_sha": "3ca925fb403916d11fd244d8b0ac811b3e784551",
+      "local_blob_sha": "3ca925fb403916d11fd244d8b0ac811b3e784551",
+      "sha256": "4b986075ba1d7bf35ea88a7d7b1d0e8107f596ac079370708f0193acff9883b4",
+      "bytes": 1387,
+      "exact_match": true
+    },
+    {
+      "path": "sif/src/Service/FiscalSubsanationFrozenInvoiceSource.php",
+      "github_blob_sha": "dcae4ebe2437ad7a493b21abdb4c22ac9d3db6e9",
+      "local_blob_sha": "dcae4ebe2437ad7a493b21abdb4c22ac9d3db6e9",
+      "sha256": "8746b1114ffb1dbd5a1eb1e76f981b10e3e20c55c7df9015931c5c74a655128a",
+      "bytes": 5290,
+      "exact_match": true
+    },
+    {
+      "path": "sif/src/Service/FiscalSubsanationWorkflow.php",
+      "github_blob_sha": "e2056fbf6cec4170d238fb9f114a3b182f6ea753",
+      "local_blob_sha": "e2056fbf6cec4170d238fb9f114a3b182f6ea753",
+      "sha256": "90834d6bc44aaab3d5c584a97002ba3a97f23eec86de1c544bd5cd4d43b02eff",
+      "bytes": 14515,
+      "exact_match": true
+    },
+    {
+      "path": "sif/src/Service/InternalFiscalRecordApprovalScopeResolver.php",
+      "github_blob_sha": "d8b07e405c2aa0d384e3d0dbf1239b0ca1887dd9",
+      "local_blob_sha": "d8b07e405c2aa0d384e3d0dbf1239b0ca1887dd9",
+      "sha256": "7ca54fd8f57d1845508fdf337d7e3f295aafd6ff52f828a7a0164bbe3cd66b51",
+      "bytes": 1907,
+      "exact_match": true
+    },
+    {
+      "path": "sif/src/Service/InternalFiscalRecordExecutionScopeResolver.php",
+      "github_blob_sha": "d330984ad48e5fad40d000dd09c651160cbbb9fb",
+      "local_blob_sha": "d330984ad48e5fad40d000dd09c651160cbbb9fb",
+      "sha256": "b5421d829b6a0ca4092188748a640c0988693ca0740f1d4b3bac7772ca14e16b",
+      "bytes": 2017,
+      "exact_match": true
+    },
+    {
+      "path": "sif/src/Service/InvoicePayloadValidator.php",
+      "github_blob_sha": "073d3c79d031121b50490c90344a7e759033276d",
+      "local_blob_sha": "073d3c79d031121b50490c90344a7e759033276d",
+      "sha256": "309880355bd72280bed9b08372ad9b8105f57dcdb8c246701b8d73484a5c077c",
+      "bytes": 14974,
+      "exact_match": true
+    },
+    {
+      "path": "sif/src/Service/PayloadIdempotencyValidator.php",
+      "github_blob_sha": "6d2403e986e3e9e552bab898b6eaa24a7e13d109",
+      "local_blob_sha": "6d2403e986e3e9e552bab898b6eaa24a7e13d109",
+      "sha256": "7f839638af5f12079d7c16e1c28e0b85a01b9c8d7a3d81eb1fb0f3c17032de0b",
+      "bytes": 2028,
+      "exact_match": true
+    },
+    {
+      "path": "sif/src/autoload.php",
+      "github_blob_sha": "90a706911186688d3f4e81cdcd3ef137dddadbd8",
+      "local_blob_sha": "90a706911186688d3f4e81cdcd3ef137dddadbd8",
+      "sha256": "12d02df5522a96ab19dfb8ac4a0b30aa06e5fc2092a73122c242cd5f950ba110",
+      "bytes": 349,
+      "exact_match": true
+    },
+    {
+      "path": "sif/tests/Integration/FiscalRecordScriptsTest.php",
+      "github_blob_sha": "2b0fe44ef44bf50a2a62e4b2c3f833a461a4c5cf",
+      "local_blob_sha": "2b0fe44ef44bf50a2a62e4b2c3f833a461a4c5cf",
+      "sha256": "bb14b8556ce837d694b10bf1e1e694e9f00cbc80ce97aeb1ad9fb988e2d2977f",
+      "bytes": 2133,
+      "exact_match": true
+    },
+    {
+      "path": "sif/tests/Integration/FiscalRecordServiceTest.php",
+      "github_blob_sha": "cb81a4ef45ee7b78645d5df99ea313fcc462d1a2",
+      "local_blob_sha": "cb81a4ef45ee7b78645d5df99ea313fcc462d1a2",
+      "sha256": "da9405c3b536028e839710fb33f960e751965ded8eb7c7b7f10195545d6d77c3",
+      "bytes": 9610,
+      "exact_match": true
+    },
+    {
+      "path": "sif/tests/Support/AeatFixtures.php",
+      "github_blob_sha": "22fbe0568e881f9e76036fea7f9af1a05b7b277b",
+      "local_blob_sha": "22fbe0568e881f9e76036fea7f9af1a05b7b277b",
+      "sha256": "652e580623eee62ddabd43043c4c0890a2dc04e6d71ee51e837678bb82352706",
+      "bytes": 4098,
+      "exact_match": true
+    },
+    {
+      "path": "sif/tests/Support/Assert.php",
+      "github_blob_sha": "d0d2e652fd7129cc9009d9fd1091e0ef1230721f",
+      "local_blob_sha": "d0d2e652fd7129cc9009d9fd1091e0ef1230721f",
+      "sha256": "3460da2b8c16eee7ff9b98ed7fc449efaaa95d109aeb79e61d4dcaf7fab490c5",
+      "bytes": 2049,
+      "exact_match": true
+    },
+    {
+      "path": "sif/tests/Support/Fixtures.php",
+      "github_blob_sha": "eb2e2fbc4dd7ef711757222c6c3dd9b14efae925",
+      "local_blob_sha": "eb2e2fbc4dd7ef711757222c6c3dd9b14efae925",
+      "sha256": "76e74521fe7695134cf6e0f2d2b301af6544d3abdd0be2537359bab07a025333",
+      "bytes": 2146,
+      "exact_match": true
+    },
+    {
+      "path": "sif/tests/Support/SubsanationDatabase.php",
+      "github_blob_sha": "2360fbbd72567cd154409738a6a282b7e487bfd3",
+      "local_blob_sha": "2360fbbd72567cd154409738a6a282b7e487bfd3",
+      "sha256": "5e5c680fbee587841414d193a0673c230771f5ae40ae745fbd54d7f041a5ff2f",
+      "bytes": 6484,
+      "exact_match": true
+    },
+    {
+      "path": "sif/tests/Unit/AeatCorrectionPolicyTest.php",
+      "github_blob_sha": "191273fdbac5869978b5b9200ed371a845004763",
+      "local_blob_sha": "191273fdbac5869978b5b9200ed371a845004763",
+      "sha256": "c755f76d424bad9ec61d4e728988ab96bbcc31eeae8306014a97654f0cf0ed69",
+      "bytes": 4710,
+      "exact_match": true
+    },
+    {
+      "path": "sif/tests/Unit/AeatProtocolTest.php",
+      "github_blob_sha": "4618c3a92d274aa4a449a82dfcc4b900ac51ad63",
+      "local_blob_sha": "4618c3a92d274aa4a449a82dfcc4b900ac51ad63",
+      "sha256": "c21711ea55dce19e41cece27db19d18360e5a3287785d873749f8ddf94f27679",
+      "bytes": 5281,
+      "exact_match": true
+    },
+    {
+      "path": "sif/tests/Unit/FiscalRecordArgumentsTest.php",
+      "github_blob_sha": "f41ad730dc36b6eb4dc1c30cbf3acde551c54776",
+      "local_blob_sha": "f41ad730dc36b6eb4dc1c30cbf3acde551c54776",
+      "sha256": "14f16b6b5097e3c3ec0cc50b55cafaff384151f43d486ec84d5972d6f4399eb9",
+      "bytes": 2367,
+      "exact_match": true
+    },
+    {
+      "path": "sif/tests/Unit/FiscalRecordPayloadBuilderTest.php",
+      "github_blob_sha": "2d0911fe7baf944dba61e219cbe15c50b1dc9318",
+      "local_blob_sha": "2d0911fe7baf944dba61e219cbe15c50b1dc9318",
+      "sha256": "1b2e231db2a19490ab0e15efd6cd00b5d00f0f32d79c13658ff1a7fe76d6f187",
+      "bytes": 4166,
+      "exact_match": true
+    },
+    {
+      "path": "sif/tests/Unit/FiscalSubsanationWorkflowTest.php",
+      "github_blob_sha": "9768270bb8a8bc234d010045b57915714a7f651e",
+      "local_blob_sha": "9768270bb8a8bc234d010045b57915714a7f651e",
+      "sha256": "1ed9ab873deda8db72a07a51308cbcf0c8ce250845e63ddad9407ce66858afb4",
+      "bytes": 21465,
+      "exact_match": true
+    },
+    {
+      "path": "sif/tests/Unit/SubsanationContractTest.php",
+      "github_blob_sha": "5eaaf50552063e0d9435f578144b0d3c339299da",
+      "local_blob_sha": "5eaaf50552063e0d9435f578144b0d3c339299da",
+      "sha256": "5af2a991188c35d01b4029eba42bf3136f7a133f0146bb1fd99c2d779f528f10",
+      "bytes": 4367,
+      "exact_match": true
+    },
+    {
+      "path": "sif/tests/Unit/TransactionRunnerFailureTest.php",
+      "github_blob_sha": "bf78767bfe7b6b050f7bf694e358bb16a972e0e8",
+      "local_blob_sha": "bf78767bfe7b6b050f7bf694e358bb16a972e0e8",
+      "sha256": "c87170050a5215d63a400d9fe68f5db5e22d907b7ee30f55a7e4a7458ab7895b",
+      "bytes": 4563,
+      "exact_match": true
+    },
+    {
+      "path": "sif/tests/Unit/TransactionRunnerTest.php",
+      "github_blob_sha": "695cb6be558393cbdd466f9c8e8f83cb815e304c",
+      "local_blob_sha": "695cb6be558393cbdd466f9c8e8f83cb815e304c",
+      "sha256": "af6cedc7d21da498b5660c581eaf3bcbb9c3bf9e11bd5c8e7c270aed167977f5",
+      "bytes": 4074,
+      "exact_match": true
+    },
+    {
+      "path": "sif/tests/bootstrap.php",
+      "github_blob_sha": "09006c1a13385290e249d24cc0f7306fc6c3b98f",
+      "local_blob_sha": "09006c1a13385290e249d24cc0f7306fc6c3b98f",
+      "sha256": "22b3f5190751fa1265651af259d6f7371d8b7d6c1fdc1786122b49719938890e",
+      "bytes": 1041,
+      "exact_match": true
+    },
+    {
+      "path": "sif/tests/run-uc076-offline.php",
+      "github_blob_sha": "a4ff6ebe9757584ced91af0f0aa7ee93a7098553",
+      "local_blob_sha": "a4ff6ebe9757584ced91af0f0aa7ee93a7098553",
+      "sha256": "0be67c53dc02020b862193ed0752428cb8a83dd648c677db255b11f156c5e001",
+      "bytes": 1534,
+      "exact_match": true
+    }
+  ],
+  "mismatches": [],
+  "new_diagnostic": {
+    "path": "sif/tests/run-uc031-composition-diagnostic.php",
+    "sha256": "ee56f8652bbfb975931644cf497f8137d695a36dce918a252a7984e2f93d99a1",
+    "bytes": 12122
+  },
+  "test_results": [
+    {
+      "suite": "uc076-workflow",
+      "runner": "README.md (reflection harness of FiscalSubsanationWorkflowTest)",
+      "exit_code": 0,
+      "output_file": "uc076-workflow.log",
+      "output_sha256": "89833ac4d4a2d3e2de993c5d8187ea2c8ae9bca818d696d948256669e5ce26c0",
+      "stderr": ""
+    },
+    {
+      "suite": "uc076-offline",
+      "runner": "sif/tests/run-uc076-offline.php",
+      "exit_code": 0,
+      "output_file": "uc076-offline.log",
+      "output_sha256": "5497698a88e5603fbd33a337f8d25a976ba42ed83fcd92330eb0c8d7003ce487",
+      "stderr": ""
+    },
+    {
+      "suite": "uc031-composition",
+      "runner": "sif/tests/run-uc031-composition-diagnostic.php",
+      "exit_code": 1,
+      "output_file": "uc031-composition.json",
+      "output_sha256": "20010a4668f14f54386dcc546954414db32a80d42139981f70c0ff81e65af26c",
+      "stderr": ""
+    }
+  ],
+  "final_diagnostic_verification": "Rerun after adding an explicit mbstring prerequisite check; results unchanged. Missing mbstring returns NO EXECUTAT / exit 2."
+}

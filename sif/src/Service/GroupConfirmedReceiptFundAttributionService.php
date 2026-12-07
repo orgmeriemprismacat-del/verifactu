@@ -46,16 +46,20 @@ final class GroupConfirmedReceiptFundAttributionService
         $lines = [];
         $lineSum = 0;
         foreach ($lineRows as $row) {
+            $sourceId = $row['SOURCE_ID'] ?? null;
             if (strtoupper((string) ($row['SOURCE_TYPE'] ?? '')) !== 'INSCRIPCIO'
-                || (int) ($row['SOURCE_ID'] ?? 0) <= 0) {
+                || (!is_int($sourceId) && !is_string($sourceId))
+                || preg_match('/^[1-9][0-9]*$/D', (string) $sourceId) !== 1
+                || filter_var($sourceId, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]) === false) {
                 throw SifException::conflict('Group receipt has unmapped or discount-only invoice lines');
             }
+            $idInsc = (int) $sourceId;
             $cents = $this->cents($row['TOTAL']);
             if ($cents <= 0) {
                 throw SifException::conflict('Group participant invoice line must be positive');
             }
             $lineSum += $cents;
-            $lines[] = ['id_insc' => (int) $row['SOURCE_ID'], 'amount' => $this->money($cents)];
+            $lines[] = ['id_insc' => $idInsc, 'amount' => $this->money($cents)];
         }
         if ($lineSum <= 0 || $lineSum !== $this->cents($invoiceAmount)) {
             throw SifException::conflict('Group invoice lines do not match the immutable invoice total');
@@ -111,11 +115,14 @@ final class GroupConfirmedReceiptFundAttributionService
 
     private function cents(mixed $value): int
     {
-        $raw = trim((string) $value);
-        if (preg_match('/^(?:0|[1-9][0-9]{0,9})(?:\.[0-9]{1,2})?$/D', $raw) !== 1) {
+        // MySQL DECIMAL values must cross this fiscal boundary as exact
+        // strings. Casting floats/bools (or trimming values) would silently
+        // normalize evidence before reconciliation with the banked CHARGE.
+        if (!is_string($value)
+            || preg_match('/^(?:0|[1-9][0-9]{0,9})(?:\.[0-9]{1,2})?$/D', $value) !== 1) {
             throw SifException::validation('Invalid exact group receipt amount');
         }
-        [$euros, $fraction] = array_pad(explode('.', $raw, 2), 2, '');
+        [$euros, $fraction] = array_pad(explode('.', $value, 2), 2, '');
         return (int) $euros * 100 + (int) str_pad($fraction, 2, '0', STR_PAD_RIGHT);
     }
 

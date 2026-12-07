@@ -1,0 +1,2014 @@
+{
+  "uc": "UC031",
+  "status": "DESENVOLUPAMENT COMPLET INTEGRAT A MAIN",
+  "pr": 1392,
+  "authorized_decision": "DEC-UC031-INTEGRACIO-2026-10-28-01",
+  "main_before_merge": "673c94ab332e6495ce823fa0c101b76b0896b46b",
+  "reviewed_head": "9820d754085b3ddfdb972fde1d1347d5abcedd18",
+  "implementation_commit": "e968050c02b6359412f54076e95b99b3f57641da",
+  "merge_commit": "ef345ce3bc0a1d329a9bc6b85d808d1dcbf14bcc",
+  "merged": true,
+  "integrated_tree": "780313b27196c2d6fd48e0582e5ef0edc8efff2f",
+  "tree_equals_reviewed_candidate": true,
+  "executed_source_blobs_verified": 123,
+  "necessary_file_blobs_verified": 185,
+  "executed_source_blobs": [
+    {
+      "path": "intranet/ConnexioIntranet.php",
+      "expected_blob_sha": "5ba6f1aab474a669c7531a25529f9bb52370a12f",
+      "remote_blob_sha": "5ba6f1aab474a669c7531a25529f9bb52370a12f",
+      "executed_sha256": "c9a9f3b9b27a4c4d277199bc9e9b71201ca93df874cae71603a5ba954dd96b9e",
+      "pass": true
+    },
+    {
+      "path": "intranet/ConnexioWeb.php",
+      "expected_blob_sha": "20c4b36e4fda1b1de658942d59f37e808f306ade",
+      "remote_blob_sha": "20c4b36e4fda1b1de658942d59f37e808f306ade",
+      "executed_sha256": "6591ab7791c026b57422608e96aa024a78df204477d06a41a7161cf0aaa85273",
+      "pass": true
+    },
+    {
+      "path": "intranet/Intranet.php",
+      "expected_blob_sha": "0d6b91ef0951d6eb0a6877965343b5a526ac960f",
+      "remote_blob_sha": "0d6b91ef0951d6eb0a6877965343b5a526ac960f",
+      "executed_sha256": "d43de5edcf1ed147e699adc249c251a1cff6885bb7bc1c516f32691daf3c9f84",
+      "pass": true
+    },
+    {
+      "path": "intranet/IntranetIdentityEnvironment.php",
+      "expected_blob_sha": "320abc7a7bcab5f7fac28178309f7c574367b4ba",
+      "remote_blob_sha": "320abc7a7bcab5f7fac28178309f7c574367b4ba",
+      "executed_sha256": "a91959c92974ce306386f7393f5d3c76de9659d4e0f3cec8ca09340e2c5a683d",
+      "pass": true
+    },
+    {
+      "path": "intranet/IntranetMutationCsrf.php",
+      "expected_blob_sha": "6eba1e1ae2e6ae0bdea1494b77a8b69b0a7fb76c",
+      "remote_blob_sha": "6eba1e1ae2e6ae0bdea1494b77a8b69b0a7fb76c",
+      "executed_sha256": "76c5e25034600144bc8b443d50b834e17f7d4725afe1541a00e1acf182276d63",
+      "pass": true
+    },
+    {
+      "path": "intranet/IntranetProva.php",
+      "expected_blob_sha": "b4ef5815568c754365ebe2ce5692c61686e15dad",
+      "remote_blob_sha": "b4ef5815568c754365ebe2ce5692c61686e15dad",
+      "executed_sha256": "3b58fdb3e999a58e9d7a199c1613b8bace56de5669a2710beaedf2fa14c3c7ec",
+      "pass": true
+    },
+    {
+      "path": "intranet/InvoiceFiscalCaseAccess.php",
+      "expected_blob_sha": "210b3978748603cff261e05539969f6f006a35e6",
+      "remote_blob_sha": "210b3978748603cff261e05539969f6f006a35e6",
+      "executed_sha256": "fae8a003d289f81a83097747efd89e3c9fb1ef795183e61d5dce5e23359514ff",
+      "pass": true
+    },
+    {
+      "path": "intranet/InvoiceFiscalCaseClient.php",
+      "expected_blob_sha": "0f0e63f33beb8f506629b732b4e190bac2e2449a",
+      "remote_blob_sha": "0f0e63f33beb8f506629b732b4e190bac2e2449a",
+      "executed_sha256": "60381a72655125f0f0a259f4651ddd86d9100495a75dcc56b026db48322a34ff",
+      "pass": true
+    },
+    {
+      "path": "intranet/InvoiceFiscalCaseRequest.php",
+      "expected_blob_sha": "4651c1ecbd0dcc6a6dd96c06d102499dee4ff521",
+      "remote_blob_sha": "4651c1ecbd0dcc6a6dd96c06d102499dee4ff521",
+      "executed_sha256": "98c06658e5cb5fab5806e740ed420edab9d62ce5d622ae692070f78b5f1aa11d",
+      "pass": true
+    },
+    {
+      "path": "intranet/InvoiceReadDatabaseConnection.php",
+      "expected_blob_sha": "df0528930ee7dd9c09037fd652f2acf1e7e5e19d",
+      "remote_blob_sha": "df0528930ee7dd9c09037fd652f2acf1e7e5e19d",
+      "executed_sha256": "c18bb89bab39a6ecf77edbb8350ab4bd054f735b5954e8a5fd002d83b2c944fe",
+      "pass": true
+    },
+    {
+      "path": "intranet/InvoiceTreatmentContextProjection.php",
+      "expected_blob_sha": "caef832b697c5c64d2647249d985f6e4da7593b1",
+      "remote_blob_sha": "caef832b697c5c64d2647249d985f6e4da7593b1",
+      "executed_sha256": "03c353b8d44ef6914c7ed40cb1a67d34d90da775b260893e33c9c6f23ea02332",
+      "pass": true
+    },
+    {
+      "path": "intranet/InvoiceTreatmentReview.php",
+      "expected_blob_sha": "b32f99fdb33e3a0e19572c8d09901b551a8a6c84",
+      "remote_blob_sha": "b32f99fdb33e3a0e19572c8d09901b551a8a6c84",
+      "executed_sha256": "632417c8488929deb027186629427068f90a107c2848cc8a81930c7fce9e9536",
+      "pass": true
+    },
+    {
+      "path": "intranet/InvoiceTreatmentReviewRuntime.php",
+      "expected_blob_sha": "51deae526717fa233265a39c8a3dd305184a0c67",
+      "remote_blob_sha": "51deae526717fa233265a39c8a3dd305184a0c67",
+      "executed_sha256": "958cff04b434daaf5b0d4c72d5a9c35988d6e2db3c1060b1eb7c73bbddbad7d3",
+      "pass": true
+    },
+    {
+      "path": "intranet/InvoiceTreatmentWorkflow.php",
+      "expected_blob_sha": "d0aa1bb4221a54e880712fbdce45ca7ba7dcbed4",
+      "remote_blob_sha": "d0aa1bb4221a54e880712fbdce45ca7ba7dcbed4",
+      "executed_sha256": "9754b414cea5e02e50840fbf7d09aa768a59874373deecb6411ef600151dccfe",
+      "pass": true
+    },
+    {
+      "path": "intranet/InvoiceTreatmentWorkflowRuntime.php",
+      "expected_blob_sha": "c42690d4b0aed16fd0bdd08a4955071d6e8c9ae3",
+      "remote_blob_sha": "c42690d4b0aed16fd0bdd08a4955071d6e8c9ae3",
+      "executed_sha256": "c31b1d5663075d226a9ab8385b07de0918a8c34fa00c59a5c7a3b3a522f80407",
+      "pass": true
+    },
+    {
+      "path": "intranet/LegacyConnexioWeb.php",
+      "expected_blob_sha": "d5a49a608c97309aa89b36c9129a0d2355f90b25",
+      "remote_blob_sha": "d5a49a608c97309aa89b36c9129a0d2355f90b25",
+      "executed_sha256": "31d168a474f71daf121ccaed86e49ab9a19c76d3ad9657615c0d3c46969adb82",
+      "pass": true
+    },
+    {
+      "path": "intranet/LegacyInvoiceMutationAuthorization.php",
+      "expected_blob_sha": "214e56495463059d426261cc20d1877fa2601944",
+      "remote_blob_sha": "214e56495463059d426261cc20d1877fa2601944",
+      "executed_sha256": "4d52c2c44c2463d79ad1514beaf7de2a5a3201c49547348572ae2398eb6d2537",
+      "pass": true
+    },
+    {
+      "path": "intranet/LegacyInvoiceReadAuthorization.php",
+      "expected_blob_sha": "a3b88a836e5799ef581e4667abfab29532283acc",
+      "remote_blob_sha": "a3b88a836e5799ef581e4667abfab29532283acc",
+      "executed_sha256": "450f5fe89e29ad0519b6e8368b76ce78ce8e5d36236ebe9796a98763891dc5c9",
+      "pass": true
+    },
+    {
+      "path": "intranet/LegacyInvoiceReadContext.php",
+      "expected_blob_sha": "d9454dffa94b5344d2380c75c4357a61f579d755",
+      "remote_blob_sha": "d9454dffa94b5344d2380c75c4357a61f579d755",
+      "executed_sha256": "56cc2046404b250f6a159e40220f6aeee605d248afb988fc2150f3d13a8247fd",
+      "pass": true
+    },
+    {
+      "path": "intranet/SifAuthenticatedActor.php",
+      "expected_blob_sha": "74f5970bf8bb12ff68cf00cce93b71d19b10f4b7",
+      "remote_blob_sha": "74f5970bf8bb12ff68cf00cce93b71d19b10f4b7",
+      "executed_sha256": "8026603c6480f17221c274d00e1502c39409a49e0b36d10335de0d7cec4f4ee6",
+      "pass": true
+    },
+    {
+      "path": "intranet/SifInternalApiClient.php",
+      "expected_blob_sha": "c44d612947c1da2a45a62d1dc71bf9495098c352",
+      "remote_blob_sha": "c44d612947c1da2a45a62d1dc71bf9495098c352",
+      "executed_sha256": "97ccec36178a82f0980bde9acac24dbabd7358ca10bc3953cdf819652bbe6f9e",
+      "pass": true
+    },
+    {
+      "path": "intranet/SifInvoiceReadContext.php",
+      "expected_blob_sha": "e4798f7bbcd62ed38c88858dcfbaf7f40babcf6e",
+      "remote_blob_sha": "e4798f7bbcd62ed38c88858dcfbaf7f40babcf6e",
+      "executed_sha256": "cadf585f30b30f461def6efe4a24020e87b95f2c323da1a36c5d3de88647b9c2",
+      "pass": true
+    },
+    {
+      "path": "intranet/Text.php",
+      "expected_blob_sha": "5ce3ca65ed0e33cfecd63e642a27108e4cd86734",
+      "remote_blob_sha": "5ce3ca65ed0e33cfecd63e642a27108e4cd86734",
+      "executed_sha256": "6446bba3a9ffa5b70a48241315bcff71a674268b9e5142f5851c6d9240c04dde",
+      "pass": true
+    },
+    {
+      "path": "intranet/Uc001ReadChannelGate.php",
+      "expected_blob_sha": "d3d083ccd0427516be93c252bde1572021d6eff0",
+      "remote_blob_sha": "d3d083ccd0427516be93c252bde1572021d6eff0",
+      "executed_sha256": "329e44bff0b3087e511de61d54a49c2c5b7b6c22e68b11626e550758a593fa50",
+      "pass": true
+    },
+    {
+      "path": "intranet/Uc076InvoiceSelection.php",
+      "expected_blob_sha": "4e0a3e8d058e85c4928f82803c94bd743aa39c2c",
+      "remote_blob_sha": "4e0a3e8d058e85c4928f82803c94bd743aa39c2c",
+      "executed_sha256": "d5cbc61882034cc34b67055c63051c8de78643f14a73391eb97f2a2f6bfe09fd",
+      "pass": true
+    },
+    {
+      "path": "intranet/Uc076SubsanationAccess.php",
+      "expected_blob_sha": "fbc0da9c756dedec9e83fe3dd4175fca9c6f9187",
+      "remote_blob_sha": "fbc0da9c756dedec9e83fe3dd4175fca9c6f9187",
+      "executed_sha256": "dcb924d1299b91828fe0b7ed701b17e35b7764432dfe86771c7208da2e8b7e0e",
+      "pass": true
+    },
+    {
+      "path": "intranet/Uc076SubsanationConfig.php",
+      "expected_blob_sha": "e449f852e457e01392f621c8f37a2dcdc5b43f0d",
+      "remote_blob_sha": "e449f852e457e01392f621c8f37a2dcdc5b43f0d",
+      "executed_sha256": "54f9f79a2ce2c560e7f4441a55019114104f22bd84e4fd8d10aebe58afecde2d",
+      "pass": true
+    },
+    {
+      "path": "intranet/Uc076SubsanationSessionTransport.php",
+      "expected_blob_sha": "20ecd76386b12a0270c303201ea2fadebd453718",
+      "remote_blob_sha": "20ecd76386b12a0270c303201ea2fadebd453718",
+      "executed_sha256": "c0f53655995ecab8245276325a651e33bb704c024957161d13c42797c1749959",
+      "pass": true
+    },
+    {
+      "path": "intranet/Uc076SubsanationWorkflow.php",
+      "expected_blob_sha": "71aab6a21fae7f3b664504bb38491b3e573620be",
+      "remote_blob_sha": "71aab6a21fae7f3b664504bb38491b3e573620be",
+      "executed_sha256": "753b2123511b4e83c9ef9675db069a976ec0084f05059f1dfafe3b3b831a04e1",
+      "pass": true
+    },
+    {
+      "path": "intranet/Usuari.php",
+      "expected_blob_sha": "1b24e7839b3950be3ec9449f7a32bfa79a143e91",
+      "remote_blob_sha": "1b24e7839b3950be3ec9449f7a32bfa79a143e91",
+      "executed_sha256": "7101ecc3bb11fe815b9f612fcb9725a2e48b66c01eeee4937df4ff9166781b97",
+      "pass": true
+    },
+    {
+      "path": "intranet/factura-tractament.php",
+      "expected_blob_sha": "4da5e76a0cc4ac9a9d3fdeed38099c0b42cb27f3",
+      "remote_blob_sha": "4da5e76a0cc4ac9a9d3fdeed38099c0b42cb27f3",
+      "executed_sha256": "cf882f443af37894ca717b1261720f9723ddf42c34a891e9ded6a89444a2ffd2",
+      "pass": true
+    },
+    {
+      "path": "intranet/tests/test-uc076-invoice-selection.php",
+      "expected_blob_sha": "88fbf873c0b9100259c99130bb48412199ffb577",
+      "remote_blob_sha": "88fbf873c0b9100259c99130bb48412199ffb577",
+      "executed_sha256": "96d281291f7549254c3a005e44ee89069dd55154880c4216888203560d7984ee",
+      "pass": true
+    },
+    {
+      "path": "intranet/tests/test-uc076-subsanation-workflow.php",
+      "expected_blob_sha": "c07d230e0f5b2eef08b1a90bba133c80ba742dff",
+      "remote_blob_sha": "c07d230e0f5b2eef08b1a90bba133c80ba742dff",
+      "executed_sha256": "747639cedbe006ea6807ec2556e3f6880859cdae97bad519a8a729118db3cfd7",
+      "pass": true
+    },
+    {
+      "path": "intranet/uc076-registre-subsanacio.php",
+      "expected_blob_sha": "f40430f6a3e3c28799860096facf15e57c04d3e8",
+      "remote_blob_sha": "f40430f6a3e3c28799860096facf15e57c04d3e8",
+      "executed_sha256": "d9ce380e296cd49ffc1da8163f2830b660413e1e9a85682d86b7a7b99f67a786",
+      "pass": true
+    },
+    {
+      "path": "sif/src/Aeat/AeatRecipientCountryCatalog.php",
+      "expected_blob_sha": "9a52221e441f0cf5f36d7eec1af5ab4cbb5a2180",
+      "remote_blob_sha": "9a52221e441f0cf5f36d7eec1af5ab4cbb5a2180",
+      "executed_sha256": "5fafb57a17ceaa785bf206d4ab46cdb4f761121fe5513fa11d0910ecefb3ad9e",
+      "pass": true
+    },
+    {
+      "path": "sif/src/Aeat/ClientCertificate.php",
+      "expected_blob_sha": "8a92eed3715b1457e5a0ef002a8b55a1cb92f795",
+      "remote_blob_sha": "8a92eed3715b1457e5a0ef002a8b55a1cb92f795",
+      "executed_sha256": "5ecca1e21517f99f982111705ba4ef3696e8f26c227b8d970d57bf6b9fa7c41a",
+      "pass": true
+    },
+    {
+      "path": "sif/src/Aeat/EvidenceStore.php",
+      "expected_blob_sha": "7bf6e3f70a68ffdea92ee4d9e361ffba33047707",
+      "remote_blob_sha": "7bf6e3f70a68ffdea92ee4d9e361ffba33047707",
+      "executed_sha256": "1376e3ee3cb3add435b82154436d8a38c0a755bf7820218cbb0a9e5a21e24ee3",
+      "pass": true
+    },
+    {
+      "path": "sif/src/Aeat/FiscalMapper.php",
+      "expected_blob_sha": "c86224d9a3f13f154c243da32229d7ac84524350",
+      "remote_blob_sha": "c86224d9a3f13f154c243da32229d7ac84524350",
+      "executed_sha256": "d79a7707539af7b2c8314fe0ed6e12b5f9f5cd883fdd1075af86adda62d1b210",
+      "pass": true
+    },
+    {
+      "path": "sif/src/Aeat/FlowControlledTransport.php",
+      "expected_blob_sha": "e4025b7ce32df1a7db88cfb27180886f5578a3bb",
+      "remote_blob_sha": "e4025b7ce32df1a7db88cfb27180886f5578a3bb",
+      "executed_sha256": "3dca07912a37776c457767aeca6b6b04ac0512d4d31577328a71cf8c932d872f",
+      "pass": true
+    },
+    {
+      "path": "sif/src/Aeat/PrivateRuntimePathPolicy.php",
+      "expected_blob_sha": "f93835cd3cb1f410a5ad1197c7c3a0635c367a2f",
+      "remote_blob_sha": "f93835cd3cb1f410a5ad1197c7c3a0635c367a2f",
+      "executed_sha256": "eff24b5a6264794531c01867eb9dd2da955aec613a542cda29867101a4ea5e24",
+      "pass": true
+    },
+    {
+      "path": "sif/src/Aeat/RecordFactory.php",
+      "expected_blob_sha": "117624bf4614d40a2feecc786317d62bff22ffb4",
+      "remote_blob_sha": "117624bf4614d40a2feecc786317d62bff22ffb4",
+      "executed_sha256": "5ad9ac224944b3b68c0f35f8a5012f4372075f3626fc9ded3accead7287f576a",
+      "pass": true
+    },
+    {
+      "path": "sif/src/Aeat/RecordHash.php",
+      "expected_blob_sha": "234a557dbf571bfd2d79287bd3c22bbf78561a18",
+      "remote_blob_sha": "234a557dbf571bfd2d79287bd3c22bbf78561a18",
+      "executed_sha256": "e0bbe8468a6004e7cf4cc35da638c0c7e00ad53b2a5e66a84f08909faa77f198",
+      "pass": true
+    },
+    {
+      "path": "sif/src/Aeat/RegistrationSnapshot.php",
+      "expected_blob_sha": "969c4226eb5257b6ad8cc3e2261ec83fe5961018",
+      "remote_blob_sha": "969c4226eb5257b6ad8cc3e2261ec83fe5961018",
+      "executed_sha256": "b037638110b5579a9a672b66c996b59cdd05ea00d0a494677a033db65b0a2f2c",
+      "pass": true
+    },
+    {
+      "path": "sif/src/Aeat/ResponseParser.php",
+      "expected_blob_sha": "8d2f43ade67d5b94778e089ce733c1789811747d",
+      "remote_blob_sha": "8d2f43ade67d5b94778e089ce733c1789811747d",
+      "executed_sha256": "1849ac858b85f2defa74e1629dac612b6dc52491a17ea26f083a3b2ef93fa6d3",
+      "pass": true
+    },
+    {
+      "path": "sif/src/Aeat/SchemaManifest.php",
+      "expected_blob_sha": "e8a96f465827c5a8ae1cef1ed15a88cb9afde76f",
+      "remote_blob_sha": "e8a96f465827c5a8ae1cef1ed15a88cb9afde76f",
+      "executed_sha256": "cb009eb51bb361fead6696533e9298ea806433f7c514f2e11868a369eedf120f",
+      "pass": true
+    },
+    {
+      "path": "sif/src/Aeat/SerialWorker.php",
+      "expected_blob_sha": "bf05937171ffef1c6ddfd2d13d581972e8e57b50",
+      "remote_blob_sha": "bf05937171ffef1c6ddfd2d13d581972e8e57b50",
+      "executed_sha256": "b3bb8cadd9ae09706c90ee2ea05de80b2afaad6120e22ed9413eb92fbeed3047",
+      "pass": true
+    },
+    {
+      "path": "sif/src/Aeat/SoapTransport.php",
+      "expected_blob_sha": "7ce673b34eaad3ccefd35476cb989adf6462e4fe",
+      "remote_blob_sha": "7ce673b34eaad3ccefd35476cb989adf6462e4fe",
+      "executed_sha256": "2776d04928a83a15760f565914eb9f3cc6d398da28ea081e235b774e64c69c98",
+      "pass": true
+    },
+    {
+      "path": "sif/src/Aeat/XmlCodec.php",
+      "expected_blob_sha": "098def05cd90f0b1446a5603b42fba219f82fbbd",
+      "remote_blob_sha": "098def05cd90f0b1446a5603b42fba219f82fbbd",
+      "executed_sha256": "c43976b9604ae82ea2bb2081fbd97a6aba4422336ef1352f45a356f53a889b45",
+      "pass": true
+    },
+    {
+      "path": "sif/src/Cli/FiscalRecordArguments.php",
+      "expected_blob_sha": "385562f9a599715de06393796c35f95b81b02432",
+      "remote_blob_sha": "385562f9a599715de06393796c35f95b81b02432",
+      "executed_sha256": "6cf8725ca684d130204b5e88f1a189cff5e0437d5cbeecdb06413b8b7f246e11",
+      "pass": true
+    },
+    {
+      "path": "sif/src/Contract/AeatTransport.php",
+      "expected_blob_sha": "50e3531de3d32ca0c9828750b6763dc98d56c17e",
+      "remote_blob_sha": "50e3531de3d32ca0c9828750b6763dc98d56c17e",
+      "executed_sha256": "616ae2e362e2cdf16e768e1ab3c1cca0092a67bd669c7bd122a51cedc233d792",
+      "pass": true
+    },
+    {
+      "path": "sif/src/Contract/FiscalCorrectionCaseExecutorInterface.php",
+      "expected_blob_sha": "e8ca7bbb8e9500bdedb62f196a2d334f7e5ede54",
+      "remote_blob_sha": "e8ca7bbb8e9500bdedb62f196a2d334f7e5ede54",
+      "executed_sha256": "74d596b131d11bee35866df4303281175a4367f622be64b2da1fcfd21fb8dcf6",
+      "pass": true
+    },
+    {
+      "path": "sif/src/Contract/FiscalCorrectionCaseSourceInterface.php",
+      "expected_blob_sha": "68fe81eb1ae56142a6a2ade89383b70a7caf3572",
+      "remote_blob_sha": "68fe81eb1ae56142a6a2ade89383b70a7caf3572",
+      "executed_sha256": "af410e4843b54d56fea56e6ae44814220da215b285b3a33e798183d2f1635617",
+      "pass": true
+    },
+    {
+      "path": "sif/src/Contract/FiscalCorrectionCaseStoreInterface.php",
+      "expected_blob_sha": "70a188788e9bb710279eec8c701fb2d72af1c175",
+      "remote_blob_sha": "70a188788e9bb710279eec8c701fb2d72af1c175",
+      "executed_sha256": "ca11d2e2b28913b32144aa62e8e4c233263cfb0190912f4992b5e128dcfb7808",
+      "pass": true
+    },
+    {
+      "path": "sif/src/Contract/PayloadIdempotencyValidatorInterface.php",
+      "expected_blob_sha": "68412d61dc0ca9976fcfd825e4cb4067ccd0bc9a",
+      "remote_blob_sha": "68412d61dc0ca9976fcfd825e4cb4067ccd0bc9a",
+      "executed_sha256": "bdc507ed170c8fdcfab56e683276d1b2d2daae76ebd2ed1521831ffddbd0e20b",
+      "pass": true
+    },
+    {
+      "path": "sif/src/Database/TransactionRunner.php",
+      "expected_blob_sha": "2d34fbabf9b24c6cebcfb1a848f6b05644347da9",
+      "remote_blob_sha": "2d34fbabf9b24c6cebcfb1a848f6b05644347da9",
+      "executed_sha256": "abb4e67062b9d1d41df6646f820ef78a10ad438f6a138a17470a8b211c113b7f",
+      "pass": true
+    },
+    {
+      "path": "sif/src/Domain/HashCalculator.php",
+      "expected_blob_sha": "da961c77daca03a625e0cc70aa05241b5685df08",
+      "remote_blob_sha": "da961c77daca03a625e0cc70aa05241b5685df08",
+      "executed_sha256": "a36f4df5e2662a11e063c4aed1ac615b2d24af780dded8a1eacb2f956bff4010",
+      "pass": true
+    },
+    {
+      "path": "sif/src/Domain/UuidGenerator.php",
+      "expected_blob_sha": "7576a02193023ac92b6385964a7a40986fac3d23",
+      "remote_blob_sha": "7576a02193023ac92b6385964a7a40986fac3d23",
+      "executed_sha256": "8e797b0a4c0a2be7c7548503533c1c61762c92920c1da52128772afaaaea47d7",
+      "pass": true
+    },
+    {
+      "path": "sif/src/Exception/AeatDeliveryUncertainException.php",
+      "expected_blob_sha": "a1f05075c19aa2441cbd97f4d2af7c48bb0c3d9d",
+      "remote_blob_sha": "a1f05075c19aa2441cbd97f4d2af7c48bb0c3d9d",
+      "executed_sha256": "fb3445534c54e592256abd2b48ed7e7b349a90dfabc778befa76c48788e6e196",
+      "pass": true
+    },
+    {
+      "path": "sif/src/Exception/AeatNotSentException.php",
+      "expected_blob_sha": "f7b464deecfafde02388591f14f043e8f8d2526c",
+      "remote_blob_sha": "f7b464deecfafde02388591f14f043e8f8d2526c",
+      "executed_sha256": "18b6038b3045bbcc0dc8eecefc91cbc8a6e9e7362b8812d13d243cc926663986",
+      "pass": true
+    },
+    {
+      "path": "sif/src/Exception/SifException.php",
+      "expected_blob_sha": "666b776e462322f5112b52908a178e9a026cc979",
+      "remote_blob_sha": "666b776e462322f5112b52908a178e9a026cc979",
+      "executed_sha256": "463f4805a48f6540c8311b25f9fff23306a6859b367be4be6c601495863f656d",
+      "pass": true
+    },
+    {
+      "path": "sif/src/Repository/AeatOperationsReadRepository.php",
+      "expected_blob_sha": "48366296e8dd74dc907f7f5e436d7b648654531d",
+      "remote_blob_sha": "48366296e8dd74dc907f7f5e436d7b648654531d",
+      "executed_sha256": "4e5b58723a8cc9b9ad98070585ffa36062f5d85fb78a22238afbb63fb60278c0",
+      "pass": true
+    },
+    {
+      "path": "sif/src/Repository/AeatSubmissionAttemptRepository.php",
+      "expected_blob_sha": "4d51affeb3a1decb4169dfb797df6fb3003c3a15",
+      "remote_blob_sha": "4d51affeb3a1decb4169dfb797df6fb3003c3a15",
+      "executed_sha256": "0aa47e0bbfa3d48cf3c9cc05355c1742053fe8d41cc366349bdbaa3a3d20a365",
+      "pass": true
+    },
+    {
+      "path": "sif/src/Repository/CommercialOperationRepository.php",
+      "expected_blob_sha": "1c7ad52f058f7bf67820e6151ef3b8bc16e57928",
+      "remote_blob_sha": "1c7ad52f058f7bf67820e6151ef3b8bc16e57928",
+      "executed_sha256": "32e7a38ab1ceb30fa912bbfd94f70ce36495538443dad5c3402382fd49885866",
+      "pass": true
+    },
+    {
+      "path": "sif/src/Repository/FiscalCorrectionCaseRepository.php",
+      "expected_blob_sha": "1d2b1e812ad01c65c695446f5ae971396bcb07e5",
+      "remote_blob_sha": "1d2b1e812ad01c65c695446f5ae971396bcb07e5",
+      "executed_sha256": "e5fb7892b7d83e45113a515392fe24909443d84e496e3dc84ae7b1e80c0dd209",
+      "pass": true
+    },
+    {
+      "path": "sif/src/Repository/FiscalQueueIncidentRepository.php",
+      "expected_blob_sha": "232e7a62de7d97fae427e2206286a36c9eaa6440",
+      "remote_blob_sha": "232e7a62de7d97fae427e2206286a36c9eaa6440",
+      "executed_sha256": "1d2d7885c783c4de1cb55a66991345ef0fcaac0e6735a9c729c40c7024c80a3a",
+      "pass": true
+    },
+    {
+      "path": "sif/src/Repository/FiscalQueueMetricsRepository.php",
+      "expected_blob_sha": "61a3d65915d49592c8d1e9909bf319aea607f9b6",
+      "remote_blob_sha": "61a3d65915d49592c8d1e9909bf319aea607f9b6",
+      "executed_sha256": "a72bd97a5628a459405af110b090c62923dbac29c23829635c3151a644eb1173",
+      "pass": true
+    },
+    {
+      "path": "sif/src/Repository/FiscalQueueRepository.php",
+      "expected_blob_sha": "c8560dc13a998a6032275018e105a2f0619bdbc0",
+      "remote_blob_sha": "c8560dc13a998a6032275018e105a2f0619bdbc0",
+      "executed_sha256": "4f631b43bc1830506420781cff009c07dec47e47f1d1be621b0306eb01d469fd",
+      "pass": true
+    },
+    {
+      "path": "sif/src/Repository/FiscalQueueSchedulingHead.php",
+      "expected_blob_sha": "2e3b8e96a7505ba914a1cee492996e5fd653c6fd",
+      "remote_blob_sha": "2e3b8e96a7505ba914a1cee492996e5fd653c6fd",
+      "executed_sha256": "11184b16e43ba92a5eb02ec8369703ce7d3fa02099cd98879c1530bbd6b389c8",
+      "pass": true
+    },
+    {
+      "path": "sif/src/Repository/FiscalQueueTerminalResolutionRepository.php",
+      "expected_blob_sha": "735d1f7d528fdf494da4be6e42156ccf33b8c22c",
+      "remote_blob_sha": "735d1f7d528fdf494da4be6e42156ccf33b8c22c",
+      "executed_sha256": "a978bd2c66ddf951b66eefa74ce7e2273d0e0c793a6823571be037e67f2a8f51",
+      "pass": true
+    },
+    {
+      "path": "sif/src/Repository/FiscalRecordRepository.php",
+      "expected_blob_sha": "5a7722aada58b7c0d4449b9468400328d4c1db6e",
+      "remote_blob_sha": "5a7722aada58b7c0d4449b9468400328d4c1db6e",
+      "executed_sha256": "d4f9de263bf71187744465e7a4352b6974602765812f34bb2a5fd923fadb52f6",
+      "pass": true
+    },
+    {
+      "path": "sif/src/Repository/FiscalSubsanationSourceRepository.php",
+      "expected_blob_sha": "cbab313392c06825fc47c07f6592f746ec50c2e6",
+      "remote_blob_sha": "cbab313392c06825fc47c07f6592f746ec50c2e6",
+      "executed_sha256": "2df9b96e90da896c84617894f18c6bc5c4355d27c1cc0f3b97b7c33b9ee3929d",
+      "pass": true
+    },
+    {
+      "path": "sif/src/Repository/IncidentActionRepository.php",
+      "expected_blob_sha": "a8cc66eec98ba9316f6b1112de0f729d04b4c10a",
+      "remote_blob_sha": "a8cc66eec98ba9316f6b1112de0f729d04b4c10a",
+      "executed_sha256": "60d4617b180b98ee2383929c2b213fcb20b72c10fa67c438e0b66196d2517d0a",
+      "pass": true
+    },
+    {
+      "path": "sif/src/Repository/IncidentRepository.php",
+      "expected_blob_sha": "d4512ce408262165a10d3013bb528f992d983bbd",
+      "remote_blob_sha": "d4512ce408262165a10d3013bb528f992d983bbd",
+      "executed_sha256": "4a41c4f6f66c94a53348bc36bcd5bee9ae25321de7179031362f72b223924d3b",
+      "pass": true
+    },
+    {
+      "path": "sif/src/Repository/ManualPaymentInvoiceRepository.php",
+      "expected_blob_sha": "d3a408682a7c84d07ba2f562c77666382f6200c1",
+      "remote_blob_sha": "d3a408682a7c84d07ba2f562c77666382f6200c1",
+      "executed_sha256": "ff43870ebbb744020b1af80c021b33f53f2264fa82d30d99133f0e486f119f5d",
+      "pass": true
+    },
+    {
+      "path": "sif/src/Repository/OperationalEventRepository.php",
+      "expected_blob_sha": "8765f00bce674af634fafb5d736d0d418094dbe9",
+      "remote_blob_sha": "8765f00bce674af634fafb5d736d0d418094dbe9",
+      "executed_sha256": "3fb5100908618b4ee4bca167eb00a1d595cb8ca5fdb2359dfe1f49ab0c76fdef",
+      "pass": true
+    },
+    {
+      "path": "sif/src/Repository/SifAuditEventRepository.php",
+      "expected_blob_sha": "cca82bdd98446bf54a005ee8e1d1217145fab189",
+      "remote_blob_sha": "cca82bdd98446bf54a005ee8e1d1217145fab189",
+      "executed_sha256": "08316e4a3357daa452d87fd4ae2c2f45ad0c3dcffcfead0d8065d14c6731f711",
+      "pass": true
+    },
+    {
+      "path": "sif/src/Service/AeatEvidenceReconciliationService.php",
+      "expected_blob_sha": "13b0533be11a0f2a6c843a97e3d45584319aaaaa",
+      "remote_blob_sha": "13b0533be11a0f2a6c843a97e3d45584319aaaaa",
+      "executed_sha256": "be378b6110e53d56454d93b05b4abf3e54fcf1e17639b14c124ed2edf5f86b45",
+      "pass": true
+    },
+    {
+      "path": "sif/src/Service/AeatLatestSubmissionAttemptGuard.php",
+      "expected_blob_sha": "50df73477038927355e7367ee51fa92d39b57e55",
+      "remote_blob_sha": "50df73477038927355e7367ee51fa92d39b57e55",
+      "executed_sha256": "d9f2b23f407e2d9324ada3ec3891d3716b95774a7bdc1ef14022321399cb6a84",
+      "pass": true
+    },
+    {
+      "path": "sif/src/Service/AeatQueueHeadJsonProjection.php",
+      "expected_blob_sha": "be66275b3e3300f8036b96596ba2025eef740cbd",
+      "remote_blob_sha": "be66275b3e3300f8036b96596ba2025eef740cbd",
+      "executed_sha256": "12f1dd0114c2ba0770670b1e4eb3368a41886c503733ab401b17228a9291f112",
+      "pass": true
+    },
+    {
+      "path": "sif/src/Service/AeatQueueOperationalAlerts.php",
+      "expected_blob_sha": "58486c59d981c298db28f33685c8da5d7ee6250f",
+      "remote_blob_sha": "58486c59d981c298db28f33685c8da5d7ee6250f",
+      "executed_sha256": "8f5d31354cfa2ca99cb39daa0bb57b027e564201c2d424f022c815cf8fffa795",
+      "pass": true
+    },
+    {
+      "path": "sif/src/Service/AeatReconciliationRecordGuard.php",
+      "expected_blob_sha": "7013a918d3e88a243cc349ab162f8081df12b72f",
+      "remote_blob_sha": "7013a918d3e88a243cc349ab162f8081df12b72f",
+      "executed_sha256": "de625bb331e120b40475a57a406d51be21176ee31b953597b3b7f73f06d7ed01",
+      "pass": true
+    },
+    {
+      "path": "sif/src/Service/AeatReviewReconciliationService.php",
+      "expected_blob_sha": "ab83e67bcaa6ab16c7b3d204ce66a1424a644a8b",
+      "remote_blob_sha": "ab83e67bcaa6ab16c7b3d204ce66a1424a644a8b",
+      "executed_sha256": "4a5ca0c33763e426dae8c42b7d158a994a85692462fbadc79ed1968599bddc21",
+      "pass": true
+    },
+    {
+      "path": "sif/src/Service/AeatTerminalResponseConsistency.php",
+      "expected_blob_sha": "57eee07b46d6d28284f4f154050feba8dbbb1220",
+      "remote_blob_sha": "57eee07b46d6d28284f4f154050feba8dbbb1220",
+      "executed_sha256": "65f13b612451226c743dd05273782185fb6eadaa347c3106060f4538da981576",
+      "pass": true
+    },
+    {
+      "path": "sif/src/Service/FiscalCorrectionCaseExecutor.php",
+      "expected_blob_sha": "861cd1e1778ab8b2438f126059d083dc73637cd7",
+      "remote_blob_sha": "861cd1e1778ab8b2438f126059d083dc73637cd7",
+      "executed_sha256": "70d12deb0bb81e871205b70d23bb45d7c2212604a75e5d8d3da49ae4f0abb4db",
+      "pass": true
+    },
+    {
+      "path": "sif/src/Service/FiscalCorrectionCaseRuntime.php",
+      "expected_blob_sha": "2e604a2b139df318c2469dff71728b687dd40c05",
+      "remote_blob_sha": "2e604a2b139df318c2469dff71728b687dd40c05",
+      "executed_sha256": "d8c611140ac22a017ea112b02681d44988d526edd7d225c2948c3319758c6a65",
+      "pass": true
+    },
+    {
+      "path": "sif/src/Service/FiscalCorrectionCaseService.php",
+      "expected_blob_sha": "d9ac5aa7c14672705edf88c4bd4a3e101a5cbb49",
+      "remote_blob_sha": "d9ac5aa7c14672705edf88c4bd4a3e101a5cbb49",
+      "executed_sha256": "2311421033e45ddfd22c14a0826ae4d113c1143d44aed605344f6f28132336fc",
+      "pass": true
+    },
+    {
+      "path": "sif/src/Service/FiscalCorrectionCaseSource.php",
+      "expected_blob_sha": "c792227dd2688ef5881c936403c216b4853925fd",
+      "remote_blob_sha": "c792227dd2688ef5881c936403c216b4853925fd",
+      "executed_sha256": "f0b24166a74e2f4bb96f5a78c12b3f3f2155a0f5eb91aa18b785de11012b31b2",
+      "pass": true
+    },
+    {
+      "path": "sif/src/Service/FiscalCorrectionSourceFingerprint.php",
+      "expected_blob_sha": "7abf37ab3b6c38e56efd99a9b579d970388dbd44",
+      "remote_blob_sha": "7abf37ab3b6c38e56efd99a9b579d970388dbd44",
+      "executed_sha256": "4698d9d1ed249bb60351e6372d0800e189b727a8af63228b9fd206598a3c11c8",
+      "pass": true
+    },
+    {
+      "path": "sif/src/Service/FiscalCorrectionSourceGuard.php",
+      "expected_blob_sha": "24df774570dd05f78227ee933fb13df90d284450",
+      "remote_blob_sha": "24df774570dd05f78227ee933fb13df90d284450",
+      "executed_sha256": "4a2f5d04a03365fb4393d9e8a7e20d951f4b061b5de7c6071ddfc1e3e731827a",
+      "pass": true
+    },
+    {
+      "path": "sif/src/Service/FiscalQueueProcessor.php",
+      "expected_blob_sha": "44927c38c8fb5f6918788a9ca2992b4fb177f454",
+      "remote_blob_sha": "44927c38c8fb5f6918788a9ca2992b4fb177f454",
+      "executed_sha256": "94c8a93284a09448c47f52166272e8a786e16f6fd814678c0f11e0688e4044ef",
+      "pass": true
+    },
+    {
+      "path": "sif/src/Service/FiscalRecipientIdentificationBoundary.php",
+      "expected_blob_sha": "18baaabd999c65a31ad5f10d9cb248bd982a3b3b",
+      "remote_blob_sha": "18baaabd999c65a31ad5f10d9cb248bd982a3b3b",
+      "executed_sha256": "a283babd6dfc32be130b297d89fe28e35ad998215e0724b748da6bfba810a674",
+      "pass": true
+    },
+    {
+      "path": "sif/src/Service/FiscalRecordExecutionObserver.php",
+      "expected_blob_sha": "25f988d42af7d607e37c51276b1a202c068b6b3a",
+      "remote_blob_sha": "25f988d42af7d607e37c51276b1a202c068b6b3a",
+      "executed_sha256": "994308ee41e928a0bc0b66d455d2b20cdb08f61ad64b61360d7872f74b89ec92",
+      "pass": true
+    },
+    {
+      "path": "sif/src/Service/FiscalRecordPayloadBuilder.php",
+      "expected_blob_sha": "07a381ce10607e81fd61475e9362574042b6da48",
+      "remote_blob_sha": "07a381ce10607e81fd61475e9362574042b6da48",
+      "executed_sha256": "b3ca2bacbd3befa0e786aee18527701ab79745172b4fbff9a0c197f438ffbcf9",
+      "pass": true
+    },
+    {
+      "path": "sif/src/Service/FiscalRecordService.php",
+      "expected_blob_sha": "0f2c5e2ee0ad0365a3a33f5f96d06cf0b8a4da84",
+      "remote_blob_sha": "0f2c5e2ee0ad0365a3a33f5f96d06cf0b8a4da84",
+      "executed_sha256": "8dc280aaa7f1e7f89fcbcee662755e89f7b691323abcb708ba73bcb63ebb2bc3",
+      "pass": true
+    },
+    {
+      "path": "sif/src/Service/FiscalRecordTransitionValidator.php",
+      "expected_blob_sha": "2ff19b7f0e51ac05f57442b37b552e7ab9b941b0",
+      "remote_blob_sha": "2ff19b7f0e51ac05f57442b37b552e7ab9b941b0",
+      "executed_sha256": "df8a32723c241c75e2aa718e764ee8b7c198d646430a877dc5cabaad3ae653ee",
+      "pass": true
+    },
+    {
+      "path": "sif/src/Service/FiscalRecordUc074AeatOriginGuard.php",
+      "expected_blob_sha": "fcd0421f80497dd361fd2a6b1743ff899a7f0ac3",
+      "remote_blob_sha": "fcd0421f80497dd361fd2a6b1743ff899a7f0ac3",
+      "executed_sha256": "7d5a5a2c6870288cef4fe66af052a11c097cb3b664ae2245a04bcaa9f2f02709",
+      "pass": true
+    },
+    {
+      "path": "sif/src/Service/FiscalRecordUc074ApiRequest.php",
+      "expected_blob_sha": "4059ff669b9bd7074a1c55fc2cdeaf11a5f60db8",
+      "remote_blob_sha": "4059ff669b9bd7074a1c55fc2cdeaf11a5f60db8",
+      "executed_sha256": "bfc60daf57c603160619d980e3fba1eb3440fb51d73b3e884f67f65e926f1f09",
+      "pass": true
+    },
+    {
+      "path": "sif/src/Service/FiscalRecordUc074ApprovalService.php",
+      "expected_blob_sha": "3a50e966a4f75050687bbd391efd59aaf2de2591",
+      "remote_blob_sha": "3a50e966a4f75050687bbd391efd59aaf2de2591",
+      "executed_sha256": "b1715d4dff6332e530000311b1450953a47d7b6121415333d7184f7923c38503",
+      "pass": true
+    },
+    {
+      "path": "sif/src/Service/FiscalRecordUc074EvidenceGuard.php",
+      "expected_blob_sha": "fe225766e27d65ca049a0634f3ae0307f65a3d85",
+      "remote_blob_sha": "fe225766e27d65ca049a0634f3ae0307f65a3d85",
+      "executed_sha256": "155df2efba3bc4706f28671d795125e2ffacc15ab9fa38e1496d110e68fa7bdf",
+      "pass": true
+    },
+    {
+      "path": "sif/src/Service/FiscalRecordUc074Fingerprint.php",
+      "expected_blob_sha": "164732ebcbb0b9ecfc8a368dd7f67fed72e10661",
+      "remote_blob_sha": "164732ebcbb0b9ecfc8a368dd7f67fed72e10661",
+      "executed_sha256": "7e9735ccdb6025943698c777900bdc9563aea82e9fd84b56e4ee25b1df93b29a",
+      "pass": true
+    },
+    {
+      "path": "sif/src/Service/FiscalRecordUc074SubsanationSourceVerifier.php",
+      "expected_blob_sha": "0b3ab4823fa8f7011f6d0145c1e5837cf01b9285",
+      "remote_blob_sha": "0b3ab4823fa8f7011f6d0145c1e5837cf01b9285",
+      "executed_sha256": "cda4d01960cb3df8a572a1ea44b77c347656ca953707f3b997d60cc632b547b5",
+      "pass": true
+    },
+    {
+      "path": "sif/src/Service/FiscalRecordUc075CancellationOrigin.php",
+      "expected_blob_sha": "93fcdf8cc315edfa7e421b9be1bb4c30f7da4054",
+      "remote_blob_sha": "93fcdf8cc315edfa7e421b9be1bb4c30f7da4054",
+      "executed_sha256": "c76c6868ecc5a6d2b01fa0dc97b911ce3f856edcafb29e4222ed190ea340624e",
+      "pass": true
+    },
+    {
+      "path": "sif/src/Service/FiscalSubsanationAeatState.php",
+      "expected_blob_sha": "774d4029c033c613766b6283b00591c3666e3ef6",
+      "remote_blob_sha": "774d4029c033c613766b6283b00591c3666e3ef6",
+      "executed_sha256": "7b9f335fee93ee7e0718254f86ec3179d7fb44abe9ec8d6f88bf517628d17907",
+      "pass": true
+    },
+    {
+      "path": "sif/src/Service/FiscalSubsanationExecutionAudit.php",
+      "expected_blob_sha": "a50808665e98ffd490d3ae6bbda6d99c6c4eb5c7",
+      "remote_blob_sha": "a50808665e98ffd490d3ae6bbda6d99c6c4eb5c7",
+      "executed_sha256": "e9fdfad3a3ba12909a609d8caf6192ceab22b22353be85ac7565d52055feaffc",
+      "pass": true
+    },
+    {
+      "path": "sif/src/Service/FiscalSubsanationFrozenInvoiceSource.php",
+      "expected_blob_sha": "0227c5c0042979c00acd2cd08b653d5f76173d17",
+      "remote_blob_sha": "0227c5c0042979c00acd2cd08b653d5f76173d17",
+      "executed_sha256": "43684e0e588b14bc27fc89ccdb728e49d850b81ef07499010cde7aed65e89df4",
+      "pass": true
+    },
+    {
+      "path": "sif/src/Service/FiscalSubsanationWorkflow.php",
+      "expected_blob_sha": "e2056fbf6cec4170d238fb9f114a3b182f6ea753",
+      "remote_blob_sha": "e2056fbf6cec4170d238fb9f114a3b182f6ea753",
+      "executed_sha256": "90834d6bc44aaab3d5c584a97002ba3a97f23eec86de1c544bd5cd4d43b02eff",
+      "pass": true
+    },
+    {
+      "path": "sif/src/Service/InternalFiscalCorrectionScopeResolver.php",
+      "expected_blob_sha": "ac0f7dbd1a5281ed16e09612e6833655e9946c76",
+      "remote_blob_sha": "ac0f7dbd1a5281ed16e09612e6833655e9946c76",
+      "executed_sha256": "1e64d61d080607a6292c72686bb5bbb9083c41220f6fada36b57ee2743266094",
+      "pass": true
+    },
+    {
+      "path": "sif/src/Service/InternalFiscalRecordApprovalScopeResolver.php",
+      "expected_blob_sha": "d8b07e405c2aa0d384e3d0dbf1239b0ca1887dd9",
+      "remote_blob_sha": "d8b07e405c2aa0d384e3d0dbf1239b0ca1887dd9",
+      "executed_sha256": "7ca54fd8f57d1845508fdf337d7e3f295aafd6ff52f828a7a0164bbe3cd66b51",
+      "pass": true
+    },
+    {
+      "path": "sif/src/Service/InternalFiscalRecordExecutionScopeResolver.php",
+      "expected_blob_sha": "d330984ad48e5fad40d000dd09c651160cbbb9fb",
+      "remote_blob_sha": "d330984ad48e5fad40d000dd09c651160cbbb9fb",
+      "executed_sha256": "b5421d829b6a0ca4092188748a640c0988693ca0740f1d4b3bac7772ca14e16b",
+      "pass": true
+    },
+    {
+      "path": "sif/src/Service/InvoicePayloadValidator.php",
+      "expected_blob_sha": "073d3c79d031121b50490c90344a7e759033276d",
+      "remote_blob_sha": "073d3c79d031121b50490c90344a7e759033276d",
+      "executed_sha256": "309880355bd72280bed9b08372ad9b8105f57dcdb8c246701b8d73484a5c077c",
+      "pass": true
+    },
+    {
+      "path": "sif/src/Service/PayloadIdempotencyValidator.php",
+      "expected_blob_sha": "6d2403e986e3e9e552bab898b6eaa24a7e13d109",
+      "remote_blob_sha": "6d2403e986e3e9e552bab898b6eaa24a7e13d109",
+      "executed_sha256": "7f839638af5f12079d7c16e1c28e0b85a01b9c8d7a3d81eb1fb0f3c17032de0b",
+      "pass": true
+    },
+    {
+      "path": "sif/src/Service/RectificationSourceAeatSendGuard.php",
+      "expected_blob_sha": "c74813024619fd63d7e7b52d84396f3466a24e64",
+      "remote_blob_sha": "c74813024619fd63d7e7b52d84396f3466a24e64",
+      "executed_sha256": "adc025d30ed8a75e97455d9ce84718e5d08a82fb3d2d38c7b780347314b41521",
+      "pass": true
+    },
+    {
+      "path": "sif/src/Service/RectificationSourceAeatStatePolicy.php",
+      "expected_blob_sha": "c792f7105bd0529c06a4a6869a3e63bc3151c55c",
+      "remote_blob_sha": "c792f7105bd0529c06a4a6869a3e63bc3151c55c",
+      "executed_sha256": "661818c336bac1d49f6649292a5e452415eac7d26dced36d1f28356db469d513",
+      "pass": true
+    },
+    {
+      "path": "sif/src/autoload.php",
+      "expected_blob_sha": "90a706911186688d3f4e81cdcd3ef137dddadbd8",
+      "remote_blob_sha": "90a706911186688d3f4e81cdcd3ef137dddadbd8",
+      "executed_sha256": "12d02df5522a96ab19dfb8ac4a0b30aa06e5fc2092a73122c242cd5f950ba110",
+      "pass": true
+    },
+    {
+      "path": "sif/tests/Support/AeatFixtures.php",
+      "expected_blob_sha": "22fbe0568e881f9e76036fea7f9af1a05b7b277b",
+      "remote_blob_sha": "22fbe0568e881f9e76036fea7f9af1a05b7b277b",
+      "executed_sha256": "652e580623eee62ddabd43043c4c0890a2dc04e6d71ee51e837678bb82352706",
+      "pass": true
+    },
+    {
+      "path": "sif/tests/Support/Assert.php",
+      "expected_blob_sha": "d0d2e652fd7129cc9009d9fd1091e0ef1230721f",
+      "remote_blob_sha": "d0d2e652fd7129cc9009d9fd1091e0ef1230721f",
+      "executed_sha256": "3460da2b8c16eee7ff9b98ed7fc449efaaa95d109aeb79e61d4dcaf7fab490c5",
+      "pass": true
+    },
+    {
+      "path": "sif/tests/Support/Fixtures.php",
+      "expected_blob_sha": "eb2e2fbc4dd7ef711757222c6c3dd9b14efae925",
+      "remote_blob_sha": "eb2e2fbc4dd7ef711757222c6c3dd9b14efae925",
+      "executed_sha256": "76e74521fe7695134cf6e0f2d2b301af6544d3abdd0be2537359bab07a025333",
+      "pass": true
+    },
+    {
+      "path": "sif/tests/Support/SubsanationDatabase.php",
+      "expected_blob_sha": "865467921ebe9248abe89bab9ea3fe804c6c3289",
+      "remote_blob_sha": "865467921ebe9248abe89bab9ea3fe804c6c3289",
+      "executed_sha256": "10a4fa104e76446f5bf49128a9762c8a7cd79c856f0856f620d01b59e47ce9ad",
+      "pass": true
+    },
+    {
+      "path": "sif/tests/run-uc054-queue-alerts-pure.php",
+      "expected_blob_sha": "846e9cb298f47622ae157e01449d679951839678",
+      "remote_blob_sha": "846e9cb298f47622ae157e01449d679951839678",
+      "executed_sha256": "06a28097254ded4f55c7f84efef207321870fe60c39a43ede2613f06154e0a71",
+      "pass": true
+    },
+    {
+      "path": "sif/tests/run-uc054-queue-head-no-db.php",
+      "expected_blob_sha": "a6c2c2de75f2c3837cb65ebd7a3f1f631d7784fe",
+      "remote_blob_sha": "a6c2c2de75f2c3837cb65ebd7a3f1f631d7784fe",
+      "executed_sha256": "b6fd496aa33df38b8f8ea822be88d821adaa8b7b87b8b0c7af3ec776dca0af68",
+      "pass": true
+    },
+    {
+      "path": "sif/tests/run-uc077-queue-sqlite.php",
+      "expected_blob_sha": "e5d389557bd3396765fb46f13c3137d9a7c83807",
+      "remote_blob_sha": "e5d389557bd3396765fb46f13c3137d9a7c83807",
+      "executed_sha256": "9ef733dd1801895ca30ce61975723781ae4017ebb8b8000717c7bb679f0a22e2",
+      "pass": true
+    },
+    {
+      "path": "sif/tests/run-uc077-recovery-clock-no-db.php",
+      "expected_blob_sha": "809435981824f7caa6eb3b748fc007baac81320a",
+      "remote_blob_sha": "809435981824f7caa6eb3b748fc007baac81320a",
+      "executed_sha256": "71e8c84a1fe6cbf6f400a40f71b02b0ccea458ad62974b756dfa80d4a8d8f1c0",
+      "pass": true
+    },
+    {
+      "path": "sif/tests/run-uc077-retry-clock-no-db.php",
+      "expected_blob_sha": "253dce05b745b147d19aa9a400d28724a6af6fff",
+      "remote_blob_sha": "253dce05b745b147d19aa9a400d28724a6af6fff",
+      "executed_sha256": "b35b4ac7144ac6e9baed110867dae14cc60d69e4968041a4e995b6daf37d6f91",
+      "pass": true
+    }
+  ],
+  "necessary_file_blobs": [
+    {
+      "path": "intranet/ConnexioIntranet.php",
+      "expected_blob_sha": "5ba6f1aab474a669c7531a25529f9bb52370a12f",
+      "remote_blob_sha": "5ba6f1aab474a669c7531a25529f9bb52370a12f",
+      "pass": true
+    },
+    {
+      "path": "intranet/ConnexioWeb.php",
+      "expected_blob_sha": "20c4b36e4fda1b1de658942d59f37e808f306ade",
+      "remote_blob_sha": "20c4b36e4fda1b1de658942d59f37e808f306ade",
+      "pass": true
+    },
+    {
+      "path": "intranet/Intranet.php",
+      "expected_blob_sha": "0d6b91ef0951d6eb0a6877965343b5a526ac960f",
+      "remote_blob_sha": "0d6b91ef0951d6eb0a6877965343b5a526ac960f",
+      "pass": true
+    },
+    {
+      "path": "intranet/IntranetIdentityEnvironment.php",
+      "expected_blob_sha": "320abc7a7bcab5f7fac28178309f7c574367b4ba",
+      "remote_blob_sha": "320abc7a7bcab5f7fac28178309f7c574367b4ba",
+      "pass": true
+    },
+    {
+      "path": "intranet/IntranetMutationCsrf.php",
+      "expected_blob_sha": "6eba1e1ae2e6ae0bdea1494b77a8b69b0a7fb76c",
+      "remote_blob_sha": "6eba1e1ae2e6ae0bdea1494b77a8b69b0a7fb76c",
+      "pass": true
+    },
+    {
+      "path": "intranet/IntranetProva.php",
+      "expected_blob_sha": "b4ef5815568c754365ebe2ce5692c61686e15dad",
+      "remote_blob_sha": "b4ef5815568c754365ebe2ce5692c61686e15dad",
+      "pass": true
+    },
+    {
+      "path": "intranet/InvoiceFiscalCaseAccess.php",
+      "expected_blob_sha": "210b3978748603cff261e05539969f6f006a35e6",
+      "remote_blob_sha": "210b3978748603cff261e05539969f6f006a35e6",
+      "pass": true
+    },
+    {
+      "path": "intranet/InvoiceFiscalCaseClient.php",
+      "expected_blob_sha": "0f0e63f33beb8f506629b732b4e190bac2e2449a",
+      "remote_blob_sha": "0f0e63f33beb8f506629b732b4e190bac2e2449a",
+      "pass": true
+    },
+    {
+      "path": "intranet/InvoiceFiscalCaseRequest.php",
+      "expected_blob_sha": "4651c1ecbd0dcc6a6dd96c06d102499dee4ff521",
+      "remote_blob_sha": "4651c1ecbd0dcc6a6dd96c06d102499dee4ff521",
+      "pass": true
+    },
+    {
+      "path": "intranet/InvoiceReadDatabaseConnection.php",
+      "expected_blob_sha": "df0528930ee7dd9c09037fd652f2acf1e7e5e19d",
+      "remote_blob_sha": "df0528930ee7dd9c09037fd652f2acf1e7e5e19d",
+      "pass": true
+    },
+    {
+      "path": "intranet/InvoiceTreatmentContextProjection.php",
+      "expected_blob_sha": "caef832b697c5c64d2647249d985f6e4da7593b1",
+      "remote_blob_sha": "caef832b697c5c64d2647249d985f6e4da7593b1",
+      "pass": true
+    },
+    {
+      "path": "intranet/InvoiceTreatmentReview.php",
+      "expected_blob_sha": "b32f99fdb33e3a0e19572c8d09901b551a8a6c84",
+      "remote_blob_sha": "b32f99fdb33e3a0e19572c8d09901b551a8a6c84",
+      "pass": true
+    },
+    {
+      "path": "intranet/InvoiceTreatmentReviewRuntime.php",
+      "expected_blob_sha": "51deae526717fa233265a39c8a3dd305184a0c67",
+      "remote_blob_sha": "51deae526717fa233265a39c8a3dd305184a0c67",
+      "pass": true
+    },
+    {
+      "path": "intranet/InvoiceTreatmentWorkflow.php",
+      "expected_blob_sha": "d0aa1bb4221a54e880712fbdce45ca7ba7dcbed4",
+      "remote_blob_sha": "d0aa1bb4221a54e880712fbdce45ca7ba7dcbed4",
+      "pass": true
+    },
+    {
+      "path": "intranet/InvoiceTreatmentWorkflowRuntime.php",
+      "expected_blob_sha": "c42690d4b0aed16fd0bdd08a4955071d6e8c9ae3",
+      "remote_blob_sha": "c42690d4b0aed16fd0bdd08a4955071d6e8c9ae3",
+      "pass": true
+    },
+    {
+      "path": "intranet/LegacyConnexioWeb.php",
+      "expected_blob_sha": "d5a49a608c97309aa89b36c9129a0d2355f90b25",
+      "remote_blob_sha": "d5a49a608c97309aa89b36c9129a0d2355f90b25",
+      "pass": true
+    },
+    {
+      "path": "intranet/LegacyInvoiceMutationAuthorization.php",
+      "expected_blob_sha": "214e56495463059d426261cc20d1877fa2601944",
+      "remote_blob_sha": "214e56495463059d426261cc20d1877fa2601944",
+      "pass": true
+    },
+    {
+      "path": "intranet/LegacyInvoiceReadAuthorization.php",
+      "expected_blob_sha": "a3b88a836e5799ef581e4667abfab29532283acc",
+      "remote_blob_sha": "a3b88a836e5799ef581e4667abfab29532283acc",
+      "pass": true
+    },
+    {
+      "path": "intranet/LegacyInvoiceReadContext.php",
+      "expected_blob_sha": "d9454dffa94b5344d2380c75c4357a61f579d755",
+      "remote_blob_sha": "d9454dffa94b5344d2380c75c4357a61f579d755",
+      "pass": true
+    },
+    {
+      "path": "intranet/README.md",
+      "expected_blob_sha": "a2c7c3249c045bb7d844c124b37f65d30129ec03",
+      "remote_blob_sha": "a2c7c3249c045bb7d844c124b37f65d30129ec03",
+      "pass": true
+    },
+    {
+      "path": "intranet/SifAuthenticatedActor.php",
+      "expected_blob_sha": "74f5970bf8bb12ff68cf00cce93b71d19b10f4b7",
+      "remote_blob_sha": "74f5970bf8bb12ff68cf00cce93b71d19b10f4b7",
+      "pass": true
+    },
+    {
+      "path": "intranet/SifInternalApiClient.php",
+      "expected_blob_sha": "c44d612947c1da2a45a62d1dc71bf9495098c352",
+      "remote_blob_sha": "c44d612947c1da2a45a62d1dc71bf9495098c352",
+      "pass": true
+    },
+    {
+      "path": "intranet/SifInvoiceReadContext.php",
+      "expected_blob_sha": "e4798f7bbcd62ed38c88858dcfbaf7f40babcf6e",
+      "remote_blob_sha": "e4798f7bbcd62ed38c88858dcfbaf7f40babcf6e",
+      "pass": true
+    },
+    {
+      "path": "intranet/Text.php",
+      "expected_blob_sha": "5ce3ca65ed0e33cfecd63e642a27108e4cd86734",
+      "remote_blob_sha": "5ce3ca65ed0e33cfecd63e642a27108e4cd86734",
+      "pass": true
+    },
+    {
+      "path": "intranet/Uc001ReadChannelGate.php",
+      "expected_blob_sha": "d3d083ccd0427516be93c252bde1572021d6eff0",
+      "remote_blob_sha": "d3d083ccd0427516be93c252bde1572021d6eff0",
+      "pass": true
+    },
+    {
+      "path": "intranet/Uc076InvoiceSelection.php",
+      "expected_blob_sha": "4e0a3e8d058e85c4928f82803c94bd743aa39c2c",
+      "remote_blob_sha": "4e0a3e8d058e85c4928f82803c94bd743aa39c2c",
+      "pass": true
+    },
+    {
+      "path": "intranet/Uc076SubsanationAccess.php",
+      "expected_blob_sha": "fbc0da9c756dedec9e83fe3dd4175fca9c6f9187",
+      "remote_blob_sha": "fbc0da9c756dedec9e83fe3dd4175fca9c6f9187",
+      "pass": true
+    },
+    {
+      "path": "intranet/Uc076SubsanationConfig.php",
+      "expected_blob_sha": "e449f852e457e01392f621c8f37a2dcdc5b43f0d",
+      "remote_blob_sha": "e449f852e457e01392f621c8f37a2dcdc5b43f0d",
+      "pass": true
+    },
+    {
+      "path": "intranet/Uc076SubsanationSessionTransport.php",
+      "expected_blob_sha": "20ecd76386b12a0270c303201ea2fadebd453718",
+      "remote_blob_sha": "20ecd76386b12a0270c303201ea2fadebd453718",
+      "pass": true
+    },
+    {
+      "path": "intranet/Uc076SubsanationWorkflow.php",
+      "expected_blob_sha": "71aab6a21fae7f3b664504bb38491b3e573620be",
+      "remote_blob_sha": "71aab6a21fae7f3b664504bb38491b3e573620be",
+      "pass": true
+    },
+    {
+      "path": "intranet/Usuari.php",
+      "expected_blob_sha": "1b24e7839b3950be3ec9449f7a32bfa79a143e91",
+      "remote_blob_sha": "1b24e7839b3950be3ec9449f7a32bfa79a143e91",
+      "pass": true
+    },
+    {
+      "path": "intranet/ajax/alumnes/anularFactura_Factures.php",
+      "expected_blob_sha": "291830a5443da1c4bafbd10c6ff6bd4a5e0b79e6",
+      "remote_blob_sha": "291830a5443da1c4bafbd10c6ff6bd4a5e0b79e6",
+      "pass": true
+    },
+    {
+      "path": "intranet/ajax/alumnes/guardarDadesFactura_Factures.php",
+      "expected_blob_sha": "20548601e3e226e056567daea0d6f6125ac2d7e2",
+      "remote_blob_sha": "20548601e3e226e056567daea0d6f6125ac2d7e2",
+      "pass": true
+    },
+    {
+      "path": "intranet/ajax/alumnes/sifCasFiscal.php",
+      "expected_blob_sha": "c3fb3fe4269d2175430fb407e09ce9676e1f388c",
+      "remote_blob_sha": "c3fb3fe4269d2175430fb407e09ce9676e1f388c",
+      "pass": true
+    },
+    {
+      "path": "intranet/ajax/alumnes/uc076-invoice-selection.php",
+      "expected_blob_sha": "8931b018f921b331554beaa663585d95030691bd",
+      "remote_blob_sha": "8931b018f921b331554beaa663585d95030691bd",
+      "pass": true
+    },
+    {
+      "path": "intranet/ajax/alumnes/uc076-registre-subsanacio.php",
+      "expected_blob_sha": "8da367efaf2a65e70644fb8e11311c1d865d9fad",
+      "remote_blob_sha": "8da367efaf2a65e70644fb8e11311c1d865d9fad",
+      "pass": true
+    },
+    {
+      "path": "intranet/css/invoice-treatment-review.css",
+      "expected_blob_sha": "b523136407043deadfd18717fe21ba3f7b82f3bc",
+      "remote_blob_sha": "b523136407043deadfd18717fe21ba3f7b82f3bc",
+      "pass": true
+    },
+    {
+      "path": "intranet/css/uc076-registre-subsanacio.css",
+      "expected_blob_sha": "8f2ac0b337638ed7a5dc821b7c02917c65e08431",
+      "remote_blob_sha": "8f2ac0b337638ed7a5dc821b7c02917c65e08431",
+      "pass": true
+    },
+    {
+      "path": "intranet/factura-tractament.php",
+      "expected_blob_sha": "4da5e76a0cc4ac9a9d3fdeed38099c0b42cb27f3",
+      "remote_blob_sha": "4da5e76a0cc4ac9a9d3fdeed38099c0b42cb27f3",
+      "pass": true
+    },
+    {
+      "path": "intranet/inc/comprovarSessio.php",
+      "expected_blob_sha": "d5a14eb918583ba487a547574c0c5df4635c324a",
+      "remote_blob_sha": "d5a14eb918583ba487a547574c0c5df4635c324a",
+      "pass": true
+    },
+    {
+      "path": "intranet/js/invoice-fiscal-case.js",
+      "expected_blob_sha": "d30317778c67d3b9a1c61075a4b43f791828e384",
+      "remote_blob_sha": "d30317778c67d3b9a1c61075a4b43f791828e384",
+      "pass": true
+    },
+    {
+      "path": "intranet/js/invoice-treatment-review.js",
+      "expected_blob_sha": "8f1f40cf69353aca53c6059795328453a4a14d35",
+      "remote_blob_sha": "8f1f40cf69353aca53c6059795328453a4a14d35",
+      "pass": true
+    },
+    {
+      "path": "intranet/js/invoice-treatment-workflow.js",
+      "expected_blob_sha": "5261eb4a949f54584f85f6737fdf52fd17e2096e",
+      "remote_blob_sha": "5261eb4a949f54584f85f6737fdf52fd17e2096e",
+      "pass": true
+    },
+    {
+      "path": "intranet/js/uc076-invoice-selection.js",
+      "expected_blob_sha": "446c78577067f07c69b17d6e450b5e220c7a6959",
+      "remote_blob_sha": "446c78577067f07c69b17d6e450b5e220c7a6959",
+      "pass": true
+    },
+    {
+      "path": "intranet/js/uc076-registre-subsanacio.js",
+      "expected_blob_sha": "117c8b90c521436d2dbc8b56310bce518aa790c1",
+      "remote_blob_sha": "117c8b90c521436d2dbc8b56310bce518aa790c1",
+      "pass": true
+    },
+    {
+      "path": "intranet/tests/test-uc076-common-entry-browser.cjs",
+      "expected_blob_sha": "91018ebc51101213352daa4ded94ef5d88807298",
+      "remote_blob_sha": "91018ebc51101213352daa4ded94ef5d88807298",
+      "pass": true
+    },
+    {
+      "path": "intranet/tests/test-uc076-common-entry-http.py",
+      "expected_blob_sha": "33ec05f27d06d778f3c15ea91d2ee869486aab32",
+      "remote_blob_sha": "33ec05f27d06d778f3c15ea91d2ee869486aab32",
+      "pass": true
+    },
+    {
+      "path": "intranet/tests/test-uc076-entrypoint-gates.php",
+      "expected_blob_sha": "f8fdcda793e96362879796adb01e664305bad302",
+      "remote_blob_sha": "f8fdcda793e96362879796adb01e664305bad302",
+      "pass": true
+    },
+    {
+      "path": "intranet/tests/test-uc076-identity-environments.php",
+      "expected_blob_sha": "2f9b08a31ccd3c404e214bb6d94fb5d3802e5935",
+      "remote_blob_sha": "2f9b08a31ccd3c404e214bb6d94fb5d3802e5935",
+      "pass": true
+    },
+    {
+      "path": "intranet/tests/test-uc076-invoice-selection-browser.cjs",
+      "expected_blob_sha": "5765d03e5fb90738f2a0c71d06e1b309b627c03e",
+      "remote_blob_sha": "5765d03e5fb90738f2a0c71d06e1b309b627c03e",
+      "pass": true
+    },
+    {
+      "path": "intranet/tests/test-uc076-invoice-selection.php",
+      "expected_blob_sha": "88fbf873c0b9100259c99130bb48412199ffb577",
+      "remote_blob_sha": "88fbf873c0b9100259c99130bb48412199ffb577",
+      "pass": true
+    },
+    {
+      "path": "intranet/tests/test-uc076-preview-recovery-contract.php",
+      "expected_blob_sha": "63a98eaf0114928344c8e65aa44c20374bdc7226",
+      "remote_blob_sha": "63a98eaf0114928344c8e65aa44c20374bdc7226",
+      "pass": true
+    },
+    {
+      "path": "intranet/tests/test-uc076-session-durability.php",
+      "expected_blob_sha": "6caaf7a28f755ecebdf28f1184e01be75636a8dc",
+      "remote_blob_sha": "6caaf7a28f755ecebdf28f1184e01be75636a8dc",
+      "pass": true
+    },
+    {
+      "path": "intranet/tests/test-uc076-subsanation-access.php",
+      "expected_blob_sha": "7fc15ceb610109656a20786dd5de12db10d8d2fb",
+      "remote_blob_sha": "7fc15ceb610109656a20786dd5de12db10d8d2fb",
+      "pass": true
+    },
+    {
+      "path": "intranet/tests/test-uc076-subsanation-browser.cjs",
+      "expected_blob_sha": "efeb330799f48090614b35b40c0f501e6c7843a9",
+      "remote_blob_sha": "efeb330799f48090614b35b40c0f501e6c7843a9",
+      "pass": true
+    },
+    {
+      "path": "intranet/tests/test-uc076-subsanation-workflow.php",
+      "expected_blob_sha": "c07d230e0f5b2eef08b1a90bba133c80ba742dff",
+      "remote_blob_sha": "c07d230e0f5b2eef08b1a90bba133c80ba742dff",
+      "pass": true
+    },
+    {
+      "path": "intranet/uc076-registre-subsanacio.php",
+      "expected_blob_sha": "f40430f6a3e3c28799860096facf15e57c04d3e8",
+      "remote_blob_sha": "f40430f6a3e3c28799860096facf15e57c04d3e8",
+      "pass": true
+    },
+    {
+      "path": "sif/config/pay-domain-deployment.json",
+      "expected_blob_sha": "68d8c775dd6a28e6184f06e8ef1115964e958ecd",
+      "remote_blob_sha": "68d8c775dd6a28e6184f06e8ef1115964e958ecd",
+      "pass": true
+    },
+    {
+      "path": "sif/config/uc074-fiscal-record.php",
+      "expected_blob_sha": "adb8b54b1783397ec11a77f8b1e4c381fff0b16e",
+      "remote_blob_sha": "adb8b54b1783397ec11a77f8b1e4c381fff0b16e",
+      "pass": true
+    },
+    {
+      "path": "sif/public/api/factures/classify-correction.php",
+      "expected_blob_sha": "cb466b60ec2e7b90610a591f5a0be557630579b9",
+      "remote_blob_sha": "cb466b60ec2e7b90610a591f5a0be557630579b9",
+      "pass": true
+    },
+    {
+      "path": "sif/public/api/factures/fiscal-record-correction.php",
+      "expected_blob_sha": "10597c9e608a204cfbe5bb629c97eeb8b9b9679f",
+      "remote_blob_sha": "10597c9e608a204cfbe5bb629c97eeb8b9b9679f",
+      "pass": true
+    },
+    {
+      "path": "sif/resources/aeat/RespuestaSuministro.xsd",
+      "expected_blob_sha": "7268573de5ee475e014154a777d28823c018171f",
+      "remote_blob_sha": "7268573de5ee475e014154a777d28823c018171f",
+      "pass": true
+    },
+    {
+      "path": "sif/resources/aeat/SistemaFacturacion.wsdl",
+      "expected_blob_sha": "3d40d898b9af1d5a592da25f3d5c7d3d1669d3e1",
+      "remote_blob_sha": "3d40d898b9af1d5a592da25f3d5c7d3d1669d3e1",
+      "pass": true
+    },
+    {
+      "path": "sif/resources/aeat/SuministroInformacion.xsd",
+      "expected_blob_sha": "4f1dff055944561b500db64d4a31921ae15a31d4",
+      "remote_blob_sha": "4f1dff055944561b500db64d4a31921ae15a31d4",
+      "pass": true
+    },
+    {
+      "path": "sif/resources/aeat/SuministroLR.xsd",
+      "expected_blob_sha": "0800e246cd7d6533202f15d955255c098b46c30d",
+      "remote_blob_sha": "0800e246cd7d6533202f15d955255c098b46c30d",
+      "pass": true
+    },
+    {
+      "path": "sif/resources/aeat/manifest.json",
+      "expected_blob_sha": "456063c15682c3eecda59ab0b073ad88ab029a24",
+      "remote_blob_sha": "456063c15682c3eecda59ab0b073ad88ab029a24",
+      "pass": true
+    },
+    {
+      "path": "sif/resources/aeat/xmldsig-core-schema.xsd",
+      "expected_blob_sha": "fde79bfc8077d847ce26cdf04a5e6c646588cb75",
+      "remote_blob_sha": "fde79bfc8077d847ce26cdf04a5e6c646588cb75",
+      "pass": true
+    },
+    {
+      "path": "sif/scripts/preview-fiscal-record.php",
+      "expected_blob_sha": "93c49f68043ae687448bf71ed4eeff6552033e04",
+      "remote_blob_sha": "93c49f68043ae687448bf71ed4eeff6552033e04",
+      "pass": true
+    },
+    {
+      "path": "sif/scripts/process-fiscal-record.php",
+      "expected_blob_sha": "8cc64aac36374507e55f6cb956d41c7c7632826f",
+      "remote_blob_sha": "8cc64aac36374507e55f6cb956d41c7c7632826f",
+      "pass": true
+    },
+    {
+      "path": "sif/src/Aeat/AeatRecipientCountryCatalog.php",
+      "expected_blob_sha": "9a52221e441f0cf5f36d7eec1af5ab4cbb5a2180",
+      "remote_blob_sha": "9a52221e441f0cf5f36d7eec1af5ab4cbb5a2180",
+      "pass": true
+    },
+    {
+      "path": "sif/src/Aeat/ClientCertificate.php",
+      "expected_blob_sha": "8a92eed3715b1457e5a0ef002a8b55a1cb92f795",
+      "remote_blob_sha": "8a92eed3715b1457e5a0ef002a8b55a1cb92f795",
+      "pass": true
+    },
+    {
+      "path": "sif/src/Aeat/EvidenceStore.php",
+      "expected_blob_sha": "7bf6e3f70a68ffdea92ee4d9e361ffba33047707",
+      "remote_blob_sha": "7bf6e3f70a68ffdea92ee4d9e361ffba33047707",
+      "pass": true
+    },
+    {
+      "path": "sif/src/Aeat/FiscalMapper.php",
+      "expected_blob_sha": "c86224d9a3f13f154c243da32229d7ac84524350",
+      "remote_blob_sha": "c86224d9a3f13f154c243da32229d7ac84524350",
+      "pass": true
+    },
+    {
+      "path": "sif/src/Aeat/FlowControlledTransport.php",
+      "expected_blob_sha": "e4025b7ce32df1a7db88cfb27180886f5578a3bb",
+      "remote_blob_sha": "e4025b7ce32df1a7db88cfb27180886f5578a3bb",
+      "pass": true
+    },
+    {
+      "path": "sif/src/Aeat/PrivateRuntimePathPolicy.php",
+      "expected_blob_sha": "f93835cd3cb1f410a5ad1197c7c3a0635c367a2f",
+      "remote_blob_sha": "f93835cd3cb1f410a5ad1197c7c3a0635c367a2f",
+      "pass": true
+    },
+    {
+      "path": "sif/src/Aeat/RecordFactory.php",
+      "expected_blob_sha": "117624bf4614d40a2feecc786317d62bff22ffb4",
+      "remote_blob_sha": "117624bf4614d40a2feecc786317d62bff22ffb4",
+      "pass": true
+    },
+    {
+      "path": "sif/src/Aeat/RecordHash.php",
+      "expected_blob_sha": "234a557dbf571bfd2d79287bd3c22bbf78561a18",
+      "remote_blob_sha": "234a557dbf571bfd2d79287bd3c22bbf78561a18",
+      "pass": true
+    },
+    {
+      "path": "sif/src/Aeat/RegistrationSnapshot.php",
+      "expected_blob_sha": "969c4226eb5257b6ad8cc3e2261ec83fe5961018",
+      "remote_blob_sha": "969c4226eb5257b6ad8cc3e2261ec83fe5961018",
+      "pass": true
+    },
+    {
+      "path": "sif/src/Aeat/ResponseParser.php",
+      "expected_blob_sha": "8d2f43ade67d5b94778e089ce733c1789811747d",
+      "remote_blob_sha": "8d2f43ade67d5b94778e089ce733c1789811747d",
+      "pass": true
+    },
+    {
+      "path": "sif/src/Aeat/SchemaManifest.php",
+      "expected_blob_sha": "e8a96f465827c5a8ae1cef1ed15a88cb9afde76f",
+      "remote_blob_sha": "e8a96f465827c5a8ae1cef1ed15a88cb9afde76f",
+      "pass": true
+    },
+    {
+      "path": "sif/src/Aeat/SerialWorker.php",
+      "expected_blob_sha": "bf05937171ffef1c6ddfd2d13d581972e8e57b50",
+      "remote_blob_sha": "bf05937171ffef1c6ddfd2d13d581972e8e57b50",
+      "pass": true
+    },
+    {
+      "path": "sif/src/Aeat/SoapTransport.php",
+      "expected_blob_sha": "7ce673b34eaad3ccefd35476cb989adf6462e4fe",
+      "remote_blob_sha": "7ce673b34eaad3ccefd35476cb989adf6462e4fe",
+      "pass": true
+    },
+    {
+      "path": "sif/src/Aeat/XmlCodec.php",
+      "expected_blob_sha": "098def05cd90f0b1446a5603b42fba219f82fbbd",
+      "remote_blob_sha": "098def05cd90f0b1446a5603b42fba219f82fbbd",
+      "pass": true
+    },
+    {
+      "path": "sif/src/Cli/FiscalRecordArguments.php",
+      "expected_blob_sha": "385562f9a599715de06393796c35f95b81b02432",
+      "remote_blob_sha": "385562f9a599715de06393796c35f95b81b02432",
+      "pass": true
+    },
+    {
+      "path": "sif/src/Contract/AeatTransport.php",
+      "expected_blob_sha": "50e3531de3d32ca0c9828750b6763dc98d56c17e",
+      "remote_blob_sha": "50e3531de3d32ca0c9828750b6763dc98d56c17e",
+      "pass": true
+    },
+    {
+      "path": "sif/src/Contract/FiscalCorrectionCaseExecutorInterface.php",
+      "expected_blob_sha": "e8ca7bbb8e9500bdedb62f196a2d334f7e5ede54",
+      "remote_blob_sha": "e8ca7bbb8e9500bdedb62f196a2d334f7e5ede54",
+      "pass": true
+    },
+    {
+      "path": "sif/src/Contract/FiscalCorrectionCaseSourceInterface.php",
+      "expected_blob_sha": "68fe81eb1ae56142a6a2ade89383b70a7caf3572",
+      "remote_blob_sha": "68fe81eb1ae56142a6a2ade89383b70a7caf3572",
+      "pass": true
+    },
+    {
+      "path": "sif/src/Contract/FiscalCorrectionCaseStoreInterface.php",
+      "expected_blob_sha": "70a188788e9bb710279eec8c701fb2d72af1c175",
+      "remote_blob_sha": "70a188788e9bb710279eec8c701fb2d72af1c175",
+      "pass": true
+    },
+    {
+      "path": "sif/src/Contract/PayloadIdempotencyValidatorInterface.php",
+      "expected_blob_sha": "68412d61dc0ca9976fcfd825e4cb4067ccd0bc9a",
+      "remote_blob_sha": "68412d61dc0ca9976fcfd825e4cb4067ccd0bc9a",
+      "pass": true
+    },
+    {
+      "path": "sif/src/Database/TransactionRunner.php",
+      "expected_blob_sha": "2d34fbabf9b24c6cebcfb1a848f6b05644347da9",
+      "remote_blob_sha": "2d34fbabf9b24c6cebcfb1a848f6b05644347da9",
+      "pass": true
+    },
+    {
+      "path": "sif/src/Domain/HashCalculator.php",
+      "expected_blob_sha": "da961c77daca03a625e0cc70aa05241b5685df08",
+      "remote_blob_sha": "da961c77daca03a625e0cc70aa05241b5685df08",
+      "pass": true
+    },
+    {
+      "path": "sif/src/Domain/UuidGenerator.php",
+      "expected_blob_sha": "7576a02193023ac92b6385964a7a40986fac3d23",
+      "remote_blob_sha": "7576a02193023ac92b6385964a7a40986fac3d23",
+      "pass": true
+    },
+    {
+      "path": "sif/src/Exception/AeatDeliveryUncertainException.php",
+      "expected_blob_sha": "a1f05075c19aa2441cbd97f4d2af7c48bb0c3d9d",
+      "remote_blob_sha": "a1f05075c19aa2441cbd97f4d2af7c48bb0c3d9d",
+      "pass": true
+    },
+    {
+      "path": "sif/src/Exception/AeatNotSentException.php",
+      "expected_blob_sha": "f7b464deecfafde02388591f14f043e8f8d2526c",
+      "remote_blob_sha": "f7b464deecfafde02388591f14f043e8f8d2526c",
+      "pass": true
+    },
+    {
+      "path": "sif/src/Exception/SifException.php",
+      "expected_blob_sha": "666b776e462322f5112b52908a178e9a026cc979",
+      "remote_blob_sha": "666b776e462322f5112b52908a178e9a026cc979",
+      "pass": true
+    },
+    {
+      "path": "sif/src/Repository/AeatOperationsReadRepository.php",
+      "expected_blob_sha": "48366296e8dd74dc907f7f5e436d7b648654531d",
+      "remote_blob_sha": "48366296e8dd74dc907f7f5e436d7b648654531d",
+      "pass": true
+    },
+    {
+      "path": "sif/src/Repository/AeatSubmissionAttemptRepository.php",
+      "expected_blob_sha": "4d51affeb3a1decb4169dfb797df6fb3003c3a15",
+      "remote_blob_sha": "4d51affeb3a1decb4169dfb797df6fb3003c3a15",
+      "pass": true
+    },
+    {
+      "path": "sif/src/Repository/CommercialOperationRepository.php",
+      "expected_blob_sha": "1c7ad52f058f7bf67820e6151ef3b8bc16e57928",
+      "remote_blob_sha": "1c7ad52f058f7bf67820e6151ef3b8bc16e57928",
+      "pass": true
+    },
+    {
+      "path": "sif/src/Repository/FiscalCorrectionCaseRepository.php",
+      "expected_blob_sha": "1d2b1e812ad01c65c695446f5ae971396bcb07e5",
+      "remote_blob_sha": "1d2b1e812ad01c65c695446f5ae971396bcb07e5",
+      "pass": true
+    },
+    {
+      "path": "sif/src/Repository/FiscalQueueIncidentRepository.php",
+      "expected_blob_sha": "232e7a62de7d97fae427e2206286a36c9eaa6440",
+      "remote_blob_sha": "232e7a62de7d97fae427e2206286a36c9eaa6440",
+      "pass": true
+    },
+    {
+      "path": "sif/src/Repository/FiscalQueueMetricsRepository.php",
+      "expected_blob_sha": "61a3d65915d49592c8d1e9909bf319aea607f9b6",
+      "remote_blob_sha": "61a3d65915d49592c8d1e9909bf319aea607f9b6",
+      "pass": true
+    },
+    {
+      "path": "sif/src/Repository/FiscalQueueRepository.php",
+      "expected_blob_sha": "c8560dc13a998a6032275018e105a2f0619bdbc0",
+      "remote_blob_sha": "c8560dc13a998a6032275018e105a2f0619bdbc0",
+      "pass": true
+    },
+    {
+      "path": "sif/src/Repository/FiscalQueueSchedulingHead.php",
+      "expected_blob_sha": "2e3b8e96a7505ba914a1cee492996e5fd653c6fd",
+      "remote_blob_sha": "2e3b8e96a7505ba914a1cee492996e5fd653c6fd",
+      "pass": true
+    },
+    {
+      "path": "sif/src/Repository/FiscalQueueTerminalResolutionRepository.php",
+      "expected_blob_sha": "735d1f7d528fdf494da4be6e42156ccf33b8c22c",
+      "remote_blob_sha": "735d1f7d528fdf494da4be6e42156ccf33b8c22c",
+      "pass": true
+    },
+    {
+      "path": "sif/src/Repository/FiscalRecordRepository.php",
+      "expected_blob_sha": "5a7722aada58b7c0d4449b9468400328d4c1db6e",
+      "remote_blob_sha": "5a7722aada58b7c0d4449b9468400328d4c1db6e",
+      "pass": true
+    },
+    {
+      "path": "sif/src/Repository/FiscalSubsanationSourceRepository.php",
+      "expected_blob_sha": "cbab313392c06825fc47c07f6592f746ec50c2e6",
+      "remote_blob_sha": "cbab313392c06825fc47c07f6592f746ec50c2e6",
+      "pass": true
+    },
+    {
+      "path": "sif/src/Repository/IncidentActionRepository.php",
+      "expected_blob_sha": "a8cc66eec98ba9316f6b1112de0f729d04b4c10a",
+      "remote_blob_sha": "a8cc66eec98ba9316f6b1112de0f729d04b4c10a",
+      "pass": true
+    },
+    {
+      "path": "sif/src/Repository/IncidentRepository.php",
+      "expected_blob_sha": "d4512ce408262165a10d3013bb528f992d983bbd",
+      "remote_blob_sha": "d4512ce408262165a10d3013bb528f992d983bbd",
+      "pass": true
+    },
+    {
+      "path": "sif/src/Repository/ManualPaymentInvoiceRepository.php",
+      "expected_blob_sha": "d3a408682a7c84d07ba2f562c77666382f6200c1",
+      "remote_blob_sha": "d3a408682a7c84d07ba2f562c77666382f6200c1",
+      "pass": true
+    },
+    {
+      "path": "sif/src/Repository/OperationalEventRepository.php",
+      "expected_blob_sha": "8765f00bce674af634fafb5d736d0d418094dbe9",
+      "remote_blob_sha": "8765f00bce674af634fafb5d736d0d418094dbe9",
+      "pass": true
+    },
+    {
+      "path": "sif/src/Repository/SifAuditEventRepository.php",
+      "expected_blob_sha": "cca82bdd98446bf54a005ee8e1d1217145fab189",
+      "remote_blob_sha": "cca82bdd98446bf54a005ee8e1d1217145fab189",
+      "pass": true
+    },
+    {
+      "path": "sif/src/Service/AeatEvidenceReconciliationService.php",
+      "expected_blob_sha": "13b0533be11a0f2a6c843a97e3d45584319aaaaa",
+      "remote_blob_sha": "13b0533be11a0f2a6c843a97e3d45584319aaaaa",
+      "pass": true
+    },
+    {
+      "path": "sif/src/Service/AeatLatestSubmissionAttemptGuard.php",
+      "expected_blob_sha": "50df73477038927355e7367ee51fa92d39b57e55",
+      "remote_blob_sha": "50df73477038927355e7367ee51fa92d39b57e55",
+      "pass": true
+    },
+    {
+      "path": "sif/src/Service/AeatQueueHeadJsonProjection.php",
+      "expected_blob_sha": "be66275b3e3300f8036b96596ba2025eef740cbd",
+      "remote_blob_sha": "be66275b3e3300f8036b96596ba2025eef740cbd",
+      "pass": true
+    },
+    {
+      "path": "sif/src/Service/AeatQueueOperationalAlerts.php",
+      "expected_blob_sha": "58486c59d981c298db28f33685c8da5d7ee6250f",
+      "remote_blob_sha": "58486c59d981c298db28f33685c8da5d7ee6250f",
+      "pass": true
+    },
+    {
+      "path": "sif/src/Service/AeatReconciliationRecordGuard.php",
+      "expected_blob_sha": "7013a918d3e88a243cc349ab162f8081df12b72f",
+      "remote_blob_sha": "7013a918d3e88a243cc349ab162f8081df12b72f",
+      "pass": true
+    },
+    {
+      "path": "sif/src/Service/AeatReviewReconciliationService.php",
+      "expected_blob_sha": "ab83e67bcaa6ab16c7b3d204ce66a1424a644a8b",
+      "remote_blob_sha": "ab83e67bcaa6ab16c7b3d204ce66a1424a644a8b",
+      "pass": true
+    },
+    {
+      "path": "sif/src/Service/AeatTerminalResponseConsistency.php",
+      "expected_blob_sha": "57eee07b46d6d28284f4f154050feba8dbbb1220",
+      "remote_blob_sha": "57eee07b46d6d28284f4f154050feba8dbbb1220",
+      "pass": true
+    },
+    {
+      "path": "sif/src/Service/FiscalCorrectionCaseExecutor.php",
+      "expected_blob_sha": "861cd1e1778ab8b2438f126059d083dc73637cd7",
+      "remote_blob_sha": "861cd1e1778ab8b2438f126059d083dc73637cd7",
+      "pass": true
+    },
+    {
+      "path": "sif/src/Service/FiscalCorrectionCaseRuntime.php",
+      "expected_blob_sha": "2e604a2b139df318c2469dff71728b687dd40c05",
+      "remote_blob_sha": "2e604a2b139df318c2469dff71728b687dd40c05",
+      "pass": true
+    },
+    {
+      "path": "sif/src/Service/FiscalCorrectionCaseService.php",
+      "expected_blob_sha": "d9ac5aa7c14672705edf88c4bd4a3e101a5cbb49",
+      "remote_blob_sha": "d9ac5aa7c14672705edf88c4bd4a3e101a5cbb49",
+      "pass": true
+    },
+    {
+      "path": "sif/src/Service/FiscalCorrectionCaseSource.php",
+      "expected_blob_sha": "c792227dd2688ef5881c936403c216b4853925fd",
+      "remote_blob_sha": "c792227dd2688ef5881c936403c216b4853925fd",
+      "pass": true
+    },
+    {
+      "path": "sif/src/Service/FiscalCorrectionSourceFingerprint.php",
+      "expected_blob_sha": "7abf37ab3b6c38e56efd99a9b579d970388dbd44",
+      "remote_blob_sha": "7abf37ab3b6c38e56efd99a9b579d970388dbd44",
+      "pass": true
+    },
+    {
+      "path": "sif/src/Service/FiscalCorrectionSourceGuard.php",
+      "expected_blob_sha": "24df774570dd05f78227ee933fb13df90d284450",
+      "remote_blob_sha": "24df774570dd05f78227ee933fb13df90d284450",
+      "pass": true
+    },
+    {
+      "path": "sif/src/Service/FiscalQueueProcessor.php",
+      "expected_blob_sha": "44927c38c8fb5f6918788a9ca2992b4fb177f454",
+      "remote_blob_sha": "44927c38c8fb5f6918788a9ca2992b4fb177f454",
+      "pass": true
+    },
+    {
+      "path": "sif/src/Service/FiscalRecipientIdentificationBoundary.php",
+      "expected_blob_sha": "18baaabd999c65a31ad5f10d9cb248bd982a3b3b",
+      "remote_blob_sha": "18baaabd999c65a31ad5f10d9cb248bd982a3b3b",
+      "pass": true
+    },
+    {
+      "path": "sif/src/Service/FiscalRecordExecutionObserver.php",
+      "expected_blob_sha": "25f988d42af7d607e37c51276b1a202c068b6b3a",
+      "remote_blob_sha": "25f988d42af7d607e37c51276b1a202c068b6b3a",
+      "pass": true
+    },
+    {
+      "path": "sif/src/Service/FiscalRecordLegacyCliWriteGate.php",
+      "expected_blob_sha": "5bb174394d48e646ddf42e5cf4828fbe3d29d385",
+      "remote_blob_sha": "5bb174394d48e646ddf42e5cf4828fbe3d29d385",
+      "pass": true
+    },
+    {
+      "path": "sif/src/Service/FiscalRecordLegacyTestAuthorization.php",
+      "expected_blob_sha": "c4f057fc581a1083da45a931ae46d39d442d3e94",
+      "remote_blob_sha": "c4f057fc581a1083da45a931ae46d39d442d3e94",
+      "pass": true
+    },
+    {
+      "path": "sif/src/Service/FiscalRecordPayloadBuilder.php",
+      "expected_blob_sha": "07a381ce10607e81fd61475e9362574042b6da48",
+      "remote_blob_sha": "07a381ce10607e81fd61475e9362574042b6da48",
+      "pass": true
+    },
+    {
+      "path": "sif/src/Service/FiscalRecordService.php",
+      "expected_blob_sha": "0f2c5e2ee0ad0365a3a33f5f96d06cf0b8a4da84",
+      "remote_blob_sha": "0f2c5e2ee0ad0365a3a33f5f96d06cf0b8a4da84",
+      "pass": true
+    },
+    {
+      "path": "sif/src/Service/FiscalRecordTransitionValidator.php",
+      "expected_blob_sha": "2ff19b7f0e51ac05f57442b37b552e7ab9b941b0",
+      "remote_blob_sha": "2ff19b7f0e51ac05f57442b37b552e7ab9b941b0",
+      "pass": true
+    },
+    {
+      "path": "sif/src/Service/FiscalRecordUc074AeatOriginGuard.php",
+      "expected_blob_sha": "fcd0421f80497dd361fd2a6b1743ff899a7f0ac3",
+      "remote_blob_sha": "fcd0421f80497dd361fd2a6b1743ff899a7f0ac3",
+      "pass": true
+    },
+    {
+      "path": "sif/src/Service/FiscalRecordUc074ApiRequest.php",
+      "expected_blob_sha": "4059ff669b9bd7074a1c55fc2cdeaf11a5f60db8",
+      "remote_blob_sha": "4059ff669b9bd7074a1c55fc2cdeaf11a5f60db8",
+      "pass": true
+    },
+    {
+      "path": "sif/src/Service/FiscalRecordUc074ApprovalService.php",
+      "expected_blob_sha": "3a50e966a4f75050687bbd391efd59aaf2de2591",
+      "remote_blob_sha": "3a50e966a4f75050687bbd391efd59aaf2de2591",
+      "pass": true
+    },
+    {
+      "path": "sif/src/Service/FiscalRecordUc074EvidenceGuard.php",
+      "expected_blob_sha": "fe225766e27d65ca049a0634f3ae0307f65a3d85",
+      "remote_blob_sha": "fe225766e27d65ca049a0634f3ae0307f65a3d85",
+      "pass": true
+    },
+    {
+      "path": "sif/src/Service/FiscalRecordUc074Fingerprint.php",
+      "expected_blob_sha": "164732ebcbb0b9ecfc8a368dd7f67fed72e10661",
+      "remote_blob_sha": "164732ebcbb0b9ecfc8a368dd7f67fed72e10661",
+      "pass": true
+    },
+    {
+      "path": "sif/src/Service/FiscalRecordUc074SubsanationSourceUnavailable.php",
+      "expected_blob_sha": "a5089caa010adc45a1fe752604434e1df0d74df2",
+      "remote_blob_sha": "a5089caa010adc45a1fe752604434e1df0d74df2",
+      "pass": true
+    },
+    {
+      "path": "sif/src/Service/FiscalRecordUc074SubsanationSourceVerifier.php",
+      "expected_blob_sha": "0b3ab4823fa8f7011f6d0145c1e5837cf01b9285",
+      "remote_blob_sha": "0b3ab4823fa8f7011f6d0145c1e5837cf01b9285",
+      "pass": true
+    },
+    {
+      "path": "sif/src/Service/FiscalRecordUc075CancellationOrigin.php",
+      "expected_blob_sha": "93fcdf8cc315edfa7e421b9be1bb4c30f7da4054",
+      "remote_blob_sha": "93fcdf8cc315edfa7e421b9be1bb4c30f7da4054",
+      "pass": true
+    },
+    {
+      "path": "sif/src/Service/FiscalRecordUc075ExecutionContext.php",
+      "expected_blob_sha": "76ff27d7d3025154a6d719ff9c126e92570b89b2",
+      "remote_blob_sha": "76ff27d7d3025154a6d719ff9c126e92570b89b2",
+      "pass": true
+    },
+    {
+      "path": "sif/src/Service/FiscalSubsanationAeatState.php",
+      "expected_blob_sha": "774d4029c033c613766b6283b00591c3666e3ef6",
+      "remote_blob_sha": "774d4029c033c613766b6283b00591c3666e3ef6",
+      "pass": true
+    },
+    {
+      "path": "sif/src/Service/FiscalSubsanationExecutionAudit.php",
+      "expected_blob_sha": "a50808665e98ffd490d3ae6bbda6d99c6c4eb5c7",
+      "remote_blob_sha": "a50808665e98ffd490d3ae6bbda6d99c6c4eb5c7",
+      "pass": true
+    },
+    {
+      "path": "sif/src/Service/FiscalSubsanationFrozenInvoiceSource.php",
+      "expected_blob_sha": "0227c5c0042979c00acd2cd08b653d5f76173d17",
+      "remote_blob_sha": "0227c5c0042979c00acd2cd08b653d5f76173d17",
+      "pass": true
+    },
+    {
+      "path": "sif/src/Service/FiscalSubsanationWorkflow.php",
+      "expected_blob_sha": "e2056fbf6cec4170d238fb9f114a3b182f6ea753",
+      "remote_blob_sha": "e2056fbf6cec4170d238fb9f114a3b182f6ea753",
+      "pass": true
+    },
+    {
+      "path": "sif/src/Service/InternalFiscalCorrectionScopeResolver.php",
+      "expected_blob_sha": "ac0f7dbd1a5281ed16e09612e6833655e9946c76",
+      "remote_blob_sha": "ac0f7dbd1a5281ed16e09612e6833655e9946c76",
+      "pass": true
+    },
+    {
+      "path": "sif/src/Service/InternalFiscalRecordApprovalScopeResolver.php",
+      "expected_blob_sha": "d8b07e405c2aa0d384e3d0dbf1239b0ca1887dd9",
+      "remote_blob_sha": "d8b07e405c2aa0d384e3d0dbf1239b0ca1887dd9",
+      "pass": true
+    },
+    {
+      "path": "sif/src/Service/InternalFiscalRecordExecutionScopeResolver.php",
+      "expected_blob_sha": "d330984ad48e5fad40d000dd09c651160cbbb9fb",
+      "remote_blob_sha": "d330984ad48e5fad40d000dd09c651160cbbb9fb",
+      "pass": true
+    },
+    {
+      "path": "sif/src/Service/InvoicePayloadValidator.php",
+      "expected_blob_sha": "073d3c79d031121b50490c90344a7e759033276d",
+      "remote_blob_sha": "073d3c79d031121b50490c90344a7e759033276d",
+      "pass": true
+    },
+    {
+      "path": "sif/src/Service/PayloadIdempotencyValidator.php",
+      "expected_blob_sha": "6d2403e986e3e9e552bab898b6eaa24a7e13d109",
+      "remote_blob_sha": "6d2403e986e3e9e552bab898b6eaa24a7e13d109",
+      "pass": true
+    },
+    {
+      "path": "sif/src/Service/RectificationSourceAeatSendGuard.php",
+      "expected_blob_sha": "c74813024619fd63d7e7b52d84396f3466a24e64",
+      "remote_blob_sha": "c74813024619fd63d7e7b52d84396f3466a24e64",
+      "pass": true
+    },
+    {
+      "path": "sif/src/Service/RectificationSourceAeatStatePolicy.php",
+      "expected_blob_sha": "c792f7105bd0529c06a4a6869a3e63bc3151c55c",
+      "remote_blob_sha": "c792f7105bd0529c06a4a6869a3e63bc3151c55c",
+      "pass": true
+    },
+    {
+      "path": "sif/src/autoload.php",
+      "expected_blob_sha": "90a706911186688d3f4e81cdcd3ef137dddadbd8",
+      "remote_blob_sha": "90a706911186688d3f4e81cdcd3ef137dddadbd8",
+      "pass": true
+    },
+    {
+      "path": "sif/tests/Integration/AeatOperationsPreflightContractTest.php",
+      "expected_blob_sha": "81a69fd7ddd47b57e75cc822df5765e7b8f9d611",
+      "remote_blob_sha": "81a69fd7ddd47b57e75cc822df5765e7b8f9d611",
+      "pass": true
+    },
+    {
+      "path": "sif/tests/Integration/FiscalRecordScriptsTest.php",
+      "expected_blob_sha": "2b0fe44ef44bf50a2a62e4b2c3f833a461a4c5cf",
+      "remote_blob_sha": "2b0fe44ef44bf50a2a62e4b2c3f833a461a4c5cf",
+      "pass": true
+    },
+    {
+      "path": "sif/tests/Integration/FiscalRecordServiceTest.php",
+      "expected_blob_sha": "cb81a4ef45ee7b78645d5df99ea313fcc462d1a2",
+      "remote_blob_sha": "cb81a4ef45ee7b78645d5df99ea313fcc462d1a2",
+      "pass": true
+    },
+    {
+      "path": "sif/tests/README.md",
+      "expected_blob_sha": "5abb08192eb0d11b6aa12749eeb0f90cdb6bff7a",
+      "remote_blob_sha": "5abb08192eb0d11b6aa12749eeb0f90cdb6bff7a",
+      "pass": true
+    },
+    {
+      "path": "sif/tests/Support/AeatFixtures.php",
+      "expected_blob_sha": "22fbe0568e881f9e76036fea7f9af1a05b7b277b",
+      "remote_blob_sha": "22fbe0568e881f9e76036fea7f9af1a05b7b277b",
+      "pass": true
+    },
+    {
+      "path": "sif/tests/Support/Assert.php",
+      "expected_blob_sha": "d0d2e652fd7129cc9009d9fd1091e0ef1230721f",
+      "remote_blob_sha": "d0d2e652fd7129cc9009d9fd1091e0ef1230721f",
+      "pass": true
+    },
+    {
+      "path": "sif/tests/Support/CommonRecordCaseFixture.php",
+      "expected_blob_sha": "c776485f21509ade73e4f24b77aad51796aa4c21",
+      "remote_blob_sha": "c776485f21509ade73e4f24b77aad51796aa4c21",
+      "pass": true
+    },
+    {
+      "path": "sif/tests/Support/Fixtures.php",
+      "expected_blob_sha": "eb2e2fbc4dd7ef711757222c6c3dd9b14efae925",
+      "remote_blob_sha": "eb2e2fbc4dd7ef711757222c6c3dd9b14efae925",
+      "pass": true
+    },
+    {
+      "path": "sif/tests/Support/SubsanationDatabase.php",
+      "expected_blob_sha": "865467921ebe9248abe89bab9ea3fe804c6c3289",
+      "remote_blob_sha": "865467921ebe9248abe89bab9ea3fe804c6c3289",
+      "pass": true
+    },
+    {
+      "path": "sif/tests/Unit/AeatCorrectionPolicyTest.php",
+      "expected_blob_sha": "d2a9be2ab15eafce27f759807cc3341b93c238c9",
+      "remote_blob_sha": "d2a9be2ab15eafce27f759807cc3341b93c238c9",
+      "pass": true
+    },
+    {
+      "path": "sif/tests/Unit/AeatProtocolTest.php",
+      "expected_blob_sha": "4618c3a92d274aa4a449a82dfcc4b900ac51ad63",
+      "remote_blob_sha": "4618c3a92d274aa4a449a82dfcc4b900ac51ad63",
+      "pass": true
+    },
+    {
+      "path": "sif/tests/Unit/FiscalRecordArgumentsTest.php",
+      "expected_blob_sha": "f41ad730dc36b6eb4dc1c30cbf3acde551c54776",
+      "remote_blob_sha": "f41ad730dc36b6eb4dc1c30cbf3acde551c54776",
+      "pass": true
+    },
+    {
+      "path": "sif/tests/Unit/FiscalRecordPayloadBuilderTest.php",
+      "expected_blob_sha": "2d0911fe7baf944dba61e219cbe15c50b1dc9318",
+      "remote_blob_sha": "2d0911fe7baf944dba61e219cbe15c50b1dc9318",
+      "pass": true
+    },
+    {
+      "path": "sif/tests/Unit/FiscalSubsanationWorkflowTest.php",
+      "expected_blob_sha": "f3c3186de98cf41957f5bea07b8f7a03efd4f03e",
+      "remote_blob_sha": "f3c3186de98cf41957f5bea07b8f7a03efd4f03e",
+      "pass": true
+    },
+    {
+      "path": "sif/tests/Unit/SubsanationContractTest.php",
+      "expected_blob_sha": "1a8ba8041da9d64a79c24a3c1a0549b9bfe6f99e",
+      "remote_blob_sha": "1a8ba8041da9d64a79c24a3c1a0549b9bfe6f99e",
+      "pass": true
+    },
+    {
+      "path": "sif/tests/Unit/TransactionRunnerFailureTest.php",
+      "expected_blob_sha": "bf78767bfe7b6b050f7bf694e358bb16a972e0e8",
+      "remote_blob_sha": "bf78767bfe7b6b050f7bf694e358bb16a972e0e8",
+      "pass": true
+    },
+    {
+      "path": "sif/tests/Unit/TransactionRunnerTest.php",
+      "expected_blob_sha": "695cb6be558393cbdd466f9c8e8f83cb815e304c",
+      "remote_blob_sha": "695cb6be558393cbdd466f9c8e8f83cb815e304c",
+      "pass": true
+    },
+    {
+      "path": "sif/tests/bootstrap.php",
+      "expected_blob_sha": "09006c1a13385290e249d24cc0f7306fc6c3b98f",
+      "remote_blob_sha": "09006c1a13385290e249d24cc0f7306fc6c3b98f",
+      "pass": true
+    },
+    {
+      "path": "sif/tests/run-uc031-common-case.php",
+      "expected_blob_sha": "426b58bffea6d1c6708b1a99b1eefc5c789fd5de",
+      "remote_blob_sha": "426b58bffea6d1c6708b1a99b1eefc5c789fd5de",
+      "pass": true
+    },
+    {
+      "path": "sif/tests/run-uc031-composition-diagnostic.php",
+      "expected_blob_sha": "973bc1b923ca767f3c4cf2c905645a41838c48be",
+      "remote_blob_sha": "973bc1b923ca767f3c4cf2c905645a41838c48be",
+      "pass": true
+    },
+    {
+      "path": "sif/tests/run-uc031-producer-offline.php",
+      "expected_blob_sha": "71a2d68297584e1f6de1f14f1186b1df376d8d1d",
+      "remote_blob_sha": "71a2d68297584e1f6de1f14f1186b1df376d8d1d",
+      "pass": true
+    },
+    {
+      "path": "sif/tests/run-uc031-read-model.php",
+      "expected_blob_sha": "0e88b53eb7fb234744b8c255b620d681f557badd",
+      "remote_blob_sha": "0e88b53eb7fb234744b8c255b620d681f557badd",
+      "pass": true
+    },
+    {
+      "path": "sif/tests/run-uc031-terminal-recovery.php",
+      "expected_blob_sha": "b4df556e635b17e02b006efa909da3661d5bfa8d",
+      "remote_blob_sha": "b4df556e635b17e02b006efa909da3661d5bfa8d",
+      "pass": true
+    },
+    {
+      "path": "sif/tests/run-uc054-preflight-contract-no-db.php",
+      "expected_blob_sha": "c599a416dc20518660fc591be3d3c919c5e2157c",
+      "remote_blob_sha": "c599a416dc20518660fc591be3d3c919c5e2157c",
+      "pass": true
+    },
+    {
+      "path": "sif/tests/run-uc054-queue-alerts-pure.php",
+      "expected_blob_sha": "846e9cb298f47622ae157e01449d679951839678",
+      "remote_blob_sha": "846e9cb298f47622ae157e01449d679951839678",
+      "pass": true
+    },
+    {
+      "path": "sif/tests/run-uc054-queue-head-no-db.php",
+      "expected_blob_sha": "a6c2c2de75f2c3837cb65ebd7a3f1f631d7784fe",
+      "remote_blob_sha": "a6c2c2de75f2c3837cb65ebd7a3f1f631d7784fe",
+      "pass": true
+    },
+    {
+      "path": "sif/tests/run-uc076-common-closure-no-db.php",
+      "expected_blob_sha": "b5a27e5b4381a9fdea7b96e13db574246474416a",
+      "remote_blob_sha": "b5a27e5b4381a9fdea7b96e13db574246474416a",
+      "pass": true
+    },
+    {
+      "path": "sif/tests/run-uc076-implementation.php",
+      "expected_blob_sha": "6fab4d0dd616755b5615a17a519d3c57fc18ce97",
+      "remote_blob_sha": "6fab4d0dd616755b5615a17a519d3c57fc18ce97",
+      "pass": true
+    },
+    {
+      "path": "sif/tests/run-uc076-offline.php",
+      "expected_blob_sha": "a4ff6ebe9757584ced91af0f0aa7ee93a7098553",
+      "remote_blob_sha": "a4ff6ebe9757584ced91af0f0aa7ee93a7098553",
+      "pass": true
+    },
+    {
+      "path": "sif/tests/run-uc077-queue-sqlite.php",
+      "expected_blob_sha": "e5d389557bd3396765fb46f13c3137d9a7c83807",
+      "remote_blob_sha": "e5d389557bd3396765fb46f13c3137d9a7c83807",
+      "pass": true
+    },
+    {
+      "path": "sif/tests/run-uc077-recovery-clock-no-db.php",
+      "expected_blob_sha": "809435981824f7caa6eb3b748fc007baac81320a",
+      "remote_blob_sha": "809435981824f7caa6eb3b748fc007baac81320a",
+      "pass": true
+    },
+    {
+      "path": "sif/tests/run-uc077-retry-clock-no-db.php",
+      "expected_blob_sha": "253dce05b745b147d19aa9a400d28724a6af6fff",
+      "remote_blob_sha": "253dce05b745b147d19aa9a400d28724a6af6fff",
+      "pass": true
+    }
+  ],
+  "pay_manifest": {
+    "expected_blob_sha": "68d8c775dd6a28e6184f06e8ef1115964e958ecd",
+    "remote_blob_sha": "68d8c775dd6a28e6184f06e8ef1115964e958ecd",
+    "pass": true
+  },
+  "verification_type": "GitHub main ref, merge commit/tree and repository tree blob comparison; no runtime retest",
+  "new_runtime_tests": "NO EXECUTAT; reviewed code hashes unchanged",
+  "deferred": [
+    "MySQL/InnoDB and concurrency",
+    "hosting and real identity",
+    "HMAC/TLS between hosts",
+    "browser environment",
+    "AEAT TEST/PRE/PROD",
+    "PDF/QR/SMTP environment",
+    "operational fiscal validation"
+  ],
+  "followup_issues": [
+    1309,
+    712,
+    723
+  ],
+  "deployment": false,
+  "migrations": false,
+  "flag_activation": false
+}

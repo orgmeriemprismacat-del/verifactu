@@ -1,5 +1,13 @@
 # SIF PrisMa · Fitxes de casos d'ús i UML integrats
 
+> **Ampliació integral UC-1764 · 14/11/2026:** [dossier funcional](../04-casos-us/UC-1764/README.md) · [contracte WEB/PAY/Intranet](../03-contractes-i-integracions/PAY-ACCESS-OTP-CONTRACTE-2026-11-14.md) · [sis diagrames UML](../04-casos-us/UC-014/21-uml-acces-codi-temporal-2026-11-14.md) · [QA](../04-casos-us/UC-1764/02-matriu-proves-i-traçabilitat-2026-11-14.md). **Distingir 17/10 MAIN ordinari i 14/11 OTP en branca**; el model UC-021 d'empresa pagadora no equival a l'accés OTP a un CURS únic.
+
+
+> **UC-014 / UC-1764 · 14/11/2026:** [UML transversal de codi temporal per accedir a pagaments CURS](../04-casos-us/UC-014/21-uml-acces-codi-temporal-2026-11-14.md): casos d'ús, components, ER, seqüència, activitat i estats. [Diccionari de les tres taules SIF](../05-bases-de-dades/PAYMENT-ACCESS-OTP-UC1764-2026-11-14.md). **Candidat de branca, no funcionalitat certificada a `main` ni PRE/PROD.**
+
+
+**UC-116 actualitzada (17/10/2026):** [UML de casos, components, classes, seqüències, estats i dades](uc-116-custodiar-evidencies-descompte.md) i [activitats per pàgina ACTUAL main / FINAL](uc-116-activitats-pagines-justificants-actual-final.md). Històric de setembre conservat; cap prova de desplegament.
+
 Aquesta carpeta conté les **142 fitxes integrades del catàleg**, amb una revisió funcional **progressiva per acció concreta**. La presència de la fitxa i dels tres blocs de diagrama no significa que totes les accions estiguin completament auditades o provades; les ampliacions dirigides i els seus límits queden identificats a la matriu de traçabilitat. No és una substitució automàtica ni una còpia massiva dels esborranys de `../06-fitxes-funcionals/`. La carpeta forma part de `main`; els documents datats o d'auditoria continuen sent fotografies del tall que indiquen.
 
 **Precisió de recompte:** el catàleg continua tenint **142 IDs/variants UC canònics**. Els fitxers addicionals `uc-111-*.md` creats per separar casos d'ús, classes, seqüències, activitats, dades/estats i traçabilitat són **vistes suplementàries del mateix UC-111** i no incrementen aquest total.
@@ -51,9 +59,9 @@ Quan una peça no aplica, s'ha de justificar explícitament en lloc de crear un 
 | UC-11 | Importar factura històrica | [Fitxa i UML](uc-011-importar-factura-historica.md) | `[BASE]` |
 | UC-12 | Gestionar el cicle de morositat i reclamació | [Fitxa i UML](uc-012-morositat-reclamacio.md) | `[PARCIAL]` |
 | UC-13 | Orquestrar la doble facturació USOC | [Fitxa i UML](uc-013-orquestrar-doble-facturacio-usoc.md) | `[PARCIAL]` |
-| UC-14 | Comprar curs normal per Redsys | [Fitxa i UML](uc-014-comprar-curs-redsys.md) · [classes A/F](uc-014-classes-actual-final.md) · [seqüències A/F](uc-014-sequencies-actual-final.md) · [activitats RM-037](uc-014-activitats-pagines-redsys-actual-final.md) · [auditoria 02/10](uc-014-auditoria-tracabilitat-2026-10-02.md) · [tancament](uc-014-tancament-auditoria-2026-10-02.md) · [CI net 04/10](uc-014-reconciliacio-ci-main-2026-10-04.md) | `[AUDITORIA + IMPLEMENTACIÓ TANCADES · GATE UC-014 SELECTIU · ACCEPTACIÓ REDSYS PREPROD/CUTOVER PENDENT]` |
-| UC-14a | Comprar taller | [Fitxa i UML](uc-014a-comprar-taller.md) | `[PARCIAL]` |
-| UC-14b | Comprar jornada | [Fitxa i UML](uc-014b-comprar-jornada.md) | `[PARCIAL]` |
+| UC-14 | Comprar i cobrar CURS ordinari per Redsys | [Fitxa vigent 17/10](../04-casos-us/UC-014/01-fitxa-funcional-vigent-2026-10-17.md) · [UML vigent 17/10](../04-casos-us/UC-014/18-uml-vigent-2026-10-17.md) · [activitats per pantalla](../04-casos-us/UC-014/20-activitats-per-pagina-2026-10-17.md) · [matriu i proves](../04-casos-us/UC-014/19-matriu-documental-i-proves-2026-10-17.md) · [UML i fitxa històrics (02/10)](../../documentacio-pendent-validacio/07-uml-integrat/uc-014-comprar-curs-redsys.md) | `[DESENVOLUPAMENT ORDINARI INTEGRAT A MAIN 17/10 · UML DOCUMENTAT · PROVES E2E/REDSYS/PRE/CUTOVER PENDENTS]` |
+| UC-14a | Comprar taller | [Fitxa i UML històrics](../../documentacio-pendent-validacio/07-uml-integrat/uc-014a-comprar-taller.md) | `[PARCIAL]` |
+| UC-14b | Comprar jornada | [Fitxa i UML històrics](../../documentacio-pendent-validacio/07-uml-integrat/uc-014b-comprar-jornada.md) | `[PARCIAL]` |
 | UC-15 | Comprar pack | [Fitxa i UML](uc-015-comprar-pack.md) | `[BASE/ASYNC/PARCIAL]` |
 | UC-16 | Facturar grup | [Fitxa i UML](uc-016-facturar-grup.md) | `[BASE/ASYNC/PARCIAL]` |
 | UC-16a | Afegir participant després d'emetre | [Fitxa i UML](uc-016a-afegir-participant-grup-emes.md) | `[DISSENY]` |
@@ -166,7 +174,7 @@ Quan una peça no aplica, s'ha de justificar explícitament en lloc de crear un 
 | UC-113 | Importar o crear inscripcions manualment o en lot sense inventar cobrament | [Fitxa i UML](uc-113-importar-inscripcions-manualment-lot.md) | `[LEGACY/DISSENY/BLOQUEJANT]` |
 | UC-114 | Versionar canvis de producte o edició amb operacions obertes | [Fitxa i UML](uc-114-versionar-producte-edicio.md) | `[LEGACY/DISSENY/BLOQUEJANT]` |
 | UC-115 | Reservar i alliberar places amb aforament, caducitat i concurrència | [Fitxa i UML](uc-115-reservar-alliberar-places.md) | `[LEGACY/DISSENY/BLOQUEJANT]` |
-| UC-116 | Custodiar i revisar evidències sensibles de descompte | [Fitxa i UML](uc-116-custodiar-evidencies-descompte.md) | `[LEGACY/DISSENY/BLOQUEJANT]` |
+| UC-116 | Custodiar i revisar evidències sensibles de descompte | [UML vigent](uc-116-custodiar-evidencies-descompte.md) · [activitats per pantalla](uc-116-activitats-pagines-justificants-actual-final.md) | `[NUCLI MAIN / VERIFICACIÓ PENDENT]` |
 | UC-117 | Gestionar el cicle de vida d'un codi promocional o dret futur | [Fitxa i UML](uc-117-cicle-vida-codi-dret-futur.md) | `[LEGACY/DISSENY/BLOQUEJANT]` |
 | UC-118 | Gestionar un grup abans d'emetre o cobrar | [Fitxa i UML](uc-118-gestionar-grup-abans-facturar.md) | `[LEGACY/DISSENY/BLOQUEJANT]` |
 | UC-119 | Gestionar el cicle complet d'un regal o codi de bescanvi | [Fitxa i UML](uc-119-cicle-complet-regal.md) | `[LEGACY/DISSENY/BLOQUEJANT]` |

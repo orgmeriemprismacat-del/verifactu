@@ -1,0 +1,31 @@
+name: UC107 academic mutex exact SQL lookup offline
+
+on:
+  pull_request:
+    paths:
+      - 'web/inc/Uc107EnrollmentMutex.php'
+      - 'web/tests/uc107_mutex_raw_lookup_offline_test.php'
+      - '.github/workflows/uc107-mutex-lookup-offline.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  case-sensitive-model:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          coverage: none
+      - name: Verify PHP source and exact-lookup model syntax
+        run: |
+          php -n -l web/inc/Uc107EnrollmentMutex.php
+          php -n -l web/tests/uc107_mutex_raw_lookup_offline_test.php
+      - name: Verify canonical lock and case-sensitive SQL lookup
+        run: php -n web/tests/uc107_mutex_raw_lookup_offline_test.php

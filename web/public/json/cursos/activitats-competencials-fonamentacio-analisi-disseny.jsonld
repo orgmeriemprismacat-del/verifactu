@@ -1,0 +1,82 @@
+{
+  "@context": "https://schema.org",
+  "@type": "Course",
+  "name": "Activitats Competencials: Fonamentació, Anàlisi i Disseny",
+  "url": "https://www.prisma.cat/cursos/activitats-competencials-fonamentacio-analisi-disseny",
+  "thumbnailUrl": "https://www.prisma.cat/img/cursos/activitats-competencials-fonamentacio-analisi-disseny.jpg",
+  "description": "Aprèn a identificar, dissenyar i avaluar activitats competencials que fomentin l'aprenentatge significatiu en Primària, Secundària i Batxillerat, posant l'alumnat davant de reptes i situacions reals.",
+  "about": [
+    "Ensenyament competencial i aprenentatge significatiu",
+    "Disseny i avaluació d'activitats competencials",
+    "Programació d'activitats segons el currículum vigent",
+    "Adaptació a diferents àmbits i nivells educatius",
+    "Aprenentatge col·laboratiu i treball en equip"
+  ],
+  "educationalCredentialAwarded": "Certificat de formació permanent per al professorat",
+  "educationalLevel": ["Infantil", "Primària", "Secundària"],
+  "learningResourceType": ["Curs en línia", "Formació permanent del professorat"],
+  "inLanguage": "ca",
+  "provider": {
+    "@type": "Organization",
+    "name": "PrisMa. Associació per al Desenvolupament Infantil i Familiar",
+    "sameAs": "https://www.prisma.cat/",
+    "logo": "https://www.prisma.cat/img/logo_prisma_light.png"
+  },
+  "audience": {
+    "@type": "EducationalAudience",
+    "educationalRole": "teacher"
+  },
+  "teaches": [
+    "Fonamentació de l'ensenyament competencial",
+    "Disseny i creació d'activitats competencials",
+    "Anàlisi i millora d'activitats existents",
+    "Avaluació competencial formativa",
+    "Metodologies que fomenten l'aprenentatge reflexiu",
+    "Orientacions pràctiques per a diferents àrees i nivells"
+  ],
+  "courseWorkload": "PT30H",
+  "video": {
+    "@type": "VideoObject",
+    "name": "Presentació del curs Activitats Competencials: Fonamentació, Anàlisi i Disseny",
+    "description": "D'acord amb el currículum actual, el curs mostra com identificar, millorar i crear activitats competencials que fomentin l'aprenentatge significatiu, posant l'alumnat davant de reptes reals i propers.",
+    "thumbnailUrl": "https://www.prisma.cat/img/covers/activitats-competencials-fonamentacio-analisi-disseny.jpg",
+    "embedUrl": "https://www.youtube.com/embed/n_jGMfOi_Tw",
+    "contentUrl": "https://www.youtube.com/watch?v=n_jGMfOi_Tw",
+    "uploadDate": "2019-09-16T08:00:00+08:00"
+  },
+  "hasCourseInstance": {
+    "@type": "CourseInstance",
+    "courseMode": "Online",
+    "timeRequired": "PT30H",
+    "instructor": [
+      {
+        "@type": "Person",
+        "name": "Rosa M. Fernández Serra",
+        "jobTitle": "Química, docent de Secundària i col·laboradora del Departament d'Educació",
+        "image": "https://www.prisma.cat/img/docents/rosa-m-fernandez-serra-large.png",
+        "description": "Professora de Secundària i Batxillerat amb àmplia experiència en coordinació i formació de docents. Especialista en metodologies d'ensenyament competencial i coordinadora de projectes d'innovació educativa."
+      },
+      {
+        "@type": "Person",
+        "name": "Mar Vizoso Rodríguez",
+        "jobTitle": "Música, especialista en pedagogia musical i aprenentatge competencial, i professora de Secundàrial",
+        "image": "https://www.prisma.cat/img/docents/mar-vizoso-rodriguez-large.png",
+        "description": "Professora de Secundària especialitzada en ensenyament competencial dins l'àmbit artístic, formadora de docents i fundadora de l'empresa Marmúsica."
+      },
+      {
+        "@type": "Person",
+        "name": "Arantxa Aparicio Garcia",
+        "jobTitle": "Llicenciada en Química",
+        "image": "https://www.prisma.cat/img/docents/arantxa-aparicio-garcia-large.png",
+        "description": "Docent amb experiència en formació de professorat i projectes tecnològics, especialista en aprenentatge competencial i metodologies de treball actiu."
+      }
+    ],
+    "offers": {
+      "@type": "Offer",
+      "url": "https://www.prisma.cat/cursos/activitats-competencials-fonamentacio-analisi-disseny",
+      "priceCurrency": "EUR",
+      "price": "70",
+      "availability": "https://schema.org/InStock"
+    }
+  }
+},

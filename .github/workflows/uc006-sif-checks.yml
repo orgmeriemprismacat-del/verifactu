@@ -6,6 +6,7 @@ on:
       - main
     paths:
       - "sif/**"
+      - "intranet/**"
       - "codi-drive/intranet-actual/Intranet.php"
       - "codi-drive/intranet-actual/SifInternalApiClient.php"
       - "codi-drive/intranet-actual/ajax/alumnes/realitzarCanviCurs_CanviCurs.php"
@@ -27,6 +28,7 @@ on:
       - main
     paths:
       - "sif/**"
+      - "intranet/**"
       - "codi-drive/intranet-actual/Intranet.php"
       - "codi-drive/intranet-actual/SifInternalApiClient.php"
       - "codi-drive/intranet-actual/ajax/alumnes/realitzarCanviCurs_CanviCurs.php"
@@ -85,13 +87,15 @@ jobs:
         uses: shivammathur/setup-php@v2
         with:
           php-version: "8.4"
-          extensions: pdo_mysql, openssl, mbstring
+          extensions: pdo_mysql, openssl, mbstring, mysqli, curl, dom, xml
           coverage: none
 
       - name: Preparar BD legacy de proves
         run: |
           mysql -h 127.0.0.1 -P 3306 -uroot -proot \
             -e "CREATE DATABASE IF NOT EXISTS sif_legacy_test CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;"
+          mysql -h 127.0.0.1 -P 3306 -uroot -proot \
+            -e "CREATE DATABASE IF NOT EXISTS sif_test_uc006_web; CREATE DATABASE IF NOT EXISTS sif_test_uc006_moodle; CREATE DATABASE IF NOT EXISTS sif_test_uc006_moodle_previous;"
 
       - name: Sintaxi PHP UC-006
         run: |
@@ -160,3 +164,12 @@ jobs:
 
       - name: Executar suite selectiva UC-006
         run: php sif/tests/run-uc006-tests.php
+
+      - name: Frontera HTTP Intranet UC-006
+        run: php intranet/tests/uc006-endpoint-http-test.php
+
+      - name: Navegador UC-006
+        run: |
+          npm ci
+          npx playwright install --with-deps chromium
+          node intranet/tests/uc006-cancellation-browser.test.cjs

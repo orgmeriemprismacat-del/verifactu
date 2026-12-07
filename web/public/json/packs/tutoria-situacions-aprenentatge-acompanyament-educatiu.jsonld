@@ -1,0 +1,112 @@
+{
+  "@context": "https://schema.org",
+  "@type": "Course",
+  "name": "Tutoria i Situacions d'Aprenentatge. Acompanyament Educatiu",
+  "url": "https://www.prisma.cat/packs/tutoria-situacions-aprenentatge-acompanyament-educatiu",
+  "thumbnailUrl": "https://www.prisma.cat/img/cursos/tutoria-situacions-aprenentatge-acompanyament-educatiu.jpg",
+  "description": "Aquest pack ajuda els docents a desenvolupar habilitats clau per acompanyar l'alumnat des d'una mirada integral, combinant estratègies de tutoria eficaç amb el disseny de situacions d'aprenentatge competencials. Proporciona eines pràctiques per millorar el clima d'aula, reforçar la comunicació amb les famílies i programar propostes educatives significatives, funcionals i adaptades a la realitat del centre.",
+  "about": [
+    "Acció tutorial",
+    "Gestió del grup classe",
+    "Comunicació família-escola",
+    "Clima d'aula i convivència",
+    "Prevenció del desgast docent",
+    "Situacions d'aprenentatge",
+    "Programació competencial",
+    "Disseny curricular",
+    "Avaluació educativa",
+    "Educació inclusiva"
+  ],
+  "teaches": [
+    "Aplicar estratègies de tutoria eficaç en les diferents etapes educatives",
+    "Millorar la gestió del grup classe i el clima d'aula",
+    "Reforçar la comunicació amb les famílies i la relació escola-entorn",
+    "Prevenir el desgast professional docent",
+    "Comprendre què són les situacions d'aprenentatge i la seva funció curricular",
+    "Dissenyar i programar situacions d'aprenentatge competencials",
+    "Redactar objectius d'aprenentatge i criteris d'avaluació",
+    "Adaptar la programació a la diversitat de l'alumnat",
+    "Optimitzar el temps i els recursos docents"
+  ],
+  "educationalLevel": ["Infantil", "Primària", "Secundària"],
+  "learningResourceType": ["Pack de cursos", "Formació permanent del professorat"],
+  "inLanguage": "ca",
+  "provider": {
+    "@type": "Organization",
+    "name": "PrisMa. Associació per al Desenvolupament Infantil i Familiar",
+    "sameAs": "https://www.prisma.cat/",
+    "logo": "https://www.prisma.cat/img/logo_prisma_light.png"
+  },
+  "audience": {
+    "@type": "EducationalAudience",
+    "educationalRole": ["teacher", "educational professional", "tutor"]
+  },
+  "courseWorkload": "PT45H",
+  "hasCourseInstance": [
+    {
+      "@type": "CourseInstance",
+      "courseMode": "online",
+      "timeRequired": "PT30H",
+      "name": "Tutoria Eficaç: Tècniques i Recursos Pràctics",
+      "url": "https://www.prisma.cat/cursos/tutoria-eficac-tecniques-recursos-practics",
+      "thumbnailUrl": "https://www.prisma.cat/img/cursos/tutoria-eficac-tecniques-recursos-practics.jpg",
+      "description": "Curs orientat a millorar l'acció tutorial dels docents mitjançant tècniques pràctiques de gestió d'aula i comunicació educativa.",
+      "video": {
+        "@type": "VideoObject",
+        "name": "Presentació del curs Tutoria Eficaç: Tècniques i Recursos Pràctics",
+        "description": "Estratègies i recursos pràctics per millorar la tasca tutorial i el clima de l'aula.",
+        "thumbnailUrl": "https://www.prisma.cat/img/covers/tutoria-eficac-tecniques-recursos-practics.jpg",
+        "embedUrl": "https://www.youtube.com/embed/5HRtjFseWjA",
+        "contentUrl": "https://www.youtube.com/watch?v=5HRtjFseWjA",
+        "uploadDate": "2020-06-04T08:00:00+08:00"
+      },
+      "instructor": [
+        {
+          "@type": "Person",
+          "name": "Jordi González Lozano",
+          "jobTitle": "Mestre i pedagog",
+          "description": "Mestre i pedagog amb una àmplia experiència com a tutor a Primària i ESO. Especialitzat en competència lectora i didàctica de la lectoescriptura.",
+          "image": "https://www.prisma.cat/img/docents/jordi-gonzalez-lozano-large.png"
+        },
+        {
+          "@type": "Person",
+          "name": "Òscar Lorenzo Romero",
+          "jobTitle": "Psicòleg i orientador educatiu",
+          "description": "Llicenciat en Psicologia i màster en Psicologia Clínica i de la Salut. Ha treballat com a psicòleg, psicopedagog i orientador educatiu en centres de Primària i Secundària.",
+          "image": "https://www.prisma.cat/img/docents/oscar-lorenzo-romero-large.png"
+        }
+      ]
+    },
+    {
+      "@type": "CourseInstance",
+      "courseMode": "Hybrid",
+      "timeRequired": "PT15H",
+      "name": "Situacions d'Aprenentatge: Manual d'Usuari",
+      "url": "https://www.prisma.cat/cursos/situacions-aprenentage-manual-usuari",
+      "thumbnailUrl": "https://www.prisma.cat/img/cursos/situacions-aprenentage-manual-usuari.jpg",
+      "description": "Curs per aprendre a dissenyar i programar situacions d'aprenentatge de manera senzilla, efectiva i competencial.",
+      "instructor": [
+        {
+          "@type": "Person",
+          "name": "Jordi González Lozano",
+          "jobTitle": "Mestre i pedagog",
+          "description": "Mestre i pedagog amb una àmplia experiència com a tutor a Primària i ESO. Especialitzat en competència lectora i didàctica de la lectoescriptura.",
+          "image": "https://www.prisma.cat/img/docents/jordi-gonzalez-lozano-large.png"
+        }
+      ]
+    }
+  ],
+  "offers": {
+    "@type": "Offer",
+    "url": "https://www.prisma.cat/packs/tutoria-situacions-aprenentatge-acompanyament-educatiu",
+    "priceCurrency": "EUR",
+    "price": "120",
+    "priceSpecification": {
+      "@type": "PriceSpecification",
+      "price": "160",
+      "priceCurrency": "EUR"
+    },
+    "availability": "https://schema.org/InStock",
+    "discount": "25%"
+  }
+}

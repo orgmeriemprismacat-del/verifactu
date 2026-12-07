@@ -1,0 +1,78 @@
+{
+  "main": "ac7ca979e6e9019bf425f60054038c9f60a8b6d4",
+  "previous_head": "1888ee0e0c9f763785a367f5c89c52ce7e824443",
+  "archive_branch": "archive/uc051-before-reconcile-1888ee0e-20261016",
+  "php": "8.3.6",
+  "open_prs_checked": 106,
+  "overlap_for_new_runtime": [],
+  "changed_php_blobs": {
+    "sif/public/api/redsys/callback.php": "f32d638ffe9a390a7f24f47f627c59ba377b6f01",
+    "sif/src/Service/RedsysSignedCallbackReviewService.php": "ba4e91fc393f3edc68d751d6657cf8d852fbed71",
+    "sif/tests/run-uc051-callback-recovery-no-db.php": "720676d97a6d43828bdc10f0137f542ddd89bea5",
+    "sif/tests/run-uc051-offline.php": "1efcd52de002ceb465a61159c890152a91ad6cc2",
+    "sif/tests/Integration/RedsysSignedCallbackReviewServiceTest.php": "5952652dcc8b49fcf53db2064ec73dd0fc90818e",
+    "sif/tests/run-redsys-callback-review-tests.php": "ef8f3df0c095962c14232d832aa58f4892e06632"
+  },
+  "lint": {
+    "passed": 6,
+    "failed": 0
+  },
+  "tests": [
+    {
+      "command": "php sif/tests/run-uc051-signature-offline.php",
+      "exit": 0,
+      "stdout": "[PASS] testValidNotificationDecodesAndNormalizesSignedPayload\n[PASS] testValidSha512V2NotificationIsVerifiedAndNormalized\n[PASS] testSignedV1Base64AndBase64UrlFormsRepresentSameMac\n[PASS] testInvalidSha512V2SignatureIsRejected\n[PASS] testExpectedMerchantCodeAcceptsMatchingSignedPayload\n[PASS] testExpectedMerchantCodeRejectsDifferentSignedMerchant\n[PASS] testUnexpectedTransactionTypeIsRejected\n[PASS] testMissingMerchantKeyRejectsNotificationBeforeTrustingPayload\n[PASS] testAmountNormalizationUsesIntegerCents\n[PASS] testSourceDoesNotHardcodeRedsysSecret\nUC-051 signatures: 10 passed, 0 failed\n",
+      "stderr": ""
+    },
+    {
+      "command": "php sif/tests/run-uc051-generic-intent-source-no-db.php",
+      "exit": 0,
+      "stdout": "[PASS] PACK preserved with specialised staging\n[PASS] withdrawn debt retains separate flags\n[PASS] CURS cannot skip balance gate\n[PASS] USOC cannot skip payer gate\n[PASS] GRUP cannot skip shared coverage\n[PASS] REGAL cannot skip gift state\n[PASS] unknown source rejected\n[PASS] blank source rejected\n[PASS] un-normalised source rejected by policy\n[PASS] generic HTTP entrypoint wiring (static)\nUC-051 generic Redsys source gate: 10/10 PASS (no BD, no HTTP)\n",
+      "stderr": ""
+    },
+    {
+      "command": "php sif/tests/run-uc051-generic-endpoint-no-db.php",
+      "exit": 0,
+      "stdout": "Endpoint blob: 6509dc1ab6992e3318d3a03dfc6dd5106f45c9b7\nPASS CURS\nPASS USOC_ALUMNE\nPASS GRUP\nPASS REGAL\nPASS UNKNOWN\nPASS \nPASS  curs \nPASS  usoc_alumne \nPASS grup\nPASS regal\nPASS PACK dispatch\nPASS PACK normalized\nPASS debt dispatch only (flags not exercised)\nPASS auth before dispatch\nPASS role before dispatch\nPASS invalid JSON\nPASS GET rejected\nUC-051 endpoint fixture: 17 passed, 0 failed (fake auth/storage, no HTTP)\n",
+      "stderr": ""
+    },
+    {
+      "command": "php sif/tests/run-uc051-callback-recovery-no-db.php",
+      "exit": 0,
+      "stdout": "Callback blob: f32d638ffe9a390a7f24f47f627c59ba377b6f01\nPASS unknown: failure retains durable review\nPASS unknown: retry repairs incident without settlement\nPASS unknown: repeated retry preserves original incident\nPASS mismatch: failure retains durable review\nPASS mismatch: retry repairs incident without settlement\nPASS mismatch: repeated retry preserves original incident\nPASS conflict: failure retains durable review\nPASS conflict: retry repairs incident without settlement\nPASS conflict: repeated retry preserves original incident\nPASS incident identity conflict fails closed\nPASS lookup failure fails closed\nPASS marker failure returns error and releases lock\nPASS nested transaction rejected without rolling caller back\nUC-051 recovery fixture: 13 passed, 0 failed\n",
+      "stderr": ""
+    },
+    {
+      "command": "php sif/tests/run-uc063-offline.php",
+      "exit": 0,
+      "stdout": "[PASS] testEquivalentDuplicateReusesCommittedWinner\n[PASS] testDivergentDuplicateBecomesConflict409\n[PASS] testDifferentSqlFailurePropagatesWithoutRetry\n[PASS] testDuplicateOfDifferentKeyDoesNotBecomeSuccessfulReplay\n[PASS] testDuplicateCodeWithNonIntegritySqlStatePropagates\n[PASS] testForeignKeyIntegrityErrorDoesNotRecover\n[PASS] testChangedFrozenSnapshotBecomesConflict409\n[PASS] testPendingReplayReturnsContractWithoutPrivateSnapshot\n[PASS] testExistingIntentOnFirstSelectNeverInserts\n[PASS] testDifferentCaseDsOrderFoundInitiallyIsConflict409\n[PASS] testDifferentCaseDsOrderAfterInsertRaceIsConflict409\n[PASS] testNonPendingFirstReadRequiresReconciliation\n[PASS] testNonPendingRaceWinnerRequiresReconciliation\n[PASS] testEveryMaterialIdentityChangeConflictsOnBothReadPaths\n[PASS] testInvalidStoredSnapshotConflictsOnBothReadPaths\n[PASS] testListOrderIsMaterialOnBothReadPaths\n[PASS] testFreshInsertPersistsIntentOnlyAndReturnsLimitedContract\n[PASS] testOtherUniqueViolationPreservesOriginalException\n[PASS] testExpiredPendingInitialReadRequiresReconciliation\n[PASS] testExpiredRaceWinnerRejectsEvenWhenNewCandidateIsFresh\n[PASS] testNewIntentWithPastDeadlineRejectedBeforeInsert\n[PASS] testMalformedDeadlineRejectedBeforeInsert\n[PASS] testFutureDeadlineMayBeReusedOnBothReadPaths\n[PASS] testInvalidBankOrderNeverReachesDatabase\n[PASS] testBankOrderBoundaryLengthsCanCreateFreshIntents\n[PASS] testUnsupportedThreeLetterCurrenciesRejectedBeforeDatabase\n[PASS] testInvalidBankTerminalsRejectedBeforeDatabase\n[PASS] testEuroAndBankTerminalBoundariesAcceptedForFreshIntents\n[PASS] testInvalidBankIdentityCannotReachGiftCommercialLedger\n[PASS] testMatchingIdentityPassesPureCheck\n[PASS] testDifferentCaseIsRejectedBeforeNotification\n[PASS] testDifferentOrderIsRejectedBeforeNotification\n[PASS] testMissingStoredOrderIsRejectedBeforeNotification\n[PASS] testAmountMismatchStillRejected\n[PASS] testCurrencyMismatchStillRejected\n[PASS] testTerminalMismatchStillRejected\n36 passed, 0 failed\n",
+      "stderr": ""
+    },
+    {
+      "command": "php sif/tests/run-uc051-offline.php",
+      "exit": 0,
+      "stdout": "[PASS] testValidNotificationDecodesAndNormalizesSignedPayload\n[PASS] testValidSha512V2NotificationIsVerifiedAndNormalized\n[PASS] testSignedV1Base64AndBase64UrlFormsRepresentSameMac\n[PASS] testInvalidSha512V2SignatureIsRejected\n[PASS] testExpectedMerchantCodeAcceptsMatchingSignedPayload\n[PASS] testExpectedMerchantCodeRejectsDifferentSignedMerchant\n[PASS] testUnexpectedTransactionTypeIsRejected\n[PASS] testMissingMerchantKeyRejectsNotificationBeforeTrustingPayload\n[PASS] testAmountNormalizationUsesIntegerCents\n[PASS] testSourceDoesNotHardcodeRedsysSecret\nUC-051 signatures: 10 passed, 0 failed\n[PASS] PACK preserved with specialised staging\n[PASS] withdrawn debt retains separate flags\n[PASS] CURS cannot skip balance gate\n[PASS] USOC cannot skip payer gate\n[PASS] GRUP cannot skip shared coverage\n[PASS] REGAL cannot skip gift state\n[PASS] unknown source rejected\n[PASS] blank source rejected\n[PASS] un-normalised source rejected by policy\n[PASS] generic HTTP entrypoint wiring (static)\nUC-051 generic Redsys source gate: 10/10 PASS (no BD, no HTTP)\nEndpoint blob: 6509dc1ab6992e3318d3a03dfc6dd5106f45c9b7\nPASS CURS\nPASS USOC_ALUMNE\nPASS GRUP\nPASS REGAL\nPASS UNKNOWN\nPASS \nPASS  curs \nPASS  usoc_alumne \nPASS grup\nPASS regal\nPASS PACK dispatch\nPASS PACK normalized\nPASS debt dispatch only (flags not exercised)\nPASS auth before dispatch\nPASS role before dispatch\nPASS invalid JSON\nPASS GET rejected\nUC-051 endpoint fixture: 17 passed, 0 failed (fake auth/storage, no HTTP)\nCallback blob: f32d638ffe9a390a7f24f47f627c59ba377b6f01\nPASS unknown: failure retains durable review\nPASS unknown: retry repairs incident without settlement\nPASS unknown: repeated retry preserves original incident\nPASS mismatch: failure retains durable review\nPASS mismatch: retry repairs incident without settlement\nPASS mismatch: repeated retry preserves original incident\nPASS conflict: failure retains durable review\nPASS conflict: retry repairs incident without settlement\nPASS conflict: repeated retry preserves original incident\nPASS incident identity conflict fails closed\nPASS lookup failure fails closed\nPASS marker failure returns error and releases lock\nPASS nested transaction rejected without rolling caller back\nUC-051 recovery fixture: 13 passed, 0 failed\n[PASS] testEquivalentDuplicateReusesCommittedWinner\n[PASS] testDivergentDuplicateBecomesConflict409\n[PASS] testDifferentSqlFailurePropagatesWithoutRetry\n[PASS] testDuplicateOfDifferentKeyDoesNotBecomeSuccessfulReplay\n[PASS] testDuplicateCodeWithNonIntegritySqlStatePropagates\n[PASS] testForeignKeyIntegrityErrorDoesNotRecover\n[PASS] testChangedFrozenSnapshotBecomesConflict409\n[PASS] testPendingReplayReturnsContractWithoutPrivateSnapshot\n[PASS] testExistingIntentOnFirstSelectNeverInserts\n[PASS] testDifferentCaseDsOrderFoundInitiallyIsConflict409\n[PASS] testDifferentCaseDsOrderAfterInsertRaceIsConflict409\n[PASS] testNonPendingFirstReadRequiresReconciliation\n[PASS] testNonPendingRaceWinnerRequiresReconciliation\n[PASS] testEveryMaterialIdentityChangeConflictsOnBothReadPaths\n[PASS] testInvalidStoredSnapshotConflictsOnBothReadPaths\n[PASS] testListOrderIsMaterialOnBothReadPaths\n[PASS] testFreshInsertPersistsIntentOnlyAndReturnsLimitedContract\n[PASS] testOtherUniqueViolationPreservesOriginalException\n[PASS] testExpiredPendingInitialReadRequiresReconciliation\n[PASS] testExpiredRaceWinnerRejectsEvenWhenNewCandidateIsFresh\n[PASS] testNewIntentWithPastDeadlineRejectedBeforeInsert\n[PASS] testMalformedDeadlineRejectedBeforeInsert\n[PASS] testFutureDeadlineMayBeReusedOnBothReadPaths\n[PASS] testInvalidBankOrderNeverReachesDatabase\n[PASS] testBankOrderBoundaryLengthsCanCreateFreshIntents\n[PASS] testUnsupportedThreeLetterCurrenciesRejectedBeforeDatabase\n[PASS] testInvalidBankTerminalsRejectedBeforeDatabase\n[PASS] testEuroAndBankTerminalBoundariesAcceptedForFreshIntents\n[PASS] testInvalidBankIdentityCannotReachGiftCommercialLedger\n[PASS] testMatchingIdentityPassesPureCheck\n[PASS] testDifferentCaseIsRejectedBeforeNotification\n[PASS] testDifferentOrderIsRejectedBeforeNotification\n[PASS] testMissingStoredOrderIsRejectedBeforeNotification\n[PASS] testAmountMismatchStillRejected\n[PASS] testCurrencyMismatchStillRejected\n[PASS] testTerminalMismatchStillRejected\n36 passed, 0 failed\nUC-051 offline runners: 5/5 PASS; no HTTP/MySQL/bank.\n",
+      "stderr": ""
+    }
+  ],
+  "negative_control": {
+    "exit": 1,
+    "stdout": "Callback blob: 15bf0259ffab16f13c4c5ee31626a3db17a25e14\nFAIL unknown: failure retains durable review\nFAIL unknown: retry repairs incident without settlement\nFAIL unknown: repeated retry preserves original incident\nFAIL mismatch: failure retains durable review\nFAIL mismatch: retry repairs incident without settlement\nFAIL mismatch: repeated retry preserves original incident\nFAIL conflict: failure retains durable review\nFAIL conflict: retry repairs incident without settlement\nFAIL conflict: repeated retry preserves original incident\nFAIL incident identity conflict fails closed\nFAIL lookup failure fails closed\nPASS marker failure returns error and releases lock\nPASS nested transaction rejected without rolling caller back\nUC-051 recovery fixture: 2 passed, 11 failed\n",
+    "stderr": "",
+    "expected_failure": true
+  },
+  "mysql_integration": {
+    "prepared": 3,
+    "executed": false,
+    "reason": "pdo_mysql and MySQL server absent; no operational DB used"
+  },
+  "limitations": [
+    "fake signature/auth/storage in endpoint fixtures",
+    "no InnoDB durability/concurrency proof",
+    "no HTTP/HMAC real",
+    "no Redsys sandbox",
+    "no two workers/two DS_ORDER E2E",
+    "no AEAT/SMTP/PDF/hosting",
+    "no main merge/deploy/FTP/migrations/flags"
+  ]
+}

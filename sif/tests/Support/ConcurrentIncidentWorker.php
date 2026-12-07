@@ -18,7 +18,7 @@ $barrierDir = (string) ($argv[2] ?? '');
 $worker = preg_replace('/[^a-zA-Z0-9_-]/', '', (string) ($argv[3] ?? 'worker')) ?: 'worker';
 $incidentId = isset($argv[4]) ? (int) $argv[4] : 0;
 
-if (!in_array($mode, ['open', 'assign', 'assign-idempotent'], true) || $barrierDir === '') {
+if (!in_array($mode, ['open', 'assign', 'assign-idempotent', 'assign-versioned'], true) || $barrierDir === '') {
     fwrite(STDERR, "Invalid worker arguments\n");
     exit(2);
 }
@@ -83,6 +83,7 @@ try {
         } else {
             $suffix = strtoupper($worker);
             $result = $service->assign($actor, $incidentId, [
+                ...($mode === 'assign-versioned' ? ['expected_version' => $argv[5] ?? ''] : []),
                 'assignee_id' => 'assignee-' . strtolower($worker),
                 'severity' => $worker === 'a' ? 'HIGH' : 'CRITICAL',
                 'reason_code' => 'CONCURRENT_ASSIGN_' . $suffix,
@@ -96,6 +97,11 @@ try {
     echo json_encode($result, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES), PHP_EOL;
     exit(0);
 } catch (Throwable $exception) {
+    if ($mode === 'assign-versioned' && $exception instanceof \Prisma\Sif\Exception\SifException
+        && $exception->getCode() === 409) {
+        echo json_encode(['ok'=>false,'http_status'=>409]), PHP_EOL;
+        exit(0);
+    }
     fwrite(STDERR, $exception::class . ': ' . $exception->getMessage() . PHP_EOL);
     exit(1);
 }

@@ -58,11 +58,21 @@ final class InvoiceBeforePaymentPayloadBuilder
             return $block;
         }
 
-        $reason = strtoupper(trim((string) ($block['exemption_reason'] ?? '')));
+        // An exemption is a fiscal classification, not a fallback. The
+        // authorized server assembler supplies E1 explicitly for eligible
+        // UC004 training invoices; direct callers cannot invent it here.
+        if (!is_string($block['exemption_reason'] ?? null)) {
+            throw SifException::validation(
+                'Invoice before payment exempt ' . $label
+                . ' requires explicit exemption_reason E1 from the approved fiscal classification'
+            );
+        }
+        $reason = strtoupper(trim($block['exemption_reason']));
         if ($reason === '') {
-            $block['exemption_reason'] = 'E1';
-
-            return $block;
+            throw SifException::validation(
+                'Invoice before payment exempt ' . $label
+                . ' requires explicit exemption_reason E1 from the approved fiscal classification'
+            );
         }
 
         if ($reason !== 'E1') {

@@ -1,0 +1,100 @@
+{
+  "review": "read-only completion browser peer review",
+  "reviewer": "/root/review_grup_security",
+  "timestamp_utc": "2026-10-26T21:21:30.597407+00:00",
+  "git_head": "49af9b41b0c30317d8ff30b243175d3468d44a7c",
+  "accepted_within_assigned_scope": true,
+  "textual_checks": {
+    "group_critical_persistence_tail_unchanged": true,
+    "group_final_submit_protocol_unchanged": true,
+    "group_no_optimistic_participant_before_exact_ack": true,
+    "group_retry_bound_after_event_removal": true,
+    "group_read_inflight_guard": true,
+    "group_initial_read_failure_retry_affordance": true,
+    "group_authoritative_count_gate": true,
+    "group_view_escape_only": true,
+    "group_session_authoritative_summary_count": true,
+    "group_existing_csrf_post_preserved": true,
+    "web/js1619773569/mostrarConfirmacioInscripcioAutomatic.min.js:namespace_bounded": true,
+    "web/js1619773569/mostrarConfirmacioInscripcioAutomatic.min.js:one_handler_per_event": true,
+    "web/js1619773569/mostrarConfirmacioInscripcioAutomatic.min.js:current_explicit_selector": true,
+    "web/js1619773569/mostrarConfirmacioInscripcioAutomatic.min.js:foreign_preserves_punctuation": true,
+    "web/js1619773569/mostrarConfirmacioInscripcioAutomatic.min.js:payment_submit_unchanged": true,
+    "web/js1619773569/mostrarConfirmacioInscripcioAutomatic.min.js:amount_validation_unchanged": true,
+    "web/js1619773569/mostrarPagamentAutomatic.min.js:namespace_bounded": true,
+    "web/js1619773569/mostrarPagamentAutomatic.min.js:one_handler_per_event": true,
+    "web/js1619773569/mostrarPagamentAutomatic.min.js:current_explicit_selector": true,
+    "web/js1619773569/mostrarPagamentAutomatic.min.js:foreign_preserves_punctuation": true,
+    "web/js1619773569/mostrarPagamentAutomatic.min.js:payment_submit_unchanged": true,
+    "web/js1619773569/mostrarPagamentAutomatic.min.js:amount_validation_unchanged": true
+  },
+  "files": {
+    "web/DescompteGrup.php": {
+      "sha256": "84701b1985d75c745f61b5a6c47a64e7b9e7d241b8a63abc0264ee4595939b77",
+      "bytes": 132930
+    },
+    "web/js1619773569/mostrarDescompteGrup.min.js": {
+      "sha256": "e56261b3321e10346ed5fbbed3beccfb8a130869163c617290b6ace95fdb3b75",
+      "bytes": 77251
+    },
+    "web/pagina_descompte_grup.php": {
+      "sha256": "ed0c0d78794d1dd8ec9cd7f5b8b3f3d36c5ac028e44f875e822f40a961131d8a",
+      "bytes": 4294
+    },
+    "web/js1619773569/mostrarConfirmacioInscripcioAutomatic.min.js": {
+      "sha256": "8169e7aad31aac27b2d7d72118e13ff833ce8e8d7c4a2051ec7a67cdee9cce1e",
+      "bytes": 16135
+    },
+    "web/js1619773569/mostrarPagamentAutomatic.min.js": {
+      "sha256": "e2979cc807422ceb88cb49dd95138a401a63344feb67d5b18332e4a55831cc39",
+      "bytes": 15153
+    },
+    "web/pagina_confirmacio_inscripcio_automatic.php": {
+      "sha256": "f0df3aea98bc37d07be3913e602ce14ddde5220dd14bf7bd3f6344947a57339a",
+      "bytes": 2412
+    },
+    "web/pagina_pagament_automatic.php": {
+      "sha256": "f0944c158bec9acb495e16c115ba98d8a42943926d997e5ba350c2144211747f",
+      "bytes": 2372
+    },
+    "web/tests/uc087_group_staging_browser_pure.cjs": {
+      "sha256": "933da2a0e6721a9a57f8096605847c5c23ab52a4c378ac1edae7f56b1b87939a",
+      "bytes": 14047
+    },
+    "web/tests/uc087_group_staging_render_no_db.php": {
+      "sha256": "11df56ae149ea89538933fbe253627640a40a0d806a92c206b0f62c5ebafc78c",
+      "bytes": 2601
+    },
+    "web/tests/uc087_pay_academic_lookup_browser_pure.cjs": {
+      "sha256": "d834338ea49f803a72cdf8747d8b512ec1cb2924e3ad2d818362535280b0b536",
+      "bytes": 12301
+    },
+    "web/ajax/afegirAlumne_desompteGrup.php": {
+      "sha256": "8e6566d8fea07326178afe7c91946845ef6e4b0f81f88ef3bde1f3c43628ad0e",
+      "bytes": 2551
+    },
+    "web/ajax/mostra_dades_curs_i_grup.php": {
+      "sha256": "f4fb7bfe51ca9f653de5a1652e1b1bcf11520905e14a24fbb1655c4acd79fc99",
+      "bytes": 1581
+    },
+    "web/ajax/mostrar_formulari_inscripcions_grup.php": {
+      "sha256": "dea071685bc2bf3b46fc8324038b679ef903ebd7c8c7c21c9de79ef11ff89bef",
+      "bytes": 1536
+    }
+  },
+  "findings_fixed": [
+    "GRUP failed/malformed authoritative reload left removed refresh listener inert; retry now binds before read and survives failure, with initial-transition fallback button and duplicate GET guard",
+    "PAY document toggles accumulated delegated #dni listeners; bounded namespace replacement now uses one current-selector-aware handler per event"
+  ],
+  "scope": [
+    "GRUP staging ACK/count/recovery/viewescaping",
+    "PAY academic document validation/eventlifecycle only"
+  ],
+  "limits": [
+    "No native PHP or Node execution",
+    "No actual DB, SQL, HTTP, browser, SMTP, bank or deployment execution",
+    "Textual checks establish reviewed source properties only; behavioral V8 evidence maintained by implementing agents/root",
+    "No identity/fiscal policy approval, IDOtro activation or production readiness claim"
+  ],
+  "final_code_head": "0d2bd14f55ce41bb13cef3fee513f8c5d5fd2172"
+}

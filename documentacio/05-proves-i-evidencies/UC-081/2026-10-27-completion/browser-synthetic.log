@@ -1,0 +1,4 @@
+PASS manual open, network feedback, stable retry, detail and reset
+PASS evidence 500 retry, form preserved, success feedback
+PASS concurrent submit blocked
+PASS resolution evidence, closed/open action visibility, reopen, no JS errors

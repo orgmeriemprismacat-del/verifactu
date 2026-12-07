@@ -25,8 +25,36 @@ final class UsocCourseChangeExecutionService
         private NotificationOutboxRepository $notifications,
         private OperationalEventRepository $events,
         private UsocCourseChangeIdempotency $keys,
-        private OfficialAeatInvoicePayloadPolicy $officialAeat
+        private ?UsocCourseChangeFiscalService $fiscal = null,
+        private array $executionConfig = []
     ) {
+    }
+
+    public function fiscalProposal(\PDO $db, string $requestId, string $actorId): array
+    {
+        $row = $this->executions->findByRequestId($db,$requestId);
+        if ($row === null || ($row['OPERATION'] ?? '') !== 'COURSE_CHANGE') throw SifException::conflict('USOC preparation not found');
+        if (($row['ACTOR_ID'] ?? '') !== $actorId) throw SifException::forbidden('USOC request belongs to another actor');
+        if (($row['STATE'] ?? '') !== 'REQUESTED') throw SifException::conflict('USOC preparation is not available for fiscal proposal');
+        $plan = $this->decode((string)$row['PLAN_JSON'],'USOC plan');
+        $proposals = [];
+        foreach (['student','entity'] as $role) {
+            $action = $this->payerAction($plan['lifecycle_plan']['actions'] ?? [],$role);
+            $uuid = (string)($action['invoice_uuid'] ?? '');
+            $invoice = $uuid === '' ? null : $this->invoices->findByUuid($db,$uuid);
+            if ($uuid !== '' && $invoice === null) throw SifException::conflict('USOC source invoice missing');
+            $correction=$invoice === null ? null : UsocCourseChangeFiscalService::correction($requestId,$actorId,$role,$invoice);
+            $fingerprint=null; $sourceHash=null;
+            if ($invoice !== null) {
+                $record=$this->invoices->findLatestFiscalRecordByUuid($db,$uuid);
+                if ($record === null) throw SifException::conflict('USOC source fiscal record is unavailable');
+                $sourceHash=(new FiscalCorrectionSourceFingerprint())->calculate($invoice,$record);
+                $fingerprint=hash('sha256',$uuid.'|'.$sourceHash.'|'.(new RectificationDecisionFingerprint())->calculate($correction));
+            }
+            $proposals[$role] = ['invoice_uuid'=>$uuid ?: null,'requires_uc74_approval'=>$invoice !== null,
+                'correction'=>$correction,'proposal_fingerprint'=>$fingerprint,'source_fingerprint'=>$sourceHash];
+        }
+        return ['ok'=>true,'read_only'=>true,'request_id'=>$requestId,'payers'=>$proposals];
     }
 
     public function execute(
@@ -37,7 +65,26 @@ final class UsocCourseChangeExecutionService
         string $actorId,
         array $roles,
         int $targetIdInsc,
-        array $input
+        array $input,
+        ?array $auditContext = null,
+        ?PaymentActionAttempt $attempt = null
+    ): array {
+        if ($auditContext !== null) {
+            $auditContext['changeset']['execution_boundary'] = 'INDEPENDENT_COMMITS';
+            $auditContext['changeset']['lifecycle_request_id'] = trim($requestId);
+            $gateway = new PaymentActionGateway($db, new \Prisma\Sif\Database\TransactionRunner($db),
+                new \Prisma\Sif\Repository\PaymentActionEventRepository(new \Prisma\Sif\Domain\UuidGenerator()));
+            $attempt ??= $gateway->begin($auditContext);
+            return (new PaymentProcessPhaseAudit())->runStarted($db, $attempt,
+                fn (): array => $this->executeCommand($db, $idInsc, $idpag, $requestId, $actorId, $roles, $targetIdInsc, $input, $auditContext));
+        }
+        if ($attempt !== null) { throw SifException::validation('USOC audit attempt requires context'); }
+        return $this->executeCommand($db, $idInsc, $idpag, $requestId, $actorId, $roles, $targetIdInsc, $input, null);
+    }
+
+    private function executeCommand(
+        \PDO $db, int $idInsc, int $idpag, string $requestId, string $actorId,
+        array $roles, int $targetIdInsc, array $input, ?array $auditContext = null
     ): array {
         if ($idInsc <= 0) {
             throw SifException::validation('Invalid USOC source enrollment');
@@ -53,7 +100,7 @@ final class UsocCourseChangeExecutionService
         }
         try {
             return $this->executeClaimed(
-                $db, $idInsc, $idpag, $requestId, $actorId, $roles, $targetIdInsc, $input
+                $db, $idInsc, $idpag, $requestId, $actorId, $roles, $targetIdInsc, $input, $auditContext
             );
         } catch (\Throwable $exception) {
             // A durable FISCAL_EXECUTING marker means effects may already exist.
@@ -98,7 +145,8 @@ final class UsocCourseChangeExecutionService
         string $actorId,
         array $roles,
         int $targetIdInsc,
-        array $input
+        array $input,
+        ?array $auditContext = null
     ): array {
         $requestId = trim($requestId);
         $actorId = trim($actorId);
@@ -115,10 +163,14 @@ final class UsocCourseChangeExecutionService
         }
         $this->assertExecutionIdentity($execution, $idInsc, $idpag, $actorId);
 
+        $executionInputHash = (new PayloadIdempotencyValidator())->calculateHash($input);
         if ((string) $execution['STATE'] === 'COMPLETED') {
             $result = $this->decode((string) ($execution['RESULT_JSON'] ?? ''), 'completed course change result');
             if ((int) ($result['target_id_insc'] ?? 0) !== $targetIdInsc) {
                 throw SifException::conflict('USOC course change request is already bound to another target enrollment');
+            }
+            if (!hash_equals((string) ($result['execution_input_hash'] ?? ''), $executionInputHash)) {
+                throw SifException::conflict('USOC completed execution input differs from original request');
             }
             $result['idempotency_reused'] = true;
             return $result;
@@ -162,6 +214,8 @@ final class UsocCourseChangeExecutionService
             );
         }
 
+        (new UsocCourseChangeExecutionScopeGuard())->assertAllowed(['actor_id'=>$actorId,'roles'=>$roles],$this->executionConfig ?? []);
+
         $effectiveAt = $this->dateTime($input['effective_at'] ?? null);
         $notificationRecipients = $this->notificationRecipients(
             $input['notification_recipients'] ?? []
@@ -196,33 +250,37 @@ final class UsocCourseChangeExecutionService
             $fundPlan['entity'] ?? []
         );
 
+        $fundTransfers = new UsocCourseChangeFundTransferService($this->fundMovements,new \Prisma\Sif\Repository\InvoiceReadRepository());
+        $db->beginTransaction();
+        try {
+            $fundTransfers->reconcile($db,$idInsc,[(string)$sourceStudent['invoice_uuid'],$entitySourceUuid],$requestId);
+            $fundTransfers->assertAvailable($db,$idInsc,(string)$sourceStudent['invoice_uuid'],(string)$fundPlan['student']['source_net_paid']);
+            $fundTransfers->assertAvailable($db,$idInsc,$entitySourceUuid,(string)$fundPlan['entity']['source_net_paid']);
+            $db->commit();
+        } catch (\Throwable $error) {
+            if ($db->inTransaction()) $db->rollBack();
+            throw $error;
+        }
+
         // Build and validate both destination invoices before creating the
         // first source rectification. This keeps deterministic payload/AEAT
         // failures on the no-fiscal-effects side of the boundary.
-        $studentPayload = $this->officialAeat->prepare(
-            $this->payloads->student(
-                $requestId,
-                $targetIdInsc,
-                $targetIdpag,
-                $targetMeta,
-                $target,
-                $studentSourceInvoice,
-                $actorId
-            )
-        );
-        $entityPayload = $this->officialAeat->prepare(
-            $this->payloads->entity(
-                $requestId,
-                $targetIdInsc,
-                $targetIdpag,
-                $targetMeta,
-                $target,
-                $entityBilling,
-                $actorId
-            )
-        );
-        $studentPayload = $this->invoiceService->validateIssuePayload($studentPayload);
-        $entityPayload = $this->invoiceService->validateIssuePayload($entityPayload);
+        $this->assertContractTarget($targetMeta,$target);
+        if ($this->fiscal === null) throw SifException::forbidden('UC-005 fiscal command bridge is required for USOC course change');
+        $studentPayload = $this->payloads->student($requestId,$targetIdInsc,$targetIdpag,$targetMeta,$target,$studentSourceInvoice,$actorId);
+        $entityPayload = $this->payloads->entity($requestId,$targetIdInsc,$targetIdpag,$targetMeta,$target,$entityBilling,$actorId);
+        $validator = new InvoicePayloadValidator();
+        $studentPayload = $validator->validate($studentPayload);
+        $entityPayload = $validator->validate($entityPayload);
+        $factory = new \Prisma\Sif\Aeat\FiscalSnapshotFactory();
+        $mapper = new \Prisma\Sif\Aeat\FiscalMapper();
+        foreach ([$studentPayload,$entityPayload] as $candidate) {
+            // Dry-run only: no number reserved, record emitted or snapshot persisted.
+            $mapper->map($factory->freeze($candidate,'UC013-PREFLIGHT',new \DateTimeImmutable('now')));
+        }
+        $approved = $this->fiscal->prepare($db,$requestId,$actorId,$roles,
+            ['student'=>$studentSourceInvoice,'entity'=>$entitySourceInvoice],
+            is_array($input['fiscal_approvals'] ?? null) ? $input['fiscal_approvals'] : []);
 
         // Commit before the first fiscal effect. A crash or partial multi-payer
         // execution must not retry from LEGACY_COMPLETED without reconciliation.
@@ -235,6 +293,7 @@ final class UsocCourseChangeExecutionService
                 array_replace($destination, [
                     'phase' => 'FISCAL_EXECUTING',
                     'fiscal_effects_may_exist' => true,
+                    'execution_input_hash' => $executionInputHash,
                 ])
             );
             $db->commit();
@@ -245,16 +304,8 @@ final class UsocCourseChangeExecutionService
             throw $exception;
         }
 
-        $studentRectification = $this->rectifySource(
-            $db,
-            $requestId,
-            'student',
-            $studentSourceInvoice,
-            $actorId
-        );
-        $entityRectification = $entitySourceInvoice === null
-            ? null
-            : $this->rectifySource($db, $requestId, 'entity', $entitySourceInvoice, $actorId);
+        $studentRectification = $this->fiscal->confirm($approved['student']);
+        $entityRectification = isset($approved['entity']) ? $this->fiscal->confirm($approved['entity']) : null;
 
         $studentInvoice = $this->invoiceService->issueInvoice($studentPayload);
         $entityInvoice = $this->invoiceService->issueInvoice($entityPayload);
@@ -290,7 +341,8 @@ final class UsocCourseChangeExecutionService
             (string) $sourceStudent['invoice_uuid'],
             (string) $studentInvoice['uuid_factura'],
             $fundPlan['student'] ?? [],
-            $effectiveAt
+            $effectiveAt,
+            $auditContext
         );
         $entityEconomic = $this->compensate(
             $db,
@@ -301,7 +353,8 @@ final class UsocCourseChangeExecutionService
             $entitySourceUuid,
             (string) $entityInvoice['uuid_factura'],
             $fundPlan['entity'] ?? [],
-            $effectiveAt
+            $effectiveAt,
+            $auditContext
         );
 
         $studentStatus = $this->invoicePaymentStatus($db, (string) $studentInvoice['uuid_factura']);
@@ -323,6 +376,7 @@ final class UsocCourseChangeExecutionService
             'source_idpag' => $idpag,
             'target_idpag' => $targetIdpag,
             'state' => 'COMPLETED',
+            'execution_input_hash' => $executionInputHash,
             'student' => [
                 'source_invoice_uuid' => (string) $sourceStudent['invoice_uuid'],
                 'rectification' => $studentRectification,
@@ -495,30 +549,21 @@ final class UsocCourseChangeExecutionService
         return $result;
     }
 
-    private function rectifySource(
-        \PDO $db,
-        string $requestId,
-        string $role,
-        array $invoice,
-        string $actorId
-    ): array {
-        $total = $this->money($invoice['TOTAL'] ?? null);
-        $amount = '-' . $total;
-
-        return $this->rectifications->issueByUuid(
-            $db,
-            (string) $invoice['UUID_FACTURA'],
-            [
-                'amount' => $amount,
-                'reason' => 'CANVI_CURS',
-                'mode' => 'SUBSTITUCIO',
-                'reference' => $this->keys->key($requestId, $role, 'RECTIFY_SOURCE'),
-                'concept' => 'Rectificació per canvi de curs USOC',
-                'detail' => 'Substitució per canvi de curs USOC',
-                'details' => 'UC-013 · canvi de curs · ' . strtoupper($role),
-                'created_by' => $actorId,
-            ]
-        );
+    private function assertContractTarget(array $meta, array $target): void
+    {
+        $quote = $meta['contract_quote'] ?? null;
+        if (!is_array($quote)) throw SifException::conflict('USOC course change requires its frozen contractual quote');
+        try {
+            $split = UsocFundedCourseAmounts::split($quote['base_amount'] ?? '',$quote['discount_amount'] ?? '',$quote['student_amount'] ?? '');
+        } catch (\Throwable) { throw SifException::conflict('Invalid USOC destination contractual quote'); }
+        foreach ($split as $field => $value) {
+            if (($quote[$field] ?? null) !== $value) throw SifException::conflict('USOC destination quote is inconsistent');
+        }
+        if (($target['target_standard_course_amount'] ?? null) !== $split['contract_amount']
+            || ($target['target_student_course_amount'] ?? null) !== $split['student_amount']
+            || ($target['target_entity_course_amount'] ?? null) !== $split['entity_amount']) {
+            throw SifException::conflict('USOC destination plan differs from frozen quote');
+        }
     }
 
     private function compensate(
@@ -530,7 +575,8 @@ final class UsocCourseChangeExecutionService
         string $sourceInvoiceUuid,
         string $targetInvoiceUuid,
         array $plan,
-        string $effectiveAt
+        string $effectiveAt,
+        ?array $auditContext = null
     ): array {
         $amount = $this->money($plan['compensate_amount'] ?? '0.00');
         $due = $this->money($plan['amount_due'] ?? '0.00');
@@ -550,17 +596,8 @@ final class UsocCourseChangeExecutionService
             throw SifException::conflict('Cannot compensate USOC funds without a source invoice');
         }
 
-        $movements = $this->allocateSourceFunds(
-            $db,
-            $requestId,
-            $role,
-            $sourceIdInsc,
-            $targetIdInsc,
-            $sourceInvoiceUuid,
-            $amount
-        );
-
-        $payment = $this->paymentService->registerPayment([
+        $movements = [];
+        $payload = [
             'idempotency_key' => $this->keys->key($requestId, $role, 'COMPENSATE'),
             'movement_type' => 'COMPENSATION',
             'method' => 'COMPENSACIO',
@@ -574,7 +611,25 @@ final class UsocCourseChangeExecutionService
                 'amount' => $amount,
                 'allocation_type' => 'COURSE_CHANGE_COMPENSATION',
             ]],
-        ]);
+        ];
+        $afterPersist = function (\PDO $transactionDb) use (&$movements,$requestId,$role,$sourceIdInsc,$targetIdInsc,$sourceInvoiceUuid,$targetInvoiceUuid,$amount): void {
+            $movements = [(new UsocCourseChangeFundTransferService($this->fundMovements,new \Prisma\Sif\Repository\InvoiceReadRepository()))
+                ->transfer($transactionDb,$this->keys->key($requestId,$role,'COMPENSATE') . '|TRANSFER',
+                    $sourceIdInsc,$targetIdInsc,$sourceInvoiceUuid,$targetInvoiceUuid,$amount,$requestId)];
+        };
+        if ($auditContext === null) {
+            $payment = $this->paymentService->registerPayment($payload, $afterPersist);
+        } else {
+            $context = $auditContext;
+            $context['action'] = 'LINK_COMPENSATION';
+            $context['changeset'] = ['scope' => 'USOC_COURSE_CHANGE_COMPENSATION', 'execution_boundary' => 'ATOMIC',
+                'lifecycle_request_id' => $requestId, 'payer_role' => $role,
+                'source_invoice_uuid' => $sourceInvoiceUuid, 'target_invoice_uuid' => $targetInvoiceUuid];
+            $payment = (new PaymentActionGateway($db, new \Prisma\Sif\Database\TransactionRunner($db),
+                new \Prisma\Sif\Repository\PaymentActionEventRepository(new \Prisma\Sif\Domain\UuidGenerator())))->run(
+                    $context, fn (\PDO $transactionDb): array => $this->paymentService->registerPaymentInTransaction(
+                        $transactionDb, $payload, $afterPersist));
+        }
 
         return [
             'compensate_amount' => $amount,
@@ -584,85 +639,6 @@ final class UsocCourseChangeExecutionService
             'fund_movements' => $movements,
             'excess_resolution' => $this->cents($excess) > 0 ? 'PENDING_EXPLICIT_RESOLUTION' : 'NONE',
         ];
-    }
-
-    private function allocateSourceFunds(
-        \PDO $db,
-        string $requestId,
-        string $role,
-        int $sourceIdInsc,
-        int $targetIdInsc,
-        string $sourceInvoiceUuid,
-        string $amount
-    ): array {
-        $stmt = $db->prepare(
-            "SELECT pt.UUID_PAYMENT, pt.TIPUS_MOVIMENT, pt.DATA_MOVIMENT, pa.IMPORT_ASSIGNAT
-             FROM payment_allocation pa
-             INNER JOIN payment_transaction pt ON pt.UUID_PAYMENT = pa.UUID_PAYMENT
-             WHERE pa.UUID_FACTURA = ?
-               AND pt.ESTAT = 'CONFIRMED'
-               AND pt.TIPUS_MOVIMENT IN ('CHARGE', 'COMPENSATION')
-             ORDER BY pt.DATA_MOVIMENT ASC, pt.UUID_PAYMENT ASC"
-        );
-        $stmt->execute([$sourceInvoiceUuid]);
-        $charges = $stmt->fetchAll(\PDO::FETCH_ASSOC);
-
-        $refundStmt = $db->prepare(
-            "SELECT COALESCE(SUM(pa.IMPORT_ASSIGNAT), 0)
-             FROM payment_allocation pa
-             INNER JOIN payment_transaction pt ON pt.UUID_PAYMENT = pa.UUID_PAYMENT
-             WHERE pa.UUID_FACTURA = ?
-               AND pt.ESTAT = 'CONFIRMED'
-               AND pt.TIPUS_MOVIMENT = 'REFUND'"
-        );
-        $refundStmt->execute([$sourceInvoiceUuid]);
-        $refundRemaining = $this->cents((string) $refundStmt->fetchColumn());
-        $needed = $this->cents($amount);
-        $result = [];
-        $order = 1;
-
-        foreach ($charges as $charge) {
-            $available = $this->cents((string) $charge['IMPORT_ASSIGNAT']);
-            if ($refundRemaining > 0) {
-                $deduct = min($refundRemaining, $available);
-                $available -= $deduct;
-                $refundRemaining -= $deduct;
-            }
-            if ($available <= 0 || $needed <= 0) {
-                continue;
-            }
-
-            $take = min($available, $needed);
-            $uuidPayment = (string) $charge['UUID_PAYMENT'];
-            $key = $this->keys->key($requestId, $role, 'COMPENSATE')
-                . '|SRC:' . substr(hash('sha256', $uuidPayment), 0, 16)
-                . '|N:' . $order;
-
-            $row = $this->fundMovements->insertOrReuseCompensationAllocation(
-                $db,
-                [
-                    'idempotency_key' => $key,
-                    'order' => $order,
-                    'uuid_payment' => $uuidPayment,
-                    'id_insc' => $targetIdInsc,
-                    'amount' => $this->formatCents($take),
-                    'correlation_id' => $requestId,
-                    'notes' => 'UC-013 source ID_INSC ' . $sourceIdInsc
-                        . ' invoice ' . $sourceInvoiceUuid,
-                ]
-            );
-            $result[] = $row;
-            $needed -= $take;
-            $order++;
-        }
-
-        if ($needed !== 0) {
-            throw SifException::conflict(
-                'Stored USOC net-paid amount cannot be traced to confirmed source funds'
-            );
-        }
-
-        return $result;
     }
 
     private function assertSourceFundsStillMatchPlan(
@@ -815,7 +791,8 @@ final class UsocCourseChangeExecutionService
 
     private function dateTime(mixed $value): string
     {
-        $value = trim((string) $value);
+        if (!is_string($value)) throw SifException::validation('Invalid USOC course change effective_at');
+        $value = trim($value);
         $date = \DateTimeImmutable::createFromFormat('!Y-m-d H:i:s', $value);
         $errors = \DateTimeImmutable::getLastErrors();
         if (

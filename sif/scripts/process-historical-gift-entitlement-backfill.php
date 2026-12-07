@@ -23,7 +23,17 @@ if ($env === 'production') {
 }
 
 $giftId = null;
+$expiryMode = false;
+$confirmedPurchaseDate = null;
 foreach (array_slice($argv, 1) as $arg) {
+    if ($arg === '--reconcile-expiry') {
+        $expiryMode = true;
+        continue;
+    }
+    if (str_starts_with((string)$arg, '--confirmed-purchase-date=')) {
+        $confirmedPurchaseDate = substr((string)$arg, strlen('--confirmed-purchase-date='));
+        continue;
+    }
     if (str_starts_with((string) $arg, '--gift-id=')) {
         $value = substr((string) $arg, strlen('--gift-id='));
         if (!ctype_digit($value) || (int) $value <= 0) {
@@ -31,10 +41,14 @@ foreach (array_slice($argv, 1) as $arg) {
             exit(1);
         }
         $giftId = (int) $value;
+        continue;
     }
+    fwrite(STDERR, "Unknown argument.\n");
+    exit(1);
 }
-if ($giftId === null) {
+if ($giftId === null || (!$expiryMode && $confirmedPurchaseDate !== null)) {
     fwrite(STDERR, "Usage: php sif/scripts/process-historical-gift-entitlement-backfill.php --gift-id=123\n");
+    fwrite(STDERR, "Preview expiry: add --reconcile-expiry; apply only after reviewing the original charge with --confirmed-purchase-date=\"YYYY-MM-DD HH:MM:SS\".\n");
     exit(1);
 }
 
@@ -47,7 +61,9 @@ try {
         new GiftEntitlementIssuerService(new UuidGenerator(), $entitlements)
     );
 
-    $result = $service->backfillOne($sifDb, $legacyDb, $giftId);
+    $result = $expiryMode
+        ? $service->reconcileExpiry($sifDb, $legacyDb, $giftId, $confirmedPurchaseDate)
+        : $service->backfillOne($sifDb, $legacyDb, $giftId);
     $result['environment'] = $env;
 
     echo json_encode(

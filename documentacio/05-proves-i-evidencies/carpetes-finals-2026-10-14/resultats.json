@@ -1,0 +1,101 @@
+{
+  "source_commit": "ca9ad9f5c944f206932d912e8ff2b87767b3b01e",
+  "scope": "4 PHP blobs verified against GitHub and linted; 5 pure token cases and 2 CLI tombstone cases; NOT dependency closure, full suite, HTTP or E2E",
+  "php_version": "8.4.24",
+  "lint": [
+    {
+      "path": "web/GiftCheckoutToken.php",
+      "git_blob": "6f585b1fd1900457c7f2f92169b698880160752d",
+      "matches_remote_blob": true,
+      "check": "php -l",
+      "exit_code": 0,
+      "stdout": "No syntax errors detected in web/GiftCheckoutToken.php"
+    },
+    {
+      "path": "web/PHPMailerAutoload.php",
+      "git_blob": "2f9985006a2dfd6459c50c1aab9d5af11f56aa35",
+      "matches_remote_blob": true,
+      "check": "php -l",
+      "exit_code": 0,
+      "stdout": "No syntax errors detected in web/PHPMailerAutoload.php"
+    },
+    {
+      "path": "web/realitzaPagamentGrupAutomatic.php",
+      "git_blob": "240bb671b7dc96ccc24c3a86f27506f48fc31796",
+      "matches_remote_blob": true,
+      "check": "php -l",
+      "exit_code": 0,
+      "stdout": "No syntax errors detected in web/realitzaPagamentGrupAutomatic.php"
+    },
+    {
+      "path": "intranet/ajax/alumnes/guardarDadesPagament_ConsultaInformacio.php",
+      "git_blob": "2baa1dd17eef3a195bd03bd4cc4998771526647d",
+      "matches_remote_blob": true,
+      "check": "php -l",
+      "exit_code": 0,
+      "stdout": "No syntax errors detected in intranet/ajax/alumnes/guardarDadesPagament_ConsultaInformacio.php"
+    }
+  ],
+  "deployment_performed": false,
+  "full_suite_executed": false,
+  "isolated_checks": {
+    "tests": [
+      {
+        "name": "gift round-trip, synthetic secret",
+        "passed": true
+      },
+      {
+        "name": "gift invalid id rejected",
+        "passed": true
+      },
+      {
+        "name": "gift altered signature rejected",
+        "passed": true
+      },
+      {
+        "name": "gift expired token rejected",
+        "passed": true
+      },
+      {
+        "name": "gift missing secret rejected",
+        "passed": true
+      },
+      {
+        "name": "intranet tombstone GET remains 410 without mutation",
+        "passed": true
+      },
+      {
+        "name": "intranet tombstone POST remains 410 without mutation",
+        "passed": true
+      }
+    ],
+    "passed": 7,
+    "total": 7
+  },
+  "not_executed": [
+    "Full repository dependency scanners",
+    "Complete release generation",
+    "MySQL",
+    "HTTP/browser",
+    "Redsys",
+    "SMTP",
+    "AEAT",
+    "FTP/hosting",
+    "Full test suites"
+  ],
+  "publication_base_commit": "ecd3690a8d24122ab54eed01e4272c8c55175453",
+  "comparison_since_source_commit": {
+    "ahead_by": 3,
+    "changed_files": [
+      "00-control/02-planificacio/pla-reorganitzacio-repositori-2026-10-08.md",
+      "codi-drive/README.md"
+    ],
+    "audited_php_changed": false
+  },
+  "reproducer": {
+    "path": "documentacio/05-proves-i-evidencies/carpetes-finals-2026-10-14/comprova-mostres.php",
+    "exit_code": 0,
+    "matches_recorded_cases": true,
+    "tampered_snapshot_rejected": true
+  }
+}

@@ -1,0 +1,298 @@
+{
+  "repository": "orgmeriemprismacat-del/verifactu",
+  "pull_request": 1390,
+  "code_commit_sha": "60fd0dfb0327c9bd87f3de52ece41fc8272b9556",
+  "observation": "First automatic pull-request checks after publication. Workflow conclusions FAIL; no job steps returned by the dedicated job-steps API.",
+  "workflow_count": 14,
+  "job_count": 18,
+  "all_job_steps_empty": true,
+  "related_issue": {
+    "number": 235,
+    "url": "https://github.com/orgmeriemprismacat-del/verifactu/issues/235",
+    "state": "open",
+    "interpretation": "The observed no-steps/no-logs pattern matches this existing runner incident. No specific billing or permission cause is established."
+  },
+  "workflows": [
+    {
+      "id": 40607516306,
+      "name": "SIF checks",
+      "status": "completed",
+      "conclusion": "failure",
+      "url": "https://github.com/orgmeriemprismacat-del/verifactu/actions/runs/40607516306"
+    },
+    {
+      "id": 40607516517,
+      "name": "UC-015 SIF pack checks",
+      "status": "completed",
+      "conclusion": "failure",
+      "url": "https://github.com/orgmeriemprismacat-del/verifactu/actions/runs/40607516517"
+    },
+    {
+      "id": 40607516409,
+      "name": "UC086 payment audit",
+      "status": "completed",
+      "conclusion": "failure",
+      "url": "https://github.com/orgmeriemprismacat-del/verifactu/actions/runs/40607516409"
+    },
+    {
+      "id": 40607516391,
+      "name": "UC-044 mapping maintenance offline checks",
+      "status": "completed",
+      "conclusion": "failure",
+      "url": "https://github.com/orgmeriemprismacat-del/verifactu/actions/runs/40607516391"
+    },
+    {
+      "id": 40607516351,
+      "name": "UC-112 selective verified bank recovery (no DB)",
+      "status": "completed",
+      "conclusion": "failure",
+      "url": "https://github.com/orgmeriemprismacat-del/verifactu/actions/runs/40607516351"
+    },
+    {
+      "id": 40607516456,
+      "name": "UC-014 SIF course checks",
+      "status": "completed",
+      "conclusion": "failure",
+      "url": "https://github.com/orgmeriemprismacat-del/verifactu/actions/runs/40607516456"
+    },
+    {
+      "id": 40607516332,
+      "name": "Reviewed course installment integration",
+      "status": "completed",
+      "conclusion": "failure",
+      "url": "https://github.com/orgmeriemprismacat-del/verifactu/actions/runs/40607516332"
+    },
+    {
+      "id": 40607516533,
+      "name": "SIF PHP MySQL tests",
+      "status": "completed",
+      "conclusion": "failure",
+      "url": "https://github.com/orgmeriemprismacat-del/verifactu/actions/runs/40607516533"
+    },
+    {
+      "id": 40607516540,
+      "name": "UC-082 legacy reconciliation",
+      "status": "completed",
+      "conclusion": "failure",
+      "url": "https://github.com/orgmeriemprismacat-del/verifactu/actions/runs/40607516540"
+    },
+    {
+      "id": 40607516481,
+      "name": "UC-004 SIF secure flow checks",
+      "status": "completed",
+      "conclusion": "failure",
+      "url": "https://github.com/orgmeriemprismacat-del/verifactu/actions/runs/40607516481"
+    },
+    {
+      "id": 40607516607,
+      "name": "UC-088 native and static contracts",
+      "status": "completed",
+      "conclusion": "failure",
+      "url": "https://github.com/orgmeriemprismacat-del/verifactu/actions/runs/40607516607"
+    },
+    {
+      "id": 40607516451,
+      "name": "UC-111 integration verification",
+      "status": "completed",
+      "conclusion": "failure",
+      "url": "https://github.com/orgmeriemprismacat-del/verifactu/actions/runs/40607516451"
+    },
+    {
+      "id": 40607516308,
+      "name": "UC-006 SIF economic flow checks",
+      "status": "completed",
+      "conclusion": "failure",
+      "url": "https://github.com/orgmeriemprismacat-del/verifactu/actions/runs/40607516308"
+    },
+    {
+      "id": 40607516402,
+      "name": "PAY domain boundary",
+      "status": "completed",
+      "conclusion": "failure",
+      "url": "https://github.com/orgmeriemprismacat-del/verifactu/actions/runs/40607516402"
+    }
+  ],
+  "jobs": [
+    {
+      "id": 122550606308,
+      "run_id": 40607516306,
+      "name": "php-and-sif-tests",
+      "workflow_name": "SIF checks",
+      "status": "completed",
+      "conclusion": "failure",
+      "logs_url": null,
+      "steps": []
+    },
+    {
+      "id": 122550607559,
+      "run_id": 40607516517,
+      "name": "uc015-tests",
+      "workflow_name": "UC-015 SIF pack checks",
+      "status": "completed",
+      "conclusion": "failure",
+      "logs_url": null,
+      "steps": []
+    },
+    {
+      "id": 122550606997,
+      "run_id": 40607516409,
+      "name": "audit",
+      "workflow_name": "UC086 payment audit",
+      "status": "completed",
+      "conclusion": "failure",
+      "logs_url": null,
+      "steps": []
+    },
+    {
+      "id": 122550606927,
+      "run_id": 40607516391,
+      "name": "uc044-mysql-http",
+      "workflow_name": "UC-044 mapping maintenance offline checks",
+      "status": "completed",
+      "conclusion": "failure",
+      "logs_url": null,
+      "steps": []
+    },
+    {
+      "id": 122550607306,
+      "run_id": 40607516391,
+      "name": "uc044-offline",
+      "workflow_name": "UC-044 mapping maintenance offline checks",
+      "status": "completed",
+      "conclusion": "failure",
+      "logs_url": null,
+      "steps": []
+    },
+    {
+      "id": 122550606462,
+      "run_id": 40607516351,
+      "name": "PHP 8.4 - source and synthetic bank replay",
+      "workflow_name": "UC-112 selective verified bank recovery (no DB)",
+      "status": "completed",
+      "conclusion": "failure",
+      "logs_url": null,
+      "steps": []
+    },
+    {
+      "id": 122550606811,
+      "run_id": 40607516351,
+      "name": "PHP 8.2 - source and synthetic bank replay",
+      "workflow_name": "UC-112 selective verified bank recovery (no DB)",
+      "status": "completed",
+      "conclusion": "failure",
+      "logs_url": null,
+      "steps": []
+    },
+    {
+      "id": 122550606983,
+      "run_id": 40607516456,
+      "name": "uc014-tests",
+      "workflow_name": "UC-014 SIF course checks",
+      "status": "completed",
+      "conclusion": "failure",
+      "logs_url": null,
+      "steps": []
+    },
+    {
+      "id": 122550606599,
+      "run_id": 40607516332,
+      "name": "mysql-receipts",
+      "workflow_name": "Reviewed course installment integration",
+      "status": "completed",
+      "conclusion": "failure",
+      "logs_url": null,
+      "steps": []
+    },
+    {
+      "id": 122550606910,
+      "run_id": 40607516332,
+      "name": "pure-contracts",
+      "workflow_name": "Reviewed course installment integration",
+      "status": "completed",
+      "conclusion": "failure",
+      "logs_url": null,
+      "steps": []
+    },
+    {
+      "id": 122550607109,
+      "run_id": 40607516533,
+      "name": "sif-tests",
+      "workflow_name": "SIF PHP MySQL tests",
+      "status": "completed",
+      "conclusion": "failure",
+      "logs_url": null,
+      "steps": []
+    },
+    {
+      "id": 122550607149,
+      "run_id": 40607516540,
+      "name": "uc082",
+      "workflow_name": "UC-082 legacy reconciliation",
+      "status": "completed",
+      "conclusion": "failure",
+      "logs_url": null,
+      "steps": []
+    },
+    {
+      "id": 122550607762,
+      "run_id": 40607516481,
+      "name": "static-contract",
+      "workflow_name": "UC-004 SIF secure flow checks",
+      "status": "completed",
+      "conclusion": "failure",
+      "logs_url": null,
+      "steps": []
+    },
+    {
+      "id": 122550607592,
+      "run_id": 40607516607,
+      "name": "uc088-mysql",
+      "workflow_name": "UC-088 native and static contracts",
+      "status": "completed",
+      "conclusion": "failure",
+      "logs_url": null,
+      "steps": []
+    },
+    {
+      "id": 122550607829,
+      "run_id": 40607516607,
+      "name": "uc088-contracts",
+      "workflow_name": "UC-088 native and static contracts",
+      "status": "completed",
+      "conclusion": "failure",
+      "logs_url": null,
+      "steps": []
+    },
+    {
+      "id": 122550606956,
+      "run_id": 40607516451,
+      "name": "uc111-tests",
+      "workflow_name": "UC-111 integration verification",
+      "status": "completed",
+      "conclusion": "failure",
+      "logs_url": null,
+      "steps": []
+    },
+    {
+      "id": 122550606448,
+      "run_id": 40607516308,
+      "name": "uc006-tests",
+      "workflow_name": "UC-006 SIF economic flow checks",
+      "status": "completed",
+      "conclusion": "failure",
+      "logs_url": null,
+      "steps": []
+    },
+    {
+      "id": 122550607079,
+      "run_id": 40607516402,
+      "name": "pay-domain",
+      "workflow_name": "PAY domain boundary",
+      "status": "completed",
+      "conclusion": "failure",
+      "logs_url": null,
+      "steps": []
+    }
+  ],
+  "limits": "No tests are evidenced as executed in these jobs; this is not a PHP/MySQL test assertion failure. No workflow retry, settings, billing, credentials or environment changes performed."
+}

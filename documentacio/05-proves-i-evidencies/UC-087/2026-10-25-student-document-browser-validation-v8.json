@@ -1,0 +1,44 @@
+{
+  "uc": "UC-087",
+  "date": "2026-10-25",
+  "repository": "orgmeriemprismacat-del/verifactu",
+  "branch": "docs/uc087-no-manual-document-review-20261024",
+  "ref": "3c6b1a377f5cddf0e756c7582944af8b5bd609c4",
+  "scope": "Three browser enrollment channels CURS USOC PACK academic document format (not authenticity)",
+  "test_path": "web/tests/uc087_student_document_browser_pure.cjs",
+  "test_blob": "573d4797d076a5f55bd788de0dce807d4ec24086",
+  "method": "V8 isolated execution of extracted pure JS functions from exact three Github browser script blobs; no browser UI",
+  "checks": {
+    "total": 60,
+    "passed": 60,
+    "failed": 0,
+    "cases_per_channel": 20,
+    "dni_nie_per_channel": 12,
+    "passport_country_per_channel": 8
+  },
+  "source_blobs": {
+    "web/js1619773569/mostrarInscripcions.min.js": "306610ccc99b03e4d011137a77169eac7ef43229",
+    "web/js1619773569/mostrarInscripcionsAfiliats.min.js": "a6445a4e28bc3ce5666a280e8b7077d3b6c7c4a2",
+    "web/js1619773569/mostrarInscripcioPack.min.js": "4cd6c2a3183a41e7365d8532dad0624764d69733",
+    "web/inc/Uc087StudentDocument.php": "88b0fd0216a592269eb4355db7bbf3d196bee7cd",
+    "web/tests/uc087_student_document_no_db.php": "980e71386102b9cd3cde5c90f732d50068031d28"
+  },
+  "detected_and_fixed": [
+    "NIF/NIE shared legacy browser check misclassified Z NIE and mixed input",
+    "Foreign document frontend format validation had only non-empty check",
+    "Foreign document source canonicalization differed from existing WEB Text::text_maj before durable enrollment"
+  ],
+  "constraints": [
+    "No manual student document authenticity checks",
+    "IDOtro fiscal issuance OFF",
+    "UC107 legacy same-number collision policy unchanged and fail-closed"
+  ],
+  "not_executed": [
+    "Native Node CLI and native PHP suite",
+    "MySQL/schema migration",
+    "Browser DOM / HTTP / HMAC",
+    "Redsys/AEAT/PDF",
+    "DEV/PRE deployment"
+  ],
+  "issue": "https://github.com/orgmeriemprismacat-del/verifactu/issues/1314"
+}

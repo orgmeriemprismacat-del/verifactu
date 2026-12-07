@@ -10,22 +10,111 @@ use Prisma\Sif\Repository\DocumentAccessRepository;
 use Prisma\Sif\Repository\FiscalDocumentAccessRepository;
 use Prisma\Sif\Repository\InternalApiRequestRepository;
 use Prisma\Sif\Repository\InvoiceReadRepository;
+use Prisma\Sif\Repository\SifAuditEventRepository;
 use Prisma\Sif\Service\InternalApiAuthenticator;
 use Prisma\Sif\Service\InternalInvoiceScopeResolver;
 use Prisma\Sif\Service\InvoiceDocumentAccessService;
+use Prisma\Sif\Service\DocumentDownloadId;
 use Prisma\Sif\Service\PrivateDocumentStore;
 use Prisma\Sif\Service\ResolvedDocumentAuthorizationPolicy;
 
+// Denials and unavailable-document responses are sensitive too. Apply the
+// same cache policy before every early return and exception response.
+header('Cache-Control: private, no-store, max-age=0');
+header('Pragma: no-cache');
+header('X-Content-Type-Options: nosniff');
+
 if (strtoupper((string) ($_SERVER['REQUEST_METHOD'] ?? '')) !== 'POST') {
+    header('Allow: POST');
     JsonResponse::send(['ok' => false, 'error' => 'Method not allowed'], 405);
     return;
 }
 
-$rawBody = file_get_contents('php://input');
+// Same 128 KiB limit as the authenticated INTRANET document proxy.
+// The extra byte makes oversized requests fail before configuration, SQL,
+// HMAC replay claims or private document reads. Never hash a truncated body.
+$rawBody = file_get_contents('php://input', false, null, 0, 131073);
 if ($rawBody === false) {
     JsonResponse::send(['ok' => false, 'error' => 'Could not read request body'], 400);
     return;
 }
+if (strlen($rawBody) > 131072) {
+    JsonResponse::send(['ok' => false, 'error' => 'Document request body too large'], 413);
+    return;
+}
+
+// UC-080 / DEC-UC080-AUDITORIA-SENSE-FACTURA-2026-10-27-01:
+// Record only denials without a resolved fiscal document in the existing
+// transversal journal. Never invent a UUID_FACTURA or trust unsigned headers.
+$recordUnresolvedAttempt = static function (
+    \PDO $db,
+    array $config,
+    ?array $trustedActor,
+    string $reasonCode
+): void {
+    $allowedReasons = [
+        'AUTHENTICATION_REJECTED',
+        'AUTHENTICATION_UNAVAILABLE',
+        'INVALID_JSON',
+        'INVALID_DOCUMENT_ID',
+        'SCOPE_REJECTED',
+        'SCOPE_UNAVAILABLE',
+        'DOCUMENT_NOT_FOUND',
+    ];
+    if (!in_array($reasonCode, $allowedReasons, true)) {
+        throw SifException::validation('Invalid document audit reason');
+    }
+    // The existing SifAuditEventRepository relies on PDO exception mode.
+    // Avoid falsely reporting durable audit with a silent error or rollback.
+    if ($db->inTransaction() || $db->getAttribute(\PDO::ATTR_ERRMODE) !== \PDO::ERRMODE_EXCEPTION) {
+        throw SifException::unavailable('Document request audit requires durable PDO');
+    }
+
+    $trustedRequestId = $trustedActor['request_id'] ?? null;
+    $requestId = is_string($trustedRequestId)
+        && preg_match('/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/D', $trustedRequestId) === 1
+        ? $trustedRequestId
+        : (new UuidGenerator())->generate();
+
+    $environment = strtolower(trim((string) ($config['env'] ?? '')));
+    $sourceEnvironment = [
+        'local' => 'LOCAL',
+        'development' => 'DEVELOPMENT',
+        'test' => 'TEST',
+        'preproduction' => 'PREPRODUCTION',
+        'production' => 'PRODUCTION',
+    ][$environment] ?? 'UNKNOWN';
+    // $trustedActor is populated exclusively AFTER a valid HMAC/replay claim.
+    $actorId = $trustedActor['actor_id'] ?? null;
+    if (!is_string($actorId) || $actorId === '' || strlen($actorId) > 120) {
+        $actorId = null;
+    }
+
+    (new SifAuditEventRepository())->append($db, [
+        'request_id' => $requestId,
+        'correlation_id' => $requestId,
+        'action' => 'DOCUMENT_DOWNLOAD_ATTEMPT',
+        'result' => in_array($reasonCode, ['AUTHENTICATION_UNAVAILABLE', 'SCOPE_UNAVAILABLE'], true)
+            ? 'FAILED' : 'DENIED',
+        'resource_type' => 'FISCAL_DOCUMENT',
+        'resource_id' => null,
+        'source_environment' => $sourceEnvironment,
+        'source_channel' => 'INTERNAL_API',
+        'actor_type' => $trustedActor === null ? 'UNAUTHENTICATED' : 'INTERNAL_USER',
+        'actor_id' => $trustedActor === null ? null : $actorId,
+        'actor_role' => null,
+        'reason_code' => $reasonCode,
+    ]);
+
+    if ($db->inTransaction()) {
+        throw SifException::unavailable('Document request audit was not committed');
+    }
+};
+
+$db = null;
+$config = [];
+$actor = null;
+$phase = 'AUTHENTICATION';
 
 try {
     $config = require dirname(__DIR__, 3) . '/config/sif.php';
@@ -45,15 +134,15 @@ try {
         (string) ($internalApi['document_signed_path'] ?? '/api/documents/download.php')
     );
 
+    $phase = 'JSON';
     $payload = json_decode($rawBody, true);
     if (!is_array($payload)) {
         throw SifException::validation('Invalid JSON');
     }
 
-    $documentId = (int) ($payload['document_id'] ?? 0);
-    if ($documentId <= 0) {
-        throw SifException::validation('Invalid document id');
-    }
+    $phase = 'DOCUMENT_ID';
+    $documentId = DocumentDownloadId::fromJson($payload['document_id'] ?? null);
+    $phase = 'SCOPE';
 
     $queryConfig = $config['invoice_query'] ?? [];
     $actor = (new InternalInvoiceScopeResolver(
@@ -61,6 +150,7 @@ try {
         (array) ($queryConfig['minimal_read_roles'] ?? [])
     ))->resolve($actor);
 
+    $phase = 'DOCUMENT';
     $documentsConfig = $config['documents'] ?? [];
     $service = new InvoiceDocumentAccessService(
         $db,
@@ -75,6 +165,7 @@ try {
     );
 
     $result = $service->download($actor, $documentId);
+    $phase = 'COMPLETED';
     $document = $result['document'];
     $bytes = $result['bytes'];
 
@@ -99,14 +190,42 @@ try {
     http_response_code(200);
     header('Content-Type: ' . $mime);
     header('Content-Length: ' . strlen($bytes));
-    header('Cache-Control: private, no-store, max-age=0');
-    header('Pragma: no-cache');
-    header('X-Content-Type-Options: nosniff');
     header('X-SIF-Document-Id: ' . (int) $document['id']);
     header('X-SIF-Document-Type: ' . $type);
     header('X-SIF-Invoice-UUID: ' . (string) $document['uuid_factura']);
     header('Content-Disposition: attachment; filename="' . $filename . '"');
     echo $bytes;
 } catch (\Throwable $exception) {
-    JsonResponse::fromThrowable($exception);
+    // A known document is audited by InvoiceDocumentAccessService. Failures
+    // before a resolved document use sif_audit_event, never fake fiscal rows.
+    // GET and oversize-body failures still short-circuit before any SQL.
+    $httpCode = (int) $exception->getCode();
+    $auditReason = match ($phase) {
+        'AUTHENTICATION' => $httpCode >= 500 ? 'AUTHENTICATION_UNAVAILABLE' : 'AUTHENTICATION_REJECTED',
+        'JSON' => 'INVALID_JSON',
+        'DOCUMENT_ID' => 'INVALID_DOCUMENT_ID',
+        'SCOPE' => $httpCode >= 500 ? 'SCOPE_UNAVAILABLE' : 'SCOPE_REJECTED',
+        'DOCUMENT' => $httpCode === 404 ? 'DOCUMENT_NOT_FOUND' : null,
+        default => null,
+    };
+    if ($db instanceof \PDO && $auditReason !== null) {
+        try {
+            $recordUnresolvedAttempt($db, $config, $actor, $auditReason);
+        } catch (\Throwable $auditFailure) {
+            // No raw exception, actor, header, token or path in diagnostics.
+            error_log('UC-080 unresolved document access audit unavailable');
+            $exception = SifException::unavailable('Document request audit unavailable');
+        }
+    }
+
+    // Never return PDO, private filesystem or configuration exception text
+    // through the document API. Keep client-safe 4xx reasons for existing
+    // callers, but redact every 5xx message without changing its status.
+    $code = $exception->getCode();
+    $status = is_int($code) && $code >= 400 && $code <= 599 ? $code : 500;
+    if ($status >= 500) {
+        JsonResponse::send(['ok' => false, 'error' => 'Document service unavailable'], $status);
+    } else {
+        JsonResponse::fromThrowable($exception);
+    }
 }

@@ -1,0 +1,74 @@
+{
+    "suite": "UC130 checkout cross-schema session wait limits",
+    "result": "PASS",
+    "checks": 185,
+    "php": "8.4.27",
+    "mysql": "8.4.13",
+    "observations": [
+        {
+            "case": "consumer-commercial",
+            "elapsed_ms": 1014.643,
+            "code": 503,
+            "callback_entered": false
+        },
+        {
+            "case": "consumer-web",
+            "elapsed_ms": 1025.97,
+            "code": 503,
+            "callback_entered": false
+        },
+        {
+            "case": "legacy-commercial",
+            "elapsed_ms": 1028.762,
+            "code": 503,
+            "callback_entered": false
+        },
+        {
+            "case": "legacy-web",
+            "elapsed_ms": 1019.685,
+            "code": 503,
+            "callback_entered": false
+        },
+        {
+            "case": "legacy-web-row",
+            "elapsed_ms": 1031.266,
+            "code": 503,
+            "callback_entered": false
+        },
+        {
+            "case": "consumer-busy",
+            "elapsed_ms": 1003.649,
+            "code": 503,
+            "callback_entered": false
+        },
+        {
+            "case": "legacy-busy",
+            "elapsed_ms": 1002.818,
+            "code": 503,
+            "callback_entered": false
+        },
+        {
+            "case": "session-row-0",
+            "elapsed_ms": 1007.265,
+            "mysql_error": 1205
+        },
+        {
+            "case": "session-row-1",
+            "elapsed_ms": 1001.852,
+            "mysql_error": 1205
+        },
+        {
+            "case": "session-row-2",
+            "elapsed_ms": 1002.478,
+            "mysql_error": 1205
+        }
+    ],
+    "scope": "actual consumer/context/legacy guard/helper and independent MySQL blockers; minimal local schemas; no fiscal snapshot or bank acceptance",
+    "partial_setup_restore": "PASS",
+    "failed_admission_restore": "PASS_NO_FOREIGN_LOCK_RELEASE",
+    "business_error_preserved": "PASS",
+    "known_commit_restore_failure": "PASS_WITH_INJECTED_PDO_RESTORE_ERROR_OR_FALSE",
+    "silent_mode_setup_failure": "PASS",
+    "invalid_timeout_config": "PASS_0_AND_31",
+    "no_intents_created": true
+}

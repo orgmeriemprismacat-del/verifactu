@@ -1,0 +1,54 @@
+{
+  "uc": "UC-020b",
+  "date": "2026-10-17",
+  "repository": "orgmeriemprismacat-del/verifactu",
+  "branch": "audit/uc020b-sensitive-invoice-projection-20261016",
+  "purpose": "Optional SIF post-DONE neutral outbox composition; no SMTP, no payment, no fiscal issue",
+  "tested_php": "8.4.24 CLI",
+  "exact_source_blobs": {
+    "sif/src/Service/SensitiveDiscountProjectionCoordinator.php": "92a387a6cf50aeb352fc215b6ab0a069cb56ae1d",
+    "sif/tests/run-uc020b-postdone-notification-pure.php": "0472ca464e917863fd2b76893e82c5e3d5d0bf71",
+    "sif/src/Exception/SifException.php": "666b776e462322f5112b52908a178e9a026cc979"
+  },
+  "hash_method": "git hash-object on actual locally executed PHP source files, matched against GitHub blob SHA",
+  "executed": [
+    {
+      "command": "php sif/tests/run-uc020b-postdone-notification-pure.php",
+      "pass": 47,
+      "fail": 0,
+      "environment": "local PHP CLI, PDO synthetic doubles"
+    },
+    {
+      "command": "php -l sif/src/Service/SensitiveDiscountProjectionCoordinator.php && php -l sif/tests/run-uc020b-postdone-notification-pure.php",
+      "pass": 2,
+      "fail": 0,
+      "environment": "PHP syntax"
+    }
+  ],
+  "regression_covers": [
+    "existing coordinator contract unchanged with no notification service",
+    "optional notification called only after WEB and SIF finalization",
+    "response only confirms notification persistence, not email delivery or payment",
+    "private recipient/cause and internal notification UUID excluded",
+    "after-DONE notification failure returns generic 409 with internal previous exception",
+    "reconcile reruns finalizer and idempotent notice without any second WEB CAS",
+    "replay after a first uncertain notice can reuse persisted outbox",
+    "invalid UUID/status/boolean/payment/delivery reply fails closed",
+    "uncommitted WEB receipt, inconsistent DONE and external transactions prevent queue",
+    "notification-only reconciliation skips SIF price finalizer and WEB CAS after previously confirmed DONE, even if later payment exists",
+    "notification-only recovery refuses missing outbox, ambiguous result, active transactions or invalid actor/request"
+  ],
+  "new_aggregate_runner_count": 34,
+  "global_aggregate_ran": false,
+  "existing_coordinator_runner_factory_extension": "versioned but not executed in complete checkout",
+  "no_execution": [
+    "real WEB and SIF database or distributed commits",
+    "real NotificationOutboxRepository and template/case authorization",
+    "HMAC, Intranet session, HTTP",
+    "SMTP, Redsys, AEAT, PDF",
+    "production/prerod/DEV E2E, migrations, flags, deploy or merge"
+  ],
+  "status": "BRANCH_CODE_AND_PURE_PHP_PASS; COMPLETE_UC_NO_GO",
+  "runtime_proof": "Both updated PHP file Git hashes checked with git hash-object against branch blobs; 47/47 PASS on PHP 8.4.24 CLI",
+  "not_deployed_callers": "reconcileNotification is internal only; no authenticated external endpoint has been wired or activated"
+}

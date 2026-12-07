@@ -1,0 +1,383 @@
+{
+  "date": "2026-10-26",
+  "type": "source_only_upstream_preservation",
+  "baseline_branch": "575f20227d06c35308c08a8db44a8fa2ef32020f",
+  "upstream_main": "c9cea28632b15d041b5e1bd3fd20cf9daa1f6a45",
+  "merge_commit": "0535247e631076138a50cf99b12d5fb47bb18ccc",
+  "result": "PASS",
+  "checks_passed": 51,
+  "checks": [
+    {
+      "label": "helper runtime exactly once inc/Uc087EnrollmentDocumentInput.php",
+      "pass": true,
+      "scope": "1-runtime"
+    },
+    {
+      "label": "helper dependency exactly once inc/Uc087EnrollmentDocumentInput.php",
+      "pass": true,
+      "scope": "1-runtime"
+    },
+    {
+      "label": "helper source remains regular inc/Uc087EnrollmentDocumentInput.php",
+      "pass": true,
+      "scope": "1-runtime"
+    },
+    {
+      "label": "helper runtime exactly once inc/Uc087EnrollmentSchemaGuard.php",
+      "pass": true,
+      "scope": "1-runtime"
+    },
+    {
+      "label": "helper dependency exactly once inc/Uc087EnrollmentSchemaGuard.php",
+      "pass": true,
+      "scope": "1-runtime"
+    },
+    {
+      "label": "helper source remains regular inc/Uc087EnrollmentSchemaGuard.php",
+      "pass": true,
+      "scope": "1-runtime"
+    },
+    {
+      "label": "helper runtime exactly once inc/Uc087GroupStudentDocument.php",
+      "pass": true,
+      "scope": "1-runtime"
+    },
+    {
+      "label": "helper dependency exactly once inc/Uc087GroupStudentDocument.php",
+      "pass": true,
+      "scope": "1-runtime"
+    },
+    {
+      "label": "helper source remains regular inc/Uc087GroupStudentDocument.php",
+      "pass": true,
+      "scope": "1-runtime"
+    },
+    {
+      "label": "helper runtime exactly once inc/Uc087LegacyStudentAccount.php",
+      "pass": true,
+      "scope": "1-runtime"
+    },
+    {
+      "label": "helper dependency exactly once inc/Uc087LegacyStudentAccount.php",
+      "pass": true,
+      "scope": "1-runtime"
+    },
+    {
+      "label": "helper source remains regular inc/Uc087LegacyStudentAccount.php",
+      "pass": true,
+      "scope": "1-runtime"
+    },
+    {
+      "label": "helper runtime exactly once inc/Uc087StudentDocument.php",
+      "pass": true,
+      "scope": "1-runtime"
+    },
+    {
+      "label": "helper dependency exactly once inc/Uc087StudentDocument.php",
+      "pass": true,
+      "scope": "1-runtime"
+    },
+    {
+      "label": "helper source remains regular inc/Uc087StudentDocument.php",
+      "pass": true,
+      "scope": "1-runtime"
+    },
+    {
+      "label": "all upstream sifFiles retained",
+      "pass": true,
+      "scope": "1-runtime"
+    },
+    {
+      "label": "all upstream webFiles retained",
+      "pass": true,
+      "scope": "1-runtime"
+    },
+    {
+      "label": "all upstream webRuntimeFiles retained",
+      "pass": true,
+      "scope": "1-runtime"
+    },
+    {
+      "label": "UC087 declared-payer regex retained",
+      "pass": true,
+      "scope": "2-policy"
+    },
+    {
+      "label": "upstream frozen comparison retained bytewise",
+      "pass": true,
+      "scope": "2-policy"
+    },
+    {
+      "label": "strict billing and payer types retained",
+      "pass": true,
+      "scope": "2-policy"
+    },
+    {
+      "label": "literal mirrored import SifException.php",
+      "pass": true,
+      "scope": "3-literal-includes"
+    },
+    {
+      "label": "literal mirrored import AeatRecipientCountryCatalog.php",
+      "pass": true,
+      "scope": "3-literal-includes"
+    },
+    {
+      "label": "literal mirrored import FiscalRecipientIdentificationBoundary.php",
+      "pass": true,
+      "scope": "3-literal-includes"
+    },
+    {
+      "label": "fiscal shim remains upstream exact",
+      "pass": true,
+      "scope": "3-literal-includes"
+    },
+    {
+      "label": "paused upstream source exact web/Edicio.php",
+      "pass": true,
+      "scope": "4-paused-UC115"
+    },
+    {
+      "label": "no orphan waitlist AJAX web/Edicio.php",
+      "pass": true,
+      "scope": "4-paused-UC115"
+    },
+    {
+      "label": "paused upstream source exact web/EdicioPack.php",
+      "pass": true,
+      "scope": "4-paused-UC115"
+    },
+    {
+      "label": "no orphan waitlist AJAX web/EdicioPack.php",
+      "pass": true,
+      "scope": "4-paused-UC115"
+    },
+    {
+      "label": "paused upstream source exact web/pagina_curs.php",
+      "pass": true,
+      "scope": "4-paused-UC115"
+    },
+    {
+      "label": "no orphan waitlist AJAX web/pagina_curs.php",
+      "pass": true,
+      "scope": "4-paused-UC115"
+    },
+    {
+      "label": "paused upstream source exact web/pagina_pack.php",
+      "pass": true,
+      "scope": "4-paused-UC115"
+    },
+    {
+      "label": "no orphan waitlist AJAX web/pagina_pack.php",
+      "pass": true,
+      "scope": "4-paused-UC115"
+    },
+    {
+      "label": "paused upstream source exact web/pagina_taller.php",
+      "pass": true,
+      "scope": "4-paused-UC115"
+    },
+    {
+      "label": "no orphan waitlist AJAX web/pagina_taller.php",
+      "pass": true,
+      "scope": "4-paused-UC115"
+    },
+    {
+      "label": "paused upstream source exact web/js1619773569/mostrarCursPostLoad.min.js",
+      "pass": true,
+      "scope": "4-paused-UC115"
+    },
+    {
+      "label": "no orphan waitlist AJAX web/js1619773569/mostrarCursPostLoad.min.js",
+      "pass": true,
+      "scope": "4-paused-UC115"
+    },
+    {
+      "label": "paused handler no request web/js1619773569/mostrarCursPostLoad.min.js",
+      "pass": true,
+      "scope": "4-paused-UC115"
+    },
+    {
+      "label": "paused upstream source exact web/js1619773569/mostrarPackPostLoad.min.js",
+      "pass": true,
+      "scope": "4-paused-UC115"
+    },
+    {
+      "label": "no orphan waitlist AJAX web/js1619773569/mostrarPackPostLoad.min.js",
+      "pass": true,
+      "scope": "4-paused-UC115"
+    },
+    {
+      "label": "paused handler no request web/js1619773569/mostrarPackPostLoad.min.js",
+      "pass": true,
+      "scope": "4-paused-UC115"
+    },
+    {
+      "label": "paused upstream source exact web/js1619773569/mostrarTallerPostLoad.min.js",
+      "pass": true,
+      "scope": "4-paused-UC115"
+    },
+    {
+      "label": "no orphan waitlist AJAX web/js1619773569/mostrarTallerPostLoad.min.js",
+      "pass": true,
+      "scope": "4-paused-UC115"
+    },
+    {
+      "label": "paused handler no request web/js1619773569/mostrarTallerPostLoad.min.js",
+      "pass": true,
+      "scope": "4-paused-UC115"
+    },
+    {
+      "label": "UC130 inactive guard retained sif/src/Service/Uc130LegacyCheckoutOwnershipGuard.php",
+      "pass": true,
+      "scope": "5-inactive-UC130"
+    },
+    {
+      "label": "UC130 inactive source exact sif/src/Service/Uc130LegacyCheckoutOwnershipGuard.php",
+      "pass": true,
+      "scope": "5-inactive-UC130"
+    },
+    {
+      "label": "UC130 inactive guard retained intranet/uc130/HttpBootstrap.php",
+      "pass": true,
+      "scope": "5-inactive-UC130"
+    },
+    {
+      "label": "UC130 inactive source exact intranet/uc130/HttpBootstrap.php",
+      "pass": true,
+      "scope": "5-inactive-UC130"
+    },
+    {
+      "label": "UC130 inactive guard retained sif/public/uc130-checkout.php",
+      "pass": true,
+      "scope": "5-inactive-UC130"
+    },
+    {
+      "label": "UC130 inactive source exact sif/public/uc130-checkout.php",
+      "pass": true,
+      "scope": "5-inactive-UC130"
+    },
+    {
+      "label": "merge pinned expected parents",
+      "pass": true,
+      "scope": "provenance"
+    }
+  ],
+  "sources": [
+    {
+      "path": "intranet/uc130/HttpBootstrap.php",
+      "sha256": "408103877887762a52f6f17e2a002e2a2eef7d71d2e5038f20fa711ed149e811",
+      "git_blob": "a336f4645560635fc23c83d41929e3cc1574c6e9"
+    },
+    {
+      "path": "sif/config/pay-domain-deployment.json",
+      "sha256": "b9909203ecf845056363d1972d640024e66bc1b8727436cea9896d5377a551cc",
+      "git_blob": "87260653e676ff592a5749d2c14fa3067642ee1f"
+    },
+    {
+      "path": "sif/config/pay-web-dependencies.json",
+      "sha256": "1c3a78e6b62e21ec53cf325b617c2a439b048a08903a125eab19f748f1f4492f",
+      "git_blob": "a98714ae4b8ba7c793cdab9889d2d7cf0ae06e17"
+    },
+    {
+      "path": "sif/public/uc130-checkout.php",
+      "sha256": "847a87dd0c00ce11ed2a97f7ac466e4b92c74bfc127ebd23cadeafa41e17000b",
+      "git_blob": "978b99aa6b45f62bc2dc94c40155e18fe328b4f1"
+    },
+    {
+      "path": "sif/src/Service/CourseBillingConfirmationPolicy.php",
+      "sha256": "b0497bd292e2349110f43d0982bb82e046487f1a2b5cc97eea2eb42a119ef9c9",
+      "git_blob": "edb60fef81541d3e615cc842925c2cbab5405bf7"
+    },
+    {
+      "path": "sif/src/Service/Uc130LegacyCheckoutOwnershipGuard.php",
+      "sha256": "7524ceebd200bc30b37e7e887f4c0fcf36f957e9ba684019ade4d1060c5056b5",
+      "git_blob": "8a41b2a03922076969a29fb3f5e61ad1c4b33f6c"
+    },
+    {
+      "path": "web/Edicio.php",
+      "sha256": "86203b41783ecab39511068d8c5074b0a1d1256c00c836ad8b1ffb8f723394bb",
+      "git_blob": "b8cdcc8f19fb19fea20798d2961f7e50a72fab44"
+    },
+    {
+      "path": "web/EdicioPack.php",
+      "sha256": "b57eab9763da8835d05b2183e2b01b9432924b6f020b8268bae7a5e7199eb82e",
+      "git_blob": "0f62523b7b08733b057f10724f6471ad35c564c4"
+    },
+    {
+      "path": "web/inc/FiscalRecipientIdentification.php",
+      "sha256": "b6be3438276c62429331e1249760e38c80de5372f25bc7b253cdcf3542e44daa",
+      "git_blob": "734079d3f0c827bb294afbab4760e8bb6eb56ddc"
+    },
+    {
+      "path": "web/inc/Uc087EnrollmentDocumentInput.php",
+      "sha256": "a6c5c1c513f98b182d72da5d76ff456cf752afc00f85bdbf95ed07c434d1141b",
+      "git_blob": "b3a9d52eae54bc1cf117d4b99e93edd9f7775728"
+    },
+    {
+      "path": "web/inc/Uc087EnrollmentSchemaGuard.php",
+      "sha256": "2024ff8d10817bdae116f521ac0e6d94fc2a0c674e2929f67db7eff10ff65c18",
+      "git_blob": "d15b605a671e96b4d0d8c35d724e980cfe63d522"
+    },
+    {
+      "path": "web/inc/Uc087GroupStudentDocument.php",
+      "sha256": "139b2f1e72455a6c6028d228cf49ebab12dc8d05265f75700705a059c82ddc47",
+      "git_blob": "5dafa235a7f398d9561a3cf05918a6fa275498be"
+    },
+    {
+      "path": "web/inc/Uc087LegacyStudentAccount.php",
+      "sha256": "73045345ca561beab7508d7504e6dec660959eeaaafbdf7ef5bd358e3100a2c5",
+      "git_blob": "79905fa8115f957dfa3f66a97da61546aaa5b90c"
+    },
+    {
+      "path": "web/inc/Uc087StudentDocument.php",
+      "sha256": "492021fba94fe8673a23a2ca15ebcec953ab75eabd79b441c5e10abcf6fea1e3",
+      "git_blob": "f4ac0c1e832ae76b24b02d2e7d3c540512d68258"
+    },
+    {
+      "path": "web/js1619773569/mostrarCursPostLoad.min.js",
+      "sha256": "a49edc0f57077857445ec5da0aa35eb7362552b890d267cf2398f8e2e3326288",
+      "git_blob": "90469d17f3427db5f7eacadd12478617aaaf7cdc"
+    },
+    {
+      "path": "web/js1619773569/mostrarPackPostLoad.min.js",
+      "sha256": "f66c44381c62f47b9861b04632718460572a5d0924130b96303be35ef65d9445",
+      "git_blob": "5bc979c9d5830c338d91b5016bc0f1412ee00d2e"
+    },
+    {
+      "path": "web/js1619773569/mostrarTallerPostLoad.min.js",
+      "sha256": "a49edc0f57077857445ec5da0aa35eb7362552b890d267cf2398f8e2e3326288",
+      "git_blob": "90469d17f3427db5f7eacadd12478617aaaf7cdc"
+    },
+    {
+      "path": "web/pagina_curs.php",
+      "sha256": "dbb408d6b9b3e14df27625dfc69304d0143e108662a29be9257f5fce3eac820d",
+      "git_blob": "c6c098d77469b2ab5d3901875d695c08d435d408"
+    },
+    {
+      "path": "web/pagina_pack.php",
+      "sha256": "5d6bb0ca6ed5708453b9345124e576e5dde63ec5fdeccd9c7b667ed0b658afc8",
+      "git_blob": "6dd21190d3b567a6e736d6e23e2b0cf309d6c116"
+    },
+    {
+      "path": "web/pagina_taller.php",
+      "sha256": "6ffd513e741edbd1dc85f701cf7cfe8425eb422400172c21bb0bff1b5740d907",
+      "git_blob": "349bd299140dda66941814245d17e26a295e5257"
+    }
+  ],
+  "executed": [
+    "Python text/JSON/source-hash assertions",
+    "read-only Git provenance and source comparisons"
+  ],
+  "not_executed": [
+    "PHP runtime or lint",
+    "Node runtime",
+    "SQL or database",
+    "HTTP or browser",
+    "builder or package",
+    "environment verification",
+    "deployment"
+  ],
+  "limitations": "Source comparisons prove preservation of reviewed text and declarations only; no runtime behavior or real flag/configuration state was inspected. Concurrent browser edits outside these paths are not included.",
+  "final_code_head": "b4d94aeed07d63003df6f1106b9bb6a9a27aa933"
+}

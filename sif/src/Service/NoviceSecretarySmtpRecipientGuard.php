@@ -43,7 +43,9 @@ final class NoviceSecretarySmtpRecipientGuard
                         j.STUDENT_UUID_NOTIFICATION, j.SECRETARY_UUID_NOTIFICATION,
                         j.STUDENT_RECIPIENT_HASH, j.SECRETARY_RECIPIENT_HASH,
                         op.SOURCE_TYPE, op.SOURCE_ID, op.PRODUCT_TYPE, op.PRODUCT_CODE,
-                        op.STATUS AS OPERATION_STATUS, dv.STATUS AS DECISION_STATUS,
+                        op.STATUS AS OPERATION_STATUS, op.OPERATION_TYPE, op.CLASSIFICATION,
+                        op.PRICE_SNAPSHOT_JSON, op.UUID_INTENT, op.UUID_PAYMENT, op.UUID_FACTURA,
+                        dv.STATUS AS DECISION_STATUS,
                         dv.SUBJECT_PARTY_KEY, cp.PARTY_KEY, cp.NIF_CIF
                  FROM notification_outbox n
                  JOIN notification_delivery_attempt a
@@ -92,14 +94,13 @@ final class NoviceSecretarySmtpRecipientGuard
         // handing it to the transport. Otherwise a payload modified after the
         // claim could bypass the preclaim gate while the To-hash still matches.
         $payload = json_decode((string) ($row['PAYLOAD_JSON'] ?? ''), true);
+        $course = NoviceSecretaryOperationPolicy::course($row['PRODUCT_CODE'] ?? null);
         $expectedPayload = [
             'source_type' => 'CURS',
-            'course_code' => 'JASOM',
+            'course_code' => $course,
             'inscription_id' => (int) ($row['ID_INSC'] ?? 0),
             'decision' => $decision,
-            'recipient_resolution' => $role === 'ALUMNE'
-                ? 'LEGACY_JASOM_EMAIL_HASH'
-                : 'CONFIGURED_SECRETARY_EMAIL_HASH',
+            'recipient_resolution' => NoviceSecretaryOperationPolicy::recipientResolution($course, $role),
             'contains_secret_or_code' => false,
         ];
         if (is_array($payload)) {
@@ -127,10 +128,6 @@ final class NoviceSecretarySmtpRecipientGuard
             || (string) $row['SOURCE_TYPE'] !== 'CURS'
             || (string) $row['SOURCE_ID'] !== (string) $row['ID_INSC']
             || (string) $row['PRODUCT_TYPE'] !== 'CURS'
-            || (string) $row['PRODUCT_CODE'] !== 'JASOM'
-            || !in_array((string) $row['OPERATION_STATUS'], [
-                'READY_FOR_PAYMENT', 'INVOICED', 'PAID', 'COMPLETED',
-            ], true)
             || (string) $row['DECISION_STATUS'] !== $decision
             || trim((string) $row['PARTY_KEY']) === ''
             || trim((string) $row['NIF_CIF']) === ''
@@ -138,6 +135,7 @@ final class NoviceSecretarySmtpRecipientGuard
         ) {
             throw SifException::conflict('UC-111 resolved SMTP To address is not bound to the claimed journal intent.');
         }
+        NoviceSecretaryOperationPolicy::assertProjected($row);
 
         // Return EXACTLY the value that the mail transport must use.
         return $email;

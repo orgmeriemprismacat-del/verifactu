@@ -3,9 +3,13 @@
 require dirname(__DIR__) . '/src/autoload.php';
 
 use Prisma\Sif\Database\ConnectionFactory;
+use Prisma\Sif\Database\TransactionRunner;
 use Prisma\Sif\Domain\UuidGenerator;
 use Prisma\Sif\Exception\SifException;
 use Prisma\Sif\Repository\UsocFinancingCaseRepository;
+use Prisma\Sif\Repository\PaymentActionEventRepository;
+use Prisma\Sif\Service\PaymentActionGateway;
+use Prisma\Sif\Service\PaymentAuditContextFactory;
 use Prisma\Sif\Service\UsocCaseReconciler;
 
 if (PHP_SAPI !== 'cli') {
@@ -27,14 +31,22 @@ try {
     $reconciler = new UsocCaseReconciler(
         new UsocFinancingCaseRepository(new UuidGenerator())
     );
-    $case = $reconciler->reconcile($db, $inscriptionId, $idpag);
+    $context = (new PaymentAuditContextFactory())->forCli(
+        $config, 'usoc-reconciliation-cli', 'RECONCILE', 'UC086_USOC_CASE'
+    );
+    $context['changeset'] = ['scope' => 'USOC_FINANCING_CASE', 'operation' => 'reconcile',
+        'id_insc' => $inscriptionId, 'idpag' => $idpag];
+    $case = (new PaymentActionGateway(
+        $db, new TransactionRunner($db), new PaymentActionEventRepository(new UuidGenerator())
+    ))->run($context, fn (\PDO $db): array => $reconciler->reconcile($db, $inscriptionId, $idpag));
+    $promotion=\Prisma\Sif\Service\NovicePromotionUsocPostcommit::fromConfig($config)->afterCommit($db,$case);
 
     echo json_encode([
         'ok' => true,
         'id_insc' => $inscriptionId,
         'idpag' => $idpag,
         'case' => $case,
-    ], JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES), PHP_EOL;
+    ] + $promotion, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES), PHP_EOL;
     exit(0);
 } catch (\Throwable $exception) {
     echo json_encode([

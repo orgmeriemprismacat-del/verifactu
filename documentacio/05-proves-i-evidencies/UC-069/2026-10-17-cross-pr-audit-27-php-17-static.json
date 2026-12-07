@@ -1,0 +1,119 @@
+{
+  "id": "UC-069-CROSS-PR-AUDIT-2026-10-17",
+  "generated_at_utc": "2026-10-17T15:42:05Z",
+  "main_commit": "e61fb18b00840cf59219fb6d20077e73304e186c",
+  "pr_heads": {
+    "944": "c6b2528cfc952f6c6159ee63ee2675364b9e9469",
+    "1067": "fbb2d4c189d056abbc1ea62135d13d01150f1fa7",
+    "1073": "cc8606d2754e7f7327b98d3bfd38cdda26475ff5",
+    "1083": "43c963231580817a296e66056b9331cdd9a8b4d0"
+  },
+  "php_test": {
+    "status": "PASS",
+    "passed": 27,
+    "failed": 0,
+    "runtime": "PHP 8.4.24 CLI",
+    "source": "sif/src/Service/InvoiceBeforePaymentFiscalConsentGate.php",
+    "source_ref": "PR #1083",
+    "source_git_blob_sha1": "34931684362d06c39f271065af90eb626f49f66d",
+    "reconstructed_git_blob_sha1": "34931684362d06c39f271065af90eb626f49f66d",
+    "source_sha256": "7df9c2d7f96b3b839aba06c686f682081250f244136902f0788f61094efe3ac1",
+    "local_harness_sha256": "99081ec831ff5bc782bbf1d8d6d171983d41e591eb61e6374f5d375e7a296f54",
+    "local_harness_published": false,
+    "harness_type": "Real byte-identical production guard + fake SifException, PayloadIdempotencyValidator and InvoiceBeforePaymentFiscalConfirmationRepository; fake PDO subclass. No SQL/API/network/real audit.",
+    "coverage": [
+      "null writer rejected in non-synthetic environments",
+      "test/testing accepted only with CLI SAPI",
+      "test/testing with HTTP SAPI fails synthetic exception predicate (ReflectionMethod)",
+      "writer accepted when supplied",
+      "wrapForIssuer synthetic CLI returns null",
+      "wrapForIssuer in production invokes supplied callback once and simulated audit verification once"
+    ],
+    "lint_real_php_source": "PASS",
+    "first_attempt": {
+      "status": "NOT_VALID",
+      "reason": "php -n omitted PDO extension and test harness aborted after 25 checks",
+      "exit_code": 255
+    },
+    "corrected_attempt": {
+      "status": "PASS",
+      "command": "php /tmp/uc069-audit/run-fiscal-consent-gate-test.php",
+      "exit_code": 0
+    }
+  },
+  "static_audit": {
+    "status": "PASS",
+    "passed": 17,
+    "failed": 0,
+    "method": "Pure source predicates over exact GitHub ref+blob. Structural/static, not a PHP execution and not an E2E.",
+    "stack_503_paths": [
+      "intranet/alumnes-genera-factura-abans-pagar.php",
+      "intranet/ajax/alumnes/sifFacturaAbansPagar.php",
+      "intranet/ajax/alumnes/sifFacturaAbansPagarDocument.php",
+      "intranet/ajax/alumnes/sifFacturaAbansPagarEntitats.php",
+      "intranet/ajax/alumnes/sifFacturaAbansPagarToken.php",
+      "intranet/ajax/alumnes/mostrarInformacioInscripcio_generaFactura.php",
+      "sif/public/api/factures/before-payment.php"
+    ],
+    "contracts": [
+      "V1 denies all four UC087 fiscal recipient identity fields",
+      "raw JSON inscription_ids must be a real JSON array",
+      "V2 confirmation requires literal true propagated to command",
+      "command strips consent from fingerprint, rechecks hash",
+      "evidence replay verifies version 1 and one audit row",
+      "central UC004 issuer invokes consent writer gate",
+      "EXEMPT/E1 requires explicit classification",
+      "readonly SQL schema preflight names exact tables and indexes"
+    ],
+    "known_main_gaps_observed": [
+      {
+        "path": "sif/public/api/factures/before-payment.php",
+        "blob": "2019375a683b32c3fb1d02908fd378e45c5cf046",
+        "issue": "no unconditional 503, uses V1 command path with HMAC role boundary, not full UC069 consent"
+      },
+      {
+        "path": "sif/src/Service/InvoiceBeforePaymentHttpInputValidator.php",
+        "blob": "495213a94194579020a74f6b7855f70899962ae4",
+        "issue": "UC004-V1 only, no V2 fiscal consent"
+      }
+    ],
+    "caveat": "PASS counts detection of main gaps as expected predicates. It does NOT mean the main code meets UC069."
+  },
+  "independent_dependency_finding": {
+    "owner": "PR #1083",
+    "published_comment": "https://github.com/orgmeriemprismacat-del/verifactu/pull/1083#issuecomment-6235910900",
+    "owner1067_runner_blob": "454289598a1316e0223baed30a5b50df86ab2763",
+    "stack1083_runner_blob": "ec77a40592e2da51c66e122f3576e0b1c6408e5a",
+    "missing_in_stack": [
+      {
+        "file": "sif/tests/run-uc069-http-domain-consent-bridge-no-db.php",
+        "owner_blob": "14eb4555b4520f4542cf950496be0ae3b1700fbe"
+      },
+      {
+        "file": "sif/tests/run-uc069-v1-proxy-to-sif-no-db.php",
+        "owner_blob": "27586c4c490c02ee83d92ede10bf29085b365d70"
+      },
+      {
+        "file": "intranet/tests/test-uc069-hard-503-release-boundary-no-db.php",
+        "owner_blob": "6d0984beb775d80a847f699c63c9877718e610f5"
+      }
+    ],
+    "classification": "coverage gap between candidate branches, not proven runtime regression; do not create competing implementation"
+  },
+  "not_executed": [
+    "full #1083 offline.sh --quick and --all in checkout",
+    "MySQL8/InnoDB transactions, locks and replay",
+    "actual HMAC/CSRF HTTP, session and roles",
+    "PDF/QR/XML/AEAT",
+    "Redsys/SMTP",
+    "DEV/PRE/PROD deployment or physical DDL",
+    "deferred crash PDF test"
+  ],
+  "destructive_operations_performed": false,
+  "merges_performed": false,
+  "deployed": false,
+  "ftp_performed": false,
+  "db_migrations_performed": false,
+  "flags_activated": false,
+  "overall": "PARCIAL / NO-GO"
+}

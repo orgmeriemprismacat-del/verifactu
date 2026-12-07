@@ -42,10 +42,19 @@ try {
         new PaymentRepository(new UuidGenerator(), new PaymentStatusCalculator())
     );
 
+    $auditContext = (new \Prisma\Sif\Service\PaymentAuditContextFactory())->forCli(
+        $config, 'process-credit-compensation', 'LINK_COMPENSATION', 'UC086_COMPENSATION_CLI'
+    );
+    $service = new \Prisma\Sif\Service\CreditBalanceActionService(
+        new \Prisma\Sif\Service\PaymentActionGateway(
+            $sifDb, new TransactionRunner($sifDb),
+            new \Prisma\Sif\Repository\PaymentActionEventRepository(new UuidGenerator())
+        ), $service
+    );
     if (($selector['type'] ?? '') === 'uuid') {
-        $result = $service->applyCreditByUuid($uuidCredit, (string) ($selector['value'] ?? ''), $input);
+        $result = $service->applyCreditByUuid($auditContext, $uuidCredit, (string) ($selector['value'] ?? ''), $input);
     } else {
-        $result = $service->applyCreditByNumVisible($uuidCredit, (string) ($selector['value'] ?? ''), $input);
+        $result = $service->applyCreditByNumVisible($auditContext, $uuidCredit, (string) ($selector['value'] ?? ''), $input);
     }
 
     echo json_encode($result, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES), PHP_EOL;

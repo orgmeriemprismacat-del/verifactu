@@ -1,0 +1,57 @@
+{
+  "uc": "UC-069",
+  "date": "2026-10-17",
+  "status": "IMPLEMENTED_ON_OWNER_PR_944_NOT_MERGED",
+  "main_baseline": "489c2bcff4a1dae1b95c369c171e817f199a1142",
+  "code": {
+    "source": "sif/src/Service/InvoiceBeforePaymentFiscalConfirmation.php",
+    "before_blob": "688275023643acfe3f191aaae71b54af56bd22a3",
+    "after_blob": "0da652bd4700ca4e7f926503b1632475b1fc38cd",
+    "commit": "ab54f43b310db33fab53725c91a4e90dbb7583b1",
+    "exception_exact_blob": "666b776e462322f5112b52908a178e9a026cc979"
+  },
+  "test": {
+    "versioned_runner": "sif/tests/run-uc069-confirmation-no-db.php",
+    "versioned_blob": "8446d3d83fe8e13484bb13d96d8ef31bc2089c10",
+    "expected_groups": 16,
+    "full_versioned_runner": "NOT_EXECUTED"
+  },
+  "local": {
+    "runtime": "PHP CLI 8.4.24 -n",
+    "fixture": "single valid ES/NIF invoice preview, six recipient fields and four embedded format/control sequences each, plus accented UTF-8 positive",
+    "control_fields": [
+      "name",
+      "nif",
+      "address",
+      "city",
+      "cp",
+      "province"
+    ],
+    "controls": [
+      "U+200B",
+      "U+FEFF",
+      "U+202E",
+      "LF"
+    ],
+    "method": "Real, byte-identical fiscal confirmation class and SifException; canonicalization-equivalent fingerprint; stub for downstream recipient identifier assertion",
+    "baseline": {
+      "passed": 2,
+      "failed": 24,
+      "unexpected_acceptances": 24,
+      "exit_code": 1
+    },
+    "patched": {
+      "passed": 26,
+      "failed": 0,
+      "exit_code": 0
+    },
+    "patched_lint": "PASS",
+    "git_hash_verified": true
+  },
+  "limits": [
+    "Not the official repo runner on full checkout",
+    "Downstream UC087 identification assertion is stubbed only; shape and callback tested before it",
+    "No MySQL, HTTP, HMAC, browser, PDF/QR, AEAT, Redsys or SMTP",
+    "No merge, deployment, migrations or flags"
+  ]
+}

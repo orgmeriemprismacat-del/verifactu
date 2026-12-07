@@ -1,0 +1,18 @@
+PASS no session cannot enter investigation
+PASS fresh authenticated server session is accepted
+PASS test is an allowed environment
+PASS development is an allowed environment
+PASS preproduction is an allowed environment
+PASS production cannot enable this panel
+PASS prod cannot enable this panel
+PASS  cannot enable this panel
+PASS staging cannot enable this panel
+PASS expired 1800-second session denied
+PASS future session timestamp denied
+PASS POST requires CSRF
+PASS mismatched CSRF denied
+PASS same-session CSRF accepted
+PASS static adapter: POST-only and shared CSRF boundary
+PASS static adapter: bounded JSON object payload
+PASS static private CLI: transport guard and explicit mutation option
+{"pass":17,"fail":0,"php":"8.3.6","scope":"native CLI session\/helper checks plus explicitly static adapters; no HTTP\/browser"}

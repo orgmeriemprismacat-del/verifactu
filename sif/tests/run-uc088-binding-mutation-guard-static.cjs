@@ -1,0 +1,31 @@
+'use strict';
+/** UC088: source tripwires for collision-only binding preview, NO DB. */
+const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict');
+const root=path.resolve(__dirname,'../..');
+const read=p=>fs.readFileSync(path.join(root,p),'utf8');
+const guard=read('sif/src/Service/PackRecipientCommercialPartyMutationGuard.php');
+const test=read('sif/tests/run-uc088-pack-recipient-binding-mutation-guard-no-db.php');
+let n=0;const c=(s,x)=>{assert.ok(x,s);console.log('PASS UC088 collision: '+s);n++};
+c('whole operation source and READY state',guard.includes("'PACK_PAYMENT'")&&guard.includes("'READY_FOR_PAYMENT'"));
+c('no issued, bank intent or payment',["'UUID_INTENT'","'UUID_PAYMENT'","'UUID_FACTURA'"].every(x=>guard.includes(x)));
+c('canonical recipient party hash',guard.includes("'fiscal-inscription-nif:' . substr(hash('sha256', $key), 0, 32)"));
+c('recipient NIF and XML-safe name',guard.includes('FiscalTextXmlGuard::hasMeaningfulXmlCharacters($name)')&&guard.includes("preg_match_all('/./us', $name) > 120"));
+c('bounded complete lines',guard.includes('count($lines) < 2 || count($lines) > 500'));
+c('commercial net immutable',guard.includes("$byId[$id]['NET_AMOUNT'] !== $net"));
+c('partial allocation cannot exceed commercial full net',guard.includes('self::cents($allocation) > self::cents($net)'));
+c('exact receipt amount is mandatory',guard.includes("!is_string($receiptAmount)") && guard.includes("$receiptAmount === '0.00'"));
+c('selected allocations exactly equal receipt amount',guard.includes('$allocatedCents !== self::cents($receiptAmount)') && test.includes('receipt does not match sum of selected allocations'));
+
+c('every enrollment source verified from frozen JSON',guard.includes("($snapshot['source_type'] ?? null) !== 'INSCRIPCIO'"));
+c('whole family conservation',guard.includes('count($selected) + count($unselectedIds) !== count($byId)'));
+c('foreign recipient conflict',guard.includes('Selected enrollment has a conflicting existing fiscal owner'));
+c('partial applied state requires review',guard.includes('Partially applied fiscal binding needs operator reconciliation'));
+c('same-party replay no updates',guard.includes("'ALREADY_BOUND'")&&guard.includes("'bind_lines' => $bind"));
+c('previous party freeze hash consistent',guard.includes("($stored['confirmed_scope_hash'] ?? null) !== $hash"));
+c('explicit legacy payer association only',guard.includes("str_starts_with($current, 'legacy-nif-sha256:')"));
+c('pure guard contains zero PDO/SQL writes',!/->prepare\(|INSERT INTO|UPDATE commercial_operation|curl_exec\(|->commit\(/.test(guard));
+c('native runner covers replays and price tampering',test.includes('same frozen scope replay is immutable no-op')&&test.includes('partial receipt cannot rewrite commercial full net'));
+c('native runner also covers above-commercial-price allocations',test.includes('allocation above original full commercial line price'));
+c('native runner covers unselected complete family and conflicting recipient',test.includes('must account for full locked family')&&test.includes('already has a different fiscal recipient'));
+c('no DS_ORDER nor UUID_PAYMENT emitted',!guard.includes("'ds_order' =>")&&!guard.includes("'uuid_payment' =>"));
+console.log('UC088 fiscal party mutation collision guard static: '+n+'/'+n+' PASS (no native PHP).');

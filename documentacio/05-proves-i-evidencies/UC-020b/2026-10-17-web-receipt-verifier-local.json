@@ -1,0 +1,43 @@
+{
+  "date": "2026-10-17",
+  "pr": 973,
+  "scope": "UC020b independent WEB receipt verifier",
+  "previous_pr_head": "9464e902793878ca796393679874965c6a2ddcd9",
+  "source_blob_sha": "a0e32de251dadc811f06f26e274d3853d478e0bc",
+  "test_blob_sha": "2dcaa769e3d3a75ed7a6480cba388cc21fbdc842",
+  "test_command": "php sif/tests/run-uc020b-web-receipt-verifier-fakepdo.php",
+  "php_version": "8.4.24",
+  "cases_pass": 49,
+  "cases_fail": 0,
+  "lints_pass": 2,
+  "source_and_test_blob_match_local": true,
+  "dependencies": "The local isolated test now uses EXACT Git blobs of SensitiveDiscountWebReceipt, DecimalAmount and SifException from PR #973/main; does not substitute classes.",
+  "types_of_checks": [
+    "approved and rejected AP/ordinary",
+    "mandatory database engine InnoDB",
+    "same order of FOR UPDATE locks as WEB writer",
+    "receipt SHA checksum & SIF projection hashes",
+    "WEB enrollment and course matching",
+    "retry for DONE",
+    "no writes, rollback on failure",
+    "strict input and transaction outcomes"
+  ],
+  "unrun": [
+    "MySQL/InnoDB real transactions",
+    "HTTP/HMAC/CSRF",
+    "payment fence #996",
+    "SMTP/AEAT/Redsys/E2E",
+    "Other unrelated services and the entire repository bootstrap"
+  ],
+  "note": "This verifier implements read-only receipt sourcing for a trusted finalizer callback, not an authentication service or an all-channel payment fence.",
+  "exact_dependency_blobs": {
+    "sif/src/Service/SensitiveDiscountWebReceipt.php": "333f98a8d4b15023e407044e65095aabe7e43e3a",
+    "sif/src/Domain/DecimalAmount.php": "1cc97a4125df109da1f73664fc5b4e9bc3f22dd9",
+    "sif/src/Exception/SifException.php": "666b776e462322f5112b52908a178e9a026cc979"
+  },
+  "extra_cases": [
+    "BEGIN transaction returns false → 503",
+    "COMMIT transaction returns false → 409 and rollback",
+    "no false committed acknowledgement after commit failure"
+  ]
+}

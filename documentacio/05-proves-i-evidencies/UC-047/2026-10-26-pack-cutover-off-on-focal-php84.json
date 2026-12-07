@@ -1,0 +1,56 @@
+{
+  "owner_pr": 946,
+  "owner_branch": "audit/uc-047-postcommit-legacy-20261016",
+  "owner_head_at_record": "65c5de216ae1475fa76ce589c5926fd134d31ad2",
+  "date": "2026-10-26",
+  "initial_source": "ad1cd95e12013554069e59195584e9f6846e1314",
+  "blobs": {
+    "sif/src/Service/RedsysLegacySyncingProcessor.php": "98219479dc479f6542db1a897b9025a457c0c826",
+    "sif/src/Service/LegacySyncService.php": "4e8923275faee2d150bbb77205d301e6cd479d95",
+    "sif/tests/Contract/uc047-worker-writer-preflight-no-db.php": "dcc7a83fbbc7bf4ad226c37cad3a974e8e9b3a69",
+    "sif/tests/Contract/uc047-pack-cutover-legacy-summary-no-db.php": "b9517a6edf598118029862b49f7d4219816c4962",
+    "sif/tests/Unit/RedsysLegacySyncingProcessorCourseTest.php": "6a661dd3c7bae70bb7e72ea8eb44a7daf6e26695"
+  },
+  "static_checks": {
+    "passed": 12,
+    "total": 12,
+    "origin": "Actual GitHub source blobs; flags, control-flow ordering, test wiring and runner inclusion",
+    "php_execution": false
+  },
+  "extracted_local_php84": {
+    "runtime": "PHP 8.4.24",
+    "method": "LegacySyncService::syncAfterSifSuccess OFF/ON branch, reproduced by hand in a namespaced PHP harness",
+    "assertions_passed": 9,
+    "assertions_failed": 0,
+    "syntax_lint": "PASS",
+    "disclaimer": "Not the production PHP file nor an exact byte-identical test; repository dependencies were synthetic. Do not count as native execution of the versioned new runner."
+  },
+  "versioned_tests": {
+    "uc047_worker_preflight_new_off_cases": 5,
+    "legacy_service_test_defined_assertions": 9,
+    "runners": [
+      "sif/tests/run-uc047-contracts-no-db.php",
+      "sif/tests/run-uc047-offline.php"
+    ],
+    "workflow": ".github/workflows/uc047-offline.yml",
+    "native_runners_executed": false
+  },
+  "policy": {
+    "flag": "SIF_UC047_WEB_WRITE_ENABLED",
+    "enabled_value": "1",
+    "off_default": "all other values",
+    "off": "Preserve preexisting money projection and five-arg INSCRIPCIO/REGAL legacy summaries; no third WEB summary writer mandatory",
+    "on": "Mandatory separate WEB writer before commercial projection, committed SIF receipt, durable versioned summary; five-arg bypass fails 409"
+  },
+  "integration": {
+    "main_merged": false,
+    "owner_pr_behind_current_main": true,
+    "owner_pr_behind_main_commits_at_audit": 139,
+    "uc015_pr_1311_code_pulled": false,
+    "mysql": false,
+    "redsys": false,
+    "ftp": false,
+    "aeat": false,
+    "documentation_complete_for_increment": true
+  }
+}

@@ -1,0 +1,21 @@
+{
+  "uc": "UC-087",
+  "day": "2026-10-21",
+  "main_baseline": "a73bc2dbe10b08906696015b3f2164d0f27bd0ad",
+  "source_pr": 1006,
+  "source_head": "cde54dca58a8d6228811422c0f30f4f57b3b3e12",
+  "method": "GitHub real-file blob source checks with exact JS test runner executed under isolated V8 fs/path/assert shims",
+  "result": {
+    "static_checks_pass": 8,
+    "static_checks_fail": 0,
+    "additional_source_invariants_pass": 4,
+    "additional_source_invariants_fail": 0
+  },
+  "sample_size": 15,
+  "runtime": "NO EXECUTAT",
+  "post_text_adaptation": "PASS 8/8 source checks rerun; additionally 4/4 focused invariants of UC088 one recipient per payment, gate OFF, CSRF-before-normalization and no direct charge",
+  "guard": "SIF_REDSYS_PACK_BILLING_CONFIRM_ENABLED OFF (source checks, hosting setting not read)",
+  "scope": "selective gated-only screen and confirmation, not bank return or multi-recipient",
+  "owner_remaining": 1006,
+  "rule": "One recipient per payment, split payments for different fiscal recipients, DEC-UC088"
+}

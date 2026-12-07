@@ -1,0 +1,291 @@
+{
+    "scope": "UC007_QUERY_PROXY_SYNTHETIC_NO_DB",
+    "php": "8.3.6",
+    "endpoint_blob": "86dadb110e299b81d4159a293e6238c17d1b9824",
+    "passed": 68,
+    "failed": 0,
+    "tests": [
+        {
+            "name": "GET is rejected before authentication/client",
+            "status": "PASS"
+        },
+        {
+            "name": "PUT is rejected before authentication/client",
+            "status": "PASS"
+        },
+        {
+            "name": "HEAD is rejected before authentication/client",
+            "status": "PASS"
+        },
+        {
+            "name": "FEATURE_DISABLED keeps the local GET envelope",
+            "status": "PASS"
+        },
+        {
+            "name": "FEATURE_DISABLED keeps the local POST envelope",
+            "status": "PASS"
+        },
+        {
+            "name": "Invalid JSON is 400",
+            "status": "PASS"
+        },
+        {
+            "name": "Oversized input is 413",
+            "status": "PASS"
+        },
+        {
+            "name": "Unknown action is 422",
+            "status": "PASS"
+        },
+        {
+            "name": "Exact positive enrollment ID 0",
+            "status": "PASS"
+        },
+        {
+            "name": "Exact positive enrollment ID 1",
+            "status": "PASS"
+        },
+        {
+            "name": "Exact positive enrollment ID 2",
+            "status": "PASS"
+        },
+        {
+            "name": "Exact positive enrollment ID 3",
+            "status": "PASS"
+        },
+        {
+            "name": "Exact positive enrollment ID 4",
+            "status": "PASS"
+        },
+        {
+            "name": "Reject enrollment maximum plus one before query",
+            "status": "PASS"
+        },
+        {
+            "name": "Reject enrollment long decimal before query",
+            "status": "PASS"
+        },
+        {
+            "name": "Reject enrollment zero-prefixed overflow before query",
+            "status": "PASS"
+        },
+        {
+            "name": "Reject enrollment zero before query",
+            "status": "PASS"
+        },
+        {
+            "name": "Reject enrollment zero text before query",
+            "status": "PASS"
+        },
+        {
+            "name": "Reject enrollment negative before query",
+            "status": "PASS"
+        },
+        {
+            "name": "Reject enrollment signed text before query",
+            "status": "PASS"
+        },
+        {
+            "name": "Reject enrollment fraction before query",
+            "status": "PASS"
+        },
+        {
+            "name": "Reject enrollment decimal text before query",
+            "status": "PASS"
+        },
+        {
+            "name": "Reject enrollment exponent before query",
+            "status": "PASS"
+        },
+        {
+            "name": "Reject enrollment boolean before query",
+            "status": "PASS"
+        },
+        {
+            "name": "Reject enrollment array before query",
+            "status": "PASS"
+        },
+        {
+            "name": "Reject enrollment null before query",
+            "status": "PASS"
+        },
+        {
+            "name": "Reject enrollment whitespace before query",
+            "status": "PASS"
+        },
+        {
+            "name": "FULL detail passes unchanged",
+            "status": "PASS"
+        },
+        {
+            "name": "MINIMAL detail passes unchanged",
+            "status": "PASS"
+        },
+        {
+            "name": "Uppercase/trimmed requested UUID matches normalized detail",
+            "status": "PASS"
+        },
+        {
+            "name": "Browser actor/scope cannot replace authenticated identity",
+            "status": "PASS"
+        },
+        {
+            "name": "Reject malformed detail: missing invoice",
+            "status": "PASS"
+        },
+        {
+            "name": "Reject malformed detail: different invoice UUID",
+            "status": "PASS"
+        },
+        {
+            "name": "Reject malformed detail: nontext invoice UUID",
+            "status": "PASS"
+        },
+        {
+            "name": "Reject malformed detail: HTTP200 with ok false",
+            "status": "PASS"
+        },
+        {
+            "name": "Reject malformed detail: missing status",
+            "status": "PASS"
+        },
+        {
+            "name": "Reject malformed detail: invalid status string 200",
+            "status": "PASS"
+        },
+        {
+            "name": "Reject malformed detail: invalid status int 201",
+            "status": "PASS"
+        },
+        {
+            "name": "Reject malformed detail: invalid status int 302",
+            "status": "PASS"
+        },
+        {
+            "name": "Reject malformed detail: invalid status int 0",
+            "status": "PASS"
+        },
+        {
+            "name": "Reject malformed detail: missing common field",
+            "status": "PASS"
+        },
+        {
+            "name": "Reject malformed detail: nontext common field",
+            "status": "PASS"
+        },
+        {
+            "name": "Reject malformed detail: noninteger before-payment flag",
+            "status": "PASS"
+        },
+        {
+            "name": "Reject malformed detail: missing collection",
+            "status": "PASS"
+        },
+        {
+            "name": "Reject malformed detail: nonlist collection",
+            "status": "PASS"
+        },
+        {
+            "name": "Reject malformed detail: nonobject row",
+            "status": "PASS"
+        },
+        {
+            "name": "Reject malformed detail: missing fiscal record container",
+            "status": "PASS"
+        },
+        {
+            "name": "Reject malformed detail: invalid fiscal record container",
+            "status": "PASS"
+        },
+        {
+            "name": "Reject malformed detail: upstream FEATURE_DISABLED is not a detail",
+            "status": "PASS"
+        },
+        {
+            "name": "Detail upstream status 403 keeps error mapping",
+            "status": "PASS"
+        },
+        {
+            "name": "Detail upstream status 404 keeps error mapping",
+            "status": "PASS"
+        },
+        {
+            "name": "Detail upstream status 409 keeps error mapping",
+            "status": "PASS"
+        },
+        {
+            "name": "Detail upstream status 422 keeps error mapping",
+            "status": "PASS"
+        },
+        {
+            "name": "Detail upstream status 401 keeps error mapping",
+            "status": "PASS"
+        },
+        {
+            "name": "Detail upstream status 500 keeps error mapping",
+            "status": "PASS"
+        },
+        {
+            "name": "Detail upstream status 503 keeps error mapping",
+            "status": "PASS"
+        },
+        {
+            "name": "One match resolves a validated detail",
+            "status": "PASS"
+        },
+        {
+            "name": "One match rejects a different detail UUID",
+            "status": "PASS"
+        },
+        {
+            "name": "One match followed by 404 is not labelled VIEW",
+            "status": "PASS"
+        },
+        {
+            "name": "Multiple matches are returned without choosing a detail",
+            "status": "PASS"
+        },
+        {
+            "name": "Truncated enrollment search fails instead of choosing a detail",
+            "status": "PASS"
+        },
+        {
+            "name": "Malformed search is never NO_SIF",
+            "status": "PASS"
+        },
+        {
+            "name": "Enrollment upstream status 403 never becomes NO_SIF",
+            "status": "PASS"
+        },
+        {
+            "name": "Enrollment upstream status 404 never becomes NO_SIF",
+            "status": "PASS"
+        },
+        {
+            "name": "Enrollment upstream status 422 never becomes NO_SIF",
+            "status": "PASS"
+        },
+        {
+            "name": "Enrollment upstream status 401 never becomes NO_SIF",
+            "status": "PASS"
+        },
+        {
+            "name": "Enrollment upstream status 503 never becomes NO_SIF",
+            "status": "PASS"
+        },
+        {
+            "name": "Direct search retains its established envelope",
+            "status": "PASS"
+        }
+    ],
+    "limitations": [
+        "EXACT_ENDPOINT_IN_CLI_FIXTURE",
+        "SYNTHETIC_AUTH_ORIGIN_GATES_CLIENT",
+        "NO_DATABASE",
+        "NO_HTTP",
+        "NO_HMAC_OR_NONCE_EXECUTION",
+        "NO_DOCUMENT_ACCESS",
+        "NO_DEFERRED_SUITES",
+        "NO_HOSTING"
+    ]
+}

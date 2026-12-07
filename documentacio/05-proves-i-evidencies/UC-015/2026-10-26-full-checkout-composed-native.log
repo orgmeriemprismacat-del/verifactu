@@ -1,0 +1,76 @@
+[UC015] PACK full single-recipient offline suite
+PASS static: PACK MySQL8 display query is deterministic and complete
+PASS static: PACK display bound IDs and safe legacy reference parsing
+PASS static: Mandatory WEB billing before PACK checkout
+PASS static: Mandatory PAY fiscal confirmation before creating intent
+PASS static: SIF signed generic endpoint cannot bypass PACK confirmation
+PASS static: Signed SIF intent response is type-checked before merchant handoff
+PASS static: One writer IDPAG integer binding, 23 preserved fields
+PASS static: PACK immutable money fields and RID/RH1 reach checkout guard
+PASS static: PACK evidence denies floating point normalization
+PASS static: Legacy PACK invoice validates exactly rather than rounding money
+PASS static: Five isolated WEB helpers packaged
+PASS static: Private PAY inventory includes its two new guards
+PASS static: No unsupported multirecipient route enabled
+PASS php -l sif/public/api/redsys/intents/create.php
+PASS php -l sif/src/Service/RedsysPackEvidenceVerifier.php
+PASS php -l sif/src/Service/RedsysPackInvoiceService.php
+PASS php -l sif/tests/Unit/PackMoneyExactnessTest.php
+PASS php -l web/PagamentGrupAutomatic.php
+PASS php -l web/ajax/enviarInscripcioPack.php
+PASS php -l web/ajax/mostrar_pagina_pagament_grup_automatic.php
+PASS php -l web/inc/PackEnrollmentMoneyAllocator.php
+PASS php -l web/inc/PackEnrollmentPostCommitMailer.php
+PASS php -l web/inc/PackEnrollmentRequestFingerprint.php
+PASS php -l web/inc/PackIntentResponseGuard.php
+PASS php -l web/inc/PackPaymentConfirmationPost.php
+PASS php -l web/inc/PackPaymentGate.php
+PASS php -l web/pagina_efectuar_pagament_grup_automatic.php
+PASS php -l web/templates/vistes/paginaPagaments/pack.php
+PASS php -l web/tests/uc015_pack_enrollment_money_no_db.php
+PASS php -l web/tests/uc015_pack_enrollment_money_property_no_db.php
+PASS php -l web/tests/uc015_pack_postcommit_mail_no_db.php
+PASS php -l web/tests/uc015_pack_request_fingerprint_no_db.php
+PASS php -l web/tests/uc015_gp2_cookie_denial_no_db_test.php
+PASS php -l web/tests/uc015_pack_fraction_checkout_test.php
+PASS php -l web/tests/uc015_pack_full_single_recipient_no_db.php
+PASS php -l web/tests/uc015_pack_initial_unpaid_schema_no_db.php
+PASS php -l web/tests/uc015_pack_intent_post_contract_no_db.php
+PASS php -l web/tests/uc015_pack_billing_confirmation_test.php
+PASS php -l web/tests/uc015_pack_view_single_recipient_no_db.php
+PASS php -l sif/tests/run-uc015-pack-evidence-decimals-no-db.php
+PASS php -l sif/tests/run-uc015-pack-sif-input-shape-no-db.php
+PASS web/tests/uc015_pack_enrollment_writer_contract.cjs
+PASS sif/tests/run-uc015-pay-closure-no-db.cjs
+PASS sif/tests/run-uc015-pack-postcommit-owner-contract-no-db.cjs
+PASS web/tests/uc015_pack_enrollment_money_no_db.php
+PASS web/tests/uc015_pack_enrollment_money_property_no_db.php
+PASS web/tests/uc015_pack_postcommit_mail_no_db.php
+PASS web/tests/uc015_pack_request_fingerprint_no_db.php
+PASS web/tests/uc015_gp2_cookie_denial_no_db_test.php
+PASS web/tests/uc015_pack_fraction_checkout_test.php
+PASS web/tests/uc015_pack_full_single_recipient_no_db.php
+PASS web/tests/uc015_pack_initial_unpaid_schema_no_db.php
+PASS web/tests/uc015_pack_intent_post_contract_no_db.php
+PASS web/tests/uc015_pack_billing_confirmation_test.php
+PASS web/tests/uc015_pack_view_single_recipient_no_db.php
+PASS sif/tests/run-uc015-pack-evidence-decimals-no-db.php
+PASS sif/tests/run-uc015-pack-sif-input-shape-no-db.php
+UC015 isolated one-recipient offline: 57/57 PASS
+Static controls: 13; PHP syntax checks: 28; no-DB regression scripts: 16
+Does not execute MySQL, Redsys, notifications, AEAT or FTP.
+[UC015] PAY --require-complete with both PHP inspectors
+{"output":"/tmp/uc015-pay-readiness-ogLrZD/generated-code-only-overlay","files":2752,"readyToActivate":false,"containsSecrets":false,"missingRuntimeDependencies":[]}
+{
+  "status": "OFFLINE_CODE_AND_PACKAGE_PASS",
+  "uc": "UC-015",
+  "nativeTestsExecuted": true,
+  "builderStrictExecuted": true,
+  "phpWebInspector": true,
+  "phpSifInspector": true,
+  "sourceCommit": "90b64e1c61eb4a350d51db946de41c888a8ae987",
+  "fileCount": 2752,
+  "outputDeletedAfterTest": true,
+  "environmentValidated": false,
+  "deployed": false
+}

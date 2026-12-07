@@ -1,0 +1,123 @@
+<?php
+declare(strict_types=1);
+class mysqli
+{
+    public int $connect_errno = 0;
+    public static array $data = [];
+    public static array $queries = [];
+    public static bool $caseInsensitiveUsernames = false;
+    public static array $bindings = [];
+    public static bool $bindingTablePresent = true;
+    public function __construct(...$args) {}
+    public function set_charset($charset): bool { return $charset === 'utf8mb4'; }
+    public function close(): bool { return true; }
+    public function prepare(string $sql): mysqli_stmt|false {
+        $confirmation = class_exists('Uc106VerifiedCampusAccess', false)
+            && ($sql === Uc106VerifiedCampusAccess::CONFIRMATION_SQL
+                || $sql === Uc106VerifiedCampusAccess::CONFIRMATION_SQL . "\nFOR UPDATE");
+        if (!$confirmation && !in_array($sql, [
+            ExistingCoursePaymentAccess::OWNED_COURSE_SQL,
+            ExistingCoursePaymentAccess::COURSES_SQL,
+            ExistingCoursePaymentAccess::SECRETARY_COURSE_SQL,
+        ], true)) {
+            throw new RuntimeException('Unexpected SQL');
+        }
+        self::$queries[] = $sql;
+        return new mysqli_stmt($sql);
+    }
+}
+class mysqli_stmt
+{
+    public int $num_rows = 0;
+    private array $params = [], $rows = [], $refs = [];
+    private int $offset = 0;
+    public function __construct(private string $sql) {}
+    public function bind_param(string $types, &...$params): bool {
+        if ($types !== str_repeat('s', count($params))) throw new RuntimeException('Identity must bind as string');
+        $this->params = $params;return true;
+    }
+    public function execute(): bool {
+        $confirmation = class_exists('Uc106VerifiedCampusAccess', false)
+            && ($this->sql === Uc106VerifiedCampusAccess::CONFIRMATION_SQL
+                || $this->sql === Uc106VerifiedCampusAccess::CONFIRMATION_SQL . "\nFOR UPDATE");
+        if ($confirmation) {
+            $this->rows = [];
+            foreach (mysqli::$data as $r) {
+                if ((string) ($r['ID'] ?? '') !== $this->params[0]
+                    || (string) ($r['USUARI'] ?? '') !== $this->params[1]
+                    || !in_array((string) ($r['INSC CURS'] ?? ''), ['0','1'], true)) continue;
+                $shared = false;
+                foreach (mysqli::$data as $other) {
+                    if ((string) ($other['IDPAG'] ?? '') === (string) ($r['IDPAG'] ?? '')
+                        && (string) ($other['ID'] ?? '') !== (string) ($r['ID'] ?? '')) {
+                        $shared = true;break;
+                    }
+                }
+                if (!$shared) $this->rows[] = $r;
+            }
+            $this->num_rows = count($this->rows);
+            return true;
+        }
+        if ($this->sql === ExistingCoursePaymentAccess::SECRETARY_COURSE_SQL) {
+            $this->rows = array_values(array_filter(mysqli::$data, function($r) {
+                if ((string)$r['ID'] !== $this->params[0]) return false;
+                foreach(mysqli::$data as $other) {
+                    if($other['IDPAG'] === $r['IDPAG'] && $other['ID'] !== $r['ID']) return false;
+                }
+                return true;
+            }));
+            $this->num_rows = count($this->rows);return true;
+        }
+        $single = $this->sql === ExistingCoursePaymentAccess::OWNED_COURSE_SQL;
+        $username = $this->params[$single ? 1 : 0];
+        $this->rows = array_values(array_filter(mysqli::$data, function($r) use ($single, $username) {
+            // Simulate a SQL *_ci collation for the security regression.
+            $isMatchingUser = mysqli::$caseInsensitiveUsernames
+                ? strcasecmp((string) $r['USUARI'], (string) $username) === 0
+                : (string) $r['USUARI'] === (string) $username;
+            if (!$isMatchingUser || $username === '0') return false;
+            if (!$single) return in_array($r['INSC CURS'], ['0','1','M'], true);
+            if ((string)$r['IDPAG'] !== $this->params[0]) return false;
+            foreach(mysqli::$data as $other) {
+                if($other['IDPAG'] === $r['IDPAG'] && $other['ID'] !== $r['ID']) return false;
+            }
+            return true;
+        }));
+        if (!$single) {
+            foreach ($this->rows as &$row) {
+                $hasSibling = false;
+                foreach (mysqli::$data as $other) {
+                    if ((string) ($other['IDPAG'] ?? '') === (string) ($row['IDPAG'] ?? '')
+                        && (string) ($other['ID'] ?? '') !== (string) ($row['ID'] ?? '')) {
+                        $hasSibling = true;
+                        break;
+                    }
+                }
+                $row['IDPAG_UNIQUE'] = $hasSibling ? '0' : '1';
+            }
+            unset($row);
+        }
+        $this->num_rows = count($this->rows); return true;
+    }
+    public function store_result(): bool { return true; }
+    public function bind_result(&...$refs): bool { $this->refs = &$refs;return true; }
+    public function fetch(): ?bool {
+        if (!isset($this->rows[$this->offset])) return null;
+        $row = $this->rows[$this->offset++];
+        $columns = ['ID','IDPAG','USUARI','CURS','A_PAGAR','PAGAMENT','INSC CURS','TIPUS_INSC','TIPUS_DESC','VALID_DESC','ANY','MES'];
+        $confirmation = class_exists('Uc106VerifiedCampusAccess', false)
+            && ($this->sql === Uc106VerifiedCampusAccess::CONFIRMATION_SQL
+                || $this->sql === Uc106VerifiedCampusAccess::CONFIRMATION_SQL . "\nFOR UPDATE");
+        if ($this->sql === ExistingCoursePaymentAccess::COURSES_SQL) {
+            $columns[] = 'IDPAG_UNIQUE';
+        }
+        if ($confirmation) {
+            $columns = ['ID','IDPAG','USUARI','INSC CURS','TIPUS_INSC'];
+        }
+        foreach ($columns as $i => $key) {
+            $this->refs[$i] = $row[$key] ?? null;
+        }
+        return true;
+    }
+    public function close(): bool { return true; }
+}

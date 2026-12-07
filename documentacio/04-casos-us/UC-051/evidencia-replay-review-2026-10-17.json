@@ -1,0 +1,106 @@
+{
+  "date": "2026-10-17",
+  "uc": "UC-051",
+  "repository": "orgmeriemprismacat-del/verifactu",
+  "main_reviewed": "89859625f94629c56d83649cf7c62358a962f22d",
+  "owner_pr": 968,
+  "implementation_commit": "fbfff98372177c2f238e7908298d284f1d939202",
+  "tests_commits": [
+    "c6f5689aaa7c55b8351a67e8eb79fb1828055c3a",
+    "f8e00844d64bc9be86e39220ce112e567b352297",
+    "fffe3e21701bd0e5e9f5def853fe147e92cd3cc2"
+  ],
+  "verified_exact_local_git_blobs": {
+    "sif/src/Service/RedsysSignedCallbackReviewService.php": "14e98d9f262d1111ee537e4f27583c0ee9e58078",
+    "sif/tests/run-uc051-canonical-review-replay-no-db.php": "5adc10318e1a41c340c0e9c7c70abf30395b8953"
+  },
+  "local_runtime": {
+    "php": "8.4.24",
+    "pdo_mysql": false,
+    "db_connected": false,
+    "git_clone_available": false
+  },
+  "commands_executed": [
+    {
+      "command": "php -l RedsysSignedCallbackReviewService.php",
+      "status": "PASS"
+    },
+    {
+      "command": "php -l run-uc051-canonical-review-replay-no-db.php",
+      "status": "PASS"
+    },
+    {
+      "command": "php run-uc051-canonical-review-replay-no-db.php",
+      "status": "PASS",
+      "passed": 15,
+      "failed": 0,
+      "note": "Exact product-service Git blob + mocked PDO/incident repositories; not real MySQL or HTTP"
+    },
+    {
+      "command": "php uc051-generic-guard-repro.php",
+      "status": "PASS",
+      "passed": 8,
+      "failed": 0,
+      "note": "Exact PR guard blob, isolated synthetic inputs"
+    },
+    {
+      "command": "php uc051-duplicate-incident-repro.php",
+      "status": "FAIL_EXPECTED_ON_PREVIOUS_HEAD",
+      "note": "Previous PR service blob ba4e91fc: late callback replay creates second incident"
+    }
+  ],
+  "historical_not_reexecuted": {
+    "prior_pr968_offline_runners": "6/6 previously reported; not a fresh PASS on new head",
+    "previous_pr968_boundary": "15/15 previously reported; not reexecuted",
+    "legacy_mysql": "3 MySQL tests prepared in earlier PR; additional regression prepared"
+  },
+  "added_mysql_integration": "RedsysSignedCallbackReviewServiceTest::testCanonicalLateAuthorizedIncidentIsNotDuplicatedBySignedReplay",
+  "not_executed": [
+    "main full offline aggregate 7/7",
+    "mysql_pdo_innodb",
+    "real_http_tls_hmac",
+    "redsys_sandbox",
+    "concurrent_ds_orders_workers",
+    "enrollment_partial_payment_and_advance_invoice",
+    "smtp_pdf_aeat",
+    "hosting",
+    "deploy",
+    "flags",
+    "ddl"
+  ],
+  "current_shared_fronts": {
+    "merged_to_main": [
+      994,
+      919,
+      902
+    ],
+    "open_not_integrated": [
+      852,
+      976
+    ],
+    "owner_pr_open": 968
+  },
+  "scope": "Endpoint ingress/intent guard/review-recovery; not bank settlement, automated refund, new fiscal rule or E2E",
+  "state": {
+    "code_change": "PUBLISHED_IN_PR_968",
+    "main_merged": false,
+    "environment_verified": false,
+    "deployed": false
+  },
+  "crossreference": "documentacio/04-casos-us/UC-051/2026-10-17-replay-canonic-i-consolidacio.md",
+  "reconciliation": {
+    "base_main_sha": "62939a416fcce1029a1275879a18b01fcc55bc5b",
+    "rebase_commit": "efbff8fda104d62d62e2f79aa038f3002a808f01",
+    "previous_head": "c20310384b0c942477b52c89678f6bbd914cd9ba",
+    "archived_as": "archive/uc051-before-main-refresh-c2031038-20261017",
+    "preserved_files": 24,
+    "direct_overlap_files": 0,
+    "new_workflow": ".github/workflows/uc051-callback-offline.yml",
+    "workflow_commits": [
+      "7dce4fbaa4fd3ee70e35254a1842cc4a1f3e4726",
+      "3ef592721e3953e07902394bc37996deae493267"
+    ],
+    "workflow_remote_result": "NOT_EXECUTED_OR_NOT_CONFIRMED",
+    "no_merge_to_main": true
+  }
+}

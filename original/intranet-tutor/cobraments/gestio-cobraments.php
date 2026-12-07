@@ -350,7 +350,7 @@ else
                     $dates = str_replace("\'","'",$_POST[dates]);
 
                     //$to = "suport.informatic@prisma.cat";
-                    $to = "facturacio@formacio.prisma.cat, secretaria@prisma.cat, suport.informatic@prisma.cat, suport@prisma.cat";
+                    $to = "facturacio@prisma.cat, secretaria@prisma.cat, suport.informatic@prisma.cat, suport@prisma.cat";
 										// $to = "meriem.prisma.cat@gmail.com";
 
                     $subject = "Factura curs (".$_POST[any].$_POST[curs].$_POST[mes].")";
@@ -538,7 +538,7 @@ else
                     $dates = str_replace("\'","'",$_POST[dates]);
 
                     //$to = "suport.informatic@prisma.cat";
-                    $to = "facturacio@formacio.prisma.cat, secretaria@prisma.cat, suport.informatic@prisma.cat, suport@prisma.cat";
+                    $to = "facturacio@prisma.cat, secretaria@prisma.cat, suport.informatic@prisma.cat, suport@prisma.cat";
 										// $to = "meriem.prisma.cat@gmail.com";
 
                     $mesD = intval($_POST[mes]);
@@ -752,7 +752,7 @@ else
                     $dates = str_replace("\'","'",$_POST[dates]);
 
                     //$to = "suport.informatic@prisma.cat";
-                    $to = "facturacio@formacio.prisma.cat, secretaria@prisma.cat, suport.informatic@prisma.cat, suport@prisma.cat";
+                    $to = "facturacio@prisma.cat, secretaria@prisma.cat, suport.informatic@prisma.cat, suport@prisma.cat";
 										// $to = "meriem.prisma.cat@gmail.com";
 
                     $mesA = intval($_POST[mes]);
@@ -941,7 +941,7 @@ else
                     $dates = str_replace("\'","'",$_POST[dates]);
 
                     //$to = "suport.informatic@prisma.cat";
-                    $to = "facturacio@formacio.prisma.cat, secretaria@prisma.cat, suport.informatic@prisma.cat, suport@prisma.cat";
+                    $to = "facturacio@prisma.cat, secretaria@prisma.cat, suport.informatic@prisma.cat, suport@prisma.cat";
 										// $to = "meriem.prisma.cat@gmail.com";
 
                     $mesC = intval($_POST[mes]);

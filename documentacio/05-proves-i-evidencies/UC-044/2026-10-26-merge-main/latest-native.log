@@ -1,0 +1,21 @@
+[PASS] group_three_sources_null_lines_no_individual_rights
+[PASS] repair_native_pdo_and_column_grants
+[PASS] terminal_replay_after_native_json_roundtrip
+[PASS] stale_preview_no_web_receipt
+[PASS] web_commit_ack_lost_recovers_native_receipt
+[PASS] sif_final_audit_outage_recovers_after_web_commit
+[PASS] two_process_same_command_exactly_one_receipt
+[PASS] shared_source_lock_blocks_concurrent_enrollment_change
+[PASS] history_native_json
+[PASS] immutable_history_trigger_even_for_owner
+[PASS] restricted_accounts_cannot_rewrite_identity_or_fiscal_data
+[PASS] auditor_cannot_confirm
+[PASS] fiscal_graph_and_money_unchanged
+[PASS] worker_mixed_evidence_review_retry_and_same_uuid_recovery
+[PASS] worker_web_outage_retries_same_document_without_second_link
+[PASS] http_method_denied
+[PASS] http_invalid_hmac_denied
+[PASS] http_authenticated_view_and_replay_guard
+[PASS] http_preview_confirm_and_fresh_request_replay
+[PASS] http_read_role_cannot_confirm
+{"suite":"UC044_MYSQL_84","passed":20,"failed":0,"mysql_executed":true,"http_executed":true,"hosting_accessed":false,"schema_scope":"disposable uc044-mysql container only"}

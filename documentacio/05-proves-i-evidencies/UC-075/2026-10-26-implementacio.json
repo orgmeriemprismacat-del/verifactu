@@ -1,0 +1,1087 @@
+{
+  "date": "2026-10-26",
+  "timezone": "Europe/Madrid",
+  "main": "c9cea28632b15d041b5e1bd3fd20cf9daa1f6a45",
+  "prior_1316": "404dfe239e5ec9ad9e8279b8d7bf524839007cde",
+  "absorbed_1323": "efc72da11c0975c3375a7479d1a4f755526e2e58",
+  "dependency_1297": "216b265883907f6fd27c8cf48d7d732ebb0304ee",
+  "php_version": {
+    "command": [
+      "/workspace/work/php/bin/php",
+      "-v"
+    ],
+    "cwd": "/workspace/work/uc075-owner",
+    "exit": 0,
+    "stdout": "PHP 8.4.24 (cli) (built: Jul 31 2026 05:11:11) (NTS)\nCopyright (c) The PHP Group\nBuilt by Debian\nZend Engine v4.4.24, Copyright (c) Zend Technologies\n",
+    "stderr": ""
+  },
+  "node_version": {
+    "command": [
+      "node",
+      "--version"
+    ],
+    "cwd": "/workspace/work/uc075-owner",
+    "exit": 0,
+    "stdout": "v24.19.0\n",
+    "stderr": ""
+  },
+  "local_suites": [
+    {
+      "command": [
+        "/workspace/work/php/bin/php",
+        "sif/tests/run-uc075-approved-command-no-db.php"
+      ],
+      "cwd": "/workspace/work/uc075-owner",
+      "exit": 0,
+      "stdout": "[PASS] real producer writes one new human approval\n[PASS] approval does not create a fiscal record, queue item or cancellation\n[PASS] real approved writer adds exactly one cancellation and queue item\n[PASS] execution audit refers to the actual producer approval\n[PASS] immutable cancellation preserves approval and executor identity\n[PASS] new cancellation passes the real local XML/XSD codec\n[PASS] fresh approval transport request reuses the immutable business approval\n[PASS] fresh execution transport request reuses the same fiscal result\n[PASS] two-stage replay duplicates neither registration, queue item nor audit\n[PASS] replay preserves the first executor transport provenance\n[PASS] rejected ALTA is approved and cancelled with explicit RechazoPrevio\n[PASS] recovery approval remains bound to the rejected cancellation predecessor\n[PASS] real writer creates one new recovery record after rejected cancellation\n[PASS] recovery retains the rejected predecessor and global internal chain\n[PASS] recovery restores the exact immutable ALTA without replacing the predecessor\n[PASS] recovery cancellation passes the real XML/XSD codec\n[PASS] stale original invalidates its old approval\n[PASS] stale approval leaves no cancellation, queue, chain or execution audit change\n[PASS] execution audit append error propagates\n[PASS] failed execution audit rolls back registration, queue, invoice state and chain\nUC-075 real approve/execute/replay: 20 PASS / 0 FAIL; PDO state model only, no DB/HTTP\n",
+      "stderr": ""
+    },
+    {
+      "command": [
+        "/workspace/work/php/bin/php",
+        "sif/tests/run-uc075-cancellation-no-db.php"
+      ],
+      "cwd": "/workspace/work/uc075-owner",
+      "exit": 0,
+      "stdout": "[PASS] Prisma\\Sif\\Tests\\Unit\\FiscalRecordCancellationTest::testRejectedAltaRequiresExplicitRejectionIncludingDefaultMode\n[PASS] Prisma\\Sif\\Tests\\Unit\\FiscalRecordCancellationTest::testKnownAcceptedStatesStillAllowOrdinaryCancellation\n[PASS] Prisma\\Sif\\Tests\\Unit\\FiscalRecordCancellationTest::testRejectedRecordAllowsExplicitRejectionModeOnly\n[PASS] Prisma\\Sif\\Tests\\Unit\\FiscalRecordCancellationTest::testNoPreviousRecordRequiresUnattemptedPendingQueue\n[PASS] Prisma\\Sif\\Tests\\Unit\\FiscalRecordCancellationTest::testUnresolvedDeliveryBlocksEveryCancellationMode\n[PASS] Prisma\\Sif\\Tests\\Unit\\FiscalRecordCancellationTest::testOnlyRejectedCancellationCanHaveNewRejectionRecord\n[PASS] Prisma\\Sif\\Tests\\Unit\\FiscalRecordCancellationTest::testCancellationModesAndResponseCorrelationSurvivePersistedJson\n[PASS] Prisma\\Sif\\Tests\\Unit\\FiscalRecordCancellationTest::testCancellationHashUsesAnuladaIdentityAndGlobalPreviousHash\n[PASS] Prisma\\Sif\\Tests\\Unit\\AeatProtocolTest::testOfficialFirstRecordHashVector\n[PASS] Prisma\\Sif\\Tests\\Unit\\AeatProtocolTest::testAltaXsdEscapingAndStableRetry\n[PASS] Prisma\\Sif\\Tests\\Unit\\AeatProtocolTest::testCancellationChainsToGlobalPreviousRecord\n[PASS] Prisma\\Sif\\Tests\\Unit\\AeatProtocolTest::testRejectsTamperedHashMissingFieldAndInvalidDate\n[PASS] Prisma\\Sif\\Tests\\Unit\\AeatProtocolTest::testParsesAllLineStates\n[PASS] Prisma\\Sif\\Tests\\Unit\\AeatProtocolTest::testRejectsWrongInvoiceFaultAndEntities\n[PASS] Prisma\\Sif\\Tests\\Unit\\AeatProtocolTest::testDoesNotApplyOriginalAltaResponseToSubsanation\n[PASS] Prisma\\Sif\\Tests\\Unit\\AeatProtocolTest::testPersistedJsonKeyOrderDoesNotChangeRequestBytes\n[PASS] Prisma\\Sif\\Tests\\Unit\\AeatCorrectionPolicyTest::testSubsanationSeparatesRejectedFromMissingRemoteRecord\n[PASS] Prisma\\Sif\\Tests\\Unit\\AeatCorrectionPolicyTest::testTransitionPolicyRequiresKnownRemoteStateBeforeCorrection\n[PASS] Prisma\\Sif\\Tests\\Unit\\AeatCorrectionPolicyTest::testF3IsAnExplicitFunctionalExclusion\n[PASS] Prisma\\Sif\\Tests\\Unit\\FiscalRecordArgumentsTest::testReadsLocalCorrectedFieldsWithDecimalStrings\n[PASS] Prisma\\Sif\\Tests\\Unit\\FiscalRecordArgumentsTest::testRejectsAmbiguousAndIrrelevantOptions\n[PASS] Prisma\\Sif\\Tests\\Unit\\FiscalRecordArgumentsTest::testRejectsUrlsMalformedJsonListsAndOversizedFiles\n[PASS] Prisma\\Sif\\Tests\\Integration\\FiscalRecordScriptsTest::testPreviewDoesNotCreateFiscalRecordsOrPayments\n[PASS] Prisma\\Sif\\Tests\\Integration\\FiscalRecordScriptsTest::testProcessorBuildsFiscalRecordServiceWithoutPaymentsOrLegacySync\n24 PASS / 0 FAIL; no DB/HTTP, no environment certification\n",
+      "stderr": ""
+    },
+    {
+      "command": [
+        "/workspace/work/php/bin/php",
+        "sif/tests/run-uc075-cancellation-origin-no-db.php"
+      ],
+      "cwd": "/workspace/work/uc075-owner",
+      "exit": 0,
+      "stdout": "[PASS] ALTA source recovered\n[PASS] ALTA predecessor/request/approval fields preserved\n[PASS] ALTA source query is scoped and locked\n[PASS] SUBSANACIO source recovered\n[PASS] SUBSANACIO predecessor/request/approval fields preserved\n[PASS] SUBSANACIO source query is scoped and locked\n[PASS] transaction required\n[PASS] missing ALTA rejected\n[PASS] foreign source invoice rejected\n[PASS] source after cancellation rejected\n[PASS] source internal hash checked\n[PASS] rejected predecessor internal hash checked\n[PASS] rehashing source cannot replace frozen ALTA\n[PASS] missing frozen source rejected\n[PASS] AEAT huella validated independently of internal hash\n[PASS] unrelated mode remains unchanged\n[PASS] ordinary cancellation verifies real source without another lookup\n[PASS] ordinary cancellation validates predecessor internal hash\n[PASS] ordinary cancellation validates AEAT huella\n[PASS] SQL failures remain technical exceptions\nUC-075 cancellation origin: 20 PASS / 0 FAIL; PDO simulated, no MySQL/HTTP\n",
+      "stderr": ""
+    },
+    {
+      "command": [
+        "/workspace/work/php/bin/php",
+        "sif/tests/run-uc075-execution-context-no-db.php"
+      ],
+      "cwd": "/workspace/work/uc075-owner",
+      "exit": 0,
+      "stdout": "[PASS] context uses resolved server role\n[PASS] unresolved actor cannot create execution context\n[PASS] forged scope with unrelated role denied\n[PASS] transport request must be UUID\n[PASS] missing server environment denied\n[PASS] missing executor denied before fiscal transaction\n[PASS] missing executor never touches PDO\n[PASS] real engine creates one registration and one queue item\n[PASS] executor frozen in immutable fiscal payload\n[PASS] audit links executor, approval and fiscal result\n[PASS] fiscal graph and audit share successful transaction\n[PASS] fresh transport nonce reuses functional command\n[PASS] replay creates neither duplicate registration nor duplicate execution audit\n[PASS] approved replay rejects changed queue type despite same request and approval\n[PASS] approved replay rejects a forged executor in the queue copy\n[PASS] approved replay rechecks immutable registration hash\n[PASS] rejected replay integrity checks do not create fiscal or audit rows\n[PASS] audit cannot be appended outside transaction\n[PASS] audit error is propagated\n[PASS] simulated transaction rolls back fiscal graph if audit fails\nUC-075 execution identity: 20 PASS / 0 FAIL; real engine, simulated PDO only\n",
+      "stderr": ""
+    },
+    {
+      "command": [
+        "/workspace/work/php/bin/php",
+        "sif/tests/run-uc075-shared-callers-no-db.php"
+      ],
+      "cwd": "/workspace/work/uc075-owner",
+      "exit": 0,
+      "stdout": "[PASS] Prisma\\Sif\\Tests\\Integration\\AeatWorkflowTest grants an explicit isolated-test capability\n[PASS] Prisma\\Sif\\Tests\\Integration\\AeatWorkflowTest reaches invoice lookup only after actual database check\n[PASS] Prisma\\Sif\\Tests\\Integration\\AeatWorkflowTest still denies an actual production database\n[PASS] Prisma\\Sif\\Tests\\Integration\\AeatWorkflowTest rejects a remote declared test DSN\n[PASS] Prisma\\Sif\\Tests\\Integration\\AeatWorkflowTest rejects a non-test LOCAL runtime\n[PASS] Prisma\\Sif\\Tests\\Integration\\FiscalLifecycleCoverageTest grants an explicit isolated-test capability\n[PASS] Prisma\\Sif\\Tests\\Integration\\FiscalLifecycleCoverageTest reaches invoice lookup only after actual database check\n[PASS] Prisma\\Sif\\Tests\\Integration\\FiscalLifecycleCoverageTest still denies an actual production database\n[PASS] Prisma\\Sif\\Tests\\Integration\\FiscalLifecycleCoverageTest rejects a remote declared test DSN\n[PASS] Prisma\\Sif\\Tests\\Integration\\FiscalLifecycleCoverageTest rejects a non-test LOCAL runtime\n[PASS] default service construction remains denied before any transaction\nUC-075 shared legacy test callers: 11 PASS / 0 FAIL; no DB/HTTP\n",
+      "stderr": ""
+    },
+    {
+      "command": [
+        "/workspace/work/php/bin/php",
+        "sif/tests/run-uc074-aeat-origin-no-db.php"
+      ],
+      "cwd": "/workspace/work/uc075-owner",
+      "exit": 0,
+      "stdout": "[PASS] full source bound to SIF original\n[PASS] missing AEAT source\n[PASS] wrong AEAT record type\n[PASS] no issuer in header\n[PASS] issuer mismatch\n[PASS] invoice number mismatch\n[PASS] missing invoice visible number\n[PASS] bad issue date\n[PASS] malformed issue date with NUL\n[PASS] wrong lexical issue date\n[PASS] missing VERIFACTU usage flag\n[PASS] multi OT mode forbidden\n[PASS] multiple OT forbidden\n[PASS] missing AEAT invoice identity\nUC-074 bound AEAT ALTA: 14 PASS / 0 FAIL\n",
+      "stderr": ""
+    },
+    {
+      "command": [
+        "/workspace/work/php/bin/php",
+        "sif/tests/run-uc074-fiscal-record-approval-no-db.php"
+      ],
+      "cwd": "/workspace/work/uc075-owner",
+      "exit": 0,
+      "stdout": "[PASS] equivalent command has stable fingerprint\n[PASS] server-owned actor fields do not alter approval\n[PASS] adding classification event does not alter frozen business request\n[PASS] type change alters fingerprint\n[PASS] reason change alters fingerprint\n[PASS] mode change alters fingerprint\n[PASS] unknown record type rejected\n[PASS] missing role configuration is blocked\n[PASS] explicitly configured secretaria, gestio and facturacio are eligible\n[PASS] cannot forge server-owned fiscal role\n[PASS] UC005-only permissions do not grant record approval\nUC-074 fiscal record approval gates: 11 PASS / 0 FAIL\n",
+      "stderr": ""
+    },
+    {
+      "command": [
+        "/workspace/work/php/bin/php",
+        "sif/tests/run-uc074-fiscal-record-http-contract-no-db.php"
+      ],
+      "cwd": "/workspace/work/uc075-owner",
+      "exit": 0,
+      "stdout": "[PASS] approve_record accepted with normalized mode\n[PASS] execute_record keeps UUID binding\n[PASS] unknown action denied\n[PASS] native AEAT field denied\n[PASS] native corrected fields denied\n[PASS] unverified subsanation HTTP denied\n[PASS] unknown root field denied\n[PASS] unknown cancellation mode denied\n[PASS] approval cannot bring execution event\n[PASS] execution cannot bring approval evidence\n[PASS] execution must reference approved event\n[PASS] invalid invoice UUID denied\n[PASS] executing roles must be configured\n[PASS] execution and approval roles stay separate\n[PASS] forged execution role denied\nUC-074 fiscal record signed API: 15 PASS / 0 FAIL\n",
+      "stderr": ""
+    },
+    {
+      "command": [
+        "/workspace/work/php/bin/php",
+        "sif/tests/run-uc074-legacy-cli-gate-no-db.php"
+      ],
+      "cwd": "/workspace/work/uc075-owner",
+      "exit": 0,
+      "stdout": "[PASS] test isolated with explicit opt-in\n[PASS] test suffixed isolation\n[PASS] local even opted-in\n[PASS] development even opted-in\n[PASS] preproduction even opted-in\n[PASS] production even opted-in\n[PASS] test without opt-in\n[PASS] test with zero\n[PASS] test with yes\n[PASS] test with true\n[PASS] test with extra spaces\n[PASS] missing env\n[PASS] remote MySQL rejected\n[PASS] production database rejected\n[PASS] local non-test db rejected\n[PASS] SQLite rejected\n[PASS] duplicate DSN host rejected\n[PASS] socket override rejected\nUC-074 legacy CLI: 18 PASS / 0 FAIL\n",
+      "stderr": ""
+    },
+    {
+      "command": [
+        "/workspace/work/php/bin/php",
+        "sif/tests/run-uc074-service-legacy-default-deny-no-db.php"
+      ],
+      "cwd": "/workspace/work/uc075-owner",
+      "exit": 0,
+      "stdout": "[PASS] legacy cancellation by UUID: 403 before any database call\n[PASS] legacy cancellation by visible number: 403 before any database call\n[PASS] legacy subsanation by UUID: 403 before any database call\n[PASS] legacy subsanation by visible number: 403 before any database call\n[PASS] disallow production capability: 403\n[PASS] disallow real database capability: 403\n[PASS] disallow remote test capability: 403\n[PASS] test label forged from non-test runtime denied\nUC-074 default-deny service: 8 PASS / 0 FAIL\n",
+      "stderr": ""
+    },
+    {
+      "command": [
+        "/workspace/work/php/bin/php",
+        "sif/tests/run-uc074-service-legacy-pdo-no-db.php"
+      ],
+      "cwd": "/workspace/work/uc075-owner",
+      "exit": 0,
+      "stdout": "[PASS] valid test database\n[PASS] valid base test database\n[PASS] production invoice database denied\n[PASS] dev invoice database denied\n[PASS] noncanonical test database denied\n[PASS] missing database denied\n[PASS] runtime switched from test to production denied\nUC-074 live PDO test-capability gate: 7 PASS / 0 FAIL\n",
+      "stderr": ""
+    },
+    {
+      "command": [
+        "/workspace/work/php/bin/php",
+        "sif/tests/run-uc074-subsanation-source-no-db.php"
+      ],
+      "cwd": "/workspace/work/uc075-owner",
+      "exit": 0,
+      "stdout": "[PASS] UC-074 subsanation source missing -> 503, no DB/HTTP\n",
+      "stderr": ""
+    },
+    {
+      "command": [
+        "/workspace/work/php/bin/php",
+        "intranet/tests/test-uc075-cancellation-access.php"
+      ],
+      "cwd": "/workspace/work/uc075-owner",
+      "exit": 0,
+      "stdout": "[PASS] server identity and explicit approver scope\n[PASS] executor is not implicitly approver\n[PASS] unconfigured role denied despite edit\n[PASS] fiscal role does not bypass invoice menu edit\n[PASS] fiscal role does not bypass invoice read\n[PASS] empty fiscal cause configuration fails closed\nUC-075 access: 6 PASS / 0 FAIL (menu/user doubles)\n",
+      "stderr": ""
+    },
+    {
+      "command": [
+        "/workspace/work/php/bin/php",
+        "intranet/tests/test-uc075-cancellation-workspace.php"
+      ],
+      "cwd": "/workspace/work/uc075-owner",
+      "exit": 0,
+      "stdout": "[PASS] status is inert before preparation\n[PASS] config OFF blocks the workflow\n[PASS] native AEAT injection rejected\n[PASS] unconfigured fiscal reason rejected\n[PASS] UC076 cannot enter the cancellation workspace\n[PASS] legal evidence minimum enforced\n[PASS] prepare performs no approval\n[PASS] reference remains stable within SIF key-part limit\n[PASS] only reviewed invoice fields shown\n[PASS] explicit approval confirmation required\n[PASS] execution role does not grant approval\n[PASS] frozen input cannot be changed at approval\n[PASS] timeout preserves unknown approval state\n[PASS] unknown approval cannot be reset\n[PASS] unknown approval cannot create new fiscal reference\n[PASS] replay recovers classification\n[PASS] approval replay has exact same business payload and ID\n[PASS] different executor may import without claiming approval validity\n[PASS] handoff preserves exact frozen command and approval\n[PASS] separate executor signs its own identity and reuses approval\n[PASS] new session conservatively recovers prepared/uncertain approval\n[PASS] imported uncertain approval cannot allocate fresh reference\n[PASS] new-session approval replay preserves original request ID/input/evidence\n[PASS] executor cannot impersonate original approver during approval recovery\n[PASS] handoff cannot inject native fiscal data\n[PASS] approval role does not grant execution\n[PASS] ambiguous execution preserves recovery state\n[PASS] unknown execution cannot be reset\n[PASS] execution result stays QUEUED, never remote ACCEPTED\n[PASS] execution replay uses exact approval UUID/reference/input\n[PASS] workspace bound to authenticated actor\n[PASS] definitive initial denial can be corrected without unknown result\n[PASS] definitively rejected preparation can be reset\nUC-075 workspace: 33 PASS / 0 FAIL (synthetic transport, no DB/HTTP)\n",
+      "stderr": ""
+    },
+    {
+      "command": [
+        "/workspace/work/php/bin/php",
+        "intranet/tests/test-uc075-client-loopback.php"
+      ],
+      "cwd": "/workspace/work/uc075-owner",
+      "exit": 0,
+      "stdout": "[PASS] shared canonical HMAC verified\n[PASS] dedicated fiscal endpoint preserves nested deployment\n[PASS] payload unchanged by transport\n[PASS] actor bound in signed headers\n[PASS] roles normalized by shared client\n[PASS] HTTP result retained for caller policy\nUC-075 client: 6 PASS / 0 FAIL (loopback synthetic HTTP only)\n",
+      "stderr": ""
+    },
+    {
+      "command": [
+        "/workspace/work/php/bin/php",
+        "intranet/tests/test-uc075-invoice-selection.php"
+      ],
+      "cwd": "/workspace/work/uc075-owner",
+      "exit": 0,
+      "stdout": "[PASS] exact unique number resolves authoritative invoice UUID\n[PASS] ambiguous/incomplete/nonexact search fails closed 1\n[PASS] ambiguous/incomplete/nonexact search fails closed 2\n[PASS] ambiguous/incomplete/nonexact search fails closed 3\n[PASS] ambiguous/incomplete/nonexact search fails closed 4\n[PASS] ambiguous/incomplete/nonexact search fails closed 5\n[PASS] view cannot switch to a different UUID\n[PASS] view must retain exact searched number\n[PASS] inadmissible invoice/mode state rejected 8\n[PASS] inadmissible invoice/mode state rejected 9\n[PASS] inadmissible invoice/mode state rejected 10\n[PASS] inadmissible invoice/mode state rejected 11\n[PASS] partial invoice projection cannot be presented as reviewed\n[PASS] ambiguous client invoice selectors rejected\nUC-075 invoice selection: 14 PASS / 0 FAIL (query/view transport doubles)\n",
+      "stderr": ""
+    },
+    {
+      "command": [
+        "/workspace/work/php/bin/php",
+        "intranet/tests/test-uc075-session-durability.php"
+      ],
+      "cwd": "/workspace/work/uc075-owner",
+      "exit": 0,
+      "stdout": "[PASS] UNKNOWN persisted before the network boundary\n[PASS] workflow rebound to the reopened session\n[PASS] APPROVED survives the next session open\nUC-075 file-session durability: 3 PASS / 0 FAIL (no HTTP/DB)\n",
+      "stderr": ""
+    },
+    {
+      "command": [
+        "node",
+        "intranet/tests/test-uc075-cancellation-browser.cjs"
+      ],
+      "cwd": "/workspace/work/uc075-owner",
+      "exit": 0,
+      "stdout": "[PASS] initial status uses same-origin POST/CSRF without redirects\n[PASS] prepared approval exports original business ID and evidence\n[PASS] untrusted evidence is rendered as text, never HTML\n[PASS] uncertain approval replays the stored operation and cannot reset\n[PASS] execution-only actor imports exact approval handoff without another approval\n[PASS] queued result is not presented as AEAT acceptance\n[PASS] concurrent browser clicks send one command\n[PASS] network failure preserves the known operation instead of generating a reference\nUC-075 browser contract: 8 PASS / 0 FAIL (Node VM, DOM/HTTP doubles)\n",
+      "stderr": ""
+    },
+    {
+      "command": [
+        "node",
+        "--check",
+        "intranet/js/uc075-registre-anullacio.js"
+      ],
+      "cwd": "/workspace/work/uc075-owner",
+      "exit": 0,
+      "stdout": "",
+      "stderr": ""
+    },
+    {
+      "command": [
+        "/workspace/work/php/bin/php",
+        "sif/scripts/inspect-sif-code-release.php"
+      ],
+      "cwd": "/workspace/work/uc075-owner",
+      "exit": 0,
+      "stdout": "{\n    \"code_dependencies_complete\": true,\n    \"scope\": \"declared_core_files_and_php_syntax_only\",\n    \"checked_php_files\": 928,\n    \"missing\": [],\n    \"syntax_errors\": [],\n    \"production_authorized\": false\n}\n",
+      "stderr": ""
+    }
+  ],
+  "php_lint": {
+    "count": 60,
+    "results": [
+      {
+        "command": [
+          "/workspace/work/php/bin/php",
+          "-l",
+          "intranet/SifInternalApiClient.php"
+        ],
+        "cwd": "/workspace/work/uc075-owner",
+        "exit": 0,
+        "stdout": "No syntax errors detected in intranet/SifInternalApiClient.php\n",
+        "stderr": ""
+      },
+      {
+        "command": [
+          "/workspace/work/php/bin/php",
+          "-l",
+          "intranet/Uc075CancellationAccess.php"
+        ],
+        "cwd": "/workspace/work/uc075-owner",
+        "exit": 0,
+        "stdout": "No syntax errors detected in intranet/Uc075CancellationAccess.php\n",
+        "stderr": ""
+      },
+      {
+        "command": [
+          "/workspace/work/php/bin/php",
+          "-l",
+          "intranet/Uc075CancellationConfig.php"
+        ],
+        "cwd": "/workspace/work/uc075-owner",
+        "exit": 0,
+        "stdout": "No syntax errors detected in intranet/Uc075CancellationConfig.php\n",
+        "stderr": ""
+      },
+      {
+        "command": [
+          "/workspace/work/php/bin/php",
+          "-l",
+          "intranet/Uc075CancellationWorkflow.php"
+        ],
+        "cwd": "/workspace/work/uc075-owner",
+        "exit": 0,
+        "stdout": "No syntax errors detected in intranet/Uc075CancellationWorkflow.php\n",
+        "stderr": ""
+      },
+      {
+        "command": [
+          "/workspace/work/php/bin/php",
+          "-l",
+          "intranet/ajax/alumnes/uc075-registre-anullacio.php"
+        ],
+        "cwd": "/workspace/work/uc075-owner",
+        "exit": 0,
+        "stdout": "No syntax errors detected in intranet/ajax/alumnes/uc075-registre-anullacio.php\n",
+        "stderr": ""
+      },
+      {
+        "command": [
+          "/workspace/work/php/bin/php",
+          "-l",
+          "intranet/tests/test-uc075-cancellation-access.php"
+        ],
+        "cwd": "/workspace/work/uc075-owner",
+        "exit": 0,
+        "stdout": "No syntax errors detected in intranet/tests/test-uc075-cancellation-access.php\n",
+        "stderr": ""
+      },
+      {
+        "command": [
+          "/workspace/work/php/bin/php",
+          "-l",
+          "intranet/tests/test-uc075-cancellation-workspace.php"
+        ],
+        "cwd": "/workspace/work/uc075-owner",
+        "exit": 0,
+        "stdout": "No syntax errors detected in intranet/tests/test-uc075-cancellation-workspace.php\n",
+        "stderr": ""
+      },
+      {
+        "command": [
+          "/workspace/work/php/bin/php",
+          "-l",
+          "intranet/tests/test-uc075-client-loopback.php"
+        ],
+        "cwd": "/workspace/work/uc075-owner",
+        "exit": 0,
+        "stdout": "No syntax errors detected in intranet/tests/test-uc075-client-loopback.php\n",
+        "stderr": ""
+      },
+      {
+        "command": [
+          "/workspace/work/php/bin/php",
+          "-l",
+          "intranet/tests/test-uc075-invoice-selection.php"
+        ],
+        "cwd": "/workspace/work/uc075-owner",
+        "exit": 0,
+        "stdout": "No syntax errors detected in intranet/tests/test-uc075-invoice-selection.php\n",
+        "stderr": ""
+      },
+      {
+        "command": [
+          "/workspace/work/php/bin/php",
+          "-l",
+          "intranet/tests/test-uc075-session-durability.php"
+        ],
+        "cwd": "/workspace/work/uc075-owner",
+        "exit": 0,
+        "stdout": "No syntax errors detected in intranet/tests/test-uc075-session-durability.php\n",
+        "stderr": ""
+      },
+      {
+        "command": [
+          "/workspace/work/php/bin/php",
+          "-l",
+          "intranet/uc075-registre-anullacio.php"
+        ],
+        "cwd": "/workspace/work/uc075-owner",
+        "exit": 0,
+        "stdout": "No syntax errors detected in intranet/uc075-registre-anullacio.php\n",
+        "stderr": ""
+      },
+      {
+        "command": [
+          "/workspace/work/php/bin/php",
+          "-l",
+          "sif/config/uc074-fiscal-record.php"
+        ],
+        "cwd": "/workspace/work/uc075-owner",
+        "exit": 0,
+        "stdout": "No syntax errors detected in sif/config/uc074-fiscal-record.php\n",
+        "stderr": ""
+      },
+      {
+        "command": [
+          "/workspace/work/php/bin/php",
+          "-l",
+          "sif/public/api/factures/fiscal-record-correction.php"
+        ],
+        "cwd": "/workspace/work/uc075-owner",
+        "exit": 0,
+        "stdout": "No syntax errors detected in sif/public/api/factures/fiscal-record-correction.php\n",
+        "stderr": ""
+      },
+      {
+        "command": [
+          "/workspace/work/php/bin/php",
+          "-l",
+          "sif/public/uc130-checkout.php"
+        ],
+        "cwd": "/workspace/work/uc075-owner",
+        "exit": 0,
+        "stdout": "No syntax errors detected in sif/public/uc130-checkout.php\n",
+        "stderr": ""
+      },
+      {
+        "command": [
+          "/workspace/work/php/bin/php",
+          "-l",
+          "sif/scripts/process-fiscal-record.php"
+        ],
+        "cwd": "/workspace/work/uc075-owner",
+        "exit": 0,
+        "stdout": "No syntax errors detected in sif/scripts/process-fiscal-record.php\n",
+        "stderr": ""
+      },
+      {
+        "command": [
+          "/workspace/work/php/bin/php",
+          "-l",
+          "sif/src/Database/WebInvoiceRelationOutboxMigrationGuard.php"
+        ],
+        "cwd": "/workspace/work/uc075-owner",
+        "exit": 0,
+        "stdout": "No syntax errors detected in sif/src/Database/WebInvoiceRelationOutboxMigrationGuard.php\n",
+        "stderr": ""
+      },
+      {
+        "command": [
+          "/workspace/work/php/bin/php",
+          "-l",
+          "sif/src/Repository/FiscalRecordRepository.php"
+        ],
+        "cwd": "/workspace/work/uc075-owner",
+        "exit": 0,
+        "stdout": "No syntax errors detected in sif/src/Repository/FiscalRecordRepository.php\n",
+        "stderr": ""
+      },
+      {
+        "command": [
+          "/workspace/work/php/bin/php",
+          "-l",
+          "sif/src/Service/FiscalRecordLegacyCliWriteGate.php"
+        ],
+        "cwd": "/workspace/work/uc075-owner",
+        "exit": 0,
+        "stdout": "No syntax errors detected in sif/src/Service/FiscalRecordLegacyCliWriteGate.php\n",
+        "stderr": ""
+      },
+      {
+        "command": [
+          "/workspace/work/php/bin/php",
+          "-l",
+          "sif/src/Service/FiscalRecordLegacyTestAuthorization.php"
+        ],
+        "cwd": "/workspace/work/uc075-owner",
+        "exit": 0,
+        "stdout": "No syntax errors detected in sif/src/Service/FiscalRecordLegacyTestAuthorization.php\n",
+        "stderr": ""
+      },
+      {
+        "command": [
+          "/workspace/work/php/bin/php",
+          "-l",
+          "sif/src/Service/FiscalRecordService.php"
+        ],
+        "cwd": "/workspace/work/uc075-owner",
+        "exit": 0,
+        "stdout": "No syntax errors detected in sif/src/Service/FiscalRecordService.php\n",
+        "stderr": ""
+      },
+      {
+        "command": [
+          "/workspace/work/php/bin/php",
+          "-l",
+          "sif/src/Service/FiscalRecordTransitionValidator.php"
+        ],
+        "cwd": "/workspace/work/uc075-owner",
+        "exit": 0,
+        "stdout": "No syntax errors detected in sif/src/Service/FiscalRecordTransitionValidator.php\n",
+        "stderr": ""
+      },
+      {
+        "command": [
+          "/workspace/work/php/bin/php",
+          "-l",
+          "sif/src/Service/FiscalRecordUc074AeatOriginGuard.php"
+        ],
+        "cwd": "/workspace/work/uc075-owner",
+        "exit": 0,
+        "stdout": "No syntax errors detected in sif/src/Service/FiscalRecordUc074AeatOriginGuard.php\n",
+        "stderr": ""
+      },
+      {
+        "command": [
+          "/workspace/work/php/bin/php",
+          "-l",
+          "sif/src/Service/FiscalRecordUc074ApiRequest.php"
+        ],
+        "cwd": "/workspace/work/uc075-owner",
+        "exit": 0,
+        "stdout": "No syntax errors detected in sif/src/Service/FiscalRecordUc074ApiRequest.php\n",
+        "stderr": ""
+      },
+      {
+        "command": [
+          "/workspace/work/php/bin/php",
+          "-l",
+          "sif/src/Service/FiscalRecordUc074ApprovalService.php"
+        ],
+        "cwd": "/workspace/work/uc075-owner",
+        "exit": 0,
+        "stdout": "No syntax errors detected in sif/src/Service/FiscalRecordUc074ApprovalService.php\n",
+        "stderr": ""
+      },
+      {
+        "command": [
+          "/workspace/work/php/bin/php",
+          "-l",
+          "sif/src/Service/FiscalRecordUc074EvidenceGuard.php"
+        ],
+        "cwd": "/workspace/work/uc075-owner",
+        "exit": 0,
+        "stdout": "No syntax errors detected in sif/src/Service/FiscalRecordUc074EvidenceGuard.php\n",
+        "stderr": ""
+      },
+      {
+        "command": [
+          "/workspace/work/php/bin/php",
+          "-l",
+          "sif/src/Service/FiscalRecordUc074Fingerprint.php"
+        ],
+        "cwd": "/workspace/work/uc075-owner",
+        "exit": 0,
+        "stdout": "No syntax errors detected in sif/src/Service/FiscalRecordUc074Fingerprint.php\n",
+        "stderr": ""
+      },
+      {
+        "command": [
+          "/workspace/work/php/bin/php",
+          "-l",
+          "sif/src/Service/FiscalRecordUc074SubsanationSourceUnavailable.php"
+        ],
+        "cwd": "/workspace/work/uc075-owner",
+        "exit": 0,
+        "stdout": "No syntax errors detected in sif/src/Service/FiscalRecordUc074SubsanationSourceUnavailable.php\n",
+        "stderr": ""
+      },
+      {
+        "command": [
+          "/workspace/work/php/bin/php",
+          "-l",
+          "sif/src/Service/FiscalRecordUc074SubsanationSourceVerifier.php"
+        ],
+        "cwd": "/workspace/work/uc075-owner",
+        "exit": 0,
+        "stdout": "No syntax errors detected in sif/src/Service/FiscalRecordUc074SubsanationSourceVerifier.php\n",
+        "stderr": ""
+      },
+      {
+        "command": [
+          "/workspace/work/php/bin/php",
+          "-l",
+          "sif/src/Service/FiscalRecordUc075CancellationOrigin.php"
+        ],
+        "cwd": "/workspace/work/uc075-owner",
+        "exit": 0,
+        "stdout": "No syntax errors detected in sif/src/Service/FiscalRecordUc075CancellationOrigin.php\n",
+        "stderr": ""
+      },
+      {
+        "command": [
+          "/workspace/work/php/bin/php",
+          "-l",
+          "sif/src/Service/FiscalRecordUc075ExecutionContext.php"
+        ],
+        "cwd": "/workspace/work/uc075-owner",
+        "exit": 0,
+        "stdout": "No syntax errors detected in sif/src/Service/FiscalRecordUc075ExecutionContext.php\n",
+        "stderr": ""
+      },
+      {
+        "command": [
+          "/workspace/work/php/bin/php",
+          "-l",
+          "sif/src/Service/InternalFiscalRecordApprovalScopeResolver.php"
+        ],
+        "cwd": "/workspace/work/uc075-owner",
+        "exit": 0,
+        "stdout": "No syntax errors detected in sif/src/Service/InternalFiscalRecordApprovalScopeResolver.php\n",
+        "stderr": ""
+      },
+      {
+        "command": [
+          "/workspace/work/php/bin/php",
+          "-l",
+          "sif/src/Service/InternalFiscalRecordExecutionScopeResolver.php"
+        ],
+        "cwd": "/workspace/work/uc075-owner",
+        "exit": 0,
+        "stdout": "No syntax errors detected in sif/src/Service/InternalFiscalRecordExecutionScopeResolver.php\n",
+        "stderr": ""
+      },
+      {
+        "command": [
+          "/workspace/work/php/bin/php",
+          "-l",
+          "sif/src/Service/Uc130BillingConsentService.php"
+        ],
+        "cwd": "/workspace/work/uc075-owner",
+        "exit": 0,
+        "stdout": "No syntax errors detected in sif/src/Service/Uc130BillingConsentService.php\n",
+        "stderr": ""
+      },
+      {
+        "command": [
+          "/workspace/work/php/bin/php",
+          "-l",
+          "sif/src/Service/Uc130CheckoutLaunch.php"
+        ],
+        "cwd": "/workspace/work/uc075-owner",
+        "exit": 0,
+        "stdout": "No syntax errors detected in sif/src/Service/Uc130CheckoutLaunch.php\n",
+        "stderr": ""
+      },
+      {
+        "command": [
+          "/workspace/work/php/bin/php",
+          "-l",
+          "sif/src/Service/Uc130CheckoutWaitLimits.php"
+        ],
+        "cwd": "/workspace/work/uc075-owner",
+        "exit": 0,
+        "stdout": "No syntax errors detected in sif/src/Service/Uc130CheckoutWaitLimits.php\n",
+        "stderr": ""
+      },
+      {
+        "command": [
+          "/workspace/work/php/bin/php",
+          "-l",
+          "sif/src/Service/Uc130CourseCheckoutConsumer.php"
+        ],
+        "cwd": "/workspace/work/uc075-owner",
+        "exit": 0,
+        "stdout": "No syntax errors detected in sif/src/Service/Uc130CourseCheckoutConsumer.php\n",
+        "stderr": ""
+      },
+      {
+        "command": [
+          "/workspace/work/php/bin/php",
+          "-l",
+          "sif/src/Service/Uc130CourseCheckoutContext.php"
+        ],
+        "cwd": "/workspace/work/uc075-owner",
+        "exit": 0,
+        "stdout": "No syntax errors detected in sif/src/Service/Uc130CourseCheckoutContext.php\n",
+        "stderr": ""
+      },
+      {
+        "command": [
+          "/workspace/work/php/bin/php",
+          "-l",
+          "sif/src/Service/Uc130CourseReceiptScope.php"
+        ],
+        "cwd": "/workspace/work/uc075-owner",
+        "exit": 0,
+        "stdout": "No syntax errors detected in sif/src/Service/Uc130CourseReceiptScope.php\n",
+        "stderr": ""
+      },
+      {
+        "command": [
+          "/workspace/work/php/bin/php",
+          "-l",
+          "sif/src/Service/Uc130LegacyCheckoutOwnershipGuard.php"
+        ],
+        "cwd": "/workspace/work/uc075-owner",
+        "exit": 0,
+        "stdout": "No syntax errors detected in sif/src/Service/Uc130LegacyCheckoutOwnershipGuard.php\n",
+        "stderr": ""
+      },
+      {
+        "command": [
+          "/workspace/work/php/bin/php",
+          "-l",
+          "sif/src/Service/Uc130ReceiptFence.php"
+        ],
+        "cwd": "/workspace/work/uc075-owner",
+        "exit": 0,
+        "stdout": "No syntax errors detected in sif/src/Service/Uc130ReceiptFence.php\n",
+        "stderr": ""
+      },
+      {
+        "command": [
+          "/workspace/work/php/bin/php",
+          "-l",
+          "sif/tests/Integration/AeatWorkflowTest.php"
+        ],
+        "cwd": "/workspace/work/uc075-owner",
+        "exit": 0,
+        "stdout": "No syntax errors detected in sif/tests/Integration/AeatWorkflowTest.php\n",
+        "stderr": ""
+      },
+      {
+        "command": [
+          "/workspace/work/php/bin/php",
+          "-l",
+          "sif/tests/Integration/FiscalLifecycleCoverageTest.php"
+        ],
+        "cwd": "/workspace/work/uc075-owner",
+        "exit": 0,
+        "stdout": "No syntax errors detected in sif/tests/Integration/FiscalLifecycleCoverageTest.php\n",
+        "stderr": ""
+      },
+      {
+        "command": [
+          "/workspace/work/php/bin/php",
+          "-l",
+          "sif/tests/Integration/FiscalRecordCliTest.php"
+        ],
+        "cwd": "/workspace/work/uc075-owner",
+        "exit": 0,
+        "stdout": "No syntax errors detected in sif/tests/Integration/FiscalRecordCliTest.php\n",
+        "stderr": ""
+      },
+      {
+        "command": [
+          "/workspace/work/php/bin/php",
+          "-l",
+          "sif/tests/Integration/FiscalRecordServiceTest.php"
+        ],
+        "cwd": "/workspace/work/uc075-owner",
+        "exit": 0,
+        "stdout": "No syntax errors detected in sif/tests/Integration/FiscalRecordServiceTest.php\n",
+        "stderr": ""
+      },
+      {
+        "command": [
+          "/workspace/work/php/bin/php",
+          "-l",
+          "sif/tests/Integration/FiscalRecordUc074BoundaryTest.php"
+        ],
+        "cwd": "/workspace/work/uc075-owner",
+        "exit": 0,
+        "stdout": "No syntax errors detected in sif/tests/Integration/FiscalRecordUc074BoundaryTest.php\n",
+        "stderr": ""
+      },
+      {
+        "command": [
+          "/workspace/work/php/bin/php",
+          "-l",
+          "sif/tests/Support/Uc075ExecutionPdo.php"
+        ],
+        "cwd": "/workspace/work/uc075-owner",
+        "exit": 0,
+        "stdout": "No syntax errors detected in sif/tests/Support/Uc075ExecutionPdo.php\n",
+        "stderr": ""
+      },
+      {
+        "command": [
+          "/workspace/work/php/bin/php",
+          "-l",
+          "sif/tests/Unit/FiscalRecordCancellationTest.php"
+        ],
+        "cwd": "/workspace/work/uc075-owner",
+        "exit": 0,
+        "stdout": "No syntax errors detected in sif/tests/Unit/FiscalRecordCancellationTest.php\n",
+        "stderr": ""
+      },
+      {
+        "command": [
+          "/workspace/work/php/bin/php",
+          "-l",
+          "sif/tests/run-uc074-aeat-origin-no-db.php"
+        ],
+        "cwd": "/workspace/work/uc075-owner",
+        "exit": 0,
+        "stdout": "No syntax errors detected in sif/tests/run-uc074-aeat-origin-no-db.php\n",
+        "stderr": ""
+      },
+      {
+        "command": [
+          "/workspace/work/php/bin/php",
+          "-l",
+          "sif/tests/run-uc074-fiscal-record-approval-no-db.php"
+        ],
+        "cwd": "/workspace/work/uc075-owner",
+        "exit": 0,
+        "stdout": "No syntax errors detected in sif/tests/run-uc074-fiscal-record-approval-no-db.php\n",
+        "stderr": ""
+      },
+      {
+        "command": [
+          "/workspace/work/php/bin/php",
+          "-l",
+          "sif/tests/run-uc074-fiscal-record-http-contract-no-db.php"
+        ],
+        "cwd": "/workspace/work/uc075-owner",
+        "exit": 0,
+        "stdout": "No syntax errors detected in sif/tests/run-uc074-fiscal-record-http-contract-no-db.php\n",
+        "stderr": ""
+      },
+      {
+        "command": [
+          "/workspace/work/php/bin/php",
+          "-l",
+          "sif/tests/run-uc074-legacy-cli-gate-no-db.php"
+        ],
+        "cwd": "/workspace/work/uc075-owner",
+        "exit": 0,
+        "stdout": "No syntax errors detected in sif/tests/run-uc074-legacy-cli-gate-no-db.php\n",
+        "stderr": ""
+      },
+      {
+        "command": [
+          "/workspace/work/php/bin/php",
+          "-l",
+          "sif/tests/run-uc074-record-approval-mysql.php"
+        ],
+        "cwd": "/workspace/work/uc075-owner",
+        "exit": 0,
+        "stdout": "No syntax errors detected in sif/tests/run-uc074-record-approval-mysql.php\n",
+        "stderr": ""
+      },
+      {
+        "command": [
+          "/workspace/work/php/bin/php",
+          "-l",
+          "sif/tests/run-uc074-service-legacy-default-deny-no-db.php"
+        ],
+        "cwd": "/workspace/work/uc075-owner",
+        "exit": 0,
+        "stdout": "No syntax errors detected in sif/tests/run-uc074-service-legacy-default-deny-no-db.php\n",
+        "stderr": ""
+      },
+      {
+        "command": [
+          "/workspace/work/php/bin/php",
+          "-l",
+          "sif/tests/run-uc074-service-legacy-pdo-no-db.php"
+        ],
+        "cwd": "/workspace/work/uc075-owner",
+        "exit": 0,
+        "stdout": "No syntax errors detected in sif/tests/run-uc074-service-legacy-pdo-no-db.php\n",
+        "stderr": ""
+      },
+      {
+        "command": [
+          "/workspace/work/php/bin/php",
+          "-l",
+          "sif/tests/run-uc074-subsanation-source-no-db.php"
+        ],
+        "cwd": "/workspace/work/uc075-owner",
+        "exit": 0,
+        "stdout": "No syntax errors detected in sif/tests/run-uc074-subsanation-source-no-db.php\n",
+        "stderr": ""
+      },
+      {
+        "command": [
+          "/workspace/work/php/bin/php",
+          "-l",
+          "sif/tests/run-uc075-approved-command-no-db.php"
+        ],
+        "cwd": "/workspace/work/uc075-owner",
+        "exit": 0,
+        "stdout": "No syntax errors detected in sif/tests/run-uc075-approved-command-no-db.php\n",
+        "stderr": ""
+      },
+      {
+        "command": [
+          "/workspace/work/php/bin/php",
+          "-l",
+          "sif/tests/run-uc075-cancellation-no-db.php"
+        ],
+        "cwd": "/workspace/work/uc075-owner",
+        "exit": 0,
+        "stdout": "No syntax errors detected in sif/tests/run-uc075-cancellation-no-db.php\n",
+        "stderr": ""
+      },
+      {
+        "command": [
+          "/workspace/work/php/bin/php",
+          "-l",
+          "sif/tests/run-uc075-cancellation-origin-no-db.php"
+        ],
+        "cwd": "/workspace/work/uc075-owner",
+        "exit": 0,
+        "stdout": "No syntax errors detected in sif/tests/run-uc075-cancellation-origin-no-db.php\n",
+        "stderr": ""
+      },
+      {
+        "command": [
+          "/workspace/work/php/bin/php",
+          "-l",
+          "sif/tests/run-uc075-execution-context-no-db.php"
+        ],
+        "cwd": "/workspace/work/uc075-owner",
+        "exit": 0,
+        "stdout": "No syntax errors detected in sif/tests/run-uc075-execution-context-no-db.php\n",
+        "stderr": ""
+      },
+      {
+        "command": [
+          "/workspace/work/php/bin/php",
+          "-l",
+          "sif/tests/run-uc075-shared-callers-no-db.php"
+        ],
+        "cwd": "/workspace/work/uc075-owner",
+        "exit": 0,
+        "stdout": "No syntax errors detected in sif/tests/run-uc075-shared-callers-no-db.php\n",
+        "stderr": ""
+      }
+    ]
+  },
+  "disabled_entrypoints": [
+    {
+      "command": [
+        "/workspace/work/php/bin/php",
+        "-r",
+        "putenv('SIF_UC075_INTRANET_ENABLED'); $_SERVER['REQUEST_METHOD']='GET'; ob_start(); require 'intranet/uc075-registre-anullacio.php'; ob_end_clean(); $s=http_response_code(); echo $s.PHP_EOL; exit($s===503?0:1);"
+      ],
+      "cwd": "/workspace/work/uc075-owner",
+      "exit": 0,
+      "stdout": "503\n",
+      "stderr": ""
+    },
+    {
+      "command": [
+        "/workspace/work/php/bin/php",
+        "-r",
+        "putenv('SIF_UC075_INTRANET_ENABLED'); $_SERVER['REQUEST_METHOD']='POST'; ob_start(); require 'intranet/uc075-registre-anullacio.php'; ob_end_clean(); $s=http_response_code(); echo $s.PHP_EOL; exit($s===405?0:1);"
+      ],
+      "cwd": "/workspace/work/uc075-owner",
+      "exit": 0,
+      "stdout": "405\n",
+      "stderr": ""
+    },
+    {
+      "command": [
+        "/workspace/work/php/bin/php",
+        "-r",
+        "putenv('SIF_UC075_INTRANET_ENABLED'); $_SERVER['REQUEST_METHOD']='POST'; ob_start(); require 'intranet/ajax/alumnes/uc075-registre-anullacio.php'; ob_end_clean(); $s=http_response_code(); echo $s.PHP_EOL; exit($s===503?0:1);"
+      ],
+      "cwd": "/workspace/work/uc075-owner",
+      "exit": 0,
+      "stdout": "503\n",
+      "stderr": ""
+    },
+    {
+      "command": [
+        "/workspace/work/php/bin/php",
+        "-r",
+        "putenv('SIF_UC075_INTRANET_ENABLED'); $_SERVER['REQUEST_METHOD']='GET'; ob_start(); require 'intranet/ajax/alumnes/uc075-registre-anullacio.php'; ob_end_clean(); $s=http_response_code(); echo $s.PHP_EOL; exit($s===405?0:1);"
+      ],
+      "cwd": "/workspace/work/uc075-owner",
+      "exit": 0,
+      "stdout": "405\n",
+      "stderr": ""
+    }
+  ],
+  "composition": {
+    "kind": "temporary source tree composed from canonical main + pinned #1297 + UC075 candidate; no git merge, remote writes or deployment",
+    "suites": [
+      {
+        "command": [
+          "/workspace/work/php/bin/php",
+          "sif/tests/run-uc075-approved-command-no-db.php"
+        ],
+        "cwd": "/workspace/work/uc075-composition",
+        "exit": 0,
+        "stdout": "[PASS] real producer writes one new human approval\n[PASS] approval does not create a fiscal record, queue item or cancellation\n[PASS] real approved writer adds exactly one cancellation and queue item\n[PASS] execution audit refers to the actual producer approval\n[PASS] immutable cancellation preserves approval and executor identity\n[PASS] new cancellation passes the real local XML/XSD codec\n[PASS] fresh approval transport request reuses the immutable business approval\n[PASS] fresh execution transport request reuses the same fiscal result\n[PASS] two-stage replay duplicates neither registration, queue item nor audit\n[PASS] replay preserves the first executor transport provenance\n[PASS] rejected ALTA is approved and cancelled with explicit RechazoPrevio\n[PASS] recovery approval remains bound to the rejected cancellation predecessor\n[PASS] real writer creates one new recovery record after rejected cancellation\n[PASS] recovery retains the rejected predecessor and global internal chain\n[PASS] recovery restores the exact immutable ALTA without replacing the predecessor\n[PASS] recovery cancellation passes the real XML/XSD codec\n[PASS] stale original invalidates its old approval\n[PASS] stale approval leaves no cancellation, queue, chain or execution audit change\n[PASS] execution audit append error propagates\n[PASS] failed execution audit rolls back registration, queue, invoice state and chain\nUC-075 real approve/execute/replay: 20 PASS / 0 FAIL; PDO state model only, no DB/HTTP\n",
+        "stderr": ""
+      },
+      {
+        "command": [
+          "/workspace/work/php/bin/php",
+          "sif/tests/run-uc075-execution-context-no-db.php"
+        ],
+        "cwd": "/workspace/work/uc075-composition",
+        "exit": 0,
+        "stdout": "[PASS] context uses resolved server role\n[PASS] unresolved actor cannot create execution context\n[PASS] forged scope with unrelated role denied\n[PASS] transport request must be UUID\n[PASS] missing server environment denied\n[PASS] missing executor denied before fiscal transaction\n[PASS] missing executor never touches PDO\n[PASS] real engine creates one registration and one queue item\n[PASS] executor frozen in immutable fiscal payload\n[PASS] audit links executor, approval and fiscal result\n[PASS] fiscal graph and audit share successful transaction\n[PASS] fresh transport nonce reuses functional command\n[PASS] replay creates neither duplicate registration nor duplicate execution audit\n[PASS] approved replay rejects changed queue type despite same request and approval\n[PASS] approved replay rejects a forged executor in the queue copy\n[PASS] approved replay rechecks immutable registration hash\n[PASS] rejected replay integrity checks do not create fiscal or audit rows\n[PASS] audit cannot be appended outside transaction\n[PASS] audit error is propagated\n[PASS] simulated transaction rolls back fiscal graph if audit fails\nUC-075 execution identity: 20 PASS / 0 FAIL; real engine, simulated PDO only\n",
+        "stderr": ""
+      },
+      {
+        "command": [
+          "/workspace/work/php/bin/php",
+          "sif/tests/run-uc075-cancellation-no-db.php"
+        ],
+        "cwd": "/workspace/work/uc075-composition",
+        "exit": 0,
+        "stdout": "[PASS] Prisma\\Sif\\Tests\\Unit\\FiscalRecordCancellationTest::testRejectedAltaRequiresExplicitRejectionIncludingDefaultMode\n[PASS] Prisma\\Sif\\Tests\\Unit\\FiscalRecordCancellationTest::testKnownAcceptedStatesStillAllowOrdinaryCancellation\n[PASS] Prisma\\Sif\\Tests\\Unit\\FiscalRecordCancellationTest::testRejectedRecordAllowsExplicitRejectionModeOnly\n[PASS] Prisma\\Sif\\Tests\\Unit\\FiscalRecordCancellationTest::testNoPreviousRecordRequiresUnattemptedPendingQueue\n[PASS] Prisma\\Sif\\Tests\\Unit\\FiscalRecordCancellationTest::testUnresolvedDeliveryBlocksEveryCancellationMode\n[PASS] Prisma\\Sif\\Tests\\Unit\\FiscalRecordCancellationTest::testOnlyRejectedCancellationCanHaveNewRejectionRecord\n[PASS] Prisma\\Sif\\Tests\\Unit\\FiscalRecordCancellationTest::testCancellationModesAndResponseCorrelationSurvivePersistedJson\n[PASS] Prisma\\Sif\\Tests\\Unit\\FiscalRecordCancellationTest::testCancellationHashUsesAnuladaIdentityAndGlobalPreviousHash\n[PASS] Prisma\\Sif\\Tests\\Unit\\AeatProtocolTest::testOfficialFirstRecordHashVector\n[PASS] Prisma\\Sif\\Tests\\Unit\\AeatProtocolTest::testAltaXsdEscapingAndStableRetry\n[PASS] Prisma\\Sif\\Tests\\Unit\\AeatProtocolTest::testCancellationChainsToGlobalPreviousRecord\n[PASS] Prisma\\Sif\\Tests\\Unit\\AeatProtocolTest::testRejectsTamperedHashMissingFieldAndInvalidDate\n[PASS] Prisma\\Sif\\Tests\\Unit\\AeatProtocolTest::testParsesAllLineStates\n[PASS] Prisma\\Sif\\Tests\\Unit\\AeatProtocolTest::testRejectsWrongInvoiceFaultAndEntities\n[PASS] Prisma\\Sif\\Tests\\Unit\\AeatProtocolTest::testDoesNotApplyOriginalAltaResponseToSubsanation\n[PASS] Prisma\\Sif\\Tests\\Unit\\AeatProtocolTest::testPersistedJsonKeyOrderDoesNotChangeRequestBytes\n[PASS] Prisma\\Sif\\Tests\\Unit\\AeatCorrectionPolicyTest::testSubsanationSeparatesRejectedFromMissingRemoteRecord\n[PASS] Prisma\\Sif\\Tests\\Unit\\AeatCorrectionPolicyTest::testTransitionPolicyRequiresKnownRemoteStateBeforeCorrection\n[PASS] Prisma\\Sif\\Tests\\Unit\\AeatCorrectionPolicyTest::testF3IsAnExplicitFunctionalExclusion\n[PASS] Prisma\\Sif\\Tests\\Unit\\FiscalRecordArgumentsTest::testReadsLocalCorrectedFieldsWithDecimalStrings\n[PASS] Prisma\\Sif\\Tests\\Unit\\FiscalRecordArgumentsTest::testRejectsAmbiguousAndIrrelevantOptions\n[PASS] Prisma\\Sif\\Tests\\Unit\\FiscalRecordArgumentsTest::testRejectsUrlsMalformedJsonListsAndOversizedFiles\n[PASS] Prisma\\Sif\\Tests\\Integration\\FiscalRecordScriptsTest::testPreviewDoesNotCreateFiscalRecordsOrPayments\n[PASS] Prisma\\Sif\\Tests\\Integration\\FiscalRecordScriptsTest::testProcessorBuildsFiscalRecordServiceWithoutPaymentsOrLegacySync\n24 PASS / 0 FAIL; no DB/HTTP, no environment certification\n",
+        "stderr": ""
+      },
+      {
+        "command": [
+          "/workspace/work/php/bin/php",
+          "sif/tests/run-uc009-terminal-response-pure.php"
+        ],
+        "cwd": "/workspace/work/uc075-composition",
+        "exit": 0,
+        "stdout": "[PASS] ACCEPTED matches Correcto\n[PASS] ACCEPTED_WITH_ERRORS matches AceptadoConErrores\n[PASS] REJECTED matches Incorrecto\n[PASS] reject false acceptance blocked (409)\n[PASS] reject contradictory rejection blocked (409)\n[PASS] reject unknown line state blocked (409)\n[PASS] reject non-string line state blocked (409)\n[PASS] reject contradictory RESPONSE_CODE blocked (409)\n[PASS] reject contradictory RESPONSE_CSV blocked (409)\n[PASS] preserve legacy record without line state\n[PASS] reject non-terminal attempt blocked (409)\n[PASS] reject legacy contradicting RESPONSE_CODE without line state blocked (409)\n[PASS] reject legacy contradicting RESPONSE_CSV without line state blocked (409)\n[PASS] accept legacy matching optional fields without line state\n[PASS] reject missing response CSV with anchored ledger CSV blocked (409)\n[PASS] accepted normal result needs no review\n[PASS] accepted duplicate requires review\n[PASS] accepted result may require review for local flow-control HOLD\n[PASS] historic rejected attempt without review projections remains readable\n[PASS] rejected attempt with required review is coherent\n[PASS] reject REJECTED with suppressed review blocked (409)\n[PASS] reject ACCEPTED_WITH_ERRORS with suppressed review blocked (409)\n[PASS] reject AEAT duplicate with suppressed review blocked (409)\n[PASS] reject malformed duplicate flag string blocked (409)\n[PASS] reject malformed review flag string blocked (409)\nUC-009 terminal response pure checks: 25 passed, 0 failed\n",
+        "stderr": ""
+      },
+      {
+        "command": [
+          "/workspace/work/php/bin/php",
+          "sif/tests/run-uc009-record-binding-pure.php"
+        ],
+        "cwd": "/workspace/work/uc075-composition",
+        "exit": 0,
+        "stdout": "[PASS] valid MySQL numeric strings, leading zeroes and UUID case\n[PASS] different queue id blocked (409)\n[PASS] different frozen record id blocked (409)\n[PASS] different invoice UUID blocked (409)\n[PASS] different fiscal order blocked (409)\n[PASS] missing attempt record FK blocked (409)\n[PASS] missing attempt queue FK blocked (409)\n[PASS] zero record FK blocked (409)\n[PASS] missing queue invoice blocked (409)\n[PASS] missing fiscal order blocked (409)\n[PASS] scientific record id must be rejected blocked (409)\n[PASS] noninteger order must be rejected blocked (409)\nUC-009 record binding pure: 12 passed, 0 failed\n",
+        "stderr": ""
+      },
+      {
+        "command": [
+          "/workspace/work/php/bin/php",
+          "sif/tests/run-uc009-latest-attempt-pure.php"
+        ],
+        "cwd": "/workspace/work/uc075-composition",
+        "exit": 0,
+        "stdout": "[PASS] latest row normalizes MySQL integers and UUID letter case\n[PASS] same attempt number, newer row ID must block older row blocked (409)\n[PASS] same attempt number, different UUID must block blocked (409)\n[PASS] higher attempt number must block blocked (409)\n[PASS] lower attempt number is not the selected row blocked (409)\n[PASS] no selected ID blocked (409)\n[PASS] no latest ID blocked (409)\n[PASS] zero attempt ID blocked (409)\n[PASS] zero attempt number blocked (409)\n[PASS] malformed nondecimal row ID blocked (409)\n[PASS] float attempt number is forbidden blocked (409)\n[PASS] missing latest UUID blocked (409)\n[PASS] selects latest row under lock with bound queue ID\n[PASS] locked latest row with tied number and newer ID refuses older attempt blocked (Prisma\\Sif\\Exception\\SifException)\n[PASS] no latest row refuses reconciliation blocked (Prisma\\Sif\\Exception\\SifException)\n[PASS] PDO query error propagates unchanged, not recast as fiscal conflict blocked (PDOException)\n[PASS] distinct lower-number runner-up is permitted\n[PASS] pure tie at maximum number is rejected blocked (Prisma\\Sif\\Exception\\SifException)\n[PASS] real locking query blocks even selected newest row if runner-up ties blocked (Prisma\\Sif\\Exception\\SifException)\n[PASS] real locking query accepts distinct lower-number runner-up\n[PASS] missing runner-up number fails closed blocked (Prisma\\Sif\\Exception\\SifException)\n[PASS] nondecimal runner-up number fails closed blocked (Prisma\\Sif\\Exception\\SifException)\n[PASS] runner-up number greater than head fails closed blocked (Prisma\\Sif\\Exception\\SifException)\n[PASS] zero runner-up number fails closed blocked (Prisma\\Sif\\Exception\\SifException)\nUC-009 latest attempt pure: 24 passed, 0 failed\n",
+        "stderr": ""
+      },
+      {
+        "command": [
+          "/workspace/work/php/bin/php",
+          "sif/tests/run-uc054-recovery-clock-no-db.php"
+        ],
+        "cwd": "/workspace/work/uc075-composition",
+        "exit": 0,
+        "stdout": "{\n    \"test\": \"same_instant_same_recovery_cutoff\",\n    \"status\": \"PASS\",\n    \"observations\": {\n        \"UTC\": {\n            \"sql\": \"SELECT DATE_SUB(FROM_UNIXTIME(?), INTERVAL ? SECOND)\",\n            \"parameters\": [\n                1793016000,\n                900\n            ]\n        },\n        \"Pacific/Honolulu\": {\n            \"sql\": \"SELECT DATE_SUB(FROM_UNIXTIME(?), INTERVAL ? SECOND)\",\n            \"parameters\": [\n                1793016000,\n                900\n            ]\n        }\n    },\n    \"limit\": \"Real PHP method with PDO double; no MySQL clock or SQL execution.\"\n}\n",
+        "stderr": ""
+      },
+      {
+        "command": [
+          "/workspace/work/php/bin/php",
+          "sif/tests/run-uc077-recovery-clock-no-db.php"
+        ],
+        "cwd": "/workspace/work/uc075-composition",
+        "exit": 0,
+        "stdout": "[PASS] UC077 runtime uses database clock and one cutoff for SELECT and UPDATE\n[PASS] UC077 default runtime ignores PHP timezone\n[PASS] UC077 injected instant converted by MySQL, independent of representation\n[PASS] UC077 minimum threshold rejected before transaction\n[PASS] UC077 clock SQL failure rolls back before queue access\n[PASS] UC077 invalid clock value 0 fails closed before queue access\n[PASS] UC077 invalid clock value 1 fails closed before queue access\n[PASS] UC077 invalid clock value 2 fails closed before queue access\n[PASS] UC077 invalid clock value 3 fails closed before queue access\n[PASS] UC077 invalid clock value 4 fails closed before queue access\n",
+        "stderr": ""
+      },
+      {
+        "command": [
+          "/workspace/work/php/bin/php",
+          "sif/tests/run-uc077-retry-clock-no-db.php"
+        ],
+        "cwd": "/workspace/work/uc075-composition",
+        "exit": 0,
+        "stdout": "[PASS] UC077 retry clock/backoff 0\n[PASS] UC077 retry clock/backoff 1\n[PASS] UC077 retry clock/backoff 2\n[PASS] UC077 retry clock/backoff 3\n[PASS] UC077 retry clock/backoff 4\n[PASS] UC077 retry clock/backoff 5\n[PASS] UC077 retry clock/backoff 6\n[PASS] UC077 retry clock/backoff 7\n[PASS] UC077 invalid retry clock 0\n[PASS] UC077 invalid retry clock 1\n[PASS] UC077 invalid retry clock 2\n",
+        "stderr": ""
+      }
+    ],
+    "package_build": {
+      "command": [
+        "node",
+        "sif/scripts/build-pay-dev-overlay.cjs",
+        "/workspace/work/uc075-composed-pay-package-v2"
+      ],
+      "cwd": "/workspace/work/uc075-composition",
+      "exit": 0,
+      "stdout": "{\"output\":\"/workspace/work/uc075-composed-pay-package-v2\",\"files\":2704,\"readyToActivate\":false,\"containsSecrets\":false,\"missingRuntimeDependencies\":[]}\n",
+      "stderr": ""
+    }
+  },
+  "pay_manifest_union": {
+    "sifFiles": {
+      "main_count": 1071,
+      "candidate_count": 1086,
+      "main_entries_lost": [],
+      "uc009_only_pending_union": [
+        "src/Service/AeatLatestSubmissionAttemptGuard.php",
+        "src/Service/AeatQueueOperationalAlerts.php",
+        "src/Service/AeatReconciliationRecordGuard.php",
+        "src/Service/AeatTerminalResponseConsistency.php"
+      ]
+    },
+    "webFiles": {
+      "main_count": 128,
+      "candidate_count": 128,
+      "main_entries_lost": [],
+      "uc009_only_pending_union": []
+    },
+    "webRuntimeFiles": {
+      "main_count": 678,
+      "candidate_count": 678,
+      "main_entries_lost": [],
+      "uc009_only_pending_union": []
+    }
+  },
+  "not_executed": [
+    "MySQL8",
+    "migrations",
+    "InnoDB locks/concurrency/COMMIT/rollback",
+    "real SIF/AEAT HTTP",
+    "hosting session/menu/CSRF/RBAC",
+    "certificate/AEAT TEST",
+    "SMTP",
+    "PDF/QR hosting",
+    "PRE/PROD",
+    "global CI/E2E"
+  ],
+  "environment_verified": false,
+  "deployed": false
+}

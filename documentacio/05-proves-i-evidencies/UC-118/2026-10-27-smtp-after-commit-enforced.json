@@ -1,0 +1,94 @@
+{
+  "date": "2026-10-27",
+  "scope": "UC118 group WEB -> UC091 immutable commercial quote, UC087 typed enrollment, UC107 mutex",
+  "branch": "integration/uc118-uc091-web-handoff-20261026",
+  "pr": 1328,
+  "head_before_evidence": "c2cc76682c509ea1894006f5ed97261f962fe86b",
+  "main_observed": "85f5205795b3e4051810d6a3d2fc499ae1733cfb",
+  "status": "IMPLEMENTED_ON_DRAFT_NO_GO",
+  "evidence_blobs": {
+    "web/DescompteGrup.php": "f70550ef2e1503db4e453cc7ae1b3d83e0cf9cec",
+    "web/tests/uc118_group_postcommit_smtp_contract.cjs": "2f89f33a1ebd5ce01d364368ebb5d372c8ebe97c",
+    "web/tests/uc118_group_smtp_guard_pure.php": "487d2bf4f033946919746ba6a5a04b3ae71f9681",
+    "web/tests/uc118_group_locked_price_wiring_test.cjs": "6e3900bae8fcf8201096a04194b31fa110f107e1",
+    "web/tests/uc118_uc087_integrated_contract_test.cjs": "98b534c08b5fd63ac36bfec123345fc318a9f3fd",
+    "scripts/uc118-uc091-native-gate.cjs": "866ba726460a8dde602179e23c988d2be442f90f",
+    ".github/workflows/uc118-uc091-web-offline.yml": "c2fa4679976010ab53d2ef22fdfa9ac19a9e93ab",
+    "web/inc/Uc107EnrollmentBatchScope.php": "e83614c81025f0de9d4104279b2bfcb3c912851b"
+  },
+  "source_structural_v8_readonly": [
+    {
+      "test": "uc118_group_locked_price_wiring_test.cjs",
+      "pass": 192,
+      "fail": 0
+    },
+    {
+      "test": "uc118_uc087_integrated_contract_test.cjs",
+      "pass": 64,
+      "fail": 0
+    },
+    {
+      "test": "group_enrollment_channel_contract_test.cjs",
+      "pass": 47,
+      "fail": 0
+    },
+    {
+      "test": "uc118_group_html_rendering_wiring_test.cjs",
+      "pass": 14,
+      "fail": 0
+    },
+    {
+      "test": "uc118_group_postcommit_smtp_contract.cjs",
+      "pass": 18,
+      "fail": 0
+    }
+  ],
+  "native_php_excerpt": {
+    "php_version": "8.4.24",
+    "source": "exact groupAssertCommittedBeforeSmtp method excerpt copied from blob f70550ef2e1503db4e453cc7ae1b3d83e0cf9cec",
+    "syntax": "PASS",
+    "checks": 3,
+    "failed": 0,
+    "full_monolith_lint": false,
+    "actual_smtp": false,
+    "guard_invoked_before_smtp": true
+  },
+  "github_actions_attempt": {
+    "workflow": "UC118 UC091 WEB safe offline gate (draft only)",
+    "run_id": 40444618672,
+    "head": "657ca5a3f6d7b77b256129aa9fa3c34c829be176",
+    "conclusion": "failure",
+    "job_steps": 0,
+    "job_logs": "unavailable BlobNotFound",
+    "interpretation": "runner/infrastructure not enough evidence to attribute failure to source tests",
+    "automatic_trigger_disabled": true
+  },
+  "smtp_boundary": {
+    "constructors_before_enrollment_commit": 0,
+    "constructor_sites_after_enrollment_commit": 10,
+    "ack_check_sites_after_commit": 10,
+    "commit_flag_runtime_guard_sites": 10,
+    "expected_mail_attempts_for_n_members": "6 + 4*n",
+    "example_3_members": 18,
+    "maximum_uc107_500_members": 2006,
+    "postcommit_failure": "REVIEW_REQUIRED without retransmitting enrollment",
+    "precommit_fail": "no SMTP (but IDPAG/receipts need review)",
+    "uc107_confirmed_receipts_before_smtp": true,
+    "uc107_named_locks_released_before_smtp": true
+  },
+  "not_executed": [
+    "full PHP monolith lint",
+    "native Node CLI full gate",
+    "MySQL8 multi-connection transaction",
+    "SMTP real",
+    "HTTP browser",
+    "PAY/SIF fiscal verification",
+    "production deployment"
+  ],
+  "merge": false,
+  "ddl": false,
+  "ftp": false,
+  "redsys": false,
+  "aeat": false,
+  "test_total_structural_pass": 335
+}

@@ -1,0 +1,85 @@
+{
+  "uc": "UC-047",
+  "date": "2026-10-22",
+  "owner_pr": 946,
+  "repository": "orgmeriemprismacat-del/verifactu",
+  "scope": "Header-to-hashed-payload SIF provenance, and SQL signed INT attempt counter",
+  "baselines": {
+    "main": "38b9f05253c668960c848f3a91224ff63683ff0a",
+    "old_journal_blob": "081d5e0212547f207c3c7445a09cbfb67085d2b4",
+    "after_int_guard_blob": "72f86e336466a4b747402bcba33b56d7b7ad33b8",
+    "current_journal_blob": "a6d6530832ef721d52f9d723738c810b41b98897",
+    "migration_blob": "d4b64210f99b39e90242aab32f4c0bc7113d8aca"
+  },
+  "changes": [
+    {
+      "commit": "d0e45b7f562ae77e483fef9c25ba10fcfa68b113",
+      "defect": "ATTEMPTS is a signed SQL INT; prior code admitted 2147483647 and 2147483648 because it compared with PHP_INT_MAX",
+      "correction": "Reject ATTEMPTS >= 2147483647 before incrementing",
+      "test_path": "sif/tests/Contract/uc047-journal-checkpoint-postconditions-no-db.php",
+      "test_blob": "3254f53573bf1978e10149fb94758bcc49b56157",
+      "assertions_added": 3
+    },
+    {
+      "commit": "8853fb94d8fe0b80ff334f52a22d0ddd5fb7f5bb",
+      "defect": "journal load() validated PAYLOAD_JSON hash but did not compare duplicated UUID_FACTURA/UUID_PAYMENT indexed header fields; a corrupt header could be displayed/queried as consistent",
+      "correction": "Verify invoice and initiating payment match hashed immutable payload (UUID case-insensitive), 409 on mismatch",
+      "test_path": "sif/tests/Contract/uc047-journal-header-identity-no-db.php",
+      "test_blob": "f22eed472c3e86825db5f99f289e08aad0a0a9e4",
+      "assertions_added": 9
+    }
+  ],
+  "local_execution": {
+    "php": "8.4.24 CLI",
+    "scope": "Exact production load() method extracted from GitHub SHA source into a local PHP probe, with fake PDO and method-only helper implementation; NOT full production class or canonical test",
+    "source_method_old": {
+      "source_blob": "72f86e336466a4b747402bcba33b56d7b7ad33b8",
+      "fnv1a64": "449ac44a847325b4",
+      "tests_pass": 5,
+      "tests_fail": 4,
+      "exit_code": 1
+    },
+    "source_method_fixed": {
+      "source_blob": "a6d6530832ef721d52f9d723738c810b41b98897",
+      "fnv1a64": "af6fdbb4f769d5f8",
+      "tests_pass": 9,
+      "tests_fail": 0,
+      "exit_code": 0,
+      "method_bytes": 1944
+    },
+    "sql_int_guard_spot_check": {
+      "value_2147483646": "accept before and after",
+      "value_2147483647": "accepted before, rejected after",
+      "value_2147483648": "accepted before, rejected after"
+    },
+    "log_sha256": "f30028408cd7d7fb5be68bbab325c33dd5839da2a44adec59aa38aa362b951f4"
+  },
+  "publication": {
+    "focused_runner": "sif/tests/run-uc047-contracts-no-db.php",
+    "focused_runner_blob": "cf0897c384e174af8180f6937d8f151dbf67d21a",
+    "aggregate_offline": "sif/tests/run-uc047-offline.php",
+    "aggregate_offline_blob": "09b486011566bf96f4d63b1e709b0f0c01a6b1e9",
+    "workflow": ".github/workflows/uc047-offline.yml",
+    "workflow_blob": "0570bccf6c1d8f48bfea6a4ea44e220ca214cde6"
+  },
+  "not_executed": [
+    "Official new PHP contract on complete repository checkout",
+    "Full UC047 offline runner after these two changes",
+    "Native MySQL signed INT, FK, two-session locks and physical durability",
+    "Production WEB mysqli, PAY HTTP, Redsys callback, AEAT/SMTP",
+    "DEV/PRE/PROD E2E and release builder"
+  ],
+  "external_blocker": {
+    "owner_pr": 976,
+    "missing_manifest_sif_paths": 8,
+    "missing_manifest_web_paths": 1,
+    "missing_sixth_summary_writer": true
+  },
+  "protected": [
+    "No merge to main",
+    "No modifications to PR #976",
+    "No deployments, migrations, FTP, flags, grants, secrets, or real payments"
+  ],
+  "release": "NO-GO",
+  "status": "Fixes implemented and method-level logic regression green; official new tests pending full checkout execution"
+}

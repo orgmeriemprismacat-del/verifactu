@@ -1,0 +1,52 @@
+# UC-088 — Lector SIF bloquejat per al primer pagament d'un receptor (21/10/2026)
+
+> **ACTUALITZACIÓ VIGENT 21/10/2026:** lector `SharedPaymentFirstUnbilledScopeRepository.php@58d68df4c190d468f79f55e2ee8045cef3cfc77b`, runner PDO simulat `run-uc088-first-unbilled-locked-scope-fakepdo.php@017bd14fbbf0224fc11a4a41880962cb05e22278`. Els estats comercials també es validen contra els stagers existents: PACK `PRODUCT_TYPE=PACK, STATUS=READY_FOR_PAYMENT`; GRUP `PRODUCT_TYPE=GRUP, STATUS=READY_FOR_INVOICE`; moneda `EUR` i classificació `BILLABLE`. El test inclou denegacions per estats CANCELLED, tipus erroni, USD i classificació no facturable. **13/13 verificacions ESTÀTIQUES dels blobs reals PASS**, inventari PAY/SIF superconjunt de main, i runner de fake PDO connectat al CI. **No executat encara** el PHP natiu del runner nou ni MySQL/REDSYS. [Evidència estructurada](../../05-proves-i-evidencies/UC-088/2026-10-21-first-unbilled-locked-reader-static.json).
+
+> **No és un circuit de pagament implementat:** el lector encara no està connectat al checkout ni a la creació de `DS_ORDER`. Intencionadament falla per qualsevol historial. La segona fracció per un altre receptor del mateix `IDPAG` necessita conciliació real de factures i fons, no es pot activar per inferència.
+
+**Decisió vigent**: [DEC-UC088-RECEPTOR-UNIC-PER-PAGAMENT-2026-10-20-01](../../../00-control/01-governanca/DEC-UC088-RECEPTOR-UNIC-PER-PAGAMENT-2026-10-20-01.md), integrada a `main`. Diverses compres poden mantenir el mateix `IDPAG`, però cada cobrament real ha de quedar limitat al receptor fiscal confirmat en aquell pas de pagament.
+
+**Estat**: IMPLEMENTAT EN BRANCA #1099 el lector bloquejat només per a **primera fracció sense cap F1, CHARGE ni intent anteriors**; proves PDO simulades versionades, **encara no executades en aquest tall**, cap connexió WEB/PAY→REDSYS→SIF o desplegament d'aquesta nova ruta. **UC-088 global PARCIAL/NO-GO**.
+
+## Codi concret
+
+- `sif/src/Repository/SharedPaymentFirstUnbilledScopeRepository.php`: `planLocked(PDO, UUID_OPERATION, IDPAG, recipient_key, amount, selectedInscriptionIds)`. Només s'admet una connexió SIF **dins d'una transacció activa**. Es bloqueja l'operació completa, les línies comercials i les seves parts fiscals (`LEFT JOIN commercial_operation_party`; si falta una part, no s'omet), i tots els registres de cobertura/intent consultats. Per línia exigeix identificador comercial de matrícula congelat, NIF fiscal canònic, `PARTY_ROLE=BILLING_RECIPIENT`, import exacte i suma completa igual al contracte. Mai dedueix destinatari de `PAYER`, alumne o titular de targeta.
+- Abans de proposar el primer pagament, denega qualsevol `operation_line_invoice_link`, factura directa d'inscripció, `fact_rels` d'inscripció/PACK, `payment_transaction` o `redsys_payment_intent` anterior d'aquell `IDPAG`. Un històric sense link no s'interpreta com a absència de factura; **no es crea cap rebut nou per sobre d'històrics no conciliats**.
+- El resultat és un **pla pur i sense efectes** produït per `SharedPaymentFiscalRecipientScopePolicy::plan`: receptor únic, inscripcions seleccionades, import exacte, assignacions deterministes per línia, saldo pendent, i etiquetes `FIRST_UNBILLED_SIF_LOCKED` / `UUID_OPERATION`. Cap número fiscal, `DS_ORDER`, `UUID_PAYMENT` o mutació BD s'origina en aquesta classe.
+- `sif/tests/run-uc088-first-unbilled-locked-scope-fakepdo.php`: PDO sintètic que rebutja qualsevol SQL no-SELECT o sense `FOR UPDATE`, dues matrícules A/B i una tercera A, import 100/100/50 €, línies correctes i combinades 100+20 €, errors per receptors mixtos, part fiscal absent, contracte discordant, factures anteriors i intents/cobraments previs. Només comprova **l'absència d'escriptures observables al PDO fals**, no concurrència real ni integritat d'una BD física.
+- Workflow `.github/workflows/uc088-single-recipient-payment-fraction-no-db.yml` actualitzat per lint i aquest runner. Fitxer registrat al manifest PAY/SIF `sif/config/pay-domain-deployment.json`, que és superconjunt de `main` (incloent retorn PACK read-only actual).
+  
+## Diferència respecte de #856
+
+La [PR #856](https://github.com/orgmeriemprismacat-del/verifactu/pull/856) ja desenvolupa `PackRecipientPaymentSlicePlanner`: pla **pur** de fraccions per receptor a partir de files completes amb `coverage_status=LOCKED_RECONCILED`. No importar ni duplicar-lo en #1099 sense revisió d'ownership: el lector nou no és un substitut d'aquesta política ni d'un connector bancari. En aquest tall només admet `FIRST_UNBILLED_SIF_LOCKED`; no es promociona falsament a `LOCKED_RECONCILED` per a fraccions amb històrics.
+
+## Mancances funcionals reals, en ordre d'integració
+
+1. **Estadiat per inscripció**: el `PackPaymentCommercialStager` actual escriu un únic `PAYER` per al total de l'operació. Cal generar i congelar parts `BILLING_RECIPIENT` verificades per cada inscripció, sense atribuir-les al pagador de targeta ni manipular històrics. La confirmació de la pantalla només és autoritativa després d'autenticació i contrast amb dades SIF.
+2. **Segona fracció i posteriors**: reemplaçar el límit `FIRST_UNBILLED` amb conciliació fiscal i bancària completa sota locks, incloent factures anteriors, `payment_allocation`, `enrollment_fund_movement`, `shared_receipt_fund_ownership`, rectificacions/devolucions i saldo de cadascuna de les inscripcions seleccionades. Fins llavors, s'ha de denegar en lloc d'acceptar `IDPAG` amb evidència prèvia.
+3. **Intents i liquidació**: crear una intenció Redsys signada **per fracció/receptor**, amb el mateix `IDPAG` però `DS_ORDER` i `UUID_PAYMENT` propis, locks i replay. Emetre només F1 legalment justificada i aplicar lots/assignacions a les línies seleccionades, mai a les d'un altre receptor. Rollback abans de COMMIT, recuperació postcommit immutable i notificacions sense re-cobrar.
+4. **Verificació real**: runner nou PHP sobre checkout complet, MySQL 8 amb dues connexions, callbacks Redsys, competència entre fraccions, factures PDF/QR, AEAT i SMTP, i revisió fiscal de qui és destinatari legal quan paga un tercer.
+
+**No s'ha fet** cap merge de #1099 cap a main, ni DDL, FTP, flags, pagaments reals o publicació d'entorns. El codi d'aquest lot és **delimitat, segur i no operatiu**, no la UC-088 acabada.
+
+
+## Addenda 21/10/2026 — protecció de l'UUID_INTENT comercial abans de la primera fracció
+
+**Defecte acotat corregit en el codi propietari #1099:** el lector `SharedPaymentFirstUnbilledScopeRepository::planLocked` ja rebutjava `payment_transaction` i `redsys_payment_intent` previs de qualsevol operació del mateix `IDPAG`, però la consulta de la pròpia `commercial_operation` no seleccionava `UUID_INTENT`. Davant un punter bancari comercial residual o desincronitzat sense fila de l'intent, es podia tractar erròniament com una primera fracció neta. El lector ara inclou `UUID_INTENT` en el mateix `SELECT ... FOR UPDATE` i rebutja tant valors no buits com columnes absents de l'evidència congelada. Això és un guard previ **sense creació de DS_ORDER, CHARGE o factura**.
+
+**Blobs publicats a la candidata:** lector `f229923b33ff9f7daec296be4d6343e11c1553cc`, runner fakePDO `d3191ff24deb8c619352c9e3d5a58e4875d7cea8`. Proves afegides: UUID_INTENT residual a PACK i GRUP, projecció SQL incompleta, i comprovació del `SELECT` a la PDO fictícia. **12/12 verificacions estàtiques PASS** sobre fonts exactes de GitHub. **Runner PHP fakePDO modificat NO EXECUTAT encara**; no deduir-ne PASS natiu ni d'integració.
+
+**Conciliació selectiva del nou main:** incorporat a la candidata `main@e97d239b3d015990aad70b7411b7ee55629d55ae`, inclosa la correcció pròpia del lector PACK `PackRecipientLockedUnbilledScopeRepository.php@26b3a759aa8c6d20daab1ccabcf628354f717946` que bloqueja intents bancaris pendents del mateix IDPAG. Manifest PAY/SIF `pay-domain-deployment.json@35172ca495eb4dce2fb3dd44a14b2c825b098c81`: empaqueta els dos lectors de primer cobrament, els guardes fiscals i el planificador per receptor, sense pèrdua de fitxers del main.
+
+**Límit d'implementació sense canvis:** cap d'aquests dos lectors autoritza Redsys, ni processa segones fraccions, ni produeix receptors fiscals congelats per matrícula. Encara falten el checkout que congeli una sola identitat per pagament, productor de parts comercials per inscripció, conciliació de rebuts/factures previs del mateix IDPAG, escriptor transaccional de cada CHARGE i recuperació postcommit. **UC-088 global PARCIAL/NO-GO**; cap merge de #1099, DDL, FTP, flags, banc, AEAT o desplegament. [Evidència estructurada](../../05-proves-i-evidencies/UC-088/2026-10-21-first-unbilled-locked-reader-static.json).
+
+
+## Addenda 24/10/2026 — una inscripció comercial, una única fila fiscal en el primer cobrament
+
+**Defecte concret de la candidata #1099:** el lector `SharedPaymentFirstUnbilledScopeRepository::planLocked` abans denegava una matrícula repetida només quan el NIF de les dues files era diferent. Amb dues files `PRODUCT` corresponents a **la mateixa inscripció i al mateix NIF**, la condició anterior permetia incorporar dues vegades els imports al total/comercial i retornar un abast amb quantitats duplicades, malgrat ser un únic dret de matrícula. **No és un pagament real reproduït; és una incidència de codi identificada en l'abast immutable del primer cobrament.**
+
+**Correcció en branca:** `sif/src/Repository/SharedPaymentFirstUnbilledScopeRepository.php@cbf061d9b0a210fd0db5993c4fbbf7a347eec1d1` denega ara qualsevol `id_insc` repetit, fins i tot amb NIF igual, abans de materialitzar cap pla. El lector manté els controls de transacció SIF, `FOR UPDATE`, estats comercials, factures i cobraments anteriors, i no produeix cap `DS_ORDER` ni escriptura.
+
+**Regressió versionada:** `sif/tests/run-uc088-first-unbilled-locked-scope-fakepdo.php@ed98f1367d659b28b29c946603f6434782d7267b` introdueix tres files amb dues matrícules repetides en què l'ordinal i la part fiscal són consistents, inclòs el mateix NIF. Espera `SifException` **409**. He verificat sobre blobs reals de GitHub que l'antiga condició per NIF ha desaparegut i la prova concreta existeix (**5/5 controls estàtics PASS**). **No s'ha executat en aquest tall el runner PHP sencer**, ni MySQL/concurrència/REDSYS; no atribuir un PASS funcional a una revisió de font.
+
+**Estat global UC-088:** aquest fix no tanca WEB/PAY→SIF. Encara cal l'escriptor per fracció/receptor, els assentaments atòmics i el reconciliador de segones fraccions amb factures/pagaments anteriors. NO-GO, sense merge, DDL, FTP, flags o pagaments reals.

@@ -26,6 +26,7 @@ if ($selector === null) {
 
 try {
     $sifDb = ConnectionFactory::make($config);
+    \Prisma\Sif\Service\PaymentCliReportAudit::start($sifDb, $config, 'preview-manual-installment', 'EXPORT');
     $invoice = loadManualInstallmentInvoice($sifDb, $selector);
     $payload = (new ManualInstallmentPaymentPayloadBuilder())->forExistingInvoice($invoice['UUID_FACTURA'], $input);
 

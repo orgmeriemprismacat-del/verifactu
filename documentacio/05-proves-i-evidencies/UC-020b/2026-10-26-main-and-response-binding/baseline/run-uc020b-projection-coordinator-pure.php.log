@@ -1,0 +1,64 @@
+[FAIL] return has no sensitive fields
+[PASS] SIF prepare returns pending only
+[PASS] server verification does not enable payment
+[PASS] WEB and SIF success produces DONE
+[PASS] DONE never creates payment authorization
+[PASS] stages run in safe order
+[PASS] prepare always declares reconfirmation
+[PASS] prepare never exposes additional private fields
+[PASS] acknowledge never exposes additional private fields
+[PASS] missing reconfirmation flag rejected
+[PASS] invalid finalized case id rejected
+[PASS] recover reads finalizer without another WEB write
+[PASS] ambiguous WEB commit propagated as conflict
+[PASS] ambiguous WEB never calls finalizer
+[PASS] SIF failure after WEB commit propagated
+[PASS] failed SIF commit not masked by status success
+[PASS] failed recovery reports conflict
+[PASS] failed recovery never repeats WEB
+[PASS] WEB cannot claim SIF already DONE
+[PASS] wrong WEB stage stops before finalizer
+[PASS] WEB cannot grant payment
+[PASS] WEB must return its committed receipt
+[PASS] uncommitted WEB receipt blocks SIF finalization
+[PASS] SIF cannot grant payment after reconciliation
+[PASS] SIF cannot claim unfinished status complete
+[FAIL] foreign or missing WEB response request refused
+[FAIL] unbound WEB result cannot invoke finalizer
+[FAIL] foreign or missing DONE request refused
+[FAIL] foreign or missing WEB response request refused
+[FAIL] unbound WEB result cannot invoke finalizer
+[FAIL] foreign or missing DONE request refused
+[PASS] prepare response must bind same business request
+[PASS] acknowledge cannot claim WEB changed
+[PASS] short proof rejected before consent callback
+[PASS] invalid proof invokes no callback
+[PASS] blank actor rejected
+[PASS] bad business request id rejected
+[PASS] invalid identity invokes no callbacks
+[PASS] external SIF transaction prohibited
+[PASS] borrowed SIF transaction invokes no writers
+[PASS] external WEB transaction prohibited
+[PASS] borrowed WEB transaction invokes no finalizer
+[PASS] service factory invokes actual method signatures in order
+[PASS] post-DONE durable outbox is reported separately
+[PASS] notification response never leaks PII or claims SMTP
+[PASS] outbox runs after WEB and SIF commits
+[PASS] reconcile repeats only finalized SIF and outbox, not WEB
+[PASS] notification after SIF commit produces generic recovery conflict
+[PASS] failed enqueue never tries WEB CAS again in the same call
+[PASS] reconciliation failure remains conflict, not false success
+[PASS] reconciliation does not mutate WEB after notice failure
+[PASS] untrusted string replay claim from outbox refused
+[PASS] outbox cannot authorize payment
+[PASS] outbox producer cannot claim SMTP sent
+[PASS] invalid DONE cannot enqueue notification
+[PASS] invalid DONE prevents enqueue entirely
+[PASS] active SIF txn cannot enqueue
+[PASS] active transaction rejected before any service call
+[PASS] real service factory wires post-DONE outbox without WEB mutation
+[PASS] factory outbox uncertain outcome requires idempotent reconciliation
+[PASS] failed factory outbox cannot re-run WEB
+[PASS] unbound DONE cannot enqueue notification
+[PASS] unbound DONE cannot enqueue notification
+UC020b projection coordinator: 56 PASS / 7 FAIL

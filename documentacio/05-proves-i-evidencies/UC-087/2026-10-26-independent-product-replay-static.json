@@ -1,0 +1,135 @@
+{
+  "date": "2026-10-26",
+  "baseline_sha": "6378229427299112771f1141ef10ca1357e3a2ad",
+  "scope": "Independent product replay completion and prepared-fixture source review",
+  "checks": [
+    {
+      "label": "PACK pending starts inactive",
+      "passed": true
+    },
+    {
+      "label": "PACK same request lock held before pending read",
+      "passed": true
+    },
+    {
+      "label": "PACK pending set before preparing read",
+      "passed": true
+    },
+    {
+      "label": "PACK bind execute store and result binding checked",
+      "passed": true
+    },
+    {
+      "label": "PACK only true rows consumed",
+      "passed": true
+    },
+    {
+      "label": "PACK requires EOF errno and count proof",
+      "passed": true
+    },
+    {
+      "label": "PACK proof precedes pending clear and new claim",
+      "passed": true
+    },
+    {
+      "label": "PACK error release precedes disconnect",
+      "passed": true
+    },
+    {
+      "label": "PACK cleanup attempts independently caught",
+      "passed": true
+    },
+    {
+      "label": "PACK pending error503 and no reflected details",
+      "passed": true
+    },
+    {
+      "label": "PACK pending error no legacy SMTP renderer",
+      "passed": true
+    },
+    {
+      "label": "PACK pending error no allocator or new claim",
+      "passed": true
+    },
+    {
+      "label": "PACK pure hash and token functions byte identical",
+      "passed": true
+    },
+    {
+      "label": "PACK RH1 equality and original token producer retained",
+      "passed": true
+    },
+    {
+      "label": "GRUP unique bounded query",
+      "passed": true
+    },
+    {
+      "label": "GRUP null only on zero clean EOF",
+      "passed": true
+    },
+    {
+      "label": "GRUP true unique row and errno required",
+      "passed": true
+    },
+    {
+      "label": "GRUP string hash nonempty string token required",
+      "passed": true
+    },
+    {
+      "label": "GRUP opaque token returned after second clean EOF",
+      "passed": true
+    },
+    {
+      "label": "GRUP hash equality and finally close retained",
+      "passed": true
+    },
+    {
+      "label": "GRUP outside replay reader byte identical",
+      "passed": true
+    },
+    {
+      "label": "prepared fixture evaluates extracted fragments only",
+      "passed": true
+    },
+    {
+      "label": "prepared fixture has unique mocks and no class_exists self rejection",
+      "passed": true
+    },
+    {
+      "label": "prepared fixture dummy renderer cannot send SMTP",
+      "passed": true
+    }
+  ],
+  "passed": true,
+  "source_files": [
+    {
+      "path": "web/ajax/enviarInscripcioPack.php",
+      "sha256": "de8a1999403df9ee3f3f3b9df0ef97bb272a15ee7a9b76438d633ba4fd0b7bbe",
+      "git_blob": "aba55c9bee36ba0011bc30b7f4a7e6cec2d2e714"
+    },
+    {
+      "path": "web/DescompteGrup.php",
+      "sha256": "f86350d53d7af8219f58d1c76bab512e68643863ee3d32114b11e134f70e68f2",
+      "git_blob": "781c2405368e7aac57dc54fa16c67371549d9f21"
+    },
+    {
+      "path": "web/tests/uc087_legacy_replay_no_db.php",
+      "sha256": "aa36dc2bc1f52e5dd9edf5a7d2de1f7c0c1ea9ed9499618bec6f9e883706d852",
+      "git_blob": "0372bf60ca01a203992c2f452e187d67508b9092"
+    },
+    {
+      "path": "web/tests/uc087_product_replay_completion_static.cjs",
+      "sha256": "466e4c2cc09e56ed39b118698b8be419dcc15cbae397e30a2af0ee84e1fb541c",
+      "git_blob": "f10aa49aadaa6ee60151ced241370b96c65d4661"
+    }
+  ],
+  "limits": [
+    "Python/text inspection only; no PHP parser/runtime, native Node, SQL, HTTP, SMTP or environment execution.",
+    "PACK preexisting malformed ordinal/hash409 early denials cannot authorize a claim; unchanged failure behavior.",
+    "No verdict on separate PACK product-price composition owned by other fronts."
+  ],
+  "final_code_head": "7a032a6c4a8cf56f367184a47d0ed5a39078af2d",
+  "owned_code_head": "7a032a6c4a8cf56f367184a47d0ed5a39078af2d",
+  "post_merge_code_head": "8dd7ed4869f67a6033b6308e3a613bad8a04dde6",
+  "upstream_main_at_completion": "33f16191f1d8006c94a742e011ddd04162a02a90"
+}

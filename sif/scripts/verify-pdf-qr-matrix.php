@@ -36,7 +36,7 @@ $store = new PrivateDocumentStore($root);
 $encoder = new PhpQrCodePngEncoder($sifRoot . '/vendor/phpqrcode/phpqrcode.php');
 $results = [];
 foreach (['tfpdf', 'dompdf'] as $mode) {
-    $documents = ['pdf_engine' => $mode, 'dompdf_autoload' => getenv('SIF_MATRIX_DOMPDF_AUTOLOAD') ?: dirname($sifRoot) . '/web/regal/dompdf/autoload.inc.php'];
+    $documents = ['pdf_engine' => $mode, 'dompdf_autoload' => getenv('SIF_MATRIX_DOMPDF_AUTOLOAD') ?: dirname($sifRoot) . '/web/vendor/dompdf/autoload.inc.php'];
     $engine = PdfEngineFactory::fromConfig($documents);
     $renderer = new VerifactuFiscalPdfRenderer($engine, $encoder, $urlBuilder, $issuerNif, $issuerName, 35);
     foreach (['F1', 'R1-I', 'R1-S', 'F1-MULTI'] as $variant) {

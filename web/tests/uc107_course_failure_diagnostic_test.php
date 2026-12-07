@@ -1,0 +1,61 @@
+<?php
+declare(strict_types=1);
+
+// This test is deliberately runnable without ext-mysqli. The test-only
+// exception double is used exclusively by this CLI test, never in the app.
+if (!class_exists('mysqli_sql_exception')) {
+    class mysqli_sql_exception extends RuntimeException {
+        public function getSqlState(): string { return '23000'; }
+    }
+}
+
+require_once __DIR__ . '/../app/inc/Uc107CourseFailureDiagnostic.php';
+
+$cases = [
+    [new RuntimeException('UC107_ATTEMPT_REVIEW_REQUIRED'), 'UC107_LOCK_AND_RECEIPT', true, false, 'CURS_PENDING_REVIEW', 409],
+    [new RuntimeException('UC107_EXISTING_ACTIVE_ENROLLMENT'), 'UC107_LOCK_AND_RECEIPT', true, false, 'CURS_ACADEMIC_CONFLICT', 409],
+    [new RuntimeException('UC106_SMTP_UNCONFIRMED'), 'PRECOMMIT_SMTP_COPY', true, false, 'CURS_SMTP_UNCONFIRMED', 409],
+    [new RuntimeException('UC107_LOCK_UNAVAILABLE'), 'UC107_LOCK_AND_RECEIPT', true, false, 'CURS_LOCK_UNCERTAIN', 409],
+    [new RuntimeException('UC107_JOURNAL_SCHEMA_REQUIRED'), 'UC107_LOCK_AND_RECEIPT', true, false, 'CURS_DATABASE_PREFLIGHT', 409],
+    [new mysqli_sql_exception('SQL contains a DNI=abc123, not safe', 1062), 'INSCRIPCIONS_INSERT_EXECUTE', true, false, 'CURS_SQL_INSERT', 409],
+    [new mysqli_sql_exception('my mail secret', 2014), 'SMTP_CREDENTIALS_PRIMARY', true, false, 'CURS_SQL_COMMANDS_OUT_OF_SYNC', 409],
+    [new mysqli_sql_exception('bad stmt', 1146), 'POST_INSERT_SNAPSHOTS', true, false, 'CURS_SQL_PRICE', 409],
+    [new mysqli_sql_exception('bad commit', 1205), 'BUSINESS_COMMIT', true, false, 'CURS_SQL_COMMIT', 409],
+    [new mysqli_sql_exception('other', 1213), 'COURSE_ALERT_SELECT', true, false, 'CURS_SQL_ALERT', 409],
+    [new RuntimeException('after commit'), 'POSTCOMMIT_SMTP', true, true, 'CURS_POSTCOMMIT_UNCERTAIN', 409],
+    [new RuntimeException('after commit'), 'UC106_POSTCOMMIT_ACK', true, false, 'CURS_POSTCOMMIT_UNCERTAIN', 409],
+    [new RuntimeException('unknown'), 'UNKNOWN_FROM_FORM_abc', true, false, 'CURS_INTERNAL_FAILURE', 409],
+    [new RuntimeException('auth', 403), 'BEFORE_UC107', false, false, 'CURS_PREPARATION_FAILURE', 403],
+    [new RuntimeException('server'), 'BEFORE_UC107', false, false, 'CURS_PREPARATION_FAILURE', 503],
+];
+
+$assertions = 0;
+foreach ($cases as [$error, $stage, $attempted, $committed, $expectedCode, $expectedStatus]) {
+    $d = Uc107CourseFailureDiagnostic::inspect($error, $stage, $attempted, $committed);
+    if ($d['code'] !== $expectedCode || $d['status'] !== $expectedStatus) {
+        throw new RuntimeException("Invalid mapping for {$expectedCode}");
+    }
+    if (preg_match('/^[a-f0-9]{16}$/D', $d['reference']) !== 1) throw new RuntimeException('Invalid reference');
+    if ($d['stage'] !== (str_starts_with($stage, 'UNKNOWN_') ? 'UNKNOWN' : $stage)) throw new RuntimeException('Unsafe stage');
+    $assertions += 4;
+}
+
+$d = Uc107CourseFailureDiagnostic::inspect(
+    new mysqli_sql_exception('PII: secret', 2014), 'INSCRIPCIONS_INSERT_EXECUTE', true, false
+);
+$expectedState = strtoupper((string) (new mysqli_sql_exception('test', 2014))->getSqlState());
+if ($d['errno'] !== 2014 || $d['sqlstate'] !== $expectedState) {
+    throw new RuntimeException('Missing SQL diagnostics');
+}
+$assertions += 2;
+
+ob_start();
+Uc107CourseFailureDiagnostic::respond($d);
+$body = ob_get_clean();
+if (str_contains($body, 'secret') || str_contains($body, 'PII')
+    || !str_contains($body, 'CURS_SQL_COMMANDS_OUT_OF_SYNC') || !str_contains($body, $d['reference'])) {
+    throw new RuntimeException('Unsafe public response');
+}
+$assertions += 3;
+
+echo "UC107 CURS typed failure diagnostics PASS ({$assertions} checks; no DB/HTTP)\n";

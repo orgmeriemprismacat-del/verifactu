@@ -1,0 +1,15 @@
+{
+	"@context": "https://schema.org",
+	"@type": "Course",
+	"url": "https://www.prisma.cat/regal/ja-som-mestres-ara-que",
+	"thumbnailUrl": "https://www.prisma.cat/img/cursos/ja-som-mestres-ara-que.jpg",
+	"name": "Ja som mestres... I ara què?",
+	"description": "Aquest curs posa a l'abast dels mestres i professors novells informació sobre els passos a seguir per buscar feina com a docent. Alhora, ofereix orientacions i recursos per iniciar i desenvolupar aquesta carrera professional amb confiança i sense pors.",
+	"courseCode": "JASOM",
+	"provider": {
+		"@type": "Organization",
+		"name": "PrisMa. Associació per al Desenvolupament Infantil i Familiar",
+		"sameAs": "https://www.prisma.cat/",
+		"logo": "https://www.prisma.cat/img/logo_prisma_light.png"
+	}
+}

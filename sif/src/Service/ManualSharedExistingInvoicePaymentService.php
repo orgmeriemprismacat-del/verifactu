@@ -286,6 +286,12 @@ final class ManualSharedExistingInvoicePaymentService
                 );
             }
 
+            // Original manual GRUP receipts cannot bypass an atomic school takeover.
+            if ($source === 'GRUP') {
+                (new GroupSchoolPayerTakeoverGuard())
+                    ->assertOriginalGroupCheckoutAllowed($db, $idpag);
+            }
+
             $paidBefore = [];
             $requests = [];
             $invoiceScope = $enforceGlobalOrder
@@ -626,11 +632,11 @@ final class ManualSharedExistingInvoicePaymentService
     {
         $env = strtolower(trim((string) (getenv('SIF_ENV') ?: '')));
         if (getenv('SIF_MANUAL_SHARED_RECEIPT_ENABLED') !== '1'
-            || !in_array($env, ['dev', 'development', 'test', 'testing'], true)) {
+            || !in_array($env, ['dev', 'development', 'test', 'testing', 'preproduction'], true)) {
             throw SifException::conflict('Manual shared settlement is not enabled outside DEV/TEST');
         }
         $database = (string) $db->query('SELECT DATABASE()')->fetchColumn();
-        if ($database !== 'sif_dev'
+        if ($database !== (getenv('SIF_ENV') === 'preproduction' ? 'sif_pre' : 'sif_dev')
             && preg_match('/^sif_test(?:_[a-z0-9_]+)?$/D', $database) !== 1) {
             throw SifException::conflict('Manual shared settlement refuses non-development SIF database');
         }

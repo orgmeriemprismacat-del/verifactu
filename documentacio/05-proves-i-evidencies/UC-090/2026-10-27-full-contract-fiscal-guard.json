@@ -1,0 +1,32 @@
+{
+  "date": "2026-10-27",
+  "base_commit": "0b724d5364b8bd16174640d99e1c59f8ab1503ed",
+  "code_tree": "84693387f44574b61f22317e358e446fb057e8ea",
+  "additional_scope": "Require canonical full-course contract price before the single-F1 fiscal path; reject partial receipt totals masquerading as full course price.",
+  "global_development_complete": false,
+  "assertions": 319,
+  "replaces_assertion_total": 306,
+  "runners": [
+    {"path":"sif/tests/Unit/LateDiscountFiscalDisabledHttpTest.php","assertions":30,"stdout":"30 PASS / 0 FAIL\n","stderr":"","exit_code":0},
+    {"path":"sif/tests/Unit/LateDiscountFiscalFingerprintPreservationPureTest.php","assertions":30,"stdout":"30 PASS / 0 FAIL\n","stderr":"","exit_code":0,"local_mbstring_shim":true},
+    {"path":"sif/tests/Unit/LateDiscountFiscalHttpPolicyPureTest.php","assertions":59,"stdout":"59 PASS / 0 FAIL\n","stderr":"","exit_code":0},
+    {"path":"sif/tests/Unit/LateDiscountFiscalRectificationHandoffPureTest.php","assertions":46,"stdout":"46 PASS / 0 FAIL\n","stderr":"","exit_code":0},
+    {"path":"sif/tests/Unit/LateDiscountFiscalWorkflowContractTest.php","assertions":108,"stdout":"108 PASS / 0 FAIL\n","stderr":"","exit_code":0},
+    {"path":"intranet/tests/Uc090InternalFiscalClientPureTest.php","assertions":29,"stdout":"29 PASS / 0 FAIL\n","stderr":"","exit_code":0},
+    {"path":"intranet/tests/Uc090SecretaryFiscalGatePureTest.php","assertions":17,"stdout":"17 PASS / 0 FAIL\n","stderr":"","exit_code":0}
+  ],
+  "changed_files": [
+    {"path":"sif/src/Service/LateDiscountRecordedFiscalSource.php","git_blob_sha1":"55efd0bfe6f56197248293902db66f6d73e88e58","bytes":14407,"php_lint_passed":true},
+    {"path":"sif/tests/Unit/LateDiscountFiscalWorkflowContractTest.php","git_blob_sha1":"c4e29cf5d975fb3b9add7c1cb1c75777c566380a","bytes":25277,"php_lint_passed":true},
+    {"path":"intranet/uc090-correccio-fiscal.php","git_blob_sha1":"cedc74c281788dc5e3419221262dcd08845eefb1","bytes":3308,"php_lint_passed":true}
+  ],
+  "unchanged_native_dependency": {"path":"sif/src/Service/CourseCommercialReceiptScope.php","git_blob_sha1":"a7d75f5001d0108b091014277f59bd4cb5cfb3d6","php_lint_passed":true},
+  "php_version": "8.4.24",
+  "limitations": [
+    "PDO and canonical services/readers are doubled except the real UC090 source/handoff/workflow and native CourseCommercialReceiptScope.",
+    "Loopback HTTP covers disabled routes and method guards, not authenticated live traffic with a database.",
+    "Fingerprint guard runner uses local-only iconv_strlen-backed mb_strlen shim on ASCII fixtures; native mbstring not tested and shim not committed.",
+    "No actual MySQL, SQL migration, hosting, fiscal issuance, SMTP, bank, AEAT request, global regression or main merge."
+  ],
+  "exact_blob_verification": "Rebuilding the three changed source/test paths from local tested Git blob hashes returned unchanged tree 84693387f44574b61f22317e358e446fb057e8ea."
+}

@@ -1,0 +1,63 @@
+{
+  "observed_at": "2026-10-28T01:11:10.345842+00:00",
+  "php": "8.3.6",
+  "pass": 35,
+  "fail": 0,
+  "scope": "Native PHP and real CLI subprocesses; ephemeral signing keys, synthetic private evidence, no DB/network",
+  "commands": [
+    {
+      "command": [
+        "/tmp/uc028-php-runtime/bin/php",
+        "-l",
+        "tools/uc028/attest-refund-evidence.php"
+      ],
+      "exit_code": 0,
+      "stdout": "No syntax errors detected in tools/uc028/attest-refund-evidence.php\n",
+      "stderr": ""
+    },
+    {
+      "command": [
+        "/tmp/uc028-php-runtime/bin/php",
+        "-l",
+        "tools/uc028/tests/test-independent-attestor.php"
+      ],
+      "exit_code": 0,
+      "stdout": "No syntax errors detected in tools/uc028/tests/test-independent-attestor.php\n",
+      "stderr": ""
+    },
+    {
+      "command": [
+        "/tmp/uc028-php-runtime/bin/php",
+        "tools/uc028/tests/test-independent-attestor.php"
+      ],
+      "exit_code": 0,
+      "stdout": "UC028 independent attestor: 35 PASS / 0 FAIL (native PHP/CLI, synthetic private evidence, no DB/network)\n",
+      "stderr": ""
+    }
+  ],
+  "files": {
+    "tools/uc028/attest-refund-evidence.php": {
+      "sha256": "ce95704ea3b714e43a55f8b189dda5527ab0881ed1161794cd51d6997aab2ebd",
+      "git_blob": "19ae9420f7053ae2bef082e54997450b19099825"
+    },
+    "tools/uc028/tests/test-independent-attestor.php": {
+      "sha256": "c2656d18acaf6448be2dabdbc37ab8c38b08b558708612fa74da0aa048277611",
+      "git_blob": "4d81b79a55043f8f7072196a17efc53bfe1499bb"
+    },
+    "tools/uc028/README.md": {
+      "sha256": "aeede5b8142087e4b0c5308b38a39421d043ddf160918f3f847b4ef641097cee",
+      "git_blob": "16123da8cf7dfbd60eae2642dc7d0d50232b88a6"
+    }
+  },
+  "independent_static_review": "uc028_legacy_trace: no material defect; actual signer authority and bank truth remain environment duties",
+  "not_executed": [
+    "independent operational signer authority provisioning",
+    "real bank/source evidence",
+    "PAY deployment or import",
+    "DB",
+    "network",
+    "SMTP"
+  ],
+  "readme_metadata_refreshed_at": "2026-10-28T01:18:17.996786+00:00",
+  "readme_metadata_note": "Added separately validated owner-dependency handoff; attestor source/test and original executed timestamp are unchanged."
+}

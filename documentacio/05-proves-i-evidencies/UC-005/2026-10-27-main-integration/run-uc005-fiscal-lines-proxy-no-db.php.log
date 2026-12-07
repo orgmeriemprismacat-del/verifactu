@@ -1,0 +1,45 @@
+[PASS] lines and decimal representations preserved
+[PASS] operation description preserved
+[PASS] reject null
+[PASS] reject empty
+[PASS] reject object
+[PASS] reject too many
+[PASS] reject scalar line
+[PASS] reject taxable_base:0
+[PASS] reject taxable_base:1
+[PASS] reject taxable_base:2
+[PASS] reject taxable_base:3
+[PASS] reject taxable_base:4
+[PASS] reject taxable_base:5
+[PASS] reject taxable_base:6
+[PASS] reject taxable_base:7
+[PASS] reject iva_import:0
+[PASS] reject iva_import:1
+[PASS] reject iva_import:2
+[PASS] reject iva_import:3
+[PASS] reject iva_import:4
+[PASS] reject iva_import:5
+[PASS] reject iva_import:6
+[PASS] reject iva_import:7
+[PASS] reject total:0
+[PASS] reject total:1
+[PASS] reject total:2
+[PASS] reject total:3
+[PASS] reject total:4
+[PASS] reject total:5
+[PASS] reject total:6
+[PASS] reject total:7
+[PASS] reject iva_pct:0
+[PASS] reject iva_pct:1
+[PASS] reject iva_pct:2
+[PASS] reject iva_pct:3
+[PASS] reject iva_pct:4
+[PASS] reject iva_pct:5
+[PASS] reject iva_pct:6
+[PASS] reject iva_pct:7
+[PASS] reject aeat_fields
+[PASS] reject quantity
+[PASS] reject source_id
+[PASS] reject unknown
+[PASS] 100 line boundary
+UC005 proxy fiscal lines: 44 passed, 0 failed (helpers only; no DB/HTTP)

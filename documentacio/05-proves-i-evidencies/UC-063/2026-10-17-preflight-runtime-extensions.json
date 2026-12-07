@@ -1,0 +1,26 @@
+{
+  "uc": "UC-063",
+  "date": "2026-10-17",
+  "scope": "Read-only readiness for UC-063 signed HTTP and Redsys callback",
+  "base_main": "c0f89f37e07c8784fd18b080a992276b56eab98a",
+  "preflight_blob": "5ead4d80eef86203d4a34e58591d70a5310a3d3a",
+  "test_blob": "4c62467bfd45d6907f29c85d1c1e0d29ff1bf04e",
+  "consumer_blobs": {
+    "authenticator": "332dc71b65aef6d21ea359c9ba1324c1819fbb5b",
+    "signed_redsys_validator": "sif/src/Service/RedsysSignatureValidator.php@9bdcb779cfc40b205ee7330674596a3560605bb8",
+    "status": "9382c59182d32a516ba325e37f96e893ac961d36"
+  },
+  "change": [
+    "mbstring readiness is checked with function_exists('mb_strlen') as required by canonical InternalApiAuthenticator before signed PAY requests",
+    "OpenSSL readiness is checked with function_exists('openssl_encrypt') as required by canonical RedsysSignatureValidator for bank signature",
+    "existing exact table gates for redsys_signed_callback_evidence and redsys_verified_intent_retirement retained"
+  ],
+  "verification": {
+    "static_source_check": "13 PASS / 0 FAIL",
+    "method": "read actual GitHub candidate preflight and canonical consumer blobs; JavaScript equivalent of the versioned Node runner checks; no native Node invocation here",
+    "native_php": "New extension gates not run on a hosted SIF",
+    "real_host_extensions": "NOT VERIFIED"
+  },
+  "result": "STATIC_PASS_ONLY",
+  "limits": "The table/extension readiness checks can cause a NO-GO when runtime prerequisites are absent; they do not install extensions, migrate schemas, or authorize deployment."
+}

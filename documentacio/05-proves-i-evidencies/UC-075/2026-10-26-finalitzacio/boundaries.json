@@ -1,0 +1,47 @@
+{
+  "main": "46da43261aa29de0360ac4d99bf7830c6a7c5e6a",
+  "protected": [
+    {
+      "path": "original",
+      "exact_main": true
+    },
+    {
+      "path": "codi-drive",
+      "exact_main": true
+    },
+    {
+      "path": "sif/config/sif.php",
+      "exact_main": true
+    },
+    {
+      "path": "sif/database",
+      "exact_main": true
+    },
+    {
+      "path": "sif/scripts/run-aeat-worker.php",
+      "exact_main": true
+    },
+    {
+      "path": "sif/src/Service/SerialAeatWorker.php",
+      "exact_main": true
+    },
+    {
+      "path": "sif/src/Repository/FiscalQueueRepository.php",
+      "exact_main": true
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-009/2026-10-18-manifest-integracio-selectiva.json",
+      "exact_main": true
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-009/check-integrated-manifest.php",
+      "exact_main": true
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-077/load-candidate-provenance.php",
+      "exact_main": true
+    }
+  ],
+  "migration_applied": false,
+  "deployed": false
+}

@@ -1,0 +1,95 @@
+name: UC-077 fiscal queue regressions
+on:
+  pull_request:
+    paths:
+      - 'sif/src/Aeat/**'
+      - 'sif/src/Contract/AeatTransport.php'
+      - 'sif/src/Exception/Aeat*'
+      - 'sif/src/Repository/FiscalQueue*'
+      - 'sif/src/Repository/Incident*'
+      - 'sif/src/Repository/OperationalEventRepository.php'
+      - 'sif/src/Repository/AeatSubmissionAttemptRepository.php'
+      - 'sif/src/Repository/AeatOperationsReadRepository.php'
+      - 'sif/src/Service/FiscalQueueProcessor.php'
+      - 'sif/src/Service/AeatOperationalAlertPublisher.php'
+      - 'sif/src/Service/AeatQueueOperationalAlerts.php'
+      - 'sif/src/Service/AeatReviewReconciliationService.php'
+      - 'sif/src/Service/AeatEvidenceReconciliationService.php'
+      - 'sif/src/Service/DashboardNotificationService.php'
+      - 'sif/scripts/publish-aeat-alerts.php'
+      - 'sif/scripts/preflight-aeat-worker.php'
+      - 'sif/public/api/aeat/operations.php'
+      - 'sif/config/sif.php'
+      - 'sif/config/pay-domain-deployment.json'
+      - 'sif/database/migrations/**'
+      - 'sif/tests/run-uc077-cli-boundaries-no-db.php'
+      - 'sif/tests/run-uc077-provenance-no-db.php'
+      - 'sif/tests/run-uc077-queue-sqlite.php'
+      - 'sif/tests/run-uc077-mysql.php'
+      - 'sif/tests/run-uc054-queue-*.php'
+      - 'sif/tests/Integration/AeatOperationalAlertPublisherTest.php'
+      - 'sif/tests/Integration/AeatReviewReconciliationServiceTest.php'
+      - 'sif/tests/Integration/AeatEvidenceReconciliationServiceTest.php'
+      - 'sif/tests/Integration/FiscalQueue*'
+      - 'sif/tests/Integration/AeatWorkflowTest.php'
+      - 'sif/tests/Integration/AeatOperationsReadRepositoryTest.php'
+      - 'sif/tests/Integration/Uc077WorkerConcurrencyTest.php'
+      - 'sif/tests/Integration/Uc077QueuePreflightTest.php'
+      - 'sif/tests/Support/Uc077ConcurrentAeatWorker.php'
+      - '.github/workflows/uc077-queue-offline.yml'
+      - 'documentacio/04-casos-us/UC-077/2026-10-26-candidate-provenance.json'
+      - 'documentacio/05-proves-i-evidencies/UC-077/load-candidate-provenance.php'
+      - 'documentacio/05-proves-i-evidencies/UC-009/check-integrated-manifest.php'
+      - 'sif/scripts/run-uc009-offline.php'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  offline:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: pdo_sqlite, mbstring, dom, tokenizer
+          coverage: none
+      - run: php sif/tests/run-uc077-cli-boundaries-no-db.php
+      - run: php sif/tests/run-uc077-provenance-no-db.php
+      - run: php sif/scripts/run-uc009-offline.php --uc077-candidate
+      - run: php sif/tests/run-uc077-queue-sqlite.php
+      - run: php sif/tests/run-uc008-aeat-worker-journal-contract.php
+      - run: php sif/tests/run-uc054-queue-alerts-pure.php
+      - run: php sif/tests/run-uc054-queue-head-no-db.php
+      - run: node sif/scripts/build-pay-dev-overlay.cjs "${{ runner.temp }}/uc077-release" --require-complete
+  mysql:
+    runs-on: ubuntu-latest
+    services:
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_ALLOW_EMPTY_PASSWORD: 'yes'
+          MYSQL_ROOT_HOST: '%'
+          MYSQL_DATABASE: sif_test_uc077
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping --silent"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=20
+    env:
+      SIF_ENV: test
+      SIF_DB_DSN: 'mysql:host=127.0.0.1;port=3306;dbname=sif_test_uc077;charset=utf8mb4'
+      SIF_DB_USER: root
+      SIF_DB_PASSWORD: ''
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: pdo_mysql, mbstring, ctype, dom
+          coverage: none
+      - run: php sif/tests/run-uc077-mysql.php
+        env:
+          SIF_TEST_WORK_ROOT: '${{ runner.temp }}'

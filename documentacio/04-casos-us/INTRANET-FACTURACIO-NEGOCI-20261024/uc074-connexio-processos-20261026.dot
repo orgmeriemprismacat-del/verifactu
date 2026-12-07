@@ -1,0 +1,69 @@
+digraph UC074 {
+  graph [
+    rankdir=TB, bgcolor="#FFFFFF", pad="0.30", nodesep="0.24", ranksep="0.42",
+    splines=polyline, outputorder=edgesfirst,
+    fontname="DejaVu Sans", fontsize=20, fontcolor="#15314B",
+    labelloc=t,
+    label=<
+      <B>UC-074 · Circuit comú de tractament fiscal</B><BR/>
+      <FONT POINT-SIZE="11">Disseny funcional aprovat · Connexions a completar · No declara implementació ni desplegament</FONT><BR/>
+      <FONT POINT-SIZE="10">PrisMa · 26/10/2026 · Europe/Madrid</FONT>
+    >
+  ];
+  node [
+    shape=box, style="rounded,filled", color="#B8C9D7", fillcolor="#F3F7FA",
+    penwidth=1.2, fontname="DejaVu Sans", fontsize=11, fontcolor="#18344D",
+    margin="0.18,0.12"
+  ];
+  edge [color="#69849A", penwidth=1.25, arrowsize=0.7,
+    fontname="DejaVu Sans", fontsize=9, fontcolor="#425D72"];
+
+  review [label="Intranet\nRevisar tractament\nde la factura", width=2.6];
+  cancellation [label="Baixa\nUC-027 / UC-072", width=2.6];
+  course [label="Canvi de curs\nUC-026 / UC-071", width=2.6];
+  { rank=same; review; cancellation; course; }
+  review -> cancellation -> course [style=invis, weight=5];
+
+  source [label="CAS AUTORITATIU\nOperació i factura · causa i evidència\nImports validats al servidor", fillcolor="#EAF2F8", color="#789AB5", width=4.2];
+  review -> source;
+  cancellation -> source;
+  course -> source;
+
+  proposal [label="UC-074 · CLASSIFICACIÓ I PROPOSTA\nTractament, justificació i imports\nFont i versió de política", fillcolor="#E2EEF8", color="#2E628A", penwidth=1.7, width=4.4];
+  source -> proposal;
+
+  confirm [label="CONFIRMACIÓ AUTORITZADA\nPermís backend i revalidació\nSi hi ha canvis, cal una proposta nova", fillcolor="#EAF4ED", color="#639471", width=4.4];
+  incident [label="REVISIÓ REQUERIDA / BLOQUEIG\nUC-008 / UC-081, si correspon\nSense emissió fiscal", fillcolor="#FFF3DC", color="#C39B50", width=3.6];
+  { rank=same; confirm; incident; }
+  proposal -> confirm [label="proposta suportada i vigent"];
+  proposal -> incident [label="dades insuficients, conflicte\no via no disponible", color="#B18B42"];
+
+  rectification [label="UC-005 · RECTIFICATIVA\nSubstitució o diferències\nImport positiu o negatiu", fillcolor="#E8F3ED", color="#6E9B80", width=2.65];
+  annulment [label="UC-075 · ANUL·LACIÓ\nRegistre fiscal\nConserva la traça original", fillcolor="#E8F3ED", color="#6E9B80", width=2.65];
+  subsanation [label="UC-076 · SUBSANACIÓ\nRegistre fiscal\nConserva la factura original", fillcolor="#E8F3ED", color="#6E9B80", width=2.65];
+  ordinary [label="UC-001 · FACTURA ORDINÀRIA\nEmetre o reutilitzar\nUC-004: variant abans de cobrar", fillcolor="#E8F3ED", color="#6E9B80", width=2.85];
+  no_effect [label="UC-074 · CAP EFECTE FISCAL\nNO_FISCAL_EFFECT\nEvidència autoritativa obligatòria", fillcolor="#F0F4F7", color="#91A6B7", width=2.85];
+  { rank=same; rectification; annulment; subsanation; ordinary; no_effect; }
+  rectification -> annulment -> subsanation -> ordinary -> no_effect [style=invis, weight=7];
+  confirm -> rectification;
+  confirm -> annulment;
+  confirm -> subsanation;
+  confirm -> ordinary;
+  confirm -> no_effect;
+
+  result [label="RESULTAT TRAÇABLE AL PROCÉS D’ORIGEN\nEstat, identificadors, evidència i correlació\nReintent equivalent: reutilitzar, sense duplicar efectes", fillcolor="#E2EEF8", color="#2E628A", penwidth=1.5, width=5.7];
+  rectification -> result;
+  annulment -> result;
+  subsanation -> result;
+  ordinary -> result;
+  no_effect -> result;
+  incident -> result [color="#B18B42"];
+
+  continuation [label="CONTINUACIÓ DEL CAS D’ORIGEN\nFiscal resolt: continuar només les fases autoritzades\nPendent o bloquejat: esperar / revisar\nEconomia, matrícula, Moodle i comunicacions tenen el seu circuit", fillcolor="#F3F7FA", width=6.7];
+  result -> continuation;
+
+  support [shape=note, style=filled, fillcolor="#FAFBFC", color="#D3DDE5", fontsize=10,
+    label="SERVEIS DE SUPORT, QUAN CORRESPONGUI\nUC-009 / UC-077: enviament AEAT, cua i recuperació\nUC-078: PDF amb QR integrat per a UC-005 / UC-001\nUC-007: consulta · UC-080: accés documental autoritzat · UC-079: comunicació fiscal\n\nECONOMIA SEPARADA\nUC-006: devolució, saldo o compensació · UC-028: devolució · UC-029: saldo\nUna rectificativa no executa automàticament cap cobrament o retorn bancari",
+    width=8.7];
+  continuation -> support [style=dashed, arrowhead=none, color="#A6B8C6"];
+}

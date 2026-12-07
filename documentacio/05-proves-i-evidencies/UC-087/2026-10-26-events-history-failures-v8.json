@@ -1,0 +1,347 @@
+{
+  "date": "2026-10-26",
+  "baseline": [
+    {
+      "file": "web/js1619773569/mostrarInscripcions.min.js",
+      "finalChange": {
+        "type": "doc-nie",
+        "event": "change",
+        "nif": 8,
+        "pass": 0,
+        "errors": 0,
+        "prices": 8,
+        "unrelated": 1,
+        "document": "raw.pass/12"
+      },
+      "failures": [
+        {
+          "status": 422,
+          "messages": [],
+          "fallback": 1,
+          "cleared": 0
+        },
+        {
+          "status": 503,
+          "messages": [],
+          "fallback": 1,
+          "cleared": 0
+        },
+        {
+          "status": 409,
+          "messages": [
+            "No s'ha pogut confirmar la inscripció. Conserva aquesta pestanya i consulta secretaria abans de tornar a provar-ho."
+          ],
+          "fallback": 0,
+          "cleared": 0
+        }
+      ]
+    },
+    {
+      "file": "web/js1619773569/mostrarInscripcionsAfiliats.min.js",
+      "finalChange": {
+        "type": "doc-nie",
+        "event": "change",
+        "nif": 8,
+        "pass": 0,
+        "errors": 0,
+        "prices": 0,
+        "unrelated": 1,
+        "document": "raw.pass/12"
+      },
+      "failures": [
+        {
+          "status": 422,
+          "messages": [],
+          "fallback": 1,
+          "cleared": 0
+        },
+        {
+          "status": 503,
+          "messages": [],
+          "fallback": 1,
+          "cleared": 0
+        },
+        {
+          "status": 409,
+          "messages": [
+            "No s'ha pogut confirmar la inscripció. Conserva aquesta pestanya i consulta secretaria abans de tornar a provar-ho."
+          ],
+          "fallback": 0,
+          "cleared": 0
+        }
+      ]
+    },
+    {
+      "file": "web/js1619773569/mostrarInscripcioPack.min.js",
+      "finalChange": {
+        "type": "doc-nie",
+        "event": "change",
+        "nif": 8,
+        "pass": 0,
+        "errors": 0,
+        "prices": 0,
+        "unrelated": 1,
+        "document": "raw.pass/12"
+      },
+      "failures": [
+        {
+          "status": 422,
+          "messages": [
+            "<img src=x onerror=malicious()>PRIVATE_DOCUMENT"
+          ],
+          "fallback": 0,
+          "cleared": 1
+        },
+        {
+          "status": 503,
+          "messages": [],
+          "fallback": 1,
+          "cleared": 0
+        },
+        {
+          "status": 409,
+          "messages": [
+            "<img src=x onerror=malicious()>PRIVATE_DOCUMENT"
+          ],
+          "fallback": 0,
+          "cleared": 0
+        }
+      ]
+    },
+    {
+      "file": "web/js1619773569/mostrarInscripcioTaller.min.js",
+      "finalChange": {
+        "type": "doc-nie",
+        "event": "change",
+        "nif": 8,
+        "pass": 0,
+        "errors": 0,
+        "prices": 0,
+        "unrelated": 1,
+        "document": "raw.pass/12"
+      },
+      "failures": [
+        {
+          "status": 422,
+          "messages": [],
+          "fallback": 1,
+          "cleared": 0
+        },
+        {
+          "status": 503,
+          "messages": [],
+          "fallback": 1,
+          "cleared": 0
+        },
+        {
+          "status": 409,
+          "messages": [
+            "No s'ha pogut confirmar la inscripció. Conserva aquesta pestanya i consulta secretaria abans de tornar a provar-ho."
+          ],
+          "fallback": 0,
+          "cleared": 0
+        }
+      ]
+    }
+  ],
+  "main": "c9cea28632b15d041b5e1bd3fd20cf9daa1f6a45",
+  "result": {
+    "checks": 716,
+    "passed": true,
+    "execution": "actual JS function with in-memory delegated events; PHP source-only"
+  },
+  "provenance": {
+    "working_head": "0535247e631076138a50cf99b12d5fb47bb18ccc",
+    "files": [
+      {
+        "path": "web/js1619773569/mostrarInscripcions.min.js",
+        "sha256": "f215d69fbf7267436ee687c297f71e6ed486e6edfde56bcfdf3488df6acd04bf",
+        "counterparts": [
+          {
+            "reference": "575f20227d06c35308c08a8db44a8fa2ef32020f:web/js1619773569/mostrarInscripcions.min.js",
+            "exists": true,
+            "sha256": "46ac68f9135735e2f80c5469badf0a88b93d9e7ee6c1e79a403dc5c4f851f191"
+          },
+          {
+            "reference": "origin/main:web/js1619773569/mostrarInscripcions.min.js",
+            "exists": true,
+            "sha256": "badb87ed209954f5bb5871ab15f262f208842227c7a62139c4eee5a451ec4d3c"
+          },
+          {
+            "reference": "HEAD:original/web/js1619773569/mostrarInscripcions.min.js",
+            "exists": true,
+            "sha256": "806fffc691609ac379f0aa22197e8c65476ee3ddb410881e705e3303268216bd"
+          },
+          {
+            "reference": "HEAD:codi-drive/web-actual/js1619773569/mostrarInscripcions.min.js",
+            "exists": true,
+            "sha256": "f6f1ea9ec82784cdaf67b5c27eb873a073b7bfdb81487b1ca6ebd4826beb2315"
+          }
+        ]
+      },
+      {
+        "path": "web/js1619773569/mostrarInscripcionsAfiliats.min.js",
+        "sha256": "8181eeeb8a857b842def141fc4053dfdc380cafe5fba6fa6d55192eeb386d6d1",
+        "counterparts": [
+          {
+            "reference": "575f20227d06c35308c08a8db44a8fa2ef32020f:web/js1619773569/mostrarInscripcionsAfiliats.min.js",
+            "exists": true,
+            "sha256": "1f53400d83a181cd29ef678c45b842d3c1b7362246b95461dd768224348b9697"
+          },
+          {
+            "reference": "origin/main:web/js1619773569/mostrarInscripcionsAfiliats.min.js",
+            "exists": true,
+            "sha256": "9db6f9b9e4076995dd0b6527d76e34d170ecb1d53ceb6f23f407a60deecc2be4"
+          },
+          {
+            "reference": "HEAD:original/web/js1619773569/mostrarInscripcionsAfiliats.min.js",
+            "exists": true,
+            "sha256": "9e31c04d12294254931cae9b9855158d0cb68038bb22e89c6abc0fb8c9304042"
+          },
+          {
+            "reference": "HEAD:codi-drive/web-actual/js1619773569/mostrarInscripcionsAfiliats.min.js",
+            "exists": true,
+            "sha256": "9e31c04d12294254931cae9b9855158d0cb68038bb22e89c6abc0fb8c9304042"
+          }
+        ]
+      },
+      {
+        "path": "web/js1619773569/mostrarInscripcioPack.min.js",
+        "sha256": "6af055033c65d6d525d20cb24b3463e850c92a27bed8598a30b820b8fff2836b",
+        "counterparts": [
+          {
+            "reference": "575f20227d06c35308c08a8db44a8fa2ef32020f:web/js1619773569/mostrarInscripcioPack.min.js",
+            "exists": true,
+            "sha256": "1651a6fbc0f979cc2350c3437fb455475e37f1f52179e371033fc4db6e080650"
+          },
+          {
+            "reference": "origin/main:web/js1619773569/mostrarInscripcioPack.min.js",
+            "exists": true,
+            "sha256": "0cbe90f4dd1c1faa22cb28303a06c5c1a1fd62f139af670e0bcb0df26cbdedb8"
+          },
+          {
+            "reference": "HEAD:original/web/js1619773569/mostrarInscripcioPack.min.js",
+            "exists": true,
+            "sha256": "919058b46d8d2ee5a9639bab63337e66aa1d8a495c42cb730c1fd07aa1c12314"
+          },
+          {
+            "reference": "HEAD:codi-drive/web-actual/js1619773569/mostrarInscripcioPack.min.js",
+            "exists": true,
+            "sha256": "6195fddb9149bbdcf2704a83fa5d412ebe3dc5eae8e580c89fc9a8033b035234"
+          }
+        ]
+      },
+      {
+        "path": "web/js1619773569/mostrarInscripcioTaller.min.js",
+        "sha256": "b123570e93f9ed841a3570e95be1385616990379c77c69290caad6666e562586",
+        "counterparts": [
+          {
+            "reference": "575f20227d06c35308c08a8db44a8fa2ef32020f:web/js1619773569/mostrarInscripcioTaller.min.js",
+            "exists": true,
+            "sha256": "efa751a2479da25d27e5dbadbff33f9255888478293b562cfb6d438fecdfe71a"
+          },
+          {
+            "reference": "origin/main:web/js1619773569/mostrarInscripcioTaller.min.js",
+            "exists": true,
+            "sha256": "411aec18375aaa044905aa20adbe400dbd7592d837213e4a8a0cb943e6da5580"
+          },
+          {
+            "reference": "HEAD:original/web/js1619773569/mostrarInscripcioTaller.min.js",
+            "exists": true,
+            "sha256": "c8c9bca075baee6f6043d05f81c02c7a3e94878e49c3147dac10300ae015d2d8"
+          },
+          {
+            "reference": "HEAD:codi-drive/web-actual/js1619773569/mostrarInscripcioTaller.min.js",
+            "exists": true,
+            "sha256": "c8c9bca075baee6f6043d05f81c02c7a3e94878e49c3147dac10300ae015d2d8"
+          }
+        ]
+      },
+      {
+        "path": "web/ajax/buscarSiHaRealitzatElCurs.php",
+        "sha256": "6a661b39aabae4e221d70301758e68e1e57221ba446c25c5c587ca853e0c15e3",
+        "counterparts": [
+          {
+            "reference": "575f20227d06c35308c08a8db44a8fa2ef32020f:web/ajax/buscarSiHaRealitzatElCurs.php",
+            "exists": true,
+            "sha256": "f018d2599cafe2d6190cfec9c9dbb7dbd413f62a557f0b6d55b61812aa82190f"
+          },
+          {
+            "reference": "origin/main:web/ajax/buscarSiHaRealitzatElCurs.php",
+            "exists": true,
+            "sha256": "f018d2599cafe2d6190cfec9c9dbb7dbd413f62a557f0b6d55b61812aa82190f"
+          },
+          {
+            "reference": "HEAD:original/web/ajax/buscarSiHaRealitzatElCurs.php",
+            "exists": true,
+            "sha256": "4ea52730d5b4ad7aeb8de63183775aa83423b0cd466913bd1abd158d8f478094"
+          },
+          {
+            "reference": "HEAD:codi-drive/web-actual/ajax/buscarSiHaRealitzatElCurs.php",
+            "exists": true,
+            "sha256": "f018d2599cafe2d6190cfec9c9dbb7dbd413f62a557f0b6d55b61812aa82190f"
+          }
+        ]
+      },
+      {
+        "path": "web/tests/uc087_document_event_lifecycle.cjs",
+        "sha256": "6adf3dca7e11f8030fc1a9d946b9270c341ff207c3a09413bbdb571006c988f3",
+        "counterparts": [
+          {
+            "reference": "575f20227d06c35308c08a8db44a8fa2ef32020f:web/tests/uc087_document_event_lifecycle.cjs",
+            "exists": false,
+            "sha256": null
+          },
+          {
+            "reference": "origin/main:web/tests/uc087_document_event_lifecycle.cjs",
+            "exists": false,
+            "sha256": null
+          },
+          {
+            "reference": "HEAD:original/web/tests/uc087_document_event_lifecycle.cjs",
+            "exists": false,
+            "sha256": null
+          },
+          {
+            "reference": "HEAD:codi-drive/web-actual/tests/uc087_document_event_lifecycle.cjs",
+            "exists": false,
+            "sha256": null
+          }
+        ]
+      },
+      {
+        "path": "web/ConnexioBBDD_PreparedStatment.php",
+        "sha256": "a9506d973068a3540be69b5cdc65cbedbe6268ab12028eb8e275bf5040bdf2e0",
+        "counterparts": [
+          {
+            "reference": "575f20227d06c35308c08a8db44a8fa2ef32020f:web/ConnexioBBDD_PreparedStatment.php",
+            "exists": true,
+            "sha256": "a9506d973068a3540be69b5cdc65cbedbe6268ab12028eb8e275bf5040bdf2e0"
+          },
+          {
+            "reference": "origin/main:web/ConnexioBBDD_PreparedStatment.php",
+            "exists": true,
+            "sha256": "a9506d973068a3540be69b5cdc65cbedbe6268ab12028eb8e275bf5040bdf2e0"
+          },
+          {
+            "reference": "HEAD:original/web/ConnexioBBDD_PreparedStatment.php",
+            "exists": true,
+            "sha256": "522bc4ad2a355d8e128314c910866daf83b769ecc0c5b3ee963fac1258058fb5"
+          },
+          {
+            "reference": "HEAD:codi-drive/web-actual/ConnexioBBDD_PreparedStatment.php",
+            "exists": true,
+            "sha256": "e7803b3fc2e5a256ab117f511f952bdfe3c9d1d16c629897b9796fa9b594f981"
+          }
+        ]
+      }
+    ]
+  },
+  "limitations": [
+    "Actual extracted JavaScript functions/callbacks in isolated V8 with in-memory event registry and AJAX failure doubles; no real DOM/browser.",
+    "History endpoint and native mysqli_stmt wrapper inspected as sources only; no PHP execution.",
+    "Native Node/PHP/lints, DB/SQL/DDL, HTTP, environment, SMTP and deployment not executed."
+  ],
+  "source_snapshot_refreshed_at_code_head": "b4d94aeed07d63003df6f1106b9bb6a9a27aa933",
+  "final_code_head": "b4d94aeed07d63003df6f1106b9bb6a9a27aa933"
+}

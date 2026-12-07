@@ -1,0 +1,93 @@
+{
+  "uc": "UC-015",
+  "date": "2026-10-20",
+  "topic": "UC-087 fiscal recipient 120 Unicode; UC-088 F-01 map preservation; source-main reconciliation",
+  "main_baseline": "d195e5a2b8d5057ab6bccd0eb3c6e5841db9341a",
+  "prior_main_baseline": "2e896a69ed75921cf65d157b1264f8590341eec5",
+  "integrator_pr": 1099,
+  "owner_pr": 1006,
+  "owner_head_at_review": "d83042e76599bb165c95b4953571e2ffd2fd6756",
+  "owner_merged": false,
+  "changes": {
+    "candidate_sif_policy": "sif/src/Service/PackBillingConfirmationPolicy.php@19e896b84898a1e8ea00f2238f0cddbbba7f7b99",
+    "candidate_web_confirmation": "web/inc/PackBillingConfirmation.php@8537bc974bd6bc15c2ace772d24bd4c2c5030a65",
+    "candidate_screen": "web/pagina_confirmar_facturacio_pack.php@7509c012d0391acb295c96a947b8bbd811f8158d",
+    "owner_original_exact_screen_blob": "7509c012d0391acb295c96a947b8bbd811f8158d",
+    "candidate_versioned_sif_regression": "sif/tests/run-uc087-pack-signed-boundary-no-db.php@0747f77302790ec5494b6aaf8dfec00ec760b7ab",
+    "owner_versioned_web_regression": "web/tests/uc015_pack_billing_confirmation_test.php@905c4954eccba45fcc733ea8a0901c0535639b7e",
+    "owner_website_wiring": "web/tests/uc087_pack_fiscal_screen_wiring_no_db.cjs@9b5a63267b2cb0aa29a39f64c1bae58b0ba36451",
+    "owner_main_manifest_gate": "sif/tests/run-uc015-pack-manifest-parity-main-no-db.cjs@2af8cf3f1d4a73cb41165fc2fe478899bf40f18b"
+  },
+  "main_reconciliation": {
+    "result": "SUCCESS_NO_OVERLAP",
+    "old_pr_head": "57314cb0966b5264ba5bc0857c036a01a85f2d96",
+    "new_pr_head_at_rebuild": "eef56335c8b7972984be52bee5444fc7a23bb5e6",
+    "backup_branch": "backup/uc015-pr1099-pre-main-sync-20261020-57314cb0",
+    "new_main_changes": 5,
+    "new_main_commits": 6,
+    "overlap_with_pr_paths": 0,
+    "candidate_paths_preserved": 256,
+    "no_merge_to_main": true
+  },
+  "executed": [
+    {
+      "mode": "SOURCE_STATIC_VIA_GITHUB",
+      "result": "PASS",
+      "checks": 16,
+      "passed": 16,
+      "failed": 0,
+      "scope": "same-source AEAT 120 WEB/SIF checks, nonce revocation order, hidden F-01 maps, canonical IDPAG/PACK checks, owner source contract"
+    },
+    {
+      "mode": "ISOLATED_PHP_ALGORITHM",
+      "result": "PASS",
+      "php_version": "8.4.24",
+      "checks": 7,
+      "passed": 7,
+      "failed": 0,
+      "command": "php /tmp/uc015_name_limit_check.php",
+      "scope": "preg_match_all('/./us') for 120/121 ASCII, accented, emoji and malformed UTF8. Not original class or end-to-end"
+    },
+    {
+      "mode": "GIT_RECONCILIATION",
+      "result": "PASS",
+      "checks": 1,
+      "scope": "256 candidate changed-file blobs promoted onto latest main, zero touched main paths, previous head backup"
+    },
+    {
+      "mode": "NATIVE_ORIGINAL_SIF_POLICY_WITH_FAKE_DEPENDENCY",
+      "result": "PASS",
+      "php_version": "8.4.24",
+      "tests": 34,
+      "passed": 34,
+      "failed": 0,
+      "git_blob_sha": "19e896b84898a1e8ea00f2238f0cddbbba7f7b99",
+      "git_hash_object_local": "19e896b84898a1e8ea00f2238f0cddbbba7f7b99",
+      "php_lint": "PASS",
+      "command": "php /mnt/data/uc015-native-f01/sif/tests/pack_original_policy_smoke.php",
+      "source": "Actual unchanged GitHub SIF PackBillingConfirmationPolicy.php under test, with isolated fake CourseBillingConfirmationPolicy and SifException-compatible class; no MySQL, bank, mail or network",
+      "checks": "120/121 ASCII, accented, emoji; malformed UTF-8; top/billing/payer fiscal map denial; strictly typed PACK_ID/IDPAG scope; canonical text ids",
+      "limits": "Does NOT exercise real CourseBillingConfirmationPolicy, PDF/QR, AEAT, PAY browser session or the complete versioned SIF runner."
+    }
+  ],
+  "not_executed": [
+    "php web/tests/uc015_pack_billing_confirmation_test.php",
+    "php sif/tests/run-uc087-pack-signed-boundary-no-db.php",
+    "node web/tests/uc087_pack_fiscal_screen_wiring_no_db.cjs",
+    "node sif/tests/run-uc015-pack-manifest-parity-main-no-db.cjs",
+    "Full SIF/WEB no-DB suite, MySQL8, Redsys callbacks, worker and transactional settlement",
+    "PDF/QR, AEAT, SMTP, DEV/PRE/PROD E2E"
+  ],
+  "github_actions_warning": "When runner_id=0 and steps=[], workflow conclusion=failure is an infrastructure non-execution, not proof of PHP failure.",
+  "runtime_multi_recipient": "NO_GO: SharedSingleRecipientWorkerBoundary blocks multi-recipient; N F1/one CHARGE executor still absent.",
+  "no_actions": [
+    "merge main",
+    "deploy",
+    "FTP",
+    "DDL",
+    "flag activation",
+    "real Redsys charge",
+    "real SMTP",
+    "AEAT filing"
+  ]
+}

@@ -1,0 +1,8 @@
+PASS single success reported
+PASS huge stderr and stdout fail without deadlock or fatal
+PASS child diagnostics are capped and do not flood logs
+PASS missing runner fails closed
+PASS cannot execute caller-supplied file path
+PASS conflicting arguments are rejected
+PASS fixed offline suite inventory retained
+UC-020b offline runner selftest: 7 PASS / 0 FAIL

@@ -25,7 +25,9 @@ final class RedsysCourseSifBalanceGuard
         int $idInsc,
         int $idpag,
         int $legacyPaidCents,
-        int $totalCents
+        int $totalCents,
+        ?array $uc130Context = null,
+        bool $initializeLock = true
     ): array {
         if (!$db->inTransaction()) {
             throw new \LogicException('Course balance reconciliation requires a SIF transaction.');
@@ -38,44 +40,60 @@ final class RedsysCourseSifBalanceGuard
 
         // An actual row lock is required: locking an empty intent result set
         // does not serialize two first checkouts for the same enrollment.
-        $db->prepare(
-            'INSERT IGNORE INTO redsys_course_balance_lock (ID_INSC, IDPAG, CONTRACT_TOTAL) VALUES (?, ?, ?)'
-        )->execute([$idInsc, $idpag, $this->money($totalCents)]);
-        $lock = $db->prepare(
-            'SELECT IDPAG, CONTRACT_TOTAL FROM redsys_course_balance_lock WHERE ID_INSC = ? FOR UPDATE'
+        if ($initializeLock) {
+            $this->executeRequired(
+                $db,
+                'INSERT IGNORE INTO redsys_course_balance_lock (ID_INSC, IDPAG, CONTRACT_TOTAL) VALUES (?, ?, ?)',
+                [$idInsc, $idpag, $this->money($totalCents)]
+            );
+        }
+        $lock = $this->executeRequired(
+            $db,
+            'SELECT IDPAG, CONTRACT_TOTAL FROM redsys_course_balance_lock WHERE ID_INSC = ? FOR UPDATE',
+            [$idInsc]
         );
-        $lock->execute([$idInsc]);
-        $locked = $lock->fetch(\PDO::FETCH_ASSOC);
-        if (!is_array($locked) || $this->cents($locked['CONTRACT_TOTAL']) !== $totalCents
+        try {
+            $locked = $lock->fetch(\PDO::FETCH_ASSOC);
+        } catch (\PDOException $exception) {
+            throw SifException::unavailable('Course balance lock read unavailable');
+        }
+        if (!is_array($locked)) {
+            throw SifException::unavailable('Course balance frozen lock is missing');
+        }
+        // The same enrollment may never silently acquire a frozen lock for
+        // another payer. Both IDPAG and the total form the immutable scope.
+        if ((string) ($locked['IDPAG'] ?? '') !== (string) $idpag
+            || $this->cents($locked['CONTRACT_TOTAL'] ?? null) !== $totalCents
         ) {
             throw SifException::conflict(
                 'Course payment total differs from the SIF frozen obligation; fiscal review required.'
             );
         }
 
-        $stmt = $db->prepare(
+        $intents = $this->rowsRequired($this->executeRequired(
+            $db,
             "SELECT SNAPSHOT_JSON, DS_ORDER
              FROM redsys_payment_intent
              WHERE SOURCE_TYPE = 'CURS' AND SOURCE_ID = ? AND IDPAG = ?
              ORDER BY CREATED_AT, DS_ORDER
-             FOR UPDATE"
-        );
-        $stmt->execute([(string) $idInsc, $idpag]);
-        $intents = $stmt->fetchAll(\PDO::FETCH_ASSOC);
+             FOR UPDATE",
+            [(string) $idInsc, $idpag]
+        ));
 
         // A movement may be manually recorded, but only confirmed,
         // enrollment-attributed SIF movements enter the paid balance.
-        $stmt = $db->prepare(
+        $movements = $this->rowsRequired($this->executeRequired(
+            $db,
             "SELECT m.MOVEMENT_TYPE, m.IMPORT, m.UUID_PAYMENT,
                     p.TIPUS_MOVIMENT, p.ESTAT, p.IDPAG
              FROM enrollment_fund_movement m
              LEFT JOIN payment_transaction p ON p.UUID_PAYMENT = m.UUID_PAYMENT
              WHERE m.ID_INSC_DESTI = ? OR m.ID_INSC_ORIGEN = ?
-             FOR UPDATE"
-        );
-        $stmt->execute([$idInsc, $idInsc]);
+             FOR UPDATE",
+            [$idInsc, $idInsc]
+        ));
         $sifPaidCents = 0;
-        foreach ($stmt->fetchAll(\PDO::FETCH_ASSOC) as $movement) {
+        foreach ($movements as $movement) {
             if (!in_array((string) $movement['MOVEMENT_TYPE'], [
                 'EXTERNAL_ALLOCATION', 'COMPENSATION_ALLOCATION',
             ], true)) {
@@ -95,8 +113,9 @@ final class RedsysCourseSifBalanceGuard
 
         // A Redsys charge without its committed enrollment-fund attribution
         // cannot silently disappear from the available balance.
-        $stmt = $db->prepare(
-            "SELECT p.UUID_PAYMENT, p.DS_ORDER, p.IMPORT,
+        $payments = $this->rowsRequired($this->executeRequired(
+            $db,
+            "SELECT p.UUID_PAYMENT, p.DS_ORDER, p.IMPORT, p.IDPAG,
                     p.TIPUS_MOVIMENT, p.METODE, p.ESTAT,
                     i.SOURCE_TYPE, i.SOURCE_ID,
                     (SELECT COALESCE(SUM(m.IMPORT), 0)
@@ -108,10 +127,13 @@ final class RedsysCourseSifBalanceGuard
              FROM payment_transaction p
              LEFT JOIN redsys_payment_intent i ON i.DS_ORDER = p.DS_ORDER
              WHERE p.IDPAG = ? AND p.ESTAT = 'CONFIRMED'
-             FOR UPDATE"
-        );
-        $stmt->execute([$idInsc, $idpag]);
-        foreach ($stmt->fetchAll(\PDO::FETCH_ASSOC) as $payment) {
+             FOR UPDATE",
+            [$idInsc, $idpag]
+        ));
+        foreach ($payments as $payment) {
+            if ($uc130Context !== null && Uc130CourseReceiptScope::belongsToSibling($db, $payment, $uc130Context, $idInsc, $idpag)) {
+                continue;
+            }
             if (!in_array((string) $payment['TIPUS_MOVIMENT'], ['CHARGE', 'COMPENSATION'], true)
                 || $this->cents($payment['ALLOCATED']) !== $this->cents($payment['IMPORT'])
             ) {
@@ -174,6 +196,33 @@ final class RedsysCourseSifBalanceGuard
             'opening_legacy_paid' => $this->money($opening),
             'historical_opening_unmigrated' => $opening > 0,
         ];
+    }
+
+    /** A failed balance read must never be an empty economic ledger. */
+    private function executeRequired(\PDO $db, string $sql, array $params): \PDOStatement
+    {
+        try {
+            $stmt = $db->prepare($sql);
+            if ($stmt === false || $stmt->execute($params) !== true) {
+                throw SifException::unavailable('Course SIF balance query unavailable');
+            }
+            return $stmt;
+        } catch (\PDOException $exception) {
+            throw SifException::unavailable('Course SIF balance query unavailable');
+        }
+    }
+
+    private function rowsRequired(\PDOStatement $stmt): array
+    {
+        try {
+            $rows = $stmt->fetchAll(\PDO::FETCH_ASSOC);
+            if (!is_array($rows)) {
+                throw SifException::unavailable('Course SIF balance rows unavailable');
+            }
+            return $rows;
+        } catch (\PDOException $exception) {
+            throw SifException::unavailable('Course SIF balance rows unavailable');
+        }
     }
 
     private function cents(mixed $value): int

@@ -1,0 +1,7 @@
+PASS producer emits versioned V3 evidence
+PASS verified UC047 state resolves summary even with unrelated historical notes
+PASS historical notes are neither read nor persisted
+PASS source snapshots close before gateway terminal
+PASS matching legacy marker cannot conceal a conflicting current structured state
+PASS missing UC047 schema is pending even when a legacy marker matches
+{"pass":6,"fail":0,"scope":"canonical producer baseline probe; PDO doubles"}

@@ -33,6 +33,11 @@ final class AeatReleaseGate
 
     public function checks(string $expectedEndpoint): array
     {
+        // This is also called by an already constructed transport at delivery
+        // time. Permissions or path resolution may have changed since its last
+        // check; cached stat/realpath results cannot authorize a new send.
+        clearstatcache(true);
+
         $checks = [
             'runtime_environment_production' => $this->runtimeEnvironment === 'production',
             'production_enabled' => $this->productionEnabled,

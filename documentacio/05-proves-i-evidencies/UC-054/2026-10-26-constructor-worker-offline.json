@@ -1,0 +1,38 @@
+{
+  "date": "2026-10-26",
+  "main": "c9cea28632b15d041b5e1bd3fd20cf9daa1f6a45",
+  "candidate_parent": "216b265883907f6fd27c8cf48d7d732ebb0304ee",
+  "scope": "Native PHP, real SerialWorker/autoload; fake PDO forbids DB and transport forbids send; immutable app mount, Docker network none. No HTTP/SQL/AEAT.",
+  "blobs": {
+    "sif/src/Aeat/SerialWorker.php": "336cdbe21e0d49f2258e35afeb6baa2fafdb4922",
+    "sif/tests/run-uc054-worker-constructor-no-db.php": "566dccfea837f3e6e2e7aeab76f56110ead8551c",
+    ".github/workflows/uc054-queue-preflight.yml": "74e184fff9b1173ed88ac74acebc0af8c5caf130"
+  },
+  "before": {
+    "exit": 1,
+    "stdout": "[PASS] UC054 direct worker defaults\n[PASS] UC054 direct worker minimum policy\n[PASS] UC054 direct worker equal base and cap\n[PASS] UC054 direct worker large valid integers\n",
+    "stderr": "[FAIL] UC054 direct worker zero attempts: Constructor accepted invalid policy or accessed DB\n[FAIL] UC054 direct worker negative attempts: Constructor accepted invalid policy or accessed DB\n[FAIL] UC054 direct worker zero base retry: Constructor accepted invalid policy or accessed DB\n[FAIL] UC054 direct worker negative base retry: Constructor accepted invalid policy or accessed DB\n[FAIL] UC054 direct worker zero cap: Constructor accepted invalid policy or accessed DB\n[FAIL] UC054 direct worker inverted retry: Constructor accepted invalid policy or accessed DB\n"
+  },
+  "after": {
+    "exit": 0,
+    "stdout": "No syntax errors detected in sif/src/Aeat/SerialWorker.php\nNo syntax errors detected in sif/tests/run-uc054-worker-constructor-no-db.php\n[PASS] UC054 direct worker zero attempts\n[PASS] UC054 direct worker negative attempts\n[PASS] UC054 direct worker zero base retry\n[PASS] UC054 direct worker negative base retry\n[PASS] UC054 direct worker zero cap\n[PASS] UC054 direct worker inverted retry\n[PASS] UC054 direct worker defaults\n[PASS] UC054 direct worker minimum policy\n[PASS] UC054 direct worker equal base and cap\n[PASS] UC054 direct worker large valid integers\n[PASS] UC054 worker bootstrap attempts_zero\n[PASS] UC054 worker bootstrap attempts_whitespace\n[PASS] UC054 worker bootstrap attempts_decimal\n[PASS] UC054 worker bootstrap attempts_overflow\n[PASS] UC054 worker bootstrap base_retry_zero\n[PASS] UC054 worker bootstrap inverted_retry\n[PASS] UC054 worker bootstrap malformed_private_ini\n[PASS] UC054 retry config default_unset\n[PASS] UC054 retry config attempts_one\n[PASS] UC054 retry config attempts_leading_zeroes\n[PASS] UC054 retry config valid_backoff\n[PASS] UC054 retry config zero_attempts\n[PASS] UC054 retry config empty_attempts\n[PASS] UC054 retry config negative_attempts\n[PASS] UC054 retry config nonnumeric_attempts\n[PASS] UC054 retry config decimal_attempts\n[PASS] UC054 retry config spaced_attempts\n[PASS] UC054 retry config overflow_attempts\n[PASS] UC054 retry config zero_base_retry\n[PASS] UC054 retry config zero_max_retry\n[PASS] UC054 retry config invalid_base_retry\n[PASS] UC054 retry config overflow_max_retry\n[PASS] UC054 retry config inverted_backoff\n[PASS] UC054 source contract: testPreflightReportsReadinessMetricsAndAlertsWithoutSending\n[PASS] UC054 source contract: testWorkerSeparatesApplicationEnvironmentFromAeatMode\n[PASS] UC054 source contract: testOperationsPreflightCannotReportReadyWithMissingSchemaOrOutOfScopeF3\n[PASS] UC054 source contract: testOperationsQueuePreflightUsesReadOnlyFailClosedQueuePolicy\n[PASS] UC054 source contract: testHeadSnapshotIsReadOnlyAndMatchesSerialWorkerOrdering\n[PASS] UC054 source contract: testMysqlTimezoneRegressionRestoresPhpTimezoneInExecutableCode\n[PASS] UC054 source contract: testOperationalPolicyRejectsBlockedHeadAndDurableFlowHold\n[PASS] UC054 source contract: testOperationalThresholdsRejectExplicitOverridesAcrossCliAndApi\n[PASS] UC054 source contract: testAttemptBudgetMatchesWorkerAndBlocksExhaustedHead\n[PASS] UC054 source contract: testUnexpectedInternalFailuresDoNotLeakDatabaseOrReleaseSecrets\n",
+    "stderr": "",
+    "pass_lines": 43
+  },
+  "not_executed": [
+    "runOnce/real SQL",
+    "MySQL/concurrency",
+    "global UC009 gate #1309",
+    "HTTP/AEAT/SMTP/hosting",
+    "migration/deployment/flags/merge"
+  ],
+  "static_provenance": {
+    "pins": 176,
+    "mismatches": 0,
+    "method": "Read-only Git blob comparison; deferred PHP checker not executed"
+  },
+  "checker_lint": {
+    "exit": 0,
+    "limit": "syntax only"
+  }
+}

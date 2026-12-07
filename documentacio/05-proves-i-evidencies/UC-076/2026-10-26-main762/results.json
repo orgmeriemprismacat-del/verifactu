@@ -1,0 +1,1924 @@
+{
+  "local_code_commit": "8fb8f0db81b36eb88bb0a3ec6d0268560951f698",
+  "main_reconsulted": "76261957de7c39f780273b360e017fcf69965779",
+  "candidate_base_main": "76261957de7c39f780273b360e017fcf69965779",
+  "local_main_equivalent": "91886dd521fb58a4ded88b9f95a40fc8f935d0ab",
+  "main_tree": "56c87bf25ab71241ae3ee478e5baf60634085fa7",
+  "code_tree": "3a2117793203962e5cc0707fccbe7bbea8d9ce03",
+  "main": "76261957de7c39f780273b360e017fcf69965779",
+  "source_1316": "8e888c791caeab0a881b5202a217b3f07411905b",
+  "source_1333": "3eb803f4afe9c1358d36ea2b6d21f5762ed3db10",
+  "scope": "actual clean composed checkout; local-only fixtures, never application data or migrations",
+  "php": "8.4.27",
+  "node": "v24.19.0",
+  "chromium": "Chromium 154.0.8037.57 built on Debian GNU/Linux 13 (trixie)",
+  "docker_image": "sha256:8edcd39082e743ffa52e0c44b33d878e7ece2f522f3e839e00e0cd411ac070a6",
+  "runners": [
+    {
+      "runner": "sif/tests/run-uc076-offline.php",
+      "command": [
+        "docker",
+        "run",
+        "--rm",
+        "--network",
+        "none",
+        "--mount",
+        "type=bind,src=/workspace/work/uc076-main762-candidate,dst=/repo,readonly",
+        "-w",
+        "/repo",
+        "verifactu-php:8.4",
+        "php",
+        "sif/tests/run-uc076-offline.php"
+      ],
+      "exit_code": 0,
+      "log": "run-uc076-offline.log",
+      "scope": "PHP no external network; SQLite/PDO fixtures or file sessions per runner",
+      "tail": [
+        "[PASS][static-source-contract] Prisma\\Sif\\Tests\\Integration\\FiscalRecordScriptsTest::testPreviewDoesNotCreateFiscalRecordsOrPayments",
+        "[PASS][static-source-contract] Prisma\\Sif\\Tests\\Integration\\FiscalRecordScriptsTest::testProcessorBuildsFiscalRecordServiceWithoutPaymentsOrLegacySync",
+        "32 PASS, 0 FAIL; MySQL/HTTP/AEAT/hosting NO EXECUTAT"
+      ]
+    },
+    {
+      "runner": "sif/tests/run-uc076-implementation.php",
+      "command": [
+        "docker",
+        "run",
+        "--rm",
+        "--network",
+        "none",
+        "--mount",
+        "type=bind,src=/workspace/work/uc076-main762-candidate,dst=/repo,readonly",
+        "-w",
+        "/repo",
+        "verifactu-php:8.4",
+        "php",
+        "sif/tests/run-uc076-implementation.php"
+      ],
+      "exit_code": 0,
+      "log": "run-uc076-implementation.log",
+      "scope": "PHP no external network; SQLite/PDO fixtures or file sessions per runner",
+      "tail": [
+        "[PASS] testEvidenceWhitespaceDoesNotBreakApprovalRecovery",
+        "[PASS] testInconsistentTerminalDeliveryCannotProduceAProposal",
+        "UC076 implementation: 22 PASS / 0 FAIL; SQLite memory fixture, no MySQL/HTTP/AEAT"
+      ]
+    },
+    {
+      "runner": "sif/tests/run-uc074-aeat-origin-no-db.php",
+      "command": [
+        "docker",
+        "run",
+        "--rm",
+        "--network",
+        "none",
+        "--mount",
+        "type=bind,src=/workspace/work/uc076-main762-candidate,dst=/repo,readonly",
+        "-w",
+        "/repo",
+        "verifactu-php:8.4",
+        "php",
+        "sif/tests/run-uc074-aeat-origin-no-db.php"
+      ],
+      "exit_code": 0,
+      "log": "run-uc074-aeat-origin-no-db.log",
+      "scope": "PHP no external network; SQLite/PDO fixtures or file sessions per runner",
+      "tail": [
+        "[PASS] multiple OT forbidden",
+        "[PASS] missing AEAT invoice identity",
+        "UC-074 bound AEAT ALTA: 14 PASS / 0 FAIL"
+      ]
+    },
+    {
+      "runner": "sif/tests/run-uc074-fiscal-record-approval-no-db.php",
+      "command": [
+        "docker",
+        "run",
+        "--rm",
+        "--network",
+        "none",
+        "--mount",
+        "type=bind,src=/workspace/work/uc076-main762-candidate,dst=/repo,readonly",
+        "-w",
+        "/repo",
+        "verifactu-php:8.4",
+        "php",
+        "sif/tests/run-uc074-fiscal-record-approval-no-db.php"
+      ],
+      "exit_code": 0,
+      "log": "run-uc074-fiscal-record-approval-no-db.log",
+      "scope": "PHP no external network; SQLite/PDO fixtures or file sessions per runner",
+      "tail": [
+        "[PASS] cannot forge server-owned fiscal role",
+        "[PASS] UC005-only permissions do not grant record approval",
+        "UC-074 fiscal record approval gates: 11 PASS / 0 FAIL"
+      ]
+    },
+    {
+      "runner": "sif/tests/run-uc074-fiscal-record-http-contract-no-db.php",
+      "command": [
+        "docker",
+        "run",
+        "--rm",
+        "--network",
+        "none",
+        "--mount",
+        "type=bind,src=/workspace/work/uc076-main762-candidate,dst=/repo,readonly",
+        "-w",
+        "/repo",
+        "verifactu-php:8.4",
+        "php",
+        "sif/tests/run-uc074-fiscal-record-http-contract-no-db.php"
+      ],
+      "exit_code": 0,
+      "log": "run-uc074-fiscal-record-http-contract-no-db.log",
+      "scope": "PHP no external network; SQLite/PDO fixtures or file sessions per runner",
+      "tail": [
+        "[PASS] execution and approval roles stay separate",
+        "[PASS] forged execution role denied",
+        "UC-074 fiscal record signed API: 15 PASS / 0 FAIL"
+      ]
+    },
+    {
+      "runner": "sif/tests/run-uc074-legacy-cli-gate-no-db.php",
+      "command": [
+        "docker",
+        "run",
+        "--rm",
+        "--network",
+        "none",
+        "--mount",
+        "type=bind,src=/workspace/work/uc076-main762-candidate,dst=/repo,readonly",
+        "-w",
+        "/repo",
+        "verifactu-php:8.4",
+        "php",
+        "sif/tests/run-uc074-legacy-cli-gate-no-db.php"
+      ],
+      "exit_code": 0,
+      "log": "run-uc074-legacy-cli-gate-no-db.log",
+      "scope": "PHP no external network; SQLite/PDO fixtures or file sessions per runner",
+      "tail": [
+        "[PASS] duplicate DSN host rejected",
+        "[PASS] socket override rejected",
+        "UC-074 legacy CLI: 18 PASS / 0 FAIL"
+      ]
+    },
+    {
+      "runner": "sif/tests/run-uc074-service-legacy-default-deny-no-db.php",
+      "command": [
+        "docker",
+        "run",
+        "--rm",
+        "--network",
+        "none",
+        "--mount",
+        "type=bind,src=/workspace/work/uc076-main762-candidate,dst=/repo,readonly",
+        "-w",
+        "/repo",
+        "verifactu-php:8.4",
+        "php",
+        "sif/tests/run-uc074-service-legacy-default-deny-no-db.php"
+      ],
+      "exit_code": 0,
+      "log": "run-uc074-service-legacy-default-deny-no-db.log",
+      "scope": "PHP no external network; SQLite/PDO fixtures or file sessions per runner",
+      "tail": [
+        "[PASS] disallow remote test capability: 403",
+        "[PASS] test label forged from non-test runtime denied",
+        "UC-074 default-deny service: 8 PASS / 0 FAIL"
+      ]
+    },
+    {
+      "runner": "sif/tests/run-uc074-service-legacy-pdo-no-db.php",
+      "command": [
+        "docker",
+        "run",
+        "--rm",
+        "--network",
+        "none",
+        "--mount",
+        "type=bind,src=/workspace/work/uc076-main762-candidate,dst=/repo,readonly",
+        "-w",
+        "/repo",
+        "verifactu-php:8.4",
+        "php",
+        "sif/tests/run-uc074-service-legacy-pdo-no-db.php"
+      ],
+      "exit_code": 0,
+      "log": "run-uc074-service-legacy-pdo-no-db.log",
+      "scope": "PHP no external network; SQLite/PDO fixtures or file sessions per runner",
+      "tail": [
+        "[PASS] missing database denied",
+        "[PASS] runtime switched from test to production denied",
+        "UC-074 live PDO test-capability gate: 7 PASS / 0 FAIL"
+      ]
+    },
+    {
+      "runner": "sif/tests/run-uc074-subsanation-source-no-db.php",
+      "command": [
+        "docker",
+        "run",
+        "--rm",
+        "--network",
+        "none",
+        "--mount",
+        "type=bind,src=/workspace/work/uc076-main762-candidate,dst=/repo,readonly",
+        "-w",
+        "/repo",
+        "verifactu-php:8.4",
+        "php",
+        "sif/tests/run-uc074-subsanation-source-no-db.php"
+      ],
+      "exit_code": 0,
+      "log": "run-uc074-subsanation-source-no-db.log",
+      "scope": "PHP no external network; SQLite/PDO fixtures or file sessions per runner",
+      "tail": [
+        "[PASS] UC-074 subsanation source missing -> 503, no DB/HTTP"
+      ]
+    },
+    {
+      "runner": "sif/tests/run-uc075-approved-command-no-db.php",
+      "command": [
+        "docker",
+        "run",
+        "--rm",
+        "--network",
+        "none",
+        "--mount",
+        "type=bind,src=/workspace/work/uc076-main762-candidate,dst=/repo,readonly",
+        "-w",
+        "/repo",
+        "verifactu-php:8.4",
+        "php",
+        "sif/tests/run-uc075-approved-command-no-db.php"
+      ],
+      "exit_code": 0,
+      "log": "run-uc075-approved-command-no-db.log",
+      "scope": "PHP no external network; SQLite/PDO fixtures or file sessions per runner",
+      "tail": [
+        "[PASS] execution audit append error propagates",
+        "[PASS] failed execution audit rolls back registration, queue, invoice state and chain",
+        "UC-075 real approve/execute/replay: 20 PASS / 0 FAIL; PDO state model only, no DB/HTTP"
+      ]
+    },
+    {
+      "runner": "sif/tests/run-uc075-cancellation-no-db.php",
+      "command": [
+        "docker",
+        "run",
+        "--rm",
+        "--network",
+        "none",
+        "--mount",
+        "type=bind,src=/workspace/work/uc076-main762-candidate,dst=/repo,readonly",
+        "-w",
+        "/repo",
+        "verifactu-php:8.4",
+        "php",
+        "sif/tests/run-uc075-cancellation-no-db.php"
+      ],
+      "exit_code": 0,
+      "log": "run-uc075-cancellation-no-db.log",
+      "scope": "PHP no external network; SQLite/PDO fixtures or file sessions per runner",
+      "tail": [
+        "[PASS] Prisma\\Sif\\Tests\\Integration\\FiscalRecordScriptsTest::testPreviewDoesNotCreateFiscalRecordsOrPayments",
+        "[PASS] Prisma\\Sif\\Tests\\Integration\\FiscalRecordScriptsTest::testProcessorBuildsFiscalRecordServiceWithoutPaymentsOrLegacySync",
+        "24 PASS / 0 FAIL; no DB/HTTP, no environment certification"
+      ]
+    },
+    {
+      "runner": "sif/tests/run-uc075-cancellation-origin-no-db.php",
+      "command": [
+        "docker",
+        "run",
+        "--rm",
+        "--network",
+        "none",
+        "--mount",
+        "type=bind,src=/workspace/work/uc076-main762-candidate,dst=/repo,readonly",
+        "-w",
+        "/repo",
+        "verifactu-php:8.4",
+        "php",
+        "sif/tests/run-uc075-cancellation-origin-no-db.php"
+      ],
+      "exit_code": 0,
+      "log": "run-uc075-cancellation-origin-no-db.log",
+      "scope": "PHP no external network; SQLite/PDO fixtures or file sessions per runner",
+      "tail": [
+        "[PASS] ordinary cancellation validates AEAT huella",
+        "[PASS] SQL failures remain technical exceptions",
+        "UC-075 cancellation origin: 20 PASS / 0 FAIL; PDO simulated, no MySQL/HTTP"
+      ]
+    },
+    {
+      "runner": "sif/tests/run-uc075-execution-context-no-db.php",
+      "command": [
+        "docker",
+        "run",
+        "--rm",
+        "--network",
+        "none",
+        "--mount",
+        "type=bind,src=/workspace/work/uc076-main762-candidate,dst=/repo,readonly",
+        "-w",
+        "/repo",
+        "verifactu-php:8.4",
+        "php",
+        "sif/tests/run-uc075-execution-context-no-db.php"
+      ],
+      "exit_code": 0,
+      "log": "run-uc075-execution-context-no-db.log",
+      "scope": "PHP no external network; SQLite/PDO fixtures or file sessions per runner",
+      "tail": [
+        "[PASS] audit error is propagated",
+        "[PASS] simulated transaction rolls back fiscal graph if audit fails",
+        "UC-075 execution identity: 20 PASS / 0 FAIL; real engine, simulated PDO only"
+      ]
+    },
+    {
+      "runner": "sif/tests/run-uc075-shared-callers-no-db.php",
+      "command": [
+        "docker",
+        "run",
+        "--rm",
+        "--network",
+        "none",
+        "--mount",
+        "type=bind,src=/workspace/work/uc076-main762-candidate,dst=/repo,readonly",
+        "-w",
+        "/repo",
+        "verifactu-php:8.4",
+        "php",
+        "sif/tests/run-uc075-shared-callers-no-db.php"
+      ],
+      "exit_code": 0,
+      "log": "run-uc075-shared-callers-no-db.log",
+      "scope": "PHP no external network; SQLite/PDO fixtures or file sessions per runner",
+      "tail": [
+        "[PASS] Prisma\\Sif\\Tests\\Integration\\FiscalLifecycleCoverageTest rejects a non-test LOCAL runtime",
+        "[PASS] default service construction remains denied before any transaction",
+        "UC-075 shared legacy test callers: 11 PASS / 0 FAIL; no DB/HTTP"
+      ]
+    },
+    {
+      "runner": "sif/tests/run-uc055-invoice-queue-no-db.php",
+      "command": [
+        "docker",
+        "run",
+        "--rm",
+        "--network",
+        "none",
+        "--mount",
+        "type=bind,src=/workspace/work/uc076-main762-candidate,dst=/repo,readonly",
+        "-w",
+        "/repo",
+        "verifactu-php:8.4",
+        "php",
+        "sif/tests/run-uc055-invoice-queue-no-db.php"
+      ],
+      "exit_code": 0,
+      "log": "run-uc055-invoice-queue-no-db.log",
+      "scope": "PHP no external network; SQLite/PDO fixtures or file sessions per runner",
+      "tail": [
+        "UC-055 producer-to-queue contract: 5/5 PASS (no database)"
+      ]
+    },
+    {
+      "runner": "sif/tests/run-uc055-document-queue-no-db.php",
+      "command": [
+        "docker",
+        "run",
+        "--rm",
+        "--network",
+        "none",
+        "--mount",
+        "type=bind,src=/workspace/work/uc076-main762-candidate,dst=/repo,readonly",
+        "-w",
+        "/repo",
+        "verifactu-php:8.4",
+        "php",
+        "sif/tests/run-uc055-document-queue-no-db.php"
+      ],
+      "exit_code": 0,
+      "log": "run-uc055-document-queue-no-db.log",
+      "scope": "PHP no external network; SQLite/PDO fixtures or file sessions per runner",
+      "tail": [
+        "UC-055 document queue boundary: 29/29 PASS (no database)"
+      ]
+    },
+    {
+      "runner": "sif/tests/run-uc069-persistence-no-db.php",
+      "command": [
+        "docker",
+        "run",
+        "--rm",
+        "--network",
+        "none",
+        "--mount",
+        "type=bind,src=/workspace/work/uc076-main762-candidate,dst=/repo,readonly",
+        "-w",
+        "/repo",
+        "verifactu-php:8.4",
+        "php",
+        "sif/tests/run-uc069-persistence-no-db.php"
+      ],
+      "exit_code": 0,
+      "log": "run-uc069-persistence-no-db.log",
+      "scope": "PHP no external network; SQLite/PDO fixtures or file sessions per runner",
+      "tail": [
+        "[PASS] real TransactionRunner rolls back on audit failure",
+        "[PASS] real TransactionRunner keeps evidence unchanged on bad replay",
+        "UC-069 persistence seam: 23 PASS / 0 FAIL"
+      ]
+    },
+    {
+      "runner": "sif/tests/run-uc078-pdf-backfill-lock-no-db.php",
+      "command": [
+        "docker",
+        "run",
+        "--rm",
+        "--network",
+        "none",
+        "--mount",
+        "type=bind,src=/workspace/work/uc076-main762-candidate,dst=/repo,readonly",
+        "-w",
+        "/repo",
+        "verifactu-php:8.4",
+        "php",
+        "sif/tests/run-uc078-pdf-backfill-lock-no-db.php"
+      ],
+      "exit_code": 0,
+      "log": "run-uc078-pdf-backfill-lock-no-db.log",
+      "scope": "PHP no external network; SQLite/PDO fixtures or file sessions per runner",
+      "tail": [
+        "[PASS] eligible but job already present",
+        "[PASS] dry-run never acquires invoice locks",
+        "UC-078 PDF backfill lock revalidation: 7 PASS, 0 FAIL"
+      ]
+    },
+    {
+      "runner": "sif/tests/run-uc087-issuance-boundaries-no-db.php",
+      "command": [
+        "docker",
+        "run",
+        "--rm",
+        "--network",
+        "none",
+        "--mount",
+        "type=bind,src=/workspace/work/uc076-main762-candidate,dst=/repo,readonly",
+        "-w",
+        "/repo",
+        "verifactu-php:8.4",
+        "php",
+        "sif/tests/run-uc087-issuance-boundaries-no-db.php"
+      ],
+      "exit_code": 0,
+      "log": "run-uc087-issuance-boundaries-no-db.log",
+      "scope": "PHP no external network; SQLite/PDO fixtures or file sessions per runner",
+      "tail": [
+        "PASS UC087 boundary: registration before PDO: XML-invalid document 2",
+        "PASS UC087 boundary: original payload and frozen identity remain immutable",
+        "UC087 issuance boundaries no-DB: 254 PASS"
+      ]
+    },
+    {
+      "runner": "intranet/tests/test-uc075-cancellation-access.php",
+      "command": [
+        "docker",
+        "run",
+        "--rm",
+        "--network",
+        "none",
+        "--mount",
+        "type=bind,src=/workspace/work/uc076-main762-candidate,dst=/repo,readonly",
+        "-w",
+        "/repo",
+        "verifactu-php:8.4",
+        "php",
+        "intranet/tests/test-uc075-cancellation-access.php"
+      ],
+      "exit_code": 0,
+      "log": "test-uc075-cancellation-access.log",
+      "scope": "PHP no external network; SQLite/PDO fixtures or file sessions per runner",
+      "tail": [
+        "[PASS] fiscal role does not bypass invoice read",
+        "[PASS] empty fiscal cause configuration fails closed",
+        "UC-075 access: 6 PASS / 0 FAIL (menu/user doubles)"
+      ]
+    },
+    {
+      "runner": "intranet/tests/test-uc075-cancellation-workspace.php",
+      "command": [
+        "docker",
+        "run",
+        "--rm",
+        "--network",
+        "none",
+        "--mount",
+        "type=bind,src=/workspace/work/uc076-main762-candidate,dst=/repo,readonly",
+        "-w",
+        "/repo",
+        "verifactu-php:8.4",
+        "php",
+        "intranet/tests/test-uc075-cancellation-workspace.php"
+      ],
+      "exit_code": 0,
+      "log": "test-uc075-cancellation-workspace.log",
+      "scope": "PHP no external network; SQLite/PDO fixtures or file sessions per runner",
+      "tail": [
+        "[PASS] definitive initial denial can be corrected without unknown result",
+        "[PASS] definitively rejected preparation can be reset",
+        "UC-075 workspace: 33 PASS / 0 FAIL (synthetic transport, no DB/HTTP)"
+      ]
+    },
+    {
+      "runner": "intranet/tests/test-uc075-invoice-selection.php",
+      "command": [
+        "docker",
+        "run",
+        "--rm",
+        "--network",
+        "none",
+        "--mount",
+        "type=bind,src=/workspace/work/uc076-main762-candidate,dst=/repo,readonly",
+        "-w",
+        "/repo",
+        "verifactu-php:8.4",
+        "php",
+        "intranet/tests/test-uc075-invoice-selection.php"
+      ],
+      "exit_code": 0,
+      "log": "test-uc075-invoice-selection.log",
+      "scope": "PHP no external network; SQLite/PDO fixtures or file sessions per runner",
+      "tail": [
+        "[PASS] partial invoice projection cannot be presented as reviewed",
+        "[PASS] ambiguous client invoice selectors rejected",
+        "UC-075 invoice selection: 14 PASS / 0 FAIL (query/view transport doubles)"
+      ]
+    },
+    {
+      "runner": "intranet/tests/test-uc075-session-durability.php",
+      "command": [
+        "docker",
+        "run",
+        "--rm",
+        "--network",
+        "none",
+        "--mount",
+        "type=bind,src=/workspace/work/uc076-main762-candidate,dst=/repo,readonly",
+        "-w",
+        "/repo",
+        "verifactu-php:8.4",
+        "php",
+        "intranet/tests/test-uc075-session-durability.php"
+      ],
+      "exit_code": 0,
+      "log": "test-uc075-session-durability.log",
+      "scope": "PHP no external network; SQLite/PDO fixtures or file sessions per runner",
+      "tail": [
+        "[PASS] workflow rebound to the reopened session",
+        "[PASS] APPROVED survives the next session open",
+        "UC-075 file-session durability: 3 PASS / 0 FAIL (no HTTP/DB)"
+      ]
+    },
+    {
+      "runner": "intranet/tests/test-uc076-subsanation-workflow.php",
+      "command": [
+        "docker",
+        "run",
+        "--rm",
+        "--network",
+        "none",
+        "--mount",
+        "type=bind,src=/workspace/work/uc076-main762-candidate,dst=/repo,readonly",
+        "-w",
+        "/repo",
+        "verifactu-php:8.4",
+        "php",
+        "intranet/tests/test-uc076-subsanation-workflow.php"
+      ],
+      "exit_code": 0,
+      "log": "test-uc076-subsanation-workflow.log",
+      "scope": "PHP no external network; SQLite/PDO fixtures or file sessions per runner",
+      "tail": [
+        "[PASS] slower preview cannot overwrite a concurrent operation",
+        "[PASS] definitive first denial requires review and a fresh proposal",
+        "UC076 consumer SQL contract: 38 PASS / 0 FAIL; SQLite memory, no HTTP/MySQL/AEAT"
+      ]
+    },
+    {
+      "runner": "intranet/tests/test-uc076-subsanation-access.php",
+      "command": [
+        "docker",
+        "run",
+        "--rm",
+        "--network",
+        "none",
+        "--mount",
+        "type=bind,src=/workspace/work/uc076-main762-candidate,dst=/repo,readonly",
+        "-w",
+        "/repo",
+        "verifactu-php:8.4",
+        "php",
+        "intranet/tests/test-uc076-subsanation-access.php"
+      ],
+      "exit_code": 0,
+      "log": "test-uc076-subsanation-access.log",
+      "scope": "PHP no external network; SQLite/PDO fixtures or file sessions per runner",
+      "tail": [
+        "[PASS] UC075 token scope cannot authorize UC076",
+        "[PASS] forged CSRF rejected",
+        "UC076 authorization: 19 PASS / 0 FAIL; synthetic users, no HTTP/DB"
+      ]
+    },
+    {
+      "runner": "intranet/tests/test-uc076-session-durability.php",
+      "command": [
+        "docker",
+        "run",
+        "--rm",
+        "--network",
+        "none",
+        "--mount",
+        "type=bind,src=/workspace/work/uc076-main762-candidate,dst=/repo,readonly",
+        "-w",
+        "/repo",
+        "verifactu-php:8.4",
+        "php",
+        "intranet/tests/test-uc076-session-durability.php"
+      ],
+      "exit_code": 0,
+      "log": "test-uc076-session-durability.log",
+      "scope": "PHP no external network; SQLite/PDO fixtures or file sessions per runner",
+      "tail": [
+        "[PASS] changed login during network call fails closed",
+        "[PASS] stale identity does not overwrite new session",
+        "UC076 session durability: 7 PASS / 0 FAIL; local file sessions, no HTTP/DB"
+      ]
+    },
+    {
+      "runner": "intranet/tests/test-uc076-entrypoint-gates.php",
+      "command": [
+        "docker",
+        "run",
+        "--rm",
+        "--network",
+        "none",
+        "--mount",
+        "type=bind,src=/workspace/work/uc076-main762-candidate,dst=/repo,readonly",
+        "-w",
+        "/repo",
+        "verifactu-php:8.4",
+        "php",
+        "intranet/tests/test-uc076-entrypoint-gates.php"
+      ],
+      "exit_code": 0,
+      "log": "test-uc076-entrypoint-gates.log",
+      "scope": "PHP no external network; SQLite/PDO fixtures or file sessions per runner",
+      "tail": [
+        "[PASS] ajax/alumnes/uc076-invoice-selection.php GET -> 405 before session/client/token",
+        "[PASS] ajax/alumnes/uc076-invoice-selection.php POST -> 503 before session/client/token",
+        "UC076 entrypoint gates: 7 PASS / 0 FAIL; PHP subprocesses, no HTTP/DB"
+      ]
+    },
+    {
+      "runner": "intranet/tests/test-uc075-cancellation-browser.cjs",
+      "command": [
+        "node",
+        "intranet/tests/test-uc075-cancellation-browser.cjs"
+      ],
+      "exit_code": 0,
+      "log": "test-uc075-cancellation-browser.log",
+      "scope": "Node DOM/fetch synthetic",
+      "tail": [
+        "[PASS] concurrent browser clicks send one command",
+        "[PASS] network failure preserves the known operation instead of generating a reference",
+        "UC-075 browser contract: 8 PASS / 0 FAIL (Node VM, DOM/HTTP doubles)"
+      ]
+    },
+    {
+      "runner": "intranet/tests/test-uc076-subsanation-browser.cjs",
+      "command": [
+        "node",
+        "intranet/tests/test-uc076-subsanation-browser.cjs"
+      ],
+      "exit_code": 0,
+      "log": "test-uc076-subsanation-browser.log",
+      "scope": "Node DOM/fetch synthetic",
+      "tail": [
+        "[PASS] selected context accompanies prepare without changing the existing fiscal command contract",
+        "[PASS] selected context cannot silently replace an uncertain operation of another invoice",
+        "UC076 browser contract: 13 PASS / 0 FAIL; DOM/fetch doubles, no browser or HTTP"
+      ]
+    },
+    {
+      "runner": "sif/tests/run-uc009-terminal-response-pure.php",
+      "command": [
+        "docker",
+        "run",
+        "--rm",
+        "--network",
+        "none",
+        "--mount",
+        "type=bind,src=/workspace/work/uc076-main762-candidate,dst=/repo,readonly",
+        "-w",
+        "/repo",
+        "verifactu-php:8.4",
+        "php",
+        "sif/tests/run-uc009-terminal-response-pure.php"
+      ],
+      "exit_code": 0,
+      "log": "run-uc009-terminal-response-pure.log",
+      "scope": "PHP no external network; SQLite/PDO fixtures or file sessions per runner",
+      "tail": [
+        "[PASS] reject malformed duplicate flag string blocked (409)",
+        "[PASS] reject malformed review flag string blocked (409)",
+        "UC-009 terminal response pure checks: 25 passed, 0 failed"
+      ]
+    },
+    {
+      "runner": "sif/tests/run-uc009-record-binding-pure.php",
+      "command": [
+        "docker",
+        "run",
+        "--rm",
+        "--network",
+        "none",
+        "--mount",
+        "type=bind,src=/workspace/work/uc076-main762-candidate,dst=/repo,readonly",
+        "-w",
+        "/repo",
+        "verifactu-php:8.4",
+        "php",
+        "sif/tests/run-uc009-record-binding-pure.php"
+      ],
+      "exit_code": 0,
+      "log": "run-uc009-record-binding-pure.log",
+      "scope": "PHP no external network; SQLite/PDO fixtures or file sessions per runner",
+      "tail": [
+        "[PASS] scientific record id must be rejected blocked (409)",
+        "[PASS] noninteger order must be rejected blocked (409)",
+        "UC-009 record binding pure: 12 passed, 0 failed"
+      ]
+    },
+    {
+      "runner": "sif/tests/run-uc009-latest-attempt-pure.php",
+      "command": [
+        "docker",
+        "run",
+        "--rm",
+        "--network",
+        "none",
+        "--mount",
+        "type=bind,src=/workspace/work/uc076-main762-candidate,dst=/repo,readonly",
+        "-w",
+        "/repo",
+        "verifactu-php:8.4",
+        "php",
+        "sif/tests/run-uc009-latest-attempt-pure.php"
+      ],
+      "exit_code": 0,
+      "log": "run-uc009-latest-attempt-pure.log",
+      "scope": "PHP no external network; SQLite/PDO fixtures or file sessions per runner",
+      "tail": [
+        "[PASS] runner-up number greater than head fails closed blocked (Prisma\\Sif\\Exception\\SifException)",
+        "[PASS] zero runner-up number fails closed blocked (Prisma\\Sif\\Exception\\SifException)",
+        "UC-009 latest attempt pure: 24 passed, 0 failed"
+      ]
+    },
+    {
+      "runner": "sif/tests/run-uc009-queue-id-pure.php",
+      "command": [
+        "docker",
+        "run",
+        "--rm",
+        "--network",
+        "none",
+        "--mount",
+        "type=bind,src=/workspace/work/uc076-main762-candidate,dst=/repo,readonly",
+        "-w",
+        "/repo",
+        "verifactu-php:8.4",
+        "php",
+        "sif/tests/run-uc009-queue-id-pure.php"
+      ],
+      "exit_code": 0,
+      "log": "run-uc009-queue-id-pure.log",
+      "scope": "PHP no external network; SQLite/PDO fixtures or file sessions per runner",
+      "tail": [
+        "[PASS] unsigned plus rejected 422",
+        "[PASS] hex notation rejected 422",
+        "UC009 queue id input: 21/21 passed"
+      ]
+    },
+    {
+      "runner": "sif/tests/run-uc054-recovery-clock-no-db.php",
+      "command": [
+        "docker",
+        "run",
+        "--rm",
+        "--network",
+        "none",
+        "--mount",
+        "type=bind,src=/workspace/work/uc076-main762-candidate,dst=/repo,readonly",
+        "-w",
+        "/repo",
+        "verifactu-php:8.4",
+        "php",
+        "sif/tests/run-uc054-recovery-clock-no-db.php"
+      ],
+      "exit_code": 0,
+      "log": "run-uc054-recovery-clock-no-db.log",
+      "scope": "PHP no external network; SQLite/PDO fixtures or file sessions per runner",
+      "tail": [
+        "    },",
+        "    \"limit\": \"Real PHP method with PDO double; no MySQL clock or SQL execution.\"",
+        "}"
+      ]
+    },
+    {
+      "runner": "sif/tests/run-uc077-recovery-clock-no-db.php",
+      "command": [
+        "docker",
+        "run",
+        "--rm",
+        "--network",
+        "none",
+        "--mount",
+        "type=bind,src=/workspace/work/uc076-main762-candidate,dst=/repo,readonly",
+        "-w",
+        "/repo",
+        "verifactu-php:8.4",
+        "php",
+        "sif/tests/run-uc077-recovery-clock-no-db.php"
+      ],
+      "exit_code": 0,
+      "log": "run-uc077-recovery-clock-no-db.log",
+      "scope": "PHP no external network; SQLite/PDO fixtures or file sessions per runner",
+      "tail": [
+        "[PASS] UC077 invalid clock value 2 fails closed before queue access",
+        "[PASS] UC077 invalid clock value 3 fails closed before queue access",
+        "[PASS] UC077 invalid clock value 4 fails closed before queue access"
+      ]
+    },
+    {
+      "runner": "sif/tests/run-uc077-retry-clock-no-db.php",
+      "command": [
+        "docker",
+        "run",
+        "--rm",
+        "--network",
+        "none",
+        "--mount",
+        "type=bind,src=/workspace/work/uc076-main762-candidate,dst=/repo,readonly",
+        "-w",
+        "/repo",
+        "verifactu-php:8.4",
+        "php",
+        "sif/tests/run-uc077-retry-clock-no-db.php"
+      ],
+      "exit_code": 0,
+      "log": "run-uc077-retry-clock-no-db.log",
+      "scope": "PHP no external network; SQLite/PDO fixtures or file sessions per runner",
+      "tail": [
+        "[PASS] UC077 invalid retry clock 0",
+        "[PASS] UC077 invalid retry clock 1",
+        "[PASS] UC077 invalid retry clock 2"
+      ]
+    },
+    {
+      "runner": "sif/tests/run-uc054-worker-constructor-no-db.php",
+      "command": [
+        "docker",
+        "run",
+        "--rm",
+        "--network",
+        "none",
+        "--mount",
+        "type=bind,src=/workspace/work/uc076-main762-candidate,dst=/repo,readonly",
+        "-w",
+        "/repo",
+        "verifactu-php:8.4",
+        "php",
+        "sif/tests/run-uc054-worker-constructor-no-db.php"
+      ],
+      "exit_code": 0,
+      "log": "run-uc054-worker-constructor-no-db.log",
+      "scope": "PHP no external network; SQLite/PDO fixtures or file sessions per runner",
+      "tail": [
+        "[PASS] UC054 direct worker minimum policy",
+        "[PASS] UC054 direct worker equal base and cap",
+        "[PASS] UC054 direct worker large valid integers"
+      ]
+    },
+    {
+      "runner": "sif/tests/run-uc054-config-preflight-bootstrap-no-db.php",
+      "command": [
+        "docker",
+        "run",
+        "--rm",
+        "--network",
+        "none",
+        "--mount",
+        "type=bind,src=/workspace/work/uc076-main762-candidate,dst=/repo,readonly",
+        "-w",
+        "/repo",
+        "verifactu-php:8.4",
+        "php",
+        "sif/tests/run-uc054-config-preflight-bootstrap-no-db.php"
+      ],
+      "exit_code": 0,
+      "log": "run-uc054-config-preflight-bootstrap-no-db.log",
+      "scope": "PHP no external network; SQLite/PDO fixtures or file sessions per runner",
+      "tail": [
+        "[PASS] UC054 redacted bootstrap stale_seconds_non_numeric",
+        "[PASS] UC054 redacted bootstrap stale_seconds_overflow",
+        "[PASS] UC054 redacted bootstrap malformed_private_ini"
+      ]
+    },
+    {
+      "runner": "sif/tests/run-uc054-retry-config-no-db.php",
+      "command": [
+        "docker",
+        "run",
+        "--rm",
+        "--network",
+        "none",
+        "--mount",
+        "type=bind,src=/workspace/work/uc076-main762-candidate,dst=/repo,readonly",
+        "-w",
+        "/repo",
+        "verifactu-php:8.4",
+        "php",
+        "sif/tests/run-uc054-retry-config-no-db.php"
+      ],
+      "exit_code": 0,
+      "log": "run-uc054-retry-config-no-db.log",
+      "scope": "PHP no external network; SQLite/PDO fixtures or file sessions per runner",
+      "tail": [
+        "[PASS] UC054 retry config invalid_base_retry",
+        "[PASS] UC054 retry config overflow_max_retry",
+        "[PASS] UC054 retry config inverted_backoff"
+      ]
+    },
+    {
+      "runner": "sif/tests/run-uc054-preflight-contract-no-db.php",
+      "command": [
+        "docker",
+        "run",
+        "--rm",
+        "--network",
+        "none",
+        "--mount",
+        "type=bind,src=/workspace/work/uc076-main762-candidate,dst=/repo,readonly",
+        "-w",
+        "/repo",
+        "verifactu-php:8.4",
+        "php",
+        "sif/tests/run-uc054-preflight-contract-no-db.php"
+      ],
+      "exit_code": 0,
+      "log": "run-uc054-preflight-contract-no-db.log",
+      "scope": "PHP no external network; SQLite/PDO fixtures or file sessions per runner",
+      "tail": [
+        "[PASS] UC054 source contract: testOperationalThresholdsRejectExplicitOverridesAcrossCliAndApi",
+        "[PASS] UC054 source contract: testAttemptBudgetMatchesWorkerAndBlocksExhaustedHead",
+        "[PASS] UC054 source contract: testUnexpectedInternalFailuresDoNotLeakDatabaseOrReleaseSecrets"
+      ]
+    },
+    {
+      "runner": "intranet/tests/run-uc009-prepared-browser-contract-no-db.cjs",
+      "command": [
+        "node",
+        "intranet/tests/run-uc009-prepared-browser-contract-no-db.cjs"
+      ],
+      "exit_code": 0,
+      "log": "run-uc009-prepared-browser-contract-no-db.log",
+      "scope": "Node DOM/fetch synthetic",
+      "tail": [
+        "[PASS] UC-009 prepared UI: scientific notation queue link is not requested",
+        "[PASS] UC-009 prepared UI: out-of-range queue link is not requested",
+        "UC-009 prepared browser contract: 15 PASS / 0 FAIL; in-memory only"
+      ]
+    },
+    {
+      "runner": "intranet/tests/test-uc075-client-loopback.php",
+      "command": [
+        "docker",
+        "run",
+        "--rm",
+        "--network",
+        "none",
+        "--mount",
+        "type=bind,src=/workspace/work/uc076-main762-candidate,dst=/repo,readonly",
+        "-w",
+        "/repo",
+        "verifactu-php:8.4",
+        "php",
+        "intranet/tests/test-uc075-client-loopback.php"
+      ],
+      "exit_code": 0,
+      "log": "test-uc075-client-loopback.log",
+      "scope": "PHP no external network; SQLite/PDO fixtures or file sessions per runner",
+      "tail": [
+        "[PASS] roles normalized by shared client",
+        "[PASS] HTTP result retained for caller policy",
+        "UC-075 client: 6 PASS / 0 FAIL (loopback synthetic HTTP only)"
+      ]
+    },
+    {
+      "runner": "sif/tests/run-uc009-head-json-pure.php",
+      "command": [
+        "docker",
+        "run",
+        "--rm",
+        "--network",
+        "none",
+        "--mount",
+        "type=bind,src=/workspace/work/uc076-main762-candidate,dst=/repo,readonly",
+        "-w",
+        "/repo",
+        "verifactu-php:8.4",
+        "php",
+        "sif/tests/run-uc009-head-json-pure.php"
+      ],
+      "exit_code": 0,
+      "log": "run-uc009-head-json-pure.log",
+      "scope": "PHP no external network; SQLite/PDO fixtures or file sessions per runner",
+      "tail": [
+        "[PASS] missing ID rejected rejected",
+        "[PASS] null ID rejected rejected",
+        "UC009 queue head JSON projection: 10 PASS / 0 FAIL"
+      ]
+    },
+    {
+      "runner": "sif/tests/run-uc077-integrity-read-failure-no-db.php",
+      "command": [
+        "docker",
+        "run",
+        "--rm",
+        "--network",
+        "none",
+        "--mount",
+        "type=bind,src=/workspace/work/uc076-main762-candidate,dst=/repo,readonly",
+        "-w",
+        "/repo",
+        "verifactu-php:8.4",
+        "php",
+        "sif/tests/run-uc077-integrity-read-failure-no-db.php"
+      ],
+      "exit_code": 0,
+      "log": "run-uc077-integrity-read-failure-no-db.log",
+      "scope": "PHP no external network; SQLite/PDO fixtures or file sessions per runner",
+      "tail": [
+        "[PASS] technical integrity read returns RETRY at attempt 1",
+        "[PASS] technical integrity read returns RETRY at attempt 2"
+      ]
+    },
+    {
+      "runner": "intranet/tests/test-uc076-invoice-selection.php",
+      "command": [
+        "docker",
+        "run",
+        "--rm",
+        "--network",
+        "none",
+        "--mount",
+        "type=bind,src=/workspace/work/uc076-main762-candidate,dst=/repo,readonly",
+        "-w",
+        "/repo",
+        "verifactu-php:8.4",
+        "php",
+        "intranet/tests/test-uc076-invoice-selection.php"
+      ],
+      "exit_code": 0,
+      "log": "test-uc076-invoice-selection.log",
+      "scope": "PHP no external network; SQLite/PDO fixtures or file sessions per runner",
+      "tail": [
+        "[PASS] pending operation protected before any remote lookup",
+        "[PASS] reopening same invoice preserves its uncertain operation",
+        "UC076 invoice selection: 26 PASS / 0 FAIL; synthetic view and real SQLite services, no HTTP/MySQL"
+      ]
+    },
+    {
+      "runner": "intranet/tests/test-uc076-invoice-selection-browser.cjs",
+      "command": [
+        "node",
+        "intranet/tests/test-uc076-invoice-selection-browser.cjs"
+      ],
+      "exit_code": 0,
+      "log": "test-uc076-invoice-selection-browser.log",
+      "scope": "Node DOM/fetch synthetic",
+      "tail": [
+        "[PASS] transport error does not retry or navigate automatically",
+        "[PASS] changing invoice aborts and ignores stale selection response",
+        "UC076 selection browser: 11 PASS / 0 FAIL; DOM/fetch double only"
+      ]
+    },
+    {
+      "runner": "intranet/tests/test-uc076-common-entry-browser.cjs",
+      "command": [
+        "node",
+        "intranet/tests/test-uc076-common-entry-browser.cjs"
+      ],
+      "exit_code": 0,
+      "log": "test-uc076-common-entry-browser.log",
+      "scope": "Chromium with synthetic HTTP",
+      "tail": [
+        "[PASS] real browser sends fixed same-origin JSON identity and purpose CSRF only",
+        "[PASS] actual navigation is POST to clean URL carrying opaque session context, without invoice or facts",
+        "UC076 common entry Chromium: 6 PASS / 0 FAIL; real browser, synthetic HTTP only"
+      ]
+    },
+    {
+      "runner": "intranet/tests/test-uc076-common-entry-http.py",
+      "command": [
+        "docker",
+        "run",
+        "--rm",
+        "--network",
+        "none",
+        "--mount",
+        "type=bind,src=/workspace/work/uc076-main762-candidate,dst=/repo,readonly",
+        "--mount",
+        "type=bind,src=/opt/codex/runtimes/codex-primary-runtime/dependencies/python,dst=/opt/python,readonly",
+        "-w",
+        "/repo",
+        "verifactu-php:8.4",
+        "/opt/python/bin/python",
+        "intranet/tests/test-uc076-common-entry-http.py"
+      ],
+      "exit_code": 0,
+      "log": "test-uc076-common-entry-http.log",
+      "scope": "loopback real PHP/session/CSRF; auth and SIF doubles, Docker network none",
+      "tail": [
+        "[PASS] uncertain existing operation blocks different invoice handoff",
+        "[PASS] entire entry/render/refusal path performs no fiscal mutation call",
+        "UC076 common entry HTTP: 20 PASS / 0 FAIL; real loopback PHP/session/CSRF, auth and SIF doubles, no DB"
+      ]
+    },
+    {
+      "runner": "sif/tests/run-uc081-recovery-no-db.php",
+      "command": [
+        "docker",
+        "run",
+        "--rm",
+        "--network",
+        "none",
+        "--mount",
+        "type=bind,src=/workspace/work/uc076-main762-candidate,dst=/repo,readonly",
+        "-w",
+        "/repo",
+        "verifactu-php:8.4",
+        "php",
+        "sif/tests/run-uc081-recovery-no-db.php"
+      ],
+      "exit_code": 0,
+      "log": "run-uc081-recovery-no-db.log",
+      "scope": "PHP no external network; SQLite/PDO fixtures or file sessions per runner",
+      "tail": [
+        "    \"environment_verified\": false,",
+        "    \"production_authorized\": false",
+        "}"
+      ]
+    },
+    {
+      "runner": "intranet/tests/test-invoice-treatment-review.php",
+      "command": [
+        "docker",
+        "run",
+        "--rm",
+        "--network",
+        "none",
+        "--mount",
+        "type=bind,src=/workspace/work/uc076-main762-candidate,dst=/repo,readonly",
+        "-w",
+        "/repo",
+        "verifactu-php:8.4",
+        "php",
+        "intranet/tests/test-invoice-treatment-review.php"
+      ],
+      "exit_code": 0,
+      "log": "test-invoice-treatment-review.log",
+      "scope": "PHP no external network; SQLite/PDO fixtures or file sessions per runner",
+      "tail": [
+        "PASS changed UUID in authoritative reread is rejected",
+        "PASS permission revoked after visible search is respected by reread",
+        "Invoice treatment review backend: 90 PASS / 0 FAIL; pure adapter and deny-mode, no DB or HTTP"
+      ]
+    },
+    {
+      "runner": "intranet/tests/test-invoice-treatment-status.php",
+      "command": [
+        "docker",
+        "run",
+        "--rm",
+        "--network",
+        "none",
+        "--mount",
+        "type=bind,src=/workspace/work/uc076-main762-candidate,dst=/repo,readonly",
+        "-w",
+        "/repo",
+        "verifactu-php:8.4",
+        "php",
+        "intranet/tests/test-invoice-treatment-status.php"
+      ],
+      "exit_code": 0,
+      "log": "test-invoice-treatment-status.log",
+      "scope": "PHP no external network; SQLite/PDO fixtures or file sessions per runner",
+      "tail": [
+        "PASS execution object and stored approval do not invent execution status or enable fiscal actions",
+        "PASS canonical MINIMAL policy preserves permitted collection and AEAT metadata without restoring hidden detail",
+        "Invoice treatment status: 82 PASS / 0 FAIL; pure adapter, no DB or HTTP"
+      ]
+    },
+    {
+      "runner": "intranet/tests/test-invoice-treatment-context.php",
+      "command": [
+        "docker",
+        "run",
+        "--rm",
+        "--network",
+        "none",
+        "--mount",
+        "type=bind,src=/workspace/work/uc076-main762-candidate,dst=/repo,readonly",
+        "-w",
+        "/repo",
+        "verifactu-php:8.4",
+        "php",
+        "intranet/tests/test-invoice-treatment-context.php"
+      ],
+      "exit_code": 0,
+      "log": "test-invoice-treatment-context.log",
+      "scope": "PHP no external network; SQLite/PDO fixtures or file sessions per runner",
+      "tail": [
+        "PASS canonical MINIMAL visibility redaction remains empty and neutral",
+        "PASS invalid trusted target identity fails before projection",
+        "Invoice treatment context: 58 PASS / 0 FAIL; pure projection, no DB or HTTP"
+      ]
+    },
+    {
+      "runner": "intranet/tests/test-invoice-treatment-family.php",
+      "command": [
+        "docker",
+        "run",
+        "--rm",
+        "--network",
+        "none",
+        "--mount",
+        "type=bind,src=/workspace/work/uc076-main762-candidate,dst=/repo,readonly",
+        "-w",
+        "/repo",
+        "verifactu-php:8.4",
+        "php",
+        "intranet/tests/test-invoice-treatment-family.php"
+      ],
+      "exit_code": 0,
+      "log": "test-invoice-treatment-family.log",
+      "scope": "PHP no external network; SQLite/PDO fixtures or file sessions per runner",
+      "tail": [
+        "PASS real canonical MINIMAL policy preserves redacted family as neutral empty projection",
+        "PASS family projection does not alter existing relation and movement availability",
+        "Invoice treatment fiscal family: 41 PASS / 0 FAIL; pure graph projection, no DB or HTTP"
+      ]
+    },
+    {
+      "runner": "intranet/tests/test-invoice-treatment-documents.php",
+      "command": [
+        "docker",
+        "run",
+        "--rm",
+        "--network",
+        "none",
+        "--mount",
+        "type=bind,src=/workspace/work/uc076-main762-candidate,dst=/repo,readonly",
+        "-w",
+        "/repo",
+        "verifactu-php:8.4",
+        "php",
+        "intranet/tests/test-invoice-treatment-documents.php"
+      ],
+      "exit_code": 0,
+      "log": "test-invoice-treatment-documents.log",
+      "scope": "PHP no external network; SQLite/PDO fixtures or file sessions per runner",
+      "tail": [
+        "PASS Review rejects foreign document metadata returned through the view callback",
+        "PASS Review of real MINIMAL projection preserves PDF status without documents or permissions",
+        "Invoice treatment documents: 83 PASS / 0 FAIL; pure projection, no DB or HTTP"
+      ]
+    },
+    {
+      "runner": "intranet/tests/test-invoice-treatment-workflow.php",
+      "command": [
+        "docker",
+        "run",
+        "--rm",
+        "--network",
+        "none",
+        "--mount",
+        "type=bind,src=/workspace/work/uc076-main762-candidate,dst=/repo,readonly",
+        "-w",
+        "/repo",
+        "verifactu-php:8.4",
+        "php",
+        "intranet/tests/test-invoice-treatment-workflow.php"
+      ],
+      "exit_code": 0,
+      "log": "test-invoice-treatment-workflow.log",
+      "scope": "PHP no external network; SQLite/PDO fixtures or file sessions per runner",
+      "tail": [
+        "[PASS] UC005 executor can initialize without UC074 approval capability",
+        "[PASS] permission-change fallback keeps the uncertain decision pinned",
+        "Invoice treatment workflow: 35 passed, 0 failed (gateway fixtures; no HTTP/SIF issue)"
+      ]
+    },
+    {
+      "runner": "intranet/tests/invoice-treatment-review.test.cjs",
+      "command": [
+        "node",
+        "intranet/tests/invoice-treatment-review.test.cjs"
+      ],
+      "exit_code": 0,
+      "log": "invoice-treatment-review.test.log",
+      "scope": "Chromium with synthetic HTTP",
+      "tail": [
+        "PASS missing, minimal or malformed family data creates no inferred absence, unsafe target or fiscal authority",
+        "PASS a stale linked-invoice response cannot overwrite a fresh authorized read even if transport ignores abort",
+        "40 PASS / 0 FAIL; real Chromium DOM with synthetic HTTP only"
+      ]
+    },
+    {
+      "runner": "intranet/tests/invoice-treatment-status.test.cjs",
+      "command": [
+        "node",
+        "intranet/tests/invoice-treatment-status.test.cjs"
+      ],
+      "exit_code": 0,
+      "log": "invoice-treatment-status.test.log",
+      "scope": "Chromium with synthetic HTTP",
+      "tail": [
+        "PASS a denied new query removes previous states, divergence and fiscal details without leaking backend text",
+        "PASS a late response cannot restore a former invoice divergence or fiscal record after a newer query",
+        "11 PASS / 0 FAIL; real Chromium DOM, synthetic HTTP only"
+      ]
+    },
+    {
+      "runner": "intranet/tests/invoice-treatment-documents.test.cjs",
+      "command": [
+        "node",
+        "intranet/tests/invoice-treatment-documents.test.cjs"
+      ],
+      "exit_code": 0,
+      "log": "invoice-treatment-documents.test.log",
+      "scope": "Chromium with synthetic HTTP",
+      "tail": [
+        "PASS query and return links each use one native unload warning; declining preserves the draft and accepting navigates",
+        "PASS unload warnings are installed only for an actual unsent draft and removed on discard",
+        "14 PASS / 0 FAIL; real Chromium, synthetic HTTP only"
+      ]
+    },
+    {
+      "runner": "intranet/tests/invoice-treatment-workflow.test.cjs",
+      "command": [
+        "node",
+        "intranet/tests/invoice-treatment-workflow.test.cjs"
+      ],
+      "exit_code": 0,
+      "log": "invoice-treatment-workflow.test.log",
+      "scope": "Node DOM/fetch only; no real browser or HTTP",
+      "tail": [
+        "Invoice treatment browser workflow: 27 PASS (DOM/fetch fixtures; no real HTTP)"
+      ]
+    },
+    {
+      "runner": "intranet/tests/invoice-treatment-workflow-browser.test.cjs",
+      "command": [
+        "node",
+        "intranet/tests/invoice-treatment-workflow-browser.test.cjs"
+      ],
+      "exit_code": 0,
+      "log": "invoice-treatment-workflow-browser.test.log",
+      "scope": "Chromium with synthetic HTTP",
+      "tail": [
+        "{\"suite\":\"actual Chromium treatment workflow\",\"checks\":20,\"result\":\"PASS\",\"scope\":\"real parent/module DOM; intercepted synthetic HTTP only; no PHP/DB/issue\"}"
+      ]
+    },
+    {
+      "runner": "intranet/tests/test-invoice-treatment-review-http.py",
+      "command": [
+        "python",
+        "intranet/tests/test-invoice-treatment-review-http.py"
+      ],
+      "exit_code": 0,
+      "log": "test-invoice-treatment-review-http.log",
+      "scope": "loopback real PHP/Chromium or HMAC; host network for loopback only, synthetic identity/upstream",
+      "tail": [
+        "PASS real Chromium + PHP page/proxy/gate/document download composition; fixture session and upstream",
+        "65 PASS / 0 FAIL; real HTTP, real read gate; fixture identity/SIF, no DB or fiscal mutation"
+      ]
+    },
+    {
+      "runner": "intranet/tests/test-invoice-treatment-workflow-http.py",
+      "command": [
+        "python",
+        "intranet/tests/test-invoice-treatment-workflow-http.py"
+      ],
+      "exit_code": 0,
+      "log": "test-invoice-treatment-workflow-http.log",
+      "scope": "loopback real PHP/Chromium or HMAC; host network for loopback only, synthetic identity/upstream",
+      "tail": [
+        "{\"suite\": \"actual PHP workflow route + real HMAC transport\", \"checks\": 64, \"result\": \"PASS\", \"signed_requests\": 8, \"fiscal_confirm_gateway_calls\": 1, \"scope\": \"loopback; fixture session/read authority and SIF responses; no DB, bank, AEAT or fiscal issue\"}"
+      ]
+    },
+    {
+      "runner": "intranet/tests/test-uc076-identity-environments.php",
+      "command": [
+        "docker",
+        "run",
+        "--rm",
+        "--network",
+        "none",
+        "--mount",
+        "type=bind,src=/workspace/work/uc076-main762-candidate,dst=/repo,readonly",
+        "-w",
+        "/repo",
+        "verifactu-php:8.4",
+        "php",
+        "-n",
+        "intranet/tests/test-uc076-identity-environments.php"
+      ],
+      "exit_code": 0,
+      "log": "test-uc076-identity-environments.log",
+      "scope": "actual connectors/bootstrap/session/contexts; synthetic mysqli driver; no real DB/network",
+      "tail": [
+        "    \"failed\": 0,",
+        "    \"scope\": \"real PHP connectors\\/bootstrap\\/contexts; synthetic mysqli wire, session files; no MySQL, network or environment activation\"",
+        "}"
+      ]
+    },
+    {
+      "runner": "intranet/tests/test-uc007-session-bootstrap.php",
+      "command": [
+        "docker",
+        "run",
+        "--rm",
+        "--network",
+        "none",
+        "--mount",
+        "type=bind,src=/workspace/work/uc076-main762-candidate,dst=/repo,readonly",
+        "-w",
+        "/repo",
+        "verifactu-php:8.4",
+        "php",
+        "intranet/tests/test-uc007-session-bootstrap.php"
+      ],
+      "exit_code": 0,
+      "log": "test-uc007-session-bootstrap.log",
+      "scope": "PHP no external network; SQLite/PDO fixtures or file sessions per runner",
+      "tail": [
+        "UC-007 session bootstrap: 16 passed, 0 failed"
+      ]
+    },
+    {
+      "runner": "intranet/tests/test-uc001-session-approval-pins.php",
+      "command": [
+        "docker",
+        "run",
+        "--rm",
+        "--network",
+        "none",
+        "--mount",
+        "type=bind,src=/workspace/work/uc076-main762-candidate,dst=/repo,readonly",
+        "-w",
+        "/repo",
+        "verifactu-php:8.4",
+        "php",
+        "intranet/tests/test-uc001-session-approval-pins.php"
+      ],
+      "exit_code": 0,
+      "log": "test-uc001-session-approval-pins.log",
+      "scope": "PHP no external network; SQLite/PDO fixtures or file sessions per runner",
+      "tail": [
+        "UC-001 session/read SHA approval: 38 passed, 0 failed"
+      ]
+    },
+    {
+      "runner": "intranet/tests/test-uc001-invoice-page-cutover.php",
+      "command": [
+        "docker",
+        "run",
+        "--rm",
+        "--network",
+        "none",
+        "--mount",
+        "type=bind,src=/workspace/work/uc076-main762-candidate,dst=/repo,readonly",
+        "-w",
+        "/repo",
+        "verifactu-php:8.4",
+        "php",
+        "intranet/tests/test-uc001-invoice-page-cutover.php"
+      ],
+      "exit_code": 0,
+      "log": "test-uc001-invoice-page-cutover.log",
+      "scope": "PHP no external network; SQLite/PDO fixtures or file sessions per runner",
+      "tail": [
+        "UC-001 invoice page preflight: 85 passed, 0 failed"
+      ]
+    },
+    {
+      "runner": "intranet/tests/test-uc007-read-context-cutover-gate.php",
+      "command": [
+        "docker",
+        "run",
+        "--rm",
+        "--network",
+        "none",
+        "--mount",
+        "type=bind,src=/workspace/work/uc076-main762-candidate,dst=/repo,readonly",
+        "-w",
+        "/repo",
+        "verifactu-php:8.4",
+        "php",
+        "intranet/tests/test-uc007-read-context-cutover-gate.php"
+      ],
+      "exit_code": 0,
+      "log": "test-uc007-read-context-cutover-gate.log",
+      "scope": "PHP no external network; SQLite/PDO fixtures or file sessions per runner",
+      "tail": [
+        "UC-007 cutover inventory: 11 passed, 0 failed"
+      ]
+    },
+    {
+      "runner": "intranet/tests/test-uc001-historical-full-read-gate.php",
+      "command": [
+        "docker",
+        "run",
+        "--rm",
+        "--network",
+        "none",
+        "--mount",
+        "type=bind,src=/workspace/work/uc076-main762-candidate,dst=/repo,readonly",
+        "-w",
+        "/repo",
+        "verifactu-php:8.4",
+        "php",
+        "intranet/tests/test-uc001-historical-full-read-gate.php"
+      ],
+      "exit_code": 0,
+      "log": "test-uc001-historical-full-read-gate.log",
+      "scope": "PHP no external network; SQLite/PDO fixtures or file sessions per runner",
+      "tail": [
+        "UC-001 historical FULL local gate: 14 PASS / 0 FAIL"
+      ]
+    },
+    {
+      "runner": "sif/tests/run-uc077-queue-sqlite.php",
+      "command": [
+        "docker",
+        "run",
+        "--rm",
+        "--network",
+        "none",
+        "--mount",
+        "type=bind,src=/workspace/work/uc076-main762-candidate,dst=/repo,readonly",
+        "-w",
+        "/repo",
+        "verifactu-php:8.4",
+        "php",
+        "sif/tests/run-uc077-queue-sqlite.php"
+      ],
+      "exit_code": 0,
+      "log": "run-uc077-queue-sqlite.log",
+      "scope": "PHP no external network; SQLite/PDO fixtures or file sessions per runner",
+      "tail": [
+        "[PASS] stale processing becomes review, clears claim and marks attempt uncertain",
+        "[PASS] SOAP preflight errors explicitly certify that no request was sent",
+        "15 cases, 0 failures (SQLite compatibility; no MySQL/network qualification)"
+      ]
+    },
+    {
+      "runner": "sif/tests/run-uc077-provenance-no-db.php",
+      "command": [
+        "docker",
+        "run",
+        "--rm",
+        "--network",
+        "none",
+        "--mount",
+        "type=bind,src=/workspace/work/uc076-main762-candidate,dst=/repo,readonly",
+        "-w",
+        "/repo",
+        "verifactu-php:8.4",
+        "php",
+        "sif/tests/run-uc077-provenance-no-db.php"
+      ],
+      "exit_code": 0,
+      "log": "run-uc077-provenance-no-db.log",
+      "scope": "PHP no external network; SQLite/PDO fixtures or file sessions per runner",
+      "tail": [
+        "[PASS] symlink file rejected",
+        "[PASS] symlink directory rejected",
+        "UC077 provenance: 16 passed, 0 failed; synthetic filesystem only"
+      ]
+    },
+    {
+      "runner": "sif/tests/run-uc077-cli-boundaries-no-db.php",
+      "command": [
+        "docker",
+        "run",
+        "--rm",
+        "--network",
+        "none",
+        "--mount",
+        "type=bind,src=/workspace/work/uc076-main762-candidate,dst=/repo,readonly",
+        "-w",
+        "/repo",
+        "verifactu-php:8.4",
+        "php",
+        "sif/tests/run-uc077-cli-boundaries-no-db.php"
+      ],
+      "exit_code": 0,
+      "log": "run-uc077-cli-boundaries-no-db.log",
+      "scope": "PHP no external network; SQLite/PDO fixtures or file sessions per runner",
+      "tail": [
+        "[PASS] publisher invalid private INI",
+        "[PASS] publisher invalid retry configuration",
+        "UC077 CLI boundaries: 14 passed, 0 failed; no SQL/HTTP"
+      ]
+    },
+    {
+      "runner": "sif/tests/run-aeat-invoice-types-pure.php",
+      "command": [
+        "docker",
+        "run",
+        "--rm",
+        "--network",
+        "none",
+        "--mount",
+        "type=bind,src=/workspace/work/uc076-main762-candidate,dst=/repo,readonly",
+        "-w",
+        "/repo",
+        "verifactu-php:8.4",
+        "php",
+        "sif/tests/run-aeat-invoice-types-pure.php"
+      ],
+      "exit_code": 0,
+      "log": "run-aeat-invoice-types-pure.log",
+      "scope": "PHP no external network; SQLite/PDO fixtures or file sessions per runner",
+      "tail": [
+        "PASS: 31 comprovacions pures de frontera AEAT",
+        "LIMIT: sense MySQL/XML-XSD/AEAT, cap classificacio juridica ni validacio de PROD"
+      ]
+    },
+    {
+      "runner": "sif/tests/run-uc044-cli-no-db.php",
+      "command": [
+        "docker",
+        "run",
+        "--rm",
+        "--network",
+        "none",
+        "--mount",
+        "type=bind,src=/workspace/work/uc076-main762-candidate,dst=/repo,readonly",
+        "-w",
+        "/repo",
+        "verifactu-php:8.4",
+        "php",
+        "sif/tests/run-uc044-cli-no-db.php"
+      ],
+      "exit_code": 0,
+      "log": "run-uc044-cli-no-db.log",
+      "scope": "PHP no external network; SQLite/PDO fixtures or file sessions per runner",
+      "tail": [
+        "[PASS] wrong_web_database",
+        "[PASS] read_failure_is_redacted",
+        "{\"suite\":\"UC044_CLI_NO_DB\",\"passed\":10,\"failed\":0,\"pdo_simulated\":true,\"mysql_executed\":false}"
+      ]
+    },
+    {
+      "runner": "sif/tests/run-uc044-entry-gates-no-db.php",
+      "command": [
+        "docker",
+        "run",
+        "--rm",
+        "--network",
+        "none",
+        "--mount",
+        "type=bind,src=/workspace/work/uc076-main762-candidate,dst=/repo,readonly",
+        "-w",
+        "/repo",
+        "verifactu-php:8.4",
+        "php",
+        "sif/tests/run-uc044-entry-gates-no-db.php"
+      ],
+      "exit_code": 0,
+      "log": "run-uc044-entry-gates-no-db.log",
+      "scope": "PHP no external network; SQLite/PDO fixtures or file sessions per runner",
+      "tail": [
+        "[PASS] proxy_disabled",
+        "[PASS] page_disabled",
+        "{\"suite\":\"UC044_ENTRY_GATES_NO_DB\",\"passed\":4,\"failed\":0,\"http_executed\":false,\"mysql_executed\":false}"
+      ]
+    },
+    {
+      "runner": "sif/tests/run-uc044-fact-rels-no-db.php",
+      "command": [
+        "docker",
+        "run",
+        "--rm",
+        "--network",
+        "none",
+        "--mount",
+        "type=bind,src=/workspace/work/uc076-main762-candidate,dst=/repo,readonly",
+        "-w",
+        "/repo",
+        "verifactu-php:8.4",
+        "php",
+        "sif/tests/run-uc044-fact-rels-no-db.php"
+      ],
+      "exit_code": 0,
+      "log": "run-uc044-fact-rels-no-db.log",
+      "scope": "PHP no external network; SQLite/PDO fixtures or file sessions per runner",
+      "tail": [
+        "[PASS] second_ds_order_is_not_inferred_as_second_invoice",
+        "[PASS] mixed_null_and_known_sif_group_is_flagged",
+        "{\"suite\":\"UC044_RELATIONS_NO_DB\",\"passed\":13,\"failed\":0,\"mysql_executed\":false}"
+      ]
+    },
+    {
+      "runner": "sif/tests/run-uc044-maintenance-no-db.php",
+      "command": [
+        "docker",
+        "run",
+        "--rm",
+        "--network",
+        "none",
+        "--mount",
+        "type=bind,src=/workspace/work/uc076-main762-candidate,dst=/repo,readonly",
+        "-w",
+        "/repo",
+        "verifactu-php:8.4",
+        "php",
+        "sif/tests/run-uc044-maintenance-no-db.php"
+      ],
+      "exit_code": 0,
+      "log": "run-uc044-maintenance-no-db.log",
+      "scope": "PHP no external network; SQLite/PDO fixtures or file sessions per runner",
+      "tail": [
+        "[PASS] terminal_replay_rejects_inconsistent_stored_result",
+        "[PASS] web_receipt_snapshot_mismatch_requires_review",
+        "{\"suite\":\"UC044_MAINTENANCE_PDO_SIMULATED\",\"passed\":43,\"failed\":0,\"mysql_executed\":false}"
+      ]
+    },
+    {
+      "runner": "sif/tests/run-uc044-policy-smoke-no-db.php",
+      "command": [
+        "docker",
+        "run",
+        "--rm",
+        "--network",
+        "none",
+        "--mount",
+        "type=bind,src=/workspace/work/uc076-main762-candidate,dst=/repo,readonly",
+        "-w",
+        "/repo",
+        "verifactu-php:8.4",
+        "php",
+        "sif/tests/run-uc044-policy-smoke-no-db.php"
+      ],
+      "exit_code": 0,
+      "log": "run-uc044-policy-smoke-no-db.log",
+      "scope": "PHP no external network; SQLite/PDO fixtures or file sessions per runner",
+      "tail": [
+        "[PASS] uppercase_legacy_sif_document_can_be_quarantined",
+        "[PASS] uppercase_rectification_direct_link_is_recognized",
+        "{\"suite\":\"UC044_POLICY_SMOKE_NO_DB\",\"passed\":11,\"failed\":0,\"mysql_executed\":false,\"http_executed\":false}"
+      ]
+    }
+  ],
+  "static_checks": [
+    {
+      "scope": "SIF declared PHP and physical closure",
+      "command": [
+        "docker",
+        "run",
+        "--rm",
+        "--network",
+        "none",
+        "--mount",
+        "type=bind,src=/workspace/work/uc076-main762-candidate,dst=/repo,readonly",
+        "-w",
+        "/repo",
+        "verifactu-php:8.4",
+        "php",
+        "sif/scripts/inspect-sif-code-release.php",
+        "/repo/sif"
+      ],
+      "exit_code": 0,
+      "log": "sif-inspector.json",
+      "tail": [
+        "    \"production_authorized\": false",
+        "}"
+      ]
+    },
+    {
+      "scope": "UC009 190 provenance pins and operational barriers",
+      "command": [
+        "docker",
+        "run",
+        "--rm",
+        "--network",
+        "none",
+        "--mount",
+        "type=bind,src=/workspace/work/uc076-main762-candidate,dst=/repo,readonly",
+        "-w",
+        "/repo",
+        "verifactu-php:8.4",
+        "php",
+        "documentacio/05-proves-i-evidencies/UC-009/check-integrated-manifest.php",
+        "--uc077-candidate"
+      ],
+      "exit_code": 0,
+      "log": "uc009-provenance.log",
+      "tail": [
+        "[PASS] UC009 source blobs: 190; historical lineage 47 exact, 26 adapted",
+        "[PASS] UC009 503 entry barriers and disabled PROD reference"
+      ]
+    },
+    {
+      "scope": "AEAT UI static contract methods only; no TestDatabase",
+      "command": [
+        "docker",
+        "run",
+        "--rm",
+        "--network",
+        "none",
+        "--mount",
+        "type=bind,src=/workspace/work/uc076-main762-candidate,dst=/repo,readonly",
+        "-w",
+        "/repo",
+        "verifactu-php:8.4",
+        "php",
+        "-r",
+        "require \"sif/tests/bootstrap.php\";$t=new Prisma\\Sif\\Tests\\Integration\\AeatIntranetUiContractTest();$n=0;foreach((new ReflectionClass($t))->getMethods(ReflectionMethod::IS_PUBLIC) as $m){if(str_starts_with($m->name,\"test\")){$m->invoke($t);echo \"[PASS] \".$m->name.\"\\n\";$n++;}}echo \"UC009 static UI contracts: \".$n.\" PASS; file inspection only\\n\";"
+      ],
+      "exit_code": 0,
+      "log": "aeat-ui-static.log",
+      "tail": [
+        "[PASS] testReconciliationUiNeverOffersASecondSoapSubmission",
+        "UC009 static UI contracts: 3 PASS; file inspection only"
+      ]
+    },
+    {
+      "scope": "UC074 default OFF and empty allowed lists",
+      "command": [
+        "docker",
+        "run",
+        "--rm",
+        "--network",
+        "none",
+        "--mount",
+        "type=bind,src=/workspace/work/uc076-main762-candidate,dst=/repo,readonly",
+        "-w",
+        "/repo",
+        "verifactu-php:8.4",
+        "php",
+        "-r",
+        "$c=require \"sif/config/uc074-fiscal-record.php\";if($c[\"approval_enabled\"]!==false||$c[\"execution_enabled\"]!==false)exit(1);foreach([\"approval_roles\",\"execution_roles\",\"allowed_record_types\",\"anulacio_reason_codes\",\"subsanacio_reason_codes\"] as $k){if($c[$k]!==[])exit(2);}require \"intranet/Uc076SubsanationConfig.php\";echo json_encode([\"uc074_defaults_off\"=>true,\"allowlists_empty\"=>true]);"
+      ],
+      "exit_code": 0,
+      "log": "config-defaults.json",
+      "tail": [
+        "{\"uc074_defaults_off\":true,\"allowlists_empty\":true}"
+      ]
+    },
+    {
+      "scope": "existing local code-only builder, no upload/activation",
+      "command": [
+        "node",
+        "sif/scripts/build-pay-dev-overlay.cjs",
+        "/workspace/work/uc076-main762-pay-overlay-8fb8f0db81"
+      ],
+      "exit_code": 0,
+      "log": "builder.log",
+      "tail": [
+        "{\"output\":\"/workspace/work/uc076-main762-pay-overlay-8fb8f0db81\",\"files\":2724,\"readyToActivate\":false,\"containsSecrets\":false,\"missingRuntimeDependencies\":[]}"
+      ]
+    }
+  ],
+  "lints": 111,
+  "lint_failures": 0,
+  "not_executed": [
+    "global gate #1309",
+    "MySQL/concurrency/durability and migrations",
+    "real login/RBAC/hosting",
+    "project cross-host HMAC/TLS",
+    "AEAT TEST/PDF/QR/SMTP",
+    "deployment/FTP/flags"
+  ],
+  "published_code_commit": "797c24c821554e26ced49af74ef62ee190a942b5",
+  "publication": "API commit and tested local clean checkout have identical complete tree 3a2117793203962e5cc0707fccbe7bbea8d9ce03; metadata differs, files identical",
+  "main_reconstruction_verification_commit": "3b1eedeffba1e5ef36454864106cead0a8669c80"
+}

@@ -123,14 +123,14 @@ final class UsocCourseChangeFundPlanService
 
     private function money(mixed $value, string $field): int
     {
-        if ($value === null) {
+        if (!is_string($value) && !is_int($value)) {
             throw SifException::validation('Missing USOC course change amount: ' . $field);
         }
 
         try {
-            return DecimalAmount::cents(
-                str_replace(',', '.', trim((string) $value))
-            );
+            $cents = DecimalAmount::cents(str_replace(',', '.', trim((string) $value)));
+            if ($cents < 0) throw new \InvalidArgumentException('Negative USOC funds');
+            return $cents;
         } catch (\InvalidArgumentException) {
             throw SifException::validation('Invalid USOC course change amount: ' . $field);
         }
@@ -148,7 +148,7 @@ final class UsocCourseChangeFundPlanService
 
     private function optionalString(mixed $value): ?string
     {
-        if ($value === null) {
+        if (!is_string($value) && !is_int($value)) {
             return null;
         }
 

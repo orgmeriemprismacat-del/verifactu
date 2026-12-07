@@ -19,6 +19,7 @@ de la responsable en aquesta tasca (11/10/2026).
 
 - WEB: `web/`.
 - PAY i nucli fiscal: `sif/`; conservar-ne l'estructura i les fronteres existents.
+- **Mirall privat PAY-DEV del retorn CURS:** quan es modifica `web/public/resposta{Ok,Ko}PagamentAutomatic.php`, `web/public/js1619773569/pay-course-return.js` o els CSS de retorn, actualitzar també les cinc còpies sota `sif/private/checkout-release/` i els cinc SHA-256 corresponents de `sif/private/checkout-release/release-manifest.json`. Comprovar-ho amb `node sif/tests/pay-course-return-private-mirror-no-db.cjs` abans de proposar la fusió. [Causa i rutes FTP](documentacio/07-operacio-i-desplegaments/PAY-DEV-RETORN-CURS-COPIA-PRIVADA-2026-11-13.md).
 - Intranet de gestió: `intranet/`.
 - Portal tutor/col·laborador: `intranet-tutor/`.
 - Portal alumne: `intranet-alumne/`.
@@ -26,6 +27,27 @@ de la responsable en aquesta tasca (11/10/2026).
   desenvolupament nou ni copiar-los en bloc com a release.
 - Promocionar només fitxers revisats, amb les dependències i proves identificades.
   Una carpeta de canal parcial no és una aplicació autònoma desplegable.
+
+## Aclariment de les carpetes finals (14/10/2026)
+
+Les carpetes canòniques han de reunir el **codi del canal més totes les
+dependències revisades necessàries**, també quan una dependència no necessita
+canvis funcionals. No són, com a objectiu final, només un conjunt de pegats.
+PAY és el canal allotjat a `sif/`, no una nova carpeta `pay/`.
+
+**SUPERADA PER aquest aclariment:** la interpretació restrictiva dels README
+antics segons la qual només s'hi admet codi «modificat o nou». Es conserva
+l'històric i continua vigent la promoció selectiva: no copiar `codi-drive/` en
+bloc, no sobreescriure millores de `main` ni reconstruir o duplicar `sif/`.
+`codi-drive/` conserva procedència i comparació, mai dependències operatives
+ocultes; una còpia privada generada per a PAY no és una segona font canònica.
+
+Abans de promocionar, registrar origen, destí, dependències, estat, acció,
+prioritat i evidència. Reutilitzar l'inventari i els inspectors existents;
+un manifest de transferència no substitueix l'auditoria de les dependències.
+La completitud del codi i la validació d'entorn/desplegament són estats separats.
+
+[Auditoria inicial i matriu de consolidació, amb límits i evidències](00-control/05-qualitat-i-cobertura/auditoria-carpetes-finals-2026-10-14.md).
 
 ## Documentació i eines
 
@@ -41,6 +63,15 @@ de la responsable en aquesta tasca (11/10/2026).
   No confondre una plantilla amb la configuració efectiva del hosting.
 
 ## Entorns
+
+**PRE (decisió expressa 17/11/2026):** consultar
+`00-control/01-governanca/DEC-ENV-PRE-DEV-PARITY-NATURAL-MAIL-2026-11-17-01.md`
+i el runbook PRE enllaçat. PRE pot executar els fluxos funcionals ampliats
+amb `SIF_ENV=preproduction`, BDs `sif_pre`/`web_pre`/`intra_pre` i destinataris
+originals de correu. No identificar PRE com DEV ni usar-ne la bústia QA.
+DEV manté QA; Redsys i AEAT PRE són de proves. Conservar els gates de negoci,
+les credencials independents i els límits PROD. Hosting i desplegament
+continuen sent estats que requereixen evidència pròpia.
 
 Consultar `sif/config/ENVIRONMENTS.md`. El destí indicat per a aquesta separació
 és `pay-dev.prisma.cat`, amb `SIF_ENV=development`. `sif/public/` correspon al

@@ -1,0 +1,141 @@
+{
+  "uc": "UC-080",
+  "date": "2026-10-27",
+  "pr": 1363,
+  "branch": "audit/uc080-access-failclosed-20261027",
+  "main_baseline": "85f5205795b3e4051810d6a3d2fc499ae1733cfb",
+  "purpose": "Prevent silent SQL document lookup or invoice-scope failures being treated as nonexistent documents or valid authorization decisions.",
+  "production_blobs": {
+    "sif/src/Repository/DocumentAccessRepository.php": {
+      "before": "e9e958148620bfd04ac9ddbdb8b4c84b98ddbd8c",
+      "after": "45ffbc09e0d3c5e518c1aa51fa06996f7fbc1834"
+    },
+    "sif/src/Service/InvoiceDocumentAccessService.php": {
+      "before": "bb7b6d220841dfe3f349304e77dba3832124927f",
+      "after": "f3f1336b53dc20e07c6dce94b9486878f5b4deba"
+    },
+    "sif/tests/run-uc080-document-access-no-db.php": {
+      "before": "6a837aac5fbd528caa2afad38b7ee353eb0e223f",
+      "after": "930169dc8ce0b6c29b33d7a7baeaee72bac1a394"
+    },
+    ".github/workflows/uc080-document-access.yml": {
+      "after": "562eacd20f6deca9a23e016c488405c216050393"
+    }
+  },
+  "reproductions": {
+    "environment": "PHP 8.4.24 CLI with synthetic PDO and production code copied byte-for-byte from GitHub",
+    "baseline_reader": {
+      "source": "exact main blob e9e95814...",
+      "prepare_false": {
+        "observed": "Fatal Error calling execute() on false",
+        "exit_code": 255
+      },
+      "execute_false": {
+        "observed": "Synthetic failed SELECT still reached a stale mock document; expected 503 was not raised",
+        "exit_code": 255
+      },
+      "caution": "Synthetic Statement deliberately demonstrated the absence of error checking; this does not prove a real MySQL driver would return stale rows."
+    },
+    "baseline_service": {
+      "source": "earlier branch blob bb7b6d22...",
+      "silent_mode": {
+        "observed": "Service did not reject PDO::ERRMODE_SILENT; expected 503 not thrown",
+        "exit_code": 255
+      }
+    }
+  },
+  "fixed_execution": {
+    "runtime": "Local PHP 8.4.24 CLI, reconstructed isolated Git-blob subset (NOT a complete private-repo checkout)",
+    "primary": {
+      "command": "php sif/tests/run-uc080-document-access-no-db.php",
+      "pass": 23,
+      "fail": 0,
+      "exit_code": 0
+    },
+    "other_suites": [
+      {
+        "command": "php sif/tests/run-uc080-hmac-claim-no-db.php",
+        "pass": 19,
+        "fail": 0
+      },
+      {
+        "command": "php sif/tests/run-uc080-http-errors-no-db.php",
+        "pass": 15,
+        "fail": 0
+      },
+      {
+        "command": "php sif/tests/run-uc080-real-hmac-no-db.php",
+        "pass": 34,
+        "fail": 0
+      },
+      {
+        "command": "php sif/tests/run-uc080-sif-audit-writer-no-db.php",
+        "pass": 22,
+        "fail": 0
+      },
+      {
+        "command": "php sif/tests/run-uc080-signed-denial-http-no-db.php",
+        "pass": 91,
+        "fail": 0
+      },
+      {
+        "command": "php sif/tests/run-uc080-unresolved-attempt-http-no-db.php",
+        "pass": 87,
+        "fail": 0
+      }
+    ],
+    "total": {
+      "pass": 291,
+      "fail": 0
+    },
+    "php_lint": {
+      "scoped_files": 25,
+      "pass": 25,
+      "fail": 0
+    },
+    "verification": "Local git hash-object for three edited PHP blobs equals GitHub contents SHA; other runner files previously verified."
+  },
+  "contract_and_ownership": {
+    "document_reader": "Check SELECT prepare/execute false; throw SifException 503, never report 404 for a failed query.",
+    "service": "Require PDO ERRMODE_EXCEPTION before querying invoice and fiscal relation for authorization, in addition to existing autocommit guards.",
+    "audit": "Neither failed lookup nor silent mode writes a fabricated fiscal_document_access record; endpoint still returns generic 5xx.",
+    "decisions": "Existing DEC-UC080-AUDITORIA-SENSE-FACTURA-2026-10-27-01 unchanged; UC-078 PR #1362 continues owning recipient PDF-only policy and invoice/document binding."
+  },
+  "not_executed": [
+    "Native complete checkout",
+    "actual PDO_MYSQL/PDO_SQLITE integration",
+    "GitHub Actions PHP steps",
+    "PAY-DEV or TEST",
+    "real signed HTTP backed by MySQL",
+    "student/company external ACL"
+  ],
+  "not_performed": [
+    "merge",
+    "FTP",
+    "deployment",
+    "database migrations",
+    "flags",
+    "SMTP",
+    "AEAT"
+  ],
+  "companion_uc078_probe": {
+    "owner_pr": 1362,
+    "owner_head_at_probe": "690a33ea313c9cb64645524cfaa2aabf298b6ce6",
+    "owner_policy_blob": "4044d82d5f908e7110de404be353c1b9c7ea6cdc",
+    "test": "Temporarily overlay exact owner policy on local UC-080 subset, run php sif/tests/run-uc080-document-access-no-db.php, restore main policy",
+    "pass": 23,
+    "fail": 0,
+    "exit_code": 0,
+    "source_restored_blob": "6a98804ccda22444475253631369e042809510ea",
+    "caveat": "Separate companion probe; not a combined repo checkout/merge and not counted twice in total 291."
+  },
+  "github_actions": {
+    "commit_observed": "31f2cd0e136cdfe490656cbd92ccd7b59e0bc72d",
+    "run_id": 40456644804,
+    "workflow": "UC-080 signed document access and durable audit (offline)",
+    "conclusion": "failure",
+    "job": "document-access-no-db",
+    "executed_steps": 0,
+    "interpretation": "CI infrastructure failure, no checkout or PHP test executed. Not a functional test failure nor PASS."
+  }
+}

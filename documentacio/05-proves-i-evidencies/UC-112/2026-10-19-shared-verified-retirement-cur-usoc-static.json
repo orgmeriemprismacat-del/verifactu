@@ -1,0 +1,66 @@
+{
+  "uc": "UC-112",
+  "date": "2026-10-19",
+  "candidate_pr": 1181,
+  "candidate_head": "5902b479a43e05a2eaa3b352b7a8a9ab0ef221f8",
+  "base_main": "2e896a69ed75921cf65d157b1264f8590341eec5",
+  "scope": "Verify bank-verified immutable retirement before renewing individual CURS and USOC_ALUMNE checkout",
+  "production_blobs": {
+    "sif/src/Service/RedsysCoursePaymentIntentService.php": "270d04c8e7c4d4c9a6bae2fc2b6d12344bb07f15",
+    "sif/src/Service/RedsysPaymentIntentService.php": "ef81859278a867ea2cccaefd354df48d67b2ed91",
+    "sif/src/Service/CoursePaymentCommercialStager.php": "199970d1217543f5f30ff684262428f27803157c"
+  },
+  "runner_blob": "31fb3e81b6cad6e6ac5265718c43cfacf9b4dc04",
+  "source_checks": [
+    {
+      "kind": "specialized retirement/ledger/lock/identity/crypto/UTC/test wiring static source inspection",
+      "pass": 17,
+      "fail": 0,
+      "method": "GitHub blobs inspected directly; source pattern checks, not PHP runtime"
+    },
+    {
+      "kind": "UC112 original acceptance source contracts",
+      "pass": 11,
+      "gap": 0,
+      "not_executed": 0,
+      "method": "Original JS body executed in V8 virtual fs backed by exact GitHub blobs; not native Node checkout"
+    },
+    {
+      "kind": "UC112 original source/frozen snapshot contract",
+      "pass": 52,
+      "fail": 0,
+      "method": "Original JS body executed in V8 virtual fs backed by exact GitHub blobs; not native Node checkout"
+    },
+    {
+      "kind": "UC112 source-gate synthetic fixtures",
+      "pass": 6,
+      "fail": 0,
+      "method": "V8 synthetic fixtures and assert-equivalence shim"
+    }
+  ],
+  "functional_changes": [
+    "CURS reused READY_FOR_PAYMENT commercial operation with no intent pointer requires an immutable bank-verified retirement ledger and absence of late evidence for every retired order.",
+    "USOC_ALUMNE renewed READY_FOR_PAYMENT operation requires the same gate.",
+    "New CURS operation (operation_created=true) does not require an impossible prior retirement record.",
+    "Reused active PENDING bank order preserves its existing distinct bank evidence guard.",
+    "Verified ledger UUID_INTENT, DS_ORDER, IDPAG, SOURCE_TYPE, SOURCE_ID are checked against the locked original CANCELLED intent.",
+    "Bank digest, bank reference, actor, exact UTC verification timestamp and original snapshot hash are checked.",
+    "Every original retired order is checked for five durable sources: signed callback evidence, legacy notification, payment transaction, external receipt claim, callback queue.",
+    "Database errors fail closed; no new payment, invoice, or callback record is fabricated."
+  ],
+  "not_executed": [
+    "PHP lint/whole-class execution of this candidate",
+    "synthetic PDO regression test as published in the current runner",
+    "12-process CURS/USOC scoped PHP suite",
+    "37-process multichannel PHP suite",
+    "MySQL 8 dual-session and late callback concurrency",
+    "Redsys bank/HMAC, worker CHARGE, invoice AEAT, PDF, SMTP and deployed environments"
+  ],
+  "decision_limits": [
+    "DEC-UC112-RENEWAL: final bank closure without charge must be verified",
+    "UC-115 seat reservation PAUSED",
+    "no F-01/F-03 activation"
+  ],
+  "policy": "Draft candidate only; no merge, schema migration, bank activity, FTP, flags or deployment",
+  "result": "IMPLEMENTED IN CANDIDATE; STATIC CONTRACT PASS; FUNCTIONAL PHP AND ENVIRONMENT NOT VERIFIED"
+}

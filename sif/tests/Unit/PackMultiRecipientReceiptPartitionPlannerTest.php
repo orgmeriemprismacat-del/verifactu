@@ -138,6 +138,28 @@ final class PackMultiRecipientReceiptPartitionPlannerTest
         Assert::throws(SifException::class, fn () => $this->plan($scope), 422);
     }
 
+    public function testRejectsNonCanonicalOrForeignRecipientKeysBeforePlanning(): void
+    {
+        // UC-087's enabled NIF field is exactly 9 ASCII alphanumerics.
+        // IDOtro classification is not enabled for multi-recipient PACK.
+        foreach ([
+            'NIF:ABCDE',
+            'NIF:ABCDEFGHIJ',
+            'NIF:12345678',
+            'NIF:1234567890',
+            'NIF:1234 678Z',
+            'NIF:12345678z',
+            'IDOtro:12345678Z',
+        ] as $invalid) {
+            $scope = $this->scope();
+            $scope[0]['recipient_key'] = $invalid;
+            Assert::throws(SifException::class, fn () => $this->plan($scope), 422);
+        }
+        $valid = $this->plan($this->scope());
+        Assert::same('NIF:B12345678', $valid['new_invoice_partitions'][1]['recipient_key']);
+        Assert::same(1, $valid['required_charge_count']);
+    }
+
     public function testSingleRecipientMustUseExistingRoute(): void
     {
         $scope = $this->scope();

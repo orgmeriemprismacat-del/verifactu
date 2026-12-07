@@ -1,0 +1,7 @@
+[PASS] shared canonical HMAC verified
+[PASS] dedicated fiscal endpoint preserves nested deployment
+[PASS] payload unchanged by transport
+[PASS] actor bound in signed headers
+[PASS] roles normalized by shared client
+[PASS] HTTP result retained for caller policy
+UC-075 client: 6 PASS / 0 FAIL (loopback synthetic HTTP only)

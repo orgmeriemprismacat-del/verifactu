@@ -67,6 +67,13 @@ final class RedsysCoursePaymentIntentService
         array $input,
         int $intentTtlSeconds = 1800
     ): array {
+        return Uc130LegacyCheckoutOwnershipGuard::withLegacyIdpag($sifDb,$legacyDb,$input['idpag']??null,
+            fn():array=>$this->createForPayCheckoutInternal($sifDb,$legacyDb,$input,$intentTtlSeconds));
+    }
+
+    private function createForPayCheckoutInternal(
+        \PDO $sifDb,\PDO $legacyDb,array $input,int $intentTtlSeconds
+    ): array {
         if ($sifDb->inTransaction()) {
             throw new \LogicException('Canonical course checkout needs its own SIF transaction boundary');
         }
@@ -76,6 +83,31 @@ final class RedsysCoursePaymentIntentService
         $confirmation = CourseBillingConfirmationPolicy::normalize($input['billing_confirmation'] ?? null);
         $idpag = $this->positiveInt($input['idpag'] ?? null, 'IDPAG');
         $context = $this->legacySnapshots->loadCourseContextByIdpag($legacyDb, $idpag);
+        return $this->createCheckoutUsingContext($sifDb, $legacyDb, $input, $context, $confirmation, $intentTtlSeconds);
+    }
+
+    /** UC130 proof is constructed from locked, committed server records only. */
+    public function createForUc130Checkout(
+        \PDO $sifDb,
+        \PDO $legacyDb,
+        Uc130CourseCheckoutContext $proof,
+        int $intentTtlSeconds = 1800
+    ): array {
+        if ($sifDb->inTransaction() || $intentTtlSeconds < 300 || $intentTtlSeconds > 86400) {
+            throw SifException::validation('UC130 checkout requires an independent SIF transaction and valid TTL');
+        }
+        $context = $proof->context($legacyDb);
+        $input = $proof->input();
+        $confirmation = CourseBillingConfirmationPolicy::normalize($input['billing_confirmation'] ?? null);
+        return $this->createCheckoutUsingContext($sifDb, $legacyDb, $input, $context, $confirmation, $intentTtlSeconds);
+    }
+
+    /** Shared owner lock/reuse path; UC130 does not introduce a payment lifecycle. */
+    private function createCheckoutUsingContext(
+        \PDO $sifDb, \PDO $legacyDb, array $input, array $context, array $confirmation, int $intentTtlSeconds
+    ): array {
+        $this->assertDocumentaryDiscountPayable($context['inscription']);
+        $idpag = $this->positiveInt($input['idpag'] ?? null, 'IDPAG');
         $context['confirmed_billing'] = $confirmation['billing'];
         $context['declared_payer'] = $confirmation['payer'];
         $context['billing_confirmed_at'] = $confirmation['confirmed_at'];
@@ -91,34 +123,41 @@ final class RedsysCoursePaymentIntentService
             (new PaymentLinkSourceBlockGuard())->assertCourseLinkUsable(
                 $sifDb, (int) $sourceId, $idpag
             );
-            $unnotified = array_merge(
-                $this->intentRecords->findUnnotifiedBySource($sifDb, 'CURS', $sourceId),
-                $this->intentRecords->findUnnotifiedBySource($sifDb, 'USOC_ALUMNE', $sourceId)
-            );
-            if (count($unnotified) > 1) {
-                throw SifException::conflict('Multiple unsettled course intents require reconciliation');
-            }
-
+            // Reject malformed payment requests before retiring a validly denied bank order.
             $requested = $this->cents($input['requested_amount'] ?? null, 'requested amount');
             $terminal = trim((string) ($input['terminal'] ?? ''));
             if ($requested <= 0 || !preg_match('/^[0-9]{1,3}$/D', $terminal)) {
                 throw SifException::validation('Invalid course payment amount or terminal');
             }
+
+            // Final signed Redsys refusal: end the old attempt under BOTH
+            // source and bank advisory locks, then allow the ordinary checkout
+            // to create a brand-new DS_ORDER. An unsigned, reviewed, pending
+            // or settled bank result NEVER qualifies.
+            //
+            // Isolated DEV only: PROD/PRE retain the existing review path.
+            if (getenv('SIF_ENV') === 'development') {
+                (new SignedDeniedCourseIntentRetirement())->reconcile(
+                    $sifDb, $idpag, (int) $sourceId
+                );
+            }
+            $unnotified = array_merge(
+                $this->intentRecords->findUnnotifiedBySource($sifDb, 'CURS', $sourceId, true),
+                $this->intentRecords->findUnnotifiedBySource($sifDb, 'USOC_ALUMNE', $sourceId, true)
+            );
+            if (count($unnotified) > 1) {
+                throw SifException::conflict('Multiple unsettled course intents require reconciliation');
+            }
+
             if ($unnotified !== []) {
                 $existing = $unnotified[0];
-                $existingOrder = trim((string) ($existing['DS_ORDER'] ?? ''));
+                // The signed bank order must be compared byte for byte.
+                $existingOrder = (string) ($existing['DS_ORDER'] ?? '');
                 $existingExpiry = trim((string) ($existing['EXPIRES_AT'] ?? ''));
-                $expiry = \DateTimeImmutable::createFromFormat(
-                    '!Y-m-d H:i:s', $existingExpiry, new \DateTimeZone('UTC')
-                );
-                if ((string) ($existing['STATUS'] ?? '') !== 'PENDING'
-                    || !preg_match('/^[0-9]{4}[A-Za-z0-9]{0,8}$/D', $existingOrder)
-                    || !$expiry instanceof \DateTimeImmutable
-                    || $expiry <= new \DateTimeImmutable('now', new \DateTimeZone('UTC'))
-                ) {
-                    throw SifException::conflict('Unresolved or expired course intent requires reconciliation');
-                }
-                $requestedOrder = trim((string) ($input['ds_order'] ?? ''));
+                // An unresolved/expired PAY order must never be resumed.
+                // This enforces the same strict UTC calendar as generic Redsys.
+                $this->assertPrePayIntentReusable($existing, $existingOrder);
+                $requestedOrder = (string) ($input['ds_order'] ?? '');
                 if (($requestedOrder !== '' && !hash_equals($existingOrder, $requestedOrder))
                     || (int) ($existing['IDPAG'] ?? 0) !== $idpag
                     || (string) ($existing['SOURCE_ID'] ?? '') !== $sourceId
@@ -133,6 +172,18 @@ final class RedsysCoursePaymentIntentService
                     throw SifException::conflict('Pending course intent snapshot is unavailable');
                 }
                 CourseBillingConfirmationPolicy::assertSameFrozen($storedSnapshot, $confirmation);
+                if (array_key_exists('uc130_commercial_snapshot', $context)) {
+                    Uc130CourseCheckoutContext::assertSameAcademicDocument($storedSnapshot['inscription'] ?? [], $context['inscription']);
+                }
+                if (array_key_exists('uc130_commercial_snapshot', $context)
+                    && ($this->canonicalJson($storedSnapshot['uc130_commercial_snapshot'] ?? [])
+                        !== $this->canonicalJson($context['uc130_commercial_snapshot'])
+                        || $this->canonicalJson($storedSnapshot['uc130_handoff'] ?? [])
+                        !== $this->canonicalJson($context['uc130_handoff'] ?? [])
+                        || $this->canonicalJson($storedSnapshot['uc130_checkout'] ?? [])
+                        !== $this->canonicalJson($context['uc130_checkout'] ?? []))) {
+                    throw SifException::conflict('UC130 pending intent belongs to a different commercial snapshot');
+                }
                 // Re-confirming materially identical data must not rewrite the first frozen timestamp.
                 $context['billing_confirmed_at'] = (string) ($storedSnapshot['billing_confirmed_at'] ?? '');
                 if ($context['billing_confirmed_at'] === '') {
@@ -158,9 +209,19 @@ final class RedsysCoursePaymentIntentService
         }
     }
 
+    /** UC-116: authoritative snapshot only; a browser claim never approves proof. */
+    private function assertDocumentaryDiscountPayable(array $inscription): void
+    {
+        if (in_array((int) ($inscription['TIPUS_DESC'] ?? 0), [5, 6, 7, 8], true)
+            && !in_array($inscription['VALID_DESC'] ?? null, [1, '1'], true)) {
+            throw SifException::conflict('Documentary discount is not in a payable state.');
+        }
+    }
+
     public function create(\PDO $sifDb, \PDO $legacyDb, array $input): array
     {
-        return $this->createUsingTrustedContext($sifDb, $legacyDb, $input, null);
+        return Uc130LegacyCheckoutOwnershipGuard::withLegacyIdpag($sifDb,$legacyDb,$input['idpag']??null,
+            fn():array=>$this->createUsingTrustedContext($sifDb,$legacyDb,$input,null));
     }
 
     /** @param ?array<string,mixed> $trustedContext Already reread from authoritative legacy DB. */
@@ -178,6 +239,27 @@ final class RedsysCoursePaymentIntentService
 
         $context = $trustedContext ?? $this->legacySnapshots->loadCourseContextByIdpag($legacyDb, $idpag);
         $inscription = $context['inscription'];
+        $this->assertDocumentaryDiscountPayable($inscription);
+        // UC-116: the final price/status alone is not documentary proof.
+        // Always preflight SIF case lineage, including a reclassified 0/1,
+        // before any DS_ORDER, commercial staging or payment-intent write.
+        // A missing or ambiguous origin fails closed for 5-8.
+        $documentaryQualification=(new DiscountEvidenceCheckoutProvenanceGuard())->verify(
+            $sifDb, $legacyDb, $inscription
+        );
+        if(($documentaryQualification['provenance']??null)==='UC020B_VERIFIED'
+            || (($documentaryQualification['provenance']??null)==='UC116_VERIFIED'
+                && isset($documentaryQualification['projection_sha256']))){
+            // Backend-only provenance, freshly read from SIF+WEB; never POST.
+            $context['documentary_price_projection']=$documentaryQualification;
+        }
+        if(($documentaryQualification['provenance']??null)==='UC020B_VERIFIED'
+            &&($documentaryQualification['decision']??null)==='APPROVED'){
+            if(isset($context['discount']))throw SifException::conflict('Documentary discount cannot stack another frozen promotion.');
+            // Existing fiscal splitter/rounding handles the component. The
+            // safe factory exposes no category, cause or private document ID.
+            $context['discount']=$documentaryQualification['public_discount'];
+        }
         // Includes direct internal callers that do not use the PAY named lock.
         // Source-level revocations must not be bypassed by a fresh DS_ORDER.
         (new PaymentLinkSourceBlockGuard())->assertCourseLinkUsable(
@@ -212,7 +294,16 @@ final class RedsysCoursePaymentIntentService
             throw SifException::conflict('Partial payment is not enabled for this course inscription');
         }
 
-        $requestedDsOrder = trim((string) ($input['ds_order'] ?? ''));
+        $rawOrder = $input['ds_order'] ?? '';
+        if (!is_string($rawOrder) && !is_int($rawOrder)) {
+            throw SifException::validation('Invalid Redsys course DS_ORDER');
+        }
+        $requestedDsOrder = (string) $rawOrder;
+        if ($requestedDsOrder !== '') {
+            // Validate the producer's exact bytes before touching fiscal
+            // staging: silently trimming a signed/linked DS_ORDER is unsafe.
+            $this->dsOrder($requestedDsOrder);
+        }
 
         // Special discount/USOC handlers are not authorized to collect a
         // UC-004 invoice through their separate fiscal workflows.
@@ -247,11 +338,20 @@ final class RedsysCoursePaymentIntentService
         }
 
         if ((int) ($inscription['TIPUS_DESC'] ?? 0) === 1) {
-            $dsOrder = $this->dsOrder($requestedDsOrder);
             if ($this->prismaStudentCheckout === null || $this->prismaStudentPrices === null) {
                 throw SifException::conflict('Alumne PrisMa checkout staging is not configured.');
             }
-            if ((int) ($inscription['VALID_DESC'] ?? 0) !== 1) {
+            $uc019DenialProof = null;
+            if ((int) ($inscription['VALID_DESC'] ?? 0) === 2
+                &&($documentaryQualification['provenance']??null)!=='UC020B_VERIFIED') {
+                // UC-019 denial is NOT an ordinary discount approval. Only
+                // the immutable WEB offer and latest actor-bound COMMITTED
+                // SIF decision allow the special path. This is shared by
+                // PAY and direct internal callers before any DS_ORDER.
+                $uc019DenialProof = (new UsocDeniedOfferCheckoutProof())
+                    ->load($sifDb, $legacyDb, $context, 1);
+            } elseif ((int) ($inscription['VALID_DESC'] ?? 0) !== 1
+                &&($documentaryQualification['provenance']??null)!=='UC020B_VERIFIED') {
                 throw SifException::conflict('Alumne PrisMa discount is not in a payable state.');
             }
             // Alumne PrisMa is a frozen NET course price, not an all-at-once
@@ -264,6 +364,15 @@ final class RedsysCoursePaymentIntentService
             }
 
             $trustedPrice = $this->prismaStudentPrices->resolve($legacyDb, $context);
+            if ($uc019DenialProof !== null) {
+                // Snapshot is still only a server-side commercial proof;
+                // the AP checkout service performs its own re-read and
+                // SIF source/ledger/coverage preflight under its locks.
+                UsocDeniedPrismaStudentDecisionPolicy::fromProof(
+                    $uc019DenialProof, $trustedPrice, $inscription
+                );
+            }
+            $dsOrder = $this->dsOrder($requestedDsOrder);
             $canonicalPartyKey = 'legacy-dni-sha256:' . hash(
                 'sha256',
                 strtoupper((string) preg_replace('/[\s.\-]+/u', '', trim((string) $inscription['DNI'])))
@@ -281,7 +390,13 @@ final class RedsysCoursePaymentIntentService
                     'expected_amount' => $requested,
                     'contract_total' => $total,
                     'paid_before' => $paid,
+                    // All academic fields come from the same trusted WEB
+                    // course edition read for this bank intent.
                     'course_start_date' => $context['course']['DATAI'] ?? null,
+                    'course_end_date' => $context['course']['DATAF'] ?? null,
+                    'course_hours' => $context['course']['HORES'] ?? null,
+                    'course_price_id' => $context['course']['ID_PREU'] ?? null,
+                    'enrollment_state' => $inscription['INSC CURS'] ?? null,
                     'fractional' => $fractional,
                     'confirmed_billing' => $context['confirmed_billing'] ?? null,
                     'declared_payer' => $context['declared_payer'] ?? null,
@@ -301,6 +416,19 @@ final class RedsysCoursePaymentIntentService
             ];
         }
 
+        if ((int) ($inscription['TIPUS_DESC'] ?? 0) === 0
+            && (int) ($inscription['VALID_DESC'] ?? 1) === 2
+            &&($documentaryQualification['provenance']??null)!=='UC020B_VERIFIED') {
+            // UC-019 rejected affiliate/funded course reclassified to
+            // ordinary: full current WEB payable, no entity obligation.
+            // The generic course stager and SIF locks still apply; a
+            // forged browser price, token or unknown denial fails 409.
+            $ordinaryProof = (new UsocDeniedOfferCheckoutProof())
+                ->load($sifDb, $legacyDb, $context, 0);
+            $context['uc019_denied_ordinary_price'] =
+                UsocDeniedOrdinaryPricePolicy::fromProof($ordinaryProof, $context);
+        }
+
         $createdBy = trim((string) ($input['created_by'] ?? 'pay-prisma-cat'));
         $ownsTransaction = !$sifDb->inTransaction();
         if ($ownsTransaction) {
@@ -309,6 +437,18 @@ final class RedsysCoursePaymentIntentService
 
         try {
             $this->lockAndAssertUnclaimed($sifDb, (int) $inscription['ID'], true, $requestedCents);
+            // A newly staged payment event may differ from the operation
+            // previously retired for this enrollment. Recheck ALL retired
+            // bank orders before a fresh CURS checkout, not only this event.
+            $this->assertRetiredEnrollmentOrdersStillUnpaid(
+                $sifDb, $idpag, (int) $inscription['ID']
+            );
+            // Repeat UC116 lineage under this owner-held SIF transaction and
+            // enrollment payment lock. The earlier read-only preflight alone
+            // must not authorize a new bank intent after a concurrent change.
+            (new DiscountEvidenceCheckoutProvenanceGuard())->verify(
+                $sifDb, $legacyDb, $inscription
+            );
             (new PaymentLinkSourceBlockGuard())->assertCourseLinkUsable(
                 $sifDb, (int) $inscription['ID'], $idpag
             );
@@ -317,7 +457,8 @@ final class RedsysCoursePaymentIntentService
                 $this->positiveInt($inscription['ID'] ?? null, 'inscription.ID'),
                 $idpag,
                 $paidCents,
-                $totalCents
+                $totalCents,
+                isset($context['uc130_commercial_snapshot']) ? $context : null
             );
             if ($requestedCents > $balance['pending_cents']) {
                 throw SifException::conflict('Course installment exceeds the reconciled SIF pending balance.');
@@ -334,6 +475,16 @@ final class RedsysCoursePaymentIntentService
                 is_array($context['confirmed_billing'] ?? null) ? $context['confirmed_billing'] : []
             );
 
+            // DEC-UC014: for ONE course enrollment, an existing F1 is not
+            // permission to change the legal recipient on a later fraction.
+            // This is checked BEFORE creating any new bank order and repeated
+            // at signed callback settlement. A different cardholder is allowed.
+            (new CourseInstallmentBillingContinuityGuard())->check(
+                $sifDb, (int) $inscription['ID'], $idpag,
+                is_array($context['confirmed_billing'] ?? null)
+                    ? $context['confirmed_billing'] : []
+            );
+
             // PAY and Redsys now use the exact same fiscal coverage planner.
             // Run before creating the external payment order; settlement
             // reruns it under its own lock after the signed callback.
@@ -344,7 +495,9 @@ final class RedsysCoursePaymentIntentService
                 'UC014-PREFLIGHT-IDPAG-' . $idpag,
                 $requestedCents,
                 $totalCents,
-                $balance['paid_cents']
+                $balance['paid_cents'],
+                is_array($context['confirmed_billing'] ?? null)
+                    ? $context['confirmed_billing'] : null
             );
             // An invoice-before-payment claim must never fall back to issuing
             // a new invoice, even if other coverage rows were reconciled.
@@ -382,6 +535,42 @@ final class RedsysCoursePaymentIntentService
                 $fractional,
                 $createdBy
             );
+
+            (new LateDiscountPendingReviewFence())->assertReady(
+                $sifDb, (string) $staged['uuid_operation']
+            );
+            (new LateDiscountPendingReviewFence())->assertEnrollmentReady(
+                $sifDb, (int) $inscription['ID']
+            );
+
+            // Direct internal callers of create() bypass the PAY named-lock
+            // preflight. Under the enrollment transaction, reject a different
+            // unnotified CURS/USOC bank order before any NEW DS_ORDER.
+            // A matching saved PENDING intent may proceed only to the
+            // independent five-source bank-custody gate below.
+            $this->assertNoCompetingUnnotifiedCourseIntent(
+                $sifDb, $idpag, (int) $inscription['ID'],
+                'CURS', $staged['uuid_intent'] ?? null
+            );
+
+            // A reused CURS commercial operation may be READY_FOR_PAYMENT
+            // only after a definitively bank-verified unpaid retirement.
+            // Check every retired DS_ORDER for late evidence before creating
+            // a replacement: source-state alone does not authorize renewal.
+            if (($staged['operation_created'] ?? null) === false
+                && ($staged['uuid_intent'] ?? null) === null) {
+                $previous = $this->commercialOperations->findByUuid(
+                    $sifDb, (string) $staged['uuid_operation'], true
+                );
+                if ($previous === null
+                    || (string) ($previous['STATUS'] ?? '') !== 'READY_FOR_PAYMENT'
+                    || trim((string) ($previous['UUID_INTENT'] ?? '')) !== '') {
+                    throw SifException::conflict('CURS bank renewal state requires reconciliation');
+                }
+                $this->assertVerifiedIndividualRetirementStillUnpaid(
+                    $sifDb, $previous, $idpag, (int) $inscription['ID'], 'CURS'
+                );
+            }
 
             if ($staged['uuid_intent'] !== null) {
                 $existingIntent = $this->intentRecords->findByUuid(
@@ -619,6 +808,55 @@ final class RedsysCoursePaymentIntentService
         }
     }
 
+    /**
+     * Verify the original PAY order before resuming its checkout.
+     * A missing deadline remains a conflict here: this new PAY wrapper
+     * requires a bounded intent, unlike explicit legacy internal callers.
+     */
+    private function assertPrePayIntentReusable(array $existing, string $dsOrder): void
+    {
+        if ((string) ($existing['STATUS'] ?? '') !== 'PENDING'
+            || preg_match('/^[0-9]{4}[A-Za-z0-9]{0,8}$/D', $dsOrder) !== 1
+            || !$this->futureUtcExpiry(trim((string) ($existing['EXPIRES_AT'] ?? '')))
+        ) {
+            throw SifException::conflict('Unresolved or expired course intent requires reconciliation');
+        }
+    }
+
+    /** Never let DateTime silently normalize invalid calendar dates. */
+    private function futureUtcExpiry(string $raw): bool
+    {
+        if ($raw === '') {
+            return false;
+        }
+        $utc = new \DateTimeZone('UTC');
+        $expiry = \DateTimeImmutable::createFromFormat('!Y-m-d H:i:s', $raw, $utc);
+        return $expiry instanceof \DateTimeImmutable
+            && $expiry->format('Y-m-d H:i:s') === $raw
+            && $expiry > new \DateTimeImmutable('now', $utc);
+    }
+
+    /**
+     * UC-112: only an explicit historical SQL NULL may omit an expiry.
+     * Missing, empty or malformed values cannot silently become legacy NULL.
+     * The PAY checkout wrapper remains stricter: it requires a bounded TTL.
+     */
+    private function assertSpecializedReuseExpiry(array $intent): void
+    {
+        if (!array_key_exists('EXPIRES_AT', $intent)) {
+            throw SifException::conflict('Stored course bank intent has no expiry field');
+        }
+        $expiry = $intent['EXPIRES_AT'];
+        if ($expiry === null) {
+            return;
+        }
+        if (!is_string($expiry) || !$this->futureUtcExpiry($expiry)) {
+            throw SifException::conflict(
+                'Stored course bank intent expired or has an invalid UTC deadline'
+            );
+        }
+    }
+
     private function existingIntentResult(
         \PDO $db,
         ?array $intent,
@@ -635,7 +873,10 @@ final class RedsysCoursePaymentIntentService
             );
         }
 
-        $dsOrder = trim((string) ($intent['DS_ORDER'] ?? ''));
+        $dsOrder = (string) ($intent['DS_ORDER'] ?? '');
+        if (preg_match('/^[0-9]{4}[A-Za-z0-9]{0,8}$/D', $dsOrder) !== 1) {
+            throw SifException::conflict('Stored course bank order is not safe to reuse');
+        }
         if ($requestedDsOrder !== '' && !hash_equals($dsOrder, $requestedDsOrder)) {
             throw SifException::conflict(
                 'Course payment event is already linked to another Redsys order'
@@ -670,15 +911,11 @@ final class RedsysCoursePaymentIntentService
             );
         }
 
-        $expiresAt = trim((string) ($intent['EXPIRES_AT'] ?? ''));
-        if ($expiresAt !== '') {
-            $expiry = \DateTimeImmutable::createFromFormat('!Y-m-d H:i:s', $expiresAt, new \DateTimeZone('UTC'));
-            if (!$expiry instanceof \DateTimeImmutable || $expiry <= new \DateTimeImmutable('now', new \DateTimeZone('UTC'))) {
-                throw SifException::conflict(
-                    'Course payment intent expired and requires reconciliation before retry'
-                );
-            }
-        }
+        // UC-112: apply the canonical five-source bank-custody guard before
+        // either specialized CURS/USOC idempotent checkout response.
+        $this->intents->assertNoBankEvidenceForCourseReuse($db, $intent);
+
+        $this->assertSpecializedReuseExpiry($intent);
 
         return [
             'uuid_intent' => (string) $intent['UUID_INTENT'],
@@ -736,6 +973,9 @@ final class RedsysCoursePaymentIntentService
             'entity_amount' => $price['entity_amount'],
             'base_amount' => $price['base_amount'],
             'discount_amount' => $price['discount_amount'],
+            'contract_amount' => $price['contract_amount'],
+            'contract_ref' => $price['contract_ref'],
+            'approval_ref' => $price['approval_ref'],
             'price_id' => $price['price_id'],
             'tipus_desc' => 4,
             'valid_desc' => 1,
@@ -745,6 +985,9 @@ final class RedsysCoursePaymentIntentService
             'amount' => $price['student_amount'],
         ];
 
+        // Reject a missing, stale or altered discount/financing split before
+        // preparing any commercial operation or bank payment intent.
+        (new UsocIntentSnapshotValidator())->validateFrozenForEmission($snapshot);
         $payload = $this->usocPayloads->buildStudentPayload($snapshot);
         $ownsTransaction = !$sifDb->inTransaction();
         if ($ownsTransaction) {
@@ -753,6 +996,12 @@ final class RedsysCoursePaymentIntentService
 
         try {
             $this->lockAndAssertUnclaimed($sifDb, (int) $inscription['ID']);
+            // The same enrollment may have prior CURS or USOC_ALUMNE orders.
+            // Any late signed receipt on a bank-verified retirement blocks
+            // this USOC checkout, even with a newly staged commercial UUID.
+            $this->assertRetiredEnrollmentOrdersStillUnpaid(
+                $sifDb, $idpag, (int) $inscription['ID']
+            );
             (new PaymentLinkSourceBlockGuard())->assertCourseLinkUsable(
                 $sifDb, (int) $inscription['ID'], $idpag
             );
@@ -775,8 +1024,22 @@ final class RedsysCoursePaymentIntentService
             if ($operation === null) {
                 throw SifException::conflict('USOC commercial operation disappeared');
             }
-            if (trim((string) ($operation['UUID_FACTURA'] ?? '')) !== '') {
-                throw SifException::conflict('USOC student obligation is already invoiced');
+            (new LateDiscountPendingReviewFence())->assertReady(
+                $sifDb, (string) $operation['UUID_OPERATION']
+            );
+            (new LateDiscountPendingReviewFence())->assertEnrollmentReady(
+                $sifDb, (int) $inscription['ID']
+            );
+            // A confirmed USOC receipt can exist while its fiscal invoice is
+            // still in REVIEW. An empty UUID_FACTURA is not proof of no charge.
+            $this->assertUsocCommercialUnsettled($operation);
+            if ((string) ($operation['STATUS'] ?? '') === 'READY_FOR_PAYMENT') {
+                // A syntactically payable state is not proof of an unpaid
+                // retired bank order. Require the immutable bank-verification
+                // ledger and recheck EVERY retired DS_ORDER before renewal.
+                $this->assertVerifiedIndividualRetirementStillUnpaid(
+                    $sifDb, $operation, $idpag, (int) $inscription['ID'], 'USOC_ALUMNE'
+                );
             }
 
             $snapshot['operation'] = [
@@ -785,6 +1048,10 @@ final class RedsysCoursePaymentIntentService
             ];
 
             $existingIntentUuid = trim((string) ($operation['UUID_INTENT'] ?? ''));
+            $this->assertNoCompetingUnnotifiedCourseIntent(
+                $sifDb, $idpag, (int) $inscription['ID'],
+                'USOC_ALUMNE', $existingIntentUuid === '' ? null : $existingIntentUuid
+            );
             if ($existingIntentUuid !== '') {
                 $intent = $this->intentRecords->findByUuid(
                     $sifDb,
@@ -866,6 +1133,89 @@ final class RedsysCoursePaymentIntentService
         }
     }
 
+    /**
+     * UC-112: do not reissue a USOC student bank checkout after any
+     * confirmed commercial payment or invoice, including invoice REVIEW.
+     * This is checked under the existing operation FOR UPDATE transaction.
+     */
+    private function assertUsocCommercialUnsettled(array $operation): void
+    {
+        if (trim((string) ($operation['UUID_FACTURA'] ?? '')) !== ''
+            || trim((string) ($operation['UUID_PAYMENT'] ?? '')) !== '') {
+            throw SifException::conflict(
+                'USOC student obligation already paid or invoiced; reconcile before retry'
+            );
+        }
+
+        // New USOC staging uses READY_FOR_INVOICE. A bank-verified retired
+        // attempt is reset to READY_FOR_PAYMENT. Only INTENT_CREATED may
+        // still refer to an active saved Redsys intent. REVIEW, terminal
+        // states or a mismatched pointer must never restart checkout.
+        $status = (string) ($operation['STATUS'] ?? '');
+        $intentUuid = trim((string) ($operation['UUID_INTENT'] ?? ''));
+        if (!in_array($status, [
+            'READY_FOR_INVOICE', 'READY_FOR_PAYMENT', 'INTENT_CREATED',
+        ], true)
+            || ($status === 'INTENT_CREATED' && $intentUuid === '')
+            || ($status !== 'INTENT_CREATED' && $intentUuid !== '')) {
+            throw SifException::conflict(
+                'USOC commercial state and intent pointer require reconciliation'
+            );
+        }
+    }
+
+    /**
+     * The public create() entrypoint does not run the PAY named-lock query.
+     * Do not create a competing DS_ORDER while another CURS/USOC intent for
+     * the same enrollment remains unnotified and not verified-retired.
+     *
+     * Keep the exact enrollment transaction/lock held by the caller. A
+     * confirmed historic receipt with a legacy notification is not an
+     * unresolved order here: it is reconciled by the SIF balance/fiscal
+     * checks, preserving legitimate later installments. A same-UUID PENDING
+     * replay continues to the stricter five-source bank custody verifier.
+     */
+    private function assertNoCompetingUnnotifiedCourseIntent(
+        \PDO $db,
+        int $idpag,
+        int $inscriptionId,
+        string $expectedSourceType,
+        ?string $linkedIntentUuid
+    ): void {
+        $this->intents->assertNoCompetingUnnotifiedCourseIntent(
+            $db, $idpag, $inscriptionId, $expectedSourceType, $linkedIntentUuid
+        );
+    }
+
+    /**
+     * Audit every retired CURS/USOC bank order for this enrollment, even
+     * if a commercial price change creates a different operation UUID.
+     * The source lock + canonical enrollment row must already be held.
+     *
+     * Select via the indexed (SOURCE_TYPE, SOURCE_ID) intent scope and
+     * the immutable retirement's UUID_INTENT PK. Never scan and lock the
+     * full retirement ledger or infer bank clearance from a missing row.
+     */
+    private function assertRetiredEnrollmentOrdersStillUnpaid(
+        \PDO $db,
+        int $idpag,
+        int $inscriptionId
+    ): void {
+        $this->intents->assertRetiredEnrollmentOrdersStillUnpaid($db, $idpag, $inscriptionId);
+    }
+
+    private function assertVerifiedIndividualRetirementStillUnpaid(
+        \PDO $db,
+        array $operation,
+        int $idpag,
+        int $inscriptionId,
+        string $sourceType
+    ): void {
+        $this->intents->assertVerifiedIndividualRetirementStillUnpaid(
+            $db, $operation, $idpag, $inscriptionId, $sourceType
+        );
+    }
+
     private function reuseUsocIntent(
         \PDO $db,
         ?array $intent,
@@ -884,7 +1234,7 @@ final class RedsysCoursePaymentIntentService
         $matches = (int) ($intent['IDPAG'] ?? 0) === $idpag
             && (string) ($intent['SOURCE_TYPE'] ?? '') === 'USOC_ALUMNE'
             && (string) ($intent['SOURCE_ID'] ?? '') === (string) $inscriptionId
-            && number_format((float) ($intent['EXPECTED_AMOUNT'] ?? 0), 2, '.', '') === $amount
+            && $this->amountEquals($intent['EXPECTED_AMOUNT'] ?? null, $amount)
             && (string) ($intent['CURRENCY'] ?? '') === 'EUR'
             && (string) ($intent['TERMINAL'] ?? '') === $terminal;
 
@@ -906,9 +1256,9 @@ final class RedsysCoursePaymentIntentService
             );
         }
 
-        $dsOrder = trim((string) ($intent['DS_ORDER'] ?? ''));
-        if ($dsOrder === '') {
-            throw SifException::conflict('Existing USOC Redsys intent has no DS_ORDER');
+        $dsOrder = (string) ($intent['DS_ORDER'] ?? '');
+        if (preg_match('/^[0-9]{4}[A-Za-z0-9]{0,8}$/D', $dsOrder) !== 1) {
+            throw SifException::conflict('Existing USOC Redsys intent has invalid DS_ORDER');
         }
         if ($this->notifications->findByDsOrder($db, $dsOrder) !== null) {
             throw SifException::conflict(
@@ -921,17 +1271,11 @@ final class RedsysCoursePaymentIntentService
             );
         }
 
-        $expiresAt = trim((string) ($intent['EXPIRES_AT'] ?? ''));
-        if ($expiresAt !== '') {
-            $expiry = \DateTimeImmutable::createFromFormat('!Y-m-d H:i:s', $expiresAt, new \DateTimeZone('UTC'));
-            if (!$expiry instanceof \DateTimeImmutable
-                || $expiry <= new \DateTimeImmutable('now', new \DateTimeZone('UTC'))
-            ) {
-                throw SifException::conflict(
-                    'Existing USOC Redsys intent expired and requires reconciliation'
-                );
-            }
-        }
+        // UC-112: apply the canonical five-source bank-custody guard before
+        // either specialized CURS/USOC idempotent checkout response.
+        $this->intents->assertNoBankEvidenceForCourseReuse($db, $intent);
+
+        $this->assertSpecializedReuseExpiry($intent);
 
         return [
             'uuid_intent' => (string) $intent['UUID_INTENT'],
@@ -980,11 +1324,9 @@ final class RedsysCoursePaymentIntentService
 
     private function dsOrder(string $requested): string
     {
-        $dsOrder = trim($requested);
-        if ($dsOrder === '') {
-            $dsOrder = $this->orders->generate();
-        }
-        if (!preg_match('/^[0-9]{4}[A-Za-z0-9]{0,8}$/D', $dsOrder)) {
+        // Never silently trim a signed bank identity supplied by a caller.
+        $dsOrder = $requested === '' ? $this->orders->generate() : $requested;
+        if (preg_match('/^[0-9]{4}[A-Za-z0-9]{0,8}$/D', $dsOrder) !== 1) {
             throw SifException::validation(
                 'Redsys course DS_ORDER must be 4-12 alphanumeric characters and start with four digits'
             );
@@ -995,24 +1337,43 @@ final class RedsysCoursePaymentIntentService
 
     private function amountEquals(mixed $left, mixed $right): bool
     {
-        return is_numeric($left)
-            && is_numeric($right)
-            && number_format((float) $left, 2, '.', '')
-                === number_format((float) $right, 2, '.', '');
+        if ((!is_string($left) && !is_int($left))
+            || (!is_string($right) && !is_int($right))) {
+            return false;
+        }
+        try {
+            return $this->cents($left, 'stored intent amount')
+                === $this->cents($right, 'requested intent amount');
+        } catch (SifException $exception) {
+            return false;
+        }
     }
 
     private function positiveInt(mixed $value, string $label): int
     {
-        $raw = trim((string) $value);
-        if ($raw === '' || !ctype_digit($raw) || (int) $raw < 1) {
+        // Persisted enrollment IDs and signed PAY IDs must be canonical.
+        // Never fold bool/float/whitespace/zero padding/overflow into an ID.
+        if (is_int($value) && $value > 0) {
+            return $value;
+        }
+        if (!is_string($value) || preg_match('/^[1-9][0-9]*$/D', $value) !== 1) {
             throw SifException::validation("Invalid {$label}");
         }
-
-        return (int) $raw;
+        $max = (string) PHP_INT_MAX;
+        if (strlen($value) > strlen($max)
+            || (strlen($value) === strlen($max) && strcmp($value, $max) > 0)) {
+            throw SifException::validation("Invalid {$label}: integer overflow");
+        }
+        return (int) $value;
     }
 
     private function cents(mixed $value, string $label): int
     {
+        // Never turn a JSON float into an apparently exact monetary string:
+        // its original decimal precision may already have been lost.
+        if (!is_string($value) && !is_int($value)) {
+            throw SifException::validation("Invalid {$label}: exact decimal required");
+        }
         $raw = trim(str_replace(',', '.', (string) $value));
         if (!preg_match('/^\d{1,10}(?:\.\d{1,2})?$/D', $raw)) {
             throw SifException::validation("Invalid {$label}");

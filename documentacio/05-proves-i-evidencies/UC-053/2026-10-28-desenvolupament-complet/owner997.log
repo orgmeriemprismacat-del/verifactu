@@ -1,0 +1,16 @@
+PASS no claim
+PASS confirmed DONE
+PASS confirmed SKIPPED
+PASS confirmed REVIEW_REQUIRED
+PASS confirmed RETRY
+PASS lost lease after WEB success
+PASS lost lease after WEB outage
+PASS lost lease after business conflict
+PASS lost lease then accepted next claim
+WEB relation worker reporting: 9 PASS / 0 FAIL (fake I/O, actual source loop).
+WEB_INVOICE_RELATION_RETRY:RuntimeException
+WEB_INVOICE_RELATION_LEASE_LOST
+WEB_INVOICE_RELATION_RETRY:RuntimeException
+WEB_INVOICE_RELATION_LEASE_LOST
+WEB_INVOICE_RELATION_LEASE_LOST
+WEB_INVOICE_RELATION_LEASE_LOST

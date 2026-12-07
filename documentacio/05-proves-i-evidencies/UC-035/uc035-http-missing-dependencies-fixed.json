@@ -1,0 +1,12 @@
+{
+  "exit_code": 0,
+  "sources_before": {
+    "sif/public/api/fiscal-records/query.php": "3c836d5900c3004132670d3ba4975932080a9756471bbbbb1ce83ea4b7e9e828",
+    "sif/tests/run-uc035-http-boundary-no-db.php": "324d15b0e76e335229de33dae66744e913ee597751ed9529fd8fa271bc62a5f1"
+  },
+  "sources_after": {
+    "sif/public/api/fiscal-records/query.php": "3c836d5900c3004132670d3ba4975932080a9756471bbbbb1ce83ea4b7e9e828",
+    "sif/tests/run-uc035-http-boundary-no-db.php": "324d15b0e76e335229de33dae66744e913ee597751ed9529fd8fa271bc62a5f1"
+  },
+  "same": true
+}

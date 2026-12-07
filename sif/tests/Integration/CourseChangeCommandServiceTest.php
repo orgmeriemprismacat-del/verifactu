@@ -682,7 +682,7 @@ final class CourseChangeCommandServiceTest
                 "SELECT UUID_PAYMENT
                  FROM payment_external_receipt_claim
                  WHERE RECEIPT_KEY =
-                    'BANK_REF|BANK-REFUND-UC071-001'"
+                    'BANK_REFERENCE|BANK-REFUND-UC071-001'"
             )->fetchColumn()
         );
 
@@ -1444,7 +1444,8 @@ final class CourseChangeCommandServiceTest
         ];
     }
 
-    private function prepareInvoiceBackedRefundCourseChange(
+    // Shared synthetic fixture for the HTTP audit regression suite.
+    public function prepareInvoiceBackedRefundCourseChange(
         \PDO $db
     ): array {
         $this->insertInvoice($db, 42);
@@ -1509,6 +1510,7 @@ final class CourseChangeCommandServiceTest
         string $amount,
         string $suffix = 'BASE'
     ): void {
+        $receiptOrder = 'UC071FUNDS' . $idInsc . $suffix;
         $payload = Fixtures::invoicePayload([
             'idempotency_key' =>
                 'UC071-LEGACY-FUNDS-INVOICE-' . $idInsc . '-' . $suffix,
@@ -1541,6 +1543,7 @@ final class CourseChangeCommandServiceTest
                 'source_type' => 'LEGACY_FUNDS',
                 'source_id' => 9001,
                 'factura_relacionada' => 9001,
+                'ds_order' => $receiptOrder,
                 'visible_alumne' => 0,
             ]],
             'payment' => [
@@ -1548,7 +1551,8 @@ final class CourseChangeCommandServiceTest
                     'UC071-LEGACY-FUNDS-PAYMENT-' . $idInsc . '-' . $suffix,
                 'movement_type' => 'CHARGE',
                 'method' => 'TRANSFERENCIA',
-                'source_channel' => 'TEST',
+                'source_channel' => 'INTRANET',
+                'ds_order' => $receiptOrder,
                 'amount' => $amount,
                 'movement_date' => '2026-10-08 08:00:00',
             ],
@@ -1561,6 +1565,7 @@ final class CourseChangeCommandServiceTest
             ) . " LIMIT 1"
         )->fetchColumn();
 
+        $db->beginTransaction();
         (new EnrollmentFundMovementRepository(new UuidGenerator()))
             ->insertOrReuseExternalAllocation(
                 $db,
@@ -1579,6 +1584,7 @@ final class CourseChangeCommandServiceTest
                         . '|' . $suffix,
                 ]
             );
+        $db->commit();
     }
 
     private function insertInvoice(\PDO $db, int $idInsc): void

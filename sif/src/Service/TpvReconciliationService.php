@@ -21,6 +21,18 @@ final class TpvReconciliationService
         string $correlationId,
         array $rows
     ): array {
+        return $this->transactions->run(fn (\PDO $db): array => $this->reconcileInTransaction(
+            $db, $inputHash, $idempotencyKey, $actorId, $correlationId, $rows
+        ));
+    }
+
+    public function reconcileInTransaction(
+        \PDO $db, string $inputHash, string $idempotencyKey,
+        string $actorId, string $correlationId, array $rows
+    ): array {
+        if (!$db->inTransaction()) {
+            throw new \LogicException('TPV reconciliation requires an active transaction');
+        }
         $inputHash = strtolower(trim($inputHash));
         $idempotencyKey = trim($idempotencyKey);
         $actorId = trim($actorId);
@@ -42,91 +54,83 @@ final class TpvReconciliationService
             throw SifException::validation('TPV reconciliation requires 1 to 5000 rows');
         }
 
-        return $this->transactions->run(function (\PDO $db) use (
+        $existing = $this->reconciliations->findRunByIdempotencyKey(
+            $db,
+            $idempotencyKey,
+            true
+        );
+        if ($existing !== null) {
+            if (!hash_equals(
+                strtolower((string) $existing['INPUT_HASH']),
+                $inputHash
+            )) {
+                throw SifException::conflict(
+                    'TPV reconciliation idempotency key already exists for another file'
+                );
+            }
+
+            return $this->projection(
+                $db,
+                $existing,
+                true
+            );
+        }
+
+        $run = $this->reconciliations->createRun(
+            $db,
             $inputHash,
             $idempotencyKey,
             $actorId,
-            $correlationId,
-            $rows
-        ): array {
-            $existing = $this->reconciliations->findRunByIdempotencyKey(
-                $db,
-                $idempotencyKey,
-                true
-            );
-            if ($existing !== null) {
-                if (!hash_equals(
-                    strtolower((string) $existing['INPUT_HASH']),
-                    $inputHash
-                )) {
-                    throw SifException::conflict(
-                        'TPV reconciliation idempotency key already exists for another file'
-                    );
-                }
+            $correlationId
+        );
 
-                return $this->projection(
-                    $db,
-                    $existing,
-                    true
-                );
-            }
+        $summary = [
+            'rows' => 0,
+            'matched' => 0,
+            'pending' => 0,
+            'conflicts' => 0,
+            'missing_source' => 0,
+        ];
 
-            $run = $this->reconciliations->createRun(
-                $db,
-                $inputHash,
-                $idempotencyKey,
-                $actorId,
-                $correlationId
-            );
-
-            $summary = [
-                'rows' => 0,
-                'matched' => 0,
-                'pending' => 0,
-                'conflicts' => 0,
-                'missing_source' => 0,
-            ];
-
-            foreach ($rows as $index => $row) {
-                $normalized = $this->normalizeRow($row, $index);
-                $item = $this->reconcileRow($db, $normalized);
-                $this->reconciliations->appendItem(
-                    $db,
-                    (string) $run['uuid_run'],
-                    $item
-                );
-
-                $summary['rows']++;
-                if ($item['result'] === 'MATCHED') {
-                    $summary['matched']++;
-                } elseif ($item['result'] === 'PENDING') {
-                    $summary['pending']++;
-                } elseif ($item['result'] === 'MISSING_SOURCE') {
-                    $summary['missing_source']++;
-                } else {
-                    $summary['conflicts']++;
-                }
-            }
-
-            $this->reconciliations->finishRun(
+        foreach ($rows as $index => $row) {
+            $normalized = $this->normalizeRow($row, $index);
+            $item = $this->reconcileRow($db, $normalized);
+            $this->reconciliations->appendItem(
                 $db,
                 (string) $run['uuid_run'],
-                $summary
+                $item
             );
 
-            return [
-                'ok' => true,
-                'idempotency_reused' => false,
-                'uuid_run' => $run['uuid_run'],
-                'status' => 'COMPLETED',
-                'summary' => $summary,
-                'items' => $this->decodeItems(
-                    $this->reconciliations->findItems($db, (string) $run['uuid_run'])
-                ),
-                'creates_payments' => false,
-                'creates_invoices' => false,
-            ];
-        });
+            $summary['rows']++;
+            if ($item['result'] === 'MATCHED') {
+                $summary['matched']++;
+            } elseif ($item['result'] === 'PENDING') {
+                $summary['pending']++;
+            } elseif ($item['result'] === 'MISSING_SOURCE') {
+                $summary['missing_source']++;
+            } else {
+                $summary['conflicts']++;
+            }
+        }
+
+        $this->reconciliations->finishRun(
+            $db,
+            (string) $run['uuid_run'],
+            $summary
+        );
+
+        return [
+            'ok' => true,
+            'idempotency_reused' => false,
+            'uuid_run' => $run['uuid_run'],
+            'status' => 'COMPLETED',
+            'summary' => $summary,
+            'items' => $this->decodeItems(
+                $this->reconciliations->findItems($db, (string) $run['uuid_run'])
+            ),
+            'creates_payments' => false,
+            'creates_invoices' => false,
+        ];
     }
 
     private function reconcileRow(\PDO $db, array $row): array
@@ -137,6 +141,55 @@ final class TpvReconciliationService
         );
 
         if ($notification === null) {
+            $signed = $this->reconciliations->findSignedEvidenceByOrder(
+                $db, $row['ds_order']
+            );
+            if ($signed !== []) {
+                // This is only proof that a signed callback was received, NOT
+                // independent proof that the acquirer settled the payment.
+                // In particular, historical V1 secrets existed in legacy code.
+                $amounts = [];
+                $outcomes = [];
+                $deniedReceipts = 0;
+                foreach ($signed as $evidence) {
+                    $amounts[(string) $evidence['IMPORT']] = true;
+                    $response = (string) $evidence['RESPONSE_CODE'];
+                    $outcomes[$response] = true;
+                    if (!ctype_digit($response) || (int) $response > 99) {
+                        $deniedReceipts++;
+                    }
+                }
+                $mismatch = count($signed) > 50
+                    || count($amounts) !== 1
+                    || count($outcomes) !== 1
+                    || !isset($amounts[$row['amount']])
+                    || $deniedReceipts > 0
+                    || $row['movement_type'] !== 'CHARGE';
+                $alreadyRecorded = $this->reconciliations->findPaymentsByOrder(
+                    $db, $row['ds_order']
+                );
+                $differenceCode = $mismatch
+                    ? 'SIGNED_CALLBACK_CONTRADICTORY_EVIDENCE'
+                    : ($alreadyRecorded !== []
+                        ? 'SIGNED_CALLBACK_WITH_EXISTING_PAYMENT_NO_NOTIFICATION'
+                        : 'SIGNED_CALLBACK_AWAITING_BANK_CONFIRMATION');
+                return $this->item(
+                    $row,
+                    $mismatch || $alreadyRecorded !== [] ? 'CONFLICT' : 'PENDING',
+                    $differenceCode,
+                    'REVIEW_BANK_AND_LEGACY_SCOPE',
+                    [
+                        'signed_receipts' => count($signed),
+                        'distinct_signed_amounts' => count($amounts),
+                        'distinct_response_codes' => count($outcomes),
+                        'denied_signed_receipts' => $deniedReceipts,
+                        'sif_payments_for_order' => count($alreadyRecorded),
+                        'requires_independent_bank_confirmation' => true,
+                        'automatic_settlement_allowed' => false,
+                    ]
+                );
+            }
+
             return $this->item(
                 $row,
                 'MISSING_SOURCE',
@@ -154,6 +207,56 @@ final class TpvReconciliationService
                 $row,
                 'CONFLICT',
                 'REDSYS_SIGNATURE_NOT_VALID',
+                'REVIEW_REDSYS_NOTIFICATION',
+                ['notification_status' => $notification['STATUS'] ?? null]
+            );
+        }
+
+        // A previously reconciled SIF payment cannot hide a later signed
+        // denial or an incompatible callback for the same DS_ORDER.
+        // Compare the entire immutable evidence set before returning MATCHED.
+        $signedEvidence = $this->reconciliations->findSignedEvidenceByOrder(
+            $db, $row['ds_order']
+        );
+        if ($signedEvidence !== []) {
+            $evidenceConflict = count($signedEvidence) !== 1;
+            foreach ($signedEvidence as $signedRow) {
+                $responseCode = (string) ($signedRow['RESPONSE_CODE'] ?? '');
+                $signedHash = (string) ($signedRow['PAYLOAD_HASH'] ?? '');
+                $canonicalHash = (string) ($notification['PAYLOAD_HASH'] ?? '');
+                if ((string) ($signedRow['STATUS'] ?? '') !== 'CAPTURED'
+                    || !ctype_digit($responseCode) || (int) $responseCode > 99
+                    || $responseCode !== (string) $notification['RESPONSE_CODE']
+                    || !$this->sameMoney((string) $signedRow['IMPORT'],
+                                         (string) $notification['IMPORT'])
+                    || $signedHash === '' || $canonicalHash === ''
+                    || !hash_equals($signedHash, $canonicalHash)
+                ) {
+                    $evidenceConflict = true;
+                }
+            }
+            if ($evidenceConflict) {
+                return $this->item(
+                    $row,
+                    'CONFLICT',
+                    'SIGNED_EVIDENCE_DISAGREES_WITH_CANONICAL_NOTIFICATION',
+                    'REVIEW_BANK_AND_LEGACY_SCOPE',
+                    [
+                        'signed_receipts' => count($signedEvidence),
+                        'notification_status' => $notification['STATUS'],
+                        'automatic_settlement_allowed' => false,
+                        'requires_independent_bank_confirmation' => true,
+                    ]
+                );
+            }
+        }
+        if ($row['movement_type'] === 'CHARGE'
+            && strtoupper((string) ($notification['STATUS'] ?? '')) !== 'VALIDATED'
+        ) {
+            return $this->item(
+                $row,
+                'CONFLICT',
+                'REDSYS_NOTIFICATION_NOT_VALIDATED',
                 'REVIEW_REDSYS_NOTIFICATION',
                 ['notification_status' => $notification['STATUS'] ?? null]
             );

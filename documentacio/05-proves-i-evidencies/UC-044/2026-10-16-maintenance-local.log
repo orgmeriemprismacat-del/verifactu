@@ -1,0 +1,224 @@
+UC044 local verification; main ac7ca979e6e9019bf425f60054038c9f60a8b6d4; PDO/DOM simulated; no DB/HTTP/browser/hosting
+UTC 2026-10-16T11:48:47.427258+00:00
+$ php -v
+PHP 8.3.6 (cli) (built: Jul 16 2026 18:30:41) (NTS)
+Copyright (c) The PHP Group
+Zend Engine v4.3.6, Copyright (c) Zend Technologies
+    with Zend OPcache v8.3.6, Copyright (c), by Zend Technologies
+
+EXIT 0
+$ node --version
+v24.19.0
+
+EXIT 0
+$ php sif/tests/run-uc044-maintenance-no-db.php
+[PASS] preview_has_no_persistence
+[PASS] repair_is_audited_preserves_uuid_and_key_and_money
+[PASS] replay_new_http_request_no_second_write
+[PASS] same_key_different_reason_conflicts
+[PASS] stale_preview_records_review_without_web_write
+[PASS] web_commit_failure_rolls_back_and_same_command_resumes
+[PASS] web_commit_ack_lost_recovers_from_receipt
+[PASS] sif_finalize_outage_recovers_no_second_web_update
+[PASS] zero_affected_rows_is_not_success
+[PASS] auditor_can_read_cannot_confirm
+[PASS] payload_cannot_supply_authority
+[PASS] group_scope_reuse_is_rejected
+[PASS] null_sif_group_not_invented
+[PASS] foreign_fiscal_line_rejected
+[PASS] duplicate_document_group_rejected
+[PASS] historical_document_not_repaired
+[PASS] historical_document_can_be_quarantined
+[PASS] verify_existing_correct_link_and_no_change_replay
+[PASS] nontransactional_schema_blocks_before_intent
+[PASS] database_pair_mismatch_blocks_read
+[PASS] confirmation_boolean_strict
+[PASS] rectification_uses_immutable_original_source
+[PASS] changed_enrollment_after_preview_never_repaired
+[PASS] audit_failure_rolls_back_prepared_intent
+[PASS] unsupported_action_and_unconfirmed_intent_do_not_persist
+[PASS] history_contains_actor_reason_before_after_and_is_paged
+[PASS] required_audit_failure_prevents_any_web_write
+[PASS] final_audit_failure_after_web_commit_is_recoverable
+[PASS] postcondition_is_re_read_before_success
+{"suite":"UC044_MAINTENANCE_PDO_SIMULATED","passed":29,"failed":0,"mysql_executed":false}
+
+EXIT 0
+$ php intranet/tests/uc044-access.php
+[PASS] maintenance_role_and_page_acl
+[PASS] read_does_not_imply_edit
+[PASS] edit_acl_independent_of_maintenance_role
+[PASS] revoked_roles_refreshed_before_signing
+[PASS] read_acl_is_required
+[PASS] csrf_valid_and_expired
+[PASS] csrf_missing_denied
+[PASS] same_origin_required
+[PASS] signed_transport_same_environment
+[PASS] signed_transport_rejects_cross_environment
+[PASS] ui_disabled_by_default
+{"suite":"UC044_INTRANET_ACCESS_NO_DB","passed":11,"failed":0,"http_executed":false}
+
+EXIT 0
+$ php sif/tests/run-uc044-entry-gates-no-db.php
+[PASS] pay_disabled
+[PASS] pay_get_denied
+[PASS] proxy_disabled
+[PASS] page_disabled
+{"suite":"UC044_ENTRY_GATES_NO_DB","passed":4,"failed":0,"http_executed":false,"mysql_executed":false}
+
+EXIT 0
+$ node intranet/tests/uc044-ui-state.test.cjs
+[PASS] preview_requires_human_acknowledgement
+[PASS] untrusted_source_is_text_not_html
+[PASS] editing_a_preview_invalidates_confirmation
+[PASS] lost_response_preserves_exact_command_and_locks_new_work
+[PASS] reload_restores_the_same_pending_command
+[PASS] recorded_conflict_requires_a_new_preview
+[PASS] server_outage_never_claims_success
+{"suite":"UC044_UI_V8_DOM_DOUBLE","passed":7,"failed":0,"browser_executed":false}
+
+EXIT 0
+$ php sif/tests/run-uc044-fact-rels-no-db.php
+[PASS] grouped_invoice_is_not_a_student_permission_or_payment
+[PASS] contradictory_legacy_group_is_detected
+[PASS] missing_web_row_is_not_reported_as_all_clear
+[PASS] missing_projection_does_not_claim_invoice_corruption
+[PASS] null_line_is_uncertain_not_synthetic
+[PASS] resolved_rectification_origin_is_not_direct_line
+[PASS] duplicated_document_group_link_is_review_required
+[PASS] incomplete_snapshot_never_reports_no_conflict
+[PASS] bad_source_id_refused
+[PASS] unknown_web_link_uuid_refused
+[PASS] idempotent_review_output_deterministic
+[PASS] second_ds_order_is_not_inferred_as_second_invoice
+[PASS] mixed_null_and_known_sif_group_is_flagged
+{"suite":"UC044_RELATIONS_NO_DB","passed":13,"failed":0,"mysql_executed":false}
+
+EXIT 0
+$ php sif/tests/run-uc044-cli-no-db.php
+[PASS] dedicated_read_accounts_without_fiscal_credentials
+[PASS] missing_uuid
+[PASS] invalid_uuid
+[PASS] extra_argument
+[PASS] production_denied
+[PASS] missing_read_user_no_fiscal_fallback
+[PASS] wrong_sif_database
+[PASS] wrong_web_database
+[PASS] read_failure_is_redacted
+{"suite":"UC044_CLI_NO_DB","passed":9,"failed":0,"pdo_simulated":true,"mysql_executed":false}
+
+EXIT 0
+$ php sif/tests/run-web-invoice-relation-writer-no-db.php
+[PASS] testGroupBridgeReplayOutageRectificationAndHistory
+[PASS] testLegacyKeysMixedCaseUuidAndPendingLinkRemainIdempotent
+[PASS] testConflictingOrReviewedExistingLinkIsNotOverwritten
+[PASS] testAlreadyRectifiedOriginalRetainsValidDocumentProjection
+PASS: SIF->WEB relation writer offline contracts
+
+EXIT 0
+$ php -l sif/src/Contract/FactRelationMaintenanceStore.php
+No syntax errors detected in sif/src/Contract/FactRelationMaintenanceStore.php
+
+EXIT 0
+$ php -l sif/src/Service/FactRelationMaintenancePolicy.php
+No syntax errors detected in sif/src/Service/FactRelationMaintenancePolicy.php
+
+EXIT 0
+$ php -l sif/src/Service/FactRelationMaintenanceService.php
+No syntax errors detected in sif/src/Service/FactRelationMaintenanceService.php
+
+EXIT 0
+$ php -l sif/src/Repository/PdoFactRelationMaintenanceStore.php
+No syntax errors detected in sif/src/Repository/PdoFactRelationMaintenanceStore.php
+
+EXIT 0
+$ php -l sif/public/api/fact-relations/manage.php
+No syntax errors detected in sif/public/api/fact-relations/manage.php
+
+EXIT 0
+$ php -l sif/tests/Support/Uc044MemoryPdo.php
+No syntax errors detected in sif/tests/Support/Uc044MemoryPdo.php
+
+EXIT 0
+$ php -l sif/tests/run-uc044-maintenance-no-db.php
+No syntax errors detected in sif/tests/run-uc044-maintenance-no-db.php
+
+EXIT 0
+$ php -l sif/tests/run-uc044-entry-gates-no-db.php
+No syntax errors detected in sif/tests/run-uc044-entry-gates-no-db.php
+
+EXIT 0
+$ php -l intranet/SifFactRelationAccess.php
+No syntax errors detected in intranet/SifFactRelationAccess.php
+
+EXIT 0
+$ php -l intranet/ajax/sif/sifFactRelations.php
+No syntax errors detected in intranet/ajax/sif/sifFactRelations.php
+
+EXIT 0
+$ php -l intranet/facturacio-relacions.php
+No syntax errors detected in intranet/facturacio-relacions.php
+
+EXIT 0
+$ php -l intranet/tests/uc044-access.php
+No syntax errors detected in intranet/tests/uc044-access.php
+
+EXIT 0
+$ php -l sif/src/Service/FactRelationAuditPolicy.php
+No syntax errors detected in sif/src/Service/FactRelationAuditPolicy.php
+
+EXIT 0
+$ php -l sif/scripts/inspect-fact-relations-uc044.php
+No syntax errors detected in sif/scripts/inspect-fact-relations-uc044.php
+
+EXIT 0
+$ php -l sif/tests/run-uc044-cli-no-db.php
+No syntax errors detected in sif/tests/run-uc044-cli-no-db.php
+
+EXIT 0
+$ php -l sif/tests/run-uc044-fact-rels-no-db.php
+No syntax errors detected in sif/tests/run-uc044-fact-rels-no-db.php
+
+EXIT 0
+$ node --check intranet/js/facturacio-relacions.js
+
+
+EXIT 0
+$ node --check intranet/tests/uc044-ui-state.test.cjs
+
+
+EXIT 0
+$ git hash-object sif/src/Contract/FactRelationMaintenanceStore.php sif/src/Service/FactRelationMaintenancePolicy.php sif/src/Service/FactRelationMaintenanceService.php sif/src/Repository/PdoFactRelationMaintenanceStore.php sif/public/api/fact-relations/manage.php sif/database/migrations/2026_10_16_000044_add_fact_relation_maintenance_commands.sql web/database/migrations/2026_10_16_000044_add_fact_relation_maintenance_history.sql sif/tests/Support/Uc044MemoryPdo.php sif/tests/run-uc044-maintenance-no-db.php sif/tests/run-uc044-entry-gates-no-db.php intranet/SifFactRelationAccess.php intranet/ajax/sif/sifFactRelations.php intranet/facturacio-relacions.php intranet/js/facturacio-relacions.js intranet/tests/uc044-access.php intranet/tests/uc044-ui-state.test.cjs documentacio/04-casos-us/UC-044/README.md documentacio/04-casos-us/UC-044/01-manteniment-mapping-web-2026-10-16.md sif/scripts/inspect-fact-relations-uc044.php sif/src/Service/FactRelationAuditPolicy.php sif/tests/run-uc044-cli-no-db.php sif/tests/run-uc044-fact-rels-no-db.php
+72ad18ad6f268c7c4e28202361af6f4427057fbf
+e93647a073d559cdb0d76132a98452a8baf4c48a
+6168e3c5e17093463986317b806c31dc63e7ae74
+b8a4c10a89d97d40a86d3df55f104f825e285f9b
+8a64ba765da173164eaadc0d6828b452e5379a6d
+ae77ba8453faba5ae76089ae0974c6dfd521d254
+84a29c2bff71de96c26fb13acc94fa1fdbfaeb8f
+4477d91c09d5ebf1000264cdba200b4f04275abf
+f643163a5e5d0bf2326e35a53fa8dd1c750eb13d
+da76f68a2f0d35f6af751182e300e0b118086474
+ec085754a6c8fa2e810b50ddfe62c479e43733de
+3272cb028e10220209a251c4a30a4271cb12f4ea
+7860fe9088e342b5ced9fd840b455093db1fedf7
+33053208757154387112602eea23053732c4e1d5
+989b3997e983b221d29944375f93e4825728c99f
+90e0559f71f08bc3c3b6880e26523771847c77be
+e264be3d3115aef21fae3a848f80c162a8909740
+ebe687e6ae512c236464043b107c9a1958caa333
+95e35ff53a226eac35c9f9d7d3000ac8bbc0d03f
+4dfa01ad9004e9f40adb028b6ec87ec9379eb388
+1799d4b699365ede1707e9a3161f34ecb243f825
+2ae74806b94e2e5b9a7e206c0b50806c871595f5
+
+EXIT 0
+
+Workflow validation: PASS (PyYAML BaseLoader; pull_request trigger, flags=0, seven runner paths exist). GitHub execution not implied.
+Workflow blob c2e00b7f69ad0d3bd32fbe80c939b36b88dd8650
+
+Credential-boundary hardening after the full offline run:
+php -l sif/public/api/fact-relations/manage.php: PASS
+php sif/tests/run-uc044-entry-gates-no-db.php: 4 PASS / 0 FAIL (repeat after guard)
+Shared SifDatabaseCredentialBoundary synthetic probe: distinct SIF/WEB passwords accepted; reused password rejected; no network. PASS
+Final API blob b39469ec66a16f84e984e19949c370671dc96de2

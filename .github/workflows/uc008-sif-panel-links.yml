@@ -6,6 +6,9 @@ on:
       - 'sif/config/sif.php'
       - 'sif/src/Http/IncidentIntranetUrl.php'
       - 'sif/public/sif/incidencies/index.php'
+      - 'sif/public/sif/incidencies/actions.php'
+      - 'sif/tests/run-uc008-panel-mutations.cjs'
+      - 'sif/tests/browser/incident-panel.cjs'
       - 'sif/public/sif/incidencies/app.js'
       - 'sif/tests/Unit/IncidentIntranetUrlTest.php'
       - 'sif/tests/run-uc008-links-unit.php'
@@ -20,6 +23,9 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
       - uses: shivammathur/setup-php@v2
         with:
           php-version: '8.4'
@@ -29,9 +35,15 @@ jobs:
           php -l sif/src/Http/IncidentIntranetUrl.php
           php -l sif/config/sif.php
           php -l sif/public/sif/incidencies/index.php
+          php -l sif/public/sif/incidencies/actions.php
           php -l sif/tests/Unit/IncidentIntranetUrlTest.php
           php -l sif/tests/run-uc008-links-unit.php
       - name: JS syntax
-        run: node --check sif/public/sif/incidencies/app.js
+        run: |
+          node --check sif/public/sif/incidencies/app.js
+          node --check sif/tests/run-uc008-panel-mutations.cjs
+          node --check sif/tests/browser/incident-panel.cjs
+      - name: No-DB UC-008 panel mutations
+        run: node sif/tests/run-uc008-panel-mutations.cjs
       - name: No-DB UC-008 links suite
         run: php sif/tests/run-uc008-links-unit.php

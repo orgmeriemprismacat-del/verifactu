@@ -1,0 +1,67 @@
+PASS simple origin and verified WEB link have no invented discrepancy
+PASS real canonical confirmed-balance and payment-state calculators are used
+PASS caller transactions remain active
+PASS capture never reads personal notes
+PASS public detail contains only operational evidence
+PASS order reference stays separate from IDPAG and invoice UUID
+PASS confirmed paid balance contradicting stored PENDING is detected
+PASS simple legacy paid amount is compared with confirmed invoice money
+PASS money discrepancy is referred to its corrective use case
+PASS different legacy due amount is exposed without inventing a fiscal mismatch
+PASS fractional confirmed payment is coherent
+PASS pending receipt is excluded from canonical confirmed money
+PASS a coherently recorded overpayment is not a fabricated discrepancy
+PASS zero total follows the existing payment-state rule
+PASS invoice before payment does not require a fictitious IDPAG or receipt
+PASS missing WEB bridge link is detected
+PASS duplicate group and UUID link is detected
+PASS A and R documents are never equated by their shared group
+PASS pending review link is not declared verified
+PASS single-origin invoice linked to another group is not a matching bridge
+PASS historic migration is reviewed without imposing the current-document bridge
+PASS non-Verifactu history is not silently converted to a current bridge requirement
+PASS line belonging to another invoice blocks simple attribution
+PASS multiple target relations are explicit ambiguity
+PASS shared invoice does not divide a receipt or reject another legitimate group
+PASS additional non-enrollment origins prevent a false one-enrollment financial match
+PASS orphan SIF relation survives a missing invoice as an explicit diagnostic
+PASS missing source is exposed for the canonical SIF_SOURCE_MISSING cause
+PASS missing WEB enrollment is never fabricated from a relation
+PASS multiple invoices stay ordered and separate without assigning a shared legacy amount twice
+PASS rectification stays an explicit separate UUID and requires history review
+PASS legitimate negative rectification total is not called a payment balance defect
+PASS lifecycle movement prevents a misleading simple comparison
+PASS non-EUR attribution is not silently compared to a currency-free legacy summary
+PASS another receipt with the same IDPAG is not attributed by numeric equality
+PASS refund uses the canonical net balance but is not mislabeled as a simple charge-only state
+PASS compensation remains canonical money with explicit review of legacy attribution
+PASS invalid canonical allocation precision is reviewed without rounding
+PASS unknown confirmed movement cannot yield verified money
+PASS partial SIF schema blocks detail before a false match
+PASS nontransactional source tables block capture
+PASS selected relation scope is bounded and never silently truncated
+PASS allocation bound is checked before calling the canonical balance reader
+PASS WEB link scope cannot be silently truncated
+PASS caller must start the WEB snapshot
+PASS shared SIF/WEB PDO is rejected
+PASS invalid source identity is rejected before reads
+PASS source outage propagates instead of returning zero differences
+PASS frozen validation accepts semantically reordered MySQL JSON keys
+PASS detail cannot be substituted from another enrollment
+PASS unreviewed personal fields cannot enter frozen detail
+PASS unknown diagnostic cannot masquerade as a supported cause
+PASS relation proof is bound to the selected enrollment
+PASS presence flag must agree with captured evidence
+PASS SIMPLE evidence requires its calculated payment state
+PASS frozen referral cannot silently change its corrective owner
+PASS final locks touch only SIF and leave its transaction owned by the caller
+PASS terminal verification locks fact_rels
+PASS terminal verification locks factura WHERE
+PASS terminal verification locks factura_linia
+PASS terminal verification locks factura_rectificacio
+PASS terminal verification locks payment_allocation
+PASS terminal verification locks payment_transaction
+PASS terminal verification locks enrollment_fund_movement
+PASS every final SIF detail query requests a row/range lock
+PASS final source locks require the caller transaction
+RESULT 66 PASS / 0 FAIL

@@ -1,0 +1,45 @@
+{
+  "scope": "UC-091 accepted quote custody and enrollment bridge",
+  "date": "2026-10-24",
+  "repository": "orgmeriemprismacat-del/verifactu",
+  "original_base_main": "62755589d449ea8ba2ce49a43f37bf2987e4bd74",
+  "later_main_inspected": "f80d7603abe70355e0e6415693378b40844052a8",
+  "publication_state": "DRAFT_BRANCH_NOT_MERGED",
+  "source_blobs": {
+    "web/inc/Uc091GroupTierQuoteReader.php": "de6c7bc769774c83b340ab29039fd7c055e0d2b9",
+    "web/inc/Uc091GroupTierQuoteSeal.php": "8dacef15f4ab67a7f1e60383368ed486eac52a53",
+    "web/inc/Uc091GroupTierQuoteJournal.php": "b8e34bc2a205fa80e08fd0636f7a749ed53145eb",
+    "web/inc/Uc091GroupTierEnrollmentBridge.php": "1d1ad7383be23a53ca024c3399d1dbac5b8c8ff4",
+    "web/tests/uc091_group_quote_journal_fake_mysqli_no_db.php": "54409e51db13233d83b376d82de56f118cb4cd4d",
+    "web/tests/uc091_group_tier_reader_fake_mysqli_no_db.php": "163016be41ccd326675db4656bc36db0a062318c",
+    "web/tests/uc091_group_tier_quote_seal_pure.php": "86bc7a3ef7dc0f794ac51c1f28314c277e05c5ac",
+    "web/database/migrations/2026_10_24_uc091_group_quote_snapshot.sql": "9d519a8aabb181b8a50e40aa6c10e44a65fbe1ca"
+  },
+  "static_inspection": {
+    "git_file_fetch": "PASS",
+    "no_edits_to_other_pr_owned_files": "PASS",
+    "checked_entrypoint_sequence": "reviewed against UC118 branch source, not invoked",
+    "checked_identifier_quoting": "backtick SQL literal patch published",
+    "no_runtime_wiring": "CONFIRMED",
+    "ddl_deployed": "NO",
+    "php_delimiters_9_files": "PASS custom read-only JavaScript structural scanner (not PHP lint, no PHP execution)"
+  },
+  "automated_tests_new_revision": "NOT_EXECUTED",
+  "php_lint_new_revision": "NOT_EXECUTED",
+  "historical_75_pure_tests": "PREVIOUS_REVISION_ONLY_DO_NOT_REUSE_AS_CURRENT_PASS",
+  "reasons_not_complete": [
+    "UC118 owner must capture trusted accepted server quote, all inserted IDs and invoke bridge before WEB COMMIT",
+    "UC016 owners must read accepted journal quote under permitted access and validate against SIF fiscal coverage before DS_ORDER",
+    "Snapshot DDL requires separate approval and application to each selected WEB environment",
+    "Concurrency, MySQL isolation/index plans, callback, invoice, AEAT and error replay remain untested",
+    "A SHA256 fingerprint is not authenticated customer acceptance or authorization"
+  ],
+  "authorized_mutations": {
+    "main_merge": false,
+    "ftp": false,
+    "ddl_execution": false,
+    "flag_activation": false,
+    "real_payments": false,
+    "production_deploy": false
+  }
+}

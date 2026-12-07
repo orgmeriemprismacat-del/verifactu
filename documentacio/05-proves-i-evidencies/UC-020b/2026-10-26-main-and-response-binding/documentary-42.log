@@ -1,0 +1,43 @@
+[PASS] sif/tests/run-uc020b-economic-effects-offline.php: UC020b economic ledger guard: 105 PASS / 0 FAIL (synthetic PDO, no DB)
+[PASS] sif/tests/run-uc020b-commit-acknowledgement-offline.php: UC020b commit acknowledgement: 23 PASS / 0 FAIL (no database)
+[PASS] sif/tests/run-uc020b-sensitive-invoice-projection-pure.php: UC-020b invoice projection: 7 passed, 0 failed; no DB/HTTP/SMTP
+[PASS] sif/tests/run-uc020b-case-registration-fakepdo.php: UC020b case-registration: 30 PASS / 0 FAIL
+[PASS] sif/tests/run-uc020b-approved-amount-fakepdo.php: UC020b approved amount: 56 PASS / 0 FAIL
+[PASS] sif/tests/run-uc020b-denial-offer-pure.php: UC020b denial offer: 20 PASS / 0 FAIL
+[PASS] sif/tests/run-uc020b-projection-preflight-fakepdo.php: UC-020b projection preflight: 60 PASS / 0 FAIL
+[PASS] sif/tests/run-uc020b-projection-payload-pure.php: UC020b canonical projection payload: 22 PASS / 0 FAIL
+[PASS] sif/tests/run-uc020b-projection-journal-fakepdo.php: UC-020b projection journal: 50 PASS / 0 FAIL
+[PASS] sif/tests/run-uc020b-projection-reconfirmation-fakepdo.php: UC-020b projection reconfirmation: 33 PASS / 0 FAIL
+[PASS] sif/tests/run-uc020b-projection-recovery-pure.php: UC020b projection recovery policy: 26 PASS / 0 FAIL
+[PASS] sif/tests/run-uc020b-web-projection-writer-fakepdo.php: UC020b WEB projection: 75 PASS / 0 FAIL
+[PASS] sif/tests/run-uc020b-projection-finalizer-fakepdo.php: UC020b projection finalizer: 57 PASS / 0 FAIL
+[PASS] sif/tests/run-uc020b-public-line-pure.php: UC020b public line: 26 PASS / 0 FAIL
+[PASS] sif/tests/run-uc020b-web-receipt-verifier-fakepdo.php: UC020b WEB receipt verifier: 57 PASS / 0 FAIL
+[PASS] sif/tests/run-uc020b-projection-coordinator-pure.php: UC020b projection coordinator: 63 PASS / 0 FAIL
+[PASS] sif/tests/run-uc020b-authorized-projection-adapter-pure.php: UC020b authorized projection adapter: 14 PASS / 0 FAIL
+[PASS] sif/tests/run-uc020b-projection-entry-boundary-fakepdo.php: UC020b projection entry boundary: 26 PASS / 0 FAIL
+[PASS] sif/tests/run-uc020b-projection-route-config-offline.php: UC020b projection route/config no-DB: 19 PASS / 0 FAIL
+[PASS] sif/tests/run-uc020b-postdone-notification-pure.php: UC020b post-DONE outbox coordinator: 57 PASS / 0 FAIL
+[PASS] sif/tests/run-uc020b-neutral-notification-plan-pure.php: UC020b neutral notification plan: 37 PASS / 0 FAIL
+[PASS] sif/tests/run-uc020b-neutral-notification-outbox-fakepdo.php: UC020b neutral notification outbox: 38 PASS / 0 FAIL
+[PASS] intranet/tests/uc020b-secretaria-evidence-gate-pure.php: UC020b secretary evidence gate: 60 PASS / 0 FAIL
+[PASS] intranet/tests/uc020b-secretaria-page-static.php: UC020b secretary page static: 40 PASS / 0 FAIL
+[PASS] sif/tests/run-uc020b-case-intake-authority-fakepdo.php: UC020b case intake authority: 29 PASS / 0 FAIL
+[PASS] sif/tests/run-uc020b-pending-web-enrollment-fakepdo.php: UC020b pending WEB intake: 42 PASS / 0 FAIL
+[PASS] sif/tests/run-uc020b-intake-surface-static.php: UC020b intake wiring: 29 PASS / 0 FAIL
+[PASS] intranet/tests/uc020b-signed-case-intake-pure.php: UC020b signed intake client: 21 PASS / 0 FAIL
+[PASS] web/tests/uc020b_sensitive_admission_pure.php: UC-020b admission: 20 cases, 0 failures
+[PASS] web/tests/uc020b_pending_enrollment_writer_fakepdo.php: UC020b pending WEB enrollment writer: 92 PASS / 0 FAIL
+[PASS] web/tests/uc020b_pending_selection_pure.php: UC020b pending selection guard: 51 PASS / 0 FAIL
+[PASS] web/tests/uc020b_pending_stage_recovery_fakepdo.php: UC020b recovery: 44 PASS / 0 FAIL
+[PASS] web/tests/uc020b_pending_stage_recovery_cli_offline.php: UC020b recovery CLI offline: 17 PASS / 0 FAIL
+[PASS] web/tests/uc020b_schema_readiness_fakepdo.php: UC020b schema preflight: 34 PASS / 0 FAIL
+[PASS] web/tests/uc020b_schema_readiness_cli_offline.php: UC020b schema CLI offline: 10 PASS / 0 FAIL
+[PASS] sif/tests/run-uc020b-web-commercial-stager-fakepdo.php: UC020b WEB to SIF stager: 68 PASS / 0 FAIL
+[PASS] sif/tests/run-uc020b-pending-receipt-integrity-pure.php: UC020b pending receipt integrity: 33 PASS / 0 FAIL
+[PASS] web/tests/uc020b_web_stage_hmac_pure.php: UC020b WEB stage HMAC: 32 PASS / 0 FAIL
+[PASS] web/tests/uc020b_web_stage_curl_failclosed_pure.php: UC020b cURL failclosed mock: 15 PASS / 0 FAIL
+[PASS] web/tests/uc020b_pending_ui_static.php: UC020b pending enrollment UI: 24 PASS / 0 FAIL
+[PASS] intranet/tests/uc020b-projection-transport-pure.php: UC020b projection transport: 34 PASS / 0 FAIL
+[PASS] intranet/tests/uc020b-projection-curl-pure.php: UC020b projection cURL mock: 22 PASS / 0 FAIL
+UC020b offline suite: 42 runners PASS / 0 FAIL

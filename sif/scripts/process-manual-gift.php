@@ -3,6 +3,7 @@
 require dirname(__DIR__) . '/src/autoload.php';
 
 use Prisma\Sif\Database\ConnectionFactory;
+use Prisma\Sif\Database\Uc047LegacyWebWriterConnection;
 use Prisma\Sif\Database\TransactionRunner;
 use Prisma\Sif\Domain\HashCalculator;
 use Prisma\Sif\Domain\PaymentStatusCalculator;
@@ -11,9 +12,11 @@ use Prisma\Sif\Exception\SifException;
 use Prisma\Sif\Repository\FiscalSequenceRepository;
 use Prisma\Sif\Repository\InvoiceRepository;
 use Prisma\Sif\Repository\LegacyGiftSnapshotRepository;
+use Prisma\Sif\Repository\LegacySyncRepository;
 use Prisma\Sif\Repository\PaymentRepository;
 use Prisma\Sif\Service\InvoicePayloadValidator;
 use Prisma\Sif\Service\InvoiceService;
+use Prisma\Sif\Service\LegacySyncService;
 use Prisma\Sif\Service\ManualGiftInvoicePayloadBuilder;
 use Prisma\Sif\Service\ManualGiftInvoiceService;
 use Prisma\Sif\Service\PaymentPayloadValidator;
@@ -31,12 +34,14 @@ if (($config['env'] ?? 'local') === 'production') {
 }
 
 [$selector, $input] = parseManualGiftArgs(array_slice($argv, 1));
+$syncLegacy = in_array('--sync-legacy', array_slice($argv, 1), true);
 if ($selector === null) {
     usage('process');
 }
 
 try {
     $sifDb = ConnectionFactory::make($config);
+    \Prisma\Sif\Service\PaymentCliReportAudit::start($sifDb, $config, 'process-manual-gift', 'CREATE');
     $legacyDb = ConnectionFactory::makeLegacy($config);
     $invoiceService = new InvoiceService(
         new TransactionRunner($sifDb),
@@ -44,7 +49,13 @@ try {
         new FiscalSequenceRepository(),
         new InvoiceRepository(new UuidGenerator(), new HashCalculator()),
         new PaymentPayloadValidator(),
-        new PaymentRepository(new UuidGenerator(), new PaymentStatusCalculator())
+        new PaymentRepository(new UuidGenerator(), new PaymentStatusCalculator()),
+        paymentAuditGateway: new \Prisma\Sif\Service\PaymentActionGateway($sifDb, new TransactionRunner($sifDb),
+            new \Prisma\Sif\Repository\PaymentActionEventRepository(new UuidGenerator())),
+        paymentAuditContext: array_replace(
+            (new \Prisma\Sif\Service\PaymentAuditContextFactory())->forCli($config, 'process-manual-gift', 'CREATE', 'UC086_INVOICE_WITH_PAYMENT'),
+            ['changeset' => ['scope' => 'INVOICE_WITH_PAYMENT', 'execution_boundary' => 'ATOMIC']]
+        )
     );
     $service = new ManualGiftInvoiceService(
         new LegacyGiftSnapshotRepository(),
@@ -68,6 +79,37 @@ try {
     }
 
     $result['legacy_sync_executed'] = false;
+    $legacySync = $result['legacy_sync'] ?? null;
+    // The fiscal result is already committed. This opt-in may update WEB
+    // summaries only via UC-047's durable SIF journal; never issue/charge
+    // a second time to recover a projection.
+    if ($syncLegacy) {
+        if (($result['ok'] ?? null) !== true || !is_array($legacySync)
+            || !is_array($legacySync['relations'] ?? null)
+            || $legacySync['relations'] === []
+            || !is_string($result['uuid_factura'] ?? null)
+            || trim($result['uuid_factura']) === ''
+            || !is_string($result['num_visible'] ?? null)
+            || trim($result['num_visible']) === ''
+            || $sifDb->inTransaction() || $legacyDb->inTransaction()) {
+            throw SifException::conflict('UC-047 REGAL requires committed SIF invoice and source relations');
+        }
+        $result['legacy_summary_projection'] = (new LegacySyncService(new LegacySyncRepository()))->syncAfterSifSuccess(
+            Uc047LegacyWebWriterConnection::open($config, $legacyDb),
+            $legacySync['relations'],
+            (string) $result['uuid_factura'],
+            (string) $result['num_visible'],
+            (string) ($legacySync['estat_cobrament'] ?? 'PENDING'),
+            $sifDb,
+            isset($result['uuid_payment']) ? (string) $result['uuid_payment'] : null
+        );
+        if (($result['legacy_summary_projection']['status'] ?? null) !== 'VERIFIED'
+            || !is_string($result['legacy_summary_projection']['projection_key'] ?? null)
+            || preg_match('/^[a-f0-9]{64}$/D', $result['legacy_summary_projection']['projection_key']) !== 1) {
+            throw SifException::conflict('UC-047 REGAL summary has no verified durable checkpoint');
+        }
+        $result['legacy_sync_executed'] = true;
+    }
     unset($result['legacy_sync']);
 
     echo json_encode($result, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES), PHP_EOL;
@@ -169,7 +211,7 @@ function usage(string $script): void
 {
     fwrite(
         STDERR,
-        "Usage: php sif/scripts/{$script}-manual-gift.php (--gift-id=ID|--gift-code=CODI) AMOUNT MOVEMENT_DATE [--reference=REF] [--bank=BANK] [--notes=TEXT] [--created-by=USER]\n"
+        "Usage: php sif/scripts/{$script}-manual-gift.php (--gift-id=ID|--gift-code=CODI) AMOUNT MOVEMENT_DATE [--reference=REF] [--bank=BANK] [--notes=TEXT] [--created-by=USER] [--sync-legacy]\n"
     );
     exit(1);
 }

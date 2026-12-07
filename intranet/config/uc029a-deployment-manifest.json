@@ -1,0 +1,248 @@
+{
+  "id": "UC029A-2026-10-27",
+  "decision": "DEC-UC029A-IMPLEMENTACIO-2026-10-27-01",
+  "baseline": "159745089",
+  "deployment_authorized": false,
+  "migration_required": false,
+  "scope": "Sources for an authorized future release; not a standalone Intranet distribution",
+  "changes": [
+    {
+      "source": "intranet/alumnes-compensacio-saldo.php",
+      "destination": "intranet/alumnes-compensacio-saldo.php",
+      "origin": "canonical_checkout",
+      "action": "ADD_OR_UPDATE_ON_AUTHORIZED_RELEASE",
+      "priority": "required",
+      "status": "IMPLEMENTED_TESTED_LOCAL",
+      "sha256": "d02913f2d3861b5d97efa84dbe569bd28bd7d25b861fca0ac991a6defe91ac16"
+    },
+    {
+      "source": "intranet/ajax/alumnes/compensarSaldo.php",
+      "destination": "intranet/ajax/alumnes/compensarSaldo.php",
+      "origin": "canonical_checkout",
+      "action": "ADD_OR_UPDATE_ON_AUTHORIZED_RELEASE",
+      "priority": "required",
+      "status": "IMPLEMENTED_TESTED_LOCAL",
+      "sha256": "7253be020d5b871ddbeb35e39112e75c6f7f2b2cf14f0ca2ded3785e2fd24cdf"
+    },
+    {
+      "source": "intranet/Uc029aCompensationWorkflow.php",
+      "destination": "intranet/Uc029aCompensationWorkflow.php",
+      "origin": "canonical_checkout",
+      "action": "ADD_OR_UPDATE_ON_AUTHORIZED_RELEASE",
+      "priority": "required",
+      "status": "IMPLEMENTED_TESTED_LOCAL",
+      "sha256": "c54fad4ceb30bec89250a56923c0c950c01fe8bff45000825aad48ea8ecce845"
+    },
+    {
+      "source": "intranet/public/js/uc029a-compensacio.js",
+      "destination": "intranet/public/js/uc029a-compensacio.js",
+      "origin": "canonical_checkout",
+      "action": "ADD_OR_UPDATE_ON_AUTHORIZED_RELEASE",
+      "priority": "required",
+      "status": "IMPLEMENTED_TESTED_LOCAL",
+      "sha256": "06dca9d1f802164950e77c12135f88105a38662415e7d0661f3982907909da36"
+    },
+    {
+      "source": "intranet/public/css/uc029a-compensacio.css",
+      "destination": "intranet/public/css/uc029a-compensacio.css",
+      "origin": "canonical_checkout",
+      "action": "ADD_OR_UPDATE_ON_AUTHORIZED_RELEASE",
+      "priority": "required",
+      "status": "IMPLEMENTED_TESTED_LOCAL",
+      "sha256": "e6e304ef8218ffba6830dee6e7ac8c04abbf8a5f642abc9a8f1e606c2c5a4554"
+    },
+    {
+      "source": "intranet/SifInternalApiClient.php",
+      "destination": "intranet/SifInternalApiClient.php",
+      "origin": "canonical_checkout",
+      "action": "ADD_OR_UPDATE_ON_AUTHORIZED_RELEASE",
+      "priority": "required",
+      "status": "IMPLEMENTED_TESTED_LOCAL",
+      "sha256": "686d77ae89ba2ae74c69a4fe953ebe1f39a661c6a9b6c9f36d720c5dbd5c30d3"
+    },
+    {
+      "source": "intranet/Uc002PaymentPageView.php",
+      "destination": "intranet/Uc002PaymentPageView.php",
+      "origin": "canonical_checkout",
+      "action": "ADD_OR_UPDATE_ON_AUTHORIZED_RELEASE",
+      "priority": "required",
+      "status": "IMPLEMENTED_TESTED_LOCAL",
+      "sha256": "2daac42a0c13faefd95f167a2e8c4495c7742237e5c5ae16dd71da3a0da54b72"
+    },
+    {
+      "source": "sif/public/api/credits/apply.php",
+      "destination": "sif/public/api/credits/apply.php",
+      "origin": "canonical_checkout",
+      "action": "ADD_OR_UPDATE_ON_AUTHORIZED_RELEASE",
+      "priority": "required",
+      "status": "IMPLEMENTED_TESTED_LOCAL",
+      "sha256": "cfdf02e0dc9c35c34b3e9c5477692c7cd3f5ff7f30efeb956264ba613bcec7e9"
+    },
+    {
+      "source": "sif/src/Repository/PaymentRepository.php",
+      "destination": "sif/src/Repository/PaymentRepository.php",
+      "origin": "canonical_checkout",
+      "action": "ADD_OR_UPDATE_ON_AUTHORIZED_RELEASE",
+      "priority": "required",
+      "status": "IMPLEMENTED_TESTED_LOCAL",
+      "sha256": "5b8fc362010c2cdd1384961871eb0e72a16e8b691c987b47b53875bfa563233c"
+    },
+    {
+      "source": "sif/src/Service/CreditBalanceService.php",
+      "destination": "sif/src/Service/CreditBalanceService.php",
+      "origin": "canonical_checkout",
+      "action": "ADD_OR_UPDATE_ON_AUTHORIZED_RELEASE",
+      "priority": "required",
+      "status": "IMPLEMENTED_TESTED_LOCAL",
+      "sha256": "a4738324381b0393ea2cc0d2e4379897b49263ecf8ff72d203ca0e54f2f006d5"
+    },
+    {
+      "source": "sif/src/Service/CreditBalancePayloadBuilder.php",
+      "destination": "sif/src/Service/CreditBalancePayloadBuilder.php",
+      "origin": "canonical_checkout",
+      "action": "ADD_OR_UPDATE_ON_AUTHORIZED_RELEASE",
+      "priority": "required",
+      "status": "IMPLEMENTED_TESTED_LOCAL",
+      "sha256": "11db9793510672fe1b1717839860d886fdd34e6fcd265853325d928472b7eed6"
+    },
+    {
+      "source": "sif/src/Service/CreditBalanceActionService.php",
+      "destination": "sif/src/Service/CreditBalanceActionService.php",
+      "origin": "canonical_checkout",
+      "action": "ADD_OR_UPDATE_ON_AUTHORIZED_RELEASE",
+      "priority": "required",
+      "status": "IMPLEMENTED_TESTED_LOCAL",
+      "sha256": "572daca1354cf4ee6fbf772fa6790467582ed896ed748427a15fc8d931321a8f"
+    }
+  ],
+  "dependencies": [
+    {
+      "source": "intranet/Uc002PaymentAccess.php",
+      "destination": "intranet/Uc002PaymentAccess.php",
+      "origin": "canonical_checkout",
+      "action": "RETAIN_REVIEWED_DEPENDENCY",
+      "priority": "required",
+      "status": "IMPLEMENTED_TESTED_LOCAL",
+      "sha256": "8da272a0e12e0f118325eb8d2bff78eea129e92ec091ffbbcbb6d9dece857051"
+    },
+    {
+      "source": "intranet/IntranetMutationCsrf.php",
+      "destination": "intranet/IntranetMutationCsrf.php",
+      "origin": "canonical_checkout",
+      "action": "RETAIN_REVIEWED_DEPENDENCY",
+      "priority": "required",
+      "status": "IMPLEMENTED_TESTED_LOCAL",
+      "sha256": "76c5e25034600144bc8b443d50b834e17f7d4725afe1541a00e1acf182276d63"
+    },
+    {
+      "source": "intranet/LegacyInvoiceMutationAuthorization.php",
+      "destination": "intranet/LegacyInvoiceMutationAuthorization.php",
+      "origin": "canonical_checkout",
+      "action": "RETAIN_REVIEWED_DEPENDENCY",
+      "priority": "required",
+      "status": "IMPLEMENTED_TESTED_LOCAL",
+      "sha256": "4d52c2c44c2463d79ad1514beaf7de2a5a3201c49547348572ae2398eb6d2537"
+    },
+    {
+      "source": "intranet/SifAuthenticatedActor.php",
+      "destination": "intranet/SifAuthenticatedActor.php",
+      "origin": "canonical_checkout",
+      "action": "RETAIN_REVIEWED_DEPENDENCY",
+      "priority": "required",
+      "status": "IMPLEMENTED_TESTED_LOCAL",
+      "sha256": "8026603c6480f17221c274d00e1502c39409a49e0b36d10335de0d7cec4f4ee6"
+    },
+    {
+      "source": "intranet/ConnexioIntranet.php",
+      "destination": "intranet/ConnexioIntranet.php",
+      "origin": "canonical_checkout",
+      "action": "RETAIN_REVIEWED_DEPENDENCY",
+      "priority": "required",
+      "status": "IMPLEMENTED_TESTED_LOCAL",
+      "sha256": "c9a9f3b9b27a4c4d277199bc9e9b71201ca93df874cae71603a5ba954dd96b9e"
+    },
+    {
+      "source": "intranet/InvoiceReadDatabaseConnection.php",
+      "destination": "intranet/InvoiceReadDatabaseConnection.php",
+      "origin": "canonical_checkout",
+      "action": "RETAIN_REVIEWED_DEPENDENCY",
+      "priority": "required",
+      "status": "IMPLEMENTED_TESTED_LOCAL",
+      "sha256": "c18bb89bab39a6ecf77edbb8350ab4bd054f735b5954e8a5fd002d83b2c944fe"
+    },
+    {
+      "source": "intranet/IntranetIdentityEnvironment.php",
+      "destination": "intranet/IntranetIdentityEnvironment.php",
+      "origin": "canonical_checkout",
+      "action": "RETAIN_REVIEWED_DEPENDENCY",
+      "priority": "required",
+      "status": "IMPLEMENTED_TESTED_LOCAL",
+      "sha256": "a91959c92974ce306386f7393f5d3c76de9659d4e0f3cec8ca09340e2c5a683d"
+    },
+    {
+      "source": "intranet/ConnexioWeb.php",
+      "destination": "intranet/ConnexioWeb.php",
+      "origin": "canonical_checkout",
+      "action": "RETAIN_REVIEWED_DEPENDENCY",
+      "priority": "required",
+      "status": "IMPLEMENTED_TESTED_LOCAL",
+      "sha256": "6591ab7791c026b57422608e96aa024a78df204477d06a41a7161cf0aaa85273"
+    },
+    {
+      "source": "intranet/inc/comprovarSessio.php",
+      "destination": "intranet/inc/comprovarSessio.php",
+      "origin": "canonical_checkout",
+      "action": "RETAIN_REVIEWED_DEPENDENCY",
+      "priority": "required",
+      "status": "IMPLEMENTED_TESTED_LOCAL",
+      "sha256": "be25895149c1a7578dde2a12245188be475fe6e10a5d0872a6954823ff767ddd"
+    },
+    {
+      "source": "intranet/Text.php",
+      "destination": "intranet/Text.php",
+      "origin": "canonical_checkout",
+      "action": "RETAIN_REVIEWED_DEPENDENCY",
+      "priority": "required",
+      "status": "IMPLEMENTED_TESTED_LOCAL",
+      "sha256": "6446bba3a9ffa5b70a48241315bcff71a674268b9e5142f5851c6d9240c04dde"
+    },
+    {
+      "source": "intranet/Usuari.php",
+      "destination": "intranet/Usuari.php",
+      "origin": "canonical_checkout",
+      "action": "RETAIN_REVIEWED_DEPENDENCY",
+      "priority": "required",
+      "status": "IMPLEMENTED_TESTED_LOCAL",
+      "sha256": "7101ecc3bb11fe815b9f612fcb9725a2e48b66c01eeee4937df4ff9166781b97"
+    },
+    {
+      "source": "intranet/Uc002CreditApplicationInput.php",
+      "destination": "intranet/Uc002CreditApplicationInput.php",
+      "origin": "canonical_checkout",
+      "action": "RETAIN_REVIEWED_DEPENDENCY",
+      "priority": "required",
+      "status": "IMPLEMENTED_TESTED_LOCAL",
+      "sha256": "d3a7d3a8bea824fc98943b9c16636540c86d4be4ea08dd4348deb1bb693947fe"
+    },
+    {
+      "source": "intranet/Uc002PaymentInputFields.php",
+      "destination": "intranet/Uc002PaymentInputFields.php",
+      "origin": "canonical_checkout",
+      "action": "RETAIN_REVIEWED_DEPENDENCY",
+      "priority": "required",
+      "status": "IMPLEMENTED_TESTED_LOCAL",
+      "sha256": "3dc17bbb78db2d7e90e2b27e77c6b0b1f08c48eb173689dd62d96adb9215027b"
+    },
+    {
+      "source": "intranet/SifPaymentCommandResult.php",
+      "destination": "intranet/SifPaymentCommandResult.php",
+      "origin": "canonical_checkout",
+      "action": "RETAIN_REVIEWED_DEPENDENCY",
+      "priority": "required",
+      "status": "IMPLEMENTED_TESTED_LOCAL",
+      "sha256": "3c1dc6517d86c7312178f722eb5cd70d431fc6d3d112352f46649ffb362c4192"
+    }
+  ],
+  "evidence": "documentacio/05-proves-i-evidencies/UC-029a/2026-10-27-complet.md",
+  "reconciled_main": "0250a89b0"
+}

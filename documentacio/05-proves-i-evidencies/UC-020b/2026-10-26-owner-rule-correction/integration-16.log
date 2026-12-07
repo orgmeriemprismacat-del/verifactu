@@ -1,0 +1,17 @@
+PASS ap-policy: UC-020 AP V2 SQL parity: 29 PASS / 0 FAIL
+PASS ap-history-pdo: UC-020 SIF PDO silent failure: 32 PASS / 0 FAIL
+PASS ap-historical-price: UC-020 historical tariff ID boundary: 22 PASS / 0 FAIL
+PASS ap-pdo-modes: TOTAL 32 PASS / 0 FAIL
+PASS commercial-pdo: UC-020 commercial PDO repositories: 110 PASS / 0 FAIL
+PASS commercial-balance: UC-020 SIF payment balance PDO: 67 PASS / 0 FAIL
+PASS commercial-balance-property: UC-020 SIF course balance conservation: 4000 PASS / 0 FAIL (no DB)
+PASS discount-repository: UC-020 discount validation persistence: 24 PASS / 0 FAIL
+PASS discount-sqlstate: UC-020 discount SQLSTATE boundary: 20 PASS / 0 FAIL
+PASS enrollment-lock: UC-020/021 SIF enrollment mutex PDO: 30 PASS / 0 FAIL
+PASS payment-source-block: UC-020 source-block PDO: 19 PASS / 0 FAIL
+PASS pay-guards: UC-020 composed PAY source guards: 27 PASS / 0 FAIL
+PASS payment-preflight: UC-020 composed payment preflight: 64 PASS / 0 FAIL
+PASS school-payer: UC-020 school takeover PDO: 46 PASS / 0 FAIL
+PASS web-history: UC-020 AP/Jornada history readers: 114 PASS (actual PHP sources, synthetic statements; no MySQL/HTTP/E2E)
+PASS web-preview: UC020 WEB preview technical fail-closed: 66 PASS / 0 FAIL
+UC-020 integrated offline PHP suite: 16 runners PASS / 0 FAIL

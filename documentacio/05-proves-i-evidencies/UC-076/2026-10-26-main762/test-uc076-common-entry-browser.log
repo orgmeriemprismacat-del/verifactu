@@ -1,0 +1,7 @@
+[PASS] authorized invoice view mounts real UC076 entry without automatic request
+[PASS] declining draft discard prevents selection and navigation
+[PASS] actual read-controller disposal prevents stale navigation after changing invoice
+[PASS] handoff confirms dirty text once and clears native unload warning before submission
+[PASS] real browser sends fixed same-origin JSON identity and purpose CSRF only
+[PASS] actual navigation is POST to clean URL carrying opaque session context, without invoice or facts
+UC076 common entry Chromium: 6 PASS / 0 FAIL; real browser, synthetic HTTP only

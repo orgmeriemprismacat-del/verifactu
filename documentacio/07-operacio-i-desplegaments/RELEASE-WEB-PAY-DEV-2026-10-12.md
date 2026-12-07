@@ -1,6 +1,50 @@
+> **Actualització de layout WEB-DEV · PR #1439 (30/10/2026):** les instruccions
+> antigues de copiar WEB directament a `htdocs/` queden **SUPERADES** per la
+> [migració física public/app/vendor](WEB-DEV-ARBRE-PUBLIC-PRIVAT-2026-10-30.md). El builder FTP canònic
+> selecciona `htdocs/public/` com a DocumentRoot WEB; les fonts reals viuen a
+> `web/public/`, `web/app/` i `web/vendor/`. El checkout PAY privat conserva el seu
+> contracte. SIF ja està instal·lat: no se'n demana reinstal·lació ni nova pujada.
+> La validació local de codi no resol els recursos absents de #688 ni acredita
+> hosting/E2E; els recomptes i pendents datats següents són històrics.
+
+> **DEPENDÈNCIES DE DESCÀRREGA SEGURA POSTMERGE (18/10/2026):** el manifest `sif/config/pay-domain-deployment.json` a `main` té **964 entrades SIF** després de [#1177](https://github.com/orgmeriemprismacat-del/verifactu/pull/1177), que afegeix únicament `src/Service/DocumentDownloadId.php` a les 963 anteriors. L'endpoint `public/api/documents/download.php` ja declarat fa **POST signat HMAC**, límit de 128 KiB abans de config/SQL, ID decimal canònic i política `FULL` amb `READY|ARCHIVED` abans de llegir bytes; `PrivateDocumentStore` comprova hash i symlinks. `webFiles=124` i `webRuntimeFiles=676` de #1166 es conserven sense noves col·lisions. Aquesta incorporació **NO ÉS PROVA de paquet produït**: abans de `--require-complete`/transferència real s'han d'executar els tests Node/PHP, inspector de fonts, ACL/HMAC al hosting, MySQL, custòdia i QR del PDF final quan es reprengui la verificació; **NO-GO de deploy/FTP/activació** fins a autorització específica. IDOtro OFF, 7 HTTP 503 UC069, cap DDL/secrets/flags. [Traça UC078/13](../04-casos-us/UC-078/13-integracio-descarrega-segura-2026-10-18.md).
+
+> **RELEASE UC-087/128 · ESTAT POSTMERGE (18/10/2026):** `main` incorpora el codi WEB/PAY CURS/GRUP/REGAL per #1160 (`f35fe72b16ed4fea7f6a94cd91a01baf1e0a17bc`) i el manifest PAY selectiu de #976 per #1166 (`59ca8400f481ed4ab81b63da7b35fc209583ff14`). Les quatre classes `inc/FiscalRecipientIdentification.php` i `inc/uc087/{AeatRecipientCountryCatalog,FiscalRecipientIdentificationBoundary,SifException}.php` són a `webRuntimeFiles` i a l'inventari de dependències; el generador les copia tant a WEB-DEV com al checkout privat PAY. **No afegir-les també a `webFiles`**, perquè duplicaria el destí; `inc/PrismaPayUrls.php` s'ha deduplicat, mantenint el lliurament des de `webFiles`. La integració no equival a `--require-complete` executat, paquet validat, hosting verificat, migració, ni desplegament. Abans de publicar cal passar els guards de manifest, inspecció de fonts, parser PHP, preflight i les proves d'entorn quan la responsable les reprengui; fins aleshores **NO-GO d'activació/FTP, IDOtro OFF, 7 HTTP 503 UC069**, sense canviar flags.
+
 # Release de codi WEB/PAY DEV — circuit principal
 
-<<<<<<< HEAD
+## Continuació de consolidació — 14/10/2026
+
+**Correcció de CF-05 en branca #860; no certifica la release completa.** S'han
+retirat sis marcadors de dos blocs de conflicte, conservant el text dels dos
+costats. Les afirmacions de més avall («actual», «ara», recomptes, proves i
+pendents) descriuen els seus snapshots del 12/10, no l'estat global del 14/10.
+No restaurar fonts antigues, reobrir migracions històriques ni inferir
+absències actuals a partir d'aquests recomptes.
+
+El generador existent comprova la guia abans de crear el paquet: rebutja guia
+absent, buida, no UTF-8, fora del repositori o amb marcadors de conflicte.
+Copia els mateixos bytes comprovats i registra font, destí i SHA-256 a
+`manifest.json.releaseGuide`, separat de la llista de fonts de codi.
+També força `code_dependencies_complete=false` si qualsevol inspector acaba
+amb error o senyal, encara que hagi escrit un JSON que indiqui `true`.
+`codeDependenciesComplete` també exigeix que no falti cap dependència
+obligatòria. No s'han relaxat els controls d'includes, frontend, secrets o entorn.
+
+Regressió local independent, amb el generador real i fixtures sintètiques
+(sense MySQL, xarxa, SMTP, Redsys ni AEAT):
+
+```sh
+node web/tests/pay_domain_release_safety_test.cjs
+```
+
+Aquesta prova no és una construcció ni una qualificació del paquet P1 complet.
+La validació global sobre el checkout íntegre i la validació d'entorn continuen
+separades. Evidències i límits de la continuació a
+[`carpetes-finals-2026-10-14/continuacio.md`](../05-proves-i-evidencies/carpetes-finals-2026-10-14/continuacio.md).
+
+## Antecedents del 12/10/2026 preservats
+
 ## Estat de la còpia local revisada el 12/10/2026
 
 S'han resolt els conflictes de merge del generador de release, de les quatre
@@ -26,7 +70,6 @@ MySQL, Redsys sandbox, transferència fins a factura/PDF i hosting requereixen
 evidència separada. No s'ha desplegat ni activat cap servei amb aquesta correcció.
 
 Traça: `DEC-REL-REPAIR-2026-10-12-01` al registre de decisions.
-=======
 **ESTAT VIGENT (12/10/2026): PREPARACIÓ DE FONTS, NO DESPLEGAMENT.** El manifest
 SIF de la branca de reparació FTP incorpora les fonts de runtime que estaven
 absents del llistat de main, i el generador rebutja nous PHP/SQL SIF no
@@ -36,7 +79,6 @@ generat i verificat sobre el mateix SHA. No hi ha proves FTP, PHP/MySQL,
 Redsys o E2E real executades amb aquesta correcció.
 
 **Advertiment actual (12/10/2026):** aquesta fitxa combina evidència històrica amb revalidacions posteriors i no acredita una release FTP desplegada. El generador de l'overlay s'ha corregit en branca, però cal reconstruir i verificar tot el paquet, les dependències i les migracions abans de transferir-lo. Les passes UC-014 per FTPS i navegador són a `documentacio/04-casos-us/UC-014/09-verificacio-e2e-checkout-pay-2026-10-12.md`.
->>>>>>> 05a49d8d9f6522396d0e2e948cf7ceab148e1579
 
 **Integració local al projecte oficial:** el codi de la release s'ha reconciliat
 a `verifactu/web/` i `verifactu/sif/` sobre main `0f689afab`. El nucli fiscal
@@ -310,7 +352,4 @@ AJAX dinàmic, CSS, imatges, fonts/favicon, servidor, permisos, dades i E2E.
 No s'han recuperat ni activat automàticament handlers legacy.
 **NO-GO** de substitució completa de WWW i de desplegament FTP
 fins que es resolgui #688 i els gates físics, fiscal i funcional.
-<<<<<<< HEAD
-=======
 
->>>>>>> 05a49d8d9f6522396d0e2e948cf7ceab148e1579

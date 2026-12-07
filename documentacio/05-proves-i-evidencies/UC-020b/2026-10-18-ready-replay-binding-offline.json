@@ -1,0 +1,39 @@
+{
+  "date": "2026-10-18",
+  "uc": "UC-020b",
+  "branch": "audit/uc020b-sensitive-invoice-projection-20261016",
+  "code_commit": "3b63771d115703cc6933edd17a14be214180d8ba",
+  "php": {
+    "version": "8.4.24",
+    "command": "php intranet/tests/uc020b-projection-transport-pure.php",
+    "pass": 21,
+    "fail": 0,
+    "lints": 2
+  },
+  "node": {
+    "version": "22.16.0",
+    "command": "node intranet/tests/uc020b-price-projection-ui.test.cjs",
+    "pass": 28,
+    "fail": 0,
+    "checks": 2
+  },
+  "blobs": {
+    "intranet/UC020bSecretaryProjectionGate.php": "a1fc14e72677d7e928cca4b67ebf08df98952764",
+    "intranet/js/uc020b-price-projection.js": "10b4e12f691d4d75ea45989ce2d92e2f3a4cc4f8",
+    "intranet/tests/uc020b-projection-transport-pure.php": "6dbdb2304cc3a62f9a634bc7143886e2502f846b",
+    "intranet/tests/uc020b-price-projection-ui.test.cjs": "ecf12c859083e5d5e98391d19e697397e7822f8f",
+    "intranet/ajax/alumnes/projectSensitiveDiscountPrice.php": "0a748a0efc9b06d58d851e4bd46d92c65c521d35"
+  },
+  "scope": "native offline + static remote, NOT native HTTP / DB",
+  "not_executed": [
+    "38 runner aggregated suite",
+    "HTTP/HMAC",
+    "MySQL real / INNODB / concurrency",
+    "UI browser with authenticated session",
+    "UC116 evidence and privacy with real data",
+    "Redsys/SMTP/PDF/AEAT",
+    "PRE/PROD/E2E",
+    "migrations/flags/deployment"
+  ],
+  "state": "IMPLEMENTED_IN_PR_NOT_MAIN_NO_GO"
+}

@@ -66,6 +66,19 @@ final class RedsysCourseInvoiceService implements RedsysCourseReceiptIssuer
             );
         }
         $payload = $this->redsysPayloads->buildFromValidatedNotification($sifDb, $dsOrder, $basePayload);
+        if (($snapshot['payment']['fiscal_treatment'] ?? '') === 'ADVANCE') {
+            // An advance is dated by the *signed provider receipt*, not by
+            // callback arrival, worker execution or the course start day.
+            $notification = $this->notifications->findByDsOrder($sifDb, $dsOrder);
+            if (!is_array($notification)) {
+                throw SifException::conflict('Confirmed advance is missing its Redsys evidence');
+            }
+            $signedReceiptDate = (new ConfirmedRedsysReceiptDate())->fromNotification($notification);
+            if ($signedReceiptDate === null) {
+                throw SifException::conflict('Confirmed advance requires signed provider date and time');
+            }
+            $payload['operation_date'] = InvoiceOperationDate::fromConfirmedAdvance($signedReceiptDate);
+        }
 
         // An uncovered fraction with a frozen commercial course contract
         // MUST use UC-023's atomic issuance + confirmed charge + immutable
@@ -102,6 +115,9 @@ final class RedsysCourseInvoiceService implements RedsysCourseReceiptIssuer
         $amount = $this->amount($notification);
 
         $snapshot = $this->legacySnapshots->loadByIdpag($legacyDb, $idpag, $amount);
+        // A legacy explicit discount file must never replace a frozen
+        // UC-020c commercial decision from WEB (both payment channels).
+        TemporalCourseDiscountOverrideGuard::assertAllowed($snapshot, $discountSnapshot);
         if ($discountSnapshot !== null) {
             $snapshot['discount'] = $discountSnapshot;
         }

@@ -1,6 +1,6 @@
 <?php
-require_once dirname(__DIR__) . '/Uc108Validation.php';
-require_once dirname(__DIR__) . '/Uc108LegacyRegistrationReadModel.php';
+require_once dirname(__DIR__) . '/app/Uc108Validation.php';
+require_once dirname(__DIR__) . '/app/Uc108LegacyRegistrationReadModel.php';
 // Lightweight contract double: no DB connectivity and no side effects.
 final class FakeUc108Statement
 {

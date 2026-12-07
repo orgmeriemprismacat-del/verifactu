@@ -1,0 +1,82 @@
+{
+  "title": "UC-009 local PHP CLI pure tests on exact Git blobs — 24/10/2026",
+  "repository": "orgmeriemprismacat-del/verifactu",
+  "branch": "integration/uc009-main-sync-20261024",
+  "base_main_sha": "62755589d449ea8ba2ce49a43f37bf2987e4bd74",
+  "candidate_commit_tested": "eeb7d6e2045acd90fe0df5416cd5bc122d3a02df",
+  "execution_environment": {
+    "php": "8.4.24 CLI",
+    "os": "Linux",
+    "location": "isolated local snapshot, not a full repository checkout",
+    "runner": "PHP native from reconstructed Git-exact source files",
+    "autoload": "minimal local equivalent",
+    "sif_exception": "local SifException::conflict 409 shim (not production SifException)"
+  },
+  "git_blob_sha_verified": [
+    {
+      "path": "sif/src/Service/AeatTerminalResponseConsistency.php",
+      "sha": "57eee07b46d6d28284f4f154050feba8dbbb1220"
+    },
+    {
+      "path": "sif/tests/run-uc009-terminal-response-pure.php",
+      "sha": "62a597e8f542f8f09b32a8117d7a68f19a025b37"
+    },
+    {
+      "path": "sif/src/Service/AeatReconciliationRecordGuard.php",
+      "sha": "7013a918d3e88a243cc349ab162f8081df12b72f"
+    },
+    {
+      "path": "sif/tests/run-uc009-record-binding-pure.php",
+      "sha": "5c45bd17717edc65688b51654dd4826d72779608"
+    },
+    {
+      "path": "sif/src/Service/AeatLatestSubmissionAttemptGuard.php",
+      "sha": "a4d6ccb60c9a29196f3eb19c9b8187eb5cf1471c"
+    },
+    {
+      "path": "sif/tests/run-uc009-latest-attempt-pure.php",
+      "sha": "426f91a47a0d1d7de3da9cef2e98ab9d6a2faf6a"
+    }
+  ],
+  "command_results": [
+    {
+      "command": "php sif/tests/run-uc009-terminal-response-pure.php",
+      "passed": 25,
+      "failed": 0,
+      "exit_code": 0
+    },
+    {
+      "command": "php sif/tests/run-uc009-record-binding-pure.php",
+      "passed": 12,
+      "failed": 0,
+      "exit_code": 0
+    },
+    {
+      "command": "php sif/tests/run-uc009-latest-attempt-pure.php",
+      "passed": 20,
+      "failed": 0,
+      "exit_code": 0
+    },
+    {
+      "command": "php -l on each of the six Git-exact sources/runners",
+      "passed": 6,
+      "failed": 0,
+      "exit_code": 0
+    }
+  ],
+  "summary": {
+    "native_pure_cases_pass": 57,
+    "native_pure_cases_fail": 0,
+    "php_lints_pass": 6
+  },
+  "not_executed": [
+    "repository-native complete autoloader and SifException",
+    "full UC-009 integration runner with MySQL and real PDO schema",
+    "worker end-to-end concurrent MySQL8 transactions",
+    "HTTP browser session and CSRF/HMAC/RBAC",
+    "mTLS certificate / AEAT TEST/PROD SOAP",
+    "actual deployment/release and flags",
+    "GitHub Actions (known runner allocation problem)"
+  ],
+  "safety": "No SOAP, SQL DDL/DML, SMTP, FTP, flags, merge or production activation."
+}

@@ -1,0 +1,37 @@
+name: UC116 policy scope and request dispatch
+
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/uc116-config-dispatch.yml'
+      - 'sif/config/discount-evidence.php'
+      - 'sif/public/api/discount-evidence/manage.php'
+      - 'sif/src/Service/DiscountSectionIntranetAcl.php'
+      - 'sif/src/Service/DiscountEvidenceCaseAccess.php'
+      - 'sif/src/Service/DiscountEvidenceReviewGate.php'
+      - 'sif/tests/uc116-config-scope-test.php'
+      - 'sif/tests/uc116-manage-action-dispatch-test.php'
+      - 'sif/tests/fixtures/uc116-manage-action/**'
+      - 'sif/tests/discount-section-intranet-acl-test.php'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  local-regressions:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: PHP syntax and policy regressions
+        run: |
+          set -eu
+          php -v
+          php -l sif/config/discount-evidence.php
+          php -l sif/tests/uc116-config-scope-test.php
+          php -l sif/tests/uc116-manage-action-dispatch-test.php
+          php -l sif/tests/fixtures/uc116-manage-action/boundaries.php
+          php sif/tests/uc116-config-scope-test.php
+          php sif/tests/discount-section-intranet-acl-test.php
+      - name: Actual controller over loopback with synthetic dependencies
+        run: php sif/tests/uc116-manage-action-dispatch-test.php

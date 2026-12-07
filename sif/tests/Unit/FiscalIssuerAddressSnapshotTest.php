@@ -35,7 +35,7 @@ final class FiscalIssuerAddressSnapshotTest
                 'billing' => [
                     'name' => 'Destinatari prova', 'nif' => '12345678Z',
                     'address' => 'Carrer Destinatari 1', 'cp' => '08001',
-                    'city' => 'Barcelona', 'country' => 'ES',
+                    'city' => 'Barcelona', 'province' => 'Barcelona', 'country' => 'ES',
                 ],
                 'totals' => [
                     'total' => '120.00',

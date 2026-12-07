@@ -1,0 +1,33 @@
+{
+  "uc": "UC-058",
+  "date": "2026-10-24",
+  "base_main": "62755589d449ea8ba2ce49a43f37bf2987e4bd74",
+  "candidate_code_commit": "fc22223029745266f400e62e5291791bd15bdfbf",
+  "method": "Read GitHub file contents at exact commit, evaluate 20 JavaScript/V8 structural predicates; no PHP/Node runtime or SIF/WEB/SMTP connection",
+  "result": {
+    "pass": 20,
+    "fail": 0,
+    "total": 20
+  },
+  "scope": [
+    "UC-047 summary typed VERIFIED + original UUID_PAYMENT + positive invoice_count + no monetary effect",
+    "UC-058 guard evaluated before WEB/enqueue and still default OFF",
+    "UC-023 dispatcher passes existing summary without changing the order",
+    "PHP fixture source avoids destructive bootstrap, has negative/positive guard cases",
+    "existing 8 replay tests and PAY deployment manifest 1042 entries remain unchanged",
+    "HTTP 503 unconditional and no fiscal SQL / SMTP in notice handoff",
+    "main queue COMMIT confirmation preserved",
+    "legacy recovery script never attempts another payment"
+  ],
+  "not_executed": [
+    "php -l and actual PHP unit/offline tests, including newly written runner",
+    "24 UC-002 acceptance suites and Node native tests",
+    "MySQL8/InnoDB real transactions, concurrency and ambiguity of COMMIT",
+    "HTTP, auth, CSRF, HMAC and browser",
+    "SMTP delivery or deliberate rerun after ambiguous state",
+    "UC-047 journal and WEB recovery integration, physical builder/hosting, FTP, Redsys/AEAT, E2E"
+  ],
+  "deferred_by": "issue #1239",
+  "release": "DRAFT/NO-GO; no merge, FTP, DDL, flags, database writes, SMTP, new CHARGE or F1",
+  "limitations": "Structural predicates are not PHP parser tests, fake-PDO test execution or proof of correct business behavior. Recovery CLI sequencing belongs to #1218."
+}

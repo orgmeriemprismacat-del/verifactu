@@ -21,7 +21,7 @@ foreach (['pages', 'post', 'callbacks', 'returns', 'ajax', 'scripts'] as $group)
 }
 $missing = [];
 foreach (array_unique(array_merge($entrypoints, $dependencies)) as $relative) {
-    $file = realpath($runtime . '/' . $relative);
+    $file = realpath(\Prisma\Sif\Service\PayCheckoutIncludeAudit::sourcePath($runtime, $relative));
     if ($file === false || !is_file($file) || !str_starts_with($file, $runtime . DIRECTORY_SEPARATOR)) {
         $missing[] = $relative;
     }
@@ -29,23 +29,24 @@ foreach (array_unique(array_merge($entrypoints, $dependencies)) as $relative) {
 sort($missing);
 $deployment = json_decode(file_get_contents(dirname(__DIR__) . '/config/pay-domain-deployment.json'), true, 512, JSON_THROW_ON_ERROR);
 $webFiles = array_merge($deployment['webFiles'], $deployment['webRuntimeFiles'] ?? []);
+$source = static fn (string $file): string => \Prisma\Sif\Service\PayCheckoutIncludeAudit::sourcePath($runtime, $file);
 $webAjax = [];
 $webAjaxTargets = [];
 $jsTokens = <<<'REGEX'
 ~"(?:[^"\\]++|\\.)*+"|'(?:[^'\\]++|\\.)*+'|`(?:[^`\\]++|\\.)*+`|//[^\r\n]*|/\*.*?\*/~s
 REGEX;
 foreach ($webFiles as $file) {
-    if (pathinfo($file, PATHINFO_EXTENSION) !== 'js' || !is_file($runtime . '/' . $file)) continue;
+    if (pathinfo($file, PATHINFO_EXTENSION) !== 'js' || !is_file($source($file))) continue;
     $javascript = preg_replace_callback($jsTokens, static fn (array $token): string =>
         str_starts_with($token[0], '//') || str_starts_with($token[0], '/*') ? '' : $token[0],
-        file_get_contents($runtime . '/' . $file));
+        file_get_contents($source($file)));
     if ($javascript === null) {
         throw new RuntimeException('JavaScript token inspection failed for ' . $file . ': ' . preg_last_error_msg());
     }
     preg_match_all('~ajax/[A-Za-z0-9_-]+\.php~', $javascript, $matches);
     foreach ($matches[0] as $target) {
         $webAjaxTargets[$target] = true;
-        if (!is_file($runtime . '/' . $target)) $webAjax[$target] = true;
+        if (!is_file($source($target))) $webAjax[$target] = true;
     }
 }
 $missingWebAjax = array_keys($webAjax);
@@ -58,19 +59,19 @@ $audit = \Prisma\Sif\Service\PayCheckoutIncludeAudit::inspect($runtime,
 $syntaxErrors = [];
 $syntaxFiles = 0;
 foreach (array_unique($webFiles) as $file) {
-    if (pathinfo($file, PATHINFO_EXTENSION) !== 'php' || !is_file($runtime . '/' . $file)) continue;
+    if (pathinfo($file, PATHINFO_EXTENSION) !== 'php' || !is_file($source($file))) continue;
     ++$syntaxFiles;
-    try { token_get_all(file_get_contents($runtime . '/' . $file), TOKEN_PARSE); }
+    try { token_get_all(file_get_contents($source($file)), TOKEN_PARSE); }
     catch (\ParseError $error) { $syntaxErrors[] = ['source' => $file, 'line' => $error->getLine()]; }
 }
 $complete = $missing === [] && $audit['ok'] && $audit['dynamic_includes_pending'] === 0
-    && $syntaxErrors === [] && $missingWebAjax === [] && is_file($runtime . '/index.php');
+    && $syntaxErrors === [] && $missingWebAjax === [] && is_file($source('index.php'));
 echo json_encode([
     'scope' => 'code_dependencies_only',
     'code_dependencies_complete' => $complete,
     'missing_required_files' => $missing,
     'missing_web_ajax_files' => $missingWebAjax,
-    'web_index_present' => is_file($runtime . '/index.php'),
+    'web_index_present' => is_file($source('index.php')),
     'syntax_checked_php_files' => $syntaxFiles,
     'syntax_errors' => $syntaxErrors,
     'php_include_audit' => $audit,

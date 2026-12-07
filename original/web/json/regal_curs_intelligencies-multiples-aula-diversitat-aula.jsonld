@@ -1,0 +1,15 @@
+{
+	"@context": "https://schema.org",
+	"@type": "Course",
+	"url": "https://www.prisma.cat/regal/intelligencies-multiples-aula-diversitat-aula",
+	"thumbnailUrl": "https://www.prisma.cat/img/cursos/intelligencies-multiples-aula-diversitat-aula.jpg",
+	"name": "Les Intel·ligències Múltiples i la Diversitat a l'Aula",
+	"description": "Aquest curs aporta els coneixements necessaris per a la detecció i avaluació de les diferents intel·ligències en l'alumnat, a més de proporcionar recursos i estratègies d'ensenyament-aprenentatge per atendre aquesta diversitat. Aplicar a l'aula els postulats de la teoria de les intel·ligències múltiples permet respondre de forma més adequada a la realitat escolar a tots els nivells educatius, especialment a l'etapa d'Infantil i Primària.",
+	"courseCode": "INTEL",
+	"provider": {
+		"@type": "Organization",
+		"name": "PrisMa. Associació per al Desenvolupament Infantil i Familiar",
+		"sameAs": "https://www.prisma.cat/",
+		"logo": "https://www.prisma.cat/img/logo_prisma_light.png"
+	}
+}

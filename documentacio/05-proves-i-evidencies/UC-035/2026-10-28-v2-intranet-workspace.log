@@ -1,0 +1,3 @@
+node intranet/tests/run-uc035-workspace-contract-no-db.cjs /workspace/scratch/76ded8f0943b/metadata/uc035-workspace-ui-fixtures.json
+UC-035 workspace contract: 87 PASS / 0 FAIL; real UI/WebCrypto, DOM/fetch doubled, no browser/network
+Exit code: 0

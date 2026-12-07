@@ -14,22 +14,45 @@ final class PaymentLinkSourceBlockGuard
         if ($idInsc <= 0 || $idpag <= 0) {
             throw SifException::validation('Invalid original course checkout scope');
         }
-        // Migration is required before enabling this flag; a missing table or
-        // query error must fail closed, never be swallowed.
-        if (getenv('SIF_PAYMENT_LINK_REVOCATION_ENABLED') !== '1') {
+        // Durable school takeover survives an optional source-block flag switch.
+        (new GroupSchoolPayerTakeoverGuard())->assertOriginalIndividualCheckoutAllowed(
+            $db, $idInsc, $idpag
+        );
+        // On DEV/TEST an issued cancellation is ALWAYS enforced, regardless
+        // of the former feature toggle. A missing ledger is a deployment
+        // failure (fail-closed), never an excuse to reuse a revoked IDPAG.
+        //
+        // Preserve the historical production cutover while DB migrations are
+        // staged separately: this change must not enable new production writes.
+        $environment = strtolower(trim((string) getenv('SIF_ENV')));
+        if (!in_array($environment, ['dev', 'development', 'test'], true)
+            && getenv('SIF_PAYMENT_LINK_REVOCATION_ENABLED') !== '1'
+        ) {
             return;
         }
-        $stmt = $db->prepare(
-            "SELECT 1 FROM payment_link_source_block
-             WHERE SOURCE_TYPE IN ('CURS', 'USOC_ALUMNE')
-               AND SOURCE_ID = ? AND IDPAG = ?
-             LIMIT 1"
-        );
-        $stmt->execute([(string) $idInsc, $idpag]);
-        if ($stmt->fetchColumn() !== false) {
-            throw SifException::conflict(
-                'This course payment link has been revoked; use an expressly reauthorized link'
+        try {
+            $stmt = $db->prepare(
+                "SELECT 1 FROM payment_link_source_block
+                 WHERE SOURCE_TYPE IN ('CURS', 'USOC_ALUMNE')
+                   AND SOURCE_ID = ? AND IDPAG = ?
+                 LIMIT 1"
             );
+            if ($stmt === false || $stmt->execute([(string) $idInsc, $idpag]) !== true) {
+                throw SifException::unavailable('Course payment source-block lookup unavailable');
+            }
+            if ($stmt->fetchColumn() === false) {
+                // An absent revocation is safe only after a successful read.
+                // SQLSTATE NULL/unknown is not evidence that the link is usable.
+                if (!in_array($stmt->errorCode(), ['00000', '02000'], true)) {
+                    throw SifException::unavailable('Course payment source-block lookup unavailable');
+                }
+                return;
+            }
+        } catch (\PDOException $exception) {
+            throw SifException::unavailable('Course payment source-block lookup unavailable');
         }
+        throw SifException::conflict(
+            'This course payment link has been revoked; use an expressly reauthorized link'
+        );
     }
 }

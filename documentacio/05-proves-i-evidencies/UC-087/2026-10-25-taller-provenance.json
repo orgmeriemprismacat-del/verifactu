@@ -1,0 +1,41 @@
+{
+  "web/InscripcioTaller.php": {
+    "HEAD:web/InscripcioTaller.php": "5e1a583d7524969b89ed3545809c1e188eb30e8d",
+    "origin/main:web/InscripcioTaller.php": "5e1a583d7524969b89ed3545809c1e188eb30e8d",
+    "HEAD:original/web/InscripcioTaller.php": "a050dedb63cca0697760a056caa0f9e32309cd9b",
+    "origin/main:original/web/InscripcioTaller.php": "a050dedb63cca0697760a056caa0f9e32309cd9b",
+    "HEAD:codi-drive/web-actual/InscripcioTaller.php": "a050dedb63cca0697760a056caa0f9e32309cd9b",
+    "origin/main:codi-drive/web-actual/InscripcioTaller.php": "a050dedb63cca0697760a056caa0f9e32309cd9b",
+    "working_tree_blob": "e68c8609aff58e732734ff8ce69f51965ff9092b"
+  },
+  "web/js1619773569/mostrarInscripcioTaller.min.js": {
+    "HEAD:web/js1619773569/mostrarInscripcioTaller.min.js": "1313eb914126e4e82d2fc8a20226a489cb93bb74",
+    "origin/main:web/js1619773569/mostrarInscripcioTaller.min.js": "1313eb914126e4e82d2fc8a20226a489cb93bb74",
+    "HEAD:original/web/js1619773569/mostrarInscripcioTaller.min.js": "4a5686c1225ff95cbb8e83ea06c607e0bb377f33",
+    "origin/main:original/web/js1619773569/mostrarInscripcioTaller.min.js": "4a5686c1225ff95cbb8e83ea06c607e0bb377f33",
+    "HEAD:codi-drive/web-actual/js1619773569/mostrarInscripcioTaller.min.js": "4a5686c1225ff95cbb8e83ea06c607e0bb377f33",
+    "origin/main:codi-drive/web-actual/js1619773569/mostrarInscripcioTaller.min.js": "4a5686c1225ff95cbb8e83ea06c607e0bb377f33",
+    "working_tree_blob": "f61c4b124d478e29e4d3d1b0db9f430b2cd83f8d"
+  },
+  "web/ajax/enviarInscripcioTaller.php": {
+    "HEAD:web/ajax/enviarInscripcioTaller.php": "95620e85a2af904001b63588c5a25ce3b0070eed",
+    "origin/main:web/ajax/enviarInscripcioTaller.php": "95620e85a2af904001b63588c5a25ce3b0070eed",
+    "HEAD:original/web/ajax/enviarInscripcioTaller.php": "efea58eb1bf67ce367c426de76b63155525fbc06",
+    "origin/main:original/web/ajax/enviarInscripcioTaller.php": "efea58eb1bf67ce367c426de76b63155525fbc06",
+    "HEAD:codi-drive/web-actual/ajax/enviarInscripcioTaller.php": "3aed806a108021aab84b9b941c0f042f63ea2417",
+    "origin/main:codi-drive/web-actual/ajax/enviarInscripcioTaller.php": "3aed806a108021aab84b9b941c0f042f63ea2417",
+    "working_tree_blob": "420b9decd729feeb205ffd9e682b58b0a99c0e10"
+  },
+  "web/pagina_inscripcio_taller.php": {
+    "HEAD:web/pagina_inscripcio_taller.php": "e3ccb80e0428045dffa0ef5738b645aa76a39f12",
+    "origin/main:web/pagina_inscripcio_taller.php": "e3ccb80e0428045dffa0ef5738b645aa76a39f12",
+    "HEAD:original/web/pagina_inscripcio_taller.php": "79015b2591211513dceb8a0efd4d1c6d44ac0224",
+    "origin/main:original/web/pagina_inscripcio_taller.php": "79015b2591211513dceb8a0efd4d1c6d44ac0224",
+    "HEAD:codi-drive/web-actual/pagina_inscripcio_taller.php": "79015b2591211513dceb8a0efd4d1c6d44ac0224",
+    "origin/main:codi-drive/web-actual/pagina_inscripcio_taller.php": "79015b2591211513dceb8a0efd4d1c6d44ac0224",
+    "working_tree_blob": "17f4d84a5007b2fcb8c391ba40f04e11a787430d"
+  },
+  "web/tests/uc087_taller_capture_contract_static.cjs": {
+    "working_tree_blob": "68c01b9c4cb4e5359576ace46a9fc25faaab2bab"
+  }
+}

@@ -1,0 +1,70 @@
+{
+  "date": "2026-10-16",
+  "pr": 933,
+  "code_sha": "7a90a1981af68eca5792842091bb9a9a6a864966",
+  "main_sha": "c3480e175eb1b1015c6df021c577022576521187",
+  "node": "v24.19.0",
+  "local_tree": "partial; exact sources fetched from GitHub",
+  "source_hashes": {
+    "web/pagina_efectuar_pagament_automatic.php": "361cfe89ca969c24c8742a84da45db31609c5d6e",
+    "web/PagamentCursAutomatic.php": "42d3fa3e4616652c7a1e8989793c179faf1d5ef2",
+    "web/pagina_confirmar_facturacio_automatic.php": "f248ae58e171fab390a0a95b5d57df315571276b",
+    "sif/config/pay-web-routes.php": "5c0f8c9b61f25bc638b5a2136fa974a86f10f0bc",
+    "sif/config/pay-web-dependencies.json": "7f2ebc1595b3b1fad71df7777a00381a5c1056ab",
+    "sif/config/pay-domain-deployment.json": "9a98b9ca1954be7e94ac27c76c20ec0620cd7940",
+    "sif/src/Service/LegacyUsocInvoicePayloadBuilder.php": "5392c5072e15dc3d42c6ffa98ad1dd613aa43eda",
+    "sif/src/Service/RedsysCoursePaymentIntentService.php": "f9cef8d569831ab192a66012d334d99e9e03190a",
+    "sif/src/Service/PrismaStudentCourseCheckoutService.php": "435a51bc26d3b8bf9d77fd0d2856cf0c96cb1df3",
+    "sif/src/Service/LegacyCourseInvoicePayloadBuilder.php": "84e74296781706bf9a029667448b5d601957c046",
+    "sif/public/api/redsys/course-intent.php": "2628916530eb4f653702f71daacb7bb95e9dd9d0",
+    "web/inc/JasomNovicePaymentGate.php": "dc32241a09fa1151f700bf829ce205d3066af662",
+    "web/ajax/mostrar_pagina_pagament_automatic.php": "368c09bffa4c1e2bd1229f4675fcbf2cbd81d1b4",
+    "web/tests/uc106_course_idpag_uniqueness_test.cjs": "c2cafdb3b2bb78888b4e56d732f2662126b97948",
+    "web/tests/uc106_academic_expiry_inventory_readonly_test.cjs": "d54435a2e53cbddba74f7f9fbade5c3324648de1",
+    "web/tests/uc014_billing_checkout_wiring_test.cjs": "b296390f1d8bca23b748b1be0b85ecb2df4fe1ee",
+    "web/database/diagnostics/UC106_ACADEMIC_EXPIRY_INVENTORY_READ_ONLY.sql": "bf40824c8dfe4753a22d120d145124c8989d0c8b",
+    "web/templates/dades/pagaments/textManeresPagarVersioWebTargeta.php": "f36515e57c88165c67acc7c8ef66d624c0ea8f13"
+  },
+  "tests": [
+    [
+      "web/tests/uc106_course_idpag_uniqueness_test.cjs",
+      "PASS"
+    ],
+    [
+      "web/tests/uc106_academic_expiry_inventory_readonly_test.cjs",
+      "PASS"
+    ],
+    [
+      "web/tests/uc014_billing_checkout_wiring_test.cjs",
+      "PASS"
+    ]
+  ],
+  "not_executed": [
+    "PHP lint",
+    "PHP deferred payment policy",
+    "SIF PHP regressions transferred to #938",
+    "MySQL",
+    "concurrent POST",
+    "HTTP",
+    "SMTP",
+    "Redsys sandbox",
+    "hosting inventory",
+    "DEV/PRE E2E"
+  ],
+  "ci": {
+    "run": 38847416873,
+    "job": 116800989020,
+    "conclusion": "failure",
+    "steps": null,
+    "logs": "404 BlobNotFound",
+    "cause": "not established"
+  },
+  "ownership": {
+    "reader": 938,
+    "writers": 900,
+    "precheck_mutex": 937,
+    "tpv": "UC-014"
+  },
+  "integration": "pending; draft; no merge/deployment",
+  "branch_preparation": "completed against recorded main; not ready-to-merge"
+}

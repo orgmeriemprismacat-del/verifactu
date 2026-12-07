@@ -1,0 +1,148 @@
+{
+  "uc": "UC-112",
+  "date": "2026-10-18",
+  "baseline_main": "2e896a69ed75921cf65d157b1264f8590341eec5",
+  "candidate_head_before_evidence": "67b16f39b2f16e8877783b6c9b75cc9968fa20cf",
+  "owner_pr": 1096,
+  "execution": "PHP 8.4.24 CLI Linux: full original PHP service and repository files fetched via authenticated GitHub connector, byte-identical git hash-object to source blobs; local synthetically backed PDO, no database or network",
+  "blob_contracts": {
+    "course_intent_snapshot_validator": "b4a64958d7106a5db00baf982f6c37377f9eb90f",
+    "course_payment_commercial_stager": "b7d58ff9bd9b3bbcca5f0a5bef0b7b7cb3226adb",
+    "course_frozen_snapshot_runner": "c42c87c2f8954d5998b8b57963a2bb3f57d5db96",
+    "course_staging_balance_runner": "1cc3fef462eaabacacd94c17e8ba6c4c7ae50f68",
+    "course_replay_fake_pdo_runner": "581b06de8fa035747922e0fe2a8e49005450e32b",
+    "other_verified_php_files": 7
+  },
+  "native_results": {
+    "non_discount": {
+      "example_pass": 83,
+      "money_cent_grid_pass": 10100,
+      "total_pass": 10183,
+      "fail": 0,
+      "exit_code": 0,
+      "stdout_sha256": "ce25c9f89dc3de933c832697eab25223e33e42f7573e3fe11c167bb22c84b2e8",
+      "stderr_bytes": 0
+    },
+    "staging_balance": {
+      "example_pass": 39,
+      "money_cent_grid_pass": 10100,
+      "total_pass": 10139,
+      "fail": 0,
+      "exit_code": 0,
+      "stdout_sha256": "b064660b48ed940dc847e4c28796c7c1cc98bb0feaff0580939e09098e9503ed",
+      "stderr_bytes": 0
+    },
+    "commercial_replay": {
+      "example_pass": 57,
+      "total_pass": 57,
+      "fail": 0,
+      "exit_code": 0,
+      "stdout_sha256": "95149058ea2602dcb7c5dbb6e1e9d30997aba19e454668fa017f600a9c1539d9",
+      "stderr_bytes": 0
+    },
+    "total": {
+      "pass": 20379,
+      "fail": 0,
+      "processes": 3,
+      "processes_exit_zero": 3
+    },
+    "php_lint": {
+      "total_files": 12,
+      "pass": 12,
+      "fail": 0,
+      "stdout_sha256": "63275350824ff2822f589435755fefe28f95debdd25e1c82821b8a281babf299"
+    },
+    "multi_zone_smoke": {
+      "zones": [
+        "UTC",
+        "Europe/Madrid",
+        "Asia/Tokyo"
+      ],
+      "php": "8.4.24",
+      "full_three_synthetic_runners_each_zone": true,
+      "processes_executed": 9,
+      "processes_pass": 9,
+      "processes_fail": 0,
+      "stderr_bytes_each": 0,
+      "identical_sha256_stdout_across_zones": true,
+      "per_zone_assertions": 20379,
+      "total_repeated_assertions": 61137,
+      "meaning": "Timezone-independent smoke for these frozen CURS/ledger replay runners only; NOT calendar expiry tests, not an end-to-end payment nor 34-process full suite."
+    },
+    "mutation_test": {
+      "purpose": "Ensure the new native 57-assertion PDO fake regression actually rejects the prior overly broad SQLSTATE 23000 catch.",
+      "local_mutation": "Temporarily replace `if (!$this->isDuplicateKeyViolation($exception))` with the historical `if ((string) $exception->getCode() !== '23000')` in local, untracked reconstructed code only.",
+      "mutated_runner": {
+        "exit_code": 1,
+        "pass": 54,
+        "fail": 3,
+        "failed_checks": [
+          "MySQL FK 1452 propagates instead of replaying commercial state",
+          "nonduplicate integrity error never rereads a prior operation",
+          "ambiguous SQLSTATE 23000 without MySQL 1062 propagates"
+        ],
+        "stderr_bytes": 0
+      },
+      "restore": {
+        "restored_blob": "b7d58ff9bd9b3bbcca5f0a5bef0b7b7cb3226adb",
+        "verified_with": "git hash-object",
+        "correct_runner": {
+          "exit_code": 0,
+          "pass": 57,
+          "fail": 0
+        }
+      },
+      "note": "Expected mutant failure is not a failure of the published candidate; Github branch and main were never mutated."
+    },
+    "parent_offline_runner_partial_checkout": {
+      "runner_blob": "9ba98ba608aed7d7308ac65ac8be3ed4ecfc7e4c",
+      "mode": "Exact original parent runner, PHP 8.4.24 with native proc_open, on local 13-file partial checkout. Missing files yield NOT_EXECUTED.",
+      "self_test": {
+        "pass": 6,
+        "fail": 0,
+        "exit_code": 0,
+        "stderr_bytes": 0,
+        "stdout_sha256": "8d00a58ceb59808a996849ef80e707b348cbf25e39da863f2c95761cac0bc2a5"
+      },
+      "partial_execution": {
+        "processes_pass": 8,
+        "processes_fail": 0,
+        "processes_not_executed": 26,
+        "expected_processes": 34,
+        "exit_code": 2,
+        "stdout_sha256": "2e39a06c337f84ce88210cdcbd7ee27f449cfd546e4251305fafe339d0964c5b",
+        "stderr_sha256": "da0e925291c9320e502b7c0147f671dbb062034fa3c9e41ad213f27449092e84"
+      },
+      "note": "Not a completed 34/34 run: other 26 paths are not present in the local partial tree. PASS processes overlap the three counted CURS PHP runners. No MySQL/bank writes."
+    }
+  },
+  "source_probe": {
+    "mode": "Actual original JavaScript executed in V8 isolate with require/fs/path shim; NOT Node CLI",
+    "frozen_contract_gate_blob": "bc8a35e662939549f81b849f922afa53ec523c81",
+    "frozen_contract_gate": {
+      "pass": 50,
+      "fail": 0,
+      "exit": 0
+    },
+    "fixture_self_test": {
+      "pass": 6,
+      "fail": 0,
+      "exit": 0
+    },
+    "files_consulted": 19
+  },
+  "specific_guard": "Only SQLSTATE 23000 + MySQL native errno 1062 allows locked recovery of a duplicate commercial operation; foreign-key 1452 or ambiguous 23000 propagate",
+  "environments_not_executed": [
+    "34-subprocess full offline runner (not all source files available in local reconstruction)",
+    "MySQL8 real two-session concurrent transactions",
+    "Redsys signed callback/bank",
+    "HTTP HMAC",
+    "worker payment+invoice+AEAT+PDF/QR",
+    "SMTP/outbox",
+    "DEV/PRE/PROD E2E",
+    "migrations, flags, deployment"
+  ],
+  "uc115": "PAUSADA; no booked-seat guarantee; capacity snapshots null",
+  "state": "UC-112 PARCIAL/NO-GO E2E; code remains only in draft PR #1096, not main",
+  "no_real_mutations": "No merge, DDL, DB data, banking, flags, FTP or deployment"
+}

@@ -1,0 +1,16 @@
+{
+  "head": "3e0aed1f6b3e751cd8bc49de343983bd7076d684",
+  "run_id": 40431526191,
+  "job_id": 121950094407,
+  "conclusion": "failure",
+  "steps": [],
+  "additional_runs_inspected": [
+    40431526055,
+    40431526087
+  ],
+  "remote_ci_pass": false,
+  "cause": "not established from connector response",
+  "local_verification": "196/196 UC006,66/66 UC029,81/81 UC029a,23/23 HTTP,5/5 Chromium",
+  "merge_authorization": "DEC-UC006-FUSIO-2026-10-27-03",
+  "checks_disabled": false
+}

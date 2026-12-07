@@ -1,0 +1,156 @@
+name: UC-015 PACK verified return (read only)
+
+on:
+  pull_request:
+    paths:
+      - 'sif/src/Service/PackReturnReceiptStatusPolicy.php'
+      - 'sif/src/Service/PackReturnFiscalProjectionPolicy.php'
+      - 'sif/src/Service/SharedReceiptCheckoutPayerResolver.php'
+      - 'sif/src/Service/SharedDeclaredPayerIdentityPolicy.php'
+      - 'sif/src/Service/PackBillingConfirmationPolicy.php'
+      - 'sif/src/Service/RedsysPackPaymentIntentService.php'
+      - 'sif/src/Http/PayBrowserPrivacy.php'
+      - 'sif/tests/run-uc015-pay-return-privacy-no-db.php'
+      - 'sif/src/Service/RedsysPackPaymentStatusService.php'
+      - 'sif/src/Service/RedsysPackInvoiceService.php'
+      - 'sif/src/Service/PackPaymentNotificationService.php'
+      - 'web/ajax/enviarInscripcioPack.php'
+      - 'sif/public/api/redsys/pack-status.php'
+      - 'sif/tests/run-uc015-pack-status-ingress-http.cjs'
+      - 'sif/tests/run-uc015-pack-status-public-errors-no-db.cjs'
+      - 'sif/tests/run-uc015-pack-return-no-db.php'
+      - 'sif/tests/run-uc015-pack-fiscal-projection-no-db.php'
+      - 'sif/tests/run-uc015-pack-worker-producer-return-no-db.php'
+      - 'sif/src/Service/SharedReceiptFiscalDocuments.php'
+      - 'sif/tests/run-uc015-pack-status-service-no-db.php'
+      - 'web/inc/PayPackReturnContext.php'
+      - 'web/inc/PackPaymentGate.php'
+      - 'web/inc/PackPaymentConfirmationPost.php'
+      - 'web/inc/PackIntentResponseGuard.php'
+      - 'web/tests/uc015_pack_intent_echo_no_db.php'
+      - 'web/tests/uc015_pack_bounded_scope_no_db.php'
+      - 'web/tests/uc015_pack_confirmation_post_no_db.php'
+      - 'web/pagina_confirmar_facturacio_pack.php'
+      - 'web/tests/uc015_pack_billing_post_owner_contract.cjs'
+      - 'web/tests/uc015_pack_origin_before_intent_no_db.php'
+      - 'web/tests/uc015_pack_fraction_checkout_test.php'
+      - 'web/inc/PayPackStatusClient.php'
+      - 'web/ajax/consultar_estat_pagament_pack.php'
+      - 'web/js1619773569/pay-pack-return.js'
+      - 'web/respostaPagamentPack.php'
+      - 'web/pagina_efectuar_pagament_grup_automatic.php'
+      - 'sif/config/pay-web-routes.php'
+      - 'sif/config/pay-web-dependencies.json'
+      - 'web/tests/uc015_pack_return_offline_test.php'
+      - 'web/tests/uc015_pack_return_idempotency_no_db.php'
+      - 'sif/scripts/check-uc015-pack-release.cjs'
+      - 'sif/tests/run-uc015-pack-release-no-db.cjs'
+      - 'sif/tests/run-uc015-pack-manifest-parity-main-no-db.cjs'
+      - 'sif/tests/run-uc087-pack-signed-boundary-no-db.php'
+      - 'web/tests/uc087_pack_fiscal_screen_wiring_no_db.cjs'
+      - 'web/tests/uc015_pack_return_browser_test.cjs'
+      - 'web/tests/uc015_pack_canonical_seam_static_test.cjs'
+      - '.github/workflows/uc015-pack-verified-return.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  pack-return:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          coverage: none
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: PHP syntax (no DB or SMTP)
+        run: |
+          php -l sif/src/Service/PackReturnReceiptStatusPolicy.php
+          php -l sif/src/Service/PackReturnFiscalProjectionPolicy.php
+          php -l sif/src/Service/SharedReceiptCheckoutPayerResolver.php
+          php -l sif/src/Service/SharedDeclaredPayerIdentityPolicy.php
+          php -l sif/tests/run-uc015-pack-return-no-db.php
+          php -l sif/tests/run-uc015-pack-fiscal-projection-no-db.php
+          php -l sif/src/Http/PayBrowserPrivacy.php
+          php -l sif/tests/run-uc015-pay-return-privacy-no-db.php
+          php -l sif/src/Service/RedsysPackPaymentStatusService.php
+          php -l sif/tests/run-uc015-pack-status-service-no-db.php
+          php -l sif/public/api/redsys/pack-status.php
+          php -l web/inc/PayPackReturnContext.php
+          php -l web/inc/PackPaymentGate.php
+          php -l web/inc/PackPaymentConfirmationPost.php
+          php -l web/inc/PackIntentResponseGuard.php
+          php -l web/tests/uc015_pack_intent_echo_no_db.php
+          php -l web/tests/uc015_pack_bounded_scope_no_db.php
+          php -l web/tests/uc015_pack_confirmation_post_no_db.php
+          php -l web/tests/uc015_pack_origin_before_intent_no_db.php
+          php -l web/tests/uc015_pack_fraction_checkout_test.php
+          php -l web/tests/uc015_pack_return_idempotency_no_db.php
+          php -l web/inc/PayPackStatusClient.php
+          php -l web/ajax/consultar_estat_pagament_pack.php
+          php -l web/respostaPagamentPack.php
+          php -l web/pagina_efectuar_pagament_grup_automatic.php
+          php -l sif/config/pay-web-routes.php
+      - name: SIF PACK bounded local HTTP ingress (no DB)
+        run: node sif/tests/run-uc015-pack-status-ingress-http.cjs
+      - name: SIF PACK sanitized HTTP errors (isolated fake auth/DB)
+        run: |
+          node --check sif/tests/run-uc015-pack-status-public-errors-no-db.cjs
+          node sif/tests/run-uc015-pack-status-public-errors-no-db.cjs
+      - name: SIF PACK read-only classifier (synthetic)
+        run: php sif/tests/run-uc015-pack-return-no-db.php
+      - name: SIF PACK terminal multi-F1 result matches persisted allocations (pure)
+        run: php sif/tests/run-uc015-pack-fiscal-projection-no-db.php
+      - name: SIF PACK original fiscal writer to return policy (pure)
+        run: |
+          php -l sif/tests/run-uc015-pack-worker-producer-return-no-db.php
+          php sif/tests/run-uc015-pack-worker-producer-return-no-db.php
+      - name: SIF PACK intent-locked reader service (fake PDO)
+        run: php sif/tests/run-uc015-pack-status-service-no-db.php
+      - name: PAY PACK route and bank return privacy (synthetic)
+        run: php sif/tests/run-uc015-pay-return-privacy-no-db.php
+      - name: PAY PACK dependency manifest contract
+        run: |
+          node -e "const files=require('./sif/config/pay-web-dependencies.json');for(const f of ['inc/PayPackReturnContext.php','inc/PayPackStatusClient.php','ajax/consultar_estat_pagament_pack.php','respostaPagamentPack.php','js1619773569/pay-pack-return.js']){if(!files.includes(f))throw Error('Missing PAY dependency: '+f)}; console.log('PACK PAY manifest PASS')"
+      - name: PAY PACK same-origin rejection before DB/SIF intent (fake mysqli)
+        run: php -n web/tests/uc015_pack_origin_before_intent_no_db.php
+      - name: PAY PACK bounded enrollment and typed confirmation form (no MySQL)
+        run: |
+          php -n web/tests/uc015_pack_bounded_scope_no_db.php
+          php web/tests/uc015_pack_confirmation_post_no_db.php
+          php web/tests/uc015_pack_intent_echo_no_db.php
+      - name: PAY PACK server-authoritative scope and fractional guard (pure)
+        run: php web/tests/uc015_pack_fraction_checkout_test.php
+      - name: PAY PACK session and signed adapter (synthetic)
+        run: php web/tests/uc015_pack_return_offline_test.php
+      - name: PAY PACK browser return idempotency and TTL (synthetic)
+        run: php web/tests/uc015_pack_return_idempotency_no_db.php
+      - name: Pure PAY/SIF release manifest gate contract
+        run: node sif/tests/run-uc015-pack-release-no-db.cjs
+      - name: PACK fiscal 120/121 Unicode and owner runtime source parity (no DB)
+        run: |
+          php -l sif/src/Service/PackBillingConfirmationPolicy.php
+          php -l sif/tests/run-uc087-pack-signed-boundary-no-db.php
+          php sif/tests/run-uc087-pack-signed-boundary-no-db.php
+          node --check web/tests/uc087_pack_fiscal_screen_wiring_no_db.cjs
+          node web/tests/uc087_pack_fiscal_screen_wiring_no_db.cjs
+          node --check sif/tests/run-uc015-pack-manifest-parity-main-no-db.cjs
+          node sif/tests/run-uc015-pack-manifest-parity-main-no-db.cjs
+      - name: Report release status (non-authorizing)
+        run: node sif/scripts/check-uc015-pack-release.cjs
+      - name: Browser PACK read-only return (synthetic)
+        run: node web/tests/uc015_pack_return_browser_test.cjs
+      - name: PACK fiscal POST shape and owner-source privacy (static, no DB)
+        run: |
+          node --check web/tests/uc015_pack_billing_post_owner_contract.cjs
+          node web/tests/uc015_pack_billing_post_owner_contract.cjs
+      - name: PACK canonical WEB PAY SIF seam (static source guard)
+        run: |
+          node --check web/tests/uc015_pack_canonical_seam_static_test.cjs
+          node web/tests/uc015_pack_canonical_seam_static_test.cjs

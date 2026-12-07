@@ -1,0 +1,308 @@
+{
+  "schema_version": 1,
+  "uc": "UC-007",
+  "repository": "orgmeriemprismacat-del/verifactu",
+  "reviewed_main_sha": "ebc252d5fbe687741405b14262c1feddb821b272",
+  "previous_published_candidate": "b6865276f04f3c5703e4facd71751c238e40ad02",
+  "scope": "F01-F07 and AL16-AL18 internal invoice query, DEV and isolated TEST fixtures; no external grants or GESTIO HISTORY PRE/PROD extension",
+  "implementation": "COMPLETE_IN_CANDIDATE; canonical development certification pending authorized integration to main",
+  "publication_receipt": "../../../04-casos-us/UC-007/2026-10-28-complecio-publicacio.json",
+  "runtime": {
+    "php": "8.3.6",
+    "php_integer_bits": 64,
+    "pdo_mysql": false,
+    "node": "v24.22.1"
+  },
+  "new_executed_cases": {
+    "passed": 208,
+    "failed": 0,
+    "runs": [
+      {
+        "name": "query_proxy",
+        "command": "php intranet/tests/run-uc007-query-proxy-no-db.php",
+        "status": "PASS",
+        "exit_code": 0,
+        "passed": 68,
+        "failed": 0,
+        "evidence": "proxy-candidate-results.json"
+      },
+      {
+        "name": "query_ui",
+        "command": "node intranet/tests/uc007-query-ui.test.cjs",
+        "status": "PASS",
+        "exit_code": 0,
+        "passed": 55,
+        "failed": 0,
+        "evidence": "ui-candidate-results.json"
+      },
+      {
+        "name": "student_entry_js",
+        "command": "node intranet/tests/uc007-invoice-entry.test.cjs",
+        "status": "PASS",
+        "exit_code": 0,
+        "passed": 25,
+        "failed": 0,
+        "evidence": "entry-js-results.json"
+      },
+      {
+        "name": "student_entry_tag",
+        "command": "php intranet/tests/uc007-invoice-entry-tag-no-db.php",
+        "status": "PASS",
+        "exit_code": 0,
+        "passed": 19,
+        "failed": 0,
+        "evidence": "entry-tag-results.log"
+      },
+      {
+        "name": "intranet_preflight",
+        "command": "php intranet/tests/uc007-intranet-preflight-no-db.php",
+        "status": "PASS",
+        "exit_code": 0,
+        "passed": 41,
+        "failed": 0,
+        "evidence": "intranet-preflight-results.json"
+      }
+    ]
+  },
+  "negative_controls": [
+    {
+      "name": "proxy_baseline",
+      "passed": 46,
+      "failed": 22,
+      "evidence": "proxy-baseline-results.json"
+    },
+    {
+      "name": "ui_baseline",
+      "passed": 10,
+      "failed": 45,
+      "evidence": "ui-baseline-results.json"
+    },
+    {
+      "name": "corrected_js_old_fade_markup",
+      "passed": 52,
+      "failed": 3,
+      "evidence": "ui-fade-reproduction-results.json"
+    }
+  ],
+  "negative_control_meaning": "Expected failures reproduce defects and newly added behaviors; counts are test variants, not independent defect counts.",
+  "syntax": {
+    "canonical_php_passed": 9,
+    "canonical_node_passed": 3,
+    "owner_page_variant_php_passed": 2,
+    "evidence": [
+      "root-syntax-results.json",
+      "proxy-consolidation.json",
+      "intranet-preflight-results.json",
+      "ui-owner-evidence.json",
+      "owner-page-composition.json"
+    ],
+    "excluded": [
+      "Uc001HistoricalDocumentReader.php",
+      "uc007-historical-document-availability-no-db.php",
+      "test-uc001-invoice-page-cutover.php",
+      "test-uc001-page-browser-assets.php"
+    ]
+  },
+  "prior_lot_tests": {
+    "reexecuted": false,
+    "passed_at_prior_published_blobs": [
+      16,
+      48,
+      17
+    ],
+    "php_lints": 8,
+    "evidence": "../2026-10-28/results.json"
+  },
+  "changed_product_test_config_files": [
+    {
+      "path": "intranet/ajax/alumnes/sifFactures.php",
+      "blob": "86dadb110e299b81d4159a293e6238c17d1b9824",
+      "sha256": "0f9896309d6f5c57043838012b2d336d138f672e485b5d3fd2960ad287eb244d",
+      "bytes": 16013
+    },
+    {
+      "path": "intranet/tests/run-uc007-query-proxy-no-db.php",
+      "blob": "44004a31118c0c5fdcab45e02717987ab383f30f",
+      "sha256": "c9cfd7e7a5895dfc6aa611318a038b3bfbe811744a9c289b713994728af3fa13",
+      "bytes": 19079
+    },
+    {
+      "path": "intranet/js/alumnes-factura.js",
+      "blob": "1e76bf117b086e248a9b384dee3f0ea72a2945d1",
+      "sha256": "e2b714888110a7a00a18d91d0a91dfbb9843f86ecd4c1c74cc16b43154b776cb",
+      "bytes": 46732
+    },
+    {
+      "path": "intranet/tests/uc007-query-ui.test.cjs",
+      "blob": "f216b5498c48867495617c4fcf30a62f89285874",
+      "sha256": "ca36b5a4d6b19132d471900da80399df6c0c90af680583160a9a2f6a066cb8d8",
+      "bytes": 27601
+    },
+    {
+      "path": "intranet/Uc001HistoricalDocumentReader.php",
+      "blob": "31719b6c1ff2fd85f7a16d77faf88a8a4380b56e",
+      "sha256": "ce61886aa22dfbea6dd3db202cdeae5f530e58f93d663575047507fec1e92af9",
+      "bytes": 7249
+    },
+    {
+      "path": "intranet/tests/uc007-historical-document-availability-no-db.php",
+      "blob": "a32a451941bfadb1fc85e76e972ee31b2609c123",
+      "sha256": "1eb71f8b19f770f6190012497d2b0977fd3e308733ad826bb6f1d7fc89de09c1",
+      "bytes": 1603
+    },
+    {
+      "path": "intranet/Uc001InvoicePageCutoverGate.php",
+      "blob": "d63ea0586b49162726fd2ed9e4f5142c915cab97",
+      "sha256": "9a811bbc1e65d062cec93af37e76765364be873e4808053fc16fa101ae647a8e",
+      "bytes": 8341
+    },
+    {
+      "path": "intranet/tests/test-uc001-invoice-page-cutover.php",
+      "blob": "fcda95c33c67907a284403927ee63c7f3a5b52c2",
+      "sha256": "fea7cdd85cee9d274cb77a4974a38269b4a0d9a12201d6be6a2f5e2176117069",
+      "bytes": 12471
+    },
+    {
+      "path": "intranet/tests/test-uc001-page-browser-assets.php",
+      "blob": "77c102c97c8e33aa32882be83b3c9fc488a82dfa",
+      "sha256": "221e64ce2dbd8e9078cbec23aed78fac2d5e13e6a02c6fd3ff2a06ed6aebe67e",
+      "bytes": 3964
+    },
+    {
+      "path": "intranet/Uc007InvoiceEntryPageTag.php",
+      "blob": "56f3fa110dc2d9f07cea0338ee49340cf91fa27e",
+      "sha256": "dfb26dca6ec3aaf3919a49b2fd5a0b62d51156a425892ee4719ef66a68c72e0f",
+      "bytes": 1983
+    },
+    {
+      "path": "intranet/js/uc007-invoice-entry.js",
+      "blob": "24cd4bff1185928a8bf38719b12a61a6c1e5f38b",
+      "sha256": "5c0089164799e914d86b29d67bc559b709ebd1993a0a6d1e77a09c12d4481083",
+      "bytes": 4120
+    },
+    {
+      "path": "intranet/tests/uc007-invoice-entry-tag-no-db.php",
+      "blob": "bb9ced8b2d749142a4b59ae452651d10ac4edafa",
+      "sha256": "fe95865350195295f24fb29a902d72f59eaaa8a55e0e4c80972360705ec4a9d3",
+      "bytes": 2117
+    },
+    {
+      "path": "intranet/tests/uc007-invoice-entry.test.cjs",
+      "blob": "37d747cbdc1701d95510cc3e5e5ff5fce8295b9d",
+      "sha256": "fe59412d25458fa414b856ca2da7aa6c242d74e2cf4a30292b29f0b26095964f",
+      "bytes": 9373
+    },
+    {
+      "path": "intranet/alumnes-factura.php",
+      "blob": "a50039169448553325c18afea0ec7200aa9f04e3",
+      "sha256": "8000e640855899a533be0e7e0074f61a2938aea7b8f5d898a5bd365c61bd4ae5",
+      "bytes": 9862
+    },
+    {
+      "path": "intranet/alumnes-mostrar-alumne.php",
+      "blob": "fd033b579c1a1fb6aa84d186c7787a1341d156fb",
+      "sha256": "471b77c9b145b74cd116fb06c5e5d9d8cf7f4c02f6ff6aa85a47a742ba45ce0a",
+      "bytes": 8945
+    },
+    {
+      "path": "intranet/preflight-uc007-invoice-query.php",
+      "blob": "f093749e6cd84ae3ee78e8c0028fefba891339e7",
+      "sha256": "e888523da7587a42bbd8b74b949c6088bc26aaee36ab7f4cc911aa6734175be7",
+      "bytes": 10634
+    },
+    {
+      "path": "intranet/tests/uc007-intranet-preflight-no-db.php",
+      "blob": "072ac54e166047047c1406a1aa48cde455f45ea9",
+      "sha256": "ca388f7a99abf6d0203455fd7d0719b5ff0d073fc19780824a64a321aa711b97",
+      "bytes": 20722
+    },
+    {
+      "path": "sif/config/environments/uc007-query.runtime.example.ini",
+      "blob": "0521cc86387ecc045e53c10313beb214bcea6e1c",
+      "sha256": "470bdc7351833a60cdd2469b8aea1c8345f400c12564ab0b7334dd0d5e9680c7",
+      "bytes": 2304
+    },
+    {
+      "path": "intranet/uc007-apache-routes.example.conf",
+      "blob": "59ff3c94d54cd52a813316eae083ec15799564cd",
+      "sha256": "6adce7aa34658fe60409452af00d68a87bd0fc57bb13b628d672fa3252f20b56",
+      "bytes": 619
+    }
+  ],
+  "review": {
+    "status": "CONFORME_STATIC_LIMITED_SCOPE",
+    "evidence": "independent-review.json"
+  },
+  "deferred": [
+    {
+      "scope": "Historical document availability regression including lint",
+      "status": "NO_EXECUTAT_AJORNAT",
+      "issue": 1376
+    },
+    {
+      "scope": "Existing gate count tests including lint",
+      "status": "NO_EXECUTAT_AJORNAT",
+      "evidence": "cutover-counts-prepared.json"
+    },
+    {
+      "scope": "Legacy relational integrated suite and environment",
+      "status": "NO_EXECUTAT_AJORNAT",
+      "issue": 444
+    },
+    {
+      "scope": "UC080/document regressions and CI/global suites",
+      "status": "NO_EXECUTAT_AJORNAT",
+      "issue": 1376
+    },
+    {
+      "scope": "PDF crash",
+      "status": "NO_EXECUTAT_AJORNAT",
+      "issue": 696
+    }
+  ],
+  "environment": {
+    "status": "NO_EXECUTAT",
+    "not_executed": [
+      "MySQL",
+      "HTTP/HMAC/TLS/session",
+      "browser",
+      "document bytes",
+      "SMTP",
+      "AEAT",
+      "Redsys",
+      "hosting",
+      "Apache routes"
+    ]
+  },
+  "operations": {
+    "merge": false,
+    "deployment": false,
+    "ftp": false,
+    "database_migrations": false,
+    "real_data_changes": false,
+    "environment_flags_or_pins_activated": false
+  },
+  "publication_main_revalidation": {
+    "main_sha": "673c94ab332e6495ce823fa0c101b76b0896b46b",
+    "main_tree": "cf376c31b73d6cbde0b708eda6d5b31809a7daaf",
+    "delta_from_initial_main": {
+      "commits": 6,
+      "changed_paths": 28,
+      "scope": "UC128 integration by another front; no UC007 runtime/dependency path changed",
+      "only_shared_delivery_path": "00-control/01-governanca/registre-decisions.md"
+    },
+    "action": "Preserve every latest-main registry section byte for byte, insert both UC007 records in a separate leading block; keep a single-parent fast-forward continuation without merge/rebase/force-push or unrelated UC128 code in the PR diff.",
+    "runtime_retest_required": false,
+    "reason": "No audited UC007 runtime blob changed in the main delta; exact code hashes revalidated."
+  },
+  "registry_reconciliation": {
+    "status": "PASS_STATIC_TEXT_RECONCILIATION",
+    "initial_conflict": "Both fronts appended independent decision records to the former EOF. All source records were already preserved; the text merge still conflicted.",
+    "resolution": "Move both UC007 records into one leading block. Removing that exact block reconstructs the latest main registry byte for byte; no UC128 content altered.",
+    "three_way_check_exit": 0,
+    "three_way_output_equals_candidate": true,
+    "branch_merge_performed": false,
+    "initial_code_commit": "19d9373c6831e745f6b4fbda46c45cb8673f82ac",
+    "current_main": "673c94ab332e6495ce823fa0c101b76b0896b46b"
+  }
+}

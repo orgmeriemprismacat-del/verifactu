@@ -1,0 +1,106 @@
+{
+  "evidence_id": "UC069-20261016-HTTP-RAW-JSON-SELECTION",
+  "execution_date": "2026-10-16",
+  "baseline_main": "23d37db9ceb5b919fd9349ee1aee0c7cf9de0c0c",
+  "owner_pr": 944,
+  "owner_branch": "audit/uc069-snapshot-fiscal-20261016",
+  "owner_sha_at_evidence": "aafabb0757f514f1daccfbae15d01899db665c8e",
+  "classification": "Implemented on owner branch, not integrated, not activated",
+  "issue": "PHP json_decode(..., true) turns JSON object {\"0\":11} into list [11]. array_is_list() on the parsed associative PHP array cannot reliably prove the source was a JSON array.",
+  "fix": "SIF and INTRANET HTTP entrypoints use their respective existing validators' assertRawJsonSelectionArray($rawBody) to verify original JSON object/array shape, before their normalizers. All other UC-004 role, HMAC, idempotency and 503 guards are preserved.",
+  "production_files": {
+    "intranet/SifUc004IssueRequestValidator.php": "28060a2b509f5d4c528bed1b82234824ff055259",
+    "sif/src/Service/InvoiceBeforePaymentHttpInputValidator.php": "9a7f94cb2b1b0ae07e6f220cbd17201a36fbccbf",
+    "intranet/ajax/alumnes/sifFacturaAbansPagar.php": "722ada2ce280e22047377084cbcc00fadb348e8e",
+    "sif/public/api/factures/before-payment.php": "14f12c371a11cb77b33617edccf523f30bb5e60e"
+  },
+  "tests_files": {
+    "intranet/tests/test-uc069-v2-fiscal-boundary-no-db.php": "59ed68fe95740b527667a50bbee1811cbafad438",
+    "sif/tests/run-uc069-sif-http-consent-no-db.php": "3a74e24a93dddf5beb4eb83ca8e8f7eb16b00f81"
+  },
+  "tests_executed": [
+    {
+      "command": "php -n sif/tests/run-uc069-sif-http-consent-no-db.php",
+      "result": "PASS",
+      "passed": 17,
+      "fail": 0
+    },
+    {
+      "command": "php -n intranet/tests/test-uc069-v2-fiscal-boundary-no-db.php",
+      "result": "PASS",
+      "passed": 37,
+      "fail": 0
+    },
+    {
+      "command": "php -n -l <13 selective PHP source/test files>",
+      "result": "PASS",
+      "passed": 13,
+      "fail": 0
+    },
+    {
+      "command": "php -n sif/tests/diagnostics/uc069-web-recipient-contract.php <#945-exact-policy> <#942-exact-src>",
+      "result": "PASS_SCOPED",
+      "passed": 1,
+      "fail": 0,
+      "scope": "Exact fiscal source classes, but the country catalog is an ES/FR-only synthetic test seam, NOT entire AEAT XSD."
+    }
+  ],
+  "execution_limits": {
+    "php": "8.4.24 CLI -n, no mbstring",
+    "git_blobs": "All four modified PHP sources/test runners in the 17+37 test bundle confirmed identical with git hash-object",
+    "database": "not used",
+    "network": "not used",
+    "php_lint": "13 selective PHP files, not endpoints",
+    "checkout": "Selective source copies; full production repo/dependencies not checked out",
+    "full_e2e": "NO EXECUTAT"
+  },
+  "negative_control": {
+    "wire": "{\"inscription_ids\":{\"0\":11}}",
+    "assoc_php_array_is_list": true,
+    "original_wire_kind": "stdClass object",
+    "expected_result": "HTTP 422 at both proxies/API"
+  },
+  "checks_static": [
+    {
+      "path": "sif/public/api/factures/before-payment.php",
+      "result": "PASS",
+      "check": "HMAC authentication → JSON parsing → raw shape → typed normalization"
+    },
+    {
+      "path": "intranet/ajax/alumnes/sifFacturaAbansPagar.php",
+      "result": "PASS",
+      "check": "CSRF → JSON parsing → raw shape → typed normalization → signed dispatch; 503 retained"
+    },
+    {
+      "path": "intranet/alumnes-genera-factura-abans-pagar.php",
+      "result": "PASS",
+      "check": "503 prior to business logic"
+    },
+    {
+      "path": "intranet/ajax/alumnes/sifFacturaAbansPagarDocument.php",
+      "result": "PASS",
+      "check": "503 prior to business logic"
+    },
+    {
+      "path": "intranet/SifUc004IssueRequestValidator.php",
+      "result": "PASS",
+      "check": "Raw stdClass and is_array distinction"
+    },
+    {
+      "path": "sif/src/Service/InvoiceBeforePaymentHttpInputValidator.php",
+      "result": "PASS",
+      "check": "Raw stdClass and is_array distinction"
+    }
+  ],
+  "workflow": "The UC069 no-db GitHub workflow includes both suites and uses php -n; remote success is not asserted.",
+  "do_not_extrapolate": [
+    "No real HTTP/TLS/HMAC/session/CSRF integration",
+    "No MySQL/transactions/concurrency",
+    "No live PDF/QR/AEAT/SMTP/Redsys",
+    "No DEV/PRE/PROD deployment",
+    "No fiscal policy/IDOtro approval",
+    "No merge/rebase"
+  ],
+  "supersedes_partial": "Previous 48 local passed tests (14 SIF + 34 INTRA), preserved in 2026-10-16-v2-fronteres-php-n.json.",
+  "disposition": "UC-069 still PARTIAL/NO-GO until other owner PRs are integrated coherently and deferred end-to-end tests are authorized."
+}

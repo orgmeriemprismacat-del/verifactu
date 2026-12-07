@@ -1,0 +1,56 @@
+[PASS] approved case requires durable bound amount (409)
+[PASS] inspection remains read-only
+[PASS] real factory connects approved binder without a commercial write
+[PASS] only approved SIF amount persisted
+[PASS] binder replay does not duplicate mutation
+[PASS] preview works after amount binding and adds no writes
+[PASS] real journal prepared before any WEB change
+[PASS] real consent/reconfirmation keeps WEB pending
+[PASS] real WEB CAS and SIF finalizer complete through factory
+[PASS] one WEB update and receipt, both SIF journals DONE
+[PASS] complete never implicitly enqueues notification
+[PASS] DONE reconciliation repeats no mutation
+[PASS] explicit authorized notification uses real outbox repository
+[PASS] notification replay is idempotent without WEB CAS
+[PASS] own case grant required for bind-approved-amount (403)
+[PASS] own case grant required for reconcile-notification (403)
+[PASS] outbox omitted until explicit template policy installed (503)
+[FAIL] per-case template approval remains mandatory (409)
+[PASS] denied template never enqueues
+[PASS] incomplete notification provider rejected (503)
+[PASS] incomplete notification provider rejected (503)
+[PASS] incomplete notification provider rejected (503)
+[PASS] binder WEB prepare failure stops composition (503)
+[PASS] failed quote binding rolls back without WEB writes
+[PASS] binder WEB execute failure stops composition (503)
+[PASS] failed quote binding rolls back without WEB writes
+[PASS] binder WEB fetchAll failure stops composition (503)
+[PASS] failed quote binding rolls back without WEB writes
+[PASS] uncertain amount COMMIT requires recovery (409)
+[PASS] same case recovers actual durable binder outcome
+[PASS] uncertain amount COMMIT requires recovery (409)
+[PASS] same case recovers actual durable binder outcome
+[PASS] independent private authorization is required in addition to grant (403)
+[PASS] private authority denial has no writes
+[PASS] private all-channel fence still required (503)
+[PASS] unverified fence cannot start WEB CAS
+[PASS] durable WEB commit with lost acknowledgement cannot report success (409)
+[PASS] durable WEB retained while SIF stays recoverable
+[PASS] reconcile finalizes durable receipt without a second WEB write
+[FAIL] rejected AP case never binds an approved amount (409)
+[PASS] real factory preserves denied AP proposal, consent and neutral notice
+[FAIL] rejected ORDINARY case never binds an approved amount (409)
+[PASS] real factory preserves denied ORDINARY proposal, consent and neutral notice
+[PASS] no role or grant is inferred for the new binder action (403)
+[PASS] WEB drift prevents amount binding (409)
+[PASS] drift leaves approved amount untouched
+[PASS] private no-effects authority still mandatory (409)
+[PASS] malformed or nonapproved binding quote rejected (503)
+[PASS] invalid quote causes no mutation
+[PASS] malformed or nonapproved binding quote rejected (503)
+[PASS] invalid quote causes no mutation
+[PASS] malformed or nonapproved binding quote rejected (503)
+[PASS] invalid quote causes no mutation
+[PASS] malformed or nonapproved binding quote rejected (503)
+[PASS] invalid quote causes no mutation
+UC020b real factory flow: 52 PASS / 3 FAIL
