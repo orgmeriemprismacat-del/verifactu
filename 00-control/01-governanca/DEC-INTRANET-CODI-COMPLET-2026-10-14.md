@@ -31,7 +31,7 @@ La regla anterior «només codi desenvolupat/modificat» de la intranet queda **
 
 ## Estat real i criteri de completitud
 
-El tall històric de referència de la decisió original és `main` a `55f03f318cc959b5e6a3baf0ddfbee8c8141be9d`. La reconciliació documental del 07/12/2026 parteix de `main` a `596adf51808ac3d6af894368988190d54653233a` i preserva els canvis posteriors. No revalida el traspàs executable. El [README de la intranet](../../intranet/README.md) continua identificant la migració com a parcial i conserva les evidències i els pendents dels lots anteriors.
+El tall històric de referència de la decisió original és `main` a `55f03f318cc959b5e6a3baf0ddfbee8c8141be9d`. La reconciliació documental del 07/12/2026 parteix de `main` a `596adf51808ac3d6af894368988190d54653233a` i preserva els canvis posteriors. Base actualitzada després de la incorporació de noves decisions a `88d2ea7a5036c63f61b5c123862232e7dc3e31ac`. No revalida el traspàs executable. El [README de la intranet](../../intranet/README.md) continua identificant la migració com a parcial i conserva les evidències i els pendents dels lots anteriors.
 
 | Dimensió | Estat d'aquesta decisió |
 | --- | --- |
