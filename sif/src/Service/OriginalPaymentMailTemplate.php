@@ -896,28 +896,49 @@ final class OriginalPaymentMailTemplate
             ],'', '', '', '', '');
         }
         $intro='Hem detectat que el teu pagament amb targeta de crèdit del curs '.$title.' no s’ha completat amb èxit.';
-        $help=$retryUrl===null
-            ? 'Posa’t en contacte amb nosaltres perquè puguem revisar l’estat del pagament abans que ho tornis a intentar.'
-            : 'Pots tornar a intentar-ho des de la pàgina de pagament. Si ja has completat la compra, no facis un altre pagament.';
-        // The REGAL checkout does not yet expose bank transfer. Offer it by
-        // arrangement, not as an enabled online payment option or bank writer.
-        $transfer='Si prefereixes fer el pagament amb transferència bancària, posa’t en contacte amb nosaltres per acordar-la. Quan rebem correctament el pagament, en un màxim de dos dies laborables t’enviarem un correu electrònic de confirmació del moviment bancari.';
-        $bank='Recorda que per realitzar el pagament cal que des de la teva entitat bancària t’hagin activat el servei de pagament segur.';
-        $html='<p>'.self::esc($help).'</p>';
-        $text=$help;
-        if($retryUrl!==null) {
-            $html.='<p><a title="Efectuar pagament amb targeta" href="'.self::esc($retryUrl).'">Tornar a la pàgina de pagament</a></p>';
-            $text.="\n".$retryUrl;
+        $file = dirname(__DIR__, 2) . '/private/checkout-release/templates/dades/pagaments/missatgeTextManeresPagar2.php';
+        if (!is_file($file) || is_link($file)) {
+            throw new \RuntimeException('Original gift payment options unavailable');
         }
-        $html.='<p>'.self::esc($transfer).'</p>';
-        $text.="\n\n".$transfer;
+        $options = (static function (string $file, bool $giftCardAvailable): string {
+            $giftByArrangement = true;
+            $missatge = '';
+            require $file;
+            return (string) $missatge;
+        })($file, $retryUrl !== null);
+        $options = strtr($options, [
+            '[URL_PAGAMENT]' => self::esc($retryUrl ?? ''),
+            '[TYPE]' => 'val regal',
+            '[TITOL]' => self::esc($title),
+        ]);
+        if (preg_match('/\[(?:URL_PAGAMENT|TYPE|TITOL|CODI)\]/', $options)) {
+            throw new \RuntimeException('Unresolved gift payment options');
+        }
+        $opening = $retryUrl === null
+            ? 'Consulta les opcions de pagament següents:'
+            : 'Pots tornar a intentar el pagament amb targeta o fer-lo per transferència:';
+        $bank='Recorda que per realitzar el pagament amb targeta cal que des de la teva entitat bancària t’hagin activat el servei de pagament segur.';
+        $confirmation='Si fas el pagament per transferència, un cop l’hàgim rebut correctament, en dos dies laborables com a màxim t’enviarem un correu electrònic de confirmació del moviment bancari.';
+        $html='<p>'.self::esc($opening).'</p>'.$options;
+        $plainOptions = html_entity_decode(strip_tags((string) preg_replace(
+            '~</(?:p|td|tr|table)>|<br\s*/?>~i', "\n", $options
+        )), ENT_QUOTES | ENT_HTML5, 'UTF-8');
+        if ($retryUrl !== null) {
+            $needle = 'Pagar amb targeta';
+            $position = strpos($plainOptions, $needle);
+            if ($position === false) throw new \RuntimeException('Gift payment action unavailable');
+            $plainOptions = substr_replace($plainOptions, $needle . "\nEnllaç de pagament: " . $retryUrl,
+                $position, strlen($needle));
+        }
+        $text=$opening."\n\n".trim($plainOptions);
         return self::build(self::giftBuyerSubject('Error en el pagament del val regal', $snapshot['gift']['CODI']??null),
             self::plain($snapshot['gift']['NOMC']??''),
             self::esc($intro),$intro,[
                 'Curs o val regal'=>$title,'Import'=>self::displayMoney($amount).' €',
                 'N. de comanda'=>$order,'Data i hora'=>$bankDateTime??'',
                 'Resultat'=>'Denegat '.$response,
-            ],'', $html.'<p>'.self::esc($bank).'</p>',$text."\n\n".$bank,'','');
+            ],'', $html.'<p>'.self::esc($bank).'</p><p>'.self::esc($confirmation).'</p>',
+            $text."\n\n".$bank."\n\n".$confirmation,'','');
     }
 
     private static function build(
