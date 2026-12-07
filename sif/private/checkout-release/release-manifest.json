@@ -495,7 +495,7 @@
     },
     {
       "path": "realitzaPagamentRegalAutomatic.php",
-      "sha256": "3d7ced2a9b820aa90e35e1d12dafe42b5f64f6c842d7be68220e1884df102d15"
+      "sha256": "f3943d70c356fe9c7d724f313a5340746faa1cd178db7631a35959d80137b056"
     },
     {
       "path": "realitzaPagamentTallerAutomatic.php",
