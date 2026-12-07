@@ -95,3 +95,7 @@ NO-GO: #2026 segueix en conflicte/draft; no hi ha connexió efectiva al composit
 - Previsualització amb mida relativa a la targeta i avís que permet tornar al formulari; el writer revalida els camps persistibles només abans d'una nova reserva. No altera replays de reserves existents, snapshots ni PDFs custodiats. Un PDF pendent antic que no cap requereix revisió explícita, no truncament.
 - Alternativa descartada: tallar silenciosament el missatge, reduir indefinidament la lletra o redissenyar els sis originals. No tocar validació d'estils, pagament, SMTP ni intranet.
 - IMPLEMENTACIÓ candidata: estimació conservadora de glifs (no mesura de fonts reals); cal verificar mètriques i paritat visual en els sis estils, textos amb accents, salt de línia i paraules llargues, mòbil i escriptori. Proves preparades, no executades per instrucció. No merge ni desplegament autoritzat.
+
+## Reconciliació de #2114 (07/12/2026)
+
+Reaplicat exclusivament el delta de desbordament sobre `main` (`d1d27297cbd0b902a008614dd27a737efde145ae`), preservant la resta de correccions posteriors i els tres miralls WEB/PAY. Recalculats els tres SHA-256 del manifest. Verificació estàtica de paritat; no executades proves PHP/Dompdf/HTTP ni QA visual. Continua en draft i sense autorització de merge o desplegament.
