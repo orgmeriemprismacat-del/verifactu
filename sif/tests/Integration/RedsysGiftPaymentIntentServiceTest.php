@@ -490,6 +490,41 @@ final class RedsysGiftPaymentIntentServiceTest
         )->fetchColumn());
     }
 
+    public function testOversizedPayerFailsBeforeCreatingCommercialOperationOrOrder(): void
+    {
+        $sifDb = TestDatabase::fresh();
+        $legacyDb = new RedsysGiftIntentLegacySpyPdo([$this->giftRow()]);
+        $confirmation = $this->validFiscalConfirmation();
+        $confirmation['payer']['document'] = str_repeat('A', 30);
+        Assert::throws(SifException::class, fn() => $this->service()->create($sifDb, $legacyDb, [
+            'gift_id' => 77,
+            'terminal' => '1',
+            'billing_confirmation' => $confirmation,
+        ]), 422);
+        foreach (['commercial_operation', 'commercial_operation_party', 'commercial_operation_line', 'redsys_payment_intent'] as $table) {
+            Assert::same(0, (int) $sifDb->query('SELECT COUNT(*) FROM ' . $table)->fetchColumn());
+        }
+    }
+
+    public function testLegacyBuyerSeparatorCollisionCannotReusePurchase(): void
+    {
+        $sifDb = TestDatabase::fresh();
+        $gift = $this->giftRow();
+        $gift['NIFC'] = 'AB-123';
+        $changed = $gift;
+        $changed['NIFC'] = 'AB123';
+        $legacyDb = new RedsysGiftIntentLegacySpyPdo([$gift, $changed]);
+        $this->service()->create($sifDb, $legacyDb, [
+            'gift_id' => 77, 'terminal' => '1', 'ds_order' => '770000000091',
+        ]);
+        Assert::throws(SifException::class, fn() => $this->service()->create($sifDb, $legacyDb, [
+            'gift_id' => 77, 'terminal' => '1',
+        ]), 409);
+        Assert::same(1, (int) $sifDb->query('SELECT COUNT(*) FROM commercial_operation_party')->fetchColumn());
+        Assert::same('AB-123', $sifDb->query("SELECT NIF_CIF FROM commercial_operation_party WHERE PARTY_ROLE='PAYER'")->fetchColumn());
+        Assert::same(1, (int) $sifDb->query('SELECT COUNT(*) FROM redsys_payment_intent')->fetchColumn());
+    }
+
     public function testGiftStagerRefusesSecondPayerOnSamePurchase(): void
     {
         $sifDb = TestDatabase::fresh();
