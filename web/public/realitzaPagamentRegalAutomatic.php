@@ -29,6 +29,72 @@ require_once (is_file(__DIR__ . '/../app/PrismaWebLayout.php') ? __DIR__ . '/../
 	$codiRegal = '';
 	$importPag = '0.00';
 
+	// Internal payment receipts are separate messages. Never pass the buyer's
+	// subject, HTML, redeemable code or private payment link to Resguard.
+	$archiveAddress = 'resguard.gestio@formacio.prisma.cat';
+	$isArchive = static function ($address): bool {
+		return in_array(strtolower(trim((string) $address)),
+			['resguard.gestio@formacio.prisma.cat', 'resguard.gestio@prisma.cat'], true);
+	};
+	$buyerDeliveryAllowed = static function ($address) use ($isArchive): bool {
+		if ($isArchive($address)) return false;
+		return !(getenv('SIF_ENV') === 'development'
+			&& strtolower(trim((string) getenv('WEB_DEV_SMTP_MODE'))) === 'redirect'
+			&& $isArchive(getenv('WEB_DEV_SMTP_TEST_RECIPIENT')));
+	};
+	$archiveField = static function ($value, $credential): string {
+		if (!is_string($value) && !is_int($value)) return '';
+		$secret = trim((string) $credential);
+		$text = trim((string) $value);
+		$decoded = html_entity_decode(rawurldecode($text), ENT_QUOTES | ENT_HTML5, 'UTF-8');
+		if ($secret === '' || strlen($text) > 250
+			|| preg_match('~[\x00-\x1F\x7F<>]|://|www\.|/regal/|/targetes-regal/|(?:^|[^A-Za-z0-9])(?:v2|giftconf2)\.~i', $decoded)
+			|| stripos($decoded, $secret) !== false || stripos($text, $secret) !== false) return '';
+		return $text;
+	};
+	$archiveDate = static function ($date, $hour): string {
+		$date = (string) $date;
+		$hour = (string) $hour;
+		if (preg_match('~^\d{2}/\d{2}/\d{4}$~D', $date) !== 1
+			|| preg_match('~^\d{2}:\d{2}(?::\d{2})?$~D', $hour) !== 1) return '';
+		if (strlen($hour) === 5) $hour .= ':00';
+		$raw = $date . ' ' . $hour;
+		$parsed = DateTimeImmutable::createFromFormat('!d/m/Y H:i:s', $raw, new DateTimeZone('Europe/Madrid'));
+		return $parsed && $parsed->format('d/m/Y H:i:s') === $raw ? $raw : '';
+	};
+	$archiveBody = static function (bool $ok, array $details): string {
+		$body = '<p>Benvolgut/da Gestió,</p><p>' . ($ok
+			? 'Hem rebut correctament el pagament del val regal.'
+			: 'El pagament amb targeta de crèdit del val regal no s’ha completat amb èxit.')
+			. '</p><div style="background:#e8ecf5;border:1px solid #D7DEEE;padding:5px 25px;">';
+		foreach ($details as $label => $value) {
+			if ($value === '') continue;
+			$body .= '<p><strong>' . htmlspecialchars($label, ENT_QUOTES, 'UTF-8') . ':</strong> '
+				. htmlspecialchars((string) $value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . '</p>';
+		}
+		return $body . '</div><p>Salutacions ben cordials,</p>';
+	};
+	$sendArchive = static function ($username, $password, $nameUser, $subject, $body)
+		use ($archiveAddress, $isArchive): void {
+		// Respect the existing DEV transport isolation and require explicit
+		// authorization for a real PRE archive copy, as in the SIF worker.
+		$env = (string) getenv('SIF_ENV');
+		if (!in_array($env, ['development', 'preproduction', 'production'], true)) return;
+		if ($env === 'preproduction' && getenv('SIF_POSTPAYMENT_RESGUARD_NONPROD_ENABLED') !== '1') return;
+		if ($env === 'development'
+			&& strtolower(trim((string) getenv('WEB_DEV_SMTP_MODE'))) === 'redirect'
+			&& $isArchive(getenv('WEB_DEV_SMTP_TEST_RECIPIENT'))) return;
+		try {
+			$mail = new MailSMTPComvive($username, $password, $nameUser, $username,
+				$nameUser, $username, 'Resguard Gestió PrisMa', $archiveAddress, $subject, $body);
+			if (!$mail->enviat()) error_log('UC-017 legacy resguard SMTP not acknowledged');
+		} catch (Throwable $error) {
+			// A failed internal copy must not prevent the original buyer mail.
+			// No retry from an ambiguous SMTP result and no sensitive logs.
+			error_log('UC-017 legacy resguard SMTP requires review');
+		}
+	};
+
 	try {
 		// Se crea Objeto
 		$miObj = new RedsysAPI;
@@ -271,23 +337,26 @@ require_once (is_file(__DIR__ . '/../app/PrismaWebLayout.php') ? __DIR__ . '/../
 				$nomReplyHead = $nameUser;
 				$correuReplyHead = $username;
 
-				$nomTo = $nameUser;
-				$correuTo = 'resguard.gestio@prisma.cat';
-				// $correuTo = "merimari051094@gmail.com";
-
-				//enviar un email a la persona que ha fet la compra i a gestio@prisma.cat
-				$mailAlumne = new MailSMTPComvive($username, $password, $nomFromHead, $correuFromHead,
-													$nomReplyHead, $correuReplyHead, $nomTo, $correuTo,
-													$subject, $missatge);
-
-				$nomTo = $nomC;
-				$correuTo = $mailC;
-				// $correuTo = "merimari051094@gmail.com";
-
-				//enviar un email a la persona que ha fet la compra i a gestio@prisma.cat
-				$mailAlumne = new MailSMTPComvive($username, $password, $nomFromHead, $correuFromHead,
-													$nomReplyHead, $correuReplyHead, $nomTo, $correuTo,
-													$subject, $missatge);
+				$sendArchive($username, $password, $nameUser,
+					'Confirmació de pagament del val regal - ' . $order,
+					$archiveBody(true, [
+						'Comprador' => $archiveField($nomC, $codiRegal),
+						'Curs o val regal' => $archiveField($nomCurs, $codiRegal),
+						'Import' => $importPag . ' EUR',
+						'Data i hora de compra' => $archiveDate($dateComanda, $horaComanda),
+						'N. de comanda' => $order,
+						'Identificador intern del regal' => (string) $giftId,
+						'Referència de factura' => (int) $idInserit > 0 ? $archiveField($numFact, $codiRegal) : '',
+					])
+				);
+				// Keep the original customer confirmation, never send its
+				// credential-bearing message to an archive alias.
+				if ($buyerDeliveryAllowed($mailC)) {
+					$mailAlumne = new MailSMTPComvive($username, $password, $nomFromHead, $correuFromHead,
+						$nomReplyHead, $correuReplyHead, $nomC, $mailC, $subject, $missatge);
+				} else {
+					error_log('UC-017 legacy buyer delivery requires recipient review');
+				}
 			}
 
 			$stmtUnlock = $connexio->prepare('SELECT RELEASE_LOCK(?)');
@@ -467,41 +536,53 @@ require_once (is_file(__DIR__ . '/../app/PrismaWebLayout.php') ? __DIR__ . '/../
 			$connexio->desconectarBD();
 
 			$subject = "Error en el pagament del val regal ".$codiRegal;
+			$paymentOptions = (static function (): string {
+				$giftPaymentOptions = true;
+				$giftCardAvailable = true;
+				$missatge = '';
+				require PrismaWebLayout::path('templates/dades/pagaments/missatgeTextManeresPagar2.php');
+				return (string) $missatge;
+			})();
+			$paymentOptions = strtr($paymentOptions, [
+				'[URL_PAGAMENT]' => htmlspecialchars(PrismaPayUrls::url('/regal/pagament/').$hashIdPag, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'),
+				'[TYPE]' => 'val regal',
+				'[TITOL]' => htmlspecialchars((string) $nomCurs, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'),
+				'[CODI]' => htmlspecialchars((string) $codiRegal, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'),
+			]);
 
-			$missatge = "<p>Benvolgut/da ".$nomC.",</p>
-			<p>
-				Hem detectat que el teu pagament amb targeta de crèdit del curs <strong>".$nomCurs."</strong>
-				no s’ha completat amb èxit.
-			</p>
-			<p>
-				Pots <a title='Efectuar pagament amb targeta'
-					href='".PrismaPayUrls::url('/regal/pagament/').$hashIdPag."'
-				>tornar a intentar-ho</a> o bé fer-lo amb transferència bancària;
-				quan el rebem correctament, en un màxim de dos dies laborables t'enviarem
-				un correu electrònic de confirmació del moviment bancari.
-			</p>
-			<p>Recorda que per realitzar el pagament cal que des de la teva entitat
-			bancària t'hagin activat el servei de pagament segur.</p>";
+			$missatge = "<p>Benvolgut/da ".htmlspecialchars((string) $nomC, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8').",</p>
+			<p>Hem detectat que el teu pagament amb targeta de crèdit del curs <strong>"
+				.htmlspecialchars((string) $nomCurs, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8')."</strong>
+				no s’ha completat amb èxit.</p>
+			<p>Pots tornar a intentar el pagament amb targeta o fer-lo per transferència:</p>"
+			.$paymentOptions.
+			"<p>Recorda que per realitzar el pagament amb targeta cal que des de la teva entitat
+			bancària t'hagin activat el servei de pagament segur.</p>
+			<p>Si fas el pagament per transferència, un cop l’hàgim rebut correctament, en dos dies laborables
+			com a màxim t’enviarem un correu electrònic de confirmació del moviment bancari.</p>";
 
 			$nomFromHead = $nameUser;
 			$correuFromHead = $username;
 			$nomReplyHead = $nameUser;
 			$correuReplyHead = $username;
-			$nomTo = $nameUser;
-			$correuTo = 'resguard.gestio@prisma.cat';
-
-			//enviar un email a la persona que ha fet la compra i a gestio@prisma.cat
-			$mailAlumne = new MailSMTPComvive($username, $password, $nomFromHead, $correuFromHead,
-												$nomReplyHead, $correuReplyHead, $nomTo, $correuTo,
-												$subject, $missatge);
-
-			$nomTo = $nomC;
-			$correuTo = $mailC;
-
-			//enviar un email a la persona que ha fet la compra i a gestio@prisma.cat
-			$mailAlumne = new MailSMTPComvive($username, $password, $nomFromHead, $correuFromHead,
-												$nomReplyHead, $correuReplyHead, $nomTo, $correuTo,
-												$subject, $missatge);
+			$sendArchive($username, $password, $nameUser,
+				'Error en el pagament del val regal - ' . $order,
+				$archiveBody(false, [
+					'Comprador' => $archiveField($nomC, $codiRegal),
+					'Curs o val regal' => $archiveField($nomCurs, $codiRegal),
+					'Import de l’intent' => $importPag . ' EUR',
+					'Data i hora' => $archiveDate($dateComanda, $horaComanda),
+					'N. de comanda' => $order,
+					'Identificador intern del regal' => (string) $giftId,
+					'Resposta Redsys' => preg_match('/^\d{4}$/D', (string) $codiResposta) ? (string) $codiResposta : '',
+				])
+			);
+			if ($buyerDeliveryAllowed($mailC)) {
+				$mailAlumne = new MailSMTPComvive($username, $password, $nomFromHead, $correuFromHead,
+					$nomReplyHead, $correuReplyHead, $nomC, $mailC, $subject, $missatge);
+			} else {
+				error_log('UC-017 legacy buyer delivery requires recipient review');
+			}
 
 			$connexio->desconectarBD();
 	   }
