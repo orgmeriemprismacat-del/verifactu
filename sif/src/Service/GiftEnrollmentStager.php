@@ -127,6 +127,7 @@ final class GiftEnrollmentStager
         }
 
         $identity = GiftRedemptionDocumentIdentity::fromRow($legacyEnrollment);
+        GiftRedemptionDocumentIdentity::assertVerificationKey($identity, $trustedPriceSnapshot['document_verification_key'] ?? null);
         $name = trim(
             (string) $legacyEnrollment['NOM']
             . ' '
@@ -203,11 +204,7 @@ final class GiftEnrollmentStager
             }
 
             $uuidEntitlement = (string) $entitlement['UUID_ENTITLEMENT'];
-            $idempotencyKey = sprintf(
-                'GIFT|REDEEM|ENTITLEMENT:%s|INSC:%d',
-                $uuidEntitlement,
-                $enrollmentId
-            );
+            $idempotencyKey = GiftRedemptionDocumentIdentity::operationKey($uuidEntitlement, $enrollmentId);
 
             if (GiftRedemptionDocumentIdentity::resolvePartyKey($sifDb, $identity, $entitlement, $codeHash, $enrollmentId, true) !== $canonicalPartyKey) {
                 throw SifException::conflict('Trusted gift participant changed before staging');

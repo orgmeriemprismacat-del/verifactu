@@ -108,6 +108,8 @@ final class GiftRedemptionTrustedContextResolver
         return [
             'holder_party_key' => $partyKey,
             'trusted_price_snapshot' => [
+                // Exact documentary evidence is internal, not part of pricing or a party alias.
+                'document_verification_key' => GiftRedemptionDocumentIdentity::verificationKey($identity),
                 'product_code' => $productCode,
                 'product_edition' => $year . '/' . $month,
                 'gross_amount' => $faceValue,

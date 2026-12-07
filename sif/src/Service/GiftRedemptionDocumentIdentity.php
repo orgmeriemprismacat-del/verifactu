@@ -54,14 +54,75 @@ final class GiftRedemptionDocumentIdentity
             . '|' . ($identity['country'] ?? '') . '|' . $identity['number']);
     }
 
-    /** Existing domestic keys stay compatible; foreign NEW claims use a versioned digest. */
+    /**
+     * Preserve the existing holder namespace for every document. This coarse
+     * key is never sufficient evidence of a person or of a destination.
+     * NULL/NULL is admitted only after the resolver/stager prove a committed
+     * WEB enrollment and an existing paid SIF entitlement (not a new WEB
+     * enrollment or historical entitlement backfill).
+     */
     public static function newPartyKey(array $identity): string
     {
-        if ($identity['type'] === null) {
-            throw SifException::conflict('Historical gift enrollment requires an existing staged operation');
+        return self::legacyKey($identity);
+    }
+
+    /** Exact evidence passed server-to-server from resolver to stager. */
+    public static function assertVerificationKey(array $identity, mixed $expected): void
+    {
+        if (!is_string($expected) || !hash_equals(self::verificationKey($identity), $expected)) {
+            throw SifException::conflict('Trusted gift document changed before staging');
         }
-        return in_array($identity['type'], ['DNI','NIE'], true)
-            ? self::legacyKey($identity) : self::verificationKey($identity);
+    }
+
+    public static function operationKey(string $entitlementUuid, int $enrollmentId): string
+    {
+        if ($entitlementUuid === '' || $enrollmentId < 1) {
+            throw SifException::conflict('Gift destination scope is incomplete');
+        }
+        return 'GIFT|REDEEM|ENTITLEMENT:' . $entitlementUuid . '|INSC:' . $enrollmentId;
+    }
+
+    /** A coarse holder match must never authorize the destination of another gift. */
+    public static function assertDestinationScope(array $operation, array $entitlement): void
+    {
+        $uuid = (string) ($entitlement['UUID_ENTITLEMENT'] ?? '');
+        $source = (string) ($operation['SOURCE_ID'] ?? '');
+        $price = json_decode((string) ($operation['PRICE_SNAPSHOT_JSON'] ?? ''), true);
+        if (!ctype_digit($source) || (string)(int)$source !== $source
+            || ($operation['IDEMPOTENCY_KEY'] ?? null) !== self::operationKey($uuid, (int)$source)
+            || !is_array($price) || ($price['gift_entitlement_uuid'] ?? null) !== $uuid) {
+            throw SifException::conflict('Gift destination is not bound to this entitlement');
+        }
+    }
+
+    /**
+     * New participants have exact frozen documentary evidence, including
+     * explicitly unknown metadata for a committed legacy replay. For old
+     * snapshots, the signed orchestrator has already checked the exact
+     * participant in the scoped stage; never rewrite or infer its metadata.
+     */
+    public static function assertDestinationDocument(array $party, string $holder, mixed $expected): void
+    {
+        $snapshot = json_decode((string) ($party['SNAPSHOT_JSON'] ?? ''), true);
+        if (!is_array($snapshot)) {
+            throw SifException::conflict('Gift participant snapshot is invalid');
+        }
+        if (!array_key_exists('document_identity', $snapshot)) {
+            return;
+        }
+        $frozen = $snapshot['document_identity'];
+        if (!is_array($frozen) || !array_key_exists('type', $frozen) || !array_key_exists('country', $frozen)) {
+            throw SifException::conflict('Gift participant document snapshot is incomplete');
+        }
+        $identity = self::fromRow([
+            'DNI' => $party['NIF_CIF'] ?? null,
+            'TIPUS_DOCUMENT' => $frozen['type'],
+            'PAIS_EMISSOR_DOCUMENT' => $frozen['country'],
+        ]);
+        if (!self::matchesStoredParty($identity, $party, $holder)
+            || !is_string($expected) || !hash_equals(self::verificationKey($identity), $expected)) {
+            throw SifException::conflict('Gift participant documentary evidence differs');
+        }
     }
 
     private static function legacyKey(array $identity): string
@@ -99,7 +160,7 @@ final class GiftRedemptionDocumentIdentity
             $expectedDocument = self::snapshot($identity);
             ksort($storedDocument, SORT_STRING);
             ksort($expectedDocument, SORT_STRING);
-            return $identity['type'] !== null && $storedDocument === $expectedDocument
+            return $storedDocument === $expectedDocument
                 && $holder === self::newPartyKey($identity);
         }
         return ($identity['type'] === null || in_array($identity['type'], ['DNI','NIE'], true))
@@ -112,7 +173,7 @@ final class GiftRedemptionDocumentIdentity
         if ($holder === CommercialEntitlementRepository::unclaimedGiftHolderKey($codeHash)) {
             return self::newPartyKey($identity);
         }
-        $idempotency = 'GIFT|REDEEM|ENTITLEMENT:' . (string) $entitlement['UUID_ENTITLEMENT'] . '|INSC:' . $enrollmentId;
+        $idempotency = self::operationKey((string) $entitlement['UUID_ENTITLEMENT'], $enrollmentId);
         $stmt = $db->prepare("SELECT p.PARTY_KEY, p.NIF_CIF, p.SNAPSHOT_JSON
             FROM commercial_operation o JOIN commercial_operation_party p ON p.UUID_OPERATION=o.UUID_OPERATION
             WHERE o.IDEMPOTENCY_KEY=? AND o.SOURCE_TYPE='INSCRIPCIO' AND o.SOURCE_ID=?
