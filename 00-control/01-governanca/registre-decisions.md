@@ -4464,3 +4464,7 @@ Decisió detallada: DEC-UC118-GRUP-CONFIRMACIO-PAGAMENT-2026-11-17-01.md. IMPLEM
 ## 2026-12-07 · DEC-UC017-UC018-ASSUMPTES-ORIGINALS-2026-12-07-01 — Assumptes originals REGALA i BESCANVIA
 
 **ACORDADA EXPRESSAMENT:** mantenir el codi regal a l'assumpte de l'avís curt de compra i el DNI/document a l'assumpte del detall de bescanvi amb `+ O`. **DESCARTADA** #2088; se supera parcialment el criteri d'eliminació dels assumptes, sense alterar la resta de controls. Respectar els fingerprints immutables de l'outbox; cap reenviament d'enviats. [Decisió](DEC-UC017-UC018-ASSUMPTES-ORIGINALS-2026-12-07-01.md) · [PR #2131](https://github.com/orgmeriemprismacat-del/verifactu/pull/2131). Validació i desplegament independents.
+
+## 2026-12-07 · DEC-UC017-UC018-VISUAL-INTEGRACIO-2026-12-07-01 — Integració visual REGAL
+
+**ACORDADA expressament:** la responsable respon «fes» a la proposta d'integrar #2107 reconciliada i ajornar la QA visual completa fins a la QA global de REGAL. Se supera el NO-GO de fusió anterior exclusivament per #2107; es preserva la decisió documental UC087, amb adaptació intermèdia de dues columnes (768–991,98 px). [Autorització, evidència i límits](DEC-UC017-UC018-DOCUMENT-UI-CURS-2026-11-28-01.md). Codi candidat verificat estàticament; integració només acreditada per merged=true. Cap desplegament, migració o activació.
