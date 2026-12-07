@@ -163,7 +163,7 @@
     },
     {
       "path": "js1619773569/mostrarBescanvia.min.js",
-      "sha256": "24133f8f77987195282c82a3c6c5787d91011d51352785a5ab4b42429978cb79"
+      "sha256": "e6eb731d7a84ae145f564938f731d06be89afdb042c0cf5ccde14b28513c3e57"
     },
     {
       "path": "js1619773569/mostrarConfirmacioBescanvia.min.js",
@@ -911,7 +911,7 @@
     },
     {
       "path": "ajax/enviarInscripcioBescanvia.php",
-      "sha256": "db336800464d49954f9e37246ba66fc1d2c7b0f5f7f3e5d50564345eb9dadd3b"
+      "sha256": "57910dc51200be6918b5748e9beebc3224d20bec55fc1f05c3956a448915e656"
     },
     {
       "path": "ajax/enviarInscripcioRegal.php",
