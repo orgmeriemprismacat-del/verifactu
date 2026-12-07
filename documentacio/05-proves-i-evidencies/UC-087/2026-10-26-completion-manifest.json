@@ -1,0 +1,577 @@
+{
+  "date": "2026-10-26",
+  "baseline": "c91fef506b725860b8b4028f873b96d4307f7851",
+  "main_sha": "46da43261aa29de0360ac4d99bf7830c6a7c5e6a",
+  "final_code_head": "0d2bd14f55ce41bb13cef3fee513f8c5d5fd2172",
+  "main_merge_into_branch": "d0dec28b609b96c6238a5abbb82f17e1244ec92e",
+  "execution_record_commits": [
+    "6d6ebba9189ba542aed11cc5683bf28e5173fb48",
+    "1ecba03b842b4b087b637ffa34e9d0254b175873"
+  ],
+  "implementation_commits": [
+    {
+      "sha": "0f6c8dc5fad7cf9035e053be5a0b4371430e0827",
+      "lot": "Replay USOC amb document exacte del participant"
+    },
+    {
+      "sha": "fc7b87647a3138cde3076cdf974036e04c455949",
+      "lot": "Lectura econòmica sense classificacions conegudes contradictòries"
+    },
+    {
+      "sha": "49af9b41b0c30317d8ff30b243175d3468d44a7c",
+      "lot": "Tipus/país en còpia i handoff de canvi de curs USOC"
+    },
+    {
+      "sha": "fe262a6aed6ae33f66e29044b9016dd692e89b45",
+      "lot": "Rebuts/preflight complets i recursos del renderer"
+    },
+    {
+      "sha": "fdc01f3b7c193da2baa7aab72982552a695a1598",
+      "lot": "Consulta acadèmica PAY i cicle de listeners"
+    },
+    {
+      "sha": "0d2bd14f55ce41bb13cef3fee513f8c5d5fd2172",
+      "lot": "GRUP: ACK, recompte, recuperació i sortida HTML"
+    }
+  ],
+  "runtime_files": 14,
+  "test_files": 17,
+  "files": [
+    {
+      "path": "intranet/UsocCourseChangeAcademicService.php",
+      "git_blob": "dbefd5fdb50b78ee6d81dc8cd56b193611530097",
+      "sha256": "f326d855935fafb92e9f5518e4d0f1695829a7bfa5af1c937fdd8c3172f86f9c",
+      "bytes": 25170,
+      "baseline_blob": null,
+      "main_blob": "d407851bf2d35072fa5287c1d097f75b21140411",
+      "action": "selective_existing_runtime_or_test_correction",
+      "original": {
+        "path": "original/intranet/UsocCourseChangeAcademicService.php",
+        "exists": false
+      },
+      "codi_drive": {
+        "path": "codi-drive/intranet/UsocCourseChangeAcademicService.php",
+        "exists": false
+      },
+      "state": "IMPLEMENTED_IN_BRANCH; native_and_environment_verification_deferred"
+    },
+    {
+      "path": "sif/src/Repository/StudentEconomicReadRepository.php",
+      "git_blob": "f4f3d4b6f9ada1df23139a959e4c54db9770ad8a",
+      "sha256": "20b66a7805128489d80c4aace5e9bc35d0fc66723ae71e3f54582f1a3743deba",
+      "bytes": 26158,
+      "baseline_blob": "eeeb1e676c927bd972ed909f58b436c7d3df3ffc",
+      "main_blob": "eeeb1e676c927bd972ed909f58b436c7d3df3ffc",
+      "action": "selective_existing_runtime_or_test_correction",
+      "original": null,
+      "codi_drive": null,
+      "state": "IMPLEMENTED_IN_BRANCH; native_and_environment_verification_deferred"
+    },
+    {
+      "path": "sif/src/Service/UsocCommercialStager.php",
+      "git_blob": "951ddec4c28145d47350747ac1c157ce6b4e139b",
+      "sha256": "f98e8312542d35b22450d324b23d4948160d8ec020a51033d9910239e2bc9aef",
+      "bytes": 27559,
+      "baseline_blob": "6eed38046a3d63a6162b6039b348d4aa874058cc",
+      "main_blob": "88f238ef853c6f64fb08770e54db96b7aa4d54bf",
+      "action": "selective_existing_runtime_or_test_correction",
+      "original": null,
+      "codi_drive": null,
+      "state": "IMPLEMENTED_IN_BRANCH; native_and_environment_verification_deferred"
+    },
+    {
+      "path": "sif/src/Service/UsocCourseChangeLegacyHandoffService.php",
+      "git_blob": "fa71b6b2a5a0a4ba8f71398a02a9bc904a0e60f3",
+      "sha256": "c82e6479844b6ad350de148a13b7fb45fcac31ef9c6cd82f58b7bd125f8168ad",
+      "bytes": 24785,
+      "baseline_blob": "f1bc6b7a5baa1e360083ff10adb1b9e47bfac702",
+      "main_blob": "43fac839d62ba9a4699be0bbbaa6a7b772b70382",
+      "action": "selective_existing_runtime_or_test_correction",
+      "original": null,
+      "codi_drive": null,
+      "state": "IMPLEMENTED_IN_BRANCH; native_and_environment_verification_deferred"
+    },
+    {
+      "path": "sif/tests/Integration/UsocCourseChangeAcademicServiceTest.php",
+      "git_blob": "d7617e5296b2e696b4afc06740178268124b88f3",
+      "sha256": "11cc6b1ee2406fcf6bf0466d434be616c8ba3e2e0e7f5f55403093a66318c21d",
+      "bytes": 39835,
+      "baseline_blob": null,
+      "main_blob": "6b6ba396b66efedf79eb1c356576b04d1382a4fd",
+      "action": "selective_existing_runtime_or_test_correction",
+      "original": null,
+      "codi_drive": null,
+      "state": "IMPLEMENTED_IN_BRANCH; native_and_environment_verification_deferred"
+    },
+    {
+      "path": "sif/tests/Integration/UsocCourseChangeLegacyHandoffServiceTest.php",
+      "git_blob": "094f3cebafd01a7efd27fd4a7bc5bfe906d681e3",
+      "sha256": "1c63c445ca60f5364aa0112492bff87ef5666f7b21455ffe927021c7feb6f34e",
+      "bytes": 13969,
+      "baseline_blob": "0d9c057c302bb4514935ea960229305ad8533b70",
+      "main_blob": "47bceef80942c69cf9e22b21fe8fc8e6d99aaded",
+      "action": "selective_existing_runtime_or_test_correction",
+      "original": null,
+      "codi_drive": null,
+      "state": "IMPLEMENTED_IN_BRANCH; native_and_environment_verification_deferred"
+    },
+    {
+      "path": "sif/tests/run-uc087-economic-document-classification-no-db.php",
+      "git_blob": "17ec716cceb35375c6252f28feedfd8bb126c0a2",
+      "sha256": "63f1d08e9a75cc80e58e28d87872f02f1ca68ee101ddbc13b39a0ce506c7e6a9",
+      "bytes": 12234,
+      "baseline_blob": null,
+      "main_blob": null,
+      "action": "new_test_or_fixture",
+      "original": null,
+      "codi_drive": null,
+      "state": "IMPLEMENTED_IN_BRANCH; native_and_environment_verification_deferred"
+    },
+    {
+      "path": "sif/tests/run-uc087-usoc-course-change-documents-no-db.php",
+      "git_blob": "0dd857f9a008defc7d8fc3b6c144ac08e4626c2e",
+      "sha256": "cde92cd78ed3d377365c2ca426f2c933f665debef73ad2ca276ec3ac1b4f6e9d",
+      "bytes": 6360,
+      "baseline_blob": null,
+      "main_blob": null,
+      "action": "new_test_or_fixture",
+      "original": null,
+      "codi_drive": null,
+      "state": "IMPLEMENTED_IN_BRANCH; native_and_environment_verification_deferred"
+    },
+    {
+      "path": "sif/tests/run-uc087-usoc-participant-replay-no-db.php",
+      "git_blob": "70f73ebd36c28b2de628c2a3935306ffba342f7f",
+      "sha256": "ee00b55714629f2eba25dc1912cf0564770c05256422f72dbb87654d1ed8cd1e",
+      "bytes": 4060,
+      "baseline_blob": null,
+      "main_blob": null,
+      "action": "new_test_or_fixture",
+      "original": null,
+      "codi_drive": null,
+      "state": "IMPLEMENTED_IN_BRANCH; native_and_environment_verification_deferred"
+    },
+    {
+      "path": "sif/tests/uc087_economic_document_classification_source_model.py",
+      "git_blob": "d637d046c9e56902d7b09ebe5d4a622b38266187",
+      "sha256": "15975eb4caaf139f48f4d458dfde274a5e6d2b08a30bfb141541244c23cadce4",
+      "bytes": 11373,
+      "baseline_blob": null,
+      "main_blob": null,
+      "action": "new_test_or_fixture",
+      "original": null,
+      "codi_drive": null,
+      "state": "IMPLEMENTED_IN_BRANCH; native_and_environment_verification_deferred"
+    },
+    {
+      "path": "sif/tests/uc087_usoc_course_change_document_source_model.py",
+      "git_blob": "9e34957ff2344487937dbb1924ed840a455716ca",
+      "sha256": "bcfe0be121bd1f6e16ad47fba8d539a74b236487e1644d888da7398058048dfb",
+      "bytes": 10837,
+      "baseline_blob": null,
+      "main_blob": null,
+      "action": "new_test_or_fixture",
+      "original": null,
+      "codi_drive": null,
+      "state": "IMPLEMENTED_IN_BRANCH; native_and_environment_verification_deferred"
+    },
+    {
+      "path": "sif/tests/uc087_usoc_participant_replay_source_model.py",
+      "git_blob": "6faa91dcb25ed1a0687ca179d866258f96c1b3db",
+      "sha256": "7df0f26a0e288eb58b2b3743e49ce7585971cabaaeb765de5c45db40b9bbf88e",
+      "bytes": 7212,
+      "baseline_blob": null,
+      "main_blob": null,
+      "action": "new_test_or_fixture",
+      "original": null,
+      "codi_drive": null,
+      "state": "IMPLEMENTED_IN_BRANCH; native_and_environment_verification_deferred"
+    },
+    {
+      "path": "web/DescompteGrup.php",
+      "git_blob": "9cc81965feda9379634b8dd3e24bd317f61f9180",
+      "sha256": "84701b1985d75c745f61b5a6c47a64e7b9e7d241b8a63abc0264ee4595939b77",
+      "bytes": 132930,
+      "baseline_blob": "781c2405368e7aac57dc54fa16c67371549d9f21",
+      "main_blob": "f92159e04b20d891bf1fbb5f8b6c97a2a698304d",
+      "action": "selective_existing_runtime_or_test_correction",
+      "original": {
+        "path": "original/web/DescompteGrup.php",
+        "git_blob": "dcda092f484ddf962d0ad4869514b32aa093846e",
+        "sha256": "6b31615dc4c06cd00aac783f5787f8a5d3864ba74d9ea62880d91a1afff02b1a",
+        "modified": false
+      },
+      "codi_drive": {
+        "path": "codi-drive/web-actual/DescompteGrup.php",
+        "exists": true,
+        "sha256": "9cd6ce92236f8591ffeb3e72a952bc5cdf05392e3f1d42395b82cab63f32f5bb",
+        "git_blob": "75967f7ee77ad68654619cc74071dfa7bb2a4d8b"
+      },
+      "state": "IMPLEMENTED_IN_BRANCH; native_and_environment_verification_deferred"
+    },
+    {
+      "path": "web/PagamentCursAutomatic.php",
+      "git_blob": "e58cf3ad6eca3da0894d7f520adffd00bfa085bc",
+      "sha256": "b28740ef374f3dd520a3f9597bd26d002e56329f5fe61235d8767f176567e90f",
+      "bytes": 31133,
+      "baseline_blob": "c9b0ad27ac92e95520953d1afc5dd9cd955a1bae",
+      "main_blob": "36c2a6e15d49f04662fe0ad6d0a76dc847a20364",
+      "action": "selective_existing_runtime_or_test_correction",
+      "original": {
+        "path": "original/web/PagamentCursAutomatic.php",
+        "git_blob": "8d3191940ecbd5f4c3b271fe8ef713ef38caa15c",
+        "sha256": "db81eec9944fd0c56393e86e80bd366760fc3235ef4e755ceab23a72f11aca0c",
+        "modified": false
+      },
+      "codi_drive": {
+        "path": "codi-drive/web-actual/PagamentCursAutomatic.php",
+        "exists": true,
+        "sha256": "842fce94d150815b745f102f0cd2e53270ae395e71e705a41c207a814f9d41ed",
+        "git_blob": "28a14e4c864350b2281ecd0fc958c798b6d9b54e"
+      },
+      "state": "IMPLEMENTED_IN_BRANCH; native_and_environment_verification_deferred"
+    },
+    {
+      "path": "web/inc/Uc087LegacyStudentAccount.php",
+      "git_blob": "eefcb6b4b0c9a112434b2d4d72fb72da84bfea32",
+      "sha256": "ba4bb63aa2a63d462fd59683077d698791aee140802d58a7678499d0afb1aa12",
+      "bytes": 4273,
+      "baseline_blob": "79905fa8115f957dfa3f66a97da61546aaa5b90c",
+      "main_blob": null,
+      "action": "new_test_or_fixture",
+      "original": {
+        "path": "original/web/inc/Uc087LegacyStudentAccount.php",
+        "exists": false
+      },
+      "codi_drive": {
+        "path": "codi-drive/web-actual/inc/Uc087LegacyStudentAccount.php",
+        "exists": false
+      },
+      "state": "IMPLEMENTED_IN_BRANCH; native_and_environment_verification_deferred"
+    },
+    {
+      "path": "web/inc/Uc107EnrollmentReceipt.php",
+      "git_blob": "c43d7783a70d8ba20ea21c176b3e466b39c6b322",
+      "sha256": "4a883b2a83a79ce58a4631ae2bf3349bb51741e15085c3c355f0bc018007cd5d",
+      "bytes": 21560,
+      "baseline_blob": "4e5eb2137f6cf90a40525c9f86b5d3ec0fd1b917",
+      "main_blob": "4e5eb2137f6cf90a40525c9f86b5d3ec0fd1b917",
+      "action": "selective_existing_runtime_or_test_correction",
+      "original": {
+        "path": "original/web/inc/Uc107EnrollmentReceipt.php",
+        "exists": false
+      },
+      "codi_drive": {
+        "path": "codi-drive/web-actual/inc/Uc107EnrollmentReceipt.php",
+        "exists": false
+      },
+      "state": "IMPLEMENTED_IN_BRANCH; native_and_environment_verification_deferred"
+    },
+    {
+      "path": "web/js1619773569/mostrarConfirmacioInscripcioAutomatic.min.js",
+      "git_blob": "abc333f0c9599501dc8aac216bcca9b76c622b5e",
+      "sha256": "8169e7aad31aac27b2d7d72118e13ff833ce8e8d7c4a2051ec7a67cdee9cce1e",
+      "bytes": 16135,
+      "baseline_blob": "6ac3d09194c9e288ee8913e1c02fb55eef1f4c1f",
+      "main_blob": "6ac3d09194c9e288ee8913e1c02fb55eef1f4c1f",
+      "action": "selective_existing_runtime_or_test_correction",
+      "original": {
+        "path": "original/web/js1619773569/mostrarConfirmacioInscripcioAutomatic.min.js",
+        "git_blob": "45a5f46e9b8d296d74fb711371aae38029475575",
+        "sha256": "8a9b3d95a795d8ae7a448f884fcd65ed51d2f8c840a1baa41fb333456d783e1f",
+        "modified": false
+      },
+      "codi_drive": {
+        "path": "codi-drive/web-actual/js1619773569/mostrarConfirmacioInscripcioAutomatic.min.js",
+        "exists": true,
+        "sha256": "e1a4bd97e809505a84e52c98094f4a2aeb1807ed81f9a053618fb3fdce6378cf",
+        "git_blob": "72591e2fdee0964b279f9a8bb0f3db5316387c96"
+      },
+      "state": "IMPLEMENTED_IN_BRANCH; native_and_environment_verification_deferred"
+    },
+    {
+      "path": "web/js1619773569/mostrarDescompteGrup.min.js",
+      "git_blob": "0dad1781f9c973ee258f32fbee974c6b084a835f",
+      "sha256": "e56261b3321e10346ed5fbbed3beccfb8a130869163c617290b6ace95fdb3b75",
+      "bytes": 77251,
+      "baseline_blob": "725fa6f8b2c5aa0e1f5fd48cf8bc657fe4f378f8",
+      "main_blob": "413b191bc329eaf806b3a75929d5dfc92bec9f2d",
+      "action": "selective_existing_runtime_or_test_correction",
+      "original": {
+        "path": "original/web/js1619773569/mostrarDescompteGrup.min.js",
+        "git_blob": "cedfc5935f18d261baa04a50ee250df5bd845671",
+        "sha256": "3ca2dbf2ab3376083e335042781366ea1447c9a9d6fd8b04ff771b56429a81fa",
+        "modified": false
+      },
+      "codi_drive": {
+        "path": "codi-drive/web-actual/js1619773569/mostrarDescompteGrup.min.js",
+        "exists": true,
+        "sha256": "3ca2dbf2ab3376083e335042781366ea1447c9a9d6fd8b04ff771b56429a81fa",
+        "git_blob": "cedfc5935f18d261baa04a50ee250df5bd845671"
+      },
+      "state": "IMPLEMENTED_IN_BRANCH; native_and_environment_verification_deferred"
+    },
+    {
+      "path": "web/js1619773569/mostrarPagamentAutomatic.min.js",
+      "git_blob": "ed1fbba8669f74bee339880013e3f16338217a3e",
+      "sha256": "e2979cc807422ceb88cb49dd95138a401a63344feb67d5b18332e4a55831cc39",
+      "bytes": 15153,
+      "baseline_blob": "f2cd2a13aeb153ededd9d4fa54cf95875e947ac6",
+      "main_blob": "f2cd2a13aeb153ededd9d4fa54cf95875e947ac6",
+      "action": "selective_existing_runtime_or_test_correction",
+      "original": {
+        "path": "original/web/js1619773569/mostrarPagamentAutomatic.min.js",
+        "git_blob": "a7e4dbb26a28b0ebe47b1418ebd3729c9b6d684d",
+        "sha256": "46dbc017efe4f06102ee9389aec3db640196033c0f911857db4dc49942186732",
+        "modified": false
+      },
+      "codi_drive": {
+        "path": "codi-drive/web-actual/js1619773569/mostrarPagamentAutomatic.min.js",
+        "exists": true,
+        "sha256": "5e3b0ca78eedd53df42511c08a79b4f5d931795b0fbd8570b90681b11d57000a",
+        "git_blob": "f73c7acca63310b5941229fa151c94d27f492e60"
+      },
+      "state": "IMPLEMENTED_IN_BRANCH; native_and_environment_verification_deferred"
+    },
+    {
+      "path": "web/pagina_confirmacio_inscripcio_automatic.php",
+      "git_blob": "6d08681e7949950368acff3dbe9f7cfc6766df3c",
+      "sha256": "f0df3aea98bc37d07be3913e602ce14ddde5220dd14bf7bd3f6344947a57339a",
+      "bytes": 2412,
+      "baseline_blob": "8aeea6f0af50b9feb4aee144ffa38b9fc3bad77c",
+      "main_blob": "8aeea6f0af50b9feb4aee144ffa38b9fc3bad77c",
+      "action": "selective_existing_runtime_or_test_correction",
+      "original": {
+        "path": "original/web/pagina_confirmacio_inscripcio_automatic.php",
+        "git_blob": "63dd6b3dba3c8ed887990d58cb54125cde05fa4c",
+        "sha256": "f6ddfeb5e61f9a400eb5b245b2dec4edca0fd87db4d7c8a8e5f2b145f55dd382",
+        "modified": false
+      },
+      "codi_drive": {
+        "path": "codi-drive/web-actual/pagina_confirmacio_inscripcio_automatic.php",
+        "exists": true,
+        "sha256": "f6ddfeb5e61f9a400eb5b245b2dec4edca0fd87db4d7c8a8e5f2b145f55dd382",
+        "git_blob": "63dd6b3dba3c8ed887990d58cb54125cde05fa4c"
+      },
+      "state": "IMPLEMENTED_IN_BRANCH; native_and_environment_verification_deferred"
+    },
+    {
+      "path": "web/pagina_descompte_grup.php",
+      "git_blob": "a56b9d1e8744ceb6478cedf6fe3ed6bbfb7fdbbd",
+      "sha256": "ed0c0d78794d1dd8ec9cd7f5b8b3f3d36c5ac028e44f875e822f40a961131d8a",
+      "bytes": 4294,
+      "baseline_blob": "e7f54a0dd9135a5c480063640540f6f0fe2fff85",
+      "main_blob": "b77674da3b5d2555e6c407411f33f7fcf4bf0e38",
+      "action": "selective_existing_runtime_or_test_correction",
+      "original": {
+        "path": "original/web/pagina_descompte_grup.php",
+        "git_blob": "9312b06c1de0823a34d8713f2d1c18636efb1725",
+        "sha256": "c27247bfddc9fa0c50cedacf42b71b809f55849c6b27770d816935506b3c0be1",
+        "modified": false
+      },
+      "codi_drive": {
+        "path": "codi-drive/web-actual/pagina_descompte_grup.php",
+        "exists": true,
+        "sha256": "c27247bfddc9fa0c50cedacf42b71b809f55849c6b27770d816935506b3c0be1",
+        "git_blob": "9312b06c1de0823a34d8713f2d1c18636efb1725"
+      },
+      "state": "IMPLEMENTED_IN_BRANCH; native_and_environment_verification_deferred"
+    },
+    {
+      "path": "web/pagina_pagament_automatic.php",
+      "git_blob": "077ce2d853a1a2754677acd0cdcb109e7c2d2e51",
+      "sha256": "f0944c158bec9acb495e16c115ba98d8a42943926d997e5ba350c2144211747f",
+      "bytes": 2372,
+      "baseline_blob": "2c8c53f015161ac9bb83aadaa65cd0b94ec68ef0",
+      "main_blob": "2c8c53f015161ac9bb83aadaa65cd0b94ec68ef0",
+      "action": "selective_existing_runtime_or_test_correction",
+      "original": {
+        "path": "original/web/pagina_pagament_automatic.php",
+        "git_blob": "d1a08e754ca2e19fc78b8040d3b75206e1b050ac",
+        "sha256": "23ec3b7c78d44d5e84df06bf5163454b32957c93cfecc52db9406aec98ff630b",
+        "modified": false
+      },
+      "codi_drive": {
+        "path": "codi-drive/web-actual/pagina_pagament_automatic.php",
+        "exists": true,
+        "sha256": "23ec3b7c78d44d5e84df06bf5163454b32957c93cfecc52db9406aec98ff630b",
+        "git_blob": "d1a08e754ca2e19fc78b8040d3b75206e1b050ac"
+      },
+      "state": "IMPLEMENTED_IN_BRANCH; native_and_environment_verification_deferred"
+    },
+    {
+      "path": "web/tests/fixtures/uc107_receipt_mysqli_model.php",
+      "git_blob": "bc1021d2628be6cf558fd75d1ead0f8939907c31",
+      "sha256": "75efb29141d19d04424963c6d926e821b24ae1abc6d3f572c5bc33b8400937a1",
+      "bytes": 5947,
+      "baseline_blob": "c7dc709ff5942422bca96d44d7452f38289f1827",
+      "main_blob": "c7dc709ff5942422bca96d44d7452f38289f1827",
+      "action": "selective_existing_runtime_or_test_correction",
+      "original": {
+        "path": "original/web/tests/fixtures/uc107_receipt_mysqli_model.php",
+        "exists": false
+      },
+      "codi_drive": {
+        "path": "codi-drive/web-actual/tests/fixtures/uc107_receipt_mysqli_model.php",
+        "exists": false
+      },
+      "state": "IMPLEMENTED_IN_BRANCH; native_and_environment_verification_deferred"
+    },
+    {
+      "path": "web/tests/group_enrollment_channel_contract_test.cjs",
+      "git_blob": "f020e58e6df026be6767f6c29c93e2fd45395859",
+      "sha256": "3d6a8dd8533182be046b58a9249f91964d078fe310086d855663c1b13b05f889",
+      "bytes": 2994,
+      "baseline_blob": "933a4a324802faf51b6212b798ff130a97b780cc",
+      "main_blob": "933a4a324802faf51b6212b798ff130a97b780cc",
+      "action": "selective_existing_runtime_or_test_correction",
+      "original": {
+        "path": "original/web/tests/group_enrollment_channel_contract_test.cjs",
+        "exists": false
+      },
+      "codi_drive": {
+        "path": "codi-drive/web-actual/tests/group_enrollment_channel_contract_test.cjs",
+        "exists": false
+      },
+      "state": "IMPLEMENTED_IN_BRANCH; native_and_environment_verification_deferred"
+    },
+    {
+      "path": "web/tests/uc087_completion_reads_no_db.php",
+      "git_blob": "6e90859b8c257dca3801109055bb53d7cf2ce22b",
+      "sha256": "3540eea1a0861471f8ec8c62c2a86f6bd8728f677ee3a01ec29b3cd5c5b61d9f",
+      "bytes": 12472,
+      "baseline_blob": null,
+      "main_blob": null,
+      "action": "new_test_or_fixture",
+      "original": {
+        "path": "original/web/tests/uc087_completion_reads_no_db.php",
+        "exists": false
+      },
+      "codi_drive": {
+        "path": "codi-drive/web-actual/tests/uc087_completion_reads_no_db.php",
+        "exists": false
+      },
+      "state": "IMPLEMENTED_IN_BRANCH; native_and_environment_verification_deferred"
+    },
+    {
+      "path": "web/tests/uc087_completion_reads_static.cjs",
+      "git_blob": "dd7ea11c78669f9807985774485ae6ca90f271da",
+      "sha256": "e21827ad527dc3be3f6e7e805d2fcb9cb9205ca8b03ec72047b3a75e0cf75956",
+      "bytes": 9202,
+      "baseline_blob": null,
+      "main_blob": null,
+      "action": "new_test_or_fixture",
+      "original": {
+        "path": "original/web/tests/uc087_completion_reads_static.cjs",
+        "exists": false
+      },
+      "codi_drive": {
+        "path": "codi-drive/web-actual/tests/uc087_completion_reads_static.cjs",
+        "exists": false
+      },
+      "state": "IMPLEMENTED_IN_BRANCH; native_and_environment_verification_deferred"
+    },
+    {
+      "path": "web/tests/uc087_confirmation_enrollment_binding_no_db.php",
+      "git_blob": "bc114afcbe28c136f3eaf889f5529ec947c776fb",
+      "sha256": "8d9aeb5962ee1b8ee57e91ac2614494b11fec17ee097a960d3b5264d9a6f4907",
+      "bytes": 7761,
+      "baseline_blob": "e9da8b5055725eb73711cfc0476ce11632da95ca",
+      "main_blob": null,
+      "action": "new_test_or_fixture",
+      "original": {
+        "path": "original/web/tests/uc087_confirmation_enrollment_binding_no_db.php",
+        "exists": false
+      },
+      "codi_drive": {
+        "path": "codi-drive/web-actual/tests/uc087_confirmation_enrollment_binding_no_db.php",
+        "exists": false
+      },
+      "state": "IMPLEMENTED_IN_BRANCH; native_and_environment_verification_deferred"
+    },
+    {
+      "path": "web/tests/uc087_group_confirmation_browser_pure.cjs",
+      "git_blob": "f88643b8ada58737905bfd467f085d8175f4ba23",
+      "sha256": "920a73a45d488415faaa19e9cf5db5e6e0fc23ab48941d8fc38c92cca45b8e4e",
+      "bytes": 6785,
+      "baseline_blob": "4a57d473892e4ef3817a344c46622f21e00c7267",
+      "main_blob": null,
+      "action": "new_test_or_fixture",
+      "original": {
+        "path": "original/web/tests/uc087_group_confirmation_browser_pure.cjs",
+        "exists": false
+      },
+      "codi_drive": {
+        "path": "codi-drive/web-actual/tests/uc087_group_confirmation_browser_pure.cjs",
+        "exists": false
+      },
+      "state": "IMPLEMENTED_IN_BRANCH; native_and_environment_verification_deferred"
+    },
+    {
+      "path": "web/tests/uc087_group_staging_browser_pure.cjs",
+      "git_blob": "c0908796719aea75e4730e97fb0f4f1f5da94968",
+      "sha256": "933da2a0e6721a9a57f8096605847c5c23ab52a4c378ac1edae7f56b1b87939a",
+      "bytes": 14047,
+      "baseline_blob": null,
+      "main_blob": null,
+      "action": "new_test_or_fixture",
+      "original": {
+        "path": "original/web/tests/uc087_group_staging_browser_pure.cjs",
+        "exists": false
+      },
+      "codi_drive": {
+        "path": "codi-drive/web-actual/tests/uc087_group_staging_browser_pure.cjs",
+        "exists": false
+      },
+      "state": "IMPLEMENTED_IN_BRANCH; native_and_environment_verification_deferred"
+    },
+    {
+      "path": "web/tests/uc087_group_staging_render_no_db.php",
+      "git_blob": "db3ae9aa5341a793c80624bb647f55d49c8e55ed",
+      "sha256": "11df56ae149ea89538933fbe253627640a40a0d806a92c206b0f62c5ebafc78c",
+      "bytes": 2601,
+      "baseline_blob": null,
+      "main_blob": null,
+      "action": "new_test_or_fixture",
+      "original": {
+        "path": "original/web/tests/uc087_group_staging_render_no_db.php",
+        "exists": false
+      },
+      "codi_drive": {
+        "path": "codi-drive/web-actual/tests/uc087_group_staging_render_no_db.php",
+        "exists": false
+      },
+      "state": "IMPLEMENTED_IN_BRANCH; native_and_environment_verification_deferred"
+    },
+    {
+      "path": "web/tests/uc087_pay_academic_lookup_browser_pure.cjs",
+      "git_blob": "6d9bf6a93fb00c224eccddf9f15e76892463bb59",
+      "sha256": "d834338ea49f803a72cdf8747d8b512ec1cb2924e3ad2d818362535280b0b536",
+      "bytes": 12301,
+      "baseline_blob": null,
+      "main_blob": null,
+      "action": "new_test_or_fixture",
+      "original": {
+        "path": "original/web/tests/uc087_pay_academic_lookup_browser_pure.cjs",
+        "exists": false
+      },
+      "codi_drive": {
+        "path": "codi-drive/web-actual/tests/uc087_pay_academic_lookup_browser_pure.cjs",
+        "exists": false
+      },
+      "state": "IMPLEMENTED_IN_BRANCH; native_and_environment_verification_deferred"
+    }
+  ],
+  "owner_heads": {
+    "1006": "216f17599a2671ea12de5660270723475bafe95d",
+    "856": "724f0f3c309756a14766cc084fdffc1be5190ce6",
+    "1096": "bb888f1ad602427516e4ec8df9f362eab66903e2",
+    "976": "cc78ab8038091a57aabd55bfd0ee62a2570aa3f6"
+  },
+  "identity_issue": {
+    "number": 1314,
+    "state": "open",
+    "comments": 0,
+    "updated_at": "2026-10-24T19:44:04Z"
+  }
+}

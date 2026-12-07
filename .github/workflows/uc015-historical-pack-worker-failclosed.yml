@@ -1,0 +1,30 @@
+name: UC-015 historical PACK fiscal map fail-closed (no DB)
+
+on:
+  pull_request:
+    paths:
+      - 'sif/src/Service/SharedSingleRecipientWorkerBoundary.php'
+      - 'sif/src/Service/SharedReceiptWorkerBridge.php'
+      - 'sif/tests/run-uc015-historical-pack-worker-denial-no-db.php'
+      - 'sif/tests/run-uc088-worker-single-recipient-boundary-no-db.php'
+      - '.github/workflows/uc015-historical-pack-worker-failclosed.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  pack-worker-fiscal-boundary:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Offline PHP source syntax
+        run: |
+          php -l sif/src/Service/SharedSingleRecipientWorkerBoundary.php
+          php -l sif/tests/run-uc015-historical-pack-worker-denial-no-db.php
+          php -l sif/tests/run-uc088-worker-single-recipient-boundary-no-db.php
+      - name: Historic PACK recipient map denial (pure, no database)
+        run: php sif/tests/run-uc015-historical-pack-worker-denial-no-db.php
+      - name: Shared PACK/GRUP null-scope and legacy compatibility (pure)
+        run: php sif/tests/run-uc088-worker-single-recipient-boundary-no-db.php

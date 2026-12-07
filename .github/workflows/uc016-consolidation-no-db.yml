@@ -1,0 +1,164 @@
+name: UC-016 consolidated PAY/GRUP/PACK contracts (no DB)
+
+on:
+  pull_request:
+    paths:
+      - 'web/pagina_efectuar_pagament_grup_automatic.php'
+      - 'web/inc/GroupBillingScopeReader.php'
+      - 'web/PagamentGrupAutomatic.php'
+      - 'web/pagina_confirmar_facturacio_grup.php'
+      - 'web/inc/GroupBillingHandoffPolicy.php'
+      - 'web/inc/GroupBillingConfirmation.php'
+      - 'sif/src/Service/RedsysGroupPaymentIntentService.php'
+      - 'sif/src/Service/GroupInvoiceCommercialStager.php'
+      - 'sif/src/Service/GroupPaymentNotificationService.php'
+      - 'sif/tests/run-group-receipt-outbox-pure.php'
+      - 'sif/src/Service/LegacyGroupInvoicePayloadBuilder.php'
+      - 'sif/tests/run-uc016-group-payload-money-no-db.php'
+      - 'sif/src/Service/RedsysGroupInvoiceService.php'
+      - 'sif/tests/run-uc016-group-callback-exact-money-no-db.php'
+      - 'sif/tests/run-uc016-group-frozen-preflight-no-db.php'
+      - 'sif/tests/run-uc016-group-commercial-stager-money-no-db.php'
+      - 'sif/src/Repository/LegacyGroupSnapshotRepository.php'
+      - 'sif/tests/Unit/LegacyGroupSnapshotRepositoryTest.php'
+      - 'sif/tests/run-uc016-group-responsible-cardinality-no-db.php'
+      - 'sif/tests/run-uc016-group-intent-confirmed-balance-no-db.php'
+      - 'web/tests/uc016_group_billing_session_isolation_no_db.php'
+      - 'web/tests/uc016_group_billing_handoff_no_db.php'
+      - 'web/Edicio.php'
+      - 'web/EdicioPack.php'
+      - 'web/tests/uc016_group_pack_edition_constructor_contract_no_db.php'
+      - 'web/tests/uc016_group_pack_preview_scope_no_db.php'
+      - 'web/inc/PayPackReturnContext.php'
+      - 'web/inc/PayGroupReturnContext.php'
+      - 'web/tests/uc016_group_return_no_network.php'
+      - 'web/inc/PayGroupStatusClient.php'
+      - 'web/ajax/consultar_estat_pagament_grup.php'
+      - 'sif/public/api/redsys/group-status.php'
+      - 'sif/src/Service/RedsysGroupPaymentStatusService.php'
+      - 'sif/tests/run-uc016-group-status-intent-uuid-no-db.php'
+      - 'sif/tests/run-uc016-group-status-public-errors-no-db.cjs'
+      - 'web/tests/uc016_group_scope_fake_mysqli_no_db.php'
+      - 'sif/src/Service/NotificationMailComposer.php'
+      - 'sif/src/Service/GroupReceiptMailPolicy.php'
+      - 'sif/src/Service/GroupBillingConfirmationPolicy.php'
+      - 'sif/src/Service/PackBillingConfirmationPolicy.php'
+      - 'sif/config/pay-domain-deployment.json'
+      - 'sif/config/pay-web-dependencies.json'
+      - 'sif/tests/uc016_shared_consolidation_contract.test.cjs'
+      - 'sif/tests/uc016-main-manifest-union-check.cjs'
+      - '.github/workflows/uc016-consolidation-no-db.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  offline-consolidation:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          coverage: none
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Lint consolidated PHP boundaries
+        run: |
+          php -l web/pagina_efectuar_pagament_grup_automatic.php
+          php -l web/inc/GroupBillingScopeReader.php
+          php -l web/PagamentGrupAutomatic.php
+          php -l web/tests/uc016_group_view_methods_no_db.php
+          php -l sif/src/Service/LegacyGroupInvoicePayloadBuilder.php
+          php -l sif/tests/run-uc016-group-payload-money-no-db.php
+          php -l sif/src/Service/RedsysGroupInvoiceService.php
+          php -l sif/src/Service/GroupPaymentNotificationService.php
+          php -l sif/tests/run-group-receipt-outbox-pure.php
+          php -l sif/src/Service/RedsysGroupPaymentIntentService.php
+          php -l sif/src/Service/GroupInvoiceCommercialStager.php
+          php -l sif/tests/run-uc016-group-commercial-stager-money-no-db.php
+          php -l sif/src/Repository/LegacyGroupSnapshotRepository.php
+          php -l sif/tests/Unit/LegacyGroupSnapshotRepositoryTest.php
+          php -l sif/tests/run-uc016-group-responsible-cardinality-no-db.php
+          php -l sif/tests/run-uc016-group-intent-confirmed-balance-no-db.php
+          php -l sif/tests/run-uc016-group-callback-exact-money-no-db.php
+          php -l sif/tests/run-uc016-group-frozen-preflight-no-db.php
+          php -l web/pagina_confirmar_facturacio_grup.php
+          php -l web/inc/GroupBillingHandoffPolicy.php
+          php -l web/inc/GroupBillingConfirmation.php
+          php -l web/tests/uc016_group_billing_session_isolation_no_db.php
+          php -l web/tests/uc016_group_billing_handoff_no_db.php
+          php -l web/Edicio.php
+          php -l web/EdicioPack.php
+          php -l web/tests/uc016_group_pack_edition_constructor_contract_no_db.php
+          php -l web/tests/uc016_group_pack_preview_scope_no_db.php
+          php -l web/inc/PayPackReturnContext.php
+          php -l web/inc/PayGroupReturnContext.php
+          php -l web/tests/uc016_group_return_no_network.php
+          php -l web/tests/uc016_group_scope_fake_mysqli_no_db.php
+          php -l web/inc/PayGroupStatusClient.php
+          php -l web/ajax/consultar_estat_pagament_grup.php
+          php -l sif/public/api/redsys/group-status.php
+          php -l sif/src/Service/RedsysGroupPaymentStatusService.php
+          php -l sif/tests/run-uc016-group-status-intent-uuid-no-db.php
+          php -l web/inc/PrismaPayUrls.php
+          php -l sif/public/api/redsys/pack-status.php
+          php -l sif/src/Service/GroupReceiptMailPolicy.php
+          php -l sif/src/Service/NotificationMailComposer.php
+          php -l sif/src/Service/GroupBillingConfirmationPolicy.php
+          php -l sif/src/Service/PackBillingConfirmationPolicy.php
+      - name: Static source, release and fail-closed boundary checks
+        run: |
+          node --check sif/tests/uc016-main-manifest-union-check.cjs
+          node sif/tests/uc016-main-manifest-union-check.cjs --self-test
+          node --check sif/tests/uc016_shared_consolidation_contract.test.cjs
+          node --check sif/tests/run-uc016-group-status-public-errors-no-db.cjs
+          node sif/tests/uc016_shared_consolidation_contract.test.cjs
+      - name: GRUP legacy view rendering and name validation span (no DB)
+        run: php web/tests/uc016_group_view_methods_no_db.php
+      - name: GRUP receipt-only outbox and literal IDPAG (no DB/SMTP)
+        run: php sif/tests/run-group-receipt-outbox-pure.php
+      - name: GRUP invoice payload frozen price and identity integrity (no DB)
+        run: php sif/tests/run-uc016-group-payload-money-no-db.php
+      - name: GRUP staging commercial exact EUR cents (no DB)
+        run: php sif/tests/run-uc016-group-commercial-stager-money-no-db.php
+      - name: GRUP SIF responsible uniqueness before fiscal snapshot (no DB)
+        run: php sif/tests/run-uc016-group-responsible-cardinality-no-db.php
+      - name: GRUP immutable intent reuse and confirmed balance (no DB)
+        run: php sif/tests/run-uc016-group-intent-confirmed-balance-no-db.php
+      - name: GRUP immutable receipt preflight before commercial staging (no DB)
+        run: php sif/tests/run-uc016-group-frozen-preflight-no-db.php
+      - name: GRUP exact signed-callback money (no DB)
+        run: php sif/tests/run-uc016-group-callback-exact-money-no-db.php
+      - name: GRUP declared payer browser source (no DB)
+        run: |
+          node --check web/js1619773569/mostrarPagamentGrupAutomatic.min.js
+          node --test web/tests/uc016_group_declared_payer_document_ui_no_db.cjs
+      - name: GRUP fiscal consent, CSRF, Unicode and independent IDPAG tabs (no DB)
+        run: php web/tests/uc016_group_billing_session_isolation_no_db.php
+      - name: Verify GRUP billing WEB-to-PAY origins and cardholder field contract
+        run: php web/tests/uc016_group_billing_handoff_no_db.php
+      - name: Verify GRUP/PACK edition constructor arguments without MySQL
+        run: php web/tests/uc016_group_pack_edition_constructor_contract_no_db.php
+      - name: Verify bounded active GRUP preview and legacy PACK reference
+        run: php web/tests/uc016_group_pack_preview_scope_no_db.php
+      - name: GRUP checkout origin, scope and callback without MySQL
+        run: |
+          php -n web/tests/uc016_group_scope_fake_mysqli_no_db.php
+          php -n web/tests/uc016_group_origin_preflight_no_db.php
+          php -n web/tests/uc016_group_same_origin_preflight_no_db.php
+          php web/tests/uc016_group_return_no_network.php
+          php sif/tests/run-uc016-group-status-intent-uuid-no-db.php
+          node sif/tests/run-uc016-group-status-public-errors-no-db.cjs
+      - name: GRUP persisted allocation guard and composer (fake PDO)
+        run: |
+          php sif/tests/run-uc016-group-ledger-guard-no-db.php
+          php sif/tests/run-uc016-group-receipt-consumer-no-db.php
+      - name: PACK return and multi-recipient defensive boundary
+        run: |
+          php sif/tests/run-pack-multi-recipient-no-db.php
+          php sif/tests/run-uc015-pack-return-no-db.php
+          node sif/tests/run-uc015-pack-release-no-db.cjs

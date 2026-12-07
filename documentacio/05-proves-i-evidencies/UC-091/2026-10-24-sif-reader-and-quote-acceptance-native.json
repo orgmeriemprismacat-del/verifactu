@@ -1,0 +1,61 @@
+{
+  "date": "2026-10-24",
+  "scope": "UC-091 server-side accepted quote + read-only SIF WEB-PDO quote reader",
+  "pr": 1291,
+  "native_php": "8.4.24",
+  "source_sha": {
+    "web/inc/Uc091GroupQuoteAcceptance.php": "fcd77b49c0771181bfab1ffd7aaee2a4000b61bf",
+    "web/tests/uc091_group_quote_acceptance_pure.php": "b3249923cf15ca8bb72a4e7cc78feea1cea7f2f8",
+    "sif/src/Repository/Uc091FrozenGroupQuoteReader.php": "81e992801da1a9a91dc8fe30b2d754886b031f09",
+    "sif/tests/run-uc091-frozen-group-quote-reader-pdo-pure.php": "81156510b0de2606e880c4dd9e345a15e3b02167"
+  },
+  "commands": [
+    {
+      "cmd": "php web/tests/uc091_group_quote_acceptance_pure.php",
+      "passed": 21,
+      "failed": 0
+    },
+    {
+      "cmd": "php sif/tests/run-uc091-frozen-group-quote-reader-pdo-pure.php",
+      "passed": 17,
+      "failed": 0
+    },
+    {
+      "cmd": "php sif/tests/run-uc091-frozen-group-quote-pure.php",
+      "passed": 28,
+      "failed": 0
+    },
+    {
+      "cmd": "php sif/tests/run-uc091-web-sif-quote-interoperability-pure.php",
+      "passed": 8,
+      "failed": 0
+    },
+    {
+      "cmd": "php -l on the four newly published PHP files",
+      "result": "PASS"
+    },
+    {
+      "cmd": "git hash-object on the four new sources",
+      "result": "All matched GitHub blob SHA"
+    }
+  ],
+  "total_cases_this_resume": 74,
+  "failed": 0,
+  "not_run": [
+    "MySQL8 real",
+    "production WEB/PAY shared transaction",
+    "HTTP/CSRF/UI",
+    "bank Redis/Redsys",
+    "AEAT",
+    "DDL migration",
+    "deployment",
+    "end-to-end"
+  ],
+  "required_owner_connections": [
+    "UC-118 #1287: show original quote, explicitly confirm, issue HMAC token in authenticated CSRF-protected POST and verify it before journal staging.",
+    "UC-016 #1099/#976: begin authorised WEB database read transaction, use Uc091FrozenGroupQuoteReader with SIF-locked coverage and source_id before DS_ORDER; preserve signed snapshot inside bank intent.",
+    "Do not use customer-supplied JSON or trust SHA as authentication.",
+    "Do not assume the prepared uc091_group_quote_snapshot table exists until approved migration."
+  ],
+  "current_lifecycle": "CANDIDATE_CODE_PUBLISHED_NO_RUNTIME_WIRING"
+}

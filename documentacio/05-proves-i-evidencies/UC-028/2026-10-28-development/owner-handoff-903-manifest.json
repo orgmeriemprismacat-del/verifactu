@@ -1,0 +1,106 @@
+{
+  "observed_at": "2026-10-28T01:18:17.996786+00:00",
+  "php": "8.3.6",
+  "summary": {
+    "owner_pr": 903,
+    "owner_base_head": "34b1f6907ce37698620e2a2b7a8b9590fe3537fe",
+    "temporary_candidate_git_blob": "f67067b419d7d3e52c92fa1db4ef21e0fc91d295",
+    "pass": 52,
+    "fail": 0,
+    "scope": "Temporary owner candidate only; real workflow/gateway/journal/lineage and real signature verifier for transfer fixture; SQL-simulated PDO, synthetic notice, no DB/network or repository patch application",
+    "replaced_unpatched_expectations": [
+      "testIndirectWorkflowRollsBackAtRealSharedCompatibilityGateWithoutCommittingJournal",
+      "testAppliedCreditBridgeUsesCanonicalReceiptIdentityAndPreservesAncestorDebit"
+    ]
+  },
+  "commands": [
+    {
+      "command": [
+        "/tmp/uc028-php-runtime/bin/php",
+        "-l",
+        "tools/uc028/tests/reproduce-shared-consumer-dependency.php"
+      ],
+      "exit_code": 0,
+      "stdout": "No syntax errors detected in tools/uc028/tests/reproduce-shared-consumer-dependency.php\n",
+      "stderr": ""
+    },
+    {
+      "command": [
+        "/tmp/uc028-php-runtime/bin/php",
+        "-l",
+        "tools/uc028/tests/test-owner-handoff-903.php"
+      ],
+      "exit_code": 0,
+      "stdout": "No syntax errors detected in tools/uc028/tests/test-owner-handoff-903.php\n",
+      "stderr": ""
+    },
+    {
+      "command": [
+        "/tmp/uc028-php-runtime/bin/php",
+        "-l",
+        "/workspace/scratch/3cecccf2c6dc/uc028-owner903-proposed-EnrollmentFundMovementRepository.php"
+      ],
+      "exit_code": 0,
+      "stdout": "No syntax errors detected in /workspace/scratch/3cecccf2c6dc/uc028-owner903-proposed-EnrollmentFundMovementRepository.php\n",
+      "stderr": ""
+    },
+    {
+      "command": [
+        "/tmp/uc028-php-runtime/bin/php",
+        "tools/uc028/tests/test-owner-handoff-903.php",
+        "/workspace/scratch/3cecccf2c6dc/uc028-owner903-proposed-EnrollmentFundMovementRepository.php"
+      ],
+      "exit_code": 0,
+      "stdout": "[PASS] existing:testPreviewDoesNotCreateAnyMoneyAndRedactsPrivateEvidence\n[PASS] existing:testConfirmCreatesOneRefundForNInvoicesAndCompleteProvenance\n[PASS] existing:testMultipleEnrollmentsOfOneInvoiceAreAggregatedExactly\n[PASS] existing:testReplayAndStatusUseCommittedEffectsWithoutRecalculatingSpentFunds\n[PASS] existing:testSourceDriftRejectsConfirmationAndCanBePreviewedAgain\n[PASS] existing:testExpiredPreviewRejectsBeforeMoney\n[PASS] existing:testChangedEvidenceCannotRewriteFrozenDestinationOrDecision\n[PASS] existing:testUnavailableEvidencePreservesFinancialStatusAndPreventsConfirmation\n[PASS] existing:testWrongActorAndReadOnlyRoleAreAuditedRejections\n[PASS] existing:testBrowserMoneyAndActorFieldsAreRejectedBeforeEvidenceRead\n[PASS] existing:testPlanRejectsUnbalancedMoneyDuplicateSourcesAndMoreThanFiftyParts\n[PASS] existing:testAttestedOwnerAndConsentAreRequiredWithoutFiscalRecipientInference\n[PASS] existing:testUnconfirmedChargeAndAnotherInvoiceCannotFundRefund\n[PASS] existing:testTransferredSourcesAndIncompleteOriginalReceiptListAreRejected\n[PASS] existing:testNthFundFailureRollsBackRefundAllocationsAndFirstProvenance\n[PASS] existing:testPartialProvenanceAndSuccessTraceFailuresRollBackAllEconomicEffects\n[PASS] existing:testCheckedLockAndSourceSqlFailClosedForPrepareExecuteAndSqlstate\n[PASS] existing:testRejectedBeginAndCommitCannotReturnFinancialSuccess\n[PASS] existing:testLostCommitAcknowledgementRecoversStatusWithoutSecondRefund\n[PASS] existing:testPostCommitNoticeFailureIsRecoverableWithoutRepeatingMoney\n[PASS] existing:testQueueBeforeFinancialCompletionIsRejected\n[PASS] existing:testReleaseFailurePreservesConfirmedFinancialResultAndIsVisible\n[PASS] existing:testExternalReceiptReuseChecksMetadataAndEntirePlanBeforeAdoption\n[PASS] existing:testCompletedCaseDoesNotHideMissingProvenanceOrExtraFundExits\n[PASS] existing:testExistingMonetaryCreditIsConsumedWithoutSecondEnrollmentExit\n[PASS] existing:testCreditZeroRemainderBecomesUsedAndReplayRemainsReadable\n[PASS] existing:testPromotionalWrongOwnerAndInsufficientCreditAreRejected\n[PASS] existing:testCreditUpdateMustAffectExactlyOneRowAndRollbackRefundOnFailure\n[PASS] existing:testMixedDirectAndCreditPlanRollsBackCreditWhenLaterTraceFails\n[PASS] existing:testCreditCannotUseProvenanceFromAnEqualOrFutureLedgerId\n[PASS] existing:testRealPrivateSignedSourceConnectsToWorkflowForTransferAndRedsys\n[PASS] existing:testSilentSharedReceiptClaimAndProvenanceWritesCannotCommitIncompleteMoney\n[PASS] existing:testTwoScopedTransfersPreservePartialAmountsAndConsumeOnlyImmediateSource\n[PASS] existing:testMissingTransferScopesReversedAncestorsAndCyclesAreRejected\n[PASS] existing:testAWholeForeignPayerLotIsPreservedWhileTheAttestedLotFundsTheReturn\n[PASS] existing:testPartialRefundCannotAttributeAMixedTransferToOnlyItsFirstRoot\n[PASS] existing:testCreditCreatedFromTransferredMoneyCanBeRefundedWithoutNewFundExit\n[PASS] existing:testWrongCreditBridgeOverspentBalanceAndContradictoryAllocationCannotAuthorizeMoney\n[PASS] existing:testUnattributedAndPartiallyAttributedHistoricalRefundsBlockAnotherReturn\n[PASS] existing:testUnknownCurrentCreditStatePreservesHistoricalRefundButPreventsNewSpending\n[PASS] existing:testSharedApprovalSeamRequiresCompletedCaseAndWholeImmutableEffect\n[PASS] existing:testSharedApprovalRejectsMissingMalformedJournalPaymentPlanAndDuplicateExit\n[PASS] candidate:transfer100_refund10_completed_credit90\n[PASS] candidate:applied_credit_completed_without_spending_ancestor_twice\n[PASS] candidate:reject_absent_without_new_commit\n[PASS] candidate:reject_previewed_without_new_commit\n[PASS] candidate:reject_case_hash_without_new_commit\n[PASS] candidate:reject_evidence_hash_without_new_commit\n[PASS] candidate:reject_plan_without_new_commit\n[PASS] candidate:reject_partial_provenance_without_new_commit\n[PASS] candidate:reject_actor_without_new_commit\n[PASS] candidate:reject_payment_without_new_commit\n{\n    \"owner_pr\": 903,\n    \"owner_base_head\": \"34b1f6907ce37698620e2a2b7a8b9590fe3537fe\",\n    \"temporary_candidate_git_blob\": \"f67067b419d7d3e52c92fa1db4ef21e0fc91d295\",\n    \"pass\": 52,\n    \"fail\": 0,\n    \"scope\": \"Temporary owner candidate only; real workflow/gateway/journal/lineage and real signature verifier for transfer fixture; SQL-simulated PDO, synthetic notice, no DB/network or repository patch application\",\n    \"replaced_unpatched_expectations\": [\n        \"testIndirectWorkflowRollsBackAtRealSharedCompatibilityGateWithoutCommittingJournal\",\n        \"testAppliedCreditBridgeUsesCanonicalReceiptIdentityAndPreservesAncestorDebit\"\n    ]\n}\n",
+      "stderr": ""
+    }
+  ],
+  "independent_static_review": "uc028_legacy_trace and root reviewed patch plus helper; no invariant bypass identified",
+  "production_owner_file_modified": false,
+  "published": false,
+  "files": {
+    "tools/uc028/owner-handoff-903.patch": {
+      "sha256": "9438f5a6af6242c9323c0ee0b9b8835113281f3215bb14edff63a6a7dde31e54",
+      "git_blob": "fc6b06a0591e02ca44ce7fa61f86d776c7710d73"
+    },
+    "tools/uc028/tests/test-owner-handoff-903.php": {
+      "sha256": "2b806106cc7e451b0ee6b67dfa5056b0fa33308f9189eed6d01af407a9265ddb",
+      "git_blob": "9484f4710c816ec5e1e682616ac700287366c288"
+    },
+    "tools/uc028/tests/reproduce-shared-consumer-dependency.php": {
+      "sha256": "b40f58377e4cd5f0b6cc64a8590b7a2b6155d2c76765ab4dadfbceb4e789767a",
+      "git_blob": "73c35d3a6c60054441ef34b4025ffb7ca5ed4748"
+    },
+    "tools/uc028/README.md": {
+      "sha256": "aeede5b8142087e4b0c5308b38a39421d043ddf160918f3f847b4ef641097cee",
+      "git_blob": "16123da8cf7dfbd60eae2642dc7d0d50232b88a6"
+    },
+    "sif/src/Service/RefundRegistrationMonetaryLineage.php": {
+      "sha256": "a0b5b72ac15c7b214abc2862766960af60aebeb9b34fe10405d3aaf8dbfb274e",
+      "git_blob": "26fff96c2d5a23ed47ab3d95fb55f517daee0dd7"
+    },
+    "sif/src/Service/RefundRegistrationFundWriter.php": {
+      "sha256": "384a7dfb6905844a3e5229ea945ad25ebb9bce345115c63cc563e8e827ee369b",
+      "git_blob": "5710a4107857e8bb7d4b86f48d6ef86632803942"
+    },
+    "sif/src/Service/RefundRegistrationWorkflow.php": {
+      "sha256": "ff37c4d1e15e2624ce624cb6c2e8c82a605afe3a445f150a25cd5f3921c18399",
+      "git_blob": "a8b18ebad0029b3b3fe5bb6f56eb467b9e7cb738"
+    },
+    "sif/tests/Support/RefundWorkflowPdo.php": {
+      "sha256": "ac2fbf4a59ddc1c466cc181ee19ab5040656c5f78b3f70130a89a69608636ef0",
+      "git_blob": "c77f43865757f554b36f2dce73d15a5023ffd4aa"
+    },
+    "sif/tests/Unit/RefundRegistrationWorkflowTest.php": {
+      "sha256": "ccda8ee4d11da4bd4648d9bacc22f75c151b7edc9157d28b5c9080a7de78c080",
+      "git_blob": "b8ed93c422086322774588009188a00b06589d54"
+    }
+  },
+  "not_executed": [
+    "owner branch modification/publication",
+    "merge/main integration",
+    "real MySQL/concurrency",
+    "operational bank/source evidence",
+    "SMTP/hosting/deployment"
+  ]
+}

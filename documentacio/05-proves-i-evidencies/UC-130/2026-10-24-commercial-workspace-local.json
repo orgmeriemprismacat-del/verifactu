@@ -1,0 +1,148 @@
+{
+  "date": "2026-10-24",
+  "baseline_main": "175bb506144a2b13223f310a83e5a79e8eb4536f",
+  "implementation_pr": 1315,
+  "documentation_pr_head": "b003224c9d5c734a7bb2f4e8b8b863419aa16e05",
+  "status": {
+    "implemented_in_branch": true,
+    "deployed": false,
+    "hosting_verified": false,
+    "operational_migration_applied": false,
+    "flags_activated": false,
+    "commercial_confirmation_requires_owner_fence": true,
+    "new_payment_requires_owner_snapshot_consumption": true
+  },
+  "results": [
+    {
+      "suite": "uc130_group_proposal_preview_test.php",
+      "status": "PASS",
+      "assertions": 28,
+      "scope": "pure PHP; exact #1310 helper"
+    },
+    {
+      "suite": "uc130_commercial_policy_test.php",
+      "status": "PASS",
+      "assertions": 27,
+      "scope": "pure PHP coverage/composition policy"
+    },
+    {
+      "suite": "uc130_request_values_test.php",
+      "status": "PASS",
+      "assertions": 37,
+      "scope": "native Domain validators"
+    },
+    {
+      "suite": "uc130_http_test.php",
+      "status": "PASS",
+      "assertions": 44,
+      "scope": "actual PHP HTTP classes; synthetic role/session fixtures; endpoint method rejection"
+    },
+    {
+      "suite": "uc130_sources_test.php",
+      "status": "PASS",
+      "assertions": 34,
+      "scope": "real source adapter with simulated PDO"
+    },
+    {
+      "suite": "uc130_commercial_mysql_test.php",
+      "status": "PASS",
+      "assertions": 34,
+      "scope": "real repository/service; MySQL8.4.13; synthetic authoritative sources and fence"
+    },
+    {
+      "suite": "uc130_commercial_concurrency_mysql_test.php",
+      "status": "PASS",
+      "assertions": 10,
+      "scope": "real independent PHP processes/PDO connections; version/exclusivity/journal races; NOT SIF receipt race"
+    },
+    {
+      "suite": "uc130_sources_mysql_test.php",
+      "status": "PASS",
+      "assertions": 22,
+      "scope": "exact existing source CREATE statements; real PDO adapter; temporary synthetic INTRA/WEB/SIF schemas"
+    },
+    {
+      "suite": "uc130_workspace_browser_test.cjs",
+      "status": "PASS",
+      "assertions": 35,
+      "page_errors": 0,
+      "scope": "production JS controller with fixture API; Chromium; no PHP/DB/SIF connection"
+    },
+    {
+      "suite": "uc130_fiscal_coverage_scope_test.php",
+      "status": "PASS",
+      "assertions": 12,
+      "scope": "concurrent branch helper preserved and reused; removed and proposed members, complete server history"
+    },
+    {
+      "suite": "uc130_prototype_browser_test.cjs",
+      "status": "PASS",
+      "assertions": 19,
+      "scope": "historical synthetic prototype only; preserved concurrent branch PENDING correction"
+    }
+  ],
+  "syntax": {
+    "php_lint": "PASS (UC130 application entrypoints, namespace classes and runners)",
+    "node_check": "PASS",
+    "git_diff_check": "PASS"
+  },
+  "not_executed": [
+    "Live hosting authentication/CSRF/ACL",
+    "Browser to PHP to all authoritative source services together",
+    "Real concurrent SIF payment and commercial confirmation with owner fence",
+    "Live UC107 enrollment/reconciliation and 17 explicitly deferred final tests",
+    "Redsys/bank, SMTP, AEAT, production or deployment"
+  ],
+  "code_blobs": {
+    "intranet/Uc130CommercialEditPolicy.php": "b8110819a59f6f06893b2ceb5b06b6481223636b",
+    "intranet/Uc130FiscalCoverageScope.php": "4eaa8b271db03f146899dd9af9204b239ca0308f",
+    "intranet/Uc130GroupProposalPreview.php": "f32c4aecc0dd961561964f4c655601f62d693a8f",
+    "intranet/Uc130GroupReadRepository.php": "b8f1c870dc0d40517fb41628e23ea3dcd6338b95",
+    "intranet/Uc130MembershipProposalPreview.php": "79d0df6180970cedf518e8ebc6b26f088eeb354a",
+    "intranet/ajax/uc130/groups.php": "ec7fba56a5ba5a12ad3e2c3df719fff41d1a7a81",
+    "intranet/css/uc130-groups.css": "424a01b09c7652b866fd0a63461a6727efc11b92",
+    "intranet/database/schema-candidates/uc130_commercial_groups_mysql8.sql": "b95c38037a9fa1fd05b56bf298d36da1537019f0",
+    "intranet/js/uc130-groups.js": "242c50481d867e8bb39fa1c808680a2755ac01a2",
+    "intranet/tests/uc130_commercial_concurrency_mysql_test.php": "3cc71cb8ba9cc537a5b55dd96834a77f1b2864e1",
+    "intranet/tests/uc130_commercial_mysql_test.php": "16c9c77259f726c540144c5a2012ad14b144d0f9",
+    "intranet/tests/uc130_commercial_policy_test.php": "478f27dc5cb078fcc8025468c7494c3ee9eafecd",
+    "intranet/tests/uc130_fiscal_coverage_scope_test.php": "c6cd3a79e5ba85920f1cd511b95a6a53936c3d84",
+    "intranet/tests/uc130_group_proposal_preview_test.php": "c184dbc763c306d0c802461f9fabbc3c63934207",
+    "intranet/tests/uc130_http_test.php": "467af1023cb7b72aa7bdcee789e39982c1f410e2",
+    "intranet/tests/uc130_prototype_browser_test.cjs": "0675e85e6e53416d9090348251823f9a8b1b5770",
+    "intranet/tests/uc130_request_values_test.php": "f9839df0e5053be95495754ee9e36ac57259a7df",
+    "intranet/tests/uc130_sources_mysql_test.php": "098586642df62654f3be1de62a733e48361cb80e",
+    "intranet/tests/uc130_sources_test.php": "946b3423f0557d90756eb51b427a10582793a73c",
+    "intranet/tests/uc130_workspace_browser_test.cjs": "6667d7ecf8ee0773c3fbe43fd395c22adf6164e4",
+    "intranet/uc130/CommercialRepository.php": "c34671842870536215b107d96d3ba3c700c22aa5",
+    "intranet/uc130/CommercialService.php": "4ebc9905e35bf01bac348b67f983f99d79190abf",
+    "intranet/uc130/Domain.php": "a5aa76982f527eff04de1a5163aa8530ce14b6f8",
+    "intranet/uc130/HttpBootstrap.php": "791f5e31a182d4b1ff197211d80b47f1e42cbd7c",
+    "intranet/uc130/HttpController.php": "491472f14b89f9215ab5caf213a7789c3d5e139a",
+    "intranet/uc130/LegacyCommercialSources.php": "6d82cdddfd89ec83868d53910bc0857a9f29bbd7",
+    "intranet/uc130/runtime.example.php": "6867acd11a597891b40a4d246096f99590944665",
+    "intranet/uc130-enrollment.php": "4624630afdc098c10617a7109fff5f94f81f2449",
+    "intranet/uc130-groups.php": "411ffdca8f1694f7b804d09a4f662d3ac7e5f53d"
+  },
+  "runtime": {
+    "php": "8.4.27",
+    "mysql": "8.4.13",
+    "browser": "Chromium via Playwright local",
+    "containers": "verifactu-php:8.4 and mysql:8.4; synthetic fixture network only"
+  },
+  "commands": {
+    "pure": "php intranet/tests/{uc130_group_proposal_preview_test,uc130_commercial_policy_test,uc130_request_values_test,uc130_http_test,uc130_sources_test}.php (each runner separately)",
+    "commercial_mysql": "UC130_TEST_DSN=mysql:host=uc130-test-mysql;dbname=uc130_test;charset=utf8mb4 + UC130_TEST_USER/UC130_TEST_PASSWORD → php intranet/tests/uc130_commercial_mysql_test.php then php intranet/tests/uc130_commercial_concurrency_mysql_test.php",
+    "source_mysql": "UC130_SOURCE_MYSQL_TEST=1 UC130_MYSQL_HOST=uc130-test-mysql UC130_MYSQL_PASSWORD=<synthetic fixture password> php intranet/tests/uc130_sources_mysql_test.php",
+    "ui": "UC130_PLAYWRIGHT_MODULE=/opt/codex/cua_node/lib/node_modules/playwright-core node intranet/tests/uc130_workspace_browser_test.cjs"
+  },
+  "concurrent_changes_preserved_from": "ba30beecf8402eabb207f52aa73c978b0c89667f",
+  "regressions_fixed": [
+    "historical coverage test caught RuntimeException but validation throws InvalidArgumentException; runner catches Throwable and checks exact code/message",
+    "company ACL search cap/name filter",
+    "exact course edition identity must include aula/ID_CURS",
+    "journal recovery waits for in-flight transaction",
+    "UI reloads authoritative detail after replay",
+    "pending historic attempts and confirmed receipts across changed or zero current IDPAG"
+  ]
+}

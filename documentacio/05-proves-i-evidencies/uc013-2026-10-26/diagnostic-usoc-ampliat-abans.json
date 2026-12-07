@@ -1,0 +1,320 @@
+{
+  "date": "2026-10-26",
+  "baseline": "802fb3dc22f81853226f51580f6bd13f5c78f785",
+  "phase": "Initial diagnostic before package/issuance-test corrections in this increment",
+  "scope": "All 51 *Usoc*Test.php files in Integration and Unit, one subprocess per file; local synthetic MySQL only. Diagnostic snapshot, not a passing suite or environment readiness.",
+  "files": 51,
+  "totals": {
+    "passed": 253,
+    "failed": 34
+  },
+  "results": [
+    {
+      "file": "sif/tests/Integration/LegacyUsocCourseChangePricingResolverTest.php",
+      "exit_code": 0,
+      "stdout": "[PASS] Prisma\\Sif\\Tests\\Integration\\LegacyUsocCourseChangePricingResolverTest::testResolvesContractualDiscountAndTenEuroStudentContribution\n[PASS] Prisma\\Sif\\Tests\\Integration\\LegacyUsocCourseChangePricingResolverTest::testUsesSourceHoursForManagementFeeAndCurrentContractTariff\n[PASS] Prisma\\Sif\\Tests\\Integration\\LegacyUsocCourseChangePricingResolverTest::testRejectsSubcentAndFloatingContractPrices\n[PASS] Prisma\\Sif\\Tests\\Integration\\LegacyUsocCourseChangePricingResolverTest::testAmbiguousOrMissingContractNeverFallsBackToAffiliatePrice\n[PASS] Prisma\\Sif\\Tests\\Integration\\LegacyUsocCourseChangePricingResolverTest::testRejectsUnvalidatedOrOrdinaryAffiliateSource\n[PASS] Prisma\\Sif\\Tests\\Integration\\LegacyUsocCourseChangePricingResolverTest::testRejectsZeroEntityAndMissingApprovalEvidence\n[PASS] Prisma\\Sif\\Tests\\Integration\\LegacyUsocCourseChangePricingResolverTest::testClientCannotSupplyPricesOrManagementFee\nSIF_TEST_FILE_RESULT={\"passed\":7,\"failed\":0}\n",
+      "stderr": ""
+    },
+    {
+      "file": "sif/tests/Integration/LegacyUsocDiscountValidationSecurityTest.php",
+      "exit_code": 1,
+      "stdout": "[FAIL] Prisma\\Sif\\Tests\\Integration\\LegacyUsocDiscountValidationSecurityTest::testAlreadyAppliedActiveUsocCannotSkipSifReconciliation: Expected true, got false\n[FAIL] Prisma\\Sif\\Tests\\Integration\\LegacyUsocDiscountValidationSecurityTest::testLegacyDiscountValidationUsesPostCsrfAndEditPermission: Expected string to contain 'consultaRolsEdiicio(\\'/alumnes/validar-descomptes/\\')'\nSIF_TEST_FILE_RESULT={\"passed\":0,\"failed\":2}\n",
+      "stderr": ""
+    },
+    {
+      "file": "sif/tests/Integration/LegacyUsocInvoicePayloadBuilderTest.php",
+      "exit_code": 0,
+      "stdout": "[PASS] Prisma\\Sif\\Tests\\Integration\\LegacyUsocInvoicePayloadBuilderTest::testFrozenConfirmedBillingOverridesLegacyInvoiceRecipient\n[PASS] Prisma\\Sif\\Tests\\Integration\\LegacyUsocInvoicePayloadBuilderTest::testIncompleteFrozenBillingFailsClosedInsteadOfFallingBackToLegacy\n[PASS] Prisma\\Sif\\Tests\\Integration\\LegacyUsocInvoicePayloadBuilderTest::testBuildsStudentPayloadFromValidatedUsocSnapshot\n[PASS] Prisma\\Sif\\Tests\\Integration\\LegacyUsocInvoicePayloadBuilderTest::testComposesStudentPayloadWithValidatedRedsysNotificationAndPayment\n[PASS] Prisma\\Sif\\Tests\\Integration\\LegacyUsocInvoicePayloadBuilderTest::testBuildsEntityPayloadWithExplicitUsocBillingData\n[PASS] Prisma\\Sif\\Tests\\Integration\\LegacyUsocInvoicePayloadBuilderTest::testRejectsSnapshotsThatAreNotValidatedUsocDiscounts\n[PASS] Prisma\\Sif\\Tests\\Integration\\LegacyUsocInvoicePayloadBuilderTest::testUsesExplicitAmountsWithoutFixedUsocPercentage\n[PASS] Prisma\\Sif\\Tests\\Integration\\LegacyUsocInvoicePayloadBuilderTest::testRejectsZeroStudentAmountUntilFreeUsocCircuitIsDefined\n[PASS] Prisma\\Sif\\Tests\\Integration\\LegacyUsocInvoicePayloadBuilderTest::testRejectsInvalidExemptionReasonCode\n[PASS] Prisma\\Sif\\Tests\\Integration\\LegacyUsocInvoicePayloadBuilderTest::testEntityPayloadRequiresExplicitBillingAmountAndStudentInvoice\n[PASS] Prisma\\Sif\\Tests\\Integration\\LegacyUsocInvoicePayloadBuilderTest::testFiscalYearIsIndependentFromUsocAcademicYear\nSIF_TEST_FILE_RESULT={\"passed\":11,\"failed\":0}\n",
+      "stderr": ""
+    },
+    {
+      "file": "sif/tests/Integration/RedsysUsocInvoiceServiceTest.php",
+      "exit_code": 1,
+      "stdout": "[FAIL] Prisma\\Sif\\Tests\\Integration\\RedsysUsocInvoiceServiceTest::testSnapshotEntryRejectsMissingEntityAmountBeforeBuildingPayload: Expected 'Invalid Redsys USOC entity amount snapshot', got 'Invalid Redsys USOC entity amount snapshot: exact cents required'\n[FAIL] Prisma\\Sif\\Tests\\Integration\\RedsysUsocInvoiceServiceTest::testLegacySplitWithoutApprovedTotalIsRejectedBeforeIssuance: Expected exception Prisma\\Sif\\Exception\\SifException, got Error\n[FAIL] Prisma\\Sif\\Tests\\Integration\\RedsysUsocInvoiceServiceTest::testStudentInvoiceRejectsUnrelatedRedsysIntentAmountOrCurrency: Expected exception Prisma\\Sif\\Exception\\SifException, got Error\n[PASS] Prisma\\Sif\\Tests\\Integration\\RedsysUsocInvoiceServiceTest::testRejectsMissingUsocEntityAmountBeforeLoadingLegacy\n[PASS] Prisma\\Sif\\Tests\\Integration\\RedsysUsocInvoiceServiceTest::testRejectsNonValidatedNotificationBeforeLoadingLegacy\nSIF_TEST_FILE_RESULT={\"passed\":2,\"failed\":3}\n",
+      "stderr": ""
+    },
+    {
+      "file": "sif/tests/Integration/RedsysUsocPreflightScriptTest.php",
+      "exit_code": 0,
+      "stdout": "[PASS] Prisma\\Sif\\Tests\\Integration\\RedsysUsocPreflightScriptTest::testPreflightChecksUsocStudentRequirementsWithoutIssuingInvoice\nSIF_TEST_FILE_RESULT={\"passed\":1,\"failed\":0}\n",
+      "stderr": ""
+    },
+    {
+      "file": "sif/tests/Integration/RedsysUsocPreproductionScriptTest.php",
+      "exit_code": 0,
+      "stdout": "[PASS] Prisma\\Sif\\Tests\\Integration\\RedsysUsocPreproductionScriptTest::testScriptBuildsManualPreproductionUsocStudentProcessor\nSIF_TEST_FILE_RESULT={\"passed\":1,\"failed\":0}\n",
+      "stderr": ""
+    },
+    {
+      "file": "sif/tests/Integration/RedsysUsocPreviewScriptTest.php",
+      "exit_code": 0,
+      "stdout": "[PASS] Prisma\\Sif\\Tests\\Integration\\RedsysUsocPreviewScriptTest::testPreviewBuildsUsocStudentPayloadWithoutIssuingInvoice\nSIF_TEST_FILE_RESULT={\"passed\":1,\"failed\":0}\n",
+      "stderr": ""
+    },
+    {
+      "file": "sif/tests/Integration/RedsysUsocWebCutoverBoundaryTest.php",
+      "exit_code": 1,
+      "stdout": "[FAIL] Prisma\\Sif\\Tests\\Integration\\RedsysUsocWebCutoverBoundaryTest::testCourseIntentApiBuildsUsocSplitServerSide: Expected string to contain '\\'idpag\\' => $payload[\\'idpag\\'] ?? null'\n[FAIL] Prisma\\Sif\\Tests\\Integration\\RedsysUsocWebCutoverBoundaryTest::testUsocPriceResolverUsesLegacyPriceAndDiscountTables: Expected string to contain 'INNER JOIN descomptes d'\n[PASS] Prisma\\Sif\\Tests\\Integration\\RedsysUsocWebCutoverBoundaryTest::testActiveCheckoutAdoptsServerSideUsocBilling\n[PASS] Prisma\\Sif\\Tests\\Integration\\RedsysUsocWebCutoverBoundaryTest::testUsocIntentIsDispatchedToUsocHandler\nSIF_TEST_FILE_RESULT={\"passed\":2,\"failed\":2}\n",
+      "stderr": ""
+    },
+    {
+      "file": "sif/tests/Integration/RedsysUsocWorkerEndToEndTest.php",
+      "exit_code": 0,
+      "stdout": "[PASS] Prisma\\Sif\\Tests\\Integration\\RedsysUsocWorkerEndToEndTest::testConfirmedCheckoutSignedCallbackAndWorkerReplayProjectOnlyStudentTenEuros\n[PASS] Prisma\\Sif\\Tests\\Integration\\RedsysUsocWorkerEndToEndTest::testInvalidSignatureNeverCreatesTrustedEvidenceJobOrInvoice\n[PASS] Prisma\\Sif\\Tests\\Integration\\RedsysUsocWorkerEndToEndTest::testContradictorySignedAmountIsQuarantinedWithoutFiscalEmission\n[PASS] Prisma\\Sif\\Tests\\Integration\\RedsysUsocWorkerEndToEndTest::testWebFailureKeepsJobRetryableWithoutAnotherInvoiceOrPayment\n[PASS] Prisma\\Sif\\Tests\\Integration\\RedsysUsocWorkerEndToEndTest::testEntityReceiptsWithSameIdpagNeverInflateStudentWebProjection\n[PASS] Prisma\\Sif\\Tests\\Integration\\RedsysUsocWorkerEndToEndTest::testChangedFiscalRecipientDoesNotReuseOrCreateAnotherBankIntent\n[PASS] Prisma\\Sif\\Tests\\Integration\\RedsysUsocWorkerEndToEndTest::testContradictionAfterQueuedReceiptStopsWorkerBeforeInvoice\n[PASS] Prisma\\Sif\\Tests\\Integration\\RedsysUsocWorkerEndToEndTest::testProjectionCannotReactivateWithdrawnEnrollment\n[PASS] Prisma\\Sif\\Tests\\Integration\\RedsysUsocWorkerEndToEndTest::testCanonicalWorkerCliUsesUsocProjectionAndAcknowledgesOnlyAfterCommit\n[PASS] Prisma\\Sif\\Tests\\Integration\\RedsysUsocWorkerEndToEndTest::testStudentNoticeUsesConfirmedUsocOwnershipAndDescribesOnlyStudentShare\n[PASS] Prisma\\Sif\\Tests\\Integration\\RedsysUsocWorkerEndToEndTest::testNoticeRejectsWrongStudentCaseAllocationIntentAndAmountBeforeClaim\n[PASS] Prisma\\Sif\\Tests\\Integration\\RedsysUsocWorkerEndToEndTest::testNoticeCannotUseEntityInvoiceEvenWithSameIdpag\n[PASS] Prisma\\Sif\\Tests\\Integration\\RedsysUsocWorkerEndToEndTest::testNoticeRechecksReceiptAfterClaimAndNeverSendsOnDrift\n[PASS] Prisma\\Sif\\Tests\\Integration\\RedsysUsocWorkerEndToEndTest::testNoticeChangedRecipientNeverClaimsAndDryRunNeverSends\n[PASS] Prisma\\Sif\\Tests\\Integration\\RedsysUsocWorkerEndToEndTest::testNoticeCannotRedirectFrozenRecipientByChangingBothWebAndOutboxHash\n[PASS] Prisma\\Sif\\Tests\\Integration\\RedsysUsocWorkerEndToEndTest::testNoticeAmbiguousTransportDoesNotRetryOrDuplicate\n[PASS] Prisma\\Sif\\Tests\\Integration\\RedsysUsocWorkerEndToEndTest::testNoticeDeliveryRequiresIndependentSmtpOptInAndQaRecipient\nSIF_TEST_FILE_RESULT={\"passed\":17,\"failed\":0}\n",
+      "stderr": ""
+    },
+    {
+      "file": "sif/tests/Integration/UsocCancellationExecutionServiceTest.php",
+      "exit_code": 0,
+      "stdout": "[PASS] Prisma\\Sif\\Tests\\Integration\\UsocCancellationExecutionServiceTest::testFiscalProposalReturnsExactCorrectionForEachPayerWithoutMutation\n[PASS] Prisma\\Sif\\Tests\\Integration\\UsocCancellationExecutionServiceTest::testCancellationExecutesPerPayerAndRetryDoesNotDuplicateFiscalOrEconomicEffects\n[PASS] Prisma\\Sif\\Tests\\Integration\\UsocCancellationExecutionServiceTest::testInspectorFlagsInvalidatedUc074SourceFingerprint\n[PASS] Prisma\\Sif\\Tests\\Integration\\UsocCancellationExecutionServiceTest::testInspectorRejectsRectificationWithoutValidFiscalAltaPayload\n[PASS] Prisma\\Sif\\Tests\\Integration\\UsocCancellationExecutionServiceTest::testInspectorDetectsRectifyingInvoiceWithWrongDeltaAmount\n[PASS] Prisma\\Sif\\Tests\\Integration\\UsocCancellationExecutionServiceTest::testInspectorDetectsRefundDifferingFromRecordedDecision\n[PASS] Prisma\\Sif\\Tests\\Integration\\UsocCancellationExecutionServiceTest::testInspectorFlagsUnexpectedMoneyAndFiscalSideEffects\n[PASS] Prisma\\Sif\\Tests\\Integration\\UsocCancellationExecutionServiceTest::testInspectorRejectsMultipleOriginalInvoiceLinksForOneUsocRectification\n[PASS] Prisma\\Sif\\Tests\\Integration\\UsocCancellationExecutionServiceTest::testInspectorRejectsWrongPaymentAllocationType\n[PASS] Prisma\\Sif\\Tests\\Integration\\UsocCancellationExecutionServiceTest::testInspectorCatchesIncorrectRefundAllocationEvenWhenFundSourcesBalance\n[PASS] Prisma\\Sif\\Tests\\Integration\\UsocCancellationExecutionServiceTest::testRecoveryInspectorRejectsGloballyOverConsumedOriginalFundLot\n[PASS] Prisma\\Sif\\Tests\\Integration\\UsocCancellationExecutionServiceTest::testRecoveryInspectorRejectsUnconfirmedOriginalCharge\n[PASS] Prisma\\Sif\\Tests\\Integration\\UsocCancellationExecutionServiceTest::testInspectorRejectsRefundExitInWrongCurrency\n[PASS] Prisma\\Sif\\Tests\\Integration\\UsocCancellationExecutionServiceTest::testInspectorRejectsProvenanceLotWithWrongCurrency\n[PASS] Prisma\\Sif\\Tests\\Integration\\UsocCancellationExecutionServiceTest::testPreflightRejectsSpentSourceFundsBeforeAnyFiscalMutation\n[PASS] Prisma\\Sif\\Tests\\Integration\\UsocCancellationExecutionServiceTest::testMalformedSecondPayerRefundIsRejectedBeforeFirstRectification\n[PASS] Prisma\\Sif\\Tests\\Integration\\UsocCancellationExecutionServiceTest::testAlreadyRectifiedUsocPayerCannotBeCancelledAgainAsNoFiscalEffect\n[PASS] Prisma\\Sif\\Tests\\Integration\\UsocCancellationExecutionServiceTest::testSameSourceInvoiceForBothUsocPayersIsRejectedBeforeMutation\n[PASS] Prisma\\Sif\\Tests\\Integration\\UsocCancellationExecutionServiceTest::testInvalidEntityFiscalPreviewBlocksBothRectificationsAndRefunds\n[PASS] Prisma\\Sif\\Tests\\Integration\\UsocCancellationExecutionServiceTest::testDurableClaimAndPayerCheckpointBlockSpeculativeReplay\n[PASS] Prisma\\Sif\\Tests\\Integration\\UsocCancellationExecutionServiceTest::testDistinctRequestIdCannotStartSameUsocCancellation\n[PASS] Prisma\\Sif\\Tests\\Integration\\UsocCancellationExecutionServiceTest::testEmptyFiscalCauseCannotUseApprovedEvent\n[PASS] Prisma\\Sif\\Tests\\Integration\\UsocCancellationExecutionServiceTest::testUc074DecisionIsMandatoryPerPayerBeforeAnyInvoiceOrRefund\n[PASS] Prisma\\Sif\\Tests\\Integration\\UsocCancellationExecutionServiceTest::testUc074RejectsAValidDecisionFromTheWrongPayerInvoice\n[PASS] Prisma\\Sif\\Tests\\Integration\\UsocCancellationExecutionServiceTest::testUc074RejectsAnAmountChangedAfterApprovalBeforeAnyFiscalMutation\n[PASS] Prisma\\Sif\\Tests\\Integration\\UsocCancellationExecutionServiceTest::testCancellationRejectsSubstitutionOfSignedDeltaBeforeAnyMutation\n[PASS] Prisma\\Sif\\Tests\\Integration\\UsocCancellationExecutionServiceTest::testCancellationRejectsRefundBeyondEntityRealFundsBeforeAnyMutation\n[PASS] Prisma\\Sif\\Tests\\Integration\\UsocCancellationExecutionServiceTest::testCancellationRequiresReasonWhenRealFundsAreExplicitlyNotRefunded\n[PASS] Prisma\\Sif\\Tests\\Integration\\UsocCancellationExecutionServiceTest::testCancellationCanDeferFiscalAndRefundWithExplicitReasons\n[PASS] Prisma\\Sif\\Tests\\Integration\\UsocCancellationExecutionServiceTest::testCancellationRejectsInvalidReasonCodeAndTimestampBeforeCheckpoint\nSIF_TEST_FILE_RESULT={\"passed\":30,\"failed\":0}\n",
+      "stderr": ""
+    },
+    {
+      "file": "sif/tests/Integration/UsocCaseReconcilerTest.php",
+      "exit_code": 0,
+      "stdout": "[PASS] Prisma\\Sif\\Tests\\Integration\\UsocCaseReconcilerTest::testReconcilesEntityPendingPartialAndPaidStates\n[PASS] Prisma\\Sif\\Tests\\Integration\\UsocCaseReconcilerTest::testRequiresReviewWhenStudentInvoiceIsNoLongerPaid\n[PASS] Prisma\\Sif\\Tests\\Integration\\UsocCaseReconcilerTest::testPaidStudentAmountMismatchBeforeEntityInvoiceRequiresReview\n[PASS] Prisma\\Sif\\Tests\\Integration\\UsocCaseReconcilerTest::testPaidStudentCorrectAmountCanWaitForEntityInvoice\nSIF_TEST_FILE_RESULT={\"passed\":4,\"failed\":0}\n",
+      "stderr": ""
+    },
+    {
+      "file": "sif/tests/Integration/UsocCourseChangeAcademicServiceTest.php",
+      "exit_code": 0,
+      "stdout": "[PASS] Prisma\\Sif\\Tests\\Integration\\UsocCourseChangeAcademicServiceTest::testAcademicChangeWithdrawsBothCampusesAndOpenClassroomWithIdempotentHandoff\n[PASS] Prisma\\Sif\\Tests\\Integration\\UsocCourseChangeAcademicServiceTest::testBindTimeoutLeavesSourceAndMoodleUntouchedAndReusesReservation\n[PASS] Prisma\\Sif\\Tests\\Integration\\UsocCourseChangeAcademicServiceTest::testCampusFailureDoesNotCloseSourceOrMarkCompletionAndRetryRecovers\n[PASS] Prisma\\Sif\\Tests\\Integration\\UsocCourseChangeAcademicServiceTest::testSifHandoffTimeoutRecoversAfterAcademicCommitWithoutDuplicateEnrollment\n[PASS] Prisma\\Sif\\Tests\\Integration\\UsocCourseChangeAcademicServiceTest::testChangedTariffRejectedBeforeReservationOrMoodle\n[PASS] Prisma\\Sif\\Tests\\Integration\\UsocCourseChangeAcademicServiceTest::testAnotherActorAndReviewCheckpointCannotTriggerAcademicEffects\n[PASS] Prisma\\Sif\\Tests\\Integration\\UsocCourseChangeAcademicServiceTest::testRealSignedSifApiConnectsAcademicReservationAndMoodleHandoff\n[PASS] Prisma\\Sif\\Tests\\Integration\\UsocCourseChangeAcademicServiceTest::testAcademicAndMoodleChangeFeedsApprovedFiscalExecutionWithoutBankEffects\n[PASS] Prisma\\Sif\\Tests\\Integration\\UsocCourseChangeAcademicServiceTest::testDisabledOrWrongAcademicRoleRejected\n[PASS] Prisma\\Sif\\Tests\\Integration\\UsocCourseChangeAcademicServiceTest::testRevokedReservedQuoteStopsBeforeMoodle\n[PASS] Prisma\\Sif\\Tests\\Integration\\UsocCourseChangeAcademicServiceTest::testNonTransactionalLegacyTableRejectedBeforeAnyEffects\n[PASS] Prisma\\Sif\\Tests\\Integration\\UsocCourseChangeAcademicServiceTest::testMoodleAmbiguousUserRejectedAndNoCompletionMarkerWritten\n[PASS] Prisma\\Sif\\Tests\\Integration\\UsocCourseChangeAcademicServiceTest::testConcurrentSourceLockPreventsAnotherAcademicWriter\n[PASS] Prisma\\Sif\\Tests\\Integration\\UsocCourseChangeAcademicServiceTest::testSifDenialPrecedesAnyWebOrMoodleMutation\n[PASS] Prisma\\Sif\\Tests\\Integration\\UsocCourseChangeAcademicServiceTest::testRetryCannotReplaceFrozenAcademicReason\nSIF_TEST_FILE_RESULT={\"passed\":15,\"failed\":0}\n",
+      "stderr": ""
+    },
+    {
+      "file": "sif/tests/Integration/UsocCourseChangeContractTest.php",
+      "exit_code": 1,
+      "stdout": "\nWarning: file_get_contents(/app/codi-drive/intranet-actual/LegacyUsocCourseChangePricingResolver.php): Failed to open stream: No such file or directory in /app/sif/tests/Integration/UsocCourseChangeContractTest.php on line 15\n[FAIL] Prisma\\Sif\\Tests\\Integration\\UsocCourseChangeContractTest::testValidatedUsocUsesServerSidePricingAndExactFrozenTarget: Could not read USOC course change pricing boundary\n[FAIL] Prisma\\Sif\\Tests\\Integration\\UsocCourseChangeContractTest::testLegacyProjectionDoesNotCopyRealPaidFunds: Expected true, got false\n\nWarning: file_get_contents(/app/sif/src/Service/OfficialAeatInvoicePayloadPolicy.php): Failed to open stream: No such file or directory in /app/sif/tests/Integration/UsocCourseChangeContractTest.php on line 60\n[FAIL] Prisma\\Sif\\Tests\\Integration\\UsocCourseChangeContractTest::testDestinationInvoicesAreValidatedBeforeSourceRectification: Could not read official AEAT course-change contract files\n[FAIL] Prisma\\Sif\\Tests\\Integration\\UsocCourseChangeContractTest::testCompensationUsesExactAuditableFunds: Expected string to contain 'use Prisma\\\\Sif\\\\Domain\\\\DecimalAmount;'\n[FAIL] Prisma\\Sif\\Tests\\Integration\\UsocCourseChangeContractTest::testSifManagedCourseChangeQueuesCommunicationAfterLegacyHandoff: Expected string to contain 'mb_strtolower(trim((string) $source[\\'email\\']), \\'UTF-8\\')'\n[FAIL] Prisma\\Sif\\Tests\\Integration\\UsocCourseChangeContractTest::testSifModelsEntityPartAsIndependentUsocAmount: Expected string to contain '$baseCents = $studentCents + $discountCents;'\nSIF_TEST_FILE_RESULT={\"passed\":0,\"failed\":6}\n",
+      "stderr": ""
+    },
+    {
+      "file": "sif/tests/Integration/UsocCourseChangeDestinationBindingServiceTest.php",
+      "exit_code": 0,
+      "stdout": "[PASS] Prisma\\Sif\\Tests\\Integration\\UsocCourseChangeDestinationBindingServiceTest::testBindsReservedDestinationToRequestedCheckpoint\n[PASS] Prisma\\Sif\\Tests\\Integration\\UsocCourseChangeDestinationBindingServiceTest::testRetryReusesSameDestinationBinding\n[PASS] Prisma\\Sif\\Tests\\Integration\\UsocCourseChangeDestinationBindingServiceTest::testRetryAfterLegacyCompletedDoesNotDowngradeBinding\n[PASS] Prisma\\Sif\\Tests\\Integration\\UsocCourseChangeDestinationBindingServiceTest::testDifferentDestinationForSameCheckpointConflicts\n[PASS] Prisma\\Sif\\Tests\\Integration\\UsocCourseChangeDestinationBindingServiceTest::testDifferentDestinationIdpagForSameCheckpointConflicts\n[PASS] Prisma\\Sif\\Tests\\Integration\\UsocCourseChangeDestinationBindingServiceTest::testAmountDifferentFromFrozenPreviewConflicts\nSIF_TEST_FILE_RESULT={\"passed\":6,\"failed\":0}\n",
+      "stderr": ""
+    },
+    {
+      "file": "sif/tests/Integration/UsocCourseChangeExecutionPreparationServiceTest.php",
+      "exit_code": 0,
+      "stdout": "[PASS] Prisma\\Sif\\Tests\\Integration\\UsocCourseChangeExecutionPreparationServiceTest::testPersistsRequestedCheckpointWithoutApplyingEffects\n[PASS] Prisma\\Sif\\Tests\\Integration\\UsocCourseChangeExecutionPreparationServiceTest::testRectifiedSourcePersistsReviewRequiredCheckpoint\n[PASS] Prisma\\Sif\\Tests\\Integration\\UsocCourseChangeExecutionPreparationServiceTest::testRetryReusesSameRequestedCheckpoint\n[PASS] Prisma\\Sif\\Tests\\Integration\\UsocCourseChangeExecutionPreparationServiceTest::testDifferentRequestIdCannotOverlapSameActiveEnrollment\n[PASS] Prisma\\Sif\\Tests\\Integration\\UsocCourseChangeExecutionPreparationServiceTest::testRetryWithSameTargetInDifferentKeyOrderReusesCheckpoint\n[PASS] Prisma\\Sif\\Tests\\Integration\\UsocCourseChangeExecutionPreparationServiceTest::testRejectsNonIntegerTargetPriceId\n[PASS] Prisma\\Sif\\Tests\\Integration\\UsocCourseChangeExecutionPreparationServiceTest::testSameRequestIdWithDifferentTargetConflicts\nSIF_TEST_FILE_RESULT={\"passed\":7,\"failed\":0}\n",
+      "stderr": ""
+    },
+    {
+      "file": "sif/tests/Integration/UsocCourseChangeExecutionServiceTest.php",
+      "exit_code": 0,
+      "stdout": "[PASS] Prisma\\Sif\\Tests\\Integration\\UsocCourseChangeExecutionServiceTest::testExecutesApprovedDoubleInvoiceAndPayerScopedCompensationWithReplay\n[PASS] Prisma\\Sif\\Tests\\Integration\\UsocCourseChangeExecutionServiceTest::testMissingFiscalApprovalLeavesInvoicesAndCheckpointUntouched\n[PASS] Prisma\\Sif\\Tests\\Integration\\UsocCourseChangeExecutionServiceTest::testInterruptedExecutionNeverRepeatsFiscalEffects\n[PASS] Prisma\\Sif\\Tests\\Integration\\UsocCourseChangeExecutionServiceTest::testAnotherPayersApprovalCannotBeReused\n[PASS] Prisma\\Sif\\Tests\\Integration\\UsocCourseChangeExecutionServiceTest::testMissingEntityPostalDataFailsBeforeAnySourceRectification\n[PASS] Prisma\\Sif\\Tests\\Integration\\UsocCourseChangeExecutionServiceTest::testContractualQuoteCannotBeReplacedByAffiliateTariff\n[PASS] Prisma\\Sif\\Tests\\Integration\\UsocCourseChangeExecutionServiceTest::testPayerCannotBorrowAnotherPayersFunds\n[PASS] Prisma\\Sif\\Tests\\Integration\\UsocCourseChangeExecutionServiceTest::testSignedHttpExecutionAndReplayUseCanonicalFiscalService\n[PASS] Prisma\\Sif\\Tests\\Integration\\UsocCourseChangeExecutionServiceTest::testRevokedDestinationQuoteBlocksSignedExecutionBeforeFiscalEffects\n[PASS] Prisma\\Sif\\Tests\\Integration\\UsocCourseChangeExecutionServiceTest::testManagementRoleCannotEnableDisabledFiscalExecution\n[PASS] Prisma\\Sif\\Tests\\Integration\\UsocCourseChangeExecutionServiceTest::testSignedHumanApprovalsReplayRecoverAndExecuteTheExactUsocProposal\n[PASS] Prisma\\Sif\\Tests\\Integration\\UsocCourseChangeExecutionServiceTest::testApprovalNeedsItsOwnUc074GateAndOwnerBeforeAnyAuditWrite\n[PASS] Prisma\\Sif\\Tests\\Integration\\UsocCourseChangeExecutionServiceTest::testHumanApprovalRejectsClientPricingStaleProposalAndMissingClassification\n[PASS] Prisma\\Sif\\Tests\\Integration\\UsocCourseChangeExecutionServiceTest::testUnissuedEntityUsesExplicitPostalRecipientAndOnlyStudentApproval\n[PASS] Prisma\\Sif\\Tests\\Integration\\UsocCourseChangeExecutionServiceTest::testRecoveryDoesNotOfferStaleApprovalAfterSourceChanges\nSIF_TEST_FILE_RESULT={\"passed\":15,\"failed\":0}\n",
+      "stderr": ""
+    },
+    {
+      "file": "sif/tests/Integration/UsocCourseChangeFundPlanServiceTest.php",
+      "exit_code": 0,
+      "stdout": "[PASS] Prisma\\Sif\\Tests\\Integration\\UsocCourseChangeFundPlanServiceTest::testSeparatesStudentAndEntityCompensation\n[PASS] Prisma\\Sif\\Tests\\Integration\\UsocCourseChangeFundPlanServiceTest::testSameAmountsAreFullyCompensatedPerPayer\n[PASS] Prisma\\Sif\\Tests\\Integration\\UsocCourseChangeFundPlanServiceTest::testKeepsExcessWithSamePayerForExplicitResolution\n[PASS] Prisma\\Sif\\Tests\\Integration\\UsocCourseChangeFundPlanServiceTest::testNoEntityInvoiceMeansNoEntityFundsAndAmountDueIfTargetHasEntityPart\n[PASS] Prisma\\Sif\\Tests\\Integration\\UsocCourseChangeFundPlanServiceTest::testRejectsNonCourseChangePlan\nSIF_TEST_FILE_RESULT={\"passed\":5,\"failed\":0}\n",
+      "stderr": ""
+    },
+    {
+      "file": "sif/tests/Integration/UsocCourseChangeIdempotencyTest.php",
+      "exit_code": 0,
+      "stdout": "[PASS] Prisma\\Sif\\Tests\\Integration\\UsocCourseChangeIdempotencyTest::testKeysAreStableCompactAndSeparatedByPayerAndEffect\n[PASS] Prisma\\Sif\\Tests\\Integration\\UsocCourseChangeIdempotencyTest::testRejectsUnknownRoleEffectAndMalformedRequestId\nSIF_TEST_FILE_RESULT={\"passed\":2,\"failed\":0}\n",
+      "stderr": ""
+    },
+    {
+      "file": "sif/tests/Integration/UsocCourseChangeLegacyHandoffContractTest.php",
+      "exit_code": 1,
+      "stdout": "\nWarning: file_get_contents(/app/codi-drive/intranet-actual/ajax/alumnes/sifUsocCourseChangePrepare.php): Failed to open stream: No such file or directory in /app/sif/tests/Integration/UsocCourseChangeLegacyHandoffContractTest.php on line 15\n[FAIL] Prisma\\Sif\\Tests\\Integration\\UsocCourseChangeLegacyHandoffContractTest::testCurrentLegacyAdapterIsWrappedByDurableUsocHandoff: Could not read UC-013 course-change handoff files\n[FAIL] Prisma\\Sif\\Tests\\Integration\\UsocCourseChangeLegacyHandoffContractTest::testExecutorRequiresDurableLegacyCompletionBeforeFiscalEffects: Expected true, got false\nSIF_TEST_FILE_RESULT={\"passed\":0,\"failed\":2}\n",
+      "stderr": ""
+    },
+    {
+      "file": "sif/tests/Integration/UsocCourseChangeLegacyHandoffServiceTest.php",
+      "exit_code": 1,
+      "stdout": "[FAIL] Prisma\\Sif\\Tests\\Integration\\UsocCourseChangeLegacyHandoffServiceTest::testPendingLegacySourceKeepsExecutionReadyWithoutApplyingEffects: USOC financing case disappeared before lifecycle preparation\n[FAIL] Prisma\\Sif\\Tests\\Integration\\UsocCourseChangeLegacyHandoffServiceTest::testClosedLegacySourceAdvancesDurableHandoffAndRetryReusesIt: USOC financing case disappeared before lifecycle preparation\n[FAIL] Prisma\\Sif\\Tests\\Integration\\UsocCourseChangeLegacyHandoffServiceTest::testClosedSourceWithoutAcademicCompletionMarkerRequiresReview: USOC financing case disappeared before lifecycle preparation\n[FAIL] Prisma\\Sif\\Tests\\Integration\\UsocCourseChangeLegacyHandoffServiceTest::testPartialLegacyClosureBecomesDurableReviewRequired: USOC financing case disappeared before lifecycle preparation\n[FAIL] Prisma\\Sif\\Tests\\Integration\\UsocCourseChangeLegacyHandoffServiceTest::testDestinationMismatchFailsBeforeAdvancingCheckpoint: USOC financing case disappeared before lifecycle preparation\nSIF_TEST_FILE_RESULT={\"passed\":0,\"failed\":5}\n",
+      "stderr": ""
+    },
+    {
+      "file": "sif/tests/Integration/UsocCourseChangePreflightScriptTest.php",
+      "exit_code": 0,
+      "stdout": "[PASS] Prisma\\Sif\\Tests\\Integration\\UsocCourseChangePreflightScriptTest::testActualPreflightFailsClosedWithGatesOffAndRedactsConnectionErrors\n[PASS] Prisma\\Sif\\Tests\\Integration\\UsocCourseChangePreflightScriptTest::testPreflightChecksCourseChangeRuntimeWithoutExecutingEffects\nSIF_TEST_FILE_RESULT={\"passed\":2,\"failed\":0}\n",
+      "stderr": ""
+    },
+    {
+      "file": "sif/tests/Integration/UsocCourseChangePreviewBoundaryTest.php",
+      "exit_code": 1,
+      "stdout": "\nWarning: file_get_contents(/app/codi-drive/intranet-actual/ajax/alumnes/sifUsocCourseChangePreview.php): Failed to open stream: No such file or directory in /app/sif/tests/Integration/UsocCourseChangePreviewBoundaryTest.php on line 12\n\nWarning: file_get_contents(/app/codi-drive/intranet-actual/LegacyUsocCourseChangePricingResolver.php): Failed to open stream: No such file or directory in /app/sif/tests/Integration/UsocCourseChangePreviewBoundaryTest.php on line 15\n\nWarning: file_get_contents(/app/codi-drive/intranet-actual/LegacyUsocCourseChangePricingMysqlSource.php): Failed to open stream: No such file or directory in /app/sif/tests/Integration/UsocCourseChangePreviewBoundaryTest.php on line 18\n[FAIL] Prisma\\Sif\\Tests\\Integration\\UsocCourseChangePreviewBoundaryTest::testIntranetPreviewIsPostCsrfAuthorizedAndServerPriced: Could not read USOC course change preview boundary files\nSIF_TEST_FILE_RESULT={\"passed\":0,\"failed\":1}\n",
+      "stderr": ""
+    },
+    {
+      "file": "sif/tests/Integration/UsocCourseChangePreviewServiceTest.php",
+      "exit_code": 0,
+      "stdout": "[PASS] Prisma\\Sif\\Tests\\Integration\\UsocCourseChangePreviewServiceTest::testBuildsTargetAndFundPlanWithoutFiscalOrEconomicEffects\n[PASS] Prisma\\Sif\\Tests\\Integration\\UsocCourseChangePreviewServiceTest::testRejectsPreviewWhenNoUsocOrchestrationExists\nSIF_TEST_FILE_RESULT={\"passed\":2,\"failed\":0}\n",
+      "stderr": ""
+    },
+    {
+      "file": "sif/tests/Integration/UsocCourseChangeTargetResolverTest.php",
+      "exit_code": 0,
+      "stdout": "[PASS] Prisma\\Sif\\Tests\\Integration\\UsocCourseChangeTargetResolverTest::testResolvesStudentEntitySplitAndAssignsFeeToStudent\n[PASS] Prisma\\Sif\\Tests\\Integration\\UsocCourseChangeTargetResolverTest::testRejectsZeroEntityDifferenceForValidatedUsocFinancing\n[PASS] Prisma\\Sif\\Tests\\Integration\\UsocCourseChangeTargetResolverTest::testNormalizesCommaDecimalsWithoutUsingFloats\n[PASS] Prisma\\Sif\\Tests\\Integration\\UsocCourseChangeTargetResolverTest::testRejectsStudentAmountAboveStandardTarget\n[PASS] Prisma\\Sif\\Tests\\Integration\\UsocCourseChangeTargetResolverTest::testRejectsZeroStudentUntilFreeCoursePolicyExists\n[PASS] Prisma\\Sif\\Tests\\Integration\\UsocCourseChangeTargetResolverTest::testRejectsNegativeOrMalformedAmounts\nSIF_TEST_FILE_RESULT={\"passed\":6,\"failed\":0}\n",
+      "stderr": ""
+    },
+    {
+      "file": "sif/tests/Integration/UsocEndToEndFlowTest.php",
+      "exit_code": 0,
+      "stdout": "[PASS] Prisma\\Sif\\Tests\\Integration\\UsocEndToEndFlowTest::testStudentRetryEntityRetryPartialAndFinalPaymentReachSingleReconciledCase\n[PASS] Prisma\\Sif\\Tests\\Integration\\UsocEndToEndFlowTest::testRevokedQuoteCannotAuthorizeAnEntityObligation\n[PASS] Prisma\\Sif\\Tests\\Integration\\UsocEndToEndFlowTest::testAffiliateDiscountCannotBecomeEntityFinancing\nSIF_TEST_FILE_RESULT={\"passed\":3,\"failed\":0}\n",
+      "stderr": ""
+    },
+    {
+      "file": "sif/tests/Integration/UsocEntityInvoiceServiceTest.php",
+      "exit_code": 1,
+      "stdout": "[FAIL] Prisma\\Sif\\Tests\\Integration\\UsocEntityInvoiceServiceTest::testIssuesPendingEntityInvoiceFromExplicitBillingInput: Prisma\\Sif\\Tests\\Integration\\UsocEntityLegacySpyStatement object is uninitialized\n[FAIL] Prisma\\Sif\\Tests\\Integration\\UsocEntityInvoiceServiceTest::testEntityInvoiceRetryPreservesPartialPaymentState: Prisma\\Sif\\Tests\\Integration\\UsocEntityLegacySpyStatement object is uninitialized\n[FAIL] Prisma\\Sif\\Tests\\Integration\\UsocEntityInvoiceServiceTest::testRejectsSameIdempotencyKeyWithDifferentEntityAmount: Prisma\\Sif\\Tests\\Integration\\UsocEntityLegacySpyStatement object is uninitialized\n[PASS] Prisma\\Sif\\Tests\\Integration\\UsocEntityInvoiceServiceTest::testRequiresPersistedUsocCaseBeforeEntityInvoice\n[PASS] Prisma\\Sif\\Tests\\Integration\\UsocEntityInvoiceServiceTest::testRejectsEntityAmountMismatchBeforeIssuingInvoice\n[FAIL] Prisma\\Sif\\Tests\\Integration\\UsocEntityInvoiceServiceTest::testRejectsSameIdempotencyKeyWithDifferentEntityRecipient: Prisma\\Sif\\Tests\\Integration\\UsocEntityLegacySpyStatement object is uninitialized\n[PASS] Prisma\\Sif\\Tests\\Integration\\UsocEntityInvoiceServiceTest::testRequiresExplicitEntityBillingBeforeLoadingLegacy\n[PASS] Prisma\\Sif\\Tests\\Integration\\UsocEntityInvoiceServiceTest::testRequiresStudentInvoiceUuidBeforeLoadingLegacy\n[PASS] Prisma\\Sif\\Tests\\Integration\\UsocEntityInvoiceServiceTest::testRejectsStudentInvoiceWithDifferentAmount\n[PASS] Prisma\\Sif\\Tests\\Integration\\UsocEntityInvoiceServiceTest::testRejectsStudentInvoiceFromAnotherInscription\nSIF_TEST_FILE_RESULT={\"passed\":6,\"failed\":4}\n",
+      "stderr": ""
+    },
+    {
+      "file": "sif/tests/Integration/UsocEntityPaymentPreproductionScriptTest.php",
+      "exit_code": 0,
+      "stdout": "[PASS] Prisma\\Sif\\Tests\\Integration\\UsocEntityPaymentPreproductionScriptTest::testScriptRegistersEntityPaymentAndReconcilesUsocCase\nSIF_TEST_FILE_RESULT={\"passed\":1,\"failed\":0}\n",
+      "stderr": ""
+    },
+    {
+      "file": "sif/tests/Integration/UsocEntityPaymentServiceTest.php",
+      "exit_code": 0,
+      "stdout": "[PASS] Prisma\\Sif\\Tests\\Integration\\UsocEntityPaymentServiceTest::testPartialAndCompleteEntityPaymentsReconcileUsocCase\n[PASS] Prisma\\Sif\\Tests\\Integration\\UsocEntityPaymentServiceTest::testRejectsInvoiceOutsideUsocCaseBeforePayment\nSIF_TEST_FILE_RESULT={\"passed\":2,\"failed\":0}\n",
+      "stderr": ""
+    },
+    {
+      "file": "sif/tests/Integration/UsocEntityPreflightScriptTest.php",
+      "exit_code": 0,
+      "stdout": "[PASS] Prisma\\Sif\\Tests\\Integration\\UsocEntityPreflightScriptTest::testPreflightChecksUsocEntityRequirementsWithoutIssuingInvoice\nSIF_TEST_FILE_RESULT={\"passed\":1,\"failed\":0}\n",
+      "stderr": ""
+    },
+    {
+      "file": "sif/tests/Integration/UsocEntityPreproductionScriptTest.php",
+      "exit_code": 0,
+      "stdout": "[PASS] Prisma\\Sif\\Tests\\Integration\\UsocEntityPreproductionScriptTest::testScriptBuildsPreproductionUsocEntityProcessor\nSIF_TEST_FILE_RESULT={\"passed\":1,\"failed\":0}\n",
+      "stderr": ""
+    },
+    {
+      "file": "sif/tests/Integration/UsocEntityPreviewScriptTest.php",
+      "exit_code": 0,
+      "stdout": "[PASS] Prisma\\Sif\\Tests\\Integration\\UsocEntityPreviewScriptTest::testPreviewBuildsUsocEntityPayloadWithoutIssuingInvoice\nSIF_TEST_FILE_RESULT={\"passed\":1,\"failed\":0}\n",
+      "stderr": ""
+    },
+    {
+      "file": "sif/tests/Integration/UsocInternalApiContractTest.php",
+      "exit_code": 0,
+      "stdout": "[PASS] Prisma\\Sif\\Tests\\Integration\\UsocInternalApiContractTest::testSignedUsocApiAndIntranetClientExposeExpectedActions\nSIF_TEST_FILE_RESULT={\"passed\":1,\"failed\":0}\n",
+      "stderr": ""
+    },
+    {
+      "file": "sif/tests/Integration/UsocIntranetMenuContractTest.php",
+      "exit_code": 0,
+      "stdout": "[PASS] Prisma\\Sif\\Tests\\Integration\\UsocIntranetMenuContractTest::testUsocMenuLinkIsFailClosedAndServerSideRoleControlled\nSIF_TEST_FILE_RESULT={\"passed\":1,\"failed\":0}\n",
+      "stderr": ""
+    },
+    {
+      "file": "sif/tests/Integration/UsocIntranetPreflightScriptTest.php",
+      "exit_code": 0,
+      "stdout": "[PASS] Prisma\\Sif\\Tests\\Integration\\UsocIntranetPreflightScriptTest::testPreflightRequiresCoreTablesServicesApiAndLegacyConnectivity\nSIF_TEST_FILE_RESULT={\"passed\":1,\"failed\":0}\n",
+      "stderr": ""
+    },
+    {
+      "file": "sif/tests/Integration/UsocIntranetRuntimePreflightScriptTest.php",
+      "exit_code": 0,
+      "stdout": "[PASS] Prisma\\Sif\\Tests\\Integration\\UsocIntranetRuntimePreflightScriptTest::testValidCanonicalConfigurationAndNoSecretDisclosure\n[PASS] Prisma\\Sif\\Tests\\Integration\\UsocIntranetRuntimePreflightScriptTest::testRejectsUnsafeOrMismatchedUrls\n[PASS] Prisma\\Sif\\Tests\\Integration\\UsocIntranetRuntimePreflightScriptTest::testMissingConfigurationAndDisabledUiFailClosed\nSIF_TEST_FILE_RESULT={\"passed\":3,\"failed\":0}\n",
+      "stderr": ""
+    },
+    {
+      "file": "sif/tests/Integration/UsocIntranetUiContractTest.php",
+      "exit_code": 0,
+      "stdout": "[PASS] Prisma\\Sif\\Tests\\Integration\\UsocIntranetUiContractTest::testStandaloneUsocIntranetUiUsesServerSideSignedClientAndCsrf\nSIF_TEST_FILE_RESULT={\"passed\":1,\"failed\":0}\n",
+      "stderr": ""
+    },
+    {
+      "file": "sif/tests/Integration/UsocLegacyLifecycleSecurityTest.php",
+      "exit_code": 1,
+      "stdout": "[FAIL] Prisma\\Sif\\Tests\\Integration\\UsocLegacyLifecycleSecurityTest::testCourseChangeAndCancellationArePostCsrfAndFailClosedForUsoc: Expected string to contain 'if ($status >= 500)'\nSIF_TEST_FILE_RESULT={\"passed\":0,\"failed\":1}\n",
+      "stderr": ""
+    },
+    {
+      "file": "sif/tests/Integration/UsocLifecycleGuardServiceTest.php",
+      "exit_code": 0,
+      "stdout": "[PASS] Prisma\\Sif\\Tests\\Integration\\UsocLifecycleGuardServiceTest::testAllowsLegacyLifecycleWhenNoUsocFinancingCaseExists\n[PASS] Prisma\\Sif\\Tests\\Integration\\UsocLifecycleGuardServiceTest::testBlocksOrphanUsocFiscalEvidenceWithoutFinancingCase\n[PASS] Prisma\\Sif\\Tests\\Integration\\UsocLifecycleGuardServiceTest::testLifecycleGuardReturnsSeparatedPayerSnapshot\n[PASS] Prisma\\Sif\\Tests\\Integration\\UsocLifecycleGuardServiceTest::testBlocksLegacyChangeAndCancellationWhenUsocCaseExists\nSIF_TEST_FILE_RESULT={\"passed\":4,\"failed\":0}\n",
+      "stderr": ""
+    },
+    {
+      "file": "sif/tests/Integration/UsocLifecyclePlanServiceTest.php",
+      "exit_code": 0,
+      "stdout": "[PASS] Prisma\\Sif\\Tests\\Integration\\UsocLifecyclePlanServiceTest::testCancellationPlanSeparatesPayersAndCapsRefundByRealFunds\n[PASS] Prisma\\Sif\\Tests\\Integration\\UsocLifecyclePlanServiceTest::testCourseChangePlanNeverRefundsEntityWhenEntityInvoiceNotIssued\nSIF_TEST_FILE_RESULT={\"passed\":2,\"failed\":0}\n",
+      "stderr": ""
+    },
+    {
+      "file": "sif/tests/Integration/UsocPreflightEvidenceCompatibilityTest.php",
+      "exit_code": 0,
+      "stdout": "[PASS] Prisma\\Sif\\Tests\\Integration\\UsocPreflightEvidenceCompatibilityTest::testComparatorRequiresBothPreflightsAndCrossHostIdentityCompatibility\nSIF_TEST_FILE_RESULT={\"passed\":1,\"failed\":0}\n",
+      "stderr": ""
+    },
+    {
+      "file": "sif/tests/Integration/UsocValidationDecisionBoundaryContractTest.php",
+      "exit_code": 0,
+      "stdout": "[PASS] Prisma\\Sif\\Tests\\Integration\\UsocValidationDecisionBoundaryContractTest::testLegacyMutationIsStrictlyBetweenRequestedAndCommittedSifPhases\n[PASS] Prisma\\Sif\\Tests\\Integration\\UsocValidationDecisionBoundaryContractTest::testSignedUsocApiExposesTwoPhaseValidationActionsAndRecoveryComponents\nSIF_TEST_FILE_RESULT={\"passed\":2,\"failed\":0}\n",
+      "stderr": ""
+    },
+    {
+      "file": "sif/tests/Integration/UsocValidationDecisionReconcileScriptTest.php",
+      "exit_code": 0,
+      "stdout": "[PASS] Prisma\\Sif\\Tests\\Integration\\UsocValidationDecisionReconcileScriptTest::testReconcileScriptProcessesOnlyPersistedRequestedDecisions\n[PASS] Prisma\\Sif\\Tests\\Integration\\UsocValidationDecisionReconcileScriptTest::testProductionReconciliationRequiresExplicitConfirmation\nSIF_TEST_FILE_RESULT={\"passed\":2,\"failed\":0}\n",
+      "stderr": ""
+    },
+    {
+      "file": "sif/tests/Integration/UsocValidationDecisionServiceTest.php",
+      "exit_code": 0,
+      "stdout": "[PASS] Prisma\\Sif\\Tests\\Integration\\UsocValidationDecisionServiceTest::testBeginCreatesRequestedAndRetryAfterLegacyMutationAutoCommitsWithoutReapply\n[PASS] Prisma\\Sif\\Tests\\Integration\\UsocValidationDecisionServiceTest::testCompleteCommitsOnlyAfterLegacyReachedDesiredState\n[PASS] Prisma\\Sif\\Tests\\Integration\\UsocValidationDecisionServiceTest::testConflictingLegacyDecisionMovesRequestToReviewRequired\n[PASS] Prisma\\Sif\\Tests\\Integration\\UsocValidationDecisionServiceTest::testDeniedUsocCommitsAfterLegacyReclassifiesDiscountType\n[PASS] Prisma\\Sif\\Tests\\Integration\\UsocValidationDecisionServiceTest::testRetryOfDeniedUsocReconcilesExistingDecisionAfterLegacyReclassification\n[PASS] Prisma\\Sif\\Tests\\Integration\\UsocValidationDecisionServiceTest::testDeniedUsocWithUnexpectedLegacyTypeRequiresReview\n[PASS] Prisma\\Sif\\Tests\\Integration\\UsocValidationDecisionServiceTest::testApprovedUsocStillRequiresLegacyTypeToRemainUsoc\n[PASS] Prisma\\Sif\\Tests\\Integration\\UsocValidationDecisionServiceTest::testCommittedUsocDecisionRejectsIncompatibleLegacyTypeDrift\n[PASS] Prisma\\Sif\\Tests\\Integration\\UsocValidationDecisionServiceTest::testSameRequestIdCannotBeReusedForDifferentDecision\n[PASS] Prisma\\Sif\\Tests\\Integration\\UsocValidationDecisionServiceTest::testDifferentRequestCannotRaceSamePendingInscription\n[PASS] Prisma\\Sif\\Tests\\Integration\\UsocValidationDecisionServiceTest::testSecondMysqlConnectionCannotOwnSamePendingUsocInscription\n[PASS] Prisma\\Sif\\Tests\\Integration\\UsocValidationDecisionServiceTest::testNonUsocDiscountIsNotTrackedAndMayContinueLegacyFlow\n[PASS] Prisma\\Sif\\Tests\\Integration\\UsocValidationDecisionServiceTest::testCommittedDecisionDetectsLaterLegacyDrift\n[PASS] Prisma\\Sif\\Tests\\Integration\\UsocValidationDecisionServiceTest::testCompleteRejectsAnotherActor\nSIF_TEST_FILE_RESULT={\"passed\":14,\"failed\":0}\n",
+      "stderr": ""
+    },
+    {
+      "file": "sif/tests/Unit/LegacyUsocPriceSnapshotResolverTest.php",
+      "exit_code": 0,
+      "stdout": "[PASS] Prisma\\Sif\\Tests\\Unit\\LegacyUsocPriceSnapshotResolverTest::testResolvesDiscountedFundedCourseWithVerifiedContractTerms\n[PASS] Prisma\\Sif\\Tests\\Unit\\LegacyUsocPriceSnapshotResolverTest::testRejectsStudentAdvanceNotMatchingApprovedFundedTerms\n[PASS] Prisma\\Sif\\Tests\\Unit\\LegacyUsocPriceSnapshotResolverTest::testRejectsMissingOrAmbiguousActiveCourseBasePrice\n[PASS] Prisma\\Sif\\Tests\\Unit\\LegacyUsocPriceSnapshotResolverTest::testRefusesToInferEntityDebtWithoutApprovedTerms\n[PASS] Prisma\\Sif\\Tests\\Unit\\LegacyUsocPriceSnapshotResolverTest::testRejectsForeignOrInconsistentContractTerms\nSIF_TEST_FILE_RESULT={\"passed\":5,\"failed\":0}\n",
+      "stderr": ""
+    },
+    {
+      "file": "sif/tests/Unit/LegacyUsocSnapshotRepositoryTest.php",
+      "exit_code": 0,
+      "stdout": "[PASS] Prisma\\Sif\\Tests\\Unit\\LegacyUsocSnapshotRepositoryTest::testLoadsValidatedTwoPayerSnapshotWithFourReadQueries\n[PASS] Prisma\\Sif\\Tests\\Unit\\LegacyUsocSnapshotRepositoryTest::testQueriesRequireExactEnrollmentCourseAndNoSharedIdpag\n[PASS] Prisma\\Sif\\Tests\\Unit\\LegacyUsocSnapshotRepositoryTest::testLeadingZeroSqlIntegersPreserveIdentity\n[PASS] Prisma\\Sif\\Tests\\Unit\\LegacyUsocSnapshotRepositoryTest::testUnknownAndSharedIdentityRowFailBeforeFurtherReads\n[PASS] Prisma\\Sif\\Tests\\Unit\\LegacyUsocSnapshotRepositoryTest::testInvalidNumericStatesFailBeforeAnyQuoteRead\n[PASS] Prisma\\Sif\\Tests\\Unit\\LegacyUsocSnapshotRepositoryTest::testInvalidEnrollmentIdentifiersFailBeforeClassifying\n[PASS] Prisma\\Sif\\Tests\\Unit\\LegacyUsocSnapshotRepositoryTest::testDiscountNotValidatedDoesNotCreateDebt\n[PASS] Prisma\\Sif\\Tests\\Unit\\LegacyUsocSnapshotRepositoryTest::testOrdinaryAffiliateDoesNotCreateEntityInvoice\n[PASS] Prisma\\Sif\\Tests\\Unit\\LegacyUsocSnapshotRepositoryTest::testExpiredAndRevokedContractQuotesFailClosed\n[PASS] Prisma\\Sif\\Tests\\Unit\\LegacyUsocSnapshotRepositoryTest::testRejectsMissingOrAmbiguousCourseBeforeQuoteRead\n[PASS] Prisma\\Sif\\Tests\\Unit\\LegacyUsocSnapshotRepositoryTest::testChangedWEBEnrollmentPayableFailsBeforeQuoteRead\n[PASS] Prisma\\Sif\\Tests\\Unit\\LegacyUsocSnapshotRepositoryTest::testRejectsInvalidRequestedIdBeforeReading\nSIF_TEST_FILE_RESULT={\"passed\":12,\"failed\":0}\n",
+      "stderr": ""
+    },
+    {
+      "file": "sif/tests/Unit/Uc112CourseUsocExpiryTest.php",
+      "exit_code": 1,
+      "stdout": "[PASS] Prisma\\Sif\\Tests\\Unit\\Uc112CourseUsocExpiryTest::testPrePayRejectsImpossibleCalendarDate\n[PASS] Prisma\\Sif\\Tests\\Unit\\Uc112CourseUsocExpiryTest::testPrePayRejectsExpiredDeadline\n[PASS] Prisma\\Sif\\Tests\\Unit\\Uc112CourseUsocExpiryTest::testPrePayRejectsMissingDeadline\n[PASS] Prisma\\Sif\\Tests\\Unit\\Uc112CourseUsocExpiryTest::testPrePayRejectsReviewState\n[PASS] Prisma\\Sif\\Tests\\Unit\\Uc112CourseUsocExpiryTest::testPrePayRejectsBankIncompatibleOrder\n[PASS] Prisma\\Sif\\Tests\\Unit\\Uc112CourseUsocExpiryTest::testPrePayPreservesValidUtcDeadlineWithNonUtcHost\n[PASS] Prisma\\Sif\\Tests\\Unit\\Uc112CourseUsocExpiryTest::testPrePayRejectsUnnormalizedIsoTimestamp\n[FAIL] Prisma\\Sif\\Tests\\Unit\\Uc112CourseUsocExpiryTest::testCourseReuseRejectsImpossibleCalendarDate: Expected exception Prisma\\Sif\\Exception\\SifException, got Error\n[FAIL] Prisma\\Sif\\Tests\\Unit\\Uc112CourseUsocExpiryTest::testCourseReuseRejectsExpiredDeadline: Expected exception Prisma\\Sif\\Exception\\SifException, got Error\n[FAIL] Prisma\\Sif\\Tests\\Unit\\Uc112CourseUsocExpiryTest::testCourseReusePreservesHistoricalNullDeadline: Typed property Prisma\\Sif\\Service\\RedsysCoursePaymentIntentService::$intents must not be accessed before initialization\n[FAIL] Prisma\\Sif\\Tests\\Unit\\Uc112CourseUsocExpiryTest::testCourseReuseReturnsFrozenOperationReferences: Typed property Prisma\\Sif\\Service\\RedsysCoursePaymentIntentService::$intents must not be accessed before initialization\n[PASS] Prisma\\Sif\\Tests\\Unit\\Uc112CourseUsocExpiryTest::testCourseReuseRejectsNotifiedIntent\n[FAIL] Prisma\\Sif\\Tests\\Unit\\Uc112CourseUsocExpiryTest::testUsocReuseRejectsImpossibleCalendarDate: Expected exception Prisma\\Sif\\Exception\\SifException, got Error\n[FAIL] Prisma\\Sif\\Tests\\Unit\\Uc112CourseUsocExpiryTest::testUsocReuseRejectsExpiredDeadline: Expected exception Prisma\\Sif\\Exception\\SifException, got Error\n[FAIL] Prisma\\Sif\\Tests\\Unit\\Uc112CourseUsocExpiryTest::testUsocReusePreservesHistoricalNullDeadline: Typed property Prisma\\Sif\\Service\\RedsysCoursePaymentIntentService::$intents must not be accessed before initialization\n[FAIL] Prisma\\Sif\\Tests\\Unit\\Uc112CourseUsocExpiryTest::testUsocReuseReturnsFrozenOrder: Typed property Prisma\\Sif\\Service\\RedsysCoursePaymentIntentService::$intents must not be accessed before initialization\n[PASS] Prisma\\Sif\\Tests\\Unit\\Uc112CourseUsocExpiryTest::testUsocReuseRejectsSnapshotTampering\n[PASS] Prisma\\Sif\\Tests\\Unit\\Uc112CourseUsocExpiryTest::testUsocReuseRejectsReviewState\n[PASS] Prisma\\Sif\\Tests\\Unit\\Uc112CourseUsocExpiryTest::testUsocReuseRejectsExistingNotification\n[PASS] Prisma\\Sif\\Tests\\Unit\\Uc112CourseUsocExpiryTest::testPrePayRejectsWhitespaceInStoredBankOrder\n[PASS] Prisma\\Sif\\Tests\\Unit\\Uc112CourseUsocExpiryTest::testCourseReuseRejectsMalformedStoredBankOrder\n[PASS] Prisma\\Sif\\Tests\\Unit\\Uc112CourseUsocExpiryTest::testUsocReuseRejectsMalformedStoredBankOrder\n[PASS] Prisma\\Sif\\Tests\\Unit\\Uc112CourseUsocExpiryTest::testCourseProducerDoesNotTrimSuppliedBankOrder\n[PASS] Prisma\\Sif\\Tests\\Unit\\Uc112CourseUsocExpiryTest::testCourseProducerPreservesValidCaseExactOrder\nSIF_TEST_FILE_RESULT={\"passed\":16,\"failed\":8}\n",
+      "stderr": ""
+    },
+    {
+      "file": "sif/tests/Unit/UsocCancellationExecutionScopeGuardTest.php",
+      "exit_code": 0,
+      "stdout": "[PASS] Prisma\\Sif\\Tests\\Unit\\UsocCancellationExecutionScopeGuardTest::testExplicitCancellationRoleAllowsNoRefundExecution\n[PASS] Prisma\\Sif\\Tests\\Unit\\UsocCancellationExecutionScopeGuardTest::testGenericUsocManagementRoleCannotExecuteCancellation\n[PASS] Prisma\\Sif\\Tests\\Unit\\UsocCancellationExecutionScopeGuardTest::testCancellationDisabledByDefaultEvenForWriteRole\n[PASS] Prisma\\Sif\\Tests\\Unit\\UsocCancellationExecutionScopeGuardTest::testRefundRequiresIndependentFlagAndRole\n[PASS] Prisma\\Sif\\Tests\\Unit\\UsocCancellationExecutionScopeGuardTest::testBothSpecificRolesAllowRefundWithoutFiscalRole\n[PASS] Prisma\\Sif\\Tests\\Unit\\UsocCancellationExecutionScopeGuardTest::testMissingPayerDecisionIsRejected\n[PASS] Prisma\\Sif\\Tests\\Unit\\UsocCancellationExecutionScopeGuardTest::testMalformedEconomicActionFailsClosed\nSIF_TEST_FILE_RESULT={\"passed\":7,\"failed\":0}\n",
+      "stderr": ""
+    },
+    {
+      "file": "sif/tests/Unit/UsocEntityInvoiceInputBoundaryTest.php",
+      "exit_code": 0,
+      "stdout": "[PASS] Prisma\\Sif\\Tests\\Unit\\UsocEntityInvoiceInputBoundaryTest::testExactMoneyAcceptedWithoutRounding\n[PASS] Prisma\\Sif\\Tests\\Unit\\UsocEntityInvoiceInputBoundaryTest::testSubcentAndExponentMoneyRejected\n[PASS] Prisma\\Sif\\Tests\\Unit\\UsocEntityInvoiceInputBoundaryTest::testFloatAndNonScalarMoneyRejected\n[PASS] Prisma\\Sif\\Tests\\Unit\\UsocEntityInvoiceInputBoundaryTest::testExistingPositiveShareRequirementPreserved\n[PASS] Prisma\\Sif\\Tests\\Unit\\UsocEntityInvoiceInputBoundaryTest::testExactPositiveIdentifiersAccepted\n[PASS] Prisma\\Sif\\Tests\\Unit\\UsocEntityInvoiceInputBoundaryTest::testLossyIdentifiersRejected\n[PASS] Prisma\\Sif\\Tests\\Unit\\UsocEntityInvoiceInputBoundaryTest::testNonPositiveAndNonScalarIdentifiersRejected\n[PASS] Prisma\\Sif\\Tests\\Unit\\UsocEntityInvoiceInputBoundaryTest::testBothMoneyInputsFailBeforeAnyRepositoryAccess\n[PASS] Prisma\\Sif\\Tests\\Unit\\UsocEntityInvoiceInputBoundaryTest::testBothIdentifiersFailBeforeAnyRepositoryAccess\n[PASS] Prisma\\Sif\\Tests\\Unit\\UsocEntityInvoiceInputBoundaryTest::testMissingBillingStillFailsBeforeAnyRepositoryAccess\nSIF_TEST_FILE_RESULT={\"passed\":10,\"failed\":0}\n",
+      "stderr": ""
+    },
+    {
+      "file": "sif/tests/Unit/UsocFinancingCaseExactReplayTest.php",
+      "exit_code": 0,
+      "stdout": "[PASS] Prisma\\Sif\\Tests\\Unit\\UsocFinancingCaseExactReplayTest::testStudentSubcentReplayRejected\n[PASS] Prisma\\Sif\\Tests\\Unit\\UsocFinancingCaseExactReplayTest::testEntitySubcentReplayRejected\n[PASS] Prisma\\Sif\\Tests\\Unit\\UsocFinancingCaseExactReplayTest::testExtraDecimalZeroAndExponentReplayRejected\n[PASS] Prisma\\Sif\\Tests\\Unit\\UsocFinancingCaseExactReplayTest::testMalformedFrozenAmountsRejected\n[PASS] Prisma\\Sif\\Tests\\Unit\\UsocFinancingCaseExactReplayTest::testExactEquivalentAmountsAccepted\n[PASS] Prisma\\Sif\\Tests\\Unit\\UsocFinancingCaseExactReplayTest::testStudentInvoiceIdentityStillProtected\n[PASS] Prisma\\Sif\\Tests\\Unit\\UsocFinancingCaseExactReplayTest::testSameEntityReplayPreservesPaymentReviewAndCorrelation\n[PASS] Prisma\\Sif\\Tests\\Unit\\UsocFinancingCaseExactReplayTest::testStudentReplayRejectsChangedAmountWithoutWrites\n[PASS] Prisma\\Sif\\Tests\\Unit\\UsocFinancingCaseExactReplayTest::testEntityReplayRejectsChangedAmountWithoutWrites\nSIF_TEST_FILE_RESULT={\"passed\":9,\"failed\":0}\n",
+      "stderr": ""
+    },
+    {
+      "file": "sif/tests/Unit/UsocFinancingTermsStateHasherTest.php",
+      "exit_code": 0,
+      "stdout": "[PASS] Prisma\\Sif\\Tests\\Unit\\UsocFinancingTermsStateHasherTest::testSameAmountWithDifferentDecimalRepresentations\n[PASS] Prisma\\Sif\\Tests\\Unit\\UsocFinancingTermsStateHasherTest::testDistinctCentsNeverCollapse\n[PASS] Prisma\\Sif\\Tests\\Unit\\UsocFinancingTermsStateHasherTest::testExactCanonicalJsonIsHashed\n[PASS] Prisma\\Sif\\Tests\\Unit\\UsocFinancingTermsStateHasherTest::testRejectsUnrepresentableDecimalsInsteadOfRounding\n[PASS] Prisma\\Sif\\Tests\\Unit\\UsocFinancingTermsStateHasherTest::testMissingRequiredFieldIsRejected\nSIF_TEST_FILE_RESULT={\"passed\":5,\"failed\":0}\n",
+      "stderr": ""
+    },
+    {
+      "file": "sif/tests/Unit/UsocIntentSnapshotValidatorOfflineTest.php",
+      "exit_code": 0,
+      "stdout": "[PASS] Prisma\\Sif\\Tests\\Unit\\UsocIntentSnapshotValidatorOfflineTest::testAcceptsIndependentlyFrozenStudentAndEntityAmounts\n[PASS] Prisma\\Sif\\Tests\\Unit\\UsocIntentSnapshotValidatorOfflineTest::testRejectsWrongSourceInscriptionOrPaymentIdentity\n[PASS] Prisma\\Sif\\Tests\\Unit\\UsocIntentSnapshotValidatorOfflineTest::testRequiresValidatedUsocOnBothRecords\n[PASS] Prisma\\Sif\\Tests\\Unit\\UsocIntentSnapshotValidatorOfflineTest::testRejectsZeroEntityAndFractionalCents\n[PASS] Prisma\\Sif\\Tests\\Unit\\UsocIntentSnapshotValidatorOfflineTest::testRejectsChangedContractOrAffiliateClassification\n[PASS] Prisma\\Sif\\Tests\\Unit\\UsocIntentSnapshotValidatorOfflineTest::testRejectsStudentAndLegacyAmountsDifferentFromIntent\nSIF_TEST_FILE_RESULT={\"passed\":6,\"failed\":0}\n",
+      "stderr": ""
+    }
+  ],
+  "interpretation": "The initial 34 failures include obsolete source contracts and PDO doubles that do not supply current mandatory financing/classification/quote inputs. This increment repairs the seven issuance-test failures and adds one real MySQL recovery scenario; remaining families are retained here without weakening runtime guards."
+}

@@ -1,0 +1,82 @@
+UC028 FINAL GLOBAL PHP LINT — 2026-10-28
+Scope: 15 RefundRegistration services; 2 initial ManualRefund services; PAY API; 2 PAY CLI; 4 Intranet runtime PHP plus boundary test; 4 independent tools PHP; 9 SIF test/runner/support files.
+Static php -l only; no test suite, application, database, bank, SMTP, flag or deployment executed.
+Reviewed code source main: ebc252d5fbe687741405b14262c1feddb821b272; parent reports 4 later UC128 commits with no overlap in this PHP set.
+PHP 8.3.6
+PASS intranet/RefundRegistrationAccess.php SHA256=f622ef1c3de42af3e66ca5ce970583c38624a0fc271235be310f6ec30da9dac4
+No syntax errors detected in intranet/RefundRegistrationAccess.php
+PASS intranet/RefundRegistrationClient.php SHA256=fb1929f1adaa97e4b9735539d4b18923abeb363c0e91e12405249b22374a0a8b
+No syntax errors detected in intranet/RefundRegistrationClient.php
+PASS intranet/ajax/alumnes/sifRefundRegistration.php SHA256=7667ea43075bbb2666aa3c375d6c19c1eae3bd804607fd0a9fb37891295adae1
+No syntax errors detected in intranet/ajax/alumnes/sifRefundRegistration.php
+PASS intranet/alumnes-devolucio-sif.php SHA256=dbd474a66caf970a5b190b49d8df73cd1d562dcb85bfd69726ef64fcc19ed7a0
+No syntax errors detected in intranet/alumnes-devolucio-sif.php
+PASS intranet/tests/test-refund-registration-boundary.php SHA256=ab2563a75166d5395c042c290b4ec7c33cc38c22dc559f304144ae886e179495
+No syntax errors detected in intranet/tests/test-refund-registration-boundary.php
+PASS sif/public/api/payments/refund-registration.php SHA256=f563631201229ca604fd22a6ae47654ec9daa9926067f2771061a4ac1543c643
+No syntax errors detected in sif/public/api/payments/refund-registration.php
+PASS sif/scripts/import-refund-evidence.php SHA256=fe30630ae5ef5e9d747a8b26bcb1933dbad901727988e0c019448716208f780b
+No syntax errors detected in sif/scripts/import-refund-evidence.php
+PASS sif/scripts/run-refund-notifications.php SHA256=ba3e376bc8b5269ed855098b688281ea0c9d52d51f8bfcb76416df3ece2555a0
+No syntax errors detected in sif/scripts/run-refund-notifications.php
+PASS sif/src/Service/ManualRefundActionService.php SHA256=c92aff8b5d6a05e8f59e8aaa1ae9d4a36facfec4873bae8e17c805a83fbc102a
+No syntax errors detected in sif/src/Service/ManualRefundActionService.php
+PASS sif/src/Service/ManualRefundService.php SHA256=6241122d7324a373646a0fbb0901f11333a76d5930da65ab4a21b439a29f904a
+No syntax errors detected in sif/src/Service/ManualRefundService.php
+PASS sif/src/Service/RefundRegistrationConfiguration.php SHA256=1c75a26df33ab300465a88e8fc04c194329e90a87c3540b19eac6e42c7bbbb21
+No syntax errors detected in sif/src/Service/RefundRegistrationConfiguration.php
+PASS sif/src/Service/RefundRegistrationCreditConsumer.php SHA256=cd647c57ee88aa78da5deba32adfcc86367735f788fe3a89d258705cca256387
+No syntax errors detected in sif/src/Service/RefundRegistrationCreditConsumer.php
+PASS sif/src/Service/RefundRegistrationEvidenceSource.php SHA256=338c1d914e074e3d6cde589b179d684652f4175851ec611294ff898d30d14a70
+No syntax errors detected in sif/src/Service/RefundRegistrationEvidenceSource.php
+PASS sif/src/Service/RefundRegistrationEvidenceVerifier.php SHA256=d926039959925513944a3d245318b041712a632ab129d36d7e38d87c4d8a5c5b
+No syntax errors detected in sif/src/Service/RefundRegistrationEvidenceVerifier.php
+PASS sif/src/Service/RefundRegistrationFundWriter.php SHA256=384a7dfb6905844a3e5229ea945ad25ebb9bce345115c63cc563e8e827ee369b
+No syntax errors detected in sif/src/Service/RefundRegistrationFundWriter.php
+PASS sif/src/Service/RefundRegistrationJournal.php SHA256=76feef06f7d9a07b83e95605f03fb208f8354de06ab8cd99bd6f9e045359c3ec
+No syntax errors detected in sif/src/Service/RefundRegistrationJournal.php
+PASS sif/src/Service/RefundRegistrationMonetaryLineage.php SHA256=a0b5b72ac15c7b214abc2862766960af60aebeb9b34fe10405d3aaf8dbfb274e
+No syntax errors detected in sif/src/Service/RefundRegistrationMonetaryLineage.php
+PASS sif/src/Service/RefundRegistrationNotificationComposer.php SHA256=f37c53108bd17896983287f01c4691bc6b72b013f3c62ad524ca5528a052f966
+No syntax errors detected in sif/src/Service/RefundRegistrationNotificationComposer.php
+PASS sif/src/Service/RefundRegistrationNotificationContactSource.php SHA256=e2dae058008a6464530b7cca0652c6ce97c826b906354a3e61e8766fddbeb4b2
+No syntax errors detected in sif/src/Service/RefundRegistrationNotificationContactSource.php
+PASS sif/src/Service/RefundRegistrationNotificationService.php SHA256=eb4dd2934da1c562fb3661d1f85f26ef82f5a126f34c5b25e6fcb99d0d10119e
+No syntax errors detected in sif/src/Service/RefundRegistrationNotificationService.php
+PASS sif/src/Service/RefundRegistrationNotificationWorker.php SHA256=cdf6e47cda72f02e9558a0558bafee75b9bc504eababbeb07283df16311b6d35
+No syntax errors detected in sif/src/Service/RefundRegistrationNotificationWorker.php
+PASS sif/src/Service/RefundRegistrationRequest.php SHA256=9a97115890d1732852edcf42a6e26a066880f8c9d2a61efc4f27b5e6e654507f
+No syntax errors detected in sif/src/Service/RefundRegistrationRequest.php
+PASS sif/src/Service/RefundRegistrationSourceResolver.php SHA256=8c47a6ab4e4bc51a819e005c7adaf997bccfc9715347592b82af22bfd6dba73e
+No syntax errors detected in sif/src/Service/RefundRegistrationSourceResolver.php
+PASS sif/src/Service/RefundRegistrationSql.php SHA256=8a81f1a7fdc09262d1c261e838aca24f43650c49cf71b62a23dc105e4e3bc5e4
+No syntax errors detected in sif/src/Service/RefundRegistrationSql.php
+PASS sif/src/Service/RefundRegistrationWorkflow.php SHA256=ff37c4d1e15e2624ce624cb6c2e8c82a605afe3a445f150a25cd5f3921c18399
+No syntax errors detected in sif/src/Service/RefundRegistrationWorkflow.php
+PASS sif/tests/Support/RefundWorkflowPdo.php SHA256=ac2fbf4a59ddc1c466cc181ee19ab5040656c5f78b3f70130a89a69608636ef0
+No syntax errors detected in sif/tests/Support/RefundWorkflowPdo.php
+PASS sif/tests/Unit/ManualRefundTransactionBoundaryTest.php SHA256=c5ed1f00e1c58865c3d57522b447ae6eae08b4c2b8618e8570af01273236a0f1
+No syntax errors detected in sif/tests/Unit/ManualRefundTransactionBoundaryTest.php
+PASS sif/tests/Unit/RefundRegistrationEvidenceTest.php SHA256=0894b0f8751c732d8f01506266ac296b1de45460d46c40e24819046f32c55022
+No syntax errors detected in sif/tests/Unit/RefundRegistrationEvidenceTest.php
+PASS sif/tests/Unit/RefundRegistrationNotificationTest.php SHA256=e13f1622665f67865bafa45b0646459f212257cabf0945a8760672ee4a4a38ae
+No syntax errors detected in sif/tests/Unit/RefundRegistrationNotificationTest.php
+PASS sif/tests/Unit/RefundRegistrationWorkflowTest.php SHA256=ccda8ee4d11da4bd4648d9bacc22f75c151b7edc9157d28b5c9080a7de78c080
+No syntax errors detected in sif/tests/Unit/RefundRegistrationWorkflowTest.php
+PASS sif/tests/run-uc028-evidence-no-db.php SHA256=2c14ce3227ee50d235b261d434f9b4a4d2c45bb49ad0879e29ff89e567714a94
+No syntax errors detected in sif/tests/run-uc028-evidence-no-db.php
+PASS sif/tests/run-uc028-refund-notification-no-db.php SHA256=e473a1680f273ac28b998eb44f9d8ffc817da7f06ed9796d125aac264a46cb9b
+No syntax errors detected in sif/tests/run-uc028-refund-notification-no-db.php
+PASS sif/tests/run-uc028-refund-transaction-no-db.php SHA256=57828e151d0ffa45efa8f9b3cd72a032cb2403e2bd0d7d1060e8327268547029
+No syntax errors detected in sif/tests/run-uc028-refund-transaction-no-db.php
+PASS sif/tests/run-uc028-workflow-no-db.php SHA256=2ce8447fc0d6fc79e96c38459e29109c477c8af5c07e2764fd7b27a0209f79ea
+No syntax errors detected in sif/tests/run-uc028-workflow-no-db.php
+PASS tools/uc028/attest-refund-evidence.php SHA256=ce95704ea3b714e43a55f8b189dda5527ab0881ed1161794cd51d6997aab2ebd
+No syntax errors detected in tools/uc028/attest-refund-evidence.php
+PASS tools/uc028/tests/reproduce-shared-consumer-dependency.php SHA256=b40f58377e4cd5f0b6cc64a8590b7a2b6155d2c76765ab4dadfbceb4e789767a
+No syntax errors detected in tools/uc028/tests/reproduce-shared-consumer-dependency.php
+PASS tools/uc028/tests/test-independent-attestor.php SHA256=c2656d18acaf6448be2dabdbc37ab8c38b08b558708612fa74da0aa048277611
+No syntax errors detected in tools/uc028/tests/test-independent-attestor.php
+PASS tools/uc028/tests/test-owner-handoff-903.php SHA256=2b806106cc7e451b0ee6b67dfa5056b0fa33308f9189eed6d01af407a9265ddb
+No syntax errors detected in tools/uc028/tests/test-owner-handoff-903.php
+TOTAL 38 PASS / 0 FAIL / 38 files

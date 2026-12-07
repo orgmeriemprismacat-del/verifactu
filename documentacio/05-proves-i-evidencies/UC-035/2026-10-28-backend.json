@@ -1,0 +1,150 @@
+{
+  "runtime": "PHP 8.3.6 native / SQLite 3.45.1",
+  "native_service_classes": true,
+  "executed": [
+    {
+      "command": [
+        "/tmp/uc035-php-runtime/bin/php",
+        "sif/tests/run-uc035-read-service-sqlite.php"
+      ],
+      "exit_code": 0,
+      "log": "uc035-read-service-sqlite.log",
+      "result": "UC035 native SQLite/service/HMAC: 78 PASS, 0 FAIL; no application migrations or external services."
+    },
+    {
+      "command": [
+        "/tmp/uc035-php-runtime/bin/php",
+        "sif/tests/run-uc035-http-boundary-no-db.php"
+      ],
+      "exit_code": 0,
+      "log": "uc035-http-boundary.log",
+      "result": "UC035 loopback HTTP boundary: 19 PASS, 0 FAIL; config sentinel, no DB or external services."
+    }
+  ],
+  "source_hashes_before_equal_after": true,
+  "source_hashes": {
+    "sif/src/Repository/FiscalAuditReadRepository.php": {
+      "sha256": "a02e598d9480f3db38789df00ed51c138d62477c6ddb769f0cde06a2be2a92c0",
+      "git_blob_sha1": "f30ab31a7b6b24b7ff23325a2276197c08e0a880"
+    },
+    "sif/src/Service/FiscalAuditReadService.php": {
+      "sha256": "c39d61b2cc112e60d099dbb678d245539c8f876c4b73cfcfb16c9e938697e289",
+      "git_blob_sha1": "58f5ecaa85e8b95b176c35d31beeef594c36c943"
+    },
+    "sif/src/Service/FiscalAuditReadProjector.php": {
+      "sha256": "8e79a336928b71bf07e2697d0189f5c1401729150cd9a5912b4df73db0688314",
+      "git_blob_sha1": "3e17b3580c37518851004c8e2a8fc51c4908a542"
+    },
+    "sif/src/Service/FiscalAuditQueryHandler.php": {
+      "sha256": "04cb9ad93fec47c14c15dcc0123a5a4b3b876bd2a746521b3788ba5ce1f4f441",
+      "git_blob_sha1": "55873e550f450976b4eb2c5bb2491f3291811d3c"
+    },
+    "sif/src/Service/InternalApiAuthenticator.php": {
+      "sha256": "9903a218caea5e564b92aa27cd1135a2c9d67b475d9e9b1bbe5cffc561f3a96b",
+      "git_blob_sha1": "23b43d847d8781e746d6571bc7c6f7dc31424ada"
+    },
+    "sif/src/Repository/InternalApiRequestRepository.php": {
+      "sha256": "6700cc1f1de6b4cced13e69a8dfcef5d8dc70c0ee8f4fc21b94d5ea349be76a8",
+      "git_blob_sha1": "aa0e7fa5eb06cf5733ffa373081449f532b6b586"
+    },
+    "sif/src/Repository/SifAuditEventRepository.php": {
+      "sha256": "08316e4a3357daa452d87fd4ae2c2f45ad0c3dcffcfead0d8065d14c6731f711",
+      "git_blob_sha1": "cca82bdd98446bf54a005ee8e1d1217145fab189"
+    },
+    "sif/src/Domain/UuidGenerator.php": {
+      "sha256": "8e797b0a4c0a2be7c7548503533c1c61762c92920c1da52128772afaaaea47d7",
+      "git_blob_sha1": "7576a02193023ac92b6385964a7a40986fac3d23"
+    },
+    "sif/src/Domain/HashCalculator.php": {
+      "sha256": "a36f4df5e2662a11e063c4aed1ac615b2d24af780dded8a1eacb2f956bff4010",
+      "git_blob_sha1": "da961c77daca03a625e0cc70aa05241b5685df08"
+    },
+    "sif/src/Exception/SifException.php": {
+      "sha256": "463f4805a48f6540c8311b25f9fff23306a6859b367be4be6c601495863f656d",
+      "git_blob_sha1": "666b776e462322f5112b52908a178e9a026cc979"
+    },
+    "sif/src/Http/JsonResponse.php": {
+      "sha256": "0010ec038cf67f569b95bf6f80a2e6dc7fa6ca55dffcd6098f346a658ac8fe03",
+      "git_blob_sha1": "f31acca01d9d79c5c6c970a6cd477eb6758a8df8"
+    },
+    "sif/src/autoload.php": {
+      "sha256": "12d02df5522a96ab19dfb8ac4a0b30aa06e5fc2092a73122c242cd5f950ba110",
+      "git_blob_sha1": "90a706911186688d3f4e81cdcd3ef137dddadbd8"
+    },
+    "sif/config/load-runtime-secrets.php": {
+      "sha256": "a886620fd3c90fa02d6595629dad7b3d119d9fe8473be576abf8b72d2236eb9d",
+      "git_blob_sha1": "f75129acfc3e6f3f2db1578ed464ca3769167d45"
+    },
+    "sif/public/api/fiscal-records/query.php": {
+      "sha256": "3c836d5900c3004132670d3ba4975932080a9756471bbbbb1ce83ea4b7e9e828",
+      "git_blob_sha1": "1a05feaea500c8cc069701832d265d2b13e7dbea"
+    },
+    "sif/tests/run-uc035-read-service-sqlite.php": {
+      "sha256": "3e0759e94960dcfbb3a0806d2ac0587e61eee72fd6eb3adc8e8d69e5dbfaf3cc",
+      "git_blob_sha1": "8e084ff11e57dfd1b5accfd711c78a479cb76542"
+    },
+    "sif/tests/run-uc035-http-boundary-no-db.php": {
+      "sha256": "324d15b0e76e335229de33dae66744e913ee597751ed9529fd8fa271bc62a5f1",
+      "git_blob_sha1": "64998f7a515b061a7c66cf0a302043e8771e5c45"
+    }
+  },
+  "failed_before_fix": {
+    "test": "Broken replay-journal persistence cannot authenticate a read",
+    "result": "65 PASS, 1 FAIL before UC035 handler INSERT acknowledgement/readback fix",
+    "log": "uc035-read-service-sqlite-first.log"
+  },
+  "limits": [
+    "SQLite in-memory minimal synthetic schema; no application migrations",
+    "Loopback HTTP has a deliberately failing application-config sentinel; no full HTTP-to-MySQL success claim",
+    "No MySQL locking/isolation/grants/ROW_COUNT validation",
+    "No hosting, AEAT, SMTP, deploy or operational flag activation"
+  ],
+  "network": "Loopback only, auto-approved sandbox escalation needed for bind",
+  "orphan_attempt_failed_before_fix": {
+    "test": "Orphan attempt attached to invoice queue is reported rather than silently hidden",
+    "result": "74 PASS, 1 FAIL before INNER JOIN changed to LEFT JOIN",
+    "failure": "Expected ATTEMPT_BINDING_INVALID warning present (true), actual false",
+    "repository_source_before": {
+      "sha256": "a597846dce292c38ac05b03c9203d28191fa697154d40d248e60ad927fd38cc2",
+      "git_blob_sha1": "8f4f9e74b88e8a61f14de32655e990c774412e60"
+    },
+    "resolution": "LEFT JOIN preserves an attempt linked to the selected invoice queue even when its record is missing; projector reports invalid binding and does not attribute it to another record."
+  },
+  "additional_regressions_before_fix": {
+    "result": "75 PASS, 3 FAIL",
+    "log": "uc035-audit-secret-before.log",
+    "source_hash_manifest": "uc035-audit-secret-before.json",
+    "failures": [
+      "Audit row altered after INSERT was released while UUID/request remained unchanged",
+      "Whitespace-only 32-byte HMAC secret was accepted",
+      "Padding of HMAC secret/key failed to match the existing trimmed signing-client contract"
+    ],
+    "resolution": "New UC035 service verifies exact audit fields and semantic changeset; new UC035 handler trims credentials and enforces 32-byte minimum. Shared dependencies unchanged."
+  },
+  "service_run_retained_unchanged_sources": {
+    "sif/src/Repository/FiscalAuditReadRepository.php": true,
+    "sif/src/Service/FiscalAuditReadService.php": true,
+    "sif/src/Service/FiscalAuditReadProjector.php": true,
+    "sif/src/Service/FiscalAuditQueryHandler.php": true,
+    "sif/src/Service/InternalApiAuthenticator.php": true,
+    "sif/src/Repository/InternalApiRequestRepository.php": true,
+    "sif/src/Repository/SifAuditEventRepository.php": true,
+    "sif/src/Domain/UuidGenerator.php": true,
+    "sif/src/Domain/HashCalculator.php": true,
+    "sif/src/Exception/SifException.php": true,
+    "sif/src/Http/JsonResponse.php": true,
+    "sif/src/autoload.php": true,
+    "sif/config/load-runtime-secrets.php": true,
+    "sif/tests/run-uc035-read-service-sqlite.php": true
+  },
+  "http_dependency_fallback_regressions": {
+    "result": "19 PASS, 0 FAIL",
+    "source_hash_manifest": "uc035-http-missing-dependencies-fixed.json",
+    "cases": [
+      "autoload missing => controlled JSON 503 before application config",
+      "JsonResponse missing => controlled JSON 503 before application config"
+    ],
+    "before_fix_executed_in_this_suite": false,
+    "note": "Original HTTP500/empty-body reproduction belongs to independent review; these new regression cases first ran after the fix was already applied."
+  }
+}

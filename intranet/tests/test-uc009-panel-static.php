@@ -9,8 +9,8 @@ declare(strict_types=1);
 $root = dirname(__DIR__);
 $sources = [
     'page' => $root . '/sif-registres-aeat.php',
-    'script' => $root . '/js/sif-registres-aeat.js',
-    'css' => $root . '/css/sif-registres-aeat.css',
+    'script' => $root . '/public/js/sif-registres-aeat.js',
+    'css' => $root . '/public/css/sif-registres-aeat.css',
     'bridge' => $root . '/ajax/sif/sifAeat.php',
     'client' => $root . '/SifInternalAeatClient.php',
     'actor' => $root . '/SifAuthenticatedActor.php',
@@ -70,6 +70,49 @@ try {
             );
         }
     }
+
+    // SENT és un estat de cua remot, no ACCEPTED: provar els dos usos visibles.
+    $require(
+        str_contains($content['script'], "SENT: 'text-bg-secondary'"),
+        'UC-009 SENT must not display as a confirmed AEAT acceptance'
+    );
+    $require(
+        str_contains($content['script'], "ACCEPTED: 'text-bg-success'"),
+        'UC-009 confirmed AEAT acceptance must retain its distinct status'
+    );
+    $require(
+        str_contains($content['script'], 'Tramesa processada; no implica acceptació AEAT.'),
+        'UC-009 SENT status explanation must be visible to operators'
+    );
+    $require(
+        str_contains($content['script'], 'queueBadge(row.STATUS)')
+            && str_contains($content['script'], 'queueBadge(queue.STATUS)'),
+        'UC-009 status explanation must cover queue list and detail'
+    );
+
+    // The UI must mirror the server's fail-closed rule for tied maximum
+    // attempt numbers: never offer two reconciliation actions that will fail.
+    $require(
+        str_contains($content['script'], 'latestMatches.length === 1')
+            && str_contains($content['script'], 'uniqueLatest &&'),
+        'UC-009 tied latest attempts must not offer reconciliation actions'
+    );
+    $require(
+        str_contains($content['script'], "data.queue_alerts")
+            && str_contains($content['script'], "data.queue_head"),
+        'UC-009 preflight must show operational queue alerts and the redacted chain head'
+    );
+    $require(
+        str_contains($content['script'], 'queueAlerts.map(code =>')
+            && str_contains($content['script'], "esc(code)")
+            && str_contains($content['script'], "esc(head.queue_id)"),
+        'UC-009 operational metadata must be HTML-escaped'
+    );
+    $require(
+        str_contains($content['script'], 'no implica acceptació AEAT')
+            && str_contains($content['script'], 'No es pot forçar cap enviament.'),
+        'UC-009 no preflight status is authority to resend or claim acceptance'
+    );
 
     $require(
         !str_contains($content['bridge'], '$_GET['),

@@ -173,7 +173,7 @@ final class DashboardNotificationService
                     'resource_id' => $uuid,
                     'source_environment' => strtoupper($this->environment),
                     'source_channel' => 'INTERNAL_API',
-                    'actor_type' => 'USER',
+                    'actor_type' => ($actor['actor_type'] ?? '') === 'SYSTEM' ? 'SYSTEM' : 'USER',
                     'actor_id' => (string) $actor['actor_id'],
                     'actor_role' => $this->authorization->roles((array) ($actor['roles'] ?? []))[0] ?? null,
                 ]);

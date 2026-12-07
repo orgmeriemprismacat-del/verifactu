@@ -22,7 +22,7 @@ Header always set Referrer-Policy "no-referrer"
 Header always set X-Content-Type-Options "nosniff"
 Header always set X-Frame-Options "DENY"
 # PHP emits the environment-specific resource policy. This fallback also protects errors.
-Header always add Content-Security-Policy "default-src 'none'; script-src 'self' https://web-dev.prisma.cat https://web-pre.prisma.cat https://www.prisma.cat 'unsafe-inline'; connect-src 'self' https://web-dev.prisma.cat https://web-pre.prisma.cat https://www.prisma.cat; style-src 'self' https://web-dev.prisma.cat https://web-pre.prisma.cat https://www.prisma.cat 'unsafe-inline'; img-src 'self' https://web-dev.prisma.cat https://web-pre.prisma.cat https://www.prisma.cat data:; font-src 'self' https://web-dev.prisma.cat https://web-pre.prisma.cat https://www.prisma.cat data:; object-src 'none'; frame-src 'none'; form-action 'self' https://sis.redsys.es/sis/realizarPago https://sis-t.redsys.es:25443/sis/realizarPago; frame-ancestors 'none'; base-uri 'self'"
+Header always add Content-Security-Policy "default-src 'none'; script-src 'self' https://web-dev.prisma.cat https://web-pre.prisma.cat https://www.prisma.cat 'unsafe-inline'; connect-src 'self' https://web-dev.prisma.cat https://web-pre.prisma.cat https://www.prisma.cat; style-src 'self' https://web-dev.prisma.cat https://web-pre.prisma.cat https://www.prisma.cat 'unsafe-inline'; img-src 'self' https://web-dev.prisma.cat https://web-pre.prisma.cat https://www.prisma.cat data:; font-src 'self' https://web-dev.prisma.cat https://web-pre.prisma.cat https://www.prisma.cat https://cdnjs.cloudflare.com https://use.fontawesome.com data:; object-src 'none'; frame-src 'none'; form-action 'self' https://sis.redsys.es/sis/realizarPago https://sis-t.redsys.es:25443/sis/realizarPago; frame-ancestors 'none'; base-uri 'self'"
 <IfModule mod_expires.c>
     ExpiresActive Off
 </IfModule>
@@ -35,5 +35,30 @@ RewriteCond %{HTTP_HOST} ^pay\.prisma\.cat$ [NC]
 RewriteRule ^maintenance/ - [R=404,END]
 RewriteRule ^(?:api|sif|maintenance)/ - [L]
 RewriteRule ^robots\.txt$ - [END]
-RewriteRule ^ pay-web.php [END]
 
+# UC-1764: DEV signed backoffice API must reach its physical PHP gateway.
+# All authorization, environment and role checks remain inside that endpoint.
+RewriteCond %{HTTP_HOST} ^pay-dev\.prisma\.cat$ [NC]
+RewriteRule ^api/payment-access/contact\.php$ - [END]
+
+# Native UC130 read-only launch adapter keeps its own DEV/TEST feature gate.
+RewriteRule ^uc130-checkout\.php$ - [END]
+
+# Auditoria temporal de PDF historics - NOMES PAY-DEV
+RewriteCond %{HTTP_HOST} ^pay-dev\.prisma\.cat$ [NC]
+RewriteRule ^tools/sif_historic_pdf_audit_dev\.php$ - [END]
+
+# Generador temporal de copies PDF historiques - nomes PAY-DEV
+RewriteCond %{HTTP_HOST} ^pay-dev\.prisma\.cat$ [NC]
+RewriteRule ^tools/sif_historic_pdf_missing_generate_dev\.php$ - [END]
+
+# Custodia temporal de PDF historics - exclusivament PAY-DEV i amb autenticacio propia
+RewriteCond %{HTTP_HOST} ^pay-dev\.prisma\.cat$ [NC]
+RewriteRule ^tools/sif_historic_pdf_custody_dev\.php$ - [END]
+
+# Prova independent de Redsys - exclusivament PAY-DEV
+RewriteCond %{HTTP_HOST} ^pay-dev\.prisma\.cat$ [NC]
+RewriteRule ^redsys_sandbox_prova_independent\.html$ - [END]
+
+# Front controller PAY
+RewriteRule ^ pay-web.php [END]

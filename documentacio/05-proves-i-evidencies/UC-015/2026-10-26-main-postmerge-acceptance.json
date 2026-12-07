@@ -1,0 +1,68 @@
+{
+  "date": "2026-10-26",
+  "sourceCommit": "df6aebefdbb94ec62f85b9a6c2bb49212a71b026",
+  "scope": "PACK full single fiscal recipient; postmerge checkout code and packaging",
+  "merges": {
+    "946": "bf529eff422da73372b4441a9e2944f9456cd4b8",
+    "1311": "df6aebefdbb94ec62f85b9a6c2bb49212a71b026"
+  },
+  "php": "8.4.27",
+  "node": "24.19.0",
+  "results": {
+    "uc015Checkout": "OFFLINE_CODE_AND_PACKAGE_PASS",
+    "uc015Checks": {
+      "passed": 57,
+      "total": 57,
+      "structural": 13,
+      "phpLint": 28,
+      "offlineScripts": 16
+    },
+    "builderRequireComplete": true,
+    "phpWebInspector": true,
+    "phpSifInspector": true,
+    "packageFiles": 2810,
+    "missingRuntimeDependencies": [],
+    "temporaryPackageDeleted": true,
+    "uc047Offline": "PASS",
+    "uc047CoreAssertions": 247,
+    "uc047CoreFailures": 0
+  },
+  "gitBlobs": {
+    "sif/src/Service/RedsysPackPaymentIntentService.php": "c63a12195c44c66520c18e3d5e270c87f16e0e7c",
+    "sif/src/Service/RedsysLegacySyncingProcessor.php": "af08f9c5f8c03b18fe6553ea60f7c4dbe79c23cd",
+    "sif/src/Service/LegacySyncService.php": "179400a29c2f7229294065aa897426dd9c7593d4",
+    "sif/config/pay-domain-deployment.json": "016ce85e9761834f421fb2faaeaf86a755234d1b",
+    "sif/tests/run-uc015-checkout-gates.cjs": "464e62c92a38d7c0c45653cbf24993756dd380cc"
+  },
+  "logSha256": {
+    "2026-10-26-main-postmerge-checkout.log": "dc95200b8814df054ca57280509cbf7aeacb715e09b49c8a89f294bf356d2c51",
+    "2026-10-26-main-postmerge-uc047-offline.log": "ae017079ea5262f46fb8d27394f42e546e57baf4987fd5cce3aa2bc0939abc0e",
+    "2026-10-26-main-postmerge-uc047-contracts.log": "aff089dd264963a4bf19269464da518c5cced3a802288afc36e56dedee83ce81"
+  },
+  "devAcceptance": {
+    "status": "BLOCKED_ACCESS_NOT_EXECUTED",
+    "configuredSecrets": 0,
+    "configuredRuntimeVariables": 0,
+    "webDevHttpAllowed": false,
+    "payDevHttpAllowed": false,
+    "vpnConfigured": false,
+    "tcpRules": {
+      "domains": [],
+      "ip_ranges": []
+    },
+    "remoteConnectionAttempted": false
+  },
+  "notExecuted": [
+    "hosting MySQL8 read-only preflight",
+    "Redsys TEST",
+    "real callback/worker concurrency and recovery on DEV",
+    "SMTP DEV",
+    "rendered PDF optical QR",
+    "AEAT",
+    "HTTP browser E2E DEV"
+  ],
+  "deployed": false,
+  "hostingDDLExecuted": false,
+  "flagsActivated": false,
+  "realPaymentExecuted": false
+}

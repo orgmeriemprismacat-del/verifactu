@@ -1,0 +1,86 @@
+{
+  "date": "2026-10-24",
+  "pr": 1291,
+  "scope": "UC091 exact GitHub PHP pure/native validation of full WEB quote→reader→HMAC bridge→journal and SIF contract",
+  "runtime": "PHP 8.4.24 CLI, fake mysqli/PDO where indicated",
+  "blob_sha": {
+    "web/inc/Uc091GroupQuoteAcceptance.php": "ca6dd7c400c783432027dc5d7980284a22857feb",
+    "web/inc/Uc091GroupTierEnrollmentBridge.php": "48ad92dd747624fe1fe23bdbbc6799bb97d2342e",
+    "web/inc/Uc091GroupTierQuoteJournal.php": "847f7782af66ae0dd1180eeb05078560e3652fcf",
+    "web/inc/Uc091GroupTierQuotePolicy.php": "817738ac5fb1d2339c91cbf1d6b9ab7c08519534",
+    "web/inc/Uc091GroupTierQuoteReader.php": "24b23dd0d29efa426978e74d97a84d6f5653d37d",
+    "web/inc/Uc091GroupTierQuoteSeal.php": "537809702d1881ae692c112f253ec2ec086774c7",
+    "web/tests/uc091_group_quote_acceptance_pure.php": "cb47eac658771a6c7f891fcd9008531814d92b84",
+    "web/tests/uc091_group_quote_journal_native_no_db.php": "aa5ba3c977a16eb5a81cbf96c00acd619d9cabf7",
+    "web/tests/uc091_legacy_open_tier_pure.php": "7c1597c4c6f4e9af4e51447dc1d3473bcbf9c15d",
+    "sif/src/Repository/Uc091FrozenGroupQuoteReader.php": "64688dfd90854c7072bd250f86708481d9bd952c",
+    "sif/src/Service/Uc091FrozenGroupQuoteContract.php": "83aa9b005e7b47d638a4cd88f86620d10d3d8c42",
+    "sif/tests/run-uc091-frozen-group-quote-pure.php": "44fab8d823f8516b81326a3f1914d09d13f60353",
+    "sif/tests/run-uc091-frozen-group-quote-reader-pdo-pure.php": "985b97bfeb3b2c1018db26d927e970ac5adc7a55",
+    "sif/tests/run-uc091-web-sif-quote-interoperability-pure.php": "acb397b177c380685afecc16b53ee8505595a27c"
+  },
+  "executed": [
+    {
+      "command": "php web/tests/uc091_group_quote_acceptance_pure.php",
+      "passed": 26,
+      "failed": 0
+    },
+    {
+      "command": "php -n web/tests/uc091_group_quote_journal_native_no_db.php",
+      "passed": 41,
+      "failed": 0,
+      "scope": "actual WEB price reader, quote policy, seal, HMAC acceptance, bridge, journal with synthetic mysqli"
+    },
+    {
+      "command": "php sif/tests/run-uc091-frozen-group-quote-pure.php",
+      "passed": 28,
+      "failed": 0
+    },
+    {
+      "command": "php sif/tests/run-uc091-frozen-group-quote-reader-pdo-pure.php",
+      "passed": 28,
+      "failed": 0,
+      "scope": "synthetic PDO; no MySQL"
+    },
+    {
+      "command": "php sif/tests/run-uc091-web-sif-quote-interoperability-pure.php",
+      "passed": 8,
+      "failed": 0
+    },
+    {
+      "command": "php web/tests/uc091_legacy_open_tier_pure.php",
+      "passed": 13,
+      "failed": 0
+    },
+    {
+      "command": "php -l on 14 listed PHP files",
+      "passed": 14,
+      "failed": 0
+    }
+  ],
+  "totals": {
+    "native_cases": 144,
+    "native_failed": 0,
+    "php_lint_files": 14,
+    "php_lint_failed": 0
+  },
+  "safety_guards_confirmed": [
+    "HMAC issuance rejects quotes without exact group_payload_sha256",
+    "journal rejects direct stage without valid server HMAC and matching session before SQL",
+    "web acceptance hash binds REQUEST_KEY/session/price/enrollment payload",
+    "read-only tariff queries require published edition and unique current pricing tier under fake FOR SHARE",
+    "journal checks actual request + PAYLOAD_SHA256, member identities, eligibility and decimal A_PAGAR before insert",
+    "idempotent repeated stage cannot write a second record for one group",
+    "SIF PDO reader and pure contract refuse stale source_id, changed member and price",
+    "all PHP implementation/test blobs verified byte-identical to GitHub by git hash-object"
+  ],
+  "not_executed": [
+    "Live MySQL8 Performance Schema/read isolation/transaction concurrency and crashes",
+    "Actual WEB group POST and authenticated UI confirmation",
+    "UC118 #1287 live callsite to bridge before COMMIT",
+    "UC016 #1099/#976 live SIF source adapter + financial coverage locks before DS_ORDER",
+    "Approval and application of WEB quote migration",
+    "Real Redsys, invoices, PDF/QR, AEAT, hosting FTP, flags or deployment"
+  ],
+  "status": "NO_GO_END_TO_END_DRAFT_UNMERGED"
+}

@@ -1,0 +1,26 @@
+<?php
+declare(strict_types=1);
+require dirname(__DIR__, 2).'/src/Service/LateDiscountPrepaymentLinkPolicy.php';
+require dirname(__DIR__, 2).'/src/Service/LateDiscountSettlementPreview.php';
+require dirname(__DIR__, 2).'/src/Service/LateDiscountCustomerChoicePolicy.php';
+require dirname(__DIR__, 2).'/src/Service/LateDiscountUseCasePlanner.php';
+use Prisma\Sif\Service\LateDiscountUseCasePlanner;
+use Prisma\Sif\Service\LateDiscountPrepaymentLinkPolicy;
+use Prisma\Sif\Service\LateDiscountSettlementPreview;
+use Prisma\Sif\Service\LateDiscountCustomerChoicePolicy;
+$p=new LateDiscountUseCasePlanner(new LateDiscountPrepaymentLinkPolicy(),new LateDiscountSettlementPreview(),new LateDiscountCustomerChoicePolicy());
+$n=0;$check=static function(bool $b)use(&$n){if(!$b)throw new RuntimeException('failed check '.($n+1));$n++;};
+$a=$p->beforePayment(['discount_requested'=>true,'discount_status'=>'PENDING']);
+$check($a['status']==='HOLD_PAYMENT_LINK');$check($a['may_show_link']===false);
+$b=$p->beforePayment(['discount_requested'=>true,'discount_status'=>'APPROVED','approved_price_frozen'=>true,'confirmed_price_matches_approval'=>true]);
+$check($b['status']==='READY_FOR_CHECKOUT_REVALIDATION');$check($b['may_show_link']===false);
+$line=static fn(string $id,int $insc,string $payer,string $gross,string $disc,string $paid):array=>['line_ref'=>$id,'id_insc'=>$insc,'payer_party_key'=>$payer,'base'=>$gross,'discount_before'=>'0.00','discount_after'=>$disc,'paid_allocated'=>$paid,'already_refunded'=>'0.00','already_credited'=>'0.00'];
+$c=$p->afterPayment([$line('A',11,'COMPANY','100.00','20.00','100.00'),$line('B',12,'PERSON','50.00','10.00','20.00')]);
+$check($c['payers']['COMPANY']['state']==='AWAITING_CUSTOMER_CHOICE');
+$check($c['payers']['PERSON']['state']==='NO_CONFIRMED_SURPLUS');
+$check($c['financial_effect_authorized']===false);
+$d=$p->afterPayment([$line('A',11,'PERSON','100.00','20.00','100.00'),$line('B',12,'PERSON','100.00','20.00','50.00')]);
+$check($d['payers']['PERSON']['state']==='MIXED_DEBT_SURPLUS_REVIEW');
+$check($d['payers']['PERSON']['candidate_surplus_cents']===2000);
+$check($d['payers']['PERSON']['remaining_debt_cents']===3000);
+echo "UC090 planner: $n PASS\n";

@@ -1,0 +1,59 @@
+{
+  "schema": "uc118-implementation-evidence-v1",
+  "date": "2026-10-27",
+  "state": "DRAFT_NO_GO",
+  "topic_pr": 1328,
+  "upstream_pr": 1291,
+  "upstream_parent_sha": "ed5072f746a34da114eddc54e16125c86159deb3",
+  "topic_before_sync_sha": "2909676d984d31350b5ec4e60afc235b82bf5f92",
+  "dependency_merge_sha": "9fd3cb618ea02dea3cd75c082fa6c473f3d40392",
+  "dependency_sync": {
+    "commits": 12,
+    "files": 9,
+    "overlap_files": 0,
+    "remaining_behind": 0,
+    "web_writer_preserved_sha": "ec11ceda547c4b11d4d40989f66a6a1e007a428d",
+    "main_merged": false
+  },
+  "blobs": {
+    "web/DescompteGrup.php": "f518fa0cf43ffc61891de29ea5c30702717d01ba",
+    "web/inc/Uc118GroupEditionDetailsReader.php": "43e6332bb033171b53eea8df78e34c7d29776e43",
+    "web/tests/uc118_group_edition_details_fake_mysqli_no_db.php": "e9304fc8aef6a941bb89c2eede7b98eaba75b753",
+    "web/tests/uc118_group_locked_price_wiring_test.cjs": "513ef14bdf3c5d1f81b952ee260b4e84560bb86d"
+  },
+  "php_native": {
+    "environment": "PHP 8.4.24 CLI with fake mysqli, no real database",
+    "commands": [
+      "php -l web/inc/Uc118GroupEditionDetailsReader.php",
+      "php -l web/tests/uc118_group_edition_details_fake_mysqli_no_db.php",
+      "php -n web/tests/uc118_group_edition_details_fake_mysqli_no_db.php"
+    ],
+    "results": [
+      "No syntax errors detected",
+      "No syntax errors detected",
+      "31 PASS / 0 FAIL"
+    ],
+    "provenance": "Locally tested PHP file git blob IDs exactly match retrieved GitHub blobs"
+  },
+  "ordering": "initial edition read before IDPAG, second FOR SHARE read under existing RR transaction after FOR UPDATE price guard, compare before journal INSERT",
+  "not_executed": [
+    "complete native gate",
+    "web/DescompteGrup.php monolith PHP lint",
+    "MySQL8 two-session concurrency",
+    "HTTP/CSRF/recovery",
+    "real SMTP",
+    "WEB/PAY/SIF E2E",
+    "migration/secret",
+    "main reconciliation",
+    "deployment"
+  ],
+  "explicitly_not_done": [
+    "main merge",
+    "DDL",
+    "FTP",
+    "flags",
+    "SMTP real",
+    "Redsys",
+    "AEAT"
+  ]
+}

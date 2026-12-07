@@ -30,7 +30,16 @@ try {
         new EnrollmentFundMovementRepository(new UuidGenerator()),
         new EnrollmentFundTransferPayloadBuilder()
     );
-    $result = $service->reverseTransfer($input);
+    $auditContext = (new \Prisma\Sif\Service\PaymentAuditContextFactory())->forCli(
+        $config, 'process-enrollment-fund-transfer-reversal', 'UNALLOCATE', 'UC086_TRANSFER_REVERSAL_CLI'
+    );
+    $service = new \Prisma\Sif\Service\EnrollmentFundTransferActionService(
+        new \Prisma\Sif\Service\PaymentActionGateway(
+            $db, new TransactionRunner($db),
+            new \Prisma\Sif\Repository\PaymentActionEventRepository(new UuidGenerator())
+        ), $service
+    );
+    $result = $service->reverseTransfer($auditContext, $input);
 
     echo json_encode(
         $result,

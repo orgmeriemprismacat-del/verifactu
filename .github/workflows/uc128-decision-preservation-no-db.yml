@@ -1,0 +1,32 @@
+name: UC-128 decision preservation (offline)
+
+on:
+  pull_request:
+    paths:
+      - "00-control/01-governanca/registre-decisions.md"
+      - "00-control/01-governanca/DEC-UC128-MINIM-2026-10-16-01.md"
+      - "sif/scripts/check-uc128-decision-register.py"
+      - "sif/tests/test-uc128-decision-register.py"
+      - ".github/workflows/uc128-decision-preservation-no-db.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  decisions-only:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout candidate
+        uses: actions/checkout@v4
+      - name: Execute pure governance regressions (no DB/HTTP/flags)
+        run: python3 sif/tests/test-uc128-decision-register.py
+      - name: Verify the newest main register remains intact
+        shell: bash
+        run: |
+          set -euo pipefail
+          git fetch --no-tags --depth=1 origin main
+          git show FETCH_HEAD:00-control/01-governanca/registre-decisions.md > "$RUNNER_TEMP/uc128-main-registry.md"
+          python3 sif/scripts/check-uc128-decision-register.py \
+            --main "$RUNNER_TEMP/uc128-main-registry.md" \
+            --candidate 00-control/01-governanca/registre-decisions.md

@@ -76,11 +76,19 @@ final class GiftRedemptionNotificationBundleServiceTest
             'GIFT_REDEEM_STUDENT_CONFIRMATION',
         ];
         $actualCodes = [];
+        $recipients = [
+            'GIFT_REDEEM_INTERNAL_DETAIL_GMAIL' => 'inscripcions.prisma@gmail.com',
+            'GIFT_REDEEM_INTERNAL_DETAIL_PRIMARY' => 'inscripcions@formacio.prisma.cat',
+            'GIFT_REDEEM_RESGUARD_PRIMARY' => 'resguard.secretaria@formacio.prisma.cat',
+            'GIFT_REDEEM_RESGUARD_SECONDARY' => 'resguard.secretaria@formacio.prisma.cat',
+            'GIFT_REDEEM_SECRETARY_CONFIRMATION' => 'inscripcions@formacio.prisma.cat',
+            'GIFT_REDEEM_STUDENT_CONFIRMATION' => 'student@example.test',
+        ];
 
         foreach ($rows as $row) {
             $actualCodes[] = (string) $row['TEMPLATE_CODE'];
             Assert::same('PENDING', $row['STATUS']);
-            Assert::same(64, strlen((string) $row['RECIPIENT_HASH']));
+            Assert::same(hash('sha256', $recipients[$row['TEMPLATE_CODE']]), $row['RECIPIENT_HASH']);
             Assert::same(
                 false,
                 str_contains((string) $row['PAYLOAD_JSON'], 'student@example.test')
@@ -94,6 +102,23 @@ final class GiftRedemptionNotificationBundleServiceTest
         sort($actualCodes);
         sort($expectedCodes);
         Assert::same($expectedCodes, $actualCodes);
+
+        // Historical rows retain their immutable identity on replay; do not
+        // create a second notice or change its address silently.
+        $oldHash = hash('sha256', 'inscripcions@prisma.cat');
+        $stmt = $db->prepare('UPDATE notification_outbox SET RECIPIENT_HASH = ? WHERE TEMPLATE_CODE = ?');
+        $stmt->execute([$oldHash, 'GIFT_REDEEM_INTERNAL_DETAIL_PRIMARY']);
+        $replay = $service->enqueue($db, $db, 501, $execution);
+        Assert::same(true, $replay['idempotency_reused']);
+        $delivery = new \Prisma\Sif\Service\NotificationOutboxDeliveryService(new UuidGenerator());
+        $claim = $delivery->claim(
+            $db, $firstByCode['GIFT_REDEEM_INTERNAL_DETAIL_PRIMARY'], 'SMTP',
+            hash('sha256', 'inscripcions@formacio.prisma.cat'),
+            'GIFT_REDEEM_INTERNAL_DETAIL_PRIMARY'
+        );
+        Assert::same(false, $claim['should_send']);
+        Assert::same('RECIPIENT_MISMATCH_REQUIRES_REVIEW', $claim['reason']);
+        Assert::same('PENDING', $claim['status']);
     }
 
     public function testCannotEnqueueBeforeConsumedAndReconciledResult(): void

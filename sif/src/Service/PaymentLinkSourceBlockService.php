@@ -17,6 +17,45 @@ use Prisma\Sif\Repository\EnrollmentPaymentFlowLockRepository;
  */
 final class PaymentLinkSourceBlockService
 {
+    /** Read-only preflight for the exact original link; block() rechecks it. */
+    public function preview(\PDO $sifDb, \PDO $legacyDb, array $input): array
+    {
+        $this->assertDevelopmentOnly($sifDb);
+        $sourceType = $input['source_type'] ?? null;
+        $sourceId = $input['source_id'] ?? null;
+        $idpag = $input['idpag'] ?? null;
+        if (!in_array($sourceType, ['CURS', 'USOC_ALUMNE'], true)
+            || !is_string($sourceId)
+            || preg_match('/^[1-9][0-9]{0,17}$/D', $sourceId) !== 1
+            || (string) (int) $sourceId !== $sourceId
+            || !is_int($idpag) || $idpag < 1
+        ) {
+            throw SifException::validation('Invalid original payment link identity');
+        }
+        $query = $legacyDb->prepare('SELECT ID, IDPAG FROM inscripcions WHERE ID = ?');
+        $query->execute([(int) $sourceId]);
+        $legacy = $query->fetch(\PDO::FETCH_ASSOC);
+        $query->closeCursor();
+        if (!is_array($legacy)
+            || (int) $legacy['ID'] !== (int) $sourceId
+            || (int) $legacy['IDPAG'] !== $idpag
+        ) {
+            throw SifException::conflict('Original course enrollment and IDPAG do not match');
+        }
+        $query = $sifDb->prepare(
+            'SELECT 1 FROM payment_link_source_block
+             WHERE SOURCE_TYPE = ? AND SOURCE_ID = ? AND IDPAG = ? LIMIT 1'
+        );
+        $query->execute([$sourceType, $sourceId, $idpag]);
+        $blocked = $query->fetchColumn() !== false;
+        $query->closeCursor();
+        return [
+            'ok' => true, 'read_only' => true,
+            'anchor_enrollment_id' => (int) $sourceId,
+            'idpag' => $idpag, 'link_blocked' => $blocked,
+        ];
+    }
+
     public function block(\PDO $sifDb, \PDO $legacyDb, array $input): array
     {
         $this->assertDevelopmentOnly($sifDb);
@@ -224,13 +263,15 @@ final class PaymentLinkSourceBlockService
 
     private function assertDevelopmentOnly(\PDO $db): void
     {
-        if (getenv('SIF_PAYMENT_LINK_REVOCATION_ENABLED') !== '1'
-            || !in_array(strtolower((string) getenv('SIF_ENV')), ['dev', 'development', 'test'], true)
+        // Operational isolation remains mandatory; menu access is decided by
+        // INTRA's apartats and a signed HMAC authorization assertion instead
+        // of a second SIF feature flag.
+        if (!in_array(strtolower((string) getenv('SIF_ENV')), ['dev', 'development', 'test', 'preproduction'], true)
         ) {
             throw SifException::conflict('Source-level link revocation is disabled');
         }
         $database = (string) $db->query('SELECT DATABASE()')->fetchColumn();
-        if ($database !== 'sif_dev'
+        if ($database !== (getenv('SIF_ENV') === 'preproduction' ? 'sif_pre' : 'sif_dev')
             && preg_match('/^sif_test(?:_[a-z0-9]+)*$/D', $database) !== 1
         ) {
             throw SifException::conflict('Link revocation requires isolated SIF DEV/TEST');

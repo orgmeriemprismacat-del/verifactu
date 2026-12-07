@@ -1,0 +1,74 @@
+{
+  "code_commit": "f1875b34bd0a11634279fd6c1ee5a2e130537711",
+  "base_main": "175bb506144a2b13223f310a83e5a79e8eb4536f",
+  "php": "8.4.27",
+  "node": "24.19.0",
+  "isolation": "PHP container --network none, no business credentials; pure/FakePDO only",
+  "results": {
+    "integration_runners": {
+      "pass": 16,
+      "fail": 0,
+      "preview_assertions_included": 66
+    },
+    "documentary_runners": {
+      "initial_pass": 34,
+      "initial_fail": 4,
+      "final_pass": 39,
+      "final_fail": 0
+    },
+    "promotion_runners": {
+      "pass": 20,
+      "assertions": 454,
+      "fail": 0
+    },
+    "preserved_uc020c": {
+      "runners": 9,
+      "assertions": 4419,
+      "fail": 0
+    },
+    "uc107": {
+      "runners": 4,
+      "assertions": 115,
+      "fail": 0
+    },
+    "uc116": {
+      "runners": 4,
+      "assertions": 255,
+      "fail": 0
+    },
+    "ap_guard": {
+      "pass": 16,
+      "fail": 0
+    },
+    "node_contract_and_synthetic_runners": {
+      "pass": 27,
+      "fail": 0
+    },
+    "php_lint": {
+      "pass": 149,
+      "fail": 0
+    },
+    "runner_fault_injection": {
+      "pass": 14,
+      "fail": 0
+    }
+  },
+  "not_executed": [
+    "MySQL/DDL/real concurrency",
+    "HTTP/CSRF/HMAC/TLS/browser",
+    "SOAP provider",
+    "Redsys sandbox",
+    "SMTP",
+    "PAY/SIF/AEAT/PDF/QR E2E",
+    "hosting/deployment"
+  ],
+  "conditional_development": [
+    "Approved private policy provider with seven closures",
+    "all-channel payment fence and provisional INSCRIPCIO IDPAG0 to qualified checkout contract",
+    "authorized neutral notification composition"
+  ],
+  "no_merge": true,
+  "no_ddl": true,
+  "no_operational_flags_changed": true,
+  "no_ftp_or_deployment": true
+}

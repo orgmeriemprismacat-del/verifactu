@@ -1,0 +1,59 @@
+PASS direct canonical graph retains IDs without floating point conversion
+PASS rectified origin belongs to ancestor but is resolved for queried invoice
+PASS relation rows are neither deduplicated nor counted as unique participants
+PASS resolved_relations absent or redacted NULL
+PASS resolved_relations absent or redacted 'missing'
+PASS resolved_relations empty is only an empty projection
+PASS resolved_relations malformed collection/row #0
+PASS resolved_relations malformed collection/row #1
+PASS resolved_relations malformed collection/row #2
+PASS resolved_relations malformed collection/row #3
+PASS resolved_relations malformed collection/row #4
+PASS resolved_relations malformed collection/row #5
+PASS payments absent or redacted NULL
+PASS payments absent or redacted 'missing'
+PASS payments empty is only an empty projection
+PASS payments malformed collection/row #0
+PASS payments malformed collection/row #1
+PASS payments malformed collection/row #2
+PASS payments malformed collection/row #3
+PASS payments malformed collection/row #4
+PASS payments malformed collection/row #5
+PASS never falls back to raw relations when resolved graph is unavailable
+PASS rejects inconsistent graph field RESOLVED_FOR_UUID
+PASS rejects inconsistent graph field UUID_FACTURA
+PASS rejects inconsistent graph field RELATION_RESOLUTION
+PASS inherited resolution cannot point to the current owner
+PASS missing graph identity UUID_FACTURA fails closed
+PASS missing graph identity RESOLVED_FOR_UUID fails closed
+PASS missing graph identity RELATION_RESOLUTION fails closed
+PASS partial source metadata stays unknown instead of synthesized
+PASS transaction amount and invoice allocation are separate exact strings
+PASS multiple allocations from same transaction are preserved in order
+PASS exact decimal is preserved 0.00
+PASS exact decimal is preserved -0.00
+PASS exact decimal is preserved -40.00
+PASS exact decimal is preserved 999999999999.99
+PASS exact decimal is preserved 00001.20
+PASS unknown/noncanonical money stays null #0
+PASS unknown/noncanonical money stays null #1
+PASS unknown/noncanonical money stays null #2
+PASS unknown/noncanonical money stays null #3
+PASS unknown/noncanonical money stays null #4
+PASS unknown/noncanonical money stays null #5
+PASS unknown/noncanonical money stays null #6
+PASS unknown/noncanonical money stays null #7
+PASS unknown/noncanonical money stays null #8
+PASS unknown/noncanonical money stays null #9
+PASS unknown/noncanonical money stays null #10
+PASS unknown/noncanonical money stays null #11
+PASS unknown/noncanonical money stays null #12
+PASS unknown/noncanonical money stays null #13
+PASS malformed payment UUID #0
+PASS malformed payment UUID #1
+PASS malformed payment UUID #2
+PASS malformed payment UUID #3
+PASS bank, provider and unapproved metadata are not projected
+PASS canonical MINIMAL visibility redaction remains empty and neutral
+PASS invalid trusted target identity fails before projection
+Invoice treatment context: 58 PASS / 0 FAIL; pure projection, no DB or HTTP

@@ -1,0 +1,52 @@
+{
+	"@context": "https://schema.org",
+	"@type": "Course",
+	"url": "https://www.prisma.cat/cursos/PATHURL",
+	"thumbnailUrl": "https://www.prisma.cat/img/cursos/PATHURL.jpg",
+	"name": "Activitats Competencials: Fonamentació, Anàlisi i Disseny",
+	"description": "Aquest curs ofereix eines i recursos per a la identificació, millora i creació d’activitats competencials a l’aula.",
+	"courseCode": "ACO",
+	"video":  {
+		"@type": "VideoObject",
+		"name": "Presentació curs Activitats Competencials: Fonamentació, Anàlisi i Disseny per Rosa M. Fernández",
+		"description": "Aquest curs ofereix eines i recursos per a la identificació, millora i creació d’activitats competencials a l’aula.",
+		"thumbnailUrl": "https://www.prisma.cat/img/covers/PATHURL.jpg",
+		"embedUrl": "https://www.youtube.com/embed/IOQ28nX9b6Y",
+		"uploadDate": "2019-09-16T08:00:00+08:00"
+	},
+	"provider": {
+		"@type": "Organization",
+		"name": "PrisMa. Associació per al Desenvolupament Infantil i Familiar",
+		"sameAs": "https://www.prisma.cat/",
+		"logo": "https://www.prisma.cat/img/logo_prisma_light.png"
+	},
+	"hasCourseInstance": [{
+	   "@type": "CourseInstance",
+	   "courseMode": "Online",
+	   "courseWorkload": "PT30H",
+	   "instructor": [ {
+		     "@type" "Person",
+		     "name": "Rosa M. Fernández Serra",
+		     "description": "Química, docent de Secundària i col·laboradora del Departament d'Educació",
+		     "image": "https://www.prisma.cat/img/docents/rosa-m-fernandez-serra-large.png"
+		  },
+			{
+ 		    "@type" "Person",
+ 		    "name": "Mar Vizoso Rodríguez",
+ 		    "description": "Música, especialista en pedagogia musical i aprenentatge competencial, i professora de Secundària",
+ 		    "image": "https://www.prisma.cat/img/docents/mar-vizoso-rodriguez-large.png"
+ 		 },
+		 {
+		    "@type" "Person",
+		    "name": "Arantxa Aparicio Garcia",
+		    "description": "Llicenciada en Química",
+		    "image": "https://www.prisma.cat/img/docents/arantxa-aparicio-garcia-large.png"
+		 }]
+	}],
+	"offers": [{
+	   "@type": "Offer",
+	   "category": "Paid",
+	   "priceCurrency": "EUR",
+	   "price": 90
+	}]
+}

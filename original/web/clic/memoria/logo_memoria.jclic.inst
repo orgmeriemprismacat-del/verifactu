@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<JClicInstall title="logo_memoria" folder="LOGO">
+ <file src="logo_memoria.jclic.zip" />
+ <shortcut project="logo_memoria.jclic.zip" text="logo_memoria" />
+</JClicInstall>
+

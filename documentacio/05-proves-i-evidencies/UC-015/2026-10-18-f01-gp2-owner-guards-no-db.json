@@ -1,0 +1,216 @@
+{
+  "uc": "UC-015",
+  "date": "2026-10-18",
+  "verification_type": "SOURCE_PARITY_AND_ISOLATED_PHP_GUARD_ONLY",
+  "main_sha": "2e896a69ed75921cf65d157b1264f8590341eec5",
+  "candidate_sha_at_check": "728128fb19b856bfef20ddb5c3534dee80ca176e",
+  "candidate_pr": 1099,
+  "no_merge_no_deploy_no_database_changes": true,
+  "owner_sha_checks": {
+    "result": "PASS",
+    "checked": 7,
+    "exact_match": 7,
+    "paths": [
+      {
+        "path": "sif/src/Service/PackMultiRecipientReceiptPartitionPlanner.php",
+        "sha": "3de5b27da26237a352190173a1862d5cd2b39e52",
+        "owner_pr": 1164
+      },
+      {
+        "path": "sif/tests/Unit/PackMultiRecipientReceiptPartitionPlannerTest.php",
+        "sha": "d1a64295b39756bf5e456190c90159e378fba051",
+        "owner_pr": 1164
+      },
+      {
+        "path": "sif/src/Service/PackMultiRecipientAtomicResultGuard.php",
+        "sha": "04634d0901e658769e7c990ab0834002e9e9f772",
+        "owner_pr": 1174
+      },
+      {
+        "path": "sif/tests/Unit/PackMultiRecipientAtomicResultGuardTest.php",
+        "sha": "01891b1495556a65e64fe4d2b4653ed067d57900",
+        "owner_pr": 1174
+      },
+      {
+        "path": "web/ajax/mostrar_pagina_pagament_grup_automatic.php",
+        "sha": "15e032439b16389da7d2e976c63a226134a0ab77",
+        "owner_pr": 1161
+      },
+      {
+        "path": "web/tests/uc015_gp2_cookie_denial_no_db_test.php",
+        "sha": "1fdbfe039501b98fa722e7555b475cbda4164b6f",
+        "owner_pr": 1161
+      },
+      {
+        "path": ".github/workflows/uc015-gp2-reader-no-db.yml",
+        "sha": "64c1702e9451f9da11c3bd445a9b70fdfd00e688",
+        "owner_pr": 1161
+      }
+    ]
+  },
+  "local_isolated_php": {
+    "result": "PASS",
+    "php_version": "8.4.24",
+    "cases": 8,
+    "passed": 8,
+    "failed": 0,
+    "command": "php -l /tmp/uc015_key_cardinality_smoke.php && php /tmp/uc015_key_cardinality_smoke.php",
+    "scope": "Isolated reimplementation of the exact two-fetch guard expression with a synthetic statement. Tests one key, missing, null, empty, whitespace, duplicate and second-fetch error. Does not execute repository endpoint, cryptographic helpers, versioned regression or DB."
+  },
+  "github_actions": {
+    "run": 39168645231,
+    "job": "grouped-pay-reader",
+    "conclusion": "failure",
+    "runner_id": 0,
+    "steps": 0,
+    "classification": "NO_EXECUTAT_INFRA_CI",
+    "never_claim_php_test_fail": true
+  },
+  "not_executed": [
+    "php web/tests/uc015_gp2_cookie_denial_no_db_test.php (full repository checkout)",
+    "php sif/tests/run-pack-multi-recipient-no-db.php",
+    "node sif/tests/uc016_shared_consolidation_contract.test.cjs",
+    "MySQL8 SIF WEB dual connection",
+    "Redsys signed callback and worker",
+    "SMTP notification outbox",
+    "PDF/QR and AEAT",
+    "DEV/PRE/PROD E2E"
+  ],
+  "runtime_multi_recipient_status": "NO_GO_UNIMPLEMENTED_N_F1_ONE_CHARGE",
+  "note": "Existing runtime SharedSingleRecipientWorkerBoundary rejects multi-recipient fiscal snapshots; pure UC088 guards are not an executable substitute.",
+  "php_lint_exact_repository_blob": {
+    "result": "PASS",
+    "php_version": "8.4.24",
+    "path": "web/ajax/mostrar_pagina_pagament_grup_automatic.php",
+    "expected_git_blob": "15e032439b16389da7d2e976c63a226134a0ab77",
+    "actual_local_git_hash_object": "15e032439b16389da7d2e976c63a226134a0ab77",
+    "hash_exact": true,
+    "local_command": "php -l /mnt/data/uc015_local_verified/web/ajax/mostrar_pagina_pagament_grup_automatic.php",
+    "note": "Syntax only. Included files are not evaluated and no database connection, crypto or HTTP request occurred."
+  },
+  "latest_canonical_release_tree": {
+    "result": "PASS_STATIC_READONLY",
+    "candidate_commit_inspected": "64f603365e1fb1f2c7c336681e96d7caf29244ab",
+    "root_tree": "ed42100305ab30ccedbe2e912023fd23f378af18",
+    "sif_tree": "5f48f27a1a0d4e5a17b47e110bd6107284ff93c0",
+    "web_tree": "b3e14dee0272ebf508503757441dfa99a618b05e",
+    "recursive_git_trees_not_truncated": true,
+    "manifest_blobs": {
+      "sif": "1b6199362896ab06da905e834bab058fa0340fdf",
+      "pay": "d69be0b1903aa978ff2265eca8602f06ff149df4"
+    },
+    "groups": {
+      "sifFiles": {
+        "declared": 969,
+        "present": 969,
+        "missing": 0,
+        "duplicates": 0
+      },
+      "webFiles": {
+        "declared": 124,
+        "present": 124,
+        "missing": 0,
+        "duplicates": 0
+      },
+      "webRuntimeFiles": {
+        "declared": 681,
+        "present": 681,
+        "missing": 0,
+        "duplicates": 0
+      },
+      "payWebDependencies": {
+        "declared": 82,
+        "present": 82,
+        "missing": 0,
+        "duplicates": 0
+      }
+    },
+    "limits": "Only Git tree path/blob presence, not functional PHP/MySQL, deployment or hidden runtime config."
+  },
+  "local_exact_endpoint_reader_smoke": {
+    "result": "PASS",
+    "php_version": "8.4.24",
+    "total_cases": 14,
+    "passed": 14,
+    "failed": 0,
+    "endpoint": "web/ajax/mostrar_pagina_pagament_grup_automatic.php",
+    "sha_checked": "15e032439b16389da7d2e976c63a226134a0ab77",
+    "sha_from_git_hash_object": "15e032439b16389da7d2e976c63a226134a0ab77",
+    "endpoint_is_byte_exact": true,
+    "environment": "temporary isolated local working directory /mnt/data/uc015_local_verified; no actual DB, network, banker, SMTP, AEAT",
+    "execution": "python /tmp/uc015_reader_endpoint_synthetic.py",
+    "scenarios": [
+      "gp2.valid single key -> HTTP200",
+      "V1.valid single key -> HTTP200",
+      "gp2 no active key -> HTTP503",
+      "V1 no active key -> HTTP503",
+      "gp2 first fetch error -> HTTP503",
+      "gp2 two active key rows -> HTTP503",
+      "V1 two active key rows -> HTTP503",
+      "gp2 second fetch error -> HTTP503",
+      "V1 second fetch error -> HTTP503",
+      "gp2 empty key -> HTTP503",
+      "V1 whitespace key -> HTTP503",
+      "gp2 invalid token -> HTTP400",
+      "V1 invalid token -> HTTP400",
+      "gp2 SQL failure -> HTTP503"
+    ],
+    "limitations": "Executes the exact production endpoint PHP file but with fake PayBrowserAccess, fake crypto decoding, fake mysqli reader and fake view/error rendering. Does not authenticate real gp2/V1 HMACs, execute full versioned regression, connect to MySQL, send a payment or verify browser and Redsys behavior."
+  },
+  "native_php_offline_enrollment_tests": {
+    "result": "PASS",
+    "runtime": "PHP 8.4.24 local, programmatically copied byte-exact source files from integrator PR #1099",
+    "runner_environment": "Isolated /mnt/data/uc015_local_verified/web, no DB/SMTP/Redsys/AEAT, no real fiscal state or external network",
+    "source_integrity": "7/7 PHP file hashes verified via git hash-object against GitHub blob SHA; 7/7 php -l PASS (re-executed locally)",
+    "totals": {
+      "assertions_or_cases": 12088,
+      "passed": 12088,
+      "failed": 0
+    },
+    "executed_tests": [
+      {
+        "path": "web/tests/uc015_pack_enrollment_money_no_db.php",
+        "sha": "5a6ad132e2b8d03136981aa0af1cc2d17f79dfe8",
+        "passed": 44,
+        "failed": 0,
+        "focus": "integer-cent allocation, commercial snapshot, tiny and large discounts, exact rounding"
+      },
+      {
+        "path": "web/tests/uc015_pack_enrollment_money_property_no_db.php",
+        "sha": "3a75914b762b3934a7ceff79e4eb89cf645d34b1",
+        "passed": 10000,
+        "failed": 0,
+        "focus": "deterministic conservation properties under many PACK sizes and prices"
+      },
+      {
+        "path": "web/tests/uc015_pack_request_fingerprint_no_db.php",
+        "sha": "80d80ee9c533f296f1a8d39c2c2fd794818d0141",
+        "passed": 2024,
+        "failed": 0,
+        "focus": "RID/RH1 request fingerprint scalar parity, invalid array and UTF-8 denial"
+      },
+      {
+        "path": "web/tests/uc015_pack_postcommit_mail_no_db.php",
+        "sha": "ce5044007eba4654a4beea2f6f1d1c3bb96b9423",
+        "passed": 20,
+        "failed": 0,
+        "focus": "do not send before commit, validation, isolated mock postcommit errors, order"
+      }
+    ],
+    "required_helper_blobs": [
+      {
+        "path": "web/inc/PackEnrollmentMoneyAllocator.php",
+        "sha": "0f03cffc5c9f12b969073a84ad841fbc7b1e3b32"
+      },
+      {
+        "path": "web/inc/PackEnrollmentRequestFingerprint.php",
+        "sha": "7752a841766dbedbe59a71321e6ffc7ad95a9de4"
+      },
+      {
+        "path": "web/inc/PackEnrollmentPostCommitMailer.php",
+        "sha": "0ded50f3ec02866a225011615ba5488b4166cb4c"
+      }
+    ],
+    "limitations": "Tested genuine versioned pure PHP runner files and exact source helpers, but no procedural web/ajax/enviarInscripcioPack.php HTTP entry point, DB transaction/COMMIT journal, native full checkout, SMTP, Redsys worker, AEAT, or multi-recipient fiscal executor."
+  }
+}

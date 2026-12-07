@@ -1,0 +1,20 @@
+PASS: UsocCourseChangeTargetResolverTest::testResolvesStudentEntitySplitAndAssignsFeeToStudent
+PASS: UsocCourseChangeTargetResolverTest::testRejectsZeroEntityDifferenceForValidatedUsocFinancing
+PASS: UsocCourseChangeTargetResolverTest::testNormalizesCommaDecimalsWithoutUsingFloats
+PASS: UsocCourseChangeTargetResolverTest::testRejectsStudentAmountAboveStandardTarget
+PASS: UsocCourseChangeTargetResolverTest::testRejectsZeroStudentUntilFreeCoursePolicyExists
+PASS: UsocCourseChangeTargetResolverTest::testRejectsNegativeOrMalformedAmounts
+PASS: UsocCourseChangeFundPlanServiceTest::testSeparatesStudentAndEntityCompensation
+PASS: UsocCourseChangeFundPlanServiceTest::testSameAmountsAreFullyCompensatedPerPayer
+PASS: UsocCourseChangeFundPlanServiceTest::testKeepsExcessWithSamePayerForExplicitResolution
+PASS: UsocCourseChangeFundPlanServiceTest::testNoEntityInvoiceMeansNoEntityFundsAndAmountDueIfTargetHasEntityPart
+PASS: UsocCourseChangeFundPlanServiceTest::testRejectsNonCourseChangePlan
+PASS: UsocCourseChangeIdempotencyTest::testKeysAreStableCompactAndSeparatedByPayerAndEffect
+PASS: UsocCourseChangeIdempotencyTest::testRejectsUnknownRoleEffectAndMalformedRequestId
+PASS: persisted status identity COMPLETED, three SELECTs only
+PASS: persisted status identity FISCAL_PENDING, three SELECTs only
+PASS: persisted status identity ECONOMIC_PENDING, three SELECTs only
+PASS: persisted status identity ACADEMIC_PENDING, three SELECTs only
+PASS: persisted status identity COMMUNICATION_PENDING, three SELECTs only
+PASS: persisted status identity REVIEW_REQUIRED, three SELECTs only
+Course change consolidation: 20 PASS / 0 FAIL; pure plans and PDO fixtures, no effects

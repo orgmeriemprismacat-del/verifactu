@@ -7635,7 +7635,7 @@ class Intranet
 			&laquo;".$pagobs."&raquo;
 		</ul>
 		<p>Quan rebem cada pagament t'enviarem un missatge de confirmaci&oacute; al teu correu electr&ograve;nic <a
-		href='mailto:".$emilInsc."' style='font-weight: bold; text-decoration: none;
+		href='mailto:".$emailInsc."' style='font-weight: bold; text-decoration: none;
 		color: ".$this->colors_destacats["msgDestacatCorreu1"]."'>".$emailInsc."</a>.</p>
 
 		".$recordatori."
@@ -8707,26 +8707,33 @@ class Intranet
 		$urlIdPag .= $hashIdPag;
 
 		/* ############## Creem el text de l'opcions de pagament ############## */
-		$textManeresPagar ="
-		<ul style='list-style: square; margin-bottom: 20px; margin-left: 30px; padding: 0;'>
-			<li style='margin-top: 8px; line-height: 24px;'>
-				TARGETA: clica a l'enllaç següent (cal que tinguis activat el codi
-				de compra segura facilitat per la teva entitat bancària):
-				<a href='".$urlIdPag."' title='Pagament del curs ".$nomCurs."' target='_blank'>".$urlIdPag."</a>.
-			</li>
-			<li style='margin-top: 8px; line-height: 24px;'>
-				TRANSFERÈNCIA o INGRÉS BANCARI: indica clarament el concepte
-				<strong>«".$cursC."-".$mesC."+ el número
-				del teu NIF/NIE/Passaport»</strong>, en qualsevol dels comptes següents:
-				<ul style='list-style: circle; margin-left: 30px; padding: 0;'>
-					<li style='margin-top: 8px; line-height: 24px;'>La Caixa: ES30 2100 4279 21 2200080678 </li>
-					<li style='margin-top: 8px; line-height: 24px;'>BBVA: ES04 0182 5117 00 0201534816</li>
-				</ul>
-			</li>
-		</ul>
-		<p>Un cop hagis realitzat el pagament és important que conservis el
-		justificant bancari fins que t'arribi un correu electrònic que confirmi
-		que hem rebut correctament el teu pagament.</p>";
+		// $textManeresPagar ="
+		// <ul style='list-style: square; margin-bottom: 20px; margin-left: 30px; padding: 0;'>
+		// 	<li style='margin-top: 8px; line-height: 24px;'>
+		// 		TARGETA: clica a l'enllaç següent (cal que tinguis activat el codi
+		// 		de compra segura facilitat per la teva entitat bancària):
+		// 		<a href='".$urlIdPag."' title='Pagament del curs ".$nomCurs."' target='_blank'>".$urlIdPag."</a>.
+		// 	</li>
+		// 	<li style='margin-top: 8px; line-height: 24px;'>
+		// 		TRANSFERÈNCIA o INGRÉS BANCARI: indica clarament el concepte
+		// 		<strong>«".$cursC."-".$mesC."+ el número
+		// 		del teu NIF/NIE/Passaport»</strong>, en qualsevol dels comptes següents:
+		// 		<ul style='list-style: circle; margin-left: 30px; padding: 0;'>
+		// 			<li style='margin-top: 8px; line-height: 24px;'>La Caixa: ES30 2100 4279 21 2200080678 </li>
+		// 			<li style='margin-top: 8px; line-height: 24px;'>BBVA: ES04 0182 5117 00 0201534816</li>
+		// 		</ul>
+		// 	</li>
+		// </ul>
+		// <p>Un cop hagis realitzat el pagament és important que conservis el
+		// justificant bancari fins que t'arribi un correu electrònic que confirmi
+		// que hem rebut correctament el teu pagament.</p>";
+
+		require_once 'Template.php';
+		$templates = new Template();
+		$msg = $templates->getTemplate_Inscripcions_Pagaments_MissatgeTextManeresPagar();
+		$names_template = array("[URL_PAGAMENT]", "[TITOL]", "[CODI_CURS]", "[MES]");
+		$names_function   = array($urlIdPag, $nomCurs, $cursC, $mesC);
+		$textManeresPagar = str_replace($names_template, $names_function, $msg);
 
 		$textFaltaPagar = '';
 		/* ########## Creem part del missatge a enviar a l'alumne ########## */
@@ -11796,6 +11803,7 @@ class Intranet
 
 		/* ##################    Consultem les dades de   ##################
 			##################    la inscripicó del pack   ################## */
+		$mostrar = '';
 
 		$conWeb = new ConnexioWeb();
 		$conWeb->connectarBD();
@@ -11841,12 +11849,14 @@ class Intranet
 			$stmt->execute();
 			$stmt->store_result();
 			if ( $stmt->num_rows() > 0 ) {
-				$cnt = 0;
+				$cnt = 0; $horesPrimerCurs = 0;
 
 				$stmt->bind_result($dataiEd, $datafEd, $cursEscEd, $fissEd, $gtafEd,
 					$dataResEd, $anyEd, $mesEd, $cursEd, $horesEd, $idInfoEd, $idUrlCurs, $titolCurs, $estatEd, $titolPack);
 				$datesRealitzacioCursos = "<ul style='list-style: square; margin-bottom: 20px; margin-left: 30px; padding: 0;'>";
 				while ( $stmt->fetch() ) {
+
+					if ( $cnt == 0 ) $horesPrimerCurs = $horesEd;
 
 					if ( $stmt2=$conWeb2->prepare( $this->consultesBD_Web["buscarDadesUrlAmig"] ) ) {
 						$stmt2->bind_param("d", $idUrlCurs);
@@ -12122,10 +12132,11 @@ class Intranet
 		$dataFiLlarga = $objDataF->getDataLlarga();
 
 		if ( !$cursHaAcabat ) {
-			if ( $stmt=$conWeb->prepare( $this->consultesBD_Web["buscarParam"] ) ) {
-				$stmt->bind_param("ss", $tipusParam, $valorParam);
+			if ( $stmt=$conWeb->prepare( $this->consultesBD_Web["buscarParamValorOrder"] ) ) {
+				$stmt->bind_param("sss", $tipusParam, $valorParam, $orderByPram);
 				$tipusParam='dies-inscriu-cursos';
-				$valorParam=$hores.'%';
+				$valorParam=$horesPrimerCurs.'%';
+				$orderByPram='VALOR';
 				$stmt->execute();
 				$stmt->bind_result($valor);
 				$stmt->fetch();
@@ -12562,7 +12573,7 @@ class Intranet
 		}
 
 		if ( !$cursHaComencat || ($cursHaComencat && $inscripcioOberta) ) {
-		   $textDadesAccesCampus .= "<p>Dos dies laborables abans de l'inici de cada curs 
+		   $textDadesAccesCampus .= "<p>Dos dies laborables abans de l'inici de cada curs
 		   ja podràs entrar a l'aula per	visualitzar el material de lectura.</p>
 
 		   <p>Per accedir-hi, hauràs d’entrar amb el teu <strong>usuari</strong> i
@@ -15750,26 +15761,34 @@ class Intranet
 
 		$urlIdPag = "https://www.prisma.cat/pagament/".$hashIdPag;
 
-		$textManeresPagar ="
-			<ul style='list-style: square; margin-bottom: 20px; margin-left: 30px; padding: 0;'>
-				<li style='margin-top: 8px; line-height: 24px;'>
-					TARGETA: clica a l'enllaç següent (cal que tinguis activat el codi
-					de compra segura facilitat per la teva entitat bancària):
-					<a href='$urlIdPag' title='Pagament del curs ".$titol."'>".$urlIdPag."</a>.
-				</li>
-				<li style='margin-top: 8px; line-height: 24px;'>
-					TRANSFERÈNCIA o INGRÉS BANCARI: indica clarament el concepte
-					<strong>«".$curs."-".$mes."+ el número
-					del teu NIF/NIE/passaport»</strong>, en qualsevol dels comptes següents:
-					<ul style='list-style: circle; margin-left: 30px; padding: 0;'>
-						<li style='margin-top: 8px; line-height: 24px;'>La Caixa: ES30 2100 4279 21 2200080678 </li>
-						<li style='margin-top: 8px; line-height: 24px;'>BBVA: ES04 0182 5117 00 0201534816</li>
-					</ul>
-				</li>
-			</ul>
-			<p>Un cop hagis realitzat el pagament és important que conservis el
-			justificant bancari fins que t'arribi un correu electrònic que confirmi
-			que l'hem rebut correctament.</p>";
+		// $textManeresPagar ="
+		// 	<ul style='list-style: square; margin-bottom: 20px; margin-left: 30px; padding: 0;'>
+		// 		<li style='margin-top: 8px; line-height: 24px;'>
+		// 			TARGETA: clica a l'enllaç següent (cal que tinguis activat el codi
+		// 			de compra segura facilitat per la teva entitat bancària):
+		// 			<a href='$urlIdPag' title='Pagament del curs ".$titol."'>".$urlIdPag."</a>.
+		// 		</li>
+		// 		<li style='margin-top: 8px; line-height: 24px;'>
+		// 			TRANSFERÈNCIA o INGRÉS BANCARI: indica clarament el concepte
+		// 			<strong>«".$curs."-".$mes."+ el número
+		// 			del teu NIF/NIE/passaport»</strong>, en qualsevol dels comptes següents:
+		// 			<ul style='list-style: circle; margin-left: 30px; padding: 0;'>
+		// 				<li style='margin-top: 8px; line-height: 24px;'>La Caixa: ES30 2100 4279 21 2200080678 </li>
+		// 				<li style='margin-top: 8px; line-height: 24px;'>BBVA: ES04 0182 5117 00 0201534816</li>
+		// 			</ul>
+		// 		</li>
+		// 	</ul>
+		// 	<p>Un cop hagis realitzat el pagament és important que conservis el
+		// 	justificant bancari fins que t'arribi un correu electrònic que confirmi
+		// 	que l'hem rebut correctament.</p>";
+
+		require_once 'Template.php';
+		$templates = new Template();
+		$msg = $templates->getTemplate_Inscripcions_Pagaments_MissatgeTextManeresPagar();
+		$names_template = array("[URL_PAGAMENT]", "[TITOL]", "[CODI_CURS]", "[MES]");
+		$names_function   = array($urlIdPag, $titol, $curs, $mes);
+		$textManeresPagar = str_replace($names_template, $names_function, $msg);
+
 		if ( $apagar == $preuCar ) {
 			$textManeresPagar.="
 				<p style='text-decoration:underline'>Nota: si estàs inscrit en un altre
@@ -16444,26 +16463,33 @@ class Intranet
 
 		$urlIdPag = "https://www.prisma.cat/pagament/".$hashIdPag;
 
-		$textManeresPagar ="
-			<ul style='list-style: square; margin-bottom: 20px; margin-left: 30px; padding: 0;'>
-				<li style='margin-top: 8px; line-height: 24px;'>
-					TARGETA: clica a l'enllaç següent (cal que tinguis activat el codi
-					de compra segura facilitat per la teva entitat bancària):
-					<a href='$urlIdPag' title='Pagament del curs ".$titol."'>".$urlIdPag."</a>.
-				</li>
-				<li style='margin-top: 8px; line-height: 24px;'>
-					TRANSFERÈNCIA o INGRÉS BANCARI: indica clarament el concepte
-					<strong>«".$curs."-".$mes."+ el número
-					del teu NIF/NIE/passaport»</strong>, en qualsevol dels comptes següents:
-					<ul style='list-style: circle; margin-left: 30px; padding: 0;'>
-						<li style='margin-top: 8px; line-height: 24px;'>La Caixa: ES30 2100 4279 21 2200080678 </li>
-						<li style='margin-top: 8px; line-height: 24px;'>BBVA: ES04 0182 5117 00 0201534816</li>
-					</ul>
-				</li>
-			</ul>
-			<p>Un cop hagis realitzat el pagament és important que conservis el
-			justificant bancari fins que t'arribi un correu electrònic que confirmi
-			que l'hem rebut correctament.</p>";
+		require_once 'Template.php';
+		$templates = new Template();
+		$msg = $templates->getTemplate_Inscripcions_Pagaments_MissatgeTextManeresPagar();
+		$names_template = array("[URL_PAGAMENT]", "[TITOL]", "[CODI_CURS]", "[MES]");
+		$names_function   = array($urlIdPag, $titol, $curs, $mes);
+		$textManeresPagar = str_replace($names_template, $names_function, $msg);
+
+		// $textManeresPagar ="
+		// 	<ul style='list-style: square; margin-bottom: 20px; margin-left: 30px; padding: 0;'>
+		// 		<li style='margin-top: 8px; line-height: 24px;'>
+		// 			TARGETA: clica a l'enllaç següent (cal que tinguis activat el codi
+		// 			de compra segura facilitat per la teva entitat bancària):
+		// 			<a href='$urlIdPag' title='Pagament del curs ".$titol."'>".$urlIdPag."</a>.
+		// 		</li>
+		// 		<li style='margin-top: 8px; line-height: 24px;'>
+		// 			TRANSFERÈNCIA o INGRÉS BANCARI: indica clarament el concepte
+		// 			<strong>«".$curs."-".$mes."+ el número
+		// 			del teu NIF/NIE/passaport»</strong>, en qualsevol dels comptes següents:
+		// 			<ul style='list-style: circle; margin-left: 30px; padding: 0;'>
+		// 				<li style='margin-top: 8px; line-height: 24px;'>La Caixa: ES30 2100 4279 21 2200080678 </li>
+		// 				<li style='margin-top: 8px; line-height: 24px;'>BBVA: ES04 0182 5117 00 0201534816</li>
+		// 			</ul>
+		// 		</li>
+		// 	</ul>
+		// 	<p>Un cop hagis realitzat el pagament és important que conservis el
+		// 	justificant bancari fins que t'arribi un correu electrònic que confirmi
+		// 	que l'hem rebut correctament.</p>";
 		if ( $apagar == $preuCar ) {
 			$textManeresPagar.="
 				<p style='text-decoration:underline'>Nota: si estàs inscrit en un altre
@@ -25441,7 +25467,7 @@ class Intranet
 
 						<p>Moltes gràcies,</p>";
 
-						$authSecre = $this->getAuthSMTP_Consultes();
+						$authSecre = $this->getAuthSMTP_Secretaria();
 						$userSecre = $authSecre[0];
 						$passSecre = $authSecre[1];
 						$nameUserSecre = $authSecre[2];
@@ -34363,26 +34389,33 @@ echo "usuarisBD: ".$usuarisBD[4]."<BR>";*/
 
 		$pendent = $apagar - $pagament;
 
-		$textManeresPagar ="
-		<ul style='list-style: square; margin-bottom: 20px; margin-left: 30px; padding: 0;'>
-			<li style='margin-top: 8px; line-height: 24px;'>
-				TARGETA: clica a l'enllaç següent (cal que tinguis activat el codi
-				de compra segura facilitat per la teva entitat bancària):
-				<a href='$urlIdPag' title='Pagament del curs ".$titol."'>".$urlIdPag."</a>.
-			</li>
-			<li style='margin-top: 8px; line-height: 24px;'>
-				TRANSFERÈNCIA o INGRÉS BANCARI: indica clarament el concepte
-				<strong>«".$curs."-".$mes."+ el número
-				del teu NIF/NIE/passaport»</strong>, en qualsevol dels comptes següents:
-				<ul style='list-style: circle; margin-left: 30px; padding: 0;'>
-					<li style='margin-top: 8px; line-height: 24px;'>La Caixa: ES30 2100 4279 21 2200080678 </li>
-					<li style='margin-top: 8px; line-height: 24px;'>BBVA: ES04 0182 5117 00 0201534816</li>
-				</ul>
-			</li>
-		</ul>
-		<p>Un cop hagis realitzat el pagament és important que conservis el
-		justificant bancari fins que t'arribi un correu electrònic que confirmi
-		que l'hem rebut correctament.</p>";
+		require_once 'Template.php';
+		$templates = new Template();
+		$msg = $templates->getTemplate_Inscripcions_Pagaments_MissatgeTextManeresPagar();
+		$names_template = array("[URL_PAGAMENT]", "[TITOL]", "[CODI_CURS]", "[MES]");
+		$names_function   = array($urlIdPag, $titol, $curs, $mes);
+		$textManeresPagar = str_replace($names_template, $names_function, $msg);
+
+		// $textManeresPagar ="
+		// <ul style='list-style: square; margin-bottom: 20px; margin-left: 30px; padding: 0;'>
+		// 	<li style='margin-top: 8px; line-height: 24px;'>
+		// 		TARGETA: clica a l'enllaç següent (cal que tinguis activat el codi
+		// 		de compra segura facilitat per la teva entitat bancària):
+		// 		<a href='$urlIdPag' title='Pagament del curs ".$titol."'>".$urlIdPag."</a>.
+		// 	</li>
+		// 	<li style='margin-top: 8px; line-height: 24px;'>
+		// 		TRANSFERÈNCIA o INGRÉS BANCARI: indica clarament el concepte
+		// 		<strong>«".$curs."-".$mes."+ el número
+		// 		del teu NIF/NIE/passaport»</strong>, en qualsevol dels comptes següents:
+		// 		<ul style='list-style: circle; margin-left: 30px; padding: 0;'>
+		// 			<li style='margin-top: 8px; line-height: 24px;'>La Caixa: ES30 2100 4279 21 2200080678 </li>
+		// 			<li style='margin-top: 8px; line-height: 24px;'>BBVA: ES04 0182 5117 00 0201534816</li>
+		// 		</ul>
+		// 	</li>
+		// </ul>
+		// <p>Un cop hagis realitzat el pagament és important que conservis el
+		// justificant bancari fins que t'arribi un correu electrònic que confirmi
+		// que l'hem rebut correctament.</p>";
 
 		if ( ( $entitat != null && $entitat != '' ) || $tipusInsc == 'G' ) {
 			if ( $entitat != null && $entitat != '' ) {

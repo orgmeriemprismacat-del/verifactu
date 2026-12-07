@@ -6,6 +6,49 @@ use Prisma\Sif\Exception\SifException;
 
 final class ManualInstallmentPaymentPayloadBuilder
 {
+    /** Preserve the already staged workspace command's exact ledger identity. */
+    public function forWorkspacePayment(string $uuidFactura, array $payload): array
+    {
+        $allowed = ['idempotency_key', 'movement_type', 'method', 'source_channel', 'amount',
+            'movement_date', 'created_by', 'flow_variant', 'allocations', 'inscription_id',
+            'reference', 'bank', 'notes', 'correlation_id'];
+        $key = $payload['idempotency_key'] ?? null;
+        if (array_diff(array_keys($payload), $allowed) !== []
+            || !is_string($key)
+            || preg_match('/^INTRANET\|PAGAMENT\|COMMAND:[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/D', $key) !== 1
+            || ($payload['movement_type'] ?? null) !== 'CHARGE'
+            || ($payload['source_channel'] ?? null) !== 'INTRANET'
+            || !in_array($payload['method'] ?? null, ['MANUAL', 'TRANSFERENCIA'], true)
+            || !is_string($payload['created_by'] ?? null) || trim($payload['created_by']) === ''
+        ) {
+            throw SifException::validation('Invalid workspace installment contract');
+        }
+        $allocations = $payload['allocations'] ?? null;
+        if (!is_array($allocations) || array_keys($allocations) !== [0]
+            || !is_array($allocations[0])
+            || count($allocations[0]) !== 3
+            || array_diff(array_keys($allocations[0]), ['uuid_factura', 'amount', 'allocation_type']) !== []
+            || ($allocations[0]['uuid_factura'] ?? null) !== $uuidFactura
+            || ($allocations[0]['allocation_type'] ?? null) !== 'INSTALLMENT_PAYMENT'
+            || !is_string($payload['amount'] ?? null)
+            || $this->amount($payload['amount']) !== $payload['amount']
+            || $allocations[0]['amount'] !== $payload['amount']
+        ) {
+            throw SifException::validation('Invalid workspace installment allocation');
+        }
+        $this->requiredInt($payload, ['inscription_id'], 'installment inscription');
+        (new PaymentPayloadValidator())->validate($payload);
+        if (!is_string($payload['reference'] ?? null) || trim($payload['reference']) === ''
+            || ($payload['method'] === 'TRANSFERENCIA'
+                && (!is_string($payload['bank'] ?? null) || trim($payload['bank']) === ''))
+        ) {
+            throw SifException::validation('Workspace installment requires stable receipt metadata');
+        }
+        // Do not rebuild with MANUAL|FRACCIO, synthesize provider_ref or add
+        // fields: the generic route may already have committed this command.
+        return $payload;
+    }
+
     public function forExistingInvoice(string $uuidFactura, array $input): array
     {
         $uuidFactura = trim($uuidFactura);
@@ -34,7 +77,7 @@ final class ManualInstallmentPaymentPayloadBuilder
             'allocations' => [[
                 'uuid_factura' => $uuidFactura,
                 'amount' => $amount,
-                'allocation_type' => $this->optionalString($input, ['allocation_type'], 'INSTALLMENT_PAYMENT'),
+                'allocation_type' => $this->installmentAllocationType($input),
             ]],
         ];
 
@@ -83,8 +126,29 @@ final class ManualInstallmentPaymentPayloadBuilder
             $this->idempotencyKey($idInsc,$amount,$date,$user)),0,40);
     }
 
+    /**
+     * UC-023 must never let a caller relabel an installment as an ordinary
+     * invoice allocation: the repository enforces inscription ownership only
+     * for INSTALLMENT_PAYMENT.
+     */
+    private function installmentAllocationType(array $input): string
+    {
+        $provided = $this->optional($input, ['allocation_type']);
+        if ($provided !== null
+            && (!is_string($provided)
+                || !in_array(trim($provided), ['', 'INSTALLMENT_PAYMENT'], true))
+        ) {
+            throw SifException::validation('Invalid installment allocation type');
+        }
+
+        return 'INSTALLMENT_PAYMENT';
+    }
+
     private function amount(mixed $value): string
     {
+        if (!is_string($value) && !is_int($value) && !is_float($value)) {
+            throw SifException::validation('Invalid installment amount');
+        }
         $raw = trim((string) $value);
         if (preg_match('/^(?:0|[1-9][0-9]{0,9})(?:\\.[0-9]{1,2})?$/D', $raw) !== 1) {
             throw SifException::validation('Invalid installment amount');
@@ -102,11 +166,31 @@ final class ManualInstallmentPaymentPayloadBuilder
     private function requiredInt(array $data, array $keys, string $label): int
     {
         $value = $this->required($data, $keys, $label);
-        if (!is_numeric($value) || (int) $value <= 0) {
+        if (is_int($value)) {
+            if ($value > 0) {
+                return $value;
+            }
+
             throw SifException::validation("Invalid {$label}");
         }
 
-        return (int) $value;
+        if (!is_string($value)) {
+            throw SifException::validation("Invalid {$label}");
+        }
+
+        $raw = trim($value);
+        if (preg_match('/^[1-9][0-9]*$/D', $raw) !== 1) {
+            throw SifException::validation("Invalid {$label}");
+        }
+
+        $max = (string) PHP_INT_MAX;
+        if (strlen($raw) > strlen($max)
+            || (strlen($raw) === strlen($max) && strcmp($raw, $max) > 0)
+        ) {
+            throw SifException::validation("Invalid {$label}");
+        }
+
+        return (int) $raw;
     }
 
     private function requiredString(array $data, array $keys, string $label): string

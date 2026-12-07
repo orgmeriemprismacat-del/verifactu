@@ -1,0 +1,177 @@
+<?php
+
+declare(strict_types=1);
+
+/**
+ * Comvive no-argument, DEV-only SMTP worker for PACK/GRUP payment receipts.
+ *
+ * - Credentials: original WEB_DEV.params/autentificacioPagament through the
+ *   same CoursePaymentLegacySmtpProfile already used by CURS.
+ * - Recipients: always redirected to the private DEV QA mailbox.
+ * - Scope: PACK/GRUP normally; REGAL only through its exact named cron alias.
+ *   Never claims CURS or UC049.
+ * - Delivery: canonical idempotent private notification outbox worker.
+ * - This script never mutates payment, invoice, AEAT or PDF queues.
+ */
+if (PHP_SAPI !== 'cli' || count($argv ?? []) !== 1) {
+    if (PHP_SAPI !== 'cli') {
+        http_response_code(404);
+    } else {
+        fwrite(STDERR, "RECEIPT_MAIL_CLI_NO_ARGUMENTS_ONLY\n");
+    }
+    exit(1);
+}
+
+$root = dirname(__DIR__);
+// The only additional scope is selected by the exact private cron alias,
+// not an argument, environment-controlled filename, or HTTP parameter.
+$giftAlias = $root . '/scripts/cron/correus-confirmacio-pagament-regal.php';
+$entry = $_SERVER['SCRIPT_FILENAME'] ?? '';
+$isGift = is_file($giftAlias) && !is_link($giftAlias)
+    && is_string($entry) && $entry !== ''
+    && realpath($entry) === realpath($giftAlias);
+$role = $isGift ? 'GIFT_SMTP_QA' : 'RECEIPT_SMTP_QA';
+$recorder = null;
+$armed = false;
+try {
+    require_once $root . '/src/Service/PostPaymentCronResultRecorder.php';
+    $recorder = \Prisma\Sif\Service\PostPaymentCronResultRecorder::class;
+    $config = require $root . '/config/sif.php';
+    if (!in_array(($config['env'] ?? null), ['development', 'preproduction'], true)
+        || !in_array(getenv('SIF_ENV'), ['development', 'preproduction'], true)) {
+        throw new \RuntimeException('DEV_ONLY');
+    }
+    if ($isGift ? getenv('SIF_POSTPAYMENT_GIFT_SMTP_ENABLED') !== '1'
+        : getenv('SIF_POSTPAYMENT_RECEIPT_SMTP_DEV_ENABLED') !== '1') {
+        $recorder::blocked($root, $role, $isGift ? 'GIFT_SMTP_DISABLED' : 'RECEIPT_SMTP_DEV_DISABLED');
+        exit(0);
+    }
+    // The QA recipient policy is a SIF class: register its autoloader first.
+    // Keep every SMTP/recipient gate and the no-arguments CLI fence intact.
+    require_once $root . '/src/autoload.php';
+    if ($isGift && !\Prisma\Sif\Service\PrivatePaymentNotificationWorker::giftSmtpReady()) {
+        $recorder::blocked($root, $role, 'GIFT_SMTP_NOT_READY');
+        exit(1);
+    }
+    $qa = trim((string) getenv('SIF_DEV_SMTP_TEST_RECIPIENT'));
+    if (getenv('SIF_NOTIFICATION_SMTP_ENABLED') !== '1'
+        || !\Prisma\Sif\Service\CourseLegacyNoticePolicy::smtpRecipientPolicyReady()
+        || (getenv('SIF_ENV') === 'development' && strpbrk($qa, "\r\n\0") !== false)) {
+        $recorder::blocked($root, $role, 'RECEIPT_SMTP_QA_NOT_READY');
+        exit(1);
+    }
+
+    $web = \Prisma\Sif\Database\ConnectionFactory::makeLegacy($config);
+    // DB name, date range and uniqueness of original WEB params are verified
+    // inside this server-owned resolver. No fallback to SIF_SMTP_* or PROD.
+    $smtp = (new \Prisma\Sif\Service\CoursePaymentLegacySmtpProfile())
+        ->resolve($web, (string)getenv('SIF_ENV'));
+    $smtp['env'] = (string)getenv('SIF_ENV');
+    $smtp['dev_test_recipient'] = $qa;
+    $transport = new \Prisma\Sif\Service\NotificationPhpMailerTransport($smtp);
+
+    // Required private heartbeat BEFORE outbox enumeration, claim or SMTP.
+    if (!$recorder::arm($root, $role)) {
+        throw new \RuntimeException('Private receipt SMTP recorder unavailable');
+    }
+    $armed = true;
+
+    $sif = \Prisma\Sif\Database\ConnectionFactory::make($config);
+    $codes = $isGift
+        ? \Prisma\Sif\Service\PrivatePaymentNotificationWorker::GIFT_RECEIPT_CODES
+        : \Prisma\Sif\Service\PrivatePaymentNotificationWorker::PAYMENT_RECEIPT_CODES;
+    $worker = new \Prisma\Sif\Service\PrivatePaymentNotificationWorker(
+        new \Prisma\Sif\Service\NotificationOutboxDeliveryService(
+            new \Prisma\Sif\Domain\UuidGenerator()
+        ),
+        new \Prisma\Sif\Service\NotificationMailComposer(),
+        $transport,
+        $codes
+    );
+    $results = $worker->runBatch(
+        $sif, $web, (string) ($config['documents']['root'] ?? ''), 20, true
+    );
+
+    $sent = 0;
+    $archiveCopies = 0;
+    $waiting = 0;
+    $review = 0;
+    foreach ($results as $result) {
+        $status = is_array($result) ? ($result['status'] ?? null) : null;
+        if ($status === 'SENT' && ($result['sent'] ?? null) === true) {
+            ++$sent;
+            if (($result['archive_copy_with_smtp'] ?? null) === true) ++$archiveCopies;
+        } elseif (in_array($status, ['WAIT_DOCUMENT', 'WAIT_SETTLEMENT', 'NOT_DUE', 'WAIT_AEAT'], true)
+            && ($result['sent'] ?? null) === false) {
+            ++$waiting;
+        } else {
+            ++$review;
+        }
+    }
+
+    // A selected=0 report is not proof that no notifications exist. A
+    // document-waiting PENDING row can have NEXT_ATTEMPT_AT in the future;
+    // expose that safely, and never conceal a FAILED/SENDING ambiguity.
+    $safeSqlCodes = implode(', ', array_map(
+        static fn (string $code): string => "'" . $code . "'", $codes
+    ));
+    $sql = "SELECT STATUS, COUNT(*) AS TOTAL,
+                   SUM(CASE WHEN STATUS = 'PENDING' AND NEXT_ATTEMPT_AT > ? THEN 1 ELSE 0 END) AS DEFERRED
+              FROM notification_outbox
+             WHERE TEMPLATE_CODE IN (" . $safeSqlCodes . ")
+               AND STATUS IN ('PENDING', 'SENDING', 'FAILED')
+             GROUP BY STATUS";
+    $statusQuery = $sif->prepare($sql);
+    $nowMadrid = (new \DateTimeImmutable('now', new \DateTimeZone('Europe/Madrid')))
+        ->format('Y-m-d H:i:s.u');
+    if (!$statusQuery instanceof \PDOStatement || !$statusQuery->execute([$nowMadrid])) {
+        throw new \RuntimeException('Receipt mail backlog cannot be inspected');
+    }
+    $backlog = ['pending' => 0, 'deferred' => 0, 'inflight' => 0, 'failed_existing' => 0];
+    $rows = $statusQuery->fetchAll(\PDO::FETCH_ASSOC);
+    if (!is_array($rows) || !in_array($statusQuery->errorCode(), ['00000', '02000'], true)) {
+        throw new \RuntimeException('Receipt mail backlog fetch failed');
+    }
+    foreach ($rows as $row) {
+        $total = (int) ($row['TOTAL'] ?? 0);
+        if ($total < 0) throw new \RuntimeException('Invalid receipt mail backlog result');
+        switch ($row['STATUS'] ?? '') {
+            case 'PENDING':
+                $backlog['pending'] += $total;
+                $backlog['deferred'] += (int) ($row['DEFERRED'] ?? 0);
+                break;
+            case 'SENDING': $backlog['inflight'] += $total; break;
+            case 'FAILED': $backlog['failed_existing'] += $total; break;
+        }
+    }
+    $review += $backlog['inflight'] + $backlog['failed_existing'];
+    $status = $review !== 0 ? 'BATCH_REVIEW'
+        : ($backlog['pending'] > 0 && $sent === 0 ? 'BATCH_DEFERRED' : 'BATCH_COMPLETED');
+    echo json_encode([
+        'ok' => $review === 0,
+        'status' => $status,
+        'selected' => count($results),
+        'processed' => $sent,
+        'archive_copies' => $archiveCopies,
+        'failed' => $review,
+        'not_sent' => $waiting,
+        'pending' => $backlog['pending'],
+        'deferred' => $backlog['deferred'],
+        'inflight' => $backlog['inflight'],
+        'failed_existing' => $backlog['failed_existing'],
+    ], JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES), PHP_EOL;
+    exit($review === 0 ? 0 : 1);
+} catch (\Throwable) {
+    if (!$armed && $recorder !== null) {
+        $recorder::blocked($root, $role, 'RECEIPT_SMTP_SETUP_FAILED');
+    }
+    if ($armed) {
+        echo json_encode([
+            'ok' => false,
+            'status' => 'BATCH_REVIEW',
+            'error_stage' => 'RECEIPT_SMTP_WORKER',
+        ], JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR), PHP_EOL;
+    }
+    fwrite(STDERR, "POSTPAYMENT_RECEIPT_SMTP_BLOCKED_OR_FAILED\n");
+    exit(1);
+}

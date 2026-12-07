@@ -1,0 +1,23 @@
+{
+  "uc": "UC-088 / UC-087",
+  "date": "2026-10-21",
+  "main_baseline": "a86f243558f586bfae411899a00cade77d7a977a",
+  "owner_pr": 1006,
+  "blobs": {
+    "policy": "sif/src/Service/PackBillingConfirmationPolicy.php@339309962037ae02b5c07b659174b668977dd345",
+    "writer": "sif/src/Service/RedsysPackPaymentIntentService.php@fed747e73020d1699236c002f1c438674ba8d3e0",
+    "php_test": "sif/tests/run-uc088-pack-old-intent-scoped-consent-rejection-no-db.php@e4e49ffebe56f0928732625392a8c57f42c2c5d8",
+    "js_runner": "sif/tests/run-uc088-legacy-pack-scoped-bypass-static.cjs@56b23078eda0735f6a7845a8580510a8efb7fe17"
+  },
+  "static": {
+    "passed": 21,
+    "failed": 0,
+    "method": "exact source runner JS in isolated V8 with GitHub file blobs; NOT native Node/PHP"
+  },
+  "php_runner": {
+    "assertions_prepared": 14,
+    "native_checkout_executed": false
+  },
+  "safety": "new scoped per-recipient fields fail before legacy intent staging; legacy unchanged single recipient PAY confirmation supported; IDOtro OFF; no financial side effects activated",
+  "environment": "No MySQL, HTTP, Redsys, PDF, AEAT, FTP, DDL, flags or deployment"
+}

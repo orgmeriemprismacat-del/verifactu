@@ -1,0 +1,232 @@
+{
+  "recorded_at": "2026-10-28T02:12:54.849673+00:00",
+  "runtime_count": 15,
+  "test_count": 11,
+  "files": [
+    {
+      "path": "intranet/SifFiscalAuditRuntimeGate.php",
+      "kind": "runtime",
+      "bytes": 3633,
+      "sha256": "95b610d70910aa165e798904fbe243b83b7ae27825b276b0985470b2ea087b71",
+      "git_blob": "debf4b842dd32c008f33a720f57285e3ec084c55"
+    },
+    {
+      "path": "intranet/SifFiscalAuditAccess.php",
+      "kind": "runtime",
+      "bytes": 2325,
+      "sha256": "d560d44ca53a866d20c57c75c945eb538102e3853d0781d3d16f81e3505df3bb",
+      "git_blob": "0814cfb2441274770bebb45c8899901bfdb1d87a"
+    },
+    {
+      "path": "intranet/SifFiscalAuditGrantSession.php",
+      "kind": "runtime",
+      "bytes": 5023,
+      "sha256": "7cb2b7c199552ebd07006b23e093bbf64b6225c6a4fc2246231c47606cde8153",
+      "git_blob": "b81d1774bb568465a31dcefb58d590a664f8952c"
+    },
+    {
+      "path": "intranet/SifFiscalAuditBeneficiaryLookup.php",
+      "kind": "runtime",
+      "bytes": 2404,
+      "sha256": "a9e976aa1134ff51a77bc5c85826c5f191373b29ee541d84154cdab151527177",
+      "git_blob": "5d761abd5817f5bcf6585b439f22c00709e9f1cc"
+    },
+    {
+      "path": "intranet/SifFiscalAuditClient.php",
+      "kind": "runtime",
+      "bytes": 15249,
+      "sha256": "078843abe71fb004950e163c04255e9c0eb41f4cdebff195e1bbb6905029ef9a",
+      "git_blob": "f33fee6c2e592fa163964e5992f4c75fe9f20e48"
+    },
+    {
+      "path": "intranet/SifFiscalAuditGrantClient.php",
+      "kind": "runtime",
+      "bytes": 13540,
+      "sha256": "51886cb15ee197c1b83c4a1f82471839bc0f69407e182f7a6ad56e1c24c6df8e",
+      "git_blob": "4496dbf0aa029bb2e5abf0c26c16d77c4460b281"
+    },
+    {
+      "path": "intranet/SifFiscalAuditNavigation.php",
+      "kind": "runtime",
+      "bytes": 2699,
+      "sha256": "3c495b7f511d2fa737bd4ffd627141eb6df93aa34d7838ab7bf649193a116571",
+      "git_blob": "65abbfc2faa85670da67bc22899769d90da5bd40"
+    },
+    {
+      "path": "intranet/sif-registre-fiscal.php",
+      "kind": "runtime",
+      "bytes": 9711,
+      "sha256": "bd392bd78159e9b15ee2381005afe8b763f39f15ad70a35c9b7ca79f64b7edfd",
+      "git_blob": "87a4c4d55f262ed04a41067c977f9eee381e6e3f"
+    },
+    {
+      "path": "intranet/sif-acces-auditor.php",
+      "kind": "runtime",
+      "bytes": 6741,
+      "sha256": "ac3cdd36491897dd3e2881b515aaeb5dda14b1245ee5d94c10da4581edeefad2",
+      "git_blob": "0f451c64192fac463ec6e6c71fc3b6c4016d1200"
+    },
+    {
+      "path": "intranet/ajax/sif/sifFiscalAudit.php",
+      "kind": "runtime",
+      "bytes": 5459,
+      "sha256": "3b42a29b43fe62b5f26f69b7b4aa320225b90145630cff5b51d38311a49498c6",
+      "git_blob": "2429eda094df5e951b811f1334efdc2910e6b73e"
+    },
+    {
+      "path": "intranet/ajax/sif/sifFiscalAuditGrant.php",
+      "kind": "runtime",
+      "bytes": 2774,
+      "sha256": "fda5ae0fb5f7c45332b20a2bc90189eeb82598cc986ad6b7b0247f9dbd3e60fc",
+      "git_blob": "ad82d47d0494a7a689de6817e334e002986f8e09"
+    },
+    {
+      "path": "intranet/js/sif-registre-fiscal.js",
+      "kind": "runtime",
+      "bytes": 13944,
+      "sha256": "77a31cc9c0abf11fafe66ccf9b8643b0ea2ef49d780ca07b3d47bdd093bfbec7",
+      "git_blob": "7d938047573a40ead5b7bad663e6fe37bbc6a701"
+    },
+    {
+      "path": "intranet/js/sif-fiscal-workspace.js",
+      "kind": "runtime",
+      "bytes": 41637,
+      "sha256": "cdd0aefc55948ca8c8c778b6da43118fc45250911465e67be7f2f0db0e704a50",
+      "git_blob": "98f5b5511a88a3eb55e2c3ac897e92711bde899e"
+    },
+    {
+      "path": "intranet/js/sif-auditor-grants.js",
+      "kind": "runtime",
+      "bytes": 18971,
+      "sha256": "75ab2bba771892fc256d3584d9725adb6ecfee6a81ef62a186f81f144c65f059",
+      "git_blob": "1fd292e9871953af3024a6ad8593f8c79428ba3b"
+    },
+    {
+      "path": "intranet/css/sif-registre-fiscal.css",
+      "kind": "runtime",
+      "bytes": 4717,
+      "sha256": "7fd997ef3c1640ca88a0d7b32046bda6c59e70162dce24e6f4f6b6336d3b127b",
+      "git_blob": "fbd051c46226f1aa27093f94f1d7ae544094adce"
+    },
+    {
+      "path": "intranet/tests/probe-uc035-shared-panel-races.cjs",
+      "kind": "test",
+      "bytes": 3356,
+      "sha256": "24b93fa227d0d31355d8930914abef1ee7de9a52e628bb4b75095d2505d332b7",
+      "git_blob": "ba3a7abf94add3c6f0cc28fea0b87c6d3a7f3889"
+    },
+    {
+      "path": "intranet/tests/run-uc035-browser-contract-no-db.cjs",
+      "kind": "test",
+      "bytes": 12807,
+      "sha256": "342dbae170c0fd821930443a6376751ea835676c2945c5f944e2cd8e0d6ca08b",
+      "git_blob": "a48b55386725ffb74731b364971cc87ac307950a"
+    },
+    {
+      "path": "intranet/tests/run-uc035-channel-no-db.php",
+      "kind": "test",
+      "bytes": 6904,
+      "sha256": "bf5819018e1325444950c7d0ba135eedbbfef20753763384a297e8de8b638853",
+      "git_blob": "3f4106bc7a202a24fe6c0c6c1473d0fa2986d3cc"
+    },
+    {
+      "path": "intranet/tests/run-uc035-client-contract-no-db.php",
+      "kind": "test",
+      "bytes": 6348,
+      "sha256": "abe7b78f3339c3383f49c031b485a044fb9678bfbfc952b0497b55119d03c5d4",
+      "git_blob": "3a95dc129971879569761f471ee0e58b8783ee0f"
+    },
+    {
+      "path": "intranet/tests/run-uc035-grants-browser-contract-no-db.cjs",
+      "kind": "test",
+      "bytes": 13285,
+      "sha256": "5b4dbd16dc39c924acf89ce6d8b2d03b74f1a2328146be435f94c1a9aaee1606",
+      "git_blob": "737115414c613478c368da1906d934b1f85bdc42"
+    },
+    {
+      "path": "intranet/tests/run-uc035-grants-channel-no-db.php",
+      "kind": "test",
+      "bytes": 17719,
+      "sha256": "df614389a1d9e0db21bb1a97919bc855df6de89b6c854914282c2bcfa3271a7e",
+      "git_blob": "87b2c7fc7add9017661e12658ebadca00c7e71ab"
+    },
+    {
+      "path": "intranet/tests/run-uc035-request-contract-no-db.php",
+      "kind": "test",
+      "bytes": 4846,
+      "sha256": "1793dd3faecfa1d63ff85f59fee5beefc3e403bc7eab48d71d973bf0b1acd5f9",
+      "git_blob": "ca5c4f58178586a49f373898959cbde1edf5af78"
+    },
+    {
+      "path": "intranet/tests/run-uc035-workspace-contract-no-db.cjs",
+      "kind": "test",
+      "bytes": 32607,
+      "sha256": "8cf88cc35f80beaa63ea04d1d7039420de31f3f992de4b23e442bfb9cc68486e",
+      "git_blob": "7ca5ba6e8d8044ad848963fb8c79c55a1cbe51d6"
+    },
+    {
+      "path": "intranet/tests/test_uc035_bind_clear_race_http.py",
+      "kind": "test",
+      "bytes": 10323,
+      "sha256": "18b2f446ce6918e133b22a173cf655b26dce1741c128aa67460353e9a7bd66f8",
+      "git_blob": "3897ce07cd9d069e257ed413a2f47d7a5cdcb90e"
+    },
+    {
+      "path": "intranet/tests/test_uc035_channel_http.py",
+      "kind": "test",
+      "bytes": 21074,
+      "sha256": "5db11183de9a9c18e4a618b720e7aa41aefbacb2ca47875c746d8c4ddaf27cc5",
+      "git_blob": "a9b91a68df04dee1d0b51e369c427a083331abad"
+    },
+    {
+      "path": "intranet/tests/test_uc035_grants_channel_http.py",
+      "kind": "test",
+      "bytes": 37582,
+      "sha256": "d00f36b125cedc395856836c25b68f53508fa9c13bf08ce175c6bd7d203b0879",
+      "git_blob": "95ba7a3b7c80396a2b3244beb46cfe5468260702"
+    },
+    {
+      "path": "sif/tests/export-uc035-projector-ui-fixtures.php",
+      "kind": "fixture_generator",
+      "bytes": 6667,
+      "sha256": "a5d316bf687c59a65e175006f7a4e8e4f4b9b527303467ae116e75f0aceb1e5c",
+      "git_blob": "c8178231b2f91f4c23ec7d0e97cc2ecc0ac41c11"
+    },
+    {
+      "path": "sif/tests/export-uc035-workspace-ui-fixtures.php",
+      "kind": "fixture_generator",
+      "bytes": 4439,
+      "sha256": "2490d9e894938dab81777aa1fc999c56a82e7f80ed4c7d8b46e69cec98681278",
+      "git_blob": "ec72a9cd2b5b6f8550710d4bf4e623c3c8b7c137"
+    },
+    {
+      "path": "sif/tests/export-uc035-grant-ui-fixtures.php",
+      "kind": "fixture_generator",
+      "bytes": 1650,
+      "sha256": "f25b5ce5d499661663cc33935879439ad5221095fddb5a0970e808a436af51f4",
+      "git_blob": "b74684603a407105e3c1c079a7cc7e049f1c1678"
+    }
+  ],
+  "fixtures": [
+    {
+      "path": "uc035-ui/projector-ui-fixtures.json",
+      "bytes": 27165,
+      "sha256": "b5688d96b47a22b61b95dc3dbe71e35797c2109cc5259dbbfe565fc79e4c09e1",
+      "count": 6
+    },
+    {
+      "path": "metadata/uc035-workspace-ui-fixtures.json",
+      "bytes": 106527,
+      "sha256": "dce35ae3acbf9d79abfd9aac883df46377b12679d6b9f57585b8c39faedd06dd",
+      "count": 26
+    },
+    {
+      "path": "uc035-grant-ui-fixtures.json",
+      "bytes": 6028,
+      "sha256": "6bc9676e5be86982c635925ab4c065530f8599080db4beeff0353abb7d48f1a3",
+      "count": 4
+    }
+  ],
+  "http_grants_sources_still_match": true,
+  "mismatches": []
+}

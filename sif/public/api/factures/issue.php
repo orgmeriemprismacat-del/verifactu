@@ -35,6 +35,7 @@ if ($rawBody === false) {
     return;
 }
 
+$paymentAttempt = null;
 try {
     $config = require dirname(__DIR__, 3) . '/config/sif.php';
     $db = ConnectionFactory::make($config);
@@ -53,6 +54,15 @@ try {
         (string) ($internalApi['invoice_issue_signed_path'] ?? '/api/factures/issue.php')
     );
 
+    $decodedForAudit = json_decode($rawBody, true);
+    if (is_array($decodedForAudit) && isset($decodedForAudit['payment'])) {
+        $context = (new \Prisma\Sif\Service\PaymentAuditContextFactory())->build(
+            $config, $actor, [], 'CREATE', 'SIF_API', 'UC086_INVOICE_WITH_PAYMENT'
+        );
+        $context['changeset'] = ['scope' => 'INVOICE_WITH_PAYMENT', 'execution_boundary' => 'ATOMIC'];
+        $paymentAttempt = (new \Prisma\Sif\Service\PaymentActionGateway($db, new TransactionRunner($db),
+            new \Prisma\Sif\Repository\PaymentActionEventRepository(new UuidGenerator())))->begin($context);
+    }
     $issueConfig = $config['invoice_issue'] ?? [];
     $actor = (new InternalInvoiceIssueScopeResolver(
         (array) ($issueConfig['write_roles'] ?? [])
@@ -74,9 +84,15 @@ try {
         new PaymentRepository(new UuidGenerator(), new PaymentStatusCalculator())
     );
 
-    JsonResponse::send($service->issueInvoice($payload));
+    $result = $paymentAttempt === null ? $service->issueInvoice($payload)
+        : (new \Prisma\Sif\Service\PaymentActionGateway($db, new TransactionRunner($db),
+            new \Prisma\Sif\Repository\PaymentActionEventRepository(new UuidGenerator())))->runStartedWithCommitHook(
+                $paymentAttempt, fn (callable $complete): array => $service->issueInvoice($payload, $complete));
+    JsonResponse::send($result);
 } catch (SifException $exception) {
+    $paymentAttempt?->fail($exception);
     JsonResponse::fromThrowable($exception);
 } catch (\Throwable $exception) {
+    $paymentAttempt?->fail($exception);
     JsonResponse::send(['ok' => false, 'error' => 'Internal server error'], 500);
 }

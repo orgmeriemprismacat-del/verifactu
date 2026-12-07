@@ -1,0 +1,763 @@
+{
+  "syntax": [
+    {
+      "path": "intranet/SifFiscalAuditAccess.php",
+      "kind": "php",
+      "exit_code": 0,
+      "output": "No syntax errors detected in /workspace/scratch/76ded8f0943b/verifactu/intranet/SifFiscalAuditAccess.php\n"
+    },
+    {
+      "path": "intranet/SifFiscalAuditBeneficiaryLookup.php",
+      "kind": "php",
+      "exit_code": 0,
+      "output": "No syntax errors detected in /workspace/scratch/76ded8f0943b/verifactu/intranet/SifFiscalAuditBeneficiaryLookup.php\n"
+    },
+    {
+      "path": "intranet/SifFiscalAuditClient.php",
+      "kind": "php",
+      "exit_code": 0,
+      "output": "No syntax errors detected in /workspace/scratch/76ded8f0943b/verifactu/intranet/SifFiscalAuditClient.php\n"
+    },
+    {
+      "path": "intranet/SifFiscalAuditGrantClient.php",
+      "kind": "php",
+      "exit_code": 0,
+      "output": "No syntax errors detected in /workspace/scratch/76ded8f0943b/verifactu/intranet/SifFiscalAuditGrantClient.php\n"
+    },
+    {
+      "path": "intranet/SifFiscalAuditGrantSession.php",
+      "kind": "php",
+      "exit_code": 0,
+      "output": "No syntax errors detected in /workspace/scratch/76ded8f0943b/verifactu/intranet/SifFiscalAuditGrantSession.php\n"
+    },
+    {
+      "path": "intranet/SifFiscalAuditNavigation.php",
+      "kind": "php",
+      "exit_code": 0,
+      "output": "No syntax errors detected in /workspace/scratch/76ded8f0943b/verifactu/intranet/SifFiscalAuditNavigation.php\n"
+    },
+    {
+      "path": "intranet/SifFiscalAuditRuntimeGate.php",
+      "kind": "php",
+      "exit_code": 0,
+      "output": "No syntax errors detected in /workspace/scratch/76ded8f0943b/verifactu/intranet/SifFiscalAuditRuntimeGate.php\n"
+    },
+    {
+      "path": "intranet/ajax/sif/sifFiscalAudit.php",
+      "kind": "php",
+      "exit_code": 0,
+      "output": "No syntax errors detected in /workspace/scratch/76ded8f0943b/verifactu/intranet/ajax/sif/sifFiscalAudit.php\n"
+    },
+    {
+      "path": "intranet/ajax/sif/sifFiscalAuditGrant.php",
+      "kind": "php",
+      "exit_code": 0,
+      "output": "No syntax errors detected in /workspace/scratch/76ded8f0943b/verifactu/intranet/ajax/sif/sifFiscalAuditGrant.php\n"
+    },
+    {
+      "path": "intranet/js/sif-auditor-grants.js",
+      "kind": "js",
+      "exit_code": 0,
+      "output": ""
+    },
+    {
+      "path": "intranet/js/sif-fiscal-workspace.js",
+      "kind": "js",
+      "exit_code": 0,
+      "output": ""
+    },
+    {
+      "path": "intranet/js/sif-registre-fiscal.js",
+      "kind": "js",
+      "exit_code": 0,
+      "output": ""
+    },
+    {
+      "path": "intranet/sif-acces-auditor.php",
+      "kind": "php",
+      "exit_code": 0,
+      "output": "No syntax errors detected in /workspace/scratch/76ded8f0943b/verifactu/intranet/sif-acces-auditor.php\n"
+    },
+    {
+      "path": "intranet/sif-registre-fiscal.php",
+      "kind": "php",
+      "exit_code": 0,
+      "output": "No syntax errors detected in /workspace/scratch/76ded8f0943b/verifactu/intranet/sif-registre-fiscal.php\n"
+    },
+    {
+      "path": "intranet/tests/probe-uc035-shared-panel-races.cjs",
+      "kind": "cjs",
+      "exit_code": 0,
+      "output": ""
+    },
+    {
+      "path": "intranet/tests/run-uc035-browser-contract-no-db.cjs",
+      "kind": "cjs",
+      "exit_code": 0,
+      "output": ""
+    },
+    {
+      "path": "intranet/tests/run-uc035-channel-no-db.php",
+      "kind": "php",
+      "exit_code": 0,
+      "output": "No syntax errors detected in /workspace/scratch/76ded8f0943b/verifactu/intranet/tests/run-uc035-channel-no-db.php\n"
+    },
+    {
+      "path": "intranet/tests/run-uc035-client-contract-no-db.php",
+      "kind": "php",
+      "exit_code": 0,
+      "output": "No syntax errors detected in /workspace/scratch/76ded8f0943b/verifactu/intranet/tests/run-uc035-client-contract-no-db.php\n"
+    },
+    {
+      "path": "intranet/tests/run-uc035-grants-browser-contract-no-db.cjs",
+      "kind": "cjs",
+      "exit_code": 0,
+      "output": ""
+    },
+    {
+      "path": "intranet/tests/run-uc035-grants-channel-no-db.php",
+      "kind": "php",
+      "exit_code": 0,
+      "output": "No syntax errors detected in /workspace/scratch/76ded8f0943b/verifactu/intranet/tests/run-uc035-grants-channel-no-db.php\n"
+    },
+    {
+      "path": "intranet/tests/run-uc035-request-contract-no-db.php",
+      "kind": "php",
+      "exit_code": 0,
+      "output": "No syntax errors detected in /workspace/scratch/76ded8f0943b/verifactu/intranet/tests/run-uc035-request-contract-no-db.php\n"
+    },
+    {
+      "path": "intranet/tests/run-uc035-workspace-contract-no-db.cjs",
+      "kind": "cjs",
+      "exit_code": 0,
+      "output": ""
+    },
+    {
+      "path": "intranet/tests/test_uc035_bind_clear_race_http.py",
+      "kind": "python",
+      "exit_code": 0,
+      "method": "ast.parse; no execution or bytecode"
+    },
+    {
+      "path": "intranet/tests/test_uc035_channel_http.py",
+      "kind": "python",
+      "exit_code": 0,
+      "method": "ast.parse; no execution or bytecode"
+    },
+    {
+      "path": "intranet/tests/test_uc035_grants_channel_http.py",
+      "kind": "python",
+      "exit_code": 0,
+      "method": "ast.parse; no execution or bytecode"
+    },
+    {
+      "path": "sif/config/pay-domain-deployment.json",
+      "kind": "json",
+      "exit_code": 0,
+      "method": "json.loads"
+    },
+    {
+      "path": "sif/config/uc035-fiscal-audit-manifest-delta.json",
+      "kind": "json",
+      "exit_code": 0,
+      "method": "json.loads"
+    },
+    {
+      "path": "sif/public/api/fiscal-audit-grants/command.php",
+      "kind": "php",
+      "exit_code": 0,
+      "output": "No syntax errors detected in /workspace/scratch/76ded8f0943b/verifactu/sif/public/api/fiscal-audit-grants/command.php\n"
+    },
+    {
+      "path": "sif/public/api/fiscal-records/query.php",
+      "kind": "php",
+      "exit_code": 0,
+      "output": "No syntax errors detected in /workspace/scratch/76ded8f0943b/verifactu/sif/public/api/fiscal-records/query.php\n"
+    },
+    {
+      "path": "sif/src/Repository/FiscalAuditGrantRepository.php",
+      "kind": "php",
+      "exit_code": 0,
+      "output": "No syntax errors detected in /workspace/scratch/76ded8f0943b/verifactu/sif/src/Repository/FiscalAuditGrantRepository.php\n"
+    },
+    {
+      "path": "sif/src/Repository/FiscalAuditReadRepository.php",
+      "kind": "php",
+      "exit_code": 0,
+      "output": "No syntax errors detected in /workspace/scratch/76ded8f0943b/verifactu/sif/src/Repository/FiscalAuditReadRepository.php\n"
+    },
+    {
+      "path": "sif/src/Repository/FiscalAuditWorkspaceRepository.php",
+      "kind": "php",
+      "exit_code": 0,
+      "output": "No syntax errors detected in /workspace/scratch/76ded8f0943b/verifactu/sif/src/Repository/FiscalAuditWorkspaceRepository.php\n"
+    },
+    {
+      "path": "sif/src/Service/FiscalAuditChainVerifier.php",
+      "kind": "php",
+      "exit_code": 0,
+      "output": "No syntax errors detected in /workspace/scratch/76ded8f0943b/verifactu/sif/src/Service/FiscalAuditChainVerifier.php\n"
+    },
+    {
+      "path": "sif/src/Service/FiscalAuditCursor.php",
+      "kind": "php",
+      "exit_code": 0,
+      "output": "No syntax errors detected in /workspace/scratch/76ded8f0943b/verifactu/sif/src/Service/FiscalAuditCursor.php\n"
+    },
+    {
+      "path": "sif/src/Service/FiscalAuditEvidenceProjector.php",
+      "kind": "php",
+      "exit_code": 0,
+      "output": "No syntax errors detected in /workspace/scratch/76ded8f0943b/verifactu/sif/src/Service/FiscalAuditEvidenceProjector.php\n"
+    },
+    {
+      "path": "sif/src/Service/FiscalAuditGrantQueryHandler.php",
+      "kind": "php",
+      "exit_code": 0,
+      "output": "No syntax errors detected in /workspace/scratch/76ded8f0943b/verifactu/sif/src/Service/FiscalAuditGrantQueryHandler.php\n"
+    },
+    {
+      "path": "sif/src/Service/FiscalAuditGrantService.php",
+      "kind": "php",
+      "exit_code": 0,
+      "output": "No syntax errors detected in /workspace/scratch/76ded8f0943b/verifactu/sif/src/Service/FiscalAuditGrantService.php\n"
+    },
+    {
+      "path": "sif/src/Service/FiscalAuditInput.php",
+      "kind": "php",
+      "exit_code": 0,
+      "output": "No syntax errors detected in /workspace/scratch/76ded8f0943b/verifactu/sif/src/Service/FiscalAuditInput.php\n"
+    },
+    {
+      "path": "sif/src/Service/FiscalAuditQueryHandler.php",
+      "kind": "php",
+      "exit_code": 0,
+      "output": "No syntax errors detected in /workspace/scratch/76ded8f0943b/verifactu/sif/src/Service/FiscalAuditQueryHandler.php\n"
+    },
+    {
+      "path": "sif/src/Service/FiscalAuditReadProjector.php",
+      "kind": "php",
+      "exit_code": 0,
+      "output": "No syntax errors detected in /workspace/scratch/76ded8f0943b/verifactu/sif/src/Service/FiscalAuditReadProjector.php\n"
+    },
+    {
+      "path": "sif/src/Service/FiscalAuditReadService.php",
+      "kind": "php",
+      "exit_code": 0,
+      "output": "No syntax errors detected in /workspace/scratch/76ded8f0943b/verifactu/sif/src/Service/FiscalAuditReadService.php\n"
+    },
+    {
+      "path": "sif/src/Service/FiscalAuditScope.php",
+      "kind": "php",
+      "exit_code": 0,
+      "output": "No syntax errors detected in /workspace/scratch/76ded8f0943b/verifactu/sif/src/Service/FiscalAuditScope.php\n"
+    },
+    {
+      "path": "sif/src/Service/FiscalAuditSignedRequest.php",
+      "kind": "php",
+      "exit_code": 0,
+      "output": "No syntax errors detected in /workspace/scratch/76ded8f0943b/verifactu/sif/src/Service/FiscalAuditSignedRequest.php\n"
+    },
+    {
+      "path": "sif/src/Service/FiscalAuditWorkspaceService.php",
+      "kind": "php",
+      "exit_code": 0,
+      "output": "No syntax errors detected in /workspace/scratch/76ded8f0943b/verifactu/sif/src/Service/FiscalAuditWorkspaceService.php\n"
+    },
+    {
+      "path": "sif/tests/check-uc035-package.py",
+      "kind": "python",
+      "exit_code": 0,
+      "method": "ast.parse; no execution or bytecode"
+    },
+    {
+      "path": "sif/tests/export-uc035-grant-ui-fixtures.php",
+      "kind": "php",
+      "exit_code": 0,
+      "output": "No syntax errors detected in /workspace/scratch/76ded8f0943b/verifactu/sif/tests/export-uc035-grant-ui-fixtures.php\n"
+    },
+    {
+      "path": "sif/tests/export-uc035-projector-ui-fixtures.php",
+      "kind": "php",
+      "exit_code": 0,
+      "output": "No syntax errors detected in /workspace/scratch/76ded8f0943b/verifactu/sif/tests/export-uc035-projector-ui-fixtures.php\n"
+    },
+    {
+      "path": "sif/tests/export-uc035-workspace-ui-fixtures.php",
+      "kind": "php",
+      "exit_code": 0,
+      "output": "No syntax errors detected in /workspace/scratch/76ded8f0943b/verifactu/sif/tests/export-uc035-workspace-ui-fixtures.php\n"
+    },
+    {
+      "path": "sif/tests/run-uc035-chain-evidence-sqlite.php",
+      "kind": "php",
+      "exit_code": 0,
+      "output": "No syntax errors detected in /workspace/scratch/76ded8f0943b/verifactu/sif/tests/run-uc035-chain-evidence-sqlite.php\n"
+    },
+    {
+      "path": "sif/tests/run-uc035-grant-consumer-sqlite.php",
+      "kind": "php",
+      "exit_code": 0,
+      "output": "No syntax errors detected in /workspace/scratch/76ded8f0943b/verifactu/sif/tests/run-uc035-grant-consumer-sqlite.php\n"
+    },
+    {
+      "path": "sif/tests/run-uc035-grant-handler-sqlite.php",
+      "kind": "php",
+      "exit_code": 0,
+      "output": "No syntax errors detected in /workspace/scratch/76ded8f0943b/verifactu/sif/tests/run-uc035-grant-handler-sqlite.php\n"
+    },
+    {
+      "path": "sif/tests/run-uc035-grant-http-boundary-no-db.php",
+      "kind": "php",
+      "exit_code": 0,
+      "output": "No syntax errors detected in /workspace/scratch/76ded8f0943b/verifactu/sif/tests/run-uc035-grant-http-boundary-no-db.php\n"
+    },
+    {
+      "path": "sif/tests/run-uc035-grant-lifecycle-sqlite.php",
+      "kind": "php",
+      "exit_code": 0,
+      "output": "No syntax errors detected in /workspace/scratch/76ded8f0943b/verifactu/sif/tests/run-uc035-grant-lifecycle-sqlite.php\n"
+    },
+    {
+      "path": "sif/tests/run-uc035-http-boundary-no-db.php",
+      "kind": "php",
+      "exit_code": 0,
+      "output": "No syntax errors detected in /workspace/scratch/76ded8f0943b/verifactu/sif/tests/run-uc035-http-boundary-no-db.php\n"
+    },
+    {
+      "path": "sif/tests/run-uc035-input-cursor-no-db.php",
+      "kind": "php",
+      "exit_code": 0,
+      "output": "No syntax errors detected in /workspace/scratch/76ded8f0943b/verifactu/sif/tests/run-uc035-input-cursor-no-db.php\n"
+    },
+    {
+      "path": "sif/tests/run-uc035-main-uc031-compatibility-sqlite.php",
+      "kind": "php",
+      "exit_code": 0,
+      "output": "No syntax errors detected in /workspace/scratch/76ded8f0943b/verifactu/sif/tests/run-uc035-main-uc031-compatibility-sqlite.php\n"
+    },
+    {
+      "path": "sif/tests/run-uc035-projector-no-db.php",
+      "kind": "php",
+      "exit_code": 0,
+      "output": "No syntax errors detected in /workspace/scratch/76ded8f0943b/verifactu/sif/tests/run-uc035-projector-no-db.php\n"
+    },
+    {
+      "path": "sif/tests/run-uc035-read-service-sqlite.php",
+      "kind": "php",
+      "exit_code": 0,
+      "output": "No syntax errors detected in /workspace/scratch/76ded8f0943b/verifactu/sif/tests/run-uc035-read-service-sqlite.php\n"
+    },
+    {
+      "path": "sif/tests/run-uc035-workspace-sqlite.php",
+      "kind": "php",
+      "exit_code": 0,
+      "output": "No syntax errors detected in /workspace/scratch/76ded8f0943b/verifactu/sif/tests/run-uc035-workspace-sqlite.php\n"
+    }
+  ],
+  "sources": [
+    {
+      "path": "intranet/SifFiscalAuditAccess.php",
+      "bytes": 2325,
+      "sha256": "d560d44ca53a866d20c57c75c945eb538102e3853d0781d3d16f81e3505df3bb",
+      "git_blob_sha": "0814cfb2441274770bebb45c8899901bfdb1d87a"
+    },
+    {
+      "path": "intranet/SifFiscalAuditBeneficiaryLookup.php",
+      "bytes": 2404,
+      "sha256": "a9e976aa1134ff51a77bc5c85826c5f191373b29ee541d84154cdab151527177",
+      "git_blob_sha": "5d761abd5817f5bcf6585b439f22c00709e9f1cc"
+    },
+    {
+      "path": "intranet/SifFiscalAuditClient.php",
+      "bytes": 15249,
+      "sha256": "078843abe71fb004950e163c04255e9c0eb41f4cdebff195e1bbb6905029ef9a",
+      "git_blob_sha": "f33fee6c2e592fa163964e5992f4c75fe9f20e48"
+    },
+    {
+      "path": "intranet/SifFiscalAuditGrantClient.php",
+      "bytes": 13540,
+      "sha256": "51886cb15ee197c1b83c4a1f82471839bc0f69407e182f7a6ad56e1c24c6df8e",
+      "git_blob_sha": "4496dbf0aa029bb2e5abf0c26c16d77c4460b281"
+    },
+    {
+      "path": "intranet/SifFiscalAuditGrantSession.php",
+      "bytes": 5023,
+      "sha256": "7cb2b7c199552ebd07006b23e093bbf64b6225c6a4fc2246231c47606cde8153",
+      "git_blob_sha": "b81d1774bb568465a31dcefb58d590a664f8952c"
+    },
+    {
+      "path": "intranet/SifFiscalAuditNavigation.php",
+      "bytes": 2699,
+      "sha256": "3c495b7f511d2fa737bd4ffd627141eb6df93aa34d7838ab7bf649193a116571",
+      "git_blob_sha": "65abbfc2faa85670da67bc22899769d90da5bd40"
+    },
+    {
+      "path": "intranet/SifFiscalAuditRuntimeGate.php",
+      "bytes": 3633,
+      "sha256": "95b610d70910aa165e798904fbe243b83b7ae27825b276b0985470b2ea087b71",
+      "git_blob_sha": "debf4b842dd32c008f33a720f57285e3ec084c55"
+    },
+    {
+      "path": "intranet/ajax/sif/sifFiscalAudit.php",
+      "bytes": 5459,
+      "sha256": "3b42a29b43fe62b5f26f69b7b4aa320225b90145630cff5b51d38311a49498c6",
+      "git_blob_sha": "2429eda094df5e951b811f1334efdc2910e6b73e"
+    },
+    {
+      "path": "intranet/ajax/sif/sifFiscalAuditGrant.php",
+      "bytes": 2774,
+      "sha256": "fda5ae0fb5f7c45332b20a2bc90189eeb82598cc986ad6b7b0247f9dbd3e60fc",
+      "git_blob_sha": "ad82d47d0494a7a689de6817e334e002986f8e09"
+    },
+    {
+      "path": "intranet/config/uc035-fiscal-audit.env.example",
+      "bytes": 2185,
+      "sha256": "62e831bf0e3f62148b30f41cd2673b94a7219feaa57de84778962928a55d3bfa",
+      "git_blob_sha": "7d5e00dffd442ba6285c80aada529741271d0e51"
+    },
+    {
+      "path": "intranet/css/sif-registre-fiscal.css",
+      "bytes": 4717,
+      "sha256": "7fd997ef3c1640ca88a0d7b32046bda6c59e70162dce24e6f4f6b6336d3b127b",
+      "git_blob_sha": "fbd051c46226f1aa27093f94f1d7ae544094adce"
+    },
+    {
+      "path": "intranet/js/sif-auditor-grants.js",
+      "bytes": 18971,
+      "sha256": "75ab2bba771892fc256d3584d9725adb6ecfee6a81ef62a186f81f144c65f059",
+      "git_blob_sha": "1fd292e9871953af3024a6ad8593f8c79428ba3b"
+    },
+    {
+      "path": "intranet/js/sif-fiscal-workspace.js",
+      "bytes": 41637,
+      "sha256": "cdd0aefc55948ca8c8c778b6da43118fc45250911465e67be7f2f0db0e704a50",
+      "git_blob_sha": "98f5b5511a88a3eb55e2c3ac897e92711bde899e"
+    },
+    {
+      "path": "intranet/js/sif-registre-fiscal.js",
+      "bytes": 13944,
+      "sha256": "77a31cc9c0abf11fafe66ccf9b8643b0ea2ef49d780ca07b3d47bdd093bfbec7",
+      "git_blob_sha": "7d938047573a40ead5b7bad663e6fe37bbc6a701"
+    },
+    {
+      "path": "intranet/sif-acces-auditor.php",
+      "bytes": 6741,
+      "sha256": "ac3cdd36491897dd3e2881b515aaeb5dda14b1245ee5d94c10da4581edeefad2",
+      "git_blob_sha": "0f451c64192fac463ec6e6c71fc3b6c4016d1200"
+    },
+    {
+      "path": "intranet/sif-registre-fiscal.php",
+      "bytes": 9711,
+      "sha256": "bd392bd78159e9b15ee2381005afe8b763f39f15ad70a35c9b7ca79f64b7edfd",
+      "git_blob_sha": "87a4c4d55f262ed04a41067c977f9eee381e6e3f"
+    },
+    {
+      "path": "intranet/tests/probe-uc035-shared-panel-races.cjs",
+      "bytes": 3356,
+      "sha256": "24b93fa227d0d31355d8930914abef1ee7de9a52e628bb4b75095d2505d332b7",
+      "git_blob_sha": "ba3a7abf94add3c6f0cc28fea0b87c6d3a7f3889"
+    },
+    {
+      "path": "intranet/tests/run-uc035-browser-contract-no-db.cjs",
+      "bytes": 12807,
+      "sha256": "342dbae170c0fd821930443a6376751ea835676c2945c5f944e2cd8e0d6ca08b",
+      "git_blob_sha": "a48b55386725ffb74731b364971cc87ac307950a"
+    },
+    {
+      "path": "intranet/tests/run-uc035-channel-no-db.php",
+      "bytes": 6904,
+      "sha256": "bf5819018e1325444950c7d0ba135eedbbfef20753763384a297e8de8b638853",
+      "git_blob_sha": "3f4106bc7a202a24fe6c0c6c1473d0fa2986d3cc"
+    },
+    {
+      "path": "intranet/tests/run-uc035-client-contract-no-db.php",
+      "bytes": 6348,
+      "sha256": "abe7b78f3339c3383f49c031b485a044fb9678bfbfc952b0497b55119d03c5d4",
+      "git_blob_sha": "3a95dc129971879569761f471ee0e58b8783ee0f"
+    },
+    {
+      "path": "intranet/tests/run-uc035-grants-browser-contract-no-db.cjs",
+      "bytes": 13285,
+      "sha256": "5b4dbd16dc39c924acf89ce6d8b2d03b74f1a2328146be435f94c1a9aaee1606",
+      "git_blob_sha": "737115414c613478c368da1906d934b1f85bdc42"
+    },
+    {
+      "path": "intranet/tests/run-uc035-grants-channel-no-db.php",
+      "bytes": 17719,
+      "sha256": "df614389a1d9e0db21bb1a97919bc855df6de89b6c854914282c2bcfa3271a7e",
+      "git_blob_sha": "87b2c7fc7add9017661e12658ebadca00c7e71ab"
+    },
+    {
+      "path": "intranet/tests/run-uc035-request-contract-no-db.php",
+      "bytes": 4846,
+      "sha256": "1793dd3faecfa1d63ff85f59fee5beefc3e403bc7eab48d71d973bf0b1acd5f9",
+      "git_blob_sha": "ca5c4f58178586a49f373898959cbde1edf5af78"
+    },
+    {
+      "path": "intranet/tests/run-uc035-workspace-contract-no-db.cjs",
+      "bytes": 32607,
+      "sha256": "8cf88cc35f80beaa63ea04d1d7039420de31f3f992de4b23e442bfb9cc68486e",
+      "git_blob_sha": "7ca5ba6e8d8044ad848963fb8c79c55a1cbe51d6"
+    },
+    {
+      "path": "intranet/tests/test_uc035_bind_clear_race_http.py",
+      "bytes": 10323,
+      "sha256": "18b2f446ce6918e133b22a173cf655b26dce1741c128aa67460353e9a7bd66f8",
+      "git_blob_sha": "3897ce07cd9d069e257ed413a2f47d7a5cdcb90e"
+    },
+    {
+      "path": "intranet/tests/test_uc035_channel_http.py",
+      "bytes": 21074,
+      "sha256": "5db11183de9a9c18e4a618b720e7aa41aefbacb2ca47875c746d8c4ddaf27cc5",
+      "git_blob_sha": "a9b91a68df04dee1d0b51e369c427a083331abad"
+    },
+    {
+      "path": "intranet/tests/test_uc035_grants_channel_http.py",
+      "bytes": 37582,
+      "sha256": "d00f36b125cedc395856836c25b68f53508fa9c13bf08ce175c6bd7d203b0879",
+      "git_blob_sha": "95ba7a3b7c80396a2b3244beb46cfe5468260702"
+    },
+    {
+      "path": "sif/config/pay-domain-deployment.json",
+      "bytes": 119401,
+      "sha256": "d92dd6875bb8dfea9d59da61aede8570b6815b9ca482f16efdb6d43e383ad25a",
+      "git_blob_sha": "44df2e668677f3c8d3acbabbd7a32058fab1a684"
+    },
+    {
+      "path": "sif/config/uc035-fiscal-audit-manifest-delta.json",
+      "bytes": 3918,
+      "sha256": "449f4e61610d59ed341ff0066d18364fa807937a33bbde6e94bf451c0d432e0a",
+      "git_blob_sha": "7bcac61e1971af85c924daad6741cb2f49440eb6"
+    },
+    {
+      "path": "sif/database/migrations/2026_10_28_000035_add_fiscal_audit_grants.sql",
+      "bytes": 2538,
+      "sha256": "d99d7a4057331a555a8471dcbcc6c0254c343ad7d2ac223572934c68c8ea91de",
+      "git_blob_sha": "1db0bfb51b07ed4016cc59dfe33f2c078af3bda6"
+    },
+    {
+      "path": "sif/public/api/fiscal-audit-grants/command.php",
+      "bytes": 2708,
+      "sha256": "d5aece0de0cbc203c65566e4455496437eccb8a1ea222e877938e1970d43c999",
+      "git_blob_sha": "3796ece1f766951b3eee9d327026f6a762f76f96"
+    },
+    {
+      "path": "sif/public/api/fiscal-records/query.php",
+      "bytes": 3023,
+      "sha256": "3c836d5900c3004132670d3ba4975932080a9756471bbbbb1ce83ea4b7e9e828",
+      "git_blob_sha": "1a05feaea500c8cc069701832d265d2b13e7dbea"
+    },
+    {
+      "path": "sif/src/Repository/FiscalAuditGrantRepository.php",
+      "bytes": 7779,
+      "sha256": "24022a57967562dcd8406a5ee0e5280893c47f4d51128f05c10eaa66e2b9c6f1",
+      "git_blob_sha": "024dbfd6b234e8f002c0838d09bd625ac7e1e663"
+    },
+    {
+      "path": "sif/src/Repository/FiscalAuditReadRepository.php",
+      "bytes": 4534,
+      "sha256": "a02e598d9480f3db38789df00ed51c138d62477c6ddb769f0cde06a2be2a92c0",
+      "git_blob_sha": "f30ab31a7b6b24b7ff23325a2276197c08e0a880"
+    },
+    {
+      "path": "sif/src/Repository/FiscalAuditWorkspaceRepository.php",
+      "bytes": 9086,
+      "sha256": "89e27b0d9b07ba46b3aa6727562bee79c954ca3f6fc0c70a0a97e8e87b1f6268",
+      "git_blob_sha": "fa9ebf93ddd4f7c2dd1af981bd98852f1293f29f"
+    },
+    {
+      "path": "sif/src/Service/FiscalAuditChainVerifier.php",
+      "bytes": 12043,
+      "sha256": "f26fcae9d4dd63678ba0db10d55b380c8b0fcb604582a565b01cfcc0169e8c5d",
+      "git_blob_sha": "cdf41afe2f922ca670808d740f6f5188674b31e6"
+    },
+    {
+      "path": "sif/src/Service/FiscalAuditCursor.php",
+      "bytes": 6424,
+      "sha256": "275d6e40ea890b0761fdf8064fbb443838ec5f08956eb7d9ab43d8290e5a9144",
+      "git_blob_sha": "e43fe9b1a7613b387e0b5f4507e89ee2d7e2e05e"
+    },
+    {
+      "path": "sif/src/Service/FiscalAuditEvidenceProjector.php",
+      "bytes": 9976,
+      "sha256": "5448c885a1111ecb9834b9de30570f365e8a45eb7ddf356182b6dc1d35e0f0b1",
+      "git_blob_sha": "5d22a3da58807008a83db33b2f81d5db44224561"
+    },
+    {
+      "path": "sif/src/Service/FiscalAuditGrantQueryHandler.php",
+      "bytes": 4212,
+      "sha256": "3cfc5449a038cbb24c37a5519df57a29b270670f7e35bebda0a72f43be171685",
+      "git_blob_sha": "3e9ca9f4122f8fcf94f6ce4b1755fc980f37bc5d"
+    },
+    {
+      "path": "sif/src/Service/FiscalAuditGrantService.php",
+      "bytes": 31335,
+      "sha256": "da4748d1928200c9bd3822f719f5298ff025c83acdb99d7b6391a4c16099a141",
+      "git_blob_sha": "3daedfbb39d8bc10c1c474ee44eaccafba2b9c2c"
+    },
+    {
+      "path": "sif/src/Service/FiscalAuditInput.php",
+      "bytes": 7167,
+      "sha256": "aa27afee98aefd57b653d967b88707014997caf445fad81c41a0bb0e9c3e8fba",
+      "git_blob_sha": "8aced1e76fdefede09933efc1b2028c8aecd4fc3"
+    },
+    {
+      "path": "sif/src/Service/FiscalAuditQueryHandler.php",
+      "bytes": 1737,
+      "sha256": "08691e52866ae27ca5d3a1ab823ca46c53904067f3b6be359358f7f63fe63002",
+      "git_blob_sha": "a6218d63e8cf556a386a00cf03c6738e41a7fa6a"
+    },
+    {
+      "path": "sif/src/Service/FiscalAuditReadProjector.php",
+      "bytes": 25026,
+      "sha256": "8e79a336928b71bf07e2697d0189f5c1401729150cd9a5912b4df73db0688314",
+      "git_blob_sha": "3e17b3580c37518851004c8e2a8fc51c4908a542"
+    },
+    {
+      "path": "sif/src/Service/FiscalAuditReadService.php",
+      "bytes": 13892,
+      "sha256": "c18ff069e0006435ddb97b56312dfa4fb2bfd4f1b91308732bb44008a08d2f67",
+      "git_blob_sha": "56716374e2973d5c4a8f91042f42fb58145b1e86"
+    },
+    {
+      "path": "sif/src/Service/FiscalAuditScope.php",
+      "bytes": 6856,
+      "sha256": "8baf0b226a06c3d7e1fd57285d69a739a058ae7b55c897113c3464f9d01e5e3d",
+      "git_blob_sha": "a8df49a9b85018fda4fbe5f42121376e6aa72e76"
+    },
+    {
+      "path": "sif/src/Service/FiscalAuditSignedRequest.php",
+      "bytes": 3771,
+      "sha256": "4dafc5e1dd1346e903a9da3eb0c89c0ad7bff4a4229399e34801a8488de9526d",
+      "git_blob_sha": "61fb310101937eb0b0e54f2b2edf847a28897461"
+    },
+    {
+      "path": "sif/src/Service/FiscalAuditWorkspaceService.php",
+      "bytes": 22642,
+      "sha256": "617085b5bde299f2eac608d91ccfdc0d1b9973ae9275f0de3b97ff361b8e8326",
+      "git_blob_sha": "9b8f65a3fdf00eac90cbbc6a2587050b3acb5ec5"
+    },
+    {
+      "path": "sif/tests/check-uc035-package.py",
+      "bytes": 15462,
+      "sha256": "15017c88be7910a9c253d532cb500a97bdec759121ce8d04fd4038eab0169552",
+      "git_blob_sha": "9c566a743e67209cf56464dae0b36e43049ed85b"
+    },
+    {
+      "path": "sif/tests/export-uc035-grant-ui-fixtures.php",
+      "bytes": 1650,
+      "sha256": "f25b5ce5d499661663cc33935879439ad5221095fddb5a0970e808a436af51f4",
+      "git_blob_sha": "b74684603a407105e3c1c079a7cc7e049f1c1678"
+    },
+    {
+      "path": "sif/tests/export-uc035-projector-ui-fixtures.php",
+      "bytes": 6667,
+      "sha256": "a5d316bf687c59a65e175006f7a4e8e4f4b9b527303467ae116e75f0aceb1e5c",
+      "git_blob_sha": "c8178231b2f91f4c23ec7d0e97cc2ecc0ac41c11"
+    },
+    {
+      "path": "sif/tests/export-uc035-workspace-ui-fixtures.php",
+      "bytes": 4439,
+      "sha256": "2490d9e894938dab81777aa1fc999c56a82e7f80ed4c7d8b46e69cec98681278",
+      "git_blob_sha": "ec72a9cd2b5b6f8550710d4bf4e623c3c8b7c137"
+    },
+    {
+      "path": "sif/tests/run-uc035-chain-evidence-sqlite.php",
+      "bytes": 29535,
+      "sha256": "3850afc5d46eba3fa8107d0c2c0c52f8682c6969061eeeae94d8a830260d06a4",
+      "git_blob_sha": "3b0516373d090994b3495bc1e8fe3c2ca58a89e5"
+    },
+    {
+      "path": "sif/tests/run-uc035-grant-consumer-sqlite.php",
+      "bytes": 23471,
+      "sha256": "0d207e5179b7e670a17f11dbaa0f99593d62750424dd3adbf7c49454ddb9fc25",
+      "git_blob_sha": "67f5752296fbfe03c94010024ab53af1d1b029c4"
+    },
+    {
+      "path": "sif/tests/run-uc035-grant-handler-sqlite.php",
+      "bytes": 8320,
+      "sha256": "301073d827ca909234c448969e88458fe025459f3edf783f363b88eb6623759b",
+      "git_blob_sha": "543561482bad8697e28d9d3bd37eb80daffa8ce6"
+    },
+    {
+      "path": "sif/tests/run-uc035-grant-http-boundary-no-db.php",
+      "bytes": 10405,
+      "sha256": "e4041419ea8de7bd89a9c36311c1635f8017cae47eef05604f88bbb777a797ec",
+      "git_blob_sha": "1a687cfcd6c559ec47bce094dfbbbe6ca0a61049"
+    },
+    {
+      "path": "sif/tests/run-uc035-grant-lifecycle-sqlite.php",
+      "bytes": 32828,
+      "sha256": "53ddfb4a3b0e3e68a0ae4cf187ae7bda293915acdacbc699076f2f8ce0fcdc8a",
+      "git_blob_sha": "fa10ba6acddfd19458ed8b195735874e518a0bbb"
+    },
+    {
+      "path": "sif/tests/run-uc035-http-boundary-no-db.php",
+      "bytes": 9856,
+      "sha256": "61b30471cb2fb590cd81e5f1d208db445eb9ca7c9b74d12c87944bc17961a48c",
+      "git_blob_sha": "63cef8100b51cbc8e9daff6362ff8b52e84597d6"
+    },
+    {
+      "path": "sif/tests/run-uc035-input-cursor-no-db.php",
+      "bytes": 18062,
+      "sha256": "ad710afb8bb770f084e8697a6161fa24f07fe8140aec1260b4ec3054a110985a",
+      "git_blob_sha": "eebbcec38f37fd11f0734b4cb35c1484930e050a"
+    },
+    {
+      "path": "sif/tests/run-uc035-main-uc031-compatibility-sqlite.php",
+      "bytes": 2902,
+      "sha256": "8b55f88d0c0a32efc45a1d9c6e4fc30d50c5a930fbc3c2dbc94ee5718d2bb3af",
+      "git_blob_sha": "d0c54adb9df5458043c92dd26640cdfe12f9cbf8"
+    },
+    {
+      "path": "sif/tests/run-uc035-projector-no-db.php",
+      "bytes": 24549,
+      "sha256": "d3faf019f248da0a97a83b7cbf8cb3f4a230147e21eb813f4709a61c8d0eaec2",
+      "git_blob_sha": "5cda7e53d01ea22211785fea7a6e644d0f94805e"
+    },
+    {
+      "path": "sif/tests/run-uc035-read-service-sqlite.php",
+      "bytes": 30857,
+      "sha256": "998ae7ad4a2c28140176b1a376b469bbea8485da0806d29f38949823a6fde1c2",
+      "git_blob_sha": "f21fd06a37c74ed783f579eae76647bc1fbc5db4"
+    },
+    {
+      "path": "sif/tests/run-uc035-workspace-sqlite.php",
+      "bytes": 47085,
+      "sha256": "f0567efce29bfab8f38dee76d833f7d3d1dca5269416e1cd1039b6d7a27c4c04",
+      "git_blob_sha": "207991ee50f83636d22517512b54d00902e3f387"
+    }
+  ],
+  "verified_at": "2026-10-28T02:17:47.205447+00:00",
+  "counts": {
+    "php": 46,
+    "js": 3,
+    "cjs": 4,
+    "python": 4,
+    "json": 2
+  },
+  "status": "PASS",
+  "sources_stable_during_verification": true,
+  "source_changes_since_previous_inventory": [
+    {
+      "path": "intranet/tests/run-uc035-workspace-contract-no-db.cjs",
+      "previous_sha256": "6b531fc21c772e2b75387b73a59ef7d7edb2b55e7a072f482f2f9076aac547ee",
+      "sha256": "8cf88cc35f80beaa63ea04d1d7039420de31f3f992de4b23e442bfb9cc68486e"
+    },
+    {
+      "path": "sif/tests/run-uc035-main-uc031-compatibility-sqlite.php",
+      "previous_sha256": null,
+      "sha256": "8b55f88d0c0a32efc45a1d9c6e4fc30d50c5a930fbc3c2dbc94ee5718d2bb3af",
+      "change": "New portable UC031 compatibility probe; lint only, existing 2 PASS evidence preserved"
+    }
+  ],
+  "functional_suites_repeated": false,
+  "final_functional_totals_reference": {
+    "suites": 21,
+    "passed": 1593,
+    "sif_passed": 533,
+    "intranet_passed": 1060,
+    "source": "Root final executed suites; this refresh performs syntax only"
+  }
+}

@@ -1,0 +1,52 @@
+{
+	"@context": "https://schema.org",
+	"@type": "Course",
+	"url": "https://www.prisma.cat/cursos/alteracions-greus-conducta-entorns-educatius",
+	"thumbnailUrl": "https://www.prisma.cat/img/cursos/alteracions-greus-conducta-entorns-educatius.jpg",
+	"name": "Alteracions Greus de la Conducta en Entorns Educatius",
+	"description": "Les alteracions greus de la conducta constitueixen un repte global: educatiu, social i sanitari. El nombre creixent d'infants i adolescents amb aquesta problemàtica planteja una sèrie de qüestions sobre la missió educativa d'avui dia i sobre la visió de models vigents o de referents assistencials. En aquest curs serem partícips del patiment dels alumnes que viuen i conviuen amb aquest malestar i començarem a generar les condicions pedagògiques i socials necessàries per acompanyar-los.",
+	"courseCode": "AGC",
+	"provider": {
+		"@type": "Organization",
+		"name": "PrisMa. Associació per al Desenvolupament Infantil i Familiar",
+		"sameAs": "https://www.prisma.cat/",
+		"logo": "https://www.prisma.cat/img/logo_prisma_light.png"
+	},
+	"hasCourseInstance": [{
+	   "@type": "CourseInstance",
+	   "courseMode": "Online",
+		 "courseWorkload": "PT40H",
+		 "instructor": [{
+		    "@type" "Person",
+		    "name": "Verònica Trujillo Camacho",
+		    "description": "Psicòloga clínica, practitioner en PNL, i postgraduada en Teràpia Breu i Estratègica",
+		    "image": "https://www.prisma.cat/img/docents/veronica-trujillo-camacho-large.png"
+		 },{
+	      "@type" "Person",
+	      "name": "Natàlia Cebrián Fernández",
+	      "description": "Doctora en Psicologia i professora universitària",
+	      "image": "https://www.prisma.cat/img/docents/natalia-cebrian-fernandez-large.png"
+	   },{
+	      "@type" "Person",
+	      "name": "Victòria Pérez Planas",
+	      "description": "Psicòloga especialista en psicologia clínica i formadora",
+	      "image": "https://www.prisma.cat/img/docents/victoria-perez-planas-large.png"
+	   },{
+		    "@type" "Person",
+		    "name": "Cristina Peinado Riquel",
+		    "description": "Pedagoga, màster en Educació i TIC, i professora universitària",
+		    "image": "https://www.prisma.cat/img/docents/cristina-peinado-riquel-large.png"
+		 },{
+	      "@type" "Person",
+	      "name": "Núria Banal Farré",
+	      "description": "Llicenciada en Filosofia i Ciències de l'Educació i màster en Artteràpia",
+	      "image": "https://www.prisma.cat/img/docents/zzzzz-large.png"
+	   }]
+	}],
+	"offers": [{
+	   "@type": "Offer",
+	   "category": "Paid",
+	   "priceCurrency": "EUR",
+	   "price": 90
+	}]
+}

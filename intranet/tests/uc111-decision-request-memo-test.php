@@ -43,6 +43,13 @@ $handler = file_get_contents(__DIR__ . '/../ajax/alumnes/sendMsgValidatProfessor
 check(is_string($handler) && str_contains($handler, 'NoviceValidationRequestMemo::cachedResponse'), 'candidate handler checks memo');
 check(is_string($handler) && str_contains($handler, 'NoviceValidationRequestMemo::rememberSuccess'), 'candidate handler persists only after projection');
 check(strpos($handler, 'SifAuthenticatedActor::fromUser') < strpos($handler, 'NoviceValidationRequestMemo::cachedResponse'), 'authenticated actor is resolved before replay');
-check(strpos($handler, 'NoviceValidationRequestMemo::rememberSuccess') > strpos($handler, "\$sifDecision['decision']"), 'success cached after SIF decision check');
+$completedCheckpoint = strpos($handler, 'NoviceSecretaryCutoverGuard::requireCompleted');
+$memoSuccess = strpos($handler, 'NoviceValidationRequestMemo::rememberSuccess');
+check($completedCheckpoint !== false && $memoSuccess !== false
+    && $memoSuccess > $completedCheckpoint, 'success cached after current SIF journal/outbox checkpoint');
+$rawIdGuard = strpos($handler, 'NoviceValidationRequestMemo::canonicalRequestId($_POST');
+$memoLookup = strpos($handler, 'NoviceValidationRequestMemo::cachedResponse');
+check($rawIdGuard !== false && $memoLookup !== false && $rawIdGuard < $memoLookup,
+    'request ID checked before session memo access');
 
 echo "UC-111 session idempotency: {$passed} checks passed, 0 failed\n";

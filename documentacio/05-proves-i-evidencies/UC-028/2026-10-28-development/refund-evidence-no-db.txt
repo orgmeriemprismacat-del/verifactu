@@ -1,0 +1,31 @@
+Executed 2026-10-28 01:03 UTC
+PHP 8.3.6; native PHP, synthetic fixtures/PDO where specified. No MySQL or external services.
+Exit code: 0
+
+[PASS] testIndependentSignatureAndSourceBytesYieldVerifiedIdentity
+[PASS] testRedsysNeedsItsOwnAuthorizedSigningSource
+[PASS] testMutatedAmountFailsCryptographicVerification
+[PASS] testDomainFromAnotherUcCannotAuthorizeARefund
+[PASS] testAnotherEnvironmentCannotReuseTheAttestation
+[PASS] testRevokedKeyAndSubstitutedPublicKeyFailClosed
+[PASS] testProviderBooleansAndExtraFieldsCannotEnterTheEvidenceContract
+[PASS] testAValidSignatureDoesNotTurnPendingIntoSettled
+[PASS] testCurrencyAndRoundedMoneyAreNotSilentlyNormalized
+[PASS] testMultipleAllocationsPreserveOneExternalReturn
+[PASS] testAllocationMismatchAndDuplicateSourcesAreRejected
+[PASS] testFiscalRecipientDoesNotGrantBeneficiaryOwnership
+[PASS] testThirdPartyPaymentRequiresSignedConsentEvidence
+[PASS] testMonetaryCreditIsExplicitAndDoesNotEraseItsOrigins
+[PASS] testMissingProofAndChangedSourceDocumentFail
+[PASS] testOriginIdsAreExactAndCannotBeRepeated
+[PASS] testFutureOrMalformedTimestampsCannotBeSettledEvidence
+[PASS] testSignedAttestationCannotPrecedeTheSettledReturn
+[PASS] testNotificationContactIsValidatedAndOptional
+[PASS] testEquivalentJsonFormattingHasTheSameImmutableDocumentId
+[PASS] testPrivateIntakeAndRepeatedReadAreImmutable
+[PASS] testCustodyDetectsSourceTamperingAndPublicPermissions
+[PASS] testEvidenceIntakeIsDisabledUnlessExplicitlyConfigured
+[PASS] testPathTraversalSymlinksAndPublicDirectoriesAreRejected
+[PASS] testHostingPrivateSiblingOfPublicIsAccepted
+[PASS] testConfigurationFailuresAreDeferredToTheAuditedBoundary
+UC-028 signed evidence/custody: 26 passed, 0 failed

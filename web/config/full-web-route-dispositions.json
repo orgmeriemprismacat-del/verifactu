@@ -43,10 +43,10 @@
       "action": "RECOVER_REVIEW_ADAPT",
       "status": "CODE_STAGED_DISABLED_PENDING_DB_AND_BROWSER_E2E",
       "constraints": [
-        "Read-only contact details from one active web_dev.contacte row; no legacy JS, AJAX, forms, tracking or external embeds",
-        "Independent WEB_CONTACT_READ_ONLY_ENABLED gate defaults off; hard-denied outside web-dev.prisma.cat",
-        "PHP gate/unit lint, MySQL fixture, HTTP status, phone/email display, accessibility and browser E2E required",
-        "Do not claim full legacy contact-form functionality or SEO parity without review"
+        "Read-only contact details from one active web_dev.contacte row plus a visible, disabled-by-default local POST form; no legacy JS, GET PII, tracking or embeds",
+        "Independent WEB_CONTACT_READ_ONLY_ENABLED view gate plus WEB_CONTACT_FORM_ENABLED and WEB_DEV_SMTP_MODE mock/sink/redirect send gates; hard-denied outside web-dev.prisma.cat",
+        "PHP gate/unit lint, POST-CSRF and anti-replay tests, MySQL fixture, HTTP status, phone/email display, accessibility and browser E2E required",
+        "Do not claim full legacy header/footer parity, SMTP delivery, contact-form production functionality or SEO parity without review"
       ],
       "stagingPR": 697
     },

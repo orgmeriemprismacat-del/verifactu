@@ -1,0 +1,80 @@
+{
+  "uc": "UC-019b",
+  "date": "2026-10-16",
+  "main_sha": "23d37db9ceb5b919fd9349ee1aee0c7cf9de0c0c",
+  "branch": "audit/uc019-financing-terms-exact-identity-20261016",
+  "changed": [
+    {
+      "file": "sif/src/Repository/UsocStudentInvoiceLinkRepository.php",
+      "old_blob": "cd346c7e3ab6c0e0b9f646d218b53a75a92c159e",
+      "new_blob": "183beab32457c17bf3025ba7f27e212ba80a9779"
+    },
+    {
+      "file": "sif/tests/run-uc019-student-invoice-link-exact-pure.php",
+      "new_blob": "8bf994637ab14d544207f89660ef24f7c19ff84a"
+    }
+  ],
+  "supporting_exact_blobs": {
+    "autoload": "90a706911186688d3f4e81cdcd3ef137dddadbd8",
+    "decimal_amount": "1cc97a4125df109da1f73664fc5b4e9bc3f22dd9",
+    "sif_exception": "666b776e462322f5112b52908a178e026cc979"
+  },
+  "runtime": "PHP CLI 8.4.24",
+  "baseline_reproduction": {
+    "main_source_verified": true,
+    "checks": [
+      {
+        "total": "10.004",
+        "expected": "10.00",
+        "result": "WRONGLY_ACCEPTED"
+      },
+      {
+        "total": "10e0",
+        "expected": "10.00",
+        "result": "WRONGLY_ACCEPTED"
+      }
+    ]
+  },
+  "execution": {
+    "script": "php sif/tests/run-uc019-student-invoice-link-exact-pure.php",
+    "runner_blob_verified": true,
+    "result": "PASS",
+    "assertions": 23,
+    "failures": 0,
+    "lints": [
+      {
+        "file": "UsocStudentInvoiceLinkRepository.php",
+        "result": "PASS"
+      },
+      {
+        "file": "run-uc019-student-invoice-link-exact-pure.php",
+        "result": "PASS"
+      }
+    ],
+    "database": "PDO_FAKE_WITH_REAL_PRODUCTION_CLASS"
+  },
+  "third_party_fronts_not_modified": [
+    867,
+    991,
+    1004,
+    906,
+    907,
+    968
+  ],
+  "deferred": [
+    "MySQL and indexes",
+    "two-session transaction race",
+    "API signed HTTP and RBAC",
+    "Redsys and callbacks",
+    "invoice/PDF/QR/AEAT",
+    "SMTP",
+    "DEV/PRE/PROD E2E"
+  ],
+  "actions": {
+    "merge": false,
+    "ddl": false,
+    "deploy": false,
+    "flags": false,
+    "real_data": false
+  }
+}

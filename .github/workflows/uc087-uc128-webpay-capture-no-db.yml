@@ -1,0 +1,83 @@
+name: UC087 UC128 WEB/PAY capture offline
+
+on:
+  pull_request:
+    paths:
+      - 'web/inc/CourseBillingConfirmation.php'
+      - 'web/inc/GroupBillingConfirmation.php'
+      - 'web/inc/GiftBillingConfirmation.php'
+      - 'web/inc/FiscalRecipientIdentification.php'
+      - 'web/inc/uc087/**'
+      - 'web/pagina_confirmar_facturacio_automatic.php'
+      - 'web/pagina_confirmar_facturacio_grup.php'
+      - 'web/pagina_confirmar_facturacio_regal.php'
+      - 'sif/src/Service/CourseBillingConfirmationPolicy.php'
+      - 'sif/tests/run-uc128-*.php'
+      - 'web/tests/uc087*.php'
+      - 'web/tests/uc128*.php'
+      - 'web/tests/uc087_uc128_three_checkout_static.cjs'
+      - 'web/tests/uc087_aeat_name_120_three_checkouts_static.cjs'
+      - '.github/workflows/uc087-uc128-webpay-capture-no-db.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  offline:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        php: ['8.2', '8.4']
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ matrix.php }}
+          tools: none
+          coverage: none
+          extensions: mbstring, pdo, openssl
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: PHP lint only reviewed sources
+        shell: bash
+        run: |
+          set -euo pipefail
+          for file in \
+            sif/src/Service/CourseBillingConfirmationPolicy.php \
+            web/inc/CourseBillingConfirmation.php \
+            web/inc/GroupBillingConfirmation.php \
+            web/inc/GiftBillingConfirmation.php \
+            web/inc/FiscalRecipientIdentification.php \
+            web/inc/uc087/AeatRecipientCountryCatalog.php \
+            web/inc/uc087/FiscalRecipientIdentificationBoundary.php \
+            web/inc/uc087/SifException.php \
+            web/pagina_confirmar_facturacio_automatic.php \
+            web/pagina_confirmar_facturacio_grup.php \
+            web/pagina_confirmar_facturacio_regal.php \
+            web/tests/uc087_aeat_name_120_web_sif_no_db.php; do
+            php -l "$file"
+          done
+      - name: Signed SIF confirmation minimum
+        run: |
+          php -n sif/tests/run-uc128-fiscal-address-pure.php
+          php sif/tests/run-uc128-delegated-fiscal-address-pure.php
+      - name: WEB identity, recipient, payer and session regressions
+        run: |
+          php web/tests/uc087_checkout_identity_test.php
+          php web/tests/uc087_aeat_name_120_web_sif_no_db.php
+          php web/tests/uc128_billing_minimum_test.php
+          php web/tests/uc128_pay_session_smoke_no_db.php
+          php web/tests/uc014_group_billing_confirmation_test.php
+          php web/tests/uc017_gift_billing_confirmation_test.php
+      - name: Three supported fiscal confirmation page contracts
+        run: |
+          node --check web/tests/uc087_uc128_three_checkout_static.cjs
+          node web/tests/uc087_uc128_three_checkout_static.cjs
+          node --check web/tests/uc087_aeat_name_120_three_checkouts_static.cjs
+          node web/tests/uc087_aeat_name_120_three_checkouts_static.cjs
+
+# No host, DB, Redsys, AEAT or SMTP traffic. PACK belongs to #1006 and is
+# deliberately not presented as safe/released by this integration.

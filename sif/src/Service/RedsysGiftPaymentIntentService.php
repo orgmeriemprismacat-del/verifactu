@@ -24,7 +24,54 @@ final class RedsysGiftPaymentIntentService
             ?? new GiftPurchaseCommercialStager(new UuidGenerator());
     }
 
-    public function create(\PDO $sifDb, \PDO $legacyDb, array $input): array
+    /**
+     * Read-only, fail-closed barrier for the exact gift purchase. A fiscal
+     * relationship, settled/ambiguous commercial operation or bank receipt
+     * under validation is a reason to reconcile, never to launch another charge.
+     * A single ordinary pending order may still be resumed by create().
+     * FACT_REL remains a separate conservative legacy fence.
+     */
+    public static function assertNoCoveredPurchase(\PDO $db, int $giftId): void
+    {
+        if ($giftId <= 0) {
+            throw SifException::validation('Invalid gift purchase scope');
+        }
+
+        $checks = [
+            "SELECT 1 FROM fact_rels
+             WHERE SOURCE_TYPE = 'REGAL' AND SOURCE_ID = ? LIMIT 1",
+            "SELECT 1 FROM commercial_operation
+             WHERE SOURCE_TYPE = 'REGAL' AND SOURCE_ID = ?
+               AND (OPERATION_TYPE <> 'GIFT_PURCHASE'
+                    OR UUID_FACTURA IS NOT NULL OR UUID_PAYMENT IS NOT NULL
+                    OR STATUS NOT IN ('READY_FOR_PAYMENT', 'INTENT_CREATED'))
+             LIMIT 1",
+            "SELECT 1 FROM redsys_payment_intent i
+             JOIN redsys_notifications n ON n.DS_ORDER = i.DS_ORDER
+             WHERE i.SOURCE_TYPE = 'REGAL' AND i.SOURCE_ID = ?
+               AND (n.STATUS IS NULL OR n.STATUS <> 'ERROR') LIMIT 1",
+        ];
+
+        foreach ($checks as $sql) {
+            try {
+                $stmt = $db->prepare($sql);
+                if ($stmt === false || $stmt->execute([(string) $giftId]) !== true) {
+                    throw SifException::unavailable('Gift purchase state unavailable');
+                }
+                $value = $stmt->fetchColumn();
+                if ($value !== false) {
+                    throw SifException::conflict('Gift purchase already covered or requires reconciliation');
+                }
+                if (!in_array($stmt->errorCode(), ['00000', '02000'], true)) {
+                    throw SifException::unavailable('Gift purchase state unavailable');
+                }
+            } catch (\PDOException $error) {
+                throw SifException::unavailable('Gift purchase state unavailable');
+            }
+        }
+    }
+
+    public function create(\PDO $sifDb, \PDO $legacyDb, array $input, ?array $authenticatedCheckout = null): array
     {
         $giftId = $this->positiveInt($input['gift_id'] ?? null, 'gift_id');
 
@@ -42,8 +89,17 @@ final class RedsysGiftPaymentIntentService
 
         $lockName = 'uc017_gift_intent_' . $giftId;
         $this->acquireLock($sifDb, $lockName);
+        $orderLocks = [];
+        $cutover = filter_var(getenv('SIF_REDSYS_GIFT_CUTOVER_ENABLED') ?: '0', FILTER_VALIDATE_BOOLEAN);
+        $retirement = new SignedDeniedGiftIntentRetirement();
 
         try {
+            if ($cutover) {
+                if ($sifDb->inTransaction()) throw SifException::conflict('REGAL checkout must own its transaction');
+                $orderLocks = SignedDeniedGiftIntentRetirement::acquireOrders($sifDb,$giftId);
+            }
+            // Recheck on the canonical SIF boundary under the per-gift intent lock.
+            self::assertNoCoveredPurchase($sifDb, $giftId);
             $snapshot = $this->legacySnapshots->loadById($legacyDb, $giftId);
             $gift = $snapshot['gift'] ?? null;
             if (!is_array($gift)) {
@@ -80,8 +136,8 @@ final class RedsysGiftPaymentIntentService
             }
 
             $ownsTransaction = !$sifDb->inTransaction();
-            if ($ownsTransaction) {
-                $sifDb->beginTransaction();
+            if ($ownsTransaction && !$sifDb->beginTransaction()) {
+                throw SifException::unavailable('REGAL checkout transaction not started');
             }
 
             try {
@@ -116,17 +172,56 @@ final class RedsysGiftPaymentIntentService
 
                 $requestedOrder = trim((string) ($input['ds_order'] ?? ''));
                 $expiresAt = null;
-                if ($pending !== []) {
-                    if ($confirmation !== null) {
-                        $frozen = json_decode((string) ($pending[0]['SNAPSHOT_JSON'] ?? ''), true);
-                        if (!is_array($frozen)) {
-                            throw SifException::conflict('Pending gift intent snapshot is unavailable');
+                $retirementCheckoutEvidence = null;
+                if ($cutover) {
+                    $linked = $staged['uuid_intent'];
+                    if ($pending === [] && $linked !== null) {
+                        if ($confirmation === null) throw SifException::conflict('REGAL retry requires fiscal confirmation');
+                        // A direct service call with fiscal data alone must not reopen a bank order.
+                        // Validate the new authenticated PAY POST and its journal before retirement.
+                        if ($authenticatedCheckout === null) {
+                            throw SifException::forbidden('REGAL retry requires authenticated PAY checkout');
                         }
+                        $retirementCheckoutEvidence = GiftCheckoutFiscalEvidence::capture(
+                            $sifDb, $authenticatedCheckout, $snapshot
+                        );
+                        $used=$legacyDb->prepare('SELECT USAT FROM regal WHERE ID=? LIMIT 2');
+                        if(!$used || !$used->execute([$giftId])) throw SifException::unavailable('REGAL usage state unavailable');
+                        $usage=$used->fetchAll(\PDO::FETCH_ASSOC);
+                        if(count($usage)!==1 || !in_array(trim((string)$usage[0]['USAT']),['','0'],true)) {
+                            throw SifException::conflict('REGAL already used or ambiguous');
+                        }
+                        $retirement->retire($sifDb,$giftId,$staged,$gift,$confirmation);
+                        $staged['uuid_intent'] = null;
+                    }
+                    $retirement->assertPrior($sifDb,$giftId,$staged['uuid_operation'],
+                        $pending !== [] ? $staged['uuid_intent'] : null);
+                }
+                if ($pending !== []) {
+                    $frozen = json_decode((string) ($pending[0]['SNAPSHOT_JSON'] ?? ''), true);
+                    if (!is_array($frozen) || !is_array($frozen['gift'] ?? null)) {
+                        throw SifException::conflict('Pending gift intent snapshot is unavailable');
+                    }
+                    // Old orders must retain their exact committed shape. They
+                    // require explicit card-personalisation reconciliation,
+                    // not a silent backfill from a mutable legacy row.
+                    foreach (['ESTIL', 'DEDICATORIA'] as $cardField) {
+                        if (!array_key_exists($cardField, $frozen['gift'])) {
+                            unset($snapshot['gift'][$cardField]);
+                        }
+                    }
+                    if ($confirmation !== null) {
                         GiftBillingConfirmationPolicy::assertSameFrozen($frozen, $confirmation);
                         $snapshot['billing_confirmed_at'] = (string) ($frozen['billing_confirmed_at'] ?? '');
                         if ($snapshot['billing_confirmed_at'] === '') {
                             throw SifException::conflict('Gift retry lacks original billing timestamp');
                         }
+                    }
+                    // Never attach new request evidence to an old order. Preserve the original attestation verbatim.
+                    if (array_key_exists('fiscal_checkout_evidence', $frozen)) {
+                        if (!is_array($frozen['fiscal_checkout_evidence'])) throw SifException::conflict('REGAL checkout provenance invalid');
+                        GiftCheckoutFiscalEvidence::assertSnapshot($snapshot, $frozen['fiscal_checkout_evidence']);
+                        $snapshot['fiscal_checkout_evidence'] = $frozen['fiscal_checkout_evidence'];
                     }
                     if ($staged['uuid_intent'] === null) {
                         throw SifException::conflict(
@@ -182,7 +277,14 @@ final class RedsysGiftPaymentIntentService
                         );
                     }
                     $dsOrder = $requestedOrder !== '' ? $requestedOrder : $this->orders->generate();
+                    if ($cutover && $this->intentRepository->findByDsOrder($sifDb,$dsOrder,true) !== null) {
+                        throw SifException::conflict('New REGAL attempt cannot reuse a bank order');
+                    }
                     $expiresAt = $this->newExpiry($input['expires_at'] ?? null);
+                    if ($authenticatedCheckout !== null) {
+                        $snapshot['fiscal_checkout_evidence'] = $retirementCheckoutEvidence
+                            ?? GiftCheckoutFiscalEvidence::capture($sifDb, $authenticatedCheckout, $snapshot);
+                    }
                 }
 
                 if (!preg_match('/^[0-9]{4}[A-Za-z0-9]{0,8}$/D', $dsOrder)) {
@@ -216,7 +318,7 @@ final class RedsysGiftPaymentIntentService
                 );
 
                 if ($ownsTransaction) {
-                    $sifDb->commit();
+                    if (!$sifDb->commit()) throw SifException::unavailable('REGAL checkout commit not confirmed');
                 }
 
                 return $result + [
@@ -234,7 +336,8 @@ final class RedsysGiftPaymentIntentService
                 throw $exception;
             }
         } finally {
-            $this->releaseLock($sifDb, $lockName);
+            try { SignedDeniedGiftIntentRetirement::releaseOrders($sifDb,$orderLocks); }
+            finally { $this->releaseLock($sifDb, $lockName); }
         }
     }
 
@@ -249,11 +352,11 @@ final class RedsysGiftPaymentIntentService
 
     private function releaseLock(\PDO $db, string $lockName): void
     {
-        try {
-            $stmt = $db->prepare('SELECT RELEASE_LOCK(?)');
-            $stmt->execute([$lockName]);
-        } catch (\Throwable) {
-            // Session-scoped MySQL locks are released when the connection closes.
+        $stmt = $db->prepare('SELECT RELEASE_LOCK(?)');
+        if (!$stmt || !$stmt->execute([$lockName]) || (string) $stmt->fetchColumn() !== '1') {
+            // No successful checkout response after an uncertain lock release.
+            // Any committed order must be recovered by authoritative replay.
+            throw SifException::unavailable('REGAL checkout lock release uncertain');
         }
     }
 

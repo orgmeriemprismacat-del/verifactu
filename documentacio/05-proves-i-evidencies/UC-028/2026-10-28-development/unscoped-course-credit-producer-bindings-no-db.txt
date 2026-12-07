@@ -1,0 +1,8 @@
+[PASS] baseline:unscoped_uc071_scoped_credit_is_rejected_even_without_any_refund: expected409, no refund, 100.00 before, no new commit, rollback unchanged
+{
+    "main_ledger_git_blob": "2f11eb5ad5c4a9cbc4e9aa67749afb0614e7a3d5",
+    "pass": 1,
+    "fail": 0,
+    "scope": "Real canonical CourseChangeEconomicExecutionService::executeTransfer and real EnrollmentFundMovementRepository, SQL-simulated PDO. No REFUND, database, network or owner patch application.",
+    "classification": "Expected main scopedCredit rejection is a preexisting #739/#927 consumer contract, not caused by UC028; do not infer older #903 contains this newer main filter."
+}

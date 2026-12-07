@@ -1,0 +1,92 @@
+{
+  "uc": "UC-015",
+  "date": "2026-10-20",
+  "main_sha": "0e2d556e8c12c67d9f3e128f37069dbf1ea2de54",
+  "candidate_pr": 1099,
+  "candidate_sha_at_validation": "fcdcb87724939dbdda21df373ab224f532d6e2a1",
+  "status": "IMPLEMENTED_IN_DRAFT_BRANCH_NOT_MAIN",
+  "change_scope": "Pure proposed N-F1/one-CHARGE post-write guard, not actual runtime multi-invoice executor",
+  "files_exact": {
+    "sif/src/Service/PackMultiRecipientAtomicResultGuard.php": "178aeca26d1ed03bca4f6cf312cc0b62c54ffe7e",
+    "sif/tests/run-uc015-pack-atomic-result-scalar-no-db.php": "05fc0620fadeb381c14df442c0786923d85a7b58",
+    "sif/tests/Unit/PackMultiRecipientAtomicResultGuardTest.php": "1de5efd44e48603027238befccd9ba8474393520",
+    ".github/workflows/uc015-pack-multi-recipient-preflight.yml": "0dbee3ebf64db0f0ef14707301f00763f8e98770",
+    "sif/tests/uc016_shared_consolidation_contract.test.cjs": "140b02e87d68257d0cad2a0c36291bb9396366de"
+  },
+  "native_php_execution": {
+    "php_version": "8.4.24",
+    "result": "PASS",
+    "assertions": 38,
+    "passed": 38,
+    "failed": 0,
+    "runner_command": "php sif/tests/run-uc015-pack-atomic-result-scalar-no-db.php",
+    "working_directory": "isolated local synthetic fixture with exact GitHub PHP source blobs (no DB/network)",
+    "exact_source_hash_verified": true,
+    "lint_pass": 4,
+    "sources_verified": [
+      {
+        "path": "sif/src/Service/PackMultiRecipientAtomicResultGuard.php",
+        "sha": "178aeca26d1ed03bca4f6cf312cc0b62c54ffe7e"
+      },
+      {
+        "path": "sif/tests/run-uc015-pack-atomic-result-scalar-no-db.php",
+        "sha": "05fc0620fadeb381c14df442c0786923d85a7b58"
+      },
+      {
+        "path": "sif/src/Exception/SifException.php",
+        "sha": "666b776e462322f5112b52908a178e9a026cc979"
+      },
+      {
+        "path": "sif/src/autoload.php",
+        "sha": "90a706911186688d3f4e81cdcd3ef137dddadbd8"
+      }
+    ],
+    "actual_stdout": "UC015 proposed PACK atomic scalar boundary: 38/38 PASS (no DB)",
+    "fixture_resolution": "Initial new-F1 scenario missed recipient_key on its planned enrollment lot; this was a test fixture omission. Fixed in versioned runner before the exact-source final 38/38 PASS.",
+    "covers": [
+      "Two existing F1 allocations of 0.01 EUR each to one real UUID_PAYMENT",
+      "Mixed existing F1 plus one new F1 with SHA256 idempotency bound to UUID_OPERATION/DS_ORDER/NIF",
+      "Forged foreign hash with valid 64-hex syntax denied",
+      "Plan with foreign UUID_OPERATION cannot reuse same F1 idempotency key",
+      "Exact required_charge_count integer 1",
+      "Canonical idpag int/decimal string and invalid float/bool/overlong aliases",
+      "Reject zero-cent planned or actual F1 allocations and fund lots",
+      "Reject bad UUID_LINE for planned and actual enrollment fund lots",
+      "Reject currency other than EUR and malformed DS_ORDER"
+    ],
+    "not_covered": "Runtime MySQL locks/commit/rollback, creation of fiscal invoices/CHARGE, native full multi-class test suite, Redsys, real outbox, AEAT"
+  },
+  "static_source_audit": {
+    "result": "PASS",
+    "checks": 25,
+    "failed": 0,
+    "scope": "Source-level checks from exact GitHub candidate files for guard, planner parity, unit test and workflow wiring, release manifest and unchanged fail-closed worker"
+  },
+  "github_ci": {
+    "runs": [
+      39386748010,
+      39386747780
+    ],
+    "job_conclusion": "failure",
+    "runner_id": 0,
+    "steps": 0,
+    "classification": "NO_EXECUTAT_PER_INFRAESTRUCTURA",
+    "claim_of_actual_code_test_failure": false
+  },
+  "hard_blockers": [
+    "No approved, audited transactionally atomic multi-recipient N F1/one CHARGE issuer connected to worker",
+    "SharedReceiptWorkerBridge still refuses per-enrollment fiscal recipient maps",
+    "Missing isolated MySQL8 dual-connection, signed Redsys TEST, PDF/QR, AEAT and end-to-end validation",
+    "Fiscal exceptions and international identities remain pending fiscal validation"
+  ],
+  "forbidden_actions_not_performed": [
+    "merge",
+    "deployment",
+    "FTP",
+    "DB migration",
+    "flags",
+    "bank charge",
+    "SMTP send",
+    "AEAT submission"
+  ]
+}

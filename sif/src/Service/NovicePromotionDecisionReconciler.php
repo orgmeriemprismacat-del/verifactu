@@ -129,11 +129,7 @@ final class NovicePromotionDecisionReconciler
             throw SifException::conflict('A single legacy JASOM novice decision row is required.');
         }
 
-        $status = (int) $rows[0];
-        if (!in_array($status, [0, 1, 2], true)) {
-            throw SifException::conflict('Legacy novice decision status is invalid.');
-        }
-
-        return $status;
+        // Preserve the raw legacy value until it has passed canonical validation.
+        return NovicePromotionLegacyStatus::fromDatabase($rows[0]);
     }
 }

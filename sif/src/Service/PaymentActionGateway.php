@@ -11,82 +11,54 @@ final class PaymentActionGateway
         private \PDO $db,
         private TransactionRunner $transactions,
         private PaymentActionEventWriter $events
-    ) {
+    ) {}
+
+    public function begin(array $auditContext): PaymentActionAttempt
+    {
+        return PaymentActionAttempt::begin($this->db, $this->events, $auditContext);
     }
 
     public function run(array $auditContext, callable $operation): mixed
     {
-        $this->appendRequested($auditContext);
+        return $this->runStarted($this->begin($auditContext), $operation);
+    }
 
+    /** An existing issuer owns BEGIN/COMMIT and invokes the supplied hook before COMMIT. */
+    public function runWithCommitHook(array $auditContext, callable $issuer): mixed
+    {
+        return $this->runStartedWithCommitHook($this->begin($auditContext), $issuer);
+    }
+
+    public function runStartedWithCommitHook(PaymentActionAttempt $attempt, callable $issuer): mixed
+    {
+        $attempt->claim($this->db);
         try {
-            return $this->transactions->run(function (\PDO $db) use ($auditContext, $operation): mixed {
-                $result = $operation($db);
-
-                $this->events->append($db, $this->terminalEvent($auditContext, $result));
-
-                return $result;
+            $result = $issuer(static function (\PDO $db, array $result) use ($attempt): void {
+                $attempt->complete($db, $result);
             });
+            $attempt->committed();
+            return $result;
         } catch (\Throwable $exception) {
-            $this->appendFailed($auditContext, $exception);
+            $attempt->fail($exception);
             throw $exception;
         }
     }
 
-    private function appendRequested(array $auditContext): void
+    /** Finalize a previously requested phase; the business callback owns no commits. */
+    public function runStarted(PaymentActionAttempt $attempt, callable $operation): mixed
     {
-        $this->events->append($this->db, array_merge($auditContext, [
-            'result' => 'REQUESTED',
-            'is_terminal' => false,
-        ]));
-    }
-
-    private function terminalEvent(array $auditContext, mixed $result): array
-    {
-        $resultData = is_array($result) ? $result : [];
-
-        return array_merge($auditContext, [
-            'uuid_payment' => $resultData['uuid_payment'] ?? ($auditContext['uuid_payment'] ?? null),
-            'payment_idempotency_key' => $resultData['payment_idempotency_key']
-                ?? ($auditContext['payment_idempotency_key'] ?? null),
-            'before_hash' => $resultData['payment_audit_before_hash'] ?? ($auditContext['before_hash'] ?? null),
-            'after_hash' => $resultData['payment_audit_after_hash'] ?? ($auditContext['after_hash'] ?? null),
-            'changeset' => $resultData['payment_audit_changeset'] ?? ($auditContext['changeset'] ?? null),
-            'result' => $this->terminalResult($resultData),
-            'is_terminal' => true,
-        ]);
-    }
-
-    private function appendFailed(array $auditContext, \Throwable $exception): void
-    {
+        $attempt->claim($this->db);
         try {
-            $this->events->append($this->db, array_merge($auditContext, [
-                'result' => 'FAILED',
-                'is_terminal' => true,
-                'error_code' => $this->errorCode($exception),
-            ]));
-        } catch (\Throwable) {
-            // The operation has already failed or been rolled back. Re-throw the
-            // original error so the caller does not treat the payment action as done.
+            $result = $this->transactions->run(function (\PDO $db) use ($attempt, $operation): mixed {
+                $result = $operation($db);
+                $attempt->complete($db, $result);
+                return $result;
+            });
+            $attempt->committed();
+            return $result;
+        } catch (\Throwable $exception) {
+            $attempt->fail($exception);
+            throw $exception;
         }
-    }
-
-    private function terminalResult(array $resultData): string
-    {
-        if (isset($resultData['payment_audit_result']) && is_string($resultData['payment_audit_result'])) {
-            return strtoupper(trim($resultData['payment_audit_result']));
-        }
-
-        if (($resultData['idempotency_reused'] ?? false) === true) {
-            return 'REUSED';
-        }
-
-        return 'SUCCEEDED';
-    }
-
-    private function errorCode(\Throwable $exception): string
-    {
-        $class = strtoupper(str_replace('\\', '_', $exception::class));
-
-        return substr($class, 0, 80);
     }
 }

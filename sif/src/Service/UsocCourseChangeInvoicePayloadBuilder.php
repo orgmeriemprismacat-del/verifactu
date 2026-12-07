@@ -35,9 +35,9 @@ final class UsocCourseChangeInvoicePayloadBuilder
         $entity = $this->money($target['target_entity_course_amount'] ?? null, 'entity target amount');
         $fee = $this->money($target['management_fee'] ?? '0.00', 'management fee');
         $total = $this->money($target['target_student_total'] ?? null, 'student target total');
-        $base = $this->sum($standard, $fee);
+        $base = $total;
 
-        if ($this->subtract($base, $entity) !== $total || $this->sum($studentCourse, $fee) !== $total) {
+        if ($this->sum($studentCourse, $entity) !== $standard || $this->sum($studentCourse, $fee) !== $total) {
             throw SifException::conflict('USOC destination student invoice does not reconcile');
         }
 
@@ -50,7 +50,7 @@ final class UsocCourseChangeInvoicePayloadBuilder
             'created_by' => trim($actorId),
             'emesa_abans_cobrament' => 1,
             'billing' => $this->billingFromInvoice($sourceInvoice),
-            'totals' => $this->totals($base, $entity, $total),
+            'totals' => $this->totals($base, '0.00', $total),
             'lines' => [[
                 'concept' => $this->concept($targetMeta),
                 'detail' => $this->detail($targetMeta, 'Alumne'),
@@ -58,11 +58,7 @@ final class UsocCourseChangeInvoicePayloadBuilder
                 'unit_price' => $base,
                 'base' => $base,
                 'import_base' => $base,
-                'discount_origin' => 'USOC',
-                'discount_mode' => 'AMOUNT',
-                'discount_amount' => $entity,
-                'discount_text' => 'Descompte USOC',
-                'discount_internal_reason' => 'TIPUS_DESC=4;VALID_DESC=1;COURSE_CHANGE',
+                'discount_amount' => '0.00',
                 'taxable_base' => $total,
                 'iva_regim' => 'EXEMPT',
                 'exemption_reason' => $this->exemptionReason,
@@ -187,7 +183,7 @@ final class UsocCourseChangeInvoicePayloadBuilder
         if ($year < 2000 || $year > 2200) {
             throw SifException::validation('Invalid USOC destination year');
         }
-        return $year;
+        return (new FiscalYearResolver())->currentIssueYear();
     }
 
     private function concept(array $meta): string
@@ -209,6 +205,7 @@ final class UsocCourseChangeInvoicePayloadBuilder
 
     private function money(mixed $value, string $label): string
     {
+        if (!is_string($value) && !is_int($value)) throw SifException::validation('Invalid exact USOC ' . $label);
         $text = str_replace(',', '.', trim((string) $value));
         try {
             return DecimalAmount::normalize($text);

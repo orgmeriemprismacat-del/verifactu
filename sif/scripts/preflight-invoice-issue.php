@@ -23,10 +23,12 @@ $writeRoles = array_values(array_filter(
 ));
 $issuerNif = strtoupper(trim((string) ($issuer['nif'] ?? '')));
 $issuerName = trim((string) ($issuer['name'] ?? ''));
+$runtimeIssuerName = trim((string) (getenv('SIF_ISSUER_NAME') ?: ''));
 $environment = strtoupper(trim((string) ($config['env'] ?? 'local')));
+$requireRuntimeIssuer = !in_array($environment, ['LOCAL', 'TEST'], true);
 $qualifiedEnvironment = in_array(
     $environment,
-    ['PROD', 'PRODUCTION', 'PREPROD', 'PREPRODUCTION'],
+    ['PROD', 'PRODUCTION', 'PRE', 'PREPROD', 'PREPRODUCTION'],
     true
 );
 $aeat = $config['aeat'] ?? [];
@@ -46,7 +48,12 @@ $checks = [
     'invoice_issue_signed_path_configured' => $signedPath !== '',
     'invoice_issue_write_roles_configured' => $writeRoles !== [],
     'issuer_nif_configured' => $issuerNif !== '' && $issuerNif !== 'G00000000',
-    'issuer_name_configured' => $issuerName !== '',
+    // Checking config['issuer']['name'] alone previously accepted a
+    // fallback different from the ALTA issuer frozen by FiscalSnapshotFactory.
+    'issuer_name_configured' => $issuerName !== ''
+        && (!$requireRuntimeIssuer || $runtimeIssuerName !== ''),
+    'issuer_name_matches_runtime' => !$requireRuntimeIssuer
+        || ($runtimeIssuerName !== '' && hash_equals($runtimeIssuerName, $issuerName)),
     // These are required by VerifactuFiscalPdfRenderer in every environment.
     'issuer_address_configured' => validPdfIssuerField('SIF_ISSUER_ADDRESS'),
     'issuer_postal_code_configured' => validPdfIssuerField('SIF_ISSUER_POSTAL_CODE'),

@@ -1,0 +1,31 @@
+name: UC-036 invoice document availability UI
+
+on:
+  pull_request:
+    paths:
+      - ".github/workflows/uc036-document-ui.yml"
+      - "intranet/js/alumnes-factura.js"
+      - "intranet/alumnes-factura.php"
+      - "intranet/tests/uc036-document-asset-pin.test.cjs"
+      - "intranet/tests/uc036-document-download-ui.test.cjs"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  uc036-document-ui:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout candidate
+        uses: actions/checkout@v4
+      - name: Validate canonical JavaScript syntax
+        run: |
+          node --check intranet/js/alumnes-factura.js
+          node --check intranet/tests/uc036-document-download-ui.test.cjs
+          node --check intranet/tests/uc036-document-asset-pin.test.cjs
+      - name: Validate pure document availability regression
+        run: node intranet/tests/uc036-document-download-ui.test.cjs
+      - name: Ensure HTML asset pin matches JavaScript bytes
+        run: node intranet/tests/uc036-document-asset-pin.test.cjs

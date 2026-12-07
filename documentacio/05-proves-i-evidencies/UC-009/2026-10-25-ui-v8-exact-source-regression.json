@@ -1,0 +1,45 @@
+{
+  "title": "UC-009 prepared UI: V8 actual Git source with simulated Node modules and regression mutation",
+  "date": "2026-10-25",
+  "repository": "orgmeriemprismacat-del/verifactu",
+  "branch": "integration/uc009-main-sync-20261024",
+  "candidate_head_before_evidence": "c703a830518b581e34d509c583e4a634dbacd913",
+  "exact_git_blob_sha": {
+    "intranet/js/sif-registres-aeat.js": "af8b149677e0408a5fbcb067c7c377145f84675c",
+    "intranet/tests/run-uc009-prepared-browser-contract-no-db.cjs": "8d397c38752eda3d6e5fcb85c0ee7c0784d0be3c"
+  },
+  "execution_kind": "V8 CodeMode sandbox using the unmodified Git blob of the full UI source and the full official .cjs test source, with only node shebang stripped for Function constructor",
+  "adaptations": "Mock require for node:fs (returns exact UI source), node:path, node:vm (new Function context), node:assert/strict; URLSearchParams shim; setImmediate mapped to resolved callback, flush 800 Promise microtask turns",
+  "limitations": [
+    "Not the Node.js CLI executable; not the native node:vm module or real filesystem APIs",
+    "No full repository checkout",
+    "No actual PHP, MySQL, PDO, HTTP, browser, CSRF, AEAT, FTP, DDL, or SOAP",
+    "No assertion that CI or production validation passed"
+  ],
+  "actual_source_result": {
+    "exit_code": 0,
+    "passed": 10,
+    "failed": 0,
+    "checks": [
+      "same maximum attempt number: no reconciliation offered",
+      "unique terminal record can show guarded action",
+      "unique UNCERTAIN record can show evidence action",
+      "scientific notation cannot offer terminal action",
+      "scientific notation in runner-up disables otherwise valid action",
+      "decimal notation cannot offer UNCERTAIN evidence action",
+      "null runner-up disables terminal action",
+      "zero attempt number cannot offer terminal action",
+      "unsafe integer must not round into a selectable attempt",
+      "canonical leading-zero decimal remains selectable"
+    ]
+  },
+  "mutation_test": {
+    "mutation": "Replace strict decimal /[0-9]+/ gate with nonempty string check only in-memory; never publish mutation",
+    "exit_code": 1,
+    "passed_before_failure": 3,
+    "expected_failure": "scientific notation cannot offer terminal action",
+    "observed_error": "wrong terminal reconciliation availability: true != false",
+    "passed": true
+  },
+  "conclusion": "V8-simulated check confirms 10/10 test assertions over Git-exact UI/test sources and confirms regression sensitivity to the original permissive behavior. Native Node CLI, checkout-wide gate, and environment acceptance remain pending."
+}

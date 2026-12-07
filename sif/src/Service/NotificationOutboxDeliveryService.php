@@ -24,7 +24,9 @@ final class NotificationOutboxDeliveryService
     public function claim(
         \PDO $db,
         string $uuidNotification,
-        string $channel = 'SMTP'
+        string $channel = 'SMTP',
+        ?string $expectedRecipientHash = null,
+        ?string $expectedTemplateCode = null
     ): array {
         $uuidNotification = trim($uuidNotification);
         $channel = strtoupper(trim($channel));
@@ -41,7 +43,7 @@ final class NotificationOutboxDeliveryService
             throw new \LogicException('Notification delivery claim owns its transaction');
         }
 
-        $db->beginTransaction();
+        self::beginConfirmed($db);
         try {
             // UC-111: journal lock FIRST, followed by outbox row lock.
             // Lock ordering matches NoviceSecretaryDecisionJournalRepository.
@@ -99,9 +101,13 @@ final class NotificationOutboxDeliveryService
                 }
             }
 
+            if ($expectedTemplateCode !== null
+                && !hash_equals($expectedTemplateCode, (string) $row['TEMPLATE_CODE'])) {
+                throw SifException::conflict('Notification template does not match delivery request');
+            }
             $status = strtoupper((string) $row['STATUS']);
             if ($status === 'SENT') {
-                $db->commit();
+                self::commitConfirmed($db);
 
                 return [
                     'should_send' => false,
@@ -112,7 +118,7 @@ final class NotificationOutboxDeliveryService
             }
 
             if ($status === 'SENDING') {
-                $db->commit();
+                self::commitConfirmed($db);
 
                 return [
                     'should_send' => false,
@@ -123,7 +129,7 @@ final class NotificationOutboxDeliveryService
             }
 
             if ($status === 'FAILED') {
-                $db->commit();
+                self::commitConfirmed($db);
 
                 return [
                     'should_send' => false,
@@ -134,7 +140,7 @@ final class NotificationOutboxDeliveryService
             }
 
             if ($status === 'CANCELLED') {
-                $db->commit();
+                self::commitConfirmed($db);
 
                 return [
                     'should_send' => false,
@@ -149,6 +155,16 @@ final class NotificationOutboxDeliveryService
                     'Notification cannot be claimed from current status'
                 );
             }
+            if ($expectedRecipientHash !== null
+                && !hash_equals($expectedRecipientHash, (string) $row['RECIPIENT_HASH'])) {
+                self::commitConfirmed($db);
+                return [
+                    'should_send' => false,
+                    'status' => 'PENDING',
+                    'reason' => 'RECIPIENT_MISMATCH_REQUIRES_REVIEW',
+                    'uuid_notification' => $uuidNotification,
+                ];
+            }
 
             $nextAttemptAt = trim((string) ($row['NEXT_ATTEMPT_AT'] ?? ''));
             if ($nextAttemptAt !== ''
@@ -157,7 +173,7 @@ final class NotificationOutboxDeliveryService
                     new \DateTimeZone('Europe/Madrid')
                 ))->format('Y-m-d H:i:s.u')
             ) {
-                $db->commit();
+                self::commitConfirmed($db);
 
                 return [
                     'should_send' => false,
@@ -198,7 +214,7 @@ final class NotificationOutboxDeliveryService
                 [$uuidNotification]
             );
 
-            $db->commit();
+            self::commitConfirmed($db);
 
             return [
                 'should_send' => true,
@@ -243,7 +259,7 @@ final class NotificationOutboxDeliveryService
             );
         }
 
-        $db->beginTransaction();
+        self::beginConfirmed($db);
         try {
             $row = $this->one(
                 $db,
@@ -270,7 +286,7 @@ final class NotificationOutboxDeliveryService
                     );
                 }
 
-                $db->commit();
+                self::commitConfirmed($db);
 
                 return [
                     'cancelled' => true,
@@ -284,7 +300,7 @@ final class NotificationOutboxDeliveryService
             }
 
             if ($status === 'SENT') {
-                $db->commit();
+                self::commitConfirmed($db);
 
                 return [
                     'cancelled' => false,
@@ -296,7 +312,7 @@ final class NotificationOutboxDeliveryService
             }
 
             if ($status === 'SENDING') {
-                $db->commit();
+                self::commitConfirmed($db);
 
                 return [
                     'cancelled' => false,
@@ -308,7 +324,7 @@ final class NotificationOutboxDeliveryService
             }
 
             if ($status !== 'PENDING') {
-                $db->commit();
+                self::commitConfirmed($db);
 
                 return [
                     'cancelled' => false,
@@ -331,7 +347,7 @@ final class NotificationOutboxDeliveryService
                 [$reason, $uuidNotification]
             );
 
-            $db->commit();
+            self::commitConfirmed($db);
 
             return [
                 'cancelled' => true,
@@ -369,7 +385,7 @@ final class NotificationOutboxDeliveryService
             throw new \LogicException('Notification delivery completion owns its transaction');
         }
 
-        $db->beginTransaction();
+        self::beginConfirmed($db);
         try {
             $outbox = $this->one(
                 $db,
@@ -394,7 +410,7 @@ final class NotificationOutboxDeliveryService
             $attemptStatus = strtoupper((string) $attempt['STATUS']);
 
             if ($outboxStatus === 'SENT' && $attemptStatus === 'SENT') {
-                $db->commit();
+                self::commitConfirmed($db);
 
                 return [
                     'uuid_notification' => $uuidNotification,
@@ -449,7 +465,7 @@ final class NotificationOutboxDeliveryService
                 );
             }
 
-            $db->commit();
+            self::commitConfirmed($db);
 
             return [
                 'uuid_notification' => $uuidNotification,
@@ -464,11 +480,67 @@ final class NotificationOutboxDeliveryService
         }
     }
 
+    /**
+     * Every delivery stage owns a distinct transaction. A failed BEGIN
+     * cannot be treated as an open transaction or a deliverable claim.
+     */
+    private static function beginConfirmed(\PDO $db): void
+    {
+        try {
+            if (!$db->beginTransaction()) {
+                throw new \RuntimeException('Notification transaction BEGIN not acknowledged');
+            }
+        } catch (\Throwable) {
+            // A failed BEGIN may still leave an open transaction on this PDO.
+            // Close it best-effort; never let a later request COMMIT it.
+            try {
+                if ($db->inTransaction()) {
+                    $db->rollBack();
+                }
+            } catch (\Throwable) {
+                // Treat as unsafe connection; the caller must discard it.
+            }
+            // No SMTP has been attempted by this transaction owner.
+            throw SifException::unavailable(
+                'Notification outbox BEGIN uncertain; do not dispatch delivery'
+            );
+        }
+    }
+
+    /**
+     * A false/throw COMMIT may already have committed in MySQL. Never
+     * return should_send=true or SENT from an unacknowledged transaction.
+     * The existing catch may roll back a still-open transaction, but that
+     * is not evidence that the prior COMMIT was unsuccessful.
+     */
+    private static function commitConfirmed(\PDO $db): void
+    {
+        try {
+            if (!$db->commit()) {
+                throw new \RuntimeException('Notification outbox COMMIT not acknowledged');
+            }
+        } catch (\Throwable) {
+            throw SifException::unavailable(
+                'Notification outbox COMMIT ambiguous; inspect original notification and attempt, no automatic SMTP retry'
+            );
+        }
+    }
+
     private function one(\PDO $db, string $sql, array $params): ?array
     {
         $statement = $db->prepare($sql);
-        $statement->execute($params);
+        if (!$statement instanceof \PDOStatement || !$statement->execute($params)) {
+            // PDO::ERRMODE_SILENT must not turn a failed locking/read query
+            // into a missing outbox row or a successful delivery state.
+            throw new \RuntimeException('Notification outbox row query failed');
+        }
         $row = $statement->fetch(\PDO::FETCH_ASSOC);
+        if ($row === false
+            && !in_array($statement->errorCode(), ['00000', '02000'], true)) {
+            // An exhausted SELECT is legitimate; a silent fetch failure
+            // is not permission to claim/cancel/complete a missing row.
+            throw new \RuntimeException('Notification outbox row fetch failed');
+        }
 
         return is_array($row) ? $row : null;
     }
@@ -476,15 +548,34 @@ final class NotificationOutboxDeliveryService
     private function scalar(\PDO $db, string $sql, array $params): mixed
     {
         $statement = $db->prepare($sql);
-        $statement->execute($params);
+        if (!$statement instanceof \PDOStatement || !$statement->execute($params)) {
+            throw new \RuntimeException('Notification outbox scalar query failed');
+        }
 
-        return $statement->fetchColumn();
+        // The only caller is COALESCE(MAX(ATTEMPT_NO), 0) + 1.
+        // False/null are query failures, never a valid next attempt number.
+        $result = $statement->fetchColumn();
+        if ($result === false || $result === null
+            || !(is_int($result) || (is_string($result)
+                && preg_match('/^[1-9][0-9]*$/D', $result) === 1))
+            || (int) $result < 1 || (int) $result > 2147483647
+        ) {
+            throw new \RuntimeException('Notification next delivery attempt is unavailable');
+        }
+
+        return $result;
     }
 
     private function execute(\PDO $db, string $sql, array $params): void
     {
         $statement = $db->prepare($sql);
-        $statement->execute($params);
+        // All current callers INSERT one attempt or UPDATE one locked
+        // notification/attempt. A zero-row race or silent SQL failure must
+        // roll back, never return CLAIMED, CANCELLED, SENT or FAILED.
+        if (!$statement instanceof \PDOStatement || !$statement->execute($params)
+            || $statement->rowCount() !== 1) {
+            throw new \RuntimeException('Notification outbox mutation not acknowledged');
+        }
     }
 
     private function optional(?string $value, int $maxLength): ?string

@@ -1,0 +1,76 @@
+[FAIL] WEB result bound to exact durable request
+[FAIL] WEB replay preserves original request binding
+[PASS] WEB CAS completed but NOT SIF final
+[PASS] payment always gated
+[PASS] WEB approved changes only validation
+[PASS] CAS and receipt in one WEB transaction
+[PASS] receipt returned from verified durable WEB row
+[PASS] WEB receipt does not contain sensitive subject
+[PASS] exact replay returns same receipt
+[PASS] replay does not write WEB
+[PASS] mismatched replay price denied
+[PASS] tampered receipt hash rejected
+[PASS] rejected case gets AP offer only after confirmed writer
+[PASS] WEB rejected outcome explicit
+[PASS] case permission absent
+[PASS] permission denial no WEB update
+[PASS] unproven payment fence denied
+[PASS] unproven fence never opens WEB writer
+[PASS] stale quote denied
+[PASS] nontransactional receipt table denied
+[PASS] existing payment blocked
+[PASS] unresolved case blocked
+[PASS] premature review DONE blocks first projection
+[PASS] evidence not READY cannot project
+[PASS] evidence hash differs from review
+[PASS] evidence version ambiguous
+[PASS] WEB already updated without receipt blocked
+[PASS] WEB current amount drift blocked
+[PASS] update failure surfaces
+[PASS] WEB update failure rolls back
+[PASS] receipt failure surfaces
+[PASS] failed receipt insert also rolls back WEB CAS
+[PASS] SIF projection row fetch error denied before WEB mutation
+[PASS] SIF row fetch error has no WEB CAS
+[PASS] WEB metadata fetchAll error denied before WEB mutation
+[PASS] WEB metadata error has no CAS
+[PASS] metadata SELECT execute(false) fails closed
+[PASS] metadata execute(false) cannot mutate WEB
+[PASS] SIF operation SELECT execute(false) fails closed
+[PASS] SIF read execute(false) blocks WEB mutation
+[PASS] WEB CAS execute(false) fails even with fake stale rowCount 1
+[PASS] failed CAS never commits
+[PASS] receipt INSERT execute(false) fails even with fake stale rowCount 1
+[PASS] failed receipt SQL rolls back WEB CAS
+[PASS] ambiguous WEB commit requires reconciliation
+[PASS] SIF BEGIN false blocks before any WEB write
+[PASS] failed SIF BEGIN has no WEB mutation
+[PASS] WEB BEGIN false blocks CAS and receipt
+[PASS] failed WEB BEGIN leaves no open SIF transaction
+[PASS] WEB COMMIT false requires durable receipt reconciliation
+[PASS] WEB COMMIT false never returns success
+[PASS] SIF COMMIT false after WEB requires reconciliation
+[PASS] SIF COMMIT false preserves committed WEB receipt
+[PASS] SIF commit failure after WEB commit requires review
+[PASS] SIF failure does not falsely delete committed WEB receipt
+[PASS] proposal claims payment enabled rejected
+[PASS] private data in proposal rejected
+[PASS] empty status policy
+[PASS] receipt normalizes MySQL numeric decimal values
+[PASS] approved receipt cannot become generic AP
+[PASS] receipt malformed request rejected
+[PASS] impossible timestamp rejected
+[PASS] receipt checksum tampering denied
+[PASS] ledger effect blocks WEB CAS despite permissive hooks
+[PASS] economic conflict attempts no WEB update or receipt
+[PASS] ledger effect blocks WEB CAS despite permissive hooks
+[PASS] economic conflict attempts no WEB update or receipt
+[PASS] ledger effect blocks WEB CAS despite permissive hooks
+[PASS] economic conflict attempts no WEB update or receipt
+[PASS] paid or unknown WEB row blocks CAS
+[PASS] invalid payment state never mutates WEB
+[PASS] paid or unknown WEB row blocks CAS
+[PASS] invalid payment state never mutates WEB
+[PASS] paid or unknown WEB row blocks CAS
+[PASS] invalid payment state never mutates WEB
+UC020b WEB projection: 73 PASS / 2 FAIL

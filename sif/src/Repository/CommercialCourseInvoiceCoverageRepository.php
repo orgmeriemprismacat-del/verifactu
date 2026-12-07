@@ -6,6 +6,7 @@ namespace Prisma\Sif\Repository;
 
 use Prisma\Sif\Exception\SifException;
 use Prisma\Sif\Service\CourseCommercialReceiptScope;
+use Prisma\Sif\Service\CourseReceiptFiscalRecipientGuard;
 use Prisma\Sif\Service\ConfirmedReceiptInvoiceRoutingPolicy;
 
 /**
@@ -180,6 +181,7 @@ final class CommercialCourseInvoiceCoverageRepository
         }
 
         $covered = [];
+        $coveredBilling = [];
         $totalCovered = 0;
         foreach ($prior as $row) {
             $uuid = strtolower(trim((string) $row['UUID_FACTURA']));
@@ -187,9 +189,13 @@ final class CommercialCourseInvoiceCoverageRepository
                 throw SifException::conflict('Duplicate course fiscal coverage');
             }
             $amount = $this->cents($row['COVERED_AMOUNT']);
-            if ($amount <= 0 || trim((string) $row['BILLING_NIF_CIF']) !== $billing) {
-                throw SifException::conflict('Historic course invoice has an inconsistent amount or receiver');
+            $historicBilling = trim((string) ($row['BILLING_NIF_CIF'] ?? ''));
+            if ($amount <= 0 || $historicBilling === '') {
+                throw SifException::conflict('Historic course invoice has invalid frozen coverage or recipient');
             }
+            // A PREVIOUS F1 belongs to its own immutable recipient, not
+            // automatically to the recipient of this new bank receipt.
+            $coveredBilling[$uuid] = $historicBilling;
             $covered[$uuid] = $amount;
             $totalCovered += $amount;
         }
@@ -229,7 +235,7 @@ final class CommercialCourseInvoiceCoverageRepository
                 || !empty($row['UUID_FACTURA_RECTIFICATIVA'])
                 || !array_key_exists($uuid, $covered)
                 || $covered[$uuid] !== $this->cents($row['TOTAL'])
-                || trim((string) $row['BILLING_NIF_CIF']) !== $billing) {
+                || trim((string) $row['BILLING_NIF_CIF']) !== ($coveredBilling[$uuid] ?? null)) {
                 throw SifException::conflict('Historic course invoice needs manual fiscal reconciliation before another fraction');
             }
             $paidStmt = $db->prepare("SELECT COALESCE(SUM(pa.IMPORT_ASSIGNAT),0)
@@ -268,6 +274,11 @@ final class CommercialCourseInvoiceCoverageRepository
             || $plan['invoice_allocations'] !== ($payload['course_receipt_existing_allocations'] ?? [])) {
             throw SifException::conflict('Course receipt coverage changed before atomic issuance');
         }
+        // Different recipients are allowed in DISTINCT fully covered past
+        // fractions, never among the invoices paid by the CURRENT DS_ORDER.
+        (new CourseReceiptFiscalRecipientGuard())->assertAllocationsMatch(
+            $db, $plan['invoice_allocations'], $payload['billing']
+        );
 
         return [
             'uuid_operation' => $uuidOperation,

@@ -1,0 +1,161 @@
+<?php
+declare(strict_types=1);
+
+namespace Prisma\Sif\Repository;
+
+use DomainException;
+use PDO;
+use Prisma\Sif\Service\Uc091FrozenGroupQuoteContract;
+
+/** Read the accepted UC-091 commercial quote from the authoritative WEB DB.
+ * Caller must have authenticated this connection and started a transaction.
+ * This does not create, confirm or reconcile a bank charge/invoice.
+ */
+final class Uc091FrozenGroupQuoteReader
+{
+    public function read(PDO $web, int $idpag, string $requested, string $paidBefore, string $sourceId): array
+    {
+        $commercial = $this->readCommercial($web, $idpag);
+        // Never promote a quote-only preview to a banking event without
+        // rechecking the actual SIF-locked payment state.
+        $scope = Uc091FrozenGroupQuoteContract::verify(
+            $commercial['quote'], $commercial['items'], $idpag,
+            $requested, $paidBefore, $sourceId
+        );
+        unset($commercial['items']);
+        $commercial['scope'] = $scope;
+        return $commercial;
+    }
+
+    /**
+     * Read accepted price/member identity for an UNCOMMITTED commercial
+     * stage. No paid-before, charge, DS_ORDER or fiscal event is authorized.
+     * Must be called from the same authenticated WEB RR transaction as read().
+     */
+    public function readCommercial(PDO $web, int $idpag): array
+    {
+        if ($idpag < 1 || !$web->inTransaction()) {
+            throw new DomainException('UC091 requires a WEB transaction and positive IDPAG');
+        }
+        // A PDO transaction flag alone does not establish isolation or active
+        // server-side locks. Fail closed if WEB cannot attest the transaction.
+        $tx = $web->prepare('SELECT STATE, ISOLATION_LEVEL '
+            . 'FROM performance_schema.events_transactions_current '
+            . 'WHERE THREAD_ID = PS_CURRENT_THREAD_ID()');
+        if (!$tx || !$tx->execute()) {
+            throw new DomainException('UC091 WEB transaction evidence unavailable');
+        }
+        $evidence = $tx->fetch(PDO::FETCH_ASSOC);
+        if (!is_array($evidence) || strtoupper((string) ($evidence['STATE'] ?? '')) !== 'ACTIVE'
+            || strtoupper(str_replace(' ', '-', (string) ($evidence['ISOLATION_LEVEL'] ?? ''))) !== 'REPEATABLE-READ') {
+            throw new DomainException('UC091 WEB transaction is not active REPEATABLE READ');
+        }
+        // The performance_schema probe must be a unique, complete server-side row.
+        // PDO fetch(false) may also indicate an error; never treat a broken
+        // transaction-evidence read as a clean end of results.
+        if ($tx->fetch(PDO::FETCH_ASSOC) !== false || $tx->errorCode() !== '00000') {
+            throw new DomainException('UC091 WEB transaction evidence is ambiguous or incomplete');
+        }
+        $stmt = $web->prepare('SELECT q.REQUEST_KEY, q.SNAPSHOT_SHA256, q.SNAPSHOT_JSON, q.ACCEPTANCE_TOKEN_SHA256, a.PAYLOAD_SHA256 '
+            . 'FROM uc091_group_quote_snapshot AS q '
+            . 'INNER JOIN group_enrollment_attempts AS a '
+            . 'ON a.IDPAG=q.IDPAG AND a.REQUEST_KEY=q.REQUEST_KEY '
+            . 'WHERE q.IDPAG=? AND q.REVISION=1 LIMIT 2 FOR SHARE');
+        if (!$stmt || !$stmt->execute([$idpag])) {
+            throw new DomainException('UC091 accepted quote read unavailable');
+        }
+        $row = $stmt->fetch(PDO::FETCH_ASSOC);
+        if (!is_array($row) || !is_string($row['REQUEST_KEY'] ?? null)
+            || preg_match('/^[a-f0-9]{32}$/D', $row['REQUEST_KEY']) !== 1
+            || !is_string($row['SNAPSHOT_JSON'] ?? null)
+            || !is_string($row['SNAPSHOT_SHA256'] ?? null)) {
+            throw new DomainException('UC091 accepted quote is absent or malformed');
+        }
+        // Even if the intended migration has (IDPAG, REVISION) as PK,
+        // fail closed if an incorrect schema/join returns multiple rows.
+        // With PDO in silent mode a failed fetch can also return false.
+        if ($stmt->fetch(PDO::FETCH_ASSOC) !== false || $stmt->errorCode() !== '00000') {
+            throw new DomainException('UC091 accepted quote query is ambiguous or incomplete');
+        }
+        // The writer preserves a SHA256 *reference* to the first verified HMAC
+        // commercial acceptance. It is not customer identity or fiscal consent.
+        $acceptanceDigest = $row['ACCEPTANCE_TOKEN_SHA256'] ?? null;
+        if (!is_string($acceptanceDigest)
+            || preg_match('/^[a-f0-9]{64}$/D', $acceptanceDigest) !== 1) {
+            throw new DomainException('UC091 missing commercial acceptance audit reference');
+        }
+        $journalHash = hash('sha256', $idpag . '|' . $row['REQUEST_KEY'] . '|' . $row['SNAPSHOT_JSON']);
+        if (!hash_equals($journalHash, $row['SNAPSHOT_SHA256'])) {
+            throw new DomainException('UC091 accepted quote custody fingerprint mismatch');
+        }
+        try {
+            $quote = json_decode($row['SNAPSHOT_JSON'], true, 512, JSON_THROW_ON_ERROR);
+        } catch (\JsonException $e) {
+            throw new DomainException('UC091 accepted quote JSON malformed', 0, $e);
+        }
+        if (!is_array($quote)) {
+            throw new DomainException('UC091 accepted quote is not an object');
+        }
+        $acceptedPayload = $quote['group_payload_sha256'] ?? null;
+        $actualPayload = $row['PAYLOAD_SHA256'] ?? null;
+        if (!is_string($acceptedPayload) || !is_string($actualPayload)
+            || preg_match('/^[a-f0-9]{64}$/D', $acceptedPayload) !== 1
+            || !hash_equals($actualPayload, $acceptedPayload)) {
+            throw new DomainException('UC091 accepted members payload differs from enrollment journal');
+        }
+        $rows = $web->prepare('SELECT i.ID, i.IDPAG, i.CURS, i.`ANY`, i.MES, i.TIPUS_INSC, i.`INSC CURS`, i.A_PAGAR, c.ID_PREU '
+            . 'FROM inscripcions AS i LEFT JOIN curs AS c '
+            . 'ON c.CURS=i.CURS AND c.`ANY`=i.`ANY` AND c.MES=i.MES '
+            . "WHERE i.IDPAG=? ORDER BY i.ID FOR SHARE");
+        if (!$rows || !$rows->execute([$idpag])) {
+            throw new DomainException('UC091 current group member read unavailable');
+        }
+        $items = [];
+        while (($member = $rows->fetch(PDO::FETCH_ASSOC)) !== false) {
+            if (!is_array($member) || count($items) >= 2000) {
+                throw new DomainException('UC091 invalid group member set');
+            }
+            $line = $quote['participant'] ?? null;
+            if (!is_array($line)
+                || ($member['TIPUS_INSC'] ?? null) !== 'G'
+                || !in_array((string) ($member['INSC CURS'] ?? ''), ['0','1','M'], true)
+                || self::exactEnrollmentPrice($member['A_PAGAR'] ?? null) !== ($line['TOTAL'] ?? null)) {
+                throw new DomainException('UC091 group enrollment amount, kind or state mismatches accepted quote');
+            }
+            $items[] = [
+                'inscription' => [
+                    'ID' => $member['ID'] ?? null, 'IDPAG' => $member['IDPAG'] ?? null,
+                    'CURS' => $member['CURS'] ?? null, 'ANY' => $member['ANY'] ?? null,
+                    'MES' => $member['MES'] ?? null,
+                    'IMPORT_BASE' => $line['IMPORT_BASE'] ?? null,
+                    'DESC_IMPORT' => $line['DESC_IMPORT'] ?? null,
+                    'TOTAL' => self::exactEnrollmentPrice($member['A_PAGAR']),
+                ],
+                'course' => ['ID_PREU' => $member['ID_PREU'] ?? null],
+            ];
+        }
+        // A PDO fetch() === false is not sufficient evidence of clean EOF:
+        // check SQLSTATE before certifying the full enrollment set.
+        if ($rows->errorCode() !== '00000') {
+            throw new DomainException('UC091 current group member read ended with a database error');
+        }
+        $commercial = Uc091FrozenGroupQuoteContract::verifyCommercial(
+            $quote, $items, $idpag
+        );
+        return ['quote' => $quote, 'scope' => $commercial, 'items' => $items,
+            'acceptance_token_sha256' => $acceptanceDigest];
+    }
+    private static function exactEnrollmentPrice(mixed $raw): string
+    {
+        if (!is_string($raw) && !is_int($raw)) {
+            throw new DomainException('UC091 real enrollment amount missing or non-exact');
+        }
+        $value = (string) $raw;
+        if (preg_match('/^(?:0|[1-9][0-9]{0,9})(?:\.[0-9]{1,2})?$/D', $value) !== 1) {
+            throw new DomainException('UC091 real enrollment amount invalid');
+        }
+        [$euros, $cents] = array_pad(explode('.', $value, 2), 2, '');
+        return $euros . '.' . str_pad($cents, 2, '0');
+    }
+
+}

@@ -1,0 +1,51 @@
+#cap {
+  background-image: url(https://www.prisma.cat/menu/preguntes/img/banner-preguntes-freq.jpg);
+}
+
+#titol {
+	font-weight: bold;
+	font-size: 30px;
+	padding-top: 103px;
+	padding-right: 50px;
+	text-align: right;
+	color: #5a7bb8;
+}
+
+#contingut {
+	display: flex;
+	flex-direction: column;
+}
+
+.penjar-imatge {
+	align-self: center;
+	border: 1px solid #ccc8c8;
+}
+
+.opcions {
+	color: #5a7bb8;
+	font-weight: bold;
+	margin-top: 0;
+	margin-bottom: 0;
+}
+
+ul > li > p {
+  margin-bottom: 8px;
+  margin-top: 0;
+}
+
+ul > li {
+  margin-bottom: 10px;
+}
+
+p {
+	margin-top: 0
+}
+
+.destacat {
+	align-items: center;
+	background-color: #b1badb;
+	display: flex;
+	margin-bottom: 17px;
+	margin-top: 0px;
+	padding: 20px;
+}

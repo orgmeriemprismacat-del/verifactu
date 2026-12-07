@@ -1,0 +1,114 @@
+[
+  {
+    "test": "sif/tests/run-uc020b-projection-coordinator-pure.php",
+    "exit": 1,
+    "log": "run-uc020b-projection-coordinator-pure.php.log",
+    "summary": "UC020b projection coordinator: 56 PASS / 7 FAIL",
+    "fail_lines": [
+      "[FAIL] return has no sensitive fields",
+      "[FAIL] foreign or missing WEB response request refused",
+      "[FAIL] unbound WEB result cannot invoke finalizer",
+      "[FAIL] foreign or missing DONE request refused",
+      "[FAIL] foreign or missing WEB response request refused",
+      "[FAIL] unbound WEB result cannot invoke finalizer",
+      "[FAIL] foreign or missing DONE request refused"
+    ]
+  },
+  {
+    "test": "sif/tests/run-uc020b-postdone-notification-pure.php",
+    "exit": 1,
+    "log": "run-uc020b-postdone-notification-pure.php.log",
+    "summary": "UC020b post-DONE outbox coordinator: 50 PASS / 7 FAIL",
+    "fail_lines": [
+      "[FAIL] without optional service DONE contract preserves an explicit request binding",
+      "[FAIL] notification-only response is restricted and does not claim mail delivered",
+      "[FAIL] outbox result must bind request and completed case",
+      "[FAIL] outbox result must bind request and completed case",
+      "[FAIL] outbox result must bind request and completed case",
+      "[FAIL] outbox result must bind request and completed case",
+      "[FAIL] notification-only recovery refuses foreign request result"
+    ]
+  },
+  {
+    "test": "sif/tests/run-uc020b-web-projection-writer-fakepdo.php",
+    "exit": 1,
+    "log": "run-uc020b-web-projection-writer-fakepdo.php.log",
+    "summary": "UC020b WEB projection: 73 PASS / 2 FAIL",
+    "fail_lines": [
+      "[FAIL] WEB result bound to exact durable request",
+      "[FAIL] WEB replay preserves original request binding"
+    ]
+  },
+  {
+    "test": "sif/tests/run-uc020b-projection-finalizer-fakepdo.php",
+    "exit": 1,
+    "log": "run-uc020b-projection-finalizer-fakepdo.php.log",
+    "summary": "UC020b projection finalizer: 55 PASS / 2 FAIL",
+    "fail_lines": [
+      "[FAIL] DONE result identifies the exact committed request",
+      "[FAIL] DONE replay preserves request binding"
+    ]
+  },
+  {
+    "test": "sif/tests/run-uc020b-neutral-notification-outbox-fakepdo.php",
+    "exit": 1,
+    "log": "run-uc020b-neutral-notification-outbox-fakepdo.php.log",
+    "summary": "UC020b neutral notification outbox: 36 PASS / 2 FAIL",
+    "fail_lines": [
+      "[FAIL] outbox result bound to exact request and validated case",
+      "[FAIL] outbox replay preserves business binding"
+    ]
+  },
+  {
+    "test": "intranet/tests/uc020b-projection-transport-pure.php",
+    "exit": 1,
+    "log": "uc020b-projection-transport-pure.php.log",
+    "summary": "UC020b projection transport: 21 PASS / 13 FAIL",
+    "fail_lines": [
+      "[FAIL] committed response echoes verified business request",
+      "[FAIL] committed phase rejects foreign or missing business request",
+      "[FAIL] committed phase rejects foreign or missing business request",
+      "[FAIL] committed response requires expected request",
+      "[FAIL] committed response echoes verified business request",
+      "[FAIL] committed phase rejects foreign or missing business request",
+      "[FAIL] committed phase rejects foreign or missing business request",
+      "[FAIL] committed response requires expected request",
+      "[FAIL] committed response echoes verified business request",
+      "[FAIL] committed phase rejects foreign or missing business request",
+      "[FAIL] committed phase rejects foreign or missing business request",
+      "[FAIL] committed response requires expected request",
+      "[FAIL] notification recovery requires explicit verified case binding"
+    ]
+  },
+  {
+    "test": "intranet/tests/uc020b-price-projection-ui.test.cjs",
+    "exit": 1,
+    "log": "uc020b-price-projection-ui.test.cjs.log",
+    "summary": "    at /workspace/work/oct26-binding-baseline/intranet/tests/uc020b-price-projection-ui.test.cjs:173:5",
+    "fail_lines": [
+      "UC020b Secretary commercial UI FAIL: AssertionError [ERR_ASSERTION]: missing or foreign DONE request cannot unlock post-commit actions"
+    ]
+  },
+  {
+    "test": "sif/tests/run-uc020b-offline-suite.php",
+    "exit": 1,
+    "log": "run-uc020b-offline-suite.php.log",
+    "summary": "UC020b projection cURL mock: 9 PASS / 13 FAIL",
+    "fail_lines": [
+      "[FAIL] intranet/tests/uc020b-projection-curl-pure.php exit=1",
+      "[FAIL] partial cURL configuration cannot perform a request",
+      "[FAIL] failed cURL options close handle without executing",
+      "[FAIL] missing or foreign prepare request rejected",
+      "[FAIL] missing or foreign prepare request rejected",
+      "[FAIL] missing or foreign acknowledge request rejected",
+      "[FAIL] missing or foreign acknowledge request rejected",
+      "[FAIL] missing or foreign complete request rejected",
+      "[FAIL] missing or foreign complete request rejected",
+      "[FAIL] missing or foreign reconcile request rejected",
+      "[FAIL] missing or foreign reconcile request rejected",
+      "[FAIL] missing or foreign reconcile-notification request rejected",
+      "[FAIL] missing or foreign reconcile-notification request rejected",
+      "[FAIL] every attempt closes its transport handle"
+    ]
+  }
+]

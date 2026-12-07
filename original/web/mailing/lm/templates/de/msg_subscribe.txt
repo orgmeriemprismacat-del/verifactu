@@ -1,0 +1,12 @@
+﻿Guten Tag,
+
+wir haben eine Anfrage erhalten, Ihre E-Mail-Adresse [EMAIL] in unsere Newsletter-Datenbank [LIST] aufzunehmen.
+
+Um sicher zu stellen, dass diese Anfrage von Ihnen persönlich an uns gerichtet wurde, bitten wir Sie, die Anmeldung zu bestätigen. Bitte klicken Sie zu diesem Zweck auf folgenden Link oder kopieren Sie diesen in die Adresszeile Ihres Web-Browsers, um Ihre Registrierung abzuschliessen:
+
+[CONFIRM_URL]
+
+Wenn Sie unseren Newsletter in Zukunft nicht beziehen möchten, ignorieren Sie diese Nachricht bitte einfach.
+
+-- 
+[SIGNATURE]

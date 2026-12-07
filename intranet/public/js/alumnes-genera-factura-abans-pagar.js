@@ -1,0 +1,1098 @@
+let urlPagina = window.location.pathname.split('?')[0];
+let path = "/ajax/";
+let idsInsc = [];
+let uc004EntityId = 0;
+let uc004CsrfToken = '';
+let uc004Fingerprint = '';
+let uc004PreviewGeneration = 0;
+let uc004PreviewObservations = '';
+let uc004PreviewProvince = '';
+let uc004PreviewRecipient = '';
+let uc004Preview = null;
+let uc004IssuedUuid = '';
+let uc004DocumentPollTimer = null;
+let uc004DocumentPollAttempts = 0;
+let uc004DocumentPollGeneration = 0;
+let uc004DocumentPollController = null;
+let uc004DocumentDownloadController = null;
+const UC004_DOCUMENT_POLL_MAX_ATTEMPTS = 24;
+const UC004_DOCUMENT_POLL_DELAY_MS = 5000;
+
+/* El loading global es conserva per coherència amb la resta de la intranet. */
+$(document).bind("ajaxSend", function(){
+    mostrarModalLoading();
+}).bind("ajaxComplete", function(){
+    amagarLoadingModal();
+});
+
+var requestMain = $.ajax({
+    url: path + "mostrarMain.php?url=" + encodeURIComponent(urlPagina),
+    method: "GET",
+    data: { url: urlPagina },
+    dataType: "html"
+});
+
+requestMain.done(function(message) {
+    $('.mainpanel').html(message);
+
+    initializeSecureUc004();
+
+    $(window).click(function() {
+        $('.select .select-list').hide();
+        $('.select').find("i").removeClass("fa-angle-up").addClass("fa-angle-down");
+    });
+
+    $('#content-page').on('focus', '.form-control', function() {
+        $(this).parent().removeClass('element-cercat-marcat');
+    });
+
+    $('#content-page').on('blur', '.form-control', function() {
+        if ($(this).val().trim() === '') {
+            $(this).removeClass('element-cercat-marcat');
+        } else {
+            $(this).addClass('element-cercat-marcat');
+        }
+    });
+
+    $("#content-page .select").click(function(e) {
+        e.stopPropagation();
+        var list = $(this).find("ul");
+        var triangle = $(this).find("i");
+        e.preventDefault();
+        list.toggle();
+
+        if (list.is(":hidden")) {
+            triangle.removeClass("fa-angle-up").addClass("fa-angle-down");
+        } else {
+            triangle.removeClass("fa-angle-down").addClass("fa-angle-up");
+        }
+    });
+
+    $("#content-page .select").on("click", "li", function(e) {
+        var text = $(this).text();
+        var element = $(this).parent().prev();
+        var list = $(this).closest("ul");
+        var triangle = $(this).parent().next();
+
+        e.preventDefault();
+        e.stopPropagation();
+
+        element.text(text);
+        list.hide();
+        triangle.removeClass("fa-angle-up").addClass("fa-angle-down");
+        $(this).parent().parent().prev().addClass('active');
+
+        if ($(this).parent().parent().attr('id') === 'entitat-dispo') {
+            $('#uc069-billing-province').val('');
+            $('#uc069-billing-country').val('ES');
+            $('#uc069-billing-id-type').val('NIF');
+            $('#uc069-billing-id-country').val('');
+            $('#uc069-billing-document').val('');
+            uc004EntityId = parseInt($(this).attr('data-entity-id'), 10) || 0;
+            invalidateUc004Preview();
+
+            if (uc004EntityId > 0 && selectedInscriptionIds().length > 0) {
+                refreshUc004Preview(false);
+            }
+        }
+    });
+
+    $("#genera-factura-pas-1").keyup(function(evObject) {
+        if (evObject.keyCode === 13) {
+            $('#cercar-alumne').click();
+        }
+    });
+
+    $('#cercar-alumne').on('click', function() {
+        var dni = $('#dni').val().trim();
+
+        if (dni === '') {
+            showUc004Error("Omple el NIF/NIE per poder fer la cerca.");
+            return;
+        }
+
+        $.ajax({
+            url: path + "alumnes/mostrarInformacioInscripcio_generaFactura.php",
+            method: "GET",
+            data: { dni: dni },
+            dataType: "html"
+        }).done(function(res) {
+            $('#resultats-cerca').off();
+            $('#insc-rel-fact-rel').off();
+
+            if (String(res).toLowerCase().includes("error")) {
+                showUc004Error("Hi ha hagut un error a l'hora de mostrar la informació de la inscripció.");
+                return;
+            }
+
+            $('#resultats-cerca').html(res).show();
+
+            $('#resultats-cerca').on('click', '.add-inscripcio', function() {
+                addSelectedInscription($(this));
+            });
+
+            $('#insc-rel-fact-rel').on('click', '.remove-inscripcio', function() {
+                removeSelectedInscription($(this));
+            });
+        }).fail(function(jqXHR, textStatus, errorThrown) {
+            errorFunction(
+                jqXHR,
+                textStatus,
+                errorThrown,
+                "Hi ha hagut algun error a l'hora de fer la consulta: "
+            );
+        });
+    });
+
+    $('#genera-factura-pas-1').on('click', '#continue-pas-2', function() {
+        if (!tePermisEdicio) {
+            mostrarModalNoTensPermisos();
+            return;
+        }
+
+        idsInsc = selectedInscriptionIds();
+
+        if (idsInsc.length === 0) {
+            showUc004Error("No s'ha seleccionat cap inscripció.");
+            return;
+        }
+
+        invalidateUc004Preview();
+        clearUc004PreviewFields();
+
+        $('#genera-factura-pas-1').fadeOut('fast', function() {
+            $('#genera-factura-pas-2').fadeIn('fast');
+        });
+    });
+
+    $('#uc069-billing-country').on('input change', function() {
+        $('#uc069-billing-id-type').val(uc069RecipientFields().billing_country === 'ES' ? 'NIF' : '');
+        $('#uc069-billing-id-country').val('');
+        $('#uc069-billing-document').val('');
+        invalidateUc004Preview();
+    });
+    $('#uc069-billing-id-type').on('change', function() {
+        if ($(this).val() === 'NIF') $('#uc069-billing-id-country').val('');
+        // Type changes require a new explicit document declaration.
+        $('#uc069-billing-document').val('');
+        invalidateUc004Preview();
+    });
+    $('#observacions, #uc069-billing-province, #uc069-billing-country, #uc069-billing-id-type, #uc069-billing-id-country, #uc069-billing-document').on('input', function() {
+        invalidateUc004Preview();
+        clearUc004PreviewFields();
+    });
+    $('#observacions, #uc069-billing-province, #uc069-billing-country, #uc069-billing-id-type, #uc069-billing-id-country, #uc069-billing-document').on('change blur', function() {
+        if (uc004EntityId > 0 && selectedInscriptionIds().length > 0) {
+            refreshUc004Preview(true);
+        } else {
+            invalidateUc004Preview();
+        }
+    });
+
+    $('#genera-factura-pas-2').on('click', '#continue-pas-3', function() {
+        if (!tePermisEdicio) {
+            mostrarModalNoTensPermisos();
+            return;
+        }
+
+        idsInsc = selectedInscriptionIds();
+
+        if (idsInsc.length === 0) {
+            showUc004Error("No hi ha inscripcions seleccionades.");
+            return;
+        }
+
+        if (uc004EntityId <= 0) {
+            showUc004Error("Selecciona una entitat amb identificador intern vàlid.");
+            return;
+        }
+
+        var observations = $('#observacions').val().trim();
+        var province = uc069DeclaredProvince();
+
+        if (
+            uc004Fingerprint === ''
+            || uc004Preview === null
+            || observations !== uc004PreviewObservations
+            || province !== uc004PreviewProvince
+            || JSON.stringify(uc069RecipientFields()) !== uc004PreviewRecipient
+        ) {
+            refreshUc004Preview(true);
+            return;
+        }
+
+        // UC-069: an operator must consciously accept the exact visible
+        // server preview before requesting an irreversible fiscal issuance.
+        if (!$('#uc069-accept-fiscal-preview').is(':checked')) {
+            showUc004Error('Revisa i confirma les dades fiscals i les línies abans de generar la factura.');
+            return;
+        }
+
+        secureUc004Request(Object.assign({
+            action: 'confirm',
+            confirmed_fiscal_snapshot: true,
+            inscription_ids: idsInsc,
+            entity_id: uc004EntityId,
+            expected_fingerprint: uc004Fingerprint,
+            observations: observations
+        }, uc069RecipientFields(), province === '' ? {} : { billing_province: province })).done(function(response) {
+            if (!response || response.ok !== true) {
+                showUc004Error(
+                    response && response.error
+                        ? response.error
+                        : "No s'ha pogut emetre la factura SIF."
+                );
+                return;
+            }
+
+            renderUc004IssuedInvoice(response);
+            startUc004DocumentTracking(String(response.uuid_factura || ''));
+            $('#genera-factura-pas-2').fadeOut('fast', function() {
+                $('#genera-factura-pas-3').fadeIn('fast');
+            });
+
+            afegirHeaderModalSuccess("Factura SIF creada!");
+            afegirTextModalSuccess(
+                "S'ha emès la factura " + String(response.num_visible || '') +
+                " i queda pendent de cobrament."
+            );
+            mostrarModalSuccess();
+        }).fail(function(jqXHR) {
+            if (jqXHR.status === 409) {
+                invalidateUc004Preview();
+                showUc004Error(
+                    "Les dades han canviat o una altra operació ja cobreix alguna inscripció. " +
+                    "Genera un nou preview abans de confirmar."
+                );
+                refreshUc004Preview(false);
+                return;
+            }
+
+            if (jqXHR.status === 401 || jqXHR.status === 403) {
+                showUc004Error("No tens autorització per emetre aquesta factura.");
+                return;
+            }
+
+            var message = jqXHR.responseJSON && jqXHR.responseJSON.error
+                ? jqXHR.responseJSON.error
+                : "No s'ha pogut emetre la factura SIF.";
+            showUc004Error(message);
+        });
+    });
+});
+
+requestMain.fail(function(jqXHR, textStatus, errorThrown) {
+    errorFunction(
+        jqXHR,
+        textStatus,
+        errorThrown,
+        "Hi ha hagut un error en el request Main: "
+    );
+});
+
+function initializeSecureUc004() {
+    setUc004AuthoritativeFields();
+
+    var tokenRequest = $.ajax({
+        url: path + "alumnes/sifFacturaAbansPagarToken.php",
+        method: "GET",
+        dataType: "json",
+        cache: false
+    });
+
+    var entitiesRequest = $.ajax({
+        url: path + "alumnes/sifFacturaAbansPagarEntitats.php",
+        method: "GET",
+        dataType: "json",
+        cache: false
+    });
+
+    $.when(tokenRequest, entitiesRequest).done(function(tokenResult, entitiesResult) {
+        var tokenResponse = tokenResult[0];
+        var entitiesResponse = entitiesResult[0];
+
+        if (!tokenResponse || tokenResponse.ok !== true || !tokenResponse.csrf_token) {
+            disableUc004Mutation("No s'ha pogut iniciar la protecció CSRF.");
+            return;
+        }
+
+        uc004CsrfToken = String(tokenResponse.csrf_token);
+
+        if (!entitiesResponse || entitiesResponse.ok !== true) {
+            disableUc004Mutation("No s'han pogut carregar les entitats autoritzades.");
+            return;
+        }
+
+        populateUc004Entities(entitiesResponse.entities || []);
+    }).fail(function(jqXHR) {
+        if (jqXHR.status === 401 || jqXHR.status === 403) {
+            disableUc004Mutation("No tens permisos d'edició per aquesta operació.");
+            return;
+        }
+
+        disableUc004Mutation("No s'ha pogut inicialitzar el circuit segur de factura.");
+    });
+}
+
+function uc069RecipientFields() {
+    var recipient = { billing_country: String($('#uc069-billing-country').val() || '').trim().toUpperCase() };
+    var type = String($('#uc069-billing-id-type').val() || '').trim().toUpperCase();
+    var country = String($('#uc069-billing-id-country').val() || '').trim().toUpperCase();
+    var document = String($('#uc069-billing-document').val() || '').trim();
+    if (type !== '') recipient.billing_id_type = type;
+    if (country !== '') recipient.billing_id_country = country;
+    // Optional and explicitly operator-declared. Never copy a legacy ID
+    // from the student's row or silently mutate the selected entity.
+    if (document !== '') recipient.billing_document = document;
+    return recipient;
+}
+
+function uc069DeclaredProvince() {
+    return String($('#uc069-billing-province').val() || '').trim();
+}
+
+function setUc004AuthoritativeFields() {
+    // Keep the editable declaration outside the preview that is invalidated
+    // on every input. Never fill it from another entity or a student's address.
+    if ($('#uc069-billing-province').length === 0) {
+        var declaration = $('<div>').addClass('form-group mt-3');
+        declaration.append($('<label>').attr('for', 'uc069-billing-province')
+            .text('Província fiscal de l’entitat (declarada per l’operador)'));
+        declaration.append($('<input>').attr({
+            id: 'uc069-billing-province', type: 'text',
+            minlength: 2, maxlength: 100, autocomplete: 'off'
+        }).addClass('form-control'));
+        declaration.append($('<small>').text(
+            'Indica la província fiscal i revisa una nova previsualització abans de confirmar.'
+        ));
+        $('#genera-factura-pas-2 .card-body').append(declaration);
+    }
+    if ($('#uc069-billing-country').length === 0) {
+        var recipientFields = $('<div>').addClass('form-group mt-3');
+        recipientFields.append($('<label>').attr('for', 'uc069-billing-country')
+            .text('País fiscal de l’entitat (codi de dues lletres; ES per defecte)'));
+        recipientFields.append($('<input>').attr({id: 'uc069-billing-country', type: 'text', maxlength: 2})
+            .val('ES').addClass('form-control'));
+        recipientFields.append($('<label>').attr('for', 'uc069-billing-id-type').text('Tipus d’identificació fiscal'));
+        var documentType = $('<select>').attr('id', 'uc069-billing-id-type').addClass('form-control');
+        documentType.append($('<option>').attr('value', '').text('Selecciona el tipus de document'));
+        documentType.append($('<option>').attr('value', 'NIF').text('NIF espanyol'));
+        ['02', '03', '04', '05', '06'].forEach(function(code) {
+            documentType.append($('<option>').attr('value', code).text('Identificació AEAT ' + code + ' · pendent d’habilitació fiscal'));
+        });
+        recipientFields.append(documentType.val('NIF'));
+        recipientFields.append($('<label>').attr('for', 'uc069-billing-id-country')
+            .text('País del document estranger (no és el país del domicili)'));
+        recipientFields.append($('<input>').attr({id: 'uc069-billing-id-country', type: 'text', maxlength: 2})
+            .addClass('form-control'));
+        recipientFields.append($('<label>').attr('for', 'uc069-billing-document')
+            .text('Número de document fiscal (opcional, només si cal corregir-lo en aquesta factura)'));
+        recipientFields.append($('<input>').attr({
+            id: 'uc069-billing-document', type: 'text',
+            maxlength: 20, autocomplete: 'off', spellcheck: false
+        }).addClass('form-control'));
+        recipientFields.append($('<small>').text(
+            'La correcció és exclusiva d’aquesta factura; obliga a revisar una nova previsualització signada.'
+        ));
+        recipientFields.append($('<small>').text(
+            'El país fiscal i el document de l’entitat són independents. Els identificadors estrangers resten pendents de validació fiscal.'
+        ));
+        $('#genera-factura-pas-2 .card-body').append(recipientFields);
+    }
+    $('#concepte1').prop('readonly', true).attr('aria-readonly', 'true');
+    $('#preu').prop('readonly', true).attr('aria-readonly', 'true');
+}
+
+function populateUc004Entities(entities) {
+    var list = $('#entitat-dispo .select-list');
+    list.empty();
+
+    entities.forEach(function(entity) {
+        var id = parseInt(entity.id, 10);
+        if (!Number.isInteger(id) || id <= 0) {
+            return;
+        }
+
+        $('<li>')
+            .addClass('border-bottom')
+            .attr('data-entity-id', id)
+            .append(
+                $('<a>')
+                    .attr('href', '#')
+                    .text(entity.label || entity.name || ('Entitat ' + id))
+            )
+            .appendTo(list);
+    });
+
+    $('#entitat-dispo .element-selected').text('');
+    uc004EntityId = 0;
+    invalidateUc004Preview();
+}
+
+function addSelectedInscription(button) {
+    var id = button.attr('id');
+    var parts = String(id).split('-');
+    var idInsc = parts.length > 2 ? parts[2] : '';
+
+    if (!/^\d+$/.test(idInsc)) {
+        showUc004Error("No s'ha pogut identificar la inscripció.");
+        return;
+    }
+
+    var element = button.parent();
+    var cells = "";
+
+    while (element.prev().length > 0) {
+        element = element.prev();
+        var td = "<td>";
+        if (element.attr('id')) {
+            td = "<td ";
+            if (
+                element.attr('id').split('-')[0] === 'titol'
+                || element.attr('id').split('-')[0] === 'hores'
+            ) {
+                td += "class='hide' ";
+            }
+            td += "id='" + element.attr('id') + "'>";
+        }
+        cells = td + element.html() + "</td>" + cells;
+    }
+
+    var row = "<tr>" + cells
+        + "<td><i id='remove-insc-" + idInsc
+        + "' class='material-icons remove-inscripcio'>remove_circle</i></td></tr>";
+
+    if ($('#insc-rel-fact-rel').html().includes("table")) {
+        $('#insc-rel-fact-rel table tbody').append(row);
+    } else {
+        var thead = button.parent().parent().parent().prev().html();
+        $('#insc-rel-fact-rel').html(
+            "<table class='table table-hover table-striped table-hover text-center'>"
+            + "<thead>" + thead + "</thead><tbody>" + row + "</tbody></table>"
+        );
+    }
+
+    button.addClass('no-disponible').removeClass('add-inscripcio');
+    invalidateUc004Preview();
+
+    afegirHeaderModalSuccess("Afegit!");
+    afegirTextModalSuccess("La inscripció s'ha afegit correctament.");
+    mostrarModalSuccess();
+    setTimeout(function() {
+        amagarModalSuccess();
+    }, 1000);
+}
+
+function removeSelectedInscription(button) {
+    var parts = String(button.attr('id')).split('-');
+    var idInsc = parts.length > 2 ? parts[2] : '';
+
+    button.parent().parent().remove();
+
+    if ($('#insc-rel-fact-rel table tbody tr').length === 0) {
+        $('#insc-rel-fact-rel').html(
+            "<p>No hi ha inscripcions relacionades amb la factura a generar.</p>"
+        );
+    }
+
+    if (/^\d+$/.test(idInsc)) {
+        $('#add-insc-' + idInsc)
+            .addClass('add-inscripcio')
+            .removeClass('no-disponible');
+    }
+
+    idsInsc = selectedInscriptionIds();
+    invalidateUc004Preview();
+}
+
+function selectedInscriptionIds() {
+    var ids = [];
+    var seen = {};
+
+    $('#insc-rel-fact-rel .remove-inscripcio').each(function() {
+        var parts = String($(this).attr('id') || '').split('-');
+        var value = parts.length > 2 ? parts[2] : '';
+
+        if (/^\d+$/.test(value)) {
+            var id = parseInt(value, 10);
+            if (id > 0 && !seen[id]) {
+                seen[id] = true;
+                ids.push(id);
+            }
+        }
+    });
+
+    ids.sort(function(a, b) { return a - b; });
+    return ids;
+}
+
+function refreshUc004Preview(requireReviewAgain) {
+    idsInsc = selectedInscriptionIds();
+
+    if (idsInsc.length === 0 || uc004EntityId <= 0) {
+        invalidateUc004Preview();
+        return;
+    }
+
+    var observations = $('#observacions').val().trim();
+    var requestIds = idsInsc.slice();
+    var requestEntityId = uc004EntityId;
+    var requestProvince = uc069DeclaredProvince();
+    var requestRecipient = uc069RecipientFields();
+
+    // A new preview invalidates any prior operator acceptance immediately.
+    // Sequence fencing also prevents late responses from restoring stale data.
+    invalidateUc004Preview();
+    clearUc004PreviewFields();
+    var requestGeneration = uc004PreviewGeneration;
+
+    secureUc004Request(Object.assign({
+        action: 'preview',
+        inscription_ids: requestIds,
+        entity_id: requestEntityId,
+        observations: observations
+    }, requestRecipient, requestProvince === '' ? {} : { billing_province: requestProvince })).done(function(response) {
+        if (requestGeneration !== uc004PreviewGeneration
+            || requestEntityId !== uc004EntityId
+            || requestProvince !== uc069DeclaredProvince()
+            || JSON.stringify(requestRecipient) !== JSON.stringify(uc069RecipientFields())
+            || observations !== $('#observacions').val().trim()
+            || JSON.stringify(requestIds) !== JSON.stringify(selectedInscriptionIds())) {
+            return;
+        }
+        if (!response || response.ok !== true) {
+            invalidateUc004Preview();
+            showUc004Error(
+                response && response.error
+                    ? response.error
+                    : "No s'ha pogut preparar el preview SIF."
+            );
+            return;
+        }
+
+        // Never accept a mismatched server preview for another selection.
+        var returnedIds = (response.selection || {}).ids || [];
+        var returnedEntityId = Number((response.billing || {}).entity_id || 0);
+        if (JSON.stringify(returnedIds) !== JSON.stringify(requestIds)
+            || returnedEntityId !== requestEntityId
+            || String((response.billing || {}).country || '') !== requestRecipient.billing_country
+            || (response.context || {}).billing_country_source !== 'OPERATOR_DECLARED'
+            || (requestRecipient.billing_id_type !== undefined
+                && (response.billing || {}).id_type !== requestRecipient.billing_id_type)
+            || (requestRecipient.billing_id_country !== undefined
+                && (response.billing || {}).id_country !== requestRecipient.billing_id_country)
+            || (requestRecipient.billing_document !== undefined
+                && (String((response.billing || {}).nif || '') !== requestRecipient.billing_document
+                    || (response.context || {}).billing_document_source !== 'OPERATOR_DECLARED'))
+            || (requestProvince !== ''
+                && (String((response.billing || {}).province || '').trim() !== requestProvince
+                    || (response.context || {}).billing_province_source !== 'OPERATOR_DECLARED'))) {
+            invalidateUc004Preview();
+            showUc004Error('La previsualització no correspon a la selecció actual.');
+            return;
+        }
+
+        uc004Preview = response;
+        uc004Fingerprint = String(response.fingerprint || '');
+        uc004PreviewObservations = observations;
+        uc004PreviewProvince = requestProvince;
+        uc004PreviewRecipient = JSON.stringify(requestRecipient);
+
+        if (!/^[a-f0-9]{64}$/.test(uc004Fingerprint)) {
+            invalidateUc004Preview();
+            showUc004Error("El SIF no ha retornat un fingerprint de preview vàlid.");
+            return;
+        }
+
+        renderUc004Preview(response);
+
+        if (requireReviewAgain) {
+            afegirHeaderModalSuccess("Preview actualitzat");
+            afegirTextModalSuccess(
+                "Les dades s'han reconstruït des del servidor. Revisa-les i torna a prémer «Genera factura»."
+            );
+            mostrarModalSuccess();
+        }
+    }).fail(function(jqXHR) {
+        if (requestGeneration !== uc004PreviewGeneration) {
+            return; // Ignore a failure from an already superseded preview.
+        }
+        invalidateUc004Preview();
+
+        if (jqXHR.status === 401 || jqXHR.status === 403) {
+            showUc004Error("No tens autorització per preparar aquesta factura.");
+            return;
+        }
+
+        var message = jqXHR.responseJSON && jqXHR.responseJSON.error
+            ? jqXHR.responseJSON.error
+            : "No s'ha pogut preparar el preview SIF.";
+        showUc004Error(message);
+    });
+}
+
+function renderUc004Preview(response) {
+    var context = response.context || {};
+    var totals = response.totals || {};
+    var billing = response.billing || {};
+    var lines = response.lines || [];
+
+    setUc004FieldValue('#concepte1', context.legacy_concept1 || '');
+    setUc004FieldValue('#preu', totals.total ? String(totals.total) + ' €' : '');
+
+    var wrapper = $('#uc004-sif-preview-info');
+    if (wrapper.length === 0) {
+        wrapper = $('<div>')
+            .attr('id', 'uc004-sif-preview-info')
+            .addClass('alert alert-info mt-3');
+        $('#genera-factura-pas-2 .card-body').append(wrapper);
+    }
+
+    wrapper.empty();
+    wrapper.append($('<strong>').text('Preview SIF autoritatiu'));
+    wrapper.append($('<div>').text(
+        'Receptor fiscal: ' + String(billing.name || '') + ' · ' + String(billing.nif || '')
+    ));
+    wrapper.append($('<div>').text(
+        'Domicili fiscal: ' + String(billing.address || '') + ', '
+        + String(billing.cp || '') + ' ' + String(billing.city || '')
+        + ' · ' + String(billing.province || '') + ' · ' + String(billing.country || '')
+    ));
+    wrapper.append($('<div>').text(
+        'Contacte de lliurament (no és el receptor): ' + String(billing.email || 'No indicat')
+    ));
+    wrapper.append($('<div>').text(
+        'Inscripcions: ' + String((response.selection || {}).count || idsInsc.length)
+        + ' · Línies: ' + String(lines.length)
+        + ' · Total: ' + String(totals.total || '') + ' €'
+        + ' · Règim IVA: ' + String(totals.iva_regim || '')
+        + (totals.exemption_reason ? ' · Exempció: ' + String(totals.exemption_reason) : '')
+    ));
+    var fiscalLines = $('<ul>').addClass('mt-2 mb-2');
+    lines.forEach(function(line) {
+        fiscalLines.append($('<li>').text(
+            String(line.concept || '') + ' · ' + String(line.detail || '')
+            + ' · ' + String(line.total || '') + ' €'
+        ));
+    });
+    wrapper.append(fiscalLines);
+    // An operator may review an incomplete preview, but must never
+    // confirm a fiscal invoice whose ES recipient lacks province/postcode.
+    // The signed-client transport remains a separate dependency (#852).
+    // A displayed value is never an authorization to guess its provenance.
+    wrapper.append($('<div>').text('Identificació fiscal: '
+        + String(billing.id_type || (billing.country === 'ES' ? 'NIF' : 'Pendent'))
+        + (billing.id_country ? ' · País del document: ' + String(billing.id_country) : '')));
+    var fiscalPreviewIncomplete = response.fiscal_confirmation_ready === false
+        || context.billing_country_source !== 'OPERATOR_DECLARED'
+        || (String(billing.country || '').toUpperCase() !== 'ES' && !billing.id_type)
+        || !String(billing.name || '').trim()
+        || !String(billing.nif || '').trim()
+        || !String(billing.address || '').trim()
+        || !String(billing.city || '').trim()
+        || !String(billing.country || '').trim()
+        || (String(billing.country || '').trim().toUpperCase() === 'ES'
+            && (!String(billing.cp || '').trim()
+                || !String(billing.province || '').trim()));
+    if (response.fiscal_confirmation_error && response.fiscal_confirmation_error.message) {
+        wrapper.append($('<div>').addClass('alert alert-warning mt-2')
+            .text(response.fiscal_confirmation_error.code === 409
+                ? 'La identificació fiscal requereix revisió abans de poder emetre.'
+                : (response.fiscal_confirmation_error.code === 403
+                    ? 'Cal un operador autoritzat per confirmar aquesta factura.'
+                    : 'Completa i confirma les dades fiscals del receptor abans d’emetre.')));
+    }
+    if (fiscalPreviewIncomplete) {
+        wrapper.append(
+            $('<div>')
+                .addClass('alert alert-danger mt-2')
+                .text('Falten dades fiscals confirmades del receptor. '
+                    + 'Per a ES són necessaris el codi postal i la província. '
+                    + 'No es pot emetre fins a obtenir una nova previsualització completa.')
+        );
+    }
+    wrapper.append($('<div>').text(
+        'Versió de la previsualització: ' + uc004Fingerprint.substring(0, 16) + '…'
+    ));
+    var consent = $('<label>').addClass('d-block mt-3');
+    consent.append(
+        $('<input>').attr({
+            type: 'checkbox',
+            id: 'uc069-accept-fiscal-preview'
+        }).addClass('mr-2').prop('disabled', fiscalPreviewIncomplete)
+    );
+    consent.append($('<span>').text(
+        'He revisat el receptor, el domicili fiscal, els conceptes i els imports. '
+        + 'Confirmo aquestes dades per emetre la factura real abans de cobrar.'
+    ));
+    wrapper.append(consent);
+}
+
+function renderUc004IssuedInvoice(response) {
+    var body = $('#genera-factura-pas-3 .card-body');
+    var footer = $('#genera-factura-pas-3 .card-footer');
+
+    body.empty();
+    footer.empty().hide();
+
+    var wrapper = $('<div>').addClass('uc004-sif-issued');
+    wrapper.append(
+        $('<div>')
+            .addClass('alert alert-success')
+            .text(
+                'Factura SIF emesa. El cobrament continua pendent i es registrarà sobre el mateix UUID.'
+            )
+    );
+
+    var list = $('<dl>').addClass('row');
+    appendUc004Definition(list, 'Número', response.num_visible || '');
+    appendUc004Definition(list, 'UUID', response.uuid_factura || '');
+    appendUc004Definition(list, 'Reutilitzada', response.idempotency_reused ? 'Sí' : 'No');
+    appendUc004Definition(list, 'Cobrament', 'PENDING');
+    appendUc004Definition(
+        list,
+        'Receptor',
+        response.billing
+            ? String(response.billing.name || '') + ' · ' + String(response.billing.nif || '')
+            : ''
+    );
+    appendUc004Definition(
+        list,
+        'Inscripcions',
+        response.selection && response.selection.ids
+            ? response.selection.ids.join(', ')
+            : idsInsc.join(', ')
+    );
+
+    wrapper.append(list);
+
+    var documentControls = $('<div>')
+        .attr('id', 'uc004-document-controls')
+        .addClass('alert alert-secondary mt-3');
+
+    documentControls.append(
+        $('<span>')
+            .attr('id', 'uc004-document-status')
+            .text('Document: ' + String(response.document_status || 'PENDING'))
+    );
+
+    documentControls.append(
+        $('<button>')
+            .attr('type', 'button')
+            .attr('id', 'uc004-download-document')
+            .addClass('btn btn-sm btn-outline-primary ml-3')
+            .text('Descarrega PDF fiscal')
+            .hide()
+            .on('click', function() {
+                var documentId = parseInt($(this).attr('data-document-id'), 10) || 0;
+                if (documentId > 0 && uc004IssuedUuid !== '') {
+                    downloadUc004Document(uc004IssuedUuid, documentId);
+                }
+            })
+    );
+
+    wrapper.append(documentControls);
+    wrapper.append(
+        $('<p>')
+            .addClass('text-muted')
+            .text(
+                'El PDF fiscal s\'ha encolat de manera idempotent i es servirà pel circuit de documents per UUID; '
+                + 'aquesta pantalla consulta el seu estat sense reemetre la factura i només habilita la descàrrega quan el document és READY.'
+            )
+    );
+
+    body.append(wrapper);
+}
+
+function startUc004DocumentTracking(uuidFactura) {
+    stopUc004DocumentTracking();
+    if (uc004DocumentDownloadController !== null) {
+        uc004DocumentDownloadController.abort();
+        uc004DocumentDownloadController = null;
+    }
+    uc004IssuedUuid = '';
+
+    var uuid = String(uuidFactura || '').toLowerCase().trim();
+    if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(uuid)) {
+        $('#uc004-document-status').text('Document: estat no disponible');
+        return;
+    }
+
+    uc004IssuedUuid = uuid;
+    uc004DocumentPollAttempts = 0;
+    $('#uc004-download-document').hide().removeAttr('data-document-id');
+    refreshUc004DocumentStatus();
+}
+
+function stopUc004DocumentTracking() {
+    uc004DocumentPollGeneration += 1;
+    if (uc004DocumentPollTimer !== null) {
+        window.clearTimeout(uc004DocumentPollTimer);
+        uc004DocumentPollTimer = null;
+    }
+    if (uc004DocumentPollController !== null) {
+        uc004DocumentPollController.abort();
+        uc004DocumentPollController = null;
+    }
+}
+
+function uc004DocumentTrackingIsCurrent(uuid, generation) {
+    return uuid !== ''
+        && uuid === uc004IssuedUuid
+        && generation === uc004DocumentPollGeneration
+        && document.getElementById('uc004-document-status') !== null;
+}
+
+function scheduleUc004DocumentStatusRefresh(uuid, generation) {
+    if (!uc004DocumentTrackingIsCurrent(uuid, generation)) {
+        return;
+    }
+    if (uc004DocumentPollTimer !== null) {
+        window.clearTimeout(uc004DocumentPollTimer);
+    }
+    if (uc004DocumentPollAttempts >= UC004_DOCUMENT_POLL_MAX_ATTEMPTS) {
+        $('#uc004-document-status').text(
+            'Document: encara no disponible. Torna a consultar la factura més endavant.'
+        );
+        return;
+    }
+    uc004DocumentPollTimer = window.setTimeout(function() {
+        if (uc004DocumentTrackingIsCurrent(uuid, generation)) {
+            refreshUc004DocumentStatus();
+        }
+    }, UC004_DOCUMENT_POLL_DELAY_MS);
+}
+
+function refreshUc004DocumentStatus() {
+    if (uc004IssuedUuid === '' || !/^[a-f0-9]{64}$/.test(uc004CsrfToken)
+        || document.getElementById('uc004-document-status') === null) {
+        return;
+    }
+
+    var uuid = uc004IssuedUuid;
+    var generation = uc004DocumentPollGeneration;
+    if (uc004DocumentPollController !== null) {
+        uc004DocumentPollController.abort();
+    }
+    var controller = new AbortController();
+    uc004DocumentPollController = controller;
+    uc004DocumentPollAttempts += 1;
+
+    fetch(path + "alumnes/sifFacturaAbansPagarDocument.php", {
+        method: 'POST',
+        credentials: 'same-origin',
+        signal: controller.signal,
+        headers: {
+            'Content-Type': 'application/json; charset=utf-8',
+            'X-CSRF-Token': uc004CsrfToken
+        },
+        body: JSON.stringify({
+            action: 'status',
+            uuid_factura: uuid
+        })
+    }).then(function(response) {
+        if (!response.ok) {
+            throw new Error('UC004_HTTP_' + response.status);
+        }
+        return response.json();
+    }).then(function(response) {
+        if (!uc004DocumentTrackingIsCurrent(uuid, generation)) {
+            return;
+        }
+        if (!response || response.ok !== true
+            || String(response.uuid_factura || '').toLowerCase() !== uuid) {
+            $('#uc004-document-status').text('Document: resposta no vàlida');
+            $('#uc004-download-document').hide().removeAttr('data-document-id');
+            stopUc004DocumentTracking();
+            return;
+        }
+
+        var status = String(response.document_status || 'PENDING').toUpperCase();
+        $('#uc004-document-status').text('Document: ' + status);
+        var documentId = Number(response.document_id);
+        if (status === 'READY' && response.download_available === true
+            && Number.isSafeInteger(documentId) && documentId > 0) {
+            $('#uc004-download-document')
+                .attr('data-document-id', documentId)
+                .show();
+            stopUc004DocumentTracking();
+            return;
+        }
+
+        $('#uc004-download-document').hide().removeAttr('data-document-id');
+        if (status === 'ERROR' || status === 'FAILED' || status === 'CANCELLED') {
+            stopUc004DocumentTracking();
+            return;
+        }
+        scheduleUc004DocumentStatusRefresh(uuid, generation);
+    }).catch(function(error) {
+        if (error && error.name === 'AbortError') {
+            return;
+        }
+        if (!uc004DocumentTrackingIsCurrent(uuid, generation)) {
+            return;
+        }
+        $('#uc004-download-document').hide().removeAttr('data-document-id');
+        if (error && /^UC004_HTTP_(401|403|404|409)$/.test(String(error.message || ''))) {
+            $('#uc004-document-status').text('Document: consulta no autoritzada o no disponible');
+            stopUc004DocumentTracking();
+            return;
+        }
+        $('#uc004-document-status').text('Document: no s\'ha pogut consultar ara mateix');
+        scheduleUc004DocumentStatusRefresh(uuid, generation);
+    }).finally(function() {
+        if (uc004DocumentPollController === controller) {
+            uc004DocumentPollController = null;
+        }
+    });
+}
+
+function downloadUc004Document(uuidFactura, documentId) {
+    var uuid = String(uuidFactura || '').toLowerCase().trim();
+    if (uuid === '' || uuid !== uc004IssuedUuid
+        || !Number.isSafeInteger(documentId) || documentId <= 0) {
+        return;
+    }
+    if (uc004DocumentDownloadController !== null) {
+        uc004DocumentDownloadController.abort();
+    }
+    var controller = new AbortController();
+    uc004DocumentDownloadController = controller;
+    fetch(path + "alumnes/sifFacturaAbansPagarDocument.php", {
+        method: 'POST',
+        credentials: 'same-origin',
+        signal: controller.signal,
+        headers: {
+            'Content-Type': 'application/json; charset=utf-8',
+            'X-CSRF-Token': uc004CsrfToken
+        },
+        body: JSON.stringify({
+            action: 'download',
+            uuid_factura: uuid,
+            document_id: documentId
+        })
+    }).then(function(response) {
+        if (!response.ok) {
+            throw new Error('HTTP ' + response.status);
+        }
+        var serverUuid = String(response.headers.get('X-SIF-Invoice-UUID') || '').toLowerCase();
+        var contentType = String(response.headers.get('Content-Type') || '').toLowerCase();
+        if (serverUuid !== uuid || !contentType.startsWith('application/pdf')) {
+            throw new Error('El servidor no ha retornat el PDF de la factura sol·licitada');
+        }
+
+        var disposition = response.headers.get('Content-Disposition') || '';
+        var filename = 'factura-' + documentId + '.pdf';
+        var match = disposition.match(/filename="?([^";]+)"?/i);
+        if (match && match[1]) {
+            var safeName = String(match[1]).replace(/[^A-Za-z0-9._-]/g, '-').slice(0, 160);
+            if (safeName.toLowerCase().endsWith('.pdf')) {
+                filename = safeName;
+            }
+        }
+        return response.blob().then(function(blob) {
+            return { blob: blob, filename: filename };
+        });
+    }).then(function(download) {
+        if (uc004IssuedUuid !== uuid || controller.signal.aborted) {
+            return;
+        }
+        var url = window.URL.createObjectURL(download.blob);
+        var link = document.createElement('a');
+        link.href = url;
+        link.download = download.filename;
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+        window.setTimeout(function() {
+            window.URL.revokeObjectURL(url);
+        }, 1000);
+    }).catch(function(error) {
+        if (!error || error.name !== 'AbortError') {
+            showUc004Error('No s\'ha pogut descarregar el document fiscal.');
+        }
+    }).finally(function() {
+        if (uc004DocumentDownloadController === controller) {
+            uc004DocumentDownloadController = null;
+        }
+    });
+}
+
+window.addEventListener('pagehide', function() {
+    stopUc004DocumentTracking();
+    if (uc004DocumentDownloadController !== null) {
+        uc004DocumentDownloadController.abort();
+        uc004DocumentDownloadController = null;
+    }
+});
+
+function appendUc004Definition(list, label, value) {
+    if (value === undefined || value === null || String(value) === '') {
+        return;
+    }
+
+    list.append($('<dt>').addClass('col-sm-4').text(label));
+    list.append($('<dd>').addClass('col-sm-8').text(String(value)));
+}
+
+function secureUc004Request(payload) {
+    if (!/^[a-f0-9]{64}$/.test(uc004CsrfToken)) {
+        return $.Deferred()
+            .reject({
+                status: 403,
+                responseJSON: { error: 'CSRF no inicialitzat' }
+            })
+            .promise();
+    }
+
+    return $.ajax({
+        url: path + "alumnes/sifFacturaAbansPagar.php",
+        method: "POST",
+        contentType: "application/json; charset=utf-8",
+        dataType: "json",
+        headers: {
+            'X-CSRF-Token': uc004CsrfToken
+        },
+        data: JSON.stringify(payload)
+    });
+}
+
+function invalidateUc004Preview() {
+    uc004PreviewGeneration++;
+    uc004Fingerprint = '';
+    uc004PreviewObservations = '';
+    uc004PreviewProvince = '';
+    uc004PreviewRecipient = '';
+    uc004Preview = null;
+    $('#uc004-sif-preview-info').remove();
+}
+
+function clearUc004PreviewFields() {
+    setUc004FieldValue('#concepte1', '');
+    setUc004FieldValue('#preu', '');
+}
+
+function setUc004FieldValue(selector, value) {
+    var field = $(selector);
+    if (field.is('input, textarea')) {
+        field.val(value);
+    } else {
+        field.text(value);
+    }
+
+    if (String(value).trim() !== '') {
+        field.prev().addClass('active');
+    }
+}
+
+function disableUc004Mutation(message) {
+    $('#continue-pas-2, #continue-pas-3').prop('disabled', true).addClass('no-disponible');
+    showUc004Error(message);
+}
+
+function showUc004Error(message) {
+    afegirHeaderModalError("Alerta");
+    afegirTextModalError(String(message));
+    mostrarModalError();
+}
+

@@ -1,0 +1,80 @@
+{
+  "date": "2026-10-27",
+  "base": "48cd7d634a67a2279645f9f2f78b033a6ce5272c",
+  "kind": "Python source/independent-model checks only; no PHP/Node/native SQL/browser execution",
+  "suites": [
+    {
+      "script": "sif/tests/uc087_uc130_academic_document_source_model.py",
+      "exit_code": 0,
+      "tests": 9,
+      "output": ".........\n----------------------------------------------------------------------\nRan 9 tests in 0.005s\n\nOK\n"
+    },
+    {
+      "script": "sif/tests/uc087_participant_capacity_source_model.py",
+      "exit_code": 0,
+      "tests": 9,
+      "output": "test_fiscal_limits_and_historical_schema_remain_separate (__main__.CapacitySourceModel.test_fiscal_limits_and_historical_schema_remain_separate) ... ok\ntest_guard_is_capacity_only_and_select_only (__main__.CapacitySourceModel.test_guard_is_capacity_only_and_select_only) ... ok\ntest_incomplete_replay_party_insert_is_also_guarded (__main__.CapacitySourceModel.test_incomplete_replay_party_insert_is_also_guarded) ... ok\ntest_migration_metadata_model_never_narrows_or_reclassifies (__main__.CapacitySourceModel.test_migration_metadata_model_never_narrows_or_reclassifies) ... ok\ntest_migration_only_widens_shared_column (__main__.CapacitySourceModel.test_migration_only_widens_shared_column) ... ok\ntest_new_operation_hooks_precede_insert (__main__.CapacitySourceModel.test_new_operation_hooks_precede_insert) ... ok\ntest_pack_and_privacy_contracts_do_not_become_academic_fallbacks (__main__.CapacitySourceModel.test_pack_and_privacy_contracts_do_not_become_academic_fallbacks) ... ok\ntest_preflight_model_prevents_first_write (__main__.CapacitySourceModel.test_preflight_model_prevents_first_write) ... ok\ntest_role_capacity_and_unicode_characters (__main__.CapacitySourceModel.test_role_capacity_and_unicode_characters) ... ok\n\n----------------------------------------------------------------------\nRan 9 tests in 0.003s\n\nOK\n"
+    },
+    {
+      "script": "sif/tests/uc087_usoc_participant_replay_source_model.py",
+      "exit_code": 0,
+      "tests": 6,
+      "output": "test_keys_input_trim_and_other_snapshot_comparisons_are_preserved (__main__.UsocReplaySourceModel.test_keys_input_trim_and_other_snapshot_comparisons_are_preserved) ... ok\ntest_prepared_fixture_uses_real_method_and_write_tripwire (__main__.UsocReplaySourceModel.test_prepared_fixture_uses_real_method_and_write_tripwire) ... ok\ntest_production_role_branch_is_exact (__main__.UsocReplaySourceModel.test_production_role_branch_is_exact) ... ok\ntest_regression_cases_would_have_been_accepted_by_old_comparison (__main__.UsocReplaySourceModel.test_regression_cases_would_have_been_accepted_by_old_comparison) ... ok\ntest_role_comparison_matrix (__main__.UsocReplaySourceModel.test_role_comparison_matrix) ... ok\ntest_source_contract_detects_role_regressions (__main__.UsocReplaySourceModel.test_source_contract_detects_role_regressions) ... ok\n\n----------------------------------------------------------------------\nRan 6 tests in 0.001s\n\nOK\n"
+    },
+    {
+      "script": "sif/tests/uc087_economic_document_classification_source_model.py",
+      "exit_code": 0,
+      "tests": 15,
+      "output": "test_anchor_is_checked_even_if_missing_from_returned_rows (__main__.EconomicDocumentSourceModel.test_anchor_is_checked_even_if_missing_from_returned_rows) ... ok\ntest_conflicting_issuer_across_courses (__main__.EconomicDocumentSourceModel.test_conflicting_issuer_across_courses) ... ok\ntest_conflicting_type_across_courses (__main__.EconomicDocumentSourceModel.test_conflicting_type_across_courses) ... ok\ntest_failure_prevents_following_economic_queries (__main__.EconomicDocumentSourceModel.test_failure_prevents_following_economic_queries) ... ok\ntest_guard_does_not_admit_or_reclassify_country_codes (__main__.EconomicDocumentSourceModel.test_guard_does_not_admit_or_reclassify_country_codes) ... ok\ntest_legacy_anchor_does_not_hide_two_conflicting_known_pairs (__main__.EconomicDocumentSourceModel.test_legacy_anchor_does_not_hide_two_conflicting_known_pairs) ... ok\ntest_legacy_only_typed_plus_legacy_and_identical_pairs (__main__.EconomicDocumentSourceModel.test_legacy_only_typed_plus_legacy_and_identical_pairs) ... ok\ntest_partial_or_noncanonical_classification_is_not_legacy (__main__.EconomicDocumentSourceModel.test_partial_or_noncanonical_classification_is_not_legacy) ... ok\ntest_partial_physical_schema_and_missing_selected_fields_fail_closed (__main__.EconomicDocumentSourceModel.test_partial_physical_schema_and_missing_selected_fields_fail_closed) ... ok\ntest_prepared_native_fixture_has_no_real_database (__main__.EconomicDocumentSourceModel.test_prepared_native_fixture_has_no_real_database) ... ok\ntest_production_anchor_pair_set_and_output_stripping (__main__.EconomicDocumentSourceModel.test_production_anchor_pair_set_and_output_stripping) ... ok\ntest_production_query_branch_and_constant_suffix (__main__.EconomicDocumentSourceModel.test_production_query_branch_and_constant_suffix) ... ok\ntest_production_reads_require_explicit_complete_status_and_cursor_close (__main__.EconomicDocumentSourceModel.test_production_reads_require_explicit_complete_status_and_cursor_close) ... ok\ntest_schema0_compatibility_and_email_name_independence (__main__.EconomicDocumentSourceModel.test_schema0_compatibility_and_email_name_independence) ... ok\ntest_service_guard_still_precedes_economic_aggregation (__main__.EconomicDocumentSourceModel.test_service_guard_still_precedes_economic_aggregation) ... ok\n\n----------------------------------------------------------------------\nRan 15 tests in 0.001s\n\nOK\n"
+    },
+    {
+      "script": "sif/tests/uc087_usoc_course_change_document_source_model.py",
+      "exit_code": 0,
+      "tests": 10,
+      "output": "test_checks_precede_effects_and_existing_dni_contract_is_preserved (__main__.AcademicCourseChangeSourceModel.test_checks_precede_effects_and_existing_dni_contract_is_preserved) ... ok\ntest_copy_preserves_full_thirty_character_document_and_declaration (__main__.AcademicCourseChangeSourceModel.test_copy_preserves_full_thirty_character_document_and_declaration) ... ok\ntest_issuer_or_type_changes_cannot_reuse_a_snapshot (__main__.AcademicCourseChangeSourceModel.test_issuer_or_type_changes_cannot_reuse_a_snapshot) ... ok\ntest_native_json_key_order_is_not_document_identity (__main__.AcademicCourseChangeSourceModel.test_native_json_key_order_is_not_document_identity) ... ok\ntest_no_new_shared_helper_or_fiscal_activation (__main__.AcademicCourseChangeSourceModel.test_no_new_shared_helper_or_fiscal_activation) ... ok\ntest_partial_schema_or_declaration_precedes_modeled_effects (__main__.AcademicCourseChangeSourceModel.test_partial_schema_or_declaration_precedes_modeled_effects) ... ok\ntest_source_contract (__main__.AcademicCourseChangeSourceModel.test_source_contract) ... ok\ntest_source_contract_rejects_metadata_loss_and_replay_bypasses (__main__.AcademicCourseChangeSourceModel.test_source_contract_rejects_metadata_loss_and_replay_bypasses) ... ok\ntest_unknown_history_and_absent_schema_are_not_classified (__main__.AcademicCourseChangeSourceModel.test_unknown_history_and_absent_schema_are_not_classified) ... ok\ntest_zero_two_and_partial_schemas (__main__.AcademicCourseChangeSourceModel.test_zero_two_and_partial_schemas) ... ok\n\n----------------------------------------------------------------------\nRan 10 tests in 0.003s\n\nOK\n"
+    },
+    {
+      "script": "sif/tests/uc087_pending_receipt_typed_source_model.py",
+      "exit_code": 0,
+      "tests": 11,
+      "output": "test_all_types_and_foreign_number_boundaries (__main__.TypedPendingSourceModel.test_all_types_and_foreign_number_boundaries) ... ok\ntest_capacity_failure_precedes_new_operation_and_missing_party (__main__.TypedPendingSourceModel.test_capacity_failure_precedes_new_operation_and_missing_party) ... ok\ntest_explicit_academic_context_preserves_role_and_other_limits (__main__.TypedPendingSourceModel.test_explicit_academic_context_preserves_role_and_other_limits) ... ok\ntest_legacy_digest_remains_byte_exact (__main__.TypedPendingSourceModel.test_legacy_digest_remains_byte_exact) ... ok\ntest_no_partial_or_noncanonical_downgrade (__main__.TypedPendingSourceModel.test_no_partial_or_noncanonical_downgrade) ... ok\ntest_optional_fields_are_transported_without_referencing_old_schema (__main__.TypedPendingSourceModel.test_optional_fields_are_transported_without_referencing_old_schema) ... ok\ntest_shared_repository_sql_and_ordinary_entry_preserved (__main__.TypedPendingSourceModel.test_shared_repository_sql_and_ordinary_entry_preserved) ... ok\ntest_stage_capacity_and_role_proof_precede_operation (__main__.TypedPendingSourceModel.test_stage_capacity_and_role_proof_precede_operation) ... ok\ntest_type_and_issuer_are_bound_without_changing_academic_lock (__main__.TypedPendingSourceModel.test_type_and_issuer_are_bound_without_changing_academic_lock) ... ok\ntest_typed_row_cannot_reuse_old_digest (__main__.TypedPendingSourceModel.test_typed_row_cannot_reuse_old_digest) ... ok\ntest_web_sif_ordered_commitment_contract (__main__.TypedPendingSourceModel.test_web_sif_ordered_commitment_contract) ... ok\n\n----------------------------------------------------------------------\nRan 11 tests in 0.002s\n\nOK\n"
+    }
+  ],
+  "total_tests": 60,
+  "source_negative_controls": 7,
+  "source_sha256_before": {
+    "sif/src/Service/Uc130CourseCheckoutContext.php": "bac52a2933dfaf254ece0658d108ba04d7ab697de94b438f0192effaa7550ad4",
+    "sif/src/Service/Uc130CourseCheckoutConsumer.php": "40ed8dcffb6e442f7edc48b2c3e1d02ac9874a0eb722821a7308c2cb05a9b213",
+    "sif/src/Service/RedsysCoursePaymentIntentService.php": "717e76f01d66d11d9b700aa34fe4a172991f9c1e51f4e95aed6c76f9e0f170c6",
+    "sif/src/Aeat/AeatRecipientCountryCatalog.php": "5fafb57a17ceaa785bf206d4ab46cdb4f761121fe5513fa11d0910ecefb3ad9e",
+    "sif/config/pay-domain-deployment.json": "18305584ea40ca6c3bf00737ab20f48b545ffd723d8fd329d7fa08c7c0662053",
+    "web/inc/Uc087StudentDocument.php": "492021fba94fe8673a23a2ca15ebcec953ab75eabd79b441c5e10abcf6fea1e3",
+    "sif/tests/run-uc130-owner-consumer-mysql.php": "05766249924066d3ad8440f3c224cbe71de14429f10dae2f14b30bb146f77060",
+    "sif/tests/run-uc087-uc130-academic-document-no-db.php": "b32b7a1e165449755757eb41a4cb45a8a56d2eb698571e96eb22604f54ef0ada",
+    "sif/tests/run-uc087-uc130-academic-document-mysql.php": "6c45f989a43aaca6b447ad3873cfdef5af6ce949b0d02356c213a65c661a70a2",
+    "sif/tests/uc087_uc130_academic_document_source_model.py": "e9199481a44945eeb1d5bcc0e036ee002f88fece9d8cf79b8bc7743a3e09e431"
+  },
+  "source_sha256_after": {
+    "sif/src/Service/Uc130CourseCheckoutContext.php": "bac52a2933dfaf254ece0658d108ba04d7ab697de94b438f0192effaa7550ad4",
+    "sif/src/Service/Uc130CourseCheckoutConsumer.php": "40ed8dcffb6e442f7edc48b2c3e1d02ac9874a0eb722821a7308c2cb05a9b213",
+    "sif/src/Service/RedsysCoursePaymentIntentService.php": "717e76f01d66d11d9b700aa34fe4a172991f9c1e51f4e95aed6c76f9e0f170c6",
+    "sif/src/Aeat/AeatRecipientCountryCatalog.php": "5fafb57a17ceaa785bf206d4ab46cdb4f761121fe5513fa11d0910ecefb3ad9e",
+    "sif/config/pay-domain-deployment.json": "18305584ea40ca6c3bf00737ab20f48b545ffd723d8fd329d7fa08c7c0662053",
+    "web/inc/Uc087StudentDocument.php": "492021fba94fe8673a23a2ca15ebcec953ab75eabd79b441c5e10abcf6fea1e3",
+    "sif/tests/run-uc130-owner-consumer-mysql.php": "05766249924066d3ad8440f3c224cbe71de14429f10dae2f14b30bb146f77060",
+    "sif/tests/run-uc087-uc130-academic-document-no-db.php": "b32b7a1e165449755757eb41a4cb45a8a56d2eb698571e96eb22604f54ef0ada",
+    "sif/tests/run-uc087-uc130-academic-document-mysql.php": "6c45f989a43aaca6b447ad3873cfdef5af6ce949b0d02356c213a65c661a70a2",
+    "sif/tests/uc087_uc130_academic_document_source_model.py": "e9199481a44945eeb1d5bcc0e036ee002f88fece9d8cf79b8bc7743a3e09e431"
+  },
+  "source_stable": true,
+  "pr1324_context_patch_applies": true,
+  "pr1324_head": "1731c283bc2e9ff98e5abb119b28f1e2ccbd9e1c",
+  "prepared_not_executed": [
+    "sif/tests/run-uc087-uc130-academic-document-no-db.php",
+    "sif/tests/run-uc087-uc130-academic-document-mysql.php"
+  ],
+  "native_runtime_verified": false,
+  "deployed": false,
+  "initial_base": "1597450897953a9b8f4252aebec943292a21376b",
+  "uc088_integrated_merge": "0250a89b0a23af2a9180bfdfd51030052afe4d4a"
+}

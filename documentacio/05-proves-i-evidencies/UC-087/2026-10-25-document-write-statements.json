@@ -1,0 +1,91 @@
+{
+  "kind": "Static quoted SQL INSERT/UPDATE strings affecting/reference DNI; excludes test/vendor. Dynamic SQL and concatenations remain manual dependencies, not completeness certification.",
+  "baseline": "fb2a293e789b2b2041f7ead283f67c95a5e62d89",
+  "source_tree": "working tree during branch implementation",
+  "statements": [
+    {
+      "path": "web/DescompteAmic.php",
+      "line": 54,
+      "operation": "INSERT",
+      "baseline_blob": "08d418174fa679128184131cafb177442ccc2a90"
+    },
+    {
+      "path": "web/DescompteAmic.php",
+      "line": 128,
+      "operation": "INSERT",
+      "baseline_blob": "08d418174fa679128184131cafb177442ccc2a90"
+    },
+    {
+      "path": "web/DescompteGrup.php",
+      "line": 2071,
+      "operation": "INSERT",
+      "baseline_blob": "f92159e04b20d891bf1fbb5f8b6c97a2a698304d"
+    },
+    {
+      "path": "web/ajax/enviarInscripcio.php",
+      "line": 1018,
+      "operation": "INSERT",
+      "baseline_blob": "75b6e4a09ca98d7a57cea31f2f54425922e97322"
+    },
+    {
+      "path": "web/ajax/enviarInscripcioAfiliat.php",
+      "line": 540,
+      "operation": "INSERT",
+      "baseline_blob": "aa104868ff3588b3beae8fa3dce9f19dbb2223e1"
+    },
+    {
+      "path": "web/ajax/enviarInscripcioBescanvia.php",
+      "line": 578,
+      "operation": "INSERT",
+      "baseline_blob": "cc2ea689b5f5636de5f56ab2b70e291e27fc7307"
+    },
+    {
+      "path": "web/ajax/enviarInscripcioPack.php",
+      "line": 758,
+      "operation": "INSERT",
+      "baseline_blob": "174bd9b5624c9c6cb398811800faba52ec85ffe4"
+    },
+    {
+      "path": "web/ajax/enviarInscripcioTaller.php",
+      "line": 502,
+      "operation": "INSERT",
+      "baseline_blob": "95620e85a2af904001b63588c5a25ce3b0070eed"
+    },
+    {
+      "path": "intranet/Intranet.php",
+      "line": 1014,
+      "operation": "INSERT",
+      "baseline_blob": "0d6b91ef0951d6eb0a6877965343b5a526ac960f"
+    },
+    {
+      "path": "intranet/Intranet.php",
+      "line": 1052,
+      "operation": "UPDATE",
+      "baseline_blob": "0d6b91ef0951d6eb0a6877965343b5a526ac960f"
+    },
+    {
+      "path": "intranet/Intranet.php",
+      "line": 1059,
+      "operation": "UPDATE",
+      "baseline_blob": "0d6b91ef0951d6eb0a6877965343b5a526ac960f"
+    },
+    {
+      "path": "intranet/IntranetProva.php",
+      "line": 1035,
+      "operation": "INSERT",
+      "baseline_blob": "b4ef5815568c754365ebe2ce5692c61686e15dad"
+    },
+    {
+      "path": "intranet/IntranetProva.php",
+      "line": 1074,
+      "operation": "UPDATE",
+      "baseline_blob": "b4ef5815568c754365ebe2ce5692c61686e15dad"
+    },
+    {
+      "path": "intranet/IntranetProva.php",
+      "line": 1081,
+      "operation": "UPDATE",
+      "baseline_blob": "b4ef5815568c754365ebe2ce5692c61686e15dad"
+    }
+  ]
+}

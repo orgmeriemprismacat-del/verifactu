@@ -1,0 +1,40 @@
+{
+	"@context": "https://schema.org",
+	"@type": "Course",
+	"url": "https://www.prisma.cat/cursos/comunicacio-no-verbal-analisi-estrategies",
+	"thumbnailUrl": "https://www.prisma.cat/img/cursos/comunicacio-no-verbal-analisi-estrategies.jpg",
+	"name": "Quan el Cos Parla. Anàlisi i Estratègies de Comunicació No Verbal",
+	"description": "Les escoles i els seus entorns són espais eminentment comunicatius, i l'anàlisi de la conducta no verbal i la confrontació d'aquesta amb el que es diu (la paraula) ens aporta molta informació sobre les persones i les seves emocions. Com a professionals de l'educació, aquesta informació ens serà útil per saber quan, com i de quina manera establir estratègies per fomentar l'aprenentatge i creixement personal dels alumnes.",
+	"courseCode": "CNV",
+	"video":  {
+		"@type": "VideoObject",
+		"name": "Presentació del curs Quan el Cos Parla. Anàlisi i Estratègies de Comunicació No Verbal | Jordi Sedó",
+		"description": "Les escoles i els seus entorns són espais eminentment comunicatius, i l’anàlisi de la conducta no verbal (l’expressió facial, els gestos, la postura, la prosòdia emocional, la proxèmica, el tacte, l’aparença, l'oculèsica) i la confrontació d’aquesta amb el que es diu (la paraula) ens aporta molta informació sobre les persones i les seves emocions. Com a docents, educadors socials, psicopedagogs, psicòlegs, etc., aquesta informació ens serà útil per saber quan, com i de quina manera establir estratègies per fomentar l’aprenentatge i creixement personal dels alumnes.",
+		"thumbnailUrl": "https://www.prisma.cat/img/covers/comunicacio-no-verbal-analisi-estrategies.jpg",
+		"embedUrl": "https://www.youtube.com/embed/aRr8_ORJYgc",
+		"uploadDate": "2019-09-16T08:00:00+08:00"
+	},
+	"provider": {
+		"@type": "Organization",
+		"name": "PrisMa. Associació per al Desenvolupament Infantil i Familiar",
+		"sameAs": "https://www.prisma.cat/",
+		"logo": "https://www.prisma.cat/img/logo_prisma_light.png"
+	},
+	"hasCourseInstance": [{
+	   "@type": "CourseInstance",
+	   "courseMode": "Online",
+	   "courseWorkload": "PT40H",
+	   "instructor": [{
+	      "@type" "Person",
+	      "name": "Jordi Sedó Yerro",
+	      "description": "Mestre d'educació especial i màster en Anàlisi de Conducta No Verbal i Detecció de Mentides",
+	      "image": "https://www.prisma.cat/img/docents/jordi-sedo-yerro-large.png"
+	   }]
+	}],
+	"offers": [{
+	   "@type": "Offer",
+	   "category": "Paid",
+	   "priceCurrency": "EUR",
+	   "price": 90
+	}]
+}

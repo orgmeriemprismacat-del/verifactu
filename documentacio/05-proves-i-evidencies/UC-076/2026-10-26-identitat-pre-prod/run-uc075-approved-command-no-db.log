@@ -1,0 +1,21 @@
+[PASS] real producer writes one new human approval
+[PASS] approval does not create a fiscal record, queue item or cancellation
+[PASS] real approved writer adds exactly one cancellation and queue item
+[PASS] execution audit refers to the actual producer approval
+[PASS] immutable cancellation preserves approval and executor identity
+[PASS] new cancellation passes the real local XML/XSD codec
+[PASS] fresh approval transport request reuses the immutable business approval
+[PASS] fresh execution transport request reuses the same fiscal result
+[PASS] two-stage replay duplicates neither registration, queue item nor audit
+[PASS] replay preserves the first executor transport provenance
+[PASS] rejected ALTA is approved and cancelled with explicit RechazoPrevio
+[PASS] recovery approval remains bound to the rejected cancellation predecessor
+[PASS] real writer creates one new recovery record after rejected cancellation
+[PASS] recovery retains the rejected predecessor and global internal chain
+[PASS] recovery restores the exact immutable ALTA without replacing the predecessor
+[PASS] recovery cancellation passes the real XML/XSD codec
+[PASS] stale original invalidates its old approval
+[PASS] stale approval leaves no cancellation, queue, chain or execution audit change
+[PASS] execution audit append error propagates
+[PASS] failed execution audit rolls back registration, queue, invoice state and chain
+UC-075 real approve/execute/replay: 20 PASS / 0 FAIL; PDO state model only, no DB/HTTP

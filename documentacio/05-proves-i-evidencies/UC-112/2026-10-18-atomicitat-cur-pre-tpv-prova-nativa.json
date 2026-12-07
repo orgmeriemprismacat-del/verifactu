@@ -1,0 +1,151 @@
+{
+  "schema": "prisma.uc112.course_atomicity_offline.v1",
+  "verified_on": "2026-10-18",
+  "repo": "orgmeriemprismacat-del/verifactu",
+  "pr": 1096,
+  "branch": "audit/uc112-postmerge-snapshot-closure-20261017",
+  "main_baseline": "6d7e5b1195bd6b6c7a79166f973bcdd3b176fec6",
+  "runtime_blobs": {
+    "sif/src/Service/CourseIntentSnapshotValidator.php": "b4a64958d7106a5db00baf982f6c37377f9eb90f",
+    "sif/src/Service/CoursePaymentCommercialStager.php": "f81d52da041729ffa1a4335fee69b28bd0357ad3"
+  },
+  "regression_blobs": {
+    "sif/tests/run-uc112-course-frozen-nondiscount-no-db.php": "c42c87c2f8954d5998b8b57963a2bb3f57d5db96",
+    "sif/tests/run-uc112-course-staging-replay-fakepdo.php": "5841c27092f69e3fa4209224834cc3e3a893e245",
+    "sif/tests/uc112-pre-tpv-frozen-snapshot-contract.cjs": "36749f5852c226b21bf1fc033219f0e5fc8bdbd1",
+    "sif/tests/run-uc112-selective-offline.php": "ffe8f08314f1df65bfeb3d306b77a2bfcb78fe41"
+  },
+  "code_implemented_in_branch": [
+    "All frozen course amount fields accept exact string/int only; refuse float/bool before cent parsing (not only A_PAGAR).",
+    "Commercial CURS stage requires an active transaction after all input guards and before SELECT FOR UPDATE / insert.",
+    "Commercial attachIntent requires an active transaction, verifies locked operation is CURS_PAYMENT in READY_FOR_PAYMENT/INTENT_CREATED, and denies UUID_FACTURA or UUID_PAYMENT linkage before updating intent and status.",
+    "Existing paid-but-uninvoiced commercial event cannot issue a duplicate checkout or link another payment intent.",
+    "Commercial event snapshot and participant/line fiscal fields are rechecked on idempotent retry."
+  ],
+  "native_execution": {
+    "php_runtime": "8.4.24",
+    "node_runtime": "22.16.0",
+    "method_money": {
+      "source_file": "sif/src/Service/CourseIntentSnapshotValidator.php",
+      "method": "moneyToCents",
+      "exact_method_length_bytes": 780,
+      "fnv1a32": "fa1692d0",
+      "executed_in_local_isolated_class": true,
+      "synthetic_cases": 17,
+      "exact_cent_grid": 10000,
+      "pass": 10017,
+      "fail": 0,
+      "exit_code": 0,
+      "stdout_sha256": "a0439ccdb5da3de3027fff29823fda41f16786fab0f43d76219a9bbf12e04d56",
+      "lint": "PASS",
+      "note": "Exact private method byte-identical to current GitHub source, with local SifException stub. NOT full production class execution."
+    },
+    "method_attach_intent": {
+      "source_file": "sif/src/Service/CoursePaymentCommercialStager.php",
+      "method": "attachIntent",
+      "exact_method_length_bytes": 1191,
+      "fnv1a32": "7b53679b",
+      "executed_in_local_isolated_class": true,
+      "synthetic_cases": 17,
+      "pass": 17,
+      "fail": 0,
+      "exit_code": 0,
+      "stdout_sha256": "be0198d0e5bb550cb81678d06e5dbab0a362b73fbd6b0d81f751fc6495da6e0d",
+      "lint": "PASS",
+      "cases": [
+        "no transaction refuses all repository reads/writes",
+        "missing operation",
+        "foreign channel",
+        "REVIEW/CANCELLED",
+        "already-invoiced",
+        "confirmed UUID_PAYMENT without invoice",
+        "valid atomic link and status in correct order",
+        "repeat same intent",
+        "propagates repository link or status errors for caller rollback"
+      ],
+      "note": "Exact attachIntent method byte-identical; stub repository/PDO, not full production checkout or real MySQL."
+    },
+    "node_fixture_self_test": {
+      "file": "sif/tests/uc112-pre-tpv-frozen-snapshot-contract.cjs",
+      "section": "helpers and selfTest() only",
+      "exact_section_bytes": 3206,
+      "fnv1a32": "77261462",
+      "pass": 6,
+      "fail": 0,
+      "exit_code": 0,
+      "stdout_sha256": "746d49dfdf894390b8793253e50dc5d6ac7a49f27538c50534760995ec57a75f",
+      "lint": "PASS",
+      "note": "Only exact fixture/self-test section executed. Full Node source probe and all source files not executed on checkout."
+    },
+    "pending_contract": {
+      "source_file": "sif/src/Service/CourseIntentSnapshotValidator.php",
+      "exact_methods": [
+        "assertFrozenCourseBalance",
+        "moneyToCents"
+      ],
+      "exact_method_lengths": [
+        2067,
+        780
+      ],
+      "exact_method_fnv1a32": [
+        "60aa4dbc",
+        "fa1692d0"
+      ],
+      "php": "8.4.24",
+      "cent_grid": 10100,
+      "fixtures": 11,
+      "pass": 10111,
+      "fail": 0,
+      "exit_code": 0,
+      "stdout_sha256": "4bc3b2c994f586a528f937a6bc779e25766dc8f6f9d35d4006e807702c81bc98",
+      "limit": "Real byte-identical methods in isolated service with SifException stub; not complete production class or application checkout."
+    },
+    "participant_source": {
+      "source_file": "sif/src/Service/CoursePaymentCommercialStager.php",
+      "method": "ensureParticipant",
+      "exact_method_bytes": 2335,
+      "exact_method_fnv1a32": "55c12f88",
+      "php": "8.4.24",
+      "pass": 12,
+      "fail": 0,
+      "exit_code": 0,
+      "stdout_sha256": "b9846efd8a9702697b201abad1dd2cb6680616551a63dc6129d7a6095b1e7138",
+      "coverage": "Insert once, replay same source, JSON order equivalence, changed stored/source email, name, NIF, course/edition, amount and original inscription id.",
+      "limit": "Real byte-identical ensureParticipant method in isolated stager with stubbed repository/PDO/helpers; not full repository."
+    },
+    "accounting": "Native counters are separate execution sets and overlap on moneyToCents. Do not sum them as unique test cases or count prepared suites as PASS."
+  },
+  "prepared_but_not_executed": [
+    "Current complete 83-example CURS validator PHP suite and 10,100 cent matrix on complete production class",
+    "Complete negative CURS stager runner and cent matrix",
+    "Positive staging+replay fake-PDO runner, including actual CommercialOperationRepository and Line/Party classes",
+    "Global 34-process PHP gate and complete Node source probe",
+    "Two-session MySQL 8 transaction/lock/deadlock tests",
+    "Redsys, signed callback, bank closure proof, AEAT, invoice/PDF/QR, SMTP, DEV/PRE/PROD, flags, migrations, deployment"
+  ],
+  "inherited_decisions": {
+    "DEC-UC112-RENEWAL-2026-10-16-01": "Bank final unpaid evidence required for new order; no callback silence treated as unpaid",
+    "UC-115": "Capacity reservation still PAUSED, six stagers keep null capacity_snapshot_json",
+    "other_owners": "#852 owns generic F-03 parser; #996 owns upstream CURS service, #976 GRUP, #856 PACK F-01; no overlapping edits"
+  },
+  "status": "IMPLEMENTED IN OPEN DRAFT #1096 only, method-level offline tests executed and passed, full UC-112 not complete/verified/deployed",
+  "latest_git_blobs": {
+    "sif/src/Service/CoursePaymentCommercialStager.php": "38222f95354951cc766f6aae8e7e0d6de003ab4a",
+    "sif/src/Service/CourseIntentSnapshotValidator.php": "b4a64958d7106a5db00baf982f6c37377f9eb90f",
+    "sif/tests/run-uc112-course-staging-replay-fakepdo.php": "2f5fda65454247a1657b3e359a79da63f3c3ef84"
+  },
+  "limits_updated": "Global CURS unit runners and fake-PDO integration remain unexecuted as complete files. Offline native tests are verified method-level only. No MySQL, bank, AEAT or seat policy execution.",
+  "current_source_contracts": {
+    "examined_files": 7,
+    "pass": 24,
+    "fail": 0,
+    "scope": "Independent read-only assertions over exact GitHub source blobs for staging transaction, active intent status, confirmed UUID_PAYMENT, commercial snapshot, participant email and regression wiring; not executed PHP/Node on full checkout"
+  },
+  "unexecuted_complete_runners": {
+    "validator_example_cases": 83,
+    "negative_stager_example_cases": 39,
+    "positive_fakepdo_direct_assertions": 33,
+    "global_offline_processes": 34,
+    "status": "NOT EXECUTED on complete checked-out repository"
+  }
+}

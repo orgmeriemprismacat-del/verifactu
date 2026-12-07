@@ -1,0 +1,15 @@
+[PASS] preproduction UC075 flag cannot bypass identity preparation
+[PASS] preproduction UC075 reuses the existing prepared same-environment boundary
+[PASS] preproduction foreign target rejected https://pay-dev.prisma.cat/api/factures/query.php
+[PASS] preproduction foreign target rejected https://other.synthetic.invalid/api/factures/query.php
+[PASS] preproduction foreign target rejected http://pay-pre.prisma.cat/api/factures/query.php
+[PASS] preproduction foreign target rejected https://pay-pre.prisma.cat:8443/api/factures/query.php
+[PASS] preproduction foreign target rejected https://pay-pre.prisma.cat/api/factures/query.php?foreign=1
+[PASS] production UC075 flag cannot bypass identity preparation
+[PASS] production UC075 reuses the existing prepared same-environment boundary
+[PASS] production foreign target rejected https://pay-dev.prisma.cat/api/factures/query.php
+[PASS] production foreign target rejected https://other.synthetic.invalid/api/factures/query.php
+[PASS] production foreign target rejected http://pay.prisma.cat/api/factures/query.php
+[PASS] production foreign target rejected https://pay.prisma.cat:8443/api/factures/query.php
+[PASS] production foreign target rejected https://pay.prisma.cat/api/factures/query.php?foreign=1
+UC-075 environment contract: 14 PASS / 0 FAIL (synthetic config, no connection)

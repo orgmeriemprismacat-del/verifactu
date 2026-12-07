@@ -1,0 +1,98 @@
+{
+  "uc": "UC-058",
+  "date": "2026-10-27",
+  "candidate_head_when_inspected": "bacec7ea698c1736b8d39a5fbece77c7ceefa762",
+  "execution_mode": "isolated PHP 8.4.24 smoke harnesses containing byte-matched production method bodies and synthetic PDO; not complete GitHub checkout",
+  "source_methods": [
+    {
+      "file": "sif/src/Service/ManualCourseReceiptNoticeService.php",
+      "github_blob_sha": "b854125674f5f103861a33c125e09dba5e5fe256",
+      "method": "queue",
+      "fnv1a32": "5cc8a813",
+      "assertions_pass": 29,
+      "assertions_fail": 0,
+      "syntax": "PASS",
+      "method_sha256_verified_against_local_harness": "30c7c18b5ea0afb8055f83d7ef1a490dbaa6bf6521eb1da4b5c5e5f55da49729"
+    },
+    {
+      "file": "sif/src/Service/Uc023PostcommitManualNoticeRuntime.php",
+      "github_blob_sha": "4f7b40d964964a14847be78c349d1e6733651b7c",
+      "method": "verifiedUc023Projection",
+      "fnv1a32": "fe520c70",
+      "method_sha256_verified_against_local_harness": "27fb5b7e0b8cef1b38480c7692c13969d2871acdea34069035277a8b908b84d5"
+    },
+    {
+      "file": "sif/src/Service/Uc023PostcommitManualNoticeRuntime.php",
+      "github_blob_sha": "4f7b40d964964a14847be78c349d1e6733651b7c",
+      "method": "verifiedUc047Summary",
+      "fnv1a32": "836908a0",
+      "method_sha256_verified_against_local_harness": "28edb4ed3c8ac0d6e1548a2fcf6dfe7b7be7cb2e139a787bbdc0f4ad8d21c41e"
+    },
+    {
+      "file": "sif/src/Service/Uc023PostcommitManualNoticeRuntime.php",
+      "github_blob_sha": "4f7b40d964964a14847be78c349d1e6733651b7c",
+      "method": "confirmedQueueResult",
+      "fnv1a32": "78361a75",
+      "method_sha256_verified_against_local_harness": "0f093f0aa3b422ec6d1b79e9daa1f9f3643311f3e8aa943a0e50fb806dcf6a50"
+    }
+  ],
+  "native_harnesses": [
+    {
+      "file": "begin_boundary_smoke.php",
+      "sha256": "58c0cf8579b1dcb0082884d94943eab1c3e47d90425973476e8b0e7f18db0d55",
+      "assertions_pass": 29,
+      "assertions_fail": 0,
+      "kind": "synthetic PDO uncertain BEGIN/rollback and transaction ownership"
+    },
+    {
+      "file": "postcommit_ack_smoke.php",
+      "sha256": "3fbfadd7bd65103efe5a3c1449a7415f739e06b0b907d28cf85c463d1b5c3067",
+      "assertions_pass": 31,
+      "assertions_fail": 0,
+      "kind": "typed original payment/projection/summary/outbox ACK positive and negative fixtures"
+    }
+  ],
+  "native_assertions_total": 60,
+  "native_assertions_failed": 0,
+  "linted_harnesses": 2,
+  "offline_gate": {
+    "path": "sif/tests/run-uc058-implementation-offline.php",
+    "git_blob": "1365cdfdf670df89f4123bf0a410f20810ef2784",
+    "registered_suites": 12,
+    "files_present": 12,
+    "entire_gate_executed": false,
+    "db_production_uses_in_registered_tests": false,
+    "redsys_real_used": false,
+    "smtp_real_used": false,
+    "external_http_used": false,
+    "notes": "The 12 suite sources are discoverable in the candidate; UC-047 nested runners invoke additional PHP child contracts using proc_open, but no production worker was observed by the bounded source review."
+  },
+  "github_actions": {
+    "run_id": 40421480955,
+    "workflow": "UC-047 SIF WEB postcommit and release contract",
+    "conclusion": "failure",
+    "inspected_job_ids": [
+      121916721208,
+      121916721545
+    ],
+    "inspected_jobs_have_steps": false,
+    "evidence_type": "CI infrastructure/blocker, not an application test failure or PASS"
+  },
+  "outstanding": [
+    "Run php -l on full GitHub checkout",
+    "Execute all 12 UC-058 native PHP offline suites on exact PR HEAD",
+    "Execute UC-002 24-suite acceptance on exact joint checkout",
+    "MySQL8/HTTP/two workers/SMTP QA/DEV acceptance under #1239"
+  ],
+  "not_authorized": [
+    "main merge",
+    "flags ON",
+    "production SMTP",
+    "FTP",
+    "schema DDL",
+    "payments",
+    "AEAT"
+  ],
+  "result": "ISOLATED_METHOD_SMOKE_PASS_BUT_FULL_GATE_NOT_EXECUTED",
+  "method_exact_source_comparison": "Each exact extracted method's SHA-256 was independently computed from GitHub content and the isolated PHP harness; all four match in bytes and length."
+}

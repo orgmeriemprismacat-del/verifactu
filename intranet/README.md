@@ -1,6 +1,95 @@
+> **15/11/2026 · Alertes vermelles i diagnòstic d'errors del gestor d'enllaços:** decisió visual acordada: errors vermells com la resta d'INTRANET-DEV, confirmacions verdes i informació blava. El 503 actual és genèric; el codi candidat diferencia causa INTRA/configuració/comunicació/SIF i retorna una referència segura correlacionada amb el log. No cal canviar rols ni factures. Sense causa real verificada al hosting ni FTP fet. [Decisió](../00-control/01-governanca/DEC-UC006-ALERTES-ERRORS-2026-11-15-01.md) · [Runbook](../documentacio/07-operacio-i-desplegaments/INTRA-DEV-BLOQUEJAR-ENLLAC-2026-11-10.md).
+
+> **15/11/2026 · CSRF d'anul·lació d'enllaços (integrat a `main`):** identificat el rebuig previ a SIF quan la capçalera `X-CSRF-Token` manca o no coincideix amb la sessió. El codi integrat envia també `csrf_token` per JSON i exigeix que **tots** els tokens rebuts coincideixin amb el token de sessió; diagnòstic sense secrets i missatge per recarregar sense reintentar anul·lacions. No s'ha confirmat encara la causa exacta del hosting ni s'ha desplegat. [Decisió d'integració](../00-control/01-governanca/DEC-UC006-INTRA-CSRF-TRANSPORT-2026-11-15-01.md).
+
+> **15/11/2026 · Errors de sessió i accés a INTRA DEV:** component HTML d'error reutilitzable dins del **mateix layout del login d'INTRA DEV** (no WEB/PAY), i codis HTTP preservats; aplicat primer a les dues vistes de Validar descomptes i a l'Històric. Les denegacions no canvien la sessió ni les ACL i els endpoints AJAX continuen intactes. [Decisió](../00-control/01-governanca/DEC-INTRA-ERROR-PAGE-2026-11-15-01.md). Implementat i provat localment; HTTP real, FTP i desplegament pendents.
+
+> **14/11/2026 · Paritat visual de l'anul·lació d'enllaços (UC-006/021):** la correcció de la PR #1742 s'ha conciliat selectivament amb el `main` del 14/11, preservant els canvis nous de validació de descomptes i la safata de notificacions. La pantalla recupera la capçalera `card-blau`, els formularis i els botons habituals de PrisMa, amb CSS exclusiu. Sessió, ACL d'`apartats`, AJAX i SIF inalterats. Proves d'entorn/HTTP i desplegament FTP pendents. [Guia](../documentacio/07-operacio-i-desplegaments/INTRA-DEV-BLOQUEJAR-ENLLAC-2026-11-10.md).
+
+> **Validar descomptes · 13/11/2026:** original conservat i [segona vista funcional, visor privat i disponibilitat actualitzable](../documentacio/07-operacio-i-desplegaments/INTRA-DEV-DESCOMPTES-PREFLIGHT-2026-11-13.md). Mateix circuit, permisos i reintents; avisos per destinatari i diagnòstic privat sense enviaments. Proves locals; hosting, FTP i SMTP real no acreditats.
+
+> **Notificacions · continuació 12/11/2026, PR #1691:** hooks WEB/INTRANET connectats a registre privat i consumidor CLI; feed WEB HTTPS/HMAC, reintents sense duplicats, API amb sessió aïllada, rols revalidats i càrrega de més avisos. [Proves locals, dependències i aplicació pendent](../documentacio/07-operacio-i-desplegaments/INTRA-DEV-NOTIFICACIONS-COMPLECIO-2026-11-12.md). **SUPERADA PARCIALMENT** la nota del 11/11 sobre productors pendents; no implica merge, SMTP, DDL, activació ni desplegament.
+
+> **Notificacions INTRA DEV (11/11/2026, PR #1691 DRAFT):** la safata nova depèn de l'apartat `/notificacions/` (ruta neta, NO `.php`) i dels rols numèrics reals de `apartats.ROLS_VISUALITZAR` / `usuaris.ROLS`; la sincronització manual exigeix `ROLS_EDITAR`. Campana i safata reutilitzen el despatxador i la UI existents. La BD `intra_dev` conté les dues taules, `ORIGEN_UPDATED_AT` i els índexs, però **zero notificacions**; no reimportar DDL. El rol `SUPERADMIN` té zero assignacions normalitzades; s'ha preparat un preflight de rols legacy i una proposta inicial de prova acotada a `Meriem`, sense execució ni concessió automàtica. Correu d'errors actual intacte; productor WEB/INTRANET encara no connectat i SIF sync desactivat. [Decisió](../00-control/01-governanca/DEC-INTRA-NOTIFICACIONS-ROL-RUTA-2026-11-11-01.md) · [Guia](../documentacio/07-operacio-i-desplegaments/INTRA-DEV-NOTIFICACIONS-PREPARACIO-2026-11-11.md). **Sense merge, HTTP real, SMTP, DDL, flags ni deploy.**
+
+> **Validar descomptes · correcció de pantalla 12/11/2026:** restaurades les dues taules originals (recent titulat i descomptes), columnes i SÍ/NO + ENVIA per alumne. L’històric existent passa a **Dades → Històric → Validació de descomptes**, `/dades/historic/validacio-descomptes/`, amb READ propi. **SUPERADA PARCIALMENT** la disposició visual del lliurament #1673. [Decisió](../00-control/01-governanca/DEC-INTRA-DESCOMPTES-PANTALLA-ORIGINAL-2026-11-12-02.md) · [proves locals, migració de menú i límits](../documentacio/07-operacio-i-desplegaments/INTRA-DEV-DESCOMPTES-PANTALLA-ORIGINAL-2026-11-12.md). Hosting i migració real pendents.
+
+> **12/11/2026 · Integració de l'enllaç de Facturació:** codi de la PR #1690 reconciliat amb les noves versions de `main` sense perdre canvis posteriors de Validar descomptes. La nova URL de navegació és `/facturacio/gestio-pagaments/anullar-enllac-pagament/`, i la clau d'ACL segueix essent `apartats.URL='/facturacio-sif-bloquejar-enllac.php'`. FTP, SQL i comprovacions HTTP a DEV continuen sent independents del merge. [Runbook](../documentacio/07-operacio-i-desplegaments/INTRA-DEV-BLOQUEJAR-ENLLAC-2026-11-10.md).
+
+> **Validar descomptes · 12/11/2026:** correcció d’accés amb `apartats` verificada de nou al SIF, pantalla al shell DEV, READ/WRITE separat, cua de novells i workers SMTP/cron preparats. **411 comprovacions locals PASS; hosting/FTP i paritat documental/correus pendents.** [Posada en servei i límits](../documentacio/07-operacio-i-desplegaments/INTRA-DEV-DESCOMPTES-POSADA-EN-SERVEI-2026-11-12.md). Continua la PR #1673; aquesta nota supera els pendents de codi d’autorització i cua de les notes anteriors.
+
+> **UC-006/021 · Anul·lació d'enllaços PAY a INTRA DEV (10/11/2026, candidata PR #1674):** nova entrada de Facturació → Gestió de pagaments a intra_dev.apartats; permisos VIEW+EDIT de la ruta exacta i alta inicial exclusiva SUPERADMIN, gestionables amb «Gestionar accessos». Pàgina integrada al shell DEV, controls històrics de baixa preservats amb gates operatius propis, preflight ID_INSC/IDPAG, HMAC cap al SIF amb comprovació independent de l'ACL sobre intra_dev i guard de revocacions persistent en DEV/TEST. **En branca, SQL no executat i HTTP/BDD/FTP no verificats; NO-GO PRE/PROD.** [Decisió](../00-control/01-governanca/DEC-UC006-INTRA-REVOCACIO-MENU-ACL-2026-11-10-01.md) · [Runbook](../documentacio/07-operacio-i-desplegaments/INTRA-DEV-BLOQUEJAR-ENLLAC-2026-11-10.md).
+
+> **Topologia de la Intranet (conciliada amb #1431 després de #1554):** DEV `https://intranet-dev.prisma.cat/`, PRE `https://intranet-pre.prisma.cat/`, PROD `https://intranet.prisma.cat/`. Cada host té URL a l'arrel; DEV exigeix `intranet/public/` com a DocumentRoot en el codi de control d'accés. PRE ha de verificar el seu propi DocumentRoot i cookies al servidor. No restaurar `/intranet-dev/` ni `/intranet-pre/`. [Decisió](../00-control/01-governanca/DEC-ENV-INTRANET-SEPARATE-ROOTS-2026-10-30-02.md). Validació HTTP/login i manifest V2 pendents (#1576).
+
+> **UC-007 · DESENVOLUPAMENT COMPLET A MAIN (28/10/2026):** consulta interna i entrada de matrícula F01–F07/AL16–AL18 DEV/TEST integrades per #1395 a `94a80d08f6ea42491c2eeb2452df22e2c1f03a6f`. [Certificació, dependències i límits](../documentacio/04-casos-us/UC-007/2026-10-28-integracio-main.md). **SUPERADA PARCIALMENT PER aquest tancament** la nota de candidata/main pendent següent. Codi comprovat estàticament al merge; proves prèvies no reexecutades. Configuració/hosting i #444/#1376/#696 continuen separats; sense desplegament ni activació.
+
+> **UC-007 · compleció del recorregut de consulta (28/10/2026, candidata #1395):**
+> proxy amb ID exacte/envelope lligat a UUID; controller amb MINIMAL coherent,
+> selecció vigent i modals sense cursa; entrada de matrícula des de Consulta
+> alumne independent d'UC116; PDFs històrics només READY/ARCHIVED.
+> [Recorregut, propietaris, matriu, 208 casos nous PASS i límits](../documentacio/04-casos-us/UC-007/2026-10-28-desenvolupament-complet.md).
+> `preflight-uc007-invoice-query.php` diagnostica només entorn del procés i
+> fitxers locals: 46 dependències del gate, 48 amb UC005, i comprovació separada
+> dels dos imports de composició UC049. `safe_to_deploy=false` sempre.
+> [Fragment de rutes de referència](uc007-apache-routes.example.conf), sense
+> instal·lació ni validació Apache. SUPERATS PARCIALMENT els recomptes/pins i
+> pendents de codi UC007 dels talls històrics inferiors. Main pendent
+> d'integració; #444/#1376/#696 ajornats; cap merge ni activació.
+
+> **UC-006 · baixa ordinària completada localment (27/10/2026):**
+> `alumnes-baixa-sif.php`, JS i dos endpoints canònics; petició conservada,
+> economia SIF abans de l'acadèmic, baixa WEB i retirada dels dos campus amb
+> recuperació. 184/184 selectius MySQL/SIF, 23/23 HTTP i 5/5 navegador.
+> [Contracte, dependències i configuració](../documentacio/04-casos-us/UC-006/16-complecio-implementacio-2026-10-27.md).
+> Flag sense activar; hosting i desplegament pendents. F-03/finançament USOC
+> conserven els seus circuits i gates.
+
+> **UC130 · Continuació 25/10/2026 en revisió:** confirmació fiscal inicial, pont al consumidor canònic CURS, intents/enllaços i fraccions amb requestId estable; paquet explícit, plantilles privades i preflight. [Dossier 19](../documentacio/04-casos-us/UC-130/19-consum-economic-consentiment-i-enllacos-2026-10-25.md) · [paquet/hosting 18](../documentacio/04-casos-us/UC-130/18-hosting-package-preflight-2026-10-25.md). El consumidor és una dependència en PR acompanyant basada en #976, encara no integrat a main. SUPERADES PARCIALMENT les notes de consumidor sense implementar que segueixen; es conserva l'històric. Proves locals acotades, sense certificació del release PAY complet, hosting ni desplegament.
+
+> **UC130 · checkout selectiu sobre main (26/10/2026):** [consumidor CURS, consentiment, fraccions/replay i launch PAY dins el mateix arbre de fonts](../documentacio/04-casos-us/UC-130/25-checkout-selectiu-main-2026-10-26.md). Preparat/provat localment, desactivat i pendent de validació DEV; no requereix importar tot #1099/#1319.
+
+> **Continuació UC-130 en #1315 DRAFT:** [protocol SIF/WEB concret, adscripció UC107 reprenable, snapshot/outbox econòmic i prova navegador→PHP→MySQL](../documentacio/04-casos-us/UC-130/16-coordinacio-handoffs-uc107-i-http-integrat-2026-10-24.md).
+> Protocol global candidat pendent revisió tècnica, inclosos triggers/grants/càrrega. No activat ni desplegat.
+
+> **UC-130 · Pantalla i backend persistents en PR #1315 DRAFT (24/10/2026):**
+> entrada `uc130-groups.php`, API JSON, esborranys/versions/pactes, confirmació conjunta
+> MySQL, idempotència, bloqueig de primer cobrament i historial.
+> [Implementació, instal·lació privada i límits](../documentacio/04-casos-us/UC-130/13-pantalla-i-backend-persistent-2026-10-24.md) ·
+> [Matriu GI i proves locals](../documentacio/04-casos-us/UC-130/14-matriu-verificacio-implementacio-2026-10-24.md).
+> Fonts INTRA/WEB/SIF reals, no dades sintètiques a la pantalla. Runtime/flags sense activar;
+> DDL de hosting sense aplicar. Confirmació 503 si manca el protocol de protecció
+> davant cobrament concurrent; snapshot comercial nou pendent de consum econòmic. NO desplegat.
+
+> **UC-116 · Consulta de descomptes i històrics (17/10/2026, PR #1114):** la Consulta alumne presenta el descompte i l'estat registrats al WEB per matrícula; la Validació de descomptes inclou un històric de tipus 5–8, encara sense expedient `UC116_DOC`. Font autoritativa de lectura: `inscripcions`; rols comercials autoritzats segons `usuaris.ROLS` i `rols(ID,ROL)` d'Intranet (Secretaria, Gestió, Facturació), mai nombres inventats. Cap accés a justificants privats ni modificació fiscal. Les categories 5–8 s'han contrastat amb `codi-drive/intranet-actual/Intranet.php`; categoria 8 és violència de gènere (la icona històrica de monoparental era incorrecta). [Dossier i decisions](../documentacio/04-casos-us/UC-116/17-consulta-intranet-i-historic-descomptes-2026-10-17.md). **Codi en branca, proves i verificació ajornades a validació global; sense merge ni desplegament.**
+
+> **UC-106/33c · Control PHP privat integrat (17/10/2026):** PR [#1124](https://github.com/orgmeriemprismacat-del/verifactu/pull/1124) fusionada (`d5ebdc7d5f488fa60d816cbabbca93e0ca8a0946`). El lector de Secretaria i els tres punts Moodle rebutgen fitxers privats resolts per symlink cap al subarbre públic del canal. Preflight read-only CLI publicat i **84/84 PASS PHP offline**, sense proves de BD ni host real. [Dossier UC106/33c](../documentacio/04-casos-us/UC-106/33-symlink-php-privat-i-preflight-secretaria-2026-10-17.md). **SUPERADA PER aquesta nota** la descripció anterior en branca. Es conserva intacta la nota UC-116 d'aquest README. Sense desplegament, NO-GO operatiu.
+
+> **UC-106/33b · Secretaria i PHP compartit privat (17/10/2026):** quatre punts d'entrada UC106 protegits contra symlinks per fitxer dins del DocumentRoot; **84/84 PASS PHP natius offline** (48 preflight + 36 GET/POST amb sentinella de quatre rutes), sense dades o connexions reals. [Dossier UC106/33b](../documentacio/04-casos-us/UC-106/33-symlink-php-privat-i-preflight-secretaria-2026-10-17.md) i [evidència](../documentacio/05-proves-i-evidencies/UC-106/2026-10-17-private-php-targets-secretary-preflight.json). **SUPERADA PARCIALMENT** la nota precedent de proves per executar només per aquesta prova de symlink; segueix NO-GO d'entorn, binding VERIFIED, banc i fiscal. La nota UC116 més recent es conserva íntegra per damunt d'aquest apartat.
+
+> **UC-106/33 · Revisió de symlinks privats i preflight (17/10/2026):** `enllac-pagament-curs.php` resol ara **cada PHP privat** de WEB per descartar symlinks cap a la intranet pública abans de carregar el pont. [Preflight CLI de Secretaria](scripts/uc106-secretary-preflight.php) amb checks exclusivament de fitxers/extensions, sense sessions, secrets ni BD, **no incloure'l en FTP/DocumentRoot públic**; [dossier UC106/33](../documentacio/04-casos-us/UC-106/33-symlink-php-privat-i-preflight-secretaria-2026-10-17.md). Tests PHP de preflight **32 + 16 PASS**, canvi del PHP de ruta pendent de reexecució nativa amb nova fixture; el codi no és host verificat ni desplegat.
+
+> **UC-106/32b · Enllaç de Secretaria integrat (17/10/2026):** PR [#1104](https://github.com/orgmeriemprismacat-del/verifactu/pull/1104) fusionada a main, SHA `620a308eb0c33970d322ab2c30ff8444ca90c6a5`. Autorització de la pàgina `/alumnes/mostrar-alumne/` abans del codi privat WEB, mètode GET abans de la sessió i directori WEB fora del DocumentRoot/symlink públic. [Prova PHP local 116/116 PASS](../documentacio/05-proves-i-evidencies/UC-106/2026-10-17-secretaria-private-link-native.json) · [dossier UC106/32](../documentacio/04-casos-us/UC-106/32-secretaria-auth-private-code-order-2026-10-17.md). **SUPERADA PER aquesta nota** la referència històrica a PR candidata; queda NO-GO de hosting/BD/dades reals, sense desplegament.
+
+> **UC-106/32 · Enllaç segur de Secretaria (17/10/2026, candidat):** el productor `enllac-pagament-curs.php` rebutja mètodes no GET **abans** del PHP de sessió, torna a exigir `LegacyInvoiceReadContext::open('/alumnes/mostrar-alumne/')` abans d'incloure el codi privat WEB, i rebutja la ruta de codi WEB sota `intranet/`, també si és un symlink. No s'introdueix cap permís fiscal nou ni es canvia la matrícula/IDPAG. [Dossier UC106/32](../documentacio/04-casos-us/UC-106/32-secretaria-auth-private-code-order-2026-10-17.md) · [prova PHP real 116/116 PASS](../documentacio/05-proves-i-evidencies/UC-106/2026-10-17-secretaria-private-link-native.json). **Pendent validació d'entorn/host i integració de la PR**, sense FTP/flags/DDL/desplegament.
+
 # Intranet principal amb VeriFactu
 
-**Objectiu aprovat (14/10/2026):** aquesta carpeta ha de contenir **tot el codi de la intranet principal amb els canvis de VeriFactu integrats**, inclòs el codi que es conserva sense modificacions. [DEC-INTRANET-CODI-COMPLET-2026-10-14-01](../00-control/01-governanca/DEC-INTRANET-CODI-COMPLET-2026-10-14.md). El traspàs actual continua sent **parcial**. Les notes de lots següents són fotografies dels seus talls i no certifiquen l'aplicació completa.
+**Objectiu aprovat (14/10/2026, ratificat 07/12/2026):** `intranet/` ha de contenir **tot el codi de la intranet principal amb VeriFactu integrat**, inclòs el codi conservat sense modificacions. [DEC-INTRANET-CODI-COMPLET-2026-10-14-01](../00-control/01-governanca/DEC-INTRANET-CODI-COMPLET-2026-10-14.md). Les notes de lots d'aquest README són evidències dels seus talls, no una certificació de completitud.
+
+**UC-076 · consumidor específic en branca (26/10/2026, #1316):**
+`uc076-registre-subsanacio.php` i l'adaptador POST del mateix nom a
+`ajax/alumnes/` consumeixen el contracte real SIF de proposta/aprovació/execució/
+consulta. Referències estables i sessió duradora permeten recuperar respostes
+perdudes i traspassar una aprovació a l'executor. No genera payloads AEAT ni
+classifica altres tractaments. OFF i llistes de permisos/causes buides per
+defecte. [Rutes, configuració i límits d'integració](../documentacio/04-casos-us/UC-076/05-consumidor-intranet-2026-10-26.md).
+L'enllaç des de la pantalla comuna es manté al seu front propietari; no integrat
+a main ni desplegat.
+
+> **UC-106 · HTML canònic integrat al codi (16/10/2026):** `alumnes-mostrar-alumne.php` promogut de `codi-drive/intranet-actual/` (blob `83d6165b3e0fb243e475cbf5663b0dd6cc316e69`) preservant CSRF, sessions i flags de UC042, canvis, baixes, USOC i UC111; nou script `js/uc106-course-payment-navigation.js` al modal amb relectura/autorització al servidor. Vegeu [UC-106/16](../documentacio/04-casos-us/UC-106/16-dues-pantalles-canoniques-2026-10-16.md). **No s'ha fet cutover del monòlit JS**, no s'ha desplegat ni verificat l'entorn. Els recursos històrics absents del checkout parcial s'han de confrontar amb la instal·lació. No confondre amb GO funcional, fiscal ni de permisos.
+
+
 
 **UC-001, cercadors i històric (12/10/2026):** [lectors selectius WEB/GESTIO amb política FULL](../documentacio/04-casos-us/UC-001/32-cercadors-i-historic-separat-2026-10-12.md). Tres adapters POST, sense objecte Intranet serialitzat ni escriptures. 128 comprovacions HTTP/MySQL locals, 185 assertions de quatre regressions i10 lints PASS. `ConnexioGestio` exigeix configuració externa i només DEV/TEST; cap fallback cap a WEB o PROD. Resten5/42 dependències i proves del canal complet. Fixture SQL només per a test sintètic. Part del lot ja observada al commit4a828, nous deltes locals per pujada manual; no desplegat.
 
@@ -22,7 +111,7 @@
 
 **ESTAT: migració parcial; no és una aplicació completa ni un paquet autoritzat per desplegar.**
 
-La definició anterior «només codi modificat o nou» queda **SUPERADA PER DEC-INTRANET-CODI-COMPLET-2026-10-14-01**. El destí final inclou el codi conservat, adaptat i nou de tota la intranet principal. Cada incorporació es contrasta amb les fonts i les adaptacions existents, amb dependències i proves identificades. `original/` queda immutable; `codi-drive/` continua com a referència de comparació; el nucli fiscal roman a `sif/`. Completar la carpeta exigeix integrar els fluxos VeriFactu sense recuperar mutadors fiscals legacy substituïts.
+La limitació anterior a codi «modificat o nou» queda **SUPERADA PER [DEC-INTRANET-CODI-COMPLET-2026-10-14-01](../00-control/01-governanca/DEC-INTRANET-CODI-COMPLET-2026-10-14.md)**. El destí final inclou codi conservat, adaptat i nou i les dependències revisades necessàries. El traspàs es fa selectivament, contrastant `original/intranet/`, `codi-drive/intranet-actual/` i els canvis vigents de `main`, sense restaurar mutadors fiscals substituïts. `original/` queda immutable; `codi-drive/` continua essent una còpia de comparació, i `sif/` no es trasllada ni es modifica per reorganitzar canals.
 
 ## Primer bloc: UC-002 — retirades de dos mutadors GET
 
@@ -136,3 +225,16 @@ El preflight de `alumnes-factura.php` NO accepta simplement una còpia no buida 
 ## UC-008 · Candidata sobre main amb entrades desactivades
 
 La consolidació de #315 conserva client signat sense redireccions, token de launch, pàgina, dos AJAX, CSS/JS i proves. `SifIncidentPanelRuntimeGate` retorna **503 abans de carregar sessió** amb flag absent/0 o fora de DEV; flag exacta 1 i bootstrap present són requisits tècnics, no aprovació per activar. **Preparació desactivada; NO-GO d'activació/desplegament**. Lint de 7 PHP i runner aïllat: 44 PASS / 0 FAIL en PHP 8.3.6; blobs comprovats. JavaScript syntax passa; sessió/HTTP/E2E pendents. [Procedència, gate i bloquejos](../00-control/04-auditories/2026-10-12-pr-315-overlay-disabled.md).
+
+
+## UC-029 — alta de saldo monetari i revisió manual (27/10/2026)
+
+`saldos-crear.php`, enllaçada des de `factura-tractament.php` quan el canal està
+habilitat, ofereix previsualització, confirmació, recuperació i revisió de saldos
+antics. Reutilitza sessió/permisos de factura i afegeix CSRF de finalitat pròpia;
+`ajax/alumnes/sifCrearSaldo.php` firma el contracte SIF fix amb actor/rol servidor.
+[Contracte, límits i evidències](../documentacio/04-casos-us/UC-029/README.md).
+Manifest de fonts/dependències: `config/credit-creation-deployment.json`.
+Configuració inerta: `config/credit-creation.runtime.example.ini`; UI/API OFF.
+No s’ha desplegat ni activat. Les proves de navegador no substitueixen la
+verificació de la sessió corporativa real, les evidències comptables ni DEV/PRE.

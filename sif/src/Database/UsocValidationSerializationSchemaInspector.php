@@ -29,6 +29,10 @@ final class UsocValidationSerializationSchemaInspector
         $expression = count($column) === 1
             ? strtolower((string) preg_replace('/[\\s`()]/', '', (string) ($column[0]['GENERATION_EXPRESSION'] ?? '')))
             : '';
+        // MySQL 8.4 INFORMATION_SCHEMA may escape literal quotes as \' even
+        // with the default SQL mode. Normalize that representation only;
+        // the entire resulting expression must still match the contract.
+        $expression = str_replace("\\'", "'", $expression);
         $expression = (string) preg_replace("/_(?:utf8mb4|utf8mb3|utf8|latin1)(?=')/i", '', $expression);
         $columnReady = count($column) === 1
             && stripos((string) ($column[0]['EXTRA'] ?? ''), 'STORED GENERATED') !== false

@@ -1,0 +1,98 @@
+{
+  "uc": "UC-047",
+  "date": "2026-10-21",
+  "repository": "orgmeriemprismacat-del/verifactu",
+  "owner_pr": 946,
+  "scope": "SIF journal refuses terminal state rewrites and missing inserted items before WEB projection",
+  "fixes": [
+    {
+      "id": "UC047-JOURNAL-TERMINAL-FENCE",
+      "start_blob": "05da80138930fd19739d740c93e3950e66296ede",
+      "after_blob": "f0af2840a300af00af5ee6ea6161a9662a1dbd8b",
+      "commit": "b1b7259c5b3602954273206f3adde97af8c869d2",
+      "test": "sif/tests/Contract/uc047-journal-illegal-transition-no-db.php",
+      "test_blob": "e9ecc4b647c2adf1694c25d8bb22ba7b481e6706",
+      "result": {
+        "passed": 7,
+        "failed": 0,
+        "exit": 0
+      },
+      "original_failure": "REVIEW_REQUIRED overwritten to VERIFIED, then reviewed reopen refused"
+    },
+    {
+      "id": "UC047-JOURNAL-ITEM-PREFLIGHT",
+      "previous_blob": "f0af2840a300af00af5ee6ea6161a9662a1dbd8b",
+      "after_blob": "081d5e0212547f207c3c7445a09cbfb67085d2b4",
+      "commit": "93428fc624cbcfb35a0bc283c72835c2c24d5ce3",
+      "test": "sif/tests/Contract/uc047-journal-begin-item-no-db.php",
+      "test_blob": "8f904954dfcfe63d563f1d43d42526e8e3775073",
+      "old": {
+        "passed": 0,
+        "failed": 6,
+        "exit": 1
+      },
+      "new": {
+        "passed": 6,
+        "failed": 0,
+        "exit": 0
+      }
+    }
+  ],
+  "source": "sif/src/Repository/LegacySummaryProjectionJournal.php",
+  "source_blob": "081d5e0212547f207c3c7445a09cbfb67085d2b4",
+  "fake_pdo": "sif/tests/Support/Uc047JournalPdo.php",
+  "fake_pdo_blob": "b0af03f286802bd9246fec73117243eaf09acccf",
+  "runner": {
+    "path": "sif/tests/run-uc047-contracts-no-db.php",
+    "blob": "5347c5db56ddc645bbffa17ef55593c382dc9bcb",
+    "command": "php sif/tests/run-uc047-contracts-no-db.php",
+    "php": "8.4.24",
+    "pass": 184,
+    "fail": 0,
+    "exit": 0,
+    "independent_processes": 11,
+    "stdout_sha256": "41b3d80d0fc8a4d3bba8db35e5b3794ea0a67984e729947ba95a3dae4cd91b34",
+    "group_passes": [
+      11,
+      17,
+      18,
+      7,
+      6,
+      19,
+      7,
+      18,
+      26,
+      41,
+      14
+    ],
+    "exact_git_blobs_matched": true,
+    "php_lint": "PASS"
+  },
+  "ci": "Two new tests included in canonical offline runner and workflow lint, CI PHP outcome not yet established",
+  "stacked_1169": {
+    "duplicate_test_sha": "224330bbb1903ec4ad58f1ee523a016ad0f612ff",
+    "owner_test_same_sha": true,
+    "unique_document_copied": "documentacio/04-casos-us/UC-047/06-regressio-historial-orfe-reader-2026-10-18.md",
+    "copied_sha": "3faccb731fe044624a18f09720a8c80e0252bce5",
+    "pr_status": "DRAFT/open, not merged"
+  },
+  "not_executed": [
+    "canonical complete PHP suite on entire repository",
+    "MySQL InnoDB physical transaction, grants and two-session locks",
+    "HTTP REGAL and Redsys bank callback",
+    "TEST/PRE/PROD migration or deployment"
+  ],
+  "external_dependencies": [
+    "PR #976 callback worker writer",
+    "PR #976 manifest PAY eight SIF and one WEB dependency",
+    "separate monetary WEB writers CURS/PACK/GRUP"
+  ],
+  "not_performed": [
+    "merge",
+    "DDL",
+    "deploy/FTP",
+    "environment flag changes",
+    "real financial operations"
+  ],
+  "global_release": "NO-GO"
+}

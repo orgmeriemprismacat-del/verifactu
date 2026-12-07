@@ -1,0 +1,81 @@
+{
+  "@context": "https://schema.org",
+  "@type": "Course",
+  "name": "Diversitat Lingüística a l'Aula i Adquisició del Català i del Castellà",
+  "url": "https://www.prisma.cat/cursos/diversitat-linguistica-aula-adquisicio-catala-castella",
+  "thumbnailUrl": "https://www.prisma.cat/img/cursos/diversitat-linguistica-aula-adquisicio-catala-castella.jpg",
+  "description": "Curs teòric per entendre i gestionar la diversitat lingüística a les aules catalanes i conèixer els processos d'adquisició del català i castellà com a segona llengua.",
+  "about": [
+    "Diversitat lingüística a Catalunya i al món",
+    "Procés d'adquisició de segones llengües",
+    "Influencia de la L1 sobre l'aprenentatge del català i castellà",
+    "Estratègies i actuacions didàctiques per gestionar la diversitat",
+    "Eines per docents d'Infantil, Primària i Secundària"
+  ],
+  "educationalCredentialAwarded": [
+    "Certificat de formació permanent per al professorat",
+    "Compta per acreditar el perfil professional Immersió i suport lingüístic"
+  ],
+  "educationalLevel": ["Infantil", "Primària", "Secundària"],
+  "learningResourceType": ["Curs en línia", "Formació permanent del professorat"],
+  "inLanguage": "ca",
+  "provider": {
+    "@type": "Organization",
+    "name": "PrisMa. Associació per al Desenvolupament Infantil i Familiar",
+    "sameAs": "https://www.prisma.cat/",
+    "logo": "https://www.prisma.cat/img/logo_prisma_light.png"
+  },
+  "audience": {
+    "@type": "EducationalAudience",
+    "educationalRole": "teacher"
+  },
+  "teaches": [
+    "Diversitat lingüística i llengües minoritzades",
+    "Procés d'adquisició de segones llengües",
+    "Influencia de la primera llengua en l'aprenentatge",
+    "Actuacions didàctiques per la resolució d'interferències lingüístiques",
+    "Comprensió de processos lingüístics per a docents"
+  ],
+  "courseWorkload": "PT40H",
+  "video": {
+    "@type": "VideoObject",
+    "name": "Diversitat Lingüística a l'Aula i Adquisició del Català i del Castellà",
+    "description": "Presentació del curs sobre diversitat lingüística, processos d'adquisició del català i castellà i gestió de la diversitat lingüística a l'aula.",
+    "thumbnailUrl": "https://www.prisma.cat/img/cursos/diversitat-linguistica-aula-adquisicio-catala-castella.jpg",
+    "embedUrl": "https://www.youtube.com/embed/Vi9NWkyH2Fg",
+    "contentUrl": "https://www.youtube.com/watch?v=Vi9NWkyH2Fg",
+    "uploadDate": "2019-09-16T08:00:00+08:00"
+  },
+  "hasCourseInstance": {
+    "@type": "CourseInstance",
+    "courseMode": "Online",
+    "timeRequired": "PT40H",
+    "instructor": [
+      {
+        "@type": "Person",
+        "name": "Carla Ferrerós Pagès",
+        "jobTitle": "Filòloga, doctora per la UdG i professora universitària",
+        "description": "Especialista en diversitat lingüística i processos d'adquisició de llengües i professora associada a la UdG."
+      },
+      {
+        "@type": "Person",
+        "name": "Marta Vilosa Sánchez",
+        "jobTitle": "Filòloga i doctora de la UdG",
+        "description": "Especialista en lingüística aplicada a l'ensenyament de segones llengües, amb experiència internacional i investigadora."
+      },
+      {
+        "@type": "Person",
+        "name": "Jordi Català Llufriu",
+        "jobTitle": "Llicenciat en Filologia Catalana",
+        "description": "Corrector, traductor i assessor lingüístic."
+      }
+    ],
+    "offers": {
+      "@type": "Offer",
+      "url": "https://www.prisma.cat/cursos/diversitat-linguistica-aula-adquisicio-catala-castella",
+      "priceCurrency": "EUR",
+      "price": "90",
+      "availability": "https://schema.org/InStock"
+    }
+  }
+}

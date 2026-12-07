@@ -315,32 +315,6 @@ class Template
 	}
 
 	/* ########################################################################## */
-	/* #######################            WEB            ####################### */
-	/* #######################       INSCRIPCIONS       ####################### */
-	/* ########################################################################## */
-
-	/**
-	* @brief Missatge del text d'enviament d'inscripció
-	* @param $pagFrac pagament fraccionat
-	* @param $tipusCurs tipus del curs
-	* @return string del text d'enviament d'inscripció
-	*/
-	public function getTemplate_Inscripcions_EnviamentInscripcio( $fraccio,
-	$tipusCurs,	$tipusDesc, $dataResol, $datai, $mailing, $titolDocencia,
-	$titulacio, $verificatDescompte, $verificatNovell, $apagar, $preuCar, $conegut ) {
-		$mostrarPagament = 1;
-		include ('templates/inscripcions/dades/dadesNecesariesInscripcio.php');
-		include ('templates/inscripcions/dades/dadesNecesariesVerificacioDescompte.php');
-		include ('templates/inscripcions/enviaments/inscripcio.php');
-		return $missatge;
-	}
-	
-	public function getTemplate_Inscripcions_EnviamentNovellUsoc($verificatNovell ) {
-		include ('templates/inscripcions/enviaments/novell_usoc.php');
-		return $missatge;
-	}
-
-	/* ########################################################################## */
 	/* #######################         SECRETARIA         ####################### */
 	/* #######################       ANUL·LAR CURS       ####################### */
 	/* ########################################################################## */

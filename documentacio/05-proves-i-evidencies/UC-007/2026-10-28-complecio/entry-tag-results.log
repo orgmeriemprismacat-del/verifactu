@@ -1,0 +1,20 @@
+[PASS] Missing flags render no entry
+[PASS] Query flag requires literal one: ''
+[PASS] Page flag requires literal one: ''
+[PASS] Query flag requires literal one: '0'
+[PASS] Page flag requires literal one: '0'
+[PASS] Query flag requires literal one: 'true'
+[PASS] Page flag requires literal one: 'true'
+[PASS] Query flag requires literal one: ' 1'
+[PASS] Page flag requires literal one: ' 1'
+[PASS] Query flag requires literal one: 1
+[PASS] Page flag requires literal one: 1
+[PASS] Query flag requires literal one: true
+[PASS] Page flag requires literal one: true
+[PASS] Enabled entry renders the form
+[PASS] Browser receives exact host integer bound as text
+[PASS] Canonical adapter is composed
+[PASS] No-JavaScript submit does not put an identifier in the URL query
+[PASS] Entry exposes no token or internal configuration
+[PASS] Invoice entry does not inherit the discount access gate
+19 passed, 0 failed (entry markup only; no session, database or HTTP)

@@ -1,0 +1,18 @@
+#!/bin/sh
+# Only used by synthetic loopback HTTP fixtures; no project configuration is mounted.
+set -eu
+[ "${1:-}" = '-S' ] || exit 64
+last_arg=''
+for arg in "$@"; do last_arg="$arg"; done
+fixture_dir=$(dirname -- "$last_arg")
+case "$fixture_dir" in /tmp/*) ;; *) exit 64 ;; esac
+mkdir -p "$fixture_dir/sessions"
+container_name="uc076-http-fixture-$$"
+cleanup() { docker rm -f "$container_name" >/dev/null 2>&1 || true; }
+trap cleanup EXIT
+trap 'cleanup; exit 143' TERM INT
+docker run --rm --name "$container_name" --network host --user "$(id -u):$(id -g)" \
+    --mount "type=bind,src=$fixture_dir,dst=$fixture_dir" \
+    verifactu-php:8.4 php -d "session.save_path=$fixture_dir/sessions" "$@" &
+child_pid=$!
+wait "$child_pid"

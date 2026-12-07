@@ -1,0 +1,50 @@
+UC-111 #1109 — INTRA ↔ SIF durable request-id parity
+2026-10-27, Europe/Madrid · PHP 8.4.24 CLI · no database/network/SMTP
+
+The original INTRA handler coerced requestId with trim((string) POST),
+and the INTRA session memo did not require a canonical session key. SIF
+already enforced a strict ASCII string requestId. This could create
+mismatches/collisions before authenticated journal replay.
+
+Implementation on PR #1109:
+intranet/NoviceValidationRequestMemo.php
+  Git blob fdbda00fea68f620f947740b21f87b910970217f
+  (exact local source bytes matched using git hash-object)
+intranet/ajax/alumnes/sendMsgValidatProfessorNovell.php
+  Git blob e9c140e67eaa89f13a5b2ab095d6e39d4d05bcc2
+  (structurally inspected through GitHub; not in local partial checkout)
+intranet/tests/uc111-intra-request-id-pure.php
+  Git blob 35ca48d703e53b74056ac62649cf39568e52c1f7
+  (exact local test bytes matched)
+intranet/tests/uc111-decision-request-memo-test.php
+  Git blob 9e39b64c5641f5fb070dc75bac27e7c0aa4ef57d
+  (replaced stale $sifDecision assertion with real completion checkpoint)
+
+SIF reference source: NoviceSecretaryDecisionJournalPolicy.php
+  Git blob 0fa5897bb66b0595e30da0eb142ed738db7a57bc
+  (exact local source bytes previously verified)
+SIF SifException source checked for 422 classification.
+
+Executed:
+  php -n -l intranet/NoviceValidationRequestMemo.php -> PASS
+  php -n -l intranet/tests/uc111-intra-request-id-pure.php -> PASS
+  UC111_PARTIAL_OFFLINE_FIXTURE=1 php -n intranet/tests/uc111-intra-request-id-pure.php
+  -> 86 PASS / 0 FAIL; one structural handler check SKIPPED because
+     no complete repo checkout was available in the local container.
+  php -n intranet/tests/uc111-decision-request-memo-unit-test.php
+  -> 9 PASS / 0 FAIL; exact original test blob 58943af00522e1a05f907907d464607651ab5512
+     executed against the corrected helper source.
+
+The new cross-channel test uses actual INTRA helper and actual SIF policy,
+covers 5 positive and 24 invalid source values, malformed session keys,
+and an idempotent success replay. Under a complete checkout the handler
+check is MANDATORY unless UC111_PARTIAL_OFFLINE_FIXTURE=1 is explicitly set.
+The complete consolidated runner was not executed.
+
+Static GitHub inspection independently confirmed:
+- INTRA handler calls canonicalRequestId($_POST['requestId'] ?? null)
+  before cachedResponse(), no coercion;
+- unconditional 503 is still executed before any include/business work;
+- new test is included in UC111 consolidated and secretary-safe suites;
+- SIF journal policy keeps the matching canonicalization rules.
+No HTTP, HMAC, SMTP, SQL, migration, fiscal operation, flag, or deployment.

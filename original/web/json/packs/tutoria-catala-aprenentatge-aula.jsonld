@@ -1,0 +1,128 @@
+{
+  "@context": "https://schema.org",
+  "@type": "Course",
+  "name": "Tutoria Eficaç i Català: Millora l'Aprenentatge i la Comunicació",
+  "url": "https://www.prisma.cat/packs/tutoria-catala-aprenentatge-aula",
+  "thumbnailUrl": "https://www.prisma.cat/img/cursos/tutoria-catala-aprenentatge-aula.jpg",
+  "description": "Aquest pack combina tècniques pràctiques de gestió tutorial amb estratègies per potenciar la competència lingüística dels alumnes. Ofereix recursos per millorar la gestió del dia a dia docent, reforçar l'ensenyament del català i fomentar una experiència educativa més rica, estructurada i positiva.",
+  "about": [
+    "Acció tutorial",
+    "Gestió del grup classe",
+    "Comunicació educativa",
+    "Educació lingüística",
+    "Competència lingüística",
+    "Ensenyament del català",
+    "Clima d'aula",
+    "Comunicació amb famílies",
+    "Estratègies pedagògiques",
+    "Tutoria educativa"
+  ],
+  "teaches": [
+    "Aplicar estratègies de tutoria eficaç a l'aula",
+    "Millorar la gestió del grup classe",
+    "Potenciar la comunicació amb famílies i equips docents",
+    "Prevenir el desgast professional docent",
+    "Millorar la competència lingüística en català",
+    "Aplicar estratègies didàctiques per ensenyar llengua",
+    "Integrar la llengua catalana a totes les àrees curriculars",
+    "Fomentar hàbits d'expressió oral i escrita correctes"
+  ],
+  "educationalLevel": ["Infantil", "Primària", "Secundària"],
+  "learningResourceType": ["Pack de cursos", "Formació permanent del professorat"],
+  "inLanguage": "ca",
+  "provider": {
+    "@type": "Organization",
+    "name": "PrisMa. Associació per al Desenvolupament Infantil i Familiar",
+    "sameAs": "https://www.prisma.cat/",
+    "logo": "https://www.prisma.cat/img/logo_prisma_light.png"
+  },
+  "audience": {
+    "@type": "EducationalAudience",
+    "educationalRole": "teacher"
+  },
+  "courseWorkload": "PT70H",
+  "hasCourseInstance": [
+    {
+      "@type": "CourseInstance",
+      "courseMode": "Online",
+      "timeRequired": "PT40H",
+      "instructor": [
+        {
+          "@type": "Person",
+          "name": "Jordi Català Llufriu",
+          "jobTitle": "Llicenciat en Filologia Catalana",
+          "description": "Corrector, traductor i assessor lingüístic."
+        },
+        {
+          "@type": "Person",
+          "name": "Ariadna Puig Balcells",
+          "jobTitle": "Mestra i correctora en català",
+          "image": "https://www.prisma.cat/img/docents/ariadna-puig-balcells-large.png",
+          "description": "Graduada en Educació Primària i té un postgrau en Assessorament Lingüístic i Serveis Editorials. Ha treballat com a mestra, professora de català per a estrangers, correctora i editora de materials educatius."
+        }
+      ],
+      "name": "El Català a les Aules: Educació Lingüística per a Docents i Alumnes",
+      "url": "https://www.prisma.cat/cursos/catala-aules-educacio-linguistica-docents-alumnes",
+      "thumbnailUrl": "https://www.prisma.cat/img/cursos/catala-aules-educacio-linguistica-docents-alumnes.jpg",
+      "description": "Curs per millorar el domini del català i aprendre estratègies per ensenyar la llengua als alumnes.",
+      "video": {
+        "@type": "VideoObject",
+        "name": "Presentació del curs El Català a les Aules",
+        "description": "Descobreix com millorar el teu domini del català i aplicar estratègies lingüístiques a l’aula.",
+        "thumbnailUrl": "https://www.prisma.cat/img/covers/catala-aules-educacio-linguistica-docents-alumnes.jpg",
+        "embedUrl": "https://www.youtube.com/embed/a2R325SPj9U",
+        "contentUrl": "https://www.youtube.com/watch?v=a2R325SPj9U",
+        "uploadDate": "2019-09-16T08:00:00+08:00"
+      }
+    },
+    {
+      "@type": "CourseInstance",
+      "courseMode": "Online",
+      "timeRequired": "PT30H",
+      "instructor": [
+        {
+          "@type": "Person",
+          "name": "Jordi González Lozano",
+          "jobTitle": "Mestre i pedagog",
+          "image": "https://www.prisma.cat/img/docents/jordi-gonzalez-lozano-large.png",
+          "description": "Mestre i pedagog amb una àmplia experiència com a tutor a Primària i ESO. Especialitzat en competència lectora i didàctica de la lectoescriptura."
+        },
+        {
+          "@type": "Person",
+          "name": "Òscar Lorenzo Romero",
+          "jobTitle": "Psicòleg i orientador educatiu",
+          "image": "https://www.prisma.cat/img/docents/oscar-lorenzo-romero-large.png",
+          "description": "Llicenciat en Psicologia i màster en Psicologia Clínica i de la Salut. Ha treballat com a psicòleg, psicopedagog i orientador educatiu en centres de Primària i Secundària."
+        }
+      ],
+      "name": "Tutoria Eficaç: Tècniques i Recursos Pràctics",
+      "url": "https://www.prisma.cat/cursos/tutoria-eficac-tecniques-recursos-practics",
+      "thumbnailUrl": "https://www.prisma.cat/img/cursos/tutoria-eficac-tecniques-recursos-practics.jpg",
+      "description": "Curs per millorar l'acció tutorial mitjançant tècniques i recursos pràctics de gestió de l'aula i comunicació educativa.",
+      "video": {
+        "@type": "VideoObject",
+        "name": "Presentació del curs Tutoria Eficaç: Tècniques i Recursos Pràctics",
+        "description": "Estratègies i recursos pràctics per millorar la tasca tutorial i el clima de l'aula.",
+        "thumbnailUrl": "https://www.prisma.cat/img/covers/tutoria-eficac-tecniques-recursos-practics.jpg",
+        "embedUrl": "https://www.youtube.com/embed/5HRtjFseWjA",
+        "contentUrl": "https://www.youtube.com/watch?v=5HRtjFseWjA",
+        "uploadDate": "2020-06-04T08:00:00+08:00"
+      }
+    }
+  ],
+  "offers": {
+    "@type": "Offer",
+    "url": "https://www.prisma.cat/packs/tutoria-catala-aprenentatge-aula",
+    "priceCurrency": "EUR",
+    "price": "120",
+    "priceSpecification": {
+      "@type": "PriceSpecification",
+      "price": "160",
+      "priceCurrency": "EUR"
+    },
+    "priceValidUntil": "2026-05-12",
+    "itemCondition": "https://schema.org/NewCondition",
+    "availability": "https://schema.org/InStock",
+    "discount": "25%"
+  }
+}

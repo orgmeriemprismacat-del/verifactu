@@ -1,0 +1,87 @@
+{
+  "uc": "UC-106",
+  "date": "2026-10-17",
+  "pr": 1082,
+  "status": "DRAFT_CODE_IMPLEMENTED_OFFLINE_TESTED_NO_ENVIRONMENT_DEPLOYED",
+  "main_reviewed": "eedccad53b4b5a67bbdd7dc786590c71ec746fcd",
+  "historical_evidence_superseded_for_latest_source": [
+    "2026-10-17-shell-http-native-159-pass.json",
+    "2026-10-17-shell-http-native-165-pass.json"
+  ],
+  "code_blobs": {
+    "intranet-alumne/meus-cursos.php": "a73fd9cd5b984e1cda7180056051615a300c7f65",
+    "intranet-alumne/inc/Uc106StudentShellAuth.php": "2011221a34cd53643c4a2478e5c535342dcf2477"
+  },
+  "test_blobs": {
+    "intranet-alumne/tests/uc106_shell_auth_status_no_db.php": "7ece7fb4d8a61f55fe307ac25cb7a76bae18f746",
+    "intranet-alumne/tests/uc106_shell_http_native_test.py": "70c81ee1264064bce72d8d71eacd08eb8e158739"
+  },
+  "integrity": "git hash-object of each local exact source and test file equaled the named GitHub blob SHA.",
+  "executable_checks": [
+    {
+      "command": "php -l intranet-alumne/meus-cursos.php",
+      "result": "PASS"
+    },
+    {
+      "command": "php -l intranet-alumne/inc/Uc106StudentShellAuth.php",
+      "result": "PASS"
+    },
+    {
+      "command": "php -l intranet-alumne/tests/uc106_shell_auth_status_no_db.php",
+      "result": "PASS"
+    },
+    {
+      "command": "python3 -m py_compile intranet-alumne/tests/uc106_shell_http_native_test.py",
+      "result": "PASS"
+    },
+    {
+      "command": "php -n intranet-alumne/tests/uc106_shell_auth_status_no_db.php",
+      "pass": 25,
+      "fail": 0,
+      "stdout": "UC106 actual helper / synthetic principal: 25 PASS / 0 FAIL"
+    },
+    {
+      "command": "python3 intranet-alumne/tests/uc106_shell_http_native_test.py",
+      "pass": 146,
+      "fail": 0,
+      "stdout": "UC106 real canonical PHP shell, isolated dependencies: 146 PASS / 0 FAIL"
+    }
+  ],
+  "php_version": "8.4.24",
+  "total_pass": 171,
+  "total_fail": 0,
+  "description": "25 PHP assertions on actual helper plus 146 Python assertions checking multiple native PHP CLI subprocesses running actual canonical page/helper under synthetic Moodle dependencies.",
+  "new_runtime_guards": [
+    "Missing/unreadable standalone helper yields HTTP 503 with neutral Secretary recovery, not fatal require_once",
+    "Malformed PHP helper raising ParseError/Throwable is contained in modern shell and yields generic 503",
+    "Neither failure exposes Moodle, old legacy session, browser payment navigation, or login loop",
+    "Existing GET/200, denied principal 401, unsupported method 405 before bootstrap, bad environment 503, and PROD legacy behavior preserved"
+  ],
+  "ci": {
+    "source_head": "5f2386ec09a3b5aaabf8a1ab87a60fb7d4180415",
+    "run_id": 39014308795,
+    "job_id": 117343121199,
+    "conclusion": "failure",
+    "observed_steps": 0,
+    "interpretation": "No GitHub job steps executed; not a PHP test FAIL and not green CI"
+  },
+  "deferred": [
+    "Real Moodle and WEB MySQL authorization/data",
+    "Approved human identity verification and VERIFIED physical bindings",
+    "DDL and grants not applied",
+    "HTTP browser/E2E/SMTP/PAY/SIF/Redsys/AEAT/concurrency",
+    "Full remaining repository suites and environment-dependent tests"
+  ],
+  "dependencies": {
+    "pr1054": "MERGED",
+    "pr1055": "MERGED",
+    "pr996": "OPEN/DRAFT owned elsewhere",
+    "pr1019": "OPEN/DRAFT owned elsewhere"
+  },
+  "environment_modifications": false,
+  "merge": false,
+  "deploy": false,
+  "ftp": false,
+  "database_changes": false,
+  "flag_changes": false
+}

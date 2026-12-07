@@ -1,0 +1,15 @@
+{
+	"@context": "https://schema.org",
+	"@type": "Course",
+	"url": "https://www.prisma.cat/regal/dibuix-en-educacio-visual-plastica",
+	"thumbnailUrl": "https://www.prisma.cat/img/cursos/dibuix-en-educacio-visual-plastica.jpg",
+	"name": "El Dibuix en l'Educació Visual i Plàstica: Espai, Forma i Traç",
+	"description": "El dibuix, com a eina essencial de la pràctica artística, es fonamenta en les relacions entre l'espai, la forma i el traç, així com en la manera com s'articuli cadascun d'aquests elements bàsics de la composició en les arts visuals. En aquest curs es proposa material teòric i pràctic per dotar els participants de coneixements, estratègies i recursos relacionats amb el dibuix que afavoreixin la planificació i aplicació de l'expressió visual i plàstica, des d'un enfocament artístic i globalitzat, a les aules de Primària i Secundària.",
+	"courseCode": "DIB",
+	"provider": {
+		"@type": "Organization",
+		"name": "PrisMa. Associació per al Desenvolupament Infantil i Familiar",
+		"sameAs": "https://www.prisma.cat/",
+		"logo": "https://www.prisma.cat/img/logo_prisma_light.png"
+	}
+}

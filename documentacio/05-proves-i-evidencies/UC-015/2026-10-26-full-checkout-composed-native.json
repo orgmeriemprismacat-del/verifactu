@@ -1,0 +1,53 @@
+{
+  "date": "2026-10-26",
+  "scope": "UC015 full PACK one fiscal recipient plus reconciled UC047; offline code/package",
+  "sourceCommit": "90b64e1c61eb4a350d51db946de41c888a8ae987",
+  "main": "46da43261aa29de0360ac4d99bf7830c6a7c5e6a",
+  "ownerCodeCommit": "aacbca8937fb670bf51aaca589b67f6de78a4ab8",
+  "php": "8.4.27",
+  "node": "24.19.0",
+  "results": {
+    "checkoutGate": "OFFLINE_CODE_AND_PACKAGE_PASS",
+    "offlineChecks": {
+      "passed": 57,
+      "total": 57,
+      "static": 13,
+      "phpLint": 28,
+      "scripts": 16
+    },
+    "typedPackInputAssertions": 87,
+    "uc047CoreAssertions": 247,
+    "uc047Offline": "PASS",
+    "builderRequireComplete": true,
+    "phpWebInspector": true,
+    "phpSifInspector": true,
+    "packageFiles": 2752,
+    "missingRuntimeDependencies": [],
+    "sourceWorkingTreeModified": false,
+    "temporaryPackageDeleted": true
+  },
+  "manifestCounts": {
+    "sifFiles": 1128,
+    "webFiles": 128,
+    "webRuntimeFiles": 683
+  },
+  "gitBlobs": {
+    "sif/src/Service/RedsysPackPaymentIntentService.php": "c63a12195c44c66520c18e3d5e270c87f16e0e7c",
+    "sif/src/Service/RedsysLegacySyncingProcessor.php": "af08f9c5f8c03b18fe6553ea60f7c4dbe79c23cd",
+    "sif/src/Service/LegacySyncService.php": "179400a29c2f7229294065aa897426dd9c7593d4",
+    "sif/config/pay-domain-deployment.json": "87f9a69f6cecbc48abf7e38e91250af259fb5cb1",
+    "sif/tests/run-uc015-checkout-gates.cjs": "464e62c92a38d7c0c45653cbf24993756dd380cc"
+  },
+  "notExecuted": [
+    "MySQL8",
+    "Redsys TEST",
+    "SMTP",
+    "PDF optical QR",
+    "AEAT",
+    "HTTP E2E DEV",
+    "FTP",
+    "deployment"
+  ],
+  "mergedToMain": false,
+  "flagsActivated": false
+}

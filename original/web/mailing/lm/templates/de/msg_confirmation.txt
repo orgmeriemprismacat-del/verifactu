@@ -1,0 +1,12 @@
+﻿Guten Tag,
+
+Ihre E-Mail-Adresse [EMAIL] wurde erfolgreich in unsere Newsletter-Datenbank [LIST] aufgenommen. Die Registrierung ist damit abgeschlossen.
+
+Vielen Dank!
+
+Wenn Sie unseren Newsletter in Zukunft nicht mehr erhalten wollen, klicken Sie bitte auf folgenden Link:
+
+[UNSUBSCRIBE_URL]
+
+-- 
+[SIGNATURE]

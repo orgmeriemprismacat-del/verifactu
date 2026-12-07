@@ -1,0 +1,213 @@
+{
+  "schema_version": 1,
+  "kind": "LOCAL_SYNTHETIC_BOUNDARY_TESTS",
+  "real_mysql": false,
+  "migrations_applied": false,
+  "deployed": false,
+  "tests": [
+    {
+      "suite": "sif/tests/run-uc074-scope-unit.php",
+      "command": [
+        "/workspace/cloud-setup/bin/php",
+        "sif/tests/run-uc074-scope-unit.php"
+      ],
+      "status": "PASS",
+      "exit_code": 0
+    },
+    {
+      "suite": "sif/tests/run-uc074-policy-version-no-db.php",
+      "command": [
+        "/workspace/cloud-setup/bin/php",
+        "sif/tests/run-uc074-policy-version-no-db.php"
+      ],
+      "status": "PASS",
+      "exit_code": 0
+    },
+    {
+      "suite": "sif/tests/run-uc074-no-effect-no-db.php",
+      "command": [
+        "/workspace/cloud-setup/bin/php",
+        "sif/tests/run-uc074-no-effect-no-db.php"
+      ],
+      "status": "PASS",
+      "exit_code": 0
+    },
+    {
+      "suite": "sif/tests/run-uc074-no-effect-source-evidence-no-db.php",
+      "command": [
+        "/workspace/cloud-setup/bin/php",
+        "sif/tests/run-uc074-no-effect-source-evidence-no-db.php"
+      ],
+      "status": "PASS",
+      "exit_code": 0
+    },
+    {
+      "suite": "sif/tests/run-uc074-typed-reader-no-db.php",
+      "command": [
+        "/workspace/cloud-setup/bin/php",
+        "sif/tests/run-uc074-typed-reader-no-db.php"
+      ],
+      "status": "PASS",
+      "exit_code": 0
+    },
+    {
+      "suite": "sif/tests/run-uc074-case-workflow-no-db.php",
+      "command": [
+        "/workspace/cloud-setup/bin/php",
+        "sif/tests/run-uc074-case-workflow-no-db.php"
+      ],
+      "status": "PASS",
+      "exit_code": 0
+    },
+    {
+      "suite": "sif/tests/run-uc074-case-source-no-db.php",
+      "command": [
+        "/workspace/cloud-setup/bin/php",
+        "sif/tests/run-uc074-case-source-no-db.php"
+      ],
+      "status": "PASS",
+      "exit_code": 0
+    },
+    {
+      "suite": "sif/tests/run-uc074-case-executor-no-db.php",
+      "command": [
+        "/workspace/cloud-setup/bin/php",
+        "sif/tests/run-uc074-case-executor-no-db.php"
+      ],
+      "status": "PASS",
+      "exit_code": 0
+    },
+    {
+      "suite": "sif/tests/run-uc074-approval-snapshot-no-db.php",
+      "command": [
+        "/workspace/cloud-setup/bin/php",
+        "sif/tests/run-uc074-approval-snapshot-no-db.php"
+      ],
+      "status": "PASS",
+      "exit_code": 0
+    },
+    {
+      "suite": "sif/tests/run-uc005-source-guard-pure.php",
+      "command": [
+        "/workspace/cloud-setup/bin/php",
+        "sif/tests/run-uc005-source-guard-pure.php"
+      ],
+      "status": "PASS",
+      "exit_code": 0
+    },
+    {
+      "suite": "intranet/tests/test-invoice-fiscal-case-consumer.php",
+      "command": [
+        "/workspace/cloud-setup/bin/php",
+        "intranet/tests/test-invoice-fiscal-case-consumer.php"
+      ],
+      "status": "PASS",
+      "exit_code": 0
+    },
+    {
+      "suite": "intranet/tests/test-invoice-treatment-review.php",
+      "command": [
+        "/workspace/cloud-setup/bin/php",
+        "intranet/tests/test-invoice-treatment-review.php"
+      ],
+      "status": "PASS",
+      "exit_code": 0
+    },
+    {
+      "suite": "intranet/tests/test-invoice-treatment-context.php",
+      "command": [
+        "/workspace/cloud-setup/bin/php",
+        "intranet/tests/test-invoice-treatment-context.php"
+      ],
+      "status": "PASS",
+      "exit_code": 0
+    },
+    {
+      "suite": "intranet/tests/test-invoice-treatment-family.php",
+      "command": [
+        "/workspace/cloud-setup/bin/php",
+        "intranet/tests/test-invoice-treatment-family.php"
+      ],
+      "status": "PASS",
+      "exit_code": 0
+    },
+    {
+      "suite": "intranet/tests/test-invoice-treatment-documents.php",
+      "command": [
+        "/workspace/cloud-setup/bin/php",
+        "intranet/tests/test-invoice-treatment-documents.php"
+      ],
+      "status": "PASS",
+      "exit_code": 0
+    },
+    {
+      "suite": "intranet/tests/test-invoice-treatment-status.php",
+      "command": [
+        "/workspace/cloud-setup/bin/php",
+        "intranet/tests/test-invoice-treatment-status.php"
+      ],
+      "status": "PASS",
+      "exit_code": 0
+    },
+    {
+      "suite": "intranet/tests/invoice-fiscal-case.test.cjs",
+      "command": [
+        "node",
+        "intranet/tests/invoice-fiscal-case.test.cjs"
+      ],
+      "status": "PASS",
+      "exit_code": 0
+    },
+    {
+      "suite": "intranet/tests/invoice-treatment-review.test.cjs",
+      "command": [
+        "node",
+        "intranet/tests/invoice-treatment-review.test.cjs"
+      ],
+      "status": "PASS",
+      "exit_code": 0
+    },
+    {
+      "suite": "intranet/tests/invoice-treatment-documents.test.cjs",
+      "command": [
+        "node",
+        "intranet/tests/invoice-treatment-documents.test.cjs"
+      ],
+      "status": "PASS",
+      "exit_code": 0
+    },
+    {
+      "suite": "intranet/tests/invoice-treatment-status.test.cjs",
+      "command": [
+        "node",
+        "intranet/tests/invoice-treatment-status.test.cjs"
+      ],
+      "status": "PASS",
+      "exit_code": 0
+    },
+    {
+      "suite": "intranet/tests/test-invoice-fiscal-case-http.py",
+      "command": [
+        "python3",
+        "intranet/tests/test-invoice-fiscal-case-http.py"
+      ],
+      "status": "PASS",
+      "exit_code": 0
+    },
+    {
+      "suite": "intranet/tests/test-invoice-treatment-review-http.py",
+      "command": [
+        "python3",
+        "intranet/tests/test-invoice-treatment-review-http.py"
+      ],
+      "status": "PASS",
+      "exit_code": 0
+    }
+  ],
+  "deferred": [
+    "MySQL durability/advisory locks and concurrent processes",
+    "real PrisMa session/roles/HMAC with PAY-DEV",
+    "hosting/PDF/AEAT delivery",
+    "external business producer integrations"
+  ]
+}

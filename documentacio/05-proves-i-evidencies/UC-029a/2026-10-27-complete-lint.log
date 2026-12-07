@@ -1,0 +1,20 @@
+No syntax errors detected in intranet/SifInternalApiClient.php
+No syntax errors detected in intranet/Uc002PaymentPageView.php
+No syntax errors detected in intranet/Uc029aCompensationWorkflow.php
+No syntax errors detected in intranet/ajax/alumnes/compensarSaldo.php
+No syntax errors detected in intranet/alumnes-compensacio-saldo.php
+No syntax errors detected in sif/public/api/credits/apply.php
+No syntax errors detected in sif/src/Repository/PaymentRepository.php
+No syntax errors detected in sif/src/Service/CreditBalanceActionService.php
+No syntax errors detected in sif/src/Service/CreditBalancePayloadBuilder.php
+No syntax errors detected in sif/src/Service/CreditBalanceService.php
+No syntax errors detected in sif/tests/Integration/CreditBalanceActionServiceTest.php
+No syntax errors detected in sif/tests/Integration/CreditBalanceServiceTest.php
+No syntax errors detected in sif/tests/Integration/PaymentRegistrationHttpAuditTest.php
+No syntax errors detected in sif/tests/Integration/Uc029aIntranetHttpTest.php
+No syntax errors detected in sif/tests/Support/credit-compensation-worker.php
+No syntax errors detected in sif/tests/Unit/CreditBalancePayloadBuilderTest.php
+No syntax errors detected in sif/tests/Unit/PaymentExternalReceiptLookupTest.php
+No syntax errors detected in sif/tests/Unit/Uc029aCompensationWorkflowTest.php
+No syntax errors detected in sif/tests/run-uc029a-tests.php
+19 PHP lints passed

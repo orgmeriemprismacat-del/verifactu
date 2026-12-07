@@ -33,7 +33,7 @@ $expect($intranet['category'] === 'ERROR_INTRANET', 'Intranet category must be s
 $reject(fn () => $make('SIF', 'abc', '2620', 'HIGH', '2026-10-11 07:00:00'));
 $reject(fn () => $make('WEB', '', '2620', 'HIGH', '2026-10-11 07:00:00'));
 $reject(fn () => $make('WEB', 'id with spaces', '2620', 'HIGH', '2026-10-11 07:00:00'));
-$reject(fn () => $make('WEB', 'id', 'TOO-LONG', 'HIGH', '2026-10-11 07:00:00'));
+$reject(fn () => $make('WEB', 'id', str_repeat('X', 81), 'HIGH', '2026-10-11 07:00:00'));
 $reject(fn () => $make('WEB', 'id', '2620', 'URGENT', '2026-10-11 07:00:00'));
 $reject(fn () => $make('WEB', 'id', '2620', 'HIGH', '2026-02-31 07:00:00'));
 

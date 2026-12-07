@@ -1,0 +1,26 @@
+'use strict';
+const fs=require('node:fs'), path=require('node:path'), assert=require('node:assert/strict');
+const root=path.resolve(__dirname,'../..');
+const reader=fs.readFileSync(path.join(root,'sif/src/Repository/PackRecipientCommercialPartyLockedPreviewRepository.php'),'utf8');
+const guard=fs.readFileSync(path.join(root,'sif/src/Service/PackRecipientCommercialPartyMutationGuard.php'),'utf8');
+let count=0;function check(name,ok){assert.ok(ok,name);count++;console.log('PASS UC088 locked preview: '+name);}
+check('requires transaction',reader.includes('!$db->inTransaction()'));
+check('validates operation UUID and IDPAG',reader.includes("preg_match('/^[a-f0-9]{8}")&&reader.includes('$idpag <= 0'));
+check('validates deterministic fiscal party key',reader.includes('fiscal-inscription-nif:[a-f0-9]{32}'));
+check('locks commercial operation',reader.includes('FROM commercial_operation WHERE UUID_OPERATION = ? FOR UPDATE'));
+check('locks whole ordered commercial family',reader.includes('FROM commercial_operation_line WHERE UUID_OPERATION = ?')&&reader.includes('ORDER BY ORDRE FOR UPDATE'));
+check('checks pending PACK intents',reader.includes('FROM redsys_payment_intent'));
+check('checks callbacks',reader.includes('FROM redsys_notifications'));
+check('checks prior charges',reader.includes('FROM payment_transaction'));
+check('checks PACK relation origin',reader.includes("SOURCE_TYPE = 'PACK' AND IDPAG = ?"));
+check('checks all existing operation fiscal links',reader.includes('FROM operation_line_invoice_link'));
+check('checks per enrollment historical invoices',reader.includes('FROM factura_linia'));
+check('checks per enrollment historical relations',reader.includes("SOURCE_TYPE = 'INSCRIPCIO'"));
+check('locks recipient commercial party rows',reader.includes('FROM commercial_operation_party'));
+check('all reads use FOR UPDATE',reader.match(/FOR UPDATE/g).length >= 9);
+check('calls existing canonical collision guard',reader.includes('PackRecipientCommercialPartyMutationGuard::inspect('));
+check('guard compares full SIF commercial lines',guard.includes('count($selected) + count($unselectedIds) !== count($byId)'));
+check('guard prevents partial replay',guard.includes('$already !== 0 && $bind !== []'));
+check('not an issuer or bank writer',!/INSERT INTO|UPDATE commercial_operation|->commit\(|curl_exec\(|issueInvoice\(/.test(reader));
+check('no flag can turn preview into writer',!reader.includes('SIF_UC088_FISCAL_PARTY_WRITER_ENABLED'));
+console.log('UC088 locked preview source: '+count+'/'+count+' PASS; PHP/SQL not executed.');

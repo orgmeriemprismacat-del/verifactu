@@ -1,0 +1,25 @@
+UC020b offline suite: 0 runners PASS / 1 FAIL
+[FAIL] intranet/tests/uc020b-projection-curl-pure.php exit=1
+[FAIL] partial cURL configuration cannot perform a request
+[FAIL] failed cURL options close handle without executing
+[FAIL] missing or foreign prepare request rejected
+[FAIL] missing or foreign prepare request rejected
+[FAIL] missing or foreign acknowledge request rejected
+[FAIL] missing or foreign acknowledge request rejected
+[FAIL] missing or foreign complete request rejected
+[FAIL] missing or foreign complete request rejected
+[FAIL] missing or foreign reconcile request rejected
+[FAIL] missing or foreign reconcile request rejected
+[FAIL] missing or foreign reconcile-notification request rejected
+[FAIL] missing or foreign reconcile-notification request rejected
+[FAIL] every attempt closes its transport handle
+[PASS] verified TLS, HTTPS and no redirects are required
+[PASS] matching prepare request accepted
+[PASS] matching acknowledge request accepted
+[PASS] matching complete request accepted
+[PASS] matching reconcile request accepted
+[PASS] matching reconcile-notification request accepted
+[PASS] read-only inspection does not require a durable journal response
+[PASS] uncertain transport cannot confirm completion
+[PASS] wire keeps stable business id distinct from HMAC nonce
+UC020b projection cURL mock: 9 PASS / 13 FAIL

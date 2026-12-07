@@ -1,0 +1,47 @@
+{
+  "date": "2026-10-26",
+  "pr": 1340,
+  "base_remote_commit": "0a0961648c7575db1df0362ed0fc9fc4a8c41525",
+  "candidate_audit": {
+    "passed": 25,
+    "total": 25,
+    "historical_files": 190,
+    "release_sources": 1889,
+    "critical_php_sql": 864,
+    "adapted_since_historical": 21
+  },
+  "negative_mutations": {
+    "passed": 16,
+    "failed": 0
+  },
+  "runner_selftest": {
+    "passed": 8,
+    "failed": 0
+  },
+  "php_lint": {
+    "documentacio/05-proves-i-evidencies/UC-009/check-integrated-manifest.php": true,
+    "documentacio/05-proves-i-evidencies/UC-077/load-candidate-provenance.php": true,
+    "sif/scripts/run-uc009-offline.php": true,
+    "sif/tests/run-uc009-offline-gate-selftest.php": true,
+    "sif/tests/run-uc077-provenance-no-db.php": true
+  },
+  "runtime_core_delta": [],
+  "historical_default": "expected failure against original snapshot; retained unchanged default behavior",
+  "historical_manifest_sha256": "c1eb7f25ae668dbe9841bbd15aee59f91b1e70c9f1000d2a69f4f81b13a284c1",
+  "new_mysql_run": false,
+  "previous_mysql_evidence": "104/104 on unchanged runtime core",
+  "ci_previous_commit": {
+    "state": "failure",
+    "sample_runs": [
+      40302576551,
+      40302576563
+    ],
+    "sample_jobs_steps": [],
+    "sample_runner_id": 0,
+    "cause": "not established"
+  },
+  "environment_validation": "deferred by explicit user instruction until purchase flow implemented, code uploaded by user and access provided",
+  "decision": "PROPOSED_PENDING_REVIEW",
+  "deployed": false,
+  "merged": false
+}

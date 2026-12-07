@@ -1,0 +1,2 @@
+PASS real Chromium + PHP page/proxy/gate/document download composition; fixture session and upstream
+65 PASS / 0 FAIL; real HTTP, real read gate; fixture identity/SIF, no DB or fiscal mutation

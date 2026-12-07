@@ -1,0 +1,40 @@
+{
+  "uc": "UC-015",
+  "date": "2026-10-26",
+  "branch": "integration/uc015-pack-integre-receptor-unic-20261024",
+  "scope": "Standalone native PHP 8.4 verification of the exact PACK commercial money allocator and two versioned no-DB tests.",
+  "sources": {
+    "web/inc/PackEnrollmentMoneyAllocator.php": "0f03cffc5c9f12b969073a84ad841fbc7b1e3b32",
+    "web/tests/uc015_pack_enrollment_money_no_db.php": "5a6ad132e2b8d03136981aa0af1cc2d17f79dfe8",
+    "web/tests/uc015_pack_enrollment_money_property_no_db.php": "3a75914b762b3934a7ceff79e4eb89cf645d34b1"
+  },
+  "method": "Fetched via GitHub connector, reconstituted in isolated /tmp scratch checkout preserving relative paths. git hash-object of all three source files matched the GitHub blob SHA exactly before execution.",
+  "runtime": "PHP 8.4.24 CLI",
+  "commands": [
+    "php -l web/inc/PackEnrollmentMoneyAllocator.php",
+    "php -l web/tests/uc015_pack_enrollment_money_no_db.php",
+    "php -l web/tests/uc015_pack_enrollment_money_property_no_db.php",
+    "php web/tests/uc015_pack_enrollment_money_no_db.php",
+    "php web/tests/uc015_pack_enrollment_money_property_no_db.php"
+  ],
+  "results": {
+    "exact_git_blobs": 3,
+    "php_lint_pass": 3,
+    "integer_money_regression": {
+      "pass": 44,
+      "fail": 0,
+      "stdout": "UC015 PACK enrollment integer-money: 44 PASS / 0 FAIL (no DB)"
+    },
+    "deterministic_property_test": {
+      "pass": 10000,
+      "fail": 0,
+      "stdout": "UC015 PACK deterministic money properties: 10000 PASS / 0 FAIL (no DB)"
+    }
+  },
+  "limitations": [
+    "These are isolated executions of the three byte-identical source files; not execution from a complete repository checkout.",
+    "No SQL, receipt, bank, notification, tax invoice or outbox is executed.",
+    "This does not verify actual WEB registration, MySQL transaction, callback idempotence, SIF allocations, fiscal recipient, SMTP or AEAT.",
+    "No flags, FTP, DDL, main merge, payment or deployment."
+  ]
+}

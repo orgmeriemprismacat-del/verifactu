@@ -1,0 +1,96 @@
+{
+  "publication_commit": "5dee99cd84f323474a8b5ce20e297e5414c97145",
+  "results": [
+    {
+      "path": "sif/src/Service/FiscalCancellationExecutionEvidence.php",
+      "expected": "19989c92d7a18539b672e5f2bcd79f64d7b356ce",
+      "actual": "19989c92d7a18539b672e5f2bcd79f64d7b356ce",
+      "match": true
+    },
+    {
+      "path": "sif/src/Service/FiscalCancellationWorkflow.php",
+      "expected": "83d717796fdf0efedee1f9a6ada6ddcdfbab571b",
+      "actual": "83d717796fdf0efedee1f9a6ada6ddcdfbab571b",
+      "match": true
+    },
+    {
+      "path": "sif/src/Service/FiscalRecordUc074ApprovalService.php",
+      "expected": "3a50e966a4f75050687bbd391efd59aaf2de2591",
+      "actual": "3a50e966a4f75050687bbd391efd59aaf2de2591",
+      "match": true
+    },
+    {
+      "path": "sif/src/Service/FiscalRecordService.php",
+      "expected": "a65d03c2c370e36878e02fdeb03a25eafdbeda4f",
+      "actual": "a65d03c2c370e36878e02fdeb03a25eafdbeda4f",
+      "match": true
+    },
+    {
+      "path": "sif/src/Service/FiscalCorrectionCaseExecutor.php",
+      "expected": "f97b7d6ccdaedaa9a2c791e05d3e3faea6565c5e",
+      "actual": "f97b7d6ccdaedaa9a2c791e05d3e3faea6565c5e",
+      "match": true
+    },
+    {
+      "path": "sif/src/Service/FiscalCorrectionCaseRuntime.php",
+      "expected": "2e604a2b139df318c2469dff71728b687dd40c05",
+      "actual": "2e604a2b139df318c2469dff71728b687dd40c05",
+      "match": true
+    },
+    {
+      "path": "sif/src/Service/FiscalCorrectionCaseSource.php",
+      "expected": "ace3df61805bec4577deb6071cc2adb9492d51f7",
+      "actual": "ace3df61805bec4577deb6071cc2adb9492d51f7",
+      "match": true
+    },
+    {
+      "path": "sif/public/api/factures/fiscal-record-correction.php",
+      "expected": "10597c9e608a204cfbe5bb629c97eeb8b9b9679f",
+      "actual": "10597c9e608a204cfbe5bb629c97eeb8b9b9679f",
+      "match": true
+    },
+    {
+      "path": "intranet/Uc075CancellationWorkflow.php",
+      "expected": "1367dda0f16b69ff0f3ff31295e2e8e5f1bee045",
+      "actual": "1367dda0f16b69ff0f3ff31295e2e8e5f1bee045",
+      "match": true
+    },
+    {
+      "path": "intranet/Uc075CancellationConfig.php",
+      "expected": "b13c2534ab03f7162428ebce2ec2eebfa34d3b65",
+      "actual": "b13c2534ab03f7162428ebce2ec2eebfa34d3b65",
+      "match": true
+    },
+    {
+      "path": "intranet/js/uc075-registre-anullacio.js",
+      "expected": "c8dbe20914b6a3b107b931ea1990ccd0a44e3f10",
+      "actual": "c8dbe20914b6a3b107b931ea1990ccd0a44e3f10",
+      "match": true
+    },
+    {
+      "path": "intranet/factura-tractament.php",
+      "expected": "21cb8656e285533f749e060e788c8f5d5cb27b7a",
+      "actual": "21cb8656e285533f749e060e788c8f5d5cb27b7a",
+      "match": true
+    },
+    {
+      "path": "intranet/js/invoice-fiscal-case.js",
+      "expected": "bb15372875b3ccbd1059b1c5003a9ce75602f042",
+      "actual": "bb15372875b3ccbd1059b1c5003a9ce75602f042",
+      "match": true
+    },
+    {
+      "path": "intranet/js/invoice-treatment-review.js",
+      "expected": "3abbcb28f83e1888ed233752940da195566c9082",
+      "actual": "3abbcb28f83e1888ed233752940da195566c9082",
+      "match": true
+    },
+    {
+      "path": "sif/config/pay-domain-deployment.json",
+      "expected": "8936d6a9928cac6ea5a9e8cc51ceb7053fc15228",
+      "actual": "8936d6a9928cac6ea5a9e8cc51ceb7053fc15228",
+      "match": true
+    }
+  ]
+}
+

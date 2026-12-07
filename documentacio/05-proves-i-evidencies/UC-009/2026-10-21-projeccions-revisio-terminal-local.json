@@ -1,0 +1,56 @@
+{
+  "uc": "UC-009",
+  "date": "2026-10-21",
+  "repository": "orgmeriemprismacat-del/verifactu",
+  "branch": "integration/uc009-consolidacio-selectiva-20261018",
+  "scope": "Terminal AEAT persisted-response projection consistency, not a complete PAY/AEAT integration test.",
+  "source_git_blobs": {
+    "sif/src/autoload.php": "90a706911186688d3f4e81cdcd3ef137dddadbd8",
+    "sif/src/Exception/SifException.php": "666b776e462322f5112b52908a178e9a026cc979",
+    "sif/src/Service/AeatTerminalResponseConsistency.php": "57eee07b46d6d28284f4f154050feba8dbbb1220",
+    "sif/tests/run-uc009-terminal-response-pure.php": "62a597e8f542f8f09b32a8117d7a68f19a025b37"
+  },
+  "git_blob_verification": {
+    "files": 4,
+    "matched": 4,
+    "tool": "git hash-object, local byte-exact files reconstructed from the connected GitHub repository"
+  },
+  "php_cli": "8.4.24",
+  "php_lint": {
+    "passed": 4,
+    "failed": 0
+  },
+  "executed": {
+    "official_runner": {
+      "command": "php sif/tests/run-uc009-terminal-response-pure.php",
+      "pass": 25,
+      "fail": 0,
+      "exit_code": 0
+    },
+    "independent_local_harness": {
+      "pass": 25,
+      "fail": 0,
+      "exit_code": 0,
+      "notes": "Independent array-driven repetition; not a second official suite and overlaps all official scenarios."
+    }
+  },
+  "new_contract": "Reject malformed duplicate/requires_review projections and false requires_review for REJECTED/ACCEPTED_WITH_ERRORS/AEAT duplicate, while allowing accepted responses with local flow-control warning and historic attempts lacking those optional fields.",
+  "mysql_regressions": "Two extra adversarial cases written in AeatReviewReconciliationServiceTest::testRejectsContradictoryTerminalResponseBeforeFiscalStateUpdate, not executed against MySQL.",
+  "integrated_into_main": false,
+  "not_executed": [
+    "MySQL 8 integration classes",
+    "Full checkout and combined UC009 offline workflow",
+    "AEAT TEST certificate/SOAP",
+    "HTTP browser/session/HMAC/CSRF/RBAC",
+    "PRE/PROD and deployment"
+  ],
+  "changes_prohibited": [
+    "no merge",
+    "no DDL",
+    "no FTP",
+    "no activation of the two HTTP 503 endpoints",
+    "no AEAT send",
+    "no production flags"
+  ],
+  "status": "IMPLEMENTED_ON_DRAFT_INTEGRATION_BRANCH; PURE_RUNNER_EXECUTED; MYSQL_AND_ENVIRONMENT_NOT_VERIFIED"
+}

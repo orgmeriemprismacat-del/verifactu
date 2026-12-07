@@ -2,6 +2,7 @@
 
 namespace Prisma\Sif\Service;
 
+use Prisma\Sif\Domain\DecimalAmount;
 use Prisma\Sif\Exception\SifException;
 
 final class InvoiceBeforePaymentServerPayloadAssembler
@@ -72,7 +73,11 @@ final class InvoiceBeforePaymentServerPayloadAssembler
             }
 
             $participantNames[] = $name;
-            $totalCents += $this->moneyToCents($amount);
+            $amountCents = $this->moneyToCents($amount);
+            if ($totalCents > PHP_INT_MAX - $amountCents) {
+                throw SifException::validation('Invoice before payment total exceeds the integer range');
+            }
+            $totalCents += $amountCents;
 
             $line = [
                 'concept' => 'Curs ' . $courseTitle,
@@ -296,21 +301,30 @@ final class InvoiceBeforePaymentServerPayloadAssembler
 
     private function money(mixed $value, string $message): string
     {
-        if (!is_numeric($value)) {
+        // DEC-SIF-2026-10-12: reject lossy inputs before preview/fingerprint.
+        // DecimalAmount also supports floats for other consumers; UC-004 must not.
+        if (!is_int($value) && !is_string($value)) {
             throw SifException::validation($message);
         }
 
-        return number_format((float) $value, 2, '.', '');
+        try {
+            return DecimalAmount::normalize($value);
+        } catch (\InvalidArgumentException) {
+            throw SifException::validation($message);
+        }
     }
 
     private function moneyToCents(string $money): int
     {
-        return (int) round(((float) $money) * 100);
+        return DecimalAmount::cents($money);
     }
 
     private function centsToMoney(int $cents): string
     {
-        return number_format($cents / 100, 2, '.', '');
+        return $this->money(
+            DecimalAmount::format($cents),
+            'Invoice before payment total exceeds the supported monetary range'
+        );
     }
 
     private function requiredString(mixed $value, string $message): string

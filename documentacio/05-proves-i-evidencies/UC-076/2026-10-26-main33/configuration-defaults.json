@@ -1,0 +1,30 @@
+{
+  "scope": "configuration defaults in isolated container only; no effective host config or flags changed",
+  "command": [
+    "docker",
+    "run",
+    "--rm",
+    "--network",
+    "none",
+    "--mount",
+    "type=bind,src=/workspace/work/uc076-main33-composed,dst=/repo,readonly",
+    "-w",
+    "/repo",
+    "verifactu-php:8.4",
+    "php",
+    "-r",
+    "$c=require \"sif/config/uc074-fiscal-record.php\";foreach([\"approval_enabled\",\"execution_enabled\"] as $k){if($c[$k]!==false)exit(1);}foreach([\"approval_roles\",\"execution_roles\",\"allowed_record_types\",\"anulacio_reason_codes\",\"subsanacio_reason_codes\"] as $k){if($c[$k]!==[])exit(1);}echo json_encode($c);"
+  ],
+  "exit_code": 0,
+  "configuration": {
+    "approval_enabled": false,
+    "execution_enabled": false,
+    "approval_roles": [],
+    "execution_roles": [],
+    "allowed_record_types": [],
+    "anulacio_reason_codes": [],
+    "subsanacio_reason_codes": [],
+    "signed_path": "/api/factures/fiscal-record-correction.php"
+  },
+  "stderr": ""
+}

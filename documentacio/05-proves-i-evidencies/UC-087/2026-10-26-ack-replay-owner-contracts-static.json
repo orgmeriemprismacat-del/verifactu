@@ -1,0 +1,91 @@
+{
+  "date": "2026-10-26",
+  "source_code_head": "7a032a6c4a8cf56f367184a47d0ed5a39078af2d",
+  "main_sha": "c9cea28632b15d041b5e1bd3fd20cf9daa1f6a45",
+  "mode": "read-only Python textual inspection and explicitly described countermodel; not PHP/SQL/HTTP execution",
+  "checks": [
+    {
+      "label": "GRUP producer is standard-base64 IV+MAC+ciphertext",
+      "pass": true
+    },
+    {
+      "label": "GRUP enrollment token remains separate from gp2 invitation",
+      "pass": true
+    },
+    {
+      "label": "legacy route renders shared group confirmation page",
+      "pass": true
+    },
+    {
+      "label": "shared page loads the shared consumer JS",
+      "pass": true
+    },
+    {
+      "label": "shared JS invokes cookie-based confirmation endpoint",
+      "pass": true
+    },
+    {
+      "label": "shared endpoint reads PACK cookie",
+      "pass": true
+    },
+    {
+      "label": "shared endpoint decodes PACK v2",
+      "pass": true
+    },
+    {
+      "label": "PACK composition cursor still lacks explicit completion guard",
+      "pass": true
+    },
+    {
+      "label": "PACK composition only checks minimum cardinality",
+      "pass": true
+    },
+    {
+      "label": "PACK writes using resulting edition prefix",
+      "pass": true
+    }
+  ],
+  "implemented_here": false,
+  "owner_contracts": {
+    "group_confirmation": "Legacy enrollment producer/raw path still reaches a shared PACK-v2-cookie consumer. Migrate under UC015/UC016 owner without replacing enrollment token with gp2 payment invitation or trusting unrelated PACK cookie.",
+    "pack_composition": "The independent commercial assembly cursor can leave a two-course prefix on a later fetch failure; minimum-two check does not prove complete membership. Owner must validate complete authoritative selection before claims/IDPAG/SMTP."
+  },
+  "sources": {
+    "web/DescompteGrup.php": {
+      "sha256": "f86350d53d7af8219f58d1c76bab512e68643863ee3d32114b11e134f70e68f2",
+      "git_blob": "781c2405368e7aac57dc54fa16c67371549d9f21"
+    },
+    "web/ajax/enviarInscripcioPack.php": {
+      "sha256": "de8a1999403df9ee3f3f3b9df0ef97bb272a15ee7a9b76438d633ba4fd0b7bbe",
+      "git_blob": "aba55c9bee36ba0011bc30b7f4a7e6cec2d2e714"
+    },
+    "web/.htaccess": {
+      "sha256": "91e097d340a8597c25b21dcbc284ffce6beab318ee797896a81f0460824087cb",
+      "git_blob": "26ea0d1059b97c530aacf988e72e69ab9a502704"
+    },
+    "web/pagina_confirmacio_descompte_grup.php": {
+      "sha256": "47e79340728974fdee62fc16a0ec91425b4f128a210a7f6eac3a886987173d77",
+      "git_blob": "17b4902f3552989856096f14c42dcc95ad5abb50"
+    },
+    "web/js1619773569/mostrarConfirmacioPagamentGrupAutomatic.min.js": {
+      "sha256": "bb058a7f6f77864345b415a81386e19711d30c9dbc7f77b22df10e6cb22f84ea",
+      "git_blob": "a751e08d02aa39de3041a09b7ad20704aa274fd4"
+    },
+    "web/ajax/mostrar_pagina_confirmacio_pagament_grup_automatic.php": {
+      "sha256": "6951a50ecd02008db54a11bbf161c5ff8eb13b9adb7080383dc13004ac34b373",
+      "git_blob": "2b33f649adcda4d9b0ae13a00c97511cbf69f6fa"
+    }
+  },
+  "acceptance_prepared_not_executed": [
+    "GRUP producer and authoritative consumer agree on product/family/enrollment and private handoff; no cross-product PACK cookie selection.",
+    "GRUP unchanged committed replay returns original bytes, no duplicate IDs/mail/payment; malformed handoff has safe error.",
+    "PACK complete two/three-course selections preserve existing rules; false/premature EOF after two of three must deny before any new effect.",
+    "Do not change price allocation, academic identity, recipient-per-payment or IDOtro OFF."
+  ],
+  "not_executed": [
+    "PHP/Node native, SQL/MySQL, HTTP/browser, SMTP, banking, flags/DDL/deployment"
+  ],
+  "owned_code_head": "7a032a6c4a8cf56f367184a47d0ed5a39078af2d",
+  "post_merge_code_head": "8dd7ed4869f67a6033b6308e3a613bad8a04dde6",
+  "upstream_main_at_completion": "33f16191f1d8006c94a742e011ddd04162a02a90"
+}

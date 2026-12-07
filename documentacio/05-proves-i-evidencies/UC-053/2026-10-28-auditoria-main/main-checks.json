@@ -1,0 +1,26 @@
+{
+  "main_sha": "ebc252d5fbe687741405b14262c1feddb821b272",
+  "node_version": "v24.22.1",
+  "checks": [
+    {
+      "command": "node sif/tests/uc082-panel.test.cjs",
+      "exit": 0,
+      "status": "PASS",
+      "assertions": 13,
+      "kind": "Native JavaScript DOM/fetch simulation",
+      "log": "main-uc082-panel.log"
+    },
+    {
+      "command": [
+        "node",
+        "-e",
+        "const fs=require(\"node:fs\");const m=JSON.parse(fs.readFileSync(\"sif/config/pay-domain-deployment.json\",\"utf8\"));const p=\"scripts/sync-web-invoice-relations.php\";console.log(JSON.stringify({path:p,inSifFiles:m.sifFiles.includes(p)}));process.exit(m.sifFiles.includes(p)?0:1)"
+      ],
+      "exit": 1,
+      "status": "FAIL",
+      "reason": "Required private WEB link worker absent from sifFiles; shared manifest left untouched",
+      "kind": "Executed static manifest contract",
+      "log": "main-release-manifest.log"
+    }
+  ]
+}

@@ -1,0 +1,27 @@
+PASS authorized read delivers exact bytes without reference
+PASS case grant required even for secretary role
+PASS grant alone does not give read role
+PASS cross-subject read rejected
+PASS decision binds the exact previewed content version
+PASS configured numeric role ids work without granting other roles
+PASS manual approval atomically records decision retention and outbox
+PASS denial records no sensitive reason and preserves commercial responsibility
+PASS decision replay is idempotent
+PASS decision replay cannot change decision
+PASS decision replay requires current grant
+PASS new request cannot decide resolved case again
+PASS resolution commit failure rolls back all metadata and outbox
+PASS month-end review schedules April 30 and purges exactly when due
+PASS pending WEB projection does not extend document retention
+PASS purge refuses review with an invalid terminal projection state
+FAIL dry run neither journals nor removes: RuntimeException assertion failed
+PASS historical hold does not extend mandatory retention
+PASS deadline not reached blocks purge
+PASS purge role without case grant is denied
+PASS missing bytes without prior journal are corruption
+PASS hold after durable intent does not extend mandatory retention
+PASS grant revoked after durable intent blocks before unlink
+PASS physical purge records tombstone and evidence proof
+PASS completed purge replay performs no new deletion
+PASS crash after unlink is recoverable using durable matching intent
+UC116 lifecycle: 25 PASS / 1 FAIL (synthetic filesystem + PDO fault injection)

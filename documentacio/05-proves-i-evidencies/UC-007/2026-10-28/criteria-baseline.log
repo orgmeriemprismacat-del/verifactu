@@ -1,0 +1,17 @@
+[PASS] testCanonicalTextSearchesRemainCompatible
+[PASS] testOptionalNullAndBlankCriteriaRemainOmitted
+[FAIL] testTextCriteriaRejectScalarCoercions: Expected exception Prisma\Sif\Exception\SifException was not thrown
+[FAIL] testArraysAndObjectsAreNeverConvertedToText: Expected exception Prisma\Sif\Exception\SifException, got ErrorException
+[FAIL] testMalformedTextCannotReachTheDatabase: Expected exception Prisma\Sif\Exception\SifException was not thrown
+[PASS] testExistingTextLengthsAndFormatsRemainEnforced
+[FAIL] testBooleansAndFloatsCannotSelectAnIntegerId: Expected exception Prisma\Sif\Exception\SifException was not thrown
+[FAIL] testIdsRejectArraysAndObjectsWithoutCasting: Expected exception Prisma\Sif\Exception\SifException, got ErrorException
+[PASS] testIdsRequirePositiveDecimalNotation
+[FAIL] testIntegerBoundariesAreExactBeforeCasting: Expected exception Prisma\Sif\Exception\SifException was not thrown
+[PASS] testDecimalStringsAndDeduplicationRemainCompatible
+[FAIL] testSourceIdsMustBeAList: Expected exception Prisma\Sif\Exception\SifException was not thrown
+[PASS] testSourceTypeAndNonemptyIdsAreRequiredTogether
+[PASS] testDistinctSourceIdLimitRemainsTwoHundred
+[PASS] testUnknownAndEmptyCriteriaRemainRejected
+[FAIL] testQueryRejectsMalformedCriteriaBeforeAnyDatabaseRead: Expected exception Prisma\Sif\Exception\SifException, got RuntimeException
+8 passed, 8 failed (pure criteria tests; no DB)

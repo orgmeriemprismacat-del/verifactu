@@ -1,0 +1,103 @@
+{
+  "version": 1,
+  "date": "2026-10-25",
+  "timezone": "Europe/Madrid",
+  "base_commit": "bc009c2d8f2cc308e4e81351aa2ab20c5a140ca3",
+  "main_observed": "175bb506144a2b13223f310a83e5a79e8eb4536f",
+  "business_method_matrix": "matriu-metodes.md",
+  "purpose": "Source identity for read-only status projection and detail ownership; no fiscal policy or release approval.",
+  "consumer_code_and_tests": [
+    {
+      "path": "intranet/InvoiceTreatmentReview.php",
+      "git_blob_sha1": "b32f99fdb33e3a0e19572c8d09901b551a8a6c84",
+      "sha256": "632417c8488929deb027186629427068f90a107c2848cc8a81930c7fce9e9536"
+    },
+    {
+      "path": "intranet/factura-tractament.php",
+      "git_blob_sha1": "8865022564f2f57a2ea9781fcabb949e77e18d0e",
+      "sha256": "00ca6b4bd307174392de52e7ac4e3a95de2859402c1a9ec1e525ee6ae9b510ae"
+    },
+    {
+      "path": "intranet/js/invoice-treatment-review.js",
+      "git_blob_sha1": "31908f7d1c043042822dfb7cbb9b72d8495f6735",
+      "sha256": "3afe69a80992586097f9bd593dfe63b70f776eac30306820f46c9840db16cbf0"
+    },
+    {
+      "path": "intranet/tests/test-invoice-treatment-review.php",
+      "git_blob_sha1": "af9e273e082390519187b706b0b0d70575408277",
+      "sha256": "55cd741ad5b1f4c9167dd44dffb8d82562f01be7af45f3fedc1ef91e7921007f"
+    },
+    {
+      "path": "intranet/tests/invoice-treatment-review.test.cjs",
+      "git_blob_sha1": "38ed207ad5c7197558e34e9090144b916779f202",
+      "sha256": "4839ee820ea8e2724a842e713aae9f80b5856ca370f8bdd6d0c62ec3942e698e"
+    },
+    {
+      "path": "intranet/tests/test-invoice-treatment-status.php",
+      "git_blob_sha1": "638379a4ab06ee29e2d9bbf2983fe3c3282826a1",
+      "sha256": "9b640174b62d42621734ffdfcb507d5924d270bacc41f17234f8d132eaf71519"
+    },
+    {
+      "path": "intranet/tests/invoice-treatment-status.test.cjs",
+      "git_blob_sha1": "4e9e2583fb1639408604b3583f2b034be242ed63",
+      "sha256": "275a67fe4574dda6259f344298c064d2bc6b609e67e69c8f4c7463c8e86e4b54"
+    },
+    {
+      "path": "intranet/tests/test-invoice-treatment-review-http.py",
+      "git_blob_sha1": "8a88f55b7f0e62efeaab1916be8ef0897fa8a7dd",
+      "sha256": "30c76fbf1fbfb18bd66ab62016da3d061e9671617c5f951cc360caa9cbf280fc"
+    }
+  ],
+  "unchanged_dependencies_and_business_sources": [
+    {
+      "path": "sif/src/Service/InvoiceQueryService.php",
+      "git_blob_sha1": "aff75c383f55279b1cbff0426cb4ba01d0ad1550",
+      "sha256": "7eac96427a735ba34b679ccc3d71a0260d4486b1c03e038e91ebcfeb14ee7822"
+    },
+    {
+      "path": "sif/src/Repository/InvoiceReadRepository.php",
+      "git_blob_sha1": "f6760847ad4fbcb918afe56bae35c1cf2f7c91e1",
+      "sha256": "51a24fe059616b6fb4e8b84609a4ce4b81343142130c806416c7432f4596921a"
+    },
+    {
+      "path": "sif/src/Service/ResolvedInvoiceVisibilityPolicy.php",
+      "git_blob_sha1": "b93d7fc44749d679393f749b077cd68ab7f69e27",
+      "sha256": "2dfb857db7fc031bd446d86d956c4f70ca36dc5f642774530a9b334c68a44bb9"
+    },
+    {
+      "path": "intranet/js/alumnes-factura.js",
+      "git_blob_sha1": "80f805aecb14823ff73788acb8626c626d9ab8ec",
+      "sha256": "d2061c6dcbb28afb8bcc797bdf324dfcdd89729a6e29bd4b15a8e5179181a0b8"
+    },
+    {
+      "path": "intranet/Intranet.php",
+      "git_blob_sha1": "0d6b91ef0951d6eb0a6877965343b5a526ac960f",
+      "sha256": "d43de5edcf1ed147e699adc249c251a1cff6885bb7bc1c516f32691daf3c9f84"
+    },
+    {
+      "path": "original/intranet/Intranet.php",
+      "git_blob_sha1": "2aa4eeb9ced56f196c6119463623752e74c73356",
+      "sha256": "99c08b27a1ea1a44c58106e477cf8035cfca5f34bd3e20d27910d80857c99096"
+    },
+    {
+      "path": "codi-drive/intranet-actual/Intranet.php",
+      "git_blob_sha1": "1c264f683a9030c3e9954e0dd69dd6b42aeeef17",
+      "sha256": "68174809c8e5b01888325401cc1e3804ae44ac365e30cfa5481bedc76111e99c"
+    },
+    {
+      "path": "intranet/Uc001ReadChannelGate.php",
+      "git_blob_sha1": "ea7a2777d306257a9b4be66941652ca2d14da022",
+      "sha256": "fc79fe05e73433e1ce081673db5b64d5d8ac520a3dfb4c325de8263329a8fc89"
+    },
+    {
+      "path": "intranet/SifInvoiceReadContext.php",
+      "git_blob_sha1": "e4798f7bbcd62ed38c88858dcfbaf7f40babcf6e",
+      "sha256": "cadf585f30b30f461def6efe4a24020e87b95f2c323da1a36c5d3de88647b9c2"
+    },
+    {
+      "path": "intranet/SifInternalApiClient.php",
+      "git_blob_sha1": "8cee8301b4868fb784841c2ded4149ff37be9a30",
+      "sha256": "7530f6b7e70ca90a3a1e9587b69cfa49e046e4cb4025366b51acef1ffdb3660d"
+    }
+  ]
+}

@@ -1,0 +1,95 @@
+{
+  "@context": "https://schema.org",
+  "@type": "Course",
+  "name": "Activitats Competencials i Treball per Projectes: Estratègies per a una Educació Integral",
+  "url": "https://www.prisma.cat/packs/activitats-competencials-treball-projectes-estrategies-educacio-integral",
+  "thumbnailUrl": "https://www.prisma.cat/img/cursos/activitats-competencials-treball-projectes-estrategies-educacio-integral.jpg",
+  "description": "Pack formatiu orientat a identificar, millorar i crear activitats competencials i aplicar-les al treball per projectes, situant l'alumnat davant de reptes, situacions i preguntes rellevants, reals i properes. Ofereix recursos pràctics, eines i exemples per aplicar aquests enfocaments metodològics al dia a dia de l'aula.",
+  "about": [
+    "Ensenyament competencial",
+    "Aprenentatge basat en projectes",
+    "Disseny d'activitats competencials",
+    "Metodologies globalitzadores",
+    "Aprenentatge significatiu",
+    "Treball cooperatiu",
+    "Avaluació formativa",
+    "Innovació educativa",
+    "Programació didàctica competencial"
+  ],
+  "teaches": [
+    "Dissenyar activitats competencials significatives",
+    "Analitzar i millorar activitats d'aprenentatge existents",
+    "Aplicar metodologies d'ensenyament competencial a l'aula",
+    "Avaluar els aprenentatges des d'una perspectiva formativa i formadora",
+    "Implementar el treball per projectes de manera globalitzada",
+    "Integrar projectes dins el currículum educatiu",
+    "Dissenyar situacions d'aprenentatge basades en reptes reals",
+    "Aplicar estratègies de treball cooperatiu",
+    "Utilitzar recursos i eines per al treball per projectes"
+  ],
+  "educationalLevel": ["Infantil", "Primària", "Secundària"],
+  "learningResourceType": ["Pack de cursos", "Formació permanent del professorat"],
+  "inLanguage": "ca",
+  "provider": {
+    "@type": "Organization",
+    "name": "PrisMa. Associació per al Desenvolupament Infantil i Familiar",
+    "sameAs": "https://www.prisma.cat/",
+    "logo": "https://www.prisma.cat/img/logo_prisma_light.png"
+  },
+  "audience": {
+    "@type": "EducationalAudience",
+    "educationalRole": "teacher"
+  },
+  "courseWorkload": "PT90H",
+  "hasCourseInstance": [
+    {
+      "@type": "CourseInstance",
+      "courseMode": "Online",
+      "timeRequired": "PT30H",
+      "name": "Activitats Competencials: Fonamentació, Anàlisi i Disseny",
+      "url": "https://www.prisma.cat/cursos/activitats-competencials-fonamentacio-analisi-disseny",
+      "thumbnailUrl": "https://www.prisma.cat/img/cursos/activitats-competencials-fonamentacio-analisi-disseny.jpg",
+      "description": "Curs orientat al disseny i avaluació d'activitats competencials per fomentar l'aprenentatge significatiu.",
+      "video": {
+        "@type": "VideoObject",
+        "name": "Presentació del curs Activitats Competencials: Fonamentació, Anàlisi i Disseny",
+        "description": "Presentació del curs sobre disseny d'activitats competencials i avaluació formativa.",
+        "thumbnailUrl": "https://www.prisma.cat/img/covers/activitats-competencials-fonamentacio-analisi-disseny.jpg",
+        "embedUrl": "https://www.youtube.com/embed/n_jGMfOi_Tw",
+        "contentUrl": "https://www.youtube.com/watch?v=n_jGMfOi_Tw",
+        "uploadDate": "2019-09-16T08:00:00+08:00"
+      }
+    },
+    {
+      "@type": "CourseInstance",
+      "courseMode": "Online",
+      "timeRequired": "PT60H",
+      "name": "El Treball per Projectes: Aprendre de Manera Global i Significativa",
+      "url": "https://www.prisma.cat/cursos/treball-projectes-aprendre-global-significativa",
+      "thumbnailUrl": "https://www.prisma.cat/img/cursos/treball-projectes-aprendre-global-significativa.jpg",
+      "description": "Curs per incorporar el treball per projectes a l'aula de manera global i significativa.",
+      "video": {
+        "@type": "VideoObject",
+        "name": "Presentació del curs El Treball per Projectes",
+        "description": "Presentació del curs sobre aprenentatge globalitzat mitjançant projectes.",
+        "thumbnailUrl": "https://www.prisma.cat/img/covers/treball-projectes-aprendre-global-significativa.jpg",
+        "embedUrl": "https://www.youtube.com/embed/KBwhwwim2FA",
+        "contentUrl": "https://www.youtube.com/watch?v=KBwhwwim2FA",
+        "uploadDate": "2019-09-16T08:00:00+08:00"
+      }
+    }
+  ],
+  "offers": {
+    "@type": "Offer",
+    "url": "https://www.prisma.cat/packs/activitats-competencials-treball-projectes-estrategies-educacio-integral",
+    "priceCurrency": "EUR",
+    "price": "155",
+    "priceSpecification": {
+      "@type": "PriceSpecification",
+      "price": "205",
+      "priceCurrency": "EUR"
+    },
+    "availability": "https://schema.org/InStock",
+    "discount": "25%"
+  }
+}

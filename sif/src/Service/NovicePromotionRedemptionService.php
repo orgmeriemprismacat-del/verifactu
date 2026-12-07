@@ -27,6 +27,27 @@ final class NovicePromotionRedemptionService
     {
     }
 
+    public function reserveForHolder(
+        \PDO $db,
+        string $authenticatedPartyKey,
+        string $destinationOperationUuid,
+        string $idempotencyKey,
+        \DateTimeImmutable $reservationExpiresAt,
+        ?string $requestedAmount = null,
+        ?\DateTimeImmutable $now = null
+    ): array {
+        return $this->reserve(
+            $db,
+            '',
+            $authenticatedPartyKey,
+            $destinationOperationUuid,
+            $idempotencyKey,
+            $reservationExpiresAt,
+            $requestedAmount,
+            $now
+        );
+    }
+
     public function reserve(
         \PDO $db,
         string $code,
@@ -42,7 +63,8 @@ final class NovicePromotionRedemptionService
         $partyKey = trim($authenticatedPartyKey);
         $destinationOperationUuid = trim($destinationOperationUuid);
         $idempotencyKey = trim($idempotencyKey);
-        if (!preg_match('/^NOV-[A-F0-9]{40}$/D', $code)
+        $usesCode = $code !== '';
+        if (($usesCode && !preg_match('/^NOV-[A-F0-9]{40}$/D', $code))
             || $partyKey === '' || $destinationOperationUuid === ''
             || $idempotencyKey === '' || strlen($idempotencyKey) > 140
         ) {
@@ -53,10 +75,13 @@ final class NovicePromotionRedemptionService
         if ($desired !== null && $desired <= 0) {
             throw SifException::validation('Requested promotional value must be positive.');
         }
-        $codeHash = hash('sha256', $code);
+        $selectorFingerprint = $usesCode
+            ? 'CODE|' . hash('sha256', $code)
+            : 'HOLDER|' . hash('sha256', $partyKey);
+        $codeHash = $usesCode ? hash('sha256', $code) : null;
         unset($code);
         $fingerprint = hash('sha256', json_encode([
-            $codeHash, $partyKey, $destinationOperationUuid,
+            $selectorFingerprint, $partyKey, $destinationOperationUuid,
             $desired === null ? 'AUTO' : $this->money($desired),
         ], JSON_THROW_ON_ERROR));
 
@@ -71,21 +96,48 @@ final class NovicePromotionRedemptionService
 
         $db->beginTransaction();
         try {
-            $right = $this->one(
-                $db,
-                "SELECT e.UUID_ENTITLEMENT, e.STATUS AS ENTITLEMENT_STATUS, e.EXPIRES_AT,
-                        e.HOLDER_PARTY_KEY, e.ISSUED_AT, e.ORIGIN_UUID_OPERATION,
-                        e.ENTITLEMENT_TYPE, e.CURRENCY,
-                        g.AVAILABLE_AMOUNT, g.ORIGINAL_CASH_AMOUNT,
-                        v.STATUS AS VALIDATION_STATUS,
-                        o.STATUS AS DELIVERY_STATUS
-                 FROM commercial_entitlement e
-                 JOIN novice_promotion_grant g ON g.UUID_ENTITLEMENT = e.UUID_ENTITLEMENT
-                 JOIN discount_validation v ON v.UUID_VALIDATION = g.UUID_VALIDATION
-                 JOIN novice_promotion_code_outbox o ON o.UUID_ENTITLEMENT = e.UUID_ENTITLEMENT
-                 WHERE e.CODE_HASH = ? FOR UPDATE",
-                [$codeHash]
-            );
+            if ($usesCode) {
+                $right = $this->one(
+                    $db,
+                    "SELECT e.UUID_ENTITLEMENT, e.STATUS AS ENTITLEMENT_STATUS, e.EXPIRES_AT,
+                            e.HOLDER_PARTY_KEY, e.ISSUED_AT, e.ORIGIN_UUID_OPERATION,
+                            e.ENTITLEMENT_TYPE, e.CURRENCY,
+                            g.AVAILABLE_AMOUNT, g.ORIGINAL_CASH_AMOUNT,
+                            v.STATUS AS VALIDATION_STATUS,
+                            o.STATUS AS DELIVERY_STATUS
+                     FROM commercial_entitlement e
+                     JOIN novice_promotion_grant g ON g.UUID_ENTITLEMENT = e.UUID_ENTITLEMENT
+                     JOIN discount_validation v ON v.UUID_VALIDATION = g.UUID_VALIDATION
+                     JOIN novice_promotion_code_outbox o ON o.UUID_ENTITLEMENT = e.UUID_ENTITLEMENT
+                     WHERE e.CODE_HASH = ? FOR UPDATE",
+                    [$codeHash]
+                );
+            } else {
+                $rights = $this->many(
+                    $db,
+                    "SELECT e.UUID_ENTITLEMENT, e.STATUS AS ENTITLEMENT_STATUS, e.EXPIRES_AT,
+                            e.HOLDER_PARTY_KEY, e.ISSUED_AT, e.ORIGIN_UUID_OPERATION,
+                            e.ENTITLEMENT_TYPE, e.CURRENCY,
+                            g.AVAILABLE_AMOUNT, g.ORIGINAL_CASH_AMOUNT,
+                            v.STATUS AS VALIDATION_STATUS,
+                            o.STATUS AS DELIVERY_STATUS
+                     FROM commercial_entitlement e
+                     JOIN novice_promotion_grant g ON g.UUID_ENTITLEMENT = e.UUID_ENTITLEMENT
+                     JOIN discount_validation v ON v.UUID_VALIDATION = g.UUID_VALIDATION
+                     LEFT JOIN novice_promotion_code_outbox o ON o.UUID_ENTITLEMENT = e.UUID_ENTITLEMENT
+                     WHERE e.HOLDER_PARTY_KEY = ?
+                       AND e.ENTITLEMENT_TYPE = 'FUTURE_DISCOUNT'
+                     ORDER BY e.ISSUED_AT DESC, e.UUID_ENTITLEMENT
+                     FOR UPDATE",
+                    [$partyKey]
+                );
+                if (count($rights) !== 1) {
+                    throw SifException::conflict(
+                        'A single promotional balance is required for this authenticated person.'
+                    );
+                }
+                $right = $rights[0];
+            }
 
             if ($right === null || (string) $right['HOLDER_PARTY_KEY'] !== $partyKey) {
                 throw SifException::conflict('Promotion is not available to this authenticated person.');
@@ -113,13 +165,17 @@ final class NovicePromotionRedemptionService
             if ($right['ENTITLEMENT_STATUS'] !== 'ACTIVE'
                 || $right['ENTITLEMENT_TYPE'] !== 'FUTURE_DISCOUNT'
                 || $right['CURRENCY'] !== 'EUR'
-                || $right['DELIVERY_STATUS'] !== 'SENT'
+                || ($usesCode && $right['DELIVERY_STATUS'] !== 'SENT')
                 || $right['VALIDATION_STATUS'] !== 'VALIDATED'
                 || $right['EXPIRES_AT'] === null
                 || (string) $right['EXPIRES_AT'] <= $issuedAt
                 || $reservedUntil > (string) $right['EXPIRES_AT']
             ) {
-                throw SifException::conflict('Promotion is not active, delivered, or valid until reservation expiry.');
+                throw SifException::conflict(
+                    $usesCode
+                        ? 'Promotion is not active, delivered, or valid until reservation expiry.'
+                        : 'Promotional balance is not active or valid until reservation expiry.'
+                );
             }
 
             $destination = $this->one(
@@ -177,9 +233,15 @@ final class NovicePromotionRedemptionService
                 throw SifException::conflict('Destination has no trusted before-promotion price snapshot.');
             }
 
-            $this->assertOriginalJasomStillPaid($db, (string) $right['ORIGIN_UUID_OPERATION']);
+            $this->assertOriginalJasomStillPaid(
+                $db, (string) $right['ORIGIN_UUID_OPERATION'],
+                $this->cents((string) $right['ORIGINAL_CASH_AMOUNT'])
+            );
 
             $available = $this->cents((string) $right['AVAILABLE_AMOUNT']);
+            if ($available <= 0 || $available > $this->cents((string) $right['ORIGINAL_CASH_AMOUNT'])) {
+                throw SifException::conflict('Promotional available value is outside its original grant.');
+            }
             try {
                 $selection = (new NovicePromotionAmountPolicy())->allocate(
                     (string) $right['AVAILABLE_AMOUNT'],
@@ -308,7 +370,7 @@ final class NovicePromotionRedemptionService
             $right = $this->one(
                 $db,
                 'SELECT e.STATUS, e.EXPIRES_AT, e.HOLDER_PARTY_KEY, e.ORIGIN_UUID_OPERATION,
-                        v.STATUS AS VALIDATION_STATUS
+                        v.STATUS AS VALIDATION_STATUS, g.ORIGINAL_CASH_AMOUNT
                  FROM commercial_entitlement e
                  JOIN novice_promotion_grant g ON g.UUID_ENTITLEMENT = e.UUID_ENTITLEMENT
                  JOIN discount_validation v ON v.UUID_VALIDATION = g.UUID_VALIDATION
@@ -324,7 +386,10 @@ final class NovicePromotionRedemptionService
                 throw SifException::conflict('Promotion was cancelled or expired before checkout settlement.');
             }
 
-            $this->assertOriginalJasomStillPaid($db, (string) $right['ORIGIN_UUID_OPERATION']);
+            $this->assertOriginalJasomStillPaid(
+                $db, (string) $right['ORIGIN_UUID_OPERATION'],
+                $this->cents((string) $right['ORIGINAL_CASH_AMOUNT'])
+            );
             $destinationUuid = (string) $application['UUID_DESTINATION_OPERATION'];
             $destination = $this->one(
                 $db,
@@ -583,72 +648,9 @@ final class NovicePromotionRedemptionService
         }
     }
 
-    private function assertOriginalJasomStillPaid(\PDO $db, string $originUuid): void
+    private function assertOriginalJasomStillPaid(\PDO $db, string $originUuid, int $originalCashCents): void
     {
-        $origin = $this->one(
-            $db,
-            'SELECT SOURCE_TYPE, SOURCE_ID, PRODUCT_CODE, STATUS, NET_AMOUNT
-             FROM commercial_operation WHERE UUID_OPERATION = ? FOR UPDATE',
-            [$originUuid]
-        );
-        if ($origin === null || $origin['SOURCE_TYPE'] !== 'CURS'
-            || $origin['PRODUCT_CODE'] !== 'JASOM'
-            || !in_array((string) $origin['STATUS'], ['PAID', 'INVOICED', 'COMPLETED'], true)
-        ) {
-            throw SifException::conflict('Original JASOM is not an active paid enrollment.');
-        }
-
-        $sourceId = trim((string) ($origin['SOURCE_ID'] ?? ''));
-        if ($sourceId === '' || !ctype_digit($sourceId) || (int) $sourceId < 1) {
-            throw SifException::conflict('Original JASOM enrollment reference is invalid.');
-        }
-        $invoices = $this->many(
-            $db,
-            "SELECT f.UUID_FACTURA, f.TOTAL, f.ESTAT_FACTURA, f.ESTAT_COBRAMENT
-             FROM factura f
-             WHERE f.TIPUS_FACTURA IN ('F1','F2')
-               AND EXISTS (
-                   SELECT 1 FROM fact_rels r WHERE r.UUID_FACTURA = f.UUID_FACTURA
-                     AND r.SOURCE_TYPE = 'INSCRIPCIO' AND r.SOURCE_ID = ?
-               )
-             ORDER BY f.DATA_EMISSIO, f.UUID_FACTURA FOR UPDATE",
-            [(int) $sourceId]
-        );
-        $netInvoiced = 0;
-        $netCash = 0;
-        foreach ($invoices as $invoice) {
-            if ($invoice['ESTAT_FACTURA'] !== 'ISSUED'
-                || $invoice['ESTAT_COBRAMENT'] !== 'PAID'
-            ) {
-                throw SifException::conflict('Original JASOM has an unpaid or nonissued invoice.');
-            }
-            $invoiceTotal = $this->cents((string) $invoice['TOTAL']);
-            if ($invoiceTotal <= 0) {
-                throw SifException::conflict('Original JASOM has an invalid invoice.');
-            }
-            $payment = $this->one(
-                $db,
-                "SELECT COALESCE(SUM(CASE
-                    WHEN pt.TIPUS_MOVIMENT = 'CHARGE' THEN pa.IMPORT_ASSIGNAT
-                    WHEN pt.TIPUS_MOVIMENT = 'REFUND' THEN -pa.IMPORT_ASSIGNAT
-                    ELSE 0 END), 0) AS NET_CASH
-                 FROM payment_allocation pa
-                 JOIN payment_transaction pt ON pt.UUID_PAYMENT = pa.UUID_PAYMENT
-                 WHERE pa.UUID_FACTURA = ? AND pt.ESTAT = 'CONFIRMED'",
-                [(string) $invoice['UUID_FACTURA']]
-            );
-            $cash = $this->cents((string) ($payment['NET_CASH'] ?? '0.00'));
-            if ($cash !== $invoiceTotal) {
-                throw SifException::conflict('Original JASOM is no longer fully paid in confirmed cash.');
-            }
-            $netInvoiced += $invoiceTotal;
-            $netCash += $cash;
-        }
-
-        $approvedNet = $this->cents((string) $origin['NET_AMOUNT']);
-        if ($approvedNet <= 0 || $netInvoiced !== $approvedNet || $netCash !== $approvedNet) {
-            throw SifException::conflict('Original JASOM has incomplete or inconsistent confirmed payment.');
-        }
+        NovicePromotionPaidContractGuard::assertReconciled($db, $originUuid, $originalCashCents);
     }
 
     private function replayedReservation(array $previous, string $now): array
@@ -747,3 +749,4 @@ final class NovicePromotionRedemptionService
         }
     }
 }
+

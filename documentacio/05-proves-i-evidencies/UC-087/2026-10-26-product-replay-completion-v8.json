@@ -1,0 +1,210 @@
+{
+  "date": "2026-10-26",
+  "baseline_sha": "6378229427299112771f1141ef10ca1357e3a2ad",
+  "main_sha": "c9cea28632b15d041b5e1bd3fd20cf9daa1f6a45",
+  "mode": "functions.exec isolated V8 source gates + explicit cursor model. No PHP/SQL execution.",
+  "result": {
+    "checks": 32,
+    "mutations_rejected": 9,
+    "passed": true,
+    "execution": "PHP source checks and explicit cursor model only; no PHP/SQL/SMTP execution",
+    "models": [
+      {
+        "name": "empty EOF",
+        "before": {
+          "error": false,
+          "rows": 0
+        },
+        "after": {
+          "error": false,
+          "rows": 0
+        }
+      },
+      {
+        "name": "full PACK",
+        "before": {
+          "error": false,
+          "rows": 2
+        },
+        "after": {
+          "error": false,
+          "rows": 2
+        }
+      },
+      {
+        "name": "false before first row",
+        "before": {
+          "error": false,
+          "rows": 0
+        },
+        "after": {
+          "error": true,
+          "rows": 0
+        }
+      },
+      {
+        "name": "false after valid PACK prefix",
+        "before": {
+          "error": false,
+          "rows": 2
+        },
+        "after": {
+          "error": true,
+          "rows": 2
+        }
+      },
+      {
+        "name": "premature EOF after valid PACK prefix",
+        "before": {
+          "error": false,
+          "rows": 2
+        },
+        "after": {
+          "error": true,
+          "rows": 2
+        }
+      },
+      {
+        "name": "error at EOF",
+        "before": {
+          "error": false,
+          "rows": 1
+        },
+        "after": {
+          "error": true,
+          "rows": 1
+        }
+      }
+    ]
+  },
+  "regressions": {
+    "legacy_cutover": {
+      "checks": 27,
+      "mutations": 11,
+      "passed": true
+    },
+    "pack_schema_failure": {
+      "checks": 16,
+      "mutations": 8,
+      "passed": true
+    }
+  },
+  "prepared_not_executed": "Extended existing web/tests/uc087_legacy_replay_no_db.php: real read/catch fragments with in-memory statement/connection doubles only when authorized.",
+  "source_snapshot": [
+    {
+      "path": "web/ajax/enviarInscripcioPack.php",
+      "sha256": "de8a1999403df9ee3f3f3b9df0ef97bb272a15ee7a9b76438d633ba4fd0b7bbe",
+      "git_blob": "aba55c9bee36ba0011bc30b7f4a7e6cec2d2e714",
+      "counterparts": [
+        {
+          "reference": "6378229427299112771f1141ef10ca1357e3a2ad:web/ajax/enviarInscripcioPack.php",
+          "exists": true,
+          "sha256": "4aa85bf868d84ca8215f91a0620fc7b5a0e5e4578424b40b8f6eee66e0090fc0"
+        },
+        {
+          "reference": "c9cea28632b15d041b5e1bd3fd20cf9daa1f6a45:web/ajax/enviarInscripcioPack.php",
+          "exists": true,
+          "sha256": "b51ca6e0fe09b0344b0187c5125a3fd954c22d9ed1d03ac15a8cc29ec6d45941"
+        },
+        {
+          "reference": "6378229427299112771f1141ef10ca1357e3a2ad:original/web/ajax/enviarInscripcioPack.php",
+          "exists": true,
+          "sha256": "abb950db83af53bd515d01dd23c71e25fcc895c85e92b07587f35db64c4fd23e"
+        },
+        {
+          "reference": "6378229427299112771f1141ef10ca1357e3a2ad:codi-drive/web-actual/ajax/enviarInscripcioPack.php",
+          "exists": true,
+          "sha256": "f2a01f66452afcad2edb50a0a4eff6f91e630891f5bd0de54c502abd725f1a6c"
+        }
+      ]
+    },
+    {
+      "path": "web/DescompteGrup.php",
+      "sha256": "f86350d53d7af8219f58d1c76bab512e68643863ee3d32114b11e134f70e68f2",
+      "git_blob": "781c2405368e7aac57dc54fa16c67371549d9f21",
+      "counterparts": [
+        {
+          "reference": "6378229427299112771f1141ef10ca1357e3a2ad:web/DescompteGrup.php",
+          "exists": true,
+          "sha256": "e64eb6424c078727b0d5c1f5eaa959013dbfa2470aa9c45409746ab07f011f13"
+        },
+        {
+          "reference": "c9cea28632b15d041b5e1bd3fd20cf9daa1f6a45:web/DescompteGrup.php",
+          "exists": true,
+          "sha256": "7a3ef9db0e7fb01ba3750d9fd1566096f2c56c28fcd31651743e51aa39850597"
+        },
+        {
+          "reference": "6378229427299112771f1141ef10ca1357e3a2ad:original/web/DescompteGrup.php",
+          "exists": true,
+          "sha256": "6b31615dc4c06cd00aac783f5787f8a5d3864ba74d9ea62880d91a1afff02b1a"
+        },
+        {
+          "reference": "6378229427299112771f1141ef10ca1357e3a2ad:codi-drive/web-actual/DescompteGrup.php",
+          "exists": true,
+          "sha256": "9cd6ce92236f8591ffeb3e72a952bc5cdf05392e3f1d42395b82cab63f32f5bb"
+        }
+      ]
+    },
+    {
+      "path": "web/tests/uc087_legacy_replay_no_db.php",
+      "sha256": "aa36dc2bc1f52e5dd9edf5a7d2de1f7c0c1ea9ed9499618bec6f9e883706d852",
+      "git_blob": "0372bf60ca01a203992c2f452e187d67508b9092",
+      "counterparts": [
+        {
+          "reference": "6378229427299112771f1141ef10ca1357e3a2ad:web/tests/uc087_legacy_replay_no_db.php",
+          "exists": true,
+          "sha256": "e4a21ee9e314bd2d3ff5971a73ca8fd7e5e06944cfe290b2c6623cd38ff952bf"
+        },
+        {
+          "reference": "c9cea28632b15d041b5e1bd3fd20cf9daa1f6a45:web/tests/uc087_legacy_replay_no_db.php",
+          "exists": false
+        },
+        {
+          "reference": "6378229427299112771f1141ef10ca1357e3a2ad:original/web/tests/uc087_legacy_replay_no_db.php",
+          "exists": false
+        },
+        {
+          "reference": "6378229427299112771f1141ef10ca1357e3a2ad:codi-drive/web-actual/tests/uc087_legacy_replay_no_db.php",
+          "exists": false
+        }
+      ]
+    },
+    {
+      "path": "web/tests/uc087_product_replay_completion_static.cjs",
+      "sha256": "466e4c2cc09e56ed39b118698b8be419dcc15cbae397e30a2af0ee84e1fb541c",
+      "git_blob": "f10aa49aadaa6ee60151ced241370b96c65d4661",
+      "counterparts": [
+        {
+          "reference": "6378229427299112771f1141ef10ca1357e3a2ad:web/tests/uc087_product_replay_completion_static.cjs",
+          "exists": false
+        },
+        {
+          "reference": "c9cea28632b15d041b5e1bd3fd20cf9daa1f6a45:web/tests/uc087_product_replay_completion_static.cjs",
+          "exists": false
+        },
+        {
+          "reference": "6378229427299112771f1141ef10ca1357e3a2ad:original/web/tests/uc087_product_replay_completion_static.cjs",
+          "exists": false
+        },
+        {
+          "reference": "6378229427299112771f1141ef10ca1357e3a2ad:codi-drive/web-actual/tests/uc087_product_replay_completion_static.cjs",
+          "exists": false
+        }
+      ]
+    }
+  ],
+  "independent_source_checks": {
+    "pack_payload_and_token_producers_byte_identical_baseline": true,
+    "group_payload_hash_expression_byte_identical_baseline": true
+  },
+  "limits": [
+    "Native PHP/Node CLI and lints, mysqli/MySQL, HTTP/browser, SMTP and environment tests NOT EXECUTED.",
+    "The cursor model is a specification, not execution of production PHP or driver.",
+    "Commercial PACK course-composition/days loops remain independent UC015 owner debt; no changes made there.",
+    "Schema-before-original-PACK-replay remains existing deployment-order contract: full old-schema replay compatibility is not implemented by this fix."
+  ],
+  "final_code_head": "7a032a6c4a8cf56f367184a47d0ed5a39078af2d",
+  "owned_code_head": "7a032a6c4a8cf56f367184a47d0ed5a39078af2d",
+  "post_merge_code_head": "8dd7ed4869f67a6033b6308e3a613bad8a04dde6",
+  "upstream_main_at_completion": "33f16191f1d8006c94a742e011ddd04162a02a90"
+}

@@ -2,6 +2,8 @@
 
 namespace Prisma\Sif\Service;
 
+use Prisma\Sif\Database\CommercialOperationPartyDocumentCapacityGuard;
+use Prisma\Sif\Domain\DecimalAmount;
 use Prisma\Sif\Domain\UuidGenerator;
 use Prisma\Sif\Exception\SifException;
 use Prisma\Sif\Repository\CommercialOperationLineRepository;
@@ -38,7 +40,31 @@ final class CoursePaymentCommercialStager
         $inscription = $this->requiredArray($context, 'inscription');
         $course = $this->requiredArray($context, 'course');
 
+        if ($idpag <= 0) {
+            throw SifException::validation('Course payment IDPAG must be positive');
+        }
+        // LegacyCourseSnapshotRepository and specialized checkout paths
+        // freeze the payer source ID. Require exact ownership when supplied,
+        // but preserve old trusted contexts without this optional field.
+        foreach (['IDPAG', 'idpag'] as $field) {
+            if (!array_key_exists($field, $inscription)) {
+                continue;
+            }
+            $inscriptionIdpag = $this->positiveInt(
+                $inscription[$field], 'inscription.' . $field
+            );
+            if ($inscriptionIdpag !== $idpag) {
+                throw SifException::conflict('Frozen course inscription IDPAG differs from payment owner');
+            }
+        }
+
         $inscriptionId = $this->positiveInt($inscription['ID'] ?? null, 'inscription.ID');
+        if (array_key_exists('id', $inscription)) {
+            $alternateId = $this->positiveInt($inscription['id'], 'inscription.id');
+            if ($alternateId !== $inscriptionId) {
+                throw SifException::conflict('Frozen course inscription has conflicting source ID aliases');
+            }
+        }
         $courseCode = $this->requiredString($inscription, 'CURS', 'inscription.CURS');
         $year = $this->positiveInt($inscription['ANY'] ?? null, 'inscription.ANY');
         $month = $this->requiredString($inscription, 'MES', 'inscription.MES');
@@ -46,6 +72,40 @@ final class CoursePaymentCommercialStager
         $requestedAmount = $this->money($requestedAmount, 'requested amount');
         $paidBefore = $this->money($paidBefore, 'paid before');
         $contractTotal = $this->money($contractTotal, 'contract total');
+
+        // A trusted CURS producer freezes A_PAGAR as the enrollment's NET
+        // contractual price. Do not stage another total if the field exists;
+        // older trusted commercial contexts without it remain supported.
+        if (array_key_exists('A_PAGAR', $inscription)) {
+            // RedsysCoursePaymentIntentService already accepts a legacy
+            // comma separator for A_PAGAR; mirror it here in the direct
+            // staging boundary without accepting floats or sub-cent values.
+            $legacyPrice = $inscription['A_PAGAR'];
+            if (!is_string($legacyPrice) && !is_int($legacyPrice)) {
+                throw SifException::validation('Invalid inscription.A_PAGAR: exact decimal expected');
+            }
+            $enrollmentTotal = $this->money(
+                str_replace(',', '.', trim((string) $legacyPrice)),
+                'inscription.A_PAGAR'
+            );
+            if ($enrollmentTotal !== $contractTotal) {
+                throw SifException::conflict('Course enrollment price differs from frozen contract');
+            }
+        }
+
+        // This writer is callable independently of the PAY entrypoint. Never
+        // persist a frozen commercial operation that already exceeds its
+        // authoritative contract, even when a later intent guard exists.
+        $this->assertFrozenReceiptWithinContract($requestedAmount, $paidBefore, $contractTotal);
+
+        // FOR UPDATE without a caller transaction cannot protect the
+        // idempotent commercial operation, its party and its line as one
+        // atomic unit. The CURS/USOC checkout already opens this transaction
+        // before stage(); never leave a half-created frozen event for a
+        // future independent caller to mistake for a complete checkout.
+        if (!$db->inTransaction()) {
+            throw SifException::conflict('Course commercial staging requires a transaction');
+        }
 
         $paidBeforeCents = $this->moneyToCents($paidBefore);
         $eventKey = 'ID_INSC:' . $inscriptionId
@@ -72,6 +132,10 @@ final class CoursePaymentCommercialStager
         $created = false;
 
         if ($operation === null) {
+            CommercialOperationPartyDocumentCapacityGuard::assertParticipantFits(
+                $db,
+                $this->requiredString($inscription, 'DNI', 'inscription.DNI')
+            );
             $uuidOperation = $this->uuids->generate();
             try {
                 $this->operations->insert($db, [
@@ -102,7 +166,10 @@ final class CoursePaymentCommercialStager
                 $operation = $this->operations->findByUuid($db, $uuidOperation, true);
                 $created = true;
             } catch (\PDOException $exception) {
-                if ((string) $exception->getCode() !== '23000') {
+                // SQLSTATE 23000 also includes foreign-key and CHECK failures.
+                // Only a MySQL duplicate-key collision may be recovered as an
+                // idempotent retry; all other integrity errors must propagate.
+                if (!$this->isDuplicateKeyViolation($exception)) {
                     throw $exception;
                 }
                 $operation = $this->operations->findByIdempotencyKey($db, $idempotencyKey, true);
@@ -122,12 +189,18 @@ final class CoursePaymentCommercialStager
             $courseCode,
             $edition,
             $requestedAmount,
-            $priceSnapshot
+            $priceSnapshot,
+            $taxSnapshot,
+            $fractional
         );
 
-        if (trim((string) ($operation['UUID_FACTURA'] ?? '')) !== '') {
+        if (trim((string) ($operation['UUID_FACTURA'] ?? '')) !== ''
+            || trim((string) ($operation['UUID_PAYMENT'] ?? '')) !== '') {
+            // A bank receipt can exist while invoice issuance is in REVIEW.
+            // In that interval, a blank invoice pointer is NOT evidence of
+            // an unpaid attempt and must never authorize another checkout.
             throw SifException::conflict(
-                'Course payment event is already invoiced and awaits legacy reconciliation'
+                'Course payment event already has a fiscal invoice or confirmed payment; reconcile before retry'
             );
         }
 
@@ -169,6 +242,25 @@ final class CoursePaymentCommercialStager
         string $uuidOperation,
         string $uuidIntent
     ): void {
+        // Link and status are a single commercial transition. Without the
+        // caller's transaction one update could commit while the other fails.
+        if (!$db->inTransaction()) {
+            throw SifException::conflict('Course commercial intent linkage requires a transaction');
+        }
+        $operation = $this->operations->findByUuid($db, $uuidOperation, true);
+        if ($operation === null
+            || (string) ($operation['SOURCE_TYPE'] ?? '') !== 'CURS_PAYMENT'
+            || !in_array((string) ($operation['STATUS'] ?? ''), [
+                'READY_FOR_PAYMENT', 'INTENT_CREATED',
+            ], true)
+            || trim((string) ($operation['UUID_FACTURA'] ?? '')) !== ''
+            || trim((string) ($operation['UUID_PAYMENT'] ?? '')) !== ''
+        ) {
+            throw SifException::conflict('Course intent cannot link to an ineligible commercial operation');
+        }
+        // A verified retirement clears both status and link atomically. A
+        // partial/inconsistent legacy transition cannot resurrect an order.
+        $this->assertIntentStateCoherent($operation);
         $this->operations->linkIntent($db, $uuidOperation, $uuidIntent);
         $this->operations->updateStatus($db, $uuidOperation, 'INTENT_CREATED');
     }
@@ -201,9 +293,15 @@ final class CoursePaymentCommercialStager
         if ($existing !== null) {
             if ((string) $existing['NIF_CIF'] !== $nif
                 || (string) $existing['NOM_RAO'] !== $name
+                || ($existing['EMAIL'] ?? null) !== ($email === '' ? null : $email)
                 || (string) $existing['PRODUCT_CODE'] !== $courseCode
                 || (string) $existing['PRODUCT_EDITION'] !== $edition
                 || !$this->moneyEquals($existing['LINE_AMOUNT'] ?? null, $amount)
+                || $this->canonicalJson((string) ($existing['SNAPSHOT_JSON'] ?? ''))
+                    !== $this->canonicalJson($this->json([
+                        'source' => 'legacy_inscription',
+                        'source_id' => $inscriptionId,
+                    ]))
             ) {
                 throw SifException::conflict(
                     'Course commercial participant conflicts with the authoritative snapshot'
@@ -242,11 +340,25 @@ final class CoursePaymentCommercialStager
     ): string {
         $existing = $this->lines->findByOperationAndOrder($db, $uuidOperation, 1, true);
         if ($existing !== null) {
-            if ((string) $existing['PRODUCT_TYPE'] !== 'CURS'
+            if ((string) ($existing['STATUS'] ?? '') !== 'READY_FOR_PAYMENT'
+                || (string) ($existing['LINE_TYPE'] ?? '') !== 'PRODUCT'
+                || ($existing['PARENT_UUID_LINE'] ?? null) !== null
+                || (string) $existing['PRODUCT_TYPE'] !== 'CURS'
                 || (string) $existing['PRODUCT_CODE'] !== $courseCode
                 || (string) $existing['PRODUCT_EDITION'] !== $edition
                 || (string) $existing['PARTICIPANT_PARTY_KEY'] !== $partyKey
+                || (string) ($existing['DESCRIPTION'] ?? '') !== $courseTitle
+                || !$this->moneyEquals($existing['QUANTITY'] ?? null, '1.00')
+                || !$this->moneyEquals($existing['UNIT_PRICE'] ?? null, $amount)
+                || !$this->moneyEquals($existing['GROSS_AMOUNT'] ?? null, $amount)
+                || !$this->moneyEquals($existing['DISCOUNT_AMOUNT'] ?? null, '0.00')
                 || !$this->moneyEquals($existing['NET_AMOUNT'] ?? null, $amount)
+                || (string) ($existing['TAX_REGIME'] ?? '') !== 'EXEMPT'
+                || !$this->moneyEquals($existing['TAX_RATE'] ?? null, '0.00')
+                || !$this->moneyEquals($existing['TAX_AMOUNT'] ?? null, '0.00')
+                || (string) ($existing['EXEMPTION_OR_NON_SUBJECT_REASON'] ?? '') !== 'E1'
+                || $this->canonicalJson((string) ($existing['SNAPSHOT_JSON'] ?? ''))
+                    !== $this->canonicalJson($priceSnapshot)
                 || (string) $existing['PRICE_RULE_VERSION'] !== 'legacy-pending-balance-v1'
             ) {
                 throw SifException::conflict(
@@ -292,9 +404,22 @@ final class CoursePaymentCommercialStager
         string $courseCode,
         string $edition,
         string $amount,
-        string $priceSnapshot
+        string $priceSnapshot,
+        string $taxSnapshot,
+        bool $fractional
     ): void {
-        if ((string) ($operation['SOURCE_TYPE'] ?? '') !== 'CURS_PAYMENT'
+        // A verified retirement returns the commercial operation to
+        // READY_FOR_PAYMENT. Any other terminal/review state must not become
+        // a new bank checkout merely because the intent pointer is empty.
+        if (!in_array((string) ($operation['STATUS'] ?? ''), [
+            'READY_FOR_PAYMENT', 'INTENT_CREATED',
+        ], true)
+            || (string) ($operation['OPERATION_TYPE'] ?? '') !== 'COURSE_PAYMENT'
+            || (string) ($operation['SOURCE_CHANNEL'] ?? '') !== 'WEB'
+            || (string) ($operation['CLASSIFICATION'] ?? '') !== 'BILLABLE'
+            || (string) ($operation['CLASSIFICATION_REASON'] ?? '')
+                !== ($fractional ? 'INSTALLMENT_PAYMENT_DUE' : 'COURSE_PAYMENT_DUE')
+            || (string) ($operation['SOURCE_TYPE'] ?? '') !== 'CURS_PAYMENT'
             || (string) ($operation['SOURCE_ID'] ?? '') !== $sourceId
             || (string) ($operation['PRODUCT_TYPE'] ?? '') !== 'CURS'
             || (string) ($operation['PRODUCT_CODE'] ?? '') !== $courseCode
@@ -305,9 +430,29 @@ final class CoursePaymentCommercialStager
             || !$this->moneyEquals($operation['DISCOUNT_AMOUNT'] ?? null, '0.00')
             || $this->canonicalJson((string) ($operation['PRICE_SNAPSHOT_JSON'] ?? ''))
                 !== $this->canonicalJson($priceSnapshot)
+            || $this->canonicalJson((string) ($operation['TAX_SNAPSHOT_JSON'] ?? ''))
+                !== $this->canonicalJson($taxSnapshot)
         ) {
             throw SifException::conflict(
                 'Course payment commercial operation conflicts with the authoritative pending state'
+            );
+        }
+        $this->assertIntentStateCoherent($operation);
+    }
+
+    /**
+     * An existing bank attempt has a durable intent pointer. Only a verified
+     * retirement may clear it, atomically returning READY_FOR_PAYMENT.
+     * Do not create/relink another DS_ORDER from a half-transitioned row.
+     */
+    private function assertIntentStateCoherent(array $operation): void
+    {
+        $status = (string) ($operation['STATUS'] ?? '');
+        $linked = $this->nullableString($operation['UUID_INTENT'] ?? null);
+        if (($status === 'INTENT_CREATED' && $linked === null)
+            || ($status === 'READY_FOR_PAYMENT' && $linked !== null)) {
+            throw SifException::conflict(
+                'Course commercial operation has an inconsistent Redsys intent link; reconciliation required'
             );
         }
     }
@@ -345,39 +490,95 @@ final class CoursePaymentCommercialStager
 
     private function positiveInt(mixed $value, string $label): int
     {
+        // PHP silently saturates out-of-range decimal strings to PHP_INT_MAX.
+        // Two different source IDs could then compare equal and authorize an
+        // unrelated frozen payment. Normalize exact decimal digits *before*
+        // the integer conversion; preserve historical leading-zero strings.
+        if (!is_int($value) && !is_string($value)) {
+            throw SifException::validation('Invalid ' . $label);
+        }
         $normalized = trim((string) $value);
-        if ($normalized === '' || !ctype_digit($normalized) || (int) $normalized <= 0) {
+        if ($normalized === '' || !ctype_digit($normalized)) {
+            throw SifException::validation('Invalid ' . $label);
+        }
+        $digits = ltrim($normalized, '0');
+        $max = (string) PHP_INT_MAX;
+        if ($digits === ''
+            || strlen($digits) > strlen($max)
+            || (strlen($digits) === strlen($max) && strcmp($digits, $max) > 0)) {
             throw SifException::validation('Invalid ' . $label);
         }
 
-        return (int) $normalized;
+        return (int) $digits;
     }
 
     private function money(mixed $value, string $label): string
     {
-        if (!is_numeric($value)) {
+        if (!is_string($value) && !is_int($value)) {
+            throw SifException::validation('Invalid ' . $label . ': exact decimal expected');
+        }
+        try {
+            $cents = DecimalAmount::cents($value);
+        } catch (\InvalidArgumentException $exception) {
+            throw SifException::validation('Invalid ' . $label . ': exact cents required');
+        }
+        if ($cents < 0) {
             throw SifException::validation('Invalid ' . $label);
         }
+        return DecimalAmount::format($cents);
+    }
 
-        $amount = number_format((float) $value, 2, '.', '');
-        if ((float) $amount < 0) {
-            throw SifException::validation('Invalid ' . $label);
+    /**
+     * Guard the exact frozen EUR amounts before any SELECT/INSERT/side effect.
+     * Subtraction avoids integer overflow and keeps the zero-paid case valid.
+     */
+    private function assertFrozenReceiptWithinContract(
+        string $requestedAmount,
+        string $paidBefore,
+        string $contractTotal
+    ): void {
+        try {
+            $requestedCents = $this->moneyToCents($requestedAmount);
+            $paidBeforeCents = $this->moneyToCents($paidBefore);
+            $contractCents = $this->moneyToCents($contractTotal);
+        } catch (\InvalidArgumentException $error) {
+            throw SifException::validation('Invalid frozen course monetary terms');
         }
-
-        return $amount;
+        if ($paidBeforeCents < 0) {
+            throw SifException::validation('Course paid-before amount cannot be negative');
+        }
+        if ($requestedCents <= 0 || $contractCents <= 0
+            || $paidBeforeCents > $contractCents
+            || $requestedCents > $contractCents - $paidBeforeCents) {
+            throw SifException::conflict('Course receipt exceeds frozen commercial balance');
+        }
     }
 
     private function moneyToCents(string $value): int
     {
-        return (int) round((float) $value * 100);
+        return DecimalAmount::cents($value);
+    }
+
+    /** Recover only MySQL ER_DUP_ENTRY; never swallow other integrity errors. */
+    private function isDuplicateKeyViolation(\PDOException $exception): bool
+    {
+        $details = $exception->errorInfo;
+        return is_array($details)
+            && (string) ($details[0] ?? '') === '23000'
+            && (int) ($details[1] ?? 0) === 1062;
     }
 
     private function moneyEquals(mixed $left, mixed $right): bool
     {
-        return is_numeric($left)
-            && is_numeric($right)
-            && number_format((float) $left, 2, '.', '')
-                === number_format((float) $right, 2, '.', '');
+        if ((!is_string($left) && !is_int($left))
+            || (!is_string($right) && !is_int($right))) {
+            return false;
+        }
+        try {
+            return DecimalAmount::cents($left) === DecimalAmount::cents($right);
+        } catch (\InvalidArgumentException $exception) {
+            return false;
+        }
     }
 
     private function json(array $value): string

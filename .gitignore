@@ -22,7 +22,6 @@ runtime-secrets.ini
 *.key
 *.crt
 *.cer
-private/
 certificates/
 secrets/
 
@@ -37,9 +36,14 @@ parametres_connexio.php
 codi-drive/**/parametres-connexio*.php
 codi-drive/**/parametres_connexio.php
 
-
 # Artefactes temporals generats durant les revisions locals.
 .codex-temp/
+
+# Dependencies i resultats locals de Playwright.
+node_modules/
+test-results/
+playwright-report/
+playwright/.cache/
 
 # Exportacions OAuth i credencials: excloure noves còpies en qualsevol aplicació.
 # NOTA: gitignore NO protegeix fitxers ja versionats ni impedeix git add -f.
@@ -48,3 +52,6 @@ codi-drive/**/parametres_connexio.php
 **/service-account*.json
 **/service_account*.json
 **/oauth*secret*.json
+
+# Fotografies personals d'INTRANET: només emmagatzematge privat FTP.
+intranet/private/assets/img/profiles/

@@ -1,0 +1,16 @@
+[PASS] testAcceptsUnchangedFiscalSourceAndActivePolicy
+[PASS] testStrictResolverRequiresExpectedPolicyVersion
+[PASS] testStrictResolverRequiresExpectedEnvironment
+[PASS] testRejectsApprovalWithoutSourceFingerprint
+[PASS] testRejectsOriginalChangedAfterApproval
+[PASS] testRejectsFiscalRecordHashChanged
+[PASS] testRejectsDifferentEnvironment
+[PASS] testRejectsStaleFiscalPolicy
+[PASS] testRejectsCorrectionPayloadMutation
+[PASS] testRejectsUnsupportedR5ForOrdinaryF1
+[PASS] testRejectsDecisionForAnotherInvoice
+[PASS] testRejectsNonApprovalAuditEvent
+[PASS] testRejectsMissingFiscalRecord
+[PASS] testRejectsMissingOriginalInvoice
+
+UC-005 UC-074 strict decision resolver: 14 passed, 0 failed

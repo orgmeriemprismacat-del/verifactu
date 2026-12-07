@@ -41,13 +41,13 @@ No extrapolar una revisió de 3 fitxers a tota l'aplicació. Indicar explícitam
 | `sif/` | Nucli nou existent: no duplicar, reconstruir ni moure; només correccions funcionals justificades i provades en una PR de la UC |
 | `codi-drive/` | Còpies de contrast i dependències de CI; no migrar-les en bloc ni suposar desplegament |
 | `web/` | Només codi desenvolupat/modificat verificat de web/ecommerce |
-| `intranet/` | Tot el codi de la intranet principal amb VeriFactu integrat: conservat, adaptat i nou, revisat per lots. Traspàs actual parcial |
+| `intranet/` | Destí de tota la intranet principal amb VeriFactu integrat: codi conservat, adaptat i nou, i dependències revisades per lots |
 | `intranet-alumne/`, `intranet-tutor/` | Només canvis verificats de portals corresponents |
 | `documentacio-pendent-validacio/` | Històric preservat, no promoció automàtica |
 | `documentacio/04-casos-us/UC-XXX/` | Fitxa, UML i traçabilitat vigents **contrastats**, amb estat per peça |
 | `00-control/` | Governança, registre de decisions, riscos, inventaris i vincles transversals; no copiar la fitxa funcional aquí |
 
-**Actualització de l'abast d'INTRANET (14/10/2026):** la regla anterior «només codi desenvolupat/modificat» queda **SUPERADA PER [DEC-INTRANET-CODI-COMPLET-2026-10-14-01](../01-governanca/DEC-INTRANET-CODI-COMPLET-2026-10-14.md)**. El destí final és l'aplicació completa amb les adaptacions integrades; la revisió i la traçabilitat per lot continuen sent obligatòries.
+**Actualització INTRANET (decisió 14/10/2026, ratificada 07/12/2026):** la regla anterior «només codi desenvolupat/modificat» queda **SUPERADA PER [DEC-INTRANET-CODI-COMPLET-2026-10-14-01](../01-governanca/DEC-INTRANET-CODI-COMPLET-2026-10-14.md)**. La revisió i traçabilitat per lot continuen obligatòries; no equival a certificar una release completa.
 
 Per cada fitxer candidat enregistrar: **UC propietària, origen, destinació, SHA ORIGINAL, SHA DESENVOLUPAT, diferències semàntiques, dependències, consumidors, proves, risc, decisió (traslladar / conservar / pendent / descartar candidat), PR i estat**.
 

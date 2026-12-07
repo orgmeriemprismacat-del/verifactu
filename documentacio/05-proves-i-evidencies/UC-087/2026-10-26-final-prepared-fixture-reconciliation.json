@@ -1,0 +1,36 @@
+{
+  "created_utc": "2026-10-26T22:05:56.359358+00:00",
+  "head": "06c9a716af24384281356eb73e72f05a9827fc52",
+  "scope": "PREPARED native fakePDO expectation reconciliation; source inspection and independent Python event model only",
+  "prepared_native_fixture_executed": false,
+  "native_php_node_sql_db_http_ddl_deploy_executed": false,
+  "checks": [
+    "only prior integrity/recovery expectation block changed",
+    "four integrity cases explicitly require controlled503",
+    "native FK and duplicate injections remain",
+    "later identical request reuses original operation and line",
+    "complete replay must not query capacity or write",
+    "no raw PDO catch expectation remains in changed block",
+    "runtime unchanged sif/src/Repository/CommercialOperationRepository.php",
+    "runtime unchanged sif/src/Repository/CommercialOperationPartyRepository.php",
+    "runtime unchanged sif/src/Service/CoursePaymentCommercialStager.php",
+    "owner converts native failure to controlled unavailable",
+    "native error fails closed ('23000', 1452, True)",
+    "native error fails closed ('23000', None, True)",
+    "native error fails closed ('23000', 1062, True)",
+    "later same-key request resolves original immutable event",
+    "native error fails closed ('23000', 1062, False)"
+  ],
+  "check_count": 15,
+  "passed": true,
+  "fixture": "sif/tests/run-uc112-course-staging-replay-fakepdo.php",
+  "fixture_sha256": "5faa9c9d1a51cf5dacea20d93c5fe436dd38f03e8a40812cb471b959e02a659c",
+  "runtime_sources_unchanged": {
+    "sif/src/Repository/CommercialOperationRepository.php": "32e7a38ab1ceb30fa912bbfd94f70ce36495538443dad5c3402382fd49885866",
+    "sif/src/Repository/CommercialOperationPartyRepository.php": "b9952c0cd4beb032a49fcafb86e7214954a5928af9050b73612657b0aad752ca",
+    "sif/src/Service/CoursePaymentCommercialStager.php": "a2fd8774dd9c0841ea11c39da4fa41d7a7088c67d855dc677f760d520f8a2c18"
+  },
+  "result": "Upstream controlled503 first-attempt behavior retained; later identical request preserves original operation/line and performs no writes or new capacity read.",
+  "final_code_head": "9e094624ddeda676a4c8866a4cef13c3e86a64b4",
+  "latest_main": "1cd9bfc12737c71e136ea03cd64bdfa88291f2b4"
+}

@@ -1,5 +1,10 @@
 # UC-015 — Comprar pack
 
+> **Integració vigent 27/10/2026:** el circuit PACK per receptor ja és a main per [#1349](https://github.com/orgmeriemprismacat-del/verifactu/pull/1349), merge `0250a89b0`. [Conciliació de l'alternativa #1346, verificació i estat d'entorn](../UC-088/22-conciliacio-pr1346-main-2026-10-27.md). Implementació integrada; acceptació DEV i desplegament separats. La fotografia anterior de PACK íntegre no descriu tota aquesta ampliació.
+
+
+> **Estat vigent 26/10/2026:** [PACK íntegre amb receptor únic: desenvolupament integrat per #946/#1311 i portes offline PASS; acceptació DEV pendent](2026-10-26-tancament-desenvolupament-i-acceptacio-dev.md). El tall següent és històric i no substitueix aquest estat. La UC015 global no es dona per tancada.
+
 > **Nota d'integració 10/10/2026:** document recuperat de la PR #392. L'estat i els SHA de codi descriuen el tall de revisió indicat, no una revalidació del desplegament ni dels canvis funcionals posteriors a `main`. No s'han executat proves MySQL/Redsys.\n\n> **Actualització 10/10/2026:** [PR #340 worker UC-003](https://github.com/orgmeriemprismacat-del/verifactu/pull/340) i [PR #413 consumidor/verificador UC-015](https://github.com/orgmeriemprismacat-del/verifactu/pull/413) substitueixen #216 com a candidates prioritàries de la ruta `DS_ORDER → queue → worker`. **No fusionar fins validar MySQL i preproducció.**
 
 

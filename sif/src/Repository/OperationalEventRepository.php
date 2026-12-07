@@ -2,6 +2,10 @@
 
 namespace Prisma\Sif\Repository;
 
+// The shared PDO guard is co-located in the commercial repository already
+// included by the canonical PAY release manifest.
+require_once __DIR__ . '/CommercialOperationRepository.php';
+
 use Prisma\Sif\Domain\UuidGenerator;
 use Prisma\Sif\Exception\SifException;
 
@@ -34,15 +38,16 @@ final class OperationalEventRepository
         $before = $this->snapshot($event['before_snapshot'] ?? null);
         $after = $this->snapshot($event['after_snapshot'] ?? null);
 
-        $db->prepare(
+        CommercialPdoBoundary::run(
+            $db,
             'INSERT INTO operational_event (
                 UUID_OPERATIONAL_EVENT, OPERATION_TYPE, SOURCE_TYPE, SOURCE_ID,
                 UUID_FACTURA, UUID_PAYMENT, FISCAL_IMPACT, ECONOMIC_IMPACT,
                 STATUS, REASON_CODE, BEFORE_SNAPSHOT_JSON, AFTER_SNAPSHOT_JSON,
                 BEFORE_HASH, AFTER_HASH, ACTOR_TYPE, ACTOR_ID, ACTOR_ROLE,
                 SOURCE_CHANNEL, CORRELATION_ID, OCCURRED_AT
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
-        )->execute([
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+            [
             $uuid,
             strtoupper(trim($event['operation_type'])),
             strtoupper(trim($event['source_type'])),

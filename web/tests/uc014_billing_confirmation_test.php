@@ -2,8 +2,8 @@
 
 declare(strict_types=1);
 
-require dirname(__DIR__) . '/CourseCheckoutToken.php';
-require dirname(__DIR__) . '/inc/CourseBillingConfirmation.php';
+require dirname(__DIR__) . '/app/CourseCheckoutToken.php';
+require dirname(__DIR__) . '/app/inc/CourseBillingConfirmation.php';
 
 ob_start();
 $previous = getenv('UC014_COURSE_CHECKOUT_HMAC_SECRET');
@@ -44,6 +44,35 @@ try {
         'email' => 'factures@example.org',
     ];
 
+    // Browser POST navigation under Referrer-Policy: no-referrer: Origin is
+    // the literal 'null', while Fetch Metadata still proves same PAY origin.
+    // Do not admit opaque/cross-origin requests or downgrade missing headers.
+    $originCases = [
+        [true, 'null', 'same-origin', 'navigate', 'document', 'Chrome same-origin POST'],
+        [false, 'null', 'cross-site', 'navigate', 'document', 'cross-site denied'],
+        [false, 'null', 'same-site', 'navigate', 'document', 'sibling subdomain denied'],
+        [false, 'null', 'none', 'navigate', 'document', 'no initiator denied'],
+        [false, 'null', '', 'navigate', 'document', 'missing fetch-site denied'],
+        [false, 'null', 'same-origin', 'cors', 'document', 'CORS denied'],
+        [false, 'null', 'same-origin', 'no-cors', 'document', 'no-cors denied'],
+        [false, 'null', 'same-origin', 'navigate', 'empty', 'non-document denied'],
+        [false, 'null', 'same-origin', 'navigate', 'iframe', 'iframe denied'],
+        [false, 'null', 'same-origin', '', 'document', 'missing fetch-mode denied'],
+        [false, 'null', 'same-origin', 'navigate', '', 'missing fetch-dest denied'],
+        [false, 'https://pay-dev.prisma.cat', 'same-origin', 'navigate', 'document', 'normal Origin not a null exception'],
+        [false, '', 'same-origin', 'navigate', 'document', 'absent Origin not a null exception'],
+        [false, 'https://attacker.example', 'cross-site', 'navigate', 'document', 'foreign Origin denied'],
+        [false, 'NULL', 'same-origin', 'navigate', 'document', 'literal null must match exactly'],
+    ];
+    foreach ($originCases as [$expected, $origin, $site, $mode, $dest, $description]) {
+        bcCheck(
+            CourseBillingConfirmation::isPrivacyNullOriginSameOriginNavigation(
+                $origin, $site, $mode, $dest
+            ) === $expected,
+            'Origin privacy gate: ' . $description
+        );
+    }
+
     $csrf = CourseBillingConfirmation::begin($approved, $token, $payer);
     bcCheck((bool) preg_match('/^[a-f0-9]{64}$/D', $csrf), 'CSRF length');
     bcReject(static fn () => CourseBillingConfirmation::confirm($approved, $token, 'forged', $billing));
@@ -74,7 +103,7 @@ try {
     bcReject(static fn () => CourseBillingConfirmation::confirm($approved, $token, $freshCsrf, $invalidBilling));
     bcCheck(true, 'invalid email rejected');
 
-    echo "UC014 billing confirmation: {$passed}/9 PASS\n";
+    echo "UC014 billing confirmation: {$passed}/" . (9 + count($originCases)) . " PASS\n";
 } finally {
     if (session_status() === PHP_SESSION_ACTIVE) session_write_close();
     if ($previous === false) putenv('UC014_COURSE_CHECKOUT_HMAC_SECRET');

@@ -45,9 +45,8 @@ final class GiftPurchaseCommercialStager
         $buyerName = $this->required($gift['NOMC'] ?? null, 'gift.NOMC');
         $buyerNif = $this->required($gift['NIFC'] ?? null, 'gift.NIFC');
         $buyerEmail = trim((string) ($gift['MAILC'] ?? ''));
-        // Keep the stable party key derived from the original gift legacy identity.
-        // On replay it will hit the same row and refuse changed payer details.
-        $partyKey = 'legacy-nif-sha256:' . hash('sha256', $this->canonicalNif($buyerNif));
+        // Prior versions keyed a declared PAYER by the original buyer's NIF.
+        $legacyBuyerKey = 'legacy-nif-sha256:' . hash('sha256', $this->canonicalNif($buyerNif));
         if ($declaredPayer !== null) {
             if (($declaredPayer['source'] ?? null) !== 'PAY_CHECKOUT_DECLARED'
                 || !is_string($declaredPayer['name'] ?? null)
@@ -59,6 +58,9 @@ final class GiftPurchaseCommercialStager
             // The buyer's gift email is not necessarily the declared payer's email.
             $buyerEmail = '';
         }
+        // The PAYER is the confirmed declared payer, not necessarily the gift buyer.
+        // Derive the immutable key after applying the PAY confirmation.
+        $partyKey = 'legacy-nif-sha256:' . hash('sha256', $this->canonicalNif($buyerNif));
         $operationKey = self::OPERATION_KEY_PREFIX . $giftId;
 
         $priceSnapshot = $this->json([
@@ -140,7 +142,7 @@ final class GiftPurchaseCommercialStager
         }
 
         $uuidOperation = (string) $operation['UUID_OPERATION'];
-        $this->ensurePayer(
+        $partyKey = $this->ensurePayer(
             $db,
             $uuidOperation,
             $partyKey,
@@ -149,7 +151,8 @@ final class GiftPurchaseCommercialStager
             $buyerEmail,
             $amount,
             $giftId,
-            $declaredPayer === null ? 'legacy_gift_buyer' : 'pay_checkout_declared'
+            $declaredPayer === null ? 'legacy_gift_buyer' : 'pay_checkout_declared',
+            $legacyBuyerKey
         );
         $uuidLine = $this->ensureLine(
             $db,
@@ -215,13 +218,40 @@ final class GiftPurchaseCommercialStager
         string $email,
         string $amount,
         int $giftId,
-        string $payerSource
-    ): void {
+        string $payerSource,
+        string $legacyBuyerKey
+    ): string {
+        // Lock all existing payer rows before checking the idempotent replay.
+        // Different confirmed payers must not create multiple PAYER identities.
+        $payerRows = $db->prepare(
+            "SELECT PARTY_KEY FROM commercial_operation_party
+             WHERE UUID_OPERATION = ? AND PARTY_ROLE = 'PAYER' FOR UPDATE"
+        );
+        $payerRows->execute([$uuidOperation]);
+        $frozenPayers = $payerRows->fetchAll(\PDO::FETCH_COLUMN);
+        if (count($frozenPayers) > 1) {
+            throw SifException::conflict('Gift purchase already has multiple payer identities');
+        }
+        if (count($frozenPayers) === 1 && (string) $frozenPayers[0] !== $partyKey) {
+            // Recover only the exact old key, never rewrite a frozen identity.
+            // The NIF, name, amount, gift ID and provenance are still checked below.
+            if ($payerSource !== 'pay_checkout_declared'
+                || (string) $frozenPayers[0] !== $legacyBuyerKey
+            ) {
+                throw SifException::conflict('Gift purchase already has a different declared payer');
+            }
+            $partyKey = (string) $frozenPayers[0];
+        }
+
         $existing = $this->parties->find($db, $uuidOperation, $partyKey, 'PAYER', true);
+        if ($existing === null && $frozenPayers !== []) {
+            throw SifException::conflict('Frozen gift payer could not be resolved');
+        }
         if ($existing !== null) {
             $storedProvenance = json_decode((string) ($existing['SNAPSHOT_JSON'] ?? ''), true);
             if (!is_array($storedProvenance)
                 || (string) ($storedProvenance['source'] ?? '') !== $payerSource
+                || (string) ($storedProvenance['gift_id'] ?? '') !== (string) $giftId
                 || $this->canonicalNif((string) $existing['NIF_CIF']) !== $this->canonicalNif($nif)
                 || (string) $existing['NOM_RAO'] !== $name
                 || !$this->moneyEquals($existing['LINE_AMOUNT'] ?? null, $amount)
@@ -230,7 +260,7 @@ final class GiftPurchaseCommercialStager
                     'Gift purchase payer differs from frozen operational identity or source'
                 );
             }
-            return;
+            return $partyKey;
         }
 
         $this->parties->insert($db, [
@@ -249,6 +279,7 @@ final class GiftPurchaseCommercialStager
                 'gift_id' => $giftId,
             ]),
         ]);
+        return $partyKey;
     }
 
     private function ensureLine(

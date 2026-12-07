@@ -1,0 +1,12 @@
+{
+    "prior_main": "673c94ab332e6495ce823fa0c101b76b0896b46b",
+    "uc031_main_reviewed": "e1a7f3bd9f0777b942e5a7e2bafba02af0bb6c6b",
+    "final_main_reviewed": "94a80d08f6ea42491c2eeb2452df22e2c1f03a6f",
+    "fixture": "SQLite in-memory consumer compatibility probe; no fiscal producer or live AEAT execution",
+    "checks": {
+        "additional_frozen_blocks_are_hashed_bound_and_redacted": "PASS",
+        "tampering_extra_proof_without_rehash_is_visible": "PASS"
+    },
+    "passed": 2,
+    "failed": 0
+}

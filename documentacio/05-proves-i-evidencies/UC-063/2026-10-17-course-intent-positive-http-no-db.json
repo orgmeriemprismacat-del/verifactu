@@ -1,0 +1,54 @@
+{
+  "uc": "UC-063",
+  "date": "2026-10-17",
+  "baseline_main": "8b7efc6d33391703e711e8cefd4119d20bb31c16",
+  "candidate_endpoint": "sif/public/api/redsys/course-intent.php",
+  "endpoint_blob": "b1bf371fbe8da4e3cfaf619a6be8cbe3308478e3",
+  "candidate_test": "sif/tests/run-uc063-course-intent-boundary-no-db.php",
+  "test_blob": "b54402e0a028cdec88ccb8b267ef00d30206bf91",
+  "command": "php /mnt/data/uc063/tests/run-uc063-course-intent-positive-expanded.php",
+  "php_version": "8.4.24",
+  "stdout_sha256": "7f5ebc2634fd8bb9a3838a6963c8761a156d3e1f6a004cccf992d223728c7924",
+  "passed": 15,
+  "failed": 0,
+  "cases": [
+    "missing-autoload",
+    "missing-config",
+    "autoload-exception",
+    "invalid-config",
+    "pdo-error",
+    "unavailable",
+    "wrong-method",
+    "unauthorized",
+    "forbidden",
+    "invalid-json",
+    "unexpected-auth",
+    "over-limit",
+    "valid-course",
+    "valid-maxbody",
+    "body bound and lazy legacy connection"
+  ],
+  "test_execution_scope": "Real complete endpoint file included by PHP in isolated 0700 fixture; application dependencies including PDO and HMAC authenticator are synthetic. A CLI mock stream for php://input supplies both valid JSON and 64 KiB boundary/oversize payloads. The canonical producer is a spy, not the business service itself.",
+  "evidence_positive": [
+    "200 on synthetically authorized valid course intent",
+    "IDPAG 42 and requested_amount '37.50' passed without conversion",
+    "created_by from authenticated actor not unsigned payload",
+    "legacy DB connect occurs once only after authentication and syntactically valid JSON",
+    "65536-byte syntactically valid JSON passes and 65538-byte payload is rejected before HMAC/legacy DB"
+  ],
+  "evidence_negative": [
+    "500/503 hide synthetic secret and hosting path",
+    "401/403/422 and 405 intentional responses retained",
+    "missing/bootstrap invalid config fails closed"
+  ],
+  "lint": "PHP syntax PASS for exact 15-test runner; git hash-object matches GitHub blob",
+  "not_executed": [
+    "real HMAC verification (authenticator is a spy)",
+    "live SIF/legacy MySQL and concurrency",
+    "real Redis/Redsys signed callback and worker",
+    "fiscal settlement invoice/outbox and AEAT",
+    "production or preproduction deployment/FTP/flags"
+  ],
+  "prior_runner_superada_parcialment": "12/12 negative-only from prior blob 428ab9da35c2ba7612c00d896a585ee8dc687259; retained under earlier JSON, now expanded to 15/15 positive+negative; no change to fiscal source",
+  "status": "VERIFIED_LOCAL_WITH_SYNTHETIC_DEPENDENCIES; NOT_END_TO_END"
+}

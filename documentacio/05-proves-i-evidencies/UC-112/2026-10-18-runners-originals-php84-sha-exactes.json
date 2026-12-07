@@ -1,0 +1,105 @@
+{
+  "uc": "UC-112",
+  "date": "2026-10-18",
+  "scope": "CURS frozen snapshot and commercial stager, no-DB PHP tests",
+  "main_at_test_start": "ae658a01e82964281ab362dd01c89dd441b589c4",
+  "owner_pr": 1096,
+  "owner_head_at_test_start": "2ea08e22b7a5078143f9756b106f18fd21846c1e",
+  "owner_head_reverified_before_publish": "3848b53925afe21f4f98e1663be979226f236ef4",
+  "runner_method": "Actual original PHP runner byte-for-byte recovered from authenticated GitHub contents; local temporary minimal source tree contains byte-exact executable classes/repositories. Every local source verified via git hash-object against the GitHub Git blob SHA. Ran php -l and php 8.4.24 CLI on each original runner with ctype and PDO enabled; these are native class executions but NOT a full-repository checkout, MySQL, bank or HTTP E2E.",
+  "php_environment": {
+    "version": "8.4.24",
+    "sapi": "cli",
+    "extensions": [
+      "ctype",
+      "PDO"
+    ],
+    "mysql_connection": false,
+    "bank_or_external_network": false
+  },
+  "source_blobs": {
+    "sif/src/autoload.php": "90a706911186688d3f4e81cdcd3ef137dddadbd8",
+    "sif/src/Domain/UuidGenerator.php": "7576a02193023ac92b6385964a7a40986fac3d23",
+    "sif/src/Domain/DecimalAmount.php": "1cc97a4125df109da1f73664fc5b4e9bc3f22dd9",
+    "sif/src/Exception/SifException.php": "666b776e462322f5112b52908a178e9a026cc979",
+    "sif/src/Service/CourseIntentSnapshotValidator.php": "b4a64958d7106a5db00baf982f6c37377f9eb90f",
+    "sif/src/Service/CoursePaymentCommercialStager.php": "38222f95354951cc766f6aae8e7e0d6de003ab4a",
+    "sif/src/Repository/CommercialOperationRepository.php": "7899f61db1eac5074719925edbf2002a4990b0c1",
+    "sif/src/Repository/CommercialOperationPartyRepository.php": "5e0235eb2fba6015fa323d591c4be248708669bf",
+    "sif/src/Repository/CommercialOperationLineRepository.php": "21e1b34cb82d23da3524c0793f56e5df82bbd388",
+    "sif/tests/run-uc112-course-frozen-nondiscount-no-db.php": "c42c87c2f8954d5998b8b57963a2bb3f57d5db96",
+    "sif/tests/run-uc112-course-staging-balance-no-db.php": "1cc3fef462eaabacacd94c17e8ba6c4c7ae50f68",
+    "sif/tests/run-uc112-course-staging-replay-fakepdo.php": "2f5fda65454247a1657b3e359a79da63f3c3ef84",
+    "sif/tests/run-uc112-selective-offline.php": "9ba98ba608aed7d7308ac65ac8be3ed4ecfc7e4c"
+  },
+  "tests": [
+    {
+      "run": "php sif/tests/run-uc112-course-frozen-nondiscount-no-db.php",
+      "exit": 0,
+      "examples_pass": 83,
+      "cent_matrix_pass": 10100,
+      "fail": 0,
+      "stderr_bytes": 0,
+      "stdout_sha256": "ce25c9f89dc3de933c832697eab25223e33e42f7573e3fe11c167bb22c84b2e8"
+    },
+    {
+      "run": "php sif/tests/run-uc112-course-staging-balance-no-db.php",
+      "exit": 0,
+      "examples_pass": 39,
+      "cent_matrix_pass": 10100,
+      "fail": 0,
+      "stderr_bytes": 0,
+      "stdout_sha256": "b064660b48ed940dc847e4c28796c7c1cc98bb0feaff0580939e09098e9503ed"
+    },
+    {
+      "run": "php sif/tests/run-uc112-course-staging-replay-fakepdo.php",
+      "exit": 0,
+      "examples_pass": 51,
+      "cent_matrix_pass": 0,
+      "fail": 0,
+      "stderr_bytes": 0,
+      "stdout_sha256": "714671a019a4ec0bcb61f760849d5d1d556ca2e3a0446c1e8aad7689c669f265"
+    }
+  ],
+  "results": {
+    "original_native_runners": 3,
+    "php_lint_pass": 13,
+    "checks_pass": 20373,
+    "checks_fail": 0,
+    "stderr_errors": 0
+  },
+  "limitations": [
+    "No full 34-subprocess parent runner executed on complete repository checkout",
+    "No actual MySQL8 transactions, concurrency, rollback or migration",
+    "No Redsys bank, signed HMAC HTTP E2E, worker/CHARGE, invoice/AEAT/PDF/SMTP",
+    "No environment verification DEV/PRE/PROD or deployed package",
+    "UC-115 capacity snapshots stay NULL under explicit PAUSED decision",
+    "UC-112 global status remains PARCIAL / NO-GO E2E; PR #1096 is DRAFT, not merged",
+    "Original parent 34-process runner was attempted on the partial local tree: 8 PASS, 0 FAIL, 26 NOT_EXECUTED, exit 2. Do not call this an executed full checkout."
+  ],
+  "restrictions_respected": "Read-only offline tests against synthetic data. No merge, deployment, bank operation, FTP, production data, DDL, or flags.",
+  "parent_runner_partial": {
+    "scope": "Original parent runner, exact GitHub blob under a TEMPORARY MINIMAL tree; not full repo checkout",
+    "native_php_version": "8.4.24",
+    "run_self_test_status": {
+      "command": "php sif/tests/run-uc112-selective-offline.php --self-test-status",
+      "exit_code": 0,
+      "pass": 6,
+      "fail": 0,
+      "stderr_bytes": 0,
+      "stdout_sha256": "8d00a58ceb59808a996849ef80e707b348cbf25e39da863f2c95761cac0bc2a5"
+    },
+    "run_partial": {
+      "command": "php sif/tests/run-uc112-selective-offline.php",
+      "exit_code": 2,
+      "processes_pass": 8,
+      "processes_fail": 0,
+      "processes_not_executed": 26,
+      "expected_processes": 34,
+      "stdout_sha256": "2e39a06c337f84ce88210cdcbd7ee27f449cfd546e4251305fafe339d0964c5b",
+      "stderr_sha256": "da0e925291c9320e502b7c0147f671dbb062034fa3c9e41ad213f27449092e84",
+      "missing_checkout_files": "26; expected, not a functional PHP FAIL"
+    },
+    "note": "This does not make 34 subprocesses PASS. It verifies tri-state exit code, actual available subprocess dispatch, and unavailability accounting."
+  }
+}

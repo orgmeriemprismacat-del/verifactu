@@ -1,0 +1,128 @@
+{
+  "@context": "https://schema.org",
+  "@type": "Course",
+  "name": "Potencia la Tutoria i les Microhabilitats Comunicatives a l'Aula",
+  "url": "https://www.prisma.cat/packs/tutoria-microhabilitats-comunicatives",
+  "thumbnailUrl": "https://www.prisma.cat/img/cursos/tutoria-microhabilitats-comunicatives.jpg",
+  "description": "Pack formatiu orientat a reforçar l'acció tutorial i la competència comunicativa com a pilars de l'èxit escolar. Integra estratègies de comunicació, gestió d'aula i relació amb les famílies per millorar el clima de grup, l'aprenentatge i el rendiment acadèmic.",
+  "about": [
+    "Acció tutorial",
+    "Competència comunicativa",
+    "Microhabilitats comunicatives",
+    "Gestió del grup classe",
+    "Clima d'aula",
+    "Comunicació família-escola",
+    "Convivència escolar",
+    "Metacognició",
+    "Rendiment acadèmic",
+    "Èxit escolar"
+  ],
+  "teaches": [
+    "Desenvolupar microhabilitats comunicatives aplicades a l'aula",
+    "Millorar la comprensió lectora i l'expressió oral i escrita",
+    "Aplicar estratègies de comunicació educativa en qualsevol àrea curricular",
+    "Reforçar la metacognició en els processos d'aprenentatge",
+    "Aplicar tècniques de control positiu del grup classe",
+    "Millorar la comunicació amb les famílies",
+    "Fomentar un clima d'aula positiu i participatiu",
+    "Prevenir el desgast professional docent",
+    "Estructurar una acció tutorial efectiva"
+  ],
+  "educationalLevel": ["Primària", "Secundària"],
+  "learningResourceType": ["Pack de cursos", "Formació permanent del professorat"],
+  "inLanguage": "ca",
+  "provider": {
+    "@type": "Organization",
+    "name": "PrisMa. Associació per al Desenvolupament Infantil i Familiar",
+    "sameAs": "https://www.prisma.cat/",
+    "logo": "https://www.prisma.cat/img/logo_prisma_light.png"
+  },
+  "audience": {
+    "@type": "EducationalAudience",
+    "educationalRole": "teacher"
+  },
+  "courseWorkload": "PT60H",
+  "hasCourseInstance": [
+    {
+      "@type": "CourseInstance",
+      "courseMode": "Online",
+      "timeRequired": "PT30H",
+      "name": "Microhabilitats Comunicatives per a l'Èxit Escolar",
+      "url": "https://www.prisma.cat/cursos/microhabilitats-comunicatives-exit-escolar",
+      "thumbnailUrl": "https://www.prisma.cat/img/cursos/microhabilitats-comunicatives-exit-escolar.jpg",
+      "description": "Curs orientat al desenvolupament de les microhabilitats comunicatives per millorar la competència comunicativa i el rendiment acadèmic.",
+      "video": {
+        "@type": "VideoObject",
+        "name": "Presentació del curs Microhabilitats Comunicatives per a l'Èxit Escolar",
+        "description": "Presentació del curs i aplicació de microhabilitats comunicatives a l'aula.",
+        "thumbnailUrl": "https://www.prisma.cat/img/covers/microhabilitats-comunicatives-exit-escolar.jpg",
+        "embedUrl": "https://www.youtube.com/embed/YDEsD950hD0",
+        "contentUrl": "https://www.youtube.com/watch?v=YDEsD950hD0",
+        "uploadDate": "2019-09-16T08:00:00+08:00"
+      },
+      "instructor": [
+        {
+          "@type": "Person",
+          "name": "Jordi González Lozano",
+          "jobTitle": "Mestre i pedagog",
+          "description": "Mestre i pedagog amb experiència en acció tutorial i competència lectora.",
+          "image": "https://www.prisma.cat/img/docents/jordi-gonzalez-lozano-large.png"
+        },
+        {
+          "@type": "Person",
+          "name": "Òscar Lorenzo Romero",
+          "jobTitle": "Psicòleg i orientador educatiu",
+          "description": "Psicòleg especialitzat en orientació educativa i intervenció psicopedagògica en centres educatius.",
+          "image": "https://www.prisma.cat/img/docents/oscar-lorenzo-romero-large.png"
+        }
+      ]
+    },
+    {
+      "@type": "CourseInstance",
+      "courseMode": "Online",
+      "timeRequired": "PT30H",
+      "name": "Tutoria Eficaç: Tècniques i Recursos Pràctics",
+      "url": "https://www.prisma.cat/cursos/tutoria-eficac-tecniques-recursos-practics",
+      "thumbnailUrl": "https://www.prisma.cat/img/cursos/tutoria-eficac-tecniques-recursos-practics.jpg",
+      "description": "Curs pràctic per millorar l'acció tutorial, la convivència i la comunicació amb famílies.",
+      "video": {
+        "@type": "VideoObject",
+        "name": "Presentació del curs Tutoria Eficaç: Tècniques i Recursos Pràctics",
+        "description": "Presentació del curs i recursos pràctics per millorar la tutoria i la gestió del grup classe.",
+        "thumbnailUrl": "https://www.prisma.cat/img/covers/tutoria-eficac-tecniques-recursos-practics.jpg",
+        "embedUrl": "https://www.youtube.com/embed/5HRtjFseWjA",
+        "contentUrl": "https://www.youtube.com/watch?v=5HRtjFseWjA",
+        "uploadDate": "2020-06-04T08:00:00+08:00"
+      },
+      "instructor": [
+        {
+          "@type": "Person",
+          "name": "Jordi González Lozano",
+          "jobTitle": "Mestre i pedagog",
+          "description": "Mestre i pedagog amb experiència en acció tutorial i gestió de grups.",
+          "image": "https://www.prisma.cat/img/docents/jordi-gonzalez-lozano-large.png"
+        },
+        {
+          "@type": "Person",
+          "name": "Òscar Lorenzo Romero",
+          "jobTitle": "Psicòleg i orientador educatiu",
+          "description": "Psicòleg i orientador amb experiència en convivència escolar i assessorament a docents.",
+          "image": "https://www.prisma.cat/img/docents/oscar-lorenzo-romero-large.png"
+        }
+      ]
+    }
+  ],
+  "offers": {
+    "@type": "Offer",
+    "url": "https://www.prisma.cat/packs/tutoria-microhabilitats-comunicatives",
+    "priceCurrency": "EUR",
+    "price": "105",
+    "priceSpecification": {
+      "@type": "PriceSpecification",
+      "price": "140",
+      "priceCurrency": "EUR"
+    },
+    "availability": "https://schema.org/InStock",
+    "discount": "25%"
+  }
+}

@@ -1,0 +1,1478 @@
+{
+  "repository": "orgmeriemprismacat-del/verifactu",
+  "reviewed_main_sha": "ebc252d5fbe687741405b14262c1feddb821b272",
+  "reviewed_main_tree_sha": "60d4e64bfb154c302c0308201e93bf0f9b494949",
+  "source_tree_checks": {
+    "codi_drive_intranet_entries": 746,
+    "codi_drive_intranet_truncated": false,
+    "original_intranet_entries": 7070,
+    "original_intranet_truncated": false,
+    "original_aeat_ui_matches": 0
+  },
+  "entries": [
+    {
+      "path": "intranet/SifFiscalAuditClient.php",
+      "classification": "adaptat",
+      "implementation_kind": "nou; adaptació del contracte UC035 a fronteres canòniques existents",
+      "baseline_blob_sha": null,
+      "candidate": {
+        "git_blob_sha1": "a65f535465a601a1762e966aadb9b9c551d125d2",
+        "sha256": "1bd91bf8ea05d6889643cf3d702f27c64709b13038ff86169cc1f323d87765a8",
+        "bytes": 2424
+      },
+      "origin": "UC035 historical requirements and pinned main dependencies; no equivalent drive/original file",
+      "scope": "runtime",
+      "action": "new canonical candidate, not integrated or activated",
+      "dependencies": "2026-10-28-dependencies.json",
+      "priority": "required"
+    },
+    {
+      "path": "intranet/SifFiscalAuditRuntimeGate.php",
+      "classification": "adaptat",
+      "implementation_kind": "nou; adaptació del contracte UC035 a fronteres canòniques existents",
+      "baseline_blob_sha": null,
+      "candidate": {
+        "git_blob_sha1": "49d7e6d5ae891fd00eb494d663c688edcbf9b6cf",
+        "sha256": "23dfe7e3307686b5e4f421f257ba4c03e142ee63de2d4f97cfd6b8076565fb51",
+        "bytes": 3136
+      },
+      "origin": "UC035 historical requirements and pinned main dependencies; no equivalent drive/original file",
+      "scope": "runtime",
+      "action": "new canonical candidate, not integrated or activated",
+      "dependencies": "2026-10-28-dependencies.json",
+      "priority": "required"
+    },
+    {
+      "path": "intranet/ajax/sif/sifFiscalAudit.php",
+      "classification": "adaptat",
+      "implementation_kind": "nou; adaptació del contracte UC035 a fronteres canòniques existents",
+      "baseline_blob_sha": null,
+      "candidate": {
+        "git_blob_sha1": "c9b1db24ea29909f2926cc1080e101db09fc0607",
+        "sha256": "cd22fa035af0903e2c634589ff397f98d9bc0a5111a174fc4ce04ae7e4712097",
+        "bytes": 2728
+      },
+      "origin": "UC035 historical requirements and pinned main dependencies; no equivalent drive/original file",
+      "scope": "runtime",
+      "action": "new canonical candidate, not integrated or activated",
+      "dependencies": "2026-10-28-dependencies.json",
+      "priority": "required"
+    },
+    {
+      "path": "intranet/css/sif-registre-fiscal.css",
+      "classification": "adaptat",
+      "implementation_kind": "nou; adaptació del contracte UC035 a fronteres canòniques existents",
+      "baseline_blob_sha": null,
+      "candidate": {
+        "git_blob_sha1": "7b5808a57bb19380ee82f51c2c09116b4fe71324",
+        "sha256": "b7b2cb29e309ff22363b7bbb199c9d5d16837c977c38b96377dc0cfd1b774a45",
+        "bytes": 2851
+      },
+      "origin": "UC035 historical requirements and pinned main dependencies; no equivalent drive/original file",
+      "scope": "runtime",
+      "action": "new canonical candidate, not integrated or activated",
+      "dependencies": "2026-10-28-dependencies.json",
+      "priority": "required"
+    },
+    {
+      "path": "intranet/js/sif-registre-fiscal.js",
+      "classification": "adaptat",
+      "implementation_kind": "nou; adaptació del contracte UC035 a fronteres canòniques existents",
+      "baseline_blob_sha": null,
+      "candidate": {
+        "git_blob_sha1": "28a67140e5a5269a285966716e57e501988efd0c",
+        "sha256": "a5a92ed486cc325156a24dc3db9f0526a89b664f5ef5b1b714dd6aacf331558b",
+        "bytes": 13640
+      },
+      "origin": "UC035 historical requirements and pinned main dependencies; no equivalent drive/original file",
+      "scope": "runtime",
+      "action": "new canonical candidate, not integrated or activated",
+      "dependencies": "2026-10-28-dependencies.json",
+      "priority": "required"
+    },
+    {
+      "path": "intranet/sif-registre-fiscal.php",
+      "classification": "adaptat",
+      "implementation_kind": "nou; adaptació del contracte UC035 a fronteres canòniques existents",
+      "baseline_blob_sha": null,
+      "candidate": {
+        "git_blob_sha1": "66442bbd09e5b45e44e465dc8a8383cf9c222e5c",
+        "sha256": "ad1dc2fe64a48f83270ff4ad12569784b3e3c022eaef4441f168bf5d9deaa7f5",
+        "bytes": 3607
+      },
+      "origin": "UC035 historical requirements and pinned main dependencies; no equivalent drive/original file",
+      "scope": "runtime",
+      "action": "new canonical candidate, not integrated or activated",
+      "dependencies": "2026-10-28-dependencies.json",
+      "priority": "required"
+    },
+    {
+      "path": "intranet/tests/probe-uc035-shared-panel-races.cjs",
+      "classification": "adaptat",
+      "implementation_kind": "nou; adaptació del contracte UC035 a fronteres canòniques existents",
+      "baseline_blob_sha": null,
+      "candidate": {
+        "git_blob_sha1": "ba3a7abf94add3c6f0cc28fea0b87c6d3a7f3889",
+        "sha256": "24b93fa227d0d31355d8930914abef1ee7de9a52e628bb4b75095d2505d332b7",
+        "bytes": 3356
+      },
+      "origin": "UC035 historical requirements and pinned main dependencies; no equivalent drive/original file",
+      "scope": "test/evidence",
+      "action": "new canonical candidate, not integrated or activated",
+      "dependencies": "2026-10-28-dependencies.json",
+      "priority": "required"
+    },
+    {
+      "path": "intranet/tests/run-uc035-browser-contract-no-db.cjs",
+      "classification": "adaptat",
+      "implementation_kind": "nou; adaptació del contracte UC035 a fronteres canòniques existents",
+      "baseline_blob_sha": null,
+      "candidate": {
+        "git_blob_sha1": "3cc453a6df44c2f3ebd0d6e240af0e0776d3a152",
+        "sha256": "c9d223c78b31e525a39fe275d538c7a249b436bcd57404001776220e13e148a7",
+        "bytes": 12678
+      },
+      "origin": "UC035 historical requirements and pinned main dependencies; no equivalent drive/original file",
+      "scope": "test/evidence",
+      "action": "new canonical candidate, not integrated or activated",
+      "dependencies": "2026-10-28-dependencies.json",
+      "priority": "required"
+    },
+    {
+      "path": "intranet/tests/run-uc035-channel-no-db.php",
+      "classification": "adaptat",
+      "implementation_kind": "nou; adaptació del contracte UC035 a fronteres canòniques existents",
+      "baseline_blob_sha": null,
+      "candidate": {
+        "git_blob_sha1": "3f4106bc7a202a24fe6c0c6c1473d0fa2986d3cc",
+        "sha256": "bf5819018e1325444950c7d0ba135eedbbfef20753763384a297e8de8b638853",
+        "bytes": 6904
+      },
+      "origin": "UC035 historical requirements and pinned main dependencies; no equivalent drive/original file",
+      "scope": "test/evidence",
+      "action": "new canonical candidate, not integrated or activated",
+      "dependencies": "2026-10-28-dependencies.json",
+      "priority": "required"
+    },
+    {
+      "path": "intranet/tests/run-uc035-client-contract-no-db.php",
+      "classification": "adaptat",
+      "implementation_kind": "nou; adaptació del contracte UC035 a fronteres canòniques existents",
+      "baseline_blob_sha": null,
+      "candidate": {
+        "git_blob_sha1": "35128992b77e72f919368948dfbc314e6e037eb9",
+        "sha256": "ae359a97be6e2fe8a97dd9fc6ff130e89d8769fa20869249d2051739ebd74cb7",
+        "bytes": 4712
+      },
+      "origin": "UC035 historical requirements and pinned main dependencies; no equivalent drive/original file",
+      "scope": "test/evidence",
+      "action": "new canonical candidate, not integrated or activated",
+      "dependencies": "2026-10-28-dependencies.json",
+      "priority": "required"
+    },
+    {
+      "path": "intranet/tests/test_uc035_channel_http.py",
+      "classification": "adaptat",
+      "implementation_kind": "nou; adaptació del contracte UC035 a fronteres canòniques existents",
+      "baseline_blob_sha": null,
+      "candidate": {
+        "git_blob_sha1": "3e4ec2f7b2e430bd7867693f94c59672cf3f80d0",
+        "sha256": "cf5a911a03d462a6e48422d29f22cfc2290e7b52f040f53043ce1f7a7ca0d40f",
+        "bytes": 12286
+      },
+      "origin": "UC035 historical requirements and pinned main dependencies; no equivalent drive/original file",
+      "scope": "test/evidence",
+      "action": "new canonical candidate, not integrated or activated",
+      "dependencies": "2026-10-28-dependencies.json",
+      "priority": "required"
+    },
+    {
+      "path": "sif/public/api/fiscal-records/query.php",
+      "classification": "adaptat",
+      "implementation_kind": "nou; adaptació del contracte UC035 a fronteres canòniques existents",
+      "baseline_blob_sha": null,
+      "candidate": {
+        "git_blob_sha1": "1a05feaea500c8cc069701832d265d2b13e7dbea",
+        "sha256": "3c836d5900c3004132670d3ba4975932080a9756471bbbbb1ce83ea4b7e9e828",
+        "bytes": 3023
+      },
+      "origin": "UC035 historical requirements and pinned main dependencies; no equivalent drive/original file",
+      "scope": "runtime",
+      "action": "new canonical candidate, not integrated or activated",
+      "dependencies": "2026-10-28-dependencies.json",
+      "priority": "required"
+    },
+    {
+      "path": "sif/src/Repository/FiscalAuditReadRepository.php",
+      "classification": "adaptat",
+      "implementation_kind": "nou; adaptació del contracte UC035 a fronteres canòniques existents",
+      "baseline_blob_sha": null,
+      "candidate": {
+        "git_blob_sha1": "f30ab31a7b6b24b7ff23325a2276197c08e0a880",
+        "sha256": "a02e598d9480f3db38789df00ed51c138d62477c6ddb769f0cde06a2be2a92c0",
+        "bytes": 4534
+      },
+      "origin": "UC035 historical requirements and pinned main dependencies; no equivalent drive/original file",
+      "scope": "runtime",
+      "action": "new canonical candidate, not integrated or activated",
+      "dependencies": "2026-10-28-dependencies.json",
+      "priority": "required"
+    },
+    {
+      "path": "sif/src/Service/FiscalAuditQueryHandler.php",
+      "classification": "adaptat",
+      "implementation_kind": "nou; adaptació del contracte UC035 a fronteres canòniques existents",
+      "baseline_blob_sha": null,
+      "candidate": {
+        "git_blob_sha1": "55873e550f450976b4eb2c5bb2491f3291811d3c",
+        "sha256": "04cb9ad93fec47c14c15dcc0123a5a4b3b876bd2a746521b3788ba5ce1f4f441",
+        "bytes": 4525
+      },
+      "origin": "UC035 historical requirements and pinned main dependencies; no equivalent drive/original file",
+      "scope": "runtime",
+      "action": "new canonical candidate, not integrated or activated",
+      "dependencies": "2026-10-28-dependencies.json",
+      "priority": "required"
+    },
+    {
+      "path": "sif/src/Service/FiscalAuditReadProjector.php",
+      "classification": "adaptat",
+      "implementation_kind": "nou; adaptació del contracte UC035 a fronteres canòniques existents",
+      "baseline_blob_sha": null,
+      "candidate": {
+        "git_blob_sha1": "3e17b3580c37518851004c8e2a8fc51c4908a542",
+        "sha256": "8e79a336928b71bf07e2697d0189f5c1401729150cd9a5912b4df73db0688314",
+        "bytes": 25026
+      },
+      "origin": "UC035 historical requirements and pinned main dependencies; no equivalent drive/original file",
+      "scope": "runtime",
+      "action": "new canonical candidate, not integrated or activated",
+      "dependencies": "2026-10-28-dependencies.json",
+      "priority": "required"
+    },
+    {
+      "path": "sif/src/Service/FiscalAuditReadService.php",
+      "classification": "adaptat",
+      "implementation_kind": "nou; adaptació del contracte UC035 a fronteres canòniques existents",
+      "baseline_blob_sha": null,
+      "candidate": {
+        "git_blob_sha1": "58f5ecaa85e8b95b176c35d31beeef594c36c943",
+        "sha256": "c39d61b2cc112e60d099dbb678d245539c8f876c4b73cfcfb16c9e938697e289",
+        "bytes": 8948
+      },
+      "origin": "UC035 historical requirements and pinned main dependencies; no equivalent drive/original file",
+      "scope": "runtime",
+      "action": "new canonical candidate, not integrated or activated",
+      "dependencies": "2026-10-28-dependencies.json",
+      "priority": "required"
+    },
+    {
+      "path": "sif/tests/export-uc035-projector-ui-fixtures.php",
+      "classification": "adaptat",
+      "implementation_kind": "nou; adaptació del contracte UC035 a fronteres canòniques existents",
+      "baseline_blob_sha": null,
+      "candidate": {
+        "git_blob_sha1": "c8178231b2f91f4c23ec7d0e97cc2ecc0ac41c11",
+        "sha256": "a5d316bf687c59a65e175006f7a4e8e4f4b9b527303467ae116e75f0aceb1e5c",
+        "bytes": 6667
+      },
+      "origin": "UC035 historical requirements and pinned main dependencies; no equivalent drive/original file",
+      "scope": "test/evidence",
+      "action": "new canonical candidate, not integrated or activated",
+      "dependencies": "2026-10-28-dependencies.json",
+      "priority": "required"
+    },
+    {
+      "path": "sif/tests/run-uc035-http-boundary-no-db.php",
+      "classification": "adaptat",
+      "implementation_kind": "nou; adaptació del contracte UC035 a fronteres canòniques existents",
+      "baseline_blob_sha": null,
+      "candidate": {
+        "git_blob_sha1": "64998f7a515b061a7c66cf0a302043e8771e5c45",
+        "sha256": "324d15b0e76e335229de33dae66744e913ee597751ed9529fd8fa271bc62a5f1",
+        "bytes": 9856
+      },
+      "origin": "UC035 historical requirements and pinned main dependencies; no equivalent drive/original file",
+      "scope": "test/evidence",
+      "action": "new canonical candidate, not integrated or activated",
+      "dependencies": "2026-10-28-dependencies.json",
+      "priority": "required"
+    },
+    {
+      "path": "sif/tests/run-uc035-projector-no-db.php",
+      "classification": "adaptat",
+      "implementation_kind": "nou; adaptació del contracte UC035 a fronteres canòniques existents",
+      "baseline_blob_sha": null,
+      "candidate": {
+        "git_blob_sha1": "5cda7e53d01ea22211785fea7a6e644d0f94805e",
+        "sha256": "d3faf019f248da0a97a83b7cbf8cb3f4a230147e21eb813f4709a61c8d0eaec2",
+        "bytes": 24549
+      },
+      "origin": "UC035 historical requirements and pinned main dependencies; no equivalent drive/original file",
+      "scope": "test/evidence",
+      "action": "new canonical candidate, not integrated or activated",
+      "dependencies": "2026-10-28-dependencies.json",
+      "priority": "required"
+    },
+    {
+      "path": "sif/tests/run-uc035-read-service-sqlite.php",
+      "classification": "adaptat",
+      "implementation_kind": "nou; adaptació del contracte UC035 a fronteres canòniques existents",
+      "baseline_blob_sha": null,
+      "candidate": {
+        "git_blob_sha1": "8e084ff11e57dfd1b5accfd711c78a479cb76542",
+        "sha256": "3e0759e94960dcfbb3a0806d2ac0587e61eee72fd6eb3adc8e8d69e5dbfaf3cc",
+        "bytes": 30575
+      },
+      "origin": "UC035 historical requirements and pinned main dependencies; no equivalent drive/original file",
+      "scope": "test/evidence",
+      "action": "new canonical candidate, not integrated or activated",
+      "dependencies": "2026-10-28-dependencies.json",
+      "priority": "required"
+    },
+    {
+      "path": "intranet/ConnexioIntranet.php",
+      "classification": "adaptat",
+      "baseline_blob_sha": "5ba6f1aab474a669c7531a25529f9bb52370a12f",
+      "candidate_blob_sha": "5ba6f1aab474a669c7531a25529f9bb52370a12f",
+      "drive_origin": {
+        "path": "codi-drive/intranet-actual/ConnexioIntranet.php",
+        "blob_sha": "429490d75c0d52aa65316c97121b92b94a0d6881"
+      },
+      "original_reference": {
+        "path": "original/intranet/ConnexioIntranet.php",
+        "blob_sha": "429490d75c0d52aa65316c97121b92b94a0d6881"
+      },
+      "action": "retain canonical bytes; no competing implementation or automatic restoration",
+      "local_bytes_verified": false,
+      "priority": "dependency",
+      "evidence": "2026-10-28-dependencies.json and source comparison; environment not executed"
+    },
+    {
+      "path": "codi-drive/intranet-actual/ConnexioIntranet.php",
+      "classification": "substituït",
+      "origin_blob_sha": "429490d75c0d52aa65316c97121b92b94a0d6881",
+      "canonical_successor": "intranet/ConnexioIntranet.php",
+      "action": "historical comparison only; do not promote over current adaptations"
+    },
+    {
+      "path": "intranet/ConnexioWeb.php",
+      "classification": "adaptat",
+      "baseline_blob_sha": "20c4b36e4fda1b1de658942d59f37e808f306ade",
+      "candidate_blob_sha": "20c4b36e4fda1b1de658942d59f37e808f306ade",
+      "drive_origin": {
+        "path": "codi-drive/intranet-actual/ConnexioWeb.php",
+        "blob_sha": "052103d697b65c2836695a35acfb3344ad756d9f"
+      },
+      "original_reference": {
+        "path": "original/intranet/ConnexioWeb.php",
+        "blob_sha": "62b53e6c00cef453daacee36ad28129ca2bc0eb9"
+      },
+      "action": "retain canonical bytes; no competing implementation or automatic restoration",
+      "local_bytes_verified": false,
+      "priority": "dependency",
+      "evidence": "2026-10-28-dependencies.json and source comparison; environment not executed"
+    },
+    {
+      "path": "codi-drive/intranet-actual/ConnexioWeb.php",
+      "classification": "substituït",
+      "origin_blob_sha": "052103d697b65c2836695a35acfb3344ad756d9f",
+      "canonical_successor": "intranet/ConnexioWeb.php",
+      "action": "historical comparison only; do not promote over current adaptations"
+    },
+    {
+      "path": "intranet/Intranet.php",
+      "classification": "adaptat",
+      "baseline_blob_sha": "0d6b91ef0951d6eb0a6877965343b5a526ac960f",
+      "candidate_blob_sha": "0d6b91ef0951d6eb0a6877965343b5a526ac960f",
+      "drive_origin": {
+        "path": "codi-drive/intranet-actual/Intranet.php",
+        "blob_sha": "1c264f683a9030c3e9954e0dd69dd6b42aeeef17"
+      },
+      "original_reference": {
+        "path": "original/intranet/Intranet.php",
+        "blob_sha": "2aa4eeb9ced56f196c6119463623752e74c73356"
+      },
+      "action": "retain canonical bytes; no competing implementation or automatic restoration",
+      "local_bytes_verified": false,
+      "priority": "dependency",
+      "evidence": "2026-10-28-dependencies.json and source comparison; environment not executed"
+    },
+    {
+      "path": "codi-drive/intranet-actual/Intranet.php",
+      "classification": "substituït",
+      "origin_blob_sha": "1c264f683a9030c3e9954e0dd69dd6b42aeeef17",
+      "canonical_successor": "intranet/Intranet.php",
+      "action": "historical comparison only; do not promote over current adaptations"
+    },
+    {
+      "path": "intranet/IntranetIdentityEnvironment.php",
+      "classification": "ja consolidat",
+      "baseline_blob_sha": "320abc7a7bcab5f7fac28178309f7c574367b4ba",
+      "candidate_blob_sha": "320abc7a7bcab5f7fac28178309f7c574367b4ba",
+      "drive_origin": null,
+      "original_reference": null,
+      "action": "retain canonical bytes; no competing implementation or automatic restoration",
+      "local_bytes_verified": false,
+      "priority": "dependency",
+      "evidence": "2026-10-28-dependencies.json and source comparison; environment not executed"
+    },
+    {
+      "path": "intranet/IntranetMutationCsrf.php",
+      "classification": "ja consolidat",
+      "baseline_blob_sha": "6eba1e1ae2e6ae0bdea1494b77a8b69b0a7fb76c",
+      "candidate_blob_sha": "6eba1e1ae2e6ae0bdea1494b77a8b69b0a7fb76c",
+      "drive_origin": null,
+      "original_reference": null,
+      "action": "retain canonical bytes; no competing implementation or automatic restoration",
+      "local_bytes_verified": true,
+      "priority": "dependency",
+      "evidence": "2026-10-28-dependencies.json and source comparison; environment not executed"
+    },
+    {
+      "path": "intranet/IntranetProva.php",
+      "classification": "adaptat",
+      "baseline_blob_sha": "b4ef5815568c754365ebe2ce5692c61686e15dad",
+      "candidate_blob_sha": "b4ef5815568c754365ebe2ce5692c61686e15dad",
+      "drive_origin": {
+        "path": "codi-drive/intranet-actual/IntranetProva.php",
+        "blob_sha": "46bf0785001a1bad3825c76a26afe3412e4e60b2"
+      },
+      "original_reference": {
+        "path": "original/intranet/IntranetProva.php",
+        "blob_sha": "00125022362bdb90baec18b1560fa9c860de0889"
+      },
+      "action": "retain canonical bytes; no competing implementation or automatic restoration",
+      "local_bytes_verified": false,
+      "priority": "dependency",
+      "evidence": "2026-10-28-dependencies.json and source comparison; environment not executed"
+    },
+    {
+      "path": "codi-drive/intranet-actual/IntranetProva.php",
+      "classification": "substituït",
+      "origin_blob_sha": "46bf0785001a1bad3825c76a26afe3412e4e60b2",
+      "canonical_successor": "intranet/IntranetProva.php",
+      "action": "historical comparison only; do not promote over current adaptations"
+    },
+    {
+      "path": "intranet/InvoiceReadDatabaseConnection.php",
+      "classification": "ja consolidat",
+      "baseline_blob_sha": "df0528930ee7dd9c09037fd652f2acf1e7e5e19d",
+      "candidate_blob_sha": "df0528930ee7dd9c09037fd652f2acf1e7e5e19d",
+      "drive_origin": null,
+      "original_reference": null,
+      "action": "retain canonical bytes; no competing implementation or automatic restoration",
+      "local_bytes_verified": false,
+      "priority": "dependency",
+      "evidence": "2026-10-28-dependencies.json and source comparison; environment not executed"
+    },
+    {
+      "path": "intranet/LegacyConnexioWeb.php",
+      "classification": "ja consolidat",
+      "baseline_blob_sha": "d5a49a608c97309aa89b36c9129a0d2355f90b25",
+      "candidate_blob_sha": "d5a49a608c97309aa89b36c9129a0d2355f90b25",
+      "drive_origin": null,
+      "original_reference": null,
+      "action": "retain canonical bytes; no competing implementation or automatic restoration",
+      "local_bytes_verified": false,
+      "priority": "dependency",
+      "evidence": "2026-10-28-dependencies.json and source comparison; environment not executed"
+    },
+    {
+      "path": "intranet/LegacyInvoiceReadAuthorization.php",
+      "classification": "adaptat",
+      "baseline_blob_sha": "a3b88a836e5799ef581e4667abfab29532283acc",
+      "candidate_blob_sha": "a3b88a836e5799ef581e4667abfab29532283acc",
+      "drive_origin": {
+        "path": "codi-drive/intranet-actual/LegacyInvoiceReadAuthorization.php",
+        "blob_sha": "3ca78423c89e1f9f102aafa42264dc72f2b1ed97"
+      },
+      "original_reference": null,
+      "action": "retain canonical bytes; no competing implementation or automatic restoration",
+      "local_bytes_verified": true,
+      "priority": "dependency",
+      "evidence": "2026-10-28-dependencies.json and source comparison; environment not executed"
+    },
+    {
+      "path": "codi-drive/intranet-actual/LegacyInvoiceReadAuthorization.php",
+      "classification": "substituït",
+      "origin_blob_sha": "3ca78423c89e1f9f102aafa42264dc72f2b1ed97",
+      "canonical_successor": "intranet/LegacyInvoiceReadAuthorization.php",
+      "action": "historical comparison only; do not promote over current adaptations"
+    },
+    {
+      "path": "intranet/LegacyInvoiceReadContext.php",
+      "classification": "adaptat",
+      "baseline_blob_sha": "d9454dffa94b5344d2380c75c4357a61f579d755",
+      "candidate_blob_sha": "d9454dffa94b5344d2380c75c4357a61f579d755",
+      "drive_origin": {
+        "path": "codi-drive/intranet-actual/LegacyInvoiceReadContext.php",
+        "blob_sha": "9aa7ac23ae848ec992e417392b457e4f33f58067"
+      },
+      "original_reference": null,
+      "action": "retain canonical bytes; no competing implementation or automatic restoration",
+      "local_bytes_verified": true,
+      "priority": "dependency",
+      "evidence": "2026-10-28-dependencies.json and source comparison; environment not executed"
+    },
+    {
+      "path": "codi-drive/intranet-actual/LegacyInvoiceReadContext.php",
+      "classification": "substituït",
+      "origin_blob_sha": "9aa7ac23ae848ec992e417392b457e4f33f58067",
+      "canonical_successor": "intranet/LegacyInvoiceReadContext.php",
+      "action": "historical comparison only; do not promote over current adaptations"
+    },
+    {
+      "path": "intranet/SifAeatAccess.php",
+      "classification": "ja consolidat",
+      "baseline_blob_sha": "6e5d444f5657d57601d1d7fe41d1408f734fea70",
+      "candidate_blob_sha": "6e5d444f5657d57601d1d7fe41d1408f734fea70",
+      "drive_origin": null,
+      "original_reference": null,
+      "action": "retain canonical bytes; no competing implementation or automatic restoration",
+      "local_bytes_verified": true,
+      "priority": "dependency",
+      "evidence": "2026-10-28-dependencies.json and source comparison; environment not executed"
+    },
+    {
+      "path": "intranet/SifAeatMenuDiscovery.php",
+      "classification": "ja consolidat",
+      "baseline_blob_sha": "dc3d0f8b70b01fddce1b1c1492d6ab0a611943ee",
+      "candidate_blob_sha": "dc3d0f8b70b01fddce1b1c1492d6ab0a611943ee",
+      "drive_origin": null,
+      "original_reference": null,
+      "action": "retain canonical bytes; no competing implementation or automatic restoration",
+      "local_bytes_verified": false,
+      "priority": "dependency",
+      "evidence": "2026-10-28-dependencies.json and source comparison; environment not executed"
+    },
+    {
+      "path": "intranet/SifAuthenticatedActor.php",
+      "classification": "ja consolidat",
+      "baseline_blob_sha": "74f5970bf8bb12ff68cf00cce93b71d19b10f4b7",
+      "candidate_blob_sha": "74f5970bf8bb12ff68cf00cce93b71d19b10f4b7",
+      "drive_origin": {
+        "path": "codi-drive/intranet-actual/SifAuthenticatedActor.php",
+        "blob_sha": "74f5970bf8bb12ff68cf00cce93b71d19b10f4b7"
+      },
+      "original_reference": null,
+      "action": "retain canonical bytes; no competing implementation or automatic restoration",
+      "local_bytes_verified": true,
+      "priority": "dependency",
+      "evidence": "2026-10-28-dependencies.json and source comparison; environment not executed"
+    },
+    {
+      "path": "intranet/SifInternalAeatClient.php",
+      "classification": "adaptat",
+      "baseline_blob_sha": "f2f4923f4712184a82bd7f3a22aac42d89b4ebc5",
+      "candidate_blob_sha": "f2f4923f4712184a82bd7f3a22aac42d89b4ebc5",
+      "drive_origin": {
+        "path": "codi-drive/intranet-actual/SifInternalAeatClient.php",
+        "blob_sha": "c35d809407e77726e2b64aae0e55f109458c4719"
+      },
+      "original_reference": null,
+      "action": "retain canonical bytes; no competing implementation or automatic restoration",
+      "local_bytes_verified": true,
+      "priority": "dependency",
+      "evidence": "2026-10-28-dependencies.json and source comparison; environment not executed"
+    },
+    {
+      "path": "codi-drive/intranet-actual/SifInternalAeatClient.php",
+      "classification": "substituït",
+      "origin_blob_sha": "c35d809407e77726e2b64aae0e55f109458c4719",
+      "canonical_successor": "intranet/SifInternalAeatClient.php",
+      "action": "historical comparison only; do not promote over current adaptations"
+    },
+    {
+      "path": "intranet/Text.php",
+      "classification": "ja consolidat",
+      "baseline_blob_sha": "5ce3ca65ed0e33cfecd63e642a27108e4cd86734",
+      "candidate_blob_sha": "5ce3ca65ed0e33cfecd63e642a27108e4cd86734",
+      "drive_origin": {
+        "path": "codi-drive/intranet-actual/Text.php",
+        "blob_sha": "5ce3ca65ed0e33cfecd63e642a27108e4cd86734"
+      },
+      "original_reference": {
+        "path": "original/intranet/Text.php",
+        "blob_sha": "5ce3ca65ed0e33cfecd63e642a27108e4cd86734"
+      },
+      "action": "retain canonical bytes; no competing implementation or automatic restoration",
+      "local_bytes_verified": false,
+      "priority": "dependency",
+      "evidence": "2026-10-28-dependencies.json and source comparison; environment not executed"
+    },
+    {
+      "path": "intranet/Usuari.php",
+      "classification": "ja consolidat",
+      "baseline_blob_sha": "1b24e7839b3950be3ec9449f7a32bfa79a143e91",
+      "candidate_blob_sha": "1b24e7839b3950be3ec9449f7a32bfa79a143e91",
+      "drive_origin": {
+        "path": "codi-drive/intranet-actual/Usuari.php",
+        "blob_sha": "1b24e7839b3950be3ec9449f7a32bfa79a143e91"
+      },
+      "original_reference": {
+        "path": "original/intranet/Usuari.php",
+        "blob_sha": "2cf8fc924a4c4eb04c64cbed74c68d946f1457f6"
+      },
+      "action": "retain canonical bytes; no competing implementation or automatic restoration",
+      "local_bytes_verified": false,
+      "priority": "dependency",
+      "evidence": "2026-10-28-dependencies.json and source comparison; environment not executed"
+    },
+    {
+      "path": "intranet/ajax/sif/sifAeat.php",
+      "classification": "adaptat",
+      "baseline_blob_sha": "96d9c021fe117d8013e16e52d09b4955a64579d9",
+      "candidate_blob_sha": "96d9c021fe117d8013e16e52d09b4955a64579d9",
+      "drive_origin": {
+        "path": "codi-drive/intranet-actual/ajax/sif/sifAeat.php",
+        "blob_sha": "402c67bf92838c0bcc339e7a35c0f135f5206b3c"
+      },
+      "original_reference": null,
+      "action": "retain canonical bytes; no competing implementation or automatic restoration",
+      "local_bytes_verified": false,
+      "priority": "dependency",
+      "evidence": "2026-10-28-dependencies.json and source comparison; environment not executed"
+    },
+    {
+      "path": "codi-drive/intranet-actual/ajax/sif/sifAeat.php",
+      "classification": "substituït",
+      "origin_blob_sha": "402c67bf92838c0bcc339e7a35c0f135f5206b3c",
+      "canonical_successor": "intranet/ajax/sif/sifAeat.php",
+      "action": "historical comparison only; do not promote over current adaptations"
+    },
+    {
+      "path": "intranet/css/sif-registres-aeat.css",
+      "classification": "adaptat",
+      "baseline_blob_sha": "b3bbc58b9c055c4c1dd396dc3ae6c4fbd7c02fdd",
+      "candidate_blob_sha": "b3bbc58b9c055c4c1dd396dc3ae6c4fbd7c02fdd",
+      "drive_origin": {
+        "path": "codi-drive/intranet-actual/css/sif-registres-aeat.css",
+        "blob_sha": "49bd28c1f952c21e2d2c273d503c10a6fbd4368a"
+      },
+      "original_reference": null,
+      "action": "retain canonical bytes; no competing implementation or automatic restoration",
+      "local_bytes_verified": false,
+      "priority": "dependency",
+      "evidence": "2026-10-28-dependencies.json and source comparison; environment not executed"
+    },
+    {
+      "path": "codi-drive/intranet-actual/css/sif-registres-aeat.css",
+      "classification": "substituït",
+      "origin_blob_sha": "49bd28c1f952c21e2d2c273d503c10a6fbd4368a",
+      "canonical_successor": "intranet/css/sif-registres-aeat.css",
+      "action": "historical comparison only; do not promote over current adaptations"
+    },
+    {
+      "path": "intranet/inc/comprovarSessio.php",
+      "classification": "adaptat",
+      "baseline_blob_sha": "d5a14eb918583ba487a547574c0c5df4635c324a",
+      "candidate_blob_sha": "d5a14eb918583ba487a547574c0c5df4635c324a",
+      "drive_origin": {
+        "path": "codi-drive/intranet-actual/inc/comprovarSessio.php",
+        "blob_sha": "43cd0fe69ff80a89de3120091bf1a60dc82538d5"
+      },
+      "original_reference": {
+        "path": "original/intranet/inc/comprovarSessio.php",
+        "blob_sha": "4077aeff9d2a63a5071a579abe7ef59434b66728"
+      },
+      "action": "retain canonical bytes; no competing implementation or automatic restoration",
+      "local_bytes_verified": false,
+      "priority": "dependency",
+      "evidence": "2026-10-28-dependencies.json and source comparison; environment not executed"
+    },
+    {
+      "path": "codi-drive/intranet-actual/inc/comprovarSessio.php",
+      "classification": "substituït",
+      "origin_blob_sha": "43cd0fe69ff80a89de3120091bf1a60dc82538d5",
+      "canonical_successor": "intranet/inc/comprovarSessio.php",
+      "action": "historical comparison only; do not promote over current adaptations"
+    },
+    {
+      "path": "intranet/js/sif-registres-aeat.js",
+      "classification": "adaptat",
+      "baseline_blob_sha": "c7514adbe24feb2bd436d0e5a59f8f2f7e624a70",
+      "candidate_blob_sha": "c7514adbe24feb2bd436d0e5a59f8f2f7e624a70",
+      "drive_origin": {
+        "path": "codi-drive/intranet-actual/js/sif-registres-aeat.js",
+        "blob_sha": "7c3cfbabfa1ab472c1d29429ea0500493969b141"
+      },
+      "original_reference": null,
+      "action": "retain canonical bytes; no competing implementation or automatic restoration",
+      "local_bytes_verified": true,
+      "priority": "dependency",
+      "evidence": "2026-10-28-dependencies.json and source comparison; environment not executed"
+    },
+    {
+      "path": "codi-drive/intranet-actual/js/sif-registres-aeat.js",
+      "classification": "substituït",
+      "origin_blob_sha": "7c3cfbabfa1ab472c1d29429ea0500493969b141",
+      "canonical_successor": "intranet/js/sif-registres-aeat.js",
+      "action": "historical comparison only; do not promote over current adaptations"
+    },
+    {
+      "path": "intranet/preflight-sif-registres-aeat-menu.php",
+      "classification": "adaptat",
+      "baseline_blob_sha": "ccc90d3bb6c3ff49a99cbe7f2824ac3671b1ee66",
+      "candidate_blob_sha": "ccc90d3bb6c3ff49a99cbe7f2824ac3671b1ee66",
+      "drive_origin": {
+        "path": "codi-drive/intranet-actual/preflight-sif-registres-aeat-menu.php",
+        "blob_sha": "8582d4dc05a6ec33b17ec71374003ea950709375"
+      },
+      "original_reference": null,
+      "action": "retain canonical bytes; no competing implementation or automatic restoration",
+      "local_bytes_verified": false,
+      "priority": "dependency",
+      "evidence": "2026-10-28-dependencies.json and source comparison; environment not executed"
+    },
+    {
+      "path": "codi-drive/intranet-actual/preflight-sif-registres-aeat-menu.php",
+      "classification": "substituït",
+      "origin_blob_sha": "8582d4dc05a6ec33b17ec71374003ea950709375",
+      "canonical_successor": "intranet/preflight-sif-registres-aeat-menu.php",
+      "action": "historical comparison only; do not promote over current adaptations"
+    },
+    {
+      "path": "intranet/sif-registres-aeat.php",
+      "classification": "adaptat",
+      "baseline_blob_sha": "ba3d92dca986b129b70c18ad0686f61e68f3addf",
+      "candidate_blob_sha": "ba3d92dca986b129b70c18ad0686f61e68f3addf",
+      "drive_origin": {
+        "path": "codi-drive/intranet-actual/sif-registres-aeat.php",
+        "blob_sha": "30608ac6bade61f2192743ebb5ffaa575b951300"
+      },
+      "original_reference": null,
+      "action": "retain canonical bytes; no competing implementation or automatic restoration",
+      "local_bytes_verified": false,
+      "priority": "dependency",
+      "evidence": "2026-10-28-dependencies.json and source comparison; environment not executed"
+    },
+    {
+      "path": "codi-drive/intranet-actual/sif-registres-aeat.php",
+      "classification": "substituït",
+      "origin_blob_sha": "30608ac6bade61f2192743ebb5ffaa575b951300",
+      "canonical_successor": "intranet/sif-registres-aeat.php",
+      "action": "historical comparison only; do not promote over current adaptations"
+    },
+    {
+      "path": "intranet/tests/run-uc009-client-boundary-pure.php",
+      "classification": "ja consolidat",
+      "baseline_blob_sha": "9b8d65e26744b7f137cb9440a785694fff83c753",
+      "candidate_blob_sha": "9b8d65e26744b7f137cb9440a785694fff83c753",
+      "drive_origin": null,
+      "original_reference": null,
+      "action": "retain canonical bytes; no competing implementation or automatic restoration",
+      "local_bytes_verified": false,
+      "priority": "dependency",
+      "evidence": "2026-10-28-dependencies.json and source comparison; environment not executed"
+    },
+    {
+      "path": "intranet/tests/run-uc009-prepared-browser-contract-no-db.cjs",
+      "classification": "ja consolidat",
+      "baseline_blob_sha": "be3ebdf3a3beb9e674280a76528c14093c6ef714",
+      "candidate_blob_sha": "be3ebdf3a3beb9e674280a76528c14093c6ef714",
+      "drive_origin": null,
+      "original_reference": null,
+      "action": "retain canonical bytes; no competing implementation or automatic restoration",
+      "local_bytes_verified": false,
+      "priority": "dependency",
+      "evidence": "2026-10-28-dependencies.json and source comparison; environment not executed"
+    },
+    {
+      "path": "intranet/tests/test-uc009-access-context.php",
+      "classification": "ja consolidat",
+      "baseline_blob_sha": "cd588d60601ab0c14c419f7d950ed715bb1ea3a0",
+      "candidate_blob_sha": "cd588d60601ab0c14c419f7d950ed715bb1ea3a0",
+      "drive_origin": null,
+      "original_reference": null,
+      "action": "retain canonical bytes; no competing implementation or automatic restoration",
+      "local_bytes_verified": false,
+      "priority": "dependency",
+      "evidence": "2026-10-28-dependencies.json and source comparison; environment not executed"
+    },
+    {
+      "path": "intranet/tests/test-uc009-panel-static.php",
+      "classification": "ja consolidat",
+      "baseline_blob_sha": "6a854ab04cd302e254b24860cd6b7ab164c44e62",
+      "candidate_blob_sha": "6a854ab04cd302e254b24860cd6b7ab164c44e62",
+      "drive_origin": null,
+      "original_reference": null,
+      "action": "retain canonical bytes; no competing implementation or automatic restoration",
+      "local_bytes_verified": false,
+      "priority": "dependency",
+      "evidence": "2026-10-28-dependencies.json and source comparison; environment not executed"
+    },
+    {
+      "path": "intranet/tests/test-uc009-prepared-page.php",
+      "classification": "ja consolidat",
+      "baseline_blob_sha": "e26926e36cec9d244a53363edee431cef4bb62a0",
+      "candidate_blob_sha": "e26926e36cec9d244a53363edee431cef4bb62a0",
+      "drive_origin": null,
+      "original_reference": null,
+      "action": "retain canonical bytes; no competing implementation or automatic restoration",
+      "local_bytes_verified": false,
+      "priority": "dependency",
+      "evidence": "2026-10-28-dependencies.json and source comparison; environment not executed"
+    },
+    {
+      "path": "sif/config/SifDatabaseCredentialBoundary.php",
+      "classification": "ja consolidat",
+      "baseline_blob_sha": "605cd2bd56a89d7ffb96b93886f175fc68eedb2f",
+      "candidate_blob_sha": "605cd2bd56a89d7ffb96b93886f175fc68eedb2f",
+      "drive_origin": null,
+      "original_reference": null,
+      "action": "retain canonical bytes; no competing implementation or automatic restoration",
+      "local_bytes_verified": true,
+      "priority": "dependency",
+      "evidence": "2026-10-28-dependencies.json and source comparison; environment not executed"
+    },
+    {
+      "path": "sif/config/load-runtime-secrets.php",
+      "classification": "ja consolidat",
+      "baseline_blob_sha": "f75129acfc3e6f3f2db1578ed464ca3769167d45",
+      "candidate_blob_sha": "f75129acfc3e6f3f2db1578ed464ca3769167d45",
+      "drive_origin": null,
+      "original_reference": null,
+      "action": "retain canonical bytes; no competing implementation or automatic restoration",
+      "local_bytes_verified": true,
+      "priority": "dependency",
+      "evidence": "2026-10-28-dependencies.json and source comparison; environment not executed"
+    },
+    {
+      "path": "sif/config/pay-domain-deployment.json",
+      "classification": "ja consolidat",
+      "baseline_blob_sha": "191a72fcebd2cc1257ab5bd2c2bc9bf11fd00738",
+      "candidate_blob_sha": "191a72fcebd2cc1257ab5bd2c2bc9bf11fd00738",
+      "drive_origin": null,
+      "original_reference": null,
+      "action": "retain canonical bytes; no competing implementation or automatic restoration",
+      "local_bytes_verified": true,
+      "priority": "dependency",
+      "evidence": "2026-10-28-dependencies.json and source comparison; environment not executed"
+    },
+    {
+      "path": "sif/config/sif.php",
+      "classification": "ja consolidat",
+      "baseline_blob_sha": "21c83b79d4e78f3528efea65b050b96cf3510232",
+      "candidate_blob_sha": "21c83b79d4e78f3528efea65b050b96cf3510232",
+      "drive_origin": null,
+      "original_reference": null,
+      "action": "retain canonical bytes; no competing implementation or automatic restoration",
+      "local_bytes_verified": true,
+      "priority": "dependency",
+      "evidence": "2026-10-28-dependencies.json and source comparison; environment not executed"
+    },
+    {
+      "path": "sif/database/migrations/2026_06_02_000001_create_sif_core.sql",
+      "classification": "ja consolidat",
+      "baseline_blob_sha": "5576add8216fe877fd8f0b8e1500fea59c04aa6d",
+      "candidate_blob_sha": "5576add8216fe877fd8f0b8e1500fea59c04aa6d",
+      "drive_origin": null,
+      "original_reference": null,
+      "action": "retain canonical bytes; no competing implementation or automatic restoration",
+      "local_bytes_verified": true,
+      "priority": "dependency",
+      "evidence": "2026-10-28-dependencies.json and source comparison; environment not executed"
+    },
+    {
+      "path": "sif/database/migrations/2026_09_15_000003_add_functional_audit_control.sql",
+      "classification": "ja consolidat",
+      "baseline_blob_sha": "7853919c63bbe39d712ffb715c89f1283badbdd9",
+      "candidate_blob_sha": "7853919c63bbe39d712ffb715c89f1283badbdd9",
+      "drive_origin": null,
+      "original_reference": null,
+      "action": "retain canonical bytes; no competing implementation or automatic restoration",
+      "local_bytes_verified": true,
+      "priority": "dependency",
+      "evidence": "2026-10-28-dependencies.json and source comparison; environment not executed"
+    },
+    {
+      "path": "sif/database/migrations/2026_09_16_000004_add_commercial_operation_and_fiscal_fields.sql",
+      "classification": "ja consolidat",
+      "baseline_blob_sha": "00519e69952fad9ed62bcd5116b005b26b76e82c",
+      "candidate_blob_sha": "00519e69952fad9ed62bcd5116b005b26b76e82c",
+      "drive_origin": null,
+      "original_reference": null,
+      "action": "retain canonical bytes; no competing implementation or automatic restoration",
+      "local_bytes_verified": false,
+      "priority": "dependency",
+      "evidence": "2026-10-28-dependencies.json and source comparison; environment not executed"
+    },
+    {
+      "path": "sif/database/migrations/2026_09_29_000009_add_internal_api_replay_guard.sql",
+      "classification": "ja consolidat",
+      "baseline_blob_sha": "3ceb5aea757ce007dd45afda509cee33b998fd61",
+      "candidate_blob_sha": "3ceb5aea757ce007dd45afda509cee33b998fd61",
+      "drive_origin": null,
+      "original_reference": null,
+      "action": "retain canonical bytes; no competing implementation or automatic restoration",
+      "local_bytes_verified": false,
+      "priority": "dependency",
+      "evidence": "2026-10-28-dependencies.json and source comparison; environment not executed"
+    },
+    {
+      "path": "sif/public/.htaccess",
+      "classification": "ja consolidat",
+      "baseline_blob_sha": "e99fec312418527b2c37e3fc3efdb13692e910a3",
+      "candidate_blob_sha": "e99fec312418527b2c37e3fc3efdb13692e910a3",
+      "drive_origin": null,
+      "original_reference": null,
+      "action": "retain canonical bytes; no competing implementation or automatic restoration",
+      "local_bytes_verified": false,
+      "priority": "dependency",
+      "evidence": "2026-10-28-dependencies.json and source comparison; environment not executed"
+    },
+    {
+      "path": "sif/public/api/aeat/operations.php",
+      "classification": "ja consolidat",
+      "baseline_blob_sha": "421261ec39f66a022d3e27702e10ef9b1d57a193",
+      "candidate_blob_sha": "421261ec39f66a022d3e27702e10ef9b1d57a193",
+      "drive_origin": null,
+      "original_reference": null,
+      "action": "retain canonical bytes; no competing implementation or automatic restoration",
+      "local_bytes_verified": true,
+      "priority": "dependency",
+      "evidence": "2026-10-28-dependencies.json and source comparison; environment not executed"
+    },
+    {
+      "path": "sif/resources/aeat/RespuestaSuministro.xsd",
+      "classification": "ja consolidat",
+      "baseline_blob_sha": "7268573de5ee475e014154a777d28823c018171f",
+      "candidate_blob_sha": "7268573de5ee475e014154a777d28823c018171f",
+      "drive_origin": null,
+      "original_reference": null,
+      "action": "retain canonical bytes; no competing implementation or automatic restoration",
+      "local_bytes_verified": false,
+      "priority": "dependency",
+      "evidence": "2026-10-28-dependencies.json and source comparison; environment not executed"
+    },
+    {
+      "path": "sif/resources/aeat/SistemaFacturacion.wsdl",
+      "classification": "ja consolidat",
+      "baseline_blob_sha": "3d40d898b9af1d5a592da25f3d5c7d3d1669d3e1",
+      "candidate_blob_sha": "3d40d898b9af1d5a592da25f3d5c7d3d1669d3e1",
+      "drive_origin": null,
+      "original_reference": null,
+      "action": "retain canonical bytes; no competing implementation or automatic restoration",
+      "local_bytes_verified": false,
+      "priority": "dependency",
+      "evidence": "2026-10-28-dependencies.json and source comparison; environment not executed"
+    },
+    {
+      "path": "sif/resources/aeat/SuministroInformacion.xsd",
+      "classification": "ja consolidat",
+      "baseline_blob_sha": "4f1dff055944561b500db64d4a31921ae15a31d4",
+      "candidate_blob_sha": "4f1dff055944561b500db64d4a31921ae15a31d4",
+      "drive_origin": null,
+      "original_reference": null,
+      "action": "retain canonical bytes; no competing implementation or automatic restoration",
+      "local_bytes_verified": false,
+      "priority": "dependency",
+      "evidence": "2026-10-28-dependencies.json and source comparison; environment not executed"
+    },
+    {
+      "path": "sif/resources/aeat/SuministroLR.xsd",
+      "classification": "ja consolidat",
+      "baseline_blob_sha": "0800e246cd7d6533202f15d955255c098b46c30d",
+      "candidate_blob_sha": "0800e246cd7d6533202f15d955255c098b46c30d",
+      "drive_origin": null,
+      "original_reference": null,
+      "action": "retain canonical bytes; no competing implementation or automatic restoration",
+      "local_bytes_verified": false,
+      "priority": "dependency",
+      "evidence": "2026-10-28-dependencies.json and source comparison; environment not executed"
+    },
+    {
+      "path": "sif/resources/aeat/manifest.json",
+      "classification": "ja consolidat",
+      "baseline_blob_sha": "456063c15682c3eecda59ab0b073ad88ab029a24",
+      "candidate_blob_sha": "456063c15682c3eecda59ab0b073ad88ab029a24",
+      "drive_origin": null,
+      "original_reference": null,
+      "action": "retain canonical bytes; no competing implementation or automatic restoration",
+      "local_bytes_verified": false,
+      "priority": "dependency",
+      "evidence": "2026-10-28-dependencies.json and source comparison; environment not executed"
+    },
+    {
+      "path": "sif/resources/aeat/xmldsig-core-schema.xsd",
+      "classification": "ja consolidat",
+      "baseline_blob_sha": "fde79bfc8077d847ce26cdf04a5e6c646588cb75",
+      "candidate_blob_sha": "fde79bfc8077d847ce26cdf04a5e6c646588cb75",
+      "drive_origin": null,
+      "original_reference": null,
+      "action": "retain canonical bytes; no competing implementation or automatic restoration",
+      "local_bytes_verified": false,
+      "priority": "dependency",
+      "evidence": "2026-10-28-dependencies.json and source comparison; environment not executed"
+    },
+    {
+      "path": "sif/src/Aeat/RecordFactory.php",
+      "classification": "ja consolidat",
+      "baseline_blob_sha": "117624bf4614d40a2feecc786317d62bff22ffb4",
+      "candidate_blob_sha": "117624bf4614d40a2feecc786317d62bff22ffb4",
+      "drive_origin": null,
+      "original_reference": null,
+      "action": "retain canonical bytes; no competing implementation or automatic restoration",
+      "local_bytes_verified": true,
+      "priority": "dependency",
+      "evidence": "2026-10-28-dependencies.json and source comparison; environment not executed"
+    },
+    {
+      "path": "sif/src/Aeat/RecordHash.php",
+      "classification": "ja consolidat",
+      "baseline_blob_sha": "234a557dbf571bfd2d79287bd3c22bbf78561a18",
+      "candidate_blob_sha": "234a557dbf571bfd2d79287bd3c22bbf78561a18",
+      "drive_origin": null,
+      "original_reference": null,
+      "action": "retain canonical bytes; no competing implementation or automatic restoration",
+      "local_bytes_verified": true,
+      "priority": "dependency",
+      "evidence": "2026-10-28-dependencies.json and source comparison; environment not executed"
+    },
+    {
+      "path": "sif/src/Aeat/SchemaManifest.php",
+      "classification": "ja consolidat",
+      "baseline_blob_sha": "e8a96f465827c5a8ae1cef1ed15a88cb9afde76f",
+      "candidate_blob_sha": "e8a96f465827c5a8ae1cef1ed15a88cb9afde76f",
+      "drive_origin": null,
+      "original_reference": null,
+      "action": "retain canonical bytes; no competing implementation or automatic restoration",
+      "local_bytes_verified": false,
+      "priority": "dependency",
+      "evidence": "2026-10-28-dependencies.json and source comparison; environment not executed"
+    },
+    {
+      "path": "sif/src/Aeat/XmlCodec.php",
+      "classification": "ja consolidat",
+      "baseline_blob_sha": "098def05cd90f0b1446a5603b42fba219f82fbbd",
+      "candidate_blob_sha": "098def05cd90f0b1446a5603b42fba219f82fbbd",
+      "drive_origin": null,
+      "original_reference": null,
+      "action": "retain canonical bytes; no competing implementation or automatic restoration",
+      "local_bytes_verified": false,
+      "priority": "dependency",
+      "evidence": "2026-10-28-dependencies.json and source comparison; environment not executed"
+    },
+    {
+      "path": "sif/src/Database/ConnectionFactory.php",
+      "classification": "ja consolidat",
+      "baseline_blob_sha": "50008bd6516dcfa51f24b1d3c7b44ab0a1a1ad19",
+      "candidate_blob_sha": "50008bd6516dcfa51f24b1d3c7b44ab0a1a1ad19",
+      "drive_origin": null,
+      "original_reference": null,
+      "action": "retain canonical bytes; no competing implementation or automatic restoration",
+      "local_bytes_verified": true,
+      "priority": "dependency",
+      "evidence": "2026-10-28-dependencies.json and source comparison; environment not executed"
+    },
+    {
+      "path": "sif/src/Domain/HashCalculator.php",
+      "classification": "ja consolidat",
+      "baseline_blob_sha": "da961c77daca03a625e0cc70aa05241b5685df08",
+      "candidate_blob_sha": "da961c77daca03a625e0cc70aa05241b5685df08",
+      "drive_origin": null,
+      "original_reference": null,
+      "action": "retain canonical bytes; no competing implementation or automatic restoration",
+      "local_bytes_verified": true,
+      "priority": "dependency",
+      "evidence": "2026-10-28-dependencies.json and source comparison; environment not executed"
+    },
+    {
+      "path": "sif/src/Domain/UuidGenerator.php",
+      "classification": "ja consolidat",
+      "baseline_blob_sha": "7576a02193023ac92b6385964a7a40986fac3d23",
+      "candidate_blob_sha": "7576a02193023ac92b6385964a7a40986fac3d23",
+      "drive_origin": null,
+      "original_reference": null,
+      "action": "retain canonical bytes; no competing implementation or automatic restoration",
+      "local_bytes_verified": true,
+      "priority": "dependency",
+      "evidence": "2026-10-28-dependencies.json and source comparison; environment not executed"
+    },
+    {
+      "path": "sif/src/Exception/SifException.php",
+      "classification": "ja consolidat",
+      "baseline_blob_sha": "666b776e462322f5112b52908a178e9a026cc979",
+      "candidate_blob_sha": "666b776e462322f5112b52908a178e9a026cc979",
+      "drive_origin": null,
+      "original_reference": null,
+      "action": "retain canonical bytes; no competing implementation or automatic restoration",
+      "local_bytes_verified": true,
+      "priority": "dependency",
+      "evidence": "2026-10-28-dependencies.json and source comparison; environment not executed"
+    },
+    {
+      "path": "sif/src/Http/JsonResponse.php",
+      "classification": "ja consolidat",
+      "baseline_blob_sha": "f31acca01d9d79c5c6c970a6cd477eb6758a8df8",
+      "candidate_blob_sha": "f31acca01d9d79c5c6c970a6cd477eb6758a8df8",
+      "drive_origin": null,
+      "original_reference": null,
+      "action": "retain canonical bytes; no competing implementation or automatic restoration",
+      "local_bytes_verified": true,
+      "priority": "dependency",
+      "evidence": "2026-10-28-dependencies.json and source comparison; environment not executed"
+    },
+    {
+      "path": "sif/src/Repository/AeatOperationsReadRepository.php",
+      "classification": "ja consolidat",
+      "baseline_blob_sha": "f0fcbd59acc6be7048fe088743f34258ff257491",
+      "candidate_blob_sha": "f0fcbd59acc6be7048fe088743f34258ff257491",
+      "drive_origin": null,
+      "original_reference": null,
+      "action": "retain canonical bytes; no competing implementation or automatic restoration",
+      "local_bytes_verified": true,
+      "priority": "dependency",
+      "evidence": "2026-10-28-dependencies.json and source comparison; environment not executed"
+    },
+    {
+      "path": "sif/src/Repository/FiscalQueueRepository.php",
+      "classification": "ja consolidat",
+      "baseline_blob_sha": "995896ee1227bfbaf0d69a8090b9a2e526809d04",
+      "candidate_blob_sha": "995896ee1227bfbaf0d69a8090b9a2e526809d04",
+      "drive_origin": null,
+      "original_reference": null,
+      "action": "retain canonical bytes; no competing implementation or automatic restoration",
+      "local_bytes_verified": true,
+      "priority": "dependency",
+      "evidence": "2026-10-28-dependencies.json and source comparison; environment not executed"
+    },
+    {
+      "path": "sif/src/Repository/FiscalRecordRepository.php",
+      "classification": "ja consolidat",
+      "baseline_blob_sha": "82226be9ad5bda80569b7d5ff87ea62c87b087ba",
+      "candidate_blob_sha": "82226be9ad5bda80569b7d5ff87ea62c87b087ba",
+      "drive_origin": null,
+      "original_reference": null,
+      "action": "retain canonical bytes; no competing implementation or automatic restoration",
+      "local_bytes_verified": true,
+      "priority": "dependency",
+      "evidence": "2026-10-28-dependencies.json and source comparison; environment not executed"
+    },
+    {
+      "path": "sif/src/Repository/InternalApiRequestRepository.php",
+      "classification": "ja consolidat",
+      "baseline_blob_sha": "aa0e7fa5eb06cf5733ffa373081449f532b6b586",
+      "candidate_blob_sha": "aa0e7fa5eb06cf5733ffa373081449f532b6b586",
+      "drive_origin": null,
+      "original_reference": null,
+      "action": "retain canonical bytes; no competing implementation or automatic restoration",
+      "local_bytes_verified": true,
+      "priority": "dependency",
+      "evidence": "2026-10-28-dependencies.json and source comparison; environment not executed"
+    },
+    {
+      "path": "sif/src/Repository/SifAuditEventRepository.php",
+      "classification": "ja consolidat",
+      "baseline_blob_sha": "cca82bdd98446bf54a005ee8e1d1217145fab189",
+      "candidate_blob_sha": "cca82bdd98446bf54a005ee8e1d1217145fab189",
+      "drive_origin": null,
+      "original_reference": null,
+      "action": "retain canonical bytes; no competing implementation or automatic restoration",
+      "local_bytes_verified": true,
+      "priority": "dependency",
+      "evidence": "2026-10-28-dependencies.json and source comparison; environment not executed"
+    },
+    {
+      "path": "sif/src/Service/InternalApiAuthenticator.php",
+      "classification": "ja consolidat",
+      "baseline_blob_sha": "23b43d847d8781e746d6571bc7c6f7dc31424ada",
+      "candidate_blob_sha": "23b43d847d8781e746d6571bc7c6f7dc31424ada",
+      "drive_origin": null,
+      "original_reference": null,
+      "action": "retain canonical bytes; no competing implementation or automatic restoration",
+      "local_bytes_verified": true,
+      "priority": "dependency",
+      "evidence": "2026-10-28-dependencies.json and source comparison; environment not executed"
+    },
+    {
+      "path": "sif/src/autoload.php",
+      "classification": "ja consolidat",
+      "baseline_blob_sha": "90a706911186688d3f4e81cdcd3ef137dddadbd8",
+      "candidate_blob_sha": "90a706911186688d3f4e81cdcd3ef137dddadbd8",
+      "drive_origin": null,
+      "original_reference": null,
+      "action": "retain canonical bytes; no competing implementation or automatic restoration",
+      "local_bytes_verified": true,
+      "priority": "dependency",
+      "evidence": "2026-10-28-dependencies.json and source comparison; environment not executed"
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-035/README.md",
+      "classification": "adaptat",
+      "baseline_blob_sha": null,
+      "candidate": {
+        "git_blob_sha1": "6d4cfde278bc79d8835ef8d7e868923ec76a3131",
+        "sha256": "f92d9315c9c92fab0679789d5c03d488bb1a9f825a0988ac41bda98e9d71d946",
+        "bytes": 14245
+      },
+      "action": "revalidated current dossier/contract or additive historical notice; no bulk promotion",
+      "priority": "documentation/configuration template"
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-035/01-auditoria-consolidacio-2026-10-28.md",
+      "classification": "adaptat",
+      "baseline_blob_sha": null,
+      "candidate": {
+        "git_blob_sha1": "0349a177e4ce678cb11008ce20ff12dfaa759229",
+        "sha256": "7f022a9b64f7315fa59fd2017d4038e7a55c4d4e4a1c734e4f36bee7e3439f18",
+        "bytes": 13777
+      },
+      "action": "revalidated current dossier/contract or additive historical notice; no bulk promotion",
+      "priority": "documentation/configuration template"
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-035/02-proves-configuracio-2026-10-28.md",
+      "classification": "adaptat",
+      "baseline_blob_sha": null,
+      "candidate": {
+        "git_blob_sha1": "5245f916573525054ad9aebba88b48cd59568f7a",
+        "sha256": "52be27fb377e6f495f19b8af7735531a1daec5ed91e3dbd491aa5b6dfe84b3b1",
+        "bytes": 9804
+      },
+      "action": "revalidated current dossier/contract or additive historical notice; no bulk promotion",
+      "priority": "documentation/configuration template"
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-035/03-publicacio-i-ci-2026-10-28.md",
+      "classification": "adaptat",
+      "baseline_blob_sha": null,
+      "candidate": {
+        "git_blob_sha1": "15b588ee055756cdea56bed0b7ae5980f4b1d0da",
+        "sha256": "993f51ed95ea2db8eda57d18d1a601dce74968e52feadb49939ae78075c96ae6",
+        "bytes": 2666
+      },
+      "action": "revalidated current dossier/contract or additive historical notice; no bulk promotion",
+      "priority": "documentation/configuration template"
+    },
+    {
+      "path": "00-control/01-governanca/EXEC-UC035-AUDITORIA-2026-10-28-01.md",
+      "classification": "adaptat",
+      "baseline_blob_sha": null,
+      "candidate": {
+        "git_blob_sha1": "16a7213b16f9a390ca73fdcca85738ee2ea03d0f",
+        "sha256": "5c46c1ac1e56f60aa46f0709b202aaf3136a2e3482a81a1e5816a08940ffe98f",
+        "bytes": 4248
+      },
+      "action": "revalidated current dossier/contract or additive historical notice; no bulk promotion",
+      "priority": "documentation/configuration template"
+    },
+    {
+      "path": "00-control/01-governanca/registre-decisions.md",
+      "classification": "adaptat",
+      "baseline_blob_sha": "9241a4e444d0f6b583f7456cf87acbe3a2f671cf",
+      "candidate": {
+        "git_blob_sha1": "040ee07d458aa357b7b6840e6ddcd620ef78aa35",
+        "sha256": "c276ac07c7a4a5d582c659a48f5dcb344ef181836e7ed6cc2e062e8512f8b243",
+        "bytes": 389914
+      },
+      "action": "revalidated current dossier/contract or additive historical notice; no bulk promotion",
+      "priority": "documentation/configuration template"
+    },
+    {
+      "path": "documentacio-pendent-validacio/06-fitxes-funcionals/uc-035.md",
+      "classification": "adaptat",
+      "baseline_blob_sha": "4b040c09a25f09a3f33355009a3e843d791b4e6d",
+      "candidate": {
+        "git_blob_sha1": "6fa37533bb941ff1f4f7d45d00d4b26be599ea44",
+        "sha256": "4a04cebc9332a28d679d5390a46237eb1f02b919c0acf279682c087e512506c1",
+        "bytes": 11194
+      },
+      "action": "revalidated current dossier/contract or additive historical notice; no bulk promotion",
+      "priority": "documentation/configuration template"
+    },
+    {
+      "path": "documentacio-pendent-validacio/07-uml-integrat/uc-035-consultar-registre-cadena-estat-aeat.md",
+      "classification": "adaptat",
+      "baseline_blob_sha": "98e329ecec36c99c3040d537247e66e1e740373f",
+      "candidate": {
+        "git_blob_sha1": "13b6146788529d52422729fb703af11eebf490d5",
+        "sha256": "2a0fb68da94a228008fef74cedcde0ee7414dff9ec87e25822f5b46839f1d86a",
+        "bytes": 12144
+      },
+      "action": "revalidated current dossier/contract or additive historical notice; no bulk promotion",
+      "priority": "documentation/configuration template"
+    },
+    {
+      "path": "sif/config/uc035-fiscal-audit-manifest-delta.json",
+      "classification": "adaptat",
+      "baseline_blob_sha": null,
+      "candidate": {
+        "git_blob_sha1": "a1cd8b6e178ee77db500fbed0972761053d92c16",
+        "sha256": "766a22e396abc3d281232bff8e8cc7bca8928bf22df2e37021c73b4b068e1813",
+        "bytes": 2220
+      },
+      "action": "revalidated current dossier/contract or additive historical notice; no bulk promotion",
+      "priority": "documentation/configuration template"
+    },
+    {
+      "path": "intranet/config/uc035-fiscal-audit.env.example",
+      "classification": "adaptat",
+      "baseline_blob_sha": null,
+      "candidate": {
+        "git_blob_sha1": "91716b0cca0988b83c70d79df9f37227367c9bea",
+        "sha256": "343f8debf0cda49182c4ec4f7650ceb4c658892a37746bdd36e0edef8db2c1dc",
+        "bytes": 1059
+      },
+      "action": "revalidated current dossier/contract or additive historical notice; no bulk promotion",
+      "priority": "documentation/configuration template"
+    },
+    {
+      "path": "sif/config/pay-domain-deployment.json:sifFiles",
+      "classification": "pendent de promoció",
+      "action": "owner consolidation of five runtime paths from UC035 additive delta",
+      "owners": [
+        {
+          "number": 1099,
+          "head_sha": "701d17a22eb9cf5f3315e412dcbe052151b95132",
+          "state": "open",
+          "shared_path_confirmed": true
+        },
+        {
+          "number": 1339,
+          "head_sha": "592e5dee6f3f5457bdf834d46670112eae9a34a6",
+          "state": "open",
+          "shared_path_confirmed": true
+        },
+        {
+          "number": 1298,
+          "head_sha": "6075d2e4e5e9cd04a02f7d79fefb25cc39ed3dd7",
+          "state": "open",
+          "shared_path_confirmed": true
+        }
+      ],
+      "evidence": "sif/config/uc035-fiscal-audit-manifest-delta.json"
+    },
+    {
+      "path": "intranet/sif-registres-aeat.php:discovery link",
+      "classification": "pendent de promoció",
+      "action": "coordinate with UC009 owners; existing page and 503 not modified"
+    },
+    {
+      "path": "UC035 broad search/export/external-auditor scope",
+      "classification": "pendent de determinar",
+      "action": "functional contract and code remain pending; not an environment-only task"
+    }
+  ],
+  "candidate_source_file_count": 20,
+  "unchanged_protected_local_dependencies": [
+    {
+      "path": "intranet/IntranetMutationCsrf.php",
+      "git_blob_sha1": "6eba1e1ae2e6ae0bdea1494b77a8b69b0a7fb76c"
+    },
+    {
+      "path": "intranet/LegacyInvoiceReadAuthorization.php",
+      "git_blob_sha1": "a3b88a836e5799ef581e4667abfab29532283acc"
+    },
+    {
+      "path": "intranet/LegacyInvoiceReadContext.php",
+      "git_blob_sha1": "d9454dffa94b5344d2380c75c4357a61f579d755"
+    },
+    {
+      "path": "intranet/SifAeatAccess.php",
+      "git_blob_sha1": "6e5d444f5657d57601d1d7fe41d1408f734fea70"
+    },
+    {
+      "path": "intranet/SifAuthenticatedActor.php",
+      "git_blob_sha1": "74f5970bf8bb12ff68cf00cce93b71d19b10f4b7"
+    },
+    {
+      "path": "intranet/SifInternalAeatClient.php",
+      "git_blob_sha1": "f2f4923f4712184a82bd7f3a22aac42d89b4ebc5"
+    },
+    {
+      "path": "intranet/js/sif-registres-aeat.js",
+      "git_blob_sha1": "c7514adbe24feb2bd436d0e5a59f8f2f7e624a70"
+    },
+    {
+      "path": "sif/config/SifDatabaseCredentialBoundary.php",
+      "git_blob_sha1": "605cd2bd56a89d7ffb96b93886f175fc68eedb2f"
+    },
+    {
+      "path": "sif/config/load-runtime-secrets.php",
+      "git_blob_sha1": "f75129acfc3e6f3f2db1578ed464ca3769167d45"
+    },
+    {
+      "path": "sif/config/pay-domain-deployment.json",
+      "git_blob_sha1": "191a72fcebd2cc1257ab5bd2c2bc9bf11fd00738"
+    },
+    {
+      "path": "sif/config/sif.php",
+      "git_blob_sha1": "21c83b79d4e78f3528efea65b050b96cf3510232"
+    },
+    {
+      "path": "sif/database/migrations/2026_06_02_000001_create_sif_core.sql",
+      "git_blob_sha1": "5576add8216fe877fd8f0b8e1500fea59c04aa6d"
+    },
+    {
+      "path": "sif/database/migrations/2026_09_15_000003_add_functional_audit_control.sql",
+      "git_blob_sha1": "7853919c63bbe39d712ffb715c89f1283badbdd9"
+    },
+    {
+      "path": "sif/public/api/aeat/operations.php",
+      "git_blob_sha1": "421261ec39f66a022d3e27702e10ef9b1d57a193"
+    },
+    {
+      "path": "sif/src/Aeat/RecordFactory.php",
+      "git_blob_sha1": "117624bf4614d40a2feecc786317d62bff22ffb4"
+    },
+    {
+      "path": "sif/src/Aeat/RecordHash.php",
+      "git_blob_sha1": "234a557dbf571bfd2d79287bd3c22bbf78561a18"
+    },
+    {
+      "path": "sif/src/Database/ConnectionFactory.php",
+      "git_blob_sha1": "50008bd6516dcfa51f24b1d3c7b44ab0a1a1ad19"
+    },
+    {
+      "path": "sif/src/Domain/HashCalculator.php",
+      "git_blob_sha1": "da961c77daca03a625e0cc70aa05241b5685df08"
+    },
+    {
+      "path": "sif/src/Domain/UuidGenerator.php",
+      "git_blob_sha1": "7576a02193023ac92b6385964a7a40986fac3d23"
+    },
+    {
+      "path": "sif/src/Exception/SifException.php",
+      "git_blob_sha1": "666b776e462322f5112b52908a178e9a026cc979"
+    },
+    {
+      "path": "sif/src/Http/JsonResponse.php",
+      "git_blob_sha1": "f31acca01d9d79c5c6c970a6cd477eb6758a8df8"
+    },
+    {
+      "path": "sif/src/Repository/AeatOperationsReadRepository.php",
+      "git_blob_sha1": "f0fcbd59acc6be7048fe088743f34258ff257491"
+    },
+    {
+      "path": "sif/src/Repository/FiscalQueueRepository.php",
+      "git_blob_sha1": "995896ee1227bfbaf0d69a8090b9a2e526809d04"
+    },
+    {
+      "path": "sif/src/Repository/FiscalRecordRepository.php",
+      "git_blob_sha1": "82226be9ad5bda80569b7d5ff87ea62c87b087ba"
+    },
+    {
+      "path": "sif/src/Repository/InternalApiRequestRepository.php",
+      "git_blob_sha1": "aa0e7fa5eb06cf5733ffa373081449f532b6b586"
+    },
+    {
+      "path": "sif/src/Repository/SifAuditEventRepository.php",
+      "git_blob_sha1": "cca82bdd98446bf54a005ee8e1d1217145fab189"
+    },
+    {
+      "path": "sif/src/Service/InternalApiAuthenticator.php",
+      "git_blob_sha1": "23b43d847d8781e746d6571bc7c6f7dc31424ada"
+    },
+    {
+      "path": "sif/src/autoload.php",
+      "git_blob_sha1": "90a706911186688d3f4e81cdcd3ef137dddadbd8"
+    }
+  ],
+  "original_changed": false,
+  "codi_drive_changed": false,
+  "shared_runtime_changed": false,
+  "actual_production_bytes_reviewed": false,
+  "whole_package_verified": false
+}

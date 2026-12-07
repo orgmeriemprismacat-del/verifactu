@@ -1,0 +1,44 @@
+{
+  "schemaVersion": 1,
+  "useCase": "UC-017",
+  "kind": "additive_intranet_gift_card_recovery_candidate",
+  "safeToDeploy": false,
+  "completeIntranetRelease": false,
+  "sourceRoot": "intranet",
+  "intranetFiles": [
+    "app/IntranetGiftCardAccess.php",
+    "app/IntranetRuntimeEnvironment.php",
+    "app/IntranetPublicBoundary.php",
+    "app/SifInternalApiClient.php",
+    "app/pages/regals-gestio.php",
+    "public/regals-gestio.php",
+    "public/.htaccess",
+    "public/css/gift-card-recovery.css",
+    "public/js/gift-card-recovery.js",
+    "config/uc017-gift-card-recovery-deployment.json"
+  ],
+  "requiredExistingFiles": [
+    "app/inc/comprovarSessio.php",
+    "app/IntranetPaymentLinkAuthorization.php",
+    "app/SifAuthenticatedActor.php",
+    "app/ConnexioIntranet.php"
+  ],
+  "payManifest": "sif/config/pay-domain-deployment.json",
+  "routeAcl": {
+    "canonical": "/regals-gestio.php",
+    "alias": "/regals/gestio/",
+    "roles": "No assignment; exact apartats row with VIEW and EDIT approved separately."
+  },
+  "privateEnvironment": {
+    "INTRA_GIFT_CARD_RECOVERY_ENABLED": "0",
+    "SIF_GIFT_CARD_RECOVERY_ENABLED": "0",
+    "SIF_GIFT_CARD_READ_ROLES": "",
+    "SIF_GIFT_CARD_RESEND_ROLES": ""
+  },
+  "releasePrerequisites": [
+    "Dedicated INTRA DEV host and PAY DEV only; no PRE/PROD UI authorization.",
+    "Existing session, signed HMAC and private runtime secrets; no new role granted by this manifest.",
+    "Register approved exact apartats route with VIEW/EDIT; numeric SIF role lists empty until decision.",
+    "Validate original paid card, expiry, PDF hash, memory use of bounded internal JSON/base64, SMTP and E2E; no deployment or activation authorized."
+  ]
+}

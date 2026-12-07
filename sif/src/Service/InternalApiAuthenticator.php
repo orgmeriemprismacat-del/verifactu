@@ -53,7 +53,14 @@ final class InternalApiAuthenticator
             throw SifException::unauthorized('Invalid internal API request id');
         }
 
-        if ($actorId === '' || mb_strlen($actorId, 'UTF-8') > 120) {
+        // UC069: authenticate the human actor on CLI/FPM hosts even when
+        // mbstring is unavailable; an invalid UTF-8 actor is never trusted.
+        $actorLength = preg_match('//u', $actorId) === 1
+            ? (function_exists('mb_strlen')
+                ? mb_strlen($actorId, 'UTF-8')
+                : preg_match_all('/./us', $actorId))
+            : false;
+        if ($actorId === '' || !is_int($actorLength) || $actorLength > 120) {
             throw SifException::unauthorized('Invalid internal API actor');
         }
 
@@ -118,10 +125,11 @@ final class InternalApiAuthenticator
         foreach (explode(',', $rolesHeader) as $role) {
             $value = strtoupper(trim($role));
             if ($value !== '') {
-                $roles[$value] = true;
+                // Keep normalized role IDs as strings. PHP casts numeric array keys to int.
+                $roles[$value] = $value;
             }
         }
 
-        return array_keys($roles);
+        return array_values($roles);
     }
 }

@@ -1,0 +1,19 @@
+PASS GRUP: 110 split into 80 and 30 in numeric ID order
+PASS GRUP: second receipt continues outstanding member
+PASS PACK: same ordered allocation contract with pack-priced rows
+PASS incomplete source is never counted as verified
+PASS missing verified fund lot blocks reconciliation
+PASS confirmed receipt skipping earliest ID is rejected
+PASS WEB payment differing from verified funds is flagged
+PASS changed WEB A_PAGAR cannot replace commercial SIF price
+PASS foreign IDPAG is rejected
+PASS wrong enrolled source type is rejected
+PASS duplicate enrolled ID cannot enter the trusted scope
+PASS missing enrollment gives explicit review
+PASS floating amount does not enter exact cents
+PASS unconfirmed SIF charge cannot be reconciled
+PASS wrong fund owner blocks reconciliation
+PASS refund in shared family requires lifecycle review
+PASS unsupported currency cannot silently reconcile
+PASS unpaid WEB null projection can be zero
+UC053_UC082_SHARED_ECONOMIC: 18 PASS / 0 FAIL; pure trusted-evidence contract, NO DATABASE or E2E

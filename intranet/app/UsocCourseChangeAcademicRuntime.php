@@ -1,0 +1,79 @@
+<?php
+declare(strict_types=1);
+require_once __DIR__ . '/UsocCourseChangeAcademicService.php';
+require_once __DIR__ . '/UsocMoodleCourseWithdrawal.php';
+
+final class UsocCourseChangeAcademicRuntime
+{
+    public static function assertAllowed(array $roles): void
+    {
+        if (getenv('SIF_USOC_COURSE_CHANGE_ACADEMIC_ENABLED') !== '1') throw new RuntimeException('USOC academic course change is disabled',503);
+        $allowed=array_filter(array_map('strtoupper',array_map('trim',explode(',',(string)getenv('SIF_USOC_COURSE_CHANGE_ACADEMIC_ROLES')))));
+        $roles=array_map('strtoupper',array_map('trim',$roles));
+        if ($allowed === [] || array_intersect($roles,$allowed) === []) throw new RuntimeException('USOC academic role is not authorized',403);
+    }
+
+    public static function create(SifInternalUsocClient $client): UsocCourseChangeAcademicService
+    {
+        $web=self::connection('WEB_WRITER');
+        $allocator=self::connection('WEB_WRITER'); // Autocommit sequence reservation, as in the original.
+        $current=self::connection('MOODLE'); $previous=self::connection('MOODLE_PREVIOUS');
+        $identities=[];
+        foreach ([$web,$current,$previous] as $db) {
+            $identity=$db->query('SELECT @@server_uuid, DATABASE()')->fetch(PDO::FETCH_NUM);
+            $key=json_encode($identity);
+            if (isset($identities[$key])) throw new RuntimeException('Academic databases must be distinct',503);
+            $identities[$key]=true;
+        }
+        return new UsocCourseChangeAcademicService($web,$allocator,new UsocMoodleCourseWithdrawal($current,$previous),$client);
+    }
+
+    public static function createCancellation(SifInternalUsocClient $client,array $roles): UsocCancellationAcademicService
+    {
+        if (getenv('SIF_USOC_CANCELLATION_ACADEMIC_ENABLED')!=='1') throw new RuntimeException('USOC academic cancellation is disabled',503);
+        $allowed=array_filter(array_map('strtoupper',array_map('trim',explode(',',(string)getenv('SIF_USOC_CANCELLATION_ACADEMIC_ROLES')))));
+        if ($allowed===[] || array_intersect($allowed,array_map('strtoupper',$roles))===[]) throw new RuntimeException('Academic cancellation role unavailable',403);
+        require_once __DIR__ . '/UsocCancellationAcademicService.php';
+        $web=self::connection('WEB_WRITER');$current=self::connection('MOODLE');$previous=self::connection('MOODLE_PREVIOUS');$seen=[];
+        foreach ([$web,$current,$previous] as $db) {
+            $key=json_encode($db->query('SELECT @@server_uuid,DATABASE()')->fetch(PDO::FETCH_NUM));
+            if(isset($seen[$key]))throw new RuntimeException('Academic databases must be distinct',503);$seen[$key]=true;
+        }
+        return new UsocCancellationAcademicService($web,new UsocMoodleCourseWithdrawal($current,$previous),$client);
+    }
+
+    private static function connection(string $name): PDO
+    {
+        $environment=(string)getenv('SIF_ENV');
+        if (!in_array($environment,['development','test', 'preproduction'],true)) throw new RuntimeException('USOC academic adapter is restricted to DEV/TEST',503);
+        $prefix='SIF_USOC_ACADEMIC_'.$name;
+        $dsn=(string)getenv($prefix.'_DSN'); $user=(string)getenv($prefix.'_USER');
+        $expected=(string)getenv($prefix.'_DATABASE');
+        if (!str_starts_with($dsn,'mysql:') || $user === '' || $expected === '') throw new RuntimeException('Academic database account is not configured',503);
+        $options=[];
+        foreach (explode(';',substr($dsn,6)) as $part) {
+            if (!str_contains($part,'=')) throw new RuntimeException('Invalid academic DSN',503);
+            [$key,$value]=array_map('trim',explode('=',$part,2));
+            if (!in_array($key,['host','port','dbname','charset'],true) || isset($options[$key]) || $value==='') throw new RuntimeException('Invalid academic DSN option',503);
+            $options[$key]=$value;
+        }
+        if (($options['dbname'] ?? '') !== $expected || ($options['charset'] ?? '') !== 'utf8mb4' || !isset($options['host'])) throw new RuntimeException('Academic database pin mismatch',503);
+        if ($name === 'WEB_WRITER' && in_array($environment, ['development', 'preproduction'], true) && $expected !== (getenv('SIF_ENV') === 'preproduction' ? 'web_pre' : 'web_dev')) throw new RuntimeException('Academic writer must target WEB-DEV',503);
+        $suffix=match ($name) { 'WEB_WRITER'=>'web', 'MOODLE'=>'moodle', 'MOODLE_PREVIOUS'=>'previous' };
+        if ($environment === 'test' && ($expected !== 'sif_test_uc013_academic_'.$suffix
+            || !in_array($options['host'],['127.0.0.1','localhost'],true))) throw new RuntimeException('Dedicated localhost academic fixture required',503);
+        if (in_array($environment, ['development', 'preproduction'], true)) {
+            if ((string)getenv($prefix.'_PASSWORD')==='') throw new RuntimeException('Academic writer password is not configured',503);
+            if ($name === 'WEB_WRITER') foreach (['SIF_DB_USER','SIF_LEGACY_DB_USER'] as $other) {
+                if ((string)getenv($other) !== '' && strcasecmp($user,(string)getenv($other))===0) throw new RuntimeException('Academic writer must use an independent account',503);
+            }
+        }
+        try {
+            $db=new PDO($dsn,$user,(string)getenv($prefix.'_PASSWORD'),[
+                PDO::ATTR_ERRMODE=>PDO::ERRMODE_EXCEPTION,PDO::ATTR_DEFAULT_FETCH_MODE=>PDO::FETCH_ASSOC,PDO::ATTR_EMULATE_PREPARES=>false]);
+            $db->exec("SET time_zone = '+00:00'");
+            if ($db->query('SELECT DATABASE()')->fetchColumn() !== $expected) throw new RuntimeException('Academic database differs from pin',503);
+            return $db;
+        } catch (PDOException $error) { throw new RuntimeException('Academic database connection unavailable',503,$error); }
+    }
+}

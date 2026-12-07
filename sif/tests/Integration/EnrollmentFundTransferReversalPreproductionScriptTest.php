@@ -25,7 +25,9 @@ final class EnrollmentFundTransferReversalPreproductionScriptTest
         Assert::stringContainsString('--movement-uuid=', $source);
         Assert::stringContainsString('--correlation-id=', $source);
         Assert::stringContainsString('--uuid-operation=', $source);
-        Assert::stringContainsString('reverseTransfer($input)', $source);
+        Assert::stringContainsString('reverseTransfer($auditContext, $input)', $source);
+        Assert::stringContainsString('EnrollmentFundTransferActionService(', $source);
+        Assert::stringContainsString('PaymentActionGateway(', $source);
 
         if (str_contains($source, 'registerPayment(')
             || str_contains($source, 'createPayment(')

@@ -1,0 +1,238 @@
+{
+  "schema": "uc020b-case-registration-quote-fiscal-offline-v1",
+  "date": "2026-10-16",
+  "repository": "orgmeriemprismacat-del/verifactu",
+  "pr": 973,
+  "branch": "audit/uc020b-sensitive-invoice-projection-20261016",
+  "main_at_start": "cbcb547c31967f43592a79a1cb36bfa18f8e5565",
+  "main_rechecked": "1253b53091fbee6b62f107f80cffe83199d0d39b",
+  "php_cli_version": "8.4.24",
+  "local_checkout": "isolated exact Git blobs, fakePDO, no MySQL driver",
+  "source_blobs": {
+    "sif/src/Service/SensitiveDiscountCaseRegistrationService.php": "a9f2bc0c53de4ad039d3ef6cf928da4e303d23df",
+    "sif/src/Service/SensitiveDiscountApprovedAmountBinder.php": "7c168c4bfb87018e666dd96c3e7c86abe790af4d",
+    "sif/src/Service/SensitiveDiscountPublicLineFactory.php": "6f644b3b1e4f0fcccee7f1969add1dae781d4ef6",
+    "sif/src/Service/SensitiveDiscountDenialOfferPlanner.php": "9be9e1c4988e366b2478235693af26f493ceb1ee",
+    "sif/tests/run-uc020b-case-registration-fakepdo.php": "41ca66cc450c0860d70e190d8c006a156332a961",
+    "sif/tests/run-uc020b-approved-amount-fakepdo.php": "701e70cc418a33b15095571d7ca204f7ebd5c5ee",
+    "sif/tests/run-uc020b-public-line-pure.php": "71809a565bc21d72a5792beb436abdd566334c5f",
+    "sif/tests/run-uc020b-denial-offer-pure.php": "2492dea4009477796e98db8aec7d27c5afb13922",
+    "sif/src/Service/SensitiveDiscountProjectionPreflight.php": "6027bb4eaae0099ac96bba4af750e9bab63b971c",
+    "sif/tests/run-uc020b-projection-preflight-fakepdo.php": "80d6967ed49d49351360b01ec7a34e076bb0010a"
+  },
+  "exact_reused_main_dependencies": {
+    "sif/src/Exception/SifException.php": "666b776e462322f5112b52908a178e9a026cc979",
+    "sif/src/Domain/UuidGenerator.php": "7576a02193023ac92b6385964a7a40986fac3d23",
+    "sif/src/Domain/DecimalAmount.php": "1cc97a4125df109da1f73664fc5b4e9bc3f22dd9"
+  },
+  "runs": [
+    {
+      "command": "php sif/tests/run-uc020b-case-registration-fakepdo.php",
+      "passes": 25,
+      "failures": 0,
+      "scope": "transaction and SQL fake, concurrency by operation lock, reject documentary category stacking without approved rule"
+    },
+    {
+      "command": "php sif/tests/run-uc020b-approved-amount-fakepdo.php",
+      "passes": 27,
+      "failures": 0,
+      "scope": "UC116 review-work, trusted frozen rule, exact quote, pending operation and simulated rollback"
+    },
+    {
+      "command": "php sif/tests/run-uc020b-public-line-pure.php",
+      "passes": 21,
+      "failures": 0,
+      "scope": "pure fiscal component requires UC116 REVIEW DONE, same subject/reviewer/hash"
+    },
+    {
+      "command": "php sif/tests/run-uc020b-denial-offer-pure.php",
+      "passes": 20,
+      "failures": 0,
+      "scope": "pure AP/ordinary fallback quote"
+    },
+    {
+      "command": "php sif/tests/run-uc020b-projection-preflight-fakepdo.php",
+      "passes": 41,
+      "failures": 0,
+      "scope": "read-only fakePDO SIF/WEB, UC116 REVIEW and rule snapshot, tampered journal and values, decimal string discipline, AP/ordinary"
+    }
+  ],
+  "summary": {
+    "new_passes": 134,
+    "new_failures": 0,
+    "new_source_php_lints_pass": 10,
+    "tests_actual_source_blob_match": true,
+    "dependency_blob_match": true
+  },
+  "existing_pr973_regressions": {
+    "previously_executed_pure_passes": 27,
+    "description": "separate earlier HEAD and harness; not rerun in this session"
+  },
+  "not_executed": [
+    "pdo_mysql/MySQL 8 InnoDB transactions/locks, concurrent processes",
+    "Live UC116 schema migrations, case permissions/grants, commercial_operation and discount_validation constraints",
+    "Authorized commercial policy closures, WEB quote and AP eligibility provider",
+    "Real WEB/INTRANET submission, HMAC endpoint, CSRF, role and browser",
+    "Actual cross-DB projection of approved/rejected price into WEB inscription",
+    "Review/outbox email, PDF/QR, invoice issuance, payment and AEAT",
+    "Preprod/prod hosting, FTP, schema migrations, feature flags"
+  ],
+  "blocking_dependencies": [
+    "UC116 #958/#972 still on branches; discount_evidence_work not integrated",
+    "trusted source of pending SIF commercial operation for documentary 5..8 absent in WEB",
+    "post-review durable commercial projection and WEB/reconfirm/pay flow unwired",
+    "business/fiscal approvals, category grants/retention/copy policy unresolved"
+  ],
+  "note": "88/88 PASS, 8 PHP lints, exact Git source/dependency blobs in sandbox; FakePDO and pure tests only. No real MySQL/HTTP/SMTP/payment/E2E.",
+  "main_last_static_reconciliation": "d86dbe48e24dc3156296b071f99cc0354ad4f418",
+  "writer_latest_static_reconciliation": {
+    "main_blob": "1ed5040aa695d1c281ead8975a10d17ba2aa89f5",
+    "branch_blob": "5e8d0d98d4e6823309c927ac7243968e553501c1",
+    "exact_main_plus_two_guards": true,
+    "authenticated_origin_and_uc107_preserved": true
+  },
+  "ci_at_head_3ecffb9c475559e62395a37a4196ab0cc468fe37": {
+    "workflow_runs": 11,
+    "conclusion": "failure",
+    "jobs_checked": 12,
+    "steps_executed": 0,
+    "status": "NO_EXECUTAT",
+    "note": "All jobs inspected exposed steps=[]; cannot attribute the failure to code or credit CI tests."
+  },
+  "decision_guards": {
+    "sensitive_category_stacking": "DENY by default for same commercial operation/beneficiary",
+    "normal_alternative": "PENDING/REVIEW required; no permissive fallback",
+    "business_rule_approval": "not inferred"
+  },
+  "latest_local_run": {
+    "php_version": "8.4.24",
+    "date": "2026-10-16",
+    "commit_before_docs": "d0cd900a10455ff4052a1d0b981f8abd84570086",
+    "tests_exit_code_zero": 5,
+    "all_source_test_and_dependency_sha_git_equal_to_local": true,
+    "note": "Five runners executed using the current exact Git blobs: 25+27+20+41+21=134 PASS, 0 FAIL. 10 php -l PASS. FakePDO/pure; not MySQL/HTTP.",
+    "test_passes": 134,
+    "test_failures": 0,
+    "linted_php_count": 10
+  },
+  "payment_boundary": {
+    "status": "NOT_IMPLEMENTED",
+    "reason": "UC116 REVIEW PENDING_PROJECTION is only a preview; WEB VALID_DESC must not be changed until all payment writers enforce the durable SIF/WEB projection fence.",
+    "front": "PR #996 owns payment guards; do not alter their files in #973",
+    "requirement": "Atomic WEB receipt and recovery across SIF/WEB, confirmed quote, CAS with row lock, durable SIF work DONE before payment eligibility"
+  },
+  "web_wiring_latest": {
+    "main_writer_blob": "981782d947158257a7cc5eabaa5846b4dd2311a0",
+    "branch_writer_blob": "9be11b6b529a282dcb9b41ddfc246832d74f3e0e",
+    "test_blob": "55c155c2545821289e3541e0fc6fe653460b509b",
+    "static_result": "PASS",
+    "checks": [
+      "UC020a parseSubmittedDiscountType remains before UC020b first guard",
+      "guard 5..8 occurs before DB and UC107 mutex",
+      "postpricing guard occurs before reserveIdPag and SMTP",
+      "UC107 lock explicitly released before returning 503",
+      "writer minus exactly two UC020b guard blocks identical to latest main blob"
+    ],
+    "full_writer_php_lint": "NO EXECUTAT",
+    "http_mysql": "NO EXECUTAT"
+  },
+  "main_latest_checked": "b3673d625adf2ded061e26f5eda278ae0b26a674",
+  "continuation_2026_10_16": {
+    "previous_pr_head": "177e95bb7954af6bca50b9ec279b693cbd94e980",
+    "php_version": "8.4.24",
+    "main_at_start": "23d37db9ceb5b919fd9349ee1aee0c7cf9de0c0c",
+    "new_source_manifest": {
+      "sif/src/Service/SensitiveDiscountProjectionPayload.php": "97d1c929c124b74bf6b9ad771488eb4643420bfb",
+      "sif/src/Service/SensitiveDiscountProjectionJournal.php": "63a400666e46f57866d53ac2449e3b9b619243ee",
+      "sif/src/Service/SensitiveDiscountProjectionReconfirmation.php": "39b5be52e5426e3348feba41391f6fa3d2782f28",
+      "sif/src/Service/SensitiveDiscountProjectionRecoveryPolicy.php": "ce07ce7ce64732b9f0f114bb5288419d63426140",
+      "sif/src/Service/SensitiveDiscountPublicLineFactory.php": "f4adfe3ca840ad0ba599fb951dbef63ac7b70bc0",
+      "sif/tests/run-uc020b-projection-payload-pure.php": "89eb0c13ac981d96e53114587372f4b8e10c0332",
+      "sif/tests/run-uc020b-projection-journal-fakepdo.php": "f5d4b0dc2ce22d12464ba0c18f5b09d4213cdc19",
+      "sif/tests/run-uc020b-projection-reconfirmation-fakepdo.php": "f9f2f0ee56f845ae287983e8c04cded0118bddaa",
+      "sif/tests/run-uc020b-projection-recovery-pure.php": "912728e398d882f47641ee4ca52d671ee2c4e400",
+      "sif/tests/run-uc020b-public-line-pure.php": "6589fbd27259b75f218d1bae64c2d9374b350b30",
+      "sif/src/Service/SensitiveDiscountProjectionFinalizer.php": "e2806a2fcba61fd82a364b0ac700e31b775749d1",
+      "sif/tests/run-uc020b-projection-finalizer-fakepdo.php": "fa0635d931c33f351f742d1d3078776283b1de20"
+    },
+    "all_test_cases": [
+      [
+        "run-uc020b-case-registration-fakepdo.php",
+        25
+      ],
+      [
+        "run-uc020b-approved-amount-fakepdo.php",
+        27
+      ],
+      [
+        "run-uc020b-denial-offer-pure.php",
+        20
+      ],
+      [
+        "run-uc020b-projection-preflight-fakepdo.php",
+        41
+      ],
+      [
+        "run-uc020b-public-line-pure.php",
+        26
+      ],
+      [
+        "run-uc020b-projection-journal-fakepdo.php",
+        32
+      ],
+      [
+        "run-uc020b-projection-reconfirmation-fakepdo.php",
+        25
+      ],
+      [
+        "run-uc020b-projection-payload-pure.php",
+        22
+      ],
+      [
+        "run-uc020b-projection-recovery-pure.php",
+        26
+      ],
+      [
+        "run-uc020b-projection-finalizer-fakepdo.php",
+        29
+      ]
+    ],
+    "cases_pass": 273,
+    "cases_fail": 0,
+    "php_lint_pass": 20,
+    "tests_executed_locally": true,
+    "db_kind": "PDO fake, no pdo_mysql",
+    "stages": {
+      "WAITING_RECONFIRMATION": "SIF durable, no payment",
+      "READY_FOR_WEB": "SIF signed consent, still no WEB mutation",
+      "DONE": "not produced by this lot; reserved for verified WEB receipt"
+    },
+    "not_executed": [
+      "MySQL/InnoDB real locks and two DBs",
+      "HTTP/HMAC and UI",
+      "web CAS and durable WEB receipt",
+      "Redsys and payment gate",
+      "SMTP/outbox",
+      "PDF and AEAT",
+      "pre-production/production",
+      "DDL, migrations, deployment or flags"
+    ],
+    "note": "The only code changed in this continuation is new SIF components and the strict existing fiscal component; no shared WEB/UC116/payment runtime files changed.",
+    "finalizer": {
+      "commit_parent": "551f92260e34bcfdb24e2c6d8dcb13ed6efa3f86",
+      "service_blob": "e2806a2fcba61fd82a364b0ac700e31b775749d1",
+      "runner_blob": "fa0635d931c33f351f742d1d3078776283b1de20",
+      "local_runtime": "PHP 8.4.24",
+      "proof_scope": "signed durable WEB receipt and active payment fence simulated through mandatory callbacks",
+      "actual_web_cas": "NOT_EXECUTED",
+      "mysql": "NOT_EXECUTED",
+      "guards": [
+        "REVIEW/PENDING_PROJECTION plus PRICE_PROJECTION/READY_FOR_WEB",
+        "all-channels payment fence",
+        "server-verified WEB receipt with UUID, amount, type, date and plan hash",
+        "two SIF updates in same transaction",
+        "identical DONE replay/409 contradictory"
+      ]
+    }
+  }
+}

@@ -1,0 +1,8 @@
+{
+    "code_dependencies_complete": true,
+    "scope": "declared_core_files_and_php_syntax_only",
+    "checked_php_files": 938,
+    "missing": [],
+    "syntax_errors": [],
+    "production_authorized": false
+}

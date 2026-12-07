@@ -1,0 +1,57 @@
+{
+  "baseline_main": "ebc252d5fbe687741405b14262c1feddb821b272",
+  "reviewed_pr_head": "03deeb92c473021d39c308dbf15e8e8676f65928",
+  "tests": [
+    {
+      "name": "gate",
+      "command": "/tmp/uc035-php-runtime/bin/php intranet/tests/run-uc035-channel-no-db.php",
+      "exit_code": 0,
+      "output": "UC-035 channel boundaries: 61 PASS / 0 FAIL; no SQL, HTTP or external service\n"
+    },
+    {
+      "name": "request",
+      "command": "/tmp/uc035-php-runtime/bin/php intranet/tests/run-uc035-request-contract-no-db.php",
+      "exit_code": 0,
+      "output": "UC-035 request contract: 56 PASS / 0 FAIL; real closed grammar, no session/network/SQL\n"
+    },
+    {
+      "name": "client",
+      "command": "/tmp/uc035-php-runtime/bin/php intranet/tests/run-uc035-client-contract-no-db.php /workspace/scratch/76ded8f0943b/metadata/uc035-workspace-ui-fixtures.json",
+      "exit_code": 0,
+      "output": "UC-035 query client contract: 33 PASS / 0 FAIL; transport doubled, no network\n"
+    },
+    {
+      "name": "legacy_ui",
+      "command": "node intranet/tests/run-uc035-browser-contract-no-db.cjs /tmp/uc035-ui-v1-final.json",
+      "exit_code": 0,
+      "output": "UC-035 browser contract: 40 PASS / 0 FAIL; real UI source, DOM/fetch doubled, no browser/network\n"
+    },
+    {
+      "name": "workspace",
+      "command": "node intranet/tests/run-uc035-workspace-contract-no-db.cjs /workspace/scratch/76ded8f0943b/metadata/uc035-workspace-ui-fixtures.json",
+      "exit_code": 0,
+      "output": "UC-035 workspace contract: 87 PASS / 0 FAIL; real UI/WebCrypto, DOM/fetch doubled, no browser/network\n"
+    },
+    {
+      "name": "http",
+      "command": "python3 intranet/tests/test_uc035_channel_http.py --php /tmp/uc035-php-runtime/bin/php",
+      "exit_code": 0,
+      "output": "UC-035 channel HTTP: 212 PASS / 0 FAIL; loopback only, identity/transport doubled, no SQL\n"
+    }
+  ],
+  "syntax": {
+    "php": 6,
+    "js_cjs": 4,
+    "python": 1,
+    "result": "PASS"
+  },
+  "limits": [
+    "Identity/session and HMAC transport doubled for Intranet HTTP tests",
+    "Actual v2 DTOs from WorkspaceService with synthetic SQLite and durable audit, not hosting",
+    "No native browser executable installed; visual browser rendering NO EXECUTAT",
+    "No shared operational JS, PAY backend, docs or repo deployment manifest edited by this agent"
+  ],
+  "post_review": "Preserves diagnosed incomplete global scan, invalid signed anchor, null diagnosed identifiers in export, and stored DATETIME without an assumed timezone.",
+  "actual_v2_fixture_count": 17,
+  "total_intranet_assertions": 489
+}

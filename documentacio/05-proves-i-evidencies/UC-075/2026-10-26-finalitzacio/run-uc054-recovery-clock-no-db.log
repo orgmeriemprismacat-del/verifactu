@@ -1,0 +1,21 @@
+{
+    "test": "same_instant_same_recovery_cutoff",
+    "status": "PASS",
+    "observations": {
+        "UTC": {
+            "sql": "SELECT DATE_SUB(FROM_UNIXTIME(?), INTERVAL ? SECOND)",
+            "parameters": [
+                1793016000,
+                900
+            ]
+        },
+        "Pacific/Honolulu": {
+            "sql": "SELECT DATE_SUB(FROM_UNIXTIME(?), INTERVAL ? SECOND)",
+            "parameters": [
+                1793016000,
+                900
+            ]
+        }
+    },
+    "limit": "Real PHP method with PDO double; no MySQL clock or SQL execution."
+}

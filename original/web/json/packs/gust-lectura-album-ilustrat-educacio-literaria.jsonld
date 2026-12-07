@@ -1,0 +1,116 @@
+{
+  "@context": "https://schema.org",
+  "@type": "Course",
+  "name": "Del Gust per la Lectura a l'Àlbum Il·lustrat",
+  "url": "https://www.prisma.cat/packs/gust-lectura-album-ilustrat-educacio-literaria",
+  "thumbnailUrl": "https://www.prisma.cat/img/cursos/gust-lectura-album-ilustrat-educacio-literaria.jpg",
+  "description": "Aquest pack proposa un itinerari complet de mediació lectora, combinant el desenvolupament del gust per la lectura amb el treball específic de l'àlbum il·lustrat com a eina clau d'educació literària. Integra mirada pedagògica, criteri literari i recursos pràctics perquè els mediadors puguin crear experiències lectores significatives i consolidar una cultura lectora activa a l'aula i a la biblioteca.",
+  "about": [
+    "Mediació lectora",
+    "Foment del gust per la lectura",
+    "Educació literària",
+    "Àlbum il·lustrat",
+    "Literatura infantil i juvenil",
+    "Biblioteca escolar",
+    "Animació lectora",
+    "Didàctica de la lectura"
+  ],
+  "teaches": [
+    "Estratègies de mediació lectora",
+    "Foment del gust per la lectura en infants",
+    "Creació d'hàbits lectors",
+    "Selecció de llibres infantils de qualitat",
+    "Interpretació del llenguatge visual i narratiu",
+    "Anàlisi literària de l'àlbum il·lustrat",
+    "Dinamització de converses literàries",
+    "Disseny d'activitats d'educació literària",
+    "Creació d'espais lectors a l'aula i a la biblioteca",
+    "Desenvolupament del pensament crític literari"
+  ],
+  "educationalLevel": ["Infantil", "Primària"],
+  "learningResourceType": ["Pack de cursos", "Formació permanent del professorat"],
+  "inLanguage": "ca",
+  "provider": {
+    "@type": "Organization",
+    "name": "PrisMa. Associació per al Desenvolupament Infantil i Familiar",
+    "sameAs": "https://www.prisma.cat/",
+    "logo": "https://www.prisma.cat/img/logo_prisma_light.png"
+  },
+  "audience": {
+    "@type": "EducationalAudience",
+    "educationalRole": "teacher"
+  },
+  "courseWorkload": "PT80H",
+  "hasCourseInstance": [
+    {
+      "@type": "CourseInstance",
+      "courseMode": "Online",
+      "timeRequired": "PT40H",
+      "instructor": [
+        {
+          "@type": "Person",
+          "name": "Albert Periche Verdiell",
+          "jobTitle": "Mestre i mediador literari",
+          "image": "https://www.prisma.cat/img/docents/albert-periche-verdiell-large.png",
+          "description": "Mestre i psicopedagog especialitzat en didàctica de la llengua i la literatura infantil i juvenil. Després de deu anys exercint com a mestre en diferents escoles, es va especialitzar en mediació lectora i educació literària. Actualment imparteix formacions per a docents i professionals de l'educació arreu de Catalunya amb l'objectiu de fomentar el gust per la lectura."
+        }
+      ],
+      "name": "Encanteris Literaris per Despertar el Gust per la Lectura",
+      "url": "https://www.prisma.cat/cursos/encanteris-literaris-despertar-gust-lectura",
+      "thumbnailUrl": "https://www.prisma.cat/img/cursos/encanteris-literaris-despertar-gust-lectura.jpg",
+      "description": "Aquest curs ofereix estratègies, criteris i recursos per despertar el gust per la lectura en infants.",
+      "video": {
+        "@type": "VideoObject",
+        "name": "Presentació del curs Encanteris Literaris per Despertar el Gust per la Lectura",
+        "description": "Com podem despertar en els nens l'amor pels llibres? En aquest curs descobriràs estratègies i recursos per desenvolupar l'hàbit lector.",
+        "thumbnailUrl": "https://www.prisma.cat/img/covers/encanteris-literaris-despertar-gust-lectura.jpg",
+        "embedUrl": "https://www.youtube.com/embed/rwOShHBT2yw",
+        "contentUrl": "https://www.youtube.com/watch?v=rwOShHBT2yw",
+        "uploadDate": "2024-05-16T08:00:00+08:00"
+      }
+    },
+    {
+      "@type": "CourseInstance",
+      "courseMode": "Online",
+      "timeRequired": "PT40H",
+      "instructor": [
+        {
+          "@type": "Person",
+          "name": "Albert Periche Verdiell",
+          "jobTitle": "Mestre i mediador literari",
+          "image": "https://www.prisma.cat/img/docents/albert-periche-verdiell-large.png",
+          "description": "Mestre i psicopedagog especialitzat en didàctica de la llengua i la literatura infantil i juvenil. Després de deu anys exercint com a mestre en diferents escoles, es va especialitzar en mediació lectora i educació literària. Actualment imparteix formacions per a docents i professionals de l'educació arreu de Catalunya amb l'objectiu de fomentar el gust per la lectura."
+        }
+      ],
+      "name": "L'Àlbum Il·lustrat i els Secrets de l'Educació Literària",
+      "url": "https://www.prisma.cat/cursos/album-ilustrat-secrets-educacio-literaria",
+      "thumbnailUrl": "https://www.prisma.cat/img/cursos/album-ilustrat-secrets-educacio-literaria.jpg",
+      "description": "Aquest curs ofereix una immersió en l'àlbum il·lustrat com a eina clau d'educació literària.",
+      "video": {
+        "@type": "VideoObject",
+        "name": "Presentació del curs L'Àlbum Il·lustrat i els Secrets de l'Educació Literària",
+        "description": "Descobreix com entendre el llenguatge visual i narratiu de l'àlbum il·lustrat i utilitzar-lo per fomentar el gust per la lectura.",
+        "thumbnailUrl": "https://www.prisma.cat/img/covers/album-ilustrat-secrets-educacio-literaria.jpg",
+        "embedUrl": "https://www.youtube.com/embed/8HNThuhEZrw",
+        "contentUrl": "https://www.youtube.com/watch?v=8HNThuhEZrw",
+        "uploadDate": "2025-12-16T08:00:00+08:00"
+      }
+    }
+  ],
+
+  "offers": {
+    "@type": "Offer",
+    "url": "https://www.prisma.cat/packs/gust-lectura-album-ilustrat-educacio-literaria",
+    "priceCurrency": "EUR",
+    "price": "135",
+ "priceSpecification": {
+    "@type": "PriceSpecification",
+    "price": "180",
+    "priceCurrency": "EUR"
+ },
+    "priceValidUntil": "2026-05-12",
+    "itemCondition": "https://schema.org/NewCondition",
+    "availability": "https://schema.org/InStock",
+    "discount": "25%"
+  }
+}

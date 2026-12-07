@@ -1,0 +1,378 @@
+[PASS] pack: current service arity
+[PASS] pack: SIF/WEB PDO order
+[PASS] pack: committed invoice identity
+[PASS] pack: committed payment identity
+[PASS] pack: monetary projection before summary
+[PASS] group: current service arity
+[PASS] group: SIF/WEB PDO order
+[PASS] group: committed invoice identity
+[PASS] group: monetary projection before summary
+[PASS] scripts/process-manual-course.php: durable SIF journal session is wired
+[PASS] scripts/process-manual-course.php: dedicated opt-in WEB writer, not SIF_LEGACY_DB reader
+[PASS] scripts/process-manual-course.php: durable result is propagated
+[PASS] scripts/process-manual-pack.php: durable SIF journal session is wired
+[PASS] scripts/process-manual-pack.php: dedicated opt-in WEB writer, not SIF_LEGACY_DB reader
+[PASS] scripts/process-manual-pack.php: durable result is propagated
+[PASS] scripts/process-manual-group.php: durable SIF journal session is wired
+[PASS] scripts/process-manual-group.php: dedicated opt-in WEB writer, not SIF_LEGACY_DB reader
+[PASS] scripts/process-manual-group.php: durable result is propagated
+[PASS] scripts/process-manual-gift.php: durable SIF journal session is wired
+[PASS] scripts/process-manual-gift.php: dedicated opt-in WEB writer, not SIF_LEGACY_DB reader
+[PASS] scripts/process-manual-gift.php: durable result is propagated
+[PASS] scripts/process-redsys-gift.php: durable SIF journal session is wired
+[PASS] scripts/process-redsys-gift.php: dedicated opt-in WEB writer, not SIF_LEGACY_DB reader
+[PASS] scripts/process-redsys-gift.php: durable result is propagated
+[PASS] scripts/process-redsys-course.php: durable SIF journal session is wired
+[PASS] scripts/process-redsys-course.php: dedicated opt-in WEB writer, not SIF_LEGACY_DB reader
+[PASS] scripts/process-redsys-course.php: durable result is propagated
+[PASS] scripts/process-redsys-pack.php: durable SIF journal session is wired
+[PASS] scripts/process-redsys-pack.php: dedicated opt-in WEB writer, not SIF_LEGACY_DB reader
+[PASS] scripts/process-redsys-pack.php: durable result is propagated
+[PASS] scripts/process-redsys-group.php: durable SIF journal session is wired
+[PASS] scripts/process-redsys-group.php: dedicated opt-in WEB writer, not SIF_LEGACY_DB reader
+[PASS] scripts/process-redsys-group.php: durable result is propagated
+[PASS] src/Service/RedsysLegacySyncingProcessor.php: durable SIF journal session is wired
+[PASS] src/Service/RedsysLegacySyncingProcessor.php: worker summary requires injected writer, not legacy reader
+[PASS] src/Service/RedsysLegacySyncingProcessor.php: no missing or aliased writer can be used for summary
+[PASS] src/Service/RedsysLegacySyncingProcessor.php: durable result is propagated
+[PASS] scripts/process-manual-gift.php: WEB projection remains opt-in
+[PASS] scripts/process-manual-gift.php: VERIFIED journal checkpoint required before success
+[PASS] scripts/process-manual-gift.php: no WEB write without committed SIF result
+[PASS] scripts/process-redsys-gift.php: WEB projection remains opt-in
+[PASS] scripts/process-redsys-gift.php: VERIFIED journal checkpoint required before success
+[PASS] scripts/process-redsys-gift.php: no WEB write without committed SIF result
+[PASS] scripts/recover-legacy-summary.php: read-only selection separate from explicit apply writer
+[PASS] scripts/refresh-legacy-summaries.php: read-only selection separate from explicit apply writer
+UC-047 CLI static contract: 45 PASS / 0 FAIL
+[PASS] Distinct opt-in writer for DEV WEB
+[PASS] Writer remains OFF by default
+[PASS] Reader cannot become writer
+[PASS] Writer cannot target different DSN
+[PASS] Fiscal DB credential cannot be reused
+[PASS] INTRANET DB credential cannot be reused for WEB writing
+[PASS] Writer secret must be provisioned
+[PASS] Environment local cannot write
+[PASS] Environment production cannot write
+[PASS] Environment unknown cannot write
+[PASS] Isolated writer target for test
+[PASS] Isolated writer target for preproduction
+[PASS] Transactional read session blocks writer before network
+[PASS] Disabled writer rejects before opening PDO or reading MySQL
+UC047 WEB writer credentials no-DB: 14 PASS / 0 FAIL
+[PASS] Prisma\Sif\Tests\Integration\RedsysLegacySyncingProcessorTest::testPackMissingPaymentUuidFailsBeforeLegacyProjection
+[PASS] Prisma\Sif\Tests\Integration\RedsysLegacySyncingProcessorTest::testProcessorContainsCumulativeGroupPaymentProjectionHook
+[PASS] Prisma\Sif\Tests\Integration\RedsysLegacySyncingProcessorTest::testProcessorWithoutLegacySyncDoesNotTouchLegacyDatabase
+[PASS] Prisma\Sif\Tests\Integration\GiftLegacySyncProjectionTest::testLowLevelVerifierAppendsOperationalMarkerWithoutInventingLegacyInvoice
+[PASS] Prisma\Sif\Tests\Integration\GiftLegacySyncProjectionTest::testOperationalSummaryRequiresSifContextBeforeWebAccess
+[PASS] Prisma\Sif\Tests\Integration\GiftLegacySyncProjectionTest::testCanonicalPaymentPageReadsStructuredStateNotCodiDriveRegex
+[PASS] Prisma\Sif\Tests\Integration\GiftLegacySyncProjectionTest::testCanonicalPaidPredicateNeverPromotesPartialOrRefunded
+[PASS] Prisma\Sif\Tests\Unit\RedsysLegacySyncingProcessorCourseTest::testCourseJobProjectsConfirmedPaymentToLegacy
+UC-047 focused no-DB: 8 PASS / 0 FAIL
+[PASS] two enrollment rows
+[PASS] idempotent replay
+[PASS] same UUID state transition and idempotent replay
+[PASS] missing second inscription
+[PASS] atomic rollback of first update
+[PASS] legacy no-invoice marker projects safely
+[PASS] legacy no-invoice marker projects safely
+[PASS] legacy no-invoice marker projects safely
+[PASS] legacy no-invoice marker projects safely
+[PASS] legacy no-invoice marker projects safely
+[PASS] no group identity is invented
+[PASS] Malformed legacy relation is not interpreted as absence
+[PASS] Malformed legacy relation is not interpreted as absence
+[PASS] Malformed legacy relation is not interpreted as absence
+[PASS] Malformed legacy relation is not interpreted as absence
+[PASS] Malformed legacy relation is not interpreted as absence
+[PASS] leading-zero valid group equivalence
+[PASS] conflicting existing invoice group
+[PASS] silent SQL no-op detected
+[PASS] silent PDO UPDATE=false on second source is RETRY, never VERIFIED
+[PASS] silent PDO gift UPDATE=false never becomes VERIFIED
+[PASS] silent PDO UPDATE=false is fail-closed for enrollment and gift
+[PASS] gift idempotency
+[PASS] only nonsyncable relations
+[PASS] negative id rejected
+[PASS] conflicting duplicate relation
+[PASS] duplicate relation deduplicated
+[PASS] caller-owned transaction blocked
+[PASS] marker newline rejected
+[PASS] transient WEB read failure retries
+[PASS] failed commit is retryable
+[PASS] MyISAM WEB table rejected
+[PASS] missing WEB engine metadata rejected
+[PASS] summary before SIF COMMIT rejected
+[PASS] unsuccessful SIF result rejected
+[PASS] missing SIF payment UUID blocks legacy write
+[PASS] blank SIF payment UUID blocks legacy write
+[PASS] non-string SIF invoice UUID blocks legacy write
+[PASS] Redsys callback summary without dedicated writer remains unavailable
+[PASS] Shared receipt refuses missing summary writer before commercial projection
+[PASS] Withdrawn course debt refuses missing writer before commercial projection
+[PASS] Shared receipt rejects summary writer aliased to reader before projection
+[PASS] Already-transactional summary writer is rejected before commercial projection
+[PASS] Redsys summary may not reuse the read-only snapshot PDO
+[PASS] successful committed SIF projects summary
+UC-047 no-DB verifier tests: PASS
+[PASS] durable request and per-relation success
+[PASS] recovery reuses the request and rechecks WEB
+[PASS] missing relation leaves durable review
+[PASS] review does not reopen automatically
+[PASS] reopen requires actor
+[PASS] reviewed reopen preserves conflict history and resumes
+[PASS] verified projection cannot be reopened
+[PASS] transient failure checkpoints retry
+[PASS] automatic technical recovery retains original identity
+[PASS] lost checkpoint after WEB commit is recoverable
+[PASS] WEB commit without SIF acknowledgement replays safely
+[PASS] journal unavailable blocks WEB
+[PASS] failed request commit blocks WEB
+[PASS] unknown SIF state goes to review
+[PASS] foreign SIF relation blocked
+[PASS] concurrent session lock is retryable
+[PASS] recovery cannot join SIF transaction
+[PASS] one PDO cannot represent both systems
+[PASS] tampered recovery payload blocked
+[PASS] canonical identity survives JSON normalization and relation order
+[PASS] unrecognized state label remains explicit review
+[PASS] item checkpoint failure preserves pending request
+[PASS] previously VERIFIED checkpoint never bypasses fresh WEB validation
+[PASS] typed outcome includes structured group changes
+[PASS] operational inspection is read-only and relation-specific
+[PASS] payment provenance remains part of immutable summary identity
+[PASS] unconfirmed or foreign payment is not accepted as a summary source
+UC-047 durable recovery no-DB: PASS (with the inherited verifier checks)
+[PASS] current SIF partial state overrides stale transport snapshot
+[PASS] partial to paid advances revision while preserving history
+[PASS] old recovery cannot regress a newer WEB state
+[PASS] superseded request remains safely recoverable without duplication
+[PASS] latest SIF state REFUNDED receives a newer revision
+[PASS] latest SIF state PARTIALLY_REFUNDED receives a newer revision
+[PASS] latest SIF state PARTIAL receives a newer revision
+[PASS] latest SIF state OVERPAID receives a newer revision
+[PASS] latest SIF state PENDING receives a newer revision
+[PASS] WEB fence rejects an old revision even when directly invoked
+[PASS] same revision cannot carry a different state
+[PASS] lost structured row rolls back legacy/current/history
+[PASS] nontransactional version history is refused
+[PASS] state changed during WEB commit converges before success
+[PASS] SIF relation removed during WEB commit cannot produce VERIFIED
+[PASS] SIF payment deallocation during WEB commit cannot produce VERIFIED
+[PASS] SIF outage after WEB commit is retryable, not VERIFIED
+[PASS] UC-047 source/payment postflight race and outage recovery
+[PASS] continuous source churn is bounded and retryable
+[PASS] tracked refresh updates sources after later refund without fiscal replay
+[PASS] missing current state with immutable history cannot be recreated silently
+[PASS] missing current WEB state with history fails closed
+[PASS] missing previous immutable history blocks next WEB revision
+[PASS] corrupt current WEB revision cannot be promoted
+[PASS] missing immutable history is not accepted as synchronized
+[PASS] shared receipt refresh covers all allocated invoices independently
+[PASS] WITHDRAWN_COURSE_DEBT incomplete result fails before any projection
+[PASS] SHARED_RECEIPT incomplete result fails before any projection
+[PASS] CURS incomplete result fails before any projection
+[PASS] WEB commit with lost acknowledgement leaves immutable partial request
+[PASS] interrupted partial acknowledgement resumes latest paid state
+[PASS] restored older SIF cursor cannot overwrite a newer WEB revision
+UC-047 versioned state no-DB: PASS
+[PASS] REGAL page constructor follows native mysqli_stmt num_rows property
+[PASS] REGAL page gives structured SIF state precedence over missing legacy FACT_REL
+[PASS] REGAL page preserves reader 503 when prepare returns false and closes only real statements
+[PASS] Structured WEB reader accepts current PENDING
+[PASS] WEB reader performs only a bound read for PENDING
+[PASS] Structured WEB reader accepts current PARTIAL
+[PASS] WEB reader performs only a bound read for PARTIAL
+[PASS] Structured WEB reader accepts current PAID
+[PASS] WEB reader performs only a bound read for PAID
+[PASS] Structured WEB reader accepts current OVERPAID
+[PASS] WEB reader performs only a bound read for OVERPAID
+[PASS] Structured WEB reader accepts current REFUNDED
+[PASS] WEB reader performs only a bound read for REFUNDED
+[PASS] Structured WEB reader accepts current PARTIALLY_REFUNDED
+[PASS] WEB reader performs only a bound read for PARTIALLY_REFUNDED
+[PASS] Untracked historical gift has no invented SIF state
+[PASS] Multiple invoice identities fail closed instead of picking a payment note
+[PASS] Corrupt WEB field VERSION_NO is rejected
+[PASS] Corrupt WEB field ESTAT_COBRAMENT is rejected
+[PASS] Corrupt WEB field SNAPSHOT_HASH is rejected
+[PASS] Corrupt WEB field UUID_FACTURA is rejected
+[PASS] Missing WEB projection never falls back to a paid marker
+[PASS] Failed WEB query remains unavailable
+[PASS] Strict mysqli throwPrepare is sanitized into 503 without paid fallback
+[PASS] Strict mysqli throwBind is sanitized into 503 without paid fallback
+[PASS] Strict mysqli throwExecute is sanitized into 503 without paid fallback
+[PASS] Strict mysqli throwStore is sanitized into 503 without paid fallback
+[PASS] Strict mysqli throwFetch is sanitized into 503 without paid fallback
+[PASS] Strict mysqli failFetch is sanitized into 503 without paid fallback
+[PASS] Invalid UTF-8 in WEB summary is rejected as 409, not leaked JSON exception
+[PASS] Invalid source ID blocked before query
+[PASS] Disabled REGAL transfer returns a defined empty fragment
+[PASS] Real REGAL page ignores stale FACT_REL for PENDING
+[PASS] Real REGAL page ignores stale FACT_REL for PARTIAL
+[PASS] Real REGAL page ignores stale FACT_REL for REFUNDED
+[PASS] Real REGAL page ignores stale FACT_REL for PARTIALLY_REFUNDED
+[PASS] Real REGAL page displays the refund state
+[PASS] Real REGAL page does not offer the original full amount as a new partial balance
+[PASS] Real REGAL page separates partial refund from paid
+[PASS] Real REGAL page recognises structured paid state without legacy invoice number
+[PASS] Historical gift fallback is preserved when no SIF projection exists
+UC-047 WEB reader/presentation no-DB: 41 PASS / 0 FAIL (no constructor, templates or HTTP execution)
+[PASS] No state + no immutable history keeps the legitimate historical fallback
+[PASS] Untracked gift requires explicit state and history reads before legacy fallback
+[PASS] No current state + immutable REFUNDED history must fail closed (HTTP 409 without secret diagnostic)
+[PASS] History inspection is bounded, parameterized and restricted to the same source
+[PASS] History query binds source type and ID without interpolation
+[PASS] Orphan INSCRIPCIO history also refuses historical fallback (HTTP 409 without secret diagnostic)
+[PASS] Unavailable history inspection cannot return to stale FACT_REL payment state (HTTP 503 without secret diagnostic)
+[PASS] History mysqli prepareFalse fails closed (HTTP 503 without secret diagnostic)
+[PASS] History mysqli prepareThrow fails closed (HTTP 503 without secret diagnostic)
+[PASS] History mysqli bindFalse fails closed (HTTP 503 without secret diagnostic)
+[PASS] History mysqli bindThrow fails closed (HTTP 503 without secret diagnostic)
+[PASS] History mysqli executeFalse fails closed (HTTP 503 without secret diagnostic)
+[PASS] History mysqli executeThrow fails closed (HTTP 503 without secret diagnostic)
+[PASS] History mysqli storeFalse fails closed (HTTP 503 without secret diagnostic)
+[PASS] History mysqli storeThrow fails closed (HTTP 503 without secret diagnostic)
+[PASS] Valid current state is readable with existing hash
+[PASS] Current state does not require a second historical query
+[PASS] Unknown source type must be rejected before SQL (HTTP 422 without secret diagnostic)
+UC-047 orphan history reader: 18 PASS / 0 FAIL
+PASS idempotent same key
+PASS same revision different attempt key is idempotent
+PASS current key must match historical key code=409
+PASS history key must match current key code=409
+PASS malformed key fails closed code=409
+PASS lost post-update key cannot be VERIFIED code=409
+PASS corrupt inserted immutable history key fails code=409
+UC-047 projection key provenance no-DB: 7 PASS 0 FAIL
+[PASS] Successful terminal checkpoint verifies parent and all sources
+[PASS] Only verified source checkpoints produce VERIFIED event
+[PASS] Silent missing item update rejected with 409
+[PASS] Item checkpoint postcondition failure rolls back SIF journal transaction
+[PASS] Technical retry can verify original immutable attempt
+[PASS] Silent missing parent update rejected with 409
+[PASS] Parent checkpoint failure rolls back item updates and terminal event
+[PASS] Retry repairs parent checkpoint before recording VERIFIED
+[PASS] Retry status and exact error code are persisted on parent and items
+[PASS] Silent beginAttempt counter update rejected with 409
+[PASS] Failed attempt counter rolls back the inserted request, items and event
+[PASS] Nominal repeated attempt increments durable counter and appends history
+[PASS] Silent reviewed reopen update rejected with 409
+[PASS] Failed reopen leaves reviewed conflict and history intact
+[PASS] Reviewed reopen commits transition before append-only event
+[PASS] Silent supersede replacement link update rejected with 409
+[PASS] Failed supersede neither rewrites old result nor appends an event
+[PASS] Nominal supersede commits verified newer link before event
+[PASS] Exhausted signed INT counter refuses a further ATTEMPT rejected with 409
+[PASS] Exhausted attempt does not mutate the counter or append an event
+[PASS] Last representable signed INT attempt remains valid
+UC-047 journal checkpoint postconditions: 21 PASS / 0 FAIL
+[PASS] Nominal immutable payload and indexed invoice agree
+[PASS] Corrupt indexed invoice rejects with 409
+[PASS] UUID case-folding does not invent a conflict
+[PASS] Unexpected header payment when immutable payload has none rejects with 409
+[PASS] Restored null payment header is valid
+[PASS] Actual initiating payment matches indexed header
+[PASS] Missing header payment for non-null initiating payment rejects with 409
+[PASS] Wrong indexed payment UUID rejects with 409
+[PASS] Same payment UUID with alternate letter case is accepted
+UC047 journal header identity: 9 PASS / 0 FAIL
+[PASS] verified with error rejected with 422
+[PASS] verified with error no SIF writes
+[PASS] retry without error rejected with 422
+[PASS] retry without error no SIF writes
+[PASS] review without error rejected with 422
+[PASS] review without error no SIF writes
+[PASS] empty error rejected with 422
+[PASS] empty error no SIF writes
+[PASS] lowercase error rejected with 422
+[PASS] lowercase error no SIF writes
+[PASS] leading whitespace rejected with 422
+[PASS] leading whitespace no SIF writes
+[PASS] control character rejected with 422
+[PASS] control character no SIF writes
+[PASS] code exceeds VARCHAR(40) rejected with 422
+[PASS] code exceeds VARCHAR(40) no SIF writes
+[PASS] VERIFIED with admissible reason persists
+[PASS] RETRY with admissible reason persists
+[PASS] REVIEW_REQUIRED with admissible reason persists
+[PASS] RETRY with admissible reason persists
+UC-047 checkpoint error code preflight: 20 PASS / 0 FAIL
+UC-047 legacy state marker: 12 PASS / 0 FAIL
+PASS REVIEW_REQUIRED cannot turn VERIFIED without reviewed reopen 409
+PASS Review status and events immutable
+PASS RETRY cannot turn VERIFIED without a new attempt 409
+PASS VERIFIED cannot become REVIEW_REQUIRED absent new attempt 409
+PASS VERIFIED unchanged after rejected terminal rewrite
+PASS SUPERSEDED cannot be revived with direct finish 409
+PASS SUPERSEDED remains linked and terminal
+UC047 journal illegal transitions: 7 PASS / 0 FAIL
+PASS Silent item INSERT rejected before WEB begins (409)
+PASS Failed begin rolls back header/items/events
+PASS Nominal item exists before work
+PASS Idempotent second attempt preserves item
+PASS Corrupt item result rejected before work (409)
+PASS Corrupt item does not forge new attempt
+UC047 journal begin item postconditions: 6 PASS / 0 FAIL
+[PASS] First observation allocates revision 1
+[PASS] First cursor and hash durably match the observed state
+[PASS] Repeated unchanged observation does not increment revision
+[PASS] REFUNDED observation increments the revision
+[PASS] Changed state is persisted before returning the revision
+[PASS] Silent UPDATE cannot return a fabricated revision 3 fails closed (409)
+[PASS] Failed UPDATE keeps last confirmed revision and rolls back
+[PASS] Retry after restoring persistence advances once to revision 3
+[PASS] Silent initial UPDATE cannot leave a revision 0 cursor fails closed (409)
+[PASS] Failed initial cursor allocation is rolled back entirely
+[PASS] Corrupt revision type is rejected before mutation fails closed (409)
+[PASS] Corrupt cursor is not silently reset
+[PASS] Missing hash in existing cursor cannot invent a new revision fails closed (409)
+[PASS] Non-hex cursor hash cannot be silently rewritten fails closed (409)
+[PASS] Unallocated cursor must have the empty sentinel hash fails closed (409)
+[PASS] MySQL CHAR padding of the empty initial hash is accepted
+[PASS] Open SIF transaction cannot own a postcommit revision fails closed (409)
+[PASS] SQL update failure is sanitized fails closed (503)
+[PASS] SQL failure transaction is rolled back
+UC-047 revision cursor postconditions: 19 PASS / 0 FAIL
+[PASS] missing writer refuses shared before monetary projection
+[PASS] missing writer refuses withdrawn debt before monetary projection
+[PASS] writer alias refuses shared before monetary projection
+[PASS] writer with active transaction refuses shared before monetary projection
+[PASS] writer identical to SIF session rejected before commercial projection
+[PASS] commercial reader identical to SIF session rejected before commercial projection
+[PASS] commercial reader transaction active rejected before monetary projection
+[PASS] invalid fiscal status rejects before writer check
+[PASS] unrelated worker job does not require summary writer
+[PASS] valid independent writer keeps money then summary order
+[PASS] valid withdrawn debt keeps money then summary order
+[PASS] valid GROUP keeps monetary before summary order
+[PASS] PACK cannot project money when summary writer aliases SIF PDO
+[PASS] CURS cannot project money when summary writer aliases SIF PDO
+[PASS] PACK cannot project money with a WEB reader transaction already active
+[PASS] PACK keeps monetary before summary and returns success
+[PASS] CURS keeps monetary, summary, notification in that order
+[PASS] OFF PACK keeps existing money then legacy summary, no dedicated writer
+[PASS] OFF shared receipt does not demand writer or trigger UC-047 summary
+[PASS] OFF withdrawn debt does not demand UC-047 summary writer
+[PASS] OFF CURS preserves existing money and outbox without summary writer
+[PASS] Truthy value other than literal 1 never enables UC-047 cutover
+[PASS] UC130 order survives cutover 0
+[PASS] ordinary CURS has no commercial order under cutover 0
+[PASS] UC130 order survives cutover 1
+[PASS] ordinary CURS has no commercial order under cutover 1
+[PASS] USOC rejects missing summary writer before commercial effects
+UC047 worker preflight exact-code: 27 PASS / 0 FAIL
+UC047 real legacy summary OFF/ON: 9 PASS / 0 FAIL (no DB)
+[PASS] valid gated writer
+[PASS] truthy flag is not explicit opt-in
+[PASS] zero flag is not explicit opt-in
+[PASS] ungated writer open
+[PASS] commented-out writer open
+[PASS] missing null initialization
+[PASS] reader reused as writer
+[PASS] fiscal PDO reused as writer
+[PASS] unrelated writer variable
+[PASS] commented-out second constructor ignored
+[PASS] two live constructors rejected
+UC047 worker release mutations: 11 PASS / 0 FAIL
+UC047 strict reader no-DB PHP 8.4.27: 26 PASS / 0 FAIL
+UC-047 offline runners: PASS

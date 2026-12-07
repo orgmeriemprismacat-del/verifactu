@@ -1,0 +1,48 @@
+{
+  "date": "2026-10-18",
+  "uc": "UC-020b",
+  "repo": "orgmeriemprismacat-del/verifactu",
+  "branch": "audit/uc020b-sensitive-invoice-projection-20261016",
+  "base_main_reviewed": "6d7e5b1195bd6b6c7a79166f973bcdd3b176fec6",
+  "implementation_commit": "177e56f0e98335039cde8410995ec925a32a832e",
+  "execution_environment": {
+    "node": "v22.16.0",
+    "mode": "isolated synthetic DOM; no network, database, filesystem writes, emails, payments or AEAT"
+  },
+  "tested_blobs": {
+    "intranet/js/uc020b-price-projection.js": "4a7a52d3ce7c9300be93cf36d0b9e128626f6f5b",
+    "intranet/tests/uc020b-price-projection-ui.test.cjs": "5b31b41431251e7fa82ab694a888af769624945a"
+  },
+  "executed": [
+    {
+      "command": "node --check intranet/js/uc020b-price-projection.js",
+      "result": "PASS"
+    },
+    {
+      "command": "node --check intranet/tests/uc020b-price-projection-ui.test.cjs",
+      "result": "PASS"
+    },
+    {
+      "command": "node intranet/tests/uc020b-price-projection-ui.test.cjs",
+      "result": "PASS",
+      "assertions": 24,
+      "failed": 0
+    }
+  ],
+  "github_static_after_publication": {
+    "passed": 11,
+    "failed": 0,
+    "scope": "route + nonce + DOM IDs + initial guards + signed client + retry + CI + blobs"
+  },
+  "not_executed": [
+    "PHP lint of the modified page",
+    "38 PHP runners",
+    "HTTP/HMAC with real server",
+    "MySQL/InnoDB/locks",
+    "UC-116 private document and real role grants",
+    "Redsys/SMTP/AEAT/PDF",
+    "DEV/PRE E2E",
+    "migrations, flags or deployments"
+  ],
+  "conclusion": "IMPLEMENTED_IN_PR_ONLY; NO_GO"
+}

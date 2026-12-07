@@ -2,7 +2,7 @@
 
 **ID:** DEC-INTRANET-CODI-COMPLET-2026-10-14-01  
 **Data:** 14/10/2026 (Europe/Madrid; 13/10/2026 UTC).  
-**Estat de decisió:** ACORDADA.  
+**Estat de decisió:** ACORDADA; ratificada expressament el 07/12/2026 en la revisió de la PR #843.  
 **Aprovació:** Meriem, responsable del projecte, instrucció explícita en la conversa de revisió de la intranet: «intranet ha de contenir tot el codi d'intranet pero amb els canvis de verifactu aplicats.»  
 **Abast:** codi i documentació de la intranet principal de gestió; criteri transversal per a les UC que la consumeixen.
 
@@ -31,7 +31,7 @@ La regla anterior «només codi desenvolupat/modificat» de la intranet queda **
 
 ## Estat real i criteri de completitud
 
-El tall de referència és `main` a `55f03f318cc959b5e6a3baf0ddfbee8c8141be9d`. El [README de la intranet](../../intranet/README.md) continua identificant la migració com a parcial i conserva les evidències i els pendents dels lots anteriors.
+El tall històric de referència de la decisió original és `main` a `55f03f318cc959b5e6a3baf0ddfbee8c8141be9d`. La reconciliació documental del 07/12/2026 parteix de `main` a `596adf51808ac3d6af894368988190d54653233a` i preserva els canvis posteriors. No revalida el traspàs executable. El [README de la intranet](../../intranet/README.md) continua identificant la migració com a parcial i conserva les evidències i els pendents dels lots anteriors.
 
 | Dimensió | Estat d'aquesta decisió |
 | --- | --- |
@@ -50,4 +50,4 @@ La prioritat inicial WEB–PAY–SIF continua segons la [matriu P1](../05-qualit
 - [Registre canònic](registre-decisions.md) i [protocol de decisions](PROTOCOL-DECISIONS-2026-10-11.md).
 - [Instruccions del repositori](../../AGENTS.md), [README general](../../README.md) i [README de la intranet](../../intranet/README.md).
 - [Protocol per UC, regla de destinació](../04-auditories/protocol-auditoria-i-reorganitzacio-per-uc-2026-10-09.md).
-- PR i commit: historial Git del present document; la PR d'aquest canvi enllaça aquest ID.
+- [PR #843](https://github.com/orgmeriemprismacat-del/verifactu/pull/843): decisió original i reconciliació documental del 07/12/2026; historial Git del present document.

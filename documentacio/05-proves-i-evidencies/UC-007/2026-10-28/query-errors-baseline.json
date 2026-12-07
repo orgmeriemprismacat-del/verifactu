@@ -1,0 +1,95 @@
+{
+    "scope": "UC007_QUERY_ERROR_BOUNDARY_SYNTHETIC_NO_DB",
+    "php": "8.3.6",
+    "endpoint_blob": "79d590f4ead2f0105e973d3e38b0e92744a2fe30",
+    "passed": 8,
+    "failed": 9,
+    "tests": [
+        {
+            "name": "GET rejected before config/database",
+            "status": "PASS"
+        },
+        {
+            "name": "PUT rejected before config/database",
+            "status": "PASS"
+        },
+        {
+            "name": "HEAD rejected before config/database",
+            "status": "PASS"
+        },
+        {
+            "name": "Configuration RuntimeException",
+            "status": "FAIL",
+            "detail": "Expected array (\n  'ok' => false,\n  'error' => 'SIF invoice query failed',\n), got array (\n  'ok' => false,\n  'error' => 'SYNTHETIC_PRIVATE_PASSWORD SQLSTATE[42S02] SELECT * FROM factura /private/runtime.ini',\n)"
+        },
+        {
+            "name": "Configuration Error",
+            "status": "FAIL",
+            "detail": "Expected array (\n  'ok' => false,\n  'error' => 'SIF invoice query failed',\n), got array (\n  'ok' => false,\n  'error' => 'SYNTHETIC_PRIVATE_PASSWORD SQLSTATE[42S02] SELECT * FROM factura /private/runtime.ini',\n)"
+        },
+        {
+            "name": "Configuration unavailable",
+            "status": "FAIL",
+            "detail": "Expected array (\n  'ok' => false,\n  'error' => 'SIF invoice query failed',\n), got array (\n  'ok' => false,\n  'error' => 'SYNTHETIC_PRIVATE_PASSWORD SQLSTATE[42S02] SELECT * FROM factura /private/runtime.ini',\n)"
+        },
+        {
+            "name": "Database PDOException",
+            "status": "FAIL",
+            "detail": "Expected array (\n  'ok' => false,\n  'error' => 'SIF invoice query failed',\n), got array (\n  'ok' => false,\n  'error' => 'SYNTHETIC_PRIVATE_PASSWORD SQLSTATE[42S02] SELECT * FROM factura /private/runtime.ini',\n)"
+        },
+        {
+            "name": "Database unavailable",
+            "status": "FAIL",
+            "detail": "Expected array (\n  'ok' => false,\n  'error' => 'SIF invoice query failed',\n), got array (\n  'ok' => false,\n  'error' => 'SYNTHETIC_PRIVATE_PASSWORD SQLSTATE[42S02] SELECT * FROM factura /private/runtime.ini',\n)"
+        },
+        {
+            "name": "Unexpected Error",
+            "status": "FAIL",
+            "detail": "Expected array (\n  'ok' => false,\n  'error' => 'SIF invoice query failed',\n), got array (\n  'ok' => false,\n  'error' => 'SYNTHETIC_PRIVATE_PASSWORD SQLSTATE[42S02] SELECT * FROM factura /private/runtime.ini',\n)"
+        },
+        {
+            "name": "Unexpected exception with 4xx code",
+            "status": "FAIL",
+            "detail": "Expected array (\n  'ok' => false,\n  'error' => 'SIF invoice query failed',\n), got array (\n  'ok' => false,\n  'error' => 'SYNTHETIC_PRIVATE_PASSWORD SQLSTATE[42S02] SELECT * FROM factura /private/runtime.ini',\n)"
+        },
+        {
+            "name": "Unexpected exception with non-error code",
+            "status": "FAIL",
+            "detail": "Expected array (\n  'ok' => false,\n  'error' => 'SIF invoice query failed',\n), got array (\n  'ok' => false,\n  'error' => 'SYNTHETIC_PRIVATE_PASSWORD SQLSTATE[42S02] SELECT * FROM factura /private/runtime.ini',\n)"
+        },
+        {
+            "name": "Domain SifException 401",
+            "status": "PASS"
+        },
+        {
+            "name": "Domain SifException 403",
+            "status": "PASS"
+        },
+        {
+            "name": "Domain SifException 404",
+            "status": "PASS"
+        },
+        {
+            "name": "Domain SifException 409",
+            "status": "PASS"
+        },
+        {
+            "name": "Domain SifException 422",
+            "status": "PASS"
+        },
+        {
+            "name": "Domain SifException 503",
+            "status": "FAIL",
+            "detail": "Expected array (\n  'ok' => false,\n  'error' => 'SIF invoice query failed',\n), got array (\n  'ok' => false,\n  'error' => 'SYNTHETIC_PRIVATE_PASSWORD SQLSTATE[42S02] SELECT * FROM factura /private/runtime.ini',\n)"
+        }
+    ],
+    "limitations": [
+        "CLI_FIXTURE_ONLY",
+        "NO_HTTP",
+        "NO_DATABASE",
+        "NO_HMAC_OR_NONCE_EXECUTION",
+        "NO_UC080_QA",
+        "NO_HOSTING"
+    ]
+}
+

@@ -1,0 +1,59 @@
+{
+  "uc": "UC-063",
+  "date": "2026-10-17",
+  "scope": "Redsys course-intent.php HTTP boundary; no economic operation, database connection or environment deployment",
+  "repository": "orgmeriemprismacat-del/verifactu",
+  "baseline_main": "8b7efc6d33391703e711e8cefd4119d20bb31c16",
+  "base_endpoint_blob": "2628916530eb4f653702f71daacb7bb95e9dd9d0",
+  "candidate_endpoint_blob": "d86cc825ab843bec86c5978d818698680cc38be7",
+  "candidate_runner_blob": "29b25bc874c57b12458bccba80b71124ed189334",
+  "runtime": {
+    "php_version": "8.4.24",
+    "pdo_drivers": [],
+    "uses_fixture_classes": true,
+    "uses_sandbox_copy_of_full_endpoint_file": true,
+    "uses_live_internal_hmac": false,
+    "uses_live_mysql": false,
+    "uses_real_redsys": false
+  },
+  "executed": {
+    "command": "php sif/tests/run-uc063-course-intent-boundary-no-db.php",
+    "output_sha256": "6642cc82157876bc9e66a5d2562b80a658e33c5cb15490942b583de9facb1033",
+    "passed": 12,
+    "failed": 0,
+    "cases": [
+      "missing-autoload",
+      "missing-config",
+      "autoload-exception",
+      "invalid-config",
+      "pdo-error",
+      "unavailable",
+      "wrong-method",
+      "unauthorized",
+      "forbidden",
+      "invalid-json",
+      "unexpected-auth",
+      "body bound and lazy legacy connection"
+    ],
+    "php_lint": [
+      {
+        "path": "sif/public/api/redsys/course-intent.php",
+        "status": "PASS"
+      },
+      {
+        "path": "sif/tests/run-uc063-course-intent-boundary-no-db.php",
+        "status": "PASS"
+      }
+    ],
+    "git_hash_object_exact_match": true
+  },
+  "not_executed": [
+    "real HMAC / authenticated POST over HTTPS with valid signed JSON",
+    "positive call to canonical RedsysCoursePaymentIntentService with real MySQL",
+    "MySQL 8 two-session duplicate-key races and collation",
+    "Redsys signed callback and bank sandbox",
+    "worker settlement/notifications/AEAT/PDF/SMTP",
+    "DEV/PRE/PROD release composition and real deployment"
+  ],
+  "limit": "The full endpoint was run through a real PHP interpreter with synthetic autoload and PDO dependencies. The 12 assertions are not full positive-path commerce or bank evidence. No CI jobs have been represented as executed."
+}

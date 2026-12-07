@@ -1,0 +1,76 @@
+{
+  "schema": "prisma.uc112.frozen-course-validator.v1",
+  "observed_date": "2026-10-17",
+  "source": "GitHub exact blobs materialized into isolated local PHP mirror",
+  "repository": "orgmeriemprismacat-del/verifactu",
+  "reviewed_main_sha": "8b7efc6d33391703e711e8cefd4119d20bb31c16",
+  "php_runtime": "PHP 8.4.24 CLI",
+  "tests": {
+    "entrypoint": "sif/tests/run-uc112-course-frozen-nondiscount-no-db.php",
+    "entrypoint_git_blob": "4bbbce490ae71ce93fb4a6dc76a5b487e6a26460",
+    "rows": 16,
+    "baseline": {
+      "validator_blob": "da2a66ad7aae2a73982a3f6ff3afe84afae7f0c1",
+      "pass": 10,
+      "fail": 6,
+      "exit_code": 1,
+      "reproduced_failures": [
+        "no-discount receipt over frozen contract denied",
+        "no-discount double installment exceeds frozen contract",
+        "no-discount zero contract cannot authorize a receipt",
+        "no-discount malformed contract fails closed",
+        "no-discount malformed prior paid amount fails closed",
+        "no-discount fractional cent overage denied"
+      ],
+      "validation_exit_code": 1
+    },
+    "corrected": {
+      "validator_blob": "a458ba0ab7347f2957ae36751d07d5fb40ad8aab",
+      "pass": 16,
+      "fail": 0,
+      "exit_code": 0,
+      "php_lint": "PASS: validator and test runner",
+      "metadata": "SifException.php and src/autoload.php were byte-identical to repository sources",
+      "validation_exit_code": 0
+    },
+    "test_data": "synthetic course/inscription: ID=7, IDPAG=42; no real student, bank, invoices or DB",
+    "matrix": {
+      "contract_total": "1.00 EUR",
+      "prior_paid_cents": [
+        0,
+        100
+      ],
+      "receipt_cents": [
+        1,
+        100
+      ],
+      "combinations": 10100,
+      "pass_condition": "previous_cents + receipt_cents <= 100",
+      "baseline": {
+        "pass": 5050,
+        "fail": 5050,
+        "exit_code": 1
+      },
+      "corrected": {
+        "pass": 10100,
+        "fail": 0,
+        "exit_code": 0
+      },
+      "type": "deterministic exhaustive cent grid using full validator"
+    },
+    "overall_corrected_assertions": 10116
+  },
+  "related_files": {
+    "php_exception_blob": "666b776e462322f5112b52908a178e9a026cc979",
+    "autoload_blob": "90a706911186688d3f4e81cdcd3ef137dddadbd8",
+    "integrated_offline_runner_blob": "5d61752591630eff89eb82d8e61090760c8eb6a9"
+  },
+  "limits": [
+    "The PHP test executed the complete validator on a byte-identical local mirror, not an entire application checkout",
+    "No MySQL row locks or concurrent sessions executed",
+    "No Redsys calls, bank final closure, worker, PDF, SMTP, AEAT, or signed HTTP requests executed",
+    "No DDL, flags, FTP or deployment executed",
+    "UC-115 capacity/reservation remains paused; six commercial stagers still store null capacity snapshots",
+    "The whole 27-process offline orchestration remains unexecuted in this runtime"
+  ]
+}

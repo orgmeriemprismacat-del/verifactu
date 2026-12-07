@@ -1,0 +1,117 @@
+{
+  "date": "2026-10-26",
+  "scope": "Reviewed adaptation of the legacy academic/Moodle workflow; no bulk promotion, no source mutation, no deployed configuration.",
+  "sources": [
+    {
+      "path": "original/intranet/Intranet.php",
+      "sha256": "99c08b27a1ea1a44c58106e477cf8035cfca5f34bd3e20d27910d80857c99096",
+      "status": "reference_only"
+    },
+    {
+      "path": "original/intranet/ConnexioMoodle.php",
+      "sha256": "b95de0b0b5999b796ee42b6a3577ba07d291e2668fb7b187ed03e5443eee44da",
+      "status": "reference_only"
+    },
+    {
+      "path": "original/intranet/ConnexioMoodleAntic.php",
+      "sha256": "d55f03983562047d9d6d94899c8fa4ebefe190e15d114c2072406411e819219f",
+      "status": "reference_only"
+    },
+    {
+      "path": "intranet/Intranet.php",
+      "sha256": "d43de5edcf1ed147e699adc249c251a1cff6885bb7bc1c516f32691daf3c9f84",
+      "status": "reference_only"
+    },
+    {
+      "path": "intranet/LegacyConnexioWeb.php",
+      "sha256": "31d168a474f71daf121ccaed86e49ab9a19c76d3ad9657615c0d3c46969adb82",
+      "status": "reference_only"
+    },
+    {
+      "path": "web/inc/UsocFinancingTariff.php",
+      "sha256": "472fcd14ed3479a9be09c49425d382edd113a2ae797d46994a2aecd1d74de10b",
+      "status": "reference_only"
+    },
+    {
+      "path": "web/database/bootstrap/web_dev_2026-10-10.sql",
+      "sha256": "6f61c547e91c636825bf34b8332dbbc4172e3cf49861c4d4f65e259b3465e516",
+      "status": "reference_only"
+    },
+    {
+      "path": "web/database/migrations/2026_10_16_usoc_enrollment_contract_quote.sql",
+      "sha256": "4288921207e5ef42a13d32cb2bf1f2fb2ed3d81a9cd270ec7743eb7208526c8a",
+      "status": "reference_only"
+    }
+  ],
+  "destinations": [
+    {
+      "path": "intranet/UsocCourseChangeAcademicRuntime.php",
+      "sha256": "56abedbb48b14a9566119dd9327e3cf63be5896d3666662076c92b197f44e8f0",
+      "status": "implemented_and_locally_tested_not_deployed"
+    },
+    {
+      "path": "intranet/UsocCourseChangeAcademicService.php",
+      "sha256": "63cbb960974fa693e51cb7f50577c782d80d5bc7b466ff394d194e57fa33cd41",
+      "status": "implemented_and_locally_tested_not_deployed"
+    },
+    {
+      "path": "intranet/UsocMoodleCourseWithdrawal.php",
+      "sha256": "7db8b369776baedb80975a014ac605e49ae424fa9a050d21bd9bfd1cb5dbe23e",
+      "status": "implemented_and_locally_tested_not_deployed"
+    },
+    {
+      "path": "intranet/preflight-usoc-academic.php",
+      "sha256": "16c1424af7866fcdf5d17d4f1d5f42ad6ea52d9c6be141ecb9f83ed41d68264c",
+      "status": "implemented_and_locally_tested_not_deployed"
+    },
+    {
+      "path": "intranet/config/uc013-academic.env.example",
+      "sha256": "593a3284c458a4c78ed6f660cad75054d48861078f8f3f4428ee2c9b2be6ddc2",
+      "status": "implemented_and_locally_tested_not_deployed"
+    },
+    {
+      "path": "intranet/ajax/alumnes/sifUsoc.php",
+      "sha256": "67dfedf275070ff51d1f9f72958935254ee18b32c31f33bac29a46e9bc728cfc",
+      "status": "implemented_and_locally_tested_not_deployed"
+    },
+    {
+      "path": "intranet/SifInternalUsocClient.php",
+      "sha256": "86364e6e29175b67398f3f4461227013ab7e88e21bd506d896d1e90454561dd4",
+      "status": "implemented_and_locally_tested_not_deployed"
+    },
+    {
+      "path": "intranet/js/alumnes-usoc-canvi-curs.js",
+      "sha256": "bbb7ade16b814b7163c7798a84887f5db38ebc3b59f2ffe9b3bbc969e42599af",
+      "status": "implemented_and_locally_tested_not_deployed"
+    },
+    {
+      "path": "intranet/alumnes-usoc-financament.php",
+      "sha256": "ee5f2dcc39a65fe2742f15033065e120a583ebc93dcb528d04a5873ab2398f80",
+      "status": "implemented_and_locally_tested_not_deployed"
+    },
+    {
+      "path": "sif/src/Repository/UsocCourseChangePricingReader.php",
+      "sha256": "2c80a7eecbb430bae7e32d545435c58ef9afb82a3fb40e15989527c3dda1dfc3",
+      "status": "implemented_and_locally_tested_not_deployed"
+    },
+    {
+      "path": "sif/public/api/usoc/manage.php",
+      "sha256": "1381edb1a9fe13cc2e7d5cc5d5eed8b68f48bb25d32c55d33f86c3005fd89dae",
+      "status": "implemented_and_locally_tested_not_deployed"
+    },
+    {
+      "path": "sif/tests/Integration/UsocCourseChangeAcademicServiceTest.php",
+      "sha256": "9fb6a4ab7cd99c65defac5892d03614228540c2467a0a99381142d47d496fd0f",
+      "status": "implemented_and_locally_tested_not_deployed"
+    }
+  ],
+  "dependencies": [
+    "PHP 8.4 with pdo_mysql",
+    "independent WEB writer, shared idpag_sequence and InnoDB enrollment/quote tables",
+    "explicit current and previous Moodle DEV database pins and course/manual-enrollment/context schema",
+    "existing authenticated intranet context, edit permissions, same-origin and CSRF",
+    "signed SIF status/authorization/preview/bind/handoff API and independent execution scope",
+    "UC074 approvals and UC005 scope remain separate from academic effects"
+  ],
+  "evidence": "../../05-proves-i-evidencies/uc013-2026-10-26/resultats-academic-moodle.json"
+}

@@ -227,6 +227,10 @@ final class RedsysCourseCutoverBoundaryTest
     private function read(string $relativePath): string
     {
         $path = dirname(__DIR__, 3) . '/' . $relativePath;
+        if (str_starts_with($relativePath, 'web/')) {
+            require_once dirname(__DIR__, 2) . '/src/Service/PayCheckoutIncludeAudit.php';
+            $path = \Prisma\Sif\Service\PayCheckoutIncludeAudit::sourcePath(dirname(__DIR__, 3) . '/web', substr($relativePath, 4));
+        }
         $content = file_get_contents($path);
         if ($content === false) {
             Assert::fail('Could not read ' . $relativePath);

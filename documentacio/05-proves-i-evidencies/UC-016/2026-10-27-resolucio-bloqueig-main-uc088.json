@@ -1,0 +1,91 @@
+{
+  "date": "2026-10-27",
+  "use_case": "UC-016",
+  "pr": 1350,
+  "branch": "integration/uc016-main-safe-merge-20261027",
+  "source_refs": {
+    "original_merge_base": "175bb506144a2b13223f310a83e5a79e8eb4536f",
+    "uc016_combined_pr_1334": "67e54f9ab7a23ea007887d7dd35f87b84ec939b0",
+    "first_main_reconciled": "4bf225b1eb70abbe2de52aef6d44050dcdab1028",
+    "latest_main_reconciled": "0250a89b0a23af2a9180bfdfd51030052afe4d4a",
+    "current_candidate_commit": "520a9b73321dee883fe94b3bc047cec67611dc04",
+    "tree": "fda75cfc7846bc10d95fac3fccac8f00995c8274"
+  },
+  "status": {
+    "github_mergeable": true,
+    "draft": true,
+    "main_behind": 0,
+    "merged_into_main": false,
+    "deployed": false
+  },
+  "initial_reconciliation": {
+    "conflicting_paths": 20,
+    "no_deleted_main_files": true,
+    "retained_main_legacy_tests": 77,
+    "merge_commit": "615c2aa53558ea42ffd8c7b891127aeb45888184"
+  },
+  "second_reconciliation": {
+    "source": "UC-088 approved integration into main",
+    "new_main_blobs_integrated_without_overlap": 95,
+    "overlapping_paths_resolved": 10,
+    "preserved_main_files": 22632,
+    "merged_total_files": 22857,
+    "lost_main_files": 0,
+    "uc088_main_endpoints_preserved": true,
+    "scoped_protocol": "UC088_V1 remains independent from the original group recipient boundary",
+    "native_runner_change": "sif/tests/run-uc016-shared-projection-caller-no-db.php now asserts new projection_scope output, current blob 79cab18dea13dc58869d93d2bec7290c775bd290"
+  },
+  "composed_sources": {
+    "LegacyGroupSnapshotRepository.php": "fd439bb8d0038afdd783e7f98cb1a3a527cf366a",
+    "RedsysGroupInvoiceService.php": "7f56a24a0490eb3121efd4a775d510b1053a01c3",
+    "RedsysGroupPaymentIntentService.php": "1e1733787d0de3c98b9a4a4b5507df75f2e0344f",
+    "SharedReceiptLegacyProjectionService.php": "35d1436adf52b7218e182d92868db847a17d75b4",
+    "NotificationMailComposer.php": "9292c9fffcbee0f1cb0f6d0a149ce0a25cc2406a",
+    "web/PagamentGrupAutomatic.php": "7a65aeaf2bebad1d592bd4896f3e7474ab4691e5",
+    "web/pagina_confirmar_facturacio_grup.php": "5a3acb2d21f19d9e8bd5f82f84ed1178ad52c3fa",
+    "web/pagina_efectuar_pagament_grup_automatic.php": "468128d9f5931589b83d476dae8b3e520616be6a",
+    "SharedReceiptLegacyLedgerPolicy.php": "b35818c2047d26192b94dc2561cd806deaa5dab9"
+  },
+  "manifest": {
+    "sha": "4966576e2260254310248a5f53eb4109c0b0021f",
+    "sifFiles": 1223,
+    "webFiles": 135,
+    "webRuntimeFiles": 706,
+    "missing_declared": 0,
+    "duplicate_destinations": 0,
+    "undeclared_sif_src_public_api_migrations": 0
+  },
+  "private_pay_dependencies": {
+    "total": 90,
+    "missing": 0,
+    "sha": "9a049870c18165abe747d341c5015ba06eacba39"
+  },
+  "verification": {
+    "source_tree_nontruncated": true,
+    "source_contract_checks": {
+      "status": "PASS_STATIC",
+      "assertions": 22,
+      "failed": 0
+    },
+    "release_manifest_gate": {
+      "status": "PASS_V8_SIMULATED_FILESYSTEM",
+      "passed": 6,
+      "failed": 0,
+      "native_node_checkout": false
+    },
+    "prior_php_regressions": {
+      "status": "HISTORICAL_PASS",
+      "passed": 79,
+      "applies_to": "Prior #1334 blobs, not the newly composed main code"
+    },
+    "current_runner_exact_git": {
+      "status": "NOT_EXECUTED",
+      "reason": "Modified output assertion to include UC088 projection_scope"
+    },
+    "new_code_php_lint": "NOT_EXECUTED",
+    "builder_require_complete": "NOT_EXECUTED",
+    "mysql8_redsys_dev_e2e": "NOT_EXECUTED",
+    "actions_pipeline": "NO_RUNNER_STEPS_PREVIOUSLY; NOT_RELIABLE"
+  },
+  "limits": "No merge to main, no FTP, no DDL, no flags, no Redsys/SMTP/AEAT side effects. PR remains DRAFT for owner review and native build before code DEV readiness."
+}

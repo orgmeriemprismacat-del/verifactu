@@ -16,7 +16,8 @@ final class RedsysUsocWebCutoverBoundaryTest
         Assert::stringContainsString('usocPrices: new LegacyUsocPriceSnapshotResolver()', $source);
         Assert::stringContainsString('usocPayloads: new LegacyUsocInvoicePayloadBuilder()', $source);
         Assert::stringContainsString('usocCommercialStager: new UsocCommercialStager(', $source);
-        Assert::stringContainsString("'idpag' => \$payload['idpag'] ?? null", $source);
+        Assert::stringContainsString("requireCanonicalIdpag(\$payload['idpag'] ?? null)", $source);
+        Assert::stringContainsString("'idpag' => \$idpag", $source);
         Assert::stringContainsString(
             "'requested_amount' => \$payload['requested_amount'] ?? null",
             $source
@@ -34,16 +35,15 @@ final class RedsysUsocWebCutoverBoundaryTest
 
     public function testUsocPriceResolverUsesLegacyPriceAndDiscountTables(): void
     {
-        $source = $this->read('sif/src/Service/LegacyUsocPriceSnapshotResolver.php');
-
-        Assert::stringContainsString('FROM preu p', $source);
-        Assert::stringContainsString('INNER JOIN descomptes d', $source);
-        Assert::stringContainsString('d.TIPUS = 4', $source);
-        Assert::stringContainsString("['A_PAGAR']", $source);
-        Assert::stringContainsString(
-            'USOC inscription payable amount differs from the active discount price',
-            $source
-        );
+        $source=$this->read('sif/src/Service/LegacyUsocPriceSnapshotResolver.php');
+        Assert::stringContainsString('FROM preu p',$source);
+        Assert::stringContainsString('WEB_USOC_CONTRACT',$source);
+        Assert::stringContainsString('UsocFundedCourseAmounts::split(',$source);
+        Assert::same(false,str_contains($source,'d.TIPUS = 4'));
+        $quote=$this->read('sif/src/Repository/UsocApprovedContractQuoteReader.php');
+        Assert::stringContainsString('usoc_enrollment_contract_quote',$quote);
+        Assert::stringContainsString('usoc_enrollment_quote_revocation',$quote);
+        Assert::stringContainsString('APPROVED_AT',$quote);
     }
 
     public function testActiveCheckoutAdoptsServerSideUsocBilling(): void

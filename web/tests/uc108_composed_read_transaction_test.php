@@ -1,8 +1,8 @@
 <?php
-require_once dirname(__DIR__) . '/Uc108Validation.php';
-require_once dirname(__DIR__) . '/Uc108AtomicEnrollment.php';
-require_once dirname(__DIR__) . '/Uc108LegacyRegistrationReadModel.php';
-require_once dirname(__DIR__) . '/Uc108EnrollmentReadCoordinator.php';
+require_once dirname(__DIR__) . '/app/Uc108Validation.php';
+require_once dirname(__DIR__) . '/app/Uc108AtomicEnrollment.php';
+require_once dirname(__DIR__) . '/app/Uc108LegacyRegistrationReadModel.php';
+require_once dirname(__DIR__) . '/app/Uc108EnrollmentReadCoordinator.php';
 
 final class FakeUc108JoinedStatement {
     private array $boundOut = [];

@@ -52,7 +52,9 @@ final class ResolvedInvoiceVisibilityPolicy implements InvoiceVisibilityPolicyIn
         }
 
         if ($projection === 'FULL') {
-            return $view;
+            // An invoice view does not grant access to sensitive evidence.
+            // Apply to every nested response field, not only invoice lines.
+            return $this->redactProtectedMetadata($view);
         }
 
         if ($projection !== 'MINIMAL') {
@@ -81,6 +83,36 @@ final class ResolvedInvoiceVisibilityPolicy implements InvoiceVisibilityPolicyIn
             'documents' => [],
             'document_jobs' => [],
         ];
+    }
+
+
+    /**
+     * Explicit protected field names, case-insensitive; fiscal amounts and
+     * approved visible text are preserved. Persisted invoice rows are never
+     * changed. Free-form CONCEPTE/DETALL still need a separate origin policy.
+     */
+    private function redactProtectedMetadata(array $data): array
+    {
+        $protected = [
+            'DESC_MOTIU_INTERN',
+            'DISCOUNT_INTERNAL_REASON',
+            'INTERNAL_REASON',
+            'EVIDENCE_STORAGE_REF',
+            'DISCOUNT_EVIDENCE_STORAGE_REF',
+            'SENSITIVE_EVIDENCE_REF',
+            'PRIVATE_EVIDENCE_REF',
+        ];
+        foreach ($data as $key => $value) {
+            if (is_string($key) && in_array(strtoupper($key), $protected, true)) {
+                unset($data[$key]);
+                continue;
+            }
+            if (is_array($value)) {
+                $data[$key] = $this->redactProtectedMetadata($value);
+            }
+        }
+
+        return $data;
     }
 
     private function scope(array $actor): array

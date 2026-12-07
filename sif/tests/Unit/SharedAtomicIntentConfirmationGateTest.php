@@ -66,6 +66,39 @@ final class SharedAtomicIntentConfirmationGateTest
         ), 409);
     }
 
+    public function testAmbiguousPayerIsRejectedBeforeBankForPackAndGroup(): void
+    {
+        $gate = new SharedAtomicIntentConfirmationGate();
+        foreach (['PACK', 'GRUP'] as $source) {
+            $snap = $this->snapshot($source);
+            // The older PAY field-level validator allows these characters,
+            // but the immutable settlement cannot classify this document.
+            $snap['declared_payer']['document'] = 'FOREIGN123';
+            Assert::throws(SifException::class, fn () =>
+                $gate->assertConfirmed($snap, $source, 901, '80.00'), 409);
+        }
+    }
+
+    public function testUnambiguousEntityPayerSeparateFromRecipientIsAccepted(): void
+    {
+        $gate = new SharedAtomicIntentConfirmationGate();
+        foreach (['PACK', 'GRUP'] as $source) {
+            $snap = $this->snapshot($source);
+            $snap['declared_payer']['document'] = 'B12345678';
+            $snap['declared_payer']['name'] = 'Pagador diferent de la factura';
+            $gate->assertConfirmed($snap, $source, 901, '80.00');
+        }
+    }
+
+    public function testPayerNormalizationRetainsOriginalLedgerRef(): void
+    {
+        $a = \Prisma\Sif\Service\SharedDeclaredPayerIdentityPolicy::classify('12.345.678-Z');
+        $b = \Prisma\Sif\Service\SharedDeclaredPayerIdentityPolicy::classify('12345678Z');
+        Assert::same($b, $a);
+        Assert::same('PERSON', $a['type']);
+        Assert::same('DOC-SHA256:' . hash('sha256', '12345678Z'), $a['ref']);
+    }
+
     public function testScopeCrossContaminationAndUntrustedOriginAreRejected(): void
     {
         $snap = $this->snapshot('PACK');

@@ -1,0 +1,49 @@
+{
+  "uc": "UC-087",
+  "date": "2026-10-24",
+  "repo": "orgmeriemprismacat-del/verifactu",
+  "branch": "docs/uc087-no-manual-document-review-20261024",
+  "reviewed_sha": "6f9c89052fdfe7c0a61617c6c8d468db610975df",
+  "main_base_sha": "175bb506144a2b13223f310a83e5a79e8eb4536f",
+  "result": "31/31 PASS — static code inspection on exact GitHub blobs through V8",
+  "native_execution": "NO EXECUTAT / AJORNAT",
+  "mysql_execution": "NO EXECUTAT",
+  "deployment": "NO EXECUTAT",
+  "evidence_kind": "static source check of literal contracts, JS source parsed using V8 Function without execution",
+  "checks": {
+    "total": 31,
+    "passed": 31,
+    "failed": 0,
+    "topics": [
+      "Five academic document types",
+      "NIF/NIE checksums",
+      "issuer country separate from billing",
+      "no routine authenticity review",
+      "DNI VARCHAR(30) + nullable type and issuer DDL",
+      "UC107 lock 30 characters, course and edition bounds unchanged",
+      "3 transactional enrollment inserts with bind-param parity",
+      "3 browser JS payloads and V8 grammar",
+      "3 browser document limits 30",
+      "PACK request hash includes document classification",
+      "PAY/CURS revalidates stored document when present and tolerates legacy NULL",
+      "fiscal nonce remains separate"
+    ]
+  },
+  "changed_source_blobs": {
+    "web/inc/Uc087StudentDocument.php": "ac7996a983c72cf8fc99aadd3143a53cf3ff194a",
+    "web/inc/Uc107EnrollmentMutex.php": "6462e050081aa34676faf4ba9cadb63748d74ef7",
+    "web/database/migrations/2026_10_24_uc087_student_document_type.sql": "381fd33f74f6549e2cec17b9ef724683cd41b55b",
+    "web/ajax/enviarInscripcio.php": "0dbd40b3c15455d57f6a0458ff4372de1ca0ed5f",
+    "web/ajax/enviarInscripcioAfiliat.php": "b2d07e64a9395c3279385ab5f7b4947a12c8c65d",
+    "web/ajax/enviarInscripcioPack.php": "d7e3f2183f38851216dfc5485d80c83ac705ce5f"
+  },
+  "limitations": [
+    "No native PHP tests executed; prepared php scripts are not PASS",
+    "No SQL migration applied; handlers depend on new columns",
+    "No browser, session, duplicate/replay or paid checkout E2E verified",
+    "UC107 identity excludes issuing country/type, so collision risk is not solved",
+    "PACK/GRUP payment confirmation other than CURS is owned in other draft PRs",
+    "IDOtro fiscal gate remains OFF",
+    "No document authenticity checking or routine Secretariat review"
+  ]
+}

@@ -1,0 +1,68 @@
+{
+  "date": "2026-10-20",
+  "repository": "orgmeriemprismacat-del/verifactu",
+  "pull_request": 1188,
+  "main_reviewed_sha": "0e2d556e8c12c67d9f3e128f37069dbf1ea2de54",
+  "scope": "UC049 signed DEV/TEST preview; append-only per-document fiscal_document_access log, never an SMTP/mail authorization",
+  "status": "IN_BRANCH_NOT_MERGED",
+  "exact_published_blobs": {
+    "sif/src/Service/Uc049PreviewAuditService.php": "8e5b846d83482b28d40ccc0ecc774ca66f3b4e17",
+    "sif/src/Repository/FiscalDocumentAccessRepository.php": "63e0f4e1bfad37b70fb2dfa41d80b34af449c030",
+    "sif/src/Repository/DocumentAccessRepository.php": "e9e958148620bfd04ac9ddbdb8b4c84b98ddbd8c",
+    "sif/src/Domain/UuidGenerator.php": "7576a02193023ac92b6385964a7a40986fac3d23",
+    "sif/src/Exception/SifException.php": "666b776e462322f5112b52908a178e9a026cc979",
+    "sif/public/api/notifications/uc049-preview.php": "732038e01f15d4bfeb0dc16511d2e7f2119b0ffb",
+    "sif/tests/run-uc049-preview-audit-no-db.php": "97533032d6ad2043eec31d3da1e0014d635555c8",
+    "sif/tests/Contract/uc049-preview-audit-boundary-no-db.cjs": "e782a7a0daff02341a35332814ff9615256f1b96"
+  },
+  "executed": [
+    {
+      "tool": "PHP CLI 8.4.24",
+      "kind": "native_php_smoke",
+      "result": "PASS",
+      "passed": 48,
+      "failed": 0,
+      "scope": "Exact audited preview service + exact main document audit repository, document access repository, UUID generator, SifException; preflight/inspector stubs, synthetic PDO no driver; tests failures before/after append, transaction/ERRMODE guards, hash TOCTOU, event scopes."
+    },
+    {
+      "tool": "PHP CLI 8.4.24",
+      "kind": "php_lint",
+      "result": "PASS",
+      "scope": "Exact audited preview Git SHA 8e5b846d83482b28d40ccc0ecc774ca66f3b4e17"
+    },
+    {
+      "tool": "JavaScript in-session source checks",
+      "kind": "structural",
+      "result": "PASS",
+      "passed": 20,
+      "failed": 0,
+      "scope": "Source-level markers checked on exact GitHub blobs; NOT native Node runner"
+    }
+  ],
+  "not_executed": [
+    "Published PHP runner run-uc049-preview-audit-no-db.php in a complete checkout",
+    "Published Node structural runner in a checkout",
+    "MySQL 8 real FKs/transaction/autocommit and fiscal_document_access rows",
+    "Two processes/crash/HTTP signed HMAC end-to-end",
+    "Actual PDF/QR and external email SMTP",
+    "GitHub Actions with steps actually run",
+    "Any deployment, migration, flag activation, FTP or merge"
+  ],
+  "guarantees_under_test": [
+    "PREVIEW/REQUESTED inserted before private PDF bytes may be read",
+    "PREVIEW/ALLOWED after verified review only, not send or recipient authorization",
+    "Read not invoked when first audit INSERT fails; summary not returned when terminal audit INSERT fails",
+    "Ambiguous single REQUESTED persists after terminal failure or crash",
+    "No new outbox/fiscal issuance/payment/AEAT write",
+    "HTTP endpoint still default-off except explicitly gated DEV/TEST",
+    "Service refuses outer PDO transaction and ERRMODE_SILENT before document lookup",
+    "Audit cannot ALLOW a changed PDF SHA-256 between initial document lookup and verified private read"
+  ],
+  "pending_decisions": [
+    "Approve PREVIEW audit semantics and retention/access review before activation",
+    "Authorize actual fiscal recipient and document transmission rules",
+    "Owner-manifest additions and environment E2E",
+    "Owner PR1017 GROUP PDF recipient policy"
+  ],
+  "readonly_diagnostics": "sif/database/diagnostics/2026_10_20_uc049_preview_audit_readonly.sql; versioned but NOT EXECUTED"
+}

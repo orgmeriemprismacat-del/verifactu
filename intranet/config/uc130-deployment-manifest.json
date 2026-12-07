@@ -1,0 +1,467 @@
+{
+  "schema_version": 1,
+  "package": "UC130-INTRANET-REVIEW",
+  "status": "REVIEW_ONLY_NOT_DEPLOYMENT",
+  "activation_authorized": false,
+  "layout_note": "Review archive only. Public and private paths are separated for inspection; do not extract into a hosting DocumentRoot. Existing Intranet login and infrastructure are required.",
+  "entries": [
+    {
+      "source": "intranet/uc130-groups.php",
+      "destination": "public-intranet/uc130-groups.php",
+      "category": "public-intranet",
+      "role": "runtime",
+      "owner": "INTRANET"
+    },
+    {
+      "source": "intranet/uc130-enrollment.php",
+      "destination": "public-intranet/uc130-enrollment.php",
+      "category": "public-intranet",
+      "role": "runtime",
+      "owner": "INTRANET"
+    },
+    {
+      "source": "intranet/ajax/uc130/groups.php",
+      "destination": "public-intranet/ajax/uc130/groups.php",
+      "category": "public-intranet",
+      "role": "runtime",
+      "owner": "INTRANET"
+    },
+    {
+      "source": "intranet/public/js/uc130-groups.js",
+      "destination": "public-intranet/js/uc130-groups.js",
+      "category": "public-intranet",
+      "role": "runtime",
+      "owner": "INTRANET"
+    },
+    {
+      "source": "intranet/public/css/uc130-groups.css",
+      "destination": "public-intranet/css/uc130-groups.css",
+      "category": "public-intranet",
+      "role": "runtime",
+      "owner": "INTRANET"
+    },
+    {
+      "source": "intranet/Uc130GroupReadRepository.php",
+      "destination": "public-intranet/Uc130GroupReadRepository.php",
+      "category": "public-intranet",
+      "role": "runtime",
+      "owner": "INTRANET"
+    },
+    {
+      "source": "intranet/Uc130FiscalCoverageScope.php",
+      "destination": "public-intranet/Uc130FiscalCoverageScope.php",
+      "category": "public-intranet",
+      "role": "runtime",
+      "owner": "INTRANET"
+    },
+    {
+      "source": "intranet/Uc130GroupProposalPreview.php",
+      "destination": "public-intranet/Uc130GroupProposalPreview.php",
+      "category": "public-intranet",
+      "role": "runtime",
+      "owner": "INTRANET"
+    },
+    {
+      "source": "intranet/Uc130CommercialEditPolicy.php",
+      "destination": "public-intranet/Uc130CommercialEditPolicy.php",
+      "category": "public-intranet",
+      "role": "runtime",
+      "owner": "INTRANET"
+    },
+    {
+      "source": "intranet/Uc130MembershipProposalPreview.php",
+      "destination": "public-intranet/Uc130MembershipProposalPreview.php",
+      "category": "public-intranet",
+      "role": "runtime",
+      "owner": "INTRANET"
+    },
+    {
+      "source": "intranet/uc130/Domain.php",
+      "destination": "public-intranet/uc130/Domain.php",
+      "category": "public-intranet",
+      "role": "runtime",
+      "owner": "INTRANET"
+    },
+    {
+      "source": "intranet/uc130/CommercialRepository.php",
+      "destination": "public-intranet/uc130/CommercialRepository.php",
+      "category": "public-intranet",
+      "role": "runtime",
+      "owner": "INTRANET"
+    },
+    {
+      "source": "intranet/uc130/CommercialService.php",
+      "destination": "public-intranet/uc130/CommercialService.php",
+      "category": "public-intranet",
+      "role": "runtime",
+      "owner": "INTRANET"
+    },
+    {
+      "source": "intranet/uc130/LegacyCommercialSources.php",
+      "destination": "public-intranet/uc130/LegacyCommercialSources.php",
+      "category": "public-intranet",
+      "role": "runtime",
+      "owner": "INTRANET"
+    },
+    {
+      "source": "intranet/uc130/HttpBootstrap.php",
+      "destination": "public-intranet/uc130/HttpBootstrap.php",
+      "category": "public-intranet",
+      "role": "runtime",
+      "owner": "INTRANET"
+    },
+    {
+      "source": "intranet/uc130/HttpController.php",
+      "destination": "public-intranet/uc130/HttpController.php",
+      "category": "public-intranet",
+      "role": "runtime",
+      "owner": "INTRANET"
+    },
+    {
+      "source": "intranet/uc130/CommercialPaymentSnapshot.php",
+      "destination": "public-intranet/uc130/CommercialPaymentSnapshot.php",
+      "category": "public-intranet",
+      "role": "runtime",
+      "owner": "INTRANET"
+    },
+    {
+      "source": "intranet/uc130/CommercialPaymentHandoff.php",
+      "destination": "public-intranet/uc130/CommercialPaymentHandoff.php",
+      "category": "public-intranet",
+      "role": "runtime",
+      "owner": "INTRANET"
+    },
+    {
+      "source": "intranet/uc130/CommercialOwnerCheckout.php",
+      "destination": "public-intranet/uc130/CommercialOwnerCheckout.php",
+      "category": "public-intranet",
+      "role": "confirmed-commercial-owner-checkout",
+      "owner": "INTRANET"
+    },
+    {
+      "source": "intranet/uc130/Uc107CommercialAssociation.php",
+      "destination": "public-intranet/uc130/Uc107CommercialAssociation.php",
+      "category": "public-intranet",
+      "role": "runtime",
+      "owner": "INTRANET"
+    },
+    {
+      "source": "intranet/uc130/WebCommercialReadFence.php",
+      "destination": "public-intranet/uc130/WebCommercialReadFence.php",
+      "category": "public-intranet",
+      "role": "runtime",
+      "owner": "INTRANET"
+    },
+    {
+      "source": "intranet/inc/comprovarSessio.php",
+      "destination": "public-intranet/inc/comprovarSessio.php",
+      "category": "public-intranet",
+      "role": "reviewed-session-dependency",
+      "owner": "INTRANET"
+    },
+    {
+      "source": "intranet/IntranetMutationCsrf.php",
+      "destination": "public-intranet/IntranetMutationCsrf.php",
+      "category": "public-intranet",
+      "role": "reviewed-session-dependency",
+      "owner": "INTRANET"
+    },
+    {
+      "source": "intranet/InvoiceReadDatabaseConnection.php",
+      "destination": "public-intranet/InvoiceReadDatabaseConnection.php",
+      "category": "public-intranet",
+      "role": "reviewed-session-dependency",
+      "owner": "INTRANET"
+    },
+    {
+      "source": "intranet/ConnexioIntranet.php",
+      "destination": "public-intranet/ConnexioIntranet.php",
+      "category": "public-intranet",
+      "role": "reviewed-session-dependency",
+      "owner": "INTRANET"
+    },
+    {
+      "source": "intranet/ConnexioWeb.php",
+      "destination": "public-intranet/ConnexioWeb.php",
+      "category": "public-intranet",
+      "role": "reviewed-session-dependency",
+      "owner": "INTRANET"
+    },
+    {
+      "source": "intranet/Text.php",
+      "destination": "public-intranet/Text.php",
+      "category": "public-intranet",
+      "role": "reviewed-session-dependency",
+      "owner": "INTRANET"
+    },
+    {
+      "source": "intranet/Usuari.php",
+      "destination": "public-intranet/Usuari.php",
+      "category": "public-intranet",
+      "role": "reviewed-session-dependency",
+      "owner": "INTRANET"
+    },
+    {
+      "source": "sif/src/Service/Uc130ReceiptFence.php",
+      "destination": "private-sif/src/Service/Uc130ReceiptFence.php",
+      "category": "private-sif",
+      "role": "receipt-coverage-protocol",
+      "owner": "SIF"
+    },
+    {
+      "source": "intranet/uc130/runtime.example.php",
+      "destination": "private-config-example/runtime.example.php",
+      "category": "private-config-example",
+      "role": "unconfigured-example",
+      "owner": "INTRANET"
+    },
+    {
+      "source": "intranet/uc130/pay-runtime.example.php",
+      "destination": "private-config-example/pay-runtime.example.php",
+      "category": "private-config-example",
+      "role": "unconfigured-private-dev-pay-example",
+      "owner": "SIF"
+    },
+    {
+      "source": "intranet/database/schema-candidates/uc130_commercial_groups_mysql8.sql",
+      "destination": "review-sql/01-uc130_commercial_groups_mysql8.sql",
+      "category": "review-sql",
+      "role": "schema-candidate-do-not-apply",
+      "owner": "INTRANET"
+    },
+    {
+      "source": "intranet/database/schema-candidates/uc130_uc107_association_mysql8.sql",
+      "destination": "review-sql/02-uc130_uc107_association_mysql8.sql",
+      "category": "review-sql",
+      "role": "schema-candidate-do-not-apply",
+      "owner": "INTRANET"
+    },
+    {
+      "source": "intranet/database/schema-candidates/uc130_payment_handoff_mysql8.sql",
+      "destination": "review-sql/03-uc130_payment_handoff_mysql8.sql",
+      "category": "review-sql",
+      "role": "schema-candidate-do-not-apply",
+      "owner": "INTRANET"
+    },
+    {
+      "source": "intranet/database/schema-candidates/uc130_owner_checkout_mysql8.sql",
+      "destination": "review-sql/04-uc130_owner_checkout_mysql8.sql",
+      "category": "review-sql",
+      "role": "schema-candidate-do-not-apply",
+      "owner": "INTRANET"
+    },
+    {
+      "source": "sif/database/schema-candidates/uc130_receipt_fence_mysql8.sql",
+      "destination": "review-sql/06-uc130_receipt_fence_mysql8.sql",
+      "category": "review-sql",
+      "role": "schema-candidate-do-not-apply",
+      "owner": "SIF"
+    },
+    {
+      "source": "00-control/01-governanca/DEC-UC130-RECEIPT-FENCE-2026-10-24-05.md",
+      "destination": "review-docs/00-control/01-governanca/DEC-UC130-RECEIPT-FENCE-2026-10-24-05.md",
+      "category": "review-docs",
+      "role": "technical-review",
+      "owner": "UC130"
+    },
+    {
+      "source": "00-control/01-governanca/DEC-UC130-CONSUM-OWNER-2026-10-25-06.md",
+      "destination": "review-docs/00-control/01-governanca/DEC-UC130-CONSUM-OWNER-2026-10-25-06.md",
+      "category": "review-docs",
+      "role": "technical-review",
+      "owner": "UC130"
+    },
+    {
+      "source": "documentacio/04-casos-us/UC-130/19-consum-economic-consentiment-i-enllacos-2026-10-25.md",
+      "destination": "review-docs/documentacio/04-casos-us/UC-130/19-consum-economic-consentiment-i-enllacos-2026-10-25.md",
+      "category": "review-docs",
+      "role": "technical-review",
+      "owner": "UC130"
+    },
+    {
+      "source": "documentacio/04-casos-us/UC-130/13-pantalla-i-backend-persistent-2026-10-24.md",
+      "destination": "review-docs/documentacio/04-casos-us/UC-130/13-pantalla-i-backend-persistent-2026-10-24.md",
+      "category": "review-docs",
+      "role": "technical-review",
+      "owner": "UC130"
+    },
+    {
+      "source": "documentacio/04-casos-us/UC-130/14-matriu-verificacio-implementacio-2026-10-24.md",
+      "destination": "review-docs/documentacio/04-casos-us/UC-130/14-matriu-verificacio-implementacio-2026-10-24.md",
+      "category": "review-docs",
+      "role": "technical-review",
+      "owner": "UC130"
+    },
+    {
+      "source": "documentacio/04-casos-us/UC-130/15-sequencia-confirmacio-implementada-2026-10-24.puml",
+      "destination": "review-docs/documentacio/04-casos-us/UC-130/15-sequencia-confirmacio-implementada-2026-10-24.puml",
+      "category": "review-docs",
+      "role": "technical-review",
+      "owner": "UC130"
+    },
+    {
+      "source": "documentacio/04-casos-us/UC-130/16-coordinacio-handoffs-uc107-i-http-integrat-2026-10-24.md",
+      "destination": "review-docs/documentacio/04-casos-us/UC-130/16-coordinacio-handoffs-uc107-i-http-integrat-2026-10-24.md",
+      "category": "review-docs",
+      "role": "technical-review",
+      "owner": "UC130"
+    },
+    {
+      "source": "documentacio/04-casos-us/UC-130/17-exportacio-handoff-revalidacio-receptor-2026-10-25.md",
+      "destination": "review-docs/documentacio/04-casos-us/UC-130/17-exportacio-handoff-revalidacio-receptor-2026-10-25.md",
+      "category": "review-docs",
+      "role": "technical-review",
+      "owner": "UC130"
+    },
+    {
+      "source": "intranet/scripts/build-uc130-review-package.py",
+      "destination": "review-tools/build-uc130-review-package.py",
+      "category": "review-tools",
+      "role": "offline-inventory-and-archive",
+      "owner": "UC130"
+    },
+    {
+      "source": "intranet/config/uc130-deployment-manifest.json",
+      "destination": "review-config/uc130-deployment-manifest.json",
+      "category": "review-config",
+      "role": "explicit-transfer-allowlist",
+      "owner": "UC130"
+    },
+    {
+      "source": "intranet/scripts/uc130-preflight.php",
+      "destination": "review-tools/uc130-preflight.php",
+      "category": "review-tools",
+      "role": "read-only-hosting-checker",
+      "owner": "UC130"
+    },
+    {
+      "source": "intranet/config/uc130-pay-manifest-delta.json",
+      "destination": "review-config/uc130-pay-manifest-delta.json",
+      "category": "review-config",
+      "role": "additive-owner-manifest-review",
+      "owner": "UC130"
+    },
+    {
+      "source": "documentacio/04-casos-us/UC-130/18-hosting-package-preflight-2026-10-25.md",
+      "destination": "review-docs/documentacio/04-casos-us/UC-130/18-hosting-package-preflight-2026-10-25.md",
+      "category": "review-docs",
+      "role": "hosting-review-runbook",
+      "owner": "UC130"
+    },
+    {
+      "source": "00-control/01-governanca/DEC-UC115-UC130-FORMULARIS-AJORNATS-2026-10-25-08.md",
+      "destination": "review-docs/00-control/01-governanca/DEC-UC115-UC130-FORMULARIS-AJORNATS-2026-10-25-08.md",
+      "category": "review-docs",
+      "role": "review-package-completion-traceability",
+      "owner": "UC130"
+    },
+    {
+      "source": "documentacio/04-casos-us/UC-130/21-reparacio-pay-i-bootstrap-complet-2026-10-25.md",
+      "destination": "review-docs/documentacio/04-casos-us/UC-130/21-reparacio-pay-i-bootstrap-complet-2026-10-25.md",
+      "category": "review-docs",
+      "role": "review-package-completion-traceability",
+      "owner": "UC130"
+    },
+    {
+      "source": "documentacio/04-casos-us/UC-130/22-pausa-uc115-i-paquet-complet-2026-10-25.md",
+      "destination": "review-docs/documentacio/04-casos-us/UC-130/22-pausa-uc115-i-paquet-complet-2026-10-25.md",
+      "category": "review-docs",
+      "role": "review-package-completion-traceability",
+      "owner": "UC130"
+    },
+    {
+      "source": "00-control/01-governanca/DEC-UC130-REVISIO-INTEGRACIO-PREFLIGHT-2026-10-25-09.md",
+      "destination": "review-docs/00-control/01-governanca/DEC-UC130-REVISIO-INTEGRACIO-PREFLIGHT-2026-10-25-09.md",
+      "category": "review-docs",
+      "role": "local-technical-integration-and-acceptance-review",
+      "owner": "UC130"
+    },
+    {
+      "source": "documentacio/04-casos-us/UC-130/23-revisio-tecnica-integracio-local-2026-10-25.md",
+      "destination": "review-docs/documentacio/04-casos-us/UC-130/23-revisio-tecnica-integracio-local-2026-10-25.md",
+      "category": "review-docs",
+      "role": "local-technical-integration-and-acceptance-review",
+      "owner": "UC130"
+    },
+    {
+      "source": "documentacio/04-casos-us/UC-130/24-revisio-contracte-fiscal-2026-10-25.md",
+      "destination": "review-docs/documentacio/04-casos-us/UC-130/24-revisio-contracte-fiscal-2026-10-25.md",
+      "category": "review-docs",
+      "role": "local-technical-integration-and-acceptance-review",
+      "owner": "UC130"
+    },
+    {
+      "source": "documentacio/07-operacio-i-desplegaments/UC130-DEV-ACCEPTACIO-OPERADOR-2026-10-25.md",
+      "destination": "review-docs/documentacio/07-operacio-i-desplegaments/UC130-DEV-ACCEPTACIO-OPERADOR-2026-10-25.md",
+      "category": "review-docs",
+      "role": "local-technical-integration-and-acceptance-review",
+      "owner": "UC130"
+    },
+    {
+      "source": "sif/database/schema-candidates/uc130_billing_consent_mysql8.sql",
+      "destination": "review-sql/05-uc130_billing_consent_mysql8.sql",
+      "category": "review-sql",
+      "role": "review-only-immutable-billing-consent-candidate",
+      "owner": "SIF"
+    },
+    {
+      "source": "00-control/01-governanca/DEC-UC130-CHECKOUT-SELECTIU-MAIN-2026-10-26-11.md",
+      "destination": "review-docs/00-control/01-governanca/DEC-UC130-CHECKOUT-SELECTIU-MAIN-2026-10-26-11.md",
+      "category": "review-docs",
+      "role": "selective-checkout-scope-decision",
+      "owner": "UC130"
+    },
+    {
+      "source": "documentacio/04-casos-us/UC-130/25-checkout-selectiu-main-2026-10-26.md",
+      "destination": "review-docs/documentacio/04-casos-us/UC-130/25-checkout-selectiu-main-2026-10-26.md",
+      "category": "review-docs",
+      "role": "selective-checkout-implementation-and-verification",
+      "owner": "UC130"
+    }
+  ],
+  "dependencies": [
+    {
+      "id": "existing-intranet-session",
+      "status": "REQUIRED_NOT_PACKAGED",
+      "required_for": "Authenticated UC130 pages and API",
+      "description": "Existing reviewed Intranet login, PHP session configuration, HTTPS origin and current WEB params/Intranet usuaris/rols/entitats/apartats data are infrastructure dependencies. Economic commands require current /alumnes/pagaments/ visualize/edit ACL and canonical company CIF; this incremental package is not a standalone Intranet."
+    },
+    {
+      "id": "private-runtime-and-docroot",
+      "status": "HOSTING_NOT_VERIFIED",
+      "required_for": "Any activation",
+      "description": "Configure a private runtime file and private SIF class outside the effective DocumentRoot; validate its symlinks, effective web/PHP configuration, databases and grants with the read-only preflight. No credentials or effective runtime file are packaged."
+    },
+    {
+      "id": "mysql8-candidates",
+      "status": "TECHNICAL_REVIEW_REQUIRED",
+      "required_for": "Persistent commercial writes and authoritative receipt fence",
+      "description": "Review four INTRA candidates, then SIF immutable billing consent, then SIF mutex/27-triggers protocol in the numbered review layout. No automatic installer, DDL, grants or activation is authorized."
+    },
+    {
+      "id": "sif-receipt-fence-review",
+      "status": "PROPOSED_NOT_APPROVED",
+      "required_for": "Commercial confirmation while SIF writers remain active",
+      "description": "UC130-RF-1 exact trigger bodies, nine InnoDB writer tables, incoming replication exclusion, cascade policy, metadata visibility, grants and mutex contention require SIF operator review. Local tests do not verify hosting.",
+      "source": "00-control/01-governanca/DEC-UC130-RECEIPT-FENCE-2026-10-24-05.md"
+    },
+    {
+      "id": "pay-canonical-selective-checkout",
+      "status": "PREPARED_IN_CURRENT_REVIEW_TREE_ACTIVATION_REQUIRED",
+      "required_for": "Payment link generation from a confirmed commercial snapshot",
+      "description": "Canonical CURS checkout is now included selectively with UC130 proof, consent, fractions, replay and PAY launch. The package retains private/configuration/hosting acceptance requirements; source branches #976/#1319 are provenance, not an obligation to merge whole owner trees."
+    },
+    {
+      "id": "pay-legacy-owner-boundaries",
+      "status": "CURRENT_MAIN_OWNERS_PRESERVED",
+      "required_for": "Verified intent lifecycle and receipt fence metadata",
+      "description": "Current main GRUP/PACK internals and return contracts are preserved. Specialized unsupported payment families remain guarded; no whole #1099 integration or fiscal-policy widening is implied."
+    },
+    {
+      "id": "hosting-authority",
+      "status": "BLOCKED_NO_HOSTING_ACCESS",
+      "required_for": "Environment verification and deployment",
+      "description": "No production or DEV hosting verification, installation, SQL application, bank operation, email or flag activation has been performed by this package generator."
+    }
+  ]
+}

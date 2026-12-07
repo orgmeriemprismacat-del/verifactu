@@ -1,0 +1,108 @@
+name: UC-008 real HTTP session and lifecycle
+
+on:
+  pull_request:
+    paths:
+      - 'sif/public/sif/incidencies/**'
+      - 'sif/src/Http/IncidentPanelSession.php'
+      - 'sif/src/Service/PanelLaunchAuthenticator.php'
+      - 'sif/src/Service/IncidentLifecycleService.php'
+      - 'sif/src/Service/IncidentCommandReceipt.php'
+      - 'sif/database/migrations/2026_10_26_000001_add_atomic_incident_commands.sql'
+      - 'sif/tests/Integration/IncidentAtomicCommandTest.php'
+      - 'sif/tests/Support/AtomicIncidentWorker.php'
+      - 'sif/tests/run-uc008-atomic-command.php'
+      - 'sif/tests/browser/incident-command-recovery-http.cjs'
+      - 'sif/src/Repository/Incident*Repository.php'
+      - 'sif/tests/browser/incident-panel-http.cjs'
+      - '.github/workflows/uc008-http.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  http-session:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_ROOT_PASSWORD: root
+          MYSQL_DATABASE: sif_test_uc008_http
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -proot"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=20
+    env:
+      SIF_ENV: test
+      SIF_DB_DSN: 'mysql:host=127.0.0.1;port=3306;dbname=sif_test_uc008_http;charset=utf8mb4'
+      SIF_DB_USER: root
+      SIF_DB_PASSWORD: root
+      SIF_PANEL_LAUNCH_KEY_ID: uc008-http-test-key
+      SIF_PANEL_LAUNCH_SECRET: uc008-synthetic-http-secret
+      SIF_INCIDENT_READ_ROLES: AUDITOR_FISCAL
+      SIF_INCIDENT_MANAGE_ROLES: SIF_ADMIN
+      UC008_HTTP_TEST_ORIGIN: http://127.0.0.1:18087
+      UC008_HTTP_UNAVAILABLE_ORIGIN: http://127.0.0.1:18088
+      UC008_ATOMIC_HTTP_ORIGIN: http://127.0.0.1:18089
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: pdo_mysql, mbstring, openssl
+          coverage: none
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - run: npx playwright install --with-deps chromium
+      - name: Atomic commands and two-process MySQL verification
+        run: php sif/tests/run-uc008-atomic-command.php
+      - name: Prepare isolated synthetic database
+        run: php -r 'require "sif/tests/bootstrap.php"; \Prisma\Sif\Tests\Support\TestDatabase::fresh();'
+      - name: Exercise real signed launch, session, CSRF and lifecycle
+        shell: bash
+        run: |
+          set -euo pipefail
+          session_dir=$(mktemp -d "$RUNNER_TEMP/uc008-http-session.XXXXXX")
+          main_pid=''
+          unavailable_pid=''
+          atomic_pid=''
+          cleanup() {
+            if [ -n "$main_pid" ]; then kill "$main_pid" 2>/dev/null || true; fi
+            if [ -n "$unavailable_pid" ]; then kill "$unavailable_pid" 2>/dev/null || true; fi
+            if [ -n "$atomic_pid" ]; then kill "$atomic_pid" 2>/dev/null || true; fi
+            rm -rf -- "$session_dir"
+          }
+          trap cleanup EXIT
+          php -d "session.save_path=$session_dir" -S 127.0.0.1:18087 -t sif/public >"$RUNNER_TEMP/uc008-http-main.log" 2>&1 &
+          main_pid=$!
+          SIF_DB_DSN='mysql:host=127.0.0.1;port=3306;dbname=sif_test_uc008_missing;charset=utf8mb4' \
+            php -d "session.save_path=$session_dir" -S 127.0.0.1:18088 -t sif/public >"$RUNNER_TEMP/uc008-http-unavailable.log" 2>&1 &
+          unavailable_pid=$!
+          SIF_UC008_ATOMIC_RECOVERY_ENABLED=1 \
+            php -d "session.save_path=$session_dir" -S 127.0.0.1:18089 -t sif/public >"$RUNNER_TEMP/uc008-http-atomic.log" 2>&1 &
+          atomic_pid=$!
+          for port in 18087 18088 18089; do
+            ready=0
+            for attempt in {1..20}; do
+              if curl --max-time 2 -s -o /dev/null "http://127.0.0.1:$port/sif/incidencies/"; then ready=1; break; fi
+              sleep 0.25
+            done
+            test "$ready" -eq 1
+          done
+          node sif/tests/browser/incident-panel-http.cjs
+          node sif/tests/browser/incident-command-recovery-http.cjs
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: uc008-http-server-logs
+          path: ${{ runner.temp }}/uc008-http-*.log
+          if-no-files-found: ignore

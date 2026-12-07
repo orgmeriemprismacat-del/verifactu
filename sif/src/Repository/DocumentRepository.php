@@ -30,16 +30,32 @@ final class DocumentRepository
             throw SifException::validation('Invalid document status');
         }
 
+        if ($contents === '') {
+            throw SifException::validation('Document bytes cannot be empty');
+        }
+
         $hash = hash('sha256', $contents);
 
-        $db->prepare(
+        $statement = $db->prepare(
             'INSERT INTO factura_documents (UUID_FACTURA, TIPUS, PATH_FITXER, HASH_FITXER, ESTAT)
              VALUES (?, ?, ?, ?, ?)'
-        )->execute([$uuidFactura, $type, $path, $hash, $status]);
+        );
+        if ($statement === false || !$statement->execute([$uuidFactura, $type, $path, $hash, $status])) {
+            throw SifException::unavailable('Document metadata could not be persisted');
+        }
+
+        $documentId = filter_var(
+            $db->lastInsertId(),
+            FILTER_VALIDATE_INT,
+            ['options' => ['min_range' => 1]]
+        );
+        if ($documentId === false) {
+            throw SifException::unavailable('Document metadata insert id is invalid');
+        }
 
         return [
             'ok' => true,
-            'document_id' => (int) $db->lastInsertId(),
+            'document_id' => $documentId,
             'hash' => $hash,
             'status' => $status,
         ];

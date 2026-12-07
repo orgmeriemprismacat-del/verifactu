@@ -1,0 +1,1236 @@
+{
+  "observed_at_utc": "2026-10-28T00:25:17.580Z",
+  "scope": "Read-only review of automatic GitHub Actions on PR #1393 publication; no dispatch/rerun/cancel, code change, DB operation or environment execution",
+  "repository": "orgmeriemprismacat-del/verifactu",
+  "pr_number": 1393,
+  "pr_url": "https://github.com/orgmeriemprismacat-del/verifactu/pull/1393",
+  "head_sha": "e4acc336c2cbd0e20800b57f22cd224b51ecba80",
+  "base_sha": "ebc252d5fbe687741405b14262c1feddb821b272",
+  "summary": {
+    "workflow_runs": 17,
+    "pull_request_runs": 15,
+    "push_runs": 2,
+    "failed_runs": 17,
+    "check_runs": 20,
+    "failed_check_runs": 20,
+    "jobs": 20,
+    "jobs_with_runner_id_zero": 20,
+    "jobs_with_empty_steps": 20,
+    "checks_with_two_annotations": 20,
+    "workflow_paths_unchanged_from_base": 17,
+    "remote_workflow_conclusion": "FAIL",
+    "remote_test_execution": "NO EXECUTAT: every created job has runner_id=0, runner_name='', steps=[]; the two remaining runs created no jobs",
+    "local_workflow_syntax_check": "FAIL reproduced for the unchanged UC106 and UC088 single-recipient definitions on both base and head",
+    "exact_platform_startup_cause": "PENDENT DE DETERMINAR: annotation text is not accessible through the connector allowlist",
+    "billing_cause": "UNCONFIRMED; no billing error message was retrieved",
+    "code_test_failure_attributable_to_this_patch": "NONE OBSERVED: no test steps executed; failing CI status is not a PHP/MySQL assertion result"
+  },
+  "runs": [
+    {
+      "run_id": 40608326208,
+      "url": "https://github.com/orgmeriemprismacat-del/verifactu/actions/runs/40608326208",
+      "name": "PAY domain boundary",
+      "workflow_path": ".github/workflows/pay-domain-tests.yml",
+      "event": "pull_request",
+      "head_sha": "e4acc336c2cbd0e20800b57f22cd224b51ecba80",
+      "check_suite_id": 110069323709,
+      "attempt": 1,
+      "status": "completed",
+      "conclusion": "failure",
+      "created_at": "2026-10-28T00:22:17Z",
+      "updated_at": "2026-10-28T00:22:20Z",
+      "jobs_count": 1,
+      "jobs": [
+        {
+          "job_id": 122553328504,
+          "name": "pay-domain",
+          "status": "completed",
+          "conclusion": "failure",
+          "runner_id": 0,
+          "runner_name": "",
+          "started_at": "2026-10-28T00:22:18Z",
+          "completed_at": "2026-10-28T00:22:20Z",
+          "steps": [],
+          "check_run_url": "https://api.github.com/repos/orgmeriemprismacat-del/verifactu/check-runs/122553328504"
+        }
+      ],
+      "remote_test_status": "NO EXECUTAT",
+      "classification": "runner not allocated; no steps reported"
+    },
+    {
+      "run_id": 40608326381,
+      "url": "https://github.com/orgmeriemprismacat-del/verifactu/actions/runs/40608326381",
+      "name": "UC-111 integration verification",
+      "workflow_path": ".github/workflows/uc111-integration.yml",
+      "event": "pull_request",
+      "head_sha": "e4acc336c2cbd0e20800b57f22cd224b51ecba80",
+      "check_suite_id": 110069324171,
+      "attempt": 1,
+      "status": "completed",
+      "conclusion": "failure",
+      "created_at": "2026-10-28T00:22:17Z",
+      "updated_at": "2026-10-28T00:22:21Z",
+      "jobs_count": 1,
+      "jobs": [
+        {
+          "job_id": 122553329131,
+          "name": "uc111-tests",
+          "status": "completed",
+          "conclusion": "failure",
+          "runner_id": 0,
+          "runner_name": "",
+          "started_at": "2026-10-28T00:22:18Z",
+          "completed_at": "2026-10-28T00:22:20Z",
+          "steps": [],
+          "check_run_url": "https://api.github.com/repos/orgmeriemprismacat-del/verifactu/check-runs/122553329131"
+        }
+      ],
+      "remote_test_status": "NO EXECUTAT",
+      "classification": "runner not allocated; no steps reported"
+    },
+    {
+      "run_id": 40608326230,
+      "url": "https://github.com/orgmeriemprismacat-del/verifactu/actions/runs/40608326230",
+      "name": "UC-004 SIF secure flow checks",
+      "workflow_path": ".github/workflows/uc004-sif-checks.yml",
+      "event": "pull_request",
+      "head_sha": "e4acc336c2cbd0e20800b57f22cd224b51ecba80",
+      "check_suite_id": 110069323766,
+      "attempt": 1,
+      "status": "completed",
+      "conclusion": "failure",
+      "created_at": "2026-10-28T00:22:17Z",
+      "updated_at": "2026-10-28T00:22:20Z",
+      "jobs_count": 1,
+      "jobs": [
+        {
+          "job_id": 122553328362,
+          "name": "static-contract",
+          "status": "completed",
+          "conclusion": "failure",
+          "runner_id": 0,
+          "runner_name": "",
+          "started_at": "2026-10-28T00:22:18Z",
+          "completed_at": "2026-10-28T00:22:20Z",
+          "steps": [],
+          "check_run_url": "https://api.github.com/repos/orgmeriemprismacat-del/verifactu/check-runs/122553328362"
+        }
+      ],
+      "remote_test_status": "NO EXECUTAT",
+      "classification": "runner not allocated; no steps reported"
+    },
+    {
+      "run_id": 40608326430,
+      "url": "https://github.com/orgmeriemprismacat-del/verifactu/actions/runs/40608326430",
+      "name": "UC-082 legacy reconciliation",
+      "workflow_path": ".github/workflows/uc082-legacy-reconciliation.yml",
+      "event": "pull_request",
+      "head_sha": "e4acc336c2cbd0e20800b57f22cd224b51ecba80",
+      "check_suite_id": 110069324274,
+      "attempt": 1,
+      "status": "completed",
+      "conclusion": "failure",
+      "created_at": "2026-10-28T00:22:17Z",
+      "updated_at": "2026-10-28T00:22:20Z",
+      "jobs_count": 1,
+      "jobs": [
+        {
+          "job_id": 122553329478,
+          "name": "uc082",
+          "status": "completed",
+          "conclusion": "failure",
+          "runner_id": 0,
+          "runner_name": "",
+          "started_at": "2026-10-28T00:22:18Z",
+          "completed_at": "2026-10-28T00:22:20Z",
+          "steps": [],
+          "check_run_url": "https://api.github.com/repos/orgmeriemprismacat-del/verifactu/check-runs/122553329478"
+        }
+      ],
+      "remote_test_status": "NO EXECUTAT",
+      "classification": "runner not allocated; no steps reported"
+    },
+    {
+      "run_id": 40608326235,
+      "url": "https://github.com/orgmeriemprismacat-del/verifactu/actions/runs/40608326235",
+      "name": "SIF PHP MySQL tests",
+      "workflow_path": ".github/workflows/sif-tests.yml",
+      "event": "pull_request",
+      "head_sha": "e4acc336c2cbd0e20800b57f22cd224b51ecba80",
+      "check_suite_id": 110069323763,
+      "attempt": 1,
+      "status": "completed",
+      "conclusion": "failure",
+      "created_at": "2026-10-28T00:22:17Z",
+      "updated_at": "2026-10-28T00:22:20Z",
+      "jobs_count": 1,
+      "jobs": [
+        {
+          "job_id": 122553328624,
+          "name": "sif-tests",
+          "status": "completed",
+          "conclusion": "failure",
+          "runner_id": 0,
+          "runner_name": "",
+          "started_at": "2026-10-28T00:22:18Z",
+          "completed_at": "2026-10-28T00:22:20Z",
+          "steps": [],
+          "check_run_url": "https://api.github.com/repos/orgmeriemprismacat-del/verifactu/check-runs/122553328624"
+        }
+      ],
+      "remote_test_status": "NO EXECUTAT",
+      "classification": "runner not allocated; no steps reported"
+    },
+    {
+      "run_id": 40608326231,
+      "url": "https://github.com/orgmeriemprismacat-del/verifactu/actions/runs/40608326231",
+      "name": "UC-014 SIF course checks",
+      "workflow_path": ".github/workflows/uc014-sif-checks.yml",
+      "event": "pull_request",
+      "head_sha": "e4acc336c2cbd0e20800b57f22cd224b51ecba80",
+      "check_suite_id": 110069323751,
+      "attempt": 1,
+      "status": "completed",
+      "conclusion": "failure",
+      "created_at": "2026-10-28T00:22:17Z",
+      "updated_at": "2026-10-28T00:22:21Z",
+      "jobs_count": 1,
+      "jobs": [
+        {
+          "job_id": 122553328451,
+          "name": "uc014-tests",
+          "status": "completed",
+          "conclusion": "failure",
+          "runner_id": 0,
+          "runner_name": "",
+          "started_at": "2026-10-28T00:22:18Z",
+          "completed_at": "2026-10-28T00:22:20Z",
+          "steps": [],
+          "check_run_url": "https://api.github.com/repos/orgmeriemprismacat-del/verifactu/check-runs/122553328451"
+        }
+      ],
+      "remote_test_status": "NO EXECUTAT",
+      "classification": "runner not allocated; no steps reported"
+    },
+    {
+      "run_id": 40608326451,
+      "url": "https://github.com/orgmeriemprismacat-del/verifactu/actions/runs/40608326451",
+      "name": "UC-015 SIF pack checks",
+      "workflow_path": ".github/workflows/uc015-sif-checks.yml",
+      "event": "pull_request",
+      "head_sha": "e4acc336c2cbd0e20800b57f22cd224b51ecba80",
+      "check_suite_id": 110069324323,
+      "attempt": 1,
+      "status": "completed",
+      "conclusion": "failure",
+      "created_at": "2026-10-28T00:22:17Z",
+      "updated_at": "2026-10-28T00:22:20Z",
+      "jobs_count": 1,
+      "jobs": [
+        {
+          "job_id": 122553329305,
+          "name": "uc015-tests",
+          "status": "completed",
+          "conclusion": "failure",
+          "runner_id": 0,
+          "runner_name": "",
+          "started_at": "2026-10-28T00:22:18Z",
+          "completed_at": "2026-10-28T00:22:20Z",
+          "steps": [],
+          "check_run_url": "https://api.github.com/repos/orgmeriemprismacat-del/verifactu/check-runs/122553329305"
+        }
+      ],
+      "remote_test_status": "NO EXECUTAT",
+      "classification": "runner not allocated; no steps reported"
+    },
+    {
+      "run_id": 40608326340,
+      "url": "https://github.com/orgmeriemprismacat-del/verifactu/actions/runs/40608326340",
+      "name": "SIF checks",
+      "workflow_path": ".github/workflows/sif-checks.yml",
+      "event": "pull_request",
+      "head_sha": "e4acc336c2cbd0e20800b57f22cd224b51ecba80",
+      "check_suite_id": 110069324073,
+      "attempt": 1,
+      "status": "completed",
+      "conclusion": "failure",
+      "created_at": "2026-10-28T00:22:17Z",
+      "updated_at": "2026-10-28T00:22:21Z",
+      "jobs_count": 1,
+      "jobs": [
+        {
+          "job_id": 122553329184,
+          "name": "php-and-sif-tests",
+          "status": "completed",
+          "conclusion": "failure",
+          "runner_id": 0,
+          "runner_name": "",
+          "started_at": "2026-10-28T00:22:18Z",
+          "completed_at": "2026-10-28T00:22:20Z",
+          "steps": [],
+          "check_run_url": "https://api.github.com/repos/orgmeriemprismacat-del/verifactu/check-runs/122553329184"
+        }
+      ],
+      "remote_test_status": "NO EXECUTAT",
+      "classification": "runner not allocated; no steps reported"
+    },
+    {
+      "run_id": 40608326404,
+      "url": "https://github.com/orgmeriemprismacat-del/verifactu/actions/runs/40608326404",
+      "name": "Reviewed course installment integration",
+      "workflow_path": ".github/workflows/reviewed-course-installment-integration.yml",
+      "event": "pull_request",
+      "head_sha": "e4acc336c2cbd0e20800b57f22cd224b51ecba80",
+      "check_suite_id": 110069324205,
+      "attempt": 1,
+      "status": "completed",
+      "conclusion": "failure",
+      "created_at": "2026-10-28T00:22:17Z",
+      "updated_at": "2026-10-28T00:22:21Z",
+      "jobs_count": 2,
+      "jobs": [
+        {
+          "job_id": 122553329102,
+          "name": "pure-contracts",
+          "status": "completed",
+          "conclusion": "failure",
+          "runner_id": 0,
+          "runner_name": "",
+          "started_at": "2026-10-28T00:22:18Z",
+          "completed_at": "2026-10-28T00:22:20Z",
+          "steps": [],
+          "check_run_url": "https://api.github.com/repos/orgmeriemprismacat-del/verifactu/check-runs/122553329102"
+        },
+        {
+          "job_id": 122553329541,
+          "name": "mysql-receipts",
+          "status": "completed",
+          "conclusion": "failure",
+          "runner_id": 0,
+          "runner_name": "",
+          "started_at": "2026-10-28T00:22:18Z",
+          "completed_at": "2026-10-28T00:22:20Z",
+          "steps": [],
+          "check_run_url": "https://api.github.com/repos/orgmeriemprismacat-del/verifactu/check-runs/122553329541"
+        }
+      ],
+      "remote_test_status": "NO EXECUTAT",
+      "classification": "runner not allocated; no steps reported"
+    },
+    {
+      "run_id": 40608326342,
+      "url": "https://github.com/orgmeriemprismacat-del/verifactu/actions/runs/40608326342",
+      "name": "UC-044 mapping maintenance offline checks",
+      "workflow_path": ".github/workflows/uc044-maintenance-checks.yml",
+      "event": "pull_request",
+      "head_sha": "e4acc336c2cbd0e20800b57f22cd224b51ecba80",
+      "check_suite_id": 110069324074,
+      "attempt": 1,
+      "status": "completed",
+      "conclusion": "failure",
+      "created_at": "2026-10-28T00:22:17Z",
+      "updated_at": "2026-10-28T00:22:21Z",
+      "jobs_count": 2,
+      "jobs": [
+        {
+          "job_id": 122553329027,
+          "name": "uc044-offline",
+          "status": "completed",
+          "conclusion": "failure",
+          "runner_id": 0,
+          "runner_name": "",
+          "started_at": "2026-10-28T00:22:18Z",
+          "completed_at": "2026-10-28T00:22:20Z",
+          "steps": [],
+          "check_run_url": "https://api.github.com/repos/orgmeriemprismacat-del/verifactu/check-runs/122553329027"
+        },
+        {
+          "job_id": 122553329268,
+          "name": "uc044-mysql-http",
+          "status": "completed",
+          "conclusion": "failure",
+          "runner_id": 0,
+          "runner_name": "",
+          "started_at": "2026-10-28T00:22:18Z",
+          "completed_at": "2026-10-28T00:22:20Z",
+          "steps": [],
+          "check_run_url": "https://api.github.com/repos/orgmeriemprismacat-del/verifactu/check-runs/122553329268"
+        }
+      ],
+      "remote_test_status": "NO EXECUTAT",
+      "classification": "runner not allocated; no steps reported"
+    },
+    {
+      "run_id": 40608326318,
+      "url": "https://github.com/orgmeriemprismacat-del/verifactu/actions/runs/40608326318",
+      "name": "UC-112 selective verified bank recovery (no DB)",
+      "workflow_path": ".github/workflows/uc112-selective-bank-recovery.yml",
+      "event": "pull_request",
+      "head_sha": "e4acc336c2cbd0e20800b57f22cd224b51ecba80",
+      "check_suite_id": 110069323993,
+      "attempt": 1,
+      "status": "completed",
+      "conclusion": "failure",
+      "created_at": "2026-10-28T00:22:17Z",
+      "updated_at": "2026-10-28T00:22:20Z",
+      "jobs_count": 2,
+      "jobs": [
+        {
+          "job_id": 122553328670,
+          "name": "PHP 8.2 - source and synthetic bank replay",
+          "status": "completed",
+          "conclusion": "failure",
+          "runner_id": 0,
+          "runner_name": "",
+          "started_at": "2026-10-28T00:22:18Z",
+          "completed_at": "2026-10-28T00:22:20Z",
+          "steps": [],
+          "check_run_url": "https://api.github.com/repos/orgmeriemprismacat-del/verifactu/check-runs/122553328670"
+        },
+        {
+          "job_id": 122553329028,
+          "name": "PHP 8.4 - source and synthetic bank replay",
+          "status": "completed",
+          "conclusion": "failure",
+          "runner_id": 0,
+          "runner_name": "",
+          "started_at": "2026-10-28T00:22:18Z",
+          "completed_at": "2026-10-28T00:22:20Z",
+          "steps": [],
+          "check_run_url": "https://api.github.com/repos/orgmeriemprismacat-del/verifactu/check-runs/122553329028"
+        }
+      ],
+      "remote_test_status": "NO EXECUTAT",
+      "classification": "runner not allocated; no steps reported"
+    },
+    {
+      "run_id": 40608326267,
+      "url": "https://github.com/orgmeriemprismacat-del/verifactu/actions/runs/40608326267",
+      "name": "UC-088 native and static contracts",
+      "workflow_path": ".github/workflows/uc088-shared-worker-failclosed.yml",
+      "event": "pull_request",
+      "head_sha": "e4acc336c2cbd0e20800b57f22cd224b51ecba80",
+      "check_suite_id": 110069323854,
+      "attempt": 1,
+      "status": "completed",
+      "conclusion": "failure",
+      "created_at": "2026-10-28T00:22:17Z",
+      "updated_at": "2026-10-28T00:22:21Z",
+      "jobs_count": 2,
+      "jobs": [
+        {
+          "job_id": 122553328658,
+          "name": "uc088-mysql",
+          "status": "completed",
+          "conclusion": "failure",
+          "runner_id": 0,
+          "runner_name": "",
+          "started_at": "2026-10-28T00:22:18Z",
+          "completed_at": "2026-10-28T00:22:20Z",
+          "steps": [],
+          "check_run_url": "https://api.github.com/repos/orgmeriemprismacat-del/verifactu/check-runs/122553328658"
+        },
+        {
+          "job_id": 122553328937,
+          "name": "uc088-contracts",
+          "status": "completed",
+          "conclusion": "failure",
+          "runner_id": 0,
+          "runner_name": "",
+          "started_at": "2026-10-28T00:22:18Z",
+          "completed_at": "2026-10-28T00:22:20Z",
+          "steps": [],
+          "check_run_url": "https://api.github.com/repos/orgmeriemprismacat-del/verifactu/check-runs/122553328937"
+        }
+      ],
+      "remote_test_status": "NO EXECUTAT",
+      "classification": "runner not allocated; no steps reported"
+    },
+    {
+      "run_id": 40608326314,
+      "url": "https://github.com/orgmeriemprismacat-del/verifactu/actions/runs/40608326314",
+      "name": "UC-006 SIF economic flow checks",
+      "workflow_path": ".github/workflows/uc006-sif-checks.yml",
+      "event": "pull_request",
+      "head_sha": "e4acc336c2cbd0e20800b57f22cd224b51ecba80",
+      "check_suite_id": 110069323990,
+      "attempt": 1,
+      "status": "completed",
+      "conclusion": "failure",
+      "created_at": "2026-10-28T00:22:17Z",
+      "updated_at": "2026-10-28T00:22:20Z",
+      "jobs_count": 1,
+      "jobs": [
+        {
+          "job_id": 122553328850,
+          "name": "uc006-tests",
+          "status": "completed",
+          "conclusion": "failure",
+          "runner_id": 0,
+          "runner_name": "",
+          "started_at": "2026-10-28T00:22:18Z",
+          "completed_at": "2026-10-28T00:22:20Z",
+          "steps": [],
+          "check_run_url": "https://api.github.com/repos/orgmeriemprismacat-del/verifactu/check-runs/122553328850"
+        }
+      ],
+      "remote_test_status": "NO EXECUTAT",
+      "classification": "runner not allocated; no steps reported"
+    },
+    {
+      "run_id": 40608326432,
+      "url": "https://github.com/orgmeriemprismacat-del/verifactu/actions/runs/40608326432",
+      "name": "UC-047 SIF WEB postcommit and release contract",
+      "workflow_path": ".github/workflows/uc047-offline.yml",
+      "event": "pull_request",
+      "head_sha": "e4acc336c2cbd0e20800b57f22cd224b51ecba80",
+      "check_suite_id": 110069324268,
+      "attempt": 1,
+      "status": "completed",
+      "conclusion": "failure",
+      "created_at": "2026-10-28T00:22:17Z",
+      "updated_at": "2026-10-28T00:22:21Z",
+      "jobs_count": 2,
+      "jobs": [
+        {
+          "job_id": 122553329381,
+          "name": "uc047-offline",
+          "status": "completed",
+          "conclusion": "failure",
+          "runner_id": 0,
+          "runner_name": "",
+          "started_at": "2026-10-28T00:22:18Z",
+          "completed_at": "2026-10-28T00:22:20Z",
+          "steps": [],
+          "check_run_url": "https://api.github.com/repos/orgmeriemprismacat-del/verifactu/check-runs/122553329381"
+        },
+        {
+          "job_id": 122553329835,
+          "name": "uc047-release",
+          "status": "completed",
+          "conclusion": "failure",
+          "runner_id": 0,
+          "runner_name": "",
+          "started_at": "2026-10-28T00:22:18Z",
+          "completed_at": "2026-10-28T00:22:20Z",
+          "steps": [],
+          "check_run_url": "https://api.github.com/repos/orgmeriemprismacat-del/verifactu/check-runs/122553329835"
+        }
+      ],
+      "remote_test_status": "NO EXECUTAT",
+      "classification": "runner not allocated; no steps reported"
+    },
+    {
+      "run_id": 40608326256,
+      "url": "https://github.com/orgmeriemprismacat-del/verifactu/actions/runs/40608326256",
+      "name": "UC086 payment audit",
+      "workflow_path": ".github/workflows/payment-audit-uc086.yml",
+      "event": "pull_request",
+      "head_sha": "e4acc336c2cbd0e20800b57f22cd224b51ecba80",
+      "check_suite_id": 110069323832,
+      "attempt": 1,
+      "status": "completed",
+      "conclusion": "failure",
+      "created_at": "2026-10-28T00:22:17Z",
+      "updated_at": "2026-10-28T00:22:20Z",
+      "jobs_count": 1,
+      "jobs": [
+        {
+          "job_id": 122553328813,
+          "name": "audit",
+          "status": "completed",
+          "conclusion": "failure",
+          "runner_id": 0,
+          "runner_name": "",
+          "started_at": "2026-10-28T00:22:18Z",
+          "completed_at": "2026-10-28T00:22:20Z",
+          "steps": [],
+          "check_run_url": "https://api.github.com/repos/orgmeriemprismacat-del/verifactu/check-runs/122553328813"
+        }
+      ],
+      "remote_test_status": "NO EXECUTAT",
+      "classification": "runner not allocated; no steps reported"
+    },
+    {
+      "run_id": 40608316738,
+      "url": "https://github.com/orgmeriemprismacat-del/verifactu/actions/runs/40608316738",
+      "name": ".github/workflows/uc106-verified-campus-binding-no-db.yml",
+      "workflow_path": ".github/workflows/uc106-verified-campus-binding-no-db.yml",
+      "event": "push",
+      "head_sha": "e4acc336c2cbd0e20800b57f22cd224b51ecba80",
+      "check_suite_id": 110069297076,
+      "attempt": 1,
+      "status": "completed",
+      "conclusion": "failure",
+      "created_at": "2026-10-28T00:22:12Z",
+      "updated_at": "2026-10-28T00:22:12Z",
+      "jobs_count": 0,
+      "jobs": [],
+      "remote_test_status": "NO EXECUTAT",
+      "classification": "no jobs created; workflow-definition failure consistent with the reproduced pre-existing YAML error"
+    },
+    {
+      "run_id": 40608315326,
+      "url": "https://github.com/orgmeriemprismacat-del/verifactu/actions/runs/40608315326",
+      "name": ".github/workflows/uc088-single-recipient-payment-fraction-no-db.yml",
+      "workflow_path": ".github/workflows/uc088-single-recipient-payment-fraction-no-db.yml",
+      "event": "push",
+      "head_sha": "e4acc336c2cbd0e20800b57f22cd224b51ecba80",
+      "check_suite_id": 110069292840,
+      "attempt": 1,
+      "status": "completed",
+      "conclusion": "failure",
+      "created_at": "2026-10-28T00:22:11Z",
+      "updated_at": "2026-10-28T00:22:11Z",
+      "jobs_count": 0,
+      "jobs": [],
+      "remote_test_status": "NO EXECUTAT",
+      "classification": "no jobs created; workflow-definition failure consistent with the reproduced pre-existing YAML error"
+    }
+  ],
+  "checks": [
+    {
+      "check_run_id": 122553329835,
+      "name": "uc047-release",
+      "url": "https://github.com/orgmeriemprismacat-del/verifactu/actions/runs/40608326432/job/122553329835",
+      "status": "completed",
+      "conclusion": "failure",
+      "check_suite_id": 110069324268,
+      "started_at": "2026-10-28T00:22:18Z",
+      "completed_at": "2026-10-28T00:22:20Z",
+      "output": {
+        "title": null,
+        "summary": null,
+        "text": null,
+        "annotations_count": 2,
+        "annotations_url": "https://api.github.com/repos/orgmeriemprismacat-del/verifactu/check-runs/122553329835/annotations"
+      }
+    },
+    {
+      "check_run_id": 122553329541,
+      "name": "mysql-receipts",
+      "url": "https://github.com/orgmeriemprismacat-del/verifactu/actions/runs/40608326404/job/122553329541",
+      "status": "completed",
+      "conclusion": "failure",
+      "check_suite_id": 110069324205,
+      "started_at": "2026-10-28T00:22:18Z",
+      "completed_at": "2026-10-28T00:22:20Z",
+      "output": {
+        "title": null,
+        "summary": null,
+        "text": null,
+        "annotations_count": 2,
+        "annotations_url": "https://api.github.com/repos/orgmeriemprismacat-del/verifactu/check-runs/122553329541/annotations"
+      }
+    },
+    {
+      "check_run_id": 122553329478,
+      "name": "uc082",
+      "url": "https://github.com/orgmeriemprismacat-del/verifactu/actions/runs/40608326430/job/122553329478",
+      "status": "completed",
+      "conclusion": "failure",
+      "check_suite_id": 110069324274,
+      "started_at": "2026-10-28T00:22:18Z",
+      "completed_at": "2026-10-28T00:22:20Z",
+      "output": {
+        "title": null,
+        "summary": null,
+        "text": null,
+        "annotations_count": 2,
+        "annotations_url": "https://api.github.com/repos/orgmeriemprismacat-del/verifactu/check-runs/122553329478/annotations"
+      }
+    },
+    {
+      "check_run_id": 122553329381,
+      "name": "uc047-offline",
+      "url": "https://github.com/orgmeriemprismacat-del/verifactu/actions/runs/40608326432/job/122553329381",
+      "status": "completed",
+      "conclusion": "failure",
+      "check_suite_id": 110069324268,
+      "started_at": "2026-10-28T00:22:18Z",
+      "completed_at": "2026-10-28T00:22:20Z",
+      "output": {
+        "title": null,
+        "summary": null,
+        "text": null,
+        "annotations_count": 2,
+        "annotations_url": "https://api.github.com/repos/orgmeriemprismacat-del/verifactu/check-runs/122553329381/annotations"
+      }
+    },
+    {
+      "check_run_id": 122553329305,
+      "name": "uc015-tests",
+      "url": "https://github.com/orgmeriemprismacat-del/verifactu/actions/runs/40608326451/job/122553329305",
+      "status": "completed",
+      "conclusion": "failure",
+      "check_suite_id": 110069324323,
+      "started_at": "2026-10-28T00:22:18Z",
+      "completed_at": "2026-10-28T00:22:20Z",
+      "output": {
+        "title": null,
+        "summary": null,
+        "text": null,
+        "annotations_count": 2,
+        "annotations_url": "https://api.github.com/repos/orgmeriemprismacat-del/verifactu/check-runs/122553329305/annotations"
+      }
+    },
+    {
+      "check_run_id": 122553329268,
+      "name": "uc044-mysql-http",
+      "url": "https://github.com/orgmeriemprismacat-del/verifactu/actions/runs/40608326342/job/122553329268",
+      "status": "completed",
+      "conclusion": "failure",
+      "check_suite_id": 110069324074,
+      "started_at": "2026-10-28T00:22:18Z",
+      "completed_at": "2026-10-28T00:22:20Z",
+      "output": {
+        "title": null,
+        "summary": null,
+        "text": null,
+        "annotations_count": 2,
+        "annotations_url": "https://api.github.com/repos/orgmeriemprismacat-del/verifactu/check-runs/122553329268/annotations"
+      }
+    },
+    {
+      "check_run_id": 122553329184,
+      "name": "php-and-sif-tests",
+      "url": "https://github.com/orgmeriemprismacat-del/verifactu/actions/runs/40608326340/job/122553329184",
+      "status": "completed",
+      "conclusion": "failure",
+      "check_suite_id": 110069324073,
+      "started_at": "2026-10-28T00:22:18Z",
+      "completed_at": "2026-10-28T00:22:20Z",
+      "output": {
+        "title": null,
+        "summary": null,
+        "text": null,
+        "annotations_count": 2,
+        "annotations_url": "https://api.github.com/repos/orgmeriemprismacat-del/verifactu/check-runs/122553329184/annotations"
+      }
+    },
+    {
+      "check_run_id": 122553329131,
+      "name": "uc111-tests",
+      "url": "https://github.com/orgmeriemprismacat-del/verifactu/actions/runs/40608326381/job/122553329131",
+      "status": "completed",
+      "conclusion": "failure",
+      "check_suite_id": 110069324171,
+      "started_at": "2026-10-28T00:22:18Z",
+      "completed_at": "2026-10-28T00:22:20Z",
+      "output": {
+        "title": null,
+        "summary": null,
+        "text": null,
+        "annotations_count": 2,
+        "annotations_url": "https://api.github.com/repos/orgmeriemprismacat-del/verifactu/check-runs/122553329131/annotations"
+      }
+    },
+    {
+      "check_run_id": 122553329102,
+      "name": "pure-contracts",
+      "url": "https://github.com/orgmeriemprismacat-del/verifactu/actions/runs/40608326404/job/122553329102",
+      "status": "completed",
+      "conclusion": "failure",
+      "check_suite_id": 110069324205,
+      "started_at": "2026-10-28T00:22:18Z",
+      "completed_at": "2026-10-28T00:22:20Z",
+      "output": {
+        "title": null,
+        "summary": null,
+        "text": null,
+        "annotations_count": 2,
+        "annotations_url": "https://api.github.com/repos/orgmeriemprismacat-del/verifactu/check-runs/122553329102/annotations"
+      }
+    },
+    {
+      "check_run_id": 122553329028,
+      "name": "PHP 8.4 - source and synthetic bank replay",
+      "url": "https://github.com/orgmeriemprismacat-del/verifactu/actions/runs/40608326318/job/122553329028",
+      "status": "completed",
+      "conclusion": "failure",
+      "check_suite_id": 110069323993,
+      "started_at": "2026-10-28T00:22:18Z",
+      "completed_at": "2026-10-28T00:22:20Z",
+      "output": {
+        "title": null,
+        "summary": null,
+        "text": null,
+        "annotations_count": 2,
+        "annotations_url": "https://api.github.com/repos/orgmeriemprismacat-del/verifactu/check-runs/122553329028/annotations"
+      }
+    },
+    {
+      "check_run_id": 122553329027,
+      "name": "uc044-offline",
+      "url": "https://github.com/orgmeriemprismacat-del/verifactu/actions/runs/40608326342/job/122553329027",
+      "status": "completed",
+      "conclusion": "failure",
+      "check_suite_id": 110069324074,
+      "started_at": "2026-10-28T00:22:18Z",
+      "completed_at": "2026-10-28T00:22:20Z",
+      "output": {
+        "title": null,
+        "summary": null,
+        "text": null,
+        "annotations_count": 2,
+        "annotations_url": "https://api.github.com/repos/orgmeriemprismacat-del/verifactu/check-runs/122553329027/annotations"
+      }
+    },
+    {
+      "check_run_id": 122553328937,
+      "name": "uc088-contracts",
+      "url": "https://github.com/orgmeriemprismacat-del/verifactu/actions/runs/40608326267/job/122553328937",
+      "status": "completed",
+      "conclusion": "failure",
+      "check_suite_id": 110069323854,
+      "started_at": "2026-10-28T00:22:18Z",
+      "completed_at": "2026-10-28T00:22:20Z",
+      "output": {
+        "title": null,
+        "summary": null,
+        "text": null,
+        "annotations_count": 2,
+        "annotations_url": "https://api.github.com/repos/orgmeriemprismacat-del/verifactu/check-runs/122553328937/annotations"
+      }
+    },
+    {
+      "check_run_id": 122553328850,
+      "name": "uc006-tests",
+      "url": "https://github.com/orgmeriemprismacat-del/verifactu/actions/runs/40608326314/job/122553328850",
+      "status": "completed",
+      "conclusion": "failure",
+      "check_suite_id": 110069323990,
+      "started_at": "2026-10-28T00:22:18Z",
+      "completed_at": "2026-10-28T00:22:20Z",
+      "output": {
+        "title": null,
+        "summary": null,
+        "text": null,
+        "annotations_count": 2,
+        "annotations_url": "https://api.github.com/repos/orgmeriemprismacat-del/verifactu/check-runs/122553328850/annotations"
+      }
+    },
+    {
+      "check_run_id": 122553328813,
+      "name": "audit",
+      "url": "https://github.com/orgmeriemprismacat-del/verifactu/actions/runs/40608326256/job/122553328813",
+      "status": "completed",
+      "conclusion": "failure",
+      "check_suite_id": 110069323832,
+      "started_at": "2026-10-28T00:22:18Z",
+      "completed_at": "2026-10-28T00:22:20Z",
+      "output": {
+        "title": null,
+        "summary": null,
+        "text": null,
+        "annotations_count": 2,
+        "annotations_url": "https://api.github.com/repos/orgmeriemprismacat-del/verifactu/check-runs/122553328813/annotations"
+      }
+    },
+    {
+      "check_run_id": 122553328670,
+      "name": "PHP 8.2 - source and synthetic bank replay",
+      "url": "https://github.com/orgmeriemprismacat-del/verifactu/actions/runs/40608326318/job/122553328670",
+      "status": "completed",
+      "conclusion": "failure",
+      "check_suite_id": 110069323993,
+      "started_at": "2026-10-28T00:22:18Z",
+      "completed_at": "2026-10-28T00:22:20Z",
+      "output": {
+        "title": null,
+        "summary": null,
+        "text": null,
+        "annotations_count": 2,
+        "annotations_url": "https://api.github.com/repos/orgmeriemprismacat-del/verifactu/check-runs/122553328670/annotations"
+      }
+    },
+    {
+      "check_run_id": 122553328658,
+      "name": "uc088-mysql",
+      "url": "https://github.com/orgmeriemprismacat-del/verifactu/actions/runs/40608326267/job/122553328658",
+      "status": "completed",
+      "conclusion": "failure",
+      "check_suite_id": 110069323854,
+      "started_at": "2026-10-28T00:22:18Z",
+      "completed_at": "2026-10-28T00:22:20Z",
+      "output": {
+        "title": null,
+        "summary": null,
+        "text": null,
+        "annotations_count": 2,
+        "annotations_url": "https://api.github.com/repos/orgmeriemprismacat-del/verifactu/check-runs/122553328658/annotations"
+      }
+    },
+    {
+      "check_run_id": 122553328624,
+      "name": "sif-tests",
+      "url": "https://github.com/orgmeriemprismacat-del/verifactu/actions/runs/40608326235/job/122553328624",
+      "status": "completed",
+      "conclusion": "failure",
+      "check_suite_id": 110069323763,
+      "started_at": "2026-10-28T00:22:18Z",
+      "completed_at": "2026-10-28T00:22:20Z",
+      "output": {
+        "title": null,
+        "summary": null,
+        "text": null,
+        "annotations_count": 2,
+        "annotations_url": "https://api.github.com/repos/orgmeriemprismacat-del/verifactu/check-runs/122553328624/annotations"
+      }
+    },
+    {
+      "check_run_id": 122553328504,
+      "name": "pay-domain",
+      "url": "https://github.com/orgmeriemprismacat-del/verifactu/actions/runs/40608326208/job/122553328504",
+      "status": "completed",
+      "conclusion": "failure",
+      "check_suite_id": 110069323709,
+      "started_at": "2026-10-28T00:22:18Z",
+      "completed_at": "2026-10-28T00:22:20Z",
+      "output": {
+        "title": null,
+        "summary": null,
+        "text": null,
+        "annotations_count": 2,
+        "annotations_url": "https://api.github.com/repos/orgmeriemprismacat-del/verifactu/check-runs/122553328504/annotations"
+      }
+    },
+    {
+      "check_run_id": 122553328451,
+      "name": "uc014-tests",
+      "url": "https://github.com/orgmeriemprismacat-del/verifactu/actions/runs/40608326231/job/122553328451",
+      "status": "completed",
+      "conclusion": "failure",
+      "check_suite_id": 110069323751,
+      "started_at": "2026-10-28T00:22:18Z",
+      "completed_at": "2026-10-28T00:22:20Z",
+      "output": {
+        "title": null,
+        "summary": null,
+        "text": null,
+        "annotations_count": 2,
+        "annotations_url": "https://api.github.com/repos/orgmeriemprismacat-del/verifactu/check-runs/122553328451/annotations"
+      }
+    },
+    {
+      "check_run_id": 122553328362,
+      "name": "static-contract",
+      "url": "https://github.com/orgmeriemprismacat-del/verifactu/actions/runs/40608326230/job/122553328362",
+      "status": "completed",
+      "conclusion": "failure",
+      "check_suite_id": 110069323766,
+      "started_at": "2026-10-28T00:22:18Z",
+      "completed_at": "2026-10-28T00:22:20Z",
+      "output": {
+        "title": null,
+        "summary": null,
+        "text": null,
+        "annotations_count": 2,
+        "annotations_url": "https://api.github.com/repos/orgmeriemprismacat-del/verifactu/check-runs/122553328362/annotations"
+      }
+    }
+  ],
+  "workflow_blob_comparisons": [
+    {
+      "path": ".github/workflows/pay-domain-tests.yml",
+      "head_blob": "4fedfb5031a6552baaf29c900062e1cc83dfaf80",
+      "base_blob": "4fedfb5031a6552baaf29c900062e1cc83dfaf80",
+      "identical": true
+    },
+    {
+      "path": ".github/workflows/uc111-integration.yml",
+      "head_blob": "f6154a57b8aee350520bf87e297f117944b87dde",
+      "base_blob": "f6154a57b8aee350520bf87e297f117944b87dde",
+      "identical": true
+    },
+    {
+      "path": ".github/workflows/uc004-sif-checks.yml",
+      "head_blob": "4a006a28cdecda35a6d883fdd4efefcbbb42a025",
+      "base_blob": "4a006a28cdecda35a6d883fdd4efefcbbb42a025",
+      "identical": true
+    },
+    {
+      "path": ".github/workflows/uc082-legacy-reconciliation.yml",
+      "head_blob": "a8776762e594dffbffc452659448b42652057837",
+      "base_blob": "a8776762e594dffbffc452659448b42652057837",
+      "identical": true
+    },
+    {
+      "path": ".github/workflows/sif-tests.yml",
+      "head_blob": "4c820ce676275c9299f24c7da3a4c30148d638c5",
+      "base_blob": "4c820ce676275c9299f24c7da3a4c30148d638c5",
+      "identical": true
+    },
+    {
+      "path": ".github/workflows/uc014-sif-checks.yml",
+      "head_blob": "e5d52ec94b6121218e581776c8cf40ea3428021d",
+      "base_blob": "e5d52ec94b6121218e581776c8cf40ea3428021d",
+      "identical": true
+    },
+    {
+      "path": ".github/workflows/uc015-sif-checks.yml",
+      "head_blob": "211b4e23585e496772630f627a231b76f311f848",
+      "base_blob": "211b4e23585e496772630f627a231b76f311f848",
+      "identical": true
+    },
+    {
+      "path": ".github/workflows/sif-checks.yml",
+      "head_blob": "2b90d14b826359a2cbd2e6da7ca54bd8cac7f0c5",
+      "base_blob": "2b90d14b826359a2cbd2e6da7ca54bd8cac7f0c5",
+      "identical": true
+    },
+    {
+      "path": ".github/workflows/reviewed-course-installment-integration.yml",
+      "head_blob": "c1b4d6dfa82853310c1ef14f4f3d473c28be4544",
+      "base_blob": "c1b4d6dfa82853310c1ef14f4f3d473c28be4544",
+      "identical": true
+    },
+    {
+      "path": ".github/workflows/uc044-maintenance-checks.yml",
+      "head_blob": "09bde745bd4fb7c38a5a5096c5ea10dcc632413f",
+      "base_blob": "09bde745bd4fb7c38a5a5096c5ea10dcc632413f",
+      "identical": true
+    },
+    {
+      "path": ".github/workflows/uc112-selective-bank-recovery.yml",
+      "head_blob": "1ca9e613770343554f9a0a2bf9802937275b4b6f",
+      "base_blob": "1ca9e613770343554f9a0a2bf9802937275b4b6f",
+      "identical": true
+    },
+    {
+      "path": ".github/workflows/uc088-shared-worker-failclosed.yml",
+      "head_blob": "4b9babe6bec0e854092a515e217c02d660ee1dd7",
+      "base_blob": "4b9babe6bec0e854092a515e217c02d660ee1dd7",
+      "identical": true
+    },
+    {
+      "path": ".github/workflows/uc006-sif-checks.yml",
+      "head_blob": "60b3a4dce749879869efaa39a5a66d438d69ee95",
+      "base_blob": "60b3a4dce749879869efaa39a5a66d438d69ee95",
+      "identical": true
+    },
+    {
+      "path": ".github/workflows/uc047-offline.yml",
+      "head_blob": "426d384ab73a2efad8e2d560b4a4a3582cae4c43",
+      "base_blob": "426d384ab73a2efad8e2d560b4a4a3582cae4c43",
+      "identical": true
+    },
+    {
+      "path": ".github/workflows/payment-audit-uc086.yml",
+      "head_blob": "1db6f80dd56d6a73ceaa9e7235b17eb5e47ff2de",
+      "base_blob": "1db6f80dd56d6a73ceaa9e7235b17eb5e47ff2de",
+      "identical": true
+    },
+    {
+      "path": ".github/workflows/uc106-verified-campus-binding-no-db.yml",
+      "head_blob": "00bdbcc55dcfe5eaa0c2c14424cd77daad4fabb2",
+      "base_blob": "00bdbcc55dcfe5eaa0c2c14424cd77daad4fabb2",
+      "identical": true
+    },
+    {
+      "path": ".github/workflows/uc088-single-recipient-payment-fraction-no-db.yml",
+      "head_blob": "a7950f02a2221af90bf0e987a3b2dbd2bd4d05fa",
+      "base_blob": "a7950f02a2221af90bf0e987a3b2dbd2bd4d05fa",
+      "identical": true
+    }
+  ],
+  "preexisting_failures_on_exact_base": [
+    {
+      "run_id": 40506978064,
+      "url": "https://github.com/orgmeriemprismacat-del/verifactu/actions/runs/40506978064",
+      "name": "SIF PHP MySQL tests",
+      "path": ".github/workflows/sif-tests.yml",
+      "head_sha": "ebc252d5fbe687741405b14262c1feddb821b272",
+      "event": "push",
+      "created_at": "2026-10-27T12:50:37Z",
+      "conclusion": "failure",
+      "jobs_count": 1,
+      "jobs": [
+        {
+          "job_id": 122198654927,
+          "name": "sif-tests",
+          "conclusion": "failure",
+          "runner_id": 0,
+          "runner_name": "",
+          "steps": []
+        }
+      ]
+    },
+    {
+      "run_id": 40506978244,
+      "url": "https://github.com/orgmeriemprismacat-del/verifactu/actions/runs/40506978244",
+      "name": "UC-047 SIF WEB postcommit and release contract",
+      "path": ".github/workflows/uc047-offline.yml",
+      "head_sha": "ebc252d5fbe687741405b14262c1feddb821b272",
+      "event": "push",
+      "created_at": "2026-10-27T12:50:37Z",
+      "conclusion": "failure",
+      "jobs_count": 2,
+      "jobs": [
+        {
+          "job_id": 122198655750,
+          "name": "uc047-release",
+          "conclusion": "failure",
+          "runner_id": 0,
+          "runner_name": "",
+          "steps": []
+        },
+        {
+          "job_id": 122198655949,
+          "name": "uc047-offline",
+          "conclusion": "failure",
+          "runner_id": 0,
+          "runner_name": "",
+          "steps": []
+        }
+      ]
+    },
+    {
+      "run_id": 40506978253,
+      "url": "https://github.com/orgmeriemprismacat-del/verifactu/actions/runs/40506978253",
+      "name": "UC086 payment audit",
+      "path": ".github/workflows/payment-audit-uc086.yml",
+      "head_sha": "ebc252d5fbe687741405b14262c1feddb821b272",
+      "event": "push",
+      "created_at": "2026-10-27T12:50:37Z",
+      "conclusion": "failure",
+      "jobs_count": 1,
+      "jobs": [
+        {
+          "job_id": 122198655919,
+          "name": "audit",
+          "conclusion": "failure",
+          "runner_id": 0,
+          "runner_name": "",
+          "steps": []
+        }
+      ]
+    },
+    {
+      "run_id": 40607529173,
+      "url": "https://github.com/orgmeriemprismacat-del/verifactu/actions/runs/40607529173",
+      "name": ".github/workflows/uc106-verified-campus-binding-no-db.yml",
+      "path": ".github/workflows/uc106-verified-campus-binding-no-db.yml",
+      "head_sha": "ebc252d5fbe687741405b14262c1feddb821b272",
+      "event": "push",
+      "created_at": "2026-10-28T00:14:55Z",
+      "conclusion": "failure",
+      "jobs_count": 0,
+      "jobs": []
+    },
+    {
+      "run_id": 40607528165,
+      "url": "https://github.com/orgmeriemprismacat-del/verifactu/actions/runs/40607528165",
+      "name": ".github/workflows/uc088-single-recipient-payment-fraction-no-db.yml",
+      "path": ".github/workflows/uc088-single-recipient-payment-fraction-no-db.yml",
+      "head_sha": "ebc252d5fbe687741405b14262c1feddb821b272",
+      "event": "push",
+      "created_at": "2026-10-28T00:14:54Z",
+      "conclusion": "failure",
+      "jobs_count": 0,
+      "jobs": []
+    }
+  ],
+  "local_syntax_evidence": {
+    "method": "PyYAML 6.0.3 safe_load on exact fetched file bytes, no workflow commands executed",
+    "results": [
+      {
+        "input": "file106-head",
+        "git_blob_sha": "00bdbcc55dcfe5eaa0c2c14424cd77daad4fabb2",
+        "parser": "PyYAML 6.0.3",
+        "status": "FAIL",
+        "error": "mapping values are not allowed here\n  in \"<unicode string>\", line 81, column 23:\n          - name: Contract: method guards and private code ... \n                          ^",
+        "line": 81,
+        "column": 23,
+        "source_line": "      - name: Contract: method guards and private code must precede PHP bootstrap"
+      },
+      {
+        "input": "file106-base",
+        "git_blob_sha": "00bdbcc55dcfe5eaa0c2c14424cd77daad4fabb2",
+        "parser": "PyYAML 6.0.3",
+        "status": "FAIL",
+        "error": "mapping values are not allowed here\n  in \"<unicode string>\", line 81, column 23:\n          - name: Contract: method guards and private code ... \n                          ^",
+        "line": 81,
+        "column": 23,
+        "source_line": "      - name: Contract: method guards and private code must precede PHP bootstrap"
+      },
+      {
+        "input": "file088-head",
+        "git_blob_sha": "a7950f02a2221af90bf0e987a3b2dbd2bd4d05fa",
+        "parser": "PyYAML 6.0.3",
+        "status": "FAIL",
+        "error": "mapping values are not allowed here\n  in \"<unicode string>\", line 71, column 35:\n          - name: UC-088 approved rule: one payment per fiscal recipie ... \n                                      ^",
+        "line": 71,
+        "column": 35,
+        "source_line": "      - name: UC-088 approved rule: one payment per fiscal recipient (pure)"
+      },
+      {
+        "input": "file088-base",
+        "git_blob_sha": "a7950f02a2221af90bf0e987a3b2dbd2bd4d05fa",
+        "parser": "PyYAML 6.0.3",
+        "status": "FAIL",
+        "error": "mapping values are not allowed here\n  in \"<unicode string>\", line 71, column 35:\n          - name: UC-088 approved rule: one payment per fiscal recipie ... \n                                      ^",
+        "line": 71,
+        "column": 35,
+        "source_line": "      - name: UC-088 approved rule: one payment per fiscal recipient (pure)"
+      }
+    ],
+    "conclusion": "Both YAML definitions contain an unquoted colon followed by a space in a step name; parser rejects them at the same position on base and head. The GitHub zero-job failure is consistent with this defect; exact GitHub annotation text remains unavailable."
+  },
+  "retrieval_limitations": [
+    {
+      "resource": "check-run annotations",
+      "endpoint_example": "https://api.github.com/repos/orgmeriemprismacat-del/verifactu/check-runs/122553329478/annotations",
+      "result": "HTTP 400 INVALID_ARGUMENT",
+      "message": "GitHub Fetch URL is not an allowed public GitHub repository or search endpoint.",
+      "detail": "Attempted annotations for all 20 checks; supported commit/check-runs collection does expose annotation counts but not text. No browser fallback or further endpoint probes."
+    },
+    {
+      "resource": "job logs",
+      "job_ids": [
+        122553329478,
+        122553328624,
+        122553329381,
+        122553329835,
+        122553328813
+      ],
+      "result": "HTTP 404 BlobNotFound",
+      "message": "The specified blob does not exist.",
+      "detail": "All five focal logs unavailable; cannot derive a test failure or billing cause from missing logs."
+    }
+  ],
+  "source_endpoints": [
+    "https://api.github.com/repos/orgmeriemprismacat-del/verifactu/actions/runs?head_sha=e4acc336c2cbd0e20800b57f22cd224b51ecba80&per_page=100",
+    "https://api.github.com/repos/orgmeriemprismacat-del/verifactu/commits/e4acc336c2cbd0e20800b57f22cd224b51ecba80/check-runs?per_page=100",
+    "https://api.github.com/repos/orgmeriemprismacat-del/verifactu/actions/runs/40608326208/jobs?per_page=100",
+    "https://api.github.com/repos/orgmeriemprismacat-del/verifactu/actions/runs/40608326381/jobs?per_page=100",
+    "https://api.github.com/repos/orgmeriemprismacat-del/verifactu/actions/runs/40608326230/jobs?per_page=100",
+    "https://api.github.com/repos/orgmeriemprismacat-del/verifactu/actions/runs/40608326430/jobs?per_page=100",
+    "https://api.github.com/repos/orgmeriemprismacat-del/verifactu/actions/runs/40608326235/jobs?per_page=100",
+    "https://api.github.com/repos/orgmeriemprismacat-del/verifactu/actions/runs/40608326231/jobs?per_page=100",
+    "https://api.github.com/repos/orgmeriemprismacat-del/verifactu/actions/runs/40608326451/jobs?per_page=100",
+    "https://api.github.com/repos/orgmeriemprismacat-del/verifactu/actions/runs/40608326340/jobs?per_page=100",
+    "https://api.github.com/repos/orgmeriemprismacat-del/verifactu/actions/runs/40608326404/jobs?per_page=100",
+    "https://api.github.com/repos/orgmeriemprismacat-del/verifactu/actions/runs/40608326342/jobs?per_page=100",
+    "https://api.github.com/repos/orgmeriemprismacat-del/verifactu/actions/runs/40608326318/jobs?per_page=100",
+    "https://api.github.com/repos/orgmeriemprismacat-del/verifactu/actions/runs/40608326267/jobs?per_page=100",
+    "https://api.github.com/repos/orgmeriemprismacat-del/verifactu/actions/runs/40608326314/jobs?per_page=100",
+    "https://api.github.com/repos/orgmeriemprismacat-del/verifactu/actions/runs/40608326432/jobs?per_page=100",
+    "https://api.github.com/repos/orgmeriemprismacat-del/verifactu/actions/runs/40608326256/jobs?per_page=100",
+    "https://api.github.com/repos/orgmeriemprismacat-del/verifactu/actions/runs/40608316738/jobs?per_page=100",
+    "https://api.github.com/repos/orgmeriemprismacat-del/verifactu/actions/runs/40608315326/jobs?per_page=100",
+    "https://api.github.com/repos/orgmeriemprismacat-del/verifactu/actions/runs?head_sha=ebc252d5fbe687741405b14262c1feddb821b272&per_page=100",
+    "https://api.github.com/repos/orgmeriemprismacat-del/verifactu/actions/runs/40506978064/jobs?per_page=100",
+    "https://api.github.com/repos/orgmeriemprismacat-del/verifactu/actions/runs/40506978244/jobs?per_page=100",
+    "https://api.github.com/repos/orgmeriemprismacat-del/verifactu/actions/runs/40506978253/jobs?per_page=100",
+    "https://api.github.com/repos/orgmeriemprismacat-del/verifactu/actions/runs/40607529173/jobs?per_page=100",
+    "https://api.github.com/repos/orgmeriemprismacat-del/verifactu/actions/runs/40607528165/jobs?per_page=100",
+    "https://api.github.com/repos/orgmeriemprismacat-del/verifactu/contents/.github/workflows?ref=e4acc336c2cbd0e20800b57f22cd224b51ecba80",
+    "https://api.github.com/repos/orgmeriemprismacat-del/verifactu/contents/.github/workflows?ref=ebc252d5fbe687741405b14262c1feddb821b272",
+    "https://api.github.com/repos/orgmeriemprismacat-del/verifactu/contents/.github/workflows/uc106-verified-campus-binding-no-db.yml?ref=e4acc336c2cbd0e20800b57f22cd224b51ecba80",
+    "https://api.github.com/repos/orgmeriemprismacat-del/verifactu/contents/.github/workflows/uc106-verified-campus-binding-no-db.yml?ref=ebc252d5fbe687741405b14262c1feddb821b272",
+    "https://api.github.com/repos/orgmeriemprismacat-del/verifactu/contents/.github/workflows/uc088-single-recipient-payment-fraction-no-db.yml?ref=e4acc336c2cbd0e20800b57f22cd224b51ecba80",
+    "https://api.github.com/repos/orgmeriemprismacat-del/verifactu/contents/.github/workflows/uc088-single-recipient-payment-fraction-no-db.yml?ref=ebc252d5fbe687741405b14262c1feddb821b272"
+  ],
+  "follow_up": "The existing CI startup issue and the two unchanged YAML defects require the owning front. Retrieve the platform annotation through an authorized supported interface before assigning an exact billing/permission/runner cause. Remote PHP/MySQL and environment verification remain NO EXECUTAT; this report does not convert the PR checks to PASS."
+}

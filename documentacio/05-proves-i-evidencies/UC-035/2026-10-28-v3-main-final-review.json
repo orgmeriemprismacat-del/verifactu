@@ -1,0 +1,400 @@
+{
+  "previous_reviewed": "94a80d08f6ea42491c2eeb2452df22e2c1f03a6f",
+  "main_sha": "d459ac45a1407994ea21a64aa3b97f054659518d",
+  "tree_sha": "747acb8a84cf40f0a2ed1c103eaebfc915d57ea4",
+  "files": [
+    {
+      "filename": "00-control/01-governanca/DEC-UC007-INTEGRACIO-MAIN-2026-10-28-01.md",
+      "status": "modified",
+      "additions": 8,
+      "deletions": 0,
+      "changes": 8,
+      "previous_filename": null
+    },
+    {
+      "filename": "00-control/01-governanca/DEC-UC053-INTEGRACIO-2026-10-28-01.md",
+      "status": "modified",
+      "additions": 14,
+      "deletions": 0,
+      "changes": 14,
+      "previous_filename": null
+    },
+    {
+      "filename": "00-control/01-governanca/EXEC-UC007-AUDITORIA-CONSOLIDACIO-2026-10-28-01.md",
+      "status": "modified",
+      "additions": 2,
+      "deletions": 0,
+      "changes": 2,
+      "previous_filename": null
+    },
+    {
+      "filename": "00-control/01-governanca/EXEC-UC007-COMPLECIO-DESENVOLUPAMENT-2026-10-28-02.md",
+      "status": "modified",
+      "additions": 2,
+      "deletions": 0,
+      "changes": 2,
+      "previous_filename": null
+    },
+    {
+      "filename": "00-control/01-governanca/registre-decisions.md",
+      "status": "modified",
+      "additions": 25,
+      "deletions": 0,
+      "changes": 25,
+      "previous_filename": null
+    },
+    {
+      "filename": "documentacio/04-casos-us/UC-007/2026-10-28-auditoria-consolidacio.md",
+      "status": "modified",
+      "additions": 2,
+      "deletions": 0,
+      "changes": 2,
+      "previous_filename": null
+    },
+    {
+      "filename": "documentacio/04-casos-us/UC-007/2026-10-28-defectes-compartits.md",
+      "status": "modified",
+      "additions": 2,
+      "deletions": 0,
+      "changes": 2,
+      "previous_filename": null
+    },
+    {
+      "filename": "documentacio/04-casos-us/UC-007/2026-10-28-desenvolupament-complet.md",
+      "status": "modified",
+      "additions": 2,
+      "deletions": 0,
+      "changes": 2,
+      "previous_filename": null
+    },
+    {
+      "filename": "documentacio/04-casos-us/UC-007/2026-10-28-front1363-consulta-ui.md",
+      "status": "modified",
+      "additions": 2,
+      "deletions": 0,
+      "changes": 2,
+      "previous_filename": null
+    },
+    {
+      "filename": "documentacio/04-casos-us/UC-007/2026-10-28-front945-consulta-proxy-entrada.md",
+      "status": "modified",
+      "additions": 2,
+      "deletions": 0,
+      "changes": 2,
+      "previous_filename": null
+    },
+    {
+      "filename": "documentacio/04-casos-us/UC-007/2026-10-28-integracio-main.md",
+      "status": "added",
+      "additions": 87,
+      "deletions": 0,
+      "changes": 87,
+      "previous_filename": null
+    },
+    {
+      "filename": "documentacio/04-casos-us/UC-007/README.md",
+      "status": "modified",
+      "additions": 10,
+      "deletions": 0,
+      "changes": 10,
+      "previous_filename": null
+    },
+    {
+      "filename": "documentacio/04-casos-us/UC-053/08-desenvolupament-complet-candidata-2026-10-28.md",
+      "status": "modified",
+      "additions": 6,
+      "deletions": 0,
+      "changes": 6,
+      "previous_filename": null
+    },
+    {
+      "filename": "documentacio/04-casos-us/UC-053/10-integracio-main-2026-10-28.md",
+      "status": "added",
+      "additions": 128,
+      "deletions": 0,
+      "changes": 128,
+      "previous_filename": null
+    },
+    {
+      "filename": "documentacio/04-casos-us/UC-053/README.md",
+      "status": "modified",
+      "additions": 63,
+      "deletions": 55,
+      "changes": 118,
+      "previous_filename": null
+    },
+    {
+      "filename": "documentacio/05-proves-i-evidencies/UC-007/2026-10-28-integracio-main/README.md",
+      "status": "added",
+      "additions": 17,
+      "deletions": 0,
+      "changes": 17,
+      "previous_filename": null
+    },
+    {
+      "filename": "documentacio/05-proves-i-evidencies/UC-007/2026-10-28-integracio-main/main-integration-verified.json",
+      "status": "added",
+      "additions": 365,
+      "deletions": 0,
+      "changes": 365,
+      "previous_filename": null
+    },
+    {
+      "filename": "documentacio/05-proves-i-evidencies/UC-007/2026-10-28-integracio-main/preservation-review.json",
+      "status": "added",
+      "additions": 752,
+      "deletions": 0,
+      "changes": 752,
+      "previous_filename": null
+    },
+    {
+      "filename": "documentacio/05-proves-i-evidencies/UC-007/2026-10-28-integracio-main/runtime-review.json",
+      "status": "added",
+      "additions": 1065,
+      "deletions": 0,
+      "changes": 1065,
+      "previous_filename": null
+    },
+    {
+      "filename": "documentacio/05-proves-i-evidencies/UC-053/2026-10-28-desenvolupament-complet/README.md",
+      "status": "modified",
+      "additions": 6,
+      "deletions": 0,
+      "changes": 6,
+      "previous_filename": null
+    },
+    {
+      "filename": "documentacio/05-proves-i-evidencies/UC-053/2026-10-28-integracio-main/README.md",
+      "status": "added",
+      "additions": 55,
+      "deletions": 0,
+      "changes": 55,
+      "previous_filename": null
+    },
+    {
+      "filename": "documentacio/05-proves-i-evidencies/UC-053/2026-10-28-integracio-main/main-integration-verified.json",
+      "status": "added",
+      "additions": 2283,
+      "deletions": 0,
+      "changes": 2283,
+      "previous_filename": null
+    },
+    {
+      "filename": "documentacio/README.md",
+      "status": "modified",
+      "additions": 2,
+      "deletions": 0,
+      "changes": 2,
+      "previous_filename": null
+    },
+    {
+      "filename": "intranet/README.md",
+      "status": "modified",
+      "additions": 2,
+      "deletions": 0,
+      "changes": 2,
+      "previous_filename": null
+    },
+    {
+      "filename": "sif/config/README.md",
+      "status": "modified",
+      "additions": 2,
+      "deletions": 0,
+      "changes": 2,
+      "previous_filename": null
+    },
+    {
+      "filename": "sif/tests/README.md",
+      "status": "modified",
+      "additions": 2,
+      "deletions": 2,
+      "changes": 4,
+      "previous_filename": null
+    }
+  ],
+  "conclusion": "26 documentation files only; UC035 consumed runtime, schema and PAY manifest unchanged. Latest canonical registry/README retained; own UC035 registry sections appended. Actual main read via Git ref, not stale PR base metadata.",
+  "registry_blob": "9b20c32d1cd0b5afd5b2941a4c721503fb26d046",
+  "open_prs_recent": [
+    {
+      "number": 1394,
+      "title": "feat(UC-035): consulta fiscal i accés temporal auditat",
+      "sha": "9fd69e3260cf097bd7bc4fd3d909aff67f48db13",
+      "updated_at": "2026-10-28T02:02:39Z"
+    },
+    {
+      "number": 924,
+      "title": "fix(UC-054): alertar REVIEW en preflight i consolidar cua fiscal (NO-GO)",
+      "sha": "a06978916f28c56adbb6edba018fb6b2276de3cf",
+      "updated_at": "2026-10-28T01:56:09Z"
+    },
+    {
+      "number": 922,
+      "title": "fix/docs(UC-077): visibilitat dels conflictes d'integritat AEAT i auditoria canònica",
+      "sha": "3c40534ac691b8ae8df6f6f97439bd180529bcb9",
+      "updated_at": "2026-10-28T01:56:07Z"
+    },
+    {
+      "number": 1296,
+      "title": "fix(UC005/074): font revisada sota lock, snapshot i composició main159",
+      "sha": "b55604b9812964e39d6291559621818c2f079a07",
+      "updated_at": "2026-10-28T01:56:06Z"
+    },
+    {
+      "number": 1316,
+      "title": "feat(UC-074/075/076): correccions fiscals aprovades i consumidors amb recuperació",
+      "sha": "07939f6150571881b1bd480314bac7dff0e02d6c",
+      "updated_at": "2026-10-28T01:56:05Z"
+    },
+    {
+      "number": 1295,
+      "title": "UC-090: descompte prepagament i postcobrament — consolidació parcial (DRAFT / NO-GO)",
+      "sha": "316988499e2e403d17454aae34da4d2813795264",
+      "updated_at": "2026-10-28T01:47:44Z"
+    },
+    {
+      "number": 1363,
+      "title": "feat/fix(UC-080): auditar denegacions sense factura, HMAC i custòdia fail-closed",
+      "sha": "fc04443264992d7aaaec2e2e81d02dee2edc1d90",
+      "updated_at": "2026-10-28T01:46:57Z"
+    },
+    {
+      "number": 945,
+      "title": "fix(UC-128): fase mínima fiscal, recuperació PAY i presència Unicode",
+      "sha": "75444187aecc57b5bd457f2aad7965d3fb16ddb2",
+      "updated_at": "2026-10-28T01:46:55Z"
+    },
+    {
+      "number": 1391,
+      "title": "feat(UC-030): descoberta operativa completa; consolidació compartida pendent",
+      "sha": "c8d053bf80b677d670e1675f3775125bacf6e28a",
+      "updated_at": "2026-10-28T01:35:27Z"
+    },
+    {
+      "number": 1390,
+      "title": "UC-028: registre acreditat, recuperació i notificació; dependències #903/#927",
+      "sha": "2795798a9d4a44a5fa76c4f858c6191d9333653d",
+      "updated_at": "2026-10-28T01:32:06Z"
+    },
+    {
+      "number": 1182,
+      "title": "test/docs(UC-128): governança selectiva de #945 i reauditoria independent sobre main",
+      "sha": "576e06c5ff4d778e33b8518ca13fcd469f4a8bae",
+      "updated_at": "2026-10-28T01:19:06Z"
+    },
+    {
+      "number": 1006,
+      "title": "integration(UC-015): PACK fraccions, confirmació per IDPAG i retorn PAY–SIF segur (DRAFT)",
+      "sha": "3c1ccfc1314af6c4c61829f38129271864e92ede",
+      "updated_at": "2026-10-28T01:19:02Z"
+    },
+    {
+      "number": 1370,
+      "title": "UC-118 — reconciliació amb main pendent; manifest i runner publicats, validació ajornada",
+      "sha": "0ee99d0ffc890e85330954f2578209e527166249",
+      "updated_at": "2026-10-28T01:18:59Z"
+    },
+    {
+      "number": 1372,
+      "title": "UC-016 · DESENVOLUPAMENT COMPLET EN CANDIDATA — WEB/PAY/SIF (DRAFT · QA ajornada)",
+      "sha": "f08e1d72ec649066f18cc37935db5a17fc0d6e27",
+      "updated_at": "2026-10-27T12:52:23Z"
+    },
+    {
+      "number": 1365,
+      "title": "fix(UC-118): consentiment GET→POST preservat fins al COMMIT UC091",
+      "sha": "e817782ba562a22c4981a8d5d8b313bcf30fd284",
+      "updated_at": "2026-10-27T10:24:44Z"
+    },
+    {
+      "number": 1366,
+      "title": "integration(UC-118/091): preservar consentiment WEB i enduriment SIF en un únic candidat",
+      "sha": "bfa26d7efe508689b3e0608a5228b6093386423a",
+      "updated_at": "2026-10-27T10:24:18Z"
+    },
+    {
+      "number": 1379,
+      "title": "integration(UC016): reconciliar productor WEB UC118/091 amb candidata #1372",
+      "sha": "8ad37e6e294126876b9a737428d325653d5b95b7",
+      "updated_at": "2026-10-27T10:16:26Z"
+    },
+    {
+      "number": 1099,
+      "title": "integration(UC-016): consolidació selectiva GRUP/PACK, ledger i F-01 defensiu (NO-GO)",
+      "sha": "701d17a22eb9cf5f3315e412dcbe052151b95132",
+      "updated_at": "2026-10-27T07:27:47Z"
+    },
+    {
+      "number": 1328,
+      "title": "DRAFT UC-118/UC-091: signed WEB group offer → atomic commercial journal",
+      "sha": "8ad37e6e294126876b9a737428d325653d5b95b7",
+      "updated_at": "2026-10-27T06:54:48Z"
+    },
+    {
+      "number": 1367,
+      "title": "fix(UC-016/015): validar canal legacy abans de UC-130 (DRAFT)",
+      "sha": "8c42a739afa8b3d2d0c821c25970e94700d8bdf2",
+      "updated_at": "2026-10-27T06:33:08Z"
+    },
+    {
+      "number": 936,
+      "title": "fix(UC-001): client documental IPv6 TEST i límit cURL sense recuperar legacy",
+      "sha": "7291f73c1b5651a2d761671c300605195d5c8530",
+      "updated_at": "2026-10-27T06:21:50Z"
+    },
+    {
+      "number": 1291,
+      "title": "audit/test/docs(UC-091): trams GRUP, gate sense efectes i pendents als owners",
+      "sha": "ed5072f746a34da114eddc54e16125c86159deb3",
+      "updated_at": "2026-10-27T04:32:49Z"
+    },
+    {
+      "number": 1350,
+      "title": "integration(UC-016): resoldre conflictes amb main sense pèrdua de proves ni release",
+      "sha": "18d05ffa5ebae907ec9f20b8a41731750b0f3457",
+      "updated_at": "2026-10-27T04:22:37Z"
+    },
+    {
+      "number": 1333,
+      "title": "fix(UC005): formulari seleccionat i recuperació amb guards de main159",
+      "sha": "4acf0f56bfc9a9fbd55f70e089a6d9b4016664e7",
+      "updated_at": "2026-10-27T01:22:37Z"
+    },
+    {
+      "number": 1322,
+      "title": "fix(UC005): composició main159, PDF únic i evidència de 43 runners locals",
+      "sha": "813bdf01cd3f5cd111956fcc1ff9d069be9f26e4",
+      "updated_at": "2026-10-27T01:22:35Z"
+    },
+    {
+      "number": 880,
+      "title": "fix(UC005): data original, línies fiscals i auditoria CLI preservades",
+      "sha": "08862d60f97df38cc318150c9559c5de412dc1aa",
+      "updated_at": "2026-10-27T01:22:31Z"
+    },
+    {
+      "number": 1352,
+      "title": "fix(UC-016): portar guards fiscals a main preservant protocol de receptor per pagament",
+      "sha": "34f5a3fa886e3d192b337089b162dc9dcae8921c",
+      "updated_at": "2026-10-27T00:59:49Z"
+    },
+    {
+      "number": 1347,
+      "title": "docs(UC-009): revalidació postmerge i clausura estàtica PAY (NO-GO)",
+      "sha": "8bab8aef04e3a2e3ec83682cb7025c0cd878ed26",
+      "updated_at": "2026-10-26T23:39:45Z"
+    },
+    {
+      "number": 1334,
+      "title": "integration(UC-016): reunir guards SIF i release PAY amb hashes verificats (DRAFT)",
+      "sha": "67e54f9ab7a23ea007887d7dd35f87b84ec939b0",
+      "updated_at": "2026-10-26T21:53:28Z"
+    },
+    {
+      "number": 1338,
+      "title": "fix: regressions de SIF, CLI i proves (176 fallades resoltes)",
+      "sha": "a420989fe463aaf21115ee7e48ef64138edf2889",
+      "updated_at": "2026-10-26T10:13:50Z"
+    }
+  ],
+  "query_limits": "Latest 30 updated open PRs plus scope-specific searches. Empty search results alone are not used as proof of ownership absence; detailed previous owner inventory is retained."
+}

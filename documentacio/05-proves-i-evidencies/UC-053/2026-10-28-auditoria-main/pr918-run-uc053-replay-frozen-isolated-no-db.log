@@ -1,0 +1,17 @@
+PASS first RECHECK resolves supported dimension
+PASS first RECHECK makes two fresh source reads
+PASS intent and terminal persisted by fake store
+PASS identical replay reuses historic receipt without WEB read
+PASS forged_scope rehashed terminal rejected
+PASS forged_run rehashed terminal rejected
+PASS forged_diagnostic rehashed terminal rejected
+PASS all fully-rehashed forgery rejects avoid WEB reads
+PASS changed correlation id rejected
+PASS correlation mismatch avoids WEB read
+PASS new RECHECK records PENDING divergence
+PASS new RECHECK performs exactly two reads
+PASS historical receipt remains RESOLVED after newer PENDING
+PASS historic replay does not rerun reconciliation
+PASS changed current frozen target rejects old receipt
+PASS source not reread after frozen target mismatch
+UC053_REPLAY_EXACT_SERVICE: 16 PASS / 0 FAIL; no DB, inspector stub

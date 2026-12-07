@@ -90,7 +90,7 @@ final class PaymentActionEventRepository implements PaymentActionEventWriter
         $normalized = $this->validate($event);
         $uuid = $this->uuidGenerator->generate();
 
-        $db->prepare(
+        $statement = $db->prepare(
             'INSERT INTO payment_action_event (
                 UUID_EVENT, UUID_PAYMENT, PAYMENT_IDEMPOTENCY_KEY, REQUEST_ID,
                 CORRELATION_ID, CAUSATION_ID, ACTION, RESULT, IS_TERMINAL,
@@ -98,7 +98,8 @@ final class PaymentActionEventRepository implements PaymentActionEventWriter
                 ACTOR_ROLE, REASON_CODE, BEFORE_HASH, AFTER_HASH, CHANGESET_JSON,
                 ERROR_CODE, OCCURRED_AT
             ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
-        )->execute([
+        );
+        if ($statement === false || !$statement->execute([
             $uuid,
             $normalized['uuid_payment'],
             $normalized['payment_idempotency_key'],
@@ -119,7 +120,9 @@ final class PaymentActionEventRepository implements PaymentActionEventWriter
             $this->encodeChangeset($normalized['changeset']),
             $normalized['error_code'],
             $normalized['occurred_at'],
-        ]);
+        ])) {
+            throw SifException::unavailable('Payment audit event could not be persisted');
+        }
 
         return $uuid;
     }

@@ -1,0 +1,22 @@
+PASS reject missing actor before SQL
+PASS reject untrusted wrong operation
+PASS reject untrusted wrong subject
+PASS reject unapproved discount type
+PASS reject nonpending validation
+PASS prepare + private store + READY without fiscal effects
+PASS same replay does not insert another row
+PASS new request key with same content reuses validation evidence
+FAIL replay rejects invalid lifecycle field DELETED_AT: expected error not thrown
+FAIL replay rejects invalid lifecycle field DELETION_PROOF_HASH: expected error not thrown
+FAIL replay rejects invalid lifecycle field ACCESS_CLASSIFICATION: expected error not thrown
+FAIL replay rejects invalid lifecycle field DELETE_AFTER: expected error not thrown
+FAIL READY replay rechecks a concurrently resolved owner: expected error not thrown
+FAIL READY finalization rejects concurrent resolved: expected error not thrown
+FAIL READY finalization rejects concurrent deleted: expected error not thrown
+PASS reused key with changed bytes fails closed
+PASS separate validation never reuses other identity
+PASS failed private write records FAILED but preserves metadata for retry
+PASS retry FAILED metadata writes bytes and reaches READY
+PASS missing READY private bytes never treated as successful replay
+UC-116 fake PDO submission: 13 PASS / 7 FAIL (no MySQL/HTTP/SMTP)
+exit=1

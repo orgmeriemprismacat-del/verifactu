@@ -1,0 +1,253 @@
+{
+  "uc": "UC031",
+  "main_sha": "ebc252d5fbe687741405b14262c1feddb821b272",
+  "reviewed_at_utc": "2026-10-28T00:46:09.629281+00:00",
+  "runtime": "PHP 8.3.6, SQLite in memory, local HTTP with synthetic authentication/SIF",
+  "runners": [
+    {
+      "runner": "sif/tests/run-uc031-producer-offline.php",
+      "exit_code": 0,
+      "result": "PASS",
+      "counts": {
+        "PASS": 37,
+        "FAIL": 0
+      },
+      "unit": "test methods",
+      "log": "producer-producer.log",
+      "log_sha256": "bf5a9c6ff442c03cbabca33fe52ddd6e657c32eacb3b5d0e769631378472ac3f"
+    },
+    {
+      "runner": "sif/tests/run-uc031-composition-diagnostic.php",
+      "exit_code": 0,
+      "result": "PASS",
+      "counts": {
+        "PASS": 6,
+        "FAIL": 0,
+        "OBSERVATION": 0
+      },
+      "unit": "scenarios",
+      "log": "producer-composition.json",
+      "log_sha256": "a5ec63dc262d0cb0d2fe390b0d607b407490443f4f7bbd201d95b9959d6b47bb"
+    },
+    {
+      "runner": "sif/tests/run-uc031-common-case.php",
+      "exit_code": 0,
+      "result": "PASS",
+      "counts": {
+        "PASS": 6,
+        "FAIL": 0
+      },
+      "unit": "scenarios",
+      "log": "producer-common-case.log",
+      "log_sha256": "1ce62243468611eff7571a33a884f10e6019015c2f837296903115726791d0a0"
+    },
+    {
+      "runner": "sif/tests/run-uc076-offline.php",
+      "exit_code": 0,
+      "result": "PASS",
+      "counts": {
+        "PASS": 36,
+        "FAIL": 0
+      },
+      "unit": "test methods",
+      "log": "producer-uc076-offline.log",
+      "log_sha256": "1d2d2ed1f580152f673c73bd7c671aabaa0865e099d4049f259a0b238e121c9b"
+    },
+    {
+      "runner": "sif/tests/run-uc076-common-closure-no-db.php",
+      "exit_code": 0,
+      "result": "PASS",
+      "counts": {
+        "checks": 19,
+        "failed": 0,
+        "real_mysql": false,
+        "deployed": false
+      },
+      "unit": "runtime assertions",
+      "log": "producer-common-closure.log",
+      "log_sha256": "1b614a7d9da21687715354f400e2a18eb33da2c9aac5889a5e50a0195439f652"
+    },
+    {
+      "runner": "intranet/tests/test-uc076-subsanation-workflow.php",
+      "exit_code": 0,
+      "result": "PASS",
+      "counts": {
+        "PASS": 43,
+        "FAIL": 0
+      },
+      "unit": "checks",
+      "log": "test-uc076-subsanation-workflow.php.log",
+      "log_sha256": "76ffe9c7aeb5652d663ef45044f6039b918c07eb266e5b6789a82e6e409511a8"
+    },
+    {
+      "runner": "intranet/tests/test-uc076-invoice-selection.php",
+      "exit_code": 0,
+      "result": "PASS",
+      "counts": {
+        "PASS": 26,
+        "FAIL": 0
+      },
+      "unit": "checks",
+      "log": "test-uc076-invoice-selection.php.log",
+      "log_sha256": "de52555446ddbe087968382077e40e88ea62e013da8cab1424b18c8fe052b692"
+    },
+    {
+      "runner": "sif/tests/run-uc054-queue-alerts-pure.php",
+      "exit_code": 0,
+      "result": "PASS",
+      "counts": {
+        "PASS": 76,
+        "FAIL": 0
+      },
+      "unit": "checks",
+      "log": "run-uc054-queue-alerts-pure.php.log",
+      "log_sha256": "a08b126f0988458813226201b85472a228670e699493c94c167861c125e37239"
+    },
+    {
+      "runner": "sif/tests/run-uc054-queue-head-no-db.php",
+      "exit_code": 0,
+      "result": "PASS",
+      "counts": {
+        "PASS": 6,
+        "FAIL": 0
+      },
+      "unit": "checks",
+      "log": "run-uc054-queue-head-no-db.php.log",
+      "log_sha256": "98c3f61e0badff7e67467b604781fae431d62acbfde0cf8c014f1369ea0f46a1"
+    },
+    {
+      "runner": "sif/tests/run-uc077-queue-sqlite.php",
+      "exit_code": 0,
+      "result": "PASS",
+      "counts": {
+        "PASS": 18,
+        "FAIL": 0
+      },
+      "unit": "checks",
+      "log": "run-uc077-queue-sqlite.php.log",
+      "log_sha256": "d80de192ab9096febd0e110204120bef1210f3562220c256d2fe64e6760314f1"
+    },
+    {
+      "runner": "sif/tests/run-uc077-recovery-clock-no-db.php",
+      "exit_code": 0,
+      "result": "PASS",
+      "counts": {
+        "PASS": 12,
+        "FAIL": 0
+      },
+      "unit": "checks",
+      "log": "run-uc077-recovery-clock-no-db.php.log",
+      "log_sha256": "031d08903f9e201713618ebab30cd56b5473cf773c217369c739d690b46f811f"
+    },
+    {
+      "runner": "sif/tests/run-uc077-retry-clock-no-db.php",
+      "exit_code": 0,
+      "result": "PASS",
+      "counts": {
+        "PASS": 11,
+        "FAIL": 0
+      },
+      "unit": "checks",
+      "log": "run-uc077-retry-clock-no-db.php.log",
+      "log_sha256": "2e5762c944858c4315ae10036c0d54d37358c895224ec58a6ba88e506394d0af"
+    },
+    {
+      "runner": "intranet/tests/test-uc076-preview-recovery-contract.php",
+      "exit_code": 0,
+      "result": "PASS",
+      "counts": {
+        "PASS": 35,
+        "FAIL": 0
+      },
+      "unit": "checks",
+      "log": "test-uc076-preview-recovery-contract.php.log",
+      "scope": "Consumer-only synthetic response/session or actual local HTTP with synthetic identity and SIF",
+      "log_sha256": "200e3761739276ea2ecdb308753d1ee8bdb6ad2209220526ff4e2b6d221bfb20"
+    },
+    {
+      "runner": "intranet/tests/test-uc076-common-entry-http.py",
+      "exit_code": 0,
+      "result": "PASS",
+      "counts": {
+        "PASS": 21,
+        "FAIL": 0
+      },
+      "unit": "checks",
+      "log": "test-uc076-common-entry-http.py.log",
+      "scope": "Consumer-only synthetic response/session or actual local HTTP with synthetic identity and SIF",
+      "log_sha256": "4aea07adb56fcc8112fffe42e62121fb8a2661434685f6053b511846ccdae6e7"
+    },
+    {
+      "runner": "intranet/tests/test-uc076-session-durability.php",
+      "exit_code": 0,
+      "result": "PASS",
+      "counts": {
+        "PASS": 7,
+        "FAIL": 0
+      },
+      "unit": "checks",
+      "log": "test-uc076-session-durability.php.log",
+      "scope": "Consumer-only synthetic response/session or actual local HTTP with synthetic identity and SIF",
+      "log_sha256": "3ce93865b6e38c11a282508f4def1b21e3494c5a0a3fa1e5bf8812c62122f330"
+    },
+    {
+      "runner": "sif/tests/run-uc031-terminal-recovery.php",
+      "exit_code": 0,
+      "result": "PASS",
+      "counts": {
+        "PASS": 40,
+        "FAIL": 0
+      },
+      "unit": "scenarios",
+      "log": "terminal-recovery.log",
+      "log_sha256": "90a4eddf7e78e642d2adb89b5318917158831fadba4938178a0c06842bb3d70c"
+    },
+    {
+      "runner": "sif/tests/run-uc031-read-model.php",
+      "exit_code": 0,
+      "result": "PASS",
+      "counts": {
+        "PASS": 10,
+        "FAIL": 0
+      },
+      "unit": "scenarios",
+      "log": "read-model.log",
+      "log_sha256": "18b9111edcc4ed5487b32a5bb9bcde9f1810be07a381a68f31fb114c9c5e5fb1"
+    }
+  ],
+  "overlap": "Producer and UC076 offline execute the same seven methods from SubsanationContractTest (4) and AeatCorrectionPolicyTest (3). Scenario/assertion counts are not unique test-method totals.",
+  "no_unique_grand_total": true,
+  "static_verification": {
+    "php_lint": {
+      "PASS": 34,
+      "FAIL": 0
+    },
+    "autoload_new_classes": {
+      "PASS": 3,
+      "FAIL": 0
+    },
+    "manifest_additions": 3,
+    "manifest_removals": 0,
+    "php_sql_tree_closure": 1058,
+    "uc054_source_contracts": {
+      "PASS": 3,
+      "FAIL": 0,
+      "log": "uc054-static-after.log",
+      "before_log": "uc054-static-before.log",
+      "manifest": "uc054-static-summary.json"
+    }
+  },
+  "not_executed": [
+    "MySQL/InnoDB, advisory/row locks, isolation, concurrent claims and real durability",
+    "AEAT SOAP/TEST/PRE/PROD and external evidence files",
+    "Live hosting, real login/roles, HMAC/TLS between hosts, Chromium",
+    "Full release package generation, release hashes, FTP, deployment, migrations, operational flags",
+    "Remote CI qualification"
+  ],
+  "historical_failures_preserved": {
+    "audit_commit": "00cb2042be913e8a36f488fee5cc5377a535c1e3",
+    "initial_composition": "../2026-10-28/uc031-composition.json",
+    "obsolete_pending_gate": "common-closure-before-fix.log",
+    "disposition": "Corrected in candidate; historical outputs unchanged"
+  }
+}

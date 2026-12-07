@@ -1,0 +1,153 @@
+{
+  "uc": "UC-080",
+  "date_local": "2026-10-27",
+  "repository": "orgmeriemprismacat-del/verifactu",
+  "branch": "audit/uc080-access-failclosed-20261027",
+  "base_main": "85f5205795b3e4051810d6a3d2fc499ae1733cfb",
+  "pr": 1363,
+  "status": "Code/test/docs on OPEN/DRAFT PR; no merge or hosting deployment",
+  "executed": {
+    "runtime": "PHP 8.4.24 CLI, local subset with checked Git blob hashes",
+    "suite": "php sif/tests/run-uc080-signed-denial-http-no-db.php",
+    "checks_pass": 91,
+    "checks_fail": 0,
+    "exit_code": 0,
+    "http": "127.0.0.1 loopback on ephemeral local PHP server",
+    "real_files": {
+      "endpoint": "sif/public/api/documents/download.php",
+      "authenticator": "sif/src/Service/InternalApiAuthenticator.php",
+      "replay_writer": "sif/src/Repository/InternalApiRequestRepository.php",
+      "scope_resolver": "sif/src/Service/InternalInvoiceScopeResolver.php",
+      "audit_writer": "sif/src/Repository/SifAuditEventRepository.php",
+      "document_id": "sif/src/Service/DocumentDownloadId.php"
+    },
+    "faked_dependencies": [
+      "ConnectionFactory PDO connection",
+      "PDO/PDOStatement data persistence",
+      "InvoiceDocumentAccessService final lookup/ACL",
+      "MySQL engine"
+    ],
+    "scenarios": [
+      "GET 405 and oversized POST 413 before DB",
+      "incorrect HMAC key and expired signed timestamp",
+      "failed replay claim",
+      "invalid JSON, noncanonical ID after authentic HMAC",
+      "scope role absent with real resolver",
+      "unknown document after valid HMAC",
+      "no duplicate audit for known denied document",
+      "failed audit SQL and reversible transactions fail closed",
+      "replayed actual signed HTTP request receives 409 and no second claim",
+      "authenticated vs unauthenticated actor and request id lineage"
+    ],
+    "sources_sha": {
+      "sif/tests/run-uc080-signed-denial-http-no-db.php": "76cc3eb182a268f7161803b3db56df5c51006025",
+      "sif/public/api/documents/download.php": "1ae94a0698c8d1cfe714922bdb13e73b270d8cd0",
+      "sif/src/Service/InternalApiAuthenticator.php": "23b43d847d8781e746d6571bc7c6f7dc31424ada",
+      "sif/src/Repository/InternalApiRequestRepository.php": "aa0e7fa5eb06cf5733ffa373081449f532b6b586",
+      "sif/src/Service/InternalInvoiceScopeResolver.php": "9b684ed9da47c893265ac65fc1ebaf107f480f27",
+      "sif/src/Repository/SifAuditEventRepository.php": "413ec87fa534d139ed7a7ad024f9032e510c7ba2",
+      "sif/src/Service/DocumentDownloadId.php": "cf176e66eaf32766dbe02c658b9734b73e9cdc2e",
+      "sif/src/Service/PrivateDocumentStore.php": "903738a2ce356cc0ea37dddfd47c9f257a855202",
+      "sif/src/autoload.php": "90a706911186688d3f4e81cdcd3ef137dddadbd8"
+    }
+  },
+  "rerun": {
+    "run-uc080-document-access-no-db.php": {
+      "pass": 17,
+      "fail": 0,
+      "exit_code": 0
+    },
+    "run-uc080-hmac-claim-no-db.php": {
+      "pass": 19,
+      "fail": 0,
+      "exit_code": 0
+    },
+    "run-uc080-http-errors-no-db.php": {
+      "pass": 15,
+      "fail": 0,
+      "exit_code": 0
+    },
+    "run-uc080-real-hmac-no-db.php": {
+      "pass": 34,
+      "fail": 0,
+      "exit_code": 0
+    },
+    "run-uc080-unresolved-attempt-http-no-db.php": {
+      "pass": 87,
+      "fail": 0,
+      "exit_code": 0,
+      "blob_sha": "d3d4b1db863a7ddb514441001dcf58628bb19a3d"
+    },
+    "run-uc080-signed-denial-http-no-db.php": {
+      "pass": 91,
+      "fail": 0,
+      "exit_code": 0
+    },
+    "total_pass": 263,
+    "total_fail": 0,
+    "lint": "25/25 PHP files in reconstructed subset: PASS, not full repository"
+  },
+  "failures_prevented": [
+    "HMAC role and actor spoofing",
+    "reused request ID",
+    "wrong method/path/body signature",
+    "unsigned request id in audit",
+    "noncanonical document id",
+    "duplicate fiscal/unresolved access audit",
+    "uncommitted implicit audit recorded as durable"
+  ],
+  "dependencies": {
+    "uc078": "PR #1362 remains DRAFT and owns recipient PDF-only + fiscal invoice/document UUID policy",
+    "uc069": "Authenticator source from main, other PRs modifying authenticator not overwritten",
+    "recipients": "No external student/company access or new permission exposed"
+  },
+  "unexecuted": [
+    "full GitHub checkout suite",
+    "real PDO MySQL 8/locks",
+    "HTTP+real DB simultaneous integration",
+    "PAY DEV/TEST hosting",
+    "browser and real fiscal recipient authorization",
+    "physical PDF QR optical verification"
+  ],
+  "expressly_deferred": [
+    "PDF crash #696"
+  ],
+  "not_performed": [
+    "merge",
+    "FTP",
+    "deployment",
+    "database migrations",
+    "flags",
+    "SMTP",
+    "AEAT"
+  ],
+  "ci_current_head": {
+    "head_sha": "7edecc391fc25efe807d0286777ba3997eea928b",
+    "workflow_run_id": 40452342834,
+    "workflow": "UC-080 signed document access and durable audit (offline)",
+    "conclusion": "failure",
+    "job_id": 122017726386,
+    "executed_steps": 0,
+    "interpretation": "Infrastructure blocked: no checkout, PHP lint or project assertion executed in this GitHub Actions job; do not mark PASS or functional FAIL based on this run."
+  },
+  "companion_owner_policy_overlay": {
+    "owner_pr": 1362,
+    "owner_head_observed": "d41ad866322e40b9d7fab9b84ded91bcd5953b18",
+    "owner_policy_blob": "e621acd99ff446c56468b4180df55cc8ecbebcd7",
+    "base_main_policy_blob": "6a98804ccda22444475253631369e042809510ea",
+    "method": "Temporary file overlay of the exact owner policy blob on local UC-080 exact-source subset; no repository changes; restored original main policy blob after checking",
+    "results": [
+      {
+        "name": "run-uc080-document-access-no-db.php",
+        "pass": 17,
+        "fail": 0
+      },
+      {
+        "name": "ad-hoc PHP policy cases (PDF/UUID/role/scope)",
+        "pass": 8,
+        "fail": 0
+      }
+    ],
+    "note": "Supplemental 25 checks are compatibility probes, not part of the six-runner 263 count, not an actual combined GitHub checkout, and do not mark owner PR merged."
+  }
+}

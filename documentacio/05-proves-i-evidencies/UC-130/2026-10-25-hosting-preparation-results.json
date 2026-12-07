@@ -1,0 +1,21 @@
+{
+  "status": "PREFLIGHT_RELATIONSHIP_FIXED_LOCAL_TESTS_PASS_HOSTING_BLOCKED",
+  "tests": {
+    "pure_php84": 37,
+    "mysql84_total": 84,
+    "offline_report": "BLOCKED",
+    "offline_pass": 59,
+    "offline_blocked": 10,
+    "offline_fail": 0,
+    "offline_writes_performed": false
+  },
+  "same_server_check": "actual @@server_uuid of retained reader and owner PDO",
+  "separate_identity_check": "distinct PDO and CURRENT_USER() metadata; identifiers not emitted",
+  "hosting_access": "no configured capabilities, private vars, credentials, identities or Prisma-specific allowed hosts; no remote probes attempted",
+  "source_sha256": {
+    "intranet/scripts/uc130-preflight.php": "0c5aced2bc1c3d4575869d94e1d39c02e049929da0bdad981e6832a43a31a822",
+    "intranet/tests/uc130_preflight_test.php": "116a556ee6050d250a38420fe5e903f45a9be1814727305603aaf8a77c3d1d85",
+    "documentacio/07-operacio-i-desplegaments/UC130-DEV-ACCEPTACIO-OPERADOR-2026-10-25.md": "182c6027ab4f32674f2028bdf6fc03e510330403485fefc85dfba97c804b620b"
+  },
+  "own_disposable_mysql_cleanup": true
+}

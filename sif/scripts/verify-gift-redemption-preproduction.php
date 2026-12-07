@@ -86,6 +86,7 @@ if (!$result['checks']['execute_enrollment_id_from_environment']
 
 $enrollmentId = (int) $enrollmentIdRaw;
 $sifDb = ConnectionFactory::make($config);
+    \Prisma\Sif\Service\PaymentCliReportAudit::start($sifDb, $config, 'verify-gift-redemption-preproduction', 'EXPORT');
 $legacyDb = ConnectionFactory::makeLegacy($config);
 
 $invoiceCountBefore = scalarInt($sifDb, 'SELECT COUNT(*) FROM factura');

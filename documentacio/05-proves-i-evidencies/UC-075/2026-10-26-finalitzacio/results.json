@@ -1,0 +1,1184 @@
+{
+  "code_sha": "72969168e13a60eb1131acaca7b11f6a179f8e09",
+  "main_reviewed": "46da43261aa29de0360ac4d99bf7830c6a7c5e6a",
+  "prior_candidate": "5df0d1d717221fb590f512f966e80c61974376b6",
+  "kind": "LOCAL_SYNTHETIC_COMPOSITION",
+  "runners": [
+    {
+      "runner": "sif/tests/run-uc076-offline.php",
+      "command": [
+        "/workspace/work/uc075-final-php",
+        "sif/tests/run-uc076-offline.php"
+      ],
+      "exit_code": 0,
+      "status": "PASS",
+      "scope": "PHP services with synthetic PDO/SQLite/session/transport fixtures",
+      "log": "run-uc076-offline.log",
+      "source_sha256": "0be67c53dc02020b862193ed0752428cb8a83dd648c677db255b11f156c5e001"
+    },
+    {
+      "runner": "sif/tests/run-uc076-implementation.php",
+      "command": [
+        "/workspace/work/uc075-final-php",
+        "sif/tests/run-uc076-implementation.php"
+      ],
+      "exit_code": 0,
+      "status": "PASS",
+      "scope": "PHP services with synthetic PDO/SQLite/session/transport fixtures",
+      "log": "run-uc076-implementation.log",
+      "source_sha256": "ae327ff08405f8c1125f2ed158e0ef658e06a76b43cf08b7bb28d7e758289b60"
+    },
+    {
+      "runner": "sif/tests/run-uc074-aeat-origin-no-db.php",
+      "command": [
+        "/workspace/work/uc075-final-php",
+        "sif/tests/run-uc074-aeat-origin-no-db.php"
+      ],
+      "exit_code": 0,
+      "status": "PASS",
+      "scope": "PHP services with synthetic PDO/SQLite/session/transport fixtures",
+      "log": "run-uc074-aeat-origin-no-db.log",
+      "source_sha256": "8d925a237fc9e6c5464cc011c1599fb947344ac8b99deacec0c7692a5741e391"
+    },
+    {
+      "runner": "sif/tests/run-uc074-fiscal-record-approval-no-db.php",
+      "command": [
+        "/workspace/work/uc075-final-php",
+        "sif/tests/run-uc074-fiscal-record-approval-no-db.php"
+      ],
+      "exit_code": 0,
+      "status": "PASS",
+      "scope": "PHP services with synthetic PDO/SQLite/session/transport fixtures",
+      "log": "run-uc074-fiscal-record-approval-no-db.log",
+      "source_sha256": "3aad3f9af445fc22db883479c760898fcf8d7c5c4ccfd8520a6bb60619ee3154"
+    },
+    {
+      "runner": "sif/tests/run-uc074-fiscal-record-http-contract-no-db.php",
+      "command": [
+        "/workspace/work/uc075-final-php",
+        "sif/tests/run-uc074-fiscal-record-http-contract-no-db.php"
+      ],
+      "exit_code": 0,
+      "status": "PASS",
+      "scope": "PHP services with synthetic PDO/SQLite/session/transport fixtures",
+      "log": "run-uc074-fiscal-record-http-contract-no-db.log",
+      "source_sha256": "105490b45769c78b6b492fe28b7a36fc1a1ba4125fc10de2f32f3b0405dda45f"
+    },
+    {
+      "runner": "sif/tests/run-uc074-legacy-cli-gate-no-db.php",
+      "command": [
+        "/workspace/work/uc075-final-php",
+        "sif/tests/run-uc074-legacy-cli-gate-no-db.php"
+      ],
+      "exit_code": 0,
+      "status": "PASS",
+      "scope": "PHP services with synthetic PDO/SQLite/session/transport fixtures",
+      "log": "run-uc074-legacy-cli-gate-no-db.log",
+      "source_sha256": "43e8bc769862d73bf8e068cc3593a9ae8ddc3c6116aeaf55c5297a1b9a0c38f7"
+    },
+    {
+      "runner": "sif/tests/run-uc074-service-legacy-default-deny-no-db.php",
+      "command": [
+        "/workspace/work/uc075-final-php",
+        "sif/tests/run-uc074-service-legacy-default-deny-no-db.php"
+      ],
+      "exit_code": 0,
+      "status": "PASS",
+      "scope": "PHP services with synthetic PDO/SQLite/session/transport fixtures",
+      "log": "run-uc074-service-legacy-default-deny-no-db.log",
+      "source_sha256": "523eff99088f009e6a051e608d738f40afeff5094519536e95ba284b84f21f1e"
+    },
+    {
+      "runner": "sif/tests/run-uc074-service-legacy-pdo-no-db.php",
+      "command": [
+        "/workspace/work/uc075-final-php",
+        "sif/tests/run-uc074-service-legacy-pdo-no-db.php"
+      ],
+      "exit_code": 0,
+      "status": "PASS",
+      "scope": "PHP services with synthetic PDO/SQLite/session/transport fixtures",
+      "log": "run-uc074-service-legacy-pdo-no-db.log",
+      "source_sha256": "b07c9f14f4a28cafc4dbb126b956b5f313f7ea5c3edd70c48df25613cbcd6044"
+    },
+    {
+      "runner": "sif/tests/run-uc074-subsanation-source-no-db.php",
+      "command": [
+        "/workspace/work/uc075-final-php",
+        "sif/tests/run-uc074-subsanation-source-no-db.php"
+      ],
+      "exit_code": 0,
+      "status": "PASS",
+      "scope": "PHP services with synthetic PDO/SQLite/session/transport fixtures",
+      "log": "run-uc074-subsanation-source-no-db.log",
+      "source_sha256": "c258451151808f5112441f4a130d094de73f6d15500cf9aa5713ccb4f1d2c588"
+    },
+    {
+      "runner": "sif/tests/run-uc075-approved-command-no-db.php",
+      "command": [
+        "/workspace/work/uc075-final-php",
+        "sif/tests/run-uc075-approved-command-no-db.php"
+      ],
+      "exit_code": 0,
+      "status": "PASS",
+      "scope": "PHP services with synthetic PDO/SQLite/session/transport fixtures",
+      "log": "run-uc075-approved-command-no-db.log",
+      "source_sha256": "2e49eec209773e7508348bf0f1883d79984d6b3a131894532b46663191a52396"
+    },
+    {
+      "runner": "sif/tests/run-uc075-cancellation-no-db.php",
+      "command": [
+        "/workspace/work/uc075-final-php",
+        "sif/tests/run-uc075-cancellation-no-db.php"
+      ],
+      "exit_code": 0,
+      "status": "PASS",
+      "scope": "PHP services with synthetic PDO/SQLite/session/transport fixtures",
+      "log": "run-uc075-cancellation-no-db.log",
+      "source_sha256": "a31ad0f46b3b2a07f530d049a8ca24156f67ee5a111cac1e5608ec39209e1073"
+    },
+    {
+      "runner": "sif/tests/run-uc075-cancellation-origin-no-db.php",
+      "command": [
+        "/workspace/work/uc075-final-php",
+        "sif/tests/run-uc075-cancellation-origin-no-db.php"
+      ],
+      "exit_code": 0,
+      "status": "PASS",
+      "scope": "PHP services with synthetic PDO/SQLite/session/transport fixtures",
+      "log": "run-uc075-cancellation-origin-no-db.log",
+      "source_sha256": "ff008c0fcc892c5d5a752bfeea65709a9ab572804ee16e1a087fb6e57a3834c2"
+    },
+    {
+      "runner": "sif/tests/run-uc075-execution-context-no-db.php",
+      "command": [
+        "/workspace/work/uc075-final-php",
+        "sif/tests/run-uc075-execution-context-no-db.php"
+      ],
+      "exit_code": 0,
+      "status": "PASS",
+      "scope": "PHP services with synthetic PDO/SQLite/session/transport fixtures",
+      "log": "run-uc075-execution-context-no-db.log",
+      "source_sha256": "93a20febe704a3921b66d08ed8abd870b36d7bc30398e9ac4d0cc0f33f5dd117"
+    },
+    {
+      "runner": "sif/tests/run-uc075-shared-callers-no-db.php",
+      "command": [
+        "/workspace/work/uc075-final-php",
+        "sif/tests/run-uc075-shared-callers-no-db.php"
+      ],
+      "exit_code": 0,
+      "status": "PASS",
+      "scope": "PHP services with synthetic PDO/SQLite/session/transport fixtures",
+      "log": "run-uc075-shared-callers-no-db.log",
+      "source_sha256": "e1a38502d2a94d50514014236a2ae0321d2adf45a0542de43fbafeb768a41b9b"
+    },
+    {
+      "runner": "sif/tests/run-uc055-invoice-queue-no-db.php",
+      "command": [
+        "/workspace/work/uc075-final-php",
+        "sif/tests/run-uc055-invoice-queue-no-db.php"
+      ],
+      "exit_code": 0,
+      "status": "PASS",
+      "scope": "PHP services with synthetic PDO/SQLite/session/transport fixtures",
+      "log": "run-uc055-invoice-queue-no-db.log",
+      "source_sha256": "b37ac9884b19ef4d36a681894e43aa29c4ff55d566b141269dae6c482a17b48e"
+    },
+    {
+      "runner": "sif/tests/run-uc055-document-queue-no-db.php",
+      "command": [
+        "/workspace/work/uc075-final-php",
+        "sif/tests/run-uc055-document-queue-no-db.php"
+      ],
+      "exit_code": 0,
+      "status": "PASS",
+      "scope": "PHP services with synthetic PDO/SQLite/session/transport fixtures",
+      "log": "run-uc055-document-queue-no-db.log",
+      "source_sha256": "6adb8ae3fdad8e7c4b7093925ae0bf2bc0aaed53631d3b6c835cbfd81c29e604"
+    },
+    {
+      "runner": "sif/tests/run-uc069-persistence-no-db.php",
+      "command": [
+        "/workspace/work/uc075-final-php",
+        "sif/tests/run-uc069-persistence-no-db.php"
+      ],
+      "exit_code": 0,
+      "status": "PASS",
+      "scope": "PHP services with synthetic PDO/SQLite/session/transport fixtures",
+      "log": "run-uc069-persistence-no-db.log",
+      "source_sha256": "dda595347ac71da7498888c1a64c73c4613e6754038f78ca48bc3f36e30e767e"
+    },
+    {
+      "runner": "sif/tests/run-uc078-pdf-backfill-lock-no-db.php",
+      "command": [
+        "/workspace/work/uc075-final-php",
+        "sif/tests/run-uc078-pdf-backfill-lock-no-db.php"
+      ],
+      "exit_code": 0,
+      "status": "PASS",
+      "scope": "PHP services with synthetic PDO/SQLite/session/transport fixtures",
+      "log": "run-uc078-pdf-backfill-lock-no-db.log",
+      "source_sha256": "257cd5c4c7b9ee51bd5ba58b03fcf3f368f4970b1647158d7ca2d2c0a28b173a"
+    },
+    {
+      "runner": "sif/tests/run-uc087-issuance-boundaries-no-db.php",
+      "command": [
+        "/workspace/work/uc075-final-php",
+        "sif/tests/run-uc087-issuance-boundaries-no-db.php"
+      ],
+      "exit_code": 0,
+      "status": "PASS",
+      "scope": "PHP services with synthetic PDO/SQLite/session/transport fixtures",
+      "log": "run-uc087-issuance-boundaries-no-db.log",
+      "source_sha256": "0271c0581ec4a002408983eac5796780056e4b416ee07d7f1d0796779b0b3445"
+    },
+    {
+      "runner": "intranet/tests/test-uc075-cancellation-access.php",
+      "command": [
+        "/workspace/work/uc075-final-php",
+        "intranet/tests/test-uc075-cancellation-access.php"
+      ],
+      "exit_code": 0,
+      "status": "PASS",
+      "scope": "PHP services with synthetic PDO/SQLite/session/transport fixtures",
+      "log": "test-uc075-cancellation-access.log",
+      "source_sha256": "7b4df4e8602824e11ab45b9621bc7d54f2199dc1cc9d8888b938231b77f2c101"
+    },
+    {
+      "runner": "intranet/tests/test-uc075-cancellation-workspace.php",
+      "command": [
+        "/workspace/work/uc075-final-php",
+        "intranet/tests/test-uc075-cancellation-workspace.php"
+      ],
+      "exit_code": 0,
+      "status": "PASS",
+      "scope": "PHP services with synthetic PDO/SQLite/session/transport fixtures",
+      "log": "test-uc075-cancellation-workspace.log",
+      "source_sha256": "5d70a077319e929525530a1332f4af884497a93e967992e92fe426531da3a2ca"
+    },
+    {
+      "runner": "intranet/tests/test-uc075-invoice-selection.php",
+      "command": [
+        "/workspace/work/uc075-final-php",
+        "intranet/tests/test-uc075-invoice-selection.php"
+      ],
+      "exit_code": 0,
+      "status": "PASS",
+      "scope": "PHP services with synthetic PDO/SQLite/session/transport fixtures",
+      "log": "test-uc075-invoice-selection.log",
+      "source_sha256": "5b445e593fa8651f54798373cc77852ff11d552dc26d6d9099c0e51a25c77ecd"
+    },
+    {
+      "runner": "intranet/tests/test-uc075-session-durability.php",
+      "command": [
+        "/workspace/work/uc075-final-php",
+        "intranet/tests/test-uc075-session-durability.php"
+      ],
+      "exit_code": 0,
+      "status": "PASS",
+      "scope": "PHP services with synthetic PDO/SQLite/session/transport fixtures",
+      "log": "test-uc075-session-durability.log",
+      "source_sha256": "cadcf2258c1e1fb481945f42fbada73e70c6a03846daba4464af3e017ba01dc6"
+    },
+    {
+      "runner": "intranet/tests/test-uc076-subsanation-workflow.php",
+      "command": [
+        "/workspace/work/uc075-final-php",
+        "intranet/tests/test-uc076-subsanation-workflow.php"
+      ],
+      "exit_code": 0,
+      "status": "PASS",
+      "scope": "PHP services with synthetic PDO/SQLite/session/transport fixtures",
+      "log": "test-uc076-subsanation-workflow.log",
+      "source_sha256": "c21b1419a1a597a00a909ae7bce44d6add473e1d819203297ecc14321e3ae423"
+    },
+    {
+      "runner": "intranet/tests/test-uc076-subsanation-access.php",
+      "command": [
+        "/workspace/work/uc075-final-php",
+        "intranet/tests/test-uc076-subsanation-access.php"
+      ],
+      "exit_code": 0,
+      "status": "PASS",
+      "scope": "PHP services with synthetic PDO/SQLite/session/transport fixtures",
+      "log": "test-uc076-subsanation-access.log",
+      "source_sha256": "f325942e0b704dc893b68cbae5acd91bed574b43e9049d51b7097ef312276648"
+    },
+    {
+      "runner": "intranet/tests/test-uc076-session-durability.php",
+      "command": [
+        "/workspace/work/uc075-final-php",
+        "intranet/tests/test-uc076-session-durability.php"
+      ],
+      "exit_code": 0,
+      "status": "PASS",
+      "scope": "PHP services with synthetic PDO/SQLite/session/transport fixtures",
+      "log": "test-uc076-session-durability.log",
+      "source_sha256": "22723dc2273cd58e06d9d357deb4c06b864b0c34d5c2de80c4ab36355645a769"
+    },
+    {
+      "runner": "intranet/tests/test-uc076-entrypoint-gates.php",
+      "command": [
+        "/workspace/work/uc075-final-php",
+        "intranet/tests/test-uc076-entrypoint-gates.php"
+      ],
+      "exit_code": 0,
+      "status": "PASS",
+      "scope": "PHP services with synthetic PDO/SQLite/session/transport fixtures",
+      "log": "test-uc076-entrypoint-gates.log",
+      "source_sha256": "fdc344991e170cf4e35ea536e69da28484adecdd36fac2e8deb9a5b4e9e6abaf"
+    },
+    {
+      "runner": "sif/tests/run-uc009-terminal-response-pure.php",
+      "command": [
+        "/workspace/work/uc075-final-php",
+        "sif/tests/run-uc009-terminal-response-pure.php"
+      ],
+      "exit_code": 0,
+      "status": "PASS",
+      "scope": "PHP services with synthetic PDO/SQLite/session/transport fixtures",
+      "log": "run-uc009-terminal-response-pure.log",
+      "source_sha256": "3e984f5c3861b80c5b8ed9ef055fa13c2ebc8e209966130c64d1ffa63264f27d"
+    },
+    {
+      "runner": "sif/tests/run-uc009-record-binding-pure.php",
+      "command": [
+        "/workspace/work/uc075-final-php",
+        "sif/tests/run-uc009-record-binding-pure.php"
+      ],
+      "exit_code": 0,
+      "status": "PASS",
+      "scope": "PHP services with synthetic PDO/SQLite/session/transport fixtures",
+      "log": "run-uc009-record-binding-pure.log",
+      "source_sha256": "ad55aa402b858334b4522f3e2d58f29146de00f8ffe4a5a7dd6faf6b4ef9bb91"
+    },
+    {
+      "runner": "sif/tests/run-uc009-latest-attempt-pure.php",
+      "command": [
+        "/workspace/work/uc075-final-php",
+        "sif/tests/run-uc009-latest-attempt-pure.php"
+      ],
+      "exit_code": 0,
+      "status": "PASS",
+      "scope": "PHP services with synthetic PDO/SQLite/session/transport fixtures",
+      "log": "run-uc009-latest-attempt-pure.log",
+      "source_sha256": "c60f0aec05816ca61b6938764fe6dd9e54c88c49ee7b8a6b31fe96ea9fafac14"
+    },
+    {
+      "runner": "sif/tests/run-uc009-queue-id-pure.php",
+      "command": [
+        "/workspace/work/uc075-final-php",
+        "sif/tests/run-uc009-queue-id-pure.php"
+      ],
+      "exit_code": 0,
+      "status": "PASS",
+      "scope": "PHP services with synthetic PDO/SQLite/session/transport fixtures",
+      "log": "run-uc009-queue-id-pure.log",
+      "source_sha256": "69a84550d22688c724bdb3bcf12b759ec713fa572b448eeceb91370766104f73"
+    },
+    {
+      "runner": "sif/tests/run-uc054-recovery-clock-no-db.php",
+      "command": [
+        "/workspace/work/uc075-final-php",
+        "sif/tests/run-uc054-recovery-clock-no-db.php"
+      ],
+      "exit_code": 0,
+      "status": "PASS",
+      "scope": "PHP services with synthetic PDO/SQLite/session/transport fixtures",
+      "log": "run-uc054-recovery-clock-no-db.log",
+      "source_sha256": "4e1126e77b1507257091ecf680d02aa50e11a1762d0ad649ad9d3d56bf4a95af"
+    },
+    {
+      "runner": "sif/tests/run-uc077-recovery-clock-no-db.php",
+      "command": [
+        "/workspace/work/uc075-final-php",
+        "sif/tests/run-uc077-recovery-clock-no-db.php"
+      ],
+      "exit_code": 0,
+      "status": "PASS",
+      "scope": "PHP services with synthetic PDO/SQLite/session/transport fixtures",
+      "log": "run-uc077-recovery-clock-no-db.log",
+      "source_sha256": "71e8c84a1fe6cbf6f400a40f71b02b0ccea458ad62974b756dfa80d4a8d8f1c0"
+    },
+    {
+      "runner": "sif/tests/run-uc077-retry-clock-no-db.php",
+      "command": [
+        "/workspace/work/uc075-final-php",
+        "sif/tests/run-uc077-retry-clock-no-db.php"
+      ],
+      "exit_code": 0,
+      "status": "PASS",
+      "scope": "PHP services with synthetic PDO/SQLite/session/transport fixtures",
+      "log": "run-uc077-retry-clock-no-db.log",
+      "source_sha256": "b35b4ac7144ac6e9baed110867dae14cc60d69e4968041a4e995b6daf37d6f91"
+    },
+    {
+      "runner": "sif/tests/run-uc054-worker-constructor-no-db.php",
+      "command": [
+        "/workspace/work/uc075-final-php",
+        "sif/tests/run-uc054-worker-constructor-no-db.php"
+      ],
+      "exit_code": 0,
+      "status": "PASS",
+      "scope": "PHP services with synthetic PDO/SQLite/session/transport fixtures",
+      "log": "run-uc054-worker-constructor-no-db.log",
+      "source_sha256": "c51de00f609a68eb4f7943864957f2463966591d484e537f78b05174e0cdc535"
+    },
+    {
+      "runner": "sif/tests/run-uc054-config-preflight-bootstrap-no-db.php",
+      "command": [
+        "/workspace/work/uc075-final-php",
+        "sif/tests/run-uc054-config-preflight-bootstrap-no-db.php"
+      ],
+      "exit_code": 0,
+      "status": "PASS",
+      "scope": "PHP services with synthetic PDO/SQLite/session/transport fixtures",
+      "log": "run-uc054-config-preflight-bootstrap-no-db.log",
+      "source_sha256": "6932bc70c34b0049630d3e1ae383385330a2d190793805d96db1dd3a07022e4f"
+    },
+    {
+      "runner": "sif/tests/run-uc054-retry-config-no-db.php",
+      "command": [
+        "/workspace/work/uc075-final-php",
+        "sif/tests/run-uc054-retry-config-no-db.php"
+      ],
+      "exit_code": 0,
+      "status": "PASS",
+      "scope": "PHP services with synthetic PDO/SQLite/session/transport fixtures",
+      "log": "run-uc054-retry-config-no-db.log",
+      "source_sha256": "b01a1d29136a5805530b646540cd886ef796110f066fa5d33b38c73c8cd45f92"
+    },
+    {
+      "runner": "sif/tests/run-uc054-preflight-contract-no-db.php",
+      "command": [
+        "/workspace/work/uc075-final-php",
+        "sif/tests/run-uc054-preflight-contract-no-db.php"
+      ],
+      "exit_code": 0,
+      "status": "PASS",
+      "scope": "PHP services with synthetic PDO/SQLite/session/transport fixtures",
+      "log": "run-uc054-preflight-contract-no-db.log",
+      "source_sha256": "0a5ac5903a5101b2537cd4a0c7822e93ff9344781ccca5b74276be1166c0e662"
+    },
+    {
+      "runner": "intranet/tests/test-uc075-client-loopback.php",
+      "command": [
+        "/workspace/work/uc075-final-php",
+        "intranet/tests/test-uc075-client-loopback.php"
+      ],
+      "exit_code": 0,
+      "status": "PASS",
+      "scope": "PHP services with synthetic PDO/SQLite/session/transport fixtures",
+      "log": "test-uc075-client-loopback.log",
+      "source_sha256": "33bfb6a4bc5200d4ee56b931702ab221096a8cf1e452ddc32fb3a707d7297b70"
+    },
+    {
+      "runner": "sif/tests/run-uc009-head-json-pure.php",
+      "command": [
+        "/workspace/work/uc075-final-php",
+        "sif/tests/run-uc009-head-json-pure.php"
+      ],
+      "exit_code": 0,
+      "status": "PASS",
+      "scope": "PHP services with synthetic PDO/SQLite/session/transport fixtures",
+      "log": "run-uc009-head-json-pure.log",
+      "source_sha256": "7465f18c4cf6713db32e7c52b1805792e9916df7564dc896200e5c1a95af9384"
+    },
+    {
+      "runner": "sif/tests/run-uc077-integrity-read-failure-no-db.php",
+      "command": [
+        "/workspace/work/uc075-final-php",
+        "sif/tests/run-uc077-integrity-read-failure-no-db.php"
+      ],
+      "exit_code": 0,
+      "status": "PASS",
+      "scope": "PHP services with synthetic PDO/SQLite/session/transport fixtures",
+      "log": "run-uc077-integrity-read-failure-no-db.log",
+      "source_sha256": "ed22e84e40205bc11f71c8707c0d5dfb782028cae622be6f059af42aea9506a1"
+    },
+    {
+      "runner": "intranet/tests/test-uc076-invoice-selection.php",
+      "command": [
+        "/workspace/work/uc075-final-php",
+        "intranet/tests/test-uc076-invoice-selection.php"
+      ],
+      "exit_code": 0,
+      "status": "PASS",
+      "scope": "PHP services with synthetic PDO/SQLite/session/transport fixtures",
+      "log": "test-uc076-invoice-selection.log",
+      "source_sha256": "d9290983827c1a201b680731e02621cf9236cc991f359cf29d1e258a12c9a456"
+    },
+    {
+      "runner": "sif/tests/run-uc081-recovery-no-db.php",
+      "command": [
+        "/workspace/work/uc075-final-php",
+        "sif/tests/run-uc081-recovery-no-db.php"
+      ],
+      "exit_code": 0,
+      "status": "PASS",
+      "scope": "PHP services with synthetic PDO/SQLite/session/transport fixtures",
+      "log": "run-uc081-recovery-no-db.log",
+      "source_sha256": "3a5caa7c25512e5199474dc954a2ab78c781298b0095456cbbf13364567525eb"
+    },
+    {
+      "runner": "intranet/tests/test-invoice-treatment-review.php",
+      "command": [
+        "/workspace/work/uc075-final-php",
+        "intranet/tests/test-invoice-treatment-review.php"
+      ],
+      "exit_code": 0,
+      "status": "PASS",
+      "scope": "PHP services with synthetic PDO/SQLite/session/transport fixtures",
+      "log": "test-invoice-treatment-review.log",
+      "source_sha256": "55cd741ad5b1f4c9167dd44dffb8d82562f01be7af45f3fedc1ef91e7921007f"
+    },
+    {
+      "runner": "intranet/tests/test-invoice-treatment-status.php",
+      "command": [
+        "/workspace/work/uc075-final-php",
+        "intranet/tests/test-invoice-treatment-status.php"
+      ],
+      "exit_code": 0,
+      "status": "PASS",
+      "scope": "PHP services with synthetic PDO/SQLite/session/transport fixtures",
+      "log": "test-invoice-treatment-status.log",
+      "source_sha256": "9b640174b62d42621734ffdfcb507d5924d270bacc41f17234f8d132eaf71519"
+    },
+    {
+      "runner": "intranet/tests/test-invoice-treatment-context.php",
+      "command": [
+        "/workspace/work/uc075-final-php",
+        "intranet/tests/test-invoice-treatment-context.php"
+      ],
+      "exit_code": 0,
+      "status": "PASS",
+      "scope": "PHP services with synthetic PDO/SQLite/session/transport fixtures",
+      "log": "test-invoice-treatment-context.log",
+      "source_sha256": "7d6e0a9ffaa7db75a7d9bf7f1f4564a2da12d086484667897fab9792c59ae31d"
+    },
+    {
+      "runner": "intranet/tests/test-invoice-treatment-family.php",
+      "command": [
+        "/workspace/work/uc075-final-php",
+        "intranet/tests/test-invoice-treatment-family.php"
+      ],
+      "exit_code": 0,
+      "status": "PASS",
+      "scope": "PHP services with synthetic PDO/SQLite/session/transport fixtures",
+      "log": "test-invoice-treatment-family.log",
+      "source_sha256": "187f3e5b3115ac939cf6dd424df8628f0dc1604b186bc567fdd2dfa2dbda65c2"
+    },
+    {
+      "runner": "intranet/tests/test-invoice-treatment-documents.php",
+      "command": [
+        "/workspace/work/uc075-final-php",
+        "intranet/tests/test-invoice-treatment-documents.php"
+      ],
+      "exit_code": 0,
+      "status": "PASS",
+      "scope": "PHP services with synthetic PDO/SQLite/session/transport fixtures",
+      "log": "test-invoice-treatment-documents.log",
+      "source_sha256": "ea7b1dcdc66746cc0aee96c4d3a7f3332ceb6eb0420a57f1bccef3667ba810e4"
+    },
+    {
+      "runner": "intranet/tests/test-invoice-treatment-workflow.php",
+      "command": [
+        "/workspace/work/uc075-final-php",
+        "intranet/tests/test-invoice-treatment-workflow.php"
+      ],
+      "exit_code": 0,
+      "status": "PASS",
+      "scope": "PHP services with synthetic PDO/SQLite/session/transport fixtures",
+      "log": "test-invoice-treatment-workflow.log",
+      "source_sha256": "13157a2b9f9a2e44d5c35519ccd251172e0a1482ea31ddf8acfced62acc92722"
+    },
+    {
+      "runner": "intranet/tests/test-uc076-identity-environments.php",
+      "command": [
+        "/workspace/work/uc075-final-php",
+        "-n",
+        "intranet/tests/test-uc076-identity-environments.php"
+      ],
+      "exit_code": 0,
+      "status": "PASS",
+      "scope": "PHP services with synthetic PDO/SQLite/session/transport fixtures",
+      "log": "test-uc076-identity-environments.log",
+      "source_sha256": "fba75b5c82f7513c31e77e8994d2e98194b615caf246cc324bf99c137956753e"
+    },
+    {
+      "runner": "intranet/tests/test-uc007-session-bootstrap.php",
+      "command": [
+        "/workspace/work/uc075-final-php",
+        "intranet/tests/test-uc007-session-bootstrap.php"
+      ],
+      "exit_code": 0,
+      "status": "PASS",
+      "scope": "PHP services with synthetic PDO/SQLite/session/transport fixtures",
+      "log": "test-uc007-session-bootstrap.log",
+      "source_sha256": "9eeed9f900c447f158a9bc1e8bb47f4b2b7f71d974271c0714f4c126e6017452"
+    },
+    {
+      "runner": "intranet/tests/test-uc001-session-approval-pins.php",
+      "command": [
+        "/workspace/work/uc075-final-php",
+        "intranet/tests/test-uc001-session-approval-pins.php"
+      ],
+      "exit_code": 0,
+      "status": "PASS",
+      "scope": "PHP services with synthetic PDO/SQLite/session/transport fixtures",
+      "log": "test-uc001-session-approval-pins.log",
+      "source_sha256": "516cf01d11d5a34e3323cbfeed9b0d132c6b18717024491cf9b7bf806d4cf586"
+    },
+    {
+      "runner": "intranet/tests/test-uc001-invoice-page-cutover.php",
+      "command": [
+        "/workspace/work/uc075-final-php",
+        "intranet/tests/test-uc001-invoice-page-cutover.php"
+      ],
+      "exit_code": 0,
+      "status": "PASS",
+      "scope": "PHP services with synthetic PDO/SQLite/session/transport fixtures",
+      "log": "test-uc001-invoice-page-cutover.log",
+      "source_sha256": "53a5793bc367ab4a103238426261cacf30d6fb54944502fac8d9f5ac195b3775"
+    },
+    {
+      "runner": "intranet/tests/test-uc007-read-context-cutover-gate.php",
+      "command": [
+        "/workspace/work/uc075-final-php",
+        "intranet/tests/test-uc007-read-context-cutover-gate.php"
+      ],
+      "exit_code": 0,
+      "status": "PASS",
+      "scope": "PHP services with synthetic PDO/SQLite/session/transport fixtures",
+      "log": "test-uc007-read-context-cutover-gate.log",
+      "source_sha256": "b4b7bc0bf251f8d8eba4fb77cf350807b60868fe9ef71e8f25bbcf9aff90306a"
+    },
+    {
+      "runner": "intranet/tests/test-uc001-historical-full-read-gate.php",
+      "command": [
+        "/workspace/work/uc075-final-php",
+        "intranet/tests/test-uc001-historical-full-read-gate.php"
+      ],
+      "exit_code": 0,
+      "status": "PASS",
+      "scope": "PHP services with synthetic PDO/SQLite/session/transport fixtures",
+      "log": "test-uc001-historical-full-read-gate.log",
+      "source_sha256": "bc6bde15e846c690a9147ff4ce58f825490f488d6b223239a86c069cfc76120d"
+    },
+    {
+      "runner": "sif/tests/run-uc077-queue-sqlite.php",
+      "command": [
+        "/workspace/work/uc075-final-php",
+        "sif/tests/run-uc077-queue-sqlite.php"
+      ],
+      "exit_code": 0,
+      "status": "PASS",
+      "scope": "PHP services with synthetic PDO/SQLite/session/transport fixtures",
+      "log": "run-uc077-queue-sqlite.log",
+      "source_sha256": "5917d6c363087b79fd1418f6d236cf63b47b91cec3ebedf567b6a5328fc69776"
+    },
+    {
+      "runner": "sif/tests/run-uc077-provenance-no-db.php",
+      "command": [
+        "/workspace/work/uc075-final-php",
+        "sif/tests/run-uc077-provenance-no-db.php"
+      ],
+      "exit_code": 0,
+      "status": "PASS",
+      "scope": "PHP services with synthetic PDO/SQLite/session/transport fixtures",
+      "log": "run-uc077-provenance-no-db.log",
+      "source_sha256": "c35a03c96f1af194ee09dab4b9b573dbd503bf102fd0ba3d3450a73b9ff81d82"
+    },
+    {
+      "runner": "sif/tests/run-uc077-cli-boundaries-no-db.php",
+      "command": [
+        "/workspace/work/uc075-final-php",
+        "sif/tests/run-uc077-cli-boundaries-no-db.php"
+      ],
+      "exit_code": 0,
+      "status": "PASS",
+      "scope": "PHP services with synthetic PDO/SQLite/session/transport fixtures",
+      "log": "run-uc077-cli-boundaries-no-db.log",
+      "source_sha256": "50381245e24d7b0f8903be7edddbc946c2efce8b1acfb88c45607e586c3d05cd"
+    },
+    {
+      "runner": "sif/tests/run-aeat-invoice-types-pure.php",
+      "command": [
+        "/workspace/work/uc075-final-php",
+        "sif/tests/run-aeat-invoice-types-pure.php"
+      ],
+      "exit_code": 0,
+      "status": "PASS",
+      "scope": "PHP services with synthetic PDO/SQLite/session/transport fixtures",
+      "log": "run-aeat-invoice-types-pure.log",
+      "source_sha256": "cc6d3b53409f51876eca6dce01d0c9f34a3107a551b3bb0d479fc1726660fd3d"
+    },
+    {
+      "runner": "sif/tests/run-uc044-cli-no-db.php",
+      "command": [
+        "/workspace/work/uc075-final-php",
+        "sif/tests/run-uc044-cli-no-db.php"
+      ],
+      "exit_code": 0,
+      "status": "PASS",
+      "scope": "PHP services with synthetic PDO/SQLite/session/transport fixtures",
+      "log": "run-uc044-cli-no-db.log",
+      "source_sha256": "5201e7bb12e5bda0aed20b665b7a2fe2a0b4fda2334ca6d20d22a378b65e5638"
+    },
+    {
+      "runner": "sif/tests/run-uc044-entry-gates-no-db.php",
+      "command": [
+        "/workspace/work/uc075-final-php",
+        "sif/tests/run-uc044-entry-gates-no-db.php"
+      ],
+      "exit_code": 0,
+      "status": "PASS",
+      "scope": "PHP services with synthetic PDO/SQLite/session/transport fixtures",
+      "log": "run-uc044-entry-gates-no-db.log",
+      "source_sha256": "8fde423d5d385fc974d6dd5d3e6723753375a1076b2ea22c0c4336d307832be8"
+    },
+    {
+      "runner": "sif/tests/run-uc044-fact-rels-no-db.php",
+      "command": [
+        "/workspace/work/uc075-final-php",
+        "sif/tests/run-uc044-fact-rels-no-db.php"
+      ],
+      "exit_code": 0,
+      "status": "PASS",
+      "scope": "PHP services with synthetic PDO/SQLite/session/transport fixtures",
+      "log": "run-uc044-fact-rels-no-db.log",
+      "source_sha256": "2e1639522a6446db96a4fd2f403f2fa6703a4f67c224fd936b9e30108baa0377"
+    },
+    {
+      "runner": "sif/tests/run-uc044-maintenance-no-db.php",
+      "command": [
+        "/workspace/work/uc075-final-php",
+        "sif/tests/run-uc044-maintenance-no-db.php"
+      ],
+      "exit_code": 0,
+      "status": "PASS",
+      "scope": "PHP services with synthetic PDO/SQLite/session/transport fixtures",
+      "log": "run-uc044-maintenance-no-db.log",
+      "source_sha256": "6f3bc0e90855652dea795a7135a924e79d625685aaeb0ea7843b304c77e3977c"
+    },
+    {
+      "runner": "sif/tests/run-uc044-policy-smoke-no-db.php",
+      "command": [
+        "/workspace/work/uc075-final-php",
+        "sif/tests/run-uc044-policy-smoke-no-db.php"
+      ],
+      "exit_code": 0,
+      "status": "PASS",
+      "scope": "PHP services with synthetic PDO/SQLite/session/transport fixtures",
+      "log": "run-uc044-policy-smoke-no-db.log",
+      "source_sha256": "6c102808e573fe7fd6ed8e984e745b5e28e3ef3cc1e05d8079badb5cfd65f80c"
+    },
+    {
+      "runner": "sif/tests/run-uc074-scope-unit.php",
+      "command": [
+        "/workspace/work/uc075-final-php",
+        "sif/tests/run-uc074-scope-unit.php"
+      ],
+      "exit_code": 0,
+      "status": "PASS",
+      "scope": "PHP services with synthetic PDO/SQLite/session/transport fixtures",
+      "log": "run-uc074-scope-unit.log",
+      "source_sha256": "30fb278da8f1e1e3ab92e70408583639abdd338cbb262ff015dfa261ef7f82a1"
+    },
+    {
+      "runner": "sif/tests/run-uc074-policy-version-no-db.php",
+      "command": [
+        "/workspace/work/uc075-final-php",
+        "sif/tests/run-uc074-policy-version-no-db.php"
+      ],
+      "exit_code": 0,
+      "status": "PASS",
+      "scope": "PHP services with synthetic PDO/SQLite/session/transport fixtures",
+      "log": "run-uc074-policy-version-no-db.log",
+      "source_sha256": "68221f958d11d2611ac62db83510b91417236e680dfe243a04006192a1692198"
+    },
+    {
+      "runner": "sif/tests/run-uc074-no-effect-no-db.php",
+      "command": [
+        "/workspace/work/uc075-final-php",
+        "sif/tests/run-uc074-no-effect-no-db.php"
+      ],
+      "exit_code": 0,
+      "status": "PASS",
+      "scope": "PHP services with synthetic PDO/SQLite/session/transport fixtures",
+      "log": "run-uc074-no-effect-no-db.log",
+      "source_sha256": "da4bfe03939ef29284253b1c8d92011e0a996c3db64204545f7578f508c9c729"
+    },
+    {
+      "runner": "sif/tests/run-uc074-no-effect-source-evidence-no-db.php",
+      "command": [
+        "/workspace/work/uc075-final-php",
+        "sif/tests/run-uc074-no-effect-source-evidence-no-db.php"
+      ],
+      "exit_code": 0,
+      "status": "PASS",
+      "scope": "PHP services with synthetic PDO/SQLite/session/transport fixtures",
+      "log": "run-uc074-no-effect-source-evidence-no-db.log",
+      "source_sha256": "e088e9b02e2bbbef19057f6ebe23d5386ee9193e47b8b83ab044d96330c68e0c"
+    },
+    {
+      "runner": "sif/tests/run-uc074-typed-reader-no-db.php",
+      "command": [
+        "/workspace/work/uc075-final-php",
+        "sif/tests/run-uc074-typed-reader-no-db.php"
+      ],
+      "exit_code": 0,
+      "status": "PASS",
+      "scope": "PHP services with synthetic PDO/SQLite/session/transport fixtures",
+      "log": "run-uc074-typed-reader-no-db.log",
+      "source_sha256": "d49d108c9b4020e2ac917c9287defa850b4f88597df0eb8c284fab042febfa60"
+    },
+    {
+      "runner": "sif/tests/run-uc074-case-workflow-no-db.php",
+      "command": [
+        "/workspace/work/uc075-final-php",
+        "sif/tests/run-uc074-case-workflow-no-db.php"
+      ],
+      "exit_code": 0,
+      "status": "PASS",
+      "scope": "PHP services with synthetic PDO/SQLite/session/transport fixtures",
+      "log": "run-uc074-case-workflow-no-db.log",
+      "source_sha256": "e4aadc03df344d1a6b129f5275d91b5d12fd83c464ac97d7a5229a990cbd1e5b"
+    },
+    {
+      "runner": "sif/tests/run-uc074-case-source-no-db.php",
+      "command": [
+        "/workspace/work/uc075-final-php",
+        "sif/tests/run-uc074-case-source-no-db.php"
+      ],
+      "exit_code": 0,
+      "status": "PASS",
+      "scope": "PHP services with synthetic PDO/SQLite/session/transport fixtures",
+      "log": "run-uc074-case-source-no-db.log",
+      "source_sha256": "a227aceb368237677e42764a166fece60f3174d7329165173736fce34b20f157"
+    },
+    {
+      "runner": "sif/tests/run-uc074-case-executor-no-db.php",
+      "command": [
+        "/workspace/work/uc075-final-php",
+        "sif/tests/run-uc074-case-executor-no-db.php"
+      ],
+      "exit_code": 0,
+      "status": "PASS",
+      "scope": "PHP services with synthetic PDO/SQLite/session/transport fixtures",
+      "log": "run-uc074-case-executor-no-db.log",
+      "source_sha256": "75b9c0c5c398e4588b740849ed137014f618090c7ccf2e73a9d1285916e5d65d"
+    },
+    {
+      "runner": "sif/tests/run-uc074-approval-snapshot-no-db.php",
+      "command": [
+        "/workspace/work/uc075-final-php",
+        "sif/tests/run-uc074-approval-snapshot-no-db.php"
+      ],
+      "exit_code": 0,
+      "status": "PASS",
+      "scope": "PHP services with synthetic PDO/SQLite/session/transport fixtures",
+      "log": "run-uc074-approval-snapshot-no-db.log",
+      "source_sha256": "93602bed52787e307ea73a38ab9b7ef9328cc88a1b58b651052056dcd9605fd0"
+    },
+    {
+      "runner": "sif/tests/run-uc005-source-guard-pure.php",
+      "command": [
+        "/workspace/work/uc075-final-php",
+        "sif/tests/run-uc005-source-guard-pure.php"
+      ],
+      "exit_code": 0,
+      "status": "PASS",
+      "scope": "PHP services with synthetic PDO/SQLite/session/transport fixtures",
+      "log": "run-uc005-source-guard-pure.log",
+      "source_sha256": "3d37ee262b4220bb9e88e91a4a3adf5ceeedd284384f1d4d209f8c70b6863afb"
+    },
+    {
+      "runner": "intranet/tests/test-invoice-fiscal-case-consumer.php",
+      "command": [
+        "/workspace/work/uc075-final-php",
+        "intranet/tests/test-invoice-fiscal-case-consumer.php"
+      ],
+      "exit_code": 0,
+      "status": "PASS",
+      "scope": "PHP services with synthetic PDO/SQLite/session/transport fixtures",
+      "log": "test-invoice-fiscal-case-consumer.log",
+      "source_sha256": "f087d6c9f3a914e13670a5eeff22a1cb6bea64619b45352efe453dde8cfd8398"
+    },
+    {
+      "runner": "sif/tests/run-uc075-recovery-status-no-db.php",
+      "command": [
+        "/workspace/work/uc075-final-php",
+        "sif/tests/run-uc075-recovery-status-no-db.php"
+      ],
+      "exit_code": 0,
+      "status": "PASS",
+      "scope": "PHP services with synthetic PDO/SQLite/session/transport fixtures",
+      "log": "run-uc075-recovery-status-no-db.log",
+      "source_sha256": "92cca6c1aad670413c489e12178e791843909db6b063dc2e2fe02ce78a24672e"
+    },
+    {
+      "runner": "sif/tests/run-uc075-common-case-no-db.php",
+      "command": [
+        "/workspace/work/uc075-final-php",
+        "sif/tests/run-uc075-common-case-no-db.php"
+      ],
+      "exit_code": 0,
+      "status": "PASS",
+      "scope": "PHP services with synthetic PDO/SQLite/session/transport fixtures",
+      "log": "run-uc075-common-case-no-db.log",
+      "source_sha256": "9817a2a170109b0a6295f170b8a8ef70477b621a4693a0389cadb6083d6bf16e"
+    },
+    {
+      "runner": "intranet/tests/test-uc075-cancellation-readback.php",
+      "command": [
+        "/workspace/work/uc075-final-php",
+        "intranet/tests/test-uc075-cancellation-readback.php"
+      ],
+      "exit_code": 0,
+      "status": "PASS",
+      "scope": "PHP services with synthetic PDO/SQLite/session/transport fixtures",
+      "log": "test-uc075-cancellation-readback.log",
+      "source_sha256": "cafc0170b091907b54b7b6f41f81bd42a0f696de2ac54a928eec3278d06aa2cf"
+    },
+    {
+      "runner": "intranet/tests/test-uc075-cancellation-environment.php",
+      "command": [
+        "/workspace/work/uc075-final-php",
+        "intranet/tests/test-uc075-cancellation-environment.php"
+      ],
+      "exit_code": 0,
+      "status": "PASS",
+      "scope": "PHP services with synthetic PDO/SQLite/session/transport fixtures",
+      "log": "test-uc075-cancellation-environment.log",
+      "source_sha256": "47974a10a950878a5e7cf99abe8e5e72bfc4216603c574ba975f7e202eeba754"
+    },
+    {
+      "runner": "intranet/tests/test-uc075-cancellation-services.php",
+      "command": [
+        "/workspace/work/uc075-final-php",
+        "intranet/tests/test-uc075-cancellation-services.php"
+      ],
+      "exit_code": 0,
+      "status": "PASS",
+      "scope": "PHP services with synthetic PDO/SQLite/session/transport fixtures",
+      "log": "test-uc075-cancellation-services.log",
+      "source_sha256": "8f9eb320f68172817d9df08559aa6f5305a4c72188c324875dfc2708ced621d7"
+    },
+    {
+      "runner": "intranet/tests/test-uc075-cancellation-browser.cjs",
+      "command": [
+        "node",
+        "intranet/tests/test-uc075-cancellation-browser.cjs"
+      ],
+      "exit_code": 0,
+      "status": "PASS",
+      "scope": "Node DOM/fetch or Chromium with intercepted synthetic HTTP",
+      "log": "test-uc075-cancellation-browser.log",
+      "source_sha256": "e66b92e0beadcbc43a2ae7ab9f8a351cb7b8c3b4626e57ccdb1e391e96c065b1"
+    },
+    {
+      "runner": "intranet/tests/test-uc076-subsanation-browser.cjs",
+      "command": [
+        "node",
+        "intranet/tests/test-uc076-subsanation-browser.cjs"
+      ],
+      "exit_code": 0,
+      "status": "PASS",
+      "scope": "Node DOM/fetch or Chromium with intercepted synthetic HTTP",
+      "log": "test-uc076-subsanation-browser.log",
+      "source_sha256": "ca3923459fa55f2d60cd5bed7b448f9f44be2deb16bfa7269d4b83a75f07ccd6"
+    },
+    {
+      "runner": "intranet/tests/run-uc009-prepared-browser-contract-no-db.cjs",
+      "command": [
+        "node",
+        "intranet/tests/run-uc009-prepared-browser-contract-no-db.cjs"
+      ],
+      "exit_code": 0,
+      "status": "PASS",
+      "scope": "Node DOM/fetch or Chromium with intercepted synthetic HTTP",
+      "log": "run-uc009-prepared-browser-contract-no-db.log",
+      "source_sha256": "81633da5884b39d7848df8952dd1896f9d6c39fdaafa7d1ace0746a103bea9d4"
+    },
+    {
+      "runner": "intranet/tests/test-uc076-invoice-selection-browser.cjs",
+      "command": [
+        "node",
+        "intranet/tests/test-uc076-invoice-selection-browser.cjs"
+      ],
+      "exit_code": 0,
+      "status": "PASS",
+      "scope": "Node DOM/fetch or Chromium with intercepted synthetic HTTP",
+      "log": "test-uc076-invoice-selection-browser.log",
+      "source_sha256": "f4cddc984ca2c3239d3b84d88c0b2a87551c461aa7f534af7a2e92b8c49d308f"
+    },
+    {
+      "runner": "intranet/tests/test-uc076-common-entry-browser.cjs",
+      "command": [
+        "node",
+        "intranet/tests/test-uc076-common-entry-browser.cjs"
+      ],
+      "exit_code": 0,
+      "status": "PASS",
+      "scope": "Node DOM/fetch or Chromium with intercepted synthetic HTTP",
+      "log": "test-uc076-common-entry-browser.log",
+      "source_sha256": "67a043b864ce5fb366a8dd22f5205683a9bed48797e30e3058ab975c71451590"
+    },
+    {
+      "runner": "intranet/tests/test-uc076-common-entry-http.py",
+      "command": [
+        "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python",
+        "intranet/tests/test-uc076-common-entry-http.py"
+      ],
+      "exit_code": 0,
+      "status": "PASS",
+      "scope": "loopback HTTP with synthetic identity/upstream; no application data",
+      "log": "test-uc076-common-entry-http.log",
+      "source_sha256": "872071dbc8b7f423731824a24c4d18a463749bf3e44a9252318c32f5d9cc87f9"
+    },
+    {
+      "runner": "intranet/tests/invoice-treatment-review.test.cjs",
+      "command": [
+        "node",
+        "intranet/tests/invoice-treatment-review.test.cjs"
+      ],
+      "exit_code": 0,
+      "status": "PASS",
+      "scope": "Node DOM/fetch or Chromium with intercepted synthetic HTTP",
+      "log": "invoice-treatment-review.test.log",
+      "source_sha256": "4839ee820ea8e2724a842e713aae9f80b5856ca370f8bdd6d0c62ec3942e698e"
+    },
+    {
+      "runner": "intranet/tests/invoice-treatment-status.test.cjs",
+      "command": [
+        "node",
+        "intranet/tests/invoice-treatment-status.test.cjs"
+      ],
+      "exit_code": 0,
+      "status": "PASS",
+      "scope": "Node DOM/fetch or Chromium with intercepted synthetic HTTP",
+      "log": "invoice-treatment-status.test.log",
+      "source_sha256": "275a67fe4574dda6259f344298c064d2bc6b609e67e69c8f4c7463c8e86e4b54"
+    },
+    {
+      "runner": "intranet/tests/invoice-treatment-documents.test.cjs",
+      "command": [
+        "node",
+        "intranet/tests/invoice-treatment-documents.test.cjs"
+      ],
+      "exit_code": 0,
+      "status": "PASS",
+      "scope": "Node DOM/fetch or Chromium with intercepted synthetic HTTP",
+      "log": "invoice-treatment-documents.test.log",
+      "source_sha256": "162dd3dfddd94d26518c7d6e9c3c45c84feb17e27bc061156d7fc3ed5a715568"
+    },
+    {
+      "runner": "intranet/tests/invoice-treatment-workflow.test.cjs",
+      "command": [
+        "node",
+        "intranet/tests/invoice-treatment-workflow.test.cjs"
+      ],
+      "exit_code": 0,
+      "status": "PASS",
+      "scope": "Node DOM/fetch or Chromium with intercepted synthetic HTTP",
+      "log": "invoice-treatment-workflow.test.log",
+      "source_sha256": "f6be1134ef721b4a5ef15e6088b160d0a1ec51fd988450791e9de2ab201c12e7"
+    },
+    {
+      "runner": "intranet/tests/invoice-treatment-workflow-browser.test.cjs",
+      "command": [
+        "node",
+        "intranet/tests/invoice-treatment-workflow-browser.test.cjs"
+      ],
+      "exit_code": 0,
+      "status": "PASS",
+      "scope": "Node DOM/fetch or Chromium with intercepted synthetic HTTP",
+      "log": "invoice-treatment-workflow-browser.test.log",
+      "source_sha256": "dd1f08ee9cff2bb2cb408a72c63e34abac3c77bd097269267702d6557a1b048f"
+    },
+    {
+      "runner": "intranet/tests/test-invoice-treatment-review-http.py",
+      "command": [
+        "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python",
+        "intranet/tests/test-invoice-treatment-review-http.py"
+      ],
+      "exit_code": 0,
+      "status": "PASS",
+      "scope": "loopback HTTP with synthetic identity/upstream; no application data",
+      "log": "test-invoice-treatment-review-http.log",
+      "source_sha256": "c69afec6db089472838b89d68caa1b606226377d6bf018f4bb2488b96d99efc1"
+    },
+    {
+      "runner": "intranet/tests/test-invoice-treatment-workflow-http.py",
+      "command": [
+        "python",
+        "intranet/tests/test-invoice-treatment-workflow-http.py"
+      ],
+      "exit_code": 0,
+      "status": "PASS",
+      "scope": "loopback HTTP with synthetic identity/upstream; no application data",
+      "log": "test-invoice-treatment-workflow-http.log",
+      "source_sha256": "cd0c742797116af9c89e6dad1ccd92c209e33d84f7c0d96fdb387d4f9e4ffd99",
+      "initial_attempt": {
+        "status": "FAIL",
+        "exit_code": 1,
+        "log": "test-invoice-treatment-workflow-http-without-curl.log",
+        "php_http": "/workspace/work/php/bin/php",
+        "reason": "This PHP has no cURL; unchanged channel correctly requires cURL before authorization/transport"
+      },
+      "fixture_php": "/workspace/work/uc075-final-http-php",
+      "repeat_reason": "Use existing cURL-enabled PHP for the same loopback test; no application changes"
+    },
+    {
+      "runner": "intranet/tests/invoice-fiscal-case.test.cjs",
+      "command": [
+        "node",
+        "intranet/tests/invoice-fiscal-case.test.cjs"
+      ],
+      "exit_code": 0,
+      "status": "PASS",
+      "scope": "Node DOM/fetch or Chromium with intercepted synthetic HTTP",
+      "log": "invoice-fiscal-case.test.log",
+      "source_sha256": "12fc382adf2b3e0ed5a68178da6d2ea637c3c1459c422feb9f4d28175d9212ff"
+    },
+    {
+      "runner": "intranet/tests/test-invoice-fiscal-case-http.py",
+      "command": [
+        "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python",
+        "intranet/tests/test-invoice-fiscal-case-http.py"
+      ],
+      "exit_code": 0,
+      "status": "PASS",
+      "scope": "loopback HTTP with synthetic identity/upstream; no application data",
+      "log": "test-invoice-fiscal-case-http.log",
+      "source_sha256": "14bc22151946af91710fc7d21af46840fe3794b54cedc18b63229dbe4c846a3f"
+    },
+    {
+      "runner": "intranet/tests/uc075-common-consumers.test.cjs",
+      "command": [
+        "node",
+        "intranet/tests/uc075-common-consumers.test.cjs"
+      ],
+      "exit_code": 0,
+      "status": "PASS",
+      "scope": "Node DOM/fetch or Chromium with intercepted synthetic HTTP",
+      "log": "uc075-common-consumers.test.log",
+      "source_sha256": "615344cf455a29d1f7e5980ee74cef00685264f9d8d8ad3462b17e985a4dc798"
+    }
+  ],
+  "pass_count": 96,
+  "fail_count": 0,
+  "real_mysql": false,
+  "migrations_applied": false,
+  "deployed": false,
+  "deferred": [
+    "global gate #1309",
+    "MySQL locks/concurrency/durability/migrations",
+    "real hosting/login/RBAC and cross-host HMAC/TLS",
+    "AEAT TEST/certificate/PDF/QR/SMTP/environment E2E"
+  ],
+  "php_pure": "PHP8.4.27 Docker --network none/read-only repo",
+  "php_http_initial": "PHP8.4.24 native, no cURL; 3 other HTTP tests passed",
+  "http_repeat": "PHP8.4.27 cURL-enabled Docker host networking only for localhost Python/PHP fixture pair; synthetic environment only"
+}

@@ -1,0 +1,33 @@
+{
+  "id": "UC069-RACE-01",
+  "inspected_on": "2026-10-16",
+  "kind": "static source and syntax verification (not browser execution)",
+  "js_path": "intranet/js/alumnes-genera-factura-abans-pagar.js",
+  "js_blob": "db23700e066def31c0b3171c0ab9fcdc500d26ff",
+  "test_path": "intranet/tests/test-uc069-preview-boundary.cjs",
+  "test_blob": "b6b4fd03fa9900356463f6da4baa5a7fb4ebcfff",
+  "v8_syntax": "PASS for both files",
+  "static_invariants": {
+    "passed": 11,
+    "failed": 0
+  },
+  "covered": [
+    "Recipient/address shown and ES province/postcode warning",
+    "Consent disabled on incomplete preview and explicit checkbox required",
+    "Boolean consent field on confirmation",
+    "Prior acceptance invalidated before a new preview request",
+    "Late asynchronous responses fenced by generation, entity, enrollment selection and observations",
+    "Returned recipient and enrollment IDs match the request",
+    "Late failure from old request cannot invalidate the newer preview",
+    "Fiscal content rendered as text not untrusted HTML"
+  ],
+  "not_executed": [
+    "Node test in full repository checkout",
+    "JQuery DOM integration",
+    "real browser and HTTP/CSRF",
+    "SIF HMAC and MySQL",
+    "hosting"
+  ],
+  "status": "candidate in PR #944, disabled UC-004 endpoints remain 503",
+  "restrictions": "no merge, deploy, flags, schema migration or real data mutation"
+}

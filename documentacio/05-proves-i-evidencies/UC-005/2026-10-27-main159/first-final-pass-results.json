@@ -1,0 +1,445 @@
+[
+  {
+    "command": [
+      "/workspace/work/uc005/php",
+      "-d",
+      "auto_prepend_file=/workspace/work/uc005/pin.php",
+      "sif/tests/run-uc005-confirm-path-no-db.php"
+    ],
+    "path": "sif/tests/run-uc005-confirm-path-no-db.php",
+    "exit": 0,
+    "log": "run-uc005-confirm-path-no-db.php.log"
+  },
+  {
+    "command": [
+      "/workspace/work/uc005/php",
+      "-d",
+      "auto_prepend_file=/workspace/work/uc005/pin.php",
+      "sif/tests/run-uc005-approved-context-no-db.php"
+    ],
+    "path": "sif/tests/run-uc005-approved-context-no-db.php",
+    "exit": 0,
+    "log": "run-uc005-approved-context-no-db.php.log"
+  },
+  {
+    "command": [
+      "/workspace/work/uc005/php",
+      "-d",
+      "auto_prepend_file=/workspace/work/uc005/pin.php",
+      "sif/tests/run-uc005-document-handoff-no-db.php"
+    ],
+    "path": "sif/tests/run-uc005-document-handoff-no-db.php",
+    "exit": 0,
+    "log": "run-uc005-document-handoff-no-db.php.log"
+  },
+  {
+    "command": [
+      "/workspace/work/uc005/php",
+      "-d",
+      "auto_prepend_file=/workspace/work/uc005/pin.php",
+      "sif/tests/run-uc005-recipient-composition-no-db.php"
+    ],
+    "path": "sif/tests/run-uc005-recipient-composition-no-db.php",
+    "exit": 0,
+    "log": "run-uc005-recipient-composition-no-db.php.log"
+  },
+  {
+    "command": [
+      "/workspace/work/uc005/php",
+      "-d",
+      "auto_prepend_file=/workspace/work/uc005/pin.php",
+      "sif/tests/run-uc005-money-boundaries-no-db.php"
+    ],
+    "path": "sif/tests/run-uc005-money-boundaries-no-db.php",
+    "exit": 0,
+    "log": "run-uc005-money-boundaries-no-db.php.log"
+  },
+  {
+    "command": [
+      "/workspace/work/uc005/php",
+      "-d",
+      "auto_prepend_file=/workspace/work/uc005/pin.php",
+      "sif/tests/run-uc005-fiscal-lines-proxy-no-db.php"
+    ],
+    "path": "sif/tests/run-uc005-fiscal-lines-proxy-no-db.php",
+    "exit": 0,
+    "log": "run-uc005-fiscal-lines-proxy-no-db.php.log"
+  },
+  {
+    "command": [
+      "/workspace/work/uc005/php",
+      "-d",
+      "auto_prepend_file=/workspace/work/uc005/pin.php",
+      "sif/tests/run-uc005-original-operation-date-no-db.php"
+    ],
+    "path": "sif/tests/run-uc005-original-operation-date-no-db.php",
+    "exit": 0,
+    "log": "run-uc005-original-operation-date-no-db.php.log"
+  },
+  {
+    "command": [
+      "/workspace/work/uc005/php",
+      "-d",
+      "auto_prepend_file=/workspace/work/uc005/pin.php",
+      "sif/tests/run-uc087-rectification-identity-no-db.php"
+    ],
+    "path": "sif/tests/run-uc087-rectification-identity-no-db.php",
+    "exit": 0,
+    "log": "run-uc087-rectification-identity-no-db.php.log"
+  },
+  {
+    "command": [
+      "/workspace/work/uc005/php",
+      "-d",
+      "auto_prepend_file=/workspace/work/uc005/pin.php",
+      "sif/tests/run-uc005-resolver-fakepdo-unit.php"
+    ],
+    "path": "sif/tests/run-uc005-resolver-fakepdo-unit.php",
+    "exit": 0,
+    "log": "run-uc005-resolver-fakepdo-unit.php.log"
+  },
+  {
+    "command": [
+      "/workspace/work/uc005/php",
+      "-d",
+      "auto_prepend_file=/workspace/work/uc005/pin.php",
+      "sif/tests/run-uc005-fiscal-guards-unit.php"
+    ],
+    "path": "sif/tests/run-uc005-fiscal-guards-unit.php",
+    "exit": 0,
+    "log": "run-uc005-fiscal-guards-unit.php.log"
+  },
+  {
+    "command": [
+      "/workspace/work/uc005/php",
+      "-d",
+      "auto_prepend_file=/workspace/work/uc005/pin.php",
+      "sif/tests/run-uc005-aeat-guard-fakepdo-unit.php"
+    ],
+    "path": "sif/tests/run-uc005-aeat-guard-fakepdo-unit.php",
+    "exit": 0,
+    "log": "run-uc005-aeat-guard-fakepdo-unit.php.log"
+  },
+  {
+    "command": [
+      "/workspace/work/uc005/php",
+      "-d",
+      "auto_prepend_file=/workspace/work/uc005/pin.php",
+      "sif/tests/run-uc005-source-guard-pure.php"
+    ],
+    "path": "sif/tests/run-uc005-source-guard-pure.php",
+    "exit": 0,
+    "log": "run-uc005-source-guard-pure.php.log"
+  },
+  {
+    "command": [
+      "/workspace/work/uc005/php",
+      "-d",
+      "auto_prepend_file=/workspace/work/uc005/pin.php",
+      "sif/tests/run-uc074-case-source-no-db.php"
+    ],
+    "path": "sif/tests/run-uc074-case-source-no-db.php",
+    "exit": 0,
+    "log": "run-uc074-case-source-no-db.php.log"
+  },
+  {
+    "command": [
+      "/workspace/work/uc005/php",
+      "-d",
+      "auto_prepend_file=/workspace/work/uc005/pin.php",
+      "sif/tests/run-uc074-case-executor-no-db.php"
+    ],
+    "path": "sif/tests/run-uc074-case-executor-no-db.php",
+    "exit": 0,
+    "log": "run-uc074-case-executor-no-db.php.log"
+  },
+  {
+    "command": [
+      "/workspace/work/uc005/php",
+      "-d",
+      "auto_prepend_file=/workspace/work/uc005/pin.php",
+      "sif/tests/run-uc074-typed-reader-no-db.php"
+    ],
+    "path": "sif/tests/run-uc074-typed-reader-no-db.php",
+    "exit": 0,
+    "log": "run-uc074-typed-reader-no-db.php.log"
+  },
+  {
+    "command": [
+      "/workspace/work/uc005/php",
+      "-d",
+      "auto_prepend_file=/workspace/work/uc005/pin.php",
+      "sif/tests/run-uc074-approval-snapshot-no-db.php"
+    ],
+    "path": "sif/tests/run-uc074-approval-snapshot-no-db.php",
+    "exit": 0,
+    "log": "run-uc074-approval-snapshot-no-db.php.log"
+  },
+  {
+    "command": [
+      "/workspace/work/uc005/php",
+      "-d",
+      "auto_prepend_file=/workspace/work/uc005/pin.php",
+      "sif/tests/run-uc074-case-workflow-no-db.php"
+    ],
+    "path": "sif/tests/run-uc074-case-workflow-no-db.php",
+    "exit": 0,
+    "log": "run-uc074-case-workflow-no-db.php.log"
+  },
+  {
+    "command": [
+      "/workspace/work/uc005/php",
+      "-d",
+      "auto_prepend_file=/workspace/work/uc005/pin.php",
+      "sif/tests/run-uc074-recipient-proposal-no-db.php"
+    ],
+    "path": "sif/tests/run-uc074-recipient-proposal-no-db.php",
+    "exit": 0,
+    "log": "run-uc074-recipient-proposal-no-db.php.log"
+  },
+  {
+    "command": [
+      "/workspace/work/uc005/php",
+      "-d",
+      "auto_prepend_file=/workspace/work/uc005/pin.php",
+      "sif/tests/run-uc074-rectification-snapshot-no-db.php"
+    ],
+    "path": "sif/tests/run-uc074-rectification-snapshot-no-db.php",
+    "exit": 0,
+    "log": "run-uc074-rectification-snapshot-no-db.php.log"
+  },
+  {
+    "command": [
+      "/workspace/work/uc005/php",
+      "-d",
+      "auto_prepend_file=/workspace/work/uc005/pin.php",
+      "sif/tests/run-uc074-policy-version-no-db.php"
+    ],
+    "path": "sif/tests/run-uc074-policy-version-no-db.php",
+    "exit": 0,
+    "log": "run-uc074-policy-version-no-db.php.log"
+  },
+  {
+    "command": [
+      "/workspace/work/uc005/php",
+      "-d",
+      "auto_prepend_file=/workspace/work/uc005/pin.php",
+      "sif/tests/run-uc075-common-case-no-db.php"
+    ],
+    "path": "sif/tests/run-uc075-common-case-no-db.php",
+    "exit": 0,
+    "log": "run-uc075-common-case-no-db.php.log"
+  },
+  {
+    "command": [
+      "/workspace/work/uc005/php",
+      "-d",
+      "auto_prepend_file=/workspace/work/uc005/pin.php",
+      "sif/tests/run-uc076-common-closure-no-db.php"
+    ],
+    "path": "sif/tests/run-uc076-common-closure-no-db.php",
+    "exit": 0,
+    "log": "run-uc076-common-closure-no-db.php.log"
+  },
+  {
+    "command": [
+      "/workspace/work/uc005/php",
+      "-d",
+      "auto_prepend_file=/workspace/work/uc005/pin.php",
+      "sif/tests/run-uc005-aeat-source-unit.php"
+    ],
+    "path": "sif/tests/run-uc005-aeat-source-unit.php",
+    "exit": 0,
+    "log": "run-uc005-aeat-source-unit.php.log"
+  },
+  {
+    "command": [
+      "/workspace/work/uc005/php",
+      "-d",
+      "auto_prepend_file=/workspace/work/uc005/pin.php",
+      "sif/tests/run-uc005-cli-safety-pure.php"
+    ],
+    "path": "sif/tests/run-uc005-cli-safety-pure.php",
+    "exit": 0,
+    "log": "run-uc005-cli-safety-pure.php.log"
+  },
+  {
+    "command": [
+      "/workspace/work/uc005/php",
+      "-d",
+      "auto_prepend_file=/workspace/work/uc005/pin.php",
+      "sif/tests/run-uc055-document-queue-no-db.php"
+    ],
+    "path": "sif/tests/run-uc055-document-queue-no-db.php",
+    "exit": 0,
+    "log": "run-uc055-document-queue-no-db.php.log"
+  },
+  {
+    "command": [
+      "/workspace/work/uc005/php",
+      "-d",
+      "auto_prepend_file=/workspace/work/uc005/pin.php",
+      "sif/tests/run-pdf-fiscal-unit.php"
+    ],
+    "path": "sif/tests/run-pdf-fiscal-unit.php",
+    "exit": 0,
+    "log": "run-pdf-fiscal-unit.php.log"
+  },
+  {
+    "command": [
+      "/workspace/work/uc005/php",
+      "-d",
+      "auto_prepend_file=/workspace/work/uc005/pin.php",
+      "sif/tests/run-uc074-no-effect-no-db.php"
+    ],
+    "path": "sif/tests/run-uc074-no-effect-no-db.php",
+    "exit": 0,
+    "log": "run-uc074-no-effect-no-db.php.log"
+  },
+  {
+    "command": [
+      "/workspace/work/uc005/php",
+      "-d",
+      "auto_prepend_file=/workspace/work/uc005/pin.php",
+      "sif/tests/run-uc074-no-effect-source-evidence-no-db.php"
+    ],
+    "path": "sif/tests/run-uc074-no-effect-source-evidence-no-db.php",
+    "exit": 0,
+    "log": "run-uc074-no-effect-source-evidence-no-db.php.log"
+  },
+  {
+    "command": [
+      "node",
+      "intranet/tests/invoice-fiscal-case.test.cjs"
+    ],
+    "path": "intranet/tests/invoice-fiscal-case.test.cjs",
+    "exit": 0,
+    "log": "invoice-fiscal-case.test.cjs.log"
+  },
+  {
+    "command": [
+      "node",
+      "intranet/tests/invoice-treatment-review.test.cjs"
+    ],
+    "path": "intranet/tests/invoice-treatment-review.test.cjs",
+    "exit": 0,
+    "log": "invoice-treatment-review.test.cjs.log"
+  },
+  {
+    "command": [
+      "node",
+      "intranet/tests/invoice-treatment-workflow.test.cjs"
+    ],
+    "path": "intranet/tests/invoice-treatment-workflow.test.cjs",
+    "exit": 0,
+    "log": "invoice-treatment-workflow.test.cjs.log"
+  },
+  {
+    "command": [
+      "node",
+      "intranet/tests/invoice-treatment-workflow-browser.test.cjs"
+    ],
+    "path": "intranet/tests/invoice-treatment-workflow-browser.test.cjs",
+    "exit": 0,
+    "log": "invoice-treatment-workflow-browser.test.cjs.log"
+  },
+  {
+    "command": [
+      "node",
+      "intranet/tests/invoice-treatment-status.test.cjs"
+    ],
+    "path": "intranet/tests/invoice-treatment-status.test.cjs",
+    "exit": 0,
+    "log": "invoice-treatment-status.test.cjs.log"
+  },
+  {
+    "command": [
+      "node",
+      "intranet/tests/invoice-treatment-documents.test.cjs"
+    ],
+    "path": "intranet/tests/invoice-treatment-documents.test.cjs",
+    "exit": 0,
+    "log": "invoice-treatment-documents.test.cjs.log"
+  },
+  {
+    "command": [
+      "node",
+      "intranet/tests/test-uc076-invoice-selection-browser.cjs"
+    ],
+    "path": "intranet/tests/test-uc076-invoice-selection-browser.cjs",
+    "exit": 0,
+    "log": "test-uc076-invoice-selection-browser.cjs.log"
+  },
+  {
+    "command": [
+      "node",
+      "intranet/tests/test-uc076-common-entry-browser.cjs"
+    ],
+    "path": "intranet/tests/test-uc076-common-entry-browser.cjs",
+    "exit": 0,
+    "log": "test-uc076-common-entry-browser.cjs.log"
+  },
+  {
+    "command": [
+      "/workspace/work/uc005/php",
+      "intranet/tests/test-invoice-treatment-workflow.php"
+    ],
+    "path": "intranet/tests/test-invoice-treatment-workflow.php",
+    "exit": 0,
+    "log": "test-invoice-treatment-workflow.php.log"
+  },
+  {
+    "command": [
+      "/workspace/work/uc005/php",
+      "intranet/tests/test-invoice-fiscal-case-consumer.php"
+    ],
+    "path": "intranet/tests/test-invoice-fiscal-case-consumer.php",
+    "exit": 0,
+    "log": "test-invoice-fiscal-case-consumer.php.log"
+  },
+  {
+    "command": [
+      "/workspace/work/uc005/php",
+      "intranet/tests/test-uc076-invoice-selection.php"
+    ],
+    "path": "intranet/tests/test-uc076-invoice-selection.php",
+    "exit": 0,
+    "log": "test-uc076-invoice-selection.php.log"
+  },
+  {
+    "command": [
+      "python3",
+      "intranet/tests/test-invoice-fiscal-case-http.py"
+    ],
+    "path": "intranet/tests/test-invoice-fiscal-case-http.py",
+    "exit": 0,
+    "log": "test-invoice-fiscal-case-http.py.log"
+  },
+  {
+    "command": [
+      "python3",
+      "intranet/tests/test-invoice-treatment-workflow-http.py"
+    ],
+    "path": "intranet/tests/test-invoice-treatment-workflow-http.py",
+    "exit": 0,
+    "log": "test-invoice-treatment-workflow-http.py.log"
+  },
+  {
+    "command": [
+      "python3",
+      "intranet/tests/test-invoice-treatment-review-http.py"
+    ],
+    "path": "intranet/tests/test-invoice-treatment-review-http.py",
+    "exit": 0,
+    "log": "test-invoice-treatment-review-http.py.log"
+  },
+  {
+    "command": [
+      "python3",
+      "intranet/tests/test-uc076-common-entry-http.py"
+    ],
+    "path": "intranet/tests/test-uc076-common-entry-http.py",
+    "exit": 1,
+    "log": "test-uc076-common-entry-http.py.log"
+  }
+]

@@ -1,0 +1,9 @@
+[PASS] atomic API available in repository
+[PASS] four AEAT incident producers call atomic API
+[PASS] no AEAT producer bypasses OPEN journal
+[PASS] all four journal writes attribute system actor
+[PASS] stale processing uses transaction and OPEN journal
+[PASS] integrity failure uses transaction and OPEN journal
+[PASS] dead letter uses transaction and OPEN journal
+[PASS] review hold uses transaction and OPEN journal
+8/8 source checks passed

@@ -1,0 +1,86 @@
+{
+  "format": "PRISMA_SIF_INTRANE_SHARED_HOST_PATHS_V1",
+  "date": "2026-10-30",
+  "repository": "orgmeriemprismacat-del/verifactu",
+  "branch": "fix/uc010-intranet-shared-domain-paths-20261030",
+  "head_under_test": "fab0192c8071a09b7b2fe43d0f558df7e7000f2d",
+  "baseline_main": "25d45eeb2ac412a3871e9df3c0c547c65ac31360",
+  "decision": "DEC-ENV-INTRANET-SHARED-HOST-2026-10-30-01",
+  "sources": [
+    {
+      "path": "sif/src/Http/IncidentIntranetUrl.php",
+      "sha": "7a92c5b0fc91a6e3c66678cebbfe5d174a925093"
+    },
+    {
+      "path": "sif/tests/Unit/IncidentIntranetUrlTest.php",
+      "sha": "30085af08754d9a4d0219ad8f275b687cbe6efa4"
+    },
+    {
+      "path": "sif/tests/Support/Assert.php",
+      "sha": "d0d2e652fd7129cc9009d9fd1091e0ef1230721f"
+    },
+    {
+      "path": "sif/config/sif.php",
+      "sha": "cf5abb0fbb7b6ab3363060f257ac61b65d2fcff9"
+    },
+    {
+      "path": "intranet/sif-verifactu.php",
+      "sha": "5059595dd56e5783f7977b492c66c31841019b05"
+    },
+    {
+      "path": "intranet/js/sif-verifactu.js",
+      "sha": "af5925cf351ffd4ca6b94450a1785ea61e2215b6"
+    },
+    {
+      "path": "sif/tests/uc010-version-panel-recovery.test.cjs",
+      "sha": "ae68dcbc9017a56be568ea051a4d26f276531885"
+    }
+  ],
+  "checks": [
+    {
+      "label": "Exact production IncidentIntranetUrl.php copied to isolated PHP 8.4.24",
+      "command": "php -l /tmp/uc010_shared_host/IncidentIntranetUrl.php",
+      "passed": 1,
+      "failed": 0,
+      "blob_sha": "7a92c5b0fc91a6e3c66678cebbfe5d174a925093"
+    },
+    {
+      "label": "Runtime routing combinations including cross-path, encoded, http, credentials, port",
+      "command": "php /tmp/uc010_shared_host/suite.php",
+      "passed": 22,
+      "failed": 0,
+      "scope": "same real production resolver, independent self-contained test inputs"
+    },
+    {
+      "label": "Native published PHP Unit test class and Assert helper",
+      "command": "php /tmp/uc010_shared_host/sif/tests/run-incident-url-native.php",
+      "passed": 8,
+      "failed": 0,
+      "scope": "exact Git blobs for resolver/unit/assert; 2 source contract tests run against isolated structural stub files rather than complete checkout, so not end-to-end"
+    },
+    {
+      "label": "Simulated UC010 browser suite",
+      "command": "isolated V8 DOM/fetch harness for published source",
+      "passed": 68,
+      "failed": 0,
+      "scope": "Not native node --test nor browser/HTTP; source hashes verified in GitHub connector"
+    },
+    {
+      "label": "Relative URL resolution using Node v22.16.0 WHATWG URL",
+      "command": "node -e (isolated DEV/PRE URL resolver checks)",
+      "passed": 10,
+      "failed": 0,
+      "scope": "Path resolution only, not actual hosting"
+    }
+  ],
+  "not_executed": [
+    "Full canonical PHP/MySQL suite on hosting",
+    "Actual browser DEV/PRE HTTP, cookies/sessions, HMAC, role gates",
+    "Actual FileZilla deploy/reload, exact Apache rewrite mapping",
+    "PR #1410 database migration"
+  ],
+  "environment_production_authorized": false,
+  "deploy_executed": false,
+  "database_migration_executed": false,
+  "flags_changed": false
+}

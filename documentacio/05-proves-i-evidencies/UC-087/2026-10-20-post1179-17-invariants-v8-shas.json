@@ -1,0 +1,89 @@
+{
+  "uc": "UC-087",
+  "date": "2026-10-20",
+  "repository": "orgmeriemprismacat-del/verifactu",
+  "pr": 1192,
+  "branch": "audit/uc087-main-post1179-reconcile-20261020",
+  "base_main_sha": "0e2d556e8c12c67d9f3e128f37069dbf1ea2de54",
+  "implementation_commit": "86836f00e9b3481d9ce7a259698b931369c46581",
+  "result": {
+    "status": "PASS",
+    "method": "Actual JavaScript of the two repository runners executed with an isolated V8 evaluator and in-memory shims for Node fs/path/assert/vm, using exactly 20 text blobs fetched from GitHub",
+    "static_invariants": 17,
+    "baseline_success": 1,
+    "negative_mutants_detected": 17,
+    "check_total": 18,
+    "checks_pass": 18,
+    "checks_fail": 0,
+    "scope": "Source-contract checks; not application functionality"
+  },
+  "new_checks": [
+    {
+      "name": "course installment validates before fiscal transaction",
+      "source": "sif/src/Service/InvoiceService.php::issueCourseInstallmentInvoice",
+      "negative": "replace method-specific validator call without changing issueInvoice or shared settle path"
+    },
+    {
+      "name": "shared settlement validates before fiscal sequence and graph",
+      "source": "sif/src/Service/InvoiceService.php::settleSharedConfirmedReceipt",
+      "negative": "replace method-specific validator call while preserving the separate fiscal link policy"
+    }
+  ],
+  "evidence": {
+    "runner_blob_hashes": {
+      "static": "e87de0c5b9c33ec257675e85e3ff386090f4e627",
+      "mutants": "f5d63020a76b971c71848ae09d9381b953c5d584"
+    },
+    "input_blobs": {
+      "sif/tests/run-uc087-postmerge-contract-static.cjs": "e87de0c5b9c33ec257675e85e3ff386090f4e627",
+      "sif/tests/run-uc087-postmerge-contract-selftest.cjs": "f5d63020a76b971c71848ae09d9381b953c5d584",
+      "sif/src/Aeat/FiscalSnapshotFactory.php": "c70f29b89d6bd1bb99839bef04f92cd17e3bb2d5",
+      "sif/src/Service/InvoicePayloadValidator.php": "2cc4823726a9c9a2ef9df8c94c06f1cd80b81b83",
+      "sif/src/Service/InvoiceService.php": "a00aad30f5e1f9768c989f8b39d1e9677742a80d",
+      "sif/src/Aeat/RegistrationSnapshot.php": "add111be29912d637bf6a1350acb7d26f799d164",
+      "sif/src/Service/FiscalRecipientIdentificationBoundary.php": "18baaabd999c65a31ad5f10d9cb248bd982a3b3b",
+      "sif/src/Service/FiscalTextXmlGuard.php": "e909bb94bb1af4f41c6726bfd42cf699ac527ef8",
+      "sif/src/Aeat/FiscalMapper.php": "bbed967d1d79c8f3505d347ff76003a1c5c2c558",
+      "sif/src/Service/VerifactuFiscalPdfRenderer.php": "540bee6465e1182a5864c5152ca5361bd672eb5a",
+      "web/inc/CourseBillingConfirmation.php": "b36e5a8e67f991aa7dec92895748f9e53cb7ce21",
+      "sif/src/Service/CourseBillingConfirmationPolicy.php": "31f6d2ce7978003b9a6e4850e804476eb39d844d",
+      "web/pagina_confirmar_facturacio_automatic.php": "bca17f93bb419ea92252dc09b9c80bbd35c57860",
+      "web/pagina_confirmar_facturacio_grup.php": "e585d47a71389c8eef70e2b154aff588b71dff57",
+      "web/pagina_confirmar_facturacio_regal.php": "f67143a4bc48f2f36da92d9681c939aaf65e107e",
+      "web/inc/uc087/AeatRecipientCountryCatalog.php": "9a52221e441f0cf5f36d7eec1af5ab4cbb5a2180",
+      "sif/src/Aeat/AeatRecipientCountryCatalog.php": "9a52221e441f0cf5f36d7eec1af5ab4cbb5a2180",
+      "web/inc/uc087/FiscalRecipientIdentificationBoundary.php": "18baaabd999c65a31ad5f10d9cb248bd982a3b3b",
+      "web/inc/uc087/SifException.php": "666b776e462322f5112b52908a178e9a026cc979",
+      "sif/src/Exception/SifException.php": "666b776e462322f5112b52908a178e9a026cc979"
+    },
+    "git_blob_type": "SHA-1 Git blobs returned by fetch_file for specified refs; not file SHA-256",
+    "source_blob_count": 20
+  },
+  "not_run": {
+    "native_node": "AJORNAT EXPRESSAMENT",
+    "native_php": "AJORNAT EXPRESSAMENT",
+    "mysql": "NO EXECUTAT",
+    "http_tls_csrf_hmac": "NO EXECUTAT",
+    "redsys": "NO EXECUTAT",
+    "aeat_xsd": "NO EXECUTAT",
+    "pdf_qr": "NO EXECUTAT",
+    "smtp": "NO EXECUTAT",
+    "e2e_dev_pre": "NO EXECUTAT"
+  },
+  "limitations": [
+    "V8 helper shims do not reproduce all Node native module and vm timeout semantics",
+    "Textual source invariants are not semantic PHP execution or proof of reaching runtime paths",
+    "Static shared-settlement assertion checks only relative source order before sequence/graph, not absence of earlier database reads or external calls",
+    "No new fiscal decision or IDOtro/multirecipient activation"
+  ],
+  "owners": {
+    "#945": "F2 directly prebuilt name XML guard with PDO tripwire remains an owner gap",
+    "#1006": "PACK typed capture, CSRF/nonce/422 remains unmerged",
+    "#856": "Multirecipient remains owner",
+    "#1150": "Expressly deferred native and deployment checks"
+  },
+  "production_code_changed": false,
+  "merge_performed": false,
+  "deploy_performed": false,
+  "feature_flags_activated": false
+}

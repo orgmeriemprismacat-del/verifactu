@@ -1,0 +1,29 @@
+# DEC-WEB-INSCRIPCIONS-SMTP-UNIFICAT-2026-11-13-01 · Identitat SMTP de matriculació igual que CURS
+
+**Data:** 13/11/2026.
+**Estat:** ACORDADA EXPRESSAMENT (responsable del projecte).
+**Instrucció:** «si es fa servir la clau de `autentificacioInscripcioCopiaInscripcions` canviala com a curs normal, revisa-la i modifica el que pertoqui respectant la funcionalitat de grup i packs pero aplicant els canvis que hem fet a curs i no seguir demanant el mateix».
+**Àmbit:** WEB: CURS, PACK, GRUP, Afiliat/USOC, TALLER, BESCANVIA. PAY/SIF, el correu de pagament i Contacte mantenen circuits independents.
+
+## Regles aprovades
+1. **Transport/autenticació originals:** per al correu d'inscripció, carregar sempre credencials vigents de **`WEB.params`** (consulta per `TIPUS`, `DATAI`, `DATAF`), format `username|password|nameUser`, i enviar amb `MailSMTPComvive` i el transport Comvive existent. No substituir `params` per `WEB_SMTP_USERNAME/PASSWORD`, `SIF_SMTP_*` ni secrets hardcodejats.
+2. **Clau del correu curt:** `autentificacioInscripcioCopiaInscripcionsFormacio` per a tots els escriptors d'inscripció indicats, igual que CURS a `main` el 13/11/2026. La clau anterior `autentificacioInscripcioCopiaInscripcions` queda superada per aquests fluxos; no acceptar un fallback silenciós si falta la fila nova. En PACK/GRUP, comprovar fila única i configuració DEV abans de reservar `IDPAG`; reportar incidència si no existeix el perfil vigent.
+3. **Resta de correus:** continuar utilitzant `autentificacioInscripcio` de `WEB.params`. No canviar remitents de Secretaria (`secretaria@prisma.cat`) que són diferents del missatge curt. Mantenir l'assumpte i el contingut de les plantilles existents.
+4. **Adreces internes:** el remitent/destinatari de còpia d'inscripcions és `inscripcions@formacio.prisma.cat` i les còpies de resguard `resguard.secretaria@formacio.prisma.cat`, també al GRUP. No canviar la persona de contacte/participants ni l'arxiu `inscripcions.prisma@gmail.com`.
+5. **DEV no lliura a destinataris reals:** `SIF_ENV=development` amb `WEB_DEV_SMTP_MODE=redirect` envia tots els avisos a `WEB_DEV_SMTP_TEST_RECIPIENT` privat; `mock` no envia i `sink` és només local. Són controls de **destinació**, no credencials de transport ni From, i no suposen que l'SMTP hagi lliurat el correu.
+6. **Funcionalitat pròpia de matrícula:** CURS té el seu flux; PACK conserva un `IDPAG` per N inscripcions i tres avisos de recuperació interns pre-INSERT + tres post-COMMIT; GRUP conserva el responsable, N participants, missatges post-COMMIT i l'estat `group_enrollment_attempts.NOTIFICATION_STATUS`. No canviar la cadena de pagaments, preus, fraccions, fiscalitat, Redsys, factures ni AEAT. No generar noves inscripcions ni reenviar automàticament els correus després d'una resposta incerta.
+7. **Recuperació segura:** comprovar `IDPAG`, les inscripcions i els rebuts UC107/journals abans de repetir cap prova. En GRUP, el primer error SMTP atura els següents per la política existent `REVIEW_REQUIRED`; sense outbox idempotent individual no hi ha reenvio parcial automàtic.
+
+## Relació amb decisions anteriors
+**SUPERADA PARCIALMENT** `DEC-WEB-INSCRIPCIONS-SMTP-FORMACIO-2026-11-04-01` exclusivament en el **nom de la clau `params` de còpia SMTP**, que passa de `autentificacioInscripcioCopiaInscripcions` a `autentificacioInscripcioCopiaInscripcionsFormacio`. La decisió del 04/11 continua vigent pel transport `WEB.params`, la separació de comptes, les adreces `@formacio`, els textos i el nombre/ordre dels correus. La candidata de reversió del CURS #1739 ja no respon al criteri aprovat; les millores de #1731 (PACK) i #1737 (GRUP) es recullen a una sola PR sense introduir credencials paral·leles.
+
+
+## Correccions MySQL complementàries al mateix abast
+En els escriptors USOC/Afiliat, TALLER i BESCANVIA s'aplica la mateixa higiene mysqli que al CURS: els dos perfils SMTP es llegeixen amb resultats bufferitzats, es drena la primera SELECT abans de reexecutar el mateix `mysqli_stmt`, i es rebutgen perfils absents o duplicats. Es retiren dos `fetch()` post-INSERT de cada escriptor (matrícula USOC/poblacions, o mailing/poblacions); a BESCANVIA també s'esmena el mal ús de `mysqli_stmt->num_rows()` com a mètode, passant a la propietat `num_rows`. **Cap** altra lògica de matrícula, regal, finançament, preu, tipus d'alumne, plantilla, destinatari ni nombre de correus canvia. Contracte de regressió `web/tests/web_enrollment_auxiliary_mysql_smtp_hygiene_no_db.cjs`; PHP/DB/SMTP real encara pendent.
+
+## Evidència, risc i estats
+Proves de contracte de fonts a `web/tests/web_enrollment_mail_formacio_no_db.cjs`, `uc015_pack_smtp_credentials_diagnostics_no_db.cjs`, `uc015_pack_enrollment_writer_contract.cjs`, `uc118_group_smtp_parity_no_db.cjs`, `uc118_group_postcommit_smtp_contract.cjs` i el fake mysqli `uc118_group_smtp_credentials_fake_mysqli_no_db.php`. **DOCUMENTAT / IMPLEMENTAT A MAIN / PROVES ESTRUCTURALS**, no validació real al hosting. Encara cal acreditar que `web_dev.params` té una fila vigent per cadascuna de les dues claus, que el compte de `...Formacio` pot utilitzar el From `inscripcions@formacio.prisma.cat` (*send-as*), i que els avisos arriben exclusivament a la bústia QA. No es poden publicar valors `params.VALOR`, secrets SMTP, DNI ni tokens en logs o documentació.
+
+
+## Estat després de la fusió
+**INTEGRACIÓ A MAIN (13/11/2026):** PR [#1748](https://github.com/orgmeriemprismacat-del/verifactu/pull/1748) **MERGED** per commit `595cac7e08c672eaeb54911a3f4a181dc39eacbb`. Implementació de codi a MAIN comprovada rellegint els set escriptors/lectors (clau `autentificacioInscripcioCopiaInscripcionsFormacio`, sense clau anterior com a selector). Proves de contracte 221/221 en V8 sintètic; **NO PROVAT en PHP/Node natius ni en WEB-DEV/MySQL8/SMTP Comvive/FTP**. Els checks GitHub no han executat passos; no es presenten com a tests passats. Enviament real i bústia QA pendents.

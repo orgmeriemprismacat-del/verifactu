@@ -62,7 +62,12 @@ final class VerifactuFiscalPdfRenderer implements FiscalDocumentRendererInterfac
 
         $html = $this->html($invoice, $payload, $qr, $png);
         $pdf = $this->pdf->renderHtml($html);
-        if (!str_starts_with($pdf, '%PDF-')) {
+        // Match the minimum recognizability already required when recovering
+        // published bytes. A partial engine response must not become READY
+        // merely because it begins with a PDF header. The final EOF marker
+        // must be the last non-whitespace content (not an earlier PDF revision).
+        if (!str_starts_with($pdf, '%PDF-')
+            || preg_match('/%%EOF[ \t\r\n]*\z/', $pdf) !== 1) {
             throw SifException::conflict('PDF engine returned invalid PDF bytes');
         }
 
@@ -76,7 +81,22 @@ final class VerifactuFiscalPdfRenderer implements FiscalDocumentRendererInterfac
         $this->assertAeatDocumentAmounts($invoice, $payload);
         $rectificationMeta = $this->rectificationMetadata($invoiceType, $payload);
         $taxMeta = $this->taxMetadata($payload) . $this->taxBreakdownMetadata($payload);
-        $issuerPostalMeta = $this->issuerAddressMetadata($payload);
+        $exemptionLegalText = PrismaInvoiceExemptionLegalNotice::fromFrozenPayload($payload);
+        // Validate the complete fiscal address before presentation. All
+        // values remain owned by the immutable ALTA (never by live settings).
+        $this->issuerAddressMetadata($payload);
+        $issuerFrozen = $payload['fiscal_snapshot']['issuer'];
+        $issuerPostalLines = $this->e(trim((string) $issuerFrozen['address']))
+            . '<br>' . $this->e(trim((string) $issuerFrozen['postal_code']) . ' '
+                . trim((string) $issuerFrozen['city']));
+        $issuerProvince = trim((string) ($issuerFrozen['province'] ?? ''));
+        $issuerCountry = trim((string) ($issuerFrozen['country'] ?? ''));
+        if ($issuerProvince !== '' && strcasecmp($issuerProvince, trim((string) $issuerFrozen['city'])) !== 0) {
+            $issuerPostalLines .= '<br>' . $this->e($issuerProvince);
+        }
+        if ($issuerCountry !== '' && strtoupper($issuerCountry) !== 'ES') {
+            $issuerPostalLines .= '<br>' . $this->e($issuerCountry);
+        }
         $title = match ($invoiceType) {
             'F2' => 'Factura simplificada ',
             'R5' => 'Factura rectificativa de factura simplificada ',
@@ -85,6 +105,10 @@ final class VerifactuFiscalPdfRenderer implements FiscalDocumentRendererInterfac
 
         $billing = is_array($payload['billing'] ?? null) ? $payload['billing'] : [];
         $this->assertRecipientDocumentRequirements($invoiceType, $billing);
+        // Present only the identification choice of the immutable AEAT alta.
+        // An international ID is not a Spanish NIF, and the PDF may be
+        // regenerated later with the issuance flag disabled.
+        $recipientIdentifier = $this->immutableRecipientIdentifier($invoiceType, $billing, $payload);
         $operationDate = $this->operationDateMetadata($invoice, $payload);
         $lines = is_array($payload['lines'] ?? null) ? $payload['lines'] : [];
         $rows = '';
@@ -105,46 +129,90 @@ final class VerifactuFiscalPdfRenderer implements FiscalDocumentRendererInterfac
                 $concept .= ' — Descompte no inclòs al preu unitari: '
                     . $this->centsAsMoney($this->moneyInCents((string) $discount)) . ' EUR';
             }
-            $rows .= '<tr><td>' . $this->e($concept) . '</td>'
+            // A school-issued manual invoice may contain intentional line breaks.
+            // Escape each line before inserting BR tags; never accept markup
+            // from the fiscal concept itself.
+            $conceptHtml = implode('<br>', array_map(
+                fn (string $line): string => $this->e($line),
+                preg_split('/\r\n|\r|\n/u', $concept) ?: [$concept]
+            ));
+            $rows .= '<tr><td>' . $conceptHtml . '</td>'
                 . '<td class="num">' . $this->e((string) ($line['quantity'] ?? '')) . '</td>'
                 . '<td class="num">' . $this->e((string) ($line['unit_price'] ?? '')) . '</td>'
                 . '<td class="num">' . $this->e((string) ($line['total'] ?? '')) . '</td></tr>';
         }
 
-        $address = array_filter([
-            trim((string) ($billing['address'] ?? '')),
-            trim((string) ($billing['cp'] ?? '')) . ' ' . trim((string) ($billing['city'] ?? '')),
-            trim((string) ($billing['province'] ?? '')),
-            trim((string) ($billing['country'] ?? '')),
-        ], static fn (string $v): bool => trim($v) !== '');
+        $street = trim((string) ($billing['address'] ?? ''));
+        $city = trim((string) ($billing['city'] ?? ''));
+        $province = trim((string) ($billing['province'] ?? ''));
+        $country = trim((string) ($billing['country'] ?? ''));
+        $postalCity = trim(trim((string) ($billing['cp'] ?? '')) . ' ' . $city);
+        // In the printed invoice, province belongs beside the city:
+        // 17486 Castelló d'Empúries (Girona). Keep the frozen spelling,
+        // avoid redundant (Girona) after Girona, and never alter the ALTA.
+        if ($province !== '' && $city !== '' && strcasecmp($province, $city) !== 0) {
+            $postalCity .= ' (' . $province . ')';
+        }
+        $address = array_values(array_filter([
+            $street,
+            $postalCity,
+            ($province !== '' && $city === '') ? $province : '',
+            ($country !== '' && strtoupper($country) !== 'ES') ? $country : '',
+        ], static fn (string $v): bool => $v !== ''));
+        $recipientPostalLines = implode('<br>', array_map(
+            fn (string $value): string => $this->e($value), $address
+        ));
 
         $qrData = 'data:image/png;base64,' . base64_encode($png);
         $size = $this->qrSizeMm . 'mm';
+        // AEAT: a single fiscal QR at the beginning of the first page,
+        // before the invoice content. No repeating PDF header/footer.
+        $qrHeader = '<div class="qr"><div class="qr-label">' . $this->e((string) $qr['label']) . '</div>'
+            . '<img alt="QR tributario VERI*FACTU" src="' . $qrData . '"'
+            . '><div class="vf">' . $this->e((string) $qr['verifactu_legend']) . '</div></div>';
 
+        // The markup remains valid for Dompdf, but the bundled tFPDF engine
+        // reads the fiscal sections and draws a print-native PrisMa layout.
+        // No CSS-only assumption is allowed on PAY/Comvive.
         return '<!doctype html><html><head><meta charset="UTF-8"><style>'
-            . '@page{margin:14mm}body{font-family:DejaVu Sans,sans-serif;font-size:10pt;color:#111}'
-            . 'h1{font-size:17pt;margin:0 0 8mm}.grid{width:100%;border-collapse:collapse}'
-            . '.grid th,.grid td{border-bottom:1px solid #ddd;padding:2.5mm}.num{text-align:right}'
-            . '.meta{margin-bottom:7mm}.qr{margin-top:9mm}.qr img{width:' . $size . ';height:' . $size . '}'
-            . '.qr-label{font-weight:bold}.vf{font-weight:bold;font-size:11pt;margin-top:2mm}'
-            . '</style></head><body>'
+            . '@page{margin:14mm}body{font-family:Roboto,Arial,sans-serif;font-size:9pt;color:#273B55}'
+            . '.invoice-issuer,.invoice-recipient{display:inline-block;vertical-align:top;width:45%;'
+            . 'padding:4mm;background:#fafbfb;border:1px solid #e5eaeb;border-radius:2mm}'
+            . '.invoice-recipient{margin-left:2%}.invoice-dates{margin:2mm 0 5mm}'
+            . '.invoice-tax,.invoice-rectification{margin-top:5mm;font-size:8.5pt;color:#5A6A7C}'
+            . '.grid{width:100%;border-collapse:collapse;margin-top:5mm}'
+            . '.grid th{background:#EAEEF6;color:#496BAA;text-align:left;font-size:8pt}'
+            . '.grid th,.grid td{border-bottom:1px solid #e4e8e9;padding:2.5mm}'
+            . '.num{text-align:right}.qr{float:right;text-align:center;page-break-inside:avoid}'
+            . '.qr img{display:block;margin:1mm auto 0;width:' . $size . ';height:' . $size . '}'
+            . '.qr-label{font-weight:bold;font-size:8pt}.vf{font-weight:bold;font-size:9pt;margin-top:2mm}'
+            . 'h1{color:#496BAA;font-size:17pt;margin:0 0 5mm}.meta{margin-bottom:5mm}'
+            . '.invoice-total{text-align:right;background:#EAEEF6;padding:4mm;font-size:14pt}'
+            . '.invoice-exemption-law{font-size:7.3pt;line-height:1.3;color:#60759A;margin-top:5mm}'
+            . '</style></head><body data-prisma-fiscal="v2"'
+            . ' data-invoice-number="' . $this->e((string) ($invoice['num_visible'] ?? '')) . '"'
+            . ' data-invoice-type="' . $this->e($invoiceType) . '">'
+            . $qrHeader
             . '<h1>' . $title . $this->e((string) ($invoice['num_visible'] ?? '')) . '</h1>'
-            . '<div class="meta"><strong>' . $this->e($frozenIssuer['name']) . '</strong> — '
-            . $this->e($frozenIssuer['nif']) . '<br>'
-            . $issuerPostalMeta
-            . 'Data d’emissió: ' . $this->e((string) ($invoice['issued_at'] ?? '')) . '<br>'
-            . $operationDate . '<br>'
-            . '<strong>Destinatari:</strong> ' . $this->e((string) ($billing['name'] ?? '')) . ' — '
-            . $this->e((string) ($billing['nif'] ?? '')) . '<br>'
-            . $this->e(implode(' · ', $address)) . '<br>'
-            . $rectificationMeta . $taxMeta . '</div>'
+            . '<div class="meta">'
+            . '<div class="invoice-issuer"><strong>' . $this->e($frozenIssuer['name']) . '</strong><br>'
+            . 'NIF: ' . $this->e($frozenIssuer['nif']) . '<br>'
+            . $issuerPostalLines . '</div>'
+            . '<div class="invoice-dates">Data d’emissió: '
+            . $this->e($this->printDate((string) ($invoice['issued_at'] ?? ''))) . '<br>'
+            . $operationDate . '</div>'
+            . '<div class="invoice-recipient"><strong>'
+            . $this->e((string) ($billing['name'] ?? '')) . '</strong><br>'
+            . $this->e($recipientIdentifier) . '<br>'
+            . $recipientPostalLines . '</div>'
+            . '<div class="invoice-rectification">' . $rectificationMeta . '</div>'
+            . '<div class="invoice-tax">' . $taxMeta . '</div></div>'
             . '<table class="grid"><thead><tr><th>Concepte</th><th>Quantitat</th><th>Preu unitari</th><th>Total</th></tr></thead><tbody>'
             . $rows . '</tbody></table>'
-            . '<p style="text-align:right;font-size:13pt"><strong>Total factura: '
+            . '<p class="invoice-total"><strong>Total factura: '
             . $this->e((string) ($payload['totals']['total'] ?? '')) . ' €</strong></p>'
-            . '<div class="qr"><div class="qr-label">' . $this->e((string) $qr['label']) . '</div>'
-            . '<img alt="QR tributario VERI*FACTU" src="' . $qrData . '">'
-            . '<div class="vf">' . $this->e((string) $qr['verifactu_legend']) . '</div></div>'
+            . ($exemptionLegalText === null ? ''
+                : '<p class="invoice-exemption-law">' . $this->e($exemptionLegalText) . '</p>')
             . '</body></html>';
     }
 
@@ -173,12 +241,113 @@ final class VerifactuFiscalPdfRenderer implements FiscalDocumentRendererInterfac
             return;
         }
         foreach (['name', 'address', 'cp', 'city', 'country'] as $field) {
-            if (trim((string) ($billing[$field] ?? '')) === '') {
+            $value = $billing[$field] ?? null;
+            // UC-087: match pre-issuance meaningful UTF-8 presence, rather
+            // than accepting a visually empty field made of Cf/Z characters.
+            if (!is_string($value)
+                || preg_match('/[^\p{Z}\p{C}]/u', $value) !== 1
+                // Do not silently replace invalid immutable fiscal text
+                // during PDF HTML rendering (XML 1.0 noncharacters included).
+                || preg_match('/\A[\x{9}\x{A}\x{D}\x{20}-\x{D7FF}\x{E000}-\x{FFFD}\x{10000}-\x{10FFFF}]+\z/uD', $value) !== 1) {
                 throw SifException::conflict(
                     'Complete invoice PDF requires recipient ' . $field . ' in frozen billing'
                 );
             }
         }
+        if (($billing['country'] ?? null) === 'ES') {
+            $province = $billing['province'] ?? null;
+            if (!is_string($province)
+                || preg_match('/[^\p{Z}\p{C}]/u', $province) !== 1
+                || preg_match('/\A[\x{9}\x{A}\x{D}\x{20}-\x{D7FF}\x{E000}-\x{FFFD}\x{10000}-\x{10FFFF}]+\z/uD', $province) !== 1) {
+                throw SifException::conflict('Complete ES invoice PDF requires recipient province');
+            }
+        } elseif (array_key_exists('province', $billing)
+            && $billing['province'] !== null && $billing['province'] !== '') {
+            $province = $billing['province'];
+            if (!is_string($province)
+                || preg_match('/[^\p{Z}\p{C}]/u', $province) !== 1
+                || preg_match('/\A[\x{9}\x{A}\x{D}\x{20}-\x{D7FF}\x{E000}-\x{FFFD}\x{10000}-\x{10FFFF}]+\z/uD', $province) !== 1) {
+                throw SifException::conflict('Optional foreign invoice province is not XML-safe');
+            }
+        }
+    }
+
+    /**
+     * UC-087: the printable recipient MUST match the immutable AEAT choice.
+     * No current checkout feature flag is consulted to re-render historical
+     * documents: this is a read-only integrity check, never an issuance path.
+     */
+    private function immutableRecipientIdentifier(string $type, array $billing, array $payload): string
+    {
+        if (in_array($type, ['F2', 'R5'], true)) {
+            // Simplified invoices have no AEAT Destinatarios choice.
+            return (string) ($billing['nif'] ?? '');
+        }
+
+        $frozen = $payload['fiscal_snapshot']['invoice']['billing'] ?? null;
+        // The immutable snapshot is mandatory for complete invoices.
+        // Missing evidence must fail closed rather than trusting a mutable
+        // projection of billing that merely resembles an AEAT recipient.
+        if (!is_array($frozen) || $frozen !== $billing) {
+            throw SifException::conflict('PDF recipient differs from immutable fiscal snapshot');
+        }
+
+        $recipients = $payload['aeat']['record']['Destinatarios']['IDDestinatario'] ?? null;
+        if (!is_array($recipients) || !array_is_list($recipients)
+            || count($recipients) !== 1 || !is_array($recipients[0])) {
+            throw SifException::conflict('PDF requires one immutable AEAT recipient');
+        }
+        $recipient = $recipients[0];
+        $name = $recipient['NombreRazon'] ?? null;
+        if (!is_string($name) || trim($name) === ''
+            || !is_string($billing['name'] ?? null)
+            || !hash_equals(trim($name), trim($billing['name']))) {
+            throw SifException::conflict('PDF recipient name differs from immutable AEAT record');
+        }
+
+        $hasNif = array_key_exists('NIF', $recipient);
+        $hasOther = array_key_exists('IDOtro', $recipient);
+        if ($hasNif === $hasOther || !is_string($billing['nif'] ?? null)) {
+            throw SifException::conflict('PDF requires an unambiguous immutable recipient ID');
+        }
+
+        if ($hasNif) {
+            $nif = $recipient['NIF'];
+            if (!is_string($nif) || $nif === ''
+                || !hash_equals($nif, strtoupper(trim($billing['nif'])))
+                || (array_key_exists('id_type', $billing)
+                    && $billing['id_type'] !== 'NIF')
+                || (isset($billing['id_country']) && $billing['id_country'] !== '')) {
+                throw SifException::conflict('PDF NIF differs from immutable AEAT recipient');
+            }
+            return 'NIF: ' . $nif;
+        }
+
+        $other = $recipient['IDOtro'];
+        if (!is_array($other)
+            || !is_string($other['ID'] ?? null) || $other['ID'] === ''
+            || !is_string($other['IDType'] ?? null)
+            || !is_string($other['CodigoPais'] ?? null)
+            || !hash_equals($other['ID'], $billing['nif'])
+            || ($billing['id_type'] ?? null) !== $other['IDType']
+            || ($billing['id_country'] ?? null) !== $other['CodigoPais']) {
+            throw SifException::conflict('PDF IDOtro differs from immutable AEAT recipient');
+        }
+        return 'IDOtro (' . $other['IDType'] . ', ' . $other['CodigoPais'] . '): ' . $other['ID'];
+    }
+
+    /**
+     * Display-only Catalan date; never changes the immutable issuance date or
+     * the date used in the AEAT registration and fiscal QR.
+     */
+    private function printDate(string $dateTime): string
+    {
+        $ymd = substr(trim($dateTime), 0, 10);
+        if (preg_match('/^(\d{4})-(\d{2})-(\d{2})$/D', $ymd, $parts) !== 1
+            || !checkdate((int) $parts[2], (int) $parts[3], (int) $parts[1])) {
+            throw SifException::conflict('Invalid immutable issue date for PDF presentation');
+        }
+        return $parts[3] . '/' . $parts[2] . '/' . $parts[1];
     }
 
     private function operationDateMetadata(array $invoice, array $payload): string
@@ -196,12 +365,10 @@ final class VerifactuFiscalPdfRenderer implements FiscalDocumentRendererInterfac
             || $operation->format('Y-m-d') !== substr($date, 0, 10)) {
             throw SifException::conflict('Invalid frozen invoice issue or operation date');
         }
-        if ($operation->format('Y-m-d') === $issueDate->format('Y-m-d')) {
-            return '';
-        }
-
-        return '<strong>Data de l’operació:</strong> '
-            . $this->e($operation->format('d-m-Y')) . '<br>';
+        // A valid frozen operation date is shown even when it happens on the
+        // issue day. Do not infer one if the ALTA does not contain it.
+        return '<strong>Data d’operació:</strong> '
+            . $this->e($operation->format('d/m/Y')) . '<br>';
     }
 
     private function frozenIssuerIdentity(array $payload): array

@@ -1,0 +1,85 @@
+<?php
+
+$root = dirname(__DIR__, 3);
+require_once $root . '/app/SifIncidentPanelRuntimeGate.php';
+if (!SifIncidentPanelRuntimeGate::allowRequest($root)) {
+    return;
+}
+chdir($root);
+
+header('Content-Type: application/json; charset=utf-8');
+header('Cache-Control: private, no-store, max-age=0');
+header('Pragma: no-cache');
+header('X-Content-Type-Options: nosniff');
+
+if (strtoupper((string) ($_SERVER['REQUEST_METHOD'] ?? '')) !== 'POST') {
+    http_response_code(405);
+    echo json_encode(['ok' => false, 'error' => 'Method not allowed']);
+    return;
+}
+
+ob_start();
+require_once $root . '/app/inc/comprovarSessio.php';
+ob_end_clean();
+
+if (!isset($configOk) || !$configOk || !isset($_SESSION['usuari'])) {
+    http_response_code(401);
+    echo json_encode(['ok' => false, 'error' => 'Session not authorized']);
+    return;
+}
+
+require_once $root . '/app/SifPanelLaunchToken.php';
+require_once $root . '/app/SifAuthenticatedActor.php';
+
+$usuariObject = null;
+
+try {
+    $rawBody = file_get_contents('php://input');
+    $payload = json_decode($rawBody === false ? '' : $rawBody, true);
+    if (!is_array($payload)) {
+        http_response_code(400);
+        echo json_encode(['ok' => false, 'error' => 'Invalid JSON']);
+        return;
+    }
+
+    $csrf = (string) ($payload['csrf_token'] ?? '');
+    $stored = (string) ($_SESSION['sif_verifactu_csrf'] ?? '');
+    if ($stored === '' || $csrf === '' || !hash_equals($stored, $csrf)) {
+        http_response_code(403);
+        echo json_encode(['ok' => false, 'error' => 'Invalid CSRF token']);
+        return;
+    }
+
+    $usuariObject = SifAuthenticatedActor::fromSerializedSession($_SESSION['usuari']);
+    [$actorId, $roles] = SifAuthenticatedActor::fromUser($usuariObject);
+
+    $panel = strtolower(trim((string) ($payload['panel'] ?? 'incidents')));
+    if (!in_array($panel, ['incidents', 'versions'], true)) {
+        http_response_code(422);
+        echo json_encode(['ok' => false, 'error' => 'Invalid SIF panel target']);
+        return;
+    }
+
+    if ($panel === 'versions') {
+        $versionsUrl = trim((string) (getenv('SIF_PANEL_VERSIONS_URL') ?: ''));
+        $versionsPath = trim((string) (getenv('SIF_PANEL_VERSIONS_PATH') ?: '/sif/versions/'));
+        if ($versionsUrl === '') {
+            throw new RuntimeException('SIF versions panel URL is not configured');
+        }
+
+        $launch = (new SifPanelLaunchToken(
+            $versionsUrl,
+            $versionsPath
+        ))->create($actorId, $roles);
+    } else {
+        $launch = (new SifPanelLaunchToken())->create($actorId, $roles);
+    }
+    echo json_encode(['ok' => true] + $launch, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+} catch (Throwable $exception) {
+    http_response_code(500);
+    echo json_encode(['ok' => false, 'error' => 'SIF panel launch failed']);
+} finally {
+    if ($usuariObject instanceof Usuari) {
+        $_SESSION['usuari'] = serialize($usuariObject);
+    }
+}

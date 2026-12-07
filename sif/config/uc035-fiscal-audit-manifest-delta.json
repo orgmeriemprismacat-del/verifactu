@@ -1,0 +1,104 @@
+{
+  "schema_version": 1,
+  "uc": "UC-035",
+  "purpose": "Additive review dependency only; not an executable deployment manifest",
+  "base_main_sha": "e1a7f3bd9f0777b942e5a7e2bafba02af0bb6c6b",
+  "shared_manifest": "sif/config/pay-domain-deployment.json",
+  "shared_manifest_blob": "68d8c775dd6a28e6184f06e8ef1115964e958ecd",
+  "status": "CONSOLIDATED_ADDITIVE_IN_PR_1394",
+  "activation_authorized": false,
+  "ready_to_activate": false,
+  "owner_snapshots": [
+    {
+      "number": 1099,
+      "head_sha": "701d17a22eb9cf5f3315e412dcbe052151b95132",
+      "state": "open",
+      "shared_path_confirmed": true
+    },
+    {
+      "number": 1339,
+      "head_sha": "592e5dee6f3f5457bdf834d46670112eae9a34a6",
+      "state": "open",
+      "shared_path_confirmed": true
+    },
+    {
+      "number": 1298,
+      "head_sha": "6075d2e4e5e9cd04a02f7d79fefb25cc39ed3dd7",
+      "state": "open",
+      "shared_path_confirmed": true
+    }
+  ],
+  "sifFiles_additions": [
+    "public/api/fiscal-records/query.php",
+    "src/Repository/FiscalAuditReadRepository.php",
+    "src/Repository/FiscalAuditWorkspaceRepository.php",
+    "src/Service/FiscalAuditReadService.php",
+    "src/Service/FiscalAuditReadProjector.php",
+    "src/Service/FiscalAuditQueryHandler.php",
+    "src/Service/FiscalAuditWorkspaceService.php",
+    "src/Service/FiscalAuditScope.php",
+    "src/Service/FiscalAuditInput.php",
+    "src/Service/FiscalAuditCursor.php",
+    "src/Service/FiscalAuditChainVerifier.php",
+    "src/Service/FiscalAuditEvidenceProjector.php",
+    "src/Service/FiscalAuditSignedRequest.php",
+    "src/Repository/FiscalAuditGrantRepository.php",
+    "src/Service/FiscalAuditGrantService.php",
+    "src/Service/FiscalAuditGrantQueryHandler.php",
+    "public/api/fiscal-audit-grants/command.php",
+    "database/migrations/2026_10_28_000035_add_fiscal_audit_grants.sql"
+  ],
+  "intranet_sources": [
+    "SifFiscalAuditRuntimeGate.php",
+    "SifFiscalAuditClient.php",
+    "sif-registre-fiscal.php",
+    "ajax/sif/sifFiscalAudit.php",
+    "js/sif-registre-fiscal.js",
+    "css/sif-registre-fiscal.css",
+    "SifFiscalAuditNavigation.php",
+    "js/sif-fiscal-workspace.js",
+    "SifFiscalAuditAccess.php",
+    "SifFiscalAuditGrantSession.php",
+    "SifFiscalAuditBeneficiaryLookup.php",
+    "SifFiscalAuditGrantClient.php",
+    "sif-acces-auditor.php",
+    "ajax/sif/sifFiscalAuditGrant.php",
+    "js/sif-auditor-grants.js"
+  ],
+  "existing_dependencies_manifest": "documentacio/05-proves-i-evidencies/UC-035/2026-10-28-dependencies.json",
+  "required_owner_actions": [
+    "Reconcile additive inventories at integration; preserve all current and concurrent unrelated paths.",
+    "Validate configured identities, MySQL and the complete package in the expressly deferred environment.",
+    "Keep operational flags OFF until separately authorized."
+  ],
+  "not_performed": [
+    "deployment",
+    "ftp",
+    "database_migrations",
+    "grants",
+    "operational_flag_activation",
+    "aeat",
+    "smtp"
+  ],
+  "environment": "development or isolated test only; PRE/PROD blocked",
+  "shared_navigation": {
+    "path": "intranet/sif-registres-aeat.php",
+    "base_blob": "ba3d92dca986b129b70c18ad0686f61e68f3addf",
+    "owner_pr": 995,
+    "owner_head": "d9c956e28458d3d1eb1dbc32e26bf8f136df7161",
+    "owner_blob_equals_main": true,
+    "change": "Additive authorized UC035 landing only; UC009 gate/runtime unchanged"
+  },
+  "grant_schema": {
+    "path": "database/migrations/2026_10_28_000035_add_fiscal_audit_grants.sql",
+    "execution_authorized": false,
+    "executed": false,
+    "scope": "UC035 temporary grants only; no fiscal table writes"
+  },
+  "previous_reviewed_main_sha": "ebc252d5fbe687741405b14262c1feddb821b272",
+  "integrated_front_additions_preserved": [
+    "src/Repository/FiscalQueueSchedulingHead.php",
+    "src/Repository/FiscalQueueTerminalResolutionRepository.php",
+    "src/Service/FiscalSubsanationAeatState.php"
+  ]
+}

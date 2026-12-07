@@ -1,0 +1,11 @@
+[PASS] preview_requires_human_acknowledgement
+[PASS] untrusted_source_is_text_not_html
+[PASS] editing_a_preview_invalidates_confirmation
+[PASS] lost_response_preserves_exact_command_and_locks_new_work
+[PASS] reload_restores_the_same_pending_command
+[PASS] recorded_conflict_requires_a_new_preview
+[PASS] storage_exception_blocks_confirm_before_network
+[PASS] storage_silent_drop_blocks_confirm_before_network
+[PASS] operator_page_denies_clickjacking_and_cross_origin_resources
+[PASS] server_outage_never_claims_success
+{"suite":"UC044_UI_V8_DOM_DOUBLE","passed":10,"failed":0,"browser_executed":false}

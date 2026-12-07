@@ -1,0 +1,10 @@
+[PASS] rectification branch present
+[PASS] relation to original invoice checked
+[PASS] issued rectification loaded
+[PASS] approved fiscal event loaded
+[PASS] typed decision checked
+[PASS] requires event input on completed R
+[PASS] no effect guard preserved
+[PASS] fiscal check before refund
+[PASS] guard requires explicit rectification
+[PASS] guard restricts R types and mode

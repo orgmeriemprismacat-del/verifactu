@@ -1,0 +1,84 @@
+{
+  "@context": "https://schema.org",
+  "@type": "Course",
+  "name": "Dificultats Específiques de la Lectoescriptura",
+  "url": "https://www.prisma.cat/cursos/dificultats-especifiques-lectoescriptura",
+  "thumbnailUrl": "https://www.prisma.cat/img/cursos/dificultats-especifiques-lectoescriptura.jpg",
+  "description": "Aprèn a identificar i intervenir en les dificultats específiques de lectoescriptura. El curs ofereix eines pràctiques per comprendre els processos de lectura i escriptura, detectar alteracions i dissenyar intervencions eficaces per a l’alumnat.",
+  "about": [
+    "Lectoescriptura",
+    "Dificultats d’aprenentatge",
+    "Intervenció educativa",
+    "Estratègies pedagògiques"
+  ],
+  "educationalCredentialAwarded": [
+    "Certificat de formació permanent per al professorat",
+    "Compta per acreditar el perfil professional Lectura i biblioteca escolar",
+"Compta per acreditar el perfil professional Atenció a la diversitat de l'alumnat"
+  ],
+  "educationalLevel": ["Infantil", "Primària", "Secundària"],
+  "learningResourceType": ["Curs en línia", "Formació permanent del professorat"],
+  "inLanguage": "ca",
+  "provider": {
+    "@type": "Organization",
+    "name": "PrisMa. Associació per al Desenvolupament Infantil i Familiar",
+    "sameAs": "https://www.prisma.cat/",
+    "logo": "https://www.prisma.cat/img/logo_prisma_light.png"
+  },
+  "audience": {
+    "@type": "EducationalAudience",
+    "educationalRole": "teacher"
+  },
+  "teaches": [
+    "Processos cognitius en lectura i escriptura",
+    "Detecció de dificultats específiques",
+    "Avaluació de dificultats d’aprenentatge",
+    "Estratègies d’intervenció",
+    "Recursos i activitats de lectura i escriptura"
+  ],
+  "courseWorkload": "PT100H",
+  "video": {
+    "@type": "VideoObject",
+    "name": "Presentació del curs Dificultats Específiques de la Lectoescriptura",
+    "description": "Descobreix com detectar i intervenir en dificultats específiques de lectoescriptura amb eines pràctiques i estratègies pedagògiques adaptades a l’alumnat.",
+    "thumbnailUrl": "https://www.prisma.cat/img/covers/dificultats-especifiques-lectoescriptura.jpg",
+    "embedUrl": "https://www.youtube.com/embed/WxDTGOYDMDo",
+    "contentUrl": "https://www.youtube.com/watch?v=WxDTGOYDMDo",
+    "uploadDate": "2020-02-17T08:00:00+08:00"
+  },
+  "hasCourseInstance": {
+    "@type": "CourseInstance",
+    "courseMode": "Online",
+    "timeRequired": "PT100H",
+    "instructor": [
+      {
+         "@type": "Person",
+         "name": "Marta Rabasseda Sànchez",
+         "jobTitle": "Logopeda i terapeuta neurofuncional",
+         "description": "Especialista en dificultats de lectoescriptura, comprensió i expressió escrita. Formada en PNL/DBM, integració de reflexos primitius, mètode Padovan i estimulació auditiva Johansen. Té una àmplia experiència en formació en línia de docents i en l'acompanyament d'infants i joves amb dificultats de llenguatge i comunicació. Dirigeix el seu propi centre terapèutic des del 2016.",
+         "image": "https://www.prisma.cat/img/docents/marta-rabasseda-sanchez-large.png"
+      },
+      {
+         "@type": "Person",
+         "name": "Judith Moliner Planes",
+         "jobTitle": "Logopeda i mestra en educació especial",
+         "image": "https://www.prisma.cat/img/docents/judith-moliner-planes-large.png",
+         "description": "Especialista en dificultats específiques del llenguatge oral i escrit. Logopeda del CREDA de Girona i formadora de PrisMa des del 2011."
+      },
+      {
+         "@type": "Person",
+         "name": "Laura Domingo Fontova",
+         "jobTitle": "Logopeda i especialista en neurologopèdia",
+         "description": "Diplomada en Logopèdia i especialista en dificultats del llenguatge i la parla. Formadora de PrisMa des de 2011 i professora consultora a la UOC en TFM de Trastorns del Llenguatge i l'Aprenentatge.",
+         "image": "https://www.prisma.cat/img/docents/laura-domingo-fontova-large.png"
+      }
+    ],
+    "offers": {
+      "@type": "Offer",
+      "url": "https://www.prisma.cat/cursos/dificultats-especifiques-lectoescriptura",
+      "price": "200",
+      "priceCurrency": "EUR",
+      "availability": "https://schema.org/InStock"
+    }
+  }
+}

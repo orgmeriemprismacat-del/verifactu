@@ -1,0 +1,34 @@
+[PASS] status is inert before preparation
+[PASS] config OFF blocks the workflow
+[PASS] native AEAT injection rejected
+[PASS] unconfigured fiscal reason rejected
+[PASS] UC076 cannot enter the cancellation workspace
+[PASS] legal evidence minimum enforced
+[PASS] prepare performs no approval
+[PASS] reference remains stable within SIF key-part limit
+[PASS] only reviewed invoice fields shown
+[PASS] explicit approval confirmation required
+[PASS] execution role does not grant approval
+[PASS] frozen input cannot be changed at approval
+[PASS] timeout preserves unknown approval state
+[PASS] unknown approval cannot be reset
+[PASS] unknown approval cannot create new fiscal reference
+[PASS] replay recovers classification
+[PASS] approval replay has exact same business payload and ID
+[PASS] different executor reviews authoritative approved facts before execution
+[PASS] handoff preserves exact frozen command and approval
+[PASS] separate executor signs its own identity and reuses server-owned approval
+[PASS] new session conservatively recovers prepared/uncertain approval
+[PASS] imported uncertain approval cannot allocate fresh reference
+[PASS] new-session approval replay preserves original request ID/input/evidence
+[PASS] executor cannot impersonate original approver during approval recovery
+[PASS] handoff cannot inject native fiscal data
+[PASS] approval role does not grant execution
+[PASS] ambiguous execution preserves recovery state
+[PASS] unknown execution cannot be reset
+[PASS] execution result stays QUEUED, never remote ACCEPTED
+[PASS] execution replay uses exact approval UUID without caller fiscal input
+[PASS] workspace bound to authenticated actor
+[PASS] definitive initial denial can be corrected without unknown result
+[PASS] definitively rejected preparation can be reset
+UC-075 workspace: 33 PASS / 0 FAIL (synthetic transport, no DB/HTTP)

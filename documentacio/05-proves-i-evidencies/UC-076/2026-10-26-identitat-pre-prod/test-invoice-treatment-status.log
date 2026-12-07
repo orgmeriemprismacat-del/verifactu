@@ -1,0 +1,83 @@
+PASS invoice, collection and both AEAT states remain separate recorded facts
+PASS canonical divergence false is retained even if visible states differ
+PASS canonical divergence true is retained even if visible states agree
+PASS absent divergence remains unknown rather than comparing AEAT states locally
+PASS nonboolean divergence flag #0 remains unknown
+PASS nonboolean divergence flag #1 remains unknown
+PASS nonboolean divergence flag #2 remains unknown
+PASS nonboolean divergence flag #3 remains unknown
+PASS nonboolean divergence flag #4 remains unknown
+PASS nonboolean divergence flag #5 remains unknown
+PASS nonboolean divergence flag #6 remains unknown
+PASS nonboolean divergence flag #7 remains unknown
+PASS nonboolean divergence flag #8 remains unknown
+PASS explicit canonical null AEAT value cannot fall back to a stale compatibility alias
+PASS explicit canonical empty AEAT value is retained without fallback
+PASS missing canonical AEAT key permits the already-authorized compatibility alias
+PASS missing both AEAT fields remains unknown without a fiscal-record fallback
+PASS missing collection state is not inferred from totals or an issued invoice
+PASS hostile status and record text remains data rather than HTML or a permission
+PASS latest fiscal record allowlist includes only its registered presentation metadata
+PASS unexposed fiscal record stays unknown 'missing'
+PASS unexposed fiscal record stays unknown NULL
+PASS record optional fields remain null without guessing from invoice metadata
+PASS record uppercase owner is normalized and accepted
+PASS malformed exposed fiscal record #0 fails closed
+PASS malformed exposed fiscal record #1 fails closed
+PASS malformed exposed fiscal record #2 fails closed
+PASS malformed exposed fiscal record #3 fails closed
+PASS malformed exposed fiscal record #4 fails closed
+PASS malformed exposed fiscal record #5 fails closed
+PASS malformed exposed fiscal record #6 fails closed
+PASS invalid or foreign fiscal record owner #0 fails closed
+PASS invalid or foreign fiscal record owner #1 fails closed
+PASS invalid or foreign fiscal record owner #2 fails closed
+PASS invalid or foreign fiscal record owner #3 fails closed
+PASS invalid or foreign fiscal record owner #4 fails closed
+PASS invalid or foreign fiscal record owner #5 fails closed
+PASS invalid or foreign fiscal record owner #6 fails closed
+PASS invalid or foreign fiscal record owner #7 fails closed
+PASS invalid or foreign fiscal record owner #8 fails closed
+PASS missing fiscal record owner fails closed
+PASS unexposed or empty invoice lines #0 stay empty without a count claim
+PASS unexposed or empty invoice lines #1 stay empty without a count claim
+PASS unexposed or empty invoice lines #2 stay empty without a count claim
+PASS malformed invoice lines collection #0 fails closed
+PASS malformed invoice lines collection #1 fails closed
+PASS malformed invoice lines collection #2 fails closed
+PASS malformed invoice lines collection #3 fails closed
+PASS malformed invoice lines collection #4 fails closed
+PASS malformed invoice lines collection #5 fails closed
+PASS malformed invoice lines collection #6 fails closed
+PASS malformed invoice line row #0 fails closed
+PASS malformed invoice line row #1 fails closed
+PASS malformed invoice line row #2 fails closed
+PASS malformed invoice line row #3 fails closed
+PASS malformed invoice line row #4 fails closed
+PASS malformed invoice line row #5 fails closed
+PASS invalid or foreign line owner #0 fails closed
+PASS invalid or foreign line owner #1 fails closed
+PASS invalid or foreign line owner #2 fails closed
+PASS invalid or foreign line owner #3 fails closed
+PASS invalid or foreign line owner #4 fails closed
+PASS invalid or foreign line owner #5 fails closed
+PASS invalid or foreign line owner #6 fails closed
+PASS invalid or foreign line owner #7 fails closed
+PASS invalid or foreign line owner #8 fails closed
+PASS missing line owner fails closed
+PASS a foreign second line invalidates the entire response rather than being silently omitted
+PASS line order and duplicates survive ownership validation with exact decimal strings
+PASS optional line values may remain unknown without dropping the authorized row
+PASS explicit execution evidence flag true stays explicit
+PASS explicit execution evidence flag false stays explicit
+PASS missing execution status is unknown, not a negative execution claim
+PASS nonboolean execution flag #0 stays unknown
+PASS nonboolean execution flag #1 stays unknown
+PASS nonboolean execution flag #2 stays unknown
+PASS nonboolean execution flag #3 stays unknown
+PASS nonboolean execution flag #4 stays unknown
+PASS nonboolean execution flag #5 stays unknown
+PASS nonboolean execution flag #6 stays unknown
+PASS execution object and stored approval do not invent execution status or enable fiscal actions
+PASS canonical MINIMAL policy preserves permitted collection and AEAT metadata without restoring hidden detail
+Invoice treatment status: 82 PASS / 0 FAIL; pure adapter, no DB or HTTP

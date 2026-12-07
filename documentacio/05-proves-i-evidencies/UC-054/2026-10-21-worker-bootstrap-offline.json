@@ -1,0 +1,68 @@
+{
+  "uc": "UC-054",
+  "date": "2026-10-21",
+  "repository": "orgmeriemprismacat-del/verifactu",
+  "branch": "integration/uc009-consolidacio-selectiva-20261018",
+  "baseline_commit": "ac20536c78198e55e39a4b4d0d10f7093fb47030",
+  "main_observed": "a73bc2dbe10b08906696015b3f2164d0f27bd0ad",
+  "code_commit": "2c2638a1bcafa4a418076799b1df9035a6102ef5",
+  "test_correction_commit": "ac20536c78198e55e39a4b4d0d10f7093fb47030",
+  "tested_git_blobs": {
+    "sif/scripts/run-aeat-worker.php": "e5777a32ce0ab11dae72f4f64ae92d1622d5e9fb",
+    "sif/tests/run-uc054-worker-bootstrap-no-db.php": "690a03e60d2af82bf26ef68e5f27db74404cd6e4"
+  },
+  "test_runtime": "PHP 8.4.24 CLI",
+  "method": "Files copied byte-for-byte to isolated local fixture tree and verified with git hash-object; test-only autoload, private-INI loader and AEAT config parser stubs; no canonical full SIF checkout.",
+  "results": [
+    {
+      "type": "git_hash_object",
+      "status": "PASS",
+      "matched": 2,
+      "total": 2
+    },
+    {
+      "type": "php_lint",
+      "status": "PASS",
+      "passed": 2,
+      "total": 2
+    },
+    {
+      "command": "php sif/tests/run-uc054-worker-bootstrap-no-db.php",
+      "status": "PASS",
+      "passed": 7,
+      "total": 7,
+      "exit_code": 0,
+      "cases": [
+        "attempts_zero",
+        "attempts_whitespace",
+        "attempts_decimal",
+        "attempts_overflow",
+        "base_retry_zero",
+        "inverted_retry",
+        "malformed_private_ini"
+      ]
+    }
+  ],
+  "test_design_note": "Original attempts_empty proc_open subprocess fixture treated empty-string environment variable as absent on this host, so it was replaced with whitespace. Explicit empty string is separately tested in in-process config parser suite; this worker subprocess regression does not claim that case.",
+  "checks": "All 7 rejected configurations produce exit 1, empty stdout, redacted stderr and no canary or private path. This demonstrates behavior only under synthetic loader/config stubs.",
+  "github_actions": {
+    "workflow": "UC-054 AEAT queue read-only contracts",
+    "run_id": 39533217434,
+    "job_id": 119003760929,
+    "conclusion": "failure",
+    "steps": [],
+    "interpretation": "GitHub did not start code steps; cannot infer assertions passing or failing."
+  },
+  "not_executed": [
+    "7-case worker runner with canonical full sif/config/sif.php, private loader and entire repository",
+    "Production release gate with real configuration",
+    "SOAP/AEAT TEST or PROD",
+    "MySQL 8 and locks/concurrency",
+    "HTTP/HMAC/CSRF/RBAC",
+    "SMTP and UI browser",
+    "PRE/PROD and hosting",
+    "full release manifest closure on composed checkout"
+  ],
+  "authorization": "No merge, deployment, FTP, DDL, migrations, flags, secrets or actual AEAT calls",
+  "decision": "PROP-UC054-QUEUE-HEAD-2026-10-18-01 remains pending ratification"
+}

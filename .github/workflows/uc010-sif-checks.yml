@@ -34,6 +34,11 @@ on:
       - "sif/src/Service/RuntimeConfigFingerprint.php"
       - "sif/src/Service/RuntimeVersionInspector.php"
       - "sif/src/Service/SifVersionService.php"
+      - "sif/src/Service/Uc010EvidenceSnapshotGuard.php"
+      - "sif/tests/Unit/Uc010EvidenceSnapshotGuardTest.php"
+      - "sif/tests/Unit/Uc010PersistenceAckTest.php"
+      - "sif/tests/run-uc010-evidence-snapshot-no-db.php"
+      - "sif/tests/run-uc010-persistence-ack-no-db.php"
       - "sif/src/Service/SifVersionEvidenceVerifier.php"
       - "sif/tests/Integration/SifVersionServiceTest.php"
       - "sif/tests/Database/MigrationInfrastructureTest.php"
@@ -49,6 +54,21 @@ on:
       - "sif/tests/Unit/Uc010MigrationReadinessInspectorTest.php"
       - "sif/tests/run-uc010-guard-unit.php"
       - "sif/tests/run-uc010-tests.php"
+      - "sif/tests/run-uc010-channel-pure.php"
+      - "sif/tools/uc010-dev-readiness.php"
+      - "sif/tests/run-uc010-dev-readiness-no-db.php"
+      - "sif/tests/uc010-version-panel-recovery.test.cjs"
+      - "sif/src/Http/IncidentIntranetUrl.php"
+      - "sif/tests/Unit/IncidentIntranetUrlTest.php"
+      - "sif/tests/run-uc008-panel-mutations.cjs"
+      - "sif/tests/browser/incident-panel.cjs"
+      - "intranet/public/sif-verifactu.php"
+      - "intranet/app/pages/sif-verifactu.php"
+      - "intranet/public/js/sif-verifactu.js"
+      - "intranet/public/ajax/sif/sifPanelLaunch.php"
+      - "intranet/app/ajax/sif/sifPanelLaunch.php"
+      - "intranet/app/SifPanelLaunchToken.php"
+      - "intranet/app/SifIncidentPanelRuntimeGate.php"
       - "codi-drive/intranet-actual/SifPanelLaunchToken.php"
       - "codi-drive/intranet-actual/ajax/sif/sifPanelLaunch.php"
       - "codi-drive/intranet-actual/js/sif-verifactu.js"
@@ -88,6 +108,11 @@ on:
       - "sif/src/Service/RuntimeConfigFingerprint.php"
       - "sif/src/Service/RuntimeVersionInspector.php"
       - "sif/src/Service/SifVersionService.php"
+      - "sif/src/Service/Uc010EvidenceSnapshotGuard.php"
+      - "sif/tests/Unit/Uc010EvidenceSnapshotGuardTest.php"
+      - "sif/tests/Unit/Uc010PersistenceAckTest.php"
+      - "sif/tests/run-uc010-evidence-snapshot-no-db.php"
+      - "sif/tests/run-uc010-persistence-ack-no-db.php"
       - "sif/src/Service/SifVersionEvidenceVerifier.php"
       - "sif/tests/Integration/SifVersionServiceTest.php"
       - "sif/tests/Database/MigrationInfrastructureTest.php"
@@ -103,6 +128,21 @@ on:
       - "sif/tests/Unit/Uc010MigrationReadinessInspectorTest.php"
       - "sif/tests/run-uc010-guard-unit.php"
       - "sif/tests/run-uc010-tests.php"
+      - "sif/tests/run-uc010-channel-pure.php"
+      - "sif/tools/uc010-dev-readiness.php"
+      - "sif/tests/run-uc010-dev-readiness-no-db.php"
+      - "sif/tests/uc010-version-panel-recovery.test.cjs"
+      - "sif/src/Http/IncidentIntranetUrl.php"
+      - "sif/tests/Unit/IncidentIntranetUrlTest.php"
+      - "sif/tests/run-uc008-panel-mutations.cjs"
+      - "sif/tests/browser/incident-panel.cjs"
+      - "intranet/public/sif-verifactu.php"
+      - "intranet/app/pages/sif-verifactu.php"
+      - "intranet/public/js/sif-verifactu.js"
+      - "intranet/public/ajax/sif/sifPanelLaunch.php"
+      - "intranet/app/ajax/sif/sifPanelLaunch.php"
+      - "intranet/app/SifPanelLaunchToken.php"
+      - "intranet/app/SifIncidentPanelRuntimeGate.php"
       - "codi-drive/intranet-actual/SifPanelLaunchToken.php"
       - "codi-drive/intranet-actual/ajax/sif/sifPanelLaunch.php"
       - "codi-drive/intranet-actual/js/sif-verifactu.js"
@@ -166,14 +206,35 @@ jobs:
       - name: Sintaxi PHP UC-010
         run: |
           find sif -name '*.php' -print0 | xargs -0 -n1 php -l
-          php -l codi-drive/intranet-actual/SifPanelLaunchToken.php
-          php -l codi-drive/intranet-actual/ajax/sif/sifPanelLaunch.php
-          php -l codi-drive/intranet-actual/sif-verifactu.php
+          php -l intranet/app/SifPanelLaunchToken.php
+          php -l intranet/app/SifIncidentPanelRuntimeGate.php
+          php -l intranet/app/ajax/sif/sifPanelLaunch.php
+          php -l intranet/app/pages/sif-verifactu.php
 
       - name: Sintaxi JavaScript UC-010
         run: |
           node --check sif/public/sif/versions/app.js
-          node --check codi-drive/intranet-actual/js/sif-verifactu.js
+          node --check intranet/public/js/sif-verifactu.js
+
+      - name: Recuperació del panell UC-010 (Node, sense BD)
+        run: node --test sif/tests/uc010-version-panel-recovery.test.cjs
+
+      - name: Enllaços UC-008 al prefix de la intranet (Node, sense BD)
+        run: node sif/tests/run-uc008-panel-mutations.cjs
+
+      - name: Canal canònic UC-010 (PHP, sense BD)
+        run: |
+          php sif/tests/run-uc010-channel-pure.php
+          php intranet/tests/test-dev-pre-domain-session-asset-contract.php
+
+      - name: Diagnòstic temporal PAY-DEV UC-010 (PHP sintètic, sense BD)
+        run: php sif/tests/run-uc010-dev-readiness-no-db.php
+
+      - name: Regressions snapshots UC-010 (PHP CLI, sense BD)
+        run: php sif/tests/run-uc010-evidence-snapshot-no-db.php
+
+      - name: Regressions SQL ACK UC-010 (PHP CLI, PDO sintètic)
+        run: php sif/tests/run-uc010-persistence-ack-no-db.php
 
       - name: Executar proves aïllades del guard UC-010 (sense MySQL)
         run: php sif/tests/run-uc010-guard-unit.php

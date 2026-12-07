@@ -1,0 +1,2 @@
+{"case":"last-selected-record-survives-out-of-order-response","expected":"invoice-2","actual":"invoice-1","result":"FAIL"}
+{"case":"close-invalidates-in-flight-read","expected":"closed","actual":"open","result":"FAIL"}

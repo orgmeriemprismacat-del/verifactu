@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 'use strict';
+const {sourcePath} = require('./support/source-tree.cjs');
 const assert=require('node:assert/strict');
 const path=require('node:path');
 const {spawnSync}=require('node:child_process');
@@ -21,7 +22,7 @@ for(const [page,uri,flag,response] of [
  ]){
   const run=spawnSync(process.env.PHP_BINARY||'php',['-d','display_errors=1','-r',
    '$_SERVER["REQUEST_METHOD"]=$argv[1];$_SERVER["HTTP_HOST"]=$argv[2];$_SERVER["REQUEST_URI"]=$argv[3];require $argv[4];',
-   test.method,test.host,test.uri,path.join(root,page)],{
+   test.method,test.host,test.uri,sourcePath(path.join(root,page))],{
     encoding:'utf8',timeout:7000,env:{...process.env,SIF_ENV:test.env,[flag]:test.value}});
   if(run.error)throw run.error;
   assert.equal(run.status,0,page+' exit');

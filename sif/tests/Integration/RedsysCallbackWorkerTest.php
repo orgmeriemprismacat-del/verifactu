@@ -53,7 +53,7 @@ final class RedsysCallbackWorkerTest
     public function testWorkerClaimsQueuedJobOnce(): void
     {
         $db = TestDatabase::fresh();
-        $job = $this->queuedJob($db, 'ORDERWORK1');
+        $job = $this->queuedJob($db, '063000000301');
         $queue = new RedsysCallbackQueueRepository(new UuidGenerator());
         $now = new \DateTimeImmutable('2030-06-19 10:00:00');
 
@@ -68,7 +68,7 @@ final class RedsysCallbackWorkerTest
     public function testRunOneProcessesClaimedJobAfterClaimCommit(): void
     {
         $db = TestDatabase::fresh();
-        $job = $this->queuedJob($db, 'ORDERWORK2');
+        $job = $this->queuedJob($db, '063000000302');
         $processor = new RecordingRedsysJobProcessor();
         $worker = new RedsysCallbackWorker(
             new RedsysCallbackQueueRepository(new UuidGenerator()),
@@ -91,7 +91,7 @@ final class RedsysCallbackWorkerTest
     public function testSuccessfulWorkerPersistsInvoiceAndPaymentResult(): void
     {
         $db = TestDatabase::fresh();
-        $this->queuedJob($db, 'ORDERRESULT1');
+        $this->queuedJob($db, '063000000303');
         $worker = $this->workerWithOutcome([
             'ok' => true,
             'uuid_factura' => '11111111-1111-4111-8111-111111111111',
@@ -110,7 +110,7 @@ final class RedsysCallbackWorkerTest
     public function testIncompleteSuccessfulResultBecomesIncident(): void
     {
         $db = TestDatabase::fresh();
-        $this->queuedJob($db, 'ORDERINCOMPLETE1');
+        $this->queuedJob($db, '063000000304');
         $worker = $this->workerWithOutcome([
             'ok' => true,
             'uuid_factura' => '11111111-1111-4111-8111-111111111111',
@@ -165,7 +165,7 @@ final class RedsysCallbackWorkerTest
 
         foreach ($cases as $index => $outcome) {
             $db = TestDatabase::fresh();
-            $this->queuedJob($db, 'ORDERBADRESULT' . $index);
+            $this->queuedJob($db, '0630000004' . str_pad((string) $index, 2, '0', STR_PAD_LEFT));
             $result = $this->workerWithOutcome($outcome)->runOne(
                 $db, 'worker-a', new \DateTimeImmutable('2030-06-19 10:00:00')
             );
@@ -187,7 +187,7 @@ final class RedsysCallbackWorkerTest
     public function testTechnicalFailureSchedulesRetry(): void
     {
         $db = TestDatabase::fresh();
-        $this->queuedJob($db, 'ORDERRETRY1');
+        $this->queuedJob($db, '063000000305');
         $worker = $this->workerWithOutcome(new \PDOException('temporary connection failure'));
 
         $worker->runOne($db, 'worker-a', new \DateTimeImmutable('2030-06-19 10:00:00'));
@@ -200,7 +200,7 @@ final class RedsysCallbackWorkerTest
     public function testFunctionalConflictBecomesIncidentWithoutRetry(): void
     {
         $db = TestDatabase::fresh();
-        $this->queuedJob($db, 'ORDERINCIDENT1');
+        $this->queuedJob($db, '063000000306');
         $worker = $this->workerWithOutcome(SifException::conflict('amount mismatch'));
 
         $result = $worker->runOne($db, 'worker-a', new \DateTimeImmutable('2030-06-19 10:00:00'));
@@ -226,7 +226,7 @@ final class RedsysCallbackWorkerTest
     public function testIncidentInsertFailureRollsBackQueueIncidentTransition(): void
     {
         $db = TestDatabase::fresh();
-        $job = $this->queuedJob($db, 'ORDERROLLBACK1');
+        $job = $this->queuedJob($db, '063000000307');
         $fakeInvoice = '00000000-0000-4000-8000-000000000077';
         $stmt = $db->prepare('UPDATE redsys_callback_queue SET UUID_FACTURA = ? WHERE ID = ?');
         $stmt->execute([$fakeInvoice, $job['ID']]);
@@ -254,7 +254,7 @@ final class RedsysCallbackWorkerTest
     public function testReprocessingSameJobReusesSingleIncident(): void
     {
         $db = TestDatabase::fresh();
-        $job = $this->queuedJob($db, 'ORDERINCIDENTDEDUP1');
+        $job = $this->queuedJob($db, '063000000308');
         $worker = $this->workerWithOutcome(SifException::conflict('amount mismatch'));
 
         $first = $worker->runOne($db, 'worker-a', new \DateTimeImmutable('2030-06-19 10:00:00'));
@@ -283,7 +283,7 @@ final class RedsysCallbackWorkerTest
     public function testIncidentReplayKeepsOneInitialJournal(): void
     {
         $db = TestDatabase::fresh();
-        $job = $this->queuedJob($db, 'ORDERJOURNALDEDUP1');
+        $job = $this->queuedJob($db, '063000000309');
         $worker = $this->workerWithOutcome(SifException::conflict('amount mismatch'));
 
         $first = $worker->runOne($db, 'worker-a', new \DateTimeImmutable('2030-06-19 10:00:00'));
@@ -305,7 +305,7 @@ final class RedsysCallbackWorkerTest
     public function testSensitiveExceptionDataIsRedactedBeforePersistence(): void
     {
         $db = TestDatabase::fresh();
-        $this->queuedJob($db, 'ORDERREDACT1');
+        $this->queuedJob($db, '063000000310');
         $message = 'gateway rejected pan=4111111111111111 cvv=123 '
             . 'Ds_Signature=abcdef secret=topsecret standalone 4111 1111 1111 1111';
         $worker = $this->workerWithOutcome(SifException::conflict($message));
@@ -331,7 +331,7 @@ final class RedsysCallbackWorkerTest
     public function testRecoversStaleProcessingLock(): void
     {
         $db = TestDatabase::fresh();
-        $this->queuedJob($db, 'ORDERSTALE1');
+        $this->queuedJob($db, '063000000311');
         $db->exec(
             "UPDATE redsys_callback_queue
              SET STATUS = 'PROCESSING', ATTEMPTS = 1,
@@ -351,7 +351,7 @@ final class RedsysCallbackWorkerTest
     public function testFifthTechnicalFailureBecomesIncident(): void
     {
         $db = TestDatabase::fresh();
-        $this->queuedJob($db, 'ORDERMAX1');
+        $this->queuedJob($db, '063000000312');
         $db->exec("UPDATE redsys_callback_queue SET STATUS = 'RETRY', ATTEMPTS = 4");
         $worker = $this->workerWithOutcome(new \PDOException('still unavailable'));
 
@@ -452,7 +452,7 @@ final class RedsysCallbackWorkerTest
     public function testTargetedWorkerMustNotClaimOrRecoverDifferentCaseDsOrder(): void
     {
         $db = TestDatabase::fresh();
-        $job = $this->queuedJob($db, 'ORDERCASEUC003');
+        $job = $this->queuedJob($db, '063000000313');
         $queue = new RedsysCallbackQueueRepository(new UuidGenerator());
         $worker = new RedsysCallbackWorker(
             $queue,
@@ -487,7 +487,7 @@ final class RedsysCallbackWorkerTest
         Assert::same(1, (int) $unchanged['ATTEMPTS']);
         Assert::same('old-worker', $unchanged['LOCKED_BY']);
 
-        $result = $worker->runOneForDsOrder($db, 'ORDERCASEUC003', 'target-worker', $now);
+        $result = $worker->runOneForDsOrder($db, '063000000313', 'target-worker', $now);
         Assert::same($job['UUID_JOB'], $result['uuid_job']);
         $stmt->execute([$job['UUID_JOB']]);
         $finished = $stmt->fetch(\PDO::FETCH_ASSOC);

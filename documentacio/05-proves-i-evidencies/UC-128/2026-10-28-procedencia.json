@@ -1,0 +1,493 @@
+{
+  "baseline": "ebc252d5fbe687741405b14262c1feddb821b272",
+  "scope": "UC128 minimum fiscal capture and direct reviewed dependencies; not full repository closure",
+  "manifest_sha": "191a72fcebd2cc1257ab5bd2c2bc9bf11fd00738",
+  "web_selected_count": 32,
+  "sif_selected_count": 5,
+  "native_tests": "NO EXECUTAT; deferred checkout/environment validations respected",
+  "rows": [
+    {
+      "path": "web/pagina_confirmar_facturacio_automatic.php",
+      "sha": "dc2093759b5cfb30fa01f777df46d3b4535cd0af",
+      "drive": null,
+      "original": null,
+      "webFile": true,
+      "webRuntime": false,
+      "sifFile": false,
+      "status": "ja consolidat (nou canònic)",
+      "action": "Preservar la versió canònica actual; no recòpia de referència."
+    },
+    {
+      "path": "web/pagina_confirmar_facturacio_pack.php",
+      "sha": "bdfee9c4e926711c0f7724e3c2fc842ad5086944",
+      "drive": null,
+      "original": null,
+      "webFile": true,
+      "webRuntime": false,
+      "sifFile": false,
+      "status": "ja consolidat (nou canònic)",
+      "action": "Preservar la versió canònica actual; no recòpia de referència."
+    },
+    {
+      "path": "web/pagina_confirmar_facturacio_grup.php",
+      "sha": "5a3acb2d21f19d9e8bd5f82f84ed1178ad52c3fa",
+      "drive": null,
+      "original": null,
+      "webFile": true,
+      "webRuntime": false,
+      "sifFile": false,
+      "status": "ja consolidat (nou canònic)",
+      "action": "Preservar la versió canònica actual; no recòpia de referència."
+    },
+    {
+      "path": "web/pagina_confirmar_facturacio_regal.php",
+      "sha": "f67143a4bc48f2f36da92d9681c939aaf65e107e",
+      "drive": null,
+      "original": null,
+      "webFile": true,
+      "webRuntime": false,
+      "sifFile": false,
+      "status": "ja consolidat (nou canònic)",
+      "action": "Preservar la versió canònica actual; no recòpia de referència."
+    },
+    {
+      "path": "web/pagina_confirmar_facturacio_receptor.php",
+      "sha": "7dd3a1e5dcd8d55748c44190495e85a25faba3df",
+      "drive": null,
+      "original": null,
+      "webFile": false,
+      "webRuntime": true,
+      "sifFile": false,
+      "status": "ja consolidat (nou canònic)",
+      "action": "Preservar la versió canònica actual; no recòpia de referència."
+    },
+    {
+      "path": "web/inc/CourseBillingConfirmation.php",
+      "sha": "41771bb48da9a7905ba04f222c558df648ea8a6b",
+      "drive": null,
+      "original": null,
+      "webFile": false,
+      "webRuntime": true,
+      "sifFile": false,
+      "status": "ja consolidat (nou canònic)",
+      "action": "Preservar la versió canònica actual; no recòpia de referència."
+    },
+    {
+      "path": "web/inc/GroupBillingConfirmation.php",
+      "sha": "37c6d614142d5adabd775cbde7e40361a29a2ddc",
+      "drive": null,
+      "original": null,
+      "webFile": false,
+      "webRuntime": true,
+      "sifFile": false,
+      "status": "ja consolidat (nou canònic)",
+      "action": "Preservar la versió canònica actual; no recòpia de referència."
+    },
+    {
+      "path": "web/inc/PackBillingConfirmation.php",
+      "sha": "7ae552373cf04f981f6d4a3782d21846d178e9d5",
+      "drive": null,
+      "original": null,
+      "webFile": false,
+      "webRuntime": true,
+      "sifFile": false,
+      "status": "ja consolidat (nou canònic)",
+      "action": "Preservar la versió canònica actual; no recòpia de referència."
+    },
+    {
+      "path": "web/inc/GiftBillingConfirmation.php",
+      "sha": "ad8ad82f03660a01cf124851e2009d7688defe6d",
+      "drive": null,
+      "original": null,
+      "webFile": false,
+      "webRuntime": true,
+      "sifFile": false,
+      "status": "ja consolidat (nou canònic)",
+      "action": "Preservar la versió canònica actual; no recòpia de referència."
+    },
+    {
+      "path": "web/inc/RecipientScopedBillingConfirmation.php",
+      "sha": "2e7d3389232d6af550ca78421755d49e1db1c8ed",
+      "drive": null,
+      "original": null,
+      "webFile": false,
+      "webRuntime": true,
+      "sifFile": false,
+      "status": "ja consolidat (nou canònic)",
+      "action": "Preservar la versió canònica actual; no recòpia de referència."
+    },
+    {
+      "path": "web/inc/FiscalRecipientIdentification.php",
+      "sha": "734079d3f0c827bb294afbab4760e8bb6eb56ddc",
+      "drive": null,
+      "original": null,
+      "webFile": false,
+      "webRuntime": true,
+      "sifFile": false,
+      "status": "ja consolidat (nou canònic)",
+      "action": "Preservar la versió canònica actual; no recòpia de referència."
+    },
+    {
+      "path": "web/inc/uc087/AeatRecipientCountryCatalog.php",
+      "sha": "9a52221e441f0cf5f36d7eec1af5ab4cbb5a2180",
+      "drive": null,
+      "original": null,
+      "webFile": false,
+      "webRuntime": true,
+      "sifFile": false,
+      "status": "ja consolidat (nou canònic)",
+      "action": "Preservar la versió canònica actual; no recòpia de referència."
+    },
+    {
+      "path": "web/inc/uc087/FiscalRecipientIdentificationBoundary.php",
+      "sha": "18baaabd999c65a31ad5f10d9cb248bd982a3b3b",
+      "drive": null,
+      "original": null,
+      "webFile": false,
+      "webRuntime": true,
+      "sifFile": false,
+      "status": "ja consolidat (nou canònic)",
+      "action": "Preservar la versió canònica actual; no recòpia de referència."
+    },
+    {
+      "path": "web/inc/uc087/SifException.php",
+      "sha": "666b776e462322f5112b52908a178e9a026cc979",
+      "drive": null,
+      "original": null,
+      "webFile": false,
+      "webRuntime": true,
+      "sifFile": false,
+      "status": "ja consolidat (nou canònic)",
+      "action": "Preservar la versió canònica actual; no recòpia de referència."
+    },
+    {
+      "path": "web/inc/PrismaPayUrls.php",
+      "sha": "97aa6fe16ad60fd489527b3ad6ff934d479b18da",
+      "drive": null,
+      "original": null,
+      "webFile": true,
+      "webRuntime": false,
+      "sifFile": false,
+      "status": "ja consolidat (nou canònic)",
+      "action": "Preservar la versió canònica actual; no recòpia de referència."
+    },
+    {
+      "path": "web/CourseCheckoutToken.php",
+      "sha": "29e6da71b943837fe7c6d281931829a1bdcde12b",
+      "drive": null,
+      "original": null,
+      "webFile": false,
+      "webRuntime": true,
+      "sifFile": false,
+      "status": "ja consolidat (nou canònic)",
+      "action": "Preservar la versió canònica actual; no recòpia de referència."
+    },
+    {
+      "path": "web/CourseCheckoutPostGuard.php",
+      "sha": "e94da56d903ffac3cfd7cea1fa97e6c0c1015845",
+      "drive": null,
+      "original": null,
+      "webFile": false,
+      "webRuntime": true,
+      "sifFile": false,
+      "status": "ja consolidat (nou canònic)",
+      "action": "Preservar la versió canònica actual; no recòpia de referència."
+    },
+    {
+      "path": "web/PackCheckoutToken.php",
+      "sha": "5a59f3bab1e3f325b950d902dab311ed635de0f5",
+      "drive": null,
+      "original": null,
+      "webFile": false,
+      "webRuntime": true,
+      "sifFile": false,
+      "status": "ja consolidat (nou canònic)",
+      "action": "Preservar la versió canònica actual; no recòpia de referència."
+    },
+    {
+      "path": "web/GroupCheckoutToken.php",
+      "sha": "f721e0bebecc0c2d9e93e9271332b48363a46500",
+      "drive": null,
+      "original": null,
+      "webFile": false,
+      "webRuntime": true,
+      "sifFile": false,
+      "status": "ja consolidat (nou canònic)",
+      "action": "Preservar la versió canònica actual; no recòpia de referència."
+    },
+    {
+      "path": "web/GiftCheckoutToken.php",
+      "sha": "6f585b1fd1900457c7f2f92169b698880160752d",
+      "drive": "b18e01604a693c96afe28df3288a4b655c99cbaa",
+      "original": null,
+      "webFile": false,
+      "webRuntime": true,
+      "sifFile": false,
+      "status": "adaptat",
+      "action": "Preservar la versió canònica actual; no recòpia de referència."
+    },
+    {
+      "path": "web/inc/PackBillingScope.php",
+      "sha": "5dc207513bf83b78d6b68dbb44902f3127a3765d",
+      "drive": null,
+      "original": null,
+      "webFile": false,
+      "webRuntime": true,
+      "sifFile": false,
+      "status": "ja consolidat (nou canònic)",
+      "action": "Preservar la versió canònica actual; no recòpia de referència."
+    },
+    {
+      "path": "web/inc/PackPaymentGate.php",
+      "sha": "38e98f5f2ccc29cf60599626bd08e3ec550f8ceb",
+      "drive": "00487684f073185c4c13136d1155c936092e7b2a",
+      "original": null,
+      "webFile": false,
+      "webRuntime": true,
+      "sifFile": false,
+      "status": "adaptat",
+      "action": "Preservar la versió canònica actual; no recòpia de referència."
+    },
+    {
+      "path": "web/inc/GroupBillingScopeReader.php",
+      "sha": "4e8b6ed948bf3d81b4f55d1540a992604ec5fc34",
+      "drive": null,
+      "original": null,
+      "webFile": false,
+      "webRuntime": true,
+      "sifFile": false,
+      "status": "ja consolidat (nou canònic)",
+      "action": "Preservar la versió canònica actual; no recòpia de referència."
+    },
+    {
+      "path": "web/inc/GroupBillingHandoffPolicy.php",
+      "sha": "26d5eba139eb9de3cf0dfc1f3e205c7731e22631",
+      "drive": null,
+      "original": null,
+      "webFile": false,
+      "webRuntime": true,
+      "sifFile": false,
+      "status": "ja consolidat (nou canònic)",
+      "action": "Preservar la versió canònica actual; no recòpia de referència."
+    },
+    {
+      "path": "web/inc/GiftBillingScopeReader.php",
+      "sha": "aca4dc6a2fa21fa9fac612e258661585cbba8ad3",
+      "drive": null,
+      "original": null,
+      "webFile": false,
+      "webRuntime": true,
+      "sifFile": false,
+      "status": "ja consolidat (nou canònic)",
+      "action": "Preservar la versió canònica actual; no recòpia de referència."
+    },
+    {
+      "path": "web/inc/RecipientScopedCheckout.php",
+      "sha": "a9492eef34936089c1d05c0f62bf8cdefba52d73",
+      "drive": null,
+      "original": null,
+      "webFile": false,
+      "webRuntime": true,
+      "sifFile": false,
+      "status": "ja consolidat (nou canònic)",
+      "action": "Preservar la versió canònica actual; no recòpia de referència."
+    },
+    {
+      "path": "web/inc/RecipientScopedReturnContext.php",
+      "sha": "5300d5c7010274016f1e64dae7a234efa07ac677",
+      "drive": null,
+      "original": null,
+      "webFile": false,
+      "webRuntime": true,
+      "sifFile": false,
+      "status": "ja consolidat (nou canònic)",
+      "action": "Preservar la versió canònica actual; no recòpia de referència."
+    },
+    {
+      "path": "web/inc/SifRecipientPaymentIntentClient.php",
+      "sha": "23f9580e4490d4722b078fe1ad2c9408db94bdaa",
+      "drive": null,
+      "original": null,
+      "webFile": false,
+      "webRuntime": true,
+      "sifFile": false,
+      "status": "ja consolidat (nou canònic)",
+      "action": "Preservar la versió canònica actual; no recòpia de referència."
+    },
+    {
+      "path": "web/inc/Uc087StudentDocument.php",
+      "sha": "f4ac0c1e832ae76b24b02d2e7d3c540512d68258",
+      "drive": null,
+      "original": null,
+      "webFile": false,
+      "webRuntime": true,
+      "sifFile": false,
+      "status": "ja consolidat (nou canònic)",
+      "action": "Preservar la versió canònica actual; no recòpia de referència."
+    },
+    {
+      "path": "web/inc/Uc019DeniedOfferConsentPolicy.php",
+      "sha": "856359889f077a8bffb3c0b58ccf3fb97801b25f",
+      "drive": null,
+      "original": null,
+      "webFile": false,
+      "webRuntime": true,
+      "sifFile": false,
+      "status": "ja consolidat (nou canònic)",
+      "action": "Preservar la versió canònica actual; no recòpia de referència."
+    },
+    {
+      "path": "web/inc/JasomNovicePaymentGate.php",
+      "sha": "8375e7e815315ef9458c09de512f4141af242c64",
+      "drive": "d7daf9db7b6adaa4821fda660bf5367c1ae03c35",
+      "original": null,
+      "webFile": false,
+      "webRuntime": true,
+      "sifFile": false,
+      "status": "adaptat",
+      "action": "Preservar la versió canònica actual; no recòpia de referència."
+    },
+    {
+      "path": "web/ConnexioBBDD_PreparedStatment.php",
+      "sha": "42776e8d4d7967203fdb254c3fdbac3ec254749d",
+      "drive": "bd0b05e6bfabd748a024fb8ecc2b69720e6327d0",
+      "original": "ba083de0c6785f0de9d5764d8e0419e491a43ad0",
+      "webFile": false,
+      "webRuntime": true,
+      "sifFile": false,
+      "status": "adaptat",
+      "action": "Preservar la versió canònica actual; no recòpia de referència."
+    },
+    {
+      "path": "intranet/ajax/alumnes/sifFacturaAbansPagar.php",
+      "sha": "0c19aa85f45e75fedefb43d2b72549364ea0f049",
+      "drive": "11bd88665214e41d3aa16d03608e12311fe7c60c",
+      "original": null,
+      "webFile": false,
+      "webRuntime": false,
+      "sifFile": false,
+      "status": "adaptat",
+      "action": "Preservar la versió canònica actual; no recòpia de referència."
+    },
+    {
+      "path": "intranet/ajax/alumnes/guardarDadesFactura_Factures.php",
+      "sha": "20548601e3e226e056567daea0d6f6125ac2d7e2",
+      "drive": "9c460c5f50cc575f85dbb93b0a492a7ce01bf812",
+      "original": "bf502220098c3f5151bc28c80b36c27ec0dc77b2",
+      "webFile": false,
+      "webRuntime": false,
+      "sifFile": false,
+      "status": "substituït",
+      "action": "Preservar tombstone HTTP 410; no reactivar escriptura fiscal."
+    },
+    {
+      "path": "intranet/js/alumnes-genera-factura-abans-pagar.js",
+      "sha": "cb7f1e10a728b1be849c77b87ef68db78327bd59",
+      "drive": "b801e84a6629e676c3d324e3f38c147182fba266",
+      "original": "7ed2f0a013c0e42c566a1a650bbfed4c77e866e0",
+      "webFile": false,
+      "webRuntime": false,
+      "sifFile": false,
+      "status": "adaptat",
+      "action": "Preservar la versió canònica actual; no recòpia de referència."
+    },
+    {
+      "path": "sif/src/Service/CourseBillingConfirmationPolicy.php",
+      "sha": "edb60fef81541d3e615cc842925c2cbab5405bf7",
+      "drive": null,
+      "original": null,
+      "webFile": false,
+      "webRuntime": false,
+      "sifFile": true,
+      "status": "ja consolidat (nou canònic)",
+      "action": "Preservar la versió canònica actual; no recòpia de referència."
+    },
+    {
+      "path": "sif/src/Service/GroupBillingConfirmationPolicy.php",
+      "sha": "a8cfebc4aae4fd46f7f8d0ca780f4e89c1e2754a",
+      "drive": null,
+      "original": null,
+      "webFile": false,
+      "webRuntime": false,
+      "sifFile": true,
+      "status": "ja consolidat (nou canònic)",
+      "action": "Preservar la versió canònica actual; no recòpia de referència."
+    },
+    {
+      "path": "sif/src/Service/PackBillingConfirmationPolicy.php",
+      "sha": "ef3b7e07e017187b3a2701574db758b752dd4c88",
+      "drive": null,
+      "original": null,
+      "webFile": false,
+      "webRuntime": false,
+      "sifFile": true,
+      "status": "ja consolidat (nou canònic)",
+      "action": "Preservar la versió canònica actual; no recòpia de referència."
+    },
+    {
+      "path": "sif/src/Service/GiftBillingConfirmationPolicy.php",
+      "sha": "2aa8ed63877c8d355dd9ed0537ac7289833ef8ba",
+      "drive": null,
+      "original": null,
+      "webFile": false,
+      "webRuntime": false,
+      "sifFile": true,
+      "status": "ja consolidat (nou canònic)",
+      "action": "Preservar la versió canònica actual; no recòpia de referència."
+    },
+    {
+      "path": "sif/src/Service/InvoiceBeforePaymentProvinceInput.php",
+      "sha": "9980a7dd7e15931ae999e6cad2f5d572d5611483",
+      "drive": null,
+      "original": null,
+      "webFile": false,
+      "webRuntime": false,
+      "sifFile": true,
+      "status": "ja consolidat (nou canònic)",
+      "action": "Preservar la versió canònica actual; no recòpia de referència."
+    },
+    {
+      "path": "web/ajax/buscarPoblacio.php",
+      "sha": "8746615f254b9c33fcf63e6a7110c0e5c12375ef",
+      "drive": "8746615f254b9c33fcf63e6a7110c0e5c12375ef",
+      "original": "8746615f254b9c33fcf63e6a7110c0e5c12375ef",
+      "status": "ja consolidat",
+      "action": "Revisar escaping HTML i tipus cp; cap normalització postal autoritativa."
+    },
+    {
+      "path": "web/ajax/buscar_poblacio.php",
+      "sha": null,
+      "drive": "6b59ff148d23e924a9d83b41dff39b1c1b348985",
+      "original": "6b59ff148d23e924a9d83b41dff39b1c1b348985",
+      "status": "substituït / no promocionar",
+      "action": "Variant underscore absent del canònic i no consumida pels tres JS revisats; no restaurar SQL interpolat."
+    }
+  ],
+  "classification_time": "baseline_before_this_change",
+  "candidate_adapted_paths": [
+    "web/inc/RecipientScopedBillingConfirmation.php",
+    "web/pagina_confirmar_facturacio_receptor.php"
+  ],
+  "pending_owner_promotions": [
+    {
+      "pr": 1182,
+      "head_sha": "a257e2723440552191de29efacba5ab47d498191",
+      "paths": [
+        "sif/scripts/check-uc128-decision-register.py",
+        "sif/tests/test-uc128-decision-register.py",
+        ".github/workflows/uc128-decision-preservation-no-db.yml"
+      ],
+      "status": "pendent de promocio i revalidacio; no duplicat"
+    },
+    {
+      "pr": 945,
+      "head_sha": "ce882f3f826b84686841c83fdaaac63c1d7ad331",
+      "paths": [
+        "web/tests/uc128_billing_forms_csp_test.cjs",
+        "web/tests/uc128_form_recovery_test.py",
+        ".github/workflows/uc128-minimum-fiscal-address.yml"
+      ],
+      "status": "pendent de promocio i revalidacio; no duplicat"
+    }
+  ]
+}

@@ -1,0 +1,118 @@
+{
+  "scope": "UC035 Intranet v3 temporary auditor grants, working copy; no publish/merge/deployment by child",
+  "main_reviewed": "e1a7f3bd9f0777b942e5a7e2bafba02af0bb6c6b",
+  "pr_reviewed": {
+    "number": 1394,
+    "head": "9fd69e3260cf097bd7bc4fd3d909aff67f48db13",
+    "state": "open",
+    "merged": false
+  },
+  "own_tests": [
+    {
+      "name": "gate",
+      "command": "/tmp/uc035-php-runtime/bin/php intranet/tests/run-uc035-channel-no-db.php",
+      "exit_code": 0,
+      "output": "UC-035 channel boundaries: 61 PASS / 0 FAIL; no SQL, HTTP or external service",
+      "passed": 61
+    },
+    {
+      "name": "request",
+      "command": "/tmp/uc035-php-runtime/bin/php intranet/tests/run-uc035-request-contract-no-db.php",
+      "exit_code": 0,
+      "output": "UC-035 request contract: 56 PASS / 0 FAIL; real closed grammar, no session/network/SQL",
+      "passed": 56
+    },
+    {
+      "name": "client",
+      "command": "/tmp/uc035-php-runtime/bin/php intranet/tests/run-uc035-client-contract-no-db.php ../metadata/uc035-workspace-ui-fixtures.json",
+      "exit_code": 0,
+      "output": "UC-035 query client contract: 42 PASS / 0 FAIL; transport doubled, no network",
+      "passed": 42
+    },
+    {
+      "name": "legacy_ui",
+      "command": "node intranet/tests/run-uc035-browser-contract-no-db.cjs ../uc035-ui/projector-ui-fixtures.json",
+      "exit_code": 0,
+      "output": "UC-035 browser contract: 40 PASS / 0 FAIL; real UI source, DOM/fetch doubled, no browser/network",
+      "passed": 40
+    },
+    {
+      "name": "workspace",
+      "command": "node intranet/tests/run-uc035-workspace-contract-no-db.cjs ../metadata/uc035-workspace-ui-fixtures.json",
+      "exit_code": 0,
+      "output": "UC-035 workspace contract: 118 PASS / 0 FAIL; real UI/WebCrypto, DOM/fetch doubled, no browser/network",
+      "passed": 118
+    },
+    {
+      "name": "grants_channel",
+      "command": "/tmp/uc035-php-runtime/bin/php intranet/tests/run-uc035-grants-channel-no-db.php ../uc035-grant-ui-fixtures.json",
+      "exit_code": 0,
+      "output": "UC-035 grants channel: 97 PASS / 0 FAIL; real policy/store/lookup/client, identity/SQL/transport doubled",
+      "passed": 97
+    },
+    {
+      "name": "grants_ui",
+      "command": "node intranet/tests/run-uc035-grants-browser-contract-no-db.cjs ../uc035-grant-ui-fixtures.json",
+      "exit_code": 0,
+      "output": "UC-035 grant management UI: 50 PASS / 0 FAIL; real JS, synthetic DOM/fetch, no browser/network",
+      "passed": 50
+    }
+  ],
+  "own_http_legacy": {
+    "command": "python3 intranet/tests/test_uc035_channel_http.py --php /tmp/uc035-php-runtime/bin/php",
+    "passed": 212,
+    "exit_code": 0,
+    "evidence": "uc035-ui/logs/http-v3-final.log"
+  },
+  "sibling_http_grants": {
+    "command": "python3 intranet/tests/test_uc035_grants_channel_http.py --php /tmp/uc035-php-runtime/bin/php",
+    "passed": 379,
+    "evidence": "metadata/uc035-grants-channel-http.json"
+  },
+  "sibling_session_race": {
+    "command": "python3 intranet/tests/test_uc035_bind_clear_race_http.py --php /tmp/uc035-php-runtime/bin/php",
+    "passed": 5,
+    "evidence": "uc035-bind-clear-race-after.json"
+  },
+  "counted_once_passed": 1060,
+  "failed_final": 0,
+  "counts_include_fixtures": {
+    "client": "16 baseline + 26 actual workspace DTO assertions = 42",
+    "legacy_ui": "34 baseline + 6 actual v1 DTO assertions = 40",
+    "workspace": "92 baseline + 26 actual DTO assertions = 118",
+    "grants_channel": "88 baseline + 9 assertions over 4 actual lifecycle DTOs = 97",
+    "grants_ui": "46 baseline + 4 actual lifecycle DTO assertions = 50"
+  },
+  "test_runner_recovery": {
+    "initial": "Parallel Node run could finish its fixed setImmediate budget before WebCrypto completed; one assertion failed while serial run passed.",
+    "fix": "Only the test runner now waits up to 2s for observable download/error; no product behavior change.",
+    "verification": "Three concurrent reruns each 118 PASS; counted once.",
+    "evidence": "uc035-ui/logs/workspace-v3-parallel-before-test-wait-fix.log"
+  },
+  "static_lint": {
+    "php_files": 12,
+    "node_files": 4,
+    "result": "PASS"
+  },
+  "not_executed": [
+    "Real browser/E2E/accessibility rendering",
+    "Hosted Intranet session bootstrap",
+    "Real account database/MySQL permissions",
+    "Real SIF grant migration or grants",
+    "Hosting/AEAT/external services",
+    "Flags activation/FTP/deployment/merge"
+  ],
+  "known_out_of_scope": {
+    "shared_panel_races": "Original shared operational panel retains 2 known diagnostic FAIL; unchanged, separate owner/dependency."
+  },
+  "reproduction": [
+    "php sif/tests/export-uc035-projector-ui-fixtures.php > /tmp/uc035-projector-ui.json",
+    "php sif/tests/export-uc035-workspace-ui-fixtures.php > /tmp/uc035-workspace-ui.json",
+    "php sif/tests/export-uc035-grant-ui-fixtures.php /tmp/uc035-grant-ui.json",
+    "node intranet/tests/run-uc035-browser-contract-no-db.cjs /tmp/uc035-projector-ui.json",
+    "php intranet/tests/run-uc035-client-contract-no-db.php /tmp/uc035-workspace-ui.json",
+    "node intranet/tests/run-uc035-workspace-contract-no-db.cjs /tmp/uc035-workspace-ui.json",
+    "php intranet/tests/run-uc035-grants-channel-no-db.php /tmp/uc035-grant-ui.json",
+    "node intranet/tests/run-uc035-grants-browser-contract-no-db.cjs /tmp/uc035-grant-ui.json"
+  ]
+}

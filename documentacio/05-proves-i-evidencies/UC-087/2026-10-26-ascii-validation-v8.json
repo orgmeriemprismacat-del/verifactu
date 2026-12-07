@@ -1,0 +1,314 @@
+{
+  "date": "2026-10-26",
+  "scope": "UC087 academic JS validation case normalization only",
+  "baseline_commit": "575f20227d06c35308c08a8db44a8fa2ef32020f",
+  "mode": "Exact function extraction and existing CommonJS runner source evaluated in functions.exec isolated V8 with in-memory fs/path/assert/vm; no native Node/PHP/browser/DB",
+  "baseline_reproductions": [
+    {
+      "path": "web/js1619773569/mostrarInscripcions.min.js",
+      "case": "long-s DNI",
+      "accepted": true
+    },
+    {
+      "path": "web/js1619773569/mostrarInscripcions.min.js",
+      "case": "long-s foreign issuer",
+      "accepted": true
+    },
+    {
+      "path": "web/js1619773569/mostrarInscripcionsAfiliats.min.js",
+      "case": "long-s DNI",
+      "accepted": true
+    },
+    {
+      "path": "web/js1619773569/mostrarInscripcionsAfiliats.min.js",
+      "case": "long-s foreign issuer",
+      "accepted": true
+    },
+    {
+      "path": "web/js1619773569/mostrarInscripcioPack.min.js",
+      "case": "long-s DNI",
+      "accepted": true
+    },
+    {
+      "path": "web/js1619773569/mostrarInscripcioPack.min.js",
+      "case": "long-s foreign issuer",
+      "accepted": true
+    },
+    {
+      "path": "web/js1619773569/mostrarInscripcioTaller.min.js",
+      "case": "long-s DNI",
+      "accepted": true
+    },
+    {
+      "path": "web/js1619773569/mostrarInscripcioTaller.min.js",
+      "case": "long-s foreign issuer",
+      "accepted": true
+    },
+    {
+      "path": "web/js1619773569/mostrarDescompteGrup.min.js",
+      "case": "long-s DNI",
+      "accepted": true
+    },
+    {
+      "path": "web/js1619773569/mostrarDescompteGrup.min.js",
+      "case": "long-s foreign issuer",
+      "accepted": true
+    }
+  ],
+  "fixed_reproductions": [
+    {
+      "path": "web/js1619773569/mostrarInscripcions.min.js",
+      "case": "long-s DNI",
+      "accepted": false
+    },
+    {
+      "path": "web/js1619773569/mostrarInscripcions.min.js",
+      "case": "long-s foreign issuer",
+      "accepted": false
+    },
+    {
+      "path": "web/js1619773569/mostrarInscripcionsAfiliats.min.js",
+      "case": "long-s DNI",
+      "accepted": false
+    },
+    {
+      "path": "web/js1619773569/mostrarInscripcionsAfiliats.min.js",
+      "case": "long-s foreign issuer",
+      "accepted": false
+    },
+    {
+      "path": "web/js1619773569/mostrarInscripcioPack.min.js",
+      "case": "long-s DNI",
+      "accepted": false
+    },
+    {
+      "path": "web/js1619773569/mostrarInscripcioPack.min.js",
+      "case": "long-s foreign issuer",
+      "accepted": false
+    },
+    {
+      "path": "web/js1619773569/mostrarInscripcioTaller.min.js",
+      "case": "long-s DNI",
+      "accepted": false
+    },
+    {
+      "path": "web/js1619773569/mostrarInscripcioTaller.min.js",
+      "case": "long-s foreign issuer",
+      "accepted": false
+    },
+    {
+      "path": "web/js1619773569/mostrarDescompteGrup.min.js",
+      "case": "long-s DNI",
+      "accepted": false
+    },
+    {
+      "path": "web/js1619773569/mostrarDescompteGrup.min.js",
+      "case": "long-s foreign issuer",
+      "accepted": false
+    }
+  ],
+  "verification": [
+    {
+      "file": "web/tests/uc087_student_document_browser_pure.cjs",
+      "status": "PASS",
+      "output": [
+        "UC087 student document browser regression: 184/184 PASS (isolated pure JS, no PHP/MySQL/browser)."
+      ]
+    },
+    {
+      "file": "web/tests/uc087_group_document_browser_pure.cjs",
+      "status": "PASS",
+      "output": [
+        "UC087 GRUP browser pure document: 28 PASS / 0 FAIL"
+      ]
+    }
+  ],
+  "full_js_parse_count": 5,
+  "separator_parity": {
+    "status": "DEFERRED_NATIVE_PHP_COMPARISON",
+    "source_policy": "Preserved existing PHP /[\\s.\\-]+/u and JavaScript /[\\s.\\-]+/g unchanged",
+    "observed_baseline_js": [
+      {
+        "path": "web/js1619773569/mostrarInscripcions.min.js",
+        "case": "embedded NBSP",
+        "accepted": true
+      },
+      {
+        "path": "web/js1619773569/mostrarInscripcions.min.js",
+        "case": "embedded FEFF",
+        "accepted": true
+      },
+      {
+        "path": "web/js1619773569/mostrarInscripcions.min.js",
+        "case": "embedded figure space",
+        "accepted": true
+      },
+      {
+        "path": "web/js1619773569/mostrarInscripcionsAfiliats.min.js",
+        "case": "embedded NBSP",
+        "accepted": true
+      },
+      {
+        "path": "web/js1619773569/mostrarInscripcionsAfiliats.min.js",
+        "case": "embedded FEFF",
+        "accepted": true
+      },
+      {
+        "path": "web/js1619773569/mostrarInscripcionsAfiliats.min.js",
+        "case": "embedded figure space",
+        "accepted": true
+      },
+      {
+        "path": "web/js1619773569/mostrarInscripcioPack.min.js",
+        "case": "embedded NBSP",
+        "accepted": true
+      },
+      {
+        "path": "web/js1619773569/mostrarInscripcioPack.min.js",
+        "case": "embedded FEFF",
+        "accepted": true
+      },
+      {
+        "path": "web/js1619773569/mostrarInscripcioPack.min.js",
+        "case": "embedded figure space",
+        "accepted": true
+      },
+      {
+        "path": "web/js1619773569/mostrarInscripcioTaller.min.js",
+        "case": "embedded NBSP",
+        "accepted": true
+      },
+      {
+        "path": "web/js1619773569/mostrarInscripcioTaller.min.js",
+        "case": "embedded FEFF",
+        "accepted": true
+      },
+      {
+        "path": "web/js1619773569/mostrarInscripcioTaller.min.js",
+        "case": "embedded figure space",
+        "accepted": true
+      },
+      {
+        "path": "web/js1619773569/mostrarDescompteGrup.min.js",
+        "case": "embedded NBSP",
+        "accepted": true
+      },
+      {
+        "path": "web/js1619773569/mostrarDescompteGrup.min.js",
+        "case": "embedded FEFF",
+        "accepted": true
+      },
+      {
+        "path": "web/js1619773569/mostrarDescompteGrup.min.js",
+        "case": "embedded figure space",
+        "accepted": true
+      }
+    ],
+    "interpretation": "These15 JS acceptances are observations only; PHP was not executed, so no PHP rejection/equivalence is asserted for NBSP, FEFF or figure space. Narrowing separators and their negative tests were removed before commit to avoid changing tolerated raw input."
+  },
+  "limits": [
+    "PHP fixture augmented with casefold/fullwidth negative cases but not run",
+    "PHP Uc087StudentDocument unchanged",
+    "Historical outer JS.trim and existing separator normalization/raw POST semantics preserved",
+    "No DB, DDL, Node/PHP CLI, HTTP/browser, SMTP, payment service or environment testing"
+  ],
+  "reviewed_head": "0535247e631076138a50cf99b12d5fb47bb18ccc",
+  "source_snapshot": {
+    "web/js1619773569/mostrarInscripcions.min.js": {
+      "sha256": "f215d69fbf7267436ee687c297f71e6ed486e6edfde56bcfdf3488df6acd04bf",
+      "blob": "270d874a29d4a56f3d37d32ec777f371d3fc5f35"
+    },
+    "web/js1619773569/mostrarInscripcionsAfiliats.min.js": {
+      "sha256": "8181eeeb8a857b842def141fc4053dfdc380cafe5fba6fa6d55192eeb386d6d1",
+      "blob": "5a7e3c8150aefc0c59e34df52f09658f769e9f7e"
+    },
+    "web/js1619773569/mostrarInscripcioPack.min.js": {
+      "sha256": "6af055033c65d6d525d20cb24b3463e850c92a27bed8598a30b820b8fff2836b",
+      "blob": "b1448a1bcd8730f8cb8c0efe3ddf96e731a15f93"
+    },
+    "web/js1619773569/mostrarInscripcioTaller.min.js": {
+      "sha256": "b123570e93f9ed841a3570e95be1385616990379c77c69290caad6666e562586",
+      "blob": "513441463ec1cda852d86d171c7c16ca2ed6923a"
+    },
+    "web/js1619773569/mostrarDescompteGrup.min.js": {
+      "sha256": "ed75dcc4c048c97c1390217eceb2db5568ab730bb32a360116a2fad7df342d52",
+      "blob": "05e52a609882fa6bfef2e455e9198c46ebbedcc1"
+    },
+    "web/tests/uc087_student_document_browser_pure.cjs": {
+      "sha256": "24b921f6661f95dea1be5cefd0db562331b9fbe9ff4d6c0d1badcef6e2b921d9",
+      "blob": "78c1e7af1b2a8776bcabbdd54da071dff876c876"
+    },
+    "web/tests/uc087_group_document_browser_pure.cjs": {
+      "sha256": "fe451caefa54288936b58648360a3ec534b51e27262bf6ba0442913231560d87",
+      "blob": "cf4a1ed2d41ffcaf19641d9adcbda50e0a691394"
+    },
+    "web/tests/uc087_student_document_no_db.php": {
+      "sha256": "568d90f18b3c571209af5294d2e778e60e5ffa472de47a5af8b382e75c482447",
+      "blob": "8cd1571ce8ae8b40ef70aaf941290d06a0edf140"
+    }
+  },
+  "counterparts": {
+    "web/js1619773569/mostrarInscripcions.min.js": {
+      "original/web/js1619773569/mostrarInscripcions.min.js": {
+        "sha256": "806fffc691609ac379f0aa22197e8c65476ee3ddb410881e705e3303268216bd",
+        "blob": "73368bf3e290dc273754bffdccb78462ff913f42",
+        "has_new_academic_pure_validator": false
+      },
+      "codi-drive/web-actual/js1619773569/mostrarInscripcions.min.js": {
+        "sha256": "f6f1ea9ec82784cdaf67b5c27eb873a073b7bfdb81487b1ca6ebd4826beb2315",
+        "blob": "b425a4bf8b80f14f54c3796cddaea906db20aac2",
+        "has_new_academic_pure_validator": false
+      }
+    },
+    "web/js1619773569/mostrarInscripcionsAfiliats.min.js": {
+      "original/web/js1619773569/mostrarInscripcionsAfiliats.min.js": {
+        "sha256": "9e31c04d12294254931cae9b9855158d0cb68038bb22e89c6abc0fb8c9304042",
+        "blob": "e8f6c2ebc8b62c1a8fb78aad905547f718ded729",
+        "has_new_academic_pure_validator": false
+      },
+      "codi-drive/web-actual/js1619773569/mostrarInscripcionsAfiliats.min.js": {
+        "sha256": "9e31c04d12294254931cae9b9855158d0cb68038bb22e89c6abc0fb8c9304042",
+        "blob": "e8f6c2ebc8b62c1a8fb78aad905547f718ded729",
+        "has_new_academic_pure_validator": false
+      }
+    },
+    "web/js1619773569/mostrarInscripcioPack.min.js": {
+      "original/web/js1619773569/mostrarInscripcioPack.min.js": {
+        "sha256": "919058b46d8d2ee5a9639bab63337e66aa1d8a495c42cb730c1fd07aa1c12314",
+        "blob": "2d91b33ac742fa1b148d586d19ec6cb484db2579",
+        "has_new_academic_pure_validator": false
+      },
+      "codi-drive/web-actual/js1619773569/mostrarInscripcioPack.min.js": {
+        "sha256": "6195fddb9149bbdcf2704a83fa5d412ebe3dc5eae8e580c89fc9a8033b035234",
+        "blob": "59a89f7c82c1338d8a2bc607df2d3fb398b027e6",
+        "has_new_academic_pure_validator": false
+      }
+    },
+    "web/js1619773569/mostrarInscripcioTaller.min.js": {
+      "original/web/js1619773569/mostrarInscripcioTaller.min.js": {
+        "sha256": "c8c9bca075baee6f6043d05f81c02c7a3e94878e49c3147dac10300ae015d2d8",
+        "blob": "4a5686c1225ff95cbb8e83ea06c607e0bb377f33",
+        "has_new_academic_pure_validator": false
+      },
+      "codi-drive/web-actual/js1619773569/mostrarInscripcioTaller.min.js": {
+        "sha256": "c8c9bca075baee6f6043d05f81c02c7a3e94878e49c3147dac10300ae015d2d8",
+        "blob": "4a5686c1225ff95cbb8e83ea06c607e0bb377f33",
+        "has_new_academic_pure_validator": false
+      }
+    },
+    "web/js1619773569/mostrarDescompteGrup.min.js": {
+      "original/web/js1619773569/mostrarDescompteGrup.min.js": {
+        "sha256": "3ca2dbf2ab3376083e335042781366ea1447c9a9d6fd8b04ff771b56429a81fa",
+        "blob": "cedfc5935f18d261baa04a50ee250df5bd845671",
+        "has_new_academic_pure_validator": false
+      },
+      "codi-drive/web-actual/js1619773569/mostrarDescompteGrup.min.js": {
+        "sha256": "3ca2dbf2ab3376083e335042781366ea1447c9a9d6fd8b04ff771b56429a81fa",
+        "blob": "cedfc5935f18d261baa04a50ee250df5bd845671",
+        "has_new_academic_pure_validator": false
+      }
+    }
+  },
+  "source_snapshot_note": "Shared worktree snapshot includes concurrent root loader expectation and capture event edits where present. Root final trace must hash final committed content.",
+  "final_code_head": "b4d94aeed07d63003df6f1106b9bb6a9a27aa933"
+}

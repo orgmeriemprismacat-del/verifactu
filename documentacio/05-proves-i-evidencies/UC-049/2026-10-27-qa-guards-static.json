@@ -1,0 +1,44 @@
+{
+  "date": "2026-10-27",
+  "scope": "UC-049 PR #1188 QA double destination and uncertain BEGIN",
+  "branch": "audit/uc049-mail-boundary-20261020",
+  "test_kind": "GitHub file-content structural inspection (JavaScript, source fetched by GitHub connector)",
+  "execution": "11 file-content assertions evaluated in current interaction; not PHP native, not Node runner, not network/SMTP/MySQL E2E",
+  "checks_passed": 11,
+  "checks_failed": 0,
+  "files": {
+    "Uc049DevQaInvoiceMailComposer.php": "d48d8ba647e750bd873b7d554c311cb84c907383",
+    "Uc049DevQaSendService.php": "17b0298faffeb121b967c02d0952655b8b926c89",
+    "NotificationPhpMailerTransport.php": "85d7f8b3ae4a8b3bcd82d3f661ca4714958cff10",
+    "run-uc049-dev-qa-producer-no-db.php": "e20a1be8a4aa0bbe3d03121760ecff20490fda2a",
+    "uc049-dev-qa-boundary-no-db.cjs": "d9bdf3ba9c29a00471235ee75e19cf253f9d3b86",
+    "pay-domain-deployment.json": "dd3fd967f7402f0d070f535954b577391d4bc643"
+  },
+  "checks": [
+    "DEV environment required by QA composer",
+    "QA recipient validated as configured private mailbox",
+    "Original fiscal recipient hash still checked against persisted outbox",
+    "Composed SMTP recipient is QA mailbox, not original fiscal email",
+    "Shared transport performs second DEV recipient redirection",
+    "Unconfirmed BEGIN checked before any outbox enqueue",
+    "BEGIN catch attempts rollback of opened transaction",
+    "PHP native fake includes ambiguous BEGIN regression",
+    "Node static contract includes QA recipient guard",
+    "Manifest contains QA composer",
+    "No independent SMTP call introduced in QA producer/composer"
+  ],
+  "ci": {
+    "workflow_name": "UC-049 fiscal invoice email preview (no DB or SMTP)",
+    "run_id": 40461603382,
+    "conclusion": "failure",
+    "offline_contract_job_id": 122047274836,
+    "steps": 0,
+    "interpretation": "No code assertion was executed in the job; this is neither test PASS nor a demonstrated code failure."
+  },
+  "limits": [
+    "PHP and Node tests of this head NOT EXECUTED in a complete checkout",
+    "MySQL/HMAC/HTTP/SMTP/hosting NOT EXECUTED",
+    "No merge, deployment, migration, runtime flag change or SMTP emission",
+    "Not acceptance evidence for real recipient authorization"
+  ]
+}

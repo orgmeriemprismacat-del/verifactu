@@ -1,0 +1,39 @@
+[PASS] no existing approval does not invent a fiscal proposal
+[PASS] R1 DIFERENCIES canonical approval consumed
+[PASS] R1 DIFERENCIES snapshot and IDs remain private
+[PASS] R1 DIFERENCIES actual command preview
+[PASS] R1 DIFERENCIES effect is not a bank refund
+[PASS] R1 DIFERENCIES status pins the selected decision
+[PASS] R1 SUBSTITUCIO canonical approval consumed
+[PASS] R1 SUBSTITUCIO snapshot and IDs remain private
+[PASS] R1 SUBSTITUCIO actual command preview
+[PASS] R1 SUBSTITUCIO effect is not a bank refund
+[PASS] R1 SUBSTITUCIO status pins the selected decision
+[PASS] R3 DIFERENCIES canonical approval consumed
+[PASS] R3 DIFERENCIES snapshot and IDs remain private
+[PASS] R3 DIFERENCIES actual command preview
+[PASS] R3 DIFERENCIES effect is not a bank refund
+[PASS] R3 DIFERENCIES status pins the selected decision
+[PASS] R3 SUBSTITUCIO canonical approval consumed
+[PASS] R3 SUBSTITUCIO snapshot and IDs remain private
+[PASS] R3 SUBSTITUCIO actual command preview
+[PASS] R3 SUBSTITUCIO effect is not a bank refund
+[PASS] R3 SUBSTITUCIO status pins the selected decision
+[PASS] R4 DIFERENCIES canonical approval consumed
+[PASS] R4 DIFERENCIES snapshot and IDs remain private
+[PASS] R4 DIFERENCIES actual command preview
+[PASS] R4 DIFERENCIES effect is not a bank refund
+[PASS] R4 DIFERENCIES status pins the selected decision
+[PASS] R4 SUBSTITUCIO canonical approval consumed
+[PASS] R4 SUBSTITUCIO snapshot and IDs remain private
+[PASS] R4 SUBSTITUCIO actual command preview
+[PASS] R4 SUBSTITUCIO effect is not a bank refund
+[PASS] R4 SUBSTITUCIO status pins the selected decision
+[PASS] browser cannot select approval event
+[PASS] tampered approved snapshot rejected by actual strict resolver
+[PASS] historical read projection cannot bypass current source verification
+[PASS] existing approval consumption preserves separate UC005 and UC074 scopes
+[PASS] existing approval context requires current UC005 capability
+[PASS] stale policy cannot supply an execution context
+[PASS] context and preview never issue or modify invoice
+UC005 approved context: 38 passed, 0 failed (real services, synthetic SQL; no fiscal issuance or legal cause qualification)

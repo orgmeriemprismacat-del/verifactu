@@ -1,0 +1,55 @@
+{
+  "time_utc": "2026-10-28T00:46:58.395448+00:00",
+  "base_main_commit": "ebc252d5fbe687741405b14262c1feddb821b272",
+  "owner_pr": 924,
+  "owner_head_snapshot": "c034f93a19641e6efd4a215a75f6943739363d84",
+  "qualification": "3 selected source contracts, including pure array alert policy calls; no API/script entrypoint, DB, environment or network exercised",
+  "pass": 3,
+  "fail": 0,
+  "exit_code": 0,
+  "lint_exit_code": 0,
+  "sources": {
+    "sif/tests/Integration/AeatOperationsPreflightContractTest.php": {
+      "git_blob_sha": "81a69fd7ddd47b57e75cc822df5765e7b8f9d611",
+      "sha256": "39723d00820ab646804c6bf9205573d733460176d23a49ac6a730f1b95343e3e"
+    },
+    "sif/src/Repository/FiscalQueueMetricsRepository.php": {
+      "git_blob_sha": "61a3d65915d49592c8d1e9909bf319aea607f9b6",
+      "sha256": "a72bd97a5628a459405af110b090c62923dbac29c23829635c3151a644eb1173"
+    },
+    "sif/src/Repository/FiscalQueueSchedulingHead.php": {
+      "git_blob_sha": "2e3b8e96a7505ba914a1cee492996e5fd653c6fd",
+      "sha256": "11184b16e43ba92a5eb02ec8369703ce7d3fa02099cd98879c1530bbd6b389c8"
+    },
+    "sif/src/Aeat/SerialWorker.php": {
+      "git_blob_sha": "bf05937171ffef1c6ddfd2d13d581972e8e57b50",
+      "sha256": "b3bb8cadd9ae09706c90ee2ea05de80b2afaad6120e22ed9413eb92fbeed3047"
+    },
+    "sif/src/Repository/FiscalQueueRepository.php": {
+      "git_blob_sha": "c8560dc13a998a6032275018e105a2f0619bdbc0",
+      "sha256": "4f631b43bc1830506420781cff009c07dec47e47f1d1be621b0306eb01d469fd"
+    },
+    "sif/src/Service/AeatQueueOperationalAlerts.php": {
+      "git_blob_sha": "58486c59d981c298db28f33685c8da5d7ee6250f",
+      "sha256": "8f5d31354cfa2ca99cb39daa0bb57b027e564201c2d424f022c815cf8fffa795"
+    },
+    "sif/scripts/preflight-aeat-worker.php": {
+      "git_blob_sha": "47b4fde37c66663bd4cdf1f575170bb8c1c53cab",
+      "sha256": "1c827f5497ed987eab827a62f535eeffb7590f57cffb97c1a4081f6d7b070701"
+    },
+    "sif/public/api/aeat/operations.php": {
+      "git_blob_sha": "421261ec39f66a022d3e27702e10ef9b1d57a193",
+      "sha256": "3ba036d3c177bfcadb4f9ff1282c5216e9b0d7c6fa2a331d209a2d148b10104b"
+    },
+    "sif/scripts/run-aeat-worker.php": {
+      "git_blob_sha": "41d14f8f6e33252d33e3625b0ba7ddfae94131e3",
+      "sha256": "d3643d5686d960d2ed99972480017f20c0b03d8e3350ead28d3366d734f12b2c"
+    },
+    "sif/tests/Support/Assert.php": {
+      "git_blob_sha": "d0d2e652fd7129cc9009d9fd1091e0ef1230721f",
+      "sha256": "3460da2b8c16eee7ff9b98ed7fc449efaaa95d109aeb79e61d4dcaf7fab490c5"
+    }
+  },
+  "changed_during_execution": [],
+  "base_test_blob_sha": "536d38fcd337b3ebba3a791edc4245066136167e"
+}

@@ -1,0 +1,985 @@
+{
+  "uc": "UC-001",
+  "date": "2026-10-17",
+  "repository": "orgmeriemprismacat-del/verifactu",
+  "snapshot_main_sha": "8e66340da13426a296a35e1fc04d853c82222223",
+  "candidate_parent_sha": "a692983361eaf79abfb91b8635bca025ecbdd342",
+  "integrator": "PR #939 existing integration owner; #999 and #1015 included as source implementations, not merged into main",
+  "sources": [
+    {
+      "pr": 939,
+      "head": "ce7bb8e2028b85f27db951ac861b01e0de29b347",
+      "path_count": 48
+    },
+    {
+      "pr": 999,
+      "head": "6b7e6aa09b69b206a28c6cbe3364ab34971296f1",
+      "path_count": 47
+    },
+    {
+      "pr": 1015,
+      "head": "1847417fe144002f20b3663faa9e6f18da462470",
+      "path_count": 15
+    }
+  ],
+  "source_file_count": 110,
+  "integrator_file_count": 3,
+  "total_file_count": 113,
+  "states": {
+    "DOCUMENTAT": "New integrator dossier/manifest in candidate only",
+    "IMPLEMENTAT": "code in candidate commit only",
+    "PROVAT": "individual local suites recorded by source PR; 14 new role-gate cases PASS locally",
+    "VERIFICAT": "No DEV/PRE or production evidence",
+    "DESPLEGAT": false
+  },
+  "decisions": [
+    "DEC-GOV-2026-10-11-01",
+    "DEC-FRAC-2026-10-11-01..06",
+    "DEC-DOC-PDF-2026-10-12-01",
+    "DEC-UC001-INSC-FACTREL-2026-10-18-01",
+    "DEC-UC001-FACTREL-COMPARTIDA-2026-10-18-02"
+  ],
+  "known_gap": "Regla funcional #444 ACORDADA per ambdues columnes. Resta només caracterització agregada de dades i verificació MySQL/concurrència/HTTP en entorn, no decisió.",
+  "other": "No original/ or codi-drive/ changes. Flags OFF; no migration, SMTP, AEAT, Redsys or real invoicing run.",
+  "files": [
+    {
+      "path": ".github/workflows/uc001-historical-documents.yml",
+      "source_pr": 999,
+      "source_head": "6b7e6aa09b69b206a28c6cbe3364ab34971296f1",
+      "original_main_blob": null,
+      "integrated_blob": "6e79de583910d92b2f6d80b4624f3cc2f4a83b01",
+      "classification": "PROMOGUT"
+    },
+    {
+      "path": ".github/workflows/uc001-integrated-no-db.yml",
+      "source_pr": 939,
+      "source_head": "ce7bb8e2028b85f27db951ac861b01e0de29b347",
+      "original_main_blob": null,
+      "integrated_blob": "db195e7aad36c10c53eecff4f85d97ebf7bc0fd0",
+      "classification": "PROMOGUT"
+    },
+    {
+      "path": ".github/workflows/uc001-legacy-guard-no-db.yml",
+      "source_pr": 1015,
+      "source_head": "1847417fe144002f20b3663faa9e6f18da462470",
+      "original_main_blob": null,
+      "integrated_blob": "916ccbf58f9986f24602abbd89cbeea04b4abece",
+      "classification": "PROMOGUT"
+    },
+    {
+      "path": "00-control/01-governanca/DEC-UC001-FACTREL-COMPARTIDA-2026-10-18-02.md",
+      "source_pr": 1015,
+      "source_head": "1847417fe144002f20b3663faa9e6f18da462470",
+      "original_main_blob": null,
+      "integrated_blob": "ee0ac95c4c43a1a51a0e037827b3970b00026124",
+      "classification": "DECISIO_APROVADA_EN_BRANCA"
+    },
+    {
+      "path": "00-control/01-governanca/DEC-UC001-INSC-FACTREL-2026-10-18-01.md",
+      "source_pr": 1015,
+      "source_head": "1847417fe144002f20b3663faa9e6f18da462470",
+      "original_main_blob": null,
+      "integrated_blob": "1fe65df05bdf46d692bdfa5a11463e7a1c18b747",
+      "classification": "DECISIO_APROVADA_EN_BRANCA"
+    },
+    {
+      "path": "00-control/01-governanca/registre-decisions.md",
+      "source_pr": 1015,
+      "source_head": "1847417fe144002f20b3663faa9e6f18da462470",
+      "original_main_blob": "d25d5f23ddf7d0b45e194f7cf3a40db47230ea67",
+      "integrated_blob": "5b70d2bdc83b3e3f087308b4158b04e6faf0a856",
+      "classification": "DECISIO_APROVADA_EN_BRANCA"
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-001/35-auditoria-consolidacio-2026-10-14.md",
+      "source_pr": 939,
+      "source_head": "ce7bb8e2028b85f27db951ac861b01e0de29b347",
+      "original_main_blob": null,
+      "integrated_blob": "f6b4046bfa5d0cd902a6d15ffadda66fddb4e5cf",
+      "classification": "PROMOGUT"
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-001/36-document-client-consolidacio-2026-10-15.md",
+      "source_pr": 939,
+      "source_head": "ce7bb8e2028b85f27db951ac861b01e0de29b347",
+      "original_main_blob": null,
+      "integrated_blob": "4817ad83131a3ccd36a9f53292328278cfa8016d",
+      "classification": "PROMOGUT"
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-001/37-integracio-conjunta-2026-10-16.md",
+      "source_pr": 939,
+      "source_head": "ce7bb8e2028b85f27db951ac861b01e0de29b347",
+      "original_main_blob": null,
+      "integrated_blob": "8c2a559e7e32aae907dd26de3d4ceb17b09b956c",
+      "classification": "PROMOGUT"
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-001/38-pantalla-lectura-historic-2026-10-16.md",
+      "source_pr": 939,
+      "source_head": "ce7bb8e2028b85f27db951ac861b01e0de29b347",
+      "original_main_blob": null,
+      "integrated_blob": "30db3c3fd10985d488d6993b5f3b7e5b6ae50a9b",
+      "classification": "PROMOGUT"
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-001/39-revisio-resposta-modals-2026-10-16.md",
+      "source_pr": 939,
+      "source_head": "ce7bb8e2028b85f27db951ac861b01e0de29b347",
+      "original_main_blob": null,
+      "integrated_blob": "9c290f3ff9f493d38a01b0c6bb0b5d77ebbacfd4",
+      "classification": "PROMOGUT"
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-001/40-reauditoria-main-2026-10-16.md",
+      "source_pr": 999,
+      "source_head": "6b7e6aa09b69b206a28c6cbe3364ab34971296f1",
+      "original_main_blob": null,
+      "integrated_blob": "d26398e6d953e34e8027ab1dc63c286f636e0f05",
+      "classification": "PROMOGUT"
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-001/41-lector-documents-historics-2026-10-16.md",
+      "source_pr": 999,
+      "source_head": "6b7e6aa09b69b206a28c6cbe3364ab34971296f1",
+      "original_main_blob": null,
+      "integrated_blob": "cd6640789da1868238e1f38504e8b6ee8779c261",
+      "classification": "PROMOGUT"
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-001/42-retirada-metodes-fiscals-legacy-2026-10-16.md",
+      "source_pr": 999,
+      "source_head": "6b7e6aa09b69b206a28c6cbe3364ab34971296f1",
+      "original_main_blob": null,
+      "integrated_blob": "3e460e5b8042354d5b43357689773dc1564e8363",
+      "classification": "PROMOGUT"
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-001/43-guard-lectures-mysqli-fail-closed-2026-10-16.md",
+      "source_pr": 1015,
+      "source_head": "1847417fe144002f20b3663faa9e6f18da462470",
+      "original_main_blob": null,
+      "integrated_blob": "fa5778b0824cbb360ac19eb995f20214779b72b4",
+      "classification": "PROMOGUT"
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-001/44-preflight-relacions-legacy-2026-10-17.md",
+      "source_pr": 1015,
+      "source_head": "1847417fe144002f20b3663faa9e6f18da462470",
+      "original_main_blob": null,
+      "integrated_blob": "4e0dfeea25017857c3ef30a6acfe17ad7583cb1e",
+      "classification": "PROMOGUT"
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-001/README.md",
+      "source_pr": 939,
+      "source_head": "ce7bb8e2028b85f27db951ac861b01e0de29b347",
+      "original_main_blob": "28e789963e7f68aeb55f8bed0c5c2c6399c67344",
+      "integrated_blob": "67742c3177c628ff20a4335a1cfa5ac1be9f25f9",
+      "classification": "ADAPTAT/PRESERVAT"
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-007/2026-10-14-auditoria-consolidacio-consulta-documents.md",
+      "source_pr": 939,
+      "source_head": "ce7bb8e2028b85f27db951ac861b01e0de29b347",
+      "original_main_blob": null,
+      "integrated_blob": "4d393d498d512d1ecf5eb52aa62319957f6d9d47",
+      "classification": "PROMOGUT"
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-007/2026-10-14-auditoria-manifest.json",
+      "source_pr": 939,
+      "source_head": "ce7bb8e2028b85f27db951ac861b01e0de29b347",
+      "original_main_blob": null,
+      "integrated_blob": "e555971a330459d2b4a810246587d22b06ab0a74",
+      "classification": "PROMOGUT"
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-007/README.md",
+      "source_pr": 939,
+      "source_head": "ce7bb8e2028b85f27db951ac861b01e0de29b347",
+      "original_main_blob": "8209ca214d305f6aae0bfd9ddcd3a3c926f5ab64",
+      "integrated_blob": "86b683c95368643f512ea78538b2ef306d5642e7",
+      "classification": "ADAPTAT/PRESERVAT"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/uc001-2026-10-14/resultats.json",
+      "source_pr": 939,
+      "source_head": "ce7bb8e2028b85f27db951ac861b01e0de29b347",
+      "original_main_blob": null,
+      "integrated_blob": "17555274803107e983397aa4af5d83418fca5431",
+      "classification": "PROMOGUT"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/uc001-2026-10-17/legacy-guard-checks.json",
+      "source_pr": 1015,
+      "source_head": "1847417fe144002f20b3663faa9e6f18da462470",
+      "original_main_blob": null,
+      "integrated_blob": "1d0958272b5a16a6e84cef9bad2702fe30a7c228",
+      "classification": "PROMOGUT"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/uc001-2026-10-17/legacy-profile-checks.json",
+      "source_pr": 1015,
+      "source_head": "1847417fe144002f20b3663faa9e6f18da462470",
+      "original_main_blob": null,
+      "integrated_blob": "f91d6a564e88abda2bc9631ab17ef0d4efb9a03c",
+      "classification": "PROMOGUT"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/uc001-browser-history-20261016/list-search-modal-guards.json",
+      "source_pr": 939,
+      "source_head": "ce7bb8e2028b85f27db951ac861b01e0de29b347",
+      "original_main_blob": null,
+      "integrated_blob": "94fabd01404f53266249ee3a0cdd699aa324bdfb",
+      "classification": "PROMOGUT"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/uc001-browser-history-20261016/modal-response-predicates.json",
+      "source_pr": 939,
+      "source_head": "ce7bb8e2028b85f27db951ac861b01e0de29b347",
+      "original_main_blob": null,
+      "integrated_blob": "c2371547428fbdc9647eba751e2dcb9a26087de6",
+      "classification": "PROMOGUT"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/uc001-browser-history-20261016/real-http-and-list-tests.json",
+      "source_pr": 939,
+      "source_head": "ce7bb8e2028b85f27db951ac861b01e0de29b347",
+      "original_main_blob": null,
+      "integrated_blob": "da4b01f565f69ca25d9408dbae2ba1d43da28742",
+      "classification": "PROMOGUT"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/uc001-browser-history-20261016/results.json",
+      "source_pr": 939,
+      "source_head": "ce7bb8e2028b85f27db951ac861b01e0de29b347",
+      "original_main_blob": null,
+      "integrated_blob": "276dcaa90dd78da2d9af0cc9c8c571392d411f94",
+      "classification": "PROMOGUT"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/uc001-historic-reader-20261016/browser-attempt.log",
+      "source_pr": 999,
+      "source_head": "6b7e6aa09b69b206a28c6cbe3364ab34971296f1",
+      "original_main_blob": null,
+      "integrated_blob": "ba9119cf4f0cd5c48f764f78c0d69052a72e253a",
+      "classification": "PROMOGUT"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/uc001-historic-reader-20261016/core-with-native-mbstring.json",
+      "source_pr": 999,
+      "source_head": "6b7e6aa09b69b206a28c6cbe3364ab34971296f1",
+      "original_main_blob": null,
+      "integrated_blob": "d89869ea75dceecf079cd397ded81946d7c9d789",
+      "classification": "PROMOGUT"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/uc001-historic-reader-20261016/main-boundary-after.log",
+      "source_pr": 999,
+      "source_head": "6b7e6aa09b69b206a28c6cbe3364ab34971296f1",
+      "original_main_blob": null,
+      "integrated_blob": "2a1f13fefb3ab0ae9bb206df28ea54e22dce28fc",
+      "classification": "PROMOGUT"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/uc001-historic-reader-20261016/overlay-integrated-regression.log",
+      "source_pr": 999,
+      "source_head": "6b7e6aa09b69b206a28c6cbe3364ab34971296f1",
+      "original_main_blob": null,
+      "integrated_blob": "9c8fa80cbd906ccc758d63d4f41f5f6ab83ec183",
+      "classification": "PROMOGUT"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/uc001-historic-reader-20261016/reader-overlay.log",
+      "source_pr": 999,
+      "source_head": "6b7e6aa09b69b206a28c6cbe3364ab34971296f1",
+      "original_main_blob": null,
+      "integrated_blob": "4128f40cf4042f8c0daadcaa1ebd86c5a1490dbc",
+      "classification": "PROMOGUT"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/uc001-historic-reader-20261016/reader-runner.log",
+      "source_pr": 999,
+      "source_head": "6b7e6aa09b69b206a28c6cbe3364ab34971296f1",
+      "original_main_blob": null,
+      "integrated_blob": "4128f40cf4042f8c0daadcaa1ebd86c5a1490dbc",
+      "classification": "PROMOGUT"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/uc001-historic-reader-20261016/results.json",
+      "source_pr": 999,
+      "source_head": "6b7e6aa09b69b206a28c6cbe3364ab34971296f1",
+      "original_main_blob": null,
+      "integrated_blob": "e26ba2485e194624e4285dd22fa74336259243fc",
+      "classification": "PROMOGUT"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/uc001-integracio-2026-10-16/results.json",
+      "source_pr": 939,
+      "source_head": "ce7bb8e2028b85f27db951ac861b01e0de29b347",
+      "original_main_blob": null,
+      "integrated_blob": "921f8f22fbcb473dd14508ad0464af2f0f5fb787",
+      "classification": "PROMOGUT"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/uc001-reauditoria-20261016/candidate-boundary.log",
+      "source_pr": 999,
+      "source_head": "6b7e6aa09b69b206a28c6cbe3364ab34971296f1",
+      "original_main_blob": null,
+      "integrated_blob": "9fbfeaa07a89cbe7cd09ab3744c3481c24d87a5d",
+      "classification": "PROMOGUT"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/uc001-reauditoria-20261016/candidate-integrated.log",
+      "source_pr": 999,
+      "source_head": "6b7e6aa09b69b206a28c6cbe3364ab34971296f1",
+      "original_main_blob": null,
+      "integrated_blob": "9c8fa80cbd906ccc758d63d4f41f5f6ab83ec183",
+      "classification": "PROMOGUT"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/uc001-reauditoria-20261016/candidate-staged-audit.json",
+      "source_pr": 999,
+      "source_head": "6b7e6aa09b69b206a28c6cbe3364ab34971296f1",
+      "original_main_blob": null,
+      "integrated_blob": "c77b13b4b5c3f04ae81509e466a9fac1208c03a7",
+      "classification": "PROMOGUT"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/uc001-reauditoria-20261016/main-boundary.log",
+      "source_pr": 999,
+      "source_head": "6b7e6aa09b69b206a28c6cbe3364ab34971296f1",
+      "original_main_blob": null,
+      "integrated_blob": "d31b8fdb4d2ba0d4a18eedd19796ca64b8df2fcb",
+      "classification": "PROMOGUT"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/uc001-reauditoria-20261016/main-staged-audit.json",
+      "source_pr": 999,
+      "source_head": "6b7e6aa09b69b206a28c6cbe3364ab34971296f1",
+      "original_main_blob": null,
+      "integrated_blob": "ae80b8390ee061e76f4d69d970851be1f5141981",
+      "classification": "PROMOGUT"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/uc001-reauditoria-20261016/main-unit-before.json",
+      "source_pr": 999,
+      "source_head": "6b7e6aa09b69b206a28c6cbe3364ab34971296f1",
+      "original_main_blob": null,
+      "integrated_blob": "c5e8f38b89fd387abb4aa5efd8515bb5fb2b0cd1",
+      "classification": "PROMOGUT"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/uc001-reauditoria-20261016/negative-issue-policy.log",
+      "source_pr": 999,
+      "source_head": "6b7e6aa09b69b206a28c6cbe3364ab34971296f1",
+      "original_main_blob": null,
+      "integrated_blob": "42d90df41855ac97e01b152f759447190ef4a69a",
+      "classification": "PROMOGUT"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/uc001-reauditoria-20261016/negative-read-boundary.log",
+      "source_pr": 999,
+      "source_head": "6b7e6aa09b69b206a28c6cbe3364ab34971296f1",
+      "original_main_blob": null,
+      "integrated_blob": "0694236299eb8db37f697e94073d97294c17f104",
+      "classification": "PROMOGUT"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/uc001-reauditoria-20261016/results.json",
+      "source_pr": 999,
+      "source_head": "6b7e6aa09b69b206a28c6cbe3364ab34971296f1",
+      "original_main_blob": null,
+      "integrated_blob": "af92251881de75c6470a943bc0ed0ab580fe58e3",
+      "classification": "PROMOGUT"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/uc001-reauditoria-20261016/runner-mysql-prerequisite.json",
+      "source_pr": 999,
+      "source_head": "6b7e6aa09b69b206a28c6cbe3364ab34971296f1",
+      "original_main_blob": null,
+      "integrated_blob": "e3279f19a8ea604329a5bb66d4204e7091903a10",
+      "classification": "PROMOGUT"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/uc001-reauditoria-20261016/runner-unit-prerequisite.json",
+      "source_pr": 999,
+      "source_head": "6b7e6aa09b69b206a28c6cbe3364ab34971296f1",
+      "original_main_blob": null,
+      "integrated_blob": "1fd4f00484804cffd966e1cad6eeef65b34f8fc1",
+      "classification": "PROMOGUT"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/uc001-retired-methods-20261016/core-after-retired.json",
+      "source_pr": 999,
+      "source_head": "6b7e6aa09b69b206a28c6cbe3364ab34971296f1",
+      "original_main_blob": null,
+      "integrated_blob": "575de6b42d530889dca133b2fd6947c13e85e93d",
+      "classification": "PROMOGUT"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/uc001-retired-methods-20261016/historical-after-retired.log",
+      "source_pr": 999,
+      "source_head": "6b7e6aa09b69b206a28c6cbe3364ab34971296f1",
+      "original_main_blob": null,
+      "integrated_blob": "4128f40cf4042f8c0daadcaa1ebd86c5a1490dbc",
+      "classification": "PROMOGUT"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/uc001-retired-methods-20261016/main-boundary-retired.log",
+      "source_pr": 999,
+      "source_head": "6b7e6aa09b69b206a28c6cbe3364ab34971296f1",
+      "original_main_blob": null,
+      "integrated_blob": "d31b8fdb4d2ba0d4a18eedd19796ca64b8df2fcb",
+      "classification": "PROMOGUT"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/uc001-retired-methods-20261016/overlay-after-retired.log",
+      "source_pr": 999,
+      "source_head": "6b7e6aa09b69b206a28c6cbe3364ab34971296f1",
+      "original_main_blob": null,
+      "integrated_blob": "9c8fa80cbd906ccc758d63d4f41f5f6ab83ec183",
+      "classification": "PROMOGUT"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/uc001-retired-methods-20261016/results.json",
+      "source_pr": 999,
+      "source_head": "6b7e6aa09b69b206a28c6cbe3364ab34971296f1",
+      "original_main_blob": null,
+      "integrated_blob": "1b50f89ed570d6e901874bf783267e80fa1fb3cb",
+      "classification": "PROMOGUT"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/uc001-retired-methods-20261016/retired-class-after.log",
+      "source_pr": 999,
+      "source_head": "6b7e6aa09b69b206a28c6cbe3364ab34971296f1",
+      "original_main_blob": null,
+      "integrated_blob": "5c48132d44bf0dcafb0d06ddf92c738f613c12e2",
+      "classification": "PROMOGUT"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/uc001-retired-methods-20261016/retired-class-before.log",
+      "source_pr": 999,
+      "source_head": "6b7e6aa09b69b206a28c6cbe3364ab34971296f1",
+      "original_main_blob": null,
+      "integrated_blob": "3d445fbccbb2e5a64cdc54f589a49cd73189d293",
+      "classification": "PROMOGUT"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/uc001-retired-methods-20261016/retired-methods-runner.log",
+      "source_pr": 999,
+      "source_head": "6b7e6aa09b69b206a28c6cbe3364ab34971296f1",
+      "original_main_blob": null,
+      "integrated_blob": "77b750efa1e5f41fcb2f6cf61ec8fbe309b6f394",
+      "classification": "PROMOGUT"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/uc007-read-boundary-20261014/results.json",
+      "source_pr": 939,
+      "source_head": "ce7bb8e2028b85f27db951ac861b01e0de29b347",
+      "original_main_blob": null,
+      "integrated_blob": "c1d0dafb6c1685790e5b8288b4a3c8619bcebf5d",
+      "classification": "PROMOGUT"
+    },
+    {
+      "path": "intranet/ajax/alumnes/descarregaFactura.php",
+      "source_pr": 939,
+      "source_head": "ce7bb8e2028b85f27db951ac861b01e0de29b347",
+      "original_main_blob": null,
+      "integrated_blob": "a5c495f433b250f890861d8ebc919e6dff6da100",
+      "classification": "PROMOGUT"
+    },
+    {
+      "path": "intranet/ajax/alumnes/mostraModalConsultaInformacio_Factures.php",
+      "source_pr": 939,
+      "source_head": "ce7bb8e2028b85f27db951ac861b01e0de29b347",
+      "original_main_blob": null,
+      "integrated_blob": "1bdc0c66f3f6bdb874a35879311fe929285a157a",
+      "classification": "PROMOGUT"
+    },
+    {
+      "path": "intranet/ajax/alumnes/mostraModalPrevFactura_Factures.php",
+      "source_pr": 939,
+      "source_head": "ce7bb8e2028b85f27db951ac861b01e0de29b347",
+      "original_main_blob": null,
+      "integrated_blob": "b78d75f6b28a14a960c741db5f52db6785b8a262",
+      "classification": "PROMOGUT"
+    },
+    {
+      "path": "intranet/ajax/alumnes/sifDocumentsHistorics.php",
+      "source_pr": 999,
+      "source_head": "6b7e6aa09b69b206a28c6cbe3364ab34971296f1",
+      "original_main_blob": null,
+      "integrated_blob": "8162834d2279fbdde01e5a7b742ed7022196c18d",
+      "classification": "PROMOGUT"
+    },
+    {
+      "path": "intranet/ajax/alumnes/sifFactures.php",
+      "source_pr": 939,
+      "source_head": "ce7bb8e2028b85f27db951ac861b01e0de29b347",
+      "original_main_blob": "5fd303ab0a9846dc8e86e18345636b724fd9bae6",
+      "integrated_blob": "fa0a317449b1de00a159991e89f029825be6790e",
+      "classification": "ADAPTAT/PRESERVAT"
+    },
+    {
+      "path": "intranet/alumnes-factura.php",
+      "source_pr": 939,
+      "source_head": "ce7bb8e2028b85f27db951ac861b01e0de29b347",
+      "original_main_blob": "97ce48992fe4a09a783cab3248e2b7ba24ef2ab2",
+      "integrated_blob": "d05d8dd086913b6547384f1a1b6441b380c58b8d",
+      "classification": "ADAPTAT/PRESERVAT"
+    },
+    {
+      "path": "intranet/cli/uc001-legacy-relation-profile.php",
+      "source_pr": 1015,
+      "source_head": "1847417fe144002f20b3663faa9e6f18da462470",
+      "original_main_blob": null,
+      "integrated_blob": "e23034e876df9d18211d755adf972334d56b33c7",
+      "classification": "PROMOGUT"
+    },
+    {
+      "path": "intranet/css/uc001-historical-documents.css",
+      "source_pr": 999,
+      "source_head": "6b7e6aa09b69b206a28c6cbe3364ab34971296f1",
+      "original_main_blob": null,
+      "integrated_blob": "38753e7c06e24812c2e57a92b32665a0043ba9c4",
+      "classification": "PROMOGUT"
+    },
+    {
+      "path": "intranet/factures-historiques.php",
+      "source_pr": 999,
+      "source_head": "6b7e6aa09b69b206a28c6cbe3364ab34971296f1",
+      "original_main_blob": null,
+      "integrated_blob": "57c57fb9a2f746329f5747db7cb64590a4c630b6",
+      "classification": "PROMOGUT"
+    },
+    {
+      "path": "intranet/Intranet.php",
+      "source_pr": 999,
+      "source_head": "6b7e6aa09b69b206a28c6cbe3364ab34971296f1",
+      "original_main_blob": "5fbd833c4e04922101ceb49d6df71c00b67d8d7d",
+      "integrated_blob": "0d6b91ef0951d6eb0a6877965343b5a526ac960f",
+      "classification": "ADAPTAT/PRESERVAT"
+    },
+    {
+      "path": "intranet/IntranetProva.php",
+      "source_pr": 999,
+      "source_head": "6b7e6aa09b69b206a28c6cbe3364ab34971296f1",
+      "original_main_blob": "cf9ad88cc5782de2c6abea7b77accf8df1651518",
+      "integrated_blob": "b4ef5815568c754365ebe2ce5692c61686e15dad",
+      "classification": "ADAPTAT/PRESERVAT"
+    },
+    {
+      "path": "intranet/js/alumnes-factura.js",
+      "source_pr": 939,
+      "source_head": "ce7bb8e2028b85f27db951ac861b01e0de29b347",
+      "original_main_blob": "38787edc91fa63657fc6f551d97f86b452448188",
+      "integrated_blob": "80f805aecb14823ff73788acb8626c626d9ab8ec",
+      "classification": "ADAPTAT/PRESERVAT"
+    },
+    {
+      "path": "intranet/js/uc001-historical-documents.js",
+      "source_pr": 999,
+      "source_head": "6b7e6aa09b69b206a28c6cbe3364ab34971296f1",
+      "original_main_blob": null,
+      "integrated_blob": "bde13e9379b559f7dcbbde1e4f8f265ecd22d341",
+      "classification": "PROMOGUT"
+    },
+    {
+      "path": "intranet/js/uc001-read-ui.js",
+      "source_pr": 939,
+      "source_head": "ce7bb8e2028b85f27db951ac861b01e0de29b347",
+      "original_main_blob": null,
+      "integrated_blob": "3bdea117738627e9875fe5cefcf8b30d49f5e6ff",
+      "classification": "PROMOGUT"
+    },
+    {
+      "path": "intranet/SifInternalDocumentClient.php",
+      "source_pr": 939,
+      "source_head": "ce7bb8e2028b85f27db951ac861b01e0de29b347",
+      "original_main_blob": "158a525e19fb07b83a2688da61a0808025e58712",
+      "integrated_blob": "319f0d4235afb3638ecffacb35dd73e966627150",
+      "classification": "ADAPTAT/PRESERVAT"
+    },
+    {
+      "path": "intranet/SifLegacyInvoiceMutationGuard.php",
+      "source_pr": 1015,
+      "source_head": "1847417fe144002f20b3663faa9e6f18da462470",
+      "original_main_blob": "68c64f84143596c4e4514c678c11c3b5a84c9ec5",
+      "integrated_blob": "529cab0875ba9d90ca29929014a67c3e37fda0ca",
+      "classification": "ADAPTAT/PRESERVAT"
+    },
+    {
+      "path": "intranet/tests/run-uc001-boundary.sh",
+      "source_pr": 939,
+      "source_head": "ce7bb8e2028b85f27db951ac861b01e0de29b347",
+      "original_main_blob": "c75ad48a6abd28dfe97c3e00aa9abb192b53992a",
+      "integrated_blob": "029259cc6f0f2ad9be34391854abf0c203610da7",
+      "classification": "ADAPTAT/PRESERVAT"
+    },
+    {
+      "path": "intranet/tests/run-uc001-historical-documents.sh",
+      "source_pr": 999,
+      "source_head": "6b7e6aa09b69b206a28c6cbe3364ab34971296f1",
+      "original_main_blob": null,
+      "integrated_blob": "71883c655d6009722f05e784a5dbfd131ea0de86",
+      "classification": "ADAPTAT",
+      "notes": "#999 adapted for local role test"
+    },
+    {
+      "path": "intranet/tests/run-uc001-retired-methods.sh",
+      "source_pr": 999,
+      "source_head": "6b7e6aa09b69b206a28c6cbe3364ab34971296f1",
+      "original_main_blob": null,
+      "integrated_blob": "bc558d529cfaaf247bc0620426d9000458128c1c",
+      "classification": "PROMOGUT"
+    },
+    {
+      "path": "intranet/tests/run-uc007-legacy-relation-mysqli.sh",
+      "source_pr": 1015,
+      "source_head": "1847417fe144002f20b3663faa9e6f18da462470",
+      "original_main_blob": "4611f91ce4c820bb7ac3e19b02f999831b685b9b",
+      "integrated_blob": "a23a18467161cc0782d6630d9caeafda8675331c",
+      "classification": "ADAPTAT/PRESERVAT"
+    },
+    {
+      "path": "intranet/tests/test-uc001-browser-history-boundary.php",
+      "source_pr": 939,
+      "source_head": "ce7bb8e2028b85f27db951ac861b01e0de29b347",
+      "original_main_blob": null,
+      "integrated_blob": "48ab50cb8427f20c6644d3300d74736165631d37",
+      "classification": "PROMOGUT"
+    },
+    {
+      "path": "intranet/tests/test-uc001-document-curl-budget.php",
+      "source_pr": 939,
+      "source_head": "ce7bb8e2028b85f27db951ac861b01e0de29b347",
+      "original_main_blob": null,
+      "integrated_blob": "fc5b7a09ef0e0ad9221eeda37a47c5954f853f6a",
+      "classification": "PROMOGUT"
+    },
+    {
+      "path": "intranet/tests/test-uc001-document-targets.php",
+      "source_pr": 939,
+      "source_head": "ce7bb8e2028b85f27db951ac861b01e0de29b347",
+      "original_main_blob": null,
+      "integrated_blob": "e04259961a7b9c820643ed2065c38e0dec57d0dd",
+      "classification": "PROMOGUT"
+    },
+    {
+      "path": "intranet/tests/test-uc001-historic-http-disabled.py",
+      "source_pr": 939,
+      "source_head": "ce7bb8e2028b85f27db951ac861b01e0de29b347",
+      "original_main_blob": null,
+      "integrated_blob": "024b2af04368200ce5db27b00e84df4294cd15ef",
+      "classification": "PROMOGUT"
+    },
+    {
+      "path": "intranet/tests/test-uc001-historic-http-fake-auth.py",
+      "source_pr": 939,
+      "source_head": "ce7bb8e2028b85f27db951ac861b01e0de29b347",
+      "original_main_blob": null,
+      "integrated_blob": "567e4fae5d4b642ea25ff301e85c70fe3aec6283",
+      "classification": "PROMOGUT"
+    },
+    {
+      "path": "intranet/tests/test-uc001-historical-document-reader.php",
+      "source_pr": 999,
+      "source_head": "6b7e6aa09b69b206a28c6cbe3364ab34971296f1",
+      "original_main_blob": null,
+      "integrated_blob": "dcadd73efc2fe4dc05492252a4b769ffb520831c",
+      "classification": "PROMOGUT"
+    },
+    {
+      "path": "intranet/tests/test-uc001-historical-documents-http.py",
+      "source_pr": 999,
+      "source_head": "6b7e6aa09b69b206a28c6cbe3364ab34971296f1",
+      "original_main_blob": null,
+      "integrated_blob": "c6f51e28bd5fa493aa6c3401947f6ba6caade3cc",
+      "classification": "ADAPTAT",
+      "notes": "#999 adapted to run without SIF source directory"
+    },
+    {
+      "path": "intranet/tests/test-uc001-historical-full-read-gate.php",
+      "source_pr": "INTEGRATION",
+      "original_main_blob": null,
+      "integrated_blob": "86fdbf81c479f51d905d58a024d9726520e09eaf",
+      "classification": "NOU-INTEGRACIO",
+      "notes": "No fiscal writer; local role gate or test runner"
+    },
+    {
+      "path": "intranet/tests/test-uc001-history-list-no-db.php",
+      "source_pr": 939,
+      "source_head": "ce7bb8e2028b85f27db951ac861b01e0de29b347",
+      "original_main_blob": null,
+      "integrated_blob": "b31c7180fd092a1587542f8078ca86a792d9703b",
+      "classification": "PROMOGUT"
+    },
+    {
+      "path": "intranet/tests/test-uc001-history-presenter-no-db.php",
+      "source_pr": 939,
+      "source_head": "ce7bb8e2028b85f27db951ac861b01e0de29b347",
+      "original_main_blob": null,
+      "integrated_blob": "4fd7cbf0109a561b3ce51ec1c6819b077235979c",
+      "classification": "PROMOGUT"
+    },
+    {
+      "path": "intranet/tests/test-uc001-invoice-page-cutover.php",
+      "source_pr": 939,
+      "source_head": "ce7bb8e2028b85f27db951ac861b01e0de29b347",
+      "original_main_blob": "417d7ff50a3200b6f68b304b8a384d2c6e53db45",
+      "integrated_blob": "7753411a8d718f8066f872a3fcad86302a18cf49",
+      "classification": "ADAPTAT/PRESERVAT"
+    },
+    {
+      "path": "intranet/tests/test-uc001-legacy-id-range.php",
+      "source_pr": 1015,
+      "source_head": "1847417fe144002f20b3663faa9e6f18da462470",
+      "original_main_blob": null,
+      "integrated_blob": "19118c293bfc43a2cce2522618de80c932aac2e6",
+      "classification": "PROMOGUT"
+    },
+    {
+      "path": "intranet/tests/test-uc001-legacy-relation-profile.php",
+      "source_pr": 1015,
+      "source_head": "1847417fe144002f20b3663faa9e6f18da462470",
+      "original_main_blob": null,
+      "integrated_blob": "424689e2f4ee404cab773485622c36101b81622c",
+      "classification": "PROMOGUT"
+    },
+    {
+      "path": "intranet/tests/test-uc001-page-browser-assets.php",
+      "source_pr": 939,
+      "source_head": "ce7bb8e2028b85f27db951ac861b01e0de29b347",
+      "original_main_blob": "a5d422bcd50c3d3887a9f8396dc9e9f216c759f9",
+      "integrated_blob": "f71241347011abe716e36d056e0439a0157c057b",
+      "classification": "ADAPTAT/PRESERVAT"
+    },
+    {
+      "path": "intranet/tests/test-uc001-retired-class-methods.php",
+      "source_pr": 999,
+      "source_head": "6b7e6aa09b69b206a28c6cbe3364ab34971296f1",
+      "original_main_blob": null,
+      "integrated_blob": "940a394d2cee90c3b4b0b4730f7ade8f1931621c",
+      "classification": "PROMOGUT"
+    },
+    {
+      "path": "intranet/tests/test-uc001-staged-invoice-js.php",
+      "source_pr": 939,
+      "source_head": "ce7bb8e2028b85f27db951ac861b01e0de29b347",
+      "original_main_blob": "c2240025c0c8b837a1c974e28a9fbe442902d7b0",
+      "integrated_blob": "fc54cd4b852aa2a947b35a637c1312e518558016",
+      "classification": "ADAPTAT/PRESERVAT"
+    },
+    {
+      "path": "intranet/tests/test-uc007-legacy-relation-mysqli.php",
+      "source_pr": 1015,
+      "source_head": "1847417fe144002f20b3663faa9e6f18da462470",
+      "original_main_blob": "36b29c3519c5c588f38d514fc679666c16f45c59",
+      "integrated_blob": "7970094b0ab974f00bf3a7dd9c37c2949579e6a1",
+      "classification": "ADAPTAT/PRESERVAT"
+    },
+    {
+      "path": "intranet/tests/uc001_historic_modal_response_test.cjs",
+      "source_pr": 939,
+      "source_head": "ce7bb8e2028b85f27db951ac861b01e0de29b347",
+      "original_main_blob": null,
+      "integrated_blob": "4cb5b769e41ebe647769b66855d2ca68df43931c",
+      "classification": "PROMOGUT"
+    },
+    {
+      "path": "intranet/tests/uc001_historical_documents_browser.cjs",
+      "source_pr": 999,
+      "source_head": "6b7e6aa09b69b206a28c6cbe3364ab34971296f1",
+      "original_main_blob": null,
+      "integrated_blob": "a0dab8cd9c1cd5a532a948fb5d924002c65c480d",
+      "classification": "PROMOGUT"
+    },
+    {
+      "path": "intranet/tests/uc001_historical_documents_dom_test.cjs",
+      "source_pr": 999,
+      "source_head": "6b7e6aa09b69b206a28c6cbe3364ab34971296f1",
+      "original_main_blob": null,
+      "integrated_blob": "bf70085ee5c59443ab3950d3b7f0470496c1c28b",
+      "classification": "PROMOGUT"
+    },
+    {
+      "path": "intranet/tests/uc001_legacy_search_response_test.cjs",
+      "source_pr": 939,
+      "source_head": "ce7bb8e2028b85f27db951ac861b01e0de29b347",
+      "original_main_blob": null,
+      "integrated_blob": "ab51c69a8cf79abb911b733affa4e0334b741a79",
+      "classification": "PROMOGUT"
+    },
+    {
+      "path": "intranet/tests/Uc001StagedInvoiceJsAudit.php",
+      "source_pr": 939,
+      "source_head": "ce7bb8e2028b85f27db951ac861b01e0de29b347",
+      "original_main_blob": "676523451da896931465dfae0ad922ab0549bca0",
+      "integrated_blob": "99f0cdac95508453c2071dc80a5f2080119d9597",
+      "classification": "ADAPTAT/PRESERVAT"
+    },
+    {
+      "path": "intranet/Uc001HistoricalDocumentReader.php",
+      "source_pr": 999,
+      "source_head": "6b7e6aa09b69b206a28c6cbe3364ab34971296f1",
+      "original_main_blob": null,
+      "integrated_blob": "7a03a292458531a2c1a86ec445c8e52979bbf66c",
+      "classification": "PROMOGUT"
+    },
+    {
+      "path": "intranet/Uc001HistoricalDocumentRuntime.php",
+      "source_pr": 999,
+      "source_head": "6b7e6aa09b69b206a28c6cbe3364ab34971296f1",
+      "original_main_blob": null,
+      "integrated_blob": "49a84cbc19d7f1f14f88f4c8ac8f483a5db42001",
+      "classification": "ADAPTAT",
+      "notes": "#999 adapted by integration (decouple INTRANET from SIF filesystem)"
+    },
+    {
+      "path": "intranet/Uc001HistoricalFullReadGate.php",
+      "source_pr": "INTEGRATION",
+      "original_main_blob": null,
+      "integrated_blob": "f593df082461e97586ac840f7299bd4af000e9f4",
+      "classification": "NOU-INTEGRACIO",
+      "notes": "No fiscal writer; local role gate or test runner"
+    },
+    {
+      "path": "intranet/Uc001InvoicePageCutoverGate.php",
+      "source_pr": 939,
+      "source_head": "ce7bb8e2028b85f27db951ac861b01e0de29b347",
+      "original_main_blob": "0e634da8ce641b3cc35eb0f7ac5e0447c2547f48",
+      "integrated_blob": "5d85a0d45a09d1d407957e89f72373bdd3aae908",
+      "classification": "ADAPTAT/PRESERVAT"
+    },
+    {
+      "path": "intranet/Uc001InvoicePageView.php",
+      "source_pr": 999,
+      "source_head": "6b7e6aa09b69b206a28c6cbe3364ab34971296f1",
+      "original_main_blob": "51b4ea542f5702bdd1050fb44aa8d60a43be4ea5",
+      "integrated_blob": "a5e5e0e0fd4916bd07476ac5a47e57891d37abda",
+      "classification": "ADAPTAT/PRESERVAT"
+    },
+    {
+      "path": "intranet/Uc001LegacyInvoiceDetail.php",
+      "source_pr": 939,
+      "source_head": "ce7bb8e2028b85f27db951ac861b01e0de29b347",
+      "original_main_blob": null,
+      "integrated_blob": "2d409a86867f5e8e93c34c8449c4a6f324a63e37",
+      "classification": "PROMOGUT"
+    },
+    {
+      "path": "intranet/Uc001LegacyInvoiceLookup.php",
+      "source_pr": 939,
+      "source_head": "ce7bb8e2028b85f27db951ac861b01e0de29b347",
+      "original_main_blob": "d67e73c1f346854d9ebc32a37402ffcc9b5363a5",
+      "integrated_blob": "a615d3ce60f984c73dec7adad1b86cccd9bd2d41",
+      "classification": "ADAPTAT/PRESERVAT"
+    },
+    {
+      "path": "intranet/Uc001LegacyRelationProfile.php",
+      "source_pr": 1015,
+      "source_head": "1847417fe144002f20b3663faa9e6f18da462470",
+      "original_main_blob": null,
+      "integrated_blob": "21e12485bf17781dfc99914c5f5db4ba8877371e",
+      "classification": "PROMOGUT"
+    },
+    {
+      "path": "sif/src/Service/InternalInvoiceIssuePayloadPolicy.php",
+      "source_pr": 939,
+      "source_head": "ce7bb8e2028b85f27db951ac861b01e0de29b347",
+      "original_main_blob": "1e98f899c31ea388b243d93c73d8a7a491732401",
+      "integrated_blob": "0d3e98ecfb653e4ed8fbd3c3eef3d9e2e995947e",
+      "classification": "ADAPTAT/PRESERVAT"
+    },
+    {
+      "path": "sif/src/Service/PrivateDocumentStore.php",
+      "source_pr": 939,
+      "source_head": "ce7bb8e2028b85f27db951ac861b01e0de29b347",
+      "original_main_blob": "f0cd570e0626347bd39dd8085846a864b4ab24f9",
+      "integrated_blob": "e63dc9b99e47132b35905ef5a51bb93eb1bac6f5",
+      "classification": "ADAPTAT/PRESERVAT"
+    },
+    {
+      "path": "sif/tests/run-uc001-code-complete-no-db.sh",
+      "source_pr": "INTEGRATION",
+      "original_main_blob": null,
+      "integrated_blob": "3baf3310d2dafdaf1e1c40e1b1b314c9f80e21f3",
+      "classification": "NOU-INTEGRACIO",
+      "notes": "No fiscal writer; local role gate or test runner"
+    },
+    {
+      "path": "sif/tests/run-uc001-integrated-no-db.sh",
+      "source_pr": 939,
+      "source_head": "ce7bb8e2028b85f27db951ac861b01e0de29b347",
+      "original_main_blob": null,
+      "integrated_blob": "ea5034af677a61f1f1bda4bd6319980f90e971c0",
+      "classification": "PROMOGUT"
+    },
+    {
+      "path": "sif/tests/run-uc001-issue-boundary.php",
+      "source_pr": 939,
+      "source_head": "ce7bb8e2028b85f27db951ac861b01e0de29b347",
+      "original_main_blob": null,
+      "integrated_blob": "f9aea36ab91bcd6fc5ae712204a6e29273a5db8a",
+      "classification": "PROMOGUT"
+    },
+    {
+      "path": "sif/tests/run-uc001-reviewed-tests.php",
+      "source_pr": 999,
+      "source_head": "6b7e6aa09b69b206a28c6cbe3364ab34971296f1",
+      "original_main_blob": "c2a14ddd892109197f95f5736863ea72e63fc24a",
+      "integrated_blob": "f5390a092e8868173a857a3dbb3045da60496ba8",
+      "classification": "ADAPTAT/PRESERVAT"
+    },
+    {
+      "path": "sif/tests/run-uc007-read-boundary-no-db.php",
+      "source_pr": 939,
+      "source_head": "ce7bb8e2028b85f27db951ac861b01e0de29b347",
+      "original_main_blob": null,
+      "integrated_blob": "586ffa9a9d4830f30b46414938bf9d0d25d2df8a",
+      "classification": "PROMOGUT"
+    },
+    {
+      "path": "sif/tests/Unit/InternalInvoiceIssuePayloadPolicyTest.php",
+      "source_pr": 939,
+      "source_head": "ce7bb8e2028b85f27db951ac861b01e0de29b347",
+      "original_main_blob": "bc41148b63bfe7920ab4ac726e18b05a65ffc48b",
+      "integrated_blob": "ffe7fc70d523f348617a3557a510ce40b2ef84d3",
+      "classification": "ADAPTAT/PRESERVAT"
+    }
+  ],
+  "reconciled_main_sha": "eedccad53b4b5a67bbdd7dc786590c71ec746fcd",
+  "reconciliation": {
+    "source_candidate": "a2026ffb88f8bbe086d4ad89f2cbbb273a5cd7c7",
+    "changed_paths_checked": 113,
+    "main_overlaps": 0,
+    "method": "Git tree overlay on newest main, no merge",
+    "secrets_or_env_modified": false
+  },
+  "decision_2026_10_18": {
+    "id": "DEC-UC001-FACTREL-COMPARTIDA-2026-10-18-02",
+    "status": "ACORDADA / DOCUMENTADA EN BRANCA",
+    "scope": [
+      "factures.factura_relacionada",
+      "inscripcions.FACTURA_RELACIONADA"
+    ],
+    "legitimate_absence": [
+      "NULL",
+      0,
+      ""
+    ],
+    "invalid_values": [
+      "abc",
+      -7,
+      "outside PHP_INT_MAX",
+      "other malformed"
+    ],
+    "invalid_status": 503,
+    "origin_sif_lookup_mandatory": true,
+    "source_pr": 1015,
+    "source_head": "1847417fe144002f20b3663faa9e6f18da462470",
+    "tests": "written; complete new HEAD runner not executed"
+  }
+}

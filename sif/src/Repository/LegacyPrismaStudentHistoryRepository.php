@@ -2,6 +2,8 @@
 
 namespace Prisma\Sif\Repository;
 
+use Prisma\Sif\Exception\SifException;
+
 final class LegacyPrismaStudentHistoryRepository
 {
     public function findByDocument(
@@ -40,9 +42,24 @@ final class LegacyPrismaStudentHistoryRepository
 
         $sql .= ' ORDER BY ID DESC';
 
-        $stmt = $db->prepare($sql);
-        $stmt->execute($parameters);
+        try {
+            $stmt = $db->prepare($sql);
+            if ($stmt === false) {
+                throw SifException::unavailable('Alumne PrisMa history query could not be prepared.');
+            }
+            if ($stmt->execute($parameters) !== true) {
+                throw SifException::unavailable('Alumne PrisMa history query could not be executed.');
+            }
 
-        return $stmt->fetchAll(\PDO::FETCH_ASSOC);
+            $rows = $stmt->fetchAll(\PDO::FETCH_ASSOC);
+            if (!is_array($rows)) {
+                throw SifException::unavailable('Alumne PrisMa history query could not be read.');
+            }
+        } catch (\PDOException $exception) {
+            // ERRMODE_EXCEPTION is no less technical than ERRMODE_SILENT.
+            // Never turn a broken history SELECT into an ineligible student.
+            throw SifException::unavailable('Alumne PrisMa history query is unavailable.');
+        }
+        return $rows;
     }
 }

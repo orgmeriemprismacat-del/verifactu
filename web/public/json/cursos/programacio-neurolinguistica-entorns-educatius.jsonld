@@ -1,0 +1,81 @@
+{
+  "@context": "https://schema.org",
+  "@type": "Course",
+  "name": "La Programació Neurolingüística en Entorns Educatius",
+  "url": "https://www.prisma.cat/cursos/programacio-neurolinguistica-entorns-educatius",
+  "thumbnailUrl": "https://www.prisma.cat/img/cursos/programacio-neurolinguistica-entorns-educatius.jpg",
+  "description": "Curs sobre la Programació Neurolingüística (PNL) aplicada a l'educació. Permet comprendre com funcionen els processos de pensament i comunicació, identificar creences i sistemes representatius d'aprenentatge i aplicar tècniques de PNL per millorar l'ensenyament i la relació educativa.",
+  "about": [
+    "Programació Neurolingüística aplicada a l'educació",
+    "Sistemes representatius d'aprenentatge",
+    "Creences i processos de pensament",
+    "Comunicació educativa i escolta activa",
+    "Tècniques de PNL en contextos educatius"
+  ],
+  "educationalCredentialAwarded": "Certificat de formació permanent per al professorat",
+  "educationalLevel": [
+    "Infantil",
+    "Primària",
+    "Secundària"
+  ],
+  "learningResourceType": [
+    "Curs en línia",
+    "Formació per a professionals de l’educació"
+  ],
+  "inLanguage": "ca",
+  "provider": {
+    "@type": "Organization",
+    "name": "PrisMa. Associació per al Desenvolupament Infantil i Familiar",
+    "sameAs": "https://www.prisma.cat/",
+    "logo": "https://www.prisma.cat/img/logo_prisma_light.png"
+  },
+  "audience": {
+    "@type": "EducationalAudience",
+    "educationalRole": [
+      "teacher"
+    ]
+  },
+  "teaches": [
+    "Identificar processos de pensament i aprenentatge propis i dels altres",
+    "Reconèixer els sistemes representatius d'aprenentatge en l'alumnat",
+    "Aplicar estratègies educatives adaptades als processos cognitius dels alumnes",
+    "Utilitzar tècniques de Programació Neurolingüística en l'ensenyament",
+    "Millorar la comunicació educativa mitjançant recursos de PNL"
+  ],
+  "courseWorkload": "PT40H",
+  "hasCourseInstance": {
+    "@type": "CourseInstance",
+    "courseMode": "online",
+    "timeRequired": "PT40H",
+    "instructor": [
+      {
+         "@type": "Person",
+         "name": "Laura Domingo Fontova",
+         "jobTitle": "Logopeda i especialista en neurologopèdia",
+         "description": "Diplomada en Logopèdia i especialista en dificultats del llenguatge i la parla. Formadora de PrisMa des de 2011 i professora consultora a la UOC en TFM de Trastorns del Llenguatge i l'Aprenentatge.",
+         "image": "https://www.prisma.cat/img/docents/laura-domingo-fontova-large.png"
+      },
+      {
+         "@type": "Person",
+         "name": "Marta Rabasseda Sànchez",
+         "jobTitle": "Logopeda i terapeuta neurofuncional",
+         "description": "Especialista en dificultats de lectoescriptura, comprensió i expressió escrita. Formada en PNL/DBM, integració de reflexos primitius, mètode Padovan i estimulació auditiva Johansen. Té una àmplia experiència en formació en línia de docents i en l'acompanyament d'infants i joves amb dificultats de llenguatge i comunicació. Dirigeix el seu propi centre terapèutic des del 2016.",
+         "image": "https://www.prisma.cat/img/docents/marta-rabasseda-sanchez-large.png"
+      },
+      {
+         "@type": "Person",
+         "name": "Francesc Sedó Capdevila",
+         "jobTitle": "Professor de Química, Coach educatiu i practitioner en PNL",
+         "description": "Professor de Secundària amb més de quinze anys d'experiència docent. És màster en Coaching i Lideratge Personal per la Universitat de Barcelona i practitioner en Programació Neurolingüística per l’Institut Gestalt. Especialista en resolució de conflictes, gestió d’equips i habilitats socioemocionals aplicades a l’àmbit educatiu.",
+         "image": "https://www.prisma.cat/img/docents/francesc-sedo-capdevila-large.png"
+      }
+    ]
+  },
+  "offers": {
+    "@type": "Offer",
+    "url": "https://www.prisma.cat/cursos/programacio-neurolinguistica-entorns-educatius",
+    "priceCurrency": "EUR",
+    "price": "90",
+    "availability": "https://schema.org/InStock"
+  }
+}

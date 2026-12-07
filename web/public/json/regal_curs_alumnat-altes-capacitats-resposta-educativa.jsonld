@@ -1,0 +1,25 @@
+{
+	"@context": "https://schema.org",
+	"@type": "Course",
+	"url": "https://www.prisma.cat/regal/alumnat-altes-capacitats-resposta-educativa",
+	"thumbnailUrl": "https://www.prisma.cat/img/cursos/alumnat-altes-capacitats-resposta-educativa.jpg",
+	"name": "Alumnat amb Altes Capacitats: Resposta Educativa",
+	"description": "L'atenció a l'alumnat que presenta altes capacitats es planteja dins el marc de l'educació inclusiva, i té a veure amb la capacitat dels sistemes educatius d'oferir, en entorns comuns i compartits, una educació eficaç i de qualitat per a tot l'alumnat. La resposta educativa que donem ha d'ajudar aquest alumnat en la seva maduració personal, cognitiva i social. Cal tenir clars els conceptes, saber detectar i valorar els indicadors i necessitats, reconèixer perfils, i adoptar conjuntament la millor resposta educativa en el marc de l'entorn educatiu ordinari.",
+	"courseCode": "ACRE",
+	"video":  {
+		"@type": "VideoObject",
+		"name": "Presentació del curs Alumnat amb Altes Capacitats: Resposta Educativa a càrrec d'Àngel Guirado",
+		"description": "L'alumnat amb altes capacitats es caracteritza per la qualitat i quantitat de les seves respostes i pels seus ritmes, funcions cognitives, interessos i capacitats. Plantegem aquest curs en línia per conèixer els conceptes
+			relacionats amb les altes capacitats i reflexionar-hi, reconèixer els diferents perfils d'altes capacitats, aprendre a detectar i valorar les necessitats d'aquests alumnes, i adoptar conjuntament la millor resposta educativa en el marc de l'entorn
+			educatiu ordinari per tal d'ajudar-los en la seva maduració personal, cognitiva i social",
+		"thumbnailUrl": "https://www.prisma.cat/img/covers/alumnat-altes-capacitats-resposta-educativa.jpg",
+		"embedUrl": "https://www.youtube.com/embed/x0wqBJG1w9c",
+		"uploadDate": "2019-09-16T08:00:00+08:00"
+	},
+	"provider": {
+		"@type": "Organization",
+		"name": "PrisMa. Associació per al Desenvolupament Infantil i Familiar",
+		"sameAs": "https://www.prisma.cat/",
+		"logo": "https://www.prisma.cat/img/logo_prisma_light.png"
+	}
+}

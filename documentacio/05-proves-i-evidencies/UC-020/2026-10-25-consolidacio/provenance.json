@@ -1,0 +1,3379 @@
+{
+  "base_main": "175bb506144a2b13223f310a83e5a79e8eb4536f",
+  "code_commit": "f1875b34bd0a11634279fd6c1ee5a2e130537711",
+  "sources": [
+    {
+      "pr": 973,
+      "sha": "964826292b27f7c3e989a5d1dbd533c729ae760c"
+    },
+    {
+      "pr": 1306,
+      "sha": "386f5b357eb4e3cdd6ad6e9f4f0a1d1cc18e052f"
+    }
+  ],
+  "files": [
+    {
+      "path": "documentacio/04-casos-us/UC-020/2026-10-24-integracio-selectiva-uc020a-main-175bb.md",
+      "candidate_blob": "810e75ba4baeee6b67c67fd187865a5fa2a295e4",
+      "origin": [
+        {
+          "pr": 1306,
+          "head": "386f5b357eb4e3cdd6ad6e9f4f0a1d1cc18e052f",
+          "blob": "810e75ba4baeee6b67c67fd187865a5fa2a295e4",
+          "unchanged_blob": true
+        }
+      ],
+      "main_blob": null
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-020b/12-pont-expedient-revisio-projeccio-2026-10-16.md",
+      "candidate_blob": "efd9b9d2f7bea36189cdf20c7ef652b09f0c0df7",
+      "origin": [
+        {
+          "pr": 973,
+          "head": "964826292b27f7c3e989a5d1dbd533c729ae760c",
+          "blob": "efd9b9d2f7bea36189cdf20c7ef652b09f0c0df7",
+          "unchanged_blob": true
+        }
+      ],
+      "main_blob": null
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-020b/13-preflight-projeccio-2026-10-16.md",
+      "candidate_blob": "6ac5984ad781e6ebdb8c85ede77631420aa8ad99",
+      "origin": [
+        {
+          "pr": 973,
+          "head": "964826292b27f7c3e989a5d1dbd533c729ae760c",
+          "blob": "6ac5984ad781e6ebdb8c85ede77631420aa8ad99",
+          "unchanged_blob": true
+        }
+      ],
+      "main_blob": null
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-020b/14-journal-reconfirmacio-recuperacio-2026-10-16.md",
+      "candidate_blob": "aa658a54152f51e30bce1d7afa6129acbbc6508b",
+      "origin": [
+        {
+          "pr": 973,
+          "head": "964826292b27f7c3e989a5d1dbd533c729ae760c",
+          "blob": "aa658a54152f51e30bce1d7afa6129acbbc6508b",
+          "unchanged_blob": true
+        }
+      ],
+      "main_blob": null
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-020b/15-finalitzacio-sif-rebut-web-2026-10-16.md",
+      "candidate_blob": "0bdd60aaa63a2395799f5e41d6a1b555818bc0a5",
+      "origin": [
+        {
+          "pr": 973,
+          "head": "964826292b27f7c3e989a5d1dbd533c729ae760c",
+          "blob": "0bdd60aaa63a2395799f5e41d6a1b555818bc0a5",
+          "unchanged_blob": true
+        }
+      ],
+      "main_blob": null
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-020b/16-web-cas-rebut-immutable-2026-10-16.md",
+      "candidate_blob": "326c71190caf3b7d660264e4edb48d599553b110",
+      "origin": [
+        {
+          "pr": 973,
+          "head": "964826292b27f7c3e989a5d1dbd533c729ae760c",
+          "blob": "326c71190caf3b7d660264e4edb48d599553b110",
+          "unchanged_blob": true
+        }
+      ],
+      "main_blob": null
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-020b/17-validacio-independent-rebut-web-2026-10-17.md",
+      "candidate_blob": "4fc4228fa5fd9897969163151d0e1adbd1430d08",
+      "origin": [
+        {
+          "pr": 973,
+          "head": "964826292b27f7c3e989a5d1dbd533c729ae760c",
+          "blob": "4fc4228fa5fd9897969163151d0e1adbd1430d08",
+          "unchanged_blob": true
+        }
+      ],
+      "main_blob": null
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-020b/18-coordinador-i-commit-fail-closed-2026-10-17.md",
+      "candidate_blob": "06df4bbfa1dc0221c0d4440cd5e783af8013e881",
+      "origin": [
+        {
+          "pr": 973,
+          "head": "964826292b27f7c3e989a5d1dbd533c729ae760c",
+          "blob": "06df4bbfa1dc0221c0d4440cd5e783af8013e881",
+          "unchanged_blob": true
+        }
+      ],
+      "main_blob": null
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-020b/19-notificacio-neutra-postdone-2026-10-17.md",
+      "candidate_blob": "6a0d4a568ad6dc10f0eae83d9c28f5ba45394b83",
+      "origin": [
+        {
+          "pr": 973,
+          "head": "964826292b27f7c3e989a5d1dbd533c729ae760c",
+          "blob": "6a0d4a568ad6dc10f0eae83d9c28f5ba45394b83",
+          "unchanged_blob": true
+        }
+      ],
+      "main_blob": null
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-020b/20-outbox-postdone-neutre-2026-10-17.md",
+      "candidate_blob": "5b97813facbef46b502da66da4ca1520afe66169",
+      "origin": [
+        {
+          "pr": 973,
+          "head": "964826292b27f7c3e989a5d1dbd533c729ae760c",
+          "blob": "5b97813facbef46b502da66da4ca1520afe66169",
+          "unchanged_blob": true
+        }
+      ],
+      "main_blob": null
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-020b/21-secretaria-documental-dev-2026-10-17.md",
+      "candidate_blob": "c236e0592f888a35e82af71482887d810af58341",
+      "origin": [
+        {
+          "pr": 973,
+          "head": "964826292b27f7c3e989a5d1dbd533c729ae760c",
+          "blob": "c236e0592f888a35e82af71482887d810af58341",
+          "unchanged_blob": true
+        }
+      ],
+      "main_blob": null
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-020b/22-intake-sif-intranet-2026-10-17.md",
+      "candidate_blob": "585ce1351c4ac6c779605bc80d229c1a712a14d0",
+      "origin": [
+        {
+          "pr": 973,
+          "head": "964826292b27f7c3e989a5d1dbd533c729ae760c",
+          "blob": "585ce1351c4ac6c779605bc80d229c1a712a14d0",
+          "unchanged_blob": true
+        }
+      ],
+      "main_blob": null
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-020b/23-guard-web-pendent-intake-2026-10-17.md",
+      "candidate_blob": "bca07e474eb2b767281b1c56fe4d91563c5497f9",
+      "origin": [
+        {
+          "pr": 973,
+          "head": "964826292b27f7c3e989a5d1dbd533c729ae760c",
+          "blob": "bca07e474eb2b767281b1c56fe4d91563c5497f9",
+          "unchanged_blob": true
+        }
+      ],
+      "main_blob": null
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-020b/24-lock-web-pendent-fins-commit-sif-2026-10-17.md",
+      "candidate_blob": "a03b8600c164bf46fbd45bcb67fc2d546c94b132",
+      "origin": [
+        {
+          "pr": 973,
+          "head": "964826292b27f7c3e989a5d1dbd533c729ae760c",
+          "blob": "a03b8600c164bf46fbd45bcb67fc2d546c94b132",
+          "unchanged_blob": true
+        }
+      ],
+      "main_blob": null
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-020b/25-matricula-web-provisional-sense-cobrament-2026-10-17.md",
+      "candidate_blob": "d5960acd27bc0c81ecbf4ef3809ff10774e8104f",
+      "origin": [
+        {
+          "pr": 973,
+          "head": "964826292b27f7c3e989a5d1dbd533c729ae760c",
+          "blob": "d5960acd27bc0c81ecbf4ef3809ff10774e8104f",
+          "unchanged_blob": true
+        }
+      ],
+      "main_blob": null
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-020b/26-pont-web-sif-operacio-pendent-2026-10-17.md",
+      "candidate_blob": "f6b1acec6b165c97d872895795c2fbd5e065e467",
+      "origin": [
+        {
+          "pr": 973,
+          "head": "964826292b27f7c3e989a5d1dbd533c729ae760c",
+          "blob": "f6b1acec6b165c97d872895795c2fbd5e065e467",
+          "unchanged_blob": true
+        }
+      ],
+      "main_blob": null
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-020b/27-ui-web-pendent-sense-checkout-2026-10-17.md",
+      "candidate_blob": "43a6debee7816a69e5e815f7222f389a28dc4dc2",
+      "origin": [
+        {
+          "pr": 973,
+          "head": "964826292b27f7c3e989a5d1dbd533c729ae760c",
+          "blob": "43a6debee7816a69e5e815f7222f389a28dc4dc2",
+          "unchanged_blob": true
+        }
+      ],
+      "main_blob": null
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-020b/28-pont-web-sif-qualificacio-integritat-2026-10-17.md",
+      "candidate_blob": "075cbe3694e05a04cf4e45cb544d98805e2b0b75",
+      "origin": [
+        {
+          "pr": 973,
+          "head": "964826292b27f7c3e989a5d1dbd533c729ae760c",
+          "blob": "075cbe3694e05a04cf4e45cb544d98805e2b0b75",
+          "unchanged_blob": true
+        }
+      ],
+      "main_blob": null
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-020b/29-rebut-provisional-hash-canon-2026-10-17.md",
+      "candidate_blob": "16c8f6171276d4ca624052495df0499d7dd567fc",
+      "origin": [
+        {
+          "pr": 973,
+          "head": "964826292b27f7c3e989a5d1dbd533c729ae760c",
+          "blob": "16c8f6171276d4ca624052495df0499d7dd567fc",
+          "unchanged_blob": true
+        }
+      ],
+      "main_blob": null
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-020b/30-seleccio-web-compatible-formulari-2026-10-17.md",
+      "candidate_blob": "a030959771d28686b1a179165b96367a7a786916",
+      "origin": [
+        {
+          "pr": 973,
+          "head": "964826292b27f7c3e989a5d1dbd533c729ae760c",
+          "blob": "a030959771d28686b1a179165b96367a7a786916",
+          "unchanged_blob": true
+        }
+      ],
+      "main_blob": null
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-020b/31-reconciliacio-tipus-descompte-original-2026-10-17.md",
+      "candidate_blob": "e1e6d6a0ae059cb980545f05a196d1682806bc64",
+      "origin": [
+        {
+          "pr": 973,
+          "head": "964826292b27f7c3e989a5d1dbd533c729ae760c",
+          "blob": "e1e6d6a0ae059cb980545f05a196d1682806bc64",
+          "unchanged_blob": true
+        }
+      ],
+      "main_blob": null
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-020b/32-recovery-pending-web-sif-2026-10-17.md",
+      "candidate_blob": "ca773e117a83b920b9821a066c9be00318ac1317",
+      "origin": [
+        {
+          "pr": 973,
+          "head": "964826292b27f7c3e989a5d1dbd533c729ae760c",
+          "blob": "ca773e117a83b920b9821a066c9be00318ac1317",
+          "unchanged_blob": true
+        }
+      ],
+      "main_blob": null
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-020b/33-forwardport-main-uc019-uc107-2026-10-17.md",
+      "candidate_blob": "e42da11889ee30175ab070defea963a05c31c8a9",
+      "origin": [
+        {
+          "pr": 973,
+          "head": "964826292b27f7c3e989a5d1dbd533c729ae760c",
+          "blob": "e42da11889ee30175ab070defea963a05c31c8a9",
+          "unchanged_blob": true
+        }
+      ],
+      "main_blob": null
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-020b/34-preflight-web-schema-readonly-2026-10-17.md",
+      "candidate_blob": "197547c03278d5ddfa3193189ffb19ffd6aba991",
+      "origin": [
+        {
+          "pr": 973,
+          "head": "964826292b27f7c3e989a5d1dbd533c729ae760c",
+          "blob": "197547c03278d5ddfa3193189ffb19ffd6aba991",
+          "unchanged_blob": true
+        }
+      ],
+      "main_blob": null
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-020b/35-projeccio-web-pdo-execute-false-2026-10-17.md",
+      "candidate_blob": "091de85990ea18fc0e166bb57635d73af2ef5ae8",
+      "origin": [
+        {
+          "pr": 973,
+          "head": "964826292b27f7c3e989a5d1dbd533c729ae760c",
+          "blob": "091de85990ea18fc0e166bb57635d73af2ef5ae8",
+          "unchanged_blob": true
+        }
+      ],
+      "main_blob": null
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-020b/36-finalitzacio-sif-preflight-execute-false-2026-10-17.md",
+      "candidate_blob": "a28795dc3607f1164a08eea7e9289f0fb8543b82",
+      "origin": [
+        {
+          "pr": 973,
+          "head": "964826292b27f7c3e989a5d1dbd533c729ae760c",
+          "blob": "a28795dc3607f1164a08eea7e9289f0fb8543b82",
+          "unchanged_blob": true
+        }
+      ],
+      "main_blob": null
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-020b/37-coordinador-postdone-outbox-2026-10-17.md",
+      "candidate_blob": "f2328fff25e8fd3b1605a4cda71a3c18b4811a68",
+      "origin": [
+        {
+          "pr": 973,
+          "head": "964826292b27f7c3e989a5d1dbd533c729ae760c",
+          "blob": "f2328fff25e8fd3b1605a4cda71a3c18b4811a68",
+          "unchanged_blob": true
+        }
+      ],
+      "main_blob": null
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-020b/38-secretaria-decision-response-binding-2026-10-17.md",
+      "candidate_blob": "72082c8dbe0516656403381063fb19e0dc584217",
+      "origin": [
+        {
+          "pr": 973,
+          "head": "964826292b27f7c3e989a5d1dbd533c729ae760c",
+          "blob": "72082c8dbe0516656403381063fb19e0dc584217",
+          "unchanged_blob": true
+        }
+      ],
+      "main_blob": null
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-020b/39-secretaria-retry-idempotency-ui-2026-10-17.md",
+      "candidate_blob": "e2c5f5a835005fb1c5e427b1bc99b6e5ab89c1df",
+      "origin": [
+        {
+          "pr": 973,
+          "head": "964826292b27f7c3e989a5d1dbd533c729ae760c",
+          "blob": "e2c5f5a835005fb1c5e427b1bc99b6e5ab89c1df",
+          "unchanged_blob": true
+        }
+      ],
+      "main_blob": null
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-020b/40-ci-offline-i-forwardport-uc107-2026-10-17.md",
+      "candidate_blob": "bc0f34fcf69456fd4811b011b77d382ca9d6ed80",
+      "origin": [
+        {
+          "pr": 973,
+          "head": "964826292b27f7c3e989a5d1dbd533c729ae760c",
+          "blob": "bc0f34fcf69456fd4811b011b77d382ca9d6ed80",
+          "unchanged_blob": true
+        }
+      ],
+      "main_blob": null
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-020b/41-reconciliacio-main-selectiva-2026-10-17.md",
+      "candidate_blob": "e730cf0aae751ddc3f76e20d4a0f4572ef9737a6",
+      "origin": [
+        {
+          "pr": 973,
+          "head": "964826292b27f7c3e989a5d1dbd533c729ae760c",
+          "blob": "e730cf0aae751ddc3f76e20d4a0f4572ef9737a6",
+          "unchanged_blob": true
+        }
+      ],
+      "main_blob": null
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-020b/42-boundaries-uc116-i-payment-fence-main-2026-10-17.md",
+      "candidate_blob": "dfb1f1eccb396c642de3af2c1e7f389c4cd79625",
+      "origin": [
+        {
+          "pr": 973,
+          "head": "964826292b27f7c3e989a5d1dbd533c729ae760c",
+          "blob": "dfb1f1eccb396c642de3af2c1e7f389c4cd79625",
+          "unchanged_blob": true
+        }
+      ],
+      "main_blob": null
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-020b/43-adaptador-intern-autoritzat-2026-10-17.md",
+      "candidate_blob": "c2f577855ae29e2c42912f82ce53da939cabba89",
+      "origin": [
+        {
+          "pr": 973,
+          "head": "964826292b27f7c3e989a5d1dbd533c729ae760c",
+          "blob": "c2f577855ae29e2c42912f82ce53da939cabba89",
+          "unchanged_blob": true
+        }
+      ],
+      "main_blob": null
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-020b/44-api-projeccio-signada-grants-preu-servidor-2026-10-17.md",
+      "candidate_blob": "f1648f584af66d4381dac9963b214d6c88715b86",
+      "origin": [
+        {
+          "pr": 973,
+          "head": "964826292b27f7c3e989a5d1dbd533c729ae760c",
+          "blob": "f1648f584af66d4381dac9963b214d6c88715b86",
+          "unchanged_blob": true
+        }
+      ],
+      "main_blob": null
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-020b/44-consolidacio-consumidor-hmac-canonica-2026-10-17.md",
+      "candidate_blob": "99a1f611edf5414f980b6b89b89c3d13a010107e",
+      "origin": [
+        {
+          "pr": 973,
+          "head": "964826292b27f7c3e989a5d1dbd533c729ae760c",
+          "blob": "99a1f611edf5414f980b6b89b89c3d13a010107e",
+          "unchanged_blob": true
+        }
+      ],
+      "main_blob": null
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-020b/45-reauditoria-transport-projeccio-2026-10-18.md",
+      "candidate_blob": "3d91f8f3ba8ad17f11344e464200e45c7919c9c9",
+      "origin": [
+        {
+          "pr": 973,
+          "head": "964826292b27f7c3e989a5d1dbd533c729ae760c",
+          "blob": "3d91f8f3ba8ad17f11344e464200e45c7919c9c9",
+          "unchanged_blob": true
+        }
+      ],
+      "main_blob": null
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-020b/46-secretaria-reconfirmacio-preu-i-recovery-2026-10-18.md",
+      "candidate_blob": "0e5fef2f658e439dc9cd4a465cc32c60853d523d",
+      "origin": [
+        {
+          "pr": 973,
+          "head": "964826292b27f7c3e989a5d1dbd533c729ae760c",
+          "blob": "0e5fef2f658e439dc9cd4a465cc32c60853d523d",
+          "unchanged_blob": true
+        }
+      ],
+      "main_blob": null
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-020b/47-replay-ready-request-binding-2026-10-18.md",
+      "candidate_blob": "cccda678275b14719d744c92bc16140aea765377",
+      "origin": [
+        {
+          "pr": 973,
+          "head": "964826292b27f7c3e989a5d1dbd533c729ae760c",
+          "blob": "cccda678275b14719d744c92bc16140aea765377",
+          "unchanged_blob": true
+        }
+      ],
+      "main_blob": null
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-020b/48-consentiment-vinculat-request-id-2026-10-18.md",
+      "candidate_blob": "d9959d6992b9d87d74d8d355c7253c36b1c4148b",
+      "origin": [
+        {
+          "pr": 973,
+          "head": "964826292b27f7c3e989a5d1dbd533c729ae760c",
+          "blob": "d9959d6992b9d87d74d8d355c7253c36b1c4148b",
+          "unchanged_blob": true
+        }
+      ],
+      "main_blob": null
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-020b/49-reconfirmacio-pdo-false-failclosed-2026-10-24.md",
+      "candidate_blob": "9cf02a6363817793bb1e30c6a055f564c4d40d79",
+      "origin": [
+        {
+          "pr": 973,
+          "head": "964826292b27f7c3e989a5d1dbd533c729ae760c",
+          "blob": "9cf02a6363817793bb1e30c6a055f564c4d40d79",
+          "unchanged_blob": true
+        }
+      ],
+      "main_blob": null
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-020b/50-journal-silent-pdo-failclosed-2026-10-24.md",
+      "candidate_blob": "d4c3e133c9603e96424646b0f4fbd6e9a2b3d0f2",
+      "origin": [
+        {
+          "pr": 973,
+          "head": "964826292b27f7c3e989a5d1dbd533c729ae760c",
+          "blob": "d4c3e133c9603e96424646b0f4fbd6e9a2b3d0f2",
+          "unchanged_blob": true
+        }
+      ],
+      "main_blob": null
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-020b/51-finalitzacio-fetch-failclosed-2026-10-24.md",
+      "candidate_blob": "4067152640ff0f17ae96f215c301230224eb1bf7",
+      "origin": [
+        {
+          "pr": 973,
+          "head": "964826292b27f7c3e989a5d1dbd533c729ae760c",
+          "blob": "4067152640ff0f17ae96f215c301230224eb1bf7",
+          "unchanged_blob": true
+        }
+      ],
+      "main_blob": null
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-020b/52-staging-web-sif-fetch-failclosed-2026-10-24.md",
+      "candidate_blob": "f47ec2e012209ccb642055b8d79b7096b812afa9",
+      "origin": [
+        {
+          "pr": 973,
+          "head": "964826292b27f7c3e989a5d1dbd533c729ae760c",
+          "blob": "f47ec2e012209ccb642055b8d79b7096b812afa9",
+          "unchanged_blob": true
+        }
+      ],
+      "main_blob": null
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-020b/53-preflight-web-outbox-pdo-failclosed-2026-10-24.md",
+      "candidate_blob": "c92c2226fe1463f7de1c4aa1413da5ac5f9e3e64",
+      "origin": [
+        {
+          "pr": 973,
+          "head": "964826292b27f7c3e989a5d1dbd533c729ae760c",
+          "blob": "c92c2226fe1463f7de1c4aa1413da5ac5f9e3e64",
+          "unchanged_blob": true
+        }
+      ],
+      "main_blob": null
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-020b/54-approved-amount-pending-intake-receipt-failclosed-2026-10-24.md",
+      "candidate_blob": "e13c500b6960fee3cd318d52ec39663cf6ac5a9b",
+      "origin": [
+        {
+          "pr": 973,
+          "head": "964826292b27f7c3e989a5d1dbd533c729ae760c",
+          "blob": "e13c500b6960fee3cd318d52ec39663cf6ac5a9b",
+          "unchanged_blob": true
+        }
+      ],
+      "main_blob": null
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-020b/55-binder-review-payload-hash-2026-10-24.md",
+      "candidate_blob": "0aa93556e754a18f66708a0e82aa68eec21cd28f",
+      "origin": [
+        {
+          "pr": 973,
+          "head": "964826292b27f7c3e989a5d1dbd533c729ae760c",
+          "blob": "0aa93556e754a18f66708a0e82aa68eec21cd28f",
+          "unchanged_blob": true
+        }
+      ],
+      "main_blob": null
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-020b/56-binder-review-evidence-integrity-2026-10-24.md",
+      "candidate_blob": "0d9bbc50ef1b626f158afcc76d87616f9360bae9",
+      "origin": [
+        {
+          "pr": 973,
+          "head": "964826292b27f7c3e989a5d1dbd533c729ae760c",
+          "blob": "0d9bbc50ef1b626f158afcc76d87616f9360bae9",
+          "unchanged_blob": true
+        }
+      ],
+      "main_blob": null
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-020b/57-reconciliacio-preview-post-ui-pendent-2026-10-24.md",
+      "candidate_blob": "6a3c3cc596f9a5bf673a763ac91365ac1035edee",
+      "origin": [
+        {
+          "pr": 973,
+          "head": "964826292b27f7c3e989a5d1dbd533c729ae760c",
+          "blob": "6a3c3cc596f9a5bf673a763ac91365ac1035edee",
+          "unchanged_blob": true
+        }
+      ],
+      "main_blob": null
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-020b/58-recuperacio-stage-pdo-failclosed-2026-10-24.md",
+      "candidate_blob": "d895d379ee306de564e3b32aba3fcb4e90477ea8",
+      "origin": [
+        {
+          "pr": 973,
+          "head": "964826292b27f7c3e989a5d1dbd533c729ae760c",
+          "blob": "d895d379ee306de564e3b32aba3fcb4e90477ea8",
+          "unchanged_blob": true
+        }
+      ],
+      "main_blob": null
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-020b/59-registre-signat-estat-canonical-2026-10-24.md",
+      "candidate_blob": "50096bcd13b768d6d62a4856bf4264355f46eac3",
+      "origin": [
+        {
+          "pr": 973,
+          "head": "964826292b27f7c3e989a5d1dbd533c729ae760c",
+          "blob": "50096bcd13b768d6d62a4856bf4264355f46eac3",
+          "unchanged_blob": true
+        }
+      ],
+      "main_blob": null
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-020b/README.md",
+      "candidate_blob": "f84da855239189a4ff28df9a858c3c0275301f1d",
+      "origin": [
+        {
+          "pr": 973,
+          "head": "964826292b27f7c3e989a5d1dbd533c729ae760c",
+          "blob": "f84da855239189a4ff28df9a858c3c0275301f1d",
+          "unchanged_blob": true
+        }
+      ],
+      "main_blob": null
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-020b/2026-10-16-implementacio-pont-local.json",
+      "candidate_blob": "2f9e99f17aee6a0c0e5f5c3218df5107f8e2f24f",
+      "origin": [
+        {
+          "pr": 973,
+          "head": "964826292b27f7c3e989a5d1dbd533c729ae760c",
+          "blob": "2f9e99f17aee6a0c0e5f5c3218df5107f8e2f24f",
+          "unchanged_blob": true
+        }
+      ],
+      "main_blob": null
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-020b/2026-10-16-sha-proves-pures.json",
+      "candidate_blob": "5ba2e101f4abcd64a745c705cf9066b9aa69d159",
+      "origin": [
+        {
+          "pr": 973,
+          "head": "964826292b27f7c3e989a5d1dbd533c729ae760c",
+          "blob": "5ba2e101f4abcd64a745c705cf9066b9aa69d159",
+          "unchanged_blob": true
+        }
+      ],
+      "main_blob": null
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-020b/2026-10-17-alta-web-pendent-local.json",
+      "candidate_blob": "3a46926285e7fa4112c8954481dce7930f4c0a4b",
+      "origin": [
+        {
+          "pr": 973,
+          "head": "964826292b27f7c3e989a5d1dbd533c729ae760c",
+          "blob": "3a46926285e7fa4112c8954481dce7930f4c0a4b",
+          "unchanged_blob": true
+        }
+      ],
+      "main_blob": null
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-020b/2026-10-17-contracte-resposta-stage.json",
+      "candidate_blob": "2e20b7411ec0813d27e2ec97df3faa532a9ad3f6",
+      "origin": [
+        {
+          "pr": 973,
+          "head": "964826292b27f7c3e989a5d1dbd533c729ae760c",
+          "blob": "2e20b7411ec0813d27e2ec97df3faa532a9ad3f6",
+          "unchanged_blob": true
+        }
+      ],
+      "main_blob": null
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-020b/2026-10-17-coordinador-commit-failclosed.json",
+      "candidate_blob": "77de96ca6ef2ec8dced81feec02e45ef4b5536db",
+      "origin": [
+        {
+          "pr": 973,
+          "head": "964826292b27f7c3e989a5d1dbd533c729ae760c",
+          "blob": "77de96ca6ef2ec8dced81feec02e45ef4b5536db",
+          "unchanged_blob": true
+        }
+      ],
+      "main_blob": null
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-020b/2026-10-17-hmac-projection-runtime-no-db.json",
+      "candidate_blob": "d0bda149f96fe953baaf142e2252bf649b902caa",
+      "origin": [
+        {
+          "pr": 973,
+          "head": "964826292b27f7c3e989a5d1dbd533c729ae760c",
+          "blob": "d0bda149f96fe953baaf142e2252bf649b902caa",
+          "unchanged_blob": true
+        }
+      ],
+      "main_blob": null
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-020b/2026-10-17-intake-preparat.json",
+      "candidate_blob": "e514a72dfee9500025f8ee640d69a61536720a9c",
+      "origin": [
+        {
+          "pr": 973,
+          "head": "964826292b27f7c3e989a5d1dbd533c729ae760c",
+          "blob": "e514a72dfee9500025f8ee640d69a61536720a9c",
+          "unchanged_blob": true
+        }
+      ],
+      "main_blob": null
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-020b/2026-10-17-intake-proves-locals.json",
+      "candidate_blob": "28aa7b4f6b2ce503e0e63e573484a4d28cc2d01f",
+      "origin": [
+        {
+          "pr": 973,
+          "head": "964826292b27f7c3e989a5d1dbd533c729ae760c",
+          "blob": "28aa7b4f6b2ce503e0e63e573484a4d28cc2d01f",
+          "unchanged_blob": true
+        }
+      ],
+      "main_blob": null
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-020b/2026-10-17-lock-web-intake.json",
+      "candidate_blob": "a41d2ad61931823215091f07dfb52116bfbfb2a8",
+      "origin": [
+        {
+          "pr": 973,
+          "head": "964826292b27f7c3e989a5d1dbd533c729ae760c",
+          "blob": "a41d2ad61931823215091f07dfb52116bfbfb2a8",
+          "unchanged_blob": true
+        }
+      ],
+      "main_blob": null
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-020b/2026-10-17-notificacio-neutra-local.json",
+      "candidate_blob": "f112417079002c93858da43c1e013c694c12168e",
+      "origin": [
+        {
+          "pr": 973,
+          "head": "964826292b27f7c3e989a5d1dbd533c729ae760c",
+          "blob": "f112417079002c93858da43c1e013c694c12168e",
+          "unchanged_blob": true
+        }
+      ],
+      "main_blob": null
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-020b/2026-10-17-offline-suite.json",
+      "candidate_blob": "b8b14a1cf7f052861886ef09faad84d874f43eb3",
+      "origin": [
+        {
+          "pr": 973,
+          "head": "964826292b27f7c3e989a5d1dbd533c729ae760c",
+          "blob": "b8b14a1cf7f052861886ef09faad84d874f43eb3",
+          "unchanged_blob": true
+        }
+      ],
+      "main_blob": null
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-020b/2026-10-17-outbox-neutre-postdone.json",
+      "candidate_blob": "65a90f74d4bba8b4b8b478022ad57811ef52bdf7",
+      "origin": [
+        {
+          "pr": 973,
+          "head": "964826292b27f7c3e989a5d1dbd533c729ae760c",
+          "blob": "65a90f74d4bba8b4b8b478022ad57811ef52bdf7",
+          "unchanged_blob": true
+        }
+      ],
+      "main_blob": null
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-020b/2026-10-17-pdo-failclosed-static.json",
+      "candidate_blob": "295e4cf8ed04b3c90f89662196f4fb824551ef80",
+      "origin": [
+        {
+          "pr": 973,
+          "head": "964826292b27f7c3e989a5d1dbd533c729ae760c",
+          "blob": "295e4cf8ed04b3c90f89662196f4fb824551ef80",
+          "unchanged_blob": true
+        }
+      ],
+      "main_blob": null
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-020b/2026-10-17-pont-staging-integritat.json",
+      "candidate_blob": "8f509688c3e8ab9a578220a8acecb73a4ce7ee4f",
+      "origin": [
+        {
+          "pr": 973,
+          "head": "964826292b27f7c3e989a5d1dbd533c729ae760c",
+          "blob": "8f509688c3e8ab9a578220a8acecb73a4ce7ee4f",
+          "unchanged_blob": true
+        }
+      ],
+      "main_blob": null
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-020b/2026-10-17-pont-web-sif-stage.json",
+      "candidate_blob": "b130bc91d46df5cc9dc2aeae3d27fc1ca6c05f94",
+      "origin": [
+        {
+          "pr": 973,
+          "head": "964826292b27f7c3e989a5d1dbd533c729ae760c",
+          "blob": "b130bc91d46df5cc9dc2aeae3d27fc1ca6c05f94",
+          "unchanged_blob": true
+        }
+      ],
+      "main_blob": null
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-020b/2026-10-17-postdone-outbox-local.json",
+      "candidate_blob": "e27efd34a4008b3d421e4c906e126b12d882bac7",
+      "origin": [
+        {
+          "pr": 973,
+          "head": "964826292b27f7c3e989a5d1dbd533c729ae760c",
+          "blob": "e27efd34a4008b3d421e4c906e126b12d882bac7",
+          "unchanged_blob": true
+        }
+      ],
+      "main_blob": null
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-020b/2026-10-17-rebut-provisional-hash-pure.json",
+      "candidate_blob": "2983931e4c7dd9304437a9dce34020ac55e324fb",
+      "origin": [
+        {
+          "pr": 973,
+          "head": "964826292b27f7c3e989a5d1dbd533c729ae760c",
+          "blob": "2983931e4c7dd9304437a9dce34020ac55e324fb",
+          "unchanged_blob": true
+        }
+      ],
+      "main_blob": null
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-020b/2026-10-17-reconciliacio-origen-tipus.json",
+      "candidate_blob": "46c740c29944887c8f479726a8990a437daa2dc3",
+      "origin": [
+        {
+          "pr": 973,
+          "head": "964826292b27f7c3e989a5d1dbd533c729ae760c",
+          "blob": "46c740c29944887c8f479726a8990a437daa2dc3",
+          "unchanged_blob": true
+        }
+      ],
+      "main_blob": null
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-020b/2026-10-17-reexecucio-local-vs-head.json",
+      "candidate_blob": "ff06ad874c2e376d6157ec47930fcb6c1616246a",
+      "origin": [
+        {
+          "pr": 973,
+          "head": "964826292b27f7c3e989a5d1dbd533c729ae760c",
+          "blob": "ff06ad874c2e376d6157ec47930fcb6c1616246a",
+          "unchanged_blob": true
+        }
+      ],
+      "main_blob": null
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-020b/2026-10-17-schema-preflight-local.json",
+      "candidate_blob": "bb58f506d417fbe68bd391dc614ed6f25c367318",
+      "origin": [
+        {
+          "pr": 973,
+          "head": "964826292b27f7c3e989a5d1dbd533c729ae760c",
+          "blob": "bb58f506d417fbe68bd391dc614ed6f25c367318",
+          "unchanged_blob": true
+        }
+      ],
+      "main_blob": null
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-020b/2026-10-17-secretaria-documental-local.json",
+      "candidate_blob": "a3a4496cab3f4473c8b02f1ccc175c2069a2a04c",
+      "origin": [
+        {
+          "pr": 973,
+          "head": "964826292b27f7c3e989a5d1dbd533c729ae760c",
+          "blob": "a3a4496cab3f4473c8b02f1ccc175c2069a2a04c",
+          "unchanged_blob": true
+        }
+      ],
+      "main_blob": null
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-020b/2026-10-17-secretaria-download-preview-binding-local.json",
+      "candidate_blob": "bfd56d333c70cc9b75f355e706b12c98cc6f68e4",
+      "origin": [
+        {
+          "pr": 973,
+          "head": "964826292b27f7c3e989a5d1dbd533c729ae760c",
+          "blob": "bfd56d333c70cc9b75f355e706b12c98cc6f68e4",
+          "unchanged_blob": true
+        }
+      ],
+      "main_blob": null
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-020b/2026-10-17-secretaria-idempotency-node-and-uc107-forwardport.json",
+      "candidate_blob": "c143e0434721c5e9079f640e03035e2fadec8654",
+      "origin": [
+        {
+          "pr": 973,
+          "head": "964826292b27f7c3e989a5d1dbd533c729ae760c",
+          "blob": "c143e0434721c5e9079f640e03035e2fadec8654",
+          "unchanged_blob": true
+        }
+      ],
+      "main_blob": null
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-020b/2026-10-17-secretaria-result-binding-local.json",
+      "candidate_blob": "caad3b960b28f9ace42bf0fcb8714afdb2cb9eff",
+      "origin": [
+        {
+          "pr": 973,
+          "head": "964826292b27f7c3e989a5d1dbd533c729ae760c",
+          "blob": "caad3b960b28f9ace42bf0fcb8714afdb2cb9eff",
+          "unchanged_blob": true
+        }
+      ],
+      "main_blob": null
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-020b/2026-10-17-seleccio-web-formulari.json",
+      "candidate_blob": "b4ea2a4f17b56d77ab032ed5328bb692068e6e65",
+      "origin": [
+        {
+          "pr": 973,
+          "head": "964826292b27f7c3e989a5d1dbd533c729ae760c",
+          "blob": "b4ea2a4f17b56d77ab032ed5328bb692068e6e65",
+          "unchanged_blob": true
+        }
+      ],
+      "main_blob": null
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-020b/2026-10-17-selective-main-uc116-payment-fence-reconciliation.json",
+      "candidate_blob": "2b0560742a169c20e0a798ecd0e86c09a21c0e71",
+      "origin": [
+        {
+          "pr": 973,
+          "head": "964826292b27f7c3e989a5d1dbd533c729ae760c",
+          "blob": "2b0560742a169c20e0a798ecd0e86c09a21c0e71",
+          "unchanged_blob": true
+        }
+      ],
+      "main_blob": null
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-020b/2026-10-17-stage-recovery-forwardport-local.json",
+      "candidate_blob": "0879b8455218bd8c3afd4e2cc54f65e06474bf4d",
+      "origin": [
+        {
+          "pr": 973,
+          "head": "964826292b27f7c3e989a5d1dbd533c729ae760c",
+          "blob": "0879b8455218bd8c3afd4e2cc54f65e06474bf4d",
+          "unchanged_blob": true
+        }
+      ],
+      "main_blob": null
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-020b/2026-10-17-tall-local-consolidat.json",
+      "candidate_blob": "64d6fdb01eb308eee42b29bfcadfb8b5f217b400",
+      "origin": [
+        {
+          "pr": 973,
+          "head": "964826292b27f7c3e989a5d1dbd533c729ae760c",
+          "blob": "64d6fdb01eb308eee42b29bfcadfb8b5f217b400",
+          "unchanged_blob": true
+        }
+      ],
+      "main_blob": null
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-020b/2026-10-17-ui-web-pendent.json",
+      "candidate_blob": "87a26218c8e872b44d51ca189e5cecf6a30a6895",
+      "origin": [
+        {
+          "pr": 973,
+          "head": "964826292b27f7c3e989a5d1dbd533c729ae760c",
+          "blob": "87a26218c8e872b44d51ca189e5cecf6a30a6895",
+          "unchanged_blob": true
+        }
+      ],
+      "main_blob": null
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-020b/2026-10-17-web-pendent-intake-local.json",
+      "candidate_blob": "6f14813b34077e5df68472cd3657be1f49c93fac",
+      "origin": [
+        {
+          "pr": 973,
+          "head": "964826292b27f7c3e989a5d1dbd533c729ae760c",
+          "blob": "6f14813b34077e5df68472cd3657be1f49c93fac",
+          "unchanged_blob": true
+        }
+      ],
+      "main_blob": null
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-020b/2026-10-17-web-receipt-verifier-local.json",
+      "candidate_blob": "f57764557d37bb2b99b1c28881a3e42c38ecfe31",
+      "origin": [
+        {
+          "pr": 973,
+          "head": "964826292b27f7c3e989a5d1dbd533c729ae760c",
+          "blob": "f57764557d37bb2b99b1c28881a3e42c38ecfe31",
+          "unchanged_blob": true
+        }
+      ],
+      "main_blob": null
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-020b/2026-10-18-consent-business-request-contract.json",
+      "candidate_blob": "781f3aaf77cca47e32ccad428267fef8b2e1e591",
+      "origin": [
+        {
+          "pr": 973,
+          "head": "964826292b27f7c3e989a5d1dbd533c729ae760c",
+          "blob": "781f3aaf77cca47e32ccad428267fef8b2e1e591",
+          "unchanged_blob": true
+        }
+      ],
+      "main_blob": null
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-020b/2026-10-18-ready-replay-binding-offline.json",
+      "candidate_blob": "e6dad6129f6bfa3055611e6675189e942d7ba134",
+      "origin": [
+        {
+          "pr": 973,
+          "head": "964826292b27f7c3e989a5d1dbd533c729ae760c",
+          "blob": "e6dad6129f6bfa3055611e6675189e942d7ba134",
+          "unchanged_blob": true
+        }
+      ],
+      "main_blob": null
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-020b/2026-10-18-ui-projeccio-comercial-offline.json",
+      "candidate_blob": "e7d4790adf1eff55f343054b210a49b6f5f9f33c",
+      "origin": [
+        {
+          "pr": 973,
+          "head": "964826292b27f7c3e989a5d1dbd533c729ae760c",
+          "blob": "e7d4790adf1eff55f343054b210a49b6f5f9f33c",
+          "unchanged_blob": true
+        }
+      ],
+      "main_blob": null
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-020b/2026-10-24-client-curl-failclosed-php-natiu-15-pass.md",
+      "candidate_blob": "25b1f3f3971fc008a175adae3deeafbc566035cd",
+      "origin": [
+        {
+          "pr": 973,
+          "head": "964826292b27f7c3e989a5d1dbd533c729ae760c",
+          "blob": "25b1f3f3971fc008a175adae3deeafbc566035cd",
+          "unchanged_blob": true
+        }
+      ],
+      "main_blob": null
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-020b/2026-10-24-client-hmac-php-natiu-32-pass.md",
+      "candidate_blob": "bd6f93076f4a2298560ae37a494120aaf5006a06",
+      "origin": [
+        {
+          "pr": 973,
+          "head": "964826292b27f7c3e989a5d1dbd533c729ae760c",
+          "blob": "bd6f93076f4a2298560ae37a494120aaf5006a06",
+          "unchanged_blob": true
+        }
+      ],
+      "main_blob": null
+    },
+    {
+      "path": "intranet/SifInternalSensitiveDiscountIntakeClient.php",
+      "candidate_blob": "832e81347795fd8f799cfa62e545fe1449902145",
+      "origin": [
+        {
+          "pr": 973,
+          "head": "964826292b27f7c3e989a5d1dbd533c729ae760c",
+          "blob": "832e81347795fd8f799cfa62e545fe1449902145",
+          "unchanged_blob": true
+        }
+      ],
+      "main_blob": null
+    },
+    {
+      "path": "intranet/SifInternalUC020bProjectionClient.php",
+      "candidate_blob": "32a91a5a687561145ff3ae3084038778e70ae509",
+      "origin": [
+        {
+          "pr": 973,
+          "head": "964826292b27f7c3e989a5d1dbd533c729ae760c",
+          "blob": "32a91a5a687561145ff3ae3084038778e70ae509",
+          "unchanged_blob": true
+        }
+      ],
+      "main_blob": null
+    },
+    {
+      "path": "intranet/UC020bSecretaryEvidenceGate.php",
+      "candidate_blob": "a6d1eca4485a7401a3fee6fab5c9d2519a217463",
+      "origin": [
+        {
+          "pr": 973,
+          "head": "964826292b27f7c3e989a5d1dbd533c729ae760c",
+          "blob": "a6d1eca4485a7401a3fee6fab5c9d2519a217463",
+          "unchanged_blob": true
+        }
+      ],
+      "main_blob": null
+    },
+    {
+      "path": "intranet/UC020bSecretaryProjectionGate.php",
+      "candidate_blob": "a1fc14e72677d7e928cca4b67ebf08df98952764",
+      "origin": [
+        {
+          "pr": 973,
+          "head": "964826292b27f7c3e989a5d1dbd533c729ae760c",
+          "blob": "a1fc14e72677d7e928cca4b67ebf08df98952764",
+          "unchanged_blob": true
+        }
+      ],
+      "main_blob": null
+    },
+    {
+      "path": "intranet/ajax/alumnes/manageSensitiveDiscountEvidence.php",
+      "candidate_blob": "d7d4004f52fd562311571b6bccbf8211f8b8921d",
+      "origin": [
+        {
+          "pr": 973,
+          "head": "964826292b27f7c3e989a5d1dbd533c729ae760c",
+          "blob": "d7d4004f52fd562311571b6bccbf8211f8b8921d",
+          "unchanged_blob": true
+        }
+      ],
+      "main_blob": null
+    },
+    {
+      "path": "intranet/ajax/alumnes/projectSensitiveDiscountPrice.php",
+      "candidate_blob": "0a748a0efc9b06d58d851e4bd46d92c65c521d35",
+      "origin": [
+        {
+          "pr": 973,
+          "head": "964826292b27f7c3e989a5d1dbd533c729ae760c",
+          "blob": "0a748a0efc9b06d58d851e4bd46d92c65c521d35",
+          "unchanged_blob": true
+        }
+      ],
+      "main_blob": null
+    },
+    {
+      "path": "intranet/ajax/alumnes/requestSensitiveDiscountCase.php",
+      "candidate_blob": "e7385921d301b84d937f33e792149d35e17468f7",
+      "origin": [
+        {
+          "pr": 973,
+          "head": "964826292b27f7c3e989a5d1dbd533c729ae760c",
+          "blob": "e7385921d301b84d937f33e792149d35e17468f7",
+          "unchanged_blob": true
+        }
+      ],
+      "main_blob": null
+    },
+    {
+      "path": "intranet/js/uc020b-price-projection.js",
+      "candidate_blob": "10b4e12f691d4d75ea45989ce2d92e2f3a4cc4f8",
+      "origin": [
+        {
+          "pr": 973,
+          "head": "964826292b27f7c3e989a5d1dbd533c729ae760c",
+          "blob": "10b4e12f691d4d75ea45989ce2d92e2f3a4cc4f8",
+          "unchanged_blob": true
+        }
+      ],
+      "main_blob": null
+    },
+    {
+      "path": "intranet/tests/uc020b-price-projection-ui.test.cjs",
+      "candidate_blob": "ecf12c859083e5d5e98391d19e697397e7822f8f",
+      "origin": [
+        {
+          "pr": 973,
+          "head": "964826292b27f7c3e989a5d1dbd533c729ae760c",
+          "blob": "ecf12c859083e5d5e98391d19e697397e7822f8f",
+          "unchanged_blob": true
+        }
+      ],
+      "main_blob": null
+    },
+    {
+      "path": "intranet/tests/uc020b-projection-transport-pure.php",
+      "candidate_blob": "6dbdb2304cc3a62f9a634bc7143886e2502f846b",
+      "origin": [
+        {
+          "pr": 973,
+          "head": "964826292b27f7c3e989a5d1dbd533c729ae760c",
+          "blob": "6dbdb2304cc3a62f9a634bc7143886e2502f846b",
+          "unchanged_blob": true
+        }
+      ],
+      "main_blob": null
+    },
+    {
+      "path": "intranet/tests/uc020b-secretaria-evidence-gate-pure.php",
+      "candidate_blob": "01e74f0555c4b05b30745f121d2b9f75ad79060a",
+      "origin": [
+        {
+          "pr": 973,
+          "head": "964826292b27f7c3e989a5d1dbd533c729ae760c",
+          "blob": "01e74f0555c4b05b30745f121d2b9f75ad79060a",
+          "unchanged_blob": true
+        }
+      ],
+      "main_blob": null
+    },
+    {
+      "path": "intranet/tests/uc020b-secretaria-page-static.php",
+      "candidate_blob": "3c9fa049cb0d646292ca097cd5ee92b0d686034e",
+      "origin": [
+        {
+          "pr": 973,
+          "head": "964826292b27f7c3e989a5d1dbd533c729ae760c",
+          "blob": "27bffa808d4957f0177a24f4f4bdd9f292060cdc",
+          "unchanged_blob": false
+        }
+      ],
+      "main_blob": null
+    },
+    {
+      "path": "intranet/tests/uc020b-secretaria-resolution-idempotency.test.cjs",
+      "candidate_blob": "8bf2de8324207f33136bfd91ce298074ad77dd78",
+      "origin": [
+        {
+          "pr": 973,
+          "head": "964826292b27f7c3e989a5d1dbd533c729ae760c",
+          "blob": "8bf2de8324207f33136bfd91ce298074ad77dd78",
+          "unchanged_blob": true
+        }
+      ],
+      "main_blob": null
+    },
+    {
+      "path": "intranet/tests/uc020b-signed-case-intake-pure.php",
+      "candidate_blob": "e07e0776ab5f9cece0f94721d08fe7a15e6491ba",
+      "origin": [
+        {
+          "pr": 973,
+          "head": "964826292b27f7c3e989a5d1dbd533c729ae760c",
+          "blob": "e07e0776ab5f9cece0f94721d08fe7a15e6491ba",
+          "unchanged_blob": true
+        }
+      ],
+      "main_blob": null
+    },
+    {
+      "path": "intranet/validar-descomptes-sensibles.php",
+      "candidate_blob": "3c8a6c2060992807ed129456e4815c40f6b3329d",
+      "origin": [
+        {
+          "pr": 973,
+          "head": "964826292b27f7c3e989a5d1dbd533c729ae760c",
+          "blob": "3c8a6c2060992807ed129456e4815c40f6b3329d",
+          "unchanged_blob": true
+        }
+      ],
+      "main_blob": null
+    },
+    {
+      "path": "sif/config/pay-domain-deployment.json",
+      "candidate_blob": "eceec84851f5425ec162c1e4aa5b97a21b614068",
+      "origin": [],
+      "main_blob": "efda9d2ec98f4b2ac31b2f394b6a27fe24225315"
+    },
+    {
+      "path": "sif/config/uc020b-intake.php",
+      "candidate_blob": "d7d8f8fb64a768cf8c1a5d8420f36e7ac24d75fc",
+      "origin": [
+        {
+          "pr": 973,
+          "head": "964826292b27f7c3e989a5d1dbd533c729ae760c",
+          "blob": "d7d8f8fb64a768cf8c1a5d8420f36e7ac24d75fc",
+          "unchanged_blob": true
+        }
+      ],
+      "main_blob": null
+    },
+    {
+      "path": "sif/config/uc020b-projection-hooks.example.php",
+      "candidate_blob": "92f0ec6d2f5279318ba576d0bc24fbd2ad2dfa1e",
+      "origin": [
+        {
+          "pr": 973,
+          "head": "964826292b27f7c3e989a5d1dbd533c729ae760c",
+          "blob": "92f0ec6d2f5279318ba576d0bc24fbd2ad2dfa1e",
+          "unchanged_blob": true
+        }
+      ],
+      "main_blob": null
+    },
+    {
+      "path": "sif/config/uc020b-projection.php",
+      "candidate_blob": "9653042b1f5cf5af5288b0050119bff225cbc6a3",
+      "origin": [
+        {
+          "pr": 973,
+          "head": "964826292b27f7c3e989a5d1dbd533c729ae760c",
+          "blob": "9653042b1f5cf5af5288b0050119bff225cbc6a3",
+          "unchanged_blob": true
+        }
+      ],
+      "main_blob": null
+    },
+    {
+      "path": "sif/config/uc020b-stage.php",
+      "candidate_blob": "b1ed73eb41c612360de61497765215f791add57e",
+      "origin": [
+        {
+          "pr": 973,
+          "head": "964826292b27f7c3e989a5d1dbd533c729ae760c",
+          "blob": "b1ed73eb41c612360de61497765215f791add57e",
+          "unchanged_blob": true
+        }
+      ],
+      "main_blob": null
+    },
+    {
+      "path": "sif/database/migrations/2026_10_17_000020_uc020b_operation_request_grant.sql",
+      "candidate_blob": "16cd88a27475021b0cba800c5d05f19591d728b2",
+      "origin": [
+        {
+          "pr": 973,
+          "head": "964826292b27f7c3e989a5d1dbd533c729ae760c",
+          "blob": "16cd88a27475021b0cba800c5d05f19591d728b2",
+          "unchanged_blob": true
+        }
+      ],
+      "main_blob": null
+    },
+    {
+      "path": "sif/public/api/discount-sensitive/intake.php",
+      "candidate_blob": "9a869c1a54e8853e921d70db0fb5948c94e93eb6",
+      "origin": [
+        {
+          "pr": 973,
+          "head": "964826292b27f7c3e989a5d1dbd533c729ae760c",
+          "blob": "9a869c1a54e8853e921d70db0fb5948c94e93eb6",
+          "unchanged_blob": true
+        }
+      ],
+      "main_blob": null
+    },
+    {
+      "path": "sif/public/api/discount-sensitive/projection.php",
+      "candidate_blob": "f6f34fd22d4a687cbe60080246a578e7943abe13",
+      "origin": [
+        {
+          "pr": 973,
+          "head": "964826292b27f7c3e989a5d1dbd533c729ae760c",
+          "blob": "f6f34fd22d4a687cbe60080246a578e7943abe13",
+          "unchanged_blob": true
+        }
+      ],
+      "main_blob": null
+    },
+    {
+      "path": "sif/public/api/discount-sensitive/stage-pending.php",
+      "candidate_blob": "9f880345c9b94e376fa54407e679874a23f74c06",
+      "origin": [
+        {
+          "pr": 973,
+          "head": "964826292b27f7c3e989a5d1dbd533c729ae760c",
+          "blob": "9f880345c9b94e376fa54407e679874a23f74c06",
+          "unchanged_blob": true
+        }
+      ],
+      "main_blob": null
+    },
+    {
+      "path": "sif/src/Domain/PrismaStudentDiscountPolicy.php",
+      "candidate_blob": "a72aceebd29f68f9892ae95603147948897c6713",
+      "origin": [
+        {
+          "pr": 1306,
+          "head": "386f5b357eb4e3cdd6ad6e9f4f0a1d1cc18e052f",
+          "blob": "a72aceebd29f68f9892ae95603147948897c6713",
+          "unchanged_blob": true
+        }
+      ],
+      "main_blob": "23919c1fef8d3241b7a12611864f878bbc67005c"
+    },
+    {
+      "path": "sif/src/Repository/CommercialOperationLineRepository.php",
+      "candidate_blob": "0f529cc91834d91b5b254fbbc5f81bb4e41cbd3d",
+      "origin": [
+        {
+          "pr": 1306,
+          "head": "386f5b357eb4e3cdd6ad6e9f4f0a1d1cc18e052f",
+          "blob": "0f529cc91834d91b5b254fbbc5f81bb4e41cbd3d",
+          "unchanged_blob": true
+        }
+      ],
+      "main_blob": "21e1b34cb82d23da3524c0793f56e5df82bbd388"
+    },
+    {
+      "path": "sif/src/Repository/CommercialOperationPartyRepository.php",
+      "candidate_blob": "6f757ed85e4f13ff13e518c72a5f54c271fa12cb",
+      "origin": [
+        {
+          "pr": 1306,
+          "head": "386f5b357eb4e3cdd6ad6e9f4f0a1d1cc18e052f",
+          "blob": "6f757ed85e4f13ff13e518c72a5f54c271fa12cb",
+          "unchanged_blob": true
+        }
+      ],
+      "main_blob": "5e0235eb2fba6015fa323d591c4be248708669bf"
+    },
+    {
+      "path": "sif/src/Repository/CommercialOperationRepository.php",
+      "candidate_blob": "1c7ad52f058f7bf67820e6151ef3b8bc16e57928",
+      "origin": [
+        {
+          "pr": 1306,
+          "head": "386f5b357eb4e3cdd6ad6e9f4f0a1d1cc18e052f",
+          "blob": "1c7ad52f058f7bf67820e6151ef3b8bc16e57928",
+          "unchanged_blob": true
+        }
+      ],
+      "main_blob": "7899f61db1eac5074719925edbf2002a4990b0c1"
+    },
+    {
+      "path": "sif/src/Repository/DiscountValidationRepository.php",
+      "candidate_blob": "137fa459d1b941d248175d4ac183ea6815fef3b0",
+      "origin": [
+        {
+          "pr": 1306,
+          "head": "386f5b357eb4e3cdd6ad6e9f4f0a1d1cc18e052f",
+          "blob": "137fa459d1b941d248175d4ac183ea6815fef3b0",
+          "unchanged_blob": true
+        }
+      ],
+      "main_blob": "3d542df687dd55359582a85f4c74cc24624bba8f"
+    },
+    {
+      "path": "sif/src/Repository/EnrollmentPaymentFlowLockRepository.php",
+      "candidate_blob": "dffc0783e25a5ee4993df2a598a2cb2f2e89639c",
+      "origin": [
+        {
+          "pr": 1306,
+          "head": "386f5b357eb4e3cdd6ad6e9f4f0a1d1cc18e052f",
+          "blob": "dffc0783e25a5ee4993df2a598a2cb2f2e89639c",
+          "unchanged_blob": true
+        }
+      ],
+      "main_blob": "f32d4647c90c19405ee48b23640cee689ec396ff"
+    },
+    {
+      "path": "sif/src/Repository/LegacyPrismaStudentHistoryRepository.php",
+      "candidate_blob": "7b6c74447d21c9277f27c229567c216c8764ee33",
+      "origin": [
+        {
+          "pr": 1306,
+          "head": "386f5b357eb4e3cdd6ad6e9f4f0a1d1cc18e052f",
+          "blob": "7b6c74447d21c9277f27c229567c216c8764ee33",
+          "unchanged_blob": true
+        }
+      ],
+      "main_blob": "8df99cead0deba4b0dfdcf2df09ffed7135d8792"
+    },
+    {
+      "path": "sif/src/Repository/OperationalEventRepository.php",
+      "candidate_blob": "8765f00bce674af634fafb5d736d0d418094dbe9",
+      "origin": [
+        {
+          "pr": 1306,
+          "head": "386f5b357eb4e3cdd6ad6e9f4f0a1d1cc18e052f",
+          "blob": "8765f00bce674af634fafb5d736d0d418094dbe9",
+          "unchanged_blob": true
+        }
+      ],
+      "main_blob": "9e9ff9d94460d7b4d4a14b7711f13301d292d5d0"
+    },
+    {
+      "path": "sif/src/Service/GroupSchoolPayerTakeoverGuard.php",
+      "candidate_blob": "170bd1fdcf6e4c54d202de4e5c953e2852124c8a",
+      "origin": [
+        {
+          "pr": 1306,
+          "head": "386f5b357eb4e3cdd6ad6e9f4f0a1d1cc18e052f",
+          "blob": "170bd1fdcf6e4c54d202de4e5c953e2852124c8a",
+          "unchanged_blob": true
+        }
+      ],
+      "main_blob": "c31c034ccd613cfd240a8b05cdd900306689e3a0"
+    },
+    {
+      "path": "sif/src/Service/LegacyPrismaStudentPriceSnapshotResolver.php",
+      "candidate_blob": "2eda2cef8e9e93d2de567f2accf1e2140abb29f1",
+      "origin": [
+        {
+          "pr": 1306,
+          "head": "386f5b357eb4e3cdd6ad6e9f4f0a1d1cc18e052f",
+          "blob": "2eda2cef8e9e93d2de567f2accf1e2140abb29f1",
+          "unchanged_blob": true
+        }
+      ],
+      "main_blob": "3c2cd55b51ec10d9c0f28a24c8900071e4d6b561"
+    },
+    {
+      "path": "sif/src/Service/PaymentLinkSourceBlockGuard.php",
+      "candidate_blob": "e6295a2667be4dca99925dabf576bdf9460e90f5",
+      "origin": [
+        {
+          "pr": 1306,
+          "head": "386f5b357eb4e3cdd6ad6e9f4f0a1d1cc18e052f",
+          "blob": "e6295a2667be4dca99925dabf576bdf9460e90f5",
+          "unchanged_blob": true
+        }
+      ],
+      "main_blob": "ad2013d2689d95cec096c344c92e0f44f1679487"
+    },
+    {
+      "path": "sif/src/Service/RedsysCourseSifBalanceGuard.php",
+      "candidate_blob": "9e3084b629a39028b0c1eb5104bd69f19a894cc9",
+      "origin": [
+        {
+          "pr": 1306,
+          "head": "386f5b357eb4e3cdd6ad6e9f4f0a1d1cc18e052f",
+          "blob": "9e3084b629a39028b0c1eb5104bd69f19a894cc9",
+          "unchanged_blob": true
+        }
+      ],
+      "main_blob": "f30ed1e9f9297c769d6d9af4238e09d9536e5e77"
+    },
+    {
+      "path": "sif/src/Service/ResolvedInvoiceVisibilityPolicy.php",
+      "candidate_blob": "098b5158b83ffb254cdd45699db47836c5dc7a08",
+      "origin": [
+        {
+          "pr": 973,
+          "head": "964826292b27f7c3e989a5d1dbd533c729ae760c",
+          "blob": "098b5158b83ffb254cdd45699db47836c5dc7a08",
+          "unchanged_blob": true
+        }
+      ],
+      "main_blob": "b93d7fc44749d679393f749b077cd68ab7f69e27"
+    },
+    {
+      "path": "sif/src/Service/SensitiveDiscountApprovedAmountBinder.php",
+      "candidate_blob": "6add66d77061cd4509bae2c301c86c7b7fd74348",
+      "origin": [
+        {
+          "pr": 973,
+          "head": "964826292b27f7c3e989a5d1dbd533c729ae760c",
+          "blob": "6add66d77061cd4509bae2c301c86c7b7fd74348",
+          "unchanged_blob": true
+        }
+      ],
+      "main_blob": null
+    },
+    {
+      "path": "sif/src/Service/SensitiveDiscountAuthorizedProjectionAdapter.php",
+      "candidate_blob": "06b28c91b5aecf35a1113f3fb822c8227f3aa1b5",
+      "origin": [
+        {
+          "pr": 973,
+          "head": "964826292b27f7c3e989a5d1dbd533c729ae760c",
+          "blob": "06b28c91b5aecf35a1113f3fb822c8227f3aa1b5",
+          "unchanged_blob": true
+        }
+      ],
+      "main_blob": null
+    },
+    {
+      "path": "sif/src/Service/SensitiveDiscountCaseIntakeAuthority.php",
+      "candidate_blob": "896afb8ed2f8675406f5431ef9c9903924b42af8",
+      "origin": [
+        {
+          "pr": 973,
+          "head": "964826292b27f7c3e989a5d1dbd533c729ae760c",
+          "blob": "896afb8ed2f8675406f5431ef9c9903924b42af8",
+          "unchanged_blob": true
+        }
+      ],
+      "main_blob": null
+    },
+    {
+      "path": "sif/src/Service/SensitiveDiscountCaseRegistrationService.php",
+      "candidate_blob": "272e720c18b78032d9ef6ddb45263896cf8b52bf",
+      "origin": [
+        {
+          "pr": 973,
+          "head": "964826292b27f7c3e989a5d1dbd533c729ae760c",
+          "blob": "272e720c18b78032d9ef6ddb45263896cf8b52bf",
+          "unchanged_blob": true
+        }
+      ],
+      "main_blob": null
+    },
+    {
+      "path": "sif/src/Service/SensitiveDiscountDenialOfferPlanner.php",
+      "candidate_blob": "9be9e1c4988e366b2478235693af26f493ceb1ee",
+      "origin": [
+        {
+          "pr": 973,
+          "head": "964826292b27f7c3e989a5d1dbd533c729ae760c",
+          "blob": "9be9e1c4988e366b2478235693af26f493ceb1ee",
+          "unchanged_blob": true
+        }
+      ],
+      "main_blob": null
+    },
+    {
+      "path": "sif/src/Service/SensitiveDiscountNeutralNotificationOutboxService.php",
+      "candidate_blob": "2941144e3f1025075fc78839a5b0e4bdbda4c8e3",
+      "origin": [
+        {
+          "pr": 973,
+          "head": "964826292b27f7c3e989a5d1dbd533c729ae760c",
+          "blob": "2941144e3f1025075fc78839a5b0e4bdbda4c8e3",
+          "unchanged_blob": true
+        }
+      ],
+      "main_blob": null
+    },
+    {
+      "path": "sif/src/Service/SensitiveDiscountNeutralNotificationPlan.php",
+      "candidate_blob": "d490c242c58ec36abbaca4a70c09097294da614f",
+      "origin": [
+        {
+          "pr": 973,
+          "head": "964826292b27f7c3e989a5d1dbd533c729ae760c",
+          "blob": "d490c242c58ec36abbaca4a70c09097294da614f",
+          "unchanged_blob": true
+        }
+      ],
+      "main_blob": null
+    },
+    {
+      "path": "sif/src/Service/SensitiveDiscountPendingCommercialStager.php",
+      "candidate_blob": "b4d658e0ed4d349d7aecfa2e685bc779d8cac878",
+      "origin": [
+        {
+          "pr": 973,
+          "head": "964826292b27f7c3e989a5d1dbd533c729ae760c",
+          "blob": "b4d658e0ed4d349d7aecfa2e685bc779d8cac878",
+          "unchanged_blob": true
+        }
+      ],
+      "main_blob": null
+    },
+    {
+      "path": "sif/src/Service/SensitiveDiscountPendingEnrollmentGuard.php",
+      "candidate_blob": "9e743ec7896c3260bc9a1d27ac0f05717c8df358",
+      "origin": [
+        {
+          "pr": 973,
+          "head": "964826292b27f7c3e989a5d1dbd533c729ae760c",
+          "blob": "9e743ec7896c3260bc9a1d27ac0f05717c8df358",
+          "unchanged_blob": true
+        }
+      ],
+      "main_blob": null
+    },
+    {
+      "path": "sif/src/Service/SensitiveDiscountPendingReceiptIntegrity.php",
+      "candidate_blob": "8e3db172b29df698c08ef600939259bc2997d59b",
+      "origin": [
+        {
+          "pr": 973,
+          "head": "964826292b27f7c3e989a5d1dbd533c729ae760c",
+          "blob": "8e3db172b29df698c08ef600939259bc2997d59b",
+          "unchanged_blob": true
+        }
+      ],
+      "main_blob": null
+    },
+    {
+      "path": "sif/src/Service/SensitiveDiscountProjectionApplication.php",
+      "candidate_blob": "e9283337ebf5e8cb13ff38e37494e1b772cbdb8d",
+      "origin": [
+        {
+          "pr": 973,
+          "head": "964826292b27f7c3e989a5d1dbd533c729ae760c",
+          "blob": "e9283337ebf5e8cb13ff38e37494e1b772cbdb8d",
+          "unchanged_blob": true
+        }
+      ],
+      "main_blob": null
+    },
+    {
+      "path": "sif/src/Service/SensitiveDiscountProjectionCaseAuthority.php",
+      "candidate_blob": "5364c6dc16b2e753373be9607e7435506e36a167",
+      "origin": [
+        {
+          "pr": 973,
+          "head": "964826292b27f7c3e989a5d1dbd533c729ae760c",
+          "blob": "5364c6dc16b2e753373be9607e7435506e36a167",
+          "unchanged_blob": true
+        }
+      ],
+      "main_blob": null
+    },
+    {
+      "path": "sif/src/Service/SensitiveDiscountProjectionCoordinator.php",
+      "candidate_blob": "92a387a6cf50aeb352fc215b6ab0a069cb56ae1d",
+      "origin": [
+        {
+          "pr": 973,
+          "head": "964826292b27f7c3e989a5d1dbd533c729ae760c",
+          "blob": "92a387a6cf50aeb352fc215b6ab0a069cb56ae1d",
+          "unchanged_blob": true
+        }
+      ],
+      "main_blob": null
+    },
+    {
+      "path": "sif/src/Service/SensitiveDiscountProjectionFinalizer.php",
+      "candidate_blob": "0dca46f7ca777ad3195a51425f775ffe69c1cf6a",
+      "origin": [
+        {
+          "pr": 973,
+          "head": "964826292b27f7c3e989a5d1dbd533c729ae760c",
+          "blob": "0dca46f7ca777ad3195a51425f775ffe69c1cf6a",
+          "unchanged_blob": true
+        }
+      ],
+      "main_blob": null
+    },
+    {
+      "path": "sif/src/Service/SensitiveDiscountProjectionJournal.php",
+      "candidate_blob": "9278453b1967be9eef8d4f329759eada92224931",
+      "origin": [
+        {
+          "pr": 973,
+          "head": "964826292b27f7c3e989a5d1dbd533c729ae760c",
+          "blob": "9278453b1967be9eef8d4f329759eada92224931",
+          "unchanged_blob": true
+        }
+      ],
+      "main_blob": null
+    },
+    {
+      "path": "sif/src/Service/SensitiveDiscountProjectionPayload.php",
+      "candidate_blob": "97d1c929c124b74bf6b9ad771488eb4643420bfb",
+      "origin": [
+        {
+          "pr": 973,
+          "head": "964826292b27f7c3e989a5d1dbd533c729ae760c",
+          "blob": "97d1c929c124b74bf6b9ad771488eb4643420bfb",
+          "unchanged_blob": true
+        }
+      ],
+      "main_blob": null
+    },
+    {
+      "path": "sif/src/Service/SensitiveDiscountProjectionPreflight.php",
+      "candidate_blob": "92f0960e02a7d09e020ad692ff25b74b88073f19",
+      "origin": [
+        {
+          "pr": 973,
+          "head": "964826292b27f7c3e989a5d1dbd533c729ae760c",
+          "blob": "92f0960e02a7d09e020ad692ff25b74b88073f19",
+          "unchanged_blob": true
+        }
+      ],
+      "main_blob": null
+    },
+    {
+      "path": "sif/src/Service/SensitiveDiscountProjectionReconfirmation.php",
+      "candidate_blob": "af2760b85ea53838cd3a383a074db6dcc7a110e3",
+      "origin": [
+        {
+          "pr": 973,
+          "head": "964826292b27f7c3e989a5d1dbd533c729ae760c",
+          "blob": "af2760b85ea53838cd3a383a074db6dcc7a110e3",
+          "unchanged_blob": true
+        }
+      ],
+      "main_blob": null
+    },
+    {
+      "path": "sif/src/Service/SensitiveDiscountProjectionRecoveryPolicy.php",
+      "candidate_blob": "ce07ce7ce64732b9f0f114bb5288419d63426140",
+      "origin": [
+        {
+          "pr": 973,
+          "head": "964826292b27f7c3e989a5d1dbd533c729ae760c",
+          "blob": "ce07ce7ce64732b9f0f114bb5288419d63426140",
+          "unchanged_blob": true
+        }
+      ],
+      "main_blob": null
+    },
+    {
+      "path": "sif/src/Service/SensitiveDiscountProjectionServiceFactory.php",
+      "candidate_blob": "67f14c1ae5ad22b1fc1c6af5155cd92298fa7c9f",
+      "origin": [
+        {
+          "pr": 973,
+          "head": "964826292b27f7c3e989a5d1dbd533c729ae760c",
+          "blob": "67f14c1ae5ad22b1fc1c6af5155cd92298fa7c9f",
+          "unchanged_blob": true
+        }
+      ],
+      "main_blob": null
+    },
+    {
+      "path": "sif/src/Service/SensitiveDiscountProjectionWebConnection.php",
+      "candidate_blob": "ce8d40df2f2272732408a8bb4304f4138bb4cc2a",
+      "origin": [
+        {
+          "pr": 973,
+          "head": "964826292b27f7c3e989a5d1dbd533c729ae760c",
+          "blob": "ce8d40df2f2272732408a8bb4304f4138bb4cc2a",
+          "unchanged_blob": true
+        }
+      ],
+      "main_blob": null
+    },
+    {
+      "path": "sif/src/Service/SensitiveDiscountPublicLineFactory.php",
+      "candidate_blob": "f4adfe3ca840ad0ba599fb951dbef63ac7b70bc0",
+      "origin": [
+        {
+          "pr": 973,
+          "head": "964826292b27f7c3e989a5d1dbd533c729ae760c",
+          "blob": "f4adfe3ca840ad0ba599fb951dbef63ac7b70bc0",
+          "unchanged_blob": true
+        }
+      ],
+      "main_blob": null
+    },
+    {
+      "path": "sif/src/Service/SensitiveDiscountWebProjectionWriter.php",
+      "candidate_blob": "a10f9c0da7f5aecd5f686e2f3f7164651713a28a",
+      "origin": [
+        {
+          "pr": 973,
+          "head": "964826292b27f7c3e989a5d1dbd533c729ae760c",
+          "blob": "a10f9c0da7f5aecd5f686e2f3f7164651713a28a",
+          "unchanged_blob": true
+        }
+      ],
+      "main_blob": null
+    },
+    {
+      "path": "sif/src/Service/SensitiveDiscountWebReceipt.php",
+      "candidate_blob": "333f98a8d4b15023e407044e65095aabe7e43e3a",
+      "origin": [
+        {
+          "pr": 973,
+          "head": "964826292b27f7c3e989a5d1dbd533c729ae760c",
+          "blob": "333f98a8d4b15023e407044e65095aabe7e43e3a",
+          "unchanged_blob": true
+        }
+      ],
+      "main_blob": null
+    },
+    {
+      "path": "sif/src/Service/SensitiveDiscountWebReceiptVerifier.php",
+      "candidate_blob": "18c7c024f6702fc55da13da516991056234c4d89",
+      "origin": [
+        {
+          "pr": 973,
+          "head": "964826292b27f7c3e989a5d1dbd533c729ae760c",
+          "blob": "18c7c024f6702fc55da13da516991056234c4d89",
+          "unchanged_blob": true
+        }
+      ],
+      "main_blob": null
+    },
+    {
+      "path": "sif/tests/Unit/PrismaStudentDiscountPolicyTest.php",
+      "candidate_blob": "d0dd9d199198f59dbd3e99d1c54e3d5649190209",
+      "origin": [
+        {
+          "pr": 1306,
+          "head": "386f5b357eb4e3cdd6ad6e9f4f0a1d1cc18e052f",
+          "blob": "d0dd9d199198f59dbd3e99d1c54e3d5649190209",
+          "unchanged_blob": true
+        }
+      ],
+      "main_blob": "317ec40cf5acc36f2a18ecdc3811e1538bba0c93"
+    },
+    {
+      "path": "sif/tests/Unit/ResolvedInvoiceVisibilityPolicyTest.php",
+      "candidate_blob": "1a98abcd6d922934bab5aa7cb3db0c7d1b3afefb",
+      "origin": [
+        {
+          "pr": 973,
+          "head": "964826292b27f7c3e989a5d1dbd533c729ae760c",
+          "blob": "1a98abcd6d922934bab5aa7cb3db0c7d1b3afefb",
+          "unchanged_blob": true
+        }
+      ],
+      "main_blob": "ed7aa05cf2fb38d31827c50682f81b4bef970e93"
+    },
+    {
+      "path": "sif/tests/run-uc020-balance-conservation-property-offline.php",
+      "candidate_blob": "032dbe74d49e14353404886dc475ed1c89767cd3",
+      "origin": [
+        {
+          "pr": 1306,
+          "head": "386f5b357eb4e3cdd6ad6e9f4f0a1d1cc18e052f",
+          "blob": "032dbe74d49e14353404886dc475ed1c89767cd3",
+          "unchanged_blob": true
+        }
+      ],
+      "main_blob": null
+    },
+    {
+      "path": "sif/tests/run-uc020-commercial-pdo-no-db.php",
+      "candidate_blob": "d730706ba25f048c61ba11664099950d6080b19c",
+      "origin": [
+        {
+          "pr": 1306,
+          "head": "386f5b357eb4e3cdd6ad6e9f4f0a1d1cc18e052f",
+          "blob": "d730706ba25f048c61ba11664099950d6080b19c",
+          "unchanged_blob": true
+        }
+      ],
+      "main_blob": null
+    },
+    {
+      "path": "sif/tests/run-uc020-course-balance-pdo-offline.php",
+      "candidate_blob": "8574c9fcf0f9d5d2f5efbe86abaf642f2ca8a4a5",
+      "origin": [
+        {
+          "pr": 1306,
+          "head": "386f5b357eb4e3cdd6ad6e9f4f0a1d1cc18e052f",
+          "blob": "8574c9fcf0f9d5d2f5efbe86abaf642f2ca8a4a5",
+          "unchanged_blob": true
+        }
+      ],
+      "main_blob": null
+    },
+    {
+      "path": "sif/tests/run-uc020-discount-repo-failclosed-offline.php",
+      "candidate_blob": "9a05d42aee92408eb30653887840835983ce3b95",
+      "origin": [
+        {
+          "pr": 1306,
+          "head": "386f5b357eb4e3cdd6ad6e9f4f0a1d1cc18e052f",
+          "blob": "9a05d42aee92408eb30653887840835983ce3b95",
+          "unchanged_blob": true
+        }
+      ],
+      "main_blob": null
+    },
+    {
+      "path": "sif/tests/run-uc020-discount-sqlstate-offline.php",
+      "candidate_blob": "7d51eb5134e01ca1866cac058242d8c3fe7b4d61",
+      "origin": [
+        {
+          "pr": 1306,
+          "head": "386f5b357eb4e3cdd6ad6e9f4f0a1d1cc18e052f",
+          "blob": "7d51eb5134e01ca1866cac058242d8c3fe7b4d61",
+          "unchanged_blob": true
+        }
+      ],
+      "main_blob": null
+    },
+    {
+      "path": "sif/tests/run-uc020-enrollment-payment-lock-pdo-offline.php",
+      "candidate_blob": "00a621a625abcbb96d28a353a7509b6df433a0af",
+      "origin": [
+        {
+          "pr": 1306,
+          "head": "386f5b357eb4e3cdd6ad6e9f4f0a1d1cc18e052f",
+          "blob": "00a621a625abcbb96d28a353a7509b6df433a0af",
+          "unchanged_blob": true
+        }
+      ],
+      "main_blob": null
+    },
+    {
+      "path": "sif/tests/run-uc020-integration-offline-suite.php",
+      "candidate_blob": "b3df2445e2b2ceb778dfbb8fa0cbdab3cc7fdcc2",
+      "origin": [
+        {
+          "pr": 1306,
+          "head": "386f5b357eb4e3cdd6ad6e9f4f0a1d1cc18e052f",
+          "blob": "b3df2445e2b2ceb778dfbb8fa0cbdab3cc7fdcc2",
+          "unchanged_blob": true
+        }
+      ],
+      "main_blob": null
+    },
+    {
+      "path": "sif/tests/run-uc020-pay-guards-composed-pdo-offline.php",
+      "candidate_blob": "de8af659571050bf2258bda25efebb41438310a6",
+      "origin": [
+        {
+          "pr": 1306,
+          "head": "386f5b357eb4e3cdd6ad6e9f4f0a1d1cc18e052f",
+          "blob": "de8af659571050bf2258bda25efebb41438310a6",
+          "unchanged_blob": true
+        }
+      ],
+      "main_blob": null
+    },
+    {
+      "path": "sif/tests/run-uc020-payment-preflight-composed-pdo-offline.php",
+      "candidate_blob": "9ef0406ad54f5344a4dac8d9df1dadaa15229ef8",
+      "origin": [
+        {
+          "pr": 1306,
+          "head": "386f5b357eb4e3cdd6ad6e9f4f0a1d1cc18e052f",
+          "blob": "9ef0406ad54f5344a4dac8d9df1dadaa15229ef8",
+          "unchanged_blob": true
+        }
+      ],
+      "main_blob": null
+    },
+    {
+      "path": "sif/tests/run-uc020-payment-source-block-pdo-offline.php",
+      "candidate_blob": "919fe59bd68c18afef3ef3ddaa764ffc0453c0a1",
+      "origin": [
+        {
+          "pr": 1306,
+          "head": "386f5b357eb4e3cdd6ad6e9f4f0a1d1cc18e052f",
+          "blob": "919fe59bd68c18afef3ef3ddaa764ffc0453c0a1",
+          "unchanged_blob": true
+        }
+      ],
+      "main_blob": null
+    },
+    {
+      "path": "sif/tests/run-uc020-school-payer-guard-pdo-offline.php",
+      "candidate_blob": "280876e4cc2aa78818125856ea7c6579eb569a97",
+      "origin": [
+        {
+          "pr": 1306,
+          "head": "386f5b357eb4e3cdd6ad6e9f4f0a1d1cc18e052f",
+          "blob": "280876e4cc2aa78818125856ea7c6579eb569a97",
+          "unchanged_blob": true
+        }
+      ],
+      "main_blob": null
+    },
+    {
+      "path": "sif/tests/run-uc020a-historical-tariff-id-bounds-offline.php",
+      "candidate_blob": "6d198f6880269ec91d3975798ad36cbe1d9c85cd",
+      "origin": [
+        {
+          "pr": 1306,
+          "head": "386f5b357eb4e3cdd6ad6e9f4f0a1d1cc18e052f",
+          "blob": "6d198f6880269ec91d3975798ad36cbe1d9c85cd",
+          "unchanged_blob": true
+        }
+      ],
+      "main_blob": null
+    },
+    {
+      "path": "sif/tests/run-uc020a-history-pdo-failclosed-offline.php",
+      "candidate_blob": "305d4f1fa4114cad88650a0d382f4f98a32f26a1",
+      "origin": [
+        {
+          "pr": 1306,
+          "head": "386f5b357eb4e3cdd6ad6e9f4f0a1d1cc18e052f",
+          "blob": "305d4f1fa4114cad88650a0d382f4f98a32f26a1",
+          "unchanged_blob": true
+        }
+      ],
+      "main_blob": null
+    },
+    {
+      "path": "sif/tests/run-uc020a-pdo-modes-offline.php",
+      "candidate_blob": "1fa4b48fa5f82a3b8a0c157304b79826b086959d",
+      "origin": [
+        {
+          "pr": 1306,
+          "head": "386f5b357eb4e3cdd6ad6e9f4f0a1d1cc18e052f",
+          "blob": "1fa4b48fa5f82a3b8a0c157304b79826b086959d",
+          "unchanged_blob": true
+        }
+      ],
+      "main_blob": null
+    },
+    {
+      "path": "sif/tests/run-uc020a-policy-sql-parity-offline.php",
+      "candidate_blob": "08bf90566743a43db30259cd03eb529a7ef5bae6",
+      "origin": [
+        {
+          "pr": 1306,
+          "head": "386f5b357eb4e3cdd6ad6e9f4f0a1d1cc18e052f",
+          "blob": "08bf90566743a43db30259cd03eb529a7ef5bae6",
+          "unchanged_blob": true
+        }
+      ],
+      "main_blob": null
+    },
+    {
+      "path": "sif/tests/run-uc020b-approved-amount-fakepdo.php",
+      "candidate_blob": "85b34003e379ff09ec6ce77c4cb9957390bbad17",
+      "origin": [
+        {
+          "pr": 973,
+          "head": "964826292b27f7c3e989a5d1dbd533c729ae760c",
+          "blob": "85b34003e379ff09ec6ce77c4cb9957390bbad17",
+          "unchanged_blob": true
+        }
+      ],
+      "main_blob": null
+    },
+    {
+      "path": "sif/tests/run-uc020b-authorized-projection-adapter-pure.php",
+      "candidate_blob": "abe15bfb59a1f795ee9e4acec4948f2d547b94e5",
+      "origin": [
+        {
+          "pr": 973,
+          "head": "964826292b27f7c3e989a5d1dbd533c729ae760c",
+          "blob": "abe15bfb59a1f795ee9e4acec4948f2d547b94e5",
+          "unchanged_blob": true
+        }
+      ],
+      "main_blob": null
+    },
+    {
+      "path": "sif/tests/run-uc020b-case-intake-authority-fakepdo.php",
+      "candidate_blob": "67b69133bb9857410abd2a49c6b009092b0375f3",
+      "origin": [
+        {
+          "pr": 973,
+          "head": "964826292b27f7c3e989a5d1dbd533c729ae760c",
+          "blob": "67b69133bb9857410abd2a49c6b009092b0375f3",
+          "unchanged_blob": true
+        }
+      ],
+      "main_blob": null
+    },
+    {
+      "path": "sif/tests/run-uc020b-case-registration-fakepdo.php",
+      "candidate_blob": "aefcb655fe6545c0c84553aa535ec90de92df356",
+      "origin": [
+        {
+          "pr": 973,
+          "head": "964826292b27f7c3e989a5d1dbd533c729ae760c",
+          "blob": "aefcb655fe6545c0c84553aa535ec90de92df356",
+          "unchanged_blob": true
+        }
+      ],
+      "main_blob": null
+    },
+    {
+      "path": "sif/tests/run-uc020b-denial-offer-pure.php",
+      "candidate_blob": "2492dea4009477796e98db8aec7d27c5afb13922",
+      "origin": [
+        {
+          "pr": 973,
+          "head": "964826292b27f7c3e989a5d1dbd533c729ae760c",
+          "blob": "2492dea4009477796e98db8aec7d27c5afb13922",
+          "unchanged_blob": true
+        }
+      ],
+      "main_blob": null
+    },
+    {
+      "path": "sif/tests/run-uc020b-intake-surface-static.php",
+      "candidate_blob": "c081af8756aebcf0d55b8281f6082a0c8aee5ca5",
+      "origin": [
+        {
+          "pr": 973,
+          "head": "964826292b27f7c3e989a5d1dbd533c729ae760c",
+          "blob": "08cc369d3d35fa15300b6a59819ecfa486aad962",
+          "unchanged_blob": false
+        }
+      ],
+      "main_blob": null
+    },
+    {
+      "path": "sif/tests/run-uc020b-neutral-notification-outbox-fakepdo.php",
+      "candidate_blob": "fa0ae70c64aa15005def10bbf4c85077d8f283cd",
+      "origin": [
+        {
+          "pr": 973,
+          "head": "964826292b27f7c3e989a5d1dbd533c729ae760c",
+          "blob": "fa0ae70c64aa15005def10bbf4c85077d8f283cd",
+          "unchanged_blob": true
+        }
+      ],
+      "main_blob": null
+    },
+    {
+      "path": "sif/tests/run-uc020b-neutral-notification-plan-pure.php",
+      "candidate_blob": "77e0e7c2b65e3e7a9e82b1a600d4b260cb6c0c7c",
+      "origin": [
+        {
+          "pr": 973,
+          "head": "964826292b27f7c3e989a5d1dbd533c729ae760c",
+          "blob": "77e0e7c2b65e3e7a9e82b1a600d4b260cb6c0c7c",
+          "unchanged_blob": true
+        }
+      ],
+      "main_blob": null
+    },
+    {
+      "path": "sif/tests/run-uc020b-offline-suite.php",
+      "candidate_blob": "9b14f2916a9bb785fdf5f6f13218d3796b4d3d2f",
+      "origin": [
+        {
+          "pr": 973,
+          "head": "964826292b27f7c3e989a5d1dbd533c729ae760c",
+          "blob": "0a77ea55d6c1e529cb1c4e10bff300bd8d3a320a",
+          "unchanged_blob": false
+        }
+      ],
+      "main_blob": null
+    },
+    {
+      "path": "sif/tests/run-uc020b-pending-receipt-integrity-pure.php",
+      "candidate_blob": "79c0bc1792536557648c5f618016bf6529173bb0",
+      "origin": [
+        {
+          "pr": 973,
+          "head": "964826292b27f7c3e989a5d1dbd533c729ae760c",
+          "blob": "79c0bc1792536557648c5f618016bf6529173bb0",
+          "unchanged_blob": true
+        }
+      ],
+      "main_blob": null
+    },
+    {
+      "path": "sif/tests/run-uc020b-pending-web-enrollment-fakepdo.php",
+      "candidate_blob": "28382aee83158753bd8b665fede59f96c7a69386",
+      "origin": [
+        {
+          "pr": 973,
+          "head": "964826292b27f7c3e989a5d1dbd533c729ae760c",
+          "blob": "28382aee83158753bd8b665fede59f96c7a69386",
+          "unchanged_blob": true
+        }
+      ],
+      "main_blob": null
+    },
+    {
+      "path": "sif/tests/run-uc020b-postdone-notification-pure.php",
+      "candidate_blob": "0472ca464e917863fd2b76893e82c5e3d5d0bf71",
+      "origin": [
+        {
+          "pr": 973,
+          "head": "964826292b27f7c3e989a5d1dbd533c729ae760c",
+          "blob": "0472ca464e917863fd2b76893e82c5e3d5d0bf71",
+          "unchanged_blob": true
+        }
+      ],
+      "main_blob": null
+    },
+    {
+      "path": "sif/tests/run-uc020b-projection-coordinator-pure.php",
+      "candidate_blob": "0d93fb7082be0944c2b27034221ee6a62ef5574e",
+      "origin": [
+        {
+          "pr": 973,
+          "head": "964826292b27f7c3e989a5d1dbd533c729ae760c",
+          "blob": "0d93fb7082be0944c2b27034221ee6a62ef5574e",
+          "unchanged_blob": true
+        }
+      ],
+      "main_blob": null
+    },
+    {
+      "path": "sif/tests/run-uc020b-projection-entry-boundary-fakepdo.php",
+      "candidate_blob": "06c5e8d0f6e5fb605fc9815840685f019d98601c",
+      "origin": [
+        {
+          "pr": 973,
+          "head": "964826292b27f7c3e989a5d1dbd533c729ae760c",
+          "blob": "06c5e8d0f6e5fb605fc9815840685f019d98601c",
+          "unchanged_blob": true
+        }
+      ],
+      "main_blob": null
+    },
+    {
+      "path": "sif/tests/run-uc020b-projection-finalizer-fakepdo.php",
+      "candidate_blob": "941ba33484df0229e6b945bdf7596b0074369419",
+      "origin": [
+        {
+          "pr": 973,
+          "head": "964826292b27f7c3e989a5d1dbd533c729ae760c",
+          "blob": "941ba33484df0229e6b945bdf7596b0074369419",
+          "unchanged_blob": true
+        }
+      ],
+      "main_blob": null
+    },
+    {
+      "path": "sif/tests/run-uc020b-projection-journal-fakepdo.php",
+      "candidate_blob": "70b9e036be94257baee9ac9863275ba54824a75b",
+      "origin": [
+        {
+          "pr": 973,
+          "head": "964826292b27f7c3e989a5d1dbd533c729ae760c",
+          "blob": "70b9e036be94257baee9ac9863275ba54824a75b",
+          "unchanged_blob": true
+        }
+      ],
+      "main_blob": null
+    },
+    {
+      "path": "sif/tests/run-uc020b-projection-payload-pure.php",
+      "candidate_blob": "89eb0c13ac981d96e53114587372f4b8e10c0332",
+      "origin": [
+        {
+          "pr": 973,
+          "head": "964826292b27f7c3e989a5d1dbd533c729ae760c",
+          "blob": "89eb0c13ac981d96e53114587372f4b8e10c0332",
+          "unchanged_blob": true
+        }
+      ],
+      "main_blob": null
+    },
+    {
+      "path": "sif/tests/run-uc020b-projection-preflight-fakepdo.php",
+      "candidate_blob": "9ff1d71a06e40b68aa4a9fe0c5486878290912b7",
+      "origin": [
+        {
+          "pr": 973,
+          "head": "964826292b27f7c3e989a5d1dbd533c729ae760c",
+          "blob": "9ff1d71a06e40b68aa4a9fe0c5486878290912b7",
+          "unchanged_blob": true
+        }
+      ],
+      "main_blob": null
+    },
+    {
+      "path": "sif/tests/run-uc020b-projection-reconfirmation-fakepdo.php",
+      "candidate_blob": "1694ea08322a30c96b0b803c45505d84f2ae18e4",
+      "origin": [
+        {
+          "pr": 973,
+          "head": "964826292b27f7c3e989a5d1dbd533c729ae760c",
+          "blob": "1694ea08322a30c96b0b803c45505d84f2ae18e4",
+          "unchanged_blob": true
+        }
+      ],
+      "main_blob": null
+    },
+    {
+      "path": "sif/tests/run-uc020b-projection-recovery-pure.php",
+      "candidate_blob": "912728e398d882f47641ee4ca52d671ee2c4e400",
+      "origin": [
+        {
+          "pr": 973,
+          "head": "964826292b27f7c3e989a5d1dbd533c729ae760c",
+          "blob": "912728e398d882f47641ee4ca52d671ee2c4e400",
+          "unchanged_blob": true
+        }
+      ],
+      "main_blob": null
+    },
+    {
+      "path": "sif/tests/run-uc020b-projection-route-config-offline.php",
+      "candidate_blob": "2a677899962f99496eb2b4500755ec3030ed8347",
+      "origin": [
+        {
+          "pr": 973,
+          "head": "964826292b27f7c3e989a5d1dbd533c729ae760c",
+          "blob": "2a677899962f99496eb2b4500755ec3030ed8347",
+          "unchanged_blob": true
+        }
+      ],
+      "main_blob": null
+    },
+    {
+      "path": "sif/tests/run-uc020b-public-line-pure.php",
+      "candidate_blob": "6589fbd27259b75f218d1bae64c2d9374b350b30",
+      "origin": [
+        {
+          "pr": 973,
+          "head": "964826292b27f7c3e989a5d1dbd533c729ae760c",
+          "blob": "6589fbd27259b75f218d1bae64c2d9374b350b30",
+          "unchanged_blob": true
+        }
+      ],
+      "main_blob": null
+    },
+    {
+      "path": "sif/tests/run-uc020b-sensitive-invoice-projection-pure.php",
+      "candidate_blob": "16e8834a259d3ce6c62250d1d4f32b960b9e9b6f",
+      "origin": [
+        {
+          "pr": 973,
+          "head": "964826292b27f7c3e989a5d1dbd533c729ae760c",
+          "blob": "16e8834a259d3ce6c62250d1d4f32b960b9e9b6f",
+          "unchanged_blob": true
+        }
+      ],
+      "main_blob": null
+    },
+    {
+      "path": "sif/tests/run-uc020b-web-commercial-stager-fakepdo.php",
+      "candidate_blob": "e6d3c491a4e5416d05608c01f8ec786199b4cf35",
+      "origin": [
+        {
+          "pr": 973,
+          "head": "964826292b27f7c3e989a5d1dbd533c729ae760c",
+          "blob": "cec144e0bc2df5417fb43469869d8e76908c8b12",
+          "unchanged_blob": false
+        }
+      ],
+      "main_blob": null
+    },
+    {
+      "path": "sif/tests/run-uc020b-web-projection-writer-fakepdo.php",
+      "candidate_blob": "72785fc886b700afc0fddbf77b8381340c6e37b7",
+      "origin": [
+        {
+          "pr": 973,
+          "head": "964826292b27f7c3e989a5d1dbd533c729ae760c",
+          "blob": "72785fc886b700afc0fddbf77b8381340c6e37b7",
+          "unchanged_blob": true
+        }
+      ],
+      "main_blob": null
+    },
+    {
+      "path": "sif/tests/run-uc020b-web-receipt-verifier-fakepdo.php",
+      "candidate_blob": "8cf87ef6a2e20d932c7c445db481329657f9f47a",
+      "origin": [
+        {
+          "pr": 973,
+          "head": "964826292b27f7c3e989a5d1dbd533c729ae760c",
+          "blob": "8cf87ef6a2e20d932c7c445db481329657f9f47a",
+          "unchanged_blob": true
+        }
+      ],
+      "main_blob": null
+    },
+    {
+      "path": "sif/tests/uc020_commercial_pdo_integration_contract.test.cjs",
+      "candidate_blob": "4fb109536b8864c318d648de73d250cee6f35408",
+      "origin": [
+        {
+          "pr": 1306,
+          "head": "386f5b357eb4e3cdd6ad6e9f4f0a1d1cc18e052f",
+          "blob": "4fb109536b8864c318d648de73d250cee6f35408",
+          "unchanged_blob": true
+        }
+      ],
+      "main_blob": null
+    },
+    {
+      "path": "sif/tests/uc020_offline_runner_selftest.php",
+      "candidate_blob": "bb92c05217266a380c701fc7e5e4dea7c7eeed17",
+      "origin": [
+        {
+          "pr": 1306,
+          "head": "386f5b357eb4e3cdd6ad6e9f4f0a1d1cc18e052f",
+          "blob": "bb92c05217266a380c701fc7e5e4dea7c7eeed17",
+          "unchanged_blob": true
+        }
+      ],
+      "main_blob": null
+    },
+    {
+      "path": "sif/tests/uc020a_ap_history_price_integration_contract.test.cjs",
+      "candidate_blob": "8e44704b0dbd31dc2813c8014d0a9e2fcdc2666d",
+      "origin": [
+        {
+          "pr": 1306,
+          "head": "386f5b357eb4e3cdd6ad6e9f4f0a1d1cc18e052f",
+          "blob": "8e44704b0dbd31dc2813c8014d0a9e2fcdc2666d",
+          "unchanged_blob": true
+        }
+      ],
+      "main_blob": null
+    },
+    {
+      "path": "sif/tests/uc020b_approved_amount_evidence_integrity_contract.test.cjs",
+      "candidate_blob": "fd33ae0f4f51e0cbd6d7c4971ca2d0d2a3500554",
+      "origin": [
+        {
+          "pr": 973,
+          "head": "964826292b27f7c3e989a5d1dbd533c729ae760c",
+          "blob": "fd33ae0f4f51e0cbd6d7c4971ca2d0d2a3500554",
+          "unchanged_blob": true
+        }
+      ],
+      "main_blob": null
+    },
+    {
+      "path": "sif/tests/uc020b_approved_amount_pdo_failclosed_contract.test.cjs",
+      "candidate_blob": "5dee9c76a31a787c15e553aac66d8b8869a18fe7",
+      "origin": [
+        {
+          "pr": 973,
+          "head": "964826292b27f7c3e989a5d1dbd533c729ae760c",
+          "blob": "5dee9c76a31a787c15e553aac66d8b8869a18fe7",
+          "unchanged_blob": true
+        }
+      ],
+      "main_blob": null
+    },
+    {
+      "path": "sif/tests/uc020b_approved_amount_review_integrity_contract.test.cjs",
+      "candidate_blob": "c4f5d9112e583e470fed946fc80e72cacc65bfdb",
+      "origin": [
+        {
+          "pr": 973,
+          "head": "964826292b27f7c3e989a5d1dbd533c729ae760c",
+          "blob": "c4f5d9112e583e470fed946fc80e72cacc65bfdb",
+          "unchanged_blob": true
+        }
+      ],
+      "main_blob": null
+    },
+    {
+      "path": "sif/tests/uc020b_critical_documentary_boundaries_pdo.test.cjs",
+      "candidate_blob": "1bdbeb6e2587b70926624158b9479dc6d765dd0c",
+      "origin": [
+        {
+          "pr": 973,
+          "head": "964826292b27f7c3e989a5d1dbd533c729ae760c",
+          "blob": "1bdbeb6e2587b70926624158b9479dc6d765dd0c",
+          "unchanged_blob": true
+        }
+      ],
+      "main_blob": null
+    },
+    {
+      "path": "sif/tests/uc020b_finalizer_fetch_error_contract.test.cjs",
+      "candidate_blob": "873d219d355eb771d2663b77ec663e7c1c04c1eb",
+      "origin": [
+        {
+          "pr": 973,
+          "head": "964826292b27f7c3e989a5d1dbd533c729ae760c",
+          "blob": "873d219d355eb771d2663b77ec663e7c1c04c1eb",
+          "unchanged_blob": true
+        }
+      ],
+      "main_blob": null
+    },
+    {
+      "path": "sif/tests/uc020b_journal_silent_pdo_contract.test.cjs",
+      "candidate_blob": "aeff2cc647e102b4ad4c9fe0e45de1272fdc5761",
+      "origin": [
+        {
+          "pr": 973,
+          "head": "964826292b27f7c3e989a5d1dbd533c729ae760c",
+          "blob": "aeff2cc647e102b4ad4c9fe0e45de1272fdc5761",
+          "unchanged_blob": true
+        }
+      ],
+      "main_blob": null
+    },
+    {
+      "path": "sif/tests/uc020b_offline_runner_selftest.php",
+      "candidate_blob": "c300cbbede95daf4b1edc209dabee3e56ed30205",
+      "origin": [],
+      "main_blob": null
+    },
+    {
+      "path": "sif/tests/uc020b_payment_fence_existing_guards_contract.test.cjs",
+      "candidate_blob": "78c2151a3813368ab304ed2bd2180d3a0595f466",
+      "origin": [
+        {
+          "pr": 973,
+          "head": "964826292b27f7c3e989a5d1dbd533c729ae760c",
+          "blob": "78c2151a3813368ab304ed2bd2180d3a0595f466",
+          "unchanged_blob": true
+        }
+      ],
+      "main_blob": null
+    },
+    {
+      "path": "sif/tests/uc020b_reconfirmation_pdo_failclosed_source.test.cjs",
+      "candidate_blob": "5e7a50f42f5bc6a47ca44f8734d4d20e3e84eb86",
+      "origin": [
+        {
+          "pr": 973,
+          "head": "964826292b27f7c3e989a5d1dbd533c729ae760c",
+          "blob": "5e7a50f42f5bc6a47ca44f8734d4d20e3e84eb86",
+          "unchanged_blob": true
+        }
+      ],
+      "main_blob": null
+    },
+    {
+      "path": "sif/tests/uc020b_remaining_pdo_fetch_failclosed_contract.test.cjs",
+      "candidate_blob": "29d1cafba6ec3a75b4babe9d3aee8ccd69511316",
+      "origin": [
+        {
+          "pr": 973,
+          "head": "964826292b27f7c3e989a5d1dbd533c729ae760c",
+          "blob": "29d1cafba6ec3a75b4babe9d3aee8ccd69511316",
+          "unchanged_blob": true
+        }
+      ],
+      "main_blob": null
+    },
+    {
+      "path": "sif/tests/uc020b_stage_fetch_failclosed_source.test.cjs",
+      "candidate_blob": "d00b08843f61b42d0d968b76e80a917ce9759573",
+      "origin": [
+        {
+          "pr": 973,
+          "head": "964826292b27f7c3e989a5d1dbd533c729ae760c",
+          "blob": "d00b08843f61b42d0d968b76e80a917ce9759573",
+          "unchanged_blob": true
+        }
+      ],
+      "main_blob": null
+    },
+    {
+      "path": "web/ajax/calcularPreu.php",
+      "candidate_blob": "9c080f0fe5b6978325c619675084b36f8676c890",
+      "origin": [
+        {
+          "pr": 973,
+          "head": "964826292b27f7c3e989a5d1dbd533c729ae760c",
+          "blob": "9c080f0fe5b6978325c619675084b36f8676c890",
+          "unchanged_blob": true
+        },
+        {
+          "pr": 1306,
+          "head": "386f5b357eb4e3cdd6ad6e9f4f0a1d1cc18e052f",
+          "blob": "9c080f0fe5b6978325c619675084b36f8676c890",
+          "unchanged_blob": true
+        }
+      ],
+      "main_blob": "52702a7beecc9ce38b3e78281520047e7d711304"
+    },
+    {
+      "path": "web/ajax/enviarInscripcio.php",
+      "candidate_blob": "d005e4c82834b2ecc26f1ae9f730cfa2b6bcface",
+      "origin": [
+        {
+          "pr": 973,
+          "head": "964826292b27f7c3e989a5d1dbd533c729ae760c",
+          "blob": "d005e4c82834b2ecc26f1ae9f730cfa2b6bcface",
+          "unchanged_blob": true
+        }
+      ],
+      "main_blob": "1268f890a1018eb9e694fc6420eb4a186c57c9d9"
+    },
+    {
+      "path": "web/ajax/requestSensitiveDiscountPendingEnrollment.php",
+      "candidate_blob": "0053f70ed0d4833cb058a9803784dd901fa90718",
+      "origin": [
+        {
+          "pr": 973,
+          "head": "964826292b27f7c3e989a5d1dbd533c729ae760c",
+          "blob": "0053f70ed0d4833cb058a9803784dd901fa90718",
+          "unchanged_blob": true
+        }
+      ],
+      "main_blob": null
+    },
+    {
+      "path": "web/database/migrations/2026_10_16_uc020b_projection_receipt.sql",
+      "candidate_blob": "20867aec4881d96092ff562e5a9655aaafd260f5",
+      "origin": [
+        {
+          "pr": 973,
+          "head": "964826292b27f7c3e989a5d1dbd533c729ae760c",
+          "blob": "20867aec4881d96092ff562e5a9655aaafd260f5",
+          "unchanged_blob": true
+        }
+      ],
+      "main_blob": null
+    },
+    {
+      "path": "web/database/migrations/2026_10_17_uc020b_pending_documentary_enrollment.sql",
+      "candidate_blob": "d749b0e6d0031f772ff0455694e853f7fca4da2d",
+      "origin": [
+        {
+          "pr": 973,
+          "head": "964826292b27f7c3e989a5d1dbd533c729ae760c",
+          "blob": "d749b0e6d0031f772ff0455694e853f7fca4da2d",
+          "unchanged_blob": true
+        }
+      ],
+      "main_blob": null
+    },
+    {
+      "path": "web/inc/UC020bPendingEnrollmentWriter.php",
+      "candidate_blob": "9756858e76345e46513d446b5066d51226bc8a2f",
+      "origin": [
+        {
+          "pr": 973,
+          "head": "964826292b27f7c3e989a5d1dbd533c729ae760c",
+          "blob": "9756858e76345e46513d446b5066d51226bc8a2f",
+          "unchanged_blob": true
+        }
+      ],
+      "main_blob": null
+    },
+    {
+      "path": "web/inc/UC020bPendingSchemaReadiness.php",
+      "candidate_blob": "7be965bc37e741acc06660b6332250f537b08f43",
+      "origin": [
+        {
+          "pr": 973,
+          "head": "964826292b27f7c3e989a5d1dbd533c729ae760c",
+          "blob": "7be965bc37e741acc06660b6332250f537b08f43",
+          "unchanged_blob": true
+        }
+      ],
+      "main_blob": null
+    },
+    {
+      "path": "web/inc/UC020bPendingSelectionGuard.php",
+      "candidate_blob": "864e5fda6621d64c51c49ad34e9c8e6e9a2caeb2",
+      "origin": [
+        {
+          "pr": 973,
+          "head": "964826292b27f7c3e989a5d1dbd533c729ae760c",
+          "blob": "864e5fda6621d64c51c49ad34e9c8e6e9a2caeb2",
+          "unchanged_blob": true
+        }
+      ],
+      "main_blob": null
+    },
+    {
+      "path": "web/inc/UC020bPendingStageRecovery.php",
+      "candidate_blob": "66aff94ef1c80742e47ee277dbd1593b6d463034",
+      "origin": [
+        {
+          "pr": 973,
+          "head": "964826292b27f7c3e989a5d1dbd533c729ae760c",
+          "blob": "66aff94ef1c80742e47ee277dbd1593b6d463034",
+          "unchanged_blob": true
+        }
+      ],
+      "main_blob": null
+    },
+    {
+      "path": "web/inc/UC020bSensitiveDiscountAdmission.php",
+      "candidate_blob": "7e8f5f2d8423d9a71438c5353f2303fcca435e44",
+      "origin": [
+        {
+          "pr": 973,
+          "head": "964826292b27f7c3e989a5d1dbd533c729ae760c",
+          "blob": "7e8f5f2d8423d9a71438c5353f2303fcca435e44",
+          "unchanged_blob": true
+        }
+      ],
+      "main_blob": null
+    },
+    {
+      "path": "web/inc/UC020bWebStageClient.php",
+      "candidate_blob": "4980c646462724b32854be42a7a27c854ae49713",
+      "origin": [
+        {
+          "pr": 973,
+          "head": "964826292b27f7c3e989a5d1dbd533c729ae760c",
+          "blob": "4980c646462724b32854be42a7a27c854ae49713",
+          "unchanged_blob": true
+        }
+      ],
+      "main_blob": null
+    },
+    {
+      "path": "web/inc/buscarAlumneJornada.php",
+      "candidate_blob": "6720e1ca5ea1ad96d13cc1ee58ec7466ede4e6cc",
+      "origin": [
+        {
+          "pr": 1306,
+          "head": "386f5b357eb4e3cdd6ad6e9f4f0a1d1cc18e052f",
+          "blob": "6720e1ca5ea1ad96d13cc1ee58ec7466ede4e6cc",
+          "unchanged_blob": true
+        }
+      ],
+      "main_blob": "56b0519073b469a1e5aab221fd8178f13d861a8e"
+    },
+    {
+      "path": "web/inc/buscarAlumnePrisMa.php",
+      "candidate_blob": "72f2ddb5686634431c126a3218ee30dbc771d0e8",
+      "origin": [
+        {
+          "pr": 1306,
+          "head": "386f5b357eb4e3cdd6ad6e9f4f0a1d1cc18e052f",
+          "blob": "72f2ddb5686634431c126a3218ee30dbc771d0e8",
+          "unchanged_blob": true
+        }
+      ],
+      "main_blob": "e4daa463f1afaba259fe459237a0429c7205d1c6"
+    },
+    {
+      "path": "web/js1619773569/mostrarInscripcions.min.js",
+      "candidate_blob": "88f4d3ea2f499b8d6e7e37af91fd481f8240038a",
+      "origin": [
+        {
+          "pr": 973,
+          "head": "964826292b27f7c3e989a5d1dbd533c729ae760c",
+          "blob": "23deddfafd199161b62018614762a916256c99ff",
+          "unchanged_blob": false
+        },
+        {
+          "pr": 1306,
+          "head": "386f5b357eb4e3cdd6ad6e9f4f0a1d1cc18e052f",
+          "blob": "6b6a60aefa9e1c0db1365992210ebfc18b36653c",
+          "unchanged_blob": false
+        }
+      ],
+      "main_blob": "3307e2969fadf30e960c036af24ce7ac2dadb71e"
+    },
+    {
+      "path": "web/scripts/preflight-uc020b-pending-readonly.php",
+      "candidate_blob": "2ebede9a92d584a500536041c0e4f90a5bdbffae",
+      "origin": [
+        {
+          "pr": 973,
+          "head": "964826292b27f7c3e989a5d1dbd533c729ae760c",
+          "blob": "2ebede9a92d584a500536041c0e4f90a5bdbffae",
+          "unchanged_blob": true
+        }
+      ],
+      "main_blob": null
+    },
+    {
+      "path": "web/scripts/uc020b-recover-pending-stage.php",
+      "candidate_blob": "232f0ffd9087531b52e457ccf1322f8a3ca22062",
+      "origin": [
+        {
+          "pr": 973,
+          "head": "964826292b27f7c3e989a5d1dbd533c729ae760c",
+          "blob": "232f0ffd9087531b52e457ccf1322f8a3ca22062",
+          "unchanged_blob": true
+        }
+      ],
+      "main_blob": null
+    },
+    {
+      "path": "web/tests/run-uc020b-web-stage-offline.php",
+      "candidate_blob": "05fd8450e49386362a6c33033791279a7e791ddf",
+      "origin": [
+        {
+          "pr": 973,
+          "head": "964826292b27f7c3e989a5d1dbd533c729ae760c",
+          "blob": "9881f48d0e8a0095056c1ba4879ec93a28b30d2f",
+          "unchanged_blob": false
+        }
+      ],
+      "main_blob": null
+    },
+    {
+      "path": "web/tests/uc020_ap_fallback_validate_simulated_test.php",
+      "candidate_blob": "0c6217a31371e5af7c6272f0d2e4492c6baedc01",
+      "origin": [],
+      "main_blob": "e863dbc4d4d9aee17833470858576a64c601ed66"
+    },
+    {
+      "path": "web/tests/uc020_consolidated_runtime_contract.test.cjs",
+      "candidate_blob": "e26c5e8edab14802bb1fd34448a6bea9efb96f0b",
+      "origin": [],
+      "main_blob": null
+    },
+    {
+      "path": "web/tests/uc020_preview_error_http_503_offline.php",
+      "candidate_blob": "be87e94863d638724665be3fa4db46fc361a1396",
+      "origin": [
+        {
+          "pr": 973,
+          "head": "964826292b27f7c3e989a5d1dbd533c729ae760c",
+          "blob": "be87e94863d638724665be3fa4db46fc361a1396",
+          "unchanged_blob": true
+        },
+        {
+          "pr": 1306,
+          "head": "386f5b357eb4e3cdd6ad6e9f4f0a1d1cc18e052f",
+          "blob": "be87e94863d638724665be3fa4db46fc361a1396",
+          "unchanged_blob": true
+        }
+      ],
+      "main_blob": null
+    },
+    {
+      "path": "web/tests/uc020_preview_post_privacy_contract_test.cjs",
+      "candidate_blob": "3aa5bb310890d64c4b2280151d585416a65184a0",
+      "origin": [
+        {
+          "pr": 973,
+          "head": "964826292b27f7c3e989a5d1dbd533c729ae760c",
+          "blob": "3aa5bb310890d64c4b2280151d585416a65184a0",
+          "unchanged_blob": true
+        },
+        {
+          "pr": 1306,
+          "head": "386f5b357eb4e3cdd6ad6e9f4f0a1d1cc18e052f",
+          "blob": "3aa5bb310890d64c4b2280151d585416a65184a0",
+          "unchanged_blob": true
+        }
+      ],
+      "main_blob": null
+    },
+    {
+      "path": "web/tests/uc020a_history_lookup_failclosed_offline_test.php",
+      "candidate_blob": "1b92a2197e0e7c636253eb8d7f537da17d890bad",
+      "origin": [
+        {
+          "pr": 1306,
+          "head": "386f5b357eb4e3cdd6ad6e9f4f0a1d1cc18e052f",
+          "blob": "1b92a2197e0e7c636253eb8d7f537da17d890bad",
+          "unchanged_blob": true
+        }
+      ],
+      "main_blob": null
+    },
+    {
+      "path": "web/tests/uc020b_pending_enrollment_writer_fakepdo.php",
+      "candidate_blob": "dfbddea78b9c7ecb3b392ddeca1c17341b85a9fd",
+      "origin": [
+        {
+          "pr": 973,
+          "head": "964826292b27f7c3e989a5d1dbd533c729ae760c",
+          "blob": "010f9ff8ecdc380734c0b4e5a38a6e7045d89695",
+          "unchanged_blob": false
+        }
+      ],
+      "main_blob": null
+    },
+    {
+      "path": "web/tests/uc020b_pending_selection_pure.php",
+      "candidate_blob": "b5307353920aec5b056ce0192202966f244a8df7",
+      "origin": [
+        {
+          "pr": 973,
+          "head": "964826292b27f7c3e989a5d1dbd533c729ae760c",
+          "blob": "b5307353920aec5b056ce0192202966f244a8df7",
+          "unchanged_blob": true
+        }
+      ],
+      "main_blob": null
+    },
+    {
+      "path": "web/tests/uc020b_pending_stage_recovery_cli_offline.php",
+      "candidate_blob": "56ee38ea12b97be0bc28f85ae61758621f985110",
+      "origin": [
+        {
+          "pr": 973,
+          "head": "964826292b27f7c3e989a5d1dbd533c729ae760c",
+          "blob": "56ee38ea12b97be0bc28f85ae61758621f985110",
+          "unchanged_blob": true
+        }
+      ],
+      "main_blob": null
+    },
+    {
+      "path": "web/tests/uc020b_pending_stage_recovery_fakepdo.php",
+      "candidate_blob": "e5ef429b271b4da85467fd42e69bf4f1985055b3",
+      "origin": [
+        {
+          "pr": 973,
+          "head": "964826292b27f7c3e989a5d1dbd533c729ae760c",
+          "blob": "e5ef429b271b4da85467fd42e69bf4f1985055b3",
+          "unchanged_blob": true
+        }
+      ],
+      "main_blob": null
+    },
+    {
+      "path": "web/tests/uc020b_pending_ui_static.php",
+      "candidate_blob": "001fc9f1162863da1e0c8d35e1b42e2a1159019c",
+      "origin": [
+        {
+          "pr": 973,
+          "head": "964826292b27f7c3e989a5d1dbd533c729ae760c",
+          "blob": "001fc9f1162863da1e0c8d35e1b42e2a1159019c",
+          "unchanged_blob": true
+        }
+      ],
+      "main_blob": null
+    },
+    {
+      "path": "web/tests/uc020b_recovery_pdo_failclosed_source.test.cjs",
+      "candidate_blob": "a7c902fb31833acde86930c505c38516254879c8",
+      "origin": [
+        {
+          "pr": 973,
+          "head": "964826292b27f7c3e989a5d1dbd533c729ae760c",
+          "blob": "a7c902fb31833acde86930c505c38516254879c8",
+          "unchanged_blob": true
+        }
+      ],
+      "main_blob": null
+    },
+    {
+      "path": "web/tests/uc020b_schema_readiness_cli_offline.php",
+      "candidate_blob": "785bd8a2d7f995b6202a2b0022661dbff3de78ba",
+      "origin": [
+        {
+          "pr": 973,
+          "head": "964826292b27f7c3e989a5d1dbd533c729ae760c",
+          "blob": "785bd8a2d7f995b6202a2b0022661dbff3de78ba",
+          "unchanged_blob": true
+        }
+      ],
+      "main_blob": null
+    },
+    {
+      "path": "web/tests/uc020b_schema_readiness_fakepdo.php",
+      "candidate_blob": "351b596135557ff14bf95023123a867f48b06375",
+      "origin": [
+        {
+          "pr": 973,
+          "head": "964826292b27f7c3e989a5d1dbd533c729ae760c",
+          "blob": "351b596135557ff14bf95023123a867f48b06375",
+          "unchanged_blob": true
+        }
+      ],
+      "main_blob": null
+    },
+    {
+      "path": "web/tests/uc020b_sensitive_admission_pure.php",
+      "candidate_blob": "55c155c2545821289e3541e0fc6fe653460b509b",
+      "origin": [
+        {
+          "pr": 973,
+          "head": "964826292b27f7c3e989a5d1dbd533c729ae760c",
+          "blob": "55c155c2545821289e3541e0fc6fe653460b509b",
+          "unchanged_blob": true
+        }
+      ],
+      "main_blob": null
+    },
+    {
+      "path": "web/tests/uc020b_stage_status_parity.test.cjs",
+      "candidate_blob": "10ac58a81fe5a342c0124bfa9b3956c0fa33461d",
+      "origin": [
+        {
+          "pr": 973,
+          "head": "964826292b27f7c3e989a5d1dbd533c729ae760c",
+          "blob": "10ac58a81fe5a342c0124bfa9b3956c0fa33461d",
+          "unchanged_blob": true
+        }
+      ],
+      "main_blob": null
+    },
+    {
+      "path": "web/tests/uc020b_web_stage_curl_failclosed_pure.php",
+      "candidate_blob": "83c26696a54416f73f8e19fbffb916f9fd3b6536",
+      "origin": [
+        {
+          "pr": 973,
+          "head": "964826292b27f7c3e989a5d1dbd533c729ae760c",
+          "blob": "1725ae1fa00da166ee33b7add0718bce0fa669d0",
+          "unchanged_blob": false
+        }
+      ],
+      "main_blob": null
+    },
+    {
+      "path": "web/tests/uc020b_web_stage_hmac_pure.php",
+      "candidate_blob": "6665700264029b9e856a6f8853572873da32a3d5",
+      "origin": [
+        {
+          "pr": 973,
+          "head": "964826292b27f7c3e989a5d1dbd533c729ae760c",
+          "blob": "6665700264029b9e856a6f8853572873da32a3d5",
+          "unchanged_blob": true
+        }
+      ],
+      "main_blob": null
+    }
+  ],
+  "preserved_main": [
+    {
+      "path": "sif/src/Service/DiscountEvidenceAcceptancePreflight.php",
+      "blob": "68eefa24e2422d11891c6c2ddaa1b3f66ad07c33",
+      "unchanged": true
+    },
+    {
+      "path": "sif/src/Service/DiscountEvidenceCaseAccess.php",
+      "blob": "0689a40a84a3bd61d40396b185d89c664fabe3ea",
+      "unchanged": true
+    },
+    {
+      "path": "sif/src/Service/DiscountEvidenceCheckoutProvenanceGuard.php",
+      "blob": "c250a0e6420c35afbb72ba3b3013b9a955ef006a",
+      "unchanged": true
+    },
+    {
+      "path": "sif/src/Service/DiscountEvidenceCheckoutProvenancePolicy.php",
+      "blob": "a0937871a3dac0c55f54301c7fabef2b6630ae0c",
+      "unchanged": true
+    },
+    {
+      "path": "sif/src/Service/DiscountEvidenceCheckoutProvenanceReader.php",
+      "blob": "9d2ed4f5a48b0d1e2ee6eb21d8327fb18f02664e",
+      "unchanged": true
+    },
+    {
+      "path": "sif/src/Service/DiscountEvidenceCommercialProjectionPolicy.php",
+      "blob": "ee5da02a0f841999d13226a0a3a80c13cbe43491",
+      "unchanged": true
+    },
+    {
+      "path": "sif/src/Service/DiscountEvidenceCommercialProjectionService.php",
+      "blob": "4172f04e93555b3d14af714378aa857580df0b71",
+      "unchanged": true
+    },
+    {
+      "path": "sif/src/Service/DiscountEvidenceContentService.php",
+      "blob": "a6139bb4f606ce7c5c36282f9b993ef8abbc69dd",
+      "unchanged": true
+    },
+    {
+      "path": "sif/src/Service/DiscountEvidenceDenialAcceptancePolicy.php",
+      "blob": "946c66578f3dca518a1b956b6133cb30c6f94e09",
+      "unchanged": true
+    },
+    {
+      "path": "sif/src/Service/DiscountEvidenceEnrollmentPolicy.php",
+      "blob": "fc51e87bd814a006eec56a4aaf4f494bc20df35a",
+      "unchanged": true
+    },
+    {
+      "path": "sif/src/Service/DiscountEvidenceEnrollmentStager.php",
+      "blob": "870f18b80ef432091cfb92fc9ea6d245b979140a",
+      "unchanged": true
+    },
+    {
+      "path": "sif/src/Service/DiscountEvidenceEnrollmentWebConnection.php",
+      "blob": "2262184afe6bb0f3f7b42b1e8effbe6c1c5ab026",
+      "unchanged": true
+    },
+    {
+      "path": "sif/src/Service/DiscountEvidenceGrantAdminService.php",
+      "blob": "e067b8721b1eebde4f9fd48a80fb1d70f319277d",
+      "unchanged": true
+    },
+    {
+      "path": "sif/src/Service/DiscountEvidenceIntegrityInspector.php",
+      "blob": "9a33eeb15aafea8e8a2b41690afbff3cacaaeca5",
+      "unchanged": true
+    },
+    {
+      "path": "sif/src/Service/DiscountEvidenceNoticeContent.php",
+      "blob": "7d0b6bc0e934629b1cbd0a0f4bbad94355590260",
+      "unchanged": true
+    },
+    {
+      "path": "sif/src/Service/DiscountEvidenceNoticeDeliverySource.php",
+      "blob": "f9f71f307f4f18e84df01fda74ec9ff9fefb5c0d",
+      "unchanged": true
+    },
+    {
+      "path": "sif/src/Service/DiscountEvidenceNoticePlan.php",
+      "blob": "54b5c9bd93d99a12475496ee77641868931e527b",
+      "unchanged": true
+    },
+    {
+      "path": "sif/src/Service/DiscountEvidenceNoticeQueueService.php",
+      "blob": "645c8d2ab93fad2ff88e16a5b264a2ffa83015af",
+      "unchanged": true
+    },
+    {
+      "path": "sif/src/Service/DiscountEvidencePrivateStorage.php",
+      "blob": "2a7eb484be5c95aa1df2387525323a016fb1c6e9",
+      "unchanged": true
+    },
+    {
+      "path": "sif/src/Service/DiscountEvidencePurgeService.php",
+      "blob": "b4c65baba8679c0c0d8f22ac6241e8691195a509",
+      "unchanged": true
+    },
+    {
+      "path": "sif/src/Service/DiscountEvidenceResolutionService.php",
+      "blob": "34ca55dafa8a8ef7634ad05c66ddc31c5465857a",
+      "unchanged": true
+    },
+    {
+      "path": "sif/src/Service/DiscountEvidenceRetentionGate.php",
+      "blob": "cba0e54466aa39833d7687b029031d76f8e31791",
+      "unchanged": true
+    },
+    {
+      "path": "sif/src/Service/DiscountEvidenceReviewGate.php",
+      "blob": "f701560fe2412d392d01f11fe556afd553c6312b",
+      "unchanged": true
+    },
+    {
+      "path": "sif/src/Service/DiscountEvidenceServices.php",
+      "blob": "35e5a26337619cf44cb73a3aab11137933cfe38e",
+      "unchanged": true
+    },
+    {
+      "path": "sif/src/Service/DiscountEvidenceSubmissionService.php",
+      "blob": "dbdf4cd6caa8b3ef5a4a080f1b413294f376212a",
+      "unchanged": true
+    },
+    {
+      "path": "sif/src/Service/DiscountEvidenceWebWriterConnection.php",
+      "blob": "d379eefd0a74876925a3e774ea02fee9fd79a9be",
+      "unchanged": true
+    },
+    {
+      "path": "web/inc/CoursePromotionClaimAudit.php",
+      "blob": "a05a348830bf186e01ba5294537f2193bb1cc82b",
+      "unchanged": true
+    },
+    {
+      "path": "web/inc/CoursePromotionClaimFingerprint.php",
+      "blob": "133cccc06099b726816b802cb5e5f01d4801b94d",
+      "unchanged": true
+    },
+    {
+      "path": "web/inc/CoursePromotionMailDescription.php",
+      "blob": "cb129abf22014b3857dadae6de76ac12a4f86edf",
+      "unchanged": true
+    },
+    {
+      "path": "web/inc/CoursePromotionSequentialQuote.php",
+      "blob": "f6741feec6675bfd846b310fa14b742205ae68d6",
+      "unchanged": true
+    },
+    {
+      "path": "web/inc/CourseRegistrationDevActivation.php",
+      "blob": "2162de8109bf4096112dc798bf18289e35ca23fc",
+      "unchanged": true
+    },
+    {
+      "path": "web/inc/CourseRegistrationPriceGuard.php",
+      "blob": "a93838b21c45f6adc4bb965477bf85d80811e935",
+      "unchanged": true
+    },
+    {
+      "path": "web/inc/CourseRegistrationPromotionGuard.php",
+      "blob": "dafb92f3216ce27de2c1fef523d5559caca3f7e6",
+      "unchanged": true
+    },
+    {
+      "path": "web/inc/CourseTemporalPromotionAccumulationPolicy.php",
+      "blob": "54269abcc42910353d94759badba242317180fa2",
+      "unchanged": true
+    },
+    {
+      "path": "web/inc/CourseTemporalPromotionEnrollment.php",
+      "blob": "0c9bc9b3823daffde7fdb8b9d9ea383bb176a1eb",
+      "unchanged": true
+    },
+    {
+      "path": "web/inc/CourseTemporalPromotionProof.php",
+      "blob": "6bd0a3ec2954b480bf28404fa54d1c6e6ff07178",
+      "unchanged": true
+    },
+    {
+      "path": "web/inc/CourseTemporalStackedEvidence.php",
+      "blob": "57aa2b7fb892fb852dd2537c0bfde8e5d47cc498",
+      "unchanged": true
+    },
+    {
+      "path": "web/inc/CourseTemporalStackedSnapshotEnrollment.php",
+      "blob": "4c668196e4bc9cb18856a83fe5e0d9e2ad1acb06",
+      "unchanged": true
+    },
+    {
+      "path": "web/inc/JasomNovicePaymentGate.php",
+      "blob": "8375e7e815315ef9458c09de512f4141af242c64",
+      "unchanged": true
+    },
+    {
+      "path": "web/inc/Uc107ConfirmationRecovery.php",
+      "blob": "991866b91c9ab70387aa068f64257fe0eeedc495",
+      "unchanged": true
+    },
+    {
+      "path": "web/inc/Uc107ConfirmationTokenV2.php",
+      "blob": "f9afc141ca21cc07753d1721a58da12675d132f3",
+      "unchanged": true
+    },
+    {
+      "path": "web/inc/Uc107DuplicateCandidateClassifier.php",
+      "blob": "e9dc34da68a8193abaefc25e22df689e59ec88fd",
+      "unchanged": true
+    },
+    {
+      "path": "web/inc/Uc107EnrollmentBatchScope.php",
+      "blob": "e83614c81025f0de9d4104279b2bfcb3c912851b",
+      "unchanged": true
+    },
+    {
+      "path": "web/inc/Uc107EnrollmentMutex.php",
+      "blob": "91ef62c3eff6df2da0b299e7148eef20066b2c7a",
+      "unchanged": true
+    },
+    {
+      "path": "web/inc/Uc107EnrollmentReceipt.php",
+      "blob": "4e5eb2137f6cf90a40525c9f86b5d3ec0fd1b917",
+      "unchanged": true
+    },
+    {
+      "path": "web/inc/Uc107EnrollmentWriteScope.php",
+      "blob": "a9acbb90964046f2c0ce3380ddb7f3797bc34b8c",
+      "unchanged": true
+    },
+    {
+      "path": "web/inc/Uc107MysqliEnrollmentMutexStore.php",
+      "blob": "c69f916e4f1f1643da1b1f447ecaac2ea40d7d01",
+      "unchanged": true
+    },
+    {
+      "path": "web/inc/Uc107RecoveryPrivateClient.php",
+      "blob": "2cdad14c827576fd6de1a742a67f4a1e9f52a421",
+      "unchanged": true
+    },
+    {
+      "path": "web/inc/Uc107RecoverySignedProtocol.php",
+      "blob": "48b0a55929bcffecb5571d5e2acbe76fb0e8dc5e",
+      "unchanged": true
+    }
+  ]
+}

@@ -1,0 +1,15 @@
+[FAIL] R1 DIFERENCIES -20.00 Prisma\Sif\Exception\SifException: UC-074 approval lacks a valid original source fingerprint
+[FAIL] R1 DIFERENCIES 20.00 Prisma\Sif\Exception\SifException: UC-074 approval lacks a valid original source fingerprint
+[FAIL] R1 SUBSTITUCIO 100.00 Prisma\Sif\Exception\SifException: UC-074 approval lacks a valid original source fingerprint
+[FAIL] R1 SUBSTITUCIO 140.00 Prisma\Sif\Exception\SifException: UC-074 approval lacks a valid original source fingerprint
+[FAIL] R3 DIFERENCIES -20.00 Prisma\Sif\Exception\SifException: UC-074 approval lacks a valid original source fingerprint
+[FAIL] R3 DIFERENCIES 20.00 Prisma\Sif\Exception\SifException: UC-074 approval lacks a valid original source fingerprint
+[FAIL] R3 SUBSTITUCIO 100.00 Prisma\Sif\Exception\SifException: UC-074 approval lacks a valid original source fingerprint
+[FAIL] R3 SUBSTITUCIO 140.00 Prisma\Sif\Exception\SifException: UC-074 approval lacks a valid original source fingerprint
+[FAIL] R4 DIFERENCIES -20.00 Prisma\Sif\Exception\SifException: UC-074 approval lacks a valid original source fingerprint
+[FAIL] R4 DIFERENCIES 20.00 Prisma\Sif\Exception\SifException: UC-074 approval lacks a valid original source fingerprint
+[FAIL] R4 SUBSTITUCIO 100.00 Prisma\Sif\Exception\SifException: UC-074 approval lacks a valid original source fingerprint
+[FAIL] R4 SUBSTITUCIO 140.00 Prisma\Sif\Exception\SifException: UC-074 approval lacks a valid original source fingerprint
+[PASS] mixed context preserves both approved tax lines
+[FAIL] mixed confirm Prisma\Sif\Exception\SifException: UC-074 approval lacks a valid original source fingerprint
+UC005 actual confirm path: 1 passed, 13 failed (in-memory SQL outcomes, no MySQL/HTTP; no durability or concurrency proof)

@@ -1,0 +1,51 @@
+name: UC-019 integrated WEB-PAY-SIF offline gate
+on:
+  pull_request:
+    paths:
+      - 'web/ajax/enviarInscripcio.php'
+      - 'web/ajax/mostrar_pagina_pagament_automatic.php'
+      - 'web/PagamentCursAutomatic.php'
+      - 'web/pagina_confirmar_facturacio_automatic.php'
+      - 'web/inc/Uc019*.php'
+      - 'web/inc/JasomNovicePaymentGate.php'
+      - 'web/inc/CourseBillingConfirmation.php'
+      - 'web/tests/uc019_*.php'
+      - 'web/tests/uc019_*.cjs'
+      - 'sif/src/Service/UsocDenied*.php'
+      - 'sif/src/Service/UsocPrismaStudent*.php'
+      - 'sif/src/Service/PrismaStudentCourseCheckoutService.php'
+      - 'sif/src/Service/RedsysCoursePaymentIntentService.php'
+      - 'sif/src/Repository/UsocAffiliateDiscountSnapshotReader.php'
+      - 'sif/tests/run-uc019-*.php'
+      - 'sif/tests/run-uc116-documentary-payment-gate-pure.php'
+      - 'sif/tests/uc019-*.cjs'
+      - 'sif/scripts/preflight-uc019-*.cjs'
+      - 'sif/config/pay-domain-deployment.json'
+      - 'web/database/migrations/2026_10_17_uc019_affiliate_enrollment_price_snapshot.sql'
+      - '.github/workflows/uc019-integrated-offline.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  offline-integration-contracts:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: pdo_mysql, mysqli, mbstring, openssl, dom
+          coverage: none
+      - name: No-DB UC-019 code and regression tests
+        env:
+          SIF_ENV: test
+          SIF_REDSYS_COURSE_CUTOVER_ENABLED: '0'
+          SIF_REDSYS_COURSE_LEGACY_DRAIN_CONFIRMED: '0'
+          SIF_UC019_SECRETARIA_DEV_ENABLED: '0'
+          WEB_COURSE_AUTHORITATIVE_PRICING_ENABLED: '0'
+        run: node sif/scripts/preflight-uc019-integration-offline.cjs

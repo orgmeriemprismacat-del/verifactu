@@ -1,0 +1,136 @@
+{
+  "scope": "UC111 legacy public upload quarantine and existing authenticated campus source-layout compatibility",
+  "generated_utc": "2026-10-30T10:43:34.764925+00:00",
+  "implementation_status": "IMPLEMENTED_AND_OFFLINE_TESTED_NOT_DEPLOYED",
+  "legacy_quarantine_provenance": {
+    "pull_request": 878,
+    "owner_head": "04a5834f97a3f667970d6289ba588fafc24d2faf",
+    "owner_path": "web/ajax/enviarImatgeSocRecentTitulat.php",
+    "canonical_destination": "web/public/ajax/enviarImatgeSocRecentTitulat.php",
+    "exact_git_blob": "baf60d3c3fcad7acd56d04e8b60a8a0d0203668d",
+    "body_byte_identical": true,
+    "selection": "endpoint and boundary test only; test path adapted to public/ajax"
+  },
+  "private_component": {
+    "required_files": [
+      "PrismaWebLayout.php",
+      "CourseCheckoutToken.php",
+      "inc/ExistingCoursePaymentAccess.php",
+      "inc/Uc106VerifiedCampusAccess.php",
+      "inc/PrismaPayUrls.php",
+      "inc/WebDatabaseConfig.php",
+      "inc/Uc111PortalEvidencePrivateClient.php",
+      "inc/Uc111PortalEvidenceSignedProtocol.php"
+    ],
+    "canonical_private_source_root_supported": true,
+    "direct_private_app_root_supported": true,
+    "existing_flat_private_pay_projection_supported": true,
+    "generated_web_runtime_is_complete_portal_component": false,
+    "full_web_copy_required": false,
+    "all_private_code_must_be_outside_portal_and_document_root": true
+  },
+  "checks": [
+    {
+      "command": "node web/tests/uc087_student_document_request_parity.cjs",
+      "checks": 189,
+      "passed": true,
+      "after_newsletter_final_bundle_writes": true
+    },
+    {
+      "command": "node web/tests/pay_domain_frontend_test.cjs",
+      "bundles": 8,
+      "passed": true,
+      "after_newsletter_final_bundle_writes": true
+    },
+    {
+      "command": "node web/tests/uc116_legacy_upload_v2_wiring.test.cjs",
+      "checks": 20,
+      "passed": true,
+      "after_newsletter_final_bundle_writes": true
+    },
+    {
+      "command": "node web/tests/uc111_portal_evidence_contract.cjs",
+      "checks": 20,
+      "additional_sif_assertions": 4,
+      "passed": true
+    },
+    {
+      "command": "php web/tests/uc111_portal_handoff_no_db.php",
+      "checks": 35,
+      "passed": true,
+      "php": "8.4.27"
+    },
+    {
+      "command": "php web/tests/uc111-private-evidence-boundary-test.php",
+      "checks": 5,
+      "passed": true,
+      "evidence": "peer/legacy-boundary.log"
+    },
+    {
+      "command": "php intranet-alumne/tests/uc111_evidence_source_layout_no_db.php",
+      "checks": 23,
+      "passed": true,
+      "evidence": "peer/source-layout-runtime.json",
+      "runtime": "actual PHP page/AJAX plus local Moodle/mysqli doubles; canonical source/private app/flat PAY; no DB/socket"
+    },
+    {
+      "command": "php intranet-alumne/tests/uc111_portal_evidence_offline.php",
+      "checks": 41,
+      "passed": true,
+      "evidence": "peer/portal-offline.log"
+    },
+    {
+      "command": "php -n web/tests/uc111_portal_transport_offline.php",
+      "checks": 20,
+      "passed": true,
+      "evidence": "peer/portal-transport.log",
+      "runtime": "fake cURL in network-disabled Docker distro PHP8.4"
+    },
+    {
+      "command": "php -l",
+      "files": 10,
+      "passed": true
+    },
+    {
+      "command": "parse intranet-alumne/config/uc106-channel-module.json",
+      "passed": true
+    },
+    {
+      "command": "git diff --check",
+      "passed": true
+    },
+    {
+      "command": "git hash-object web/public/ajax/enviarImatgeSocRecentTitulat.php",
+      "result": "baf60d3c3fcad7acd56d04e8b60a8a0d0203668d",
+      "passed": true
+    }
+  ],
+  "unchanged_operational_boundaries": {
+    "flags_changed": false,
+    "real_database_or_sql_executed": false,
+    "real_http_upload_or_smtp": false,
+    "real_payments_or_aeat": false,
+    "deployed_or_ftp_or_merged": false,
+    "full_uc111_economic_feature_claimed_complete": false,
+    "new_auth_source_or_uc107_bearer_upload_invented": false,
+    "uc116_contract_separate": true
+  },
+  "source_sha256": {
+    "intranet-alumne/README.md": "7979d29dc56a2c418f9b2b088a2ed5a4ee0ef44c05408c49efb0819456f0e974",
+    "intranet-alumne/titulacio-docent-novell.php": "b9009127c793c14b52fa88f74f7463ffcd4aca43d81f9aadd5149f6be11c7110",
+    "intranet-alumne/ajax/cursos/enviarTitulacioNovell.php": "3dc53de96fe8b9be4d3b8fd168e9ebdb81dbdfd70d57d70fd227f25483185d06",
+    "intranet-alumne/config/uc106-channel-module.json": "1f147725b6921362db51569824880ee8cf47676d8862b8b92b60dd3b300dfe86",
+    "intranet-alumne/tests/uc111_evidence_source_layout_no_db.php": "2db5951d7c58d7d5ad2c96f774b7e4898019cdb9b3df1ca3a46ea26a87b0a11a",
+    "intranet-alumne/tests/uc111_portal_evidence_offline.php": "16a9a71bef024ace4baecc6c4517e317082cffe55b116a28e2bd94e3841554b0",
+    "web/app/InscripcioCurs.php": "fe6ce4e208d044ec995a97e1ee21f04491b2072824b064d11c5262c5a7c69ef1",
+    "web/app/inc/Uc111EvidencePortalHandoff.php": "7f83e09dc09271d4a1984bb96cfcabd63bb22ec879d39cbe6b1224d36ff3c62a",
+    "web/public/ajax/enviarImatgeSocRecentTitulat.php": "5e5fb09de235c1473a24d35eab1aeb7503a4ddafefe8ab35faa0b5a4119ae551",
+    "web/public/ajax/uc111PortalEvidenceInternal.php": "ca50bdb92fe919b1cdf935eb1022e2b0682b15679e0cbc142017c9e77d49cef8",
+    "web/public/js1619773569/mostrarInscripcions.min.js": "467ec074174a15e9efa9f367e02afa729a1eb8ce5093bef6484503a28c8a31a8",
+    "web/public/pagina_inscripcions.php": "63a064ed7e9f48ec6482439d115aef5e977ad1b70d56311b9821aeab662c83c5",
+    "web/tests/uc111-private-evidence-boundary-test.php": "d7ef2d528f449a08760a4d75e1a63789b45a9ff1269e9b340c94ccd4fd65f421",
+    "web/tests/uc111_portal_handoff_no_db.php": "0a02a07e5b60cd9afeaea92e9441b04a0cd294d20907fa1dbd9b3e4088d9503f",
+    "web/tests/uc087_student_document_request_parity.cjs": "4033b2e7b36a72761487b47f8f72ac1d7483135da43f3727183a3d09f5710884",
+    "web/tests/uc116_legacy_upload_v2_wiring.test.cjs": "071cc97b2da2fe795447babab5aedf2c97d8384133217ef50cbd9fa4e7c315a5"
+  }
+}

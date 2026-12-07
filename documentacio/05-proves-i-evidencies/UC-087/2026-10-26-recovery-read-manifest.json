@@ -1,0 +1,628 @@
+{
+  "date": "2026-10-26",
+  "baseline_sha": "132fefadecbf20a77ed9f2087e1e6f9cce2b7dd8",
+  "main_sha": "c9cea28632b15d041b5e1bd3fd20cf9daa1f6a45",
+  "source_code_head": "70a398cbbade12cc1be94374d6421bb6be5a6e3f",
+  "code_commits": [
+    "0c33e95d0d01760db3eecb8efb1bff8403b83e97",
+    "046b03be5acd69208c476dae7198f20b7da6b5ef",
+    "fc4e812479c874f7e0e10bfa45eb6f62ff19195f",
+    "70a398cbbade12cc1be94374d6421bb6be5a6e3f"
+  ],
+  "code_and_correction_delta": [
+    "documentacio/04-casos-us/UC-087/34-continuacio-validacio-events-i-main-2026-10-26.md",
+    "documentacio/05-proves-i-evidencies/UC-087/2026-10-26-mysqli-api-correction.json",
+    "intranet/UC116DiscountSummaryReader.php",
+    "intranet/tests/uc087-summary-read-failclosed-no-db.php",
+    "intranet/tests/uc087-summary-read-failclosed-static.cjs",
+    "intranet/tests/uc1120-safe-readonly-modal.test.cjs",
+    "web/PagamentCursAutomatic.php",
+    "web/PagamentTallerAutomatic.php",
+    "web/ajax/mostrar_confirmacio_inscripcio_automatic.php",
+    "web/ajax/mostrar_confirmacio_taller_automatic.php",
+    "web/inc/Uc087EnrollmentSchemaGuard.php",
+    "web/inc/Uc107MysqliEnrollmentMutexStore.php",
+    "web/tests/uc087_confirmation_enrollment_binding_no_db.php",
+    "web/tests/uc087_confirmation_enrollment_binding_static.cjs",
+    "web/tests/uc087_document_event_lifecycle.cjs",
+    "web/tests/uc087_fetch_completion_contract.cjs",
+    "web/tests/uc087_fetch_completion_no_db.php",
+    "web/tests/uc107_confirmation_reader_mysqli_contract_test.cjs"
+  ],
+  "files": [
+    {
+      "path": "00-control/01-governanca/DEC-UC087-SENSE-REVISIO-DOCUMENTAL-2026-10-24-01.md",
+      "sha256": "23bf3b41b4e91030745ce3eace2f012f2f9cbdf84a2904c112d424e181186406",
+      "git_blob": "ca7d66a46b3cc82584ca9805229d24bdc529c5b2",
+      "counterparts": [
+        {
+          "reference": "132fefadecbf20a77ed9f2087e1e6f9cce2b7dd8:00-control/01-governanca/DEC-UC087-SENSE-REVISIO-DOCUMENTAL-2026-10-24-01.md",
+          "exists": true,
+          "sha256": "4a1badc8512b99773dae100a22b44186d1b5f01ce3a188a319916077d482ef58"
+        },
+        {
+          "reference": "c9cea28632b15d041b5e1bd3fd20cf9daa1f6a45:00-control/01-governanca/DEC-UC087-SENSE-REVISIO-DOCUMENTAL-2026-10-24-01.md",
+          "exists": false
+        }
+      ]
+    },
+    {
+      "path": "00-control/01-governanca/registre-decisions.md",
+      "sha256": "220b22ac6bc93975c383962566819038339cf71cac74d35d2e465a6074719c86",
+      "git_blob": "928806f375320560b387f64f8900508a73915902",
+      "counterparts": [
+        {
+          "reference": "132fefadecbf20a77ed9f2087e1e6f9cce2b7dd8:00-control/01-governanca/registre-decisions.md",
+          "exists": true,
+          "sha256": "ebe1c97b1096db6fc963212649479c02d4435a4db041995e26489cca5f060d5b"
+        },
+        {
+          "reference": "c9cea28632b15d041b5e1bd3fd20cf9daa1f6a45:00-control/01-governanca/registre-decisions.md",
+          "exists": true,
+          "sha256": "ec5608f4d1bbf9bc43fb1686d3716cddbcb55c88c7f95c18ddd36150878b2638"
+        }
+      ]
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-087/34-continuacio-validacio-events-i-main-2026-10-26.md",
+      "sha256": "99861a41adc3dfa357536a48d9c025f5e885f94f344bc71fb1c37c586d001cb2",
+      "git_blob": "f6332e91184a056a686c212d0dc1438b72fae956",
+      "counterparts": [
+        {
+          "reference": "132fefadecbf20a77ed9f2087e1e6f9cce2b7dd8:documentacio/04-casos-us/UC-087/34-continuacio-validacio-events-i-main-2026-10-26.md",
+          "exists": true,
+          "sha256": "3c53c40b37365ed8228b7e153683a33affb0ca3923670f5858e62020f21e8abf"
+        },
+        {
+          "reference": "c9cea28632b15d041b5e1bd3fd20cf9daa1f6a45:documentacio/04-casos-us/UC-087/34-continuacio-validacio-events-i-main-2026-10-26.md",
+          "exists": false
+        }
+      ]
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-087/36-recuperacio-v2-i-lectures-completes-2026-10-26.md",
+      "sha256": "84df0fafc8ec0975a15563abfd8e79cbdb232fbe7636bb5f7ca0244c3a437c6a",
+      "git_blob": "08d715add5e53d3dc6a1784caa488c2217c5960c",
+      "counterparts": [
+        {
+          "reference": "132fefadecbf20a77ed9f2087e1e6f9cce2b7dd8:documentacio/04-casos-us/UC-087/36-recuperacio-v2-i-lectures-completes-2026-10-26.md",
+          "exists": false
+        },
+        {
+          "reference": "c9cea28632b15d041b5e1bd3fd20cf9daa1f6a45:documentacio/04-casos-us/UC-087/36-recuperacio-v2-i-lectures-completes-2026-10-26.md",
+          "exists": false
+        }
+      ]
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-087/README.md",
+      "sha256": "d910c3a657b31b6529e6ae9e2e22b38b8a2cc16002c4a2e21b4f2ac24007a2fe",
+      "git_blob": "a691000966c408a47878be1de72aa45a6ad5ec02",
+      "counterparts": [
+        {
+          "reference": "132fefadecbf20a77ed9f2087e1e6f9cce2b7dd8:documentacio/04-casos-us/UC-087/README.md",
+          "exists": true,
+          "sha256": "d1dcd3ac0a695fdd841e7e4c4965f1ac415bf3667427067e9e635858376858c6"
+        },
+        {
+          "reference": "c9cea28632b15d041b5e1bd3fd20cf9daa1f6a45:documentacio/04-casos-us/UC-087/README.md",
+          "exists": true,
+          "sha256": "1c7b99a049ea96b978ab4d7ac6b309d83d02e66836d19f415c64a77de4415ac5"
+        }
+      ]
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-107/README.md",
+      "sha256": "610989a720e2e0a1d6fa7a55ba6156e136e112b471b9007b8acaccebd4d863e7",
+      "git_blob": "a3ac14535d952ec2d263404895c8488fa3b6f101",
+      "counterparts": [
+        {
+          "reference": "132fefadecbf20a77ed9f2087e1e6f9cce2b7dd8:documentacio/04-casos-us/UC-107/README.md",
+          "exists": true,
+          "sha256": "afb6ae75c28e67eb90eb04f5d33429dc14186bad36112c9789e20cd10e93bac0"
+        },
+        {
+          "reference": "c9cea28632b15d041b5e1bd3fd20cf9daa1f6a45:documentacio/04-casos-us/UC-107/README.md",
+          "exists": true,
+          "sha256": "afb6ae75c28e67eb90eb04f5d33429dc14186bad36112c9789e20cd10e93bac0"
+        }
+      ]
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-087/2026-10-26-admin-read-completion-static.json",
+      "sha256": "81cd29cb5405fdfb73f0d022336e3e4408b5609fb2f351febbd7a8e579b9f818",
+      "git_blob": "0421c1af9d24b430e4b3b62a480ea3880eff1d29",
+      "counterparts": [
+        {
+          "reference": "132fefadecbf20a77ed9f2087e1e6f9cce2b7dd8:documentacio/05-proves-i-evidencies/UC-087/2026-10-26-admin-read-completion-static.json",
+          "exists": false
+        },
+        {
+          "reference": "c9cea28632b15d041b5e1bd3fd20cf9daa1f6a45:documentacio/05-proves-i-evidencies/UC-087/2026-10-26-admin-read-completion-static.json",
+          "exists": false
+        }
+      ]
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-087/2026-10-26-confirmation-binding-v8.json",
+      "sha256": "65a10afd2b414ab4a350d760548249e26c9519fa794c74f0a3d9bccf47896cba",
+      "git_blob": "1ff197b0ba9f75a3401a590c47c87a6ed562fa3d",
+      "counterparts": [
+        {
+          "reference": "132fefadecbf20a77ed9f2087e1e6f9cce2b7dd8:documentacio/05-proves-i-evidencies/UC-087/2026-10-26-confirmation-binding-v8.json",
+          "exists": false
+        },
+        {
+          "reference": "c9cea28632b15d041b5e1bd3fd20cf9daa1f6a45:documentacio/05-proves-i-evidencies/UC-087/2026-10-26-confirmation-binding-v8.json",
+          "exists": false
+        }
+      ]
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-087/2026-10-26-mysqli-api-correction.json",
+      "sha256": "08e398214f1c6783612c3dc2940fb3d352506a611accfa4baac17402eac8e9bb",
+      "git_blob": "d3a7102e317dcde2ad097498dd126436ddf5cf47",
+      "counterparts": [
+        {
+          "reference": "132fefadecbf20a77ed9f2087e1e6f9cce2b7dd8:documentacio/05-proves-i-evidencies/UC-087/2026-10-26-mysqli-api-correction.json",
+          "exists": false
+        },
+        {
+          "reference": "c9cea28632b15d041b5e1bd3fd20cf9daa1f6a45:documentacio/05-proves-i-evidencies/UC-087/2026-10-26-mysqli-api-correction.json",
+          "exists": false
+        }
+      ]
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-087/2026-10-26-read-completion-v8.json",
+      "sha256": "b350ceb2e7e67e09d62f89dd346fc5a234b494a6a39f7f1d96db0523e18a1f62",
+      "git_blob": "b9244a31b8c7153bb2dd69d7562a549dea4a1d0c",
+      "counterparts": [
+        {
+          "reference": "132fefadecbf20a77ed9f2087e1e6f9cce2b7dd8:documentacio/05-proves-i-evidencies/UC-087/2026-10-26-read-completion-v8.json",
+          "exists": false
+        },
+        {
+          "reference": "c9cea28632b15d041b5e1bd3fd20cf9daa1f6a45:documentacio/05-proves-i-evidencies/UC-087/2026-10-26-read-completion-v8.json",
+          "exists": false
+        }
+      ]
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-087/2026-10-26-recovery-independent-static.json",
+      "sha256": "e8f41e3c1642c8a3e69445e25028a5b57f4016d51016fd82a6c268a96d780267",
+      "git_blob": "dcdfd1ff0d1174e70bd16acfa98c0c10ac2ab66e",
+      "counterparts": [
+        {
+          "reference": "132fefadecbf20a77ed9f2087e1e6f9cce2b7dd8:documentacio/05-proves-i-evidencies/UC-087/2026-10-26-recovery-independent-static.json",
+          "exists": false
+        },
+        {
+          "reference": "c9cea28632b15d041b5e1bd3fd20cf9daa1f6a45:documentacio/05-proves-i-evidencies/UC-087/2026-10-26-recovery-independent-static.json",
+          "exists": false
+        }
+      ]
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-087/2026-10-26-recovery-read-aggregate-v8.json",
+      "sha256": "26761ed6c62332a9710ac2e18542b5df0098801aa5aa266ad470a8add03e36f4",
+      "git_blob": "159f2ef2ac2286367da02e60aab8637ed9c60a5c",
+      "counterparts": [
+        {
+          "reference": "132fefadecbf20a77ed9f2087e1e6f9cce2b7dd8:documentacio/05-proves-i-evidencies/UC-087/2026-10-26-recovery-read-aggregate-v8.json",
+          "exists": false
+        },
+        {
+          "reference": "c9cea28632b15d041b5e1bd3fd20cf9daa1f6a45:documentacio/05-proves-i-evidencies/UC-087/2026-10-26-recovery-read-aggregate-v8.json",
+          "exists": false
+        }
+      ]
+    },
+    {
+      "path": "intranet/UC116DiscountSummaryReader.php",
+      "sha256": "aec7b559058907aa64eee2d6f3ef908f7b833411d4e3e4f02e1fad4ad2c59045",
+      "git_blob": "d912fa5ce13614129c13f817c57d2cce032735db",
+      "counterparts": [
+        {
+          "reference": "132fefadecbf20a77ed9f2087e1e6f9cce2b7dd8:intranet/UC116DiscountSummaryReader.php",
+          "exists": true,
+          "sha256": "a5739b3a2e0f9ea79ad7a90c7fa50d1d4cf988bbe40858a48c18187108684e50"
+        },
+        {
+          "reference": "c9cea28632b15d041b5e1bd3fd20cf9daa1f6a45:intranet/UC116DiscountSummaryReader.php",
+          "exists": true,
+          "sha256": "c77c5cb2344aa410f25dece85c8674376e2ee4e389bc312578f422d8893c629c"
+        },
+        {
+          "reference": "132fefadecbf20a77ed9f2087e1e6f9cce2b7dd8:original/intranet/UC116DiscountSummaryReader.php",
+          "exists": false
+        },
+        {
+          "reference": "132fefadecbf20a77ed9f2087e1e6f9cce2b7dd8:codi-drive/intranet-actual/UC116DiscountSummaryReader.php",
+          "exists": false
+        }
+      ]
+    },
+    {
+      "path": "intranet/tests/uc087-summary-read-failclosed-no-db.php",
+      "sha256": "676ad285840de772ed292dcfaccca206c8f5761263db38900db3b7f5e0297b9b",
+      "git_blob": "e55e1c67a9ee6abdb809a6dab1516a93e307f50b",
+      "counterparts": [
+        {
+          "reference": "132fefadecbf20a77ed9f2087e1e6f9cce2b7dd8:intranet/tests/uc087-summary-read-failclosed-no-db.php",
+          "exists": false
+        },
+        {
+          "reference": "c9cea28632b15d041b5e1bd3fd20cf9daa1f6a45:intranet/tests/uc087-summary-read-failclosed-no-db.php",
+          "exists": false
+        },
+        {
+          "reference": "132fefadecbf20a77ed9f2087e1e6f9cce2b7dd8:original/intranet/tests/uc087-summary-read-failclosed-no-db.php",
+          "exists": false
+        },
+        {
+          "reference": "132fefadecbf20a77ed9f2087e1e6f9cce2b7dd8:codi-drive/intranet-actual/tests/uc087-summary-read-failclosed-no-db.php",
+          "exists": false
+        }
+      ]
+    },
+    {
+      "path": "intranet/tests/uc087-summary-read-failclosed-static.cjs",
+      "sha256": "9b7b10ccf64bbe4ff577268ba2e821125d4622f0614e65010cedf42b786a6094",
+      "git_blob": "44f8c2148da56c8816dcf903ea2e737a355035e4",
+      "counterparts": [
+        {
+          "reference": "132fefadecbf20a77ed9f2087e1e6f9cce2b7dd8:intranet/tests/uc087-summary-read-failclosed-static.cjs",
+          "exists": false
+        },
+        {
+          "reference": "c9cea28632b15d041b5e1bd3fd20cf9daa1f6a45:intranet/tests/uc087-summary-read-failclosed-static.cjs",
+          "exists": false
+        },
+        {
+          "reference": "132fefadecbf20a77ed9f2087e1e6f9cce2b7dd8:original/intranet/tests/uc087-summary-read-failclosed-static.cjs",
+          "exists": false
+        },
+        {
+          "reference": "132fefadecbf20a77ed9f2087e1e6f9cce2b7dd8:codi-drive/intranet-actual/tests/uc087-summary-read-failclosed-static.cjs",
+          "exists": false
+        }
+      ]
+    },
+    {
+      "path": "intranet/tests/uc1120-safe-readonly-modal.test.cjs",
+      "sha256": "5d8395b19a859e3e3c02912f24280fedb2205e7bd677fc3632f0b6ff2a4c03d9",
+      "git_blob": "a52e7c16d8866e77342a8f2c930cfba05ac602fa",
+      "counterparts": [
+        {
+          "reference": "132fefadecbf20a77ed9f2087e1e6f9cce2b7dd8:intranet/tests/uc1120-safe-readonly-modal.test.cjs",
+          "exists": true,
+          "sha256": "dc6bbe8add2c36c94f884db0b2f2a3a88ac0a3326767a820625b3fee673fce72"
+        },
+        {
+          "reference": "c9cea28632b15d041b5e1bd3fd20cf9daa1f6a45:intranet/tests/uc1120-safe-readonly-modal.test.cjs",
+          "exists": true,
+          "sha256": "ca0a71eeb6fd3ff49a9da3e6f98379bb3afed8025c9b3bb7824c723828565ea3"
+        },
+        {
+          "reference": "132fefadecbf20a77ed9f2087e1e6f9cce2b7dd8:original/intranet/tests/uc1120-safe-readonly-modal.test.cjs",
+          "exists": false
+        },
+        {
+          "reference": "132fefadecbf20a77ed9f2087e1e6f9cce2b7dd8:codi-drive/intranet-actual/tests/uc1120-safe-readonly-modal.test.cjs",
+          "exists": false
+        }
+      ]
+    },
+    {
+      "path": "web/PagamentCursAutomatic.php",
+      "sha256": "a79afedd1fd18b9ee3d6c9dc75390528f7f2a28ec2ed0d4939968589af7b201e",
+      "git_blob": "c9b0ad27ac92e95520953d1afc5dd9cd955a1bae",
+      "counterparts": [
+        {
+          "reference": "132fefadecbf20a77ed9f2087e1e6f9cce2b7dd8:web/PagamentCursAutomatic.php",
+          "exists": true,
+          "sha256": "f498caaf6239fe8013ebf2f15b8a83b7ddff7a75dccc8995634cd0adf02a06d0"
+        },
+        {
+          "reference": "c9cea28632b15d041b5e1bd3fd20cf9daa1f6a45:web/PagamentCursAutomatic.php",
+          "exists": true,
+          "sha256": "f498caaf6239fe8013ebf2f15b8a83b7ddff7a75dccc8995634cd0adf02a06d0"
+        },
+        {
+          "reference": "132fefadecbf20a77ed9f2087e1e6f9cce2b7dd8:original/web/PagamentCursAutomatic.php",
+          "exists": true,
+          "sha256": "db81eec9944fd0c56393e86e80bd366760fc3235ef4e755ceab23a72f11aca0c"
+        },
+        {
+          "reference": "132fefadecbf20a77ed9f2087e1e6f9cce2b7dd8:codi-drive/web-actual/PagamentCursAutomatic.php",
+          "exists": true,
+          "sha256": "842fce94d150815b745f102f0cd2e53270ae395e71e705a41c207a814f9d41ed"
+        }
+      ]
+    },
+    {
+      "path": "web/PagamentTallerAutomatic.php",
+      "sha256": "a68a7277337f6f820118a7cdc9f1df1f924c68d087df20798579d92d54945a99",
+      "git_blob": "248e2aa0e952814b1ab1987222d88f93eea9862b",
+      "counterparts": [
+        {
+          "reference": "132fefadecbf20a77ed9f2087e1e6f9cce2b7dd8:web/PagamentTallerAutomatic.php",
+          "exists": true,
+          "sha256": "d8f6a39d1514e85f3623c735061aa50dd915ac44bea209a214e9f4e51f412c97"
+        },
+        {
+          "reference": "c9cea28632b15d041b5e1bd3fd20cf9daa1f6a45:web/PagamentTallerAutomatic.php",
+          "exists": true,
+          "sha256": "d8f6a39d1514e85f3623c735061aa50dd915ac44bea209a214e9f4e51f412c97"
+        },
+        {
+          "reference": "132fefadecbf20a77ed9f2087e1e6f9cce2b7dd8:original/web/PagamentTallerAutomatic.php",
+          "exists": true,
+          "sha256": "0785ec6efa8b60f82de981c417f710a04614304343bf902f942410faa8d203d1"
+        },
+        {
+          "reference": "132fefadecbf20a77ed9f2087e1e6f9cce2b7dd8:codi-drive/web-actual/PagamentTallerAutomatic.php",
+          "exists": true,
+          "sha256": "0785ec6efa8b60f82de981c417f710a04614304343bf902f942410faa8d203d1"
+        }
+      ]
+    },
+    {
+      "path": "web/ajax/mostrar_confirmacio_inscripcio_automatic.php",
+      "sha256": "432828ca6318475d1d77db155875a254aed6cb956bd774114d2ab10774ee27e5",
+      "git_blob": "f8ccc1e7b4e9ddb0d55e37264a7e6ea2226200ec",
+      "counterparts": [
+        {
+          "reference": "132fefadecbf20a77ed9f2087e1e6f9cce2b7dd8:web/ajax/mostrar_confirmacio_inscripcio_automatic.php",
+          "exists": true,
+          "sha256": "ccc8abe34d47486ade8f2986599dd3436fbe6d6da7f67abfe72e2594c554ce69"
+        },
+        {
+          "reference": "c9cea28632b15d041b5e1bd3fd20cf9daa1f6a45:web/ajax/mostrar_confirmacio_inscripcio_automatic.php",
+          "exists": true,
+          "sha256": "ccc8abe34d47486ade8f2986599dd3436fbe6d6da7f67abfe72e2594c554ce69"
+        },
+        {
+          "reference": "132fefadecbf20a77ed9f2087e1e6f9cce2b7dd8:original/web/ajax/mostrar_confirmacio_inscripcio_automatic.php",
+          "exists": true,
+          "sha256": "77d5b25df6a496cd3c63b9e831699042beb222b19e2ce6af2dabb8cf85a5949f"
+        },
+        {
+          "reference": "132fefadecbf20a77ed9f2087e1e6f9cce2b7dd8:codi-drive/web-actual/ajax/mostrar_confirmacio_inscripcio_automatic.php",
+          "exists": true,
+          "sha256": "0dcc4a4f7aa4e2fa899cb8908d45456751622fa4636568881d80f22b819eadfc"
+        }
+      ]
+    },
+    {
+      "path": "web/ajax/mostrar_confirmacio_taller_automatic.php",
+      "sha256": "18a84f597daa4404c2109e139422e06bda8f2877d515896e36987bd99eb90a96",
+      "git_blob": "0e22795c205488b43691e54d8b80ecd94ab496b7",
+      "counterparts": [
+        {
+          "reference": "132fefadecbf20a77ed9f2087e1e6f9cce2b7dd8:web/ajax/mostrar_confirmacio_taller_automatic.php",
+          "exists": true,
+          "sha256": "242e16699e186336b8f53287ce8d73e44f99d214f72e496bdb0f2b10fef8d193"
+        },
+        {
+          "reference": "c9cea28632b15d041b5e1bd3fd20cf9daa1f6a45:web/ajax/mostrar_confirmacio_taller_automatic.php",
+          "exists": true,
+          "sha256": "242e16699e186336b8f53287ce8d73e44f99d214f72e496bdb0f2b10fef8d193"
+        },
+        {
+          "reference": "132fefadecbf20a77ed9f2087e1e6f9cce2b7dd8:original/web/ajax/mostrar_confirmacio_taller_automatic.php",
+          "exists": true,
+          "sha256": "a2021a3b1168a31afdcfa9a09b8137080f9d4e5be54828d10fdbe67b975b7817"
+        },
+        {
+          "reference": "132fefadecbf20a77ed9f2087e1e6f9cce2b7dd8:codi-drive/web-actual/ajax/mostrar_confirmacio_taller_automatic.php",
+          "exists": true,
+          "sha256": "a2021a3b1168a31afdcfa9a09b8137080f9d4e5be54828d10fdbe67b975b7817"
+        }
+      ]
+    },
+    {
+      "path": "web/inc/Uc087EnrollmentSchemaGuard.php",
+      "sha256": "23ef611fdea2c681286f8bb9521c7ff59124ceb46d47e55e4681241d270d6b15",
+      "git_blob": "8301439c05bb52d1c64d073abc2fdd01648de6b2",
+      "counterparts": [
+        {
+          "reference": "132fefadecbf20a77ed9f2087e1e6f9cce2b7dd8:web/inc/Uc087EnrollmentSchemaGuard.php",
+          "exists": true,
+          "sha256": "2024ff8d10817bdae116f521ac0e6d94fc2a0c674e2929f67db7eff10ff65c18"
+        },
+        {
+          "reference": "c9cea28632b15d041b5e1bd3fd20cf9daa1f6a45:web/inc/Uc087EnrollmentSchemaGuard.php",
+          "exists": false
+        },
+        {
+          "reference": "132fefadecbf20a77ed9f2087e1e6f9cce2b7dd8:original/web/inc/Uc087EnrollmentSchemaGuard.php",
+          "exists": false
+        },
+        {
+          "reference": "132fefadecbf20a77ed9f2087e1e6f9cce2b7dd8:codi-drive/web-actual/inc/Uc087EnrollmentSchemaGuard.php",
+          "exists": false
+        }
+      ]
+    },
+    {
+      "path": "web/inc/Uc107MysqliEnrollmentMutexStore.php",
+      "sha256": "bd04b969def89d693a2a9f90c35ea5f3fbb144248155aa871879a5d7c514edbc",
+      "git_blob": "abd5e82a4e12d59d384d27e8c2bd77bc042d7b63",
+      "counterparts": [
+        {
+          "reference": "132fefadecbf20a77ed9f2087e1e6f9cce2b7dd8:web/inc/Uc107MysqliEnrollmentMutexStore.php",
+          "exists": true,
+          "sha256": "d0f2b813da5c23799c4f922cb1515c15dca7452e7cace226c39ffa038f17835b"
+        },
+        {
+          "reference": "c9cea28632b15d041b5e1bd3fd20cf9daa1f6a45:web/inc/Uc107MysqliEnrollmentMutexStore.php",
+          "exists": true,
+          "sha256": "423dd7566be89864143e3cec7dd95befa2680e966e0aca890fa23fe670b60ea6"
+        },
+        {
+          "reference": "132fefadecbf20a77ed9f2087e1e6f9cce2b7dd8:original/web/inc/Uc107MysqliEnrollmentMutexStore.php",
+          "exists": false
+        },
+        {
+          "reference": "132fefadecbf20a77ed9f2087e1e6f9cce2b7dd8:codi-drive/web-actual/inc/Uc107MysqliEnrollmentMutexStore.php",
+          "exists": false
+        }
+      ]
+    },
+    {
+      "path": "web/tests/uc087_confirmation_enrollment_binding_no_db.php",
+      "sha256": "7f14da597efe03f8006f34e35039e8e21156de2a4c39972182bb3219211d8348",
+      "git_blob": "e9da8b5055725eb73711cfc0476ce11632da95ca",
+      "counterparts": [
+        {
+          "reference": "132fefadecbf20a77ed9f2087e1e6f9cce2b7dd8:web/tests/uc087_confirmation_enrollment_binding_no_db.php",
+          "exists": false
+        },
+        {
+          "reference": "c9cea28632b15d041b5e1bd3fd20cf9daa1f6a45:web/tests/uc087_confirmation_enrollment_binding_no_db.php",
+          "exists": false
+        },
+        {
+          "reference": "132fefadecbf20a77ed9f2087e1e6f9cce2b7dd8:original/web/tests/uc087_confirmation_enrollment_binding_no_db.php",
+          "exists": false
+        },
+        {
+          "reference": "132fefadecbf20a77ed9f2087e1e6f9cce2b7dd8:codi-drive/web-actual/tests/uc087_confirmation_enrollment_binding_no_db.php",
+          "exists": false
+        }
+      ]
+    },
+    {
+      "path": "web/tests/uc087_confirmation_enrollment_binding_static.cjs",
+      "sha256": "eff2acb6ef70001a20c32b6b478da7788b76e85ed9d577880cc3b05c620b3b00",
+      "git_blob": "eb58cd52f43e432842d4d51cab106c1e9d2c174e",
+      "counterparts": [
+        {
+          "reference": "132fefadecbf20a77ed9f2087e1e6f9cce2b7dd8:web/tests/uc087_confirmation_enrollment_binding_static.cjs",
+          "exists": false
+        },
+        {
+          "reference": "c9cea28632b15d041b5e1bd3fd20cf9daa1f6a45:web/tests/uc087_confirmation_enrollment_binding_static.cjs",
+          "exists": false
+        },
+        {
+          "reference": "132fefadecbf20a77ed9f2087e1e6f9cce2b7dd8:original/web/tests/uc087_confirmation_enrollment_binding_static.cjs",
+          "exists": false
+        },
+        {
+          "reference": "132fefadecbf20a77ed9f2087e1e6f9cce2b7dd8:codi-drive/web-actual/tests/uc087_confirmation_enrollment_binding_static.cjs",
+          "exists": false
+        }
+      ]
+    },
+    {
+      "path": "web/tests/uc087_document_event_lifecycle.cjs",
+      "sha256": "87f9b923b6d123cabe87c56bf2ea51de0249798e86616f2e989fdb99b47b3da0",
+      "git_blob": "8d0964f5dfef177940f7aa73f17818b9e4ccda6a",
+      "counterparts": [
+        {
+          "reference": "132fefadecbf20a77ed9f2087e1e6f9cce2b7dd8:web/tests/uc087_document_event_lifecycle.cjs",
+          "exists": true,
+          "sha256": "6adf3dca7e11f8030fc1a9d946b9270c341ff207c3a09413bbdb571006c988f3"
+        },
+        {
+          "reference": "c9cea28632b15d041b5e1bd3fd20cf9daa1f6a45:web/tests/uc087_document_event_lifecycle.cjs",
+          "exists": false
+        },
+        {
+          "reference": "132fefadecbf20a77ed9f2087e1e6f9cce2b7dd8:original/web/tests/uc087_document_event_lifecycle.cjs",
+          "exists": false
+        },
+        {
+          "reference": "132fefadecbf20a77ed9f2087e1e6f9cce2b7dd8:codi-drive/web-actual/tests/uc087_document_event_lifecycle.cjs",
+          "exists": false
+        }
+      ]
+    },
+    {
+      "path": "web/tests/uc087_fetch_completion_contract.cjs",
+      "sha256": "4a0b1557e834f77363e41d8c5187d8e9a629ea4abd8401162ba9d6c953130801",
+      "git_blob": "20f7de5075084a8978480e0031bc019a1368ce60",
+      "counterparts": [
+        {
+          "reference": "132fefadecbf20a77ed9f2087e1e6f9cce2b7dd8:web/tests/uc087_fetch_completion_contract.cjs",
+          "exists": false
+        },
+        {
+          "reference": "c9cea28632b15d041b5e1bd3fd20cf9daa1f6a45:web/tests/uc087_fetch_completion_contract.cjs",
+          "exists": false
+        },
+        {
+          "reference": "132fefadecbf20a77ed9f2087e1e6f9cce2b7dd8:original/web/tests/uc087_fetch_completion_contract.cjs",
+          "exists": false
+        },
+        {
+          "reference": "132fefadecbf20a77ed9f2087e1e6f9cce2b7dd8:codi-drive/web-actual/tests/uc087_fetch_completion_contract.cjs",
+          "exists": false
+        }
+      ]
+    },
+    {
+      "path": "web/tests/uc087_fetch_completion_no_db.php",
+      "sha256": "ebcb48b3683bc009f66b68c06da8a3d689f9480be8c2f22b65b7038dcfe67ddd",
+      "git_blob": "b9fce45933351b6821d21a957fd16ec456c947d6",
+      "counterparts": [
+        {
+          "reference": "132fefadecbf20a77ed9f2087e1e6f9cce2b7dd8:web/tests/uc087_fetch_completion_no_db.php",
+          "exists": false
+        },
+        {
+          "reference": "c9cea28632b15d041b5e1bd3fd20cf9daa1f6a45:web/tests/uc087_fetch_completion_no_db.php",
+          "exists": false
+        },
+        {
+          "reference": "132fefadecbf20a77ed9f2087e1e6f9cce2b7dd8:original/web/tests/uc087_fetch_completion_no_db.php",
+          "exists": false
+        },
+        {
+          "reference": "132fefadecbf20a77ed9f2087e1e6f9cce2b7dd8:codi-drive/web-actual/tests/uc087_fetch_completion_no_db.php",
+          "exists": false
+        }
+      ]
+    },
+    {
+      "path": "web/tests/uc107_confirmation_reader_mysqli_contract_test.cjs",
+      "sha256": "e6f7e16d254513585124b7f8870fed58f538843b62523fa4de399aac6d3f62f1",
+      "git_blob": "246ae28bb576fca78a4e794065cbba508d5cb5a5",
+      "counterparts": [
+        {
+          "reference": "132fefadecbf20a77ed9f2087e1e6f9cce2b7dd8:web/tests/uc107_confirmation_reader_mysqli_contract_test.cjs",
+          "exists": true,
+          "sha256": "84921b366786d71d8179b3c84a4730035ba1b9928fe80efa2bd2ed99461512f4"
+        },
+        {
+          "reference": "c9cea28632b15d041b5e1bd3fd20cf9daa1f6a45:web/tests/uc107_confirmation_reader_mysqli_contract_test.cjs",
+          "exists": true,
+          "sha256": "84921b366786d71d8179b3c84a4730035ba1b9928fe80efa2bd2ed99461512f4"
+        },
+        {
+          "reference": "132fefadecbf20a77ed9f2087e1e6f9cce2b7dd8:original/web/tests/uc107_confirmation_reader_mysqli_contract_test.cjs",
+          "exists": false
+        },
+        {
+          "reference": "132fefadecbf20a77ed9f2087e1e6f9cce2b7dd8:codi-drive/web-actual/tests/uc107_confirmation_reader_mysqli_contract_test.cjs",
+          "exists": false
+        }
+      ]
+    }
+  ],
+  "owner_heads": {
+    "1006": "216f17599a2671ea12de5660270723475bafe95d",
+    "856": "724f0f3c309756a14766cc084fdffc1be5190ce6",
+    "1096": "bb888f1ad602427516e4ec8df9f362eab66903e2",
+    "976": "cc78ab8038091a57aabd55bfd0ee62a2570aa3f6"
+  },
+  "self_hash_excluded": true,
+  "documentation_commit_follows_code_head": true,
+  "notes": [
+    "Historic evidence remains fixed at its own source cut; the current dossier explicitly corrects the prior num_rows diagnosis.",
+    "No PHP/Node native tests, SQL/HTTP/browser/environment/SMTP/financial actions, builder/package, DDL, deploy or merge into main."
+  ]
+}

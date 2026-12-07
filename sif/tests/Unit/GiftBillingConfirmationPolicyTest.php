@@ -57,6 +57,26 @@ final class GiftBillingConfirmationPolicyTest
             GiftBillingConfirmationPolicy::assertSameFrozen($frozen, $new), 409);
     }
 
+    public function testShortAndSlashDeclaredPayerDocumentsRemainSeparateFromFiscalRecipient(): void
+    {
+        foreach (['ABC', 'AB12', 'AB/12', str_repeat('A', 30)] as $document) {
+            $input = $this->payload();
+            $input['payer']['document'] = $document;
+            $result = GiftBillingConfirmationPolicy::normalize($input, $this->snapshot());
+            Assert::same($document, $result['payer']['document']);
+            Assert::same($input['billing']['nif'], $result['billing']['nif']);
+            $frozen = [
+                'confirmed_billing' => $result['billing'],
+                'declared_payer' => $result['payer'],
+                'confirmed_gift_scope' => $result['gift_scope'],
+            ];
+            $modified = $result;
+            $modified['payer']['document'] = 'XYZ';
+            Assert::throws(SifException::class, fn () =>
+                GiftBillingConfirmationPolicy::assertSameFrozen($frozen, $modified), 409);
+        }
+    }
+
     private function snapshot(): array
     {
         return ['gift' => [

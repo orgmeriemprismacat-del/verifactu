@@ -1,0 +1,6 @@
+PASS absent workflow bootstrap preserves read-only behavior despite forged read capabilities
+AssertionError [ERR_ASSERTION]: Common workflow owns the active form
+
+1 !== 0
+
+    at /workspace/work/uc005/baseline/intranet/tests/invoice-fiscal-case.test.cjs:117:16

@@ -1,0 +1,58 @@
+[FAIL] DONE result identifies the exact committed request
+[PASS] SIF finalization returns no payment grant
+[PASS] both SIF journal entries complete atomically
+[PASS] two SIF updates; zero WEB writes
+[PASS] only verified receipt digest persisted
+[PASS] receipt timestamp retained in UTC
+[PASS] finalized receipt can release neutral line
+[FAIL] DONE replay preserves request binding
+[PASS] identical replay without duplicate SIF update
+[PASS] different WEB receipt after DONE requires review
+[PASS] fence must cover all payment writers
+[PASS] missing payment fence has no writes
+[PASS] case-specific actor authority required
+[PASS] fresh quote must match original project
+[PASS] absent durable WEB receipt blocks
+[PASS] WEB price mismatch blocks
+[PASS] uncommitted WEB status not accepted
+[PASS] missing WEB validation does not finalize
+[PASS] wrong discount category invalid
+[PASS] issued invoice cannot finalize new price
+[PASS] nonpending commercial operation blocked
+[PASS] unsigned offer cannot bypass reconfirmation
+[PASS] review DONE before ready projection is inconsistent
+[PASS] two review versions cannot finalize
+[PASS] tampered prepared projection rejected
+[PASS] work update failure surfaces
+[PASS] first SIF write failure rolled back
+[PASS] review update failure surfaces
+[PASS] second SIF write failure rolls back both
+[PASS] SIF SELECT execute(false) fails closed
+[PASS] failed SIF read cannot mutate journals
+[PASS] SIF fetch PDOException is normalized to technical 503
+[PASS] fetch PDOException has no durable effect
+[PASS] SIF fetchAll PDOException is normalized to technical 503
+[PASS] fetchAll PDOException has no durable effect
+[PASS] projection UPDATE execute(false) denied despite stale rowCount
+[PASS] false projection UPDATE rolls back SIF transaction
+[PASS] review UPDATE execute(false) denied despite stale rowCount
+[PASS] false review UPDATE rolls back both SIF transitions
+[PASS] external WEB transaction is never borrowed
+[PASS] SIF finalization BEGIN false cannot run without lock
+[PASS] false BEGIN cannot update either SIF journal
+[PASS] SIF finalization COMMIT false cannot report DONE
+[PASS] false COMMIT rolls back both SIF updates
+[PASS] empty policy denied
+[PASS] finalizer COMMIT exception cannot claim DONE
+[PASS] finalizer durable outcome retained or rolled back
+[PASS] finalizer recovery reuses exact committed outcome
+[PASS] finalizer COMMIT exception cannot claim DONE
+[PASS] finalizer durable outcome retained or rolled back
+[PASS] finalizer recovery reuses exact committed outcome
+[PASS] ledger effect blocks DONE despite permissive fence hook
+[PASS] economic conflict never marks either work DONE
+[PASS] ledger effect blocks DONE despite permissive fence hook
+[PASS] economic conflict never marks either work DONE
+[PASS] ledger effect blocks DONE despite permissive fence hook
+[PASS] economic conflict never marks either work DONE
+UC020b projection finalizer: 55 PASS / 2 FAIL

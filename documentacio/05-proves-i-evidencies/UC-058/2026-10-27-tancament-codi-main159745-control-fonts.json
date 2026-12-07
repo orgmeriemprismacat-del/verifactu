@@ -1,0 +1,247 @@
+{
+  "uc": "UC-058",
+  "timestamp_date": "2026-10-27",
+  "repository": "orgmeriemprismacat-del/verifactu",
+  "main_commit": "1597450897953a9b8f4252aebec943292a21376b",
+  "candidate_code_commit": "102132681d65939b7e2e733dc399d8de9fc381b7",
+  "scope": "Static JavaScript inspection of exact GitHub source file blobs on reconciled candidate; no native PHP suite, MySQL, SMTP, HTTP, browser, concurrency or deployed environment tested",
+  "reference_prs": {
+    "joint": 1331,
+    "uc047_merged": 946
+  },
+  "merge_in_candidate": {
+    "main_parent": "1597450897953a9b8f4252aebec943292a21376b",
+    "backup_branch": "archive/uc058-1331-before-main159745-20261027",
+    "behind": 0,
+    "main_modified": false
+  },
+  "checks": [
+    {
+      "n": 1,
+      "name": "COURSE producer+dedicated consumer",
+      "status": "PASS",
+      "kind": "STATIC_SOURCE_ONLY"
+    },
+    {
+      "n": 2,
+      "name": "PACK variants producer+single generic consumer",
+      "status": "PASS",
+      "kind": "STATIC_SOURCE_ONLY"
+    },
+    {
+      "n": 3,
+      "name": "GROUP producer+single generic consumer",
+      "status": "PASS",
+      "kind": "STATIC_SOURCE_ONLY"
+    },
+    {
+      "n": 4,
+      "name": "GIFT purchase producer+consumer",
+      "status": "PASS",
+      "kind": "STATIC_SOURCE_ONLY"
+    },
+    {
+      "n": 5,
+      "name": "USOC course-change dedicated composer",
+      "status": "PASS",
+      "kind": "STATIC_SOURCE_ONLY"
+    },
+    {
+      "n": 6,
+      "name": "USOC Secretary approval+rejection",
+      "status": "PASS",
+      "kind": "STATIC_SOURCE_ONLY"
+    },
+    {
+      "n": 7,
+      "name": "No duplicate manual or course supplemental handlers",
+      "status": "PASS",
+      "kind": "STATIC_SOURCE_ONLY"
+    },
+    {
+      "n": 8,
+      "name": "Gift reservation/redemption not claimed by generic worker",
+      "status": "PASS",
+      "kind": "STATIC_SOURCE_ONLY"
+    },
+    {
+      "n": 9,
+      "name": "Novice decision not claimed by generic worker",
+      "status": "PASS",
+      "kind": "STATIC_SOURCE_ONLY"
+    },
+    {
+      "n": 10,
+      "name": "Redsys callback wires all four producers",
+      "status": "PASS",
+      "kind": "STATIC_SOURCE_ONLY"
+    },
+    {
+      "n": 11,
+      "name": "manual receipt and installment share dedicated worker",
+      "status": "PASS",
+      "kind": "STATIC_SOURCE_ONLY"
+    },
+    {
+      "n": 12,
+      "name": "UC002 summary+notice gates OFF",
+      "status": "PASS",
+      "kind": "STATIC_SOURCE_ONLY"
+    },
+    {
+      "n": 13,
+      "name": "UC023 identity and summary VERIFIED",
+      "status": "PASS",
+      "kind": "STATIC_SOURCE_ONLY"
+    },
+    {
+      "n": 14,
+      "name": "UC023 recovery LIMIT 101 and no charge retry",
+      "status": "PASS",
+      "kind": "STATIC_SOURCE_ONLY"
+    },
+    {
+      "n": 15,
+      "name": "UC047 typed ack exact original UUID",
+      "status": "PASS",
+      "kind": "STATIC_SOURCE_ONLY"
+    },
+    {
+      "n": 16,
+      "name": "UC047 main ON enforces committed SIF context",
+      "status": "PASS",
+      "kind": "STATIC_SOURCE_ONLY"
+    },
+    {
+      "n": 17,
+      "name": "UC047 Redsys ON/OFF independent",
+      "status": "PASS",
+      "kind": "STATIC_SOURCE_ONLY"
+    },
+    {
+      "n": 18,
+      "name": "UC058 manual queue rejects uncertain BEGIN",
+      "status": "PASS",
+      "kind": "STATIC_SOURCE_ONLY"
+    },
+    {
+      "n": 19,
+      "name": "UC058 manual SMTP rechecks persisted data postclaim",
+      "status": "PASS",
+      "kind": "STATIC_SOURCE_ONLY"
+    },
+    {
+      "n": 20,
+      "name": "UC058 queue fails closed on ambiguous COMMIT",
+      "status": "PASS",
+      "kind": "STATIC_SOURCE_ONLY"
+    },
+    {
+      "n": 21,
+      "name": "UC058 owner UC047 file main blob unchanged",
+      "status": "PASS",
+      "kind": "STATIC_SOURCE_ONLY"
+    },
+    {
+      "n": 22,
+      "name": "sending ambiguous no auto resend",
+      "status": "PASS",
+      "kind": "STATIC_SOURCE_ONLY"
+    },
+    {
+      "n": 23,
+      "name": "DEV SMTP always to QA",
+      "status": "PASS",
+      "kind": "STATIC_SOURCE_ONLY"
+    },
+    {
+      "n": 24,
+      "name": "inspector read-only",
+      "status": "PASS",
+      "kind": "STATIC_SOURCE_ONLY"
+    },
+    {
+      "n": 25,
+      "name": "manual CLI private and opt-in only",
+      "status": "PASS",
+      "kind": "STATIC_SOURCE_ONLY"
+    },
+    {
+      "n": 26,
+      "name": "SIF manifest unique",
+      "status": "PASS",
+      "kind": "STATIC_SOURCE_ONLY"
+    },
+    {
+      "n": 27,
+      "name": "WEB manifest unique",
+      "status": "PASS",
+      "kind": "STATIC_SOURCE_ONLY"
+    },
+    {
+      "n": 28,
+      "name": "WEB runtime manifest unique",
+      "status": "PASS",
+      "kind": "STATIC_SOURCE_ONLY"
+    },
+    {
+      "n": 29,
+      "name": "PAY owns all manual and UC047 services",
+      "status": "PASS",
+      "kind": "STATIC_SOURCE_ONLY"
+    },
+    {
+      "n": 30,
+      "name": "main UC087 SIF dependencies preserved",
+      "status": "PASS",
+      "kind": "STATIC_SOURCE_ONLY"
+    },
+    {
+      "n": 31,
+      "name": "main UC087 WEB dependencies preserved",
+      "status": "PASS",
+      "kind": "STATIC_SOURCE_ONLY"
+    },
+    {
+      "n": 32,
+      "name": "main payment audit gateway kept",
+      "status": "PASS",
+      "kind": "STATIC_SOURCE_ONLY"
+    },
+    {
+      "n": 33,
+      "name": "post-commit exception fence",
+      "status": "PASS",
+      "kind": "STATIC_SOURCE_ONLY"
+    },
+    {
+      "n": 34,
+      "name": "fixed offline gate runs 12 suites",
+      "status": "PASS",
+      "kind": "STATIC_SOURCE_ONLY"
+    },
+    {
+      "n": 35,
+      "name": "source coverage checks versioned",
+      "status": "PASS",
+      "kind": "STATIC_SOURCE_ONLY"
+    }
+  ],
+  "pass": 35,
+  "fail": 0,
+  "pay_manifest": {
+    "sifFiles": 1198,
+    "webFiles": 131,
+    "webRuntimeFiles": 696,
+    "duplicates": 0
+  },
+  "native_php_executed": false,
+  "php_lint_executed": false,
+  "mysql_executed": false,
+  "smtp_executed": false,
+  "http_e2e_executed": false,
+  "ftp_deployed": false,
+  "flags_enabled": false,
+  "implementation_status": "CODE_IMPLEMENTED_IN_CANDIDATE_WITH_SCOPED_EXCLUSIONS_PENDING_VALIDATION",
+  "notes": "Source checks do not prove runtime correctness. Native PHP gate has 12 prepared suites and must be run against exact checkout when authorized."
+}

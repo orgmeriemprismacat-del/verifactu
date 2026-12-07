@@ -1,0 +1,159 @@
+{
+  "generated_at_utc": "2026-10-28T01:28:42.135277+00:00",
+  "main_commit": "ebc252d5fbe687741405b14262c1feddb821b272",
+  "candidate_parent": "9159449ec3c09f5e6340a15ed5b4ba2960093cdc",
+  "source_manifest": "source-manifest.json",
+  "runtime": {
+    "php": "8.3.6",
+    "sqlite": "3.45.1",
+    "node": "v24.22.1",
+    "curl_loaded": false
+  },
+  "candidate_tests": [
+    {
+      "log": "offline.log",
+      "started_at": "2026-10-28T01:23:09.393703+00:00",
+      "command": [
+        "php",
+        "sif/tests/run-uc030-offline.php",
+        "--require-recovery"
+      ],
+      "exit_code": 0,
+      "pass": 375,
+      "sha256": "4a852410d69290de313310a6265c5e26de1da62a9c568cfe3597c741aba49aed",
+      "blob": "c09adb786666c439e39e179d4269c4f32b5115c6",
+      "bytes": 28769
+    },
+    {
+      "log": "intranet-access.log",
+      "started_at": "2026-10-28T01:23:26.925773+00:00",
+      "command": [
+        "php",
+        "intranet/tests/test-uc030-rejected-head-access.php"
+      ],
+      "exit_code": 0,
+      "pass": 41,
+      "sha256": "fb2148a78ca4cffb4d45444d959a096608cdbadda322a82d57b20b711c19fac2",
+      "blob": "106faab582aa9ba4c539f2c04421ed9e4d5c33e4",
+      "bytes": 2211
+    },
+    {
+      "log": "intranet-browser.log",
+      "started_at": "2026-10-28T01:23:26.958994+00:00",
+      "command": [
+        "node",
+        "intranet/tests/test-uc030-rejected-head-browser.cjs"
+      ],
+      "exit_code": 0,
+      "pass": 31,
+      "sha256": "7dd755cd2201e4df4a680948b890d189750264d4013d77f82e9cb7b8dcb72eec",
+      "blob": "8713596bd7cb1b1ec00b82af2384e1c287a97da2",
+      "bytes": 2430
+    },
+    {
+      "log": "uc075-browser.log",
+      "started_at": "2026-10-28T01:23:27.038652+00:00",
+      "command": [
+        "node",
+        "intranet/tests/test-uc075-cancellation-browser.cjs"
+      ],
+      "exit_code": 0,
+      "pass": 11,
+      "sha256": "6660e8a453d167ba0eeb36ca1317ad5ffff9bdd17e41344a6eb8fa81fa3edc0a",
+      "blob": "7838a36be590be73196a6ee68fa4b763a5ad2ce3",
+      "bytes": 856
+    },
+    {
+      "log": "intranet-client.log",
+      "source": "Separate successful synthetic loopback execution by UI agent; source hashes revalidated",
+      "command": [
+        "php",
+        "intranet/tests/test-uc030-rejected-head-client.php"
+      ],
+      "exit_code": 0,
+      "pass": 26,
+      "sha256": "4d0b5872724a13feda05faa664383e1449a8f6bd41c7b80697a24068767599a3",
+      "blob": "06939762f424e7b4fed6e8c86531319ac7e687f9",
+      "bytes": 1502
+    }
+  ],
+  "aggregate": {
+    "runners_pass": 17,
+    "runners_fail": 0,
+    "runners_not_executed": 0,
+    "php_behavior_pass": 442,
+    "js_behavior_pass": 42,
+    "fail": 0,
+    "discovery_22_and_continuation_55_already_included_in_375": true
+  },
+  "lint": {
+    "pass": 8,
+    "fail": 0,
+    "log": "php-lint.log",
+    "blob": "400891009a3899272e517b72e5da503a02c646e2",
+    "sha256": "91c769430e561728b023c6ec319524185f5f217a692add0ce73a9846d769f472",
+    "bytes": 564,
+    "files": [
+      {
+        "path": "intranet/Uc030RejectedHeadAccess.php",
+        "exit_code": 0,
+        "blob": "bd9da8a878dd8ae7bf0ad7b999bde997992b37fa"
+      },
+      {
+        "path": "intranet/Uc030RejectedHeadClient.php",
+        "exit_code": 0,
+        "blob": "cc6498b6ac29fb767cf544cc022336552da97c82"
+      },
+      {
+        "path": "intranet/tests/test-uc030-rejected-head-access.php",
+        "exit_code": 0,
+        "blob": "275ef6abccf0702ac1260f85e333e2e63c7a63c0"
+      },
+      {
+        "path": "intranet/tests/test-uc030-rejected-head-client.php",
+        "exit_code": 0,
+        "blob": "ebb986c8ec7c8126ad719d92fd0bb6693afd219e"
+      },
+      {
+        "path": "intranet/uc030-revisio-capcal.php",
+        "exit_code": 0,
+        "blob": "725dc887177db675ebc1e4c4a51237b18fdb760b"
+      },
+      {
+        "path": "sif/src/Service/AeatRejectedHeadReviewService.php",
+        "exit_code": 0,
+        "blob": "973bd5b1c8ba06dbc65447140d14a80fddefa35a"
+      },
+      {
+        "path": "sif/tests/run-uc030-discovery-no-db.php",
+        "exit_code": 0,
+        "blob": "6f1e43c296796bc1ba4685bf8b9d66f64dcd3c88"
+      },
+      {
+        "path": "sif/tests/run-uc030-offline.php",
+        "exit_code": 0,
+        "blob": "0237ead854ed1071c4999af9c7646d68e8942c1c"
+      }
+    ]
+  },
+  "composition": {
+    "status": "FAIL_REPRODUCED_LITERAL_OWNER_REPLACEMENT",
+    "counterprobe_assertions_pass": 23,
+    "counterprobe_assertions_fail": 0,
+    "preparation_assertions_pass": 2,
+    "note": "A passing counterprobe demonstrates the integration failure; it is not included in candidate success totals.",
+    "evidence": "composicio/README.md"
+  },
+  "not_executed": [
+    "Real MySQL concurrency/locks/isolation",
+    "Real browser, hosting session and full Intranet/SIF HTTP path",
+    "cURL/TLS, real credentials/certificates/private evidence",
+    "AEAT, deployment, FTP, database migrations, live flags",
+    "Positive composition of both selector families; inverse full UC031 producer"
+  ],
+  "environment_postponement_preserved": true,
+  "last_observed_main": "673c94ab332e6495ce823fa0c101b76b0896b46b",
+  "main_recheck": "main-recheck.json",
+  "canonical_development_status": "PENDENT_CONSOLIDACIO_I_INTEGRACIO",
+  "candidate_implementation_status": "IMPLEMENTAT_I_PROVAT"
+}

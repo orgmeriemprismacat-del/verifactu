@@ -1,0 +1,53 @@
+{
+  "name": "UC-069-unified-static-verification",
+  "date": "2026-10-17",
+  "branch_head_checked": "2c4b8d26d496d2008c840114ef7619261f7acfb0",
+  "source": "Connected GitHub exact HEAD/blob and subtrees; JS predicates over source. No PHP/Node runtime commands executed.",
+  "results": [
+    {
+      "check": "56/56 offline shell check commands refer to present versioned files (one php -r intrinsic excluded)",
+      "status": "PASS",
+      "count": 56,
+      "missing": 0
+    },
+    {
+      "check": "16 static contract checks on 14 GitHub blobs, including 7 unconditional 503s",
+      "status": "PASS",
+      "count": 16,
+      "missing": 0
+    },
+    {
+      "check": "Every UC-069 changed runtime path belongs to #1067/#1083 or composed script, with unchanged main parent",
+      "status": "PASS",
+      "count": 84,
+      "missing": 0
+    },
+    {
+      "check": "Workflow, README, dossier, HMAC/consent/guard all present",
+      "status": "PASS",
+      "count": 1
+    },
+    {
+      "check": "php -l across full source",
+      "status": "NO EXECUTAT"
+    },
+    {
+      "check": "bash sif/scripts/run-uc069-offline.sh --quick",
+      "status": "NO EXECUTAT"
+    },
+    {
+      "check": "bash sif/scripts/run-uc069-offline.sh --all",
+      "status": "NO EXECUTAT"
+    },
+    {
+      "check": "MySQL8/HMAC HTTP/Redsys/PDF/AEAT/SMTP/hosting",
+      "status": "NO EXECUTAT"
+    }
+  ],
+  "limitations": [
+    "Static code predicates are not test execution",
+    "No checkout of private GitHub repo available in container",
+    "GitHub Actions failures with empty steps are not PHP failures or PASS",
+    "No merge/deploy/DDL/flags performed"
+  ]
+}

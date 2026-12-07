@@ -1,0 +1,86 @@
+{
+  "@context": "https://schema.org",
+  "@type": "Course",
+  "name": "El Treball per Projectes: Aprendre de Manera Global i Significativa",
+  "url": "https://www.prisma.cat/cursos/treball-projectes-aprendre-manera-global-significativa",
+  "thumbnailUrl": "https://www.prisma.cat/img/cursos/treball-projectes-aprendre-manera-global-significativa.jpg",
+  "description": "Aprèn a incorporar el treball per projectes a les aules de manera global i significativa, promovent competències bàsiques, pensament crític, aprendre a aprendre i col·laboració. Inclou estratègies, exemples i recursos per a Infantil, Primària i primer cicle d'ESO.",
+  "about": [
+    "Treball per projectes",
+    "Aprenentatge global i interdisciplinari",
+    "Pensament crític i resolució de problemes",
+    "Competències bàsiques i aprendre a aprendre",
+    "Treball cooperatiu i organització de grups",
+    "Avaluació basada en projectes"
+  ],
+  "educationalCredentialAwarded": [
+    "Certificat de formació permanent per al professorat",
+    "Compta per acreditar el perfil professional Metodologies amb enfocament globalitzat"
+  ],
+  "educationalLevel": ["Infantil", "Primària", "Secundària"],
+  "learningResourceType": ["Curs en línia", "Formació permanent del professorat"],
+  "inLanguage": "ca",
+  "provider": {
+    "@type": "Organization",
+    "name": "PrisMa. Associació per al Desenvolupament Infantil i Familiar",
+    "sameAs": "https://www.prisma.cat/",
+    "logo": "https://www.prisma.cat/img/logo_prisma_light.png"
+  },
+  "audience": {
+    "@type": "EducationalAudience",
+    "educationalRole": "teacher"
+  },
+  "teaches": [
+    "Fonamentació teòrica del Treball per Projectes",
+    "Estratègies per iniciar i desenvolupar projectes a l’aula",
+    "Integració del Treball per Projectes amb el currículum català",
+    "Organització horària i de l’espai per projectes",
+    "Tècniques de treball cooperatiu i grups de treball",
+    "Models d’avaluació del Treball per Projectes"
+  ],
+  "courseWorkload": "PT60H",
+  "video": {
+    "@type": "VideoObject",
+    "name": "Presentació del curs El Treball per Projectes",
+    "description": "Descobreix com incorporar el treball per projectes a les aules de manera global i significativa, promovent aprenentatge transferible, cooperatiu i interdisciplinari.",
+    "thumbnailUrl": "https://www.prisma.cat/img/covers/treball-projectes-aprendre-manera-global-significativa.jpg",
+    "embedUrl": "https://www.youtube.com/embed/KBwhwwim2FA",
+    "contentUrl": "https://www.youtube.com/watch?v=KBwhwwim2FA",
+    "uploadDate": "2019-09-16T08:00:00+08:00"
+  },
+  "hasCourseInstance": {
+    "@type": "CourseInstance",
+    "courseMode": "Online",
+    "timeRequired": "PT60H",
+    "instructor": [
+      {
+        "@type": "Person",
+        "name": "Ester Casas Gómez",
+        "jobTitle": "Mestra especialista en Educació Infantil i Primària i llicenciada en Història",
+        "image": "https://www.prisma.cat/img/docents/ester-casas-gomez-large.png",
+        "description": "Mestra amb experiència en projectes d’entorn i aprenentatge de la llengua, formadora de mestres i membre de l’equip Aprendre a Llegir i a Escriure de la UAB."
+      },
+      {
+        "@type": "Person",
+        "name": "Magda Blanes Orts",
+        "jobTitle": "Mestra d'Educació Infantil i Primària especialista en Matemàtiques i Ciències Naturals",
+        "image": "https://www.prisma.cat/img/docents/magda-blanes-orts-large.png",
+        "description": "Docent amb llarga trajectòria en formació i assessorament docent, especialista en comunicació audiovisual i treball per projectes."
+      },
+      {
+        "@type": "Person",
+        "name": "Gisel·la Felipe Sanz",
+        "jobTitle": "Mestra i psicopedagoga",
+        "image": "https://www.prisma.cat/img/docents/gisela-felipe-sanz-large.png",
+        "description": "Experta en metodologies globalitzadores i treball per projectes, amb experiència en escoles rurals i entorns innovadors."
+      }
+    ]
+  },
+  "offers": {
+    "@type": "Offer",
+    "url": "https://www.prisma.cat/cursos/treball-projectes-aprendre-manera-global-significativa",
+    "priceCurrency": "EUR",
+    "price": "135",
+    "availability": "https://schema.org/InStock"
+  }
+}

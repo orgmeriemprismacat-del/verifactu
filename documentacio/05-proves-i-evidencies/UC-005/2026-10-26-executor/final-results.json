@@ -1,0 +1,104 @@
+{
+  "date": "2026-10-26",
+  "main_source_ref": "cf062bcf0260d551f0c0f2d6dfd4471adfbc718c",
+  "scope": "exact executed components + owner candidates, not full main merge or real DB",
+  "local": [
+    {
+      "suite": "confirm real dels serveis, SQL en memòria",
+      "pass": 183,
+      "fail": 0
+    },
+    {
+      "suite": "context aprovat",
+      "pass": 38,
+      "fail": 0
+    },
+    {
+      "suite": "recipient compost",
+      "pass": 20,
+      "fail": 0
+    },
+    {
+      "suite": "productor recipient",
+      "pass": 22,
+      "fail": 0
+    },
+    {
+      "suite": "snapshot",
+      "pass": 26,
+      "fail": 0
+    },
+    {
+      "suite": "resolver",
+      "pass": 14,
+      "fail": 0
+    },
+    {
+      "suite": "guards",
+      "pass": 27,
+      "fail": 0
+    },
+    {
+      "suite": "proxy línies",
+      "pass": 44,
+      "fail": 0
+    },
+    {
+      "suite": "PDF",
+      "pass": 8,
+      "fail": 0
+    },
+    {
+      "suite": "diners exactes",
+      "pass": 111,
+      "fail": 0
+    },
+    {
+      "suite": "identitat",
+      "pass": 30,
+      "fail": 0
+    },
+    {
+      "suite": "data operació",
+      "pass": 8,
+      "fail": 0
+    },
+    {
+      "suite": "canal PHP",
+      "pass": 35,
+      "fail": 0
+    },
+    {
+      "suite": "HTTP HMAC loopback",
+      "pass": 64,
+      "fail": 0
+    },
+    {
+      "suite": "DOM/fetch",
+      "pass": 19,
+      "fail": 0
+    },
+    {
+      "suite": "Chromium",
+      "pass": 20,
+      "fail": 0
+    },
+    {
+      "suite": "lectura HTTP/Chromium",
+      "pass": 65,
+      "fail": 0
+    },
+    {
+      "suite": "ManualRectificationPayloadBuilderTest existing pure suite",
+      "pass": 17,
+      "fail": 0
+    }
+  ],
+  "baseline": {
+    "source_fingerprint": "1 PASS / 13 FAIL",
+    "operation_date": "0 PASS / 8 FAIL"
+  },
+  "environment": "NO EXECUTAT / AJORNAT",
+  "mysql_integration_added": "NO EXECUTAT: TestDatabase::fresh migrates/truncates",
+  "counts_not_unique": true
+}

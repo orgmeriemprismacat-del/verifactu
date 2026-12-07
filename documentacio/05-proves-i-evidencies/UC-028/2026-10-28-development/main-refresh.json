@@ -1,0 +1,284 @@
+{
+  "baseline_main": "ebc252d5fbe687741405b14262c1feddb821b272",
+  "current_main": "673c94ab332e6495ce823fa0c101b76b0896b46b",
+  "commits_ahead": 6,
+  "files": [
+    {
+      "filename": ".github/workflows/uc128-decision-preservation-no-db.yml",
+      "status": "added",
+      "additions": 32,
+      "deletions": 0,
+      "changes": 32,
+      "previous_filename": null
+    },
+    {
+      "filename": "00-control/01-governanca/DEC-UC128-COMPLECIO-2026-10-28-01.md",
+      "status": "added",
+      "additions": 31,
+      "deletions": 0,
+      "changes": 31,
+      "previous_filename": null
+    },
+    {
+      "filename": "00-control/01-governanca/DEC-UC128-INTEGRACIO-2026-10-28-01.md",
+      "status": "added",
+      "additions": 31,
+      "deletions": 0,
+      "changes": 31,
+      "previous_filename": null
+    },
+    {
+      "filename": "00-control/01-governanca/DEC-UC128-MINIM-2026-10-16-01.md",
+      "status": "modified",
+      "additions": 2,
+      "deletions": 0,
+      "changes": 2,
+      "previous_filename": null
+    },
+    {
+      "filename": "00-control/01-governanca/registre-decisions.md",
+      "status": "modified",
+      "additions": 16,
+      "deletions": 0,
+      "changes": 16,
+      "previous_filename": null
+    },
+    {
+      "filename": "documentacio/04-casos-us/UC-128/2026-10-28-auditoria-consolidacio-receptor.md",
+      "status": "added",
+      "additions": 175,
+      "deletions": 0,
+      "changes": 175,
+      "previous_filename": null
+    },
+    {
+      "filename": "documentacio/04-casos-us/UC-128/2026-10-28-complecio-implementacio.md",
+      "status": "added",
+      "additions": 137,
+      "deletions": 0,
+      "changes": 137,
+      "previous_filename": null
+    },
+    {
+      "filename": "documentacio/04-casos-us/UC-128/2026-10-28-correccio-consentiment-curs.md",
+      "status": "added",
+      "additions": 33,
+      "deletions": 0,
+      "changes": 33,
+      "previous_filename": null
+    },
+    {
+      "filename": "documentacio/04-casos-us/UC-128/2026-10-28-correccio-consentiment-grup.md",
+      "status": "added",
+      "additions": 31,
+      "deletions": 0,
+      "changes": 31,
+      "previous_filename": null
+    },
+    {
+      "filename": "documentacio/04-casos-us/UC-128/2026-10-28-correccio-consentiment-pack.md",
+      "status": "added",
+      "additions": 33,
+      "deletions": 0,
+      "changes": 33,
+      "previous_filename": null
+    },
+    {
+      "filename": "documentacio/04-casos-us/UC-128/README.md",
+      "status": "modified",
+      "additions": 68,
+      "deletions": 0,
+      "changes": 68,
+      "previous_filename": null
+    },
+    {
+      "filename": "documentacio/05-proves-i-evidencies/UC-128/2026-10-28-complecio-implementacio.json",
+      "status": "added",
+      "additions": 1194,
+      "deletions": 0,
+      "changes": 1194,
+      "previous_filename": null
+    },
+    {
+      "filename": "documentacio/05-proves-i-evidencies/UC-128/2026-10-28-consolidacio.json",
+      "status": "added",
+      "additions": 543,
+      "deletions": 0,
+      "changes": 543,
+      "previous_filename": null
+    },
+    {
+      "filename": "documentacio/05-proves-i-evidencies/UC-128/2026-10-28-procedencia.json",
+      "status": "added",
+      "additions": 493,
+      "deletions": 0,
+      "changes": 493,
+      "previous_filename": null
+    },
+    {
+      "filename": "sif/scripts/check-uc128-decision-register.py",
+      "status": "added",
+      "additions": 112,
+      "deletions": 0,
+      "changes": 112,
+      "previous_filename": null
+    },
+    {
+      "filename": "sif/tests/test-uc128-decision-register.py",
+      "status": "added",
+      "additions": 92,
+      "deletions": 0,
+      "changes": 92,
+      "previous_filename": null
+    },
+    {
+      "filename": "web/inc/GroupBillingConfirmation.php",
+      "status": "modified",
+      "additions": 7,
+      "deletions": 1,
+      "changes": 8,
+      "previous_filename": null
+    },
+    {
+      "filename": "web/inc/PackBillingConfirmation.php",
+      "status": "modified",
+      "additions": 7,
+      "deletions": 1,
+      "changes": 8,
+      "previous_filename": null
+    },
+    {
+      "filename": "web/inc/RecipientScopedBillingConfirmation.php",
+      "status": "modified",
+      "additions": 51,
+      "deletions": 1,
+      "changes": 52,
+      "previous_filename": null
+    },
+    {
+      "filename": "web/pagina_confirmar_facturacio_automatic.php",
+      "status": "modified",
+      "additions": 5,
+      "deletions": 2,
+      "changes": 7,
+      "previous_filename": null
+    },
+    {
+      "filename": "web/pagina_confirmar_facturacio_grup.php",
+      "status": "modified",
+      "additions": 26,
+      "deletions": 22,
+      "changes": 48,
+      "previous_filename": null
+    },
+    {
+      "filename": "web/pagina_confirmar_facturacio_pack.php",
+      "status": "modified",
+      "additions": 21,
+      "deletions": 29,
+      "changes": 50,
+      "previous_filename": null
+    },
+    {
+      "filename": "web/pagina_confirmar_facturacio_receptor.php",
+      "status": "modified",
+      "additions": 36,
+      "deletions": 26,
+      "changes": 62,
+      "previous_filename": null
+    },
+    {
+      "filename": "web/tests/uc015_pack_billing_confirmation_test.php",
+      "status": "modified",
+      "additions": 77,
+      "deletions": 0,
+      "changes": 77,
+      "previous_filename": null
+    },
+    {
+      "filename": "web/tests/uc016_group_billing_session_isolation_no_db.php",
+      "status": "modified",
+      "additions": 47,
+      "deletions": 0,
+      "changes": 47,
+      "previous_filename": null
+    },
+    {
+      "filename": "web/tests/uc128_billing_forms_csp_test.cjs",
+      "status": "added",
+      "additions": 117,
+      "deletions": 0,
+      "changes": 117,
+      "previous_filename": null
+    },
+    {
+      "filename": "web/tests/uc128_form_recovery_test.py",
+      "status": "added",
+      "additions": 626,
+      "deletions": 0,
+      "changes": 626,
+      "previous_filename": null
+    },
+    {
+      "filename": "web/tests/uc128_recipient_confirmation_recovery_test.php",
+      "status": "added",
+      "additions": 187,
+      "deletions": 0,
+      "changes": 187,
+      "previous_filename": null
+    }
+  ],
+  "uc028_runtime_dependencies_changed": false,
+  "shared_file_reconciled": "00-control/01-governanca/registre-decisions.md",
+  "latest_register_blob": "f87494b52768ef306c43a3897c78a025502de312",
+  "preservation_check": "Removing only the new UC028 execution entry reproduces the exact latest-main register blob.",
+  "branch_base_note": "Candidate remains based on its prior reviewed main. No merge performed; unrelated UC128 runtime changes are not copied or claimed as this lot.",
+  "review_time_note": "Main reconsultat durant la preparació de publicació del 28/10/2026; comparació completa de 4 commits/28 fitxers.",
+  "initial_refresh_main": "e81663f6bbb10e00414387eda3bda74c0c562bf8",
+  "followup": {
+    "repository_full_name": "orgmeriemprismacat-del/verifactu",
+    "base": "e81663f6bbb10e00414387eda3bda74c0c562bf8",
+    "head": "673c94ab332e6495ce823fa0c101b76b0896b46b",
+    "status": "ahead",
+    "ahead_by": 2,
+    "behind_by": 0,
+    "total_commits": 2,
+    "too_large": null,
+    "base_commit": {
+      "sha": "e81663f6bbb10e00414387eda3bda74c0c562bf8",
+      "url": "https://api.github.com/repos/orgmeriemprismacat-del/verifactu/commits/e81663f6bbb10e00414387eda3bda74c0c562bf8",
+      "html_url": "https://github.com/orgmeriemprismacat-del/verifactu/commit/e81663f6bbb10e00414387eda3bda74c0c562bf8"
+    },
+    "merge_base_commit": {
+      "sha": "e81663f6bbb10e00414387eda3bda74c0c562bf8",
+      "url": "https://api.github.com/repos/orgmeriemprismacat-del/verifactu/commits/e81663f6bbb10e00414387eda3bda74c0c562bf8",
+      "html_url": "https://github.com/orgmeriemprismacat-del/verifactu/commit/e81663f6bbb10e00414387eda3bda74c0c562bf8"
+    },
+    "files": [
+      {
+        "filename": "00-control/01-governanca/registre-decisions.md",
+        "status": "modified",
+        "additions": 7,
+        "deletions": 0,
+        "changes": 7,
+        "previous_filename": null
+      },
+      {
+        "filename": "documentacio/04-casos-us/UC-128/2026-10-28-complecio-implementacio.md",
+        "status": "modified",
+        "additions": 41,
+        "deletions": 0,
+        "changes": 41,
+        "previous_filename": null
+      },
+      {
+        "filename": "documentacio/04-casos-us/UC-128/README.md",
+        "status": "modified",
+        "additions": 37,
+        "deletions": 1,
+        "changes": 38,
+        "previous_filename": null
+      }
+    ]
+  }
+}

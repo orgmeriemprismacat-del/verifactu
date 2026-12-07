@@ -1,0 +1,67 @@
+$ php sif/tests/run-uc116-private-storage-pure.php
+PASS reject private root inside DocumentRoot
+PASS reject private root that encloses DocumentRoot
+PASS reject overly broad private root mode
+PASS reject symlink private root
+PASS reject empty MIME allowlist
+PASS reject script-compatible MIME policy
+PASS reject traversal storage reference
+PASS reject malformed digest
+PASS reject wrong digest
+PASS reject wrong expected size
+PASS reject disallowed real MIME not filename extension
+PASS reject empty file
+PASS reject oversized file
+PASS read-only source preflight exposes no public path
+PASS valid synthetic PDF is stored under opaque reference
+PASS private root and object have restricted permissions
+PASS verified read returns metadata not sensitive bytes
+PASS same reference + same content is idempotent
+PASS same reference + different content cannot overwrite
+PASS mismatched metadata is blocked
+PASS tamper of private bytes is detected
+PASS ref with symlink target is rejected
+PASS symlink folder rejected before writing outside
+PASS verified read never creates missing storage folder
+PASS symlinked source file rejected
+UC-116 private storage: 25 PASS / 0 FAIL (pure synthetic filesystem; no HTTP/DB)
+
+exit=0
+$ php sif/tests/run-uc116-submission-fakepdo.php
+PASS reject missing actor before SQL
+PASS reject untrusted wrong operation
+PASS reject untrusted wrong subject
+PASS reject unapproved discount type
+PASS reject nonpending validation
+PASS prepare + private store + READY without fiscal effects
+PASS same replay does not insert another row
+PASS new request key with same content reuses validation evidence
+PASS replay rejects invalid lifecycle field DELETED_AT
+PASS replay rejects invalid lifecycle field DELETION_PROOF_HASH
+PASS replay rejects invalid lifecycle field ACCESS_CLASSIFICATION
+PASS replay rejects invalid lifecycle field DELETE_AFTER
+PASS READY replay rechecks a concurrently resolved owner
+PASS READY finalization rejects concurrent resolved
+PASS READY finalization rejects concurrent deleted
+PASS reused key with changed bytes fails closed
+PASS separate validation never reuses other identity
+PASS failed private write records FAILED but preserves metadata for retry
+PASS retry FAILED metadata writes bytes and reaches READY
+PASS missing READY private bytes never treated as successful replay
+UC-116 fake PDO submission: 20 PASS / 0 FAIL (no MySQL/HTTP/SMTP)
+
+exit=0
+$ php sif/tests/run-uc116-content-removal-pure.php
+PASS read exact verified bytes without path
+PASS read wrong digest rejected
+PASS erase wrong digest preserves bytes
+PASS erase path traversal rejected
+PASS permissions too broad reject read and erase
+PASS symlink cannot read or erase unrelated source
+PASS erase verifies absence and preserves source
+PASS missing read never recovers bytes
+PASS missing erase requires explicit journal recovery
+PASS journal recovery accepts absence
+UC116 private content/removal: 10 PASS / 0 FAIL
+
+exit=0

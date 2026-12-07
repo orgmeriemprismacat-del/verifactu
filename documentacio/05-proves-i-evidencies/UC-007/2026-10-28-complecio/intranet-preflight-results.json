@@ -1,0 +1,249 @@
+{
+  "repository": "orgmeriemprismacat-del/verifactu",
+  "baseline_main": "ebc252d5fbe687741405b14262c1feddb821b272",
+  "scope": "UC007 canonical Intranet local preflight and isolated configuration example",
+  "files": {
+    "intranet/preflight-uc007-invoice-query.php": "f093749e6cd84ae3ee78e8c0028fefba891339e7",
+    "intranet/tests/uc007-intranet-preflight-no-db.php": "072ac54e166047047c1406a1aa48cde455f45ea9",
+    "sif/config/environments/uc007-query.runtime.example.ini": "0521cc86387ecc045e53c10313beb214bcea6e1c"
+  },
+  "provenance": {
+    "pr": 219,
+    "head": "76b56becc96be1188cefa5aae77256a5b5f7f654",
+    "preflight_source_path": "codi-drive/intranet-actual/preflight-uc007-invoice-query.php",
+    "preflight_source_blob": "cab95eb2e969b246bd4e360a7ee87030c16c0000",
+    "adaptation": "Current canonical gates replace historical independent endpoint, environment and credential policy. Canonical new entry files replace the unused legacy student monolith in this UC007 route.",
+    "configuration": "Semantic substitution limited to UC007 keys from the four source environment examples; shared canonical examples remain untouched."
+  },
+  "composition": {
+    "page_gate_required_files": 46,
+    "page_gate_required_files_with_uc005": 48,
+    "separate_imports_checked_without_execution": [
+      "SifRectificationAccess.php",
+      "Uc049InvoiceMailPageConfig.php"
+    ],
+    "reason": "The current invoice page imports both for UC049 composition even when UC005 is OFF; this diagnostic does not change the shared gate's optional UC005 contract.",
+    "new_student_entry_files": [
+      "alumnes-mostrar-alumne.php",
+      "Uc007InvoiceEntryPageTag.php",
+      "js/uc007-invoice-entry.js"
+    ]
+  },
+  "execution": {
+    "command": "/tmp/uc028-php-runtime/bin/php intranet/tests/uc007-intranet-preflight-no-db.php",
+    "exit_code": 0,
+    "result": {
+      "php_version": "8.3.6",
+      "passed": 41,
+      "failed": 0,
+      "source_blobs": {
+        "preflight-uc007-invoice-query.php": "f093749e6cd84ae3ee78e8c0028fefba891339e7",
+        "Uc001InvoicePageCutoverGate.php": "d63ea0586b49162726fd2ed9e4f5142c915cab97",
+        "Uc001ReadChannelGate.php": "d3d083ccd0427516be93c252bde1572021d6eff0",
+        "IntranetIdentityEnvironment.php": "320abc7a7bcab5f7fac28178309f7c574367b4ba",
+        "js/alumnes-factura.js": "1e76bf117b086e248a9b384dee3f0ea72a2945d1",
+        "js/uc001-read-ui.js": "3bdea117738627e9875fe5cefcf8b30d49f5e6ff",
+        "ajax/alumnes/guardarDadesFactura_Factures.php": "20548601e3e226e056567daea0d6f6125ac2d7e2",
+        "ajax/alumnes/anularFactura_Factures.php": "291830a5443da1c4bafbd10c6ff6bd4a5e0b79e6"
+      },
+      "cases": [
+        {
+          "name": "Help works before missing gates and private configuration",
+          "status": "PASS"
+        },
+        {
+          "name": "Invalid arguments are rejected before dependencies: 1",
+          "status": "PASS"
+        },
+        {
+          "name": "Invalid arguments are rejected before dependencies: 2",
+          "status": "PASS"
+        },
+        {
+          "name": "Invalid arguments are rejected before dependencies: 1",
+          "status": "PASS"
+        },
+        {
+          "name": "Invalid arguments are rejected before dependencies: 1",
+          "status": "PASS"
+        },
+        {
+          "name": "Missing canonical gates are reported",
+          "status": "PASS"
+        },
+        {
+          "name": "DEV real local gates pass without authenticating",
+          "status": "PASS"
+        },
+        {
+          "name": "The replaced legacy student asset is not required",
+          "status": "PASS"
+        },
+        {
+          "name": "Origin absence remains an explicit diagnostic observation",
+          "status": "PASS"
+        },
+        {
+          "name": "Origin credentials/path/query are diagnosed without an invented gate",
+          "status": "PASS"
+        },
+        {
+          "name": "Origin in another environment is diagnostic only",
+          "status": "PASS"
+        },
+        {
+          "name": "Query flag exactness: 0",
+          "status": "PASS"
+        },
+        {
+          "name": "Query flag exactness: true",
+          "status": "PASS"
+        },
+        {
+          "name": "Query flag exactness:  1",
+          "status": "PASS"
+        },
+        {
+          "name": "Page OFF remains separate from the query channel",
+          "status": "PASS"
+        },
+        {
+          "name": "Unsupported environment alias follows the real gate",
+          "status": "PASS"
+        },
+        {
+          "name": "Missing session approval fails closed",
+          "status": "PASS"
+        },
+        {
+          "name": "Mismatched session bytes fail closed",
+          "status": "PASS"
+        },
+        {
+          "name": "Legacy read-context approval belongs to the page gate",
+          "status": "PASS"
+        },
+        {
+          "name": "Missing transitive dependency is found by the current page gate",
+          "status": "PASS"
+        },
+        {
+          "name": "Changed pinned JS is found without accepting its observed hash",
+          "status": "PASS"
+        },
+        {
+          "name": "Missing new student entry is reported",
+          "status": "PASS"
+        },
+        {
+          "name": "Invoice-page composition import is required even with UC005 OFF: SifRectificationAccess.php",
+          "status": "PASS"
+        },
+        {
+          "name": "Invoice-page composition import is required even with UC005 OFF: Uc049InvoiceMailPageConfig.php",
+          "status": "PASS"
+        },
+        {
+          "name": "UC005 remains optional for reading",
+          "status": "PASS"
+        },
+        {
+          "name": "Malformed UC005 flag retains the existing page rejection",
+          "status": "PASS"
+        },
+        {
+          "name": "Default query signed path matches the current proxy",
+          "status": "PASS"
+        },
+        {
+          "name": "Target rejects wrong host",
+          "status": "PASS"
+        },
+        {
+          "name": "Target rejects wrong path",
+          "status": "PASS"
+        },
+        {
+          "name": "Target rejects insecure DEV HTTP",
+          "status": "PASS"
+        },
+        {
+          "name": "Target rejects credentials and query",
+          "status": "PASS"
+        },
+        {
+          "name": "A custom signed path is judged by the real Intranet gate",
+          "status": "PASS"
+        },
+        {
+          "name": "Short HMAC secret is redacted and rejected",
+          "status": "PASS"
+        },
+        {
+          "name": "Current Intranet key-id restriction is not weakened",
+          "status": "PASS"
+        },
+        {
+          "name": "TEST loopback opt-in is checked without opening a socket",
+          "status": "PASS"
+        },
+        {
+          "name": "TEST HTTP without opt-in fails the current target gate",
+          "status": "PASS"
+        },
+        {
+          "name": "Prepared identity is required in preproduction",
+          "status": "PASS"
+        },
+        {
+          "name": "Prepared preproduction is inspected without database connections",
+          "status": "PASS"
+        },
+        {
+          "name": "Prepared identity is required in production",
+          "status": "PASS"
+        },
+        {
+          "name": "Prepared production is inspected without database connections",
+          "status": "PASS"
+        },
+        {
+          "name": "A private INI cannot replace missing process environment",
+          "status": "PASS"
+        }
+      ],
+      "limits": "Real local gates in synthetic filesystem/process environments; no session, DB, HTTP/HMAC, browser, document access or hosting; no existing deferred suite run."
+    },
+    "lints": [
+      {
+        "exit_code": 0,
+        "output": "No syntax errors detected in intranet/preflight-uc007-invoice-query.php"
+      },
+      {
+        "exit_code": 0,
+        "output": "No syntax errors detected in intranet/tests/uc007-intranet-preflight-no-db.php"
+      }
+    ],
+    "example_ini": {
+      "exit_code": 0,
+      "checks": {
+        "parsed": true,
+        "flags_off": true,
+        "roles_empty": true,
+        "no_inert_retention_key": true
+      }
+    }
+  },
+  "review": {
+    "independent_reviewer": "uc007_runtime_audit",
+    "result": "CONFORME: no material defect in CLI/template/runner at read-only review; the same independent reviewer also checked the subsequent composition extension, confirmed its two imports exist in main, and found no execution or additional false failure. Two new isolated cases verify absent imports."
+  },
+  "limits": [
+    "Only inherited process environment inspected; no private runtime INI/PHP loaded.",
+    "Fixtures use real current gates with synthetic files, explicit subprocess environments and execution sentinels.",
+    "No session, SQL/DB, sockets, HTTP, HMAC verification, nonce, document bytes, browser or hosting executed.",
+    "safe_to_deploy remains false even when local checks pass; origin observations are diagnostic only.",
+    "No existing deferred suite executed or linted by this runner; old count tests have separate prepared-only evidence.",
+    "No flags activated outside temporary subprocess fixtures, no merge/deployment/migration/publication by this agent."
+  ]
+}

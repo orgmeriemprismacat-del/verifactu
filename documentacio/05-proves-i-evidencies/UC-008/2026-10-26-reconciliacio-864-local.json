@@ -1,0 +1,49 @@
+{
+  "date": "2026-10-26",
+  "scope": "local_reconciliation_pr_864",
+  "base_commit": "c9cea28632b15d041b5e1bd3fd20cf9daa1f6a45",
+  "source_pr": {
+    "number": 864,
+    "head": "8cece654a141f8e97e16058d1a5f2ffa2ae80e6d",
+    "test_blob": "9f7007fb7b5643b88cb7182b65dff4a6b196ff32"
+  },
+  "files": {
+    "sif/public/sif/incidencies/app.js": "23dc5e034df7fbe24ad55f96a80fb391a853426741575b50ced0ed8c2800a808",
+    "sif/tests/run-uc008-panel-mutations.cjs": "185588aaa1922b93d8a04aceacb878e2ec2d956ad61f2018ae19c0ce743a7961",
+    "sif/tests/browser/incident-panel.cjs": "5f3a83f8c57ed37cc5e99ad0c6dd229f4da751d2ef4b2b567165135ca0fd9bac",
+    ".github/workflows/uc008-sif-panel-links.yml": "30c55abfacae2cad68fa6eee809a46ee6cd2242d5202ad4b31b1e5d530e42123"
+  },
+  "tests": {
+    "node_native": {
+      "command": "node sif/tests/run-uc008-panel-mutations.cjs",
+      "passed": 57,
+      "failed": 0
+    },
+    "chromium_synthetic": {
+      "command": "PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH=/usr/bin/chromium node sif/tests/browser/incident-panel.cjs",
+      "grouped_scenarios_passed": 4,
+      "api": "simulated",
+      "session": "simulated"
+    },
+    "negative_control": {
+      "passed": 41,
+      "failed": 10,
+      "total": 51,
+      "scope": "adapted source tests before uncertainty feedback correction"
+    }
+  },
+  "remote_ci_executed": false,
+  "hosting_validated": false,
+  "hosting_blockers": [
+    "Prisma hosts absent from enforced network allowlist",
+    "No configured credentials or outbound identities"
+  ],
+  "merged": false,
+  "deployed": false,
+  "production_authorized": false,
+  "separate_integration_candidate": {
+    "pr": 1176,
+    "head": "b800b8a87c509746fe318acf0a0afb2cfc44588c",
+    "absorbed": false
+  }
+}

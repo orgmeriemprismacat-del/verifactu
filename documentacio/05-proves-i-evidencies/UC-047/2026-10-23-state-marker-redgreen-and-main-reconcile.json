@@ -1,0 +1,92 @@
+{
+  "uc": "UC-047",
+  "cut": "2026-10-23",
+  "scope": "Postcommit WEB legacy notes, no fiscal or payment mutation",
+  "branch": "audit/uc-047-postcommit-legacy-20261016",
+  "reconciliation": {
+    "main_sha": "cb6cbb2093334fb4a6f2b1d3e7b357710a78efc8",
+    "prior_head": "79f55d8ac799b1080cd99cf07c5e5b578a0a7984",
+    "archive": "archive/uc047-before-main-reconcile-20261023-79f55d8",
+    "tree_sha": "e34a9291232d5184d58b0115201901577da4e659",
+    "rebuild_commit": "6013c88b0e17b128a92afe12a30f03ca4a6268e2",
+    "paths_preserved": 96,
+    "added": 80,
+    "modified": 16,
+    "path_overlap_with_new_main": 0
+  },
+  "fix": {
+    "path": "sif/src/Repository/LegacySyncRepository.php",
+    "prior_blob": "2d834d607cf8ec6453b24eb119d08d941caf6dbd",
+    "fixed_blob": "845b91751e871d5e9a4d8ccba6126533a2e0ac86",
+    "commit": "6fc8ae391d833d4069ab1f26ca822bd0f00bcdcf",
+    "scope": "Both LOCATE() bindings use full state marker rather than invoice UUID"
+  },
+  "local_php": {
+    "version": "8.4.24",
+    "method_block_length_bytes": 2119,
+    "method_block_fnv1a32": "d5f716b9",
+    "source": "Two exact methods reproduced in temporary minimal class with PDO test double",
+    "pre_fix": {
+      "pass": 3,
+      "fail": 7,
+      "exit": 1
+    },
+    "post_fix": {
+      "pass": 10,
+      "fail": 0,
+      "exit": 0
+    },
+    "lint_pass": true,
+    "limitations": [
+      "Not the official 12-assertion contract",
+      "Not the full source class/checkout",
+      "No MySQL PDO driver or mysqli",
+      "No HTTP, Redsys, SIF or WEB environment"
+    ]
+  },
+  "new_contract": "sif/tests/Contract/uc047-legacy-marker-per-state-no-db.php",
+  "integrated_into": [
+    "sif/tests/run-uc047-contracts-no-db.php",
+    "sif/tests/run-uc047-offline.php",
+    ".github/workflows/uc047-offline.yml"
+  ],
+  "integration_976": {
+    "observed_head": "cc78ab8038091a57aabd55bfd0ee62a2570aa3f6",
+    "manifest_blob": "f7f67912220288f99adb3f79c7625156c2d8d073",
+    "worker_blob": "a1ab56536d77213cd7bc3166fe654bde308a43a5",
+    "required_uc047_routes_declared": true,
+    "sixth_writer_injected": true,
+    "uc047_sources_present_in_976": false,
+    "composed_checkout_executed": false
+  },
+  "state": {
+    "static_contract": "PASS",
+    "local_method_test": "PASS",
+    "official_php_contract": "PASS_BOUNDED_TEST_WITH_EXACT_METHODS_ONLY",
+    "release_composition": "NO_EXECUTAT",
+    "mysql_http_redsys": "NO_EXECUTAT",
+    "merge": false,
+    "deploy": false,
+    "db_migration": false,
+    "official_php_contract_full_checkout": "NO_EXECUTAT"
+  },
+  "official_contract_bounded_execution": {
+    "test_blob": "1f43be025d2ba4aaf25420168f53f100a7e60e3d",
+    "test_blob_verified_with_git_hash_object": true,
+    "execution_php": "8.4.24",
+    "source_scope": "Minimal class with the two exact methods (2119 bytes; FNV1a32 d5f716b9), not the entire original class",
+    "before_fix": {
+      "pass": 5,
+      "fail": 7,
+      "exit": 1
+    },
+    "after_fix": {
+      "pass": 12,
+      "fail": 0,
+      "exit": 0
+    },
+    "php_lint": "PASS",
+    "full_checkout_executed": false,
+    "mysql_executed": false
+  }
+}

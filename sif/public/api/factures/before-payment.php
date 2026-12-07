@@ -1,5 +1,19 @@
 <?php
 
+// UC069 DRAFT: SIF HTTP issuance is intentionally unavailable until the
+// atomic acceptance and replay contracts pass a separately authorized release.
+// Keep this unconditional 503 ahead of autoload, authentication, DB and issuer;
+// changing an environment variable alone must NOT activate fiscal writes.
+header('Content-Type: application/json; charset=utf-8');
+header('Cache-Control: no-store, max-age=0');
+http_response_code(503);
+echo json_encode([
+    'ok' => false,
+    'status' => 'UNAVAILABLE',
+    'code' => 'UC069_SIF_HTTP_RELEASE_PENDING',
+], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+return;
+
 require dirname(__DIR__, 3) . '/src/autoload.php';
 
 use Prisma\Sif\Database\ConnectionFactory;
@@ -71,11 +85,17 @@ try {
         throw SifException::validation('Invalid JSON');
     }
 
+    InvoiceBeforePaymentHttpInputValidator::assertRawJsonSelectionArray($rawBody);
     $validated = InvoiceBeforePaymentHttpInputValidator::normalize($payload);
     $contractVersion = $validated['contract_version'];
     $inscriptionIds = $validated['inscription_ids'];
     $entityId = $validated['entity_id'];
     $context = $validated['context'];
+    // The client cannot supply a fiscal confirmation role or request ID.
+    // These fields come from the independently authenticated/authorized
+    // INTERNAL actor and do not change the commercial preview fingerprint.
+    $context['actor_role'] = (string) ($actor['invoice_before_payment_write_role'] ?? '');
+    $context['request_id'] = (string) ($actor['request_id'] ?? '');
 
     $legacyWebDb = ConnectionFactory::makeLegacy($config);
     $legacyIntranetDb = ConnectionFactory::makeLegacyIntranet($config);

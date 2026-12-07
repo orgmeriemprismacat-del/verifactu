@@ -1,0 +1,76 @@
+{
+  "uc": "UC-001",
+  "cutoff": "2026-10-16",
+  "branch": "integration/uc001-issue-document-web-20261016",
+  "main_sha": "ef5b841bb1c6ae5a734bf4e6fd6fdaed95e86be1",
+  "main_has_pr838": true,
+  "php_cli": "8.4.24",
+  "node_cli": "22.16.0",
+  "executed": [
+    {
+      "case": "Historic presenter syntax",
+      "source_blob": "2d409a86867f5e8e93c34c8449c4a6f324a63e37",
+      "command": "php -l Uc001LegacyInvoiceDetail.php",
+      "result": "PASS"
+    },
+    {
+      "case": "Historic presenter invalid arguments",
+      "source_blob": "2d409a86867f5e8e93c34c8449c4a6f324a63e37",
+      "count_pass": 3,
+      "count_fail": 0,
+      "result": "PASS",
+      "scope": "isolated exact source, no DB"
+    },
+    {
+      "case": "Historic presenter fake DB SELECT and escaped output",
+      "source_blob": "2d409a86867f5e8e93c34c8449c4a6f324a63e37",
+      "count_pass": 8,
+      "count_fail": 0,
+      "result": "PASS",
+      "scope": "hand-written fake statement, exact application source, no real MySQL"
+    },
+    {
+      "case": "Isolated UC-001 browser helper syntax",
+      "source_blob": "3bdea117738627e9875fe5cefcf8b30d49f5e6ff",
+      "command": "node --check js/uc001-read-ui.js",
+      "result": "PASS"
+    },
+    {
+      "case": "Retired historic PDF route syntax",
+      "source_blob": "a5c495f433b250f890861d8ebc919e6dff6da100",
+      "command": "php -l ajax/alumnes/descarregaFactura.php",
+      "result": "PASS"
+    },
+    {
+      "case": "Retired historic PDF GET/POST guards",
+      "source_blob": "a5c495f433b250f890861d8ebc919e6dff6da100",
+      "checks": [
+        {
+          "method": "GET",
+          "status": 405
+        },
+        {
+          "method": "POST",
+          "status": 410
+        }
+      ],
+      "result": "PASS",
+      "scope": "isolated PHP CLI, no HTTP server"
+    }
+  ],
+  "not_executed": [
+    "intranet/tests/test-uc001-browser-history-boundary.php from full checkout",
+    "intranet/tests/test-uc001-history-presenter-no-db.php full runner",
+    "intranet/tests/test-uc001-invoice-page-cutover.php full runner",
+    "intranet/tests/test-uc001-page-browser-assets.php full runner",
+    "browser with authenticated roles",
+    "MySQL8 GESTIO/WEB/SIF",
+    "SIF HMAC HTTP/PDF/QR",
+    "AEAT/SMTP",
+    "migration/flags/deploy"
+  ],
+  "limitations": "Tests use Git blob byte-exact local copies for actual PHP/JS and a fake DB. No claim of real MySQL, browser, combined suite or production. The old PDF path is purposefully 410; it is NOT a completed historic PDF retrieval.",
+  "ci_status": "NO VERIFIED CI PASS",
+  "operational_go": false,
+  "main_modified": false
+}

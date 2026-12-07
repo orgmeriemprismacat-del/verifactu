@@ -1,0 +1,1258 @@
+{
+  "kind": "Read-only comparison of final execution evidence with publication candidates",
+  "checks": 250,
+  "fail": 0,
+  "results": [
+    {
+      "manifest": "refund-workflow-producer-bindings-manifest.json",
+      "path": "sif/src/Service/RefundRegistrationRequest.php",
+      "match": true
+    },
+    {
+      "manifest": "refund-workflow-producer-bindings-manifest.json",
+      "path": "sif/src/Service/RefundRegistrationSql.php",
+      "match": true
+    },
+    {
+      "manifest": "refund-workflow-producer-bindings-manifest.json",
+      "path": "sif/src/Service/RefundRegistrationJournal.php",
+      "match": true
+    },
+    {
+      "manifest": "refund-workflow-producer-bindings-manifest.json",
+      "path": "sif/src/Service/RefundRegistrationSourceResolver.php",
+      "match": true
+    },
+    {
+      "manifest": "refund-workflow-producer-bindings-manifest.json",
+      "path": "sif/src/Service/RefundRegistrationCreditConsumer.php",
+      "match": true
+    },
+    {
+      "manifest": "refund-workflow-producer-bindings-manifest.json",
+      "path": "sif/src/Service/RefundRegistrationWorkflow.php",
+      "match": true
+    },
+    {
+      "manifest": "refund-workflow-producer-bindings-manifest.json",
+      "path": "sif/src/Service/RefundRegistrationMonetaryLineage.php",
+      "match": true
+    },
+    {
+      "manifest": "refund-workflow-producer-bindings-manifest.json",
+      "path": "sif/src/Service/RefundRegistrationFundWriter.php",
+      "match": true
+    },
+    {
+      "manifest": "refund-workflow-producer-bindings-manifest.json",
+      "path": "sif/tests/Support/RefundWorkflowPdo.php",
+      "match": true
+    },
+    {
+      "manifest": "refund-workflow-producer-bindings-manifest.json",
+      "path": "sif/tests/Unit/RefundRegistrationWorkflowTest.php",
+      "match": true
+    },
+    {
+      "manifest": "refund-workflow-producer-bindings-manifest.json",
+      "path": "sif/tests/run-uc028-workflow-no-db.php",
+      "match": true
+    },
+    {
+      "manifest": "refund-workflow-producer-bindings-manifest.json",
+      "path": "sif/src/Service/RefundRegistrationCourseChangeBinding.php",
+      "match": true
+    },
+    {
+      "manifest": "refund-workflow-producer-bindings-manifest.json",
+      "path": "sif/tests/Support/RefundCourseChangeFixture.php",
+      "match": true
+    },
+    {
+      "manifest": "refund-workflow-producer-bindings-manifest.json",
+      "path": "sif/src/Service/RefundRegistrationEvidenceVerifier.php",
+      "match": true
+    },
+    {
+      "manifest": "refund-workflow-producer-bindings-manifest.json",
+      "path": "sif/src/Service/CourseChangeEconomicExecutionService.php",
+      "match": true
+    },
+    {
+      "manifest": "refund-workflow-producer-bindings-manifest.json",
+      "path": "sif/src/Service/CourseChangeEconomicPlanner.php",
+      "match": true
+    },
+    {
+      "manifest": "refund-workflow-producer-bindings-manifest.json",
+      "path": "sif/src/Service/CourseChangeImpactClassifier.php",
+      "match": true
+    },
+    {
+      "manifest": "refund-workflow-producer-bindings-manifest.json",
+      "path": "sif/src/Service/CreditBalanceService.php",
+      "match": true
+    },
+    {
+      "manifest": "refund-workflow-producer-bindings-manifest.json",
+      "path": "sif/src/Service/CreditBalancePayloadBuilder.php",
+      "match": true
+    },
+    {
+      "manifest": "refund-workflow-producer-bindings-manifest.json",
+      "path": "sif/src/Repository/CreditBalanceRepository.php",
+      "match": true
+    },
+    {
+      "manifest": "refund-workflow-producer-bindings-manifest.json",
+      "path": "sif/src/Repository/EnrollmentFundMovementRepository.php",
+      "match": true
+    },
+    {
+      "manifest": "refund-workflow-producer-bindings-manifest.json",
+      "path": "sif/src/Repository/EnrollmentPaymentFlowLockRepository.php",
+      "match": true
+    },
+    {
+      "manifest": "refund-workflow-producer-bindings-manifest.json",
+      "path": "sif/src/Service/ManualCliMoneyAmount.php",
+      "match": true
+    },
+    {
+      "manifest": "refund-workflow-producer-bindings-manifest.json",
+      "path": "sif/src/Service/RefundRegistrationCancellationBinding.php",
+      "match": true
+    },
+    {
+      "manifest": "refund-workflow-producer-bindings-manifest.json",
+      "path": "sif/tests/Support/RefundCancellationFixture.php",
+      "match": true
+    },
+    {
+      "manifest": "refund-workflow-producer-bindings-manifest.json",
+      "path": "sif/src/Service/EnrollmentCancellationExecutionService.php",
+      "match": true
+    },
+    {
+      "manifest": "refund-workflow-producer-bindings-manifest.json",
+      "path": "sif/src/Service/EnrollmentCancellationSnapshotService.php",
+      "match": true
+    },
+    {
+      "manifest": "refund-workflow-producer-bindings-manifest.json",
+      "path": "sif/src/Service/EnrollmentCancellationDecisionValidator.php",
+      "match": true
+    },
+    {
+      "manifest": "refund-workflow-producer-bindings-manifest.json",
+      "path": "sif/src/Service/EnrollmentCancellationFundReconciliationService.php",
+      "match": true
+    },
+    {
+      "manifest": "refund-workflow-producer-bindings-manifest.json",
+      "path": "sif/src/Service/CancellationNoFiscalEffectEvidenceGuard.php",
+      "match": true
+    },
+    {
+      "manifest": "refund-workflow-producer-bindings-manifest.json",
+      "path": "sif/src/Service/CancellationRectificationEvidenceGuard.php",
+      "match": true
+    },
+    {
+      "manifest": "refund-workflow-producer-bindings-manifest.json",
+      "path": "sif/src/Repository/EnrollmentCancellationCaseRepository.php",
+      "match": true
+    },
+    {
+      "manifest": "refund-workflow-producer-bindings-manifest.json",
+      "path": "sif/src/Repository/EnrollmentCancellationEventRepository.php",
+      "match": true
+    },
+    {
+      "manifest": "refund-workflow-producer-bindings-manifest.json",
+      "path": "sif/src/Repository/InvoiceReadRepository.php",
+      "match": true
+    },
+    {
+      "manifest": "refund-workflow-producer-bindings-manifest.json",
+      "path": "sif/src/Repository/FiscalCorrectionDecisionRepository.php",
+      "match": true
+    },
+    {
+      "manifest": "refund-workflow-producer-bindings-manifest.json",
+      "path": "sif/src/Repository/OperationalEventRepository.php",
+      "match": true
+    },
+    {
+      "manifest": "refund-workflow-producer-bindings-manifest.json",
+      "path": "sif/src/Repository/ManualPaymentInvoiceRepository.php",
+      "match": true
+    },
+    {
+      "manifest": "refund-workflow-producer-bindings-manifest.json",
+      "path": "sif/src/Service/PaymentService.php",
+      "match": true
+    },
+    {
+      "manifest": "refund-workflow-producer-bindings-manifest.json",
+      "path": "sif/src/Repository/PaymentRepository.php",
+      "match": true
+    },
+    {
+      "manifest": "refund-workflow-producer-bindings-manifest.json",
+      "path": "sif/src/Service/PaymentActionGateway.php",
+      "match": true
+    },
+    {
+      "manifest": "refund-workflow-producer-bindings-manifest.json",
+      "path": "sif/src/Database/TransactionRunner.php",
+      "match": true
+    },
+    {
+      "manifest": "refund-workflow-producer-bindings-manifest.json",
+      "path": "sif/src/Domain/CreditCompensationReceiptIdentity.php",
+      "match": true
+    },
+    {
+      "manifest": "refund-binding-cancellation-manifest.json",
+      "path": "sif/src/Service/RefundRegistrationCancellationBinding.php",
+      "match": true
+    },
+    {
+      "manifest": "refund-binding-cancellation-manifest.json",
+      "path": "sif/tests/Support/RefundCancellationFixture.php",
+      "match": true
+    },
+    {
+      "manifest": "refund-binding-cancellation-manifest.json",
+      "path": "sif/tests/Support/RefundCancellationPdo.php",
+      "match": true
+    },
+    {
+      "manifest": "refund-binding-cancellation-manifest.json",
+      "path": "sif/tests/Unit/RefundRegistrationCancellationBindingTest.php",
+      "match": true
+    },
+    {
+      "manifest": "refund-binding-cancellation-manifest.json",
+      "path": "sif/tests/run-uc028-cancellation-binding-no-db.php",
+      "match": true
+    },
+    {
+      "manifest": "refund-binding-cancellation-manifest.json",
+      "path": "sif/src/Service/EnrollmentCancellationDecisionValidator.php",
+      "match": true
+    },
+    {
+      "manifest": "refund-binding-cancellation-manifest.json",
+      "path": "sif/src/Service/CancellationNoFiscalEffectEvidenceGuard.php",
+      "match": true
+    },
+    {
+      "manifest": "refund-binding-cancellation-manifest.json",
+      "path": "sif/src/Service/CancellationRectificationEvidenceGuard.php",
+      "match": true
+    },
+    {
+      "manifest": "refund-binding-cancellation-manifest.json",
+      "path": "sif/src/Exception/SifException.php",
+      "match": true
+    },
+    {
+      "manifest": "refund-binding-cancellation-manifest.json",
+      "path": "sif/src/Service/RefundRegistrationSql.php",
+      "match": true
+    },
+    {
+      "manifest": "refund-binding-cancellation-manifest.json",
+      "path": "sif/src/Service/RefundRegistrationEvidenceVerifier.php",
+      "match": true
+    },
+    {
+      "manifest": "refund-binding-course-change-manifest.json",
+      "path": "sif/src/Service/RefundRegistrationCourseChangeBinding.php",
+      "match": true
+    },
+    {
+      "manifest": "refund-binding-course-change-manifest.json",
+      "path": "sif/tests/Support/RefundCourseChangeFixture.php",
+      "match": true
+    },
+    {
+      "manifest": "refund-binding-course-change-manifest.json",
+      "path": "sif/tests/Support/RefundCourseChangePdo.php",
+      "match": true
+    },
+    {
+      "manifest": "refund-binding-course-change-manifest.json",
+      "path": "sif/tests/Unit/RefundRegistrationCourseChangeBindingTest.php",
+      "match": true
+    },
+    {
+      "manifest": "refund-binding-course-change-manifest.json",
+      "path": "sif/tests/run-uc028-course-change-binding-no-db.php",
+      "match": true
+    },
+    {
+      "manifest": "refund-binding-course-change-manifest.json",
+      "path": "sif/src/Repository/CourseChangeRepository.php",
+      "match": true
+    },
+    {
+      "manifest": "refund-binding-course-change-manifest.json",
+      "path": "sif/src/Service/CourseChangeCommandService.php",
+      "match": true
+    },
+    {
+      "manifest": "refund-binding-course-change-manifest.json",
+      "path": "sif/src/Service/CourseChangeTargetInvoiceBindingService.php",
+      "match": true
+    },
+    {
+      "manifest": "refund-binding-course-change-manifest.json",
+      "path": "sif/src/Service/CourseChangeEconomicPlanner.php",
+      "match": true
+    },
+    {
+      "manifest": "refund-binding-course-change-manifest.json",
+      "path": "sif/src/Service/CourseChangeImpactClassifier.php",
+      "match": true
+    },
+    {
+      "manifest": "owner-handoff-903-main-producer-bindings-manifest.json",
+      "path": "sif/src/Database/TransactionRunner.php",
+      "match": true
+    },
+    {
+      "manifest": "owner-handoff-903-main-producer-bindings-manifest.json",
+      "path": "sif/src/Domain/CreditCompensationReceiptIdentity.php",
+      "match": true
+    },
+    {
+      "manifest": "owner-handoff-903-main-producer-bindings-manifest.json",
+      "path": "sif/src/Repository/CreditBalanceRepository.php",
+      "match": true
+    },
+    {
+      "manifest": "owner-handoff-903-main-producer-bindings-manifest.json",
+      "path": "sif/src/Repository/EnrollmentCancellationCaseRepository.php",
+      "match": true
+    },
+    {
+      "manifest": "owner-handoff-903-main-producer-bindings-manifest.json",
+      "path": "sif/src/Repository/EnrollmentCancellationEventRepository.php",
+      "match": true
+    },
+    {
+      "manifest": "owner-handoff-903-main-producer-bindings-manifest.json",
+      "path": "sif/src/Repository/EnrollmentFundMovementRepository.php",
+      "match": true
+    },
+    {
+      "manifest": "owner-handoff-903-main-producer-bindings-manifest.json",
+      "path": "sif/src/Repository/EnrollmentPaymentFlowLockRepository.php",
+      "match": true
+    },
+    {
+      "manifest": "owner-handoff-903-main-producer-bindings-manifest.json",
+      "path": "sif/src/Repository/FiscalCorrectionDecisionRepository.php",
+      "match": true
+    },
+    {
+      "manifest": "owner-handoff-903-main-producer-bindings-manifest.json",
+      "path": "sif/src/Repository/InvoiceReadRepository.php",
+      "match": true
+    },
+    {
+      "manifest": "owner-handoff-903-main-producer-bindings-manifest.json",
+      "path": "sif/src/Repository/ManualPaymentInvoiceRepository.php",
+      "match": true
+    },
+    {
+      "manifest": "owner-handoff-903-main-producer-bindings-manifest.json",
+      "path": "sif/src/Repository/OperationalEventRepository.php",
+      "match": true
+    },
+    {
+      "manifest": "owner-handoff-903-main-producer-bindings-manifest.json",
+      "path": "sif/src/Repository/PaymentRepository.php",
+      "match": true
+    },
+    {
+      "manifest": "owner-handoff-903-main-producer-bindings-manifest.json",
+      "path": "sif/src/Service/CancellationNoFiscalEffectEvidenceGuard.php",
+      "match": true
+    },
+    {
+      "manifest": "owner-handoff-903-main-producer-bindings-manifest.json",
+      "path": "sif/src/Service/CancellationRectificationEvidenceGuard.php",
+      "match": true
+    },
+    {
+      "manifest": "owner-handoff-903-main-producer-bindings-manifest.json",
+      "path": "sif/src/Service/CourseChangeEconomicExecutionService.php",
+      "match": true
+    },
+    {
+      "manifest": "owner-handoff-903-main-producer-bindings-manifest.json",
+      "path": "sif/src/Service/CourseChangeEconomicPlanner.php",
+      "match": true
+    },
+    {
+      "manifest": "owner-handoff-903-main-producer-bindings-manifest.json",
+      "path": "sif/src/Service/CourseChangeImpactClassifier.php",
+      "match": true
+    },
+    {
+      "manifest": "owner-handoff-903-main-producer-bindings-manifest.json",
+      "path": "sif/src/Service/CreditBalancePayloadBuilder.php",
+      "match": true
+    },
+    {
+      "manifest": "owner-handoff-903-main-producer-bindings-manifest.json",
+      "path": "sif/src/Service/CreditBalanceService.php",
+      "match": true
+    },
+    {
+      "manifest": "owner-handoff-903-main-producer-bindings-manifest.json",
+      "path": "sif/src/Service/EnrollmentCancellationDecisionValidator.php",
+      "match": true
+    },
+    {
+      "manifest": "owner-handoff-903-main-producer-bindings-manifest.json",
+      "path": "sif/src/Service/EnrollmentCancellationExecutionService.php",
+      "match": true
+    },
+    {
+      "manifest": "owner-handoff-903-main-producer-bindings-manifest.json",
+      "path": "sif/src/Service/EnrollmentCancellationFundReconciliationService.php",
+      "match": true
+    },
+    {
+      "manifest": "owner-handoff-903-main-producer-bindings-manifest.json",
+      "path": "sif/src/Service/EnrollmentCancellationSnapshotService.php",
+      "match": true
+    },
+    {
+      "manifest": "owner-handoff-903-main-producer-bindings-manifest.json",
+      "path": "sif/src/Service/ManualCliMoneyAmount.php",
+      "match": true
+    },
+    {
+      "manifest": "owner-handoff-903-main-producer-bindings-manifest.json",
+      "path": "sif/src/Service/PaymentActionGateway.php",
+      "match": true
+    },
+    {
+      "manifest": "owner-handoff-903-main-producer-bindings-manifest.json",
+      "path": "sif/src/Service/PaymentService.php",
+      "match": true
+    },
+    {
+      "manifest": "owner-handoff-903-main-producer-bindings-manifest.json",
+      "path": "sif/src/Service/RefundRegistrationCancellationBinding.php",
+      "match": true
+    },
+    {
+      "manifest": "owner-handoff-903-main-producer-bindings-manifest.json",
+      "path": "sif/src/Service/RefundRegistrationConfiguration.php",
+      "match": true
+    },
+    {
+      "manifest": "owner-handoff-903-main-producer-bindings-manifest.json",
+      "path": "sif/src/Service/RefundRegistrationCourseChangeBinding.php",
+      "match": true
+    },
+    {
+      "manifest": "owner-handoff-903-main-producer-bindings-manifest.json",
+      "path": "sif/src/Service/RefundRegistrationCreditConsumer.php",
+      "match": true
+    },
+    {
+      "manifest": "owner-handoff-903-main-producer-bindings-manifest.json",
+      "path": "sif/src/Service/RefundRegistrationEvidenceSource.php",
+      "match": true
+    },
+    {
+      "manifest": "owner-handoff-903-main-producer-bindings-manifest.json",
+      "path": "sif/src/Service/RefundRegistrationEvidenceVerifier.php",
+      "match": true
+    },
+    {
+      "manifest": "owner-handoff-903-main-producer-bindings-manifest.json",
+      "path": "sif/src/Service/RefundRegistrationFundWriter.php",
+      "match": true
+    },
+    {
+      "manifest": "owner-handoff-903-main-producer-bindings-manifest.json",
+      "path": "sif/src/Service/RefundRegistrationJournal.php",
+      "match": true
+    },
+    {
+      "manifest": "owner-handoff-903-main-producer-bindings-manifest.json",
+      "path": "sif/src/Service/RefundRegistrationMonetaryLineage.php",
+      "match": true
+    },
+    {
+      "manifest": "owner-handoff-903-main-producer-bindings-manifest.json",
+      "path": "sif/src/Service/RefundRegistrationNotificationComposer.php",
+      "match": true
+    },
+    {
+      "manifest": "owner-handoff-903-main-producer-bindings-manifest.json",
+      "path": "sif/src/Service/RefundRegistrationNotificationContactSource.php",
+      "match": true
+    },
+    {
+      "manifest": "owner-handoff-903-main-producer-bindings-manifest.json",
+      "path": "sif/src/Service/RefundRegistrationNotificationService.php",
+      "match": true
+    },
+    {
+      "manifest": "owner-handoff-903-main-producer-bindings-manifest.json",
+      "path": "sif/src/Service/RefundRegistrationNotificationWorker.php",
+      "match": true
+    },
+    {
+      "manifest": "owner-handoff-903-main-producer-bindings-manifest.json",
+      "path": "sif/src/Service/RefundRegistrationRequest.php",
+      "match": true
+    },
+    {
+      "manifest": "owner-handoff-903-main-producer-bindings-manifest.json",
+      "path": "sif/src/Service/RefundRegistrationSourceResolver.php",
+      "match": true
+    },
+    {
+      "manifest": "owner-handoff-903-main-producer-bindings-manifest.json",
+      "path": "sif/src/Service/RefundRegistrationSql.php",
+      "match": true
+    },
+    {
+      "manifest": "owner-handoff-903-main-producer-bindings-manifest.json",
+      "path": "sif/src/Service/RefundRegistrationWorkflow.php",
+      "match": true
+    },
+    {
+      "manifest": "owner-handoff-903-main-producer-bindings-manifest.json",
+      "path": "sif/tests/Support/Assert.php",
+      "match": true
+    },
+    {
+      "manifest": "owner-handoff-903-main-producer-bindings-manifest.json",
+      "path": "sif/tests/Support/RefundCancellationFixture.php",
+      "match": true
+    },
+    {
+      "manifest": "owner-handoff-903-main-producer-bindings-manifest.json",
+      "path": "sif/tests/Support/RefundCancellationPdo.php",
+      "match": true
+    },
+    {
+      "manifest": "owner-handoff-903-main-producer-bindings-manifest.json",
+      "path": "sif/tests/Support/RefundCourseChangeFixture.php",
+      "match": true
+    },
+    {
+      "manifest": "owner-handoff-903-main-producer-bindings-manifest.json",
+      "path": "sif/tests/Support/RefundCourseChangePdo.php",
+      "match": true
+    },
+    {
+      "manifest": "owner-handoff-903-main-producer-bindings-manifest.json",
+      "path": "sif/tests/Support/RefundWorkflowPdo.php",
+      "match": true
+    },
+    {
+      "manifest": "owner-handoff-903-main-producer-bindings-manifest.json",
+      "path": "sif/tests/Unit/RefundRegistrationWorkflowTest.php",
+      "match": true
+    },
+    {
+      "manifest": "owner-handoff-903-main-producer-bindings-manifest.json",
+      "path": "sif/tests/bootstrap.php",
+      "match": true
+    },
+    {
+      "manifest": "owner-handoff-903-main-producer-bindings-manifest.json",
+      "path": "sif/tests/run-uc028-workflow-no-db.php",
+      "match": true
+    },
+    {
+      "manifest": "owner-handoff-903-main-producer-bindings-manifest.json",
+      "path": "tools/uc028/tests/reproduce-unscoped-course-credit-dependency.php",
+      "match": true
+    },
+    {
+      "manifest": "owner-handoff-903-main-producer-bindings-manifest.json",
+      "path": "tools/uc028/tests/test-owner-handoff-903.php",
+      "match": true
+    },
+    {
+      "manifest": "unscoped-course-credit-producer-bindings-manifest.json",
+      "path": "sif/src/Database/TransactionRunner.php",
+      "match": true
+    },
+    {
+      "manifest": "unscoped-course-credit-producer-bindings-manifest.json",
+      "path": "sif/src/Domain/CreditCompensationReceiptIdentity.php",
+      "match": true
+    },
+    {
+      "manifest": "unscoped-course-credit-producer-bindings-manifest.json",
+      "path": "sif/src/Repository/CreditBalanceRepository.php",
+      "match": true
+    },
+    {
+      "manifest": "unscoped-course-credit-producer-bindings-manifest.json",
+      "path": "sif/src/Repository/EnrollmentCancellationCaseRepository.php",
+      "match": true
+    },
+    {
+      "manifest": "unscoped-course-credit-producer-bindings-manifest.json",
+      "path": "sif/src/Repository/EnrollmentCancellationEventRepository.php",
+      "match": true
+    },
+    {
+      "manifest": "unscoped-course-credit-producer-bindings-manifest.json",
+      "path": "sif/src/Repository/EnrollmentFundMovementRepository.php",
+      "match": true
+    },
+    {
+      "manifest": "unscoped-course-credit-producer-bindings-manifest.json",
+      "path": "sif/src/Repository/EnrollmentPaymentFlowLockRepository.php",
+      "match": true
+    },
+    {
+      "manifest": "unscoped-course-credit-producer-bindings-manifest.json",
+      "path": "sif/src/Repository/FiscalCorrectionDecisionRepository.php",
+      "match": true
+    },
+    {
+      "manifest": "unscoped-course-credit-producer-bindings-manifest.json",
+      "path": "sif/src/Repository/InvoiceReadRepository.php",
+      "match": true
+    },
+    {
+      "manifest": "unscoped-course-credit-producer-bindings-manifest.json",
+      "path": "sif/src/Repository/ManualPaymentInvoiceRepository.php",
+      "match": true
+    },
+    {
+      "manifest": "unscoped-course-credit-producer-bindings-manifest.json",
+      "path": "sif/src/Repository/OperationalEventRepository.php",
+      "match": true
+    },
+    {
+      "manifest": "unscoped-course-credit-producer-bindings-manifest.json",
+      "path": "sif/src/Repository/PaymentRepository.php",
+      "match": true
+    },
+    {
+      "manifest": "unscoped-course-credit-producer-bindings-manifest.json",
+      "path": "sif/src/Service/CancellationNoFiscalEffectEvidenceGuard.php",
+      "match": true
+    },
+    {
+      "manifest": "unscoped-course-credit-producer-bindings-manifest.json",
+      "path": "sif/src/Service/CancellationRectificationEvidenceGuard.php",
+      "match": true
+    },
+    {
+      "manifest": "unscoped-course-credit-producer-bindings-manifest.json",
+      "path": "sif/src/Service/CourseChangeEconomicExecutionService.php",
+      "match": true
+    },
+    {
+      "manifest": "unscoped-course-credit-producer-bindings-manifest.json",
+      "path": "sif/src/Service/CourseChangeEconomicPlanner.php",
+      "match": true
+    },
+    {
+      "manifest": "unscoped-course-credit-producer-bindings-manifest.json",
+      "path": "sif/src/Service/CourseChangeImpactClassifier.php",
+      "match": true
+    },
+    {
+      "manifest": "unscoped-course-credit-producer-bindings-manifest.json",
+      "path": "sif/src/Service/CreditBalancePayloadBuilder.php",
+      "match": true
+    },
+    {
+      "manifest": "unscoped-course-credit-producer-bindings-manifest.json",
+      "path": "sif/src/Service/CreditBalanceService.php",
+      "match": true
+    },
+    {
+      "manifest": "unscoped-course-credit-producer-bindings-manifest.json",
+      "path": "sif/src/Service/EnrollmentCancellationDecisionValidator.php",
+      "match": true
+    },
+    {
+      "manifest": "unscoped-course-credit-producer-bindings-manifest.json",
+      "path": "sif/src/Service/EnrollmentCancellationExecutionService.php",
+      "match": true
+    },
+    {
+      "manifest": "unscoped-course-credit-producer-bindings-manifest.json",
+      "path": "sif/src/Service/EnrollmentCancellationFundReconciliationService.php",
+      "match": true
+    },
+    {
+      "manifest": "unscoped-course-credit-producer-bindings-manifest.json",
+      "path": "sif/src/Service/EnrollmentCancellationSnapshotService.php",
+      "match": true
+    },
+    {
+      "manifest": "unscoped-course-credit-producer-bindings-manifest.json",
+      "path": "sif/src/Service/ManualCliMoneyAmount.php",
+      "match": true
+    },
+    {
+      "manifest": "unscoped-course-credit-producer-bindings-manifest.json",
+      "path": "sif/src/Service/PaymentActionGateway.php",
+      "match": true
+    },
+    {
+      "manifest": "unscoped-course-credit-producer-bindings-manifest.json",
+      "path": "sif/src/Service/PaymentService.php",
+      "match": true
+    },
+    {
+      "manifest": "unscoped-course-credit-producer-bindings-manifest.json",
+      "path": "sif/src/Service/RefundRegistrationCancellationBinding.php",
+      "match": true
+    },
+    {
+      "manifest": "unscoped-course-credit-producer-bindings-manifest.json",
+      "path": "sif/src/Service/RefundRegistrationConfiguration.php",
+      "match": true
+    },
+    {
+      "manifest": "unscoped-course-credit-producer-bindings-manifest.json",
+      "path": "sif/src/Service/RefundRegistrationCourseChangeBinding.php",
+      "match": true
+    },
+    {
+      "manifest": "unscoped-course-credit-producer-bindings-manifest.json",
+      "path": "sif/src/Service/RefundRegistrationCreditConsumer.php",
+      "match": true
+    },
+    {
+      "manifest": "unscoped-course-credit-producer-bindings-manifest.json",
+      "path": "sif/src/Service/RefundRegistrationEvidenceSource.php",
+      "match": true
+    },
+    {
+      "manifest": "unscoped-course-credit-producer-bindings-manifest.json",
+      "path": "sif/src/Service/RefundRegistrationEvidenceVerifier.php",
+      "match": true
+    },
+    {
+      "manifest": "unscoped-course-credit-producer-bindings-manifest.json",
+      "path": "sif/src/Service/RefundRegistrationFundWriter.php",
+      "match": true
+    },
+    {
+      "manifest": "unscoped-course-credit-producer-bindings-manifest.json",
+      "path": "sif/src/Service/RefundRegistrationJournal.php",
+      "match": true
+    },
+    {
+      "manifest": "unscoped-course-credit-producer-bindings-manifest.json",
+      "path": "sif/src/Service/RefundRegistrationMonetaryLineage.php",
+      "match": true
+    },
+    {
+      "manifest": "unscoped-course-credit-producer-bindings-manifest.json",
+      "path": "sif/src/Service/RefundRegistrationNotificationComposer.php",
+      "match": true
+    },
+    {
+      "manifest": "unscoped-course-credit-producer-bindings-manifest.json",
+      "path": "sif/src/Service/RefundRegistrationNotificationContactSource.php",
+      "match": true
+    },
+    {
+      "manifest": "unscoped-course-credit-producer-bindings-manifest.json",
+      "path": "sif/src/Service/RefundRegistrationNotificationService.php",
+      "match": true
+    },
+    {
+      "manifest": "unscoped-course-credit-producer-bindings-manifest.json",
+      "path": "sif/src/Service/RefundRegistrationNotificationWorker.php",
+      "match": true
+    },
+    {
+      "manifest": "unscoped-course-credit-producer-bindings-manifest.json",
+      "path": "sif/src/Service/RefundRegistrationRequest.php",
+      "match": true
+    },
+    {
+      "manifest": "unscoped-course-credit-producer-bindings-manifest.json",
+      "path": "sif/src/Service/RefundRegistrationSourceResolver.php",
+      "match": true
+    },
+    {
+      "manifest": "unscoped-course-credit-producer-bindings-manifest.json",
+      "path": "sif/src/Service/RefundRegistrationSql.php",
+      "match": true
+    },
+    {
+      "manifest": "unscoped-course-credit-producer-bindings-manifest.json",
+      "path": "sif/src/Service/RefundRegistrationWorkflow.php",
+      "match": true
+    },
+    {
+      "manifest": "unscoped-course-credit-producer-bindings-manifest.json",
+      "path": "sif/tests/Support/Assert.php",
+      "match": true
+    },
+    {
+      "manifest": "unscoped-course-credit-producer-bindings-manifest.json",
+      "path": "sif/tests/Support/RefundCancellationFixture.php",
+      "match": true
+    },
+    {
+      "manifest": "unscoped-course-credit-producer-bindings-manifest.json",
+      "path": "sif/tests/Support/RefundCancellationPdo.php",
+      "match": true
+    },
+    {
+      "manifest": "unscoped-course-credit-producer-bindings-manifest.json",
+      "path": "sif/tests/Support/RefundCourseChangeFixture.php",
+      "match": true
+    },
+    {
+      "manifest": "unscoped-course-credit-producer-bindings-manifest.json",
+      "path": "sif/tests/Support/RefundCourseChangePdo.php",
+      "match": true
+    },
+    {
+      "manifest": "unscoped-course-credit-producer-bindings-manifest.json",
+      "path": "sif/tests/Support/RefundWorkflowPdo.php",
+      "match": true
+    },
+    {
+      "manifest": "unscoped-course-credit-producer-bindings-manifest.json",
+      "path": "sif/tests/Unit/RefundRegistrationWorkflowTest.php",
+      "match": true
+    },
+    {
+      "manifest": "unscoped-course-credit-producer-bindings-manifest.json",
+      "path": "sif/tests/bootstrap.php",
+      "match": true
+    },
+    {
+      "manifest": "unscoped-course-credit-producer-bindings-manifest.json",
+      "path": "sif/tests/run-uc028-workflow-no-db.php",
+      "match": true
+    },
+    {
+      "manifest": "unscoped-course-credit-producer-bindings-manifest.json",
+      "path": "tools/uc028/tests/reproduce-unscoped-course-credit-dependency.php",
+      "match": true
+    },
+    {
+      "manifest": "unscoped-course-credit-producer-bindings-manifest.json",
+      "path": "tools/uc028/tests/test-owner-handoff-903.php",
+      "match": true
+    },
+    {
+      "manifest": "refund-evidence-course-change-manifest.json",
+      "path": "sif/src/Service/RefundRegistrationEvidenceVerifier.php",
+      "match": true
+    },
+    {
+      "manifest": "refund-evidence-course-change-manifest.json",
+      "path": "sif/src/Service/RefundRegistrationEvidenceSource.php",
+      "match": true
+    },
+    {
+      "manifest": "refund-evidence-course-change-manifest.json",
+      "path": "sif/src/Service/RefundRegistrationConfiguration.php",
+      "match": true
+    },
+    {
+      "manifest": "refund-evidence-course-change-manifest.json",
+      "path": "sif/tests/Unit/RefundRegistrationEvidenceTest.php",
+      "match": true
+    },
+    {
+      "manifest": "refund-evidence-course-change-manifest.json",
+      "path": "sif/tests/run-uc028-evidence-no-db.php",
+      "match": true
+    },
+    {
+      "manifest": "independent-attestor-course-change-validation.json",
+      "path": "tools/uc028/attest-refund-evidence.php",
+      "match": true
+    },
+    {
+      "manifest": "independent-attestor-course-change-validation.json",
+      "path": "tools/uc028/tests/test-independent-attestor.php",
+      "match": true
+    },
+    {
+      "manifest": "independent-attestor-course-change-validation.json",
+      "path": "sif/src/Service/RefundRegistrationEvidenceVerifier.php",
+      "match": true
+    },
+    {
+      "manifest": "independent-attestor-course-change-validation.json",
+      "path": "sif/src/Service/RefundRegistrationEvidenceSource.php",
+      "match": true
+    },
+    {
+      "manifest": "independent-attestor-course-change-validation.json",
+      "path": "sif/src/autoload.php",
+      "match": true
+    },
+    {
+      "manifest": "refund-notification-producer-bindings-manifest.json",
+      "path": "sif/src/Service/RefundRegistrationCancellationBinding.php",
+      "match": true
+    },
+    {
+      "manifest": "refund-notification-producer-bindings-manifest.json",
+      "path": "sif/src/Service/RefundRegistrationConfiguration.php",
+      "match": true
+    },
+    {
+      "manifest": "refund-notification-producer-bindings-manifest.json",
+      "path": "sif/src/Service/RefundRegistrationCourseChangeBinding.php",
+      "match": true
+    },
+    {
+      "manifest": "refund-notification-producer-bindings-manifest.json",
+      "path": "sif/src/Service/RefundRegistrationCreditConsumer.php",
+      "match": true
+    },
+    {
+      "manifest": "refund-notification-producer-bindings-manifest.json",
+      "path": "sif/src/Service/RefundRegistrationEvidenceSource.php",
+      "match": true
+    },
+    {
+      "manifest": "refund-notification-producer-bindings-manifest.json",
+      "path": "sif/src/Service/RefundRegistrationEvidenceVerifier.php",
+      "match": true
+    },
+    {
+      "manifest": "refund-notification-producer-bindings-manifest.json",
+      "path": "sif/src/Service/RefundRegistrationFundWriter.php",
+      "match": true
+    },
+    {
+      "manifest": "refund-notification-producer-bindings-manifest.json",
+      "path": "sif/src/Service/RefundRegistrationJournal.php",
+      "match": true
+    },
+    {
+      "manifest": "refund-notification-producer-bindings-manifest.json",
+      "path": "sif/src/Service/RefundRegistrationMonetaryLineage.php",
+      "match": true
+    },
+    {
+      "manifest": "refund-notification-producer-bindings-manifest.json",
+      "path": "sif/src/Service/RefundRegistrationNotificationComposer.php",
+      "match": true
+    },
+    {
+      "manifest": "refund-notification-producer-bindings-manifest.json",
+      "path": "sif/src/Service/RefundRegistrationNotificationContactSource.php",
+      "match": true
+    },
+    {
+      "manifest": "refund-notification-producer-bindings-manifest.json",
+      "path": "sif/src/Service/RefundRegistrationNotificationService.php",
+      "match": true
+    },
+    {
+      "manifest": "refund-notification-producer-bindings-manifest.json",
+      "path": "sif/src/Service/RefundRegistrationNotificationWorker.php",
+      "match": true
+    },
+    {
+      "manifest": "refund-notification-producer-bindings-manifest.json",
+      "path": "sif/src/Service/RefundRegistrationRequest.php",
+      "match": true
+    },
+    {
+      "manifest": "refund-notification-producer-bindings-manifest.json",
+      "path": "sif/src/Service/RefundRegistrationSourceResolver.php",
+      "match": true
+    },
+    {
+      "manifest": "refund-notification-producer-bindings-manifest.json",
+      "path": "sif/src/Service/RefundRegistrationSql.php",
+      "match": true
+    },
+    {
+      "manifest": "refund-notification-producer-bindings-manifest.json",
+      "path": "sif/src/Service/RefundRegistrationWorkflow.php",
+      "match": true
+    },
+    {
+      "manifest": "refund-notification-producer-bindings-manifest.json",
+      "path": "sif/tests/Support/RefundWorkflowPdo.php",
+      "match": true
+    },
+    {
+      "manifest": "refund-notification-producer-bindings-manifest.json",
+      "path": "sif/tests/Unit/RefundRegistrationNotificationTest.php",
+      "match": true
+    },
+    {
+      "manifest": "refund-notification-producer-bindings-manifest.json",
+      "path": "sif/tests/run-uc028-refund-notification-no-db.php",
+      "match": true
+    },
+    {
+      "manifest": "global-php-lint-producer-bindings.json",
+      "path": "intranet/RefundRegistrationAccess.php",
+      "match": true
+    },
+    {
+      "manifest": "global-php-lint-producer-bindings.json",
+      "path": "intranet/RefundRegistrationClient.php",
+      "match": true
+    },
+    {
+      "manifest": "global-php-lint-producer-bindings.json",
+      "path": "intranet/ajax/alumnes/sifRefundRegistration.php",
+      "match": true
+    },
+    {
+      "manifest": "global-php-lint-producer-bindings.json",
+      "path": "intranet/alumnes-devolucio-sif.php",
+      "match": true
+    },
+    {
+      "manifest": "global-php-lint-producer-bindings.json",
+      "path": "intranet/tests/test-refund-registration-boundary.php",
+      "match": true
+    },
+    {
+      "manifest": "global-php-lint-producer-bindings.json",
+      "path": "sif/public/api/payments/refund-registration.php",
+      "match": true
+    },
+    {
+      "manifest": "global-php-lint-producer-bindings.json",
+      "path": "sif/scripts/import-refund-evidence.php",
+      "match": true
+    },
+    {
+      "manifest": "global-php-lint-producer-bindings.json",
+      "path": "sif/scripts/run-refund-notifications.php",
+      "match": true
+    },
+    {
+      "manifest": "global-php-lint-producer-bindings.json",
+      "path": "sif/src/Service/ManualRefundActionService.php",
+      "match": true
+    },
+    {
+      "manifest": "global-php-lint-producer-bindings.json",
+      "path": "sif/src/Service/ManualRefundService.php",
+      "match": true
+    },
+    {
+      "manifest": "global-php-lint-producer-bindings.json",
+      "path": "sif/src/Service/RefundRegistrationCancellationBinding.php",
+      "match": true
+    },
+    {
+      "manifest": "global-php-lint-producer-bindings.json",
+      "path": "sif/src/Service/RefundRegistrationConfiguration.php",
+      "match": true
+    },
+    {
+      "manifest": "global-php-lint-producer-bindings.json",
+      "path": "sif/src/Service/RefundRegistrationCourseChangeBinding.php",
+      "match": true
+    },
+    {
+      "manifest": "global-php-lint-producer-bindings.json",
+      "path": "sif/src/Service/RefundRegistrationCreditConsumer.php",
+      "match": true
+    },
+    {
+      "manifest": "global-php-lint-producer-bindings.json",
+      "path": "sif/src/Service/RefundRegistrationEvidenceSource.php",
+      "match": true
+    },
+    {
+      "manifest": "global-php-lint-producer-bindings.json",
+      "path": "sif/src/Service/RefundRegistrationEvidenceVerifier.php",
+      "match": true
+    },
+    {
+      "manifest": "global-php-lint-producer-bindings.json",
+      "path": "sif/src/Service/RefundRegistrationFundWriter.php",
+      "match": true
+    },
+    {
+      "manifest": "global-php-lint-producer-bindings.json",
+      "path": "sif/src/Service/RefundRegistrationJournal.php",
+      "match": true
+    },
+    {
+      "manifest": "global-php-lint-producer-bindings.json",
+      "path": "sif/src/Service/RefundRegistrationMonetaryLineage.php",
+      "match": true
+    },
+    {
+      "manifest": "global-php-lint-producer-bindings.json",
+      "path": "sif/src/Service/RefundRegistrationNotificationComposer.php",
+      "match": true
+    },
+    {
+      "manifest": "global-php-lint-producer-bindings.json",
+      "path": "sif/src/Service/RefundRegistrationNotificationContactSource.php",
+      "match": true
+    },
+    {
+      "manifest": "global-php-lint-producer-bindings.json",
+      "path": "sif/src/Service/RefundRegistrationNotificationService.php",
+      "match": true
+    },
+    {
+      "manifest": "global-php-lint-producer-bindings.json",
+      "path": "sif/src/Service/RefundRegistrationNotificationWorker.php",
+      "match": true
+    },
+    {
+      "manifest": "global-php-lint-producer-bindings.json",
+      "path": "sif/src/Service/RefundRegistrationRequest.php",
+      "match": true
+    },
+    {
+      "manifest": "global-php-lint-producer-bindings.json",
+      "path": "sif/src/Service/RefundRegistrationSourceResolver.php",
+      "match": true
+    },
+    {
+      "manifest": "global-php-lint-producer-bindings.json",
+      "path": "sif/src/Service/RefundRegistrationSql.php",
+      "match": true
+    },
+    {
+      "manifest": "global-php-lint-producer-bindings.json",
+      "path": "sif/src/Service/RefundRegistrationWorkflow.php",
+      "match": true
+    },
+    {
+      "manifest": "global-php-lint-producer-bindings.json",
+      "path": "sif/tests/Support/RefundCancellationFixture.php",
+      "match": true
+    },
+    {
+      "manifest": "global-php-lint-producer-bindings.json",
+      "path": "sif/tests/Support/RefundCancellationPdo.php",
+      "match": true
+    },
+    {
+      "manifest": "global-php-lint-producer-bindings.json",
+      "path": "sif/tests/Support/RefundCourseChangeFixture.php",
+      "match": true
+    },
+    {
+      "manifest": "global-php-lint-producer-bindings.json",
+      "path": "sif/tests/Support/RefundCourseChangePdo.php",
+      "match": true
+    },
+    {
+      "manifest": "global-php-lint-producer-bindings.json",
+      "path": "sif/tests/Support/RefundWorkflowPdo.php",
+      "match": true
+    },
+    {
+      "manifest": "global-php-lint-producer-bindings.json",
+      "path": "sif/tests/Unit/ManualRefundTransactionBoundaryTest.php",
+      "match": true
+    },
+    {
+      "manifest": "global-php-lint-producer-bindings.json",
+      "path": "sif/tests/Unit/RefundRegistrationCancellationBindingTest.php",
+      "match": true
+    },
+    {
+      "manifest": "global-php-lint-producer-bindings.json",
+      "path": "sif/tests/Unit/RefundRegistrationCourseChangeBindingTest.php",
+      "match": true
+    },
+    {
+      "manifest": "global-php-lint-producer-bindings.json",
+      "path": "sif/tests/Unit/RefundRegistrationEvidenceTest.php",
+      "match": true
+    },
+    {
+      "manifest": "global-php-lint-producer-bindings.json",
+      "path": "sif/tests/Unit/RefundRegistrationNotificationTest.php",
+      "match": true
+    },
+    {
+      "manifest": "global-php-lint-producer-bindings.json",
+      "path": "sif/tests/Unit/RefundRegistrationWorkflowTest.php",
+      "match": true
+    },
+    {
+      "manifest": "global-php-lint-producer-bindings.json",
+      "path": "sif/tests/run-uc028-cancellation-binding-no-db.php",
+      "match": true
+    },
+    {
+      "manifest": "global-php-lint-producer-bindings.json",
+      "path": "sif/tests/run-uc028-course-change-binding-no-db.php",
+      "match": true
+    },
+    {
+      "manifest": "global-php-lint-producer-bindings.json",
+      "path": "sif/tests/run-uc028-evidence-no-db.php",
+      "match": true
+    },
+    {
+      "manifest": "global-php-lint-producer-bindings.json",
+      "path": "sif/tests/run-uc028-refund-notification-no-db.php",
+      "match": true
+    },
+    {
+      "manifest": "global-php-lint-producer-bindings.json",
+      "path": "sif/tests/run-uc028-refund-transaction-no-db.php",
+      "match": true
+    },
+    {
+      "manifest": "global-php-lint-producer-bindings.json",
+      "path": "sif/tests/run-uc028-workflow-no-db.php",
+      "match": true
+    },
+    {
+      "manifest": "global-php-lint-producer-bindings.json",
+      "path": "tools/uc028/attest-refund-evidence.php",
+      "match": true
+    },
+    {
+      "manifest": "global-php-lint-producer-bindings.json",
+      "path": "tools/uc028/tests/reproduce-shared-consumer-dependency.php",
+      "match": true
+    },
+    {
+      "manifest": "global-php-lint-producer-bindings.json",
+      "path": "tools/uc028/tests/reproduce-unscoped-course-credit-dependency.php",
+      "match": true
+    },
+    {
+      "manifest": "global-php-lint-producer-bindings.json",
+      "path": "tools/uc028/tests/test-independent-attestor.php",
+      "match": true
+    },
+    {
+      "manifest": "global-php-lint-producer-bindings.json",
+      "path": "tools/uc028/tests/test-owner-handoff-903.php",
+      "match": true
+    }
+  ],
+  "historical_manifests_excluded": "Older44/52/54/26/35/32 stages and intermediate notification regression intentionally retain their original hashes."
+}

@@ -1,0 +1,400 @@
+diff --git a/sif/scripts/build-pay-dev-overlay.cjs b/sif/scripts/build-pay-dev-overlay.cjs
+index 8dc3fb0d7..4f53d807b 100644
+--- a/sif/scripts/build-pay-dev-overlay.cjs
++++ b/sif/scripts/build-pay-dev-overlay.cjs
+@@ -36,8 +36,7 @@ const dependencies = require('../config/pay-web-dependencies.json');
+ // This flag adds the approved WEB-DEV public/private layout as an opt-in
+ // until its full route/runtime tests and coordinated release validation pass.
+ const webPublicLayout = process.argv.includes('--web-public-layout');
+-const webLayout = webPublicLayout
+-    ? require('../../web/tools/audit-public-private-layout.cjs') : null;
++const webLayout = require('../../web/tools/audit-public-private-layout.cjs');
+ // Refuse to package a stale manifest when SIF adds runtime PHP or SQL.
+ // Files under tools/ and tests/ are intentionally not published automatically.
+ const declaredSifFiles = new Set(manifest.sifFiles);
+@@ -78,6 +77,9 @@ if (fs.existsSync(output)) throw new Error('Output already exists; use a fresh d
+ const files = [];
+ const destinations = new Set();
+ function copy(source, destination) {
++    // The manifest's logical paths are also PAY's private checkout contract.
++    // Read each file from its single, physically separated WEB source.
++    if (source.startsWith('web/')) source = 'web/' + webLayout.sourcePath(source.slice(4));
+     const versionedMigration = /^sif\/database\/migrations\/\d{4}_\d{2}_\d{2}_\d+_[A-Za-z0-9_]+\.sql$/.test(source);
+     if (!/^(web|sif)\//.test(source) || source.includes('..')
+         || /(?:^|\/)(?:private|secrets|tests|\.git)(?:\/|$)/.test(source)
+@@ -116,10 +118,9 @@ const privateGroupReturnDependencies = new Set([
+     'ajax/consultar_estat_pagament_grup.php',
+     'js1619773569/pay-group-return.js',
+ ]);
+-// Web layout adapts the physical deployment without moving the canonical
+-// web/ sources: an endpoint executes from app/<same-relative-path>, so old
+-// __DIR__, dirname(__DIR__) and relative includes preserve their behavior.
+-// Only audited entrypoint wrappers and static resources are HTTP-visible.
++// WEB copies the real implementations from the canonical public/app/vendor
++// tree. PAY retains its existing flat private checkout contract, using the
++// same source bytes and the private layout helper's explicit flat fallback.
+ function copyWebRuntime(file) {
+     if (!webPublicLayout) {
+         copySharedWebRuntime(file, 'web-dev/htdocs/' + file);
+@@ -132,18 +133,7 @@ function copyWebRuntime(file) {
+         || disposition.kind === 'REPOSITORY_ONLY') {
+         throw new Error('WEB public/private disposition not approved: ' + file);
+     }
+-    if (disposition.kind === 'PUBLIC_HTTP_REVIEW') {
+-        // The physical PHP file remains private. Never copy an executable
+-        // controller's source into public/ as an accessible implementation.
+-        if (!file.endsWith('.php')) {
+-            throw new Error('Unsafe non-PHP WEB entrypoint: ' + file);
+-        }
+-        copySharedWebRuntime(file, 'web-dev/htdocs/app/' + file);
+-        copy('web/public/_web-entrypoint.php',
+-            'web-dev/htdocs/public/' + file);
+-    } else {
+-        copySharedWebRuntime(file, 'web-dev/htdocs/' + disposition.target);
+-    }
++    copySharedWebRuntime(file, 'web-dev/htdocs/' + disposition.target);
+ }
+ for (const file of manifest.sifFiles) copy('sif/'+file,'pay-dev/htdocs/'+file);
+ if (webPublicLayout) {
+@@ -162,7 +152,7 @@ const privateCourseDependencies = new Set(['CourseCheckoutToken.php','CourseChec
+ // inventories. Reuse only the SAME canonical source/destination pair; the
+ // strict copy() collision guard remains in force for every other collision.
+ function copySharedWebRuntime(file, destination) {
+-    const source = 'web/' + file;
++    const source = 'web/' + webLayout.sourcePath(file);
+     const existing = files.find(item => item.destination === destination);
+     if (existing) {
+         if (existing.source !== source) throw new Error('Different sources share release destination: ' + destination);
+@@ -260,7 +250,8 @@ fs.writeFileSync(path.join(output,'manifest.json'),JSON.stringify({
+     kind:manifest.kind || 'overlay_requires_existing_reviewed_release',readyToActivate:false,
+     webPublicLayoutSelected:webPublicLayout,
+     webDocumentRoot:webPublicLayout ? 'web-dev/htdocs/public' : 'web-dev/htdocs',
+-    webPublicEntrypointAdapterStaged:webPublicLayout,
++    webPublicEntrypointAdapterStaged:false,
++    webPublicImplementationsStaged:webPublicLayout,
+     webRuntimePathsVerified:false,
+     webLayoutHostingVerified:false,
+     dependencyInventoryScope:'minimum_files_only_not_transitive_or_server_validation',
+diff --git a/web/tests/public-private-release-layout-no-db.cjs b/web/tests/public-private-release-layout-no-db.cjs
+index 33ff097dc..d6e937c38 100644
+--- a/web/tests/public-private-release-layout-no-db.cjs
++++ b/web/tests/public-private-release-layout-no-db.cjs
+@@ -1,87 +1,49 @@
+ 'use strict';
+-/**
+- * Inventory proof against the CANONICAL PAY/WEB source manifest. No FTP, DB,
+- * PHP execution, downloads or copy into DocumentRoot.
+- */
++/** Canonical source/manifest coverage. No DB, SMTP, PSP or deployment. */
+ const assert=require('node:assert/strict');
+ const fs=require('node:fs');
+ const path=require('node:path');
+ const root=path.resolve(__dirname,'../..');
+ const web=path.join(root,'web');
+ const m=JSON.parse(fs.readFileSync(path.join(root,'sif/config/pay-domain-deployment.json'),'utf8'));
+-const {classify}=require('../tools/audit-public-private-layout.cjs');
+-const builder=fs.readFileSync(path.join(root,'sif/scripts/build-pay-dev-overlay.cjs'),'utf8');
+-const entry=fs.readFileSync(path.join(web,'public/_web-entrypoint.php'),'utf8');
+-const docroot=fs.readFileSync(path.join(web,'public/.htaccess'),'utf8');
++const {classify,sourcePath}=require('../tools/audit-public-private-layout.cjs');
+ const files=[...m.webFiles,...m.webRuntimeFiles];
+-assert.equal(new Set(files).size,files.length,'Canonical WEB manifest contains duplicate source');
+-assert.equal(m.webFiles.includes('.htaccess'),true);
++assert.equal(new Set(files).size,files.length,'Canonical manifest contains duplicate logical paths');
+ let publicPhp=0,privatePhp=0,assets=0,vendor=0;
+-const paths=new Map([['public/.htaccess','web/public/.htaccess']]);
+-const unavailable=[
+- 'inc/PayPackReturnContext.php','inc/PayPackStatusClient.php',
+- 'ajax/consultar_estat_pagament_pack.php','js1619773569/pay-pack-return.js',
+- 'respostaPagamentPack.php','inc/PayGroupReturnContext.php',
+- 'inc/PayGroupStatusClient.php','ajax/consultar_estat_pagament_grup.php',
+- 'js1619773569/pay-group-return.js',
+-];
+-for(const file of files) {
+-  if(file==='.htaccess')continue;
+-  assert.ok(fs.statSync(path.join(web,file)).isFile(),'Missing WEB source '+file);
+-  const item=classify(file);
+-  assert.notEqual(item.target,null,'Unclassified WEB source '+file);
+-  assert.notEqual(item.kind,'REPOSITORY_ONLY','Repository-only file in WEB package: '+file);
+-  assert.notEqual(item.kind,'UNCLASSIFIED','Unknown WEB destination: '+file);
+-  assert.ok(!item.target.startsWith('public/vendor/'),'Published vendor '+file);
+-  assert.ok(!item.target.startsWith('public/inc/'),'Published inc '+file);
+-  assert.ok(!item.target.startsWith('public/app/'),'Published app '+file);
+-  if (item.kind==='PUBLIC_HTTP_REVIEW') {
+-    assert.ok(file.endsWith('.php'));
+-    assert.equal(item.target,'public/'+file);
+-    const privatePath='app/'+file;
+-    assert.ok(!paths.has(privatePath),'Private duplicate '+file);
+-    paths.set(privatePath,file);
++const paths=new Map();
++for(const logical of files){
++  if(logical==='.htaccess')continue; // retained only for the flat legacy build
++  const item=classify(logical);
++  assert.notEqual(item.target,null,'Unclassified WEB source '+logical);
++  assert.notEqual(item.kind,'REPOSITORY_ONLY','Repository-only file in WEB release '+logical);
++  assert.notEqual(item.kind,'UNCLASSIFIED','Unknown destination '+logical);
++  const source=sourcePath(logical);
++  assert.equal(source,item.target,'WEB release and repository must share the physical layout');
++  assert.equal(classify(source).target,source,'Canonical classification must be idempotent');
++  assert.ok(fs.statSync(path.join(web,source)).isFile(),'Missing canonical source '+source);
++  assert.ok(!paths.has(item.target),'Duplicate destination '+item.target);
++  paths.set(item.target,logical);
++  if(item.kind==='PUBLIC_HTTP_REVIEW'){
++    assert.ok(source.startsWith('public/')&&source.endsWith('.php'));
++    assert.ok(!fs.existsSync(path.join(web,'app',logical)),'Private duplicate of public implementation '+logical);
++    const bytes=fs.readFileSync(path.join(web,source),'utf8');
++    assert.ok(!bytes.includes('require $target'),'Public implementation must not be an entrypoint adapter');
+     publicPhp++;
+-  } else if (file.endsWith('.php')) {
+-    assert.ok(!item.target.startsWith('public/'),
+-      'Non-entrypoint PHP must never be under public: '+file);
++  }else if(item.kind==='PRIVATE_VENDOR')vendor++;
++  else if(logical.endsWith('.php')){
++    assert.ok(source.startsWith('app/'),'Internal PHP must stay in app '+logical);
+     privatePhp++;
+-  } else if (item.kind==='PUBLIC_ASSET' || item.kind==='PUBLIC_STATIC_REVIEW' ||
+-      item.kind==='PUBLIC_SECURITY_CONFIG') assets++;
+-  else if(item.kind==='PRIVATE_VENDOR') vendor++;
+-  if(paths.has(item.target)) throw new Error('WEB destination collision '+item.target);
+-  paths.set(item.target,file);
++  }else if(item.kind.startsWith('PUBLIC_'))assets++;
+ }
+-assert.ok(publicPhp>90,'Expected both root routes and AJAX entrypoints');
+-assert.ok(privatePhp>90,'Expected private classes and templates');
+-assert.ok(vendor>100,'Expected complete Dompdf vendor to remain private');
+-assert.ok(assets>50,'Expected frontend assets');
+-assert.ok(!entry.includes('$_GET['),'HTTP adapter cannot trust query input as file');
+-assert.ok(!entry.includes('$_POST['),'HTTP adapter cannot trust post input as file');
+-for(const piece of [
+- 'DOCUMENT_ROOT','SCRIPT_FILENAME',"basename($publicRoot) !== 'public'",
+- 'realpath(dirname($publicRoot) . \'/app\')','chdir(dirname($target))',
+- 'set_include_path($privateRoot . PATH_SEPARATOR . get_include_path())',
+- 'require $target',
+-])assert.ok(entry.includes(piece),'Adapter contract missing '+piece);
+-for(const piece of [
+- "process.argv.includes('--web-public-layout')",
+- "copy('web/public/.htaccess','web-dev/htdocs/public/.htaccess')",
+- "copy('web/public/_web-entrypoint.php',",
+- "'web-dev/htdocs/app/' + file",
+- "webDocumentRoot:webPublicLayout ? 'web-dev/htdocs/public' : 'web-dev/htdocs'",
+- "webLayoutHostingVerified:false",
+-])assert.ok(builder.includes(piece),'Canonical builder migration missing '+piece);
+-for(const file of unavailable) {
+-  // Sensitive consumer endpoints remain a controlled PAY-only release boundary.
+-  // The current builder explicitly filters these file names in its private sets.
+-  assert.ok(builder.includes("'"+file+"'"),'PAY-only file not protected: '+file);
++assert.ok(publicPhp>90);assert.ok(privatePhp>90);assert.ok(vendor>100);assert.ok(assets>50);
++for(const logical of ['index.php','pagina.php','pagina_curs.php','pagina_inscripcions.php',
++  'ajax/enviarInscripcio.php','ajax/enviarInscripcioRegal.php']){
++  assert.ok(files.includes(logical),'Critical public page not declared '+logical);
++  assert.ok(sourcePath(logical).startsWith('public/'));
+ }
+-assert.ok(docroot.includes('https://pay-dev.prisma.cat%1'));
+-assert.ok(docroot.includes('Require not ip 91.192.110.79'));
+-assert.ok(docroot.includes('RewriteRule ^regal/dompdf(?:/|$)'));
+-assert.ok(fs.existsSync(path.join(web,'regal/dompdf/vendor/autoload.php')),
+-  'Dompdf vendor source missing');
+-console.log('WEB-DEV split inventory PASS: '+files.length+' canonical sources, '+
+-  publicPhp+' public HTTP adapters, '+privatePhp+' private PHP files, '+
+-  vendor+' vendored files, '+assets+' public asset/security files; no files deployed.');
++assert.ok(m.webRuntimeFiles.includes('PrismaWebLayout.php'),'Layout helper must accompany both WEB and PAY');
++assert.ok(fs.existsSync(path.join(web,'vendor/dompdf/vendor/autoload.php')));
++assert.ok(fs.existsSync(path.join(web,'vendor/phpmailer/src/PHPMailer.php')));
++assert.ok(!fs.existsSync(path.join(web,'public/_web-entrypoint.php')),'Retire provisional adapter');
++console.log(JSON.stringify({ok:true,scope:'CANONICAL_WEB_PHYSICAL_LAYOUT',logicalSources:files.length,
++  publicPhp,privatePhp,vendor,assets,deploymentAuthorized:false}));
+diff --git a/web/tests/real-public-entrypoint-no-db.php b/web/tests/real-public-entrypoint-no-db.php
+new file mode 100644
+index 000000000..cb93240b2
+--- /dev/null
++++ b/web/tests/real-public-entrypoint-no-db.php
+@@ -0,0 +1,89 @@
++<?php
++declare(strict_types=1);
++
++/** Synthetic checks for REAL compiled WEB PHP, with no MySQL/HTTP/network/SMTP. */
++if (PHP_SAPI !== 'cli') exit(2);
++$web = dirname(__DIR__);
++$compiler = $web . '/tools/compile-web-public-entry.php';
++$bootstrap = $web . '/app/WebPublicBootstrap.php';
++$folder = sys_get_temp_dir() . '/prisma-real-php-' . bin2hex(random_bytes(6));
++function testMkdir(string $path): void {
++    if (!is_dir($path) && !mkdir($path, 0700, true) && !is_dir($path)) {
++        throw new RuntimeException('mkdir failed');
++    }
++}
++function testClean(string $path): void {
++    if (!is_dir($path)) return;
++    foreach (new DirectoryIterator($path) as $item) {
++        if ($item->isDot()) continue;
++        if ($item->isDir()) testClean($item->getPathname());
++        else unlink($item->getPathname());
++    }
++    rmdir($path);
++}
++function testSubprocess(array $args, string $input = ''): array {
++    $pipes = [];
++    $process = proc_open($args, [0=>['pipe','r'],1=>['pipe','w'],2=>['pipe','w']], $pipes);
++    if (!is_resource($process)) throw new RuntimeException('proc_open unavailable');
++    fwrite($pipes[0], $input); fclose($pipes[0]);
++    $stdout = (string) stream_get_contents($pipes[1]);
++    $stderr = (string) stream_get_contents($pipes[2]);
++    fclose($pipes[1]); fclose($pipes[2]);
++    return [proc_close($process), $stdout, $stderr];
++}
++function testAssert(bool $condition, string $message): void {
++    if (!$condition) throw new RuntimeException($message);
++}
++try {
++    $htdocs = $folder . '/htdocs';
++    foreach (['app/ajax','app/inc','public/ajax'] as $sub) testMkdir($htdocs.'/'.$sub);
++    copy($bootstrap, $htdocs . '/app/WebPublicBootstrap.php');
++    file_put_contents($htdocs.'/app/inc/Foo.php', '<?php echo "A";');
++    file_put_contents($htdocs.'/app/inc/Bar.php', '<?php echo "B";');
++    $sources = [
++        'index.php' => '<?php declare(strict_types=1); require_once __DIR__ . "/inc/Foo.php"; include "./inc/Bar.php"; echo basename(__DIR__); ?>',
++        'pagina_curs.php' => '<?php require_once __DIR__ . "/inc/Foo.php"; echo basename(__FILE__); ?>',
++        'ajax/enviarInscripcio.php' => '<?php require_once dirname(__DIR__) . "/inc/Foo.php"; include "../inc/Bar.php"; ?>',
++        'ajax/mostrar_footer_2.php' => '<section>HTML</section><?php require_once dirname(__DIR__) . "/inc/Foo.php"; ?>',
++    ];
++    foreach ($sources as $relative=>$source) {
++        $private=$htdocs.'/app/'.$relative;
++        $public=$htdocs.'/public/'.$relative;
++        testMkdir(dirname($private)); testMkdir(dirname($public));
++        file_put_contents($private,$source);
++        [$status,$result,$error]=testSubprocess([PHP_BINARY,$compiler,$relative],$source);
++        testAssert($status===0 && $error==='' && $result!=='','Compilation failed: '.$relative.': '.$error);
++        testAssert(str_contains($result,'prismaWebPublicBootstrap'),'Bootstrap missing: '.$relative);
++        testAssert(str_contains($result,'WEB_PRIVATE_SOURCE_DIR'),'Private path binding missing: '.$relative);
++        testAssert(str_contains($result,'echo') || str_contains($result,'require_once'),
++            'Public entrypoint is not real PHP: '.$relative);
++        file_put_contents($public,$result);
++        [$lint,$out,$err]=testSubprocess([PHP_BINARY,'-l',$public]);
++        testAssert($lint===0,'Lint failed: '.$relative.' '.$err);
++    }
++    foreach ([
++        'index.php' => 'ABapp',
++        'pagina_curs.php' => 'Apagina_curs.php',
++        'ajax/enviarInscripcio.php' => 'AB',
++        'ajax/mostrar_footer_2.php' => '<section>HTML</section>A',
++    ] as $relative=>$wanted) {
++        $script=$htdocs.'/public/'.$relative;
++        $command='$_SERVER["DOCUMENT_ROOT"]='.var_export($htdocs.'/public',true).';'.
++            '$_SERVER["SCRIPT_FILENAME"]='.var_export($script,true).'; require '.var_export($script,true).';';
++        [$status,$output,$error]=testSubprocess([PHP_BINARY,'-r',$command]);
++        testAssert($status===0 && $output===$wanted && $error==='',
++            'Bad runtime result: '.$relative);
++    }
++    $ajax=$htdocs.'/public/ajax/enviarInscripcio.php';
++    $command='$_SERVER["DOCUMENT_ROOT"]='.var_export($htdocs.'/app',true).';'.
++        '$_SERVER["SCRIPT_FILENAME"]='.var_export($ajax,true).'; require '.var_export($ajax,true).';';
++    [$status,$output]=testSubprocess([PHP_BINARY,'-r',$command]);
++    testAssert($status===0 && $output==='Not found','Wrong DocumentRoot accepted');
++    [$status,$output,$error]=testSubprocess([PHP_BINARY,$compiler,'../evil.php'],'<?php echo 1;');
++    testAssert($status===2 && str_contains($error,'INVALID_PATH'),'Traversal accepted');
++    [$status,$output,$error]=testSubprocess([PHP_BINARY,$compiler,'foo.php'],'<?php namespace Test; echo 1;');
++    testAssert($status===2 && str_contains($error,'NAMESPACE_UNSUPPORTED'),'Unsupported namespace accepted');
++    echo "WEB REAL public PHP: 4 compile/lint, 4 runtime and 3 negative checks PASS (synthetic)\n";
++} finally {
++    testClean($folder);
++}
+diff --git a/web/tools/verify-web-dev-public-staging.cjs b/web/tools/verify-web-dev-public-staging.cjs
+index 68bcde6af..1241d1412 100644
+--- a/web/tools/verify-web-dev-public-staging.cjs
++++ b/web/tools/verify-web-dev-public-staging.cjs
+@@ -7,8 +7,9 @@
+ const fs=require('node:fs');
+ const path=require('node:path');
+ const crypto=require('node:crypto');
++const {spawnSync}=require('node:child_process');
+ const root=path.resolve(__dirname,'../..');
+-const {classify}=require('./audit-public-private-layout.cjs');
++const {classify,sourcePath}=require('./audit-public-private-layout.cjs');
+ const manifest=JSON.parse(fs.readFileSync(
+     path.join(root,'sif/config/pay-domain-deployment.json'),'utf8'));
+ const sourcePaths=[...manifest.webFiles,...manifest.webRuntimeFiles];
+@@ -44,10 +45,21 @@ function verify(output){
+   const release=JSON.parse(readSafe(dest,'manifest.json').toString('utf8'));
+   if(release.environment!=='development'||release.readyToActivate!==false||
+       release.webPublicLayoutSelected!==true||
++      release.webPublicEntrypointAdapterStaged!==false||
++      release.webPublicImplementationsStaged!==true||
+       release.webDocumentRoot!=='web-dev/htdocs/public' ||
+       release.webLayoutHostingVerified!==false ||
+-      release.sourceWorkingTreeModified!==false)
++      release.sourceWorkingTreeModified!==false||
++      release.codeDependenciesComplete!==true||
++      !Array.isArray(release.missingRuntimeDependencies)||
++      release.missingRuntimeDependencies.length!==0)
+     throw new Error('Not a clean, inactive, public-WEB staging build');
++  const revision=spawnSync('git',['rev-parse','HEAD'],{cwd:root,encoding:'utf8',windowsHide:true});
++  const status=spawnSync('git',['status','--porcelain'],{cwd:root,encoding:'utf8',windowsHide:true});
++  if(revision.status!==0||status.status!==0||status.stdout.trim()!==''||
++      !/^[a-f0-9]{40}$/.test(release.sourceCommit)||
++      revision.stdout.trim()!==release.sourceCommit)
++    throw new Error('WEB stage does not match the current clean source commit');
+   const copied=release.files;
+   if(!Array.isArray(copied))throw new Error('Missing release file ledger');
+   const prefix='web-dev/htdocs/';
+@@ -56,7 +68,7 @@ function verify(output){
+   function expect(source,target){
+     const destPath=prefix+target;
+     if(expected.has(destPath))throw new Error('Target collision: '+target);
+-    expected.set(destPath,'web/'+source);
++    expected.set(destPath,'web/'+sourcePath(source));
+   }
+   expect('public/.htaccess','public/.htaccess');
+   for(const file of sourcePaths){
+@@ -64,10 +76,7 @@ function verify(output){
+     const d=classify(file);
+     if(d.target===null||d.kind==='UNCLASSIFIED'||d.kind==='REPOSITORY_ONLY')
+       throw new Error('Unapproved classification: '+file);
+-    if(d.kind==='PUBLIC_HTTP_REVIEW'){
+-      expect(file,'app/'+file);
+-      expect('public/_web-entrypoint.php','public/'+file);
+-    }else expect(file,d.target);
++    expect(file,d.target);
+   }
+   if(webEntries.length!==expected.size)
+     throw new Error('WEB stage file count differs from reviewed manifest');
+@@ -87,22 +96,38 @@ function verify(output){
+       throw new Error('Source/stage SHA mismatch: '+record.destination);
+     const rel=record.destination.slice(prefix.length);
+     if(rel.startsWith('public/')&&rel.endsWith('.php') &&
+-        record.source!=='web/public/_web-entrypoint.php')
++        (!record.source.startsWith('web/public/') ||
++         classify(record.source.slice(4)).kind!=='PUBLIC_HTTP_REVIEW'))
+       throw new Error('WEB private PHP source leaked to public: '+rel);
+   }
+   for(const file of expected.keys()){
+     if(!got.has(file))throw new Error('Missing WEB stage file: '+file);
+   }
+   for(const f of ['public/index.php','public/ajax/enviarInscripcio.php',
+-      'app/index.php','app/inc/PrismaPayUrls.php','app/ajax/enviarInscripcio.php',
++      'app/PrismaWebLayout.php','app/inc/PrismaPayUrls.php',
+       'vendor/phpmailer/src/PHPMailer.php',
+       'vendor/dompdf/autoload.inc.php','vendor/dompdf/vendor/autoload.php']){
+     if(!got.has(prefix+f))throw new Error('Critical WEB file missing: '+f);
+   }
+   if(got.has(prefix+'public/regal/dompdf/autoload.inc.php')||
+      got.has(prefix+'.htaccess')||
++     got.has(prefix+'app/index.php')||
++     got.has(prefix+'public/_web-entrypoint.php')||
+      got.has(prefix+'public/vendor/phpmailer/src/PHPMailer.php'))
+     throw new Error('Legacy private path leaked into WEB public');
++  // Do not trust the release ledger alone. Reject even an unlisted PHP/JSON/
++  // SQL member added to the physical WEB tree after the builder finished.
++  function scan(directory, relative=''){
++    for(const entry of fs.readdirSync(directory,{withFileTypes:true})){
++      const rel=relative ? relative+'/'+entry.name : entry.name;
++      const full=path.join(directory,entry.name);
++      if(entry.isSymbolicLink())throw new Error('WEB stage symlink: '+rel);
++      if(entry.isDirectory())scan(full,rel);
++      else if(!entry.isFile()||!got.has(prefix+rel))
++        throw new Error('Unlisted physical WEB stage member: '+rel);
++    }
++  }
++  scan(path.join(dest,prefix));
+   // The signed PAY release is not changed by this verifier; it checks only
+   // exact WEB destinations to avoid weakening canonical PAY safety gates.
+   return {ok:true,scope:'WEB_DEV_PUBLIC_PRIVATE_CODE_ONLY',

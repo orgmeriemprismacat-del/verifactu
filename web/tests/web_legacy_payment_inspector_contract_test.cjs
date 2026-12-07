@@ -1,10 +1,11 @@
 #!/usr/bin/env node
 'use strict';
+const {sourcePath} = require('./support/source-tree.cjs');
 const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const path=require('node:path');
 const root=path.resolve(__dirname,'../..');
-const read=p=>fs.readFileSync(path.join(root,p),'utf8');
+const read=p=>fs.readFileSync(sourcePath(path.join(root,p)),'utf8');
 const service=read('sif/src/Service/LegacyPaymentRecoveryPreviewService.php');
 const endpoint=read('sif/public/api/payments/legacy-recovery-preview.php');
 const config=read('sif/config/sif.php');

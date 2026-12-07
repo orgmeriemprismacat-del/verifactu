@@ -1,0 +1,9 @@
+{
+  "code_commit": "90981ed7c4efa9aaaf81d587e8f1e84255a9a95c",
+  "scope": "class definitions only; no bootstrap call, constructors, session, configuration, DB or network",
+  "exit_code": 0,
+  "stdout": "{\"loaded\":[\"intranet\\/ConnexioIntranet.php\",\"intranet\\/ConnexioWeb.php\",\"intranet\\/Text.php\",\"intranet\\/Usuari.php\",\"intranet\\/Intranet.php\",\"intranet\\/LegacyInvoiceReadAuthorization.php\",\"intranet\\/LegacyInvoiceMutationAuthorization.php\",\"intranet\\/SifAuthenticatedActor.php\",\"intranet\\/IntranetMutationCsrf.php\",\"intranet\\/SifInternalApiClient.php\",\"intranet\\/Uc076SubsanationConfig.php\",\"intranet\\/Uc076SubsanationAccess.php\",\"intranet\\/Uc076SubsanationWorkflow.php\",\"intranet\\/Uc076SubsanationSessionTransport.php\"],\"session_status\":1,\"output_bytes\":0,\"class_ready\":true}",
+  "stderr": "",
+  "dependency_lints": 15,
+  "dependency_lint_failures": 0
+}

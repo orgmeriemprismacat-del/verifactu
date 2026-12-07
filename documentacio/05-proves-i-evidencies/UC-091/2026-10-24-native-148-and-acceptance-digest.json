@@ -1,0 +1,73 @@
+{
+  "date": "2026-10-24",
+  "repository": "orgmeriemprismacat-del/verifactu",
+  "pr": 1291,
+  "scope": "UC-091 initial quote acceptance SHA256 custody and SIF evidence reader",
+  "previous_base_main": "62755589d449ea8ba2ce49a43f37bf2987e4bd74",
+  "latest_main_inspected": "175bb506144a2b13223f310a83e5a79e8eb4536f",
+  "native_php": "8.4.24 CLI",
+  "verified_git_blobs": {
+    "web/inc/Uc091GroupTierQuoteJournal.php": "7624e94c0fe8944ed9b0a3587036696c920b7900",
+    "web/tests/uc091_group_quote_journal_native_no_db.php": "06d00f58a4cd371060c7646ea68e7d3582ed1277",
+    "sif/src/Repository/Uc091FrozenGroupQuoteReader.php": "5dd3235ef46d16a478ddef177f50c54c2855117e",
+    "sif/tests/run-uc091-frozen-group-quote-reader-pdo-pure.php": "4a5b2c13b29d725da7990fe92f26d20a04a2793a",
+    "web/database/migrations/2026_10_24_uc091_group_quote_snapshot.sql": "58bdda577adcd15eb0e14dda42580e772a510743",
+    "web/database/migrations/2026_10_24_uc091_group_tier_lookup_index.sql": "5c374f17ae68dc37f850e5ac72ede901d8cada77",
+    "web/database/diagnostics/UC091_GROUP_TIER_READ_ONLY.sql": "43bb91b0f3e468cb795427b7e34f9a5934a3daa8"
+  },
+  "changes": [
+    "Append-only initial WEB quote revision stores ACCEPTANCE_TOKEN_SHA256 for the first validated signed token; never persists the bearer token, raw session ID or HMAC secret.",
+    "Reissued valid token with unchanged REQUEST_KEY/IDPAG/quote reuses original snapshot without overwriting first digest.",
+    "SIF read-only WEB quote reader refuses missing/malformed acceptance digest and exposes only its SHA256 reference as audit metadata.",
+    "Index migration for descomptes_grup(ID_PREU, NUM_ALUMN_MIN, NUM_ALUMN_MAX, DATAI, DATAF) prepared only; requires review of existing keys and live EXPLAIN/two-session locks.",
+    "Read-only SQL diagnostic extended with acceptance columns and leading-ID_PREU index listing."
+  ],
+  "executed": [
+    {
+      "cmd": "php web/tests/uc091_group_quote_acceptance_pure.php",
+      "passed": 26,
+      "failed": 0
+    },
+    {
+      "cmd": "php -n web/tests/uc091_group_quote_journal_native_no_db.php",
+      "passed": 42,
+      "failed": 0
+    },
+    {
+      "cmd": "php web/tests/uc091_legacy_open_tier_pure.php",
+      "passed": 13,
+      "failed": 0
+    },
+    {
+      "cmd": "php sif/tests/run-uc091-frozen-group-quote-pure.php",
+      "passed": 28,
+      "failed": 0
+    },
+    {
+      "cmd": "php sif/tests/run-uc091-frozen-group-quote-reader-pdo-pure.php",
+      "passed": 31,
+      "failed": 0
+    },
+    {
+      "cmd": "php sif/tests/run-uc091-web-sif-quote-interoperability-pure.php",
+      "passed": 8,
+      "failed": 0
+    },
+    {
+      "cmd": "php -l on all PHP sources and test runners available in /mnt/data/uc091_work",
+      "result": "PASS"
+    }
+  ],
+  "totals": {
+    "native_php_cases": 148,
+    "native_failures": 0
+  },
+  "exclusions": [
+    "No actual customer POST/CSRF/session/accepted-price evidence captured in production",
+    "No MySQL8 database or concurrency, EXPLAIN, performance_schema permission/consumer check executed",
+    "No migration or index applied, no backend activation",
+    "No UC-118 #1287 enrollment callsite or UC-016 #1099/#976 pre-DS_ORDER consumer connection",
+    "No SMTP, Redsys, invoice creation, PDF/AEAT, FTP or deployment"
+  ],
+  "status": "DRAFT_IMPLEMENTATION_INDEPENDENT_COMPONENTS_ONLY_NO_GO"
+}

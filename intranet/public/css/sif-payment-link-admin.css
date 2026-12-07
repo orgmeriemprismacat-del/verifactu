@@ -1,0 +1,191 @@
+/*
+ * UC-006/021: the standard PrisMa "card-blau + apartat + form-control +
+ * boto-blau" components are supplied by general.min.css and forms.min.css.
+ * Everything below is deliberately scoped to this page, never the shell.
+ */
+#content-page #payment-link-admin{
+  max-width:1100px;
+  margin:3.2rem auto 2.5rem;
+  color:var(--darkGray1,#445366);
+}
+#content-page #payment-link-admin>.card,
+#content-page #payment-link-admin>.payment-link-section{
+  overflow:visible;
+  min-height:0;
+}
+#content-page #payment-link-admin .card-header h2{
+  margin:0;
+  line-height:1.3;
+}
+#content-page #payment-link-admin .card-body{
+  text-align:left;
+}
+#content-page #payment-link-admin .card-body p{
+  text-align:left;
+}
+#content-page #payment-link-admin .payment-link-intro{
+  max-width:850px;
+  font-size:.94rem;
+  line-height:1.65;
+  text-align:center;
+}
+#content-page #payment-link-admin .payment-link-description{
+  max-width:930px;
+  margin:.45rem auto 1rem;
+  font-size:.91rem;
+  line-height:1.6;
+}
+#content-page #payment-link-admin .payment-link-fields,
+#content-page #payment-link-admin .payment-link-subsection{
+  max-width:900px;
+  margin-inline:auto;
+}
+#content-page #payment-link-admin .apartat .form-group{
+  margin-bottom:.55rem!important;
+}
+#content-page #payment-link-admin .apartat .form-group label{
+  font-size:.88rem;
+  color:var(--darkGray1,#445366);
+}
+#content-page #payment-link-admin .apartat .form-group .form-control{
+  min-height:38px;
+  border:0;
+  border-bottom:1px solid var(--lightGray2,#cbd2dc);
+  border-radius:0;
+  box-shadow:none;
+  background:var(--white,#fff);
+  padding:.4rem .55rem;
+  font:inherit;
+  font-size:.94rem;
+}
+#content-page #payment-link-admin .apartat .form-group select.form-control{
+  display:block;
+  height:auto;
+  padding-right:1.5rem;
+}
+#content-page #payment-link-admin .apartat .form-group .form-control:focus{
+  border-bottom:2px solid var(--blauPrisma,#496baa);
+  outline:2px solid transparent;
+  box-shadow:none;
+}
+#content-page #payment-link-admin .payment-link-actions{
+  gap:.7rem;
+  margin:1rem auto;
+}
+#content-page #payment-link-admin .payment-link-actions .boto-blau{
+  min-height:38px;
+  font-weight:600;
+  white-space:normal;
+  line-height:1.35;
+  text-align:center;
+}
+#content-page #payment-link-admin .payment-link-actions .boto-blau:disabled{
+  cursor:not-allowed;
+  color:var(--gray1,#65758a);
+  background:var(--lightGray2,#dce3ed);
+  box-shadow:none;
+}
+#content-page #payment-link-admin .payment-link-actions .boto-blau:disabled:before{
+  display:none;
+}
+#content-page #payment-link-admin .payment-link-confirm{
+  display:flex;
+  position:static;
+  transform:none;
+  align-items:flex-start;
+  justify-content:flex-start;
+  gap:.7rem;
+  max-width:850px;
+  width:100%;
+  margin:1.15rem auto .5rem;
+  padding:.7rem .9rem;
+  font-size:.86rem;
+  font-weight:400;
+  line-height:1.55;
+  text-align:left;
+  text-transform:none;
+  border-radius:4px;
+  cursor:pointer;
+}
+#content-page #payment-link-admin .payment-link-confirm input[type="checkbox"]{
+  position:static;
+  flex:none;
+  width:17px;
+  height:17px;
+  margin:.15rem 0 0;
+  accent-color:var(--blauPrisma,#496baa);
+}
+#content-page #payment-link-admin .payment-link-status{
+  max-width:850px;
+  margin:.35rem auto .8rem;
+  padding:.65rem .85rem;
+  overflow-wrap:anywhere;
+  border-left:3px solid var(--blauPrisma,#496baa);
+  border-radius:3px;
+  background:var(--lightBlue1,#eef4fa);
+  color:var(--blauFosc2,#22488c);
+  font-size:.86rem;
+  line-height:1.5;
+}
+#content-page #payment-link-admin .payment-link-status:empty{
+  display:none;
+}
+/* Match the red error and green success alerts used in the authenticated Intranet. */
+#content-page #payment-link-admin .payment-link-status[data-state="error"]{
+  border-left-color:var(--red1,#b94040);
+  background:#fff0ee;
+  color:#942f27;
+}
+#content-page #payment-link-admin .payment-link-status[data-state="success"]{
+  border-left-color:#32845b;
+  background:#e9f8ef;
+  color:#185c3a;
+}
+#content-page #payment-link-admin .payment-link-status[data-state="info"]{
+  border-left-color:var(--blauPrisma,#496baa);
+  background:var(--lightBlue1,#eef4fa);
+  color:var(--blauFosc2,#22488c);
+}
+#content-page #payment-link-admin .payment-link-divider{
+  max-width:95%;
+  margin:1.6rem auto 1.2rem;
+  border:0;
+  border-top:1px solid var(--lightGray2,#d6dce5);
+  opacity:1;
+}
+#content-page #payment-link-admin .payment-link-subsection h3.titol-apartat{
+  color:var(--blauPrisma,#496baa);
+  font-size:1rem;
+  text-transform:uppercase;
+}
+#content-page #payment-link-admin .payment-link-footnote{
+  max-width:880px;
+  padding:1rem .8rem .1rem;
+  color:var(--gray2,#65758a);
+  font-size:.78rem;
+  line-height:1.5;
+  text-align:center;
+}
+#content-page #payment-link-admin .payment-link-publish[hidden]{
+  display:none!important;
+}
+@media(max-width:700px){
+  #content-page #payment-link-admin{margin:3.4rem auto 1.5rem}
+  #content-page #payment-link-admin .apartat .form-group{
+    flex-direction:column;
+    align-items:stretch;
+  }
+  #content-page #payment-link-admin .apartat .form-group label,
+  #content-page #payment-link-admin .apartat .form-group .form-control{
+    width:100%;
+    text-align:left;
+    padding-right:0;
+    margin-bottom:.4rem;
+  }
+  #content-page #payment-link-admin .payment-link-actions{
+    flex-direction:column;
+  }
+  #content-page #payment-link-admin .payment-link-actions .boto-blau{
+    max-width:100%;
+  }
+}
