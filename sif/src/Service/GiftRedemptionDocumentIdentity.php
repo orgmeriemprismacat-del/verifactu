@@ -90,7 +90,16 @@ final class GiftRedemptionDocumentIdentity
             return false;
         }
         if (array_key_exists('document_identity', $snapshot)) {
-            return $identity['type'] !== null && $snapshot['document_identity'] === self::snapshot($identity)
+            // MySQL JSON may return the same object with its keys reordered.
+            // Compare exact keys and values, not insertion order.
+            $storedDocument = $snapshot['document_identity'];
+            if (!is_array($storedDocument)) {
+                return false;
+            }
+            $expectedDocument = self::snapshot($identity);
+            ksort($storedDocument, SORT_STRING);
+            ksort($expectedDocument, SORT_STRING);
+            return $identity['type'] !== null && $storedDocument === $expectedDocument
                 && $holder === self::newPartyKey($identity);
         }
         return ($identity['type'] === null || in_array($identity['type'], ['DNI','NIE'], true))

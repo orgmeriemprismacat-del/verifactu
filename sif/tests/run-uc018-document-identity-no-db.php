@@ -65,9 +65,24 @@ check(!Identity::matchesStoredParty($a,$legacyParty,$oldKey),'typed foreign old 
 $party=['PARTY_KEY'=>Identity::newPartyKey($a),'NIF_CIF'=>'AB/123',
     'SNAPSHOT_JSON'=>json_encode(['document_identity'=>Identity::snapshot($a)],JSON_THROW_ON_ERROR)];
 check(Identity::matchesStoredParty($a,$party,$party['PARTY_KEY']),'typed exact replay');
+$reordered=$party;
+$reordered['SNAPSHOT_JSON']=json_encode(['document_identity'=>array_reverse(Identity::snapshot($a),true)],JSON_THROW_ON_ERROR);
+check(Identity::matchesStoredParty($a,$reordered,$party['PARTY_KEY']),'MySQL JSON object key order is irrelevant');
+$extra=$party;
+$extra['SNAPSHOT_JSON']=json_encode(['document_identity'=>Identity::snapshot($a)+['unexpected'=>true]],JSON_THROW_ON_ERROR);
+check(!Identity::matchesStoredParty($a,$extra,$party['PARTY_KEY']),'unexpected snapshot metadata rejected');
 check(!Identity::matchesStoredParty($c,$party,$party['PARTY_KEY']),'issuer change rejected on replay');
 check(!Identity::matchesStoredParty($d,$party,$party['PARTY_KEY']),'type change rejected on replay');
 check(!array_key_exists('number',Identity::snapshot($a)),'raw document not duplicated in JSON');
+// Test the actual operation-scoped replay predicate without a database.
+$stagerClass=new ReflectionClass(\Prisma\Sif\Service\GiftPurchaseCommercialStager::class);
+$stager=$stagerClass->newInstanceWithoutConstructor();
+$matches=$stagerClass->getMethod('matchesFrozenPayerDocument');
+foreach (['AB/123','AB-123','AB.123','AB 123'] as $document) {
+    check($matches->invoke($stager,$document,strtolower($document),'pay_checkout_declared'),'confirmed PAYER exact normalized replay');
+    check(!$matches->invoke($stager,$document,'AB123','pay_checkout_declared'),'confirmed PAYER significant separator differs');
+}
+check($matches->invoke($stager,'AB-123','AB123','legacy_gift_buyer'),'legacy buyer comparison unchanged');
 $db=new DocPdo();
 $codeHash=hash('sha256','fixture');
 $entitlement=['UUID_ENTITLEMENT'=>'fixture','HOLDER_PARTY_KEY'=>CommercialEntitlementRepository::unclaimedGiftHolderKey($codeHash)];

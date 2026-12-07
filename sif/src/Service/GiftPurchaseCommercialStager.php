@@ -252,7 +252,7 @@ final class GiftPurchaseCommercialStager
             if (!is_array($storedProvenance)
                 || (string) ($storedProvenance['source'] ?? '') !== $payerSource
                 || (string) ($storedProvenance['gift_id'] ?? '') !== (string) $giftId
-                || $this->canonicalNif((string) $existing['NIF_CIF']) !== $this->canonicalNif($nif)
+                || !$this->matchesFrozenPayerDocument((string) $existing['NIF_CIF'], $nif, $payerSource)
                 || (string) $existing['NOM_RAO'] !== $name
                 || !$this->moneyEquals($existing['LINE_AMOUNT'] ?? null, $amount)
             ) {
@@ -380,6 +380,17 @@ final class GiftPurchaseCommercialStager
         } catch (\InvalidArgumentException) {
             return false;
         }
+    }
+
+    /** Keep legacy party keys and old unclassified buyer replay semantics.
+     * A confirmed PAYER document is frozen literally; separators are significant.
+     */
+    private function matchesFrozenPayerDocument(string $stored, string $declared, string $source): bool
+    {
+        if ($source === 'pay_checkout_declared') {
+            return strtoupper(trim($stored)) === strtoupper(trim($declared));
+        }
+        return $this->canonicalNif($stored) === $this->canonicalNif($declared);
     }
 
     private function canonicalNif(string $value): string
