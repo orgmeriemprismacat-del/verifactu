@@ -45,7 +45,26 @@ final class Uc118GroupFormTransport
         if (!self::validPayload($_POST, $_GET, $_SESSION, $expectedFields)) {
             self::reject(403);
         }
-        return $_POST;
+        $payload = $_POST;
+        if (array_key_exists('codi', $payload)) {
+            // The legacy course card ID is lowercase for CSS, but academic
+            // scope and the signed UC091 quote must use the canonical code.
+            try {
+                $payload['codi'] = self::canonicalCourseCode($payload['codi']);
+            } catch (InvalidArgumentException) {
+                self::reject(403);
+            }
+        }
+        return $payload;
+    }
+
+    /** Canonicalize before session/GET quote/POST, never after HMAC sealing. */
+    public static function canonicalCourseCode(string $raw): string
+    {
+        if (preg_match('/^[A-Za-z0-9_-]{1,10}$/D', $raw) !== 1) {
+            throw new InvalidArgumentException('UC118_GROUP_COURSE_CODE_INVALID');
+        }
+        return strtoupper($raw);
     }
 
     /** Pure payload rule, used by the release tests; no session or network access. */

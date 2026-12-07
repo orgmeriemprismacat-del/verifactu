@@ -10,6 +10,7 @@ require_once PrismaWebLayout::path('inc/UC020bPendingSelectionGuard.php');
 require_once PrismaWebLayout::path('inc/Uc087EnrollmentDocumentInput.php');
 require_once PrismaWebLayout::path('inc/Uc087EnrollmentSchemaGuard.php');
 require_once PrismaWebLayout::path('inc/UC020bPendingCatalogPolicy.php');
+require_once PrismaWebLayout::path('inc/PostalAddressValidation.php');
 
 /**
  * UC-020b dedicated WEB pending enrollment writer (NEVER a checkout).
@@ -50,8 +51,8 @@ final class UC020bPendingEnrollmentWriter
 
     public static function fromEnvironment(PDO $db): self
     {
-        if (getenv('SIF_ENV') !== 'development'
-            || getenv('WEB_DB_NAME') !== 'web_dev'
+        if (!in_array(getenv('SIF_ENV'), ['development', 'preproduction'], true)
+            || getenv('WEB_DB_NAME') !== (getenv('SIF_ENV') === 'preproduction' ? 'web_pre' : 'web_dev')
             || getenv('WEB_UC020B_PENDING_ENROLLMENT_DEV_ENABLED') !== '1') {
             throw new RuntimeException('UC020B_PENDING_NOT_ENABLED',503);
         }
@@ -97,7 +98,16 @@ final class UC020bPendingEnrollmentWriter
             : $student['number'];
         $first=self::field($posted,'nom',50);
         $last=self::field($posted,'cog',50);
-        $city=self::field($posted,'poblacio',50);
+        // Older capability payloads may only replay existing receipts.
+        $postalAddress=null;
+        if (array_key_exists('paisDomicili',$posted)) {
+            try {
+                $postalAddress=PostalAddressValidation::validate($posted['paisDomicili'],$posted['codiPostal']??null,$posted['poblacio']??null);
+            } catch (InvalidArgumentException $error) {
+                throw new RuntimeException('UC020B_PENDING_ADDRESS_INVALID',422,$error);
+            }
+        }
+        $city=$postalAddress===null?self::field($posted,'poblacio',50):$postalAddress['city'];
         $email=strtolower(self::field($posted,'email',80));
         if (filter_var($email,FILTER_VALIDATE_EMAIL)===false || strpbrk($email,"\r\n")!==false) {
             throw new RuntimeException('UC020B_ENROLLMENT_EMAIL_INVALID',422);
@@ -111,7 +121,9 @@ final class UC020bPendingEnrollmentWriter
         // and the pending INSERT. GET_LOCK belongs to this PDO connection.
         $identity=Uc107EnrollmentMutex::normalize(['dni'=>$dni,'curs'=>$course,'any'=>$year,'mes'=>$edition]);
         $schema=$this->one('SELECT DATABASE() AS schema_name',[]);
-        if (($schema['schema_name']??null)!=='web_dev')throw new RuntimeException('UC020B_WRONG_WEB_SCHEMA',503);
+        if (($schema['schema_name']??null)!==(getenv('SIF_ENV') === 'preproduction' ? 'web_pre' : 'web_dev'))throw new RuntimeException('UC020B_WRONG_WEB_SCHEMA',503);
+        // Postal schema is required before taking a lock or allocating IDPAG.
+        $this->assertPostalSchema();
         if ($student!==null) {
             // Read-only deployment-order guard, before mutex/allocator/INSERT.
             // Historical proof-only replay uses the separate old0/new2 probe.
@@ -127,7 +139,7 @@ final class UC020bPendingEnrollmentWriter
             // are re-read and verified under the unchanged academic mutex.
             $documentColumns=$this->legacyDocumentColumnSuffix();
         }
-        $lock=Uc107EnrollmentMutex::lockName($identity,'web_dev');
+        $lock=Uc107EnrollmentMutex::lockName($identity,(getenv('SIF_ENV') === 'preproduction' ? 'web_pre' : 'web_dev'));
         $locked=$this->one('SELECT GET_LOCK(?,5) AS acquired',[$lock]);
         if ((int)($locked['acquired']??0)!==1)throw new RuntimeException('UC020B_ACADEMIC_LOCK_BUSY',409);
         $primary=null;
@@ -157,11 +169,15 @@ final class UC020bPendingEnrollmentWriter
                     $saved=$receipts[0];
                     $id=(int)($saved['ID_INSC']??0);
                     $actual=$this->all('SELECT ID,DNI,CURS,ANY,MES,NOM,COGNOMS,CORREU,POBLACIO,TELEFON,IDPAG,PAGAMENT,TIPUS_DESC,VALID_DESC,A_PAGAR'
-                        .$documentColumns.' FROM inscripcions WHERE ID=? LIMIT 2 FOR UPDATE',[$id]);
+                        .',Codi_Postal' .',PAIS_DOMICILI'.$documentColumns.' FROM inscripcions WHERE ID=? LIMIT 2 FOR UPDATE',[$id]);
                     if ($id<1 || count($actual)!==1
                         || ($saved['ACADEMIC_KEY']??null)!==$lock
                         || ($saved['QUOTE_FINGERPRINT']??null)!==$fingerprintFor((int)($actual[0]['IDPAG']??0))
                         || (int)($saved['DISCOUNT_TYPE']??0)!==$type
+                        || (($actual[0]['PAIS_DOMICILI']??null) !== null
+                            && ($postalAddress===null || $actual[0]['PAIS_DOMICILI']!==$postalAddress['country']
+                                || (string)$actual[0]['Codi_Postal']!==$postalAddress['postal']))
+                        || (($actual[0]['PAIS_DOMICILI']??null) === null && $postalAddress!==null && $postalAddress['country']!=='ES')
                         || !$this->samePending($actual[0],$identity,$type,$quote['net'],$first,$last,$email,$city,$telephone,$student,$documentColumns!=='')) {
                         throw new RuntimeException('UC020B_PENDING_REQUEST_RECONCILIATION_REQUIRED',409);
                     }
@@ -176,16 +192,17 @@ final class UC020bPendingEnrollmentWriter
                     ."AND (`INSC CURS`='0' OR `INSC CURS`='1') LIMIT 2 FOR UPDATE",
                     [$identity['dni'],$identity['curs'],$identity['any'],$identity['mes']]);
                 if ($existing!==[])throw new RuntimeException('UC020B_ENROLLMENT_ALREADY_EXISTS',409);
+                if ($postalAddress===null) throw new RuntimeException('UC020B_PENDING_ADDRESS_REQUIRED',422);
                 if ($this->reserveIdpag===null)throw new RuntimeException('UC020B_CANONICAL_IDPAG_ALLOCATOR_MISSING',503);
                 $idpag=($this->reserveIdpag)();
                 if (!is_int($idpag)||$idpag<1||$idpag>2147483647)throw new RuntimeException('UC020B_IDPAG_RESERVATION_INVALID',503);
                 $fingerprint=$fingerprintFor($idpag);
                 $insert=$this->db->prepare('INSERT INTO inscripcions '
-                    .'(ANY,MES,CURS,DATA_INSC,NOM,COGNOMS,CORREU,DNI,TIPUS_DOCUMENT,PAIS_EMISSOR_DOCUMENT,POBLACIO,TELEFON,A_PAGAR,USUARI,IDPAG,PAGAMENT,TIPUS_DESC,VALID_DESC) '
-                    .'VALUES (?,?,?,UTC_TIMESTAMP(),?,?,?,?,?,?,?,?,?,0,?,0.00,?,0)');
+                    .'(ANY,MES,CURS,DATA_INSC,NOM,COGNOMS,CORREU,DNI,TIPUS_DOCUMENT,PAIS_EMISSOR_DOCUMENT,Codi_Postal,PAIS_DOMICILI,POBLACIO,TELEFON,A_PAGAR,USUARI,IDPAG,PAGAMENT,TIPUS_DESC,VALID_DESC) '
+                    .'VALUES (?,?,?,UTC_TIMESTAMP(),?,?,?,?,?,?,?,?,?,?,?,0,?,0.00,?,0)');
                 if ($insert===false || $insert->execute([
                     (int)$year,$edition,$course,$first,$last,$email,$dni,$student['type'],$student['country'],
-                    $city,(int)$telephone,$quote['net'],$idpag,$type,
+                    $postalAddress['postal'],$postalAddress['country'],$city,(int)$telephone,$quote['net'],$idpag,$type,
                 ])!==true || $insert->rowCount()!==1) {
                     throw new RuntimeException('UC020B_PENDING_INSERT_FAILED',503);
                 }
@@ -293,6 +310,21 @@ final class UC020bPendingEnrollmentWriter
             || !in_array($info[2]??null,[null,''],true)) {
             throw new RuntimeException('UC087_PENDING_DOCUMENT_SCHEMA_UNAVAILABLE',503);
         }
+    }
+
+    private function assertPostalSchema(): void
+    {
+        $rows=$this->all("SELECT UPPER(COLUMN_NAME) AS col, DATA_TYPE, CHARACTER_MAXIMUM_LENGTH, CHARACTER_SET_NAME, IS_NULLABLE, EXTRA FROM information_schema.COLUMNS WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='inscripcions' AND UPPER(COLUMN_NAME) IN ('CODI_POSTAL','POBLACIO','PAIS_DOMICILI')",[]);
+        $ready=[];
+        foreach ($rows as $row) {
+            $name=$row['col'];
+            $length=(int)$row['CHARACTER_MAXIMUM_LENGTH'];
+            if (stripos((string)$row['EXTRA'],'GENERATED')!==false) continue;
+            if ($name==='CODI_POSTAL' && $row['DATA_TYPE']==='varchar' && $length>=50) $ready[$name]=true;
+            if ($name==='POBLACIO' && $row['DATA_TYPE']==='varchar' && $length>=150 && $row['CHARACTER_SET_NAME']==='utf8mb4') $ready[$name]=true;
+            if ($name==='PAIS_DOMICILI' && $row['DATA_TYPE']==='char' && $length===2 && $row['IS_NULLABLE']==='YES') $ready[$name]=true;
+        }
+        if (count($ready)!==3) throw new RuntimeException('UC020B_PENDING_ADDRESS_SCHEMA_REQUIRED',503);
     }
 
     private function assertTypedDocumentSchema(): void

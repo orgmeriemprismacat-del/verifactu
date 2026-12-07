@@ -45,7 +45,7 @@ final class UsocCourseChangeAcademicRuntime
     private static function connection(string $name): PDO
     {
         $environment=(string)getenv('SIF_ENV');
-        if (!in_array($environment,['development','test'],true)) throw new RuntimeException('USOC academic adapter is restricted to DEV/TEST',503);
+        if (!in_array($environment,['development','test', 'preproduction'],true)) throw new RuntimeException('USOC academic adapter is restricted to DEV/TEST',503);
         $prefix='SIF_USOC_ACADEMIC_'.$name;
         $dsn=(string)getenv($prefix.'_DSN'); $user=(string)getenv($prefix.'_USER');
         $expected=(string)getenv($prefix.'_DATABASE');
@@ -58,11 +58,11 @@ final class UsocCourseChangeAcademicRuntime
             $options[$key]=$value;
         }
         if (($options['dbname'] ?? '') !== $expected || ($options['charset'] ?? '') !== 'utf8mb4' || !isset($options['host'])) throw new RuntimeException('Academic database pin mismatch',503);
-        if ($name === 'WEB_WRITER' && $environment === 'development' && $expected !== 'web_dev') throw new RuntimeException('Academic writer must target WEB-DEV',503);
+        if ($name === 'WEB_WRITER' && in_array($environment, ['development', 'preproduction'], true) && $expected !== (getenv('SIF_ENV') === 'preproduction' ? 'web_pre' : 'web_dev')) throw new RuntimeException('Academic writer must target WEB-DEV',503);
         $suffix=match ($name) { 'WEB_WRITER'=>'web', 'MOODLE'=>'moodle', 'MOODLE_PREVIOUS'=>'previous' };
         if ($environment === 'test' && ($expected !== 'sif_test_uc013_academic_'.$suffix
             || !in_array($options['host'],['127.0.0.1','localhost'],true))) throw new RuntimeException('Dedicated localhost academic fixture required',503);
-        if ($environment === 'development') {
+        if (in_array($environment, ['development', 'preproduction'], true)) {
             if ((string)getenv($prefix.'_PASSWORD')==='') throw new RuntimeException('Academic writer password is not configured',503);
             if ($name === 'WEB_WRITER') foreach (['SIF_DB_USER','SIF_LEGACY_DB_USER'] as $other) {
                 if ((string)getenv($other) !== '' && strcasecmp($user,(string)getenv($other))===0) throw new RuntimeException('Academic writer must use an independent account',503);

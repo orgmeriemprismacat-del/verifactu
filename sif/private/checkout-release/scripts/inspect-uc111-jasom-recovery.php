@@ -15,7 +15,7 @@ foreach(array_slice($argv,1) as $argument) {
 }
 if ($inspect&&$id===null) {fwrite(STDERR,"UC111_RECOVERY_CLI_INVALID_ARGUMENTS\n");exit(2);}
 $env=(string)getenv('SIF_ENV');
-if (!$inspect||!in_array($env,['development','test'],true)
+if (!$inspect||!in_array($env,['development','test', 'preproduction'],true)
     ||getenv('SIF_NOVICE_STAGE_RECOVERY_ENABLED')!=='1') {
     fwrite(STDERR,"UC111_RECOVERY_CLI_DISABLED\n");exit(3);
 }

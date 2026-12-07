@@ -117,7 +117,7 @@ try {
             </div>
             <div class="form-row">
                 <div class="form-group col-md-6"><label>Raó social</label><input type="text" class="form-control" id="usoc-billing-name"></div>
-                <div class="form-group col-md-3"><label>NIF/CIF</label><input type="text" class="form-control" id="usoc-billing-nif"></div>
+                <div class="form-group col-md-3"><label>NIF</label><input type="text" class="form-control" id="usoc-billing-nif"></div>
                 <div class="form-group col-md-3"><label>Correu</label><input type="email" class="form-control" id="usoc-billing-email"></div>
             </div>
             <div class="form-row">
@@ -251,7 +251,7 @@ try {
                     <fieldset class="border p-3 mb-3" id="usoc-fiscal-entity-billing" hidden>
                         <legend class="h6">Destinatari de la factura d'entitat nova</legend>
                         <p>Com que no hi ha una factura d'entitat a l'origen, cal indicar-ne les dades fiscals completes.</p>
-                        <?php foreach (['name'=>'Raó social','nif'=>'NIF/CIF','address'=>'Adreça','cp'=>'Codi postal','city'=>'Població','province'=>'Província','country'=>'País (dues lletres)','email'=>'Correu (opcional)'] as $billingKey=>$billingLabel) { ?>
+                        <?php foreach (['name'=>'Raó social','nif'=>'NIF','address'=>'Adreça','cp'=>'Codi postal','city'=>'Població','province'=>'Província','country'=>'País (dues lletres)','email'=>'Correu (opcional)'] as $billingKey=>$billingLabel) { ?>
                         <label class="d-block"><?php echo $billingLabel; ?><input class="form-control" id="usoc-fiscal-billing-<?php echo $billingKey; ?>" maxlength="180" disabled></label>
                         <?php } ?>
                     </fieldset>

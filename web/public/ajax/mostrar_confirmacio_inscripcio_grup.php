@@ -23,12 +23,50 @@ try {
     $token = PayBrowserAccess::token('/ajax/mostrar_confirmacio_inscripcio_grup.php');
     $connection = new ConnexioBBDDSTMT();
     $connection->connectarBD();
-    $academic = GroupEnrollmentConfirmation::read($connection->connexio, $token);
+    $scope = GroupEnrollmentConfirmation::readScope($connection->connexio, $token);
+    $academic = $scope['academic'];
+    $freshProof = null;
+    if (class_exists(\Prisma\Sif\Service\FreshConfirmationSession::class)
+        && \Prisma\Sif\Service\FreshConfirmationSession::enabled()) {
+        // A signed academic receipt alone grants no checkout access. The
+        // fresh PAY session must also match this exact journal and anchor.
+        $anchorStmt = $connection->prepare(
+            "SELECT ID FROM inscripcions WHERE IDPAG=? AND TIPUS_INSC='G'
+             AND `INSC CURS` IN ('0','1','M') ORDER BY ID ASC LIMIT 1"
+        );
+        $groupId = (int)$scope['idpag'];
+        if ($anchorStmt && $anchorStmt->bind_param('i', $groupId)
+            && $anchorStmt->execute() && $anchorStmt->bind_result($anchorId)
+            && $anchorStmt->fetch() === true) {
+            $freshProof = \Prisma\Sif\Service\FreshConfirmationSession::confirmationProof(
+                'GRUP', $groupId, (int)$anchorId, $token
+            );
+        }
+        if ($anchorStmt) $anchorStmt->close();
+    }
+    $view = $_GET['view'] ?? null; // Already validated by PayBrowserAccess
+    if (!is_string($view) || preg_match('/^[a-f0-9]{16}$/D', $view) !== 1) {
+        throw new RuntimeException('GROUP_PAYMENT_CONTINUATION_VIEW_INVALID');
+    }
+    // After journal proof, issue an independent short-lived POST-only cookie.
+    // Keep legacy ?view confirmations working without exposing the bearer.
+    $postPath = '/continuarPagamentGrup';
+    $cookie = 'pay_access_' . substr(hash('sha256', $postPath), 0, 16) . '_' . $view;
+    if (!setcookie($cookie, $token, [
+        'expires' => time() + 900, 'path' => $postPath,
+        'secure' => true, 'httponly' => true, 'samesite' => 'Strict',
+    ])) {
+        throw new RuntimeException('GROUP_PAYMENT_CONTINUATION_COOKIE_UNAVAILABLE');
+    }
     // Finish cleanup before committing a success body. A close failure cannot
     // append an exception to an already successful JSON response.
     $connection->desconectarBD();
     $connection = null;
-    echo json_encode(['status' => 'confirmed', 'academic' => $academic], JSON_THROW_ON_ERROR);
+    $result = ['status' => 'confirmed', 'academic' => $academic];
+    if (is_string($freshProof) && preg_match('/^[a-f0-9]{64}$/D', $freshProof) === 1) {
+        $result['fresh_authorization'] = $freshProof;
+    }
+    echo json_encode($result, JSON_THROW_ON_ERROR);
 } catch (Throwable) {
     // A failed receipt read never sends SMTP, changes enrollment or launches payment.
     http_response_code(400);

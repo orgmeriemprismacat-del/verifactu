@@ -21,9 +21,9 @@ try {
     // Possession of the original 256-bit enrollment capability is required;
     // an ID_INSC, document number or actor supplied by the browser is not proof.
     PublicWebMutationAuthorization::assertSameOriginAjax();
-    if (getenv('SIF_ENV') !== 'development'
-        || getenv('WEB_DB_NAME') !== 'web_dev'
-        || strtolower((string)($_SERVER['HTTP_HOST'] ?? '')) !== 'web-dev.prisma.cat'
+    if (!in_array(getenv('SIF_ENV'), ['development', 'preproduction'], true)
+        || getenv('WEB_DB_NAME') !== (getenv('SIF_ENV') === 'preproduction' ? 'web_pre' : 'web_dev')
+        || strtolower((string)($_SERVER['HTTP_HOST'] ?? '')) !== (getenv('SIF_ENV') === 'preproduction' ? 'web-pre.prisma.cat' : 'web-dev.prisma.cat')
         || getenv('WEB_UC020B_PENDING_ENROLLMENT_DEV_ENABLED') !== '1'
         || getenv('WEB_UC020B_SIF_STAGE_DEV_ENABLED') !== '1'
         || getenv('WEB_UC020B_EVIDENCE_UPLOAD_DEV_ENABLED') !== '1') {
@@ -61,7 +61,7 @@ try {
 
     require_once PrismaWebLayout::path('inc/WebDatabaseConfig.php');
     $config = WebDatabaseConfig::read();
-    if ($config['name'] !== 'web_dev') throw new RuntimeException('UC020B_PROOF_WEB_DB_INVALID',503);
+    if ($config['name'] !== (getenv('SIF_ENV') === 'preproduction' ? 'web_pre' : 'web_dev')) throw new RuntimeException('UC020B_PROOF_WEB_DB_INVALID',503);
     $dsn=sprintf('mysql:host=%s;port=%d;dbname=%s;charset=utf8mb4',
         $config['host'],$config['port'],$config['name']);
     $web = new PDO($dsn,$config['user'],$config['password'],[

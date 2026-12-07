@@ -78,8 +78,8 @@ require_once (is_file(__DIR__ . '/../app/PrismaWebLayout.php') ? __DIR__ . '/../
    <link rel='shortcut icon' type='image/x-icon' href='<?= PrismaPayUrls::webBase() ?>/favicon.ico'/>
    <link rel='stylesheet' href='<?= PrismaPayUrls::webBase() ?>/css1619773569/estructura.min.css?ver=5.5' />
    <script src="https://cdnjs.cloudflare.com/ajax/libs/jquery/3.5.1/jquery.min.js"></script>
-<?php if (getenv('SIF_ENV') === 'development'
-    && strtolower((string) ($_SERVER['HTTP_HOST'] ?? '')) === 'web-dev.prisma.cat'
+<?php if (in_array(getenv('SIF_ENV'), ['development', 'preproduction'], true)
+    && strtolower((string) ($_SERVER['HTTP_HOST'] ?? '')) === (getenv('SIF_ENV') === 'preproduction' ? 'web-pre.prisma.cat' : 'web-dev.prisma.cat')
     && getenv('WEB_CATALOG_READ_ONLY_ENABLED') === '1'): ?>
 <link rel="stylesheet" href="/css1619773569/prisma-resum.css?ver=4">
 <script defer src="/js1619773569/prisma-resum.js?ver=6"></script>

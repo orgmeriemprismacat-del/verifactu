@@ -67,14 +67,14 @@ try {
     // to SIF_SMTP_* if the active WEB profile is absent or inconsistent.
     $smtp = null;
     if (!$dryRun) {
-        if ($environment === 'development') {
-            $qa = \Prisma\Sif\Service\AeatIncidentDevMailPolicy::testRecipient(
-                getenv('WEB_DEV_SMTP_MODE'),
-                getenv('WEB_DEV_SMTP_TEST_RECIPIENT')
-            );
+        if (in_array($environment, ['development', 'preproduction'], true)) {
+            $qa = $environment === 'development'
+                ? \Prisma\Sif\Service\AeatIncidentDevMailPolicy::testRecipient(
+                    getenv('WEB_DEV_SMTP_MODE'), getenv('WEB_DEV_SMTP_TEST_RECIPIENT')
+                ) : '';
             $web = \Prisma\Sif\Database\ConnectionFactory::makeLegacy($config);
             $smtp = (new \Prisma\Sif\Service\DiscountSecretaryLegacySmtpProfile())
-                ->resolve($web, 'development');
+                ->resolve($web, $environment);
             $smtp['dev_test_recipient'] = $qa;
             $smtp['timeout_seconds'] = '15';
         } else {

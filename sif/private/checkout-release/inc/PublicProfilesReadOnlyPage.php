@@ -33,8 +33,8 @@ final class PublicProfilesReadOnlyPage
         if ($uri !== '/perfils-professionals' && $uri !== '/perfils-professionals/') {
             self::fail(404, 'PAGE_NOT_FOUND');
         }
-        if (getenv('SIF_ENV') !== 'development'
-            || strtolower((string) ($_SERVER['HTTP_HOST'] ?? '')) !== 'web-dev.prisma.cat'
+        if (!in_array(getenv('SIF_ENV'), ['development', 'preproduction'], true)
+            || strtolower((string) ($_SERVER['HTTP_HOST'] ?? '')) !== (getenv('SIF_ENV') === 'preproduction' ? 'web-pre.prisma.cat' : 'web-dev.prisma.cat')
             || getenv('WEB_PROFILES_READ_ONLY_ENABLED') !== '1') {
             self::fail(503, 'WEB_PROFILES_NOT_READY');
         }

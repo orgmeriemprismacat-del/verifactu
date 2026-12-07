@@ -12,7 +12,7 @@ final class UC020bGrantOwnerAccess
     {
         require_once __DIR__ . '/IntranetRuntimeEnvironment.php';
         IntranetRuntimeEnvironment::load();
-        if (getenv('SIF_ENV') !== 'development'
+        if (!in_array(getenv('SIF_ENV'), ['development', 'preproduction'], true)
             || getenv('SIF_UC020B_SECRETARIA_DEV_ENABLED') !== '1'
             || getenv('SIF_UC020B_GRANT_ADMIN_WEB_DEV_ENABLED') !== '1'
             || getenv('SIF_UC116_GRANT_ADMIN_ENABLED') !== '1') {

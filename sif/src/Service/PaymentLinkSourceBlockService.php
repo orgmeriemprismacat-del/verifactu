@@ -266,12 +266,12 @@ final class PaymentLinkSourceBlockService
         // Operational isolation remains mandatory; menu access is decided by
         // INTRA's apartats and a signed HMAC authorization assertion instead
         // of a second SIF feature flag.
-        if (!in_array(strtolower((string) getenv('SIF_ENV')), ['dev', 'development', 'test'], true)
+        if (!in_array(strtolower((string) getenv('SIF_ENV')), ['dev', 'development', 'test', 'preproduction'], true)
         ) {
             throw SifException::conflict('Source-level link revocation is disabled');
         }
         $database = (string) $db->query('SELECT DATABASE()')->fetchColumn();
-        if ($database !== 'sif_dev'
+        if ($database !== (getenv('SIF_ENV') === 'preproduction' ? 'sif_pre' : 'sif_dev')
             && preg_match('/^sif_test(?:_[a-z0-9]+)*$/D', $database) !== 1
         ) {
             throw SifException::conflict('Link revocation requires isolated SIF DEV/TEST');

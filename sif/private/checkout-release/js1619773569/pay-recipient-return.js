@@ -8,6 +8,7 @@
     var status = doc.getElementById('recipient-payment-status');
     var retry = doc.getElementById('recipient-payment-refresh');
     var continuation = doc.getElementById('recipient-payment-continue');
+    var continuationButton = continuation && continuation.querySelector('button');
     if (!panel || !status || !retry) return;
 
     var title = status.querySelector('h1');
@@ -37,7 +38,7 @@
     function write(node, value) {
         if (node.textContent !== value) node.textContent = value;
     }
-    function render(state, heading, description, extra, showContact, showRetry, showContinuation) {
+    function render(state, heading, description, extra, showContact, showRetry, showContinuation, hasPendingBalance) {
         panel.setAttribute('data-state', state);
         write(title, heading);
         write(message, description);
@@ -45,7 +46,11 @@
         advice.hidden = extra === '';
         contact.hidden = !showContact;
         retry.hidden = !showRetry;
-        if (continuation) continuation.hidden = !showContinuation;
+        // Only a definite zero balance hides the optional follow-up. An unavailable
+        // balance lookup leaves a neutral consultation (never a claim of debt).
+        if (continuation) continuation.hidden = !showContinuation || hasPendingBalance === false;
+        if (continuationButton) write(continuationButton,
+            hasPendingBalance === true ? 'Consultar el saldo pendent' : 'Consultar la compra');
         var confirmed = state === 'CONFIRMED';
         write(documentNote, confirmed
             ? 'Rebràs un correu de confirmació del pagament. Pot trigar aproximadament 5 minuts a arribar.'
@@ -106,6 +111,11 @@
                 unavailable(false);
                 return;
             }
+            if (payment.has_pending_balance !== undefined && payment.has_pending_balance !== null
+                && typeof payment.has_pending_balance !== 'boolean') {
+                unavailable(false);
+                return;
+            }
             panel.setAttribute('data-payment-status', payment.status);
             panel.setAttribute('data-payment-state', payment.status);
             if (payment.status === 'PENDING' || payment.status === 'PROCESSING') {
@@ -117,11 +127,11 @@
                 render('CONFIRMED', 'El pagament s’ha registrat correctament',
                     'Hem rebut correctament el teu pagament.',
                     '',
-                    false, false, true);
+                    false, false, true, payment.has_pending_balance);
             } else if (payment.status === 'REJECTED') {
                 render('REJECTED', 'No s’ha pogut completar aquest pagament',
                     'Aquest intent consta rebutjat. Pots consultar el saldo de la compra abans de preparar-ne un altre.',
-                    'No repeteixis directament aquest cobrament.', false, false, true);
+                    'No repeteixis directament aquest cobrament.', false, false, true, payment.has_pending_balance);
             } else if (payment.status === 'REVIEW') {
                 render('REVIEW', 'Hem de revisar el resultat del pagament',
                     'No podem confirmar automàticament aquest cobrament. Secretaria el pot comprovar.',

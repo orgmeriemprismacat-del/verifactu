@@ -33,6 +33,7 @@ class DescompteGrup {
 	private $groupQuotedPriceId = null; // Tarifa acceptada al resum de l'edicio
 	private $groupQuotedSnapshotHash = null; // Composicio/dades/preus revisats al resum
 	private $groupEnrollmentCommitted = false;
+	private ?array $freshGroupEnrollment = null; // Only a newly committed group, never a recovered receipt.
 
 	/*********************************** FUNCIONS CONSTRUCTORS ***********************************/
 
@@ -50,6 +51,11 @@ class DescompteGrup {
 		$this->groupEnrollmentRequestKey = bin2hex(random_bytes(16));
 		$this->groupQuotedPriceId = null;
 		$this->groupQuotedSnapshotHash = null;
+	}
+
+	/** New commit only; a GET/replay must not manufacture a fresh access grant. */
+	public function freshGroupEnrollment(): ?array {
+		return $this->freshGroupEnrollment;
 	}
 
 	/*********************************** FUNCIONS CONSULTAR ATRIBUTS ***********************************/
@@ -843,7 +849,7 @@ class DescompteGrup {
 						<span class='camp'>Confirmaci&oacute del correu electrònic</span>
 						<span class='req font-weight-bold'>*</span>
 					</label>
-					<input type='email' class='form-control' id='email_conf' name='email_conf'  value=\"".$email."\">
+					<input type='email' class='form-control' id='email_conf' name='email_conf'  value=\"\">
 					<span id='correu_conf_erroni' class='d-flex justify-content-center align-items-center px-2 position-absolute text-center text-white'></span>
 				</div>
 			</div>
@@ -1734,6 +1740,7 @@ class DescompteGrup {
 	}
 
 	public function enviarDades($comentaris, $mailing, $tipusInsc, $uc118PresentedQuoteVerified = false, $uc091Handoff = null) {
+		$this->freshGroupEnrollment = null;
 
 		$numAlumnes = count($this->dadesGrup);
 		if ($numAlumnes < 3) {
@@ -2495,6 +2502,12 @@ class DescompteGrup {
 			$groupSqlStage = 'BUSINESS_COMMIT';
 			$connexio->commitTransaction();
 			$this->groupEnrollmentCommitted = true;
+			// The committed academic component IDs are the only safe fresh
+			// access anchor; use the first (lowest) member ID of this IDPAG.
+			if (count($uc091InsertedIds) > 0) {
+				$this->freshGroupEnrollment = ['idpag' => (int)$idPag,
+					'id_insc' => min(array_map('intval', $uc091InsertedIds))];
+			}
 			$uc107GroupBatch->confirmPersisted($uc107LastGroupId);
 		} catch (Throwable $enrollmentError) {
 			// Preserve the original mysqli cause before rollback/replay cleanup.
@@ -3250,7 +3263,7 @@ class DescompteGrup {
 						<span class='camp'>Confirmaci&oacute del correu electrònic</span>
 						<span class='req font-weight-bold'>*</span>
 					</label>
-					<input type='email' class='form-control' id='email_conf' name='email_conf'  value=\"".$email."\">
+					<input type='email' class='form-control' id='email_conf' name='email_conf'  value=\"\">
 					<span id='correu_conf_erroni' class='d-flex justify-content-center align-items-center px-2 position-absolute text-center text-white'></span>
 				</div>
 			</div>

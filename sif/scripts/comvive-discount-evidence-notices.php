@@ -23,7 +23,7 @@ try {
     require_once $root . '/src/autoload.php';
     $recorder = \Prisma\Sif\Service\PostPaymentCronResultRecorder::class;
     $role = 'DISCOUNT_EVIDENCE_SMTP_QA';
-    if (($config['env'] ?? null) !== 'development' || getenv('SIF_ENV') !== 'development') {
+    if (!in_array(($config['env'] ?? null), ['development', 'preproduction'], true) || !in_array(getenv('SIF_ENV'), ['development', 'preproduction'], true)) {
         throw new \RuntimeException('DEV_ONLY');
     }
     foreach (['SIF_UC116_SMTP_DEV_ENABLED'] as $flag) {
@@ -34,10 +34,10 @@ try {
     }
     $qa = trim((string) getenv('SIF_DEV_SMTP_TEST_RECIPIENT'));
     if (getenv('SIF_NOTIFICATION_SMTP_ENABLED') !== '1'
-        || !filter_var($qa, FILTER_VALIDATE_EMAIL) || strpbrk($qa, "\r\n") !== false
-        || !\Prisma\Sif\Service\CourseLegacyNoticePolicy::webRuntimeQaCompatible(
+        || !\Prisma\Sif\Service\CourseLegacyNoticePolicy::smtpRecipientPolicyReady() || (getenv('SIF_ENV') === 'development' && strpbrk($qa, "\r\n") !== false)
+        || (getenv('SIF_ENV') === 'development' && !\Prisma\Sif\Service\CourseLegacyNoticePolicy::webRuntimeQaCompatible(
             getenv('WEB_DEV_SMTP_MODE'), getenv('WEB_DEV_SMTP_TEST_RECIPIENT'), $qa
-        )) {
+        ))) {
         $recorder::blocked($root, $role, 'DISCOUNT_NOTICE_QA_POLICY_UNAVAILABLE');
         exit(1);
     }

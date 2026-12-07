@@ -984,7 +984,22 @@ try {
 		throw new Exception('',2915);
 	}
 
-	$hashIdInserit = uc015PackConfirmationHash($idInserit, $keyEncr);
+    $hashIdInserit = uc015PackConfirmationHash($idInserit, $keyEncr);
+
+    // A recovered/replayed PACK receipt must never issue a fresh-session grant.
+    if ($uc107Acknowledged && $packEnrollmentCommitted) {
+        try {
+            require_once PrismaWebLayout::path('inc/FreshConfirmationTicket.php');
+            $freshTicket = FreshConfirmationTicket::issue(
+                'PACK', (int)$idPag, (int)$idInserit, (string)$hashIdInserit
+            );
+            if ($freshTicket !== null) {
+                header('X-Prisma-Fresh-Confirmation-Ticket: ' . $freshTicket);
+            }
+        } catch (Throwable $freshError) {
+            error_log('FRESH_CONFIRMATION_PACK_ISSUE_UNAVAILABLE');
+        }
+    }
 
 	echo $hashIdInserit;
 

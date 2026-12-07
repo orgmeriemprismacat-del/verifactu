@@ -58,7 +58,7 @@ final class UC020bPendingSchemaReadiness
             'SELECT DATABASE() AS schema_name, @@autocommit AS autocommit_enabled'
         );
         if (count($session) !== 1
-            || ($session[0]['schema_name'] ?? null) !== 'web_dev'
+            || ($session[0]['schema_name'] ?? null) !== (getenv('SIF_ENV') === 'preproduction' ? 'web_pre' : 'web_dev')
             || (int) ($session[0]['autocommit_enabled'] ?? -1) !== 1) {
             throw new RuntimeException('UC020B_SCHEMA_WRONG_SESSION', 503);
         }

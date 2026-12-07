@@ -30,6 +30,9 @@ final class Uc111JasomStageWebDbBoundary
         if ($environment === 'development' && $name === 'web_dev') {
             return 'web_dev';
         }
+        if ($environment === 'preproduction' && $name === 'web_pre') {
+            return 'web_pre';
+        }
         if ($environment === 'test'
             && in_array($host, ['localhost', '127.0.0.1', '::1'], true)
             && preg_match('/^sif_legacy_test(?:_[a-z0-9_]+)?$/D', $name) === 1) {

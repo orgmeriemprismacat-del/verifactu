@@ -1,5 +1,7 @@
 # SIF PrisMa · Nucli executable
 
+> **PRE (17/11/2026):** [paritat funcional DEV, BDs pròpies i correus als destinataris originals](../documentacio/07-operacio-i-desplegaments/PRE-PARITAT-DEV-CORREU-DESTINATARIS-2026-11-17.md). `SIF_ENV=preproduction`, `sif_pre`/`web_pre`/`intra_pre`, sense bústia QA; DEV conserva QA. Les exclusions històriques de PRE dels fluxos ampliats queden superades només en aquest abast. Gates particulars i transport bancari/AEAT de proves preservats. Codi candidat; hosting i desplegament pendents.
+
 > **UC-1764 · revalidació 16/11/2026:** les PR #1768, #1777, #1781 i #1782 de codi OTP i checkout estan **fusionades a `main`**. [Revisió de fonts, proves disponibles i límits](../documentacio/04-casos-us/UC-1764/03-revalidacio-main-esquema-i-auditoria-2026-11-16.md). L'antic estat de «codi en branca» que apareix en els avisos de 14/11 queda **superat per la integració**, no per E2E ni per FTP. Correcció d'auditoria d'errors proposta per separat; schema físic i SMTP continuen pendents.
 
 

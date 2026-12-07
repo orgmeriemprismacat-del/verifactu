@@ -59,7 +59,7 @@ final class UsocSecretaryNoticeMail
             if (!is_string($token) || preg_match('/^usoc2\.[A-Za-z0-9_-]+$/D', $token) !== 1) {
                 throw SifException::conflict('USOC secure enrollment token has an invalid format');
             }
-            $paymentUrl = 'https://pay-dev.prisma.cat/pagament/' . $token;
+            $paymentUrl = (getenv('SIF_ENV') === 'preproduction' ? 'https://pay-pre.prisma.cat/pagament/' : 'https://pay-dev.prisma.cat/pagament/') . $token;
         }
         $message = (new DiscountValidationEnrollmentMailComposer())->compose($context, [
             'channel' => 'USOC',

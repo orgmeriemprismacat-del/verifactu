@@ -1,5 +1,7 @@
 # DEC-PAY-ACCESS-OTP-2026-11-14-01 · Accés al pagament mitjançant codi temporal
 
+> **Àmbit PRE (17/11/2026): SUPERADA PARCIALMENT PER** [DEC-ENV-PRE-DEV-PARITY-NATURAL-MAIL-2026-11-17-01](DEC-ENV-PRE-DEV-PARITY-NATURAL-MAIL-2026-11-17-01.md) només l’exclusió de PRE i la seva redirecció QA. PRE conserva identitat i BDs pròpies, amb destinataris originals. Es mantenen els permisos, la idempotència, els requisits particulars i els pendents de validació funcional/fiscal o de contingut sensible. No acredita desplegament.
+
 > **Revalidació de l'execució 16/11/2026:** el codi OTP de la PR #1768 i les correccions #1777, #1781 i #1782 ja han estat fusionats a `main`; els estats «en branca» dels apartats originals són històrics. **La política funcional de la decisió no canvia.** L'ampliació d'auditoria de la PR derivada incorpora events de denegacions/SMTP incert i SQL de control de les tres taules, sense alterar destinatari fiscal, import, factura o Redsys. Vegeu [revalidació actual](../../documentacio/04-casos-us/UC-1764/03-revalidacio-main-esquema-i-auditoria-2026-11-16.md); no hi ha evidència del DDL físic de `sif_dev` ni GO de DEV/PRE/PROD en aquest canvi.
 
 

@@ -7,7 +7,7 @@ final class UC090SecretaryRequestAccess
 {
     public static function assertEnabled(): void
     {
-        if (getenv('SIF_ENV') !== 'development'
+        if (!in_array(getenv('SIF_ENV'), ['development', 'preproduction'], true)
             || getenv('SIF_UC090_INTAKE_DEV_ENABLED') !== '1') {
             throw new RuntimeException('UC090_INTAKE_DISABLED', 503);
         }

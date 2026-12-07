@@ -13,14 +13,24 @@ namespace Prisma\Sif\Service;
  */
 final class NotificationMailComposer
 {
-    public function prepare(\PDO $sif, \PDO $legacy, array $row, string $documentRoot): array
+    public function prepare(\PDO $sif, \PDO $legacy, array $row, string $documentRoot, bool $allowGiftRender = false): array
     {
         $code = (string) ($row['TEMPLATE_CODE'] ?? '');
+        if ($code === GiftPaymentResguard::CODE) {
+            return (new GiftPaymentResguard())->prepare($sif, $row);
+        }
         if (in_array($code, CourseLegacyNoticePolicy::codes(), true)) {
             return (new CourseLegacyNoticeComposer())->prepare($sif, $row, $legacy);
         }
         if (in_array($code, RedsysDeniedPaymentNoticePolicy::codes(), true)) {
             return (new RedsysDeniedPaymentNoticeComposer())->prepare($sif, $row, $legacy);
+        }
+        if ($code === GiftCardRecoveryService::RESEND) {
+            return (new GiftCardRecoveryService(
+                new PaidGiftCardService(new GiftCardCustody($documentRoot, dirname(__DIR__,2).'/public')),
+                new \Prisma\Sif\Repository\NotificationOutboxRepository(new \Prisma\Sif\Domain\UuidGenerator()),
+                new \Prisma\Sif\Repository\SifAuditEventRepository()
+            ))->prepareResend($sif,$legacy,$row);
         }
         if ($code === 'UC049_DEV_INVOICE_QA') return (new Uc049DevQaInvoiceMailComposer())->prepare($sif, $row, $documentRoot);
         if ($code === 'UC049_FISCAL_INVOICE') return (new Uc049DevQaInvoiceMailComposer(Uc049InvoiceMailScope::FISCAL))->prepare($sif, $row, $documentRoot);
@@ -252,12 +262,18 @@ final class NotificationMailComposer
             );
         }
 
+        $giftCutover = $code === 'GIFT_PAYMENT_CONFIRMED'
+            && filter_var(getenv('SIF_REDSYS_GIFT_CUTOVER_ENABLED') ?: '0', FILTER_VALIDATE_BOOLEAN);
         $uuidFactura = trim((string) ($row['UUID_FACTURA'] ?? ''));
         if ($code === 'GIFT_PAYMENT_CONFIRMED' && $uuidFactura === '') {
             throw new \RuntimeException('Gift purchase notification missing fiscal invoice');
         }
         if ($uuidFactura !== '') {
-            $invoiceIds[] = $uuidFactura;
+            // A commercial gift belongs to the buyer. A different fiscal
+            // recipient's PDF must never be attached to that buyer's mail.
+            if (!$giftCutover || $this->giftFiscalDeliveryScope($sif, $uuidFactura, hash('sha256', $recipient)) === 'BUYER_SCOPE') {
+                $invoiceIds[] = $uuidFactura;
+            }
         }
         $invoiceIds = array_values(array_unique(array_filter($invoiceIds)));
         if (count($invoiceIds) > 10) {
@@ -281,13 +297,35 @@ final class NotificationMailComposer
             $attachments[] = $attachment;
         }
 
+        if ($giftCutover) {
+            $card = (new PaidGiftCardService(new GiftCardCustody(
+                $documentRoot, dirname(__DIR__, 2) . '/public'
+            )))->prepare(
+                $sif, (string) $row['UUID_NOTIFICATION'], $recipient,
+                new PaidGiftCardRenderer(), $allowGiftRender
+            );
+            if ($card === null) {
+                return ['ready' => false, 'reason' => 'WAIT_DOCUMENT', 'uuid_notification' => $row['UUID_NOTIFICATION']];
+            }
+
+            $attachments[] = ['name' => 'targeta-regal.pdf', 'bytes' => $card['bytes']];
+            $giftRendered = OriginalPaymentMailTemplate::gift(
+                $card['buyer_name'], $card['course_title'], $card['amount'], $card['ds_order'],
+                $card['purchase_date'], $card['expires_at'], count($invoiceIds) > 0
+            );
+            // No redeemable code in the subject, BCC or outbox; only in
+            // the verified attachment. Manual fiscal delivery stays UC049.
+        }
+
         // Restore the original course/pack/group enrollment confirmation
         // wording and PrisMa signature. Reuse the already authorized frozen
         // payment identity and PDF scope: no mutable WEB titles are guessed.
         // The archive copy is sent in the same SMTP message, not by a second
         // worker. GIFT and other notices retain their separate templates.
         $archivePayment = false;
-        if (in_array($code, ['PACK_PAYMENT_CONFIRMED', 'PACK_RECEIPT_CONFIRMED', 'GROUP_RECEIPT_CONFIRMED'], true)) {
+        if ($giftCutover) {
+            $rendered = $giftRendered;
+        } elseif (in_array($code, ['PACK_PAYMENT_CONFIRMED', 'PACK_RECEIPT_CONFIRMED', 'GROUP_RECEIPT_CONFIRMED'], true)) {
             $source = $code === 'GROUP_RECEIPT_CONFIRMED' ? 'GRUP' : 'PACK';
             $renderPayload = $payload;
             // Payment date and payer document come ONLY from the frozen
@@ -297,10 +335,21 @@ final class NotificationMailComposer
                 $sif, $dsOrder, $source, $recipient, (string) $payment['IMPORT']
             );
             foreach (['payment_datetime', 'mail_payer_document', 'mail_contact_email',
-                'contract_total', 'paid_after', 'remaining_after', 'course_code'] as $key) {
+                'mail_contact_name', 'contract_total', 'paid_after', 'remaining_after', 'course_code'] as $key) {
                 if (array_key_exists($key, $trusted)) $renderPayload[$key] = $trusted[$key];
             }
-            if (empty($renderPayload['mail_details']) && !empty($trusted['mail_details'])) {
+            if ($source === 'PACK' && !empty($trusted['mail_details'])) {
+                // Outbox remains immutable: enrich only the in-memory render,
+                // after proving it describes the same frozen course editions.
+                if (!empty($renderPayload['mail_details'])
+                    && (!is_array($renderPayload['mail_details'])
+                        || !OriginalPaymentMailSnapshot::samePackAcademicScope(
+                            $renderPayload['mail_details'], $trusted['mail_details']
+                        ))) {
+                    throw new \RuntimeException('PACK mail academic details disagree with confirmed intent');
+                }
+                $renderPayload['mail_details'] = $trusted['mail_details'];
+            } elseif (empty($renderPayload['mail_details']) && !empty($trusted['mail_details'])) {
                 $renderPayload['mail_details'] = $trusted['mail_details'];
             }
             $renderPayload['mail_invoice_attached'] =
@@ -341,7 +390,7 @@ final class NotificationMailComposer
             'html' => $rendered['html'], 'text' => $rendered['text'],
             'attachments' => $attachments,
             'archive_payment_copy' => $archivePayment,
-            'dev_qa_banner' => $archivePayment ? 'ORIGINAL_PAYMENT' : null,
+            'dev_qa_banner' => ($archivePayment || $giftCutover) ? 'ORIGINAL_PAYMENT' : null,
         ];
     }
 
@@ -349,6 +398,28 @@ final class NotificationMailComposer
      * Read-only, signed presentational enrichment. A historic notice without
      * an available frozen intent keeps its original committed fields.
      */
+    /** Read-only scope classification; never authorizes or confirms fiscal delivery. */
+    public function giftFiscalDeliveryScope(\PDO $sif, string $uuid, string $buyerHash): string
+    {
+        if (preg_match('/^[a-f0-9]{64}$/D', $buyerHash) !== 1) {
+            throw new \RuntimeException('Gift buyer fingerprint unavailable');
+        }
+        $invoice = $this->find($sif,
+            'SELECT UUID_FACTURA, ESTAT_FACTURA, BILLING_NOM_RAO, BILLING_NIF_CIF, BILLING_EMAIL
+             FROM factura WHERE UUID_FACTURA = ?', [$uuid]);
+        $frozen = (new \Prisma\Sif\Repository\InvoiceDocumentSnapshotRepository())->loadFrozen($sif, $uuid);
+        $billing = $frozen['payload']['billing'] ?? null;
+        $email = is_array($billing) && is_string($billing['email'] ?? null)
+            ? strtolower(trim($billing['email'])) : '';
+        if (!is_array($invoice) || !filter_var($email, FILTER_VALIDATE_EMAIL)) {
+            throw new \RuntimeException('Gift invoice fiscal contact unavailable');
+        }
+        // Verify the exact same fiscal guard for the actual fiscal contact,
+        // never infer that a guard exception means the addresses differ.
+        Uc049FiscalAttachmentRecipientGuard::assertMatches($invoice, $frozen, $uuid, $email);
+        return hash_equals(hash('sha256', $email), $buyerHash) ? 'BUYER_SCOPE' : 'SEPARATE_REQUIRED';
+    }
+
     private function originalPaymentPresentation(
         \PDO $sif, string $order, string $source, string $email, string $amount
     ): array {

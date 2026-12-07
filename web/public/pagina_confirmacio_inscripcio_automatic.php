@@ -2,7 +2,7 @@
 require_once (is_file(__DIR__ . '/../app/PrismaWebLayout.php') ? __DIR__ . '/../app/PrismaWebLayout.php' : __DIR__ . '/PrismaWebLayout.php');
  require_once PrismaWebLayout::path('inc/PrismaPayUrls.php');
 header('Cache-Control: private, no-store, max-age=0');
-header('Referrer-Policy: no-referrer');
+header('Referrer-Policy: strict-origin');
 header('X-Robots-Tag: noindex, nofollow, noarchive');
 // An opaque per-AJAX view is not the V2 bearer token; keep the bearer in path + scoped HttpOnly cookie.
 $prismaPayBrowserView = $_GET['view'] ?? null;
@@ -12,6 +12,7 @@ $prismaPayBrowserView = is_string($prismaPayBrowserView)
 <!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01//EN" "http://www.w3.org/TR/html4/strict.dtd">
 <html lang="ca" prefix="og: http://ogp.me/ns# fb: http://ogp.me/ns/fb# video: http://ogp.me/ns/video#">
 	<head>
+    <script defer src="/js1619773569/prisma-autocomplete-off.js?ver=20261121"></script>
 <script>window.prismaPayBrowserView = <?= json_encode($prismaPayBrowserView, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_QUOT | JSON_HEX_APOS) ?>;</script>
 <script src="/js1619773569/pay-browser-privacy.js?ver=1"></script>
 <script defer src="/js1619773569/fontawesome-free-7.3.1.min.js"></script>
@@ -59,8 +60,8 @@ $prismaPayBrowserView = is_string($prismaPayBrowserView)
 			$('head').append(headerCSS);
 			$('head').append(footerCSS);
 		</script>
-		<link rel='stylesheet' href='<?= PrismaPayUrls::webBase() ?>/css1619773569/confirmacioInscripcio.min.css?ver=5.1-uc014-form-svg-20261110-uc1764-otp-503-ui-20261114' />
-		<script async src="/js1619773569/mostrarConfirmacioInscripcioAutomatic.min.js?ver=pay-uc087-academic-lookup-20261026-web-flow-20261030-uc014-student-20261109-ux-validation-20261109-uc014-live-20261109b-uc014-form-parity-20261109-uc014-path-hash-selector-20261109-ui-20261110-uc1764-otp-20261114-uc1764-otp-503-ui-20261114-uc1764-request-click-20261116"></script>
+		<link rel='stylesheet' href='<?= PrismaPayUrls::webBase() ?>/css1619773569/confirmacioInscripcio.min.css?ver=5.1-uc014-form-svg-20261110-uc1764-otp-503-ui-20261114-confirm-amount-20261117' />
+		<script async src="/js1619773569/mostrarConfirmacioInscripcioAutomatic.min.js?ver=pay-uc087-academic-lookup-20261026-web-flow-20261030-uc014-student-20261109-ux-validation-20261109-uc014-live-20261109b-uc014-form-parity-20261109-uc014-path-hash-selector-20261109-ui-20261110-uc1764-otp-20261114-uc1764-otp-503-ui-20261114-uc1764-request-click-20261116-confirm-amount-20261117-fresh-session-20261117"></script>
 		<script async src="<?= PrismaPayUrls::webBase() ?>/js1619773569/lazysizes.min.js?ver=1.0"></script>
 		<script async src="/js1619773569/bootstrap-4.5.0.min.js"></script>
 	</body>

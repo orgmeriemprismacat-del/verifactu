@@ -50,7 +50,7 @@ La configuració efectiva correspon al runtime: PRE utilitza `SIF_ENV=preproduct
 
 | Dimensió | Evidència / estat |
 | --- | --- |
-| DOCUMENTAT | aquesta decisió i l'entrada del registre; integració canònica a `main` pendent de la PR documental |
+| DOCUMENTAT | aquesta decisió i l'entrada del registre; integració canònica acreditada per l'estat de fusió de la [PR #1914](https://github.com/orgmeriemprismacat-del/verifactu/pull/1914) |
 | IMPLEMENTAT | branques remotes `preprod` i `prod` creades |
 | PROVAT | no s'han executat proves de producte; el codi conserva el mateix commit de base |
 | VERIFICAT | lectura posterior de les tres refs a GitHub: mateix SHA inicial i `main` preservada |
@@ -59,3 +59,5 @@ La configuració efectiva correspon al runtime: PRE utilitza `SIF_ENV=preproduct
 Fonts consultades: [AGENTS.md](../../AGENTS.md), [protocol de decisions](PROTOCOL-DECISIONS-2026-10-11.md), [registre](registre-decisions.md), [documentació vigent](../../documentacio/README.md) i [entorns SIF](../../sif/config/ENVIRONMENTS.md).
 
 Les comprovacions d'infraestructura, configuració privada, HTTP, MySQL, SMTP, Redsys i AEAT es vincularan a la release que es validi. La preparació de les branques no acredita aquests resultats.
+
+**Reconciliació documental (07/12/2026):** es preserva la decisió original del 17/11 i el registre canònic actual sense eliminar-ne cap entrada. A la comprovació Git del 07/12, `preprod` apunta a `e30bfbe9c53a2e57ac723c94b36bba6a3a22aa43` i `prod` conserva el SHA inicial `1b28f90793641535ab526eeb8b560cdb8b73494a`. Aquestes refs no acrediten cap desplegament, acceptació PRE ni GO productiu. Cap ref d'entorn ni configuració efectiva es modifica en reconciliar aquesta PR.

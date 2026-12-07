@@ -23,7 +23,8 @@ final class GiftBillingConfirmation
             || preg_match('/\p{Cf}/u', $name) === 1
             || preg_match('/\A[\x{9}\x{A}\x{D}\x{20}-\x{D7FF}\x{E000}-\x{FFFD}\x{10000}-\x{10FFFF}]+\z/uD', $name) !== 1
             || preg_match('/[\x00-\x1f\x7f<>]/', $name)
-            || !preg_match('/^[A-Z0-9.\- ]{5,30}$/D', $document)) {
+            // Same declared-payer format as the signed SIF boundary; not fiscal IDOtro.
+            || !preg_match('/^[A-Z0-9.\/\- ]{3,30}$/D', $document)) {
             throw new RuntimeException('GIFT_DECLARED_PAYER_INVALID');
         }
         self::open();
@@ -98,6 +99,34 @@ final class GiftBillingConfirmation
             'gift_scope' => $confirmed['gift_scope'],
             'confirmed_at' => $confirmed['confirmed_at'],
         ];
+    }
+
+    /** Reopen the current review atomically; the prior nonce cannot be reused. */
+    public static function reopenForEdit(array $trusted, string $token, string $nonce): array
+    {
+        if (!preg_match('/^[0-9a-f]{64}$/D', $nonce)) {
+            throw new RuntimeException('GIFT_BILLING_CONFIRMATION_REQUIRED');
+        }
+        self::assertGift($trusted, $token);
+        self::open();
+        try {
+            $entry = $_SESSION[self::KEY] ?? null;
+            $confirmed = is_array($entry) ? ($entry['confirmed'] ?? null) : null;
+            if (!self::matches($entry, $trusted, $token)
+                || !is_array($confirmed)
+                || ($confirmed['gift_scope'] ?? null) !== $trusted['gift_scope']
+                || !is_string($confirmed['nonce_hash'] ?? null)
+                || !hash_equals($confirmed['nonce_hash'], hash('sha256', $nonce))) {
+                throw new RuntimeException('GIFT_BILLING_CONFIRMATION_REQUIRED');
+            }
+            $billing = CourseBillingConfirmation::normalize($confirmed['billing']);
+            $csrf = bin2hex(random_bytes(32));
+            unset($_SESSION[self::KEY]['confirmed']);
+            $_SESSION[self::KEY]['csrf'] = $csrf;
+            return ['billing' => $billing, 'csrf' => $csrf];
+        } finally {
+            session_write_close();
+        }
     }
 
     private static function assertGift(array $trusted, string $token): void

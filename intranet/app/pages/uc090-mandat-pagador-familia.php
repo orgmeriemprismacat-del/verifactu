@@ -10,7 +10,7 @@ header('X-Frame-Options: DENY');
 header("Content-Security-Policy: default-src 'none'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'");
 $error=null;$result=null;$ready=false;$values=[];
 try {
-    if(getenv('SIF_ENV')!=='development'
+    if(!in_array(getenv('SIF_ENV'), ['development', 'preproduction'], true)
         ||getenv('SIF_UC090_FAMILY_PAYER_CONSENT_DEV_ENABLED')!=='1'
         ||getenv('SIF_UC090_FAMILY_OWNER_ALLOCATION_DEV_ENABLED')!=='1') {
         throw new RuntimeException('UC090 family mandates disabled.',503);

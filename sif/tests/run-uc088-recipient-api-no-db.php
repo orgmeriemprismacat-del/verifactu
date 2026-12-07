@@ -37,11 +37,12 @@ $deny(fn() => Api::validateRequest('unknown', $scope), 'No caller-selected endpo
 $oldEnv = getenv('SIF_ENV'); $oldFlag = getenv('SIF_UC088_RECIPIENT_PAYMENTS_ENABLED');
 try {
     putenv('SIF_UC088_RECIPIENT_PAYMENTS_ENABLED=1');
-    foreach (['production','preproduction','', 'unknown'] as $environment) {
+    foreach (['production','', 'unknown'] as $environment) {
         putenv('SIF_ENV=' . $environment);
         $deny(fn() => (new Runtime())->assertEnabled(), 'Production/unidentified environments stay disabled');
     }
     putenv('SIF_ENV=test'); (new Runtime())->assertEnabled(); $check(true, 'Explicit isolated test opt-in');
+    putenv('SIF_ENV=preproduction'); (new Runtime())->assertEnabled(); $check(true, 'Explicit PRE opt-in');
     putenv('SIF_UC088_RECIPIENT_PAYMENTS_ENABLED=0');
     $deny(fn() => (new Runtime())->assertEnabled(), 'Disabled by default before connections or nonce writes');
 } finally {

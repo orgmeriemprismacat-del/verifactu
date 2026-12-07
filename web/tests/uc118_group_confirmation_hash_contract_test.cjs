@@ -67,18 +67,19 @@ ok(handler.includes('$legacyRedirect') && handler.includes("?view=' . $view"),
   'in-flight legacy ?view confirmation still works');
 ok(handler.includes('noindex, nofollow, noarchive')
     && handler.includes("header('Referrer-Policy: no-referrer')")
-    && handler.includes('confirmacioInscripcio.min.css')
+    && handler.includes('pagamentGrup.min.css')
     && handler.includes('/img/logo-prisma-light.png'),
   'private branded receipt with original PrisMa assets');
 ok(details.includes("getAttribute('data-group-confirmation-view')")
     && details.includes("getAll('view')")
-    && details.includes('textContent = academic.course')
+    && details.includes('details.hidden = false')
+    && !details.includes('textContent = academic.course')
     && !details.includes('innerHTML'),
   'same-origin read-only UI works for new path and legacy selectors; no XSS');
 ok(ajax.includes('GroupEnrollmentConfirmation::read(')
     && !/\b(?:registerPayment|issueInvoice|createIntent|INSERT INTO|UPDATE |DELETE FROM)\b/i.test(ajax),
   'receipt reader has no payment or fiscal write path');
-ok(handler.includes('Aquest justificant no és una factura ni acredita')
-    && handler.includes('Consulta el correu de confirmació'),
+ok(handler.includes('pagament encara no queda')
+    && handler.includes('el correu de confirmació'),
   'academic acknowledgment distinguishes registration from payment');
 console.log('UC118 GC2 group confirmation static contract PASS ' + checks + '/' + checks);

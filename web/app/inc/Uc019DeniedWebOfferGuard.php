@@ -11,7 +11,7 @@ final class Uc019DeniedWebOfferGuard
 {
     public static function assertDevSifRoute(): void
     {
-        if (getenv('SIF_ENV') !== 'development'
+        if (!in_array(getenv('SIF_ENV'), ['development', 'preproduction'], true)
             || getenv('SIF_UC019_SECRETARIA_DEV_ENABLED') !== '1'
             || getenv('SIF_REDSYS_COURSE_CUTOVER_ENABLED') !== '1'
             || getenv('SIF_REDSYS_COURSE_LEGACY_DRAIN_CONFIRMED') !== '1') {

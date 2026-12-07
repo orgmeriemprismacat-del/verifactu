@@ -49,6 +49,15 @@ final class RedsysGroupInvoiceService implements RedsysIntentHandler
             return (new RecipientScopedReceiptWorkerBridge())->settle($sifDb, $this->invoices, $dsOrder, $snapshot);
         }
         $notification = $this->validatedNotification($sifDb, $dsOrder);
+        // Old signed intents predating UC091 may not have price custody.
+        // Preserve their existing fiscal behavior rather than stranding an
+        // already validated bank receipt. Updated intent creation always
+        // requires the accepted immutable quote for new group checkouts.
+        $hasFrozenPrice = array_key_exists('group_discount_quote_sha256', $snapshot)
+            || array_key_exists('uc091_accepted_quote_sha256', $snapshot);
+        if ($hasFrozenPrice) {
+            $this->assertFrozenGroupPriceEvidence($snapshot);
+        }
         // Fail before staging any commercial data. The shared fiscal worker
         // will revalidate this same signed receipt under its own locks.
         $this->assertFrozenReceiptBeforeStaging($notification, $snapshot);
@@ -59,7 +68,8 @@ final class RedsysGroupInvoiceService implements RedsysIntentHandler
             $sifDb,
             $dsOrder,
             $notification,
-            $basePayload
+            $basePayload,
+            $hasFrozenPrice
         );
     }
 
@@ -67,14 +77,20 @@ final class RedsysGroupInvoiceService implements RedsysIntentHandler
     {
         $intent = (new \Prisma\Sif\Repository\RedsysPaymentIntentRepository())->findByDsOrder($sifDb, $dsOrder);
         $frozen = is_array($intent) ? json_decode((string) ($intent['SNAPSHOT_JSON'] ?? ''), true) : null;
-        if (is_array($frozen) && RecipientScopedReceiptContract::isScoped($frozen)) {
-            return (new RecipientScopedReceiptWorkerBridge())->settle($sifDb, $this->invoices, $dsOrder, $frozen);
+        if ($intent !== null) {
+            if (!is_array($frozen)) {
+                throw SifException::conflict('GRUP signed intent has no readable frozen original snapshot');
+            }
+            // Always honor the signed SIF intent rather than rebuilding
+            // gross/discount from mutable WEB rows after the bank callback.
+            return $this->issueFromIntentSnapshot($sifDb, $dsOrder, $frozen);
         }
         $notification = $this->validatedNotification($sifDb, $dsOrder);
         $idpag = $this->idpag($notification);
         $amount = $this->amount($notification);
 
         $snapshot = $this->legacySnapshots->loadByIdpag($legacyDb, $idpag, $amount);
+        $this->assertFrozenGroupPriceEvidence($snapshot);
         $this->assertFrozenReceiptBeforeStaging($notification, $snapshot);
         $basePayload = $this->legacyPayloads->build($snapshot);
         $basePayload = $this->stageCommercialPayload($sifDb, $snapshot, $basePayload);
@@ -83,7 +99,8 @@ final class RedsysGroupInvoiceService implements RedsysIntentHandler
             $sifDb,
             $dsOrder,
             $notification,
-            $basePayload
+            $basePayload,
+            true
         );
     }
 
@@ -91,7 +108,8 @@ final class RedsysGroupInvoiceService implements RedsysIntentHandler
         \PDO $sifDb,
         string $dsOrder,
         array $notification,
-        array $basePayload
+        array $basePayload,
+        bool $hasFrozenPrice
     ): array {
         $uuidOperation = trim((string) ($basePayload['uuid_operation'] ?? ''));
         if ($uuidOperation === '') {
@@ -145,6 +163,11 @@ final class RedsysGroupInvoiceService implements RedsysIntentHandler
             $dsOrder,
             $basePayload
         );
+        // Staging needs exactly one NET line per participant. Expand only
+        // after staging, before the final invoice is validated/persisted.
+        if ($hasFrozenPrice) {
+            $payload = (new GroupInvoiceDiscountLineSplitter())->split($payload);
+        }
         $result = $this->invoices->issueInvoice(
             $payload,
             function (\PDO $db, array $issued) use ($dsOrder, $uuidOperation, $basePayload): void {
@@ -451,6 +474,64 @@ final class RedsysGroupInvoiceService implements RedsysIntentHandler
             || !hash_equals($this->amount($notification), $frozenAmount)) {
             throw SifException::conflict('Group callback amount differs from frozen fiscal receipt');
         }
+    }
+
+    /**
+     * Do not create an F1 from A_PAGAR pretending it is the list price.
+     * A quote is accepted in WEB and frozen in the signed SIF payment intent.
+     * Legacy intents lacking that evidence need review, not a guessed price.
+     */
+    private function assertFrozenGroupPriceEvidence(array $snapshot): void
+    {
+        $pricing = $snapshot['pricing'] ?? null;
+        $items = $snapshot['items'] ?? null;
+        $quoteSha = $snapshot['group_discount_quote_sha256']
+            ?? $snapshot['uc091_accepted_quote_sha256'] ?? null;
+        if (!is_array($pricing) || !is_array($items) || $items === []
+            || ($pricing['source'] ?? null) !== 'descomptes_grup'
+            || !is_string($quoteSha)
+            || preg_match('/^[0-9a-f]{64}$/D', $quoteSha) !== 1
+            || !is_string($pricing['rule_hash'] ?? null)
+            || preg_match('/^[0-9a-f]{64}$/D', $pricing['rule_hash']) !== 1
+            || (int) ($pricing['participant_count'] ?? 0) !== count($items)) {
+            throw SifException::conflict(
+                'GRUP invoice lacks accepted frozen original price; manual reconciliation required'
+            );
+        }
+        $rule = $pricing;
+        $ruleHash = $rule['rule_hash'];
+        unset($rule['rule_hash']);
+        ksort($rule, SORT_STRING);
+        if (!hash_equals($ruleHash, hash('sha256', json_encode(
+            $rule, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR
+        )))) {
+            throw SifException::conflict('GRUP accepted frozen price rule has changed');
+        }
+
+        $unitGross = $this->exactGroupCents($pricing['unit_base_amount'] ?? null);
+        $unitNet = $this->exactGroupCents($pricing['unit_group_amount'] ?? null);
+        if ($unitGross < $unitNet || $unitNet <= 0) {
+            throw SifException::conflict('GRUP accepted price and tier do not reconcile');
+        }
+        foreach ($items as $item) {
+            $member = is_array($item) ? ($item['inscription'] ?? null) : null;
+            if (!is_array($member)
+                || $this->exactGroupCents($member['IMPORT_BASE'] ?? null) !== $unitGross
+                || $this->exactGroupCents($member['DESC_IMPORT'] ?? null) !== $unitGross - $unitNet
+                || $this->exactGroupCents($member['TOTAL'] ?? null) !== $unitNet
+                || $this->exactGroupCents($member['A_PAGAR'] ?? null) !== $unitNet) {
+                throw SifException::conflict('GRUP participant is missing an accepted frozen discount');
+            }
+        }
+    }
+
+    private function exactGroupCents(mixed $amount): int
+    {
+        if (!is_string($amount)
+            || preg_match('/^(?:0|[1-9][0-9]{0,9})\\.[0-9]{2}$/D', $amount) !== 1) {
+            throw SifException::conflict('GRUP original price must have exact frozen cents');
+        }
+        return DecimalAmount::cents($amount);
     }
 
     private function validatedNotification(\PDO $sifDb, string $dsOrder): array

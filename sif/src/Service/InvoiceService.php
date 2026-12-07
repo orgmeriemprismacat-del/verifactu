@@ -258,7 +258,7 @@ final class InvoiceService
         ?callable $onSettledInTransaction = null
     ): array {
         $settlementEnvironment = strtoupper(trim((string) (getenv('SIF_ENV') ?: '')));
-        if (!in_array($settlementEnvironment, ['DEV', 'DEVELOPMENT', 'TEST', 'TESTING'], true)) {
+        if (!in_array($settlementEnvironment, ['DEV', 'DEVELOPMENT', 'TEST', 'TESTING', 'PREPRODUCTION'], true)) {
             throw SifException::conflict(
                 'Shared PACK/GRUP atomic issuance is not authorized in this fiscal environment'
             );

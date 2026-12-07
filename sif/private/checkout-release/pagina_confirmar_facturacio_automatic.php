@@ -14,12 +14,12 @@ require_once PrismaWebLayout::path('inc/JasomNovicePaymentGate.php');
 
 header('Cache-Control: private, no-store, max-age=0');
 header('Pragma: no-cache');
-header('Referrer-Policy: no-referrer');
+header('Referrer-Policy: strict-origin');
 header('X-Content-Type-Options: nosniff');
 header('X-Robots-Tag: noindex, nofollow, noarchive');
 // PAY's browser policy allows trusted same-environment WEB assets. Keep this
 // form-only page narrower: no inline JS, no remote scripts, no third-party
-// connections, and POST destinations exclusively on the PAY origin.
+// connections, and POST destinations limited to PAY checkout and paired WEB mailing.
 // PAY-TEST has no paired WEB-TEST host. Do not depend on WEB-DEV or WEB-PROD
 // assets in that environment; the self-contained fallback remains usable.
 $billingWebAssetsBase = (string) getenv('SIF_ENV') === 'test' ? '' : PrismaPayUrls::webBase();
@@ -30,7 +30,7 @@ header("Content-Security-Policy: default-src 'none'; script-src 'self'; connect-
     // Only icon font hosts already referenced by PrisMa's shared Font Awesome CSS.
     . "font-src 'self' " . $billingWebAssetsBase
     . " https://cdnjs.cloudflare.com https://use.fontawesome.com data:; "
-    . "form-action 'self'; base-uri 'none'; frame-ancestors 'none'; "
+    . "form-action 'self' " . $billingWebAssetsBase . "; base-uri 'none'; frame-ancestors 'none'; "
     . "frame-src 'none'; object-src 'none'");
 header('Content-Type: text/html; charset=utf-8');
 // Operational revision marker: permits detecting a partially deployed PAY checkout.
@@ -78,6 +78,7 @@ function billingEscape(mixed $value): string
 
 $billingError = null;
 $posted = $_POST;
+$freshAuthorization = $_POST['fresh_authorization'] ?? null;
 $otpEnabled = getenv('SIF_PAYMENT_ACCESS_OTP_ENABLED') === '1';
 $db = null;
 $billingStage = 'AUTHORIZE_CHECKOUT';
@@ -131,6 +132,7 @@ try {
             $input[$key] = $posted['billing_' . $key] ?? null;
             $billingInputRecoverable = $billingInputRecoverable && is_string($input[$key]);
         }
+        $input['email_confirmation'] = $posted['billing_email_confirmation'] ?? null;
         foreach (['id_type', 'id_country'] as $field) {
             if (array_key_exists('billing_' . $field, $posted)) {
                 $input[$field] = $posted['billing_' . $field];
@@ -215,7 +217,7 @@ try {
             // server-side session for this exact CURS checkout token.
             $verified = $GLOBALS['prisma_payment_verified_payer'] ?? null;
             if (!is_array($verified)
-                || ($verified['source'] ?? null) !== 'PAY_ACCESS_EMAIL_VERIFIED'
+                || !in_array(($verified['source'] ?? null), ['PAY_ACCESS_EMAIL_VERIFIED','PAY_ACCESS_FRESH_ENROLLMENT'], true)
                 || !is_string($verified['name'] ?? null)
                 || !in_array($verified['kind'] ?? '', ['ALUMNE', 'PAGADOR_AUTORITZAT'], true)) {
                 throw new RuntimeException('PAYMENT_OTP_VERIFICATION_REQUIRED');
@@ -226,7 +228,7 @@ try {
                 // An authorized centre has no declared NIF until fiscal review.
                 'document' => $verified['kind'] === 'ALUMNE'
                     ? (string) $verified['document'] : '',
-                'source' => 'PAY_ACCESS_EMAIL_VERIFIED',
+                'source' => (string) $verified['source'],
             ];
             $student = $verified['kind'] === 'ALUMNE'
                 ? ['name' => trim((string) $name . ' ' . (string) $surname),
@@ -381,6 +383,7 @@ if (!$reviewScreen && $billingError === null) {
 <!doctype html>
 <html lang="ca">
 <head>
+    <script defer src="/js1619773569/prisma-autocomplete-off.js?ver=20261121"></script>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="robots" content="noindex,nofollow,noarchive">
@@ -522,7 +525,8 @@ if (!$reviewScreen && $billingError === null) {
       .billing-progress li{gap:4px}
     }
   </style>
-  <script defer src="/js1619773569/pay-billing-confirmation-shell.js?ver=uc014-independent-shell-20261109-ux-20261109b-postal-20261109"></script>
+  <script defer src="/js1619773569/prisma-email-reentry.js?ver=20261120"></script>
+<script defer src="/js1619773569/pay-billing-confirmation-shell.js?ver=uc014-independent-shell-20261109-ux-20261109b-postal-20261109"></script>
 </head>
 <body class="index billing-checkout" data-prisma-shell="<?= $billingWebAssetsBase !== '' ? 'enabled' : 'fallback' ?>">
 <a class="billing-skip-link" href="#contingut-principal">Salta al formulari de facturació</a>
@@ -612,9 +616,12 @@ if (!$reviewScreen && $billingError === null) {
           </dl>
         </section>
       </section>
-      <form id="billing-final-review-form" class="billing-form" action="<?= billingEscape(PrismaPayUrls::url('/efectPagAuto/')) ?>" method="post">
+      <form autocomplete="off" id="billing-final-review-form" class="billing-form" action="<?= billingEscape(PrismaPayUrls::url('/efectPagAuto/')) ?>" method="post">
         <input type="hidden" name="idPag" value="<?= billingEscape($idPag) ?>">
         <input type="hidden" name="checkout_token" value="<?= billingEscape($checkoutToken) ?>">
+<?php if (is_string($freshAuthorization) && preg_match('/^[a-f0-9]{64}$/D', $freshAuthorization) === 1): ?>
+        <input type="hidden" name="fresh_authorization" value="<?= billingEscape($freshAuthorization) ?>">
+<?php endif; ?>
         <input type="hidden" name="importPagare" value="<?= billingEscape($amount) ?>">
         <input type="hidden" name="billing_csrf" value="<?= billingEscape($csrf) ?>">
         <input type="hidden" name="billing_review_nonce" value="<?= billingEscape($reviewNonce) ?>">
@@ -630,9 +637,12 @@ if (!$reviewScreen && $billingError === null) {
         </div>
       </form>
 <?php else: ?>
-      <form id="billing-edit-form" class="billing-form" data-billing-input-error="<?= $billingError !== null ? '1' : '0' ?>" data-billing-error-field="<?= billingEscape($billingInvalidField ?? '') ?>" action="<?= billingEscape(PrismaPayUrls::url('/confirmarFacturacioAuto/')) ?>" method="post">
+      <form autocomplete="off" id="billing-edit-form" class="billing-form" data-billing-input-error="<?= $billingError !== null ? '1' : '0' ?>" data-billing-error-field="<?= billingEscape($billingInvalidField ?? '') ?>" action="<?= billingEscape(PrismaPayUrls::url('/confirmarFacturacioAuto/')) ?>" method="post">
         <input type="hidden" name="idPag" value="<?= billingEscape($idPag) ?>">
         <input type="hidden" name="checkout_token" value="<?= billingEscape($checkoutToken) ?>">
+<?php if (is_string($freshAuthorization) && preg_match('/^[a-f0-9]{64}$/D', $freshAuthorization) === 1): ?>
+        <input type="hidden" name="fresh_authorization" value="<?= billingEscape($freshAuthorization) ?>">
+<?php endif; ?>
         <input type="hidden" name="importPagare" value="<?= billingEscape($amount) ?>">
         <input type="hidden" name="billing_csrf" value="<?= billingEscape($csrf) ?>">
         <input type="hidden" name="billing_action" value="review">
@@ -690,7 +700,7 @@ if (!$reviewScreen && $billingError === null) {
             <input class="form-control" required id="bill-name" maxlength="120" name="billing_name" value="<?= billingEscape($billing['name']) ?>">
           </div>
           <div class="billing-field">
-            <label for="bill-nif">NIF/CIF o document fiscal</label>
+            <label for="bill-nif">NIF</label>
             <input class="form-control" required id="bill-nif" maxlength="20" name="billing_nif" value="<?= billingEscape($billing['nif']) ?>">
           </div>
           <div class="billing-field">
@@ -723,6 +733,12 @@ if (!$reviewScreen && $billingError === null) {
           <summary>Document fiscal: informació addicional quan correspongui</summary>
           <?= FiscalRecipientIdentification::fieldsHtml($billing) ?>
         </details>
+        </div>
+        <div class="billing-fields">
+          <div class="billing-field">
+            <label for="bill-email-confirmation">Confirmació del correu de facturació (escriu-lo de nou)</label>
+            <input class="form-control" required type="email" id="bill-email-confirmation" name="billing_email_confirmation" maxlength="190" autocomplete="off" value="">
+          </div>
         </div>
         <section class="billing-fiscal-advisory" aria-labelledby="billing-fiscal-advisory-heading">
           <span class="billing-fiscal-advisory-icon" aria-hidden="true">i</span>

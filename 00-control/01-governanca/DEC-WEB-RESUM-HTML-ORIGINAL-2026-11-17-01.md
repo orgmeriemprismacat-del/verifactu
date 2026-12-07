@@ -1,6 +1,7 @@
 # DEC-WEB-RESUM-HTML-ORIGINAL-2026-11-17-01
 
 **Data:** 17/11/2026
+**Precisió posterior:** SUPERADA PARCIALMENT per [DEC-WEB-RESUM-LATERAL-ORIGINAL-2026-11-17-02](DEC-WEB-RESUM-LATERAL-ORIGINAL-2026-11-17-02.md) respecte al lateral dret, els botons i la fila de preus. Es conserva la restauració de DOM/imatge/vídeo; no es considera restauració funcional completa sense la decisió 02.
 **Estat:** ACORDADA (continuació expressa «FES» després de constatar que la PR #1868 no s'assemblava a l'original).
 **Àmbit:** WEB-DEV, una sola modal pública de resum per CURS/PACK/CDD/perfils/tastets, sense tocar els pagaments, les inscripcions, SIF/AEAT ni les rutes de PRE/PROD.
 **Complementa i corregeix:** [DEC-WEB-RESUM-PARITAT-VISUAL-2026-11-16-01](DEC-WEB-RESUM-PARITAT-VISUAL-2026-11-16-01.md). La restauració de CSS a #1868 és **SUPERADA PARCIALMENT** perquè no recuperava el DOM original, no resolia l'herència CSS a <=992 px i no comprovava portada gran existent.

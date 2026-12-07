@@ -189,7 +189,7 @@ final class CourseBillingConfirmation
         // The email code establishes access, not a declared fiscal NIF.
         // The actual NIF is supplied and reviewed in this fiscal form.
         $confirmedPayer = self::payer($entry['payer']);
-        if ($confirmedPayer['source'] === 'PAY_ACCESS_EMAIL_VERIFIED') {
+        if (in_array($confirmedPayer['source'], ['PAY_ACCESS_EMAIL_VERIFIED','PAY_ACCESS_FRESH_ENROLLMENT'], true)) {
             $document = $confirmedPayer['document'] !== ''
                 ? $confirmedPayer['document'] // Student: verified academic payer.
                 : $canonical['nif']; // Centre: declared after fiscal review.
@@ -288,6 +288,15 @@ final class CourseBillingConfirmation
     /** @return array<string,string> */
     public static function normalize(array $input): array
     {
+        // Els POST publics exigeixen reentrada; els callers interns no tenen formulari.
+        if (array_key_exists('email_confirmation', $input)) {
+            $email = $input['email'] ?? null;
+            $confirmation = $input['email_confirmation'];
+            if (!is_string($email) || !is_string($confirmation)
+                || trim($confirmation) === '' || !hash_equals(trim($email), trim($confirmation))) {
+                throw new RuntimeException('BILLING_EMAIL_CONFIRMATION_MISMATCH');
+            }
+        }
         $input = FiscalRecipientIdentification::normalize($input);
         $rules = [
             'name' => [2, 120], 'nif' => [1, 80], 'address' => [3, 180],
@@ -345,6 +354,9 @@ final class CourseBillingConfirmation
         if (!$error instanceof \RuntimeException) {
             return null;
         }
+        if ($error->getMessage() === 'BILLING_EMAIL_CONFIRMATION_MISMATCH') {
+            return 'Els dos correus de facturació han de coincidir. Escriu el de confirmació de nou abans de continuar.';
+        }
         if ($error->getMessage() === 'COURSE_INSTALLMENT_BILLING_REVIEW_REQUIRED') {
             return 'Aquest curs ja té una factura anterior amb dades fiscals diferents. '
                 . 'Per continuar amb una altra fracció, cal mantenir el destinatari fiscal '
@@ -396,7 +408,7 @@ final class CourseBillingConfirmation
         $name = trim($data['name']);
         $document = strtoupper(trim($data['document']));
         $source = (string) ($data['source'] ?? 'PAY_CHECKOUT_DECLARED');
-        $verifiedEmailDraft = $source === 'PAY_ACCESS_EMAIL_VERIFIED';
+        $verifiedEmailDraft = in_array($source, ['PAY_ACCESS_EMAIL_VERIFIED','PAY_ACCESS_FRESH_ENROLLMENT'], true);
         if (!$verifiedEmailDraft && $source !== 'PAY_CHECKOUT_DECLARED') {
             throw new RuntimeException('PAYMENT_PAYER_DATA_INVALID');
         }

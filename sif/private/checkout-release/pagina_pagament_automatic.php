@@ -2,7 +2,7 @@
 require_once (is_file(__DIR__ . '/../app/PrismaWebLayout.php') ? __DIR__ . '/../app/PrismaWebLayout.php' : __DIR__ . '/PrismaWebLayout.php');
  require_once PrismaWebLayout::path('inc/PrismaPayUrls.php');
 header('Cache-Control: private, no-store, max-age=0');
-header('Referrer-Policy: no-referrer');
+header('Referrer-Policy: strict-origin');
 header('X-Robots-Tag: noindex, nofollow, noarchive');
 // An opaque per-AJAX view is not the V2 bearer token; keep the bearer in path + scoped HttpOnly cookie.
 $prismaPayBrowserView = $_GET['view'] ?? null;

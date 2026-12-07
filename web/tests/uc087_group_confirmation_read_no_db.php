@@ -5,7 +5,9 @@ declare(strict_types=1);
 class mysqli
 {
     public array $journal = [];
-    public array $responsible = [[77]];
+    public array $responsible = [[77, 'marina@example.org']];
+    public array $catalog = [['Nom sintètic del curs']];
+    public array $edition = [['2026-01-02', '2026-02-03']];
     public array $members = [];
     public array $faults = [];
     public array $queries = [];
@@ -13,7 +15,9 @@ class mysqli
     public function prepare(string $sql): mysqli_stmt|false
     {
         $stage = str_contains($sql, 'group_enrollment_attempts') ? 'journal'
-            : (str_contains($sql, 'respGrups') ? 'responsible' : 'members');
+            : (str_contains($sql, 'respGrups') ? 'responsible'
+            : (str_contains($sql, 'FROM informacio') ? 'catalog'
+            : (str_contains($sql, 'FROM curs') ? 'edition' : 'members')));
         $this->queries[] = $sql;
         if (($this->faults[$stage]['prepare'] ?? true) === false) return false;
         $stmt = new mysqli_stmt($this, $stage);
@@ -44,7 +48,9 @@ class mysqli_stmt
     {
         $this->rows = $this->stage === 'journal'
             ? array_values(array_filter($this->db->journal, fn(array $row): bool => $row[3] === $this->args[0]))
-            : ($this->stage === 'responsible' ? $this->db->responsible : $this->db->members);
+            : ($this->stage === 'responsible' ? $this->db->responsible
+            : ($this->stage === 'catalog' ? $this->db->catalog
+            : ($this->stage === 'edition' ? $this->db->edition : $this->db->members)));
         $this->num_rows = $this->fault('num_rows', count($this->rows));
         return $this->fault('execute');
     }
@@ -96,8 +102,14 @@ $deny = static function (mysqli $db, string $bearer, string $label) use ($read, 
     throw new RuntimeException('Unexpected receipt: ' . $label);
 };
 $result = $read($fresh(), $token);
-$check($result === ['course' => 'SYNTHETIC', 'year' => '2026', 'edition' => '10', 'participants' => 2], 'valid academic receipt');
-$check(array_keys($result) === ['course', 'year', 'edition', 'participants'], 'no financial or identity metadata');
+$check($result === [
+    'course' => 'Nom sintètic del curs', 'course_code' => 'SYNTHETIC',
+    'year' => '2026', 'edition' => '10', 'participants' => 2,
+    'dates' => 'Del 02/01/2026 al 03/02/2026',
+    'contact_masked' => 'mar***@example.org',
+], 'valid academic receipt with real catalog title and edition');
+$check(array_keys($result) === ['course', 'course_code', 'year', 'edition', 'participants', 'dates', 'contact_masked'],
+    'only academic details, masked contact and no fiscal amount');
 // A V2 gc2 bearer may be read only if its exact bytes were committed.
 $v2 = 'gc2.' . str_repeat('c', 64);
 $db = $fresh(); $db->journal[0][3] = $v2;
@@ -116,8 +128,8 @@ $deny($fresh(), base64_encode($raw), 'altered IV rejected without decryption');
 $db = $fresh(); $db->journal = []; $deny($db, $token, 'missing journal');
 $db = $fresh(); $db->journal[] = $db->journal[0]; $deny($db, $token, 'ambiguous journal');
 $db = $fresh(); $db->responsible = []; $deny($db, $token, 'missing GRUP record');
-$db = $fresh(); $db->responsible[] = [77]; $deny($db, $token, 'duplicate GRUP record');
-$db = $fresh(); $db->responsible = [[78]]; $deny($db, $token, 'GRUP record linkage mismatch');
+$db = $fresh(); $db->responsible[] = [77, 'marina@example.org']; $deny($db, $token, 'duplicate GRUP record');
+$db = $fresh(); $db->responsible = [[78, 'marina@example.org']]; $deny($db, $token, 'GRUP record linkage mismatch');
 foreach ([0 => 'bad-request', 1 => 'bad-payload', 2 => '0'] as $index => $invalid) {
     $db = $fresh(); $db->journal[0][$index] = $invalid; $deny($db, $token, 'invalid journal metadata');
 }

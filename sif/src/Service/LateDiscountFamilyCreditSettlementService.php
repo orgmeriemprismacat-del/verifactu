@@ -34,7 +34,7 @@ final class LateDiscountFamilyCreditSettlementService
     public function run(array $actor,array $input):array
     {
         $p=self::parse($input);
-        if ($this->db->inTransaction() || getenv('SIF_ENV')!=='development'
+        if ($this->db->inTransaction() || !in_array(getenv('SIF_ENV'), ['development', 'preproduction'], true)
             || getenv('SIF_UC090_FAMILY_CREDIT_SETTLEMENT_DEV_ENABLED')!=='1'
             || getenv('SIF_UC090_FAMILY_SETTLEMENT_PREVIEW_DEV_ENABLED')!=='1') {
             throw new \LogicException('UC090 family credit settlement disabled.');

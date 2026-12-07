@@ -118,3 +118,13 @@
   color:var(--text-dark-gray,#333);pointer-events:auto;cursor:pointer
 }
 .prisma-container .uc118-contact-document-summary{margin:8px 0 16px}
+
+
+/* UC118: nomès ajustar l'espai buit que deixaven les etiquetes de
+   document en modal ample; conservar la resta de la maquetació original. */
+@media (min-width: 992px) {
+  #modalAfegirAlumne .uc118-group-student-document-row .form-group>label,
+  #modalAfegirAlumne .uc118-group-student-document-row .form-group>label.active {
+    min-height: 1.25rem;
+  }
+}

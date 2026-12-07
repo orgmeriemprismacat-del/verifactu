@@ -478,12 +478,13 @@ final class OriginalPaymentMailTemplate
                     throw new \InvalidArgumentException('Untrusted continuation payment URL');
                 }
                 $campusHtml = '<p>Si tens imports pendents, pots continuar el '
-                    . 'pagament des de PrisMa:</p><p>'
+                    . 'pagament des de PrisMa:</p><p style="text-align:center;">'
                     . '<a href="' . self::esc($continueUrl)
                     . '" title="Pagament del curs ' . self::esc($course) . '"'
-                    . ' style="display:inline-block;background:#167449;color:#fff;'
-                    . 'text-decoration:none;padding:12px 20px;border-radius:6px;'
-                    . 'font-weight:bold;">Continuar el pagament amb targeta</a></p>'
+                    . ' style="display:inline-block;background-color:#285691;color:#ffffff;'
+                    . 'text-decoration:none;font-size:15px;font-weight:bold;'
+                    . 'padding:13px 50px;border:0;border-radius:6px;text-align:center;">'
+                    . 'Continuar el pagament amb targeta</a></p>'
                     . $campusHtml;
                 $campusText = 'Et recordem l’enllaç per fer els '
                     . 'pagaments posteriors: ' . $continueUrl
@@ -534,6 +535,9 @@ final class OriginalPaymentMailTemplate
         $courseHtml = '';
         $courseText = '';
         $firstStart = '';
+        $firstEnd = '';
+        $firstEnrollment = '';
+        $allCourseDatesKnown = $courses !== [];
         if ($courses !== []) {
             $courseHtml = '<ul style="list-style:square;margin:0 0 20px 28px;padding:0;">';
             $lines = [];
@@ -544,16 +548,34 @@ final class OriginalPaymentMailTemplate
                 $name = self::plain($item['title'] ?? null);
                 if ($name === '') throw new \InvalidArgumentException('Missing frozen pack course title');
                 $period = self::period($item);
-                $datesText = $period === null ? '' : ' — del ' . $period[0] . ' al ' . $period[1];
-                if ($firstStart === '' && is_string($item['start_date'] ?? null)) {
-                    $firstStart = $item['start_date'];
+                if ($period === null) $allCourseDatesKnown = false;
+                $hours = self::plain($item['hours'] ?? null);
+                if ($hours !== '' && preg_match('/^[1-9][0-9]{0,3}(?:,[0-9]{1,2})?$/D', $hours) !== 1) {
+                    throw new \InvalidArgumentException('Invalid frozen pack course duration');
                 }
-                $courseHtml .= '<li style="margin-top:8px;line-height:24px;"><strong>'
-                    . self::esc($name) . '</strong>'
-                    . ($period === null ? '' : ' — del <strong>' . self::esc($period[0])
-                        . '</strong> al <strong>' . self::esc($period[1]) . '</strong>')
-                    . '</li>';
-                $lines[] = '• ' . $name . $datesText;
+                $url = self::packCourseUrl($item['course_path'] ?? null);
+                $nameHtml = $url === null
+                    ? '<strong style="color:#496baa;">' . self::esc($name) . '</strong>'
+                    : '<a href="' . self::esc($url) . '" target="_blank"'
+                        . ' style="color:#496baa;text-decoration:none;font-weight:bold;">'
+                        . self::esc($name) . '</a>';
+                $duration = $hours === '' ? '' : ' de ' . $hours . ' hores de durada';
+                $datesText = $period === null ? '' : ' que es realitza del dia '
+                    . $period[0] . ' al dia ' . $period[1];
+                $datesHtml = $period === null ? '' : ' que es realitza <strong>del dia '
+                    . self::esc($period[0]) . ' al dia ' . self::esc($period[1]) . '</strong>';
+                $courseHtml .= '<li style="margin-top:8px;line-height:24px;">'
+                    . $nameHtml . self::esc($duration) . $datesHtml . '.</li>';
+                $lines[] = '• ' . $name . ($url === null ? '' : ' (' . $url . ')')
+                    . $duration . $datesText . '.';
+                $start = $item['start_date'] ?? null;
+                $finish = $item['end_date'] ?? null;
+                if (is_string($start) && is_string($finish)
+                    && ($firstStart === '' || $start < $firstStart)) {
+                    $firstStart = $start;
+                    $firstEnd = $finish;
+                    $firstEnrollment = self::plain($item['enrollment_state'] ?? null);
+                }
             }
             $courseHtml .= '</ul>';
             $courseText = implode("\n", $lines);
@@ -575,52 +597,98 @@ final class OriginalPaymentMailTemplate
         }
         $details = [
             'N. de comanda' => $order,
-            'Data i hora' => $paidAt === null ? '' : self::paymentTimeForReader($paidAt),
             'Concepte' => ($payer === '' ? '' : $payer . ' | ') . $title,
             'Correu electrònic' => $email,
             'Import' => self::displayMoney($amount) . ' €',
             'Resultat' => 'Acceptat',
+            'Data i hora' => $paidAt === null ? '' : self::paymentTimeForReader($paidAt),
         ];
-        $numberList = array_values(array_filter(array_map(self::plain(...), $visibleInvoices)));
+        $numberList = array_values(array_unique(array_filter(array_map(self::plain(...), $visibleInvoices))));
         // The scoped recipient may have more than ten fiscal documents.
         // Never build an unbounded header or claim that they were attached.
         if ($numberList !== []) {
-            $details['Factures relacionades'] = count($numberList) > 10
+            $details[count($numberList) === 1 ? 'Factura relacionada' : 'Factures relacionades'] = count($numberList) > 10
                 ? 'Consulta de més de 10 factures pels canals fiscals autoritzats'
                 : implode(', ', $numberList);
         }
 
-        // Preserve the original practical campus instructions. Dates are
-        // mentioned only if frozen and still in the future at bank confirmation.
-        $campusHtml = '<p>Els alumnes que:</p>'
-            . '<ul style="list-style:square;margin:0 0 20px 28px;padding:0;">'
-            . '<li style="margin-top:8px;line-height:24px;"><strong>Feu per primera vegada un curs amb nosaltres</strong>, '
-            . 'rebreu les indicacions amb el nom d’usuari i contrasenya per accedir al campus virtual.</li>'
-            . '<li style="margin-top:8px;line-height:24px;"><strong>Ja havíeu fet algun curs amb nosaltres</strong>, '
-            . 'heu d’utilitzar el nom i la contrasenya que ja teniu. '
-            . 'Si no els recordeu, els podeu recuperar '
-            . '<a href="https://www.prisma.cat/campus/login/forgot_password.php">aquí</a>.</li></ul>';
-        $campusText = 'Si és el teu primer curs, rebràs les indicacions d’accés al campus virtual. '
-            . 'Si ja has fet un curs, utilitza les teves credencials o recupera-les a '
-            . 'https://www.prisma.cat/campus/login/forgot_password.php.';
-        if ($paidAt !== null && $firstStart !== ''
-            && preg_match('/^\d{4}-\d{2}-\d{2}$/D', $firstStart) === 1
-            && $firstStart > substr($paidAt, 0, 10)) {
-            $campusHtml .= '<p>Dos dies laborables abans de la data d’inici del primer curs '
-                . 'podràs entrar a l’aula per visualitzar el material de lectura. '
-                . 'Per accedir-hi, entra amb el teu usuari i contrasenya i ves a «Els meus cursos».</p>';
-            $campusText .= "\n\nDos dies laborables abans de l’inici del primer curs "
-                . 'podràs entrar a l’aula per visualitzar el material de lectura.';
+        // Use the first chronological course in the frozen intent, not the
+        // mail worker's clock. If dates are unknown, never promise activation.
+        $campusContext = CourseCampusMailPolicy::classify([
+            'mail_details' => [
+                'start_date' => $allCourseDatesKnown ? $firstStart : '',
+                'end_date' => $allCourseDatesKnown ? $firstEnd : '',
+            ],
+            'payment_datetime' => $paidAt,
+            'mail_enrollment_state' => $firstEnrollment,
+        ], null);
+        $campusState = $campusContext['state'];
+        $started = in_array($campusState,
+            ['STARTED_OPEN', 'STARTED_CLOSED', 'STARTED_WINDOW_UNKNOWN'], true)
+            && in_array($firstEnrollment, ['0', '1', 'M'], true);
+        $future = $campusState === 'BEFORE_START';
+        $campusHtml = '';
+        $campusText = '';
+        if ($future || $started) {
+            if ($started && $firstEnrollment === '0') {
+                $campusHtml .= '<p>En menys de 24 hores laborables '
+                    . 'podeu accedir al primer curs.</p>';
+                $campusText .= "En menys de 24 hores laborables podeu accedir al primer curs.\n\n";
+            }
+            $firstVerb = $future ? 'rebreu' : 'heu rebut';
+            $resetUrl = 'https://www.prisma.cat/campus/login/forgot_password.php';
+            $campusHtml .= '<p>Els alumnes que:</p>'
+                . '<ul style="list-style:square;margin:0 0 20px 28px;padding:0;">'
+                . '<li style="margin-top:8px;line-height:24px;">'
+                . '<strong>Feu per primera vegada un curs amb nosaltres</strong>, '
+                . $firstVerb . ' un correu electrònic amb el vostre nom d’usuari '
+                . 'i contrasenya per accedir al campus virtual.</li>'
+                . '<li style="margin-top:8px;line-height:24px;">'
+                . '<strong>Ja havíeu fet algun curs amb nosaltres</strong>, '
+                . 'heu d’utilitzar el nom i la contrasenya que ja teniu. '
+                . 'Si no els recordeu, els podeu recuperar '
+                . '<a href="' . self::esc($resetUrl) . '">aquí</a>.</li></ul>';
+            $campusText .= "Els alumnes que:\n"
+                . "- Feu per primera vegada un curs amb nosaltres, "
+                . $firstVerb . " un correu electrònic amb el vostre nom d’usuari i contrasenya per accedir al campus virtual.\n"
+                . "- Ja havíeu fet algun curs amb nosaltres, feu servir les credencials que ja teniu. "
+                . "Si no les recordeu: " . $resetUrl . '.';
+            if ($future) {
+                $campusHtml .= '<p>Dos dies laborables abans de la data d’inici '
+                    . 'del primer curs podràs entrar a l’aula per visualitzar el material de lectura. '
+                    . 'Per accedir-hi, entra amb el teu usuari i contrasenya i ves a «Els meus cursos».</p>';
+                $campusText .= "\n\nDos dies laborables abans de la data d’inici del primer curs "
+                    . 'podràs entrar a l’aula per visualitzar el material de lectura. '
+                    . 'Entra amb el teu usuari i contrasenya i ves a «Els meus cursos».';
+            } else {
+                $campusHtml .= '<p>Per accedir al primer curs, entra amb el teu '
+                    . 'usuari i contrasenya i ves a «Els meus cursos».</p>';
+                $campusText .= "\n\nPer accedir al primer curs, entra amb el teu "
+                    . 'usuari i contrasenya i ves a «Els meus cursos».';
+            }
+        } else {
+            // FINISHED or UNKNOWN: no invented activation or delivery promise.
+            $campusHtml = '<p>Per a qualsevol dubte sobre l’accés al campus virtual, '
+                . 'posa’t en contacte amb nosaltres.</p>';
+            $campusText = 'Per a qualsevol dubte sobre l’accés al campus virtual, '
+                . 'posa’t en contacte amb nosaltres.';
         }
         $attached = ($payload['mail_invoice_attached'] ?? null) === true;
         $invoiceHtml = $numberList === [] ? ''
-            : ($attached ? 'T’adjuntem les factures corresponents a aquest cobrament.'
-                : 'Les factures relacionades es poden consultar pels canals fiscals autoritzats.');
+            : ($attached
+                ? (count($numberList) === 1
+                    ? 'T’adjuntem la factura corresponent a aquest cobrament.'
+                    : 'T’adjuntem les factures corresponents a aquest cobrament.')
+                : (count($numberList) === 1
+                    ? 'La factura relacionada es pot consultar pels canals fiscals autoritzats.'
+                    : 'Les factures relacionades es poden consultar pels canals fiscals autoritzats.'));
         $invoiceText = $invoiceHtml;
         $subject = 'Confirmació matrícula ' . $title . ' | ' . $order;
         if ($paidAt !== null) $subject .= ' | ' . self::paymentDateForReader($paidAt);
+        $salutationName = trim($recipientName) !== ''
+            ? $recipientName : self::plain($payload['mail_contact_name'] ?? null);
         return self::build(
-            $subject, $recipientName,
+            $subject, $salutationName,
             'Hem rebut correctament el pagament de la matrícula del <em>pack</em> '
                 . '<strong style="color:#496baa">' . self::esc($title) . '</strong>'
                 . ($courses === [] ? '.' : ', que consta dels cursos següents:'),
@@ -687,7 +755,7 @@ final class OriginalPaymentMailTemplate
         if ($paidAt !== null) $subject .= ' | ' . self::paymentDateForReader($paidAt);
         $invoiceMessage = $numbers === [] ? ''
             : (($payload['mail_invoice_attached'] ?? null) === true
-                ? 'T’adjuntem les factures corresponents al receptor fiscal confirmat.'
+                ? 'T’adjuntem la factura corresponent al receptor fiscal confirmat'
                 : 'Les factures es consulten pels canals fiscals autoritzats.');
         return self::build(
             $subject, $recipientName, $introHtml, $introText, $details,
@@ -704,6 +772,96 @@ final class OriginalPaymentMailTemplate
      * @param array<string,string> $details
      * @return array{subject:string,html:string,text:string}
      */
+    /** Original REGAL wording and corporate signature, without public PDF URLs or bearer codes. */
+    public static function gift(
+        string $buyer, string $course, string $amount, string $order,
+        string $paidAt, string $expiresAt, bool $invoiceAttached, bool $resend = false
+    ): array {
+        $course = self::plain($course);
+        $buyer = self::plain($buyer);
+        if ($course === '' || !CourseLegacyNoticePolicy::isValidMoney($amount)
+            || CourseLegacyNoticePolicy::cents($amount) <= 0
+            || preg_match('/^[0-9]{4}[A-Za-z0-9]{0,8}$/D', $order) !== 1
+            || GiftValidityPolicy::isUnavailable($expiresAt)
+            || GiftValidityPolicy::expiryFromMovement($paidAt) !== substr($expiresAt,0,19)) {
+            throw new \InvalidArgumentException('Gift mail lacks verified purchase or validity');
+        }
+        $expiry = (new \DateTimeImmutable($expiresAt, new \DateTimeZone('UTC')))
+            ->setTimezone(new \DateTimeZone('Europe/Madrid'))->format('d/m/Y H:i:s');
+        $paid = \DateTimeImmutable::createFromFormat('!Y-m-d H:i:s', substr($paidAt,0,19),new \DateTimeZone('Europe/Madrid'));
+        $subject = $resend ? 'Reenviament de la targeta regal' : 'Confirmació de pagament del val regal';
+        $intro = $resend
+            ? 'T’adjuntem de nou la targeta regal que vas comprar a PrisMa.'
+            : 'Hem rebut correctament el teu pagament per al val regal.';
+        $attachment = $resend
+            ? 'La targeta adjunta és la mateixa que es va generar amb la compra. El codi i la vigència originals no han canviat.'
+            : 'En el PDF adjunt trobaràs la targeta regal, amb el disseny escollit i el codi de bescanvi.';
+        $instructions = 'Per bescanviar-lo, entra a l’apartat Bescanvia del web de PrisMa i introdueix el codi que consta a la targeta.';
+        $validity = 'Et recordem que el codi té una validesa d’un any des de la compra de la targeta regal.';
+        $thanks = 'Gràcies per haver escollit regalar un dels nostres cursos!';
+        $extra = [$attachment,$instructions,$validity,$thanks];
+        $extraHtml = implode('',array_map(static fn(string $line):string=>'<p>'.self::esc($line).'</p>',$extra));
+        $invoice = $resend ? '' : ($invoiceAttached
+            ? 'També t’adjuntem la factura.'
+            : 'La factura es gestiona separadament pel canal fiscal autoritzat.');
+        return self::build($subject,$buyer,self::esc($intro),$intro,[
+            'Curs o val regal'=>$course,
+            'Import'=>self::displayMoney($amount).' €',
+            'Data i hora de compra'=>$paid->format('d/m/Y H:i:s'),
+            'N. de comanda'=>$order,
+            'Data de caducitat'=>$expiry,
+        ],'', $extraHtml,implode("\n\n",$extra),$invoice,$invoice);
+    }
+
+    /** REGAL KO uses the original wording, but no unsupported promise of a new charge. */
+    public static function giftDenied(array $snapshot,string $order,string $amount,string $response,
+        ?string $bankDateTime,?string $retryUrl,string $recipientRole='COMPRADOR'): array
+    {
+        $context=RedsysDeniedPaymentNoticePolicy::subjectContext('REGAL',$snapshot);
+        if (!in_array($recipientRole,['COMPRADOR','RESGUARD'],true)
+            || ($recipientRole==='RESGUARD' && $retryUrl!==null)) {
+            throw new \InvalidArgumentException('Invalid gift denial recipient or internal retry capability');
+        }
+        if (!preg_match('/^[0-9]{4}[A-Za-z0-9]{0,8}$/D',$order)
+            || !CourseLegacyNoticePolicy::isFinalPaymentDenialCode($response)
+            || !CourseLegacyNoticePolicy::isValidMoney($amount) || CourseLegacyNoticePolicy::cents($amount)<=0
+            || ($bankDateTime!==null && !preg_match('~^\d{2}/\d{2}/\d{4} \d{2}:\d{2}:\d{2}$~D',$bankDateTime))
+            || ($retryUrl!==null && !preg_match('~^https://pay-(?:dev|pre)\.prisma\.cat/regal/pagament/v2\.[A-Za-z0-9_-]{20,1000}$~D',$retryUrl))) {
+            throw new \InvalidArgumentException('Invalid gift denial presentation');
+        }
+        if ($retryUrl!==null) {
+            $host=getenv('SIF_ENV')==='preproduction'?'pay-pre.prisma.cat':'pay-dev.prisma.cat';
+            if(parse_url($retryUrl,PHP_URL_HOST)!==$host) throw new \InvalidArgumentException('Gift retry environment mismatch');
+        }
+        $title=$context['title'];
+        if ($recipientRole==='RESGUARD') {
+            $intro='S’ha registrat un intent de pagament TPV denegat del val regal.';
+            $note='Aquest intent no és un cobrament confirmat i no ha generat cap factura. Consulta l’estat actual al SIF abans de fer cap gestió.';
+            return self::build('Pagament TPV denegat - Val regal - '.$order,'Gestió',self::esc($intro),$intro,[
+                'Curs o val regal'=>$title,'Import'=>self::displayMoney($amount).' €',
+                'N. de comanda'=>$order,'Data i hora'=>$bankDateTime??'',
+                'Resultat'=>'Denegat '.$response,
+            ],'', '<p>'.self::esc($note).'</p>',$note,'','');
+        }
+        $intro='Hem detectat que el teu pagament amb targeta del val regal per al curs '.$title.' no s’ha completat amb èxit.';
+        $help=$retryUrl===null
+            ? 'Posa’t en contacte amb nosaltres perquè puguem revisar l’estat del pagament abans que ho tornis a intentar.'
+            : 'Pots tornar a intentar-ho des de la pàgina segura de pagament. Si ja has completat la compra, no facis un altre pagament.';
+        $bank='Recorda que per realitzar el pagament cal que des de la teva entitat bancària t’hagin activat el servei de pagament segur.';
+        $html='<p>'.self::esc($help).'</p>';
+        $text=$help;
+        if($retryUrl!==null) {
+            $html.='<p><a href="'.self::esc($retryUrl).'">Tornar a la pàgina de pagament</a></p>';
+            $text.="\n".$retryUrl;
+        }
+        return self::build('Error en el pagament del val regal',self::plain($snapshot['gift']['NOMC']??''),
+            self::esc($intro),$intro,[
+                'Curs o val regal'=>$title,'Import'=>self::displayMoney($amount).' €',
+                'N. de comanda'=>$order,'Data i hora'=>$bankDateTime??'',
+                'Resultat'=>'Denegat '.$response,
+            ],'', $html.'<p>'.self::esc($bank).'</p>',$text."\n\n".$bank,'','');
+    }
+
     private static function build(
         string $subject,
         string $recipientName,
@@ -767,6 +925,26 @@ final class OriginalPaymentMailTemplate
      * Original Redsys time stored in Europe/Madrid, not the cron send time.
      * Missing historic values render without guessing a date.
      */
+    private static function packCourseUrl(mixed $path): ?string
+    {
+        if (!is_string($path) || strlen($path) > 800
+            || preg_match('~^/[A-Za-z0-9][A-Za-z0-9/._%+?=&,-]*$~D', $path) !== 1
+            || str_contains($path, '//') || str_contains($path, '..')) {
+            return null;
+        }
+        // Never mix checkout environments or open external redirect targets.
+        $env = strtolower(trim((string) getenv('SIF_ENV')));
+        $base = match ($env) {
+            'development' => 'https://web-dev.prisma.cat',
+            'preproduction' => 'https://web-pre.prisma.cat',
+            'production' => 'https://www.prisma.cat',
+            default => null,
+        };
+        // TEST/local have no approved WEB catalogue host. Never cross to PROD
+        // or DEV when the runtime environment is unknown or unpaired.
+        return $base === null ? null : $base . $path;
+    }
+
     private static function paymentTimestamp(mixed $raw): ?string
     {
         if ($raw === null || $raw === '') return null;

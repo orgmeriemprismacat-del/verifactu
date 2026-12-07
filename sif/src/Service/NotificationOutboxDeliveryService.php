@@ -24,7 +24,9 @@ final class NotificationOutboxDeliveryService
     public function claim(
         \PDO $db,
         string $uuidNotification,
-        string $channel = 'SMTP'
+        string $channel = 'SMTP',
+        ?string $expectedRecipientHash = null,
+        ?string $expectedTemplateCode = null
     ): array {
         $uuidNotification = trim($uuidNotification);
         $channel = strtoupper(trim($channel));
@@ -99,6 +101,10 @@ final class NotificationOutboxDeliveryService
                 }
             }
 
+            if ($expectedTemplateCode !== null
+                && !hash_equals($expectedTemplateCode, (string) $row['TEMPLATE_CODE'])) {
+                throw SifException::conflict('Notification template does not match delivery request');
+            }
             $status = strtoupper((string) $row['STATUS']);
             if ($status === 'SENT') {
                 self::commitConfirmed($db);
@@ -148,6 +154,16 @@ final class NotificationOutboxDeliveryService
                 throw SifException::conflict(
                     'Notification cannot be claimed from current status'
                 );
+            }
+            if ($expectedRecipientHash !== null
+                && !hash_equals($expectedRecipientHash, (string) $row['RECIPIENT_HASH'])) {
+                self::commitConfirmed($db);
+                return [
+                    'should_send' => false,
+                    'status' => 'PENDING',
+                    'reason' => 'RECIPIENT_MISMATCH_REQUIRES_REVIEW',
+                    'uuid_notification' => $uuidNotification,
+                ];
             }
 
             $nextAttemptAt = trim((string) ($row['NEXT_ATTEMPT_AT'] ?? ''));

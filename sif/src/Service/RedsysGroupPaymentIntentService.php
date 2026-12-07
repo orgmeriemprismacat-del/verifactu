@@ -84,18 +84,19 @@ final class RedsysGroupPaymentIntentService
         }
         $createdBy = trim((string) ($input['created_by'] ?? 'pay-prisma-cat'));
 
+        // An accepted WEB quote is required for the ORIGINAL group price
+        // even when the optional UC091 bank-event preflight is not enabled.
+        // Read it transactionally; never reconstruct past tariffs from today.
         $ownsWebRead = false;
-        if ($uc091Enabled) {
-            if ($sifDb === $legacyDb) {
-                throw SifException::conflict('UC091 requires independent SIF and WEB connections');
+        if ($sifDb === $legacyDb) {
+            throw SifException::conflict('GRUP frozen quote requires independent SIF and WEB connections');
+        }
+        if (!$legacyDb->inTransaction()) {
+            if ($legacyDb->exec('SET TRANSACTION ISOLATION LEVEL REPEATABLE READ') === false
+                || !$legacyDb->beginTransaction()) {
+                throw SifException::conflict('GRUP frozen quote WEB read transaction is unavailable');
             }
-            if (!$legacyDb->inTransaction()) {
-                if ($legacyDb->exec('SET TRANSACTION ISOLATION LEVEL REPEATABLE READ') === false
-                    || !$legacyDb->beginTransaction()) {
-                    throw SifException::conflict('UC091 WEB read transaction is unavailable');
-                }
-                $ownsWebRead = true;
-            }
+            $ownsWebRead = true;
         }
         try {
         $snapshot = $this->legacySnapshots->loadByIdpag(
@@ -114,18 +115,27 @@ final class RedsysGroupPaymentIntentService
             $snapshot['billing_confirmed_at'] = $confirmation['confirmed_at'];
             $snapshot['confirmed_group_scope'] = $confirmation['group_scope'];
         }
-        if ($uc091Enabled) {
-            // This staging preview is not evidence of payment or banking.
-            // Its identities and commercial prices come from the accepted WEB
-            // quote inside the same RR transaction as legacy enrollment.
-            $preStage = Uc091GroupCommercialPreflight::previewAndBuild(
-                $legacyDb, $snapshot, $idpag, $requestedAmount,
-                fn (array $trusted): array => $this->legacyPayloads->build($trusted)
-            );
-            $snapshot = $preStage['snapshot'];
-            $invoicePayload = $preStage['invoice_payload'];
-        } else {
-            $invoicePayload = $this->legacyPayloads->build($snapshot);
+        // Commercial-only preflight: the actual member set, accepted original
+        // unit price and discounted group price are read from UC091's
+        // immutable quote journal, not the mutable current pricing table.
+        $preStage = Uc091GroupCommercialPreflight::previewAndBuild(
+            $legacyDb, $snapshot, $idpag, $requestedAmount,
+            fn (array $trusted): array => $this->legacyPayloads->build($trusted)
+        );
+        $snapshot = $preStage['snapshot'];
+        $invoicePayload = $preStage['invoice_payload'];
+
+        if (!$uc091Enabled) {
+            // A frozen commercial quote is NOT proof of a SIF-locked bank
+            // event. Keep its price custody for invoice generation without
+            // claiming UC091's optional fraction-specific authorizations.
+            $snapshot['group_discount_quote_sha256'] =
+                $snapshot['uc091_accepted_quote_sha256'];
+            foreach (array_keys($snapshot) as $key) {
+                if (is_string($key) && str_starts_with($key, 'uc091_')) {
+                    unset($snapshot[$key]);
+                }
+            }
         }
 
         $totalCents = $this->moneyToCents(
@@ -446,7 +456,7 @@ final class RedsysGroupPaymentIntentService
             // or commits academic rows, and cannot make two DBs atomic.
             // SIF decides rollback/commit for its own staged operations.
             if ($ownsWebRead && $legacyDb->inTransaction() && !$legacyDb->rollBack()) {
-                throw SifException::unavailable('UC091 WEB read transaction cleanup failed; reconcile response');
+                throw SifException::unavailable('GRUP frozen WEB quote read cleanup failed; reconcile response');
             }
         }
     }

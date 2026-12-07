@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Prisma\Sif\Service;
 
+require_once __DIR__ . '/CronLogFileNamer.php';
+
 /**
  * Private Comvive worker-result journal; whitelist only non-sensitive fields.
  * Recording is required before invoking a transport or document writer.
@@ -12,10 +14,13 @@ final class PostPaymentCronResultRecorder
 {
     private const ROLES = [
         'AEAT_TEST' => 'postpayment-aeat-test-last.json',
+        // Separate DEV-only 20-record SOAP candidate; never overwrite legacy.
+        'AEAT_BATCH20_DEV' => 'aeat-batch20-dev-last.json',
         'AEAT_READINESS' => 'postpayment-aeat-readiness-last.json',
         'PDF' => 'postpayment-pdf-last.json',
         'COURSE_SMTP_QA' => 'postpayment-course-mail-last.json',
         'RECEIPT_SMTP_QA' => 'postpayment-receipt-mail-last.json',
+        'GIFT_SMTP_QA' => 'postpayment-gift-mail-last.json',
         'PAYMENT_DENIED_MAIL_QA' => 'postpayment-denied-mail-last.json',
         'COURSE_LEGACY_PLAN' => 'course-legacy-notice-plan-last.json',
         'COURSE_LEGACY_SMTP_QA' => 'course-legacy-notice-mail-last.json',
@@ -23,6 +28,24 @@ final class PostPaymentCronResultRecorder
         'DISCOUNT_EVIDENCE_SMTP_QA' => 'discount-evidence-mail-last.json',
         'NOVICE_SECRETARY_SMTP_QA' => 'novice-secretary-mail-last.json',
         'AEAT_INCIDENT_MAIL' => 'aeat-incident-mail-last.json',
+    ];
+
+    // New readable cron aliases receive separate reports; direct legacy launchers
+    // still write to ROLES without renaming or losing operational history.
+    private const ALIASES = [
+        'AEAT_TEST' => 'factures-enviar-registres-aeat',
+        'AEAT_BATCH20_DEV' => 'factures-enviar-registres-aeat-lot20',
+        'PDF' => 'factures-generar-pdf',
+        'COURSE_SMTP_QA' => 'correus-confirmacio-pagament-curs',
+        'RECEIPT_SMTP_QA' => 'correus-resguards-pack-grup',
+        'GIFT_SMTP_QA' => 'correus-confirmacio-pagament-regal',
+        'PAYMENT_DENIED_MAIL_QA' => 'correus-pagaments-denegats',
+        'COURSE_LEGACY_PLAN' => 'avisos-interns-curs-preparar-cua',
+        'COURSE_LEGACY_SMTP_QA' => 'correus-avisos-interns-curs',
+        'USOC_SECRETARY_SMTP_QA' => 'correus-validacions-usoc',
+        'DISCOUNT_EVIDENCE_SMTP_QA' => 'correus-descomptes-documentals',
+        'NOVICE_SECRETARY_SMTP_QA' => 'correus-docent-novell',
+        'AEAT_INCIDENT_MAIL' => 'correus-incidencies-aeat',
     ];
 
     public static function blocked(string $root, string $role, string $code): void
@@ -70,9 +93,9 @@ final class PostPaymentCronResultRecorder
             $success = $isAeatReadiness
                 ? (($payload['ready_to_send'] ?? null) === true)
                 : (($payload['ok'] ?? null) === true);
-            if ($role === 'AEAT_INCIDENT_MAIL') {
+            if ($role === 'AEAT_INCIDENT_MAIL' || $role === 'AEAT_BATCH20_DEV') {
                 // A fatal after an apparent CLI success must not be recorded
-                // as a successfully completed SMTP run.
+                // as a successful fiscal/SMTP run.
                 $lastError = error_get_last();
                 if (is_array($lastError) && in_array(($lastError['type'] ?? null),
                     [E_ERROR, E_PARSE, E_CORE_ERROR, E_COMPILE_ERROR, E_USER_ERROR], true)) {
@@ -162,6 +185,7 @@ final class PostPaymentCronResultRecorder
             // Retain only aggregate integers, not invoices, addresses or
             // provider/AEAT payload details.
             foreach (['selected', 'scanned', 'processed', 'failed', 'not_sent', 'attempts',
+                'batch_limit', 'accepted', 'accepted_with_errors', 'rejected', 'reconciled',
                 'scanned_confirmed', 'scanned_denied', 'eligible_messages',
                 'enqueued', 'reused', 'review', 'archive_copies',
                 'pending', 'deferred', 'inflight', 'failed_existing'] as $key) {
@@ -330,7 +354,7 @@ final class PostPaymentCronResultRecorder
 
     private static function reportEnvironment(string $role): string
     {
-        if ($role !== 'AEAT_INCIDENT_MAIL') return 'development';
+        if (!in_array($role, ['AEAT_INCIDENT_MAIL', 'GIFT_SMTP_QA'], true)) return 'development';
         $environment = strtolower(trim((string) getenv('SIF_ENV')));
         return in_array($environment, ['development', 'test', 'preproduction', 'production'], true)
             ? $environment : 'unknown';
@@ -340,7 +364,10 @@ final class PostPaymentCronResultRecorder
     {
         $private = $root . '/private';
         $directory = $private . '/logs';
-        $target = $directory . '/' . self::ROLES[$role];
+        $name = CronLogFileNamer::forAlias(
+            $root, self::ALIASES[$role] ?? '', self::ROLES[$role]
+        );
+        $target = $directory . '/' . $name;
         if (!is_dir($private) || is_link($private)
             || realpath($private) !== $private) {
             return false;

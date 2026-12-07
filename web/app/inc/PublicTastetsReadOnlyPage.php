@@ -41,8 +41,8 @@ final class PublicTastetsReadOnlyPage
         if ($detail && !preg_match('~^/tastets/[a-z0-9][a-z0-9-]{1,99}/?$~D', $uri)) {
             self::fail(404, 'PAGE_NOT_FOUND');
         }
-        if (getenv('SIF_ENV') !== 'development'
-            || strtolower((string) ($_SERVER['HTTP_HOST'] ?? '')) !== 'web-dev.prisma.cat'
+        if (!in_array(getenv('SIF_ENV'), ['development', 'preproduction'], true)
+            || strtolower((string) ($_SERVER['HTTP_HOST'] ?? '')) !== (getenv('SIF_ENV') === 'preproduction' ? 'web-pre.prisma.cat' : 'web-dev.prisma.cat')
             || getenv('WEB_TASTETS_READ_ONLY_ENABLED') !== '1') {
             self::fail(503, 'WEB_TASTETS_NOT_READY');
         }

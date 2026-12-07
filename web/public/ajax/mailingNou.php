@@ -3,46 +3,54 @@ require_once (is_file(__DIR__ . '/../../app/PrismaWebLayout.php') ? __DIR__ . '/
 require_once PrismaWebLayout::path('inc/NewsletterSubmissionRequest.php');
 require_once PrismaWebLayout::path('inc/NewsletterConfirmationCapability.php');
 require_once PrismaWebLayout::path('inc/PublicWebMutationAuthorization.php');
+require_once PrismaWebLayout::path('inc/NewsletterPayFooterSubmission.php');
 
 header('Content-Type: text/plain; charset=utf-8');
 header('Cache-Control: private, no-store, max-age=0');
 header('Referrer-Policy: no-referrer');
 header('X-Content-Type-Options: nosniff');
 
+// Native PAY forms submit to WEB in a new tab. Ordinary WEB AJAX remains
+// same-origin, and both routes share the existing single REQUEST writer.
+$payForm = NewsletterPayFooterSubmission::isAuthorized($_SERVER);
+$respond = static function (string $message, int $status = 200) use ($payForm): never {
+    NewsletterPayFooterSubmission::respond($message, $status, $payForm);
+};
+
 // Reject before opening the DB or loading a mail class when the request or
 // authoritative local confirmation dependency is unavailable.
 if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') {
     header('Allow: POST');
     http_response_code(405);
-    exit('Mètode no permès.');
+    $respond('Mètode no permès.', 405);
 }
 try {
-    PublicWebMutationAuthorization::assertSameOriginAjax();
+    if (!$payForm) PublicWebMutationAuthorization::assertSameOriginAjax();
     NewsletterSubmissionRequest::assertWebHost((string) ($_SERVER['HTTP_HOST'] ?? ''));
 } catch (InvalidArgumentException $error) {
     http_response_code(403);
-    exit('Sol·licitud no autoritzada.');
+    $respond('Sol·licitud no autoritzada.', 403);
 } catch (Throwable $error) {
     http_response_code($error->getCode() === 403 ? 403 : 503);
-    exit('Sol·licitud no disponible.');
+    $respond('Sol·licitud no disponible.', $error->getCode() === 403 ? 403 : 503);
 }
 try {
     $correu = NewsletterSubmissionRequest::email($_POST, $_GET);
 } catch (InvalidArgumentException $error) {
     http_response_code(422);
-    exit('Sol·licitud no vàlida.');
+    $respond('Sol·licitud no vàlida.', 422);
 }
 $newsletterDependency = NewsletterSubmissionRequest::dependencyStatus();
 if (!$newsletterDependency['available']) {
     http_response_code(503);
-    exit('El servei de subscripció no està disponible temporalment.');
+    $respond('El servei de subscripció no està disponible temporalment.', 503);
 }
 try {
     $capability = new NewsletterConfirmationCapability();
     $capability->prepare();
 } catch (Throwable $error) {
     http_response_code(503);
-    exit('El servei de subscripció no està disponible temporalment.');
+    $respond('El servei de subscripció no està disponible temporalment.', 503);
 }
 
 // Keep the existing REQUEST writer and sender identities. This never activates
@@ -52,6 +60,7 @@ require_once PrismaWebLayout::path('Mail.php');
 $connexio = null;
 $statementOpen = false;
 $connectionOpen = false;
+$resultMessage = 'El servei de subscripció no està disponible temporalment.';
 try {
     $token = $capability->issue($correu, static function () use (
         $correu, &$connexio, &$connectionOpen, &$statementOpen
@@ -91,11 +100,11 @@ try {
     $alumne->sendMessage();
 
     // Existing frontend wire response means REQUESTED, never confirmed/ACTIVE.
-    echo 'ok';
+    $resultMessage = 'ok';
 } catch (Throwable $error) {
     http_response_code(503);
     error_log('NEWSLETTER_REQUEST_UNAVAILABLE');
-    echo 'El servei de subscripció no està disponible temporalment.';
+    $resultMessage = 'El servei de subscripció no està disponible temporalment.';
 } finally {
     if ($statementOpen) {
         try { $connexio->closeStmt(); } catch (Throwable $ignored) {}
@@ -104,3 +113,5 @@ try {
         try { $connexio->desconectarBD(); } catch (Throwable $ignored) {}
     }
 }
+
+$respond($resultMessage, http_response_code() ?: 200);

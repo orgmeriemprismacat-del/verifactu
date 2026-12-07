@@ -30,6 +30,13 @@ $check(is_string($groupProducer)
     && str_contains($groupProducer, '$hashIdPag = Uc118GroupConfirmationTokenV2::issue('),
     'GRUP payment stays V1/gp2 under policy and separate from academic gc2');
 
+$continue = $router->resolve('/continuarPagamentGrup?view=0123456789abcdef', 'POST');
+$check($continue['status'] === 200
+    && $continue['file'] === 'pagina_continuar_pagament_grup.php',
+    'authenticated academic POST has a dedicated allowlisted action');
+$denied = $router->resolve('/continuarPagamentGrup', 'GET');
+$check($denied['status'] === 405, 'GET cannot mint group payment access');
+
 $route = $router->resolve($paymentPath, 'GET');
 $check($route['status'] === 200 && $route['file'] === 'pagina_pagament_grup_automatic.php',
     'original payment page route');

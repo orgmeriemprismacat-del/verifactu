@@ -353,7 +353,7 @@ final class PublicTastetsOriginalLayout
             '<link rel="stylesheet" href="/css1619773569/tastets-compat.css?ver=2">' .
             ($detail ? '<link rel="stylesheet" href="/css1619773569/tastet.min.css">' .
                 '<link rel="stylesheet" href="/css1619773569/bescanvia.min.css">' .
-                '<link rel="stylesheet" href="/css1619773569/prisma-resum.css?ver=6">' : '') .
+                '<link rel="stylesheet" href="/css1619773569/prisma-resum.css?ver=7">' : '') .
             '<style>.cnt-tastet .img-overlay{width:100%}' .
             '.cnt-tastet h3 a{color:inherit;text-decoration:none}' .
             '.cnt-tastet h3 a:hover,.cnt-tastet h3 a:focus{text-decoration:underline}' .

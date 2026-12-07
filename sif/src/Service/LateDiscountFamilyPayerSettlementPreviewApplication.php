@@ -32,7 +32,7 @@ final class LateDiscountFamilyPayerSettlementPreviewApplication
             || preg_match('/^UC090\.FAMILY\.[a-f0-9]{64}$/D',$payload['case_id']) !== 1) {
             throw new \InvalidArgumentException('UC090 family settlement preview requires only a frozen payer case.');
         }
-        if (getenv('SIF_ENV') !== 'development'
+        if (!in_array(getenv('SIF_ENV'), ['development', 'preproduction'], true)
             || getenv('SIF_UC090_FAMILY_SETTLEMENT_PREVIEW_DEV_ENABLED') !== '1'
             || $this->db->inTransaction()) {
             throw new \LogicException('UC090 family settlement preview disabled or caller transaction held.');
@@ -94,7 +94,7 @@ final class LateDiscountFamilyPayerSettlementPreviewApplication
         LateDiscountPayerIdentity $identity,array $members):array
     {
         LateDiscountFamilyData::transaction($this->db);
-        if(getenv('SIF_ENV')!=='development'
+        if(!in_array(getenv('SIF_ENV'), ['development', 'preproduction'], true)
             ||getenv('SIF_UC090_FAMILY_SETTLEMENT_PREVIEW_DEV_ENABLED')!=='1'
             ||!is_array($members)||$members===[]){
             throw new \LogicException('UC090 locked family monetary source unavailable.');

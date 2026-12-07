@@ -38,7 +38,7 @@
         retry.hidden = !retryVisible;
         var isConfirmed = status === 'CONFIRMED';
         write(documentNote, isConfirmed
-            ? 'La factura i el correu de confirmació es gestionen per separat. Aquesta pantalla no acredita que el PDF estigui disponible ni que el correu s’hagi enviat.'
+            ? 'Rebràs un correu de confirmació del pagament. Pot trigar aproximadament 5 minuts a arribar.'
             : '');
         documentNote.hidden = !isConfirmed;
         progress.hidden = status !== 'PENDING' && status !== 'PROCESSING';

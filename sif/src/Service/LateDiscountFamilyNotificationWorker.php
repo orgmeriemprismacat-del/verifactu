@@ -19,7 +19,7 @@ final class LateDiscountFamilyNotificationWorker
 
     public function process(string $case,bool $send=false):array
     {
-        if(getenv('SIF_ENV')!=='development'
+        if(!in_array(getenv('SIF_ENV'), ['development', 'preproduction'], true)
             ||getenv('SIF_UC090_FAMILY_NOTIFICATION_WORKER_DEV_ENABLED')!=='1'
             ||($send && ($this->transport===null
                 ||getenv('SIF_UC090_FAMILY_NOTIFICATION_REAL_SEND_ENABLED')!=='1'))

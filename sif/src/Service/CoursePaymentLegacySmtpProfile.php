@@ -22,23 +22,40 @@ final class CoursePaymentLegacySmtpProfile
 {
     public const SOURCE = 'WEB_PARAMS_AUTENTIFICACIO_PAGAMENT';
 
+    /** Same destination used by SMTP and the durable OTP challenge. */
+    public static function deliveryDestination(string $environment, string $recipient): string
+    {
+        $destination = match ($environment) {
+            'development' => strtolower(trim((string)getenv('SIF_DEV_SMTP_TEST_RECIPIENT'))),
+            'preproduction' => $recipient,
+            default => throw new \RuntimeException('PAYMENT_OTP_FEATURE_DISABLED', 503),
+        };
+        if (filter_var($destination, FILTER_VALIDATE_EMAIL) === false
+            || strpbrk($destination, "\r\n\0") !== false) {
+            throw new \RuntimeException($environment === 'development'
+                ? 'PAYMENT_OTP_DEV_QA_ADDRESS_UNAVAILABLE' : 'PAYMENT_OTP_RECIPIENT_UNAVAILABLE', 503);
+        }
+        return $destination;
+    }
+
     /**
-     * First rollout is DEV-only. Do not silently change PRE/PROD source.
+     * DEV and PRE each read the WEB database belonging to their environment.
      *
      * @return array{host:string,port:int,security:string,username:string,password:string,from_email:string,from_name:string,reply_to:string}
      */
     public function resolve(\PDO $web, string $environment): array
     {
-        if ($environment !== 'development'
+        $expectedDatabase = ['development' => 'web_dev', 'preproduction' => 'web_pre'][$environment] ?? null;
+        if ($expectedDatabase === null
             || $web->inTransaction()
             || $web->getAttribute(\PDO::ATTR_ERRMODE) !== \PDO::ERRMODE_EXCEPTION) {
             throw SifException::conflict('Legacy course SMTP source requires independent DEV read');
         }
 
-        // Verify the connection points to web_dev, not another WEB schema
+        // Verify the connection points to the same environment, not another WEB schema
         // with a possibly valid but production-sensitive params table.
         $db = $web->query('SELECT DATABASE()');
-        if (!$db instanceof \PDOStatement || $db->fetchColumn() !== 'web_dev') {
+        if (!$db instanceof \PDOStatement || $db->fetchColumn() !== $expectedDatabase) {
             throw SifException::conflict('Legacy course SMTP WEB database target invalid');
         }
         $stmt = $web->prepare(

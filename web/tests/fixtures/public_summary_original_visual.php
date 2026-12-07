@@ -13,8 +13,12 @@ $model = [
     'alt' => 'Caràtula de presentació del curs',
     'videoId' => 'AbCdE_fGh12',
     'hours' => '100 h',
-    'levels' => [],
+    'levels' => ['Primària (CS)', 'Secundària'],
     'profiles' => ['Diversitat'],
+    'enrollmentOpen' => true,
+    'subsidized' => false,
+    'pendingProfile' => false,
+    'priceLabel' => '80–90 €',
     'items' => [],
     'cdd' => '',
 ];

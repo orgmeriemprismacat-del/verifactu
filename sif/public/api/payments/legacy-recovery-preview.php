@@ -23,9 +23,9 @@ if (strtoupper((string) ($_SERVER['REQUEST_METHOD'] ?? '')) !== 'POST') {
 }
 $expectedHost = strtolower(trim((string) getenv('SIF_LEGACY_RECOVERY_EXPECTED_HOST')));
 $host = strtolower(trim((string) ($_SERVER['HTTP_HOST'] ?? '')));
-if (getenv('SIF_ENV') !== 'development'
+if (!in_array(getenv('SIF_ENV'), ['development', 'preproduction'], true)
     || getenv('SIF_LEGACY_RECOVERY_PREVIEW_ENABLED') !== '1'
-    || $expectedHost !== 'pay-dev.prisma.cat'
+    || $expectedHost !== (getenv('SIF_ENV') === 'preproduction' ? 'pay-pre.prisma.cat' : 'pay-dev.prisma.cat')
     || !hash_equals($expectedHost, $host)) {
     JsonResponse::send(['ok' => false, 'error' => 'Recovery unavailable'], 503);
     return;

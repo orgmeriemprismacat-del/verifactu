@@ -12,7 +12,7 @@ require_once PrismaWebLayout::path('inc/FiscalRecipientIdentification.php');
 
 header('Content-Type: text/html; charset=utf-8');
 header('Cache-Control: private, no-store, max-age=0');
-header('Referrer-Policy: no-referrer'); header('X-Content-Type-Options: nosniff');
+header('Referrer-Policy: strict-origin'); header('X-Content-Type-Options: nosniff');
 header('X-Robots-Tag: noindex, nofollow, noarchive');
 // Reuse the independent PrisMa shell from the course billing step. All
 // header/footer requests stay on PAY and carry no fiscal data or credentials.
@@ -31,7 +31,7 @@ header("Content-Security-Policy: default-src 'none'; script-src 'self'; connect-
     . "img-src 'self' " . $billingWebAssetsBase . " data:; "
     . "font-src 'self' " . $billingWebAssetsBase
     . " https://cdnjs.cloudflare.com https://use.fontawesome.com data:; "
-    . "form-action 'self'; base-uri 'none'; frame-ancestors 'none'; "
+    . "form-action 'self' " . $billingWebAssetsBase . "; base-uri 'none'; frame-ancestors 'none'; "
     . "frame-src 'none'; object-src 'none'");
 
 $sourceType = $recipientCheckoutSource ?? null;
@@ -121,6 +121,7 @@ try {
             if (!is_string($value)) $confirmationInputValid = false;
             $input[$field] = $value;
         }
+        $input['email_confirmation'] = $_POST['billing_email_confirmation'] ?? null;
         $payer = ['name' => $_POST['payer_name'] ?? null, 'document' => $_POST['payer_document'] ?? null];
         if (!is_string($payer['name']) || !is_string($payer['document'])) $confirmationInputValid = false;
         $selection = $_POST['selected_inscription_ids'] ?? null;
@@ -256,6 +257,7 @@ $escape = static fn(mixed $value): string => htmlspecialchars((string) $value, E
 <!doctype html>
 <html lang="ca">
 <head>
+    <script defer src="/js1619773569/prisma-autocomplete-off.js?ver=20261121"></script>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="robots" content="noindex,nofollow,noarchive">
@@ -435,7 +437,8 @@ $escape = static fn(mixed $value): string => htmlspecialchars((string) $value, E
       .billing-compact-price{font-size:1.45rem}
     }
   </style>
-  <script defer src="/js1619773569/pay-billing-confirmation-shell.js?ver=uc088-recipient-shell-20261116"></script>
+  <script defer src="/js1619773569/prisma-email-reentry.js?ver=20261120"></script>
+<script defer src="/js1619773569/pay-billing-confirmation-shell.js?ver=uc088-recipient-shell-20261116"></script>
   <script defer src="/js1619773569/pay-recipient-fiscal-choice.js?ver=uc088-fiscal-editor-course-20261117"></script>
 </head>
 <body class="index billing-checkout" data-prisma-shell="<?= $billingWebAssetsBase !== '' ? 'enabled' : 'fallback' ?>">
@@ -536,7 +539,7 @@ $escape = static fn(mixed $value): string => htmlspecialchars((string) $value, E
           </dl>
         </section>
       </section>
-      <form id="recipient-billing-final-form" class="billing-form" method="post" action="<?= $escape(PrismaPayUrls::url('/pagamentReceptor/')) ?>">
+      <form autocomplete="off" id="recipient-billing-final-form" class="billing-form" method="post" action="<?= $escape(PrismaPayUrls::url('/pagamentReceptor/')) ?>">
         <input type="hidden" name="source_type" value="<?= $escape($sourceType) ?>">
         <input type="hidden" name="idPag" value="<?= $escape($idpag) ?>">
         <input type="hidden" name="checkout_token" value="<?= $escape($token) ?>">
@@ -561,7 +564,7 @@ $escape = static fn(mixed $value): string => htmlspecialchars((string) $value, E
         </div>
       </form>
 <?php else: ?>
-      <form id="recipient-billing-entry-form" class="billing-form" method="post" action="<?= $escape(PrismaPayUrls::url($formPath)) ?>" data-recipient-summary="<?= $recipientCollapsedByDefault ? '1' : '0' ?>">
+      <form autocomplete="off" id="recipient-billing-entry-form" class="billing-form" method="post" action="<?= $escape(PrismaPayUrls::url($formPath)) ?>" data-recipient-summary="<?= $recipientCollapsedByDefault ? '1' : '0' ?>">
         <input type="hidden" name="idPag" value="<?= $escape($idpag) ?>">
         <input type="hidden" name="<?= $escape($tokenField) ?>" value="<?= $escape($token) ?>">
         <input type="hidden" name="billing_csrf" value="<?= $escape($csrf) ?>">
@@ -609,7 +612,7 @@ $escape = static fn(mixed $value): string => htmlspecialchars((string) $value, E
           <div class="billing-fields" id="recipient-billing-fields">
 <?php foreach ([
     'name'=>'Nom i cognoms o raó social',
-    'nif'=>'NIF/CIF o document fiscal',
+    'nif'=>'NIF',
     'email'=>'Correu per a la factura',
     'address'=>'Adreça fiscal',
     'cp'=>'Codi postal',
@@ -633,7 +636,7 @@ $escape = static fn(mixed $value): string => htmlspecialchars((string) $value, E
             <summary>Document fiscal: informació addicional quan correspongui</summary>
             <?= FiscalRecipientIdentification::fieldsHtml($billing) ?>
           </details>
-          <details id="recipient-payment-options" class="billing-payment-options">
+          <details id="recipient-payment-options" class="billing-payment-options"<?= $sourceType === 'GRUP' ? ' hidden' : '' ?>>
             <summary>Necessites fraccionar o separar el pagament?</summary>
             <p>Només si vols pagar una part o necessites facturar inscripcions a destinataris diferents, tria quines inclou aquest rebut i revisa l'import. Cada rebut continuarà tenint un únic destinatari fiscal.</p>
             <div class="billing-choices" role="group" aria-label="Inscripcions per a aquest rebut">
@@ -651,6 +654,12 @@ $escape = static fn(mixed $value): string => htmlspecialchars((string) $value, E
               </div>
             </div>
           </details>
+        </div>
+        <div class="billing-fields">
+          <div class="billing-field">
+            <label for="recipient-billing-email-confirmation">Confirmació del correu de facturació (escriu-lo de nou)</label>
+            <input class="form-control" required type="email" id="recipient-billing-email-confirmation" name="billing_email_confirmation" maxlength="190" autocomplete="off" value="">
+          </div>
         </div>
         <section class="billing-fiscal-advisory" aria-labelledby="billing-fiscal-advisory-heading">
           <span class="billing-fiscal-advisory-icon" aria-hidden="true">i</span>

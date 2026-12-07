@@ -17,7 +17,7 @@ final class LateDiscountFamilyPayerAllocationApplication
         if($this->db->inTransaction())throw new \LogicException('UC090 owner allocation must own transaction.');
         $openIdentity=null;$privateProof=null;
         if($p['action']==='mandate-open'){
-            if(getenv('SIF_ENV')!=='development'
+            if(!in_array(getenv('SIF_ENV'), ['development', 'preproduction'], true)
                 ||getenv('SIF_UC090_FAMILY_PAYER_CONSENT_DEV_ENABLED')!=='1'){
                 throw new \DomainException('UC090 family mandate disabled.');
             }
@@ -62,7 +62,7 @@ final class LateDiscountFamilyPayerAllocationApplication
                 $result=$journal->payerPreview($this->db,$actor,$intake,
                     $p['approval_id'],$p['payer_party_key']);
             }elseif(in_array($p['action'],['mandate-open','mandate-status'],true)){
-                if(getenv('SIF_ENV')!=='development'
+                if(!in_array(getenv('SIF_ENV'), ['development', 'preproduction'], true)
                     ||getenv('SIF_UC090_FAMILY_PAYER_CONSENT_DEV_ENABLED')!=='1'){
                     throw new \DomainException('UC090 family mandate status disabled.');
                 }

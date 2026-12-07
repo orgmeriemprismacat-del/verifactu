@@ -23,7 +23,7 @@ final class Uc020bEnrollmentEvidenceBridge
         string $actor, string $role, int $ttl
     ): array {
         if ($sif->inTransaction() || $web->inTransaction()
-            || getenv('SIF_ENV') !== 'development'
+            || !in_array(getenv('SIF_ENV'), ['development', 'preproduction'], true)
             || getenv('SIF_UC020B_ENROLLMENT_EVIDENCE_DEV_ENABLED') !== '1'
             || getenv('SIF_UC020B_INTAKE_DEV_ENABLED') !== '1'
             || $id < 1 || $id > 2147483647 || $idpag < 1 || $idpag > 2147483647
@@ -49,7 +49,7 @@ final class Uc020bEnrollmentEvidenceBridge
         // The WEB capability was authenticated by WEB before HMAC. SIF proves
         // its digest against the original committed enrollment and SIF snapshot.
         $schema=$sif->query('SELECT DATABASE()')->fetchColumn();
-        if ($schema !== 'sif_dev') {
+        if ($schema !== (getenv('SIF_ENV') === 'preproduction' ? 'sif_pre' : 'sif_dev')) {
             throw SifException::unavailable('UC020b documentary case must remain in sif_dev.');
         }
         $opKey = 'UC020B|WEB_PENDING|ID_INSC:' . $id;
@@ -219,8 +219,11 @@ final class Uc020bEnrollmentEvidenceBridge
     ): void {
         if (!$web->inTransaction()) throw SifException::conflict('UC020b WEB read lock lost.');
         $columns = SensitiveDiscountPendingReceiptIntegrity::documentColumnSuffix($web);
+        // FRACCIONAT=1 is part of the immutable WEB quote fingerprint. Re-read
+        // it with the original enrollment; otherwise the verifier defaults to 0
+        // and incorrectly rejects legitimate documentary installments.
         $q = $web->prepare('SELECT ID,DNI,CURS,`ANY`,MES,IDPAG,TIPUS_DESC,VALID_DESC,
-            A_PAGAR,PAGAMENT' . $columns . ' FROM inscripcions WHERE ID=? LIMIT 2 FOR SHARE');
+            A_PAGAR,PAGAMENT,FRACCIONAT' . $columns . ' FROM inscripcions WHERE ID=? LIMIT 2 FOR SHARE');
         $q->execute([$id]);
         $rows = $q->fetchAll(\PDO::FETCH_ASSOC);
         $q = $web->prepare('SELECT REQUEST_HASH,ACADEMIC_KEY,ID_INSC,

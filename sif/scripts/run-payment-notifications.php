@@ -101,7 +101,7 @@ try {
     // DEV delivery is redirected by the transport to the private test inbox.
     // Never turn explicit dry-run or a manual recovery action into SMTP.
     if (!$explicitSendReal && !$explicitDryRun
-        && ($config['env'] ?? null) === 'development'
+        && in_array(($config['env'] ?? null), ['development', 'preproduction'], true)
         && $retryPreSend === null && $reconcileAccepted === null) {
         $sendReal = true;
     }
@@ -179,7 +179,7 @@ try {
         in_array($entry['status'] ?? '', [
             'REVIEW_REQUIRED', 'FAILED_PRE_SEND',
             'AMBIGUOUS_REVIEW', 'ACCEPTED_UNRECORDED_REVIEW',
-            'UNSUPPORTED_TEMPLATE_REVIEW', 'NOT_FOUND',
+            'UNSUPPORTED_TEMPLATE_REVIEW', 'NOT_FOUND', 'GIFT_SMTP_DISABLED',
             'SENDING', 'FAILED', 'CANCELLED',
         ], true));
     exit($blocked ? 1 : 0);

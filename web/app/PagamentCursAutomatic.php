@@ -446,8 +446,31 @@ class PagamentCursAutomatic {
       $templates = new Template();
       $msg = $templates->getTemplate_Pagament_VistaPagHeader($mostrarImport);
    	$names_template = array("[EMAIL]", "[PAY]", "[TITOL_PAGE]", "[REBUT_CONF]");
-   	$names_function   = array($this->obtenirCorreu()->obtenirText(), $preuAPagar, $titolPagina, $rebutConfirmacio);
+   	// Only a verified fresh enrollment session may show academic email here;
+      // a shared/reopened confirmation link must not disclose it pre-code.
+      $freshConfirmation = $GLOBALS['prisma_fresh_confirmation_proof'] ?? null;
+      $showConfirmedEmail = getenv('SIF_PAYMENT_ACCESS_OTP_ENABLED') !== '1'
+         || (is_string($freshConfirmation) && preg_match('/^[a-f0-9]{64}$/D', $freshConfirmation) === 1);
+      $correuVisible = $showConfirmedEmail ? $this->obtenirCorreu()->obtenirText() : 'l’adreça autoritzada';
+      $names_function   = array($correuVisible, $preuAPagar, $titolPagina, $rebutConfirmacio);
    	$mostrar = str_replace($names_template, $names_function, $msg);
+      // Resum informatiu amb les mateixes magnituds que la pàgina de pagament.
+      if ($mostrarImport && $faltaPagarCents > 0) {
+         $percent = $preuAPagarCents > 0 ? (int) round(100 * min($preuAPagarCents, max(0, $preuPagatCents)) / $preuAPagarCents) : 100;
+         $percent = max(0, min(100, $percent));
+         $balancePercent = 100 - $percent;
+         $summary = "<section class='prisma-confirmation-payment-summary' aria-label='Estat del pagament'>"
+           . "<h2>Estat del pagament</h2><div class='prisma-installment-figures'>"
+           . "<div><span>Preu del curs</span><strong>" . htmlspecialchars($preuAPagar, ENT_QUOTES, 'UTF-8') . " €</strong></div>"
+           . "<div><span>Pagat</span><strong>" . htmlspecialchars($preuPagat, ENT_QUOTES, 'UTF-8') . " €</strong></div>"
+           . "<div><span>Pendent</span><strong>" . htmlspecialchars($faltaPagar, ENT_QUOTES, 'UTF-8') . " €</strong></div>"
+           . "</div><div class='prisma-installment-track' role='progressbar' aria-label='Percentatge abonat' aria-valuemin='0' aria-valuemax='100' aria-valuenow='" . $percent . "'>"
+           . "<span style='width:" . $percent . "%'></span></div>"
+           . "<div class='prisma-installment-caption'><span>" . $percent . "% abonat</span><span>" . $balancePercent . "% pendent</span></div></section>";
+         $oldAmount = "<p>L'import a pagar és de <span class='font-weight-bold'>" . $preuAPagar . "</span> euros.</p>";
+         if (str_contains($mostrar, $oldAmount)) $mostrar = str_replace($oldAmount, $summary, $mostrar);
+      }
+
 
       if ( $faltaPagarCents > 0 &&
          ( ( $this->obtenirCodi()->obtenirText() == 'JASOM' && $recentTitulat == 0 ) ||
@@ -519,6 +542,10 @@ class PagamentCursAutomatic {
       $cutover = filter_var(getenv('SIF_REDSYS_COURSE_CUTOVER_ENABLED') ?: '0', FILTER_VALIDATE_BOOLEAN);
       $drain = filter_var(getenv('SIF_REDSYS_COURSE_LEGACY_DRAIN_CONFIRMED') ?: '0', FILTER_VALIDATE_BOOLEAN);
       $otpEnabled = getenv('SIF_PAYMENT_ACCESS_OTP_ENABLED') === '1';
+      $freshProof = $vista === 2
+         ? ($GLOBALS['prisma_fresh_confirmation_proof'] ?? null) : null;
+      $useFresh = $otpEnabled && is_string($freshProof)
+         && preg_match('/^[a-f0-9]{64}$/D', $freshProof) === 1;
       if ($otpEnabled && !$cutover) {
          throw new RuntimeException('PAYMENT_OTP_REQUIRES_CANONICAL_SIF_CHECKOUT');
       }
@@ -651,7 +678,7 @@ class PagamentCursAutomatic {
          $names_function   = array("DNI/NIE de l'alumne inscrit", 'nif', 'dni_erroni');
          $formDni = str_replace($names_template, $names_function, $inputDni);
 
-         if ($otpEnabled) {
+         if ($otpEnabled && !$useFresh) {
             // Keep course/price/installment UI unchanged and replace only the
             // pre-fiscal student identity fields with the email challenge.
             $otpPanel = '<section class="prisma-pay-otp" aria-labelledby="prisma-pay-access-heading">'
@@ -678,6 +705,13 @@ class PagamentCursAutomatic {
             $formDni = '';
          }
 
+         if ($useFresh) {
+            $textInputs .= "<input type='hidden' name='fresh_authorization' id='prisma-fresh-confirmation-authorization' value='"
+               . htmlspecialchars($freshProof, ENT_QUOTES, 'UTF-8') . "'>";
+            $formNom = '';
+            $formDni = '';
+         }
+
          $msg = $templates->getTemplate_Web_Pagaments_PagamentAmbTargeta( $vista, "N", 1, $this->obtenirFraccionat() );
       	$names_template = array("[PAY_ORIG]", "[PAY_PAGAT]", "[PAY_FALTA]",
             "[URL_PAY]", "[FORM_NOM]", "[FORM_DNI]", "[INPUT_FRACC]", "[INPUTS_HIDDEN]");
@@ -692,7 +726,7 @@ class PagamentCursAutomatic {
                $mostrar
             );
          }
-         if ($otpEnabled) {
+         if ($otpEnabled && !$useFresh) {
             // The original CTA is an anchor. Render disabled semantics even
             // before JavaScript loads; server-side OTP remains authoritative.
             $mostrar = str_replace(

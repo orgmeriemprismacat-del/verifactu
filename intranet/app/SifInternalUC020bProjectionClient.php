@@ -19,11 +19,11 @@ final class SifInternalUC020bProjectionClient
         private string $url, private string $keyId, private string $secret
     ) {
         $parsed=parse_url($url);
-        if (getenv('SIF_ENV')!=='development'
+        if (!in_array(getenv('SIF_ENV'), ['development', 'preproduction'], true)
             || getenv('SIF_UC020B_SECRETARIA_PROJECTION_DEV_ENABLED')!=='1'
             || !is_array($parsed)
             || ($parsed['scheme']??null)!=='https'
-            || ($parsed['host']??null)!=='pay-dev.prisma.cat'
+            || ($parsed['host']??null)!==(getenv('SIF_ENV') === 'preproduction' ? 'pay-pre.prisma.cat' : 'pay-dev.prisma.cat')
             || ($parsed['path']??null)!==self::PATH
             || isset($parsed['user'])||isset($parsed['pass'])
             || isset($parsed['query'])||isset($parsed['fragment'])
