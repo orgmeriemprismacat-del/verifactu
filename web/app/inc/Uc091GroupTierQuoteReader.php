@@ -66,7 +66,7 @@ final class Uc091GroupTierQuoteReader
         }
 
         $edition = $db->prepare(
-            'SELECT c.ID_PREU, c.HORES, p.IMPORT, p.DATAI, p.DATAF
+            'SELECT c.ID_PREU, c.HORES, CAST(p.IMPORT AS CHAR) AS IMPORT, p.DATAI, p.DATAF
                FROM curs AS c
                INNER JOIN preu AS p ON p.ID = c.ID_PREU
               WHERE c.CURS = ? AND c.ANY = ? AND c.MES = ? AND c.PUBLIC = 1 AND c.ESTAT NOT IN (\'0\',\'T\') LIMIT 2'
@@ -110,7 +110,7 @@ final class Uc091GroupTierQuoteReader
         // Read all versions for this ID_PREU, not an arbitrary first match.
         // The pure resolver rejects overlapping effective tiers.
         $tiers = $db->prepare(
-            'SELECT ID_PREU, CURS, MES, NUM_ALUMN_MIN, NUM_ALUMN_MAX, PREU, DATAI, DATAF
+            'SELECT ID_PREU, CURS, MES, NUM_ALUMN_MIN, NUM_ALUMN_MAX, CAST(PREU AS CHAR) AS PREU, DATAI, DATAF
                FROM descomptes_grup WHERE ID_PREU = ?
               ORDER BY NUM_ALUMN_MIN, NUM_ALUMN_MAX, DATAI LIMIT 2001'
             . ($lockTariffs ? ' FOR SHARE' : '')
