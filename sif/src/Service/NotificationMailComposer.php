@@ -302,7 +302,7 @@ final class NotificationMailComposer
                 $documentRoot, dirname(__DIR__, 2) . '/public'
             )))->prepare(
                 $sif, (string) $row['UUID_NOTIFICATION'], $recipient,
-                new PaidGiftCardRenderer(), $allowGiftRender
+                new PaidGiftCardRenderer(), $allowGiftRender, true
             );
             if ($card === null) {
                 return ['ready' => false, 'reason' => 'WAIT_DOCUMENT', 'uuid_notification' => $row['UUID_NOTIFICATION']];
@@ -311,10 +311,11 @@ final class NotificationMailComposer
             $attachments[] = ['name' => 'targeta-regal.pdf', 'bytes' => $card['bytes']];
             $giftRendered = OriginalPaymentMailTemplate::gift(
                 $card['buyer_name'], $card['course_title'], $card['amount'], $card['ds_order'],
-                $card['purchase_date'], $card['expires_at'], count($invoiceIds) > 0
+                $card['purchase_date'], $card['expires_at'], count($invoiceIds) > 0, false,
+                $card['buyer_subject_code']
             );
-            // No redeemable code in the subject, BCC or outbox; only in
-            // the verified attachment. Manual fiscal delivery stays UC049.
+            // Original subject is restricted to the verified buyer. Never
+            // copy it or the card to Resguard, the outbox or logs.
         }
 
         // Restore the original course/pack/group enrollment confirmation
