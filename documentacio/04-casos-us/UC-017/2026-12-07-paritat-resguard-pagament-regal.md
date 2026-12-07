@@ -11,6 +11,13 @@ Refs #2025, #2027, #2035, #2068, #2087 i #2103. Adaptació de la revisió amb la
 - Legacy WEB/PAY: es mantenen el transport MailSMTPComvive i la configuració original de From/Reply-To autenticats; OK i KO tenen cos propi de Resguard. El comprador manté el seu missatge original (excepte bloqueig si el destinatari és algun dels àlies de Resguard). PRE requereix opt-in del resguard no productiu, DEV preserva mock/sink/redirect, sense redirigir a cap dels dos àlies de Resguard. No s'introdueix un nou writer fiscal o segon cron. El callback legacy no adquireix la garantia de l'outbox SIF: si SMTP falla, es registra diagnòstic genèric, sense reenviar automàticament ni impedir el correu comprador per aquest motiu.
 - SMTP SIF conserva el remitent i Reply-To de configuració privada existent; no es copien credencials legacy. Cal comparar la configuració efectiva amb `autentificacioPagament` al servidor autoritzat sense imprimir secrets. El mirall del callback i SHA-256 del manifest PAY s'actualitzen.
 
+## Ajust final dels correus comprador
+
+- Per decisió de la responsable, els assumptes OK i KO del comprador recuperen el codi original acreditat (10 o 12 caràcters alfanumèrics). Només al missatge del comprador autoritzat; no es modifica el reenviament ni es copia el codi a Resguard, l'outbox o les metadades de custòdia. Si el format històric no és vàlid, no s'interpola a la capçalera.
+- S'elimina l'explicació del canal fiscal quan no hi ha factura adjunta; si s'adjunta, es manté l'avís original.
+- KO: enllaç a la pàgina de pagament quan el reintent està acreditat; alternativa per transferència acordada amb PrisMa i confirmació en un màxim de dos dies laborables des de la recepció correcta. El formulari REGAL de transferència continua desactivat a WEB/PAY; no es reactiva ni es publica cap compte bancari sense completar el circuit manual. El termini és el compromís comunicat per la responsable, no una automatització acreditada.
+- Resguard OK/KO i legacy WEB/PAY sense explicacions tècniques residuals; es mantenen els controls interns.
+
 ## Conciliació històrica (només lectura, no backfill)
 
 Consultar per ordre concret autoritzat, amb paràmetre SQL. La mera absència de fila no prova que no es va enviar: pot existir el correu legacy o una còpia anterior.
