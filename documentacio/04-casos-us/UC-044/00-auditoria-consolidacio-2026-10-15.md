@@ -1,5 +1,7 @@
 # UC-044 — Auditoria i consolidació selectiva de fact_rels / origen legacy
 
+> **NOTA DE VIGÈNCIA (29/10/2026): aquest és un dossier HISTÒRIC del 15–16/10, no la vista vigent del cas.** Les frases internes «vista vigent», «#838 oberta», «implementació en branca/no integrada» i els recomptes de proves descriuen exclusivament els SHA i dates anteriors. **SUPERADES per la integració de codi [#1329](https://github.com/orgmeriemprismacat-del/verifactu/pull/1329), merge [76261957de7c](https://github.com/orgmeriemprismacat-del/verifactu/commit/76261957de7c39f780273b360e017fcf69965779)**, confirmada a `main@6a92f061ab17684dd98edcfbee0cf2b31fc5a7f7`. L'estat actual (codi integrat, hosting i activació no acreditats) és a [README](README.md), [auditoria 12](12-auditoria-documental-i-matriu-2026-10-29.md), [proves 15](15-matriu-proves-release-i-recovery-2026-10-29.md). Es conserva íntegre el relat antic per procedència i sense reescriure resultats de tests.
+
 > **Vista vigent:** reauditoria independent del 16/10/2026 al final d'aquest dossier. Les seccions anteriors es conserven com a històric per SHA.
 
 **Data:** 15/10/2026. **Main revisat:** 6f72def5b5b638e0582733a174190da7717bd9c6. **AGENTS.md:** c30d3d58bd74c7b2ffb4e474b734f8ab41eab9c3. **Estat:** PARCIAL / NO-GO manteniment. Sense merge, DDL, dades, FTP, desplegament, flags o activació fiscal.

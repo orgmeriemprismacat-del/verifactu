@@ -1,5 +1,7 @@
 # UC-044 · Implementació del manteniment documental WEB
 
+> **VIGÈNCIA (29/10/2026):** aquest dossier conserva l'especificació del codi de la candidata del 16/10 i tres Mermaid (activitat, seqüència, classes) encara útils com a referència de components. Les expressions «no integrat a main», «prohibició de merge» i «codi de #930 només en branca» són **històriques** i han quedat **SUPERADES exclusivament pel merge confirmat de [#1329](https://github.com/orgmeriemprismacat-del/verifactu/pull/1329)**, `76261957de7c39f780273b360e017fcf69965779`. La vista consolidada és [README](README.md), [auditoria 12](12-auditoria-documental-i-matriu-2026-10-29.md), [UML complementari 13](13-uml-complementari-main-2026-10-29.md), [API 14](14-contracte-api-seguretat-2026-10-29.md). **Hosting, migracions efectives i activació continuen no acreditats.** Els SHA i resultats antics no es reinterpreten com proves actuals. La referència històrica a apartats «3.5/3.6» del contracte WEB no és la numeració vigent: utilitzar [seccions 3 i 4 del contracte](../../05-bases-de-dades/CONTRACTE-WEB-FACT-RELS-GRUP-FACTURA-SIF-2026-10-11.md).
+
 ## Tall, mandat i regla aplicable
 
 **Main revisat:** `ac7ca979e6e9019bf425f60054038c9f60a8b6d4`, arbre `4acbe126b9719c44bcd8c030f28129cff73d4df5`.
@@ -90,7 +92,7 @@ sequenceDiagram
     S->>S: Commit resultat i audit
     S-->>I: APPLIED o NO_CHANGE
   else Error o resposta perduda
-    S-->>I: Error; reintentar mateixa clau
+    S-->>I: Error, reintentar mateixa clau
     I->>S: Nova petició signada, mateixa ordre
     S->>W: Recupera rebut o revalida abans d'aplicar
   end
