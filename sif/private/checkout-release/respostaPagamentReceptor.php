@@ -6,14 +6,14 @@ require_once PrismaWebLayout::path('inc/RecipientScopedReturnContext.php');
 header('Content-Type: text/html; charset=utf-8');
 header('Cache-Control: private, no-store, max-age=0');
 header('Pragma: no-cache');
-header('Referrer-Policy: no-referrer');
+header('Referrer-Policy: strict-origin');
 header('X-Content-Type-Options: nosniff');
 header('X-Robots-Tag: noindex, nofollow, noarchive');
 // Same PrisMa shell as CURS. Only signed PAY/SIF reads can confirm the receipt.
 $webAssets = PrismaPayUrls::webBase();
 header("Content-Security-Policy: default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline' " . $webAssets
     . "; img-src 'self' " . $webAssets . " data:; font-src 'self' " . $webAssets
-    . " data:; connect-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'");
+    . " data:; connect-src 'self'; form-action 'self' " . $webAssets . "; base-uri 'none'; frame-ancestors 'none'");
 try {
     if (!array_key_exists('view', $_GET)) throw new RuntimeException('INVALID_VIEW', 410);
     $query = (string) ($_SERVER['QUERY_STRING'] ?? '');
@@ -52,10 +52,14 @@ $contact = $escape(PrismaPayUrls::webUrl('/contacte'));
     <link rel="stylesheet" href="<?= $escape($webAssets) ?>/css1619773569/mostrarRespostaOkPagamentAutomatic.min.css?ver=2.0">
     <link rel="shortcut icon" type="image/x-icon" href="<?= $escape($webAssets) ?>/favicon.ico">
     <style>
-        #recipient-payment-status { display:flex; flex-direction:column; align-items:center; gap:.7rem; width:100%; }
-        #recipient-payment-continue { width:100%; max-width:540px; margin:.5rem auto 0; }
-        #recipient-payment-continue p { margin:0 auto 1rem; }
-        #recipient-payment-continue .prisma-course-return-retry { margin:auto; }
+        /* CURS return visual rhythm; additional checkout stays secondary and conditional. */
+        #recipient-payment-status { display:flex; flex-direction:column; align-items:center; gap:.75rem; width:100%; }
+        #recipient-payment-continue { box-sizing:border-box; display:flex; flex-direction:column; align-items:center;
+            gap:.75rem; width:100%; max-width:540px; margin:.35rem auto 0; padding-top:1.25rem;
+            border-top:1px solid #e5e9f0; }
+        #recipient-payment-continue[hidden] { display:none !important; }
+        #recipient-payment-continue p { max-width:500px; margin:0; color:#596673; font-size:.94rem; }
+        #recipient-payment-continue .prisma-course-return-retry { margin:0 auto; }
     </style>
     <script src="/js1619773569/jquery-3.5.1.min.js"></script>
     <script defer src="/js1619773569/fontawesome-free-7.3.1.min.js"></script>
@@ -79,11 +83,11 @@ $contact = $escape(PrismaPayUrls::webUrl('/contacte'));
                     <?php if ($continuation !== null): ?>
                     <form hidden id="recipient-payment-continue" method="post"
                           action="<?= $escape(PrismaPayUrls::url($continuation['source_type'] === 'PACK' ? '/confirmarFacturacioPack/' : '/confirmarFacturacioGrup/')) ?>">
-                        <p>Si queda algun import pendent, el podràs consultar i preparar un altre pagament.</p>
+                        <p>Pots comprovar si queden imports pendents abans de preparar un altre pagament, sense repetir el cobrament actual.</p>
                         <input type="hidden" name="idPag" value="<?= $escape($continuation['idpag']) ?>">
                         <input type="hidden" name="recipient_previous_view" value="<?= $escape($_GET['view']) ?>">
                         <input type="hidden" name="<?= $continuation['source_type'] === 'PACK' ? 'pack_checkout_token' : 'group_checkout_token' ?>" value="<?= $escape($continuation['checkout_token']) ?>">
-                        <button type="submit" class="prisma-course-return-retry">Consultar el saldo restant</button>
+                        <button type="submit" class="prisma-course-return-retry">Consultar la compra</button>
                     </form>
                     <?php endif; ?>
                     <p class="prisma-course-return-contact" hidden><a href="<?= $contact ?>">Contacta amb secretaria</a></p>
@@ -94,6 +98,6 @@ $contact = $escape(PrismaPayUrls::webUrl('/contacte'));
     </div>
     <footer class="prisma-footer"></footer>
     <script defer src="/js1619773569/mostrarRespostaOkPagamentAutomatic.min.js?ver=pay-privacy-1-web-flow-20261030"></script>
-    <script defer src="/js1619773569/pay-recipient-return.js?ver=3"></script>
+    <script defer src="/js1619773569/pay-recipient-return.js?ver=4"></script>
 </body>
 </html>

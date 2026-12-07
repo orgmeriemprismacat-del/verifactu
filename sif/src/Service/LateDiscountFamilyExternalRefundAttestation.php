@@ -24,8 +24,8 @@ final class LateDiscountFamilyExternalRefundAttestation
     {
         if(array_keys($v)!==self::FIELDS
             ||($v['version']??null)!=='UC090-FAMILY-EXTERNAL-REFUND-V1'
-            ||($v['environment']??null)!=='development'
-            ||($config['environment']??null)!=='development'
+            ||($v['environment']??null)!== (getenv('SIF_ENV') === 'preproduction' ? 'preproduction' : 'development')
+            ||($config['environment']??null)!== (getenv('SIF_ENV') === 'preproduction' ? 'preproduction' : 'development')
             ||!function_exists('sodium_crypto_sign_verify_detached')
             ||!self::hex($config['public_key_hex']??null,64)
             ||!self::hex($signature,128)
@@ -87,7 +87,7 @@ final class LateDiscountFamilyExternalRefundAttestation
         if($row===null||($row['CASE_ID']??null)!==$case
             ||($row['SETTLEMENT_REQUEST_ID']??null)!==$request
             ||($row['STATUS']??null)!=='CONFIRMED'
-            ||($row['ENVIRONMENT']??null)!=='development'
+            ||($row['ENVIRONMENT']??null)!== (getenv('SIF_ENV') === 'preproduction' ? 'preproduction' : 'development')
             ||($row['KEY_ID']??null)!==($settings['key_id']??null)
             ||!is_string($row['EVIDENCE_JSON']??null)
             ||!hash_equals(LateDiscountFamilyData::hash($row['EVIDENCE_HASH']??null),

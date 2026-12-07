@@ -121,7 +121,7 @@ try {
     $status=$e->getCode();$status=is_int($status)&&in_array($status,[401,403,409,422,503],true)?$status:503;
     // Private PAY-DEV log only; the public error contract does not disclose
     // whether a validation or a filesystem operation was attempted.
-    if (strtolower((string)($_SERVER['HTTP_HOST']??'')) === 'pay-dev.prisma.cat') {
+    if (strtolower((string)($_SERVER['HTTP_HOST']??'')) === (getenv('SIF_ENV') === 'preproduction' ? 'pay-pre.prisma.cat' : 'pay-dev.prisma.cat')) {
         $reference=Uc116EnrollmentFailureDiagnostic::reference();
         $reason=Uc116EnrollmentFailureDiagnostic::reason($e);
         error_log('UC116_CUSTODY_FAILURE ref='.$reference.' phase='.$uc116ManagePhase

@@ -43,12 +43,30 @@ final class LegacyGiftInvoicePayloadBuilderTest
         Assert::same(1, count($payload['relations']));
         Assert::same('REGAL', $payload['relations'][0]['source_type']);
         Assert::same(77, $payload['relations'][0]['source_id']);
-        Assert::same(0, $payload['relations'][0]['factura_relacionada']);
+        Assert::same(false, array_key_exists('factura_relacionada', $payload['relations'][0]));
+        Assert::same(false, array_key_exists('id_insc', $payload['relations'][0]));
         Assert::same(0, $payload['relations'][0]['visible_alumne']);
 
         Assert::same('REGAL-77', $payload['gift']['code']);
         Assert::same('Compradora Regal', $payload['gift']['buyer_name']);
         Assert::same('Destinatari Regal', $payload['gift']['recipient_name']);
+    }
+
+    public function testRelationPreservesOnlyRealHistoricalInvoiceReference(): void
+    {
+        $snapshot = $this->giftSnapshot();
+        $snapshot['gift']['FACT_REL'] = 987;
+        $payload = (new LegacyGiftInvoicePayloadBuilder())->build($snapshot);
+        Assert::same('REGAL', $payload['relations'][0]['source_type']);
+        Assert::same(77, $payload['relations'][0]['source_id']);
+        Assert::same(987, $payload['relations'][0]['factura_relacionada']);
+
+        foreach (['-1', 'not-a-number', '12.5'] as $invalid) {
+            $snapshot['gift']['FACT_REL'] = $invalid;
+            Assert::throws(SifException::class, function () use ($snapshot): void {
+                (new LegacyGiftInvoicePayloadBuilder())->build($snapshot);
+            }, 422);
+        }
     }
 
     public function testImmutableConfirmedGiftInvoiceRecipientIsNotPayer(): void

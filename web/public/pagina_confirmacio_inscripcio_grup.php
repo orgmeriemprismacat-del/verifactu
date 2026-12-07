@@ -7,7 +7,7 @@ require_once PrismaWebLayout::path('inc/GroupEnrollmentConfirmation.php');
 
 header('Cache-Control: private, no-store, max-age=0');
 header('Pragma: no-cache');
-header('Referrer-Policy: no-referrer');
+header('Referrer-Policy: strict-origin');
 header('X-Content-Type-Options: nosniff');
 header('X-Frame-Options: DENY');
 header('X-Robots-Tag: noindex, nofollow, noarchive');
@@ -97,32 +97,30 @@ try { $webBase = PrismaPayUrls::webBase(); }
 catch (Throwable) { $webBase = PrismaPayUrls::base(); }
 $asset = static fn(string $path): string => htmlspecialchars($webBase . $path, ENT_QUOTES, 'UTF-8');
 $esc = static fn(string $value): string => htmlspecialchars($value, ENT_QUOTES, 'UTF-8');
-header("Content-Security-Policy: default-src 'none'; script-src 'self'; connect-src 'self'; style-src 'self' " . $webBase . " 'unsafe-inline'; img-src 'self' " . $webBase . " data:; font-src 'self' " . $webBase . " data:; form-action 'self'; base-uri 'none'; frame-ancestors 'none'");
+header("Content-Security-Policy: default-src 'none'; script-src 'self'; connect-src 'self'; style-src 'self' " . $webBase . " 'unsafe-inline'; img-src 'self' " . $webBase . " data:; font-src 'self' " . $webBase . " data:; form-action 'self' " . $webBase . "; base-uri 'none'; frame-ancestors 'none'");
 ?>
 <!doctype html>
 <html lang="ca">
 <head>
+    <script defer src="/js1619773569/prisma-autocomplete-off.js?ver=20261121"></script>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="robots" content="noindex,nofollow,noarchive">
     <meta name="referrer" content="no-referrer">
     <meta name="theme-color" content="#496baa">
-    <title>Confirmació de la inscripció grupal · PrisMa</title>
+    <title>Confirmació de la inscripció · PrisMa</title>
     <link rel="icon" href="<?= $asset('/favicon.ico') ?>" sizes="any">
     <link rel="stylesheet" href="<?= $asset('/css1619773569/estructura.min.css?ver=5.0') ?>">
     <link rel="stylesheet" href="<?= $asset('/css1619773569/header.min.css?ver=5.2') ?>">
     <link rel="stylesheet" href="<?= $asset('/css1619773569/header_wind.min.css?ver=5.0') ?>" media="screen and (min-width:769px)">
     <link rel="stylesheet" href="<?= $asset('/css1619773569/header_mbl.min.css?ver=5.2') ?>" media="screen and (max-width:768px)">
     <link rel="stylesheet" href="<?= $asset('/css1619773569/footer.min.css?ver=6.2-uc014-svg') ?>">
-    <link rel="stylesheet" href="<?= $asset('/css1619773569/confirmacioInscripcio.min.css?ver=5.1-uc014-form-svg-20261110') ?>">
+    <!-- Same payment/confirmation stylesheet as PACK; no custom academic receipt table. -->
+    <link rel="stylesheet" href="<?= $asset('/css1619773569/pagamentGrup.min.css?ver=5.0-confirm-amount-20261117') ?>">
     <style>
-        /* Only the academic receipt needs custom layout; original PrisMa
-           navigation, typography, grid and footer use the shared WEB CSS. */
-        body.prisma-group-confirmation-page {
-            min-height:100vh; min-height:100dvh;
-            display:flex; flex-direction:column;
-            background:var(--bg-body-color,#fbfbfb);
-            color:var(--text-dark-gray,#505050)
+        body.prisma-group-confirmation-page{
+            min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;
+            background:var(--bg-body-color,#fbfbfb);color:var(--text-dark-gray,#505050)
         }
         .prisma-group-confirmation-page #prisma-group-header,
         .prisma-group-confirmation-page #prisma-group-footer{flex-shrink:0}
@@ -131,82 +129,49 @@ header("Content-Security-Policy: default-src 'none'; script-src 'self'; connect-
         .prisma-group-fallback-nav{background:var(--text-blue-link,#496baa)}
         .prisma-group-fallback-nav .container{display:flex;align-items:center;
             justify-content:space-between;gap:16px;min-height:70px}
-        .prisma-group-fallback-nav img{display:block;max-width:100%;width:139px;height:auto}
+        .prisma-group-fallback-nav img{display:block;width:139px;max-width:100%;height:auto}
         .prisma-group-fallback-nav a{color:#fff!important;font-weight:600}
         .prisma-group-fallback-foot{padding:22px 16px;text-align:center;
             background:var(--bg-footer,#e8e8e8);font-size:.92rem}
         .prisma-group-fallback-foot p{margin:0 0 7px}
         .prisma-group-fallback-foot a{color:var(--text-blue-link,#496baa)}
         #cnt-inscripcio.prisma-group-confirmation-main{
-            flex:1 0 auto;width:100%;padding-top:36px;padding-bottom:64px;
-            min-height:320px;margin-bottom:0
+            flex:1 0 auto;width:100%;min-height:320px;
+            padding-top:36px;padding-bottom:64px;margin-bottom:0
         }
-        .prisma-group-confirmation-main .pgc-content{max-width:940px}
-        .prisma-group-confirmation-main h1{margin:18px 0 38px;line-height:1.17}
-        .prisma-group-confirmation-main h1::before{
-            position:absolute;display:block;bottom:-11px;left:0;
-            width:70px;border-bottom:3px solid var(--text-blue-link,#496baa);
-            content:""
+        .prisma-group-confirmation-main .row>h1,
+        .prisma-group-confirmation-main .row>p{flex:0 0 100%;max-width:100%}
+        .prisma-group-confirmation-main .row>p{line-height:1.7}
+        .prisma-group-confirmation-main .prisma-group-payment{margin:12px auto 20px}
+        .prisma-group-confirmation-main .prisma-group-payment form{width:100%}
+        .prisma-group-confirmation-main .prisma-group-payment-button{
+            background:#285691;color:#fff;min-height:46px;padding:13px 50px;
+            border:0;border-radius:3px;font:inherit;font-weight:600;cursor:pointer
         }
-        .pgc-lead{font-size:1.06rem;line-height:1.7;margin-bottom:23px}
-        .pgc-status{position:relative;min-height:44px;padding:11px 14px;
-            margin:0 0 28px;border-left:3px solid var(--text-blue-link,#496baa);
-            background:var(--bg-mes-info,#edf1f7);line-height:1.5}
-        .pgc-status[data-state="success"]{padding-left:48px}
-        .pgc-status[data-state="success"]::before{
-            position:absolute;left:14px;top:11px;content:"✓";color:#fff;
-            width:23px;height:23px;border-radius:50%;background:#267c5a;
-            display:flex;align-items:center;justify-content:center;
-            font-size:.87rem;font-weight:700
-        }
-        .pgc-status[data-state="error"]{background:#fff3f2;border-left-color:#bd4f4f}
-        .pgc-section-title{font-size:1.35rem;font-weight:700;
-            margin:0 0 17px;line-height:1.3}
-        .pgc-academic{padding-bottom:23px}
-        .pgc-academic dl{display:grid;grid-template-columns:minmax(145px,220px) minmax(0,1fr);
-            margin:0;gap:0 20px;max-width:770px}
-        .pgc-academic dt,.pgc-academic dd{padding:12px 0;margin:0;
-            border-bottom:1px solid var(--border-input,#e4e6ea);
-            overflow-wrap:anywhere;line-height:1.55}
-        .pgc-academic dt{font-weight:600}
-        .pgc-next{border-top:1px solid var(--border-input,#e4e6ea);
-            padding:24px 0 0;margin:2px 0 28px;max-width:850px}
-        .pgc-next p{line-height:1.7}
-        .pgc-muted{color:var(--text-dark-gray,#505050)}
-        .pgc-contact{padding-top:12px;max-width:850px}
-        .pgc-contact p{line-height:1.7}
-        .pgc-return{display:inline-flex;align-items:center;justify-content:center;
-            background:var(--text-blue-link,#496baa);border:0;border-radius:4px;
-            padding:11px 22px;min-height:43px;margin-top:14px;color:#fff!important;
-            text-decoration:none;font-weight:600}
-        .pgc-return:hover,.pgc-return:focus{background:var(--text-blue-active,#345b94);
-            color:#fff!important;text-decoration:none}
+        .prisma-group-confirmation-main .prisma-group-payment-button:hover,
+        .prisma-group-confirmation-main .prisma-group-payment-button:focus{background:#204575}
+        .prisma-group-confirmation-main #group-confirmation-status[data-state="error"]{color:#a32929}
+        .prisma-group-confirmation-main .prisma-group-payment-note{color:#596371}
+        .prisma-group-confirmation-main #group-academic[hidden]{display:none!important}
         .prisma-group-confirmation-page .prisma-footer .panel{margin-bottom:0}
         @media(max-width:768px){
             #cnt-inscripcio.prisma-group-confirmation-main{padding-top:25px;padding-bottom:44px}
             .prisma-group-fallback-top{display:none}
             .prisma-group-fallback-nav .container{min-height:65px}
-            .prisma-group-confirmation-main h1{font-size:1.73rem;margin-top:10px}
-            .prisma-group-fallback-nav .pgc-back{font-size:.85rem}
         }
         @media(max-width:575px){
-            .pgc-academic dl{grid-template-columns:1fr;gap:0}
-            .pgc-academic dt{padding:12px 0 2px;border-bottom:0;color:var(--text-blue-link,#496baa)}
-            .pgc-academic dd{padding:0 0 12px}
-            .pgc-section-title{font-size:1.25rem}
-            .pgc-status{margin-bottom:23px}
-            .pgc-return{width:100%}
+            .prisma-group-confirmation-main .prisma-group-payment-button{width:100%;padding:13px 18px}
         }
     </style>
     <script defer src="/js1619773569/jquery-3.5.1.min.js"></script>
     <script defer src="/js1619773569/bootstrap-4.5.0.min.js"></script>
     <script defer src="/js1619773569/fontawesome-free-7.3.1.min.js"></script>
     <script defer src="/js1619773569/prisma-group-confirmation-shell.js?ver=20261117"></script>
-    <script defer src="/js1619773569/mostrarConfirmacioInscripcioGrup.js?ver=uc118-prisma-original-layout-20261117"></script>
+    <script defer src="/js1619773569/mostrarConfirmacioInscripcioGrup.js?ver=uc118-pack-confirmation-layout-20261118"></script>
 </head>
 <body class="index prisma-group-confirmation-page" data-group-confirmation-view="<?= $esc($view) ?>">
     <header id="prisma-group-header">
-        <!-- Read-only fallback. The real PrisMa menu replaces it via PAY AJAX. -->
+        <!-- Accessible fallback; same WEB navigation and footer as PACK. -->
         <div class="prisma-group-fallback-top">
             Formació permanent del professorat i de professionals del desenvolupament infantil
         </div>
@@ -221,46 +186,74 @@ header("Content-Security-Policy: default-src 'none'; script-src 'self'; connect-
     </header>
 
     <main id="cnt-inscripcio" class="prisma-container container separacio-peu prisma-group-confirmation-main" role="main">
-        <div class="pgc-content">
-            <h1>Confirmació de la inscripció grupal</h1>
-            <p class="pgc-lead">Inscripció amb descompte per a grups i centres escolars.</p>
-            <p id="group-confirmation-status" class="pgc-status" data-state="loading"
-               role="status" aria-live="polite">Consultant la inscripció…</p>
-
-            <div id="group-academic" hidden>
-                <section class="pgc-academic" aria-labelledby="group-details-heading">
-                    <h2 id="group-details-heading" class="pgc-section-title">Dades de la inscripció</h2>
-                    <dl>
-                        <dt>Curs</dt><dd id="group-course"></dd>
-                        <dt>Any</dt><dd id="group-year"></dd>
-                        <dt>Edició</dt><dd id="group-edition"></dd>
-                        <dt>Participants inscrits</dt><dd id="group-participants"></dd>
-                    </dl>
-                </section>
-                <section class="pgc-next" aria-labelledby="group-payment-heading">
-                    <h2 id="group-payment-heading" class="pgc-section-title">Per continuar amb el pagament</h2>
-                    <p>Consulta el correu de confirmació de la persona responsable del grup.
-                        Hi trobaràs l'enllaç per efectuar el pagament amb targeta i les instruccions
-                        per fer una transferència bancària.</p>
-                    <p class="pgc-muted">Aquest justificant no és una factura ni acredita
-                        que s'hagi realitzat un pagament. Les dades de facturació es confirmen
-                        durant el procés de pagament.</p>
-                </section>
+        <!-- Match PACK's original container/row heading and confirmation copy. -->
+        <div class="d-flex flex-column">
+            <div class="container">
+                <div class="row">
+                    <h1 class="mb-4">Confirmació de la inscripció</h1>
+                    <p id="group-confirmation-status" data-state="loading"
+                       role="status" aria-live="polite">Consultant la inscripció…</p>
+                </div>
             </div>
+        </div>
 
-            <div class="pgc-contact">
-                <p>Si tens cap dubte, contacta amb Secretaria al <strong>972 21 75 65</strong>
-                    o escriu a <a href="mailto:secretaria@prisma.cat">secretaria@prisma.cat</a>.
-                    Si ja has completat la inscripció, no cal que la tornis a enviar.</p>
-                <p>Gràcies per confiar en PrisMa.</p>
-                <a class="pgc-return boto-blau background-prisma" href="<?= $asset('/') ?>">Torna a PrisMa</a>
+        <!-- The PAY continuation is offered only after the signed academic
+             journal has been verified by the read-only AJAX endpoint. -->
+        <div id="group-academic" hidden>
+            <div class="d-flex flex-column">
+                <div class="container">
+                    <div class="row">
+                        <p>Consulta la safata d'entrada o el correu brossa (<em>spam</em>)
+                           de la persona responsable del grup per comprovar que has rebut
+                           el missatge de confirmació de la inscripció.</p>
+                    </div>
+                </div>
+            </div>
+            <div class="form-dades prisma-group-payment">
+                <p>Per tal de poder realitzar el <strong>pagament amb targeta</strong>,
+                   cal que tinguis activat el codi de compra segura facilitat
+                   per la teva entitat bancària.</p>
+                <form autocomplete="off" id="group-payment-form"
+                      action="/continuarPagamentGrup?view=<?= $esc($view) ?>" method="post">
+                    <div class="d-flex cnt_enviar_dades border-0 justify-content-center">
+                        <button type="submit"
+                                class="boto-blau prisma-group-payment-button position-relative text-white text-center border-0 border-radius-2 my-2">
+                            Vull pagar ara
+                        </button>
+                    </div>
+                </form>
+            </div>
+            <div class="d-flex flex-column">
+                <div class="container">
+                    <div class="row">
+                        <p>Si vols pagar més endavant o mitjançant <strong>transferència</strong>
+                           o <strong>ingrés bancari</strong>, podràs fer-ho visitant
+                           l'enllaç que has rebut en el correu de confirmació.</p>
+                        <p>Un cop hagis realitzat el pagament, conserva el justificant bancari
+                           fins que rebis el correu electrònic que en confirmi la recepció.</p>
+                        <p class="prisma-group-payment-note">La inscripció està registrada,
+                           però el pagament encara no queda acreditat per aquesta confirmació.
+                           Les dades de facturació es revisen abans de pagar.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="d-flex flex-column">
+            <div class="container">
+                <div class="row">
+                    <p>Si la inscripció no s'ha realitzat correctament, contacta amb nosaltres
+                       al telèfon <strong>972 21 75 65</strong> o a través del correu electrònic
+                       <a href="mailto:secretaria@prisma.cat">secretaria@prisma.cat</a>.
+                       No tornis a enviar una inscripció que ja s'hagi registrat.</p>
+                    <p>Gràcies per confiar en PrisMa.</p>
+                </div>
             </div>
         </div>
         <noscript>Cal activar JavaScript per consultar aquesta confirmació.</noscript>
     </main>
 
     <footer id="prisma-group-footer" class="prisma-footer">
-        <!-- The actual four-column WEB footer replaces this accessible fallback. -->
         <div class="prisma-group-fallback-foot">
             <p>Associació per al Desenvolupament Infantil i Familiar PrisMa</p>
             <a href="<?= $asset('/avis-legal') ?>">Avís legal</a>

@@ -24,7 +24,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') {
 }
 
 try {
-    if (getenv('SIF_ENV') !== 'development'
+    if (!in_array(getenv('SIF_ENV'), ['development', 'preproduction'], true)
         || getenv('SIF_UC090_PAYER_DEV_ENABLED') !== '1') {
         throw SifException::unavailable('UC090 payer channel disabled.');
     }
@@ -47,7 +47,7 @@ try {
 
     $db = ConnectionFactory::make($config);
     if ($db->getAttribute(PDO::ATTR_ERRMODE) !== PDO::ERRMODE_EXCEPTION
-        || $db->query('SELECT DATABASE()')->fetchColumn() !== 'sif_dev') {
+        || $db->query('SELECT DATABASE()')->fetchColumn() !== (getenv('SIF_ENV') === 'preproduction' ? 'sif_pre' : 'sif_dev')) {
         throw SifException::unavailable('UC090 payer channel requires strict isolated SIF DEV.');
     }
     $actor = (new InternalApiAuthenticator(

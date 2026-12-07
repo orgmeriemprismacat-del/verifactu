@@ -24,7 +24,7 @@ if (($_SERVER['REQUEST_METHOD']??'')!=='POST'){
 }
 try {
     require dirname(__DIR__,3).'/config/load-runtime-secrets.php';
-    if (getenv('SIF_ENV')!=='development'
+    if (!in_array(getenv('SIF_ENV'), ['development', 'preproduction'], true)
         || getenv('SIF_UC090_PAYER_DEV_ENABLED')!=='1'
         || getenv('SIF_UC090_FAMILY_PAYER_CONSENT_DEV_ENABLED')!=='1') {
         throw SifException::unavailable('UC090 family payer consent disabled.');
@@ -35,7 +35,7 @@ try {
     $key=(string)(getenv('SIF_UC090_PORTAL_KEY_ID')?:'');
     $secret=(string)(getenv('SIF_UC090_PORTAL_HMAC_SECRET')?:'');
     $origin=(string)(getenv('SIF_UC090_CAMPUS_ORIGIN')?:'');
-    if (($config['env']??null)!=='development'
+    if (!in_array(($config['env']??null), ['development', 'preproduction'], true)
         || preg_match('/^[A-Za-z0-9._:-]{1,64}$/D',$key)!==1
         || strlen($secret)<32
         || preg_match('~^https://[a-z0-9.-]{3,150}$~D',$origin)!==1
@@ -45,7 +45,7 @@ try {
     }
     $db=ConnectionFactory::make($config);
     if ($db->getAttribute(PDO::ATTR_ERRMODE)!==PDO::ERRMODE_EXCEPTION
-        || $db->query('SELECT DATABASE()')->fetchColumn()!=='sif_dev') {
+        || $db->query('SELECT DATABASE()')->fetchColumn()!==(getenv('SIF_ENV') === 'preproduction' ? 'sif_pre' : 'sif_dev')) {
         throw SifException::unavailable('UC090 family portal requires strict DEV database.');
     }
     $actor=(new InternalApiAuthenticator($db,new InternalApiRequestRepository(),

@@ -25,7 +25,7 @@ final class Uc111JasomStageRecoveryPreview
     public function preview(mysqli $webDb, int $enrollmentId): array
     {
         if (PHP_SAPI !== 'cli'
-            || !in_array((string) getenv('SIF_ENV'), ['test', 'development'], true)
+            || !in_array((string) getenv('SIF_ENV'), ['test', 'development', 'preproduction'], true)
             || getenv('SIF_NOVICE_STAGE_RECOVERY_ENABLED') !== '1') {
             throw new RuntimeException('UC111_RECOVERY_PREVIEW_DISABLED', 503);
         }

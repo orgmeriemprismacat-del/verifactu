@@ -5,7 +5,7 @@ header('Cache-Control: private, no-store, max-age=0');header('Referrer-Policy: n
 header("Content-Security-Policy: default-src 'none'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'");
 $ready=false;$values=[];$result=null;$error=null;
 try{
-    if(getenv('SIF_ENV')!=='development'||getenv('SIF_UC090_FAMILY_SCOPE_DEV_ENABLED')!=='1')throw new RuntimeException('disabled',503);
+    if(!in_array(getenv('SIF_ENV'), ['development', 'preproduction'], true)||getenv('SIF_UC090_FAMILY_SCOPE_DEV_ENABLED')!=='1')throw new RuntimeException('disabled',503);
     if(!in_array($_SERVER['REQUEST_METHOD']??'',['GET','POST'],true))throw new RuntimeException('method',405);
     require dirname(__DIR__).'/inc/comprovarSessio.php';require_once dirname(__DIR__, 2).'/app/UC090SecretaryApprovalAccess.php';
     [$actor,$roles]=UC090SecretaryApprovalAccess::actor((bool)($configOk??false));

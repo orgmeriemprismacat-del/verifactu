@@ -249,13 +249,17 @@ class SifUc004DocumentClient
             || ($parts['path'] ?? '') !== $path
             || isset($parts['user']) || isset($parts['pass'])
             || isset($parts['query']) || isset($parts['fragment'])
-            || !in_array($env, ['development', 'test'], true)
+            || !in_array($env, ['development', 'test', 'preproduction'], true)
             || preg_match('/^[A-Za-z0-9._-]{1,64}$/D', $this->keyId) !== 1) {
             throw new RuntimeException('UC004 document target is not authorized', 503);
         }
         $scheme = strtolower($parts['scheme'] ?? '');
         $host = strtolower($parts['host'] ?? '');
-        $expected = $env === 'development' ? 'pay-dev.prisma.cat' : 'pay-test.prisma.cat';
+        $expected = match ($env) {
+            'development' => 'pay-dev.prisma.cat',
+            'preproduction' => 'pay-pre.prisma.cat',
+            default => 'pay-test.prisma.cat',
+        };
         $secure = $scheme === 'https' && $host === $expected
             && (!isset($parts['port']) || $parts['port'] === 443);
         $local = $env === 'test' && getenv('SIF_INTERNAL_API_ALLOW_HTTP') === '1'

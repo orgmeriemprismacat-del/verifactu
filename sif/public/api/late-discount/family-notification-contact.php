@@ -19,7 +19,7 @@ if(($_SERVER['REQUEST_METHOD']??'')!=='POST'){
 }
 try{
     require dirname(__DIR__,3).'/config/load-runtime-secrets.php';
-    if(getenv('SIF_ENV')!=='development'
+    if(!in_array(getenv('SIF_ENV'), ['development', 'preproduction'], true)
         ||getenv('SIF_UC090_FAMILY_NOTIFICATION_CONTACT_DEV_ENABLED')!=='1'){
         throw SifException::unavailable('UC090 family SMTP contact disabled.');
     }
@@ -29,9 +29,9 @@ try{
     }
     $cfg=require dirname(__DIR__,3).'/config/sif.php';
     $db=ConnectionFactory::make($cfg);
-    if(($cfg['env']??null)!=='development'
+    if(!in_array(($cfg['env']??null), ['development', 'preproduction'], true)
         ||$db->getAttribute(PDO::ATTR_ERRMODE)!==PDO::ERRMODE_EXCEPTION
-        ||$db->query('SELECT DATABASE()')->fetchColumn()!=='sif_dev'){
+        ||$db->query('SELECT DATABASE()')->fetchColumn()!==(getenv('SIF_ENV') === 'preproduction' ? 'sif_pre' : 'sif_dev')){
         throw SifException::unavailable('UC090 family contact requires SIF DEV.');
     }
     $staff=$cfg['internal_api']??[];

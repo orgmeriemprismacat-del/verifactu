@@ -11,10 +11,11 @@ const canonical = relative => fs.readFileSync(path.join(root, 'web/public', rela
 const privateFile = relative => fs.readFileSync(path.join(root, 'sif/private/checkout-release', relative));
 const php = canonical('respostaPagamentReceptor.php').toString('utf8');
 const js = canonical('js1619773569/pay-recipient-return.js').toString('utf8');
+const reader = canonical('ajax/consultar_estat_pagament_receptor.php').toString('utf8');
 const manifest = JSON.parse(privateFile('release-manifest.json').toString('utf8'));
 let checks = 0;
 function check(ok, label) { assert.ok(ok, label); checks++; }
-for (const file of ['respostaPagamentReceptor.php', 'js1619773569/pay-recipient-return.js']) {
+for (const file of ['respostaPagamentReceptor.php', 'js1619773569/pay-recipient-return.js', 'ajax/consultar_estat_pagament_receptor.php']) {
     check(canonical(file).equals(privateFile(file)), 'PAY private mirror byte parity: ' + file);
     const entries = manifest.files.filter(entry => entry.path === file);
     check(entries.length === 1, 'single release manifest entry: ' + file);
@@ -24,13 +25,20 @@ for (const file of ['respostaPagamentReceptor.php', 'js1619773569/pay-recipient-
 for (const literal of [
     'prisma-container container separacio-peu', 'prisma-course-return-spinner',
     'mostrarRespostaOkPagamentAutomatic.min.css', 'mostrarRespostaOkPagamentAutomatic.min.js',
-    'pay-recipient-return.js?ver=3', 'recipient-payment-refresh', 'recipient-payment-continue',
+    'pay-recipient-return.js?ver=4', 'recipient-payment-refresh', 'recipient-payment-continue',
     'recipient_previous_view', 'pack_checkout_token', 'group_checkout_token',
     'RecipientScopedReturnContext::resolve', 'RecipientScopedReturnContext::continuation',
     "form-action 'self'", "script-src 'self'", 'fontawesome-free-7.3.1.min.js'
 ]) check(php.includes(literal), 'corporate shell / strict SIF boundary: ' + literal);
 check(!php.includes("script-src 'self' 'unsafe-inline'"), 'CSP never permits inline JS');
 check(!php.includes('DS_MERCHANT_URLOK'), 'return page never prepares a gateway charge');
+check(php.includes('Consultar la compra'), 'return offers a neutral purchase consultation');
+check(reader.includes("['CONFIRMED', 'REJECTED']") && reader.includes("['has_pending_balance']"),
+    'signed reader requests current SIF scope only for terminal follow-up');
+check(reader.includes("RecipientScopedReturnContext::continuation"),
+    'balance reader requires valid same-session continuation');
+check(js.includes('hasPendingBalance === false') && js.includes('has_pending_balance'),
+    'zero remaining balance hides continuation without changing receipt state');
 for (const literal of [
     'consultar_estat_pagament_receptor.php?view=', 'redirect: \'error\'',
     "method: 'GET'", "credentials: 'same-origin'", 'data-payment-state',
@@ -84,7 +92,7 @@ function mock(states, search = '?view=' + 'a'.repeat(32)) {
             if (!next) throw Error('SYNTHETIC_NO_MORE_RESPONSES');
             if (next.error) return {ok: false, status: next.error, json: async () => ({})};
             return {ok: true, status: 200, json: async () => ({
-                ok: true, payment: {status: next.status, document_status: next.document || 'PENDING'}
+                ok: true, payment: {status: next.status, document_status: next.document || 'PENDING', has_pending_balance: next.balance}
             })};
         },
         setTimeout: (cb, delay) => {
@@ -103,7 +111,7 @@ function mock(states, search = '?view=' + 'a'.repeat(32)) {
 }
 async function settle() { await new Promise(resolve => setImmediate(resolve)); }
 async function run() {
-    const pending = mock([{status: 'PENDING'}, {status: 'PROCESSING'}, {status: 'CONFIRMED', document: 'READY'}]);
+    const pending = mock([{status: 'PENDING'}, {status: 'PROCESSING'}, {status: 'CONFIRMED', document: 'READY', balance: true}]);
     await settle();
     check(pending.title.textContent === 'Estem confirmant el teu pagament', 'pending uses CURS heading');
     check(pending.continuation.hidden === true, 'no next payment while pending');
@@ -121,6 +129,17 @@ async function run() {
     check(!pending.documentNote.textContent.includes('PDF') && !pending.documentNote.textContent.includes('no acredita'),
         'success page never exposes internal SIF/PDF disclaimer');
     check(!pending.continuation.hidden, 'valid checkout offers remaining balance after confirmation');
+    const paidInFull = mock([{status: 'CONFIRMED', balance: false}]);
+    await settle();
+    check(paidInFull.continuation.hidden === true, 'zero balance: no redundant remaining-payment button');
+    check(paidInFull.panel.attributes['data-state'] === 'CONFIRMED', 'zero balance stays confirmed');
+    const unknownBalance = mock([{status: 'CONFIRMED', balance: null}]);
+    await settle();
+    check(unknownBalance.continuation.hidden === false,
+        'unavailable SIF scope may offer only neutral review, not a debt claim');
+    const rejectedWithoutDebt = mock([{status: 'REJECTED', balance: false}]);
+    await settle();
+    check(rejectedWithoutDebt.continuation.hidden === true, 'rejected but zero balance: no second charge');
     check(pending.calls.every(call => call.opts.method === 'GET' && call.opts.credentials === 'same-origin'),
         'all payment reads are same-origin GET');
 

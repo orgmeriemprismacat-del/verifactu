@@ -34,7 +34,7 @@ try {
     // Load the private SIF runtime before reading DEV-only activation flags.
     // config/sif.php later uses require_once, so secrets are not reloaded.
     require_once dirname(__DIR__, 3) . '/config/load-runtime-secrets.php';
-    if (getenv('SIF_ENV') !== 'development'
+    if (!in_array(getenv('SIF_ENV'), ['development', 'preproduction'], true)
         || getenv('SIF_UC020B_PROJECTION_DEV_ENABLED') !== '1') {
         throw SifException::unavailable('UC020b signed projection disabled.');
     }
@@ -103,7 +103,7 @@ try {
     // proof, grant, SQL, HMAC secret, filename or storage reference.
     $status = (int)$error->getCode();
     $status = in_array($status,[401,403,405,409,422,503],true) ? $status : 503;
-    if (strtolower((string)($_SERVER['HTTP_HOST'] ?? '')) === 'pay-dev.prisma.cat') {
+    if (strtolower((string)($_SERVER['HTTP_HOST'] ?? '')) === (getenv('SIF_ENV') === 'preproduction' ? 'pay-pre.prisma.cat' : 'pay-dev.prisma.cat')) {
         Uc020bProjectionFailureDiagnostic::report(
             $uc020bProjectionPhase, $uc020bProjectionAction, $error, $status
         );

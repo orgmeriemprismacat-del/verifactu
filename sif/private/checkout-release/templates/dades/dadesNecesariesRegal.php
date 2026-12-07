@@ -24,4 +24,14 @@ de <strong>".$textPreu."</strong> escollint una de les opcions següents:</p>
 amb les instruccions per bescanviar-la.</p>";
 
 
+// El nou circuit REGAL només admet pagament amb targeta.
+// La recepció de la comanda no inicia el termini de lliurament del regal.
+if (!empty($cardOnly)) {
+   $textPagament = "<p>Per tal de formalitzar-la, pots realitzar el pagament
+   de <strong>".$textPreu."</strong> amb targeta:</p>
+   [TEXT_MANERES_PAGAR]
+   <p>Un cop confirmat el pagament, en un termini màxim d’un dia laborable,
+   rebràs la teva targeta regal amb les instruccions per bescanviar-la.</p>";
+}
+
 ?>

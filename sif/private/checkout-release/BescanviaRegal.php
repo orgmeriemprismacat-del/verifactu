@@ -1,5 +1,6 @@
 <?php
 require_once __DIR__ . '/PrismaWebLayout.php';
+require_once __DIR__ . '/PrismaFormFields.php';
 require_once PrismaWebLayout::path('inc/PrismaPayUrls.php');
 
 /**
@@ -156,11 +157,7 @@ class BescanviaRegal {
 					<div class='d-flex flex-row align-items-center justify-content-center w-100'>
 						<div class='cnt-besc'>
 							<div class='form-group field-wrap position-relative'>
-								<label class='position-absolute mb-0'>
-									<span class='camp'>Codi regal</span>
-									<span class='req font-weight-bold'>*</span>
-								</label>
-								<input type='text' class='form-control' id='codiRegal' name='codiRegal' value=''>
+								".PrismaFormFields::control('codiRegal', 'Codi regal', 'text', true, 'codiRegal_erroni', ['value' => ''], true)."
 								<span id='codiRegal_erroni' class='d-flex justify-content-center
 									align-items-center px-2 position-absolute text-center text-white'></span>
 							</div>
@@ -213,16 +210,24 @@ class BescanviaRegal {
 		$connexio = new ConnexioBBDDSTMT();
 		$connexio->connectarBD();
 
-		$cns = "SELECT FACT_REL, USAT, OBSERVACIONS FROM regal WHERE CODI = ?";
+		$cns = "SELECT ID, USAT FROM regal WHERE CODI = ?";
 		$stmt = $connexio->prepare($cns);
 		$stmt->bind_param("s", $codiRegal);
 		$stmt->execute();
 		$stmt->store_result();
 		if ($stmt->num_rows() > 0) {
-			$stmt->bind_result($factura, $usat, $observacions);
+			$stmt->bind_result($giftId, $usat);
 			$stmt->fetch();
-			$sifPaid = preg_match('/(?:^|\R)SIF\s+\S+\s+PAID\s+[0-9a-f-]{36}/i', (string) $observacions) === 1;
-			$bescanviable = ((int) $factura > 0 || $sifPaid) && (int) $usat === 0;
+			if ((int) $usat === 0) {
+				try {
+					require_once PrismaWebLayout::path('inc/SifGiftRedemptionClient.php');
+					$bescanviable = (new SifGiftRedemptionClient())
+						->isAvailableForNewRedemption((string) $codiRegal, (int) $giftId);
+				} catch (\Throwable $exception) {
+					// Fail closed; do not disclose the code, identity or internal SIF error.
+					$bescanviable = false;
+				}
+			}
 		}
 
 		if (!$bescanviable) {
@@ -296,34 +301,12 @@ class BescanviaRegal {
       $connexio = new ConnexioBBDDSTMT();
       $connexio->connectarBD();
 
-      $cnsParams="SELECT VALOR FROM params WHERE TIPUS LIKE ? AND
-      DATAI<=CURRENT_TIME AND (DATAF IS NULL OR CURRENT_TIME<=DATAF) AND VALOR LIKE ?";
-      $stmtParam = $connexio->prepare($cnsParams);
-      $stmtParam->bind_param("ss", $tipus, $valorInd);
-      $tipus='dies-inscriu-cursos';
-      $valorInd='%'.$hores.'%';
-      $stmtParam->execute();
-      $stmtParam->bind_result($valor);
-      $stmtParam->fetch();
-      $valors = explode('|',$valor);
-      $diesOberts = $valors[1];
-      $connexio->closeStmt();
-
+      require_once PrismaWebLayout::path('inc/GiftCourseCatalog.php');
       require_once PrismaWebLayout::path('Curs.php');
-
-		$mostrar .= "<div id='cnt-cursos' class='d-flex flex-wrap justify-content-center'>";
-      $cnsExsiteixCurs = "SELECT CURS FROM curs WHERE
-       DATAI+?>CURRENT_DATE AND PUBLIC=1 AND HORES=?
-       AND (CURS NOT LIKE '%JOR%') AND (CURS NOT LIKE '%0%')
-       GROUP BY CURS ORDER BY NOM_CURS";
-      $stmtEx=$connexio->prepare($cnsExsiteixCurs);
-      $stmtEx->bind_param("dd", $diesOberts, $hores);
-      $stmtEx->execute();
-      $stmtEx->store_result();
-      if ( $stmtEx->num_rows() > 0 ) {
-         $stmtEx->bind_result($codiCurs);
-         while ($stmtEx->fetch()) {
-            $curs = new Curs($codiCurs, $this->dispositiu);
+      $mostrar .= "<div id='cnt-cursos' class='d-flex flex-wrap justify-content-center'>";
+      foreach (GiftCourseCatalog::courses($connexio, (int) $hores) as $codiCurs) {
+         $curs = new Curs($codiCurs, $this->dispositiu, true);
+         if ($curs->obtenirEstat() == 1) {
             $mostrar .= $curs->mostrarCursBescanvia();
          }
       }
@@ -350,71 +333,17 @@ class BescanviaRegal {
 		$connexio = new ConnexioBBDDSTMT();
 		$connexio->connectarBD();
 
-		$consultaHoresPreu = "SELECT HORES, NOM_CURS FROM curs WHERE
-			( (DATAI+8>CURRENT_DATE AND (HORES=30 OR HORES=40 OR HORES=60)) OR
-			(DATAI+15>CURRENT_DATE AND (HORES=100)) ) AND CURS LIKE ? AND PUBLIC=1
-			AND (CURS NOT LIKE '%JOR%') AND (CURS NOT LIKE '%0%')
-			ORDER BY ANY, MES LIMIT 1";
-		$stmtHoresPreu=$connexio->prepare($consultaHoresPreu);
-		$stmtHoresPreu->bind_param("s", $codiCurs);
-		$stmtHoresPreu->execute();
-		$stmtHoresPreu->store_result();
-
-		if ( $stmtHoresPreu->num_rows() > 0 ) {
-			$stmtHoresPreu->bind_result($hores, $nomCurs);
-			$stmtHoresPreu->fetch();
-			$connexio->closeStmt();
-	  }
-	  else {
-			$cnsHoresLastEd="SELECT HORES
-			FROM curs WHERE CURS LIKE ? AND PUBLIC=1
-			AND (CURS NOT LIKE '%JOR%') AND (CURS NOT LIKE '%0%')
-			ORDER BY ANY DESC, MES DESC LIMIT 1";
-			$stmtLastEd = $connexio->prepare($cnsHoresLastEd);
-			$stmtLastEd->bind_param("s", $codiCurs);
-			$stmtLastEd->execute();
-			$stmtLastEd->bind_result($hores);
-			$stmtLastEd->fetch();
-			$connexio->closeStmt();
-
-			$cnsParams="SELECT VALOR FROM params WHERE TIPUS LIKE ? AND
-			DATAI<=CURRENT_TIME AND (DATAF IS NULL OR CURRENT_TIME<=DATAF) ORDER BY ?";
-			$stmtParam = $connexio->prepare($cnsParams);
-			$stmtParam->bind_param("ss", $tipus, $orderBy);
-			$tipus='dies-inscriu-cursos';
-			$orderBy='VALOR';
-			$stmtParam->execute();
-			$stmtParam->bind_result($valor);
-			$diesOberts=0;
-			 while ($stmtParam->fetch()) {
-				 $valors = explode('|',$valor);
-				 if (count($valors) != 2)
-					 $diesOberts=0;
-				 else if (intval($valors[0])>0 && $valors[0]==$hores) //si el valor és un numero i les hores son iguals al curs
-					 $diesOberts = $valors[1];
-				 else if (intval($valors[0])<=0 && $valors[0]==$codiCurs) //si el valor no és un numero i el codi és igual al curs
-					 $diesOberts = $valors[1];
-			 }
-			 $connexio->closeStmt();
-			 // echo "diesOB:".$diesOberts;
-
-			 $consultaHoresPreu = "SELECT HORES, NOM_CURS FROM curs WHERE
-				 DATAI+?>CURRENT_DATE AND CURS LIKE ? AND PUBLIC=1
-				 AND (CURS NOT LIKE '%JOR%') AND (CURS NOT LIKE '%0%')
-				 ORDER BY ANY, MES LIMIT 1";
-			 $stmtHoresPreu=$connexio->prepare($consultaHoresPreu);
-			 $stmtHoresPreu->bind_param("ds", $diesOberts, $codiCurs);
-			 $stmtHoresPreu->execute();
-			 $stmtHoresPreu->store_result();
-			 if ( $stmtHoresPreu->num_rows() > 0 ) {
-				 $this->estat=1;
-				 $stmtHoresPreu->bind_result($hores, $nomCurs);
-				 $stmtHoresPreu->fetch();
-			 }
-			 $connexio->closeStmt();
-	  }
-	  $connexio->desconectarBD();
-		return $hores."|".$nomCurs;
+      require_once PrismaWebLayout::path('inc/GiftCourseCatalog.php');
+      try {
+         $edition = GiftCourseCatalog::first($connexio, (string) $codiCurs, false);
+         $identity = $edition ?? GiftCourseCatalog::identity($connexio, (string) $codiCurs);
+         if ($identity === null || $identity[0] <= 0) {
+            throw new Exception('No es troba el curs regalat', 1304);
+         }
+         return $identity[0]."|".$identity[1];
+      } finally {
+         $connexio->desconectarBD();
+      }
 	}
 
 	/**
@@ -466,7 +395,7 @@ class BescanviaRegal {
 		</p>");
 
 		require_once PrismaWebLayout::path('Curs.php');
-		$curs = new Curs($codiCurs, $this->dispositiu);
+		$curs = new Curs($codiCurs, $this->dispositiu, true);
 		$mostrar .= $curs->mostrarCursBescanviaInscripcio($midaPantalla);
 
 		$mostrar .= "<div class='d-flex flex-column flex-md-row align-items-center justify-content-center w-100'>
@@ -486,6 +415,8 @@ class BescanviaRegal {
    * @return Retorna el contingut del apartat de dades personals de la pàgina d'inscripció d'un curs
    */
    private function __mostrarDadesPersonals() {
+      require_once PrismaWebLayout::path('inc/Uc087StudentDocument.php');
+      $documentIssuerCountries = htmlspecialchars(implode(' ', Uc087StudentDocument::issuerCountries()), ENT_QUOTES, 'UTF-8');
      $mostrar = "<div class='form-dades'>";
 
 		$mostrar .= "<h3>Dades personals</h3>";
@@ -494,22 +425,14 @@ class BescanviaRegal {
       $mostrar .= "<div class='d-flex flex-column flex-md-row align-items-center justify-content-center w-100'>
 			<div class='col-12 col-md-6 pl-0 pr-0 pr-md-2'>
 				<div class='form-group field-wrap position-relative'>
-					<label class='position-absolute mb-0'>
-						<span class='camp'>Nom</span>
-						<span class='req font-weight-bold'>*</span>
-					</label>
-					<input type='text' class='form-control' id='nom' name='nom' autofocus>
+					".PrismaFormFields::control('nom', 'Nom', 'text', true, 'nom_cognom_erroni', ['autofocus' => true], true)."
 					<span id='nom_cognom_erroni' class='d-flex justify-content-center
 						align-items-center px-2 position-absolute text-center text-white'></span>
 				</div>
 			</div>
 			<div class='col-12 col-md-6 pl-0 pr-0 pr-md-2'>
 				<div class='form-group field-wrap position-relative'>
-					<label class='position-absolute mb-0'>
-						<span class='camp'>Cognoms</span>
-						<span class='req font-weight-bold'>*</span>
-					</label>
-					<input type='text' class='form-control' id='cog' name='cog' >
+					".PrismaFormFields::control('cog', 'Cognoms', 'text', true, 'cognom_erroni', [], true)."
 					<span id='cognom_erroni' class='d-flex justify-content-center
 						align-items-center px-2 position-absolute text-center text-white'></span>
 				</div>
@@ -520,10 +443,13 @@ class BescanviaRegal {
 		      <div class='form-group field-wrap position-relative'>
 		         <div id='doc' class='select d-flex flex-column justify-content-center
 						w-100 position-relative m-0'>
-			         <span class='element-selected font-weight-normal w-100'>NIF/NIE</span>
+			         <span class='element-selected font-weight-normal w-100'>DNI / NIF</span>
 			         <ul class='select-list position-absolute' style='display: none;'>
-				         <li class='border-bottom m-0' id='doc-dni'><a href='#'>NIF/NIE</a></li>
-				         <li class='border-bottom m-0' id='doc-passaport'><a href='#'>Altres</a></li>
+				         <li class='border-bottom m-0' id='doc-dni'><a href='#'>DNI / NIF</a></li>
+				         <li class='border-bottom m-0' id='doc-nie'><a href='#'>NIE</a></li>
+<li class='border-bottom m-0' id='doc-passaport'><a href='#'>Passaport</a></li>
+<li class='border-bottom m-0' id='doc-estranger'><a href='#'>Document d'identitat estranger</a></li>
+<li class='border-bottom m-0' id='doc-altre'><a href='#'>Altre document acreditatiu</a></li>
 			         </ul>
 						<i class='fa triangle-inferior fa-angle-down position-absolute'></i>
 					</div>
@@ -531,23 +457,21 @@ class BescanviaRegal {
 			</div>
 	      <div class='col-12 col-md-3 pl-0 pr-0 pr-md-2' id='input_doc'>
 		      <div class='form-group field-wrap position-relative'>
-			      <label class='position-absolute mb-0'>
-						<span class='camp'>DNI amb lletra</span>
-				      <span class='req font-weight-bold'>*</span>
-					</label>
-			      <input type='text' class='form-control' id='nif' name='nif'>
+			      ".PrismaFormFields::control('nif', 'DNI amb lletra', 'text', true, 'dni_erroni', [], true)."
 			      <span id='dni_erroni' class='d-flex justify-content-center
 						align-items-center px-2 position-absolute text-center text-white'></span>
 				</div>
 			</div>
-	      <div class='col-12 col-md-6 pl-0 pr-0 pr-md-2'>
+	      <div class='col-12 col-md-2 prisma-issuer-column pl-0 pr-0 pr-md-2'>
+  <div class='form-group field-wrap position-relative prisma-issuer-field'>
+    <label class='active' for='pais_emissor_document'><span class='fons'></span><span class='camp'>País emissor</span><span class='req'>*</span></label>
+    <input type='text' class='form-control' id='pais_emissor_document' name='pais_emissor_document' data-uc087-issuer-countries='".$documentIssuerCountries."' value='ES' maxlength='2' title='Codi de dues lletres del país emissor del document' required aria-required='true' aria-describedby='pais_emissor_erroni' readonly>
+    <small id='pais_emissor_erroni' class='prisma-issuer-error' role='status' aria-live='polite'></small>
+  </div>
+</div>
+	      <div class='col-12 col-md-4 pl-0 pr-0 pr-md-2'>
 	      	<div class='form-group field-wrap position-relative'>
-			      <label class='position-absolute mb-0'>
-						<span class='camp'>Telèfon de contacte</span>
-				      <span class='req font-weight-bold'>*</span>
-					</label>
-			      <input type='tel' class='form-control' id='telf' name='telf'
-						pattern='[6-9]{1}[0-9]{8}' maxlength='9' >
+			      ".PrismaFormFields::control('telf', 'Telèfon de contacte', 'tel', true, 'telf_erroni', ['pattern' => '[6-9]{1}[0-9]{8}', 'maxlength' => 9], true)."
 			      <span id='telf_erroni' class='d-flex justify-content-center
 						align-items-center px-2 position-absolute text-center text-white'></span>
 				</div>
@@ -558,22 +482,14 @@ class BescanviaRegal {
       $mostrar .= "<div class='d-flex flex-column flex-md-row algin-items-center justify-content-center'>
 	      <div class='col-12 col-md-6 pl-0 pr-0 pr-md-2'>
 		      <div class='form-group field-wrap position-relative'>
-			      <label class='position-absolute mb-0'>
-						<span class='camp'>Correu electrònic</span>
-				      <span class='req font-weight-bold'>*</span>
-					</label>
-			      <input type='email' class='form-control' id='email' name='email' >
+			      ".PrismaFormFields::control('email', 'Correu electrònic', 'email', true, 'correu_erroni', [], true)."
 			      <span id='correu_erroni' class='d-flex justify-content-center
 						align-items-center px-2 position-absolute text-center text-white'></span>
 				</div>
 			</div>
 	      <div class='col-12 col-md-6 pl-0 pr-0 pr-md-2'>
 		      <div class='form-group field-wrap position-relative'>
-			      <label class='position-absolute mb-0'>
-						<span class='camp'>Confirmaci&oacute del correu electrònic</span>
-						<span class='req font-weight-bold'>*</span>
-					</label>
-			      <input type='email' class='form-control' id='email_conf' name='email_conf' >
+			      ".PrismaFormFields::control('email_conf', 'Confirmació del correu electrònic', 'email', true, 'correu_conf_erroni', [], true)."
 			      <span id='correu_conf_erroni' class='d-flex justify-content-center
 						align-items-center px-2 position-absolute text-center text-white'></span>
 				</div>
@@ -583,36 +499,26 @@ class BescanviaRegal {
       $mostrar .= "<div class='d-flex flex-row algin-items-center justify-content-center'>
 	      <div class='col-12 pr-0 pl-0'>
 		      <div class='form-group field-wrap position-relative'>
-			      <label class='position-absolute mb-0'>
-						<span class='camp'>Adreça (carrer, número...)</span>
-						<span class='req font-weight-bold'>*</span>
-					</label>
-			      <input type='text' class='form-control' id='adreca' name='adreca' maxlength='150' >
+			      ".PrismaFormFields::control('adreca', 'Adreça (carrer, número...)', 'text', true, 'adreca_erroni', ['maxlength' => 150], true)."
 			      <span id='adreca_erroni' class='d-flex justify-content-center
 						align-items-center px-2 position-absolute text-center text-white'></span>
 				</div>
 			</div>
       </div>";
 
+      require_once PrismaWebLayout::path('inc/PostalAddressValidation.php');
+      $mostrar .= PostalAddressValidation::countrySelect();
       $mostrar .= "<div class='d-flex flex-column flex-md-row algin-items-center justify-content-center'>
          <div class='col-12 col-md-3 pl-0 pr-0 pr-md-2'>
 	         <div class='form-group field-wrap position-relative' id='cp_box'>
-		         <label class='position-absolute mb-0'>
-						<span class='camp'>Codi postal</span>
-						<span class='req font-weight-bold'>*</span>
-					</label>
-		         <input type='text' class='form-control' id='cp' name='cp' maxlength='5' >
+		         ".PrismaFormFields::control('cp', 'Codi postal', 'text', true, 'cp_erroni', ['maxlength' => 50, 'autocomplete' => 'off'], true)."
 		         <span id='cp_erroni' class='d-flex justify-content-center
 						align-items-center px-2 position-absolute text-center text-white'></span>
 				</div>
 			</div>
          <div class='col-12 col-md-9 pl-0 pr-0 pr-md-2'>
 	         <div class='form-group field-wrap cnt-poble' id='poble_box'>
-		         <label class='position-absolute mb-0'>
-						<span class='camp'>Poblaci&oacute</span>
-						<span class='req font-weight-bold'>*</span>
-					</label>
-		         <input type='text' class='form-control' id='poble' name='poble' maxlength='50'>
+		         ".PrismaFormFields::control('poble', 'Població', 'text', true, 'poble_erroni', ['maxlength' => 150, 'autocomplete' => 'off'], true)."
 		         <span id='poble_erroni' class='d-flex justify-content-center
 						align-items-center px-2 position-absolute text-center text-white'></span>
 		         <ul id='llistat_poblacions' style='display: none'
@@ -640,11 +546,7 @@ class BescanviaRegal {
 
 		$mostrar .= "<div class='d-flex flex-column flex-md-row algin-items-center justify-content-center'>
 			<div class='col-12 col-md-6 pl-0 pr-0 pr-md-2'>
-				<div class='form-group field-wrap position-relative'>
-					<div id='perfil' class='select d-flex flex-column justify-content-center
-						w-100 position-relative m-0'>
-						<span class='element-selected font-weight-normal w-100'>Estic treballant a</span>
-						<ul class='select-list position-absolute' style='display: none;'>
+				".PrismaFormFields::selector('perfil', 'Estic treballant a', "
 							<li class='border-bottom m-0' id='perfil-edInfantil03'>
 								<a href='#'>Ed. Infantil (0-3)</a>
 							</li>
@@ -669,19 +571,10 @@ class BescanviaRegal {
 							<li class='border-bottom m-0' id='perfil-altres'>
 								<a href='#'>Altres</a>
 							</li>
-						</ul>
-						<i class='fa triangle-inferior fa-angle-down position-absolute'></i>
-					</div>
-					<span id='perfil_erroni' class='select_erroni d-flex
-						justify-content-center align-items-center px-2 position-absolute
-						text-center text-white'></span>
-				</div>
+						", '', 'perfil_erroni', true)."
 			</div>
 			<div class='col-12 col-md-6 pl-0 pr-0 pr-md-2'>
-				<div class='form-group field-wrap position-relative'>
-					<div id='titulacio' class='select d-flex flex-column justify-content-center w-100 position-relative m-0'>
-						<span class='element-selected font-weight-normal w-100'>Tinc la titulaci&oacute de</span>
-						<ul class='select-list position-absolute' style='display: none;'>
+				".PrismaFormFields::selector('titulacio', 'Tinc la titulació de', "
 							<li class='border-bottom m-0' id='titulacio-TEI'><a href='#'>TEI</a></li>
 							<li class='border-bottom m-0' id='titulacio-edSecundaria'><a href='#'>Prof. Ed. Secundària</a></li>
 							<li class='border-bottom m-0' id='titulacio-audicioLlenguatge'><a href='#'>Audici&oacute i Llenguatge</a></li>
@@ -699,13 +592,7 @@ class BescanviaRegal {
 							<li class='border-bottom m-0' id='titulacio-llEstrangeres'><a href='#'>Ll. Estrangeres</a></li>
 							<li class='border-bottom m-0' id='titulacio-altres'><a href='#'>Altres</a></li>
 							<li class='border-bottom m-0' id='titulacio-estudiant' class='estudiant'><a href='#'>Encara no tinc cap titulaci&oacute, s&oacutec estudiant de</a></li>
-						</ul>
-						<i class='fa triangle-inferior fa-angle-down position-absolute'></i>
-					</div>
-					<span id='titulacio_erroni' class='select_erroni d-flex
-						justify-content-center align-items-center px-2 position-absolute
-						text-center text-white' ></span>
-				</div>
+						", '', 'titulacio_erroni', true)."
 			</div>
 		</div>
 		<div id='perfils-altres'></div>
@@ -714,10 +601,7 @@ class BescanviaRegal {
 		<div id='titulacions-estudiant'></div>
 		<div>
 			<div class='form-group field-wrap position-relative'>
-				<label class='position-absolute mb-0'>
-					<span class='camp'>També tinc la titulaci&oacute de</span>
-				</label>
-				<input type='text' class='form-control' id='titol_de' name='titol_de' maxlength='150' >
+				".PrismaFormFields::control('titol_de', 'També tinc la titulació de', 'text', false, '', ['maxlength' => 150], true)."
 			</div>
 		</div>";
 
@@ -739,20 +623,7 @@ class BescanviaRegal {
       $mostrar .= "<div id='dates_curs'>
 			<div class='d-flex flex-row algin-items-center justify-content-center'>
 				<div class='col-12 pl-0 pr-0'>
-					<div class='form-group field-wrap position-relative'>
-						<div id='dates' class='select d-flex flex-column
-							justify-content-center w-100 position-relative m-0'>
-							<span class='element-selected font-weight-normal w-100'>
-								Durant quines dates vols realitzar el curs? Tria l'edició
-							</span>
-							<ul class='select-list position-absolute'
-							style='display: none;'>".$this->__buscarEdicions()."</ul>
-							<i class='fa triangle-inferior fa-angle-down position-absolute'></i>
-						</div>
-						<span id='dates_erroni' class='select_erroni d-flex
-							justify-content-center align-items-center px-2 position-absolute
-							text-center text-white'></span>
-					</div>
+					".PrismaFormFields::selector('dates', 'Durant quines dates vols realitzar el curs? Tria l\'edició', $this->__buscarEdicions(), '', 'dates_erroni', true)."
 				</div>
 			</div>
 		</div>";
@@ -832,48 +703,11 @@ class BescanviaRegal {
       $codi = $this->obtenirCodiCurs();
       $hores = $this->obtenirHores();
 
-      $cnsParams="SELECT VALOR FROM params WHERE TIPUS LIKE ? AND
-            DATAI<=CURRENT_TIME AND (DATAF IS NULL OR CURRENT_TIME<=DATAF) ORDER BY ?";
-      $stmtParam = $connexio->prepare($cnsParams);
-
-      $stmtParam->bind_param("ss", $tipus, $orderBy);
-      $tipus='limit-editions';
-      $orderBy='DATAI';
-      $stmtParam->execute();
-      $stmtParam->bind_result($limitEd);
-      $stmtParam->fetch();
-
-      $tipus='dies-inscriu-cursos';
-      $orderBy='VALOR';
-      $stmtParam->execute();
-      $stmtParam->bind_result($valor);
-      $diesOberts=0;
-      while ($stmtParam->fetch()) {
-         $valors = explode('|',$valor);
-			// echo $valors[0]." ".$valors[1]." ".$hores." ".$codi."<br />";
-         if (count($valors) != 2)
-            throw new Exception('',1304);
-         else if (intval($valors[0])>0 && $valors[0]== $hores) //si el valor és un numero i les hores son iguals al curs
-            $diesOberts = $valors[1];
-         else if (intval($valors[0])<=0 && $valors[0]== $codi) //si el valor no és un numero i el codi és igual al curs
-            $diesOberts = $valors[1];
-      }
-      $connexio->closeStmt();
-
-      $cnsEd = "SELECT DATAI, DATAF, ANY, MES, c.ESTAT FROM curs AS c INNER JOIN aula AS a ON
-         c.ID_AULA=a.ID_AULA INNER JOIN rel_cuho AS r ON r.ID_CUHO=a.ID_CUHO
-         INNER JOIN honoraris AS h ON r.ID_HONO=h.ID WHERE c.CURS=? AND PUBLIC=1
-         AND c.CURS!='PROVA' AND c.CURS NOT LIKE '%0%' AND c.ESTAT!='0' AND r.ACTIU=1 AND
-         (DATEDIFF(DATAI + ?,CURRENT_DATE)>0) AND c.CURS NOT LIKE '%JOR%' AND
-         (a.ID_CUHO=17 OR a.ID_CUHO=13 OR (a.ID_CUHO!=17 AND h.DNI_TUTOR='GENERIC')
-         OR (a.ID_CUHO!=17 AND  h.DNI_TUTOR!='GENERIC' AND AULA='A' AND perfil='tutor'
-         AND ORDRE_TUTOR is not NULL)) ORDER BY ANY, MES LIMIT ?";
-      $stmtEd = $connexio->prepare($cnsEd);
-      $stmtEd->bind_param("sds", $codi, $diesOberts, $limitEd);
-      $stmtEd->execute();
-      $stmtEd->bind_result($datai, $dataf, $any, $mesDesc, $estatEd);
+      require_once PrismaWebLayout::path('inc/GiftCourseCatalog.php');
+      $limitEd = GiftCourseCatalog::editionLimit($connexio);
+      $editions = GiftCourseCatalog::editions($connexio, (string) $codi, $limitEd);
       require_once PrismaWebLayout::path('Edicio.php');
-      while ( $stmtEd->fetch() ) {
+      foreach ($editions as [$datai, $dataf, $any, $mesDesc, $estatEd]) {
          if ($estatEd!='T') {
             $textDataI = new Text($datai);
             $textDataF = new Text($dataf);
@@ -896,7 +730,6 @@ class BescanviaRegal {
          }
       }
 
-      $connexio->closeStmt();
       $connexio->desconectarBD();
 
       return $mostrar;
@@ -913,10 +746,7 @@ class BescanviaRegal {
 
       $mostrar .= "<div>
 			<div class='form-group field-wrap position-relative'>
-				<label class='position-absolute mb-0'>
-					<span class='camp'>Comentaris</span>
-				</label>
-				<textarea class='form-control' id='comentaris' ></textarea>
+				".PrismaFormFields::control('comentaris', 'Comentaris', 'textarea', false, '', [], true)."
 			</div>
 		</div>
       <div class='d-flex cnt_enviar_dades border-0 justify-content-center'>

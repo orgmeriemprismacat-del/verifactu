@@ -29,7 +29,8 @@ final class DiscountSecretaryLegacySmtpProfile
      */
     public function resolve(\PDO $web, string $environment): array
     {
-        if ($environment !== 'development'
+        $expectedDatabase = ['development' => 'web_dev', 'preproduction' => 'web_pre'][$environment] ?? null;
+        if ($expectedDatabase === null
             || $web->inTransaction()
             || $web->getAttribute(\PDO::ATTR_ERRMODE) !== \PDO::ERRMODE_EXCEPTION) {
             throw SifException::conflict('Legacy Secretaria SMTP source requires independent DEV read');
@@ -38,7 +39,7 @@ final class DiscountSecretaryLegacySmtpProfile
         // Verify the connection points to web_dev, not another WEB schema
         // with a possibly valid but production-sensitive params table.
         $db = $web->query('SELECT DATABASE()');
-        if (!$db instanceof \PDOStatement || $db->fetchColumn() !== 'web_dev') {
+        if (!$db instanceof \PDOStatement || $db->fetchColumn() !== $expectedDatabase) {
             throw SifException::conflict('Legacy Secretaria SMTP WEB database target invalid');
         }
         $stmt = $web->prepare(

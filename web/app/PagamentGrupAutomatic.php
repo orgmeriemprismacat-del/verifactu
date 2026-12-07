@@ -351,7 +351,7 @@ class PagamentGrupAutomatic {
     */
    private static function packFractionUiEnabled(): bool {
       $env = strtoupper(trim((string) (getenv('SIF_ENV') ?: '')));
-      return in_array($env, ['DEV', 'DEVELOPMENT', 'TEST', 'TESTING'], true)
+      return in_array($env, ['DEV', 'DEVELOPMENT', 'TEST', 'TESTING', 'PREPRODUCTION'], true)
          && getenv('SIF_REDSYS_PACK_FRACTION_CHECKOUT_ENABLED') === '1'
          && getenv('SIF_SHARED_RECEIPT_ATOMIC_ENABLED') === '1'
          && getenv('SIF_REDSYS_PACK_BILLING_CONFIRM_ENABLED') === '1';
@@ -928,8 +928,12 @@ class PagamentGrupAutomatic {
       $editableFraction = $this->obtenirFraccionat()
          && ($this->tipusInsc !== 'P' || self::packFractionUiEnabled());
       $otpEnabled = getenv('SIF_PAYMENT_GROUPED_ACCESS_OTP_ENABLED') === '1';
+      $freshProof = $vista === 2
+         ? ($GLOBALS['prisma_fresh_confirmation_proof'] ?? null) : null;
+      $useFresh = $otpEnabled && is_string($freshProof)
+         && preg_match('/^[a-f0-9]{64}$/D', $freshProof) === 1;
       if ($otpEnabled && (getenv('SIF_PAYMENT_ACCESS_OTP_ENABLED') !== '1'
-         || getenv('SIF_ENV') !== 'development')) {
+         || !in_array(getenv('SIF_ENV'), ['development', 'preproduction'], true))) {
          throw new RuntimeException('GROUPED_OTP_NOT_AVAILABLE_IN_THIS_ENVIRONMENT');
       }
       if ($otpEnabled && $this->tipusInsc === 'G'
@@ -1022,6 +1026,13 @@ class PagamentGrupAutomatic {
          $textInputs .= "<input type='hidden' id='group_checkout_token' name='group_checkout_token' value='"
             . htmlspecialchars($groupCheckoutToken, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . "'>";
       }
+      if ($useFresh) {
+         $textInputs .= "<input type='hidden' name='fresh_authorization' id='prisma-fresh-confirmation-authorization' value='"
+            . htmlspecialchars($freshProof, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . "'>";
+         // The authenticated enrollment session supplies payer identity.
+         $formNom = '';
+         $formDni = '';
+      }
       // Academic document and email are never exposed before OTP access.
       if (!$otpEnabled) {
          $escapedDni = htmlspecialchars((string) $this->obtenirDni()->obtenirText(), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
@@ -1031,7 +1042,7 @@ class PagamentGrupAutomatic {
 
       }
 
-      if ($otpEnabled) {
+      if ($otpEnabled && !$useFresh) {
          // The exact CURS email-code panel; no name, document or academic email.
             $otpPanel = '<section class="prisma-pay-otp" aria-labelledby="prisma-pay-access-heading">'
                . '<h3 id="prisma-pay-access-heading">Verificació de l\'accés</h3>'
@@ -1062,7 +1073,7 @@ class PagamentGrupAutomatic {
    	$names_function   = array($valueInputPayOrig, $valueInputPayPayed, $valueInputPayFalta,
          $urlEfectPagament, $formNom, $formDni, $formFracc, $textInputs);
    	$mostrar = str_replace($names_template, $names_function, $msg);
-      if ($otpEnabled) {
+      if ($otpEnabled && !$useFresh) {
          $mostrar = str_replace(
             "id='form_enviar_dades' role='button'",
             "id='form_enviar_dades' role='button' aria-disabled='true' tabindex='-1' data-otp-locked='1'",

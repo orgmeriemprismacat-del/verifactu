@@ -28,7 +28,7 @@
   display:block;
   left:auto;
   top:auto;
-  margin:0 0 6px!important;
+  margin:0 0 3px!important;
   padding:0;
   color:var(--color-label-input,#586272);
   background:transparent;
@@ -152,3 +152,16 @@
   color:var(--text-dark-gray,#333);pointer-events:auto;cursor:pointer
 }
 .prisma-container .uc118-contact-document-summary{margin:8px 0 16px}
+
+
+/* UC118: nomès ajustar l'espai buit que deixaven les etiquetes de
+   document en modal ample; conservar la resta de la maquetació original. */
+@media (min-width: 992px) {
+  #modalAfegirAlumne .uc118-group-student-document-row .form-group>label,
+  #modalAfegirAlumne .uc118-group-student-document-row .form-group>label.active {
+    min-height: 1.25rem;
+  }
+}
+
+#modalAfegirAlumne .cnt-poble.form-group { height:auto; min-height:35px }
+#modalAfegirAlumne .uc118-group-student-document-row #dni_erroni:empty { display:none!important }

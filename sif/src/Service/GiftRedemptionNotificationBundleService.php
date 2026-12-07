@@ -76,15 +76,15 @@ final class GiftRedemptionNotificationBundleService
         $messages = [
             [
                 'message_code' => self::INTERNAL_DETAIL_PRIMARY,
-                'recipient' => 'inscripcions@prisma.cat',
+                'recipient' => 'inscripcions@formacio.prisma.cat',
             ],
             [
                 'message_code' => self::RESGUARD_PRIMARY,
-                'recipient' => 'resguard.secretaria@prisma.cat',
+                'recipient' => 'resguard.secretaria@formacio.prisma.cat',
             ],
             [
                 'message_code' => self::SECRETARY_CONFIRMATION,
-                'recipient' => 'inscripcions@prisma.cat',
+                'recipient' => 'inscripcions@formacio.prisma.cat',
             ],
             [
                 'message_code' => self::INTERNAL_DETAIL_GMAIL,
@@ -92,7 +92,7 @@ final class GiftRedemptionNotificationBundleService
             ],
             [
                 'message_code' => self::RESGUARD_SECONDARY,
-                'recipient' => 'resguard.secretaria@prisma.cat',
+                'recipient' => 'resguard.secretaria@formacio.prisma.cat',
             ],
             [
                 'message_code' => self::STUDENT_CONFIRMATION,
@@ -107,19 +107,34 @@ final class GiftRedemptionNotificationBundleService
             $messageCode = (string) $message['message_code'];
             $recipient = strtolower(trim((string) $message['recipient']));
 
+            $key = sprintf(
+                'GIFT_MAIL|ENT:%s|INSC:%d|MSG:%s|V1',
+                $uuidEntitlement, $enrollmentId, $messageCode
+            );
+            $recipientHash = hash('sha256', $recipient);
+            // Preserve the immutable identity of historical rows. The delivery
+            // claim rejects a pending row whose actual recipient differs.
+            $historical = match ($messageCode) {
+                self::INTERNAL_DETAIL_PRIMARY, self::SECRETARY_CONFIRMATION => 'inscripcions@prisma.cat',
+                self::RESGUARD_PRIMARY, self::RESGUARD_SECONDARY => 'resguard.secretaria@prisma.cat',
+                default => null,
+            };
+            if ($historical !== null) {
+                $existing = $this->outbox->findByIdempotencyKey($sifDb, $key);
+                $oldHash = hash('sha256', $historical);
+                if ($existing !== null && hash_equals($oldHash, (string) ($existing['RECIPIENT_HASH'] ?? ''))) {
+                    $recipientHash = $oldHash;
+                }
+            }
+
             $result = $this->outbox->enqueue(
                 $sifDb,
                 [
-                    'idempotency_key' => sprintf(
-                        'GIFT_MAIL|ENT:%s|INSC:%d|MSG:%s|V1',
-                        $uuidEntitlement,
-                        $enrollmentId,
-                        $messageCode
-                    ),
+                    'idempotency_key' => $key,
                     'template_code' => $messageCode,
                     'template_version' => self::TEMPLATE_VERSION,
                     'recipient_type' => 'EMAIL',
-                    'recipient_hash' => hash('sha256', $recipient),
+                    'recipient_hash' => $recipientHash,
                     'payload' => [
                         'enrollment_id' => $enrollmentId,
                         'uuid_operation' => $uuidOperation,

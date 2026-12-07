@@ -107,6 +107,38 @@ try {
 
 	$connexio->desconectarBD();
 
+	// WEB conserva el formulari original; PAY només enllaça al formulari WEB.
+	// No enviar una sol·licitud de subscripció a PAY: la confirmació és de WEB.
+	$footerNewsletter = "	      <div class='form-footer d-flex align-items-start w-100 ' role='search'>
+				<label class='position-absolute' data-error='wrong' data-success='right' for='adreca-electronica'>Adre&ccedil;a electr&ograve;nica...</label>
+			 	<input id='adreca-electronica' name='adreca-electronica' type='text' class='form-control' title=\"Introdueix l'adre&ccedil;a electr&ograve;nica\">
+	         <button aria-label='Newsletter' class='news border-0 align-self-end' id='news'><i class='fa fa-envelope'></i></button>
+				<label for='butlletiSpam' class='comprovaSpam d-none'>Si veus això, no omplis el camp!</label>
+				<input id='butlletiSpam' name='comprovaSpam' class='comprovaSpam d-none' value=''>
+	       </div>";
+	if ($isPayBrowser) {
+		// PAY never writes mailing locally. This native form POSTs the email only
+		// to the WEB endpoint, in a new tab, preserving the payment page/session.
+		$newsletterAction = htmlspecialchars(
+			PrismaPayUrls::webUrl('/ajax/mailingNou.php'), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'
+		);
+		$footerNewsletter = "<form id='prisma-pay-newsletter-form' class='prisma-pay-newsletter-form d-flex align-items-start w-100 border mt-2' "
+			. "method='post' accept-charset='utf-8' target='_blank' rel='noopener' "
+			. "action='" . $newsletterAction . "'>"
+			. "<label class='sr-only' for='pay-newsletter-email'>Adreça electrònica</label>"
+			. "<input id='pay-newsletter-email' name='correu' type='email' class='form-control' "
+			. "placeholder='Adreça electrònica...' title='Adreça electrònica' "
+			. "maxlength='100' autocomplete='email' required>"
+			. "<button type='submit' class='prisma-pay-newsletter-submit news border-0 align-self-end' "
+			. "aria-label='Sol·licita la subscripció al butlletí electrònic'>"
+			. "<i class='fa fa-envelope' aria-hidden='true'></i></button>"
+			. "<label class='comprovaSpam d-none' for='pay-newsletter-spam'>No omplis aquest camp</label>"
+			. "<input class='comprovaSpam d-none' id='pay-newsletter-spam' name='comprova' "
+			. "type='text' tabindex='-1' autocomplete='off' value=''>"
+			. "</form>"
+			. "<p class='prisma-pay-newsletter-hint'>T'enviarem un correu per confirmar la subscripció.</p>";
+	}
+
 	$mostrar .= "<div class='d-flex flex-row col-12 col-lg-6 flex-wrap p-0'>
 		<div id='calendari' class='peu-calendari col-12 col-sm-6 p-0'>
 			<div class='index-events'>
@@ -116,13 +148,7 @@ try {
       </div>
 		<div class='peu-contacte col-12 col-sm-6 p-0'>
 			<p class='seccio titol font-weight-bold'>BUTLLET&Iacute; ELECTR&Ograve;NIC</p>
-	      <div class='form-footer d-flex align-items-start w-100 ' role='search'>
-				<label class='position-absolute' data-error='wrong' data-success='right' for='adreca-electronica'>Adre&ccedil;a electr&ograve;nica...</label>
-			 	<input id='adreca-electronica' name='adreca-electronica' type='text' class='form-control' title=\"Introdueix l'adre&ccedil;a electr&ograve;nica\">
-	         <button aria-label='Newsletter' class='news border-0 align-self-end' id='news'><i class='fa fa-envelope'></i></button>
-				<label for='butlletiSpam' class='comprovaSpam d-none'>Si veus això, no omplis el camp!</label>
-				<input id='butlletiSpam' name='comprovaSpam' class='comprovaSpam d-none' value=''>
-	       </div>
+	      ".$footerNewsletter."
 			 <p class='seccio titol associacio font-weight-bold'>Associació PrisMa</p>
 			 <div class='d-flex flex-column adreca'>	 			
 	 			<div>

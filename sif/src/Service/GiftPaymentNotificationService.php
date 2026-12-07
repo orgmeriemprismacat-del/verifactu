@@ -41,7 +41,13 @@ final class GiftPaymentNotificationService
             throw SifException::validation('Missing gift notification DS_ORDER');
         }
 
-        return $this->outbox->enqueue($db, [
+        // Only new cutover purchases acquire the separate internal receipt.
+        // Never retroactively send a copy for a replay of a historical buyer row.
+        $cutover = getenv('SIF_REDSYS_GIFT_CUTOVER_ENABLED') === '1';
+        if ($cutover && !$db->inTransaction()) {
+            throw new \RuntimeException('Gift purchase notifications require the purchase transaction');
+        }
+        $buyer = $this->outbox->enqueue($db, [
             'idempotency_key' => 'NOTIFY|GIFT_PAYMENT_CONFIRMED|ORDER:' . $dsOrder,
             'template_code' => 'GIFT_PAYMENT_CONFIRMED',
             'template_version' => 'v1',
@@ -62,6 +68,12 @@ final class GiftPaymentNotificationService
                 'gift_code_in_payload' => false,
             ],
         ]);
+        if ($cutover && !$buyer['idempotency_reused']) {
+            $this->outbox->enqueue($db, GiftPaymentResguard::command(
+                $dsOrder, $giftId, $uuidFactura, $uuidPayment
+            ));
+        }
+        return $buyer;
     }
 
     private function positiveInt(mixed $value, string $label): int

@@ -28,7 +28,7 @@ final class RedsysDeniedPaymentNoticePlanner
     /** @return array<string,int|bool|string> */
     public function run(\PDO $sif, string $cutoff, bool $apply = false, int $limit = 20): array
     {
-        if (getenv('SIF_ENV') !== 'development'
+        if (!in_array(getenv('SIF_ENV'), ['development', 'preproduction'], true)
             || ($apply && getenv('SIF_PAYMENT_DENIED_NOTICE_ENQUEUE_DEV_ENABLED') !== '1')
             || $sif->inTransaction()
             || $sif->getAttribute(\PDO::ATTR_ERRMODE) !== \PDO::ERRMODE_EXCEPTION
@@ -37,7 +37,7 @@ final class RedsysDeniedPaymentNoticePlanner
             throw SifException::forbidden('Denied-payment notices require approved bounded DEV scan');
         }
         $schema = $sif->query('SELECT DATABASE()');
-        if (!$schema instanceof \PDOStatement || $schema->fetchColumn() !== 'sif_dev') {
+        if (!$schema instanceof \PDOStatement || $schema->fetchColumn() !== (getenv('SIF_ENV') === 'preproduction' ? 'sif_pre' : 'sif_dev')) {
             throw SifException::forbidden('Denied-payment notice source is not sif_dev');
         }
         $stats = [

@@ -27,6 +27,24 @@ $cases = [
     'reject-duplicate-contract' =>
         !Uc118GroupFormTransport::validPayload($correct, [], $session, ['codi', 'codi', 'tipusInsc']),
 ];
+$cases['canonical-code-lowercase'] =
+    Uc118GroupFormTransport::canonicalCourseCode('tel') === 'TEL';
+$cases['canonical-code-uppercase'] =
+    Uc118GroupFormTransport::canonicalCourseCode('TEL') === 'TEL';
+$cases['canonical-code-hyphen'] =
+    Uc118GroupFormTransport::canonicalCourseCode('abc-2') === 'ABC-2';
+$cases['canonical-code-numeric-hours'] =
+    Uc118GroupFormTransport::canonicalCourseCode('40') === '40';
+foreach (['', 'a b', 'mà', 'abc/', str_repeat('a', 11)] as $invalid) {
+    $cases['reject-invalid-course-'.bin2hex($invalid)] = (static function () use ($invalid): bool {
+        try {
+            Uc118GroupFormTransport::canonicalCourseCode($invalid);
+        } catch (InvalidArgumentException $e) {
+            return $e->getMessage() === 'UC118_GROUP_COURSE_CODE_INVALID';
+        }
+        return false;
+    })();
+}
 $bad = array_keys(array_filter($cases, static fn(bool $pass): bool => !$pass));
 echo json_encode([
     'scope'=>'UC118_GROUP_PREVIEW_PURE_NO_DB',

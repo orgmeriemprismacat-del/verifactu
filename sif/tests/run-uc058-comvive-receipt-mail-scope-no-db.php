@@ -119,7 +119,13 @@ try {
     if (!copy(dirname(__DIR__) . '/scripts/comvive-postpayment-receipt-mail.php',
         $fixture . '/scripts/comvive-postpayment-receipt-mail.php')
         || !copy(dirname(__DIR__) . '/src/Service/PostPaymentCronResultRecorder.php',
-            $fixture . '/src/Service/PostPaymentCronResultRecorder.php')) {
+            $fixture . '/src/Service/PostPaymentCronResultRecorder.php')
+        || !copy(dirname(__DIR__) . '/src/Service/CronLogFileNamer.php',
+            $fixture . '/src/Service/CronLogFileNamer.php')
+        || !copy(dirname(__DIR__) . '/src/autoload.php',
+            $fixture . '/src/autoload.php')
+        || !copy(dirname(__DIR__) . '/src/Service/CourseLegacyNoticePolicy.php',
+            $fixture . '/src/Service/CourseLegacyNoticePolicy.php')) {
         throw new RuntimeException('Receipt fixture missing wrapper/recorder');
     }
     file_put_contents($fixture . '/config/sif.php',
@@ -128,12 +134,16 @@ try {
     foreach ([
         ['off', '0', '', 'RECEIPT_SMTP_DEV_DISABLED', 0],
         ['missing_qa', '1', '', 'RECEIPT_SMTP_QA_NOT_READY', 1],
+        // Forces the PHP autoloader to resolve CourseLegacyNoticePolicy before SMTP.
+        ['web_mock', '1', 'qa@example.test', 'RECEIPT_SMTP_QA_NOT_READY', 1],
     ] as [$name, $flag, $qa, $error, $expectedExit]) {
         $environment = getenv();
         if (!is_array($environment)) throw new RuntimeException('Missing environment');
         $environment['SIF_POSTPAYMENT_RECEIPT_SMTP_DEV_ENABLED'] = $flag;
         $environment['SIF_DEV_SMTP_TEST_RECIPIENT'] = $qa;
-        $environment['SIF_NOTIFICATION_SMTP_ENABLED'] = '0';
+        $environment['SIF_NOTIFICATION_SMTP_ENABLED'] = $name === 'web_mock' ? '1' : '0';
+        $environment['WEB_DEV_SMTP_MODE'] = $name === 'web_mock' ? 'mock' : '';
+        $environment['WEB_DEV_SMTP_TEST_RECIPIENT'] = 'qa@example.test';
 
         $process = proc_open([
             PHP_BINARY, $fixture . '/scripts/comvive-postpayment-receipt-mail.php',

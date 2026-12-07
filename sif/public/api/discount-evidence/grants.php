@@ -25,7 +25,7 @@ try {
     // config/sif.php later uses require_once, so secrets are not reloaded.
     require_once dirname(__DIR__, 3) . '/config/load-runtime-secrets.php';
     // Owner-only administrative API; never grants without a specific POST.
-    if (getenv('SIF_ENV') !== 'development'
+    if (!in_array(getenv('SIF_ENV'), ['development', 'preproduction'], true)
         || getenv('SIF_UC020B_GRANT_ADMIN_WEB_DEV_ENABLED') !== '1'
         || getenv('SIF_UC116_GRANT_ADMIN_ENABLED') !== '1') {
         throw SifException::unavailable('UC020b owner grant administration disabled.');
@@ -42,7 +42,7 @@ try {
     }
     $config=require dirname(__DIR__,3).'/config/sif.php';
     $db=ConnectionFactory::make($config);
-    if($db->query('SELECT DATABASE()')->fetchColumn()!=='sif_dev'){
+    if($db->query('SELECT DATABASE()')->fetchColumn()!==(getenv('SIF_ENV') === 'preproduction' ? 'sif_pre' : 'sif_dev')){
         throw SifException::unavailable('UC020b owner grants require sif_dev.');
     }
     // Administration has a *different* HMAC key from WEB checkout/staging.

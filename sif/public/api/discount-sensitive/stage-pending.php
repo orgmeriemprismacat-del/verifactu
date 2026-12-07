@@ -27,7 +27,7 @@ try{
     // Private PAY runtime values must be loaded before evaluating DEV gates.
     // config/sif.php loads the SIF runtime INI; no database is opened here.
     $config=require dirname(__DIR__,3).'/config/sif.php';
-    if(getenv('SIF_ENV')!=='development'
+    if(!in_array(getenv('SIF_ENV'), ['development', 'preproduction'], true)
         ||getenv('SIF_UC020B_WEB_STAGE_DEV_ENABLED')!=='1'){
         throw SifException::unavailable('UC020b stage disabled.');
     }

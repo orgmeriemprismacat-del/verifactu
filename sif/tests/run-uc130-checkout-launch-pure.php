@@ -19,7 +19,7 @@ function launchReject(callable $operation,string $message): void {
 }
 $secret=str_repeat('synthetic-uc130-launch-',3);
 $launch=new Uc130CheckoutLaunch($secret,'https://pay-dev.prisma.cat');
-$root=dirname(__DIR__,2).'/web';
+$root=dirname(__DIR__).'/private/checkout-release';
 $returnView=str_repeat('a',32);
 foreach([
     'SIF_ENV'=>'development','REDSYS_MERCHANT_CODE'=>'999008881',
@@ -76,4 +76,24 @@ launchReject(fn()=>$launch->bankForm($resolved,$root,$returnView),'different mer
 putenv('REDSYS_TERMINAL=001'); putenv('REDSYS_MERCHANT_KEY=');
 launchReject(fn()=>$launch->bankForm($resolved,$root,$returnView),'missing bank secret fails closed');
 launchReject(fn()=>$launch->bankForm($resolved,$root,'not-a-return-view'),'invalid return selector rejected');
+
+putenv('SIF_ENV=preproduction');
+putenv('REDSYS_MERCHANT_KEY=synthetic-sdk-key-only');
+putenv('SIF_REDSYS_CALLBACK_URL=https://pay-pre.prisma.cat/api/redsys/callback.php');
+putenv('SIF_REDSYS_EXPECTED_PAY_HOST=pay-pre.prisma.cat');
+$pre=new Uc130CheckoutLaunch($secret,'https://pay-pre.prisma.cat');
+$preForm=$pre->bankForm($resolved,$root,$returnView);
+$preParameters=json_decode(base64_decode(strtr($preForm['fields']['Ds_MerchantParameters'],'-_','+/')),true,64,JSON_THROW_ON_ERROR);
+launchCheck($preForm['action']==='https://sis-t.redsys.es:25443/sis/realizarPago','PRE keeps the sandbox gateway');
+launchCheck($preParameters['DS_MERCHANT_AMOUNT']===7501,'PRE preserves the frozen exact amount');
+launchCheck($preParameters['DS_MERCHANT_MERCHANTURL']==='https://pay-pre.prisma.cat/api/redsys/callback.php','PRE callback stays on PRE');
+launchCheck($preParameters['DS_MERCHANT_URLOK']==='https://pay-pre.prisma.cat/respostaOkPagamentAutomatic.php?view='.$returnView,'PRE return stays on PRE');
+launchReject(fn()=>new Uc130CheckoutLaunch($secret,'https://pay-dev.prisma.cat'),'PRE rejects the DEV origin');
+putenv('SIF_REDSYS_CALLBACK_URL=https://pay-dev.prisma.cat/api/redsys/callback.php');
+launchReject(fn()=>$pre->bankForm($resolved,$root,$returnView),'PRE rejects a DEV callback');
+putenv('SIF_REDSYS_CALLBACK_URL=https://pay-pre.prisma.cat/api/redsys/callback.php');
+putenv('REDSYS_GATEWAY_URL=https://sis.redsys.es/sis/realizarPago');
+launchReject(fn()=>$pre->bankForm($resolved,$root,$returnView),'PRE rejects live Redsys');
+putenv('SIF_ENV=production');
+launchReject(fn()=>$pre->bankForm($resolved,$root,$returnView),'PRE launch support does not enable production');
 echo "PASS UC130 native checkout launch: {$checks} offline checks; no bank calls\n";

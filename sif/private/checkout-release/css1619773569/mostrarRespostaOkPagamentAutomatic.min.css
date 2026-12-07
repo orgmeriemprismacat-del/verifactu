@@ -32,14 +32,14 @@ body {
 }
 
 /* Signed SIF confirmation: a calm success layout, without implying PDF or mail delivery. */
-#pay-course-return-status[data-payment-state="CONFIRMED"] {
+:is(#pay-course-return-status, #pay-gift-return-status)[data-payment-state="CONFIRMED"] {
   max-width: 680px;
   margin: 3.5rem auto;
 }
-#pay-course-return-status[data-payment-state="CONFIRMED"] h1 {
+:is(#pay-course-return-status, #pay-gift-return-status)[data-payment-state="CONFIRMED"] h1 {
   margin: 1rem 0 1.5rem;
 }
-#pay-course-return-status .pay-return-success-mark {
+:is(#pay-course-return-status, #pay-gift-return-status) .pay-return-success-mark {
   display: grid;
   place-items: center;
   width: 62px;
@@ -52,16 +52,16 @@ body {
   font-size: 2rem;
   line-height: 1;
 }
-#pay-course-return-status[data-payment-state="CONFIRMED"] .pay-return-document-note {
+:is(#pay-course-return-status, #pay-gift-return-status)[data-payment-state="CONFIRMED"] .pay-return-document-note {
   color: #596673;
   font-size: 0.94rem;
 }
-#pay-course-return-status [hidden] {
+:is(#pay-course-return-status, #pay-gift-return-status) [hidden] {
   display: none !important;
 }
 
 /* UC-014: accessible, neutral CURS payment-return progress card. */
-#pay-course-return-status.prisma-course-return {
+:is(#pay-course-return-status, #pay-gift-return-status).prisma-course-return {
   box-sizing: border-box;
   display: flex;
   flex-direction: column;
@@ -78,29 +78,29 @@ body {
   background: #fff;
   color: #384354;
 }
-#pay-course-return-status.prisma-course-return [hidden] { display: none !important; }
-#pay-course-return-status.prisma-course-return h1 {
+:is(#pay-course-return-status, #pay-gift-return-status).prisma-course-return [hidden] { display: none !important; }
+:is(#pay-course-return-status, #pay-gift-return-status).prisma-course-return h1 {
   margin: .25rem 0 .5rem;
   font-size: clamp(1.5rem, 3.4vw, 2.15rem);
   line-height: 1.25;
   color: #354357;
 }
-#pay-course-return-status.prisma-course-return h1::before { display: none; }
-#pay-course-return-status.prisma-course-return p {
+:is(#pay-course-return-status, #pay-gift-return-status).prisma-course-return h1::before { display: none; }
+:is(#pay-course-return-status, #pay-gift-return-status).prisma-course-return p {
   margin: 0;
   max-width: 540px;
   line-height: 1.6;
   font-size: 1rem;
 }
-#pay-course-return-status.prisma-course-return .prisma-course-return-advice {
+:is(#pay-course-return-status, #pay-gift-return-status).prisma-course-return .prisma-course-return-advice {
   font-weight: 600;
 }
-#pay-course-return-status.prisma-course-return .prisma-course-return-progress {
+:is(#pay-course-return-status, #pay-gift-return-status).prisma-course-return .prisma-course-return-progress {
   margin-top: .5rem;
   color: #64748b;
   font-size: .925rem;
 }
-#pay-course-return-status.prisma-course-return .prisma-course-return-spinner {
+:is(#pay-course-return-status, #pay-gift-return-status).prisma-course-return .prisma-course-return-spinner {
   box-sizing: border-box;
   display: block;
   width: 52px;
@@ -110,39 +110,39 @@ body {
   border-radius: 50%;
   animation: prisma-course-return-spin .9s linear infinite;
 }
-#pay-course-return-status.prisma-course-return[data-state='CONFIRMED'] .prisma-course-return-spinner,
-#pay-course-return-status.prisma-course-return[data-state='REVIEW'] .prisma-course-return-spinner,
-#pay-course-return-status.prisma-course-return[data-state='REJECTED'] .prisma-course-return-spinner,
-#pay-course-return-status.prisma-course-return[data-state='CANCELLED'] .prisma-course-return-spinner,
-#pay-course-return-status.prisma-course-return[data-state='UNAVAILABLE'] .prisma-course-return-spinner {
+:is(#pay-course-return-status, #pay-gift-return-status).prisma-course-return[data-state='CONFIRMED'] .prisma-course-return-spinner,
+:is(#pay-course-return-status, #pay-gift-return-status).prisma-course-return[data-state='REVIEW'] .prisma-course-return-spinner,
+:is(#pay-course-return-status, #pay-gift-return-status).prisma-course-return[data-state='REJECTED'] .prisma-course-return-spinner,
+:is(#pay-course-return-status, #pay-gift-return-status).prisma-course-return[data-state='CANCELLED'] .prisma-course-return-spinner,
+:is(#pay-course-return-status, #pay-gift-return-status).prisma-course-return[data-state='UNAVAILABLE'] .prisma-course-return-spinner {
   display: grid;
   place-items: center;
   animation: none;
   border-color: #f1f3f7;
   background: #f1f3f7;
 }
-#pay-course-return-status.prisma-course-return[data-state='CONFIRMED'] .prisma-course-return-spinner {
+:is(#pay-course-return-status, #pay-gift-return-status).prisma-course-return[data-state='CONFIRMED'] .prisma-course-return-spinner {
   border-color: #e4f4e9;
   background: #e4f4e9;
 }
-#pay-course-return-status.prisma-course-return[data-state='CONFIRMED'] .prisma-course-return-spinner::after {
+:is(#pay-course-return-status, #pay-gift-return-status).prisma-course-return[data-state='CONFIRMED'] .prisma-course-return-spinner::after {
   content: '✓';
   font-size: 26px;
   line-height: 1;
   color: #267548;
   font-weight: 700;
 }
-#pay-course-return-status.prisma-course-return[data-state='REVIEW'] .prisma-course-return-spinner::after,
-#pay-course-return-status.prisma-course-return[data-state='REJECTED'] .prisma-course-return-spinner::after,
-#pay-course-return-status.prisma-course-return[data-state='CANCELLED'] .prisma-course-return-spinner::after,
-#pay-course-return-status.prisma-course-return[data-state='UNAVAILABLE'] .prisma-course-return-spinner::after {
+:is(#pay-course-return-status, #pay-gift-return-status).prisma-course-return[data-state='REVIEW'] .prisma-course-return-spinner::after,
+:is(#pay-course-return-status, #pay-gift-return-status).prisma-course-return[data-state='REJECTED'] .prisma-course-return-spinner::after,
+:is(#pay-course-return-status, #pay-gift-return-status).prisma-course-return[data-state='CANCELLED'] .prisma-course-return-spinner::after,
+:is(#pay-course-return-status, #pay-gift-return-status).prisma-course-return[data-state='UNAVAILABLE'] .prisma-course-return-spinner::after {
   content: '!';
   font-size: 26px;
   line-height: 1;
   color: #56657c;
   font-weight: 700;
 }
-#pay-course-return-status.prisma-course-return .prisma-course-return-retry {
+:is(#pay-course-return-status, #pay-gift-return-status).prisma-course-return .prisma-course-return-retry {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -156,19 +156,19 @@ body {
   font-weight: 600;
   cursor: pointer;
 }
-#pay-course-return-status.prisma-course-return .prisma-course-return-retry:hover {
+:is(#pay-course-return-status, #pay-gift-return-status).prisma-course-return .prisma-course-return-retry:hover {
   background: #285a91;
 }
-#pay-course-return-status.prisma-course-return .prisma-course-return-retry:focus-visible {
+:is(#pay-course-return-status, #pay-gift-return-status).prisma-course-return .prisma-course-return-retry:focus-visible {
   outline: 3px solid #72a8dc;
   outline-offset: 3px;
 }
 @keyframes prisma-course-return-spin { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) {
-  #pay-course-return-status.prisma-course-return .prisma-course-return-spinner { animation: none; }
+  :is(#pay-course-return-status, #pay-gift-return-status).prisma-course-return .prisma-course-return-spinner { animation: none; }
 }
 
-#pay-course-return-status.prisma-course-return .prisma-course-return-document-note {
+:is(#pay-course-return-status, #pay-gift-return-status).prisma-course-return .prisma-course-return-document-note {
   font-size: .94rem;
   line-height: 1.5;
   color: #596673;

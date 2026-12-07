@@ -5,8 +5,9 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
+const {sourcePath} = require('./support/source-tree.cjs');
 const root = path.resolve(__dirname, '../..');
-const read = file => fs.readFileSync(path.join(root, file), 'utf8');
+const read = file => fs.readFileSync(sourcePath(path.join(root, file)), 'utf8');
 const js = read('web/public/js1619773569/mostrarDescompteGrup.min.js');
 const css = read('web/public/css1619773569/descompte-grup.min.css');
 const page = read('web/public/pagina_descompte_grup.php');
@@ -63,6 +64,30 @@ assert.ok(css.includes('#modalAfegirAlumne .form-group > span[id$="_erroni"].err
 assert.ok(css.includes('#modalAfegirAlumne .form-group > span[id$="_erroni"].erroni:after{'));
 assert.ok(css.includes('position:static!important'));
 assert.ok(css.includes('#modalAfegirAlumne .uc118-group-student-document-row #dni_erroni'));
-assert.ok(page.includes('descompte-grup.min.css?ver=uc118-student-inline-20261117'));
-assert.ok(page.includes('uc118-gc2-hash-ui-20261116-uc118-student-inline-20261117'));
+assert.ok(page.includes('descompte-grup.min.css?ver=uc118-document-spacing-20261118-uc118-inline-20261207'));
+assert.ok(page.includes('uc118-uppercase-code-20261118-uc118-inline-20261207'));
 console.log('UC118 participant inline feedback: PASS (pure JS/source, not browser/HTTP)');
+
+const cpStart = js.indexOf('function validarCP()');
+const cpEnd = js.indexOf('function haveNumbers(', cpStart);
+let postal = '';
+const cpCtx = {
+  $: () => ({val: () => postal}),
+  validacioCampBuit: () => postal.trim() ? '' : 'Camp obligatori',
+  mostrarError: () => {}, eliminarError: () => {}
+};
+vm.runInNewContext(js.slice(cpStart, cpEnd), cpCtx);
+for (const value of ['', '12ABC', '1234', '12-34', '123456', '12 34']) {
+  postal = value;
+  assert.notEqual(cpCtx.validarCP(), '', 'reject postal: ' + value);
+}
+for (const value of ['08001', '08912', ' 08001 ']) {
+  postal = value;
+  assert.equal(cpCtx.validarCP(), '', 'accept postal: ' + value);
+}
+assert.doesNotMatch(handlers, /validarDocumentAlumneGrup\(false\)/);
+assert.match(handlers, /input change blur', '#group-student-issuer, #nif'[\s\S]*?eliminarError\('dni_erroni'\)/);
+assert.match(js, /validDoc = validarDocumentAlumneGrup\(\)/);
+assert.match(js, /validarCampAlumneQuanCal\(this, 'perfil_altres_erroni', validarPerfils\)/);
+assert.match(js, /validarCampAlumneQuanCal\(this, idError, validarTitulacio\)/);
+assert.match(css, /margin:0 0 3px!important/);

@@ -41,14 +41,14 @@ final class Uc020bDocumentReadyNotifier
     /** @return array{status:string,notification_sent:bool} */
     public static function dispatch(PDO $db, int $idInsc, string $requestHash): array
     {
-        if (getenv('SIF_ENV') !== 'development'
-            || getenv('WEB_DB_NAME') !== 'web_dev'
-            || strtolower((string)($_SERVER['HTTP_HOST'] ?? '')) !== 'web-dev.prisma.cat'
+        if (!in_array(getenv('SIF_ENV'), ['development', 'preproduction'], true)
+            || getenv('WEB_DB_NAME') !== (getenv('SIF_ENV') === 'preproduction' ? 'web_pre' : 'web_dev')
+            || strtolower((string)($_SERVER['HTTP_HOST'] ?? '')) !== (getenv('SIF_ENV') === 'preproduction' ? 'web-pre.prisma.cat' : 'web-dev.prisma.cat')
             || getenv('WEB_UC020B_EVIDENCE_UPLOAD_DEV_ENABLED') !== '1'
             || $idInsc <= 0 || preg_match('/^[a-f0-9]{64}$/D', $requestHash) !== 1) {
             throw new RuntimeException('UC020B_NOTICE_CONTEXT_REJECTED', 503);
         }
-        if ($db->inTransaction() || $db->query('SELECT DATABASE()')->fetchColumn() !== 'web_dev') {
+        if ($db->inTransaction() || $db->query('SELECT DATABASE()')->fetchColumn() !== (getenv('SIF_ENV') === 'preproduction' ? 'web_pre' : 'web_dev')) {
             throw new RuntimeException('UC020B_NOTICE_WEB_DATABASE_REJECTED', 503);
         }
         $enrollment = self::verifiedEnrollment($db, $idInsc, $requestHash);

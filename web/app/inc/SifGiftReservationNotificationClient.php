@@ -42,7 +42,7 @@ final class SifGiftReservationNotificationClient
         }
     }
 
-    public function enqueue(int $giftId): array
+    public function enqueue(int $giftId, bool $reservationCreated = false, array $internalContentHashes = []): array
     {
         if ($giftId <= 0) {
             throw new InvalidArgumentException('Invalid gift reservation ID');
@@ -51,6 +51,8 @@ final class SifGiftReservationNotificationClient
         $decoded = $this->post([
             'action' => 'enqueue',
             'gift_id' => $giftId,
+            'reservation_created' => $reservationCreated,
+            'internal_content_hashes' => $internalContentHashes,
         ]);
 
         $bundle = $decoded['bundle'] ?? null;
@@ -61,11 +63,17 @@ final class SifGiftReservationNotificationClient
         return $bundle;
     }
 
-    public function claim(string $uuidNotification): array
+    public function claim(string $uuidNotification, string $messageCode, string $recipient): array
     {
+        $recipient = strtolower(trim($recipient));
+        if (!filter_var($recipient, FILTER_VALIDATE_EMAIL)) {
+            throw new InvalidArgumentException('Invalid gift reservation notification recipient');
+        }
         $decoded = $this->post([
             'action' => 'claim',
             'uuid_notification' => $this->uuid($uuidNotification),
+            'message_code' => $messageCode,
+            'recipient_hash' => hash('sha256', $recipient),
         ]);
         if (!is_array($decoded['claim'] ?? null)) {
             throw new RuntimeException('Incomplete gift reservation notification claim');

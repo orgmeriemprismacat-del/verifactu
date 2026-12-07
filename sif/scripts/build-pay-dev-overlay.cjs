@@ -173,6 +173,10 @@ const packReturnFiles = [
     'respostaPagamentPack.php',
 ];
 const privatePackReturnDependencies = new Set(packReturnFiles);
+const privateGiftReturnDependencies = new Set([
+    'inc/PayGiftReturnContext.php', 'inc/PayGiftStatusClient.php',
+    'ajax/consultar_estat_pagament_regal.php', 'js1619773569/pay-gift-return.js',
+]);
 // GRUP status and return capabilities are PAY-session-only: never place in WEB public.
 const privateGroupReturnDependencies = new Set([
     'inc/PayGroupReturnContext.php',
@@ -214,7 +218,7 @@ for (const file of manifest.webFiles) {
     // The private PAY copy never becomes a public DocumentRoot.
     if (file !== '.htaccess') copy('web/'+file,'pay-dev/htdocs/private/checkout-release/'+file);
     if (!privatePackReturnDependencies.has(file) && !privateGroupReturnDependencies.has(file)
-        && !privateRecipientReturnDependencies.has(file)) {
+        && !privateRecipientReturnDependencies.has(file) && !privateGiftReturnDependencies.has(file)) {
         copyWebRuntime(file);
     }
 }
@@ -234,7 +238,7 @@ function copySharedWebRuntime(file, destination) {
 for (const file of manifest.webRuntimeFiles || []) {
     copySharedWebRuntime(file,'pay-dev/htdocs/private/checkout-release/'+file);
     if (!privateCourseDependencies.has(file) && !privatePackReturnDependencies.has(file)
-        && !privateGroupReturnDependencies.has(file) && !privateRecipientReturnDependencies.has(file)) {
+        && !privateGroupReturnDependencies.has(file) && !privateRecipientReturnDependencies.has(file) && !privateGiftReturnDependencies.has(file)) {
         copyWebRuntime(file);
     }
 }
@@ -270,6 +274,10 @@ for (const file of packReturnFiles) {
     if (!dependencies.includes(file)) throw new Error('Missing declared PACK return dependency: ' + file);
     if (!destinations.has(payPrefix + file)) copy('web/' + file, payPrefix + file);
 }
+for (const file of privateGiftReturnDependencies) {
+    if (!dependencies.includes(file)) throw new Error('Missing declared REGAL return dependency: ' + file);
+    if (!destinations.has(payPrefix + file)) copy('web/' + file, payPrefix + file);
+}
 for (const file of privateRecipientReturnDependencies) {
     if ((manifest.webFiles.includes(file) || (manifest.webRuntimeFiles || []).includes(file))
         && !destinations.has(payPrefix + file)) {
@@ -278,10 +286,11 @@ for (const file of privateRecipientReturnDependencies) {
 }
 // Defense in depth for both WEB layouts, even after future manifest changes.
 for (const file of new Set([...privatePackReturnDependencies,
-    ...privateGroupReturnDependencies, ...privateRecipientReturnDependencies,
+    ...privateGroupReturnDependencies, ...privateRecipientReturnDependencies, ...privateGiftReturnDependencies,
     ...courseReturnFiles])) {
     if (destinations.has('web-dev/htdocs/' + file)
         || destinations.has('web-dev/htdocs/public/' + file)
+        || destinations.has('web-dev/htdocs/app/' + file)
         || destinations.has('pay-dev/htdocs/public/' + file)) {
         throw new Error('PAY return was copied outside private checkout: ' + file);
     }

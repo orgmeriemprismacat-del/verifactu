@@ -121,7 +121,7 @@ final class LateDiscountFamilyPayerAllocationJournal
     private function authorize(\PDO $db,array $actor,array $intake):void
     {
         LateDiscountFamilyData::transaction($db);
-        if (getenv('SIF_ENV')!=='development'
+        if (!in_array(getenv('SIF_ENV'), ['development', 'preproduction'], true)
             || getenv('SIF_UC090_FAMILY_OWNER_ALLOCATION_DEV_ENABLED')!=='1'
             || !is_array($actor['roles']??null)
             || !array_is_list($actor['roles'])

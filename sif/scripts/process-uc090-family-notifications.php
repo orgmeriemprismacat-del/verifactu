@@ -11,7 +11,7 @@ use Prisma\Sif\Service\NotificationPhpMailerTransport;
 
 try{
     require dirname(__DIR__).'/config/load-runtime-secrets.php';
-    if(getenv('SIF_ENV')!=='development'
+    if(!in_array(getenv('SIF_ENV'), ['development', 'preproduction'], true)
         ||getenv('SIF_UC090_FAMILY_NOTIFICATION_WORKER_DEV_ENABLED')!=='1'){
         throw new LogicException('UC090 family notification worker disabled.');
     }
@@ -33,15 +33,15 @@ try{
     }
     $cfg=require dirname(__DIR__).'/config/sif.php';
     $db=ConnectionFactory::make($cfg);
-    if(($cfg['env']??null)!=='development'
+    if(!in_array(($cfg['env']??null), ['development', 'preproduction'], true)
         ||$db->getAttribute(PDO::ATTR_ERRMODE)!==PDO::ERRMODE_EXCEPTION
-        ||$db->query('SELECT DATABASE()')->fetchColumn()!=='sif_dev'){
+        ||$db->query('SELECT DATABASE()')->fetchColumn()!==(getenv('SIF_ENV') === 'preproduction' ? 'sif_pre' : 'sif_dev')){
         throw new LogicException('UC090 family SMTP requires SIF DEV.');
     }
     $transport=null;
     if($send){
         $transport=new NotificationPhpMailerTransport([
-            'env'=>'development',
+            'env'=>(string)getenv('SIF_ENV'),
             'host'=>(string)(getenv('SIF_SMTP_HOST')?:''),
             'username'=>(string)(getenv('SIF_SMTP_USERNAME')?:''),
             'password'=>(string)(getenv('SIF_SMTP_PASSWORD')?:''),

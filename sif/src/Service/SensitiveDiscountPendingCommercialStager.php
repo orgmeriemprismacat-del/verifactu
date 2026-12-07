@@ -80,8 +80,8 @@ final class SensitiveDiscountPendingCommercialStager
         foreach($roles as $role)if(!is_string($role)||preg_match('/^[A-Z][A-Z0-9_.:-]{0,63}$/D',$role)!==1)
             throw SifException::unauthorized('UC020b roles not authenticated.');
         if(array_intersect($this->roles,$roles)===[])throw SifException::forbidden('UC020b stage actor lacks role.');
-        if(($this->one($sif,'SELECT DATABASE() AS schema_name',[])['schema_name']??null)!=='sif_dev'
-            ||($this->one($web,'SELECT DATABASE() AS schema_name',[])['schema_name']??null)!=='web_dev'){
+        if(($this->one($sif,'SELECT DATABASE() AS schema_name',[])['schema_name']??null)!==(getenv('SIF_ENV') === 'preproduction' ? 'sif_pre' : 'sif_dev')
+            ||($this->one($web,'SELECT DATABASE() AS schema_name',[])['schema_name']??null)!==(getenv('SIF_ENV') === 'preproduction' ? 'web_pre' : 'web_dev')){
             throw SifException::unavailable('UC020b staging only for DEV database pairing.');
         }
         $tables=$this->all($web,"SELECT TABLE_NAME,ENGINE FROM information_schema.TABLES

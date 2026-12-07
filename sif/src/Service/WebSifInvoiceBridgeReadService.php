@@ -30,7 +30,7 @@ final class WebSifInvoiceBridgeReadService
         // inject the intended SELECT-only connections and verify credentials.
         $sifDatabase = (string) $sif->query('SELECT DATABASE()')->fetchColumn();
         $webDatabase = (string) $web->query('SELECT DATABASE()')->fetchColumn();
-        if ($sifDatabase !== 'sif_dev' || $webDatabase !== 'web_dev') {
+        if ($sifDatabase !== (getenv('SIF_ENV') === 'preproduction' ? 'sif_pre' : 'sif_dev') || $webDatabase !== (getenv('SIF_ENV') === 'preproduction' ? 'web_pre' : 'web_dev')) {
             return self::review('DEV_DATABASE_PAIR_REQUIRED');
         }
 

@@ -27,7 +27,7 @@ try {
     // Load the private SIF runtime before reading DEV-only activation flags.
     // config/sif.php later uses require_once, so secrets are not reloaded.
     require_once dirname(__DIR__, 3) . '/config/load-runtime-secrets.php';
-    if (getenv('SIF_ENV') !== 'development'
+    if (!in_array(getenv('SIF_ENV'), ['development', 'preproduction'], true)
         || getenv('SIF_UC020B_INTAKE_DEV_ENABLED') !== '1') {
         throw SifException::unavailable('UC020b private intake not enabled.');
     }

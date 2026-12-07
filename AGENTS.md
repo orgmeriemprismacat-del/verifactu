@@ -64,6 +64,15 @@ La completitud del codi i la validació d'entorn/desplegament són estats separa
 
 ## Entorns
 
+**PRE (decisió expressa 17/11/2026):** consultar
+`00-control/01-governanca/DEC-ENV-PRE-DEV-PARITY-NATURAL-MAIL-2026-11-17-01.md`
+i el runbook PRE enllaçat. PRE pot executar els fluxos funcionals ampliats
+amb `SIF_ENV=preproduction`, BDs `sif_pre`/`web_pre`/`intra_pre` i destinataris
+originals de correu. No identificar PRE com DEV ni usar-ne la bústia QA.
+DEV manté QA; Redsys i AEAT PRE són de proves. Conservar els gates de negoci,
+les credencials independents i els límits PROD. Hosting i desplegament
+continuen sent estats que requereixen evidència pròpia.
+
 Consultar `sif/config/ENVIRONMENTS.md`. El destí indicat per a aquesta separació
 és `pay-dev.prisma.cat`, amb `SIF_ENV=development`. `sif/public/` correspon al
 DocumentRoot PAY-DEV `htdocs/public/`; no crear un segon `sif/` o `public/`.

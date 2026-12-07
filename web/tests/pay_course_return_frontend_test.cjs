@@ -69,18 +69,19 @@ function poll(f){const entry=[...f.timers.entries()].find(([,t])=>t.ms<10000);as
 (async()=>{
     for(const route of ['/respostaOkPagamentAutomatic.php','/respostaKoPagamentAutomatic.php']) {
         const f=fixture('?view='+view,route);
-        await answer(f,'PENDING');assert.match(f.title.textContent,/confirmant/);assert.equal(f.panel.attrs['data-payment-status'],'PENDING');poll(f);
-        await answer(f,'PROCESSING');assert.match(f.title.textContent,/confirmant/);assert.equal(f.panel.attrs['data-payment-status'],'PROCESSING');poll(f);
+        await answer(f,'PENDING');assert.match(f.title.textContent,/confirmant/);assert.equal(f.panel.attrs['data-payment-status'],'PENDING');assert.equal(documentNoteOf(f).hidden,true);poll(f);
+        await answer(f,'PROCESSING');assert.match(f.title.textContent,/confirmant/);assert.equal(f.panel.attrs['data-payment-status'],'PROCESSING');assert.equal(documentNoteOf(f).hidden,true);poll(f);
         await answer(f,'CONFIRMED');assert.match(f.title.textContent,/registrat correctament/);
         assert.match(f.text.textContent,/Hem confirmat el cobrament/);
-        assert.match(documentNoteOf(f).textContent,/PDF estigui disponible/);
+        assert.equal(documentNoteOf(f).textContent,'Rebràs un correu de confirmació del pagament. Pot trigar aproximadament 5 minuts a arribar.');
+        assert.doesNotMatch(documentNoteOf(f).textContent,/PDF|SIF|enviat/);
         assert.equal(documentNoteOf(f).hidden,false);
         assert.equal(f.timers.size,0);assert.equal(f.retry().hidden,true);
         for(const r of f.requests){assert.equal(r.url,'/ajax/consultar_estat_pagament_curs.php?view='+view);assert.equal(r.options.method,'GET');assert.equal(r.options.credentials,'same-origin');assert.equal(r.options.redirect,'error');assert.equal(r.options.body,undefined);}
         assert.doesNotMatch(f.text.textContent,/PII_CANARY/);cases++;
     }
     for(const state of ['REJECTED','REVIEW','CANCELLED']) {
-        const f=fixture();await answer(f,state);assert.equal(f.requests.length,1);assert.equal(f.timers.size,0);assert.equal(f.retry().hidden,state!=='REVIEW');cases++;
+        const f=fixture();await answer(f,state);assert.equal(f.requests.length,1);assert.equal(f.timers.size,0);assert.equal(f.retry().hidden,state!=='REVIEW');assert.equal(documentNoteOf(f).hidden,true);assert.equal(documentNoteOf(f).textContent,'');cases++;
     }
     for(const code of [400,401,403,404,409,410,422]) {
         const f=fixture();f.requests[0].resolve({ok:false,status:code});await flush();

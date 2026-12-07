@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 
-/** Private DEV connection configuration; no DB connections or feature activation. */
+/** Private non-production configuration; no DB connections or implicit activation. */
 final class IntranetRuntimeEnvironment
 {
     private static ?string $loadedPath = null;
@@ -9,7 +9,13 @@ final class IntranetRuntimeEnvironment
     /** @return list<string> */
     private static function allowedKeys(): array
     {
-        $keys = ['SIF_ENV'];
+        $keys = [
+            'SIF_ENV', 'SIF_INTRANET_PREPARED_IDENTITY_ENABLED',
+            'SIF_INTRANET_APPROVED_IDENTITY_CONNECTIONS_SHA256',
+            'SIF_UC001_APPROVED_SESSION_BOOTSTRAP_BLOB',
+            'SIF_UC001_APPROVED_READ_CONTEXT_BLOB',
+            'SIF_UC001_APPROVED_SIF_READ_CONTEXT_BLOB',
+        ];
         foreach (['SIF_LEGACY_INTRANET_DB', 'SIF_LEGACY_DB', 'SIF_LEGACY_HISTORY_DB'] as $prefix) {
             foreach (['DSN', 'USER', 'PASSWORD'] as $suffix) $keys[] = $prefix . '_' . $suffix;
         }
@@ -42,6 +48,10 @@ final class IntranetRuntimeEnvironment
         // operator-owned private configuration; it does not enable a feature.
         foreach ([
             'INTRANET_ALLOWED_ORIGINS',
+            'INTRA_GIFT_CARD_RECOVERY_ENABLED',
+            'INTRA_UC018_CONFIRMATION_RECOVERY_ENABLED',
+            'SIF_UC018_CONFIRMATION_RECOVERY_ROLES',
+            'SIF_UC018_RECOVERY_KEY_ID', 'SIF_UC018_RECOVERY_SECRET',
             'INTRA_ERROR_NOTIFICATIONS_ENABLED',
             'INTRA_ERROR_NOTIFICATIONS_SYNC_ENABLED',
             'INTRA_ERROR_NOTIFICATIONS_WEB_SYNC_ENABLED',
@@ -186,7 +196,7 @@ final class IntranetRuntimeEnvironment
                 throw new RuntimeException('INTRA_RUNTIME_VALUE_INVALID', 503);
             }
         }
-        if (!isset($values['SIF_ENV']) || !in_array($values['SIF_ENV'], ['development', 'test'], true)) {
+        if (!isset($values['SIF_ENV']) || !in_array($values['SIF_ENV'], ['development', 'test', 'preproduction'], true)) {
             throw new RuntimeException('INTRA_RUNTIME_DEV_FILE_REQUIRED', 503);
         }
         $existingMode = getenv('SIF_ENV');

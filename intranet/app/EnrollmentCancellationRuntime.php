@@ -30,7 +30,7 @@ final class EnrollmentCancellationRuntime
     private static function connection(string $name): PDO
     {
         $environment = (string) getenv('SIF_ENV');
-        if (!in_array($environment, ['development', 'test'], true)) { throw new RuntimeException('Circuit acadèmic UC006 preparat només per DEV/TEST', 503); }
+        if (!in_array($environment, ['development', 'test', 'preproduction'], true)) { throw new RuntimeException('Circuit acadèmic UC006 preparat només per DEV/TEST', 503); }
         $prefix = 'SIF_ENROLLMENT_CANCELLATION_' . $name;
         $dsn = (string) getenv($prefix . '_DSN'); $user = (string) getenv($prefix . '_USER');
         $expected = (string) getenv($prefix . '_DATABASE'); $options = [];
@@ -45,10 +45,10 @@ final class EnrollmentCancellationRuntime
             || (isset($options['port']) && (!ctype_digit($options['port']) || (int) $options['port'] < 1 || (int) $options['port'] > 65535))) { throw new RuntimeException('La connexió no coincideix amb la base acadèmica fixada', 503); }
         if ($environment === 'test' && ($expected !== 'sif_test_uc006_' . strtolower($name)
             || !in_array($options['host'], ['127.0.0.1', 'localhost'], true))) { throw new RuntimeException('Cal una base acadèmica local de proves', 503); }
-        if ($environment === 'development' && (($name === 'WEB' && $expected !== 'web_dev') || (string) getenv($prefix . '_PASSWORD') === '')) { throw new RuntimeException('Compte acadèmic DEV no configurat', 503); }
+        if (in_array($environment, ['development', 'preproduction'], true) && (($name === 'WEB' && $expected !== (getenv('SIF_ENV') === 'preproduction' ? 'web_pre' : 'web_dev')) || (string) getenv($prefix . '_PASSWORD') === '')) { throw new RuntimeException('Compte acadèmic DEV no configurat', 503); }
         if ($name === 'WEB') {
             foreach (['SIF_DB_USER', 'SIF_LEGACY_DB_USER', 'SIF_LEGACY_INTRANET_DB_USER'] as $other) {
-                if ($environment === 'development' && strcasecmp($user, (string) getenv($other)) === 0) { throw new RuntimeException('El writer acadèmic requereix compte independent', 503); }
+                if (in_array($environment, ['development', 'preproduction'], true) && strcasecmp($user, (string) getenv($other)) === 0) { throw new RuntimeException('El writer acadèmic requereix compte independent', 503); }
             }
         }
         try {

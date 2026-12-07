@@ -210,7 +210,7 @@ final class GroupV1SifReadOnlyPreviewService
     public static function assertDevelopmentConfiguration(array $config): void
     {
         $dsn = $config['db']['dsn'] ?? null;
-        if (($config['env'] ?? null) !== 'development' || !is_string($dsn)
+        if (!in_array(($config['env'] ?? null), ['development', 'preproduction'], true) || !is_string($dsn)
             || !str_starts_with($dsn, 'mysql:')) {
             throw new \RuntimeException('GROUP_V1_PREVIEW_DATABASE_CONFIGURATION_FORBIDDEN');
         }
@@ -219,7 +219,7 @@ final class GroupV1SifReadOnlyPreviewService
             $pair = explode('=', $part, 2);
             if (strtolower(trim($pair[0])) === 'dbname') $names[] = trim($pair[1] ?? '');
         }
-        if ($names !== ['sif_dev']) {
+        if ($names !== [(getenv('SIF_ENV') === 'preproduction' ? 'sif_pre' : 'sif_dev')]) {
             throw new \RuntimeException('GROUP_V1_PREVIEW_DATABASE_CONFIGURATION_FORBIDDEN');
         }
     }
@@ -228,7 +228,7 @@ final class GroupV1SifReadOnlyPreviewService
     public static function assertDevelopmentDatabase(\PDO $db): void
     {
         $stmt = $db->query('SELECT DATABASE()');
-        if ($stmt === false || $stmt->fetchColumn() !== 'sif_dev') {
+        if ($stmt === false || $stmt->fetchColumn() !== (getenv('SIF_ENV') === 'preproduction' ? 'sif_pre' : 'sif_dev')) {
             throw new \RuntimeException('GROUP_V1_PREVIEW_DATABASE_FORBIDDEN');
         }
     }

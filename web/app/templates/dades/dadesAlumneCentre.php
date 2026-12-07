@@ -2,7 +2,7 @@
 /* ######################################################################### */
 /* ###################   Preparem el missatge a enviar   #################### */
 /* ######################################################################### */
-$missatge = "<h3>Alumne [NUM]</h3>
+$missatge = "<p style='margin:12px 0 6px;font-size:13px;line-height:1.5'><strong>Alumne [NUM]</strong></p>
 <div style='background-color:rgb(232,236,245);border:1px solid rgb(215,222,238);
 border-top-left-radius:2px;border-top-right-radius:2px;border-bottom-right-radius:2px;border-bottom-left-radius:2px;padding:25px'>
    <p><strong>Nom:</strong> [NOM] [COGNOMS]</p>

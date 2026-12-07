@@ -42,6 +42,13 @@ if ($original_id > 0) {
             throw new RuntimeException('UC107_TALLER_CONFIRMATION_UNAVAILABLE', 503);
         }
 		$connexio->closeStmt();
+        // Only a session exchanged from a newly committed enrollment may
+        // carry the short-lived proof into this confirmation checkout.
+        $GLOBALS['prisma_fresh_confirmation_proof'] =
+            class_exists(\Prisma\Sif\Service\FreshConfirmationSession::class)
+                ? \Prisma\Sif\Service\FreshConfirmationSession::confirmationProof(
+                    'TALLER', (int)$idPag, (int)$original_id, $encr
+                ) : null;
         $pagamentInscripcio= new PagamentTallerAutomatic($idPag, $original_id);
         $mostrar = $pagamentInscripcio->mostrarPaginaConfirmacio();
    }

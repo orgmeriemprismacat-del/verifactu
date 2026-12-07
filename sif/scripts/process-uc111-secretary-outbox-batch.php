@@ -38,10 +38,10 @@ if (count($argv??[])>2 || ($requested!=='' && preg_match('/^[a-f0-9]{8}-(?:[a-f0
 try {
     $config=require dirname(__DIR__).'/config/sif.php';
     $qa=trim((string)getenv('SIF_DEV_SMTP_TEST_RECIPIENT'));
-    if (($config['env']??null)!=='development' || getenv('SIF_ENV')!=='development'
-        || getenv('SIF_NOTIFICATION_SMTP_ENABLED')!=='1' || !filter_var($qa,FILTER_VALIDATE_EMAIL)
-        || strpbrk($qa,"\r\n\0")!==false
-        || !CourseLegacyNoticePolicy::webRuntimeQaCompatible(getenv('WEB_DEV_SMTP_MODE'),getenv('WEB_DEV_SMTP_TEST_RECIPIENT'),$qa)) {
+    if (!in_array(($config['env']??null), ['development', 'preproduction'], true) || !in_array(getenv('SIF_ENV'), ['development', 'preproduction'], true)
+        || getenv('SIF_NOTIFICATION_SMTP_ENABLED')!=='1' || !\Prisma\Sif\Service\CourseLegacyNoticePolicy::smtpRecipientPolicyReady()
+        || (getenv('SIF_ENV') === 'development' && strpbrk($qa,"\r\n\0")!==false)
+        || (getenv('SIF_ENV') === 'development' && !CourseLegacyNoticePolicy::webRuntimeQaCompatible(getenv('WEB_DEV_SMTP_MODE'),getenv('WEB_DEV_SMTP_TEST_RECIPIENT'),$qa))) {
         throw SifException::unavailable('UC111 secretary DEV QA policy unavailable.');
     }
     $db=ConnectionFactory::make($config);
@@ -69,7 +69,7 @@ try {
     $email=$message['to'];
     // Validate transport dependencies and sender before claiming PENDING.
     $transport=new NotificationPhpMailerTransport($profile+[
-        'env'=>'development','dev_test_recipient'=>$qa,'timeout_seconds'=>15,
+        'env'=>(string)getenv('SIF_ENV'),'dev_test_recipient'=>$qa,'timeout_seconds'=>15,
     ]);
     $delivery=new NotificationOutboxDeliveryService(new UuidGenerator());
     $claim=$delivery->claim($db,$uuid,'SMTP');

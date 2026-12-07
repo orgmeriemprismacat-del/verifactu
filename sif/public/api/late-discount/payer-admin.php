@@ -27,7 +27,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') {
     return;
 }
 try {
-    if (getenv('SIF_ENV') !== 'development'
+    if (!in_array(getenv('SIF_ENV'), ['development', 'preproduction'], true)
         || getenv('SIF_UC090_PAYER_ADMIN_DEV_ENABLED') !== '1') {
         throw SifException::unavailable('UC090 payer mandate service disabled.');
     }
@@ -45,7 +45,7 @@ try {
         throw SifException::unavailable('UC090 staff and payer keys must be isolated.');
     }
     if ($db->getAttribute(PDO::ATTR_ERRMODE) !== PDO::ERRMODE_EXCEPTION
-        || $db->query('SELECT DATABASE()')->fetchColumn() !== 'sif_dev') {
+        || $db->query('SELECT DATABASE()')->fetchColumn() !== (getenv('SIF_ENV') === 'preproduction' ? 'sif_pre' : 'sif_dev')) {
         throw SifException::unavailable('UC090 payer administration requires strict SIF DEV.');
     }
     $actor = (new InternalApiAuthenticator(

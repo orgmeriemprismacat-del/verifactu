@@ -8,7 +8,7 @@ final class SifInternalLateDiscountFiscalClient
     private const PATH = '/api/late-discount/fiscal.php';
     public function __construct(private string $keyId, private string $secret)
     {
-        if (getenv('SIF_ENV') !== 'development' || strlen($secret) < 32
+        if (!in_array(getenv('SIF_ENV'), ['development', 'preproduction'], true) || strlen($secret) < 32
             || preg_match('/^[A-Za-z0-9._-]{1,64}$/D', $keyId) !== 1) {
             throw new RuntimeException('UC090_FISCAL_TRANSPORT_UNAVAILABLE', 503);
         }
@@ -46,7 +46,7 @@ final class SifInternalLateDiscountFiscalClient
     {
         $request = $this->prepare($actor, $roles, $payload);
         if (!function_exists('curl_init')) throw new RuntimeException('UC090_HTTPS_UNAVAILABLE', 503);
-        $curl = curl_init('https://pay-dev.prisma.cat' . self::PATH);
+        $curl = curl_init((getenv('SIF_ENV') === 'preproduction' ? 'https://pay-pre.prisma.cat' : 'https://pay-dev.prisma.cat') . self::PATH);
         if ($curl === false) throw new RuntimeException('UC090_HTTPS_UNAVAILABLE', 503);
         $response = '';
         try {

@@ -15,8 +15,8 @@ try {
     $config = require $root . '/config/sif.php';
     require_once $root . '/src/Service/PostPaymentCronResultRecorder.php';
     $recorder = \Prisma\Sif\Service\PostPaymentCronResultRecorder::class;
-    if (($config['env'] ?? null) !== 'development'
-        || getenv('SIF_ENV') !== 'development') {
+    if (!in_array(($config['env'] ?? null), ['development', 'preproduction'], true)
+        || !in_array(getenv('SIF_ENV'), ['development', 'preproduction'], true)) {
         throw new \RuntimeException('DEV_ONLY');
     }
     if (getenv('SIF_POSTPAYMENT_PDF_DEV_ENABLED') !== '1') {

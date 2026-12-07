@@ -68,7 +68,7 @@ try {
     if ($action === 'create_pending_uc020b') {
         $uc116Phase = 'UC020B_FEATURE_GATES';
         // Separate, explicitly gated DEV path; never construct UC116_DOC.
-        if (getenv('SIF_ENV') !== 'development'
+        if (!in_array(getenv('SIF_ENV'), ['development', 'preproduction'], true)
             || getenv('SIF_UC020B_ENROLLMENT_EVIDENCE_DEV_ENABLED') !== '1'
             || getenv('SIF_UC020B_INTAKE_DEV_ENABLED') !== '1') {
             throw SifException::unavailable('UC020b enrollment document intake disabled.');
@@ -115,7 +115,7 @@ try {
     $status = is_int($code) && in_array($code, [401,403,409,422,503], true) ? $code : 503;
     // PAY-DEV private diagnostics only: no free-form messages, PII, HMAC,
     // body, enrollment identifier, database values or request headers.
-    if (strtolower((string)($_SERVER['HTTP_HOST'] ?? '')) === 'pay-dev.prisma.cat') {
+    if (strtolower((string)($_SERVER['HTTP_HOST'] ?? '')) === (getenv('SIF_ENV') === 'preproduction' ? 'pay-pre.prisma.cat' : 'pay-dev.prisma.cat')) {
         $reference = Uc116EnrollmentFailureDiagnostic::reference();
         $reason = Uc116EnrollmentFailureDiagnostic::reason($error);
         error_log('UC116_ENROLLMENT_FAILURE ref='.$reference.' phase='.$uc116Phase

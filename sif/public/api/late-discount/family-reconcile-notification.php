@@ -19,7 +19,7 @@ if(($_SERVER['REQUEST_METHOD']??'')!=='POST'){
 }
 try{
     require dirname(__DIR__,3).'/config/load-runtime-secrets.php';
-    if(getenv('SIF_ENV')!=='development'
+    if(!in_array(getenv('SIF_ENV'), ['development', 'preproduction'], true)
         ||getenv('SIF_UC090_FAMILY_NOTIFICATION_RECONCILIATION_DEV_ENABLED')!=='1'){
         throw SifException::unavailable('UC090 family recovery disabled.');
     }
@@ -27,9 +27,9 @@ try{
     if(!is_string($raw)||strlen($raw)>4096)throw SifException::validation('Invalid recovery bytes.');
     $cfg=require dirname(__DIR__,3).'/config/sif.php';
     $db=ConnectionFactory::make($cfg);
-    if(($cfg['env']??null)!=='development'
+    if(!in_array(($cfg['env']??null), ['development', 'preproduction'], true)
         ||$db->getAttribute(PDO::ATTR_ERRMODE)!==PDO::ERRMODE_EXCEPTION
-        ||$db->query('SELECT DATABASE()')->fetchColumn()!=='sif_dev'){
+        ||$db->query('SELECT DATABASE()')->fetchColumn()!==(getenv('SIF_ENV') === 'preproduction' ? 'sif_pre' : 'sif_dev')){
         throw SifException::unavailable('UC090 family recovery requires SIF DEV.');
     }
     $staff=$cfg['internal_api']??[];
