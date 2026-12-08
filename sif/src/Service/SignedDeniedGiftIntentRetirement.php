@@ -12,7 +12,8 @@ final class SignedDeniedGiftIntentRetirement
 
     public static function enabled(): bool
     {
-        return in_array(getenv('SIF_ENV'),['development','preproduction'],true)
+        return (in_array(getenv('SIF_ENV'),['development','preproduction'],true)
+                || (getenv('SIF_ENV') === 'production' && PaymentAccessOtpService::giftEnabled()))
             && getenv('SIF_GIFT_DENIED_RETRY_ENABLED') === '1'
             && getenv('SIF_REDSYS_GIFT_CUTOVER_ENABLED') === '1'
             && getenv('SIF_REDSYS_GIFT_LEGACY_DRAIN_CONFIRMED') === '1'
@@ -151,7 +152,11 @@ final class SignedDeniedGiftIntentRetirement
         if(!self::enabled() || !$db->inTransaction()) throw SifException::forbidden('REGAL signed retry not enabled');
         self::assertSourceLock($db,$giftId);
         $schema=$db->query('SELECT DATABASE()');
-        if(!$schema || $schema->fetchColumn()!==(getenv('SIF_ENV')==='preproduction'?'sif_pre':'sif_dev')) {
+        $expectedSchema = match (getenv('SIF_ENV')) {
+            'development' => 'sif_dev', 'preproduction' => 'sif_pre', 'production' => 'factures',
+            default => null,
+        };
+        if(!$schema instanceof \PDOStatement || $expectedSchema === null || $schema->fetchColumn() !== $expectedSchema) {
             throw SifException::forbidden('REGAL signed retry database not authorized');
         }
         $columns=self::rows($db,"SELECT IS_NULLABLE FROM information_schema.COLUMNS

@@ -132,6 +132,19 @@ final class RedsysDeniedPaymentRetryLink
         // Do not unlink the order or create a new bank attempt from mail.
         $current=(new \Prisma\Sif\Repository\LegacyGiftSnapshotRepository())->loadById($web,$giftId);
         if (!(new SignedDeniedGiftIntentRetirement())->canRetry($sif,$giftId,$current['gift'],$bank,$snapshot)) return null;
+        // A valid signed bank refusal is not enough if the recovered buyer OTP
+        // is not available in PROD. Never advertise a link with a known disabled gate.
+        if (getenv('SIF_ENV') === 'production') {
+            if (!PaymentAccessOtpService::giftEnabled()) return null;
+            $history=$sif->prepare("SELECT 1 FROM payment_access_contact WHERE SOURCE_TYPE='REGAL' AND IDPAG=? LIMIT 1");
+            if (!$history || !$history->execute([$giftId])) return null;
+            if ($history->fetchColumn() !== false) return null;
+            try {
+                (new CoursePaymentLegacySmtpProfile())->resolve($web, 'production', false, false, true);
+            } catch (\Throwable) {
+                return null;
+            }
+        }
         $key=$this->paymentKey($web);
         $root=realpath((string)getenv('SIF_PAY_WEB_ROOT'));
         $public=realpath(dirname(__DIR__,2).'/public');
