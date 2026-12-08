@@ -113,14 +113,36 @@ try {
     );
 
     $stage = (array) $execution['stage'];
-    $notificationBundle = (new GiftRedemptionNotificationBundleService(
-        new NotificationOutboxRepository(new UuidGenerator())
-    ))->enqueue(
-        $db,
-        $legacyDb,
-        $enrollmentId,
-        $execution
-    );
+    // Do not turn a verified, committed redemption into an HTTP failure
+    // because its independent mail side effect could not be prepared.
+    if (($execution['redemption']['status'] ?? null) !== 'CONSUMED'
+        || (string) ($execution['redemption']['enrollment_id'] ?? '') !== (string) $enrollmentId
+        || ($execution['legacy_reconciliation']['status'] ?? null) !== 'RECONCILED'
+        || (string) ($execution['legacy_reconciliation']['enrollment_id'] ?? '') !== (string) $enrollmentId
+        || (int) ($execution['legacy_reconciliation']['gift_id'] ?? 0) <= 0
+        || (string) ($stage['enrollment_id'] ?? '') !== (string) $enrollmentId
+        || $db->inTransaction() || $legacyDb->inTransaction()
+    ) {
+        throw SifException::conflict('Gift redemption acknowledgement uncertain');
+    }
+
+    try {
+        $notificationBundle = (new GiftRedemptionNotificationBundleService(
+            new NotificationOutboxRepository(new UuidGenerator())
+        ))->enqueue($db, $legacyDb, $enrollmentId, $execution);
+    } catch (\Throwable $mailFailure) {
+        // Any previously committed outbox rows remain immutable. A future
+        // authorized replay can prepare the same six identities, not resend
+        // SENT or ambiguous attempts. No secrets or remote errors in logs.
+        error_log('UC018_GIFT_MAIL_BUNDLE_REVIEW enrollment_id=' . $enrollmentId);
+        $notificationBundle = [
+            'bundle_version' => GiftRedemptionNotificationBundleService::BUNDLE_VERSION,
+            'status' => 'REVIEW_REQUIRED',
+            'count' => 0,
+            'notifications' => [],
+            'idempotency_reused' => false,
+        ];
+    }
 
     JsonResponse::send([
         'ok' => true,
