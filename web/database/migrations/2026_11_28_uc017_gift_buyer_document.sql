@@ -76,6 +76,20 @@ SELECT DATABASE() AS selected_database, @@SESSION.sql_mode AS sql_mode,
 PREPARE uc017_buyer_document_ddl FROM @uc017_buyer_ddl;
 EXECUTE uc017_buyer_document_ddl;
 DEALLOCATE PREPARE uc017_buyer_document_ddl;
+-- Confirm actual schema, also on an idempotent rerun.
+SELECT CASE
+ WHEN COALESCE((SELECT ENGINE FROM information_schema.TABLES
+ WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='regal'),'')='InnoDB'
+ AND (SELECT COUNT(*) FROM information_schema.COLUMNS
+ WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='regal' AND EXTRA=''
+ AND (
+   (COLUMN_NAME='NIFC' AND DATA_TYPE='varchar' AND CHARACTER_MAXIMUM_LENGTH>=30)
+   OR (COLUMN_NAME='TIPUS_DOCUMENT_COMPRADOR' AND DATA_TYPE='varchar' AND CHARACTER_MAXIMUM_LENGTH>=24 AND IS_NULLABLE='YES')
+   OR (COLUMN_NAME='PAIS_EMISSOR_DOCUMENT_COMPRADOR' AND DATA_TYPE IN ('char','varchar') AND CHARACTER_MAXIMUM_LENGTH>=2 AND IS_NULLABLE='YES')
+ ))=3
+ THEN 'UC017_BUYER_DOCUMENT_READY'
+ ELSE 'BLOCKED_BUYER_DOCUMENT_NOT_READY'
+ END AS document_postflight_status;
 
 -- Run the separate postflight and compare the saved preflight before deployment.
 -- Do not automatically roll back to VARCHAR(10): that can truncate new documents.
