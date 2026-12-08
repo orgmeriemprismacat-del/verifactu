@@ -33,6 +33,7 @@ final class GiftPaymentResguard
     public static function smtpAllowed(): bool
     {
         return getenv('SIF_ENV') === 'development'
+            || (getenv('SIF_ENV') === 'production' && PrivatePaymentNotificationWorker::giftSmtpReady())
             || (getenv('SIF_ENV') === 'preproduction'
                 && PaymentResguardCopyPolicy::shouldArchive('preproduction', true));
     }

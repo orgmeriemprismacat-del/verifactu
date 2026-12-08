@@ -82,7 +82,17 @@ try {
     expectGiftSmtp(!Worker::giftSmtpReady(), 'PRE requires real delivery authorization');
     putenv('SIF_NOTIFICATION_ALLOW_PRODUCTION=1');
     expectGiftSmtp(Worker::giftSmtpReady(), 'PRE explicitly authorized');
-    foreach (['production', 'test', 'local'] as $env) {
+    putenv('SIF_ENV=production');
+    expectGiftSmtp(Worker::giftSmtpReady(), 'PROD explicitly authorized');
+    expectGiftSmtp(\Prisma\Sif\Service\GiftPaymentResguard::smtpAllowed(), 'PROD authorized gift archive');
+    foreach (['SIF_NOTIFICATION_ALLOW_PRODUCTION','SIF_POSTPAYMENT_GIFT_SMTP_ENABLED','SIF_REDSYS_GIFT_CUTOVER_ENABLED','SIF_REDSYS_GIFT_LEGACY_DRAIN_CONFIRMED','SIF_NOTIFICATION_SMTP_ENABLED'] as $key) {
+        putenv($key . '=0');
+        expectGiftSmtp(!Worker::giftSmtpReady(), 'PROD ' . $key . ' OFF blocks');
+        expectGiftSmtp(!\Prisma\Sif\Service\GiftPaymentResguard::smtpAllowed(), 'PROD archive follows gift gates');
+        putenv($key . '=1');
+    }
+    expectGiftSmtp(!\Prisma\Sif\Service\CourseLegacyNoticePolicy::smtpRecipientPolicyReady(), 'PROD does not enable non-gift QA policy');
+    foreach (['test', 'local'] as $env) {
         putenv('SIF_ENV=' . $env);
         expectGiftSmtp(!Worker::giftSmtpReady(), $env . ' blocked');
     }

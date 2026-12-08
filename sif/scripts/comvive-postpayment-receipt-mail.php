@@ -7,7 +7,7 @@ declare(strict_types=1);
  *
  * - Credentials: original WEB_DEV.params/autentificacioPagament through the
  *   same CoursePaymentLegacySmtpProfile already used by CURS.
- * - Recipients: always redirected to the private DEV QA mailbox.
+ * - DEV recipients are redirected to QA; PRE/PROD REGAL require explicit authorization.
  * - Scope: PACK/GRUP normally; REGAL only through its exact named cron alias.
  *   Never claims CURS or UC049.
  * - Delivery: canonical idempotent private notification outbox worker.
@@ -37,8 +37,9 @@ try {
     require_once $root . '/src/Service/PostPaymentCronResultRecorder.php';
     $recorder = \Prisma\Sif\Service\PostPaymentCronResultRecorder::class;
     $config = require $root . '/config/sif.php';
-    if (!in_array(($config['env'] ?? null), ['development', 'preproduction'], true)
-        || !in_array(getenv('SIF_ENV'), ['development', 'preproduction'], true)) {
+    $productionGift = $isGift && ($config['env'] ?? null) === 'production' && getenv('SIF_ENV') === 'production';
+    if (!$productionGift && (!in_array(($config['env'] ?? null), ['development', 'preproduction'], true)
+        || ($config['env'] ?? null) !== getenv('SIF_ENV'))) {
         throw new \RuntimeException('DEV_ONLY');
     }
     if ($isGift ? getenv('SIF_POSTPAYMENT_GIFT_SMTP_ENABLED') !== '1'
@@ -55,7 +56,7 @@ try {
     }
     $qa = trim((string) getenv('SIF_DEV_SMTP_TEST_RECIPIENT'));
     if (getenv('SIF_NOTIFICATION_SMTP_ENABLED') !== '1'
-        || !\Prisma\Sif\Service\CourseLegacyNoticePolicy::smtpRecipientPolicyReady()
+        || (!$productionGift && !\Prisma\Sif\Service\CourseLegacyNoticePolicy::smtpRecipientPolicyReady())
         || (getenv('SIF_ENV') === 'development' && strpbrk($qa, "\r\n\0") !== false)) {
         $recorder::blocked($root, $role, 'RECEIPT_SMTP_QA_NOT_READY');
         exit(1);
@@ -63,9 +64,9 @@ try {
 
     $web = \Prisma\Sif\Database\ConnectionFactory::makeLegacy($config);
     // DB name, date range and uniqueness of original WEB params are verified
-    // inside this server-owned resolver. No fallback to SIF_SMTP_* or PROD.
+    // inside this server-owned resolver. Only the exact REGAL alias may opt into PROD.
     $smtp = (new \Prisma\Sif\Service\CoursePaymentLegacySmtpProfile())
-        ->resolve($web, (string)getenv('SIF_ENV'));
+        ->resolve($web, (string)getenv('SIF_ENV'), false, $productionGift);
     $smtp['env'] = (string)getenv('SIF_ENV');
     $smtp['dev_test_recipient'] = $qa;
     $transport = new \Prisma\Sif\Service\NotificationPhpMailerTransport($smtp);
@@ -77,6 +78,12 @@ try {
     $armed = true;
 
     $sif = \Prisma\Sif\Database\ConnectionFactory::make($config);
+    if ($productionGift) {
+        $schema = $sif->query('SELECT DATABASE()');
+        if (!$schema instanceof \PDOStatement || $schema->fetchColumn() !== 'factures') {
+            throw new \RuntimeException('REGAL production SIF database mismatch');
+        }
+    }
     $codes = $isGift
         ? \Prisma\Sif\Service\PrivatePaymentNotificationWorker::GIFT_RECEIPT_CODES
         : \Prisma\Sif\Service\PrivatePaymentNotificationWorker::PAYMENT_RECEIPT_CODES;
