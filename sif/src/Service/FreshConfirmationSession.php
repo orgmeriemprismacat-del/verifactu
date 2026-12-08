@@ -262,6 +262,14 @@ final class FreshConfirmationSession
                     throw new RuntimeException('FRESH_GIFT_PROD_DATABASE_MISMATCH', 503);
                 }
                 RedsysGiftPaymentIntentService::assertNoCoveredPurchase($this->sif, $claims['idpag']);
+                // A fresh grant is for the first bank attempt only. A replay
+                // after a previous attempt must use the recovered OTP path.
+                $prior = $this->sif->prepare("SELECT 1 FROM redsys_payment_intent
+                    WHERE SOURCE_TYPE='REGAL' AND SOURCE_ID=? LIMIT 1");
+                if (!$prior || !$prior->execute([(string)$claims['idpag']])
+                    || $prior->fetchColumn() !== false) {
+                    throw new RuntimeException('FRESH_GIFT_PREVIOUS_ATTEMPT_REQUIRES_OTP', 403);
+                }
             }
             if ($claims['idpag'] !== $claims['id_insc']) {
                 throw new RuntimeException('FRESH_GIFT_SCOPE_INVALID', 403);
