@@ -1619,7 +1619,7 @@
     },
     {
       "path": "inc/SifGiftRedemptionClient.php",
-      "sha256": "f0655dd4e88a1b758defd1da3b5c7ad97b81ab62fe26892e837521b60c1abf82"
+      "sha256": "f82cd52688d892677d121e4913cc505367de47e59535f8accfd6dbec1483989a"
     },
     {
       "path": "inc/SifGiftReservationNotificationClient.php",
