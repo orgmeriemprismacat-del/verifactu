@@ -35,16 +35,20 @@ final class LegacyGiftSnapshotRepository
             'SELECT ID, NOM_CURS, CCURS, NOMC, NIFC, MAILC, ADRECAC,
                     POBLEC, CPC, CODI, IMPORT, FACT_REL, ORIGEN, DESTI, OBSERVACIONS, ESTIL, DEDICATORIA' . $classification . '
              FROM regal
-             WHERE ' . $where
+             WHERE ' . $where . ' LIMIT 2'
         );
         if ($stmt === false || $stmt->execute($params) !== true) {
             throw SifException::unavailable('Legacy gift snapshot is unavailable');
         }
-        $row = $stmt->fetch(\PDO::FETCH_ASSOC);
-
-        if (!is_array($row)) {
+        $rows = $stmt->fetchAll(\PDO::FETCH_ASSOC);
+        if (count($rows) === 0) {
             throw SifException::conflict('Legacy gift not found');
         }
+        // Never select an arbitrary buyer or fiscal identity for an ambiguous code.
+        if (count($rows) !== 1 || !is_array($rows[0])) {
+            throw SifException::conflict('Legacy gift snapshot is ambiguous');
+        }
+        $row = $rows[0];
 
         if ($forFiscalReview && (!array_key_exists('TIPUS_DOCUMENT_COMPRADOR', $row)
             || !array_key_exists('PAIS_EMISSOR_DOCUMENT_COMPRADOR', $row))) {
