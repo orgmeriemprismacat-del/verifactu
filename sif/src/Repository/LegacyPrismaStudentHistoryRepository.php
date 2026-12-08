@@ -19,7 +19,7 @@ final class LegacyPrismaStudentHistoryRepository
             || ($documentType !== null && (!in_array($documentType, ['DNI','NIE','PASSAPORT','DOC_ID_ESTRANGER','ALTRE_ACREDITATIU'], true)
                 || preg_match('/^[A-Z]{2}$/D', $issuerCountry) !== 1
                 || (in_array($documentType, ['DNI','NIE'], true) && $issuerCountry !== 'ES')))) {
-            throw new \\InvalidArgumentException('Incomplete student document classification');
+            throw new \InvalidArgumentException('Incomplete student document classification');
         }
         if ($document === '') {
             throw new \InvalidArgumentException('Student document is required');
