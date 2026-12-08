@@ -112,9 +112,17 @@ final class SifGiftRedemptionClient
 
         if (!is_array($decoded['redemption'] ?? null)
             || !is_array($decoded['legacy_reconciliation'] ?? null)
-            || !is_array($decoded['notification_bundle'] ?? null)
         ) {
             throw new RuntimeException('Incomplete SIF gift redemption response');
+        }
+
+        // Academic ACK and mail preparation are independent. The caller
+        // still checks CONSUMED, RECONCILED and the exact enrollment/gift IDs.
+        if (!is_array($decoded['notification_bundle'] ?? null)) {
+            $decoded['notification_bundle'] = [
+                'status' => 'REVIEW_REQUIRED',
+                'notifications' => [],
+            ];
         }
 
         return $decoded;
