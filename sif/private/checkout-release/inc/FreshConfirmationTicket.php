@@ -14,6 +14,17 @@ final class FreshConfirmationTicket
             && getenv('SIF_FRESH_CONFIRMATION_SESSION_ENABLED') === '1';
     }
 
+    private static function sourceSelected(string $source): bool
+    {
+        if (!self::enabled()) return false;
+        $raw = getenv('SIF_FRESH_CONFIRMATION_SESSION_SOURCES');
+        // Explicit empty/invalid configuration disables fresh access.
+        // Missing configuration defaults to the initial CURS/PACK rollout.
+        $sources = $raw === false ? ['CURS', 'PACK'] : array_map('trim', explode(',', $raw));
+        $known = ['CURS', 'PACK', 'GRUP', 'TALLER', 'REGAL'];
+        return array_diff($sources, $known) === [] && in_array($source, $sources, true);
+    }
+
     public static function issue(string $source, int $idpag, int $idInsc, string $receipt): ?string
     {
         if (!self::enabled()) return null;
@@ -22,6 +33,7 @@ final class FreshConfirmationTicket
             || !str_starts_with($receipt, $prefix) || strlen($receipt) > 2048) {
             throw new RuntimeException('FRESH_CONFIRMATION_ISSUE_SCOPE_INVALID');
         }
+        if (!self::sourceSelected($source)) return null;
         $secret = (string) getenv('SIF_FRESH_CONFIRMATION_SESSION_SECRET');
         if (strlen($secret) < 32) {
             throw new RuntimeException('FRESH_CONFIRMATION_SECRET_NOT_CONFIGURED');

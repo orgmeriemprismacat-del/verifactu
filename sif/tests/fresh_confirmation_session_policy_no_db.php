@@ -23,13 +23,19 @@ function rejects(callable $run, string $label): void {
 }
 $prior = [];
 foreach (['SIF_ENV', 'SIF_FRESH_CONFIRMATION_SESSION_ENABLED',
-          'SIF_FRESH_CONFIRMATION_SESSION_SECRET'] as $key) {
+          'SIF_FRESH_CONFIRMATION_SESSION_SECRET', 'SIF_FRESH_CONFIRMATION_SESSION_SOURCES',
+          'SIF_PAYMENT_ACCESS_OTP_ENABLED', 'SIF_PAYMENT_GROUPED_ACCESS_OTP_ENABLED',
+          'SIF_REDSYS_GROUP_CUTOVER_ENABLED'] as $key) {
     $prior[$key] = getenv($key);
 }
 try {
     putenv('SIF_ENV=development');
     putenv('SIF_FRESH_CONFIRMATION_SESSION_ENABLED=1');
     putenv('SIF_FRESH_CONFIRMATION_SESSION_SECRET=' . str_repeat('A', 40));
+    putenv('SIF_FRESH_CONFIRMATION_SESSION_SOURCES');
+    putenv('SIF_PAYMENT_ACCESS_OTP_ENABLED=1');
+    putenv('SIF_PAYMENT_GROUPED_ACCESS_OTP_ENABLED=1');
+    putenv('SIF_REDSYS_GROUP_CUTOVER_ENABLED=0');
     $receipt = 'uc107v2.' . str_repeat('x', 40);
     $ticket = FreshConfirmationTicket::issue('CURS', 3000123, 789, $receipt);
     check(is_string($ticket) && preg_match('/^fc1\.CURS\./', $ticket) === 1, 'signed ticket');
@@ -50,6 +56,23 @@ try {
         'altered HMAC signature');
     rejects(static fn () => FreshConfirmationTicket::issue('INVALID', 1, 2, $receipt),
         'invalid source');
+    check(FreshConfirmationTicket::issue('GRUP', 123, 789, 'gc2.' . str_repeat('x', 40)) === null, 'default group denied');
+    check(FreshConfirmationTicket::issue('TALLER', 123, 789, $receipt) === null, 'default workshop denied');
+    check(FreshConfirmationTicket::issue('REGAL', 123, 123, 'v2.' . str_repeat('x', 40)) === null, 'default gift denied');
+    putenv('SIF_FRESH_CONFIRMATION_SESSION_SOURCES=GRUP');
+    $groupReceipt = 'gc2.' . str_repeat('x', 40);
+    $groupTicket = FreshConfirmationTicket::issue('GRUP', 123, 789, $groupReceipt);
+    check(is_string($groupTicket), 'selected group issuer');
+    rejects(static fn () => $claimsMethod->invoke(null, $groupTicket, $groupReceipt), 'group cutover off verifier');
+    rejects(static fn () => $claimsMethod->invoke(null, $ticket, $receipt), 'removed CURS source verifier');
+    putenv('SIF_REDSYS_GROUP_CUTOVER_ENABLED=1');
+    check($claimsMethod->invoke(null, $groupTicket, $groupReceipt)['source'] === 'GRUP', 'group cutover on verifier');
+    putenv('SIF_FRESH_CONFIRMATION_SESSION_SOURCES=CURS,UNKNOWN');
+    check(FreshConfirmationTicket::issue('CURS', 123, 789, $receipt) === null, 'invalid list fail closed');
+    putenv('SIF_FRESH_CONFIRMATION_SESSION_SOURCES=CURS,PACK');
+    putenv('SIF_PAYMENT_ACCESS_OTP_ENABLED=0');
+    rejects(static fn () => $claimsMethod->invoke(null, $ticket, $receipt), 'parent OTP off verifier');
+    putenv('SIF_PAYMENT_ACCESS_OTP_ENABLED=1');
     putenv('SIF_FRESH_CONFIRMATION_SESSION_ENABLED=0');
     check(FreshConfirmationTicket::issue('CURS', 123, 789, $receipt) === null,
         'default-off issuer');

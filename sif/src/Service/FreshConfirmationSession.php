@@ -26,6 +26,34 @@ final class FreshConfirmationSession
             && getenv('SIF_FRESH_CONFIRMATION_SESSION_ENABLED') === '1';
     }
 
+    private static function sourceSelected(string $source): bool
+    {
+        if (!self::enabled()) return false;
+        $raw = getenv('SIF_FRESH_CONFIRMATION_SESSION_SOURCES');
+        // Explicit empty/invalid configuration disables fresh access.
+        // Missing configuration defaults to the initial CURS/PACK rollout.
+        $sources = $raw === false ? ['CURS', 'PACK'] : array_map('trim', explode(',', $raw));
+        $known = ['CURS', 'PACK', 'GRUP', 'TALLER', 'REGAL'];
+        return array_diff($sources, $known) === [] && in_array($source, $sources, true);
+    }
+
+    private static function sourceEnabled(string $source): bool
+    {
+        if (!self::sourceSelected($source)) return false;
+        $parent = getenv('SIF_PAYMENT_ACCESS_OTP_ENABLED') === '1';
+        $grouped = $parent && getenv('SIF_PAYMENT_GROUPED_ACCESS_OTP_ENABLED') === '1';
+        return match ($source) {
+            'CURS' => $parent,
+            'PACK' => $grouped,
+            'GRUP' => $grouped && filter_var(getenv('SIF_REDSYS_GROUP_CUTOVER_ENABLED') ?: '0', FILTER_VALIDATE_BOOLEAN),
+            'TALLER' => $parent && getenv('SIF_PAYMENT_TALLER_ACCESS_CODE_ENABLED') === '1',
+            'REGAL' => $parent && getenv('SIF_PAYMENT_GIFT_ACCESS_CODE_ENABLED') === '1'
+                && filter_var(getenv('SIF_REDSYS_GIFT_CUTOVER_ENABLED') ?: '0', FILTER_VALIDATE_BOOLEAN)
+                && filter_var(getenv('SIF_REDSYS_GIFT_LEGACY_DRAIN_CONFIRMED') ?: '0', FILTER_VALIDATE_BOOLEAN),
+            default => false,
+        };
+    }
+
     private static function secret(): string
     {
         $secret = (string) getenv('SIF_FRESH_CONFIRMATION_SESSION_SECRET');
@@ -60,6 +88,9 @@ final class FreshConfirmationSession
             $ticket, $m
         )) {
             throw new RuntimeException('FRESH_CONFIRMATION_TICKET_INVALID', 403);
+        }
+        if (!self::sourceEnabled($m[1])) {
+            throw new RuntimeException('FRESH_CONFIRMATION_SOURCE_DISABLED', 403);
         }
         foreach ([2,3,4] as $i) {
             if ((string)(int)$m[$i] !== $m[$i]) {
@@ -148,7 +179,7 @@ final class FreshConfirmationSession
     public static function confirmationProof(
         string $source, int $idpag, int $idInsc, string $receipt
     ): ?string {
-        if (!self::enabled()) return null;
+        if (!self::sourceEnabled($source)) return null;
         try {
             self::session();
             $state = $_SESSION[self::KEY] ?? null;
@@ -177,6 +208,9 @@ final class FreshConfirmationSession
         self::secret();
         if (!in_array($source, ['CURS', 'PACK', 'GRUP', 'TALLER', 'REGAL'], true)) {
             throw new RuntimeException('FRESH_CONFIRMATION_SOURCE_UNSUPPORTED', 403);
+        }
+        if (!self::sourceEnabled($source)) {
+            throw new RuntimeException('FRESH_CONFIRMATION_SOURCE_DISABLED', 403);
         }
         if (!preg_match('/^[a-f0-9]{64}$/D', $proof)) {
             throw new RuntimeException('FRESH_CONFIRMATION_PROOF_INVALID', 403);

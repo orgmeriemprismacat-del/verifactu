@@ -1007,7 +1007,7 @@
     },
     {
       "path": "inc/FreshConfirmationTicket.php",
-      "sha256": "b6610e1f4f469b6af5909b23d0e4b7552c1f8afbb5400bb40bed780931316740"
+      "sha256": "51f15566424f70c2ece47a372281324f141c2851a6ddaded332fc06b1fa168c6"
     },
     {
       "path": "inc/GiftBillingConfirmation.php",
