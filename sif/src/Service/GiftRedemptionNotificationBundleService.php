@@ -6,6 +6,7 @@ namespace Prisma\Sif\Service;
 
 use Prisma\Sif\Exception\SifException;
 use Prisma\Sif\Repository\NotificationOutboxRepository;
+use Prisma\Sif\Repository\SifAuditEventRepository;
 
 /**
  * Materializes the six legacy UC-018 SMTP side effects as six independent
@@ -114,14 +115,14 @@ final class GiftRedemptionNotificationBundleService
             $recipientHash = hash('sha256', $recipient);
             // Preserve the immutable identity of historical rows. The delivery
             // claim rejects a pending row whose actual recipient differs.
-            $historical = match ($messageCode) {
-                self::INTERNAL_DETAIL_PRIMARY, self::SECRETARY_CONFIRMATION => 'inscripcions@prisma.cat',
-                self::RESGUARD_PRIMARY, self::RESGUARD_SECONDARY => 'resguard.secretaria@prisma.cat',
-                default => null,
-            };
-            if ($historical !== null) {
+            $existing = null;
+            $addresses = GiftHistoricalNotificationRecoveryService::addresses($messageCode);
+            if ($addresses !== null) {
+                if (!hash_equals($recipientHash, hash('sha256', $addresses[1]))) {
+                    throw SifException::conflict('Gift notification recipient policy mismatch');
+                }
                 $existing = $this->outbox->findByIdempotencyKey($sifDb, $key);
-                $oldHash = hash('sha256', $historical);
+                $oldHash = hash('sha256', $addresses[0]);
                 if ($existing !== null && hash_equals($oldHash, (string) ($existing['RECIPIENT_HASH'] ?? ''))) {
                     $recipientHash = $oldHash;
                 }
@@ -150,6 +151,24 @@ final class GiftRedemptionNotificationBundleService
                     ),
                 ]
             );
+
+            // The original enqueue above validates the immutable original payload.
+            // Only a previously reviewed, atomically superseded original can
+            // resolve to its replacement. Never generate one during replay.
+            if ($addresses !== null && $result['status'] === 'CANCELLED') {
+                // Reload after enqueue: recovery may have committed between
+                // the first lookup and enqueue. Never resolve a stale row.
+                $cancelled = $this->outbox->findByIdempotencyKey($sifDb, $key);
+                if ($cancelled === null || $cancelled['UUID_NOTIFICATION'] !== $result['uuid_notification']
+                    || $cancelled['STATUS'] !== 'CANCELLED') {
+                    throw SifException::conflict('Cancelled gift notice identity changed');
+                }
+                if (($cancelled['CANCEL_REASON'] ?? null) === GiftHistoricalNotificationRecoveryService::CANCEL_REASON) {
+                    $result = (new GiftHistoricalNotificationRecoveryService(
+                        $this->outbox, new SifAuditEventRepository()
+                    ))->replacementForReplay($sifDb, $cancelled);
+                }
+            }
 
             $notifications[] = [
                 'message_code' => $messageCode,

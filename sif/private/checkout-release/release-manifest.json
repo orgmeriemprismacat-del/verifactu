@@ -163,7 +163,7 @@
     },
     {
       "path": "js1619773569/mostrarBescanvia.min.js",
-      "sha256": "24133f8f77987195282c82a3c6c5787d91011d51352785a5ab4b42429978cb79"
+      "sha256": "1f173da4387d11a797a1050d9157626d8574d88ab7e9a26395d8e8f03db1213a"
     },
     {
       "path": "js1619773569/mostrarConfirmacioBescanvia.min.js",
@@ -287,7 +287,7 @@
     },
     {
       "path": "pagina_bescanvia.php",
-      "sha256": "1b99cb0b49d8c24a5669c24fe9cd3eade6195be74d36544a86d65f0719dcaa14"
+      "sha256": "45863396be0580c6bee095226f3135a51e466915b9514fc172415dff2603cad9"
     },
     {
       "path": "pagina_cdd.php",
@@ -495,7 +495,7 @@
     },
     {
       "path": "realitzaPagamentRegalAutomatic.php",
-      "sha256": "aa785a1fcf3365873a7b0b07272e7a2017c3a3846ae2cc8ec7f94934fb937b45"
+      "sha256": "ff6a7a1ce8e325c52662875032b822858234388c0b2b7b4e623185874a7d4641"
     },
     {
       "path": "realitzaPagamentTallerAutomatic.php",
@@ -911,7 +911,7 @@
     },
     {
       "path": "ajax/enviarInscripcioBescanvia.php",
-      "sha256": "db336800464d49954f9e37246ba66fc1d2c7b0f5f7f3e5d50564345eb9dadd3b"
+      "sha256": "57910dc51200be6918b5748e9beebc3224d20bec55fc1f05c3956a448915e656"
     },
     {
       "path": "ajax/enviarInscripcioRegal.php",
@@ -3327,7 +3327,7 @@
     },
     {
       "path": "templates/dades/pagaments/missatgeTextManeresPagar2.php",
-      "sha256": "a9e8c35603115e05498ae304eb5f63303581893056291451e783386a49a2e209"
+      "sha256": "39ec2a2b9973dff74cd408ff0a6502d934606cffaedbdb58783cbf883dbaee2e"
     },
     {
       "path": "templates/dades/pagaments/textManeresPagarVersioWebTargeta.php",
