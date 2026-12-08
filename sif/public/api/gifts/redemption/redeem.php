@@ -129,12 +129,23 @@ try {
     try {
         $notificationBundle = (new GiftRedemptionNotificationBundleService(
             new NotificationOutboxRepository(new UuidGenerator())
-        ))->enqueue($db, $legacyDb, $enrollmentId, $execution);
+        ))->enqueueAtomically($db, $legacyDb, $enrollmentId, $execution);
     } catch (\Throwable $mailFailure) {
         // Any previously committed outbox rows remain immutable. A future
         // authorized replay can prepare the same six identities, not resend
         // SENT or ambiguous attempts. No secrets or remote errors in logs.
         error_log('UC018_GIFT_MAIL_BUNDLE_REVIEW enrollment_id=' . $enrollmentId);
+        try {
+            GiftRedemptionNotificationBundleService::recordPreparationFailure(
+                $db, $enrollmentId,
+                (string) ($stage['uuid_operation'] ?? ''),
+                (string) ($stage['uuid_entitlement'] ?? '')
+            );
+        } catch (\Throwable $incidentFailure) {
+            // A disconnected DB or uncertain rollback must not invalidate the
+            // confirmed enrollment. Keep a separate sanitized operational log.
+            error_log('UC018_GIFT_MAIL_INCIDENT_RECORD_FAILED enrollment_id=' . $enrollmentId);
+        }
         $notificationBundle = [
             'bundle_version' => GiftRedemptionNotificationBundleService::BUNDLE_VERSION,
             'status' => 'REVIEW_REQUIRED',
