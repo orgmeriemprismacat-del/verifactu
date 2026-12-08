@@ -70,7 +70,6 @@ final class PaymentAccessOtpService
         $gift = trim((string) getenv('SIF_UC017_GIFT_CHECKOUT_HMAC_SECRET'));
         if ($gift === '') $gift = (string) getenv('UC017_GIFT_CHECKOUT_HMAC_SECRET');
         return getenv('SIF_ENV') === 'production'
-            && getenv('SIF_PAYMENT_ACCESS_OTP_ENABLED') === '1'
             && getenv('SIF_PAYMENT_GIFT_ACCESS_PROD_ENABLED') === '1'
             && getenv('SIF_NOTIFICATION_ALLOW_PRODUCTION') === '1'
             && getenv('SIF_NOTIFICATION_SMTP_ENABLED') === '1'

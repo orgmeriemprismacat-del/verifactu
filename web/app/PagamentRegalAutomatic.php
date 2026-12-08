@@ -273,7 +273,7 @@ class PagamentRegal {
               && getenv('SIF_NOTIFICATION_ALLOW_PRODUCTION') === '1'
               && getenv('SIF_NOTIFICATION_SMTP_ENABLED') === '1');
       if ($accessCode && (!$accessEnvironmentAllowed
-          || getenv('SIF_PAYMENT_ACCESS_OTP_ENABLED') !== '1')) {
+          || (getenv('SIF_ENV') !== 'production' && getenv('SIF_PAYMENT_ACCESS_OTP_ENABLED') !== '1'))) {
          throw new RuntimeException('GIFT_ACCESS_CODE_NOT_AVAILABLE', 503);
       }
       $freshProof = $tipus === 2 ? ($GLOBALS['prisma_fresh_confirmation_proof'] ?? null) : null;

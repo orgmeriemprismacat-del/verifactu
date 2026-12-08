@@ -53,7 +53,8 @@ try{
     putenv('SIF_PAYMENT_GIFT_ACCESS_CODE_ENABLED=1');
     putenv('SIF_ENV=production');expectRetirement(!Retirement::enabled(),'PROD blocked by default');
     foreach($prod as $k=>$v)putenv($k.'='.$v);
-    expectRetirement(Retirement::enabled(),'explicit REGAL PROD retry');
+    putenv('SIF_PAYMENT_ACCESS_OTP_ENABLED=0');
+    expectRetirement(Retirement::enabled(),'explicit REGAL PROD retry without global OTP');
     expectRetirement(!\Prisma\Sif\Service\PaymentAccessOtpService::enabled(),'ordinary CURS OTP remains blocked');
     $payload='77.'.(time()+600);
     $token=$payload.'.'.rtrim(strtr(base64_encode(hash_hmac('sha256',$payload,str_repeat('g',40),true)),'+/','-_'),'=');
@@ -64,6 +65,7 @@ try{
         putenv($k.'='.$v);
     }
     putenv('SIF_ENV=development');
+    putenv('SIF_PAYMENT_ACCESS_OTP_ENABLED=1');
     $gift=['ID'=>77,'CCURS'=>'COM','NOM_CURS'=>'Comunicació','CODI'=>'SYNTHETIC_GIFT','IMPORT'=>'120.00',
         'MAILC'=>'buyer@example.test','DESTI'=>'Destinatari','ORIGEN'=>'Origen','ESTIL'=>2,'DEDICATORIA'=>'Felicitats'];
     $operation='12345678-1234-4234-8234-123456789abc';
