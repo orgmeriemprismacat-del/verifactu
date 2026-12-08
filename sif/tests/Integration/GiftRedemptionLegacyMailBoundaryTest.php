@@ -94,8 +94,8 @@ final class GiftRedemptionLegacyMailBoundaryTest
             $ack = strpos($source, 'GIFT_REDEMPTION_ACK_UNCERTAIN');
             Assert::same(true, $subject !== false && $ack !== false && $ack < $subject);
             $line = substr($source, $subject, strpos($source, "\n", $subject) - $subject);
-            Assert::same(true, str_contains($line, '(int) $idInserit'));
-            Assert::same(false, str_contains($line, '$documentacio'));
+            Assert::same(false, str_contains($line, '(int) $idInserit'));
+            Assert::same(true, str_contains($line, '$documentacio'));
             Assert::same(false, str_contains($line, '$codiRegal'));
             $subjectDate = strpos($source, '$subject2 =', $ack);
             Assert::same(true, $subjectDate !== false && $subjectDate < $firstSend);

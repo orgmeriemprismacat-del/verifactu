@@ -772,10 +772,11 @@ final class OriginalPaymentMailTemplate
      * @param array<string,string> $details
      * @return array{subject:string,html:string,text:string}
      */
-    /** Original REGAL wording and corporate signature, without public PDF URLs or bearer codes. */
+    /** Original REGAL wording; only the authenticated buyer may receive the original coded subject. */
     public static function gift(
         string $buyer, string $course, string $amount, string $order,
-        string $paidAt, string $expiresAt, bool $invoiceAttached, bool $resend = false
+        string $paidAt, string $expiresAt, bool $invoiceAttached, bool $resend = false,
+        string $buyerSubjectCode = ''
     ): array {
         $course = self::plain($course);
         $buyer = self::plain($buyer);
@@ -789,7 +790,8 @@ final class OriginalPaymentMailTemplate
         $expiry = (new \DateTimeImmutable($expiresAt, new \DateTimeZone('UTC')))
             ->setTimezone(new \DateTimeZone('Europe/Madrid'))->format('d/m/Y H:i:s');
         $paid = \DateTimeImmutable::createFromFormat('!Y-m-d H:i:s', substr($paidAt,0,19),new \DateTimeZone('Europe/Madrid'));
-        $subject = $resend ? 'Reenviament de la targeta regal' : 'Confirmació de pagament del val regal';
+        $subject = $resend ? 'Reenviament de la targeta regal'
+            : self::giftBuyerSubject('Confirmació de pagament del val regal', $buyerSubjectCode);
         $intro = $resend
             ? 'T’adjuntem de nou la targeta regal que vas comprar a PrisMa.'
             : 'Hem rebut correctament el teu pagament per al val regal.';
@@ -801,9 +803,7 @@ final class OriginalPaymentMailTemplate
         $thanks = 'Gràcies per haver escollit regalar un dels nostres cursos!';
         $extra = [$attachment,$instructions,$validity,$thanks];
         $extraHtml = implode('',array_map(static fn(string $line):string=>'<p>'.self::esc($line).'</p>',$extra));
-        $invoice = $resend ? '' : ($invoiceAttached
-            ? 'També t’adjuntem la factura.'
-            : 'La factura es gestiona separadament pel canal fiscal autoritzat.');
+        $invoice = !$resend && $invoiceAttached ? 'També t’adjuntem la factura.' : '';
         return self::build($subject,$buyer,self::esc($intro),$intro,[
             'Curs o val regal'=>$course,
             'Import'=>self::displayMoney($amount).' €',
@@ -811,6 +811,57 @@ final class OriginalPaymentMailTemplate
             'N. de comanda'=>$order,
             'Data de caducitat'=>$expiry,
         ],'', $extraHtml,implode("\n\n",$extra),$invoice,$invoice);
+    }
+
+    /** Original subject only for the buyer; historical invalid values are never interpolated. */
+    private static function giftBuyerSubject(string $prefix, mixed $code): string
+    {
+        if (!is_string($code)) return $prefix;
+        $code = trim($code);
+        return preg_match('/^[A-Za-z0-9]{10}(?:[A-Za-z0-9]{2})?$/D', $code) === 1
+            ? $prefix . ' ' . $code : $prefix;
+    }
+
+    /** Only selected operational text; never render a redeemable capability. */
+    public static function giftResguardField(mixed $value, mixed $giftCode): string
+    {
+        if (!is_string($value) && !is_int($value)) return '';
+        if (!is_string($giftCode) || trim($giftCode) === '') return '';
+        $text = trim((string) $value);
+        // Reject markup, URLs, token fragments and the actual gift credential,
+        // including HTML-entity or URL-encoded representations of it.
+        $decoded = html_entity_decode(rawurldecode($text), ENT_QUOTES | ENT_HTML5, 'UTF-8');
+        if (strlen($text) > 250 || preg_match('~[\x00-\x1F\x7F<>]|://|www\.|/regal/|/targetes-regal/|(?:^|[^A-Za-z0-9])(?:v2|giftconf2)\.~i', $decoded)
+            || stripos($decoded, trim($giftCode)) !== false
+            || stripos($text, trim($giftCode)) !== false) {
+            return '';
+        }
+        return $text;
+    }
+
+    /** Internal OK deliberately does not inherit the buyer's MIME or instructions. */
+    public static function giftResguard(
+        string $order, int $giftId, string $amount,
+        string $buyer = '', string $course = '', string $paidAt = '',
+        string $invoice = '', string $expiry = ''
+    ): array {
+        if (preg_match('/^[0-9]{4}[A-Za-z0-9]{0,8}$/D', $order) !== 1 || $giftId <= 0
+            || preg_match('/^(?:0|[1-9][0-9]{0,9})\.[0-9]{2}$/D', $amount) !== 1
+            || $amount === '0.00') {
+            throw new \RuntimeException('Invalid gift receipt presentation');
+        }
+        $intro = 'S’ha rebut correctament el pagament del val regal.';
+        return self::build('Confirmació de pagament del val regal - ' . $order, 'Gestió',
+            self::esc($intro), $intro, [
+                'Comprador' => $buyer,
+                'Curs o val regal' => $course,
+                'Import' => self::displayMoney($amount) . ' €',
+                'Data i hora de compra' => $paidAt,
+                'N. de comanda' => $order,
+                'Identificador intern del regal' => (string) $giftId,
+                'Referència de factura' => $invoice,
+                'Data de caducitat' => $expiry,
+            ], '', '', '', '', '');
     }
 
     /** REGAL KO uses the original wording, but no unsupported promise of a new charge. */
@@ -835,31 +886,75 @@ final class OriginalPaymentMailTemplate
         }
         $title=$context['title'];
         if ($recipientRole==='RESGUARD') {
-            $intro='S’ha registrat un intent de pagament TPV denegat del val regal.';
-            $note='Aquest intent no és un cobrament confirmat i no ha generat cap factura. Consulta l’estat actual al SIF abans de fer cap gestió.';
-            return self::build('Pagament TPV denegat - Val regal - '.$order,'Gestió',self::esc($intro),$intro,[
-                'Curs o val regal'=>$title,'Import'=>self::displayMoney($amount).' €',
+            $intro='El pagament amb targeta de crèdit del val regal no s’ha completat amb èxit.';
+            $giftCode = $snapshot['gift']['CODI'] ?? null;
+            return self::build('Error en el pagament del val regal - '.$order,'Gestió',self::esc($intro),$intro,[
+                'Comprador'=>self::giftResguardField($snapshot['gift']['NOMC']??null,$giftCode),
+                'Curs o val regal'=>self::giftResguardField($title,$giftCode),'Import'=>self::displayMoney($amount).' €',
                 'N. de comanda'=>$order,'Data i hora'=>$bankDateTime??'',
                 'Resultat'=>'Denegat '.$response,
-            ],'', '<p>'.self::esc($note).'</p>',$note,'','');
+            ],'', '', '', '', '');
         }
-        $intro='Hem detectat que el teu pagament amb targeta del val regal per al curs '.$title.' no s’ha completat amb èxit.';
-        $help=$retryUrl===null
-            ? 'Posa’t en contacte amb nosaltres perquè puguem revisar l’estat del pagament abans que ho tornis a intentar.'
-            : 'Pots tornar a intentar-ho des de la pàgina segura de pagament. Si ja has completat la compra, no facis un altre pagament.';
-        $bank='Recorda que per realitzar el pagament cal que des de la teva entitat bancària t’hagin activat el servei de pagament segur.';
-        $html='<p>'.self::esc($help).'</p>';
-        $text=$help;
-        if($retryUrl!==null) {
-            $html.='<p><a href="'.self::esc($retryUrl).'">Tornar a la pàgina de pagament</a></p>';
-            $text.="\n".$retryUrl;
+        $intro='Hem detectat que el teu pagament amb targeta de crèdit del curs '.$title.' no s’ha completat amb èxit.';
+        // DEC 28/11/2026 (#2101): use the stable public order reference,
+        // never the redemption credential as a SIF bank transfer concept.
+        $giftId = $snapshot['gift']['ID'] ?? null;
+        if ((!is_int($giftId) && !is_string($giftId))
+            || preg_match('/^[1-9][0-9]{0,9}$/D', (string) $giftId) !== 1) {
+            throw new \RuntimeException('Verified gift transfer reference unavailable');
         }
-        return self::build('Error en el pagament del val regal',self::plain($snapshot['gift']['NOMC']??''),
+        $paymentReference = 'REGAL-' . $giftId;
+        if ($retryUrl === null) {
+            $help = 'Posa’t en contacte amb nosaltres perquè puguem revisar l’estat del pagament abans que ho tornis a intentar.';
+            return self::build(self::giftBuyerSubject('Error en el pagament del val regal', $snapshot['gift']['CODI']??null),
+                self::plain($snapshot['gift']['NOMC']??''), self::esc($intro), $intro, [
+                    'Curs o val regal'=>$title,'Import'=>self::displayMoney($amount).' €',
+                    'N. de comanda'=>$order,'Data i hora'=>$bankDateTime??'',
+                    'Resultat'=>'Denegat '.$response,
+                ], '', '<p>'.self::esc($help).'</p>', $help, '', '');
+        }
+        $file = dirname(__DIR__, 2) . '/private/checkout-release/templates/dades/pagaments/missatgeTextManeresPagar2.php';
+        if (!is_file($file) || is_link($file)) {
+            throw new \RuntimeException('Original gift payment options unavailable');
+        }
+        $options = (static function (string $file): string {
+            $giftPaymentOptions = true;
+            $missatge = '';
+            require $file;
+            return (string) $missatge;
+        })($file);
+        $options = strtr($options, [
+            '[URL_PAGAMENT]' => self::esc($retryUrl ?? ''),
+            '[TYPE]' => 'val regal',
+            '[TITOL]' => self::esc($title),
+            '[CODI]' => self::esc($paymentReference),
+        ]);
+        if (preg_match('/\[(?:URL_PAGAMENT|TYPE|TITOL|CODI|CONCEPTE_BANCARI)\]/', $options)) {
+            throw new \RuntimeException('Unresolved gift payment options');
+        }
+        $opening = 'Pots tornar a intentar el pagament amb targeta o fer-lo per transferència:';
+        $bank='Recorda que per realitzar el pagament amb targeta cal que des de la teva entitat bancària t’hagin activat el servei de pagament segur.';
+        $confirmation='Si fas el pagament per transferència, un cop l’hàgim rebut correctament, en dos dies laborables com a màxim t’enviarem un correu electrònic de confirmació del moviment bancari.';
+        $html='<p>'.self::esc($opening).'</p>'.$options;
+        $plainOptions = html_entity_decode(strip_tags((string) preg_replace(
+            '~</(?:p|td|tr|table)>|<br\s*/?>~i', "\n", $options
+        )), ENT_QUOTES | ENT_HTML5, 'UTF-8');
+        if ($retryUrl !== null) {
+            $needle = 'Pagar amb targeta';
+            $position = strpos($plainOptions, $needle);
+            if ($position === false) throw new \RuntimeException('Gift payment action unavailable');
+            $plainOptions = substr_replace($plainOptions, $needle . "\nEnllaç de pagament: " . $retryUrl,
+                $position, strlen($needle));
+        }
+        $text=$opening."\n\n".trim($plainOptions);
+        return self::build(self::giftBuyerSubject('Error en el pagament del val regal', $snapshot['gift']['CODI']??null),
+            self::plain($snapshot['gift']['NOMC']??''),
             self::esc($intro),$intro,[
                 'Curs o val regal'=>$title,'Import'=>self::displayMoney($amount).' €',
                 'N. de comanda'=>$order,'Data i hora'=>$bankDateTime??'',
                 'Resultat'=>'Denegat '.$response,
-            ],'', $html.'<p>'.self::esc($bank).'</p>',$text."\n\n".$bank,'','');
+            ],'', $html.'<p>'.self::esc($bank).'</p><p>'.self::esc($confirmation).'</p>',
+            $text."\n\n".$bank."\n\n".$confirmation,'','');
     }
 
     private static function build(

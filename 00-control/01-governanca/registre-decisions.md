@@ -1,3 +1,11 @@
+## 2026-12-07 · DEC-INTRANET-CODI-COMPLET-2026-10-14-01 · Intranet completa amb VeriFactu (ratificació de la decisió del 14/10/2026)
+
+**ACORDADA expressament per Meriem el 14/10/2026 i ratificada el 07/12/2026.** [`intranet/` ha de contenir tota la intranet principal amb VeriFactu integrat](DEC-INTRANET-CODI-COMPLET-2026-10-14.md): codi conservat, adaptat i nou i dependències revisades. **SUPERADA PER aquesta decisió:** la limitació a codi «modificat o nou» del README d'intranet i a «només codi desenvolupat/modificat» del protocol UC. No copiar originals en bloc, no restaurar mutadors fiscals substituïts ni desplaçar el nucli SIF. Es preserva l'històric, la revisió selectiva i la traçabilitat.
+
+**Estat:** reconciliació documental de la [PR #843](https://github.com/orgmeriemprismacat-del/verifactu/pull/843); no acredita traspàs complet, proves funcionals, desplegament ni activació. Vegeu el document enllaçat per a motius, alternatives i criteri de completitud.
+
+---
+
 ## 2026-11-28 · DEC-WEB-DOMICILI-POSTAL-2026-11-28-01 — Domicili i validació postal WEB
 
 **ACORDADA en abast tècnic** a petició de la responsable: CP textual 50, població Unicode 150, país de domicili separat del documental i fiscal, NULL històric sense backfill; unificar CURS/REGALA/BESCANVIA, catàleg espanyol exclusiu. Patrons inicials i ampliació internacional pendents de QA; cap nova política fiscal. DDL manual, no executat; codi candidat #2074. [Decisió](DEC-WEB-DOMICILI-POSTAL-2026-11-28-01.md).
@@ -55,6 +63,12 @@
 ## 2026-11-18 · DEC-UC088-RETORN-RECEPTOR-PARITAT-CURS-2026-11-18-01 — Confirmació per receptor amb presentació de CURS i saldo real
 
 **ACORDADA per petició de paritat visual:** el retorn PACK/GRUP per receptor manté els missatges de CURS, avís de correu de ~5 minuts i lectura autoritativa de l'intent. La consulta de compra només es mostra com a saldo pendent si el SIF retorna pendent positiu; saldo zero l'oculta i error de lectura només permet una consulta neutra, sense afirmar un deute. No canvia cap cobrament, factura, Redsys, consentiment o emissió. **Codi candidat en branca; proves natives, HTTP, FTP i desplegament pendents.** [Decisió i proves](DEC-UC088-RETORN-RECEPTOR-PARITAT-CURS-2026-11-18-01.md).
+
+---
+
+## 2026-11-17 · DEC-GIT-PREPROD-PROD-2026-11-17-01 — Branques `preprod` i `prod` de VeriFactu
+
+**ACORDADA expressament per la responsable:** crear les dues branques al repositori `verifactu`. **IMPLEMENTAT I VERIFICAT A GITHUB:** `preprod` i `prod` inicialitzades a `1b28f90793641535ab526eeb8b560cdb8b73494a`, el mateix SHA de `main` comprovat després de crear-les. `main` i el codi es conserven. La base inicial de `prod` encara no està qualificada com a release productiva; la promoció manté DEV/TEST → PRE → GO/NO-GO → PROD. [Decisió, aprovació, papers de les branques i límits](DEC-GIT-PREPROD-PROD-2026-11-17-01.md). Integració canònica acreditada per l'estat de fusió de la [PR #1914](https://github.com/orgmeriemprismacat-del/verifactu/pull/1914); proves de producte, proteccions de branca, automatització i desplegaments PRE/PROD no acreditats per aquesta operació.
 
 ---
 
@@ -4446,3 +4460,11 @@ Decisió detallada: DEC-UC118-GRUP-CONFIRMACIO-PAGAMENT-2026-11-17-01.md. IMPLEM
 ## 2026-12-07 · DEC-WEB-RECO-CORREUS-2026-12-07-01 — Referències escolars obsoletes als correus
 
 **ACORDADA** la correcció i continuació de la integració per la responsable («fes», després de la proposta de #2084 i la incidència CURS). Quan `DATA_RESOL` és absent, informar que el reconeixement de l'edició no consta confirmat i que s'avisarà quan es publiqui la resolució; no inferir curs escolar ni afirmar una sol·licitud no acreditada. Alternativa descartada: substituir l'any fix per un altre. Conservar les hores, el text de cursos amb resolució, els avisos de perfil i el text neutre de recuperació de #2085; no canviar regles de reconeixement, dades, SMTP, fiscalitat o històric. WEB/PAY i manifest en paritat. Seguiment #2036/#2084/#2085; abast de fusió limitat a aquesta correcció, no desplegament ni activació. Proves de PHP/SMTP/entorn pendents; comprovacions estàtiques i hashes acreditats en la candidata `fix/reconeixement-correus-regal-curs-20261207`.
+
+## 2026-12-07 · DEC-UC017-UC018-ASSUMPTES-ORIGINALS-2026-12-07-01 — Assumptes originals REGALA i BESCANVIA
+
+**ACORDADA EXPRESSAMENT:** mantenir el codi regal a l'assumpte de l'avís curt de compra i el DNI/document a l'assumpte del detall de bescanvi amb `+ O`. **DESCARTADA** #2088; se supera parcialment el criteri d'eliminació dels assumptes, sense alterar la resta de controls. Respectar els fingerprints immutables de l'outbox; cap reenviament d'enviats. [Decisió](DEC-UC017-UC018-ASSUMPTES-ORIGINALS-2026-12-07-01.md) · [PR #2131](https://github.com/orgmeriemprismacat-del/verifactu/pull/2131). Validació i desplegament independents.
+
+## 2026-12-07 · DEC-UC017-UC018-VISUAL-INTEGRACIO-2026-12-07-01 — Integració visual REGAL
+
+**ACORDADA expressament:** la responsable respon «fes» a la proposta d'integrar #2107 reconciliada i ajornar la QA visual completa fins a la QA global de REGAL. Se supera el NO-GO de fusió anterior exclusivament per #2107; es preserva la decisió documental UC087, amb adaptació intermèdia de dues columnes (768–991,98 px). [Autorització, evidència i límits](DEC-UC017-UC018-DOCUMENT-UI-CURS-2026-11-28-01.md). Codi candidat verificat estàticament; integració només acreditada per merged=true. Cap desplegament, migració o activació.

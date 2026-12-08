@@ -16,3 +16,9 @@ REGALA i BESCANVIA reprodueixen la fila de CURS amb tipus de document, número, 
 
 ## Traçabilitat
 Candidata reconciliada a partir de main `a1b5a75c90a0614c2c3e036f86ce756cdc046c34`, preservant les correccions de #2050, #722 i UC107. Origen: PR #2067. Evidència de codi i estat final a la PR reconciliada.
+
+## 07/12/2026 — DEC-UC017-UC018-VISUAL-INTEGRACIO-2026-12-07-01
+
+**ACORDADA expressament:** «fes», en resposta a la proposta d'integrar [#2107](https://github.com/orgmeriemprismacat-del/verifactu/pull/2107) i ajornar les proves visuals completes fins a la QA global REGAL. Motiu: acabar la consolidació visual i sincronitzar WEB/PAY sense repetir desenvolupament; alternativa de deixar la branca pendent descartada en aquest abast. **SUPERADA PARCIALMENT** la restricció anterior de fusió, només per #2107. Es manté 1 columna en mòbil, 2 en tauleta (768–991,98 px) i 4 en escriptori; controls tàctils de 44 px en mòbil, alineació i errors accessibles. Cap canvi d'identitat, validació, fiscalitat o pagament.
+
+Evidència del codi reconciliat: `c741fc6793293458ba2ef46df37004cf0137c72f`, 64/64 assercions V8 amb adaptadors, 6/6 parelles WEB/PAY idèntiques, sis SHA-256 actualitzats i 975 entrades del manifest preservades. Les proves natives Node/PHP, navegador complet i DEV/PRE es mantenen pendents. DOCUMENTAT i IMPLEMENTAT EN BRANCA; integració només acreditada per merged=true. Cap FTP, DDL, canvi de flags ni GO operatiu; #1916/#2013/#2062 mantenen els criteris d'acceptació.

@@ -79,6 +79,48 @@ final class GiftReservationNotificationServiceTest
         Assert::same(4, (int) $db->query("SELECT COUNT(*) FROM notification_outbox")->fetchColumn());
     }
 
+    public function testPreviousShortSubjectReplaysWithoutChangingPersistedMessage(): void
+    {
+        $db = TestDatabase::fresh();
+        $service = new GiftReservationNotificationService(new NotificationOutboxRepository(new UuidGenerator()));
+        $old = $this->hashes();
+        $original = $service->enqueueBundle($db, $this->snapshot(), true, $old);
+        $new = $old;
+        $shortCodes = ['GIFT_RESERVATION_INTERNAL_GESTIO_SHORT', 'GIFT_RESERVATION_WEBMASTER_CONFIRMATION'];
+        foreach ($shortCodes as $code) {
+            $new[$code . '_PREVIOUS_SUBJECT'] = $old[$code];
+            $new[$code] = hash('sha256', 'restored-subject-' . $code);
+        }
+        $before = $db->query('SELECT UUID_NOTIFICATION, PAYLOAD_JSON, STATUS FROM notification_outbox ORDER BY UUID_NOTIFICATION')->fetchAll(\PDO::FETCH_ASSOC);
+        $replay = $service->enqueueBundle($db, $this->snapshot(), false, $new);
+        foreach ($shortCodes as $code) {
+            Assert::same(true, $replay['previous_short_subjects'][$code]);
+        }
+        foreach ($replay['notifications'] as $notification) {
+            Assert::same(true, $notification['idempotency_reused']);
+        }
+        Assert::same($before, $db->query('SELECT UUID_NOTIFICATION, PAYLOAD_JSON, STATUS FROM notification_outbox ORDER BY UUID_NOTIFICATION')->fetchAll(\PDO::FETCH_ASSOC));
+        $new[$shortCodes[0] . '_PREVIOUS_SUBJECT'] = hash('sha256', 'different-body');
+        Assert::throws(SifException::class, fn () => $service->enqueueBundle($db, $this->snapshot(), false, $new));
+        Assert::same($before, $db->query('SELECT UUID_NOTIFICATION, PAYLOAD_JSON, STATUS FROM notification_outbox ORDER BY UUID_NOTIFICATION')->fetchAll(\PDO::FETCH_ASSOC));
+    }
+
+    public function testNewShortNoticesPreferRestoredSubjectEvenWithPreviousCandidate(): void
+    {
+        $db = TestDatabase::fresh();
+        $service = new GiftReservationNotificationService(new NotificationOutboxRepository(new UuidGenerator()));
+        $hashes = $this->hashes();
+        foreach (['GIFT_RESERVATION_INTERNAL_GESTIO_SHORT', 'GIFT_RESERVATION_WEBMASTER_CONFIRMATION'] as $code) {
+            $hashes[$code . '_PREVIOUS_SUBJECT'] = hash('sha256', 'old-' . $code);
+        }
+        $first = $service->enqueueBundle($db, $this->snapshot(), true, $hashes);
+        $replay = $service->enqueueBundle($db, $this->snapshot(), false, $hashes);
+        foreach (['GIFT_RESERVATION_INTERNAL_GESTIO_SHORT', 'GIFT_RESERVATION_WEBMASTER_CONFIRMATION'] as $code) {
+            Assert::same(false, $first['previous_short_subjects'][$code]);
+            Assert::same(false, $replay['previous_short_subjects'][$code]);
+        }
+    }
+
     public function testMissingFingerprintDoesNotCreatePartialBundle(): void
     {
         $db = TestDatabase::fresh();
