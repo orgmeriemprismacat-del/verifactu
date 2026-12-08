@@ -52,7 +52,9 @@ try {
     if (!in_array($env,['development','preproduction'],true)
         || (!$cli && $env !== ($web ? $webHosts[$host] : $payHosts[$host]))
         || getenv('SIF_GIFT_WEB_CARD_QA_ENABLED') !== '1') {
-        $emit(['ok'=>false,'error'=>'NOT_FOUND'],404); return;
+        $emit(['ok'=>false,'error'=>'NOT_FOUND'],404);
+        if ($cli) exit(1);
+        return;
     }
     $report['environment'] = $env;
     if (!$cli) {
@@ -149,8 +151,12 @@ try {
             || !hash_equals($expected,hash('sha256',$result['bytes']))) {
             throw new RuntimeException('QA_HASH_MISMATCH');
         }
+        $codeHash = hash_file('sha256',(new ReflectionClass($store))->getFileName());
+        if (!is_string($codeHash) || preg_match('/^[a-f0-9]{64}$/D',$codeHash)!==1) {
+            throw new RuntimeException('QA_CODE_HASH_UNAVAILABLE');
+        }
         $report += ['nonce'=>$nonce,'pdf_sha256'=>$expected,'size'=>$result['size'],
-            'custody_code_sha256'=>hash_file('sha256',(new ReflectionClass($store))->getFileName()),
+            'custody_code_sha256'=>$codeHash,
             'production_flags_changed'=>false,'real_data_used'=>false];
         $report['ok'] = true;
         $report['status'] = 'SYNTHETIC_PROBE_OK';
