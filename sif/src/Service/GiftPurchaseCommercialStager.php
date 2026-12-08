@@ -231,8 +231,13 @@ final class GiftPurchaseCommercialStager
             "SELECT PARTY_KEY FROM commercial_operation_party
              WHERE UUID_OPERATION = ? AND PARTY_ROLE = 'PAYER' FOR UPDATE"
         );
-        $payerRows->execute([$uuidOperation]);
+        if (!$payerRows || $payerRows->execute([$uuidOperation]) !== true) {
+            throw SifException::unavailable('Frozen gift payer evidence is unavailable');
+        }
         $frozenPayers = $payerRows->fetchAll(\PDO::FETCH_COLUMN);
+        if ($payerRows->errorCode() !== '00000') {
+            throw SifException::unavailable('Frozen gift payer evidence is unavailable');
+        }
         if (count($frozenPayers) > 1) {
             throw SifException::conflict('Gift purchase already has multiple payer identities');
         }
