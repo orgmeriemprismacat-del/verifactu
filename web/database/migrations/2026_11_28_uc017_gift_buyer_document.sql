@@ -68,21 +68,7 @@ SELECT DATABASE() AS selected_database, @@SESSION.sql_mode AS sql_mode,
     WHEN COALESCE((SELECT ENGINE FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='regal'),'') <> 'InnoDB' THEN 'BLOCKED_TABLE_OR_ENGINE'
     WHEN COALESCE(@uc017_buyer_dni_type,'') <> 'varchar' OR COALESCE(@uc017_buyer_dni_length,0)=0 THEN 'BLOCKED_NIFC_TYPE_OR_LENGTH'
     WHEN COALESCE(@uc017_buyer_dni_extra,'MISSING') <> '' THEN 'BLOCKED_NIFC_EXTRA_REVIEW_SHOW_CREATE_TABLE'
-    WHEN COALESCE(@uc017_buyer_dni_nullable,'') NOT IN ('YES','NO') OR COALESCE(@uc017_buyer_dni_charset,'') NOT REGEXP '^[A-Za-z0-9_]+
-PREPARE uc017_buyer_document_ddl FROM @uc017_buyer_ddl;
-EXECUTE uc017_buyer_document_ddl;
-DEALLOCATE PREPARE uc017_buyer_document_ddl;
-
--- Run the separate postflight and compare the saved preflight before deployment.
--- Do not automatically roll back to VARCHAR(10): that can truncate new documents.
- OR COALESCE(@uc017_buyer_dni_collation,'') NOT REGEXP '^[A-Za-z0-9_]+
-PREPARE uc017_buyer_document_ddl FROM @uc017_buyer_ddl;
-EXECUTE uc017_buyer_document_ddl;
-DEALLOCATE PREPARE uc017_buyer_document_ddl;
-
--- Run the separate postflight and compare the saved preflight before deployment.
--- Do not automatically roll back to VARCHAR(10): that can truncate new documents.
- THEN 'BLOCKED_NIFC_ATTRIBUTES'
+    WHEN COALESCE(@uc017_buyer_dni_nullable,'') NOT IN ('YES','NO') OR COALESCE(@uc017_buyer_dni_charset,'') NOT REGEXP '^[A-Za-z0-9_]+$' OR COALESCE(@uc017_buyer_dni_collation,'') NOT REGEXP '^[A-Za-z0-9_]+$' THEN 'BLOCKED_NIFC_ATTRIBUTES'
     WHEN @uc017_buyer_new_columns NOT IN (0,2) OR (@uc017_buyer_new_columns=2 AND (@uc017_buyer_ready_columns<>2 OR @uc017_buyer_dni_length<30)) THEN 'BLOCKED_PARTIAL_OR_INCOMPATIBLE_DOCUMENT_SCHEMA'
     ELSE 'READY_OR_ALREADY_APPLIED'
   END AS preflight_status,
