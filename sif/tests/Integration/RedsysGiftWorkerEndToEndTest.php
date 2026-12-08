@@ -719,4 +719,9 @@ final class RedsysGiftWorkerLegacyStatement extends \PDOStatement
     {
         return [$this->db->row()];
     }
+
+    public function errorCode(): ?string
+    {
+        return '00000';
+    }
 }
