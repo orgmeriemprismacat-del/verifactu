@@ -51,6 +51,12 @@ final class LegacyGiftInvoicePayloadBuilder
             throw SifException::conflict('Gift buyer document requires independent fiscal recipient confirmation');
         }
 
+        // Online confirmation must identify the same commercial object at
+        // settlement, even if cutover is OFF or the checkout is now expired.
+        // Manual confirmation contains only confirmed_billing; completely
+        // historic snapshots retain their existing compatibility path.
+        $this->assertFrozenOnlineScope($snapshot, $giftId, $amount, $code);
+
         $payload = [
             'idempotency_key' => 'LEGACY|REGAL|ID:' . $giftId,
             'series' => 'A',
@@ -85,6 +91,30 @@ final class LegacyGiftInvoicePayloadBuilder
         }
 
         return $payload;
+    }
+
+    private function assertFrozenOnlineScope(array $snapshot, int $giftId, string $amount, string $code): void
+    {
+        $online = ['declared_payer', 'billing_confirmed_at', 'confirmed_gift_scope', 'fiscal_checkout_evidence'];
+        if (array_intersect_key($snapshot, array_fill_keys($online, true)) === []) {
+            return;
+        }
+
+        // Do not call checkout normalize(): its 30-minute admission window
+        // must not expire an already confirmed and paid bank order.
+        GiftCheckoutFiscalEvidence::confirmationHash($snapshot);
+        $scope = $snapshot['confirmed_gift_scope'];
+        ksort($scope, SORT_STRING);
+        $expected = ['amount' => $amount, 'code_sha256' => hash('sha256', $code), 'gift_id' => $giftId];
+        if ($scope !== $expected) {
+            throw SifException::conflict('Frozen gift fiscal confirmation scope mismatch');
+        }
+        if (array_key_exists('fiscal_checkout_evidence', $snapshot)) {
+            if (!is_array($snapshot['fiscal_checkout_evidence'])) {
+                throw SifException::conflict('Invalid frozen gift fiscal evidence');
+            }
+            GiftCheckoutFiscalEvidence::assertSnapshot($snapshot, $snapshot['fiscal_checkout_evidence']);
+        }
     }
 
     private function confirmedBilling(mixed $billing): array
