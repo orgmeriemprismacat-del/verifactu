@@ -186,10 +186,8 @@ final class PrivatePaymentNotificationWorker
     private function assertDeniedPaymentSmtpEnabled(bool $sendReal): void
     {
         if ($this->deniedPaymentScope && $sendReal
-            && (!in_array(getenv('SIF_ENV'), ['development', 'preproduction'], true)
-                || getenv('SIF_PAYMENT_DENIED_NOTICE_SMTP_DEV_ENABLED') !== '1'
-                || getenv('SIF_NOTIFICATION_SMTP_ENABLED') !== '1'
-                || !CourseLegacyNoticePolicy::smtpRecipientPolicyReady()
+            && (!RedsysDeniedPaymentNoticePolicy::smtpAllowed()
+                || $this->allowedCodes !== RedsysDeniedPaymentNoticePolicy::codes()
                 || !CourseLegacyNoticePolicy::validCutoff(
                     (string) (getenv('SIF_COURSE_LEGACY_NOTICES_START_AT') ?: '')
                 )
@@ -198,7 +196,7 @@ final class PrivatePaymentNotificationWorker
                     getenv('WEB_DEV_SMTP_TEST_RECIPIENT'),
                     getenv('SIF_DEV_SMTP_TEST_RECIPIENT')
                 )))) {
-            throw new \LogicException('Denied-payment SMTP requires explicitly approved DEV QA');
+            throw new \LogicException('Denied-payment SMTP requires explicitly approved environment and scope');
         }
     }
 
