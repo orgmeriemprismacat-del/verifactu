@@ -47,4 +47,32 @@ reject(fn()=>GiftBillingConfirmation::forFreshBuyer(array_replace($trusted,['buy
 reject(fn()=>GiftBillingConfirmation::forFreshBuyer(array_replace($trusted,['buyer_document'=>['type'=>null,'country'=>null]]),'gift-42',$verified));
 $bad=$trusted; $bad['billing']['province']='';
 reject(fn()=>GiftBillingConfirmation::forFreshBuyer($bad,'gift-42',$verified));
+// Spanish document and foreign postal address remain separate.
+$abroad = $trusted;
+$abroad['billing']['country'] = 'FR';
+$abroad['billing']['province'] = '';
+$abroadConfirmation = GiftBillingConfirmation::forFreshBuyer($abroad,'gift-42',$verified);
+check($abroadConfirmation['billing']['country'] === 'FR');
+check($abroadConfirmation['billing']['id_type'] === 'NIF' && !isset($abroadConfirmation['billing']['id_country']));
+
+// Recovery with a foreign buyer residing in ES requires explicit fiscal selection.
+// A different recipient remains possible only on the confirmed PAY route.
+$recovered = array_replace($trusted,['buyer_document'=>['type'=>'PASSAPORT','country'=>'FR']]);
+$recovered['billing']['nif'] = 'AB/123';
+$csrf = GiftBillingConfirmation::begin($recovered,'gift-42',['name'=>'Comprador QA','document'=>'AB/123']);
+$recipient = $trusted['billing'];
+try {
+    GiftBillingConfirmation::confirm($recovered,'gift-42',str_repeat('0',64),$recipient);
+    throw new LogicException('invalid CSRF accepted');
+} catch (RuntimeException $e) { check($e->getMessage()==='GIFT_BILLING_CSRF_INVALID'); }
+try {
+    GiftBillingConfirmation::confirm($recovered,'gift-42',$csrf,$recipient);
+    throw new LogicException('missing explicit fiscal type accepted');
+} catch (RuntimeException $e) { check($e->getMessage()==='BILLING_IDENTIFICATION_INVALID'); }
+$recipient['id_type']='NIF';
+$recoveredConfirmation=GiftBillingConfirmation::confirm($recovered,'gift-42',$csrf,$recipient);
+check($recoveredConfirmation['billing']===$recipient);
+$frozen=GiftBillingConfirmation::requireConfirmed($recovered,'gift-42',$recoveredConfirmation['nonce']);
+check($frozen['billing']===$recipient && $frozen['payer']['document']==='AB/123');
+check(!isset($recovered['billing']['id_type']) && $recovered['billing']['nif']==='AB/123');
 echo "$n assertions PASS (isolated no-DB contract)\n";
