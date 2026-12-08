@@ -35,6 +35,11 @@ if ($rawBody === false) {
 
 try {
     $config = require dirname(__DIR__, 3) . '/config/sif.php';
+    $queryConfig = $config['student_economics'] ?? [];
+    if (($queryConfig['enabled'] ?? false) !== true) {
+        throw SifException::unavailable('Student economic read is disabled');
+    }
+
     $sifDb = ConnectionFactory::make($config);
     $legacyDb = ConnectionFactory::makeLegacy($config);
 
@@ -73,7 +78,6 @@ try {
         throw SifException::validation('Correlation ID is too long');
     }
 
-    $queryConfig = $config['student_economics'] ?? [];
     $uuidGenerator = new UuidGenerator();
     $gateway = new StudentEconomicReadGateway(
         new InternalStudentEconomicScopeResolver(
