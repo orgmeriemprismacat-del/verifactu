@@ -701,6 +701,7 @@
     "src/Service/GiftPaymentResguard.php",
     "src/Service/GiftPurchaseCommercialStager.php",
     "src/Service/GiftRedemptionNotificationBundleService.php",
+    "src/Service/GiftRedemptionDocumentIdentity.php",
     "src/Service/GiftRedemptionOrchestrator.php",
     "src/Service/GiftRedemptionService.php",
     "src/Service/GiftRedemptionTrustedContextResolver.php",

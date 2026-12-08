@@ -24,6 +24,20 @@ final class ManualGiftInvoicePayloadBuilder
         $bank = $this->optionalString($input, ['bank', 'banc']);
 
         $invoiceKey = $this->invoiceIdempotencyKey($method, $giftId, $amount, $movementDate, $reference, $bank);
+        if (array_key_exists('manual_billing_confirmation', $input)) {
+            $confirmation = $input['manual_billing_confirmation'];
+            if (!is_array($confirmation) || ($confirmation['gift_id'] ?? null) !== $giftId
+                || !is_array($confirmation['billing'] ?? null)) {
+                throw SifException::validation('Manual fiscal confirmation must identify this gift and recipient');
+            }
+            // Do not reinterpret a previously frozen online recipient or fabricate a PAY payer.
+            foreach (['confirmed_billing', 'declared_payer', 'billing_confirmed_at', 'confirmed_gift_scope', 'fiscal_checkout_evidence'] as $field) {
+                if (array_key_exists($field, $snapshot)) {
+                    throw SifException::conflict('Frozen gift fiscal confirmation cannot be replaced by manual input');
+                }
+            }
+            $snapshot['confirmed_billing'] = CourseBillingConfirmationPolicy::normalizeBilling($confirmation['billing']);
+        }
         $payload = $this->giftPayloads->build($snapshot);
         $this->assertAmountMatchesInvoiceTotal($amount, $payload);
 

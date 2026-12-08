@@ -36,6 +36,21 @@ final class LegacyGiftInvoicePayloadBuilder
             }
         }
 
+        // A partially present confirmation is not a historical snapshot.
+        // Never silently substitute the buyer for the fiscal recipient.
+        $hasConfirmedBilling = array_key_exists('confirmed_billing', $snapshot);
+        foreach (['declared_payer', 'billing_confirmed_at', 'confirmed_gift_scope', 'fiscal_checkout_evidence'] as $field) {
+            if (array_key_exists($field, $snapshot) && !$hasConfirmedBilling) {
+                throw SifException::conflict('Gift fiscal recipient confirmation is missing');
+            }
+        }
+
+        // Typed (or partially classified) buyer data is not fiscal evidence.
+        if (!$hasConfirmedBilling && (($gift['TIPUS_DOCUMENT_COMPRADOR'] ?? null) !== null
+            || ($gift['PAIS_EMISSOR_DOCUMENT_COMPRADOR'] ?? null) !== null)) {
+            throw SifException::conflict('Gift buyer document requires independent fiscal recipient confirmation');
+        }
+
         $payload = [
             'idempotency_key' => 'LEGACY|REGAL|ID:' . $giftId,
             'series' => 'A',
@@ -44,7 +59,7 @@ final class LegacyGiftInvoicePayloadBuilder
             'source_type' => 'REGAL',
             'source_channel' => 'REDSYS',
             'created_by' => 'legacy-gift',
-            'billing' => isset($snapshot['confirmed_billing'])
+            'billing' => $hasConfirmedBilling
                 ? $this->confirmedBilling($snapshot['confirmed_billing'])
                 : $this->billing($gift),
             'totals' => $this->totals($amount),

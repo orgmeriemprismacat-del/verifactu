@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Prisma\Sif\Service;
 
+use Prisma\Sif\Database\CommercialOperationPartyDocumentCapacityGuard;
 use Prisma\Sif\Domain\UuidGenerator;
 use Prisma\Sif\Exception\SifException;
 use Prisma\Sif\Repository\CommercialEntitlementRepository;
@@ -52,7 +53,7 @@ final class GiftEnrollmentStager
 
         $legacyEnrollment = $this->one(
             $legacyDb,
-            'SELECT ID, ANY, MES, CURS, DNI, NOM, COGNOMS, A_PAGAR,
+            'SELECT ID, ANY, MES, CURS, DNI, TIPUS_DOCUMENT, PAIS_EMISSOR_DOCUMENT, NOM, COGNOMS, A_PAGAR,
                     FACTURA_RELACIONADA, pag_observacions, IDPAG, OBSERVACIONS
              FROM inscripcions WHERE ID = ?',
             [$enrollmentId]
@@ -126,13 +127,14 @@ final class GiftEnrollmentStager
             );
         }
 
-        $identity = $this->normalizedIdentity((string) $legacyEnrollment['DNI']);
+        $identity = GiftRedemptionDocumentIdentity::fromRow($legacyEnrollment);
+        GiftRedemptionDocumentIdentity::assertVerificationKey($identity, $trustedPriceSnapshot['document_verification_key'] ?? null);
         $name = trim(
             (string) $legacyEnrollment['NOM']
             . ' '
             . (string) $legacyEnrollment['COGNOMS']
         );
-        if ($identity === '' || $name === '') {
+        if ($name === '') {
             throw SifException::conflict('Gift enrollment participant identity is incomplete.');
         }
 
@@ -203,11 +205,29 @@ final class GiftEnrollmentStager
             }
 
             $uuidEntitlement = (string) $entitlement['UUID_ENTITLEMENT'];
-            $idempotencyKey = sprintf(
-                'GIFT|REDEEM|ENTITLEMENT:%s|INSC:%d',
-                $uuidEntitlement,
-                $enrollmentId
+            $idempotencyKey = GiftRedemptionDocumentIdentity::operationKey($uuidEntitlement, $enrollmentId);
+
+            if (GiftRedemptionDocumentIdentity::resolvePartyKey($sifDb, $identity, $entitlement, $codeHash, $enrollmentId, true) !== $canonicalPartyKey) {
+                throw SifException::conflict('Trusted gift participant changed before staging');
+            }
+            $existing = $this->one(
+                $sifDb,
+                'SELECT UUID_OPERATION, STATUS, SOURCE_TYPE, SOURCE_ID,
+                        PRODUCT_CODE, PRODUCT_EDITION, CLASSIFICATION,
+                        CLASSIFICATION_REASON, CURRENCY, GROSS_AMOUNT,
+                        DISCOUNT_AMOUNT, NET_AMOUNT, PRICE_SNAPSHOT_JSON
+                 FROM commercial_operation
+                 WHERE IDEMPOTENCY_KEY = ? FOR UPDATE',
+                [$idempotencyKey]
             );
+
+            if ($existing === null) {
+                // The raw stored value is the one written below. Check the real
+                // column before claiming or inserting; no truncation or rekey.
+                CommercialOperationPartyDocumentCapacityGuard::assertParticipantFits(
+                    $sifDb, (string) $legacyEnrollment['DNI']
+                );
+            }
 
             $claim = $this->entitlements->claimGiftHolder(
                 $sifDb,
@@ -219,17 +239,6 @@ final class GiftEnrollmentStager
                 $idempotencyKey
             );
             $entitlement['HOLDER_PARTY_KEY'] = $claim['holder_party_key'];
-
-            $existing = $this->one(
-                $sifDb,
-                'SELECT UUID_OPERATION, STATUS, SOURCE_TYPE, SOURCE_ID,
-                        PRODUCT_CODE, PRODUCT_EDITION, CLASSIFICATION,
-                        CLASSIFICATION_REASON, CURRENCY, GROSS_AMOUNT,
-                        DISCOUNT_AMOUNT, NET_AMOUNT, PRICE_SNAPSHOT_JSON
-                 FROM commercial_operation
-                 WHERE IDEMPOTENCY_KEY = ? FOR UPDATE',
-                [$idempotencyKey]
-            );
 
             if ($existing !== null) {
                 $this->assertExistingOperation(
@@ -368,6 +377,7 @@ final class GiftEnrollmentStager
                             'source' => 'legacy_gift_enrollment',
                             'source_id' => $enrollmentId,
                             'legacy_idpag' => (int) $legacyEnrollment['IDPAG'],
+                            'document_identity' => GiftRedemptionDocumentIdentity::snapshot($identity),
                             'gift_entitlement_uuid' => $uuidEntitlement,
                             'price_rule_version' => $price['price_rule_version'],
                         ],
@@ -577,7 +587,7 @@ final class GiftEnrollmentStager
         \PDO $sifDb,
         array $operation,
         string $canonicalPartyKey,
-        string $identity,
+        array $identity,
         string $productCode,
         string $productEdition,
         array $price,
@@ -586,7 +596,7 @@ final class GiftEnrollmentStager
     ): void {
         $participant = $this->one(
             $sifDb,
-            "SELECT PARTY_KEY, NIF_CIF
+            "SELECT PARTY_KEY, NIF_CIF, SNAPSHOT_JSON
              FROM commercial_operation_party
              WHERE UUID_OPERATION = ? AND PARTY_ROLE = 'PARTICIPANT'
              FOR UPDATE",
@@ -601,8 +611,7 @@ final class GiftEnrollmentStager
         );
 
         if ($participant === null
-            || (string) $participant['PARTY_KEY'] !== $canonicalPartyKey
-            || $this->normalizedIdentity((string) $participant['NIF_CIF']) !== $identity
+            || !GiftRedemptionDocumentIdentity::matchesStoredParty($identity, $participant, $canonicalPartyKey)
             || strtoupper((string) $operation['SOURCE_TYPE']) !== 'INSCRIPCIO'
             || (string) $operation['SOURCE_ID'] !== (string) $enrollmentId
             || strtoupper((string) $operation['PRODUCT_CODE']) !== $productCode
@@ -636,11 +645,6 @@ final class GiftEnrollmentStager
         return intdiv($cents, 100)
             . '.'
             . str_pad((string) ($cents % 100), 2, '0', STR_PAD_LEFT);
-    }
-
-    private function normalizedIdentity(string $identity): string
-    {
-        return strtoupper((string) preg_replace('/[\s.\-]+/u', '', trim($identity)));
     }
 
     private function one(\PDO $db, string $sql, array $parameters): ?array

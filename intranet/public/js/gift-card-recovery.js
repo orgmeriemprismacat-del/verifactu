@@ -62,6 +62,7 @@
       clear();clearTimeout(expiryTimer);recovering=true;submit.disabled=true;
       const id=Number($('gift-enrollment').value);
       const cmd={action:'recover_confirmation',enrollment_id:id,recipient_identity:$('gift-recipient-id').value,
+        recipient_document_type:$('gift-recipient-type').value,recipient_issuer_country:$('gift-recipient-country').value,
         verification_ref:$('gift-verification-ref').value,verified:$('gift-identity-verified').checked};
       for(const field of recoveryForm.elements)field.disabled=true;
       recoveryStatus.textContent='Verificant el bescanvi…';
@@ -71,7 +72,7 @@
         link.value=data.url;result.hidden=false;recoveryStatus.textContent='Confirmació recuperada. No s’ha modificat la matrícula ni enviat cap correu.';
         expiryTimer=setTimeout(()=>{clear();recoveryStatus.textContent='L’enllaç ha caducat.';},900000);
       }catch(e){clear();recoveryStatus.textContent='No s’ha pogut recuperar la confirmació. Revisa la verificació o la incidència amb Secretaria.';}
-      finally{cmd.recipient_identity='';cmd.verification_ref='';recoveryForm.reset();for(const field of recoveryForm.elements)field.disabled=false;recovering=false;submit.disabled=false;}
+      finally{cmd.recipient_identity='';cmd.recipient_document_type='';cmd.recipient_issuer_country='';cmd.verification_ref='';recoveryForm.reset();for(const field of recoveryForm.elements)field.disabled=false;recovering=false;submit.disabled=false;}
     });
     $('gift-confirmation-copy').addEventListener('click',async()=>{
       if(result.hidden||!link.value)return;

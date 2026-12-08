@@ -35,7 +35,7 @@ final class GiftRedemptionTrustedContextResolver
 
         $enrollment = $this->one(
             $legacyDb,
-            'SELECT ID, ANY, MES, CURS, DNI, A_PAGAR, FACTURA_RELACIONADA,
+            'SELECT ID, ANY, MES, CURS, DNI, TIPUS_DOCUMENT, PAIS_EMISSOR_DOCUMENT, A_PAGAR, FACTURA_RELACIONADA,
                     pag_observacions, OBSERVACIONS
              FROM inscripcions WHERE ID = ?',
             [$enrollmentId]
@@ -56,11 +56,7 @@ final class GiftRedemptionTrustedContextResolver
 
         $this->assertLegacyContract($enrollment, $gift, $enrollmentId, $giftCode);
 
-        $identity = $this->normalisedIdentity((string) ($enrollment['DNI'] ?? ''));
-        if ($identity === '') {
-            throw SifException::conflict('Committed participant identity is incomplete');
-        }
-        $partyKey = 'person:id:' . hash('sha256', $identity);
+        $identity = GiftRedemptionDocumentIdentity::fromRow($enrollment);
 
         $codeHash = hash('sha256', $giftCode);
         $entitlement = $this->entitlements->findByCodeHash($sifDb, $codeHash, false);
@@ -77,11 +73,7 @@ final class GiftRedemptionTrustedContextResolver
 
         $holder = trim((string) ($entitlement['HOLDER_PARTY_KEY'] ?? ''));
         $unclaimed = CommercialEntitlementRepository::unclaimedGiftHolderKey($codeHash);
-        if ($holder !== $partyKey && $holder !== $unclaimed) {
-            throw SifException::conflict(
-                'Gift entitlement belongs to another canonical participant'
-            );
-        }
+        $partyKey = GiftRedemptionDocumentIdentity::resolvePartyKey($sifDb, $identity, $entitlement, $codeHash, $enrollmentId);
 
         $giftAmount = $this->money($gift['IMPORT'] ?? null, 'legacy gift amount');
         $faceValue = $this->money(
@@ -116,6 +108,8 @@ final class GiftRedemptionTrustedContextResolver
         return [
             'holder_party_key' => $partyKey,
             'trusted_price_snapshot' => [
+                // Exact documentary evidence is internal, not part of pricing or a party alias.
+                'document_verification_key' => GiftRedemptionDocumentIdentity::verificationKey($identity),
                 'product_code' => $productCode,
                 'product_edition' => $year . '/' . $month,
                 'gross_amount' => $faceValue,
@@ -364,14 +358,6 @@ final class GiftRedemptionTrustedContextResolver
         ) {
             throw SifException::conflict('Gift is already linked to another enrollment');
         }
-    }
-
-    private function normalisedIdentity(string $identity): string
-    {
-        $identity = strtoupper(trim($identity));
-        $identity = preg_replace('/[^A-Z0-9]/', '', $identity);
-
-        return is_string($identity) ? $identity : '';
     }
 
     private function money(mixed $value, string $field): string

@@ -196,6 +196,23 @@ final class GiftRedemptionServiceTest
         Assert::same(0, (int) $db->query('SELECT COUNT(*) FROM commercial_entitlement_event')->fetchColumn());
     }
 
+    public function testWrongGiftScopeAndDocumentDoNotConsume(): void
+    {
+        [$db, $code, $holder, $destination] = $this->fixture(true);
+        $command = $this->command($code, $holder, $destination);
+        $wrong = $command;
+        $wrong['document_verification_key'] = 'person:id:' . str_repeat('0', 64);
+        Assert::throws(SifException::class, fn() => $this->service()->redeem($db, $wrong), 409);
+        $wrong = $command;
+        unset($wrong['document_verification_key']);
+        Assert::throws(SifException::class, fn() => $this->service()->redeem($db, $wrong), 409);
+        $db->prepare('UPDATE commercial_operation SET PRICE_SNAPSHOT_JSON = ? WHERE UUID_OPERATION = ?')
+            ->execute([json_encode(['gift_entitlement_uuid' => 'another-gift'], JSON_THROW_ON_ERROR), $destination]);
+        Assert::throws(SifException::class, fn() => $this->service()->redeem($db, $command), 409);
+        Assert::same('ACTIVE', (string) $db->query('SELECT STATUS FROM commercial_entitlement')->fetchColumn());
+        Assert::same(0, (int) $db->query("SELECT COUNT(*) FROM enrollment_fund_movement WHERE MOVEMENT_TYPE='COMPENSATION_ALLOCATION'")->fetchColumn());
+    }
+
     private function service(): GiftRedemptionService
     {
         return new GiftRedemptionService(
@@ -213,6 +230,9 @@ final class GiftRedemptionServiceTest
         return [
             'code' => $code,
             'holder_party_key' => $holder,
+            'document_verification_key' => \Prisma\Sif\Service\GiftRedemptionDocumentIdentity::verificationKey([
+                'type' => null, 'country' => null, 'number' => '12345678Z',
+            ]),
             'destination_operation_uuid' => $destination,
             'idempotency_key' => $key,
             'correlation_id' => 'UC018-CORR-1',
@@ -223,7 +243,7 @@ final class GiftRedemptionServiceTest
     private function fixture(bool $withDestination = false, ?string $expiresAt = '2027-09-30 00:00:00'): array
     {
         $db = TestDatabase::fresh();
-        $holder = 'student:gift:1';
+        $holder = 'person:id:' . hash('sha256', '12345678Z');
         $code = 'GIFT-TEST-SECRET-001';
         $origin = $this->createPaidOrigin($db);
         $uuid = (new UuidGenerator())->generate();
@@ -336,6 +356,7 @@ final class GiftRedemptionServiceTest
     private function createDestination(\PDO $db, string $holder, int $idInsc): string
     {
         $operation = (new UuidGenerator())->generate();
+        $entitlement = (string) $db->query('SELECT UUID_ENTITLEMENT FROM commercial_entitlement')->fetchColumn();
         $db->prepare(
             'INSERT INTO commercial_operation
              (UUID_OPERATION, IDEMPOTENCY_KEY, OPERATION_TYPE, SOURCE_CHANNEL,
@@ -346,7 +367,7 @@ final class GiftRedemptionServiceTest
              VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
         )->execute([
             $operation,
-            'UC018|DEST|' . $operation,
+            \Prisma\Sif\Service\GiftRedemptionDocumentIdentity::operationKey($entitlement, $idInsc),
             'ENROLLMENT',
             'WEB',
             'INSCRIPCIO',
@@ -360,15 +381,15 @@ final class GiftRedemptionServiceTest
             '120.00',
             '120.00',
             '0.00',
-            '{}',
+            json_encode(['gift_entitlement_uuid' => $entitlement], JSON_THROW_ON_ERROR),
             '{}',
         ]);
 
         $db->prepare(
             'INSERT INTO commercial_operation_party
-             (UUID_OPERATION, PARTY_KEY, PARTY_ROLE, NOM_RAO, SNAPSHOT_JSON)
-             VALUES (?, ?, ?, ?, ?)'
-        )->execute([$operation, $holder, 'PARTICIPANT', 'Gift holder', '{}']);
+             (UUID_OPERATION, PARTY_KEY, PARTY_ROLE, NIF_CIF, NOM_RAO, SNAPSHOT_JSON)
+             VALUES (?, ?, ?, ?, ?, ?)'
+        )->execute([$operation, $holder, 'PARTICIPANT', '12345678Z', 'Gift holder', '{}']);
 
         return $operation;
     }

@@ -48,6 +48,7 @@ final class GiftRedemptionOrchestrator
             [
                 'code' => $giftCode,
                 'holder_party_key' => $holderPartyKey,
+                'document_verification_key' => $trustedPrice['document_verification_key'],
                 'destination_operation_uuid' => (string) $stage['uuid_operation'],
                 'idempotency_key' => (string) $stage['redemption_idempotency_key'],
                 'correlation_id' => $correlationId,

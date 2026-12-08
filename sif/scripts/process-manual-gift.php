@@ -40,6 +40,19 @@ if ($selector === null) {
 }
 
 try {
+    // Read an explicit operator recipient declaration from private stdin, not argv.
+    if (in_array('--billing-confirmation-stdin', array_slice($argv, 1), true)) {
+        $raw = stream_get_contents(STDIN, 16385);
+        if (!is_string($raw) || strlen($raw) > 16384) {
+            throw SifException::validation('Invalid manual gift fiscal confirmation input');
+        }
+        try {
+            $input['manual_billing_confirmation'] = json_decode($raw, true, 32, JSON_THROW_ON_ERROR);
+        } catch (\JsonException $exception) {
+            throw SifException::validation('Invalid manual gift fiscal confirmation JSON');
+        }
+        unset($raw);
+    }
     $sifDb = ConnectionFactory::make($config);
     \Prisma\Sif\Service\PaymentCliReportAudit::start($sifDb, $config, 'process-manual-gift', 'CREATE');
     $legacyDb = ConnectionFactory::makeLegacy($config);
@@ -211,7 +224,7 @@ function usage(string $script): void
 {
     fwrite(
         STDERR,
-        "Usage: php sif/scripts/{$script}-manual-gift.php (--gift-id=ID|--gift-code=CODI) AMOUNT MOVEMENT_DATE [--reference=REF] [--bank=BANK] [--notes=TEXT] [--created-by=USER] [--sync-legacy]\n"
+        "Usage: php sif/scripts/{$script}-manual-gift.php (--gift-id=ID|--gift-code=CODI) AMOUNT MOVEMENT_DATE [--reference=REF] [--bank=BANK] [--notes=TEXT] [--created-by=USER] [--billing-confirmation-stdin] [--sync-legacy]\n"
     );
     exit(1);
 }

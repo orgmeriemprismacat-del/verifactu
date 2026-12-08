@@ -361,6 +361,8 @@ final class GiftRedemptionEndToEndTest
                 MES VARCHAR(12) NOT NULL,
                 CURS VARCHAR(80) NOT NULL,
                 DNI VARCHAR(30) NOT NULL,
+                TIPUS_DOCUMENT VARCHAR(24) NULL,
+                PAIS_EMISSOR_DOCUMENT CHAR(2) NULL,
                 NOM VARCHAR(100) NOT NULL,
                 COGNOMS VARCHAR(160) NOT NULL,
                 A_PAGAR DECIMAL(12,2) NOT NULL,
