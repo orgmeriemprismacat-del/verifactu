@@ -14,12 +14,19 @@ header('Content-Security-Policy: ' . \Prisma\Sif\Http\PayBrowserPrivacy::policy(
 // Fresh enrollment is a short-lived, single-use POST from WEB to PAY.
 // A direct GET to /confirmacio/ or /pagament/ NEVER grants access.
 if (parse_url((string)($_SERVER['REQUEST_URI'] ?? ''), PHP_URL_PATH) === '/entradaConfirmacio/') {
-    if (!\Prisma\Sif\Service\FreshConfirmationSession::enabled()) {
+    $freshEnvironment = (string) getenv('SIF_ENV');
+    $freshHosts = [
+        'development' => ['pay-dev.prisma.cat', 'https://web-dev.prisma.cat'],
+        'production' => ['pay.prisma.cat', 'https://www.prisma.cat'],
+    ];
+    if (!\Prisma\Sif\Service\FreshConfirmationSession::enabled()
+        && !\Prisma\Sif\Service\FreshConfirmationSession::enabled('REGAL')) {
         http_response_code(404); exit;
     }
-    if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST'
-        || ($_SERVER['HTTP_HOST'] ?? '') !== 'pay-dev.prisma.cat'
-        || ($_SERVER['HTTP_ORIGIN'] ?? '') !== 'https://web-dev.prisma.cat'
+    if (!isset($freshHosts[$freshEnvironment])
+        || ($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST'
+        || ($_SERVER['HTTP_HOST'] ?? '') !== $freshHosts[$freshEnvironment][0]
+        || ($_SERVER['HTTP_ORIGIN'] ?? '') !== $freshHosts[$freshEnvironment][1]
         || !in_array(strtolower((string)($_SERVER['HTTP_SEC_FETCH_SITE'] ?? 'same-site')),
             ['same-site', 'same-origin'], true)) {
         http_response_code(403); exit('No es pot autoritzar aquesta confirmació.');

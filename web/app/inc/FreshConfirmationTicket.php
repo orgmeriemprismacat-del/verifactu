@@ -8,22 +8,29 @@ declare(strict_types=1);
  */
 final class FreshConfirmationTicket
 {
-    public static function enabled(): bool
+    public static function enabled(?string $source = null): bool
     {
-        return getenv('SIF_ENV') === 'development'
-            && getenv('SIF_FRESH_CONFIRMATION_SESSION_ENABLED') === '1';
+        if (getenv('SIF_ENV') === 'development') {
+            return getenv('SIF_FRESH_CONFIRMATION_SESSION_ENABLED') === '1';
+        }
+        return $source === 'REGAL' && getenv('SIF_ENV') === 'production'
+            && getenv('SIF_FRESH_GIFT_SESSION_PROD_ENABLED') === '1'
+            && getenv('SIF_PAYMENT_GIFT_ACCESS_PROD_ENABLED') === '1'
+            && getenv('SIF_PAYMENT_GIFT_ACCESS_CODE_ENABLED') === '1'
+            && getenv('SIF_REDSYS_GIFT_CUTOVER_ENABLED') === '1'
+            && getenv('SIF_REDSYS_GIFT_LEGACY_DRAIN_CONFIRMED') === '1';
     }
 
     public static function issue(string $source, int $idpag, int $idInsc, string $receipt): ?string
     {
-        if (!self::enabled()) return null;
+        if (!self::enabled($source)) return null;
         $prefix = ['CURS' => 'uc107v2.', 'PACK' => 'v2.', 'GRUP' => 'gc2.', 'TALLER' => 'uc107v2.', 'REGAL' => 'v2.'][$source] ?? null;
         if ($prefix === null || $idpag <= 0 || $idInsc <= 0
             || !str_starts_with($receipt, $prefix) || strlen($receipt) > 2048) {
             throw new RuntimeException('FRESH_CONFIRMATION_ISSUE_SCOPE_INVALID');
         }
         $secret = (string) getenv('SIF_FRESH_CONFIRMATION_SESSION_SECRET');
-        if (strlen($secret) < 32) {
+        if (strlen($secret) < 32 || str_contains($secret, '<') || str_contains($secret, '>')) {
             throw new RuntimeException('FRESH_CONFIRMATION_SECRET_NOT_CONFIGURED');
         }
         $payload = implode('.', [

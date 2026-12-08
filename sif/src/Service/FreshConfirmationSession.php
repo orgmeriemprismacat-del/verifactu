@@ -20,16 +20,21 @@ final class FreshConfirmationSession
 
     public function __construct(private PDO $sif, private PDO $legacy) {}
 
-    public static function enabled(): bool
+    public static function enabled(?string $source = null): bool
     {
-        return getenv('SIF_ENV') === 'development'
-            && getenv('SIF_FRESH_CONFIRMATION_SESSION_ENABLED') === '1';
+        if (getenv('SIF_ENV') === 'development') {
+            return getenv('SIF_FRESH_CONFIRMATION_SESSION_ENABLED') === '1';
+        }
+        return $source === 'REGAL' && getenv('SIF_ENV') === 'production'
+            && getenv('SIF_FRESH_GIFT_SESSION_PROD_ENABLED') === '1'
+            && PaymentAccessOtpService::giftEnabled();
     }
 
-    private static function secret(): string
+    private static function secret(string $source): string
     {
         $secret = (string) getenv('SIF_FRESH_CONFIRMATION_SESSION_SECRET');
-        if (!self::enabled() || strlen($secret) < 32) {
+        if (!self::enabled($source) || strlen($secret) < 32
+            || str_contains($secret, '<') || str_contains($secret, '>')) {
             throw new RuntimeException('FRESH_CONFIRMATION_DISABLED', 503);
         }
         return $secret;
@@ -54,13 +59,13 @@ final class FreshConfirmationSession
 
     private static function claims(string $ticket, string $receipt): array
     {
-        $key = self::secret();
         if (strlen($ticket) > 512 || !preg_match(
             '/^fc1\.(CURS|PACK|GRUP|TALLER|REGAL)\.([1-9][0-9]*)\.([1-9][0-9]*)\.([1-9][0-9]*)\.([a-f0-9]{32})\.([a-f0-9]{64})\.([A-Za-z0-9_-]{43})$/D',
             $ticket, $m
         )) {
             throw new RuntimeException('FRESH_CONFIRMATION_TICKET_INVALID', 403);
         }
+        $key = self::secret($m[1]);
         foreach ([2,3,4] as $i) {
             if ((string)(int)$m[$i] !== $m[$i]) {
                 throw new RuntimeException('FRESH_CONFIRMATION_TICKET_INVALID', 403);
@@ -148,7 +153,7 @@ final class FreshConfirmationSession
     public static function confirmationProof(
         string $source, int $idpag, int $idInsc, string $receipt
     ): ?string {
-        if (!self::enabled()) return null;
+        if (!self::enabled($source)) return null;
         try {
             self::session();
             $state = $_SESSION[self::KEY] ?? null;
@@ -174,7 +179,7 @@ final class FreshConfirmationSession
     /** Server-side fiscal/Redsys boundary; never rely on a browser-only UI flag. */
     public function authorizeCheckout(string $token, string $proof, string $source): array
     {
-        self::secret();
+        self::secret($source);
         if (!in_array($source, ['CURS', 'PACK', 'GRUP', 'TALLER', 'REGAL'], true)) {
             throw new RuntimeException('FRESH_CONFIRMATION_SOURCE_UNSUPPORTED', 403);
         }
@@ -247,6 +252,17 @@ final class FreshConfirmationSession
     private function assertCurrentEnrollment(array $claims): void
     {
         if ($claims['source'] === 'REGAL') {
+            if (getenv('SIF_ENV') === 'production') {
+                if (!self::enabled('REGAL')
+                    || $this->sif->inTransaction() || $this->legacy->inTransaction()
+                    || $this->sif->getAttribute(PDO::ATTR_ERRMODE) !== PDO::ERRMODE_EXCEPTION
+                    || $this->legacy->getAttribute(PDO::ATTR_ERRMODE) !== PDO::ERRMODE_EXCEPTION
+                    || $this->sif->query('SELECT DATABASE()')->fetchColumn() !== 'factures'
+                    || !in_array($this->legacy->query('SELECT DATABASE()')->fetchColumn(), ['gestio','web'], true)) {
+                    throw new RuntimeException('FRESH_GIFT_PROD_DATABASE_MISMATCH', 503);
+                }
+                RedsysGiftPaymentIntentService::assertNoCoveredPurchase($this->sif, $claims['idpag']);
+            }
             if ($claims['idpag'] !== $claims['id_insc']) {
                 throw new RuntimeException('FRESH_GIFT_SCOPE_INVALID', 403);
             }
