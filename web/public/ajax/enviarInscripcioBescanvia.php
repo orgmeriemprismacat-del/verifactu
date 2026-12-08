@@ -762,7 +762,7 @@ try {
 			if (!is_string($messageCode) || !in_array($messageCode, $expectedCodes, true)
 				|| isset($giftMailNotifications[$messageCode])
 				|| !is_string($uuidNotification)
-				|| !preg_match('/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/D', $uuidNotification)
+				|| !preg_match('/^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/D', $uuidNotification)
 				|| in_array($uuidNotification, $giftMailNotifications, true)) {
 				throw new RuntimeException('Gift notification identity invalid or duplicate');
 			}
@@ -799,6 +799,10 @@ try {
 			$giftMailIssues[] = $messageCode.':CLAIM_REQUIRES_REVIEW';
 			return;
 		}
+		if (($claim['uuid_notification'] ?? null) !== $uuidNotification) {
+			$giftMailIssues[] = $messageCode.':CLAIM_IDENTITY_REVIEW';
+			return;
+		}
 		if (($claim['should_send'] ?? false) !== true) {
 			if (strtoupper((string) ($claim['status'] ?? '')) !== 'SENT') {
 				$giftMailIssues[] = $messageCode.':'.(string) ($claim['reason'] ?? 'NOT_SENDABLE');
@@ -818,11 +822,15 @@ try {
 		try {
 			$mailer = $factory($recipient);
 			$accepted = $mailer instanceof MailSMTPComvive && $mailer->enviat();
-			$sifGiftClient->completeNotificationBundle(
+			$delivery = $sifGiftClient->completeNotificationBundle(
 				$uuidNotification,
 				$uuidAttempt,
 				$accepted
 			);
+			if (($delivery['uuid_notification'] ?? null) !== $uuidNotification
+				|| ($delivery['status'] ?? null) !== ($accepted ? 'SENT' : 'FAILED')) {
+				throw new RuntimeException('Gift notification completion acknowledgement uncertain');
+			}
 			if (!$accepted) {
 				$giftMailIssues[] = $messageCode.':SMTP_SEND_FAILED';
 			}
@@ -1010,52 +1018,48 @@ try {
 		$username !== null
 	);
 
+	// Auxiliary legacy effects cannot prevent the independent mail deliveries.
+	// Keep the existing consent and Spanish catalog rules.
 	try {
-	if ($mailingBD == '1') {
-		$cnsMailing = "SELECT ID FROM mailing WHERE MAIL=?";
-		$stmt=$connexio->prepare($cnsMailing);
-		$stmt->bind_param("s", $emailBD);
-		$stmt->execute();
-		$stmt->store_result();
-		if ( $stmt->num_rows <= 0 ) {
+		if ($mailingBD == '1') {
+			$stmt = $connexio->prepare("SELECT ID FROM mailing WHERE MAIL=?");
+			if (!$stmt || !$stmt->bind_param("s", $emailBD)
+				|| !$stmt->execute() || !$stmt->store_result()) {
+				throw new RuntimeException('Gift mailing lookup failed');
+			}
+			$missing = $stmt->num_rows <= 0;
 			$connexio->closeStmt();
-
-			$insertMailing = "INSERT INTO mailing (mail, nom, usuari) VALUES (?, ?, ?)";
-			$stmt=$connexio->prepare($insertMailing);
-			$stmt->bind_param("sss", $emailBD, $nomBD, $usuariBD);
-			$stmt->execute();
-			
+			if ($missing) {
+				$stmt = $connexio->prepare("INSERT INTO mailing (mail, nom, usuari) VALUES (?, ?, ?)");
+				if (!$stmt || !$stmt->bind_param("sss", $emailBD, $nomBD, $usuariBD) || !$stmt->execute()) {
+					throw new RuntimeException('Gift mailing insert failed');
+				}
+				$connexio->closeStmt();
+			}
 		}
-		$connexio->closeStmt();
-	}
-
 	} catch (Throwable $auxFailure) {
 		error_log('UC018_GIFT_MAILING_REVIEW enrollment_id=' . (int) $idInserit);
 		try { $connexio->closeStmt(); } catch (Throwable $ignoredCloseFailure) {}
 	}
 
 	try {
-	// Keep the legacy Spanish catalog isolated; skip non-Latin-1 names pending catalog migration.
-	if (PostalAddressValidation::usesSpanishCatalog($countryBD, $codiPostalBD)
-		&& preg_match('/[^\x{0000}-\x{00FF}]/u', $poblacioBD) === 0) {
-	$cnsPoble = "SELECT ID FROM poblacions WHERE CP=? AND POBLE=?";
-	$stmt=$connexio->prepare($cnsPoble);
-	$stmt->bind_param("ss", $codiPostalBD, $poblacioBD);
-	$stmt->execute();
-	$stmt->store_result();
-	if ( $stmt->num_rows <= 0 ) {
-		$connexio->closeStmt();
-
-		$insertMailing = "INSERT INTO poblacions_validar (CP, POBLE) VALUES (?,?)";
-		$stmt=$connexio->prepare($insertMailing);
-		$stmt->bind_param("ss", $codiPostalBD, $poblacioBD);
-		$stmt->execute();
-		
-	}
-	$connexio->closeStmt();
-	}
-
-
+		if (PostalAddressValidation::usesSpanishCatalog($countryBD, $codiPostalBD)
+			&& preg_match('/[^\x{0000}-\x{00FF}]/u', $poblacioBD) === 0) {
+			$stmt = $connexio->prepare("SELECT ID FROM poblacions WHERE CP=? AND POBLE=?");
+			if (!$stmt || !$stmt->bind_param("ss", $codiPostalBD, $poblacioBD)
+				|| !$stmt->execute() || !$stmt->store_result()) {
+				throw new RuntimeException('Gift postal lookup failed');
+			}
+			$missing = $stmt->num_rows <= 0;
+			$connexio->closeStmt();
+			if ($missing) {
+				$stmt = $connexio->prepare("INSERT INTO poblacions_validar (CP, POBLE) VALUES (?,?)");
+				if (!$stmt || !$stmt->bind_param("ss", $codiPostalBD, $poblacioBD) || !$stmt->execute()) {
+					throw new RuntimeException('Gift postal insert failed');
+				}
+				$connexio->closeStmt();
+			}
+		}
 	} catch (Throwable $auxFailure) {
 		error_log('UC018_GIFT_POSTAL_REVIEW enrollment_id=' . (int) $idInserit);
 		try { $connexio->closeStmt(); } catch (Throwable $ignoredCloseFailure) {}
