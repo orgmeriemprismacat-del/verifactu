@@ -5,6 +5,7 @@ namespace Prisma\Sif\Tests\Integration;
 use Prisma\Sif\Exception\SifException;
 use Prisma\Sif\Repository\RedsysNotificationRepository;
 use Prisma\Sif\Service\FiscalYearResolver;
+use Prisma\Sif\Service\GiftCheckoutFiscalEvidence;
 use Prisma\Sif\Service\InvoicePayloadValidator;
 use Prisma\Sif\Service\LegacyGiftInvoicePayloadBuilder;
 use Prisma\Sif\Service\RedsysInvoicePayloadBuilder;
@@ -124,6 +125,35 @@ final class LegacyGiftInvoicePayloadBuilderTest
         }
         $changed = $snapshot;
         $changed['fiscal_checkout_evidence'] = null;
+        Assert::throws(SifException::class, fn() => $builder->build($changed), 409);
+
+        // New intents also freeze a hash of the confirmation; later delivery
+        // checks journal provenance separately. No fresh checkout is required.
+        $snapshot['fiscal_checkout_evidence'] = [
+            'policy' => GiftCheckoutFiscalEvidence::POLICY,
+            'hmac_request_uuid' => '11111111-1111-4111-8111-111111111111',
+            'signed_path' => '/api/redsys/gift-intent.php',
+            'body_sha256' => hash('sha256', 'synthetic body'),
+            'actor_sha256' => hash('sha256', 'synthetic actor'),
+            'confirmation_sha256' => GiftCheckoutFiscalEvidence::confirmationHash($snapshot),
+        ];
+        Assert::same($payload, $builder->build($snapshot));
+        $reordered = $snapshot;
+        $reordered['confirmed_gift_scope'] = array_reverse($snapshot['confirmed_gift_scope'], true);
+        $reordered['confirmed_billing'] = array_reverse($snapshot['confirmed_billing'], true);
+        Assert::same($snapshot['confirmed_billing'], array_replace($snapshot['confirmed_billing'], $builder->build($reordered)['billing']));
+        foreach ([
+            ['confirmed_billing', 'nif', '12345678Z'],
+            ['confirmed_billing', 'email', 'other@example.test'],
+            ['declared_payer', 'document', 'XY987'],
+            ['fiscal_checkout_evidence', 'confirmation_sha256', str_repeat('0', 64)],
+        ] as [$block, $key, $value]) {
+            $changed = $snapshot;
+            $changed[$block][$key] = $value;
+            Assert::throws(SifException::class, fn() => $builder->build($changed), 409);
+        }
+        $changed = $snapshot;
+        $changed['billing_confirmed_at'] = '2026-01-02T10:00:00Z';
         Assert::throws(SifException::class, fn() => $builder->build($changed), 409);
     }
 
