@@ -225,8 +225,8 @@ final class RedsysGiftPaymentIntentService
                     }
                     if (array_key_exists('web_gift_card', $frozen)) {
                         if (!is_array($frozen['web_gift_card'])) throw SifException::conflict('REGAL WEB card proof invalid');
-                        $card = (new WebGiftCardReservationCustody(dirname(__DIR__, 2) . '/public'))
-                            ->read($giftId, WebGiftCardReservationCustody::fields($gift), $frozen['web_gift_card']);
+                        $card = (new WebGiftCardHttpsClient())
+                            ->metadata($giftId, WebGiftCardReservationCustody::fields($gift), $frozen['web_gift_card']);
                         if ($card === null) throw SifException::conflict('REGAL WEB card unavailable');
                         $snapshot['web_gift_card'] = $frozen['web_gift_card'];
                         unset($card);
@@ -302,9 +302,9 @@ final class RedsysGiftPaymentIntentService
                         throw SifException::conflict('New REGAL attempt cannot reuse a bank order');
                     }
                     if ($cutover && ($retiredCardProof !== null || WebGiftCardReservationCustody::enabled()
-                        || trim((string) getenv('SIF_GIFT_WEB_CARD_ROOT')) !== '')) {
-                        $card = (new WebGiftCardReservationCustody(dirname(__DIR__, 2) . '/public'))
-                            ->read($giftId, WebGiftCardReservationCustody::fields($gift), $retiredCardProof);
+                        || WebGiftCardHttpsProtocol::enabled() || trim((string) getenv('SIF_GIFT_WEB_CARD_ROOT')) !== '')) {
+                        $card = (new WebGiftCardHttpsClient())
+                            ->metadata($giftId, WebGiftCardReservationCustody::fields($gift), $retiredCardProof);
                         if ($card === null) throw SifException::conflict('REGAL WEB card requires reconciliation before payment');
                         $snapshot['web_gift_card'] = $card['proof'];
                         unset($card);
