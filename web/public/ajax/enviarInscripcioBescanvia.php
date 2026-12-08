@@ -773,31 +773,50 @@ try {
 	if ($comentaris != '') $subjectMailInsc .= " + O";
 
 
+	// Issue the existing private confirmation token only after the verified ACK.
+	// Mail preparation cannot invalidate an already registered enrollment.
+	$hashIdInserit = GiftRedemptionConfirmationToken::issue((int) $idInserit);
+	$giftMailIssues = [];
+	$giftMailNotifications = [];
+	$expectedCodes = [
+		'GIFT_REDEEM_INTERNAL_DETAIL_PRIMARY',
+		'GIFT_REDEEM_RESGUARD_PRIMARY',
+		'GIFT_REDEEM_SECRETARY_CONFIRMATION',
+		'GIFT_REDEEM_INTERNAL_DETAIL_GMAIL',
+		'GIFT_REDEEM_RESGUARD_SECONDARY',
+		'GIFT_REDEEM_STUDENT_CONFIRMATION',
+	];
 	$notificationBundle = $sifGiftRedemption['notification_bundle'] ?? null;
 	$notificationItems = is_array($notificationBundle)
 		? ($notificationBundle['notifications'] ?? null)
 		: null;
-	if (!is_array($notificationItems) || count($notificationItems) !== 6) {
-		throw new RuntimeException('El SIF no ha retornat els sis correus UC-018', 500);
+	try {
+		if (($notificationBundle['status'] ?? null) === 'REVIEW_REQUIRED'
+			|| !is_array($notificationItems) || count($notificationItems) !== 6) {
+			throw new RuntimeException('Gift notification bundle requires review');
+		}
+		foreach ($notificationItems as $notificationItem) {
+			if (!is_array($notificationItem)) {
+				throw new RuntimeException('Gift notification identity invalid');
+			}
+			$messageCode = $notificationItem['message_code'] ?? null;
+			$uuidNotification = $notificationItem['uuid_notification'] ?? null;
+			if (!is_string($messageCode) || !in_array($messageCode, $expectedCodes, true)
+				|| isset($giftMailNotifications[$messageCode])
+				|| !is_string($uuidNotification)
+				|| !preg_match('/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/D', $uuidNotification)
+				|| in_array($uuidNotification, $giftMailNotifications, true)) {
+				throw new RuntimeException('Gift notification identity invalid or duplicate');
+			}
+			$giftMailNotifications[$messageCode] = $uuidNotification;
+		}
+	} catch (Throwable $bundleFailure) {
+		// All-or-nothing validation BEFORE any claim: do not send a partial
+		// or malformed bundle, and do not invent notification identities.
+		$giftMailNotifications = [];
+		$giftMailIssues[] = 'BUNDLE_REQUIRES_REVIEW';
 	}
 
-	$giftMailNotifications = [];
-	foreach ($notificationItems as $notificationItem) {
-		if (!is_array($notificationItem)) {
-			throw new RuntimeException('Bundle de correus UC-018 invàlid', 500);
-		}
-		$messageCode = trim((string) ($notificationItem['message_code'] ?? ''));
-		$uuidNotification = trim((string) ($notificationItem['uuid_notification'] ?? ''));
-		if ($messageCode === '' || $uuidNotification === '') {
-			throw new RuntimeException('Identitat de correu UC-018 incompleta', 500);
-		}
-		$giftMailNotifications[$messageCode] = $uuidNotification;
-	}
-	if (count($giftMailNotifications) !== 6) {
-		throw new RuntimeException('Codis de correu UC-018 duplicats o incomplets', 500);
-	}
-
-	$giftMailIssues = [];
 	$sendGovernedGiftMail = static function(
 		string $messageCode,
 		string $recipient,
@@ -847,8 +866,6 @@ try {
 			$giftMailIssues[] = $messageCode.':AMBIGUOUS_SENDING';
 		}
 	};
-
-	$hashIdInserit = GiftRedemptionConfirmationToken::issue((int) $idInserit);
 
 	$sendGovernedGiftMail(
 		'GIFT_REDEEM_INTERNAL_DETAIL_PRIMARY',
