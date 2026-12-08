@@ -11,7 +11,10 @@ Substitueix parcialment DEC-UC017-PDF-REGAL-POSTPAGAMENT-2026-11-28-01 en ubicac
 - En cas d'absència/corrupció/desajust, bloquejar el nou intent abans de cobrar o deixar el lliurament en incidència després del cobrament; no crear cap codi ni factura nova. La fallada inicial de render és recuperable en replay de la reserva persistent si existeix el marcador privat de preparació amb els mateixos camps i no hi ha segell de publicació. El segell es crea abans de publicar els bytes i no s'elimina; si manca el PDF després del segell o manca evidència de preparació, revisió explícita, mai regeneració. Es requereix conservar tots dos marcadors i no admetre pagament sense document en el circuit nou. El rollback a legacy amb reserves noves no està autoritzat sense conciliació.
 - No canviar el circuit legacy amb cutover OFF; no reobrir històrics, permisos Intranet, ni lliurament fiscal separat ajornats.
 
-## Opció tècnica candidata (pendent d'acreditació Comvive)
+## Opció tècnica anterior — SUPERADA el 08/12/2026
+
+> La [nova decisió HTTPS](DEC-UC017-PDF-REGAL-HTTPS-2026-12-08-02.md) substitueix la compartició física descrita a continuació. Es conserva com a antecedent i descripció del codi integrat #2149; la implementació del transport nou es segueix a #2153. No és un prerequisit acreditar accés físic compartit per al transport nou.
+
 Arrel física de WEB privada, compartida amb PAY del mateix entorn, amb accés de lectura dels processos autoritzats. No API ni URL pública; si els UID/ACL o open_basedir de Comvive impedeixen accés compartit, implementar transport intern autenticat amb permisos de lectura i hash, no obrir el directori. Aquesta opció és una decisió tècnica de la candidata, no configuració real acreditada.
 - SIF_GIFT_WEB_CARD_ENABLED=1 en WEB i PAY només després de QA i coordinació amb cutover; per defecte 0. SIF_GIFT_WEB_CARD_ROOT i SIF_GIFT_WEB_PUBLIC_ROOT són rutes absolutes físiques, no URL. Arrel dedicada i privada per entorn, sense permisos a altres; fitxers 0600 exigeixen identitat de procés compatible.
 - No retirar les rutes ni desactivar unilateralment durant intents nous/retirement; conservar lectura dels marcats i conciliar qualsevol rollback abans de generar nous intents.
