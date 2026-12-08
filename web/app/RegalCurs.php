@@ -1058,7 +1058,7 @@ class RegalCurs{
 
       try {
          $stmtExisting = $connexio->prepare(
-            "SELECT ID, NIFC, TIPUS_DOCUMENT_COMPRADOR, PAIS_EMISSOR_DOCUMENT_COMPRADOR, MAILC, CCURS, IMPORT, CPC, POBLEC, PAIS_DOMICILI, DADES_FISCALS_COMPRADOR FROM regal WHERE CODI=? LIMIT 1"
+            "SELECT ID, NIFC, TIPUS_DOCUMENT_COMPRADOR, PAIS_EMISSOR_DOCUMENT_COMPRADOR, MAILC, CCURS, IMPORT, CPC, POBLEC, PAIS_DOMICILI, PROVINCIAC, TIPUS_FISCAL_COMPRADOR FROM regal WHERE CODI=? LIMIT 1"
          );
          $stmtExisting->bind_param("s", $codiRegalBD);
          $stmtExisting->execute();
@@ -1072,7 +1072,7 @@ class RegalCurs{
                $existingDocumentIssuer,
                $existingMail,
                $existingCourse,
-               $existingAmount, $existingCp, $existingCity, $existingCountry, $existingFiscal
+               $existingAmount, $existingCp, $existingCity, $existingCountry, $existingProvince, $existingFiscalType
             );
             $stmtExisting->fetch();
             $connexio->closeStmt();
@@ -1090,13 +1090,15 @@ class RegalCurs{
             } else {
                $sameReservation = $sameReservation && ($countryBD === null || $countryBD === 'ES') && $existingCp === $cpBD && $existingCity === $pobleBD;
             }
-            if ($giftFiscal !== null && $existingFiscal !== null) {
+            $hasStoredFiscal = $existingProvince !== null || $existingFiscalType !== null;
+            if ($giftFiscal !== null && $hasStoredFiscal) {
                $requestedFiscal = GiftBillingScopeReader::buyerFiscalMetadata((string)$countryBD,
                    $giftFiscal['province'] ?? null, $giftDocument, $giftFiscal['type'] ?? null);
-               $storedFiscal = $existingFiscal === null ? null : json_decode($existingFiscal, true, 512, JSON_THROW_ON_ERROR);
-               if (is_array($storedFiscal)) { ksort($storedFiscal); ksort($requestedFiscal); }
+               $storedFiscal = GiftBillingScopeReader::storedBuyerFiscalMetadata((string)$existingCountry,
+                   $existingProvince, $existingFiscalType, $existingDocumentType, $existingDocumentIssuer);
+               ksort($storedFiscal); ksort($requestedFiscal);
                $sameReservation = $sameReservation && $storedFiscal === $requestedFiscal;
-            } elseif ($existingFiscal !== null) {
+            } elseif ($hasStoredFiscal) {
                // An old browser cannot downgrade the metadata of a newer reservation.
                $sameReservation = false;
             }
@@ -1126,14 +1128,15 @@ class RegalCurs{
                 'name'=>$nomCognoms, 'nif'=>$dniBD, 'address'=>$adrecaBD,
                 'cp'=>$cpBD, 'city'=>$pobleBD, 'country'=>$countryBD, 'email'=>$emailBD,
             ], $fiscalMetadata);
-            $fiscalJson = json_encode($fiscalMetadata, JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR);
+            $buyerProvince = $fiscalMetadata['province'];
+            $buyerFiscalType = $fiscalMetadata['id_type'] ?? null;
             $insertBD = "INSERT INTO regal (NOMC, NIFC, TIPUS_DOCUMENT_COMPRADOR, PAIS_EMISSOR_DOCUMENT_COMPRADOR, TELC, MAILC, CPC, ADRECAC,
                          POBLEC, DATA, CCURS, NOM_CURS, IMPORT, DESTI, DEDICATORIA,
-                         ORIGEN, CODI, ESTIL, OBSERVACIONS, PAIS_DOMICILI, DADES_FISCALS_COMPRADOR)
-                         VALUES (?,?,?,?,?,?,?,?,?,CURRENT_DATE,?,?,?,?,?,?,?,?,?,?,?)";
+                         ORIGEN, CODI, ESTIL, OBSERVACIONS, PAIS_DOMICILI, PROVINCIAC, TIPUS_FISCAL_COMPRADOR)
+                         VALUES (?,?,?,?,?,?,?,?,?,CURRENT_DATE,?,?,?,?,?,?,?,?,?,?,?,?)";
             $stmtIns=$connexio->prepare($insertBD);
             $stmtIns->bind_param(
-               "ssssdssssssdssssdsss",
+               "ssssdssssssdssssdssss",
                $nomCognoms,
                $dniBD,
                $buyerType,
@@ -1151,7 +1154,7 @@ class RegalCurs{
                $origenBD,
                $codiRegalBD,
                $estilBD,
-               $observacionsBD, $countryBD, $fiscalJson
+               $observacionsBD, $countryBD, $buyerProvince, $buyerFiscalType
             );
             $stmtIns->execute();
             $idInserit = $connexio->lastInsertId();

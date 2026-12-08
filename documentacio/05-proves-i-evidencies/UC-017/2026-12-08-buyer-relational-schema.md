@@ -1,0 +1,6 @@
+# UC-017 / #2137 — Atributs individuals del comprador
+Decisió de la responsable: no crear DADES_FISCALS_COMPRADOR JSON; mantenir PROVINCIAC i TIPUS_FISCAL_COMPRADOR (classificació explícita, no document acadèmic) com atributs. El país emissor ja existent determina id_country només per a una classificació fiscal estrangera explícita. Cap dada del comprador es duplica com a receptor fiscal editable. Sessió fresh i OTP, snapshot SIF i guards existents intactes.
+
+Migració document: InnoDB confirmat per la responsable a web_dev; NIFC varchar(9), sense columnes de tipus/emissor. La causa exacta de l'antic avortament no consta (cal preflight complet); diagnòstic detallat i suport NO_BACKSLASH_ESCAPES preservant atributs de NIFC. BLOCKED retorna estat explícit, no DDL. Executar document i després fiscal, verificar estat; postal ja aplicada a web_dev, no repetir. No executar automàticament DDL en altres entorns. Si hi ha JSON amb dades en algun entorn, bloquejar migració i conciliar abans de desplegar; no eliminar columna ni dades.
+
+Comprovacions estàtiques al construir el candidat: 21 placeholders / 21 tipus / 21 valors; miralls iguals i manifest recalculat, hash validat contra manifest anterior. Proves de reconstrucció relacional afegides; no es declara execució PHP/MySQL ni QA d'entorn.

@@ -73,11 +73,27 @@ final class GiftBillingScopeReader
         }
     }
 
+    /** Relational buyer fields; an old row never gains fiscal classification by inference. */
+    public static function storedBuyerFiscalMetadata(string $country, ?string $province, ?string $type, ?string $documentType, ?string $issuer): array
+    {
+        if ($province === null) {
+            if ($type !== null) throw new RuntimeException('GIFT_BUYER_FISCAL_METADATA_INVALID');
+            return [];
+        }
+        if ($type === null) return ['province' => $province];
+        $metadata = self::buyerFiscalMetadata($country, $province,
+            ['type' => $documentType, 'country' => $issuer], $type);
+        if (($metadata['id_type'] ?? null) !== $type) {
+            throw new RuntimeException('GIFT_BUYER_FISCAL_METADATA_INVALID');
+        }
+        return $metadata;
+    }
+
     public static function read(mysqli $db, int $giftId): array
     {
         if ($giftId <= 0) throw new RuntimeException('GIFT_CHECKOUT_ID_INVALID');
         $stmt = $db->prepare(
-            'SELECT ID, IMPORT, CODI, NOM_CURS, NOMC, NIFC, MAILC, ADRECAC, POBLEC, CPC, FACT_REL, PAIS_DOMICILI, DADES_FISCALS_COMPRADOR
+            'SELECT ID, IMPORT, CODI, NOM_CURS, NOMC, NIFC, MAILC, ADRECAC, POBLEC, CPC, FACT_REL, PAIS_DOMICILI, PROVINCIAC, TIPUS_FISCAL_COMPRADOR, TIPUS_DOCUMENT_COMPRADOR, PAIS_EMISSOR_DOCUMENT_COMPRADOR
              FROM regal WHERE ID = ? LIMIT 2'
         );
         if (!$stmt) throw new RuntimeException('GIFT_CHECKOUT_QUERY_UNAVAILABLE');
@@ -86,7 +102,7 @@ final class GiftBillingScopeReader
                 throw new RuntimeException('GIFT_CHECKOUT_QUERY_UNAVAILABLE');
             }
             if ($stmt->num_rows !== 1) throw new RuntimeException('GIFT_NOT_FOUND_OR_DUPLICATED');
-            if (!$stmt->bind_result($id, $value, $code, $title, $name, $nif, $email, $address, $city, $cp, $invoice, $country, $metadataJson)
+            if (!$stmt->bind_result($id, $value, $code, $title, $name, $nif, $email, $address, $city, $cp, $invoice, $country, $province, $fiscalType, $documentType, $issuer)
                 || $stmt->fetch() !== true) throw new RuntimeException('GIFT_CHECKOUT_QUERY_UNAVAILABLE');
         } finally {
             $stmt->close();
@@ -94,8 +110,7 @@ final class GiftBillingScopeReader
         if ((int) $id !== $giftId || ($invoice !== null && trim((string) $invoice) !== '' && trim((string) $invoice) !== '0') || trim((string) $code) === '') {
             throw new RuntimeException('GIFT_ALREADY_ISSUED_OR_INVALID');
         }
-        $metadata = $metadataJson === null ? [] : json_decode($metadataJson, true, 512, JSON_THROW_ON_ERROR);
-        if (!is_array($metadata)) throw new RuntimeException('GIFT_BUYER_FISCAL_METADATA_INVALID');
+        $metadata = self::storedBuyerFiscalMetadata((string) $country, $province, $fiscalType, $documentType, $issuer);
         $amount = self::canonicalAmount($value);
         return [
             'gift_scope' => [
@@ -105,7 +120,7 @@ final class GiftBillingScopeReader
             ],
             'amount' => $amount,
             'title' => (string) $title,
-            'buyer_fiscal_classified' => $metadataJson !== null && isset($metadata['id_type']),
+            'buyer_fiscal_classified' => isset($metadata['id_type']),
             'billing' => [
                 'name' => (string) $name,
                 'nif' => (string) $nif,

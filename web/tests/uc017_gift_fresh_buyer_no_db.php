@@ -27,6 +27,13 @@ reject(fn()=>GiftBillingScopeReader::buyerFiscalMetadata('ES',[],['type'=>'DNI',
 reject(fn()=>GiftBillingScopeReader::buyerFiscalMetadata('ES','Barcelona',['type'=>'DNI','country'=>'ES'],'03'));
 check(GiftBillingScopeReader::buyerFiscalMetadata('FR','',['type'=>'PASSAPORT','country'=>'FR'],'') === ['province'=>'']);
 check(GiftBillingScopeReader::buyerFiscalMetadata('FR','',['type'=>'PASSAPORT','country'=>'FR'],'03') === ['province'=>'','id_type'=>'03','id_country'=>'FR']);
+check(GiftBillingScopeReader::storedBuyerFiscalMetadata('ES','Barcelona','NIF','DNI','ES') === $metadata);
+check(GiftBillingScopeReader::storedBuyerFiscalMetadata('ES',null,null,'DNI','ES') === []);
+check(GiftBillingScopeReader::storedBuyerFiscalMetadata('ES','Barcelona',null,'DNI','ES') === ['province'=>'Barcelona']);
+check(GiftBillingScopeReader::storedBuyerFiscalMetadata('FR','','03','PASSAPORT','FR') === ['province'=>'','id_type'=>'03','id_country'=>'FR']);
+reject(fn()=>GiftBillingScopeReader::storedBuyerFiscalMetadata('ES',null,'NIF','DNI','ES'));
+reject(fn()=>GiftBillingScopeReader::storedBuyerFiscalMetadata('ES','Barcelona','NIF','PASSAPORT','FR'));
+reject(fn()=>GiftBillingScopeReader::storedBuyerFiscalMetadata('FR','','03','PASSAPORT','ES'));
 $trusted=['gift_scope'=>['gift_id'=>42,'amount'=>'150.00','code_sha256'=>str_repeat('a',64)],'amount'=>'150.00',
  'buyer_fiscal_classified'=>true,'billing'=>['name'=>'Persona QA','nif'=>'12345678Z','email'=>'qa@example.org','country'=>'ES','province'=>'Barcelona','address'=>'Carrer 1','cp'=>'08001','city'=>'Barcelona','id_type'=>'NIF']];
 $verified=['source'=>'PAY_ACCESS_FRESH_ENROLLMENT','source_type'=>'REGAL','kind'=>'GIFT_BUYER','idpag'=>42,'name'=>'Persona QA','document'=>'12345678Z','email'=>'QA@example.org'];

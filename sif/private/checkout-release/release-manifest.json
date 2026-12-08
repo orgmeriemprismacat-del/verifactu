@@ -31,7 +31,7 @@
     },
     {
       "path": "RegalCurs.php",
-      "sha256": "d66f45c10340459f50c287e20c2630568104f2c29543cf51e9d54cbd8e7a1b20"
+      "sha256": "dd7aa5d0e59339feaeda43b52928599f4bca4c8d4426c555ec71cab4a795848b"
     },
     {
       "path": "Uc108ConfirmationToken.php",
@@ -1455,7 +1455,7 @@
     },
     {
       "path": "inc/GiftBillingScopeReader.php",
-      "sha256": "4684a99e0db3dbb60e6288368341289e0da43aba1cf01e2ee4ea16a34bbc397a"
+      "sha256": "69bddbe063b1d4cbe8c9e0afd0fb4ba6e72c2aaec0123aefd31c4982d834516f"
     },
     {
       "path": "inc/GroupBillingConfirmation.php",
