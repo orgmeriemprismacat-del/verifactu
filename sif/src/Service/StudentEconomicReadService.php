@@ -294,7 +294,7 @@ final class StudentEconomicReadService
         foreach ($enrollments as $enrollment) {
             $id = (string) ((int) ($enrollment['ID'] ?? 0));
             $level = strtoupper((string) ($allowed[$id] ?? ''));
-            if ($level === 'FULL' || ($level === 'MINIMAL' && ($scope['projection'] ?? null) === 'MINIMAL')) {
+            if ($level === 'FULL' || ($level === 'MINIMAL' && strtoupper(trim((string) ($scope['projection'] ?? ''))) === 'MINIMAL')) {
                 $result[] = $enrollment;
             }
         }
