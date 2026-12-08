@@ -120,9 +120,7 @@ try {
         $dedicatoria,
         $postalAddress['country'],
         $giftDocument,
-        array_key_exists('provincia_comprador', $_POST) || array_key_exists('tipus_fiscal_comprador', $_POST)
-            ? ['province' => $_POST['provincia_comprador'] ?? null, 'type' => $_POST['tipus_fiscal_comprador'] ?? null]
-            : null
+        $_POST['provincia_comprador'] ?? null
     );
 
     unset($_SESSION['uc017_gift_preview']);
@@ -141,9 +139,9 @@ catch(Throwable $e) {
         echo '<p>' . GiftCardPdfGenerator::textOverflowMessage() . '</p>';
         return;
     }
-    if ($e instanceof InvalidArgumentException && str_starts_with($e->getMessage(), 'GIFT_BUYER_FISCAL_')) {
+    if ($e instanceof InvalidArgumentException && str_starts_with($e->getMessage(), 'GIFT_BUYER_ADDRESS_')) {
         http_response_code(422);
-        echo '<p>Error: revisa les dades fiscals del comprador (nom, document, adreça, codi postal, població, província, país i correu).</p>';
+        echo '<p>Error: revisa la província o regió del domicili del comprador.</p>';
         return;
     }
     $isPostal = $e instanceof InvalidArgumentException && str_starts_with($e->getMessage(), 'ADDRESS_');

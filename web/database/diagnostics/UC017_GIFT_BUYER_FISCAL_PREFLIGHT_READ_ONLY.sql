@@ -11,7 +11,7 @@ FROM (
     SELECT 'MAILC' UNION ALL SELECT 'ADRECAC' UNION ALL SELECT 'CPC' UNION ALL
     SELECT 'POBLEC' UNION ALL SELECT 'PAIS_DOMICILI' UNION ALL
     SELECT 'TIPUS_DOCUMENT_COMPRADOR' UNION ALL SELECT 'PAIS_EMISSOR_DOCUMENT_COMPRADOR' UNION ALL
-    SELECT 'PROVINCIAC' UNION ALL SELECT 'TIPUS_FISCAL_COMPRADOR' UNION ALL SELECT 'FACT_REL'
+    SELECT 'PROVINCIAC' UNION ALL SELECT 'FACT_REL'
 ) AS expected
 LEFT JOIN information_schema.COLUMNS AS c
   ON c.TABLE_SCHEMA=DATABASE() AND c.TABLE_NAME='regal' AND c.COLUMN_NAME=expected.column_name
@@ -26,8 +26,8 @@ SET @uc017_has_country = (SELECT COUNT(*) FROM information_schema.COLUMNS
 SET @uc017_has_doc = (SELECT COUNT(*) FROM information_schema.COLUMNS
  WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='regal'
  AND COLUMN_NAME IN ('TIPUS_DOCUMENT_COMPRADOR','PAIS_EMISSOR_DOCUMENT_COMPRADOR'));
-SET @uc017_has_fiscal = (SELECT COUNT(*) FROM information_schema.COLUMNS
- WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='regal' AND COLUMN_NAME IN ('PROVINCIAC','TIPUS_FISCAL_COMPRADOR'));
+SET @uc017_has_province = (SELECT COUNT(*) FROM information_schema.COLUMNS
+ WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='regal' AND COLUMN_NAME='PROVINCIAC');
 SET @uc017_has_legacy_json = (SELECT COUNT(*) FROM information_schema.COLUMNS
  WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='regal' AND COLUMN_NAME='DADES_FISCALS_COMPRADOR');
 SET @uc017_preflight_sql = IF(@uc017_has_table=1,
@@ -38,11 +38,11 @@ SET @uc017_preflight_sql = IF(@uc017_has_table=1,
  IF(@uc017_has_doc=2,
     'COALESCE(SUM(TIPUS_DOCUMENT_COMPRADOR IS NULL OR TRIM(TIPUS_DOCUMENT_COMPRADOR) = '''' OR PAIS_EMISSOR_DOCUMENT_COMPRADOR IS NULL OR TRIM(PAIS_EMISSOR_DOCUMENT_COMPRADOR) = ''''),0)', 'NULL'),
  ' AS unknown_document_type, ',
- IF(@uc017_has_fiscal=2,'COALESCE(SUM(PROVINCIAC IS NULL OR TIPUS_FISCAL_COMPRADOR IS NULL),0)','NULL'),
- ' AS unknown_fiscal_metadata, ',
+ IF(@uc017_has_province=1,'COALESCE(SUM(PROVINCIAC IS NULL),0)','NULL'),
+ ' AS unknown_buyer_province, ',
  IF(@uc017_has_legacy_json=1,'COALESCE(SUM(DADES_FISCALS_COMPRADOR IS NOT NULL),0)','0'),
  ' AS legacy_json_rows_requiring_review FROM regal'),
- 'SELECT NULL AS gifts, NULL AS unknown_country, NULL AS unknown_document_type, NULL AS unknown_fiscal_metadata, NULL AS legacy_json_rows_requiring_review');
+ 'SELECT NULL AS gifts, NULL AS unknown_country, NULL AS unknown_document_type, NULL AS unknown_buyer_province, NULL AS legacy_json_rows_requiring_review');
 PREPARE uc017_preflight_stmt FROM @uc017_preflight_sql;
 EXECUTE uc017_preflight_stmt;
 DEALLOCATE PREPARE uc017_preflight_stmt;

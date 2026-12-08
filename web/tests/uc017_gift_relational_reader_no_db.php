@@ -48,26 +48,27 @@ function reject(callable $fn, string $expected): void {
 }
 $row = ['ID'=>42,'IMPORT'=>'150.00','CODI'=>'QA-GIFT','NOM_CURS'=>'Curs QA','NOMC'=>'Comprador QA',
     'NIFC'=>'12345678Z','MAILC'=>'qa@example.invalid','ADRECAC'=>'Carrer 1','POBLEC'=>'Badalona','CPC'=>'08911',
-    'FACT_REL'=>null,'PAIS_DOMICILI'=>'ES','PROVINCIAC'=>'Barcelona','TIPUS_FISCAL_COMPRADOR'=>'NIF',
+    'FACT_REL'=>null,'PAIS_DOMICILI'=>'ES','PROVINCIAC'=>'Barcelona',
     'TIPUS_DOCUMENT_COMPRADOR'=>'DNI','PAIS_EMISSOR_DOCUMENT_COMPRADOR'=>'ES'];
 $db = new mysqli([$row]);
 $out = GiftBillingScopeReader::read($db,42);
 check($db->statement->closed);
-check($out['buyer_fiscal_classified'] === true);
+check($out['buyer_address_declared'] === true && GiftBillingScopeReader::supportsDirectBuyerDocument($out['buyer_document']));
 check($out['billing'] === ['name'=>'Comprador QA','nif'=>'12345678Z','address'=>'Carrer 1','cp'=>'08911',
-    'city'=>'Badalona','province'=>'Barcelona','country'=>'ES','id_type'=>'NIF','email'=>'qa@example.invalid']);
+    'city'=>'Badalona','province'=>'Barcelona','country'=>'ES','email'=>'qa@example.invalid']);
 check($out['gift_scope'] === ['gift_id'=>42,'amount'=>'150.00','code_sha256'=>hash('sha256','QA-GIFT')]);
-$old = array_replace($row,['PAIS_DOMICILI'=>null,'PROVINCIAC'=>null,'TIPUS_FISCAL_COMPRADOR'=>null,
+$old = array_replace($row,['PAIS_DOMICILI'=>null,'PROVINCIAC'=>null,
     'TIPUS_DOCUMENT_COMPRADOR'=>null,'PAIS_EMISSOR_DOCUMENT_COMPRADOR'=>null]);
 $out = GiftBillingScopeReader::read(new mysqli([$old]),42);
-check(!$out['buyer_fiscal_classified']);
+check(!$out['buyer_address_declared'] && !GiftBillingScopeReader::supportsDirectBuyerDocument($out['buyer_document']));
 check($out['billing']['country'] === '' && $out['billing']['province'] === '' && !isset($out['billing']['id_type']));
-$foreign = array_replace($row,['NIFC'=>'AB/123','PAIS_DOMICILI'=>'FR','PROVINCIAC'=>'','TIPUS_FISCAL_COMPRADOR'=>'03',
+$foreign = array_replace($row,['NIFC'=>'AB/123','PAIS_DOMICILI'=>'FR','PROVINCIAC'=>'',
     'TIPUS_DOCUMENT_COMPRADOR'=>'PASSAPORT','PAIS_EMISSOR_DOCUMENT_COMPRADOR'=>'FR']);
 $out = GiftBillingScopeReader::read(new mysqli([$foreign]),42);
-check($out['buyer_fiscal_classified'] && $out['billing']['id_type']==='03' && $out['billing']['id_country']==='FR');
-$out = GiftBillingScopeReader::read(new mysqli([array_replace($foreign,['TIPUS_FISCAL_COMPRADOR'=>null])]),42);
-check(!$out['buyer_fiscal_classified'] && !isset($out['billing']['id_type']));
+check($out['buyer_address_declared'] && !GiftBillingScopeReader::supportsDirectBuyerDocument($out['buyer_document']));
+check(!isset($out['billing']['id_type'],$out['billing']['id_country']));
+$out = GiftBillingScopeReader::read(new mysqli([array_replace($foreign,['PAIS_DOMICILI'=>'ES','PROVINCIAC'=>'Barcelona'])]),42);
+check(!GiftBillingScopeReader::supportsDirectBuyerDocument($out['buyer_document']) && !isset($out['billing']['id_type']));
 foreach (['prepare','bind','execute','store','result','fetch'] as $failure) {
     $db = new mysqli([$row],$failure);
     reject(fn()=>GiftBillingScopeReader::read($db,42),'GIFT_CHECKOUT_QUERY_UNAVAILABLE');
@@ -82,6 +83,8 @@ foreach ([['FACT_REL'=>17],['ID'=>43],['CODI'=>'']] as $delta) {
     reject(fn()=>GiftBillingScopeReader::read(new mysqli([array_replace($row,$delta)]),42),'GIFT_ALREADY_ISSUED_OR_INVALID');
 }
 reject(fn()=>GiftBillingScopeReader::read(new mysqli([array_replace($row,['IMPORT'=>'0.00'])]),42),'GIFT_AMOUNT_ZERO');
-reject(fn()=>GiftBillingScopeReader::read(new mysqli([array_replace($row,['PROVINCIAC'=>null])]),42),'GIFT_BUYER_FISCAL_METADATA_INVALID');
-reject(fn()=>GiftBillingScopeReader::read(new mysqli([array_replace($row,['PROVINCIAC'=>''])]),42),'GIFT_BUYER_FISCAL_PROVINCE_REQUIRED');
+$out = GiftBillingScopeReader::read(new mysqli([array_replace($row,['PROVINCIAC'=>null])]),42);
+check(!$out['buyer_address_declared']);
+$out = GiftBillingScopeReader::read(new mysqli([array_replace($row,['PROVINCIAC'=>''])]),42);
+check($out['billing']['province'] === '' && !isset($out['billing']['id_type']));
 echo "$n assertions PASS (production reader, mysqli double, no DB)\n";

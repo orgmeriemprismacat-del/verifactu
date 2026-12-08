@@ -18,7 +18,9 @@ final class GiftBillingConfirmation
             || ($verified['kind'] ?? null) !== 'GIFT_BUYER'
             || ($verified['idpag'] ?? null) !== $trusted['gift_scope']['gift_id']
             || !is_array($billing)
-            || ($trusted['buyer_fiscal_classified'] ?? false) !== true) {
+            || ($trusted['buyer_address_declared'] ?? false) !== true
+            || !is_array($trusted['buyer_document'] ?? null)
+            || !GiftBillingScopeReader::supportsDirectBuyerDocument($trusted['buyer_document'])) {
             throw new RuntimeException('GIFT_FRESH_BUYER_BILLING_REQUIRED');
         }
         foreach (['name'=>'name','document'=>'nif','email'=>'email'] as $payerKey => $billingKey) {
@@ -28,6 +30,10 @@ final class GiftBillingConfirmation
             if ($payerKey === 'email') { $left = strtolower($left); $right = strtolower($right); }
             if (!hash_equals($left, $right)) throw new RuntimeException('GIFT_FRESH_BUYER_CHANGED');
         }
+        // PAY proposes NIF only for a trusted typed DNI/NIE issued by Spain.
+        // No IDOtro or fiscal type is read from WEB. The SIF normalizes again.
+        unset($billing['id_country']);
+        $billing['id_type'] = 'NIF';
         $billing = CourseBillingConfirmation::normalize($billing);
         return [
             'billing' => $billing,
@@ -91,6 +97,14 @@ final class GiftBillingConfirmation
         // Do not classify a fiscal field error as correctable until the
         // session CSRF, scope and expiry have all been verified.
         try {
+            // A foreign or unknown buyer document must not silently become NIF
+            // because the postal domicile happens to be Spain. The recipient
+            // may be different, so require a deliberate fiscal selection in PAY.
+            if (array_key_exists('buyer_document', $trusted)
+                && !GiftBillingScopeReader::supportsDirectBuyerDocument($trusted['buyer_document'])
+                && (!is_string($input['id_type'] ?? null) || trim($input['id_type']) === '')) {
+                throw new RuntimeException('BILLING_IDENTIFICATION_INVALID');
+            }
             $billing = CourseBillingConfirmation::normalize($input);
         } catch (\Throwable $error) {
             session_write_close();

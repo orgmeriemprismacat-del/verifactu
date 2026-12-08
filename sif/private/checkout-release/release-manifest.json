@@ -31,7 +31,7 @@
     },
     {
       "path": "RegalCurs.php",
-      "sha256": "dd7aa5d0e59339feaeda43b52928599f4bca4c8d4426c555ec71cab4a795848b"
+      "sha256": "29be8a927886fa5b82f27b4b802d37add2f02e640dad94f36dc22007afa76cd3"
     },
     {
       "path": "Uc108ConfirmationToken.php",
@@ -247,7 +247,7 @@
     },
     {
       "path": "js1619773569/mostrarRegal.min.js",
-      "sha256": "10e76152378238ed398228a8b7e55610264b24f1d0653896a5ce1adcbae9b3c1"
+      "sha256": "b8bf752b7413cf5550eac251e5469147eb5176ee891ede2f4f31f011ad09529b"
     },
     {
       "path": "js1619773569/mostrarRespostaKoPagamentAutomatic.min.js",
@@ -343,7 +343,7 @@
     },
     {
       "path": "pagina_confirmar_facturacio_regal.php",
-      "sha256": "514e502f2905f58846f7123d1a296a53f24cf82858bf9b2199d87f2086008fae"
+      "sha256": "c6af13e041cfed361bd19c74b03d0031b945ce86977c27c85d78e6988769f72a"
     },
     {
       "path": "pagina_contacte.php",
@@ -919,7 +919,7 @@
     },
     {
       "path": "ajax/enviarInscripcioRegal.php",
-      "sha256": "79cd6d3896e8300e8f75299d9f54d58ca8f11970fb3918dad6dff83a9f203402"
+      "sha256": "a54e87226228d3480787563a257190d8b62a457ded8f85c342e1bb3eceb16a04"
     },
     {
       "path": "ajax/enviarInscripcioTastet.php",
@@ -1451,11 +1451,11 @@
     },
     {
       "path": "inc/GiftBillingConfirmation.php",
-      "sha256": "10ceb90cb13c41bfb366e755c275ae01a59043b12c1b99a8852871d7aeb2d479"
+      "sha256": "91c0909b3d3add2a225e5280f24134129b45a8c980f0cf7fc7ea9856ad69656b"
     },
     {
       "path": "inc/GiftBillingScopeReader.php",
-      "sha256": "69bddbe063b1d4cbe8c9e0afd0fb4ba6e72c2aaec0123aefd31c4982d834516f"
+      "sha256": "2bfa0a139fb7fe66c1b4da6cb41fad29058d2cead40f80de01f423c4491cd6f0"
     },
     {
       "path": "inc/GroupBillingConfirmation.php",
