@@ -20,7 +20,8 @@ final class Uc020Stmt extends PDOStatement
         private bool $ok,
         private array|false $rows,
         private bool $executeThrows = false,
-        private bool $fetchThrows = false
+        private bool $fetchThrows = false,
+        private string $sqlState = '00000'
     ) {}
 
     public function execute(?array $params = null): bool
@@ -38,6 +39,11 @@ final class Uc020Stmt extends PDOStatement
             throw new PDOException('SYNTHETIC_PDO_FETCH_ERROR');
         }
         return $this->rows;
+    }
+
+    public function errorCode(): ?string
+    {
+        return $this->sqlState;
     }
 }
 
@@ -69,7 +75,8 @@ final class Uc020Db extends PDO
             ($step['execute'] ?? true) === true,
             $step['rows'] ?? [],
             ($step['execute_throws'] ?? false) === true,
-            ($step['fetch_throws'] ?? false) === true
+            ($step['fetch_throws'] ?? false) === true,
+            $step['sql_state'] ?? '00000'
         );
         $this->statements[] = $stmt;
         return $stmt;
@@ -125,6 +132,11 @@ $cases = [
             || !str_contains($db->queries[0], 'g.FACT_REL <=> i.FACTURA_RELACIONADA')
             || !str_contains($db->queries[0], 'COUNT(*) = 1')) {
             throw new RuntimeException('Historic filters or results changed');
+        }
+    },
+    'history-uncertain-sqlstate-is-503' => static function (): void {
+        foreach ([[], [['ID' => 11, 'PAGAMENT' => '90.00']]] as $rows) {
+            uc020ExpectException(static fn() => (new LegacyPrismaStudentHistoryRepository())->findByDocument(new Uc020Db([['rows' => $rows, 'sql_state' => 'HY000']]), 'X'), SifException::class, 503);
         }
     },
     'history-invalid-document' => static function (): void {
