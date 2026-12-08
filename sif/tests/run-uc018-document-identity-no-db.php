@@ -23,6 +23,7 @@ function row(string $number, ?string $type='PASSAPORT', ?string $issuer='FR'): a
 }
 final class DocPdo extends PDO {
     public array $rows=[];
+    public string $sqlState='00000';
     public array $params=[];
     public string $sql='';
     public function __construct() {}
@@ -34,6 +35,7 @@ final class DocStmt extends PDOStatement {
     public function __construct(private DocPdo $db) {}
     public function execute(?array $params=null): bool { $this->db->params=$params??[]; return true; }
     public function fetchAll(int $mode=PDO::FETCH_DEFAULT,mixed ...$args): array { return $this->db->rows; }
+    public function errorCode(): ?string { return $this->db->sqlState; }
 }
 $a=Identity::fromRow(row(' ab/123 '));
 $b=Identity::fromRow(row('AB123'));
@@ -133,6 +135,15 @@ $db->rows=[$party,$party];
 rejects(fn()=>Identity::resolvePartyKey($db,$a,$entitlement,$codeHash,42),'duplicate participant evidence rejected');
 $db->rows=[];
 rejects(fn()=>Identity::resolvePartyKey($db,$a,$entitlement,$codeHash,42),'claim without same staged enrollment rejected');
+$db->sqlState='HY000';
+foreach ([[], [$party]] as $uncertainRows) {
+    $db->rows=$uncertainRows;
+    $unavailable=false;
+    try { Identity::resolvePartyKey($db,$a,$entitlement,$codeHash,42,true); }
+    catch (SifException $exception) { $unavailable=$exception->getCode()===503; }
+    check($unavailable,'uncertain participant read rejected before authorizing replay (rows '.count($uncertainRows).')');
+}
+$db->sqlState='00000';
 $db=new DocPdo();
 (new LegacyPrismaStudentHistoryRepository())->findByDocument($db,' ab/123 ',42,'2026-11-28 12:00:00','PASSAPORT','FR');
 check($db->params===['AB/123','PASSAPORT','FR','PASSAPORT','FR',42,'2026-11-28 12:00:00'],'history binds exact document and classification with original cutoff');

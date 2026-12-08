@@ -202,7 +202,10 @@ final class GiftRedemptionDocumentIdentity
             throw SifException::unavailable('Gift participant evidence unavailable');
         }
         $rows = $stmt->fetchAll(\PDO::FETCH_ASSOC);
-        if (count($rows) !== 1 || !self::matchesStoredParty($identity, $rows[0], $holder)) {
+        if ($stmt->errorCode() !== '00000') {
+            throw SifException::unavailable('Gift participant evidence read is uncertain');
+        }
+        if (count($rows) !== 1 || !is_array($rows[0]) || !self::matchesStoredParty($identity, $rows[0], $holder)) {
             throw SifException::conflict('Gift participant identity requires review');
         }
         return $holder;
