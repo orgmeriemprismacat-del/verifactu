@@ -24,7 +24,7 @@ FROM inscripcions i
 WHERE i.ID = ? AND i.USUARI = ? AND i.USUARI <> 0
   AND i.`INSC CURS` IN ('0', '1')
   AND (
-    (COALESCE(i.TIPUS_INSC, '') <> 'R' AND COALESCE(i.OBSERVACIONS, '') NOT LIKE '%CURS REGAL%')
+    (UPPER(COALESCE(i.`INSC CURS`, '')) <> 'R' AND UPPER(COALESCE(i.TIPUS_INSC, '')) <> 'R' AND UPPER(COALESCE(i.OBSERVACIONS, '')) NOT LIKE '%CURS REGAL%')
     OR (
       (SELECT COUNT(*) FROM regal g WHERE BINARY g.CODI = BINARY i.pag_observacions) = 1
       AND EXISTS (SELECT 1 FROM regal g
