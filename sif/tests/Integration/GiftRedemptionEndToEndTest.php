@@ -243,6 +243,18 @@ final class GiftRedemptionEndToEndTest
         $setOld->execute([$oldHash, $oldUuid]);
         $auditCount = (int) $db->query('SELECT COUNT(*) FROM sif_audit_event')->fetchColumn();
         $evidence = hash('sha256', 'synthetic-reviewed-evidence');
+        Assert::throws(\Prisma\Sif\Exception\SifException::class, function () use ($recovery, $db, $oldUuid, $evidence): void {
+            $recovery->recover($db, $db, $oldUuid, 'qa-reviewer', $evidence, 'production', true);
+        }, 400);
+        // Ambiguous legacy USAT link must fail even when the expected gift exists.
+        $db->exec("INSERT INTO regal (ID, CODI, IMPORT, FACT_REL, USAT)
+            VALUES (178, 'GIFT-DUPLICATE-FIXTURE', 120.00, 987, 501)");
+        Assert::throws(\Prisma\Sif\Exception\SifException::class, function () use ($recovery, $db, $oldUuid, $evidence): void {
+            $recovery->recover($db, $db, $oldUuid, 'qa-reviewer', $evidence, 'test', true);
+        }, 409);
+        $db->exec('DELETE FROM regal WHERE ID = 178');
+        Assert::same(6, (int) $db->query('SELECT COUNT(*) FROM notification_outbox')->fetchColumn());
+
         $preview = $recovery->recover($db, $db, $oldUuid, 'qa-reviewer', $evidence, 'test');
         Assert::same('ELIGIBLE_FOR_REVIEWED_RECOVERY', $preview['status']);
         Assert::same(false, $preview['applied']);
@@ -294,6 +306,38 @@ final class GiftRedemptionEndToEndTest
         Assert::same($auditCount + 1, (int) $db->query('SELECT COUNT(*) FROM sif_audit_event')->fetchColumn());
         Assert::same($chargesBefore, (int) $db->query("SELECT COUNT(*) FROM payment_transaction WHERE TIPUS_MOVIMENT='CHARGE'")->fetchColumn());
         Assert::same(501, (int) $db->query('SELECT USAT FROM regal WHERE ID=177')->fetchColumn());
+
+        // A forged successor without the corresponding audit event is never
+        // claimable, even with the current address and a cancelled original.
+        $orphanCode = 'GIFT_REDEEM_RESGUARD_SECONDARY';
+        $orphanOriginal = $ids[$orphanCode];
+        $fixture = $db->prepare("UPDATE notification_outbox SET RECIPIENT_HASH = ?,
+            STATUS = 'CANCELLED', CANCELLED_AT = CURRENT_TIMESTAMP(6), CANCEL_REASON = ?
+            WHERE UUID_NOTIFICATION = ?");
+        $fixture->execute([
+            hash('sha256', 'resguard.secretaria@prisma.cat'),
+            \Prisma\Sif\Service\GiftHistoricalNotificationRecoveryService::CANCEL_REASON,
+            $orphanOriginal
+        ]);
+        $lookup = $db->prepare('SELECT * FROM notification_outbox WHERE UUID_NOTIFICATION = ?');
+        $lookup->execute([$orphanOriginal]);
+        $old = $lookup->fetch(\PDO::FETCH_ASSOC);
+        $newResguardHash = hash('sha256', 'resguard.secretaria@formacio.prisma.cat');
+        $orphan = $outbox->enqueue($db, [
+            'idempotency_key' => $old['IDEMPOTENCY_KEY'] . '|RCPT2',
+            'template_code' => $orphanCode,
+            'template_version' => '1',
+            'recipient_type' => 'EMAIL',
+            'recipient_hash' => $newResguardHash,
+            'payload' => json_decode($old['PAYLOAD_JSON'], true, 512, JSON_THROW_ON_ERROR),
+            'correlation_id' => $old['CORRELATION_ID'],
+        ]);
+        $attemptCount = (int) $db->query('SELECT COUNT(*) FROM notification_delivery_attempt')->fetchColumn();
+        Assert::throws(\Prisma\Sif\Exception\SifException::class, function () use ($delivery, $db, $orphan, $newResguardHash, $orphanCode): void {
+            $delivery->claim($db, $orphan['uuid_notification'], 'SMTP', $newResguardHash, $orphanCode);
+        }, 409);
+        Assert::same($attemptCount, (int) $db->query('SELECT COUNT(*) FROM notification_delivery_attempt')->fetchColumn());
+        Assert::same($auditCount + 1, (int) $db->query('SELECT COUNT(*) FROM sif_audit_event')->fetchColumn());
     }
 
     private function createLegacyTables(\PDO $db): void
