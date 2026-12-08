@@ -53,6 +53,21 @@ foreach (['ajax/enviarInscripcio.php', 'ajax/enviarInscripcioBescanvia.php'] as 
     $checks['mirror_' . $path] = $read($web . $path) === $read($pay . $path);
     $checks['manifest_' . $path] = ($hashes[$path] ?? '') === hash_file('sha256', $pay . $path);
 }
+// PACK/TALLER already had unrelated differences between WEB and PAY at
+// main. Check the history block and actual PAY manifest, not whole-file parity.
+foreach (['ajax/enviarInscripcioPack.php', 'ajax/enviarInscripcioTaller.php'] as $path) {
+    foreach ([$web, $pay] as $prefix) {
+        $content = $read($prefix . $path);
+        $start = strpos($content, '$cnsInsc = "SELECT i.ID FROM inscripcions i WHERE');
+        $reserve = $start === false ? false : strpos($content, '$connexio->reserveIdPag()', $start);
+        $block = $start === false || $reserve === false ? '' : substr($content, $start, $reserve - $start);
+        $bind = 'if (!$stmt->bind_param("sssss", $documentacio, $historyType, $historyIssuer, $historyType, $historyIssuer)';
+        $checks[$prefix . $path . ': bind checked before IDPAG'] = str_contains($block, $bind)
+            && str_contains($block, '|| !$stmt->execute() || !$stmt->store_result())')
+            && str_contains($block, 'ACADEMIC_HISTORY_QUERY_FAILED');
+    }
+    $checks[$path . ': PAY hash'] = ($hashes[$path] ?? '') === hash_file('sha256', $pay . $path);
+}
 $failed = 0;
 foreach ($checks as $name => $ok) {
     echo ($ok ? 'PASS ' : 'FAIL ') . $name . PHP_EOL;
