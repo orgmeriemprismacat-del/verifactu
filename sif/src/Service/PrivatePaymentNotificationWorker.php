@@ -51,6 +51,9 @@ final class PrivatePaymentNotificationWorker
     /** Separate, exact REGAL scope; never included in PACK/GRUP cron. */
     public const GIFT_RECEIPT_CODES = ['GIFT_PAYMENT_CONFIRMED', GiftCardRecoveryService::RESEND, GiftPaymentResguard::CODE];
 
+    // Only the existing REGAL cron may select the separate fiscal template.
+    public const GIFT_FISCAL_CODES = [GiftFiscalDeliveryPlanner::TEMPLATE];
+
     public static function giftSmtpReady(): bool
     {
         return (in_array(getenv('SIF_ENV'), ['development', 'preproduction'], true)
@@ -157,7 +160,8 @@ final class PrivatePaymentNotificationWorker
         $isPaymentReceipts = $scopedCodes !== null
             && $scopedCodes === self::PAYMENT_RECEIPT_CODES;
         $isGiftReceipts = $scopedCodes !== null && $scopedCodes === self::GIFT_RECEIPT_CODES;
-        if ($scopedCodes !== null && !$isLegacy && !$isPaymentReceipts && !$isDeniedPayment && !$isGiftReceipts) {
+        $isGiftFiscal = $scopedCodes !== null && $scopedCodes === self::GIFT_FISCAL_CODES;
+        if ($scopedCodes !== null && !$isLegacy && !$isPaymentReceipts && !$isDeniedPayment && !$isGiftReceipts && !$isGiftFiscal) {
             throw new \InvalidArgumentException('Unapproved notification worker scope');
         }
         $this->allowedCodes = $scopedCodes ?? self::APPROVED_CODES;
@@ -230,6 +234,9 @@ final class PrivatePaymentNotificationWorker
             throw new \LogicException('REGAL SMTP requires explicit environment authorization');
         }
         $eligible = $this->allowedCodes;
+        if (!GiftFiscalDeliveryProducer::enabled()) {
+            $eligible = array_values(array_diff($eligible,[GiftFiscalDeliveryPlanner::TEMPLATE]));
+        }
         if (!RedsysDeniedPaymentNoticePolicy::giftEnabled()) {
             $eligible = array_values(array_diff($eligible,RedsysDeniedPaymentNoticePolicy::codesFor('REGAL')));
         }
@@ -383,6 +390,10 @@ final class PrivatePaymentNotificationWorker
             && !RedsysDeniedPaymentNoticePolicy::giftEnabled()) {
             return ['uuid_notification'=>$uuid,'status'=>'GIFT_SMTP_DISABLED','sent'=>false];
         }
+        if (($row['TEMPLATE_CODE'] ?? null) === GiftFiscalDeliveryPlanner::TEMPLATE
+            && !GiftFiscalDeliveryProducer::enabled()) {
+            return ['uuid_notification'=>$uuid,'status'=>'GIFT_FISCAL_POLICY_DISABLED','sent'=>false];
+        }
         $next = (string) ($row['NEXT_ATTEMPT_AT'] ?? '');
         if ($next !== '' && $next > $this->nowMadrid()) {
             return ['uuid_notification' => $uuid, 'status' => 'NOT_DUE', 'sent' => false];
@@ -503,6 +514,10 @@ final class PrivatePaymentNotificationWorker
                     || (getenv('SIF_ENV') === 'production' && !$this->giftReceiptScope))) {
                 throw new \RuntimeException('Gift resend SMTP authorization changed after claim');
             }
+            if (($current['TEMPLATE_CODE'] ?? null) === GiftFiscalDeliveryPlanner::TEMPLATE
+                && !GiftFiscalDeliveryProducer::enabled()) {
+                throw new \RuntimeException('REGAL fiscal delivery policy disabled after claim');
+            }
             $latest = $this->composer->prepare($sif, $legacy, $current, $documentRoot);
             if ($latest['ready'] !== true
                 || $latest['to'] !== $prepared['to']
@@ -517,6 +532,11 @@ final class PrivatePaymentNotificationWorker
                     !== hash('sha256', serialize($prepared['attachments']))
             ) {
                 throw new \RuntimeException('Notification changed after claim');
+            }
+            // Record the actual fiscal-only dispatch scope on the durable
+            // attempt before transport. Failure is a definitive pre-send conflict.
+            if (($current['TEMPLATE_CODE'] ?? null) === GiftFiscalDeliveryPlanner::TEMPLATE) {
+                GiftFiscalDeliveryReceipt::recordBeforeTransport($sif, $current, $attempt, $latest);
             }
         } catch (\Throwable $error) {
             // Definitive PRE-TRANSPORT error: no SMTP send occurred. It may be

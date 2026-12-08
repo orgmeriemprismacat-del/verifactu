@@ -8,4 +8,4 @@ Habilitar la capacitat SMTP REGAL OK/resguard/reenviament a PROD només amb auto
 
 ## Traçabilitat i límits
 
-PR #2148, UC-017/UC058, #1916/#2027/#2035. Preservar #2155 i DEC-UC017-PDF-REGAL-HTTPS-2026-12-08-02; #2061 s'ha de reconciliar després. Flags d'exemple OFF, secrets HTTPS buits. Cap canvi a configuració real, DDL, FTP ni SMTP. Regressió `sif/tests/run-gift-smtp-scope-no-db.php` ampliada. Estat de proves i integració a la PR; no inferir QA real del merge. NO-GO operatiu fins a acceptació conjunta PHP/MySQL/HTTP/SMTP/hosting.
+PR #2148, UC-017/UC058, #1916/#2027/#2035. Preservar #2155 i DEC-UC017-PDF-REGAL-HTTPS-2026-12-08-02; #2061 s'ha integrat concurrentment a main amb la candidata original de #2148; es preserva la seva fase fiscal, els seus gates i el transport. Aquesta PR aporta només el reforç comercial residual i la decisió. Flags d'exemple OFF, secrets HTTPS buits. Cap canvi a configuració real, DDL, FTP ni SMTP. Regressió `sif/tests/run-gift-smtp-scope-no-db.php` ampliada. Estat de proves i integració a la PR; no inferir QA real del merge. NO-GO operatiu fins a acceptació conjunta PHP/MySQL/HTTP/SMTP/hosting.
