@@ -138,7 +138,7 @@ final class NotificationOutboxRepository
         $stmt = $db->prepare(
             'SELECT UUID_NOTIFICATION, IDEMPOTENCY_KEY, TEMPLATE_CODE, TEMPLATE_VERSION,
                     RECIPIENT_TYPE, RECIPIENT_HASH, PAYLOAD_JSON, UUID_FACTURA,
-                    UUID_PAYMENT, STATUS, CORRELATION_ID
+                    UUID_PAYMENT, STATUS, CORRELATION_ID, CANCEL_REASON
              FROM notification_outbox
              WHERE IDEMPOTENCY_KEY = ?'
         );
