@@ -210,6 +210,14 @@ final class RedsysGiftPaymentIntentService
                             unset($snapshot['gift'][$cardField]);
                         }
                     }
+                    if (array_key_exists('web_gift_card', $frozen)) {
+                        if (!is_array($frozen['web_gift_card'])) throw SifException::conflict('REGAL WEB card proof invalid');
+                        $card = (new WebGiftCardReservationCustody(dirname(__DIR__, 2) . '/public'))
+                            ->read($giftId, WebGiftCardReservationCustody::fields($gift), $frozen['web_gift_card']);
+                        if ($card === null) throw SifException::conflict('REGAL WEB card unavailable');
+                        $snapshot['web_gift_card'] = $frozen['web_gift_card'];
+                        unset($card);
+                    }
                     if ($confirmation !== null) {
                         GiftBillingConfirmationPolicy::assertSameFrozen($frozen, $confirmation);
                         $snapshot['billing_confirmed_at'] = (string) ($frozen['billing_confirmed_at'] ?? '');
@@ -279,6 +287,14 @@ final class RedsysGiftPaymentIntentService
                     $dsOrder = $requestedOrder !== '' ? $requestedOrder : $this->orders->generate();
                     if ($cutover && $this->intentRepository->findByDsOrder($sifDb,$dsOrder,true) !== null) {
                         throw SifException::conflict('New REGAL attempt cannot reuse a bank order');
+                    }
+                    if ($cutover && (WebGiftCardReservationCustody::enabled()
+                        || trim((string) getenv('SIF_GIFT_WEB_CARD_ROOT')) !== '')) {
+                        $card = (new WebGiftCardReservationCustody(dirname(__DIR__, 2) . '/public'))
+                            ->read($giftId, WebGiftCardReservationCustody::fields($gift));
+                        if ($card === null) throw SifException::conflict('REGAL WEB card requires reconciliation before payment');
+                        $snapshot['web_gift_card'] = $card['proof'];
+                        unset($card);
                     }
                     $expiresAt = $this->newExpiry($input['expires_at'] ?? null);
                     if ($authenticatedCheckout !== null) {

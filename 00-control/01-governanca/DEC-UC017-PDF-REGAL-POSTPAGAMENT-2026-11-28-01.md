@@ -1,5 +1,7 @@
 # DEC-UC017-PDF-REGAL-POSTPAGAMENT-2026-11-28-01
 
+> **08/12/2026 — SUPERADA PARCIALMENT:** [DEC-UC017-PDF-REGAL-WEB-2026-12-08-01](DEC-UC017-PDF-REGAL-WEB-2026-12-08-01.md) modifica el moment i la ubicació de la generació/custòdia per a reserves noves. Es conserva aquesta decisió com a antecedent i contracte dels intents/documents antics; es mantenen les guardes de pagament i lliurament.
+
 **Estat:** ACORDADA per a desenvolupament en branca (no activació ni desplegament).
 **Aprovació:** requisit de la responsable: «El PDF s'hauria de conservar en un directori privat, amb possibilitat de recuperar-lo i reenviar-lo sense generar un codi nou», i confirmació «fem» després de proposar el circuit i separar les tasques #2026/#2028/#2027/#2025.
 **Abast:** UC-017; targeta comercial, independent del PDF fiscal. No es modifica el dret econòmic, l'AEAT, la factura ni la regla de caducitat.

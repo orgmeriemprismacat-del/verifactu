@@ -31,7 +31,11 @@
     },
     {
       "path": "RegalCurs.php",
-      "sha256": "82b99d260e2d4ec42709154f9840343959195684e0223baf572004558c7e9227"
+      "sha256": "11bd1d48b7bbef1aead86233feb87a23db97a4ddec0848dba89d53b89243f8ca"
+    },
+    {
+      "path": "WebGiftCardReservationCustody.php",
+      "sha256": "c5365fd8c0a1fb18b35dc6eb34202ab66988e0d0c39ebe0ea4aa1d1800643125"
     },
     {
       "path": "Uc108ConfirmationToken.php",

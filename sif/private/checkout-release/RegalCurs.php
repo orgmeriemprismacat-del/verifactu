@@ -1153,7 +1153,7 @@ class RegalCurs{
       // Reconstruct the short notice from the saved order, not the current POST.
       $noticeId = (int) $idInserit;
       $stmtNotice = $connexio->prepare(
-         "SELECT NOMC, MAILC, NOM_CURS, IMPORT, DATA, DESTI, DEDICATORIA, ORIGEN, ESTIL, OBSERVACIONS, CODI
+         "SELECT NOMC, MAILC, NOM_CURS, IMPORT, DATA, DESTI, DEDICATORIA, ORIGEN, ESTIL, OBSERVACIONS, CODI, CCURS
           FROM regal WHERE ID=?"
       );
       $stmtNotice->bind_param("i", $noticeId);
@@ -1165,12 +1165,33 @@ class RegalCurs{
       }
       $stmtNotice->bind_result(
          $noticeName, $noticeEmail, $noticeCourse, $noticeAmount, $noticeDate,
-         $noticeDestination, $noticeDedication, $noticeOrigin, $noticeStyle, $noticeComments, $noticeGiftCode
+         $noticeDestination, $noticeDedication, $noticeOrigin, $noticeStyle, $noticeComments, $noticeGiftCode, $noticeCourseCode
       );
       $noticeFound = $stmtNotice->fetch();
       $connexio->closeStmt();
       if ($noticeFound !== true) {
          throw new RuntimeException('GIFT_RESERVATION_NOTICE_SNAPSHOT_MISSING');
+      }
+      // Prepare the original commercial PDF at reservation, never at the paid callback.
+      // No bytes or code are returned to the browser. The SIF intent will pin the proof.
+      if ($giftCutoverEnabled && getenv('SIF_GIFT_WEB_CARD_ENABLED') === '1') {
+         if (!class_exists(\Prisma\Sif\Service\WebGiftCardReservationCustody::class, false)) {
+            require_once __DIR__ . '/WebGiftCardReservationCustody.php';
+         }
+         $publicRoot = basename(__DIR__) === 'app'
+            ? dirname(__DIR__) . '/public' : dirname(__DIR__, 2) . '/public';
+         $custody = new \Prisma\Sif\Service\WebGiftCardReservationCustody($publicRoot);
+         $card = \Prisma\Sif\Service\WebGiftCardReservationCustody::fields([
+            'CCURS' => $noticeCourseCode, 'NOM_CURS' => $noticeCourse, 'ESTIL' => $noticeStyle,
+            'DESTI' => $noticeDestination, 'DEDICATORIA' => $noticeDedication,
+            'ORIGEN' => $noticeOrigin, 'CODI' => $noticeGiftCode,
+         ]);
+         $prepared = $custody->prepare($noticeId, $card, static fn(array $f): string =>
+            GiftCardPdfGenerator::renderPdf($f['course_code'], $f['course_title'], $f['style'],
+               $f['recipient'], $f['dedication'], $f['sender'], $f['code'], PrismaPayUrls::webBase()),
+            $reservationCreated);
+         if ($prepared === null) throw new RuntimeException('GIFT_WEB_CARD_RECONCILIATION_REQUIRED');
+         unset($prepared, $card);
       }
       $noticeEscape = static function($value): string {
          return htmlspecialchars((string) $value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');

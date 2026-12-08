@@ -1,0 +1,19 @@
+# DEC-UC017-PDF-REGAL-WEB-2026-12-08-01
+
+**ACORDADA expressament el 08/12/2026 per Meriem:** «apunta aquesta decisió i aplica», després de confirmar que la targeta es pot generar quan es crea el regal i enviar només després del pagament.
+
+Substitueix parcialment DEC-UC017-PDF-REGAL-POSTPAGAMENT-2026-11-28-01 en ubicació i moment del render. Preserva pagament, factura, dret, codi, vigència, verificació d'integritat, destinatari autoritzat, outbox existent i no exposició pública. La targeta és un document comercial, no fiscal.
+
+## Contracte
+- WEB: crear regal i codi original, llegir personalització de la fila persistent (no POST), generar PDF definitiu en confirmar la reserva i conservar-lo fora del DocumentRoot; no retornar-lo ni adjuntar-lo al correu de comanda. No incloure caducitat dependent del cobrament.
+- Custòdia: directori privat, identificador intern regal.ID + entorn (no CODI al nom), PDF i metadades SHA-256 publicats conjuntament, sense sobreescriptura de targeta completa. Fitxers 0600 i directori 0700; configuració explícita. No regeneració en replay, no lliurament prepagament.
+- SIF: nou intent Redsys verifica la targeta preparada i congela prova (identitat, hash de camps, hash del PDF, mida) dins SNAPSHOT_JSON. En pagament confirmat/dret acreditat, el compositor recupera només els bytes exactes i conserva les guardes existents. No render postpagament per intents marcats, fins i tot si el flag canvia. Els intents antics no marcats i documents SIF existents mantenen el circuit anterior; no migració ni backfill.
+- En cas d'absència/corrupció/desajust, bloquejar el nou intent abans de cobrar o deixar el lliurament en incidència després del cobrament; no crear cap codi ni factura nova. Una reserva ja inserida amb fallada de render requereix reconciliació explícita (no regenerar automàticament en replay); cal definir operativa de recuperació d'impagats abans del GO.
+- No canviar el circuit legacy amb cutover OFF; no reobrir històrics, permisos Intranet, ni lliurament fiscal separat ajornats.
+
+## Opció tècnica candidata (pendent d'acreditació Comvive)
+Arrel física de WEB privada, compartida amb PAY del mateix entorn, amb accés de lectura dels processos autoritzats. No API ni URL pública; si els UID/ACL o open_basedir de Comvive impedeixen accés compartit, implementar transport intern autenticat amb permisos de lectura i hash, no obrir el directori. Aquesta opció és una decisió tècnica de la candidata, no configuració real acreditada.
+- SIF_GIFT_WEB_CARD_ENABLED=1 en WEB i PAY només després de QA i coordinació amb cutover; per defecte 0. SIF_GIFT_WEB_CARD_ROOT i SIF_GIFT_WEB_PUBLIC_ROOT són rutes absolutes físiques, no URL. Arrel dedicada i privada per entorn, sense permisos a altres; fitxers 0600 exigeixen identitat de procés compatible.
+- No retirar les rutes ni desactivar unilateralment durant intents nous/retirement; conservar lectura dels marcats i conciliar qualsevol rollback abans de generar nous intents.
+- No desplegament, migracions, flags reals ni SMTP. Reconciliar #2114 (RegalCurs i manifest) i altres PR abans del merge.
+- Proves pendents: PHP, Dompdf, MySQL, hosting i HTTP, permís físic, reserva amb error/replay, prepagament sense exposició, nou intent/KO/OK/replay, canvi de personalització, corrupció, concurrència, mateix hash al correu; regressió d'intents antics sense marcador.

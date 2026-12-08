@@ -1,3 +1,9 @@
+## 2026-12-08 · DEC-UC017-PDF-REGAL-WEB-2026-12-08-01 — Generació anticipada i custòdia WEB privada de la targeta regal
+
+**ACORDADA expressament per Meriem:** generar el PDF en confirmar el regal, mantenir-lo a WEB privat i lliurar-lo només després del pagament acreditat pel SIF. Supera parcialment la decisió del 28/11/2026 (moment/ubicació), no les guardes econòmiques, integritat ni lliurament. Candidata amb prova del PDF congelada a l'intent; configuració compartida WEB/PAY i QA pendents. [Decisió](DEC-UC017-PDF-REGAL-WEB-2026-12-08-01.md).
+
+---
+
 ## 2026-12-07 · DEC-INTRANET-CODI-COMPLET-2026-10-14-01 · Intranet completa amb VeriFactu (ratificació de la decisió del 14/10/2026)
 
 **ACORDADA expressament per Meriem el 14/10/2026 i ratificada el 07/12/2026.** [`intranet/` ha de contenir tota la intranet principal amb VeriFactu integrat](DEC-INTRANET-CODI-COMPLET-2026-10-14.md): codi conservat, adaptat i nou i dependències revisades. **SUPERADA PER aquesta decisió:** la limitació a codi «modificat o nou» del README d'intranet i a «només codi desenvolupat/modificat» del protocol UC. No copiar originals en bloc, no restaurar mutadors fiscals substituïts ni desplaçar el nucli SIF. Es preserva l'històric, la revisió selectiva i la traçabilitat.
