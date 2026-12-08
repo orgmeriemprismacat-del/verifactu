@@ -58,8 +58,14 @@ def identity_model(anchor, rows, names, basis="DNI", read_complete=True):
     if not read_complete:
         raise GuardFailure(503)
     if basis == "DNI" and schema_model(names):
-        return classification_model(anchor, rows)
-    return rows  # schema0 and EMAIL_NAME retain the original population.
+        classification_model(anchor, rows)
+        if anchor[FIELDS[0]] is not None:
+            rows = [row for row in rows if row.get("DNI") == anchor.get("DNI")
+                    and all(row[field] == anchor[field] for field in FIELDS)]
+            if not any(row["ID"] == anchor["ID"] for row in rows):
+                raise GuardFailure(409)
+            return [{key: value for key, value in row.items() if key not in FIELDS} for row in rows]
+    return [{key: value for key, value in anchor.items() if key not in FIELDS}]
 
 
 class EconomicDocumentSourceModel(unittest.TestCase):
@@ -90,12 +96,14 @@ class EconomicDocumentSourceModel(unittest.TestCase):
         for anchor, rows in (
             (classified(1), [classified(1), classified(2)]),
             (classified(1), [classified(1), classified(2, "PASSAPORT", "FR")]),
-            (classified(1, "PASSAPORT", "FR"), [classified(2), classified(3, "PASSAPORT", "FR")]),
-            (classified(1, "PASSAPORT", "FR"), [classified(2, "PASSAPORT", "FR", "COURSE-B")]),
+            (classified(1, "PASSAPORT", "FR"), [classified(1, "PASSAPORT", "FR"), classified(2), classified(3, "PASSAPORT", "FR")]),
+            (classified(1, "PASSAPORT", "FR"), [classified(1, "PASSAPORT", "FR"), classified(2, "PASSAPORT", "FR", "COURSE-B")]),
         ):
             with self.subTest(anchor=anchor, rows=rows):
                 output = identity_model(anchor, rows, list(FIELDS))
-                self.assertEqual([row["ID"] for row in output], [row["ID"] for row in rows])
+                expected = ([anchor["ID"]] if anchor[FIELDS[0]] is None else
+                            [row["ID"] for row in rows if all(row[field] == anchor[field] for field in FIELDS)])
+                self.assertEqual([row["ID"] for row in output], expected)
                 self.assertTrue(all(field not in row for row in output for field in FIELDS))
 
     def test_schema0_compatibility_and_email_name_independence(self):
@@ -142,16 +150,13 @@ class EconomicDocumentSourceModel(unittest.TestCase):
         code = (ROOT / SOURCE).read_text(encoding="utf-8")
         entry = code.split("public function findPersonEnrollmentSet(", 1)[1].split("public function findInvoiceUuidsForEnrollments(", 1)[0]
         self.assertIn("private const DOCUMENT_CLASSIFICATION_SELECT = ', TIPUS_DOCUMENT, PAIS_EMISSOR_DOCUMENT';", code)
-        self.assertLess(entry.index("$anchor = $this->findEnrollment("), entry.index("if ($document !== '')"))
-        self.assertLess(entry.index("if ($document !== '')"), entry.index("$this->hasDocumentClassificationColumns("))
-        self.assertIn("WHERE UPPER(TRIM(DNI)) = ?", entry)
+        self.assertLess(entry.index("$anchor = $this->findEnrollment("), entry.index("WHERE BINARY DNI = BINARY ?"))
+        self.assertIn("WHERE BINARY DNI = BINARY ?", entry)
         self.assertIn("ORDER BY ID ASC", entry)
         self.assertIn("($this->maxEnrollments + 1)", entry)
-        email = entry.split("} elseif ($email !== ''", 1)[1].split("} else {", 1)[0]
-        self.assertNotIn("classificationSelect", email)
-        self.assertNotIn("hasDocumentClassificationColumns", email)
-        for clause in ("WHERE LOWER(TRIM(CORREU)) = ?", "AND UPPER(TRIM(NOM)) = ?", "AND UPPER(TRIM(COGNOMS)) = ?"):
-            self.assertIn(clause, email)
+        self.assertIn("ENROLLMENT_ONLY", entry)
+        self.assertNotIn("WHERE LOWER(TRIM(CORREU))", entry)
+        self.assertIn("SHOW COLUMNS FROM inscripcions", code)
         self.assertNotRegex(code, r"SELECT\s+\*")
 
     def test_production_anchor_pair_set_and_output_stripping(self):

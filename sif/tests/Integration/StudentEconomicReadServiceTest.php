@@ -186,7 +186,7 @@ final class StudentEconomicReadServiceTest
         Assert::same([42, 43], $result['person']['enrollment_ids']);
     }
 
-    public function testEmailFallbackRequiresMatchingNameAndSurname(): void
+    public function testEmailAndNameDoNotAuthorizeEconomicExpansion(): void
     {
         $db = TestDatabase::fresh();
         $db->exec(
@@ -228,8 +228,44 @@ final class StudentEconomicReadServiceTest
             $this->auditContext('economic-email-name')
         );
 
-        Assert::same('EMAIL_NAME', $result['person']['identity_basis']);
-        Assert::same([50, 51], $result['person']['enrollment_ids']);
+        Assert::same('ENROLLMENT_ONLY', $result['person']['identity_basis']);
+        Assert::same([50], $result['person']['enrollment_ids']);
+    }
+
+
+    public function testCreditOwnershipRequiresEnrollmentHolderAndProvenance(): void
+    {
+        $db = TestDatabase::fresh();
+        $this->createLegacyEnrollmentFixture($db);
+        $economic = $this->createEconomicFixture($db);
+        $insert = $db->prepare(
+            "INSERT INTO credit_balance
+             (UUID_CREDIT,HOLDER_TYPE,HOLDER_ID,HOLDER_NIF_CIF,HOLDER_NOM_RAO,
+              IMPORT_ORIGINAL,IMPORT_DISPONIBLE,SOURCE_TYPE,SOURCE_ID,UUID_FACTURA_ORIGEN,ESTAT)
+             VALUES (?,?,?,?,?,'99.00','99.00',?,?,?,'ACTIVE')"
+        );
+        // Same document, unrelated legacy person; same document and linked
+        // origin but company/payer ownership; another enrollment's holder ID.
+        $insert->execute(['bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb','PERSON',null,'00000000T','Other', 'LEGACY',null,null]);
+        $insert->execute(['cccccccc-cccc-4ccc-8ccc-cccccccccccc','ENTITY',null,'00000000T','Company', 'INSCRIPCIO',42,$economic['invoice_a']]);
+        $insert->execute(['dddddddd-dddd-4ddd-8ddd-dddddddddddd','INSCRIPCIO',99,'00000000T','Other', 'INSCRIPCIO',42,$economic['invoice_a']]);
+        $insert->execute(['eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee','PAYER',null,'00000000T','Gift buyer', 'INSCRIPCIO',42,$economic['invoice_a']]);
+        $insert->execute(['ffffffff-ffff-4fff-8fff-ffffffffffff','INSCRIPCIO',42,'00000000T','Person', 'LEGACY',null,null]);
+
+        foreach (['FULL', 'MINIMAL'] as $projection) {
+            $result = $this->service($db)->view($this->actor($projection), 42,
+                $this->auditContext('credit-ownership-' . $projection));
+            Assert::same(['aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'], array_column($result['credit_balances'], 'UUID_CREDIT'));
+            Assert::same('30.00', $result['summary']['active_credit']);
+            Assert::same($projection === 'FULL', $result['pending_review']['credit_attribution_requires_review']);
+        }
+
+        $actor = $this->actor('FULL');
+        $actor['student_economic_scope'] = ['projection' => 'FULL', 'enrollments' => [42 => 'FULL', 43 => 'MINIMAL']];
+        $result = $this->service($db)->view($actor, 42, $this->auditContext('credit-restricted'));
+        Assert::same([42], $result['person']['enrollment_ids']);
+        Assert::same(false, $result['pending_review']['credit_attribution_requires_review']);
+        Assert::same(6, (int) $db->query('SELECT COUNT(*) FROM credit_balance')->fetchColumn());
     }
 
     private function service(\PDO $db): StudentEconomicReadService
@@ -286,6 +322,8 @@ final class StudentEconomicReadServiceTest
                 COGNOMS VARCHAR(150) NULL,
                 CORREU VARCHAR(190) NULL,
                 DNI VARCHAR(30) NULL,
+                TIPUS_DOCUMENT VARCHAR(30) NULL DEFAULT 'DNI',
+                PAIS_EMISSOR_DOCUMENT CHAR(2) NULL DEFAULT 'ES',
                 TELEFON VARCHAR(30) NULL,
                 ADRECA VARCHAR(255) NULL,
                 Codi_Postal VARCHAR(20) NULL,
