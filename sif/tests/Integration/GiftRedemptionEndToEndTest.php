@@ -276,6 +276,7 @@ final class GiftRedemptionEndToEndTest
 
         $delivery = new \Prisma\Sif\Service\NotificationOutboxDeliveryService(new UuidGenerator());
         Assert::same(false, $delivery->claim($db, $oldUuid, 'SMTP', $oldHash, $code)['should_send']);
+        Assert::same(false, $delivery->claim($db, $replacementUuid)['should_send']);
         $claim = $delivery->claim($db, $replacementUuid, 'SMTP', $currentHash, $code);
         Assert::same(true, $claim['should_send']);
         $delivery->complete($db, $replacementUuid, $claim['uuid_delivery_attempt'], true);
@@ -283,8 +284,9 @@ final class GiftRedemptionEndToEndTest
 
         // Ambiguous pre-policy SMTP claim must not be superseded.
         $other = 'GIFT_REDEEM_SECRETARY_CONFIRMATION';
+        Assert::same(true, $delivery->claim($db, $ids[$other], 'SMTP', $currentHash, $other)['should_send']);
+        // Fixture simulates a historical in-flight attempt after current claim.
         $setOld->execute([$oldHash, $ids[$other]]);
-        Assert::same(true, $delivery->claim($db, $ids[$other], 'SMTP', $oldHash, $other)['should_send']);
         Assert::throws(\Prisma\Sif\Exception\SifException::class, function () use ($recovery, $db, $ids, $other, $evidence): void {
             $recovery->recover($db, $db, $ids[$other], 'qa-reviewer', $evidence, 'test', true);
         }, 409);
