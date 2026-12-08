@@ -245,7 +245,7 @@ final class GiftRedemptionEndToEndTest
         $evidence = hash('sha256', 'synthetic-reviewed-evidence');
         Assert::throws(\Prisma\Sif\Exception\SifException::class, function () use ($recovery, $db, $oldUuid, $evidence): void {
             $recovery->recover($db, $db, $oldUuid, 'qa-reviewer', $evidence, 'production', true);
-        }, 400);
+        }, 422);
         // Ambiguous legacy USAT link must fail even when the expected gift exists.
         $db->exec("INSERT INTO regal (ID, CODI, IMPORT, FACT_REL, USAT)
             VALUES (178, 'GIFT-DUPLICATE-FIXTURE', 120.00, 987, 501)");
