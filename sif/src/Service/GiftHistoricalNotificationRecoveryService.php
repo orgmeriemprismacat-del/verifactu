@@ -146,25 +146,39 @@ final class GiftHistoricalNotificationRecoveryService
             // Revalidate the authoritative consumed right and enrollment without
             // invoking the redemption orchestrator or changing either database.
             $p = $message['payload'];
-            $business = $this->rows($db, "SELECT origin.SOURCE_ID AS GIFT_ID
+            $business = $this->rows($db, "SELECT origin.SOURCE_ID AS GIFT_ID, e.CODE_HASH
                 FROM commercial_entitlement e
                 JOIN commercial_operation dest ON dest.UUID_OPERATION = e.CONSUMED_UUID_OPERATION
                 JOIN commercial_operation origin ON origin.UUID_OPERATION = e.ORIGIN_UUID_OPERATION
+                JOIN payment_transaction pay ON pay.UUID_PAYMENT = origin.UUID_PAYMENT
                 WHERE e.UUID_ENTITLEMENT = ? AND e.ENTITLEMENT_TYPE = 'GIFT' AND e.STATUS = 'CONSUMED'
                   AND dest.UUID_OPERATION = ? AND dest.OPERATION_TYPE = 'ENROLLMENT'
                   AND dest.SOURCE_TYPE = 'INSCRIPCIO' AND dest.SOURCE_ID = ?
                   AND dest.STATUS = 'COMPLETED' AND dest.CLASSIFICATION = 'NON_BILLABLE'
                   AND dest.CLASSIFICATION_REASON = 'GIFT_REDEMPTION'
                   AND origin.SOURCE_TYPE = 'REGAL' AND origin.OPERATION_TYPE = 'GIFT_PURCHASE'
+                  AND origin.STATUS IN ('PAID', 'INVOICED', 'COMPLETED') AND origin.UUID_FACTURA IS NOT NULL
+                  AND pay.TIPUS_MOVIMENT = 'CHARGE' AND pay.ESTAT = 'CONFIRMED' AND pay.IMPORT = e.FACE_VALUE
                 FOR UPDATE", [$p['uuid_entitlement'], $p['uuid_operation'], (string) $p['enrollment_id']]);
             if (count($business) !== 1 || !ctype_digit((string) $business[0]['GIFT_ID'])
                 || (int) $business[0]['GIFT_ID'] < 1) {
                 throw SifException::conflict('Consumed gift enrollment evidence unavailable');
             }
-            $legacy = $this->rows($legacyDb, 'SELECT i.ID FROM inscripcions i
-                JOIN regal g ON g.USAT = i.ID AND BINARY g.CODI = BINARY i.pag_observacions
-                WHERE i.ID = ? AND g.ID = ?', [$p['enrollment_id'], $business[0]['GIFT_ID']]);
-            if (count($legacy) !== 1) {
+            // Check every gift linked to this enrollment, not only the expected
+            // ID. A duplicate USAT relationship or mismatching SIF code hash
+            // must never be treated as an authoritative historical link.
+            $legacy = $this->rows($legacyDb, 'SELECT g.ID AS GIFT_ID,
+                SHA2(TRIM(g.CODI), 256) AS CODE_HASH,
+                CASE WHEN BINARY TRIM(g.CODI) = BINARY TRIM(i.pag_observacions)
+                    THEN 1 ELSE 0 END AS CODE_MATCH
+                FROM inscripcions i JOIN regal g ON g.USAT = i.ID
+                WHERE i.ID = ?', [$p['enrollment_id']]);
+            if (count($legacy) !== 1
+                || (string) $legacy[0]['GIFT_ID'] !== (string) $business[0]['GIFT_ID']
+                || (int) $legacy[0]['CODE_MATCH'] !== 1
+                || !is_string($business[0]['CODE_HASH'] ?? null)
+                || !preg_match('/^[a-f0-9]{64}$/D', $business[0]['CODE_HASH'])
+                || !hash_equals($business[0]['CODE_HASH'], (string) $legacy[0]['CODE_HASH'])) {
                 throw SifException::conflict('Legacy gift enrollment not reconciled');
             }
             if (!$apply) {
