@@ -137,6 +137,7 @@ final class GiftRedemptionNotificationBundleServiceTest
             $read->execute([$firstByCode[$code]]);
             Assert::same(hash('sha256', $oldAddress), $read->fetchColumn());
         }
+        Assert::same(false, $delivery->claim($db, $firstByCode['GIFT_REDEEM_RESGUARD_SECONDARY'])['should_send']);
         Assert::same(0, (int) $db->query('SELECT COUNT(*) FROM notification_delivery_attempt')->fetchColumn());
 
         // Simulate pre-cutover claims with the old hash, without any real SMTP.
@@ -144,11 +145,21 @@ final class GiftRedemptionNotificationBundleServiceTest
         $sendingCode = 'GIFT_REDEEM_INTERNAL_DETAIL_PRIMARY';
         $sentCode = 'GIFT_REDEEM_RESGUARD_PRIMARY';
         foreach ([$sendingCode, $sentCode] as $code) {
+            // Recreate pre-policy delivery history as a fixture. The current
+            // claim must refuse the historical hash even if the caller agrees.
             $oldClaim = $delivery->claim(
                 $db, $firstByCode[$code], 'SMTP',
                 hash('sha256', $historical[$code]), $code
             );
+            Assert::same(false, $oldClaim['should_send']);
+            Assert::same('RECIPIENT_MISMATCH_REQUIRES_REVIEW', $oldClaim['reason']);
+            $stmt->execute([hash('sha256', $recipients[$code]), $code]);
+            $oldClaim = $delivery->claim(
+                $db, $firstByCode[$code], 'SMTP',
+                hash('sha256', $recipients[$code]), $code
+            );
             Assert::same(true, $oldClaim['should_send']);
+            $stmt->execute([hash('sha256', $historical[$code]), $code]);
             if ($code === $sentCode) {
                 $delivery->complete(
                     $db, $firstByCode[$code], $oldClaim['uuid_delivery_attempt'], true
