@@ -173,6 +173,7 @@ final class RedsysGiftPaymentIntentService
                 $requestedOrder = trim((string) ($input['ds_order'] ?? ''));
                 $expiresAt = null;
                 $retirementCheckoutEvidence = null;
+                $retiredCardProof = null;
                 if ($cutover) {
                     $linked = $staged['uuid_intent'];
                     if ($pending === [] && $linked !== null) {
@@ -190,6 +191,18 @@ final class RedsysGiftPaymentIntentService
                         $usage=$used->fetchAll(\PDO::FETCH_ASSOC);
                         if(count($usage)!==1 || !in_array(trim((string)$usage[0]['USAT']),['','0'],true)) {
                             throw SifException::conflict('REGAL already used or ambiguous');
+                        }
+                        // Preserve the pinned commercial card even if the feature flag changes.
+                        $priorStmt = $sifDb->prepare('SELECT SNAPSHOT_JSON FROM redsys_payment_intent WHERE UUID_INTENT=? AND SOURCE_TYPE=? AND SOURCE_ID=?');
+                        if (!$priorStmt || !$priorStmt->execute([$linked, 'REGAL', (string) $giftId])) {
+                            throw SifException::conflict('REGAL prior intent unavailable');
+                        }
+                        $priorRows = $priorStmt->fetchAll(\PDO::FETCH_COLUMN);
+                        $prior = count($priorRows) === 1 ? json_decode((string) $priorRows[0], true, 64, JSON_THROW_ON_ERROR) : null;
+                        if (!is_array($prior)) throw SifException::conflict('REGAL prior intent snapshot unavailable');
+                        if (array_key_exists('web_gift_card', $prior)) {
+                            if (!is_array($prior['web_gift_card'])) throw SifException::conflict('REGAL WEB card proof invalid');
+                            $retiredCardProof = $prior['web_gift_card'];
                         }
                         $retirement->retire($sifDb,$giftId,$staged,$gift,$confirmation);
                         $staged['uuid_intent'] = null;
@@ -288,10 +301,10 @@ final class RedsysGiftPaymentIntentService
                     if ($cutover && $this->intentRepository->findByDsOrder($sifDb,$dsOrder,true) !== null) {
                         throw SifException::conflict('New REGAL attempt cannot reuse a bank order');
                     }
-                    if ($cutover && (WebGiftCardReservationCustody::enabled()
+                    if ($cutover && ($retiredCardProof !== null || WebGiftCardReservationCustody::enabled()
                         || trim((string) getenv('SIF_GIFT_WEB_CARD_ROOT')) !== '')) {
                         $card = (new WebGiftCardReservationCustody(dirname(__DIR__, 2) . '/public'))
-                            ->read($giftId, WebGiftCardReservationCustody::fields($gift));
+                            ->read($giftId, WebGiftCardReservationCustody::fields($gift), $retiredCardProof);
                         if ($card === null) throw SifException::conflict('REGAL WEB card requires reconciliation before payment');
                         $snapshot['web_gift_card'] = $card['proof'];
                         unset($card);

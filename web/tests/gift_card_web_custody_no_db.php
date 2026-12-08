@@ -41,6 +41,13 @@ try {
     rejects(fn()=> $pay->read(1,$changed,$first['proof']));
     $wrong = $first['proof']; $wrong['pdf_sha256']=str_repeat('0',64);
     rejects(fn()=> $pay->read(1,$fields,$wrong));
+    $seal = $base . '/cards/development-gift-1.sealed';
+    $sealBytes = file_get_contents($seal);
+    unlink($seal);
+    rejects(fn()=> $pay->read(1,$fields,$first['proof']));
+    rejects(fn()=> $web->prepare(1,$fields,$render,false));
+    ok($calls === 1, 'Missing seal must not authorize delivery or regeneration');
+    file_put_contents($seal,$sealBytes); chmod($seal,0600);
     $pdf = $base . '/cards/development-gift-1/card.pdf';
     file_put_contents($pdf, "%PDF-1.4\ncorrupt\n%%EOF\n");
     rejects(fn()=> $pay->read(1,$fields,$first['proof']));

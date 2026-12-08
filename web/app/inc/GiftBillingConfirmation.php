@@ -6,6 +6,40 @@ final class GiftBillingConfirmation
 {
     private const KEY = 'uc017_billing_confirmation_v1';
 
+    /** Only PAY's verified fresh context can select the automatic buyer recipient.
+     *  Never pass request fields into $verified or $trusted.
+     */
+    public static function forFreshBuyer(array $trusted, string $token, array $verified): array
+    {
+        self::assertGift($trusted, $token);
+        $billing = $trusted['billing'] ?? null;
+        if (($verified['source'] ?? null) !== 'PAY_ACCESS_FRESH_ENROLLMENT'
+            || ($verified['source_type'] ?? null) !== 'REGAL'
+            || ($verified['kind'] ?? null) !== 'GIFT_BUYER'
+            || ($verified['idpag'] ?? null) !== $trusted['gift_scope']['gift_id']
+            || !is_array($billing)
+            || ($trusted['buyer_fiscal_classified'] ?? false) !== true) {
+            throw new RuntimeException('GIFT_FRESH_BUYER_BILLING_REQUIRED');
+        }
+        foreach (['name'=>'name','document'=>'nif','email'=>'email'] as $payerKey => $billingKey) {
+            if (!is_string($verified[$payerKey] ?? null) || !is_string($billing[$billingKey] ?? null)
+                || trim($verified[$payerKey]) === '') throw new RuntimeException('GIFT_FRESH_BUYER_CHANGED');
+            $left = trim($verified[$payerKey]); $right = trim($billing[$billingKey]);
+            if ($payerKey === 'email') { $left = strtolower($left); $right = strtolower($right); }
+            if (!hash_equals($left, $right)) throw new RuntimeException('GIFT_FRESH_BUYER_CHANGED');
+        }
+        $billing = CourseBillingConfirmation::normalize($billing);
+        return [
+            'billing' => $billing,
+            // Existing signed SIF contract: the payer is not the cardholder proof.
+            'payer' => CourseBillingConfirmation::normalizePayer([
+                'name'=>$verified['name'], 'document'=>$verified['document'], 'source'=>'PAY_CHECKOUT_DECLARED',
+            ]),
+            'gift_scope' => $trusted['gift_scope'],
+            'confirmed_at' => gmdate('Y-m-d\TH:i:s\Z'),
+        ];
+    }
+
     public static function begin(array $trusted, string $token, array $payer): string
     {
         self::assertGift($trusted, $token);

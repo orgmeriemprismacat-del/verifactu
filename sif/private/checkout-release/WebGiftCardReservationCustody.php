@@ -132,7 +132,9 @@ final class WebGiftCardReservationCustody
         $bytes = $this->readFile($dir . '/card.pdf', self::MAX_BYTES);
         $this->assertPdf($bytes);
         $proof = $this->proof($giftId, $card, $bytes);
-        if (!self::sameProof(json_decode($meta, true, 16, JSON_THROW_ON_ERROR), $proof)
+        $seal = $this->readFile($dir . '.sealed', 4096);
+        if (!self::sameProof(json_decode($seal, true, 16, JSON_THROW_ON_ERROR), $proof)
+            || !self::sameProof(json_decode($meta, true, 16, JSON_THROW_ON_ERROR), $proof)
             || ($frozenProof !== null && !self::sameProof($frozenProof, $proof))
             || $this->readFile($dir . '/metadata.json', 4096) !== $meta
             || !hash_equals($proof['pdf_sha256'], hash('sha256', $this->readFile($dir . '/card.pdf', self::MAX_BYTES)))) {

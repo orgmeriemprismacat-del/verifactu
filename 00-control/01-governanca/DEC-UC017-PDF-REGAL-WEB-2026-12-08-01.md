@@ -24,3 +24,7 @@ Arrel física de WEB privada, compartida amb PAY del mateix entorn, amb accés d
 - Regressions preparades per fallada inicial, camps divergents, recuperació i desaparició del PDF després de segell. Proves reals, permisos, compatibilitat de flags i Comvive pendents. No GO.
 
 - Resposta AJAX 503 específica en fallada de custòdia després de reservar: no iniciar altra comanda ni pagar, repetir la mateixa confirmació. La sessió de previsualització no es consumeix en excepció; cal acreditar la conducta real del JS i del token temporal en DEV/PRE. No prometre recuperació passada la caducitat o si cal reconciliació explícita.
+
+## Reconciliació de la #2149 amb main
+- Preserva la nova confirmació fiscal del comprador (metadades i fresh ticket), incorpora el desbordament #2114 i el tractament específic AJAX/JS de la preparació fallida sense iniciar una altra reserva.
+- La lectura exigeix també el segell de publicació coherent amb el PDF; un reintent després de denegació conserva la prova del document original encara que canviï el flag. Sense activació de flags ni desplegament. QA real de Comvive i flux complet pendent.
