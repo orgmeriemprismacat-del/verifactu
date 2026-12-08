@@ -56,6 +56,7 @@ $run = static fn(array $o, array $s, array $c, array $r, array $f): array =>
 $proof = $run($origin,$snapshot,$current,$relation,$frozen);
 $check($proof['delivery_scope']==='SEPARATE_REQUIRED','different recipients');
 $check($proof['send_allowed']===false,'provenance never authorizes SMTP');
+$check($proof['ds_order']==='1234ABC' && $proof['gift_id']==='42','resguard order and gift identity bound');
 $check(!str_contains(json_encode($proof),'@') && !str_contains(json_encode($proof),'synthetic-gift'),'no raw address or gift code');
 $same = $snapshot;
 $same['gift']['MAILC'] = 'Fiscal@Example.test';

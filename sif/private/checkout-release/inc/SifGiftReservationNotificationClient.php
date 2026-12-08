@@ -42,7 +42,7 @@ final class SifGiftReservationNotificationClient
         }
     }
 
-    public function enqueue(int $giftId): array
+    public function enqueue(int $giftId, bool $reservationCreated = false, array $internalContentHashes = []): array
     {
         if ($giftId <= 0) {
             throw new InvalidArgumentException('Invalid gift reservation ID');
@@ -51,6 +51,8 @@ final class SifGiftReservationNotificationClient
         $decoded = $this->post([
             'action' => 'enqueue',
             'gift_id' => $giftId,
+            'reservation_created' => $reservationCreated,
+            'internal_content_hashes' => $internalContentHashes,
         ]);
 
         $bundle = $decoded['bundle'] ?? null;

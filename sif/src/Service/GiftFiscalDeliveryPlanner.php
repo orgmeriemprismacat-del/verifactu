@@ -23,10 +23,12 @@ final class GiftFiscalDeliveryPlanner
         }
         // Capture existing direct invoice/payment notifications, including
         // earlier policies and different contacts; unknown types block.
-        // No personal addresses, PDFs or PAYLOAD_JSON need to leave this query.
+        // Read only the internal resguard payload for exact identity reconciliation;
+        // never include it in the returned plan or log it.
         $notices = $this->rows($db, "SELECT UUID_NOTIFICATION, TEMPLATE_CODE,
             TEMPLATE_VERSION, RECIPIENT_TYPE, RECIPIENT_HASH, UUID_FACTURA,
-            UUID_PAYMENT, IDEMPOTENCY_KEY, STATUS
+            UUID_PAYMENT, IDEMPOTENCY_KEY, STATUS, CORRELATION_ID,
+            CASE WHEN TEMPLATE_CODE='GIFT_PAYMENT_RESGUARD' THEN PAYLOAD_JSON ELSE NULL END AS PAYLOAD_JSON
             FROM notification_outbox
             WHERE UUID_FACTURA=? OR UUID_PAYMENT=?
             LIMIT 101", [$invoiceUuid, $proof['payment_uuid']]);
@@ -83,6 +85,7 @@ final class GiftFiscalDeliveryPlanner
         $key = self::key($proof);
         $own = [];
         $commercial = [];
+        $resguards = 0;
         foreach ($notices as $row) {
             if (!is_array($row)) return ['state'=>'REVIEW_REQUIRED'] + $result;
             $code = $row['TEMPLATE_CODE'] ?? null;
@@ -96,6 +99,12 @@ final class GiftFiscalDeliveryPlanner
                 && ($row['UUID_PAYMENT'] ?? null) === $proof['payment_uuid']
                 && ($row['RECIPIENT_HASH'] ?? null) === $proof['buyer_hash']) {
                 if ($code === 'GIFT_PAYMENT_CONFIRMED') $commercial[] = $row;
+                continue;
+            }
+            if ($code === GiftPaymentResguard::CODE) {
+                if (++$resguards > 1 || !self::matchesResguard($proof, $row)) {
+                    return ['state'=>'EXISTING_NOTIFICATION_REVIEW'] + $result;
+                }
                 continue;
             }
             if ($code === self::TEMPLATE
@@ -157,6 +166,34 @@ final class GiftFiscalDeliveryPlanner
         // READY is only metadata; PDF bytes, authorization, duplicate fence
         // and atomic audit are still required. No writing path in this class.
         return ['state'=>'CANDIDATE_REQUIRES_AUTHORIZATION'] + $result;
+    }
+
+    /** Ignore only a fully bound, independent internal payment receipt. */
+    private static function matchesResguard(array $proof, array $row): bool
+    {
+        $order = $proof['ds_order'] ?? null;
+        $id = $proof['gift_id'] ?? null;
+        if (!is_string($order) || preg_match('/^[0-9]{4}[A-Za-z0-9]{0,8}$/D', $order) !== 1
+            || !is_string($id) || preg_match('/^[1-9][0-9]*$/D', $id) !== 1
+            || (string)(int)$id !== $id || (int)$id <= 0) {
+            return false;
+        }
+        try {
+            $command = GiftPaymentResguard::command($order, (int)$id,
+                $proof['invoice_uuid'], $proof['payment_uuid']);
+            foreach (['idempotency_key','template_code','template_version','recipient_type',
+                'recipient_hash','uuid_factura','uuid_payment','correlation_id'] as $field) {
+                if (($row[strtoupper($field)] ?? null) !== $command[$field]) return false;
+            }
+            $payload = json_decode((string)($row['PAYLOAD_JSON'] ?? ''), true, 32, JSON_THROW_ON_ERROR);
+            if (!is_array($payload)) return false;
+            $expected = $command['payload'];
+            ksort($payload, SORT_STRING);
+            ksort($expected, SORT_STRING);
+            return $payload === $expected;
+        } catch (\RuntimeException | \JsonException) {
+            return false;
+        }
     }
 
     private static function key(array $proof): string

@@ -157,6 +157,8 @@ final class GiftFiscalDeliveryEvidence
             'invoice_uuid' => $invoiceUuid,
             'payment_uuid' => $origin['UUID_PAYMENT'],
             'intent_uuid' => $origin['UUID_INTENT'],
+            'ds_order' => $order,
+            'gift_id' => (string) $id,
             'fiscal_recipient_hash' => hash('sha256', $email),
             'buyer_hash' => hash('sha256', $buyer),
             'delivery_scope' => hash_equals($email, $buyer) ? 'BUYER_SCOPE' : 'SEPARATE_REQUIRED',

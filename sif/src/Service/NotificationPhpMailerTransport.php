@@ -69,6 +69,25 @@ final class NotificationPhpMailerTransport implements NotificationMailTransportI
         return $banner . $html;
     }
 
+    /** Fail closed for the independent REGAL KO archive before SMTP delivery. */
+    public static function assertDeniedGiftResguardEnvelope(array $message, string $environment, string $destination): void
+    {
+        $recipient = (string) ($message['to'] ?? '');
+        if (!RedsysDeniedPaymentNoticePolicy::giftEnabled()
+            || $environment !== getenv('SIF_ENV')
+            || !PaymentResguardCopyPolicy::matchesRecipient($recipient)
+            || ($message['attachments'] ?? null) !== []
+            || ($message['archive_payment_copy'] ?? null) !== false
+            || ($environment === 'development'
+                && in_array(strtolower(trim($destination)), [
+                    PaymentResguardCopyPolicy::RECIPIENT, 'resguard.gestio@prisma.cat'
+                ], true))
+            || ($environment !== 'development'
+                && !PaymentResguardCopyPolicy::matchesRecipient($destination))) {
+            throw new \RuntimeException('Unsafe denied gift resguard envelope');
+        }
+    }
+
     /**
      * REGAL fiscal dispatch was audited before transport. Do not silently
      * redirect that audited address or change environment in the adapter.
@@ -127,6 +146,30 @@ final class NotificationPhpMailerTransport implements NotificationMailTransportI
         $destination = ($this->config['env'] ?? '') === 'development'
             ? (string) $this->config['dev_test_recipient']
             : $recipient;
+        $isGiftArchive = static fn(string $address): bool => in_array(
+            strtolower(trim($address)), [PaymentResguardCopyPolicy::RECIPIENT, 'resguard.gestio@prisma.cat'], true
+        );
+        $giftResguard = str_starts_with($messageKey, 'NOTIFY|' . GiftPaymentResguard::CODE . '|ORDER:');
+        if (str_starts_with($messageKey, 'NOTIFY|REDSYS_DENIED|' . RedsysDeniedPaymentNoticePolicy::GIFT_RESGUARD . '|ORDER:')) {
+            self::assertDeniedGiftResguardEnvelope($message, (string) ($this->config['env'] ?? ''), $destination);
+        }
+        $giftCard = str_starts_with($messageKey, 'NOTIFY|GIFT_PAYMENT_CONFIRMED|ORDER:')
+            || str_starts_with($messageKey, 'UC017|GIFT_CARD_RESEND|')
+            || str_starts_with($messageKey, 'NOTIFY|REDSYS_DENIED|' . RedsysDeniedPaymentNoticePolicy::GIFT_BUYER . '|ORDER:');
+        if ($giftResguard && (!GiftPaymentResguard::smtpAllowed()
+            || ($this->config['env'] ?? '') !== getenv('SIF_ENV')
+            || !PaymentResguardCopyPolicy::matchesRecipient($recipient)
+            || ($message['attachments'] ?? null) !== []
+            || ($message['archive_payment_copy'] ?? null) !== false
+            || (($this->config['env'] ?? '') === 'development'
+                && $isGiftArchive($destination)))) {
+            throw new \RuntimeException('Unsafe gift resguard envelope');
+        }
+        if ($giftCard && (($message['archive_payment_copy'] ?? false) !== false
+            || $isGiftArchive($recipient)
+            || $isGiftArchive($destination))) {
+            throw new \RuntimeException('Gift card cannot be delivered to payment archive');
+        }
         self::assertGiftFiscalDestination(
             $message, $messageKey, $destination,
             (string) $this->config['env'], (string) getenv('SIF_ENV')
@@ -221,6 +264,13 @@ final class NotificationPhpMailerTransport implements NotificationMailTransportI
             throw new \RuntimeException('SMTP did not confirm acceptance');
         }
 
-        return substr($mail->getLastMessageID() ?: $mail->MessageID, 0, 120);
+        $providerRef = $mail->getLastMessageID() ?: $mail->MessageID;
+        // The delivery ledger retains the explicit QA/real-envelope distinction.
+        // SMTP acceptance is not evidence that a human received/read the mail.
+        if ($giftResguard) {
+            $providerRef = (($this->config['env'] ?? '') === 'development'
+                ? 'QA:' : 'RESGUARD:') . $providerRef;
+        }
+        return substr($providerRef, 0, 120);
     }
 }

@@ -13,3 +13,106 @@
 .form-group .select-list li.prisma-option-active a {
     color: inherit;
 }
+
+/* Shared visual contract for CURS, REGALA and BESCANVIA.
+ * Keep inline validation in document flow; avoid overlaying inputs on narrow screens.
+ * Existing field identifiers and validators remain unchanged. */
+.prisma-container .form-group > label[for] .req,
+.prisma-container .form-group .element-selected .req {
+    color: #8d9cb7;
+    margin-left: 1px;
+    font-weight: 700;
+}
+.prisma-container .form-group > .form-control:focus-visible {
+    outline: 2px solid #176a9b;
+    outline-offset: 2px;
+}
+.prisma-container .form-group > .form-control,
+.prisma-container .form-group > .select {
+    min-width: 0;
+    max-width: 100%;
+    box-sizing: border-box;
+}
+.prisma-container .form-group > .select {
+    min-height: 35px;
+    height: auto;
+    padding-top: 6px;
+    padding-bottom: 6px;
+    padding-right: 32px;
+}
+.prisma-container .form-group > .select .element-selected {
+    min-width: 0;
+    line-height: 1.35;
+    overflow-wrap: anywhere;
+}
+.prisma-container .form-group > .select > ul.select-list {
+    top: 100%;
+    margin-top: 0;
+    max-height: 16rem;
+    overflow-y: auto;
+    overflow-x: hidden;
+}
+.prisma-container .form-group > span[id$="_erroni"].erroni {
+    display: block !important;
+    position: static !important;
+    box-sizing: border-box;
+    height: auto;
+    max-width: 100%;
+    margin-top: 6px;
+    padding: 6px 8px !important;
+    font-size: .77rem;
+    line-height: 1.35;
+    text-align: left !important;
+    white-space: normal;
+    overflow-wrap: anywhere;
+}
+.prisma-container .form-group > span[id$="_erroni"].erroni::after {
+    content: none;
+}
+@media (max-width: 575px) {
+    .prisma-container .form-group > .select > ul.select-list {
+        max-height: 12rem;
+    }
+}
+/* Mobile controls: keep the desktop contract and enlarge tap targets. */
+@media (max-width: 767.98px) {
+    .prisma-container .form-group > .select,
+    .prisma-container .form-group > select.form-control,
+    .prisma-container select#pais_domicili.form-control {
+        min-height: 44px;
+        height: auto;
+    }
+    .prisma-container .form-group > .select > ul.select-list > li {
+        min-height: 44px;
+        box-sizing: border-box;
+    }
+}
+
+/* REGAL UC087: avoid four cramped document fields at tablet widths.
+ * Explicit row scope keeps CURS and other form rows unchanged. */
+.prisma-container .prisma-gift-document-row {
+    width: 100%;
+    align-items: flex-start !important;
+}
+.prisma-container .prisma-gift-document-row > div {
+    min-width: 0;
+}
+.prisma-container .prisma-gift-document-row #doc .element-selected,
+.prisma-container .prisma-gift-document-row #doc .select-list a {
+    white-space: normal;
+    overflow-wrap: anywhere;
+}
+.prisma-container .prisma-gift-document-row #doc .select-list a {
+    display: block;
+    text-indent: 0;
+    line-height: 1.35;
+}
+@media (min-width: 768px) and (max-width: 991.98px) {
+    .prisma-container .prisma-gift-document-row {
+        flex-wrap: wrap;
+    }
+    .prisma-container .prisma-gift-document-row > div {
+        flex: 0 0 50%;
+        max-width: 50%;
+    }
+}

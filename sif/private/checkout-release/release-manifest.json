@@ -31,7 +31,7 @@
     },
     {
       "path": "RegalCurs.php",
-      "sha256": "f9a51c48c09758fb233ebbdc954071baba002b39ca68cc3387763d43d0025fed"
+      "sha256": "82b99d260e2d4ec42709154f9840343959195684e0223baf572004558c7e9227"
     },
     {
       "path": "Uc108ConfirmationToken.php",
@@ -163,7 +163,7 @@
     },
     {
       "path": "js1619773569/mostrarBescanvia.min.js",
-      "sha256": "13c1dcc27be2a9400f1d5bf3fe1a04fc786e742bf3f7adb21ae2aa2dedb00a43"
+      "sha256": "1f173da4387d11a797a1050d9157626d8574d88ab7e9a26395d8e8f03db1213a"
     },
     {
       "path": "js1619773569/mostrarConfirmacioBescanvia.min.js",
@@ -219,7 +219,7 @@
     },
     {
       "path": "js1619773569/mostrarInscripcions.min.js",
-      "sha256": "56ff643cdd8c040a6f56a8890e7fff53d56dfdee4d8174942cac5bcb633c2534"
+      "sha256": "0e84e2b52b16d099cb8238afedb4d1f1ea23dd60a6e554e8cd61a9a4563066fd"
     },
     {
       "path": "js1619773569/mostrarInscripcionsAfiliats.min.js",
@@ -243,7 +243,7 @@
     },
     {
       "path": "js1619773569/mostrarRegal.min.js",
-      "sha256": "cf91797bd6d858957efc1d7887adb354f9e5bbfb281af84b3c40e37a482185aa"
+      "sha256": "22e1d291f6d6b1c0c69901fcad2e8f0eb91eb540a676be100987282322cbb27f"
     },
     {
       "path": "js1619773569/mostrarRespostaKoPagamentAutomatic.min.js",
@@ -287,7 +287,7 @@
     },
     {
       "path": "pagina_bescanvia.php",
-      "sha256": "40e0581087d6e1bd24b39387b99439891c0aac729805ec63a487763bde30ecd2"
+      "sha256": "45863396be0580c6bee095226f3135a51e466915b9514fc172415dff2603cad9"
     },
     {
       "path": "pagina_cdd.php",
@@ -415,7 +415,7 @@
     },
     {
       "path": "pagina_inscripcions.php",
-      "sha256": "6d2f69bb8a4f35f8712bab898f27e73527ce368588f36af3bcfb0bccd3f9b72f"
+      "sha256": "bb01b36ddbb737c667cd6950fdc806eaaf32108ab54c53e458344e31b42d4e5d"
     },
     {
       "path": "pagina_inscripcions_tastets.php",
@@ -455,7 +455,7 @@
     },
     {
       "path": "pagina_regal.php",
-      "sha256": "8cc5d4d28b1cff112be4f2fe68e2a95e40a0e690af27ead35c25094dccd11519"
+      "sha256": "a78b618561788563ba7425960670019e55783edbb85f0f9405c47db585735780"
     },
     {
       "path": "pagina_sortejos.php",
@@ -495,7 +495,7 @@
     },
     {
       "path": "realitzaPagamentRegalAutomatic.php",
-      "sha256": "aa785a1fcf3365873a7b0b07272e7a2017c3a3846ae2cc8ec7f94934fb937b45"
+      "sha256": "ff6a7a1ce8e325c52662875032b822858234388c0b2b7b4e623185874a7d4641"
     },
     {
       "path": "realitzaPagamentTallerAutomatic.php",
@@ -615,7 +615,7 @@
     },
     {
       "path": "BescanviaRegal.php",
-      "sha256": "e41ecc09bcbdedfddd889159da946cf7bcf130d8e557922f72893a35013de24a"
+      "sha256": "5cb58233f75cb7d1290361516c17b02bd90f2e58addc7ac3319cc533dd23ef59"
     },
     {
       "path": "Caroussel.php",
@@ -911,11 +911,11 @@
     },
     {
       "path": "ajax/enviarInscripcioBescanvia.php",
-      "sha256": "df388af95f54bb6254bf5f2b5a61e1497a735395980918951df0822544043e13"
+      "sha256": "57910dc51200be6918b5748e9beebc3224d20bec55fc1f05c3956a448915e656"
     },
     {
       "path": "ajax/enviarInscripcioRegal.php",
-      "sha256": "4102cbd74ea760b71d47929d1b2ff8e3a5e1ba3e5e4371d81e91b6cdba23cbe7"
+      "sha256": "cba783c8f724bd543380a8847db1117976613e903b90cd4917d28c98694851a9"
     },
     {
       "path": "ajax/enviarInscripcioTastet.php",
@@ -1211,7 +1211,7 @@
     },
     {
       "path": "css1619773569/bescanvia.min.css",
-      "sha256": "0fbc13ea9d10f482bdf84f7f277c9ad67f2261907719cd754ec4e3cd43cf203f"
+      "sha256": "90f526d25b7d5907a785a4a057001e9aabf51a8a6121a06848d6d2f8b8bc751b"
     },
     {
       "path": "css1619773569/tastet.min.css",
@@ -1359,7 +1359,7 @@
     },
     {
       "path": "css1619773569/regal.min.css",
-      "sha256": "90ed0229e61307d8d7b5925ad170ed0655403ac8bac5a06733432146b147bde5"
+      "sha256": "13f3a43c5e25e66c9d01023387b0a1df94ff0ec00c1e12471a828d505fb456e6"
     },
     {
       "path": "css1619773569/regal_targetes.min.css",
@@ -1447,7 +1447,7 @@
     },
     {
       "path": "inc/GiftBillingConfirmation.php",
-      "sha256": "dd10fffa8d7e3986ec82539dfef763cb664a4db6039ffc1094763f5c36c551f6"
+      "sha256": "92f5606c52bf43291755b893cb6fe83ca1f4ec136dbef1c24e1f2fe91e81acad"
     },
     {
       "path": "inc/GiftBillingScopeReader.php",
@@ -1619,7 +1619,7 @@
     },
     {
       "path": "inc/SifGiftReservationNotificationClient.php",
-      "sha256": "8fe4bf522d0c321093915930ef35b2eae03b003870d75608b40fe52bfac04a16"
+      "sha256": "9db46bb15ae16425ce1b474c0c3683a75d0934bc07080d9d02c9af11a5d9e0e2"
     },
     {
       "path": "inc/SifPaymentIntentClient.php",
@@ -3303,7 +3303,7 @@
     },
     {
       "path": "templates/dades/dadesNecesariesInscripcio.php",
-      "sha256": "f49124b28606ee6e42e9da922398c580995a0afd96e612e26ae29cf6089b900f"
+      "sha256": "8ead399af08f58a3c9c0523628d3cceb069ac92e0d2481758dd6c1e8559193cd"
     },
     {
       "path": "templates/dades/dadesNecesariesPack.php",
@@ -3327,7 +3327,7 @@
     },
     {
       "path": "templates/dades/pagaments/missatgeTextManeresPagar2.php",
-      "sha256": "a9e8c35603115e05498ae304eb5f63303581893056291451e783386a49a2e209"
+      "sha256": "39ec2a2b9973dff74cd408ff0a6502d934606cffaedbdb58783cbf883dbaee2e"
     },
     {
       "path": "templates/dades/pagaments/textManeresPagarVersioWebTargeta.php",
@@ -3911,7 +3911,7 @@
     },
     {
       "path": "js1619773569/prisma-postal-address.js",
-      "sha256": "14f0b0cc6ded8f5875a9664bd1bfefb3159186644a77b8e59ba4c9901b242335"
+      "sha256": "91cdf191bd0543c0493f23a57eeb96ce78220a33008ad2d1aed603e64905f131"
     },
     {
       "path": "PrismaFormFields.php",
@@ -3919,11 +3919,11 @@
     },
     {
       "path": "css1619773569/prisma-form-accessibility.css",
-      "sha256": "ebb6e53c87887aee52f531df6c23885d5c1a6ad20695830a9e5edeedd76fa53f"
+      "sha256": "c629cf2d5592ef73e400f5a5af3aa9b08d16cdba1619e0479f0232ded2aa0e7c"
     },
     {
       "path": "js1619773569/prisma-form-accessibility.js",
-      "sha256": "c02e0d23dba1a7e6fb9341ed3420dd986db365d5435b75a60b240201d4910644"
+      "sha256": "e86e7c71b7a2986c05697e603efb11c0f3cc955c317326ba7d52c50df6d162b6"
     }
   ]
 }
