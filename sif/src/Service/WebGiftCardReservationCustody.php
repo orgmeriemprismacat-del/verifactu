@@ -74,11 +74,20 @@ final class WebGiftCardReservationCustody
         return $this->environment . '-gift-' . $giftId;
     }
 
+    public static function cardHash(array $card): string
+    {
+        return hash('sha256', json_encode($card, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
+    }
+
     private function proof(int $giftId, array $card, string $bytes): array
     {
+        return $this->proofFromHash($giftId, self::cardHash($card), $bytes);
+    }
+
+    private function proofFromHash(int $giftId, string $cardHash, string $bytes): array
+    {
         return ['version' => 1, 'environment' => $this->environment, 'gift_id' => $giftId,
-            'card_sha256' => hash('sha256', json_encode($card, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES)),
-            'pdf_sha256' => hash('sha256', $bytes), 'size' => strlen($bytes)];
+            'card_sha256' => $cardHash, 'pdf_sha256' => hash('sha256', $bytes), 'size' => strlen($bytes)];
     }
 
     /** MySQL JSON may reorder keys. Compare exact keys and scalar types, not insertion order. */
@@ -120,6 +129,15 @@ final class WebGiftCardReservationCustody
     /** Read-only. No rendering, repair, write, or public URL. */
     public function read(int $giftId, array $card, ?array $frozenProof = null): ?array
     {
+        return $this->readByCardHash($giftId, self::cardHash($card), $frozenProof);
+    }
+
+    /** Internal HTTPS reader: no personalization or redemption code in the request. */
+    public function readByCardHash(int $giftId, string $cardHash, ?array $frozenProof = null): ?array
+    {
+        if (preg_match('/^[a-f0-9]{64}$/D', $cardHash) !== 1) {
+            throw new \RuntimeException('GIFT_WEB_CARD_HASH_INVALID');
+        }
         $key = $this->key($giftId);
         $dir = $this->root . DIRECTORY_SEPARATOR . $key;
         clearstatcache(true, $dir);
@@ -131,7 +149,7 @@ final class WebGiftCardReservationCustody
         $meta = $this->readFile($dir . '/metadata.json', 4096);
         $bytes = $this->readFile($dir . '/card.pdf', self::MAX_BYTES);
         $this->assertPdf($bytes);
-        $proof = $this->proof($giftId, $card, $bytes);
+        $proof = $this->proofFromHash($giftId, $cardHash, $bytes);
         $seal = $this->readFile($dir . '.sealed', 4096);
         if (!self::sameProof(json_decode($seal, true, 16, JSON_THROW_ON_ERROR), $proof)
             || !self::sameProof(json_decode($meta, true, 16, JSON_THROW_ON_ERROR), $proof)

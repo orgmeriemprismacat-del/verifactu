@@ -130,8 +130,11 @@ final class PaidGiftCardService
                 }
                 // The paid, authorized consumer only reads the exact PDF pinned
                 // before payment. Missing or divergent files never fall back to render.
-                $result = (new WebGiftCardReservationCustody(dirname(__DIR__, 2) . '/public'))
-                    ->read($giftId, WebGiftCardReservationCustody::fields($gift), $snapshot['web_gift_card']);
+                $result = (new WebGiftCardHttpsClient())
+                    ->download($giftId, WebGiftCardReservationCustody::fields($gift), $snapshot['web_gift_card'], [
+                        'uuid_payment'=>$payment,'uuid_invoice'=>$invoice,
+                        'uuid_entitlement'=>$uuid,'uuid_notification'=>$notificationUuid,
+                    ]);
             } else {
                 // Preserve previous intents and their original SIF custody.
                 $result = $this->custody->getOrCreate(
