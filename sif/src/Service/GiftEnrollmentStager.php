@@ -137,7 +137,9 @@ final class GiftEnrollmentStager
         }
 
         $codeHash = hash('sha256', $giftCode);
-        $sifDb->beginTransaction();
+        if ($sifDb->beginTransaction() !== true) {
+            throw SifException::unavailable('Gift enrollment staging transaction not acknowledged');
+        }
 
         try {
             $entitlement = $this->entitlements->findByCodeHash($sifDb, $codeHash, true);
@@ -262,7 +264,9 @@ final class GiftEnrollmentStager
                     );
                 }
 
-                $sifDb->commit();
+                if ($sifDb->commit() !== true) {
+                    throw SifException::unavailable('Gift enrollment staging commit uncertain; reconcile before retry');
+                }
 
                 return [
                     'uuid_operation' => (string) $existing['UUID_OPERATION'],
@@ -384,7 +388,9 @@ final class GiftEnrollmentStager
                 $idempotencyKey
             );
 
-            $sifDb->commit();
+            if ($sifDb->commit() !== true) {
+                throw SifException::unavailable('Gift enrollment staging commit uncertain; reconcile before retry');
+            }
 
             return [
                 'uuid_operation' => $uuidOperation,
@@ -396,8 +402,12 @@ final class GiftEnrollmentStager
                 'idempotency_reused' => false,
             ];
         } catch (\Throwable $exception) {
-            if ($sifDb->inTransaction()) {
-                $sifDb->rollBack();
+            try {
+                if ($sifDb->inTransaction()) {
+                    $sifDb->rollBack();
+                }
+            } catch (\Throwable) {
+                // Preserve the original transaction failure; no successful ACK.
             }
             throw $exception;
         }

@@ -30,6 +30,65 @@ final class GiftRedemptionNotificationBundleService
     {
     }
 
+    /**
+     * Prepare the complete bundle in a transaction independent of redemption.
+     * Existing committed outbox rows remain unchanged; any new rows from a
+     * failed preparation roll back together. No automatic retry on an
+     * uncertain COMMIT; the next authorized replay uses the same identities.
+     */
+    public function enqueueAtomically(
+        \PDO $sifDb,
+        \PDO $legacyDb,
+        int $enrollmentId,
+        array $execution
+    ): array {
+        if ($sifDb->inTransaction() || $legacyDb->inTransaction()) {
+            throw SifException::conflict('Gift notification preparation requires committed redemption');
+        }
+        return (new \Prisma\Sif\Database\TransactionRunner($sifDb))->run(
+            fn (\PDO $db): array => $this->enqueue($db, $legacyDb, $enrollmentId, $execution)
+        );
+    }
+
+    /**
+     * Record the operational problem after the independent mail transaction.
+     * Stable incident identity, no recipients, gift code or exception text.
+     * No automatic resolution: delivery may still require operator review.
+     */
+    public static function recordPreparationFailure(
+        \PDO $db,
+        int $enrollmentId,
+        string $uuidOperation,
+        string $uuidEntitlement
+    ): void {
+        if ($db->inTransaction() || $enrollmentId < 1
+            || !self::uuid($uuidOperation) || !self::uuid($uuidEntitlement)) {
+            throw SifException::conflict('Gift notification incident context invalid');
+        }
+        $key = 'UC018-MAIL-BUNDLE|ENT:' . $uuidEntitlement . '|INSC:' . $enrollmentId;
+        (new \Prisma\Sif\Database\TransactionRunner($db))->run(
+            static function (\PDO $tx) use ($key, $enrollmentId, $uuidOperation): void {
+                (new \Prisma\Sif\Repository\IncidentRepository())->openDetailedWithJournal($tx, [
+                    'source_type' => 'INSCRIPCIO',
+                    'source_id' => (string) $enrollmentId,
+                    'resource_type' => 'COMMERCIAL_OPERATION',
+                    'resource_id' => $uuidOperation,
+                    'type' => 'UC018_GIFT_MAIL_BUNDLE_REVIEW',
+                    'severity' => 'MEDIUM',
+                    'reason_code' => 'UC018_GIFT_MAIL_BUNDLE_REVIEW',
+                    'message' => 'Confirmed gift redemption requires notification bundle reconciliation.',
+                    'correlation_id' => $key,
+                    'idempotency_key' => 'INCIDENT|' . $key,
+                ], ['actor_id' => 'uc018-gift-mail', 'actor_role' => 'SYSTEM']);
+            }
+        );
+    }
+
+    private static function uuid(string $value): bool
+    {
+        return preg_match('/^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/D', $value) === 1;
+    }
+
     public function enqueue(
         \PDO $sifDb,
         \PDO $legacyDb,
@@ -64,8 +123,15 @@ final class GiftRedemptionNotificationBundleService
         $statement = $legacyDb->prepare(
             'SELECT CORREU FROM inscripcions WHERE ID = ?'
         );
-        $statement->execute([$enrollmentId]);
-        $studentEmail = trim(strtolower((string) $statement->fetchColumn()));
+        if (!$statement instanceof \PDOStatement || !$statement->execute([$enrollmentId])) {
+            throw SifException::unavailable('Gift enrollment notification recipient unavailable');
+        }
+        $rows = $statement->fetchAll(\PDO::FETCH_ASSOC);
+        if (count($rows) !== 1 || !in_array($statement->errorCode(), [null, '00000', '02000'], true)
+            || !is_string($rows[0]['CORREU'] ?? null)) {
+            throw SifException::conflict('Gift enrollment notification recipient not unique');
+        }
+        $studentEmail = trim(strtolower($rows[0]['CORREU']));
         if ($studentEmail === ''
             || filter_var($studentEmail, FILTER_VALIDATE_EMAIL) === false
         ) {
