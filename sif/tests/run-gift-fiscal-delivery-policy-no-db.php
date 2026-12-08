@@ -18,6 +18,27 @@ $check=static function(bool $ok,string $label) use (&$count): void {
 };
 foreach ($vars as $k=>$v) $old[$k]=getenv($k);
 try {
+    // FTP deployments use an explicit manifest, not recursive discovery.
+    $root=dirname(__DIR__);
+    $inventory=json_decode(file_get_contents($root.'/config/pay-domain-deployment.json'),true,512,JSON_THROW_ON_ERROR);
+    foreach (['FiscalInvoiceDeliveryFence','GiftFiscalDeliveryEvidence','GiftFiscalDeliveryPlanner',
+        'GiftFiscalDeliveryPolicy','GiftFiscalDeliveryProducer','GiftFiscalDeliveryReceipt',
+        'GiftFiscalDeliverySweep','GiftFiscalInvoiceMailComposer'] as $class) {
+        $path='src/Service/'.$class.'.php';
+        $check(is_file($root.'/'.$path) && count(array_keys($inventory['sifFiles'],$path,true))===1,
+            'PAY deployment contains '.$class.' exactly once');
+    }
+    foreach (['environments/development.runtime-secrets.example.ini',
+        'environments/preproduction.runtime-secrets.example.ini',
+        'environments/production.runtime-secrets.example.ini',
+        'environments/test.runtime-secrets.example.ini',
+        'pay-domain.runtime-secrets.example.ini',
+        'pay-domain.development.runtime-secrets.example.ini'] as $template) {
+        $ini=file_get_contents($root.'/config/'.$template);
+        $check(is_string($ini) && preg_match_all('/^SIF_GIFT_FISCAL_DELIVERY_POLICY=""$/m',$ini)===1
+            && preg_match_all('/^SIF_GIFT_FISCAL_DELIVERY_ALLOW_PRODUCTION="0"$/m',$ini)===1,
+            'fiscal disabled in '.$template);
+    }
     foreach ($vars as $k=>$v) putenv($k.'='.$v);
     $check(Policy::flagsReady(),'PROD explicit fiscal flags');
     $check(Worker::giftSmtpReady() && Policy::enabled(),'combined #2148/#2061 enables PROD with all explicit gates');
