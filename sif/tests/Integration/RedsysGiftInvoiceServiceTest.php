@@ -391,4 +391,10 @@ final class RedsysGiftLegacySpyStatement extends \PDOStatement
 
         return $row;
     }
+
+    public function fetchAll(int $mode = \PDO::FETCH_DEFAULT, mixed ...$args): array
+    {
+        $row = $this->fetch($mode);
+        return $row === false ? [] : [$row];
+    }
 }
