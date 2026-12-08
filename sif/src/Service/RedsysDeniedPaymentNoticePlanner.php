@@ -28,18 +28,17 @@ final class RedsysDeniedPaymentNoticePlanner
     /** @return array<string,int|bool|string> */
     public function run(\PDO $sif, string $cutoff, bool $apply = false, int $limit = 20): array
     {
-        $productionGift = getenv('SIF_ENV') === 'production' && RedsysDeniedPaymentNoticePolicy::giftEnabled();
-        if ((!$productionGift && !in_array(getenv('SIF_ENV'), ['development', 'preproduction'], true))
-            || ($apply && !$productionGift && getenv('SIF_PAYMENT_DENIED_NOTICE_ENQUEUE_DEV_ENABLED') !== '1')
+        if (!RedsysDeniedPaymentNoticePolicy::environmentAllowed()
+            || ($apply && !RedsysDeniedPaymentNoticePolicy::enqueueAllowed())
             || $sif->inTransaction()
             || $sif->getAttribute(\PDO::ATTR_ERRMODE) !== \PDO::ERRMODE_EXCEPTION
             || !CourseLegacyNoticePolicy::validCutoff($cutoff)
             || $limit < 1 || $limit > 30) {
-            throw SifException::forbidden('Denied-payment notices require approved bounded DEV scan');
+            throw SifException::forbidden('Denied-payment notices require approved bounded environment scan');
         }
         $schema = $sif->query('SELECT DATABASE()');
-        if (!$schema instanceof \PDOStatement || $schema->fetchColumn() !== ($productionGift ? 'factures' : (getenv('SIF_ENV') === 'preproduction' ? 'sif_pre' : 'sif_dev'))) {
-            throw SifException::forbidden('Denied-payment notice source is not sif_dev');
+        if (!$schema instanceof \PDOStatement || $schema->fetchColumn() !== RedsysDeniedPaymentNoticePolicy::sifDatabase()) {
+            throw SifException::forbidden('Denied-payment notice source database mismatch');
         }
         $stats = [
             'ok' => true,
@@ -52,9 +51,6 @@ final class RedsysDeniedPaymentNoticePlanner
         foreach ($this->evidence->scan($sif, $cutoff, $limit) as $row) {
             ++$stats['scanned'];
             try {
-                if ($productionGift && ($row['SOURCE_TYPE'] ?? null) !== 'REGAL') {
-                    throw SifException::forbidden('Production denied scan requires REGAL scope');
-                }
                 $snapshot = RedsysDeniedPaymentNoticePolicy::verifyBankRow($row);
                 $messages = self::messages($row, $snapshot);
             } catch (\Throwable) {
@@ -99,6 +95,10 @@ final class RedsysDeniedPaymentNoticePlanner
         $order = (string) $source['DS_ORDER'];
         $type = (string) $source['SOURCE_TYPE'];
         $idpag = (int) $source['IDPAG'];
+        if ((getenv('SIF_ENV') === 'production' && $type !== 'REGAL')
+            || ($type === 'REGAL' && !RedsysDeniedPaymentNoticePolicy::giftEnabled())) {
+            throw SifException::forbidden('Denied-payment message scope unavailable');
+        }
         $messages = [];
         foreach (RedsysDeniedPaymentNoticePolicy::codesFor($type) as $code) {
             $recipient = RedsysDeniedPaymentNoticePolicy::recipient(

@@ -41,7 +41,7 @@ final class RedsysDeniedPaymentNoticePolicy
     public static function giftEnabled(): bool
     {
         return (in_array(getenv('SIF_ENV'), ['development','preproduction'], true)
-                || PrivatePaymentNotificationWorker::giftProductionRecipientReady())
+                || (getenv('SIF_ENV') === 'production' && getenv('SIF_NOTIFICATION_ALLOW_PRODUCTION') === '1'))
             && getenv('SIF_GIFT_DENIED_NOTICE_ENABLED') === '1'
             && getenv('SIF_REDSYS_GIFT_CUTOVER_ENABLED') === '1'
             && getenv('SIF_REDSYS_GIFT_LEGACY_DRAIN_CONFIRMED') === '1';
@@ -56,6 +56,60 @@ final class RedsysDeniedPaymentNoticePolicy
         $roles = self::ROLES;
         if (!self::giftEnabled()) unset($roles['REGAL']);
         return array_merge(...array_map('array_keys', array_values($roles)));
+    }
+
+    /** Production permission is scoped to REGAL, never the existing QA lanes. */
+    public static function environmentAllowed(): bool
+    {
+        return in_array(getenv('SIF_ENV'), ['development','preproduction'], true)
+            || (getenv('SIF_ENV') === 'production' && self::giftEnabled());
+    }
+
+    public static function enqueueAllowed(): bool
+    {
+        return self::environmentAllowed() && (getenv('SIF_ENV') === 'production'
+            ? getenv('SIF_GIFT_DENIED_NOTICE_ENQUEUE_PROD_ENABLED') === '1'
+            : getenv('SIF_PAYMENT_DENIED_NOTICE_ENQUEUE_DEV_ENABLED') === '1');
+    }
+
+    public static function smtpAllowed(): bool
+    {
+        return self::environmentAllowed()
+            && getenv('SIF_NOTIFICATION_SMTP_ENABLED') === '1'
+            && (getenv('SIF_ENV') === 'production'
+                ? self::enqueueAllowed() && getenv('SIF_GIFT_DENIED_NOTICE_SMTP_PROD_ENABLED') === '1'
+                : getenv('SIF_PAYMENT_DENIED_NOTICE_SMTP_DEV_ENABLED') === '1'
+                    && CourseLegacyNoticePolicy::smtpRecipientPolicyReady());
+    }
+
+    public static function sifDatabase(): ?string
+    {
+        return match (getenv('SIF_ENV')) {
+            'development' => 'sif_dev',
+            'preproduction' => 'sif_pre',
+            'production' => self::giftEnabled() ? 'factures' : null,
+            default => null,
+        };
+    }
+
+    public static function webDatabases(): array
+    {
+        return match (getenv('SIF_ENV')) {
+            'development' => ['web_dev'],
+            'preproduction' => ['web_pre'],
+            'production' => self::giftEnabled() ? ['gestio','web'] : [],
+            default => [],
+        };
+    }
+
+    public static function giftPayHost(): ?string
+    {
+        return match (getenv('SIF_ENV')) {
+            'development' => 'pay-dev.prisma.cat',
+            'preproduction' => 'pay-pre.prisma.cat',
+            'production' => self::giftEnabled() ? 'pay.prisma.cat' : null,
+            default => null,
+        };
     }
 
     /** @return list<string> */
@@ -259,7 +313,8 @@ final class RedsysDeniedPaymentNoticePolicy
         $response = (string) ($row['RESPONSE_CODE'] ?? '');
         $snapshot = json_decode((string) ($row['SNAPSHOT_JSON'] ?? ''), true);
         $idpag = (string) ($row['IDPAG'] ?? '');
-        if (!in_array($type, ['CURS', 'PACK', 'GRUP', 'REGAL'], true)
+        if ((getenv('SIF_ENV') === 'production' && $type !== 'REGAL')
+            || !in_array($type, ['CURS', 'PACK', 'GRUP', 'REGAL'], true)
             || ($type === 'REGAL' && (!self::giftEnabled()
                 || !in_array($row['INTENT_STATUS'] ?? null, ['PENDING','CANCELLED'], true)
                 || trim((string) ($row['INTENT_TERMINAL'] ?? '')) === ''))

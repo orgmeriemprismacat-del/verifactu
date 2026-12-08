@@ -877,12 +877,12 @@ final class OriginalPaymentMailTemplate
             || !CourseLegacyNoticePolicy::isFinalPaymentDenialCode($response)
             || !CourseLegacyNoticePolicy::isValidMoney($amount) || CourseLegacyNoticePolicy::cents($amount)<=0
             || ($bankDateTime!==null && !preg_match('~^\d{2}/\d{2}/\d{4} \d{2}:\d{2}:\d{2}$~D',$bankDateTime))
-            || ($retryUrl!==null && !preg_match('~^https://pay-(?:dev|pre)\.prisma\.cat/regal/pagament/v2\.[A-Za-z0-9_-]{20,1000}$~D',$retryUrl))) {
+            || ($retryUrl!==null && !preg_match('~^https://pay(?:-dev|-pre)?\.prisma\.cat/regal/pagament/v2\.[A-Za-z0-9_-]{20,1000}$~D',$retryUrl))) {
             throw new \InvalidArgumentException('Invalid gift denial presentation');
         }
         if ($retryUrl!==null) {
-            $host=getenv('SIF_ENV')==='preproduction'?'pay-pre.prisma.cat':'pay-dev.prisma.cat';
-            if(parse_url($retryUrl,PHP_URL_HOST)!==$host) throw new \InvalidArgumentException('Gift retry environment mismatch');
+            $host=RedsysDeniedPaymentNoticePolicy::giftPayHost();
+            if($host===null || parse_url($retryUrl,PHP_URL_HOST)!==$host) throw new \InvalidArgumentException('Gift retry environment mismatch');
         }
         $title=$context['title'];
         if ($recipientRole==='RESGUARD') {

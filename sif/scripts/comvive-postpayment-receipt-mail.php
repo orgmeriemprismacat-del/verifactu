@@ -66,7 +66,7 @@ try {
     // DB name, date range and uniqueness of original WEB params are verified
     // inside this server-owned resolver. Only the exact REGAL alias may opt into PROD.
     $smtp = (new \Prisma\Sif\Service\CoursePaymentLegacySmtpProfile())
-        ->resolve($web, (string)getenv('SIF_ENV'), $productionGift);
+        ->resolve($web, (string)getenv('SIF_ENV'), false, $productionGift);
     $smtp['env'] = (string)getenv('SIF_ENV');
     $smtp['dev_test_recipient'] = $qa;
     $transport = new \Prisma\Sif\Service\NotificationPhpMailerTransport($smtp);

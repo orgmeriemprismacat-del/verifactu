@@ -74,6 +74,7 @@ final class NotificationPhpMailerTransport implements NotificationMailTransportI
     {
         $recipient = (string) ($message['to'] ?? '');
         if (!RedsysDeniedPaymentNoticePolicy::giftEnabled()
+            || ($environment === 'production' && !RedsysDeniedPaymentNoticePolicy::smtpAllowed())
             || $environment !== getenv('SIF_ENV')
             || !PaymentResguardCopyPolicy::matchesRecipient($recipient)
             || ($message['attachments'] ?? null) !== []
@@ -122,6 +123,15 @@ final class NotificationPhpMailerTransport implements NotificationMailTransportI
             strtolower(trim($address)), [PaymentResguardCopyPolicy::RECIPIENT, 'resguard.gestio@prisma.cat'], true
         );
         $giftResguard = str_starts_with($messageKey, 'NOTIFY|' . GiftPaymentResguard::CODE . '|ORDER:');
+        $giftDenied = str_starts_with($messageKey, 'NOTIFY|REDSYS_DENIED|' . RedsysDeniedPaymentNoticePolicy::GIFT_RESGUARD . '|ORDER:')
+            || str_starts_with($messageKey, 'NOTIFY|REDSYS_DENIED|' . RedsysDeniedPaymentNoticePolicy::GIFT_BUYER . '|ORDER:');
+        if ($giftDenied && (!RedsysDeniedPaymentNoticePolicy::giftEnabled()
+            || ($this->config['env'] ?? '') !== getenv('SIF_ENV')
+            || (getenv('SIF_ENV') === 'production' && !RedsysDeniedPaymentNoticePolicy::smtpAllowed())
+            || ($message['attachments'] ?? null) !== []
+            || ($message['archive_payment_copy'] ?? null) !== false)) {
+            throw new \RuntimeException('Denied gift SMTP context unavailable');
+        }
         if (str_starts_with($messageKey, 'NOTIFY|REDSYS_DENIED|' . RedsysDeniedPaymentNoticePolicy::GIFT_RESGUARD . '|ORDER:')) {
             self::assertDeniedGiftResguardEnvelope($message, (string) ($this->config['env'] ?? ''), $destination);
         }

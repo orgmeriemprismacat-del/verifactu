@@ -7,6 +7,92 @@ require_once __DIR__ . '/PrismaWebLayout.php';
  */
 final class GiftCardPdfGenerator
 {
+
+   /** Shared conservative layout in the original card's 780px coordinate space.
+    * The estimates are not a substitute for final font and visual QA.
+    */
+   public static function textLayout(string $recipient, string $dedication, string $sender, string $course): array {
+      $name = self::fitText($recipient, 700, 58, 30, 16, 'recipient');
+      $from = self::fitText($sender, 300, 42, 18, 12, 'sender');
+      $remaining = 150 - $from['height'] - ($sender !== '' && $dedication !== '' ? 6 : 0);
+      $message = self::fitText($dedication, 300, $remaining, 22, 12, 'dedication');
+      $sizes = ['tamany-1' => 33, 'tamany-2' => 27, 'tamany-3' => 20, 'tamany-4' => 16, '' => 19];
+      $title = self::fitText($course, 315, 70, $sizes[self::courseTitleSizeClass($course)], 12, 'course');
+      return ['recipient' => $name, 'dedication' => $message, 'sender' => $from, 'course' => $title];
+   }
+
+   private static function fitText(string $text, int $width, int $height, int $max, int $min, string $field): array {
+      $text = str_replace(["\r\n", "\r"], "\n", trim($text));
+      if ($text === '') return ['text' => '', 'size' => $max, 'height' => 0];
+      if (strlen($text) > 16000 || preg_match('//u', $text) !== 1) {
+         throw new InvalidArgumentException('GIFT_CARD_TEXT_OVERFLOW_' . $field, 422);
+      }
+      for ($size = $max; $size >= $min; $size--) {
+         $lines = self::wrapText($text, $width / $size);
+         $used = count($lines) * (int) ceil($size * 1.15);
+         if ($used <= $height) return ['text' => implode("\n", $lines), 'size' => $size, 'height' => $used];
+      }
+      throw new InvalidArgumentException('GIFT_CARD_TEXT_OVERFLOW_' . $field, 422);
+   }
+
+   private static function glyphUnits(string $glyph): float {
+      if ($glyph === ' ') return 0.4;
+      if (preg_match('/^[ilI.,:;!|]$/u', $glyph)) return 0.45;
+      if (preg_match('/^[MWmw@%&]$/u', $glyph)) return 1.15;
+      if (preg_match('/^\p{Lu}\p{M}*$/u', $glyph)) return 0.9;
+      if (preg_match('/^[\p{Latin}0-9]\p{M}*$/u', $glyph)) return 0.75;
+      return 1.3;
+   }
+
+   private static function wrapText(string $text, float $capacity): array {
+      $lines = [];
+      foreach (explode("\n", $text) as $paragraph) {
+         $words = preg_split('/[^\S\n]+/u', trim($paragraph), -1, PREG_SPLIT_NO_EMPTY);
+         $line = '';
+         $used = 0.0;
+         foreach ($words as $word) {
+            preg_match_all('/\X/u', $word, $matches);
+            $glyphs = $matches[0];
+            $units = array_sum(array_map([self::class, 'glyphUnits'], $glyphs));
+            if ($line !== '' && $used + 0.4 + $units > $capacity) {
+               $lines[] = $line;
+               $line = '';
+               $used = 0.0;
+            }
+            if ($line !== '') {
+               $line .= ' ';
+               $used += 0.4;
+            }
+            foreach ($glyphs as $glyph) {
+               $units = self::glyphUnits($glyph);
+               if ($line !== '' && $used + $units > $capacity) {
+                  $lines[] = $line;
+                  $line = '';
+                  $used = 0.0;
+               }
+               $line .= $glyph;
+               $used += $units;
+            }
+         }
+         $lines[] = $line;
+      }
+      return $lines;
+   }
+
+   public static function layoutHtml(array $part): string {
+      return nl2br(htmlspecialchars($part['text'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'), false);
+   }
+
+   public static function previewText(array $part): string {
+      $size = number_format($part['size'] / 7.8, 4, '.', '');
+      return "<span style='display:block;min-width:0;max-width:100%;text-align:center;line-height:1.15;overflow-wrap:anywhere;font-size:"
+         . $size . "cqw'>" . self::layoutHtml($part) . "</span>";
+   }
+
+   public static function textOverflowMessage(): string {
+      return 'El text no cap a la targeta amb una mida de lletra llegible. Escurça el destinatari, la dedicatòria o el remitent i torna a previsualitzar-la. Si el títol del curs és massa llarg, contacta amb PrisMa.';
+   }
+
    public static function renderHtml(
       string $codiCurs,
       string $nomCursBD,
@@ -21,9 +107,17 @@ final class GiftCardPdfGenerator
       if (preg_match('/^estil-[1-9][0-9]?$/D', $estilRegal) !== 1) {
          throw new InvalidArgumentException('INVALID_GIFT_STYLE');
       }
-      $htmlDestiBD = htmlspecialchars($destiBD, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
-      $htmlDedicatoriaBD = nl2br(htmlspecialchars($dedicatoriaBD, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'), false);
-      $htmlOrigenBD = htmlspecialchars($origenBD, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+      $varNomCurs = intval($codiCurs) != 0 ? "Curs de " . $codiCurs . " hores" : $nomCursBD;
+      $layout = self::textLayout($destiBD, $dedicatoriaBD, $origenBD, $varNomCurs);
+      $htmlDestiBD = self::layoutHtml($layout['recipient']);
+      $htmlDedicatoriaBD = self::layoutHtml($layout['dedication']);
+      $htmlOrigenBD = self::layoutHtml($layout['sender']);
+      $htmlCourse = self::layoutHtml($layout['course']);
+      $nameSize = $layout['recipient']['size'];
+      $dedicationSize = $layout['dedication']['size'];
+      $senderSize = $layout['sender']['size'];
+      $courseSize = $layout['course']['size'];
+      $senderGap = ($htmlDedicatoriaBD !== '' && $htmlOrigenBD !== '') ? '<br>' : '';
       $htmlCodiRegalBD = htmlspecialchars($codiRegalBD, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
       // Keep the HTML-only caller contract. PDF rendering always embeds local bytes.
       $background = $embedLocalBackground
@@ -228,8 +322,9 @@ final class GiftCardPdfGenerator
                padding: 20px;
                margin-left: 40px;
                margin-top: 22px;
-               width: 370px;
+               width: 320px;
                height: 190px;
+               line-height: 1.15;
                position: absolute;
             }
             .cnt-codi-regal {
@@ -275,10 +370,6 @@ final class GiftCardPdfGenerator
          </style>
       </head><body>";
       $html_digital = $html;
-      if (intval($codiCurs)!=0)
-         $varNomCurs = "Curs de ".$codiCurs." hores";
-      else
-         $varNomCurs = $nomCursBD;
       $classNomCurs = self::courseTitleSizeClass($varNomCurs);
 
       $html_digital .= "<div class='regalar-curs ".$estilRegal.(" d-flex
@@ -290,15 +381,15 @@ final class GiftCardPdfGenerator
           background-size: contain;
           background-repeat: no-repeat;\">
 
-         <p class='cnt-nom digital position-absolute' style='font-size: 30px;
+         <p class='cnt-nom digital position-absolute' style='font-size: ".$nameSize."px;line-height:1.15;
           padding-top: 19px;
           padding-left: 10px;
           padding-right: 10px;
           height: 60px;'>".$htmlDestiBD."</p>
-         <p class='cnt-dedicatoria digital position-absolute'>".$htmlDedicatoriaBD."<br>
-         <span class='cnt-origen digital'>".$htmlOrigenBD."</span></p>
+         <p class='cnt-dedicatoria digital position-absolute' style='font-size: ".$dedicationSize."px;line-height:1.15;'>".$htmlDedicatoriaBD.$senderGap."
+         <span class='cnt-origen digital' style='font-size: ".$senderSize."px;line-height:1.15;'>".$htmlOrigenBD."</span></p>
          <p class='cnt-codi-regal digital position-absolute'>".$htmlCodiRegalBD."</p>
-         <p class='cnt-curs digital position-absolute ".$classNomCurs."'>".htmlspecialchars((string) $varNomCurs, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8')."</p>
+         <p class='cnt-curs digital position-absolute ".$classNomCurs."' style='font-size: ".$courseSize."px;line-height:1.15;'>".$htmlCourse."</p>
       </div>";
 
       return $html_digital . "</body></html>";

@@ -91,8 +91,12 @@ final class RedsysDeniedPaymentRetryLink
             || $web->getAttribute(\PDO::ATTR_ERRMODE) !== \PDO::ERRMODE_EXCEPTION) {
             throw SifException::forbidden('Denied gift mail context unavailable');
         }
+        $sifDb = $sif->query('SELECT DATABASE()');
+        if (!$sifDb instanceof \PDOStatement || $sifDb->fetchColumn() !== RedsysDeniedPaymentNoticePolicy::sifDatabase()) {
+            throw SifException::forbidden('Denied gift mail SIF environment mismatch');
+        }
         $db = $web->query('SELECT DATABASE()');
-        if (!$db || $db->fetchColumn() !== match (getenv('SIF_ENV')) { 'production' => 'gestio', 'preproduction' => 'web_pre', 'development' => 'web_dev', default => null }) {
+        if (!$db instanceof \PDOStatement || !in_array($db->fetchColumn(), RedsysDeniedPaymentNoticePolicy::webDatabases(), true)) {
             throw SifException::forbidden('Denied gift mail WEB environment mismatch');
         }
         $source=(string)($bank['SOURCE_ID']??'');
@@ -137,16 +141,13 @@ final class RedsysDeniedPaymentRetryLink
         $codec=$root.'/GiftLegacyLinkToken.php';
         if(!is_file($codec)||is_link($codec)||realpath($codec)!==$codec) throw SifException::unavailable('Private gift link codec unavailable');
         require_once $codec;
-        $cache='REGAL|'.$source.'|'.$bank['DS_ORDER'].'|'.hash('sha256',$key).'|'.hash('sha256',trim($g['CODI']));
+        $cache='REGAL|'.getenv('SIF_ENV').'|'.$source.'|'.$bank['DS_ORDER'].'|'.hash('sha256',$key).'|'.hash('sha256',trim($g['CODI']));
         if(!isset(self::$withinWorker[$cache])){
             $token=\GiftLegacyLinkToken::issue(trim($g['CODI']),$key,'payment');
             if(!preg_match('/^v2\.[A-Za-z0-9_-]{20,1000}$/D',$token)) throw SifException::unavailable('Gift retry capability invalid');
-            $base=match (getenv('SIF_ENV')) {
-                'production' => 'https://pay.prisma.cat',
-                'preproduction' => 'https://pay-pre.prisma.cat',
-                'development' => 'https://pay-dev.prisma.cat',
-                default => throw SifException::forbidden('Gift retry environment unavailable'),
-            };
+            $host=RedsysDeniedPaymentNoticePolicy::giftPayHost();
+            if ($host === null) throw SifException::forbidden('Gift retry environment unavailable');
+            $base='https://'.$host;
             self::$withinWorker[$cache]=$base.'/regal/pagament/'.$token;
         }
         return self::$withinWorker[$cache];
