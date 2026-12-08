@@ -41,6 +41,9 @@ final class LegacyGiftSnapshotRepository
             throw SifException::unavailable('Legacy gift snapshot is unavailable');
         }
         $rows = $stmt->fetchAll(\PDO::FETCH_ASSOC);
+        if ($stmt->errorCode() !== '00000') {
+            throw SifException::unavailable('Legacy gift snapshot read is uncertain');
+        }
         if (count($rows) === 0) {
             throw SifException::conflict('Legacy gift not found');
         }
