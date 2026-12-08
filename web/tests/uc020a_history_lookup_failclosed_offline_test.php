@@ -128,8 +128,8 @@ foreach (['ap', 'jornada'] as $which) {
                 && str_contains($out['db']->sql, "!='M'")
                 && str_contains($out['db']->sql, 'PAGAMENT>0'),
                 'AP: generated/gift/paid history and D/M exclusions preserved');
-            $check($out['db']->statement?->boundValues === ['s', '00000000T'],
-                'AP: bound identity is synthetic document');
+            $check($out['db']->statement?->boundValues === ['sssss', '00000000T', null, null, null, null],
+                'AP: legacy caller binds number plus four null classification parameters');
         } else {
             $check(str_contains($out['db']->sql, 'CURS LIKE ?')
                 && str_contains($out['db']->sql, 'PAGAMENT>0'),

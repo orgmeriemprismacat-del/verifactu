@@ -41,6 +41,18 @@ $checks = [
     'db_error_not_miss' => str_contains($source, 'http_response_code(503)'),
     'both_callers_typed' => substr_count($script, '...historyIdentity,') === 2 && str_contains($script, 'const historyIdentity = {') && str_contains($script, 'tipus_document: tipusDocumentAlumne()'),
 ];
+$course = $read($web . 'ajax/enviarInscripcio.php');
+$gift = $read($web . 'ajax/enviarInscripcioBescanvia.php');
+$helper = $read($root . '/web/app/inc/buscarAlumnePrisMa.php');
+$checks['course_history_parity'] = $extract($course) === $sql;
+$checks['gift_history_parity'] = $extract($gift) === $sql;
+$checks['course_ap_parity'] = preg_match('/\\$cnsApHistoric = "([^"]+)";/s', $course, $courseAp) === 1
+    && preg_match('/\\$consAlumnePrisMa = "([^"]+)";/s', $helper, $previewAp) === 1
+    && $courseAp[1] === $previewAp[1] . ' LIMIT 1';
+foreach (['ajax/enviarInscripcio.php', 'ajax/enviarInscripcioBescanvia.php'] as $path) {
+    $checks['mirror_' . $path] = $read($web . $path) === $read($pay . $path);
+    $checks['manifest_' . $path] = ($hashes[$path] ?? '') === hash_file('sha256', $pay . $path);
+}
 $failed = 0;
 foreach ($checks as $name => $ok) {
     echo ($ok ? 'PASS ' : 'FAIL ') . $name . PHP_EOL;

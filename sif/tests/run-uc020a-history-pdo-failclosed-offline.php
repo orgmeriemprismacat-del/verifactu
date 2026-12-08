@@ -119,7 +119,7 @@ $cases = [
         $row = ['ID' => 11, 'PAGAMENT' => '90.00'];
         $db = new Uc020Db([['rows' => [$row]]]);
         $result = (new LegacyPrismaStudentHistoryRepository())->findByDocument($db, ' 12345678Z ', 200, '2026-09-30 10:00:00');
-        if ($result !== [$row] || $db->statements[0]->parameters !== ['12345678Z', 200, '2026-09-30 10:00:00']
+        if ($result !== [$row] || $db->statements[0]->parameters !== ['12345678Z', null, null, null, null, 200, '2026-09-30 10:00:00']
             || !str_contains($db->queries[0], 'DATA_INSC <= ?') || !str_contains($db->queries[0], 'ID <> ?')) {
             throw new RuntimeException('Historic filters or results changed');
         }
