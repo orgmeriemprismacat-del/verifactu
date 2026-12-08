@@ -140,4 +140,63 @@ foreach ([
     catch (\Prisma\Sif\Exception\SifException) { $failed=true; }
     $check($failed,$label);
 }
+
+// #2137/#2138: both checkout routes converge on the signed fiscal snapshot.
+// These fixtures verify post-settlement binding, not session/OTP ownership,
+// HMAC journal authentication, or permission to send mail.
+$typedFixture = static function(array $recipient, array $payer) use ($snapshot,$current,$frozen): array {
+    $s = $snapshot;
+    $s['confirmed_billing'] = $recipient;
+    $s['declared_payer'] = $payer;
+    $s['fiscal_checkout_evidence']['confirmation_sha256'] = GiftCheckoutFiscalEvidence::confirmationHash($s);
+    $c = array_replace($current, ['BILLING_NOM_RAO'=>$recipient['name'],
+        'BILLING_NIF_CIF'=>$recipient['nif'], 'BILLING_EMAIL'=>$recipient['email']]);
+    $f = $frozen;
+    $f['payload']['billing'] = $recipient;
+    return [$s,$c,$f];
+};
+$buyerBilling = array_replace($billing, ['name'=>'Buyer Example','nif'=>'12345678Z',
+    'email'=>'buyer@example.test','id_type'=>'NIF','id_country'=>'ES']);
+$buyerPayer = ['name'=>'Buyer Example','document'=>'12345678Z','source'=>'PAY_CHECKOUT_DECLARED'];
+[$fresh,$freshCurrent,$freshFrozen] = $typedFixture($buyerBilling,$buyerPayer);
+$freshProof = $run($origin,$fresh,$freshCurrent,$relation,$freshFrozen);
+$check($freshProof['delivery_scope']==='BUYER_SCOPE' && $freshProof['send_allowed']===false,
+    'fresh buyer typed billing: buyer scope is not delivery authorization');
+$recoveredBilling = array_replace($billing, ['name'=>'Fiscal Example','nif'=>'87654321X',
+    'id_type'=>'NIF','id_country'=>'ES']);
+[$recovered,$recoveredCurrent,$recoveredFrozen] = $typedFixture($recoveredBilling,$buyerPayer);
+$recoveredProof = $run($origin,$recovered,$recoveredCurrent,$relation,$recoveredFrozen);
+$check($recoveredProof['delivery_scope']==='SEPARATE_REQUIRED' && $recoveredProof['send_allowed']===false,
+    'recovered manual recipient differs from declared payer and buyer');
+$check($recoveredProof['confirmation_sha256']!==$freshProof['confirmation_sha256'],
+    'different fiscal recipient changes immutable confirmation fingerprint');
+[$sameContact,$sameCurrent,$sameFrozen] = $typedFixture($buyerBilling,
+    ['name'=>'Other Payer','document'=>'AB/12','source'=>'PAY_CHECKOUT_DECLARED']);
+$check($run($origin,$sameContact,$sameCurrent,$relation,$sameFrozen)['delivery_scope']==='BUYER_SCOPE',
+    'declared payer is not fiscal mailbox or bank cardholder evidence');
+$check($run($origin,$recovered,$recoveredCurrent,$relation,$recoveredFrozen)===$recoveredProof,
+    'replay uses committed confirmation independent of browser session');
+foreach (['id_type'=>'06','id_country'=>'FR','nif'=>'87654321-X','email'=>'buyer@example.test'] as $field=>$value) {
+    $changed = $recovered;
+    $changed['confirmed_billing'][$field] = $value;
+    $failed = false;
+    try { $run($origin,$changed,$recoveredCurrent,$relation,$recoveredFrozen); }
+    catch (\Prisma\Sif\Exception\SifException) { $failed=true; }
+    $check($failed,'post-confirmation mutation rejected: '.$field);
+}
+foreach (['id_type','id_country'] as $field) {
+    $changed = $recoveredFrozen;
+    unset($changed['payload']['billing'][$field]);
+    $failed = false;
+    try { $run($origin,$recovered,$recoveredCurrent,$relation,$changed); }
+    catch (\Prisma\Sif\Exception\SifException) { $failed=true; }
+    $check($failed,'ALTA cannot drop confirmed fiscal classification: '.$field);
+}
+$changed = $recovered;
+$changed['declared_payer']['document']='AB/12';
+$failed=false;
+try { $run($origin,$changed,$recoveredCurrent,$relation,$recoveredFrozen); }
+catch (\Prisma\Sif\Exception\SifException) { $failed=true; }
+$check($failed,'post-confirmation payer mutation rejected independently of billing');
+
 echo $tests.' checks passed'.PHP_EOL;
