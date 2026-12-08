@@ -88,6 +88,45 @@ final class LegacyGiftInvoicePayloadBuilderTest
         Assert::same('Compradora Regal', $snapshot['gift']['NOMC']);
     }
 
+    public function testFrozenOnlineFiscalScopeSeparatesIdentitiesAndSurvivesCheckoutExpiry(): void
+    {
+        $snapshot = $this->giftSnapshot();
+        $snapshot['gift']['NIFC'] = 'AB/123';
+        $snapshot['gift']['TIPUS_DOCUMENT_COMPRADOR'] = 'PASSAPORT';
+        $snapshot['gift']['PAIS_EMISSOR_DOCUMENT_COMPRADOR'] = 'FR';
+        $snapshot['confirmed_billing'] = [
+            'name' => 'Entitat Facturable', 'nif' => 'B12345678',
+            'address' => 'Carrer Nou 17', 'cp' => '08017', 'city' => 'Barcelona',
+            'province' => 'Barcelona', 'country' => 'ES', 'email' => 'entitat@example.org',
+        ];
+        $snapshot['declared_payer'] = [
+            'name' => 'Persona Pagadora', 'document' => 'XY/987', 'source' => 'PAY_CHECKOUT_DECLARED',
+        ];
+        $snapshot['billing_confirmed_at'] = '2026-01-01T10:00:00Z';
+        $snapshot['confirmed_gift_scope'] = [
+            'gift_id' => 77, 'code_sha256' => hash('sha256', 'REGAL-77'), 'amount' => '120.00',
+        ];
+        $builder = new LegacyGiftInvoicePayloadBuilder();
+        $payload = $builder->build($snapshot);
+        Assert::same($snapshot['confirmed_billing'], $payload['billing']);
+        Assert::same('Compradora Regal', $payload['gift']['buyer_name']);
+        Assert::same('Destinatari Regal', $payload['gift']['recipient_name']);
+        Assert::same($payload, $builder->build($snapshot));
+        foreach (['gift_id' => 78, 'amount' => '120.01', 'code_sha256' => hash('sha256', 'OTHER')] as $key => $value) {
+            $changed = $snapshot;
+            $changed['confirmed_gift_scope'][$key] = $value;
+            Assert::throws(SifException::class, fn() => $builder->build($changed), 409);
+        }
+        foreach (['declared_payer', 'confirmed_gift_scope', 'billing_confirmed_at'] as $key) {
+            $changed = $snapshot;
+            unset($changed[$key]);
+            Assert::throws(SifException::class, fn() => $builder->build($changed), 409);
+        }
+        $changed = $snapshot;
+        $changed['fiscal_checkout_evidence'] = null;
+        Assert::throws(SifException::class, fn() => $builder->build($changed), 409);
+    }
+
     public function testPartialFiscalConfirmationCannotFallBackToBuyer(): void
     {
         $builder = new LegacyGiftInvoicePayloadBuilder();
