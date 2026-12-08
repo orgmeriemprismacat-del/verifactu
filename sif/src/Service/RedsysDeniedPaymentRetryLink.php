@@ -92,7 +92,7 @@ final class RedsysDeniedPaymentRetryLink
             throw SifException::forbidden('Denied gift mail context unavailable');
         }
         $db = $web->query('SELECT DATABASE()');
-        if (!$db || $db->fetchColumn() !== (getenv('SIF_ENV')==='preproduction'?'web_pre':'web_dev')) {
+        if (!$db || $db->fetchColumn() !== match (getenv('SIF_ENV')) { 'production' => 'gestio', 'preproduction' => 'web_pre', 'development' => 'web_dev', default => null }) {
             throw SifException::forbidden('Denied gift mail WEB environment mismatch');
         }
         $source=(string)($bank['SOURCE_ID']??'');
@@ -141,7 +141,12 @@ final class RedsysDeniedPaymentRetryLink
         if(!isset(self::$withinWorker[$cache])){
             $token=\GiftLegacyLinkToken::issue(trim($g['CODI']),$key,'payment');
             if(!preg_match('/^v2\.[A-Za-z0-9_-]{20,1000}$/D',$token)) throw SifException::unavailable('Gift retry capability invalid');
-            $base=getenv('SIF_ENV')==='preproduction'?'https://pay-pre.prisma.cat':'https://pay-dev.prisma.cat';
+            $base=match (getenv('SIF_ENV')) {
+                'production' => 'https://pay.prisma.cat',
+                'preproduction' => 'https://pay-pre.prisma.cat',
+                'development' => 'https://pay-dev.prisma.cat',
+                default => throw SifException::forbidden('Gift retry environment unavailable'),
+            };
             self::$withinWorker[$cache]=$base.'/regal/pagament/'.$token;
         }
         return self::$withinWorker[$cache];

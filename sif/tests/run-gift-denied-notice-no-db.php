@@ -16,7 +16,7 @@ function rejectGiftDenied(callable $fn,string $label): void {
     try {$fn();} catch (Throwable) {$rejected=true;}
     checkGiftDenied($rejected,$label);
 }
-$env=['SIF_ENV'=>'development','SIF_GIFT_DENIED_NOTICE_ENABLED'=>'1','SIF_REDSYS_GIFT_CUTOVER_ENABLED'=>'1','SIF_REDSYS_GIFT_LEGACY_DRAIN_CONFIRMED'=>'1'];
+$env=['SIF_NOTIFICATION_ALLOW_PRODUCTION'=>'0','SIF_NOTIFICATION_SMTP_ENABLED'=>'0','SIF_ENV'=>'development','SIF_GIFT_DENIED_NOTICE_ENABLED'=>'1','SIF_REDSYS_GIFT_CUTOVER_ENABLED'=>'1','SIF_REDSYS_GIFT_LEGACY_DRAIN_CONFIRMED'=>'1'];
 $old=[];
 foreach($env as $k=>$v){$old[$k]=getenv($k);putenv($k.'='.$v);}
 try {
@@ -126,6 +126,13 @@ try {
     rejectGiftDenied(fn()=>Template::giftDenied($snapshot,'1234GIFT','120.00','0101',null,str_replace('pay-dev','pay-pre',$url)),'cross-environment link rejected');
     rejectGiftDenied(fn()=>Template::giftDenied($snapshot,'1234GIFT','120.00','0000',null,null),'successful payment cannot render KO');
     putenv('SIF_ENV=production');
-    checkGiftDenied(!Policy::giftEnabled(),'PROD blocked');
+    checkGiftDenied(!Policy::giftEnabled(),'PROD blocked without global authorization');
+    putenv('SIF_NOTIFICATION_ALLOW_PRODUCTION=1');
+    putenv('SIF_NOTIFICATION_SMTP_ENABLED=1');
+    checkGiftDenied(Policy::giftEnabled(),'PROD REGAL explicitly authorized');
+    checkGiftDenied(Policy::codes()===Policy::codesFor('REGAL'),'PROD denied scope exclusively REGAL');
+    putenv('SIF_GIFT_DENIED_NOTICE_ENABLED=0');
+    checkGiftDenied(!Policy::giftEnabled() && Policy::codes()===[],'PROD denies all codes with REGAL OFF');
+    putenv('SIF_GIFT_DENIED_NOTICE_ENABLED=1');
     checkGiftDenied(!in_array(Policy::GIFT_BUYER,Policy::codes(),true) && !in_array(Policy::GIFT_RESGUARD,Policy::codes(),true),'both roles disabled');
 } finally {foreach($old as $k=>$v)putenv($v===false?$k:$k.'='.$v);}

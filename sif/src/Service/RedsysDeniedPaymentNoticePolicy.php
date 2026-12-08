@@ -40,7 +40,8 @@ final class RedsysDeniedPaymentNoticePolicy
     // Separate opt-in: old CURS/PACK/GRUP cron settings never enable REGAL.
     public static function giftEnabled(): bool
     {
-        return in_array(getenv('SIF_ENV'), ['development','preproduction'], true)
+        return (in_array(getenv('SIF_ENV'), ['development','preproduction'], true)
+                || PrivatePaymentNotificationWorker::giftProductionRecipientReady())
             && getenv('SIF_GIFT_DENIED_NOTICE_ENABLED') === '1'
             && getenv('SIF_REDSYS_GIFT_CUTOVER_ENABLED') === '1'
             && getenv('SIF_REDSYS_GIFT_LEGACY_DRAIN_CONFIRMED') === '1';
@@ -49,6 +50,9 @@ final class RedsysDeniedPaymentNoticePolicy
     /** @return list<string> */
     public static function codes(): array
     {
+        if (getenv('SIF_ENV') === 'production') {
+            return self::giftEnabled() ? self::codesFor('REGAL') : [];
+        }
         $roles = self::ROLES;
         if (!self::giftEnabled()) unset($roles['REGAL']);
         return array_merge(...array_map('array_keys', array_values($roles)));

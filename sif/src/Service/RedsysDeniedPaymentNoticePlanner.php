@@ -28,8 +28,9 @@ final class RedsysDeniedPaymentNoticePlanner
     /** @return array<string,int|bool|string> */
     public function run(\PDO $sif, string $cutoff, bool $apply = false, int $limit = 20): array
     {
-        if (!in_array(getenv('SIF_ENV'), ['development', 'preproduction'], true)
-            || ($apply && getenv('SIF_PAYMENT_DENIED_NOTICE_ENQUEUE_DEV_ENABLED') !== '1')
+        $productionGift = getenv('SIF_ENV') === 'production' && RedsysDeniedPaymentNoticePolicy::giftEnabled();
+        if ((!$productionGift && !in_array(getenv('SIF_ENV'), ['development', 'preproduction'], true))
+            || ($apply && !$productionGift && getenv('SIF_PAYMENT_DENIED_NOTICE_ENQUEUE_DEV_ENABLED') !== '1')
             || $sif->inTransaction()
             || $sif->getAttribute(\PDO::ATTR_ERRMODE) !== \PDO::ERRMODE_EXCEPTION
             || !CourseLegacyNoticePolicy::validCutoff($cutoff)
@@ -37,7 +38,7 @@ final class RedsysDeniedPaymentNoticePlanner
             throw SifException::forbidden('Denied-payment notices require approved bounded DEV scan');
         }
         $schema = $sif->query('SELECT DATABASE()');
-        if (!$schema instanceof \PDOStatement || $schema->fetchColumn() !== (getenv('SIF_ENV') === 'preproduction' ? 'sif_pre' : 'sif_dev')) {
+        if (!$schema instanceof \PDOStatement || $schema->fetchColumn() !== ($productionGift ? 'factures' : (getenv('SIF_ENV') === 'preproduction' ? 'sif_pre' : 'sif_dev'))) {
             throw SifException::forbidden('Denied-payment notice source is not sif_dev');
         }
         $stats = [
@@ -51,6 +52,9 @@ final class RedsysDeniedPaymentNoticePlanner
         foreach ($this->evidence->scan($sif, $cutoff, $limit) as $row) {
             ++$stats['scanned'];
             try {
+                if ($productionGift && ($row['SOURCE_TYPE'] ?? null) !== 'REGAL') {
+                    throw SifException::forbidden('Production denied scan requires REGAL scope');
+                }
                 $snapshot = RedsysDeniedPaymentNoticePolicy::verifyBankRow($row);
                 $messages = self::messages($row, $snapshot);
             } catch (\Throwable) {
