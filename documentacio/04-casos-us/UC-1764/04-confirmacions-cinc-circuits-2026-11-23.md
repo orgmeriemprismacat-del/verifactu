@@ -143,3 +143,9 @@ L'ordre de QA és CURS → PACK → GRUP → TALLER → REGAL; en cada circuit a
 ### Rollback
 
 Davant fallada de sessió, tornar SIF_FRESH_CONFIRMATION_SESSION_ENABLED=0 **als dos processos** WEB/PAY; no reviure tokens ni saltar codi. Per a problemes d'OTP, desactivar el circuit concret només després de revisar que el seu checkout anterior és segur; especialment REGAL no pot tornar a un cobrament llegat si el cutover SIF està activat. No revertir migracions o intents monetaris a cegues.
+
+
+## Backport DEV 08/12/2026 — activació per circuit (branca temporal, NO-GO)
+Base de desplegament declarada: `93b51506de531369aac45a6854db7190a7832718` (19/11/2026). Backport de #1955, #1961, #1963 sense la resta de main. Verificar bytes FTP i BD abans de desplegar.
+
+Nou `SIF_FRESH_CONFIRMATION_SESSION_SOURCES=CURS,PACK` (mateix valor WEB-DEV i PAY-DEV). Valor absent limita a CURS/PACK; buit o invàlid denega. Emissor i verificador comproven font; PAY exigeix també els flags OTP/cutover del circuit. Afegir GRUP només després de QA del cutover existent; TALLER/REGAL queden fora d'aquesta primera activació. El flag global continua OFF per defecte. No activar ni canviar flags de cutover com a part del hotfix. Revalidar manifest físic, proves PHP/Node, MySQL8, HTTP, SMTP i Redsys TEST. Cap autorització PRE/PROD.

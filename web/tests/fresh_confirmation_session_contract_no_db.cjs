@@ -22,6 +22,10 @@ const courseLinkPage = read('web/public/js1619773569/mostrarPagamentAutomatic.mi
 const packLinkPage = read('web/public/js1619773569/mostrarPagamentGrupAutomatic.min.js');
 assert.match(issuer, /SIF_FRESH_CONFIRMATION_SESSION_ENABLED/);
 assert.match(grant, /SIF_FRESH_CONFIRMATION_SESSION_ENABLED/);
+assert.match(issuer, /SIF_FRESH_CONFIRMATION_SESSION_SOURCES/);
+assert.match(grant, /SIF_FRESH_CONFIRMATION_SESSION_SOURCES/);
+assert.match(grant, /FRESH_CONFIRMATION_SOURCE_DISABLED/);
+assert.match(grant, /SIF_REDSYS_GROUP_CUTOVER_ENABLED/);
 assert.match(issuer, /PRISMA\|FRESH_CONFIRMATION\|/);
 assert.match(grant, /PRISMA\|FRESH_CONFIRMATION\|/);
 assert.match(grant, /HANDOFF_TTL = 120/);

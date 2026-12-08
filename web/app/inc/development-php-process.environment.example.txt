@@ -56,6 +56,7 @@ GROUPED_PAYMENT_LEGACY_TOKEN_COMPAT=0
 # Fresh confirmation only: DEV-only, OFF until one-time SIF migration, shared
 # private key, PAY rollout and end-to-end authorization tests are complete.
 SIF_FRESH_CONFIRMATION_SESSION_ENABLED=0
+SIF_FRESH_CONFIRMATION_SESSION_SOURCES=CURS,PACK
 
 # Protection for resumed TALLER and REGAL checkout. Keep OFF until
 # PAY-DEV has the additive access-code migration, tests and matching runtime.
