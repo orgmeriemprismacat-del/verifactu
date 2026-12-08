@@ -36,7 +36,11 @@ final class GiftProofStatement extends PDOStatement {
 $env=['SIF_ENV'=>'development','SIF_GIFT_DENIED_RETRY_ENABLED'=>'1','SIF_REDSYS_GIFT_CUTOVER_ENABLED'=>'1',
     'SIF_REDSYS_GIFT_LEGACY_DRAIN_CONFIRMED'=>'1','SIF_PAYMENT_ACCESS_OTP_ENABLED'=>'1',
     'SIF_PAYMENT_GIFT_ACCESS_CODE_ENABLED'=>'1'];
+$prod=['SIF_PAYMENT_GIFT_ACCESS_PROD_ENABLED'=>'1','SIF_NOTIFICATION_ALLOW_PRODUCTION'=>'1',
+    'SIF_NOTIFICATION_SMTP_ENABLED'=>'1','SIF_PAYMENT_ACCESS_OTP_SECRET'=>str_repeat('o',40),
+    'SIF_UC017_GIFT_CHECKOUT_HMAC_SECRET'=>str_repeat('g',40)];
 $old=[];
+foreach($prod as $k=>$v){$old[$k]=getenv($k);putenv($k.'=0');}
 foreach($env as $k=>$v){$old[$k]=getenv($k);putenv($k.'='.$v);}
 try{
     expectRetirement(Retirement::enabled(),'explicit DEV gate');
@@ -47,7 +51,21 @@ try{
     putenv('SIF_PAYMENT_GIFT_ACCESS_CODE_ENABLED=0');
     expectRetirement(!Retirement::enabled(),'PRE without REGAL OTP blocks despite general OTP ON');
     putenv('SIF_PAYMENT_GIFT_ACCESS_CODE_ENABLED=1');
-    putenv('SIF_ENV=production');expectRetirement(!Retirement::enabled(),'PROD blocked');
+    putenv('SIF_ENV=production');expectRetirement(!Retirement::enabled(),'PROD blocked by default');
+    foreach($prod as $k=>$v)putenv($k.'='.$v);
+    putenv('SIF_PAYMENT_ACCESS_OTP_ENABLED=0');
+    expectRetirement(Retirement::enabled(),'explicit REGAL PROD retry without global OTP');
+    expectRetirement(!\Prisma\Sif\Service\PaymentAccessOtpService::enabled(),'ordinary CURS OTP remains blocked');
+    $payload='77.'.(time()+600);
+    $token=$payload.'.'.rtrim(strtr(base64_encode(hash_hmac('sha256',$payload,str_repeat('g',40),true)),'+/','-_'),'=');
+    expectRetirement(\Prisma\Sif\Service\PaymentAccessOtpService::claims($token)['source']==='REGAL','signed gift OTP only');
+    foreach($prod as $k=>$v){
+        putenv($k.'=0');
+        expectRetirement(!Retirement::enabled(),'PROD missing '.$k.' blocks');
+        putenv($k.'='.$v);
+    }
+    putenv('SIF_ENV=development');
+    putenv('SIF_PAYMENT_ACCESS_OTP_ENABLED=1');
     $gift=['ID'=>77,'CCURS'=>'COM','NOM_CURS'=>'Comunicació','CODI'=>'SYNTHETIC_GIFT','IMPORT'=>'120.00',
         'MAILC'=>'buyer@example.test','DESTI'=>'Destinatari','ORIGEN'=>'Origen','ESTIL'=>2,'DEDICATORIA'=>'Felicitats'];
     $operation='12345678-1234-4234-8234-123456789abc';

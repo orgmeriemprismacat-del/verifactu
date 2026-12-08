@@ -23,11 +23,13 @@ final class CoursePaymentLegacySmtpProfile
     public const SOURCE = 'WEB_PARAMS_AUTENTIFICACIO_PAGAMENT';
 
     /** Same destination used by SMTP and the durable OTP challenge. */
-    public static function deliveryDestination(string $environment, string $recipient): string
+    public static function deliveryDestination(string $environment, string $recipient, bool $giftOtpProduction = false): string
     {
         $destination = match ($environment) {
             'development' => strtolower(trim((string)getenv('SIF_DEV_SMTP_TEST_RECIPIENT'))),
             'preproduction' => $recipient,
+            'production' => $giftOtpProduction && getenv('SIF_ENV') === 'production' && PaymentAccessOtpService::giftEnabled()
+                ? $recipient : throw new \RuntimeException('PAYMENT_OTP_FEATURE_DISABLED', 503),
             default => throw new \RuntimeException('PAYMENT_OTP_FEATURE_DISABLED', 503),
         };
         if (filter_var($destination, FILTER_VALIDATE_EMAIL) === false
@@ -43,14 +45,18 @@ final class CoursePaymentLegacySmtpProfile
      *
      * @return array{host:string,port:int,security:string,username:string,password:string,from_email:string,from_name:string,reply_to:string}
      */
-    public function resolve(\PDO $web, string $environment, bool $giftDeniedProduction = false, bool $giftReceiptProduction = false): array
+    public function resolve(\PDO $web, string $environment, bool $giftDeniedProduction = false, bool $giftReceiptProduction = false, bool $giftOtpProduction = false): array
     {
         $expectedDatabase = ['development' => 'web_dev', 'preproduction' => 'web_pre'][$environment] ?? null;
         $expectedDatabases = $expectedDatabase === null ? [] : [$expectedDatabase];
-        if ($giftReceiptProduction && !$giftDeniedProduction && $environment === 'production'
+        if ($giftOtpProduction && !$giftReceiptProduction && !$giftDeniedProduction
+            && $environment === 'production' && getenv('SIF_ENV') === 'production'
+            && PaymentAccessOtpService::giftEnabled()) {
+            $expectedDatabases = ['gestio','web'];
+        } elseif (!$giftOtpProduction && $giftReceiptProduction && !$giftDeniedProduction && $environment === 'production'
             && getenv('SIF_ENV') === 'production' && PrivatePaymentNotificationWorker::giftSmtpReady()) {
             $expectedDatabases = ['gestio'];
-        } elseif ($giftDeniedProduction && !$giftReceiptProduction && $environment === 'production'
+        } elseif (!$giftOtpProduction && $giftDeniedProduction && !$giftReceiptProduction && $environment === 'production'
             && getenv('SIF_ENV') === 'production' && RedsysDeniedPaymentNoticePolicy::smtpAllowed()) {
             $expectedDatabases = RedsysDeniedPaymentNoticePolicy::webDatabases();
         }

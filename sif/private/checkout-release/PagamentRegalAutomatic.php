@@ -267,8 +267,13 @@ class PagamentRegal {
       $titol = $this->obtenirTitol()->obtenirText();
       $correu = $this->obtenirCorreu()->obtenirText();
       $accessCode = getenv('SIF_PAYMENT_GIFT_ACCESS_CODE_ENABLED') === '1';
-      if ($accessCode && (!in_array(getenv('SIF_ENV'), ['development', 'preproduction'], true)
-          || getenv('SIF_PAYMENT_ACCESS_OTP_ENABLED') !== '1')) {
+      $accessEnvironmentAllowed = in_array(getenv('SIF_ENV'), ['development', 'preproduction'], true)
+          || (getenv('SIF_ENV') === 'production'
+              && getenv('SIF_PAYMENT_GIFT_ACCESS_PROD_ENABLED') === '1'
+              && getenv('SIF_NOTIFICATION_ALLOW_PRODUCTION') === '1'
+              && getenv('SIF_NOTIFICATION_SMTP_ENABLED') === '1');
+      if ($accessCode && (!$accessEnvironmentAllowed
+          || (getenv('SIF_ENV') !== 'production' && getenv('SIF_PAYMENT_ACCESS_OTP_ENABLED') !== '1'))) {
          throw new RuntimeException('GIFT_ACCESS_CODE_NOT_AVAILABLE', 503);
       }
       $freshProof = $tipus === 2 ? ($GLOBALS['prisma_fresh_confirmation_proof'] ?? null) : null;

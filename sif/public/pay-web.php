@@ -59,6 +59,7 @@ $paymentAccessActions = [
 if (is_string($paymentAccessPath) && isset($paymentAccessActions[$paymentAccessPath])) {
     header('Content-Type: application/json; charset=utf-8');
     if (!\Prisma\Sif\Service\PaymentAccessOtpService::enabled()
+        && !\Prisma\Sif\Service\PaymentAccessOtpService::giftEnabled()
         && !\Prisma\Sif\Service\GroupedPaymentAccessOtpService::enabled()) {
         http_response_code(404);
         echo '{"ok":false,"error":"UNAVAILABLE"}';
