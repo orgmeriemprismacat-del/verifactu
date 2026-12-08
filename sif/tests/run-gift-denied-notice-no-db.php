@@ -17,8 +17,10 @@ function rejectGiftDenied(callable $fn,string $label): void {
     checkGiftDenied($rejected,$label);
 }
 $env=['SIF_ENV'=>'development','SIF_GIFT_DENIED_NOTICE_ENABLED'=>'1','SIF_REDSYS_GIFT_CUTOVER_ENABLED'=>'1','SIF_REDSYS_GIFT_LEGACY_DRAIN_CONFIRMED'=>'1'];
+$prodFlags=['SIF_NOTIFICATION_ALLOW_PRODUCTION','SIF_NOTIFICATION_SMTP_ENABLED','SIF_GIFT_DENIED_NOTICE_ENQUEUE_PROD_ENABLED','SIF_GIFT_DENIED_NOTICE_SMTP_PROD_ENABLED'];
 $old=[];
 foreach($env as $k=>$v){$old[$k]=getenv($k);putenv($k.'='.$v);}
+foreach($prodFlags as $flag){$old[$flag]=getenv($flag);putenv($flag.'=0');}
 try {
     checkGiftDenied(Policy::giftEnabled(),'explicit gift gate');
     foreach(array_keys($env) as $k){
@@ -126,6 +128,35 @@ try {
     rejectGiftDenied(fn()=>Template::giftDenied($snapshot,'1234GIFT','120.00','0101',null,str_replace('pay-dev','pay-pre',$url)),'cross-environment link rejected');
     rejectGiftDenied(fn()=>Template::giftDenied($snapshot,'1234GIFT','120.00','0000',null,null),'successful payment cannot render KO');
     putenv('SIF_ENV=production');
-    checkGiftDenied(!Policy::giftEnabled(),'PROD blocked');
+    checkGiftDenied(!Policy::giftEnabled(),'PROD blocked by default');
     checkGiftDenied(!in_array(Policy::GIFT_BUYER,Policy::codes(),true) && !in_array(Policy::GIFT_RESGUARD,Policy::codes(),true),'both roles disabled');
+    putenv('SIF_NOTIFICATION_ALLOW_PRODUCTION=1');
+    checkGiftDenied(Policy::giftEnabled() && Policy::codes()===Policy::codesFor('REGAL'),'PROD REGAL-only scope');
+    checkGiftDenied(Policy::sifDatabase()==='factures' && Policy::webDatabases()===['gestio','web'],'PROD database boundaries');
+    checkGiftDenied(!Policy::enqueueAllowed() && !Policy::smtpAllowed(),'PROD explicit queue and SMTP flags required');
+    putenv('SIF_GIFT_DENIED_NOTICE_ENQUEUE_PROD_ENABLED=1');
+    checkGiftDenied(Policy::enqueueAllowed() && !Policy::smtpAllowed(),'PROD queue independent from SMTP');
+    putenv('SIF_NOTIFICATION_SMTP_ENABLED=1');
+    putenv('SIF_GIFT_DENIED_NOTICE_SMTP_PROD_ENABLED=1');
+    checkGiftDenied(Policy::smtpAllowed(),'PROD SMTP authorized');
+    Transport::assertDeniedGiftResguardEnvelope($archive,'production',$archive['to']);
+    $prodUrl=str_replace('pay-dev','pay',$url);
+    $prodNotice=Template::giftDenied($snapshot,'1234GIFT','120.00','0101',null,$prodUrl);
+    checkGiftDenied(str_contains($prodNotice['html'],$prodUrl),'PROD canonical URL rendered');
+    rejectGiftDenied(fn()=>Template::giftDenied($snapshot,'1234GIFT','120.00','0101',null,$url),'PROD rejects DEV URL');
+    $nonGift=$row;$nonGift['SOURCE_TYPE']='CURS';
+    rejectGiftDenied(fn()=>Policy::verifyBankRow($nonGift),'PROD refuses non-REGAL evidence');
+    rejectGiftDenied(fn()=>Planner::messages($nonGift,$snapshot),'PROD refuses non-REGAL enqueue');
+    foreach ($prodFlags as $flag) {
+        putenv($flag.'=0');
+        checkGiftDenied(!Policy::smtpAllowed(),'PROD send fails closed without '.$flag);
+        putenv($flag.'=1');
+    }
+    foreach (['SIF_GIFT_DENIED_NOTICE_ENABLED','SIF_REDSYS_GIFT_CUTOVER_ENABLED','SIF_REDSYS_GIFT_LEGACY_DRAIN_CONFIRMED'] as $flag) {
+        putenv($flag.'=0');
+        checkGiftDenied(!Policy::giftEnabled() && !Policy::smtpAllowed(),'PROD fails closed without '.$flag);
+        putenv($flag.'=1');
+    }
+    putenv('SIF_ENV=test');
+    checkGiftDenied(!Policy::environmentAllowed() && !Policy::smtpAllowed(),'TEST remains blocked');
 } finally {foreach($old as $k=>$v)putenv($v===false?$k:$k.'='.$v);}

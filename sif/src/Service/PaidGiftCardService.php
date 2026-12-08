@@ -124,10 +124,24 @@ final class PaidGiftCardService
             $card = self::cardFields($gift);
             // Hash only the immutable intent, never publish its contents in
             // metadata, logs, outbox, filenames or HTTP responses.
-            $result = $this->custody->getOrCreate(
-                $uuid, hash('sha256', $origin['SNAPSHOT_JSON']),
-                static fn (): string => $render($card), $allowCreate
-            );
+            if (array_key_exists('web_gift_card', $snapshot)) {
+                if (!is_array($snapshot['web_gift_card'])) {
+                    throw new \RuntimeException('Gift WEB card proof invalid');
+                }
+                // The paid, authorized consumer only reads the exact PDF pinned
+                // before payment. Missing or divergent files never fall back to render.
+                $result = (new WebGiftCardHttpsClient())
+                    ->download($giftId, WebGiftCardReservationCustody::fields($gift), $snapshot['web_gift_card'], [
+                        'uuid_payment'=>$payment,'uuid_invoice'=>$invoice,
+                        'uuid_entitlement'=>$uuid,'uuid_notification'=>$notificationUuid,
+                    ]);
+            } else {
+                // Preserve previous intents and their original SIF custody.
+                $result = $this->custody->getOrCreate(
+                    $uuid, hash('sha256', $origin['SNAPSHOT_JSON']),
+                    static fn (): string => $render($card), $allowCreate
+                );
+            }
             if ($result !== null) {
                 $result['expires_at'] = $expires !== '' ? $expires : null;
                 $result['buyer_name'] = is_string($gift['NOMC'] ?? null) ? trim($gift['NOMC']) : '';

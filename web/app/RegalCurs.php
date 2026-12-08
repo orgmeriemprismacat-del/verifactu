@@ -611,12 +611,16 @@ class RegalCurs{
       }
 
       $safeEstil = htmlspecialchars((string) $nEstil, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
-      $safeDesti = htmlspecialchars((string) $desti, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
-      $safeOrigen = htmlspecialchars((string) $origen, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
-      $safeDedicatoria = nl2br(
-         htmlspecialchars((string) $dedicatoria, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'),
-         false
-      );
+      try {
+         $layout = GiftCardPdfGenerator::textLayout((string) $desti, (string) $dedicatoria, (string) $origen, (string) $nomCurs);
+      } catch (InvalidArgumentException $exception) {
+         if (!str_starts_with($exception->getMessage(), 'GIFT_CARD_TEXT_OVERFLOW_')) throw $exception;
+         return "<h2>Targeta regal</h2><p role='alert'>" . GiftCardPdfGenerator::textOverflowMessage()
+            . "</p><button id='enrerePrev' class='boto-disable border-0 border-radius-2 w-100 px-4 py-2 my-2'>Modifica la targeta regal</button>";
+      }
+      $safeDesti = GiftCardPdfGenerator::previewText($layout['recipient']);
+      $safeOrigen = GiftCardPdfGenerator::previewText($layout['sender']);
+      $safeDedicatoria = GiftCardPdfGenerator::previewText($layout['dedication']);
       $giftPreviewCutoverEnabled = filter_var(
          getenv('SIF_REDSYS_GIFT_CUTOVER_ENABLED') ?: '0',
          FILTER_VALIDATE_BOOLEAN
@@ -625,10 +629,10 @@ class RegalCurs{
          ? 'CODI DISPONIBLE DESPRÉS DEL PAGAMENT'
          : (string) $codiRegal;
       $safeCodiRegal = htmlspecialchars($displayGiftCode, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
-      $safeNomCurs = htmlspecialchars((string) $nomCurs, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+      $safeNomCurs = GiftCardPdfGenerator::previewText($layout['course']);
       $classNomCurs = $this->__mostrarClaseTamanyNomCurs($nomCurs);
 
-      $mostrar .= "<div class='regalar-curs ".$safeEstil." d-flex flex-column w-100 position-relative'>";
+      $mostrar .= "<div class='regalar-curs ".$safeEstil." d-flex flex-column w-100 position-relative' style='container-type:inline-size'>";
          $pathPicture = $pathRegal."/val-regal-".$safeEstil;
          $mostrar .= "<picture>";
          $mostrar .= "<source type='image/webp' class='w-100 val-regal-webp' data-srcset='".$pathPicture.".webp' srcset='".$pathPicture.".webp' alt='Val regal' />";
@@ -638,9 +642,9 @@ class RegalCurs{
          $mostrar .= "<div class='cnt-text-regal d-flex flex-column w-100 position-absolute h-50 px-2 py-2'>";
             $mostrar .= "<div class='cnt-nom d-flex w-100 align-items-center justify-content-center'>".$safeDesti."</div>";
             $mostrar .= "<div class='cnt-text-dedicatoria d-flex w-100 h-100 px-md-4 px-sm-3 px-2 pl-1'>";
-               $mostrar .= "<div class='cnt-text d-flex flex-column w-50 pt-4 align-items-center text-center'>";
-                  $mostrar .= "<div class='cnt-dedicatoria d-flex pb-2'>".$safeDedicatoria."</div>";
-                  $mostrar .= "<div class='cnt-origen d-flex'>".$safeOrigen."</div>";
+               $mostrar .= "<div class='cnt-text d-flex flex-column w-50 align-items-center text-center' style='min-width:0;padding-top:3cqw'>";
+                  $mostrar .= "<div class='cnt-dedicatoria d-flex' style='min-width:0;max-width:100%;padding-bottom:0.77cqw'>".$safeDedicatoria."</div>";
+                  $mostrar .= "<div class='cnt-origen d-flex' style='min-width:0;max-width:100%'>".$safeOrigen."</div>";
                $mostrar .= "</div>";
                $mostrar .= "<div class='cnt-curs-regal d-flex flex-column w-50 pr-2'>";
                   $mostrar .= "<div class='cnt-codi-regal d-flex justify-content-center align-items-center'>".$safeCodiRegal."</div>";
@@ -773,6 +777,16 @@ class RegalCurs{
          $mostrar .= "</div>";
       $mostrar .= "</div>";
 
+      $mostrar .= "<div class='col-12 px-0 mb-2'><label for='provincia_comprador'>Província o regió (obligatòria si el domicili és Espanya)</label>"
+          . "<input class='form-control' id='provincia_comprador' name='provincia_comprador' maxlength='100' autocomplete='address-level1'></div>";
+      $mostrar .= "<div id='gift-fiscal-document-wrap' class='col-12 px-0 mb-2'><label for='tipus_fiscal_comprador'>Tipus fiscal del mateix document del comprador</label>"
+          . "<select class='form-control' id='tipus_fiscal_comprador' name='tipus_fiscal_comprador'>"
+          . "<option value=''>Pendent de classificació fiscal</option>"
+          . "<option value='02'>NIF-IVA estranger</option><option value='03'>Passaport</option>"
+          . "<option value='04'>Document d'identitat del país</option><option value='05'>Certificat de residència</option>"
+          . "<option value='06'>Altre document acreditatiu</option></select>"
+          . "<small>Si la identificació fiscal no està disponible, podràs reservar el regal però caldrà revisar les dades abans de pagar-lo amb targeta.</small></div>";
+
       //Comentaris
       $mostrar.="<div class='d-flex flex-row align-items-center justify-content-center w-100'>";
       $mostrar.="<div class='col-12 px-0'><div class='form-group field-wrap position-relative'>";
@@ -801,7 +815,7 @@ class RegalCurs{
    * @return Insereix a la base de dades el registre del regal, envia un missatge
    *        de la confirmació de regal i es crea la targeta regal
    */
-   public function enviarInscripcioRegal($nom, $cog, $dni, $telf, $email, $adreca, $cp, $poblacio, $comentaris, $codiCurs, $nomCurs, $preu, $percentatge, $hores, $codiRegal, $estilRegal, $origen, $desti, $dedicatoria, $paisDomicili = null, ?array $giftDocument = null) {
+   public function enviarInscripcioRegal($nom, $cog, $dni, $telf, $email, $adreca, $cp, $poblacio, $comentaris, $codiCurs, $nomCurs, $preu, $percentatge, $hores, $codiRegal, $estilRegal, $origen, $desti, $dedicatoria, $paisDomicili = null, ?array $giftDocument = null, ?array $giftFiscal = null) {
       require_once PrismaWebLayout::path('inc/PostalAddressValidation.php');
       $postalAddress = $paisDomicili === null
          ? PostalAddressValidation::legacyReplay($cp, $poblacio, 5, 100)
@@ -1029,6 +1043,7 @@ class RegalCurs{
       // Serialitza dobles enviaments de la mateixa reserva de sessió.
       // Els efectes laterals (correus/PDF) només s'executen quan la fila neix ara.
       PostalAddressValidation::assertSchema($connexio->connexio, 'regal');
+      require_once PrismaWebLayout::path('inc/GiftBillingScopeReader.php');
       $reservationCreated = false;
       $lockName = 'uc017_gift_' . $codiRegalBD;
       $stmtLock = $connexio->prepare("SELECT GET_LOCK(?, 5)");
@@ -1043,7 +1058,7 @@ class RegalCurs{
 
       try {
          $stmtExisting = $connexio->prepare(
-            "SELECT ID, NIFC, TIPUS_DOCUMENT_COMPRADOR, PAIS_EMISSOR_DOCUMENT_COMPRADOR, MAILC, CCURS, IMPORT, CPC, POBLEC, PAIS_DOMICILI FROM regal WHERE CODI=? LIMIT 1"
+            "SELECT ID, NIFC, TIPUS_DOCUMENT_COMPRADOR, PAIS_EMISSOR_DOCUMENT_COMPRADOR, MAILC, CCURS, IMPORT, CPC, POBLEC, PAIS_DOMICILI, DADES_FISCALS_COMPRADOR FROM regal WHERE CODI=? LIMIT 1"
          );
          $stmtExisting->bind_param("s", $codiRegalBD);
          $stmtExisting->execute();
@@ -1057,7 +1072,7 @@ class RegalCurs{
                $existingDocumentIssuer,
                $existingMail,
                $existingCourse,
-               $existingAmount, $existingCp, $existingCity, $existingCountry
+               $existingAmount, $existingCp, $existingCity, $existingCountry, $existingFiscal
             );
             $stmtExisting->fetch();
             $connexio->closeStmt();
@@ -1075,6 +1090,18 @@ class RegalCurs{
             } else {
                $sameReservation = $sameReservation && ($countryBD === null || $countryBD === 'ES') && $existingCp === $cpBD && $existingCity === $pobleBD;
             }
+            if ($giftFiscal !== null && $existingFiscal !== null) {
+               $requestedFiscal = GiftBillingScopeReader::buyerFiscalMetadata((string)$countryBD,
+                   $giftFiscal['province'] ?? null, $giftDocument, $giftFiscal['type'] ?? null);
+               $storedFiscal = $existingFiscal === null ? null : json_decode($existingFiscal, true, 512, JSON_THROW_ON_ERROR);
+               if (is_array($storedFiscal)) { ksort($storedFiscal); ksort($requestedFiscal); }
+               $sameReservation = $sameReservation && $storedFiscal === $requestedFiscal;
+            } elseif ($existingFiscal !== null) {
+               // An old browser cannot downgrade the metadata of a newer reservation.
+               $sameReservation = false;
+            }
+            // An existing historical row with no fiscal metadata is replay-only:
+            // never enrich it here, and never mint a fresh ticket for it.
             if (!$sameReservation) {
                throw new RuntimeException('GIFT_CODE_ALREADY_BOUND_TO_DIFFERENT_RESERVATION');
             }
@@ -1089,13 +1116,24 @@ class RegalCurs{
             if ($giftDocument === null) {
                throw new InvalidArgumentException('UC087_DOCUMENT_FIELDS_REQUIRED', 422);
             }
+            // Validate card layout only for a new reservation.
+            GiftCardPdfGenerator::textLayout((string) $destiBD, (string) $dedicatoriaBD, (string) $origenBD, (string) $insertNomCursBD);
+            if ($giftFiscal === null) throw new InvalidArgumentException('GIFT_BUYER_FISCAL_METADATA_REQUIRED', 422);
+            $fiscalMetadata = GiftBillingScopeReader::buyerFiscalMetadata($countryBD,
+                $giftFiscal['province'] ?? null, $giftDocument, $giftFiscal['type'] ?? null);
+            require_once PrismaWebLayout::path('inc/CourseBillingConfirmation.php');
+            $freshFiscalEligible = GiftBillingScopeReader::validateReservationBilling([
+                'name'=>$nomCognoms, 'nif'=>$dniBD, 'address'=>$adrecaBD,
+                'cp'=>$cpBD, 'city'=>$pobleBD, 'country'=>$countryBD, 'email'=>$emailBD,
+            ], $fiscalMetadata);
+            $fiscalJson = json_encode($fiscalMetadata, JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR);
             $insertBD = "INSERT INTO regal (NOMC, NIFC, TIPUS_DOCUMENT_COMPRADOR, PAIS_EMISSOR_DOCUMENT_COMPRADOR, TELC, MAILC, CPC, ADRECAC,
                          POBLEC, DATA, CCURS, NOM_CURS, IMPORT, DESTI, DEDICATORIA,
-                         ORIGEN, CODI, ESTIL, OBSERVACIONS, PAIS_DOMICILI)
-                         VALUES (?,?,?,?,?,?,?,?,?,CURRENT_DATE,?,?,?,?,?,?,?,?,?,?)";
+                         ORIGEN, CODI, ESTIL, OBSERVACIONS, PAIS_DOMICILI, DADES_FISCALS_COMPRADOR)
+                         VALUES (?,?,?,?,?,?,?,?,?,CURRENT_DATE,?,?,?,?,?,?,?,?,?,?,?)";
             $stmtIns=$connexio->prepare($insertBD);
             $stmtIns->bind_param(
-               "ssssdssssssdssssdss",
+               "ssssdssssssdssssdsss",
                $nomCognoms,
                $dniBD,
                $buyerType,
@@ -1113,7 +1151,7 @@ class RegalCurs{
                $origenBD,
                $codiRegalBD,
                $estilBD,
-               $observacionsBD, $countryBD
+               $observacionsBD, $countryBD, $fiscalJson
             );
             $stmtIns->execute();
             $idInserit = $connexio->lastInsertId();
@@ -1124,7 +1162,9 @@ class RegalCurs{
                throw new RuntimeException('GIFT_RESERVATION_INSERT_FAILED');
             }
             $reservationCreated = true;
-            $this->freshGiftReservationId = (int) $idInserit;
+            // Unclassified or gated fiscal documents must use the recovered OTP flow.
+            // A reservation is not automatic-payment eligibility.
+            $this->freshGiftReservationId = $freshFiscalEligible ? (int) $idInserit : null;
          }
       }
       finally {
@@ -1153,7 +1193,7 @@ class RegalCurs{
       // Reconstruct the short notice from the saved order, not the current POST.
       $noticeId = (int) $idInserit;
       $stmtNotice = $connexio->prepare(
-         "SELECT NOMC, MAILC, NOM_CURS, IMPORT, DATA, DESTI, DEDICATORIA, ORIGEN, ESTIL, OBSERVACIONS, CODI
+         "SELECT NOMC, MAILC, NOM_CURS, IMPORT, DATA, DESTI, DEDICATORIA, ORIGEN, ESTIL, OBSERVACIONS, CODI, CCURS
           FROM regal WHERE ID=?"
       );
       $stmtNotice->bind_param("i", $noticeId);
@@ -1165,12 +1205,39 @@ class RegalCurs{
       }
       $stmtNotice->bind_result(
          $noticeName, $noticeEmail, $noticeCourse, $noticeAmount, $noticeDate,
-         $noticeDestination, $noticeDedication, $noticeOrigin, $noticeStyle, $noticeComments, $noticeGiftCode
+         $noticeDestination, $noticeDedication, $noticeOrigin, $noticeStyle, $noticeComments, $noticeGiftCode, $noticeCourseCode
       );
       $noticeFound = $stmtNotice->fetch();
       $connexio->closeStmt();
       if ($noticeFound !== true) {
          throw new RuntimeException('GIFT_RESERVATION_NOTICE_SNAPSHOT_MISSING');
+      }
+      // Prepare the original commercial PDF at reservation, never at the paid callback.
+      // No bytes or code are returned to the browser. The SIF intent will pin the proof.
+      if ($giftCutoverEnabled && getenv('SIF_GIFT_WEB_CARD_ENABLED') === '1') {
+         try {
+            if (!class_exists(\Prisma\Sif\Service\WebGiftCardReservationCustody::class, false)) {
+               require_once __DIR__ . '/WebGiftCardReservationCustody.php';
+            }
+            $publicRoot = basename(__DIR__) === 'app'
+               ? dirname(__DIR__) . '/public' : dirname(__DIR__, 2) . '/public';
+            $custody = new \Prisma\Sif\Service\WebGiftCardReservationCustody($publicRoot);
+            $card = \Prisma\Sif\Service\WebGiftCardReservationCustody::fields([
+               'CCURS' => $noticeCourseCode, 'NOM_CURS' => $noticeCourse, 'ESTIL' => $noticeStyle,
+               'DESTI' => $noticeDestination, 'DEDICATORIA' => $noticeDedication,
+               'ORIGEN' => $noticeOrigin, 'CODI' => $noticeGiftCode,
+            ]);
+            $prepared = $custody->prepare($noticeId, $card, static fn(array $f): string =>
+               GiftCardPdfGenerator::renderPdf($f['course_code'], $f['course_title'], $f['style'],
+                  $f['recipient'], $f['dedication'], $f['sender'], $f['code'], PrismaPayUrls::webBase()),
+               $reservationCreated);
+            if ($prepared === null) throw new RuntimeException('GIFT_WEB_CARD_RECONCILIATION_REQUIRED');
+            unset($prepared, $card);
+         } catch (Throwable $e) {
+            // Reservation already exists. Keep the preview session available for an
+            // identical retry; never instruct the buyer to create another gift.
+            throw new RuntimeException('GIFT_WEB_CARD_PREPARATION_UNAVAILABLE', 503, $e);
+         }
       }
       $noticeEscape = static function($value): string {
          return htmlspecialchars((string) $value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
@@ -1240,7 +1307,17 @@ class RegalCurs{
          $preuRealBD = $preuBD - ($preuBD*$percentatgeBD/100);
       }
 
-      $msg = $templates->getTemplate_Inscripcions_Pagaments_MissatgeTextManeresPagar2($giftCutoverEnabled);
+      $msg = $templates->getTemplate_Inscripcions_Pagaments_MissatgeTextManeresPagar2(false);
+      if ($giftCutoverEnabled) {
+         // The shared template still defaults to the CURS/NIF concept.
+         // REGAL uses the public order reference only, never DNI or redemption code.
+         $legacyConcept = '[CODI]+ el número del teu NIF/NIE/Passaport';
+         if (substr_count($msg, $legacyConcept) !== 1) {
+            throw new RuntimeException('GIFT_TRANSFER_CONCEPT_TEMPLATE_INVALID');
+         }
+         $msg = str_replace($legacyConcept, '[CODI]', $msg);
+         $msg = '<p>Si ja has fet un pagament o tens una operació pendent de confirmar, no en facis un altre; contacta amb PrisMa.</p>' . $msg;
+      }
    	$names_template = array("[URL_PAGAMENT]", "[TITOL]", "[CODI]", "[TYPE]");
    	$names_function   = array($urlIdPag, $htmlNomCursBD, $htmlPaymentReference, "regal");
    	$textManeresPagar = strtr($msg, array_combine($names_template, $names_function));
@@ -1498,7 +1575,7 @@ class RegalCurs{
          'confirmation'
       );
 
-      // No ticket is minted when the reservation existed already.
+      // No ticket for an existing reservation or a buyer not eligible for fresh fiscal issuance.
       if ($reservationCreated && $this->freshGiftReservationId === (int)$idInserit) {
          try {
             require_once PrismaWebLayout::path('inc/FreshConfirmationTicket.php');

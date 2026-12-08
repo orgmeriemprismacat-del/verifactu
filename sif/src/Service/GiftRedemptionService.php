@@ -104,7 +104,9 @@ final class GiftRedemptionService
             throw new \LogicException('Gift redemption owns its transaction');
         }
 
-        $db->beginTransaction();
+        if ($db->beginTransaction() !== true) {
+            throw SifException::unavailable('Gift redemption transaction not acknowledged');
+        }
         try {
             $entitlement = $this->entitlements->findByCodeHash($db, $codeHash, true);
             if ($entitlement === null) {
@@ -139,7 +141,9 @@ final class GiftRedemptionService
                     $correlationId
                 );
                 $this->completeDestinationOperation($db, $destinationUuid);
-                $db->commit();
+                if ($db->commit() !== true) {
+                    throw SifException::unavailable('Gift redemption commit uncertain; reconcile before retry');
+                }
 
                 return [
                     'status' => 'CONSUMED',
@@ -198,7 +202,9 @@ final class GiftRedemptionService
             );
 
             $this->completeDestinationOperation($db, $destinationUuid);
-            $db->commit();
+            if ($db->commit() !== true) {
+                throw SifException::unavailable('Gift redemption commit uncertain; reconcile before retry');
+            }
 
             return [
                 'status' => 'CONSUMED',
@@ -213,8 +219,12 @@ final class GiftRedemptionService
                 ),
             ];
         } catch (\Throwable $exception) {
-            if ($db->inTransaction()) {
-                $db->rollBack();
+            try {
+                if ($db->inTransaction()) {
+                    $db->rollBack();
+                }
+            } catch (\Throwable) {
+                // Preserve the original transaction failure; no successful ACK.
             }
             throw $exception;
         }
