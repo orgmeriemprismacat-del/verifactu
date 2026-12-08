@@ -23,7 +23,8 @@ final class WebGiftCardReservationCustody
     {
         $configured = rtrim(trim((string) getenv('SIF_GIFT_WEB_CARD_ROOT')), DIRECTORY_SEPARATOR);
         $root = $configured !== '' ? realpath($configured) : false;
-        $webPublic = realpath(trim((string) getenv('SIF_GIFT_WEB_PUBLIC_ROOT')));
+        $webPublicPath = trim((string) getenv('SIF_GIFT_WEB_PUBLIC_ROOT'));
+        $webPublic = $webPublicPath !== '' ? realpath($webPublicPath) : false;
         $localPublic = realpath($localPublicRoot);
         $env = (string) getenv('SIF_ENV');
         if ($root === false || $root !== $configured || !is_dir($root) || !is_readable($root)
@@ -80,6 +81,15 @@ final class WebGiftCardReservationCustody
             'pdf_sha256' => hash('sha256', $bytes), 'size' => strlen($bytes)];
     }
 
+    /** MySQL JSON may reorder keys. Compare exact keys and scalar types, not insertion order. */
+    private static function sameProof(mixed $actual, array $expected): bool
+    {
+        if (!is_array($actual)) return false;
+        ksort($actual);
+        ksort($expected);
+        return $actual === $expected;
+    }
+
     private function assertPdf(string $bytes): void
     {
         if (strlen($bytes) > self::MAX_BYTES || !str_starts_with($bytes, '%PDF-')
@@ -122,8 +132,8 @@ final class WebGiftCardReservationCustody
         $bytes = $this->readFile($dir . '/card.pdf', self::MAX_BYTES);
         $this->assertPdf($bytes);
         $proof = $this->proof($giftId, $card, $bytes);
-        if (json_decode($meta, true, 16, JSON_THROW_ON_ERROR) !== $proof
-            || ($frozenProof !== null && $frozenProof !== $proof)
+        if (!self::sameProof(json_decode($meta, true, 16, JSON_THROW_ON_ERROR), $proof)
+            || ($frozenProof !== null && !self::sameProof($frozenProof, $proof))
             || $this->readFile($dir . '/metadata.json', 4096) !== $meta
             || !hash_equals($proof['pdf_sha256'], hash('sha256', $this->readFile($dir . '/card.pdf', self::MAX_BYTES)))) {
             throw new \RuntimeException('GIFT_WEB_CARD_CUSTODY_MISMATCH');

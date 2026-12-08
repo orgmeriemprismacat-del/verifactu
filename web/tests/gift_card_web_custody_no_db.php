@@ -19,6 +19,8 @@ try {
     $second = $web->prepare(1,$fields,$render,false);
     ok($calls === 1 && $first['bytes'] === $second['bytes'], 'Immutable replay');
     ok($pay->read(1,$fields,$first['proof'])['hash'] === $first['hash'], 'PAY reads pinned original');
+    $reordered = $first['proof']; ksort($reordered);
+    ok($pay->read(1,$fields,$reordered)['hash'] === $first['hash'], 'MySQL reordered JSON proof');
     $changed = $fields; $changed['recipient']='Other';
     rejects(fn()=> $pay->read(1,$changed,$first['proof']));
     $wrong = $first['proof']; $wrong['pdf_sha256']=str_repeat('0',64);
