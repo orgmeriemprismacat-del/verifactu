@@ -95,8 +95,7 @@ final class RedsysDeniedPaymentNoticePlanner
         $order = (string) $source['DS_ORDER'];
         $type = (string) $source['SOURCE_TYPE'];
         $idpag = (int) $source['IDPAG'];
-        if (!RedsysDeniedPaymentNoticePolicy::environmentAllowed()
-            || (getenv('SIF_ENV') === 'production' && $type !== 'REGAL')
+        if ((getenv('SIF_ENV') === 'production' && $type !== 'REGAL')
             || ($type === 'REGAL' && !RedsysDeniedPaymentNoticePolicy::giftEnabled())) {
             throw SifException::forbidden('Denied-payment message scope unavailable');
         }

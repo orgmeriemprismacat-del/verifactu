@@ -64,7 +64,7 @@ final class RedsysDeniedPaymentNoticeEvidence
 
     private function sql(): string
     {
-        if (!RedsysDeniedPaymentNoticePolicy::environmentAllowed()) {
+        if (getenv('SIF_ENV') === 'production' && !RedsysDeniedPaymentNoticePolicy::environmentAllowed()) {
             throw SifException::forbidden('Denied-payment evidence environment unavailable');
         }
         $types = getenv('SIF_ENV') === 'production' ? "'REGAL'"

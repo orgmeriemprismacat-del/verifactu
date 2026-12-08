@@ -313,8 +313,7 @@ final class RedsysDeniedPaymentNoticePolicy
         $response = (string) ($row['RESPONSE_CODE'] ?? '');
         $snapshot = json_decode((string) ($row['SNAPSHOT_JSON'] ?? ''), true);
         $idpag = (string) ($row['IDPAG'] ?? '');
-        if (!self::environmentAllowed()
-            || (getenv('SIF_ENV') === 'production' && $type !== 'REGAL')
+        if ((getenv('SIF_ENV') === 'production' && $type !== 'REGAL')
             || !in_array($type, ['CURS', 'PACK', 'GRUP', 'REGAL'], true)
             || ($type === 'REGAL' && (!self::giftEnabled()
                 || !in_array($row['INTENT_STATUS'] ?? null, ['PENDING','CANCELLED'], true)
