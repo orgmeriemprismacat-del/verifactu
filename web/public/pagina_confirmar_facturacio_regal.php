@@ -29,6 +29,9 @@ $payHost = strtolower((string) parse_url(PrismaPayUrls::base(), PHP_URL_HOST));
 $host = strtolower((string) ($_SERVER['HTTP_HOST'] ?? ''));
 $fetchSite = strtolower((string) ($_SERVER['HTTP_SEC_FETCH_SITE'] ?? ''));
 $origin = (string) ($_SERVER['HTTP_ORIGIN'] ?? '');
+$privacyNullOrigin = CourseBillingConfirmation::isPrivacyNullOriginSameOriginNavigation(
+    $origin, $fetchSite, (string) ($_SERVER['HTTP_SEC_FETCH_MODE'] ?? ''), (string) ($_SERVER['HTTP_SEC_FETCH_DEST'] ?? '')
+);
 $allowedOrigins = [PrismaPayUrls::base()];
 try { $allowedOrigins[] = PrismaPayUrls::webBase(); } catch (Throwable) {}
 if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST'
@@ -36,7 +39,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST'
     || !filter_var(getenv('SIF_REDSYS_GIFT_LEGACY_DRAIN_CONFIRMED') ?: '0', FILTER_VALIDATE_BOOLEAN)
     || !hash_equals($payHost, $host)
     || ($fetchSite !== '' && !in_array($fetchSite, ['same-origin', 'same-site'], true))
-    || ($origin !== '' && !in_array($origin, $allowedOrigins, true))) {
+    || ($origin !== '' && !in_array($origin, $allowedOrigins, true) && !$privacyNullOrigin)) {
     http_response_code(403);
     exit('Confirmació fiscal de regal no disponible.');
 }
@@ -53,6 +56,10 @@ try {
         $trusted = GiftBillingScopeReader::read($db->connexio, $giftId);
     } finally {
         $db->desconectarBD();
+    }
+    // The automatic route never exposes an editable fiscal recipient to a fresh session.
+    if (($GLOBALS['prisma_payment_verified_payer']['source'] ?? null) === 'PAY_ACCESS_FRESH_ENROLLMENT') {
+        throw new RuntimeException('GIFT_FRESH_USE_DIRECT_PAYMENT');
     }
     $confirmed = ($_POST['confirmar_facturacio_regal'] ?? '') === '1';
     if (($_POST['billing_action'] ?? '') === 'edit') {
