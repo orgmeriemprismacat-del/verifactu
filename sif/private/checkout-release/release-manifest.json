@@ -55,11 +55,11 @@
     },
     {
       "path": "ajax/enviarInscripcioPack.php",
-      "sha256": "929cf8cedac3797448afb93172e521e53b096e3351bae6849b6b0409bbb344f4"
+      "sha256": "6d38d2d2668a1c8b4a8a931126cad087472cad4365bdb232a8c15c1641fe1927"
     },
     {
       "path": "ajax/enviarInscripcioTaller.php",
-      "sha256": "0f1f249a78a9f34414822052724df678184b24a14ddb319757717c746aa31786"
+      "sha256": "fa280efc734997418865b19e361431038e531b5f7a239bb5be288b0a9775fc17"
     },
     {
       "path": "ajax/mostrarErrorEfectuarPagamentAutomatic.php",

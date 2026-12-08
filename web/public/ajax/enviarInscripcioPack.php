@@ -572,8 +572,8 @@ try {
         )) AND ((i.A_PAGAR>0 AND i.PAGAMENT>0) OR (i.A_PAGAR=0 AND (UPPER(COALESCE(i.`INSC CURS`, '')) = 'R' OR UPPER(COALESCE(i.TIPUS_INSC, '')) = 'R' OR UPPER(COALESCE(i.OBSERVACIONS, '')) LIKE '%CURS REGAL%'))) AND UPPER(i.`INSC CURS`)!='D'";
    if ( $stmt=$connexio->prepare($cnsInsc) ) {
 	   $documentacio = $uc087Student['number'];
-	   $stmt->bind_param("sssss", $documentacio, $historyType, $historyIssuer, $historyType, $historyIssuer);
-	   if (!$stmt->execute() || !$stmt->store_result()) {
+	   if (!$stmt->bind_param("sssss", $documentacio, $historyType, $historyIssuer, $historyType, $historyIssuer)
+	       || !$stmt->execute() || !$stmt->store_result()) {
 			throw new RuntimeException('ACADEMIC_HISTORY_QUERY_FAILED', 503);
 		}
 		if ($stmt->num_rows > 0) {
