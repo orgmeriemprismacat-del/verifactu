@@ -24,6 +24,12 @@
 
 ---
 
+## 2026-11-27 · DEC-INTRA-INVENTARI-2026-11-27-01 — Inventari viu de funcionalitats de la intranet de gestió
+
+**ACORDADA expressament per la responsable:** inventari versionat de totes les funcionalitats originals, adaptades i noves de la intranet de gestió. Actualitzar les files afectades a la mateixa PR de desenvolupament/integració i documentar la validació/desplegament separadament per entorn; conservar IDs, gates i traçabilitat amb issues/PR. Si no aplica, justificar-ho. No modifica regles fiscals, permisos o desplegaments. [Decisió i límits](DEC-INTRA-INVENTARI-2026-11-27-01.md) · [Inventari viu](../03-inventaris/inventari-funcional-intranet.md) · [PR #1965](https://github.com/orgmeriemprismacat-del/verifactu/pull/1965).
+
+---
+
 ## 2026-11-21 (abast aclarit el 2026-11-22) · DEC-UI-FORM-AUTOCOMPLETE-OFF-2026-11-21-01 — Desactivar l'autocompletat només als formularis WEB d'inscripció i facturació
 
 **ACORDADA AMB ACLARIMENT EXPRESSAMENT APROVAT PER LA RESPONSABLE (22/11/2026):** aplicar `autocomplete="off"` a tots els camps editables dels formularis WEB de CURS, PACK, GRUP i facturació, inclosos els carregats per AJAX. **INTRANET QUEDA EXCLOSA**: hi emplena les dades l'equip i es manté el seu comportament d'autocompletat sense canvis. No esborra preemplenament del servidor ni impedeix tècnicament tots els autocompletats del navegador; no toca copiar/enganxar, Redsys ni regles fiscals. **Codi WEB en branca; validació navegadors/HTTP, merge i desplegament pendents.** [Decisió i prova](DEC-UI-FORM-AUTOCOMPLETE-OFF-2026-11-21-01.md).

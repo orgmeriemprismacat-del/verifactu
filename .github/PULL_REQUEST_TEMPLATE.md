@@ -13,6 +13,13 @@ Descriure UC, problema, solució i fitxers afectats.
 **IDs de decisió / enllaços:**  
 **Pendents de decisió o validació fiscal:**  
 
+## Inventari viu INTRANET (si afecta la intranet de gestió)
+
+- [ ] He consultat l'[inventari funcional](../00-control/03-inventaris/inventari-funcional-intranet.md), identificat els IDs afectats i actualitzat les files en aquesta PR; si no aplica, ho justifico aquí.
+- [ ] He distingit codi/branca/main, gates/ACL, QA i desplegament DEV/PRE/PROD amb evidència, sense marcar funcionalitat validada només per merge o prova simulada.
+
+**IDs de funcionalitat / motiu de no aplicació:**  
+
 ## Verificació i estat real
 
 **DOCUMENTAT:**  
