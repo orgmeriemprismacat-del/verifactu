@@ -833,12 +833,15 @@ final class RedsysGiftIntentLegacySpyPdo extends \PDO
 
 final class RedsysGiftIntentLegacySpyStatement extends \PDOStatement
 {
+    private mixed $row = false;
+
     public function __construct(private RedsysGiftIntentLegacySpyPdo $db)
     {
     }
 
     public function execute(?array $params = null): bool
     {
+        $this->row = $this->db->nextRow();
         return true;
     }
 
@@ -847,6 +850,14 @@ final class RedsysGiftIntentLegacySpyStatement extends \PDOStatement
         int $cursorOrientation = \PDO::FETCH_ORI_NEXT,
         int $cursorOffset = 0
     ): mixed {
-        return $this->db->nextRow();
+        $row = $this->row;
+        $this->row = false;
+        return $row;
+    }
+
+    public function fetchAll(int $mode = \PDO::FETCH_DEFAULT, mixed ...$args): array
+    {
+        $row = $this->fetch($mode);
+        return $row === false ? [] : [$row];
     }
 }
