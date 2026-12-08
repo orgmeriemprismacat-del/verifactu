@@ -112,6 +112,12 @@ try {
             'document' => $payerDocument,
         ]);
         $billing = $trusted['billing'];
+        // Only a typed Spanish DNI/NIE permits a NIF proposal in PAY.
+        if (GiftBillingScopeReader::supportsDirectBuyerDocument($trusted['buyer_document'] ?? null)) {
+            $billing['id_type'] = 'NIF';
+        } else {
+            $forceBillingEditor = true;
+        }
     }
 } catch (Throwable $error) {
     $billingError = CourseBillingConfirmation::validationMessage($error);
@@ -367,7 +373,7 @@ body.billing-checkout{margin:0;background:#f5f6f8;font:16px/1.5 Roboto,Arial,san
             <div><dt>Província o regió</dt><dd id="billing-summary-province"><?= trim((string) ($billing['province'] ?? '')) !== '' ? giftBillingEscape($billing['province']) : 'Pendent de completar' ?></dd></div>
             <div><dt>País del domicili</dt><dd><?= giftBillingEscape($billing['country'] ?? '') ?></dd></div>
             <div><dt>Correu de facturació</dt><dd><?= giftBillingEscape($billing['email'] ?? '') ?></dd></div>
-            <div><dt>Tipus de document fiscal</dt><dd><?= giftBillingEscape($billing['id_type'] ?? (($billing['country'] ?? '') === 'ES' ? 'NIF' : 'Pendent de confirmar')) ?><?= !empty($billing['id_country']) ? ' · ' . giftBillingEscape($billing['id_country']) : '' ?></dd></div>
+            <div><dt>Tipus de document fiscal</dt><dd><?= giftBillingEscape($billing['id_type'] ?? 'Pendent de confirmar') ?><?= !empty($billing['id_country']) ? ' · ' . giftBillingEscape($billing['id_country']) : '' ?></dd></div>
           </dl>
         </section>
         <div id="billing-client-error" class="billing-notice billing-warning" role="alert" hidden></div>

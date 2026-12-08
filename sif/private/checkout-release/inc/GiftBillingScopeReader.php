@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 
-/** Read the fiscal recipient and price from the authoritative gift table. */
+/** Read original buyer contact/document data and price, never a fiscal recipient. */
 final class GiftBillingScopeReader
 {
     /** The WEB/PAY boundary must use the same exact cents as the SIF source. */
@@ -23,61 +23,33 @@ final class GiftBillingScopeReader
             . str_pad((string) ($cents % 100), 2, '0', STR_PAD_LEFT);
     }
 
-    /** Capture only explicitly declared fiscal metadata. Never infer IDOtro from UC087. */
-    public static function buyerFiscalMetadata(string $country, mixed $province, ?array $document, mixed $type): array
+    /** Contact address only; do not infer postal values or classify a fiscal document. */
+    public static function buyerProvince(string $country, mixed $province): string
     {
-        if (!is_string($province) || !is_string($type)
-            || preg_match('//u', $province) !== 1 || preg_match('/[\p{C}<>]/u', $province) !== 0
+        if (!is_string($province) || preg_match('//u', $province) !== 1
+            || preg_match('/[\p{C}<>]/u', $province) !== 0
             || preg_match_all('/./us', $province) > 100) {
-            throw new InvalidArgumentException('GIFT_BUYER_FISCAL_METADATA_INVALID', 422);
+            throw new InvalidArgumentException('GIFT_BUYER_ADDRESS_PROVINCE_INVALID', 422);
         }
         $province = trim($province);
         if ($country === 'ES' && preg_match('/[^\p{Z}\p{C}]/u', $province) !== 1) {
-            throw new InvalidArgumentException('GIFT_BUYER_FISCAL_PROVINCE_REQUIRED', 422);
+            throw new InvalidArgumentException('GIFT_BUYER_ADDRESS_PROVINCE_REQUIRED', 422);
         }
-        $type = strtoupper(trim($type));
-        $issuer = $document['country'] ?? null;
-        $spanish = $issuer === 'ES' && in_array($document['type'] ?? null, ['DNI','NIE'], true);
-        if ($spanish) {
-            if (!in_array($type, ['', 'NIF'], true)) {
-                throw new InvalidArgumentException('GIFT_BUYER_FISCAL_TYPE_INVALID', 422);
-            }
-            return ['province' => $province, 'id_type' => 'NIF'];
-        }
-        // An unclassified buyer may reserve a gift, but cannot use automatic fiscal issuance.
-        if ($type === '') return ['province' => $province];
-        if (!in_array($type, ['02','03','04','05','06'], true)
-            || !is_string($issuer) || $issuer === 'ES' || !preg_match('/^[A-Z]{2}$/D', $issuer)) {
-            throw new InvalidArgumentException('GIFT_BUYER_FISCAL_CLASSIFICATION_REQUIRED', 422);
-        }
-        return ['province' => $province, 'id_type' => $type, 'id_country' => $issuer];
+        return $province;
     }
 
-    /** Validate the same fields as PAY before a new eligible reservation is written.
-     * An explicitly unclassified or temporarily disabled foreign identifier can
-     * still reserve a gift, but must never become an automatic fiscal recipient.
-     */
-    public static function validateReservationBilling(array $billing, array $metadata): bool
+    /** Documentary eligibility only, not a fiscal classification or authorization. */
+    public static function supportsDirectBuyerDocument(?array $document): bool
     {
-        if (!isset($metadata['id_type'])) return false;
-        try {
-            CourseBillingConfirmation::normalize(array_replace($billing, $metadata));
-            CourseBillingConfirmation::normalizePayer([
-                'name'=>$billing['name'], 'document'=>$billing['nif'],
-                'source'=>'PAY_CHECKOUT_DECLARED',
-            ]);
-            return true;
-        } catch (RuntimeException $error) {
-            if ($error->getMessage() === 'BILLING_IDENTIFICATION_REVIEW_REQUIRED') return false;
-            throw new InvalidArgumentException('GIFT_BUYER_FISCAL_VALIDATION_INVALID', 422, $error);
-        }
+        return ($document['country'] ?? null) === 'ES'
+            && in_array($document['type'] ?? null, ['DNI','NIE'], true);
     }
 
     public static function read(mysqli $db, int $giftId): array
     {
         if ($giftId <= 0) throw new RuntimeException('GIFT_CHECKOUT_ID_INVALID');
         $stmt = $db->prepare(
-            'SELECT ID, IMPORT, CODI, NOM_CURS, NOMC, NIFC, MAILC, ADRECAC, POBLEC, CPC, FACT_REL, PAIS_DOMICILI, DADES_FISCALS_COMPRADOR
+            'SELECT ID, IMPORT, CODI, NOM_CURS, NOMC, NIFC, MAILC, ADRECAC, POBLEC, CPC, FACT_REL, PAIS_DOMICILI, PROVINCIAC, TIPUS_DOCUMENT_COMPRADOR, PAIS_EMISSOR_DOCUMENT_COMPRADOR
              FROM regal WHERE ID = ? LIMIT 2'
         );
         if (!$stmt) throw new RuntimeException('GIFT_CHECKOUT_QUERY_UNAVAILABLE');
@@ -86,7 +58,7 @@ final class GiftBillingScopeReader
                 throw new RuntimeException('GIFT_CHECKOUT_QUERY_UNAVAILABLE');
             }
             if ($stmt->num_rows !== 1) throw new RuntimeException('GIFT_NOT_FOUND_OR_DUPLICATED');
-            if (!$stmt->bind_result($id, $value, $code, $title, $name, $nif, $email, $address, $city, $cp, $invoice, $country, $metadataJson)
+            if (!$stmt->bind_result($id, $value, $code, $title, $name, $nif, $email, $address, $city, $cp, $invoice, $country, $province, $documentType, $issuer)
                 || $stmt->fetch() !== true) throw new RuntimeException('GIFT_CHECKOUT_QUERY_UNAVAILABLE');
         } finally {
             $stmt->close();
@@ -94,8 +66,8 @@ final class GiftBillingScopeReader
         if ((int) $id !== $giftId || ($invoice !== null && trim((string) $invoice) !== '' && trim((string) $invoice) !== '0') || trim((string) $code) === '') {
             throw new RuntimeException('GIFT_ALREADY_ISSUED_OR_INVALID');
         }
-        $metadata = $metadataJson === null ? [] : json_decode($metadataJson, true, 512, JSON_THROW_ON_ERROR);
-        if (!is_array($metadata)) throw new RuntimeException('GIFT_BUYER_FISCAL_METADATA_INVALID');
+        // Legacy missing address fields remain missing and are completed only in recovered PAY.
+        $document = ['type'=>$documentType, 'country'=>$issuer];
         $amount = self::canonicalAmount($value);
         return [
             'gift_scope' => [
@@ -105,16 +77,16 @@ final class GiftBillingScopeReader
             ],
             'amount' => $amount,
             'title' => (string) $title,
-            'buyer_fiscal_classified' => $metadataJson !== null && isset($metadata['id_type']),
+            'buyer_document' => $document,
+            'buyer_address_declared' => $country !== null && $country !== '' && $province !== null,
             'billing' => [
                 'name' => (string) $name,
                 'nif' => (string) $nif,
                 'address' => (string) $address,
                 'cp' => (string) $cp,
                 'city' => (string) $city,
-                'province' => (string) ($metadata['province'] ?? ''),
+                'province' => (string) $province,
                 'country' => (string) $country,
-                ...array_intersect_key($metadata, array_flip(['id_type','id_country'])),
                 'email' => (string) $email,
             ],
         ];
