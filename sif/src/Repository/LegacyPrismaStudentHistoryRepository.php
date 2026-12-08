@@ -80,7 +80,7 @@ final class LegacyPrismaStudentHistoryRepository
             }
 
             $rows = $stmt->fetchAll(\PDO::FETCH_ASSOC);
-            if (!is_array($rows)) {
+            if (!is_array($rows) || $stmt->errorCode() !== '00000') {
                 throw SifException::unavailable('Alumne PrisMa history query could not be read.');
             }
         } catch (\PDOException $exception) {
