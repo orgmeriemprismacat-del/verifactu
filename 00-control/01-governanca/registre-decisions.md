@@ -4468,3 +4468,8 @@ Decisió detallada: DEC-UC118-GRUP-CONFIRMACIO-PAGAMENT-2026-11-17-01.md. IMPLEM
 ## 2026-12-07 · DEC-UC017-UC018-VISUAL-INTEGRACIO-2026-12-07-01 — Integració visual REGAL
 
 **ACORDADA expressament:** la responsable respon «fes» a la proposta d'integrar #2107 reconciliada i ajornar la QA visual completa fins a la QA global de REGAL. Se supera el NO-GO de fusió anterior exclusivament per #2107; es preserva la decisió documental UC087, amb adaptació intermèdia de dues columnes (768–991,98 px). [Autorització, evidència i límits](DEC-UC017-UC018-DOCUMENT-UI-CURS-2026-11-28-01.md). Codi candidat verificat estàticament; integració només acreditada per merged=true. Cap desplegament, migració o activació.
+
+
+## 2026-12-08 · DEC-UC018-REINTENT-WEB-PAY-2026-12-08-01 — Reintents públics REGAL independents de la recuperació privada
+
+**ACORDADA expressament:** «FES» a la proposta de separar #2089. Recuperar només WEB/PAY sobre main (POST congelat i conflicte terminal en replay); preservar UC087/UC107 i guard servidor. INTRANET/SIF, HMAC de versió, concurrència i notificacions queden ajornats a [#2143](https://github.com/orgmeriemprismacat-del/verifactu/issues/2143), mantenint #2081/#2089. [Decisió i evidència](DEC-UC018-REINTENT-WEB-PAY-2026-12-08-01.md). Implementació candidata; proves aïllades JS 28/28, QA global pendent. No autoritza merge ni desplegament.
