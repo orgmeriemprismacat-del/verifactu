@@ -23,7 +23,14 @@ foreach ([
 $source = file_get_contents(dirname(__DIR__).'/src/Service/GiftRedemptionConfirmationRecoveryReader.php');
 foreach (["WHERE r.USAT = ?\n              LIMIT 2", 'commercial_entitlement_event ev', 'e.CONSUMED_AT IS NOT NULL',
     'commercial_operation op', 'commercial_operation dp', 'commercial_entitlement ce', 'self::legacyRows($legacyDb, $enrollmentId)) !== $gift',
-    "rev.MOVEMENT_TYPE = 'REVERSAL'"] as $fragment) {
+    "rev.MOVEMENT_TYPE = 'REVERSAL'",
+    "i.`INSC CURS` AS INSC_CURS", "UPPER(COALESCE(i.`INSC CURS`, '')) = 'R'",
+    "UPPER(COALESCE(i.TIPUS_INSC, '')) = 'R'", "UPPER(COALESCE(i.OBSERVACIONS, '')) LIKE '%CURS REGAL%'",
+    "i.A_PAGAR = 0", "BINARY i.pag_observacions = BINARY r.CODI",
+    'GiftRedemptionDocumentIdentity::verificationKey($identity)',
+    'CommercialEntitlementRepository::unclaimedGiftHolderKey($codeHash)',
+    'e.UUID_ENTITLEMENT = ? AND d.IDEMPOTENCY_KEY = ?',
+    '$holderKey, $entitlementUuid, $destinationKey, (string) $gift[\'IMPORT\']'] as $fragment) {
     if (!str_contains($source,$fragment)) throw new RuntimeException('Missing recovery guard');
     ++$n;
 }

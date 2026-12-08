@@ -1,5 +1,7 @@
 # DEC-UC017-PDF-REGAL-POSTPAGAMENT-2026-11-28-01
 
+> **08/12/2026 — SUPERADA PARCIALMENT:** [DEC-UC017-PDF-REGAL-WEB-2026-12-08-01](DEC-UC017-PDF-REGAL-WEB-2026-12-08-01.md) modifica el moment i la ubicació de la generació/custòdia per a reserves noves. Es conserva aquesta decisió com a antecedent i contracte dels intents/documents antics; es mantenen les guardes de pagament i lliurament.
+
 **Estat:** ACORDADA per a desenvolupament en branca (no activació ni desplegament).
 **Aprovació:** requisit de la responsable: «El PDF s'hauria de conservar en un directori privat, amb possibilitat de recuperar-lo i reenviar-lo sense generar un codi nou», i confirmació «fem» després de proposar el circuit i separar les tasques #2026/#2028/#2027/#2025.
 **Abast:** UC-017; targeta comercial, independent del PDF fiscal. No es modifica el dret econòmic, l'AEAT, la factura ni la regla de caducitat.
@@ -86,3 +88,16 @@ NO-GO: #2026 segueix en conflicte/draft; no hi ha connexió efectiva al composit
 - **ACORDADA expressament** per la responsable: «REGAL. Reconciliar i integrar la consulta del regal quan el PDF no és verificable.» Autorització de fusió exclusiva d'aquest delta sobre main; no autoritza desplegament, canvis de flags, permisos, DDL, SMTP ni altres PR. Es manté el contracte de custòdia i la decisió original indexada al registre canònic; no s'aprova cap nova regla fiscal ni lliurament de PDF no verificat.
 - Revisió estàtica: base comuna `a1b5a75c90a0614c2c3e036f86ce756cdc046c34`, main contrastat `f4c855bd55f7b63e39b7959dfcbd9f4ab77187e3`, 15 commits nous de main sense solapament amb els cinc fitxers de #2078. Corregida també la resposta de descàrrega verificada per preservar `document_ready=true` i informar `AVAILABLE`; la verificació estricta precedeix la resposta. Les fallades durant la comprovació documental es classifiquen com a revisió, no com a autorització de lliurament; l'ACL, identificació inicial i auditoria no es relaxen.
 - PROVAT: no s'han executat les proves PHP/MySQL/HTTP/SMTP ni CI en aquesta reconciliació, ajornades segons instrucció anterior. Desplegament coordinat i verificació funcional pendents; no tancar la incidència general #2033 només amb aquesta fusió. L'estat d'integració s'acredita separadament amb el resultat de GitHub.
+
+
+## Control del desbordament (28/11/2026)
+
+**ACORDADA expressament:** la responsable descarta revisar la validació dels estils i demana corregir el desbordament («fes» després de la proposta de reduir lletra, ajustar salts, reservar espai al remitent i avisar abans de pagar).
+- Una sola regla de composició per WEB i PDF: pressupost conservador de línies per destinatari, dedicatòria/remitent i títol; no truncar. Límits tipogràfics candidats 16 px destinatari i 12 px resta en coordenades originals de 780 px. No és un nou límit de BD ni una regla fiscal.
+- Previsualització amb mida relativa a la targeta i avís que permet tornar al formulari; el writer revalida els camps persistibles només abans d'una nova reserva. No altera replays de reserves existents, snapshots ni PDFs custodiats. Un PDF pendent antic que no cap requereix revisió explícita, no truncament.
+- Alternativa descartada: tallar silenciosament el missatge, reduir indefinidament la lletra o redissenyar els sis originals. No tocar validació d'estils, pagament, SMTP ni intranet.
+- IMPLEMENTACIÓ candidata: estimació conservadora de glifs (no mesura de fonts reals); cal verificar mètriques i paritat visual en els sis estils, textos amb accents, salt de línia i paraules llargues, mòbil i escriptori. Proves preparades, no executades per instrucció. No merge ni desplegament autoritzat.
+
+## Reconciliació de #2114 (07/12/2026)
+
+Reaplicat exclusivament el delta de desbordament sobre `main` (`d1d27297cbd0b902a008614dd27a737efde145ae`), preservant la resta de correccions posteriors i els tres miralls WEB/PAY. Recalculats els tres SHA-256 del manifest. Verificació estàtica de paritat; no executades proves PHP/Dompdf/HTTP ni QA visual. Continua en draft i sense autorització de merge o desplegament.

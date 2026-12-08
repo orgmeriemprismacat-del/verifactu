@@ -103,7 +103,9 @@ final class PrismaStudentCourseCheckoutService
                 $legacyDb,
                 (string) $enrollment['DNI'],
                 $enrollmentId,
-                (string) $enrollment['DATA_INSC']
+                (string) $enrollment['DATA_INSC'],
+                $enrollment['TIPUS_DOCUMENT'] ?? null,
+                $enrollment['PAIS_EMISSOR_DOCUMENT'] ?? null
             );
             $decision = $this->policy->evaluate($history);
         }
@@ -378,6 +380,13 @@ final class PrismaStudentCourseCheckoutService
                 ],
             ];
 
+            // Typed academic identity is independent of billing and payer.
+            // Keep the shape of unclassified historical intents unchanged.
+            if (($enrollment['TIPUS_DOCUMENT'] ?? null) !== null) {
+                $snapshot['inscription']['TIPUS_DOCUMENT'] = $enrollment['TIPUS_DOCUMENT'];
+                $snapshot['inscription']['PAIS_EMISSOR_DOCUMENT'] = $enrollment['PAIS_EMISSOR_DOCUMENT'];
+            }
+
             // UC-020 used to freeze only DATAI and NOM_CURS even though
             // LegacyCourseSnapshotRepository read DATAF, HORES and ID_PREU.
             // New PAY intents now freeze the complete edition. Legacy direct
@@ -630,7 +639,7 @@ final class PrismaStudentCourseCheckoutService
     {
         $row = $this->one(
             $legacyDb,
-            'SELECT ID, IDPAG, `ANY`, MES, CURS, DATA_INSC, NOM, COGNOMS, DNI, A_PAGAR, PAGAMENT,
+            'SELECT ID, IDPAG, `ANY`, MES, CURS, DATA_INSC, NOM, COGNOMS, DNI, TIPUS_DOCUMENT, PAIS_EMISSOR_DOCUMENT, A_PAGAR, PAGAMENT,
                     TIPUS_DESC, VALID_DESC, USOC_PAYMENT_MODEL, ENTITAT
              FROM inscripcions WHERE ID = ?',
             [$enrollmentId]
@@ -659,8 +668,13 @@ final class PrismaStudentCourseCheckoutService
         );
         $name = trim((string) $enrollment['NOM'] . ' ' . (string) ($enrollment['COGNOMS'] ?? ''));
         $edition = (string) $enrollment['ANY'] . '/' . (string) $enrollment['MES'];
+        $partySnapshot = CommercialParticipantDocumentEvidence::freeze([
+            'source' => 'legacy_inscription',
+            'source_id' => (int) $enrollment['ID'],
+        ], $enrollment, (int) $enrollment['ID']);
 
         if ($existing !== null) {
+            CommercialParticipantDocumentEvidence::assertMatches($existing['SNAPSHOT_JSON'] ?? null, $partySnapshot);
             if ((string) $existing['PARTY_KEY'] !== $partyKey
                 || (string) $existing['NIF_CIF'] !== (string) $enrollment['DNI']
                 || (string) $existing['NOM_RAO'] !== $name
@@ -687,10 +701,7 @@ final class PrismaStudentCourseCheckoutService
             'product_code' => (string) $enrollment['CURS'],
             'product_edition' => $edition,
             'line_amount' => $price['net'],
-            'snapshot_json' => json_encode([
-                'source' => 'legacy_inscription',
-                'source_id' => (int) $enrollment['ID'],
-            ], JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES),
+            'snapshot_json' => json_encode($partySnapshot, JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES),
         ]);
     }
 

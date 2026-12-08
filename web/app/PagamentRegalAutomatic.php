@@ -267,8 +267,13 @@ class PagamentRegal {
       $titol = $this->obtenirTitol()->obtenirText();
       $correu = $this->obtenirCorreu()->obtenirText();
       $accessCode = getenv('SIF_PAYMENT_GIFT_ACCESS_CODE_ENABLED') === '1';
-      if ($accessCode && (!in_array(getenv('SIF_ENV'), ['development', 'preproduction'], true)
-          || getenv('SIF_PAYMENT_ACCESS_OTP_ENABLED') !== '1')) {
+      $accessEnvironmentAllowed = in_array(getenv('SIF_ENV'), ['development', 'preproduction'], true)
+          || (getenv('SIF_ENV') === 'production'
+              && getenv('SIF_PAYMENT_GIFT_ACCESS_PROD_ENABLED') === '1'
+              && getenv('SIF_NOTIFICATION_ALLOW_PRODUCTION') === '1'
+              && getenv('SIF_NOTIFICATION_SMTP_ENABLED') === '1');
+      if ($accessCode && (!$accessEnvironmentAllowed
+          || (getenv('SIF_ENV') !== 'production' && getenv('SIF_PAYMENT_ACCESS_OTP_ENABLED') !== '1'))) {
          throw new RuntimeException('GIFT_ACCESS_CODE_NOT_AVAILABLE', 503);
       }
       $freshProof = $tipus === 2 ? ($GLOBALS['prisma_fresh_confirmation_proof'] ?? null) : null;
@@ -298,6 +303,7 @@ class PagamentRegal {
          if ($configuredGiftUrl !== $urlEfectPagament) {
             throw new RuntimeException('SIF_GIFT_BILLING_CONFIRMATION_URL_NOT_CONFIGURED', 500);
          }
+         if ($freshAccess) $urlEfectPagament = PrismaPayUrls::url('/regal/efectuarPagamentSif/');
       }
       else {
          $urlEfectPagament = PrismaPayUrls::url('/regal/efectuarPagament/');
@@ -377,16 +383,22 @@ class PagamentRegal {
             l'apartat segons la pagina de la confirmació de pagament
    */
    private function __mostrarPagamentTransferencia( $vista ) {
-      // require_once 'Template.php';
-      // $templates = new Template();
-      //
-      // $msg = $templates->getTemplate_Web_Pagaments_PagamentAmbTransferencies( $vista, "R");
-   	// $names_template = array("[CODI]");
-   	// $names_function   = array($this->obtenirCodiRegal()->obtenirText());
-   	// $mostrar = str_replace($names_template, $names_function, $msg);
-
-      // Transfer payment is intentionally disabled: render a defined empty fragment.
-      return '';
+      // Commercial instructions only; never confirm a bank movement here.
+      // Keep legacy unchanged and withhold instructions for projected invoices
+      // or any non-zero/ambiguous legacy marker. Absence of projection is not
+      // proof that a bank movement has been reconciled.
+      if (!filter_var(getenv('SIF_REDSYS_GIFT_CUTOVER_ENABLED') ?: '0', FILTER_VALIDATE_BOOLEAN)
+          || $this->estaPagat() || $this->avisEstatSif() !== null
+          || $this->sifSummary !== null
+          || !in_array($this->factrel, [0, '0', null], true)) {
+         return '';
+      }
+      require_once PrismaWebLayout::path('Template.php');
+      $templates = new Template();
+      $msg = $templates->getTemplate_Web_Pagaments_PagamentAmbTransferencies($vista, 'R');
+      $reference = 'REGAL-' . $this->idRegal;
+      return '<p>Si ja has fet un pagament o tens una operació pendent de confirmar, no en facis un altre; contacta amb PrisMa per revisar-ne l’estat.</p>'
+         . str_replace('[CODI]', $reference, $msg);
    }
 
    /*

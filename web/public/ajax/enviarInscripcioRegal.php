@@ -119,12 +119,31 @@ try {
         $desti,
         $dedicatoria,
         $postalAddress['country'],
-        $giftDocument
+        $giftDocument,
+        $_POST['provincia_comprador'] ?? null
     );
 
     unset($_SESSION['uc017_gift_preview']);
 }
 catch(Throwable $e) {
+    if ($e instanceof RuntimeException && $e->getMessage() === 'GIFT_WEB_CARD_PREPARATION_UNAVAILABLE') {
+        http_response_code(503);
+        header('X-Prisma-Gift-Reservation-Error: CARD_PREPARATION');
+        error_log('UC-017 gift card preparation unavailable');
+        echo '<p>No hem pogut preparar la targeta regal. No iniciïs una altra comanda ni facis el pagament. Torna a confirmar aquesta mateixa comanda; si el problema persisteix, contacta amb Secretaria.</p>';
+        return;
+    }
+    if ($e instanceof InvalidArgumentException && str_starts_with($e->getMessage(), 'GIFT_CARD_TEXT_OVERFLOW_')) {
+        http_response_code(422);
+        header('X-Prisma-Gift-Reservation-Error: CARD_OVERFLOW');
+        echo '<p>' . GiftCardPdfGenerator::textOverflowMessage() . '</p>';
+        return;
+    }
+    if ($e instanceof InvalidArgumentException && str_starts_with($e->getMessage(), 'GIFT_BUYER_ADDRESS_')) {
+        http_response_code(422);
+        echo '<p>Error: revisa la província o regió del domicili del comprador.</p>';
+        return;
+    }
     $isPostal = $e instanceof InvalidArgumentException && str_starts_with($e->getMessage(), 'ADDRESS_');
     http_response_code($isPostal ? 422 : ((int)$e->getCode() === 503 ? 503 : 400));
     error_log('UC-017 gift reservation rejected: ' . get_class($e));

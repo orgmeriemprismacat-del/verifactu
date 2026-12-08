@@ -95,6 +95,7 @@ final class GiftRedemptionService
         $codeHash = $this->hashCode((string) $command['code']);
         $holder = $this->required((string) $command['holder_party_key'], 'holder_party_key', 100);
         $destinationUuid = $this->required((string) $command['destination_operation_uuid'], 'destination_operation_uuid', 36);
+        $documentVerificationKey = $command['document_verification_key'] ?? null;
         $idempotencyKey = $this->required((string) $command['idempotency_key'], 'idempotency_key', 140);
         $correlationId = $this->required((string) $command['correlation_id'], 'correlation_id', 100);
         $actorId = $this->required((string) $command['actor_id'], 'actor_id', 100);
@@ -103,7 +104,9 @@ final class GiftRedemptionService
             throw new \LogicException('Gift redemption owns its transaction');
         }
 
-        $db->beginTransaction();
+        if ($db->beginTransaction() !== true) {
+            throw SifException::unavailable('Gift redemption transaction not acknowledged');
+        }
         try {
             $entitlement = $this->entitlements->findByCodeHash($db, $codeHash, true);
             if ($entitlement === null) {
@@ -127,7 +130,8 @@ final class GiftRedemptionService
                     $db,
                     $destinationUuid,
                     $holder,
-                    $entitlement
+                    $entitlement,
+                    $documentVerificationKey
                 );
                 $allocation = $this->allocateGiftFunds(
                     $db,
@@ -137,7 +141,9 @@ final class GiftRedemptionService
                     $correlationId
                 );
                 $this->completeDestinationOperation($db, $destinationUuid);
-                $db->commit();
+                if ($db->commit() !== true) {
+                    throw SifException::unavailable('Gift redemption commit uncertain; reconcile before retry');
+                }
 
                 return [
                     'status' => 'CONSUMED',
@@ -159,7 +165,8 @@ final class GiftRedemptionService
                 $db,
                 $destinationUuid,
                 $holder,
-                $entitlement
+                $entitlement,
+                $documentVerificationKey
             );
 
             $reserve = $this->entitlements->reserve(
@@ -195,7 +202,9 @@ final class GiftRedemptionService
             );
 
             $this->completeDestinationOperation($db, $destinationUuid);
-            $db->commit();
+            if ($db->commit() !== true) {
+                throw SifException::unavailable('Gift redemption commit uncertain; reconcile before retry');
+            }
 
             return [
                 'status' => 'CONSUMED',
@@ -210,8 +219,12 @@ final class GiftRedemptionService
                 ),
             ];
         } catch (\Throwable $exception) {
-            if ($db->inTransaction()) {
-                $db->rollBack();
+            try {
+                if ($db->inTransaction()) {
+                    $db->rollBack();
+                }
+            } catch (\Throwable) {
+                // Preserve the original transaction failure; no successful ACK.
             }
             throw $exception;
         }
@@ -297,10 +310,11 @@ final class GiftRedemptionService
         \PDO $db,
         string $uuidOperation,
         string $holder,
-        array $entitlement
+        array $entitlement,
+        mixed $documentVerificationKey
     ): array {
         $stmt = $db->prepare(
-            "SELECT o.UUID_OPERATION, o.OPERATION_TYPE, o.SOURCE_TYPE, o.SOURCE_ID, o.STATUS,
+            "SELECT o.UUID_OPERATION, o.IDEMPOTENCY_KEY, o.PRICE_SNAPSHOT_JSON, o.OPERATION_TYPE, o.SOURCE_TYPE, o.SOURCE_ID, o.STATUS,
                     o.CLASSIFICATION, o.CLASSIFICATION_REASON, o.CURRENCY,
                     o.GROSS_AMOUNT, o.DISCOUNT_AMOUNT, o.NET_AMOUNT
              FROM commercial_operation o
@@ -318,15 +332,17 @@ final class GiftRedemptionService
             throw SifException::conflict('Destination enrollment operation is not materialized');
         }
 
+        GiftRedemptionDocumentIdentity::assertDestinationScope($operation, $entitlement);
         $party = $db->prepare(
-            "SELECT PARTY_KEY FROM commercial_operation_party
-             WHERE UUID_OPERATION = ? AND PARTY_ROLE = 'PARTICIPANT'"
+            "SELECT PARTY_KEY, NIF_CIF, SNAPSHOT_JSON FROM commercial_operation_party
+             WHERE UUID_OPERATION = ? AND PARTY_ROLE = 'PARTICIPANT' FOR UPDATE"
         );
         $party->execute([$uuidOperation]);
         $participants = $party->fetchAll(\PDO::FETCH_ASSOC);
         if (count($participants) !== 1 || (string) $participants[0]['PARTY_KEY'] !== $holder) {
             throw SifException::conflict('Destination enrollment does not belong to gift holder');
         }
+        GiftRedemptionDocumentIdentity::assertDestinationDocument($participants[0], $holder, $documentVerificationKey);
 
         if ((string) $operation['CURRENCY'] !== (string) $entitlement['CURRENCY']
             || $this->money($operation['GROSS_AMOUNT'])

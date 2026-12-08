@@ -573,6 +573,10 @@ final class GroupInvoiceCommercialStager
         $edition = $year . '/' . str_pad($month, 2, '0', STR_PAD_LEFT);
         $participantKey = 'legacy-inscription:' . $inscriptionId;
         $lineTotal = $this->positiveMoney($invoiceLine['total'] ?? null, 'group line total');
+        $participantSnapshot = CommercialParticipantDocumentEvidence::freeze([
+            'source' => 'legacy_inscripcions',
+            'source_id' => $inscriptionId,
+        ], $inscription, $inscriptionId);
 
         $participant = $this->parties->find(
             $db,
@@ -594,10 +598,7 @@ final class GroupInvoiceCommercialStager
                 'product_code' => $courseCode,
                 'product_edition' => $edition,
                 'line_amount' => $lineTotal,
-                'snapshot_json' => $this->json([
-                    'source' => 'legacy_inscripcions',
-                    'source_id' => $inscriptionId,
-                ]),
+                'snapshot_json' => $this->json($participantSnapshot),
             ]);
         } elseif ((string) $participant['NIF_CIF'] !== $nif
             || (string) $participant['NOM_RAO'] !== $name
@@ -607,6 +608,11 @@ final class GroupInvoiceCommercialStager
         ) {
             throw SifException::conflict(
                 'Group participant conflicts with authoritative snapshot'
+            );
+        }
+        if ($participant !== null) {
+            CommercialParticipantDocumentEvidence::assertMatches(
+                $participant['SNAPSHOT_JSON'] ?? null, $participantSnapshot
             );
         }
 

@@ -113,14 +113,51 @@ try {
     );
 
     $stage = (array) $execution['stage'];
-    $notificationBundle = (new GiftRedemptionNotificationBundleService(
-        new NotificationOutboxRepository(new UuidGenerator())
-    ))->enqueue(
-        $db,
-        $legacyDb,
-        $enrollmentId,
-        $execution
-    );
+    // Do not turn a verified, committed redemption into an HTTP failure
+    // because its independent mail side effect could not be prepared.
+    if (($execution['redemption']['status'] ?? null) !== 'CONSUMED'
+        || (string) ($execution['redemption']['enrollment_id'] ?? '') !== (string) $enrollmentId
+        || ($execution['legacy_reconciliation']['status'] ?? null) !== 'RECONCILED'
+        || (string) ($execution['legacy_reconciliation']['enrollment_id'] ?? '') !== (string) $enrollmentId
+        || (int) ($execution['legacy_reconciliation']['gift_id'] ?? 0) <= 0
+        || (string) ($stage['enrollment_id'] ?? '') !== (string) $enrollmentId
+        || !is_string($stage['uuid_operation'] ?? null) || $stage['uuid_operation'] === ''
+        || !is_string($stage['uuid_entitlement'] ?? null) || $stage['uuid_entitlement'] === ''
+        || ($execution['redemption']['uuid_operation'] ?? null) !== $stage['uuid_operation']
+        || ($execution['redemption']['uuid_entitlement'] ?? null) !== $stage['uuid_entitlement']
+        || $db->inTransaction() || $legacyDb->inTransaction()
+    ) {
+        throw SifException::conflict('Gift redemption acknowledgement uncertain');
+    }
+
+    try {
+        $notificationBundle = (new GiftRedemptionNotificationBundleService(
+            new NotificationOutboxRepository(new UuidGenerator())
+        ))->enqueueAtomically($db, $legacyDb, $enrollmentId, $execution);
+    } catch (\Throwable $mailFailure) {
+        // Any previously committed outbox rows remain immutable. A future
+        // authorized replay can prepare the same six identities, not resend
+        // SENT or ambiguous attempts. No secrets or remote errors in logs.
+        error_log('UC018_GIFT_MAIL_BUNDLE_REVIEW enrollment_id=' . $enrollmentId);
+        try {
+            GiftRedemptionNotificationBundleService::recordPreparationFailure(
+                $db, $enrollmentId,
+                (string) ($stage['uuid_operation'] ?? ''),
+                (string) ($stage['uuid_entitlement'] ?? '')
+            );
+        } catch (\Throwable $incidentFailure) {
+            // A disconnected DB or uncertain rollback must not invalidate the
+            // confirmed enrollment. Keep a separate sanitized operational log.
+            error_log('UC018_GIFT_MAIL_INCIDENT_RECORD_FAILED enrollment_id=' . $enrollmentId);
+        }
+        $notificationBundle = [
+            'bundle_version' => GiftRedemptionNotificationBundleService::BUNDLE_VERSION,
+            'status' => 'REVIEW_REQUIRED',
+            'count' => 0,
+            'notifications' => [],
+            'idempotency_reused' => false,
+        ];
+    }
 
     JsonResponse::send([
         'ok' => true,

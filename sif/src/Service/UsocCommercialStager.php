@@ -363,7 +363,8 @@ final class UsocCommercialStager
             $courseCode,
             $edition,
             $net,
-            $context
+            $context,
+            $inscription
         );
 
         $uuidLine = $this->ensureLine(
@@ -392,14 +393,33 @@ final class UsocCommercialStager
         string $courseCode,
         string $edition,
         string $lineAmount,
-        array $context
+        array $context,
+        ?array $participantSource = null
     ): void {
         $name = $this->requiredString($party['name'] ?? null, 'USOC party name');
         $nif = $this->requiredString($party['nif'] ?? null, 'USOC party NIF');
         $email = trim((string) ($party['email'] ?? ''));
+        $partySnapshot = [
+            'source' => 'usoc_commercial_staging',
+            'leg' => (string) $context['source_type'],
+            'id_insc' => (int) $context['inscription_id'],
+            'idpag' => (int) $context['idpag'],
+            'role' => $role,
+        ];
+        if ($role === 'PARTICIPANT') {
+            if ($participantSource === null) {
+                throw SifException::conflict('USOC participant source is missing');
+            }
+            $partySnapshot = CommercialParticipantDocumentEvidence::freeze(
+                $partySnapshot, $participantSource, (int) $context['inscription_id']
+            );
+        }
 
         $existing = $this->parties->find($db, $uuidOperation, $partyKey, $role, true);
         if ($existing !== null) {
+            if ($role === 'PARTICIPANT') {
+                CommercialParticipantDocumentEvidence::assertMatches($existing['SNAPSHOT_JSON'] ?? null, $partySnapshot);
+            }
             $existingNif = (string) ($existing['NIF_CIF'] ?? '');
             $documentMatches = $role === 'PARTICIPANT'
                 ? $existingNif === $nif
@@ -428,13 +448,7 @@ final class UsocCommercialStager
             'product_code' => $courseCode,
             'product_edition' => $edition,
             'line_amount' => $lineAmount,
-            'snapshot_json' => $this->json([
-                'source' => 'usoc_commercial_staging',
-                'leg' => (string) $context['source_type'],
-                'id_insc' => (int) $context['inscription_id'],
-                'idpag' => (int) $context['idpag'],
-                'role' => $role,
-            ]),
+            'snapshot_json' => $this->json($partySnapshot),
         ]);
     }
 

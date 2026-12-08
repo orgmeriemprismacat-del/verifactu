@@ -7,8 +7,8 @@ namespace Prisma\Sif\Service;
 /**
  * UC-018: internal read-only evidence for recovery of an already committed gift.
  * NOT an authentication mechanism. The caller must enforce a dedicated recovery
- * permission and independently verify the recipient before supplying the party
- * key. Never expose this service as an unauthenticated lookup or call redeem().
+ * permission and independently verify the recipient before supplying the exact documentary
+ * evidence key. Never expose this service as an unauthenticated lookup or call redeem().
  */
 final class GiftRedemptionConfirmationRecoveryReader
 {
@@ -20,14 +20,14 @@ final class GiftRedemptionConfirmationRecoveryReader
         \PDO $sifDb,
         \PDO $legacyDb,
         int $enrollmentId,
-        string $verifiedRecipientPartyKey
+        string $verifiedRecipientDocumentKey
     ): ?array {
         if ($sifDb->getAttribute(\PDO::ATTR_ERRMODE) !== \PDO::ERRMODE_EXCEPTION
             || $legacyDb->getAttribute(\PDO::ATTR_ERRMODE) !== \PDO::ERRMODE_EXCEPTION) {
             throw new \RuntimeException('Gift confirmation recovery requires reliable database reads');
         }
         if ($enrollmentId < 1
-            || preg_match('/^person:id:[a-f0-9]{64}$/D', $verifiedRecipientPartyKey) !== 1) {
+            || preg_match('/^person:id:[a-f0-9]{64}$/D', $verifiedRecipientDocumentKey) !== 1) {
             return null;
         }
 
@@ -36,12 +36,28 @@ final class GiftRedemptionConfirmationRecoveryReader
         if ($gift === null) {
             return null;
         }
-        $identity = preg_replace('/[^A-Z0-9]/', '', strtoupper(trim((string) $gift['DNI'])));
+        $identity = GiftRedemptionDocumentIdentity::fromRow($gift);
         $code = trim((string) $gift['CODI']);
-        if (!is_string($identity) || $identity === '' || $code === '' || strlen($code) > 200
-            || !hash_equals('person:id:' . hash('sha256', $identity), $verifiedRecipientPartyKey)) {
+        if ($code === '' || strlen($code) > 200
+            || !hash_equals(GiftRedemptionDocumentIdentity::verificationKey($identity), $verifiedRecipientDocumentKey)) {
             return null;
         }
+        $codeHash = hash('sha256', $code);
+        $holderStmt = $sifDb->prepare("SELECT UUID_ENTITLEMENT,HOLDER_PARTY_KEY FROM commercial_entitlement
+            WHERE CODE_HASH=? AND ENTITLEMENT_TYPE='GIFT' AND STATUS='CONSUMED' LIMIT 2");
+        if (!$holderStmt || !$holderStmt->execute([$codeHash])) {
+            throw new \RuntimeException('Gift holder evidence unavailable');
+        }
+        $holders = $holderStmt->fetchAll(\PDO::FETCH_ASSOC);
+        if (count($holders) !== 1
+            || ($holders[0]['HOLDER_PARTY_KEY'] ?? null) === \Prisma\Sif\Repository\CommercialEntitlementRepository::unclaimedGiftHolderKey($codeHash)) {
+            return null;
+        }
+        // A consumed right cannot still have an unclaimed holder. Bind the
+        // exact right and destination used by documentary evidence below.
+        $entitlementUuid = (string) $holders[0]['UUID_ENTITLEMENT'];
+        $destinationKey = GiftRedemptionDocumentIdentity::operationKey($entitlementUuid, $enrollmentId);
+        $holderKey = GiftRedemptionDocumentIdentity::resolvePartyKey($sifDb, $identity, $holders[0], $codeHash, $enrollmentId);
 
         // Require one fully committed SIF destination, its original confirmed
         // charge and its specific unreversed gift funding allocation.
@@ -59,6 +75,7 @@ final class GiftRedemptionConfirmationRecoveryReader
                 AND m.IMPORT = e.FACE_VALUE AND m.CURRENCY = e.CURRENCY
               WHERE e.CODE_HASH = ? AND e.ENTITLEMENT_TYPE = 'GIFT'
                 AND e.STATUS = 'CONSUMED' AND e.CONSUMED_AT IS NOT NULL AND e.HOLDER_PARTY_KEY = ?
+                AND e.UUID_ENTITLEMENT = ? AND d.IDEMPOTENCY_KEY = ?
                 AND e.FACE_VALUE = ? AND e.FACE_VALUE > 0
                 AND d.OPERATION_TYPE = 'ENROLLMENT' AND d.SOURCE_TYPE = 'INSCRIPCIO'
                 AND d.SOURCE_ID = ? AND d.STATUS = 'COMPLETED'
@@ -99,7 +116,7 @@ final class GiftRedemptionConfirmationRecoveryReader
         );
         $stmt->execute([
             $enrollmentId, $enrollmentId, hash('sha256', $code),
-            $verifiedRecipientPartyKey, (string) $gift['IMPORT'],
+            $holderKey, $entitlementUuid, $destinationKey, (string) $gift['IMPORT'],
             (string) $enrollmentId, (string) $gift['ID'],
         ]);
         if (count($stmt->fetchAll(\PDO::FETCH_ASSOC)) !== 1) {
@@ -119,11 +136,13 @@ final class GiftRedemptionConfirmationRecoveryReader
         // Count all links first. A second non-eligible gift must not disappear
         // because of the commercial/academic predicates on the selected row.
         $stmt = $db->prepare(
-            "SELECT r.ID, r.CODI, r.IMPORT, i.DNI, i.TIPUS_INSC,
+            "SELECT r.ID, r.CODI, r.IMPORT, i.DNI, i.TIPUS_DOCUMENT, i.PAIS_EMISSOR_DOCUMENT, i.TIPUS_INSC, i.`INSC CURS` AS INSC_CURS,
                     i.A_PAGAR, i.pag_observacions, i.OBSERVACIONS,
                     CASE WHEN i.TIPUS_INSC IN ('I','R') AND i.A_PAGAR = 0
                         AND BINARY i.pag_observacions = BINARY r.CODI
-                        AND i.OBSERVACIONS LIKE '%CURS REGAL%'
+                        AND (UPPER(COALESCE(i.`INSC CURS`, '')) = 'R'
+                            OR UPPER(COALESCE(i.TIPUS_INSC, '')) = 'R'
+                            OR UPPER(COALESCE(i.OBSERVACIONS, '')) LIKE '%CURS REGAL%')
                     THEN 1 ELSE 0 END AS ELIGIBLE
                FROM regal r
                INNER JOIN inscripcions i ON i.ID = r.USAT

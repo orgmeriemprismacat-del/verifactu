@@ -18,194 +18,221 @@ use Prisma\Sif\Service\RedsysCoursePaymentIntentService;
 use Prisma\Sif\Service\RedsysDsOrderGenerator;
 use Prisma\Sif\Service\RedsysInvoicePayloadBuilder;
 use Prisma\Sif\Service\RedsysPaymentIntentService;
+use Prisma\Sif\Tests\Support\AcademicHistoryFixture;
 use Prisma\Sif\Tests\Support\Assert;
 use Prisma\Sif\Tests\Support\TestDatabase;
 
 final class RedsysCoursePaymentIntentPrismaStudentTest
 {
+    use AcademicHistoryFixture;
+
     public function testPrismaStudentEnrollmentStagesCommercialDecisionBeforeIntent(): void
     {
-        $db = $this->fixture(false);
+        try {
+            $db = $this->fixture(false);
 
-        $result = $this->service()->create($db, $db, [
-            'idpag' => 900,
-            'requested_amount' => '90.00',
-            'terminal' => '1',
-            'ds_order' => '720000000001',
-            'created_by' => 'pay-prisma-cat',
-        ]);
+            $result = $this->service()->create($db, $db, [
+                'idpag' => 900,
+                'requested_amount' => '90.00',
+                'terminal' => '1',
+                'ds_order' => '720000000001',
+                'created_by' => 'pay-prisma-cat',
+            ]);
 
-        Assert::same('90.00', $result['amount']);
-        Assert::same('INTENT_CREATED', $result['status']);
-        Assert::same(1, (int) $db->query('SELECT COUNT(*) FROM commercial_operation')->fetchColumn());
-        Assert::same(1, (int) $db->query('SELECT COUNT(*) FROM commercial_operation_line')->fetchColumn());
-        Assert::same(1, (int) $db->query('SELECT COUNT(*) FROM discount_validation')->fetchColumn());
-        Assert::same(1, (int) $db->query('SELECT COUNT(*) FROM redsys_payment_intent')->fetchColumn());
+            Assert::same('90.00', $result['amount']);
+            Assert::same('INTENT_CREATED', $result['status']);
+            Assert::same(1, (int) $db->query('SELECT COUNT(*) FROM commercial_operation')->fetchColumn());
+            Assert::same(1, (int) $db->query('SELECT COUNT(*) FROM commercial_operation_line')->fetchColumn());
+            Assert::same(1, (int) $db->query('SELECT COUNT(*) FROM discount_validation')->fetchColumn());
+            Assert::same(1, (int) $db->query('SELECT COUNT(*) FROM redsys_payment_intent')->fetchColumn());
 
-        $operation = $db->query('SELECT * FROM commercial_operation')->fetch(\PDO::FETCH_ASSOC);
-        Assert::same('120.00', (string) $operation['GROSS_AMOUNT']);
-        Assert::same('30.00', (string) $operation['DISCOUNT_AMOUNT']);
-        Assert::same('90.00', (string) $operation['NET_AMOUNT']);
-        Assert::same('INTENT_CREATED', $operation['STATUS']);
+            $operation = $db->query('SELECT * FROM commercial_operation')->fetch(\PDO::FETCH_ASSOC);
+            Assert::same('120.00', (string) $operation['GROSS_AMOUNT']);
+            Assert::same('30.00', (string) $operation['DISCOUNT_AMOUNT']);
+            Assert::same('90.00', (string) $operation['NET_AMOUNT']);
+            Assert::same('INTENT_CREATED', $operation['STATUS']);
 
-        $intent = $db->query("SELECT * FROM redsys_payment_intent WHERE DS_ORDER='720000000001'")
-            ->fetch(\PDO::FETCH_ASSOC);
-        $snapshot = json_decode((string) $intent['SNAPSHOT_JSON'], true);
-        Assert::same('ALUMNE_PRISMA', $snapshot['discount']['origin']);
-        // Same WEB edition's full academic period must reach SIF intent.
-        Assert::same('2026-10-01', $snapshot['course']['DATAI']);
-        Assert::same('2026-10-31', $snapshot['course']['DATAF']);
-        Assert::same('30', (string) $snapshot['course']['HORES']);
-        Assert::same('5', (string) $snapshot['course']['ID_PREU']);
-        Assert::same('1', $snapshot['inscription']['INSC CURS']);
-        Assert::same('FIXED_PRICE', $snapshot['discount']['mode']);
-        Assert::same('120.00', $snapshot['discount']['base']);
-        Assert::same('30.00', $snapshot['discount']['amount']);
-        Assert::same(PrismaStudentDiscountPolicy::RULE_VERSION, $snapshot['discount']['rule_version']);
+            $intent = $db->query("SELECT * FROM redsys_payment_intent WHERE DS_ORDER='720000000001'")
+                ->fetch(\PDO::FETCH_ASSOC);
+            $snapshot = json_decode((string) $intent['SNAPSHOT_JSON'], true);
+            Assert::same('ALUMNE_PRISMA', $snapshot['discount']['origin']);
+            // Same WEB edition's full academic period must reach SIF intent.
+            Assert::same('2026-10-01', $snapshot['course']['DATAI']);
+            Assert::same('2026-10-31', $snapshot['course']['DATAF']);
+            Assert::same('30', (string) $snapshot['course']['HORES']);
+            Assert::same('5', (string) $snapshot['course']['ID_PREU']);
+            Assert::same('1', $snapshot['inscription']['INSC CURS']);
+            Assert::same('FIXED_PRICE', $snapshot['discount']['mode']);
+            Assert::same('120.00', $snapshot['discount']['base']);
+            Assert::same('30.00', $snapshot['discount']['amount']);
+            Assert::same(PrismaStudentDiscountPolicy::RULE_VERSION, $snapshot['discount']['rule_version']);
 
 
-        Assert::same($result['uuid_operation'], $snapshot['operation']['uuid']);
-        Assert::same($result['uuid_operation_line'], $snapshot['operation']['line_uuid']);
+            Assert::same($result['uuid_operation'], $snapshot['operation']['uuid']);
+            Assert::same($result['uuid_operation_line'], $snapshot['operation']['line_uuid']);
 
-        $notifications = new RedsysNotificationRepository();
-        $notifications->recordReceived(
-            $db,
-            '720000000001',
-            900,
-            '90.00',
-            '0000',
-            true,
-            ['source' => 'uc001-e2e'],
-            'VALIDATED'
-        );
+            $notifications = new RedsysNotificationRepository();
+            $notifications->recordReceived(
+                $db,
+                '720000000001',
+                900,
+                '90.00',
+                '0000',
+                true,
+                ['source' => 'uc001-e2e'],
+                'VALIDATED'
+            );
 
-        $basePayload = (new LegacyCourseInvoicePayloadBuilder())->build($snapshot);
-        $invoicePayload = (new RedsysInvoicePayloadBuilder($notifications))
-            ->buildFromValidatedNotification($db, '720000000001', $basePayload);
-        $invoice = IssueInvoiceTest::serviceFor($db)->issueInvoice($invoicePayload);
+            $basePayload = (new LegacyCourseInvoicePayloadBuilder())->build($snapshot);
+            $invoicePayload = (new RedsysInvoicePayloadBuilder($notifications))
+                ->buildFromValidatedNotification($db, '720000000001', $basePayload);
+            $invoice = IssueInvoiceTest::serviceFor($db)->issueInvoice($invoicePayload);
 
-        Assert::same(
-            $invoice['uuid_factura'],
-            (string) $db->query(
-                'SELECT UUID_FACTURA FROM commercial_operation WHERE UUID_OPERATION = '
-                . $db->quote($result['uuid_operation'])
-            )->fetchColumn()
-        );
-        $materialised = $db->query(
-            'SELECT UUID_LINE, FACTURA_LINE_ID, LINK_TYPE, LINKED_AMOUNT
-             FROM operation_line_invoice_link LIMIT 1'
-        )->fetch(\PDO::FETCH_ASSOC);
-        Assert::same($result['uuid_operation_line'], $materialised['UUID_LINE']);
-        Assert::same('MATERIALISED_AS', $materialised['LINK_TYPE']);
-        Assert::same('90.00', (string) $materialised['LINKED_AMOUNT']);
-        Assert::same(
-            (int) $db->query(
-                'SELECT ID FROM factura_linia WHERE UUID_FACTURA = '
-                . $db->quote($invoice['uuid_factura']) . ' LIMIT 1'
-            )->fetchColumn(),
-            (int) $materialised['FACTURA_LINE_ID']
-        );
+            Assert::same(
+                $invoice['uuid_factura'],
+                (string) $db->query(
+                    'SELECT UUID_FACTURA FROM commercial_operation WHERE UUID_OPERATION = '
+                    . $db->quote($result['uuid_operation'])
+                )->fetchColumn()
+            );
+            $materialised = $db->query(
+                'SELECT UUID_LINE, FACTURA_LINE_ID, LINK_TYPE, LINKED_AMOUNT
+                 FROM operation_line_invoice_link LIMIT 1'
+            )->fetch(\PDO::FETCH_ASSOC);
+            Assert::same($result['uuid_operation_line'], $materialised['UUID_LINE']);
+            Assert::same('MATERIALISED_AS', $materialised['LINK_TYPE']);
+            Assert::same('90.00', (string) $materialised['LINKED_AMOUNT']);
+            Assert::same(
+                (int) $db->query(
+                    'SELECT ID FROM factura_linia WHERE UUID_FACTURA = '
+                    . $db->quote($invoice['uuid_factura']) . ' LIMIT 1'
+                )->fetchColumn(),
+                (int) $materialised['FACTURA_LINE_ID']
+            );
+        } finally {
+            $this->cleanupAcademicHistoryTables();
+        }
     }
 
     public function testPrismaStudentCheckoutRejectsClientRequestedAmountBelowAuthoritativePendingBalance(): void
     {
-        $db = $this->fixture(false);
+        try {
+            $db = $this->fixture(false);
 
-        Assert::throws(SifException::class, function () use ($db): void {
-            $this->service()->create($db, $db, [
-                'idpag' => 900,
-                'requested_amount' => '1.00',
-                'terminal' => '1',
-                'ds_order' => '720000000006',
-            ]);
-        }, 409);
+            Assert::throws(SifException::class, function () use ($db): void {
+                $this->service()->create($db, $db, [
+                    'idpag' => 900,
+                    'requested_amount' => '1.00',
+                    'terminal' => '1',
+                    'ds_order' => '720000000006',
+                ]);
+            }, 409);
 
-        Assert::same(0, (int) $db->query('SELECT COUNT(*) FROM commercial_operation')->fetchColumn());
-        Assert::same(0, (int) $db->query('SELECT COUNT(*) FROM discount_validation')->fetchColumn());
-        Assert::same(0, (int) $db->query('SELECT COUNT(*) FROM redsys_payment_intent')->fetchColumn());
+            Assert::same(0, (int) $db->query('SELECT COUNT(*) FROM commercial_operation')->fetchColumn());
+            Assert::same(0, (int) $db->query('SELECT COUNT(*) FROM discount_validation')->fetchColumn());
+            Assert::same(0, (int) $db->query('SELECT COUNT(*) FROM redsys_payment_intent')->fetchColumn());
+        } finally {
+            $this->cleanupAcademicHistoryTables();
+        }
     }
 
     public function testPrismaStudentFractionCreatesFrozenPartialReceiptIntent(): void
     {
-        $db=$this->fixture(true);
-        $result=$this->service()->create($db,$db,[
-            'idpag'=>900,'requested_amount'=>'45.00','terminal'=>'1','ds_order'=>'720000000002']);
-        Assert::same('45.00',$result['amount']);
-        Assert::same(1,(int)$db->query('SELECT COUNT(*) FROM commercial_operation')->fetchColumn());
-        Assert::same(1,(int)$db->query('SELECT COUNT(*) FROM redsys_payment_intent')->fetchColumn());
-        $snapshot=json_decode($db->query('SELECT SNAPSHOT_JSON FROM redsys_payment_intent')->fetchColumn(),true);
-        Assert::same('45.00',$snapshot['payment']['amount']);
-        Assert::same('90.00',$snapshot['payment']['contract_total']);
-        Assert::same('ALUMNE_PRISMA',$snapshot['discount']['origin']);
-        Assert::same('2026-10-01',$snapshot['course']['DATAI']);
-        Assert::same('2026-10-31',$snapshot['course']['DATAF']);
-        Assert::same('30',(string)$snapshot['course']['HORES']);
-        Assert::same('1',$snapshot['inscription']['INSC CURS']);
+        try {
+            $db=$this->fixture(true);
+            $result=$this->service()->create($db,$db,[
+                'idpag'=>900,'requested_amount'=>'45.00','terminal'=>'1','ds_order'=>'720000000002']);
+            Assert::same('45.00',$result['amount']);
+            Assert::same(1,(int)$db->query('SELECT COUNT(*) FROM commercial_operation')->fetchColumn());
+            Assert::same(1,(int)$db->query('SELECT COUNT(*) FROM redsys_payment_intent')->fetchColumn());
+            $snapshot=json_decode($db->query('SELECT SNAPSHOT_JSON FROM redsys_payment_intent')->fetchColumn(),true);
+            Assert::same('45.00',$snapshot['payment']['amount']);
+            Assert::same('90.00',$snapshot['payment']['contract_total']);
+            Assert::same('ALUMNE_PRISMA',$snapshot['discount']['origin']);
+            Assert::same('2026-10-01',$snapshot['course']['DATAI']);
+            Assert::same('2026-10-31',$snapshot['course']['DATAF']);
+            Assert::same('30',(string)$snapshot['course']['HORES']);
+            Assert::same('1',$snapshot['inscription']['INSC CURS']);
+        } finally {
+            $this->cleanupAcademicHistoryTables();
+        }
     }
 
     public function testPrismaStudentCheckoutRejectsMissingHistoricalDiscountPrice(): void
     {
-        $db = $this->fixture(false);
-        $db->exec('DELETE FROM descomptes');
+        try {
+            $db = $this->fixture(false);
+            $db->exec('DELETE FROM descomptes');
 
-        Assert::throws(SifException::class, function () use ($db): void {
-            $this->service()->create($db, $db, [
-                'idpag' => 900,
-                'requested_amount' => '90.00',
-                'terminal' => '1',
-                'ds_order' => '720000000004',
-            ]);
-        }, 409);
+            Assert::throws(SifException::class, function () use ($db): void {
+                $this->service()->create($db, $db, [
+                    'idpag' => 900,
+                    'requested_amount' => '90.00',
+                    'terminal' => '1',
+                    'ds_order' => '720000000004',
+                ]);
+            }, 409);
 
-        Assert::same(0, (int) $db->query('SELECT COUNT(*) FROM commercial_operation')->fetchColumn());
-        Assert::same(0, (int) $db->query('SELECT COUNT(*) FROM redsys_payment_intent')->fetchColumn());
+            Assert::same(0, (int) $db->query('SELECT COUNT(*) FROM commercial_operation')->fetchColumn());
+            Assert::same(0, (int) $db->query('SELECT COUNT(*) FROM redsys_payment_intent')->fetchColumn());
+        } finally {
+            $this->cleanupAcademicHistoryTables();
+        }
     }
 
     public function testPrismaStudentCheckoutIgnoresFutureTariffAndUsesEnrollmentSnapshot(): void
     {
-        $db = $this->fixture(false);
-        $db->exec(
-            "INSERT INTO descomptes
-             (ID_PREU, TIPUS, DATAI, DATAF, CURS, HORES, MES, PREU)
-             VALUES (5, 1, '2026-10-01 00:00:00', '2026-12-31', 'ABC', '30', '10', 80.00)"
-        );
+        try {
+            $db = $this->fixture(false);
+            $db->exec(
+                "INSERT INTO descomptes
+                 (ID_PREU, TIPUS, DATAI, DATAF, CURS, HORES, MES, PREU)
+                 VALUES (5, 1, '2026-10-01 00:00:00', '2026-12-31', 'ABC', '30', '10', 80.00)"
+            );
 
-        $result = $this->service()->create($db, $db, [
-            'idpag' => 900,
-            'requested_amount' => '90.00',
-            'terminal' => '1',
-            'ds_order' => '720000000005',
-            'created_by' => 'pay-prisma-cat',
-        ]);
+            $result = $this->service()->create($db, $db, [
+                'idpag' => 900,
+                'requested_amount' => '90.00',
+                'terminal' => '1',
+                'ds_order' => '720000000005',
+                'created_by' => 'pay-prisma-cat',
+            ]);
 
-        Assert::same('90.00', $result['amount']);
-        Assert::same('INTENT_CREATED', $result['status']);
+            Assert::same('90.00', $result['amount']);
+            Assert::same('INTENT_CREATED', $result['status']);
 
-        $operation = $db->query('SELECT * FROM commercial_operation')->fetch(\PDO::FETCH_ASSOC);
-        Assert::same('120.00', (string) $operation['GROSS_AMOUNT']);
-        Assert::same('30.00', (string) $operation['DISCOUNT_AMOUNT']);
-        Assert::same('90.00', (string) $operation['NET_AMOUNT']);
+            $operation = $db->query('SELECT * FROM commercial_operation')->fetch(\PDO::FETCH_ASSOC);
+            Assert::same('120.00', (string) $operation['GROSS_AMOUNT']);
+            Assert::same('30.00', (string) $operation['DISCOUNT_AMOUNT']);
+            Assert::same('90.00', (string) $operation['NET_AMOUNT']);
+        } finally {
+            $this->cleanupAcademicHistoryTables();
+        }
     }
 
     public function testPrismaStudentCheckoutRejectsAmbiguousHistoricalDiscountPrice(): void
     {
-        $db = $this->fixture(false);
-        $db->exec(
-            "INSERT INTO descomptes
-             (ID_PREU, TIPUS, DATAI, DATAF, CURS, HORES, MES, PREU)
-             VALUES (5, 1, '2026-01-01', '2026-12-31', 'ABC', '30', '10', 90.00)"
-        );
+        try {
+            $db = $this->fixture(false);
+            $db->exec(
+                "INSERT INTO descomptes
+                 (ID_PREU, TIPUS, DATAI, DATAF, CURS, HORES, MES, PREU)
+                 VALUES (5, 1, '2026-01-01', '2026-12-31', 'ABC', '30', '10', 90.00)"
+            );
 
-        Assert::throws(SifException::class, function () use ($db): void {
-            $this->service()->create($db, $db, [
-                'idpag' => 900,
-                'requested_amount' => '90.00',
-                'terminal' => '1',
-                'ds_order' => '720000000003',
-            ]);
-        }, 409);
+            Assert::throws(SifException::class, function () use ($db): void {
+                $this->service()->create($db, $db, [
+                    'idpag' => 900,
+                    'requested_amount' => '90.00',
+                    'terminal' => '1',
+                    'ds_order' => '720000000003',
+                ]);
+            }, 409);
 
-        Assert::same(0, (int) $db->query('SELECT COUNT(*) FROM redsys_payment_intent')->fetchColumn());
+            Assert::same(0, (int) $db->query('SELECT COUNT(*) FROM redsys_payment_intent')->fetchColumn());
+        } finally {
+            $this->cleanupAcademicHistoryTables();
+        }
     }
 
     private function service(): RedsysCoursePaymentIntentService
@@ -233,8 +260,8 @@ final class RedsysCoursePaymentIntentPrismaStudentTest
     {
         $db = TestDatabase::fresh();
 
-        $db->exec(
-            'CREATE TEMPORARY TABLE inscripcions (
+        $this->createAcademicHistoryTables($db,
+            'CREATE TABLE inscripcions (
                 ID INT PRIMARY KEY,
                 IDPAG INT NULL,
                 ANY INT NOT NULL,
@@ -243,7 +270,11 @@ final class RedsysCoursePaymentIntentPrismaStudentTest
                 DATA_INSC DATETIME NOT NULL,
                 NOM VARCHAR(80) NOT NULL,
                 COGNOMS VARCHAR(80) NOT NULL,
-                DNI VARCHAR(20) NOT NULL,
+                DNI VARCHAR(30) NOT NULL,
+                TIPUS_DOCUMENT VARCHAR(32) NULL,
+                PAIS_EMISSOR_DOCUMENT CHAR(2) NULL,
+                TIPUS_INSC VARCHAR(4) NULL,
+                pag_observacions VARCHAR(200) NULL,
                 CORREU VARCHAR(180) NULL,
                 ADRECA VARCHAR(180) NULL,
                 Codi_Postal VARCHAR(20) NULL,
@@ -254,6 +285,8 @@ final class RedsysCoursePaymentIntentPrismaStudentTest
                 PAGAMENT DECIMAL(12,2) NOT NULL DEFAULT 0,
                 FRACCIONAT TINYINT NOT NULL DEFAULT 0,
                 FRACCIO VARCHAR(20) NULL,
+                USOC_PAYMENT_MODEL VARCHAR(32) NULL,
+                ENTITAT INT NULL,
                 TIPUS_DESC INT NOT NULL DEFAULT 0,
                 VALID_DESC INT NOT NULL DEFAULT 1,
                 OBSERVACIONS VARCHAR(255) NULL,
