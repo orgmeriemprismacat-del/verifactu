@@ -219,7 +219,7 @@
     },
     {
       "path": "js1619773569/mostrarInscripcions.min.js",
-      "sha256": "7a8240927d78f1969b2b8c353b35b898389b1d5e2e457d8c3ae9b99cdc962372"
+      "sha256": "428aae6e075897243d12cee9553be0641d32e432a26860d8f65e156e440a069c"
     },
     {
       "path": "js1619773569/mostrarInscripcionsAfiliats.min.js",
@@ -851,7 +851,7 @@
     },
     {
       "path": "ajax/buscarSiHaRealitzatElCurs.php",
-      "sha256": "4813fad3324c513ae4c5c8ac7098e91758b9b918198d51d999dc673c9395e75a"
+      "sha256": "f7e1e645b08efde110892809d58f30e9576448dfee7120296936b66527eb9cb0"
     },
     {
       "path": "ajax/buscarSiHaRealitzatElTastet.php",
