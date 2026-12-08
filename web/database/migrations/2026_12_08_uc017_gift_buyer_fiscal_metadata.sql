@@ -1,22 +1,52 @@
--- UC017 / #2137. PREPARED, NOT EXECUTED. WEB database only.
--- Apply after the UC087 buyer-document and postal migrations, under a reviewed backup.
--- No historical backfill and no fiscal classification inferred for legacy gifts.
-SET @uc017_metadata_count = (SELECT COUNT(*) FROM information_schema.COLUMNS
+-- UC017 / #2158: WEB contact address only. The previous fiscal metadata proposal is superseded.
+-- After the document/postal migrations, backup and quiesce writers.
+-- Do not create, drop or populate fiscal columns. Pre-existing JSON data requires review.
+SET @uc017_legacy_json = (SELECT COUNT(*) FROM information_schema.COLUMNS
  WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='regal' AND COLUMN_NAME='DADES_FISCALS_COMPRADOR');
-SET @uc017_metadata_ddl = CASE
- WHEN (SELECT ENGINE FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='regal')='InnoDB'
-  AND (SELECT COUNT(*) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='regal'
-    AND COLUMN_NAME IN ('PAIS_DOMICILI','TIPUS_DOCUMENT_COMPRADOR','PAIS_EMISSOR_DOCUMENT_COMPRADOR'))=3
- THEN CASE
-  WHEN @uc017_metadata_count=0 THEN 'ALTER TABLE regal ADD COLUMN DADES_FISCALS_COMPRADOR JSON NULL'
-  WHEN (SELECT COUNT(*) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='regal'
-    AND COLUMN_NAME='DADES_FISCALS_COMPRADOR' AND DATA_TYPE='json' AND IS_NULLABLE='YES' AND EXTRA='')=1
-   THEN 'SELECT ''UC017_BUYER_FISCAL_METADATA_ALREADY_APPLIED'' AS migration_status'
-  ELSE 'UC017_BUYER_FISCAL_METADATA_SCHEMA_ABORTED'
- END
- ELSE 'UC017_BUYER_FISCAL_METADATA_SCHEMA_ABORTED'
+SET @uc017_legacy_rows = 0;
+SET @uc017_legacy_check = IF(@uc017_legacy_json=1,
+ 'SELECT COUNT(*) INTO @uc017_legacy_rows FROM regal WHERE DADES_FISCALS_COMPRADOR IS NOT NULL',
+ 'SELECT 0 INTO @uc017_legacy_rows');
+PREPARE uc017_legacy_check_stmt FROM @uc017_legacy_check;
+EXECUTE uc017_legacy_check_stmt;
+DEALLOCATE PREPARE uc017_legacy_check_stmt;
+SET @uc017_province_present=(SELECT COUNT(*) FROM information_schema.COLUMNS
+ WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='regal' AND COLUMN_NAME='PROVINCIAC');
+SET @uc017_province_compatible=(SELECT COUNT(*) FROM information_schema.COLUMNS
+ WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='regal' AND COLUMN_NAME='PROVINCIAC'
+ AND DATA_TYPE='varchar' AND CHARACTER_MAXIMUM_LENGTH>=100 AND IS_NULLABLE='YES' AND EXTRA='');
+SET @uc017_address_ready=(
+ COALESCE((SELECT ENGINE FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='regal'),'')='InnoDB'
+ AND (SELECT COUNT(*) FROM information_schema.COLUMNS
+ WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='regal' AND EXTRA=''
+ AND (
+   (COLUMN_NAME='NIFC' AND DATA_TYPE='varchar' AND CHARACTER_MAXIMUM_LENGTH>=30)
+   OR (COLUMN_NAME='TIPUS_DOCUMENT_COMPRADOR' AND DATA_TYPE='varchar' AND CHARACTER_MAXIMUM_LENGTH>=24 AND IS_NULLABLE='YES')
+   OR (COLUMN_NAME='PAIS_EMISSOR_DOCUMENT_COMPRADOR' AND DATA_TYPE IN ('char','varchar') AND CHARACTER_MAXIMUM_LENGTH>=2 AND IS_NULLABLE='YES')
+   OR (COLUMN_NAME='PAIS_DOMICILI' AND DATA_TYPE='char' AND CHARACTER_MAXIMUM_LENGTH=2 AND IS_NULLABLE='YES')
+   OR (COLUMN_NAME='CPC' AND DATA_TYPE='varchar' AND CHARACTER_MAXIMUM_LENGTH>=50)
+   OR (COLUMN_NAME='POBLEC' AND DATA_TYPE='varchar' AND CHARACTER_MAXIMUM_LENGTH>=150 AND CHARACTER_SET_NAME='utf8mb4')
+ ))=6
+ AND @uc017_legacy_rows=0 AND @uc017_province_present=@uc017_province_compatible);
+SET @uc017_metadata_ddl=CASE
+ WHEN NOT @uc017_address_ready THEN 'SELECT ''BLOCKED: review document/postal schema, province and legacy JSON'' AS migration_status'
+ WHEN @uc017_province_present=1 THEN 'SELECT ''UC017_BUYER_PROVINCE_ALREADY_APPLIED'' AS migration_status'
+ ELSE 'ALTER TABLE regal ADD COLUMN PROVINCIAC VARCHAR(100) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL'
 END;
-SELECT @uc017_metadata_ddl AS reviewed_migration_statement;
+SELECT DATABASE() AS selected_database, @uc017_address_ready AS prerequisites_ready,
+ @uc017_legacy_rows AS legacy_json_rows_requiring_review, @uc017_metadata_ddl AS reviewed_migration_statement;
 PREPARE uc017_metadata_stmt FROM @uc017_metadata_ddl;
 EXECUTE uc017_metadata_stmt;
 DEALLOCATE PREPARE uc017_metadata_stmt;
+SELECT CASE WHEN @uc017_address_ready=1 AND (SELECT COUNT(*) FROM information_schema.COLUMNS
+ WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='regal' AND EXTRA=''
+ AND (
+   (COLUMN_NAME='NIFC' AND DATA_TYPE='varchar' AND CHARACTER_MAXIMUM_LENGTH>=30)
+   OR (COLUMN_NAME='TIPUS_DOCUMENT_COMPRADOR' AND DATA_TYPE='varchar' AND CHARACTER_MAXIMUM_LENGTH>=24 AND IS_NULLABLE='YES')
+   OR (COLUMN_NAME='PAIS_EMISSOR_DOCUMENT_COMPRADOR' AND DATA_TYPE IN ('char','varchar') AND CHARACTER_MAXIMUM_LENGTH>=2 AND IS_NULLABLE='YES')
+   OR (COLUMN_NAME='PAIS_DOMICILI' AND DATA_TYPE='char' AND CHARACTER_MAXIMUM_LENGTH=2 AND IS_NULLABLE='YES')
+   OR (COLUMN_NAME='CPC' AND DATA_TYPE='varchar' AND CHARACTER_MAXIMUM_LENGTH>=50)
+   OR (COLUMN_NAME='POBLEC' AND DATA_TYPE='varchar' AND CHARACTER_MAXIMUM_LENGTH>=150 AND CHARACTER_SET_NAME='utf8mb4')
+   OR (COLUMN_NAME='PROVINCIAC' AND DATA_TYPE='varchar' AND CHARACTER_MAXIMUM_LENGTH>=100 AND IS_NULLABLE='YES')
+ ))=7
+ THEN 'UC017_BUYER_PROVINCE_READY' ELSE 'BLOCKED_BUYER_PROVINCE_NOT_READY' END AS address_postflight_status;
