@@ -17,7 +17,7 @@ final class FreshConfirmationTicket
     public static function issue(string $source, int $idpag, int $idInsc, string $receipt): ?string
     {
         if (!self::enabled()) return null;
-        $prefix = ['CURS' => 'uc107v2.', 'PACK' => 'v2.'][$source] ?? null;
+        $prefix = ['CURS' => 'uc107v2.', 'PACK' => 'v2.', 'GRUP' => 'gc2.', 'TALLER' => 'uc107v2.', 'REGAL' => 'v2.'][$source] ?? null;
         if ($prefix === null || $idpag <= 0 || $idInsc <= 0
             || !str_starts_with($receipt, $prefix) || strlen($receipt) > 2048) {
             throw new RuntimeException('FRESH_CONFIRMATION_ISSUE_SCOPE_INVALID');
