@@ -613,6 +613,7 @@
     "src/Service/CourseIntentDiagnosticReason.php",
     "src/Service/CourseIntentSnapshotValidator.php",
     "src/Service/CourseLegacyPaymentSyncService.php",
+    "src/Service/CommercialParticipantDocumentEvidence.php",
     "src/Service/CoursePaymentCommercialStager.php",
     "src/Service/CoursePaymentBillingRecipient.php",
     "src/Service/CourseLegacyNoticePolicy.php",
