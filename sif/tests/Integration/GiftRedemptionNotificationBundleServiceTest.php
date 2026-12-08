@@ -76,11 +76,19 @@ final class GiftRedemptionNotificationBundleServiceTest
             'GIFT_REDEEM_STUDENT_CONFIRMATION',
         ];
         $actualCodes = [];
+        $recipients = [
+            'GIFT_REDEEM_INTERNAL_DETAIL_GMAIL' => 'inscripcions.prisma@gmail.com',
+            'GIFT_REDEEM_INTERNAL_DETAIL_PRIMARY' => 'inscripcions@formacio.prisma.cat',
+            'GIFT_REDEEM_RESGUARD_PRIMARY' => 'resguard.secretaria@formacio.prisma.cat',
+            'GIFT_REDEEM_RESGUARD_SECONDARY' => 'resguard.secretaria@formacio.prisma.cat',
+            'GIFT_REDEEM_SECRETARY_CONFIRMATION' => 'inscripcions@formacio.prisma.cat',
+            'GIFT_REDEEM_STUDENT_CONFIRMATION' => 'student@example.test',
+        ];
 
         foreach ($rows as $row) {
             $actualCodes[] = (string) $row['TEMPLATE_CODE'];
             Assert::same('PENDING', $row['STATUS']);
-            Assert::same(64, strlen((string) $row['RECIPIENT_HASH']));
+            Assert::same(hash('sha256', $recipients[$row['TEMPLATE_CODE']]), $row['RECIPIENT_HASH']);
             Assert::same(
                 false,
                 str_contains((string) $row['PAYLOAD_JSON'], 'student@example.test')
@@ -94,6 +102,81 @@ final class GiftRedemptionNotificationBundleServiceTest
         sort($actualCodes);
         sort($expectedCodes);
         Assert::same($expectedCodes, $actualCodes);
+
+        // Synthetic historical fixtures only. Production recipient hashes remain immutable.
+        $historical = [
+            'GIFT_REDEEM_INTERNAL_DETAIL_PRIMARY' => 'inscripcions@prisma.cat',
+            'GIFT_REDEEM_SECRETARY_CONFIRMATION' => 'inscripcions@prisma.cat',
+            'GIFT_REDEEM_RESGUARD_PRIMARY' => 'resguard.secretaria@prisma.cat',
+            'GIFT_REDEEM_RESGUARD_SECONDARY' => 'resguard.secretaria@prisma.cat',
+        ];
+        $stmt = $db->prepare('UPDATE notification_outbox SET RECIPIENT_HASH = ? WHERE TEMPLATE_CODE = ?');
+        foreach ($historical as $code => $oldAddress) {
+            $stmt->execute([hash('sha256', $oldAddress), $code]);
+        }
+
+        $replay = $service->enqueue($db, $db, 501, $execution);
+        Assert::same(true, $replay['idempotency_reused']);
+        $replayedByCode = [];
+        foreach ($replay['notifications'] as $item) {
+            $replayedByCode[(string) $item['message_code']] = (string) $item['uuid_notification'];
+        }
+        ksort($replayedByCode);
+        Assert::same($firstByCode, $replayedByCode);
+
+        $delivery = new \Prisma\Sif\Service\NotificationOutboxDeliveryService(new UuidGenerator());
+        foreach ($historical as $code => $oldAddress) {
+            $claim = $delivery->claim(
+                $db, $firstByCode[$code], 'SMTP',
+                hash('sha256', $recipients[$code]), $code
+            );
+            Assert::same(false, $claim['should_send']);
+            Assert::same('RECIPIENT_MISMATCH_REQUIRES_REVIEW', $claim['reason']);
+            Assert::same('PENDING', $claim['status']);
+            $read = $db->prepare('SELECT RECIPIENT_HASH FROM notification_outbox WHERE UUID_NOTIFICATION = ?');
+            $read->execute([$firstByCode[$code]]);
+            Assert::same(hash('sha256', $oldAddress), $read->fetchColumn());
+        }
+        Assert::same(false, $delivery->claim($db, $firstByCode['GIFT_REDEEM_RESGUARD_SECONDARY'])['should_send']);
+        Assert::same(0, (int) $db->query('SELECT COUNT(*) FROM notification_delivery_attempt')->fetchColumn());
+
+        // Simulate pre-cutover claims with the old hash, without any real SMTP.
+        // An ambiguous claim and an acknowledged delivery must not be sent again.
+        $sendingCode = 'GIFT_REDEEM_INTERNAL_DETAIL_PRIMARY';
+        $sentCode = 'GIFT_REDEEM_RESGUARD_PRIMARY';
+        foreach ([$sendingCode, $sentCode] as $code) {
+            // Recreate pre-policy delivery history as a fixture. The current
+            // claim must refuse the historical hash even if the caller agrees.
+            $oldClaim = $delivery->claim(
+                $db, $firstByCode[$code], 'SMTP',
+                hash('sha256', $historical[$code]), $code
+            );
+            Assert::same(false, $oldClaim['should_send']);
+            Assert::same('RECIPIENT_MISMATCH_REQUIRES_REVIEW', $oldClaim['reason']);
+            $stmt->execute([hash('sha256', $recipients[$code]), $code]);
+            $oldClaim = $delivery->claim(
+                $db, $firstByCode[$code], 'SMTP',
+                hash('sha256', $recipients[$code]), $code
+            );
+            Assert::same(true, $oldClaim['should_send']);
+            $stmt->execute([hash('sha256', $historical[$code]), $code]);
+            if ($code === $sentCode) {
+                $delivery->complete(
+                    $db, $firstByCode[$code], $oldClaim['uuid_delivery_attempt'], true
+                );
+            }
+        }
+        foreach ([$sendingCode => 'SENDING', $sentCode => 'SENT'] as $code => $status) {
+            $claim = $delivery->claim(
+                $db, $firstByCode[$code], 'SMTP',
+                hash('sha256', $recipients[$code]), $code
+            );
+            Assert::same(false, $claim['should_send']);
+            Assert::same($status, $claim['status']);
+        }
+
+        Assert::same(2, (int) $db->query('SELECT COUNT(*) FROM notification_delivery_attempt')->fetchColumn());
+        Assert::same(6, (int) $db->query('SELECT COUNT(*) FROM notification_outbox')->fetchColumn());
     }
 
     public function testCannotEnqueueBeforeConsumedAndReconciledResult(): void

@@ -22,9 +22,9 @@ try {
     $recorder = \Prisma\Sif\Service\PostPaymentCronResultRecorder::class;
     $config = require $root . '/config/sif.php';
     require_once $root . '/src/autoload.php';
-    if (!in_array(($config['env'] ?? null), ['development', 'preproduction'], true)
-        || !in_array(getenv('SIF_ENV'), ['development', 'preproduction'], true)) {
-        throw new \RuntimeException('DENIED_MAIL_DEV_ONLY');
+    $policy = \Prisma\Sif\Service\RedsysDeniedPaymentNoticePolicy::class;
+    if (($config['env'] ?? null) !== getenv('SIF_ENV') || !$policy::environmentAllowed()) {
+        throw new \RuntimeException('DENIED_MAIL_ENVIRONMENT_BLOCKED');
     }
     $cutoff = trim((string) (getenv('SIF_COURSE_LEGACY_NOTICES_START_AT') ?: ''));
     if (!\Prisma\Sif\Service\CourseLegacyNoticePolicy::validCutoff($cutoff)) {
@@ -36,7 +36,7 @@ try {
     }
     $armed = true;
     $sif = \Prisma\Sif\Database\ConnectionFactory::make($config);
-    $apply = getenv('SIF_PAYMENT_DENIED_NOTICE_ENQUEUE_DEV_ENABLED') === '1';
+    $apply = $policy::enqueueAllowed();
     $plan = (new \Prisma\Sif\Service\RedsysDeniedPaymentNoticePlanner())
         ->run($sif, $cutoff, $apply, 20);
     if (!$apply) {
@@ -49,13 +49,12 @@ try {
         exit($plan['ok'] === true ? 0 : 1);
     }
     // Staging still succeeds independently if SMTP has not been enabled.
-    if (getenv('SIF_PAYMENT_DENIED_NOTICE_SMTP_DEV_ENABLED') !== '1') {
+    if (!$policy::smtpAllowed()) {
         $recorder::blocked($root, 'PAYMENT_DENIED_MAIL_QA', 'DENIED_SMTP_QA_DISABLED');
         exit(0);
     }
     $qa = trim((string) (getenv('SIF_DEV_SMTP_TEST_RECIPIENT') ?: ''));
     if (getenv('SIF_NOTIFICATION_SMTP_ENABLED') !== '1'
-        || !\Prisma\Sif\Service\CourseLegacyNoticePolicy::smtpRecipientPolicyReady()
         || (getenv('SIF_ENV') === 'development' && strpbrk($qa, "\r\n\0") !== false)
         || (getenv('SIF_ENV') === 'development' && !\Prisma\Sif\Service\CourseLegacyNoticePolicy::webRuntimeQaCompatible(
             getenv('WEB_DEV_SMTP_MODE'),
@@ -69,7 +68,7 @@ try {
     // payment profile. Never log or duplicate credentials in SIF settings.
     $web = \Prisma\Sif\Database\ConnectionFactory::makeLegacy($config);
     $smtp = (new \Prisma\Sif\Service\CoursePaymentLegacySmtpProfile())
-        ->resolve($web, (string)getenv('SIF_ENV'));
+        ->resolve($web, (string)getenv('SIF_ENV'), getenv('SIF_ENV') === 'production');
     $smtp['env'] = (string)getenv('SIF_ENV');
     $smtp['dev_test_recipient'] = $qa;
     $transport = new \Prisma\Sif\Service\NotificationPhpMailerTransport($smtp);

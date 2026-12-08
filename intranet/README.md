@@ -73,7 +73,9 @@
 
 > **UC-106/32 · Enllaç segur de Secretaria (17/10/2026, candidat):** el productor `enllac-pagament-curs.php` rebutja mètodes no GET **abans** del PHP de sessió, torna a exigir `LegacyInvoiceReadContext::open('/alumnes/mostrar-alumne/')` abans d'incloure el codi privat WEB, i rebutja la ruta de codi WEB sota `intranet/`, també si és un symlink. No s'introdueix cap permís fiscal nou ni es canvia la matrícula/IDPAG. [Dossier UC106/32](../documentacio/04-casos-us/UC-106/32-secretaria-auth-private-code-order-2026-10-17.md) · [prova PHP real 116/116 PASS](../documentacio/05-proves-i-evidencies/UC-106/2026-10-17-secretaria-private-link-native.json). **Pendent validació d'entorn/host i integració de la PR**, sense FTP/flags/DDL/desplegament.
 
-# Adaptacions de la intranet principal
+# Intranet principal amb VeriFactu
+
+**Objectiu aprovat (14/10/2026, ratificat 07/12/2026):** `intranet/` ha de contenir **tot el codi de la intranet principal amb VeriFactu integrat**, inclòs el codi conservat sense modificacions. [DEC-INTRANET-CODI-COMPLET-2026-10-14-01](../00-control/01-governanca/DEC-INTRANET-CODI-COMPLET-2026-10-14.md). Les notes de lots d'aquest README són evidències dels seus talls, no una certificació de completitud.
 
 **UC-076 · consumidor específic en branca (26/10/2026, #1316):**
 `uc076-registre-subsanacio.php` i l'adaptador POST del mateix nom a
@@ -109,7 +111,7 @@ a main ni desplegat.
 
 **ESTAT: migració parcial; no és una aplicació completa ni un paquet autoritzat per desplegar.**
 
-Aquesta carpeta recull només codi **modificat o nou** de la intranet quan se n'ha contrastat el diferencial respecte d'`original/intranet/` i `codi-drive/intranet-actual/`. `original/` queda immutable; `codi-drive/` continua essent una còpia de comparació, i `sif/` no es trasllada ni es modifica per reorganitzar canals.
+La limitació anterior a codi «modificat o nou» queda **SUPERADA PER [DEC-INTRANET-CODI-COMPLET-2026-10-14-01](../00-control/01-governanca/DEC-INTRANET-CODI-COMPLET-2026-10-14.md)**. El destí final inclou codi conservat, adaptat i nou i les dependències revisades necessàries. El traspàs es fa selectivament, contrastant `original/intranet/`, `codi-drive/intranet-actual/` i els canvis vigents de `main`, sense restaurar mutadors fiscals substituïts. `original/` queda immutable; `codi-drive/` continua essent una còpia de comparació, i `sif/` no es trasllada ni es modifica per reorganitzar canals.
 
 ## Primer bloc: UC-002 — retirades de dos mutadors GET
 

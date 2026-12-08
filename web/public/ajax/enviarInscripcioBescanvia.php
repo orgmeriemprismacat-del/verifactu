@@ -16,16 +16,42 @@ include PrismaWebLayout::path('Date.php');
 include PrismaWebLayout::path('Text.php');
 include PrismaWebLayout::path('MailSMTPComvive.php');
 include PrismaWebLayout::path('inc/SifGiftRedemptionClient.php');
+require_once PrismaWebLayout::path('inc/GiftRedemptionConfirmationToken.php');
+require_once PrismaWebLayout::path('inc/Uc087EnrollmentDocumentInput.php');
+require_once PrismaWebLayout::path('inc/Uc087LegacyStudentAccount.php');
+require_once PrismaWebLayout::path('inc/Uc107MysqliEnrollmentMutexStore.php');
+require_once PrismaWebLayout::path('inc/Uc107EnrollmentWriteScope.php');
+header('Cache-Control: no-store, private');
+header('Referrer-Policy: no-referrer');
 
 try {
+	GiftRedemptionConfirmationToken::assertConfigured();
+	require_once PrismaWebLayout::path('inc/PostalAddressValidation.php');
+	try {
+		$postalAddress = array_key_exists('paisDomicili', $_POST)
+			? PostalAddressValidation::validate($_POST['paisDomicili'], $_POST['codiPostal'] ?? null, $_POST['poblacio'] ?? null)
+			: PostalAddressValidation::legacyReplay($_POST['codiPostal'] ?? null, $_POST['poblacio'] ?? null, 8, 50);
+	} catch (InvalidArgumentException $error) {
+		http_response_code(422);
+		echo 'Error: revisa el país de domicili, el codi postal i la població.';
+		return;
+	}
+	$countryBD = $postalAddress['country'];
 	$textNom = new Text($_POST['nom']);
 	$textCog = new Text($_POST['cog']);
-	$textDocumentacio = new Text($_POST['dni']);
+	try {
+        $giftDocument = Uc087EnrollmentDocumentInput::fromRequest($_POST);
+    } catch (InvalidArgumentException $exception) {
+        http_response_code(422);
+        echo 'Error: revisa el tipus, número i país emissor del document de matrícula.';
+        return;
+    }
+    $studentDocumentType = $giftDocument['type'] ?? null;
+    $studentDocumentIssuer = $giftDocument['country'] ?? null;
+    $textDocumentacio = new Text($giftDocument['number'] ?? $_POST['dni']);
 	$numTelf = new Numero($_POST['telf']);
 	$textEmail = new Text($_POST['email']);
 	$textAdreca = new Text($_POST['adreca']);
-	$textCodiPostal = new Text($_POST['codiPostal']);
-	$textPoblacio = new Text($_POST['poblacio']);
 	$textPerfil = new Text($_POST['perfil']);
 	if ( $_POST['perfil'] == "Altres")
 		$textPerfilAltres = new Text($_POST['perfilAltres']);
@@ -71,18 +97,24 @@ try {
 	$textMailing = new Text($_POST['mailing']);
 	$textCodiRegal = new Text($_POST['codiRegal']);
 	$textCodiCurs = new Text($_POST['codiCurs']);
-	$textTitolCurs = new Text($_POST['titolCurs']);
+	// The title is selected from the authoritative edition, not from POST.
+	$mailing = ucfirst(strtolower(trim((string) ($_POST['mailing'] ?? ''))));
+	if (!in_array($mailing, ['Yes', 'No', 'Registred'], true)) {
+		throw new Exception('Consentiment de correu invàlid', 400);
+	}
+	$comentaris = '';
+	$escapeMail = static fn($value): string => htmlspecialchars((string) $value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+	$headerMail = static fn($value): string => trim(str_replace(["\r", "\n"], ' ', (string) $value));
 
 	$connexio = new ConnexioBBDDSTMT();
 	$connexio->connectarBD();
+	PostalAddressValidation::assertSchema($connexio->connexio, 'inscripcions');
 
 	$textNom->arreglarParaulaBD('noms');
 	$textCog->arreglarParaulaBD('noms');
 	$textDocumentacio->arreglarParaulaBD('text');
 	$textEmail->arreglarParaulaBD('email');
 	$textAdreca->arreglarParaulaBD('text');
-	$textCodiPostal->arreglarParaulaBD('text');
-	$textPoblacio->arreglarParaulaBD('text');
 	$textPerfil->arreglarParaulaBD('text');
 	$textTitulacio->arreglarParaulaBD('text');
 	$textEdicio->arreglarParaulaBD('text');
@@ -93,49 +125,33 @@ try {
 	$textMailing->arreglarParaulaBD('text');
 	$textCodiRegal->arreglarParaulaBD('text');
 	$textCodiCurs->arreglarParaulaBD('text');
-	$textTitolCurs->arreglarParaulaBD('text');
+
 
 	$dataInsc = date('d')."-".date('m')."-".date('Y')." ".date('H').":".date('i');
 
 	/* ######################################################################### */
-	//consulta per buscar la key de prisma $key
-	$cnsParam = "SELECT VALOR FROM params WHERE TIPUS=? AND DATAI<=CURRENT_TIMESTAMP
-					AND (DATAF IS NULL OR DATAF>=CURRENT_TIMESTAMP)";
-	$stmt=$connexio->prepare($cnsParam);
-	$stmt->bind_param("s", $tipusParam);
-	$tipusParam = 'keyEncriptar';
-	$stmt->execute();
-	$stmt->bind_result($keyEncr);
-	$stmt->fetch();
-	$connexio->closeStmt();
 
-	$cipher = "AES-128-CBC";
-	$encryptEnrollmentId = static function($enrollmentId) use ($cipher, $keyEncr) {
-		$ivlen = openssl_cipher_iv_length($cipher);
-		$iv = openssl_random_pseudo_bytes($ivlen);
-		$ciphertext_raw = openssl_encrypt(
-			(string) $enrollmentId,
-			$cipher,
-			$keyEncr,
-			OPENSSL_RAW_DATA,
-			$iv
-		);
-		$hmac = hash_hmac('sha256', $ciphertext_raw, $keyEncr, true);
-		return base64_encode($iv.$hmac.$ciphertext_raw);
-	};
 
 	/* ######################################################################### */
 	$datesRealitzacio = $textDates->convertirMin();
 
-	$cnsDatesCurs = "SELECT DATAI, DATAF, HORES, DATA_RESOL FROM curs WHERE CURS=? AND ANY=? AND MES=?";
+	$cnsDatesCurs = "SELECT DISTINCT DATAI, DATAF, HORES, DATA_RESOL, NOM_CURS FROM curs WHERE CURS=? AND ANY=? AND MES=?";
 	$stmt=$connexio->prepare($cnsDatesCurs);
 	$stmt->bind_param("sds", $codiCurs, $any, $mes);
 	$codiCurs = $textCodiCurs->convertirMaj();
 	$any = $numAny->obtenirNumero();
 	$mes = $textEdicio->obtenirText();
 	$stmt->execute();
-	$stmt->bind_result($datai, $dataf, $hores, $data_resol);
-	$stmt->fetch();
+	$stmt->store_result();
+	if ($stmt->num_rows !== 1) {
+		$connexio->closeStmt();
+		throw new Exception('Edició de curs no identificada', 409);
+	}
+	$stmt->bind_result($datai, $dataf, $hores, $data_resol, $titolCurs);
+	if ($stmt->fetch() !== true || trim((string) $titolCurs) === '') {
+		$connexio->closeStmt();
+		throw new Exception('Títol de curs no disponible', 409);
+	}
 	$connexio->closeStmt();
 
 	/* ######################################################################### */
@@ -148,10 +164,10 @@ try {
 
 	if ($data_resol==null or $data_resol=='') {
 		$textCursReconegut = "<p>Aquest curs té una durada lectiva de <strong>";
-		$textCursReconegut .= $hores." hores</strong>.<p>
-		<p>PrisMa, com a entitat organitzadora, ha sol·licitat el reconeixement de
-		les edicions del curs escolar 2020-2021 al Departament d'Educació. Tan bon
-		punt surti la resolució t'avisarem a través del correu electrònic.";
+		$textCursReconegut .= $hores." hores</strong>.</p>
+		<p>El reconeixement d'aquesta edició pel Departament d'Educació encara
+		no consta confirmat. Quan es publiqui la resolució, t'avisarem a través
+		del correu electrònic.</p>";
 	}
 
 	if ($textPerfil->obtenirText()=='Consulta privada' ||
@@ -164,7 +180,7 @@ try {
 
 	/* ######################################################################### */
 	$textEstudiant = '';
-	if ( $titulacioEstudiant != null) {
+	if ($textTitulacioEstudiant !== null) {
 		$textEstudiant = "<p>En el teu cas, ​atès que encara ​no disposes d'aquesta titulació
 		finalitzada, rebràs un certificat de PrisMa que p​odràs fer constar​ com ​a ​
 		currículum personal però ​que ​no ​te donarà punts en convocatòries oficials
@@ -178,7 +194,7 @@ try {
 	$cnsInsc = "SELECT ANY, MES FROM inscripcions WHERE CURS=? AND DNI=? AND GENERAT=1";
    $stmt=$connexio->prepare($cnsInsc);
    $stmt->bind_param("ss", $codiCurs, $documentacio);
-	$documentacio = $textDocumentacio->convertirMaj();
+	$documentacio = $giftDocument['number'] ?? $textDocumentacio->convertirMaj();
    $stmt->execute();
    $stmt->store_result();
 	if ($stmt->num_rows > 0) {
@@ -197,9 +213,9 @@ try {
 		$objMes = new Text($mesReal);
 		$textMesReal = $objMes->obtenirMesLlarg();
 
-		$textHasRealitzatCurs = "<p>Ja has realitzat el curs <strong>".$titolReal."</strong> ";
-		$textHasRealitzatCurs .= "en l'edició <strong>".$textMesReal."</strong> ";
-		$textHasRealitzatCurs .= "de l'any <strong>".$anyReal."</strong>.</p>";
+		$textHasRealitzatCurs = "<p>Ja has realitzat el curs <strong>".$escapeMail($titolReal)."</strong> ";
+		$textHasRealitzatCurs .= "en l'edició <strong>".$escapeMail($textMesReal)."</strong> ";
+		$textHasRealitzatCurs .= "de l'any <strong>".$escapeMail($anyReal)."</strong>.</p>";
 	}
    $connexio->closeStmt();
 
@@ -210,17 +226,11 @@ try {
 	/* ######################################################################### */
 	//Busquem la data d'inici del curs
 	if ( $datai <= date('Y-m-d') ) { /*ha començat el curs*/
-		$textIniciCurs = "<p>En un període de 24 hores laborals podràs accedir al
-		curs amb les teves claus.</p>";
-		if ( $tipusDescompte == 0 )
-			$textIniciCurs = "<p>En un període de 24 hores laborals rebràs un correu
+		$textIniciCurs = "<p>En un període de 24 hores laborals rebràs un correu
 			electrònic amb les teves dades d'accés al Campus Virtual de PrisMa.</p>";
 	}
 	else {
-		$textIniciCurs = "<p>Uns dies abans de l'inici del curs podràs accedir a
-		l'apartat general de l'aula amb les teves claus.</p>";
-		if ( $tipusDescompte == 0 )
-			$textIniciCurs = "<p>Uns dies abans de l'inici del curs rebràs un correu
+		$textIniciCurs = "<p>Uns dies abans de l'inici del curs rebràs un correu
 			electrònic amb les teves dades d'accés al Campus Virtual de PrisMa.</p>";
 	}
 
@@ -265,12 +275,12 @@ try {
 	$nom = $textNom->obtenirText();
 	$cog = $textCog->obtenirText();
 	$nomCognoms = $nom." ".$cog;
-	$documentacio = $textDocumentacio->convertirMaj();
+	$documentacio = $giftDocument['number'] ?? $textDocumentacio->convertirMaj();
 	$email = $textEmail->obtenirText();
 	$telf = $numTelf->obtenirNumero();
 	$adreca = $textAdreca->obtenirText();
-	$codiPostal = $textCodiPostal->obtenirText();
-	$poblacio = $textPoblacio->obtenirText();
+	$codiPostal = $postalAddress['postal'];
+	$poblacio = $postalAddress['city'];
 	$perfils = $textPerfil->obtenirText();
 	if ($textPerfilAltres!=null)  {
 		$textPerfilAltres->arreglarParaulaBD('text');
@@ -280,7 +290,7 @@ try {
 	$titulacions = $textTitulacio->obtenirText();
 	if ($textTitulacioAltres!=null)  {
 		$textTitulacioAltres->arreglarParaulaBD('text');
-		$titulacions .= ', '.$textTitulacioAltres->obtenirText();
+		$titulacions .= ': '.$textTitulacioAltres->obtenirText();
 	}
 	else if ($textTitulacioSecundaria!=null)  {
 		$textTitulacioSecundaria->arreglarParaulaBD('text');
@@ -296,14 +306,13 @@ try {
 		$titulacions .= ', També tinc la titulació de: '.$textTbTitulacio->obtenirText();
 	}
 
-	$titolCurs = $textTitolCurs->obtenirText();
+
 	$dates = $textDates->obtenirText();
 	$conegut = $textConegut->obtenirText();
 	$edicio = $textEdicio->obtenirText();
 	if ($textComentaris != null)
 		$comentaris = $textComentaris->obtenirText();
 	$observacions = $textObservacions->obtenirText();
-	$codiRegal = $textCodiRegal->obtenirText();
 
 	/* ######################################################################### */
 
@@ -334,45 +343,6 @@ try {
 	$datesRealitzacio = $textDates;
 
 	/* ######################################################################### */
-	$missatge = "<p>Benvolgut/da ".$nom.",</p>";
-	$missatge .= "<p>Hem rebut la teva sol·licitud i ens plau comunicar-te que tens ";
-	$missatge .= "plaça disponible en el curs en línia <strong>".$titolCurs."</strong> ";
-	$missatge .= "que es realitza <strong>".$datesRealitzacio."</strong> amb les dades personals següents:</p>";
-	$missatge .= "<div style='background-color:#e8ecf5;border:1px solid #d7deee;border-radius:2px;padding:5px 25px;margin-bottom:20px'>
-		<p><strong>Nom:</strong> ".$nomCognoms."</p>
-		<p><strong>NIF/NIE/passaport:</strong> ".$documentacio."</p>
-		<p><strong>Correu electrònic:</strong> ".$email."</p>
-		<p><strong>Telèfon de contacte:</strong> ".$telf."</p>
-		<p><strong>Adreça:</strong> ".$adreca." - ".$codiPostal." ".$poblacio."</p>
-	</div>";
-	$missatge .= $textCursReconegut;
-	$missatge .= $textEstudiant;
-	$missatge .= $textHasRealitzatCurs;
-	$missatge .= $textIniciCurs;
-	$missatge .= $textAlertaConfirmacioInscripcio;
-	$missatge .= $textConsentimentMailing;
-	$missatge .= "<p>Per a qualsevol consulta, no dubtis a posar-te en contacte amb nosaltres.</p>";
-
-	$msgInsc = "<p><strong>Nom:</strong> ".$nomCognoms."</p>";
-	$msgInsc .= "<p><strong>Document:</strong> ".$documentacio."</p>";
-	$msgInsc .= "<p><strong>Email:</strong> ".$email."</p>";
-	$msgInsc .= "<p><strong>Telèfon:</strong> ".$telf."</p>";
-	$msgInsc .= "<p><strong>Adreça:</strong> ".$adreca."</p>";
-	$msgInsc .= "<p><strong>CP:</strong> ".$codiPostal."</p>";
-	$msgInsc .= "<p><strong>Població:</strong> ".$poblacio."</p>";
-	$msgInsc .= "<p><strong>Estic treballant a:</strong> ".$perfils."</p>";
-	$msgInsc .= "<p><strong>Titulació / especialitat:</strong> ".$titulacions."</p>";
-	$msgInsc .= "<p><strong>Curs:</strong> ".$titolCurs."</p>";
-	$msgInsc .= "<p><strong>Data:</strong> ".$datesRealitzacio."</p>";
-	$msgInsc .= "<p><strong>Codi regal:</strong> ".$codiRegal."</p>";
-	if ($mailing=='Registred') $constMailing = 'Ja està subscrit';
-	else if ($mailing=='Yes') $constMailing = 'Sí';
-	else $constMailing = 'No';
-	$msgInsc .= "<p><strong>Consentiment mailing:</strong> ".$constMailing."</p>";
-	$msgInsc .= "<p><strong>Comentaris:</strong> ".$comentaris."</p>";
-
-	$subjectMailInsc = "Inscripció regal ".$codiCurs." ".$edicio." - ".$documentacio;
-	if ($comentaris != '') $subjectMailInsc .= " + O";
 
 	/* ######################################################################### */
 
@@ -420,8 +390,8 @@ try {
 
 	/* ######################################################################### */
 
-	$subject = "Inscripció al curs regal ".$titolCurs;
-	$subject2 = "Inscripció al curs regal ".$titolCurs." ".$dataInsc;
+	$subject = $headerMail("Inscripció al curs regal ".$titolCurs);
+	$subject2 = $headerMail("Inscripció al curs regal ".$titolCurs." ".$dataInsc);
 
 	/* ######################################################################### */
 	// FACT_REL i USAT es llegeixen sota FOR UPDATE just abans de crear/reutilitzar la inscripció.
@@ -430,12 +400,12 @@ try {
 	$nomBD = $textNom->obtenirText();
 	$cogBD = $textCog->obtenirText();
 	$nomCognomsBD = $nomBD." ".$cogBD;
-	$documentacioBD = $textDocumentacio->convertirMaj();
+	$documentacioBD = $giftDocument['number'] ?? $textDocumentacio->convertirMaj();
 	$emailBD = $textEmail->obtenirText();
 	$telfBD = $numTelf->obtenirNumero();
 	$adrecaBD = $textAdreca->obtenirText();
-	$codiPostalBD = $textCodiPostal->obtenirText();
-	$poblacioBD = $textPoblacio->obtenirText();
+	$codiPostalBD = $postalAddress['postal'];
+	$poblacioBD = $postalAddress['city'];
 	$perfilsBD = $textPerfil->obtenirText();
 	if ($textPerfilAltres!=null)  {
 		$textPerfilAltres->arreglarParaulaBD('text');
@@ -465,7 +435,7 @@ try {
 	$edicioBD = $textEdicio->obtenirText();
 	$codiCursBD = $textCodiCurs->convertirMaj();
 	$codiRegalBD = $textCodiRegal->obtenirText();
-	$titolCursBD = $textTitolCurs->obtenirText();
+	$titolCursBD = $titolCurs;
 
 	$comentarisBD = '';
 	if ($textComentaris!=null) $comentarisBD = $textComentaris->obtenirText();
@@ -475,36 +445,41 @@ try {
 	else if ($mailing=='Yes') $mailingBD = '1';
 	else $mailingBD = '0';
 
-	$usuariBD = '';
-	$clean = preg_replace('~[^0-9]+~', '', $documentacioBD);
-	preg_match_all('!\d+!', $clean, $numero);
-	$usuariBD = implode(' ', $numero[0]);
+	// USUARI is resolved only from the locked replay or the new-enrollment guard.
 
 	$currentDate = 'CURRENT_DATE';
 	$perenne = 'X';
 	$aPagar = 0;
 
 	$legacyGiftTransaction = false;
-	
+	$giftEnrollmentScope = null;
+	$giftIdentity = ['dni' => $documentacioBD, 'curs' => $codiCursBD,
+		'any' => (int) $any, 'mes' => $edicioBD];
+
 	try {
+		// Use the same academic mutex as CURS/PACK/GRUP before taking the gift
+		// row lock. Check duplicates only for a new enrollment, not a replay.
+		$giftEnrollmentStore = new Uc107MysqliEnrollmentMutexStore($connexio->connexio, $giftDocument, [], true);
+		$giftEnrollmentScope = Uc107EnrollmentWriteScope::acquire(
+			$giftEnrollmentStore, $giftIdentity, 5, null, false
+		);
+		$giftEnrollmentScope->assertOwned();
 		$connexio->connexio->begin_transaction();
 		$legacyGiftTransaction = true;
 
-		$cnsGiftLock = "SELECT FACT_REL, USAT FROM regal WHERE CODI=? FOR UPDATE";
+		$cnsGiftLock = "SELECT ID, FACT_REL, USAT FROM regal WHERE CODI=? FOR UPDATE";
 		$stmt=$connexio->prepare($cnsGiftLock);
 		$stmt->bind_param("s", $codiRegalBD);
 		$stmt->execute();
-		$stmt->bind_result($factRel, $giftUsedEnrollmentId);
+		$stmt->bind_result($giftId, $factRel, $giftUsedEnrollmentId);
 		$giftExists = $stmt->fetch();
 		$connexio->closeStmt();
 		if (!$giftExists) {
 			throw new Exception('No s\'ha trobat el regal', 404);
 		}
-		if ((int) $factRel <= 0) {
-			throw new Exception('El regal no està disponible per al bescanvi', 409);
-		}
 
 		$idInserit = 0;
+		$isRecoveredEnrollment = false;
 		$candidateId = 0;
 		$candidateCourse = '';
 		$candidateDni = '';
@@ -572,7 +547,9 @@ try {
 				return is_string($value) ? $value : '';
 			};
 			if (strtoupper(trim((string) $candidateCourse)) !== strtoupper(trim((string) $codiCursBD))
-				|| $normalizeIdentity($candidateDni) !== $normalizeIdentity($documentacioBD)
+				|| ($giftDocument === null
+                    ? $normalizeIdentity($candidateDni) !== $normalizeIdentity($documentacioBD)
+                    : (string) $candidateDni !== $documentacioBD)
 				|| number_format((float) $candidateAmount, 2, '.', '') !== '0.00'
 				|| (string) $candidateFactRel !== (string) $factRel
 				|| trim((string) $candidateGiftCode) !== trim((string) $codiRegalBD)
@@ -581,8 +558,84 @@ try {
 				throw new Exception('La inscripció existent del regal és contradictòria', 409);
 			}
 			$idInserit = (int) $candidateId;
+			$isRecoveredEnrollment = true;
+			// A replay must not supply a different edition, recipient or mail
+			// content for the same committed enrollment. No mutation here.
+			$stmt = $connexio->prepare("SELECT ANY, MES, NOM, COGNOMS, CORREU, ADRECA, Codi_Postal,
+				POBLACIO, PERFIL, TITULACIO, TELEFON, COMENTARIS, INSC_MAILING, PAIS_DOMICILI,
+				DATE_FORMAT(DATA_INSC, '%d-%m-%Y %H:%i'), TIPUS_DOCUMENT, PAIS_EMISSOR_DOCUMENT, USUARI FROM inscripcions WHERE ID=? FOR UPDATE");
+			$stmt->bind_param("i", $idInserit);
+			$stmt->execute();
+			$stmt->bind_result($storedAny, $storedMes, $storedNom, $storedCog, $storedEmail,
+				$storedAdreca, $storedCp, $storedPoble, $storedPerfil, $storedTitulacio,
+				$storedTelf, $storedComentaris, $storedMailing, $storedCountry, $storedDate, $storedDocumentType, $storedDocumentIssuer, $storedUsuari);
+			$storedFound = $stmt->fetch();
+			$connexio->closeStmt();
+			$normalizeMailFields = static fn(array $values): array => array_map(
+				static fn($value): string => trim((string) $value), $values
+			);
+			if ($storedFound !== true || $storedDocumentType !== $studentDocumentType
+                || $storedDocumentIssuer !== $studentDocumentIssuer || ($storedCountry === null ? ($countryBD !== null && $countryBD !== 'ES') : $storedCountry !== $countryBD) || $normalizeMailFields([
+				$storedAny, $storedMes, $storedNom, $storedCog, strtolower((string) $storedEmail),
+				$storedAdreca, $storedCp, $storedPoble, $storedPerfil, $storedTitulacio,
+				$storedTelf, $storedComentaris, $storedMailing
+			]) !== $normalizeMailFields([
+				$any, $edicioBD, $nomBD, $cogBD, strtolower((string) $emailBD),
+				$adrecaBD, $codiPostalBD, $poblacioBD, $perfilsBD, $titulacionsBD,
+				$telfBD, $comentarisBD, $mailingBD
+			])) {
+				throw new Exception('Les dades del reintent no coincideixen amb la matrícula registrada', 409);
+			}
+			// Use the locked enrollment, not the matching-but-client-supplied values.
+			$nom = (string) $storedNom;
+			$cog = (string) $storedCog;
+			$nomCognoms = trim($nom.' '.$cog);
+			$documentacio = (string) $candidateDni;
+			$usuariBD = (string) $storedUsuari;
+			$email = (string) $storedEmail;
+			$telf = (string) $storedTelf;
+			$adreca = (string) $storedAdreca;
+			$codiPostal = (string) $storedCp;
+			$poblacio = (string) $storedPoble;
+			$perfils = (string) $storedPerfil;
+			$titulacions = (string) $storedTitulacio;
+			$comentaris = (string) $storedComentaris;
+			$mailing = $storedMailing === 'X' ? 'Registred' : ((string) $storedMailing === '1' ? 'Yes' : 'No');
+			$dataInsc = '';
+			if (is_string($storedDate) && $storedDate !== '') {
+				$dataInsc = $storedDate;
+			}
 		}
 		else {
+			if ($countryBD === null) throw new Exception('Cal indicar el país de domicili', 422);
+			// Legacy input is admitted only by the proven existing-candidate replay above.
+            Uc087EnrollmentDocumentInput::requireTypedForNewEnrollment($giftDocument);
+            Uc087LegacyStudentAccount::assertStorageReady($connexio->connexio);
+            $usuariBD = Uc087LegacyStudentAccount::fromDocument($giftDocument['number']);
+            // Validate the exact destination at SIF before reserving IDPAG or inserting.
+			if (preg_replace('/[^A-Z0-9]/', '', strtoupper(trim((string) $documentacioBD))) === '') {
+				throw new Exception('Document d’identitat invàlid', 409);
+			}
+			// Existing candidates follow the idempotent redeem path (including CONSUMED).
+			try {
+				$giftAvailable = (new SifGiftRedemptionClient())
+					->isDestinationAvailable(
+						(string) $codiRegalBD, (int) $giftId,
+						(string) $codiCursBD, (int) $any, (string) $edicioBD
+					);
+			} catch (\Throwable $exception) {
+				throw new Exception('No s’ha pogut validar el regal. Torna-ho a provar.', 503, $exception);
+			}
+			if (!$giftAvailable) {
+				throw new Exception('El regal o l’edició seleccionada no estan disponibles per al bescanvi', 409);
+			}
+
+			$giftEnrollmentScope->assertOwned();
+			if ($giftEnrollmentStore->hasMatchingEnrollment($giftIdentity)) {
+				throw new Exception('No es pot completar la sol·licitud amb aquestes dades', 409);
+			}
+			$giftEnrollmentScope->assertOwned();
+
 			// Connexió independent: la reserva s'ha de confirmar fora de la
 			// transacció de bescanvi que ja està oberta a $connexio.
 			$idPagAllocator = new ConnexioBBDDSTMT();
@@ -594,17 +647,21 @@ try {
 			}
 
 			$insertBD = "INSERT INTO inscripcions (ANY, MES, CURS, DATA_INSC, NOM, COGNOMS,
-					 CORREU, DNI, ADRECA, Codi_Postal, POBLACIO, PERFIL, TITULACIO,
+					 CORREU, DNI, TIPUS_DOCUMENT, PAIS_EMISSOR_DOCUMENT, ADRECA, Codi_Postal, POBLACIO, PERFIL, TITULACIO,
 					 TELEFON, OBSERVACIONS, COMENTARIS, INSC_MAILING, IDPAG,
-					 A_PAGAR, FACTURA_RELACIONADA,pag_observacions, USUARI, PERENNE, CONEGUT)
-					 VALUES (?,?,?,CURRENT_TIME,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)";
+					 A_PAGAR, FACTURA_RELACIONADA,pag_observacions, USUARI, PERENNE, CONEGUT, PAIS_DOMICILI)
+					 VALUES (?,?,?,CURRENT_TIME,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)";
 			$stmt=$connexio->prepare($insertBD);
-			$stmt->bind_param("dsssssssssssdsssdddsdss",
+			$stmt->bind_param("dsssssssssssssdsssdddsssss",
 				$any, $edicioBD, $codiCursBD, $nomBD, $cogBD, $emailBD, $documentacioBD,
+                $studentDocumentType, $studentDocumentIssuer,
 				$adrecaBD, $codiPostalBD, $poblacioBD,	$perfilsBD, $titulacionsBD, $telfBD,
 				$observacionsBD, $comentarisBD, $mailingBD, $idPag, $aPagar, $factRel, $codiRegalBD,
-				$usuariBD, $perenne, $conegutBD);
-			$stmt->execute();
+				$usuariBD, $perenne, $conegutBD, $countryBD);
+			$giftEnrollmentScope->assertOwned();
+			if (!$stmt->execute()) {
+				throw new RuntimeException('GIFT_ENROLLMENT_INSERT_FAILED', 503);
+			}
 			$idInserit = (int) $connexio->lastInsertId();
 			$connexio->closeStmt();
 
@@ -614,24 +671,107 @@ try {
 			throw new Exception('No s\'ha pogut materialitzar la inscripció regal', 409);
 		}
 
-		$connexio->connexio->commit();
+		$giftEnrollmentScope->assertOwned();
+		if (!$connexio->connexio->commit()) {
+			throw new RuntimeException('GIFT_ENROLLMENT_COMMIT_UNCERTAIN', 503);
+		}
 		$legacyGiftTransaction = false;
+		$giftEnrollmentScope->confirmPersisted((int) $idInserit);
 	}
 	catch(Throwable $writerException) {
 
 		if ($legacyGiftTransaction) {
 			$connexio->connexio->rollback();
 		}
+		if ($giftEnrollmentScope !== null) {
+			$giftEnrollmentScope->release($writerException);
+		}
 		throw $writerException;
 	}
 
 	// Frontera servidor→SIF: només ID compromès + codi. Holder i preu es
 	// resolen dins del SIF i el reintent reutilitza la mateixa ID_INSC.
-	$sifGiftClient = new SifGiftRedemptionClient();
-	$sifGiftRedemption = $sifGiftClient->redeemCommittedEnrollment([
-		'enrollment_id' => (int) $idInserit,
-		'gift_code' => $codiRegalBD,
-	]);
+	// Never delete a committed enrollment on timeout: the SIF may already
+	// have consumed the right. Replay the same gift/enrollment on a retry.
+	try {
+		$sifGiftClient = new SifGiftRedemptionClient();
+		$sifGiftRedemption = $sifGiftClient->redeemCommittedEnrollment([
+			'enrollment_id' => (int) $idInserit,
+			'gift_code' => $codiRegalBD,
+		]);
+		$redemption = $sifGiftRedemption['redemption'];
+		$reconciliation = $sifGiftRedemption['legacy_reconciliation'];
+		if (($redemption['status'] ?? null) !== 'CONSUMED'
+			|| (string) ($redemption['enrollment_id'] ?? '') !== (string) $idInserit
+			|| ($reconciliation['status'] ?? null) !== 'RECONCILED'
+			|| (string) ($reconciliation['enrollment_id'] ?? '') !== (string) $idInserit
+			|| (string) ($reconciliation['gift_id'] ?? '') !== (string) $giftId
+		) {
+			throw new RuntimeException('GIFT_REDEMPTION_ACK_UNCERTAIN');
+		}
+	} catch (\Throwable $exception) {
+		error_log('UC018_GIFT_REDEMPTION_REVIEW enrollment_id=' . (int) $idInserit);
+		$connexio->desconectarBD();
+		http_response_code(503);
+		header('Content-Type: text/plain; charset=UTF-8');
+		echo 'GIFT_REDEMPTION_PENDING';
+		return;
+	}
+
+	// A recovered enrollment may be old: do not repeat time-sensitive promises,
+	// temporary alerts or history warnings reconstructed from today's state.
+	if ($isRecoveredEnrollment) {
+		$textHasRealitzatCurs = '';
+		$textAlertaConfirmacioInscripcio = '';
+		$textIniciCurs = "<p>Si encara no disposes de les dades d'accés al Campus Virtual de PrisMa, contacta amb Secretaria.</p>";
+		$textCursReconegut = "<p>El curs té una durada lectiva de <strong>".$escapeMail($hores)." hores</strong>. Per a qualsevol consulta sobre el reconeixement del curs, contacta amb Secretaria.</p>";
+		$textEstudiant = '';
+		if ($mailing !== 'Yes') {
+			$textConsentimentMailing = '';
+		}
+	}
+	// Compose only after the SIF has acknowledged CONSUMED and RECONCILED.
+	$subject2 = $headerMail("Inscripció al curs regal ".$titolCurs." ".$dataInsc);
+	$missatge = "<p>Benvolgut/da ".$escapeMail($nom).",</p>";
+	$missatge .= "<p>Et confirmem que la teva inscripció està registrada en el curs en línia <strong>".$escapeMail($titolCurs)."</strong> ";
+	$missatge .= "que es realitza <strong>".$escapeMail($datesRealitzacio)."</strong> amb les dades personals següents:</p>";
+	$missatge .= "<div style='background-color:#e8ecf5;border:1px solid #d7deee;border-radius:2px;padding:5px 25px;margin-bottom:20px'>
+		<p><strong>Nom:</strong> ".$escapeMail($nomCognoms)."</p>
+		<p><strong>NIF/NIE/passaport:</strong> ".$escapeMail($documentacio)."</p>
+		<p><strong>Correu electrònic:</strong> ".$escapeMail($email)."</p>
+		<p><strong>Telèfon de contacte:</strong> ".$escapeMail($telf)."</p>
+		<p><strong>Adreça:</strong> ".$escapeMail($adreca)." - ".$escapeMail($codiPostal)." ".$escapeMail($poblacio)."</p>
+	</div>";
+	$missatge .= $textCursReconegut;
+	$missatge .= $textEstudiant;
+	$missatge .= $textHasRealitzatCurs;
+	$missatge .= $textIniciCurs;
+	$missatge .= $textAlertaConfirmacioInscripcio;
+	$missatge .= $textConsentimentMailing;
+	$missatge .= "<p>Per a qualsevol consulta, no dubtis a posar-te en contacte amb nosaltres.</p>";
+
+	$msgInsc = "<p><strong>Nom:</strong> ".$escapeMail($nomCognoms)."</p>";
+	$msgInsc .= "<p><strong>Document:</strong> ".$escapeMail($documentacio)."</p>";
+	$msgInsc .= "<p><strong>Email:</strong> ".$escapeMail($email)."</p>";
+	$msgInsc .= "<p><strong>Telèfon:</strong> ".$escapeMail($telf)."</p>";
+	$msgInsc .= "<p><strong>Adreça:</strong> ".$escapeMail($adreca)."</p>";
+	$msgInsc .= "<p><strong>CP:</strong> ".$escapeMail($codiPostal)."</p>";
+	$msgInsc .= "<p><strong>Població:</strong> ".$escapeMail($poblacio)."</p>";
+	$msgInsc .= "<p><strong>Estic treballant a:</strong> ".$escapeMail($perfils)."</p>";
+	$msgInsc .= "<p><strong>Titulació / especialitat:</strong> ".$escapeMail($titulacions)."</p>";
+	$msgInsc .= "<p><strong>Curs:</strong> ".$escapeMail($titolCurs)."</p>";
+	$msgInsc .= "<p><strong>Data:</strong> ".$escapeMail($datesRealitzacio)."</p>";
+	$msgInsc .= "<p><strong>Referència de matrícula:</strong> ".$escapeMail((int) $idInserit)."</p>";
+	if ($mailing=='Registred') $constMailing = 'Ja està subscrit';
+	else if ($mailing=='Yes') $constMailing = 'Sí';
+	else $constMailing = 'No';
+	$msgInsc .= "<p><strong>Consentiment mailing:</strong> ".$escapeMail($constMailing)."</p>";
+	$msgInsc .= "<p><strong>Comentaris:</strong> ".$escapeMail($comentaris)."</p>";
+
+	// Restore the original internal subject (owner decision 2026-12-07).
+	$subjectMailInsc = $headerMail("Inscripció regal ".$codiCurs." ".$edicio." - ".$documentacio);
+	if ($comentaris != '') $subjectMailInsc .= " + O";
+
 
 	$notificationBundle = $sifGiftRedemption['notification_bundle'] ?? null;
 	$notificationItems = is_array($notificationBundle)
@@ -660,6 +800,7 @@ try {
 	$giftMailIssues = [];
 	$sendGovernedGiftMail = static function(
 		string $messageCode,
+		string $recipient,
 		callable $factory
 	) use ($sifGiftClient, $giftMailNotifications, &$giftMailIssues): void {
 		$uuidNotification = $giftMailNotifications[$messageCode] ?? null;
@@ -668,7 +809,14 @@ try {
 			return;
 		}
 
-		$claim = $sifGiftClient->claimNotificationBundle($uuidNotification);
+		try {
+			$claim = $sifGiftClient->claimNotificationBundle($uuidNotification, $messageCode, $recipient);
+		}
+		catch (Throwable $claimException) {
+			// A lost claim response can mean SENDING. Never send or retry blindly.
+			$giftMailIssues[] = $messageCode.':CLAIM_REQUIRES_REVIEW';
+			return;
+		}
 		if (($claim['should_send'] ?? false) !== true) {
 			if (strtoupper((string) ($claim['status'] ?? '')) !== 'SENT') {
 				$giftMailIssues[] = $messageCode.':'.(string) ($claim['reason'] ?? 'NOT_SENDABLE');
@@ -683,7 +831,7 @@ try {
 		}
 
 		try {
-			$mailer = $factory();
+			$mailer = $factory($recipient);
 			$accepted = $mailer instanceof MailSMTPComvive && $mailer->enviat();
 			$sifGiftClient->completeNotificationBundle(
 				$uuidNotification,
@@ -700,11 +848,12 @@ try {
 		}
 	};
 
-	$hashIdInserit = $encryptEnrollmentId($idInserit);
+	$hashIdInserit = GiftRedemptionConfirmationToken::issue((int) $idInserit);
 
 	$sendGovernedGiftMail(
 		'GIFT_REDEEM_INTERNAL_DETAIL_PRIMARY',
-		static function() use (
+		'inscripcions@formacio.prisma.cat',
+		static function(string $recipient) use (
 			$usernameInsc, $passwordInsc, $nomCognoms, $email,
 			$subjectMailInsc, $msgInsc
 		) {
@@ -716,7 +865,7 @@ try {
 				$nomCognoms,
 				$email,
 				'Secretaria PrisMa',
-				'inscripcions@formacio.prisma.cat',
+				$recipient,
 				$subjectMailInsc,
 				$msgInsc
 			);
@@ -725,7 +874,8 @@ try {
 
 	$sendGovernedGiftMail(
 		'GIFT_REDEEM_RESGUARD_PRIMARY',
-		static function() use (
+		'resguard.secretaria@formacio.prisma.cat',
+		static function(string $recipient) use (
 			$username, $password, $nomCognoms, $email, $subject2, $missatge
 		) {
 			return new MailSMTPComvive(
@@ -736,7 +886,7 @@ try {
 				$nomCognoms,
 				$email,
 				'PrisMa Secretaria',
-				'resguard.secretaria@formacio.prisma.cat',
+				$recipient,
 				$subject2,
 				$missatge
 			);
@@ -745,7 +895,8 @@ try {
 
 	$sendGovernedGiftMail(
 		'GIFT_REDEEM_SECRETARY_CONFIRMATION',
-		static function() use (
+		'inscripcions@formacio.prisma.cat',
+		static function(string $recipient) use (
 			$username, $password, $nomCognoms, $email, $subject, $missatge
 		) {
 			return new MailSMTPComvive(
@@ -756,7 +907,7 @@ try {
 				$nomCognoms,
 				$email,
 				'Secretaria PrisMa',
-				'inscripcions@formacio.prisma.cat',
+				$recipient,
 				$subject,
 				$missatge
 			);
@@ -765,7 +916,8 @@ try {
 
 	$sendGovernedGiftMail(
 		'GIFT_REDEEM_INTERNAL_DETAIL_GMAIL',
-		static function() use (
+		'inscripcions.prisma@gmail.com',
+		static function(string $recipient) use (
 			$username, $password, $nameUser, $nomCognoms, $email,
 			$subjectMailInsc, $msgInsc
 		) {
@@ -777,7 +929,7 @@ try {
 				$nomCognoms,
 				$email,
 				'Inscripcions PrisMa',
-				'inscripcions.prisma@gmail.com',
+				$recipient,
 				$subjectMailInsc,
 				$msgInsc
 			);
@@ -795,16 +947,19 @@ try {
 
 			$insertMailing = "INSERT INTO mailing (mail, nom, usuari) VALUES (?, ?, ?)";
 			$stmt=$connexio->prepare($insertMailing);
-			$stmt->bind_param("ssd", $emailBD, $nomBD, $usuariBD);
+			$stmt->bind_param("sss", $emailBD, $nomBD, $usuariBD);
 			$stmt->execute();
 			
 		}
 		$connexio->closeStmt();
 	}
 
+	// Keep the legacy Spanish catalog isolated; skip non-Latin-1 names pending catalog migration.
+	if (PostalAddressValidation::usesSpanishCatalog($countryBD, $codiPostalBD)
+		&& preg_match('/[^\x{0000}-\x{00FF}]/u', $poblacioBD) === 0) {
 	$cnsPoble = "SELECT ID FROM poblacions WHERE CP=? AND POBLE=?";
 	$stmt=$connexio->prepare($cnsPoble);
-	$stmt->bind_param("ds", $codiPostalBD, $poblacioBD);
+	$stmt->bind_param("ss", $codiPostalBD, $poblacioBD);
 	$stmt->execute();
 	$stmt->store_result();
 	if ( $stmt->num_rows <= 0 ) {
@@ -812,11 +967,13 @@ try {
 
 		$insertMailing = "INSERT INTO poblacions_validar (CP, POBLE) VALUES (?,?)";
 		$stmt=$connexio->prepare($insertMailing);
-		$stmt->bind_param("ds", $codiPostalBD, $poblacioBD);
+		$stmt->bind_param("ss", $codiPostalBD, $poblacioBD);
 		$stmt->execute();
 		
 	}
 	$connexio->closeStmt();
+	}
+
 
 	/* ######################################################################### */
 
@@ -834,12 +991,13 @@ try {
 	$password = $autentificacioInscripcio[1];
 	$connexio->closeStmt();
 
-	$subject = "Inscripció al curs regal ".$titolCurs;
-	$subject2 = "Inscripció al curs regal ".$titolCurs." ".$dataInsc;
+	$subject = $headerMail("Inscripció al curs regal ".$titolCurs);
+	$subject2 = $headerMail("Inscripció al curs regal ".$titolCurs." ".$dataInsc);
 
 	$sendGovernedGiftMail(
 		'GIFT_REDEEM_RESGUARD_SECONDARY',
-		static function() use (
+		'resguard.secretaria@formacio.prisma.cat',
+		static function(string $recipient) use (
 			$username, $password, $nameUser, $nomCognoms, $email,
 			$subject2, $missatge
 		) {
@@ -851,7 +1009,7 @@ try {
 				$nomCognoms,
 				$email,
 				'PrisMa Secretaria',
-				'resguard.secretaria@formacio.prisma.cat',
+				$recipient,
 				$subject2,
 				$missatge
 			);
@@ -860,7 +1018,8 @@ try {
 
 	$sendGovernedGiftMail(
 		'GIFT_REDEEM_STUDENT_CONFIRMATION',
-		static function() use (
+		$email,
+		static function(string $recipient) use (
 			$username, $password, $nameUser, $nomCognoms, $email,
 			$subject, $missatge
 		) {
@@ -872,7 +1031,7 @@ try {
 				$nomCognoms,
 				$email,
 				$nomCognoms,
-				$email,
+				$recipient,
 				$subject,
 				$missatge
 			);
@@ -880,10 +1039,11 @@ try {
 	);
 
 	if ($giftMailIssues !== []) {
-		throw new RuntimeException(
-			'Un o més correus UC-018 requereixen reconciliació abans de confirmar la resposta',
-			500
-		);
+		// CONSUMED + RECONCILED has already succeeded. Mail is a separate
+		// effect; keep its durable state for operational reconciliation.
+		// Do not log recipient data, gift codes, tokens or remote error text.
+		error_log('UC018_GIFT_MAIL_RECONCILIATION_REQUIRED enrollment_id=' . (int) $idInserit
+			. ' count=' . count($giftMailIssues));
 	}
 
 	/* ######################################################################### */
@@ -895,7 +1055,46 @@ try {
 	$connexio->desconectarBD();
 }
 catch(Throwable $e) {
-	if ($e->getCode()==404)
+    if ($e instanceof Uc087LegacyStudentAccountStorageException) {
+        try { $connexio->desconectarBD(); }
+        catch (Throwable $closeFailure) { error_log('UC087_ACCOUNT_CONNECTION_CLOSE_FAILED'); }
+        error_log('UC087_LEGACY_STUDENT_ACCOUNT_STORAGE_REFUSED ' . get_class($e));
+        http_response_code(503);
+        echo 'Error: temporalment no es pot preparar la inscripció. Torna-ho a provar més tard.';
+        return;
+    }
+    if ($e instanceof InvalidArgumentException && $e->getCode() === 422
+        && $e->getMessage() === 'UC087_LEGACY_STUDENT_ACCOUNT_OUT_OF_RANGE') {
+        try { $connexio->desconectarBD(); }
+        catch (Throwable $closeFailure) { error_log('UC087_ACCOUNT_CONNECTION_CLOSE_FAILED'); }
+        http_response_code(422);
+        header('Content-Type: text/plain; charset=UTF-8');
+        header('X-Prisma-Error-Code: UC087_LEGACY_STUDENT_ACCOUNT_OUT_OF_RANGE');
+        echo 'Error: el format del document és vàlid, però supera la capacitat numèrica del sistema actual. No s’ha creat cap nova inscripció. Contacta amb PrisMa per resoldre la incidència.';
+        return;
+    }
+    if ($e instanceof InvalidArgumentException && $e->getCode() === 422) {
+        http_response_code(422);
+        echo 'Error: selecciona el tipus i el país emissor del document abans de crear una nova inscripció.';
+        return;
+    }
+    if ($e->getMessage() === 'UC087_ACADEMIC_DOCUMENT_IDENTITY_COLLISION') {
+        http_response_code(409);
+        header('Content-Type: text/plain; charset=UTF-8');
+        echo 'GIFT_REDEMPTION_UNAVAILABLE';
+        return;
+    }
+	if ((int)$e->getCode() === 422) {
+		http_response_code(422);
+		echo 'Error: revisa el país de domicili, el codi postal i la població.';
+		return;
+	}
+	if (in_array((int) $e->getCode(), [409, 503], true)) {
+		http_response_code((int) $e->getCode());
+		header('Content-Type: text/plain; charset=UTF-8');
+		echo (int) $e->getCode() === 409 ? 'GIFT_REDEMPTION_UNAVAILABLE' : 'GIFT_REDEMPTION_PENDING';
+	}
+	else if ($e->getCode()==404)
       echo mostrarPagina404();
    else
       echo missatgeError($e->getCode());

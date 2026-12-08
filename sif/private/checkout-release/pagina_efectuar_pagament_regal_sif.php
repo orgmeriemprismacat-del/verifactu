@@ -12,6 +12,7 @@ require_once PrismaWebLayout::path('inc/GiftBillingScopeReader.php');
 require_once PrismaWebLayout::path('ConnexioBBDD_PreparedStatment.php');
 require_once PrismaWebLayout::path('SifRedsysGiftIntentClient.php');
 require_once PrismaWebLayout::path('inc/apiRedsys.php');
+require_once PrismaWebLayout::path('inc/PayGiftReturnContext.php');
 
 header('Cache-Control: private, no-store, max-age=0');
 header('Pragma: no-cache');
@@ -33,11 +34,14 @@ $expectedHost = strtolower((string) parse_url(PrismaPayUrls::base(), PHP_URL_HOS
 $host = strtolower((string) ($_SERVER['HTTP_HOST'] ?? ''));
 $origin = (string) ($_SERVER['HTTP_ORIGIN'] ?? '');
 $fetchSite = strtolower((string) ($_SERVER['HTTP_SEC_FETCH_SITE'] ?? ''));
+$privacyNullOrigin = CourseBillingConfirmation::isPrivacyNullOriginSameOriginNavigation(
+    $origin, $fetchSite, (string) ($_SERVER['HTTP_SEC_FETCH_MODE'] ?? ''), (string) ($_SERVER['HTTP_SEC_FETCH_DEST'] ?? '')
+);
 if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST'
     || !filter_var(getenv('SIF_REDSYS_GIFT_CUTOVER_ENABLED') ?: '0', FILTER_VALIDATE_BOOLEAN)
     || !filter_var(getenv('SIF_REDSYS_GIFT_LEGACY_DRAIN_CONFIRMED') ?: '0', FILTER_VALIDATE_BOOLEAN)
     || !hash_equals($expectedHost, $host)
-    || ($origin !== '' && !hash_equals(PrismaPayUrls::base(), $origin))
+    || ($origin !== '' && !hash_equals(PrismaPayUrls::base(), $origin) && !$privacyNullOrigin)
     || ($fetchSite !== '' && $fetchSite !== 'same-origin')) {
     http_response_code(403);
     exit('Aquest pagament de regal no està disponible.');
@@ -53,9 +57,24 @@ try {
     } finally {
         $db->desconectarBD();
     }
-    $confirmation = GiftBillingConfirmation::requireConfirmed(
-        $trusted, $token, (string) ($_POST['gift_billing_nonce'] ?? '')
-    );
+    // The router has already checked session, token, source and purchase coverage.
+    // A browser field is never sufficient to select this branch.
+    $verified = $GLOBALS['prisma_payment_verified_payer'] ?? null;
+    if (is_array($verified) && ($verified['source'] ?? null) === 'PAY_ACCESS_FRESH_ENROLLMENT') {
+        try {
+            $confirmation = GiftBillingConfirmation::forFreshBuyer($trusted, $token, $verified);
+        } catch (RuntimeException $error) {
+            // No intent has been requested yet. Do not silently switch recipients
+            // or show an editable fiscal form to a fresh session.
+            error_log('UC017 fresh buyer billing unavailable class=' . get_class($error));
+            http_response_code(409);
+            exit('No podem preparar el pagament amb les dades fiscals del comprador. No s’ha iniciat cap nou cobrament. Contacta amb Secretaria o recupera el pagament des de l’enllaç del correu amb el codi d’accés.');
+        }
+    } else {
+        $confirmation = GiftBillingConfirmation::requireConfirmed(
+            $trusted, $token, (string) ($_POST['gift_billing_nonce'] ?? '')
+        );
+    }
 
     $merchantCode = trim((string) getenv('REDSYS_MERCHANT_CODE'));
     $merchantKey = trim((string) getenv('REDSYS_MERCHANT_KEY'));
@@ -90,6 +109,7 @@ try {
         throw new RuntimeException('GIFT_SIF_ORDER_INVALID');
     }
 
+    $giftReturnView = PayGiftReturnContext::remember($intent, $giftId);
     $api = new RedsysAPI();
     $api->setParameter('DS_MERCHANT_AMOUNT', $amountCents);
     $api->setParameter('DS_MERCHANT_ORDER', $order);
@@ -100,8 +120,8 @@ try {
     $api->setParameter('DS_MERCHANT_TRANSACTIONTYPE', '0');
     $api->setParameter('DS_MERCHANT_TERMINAL', $terminal);
     $api->setParameter('DS_MERCHANT_MERCHANTURL', $callback);
-    $api->setParameter('DS_MERCHANT_URLOK', PrismaPayUrls::url('/respostaOkPagamentRegal.php'));
-    $api->setParameter('DS_MERCHANT_URLKO', PrismaPayUrls::url('/respostaKoPagamentRegal.php'));
+    $api->setParameter('DS_MERCHANT_URLOK', PrismaPayUrls::url('/respostaOkPagamentRegal.php') . '?view=' . $giftReturnView);
+    $api->setParameter('DS_MERCHANT_URLKO', PrismaPayUrls::url('/respostaKoPagamentRegal.php') . '?view=' . $giftReturnView);
     $version = 'HMAC_SHA512_V2';
     $params = $api->createMerchantParametersV2();
     $signature = $api->createMerchantSignatureV2($merchantKey);

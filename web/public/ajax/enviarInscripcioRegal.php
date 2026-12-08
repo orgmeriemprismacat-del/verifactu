@@ -24,6 +24,7 @@ include PrismaWebLayout::path('Text.php');
 include PrismaWebLayout::path('Numero.php');
 include PrismaWebLayout::path('Url.php');
 include PrismaWebLayout::path('RegalCurs.php');
+require_once PrismaWebLayout::path('inc/Uc087EnrollmentDocumentInput.php');
 include PrismaWebLayout::path('Mail.php');
 include PrismaWebLayout::path('MailSMTP.php');
 include PrismaWebLayout::path('MailSMTPComvive.php');
@@ -51,12 +52,24 @@ try {
 
     $nom = trim((string) ($_POST['nom'] ?? ''));
     $cog = trim((string) ($_POST['cog'] ?? ''));
-    $dni = trim((string) ($_POST['dni'] ?? ''));
+    // Both missing keys can only reach the locked legacy reservation replay.
+    try {
+        $giftDocument = Uc087EnrollmentDocumentInput::fromRequest($_POST);
+    } catch (InvalidArgumentException $exception) {
+        http_response_code(422);
+        echo '<p>Error: revisa el tipus, número i país emissor del document.</p>';
+        return;
+    }
+    $dni = $giftDocument['number'] ?? trim((string) ($_POST['dni'] ?? ''));
     $telf = trim((string) ($_POST['telf'] ?? ''));
     $email = trim((string) ($_POST['email'] ?? ''));
     $adreca = trim((string) ($_POST['adreca'] ?? ''));
-    $cp = trim((string) ($_POST['codiPostal'] ?? ''));
-    $poblacio = trim((string) ($_POST['poblacio'] ?? ''));
+    require_once PrismaWebLayout::path('inc/PostalAddressValidation.php');
+    $postalAddress = array_key_exists('paisDomicili', $_POST)
+        ? PostalAddressValidation::validate($_POST['paisDomicili'], $_POST['codiPostal'] ?? null, $_POST['poblacio'] ?? null)
+        : PostalAddressValidation::legacyReplay($_POST['codiPostal'] ?? null, $_POST['poblacio'] ?? null, 5, 100);
+    $cp = $postalAddress['postal'];
+    $poblacio = $postalAddress['city'];
     $comentaris = trim((string) ($_POST['comentaris'] ?? ''));
     $codiRegal = (string) $preview['code'];
     $estilRegal = trim((string) ($_POST['estilRegal'] ?? ''));
@@ -69,8 +82,6 @@ try {
     uc017GiftRequiredText($dni, 30, 'documentacio');
     uc017GiftRequiredText($telf, 30, 'telefon');
     uc017GiftRequiredText($adreca, 150, 'adreca');
-    uc017GiftRequiredText($cp, 12, 'codi_postal');
-    uc017GiftRequiredText($poblacio, 100, 'poblacio');
     uc017GiftOptionalText($comentaris, 2000, 'comentaris');
     uc017GiftRequiredText($desti, 120, 'destinatari');
     uc017GiftOptionalText($origen, 120, 'origen');
@@ -106,14 +117,39 @@ try {
         $estilRegal,
         $origen,
         $desti,
-        $dedicatoria
+        $dedicatoria,
+        $postalAddress['country'],
+        $giftDocument,
+        array_key_exists('provincia_comprador', $_POST) || array_key_exists('tipus_fiscal_comprador', $_POST)
+            ? ['province' => $_POST['provincia_comprador'] ?? null, 'type' => $_POST['tipus_fiscal_comprador'] ?? null]
+            : null
     );
 
     unset($_SESSION['uc017_gift_preview']);
 }
 catch(Throwable $e) {
-    http_response_code(400);
+    if ($e instanceof RuntimeException && $e->getMessage() === 'GIFT_WEB_CARD_PREPARATION_UNAVAILABLE') {
+        http_response_code(503);
+        header('X-Prisma-Gift-Reservation-Error: CARD_PREPARATION');
+        error_log('UC-017 gift card preparation unavailable');
+        echo '<p>No hem pogut preparar la targeta regal. No iniciïs una altra comanda ni facis el pagament. Torna a confirmar aquesta mateixa comanda; si el problema persisteix, contacta amb Secretaria.</p>';
+        return;
+    }
+    if ($e instanceof InvalidArgumentException && str_starts_with($e->getMessage(), 'GIFT_CARD_TEXT_OVERFLOW_')) {
+        http_response_code(422);
+        header('X-Prisma-Gift-Reservation-Error: CARD_OVERFLOW');
+        echo '<p>' . GiftCardPdfGenerator::textOverflowMessage() . '</p>';
+        return;
+    }
+    if ($e instanceof InvalidArgumentException && str_starts_with($e->getMessage(), 'GIFT_BUYER_FISCAL_')) {
+        http_response_code(422);
+        echo '<p>Error: revisa les dades fiscals del comprador (nom, document, adreça, codi postal, població, província, país i correu).</p>';
+        return;
+    }
+    $isPostal = $e instanceof InvalidArgumentException && str_starts_with($e->getMessage(), 'ADDRESS_');
+    http_response_code($isPostal ? 422 : ((int)$e->getCode() === 503 ? 503 : 400));
     error_log('UC-017 gift reservation rejected: ' . get_class($e));
+    if ($isPostal) { echo '<p>Error: revisa el país de domicili, el codi postal i la població.</p>'; return; }
     echo '<p>Error en preparar la comanda del regal. Torna a iniciar el procés.</p>';
 }
 

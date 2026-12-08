@@ -20,6 +20,7 @@ final class PostPaymentCronResultRecorder
         'PDF' => 'postpayment-pdf-last.json',
         'COURSE_SMTP_QA' => 'postpayment-course-mail-last.json',
         'RECEIPT_SMTP_QA' => 'postpayment-receipt-mail-last.json',
+        'GIFT_SMTP_QA' => 'postpayment-gift-mail-last.json',
         'PAYMENT_DENIED_MAIL_QA' => 'postpayment-denied-mail-last.json',
         'COURSE_LEGACY_PLAN' => 'course-legacy-notice-plan-last.json',
         'COURSE_LEGACY_SMTP_QA' => 'course-legacy-notice-mail-last.json',
@@ -37,6 +38,7 @@ final class PostPaymentCronResultRecorder
         'PDF' => 'factures-generar-pdf',
         'COURSE_SMTP_QA' => 'correus-confirmacio-pagament-curs',
         'RECEIPT_SMTP_QA' => 'correus-resguards-pack-grup',
+        'GIFT_SMTP_QA' => 'correus-confirmacio-pagament-regal',
         'PAYMENT_DENIED_MAIL_QA' => 'correus-pagaments-denegats',
         'COURSE_LEGACY_PLAN' => 'avisos-interns-curs-preparar-cua',
         'COURSE_LEGACY_SMTP_QA' => 'correus-avisos-interns-curs',
@@ -352,7 +354,7 @@ final class PostPaymentCronResultRecorder
 
     private static function reportEnvironment(string $role): string
     {
-        if ($role !== 'AEAT_INCIDENT_MAIL') return 'development';
+        if (!in_array($role, ['AEAT_INCIDENT_MAIL', 'GIFT_SMTP_QA', 'PAYMENT_DENIED_MAIL_QA'], true)) return 'development';
         $environment = strtolower(trim((string) getenv('SIF_ENV')));
         return in_array($environment, ['development', 'test', 'preproduction', 'production'], true)
             ? $environment : 'unknown';

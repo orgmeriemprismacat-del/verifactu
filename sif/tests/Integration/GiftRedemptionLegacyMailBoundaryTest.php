@@ -40,6 +40,83 @@ final class GiftRedemptionLegacyMailBoundaryTest
         Assert::same(true, str_contains($source, ':AMBIGUOUS_SENDING'));
     }
 
+    public function testCurrentWritersUseAuthoritativeEditionAndGuardReplayMailFields(): void
+    {
+        $root = dirname(__DIR__, 3);
+        foreach ([
+            '/web/public/ajax/enviarInscripcioBescanvia.php',
+            '/sif/private/checkout-release/ajax/enviarInscripcioBescanvia.php',
+        ] as $path) {
+            $source = file_get_contents($root . $path);
+            Assert::same(true, is_string($source));
+            Assert::same(false, str_contains($source, '$_POST[\'titolCurs\']'));
+            Assert::same(true, str_contains($source, 'SELECT DISTINCT DATAI, DATAF, HORES, DATA_RESOL, NOM_CURS FROM curs'));
+            Assert::same(true, str_contains($source, "['Yes', 'No', 'Registred']"));
+            Assert::same(true, str_contains($source, '$escapeMail($nomCognoms)'));
+            Assert::same(true, str_contains($source, '$escapeMail($comentaris)'));
+            Assert::same(true, str_contains($source, '$storedAny, $storedMes'));
+            Assert::same(true, str_contains($source, '$storedMailing'));
+            $replay = strpos($source, 'Les dades del reintent');
+            $redeem = strpos($source, 'redeemCommittedEnrollment');
+            Assert::same(true, $replay !== false && $redeem !== false && $replay < $redeem);
+            Assert::same(true, str_contains($source, '$dataInsc = $storedDate'));
+            Assert::same(true, str_contains($source, 'CLAIM_REQUIRES_REVIEW'));
+            Assert::same(6, substr_count($source, 'new MailSMTPComvive'));
+        }
+    }
+
+    public function testRecoveredEnrollmentMailUsesLockedFieldsAndNeutralAcademicText(): void
+    {
+        $root = dirname(__DIR__, 3);
+        foreach ([
+            '/web/public/ajax/enviarInscripcioBescanvia.php',
+            '/sif/private/checkout-release/ajax/enviarInscripcioBescanvia.php',
+        ] as $path) {
+            $source = file_get_contents($root . $path);
+            Assert::same(true, is_string($source));
+            $guard = strpos($source, 'Les dades del reintent');
+            $storedEmail = strpos($source, '$email = (string) $storedEmail;');
+            $redeem = strpos($source, 'redeemCommittedEnrollment');
+            $render = strpos($source, '$missatge = "<p>Benvolgut/da');
+            $firstSend = strpos($source, 'new MailSMTPComvive');
+            Assert::same(true, $guard !== false && $storedEmail !== false && $redeem !== false
+                && $render !== false && $firstSend !== false
+                && $guard < $storedEmail && $storedEmail < $redeem && $redeem < $render
+                && $render < $firstSend);
+            Assert::same(true, str_contains($source, '$isRecoveredEnrollment = true;'));
+            Assert::same(true, str_contains($source, '$nom = (string) $storedNom;'));
+            Assert::same(true, str_contains($source, '$titulacions = (string) $storedTitulacio;'));
+            Assert::same(true, str_contains($source, '$comentaris = (string) $storedComentaris;'));
+            Assert::same(true, str_contains($source, 'Si encara no disposes de les dades'));
+            Assert::same(true, str_contains($source, 'Referència de matrícula:'));
+            Assert::same(false, str_contains($source, '<strong>Codi regal:</strong>'));
+            $subject = strpos($source, '$subjectMailInsc =');
+            $ack = strpos($source, 'GIFT_REDEMPTION_ACK_UNCERTAIN');
+            Assert::same(true, $subject !== false && $ack !== false && $ack < $subject);
+            $line = substr($source, $subject, strpos($source, "\n", $subject) - $subject);
+            Assert::same(false, str_contains($line, '(int) $idInserit'));
+            Assert::same(true, str_contains($line, '$documentacio'));
+            Assert::same(false, str_contains($line, '$codiRegal'));
+            $subjectDate = strpos($source, '$subject2 =', $ack);
+            Assert::same(true, $subjectDate !== false && $subjectDate < $firstSend);
+            Assert::same(false, str_contains($source, '2020-2021'));
+            Assert::same(6, substr_count($source, 'new MailSMTPComvive'));
+        }
+    }
+
+    public function testCurrentGiftRedemptionWritersHaveSameSmtpContractAndMirror(): void
+    {
+        $root = dirname(__DIR__, 3);
+        $web = file_get_contents($root . '/web/public/ajax/enviarInscripcioBescanvia.php');
+        $pay = file_get_contents($root . '/sif/private/checkout-release/ajax/enviarInscripcioBescanvia.php');
+        Assert::same(true, is_string($web) && is_string($pay));
+        Assert::same($web, $pay);
+        Assert::same(true, str_contains($web, "'autentificacioInscripcioCopiaInscripcionsFormacio'"));
+        Assert::same(false, str_contains($web, "'autentificacioInscripcioCopiaInscripcions'"));
+        Assert::same(false, str_contains($web, '->num_rows()'));
+        Assert::same(true, str_contains($web, '->free_result()'));
+    }
+
     public function testNotificationApiIsPostHmacAndHasNoAutomaticRetryAction(): void
     {
         $root = dirname(__DIR__, 2);

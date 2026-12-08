@@ -240,3 +240,11 @@ Una tasca no queda tancada fins que:
 - activacio en produccio o eliminacio definitiva del flux llegat.
 
 Aquests punts tenen plans propis i no s'han de donar per resolts pel fet d'implementar les pantalles.
+
+## 14. Funcionalitats d'Intranet ajornades
+
+| Funcionalitat | Estat | Àrea | Seguiment |
+|---|---|---|---|
+| REGAL · Alta provisional i recuperació del bescanvi interromput | **AJORNADA — 28/11/2026 · NO-GO** | Gestió de regals / Alumnes i matrícules | [PR #2081](https://github.com/orgmeriemprismacat-del/verifactu/pull/2081), #722, #1916 |
+
+Conservar el desenvolupament de la branca `fix/uc018-interrupted-redemption-replay`. No integrar, desplegar ni activar permisos/flags fins a nova decisió expressa. En reprendre: recuperació amb titularitat verificada, ACL/CSRF i auditoria; reutilització de matrícula, dret i operació originals; barrera acadèmica completa (Intranet.php/IntranetProva.php, pujar_Inscripcions(), pujar_AO(), CSV/Moodle, aules obertes, certificats); correus acadèmics i outbox, conciliació de PR i QA DEV/PRE. No duplicar matrícula, consum, factura ni cobrament. La barrera acadèmica és parcial i no es pot considerar resolta; no habilitar el circuit afectat sense les garanties necessàries. L'ajornament no tanca UC-018 ni ajorna automàticament la resta de REGAL.
