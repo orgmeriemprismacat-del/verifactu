@@ -19,7 +19,7 @@
     },
     {
       "path": "PagamentRegalAutomatic.php",
-      "sha256": "fa6841205a6de5f5b1255a006f4a5da4b01df954cca087d3bc8587ef358e6ca2"
+      "sha256": "fc6c3bc5d714e318236b8e81d1b0cf6927de6195043a3aa160633ac6eeae1c6f"
     },
     {
       "path": "PagamentTallerAutomatic.php",
@@ -31,7 +31,7 @@
     },
     {
       "path": "RegalCurs.php",
-      "sha256": "569e8ff18c37d5e9e76b4dff5d7b875bf3b3248993880dc5363223637db5add2"
+      "sha256": "d66f45c10340459f50c287e20c2630568104f2c29543cf51e9d54cbd8e7a1b20"
     },
     {
       "path": "Uc108ConfirmationToken.php",
@@ -3315,7 +3315,7 @@
     },
     {
       "path": "templates/dades/dadesNecesariesRegal.php",
-      "sha256": "8075a24840317bbface01c8cb85a3f7c4647ad46a792c6b9594797bf5056f522"
+      "sha256": "3b2e93e53ba5d2cfc16ba3b72f84763ee61bf21ac6cea2fa878f8851f68d0650"
     },
     {
       "path": "templates/dades/pagaments/dadesComanda.php",
