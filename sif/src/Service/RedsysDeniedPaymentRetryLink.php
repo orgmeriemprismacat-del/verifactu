@@ -132,6 +132,11 @@ final class RedsysDeniedPaymentRetryLink
         // Do not unlink the order or create a new bank attempt from mail.
         $current=(new \Prisma\Sif\Repository\LegacyGiftSnapshotRepository())->loadById($web,$giftId);
         if (!(new SignedDeniedGiftIntentRetirement())->canRetry($sif,$giftId,$current['gift'],$bank,$snapshot)) return null;
+        // The current checkout requires the original private WEB card proof.
+        // An unavailable document must produce the existing contact-only notice.
+        if (!self::giftCardReadyForRetry($giftId, $current['gift'], $snapshot,
+            static fn(int $id, array $fields, ?array $proof): array =>
+                (new WebGiftCardHttpsClient())->metadata($id, $fields, $proof))) return null;
         $key=$this->paymentKey($web);
         $root=realpath((string)getenv('SIF_PAY_WEB_ROOT'));
         $public=realpath(dirname(__DIR__,2).'/public');
@@ -151,6 +156,32 @@ final class RedsysDeniedPaymentRetryLink
             self::$withinWorker[$cache]=$base.'/regal/pagament/'.$token;
         }
         return self::$withinWorker[$cache];
+    }
+
+    /** Read-only metadata preflight, never PDF download or regeneration. */
+    private static function giftCardReadyForRetry(int $giftId, array $gift, array $snapshot, callable $metadata): bool
+    {
+        $pinned = array_key_exists('web_gift_card', $snapshot);
+        if (!$pinned && !WebGiftCardReservationCustody::enabled()
+            && !WebGiftCardHttpsProtocol::enabled()
+            && trim((string) getenv('SIF_GIFT_WEB_CARD_ROOT')) === '') {
+            return true; // historical unmarked order, same rule as checkout
+        }
+        try {
+            $fields = WebGiftCardReservationCustody::fields($gift);
+            $hash = WebGiftCardReservationCustody::cardHash($fields);
+            $env = (string) getenv('SIF_ENV');
+            $proof = $pinned
+                ? WebGiftCardHttpsProtocol::proof($snapshot['web_gift_card'], $giftId, $env, $hash)
+                : null;
+            $result = $metadata($giftId, $fields, $proof);
+            $received = WebGiftCardHttpsProtocol::proof($result['proof'] ?? null, $giftId, $env, $hash);
+            return $proof === null || WebGiftCardHttpsProtocol::same($proof, $received);
+        } catch (\Throwable) {
+            // No bearer link if metadata is absent, invalid or temporarily unavailable.
+            // No sensitive error details in mail or logs. Actual checkout revalidates.
+            return false;
+        }
     }
 
     private function paymentKey(\PDO $web): string
