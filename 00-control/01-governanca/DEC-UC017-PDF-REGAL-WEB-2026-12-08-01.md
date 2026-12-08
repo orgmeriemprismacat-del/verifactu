@@ -28,3 +28,7 @@ Arrel física de WEB privada, compartida amb PAY del mateix entorn, amb accés d
 ## Reconciliació de la #2149 amb main
 - Preserva la nova confirmació fiscal del comprador (metadades i fresh ticket), incorpora el desbordament #2114 i el tractament específic AJAX/JS de la preparació fallida sense iniciar una altra reserva.
 - La lectura exigeix també el segell de publicació coherent amb el PDF; un reintent després de denegació conserva la prova del document original encara que canviï el flag. Sense activació de flags ni desplegament. QA real de Comvive i flux complet pendent.
+
+## Preflight d'accés físic WEB/PAY (08/12/2026)
+- #2149 integrada a main. Per acreditar el hosting sense alterar intents existents, es prepara una prova temporal DEV/PRE amb variables QA separades. Important: una arrel operativa PAY no buida ja condiciona intents nous; no configurar-la per fer només la prova.
+- Vegeu [procediment FTP/Comvive](../../sif/scripts/qa/UC017-WEB-PAY-CUSTODY-PREFLIGHT.md). Writer WEB HTTP, reader PAY HTTP i reader del cron PAY CLI: mateix nonce/hash/mida/codi, sense regal real. Pendent execució i verificació del mapping Apache; sense GO ni flags operatius.
