@@ -457,21 +457,19 @@ final class RedsysPaymentIntentService
             if (!is_string($giftSnapshot['billing_confirmed_at'] ?? null)) {
                 throw SifException::conflict('REGAL bank authorization lacks fiscal confirmation time');
             }
-            if ($existing === null) {
-                // Validate the actual declared confirmation, not a fabricated
-                // historical timestamp. Existing replays keep the frozen data
-                // and remain subject to exact equality, expiry and bank evidence.
-                $confirmation = GiftBillingConfirmationPolicy::normalize([
-                    'billing' => $giftSnapshot['confirmed_billing'],
-                    'payer' => $giftSnapshot['declared_payer'],
-                    'confirmed_at' => $giftSnapshot['billing_confirmed_at'],
-                    'gift_scope' => $giftSnapshot['confirmed_gift_scope'],
-                ], $giftSnapshot);
-                GiftBillingConfirmationPolicy::assertSameFrozen($giftSnapshot, $confirmation);
-                \Prisma\Sif\Database\CommercialOperationPartyDocumentCapacityGuard::assertRoleValue(
-                    'PAYER', $confirmation['payer']['document']
-                );
-            }
+            // Returning an existing order is also a bank authorization.
+            // Revalidate the actual frozen declaration and its time; never
+            // synthesize a fresh confirmation for a historic order.
+            $confirmation = GiftBillingConfirmationPolicy::normalize([
+                'billing' => $giftSnapshot['confirmed_billing'],
+                'payer' => $giftSnapshot['declared_payer'],
+                'confirmed_at' => $giftSnapshot['billing_confirmed_at'],
+                'gift_scope' => $giftSnapshot['confirmed_gift_scope'],
+            ], $giftSnapshot);
+            GiftBillingConfirmationPolicy::assertSameFrozen($giftSnapshot, $confirmation);
+            \Prisma\Sif\Database\CommercialOperationPartyDocumentCapacityGuard::assertRoleValue(
+                'PAYER', $confirmation['payer']['document']
+            );
         }
         if ($existing !== null) {
             // A plain first read may precede a newly archived signed Redsys

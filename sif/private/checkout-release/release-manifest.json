@@ -395,7 +395,7 @@
     },
     {
       "path": "pagina_efectuar_pagament_regal_sif.php",
-      "sha256": "c9b090446a49ba786324eb68c56ea5ac87f6e8d29237469394a7844ca05cba68"
+      "sha256": "1c6f296e4580a10e7de440747be4caa7f0b2a9e76fb4f92b6304c23fc974c74f"
     },
     {
       "path": "pagina_efectuar_pagament_taller_automatic.php",
@@ -787,7 +787,7 @@
     },
     {
       "path": "SifRedsysGiftIntentClient.php",
-      "sha256": "150883d2c86c3a8534a1a1872a2fee74ea57ebe26a433af9044aec4d7906e809"
+      "sha256": "1d01eb6eebb8ba5ef8fcac468fc67789de1e32e41aa1e9f93243d87fd3cf09e7"
     },
     {
       "path": "SifWithdrawnDebtCheckoutClient.php",
