@@ -210,6 +210,66 @@ final class GiftRedemptionNotificationBundleServiceTest
         );
     }
 
+    public function testAtomicBundleRollbackAndRecoveryOfExistingPartialBundle(): void
+    {
+        $db = TestDatabase::fresh();
+        $db->exec('CREATE TEMPORARY TABLE inscripcions (ID INT PRIMARY KEY, CORREU VARCHAR(255) NOT NULL)');
+        $db->exec("INSERT INTO inscripcions VALUES (501, 'student@example.test')");
+        $service = new GiftRedemptionNotificationBundleService(new NotificationOutboxRepository(new UuidGenerator()));
+        $execution = $this->execution();
+        $first = $service->enqueueAtomically($db, $db, 501, $execution);
+        Assert::same(6, $first['count']);
+        $ids = array_column($first['notifications'], 'uuid_notification', 'message_code');
+        // Synthetic fixture of an older incomplete bundle. Leave the first
+        // and last rows intact, then create a conflicting student fingerprint.
+        $db->exec("DELETE FROM notification_outbox WHERE TEMPLATE_CODE NOT IN
+            ('GIFT_REDEEM_INTERNAL_DETAIL_PRIMARY', 'GIFT_REDEEM_STUDENT_CONFIRMATION')");
+        $db->exec("UPDATE notification_outbox SET RECIPIENT_HASH = '" . hash('sha256', 'other@example.test') .
+            "' WHERE TEMPLATE_CODE = 'GIFT_REDEEM_STUDENT_CONFIRMATION'");
+        Assert::throws(SifException::class, fn () => $service->enqueueAtomically($db, $db, 501, $execution), 409);
+        Assert::same(false, $db->inTransaction());
+        Assert::same(2, (int) $db->query('SELECT COUNT(*) FROM notification_outbox')->fetchColumn());
+
+        // Restore only the synthetic recipient fixture, not production rows.
+        $db->exec("UPDATE notification_outbox SET RECIPIENT_HASH = '" . hash('sha256', 'student@example.test') .
+            "' WHERE TEMPLATE_CODE = 'GIFT_REDEEM_STUDENT_CONFIRMATION'");
+        $delivery = new \Prisma\Sif\Service\NotificationOutboxDeliveryService(new UuidGenerator());
+        $original = $ids['GIFT_REDEEM_INTERNAL_DETAIL_PRIMARY'];
+        $claim = $delivery->claim($db, $original, 'SMTP', hash('sha256', 'inscripcions@formacio.prisma.cat'),
+            'GIFT_REDEEM_INTERNAL_DETAIL_PRIMARY');
+        Assert::same(true, $claim['should_send']);
+        $delivery->complete($db, $original, $claim['uuid_delivery_attempt'], true);
+        $replay = $service->enqueueAtomically($db, $db, 501, $execution);
+        $replayed = array_column($replay['notifications'], null, 'message_code');
+        Assert::same($original, $replayed['GIFT_REDEEM_INTERNAL_DETAIL_PRIMARY']['uuid_notification']);
+        Assert::same('SENT', $replayed['GIFT_REDEEM_INTERNAL_DETAIL_PRIMARY']['status']);
+        Assert::same($ids['GIFT_REDEEM_STUDENT_CONFIRMATION'], $replayed['GIFT_REDEEM_STUDENT_CONFIRMATION']['uuid_notification']);
+        Assert::same(6, (int) $db->query('SELECT COUNT(*) FROM notification_outbox')->fetchColumn());
+        Assert::same(true, $service->enqueueAtomically($db, $db, 501, $execution)['idempotency_reused']);
+        Assert::same(false, $delivery->claim($db, $original, 'SMTP',
+            hash('sha256', 'inscripcions@formacio.prisma.cat'), 'GIFT_REDEEM_INTERNAL_DETAIL_PRIMARY')['should_send']);
+        Assert::same(1, (int) $db->query('SELECT COUNT(*) FROM notification_delivery_attempt')->fetchColumn());
+    }
+
+    public function testBundlePreparationFailureRecordsOneJournaledIncident(): void
+    {
+        $db = TestDatabase::fresh();
+        $execution = $this->execution();
+        for ($i = 0; $i < 2; $i++) {
+            GiftRedemptionNotificationBundleService::recordPreparationFailure(
+                $db, 501, $execution['stage']['uuid_operation'], $execution['stage']['uuid_entitlement']
+            );
+        }
+        Assert::same(false, $db->inTransaction());
+        Assert::same(1, (int) $db->query("SELECT COUNT(*) FROM errors_verifactu
+            WHERE TIPUS_INCIDENCIA='UC018_GIFT_MAIL_BUNDLE_REVIEW' AND SOURCE_ID='501'")->fetchColumn());
+        Assert::same(1, (int) $db->query("SELECT COUNT(*) FROM sif_incident_action
+            WHERE ACTION_TYPE='OPEN'")->fetchColumn());
+        Assert::same(0, (int) $db->query('SELECT COUNT(*) FROM notification_outbox')->fetchColumn());
+        Assert::same(0, (int) $db->query('SELECT COUNT(*) FROM factura')->fetchColumn());
+        Assert::same(0, (int) $db->query('SELECT COUNT(*) FROM payment_transaction')->fetchColumn());
+    }
+
     private function execution(): array
     {
         return [
