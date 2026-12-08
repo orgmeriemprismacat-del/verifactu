@@ -49,9 +49,14 @@ final class GiftRedemptionConfirmationRecoveryReader
             throw new \RuntimeException('Gift holder evidence unavailable');
         }
         $holders = $holderStmt->fetchAll(\PDO::FETCH_ASSOC);
-        if (count($holders) !== 1) {
+        if (count($holders) !== 1
+            || ($holders[0]['HOLDER_PARTY_KEY'] ?? null) === \Prisma\Sif\Repository\CommercialEntitlementRepository::unclaimedGiftHolderKey($codeHash)) {
             return null;
         }
+        // A consumed right cannot still have an unclaimed holder. Bind the
+        // exact right and destination used by documentary evidence below.
+        $entitlementUuid = (string) $holders[0]['UUID_ENTITLEMENT'];
+        $destinationKey = GiftRedemptionDocumentIdentity::operationKey($entitlementUuid, $enrollmentId);
         $holderKey = GiftRedemptionDocumentIdentity::resolvePartyKey($sifDb, $identity, $holders[0], $codeHash, $enrollmentId);
 
         // Require one fully committed SIF destination, its original confirmed
@@ -70,6 +75,7 @@ final class GiftRedemptionConfirmationRecoveryReader
                 AND m.IMPORT = e.FACE_VALUE AND m.CURRENCY = e.CURRENCY
               WHERE e.CODE_HASH = ? AND e.ENTITLEMENT_TYPE = 'GIFT'
                 AND e.STATUS = 'CONSUMED' AND e.CONSUMED_AT IS NOT NULL AND e.HOLDER_PARTY_KEY = ?
+                AND e.UUID_ENTITLEMENT = ? AND d.IDEMPOTENCY_KEY = ?
                 AND e.FACE_VALUE = ? AND e.FACE_VALUE > 0
                 AND d.OPERATION_TYPE = 'ENROLLMENT' AND d.SOURCE_TYPE = 'INSCRIPCIO'
                 AND d.SOURCE_ID = ? AND d.STATUS = 'COMPLETED'
@@ -110,7 +116,7 @@ final class GiftRedemptionConfirmationRecoveryReader
         );
         $stmt->execute([
             $enrollmentId, $enrollmentId, hash('sha256', $code),
-            $holderKey, (string) $gift['IMPORT'],
+            $holderKey, $entitlementUuid, $destinationKey, (string) $gift['IMPORT'],
             (string) $enrollmentId, (string) $gift['ID'],
         ]);
         if (count($stmt->fetchAll(\PDO::FETCH_ASSOC)) !== 1) {
@@ -130,11 +136,13 @@ final class GiftRedemptionConfirmationRecoveryReader
         // Count all links first. A second non-eligible gift must not disappear
         // because of the commercial/academic predicates on the selected row.
         $stmt = $db->prepare(
-            "SELECT r.ID, r.CODI, r.IMPORT, i.DNI, i.TIPUS_DOCUMENT, i.PAIS_EMISSOR_DOCUMENT, i.TIPUS_INSC,
+            "SELECT r.ID, r.CODI, r.IMPORT, i.DNI, i.TIPUS_DOCUMENT, i.PAIS_EMISSOR_DOCUMENT, i.TIPUS_INSC, i.`INSC CURS` AS INSC_CURS,
                     i.A_PAGAR, i.pag_observacions, i.OBSERVACIONS,
                     CASE WHEN i.TIPUS_INSC IN ('I','R') AND i.A_PAGAR = 0
                         AND BINARY i.pag_observacions = BINARY r.CODI
-                        AND i.OBSERVACIONS LIKE '%CURS REGAL%'
+                        AND (UPPER(COALESCE(i.`INSC CURS`, '')) = 'R'
+                            OR UPPER(COALESCE(i.TIPUS_INSC, '')) = 'R'
+                            OR UPPER(COALESCE(i.OBSERVACIONS, '')) LIKE '%CURS REGAL%')
                     THEN 1 ELSE 0 END AS ELIGIBLE
                FROM regal r
                INNER JOIN inscripcions i ON i.ID = r.USAT
