@@ -81,11 +81,42 @@ final class CourseLegacyNoticeComposer
         }
         $amount=(string)$info['amount'];
         $role=(string)$recipient['type'];
-        $subject = 'Pagament TPV · ' . $role . ' · PrisMa · ' . $order;
         $number=(string)$info['invoice'];
         if ($number==='' || strlen($number)>80 || strpbrk($number,"\r\n\0")!==false) {
             throw SifException::conflict('Fiscal receipt number invalid');
         }
+        // Gestió and Suport originally received the SAME complete TPV ticket.
+        // Preserve that format for their distinct, idempotent recipients; the
+        // role suffix makes the two DEV-redirected copies distinguishable.
+        if (in_array($code, ['COURSE_TPV_GESTIO', 'COURSE_TPV_SUPORT'], true)) {
+            $bank = $info['bank'];
+            $signedAt = (new ConfirmedRedsysReceiptDate())->fromNotification([
+                'DS_ORDER' => $order,
+                'STATUS' => $bank['BANK_STATUS'] ?? null,
+                'SIGNATURE_VALID' => $bank['SIGNATURE_VALID'] ?? null,
+                'RAW_PAYLOAD_JSON' => $bank['BANK_RAW'] ?? null,
+                'PAYLOAD_HASH' => $bank['BANK_HASH'] ?? null,
+            ]);
+            if ($signedAt === null
+                || substr((string) ($bank['CHARGE_AT'] ?? ''), 0, 19) !== $signedAt) {
+                throw SifException::conflict('Internal TPV ticket lacks signed bank date or confirmed charge time');
+            }
+            $ticket = CourseLegacyPaymentInternalTicket::render(
+                $info['snapshot'], $order, $title, $amount,
+                str_pad((string) $bank['RESPONSE_CODE'], 4, '0', STR_PAD_LEFT),
+                $signedAt, $role,
+                $info['original_payload']['remaining_after'] ?? null,
+                $info['original_payload']['contract_total'] ?? null
+            );
+            return [
+                'ready' => true, 'to' => $recipient['email'],
+                'subject' => $ticket['subject'], 'text' => $ticket['text'],
+                'html' => $ticket['html'], 'attachments' => [],
+                'dev_qa_banner' => 'ORIGINAL_PAYMENT',
+                'reply_to' => 'gestio@prisma.cat',
+            ];
+        }
+        $subject = 'Pagament TPV · ' . $role . ' · PrisMa · ' . $order;
         $summary=$info['payment_status']==='PAID' ? 'Pagament complet'
             : 'Pagament parcial';
         $text="Avís intern: {$role}.\nPagament TPV confirmat a PrisMa.\nComanda: {$order}\n"
@@ -115,9 +146,11 @@ final class CourseLegacyNoticeComposer
             "SELECT i.IDPAG, i.SOURCE_TYPE, i.SOURCE_ID, i.SNAPSHOT_JSON,
                     i.CREATED_AT AS INTENT_CREATED_AT, i.EXPECTED_AMOUNT, n.STATUS AS BANK_STATUS,
                     n.SIGNATURE_VALID, n.RESPONSE_CODE, n.IMPORT AS BANK_AMOUNT,
+                    n.RAW_PAYLOAD_JSON AS BANK_RAW, n.PAYLOAD_HASH AS BANK_HASH,
                     l.UUID_FACTURA AS LINK_INVOICE, l.UUID_PAYMENT AS LINK_PAYMENT,
                     p.ESTAT AS CHARGE_STATUS, p.TIPUS_MOVIMENT, p.IMPORT AS CHARGE_AMOUNT,
                     p.DS_ORDER AS CHARGE_ORDER, p.IDPAG AS CHARGE_IDPAG,
+                    p.DATA_MOVIMENT AS CHARGE_AT,
                     f.ESTAT_FACTURA, f.NUM_VISIBLE
              FROM redsys_payment_intent i
              JOIN redsys_notifications n ON n.DS_ORDER = i.DS_ORDER
@@ -186,6 +219,8 @@ final class CourseLegacyNoticeComposer
             'amount'=>$original['payment_amount']??null,
             'invoice'=>$bank['NUM_VISIBLE']??null,
             'payment_status'=>$original['payment_status']??null,
+            'bank'=>$bank,
+            'original_payload'=>$original,
         ];
     }
 
