@@ -718,6 +718,10 @@ try {
 		return;
 	}
 
+	// Issue the existing private confirmation token only after the verified ACK.
+	// Mail preparation cannot invalidate an already registered enrollment.
+	$hashIdInserit = GiftRedemptionConfirmationToken::issue((int) $idInserit);
+	try {
 	// A recovered enrollment may be old: do not repeat time-sensitive promises,
 	// temporary alerts or history warnings reconstructed from today's state.
 	if ($isRecoveredEnrollment) {
@@ -773,9 +777,6 @@ try {
 	if ($comentaris != '') $subjectMailInsc .= " + O";
 
 
-	// Issue the existing private confirmation token only after the verified ACK.
-	// Mail preparation cannot invalidate an already registered enrollment.
-	$hashIdInserit = GiftRedemptionConfirmationToken::issue((int) $idInserit);
 	$giftMailIssues = [];
 	$giftMailNotifications = [];
 	$expectedCodes = [
@@ -1065,11 +1066,19 @@ try {
 
 	/* ######################################################################### */
 
+	} catch (Throwable $postCommitFailure) {
+		// The enrollment and use of the gift are already acknowledged.
+		// Do not return an enrollment failure or retry SMTP blindly.
+		error_log('UC018_GIFT_POSTCOMMIT_REVIEW enrollment_id=' . (int) $idInserit);
+	}
+
 	// regal.USAT ja ha estat reconciliat pel SIF amb compare-and-set.
-
+	try {
+		$connexio->desconectarBD();
+	} catch (Throwable $closeFailure) {
+		error_log('UC018_GIFT_POSTCOMMIT_CLOSE_FAILED enrollment_id=' . (int) $idInserit);
+	}
 	echo $hashIdInserit;
-
-	$connexio->desconectarBD();
 }
 catch(Throwable $e) {
     if ($e instanceof Uc087LegacyStudentAccountStorageException) {
