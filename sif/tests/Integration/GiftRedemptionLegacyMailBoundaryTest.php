@@ -117,6 +117,41 @@ final class GiftRedemptionLegacyMailBoundaryTest
         Assert::same(true, str_contains($web, '->free_result()'));
     }
 
+    public function testConfirmedRedemptionKeepsAckWhenMailBundleFails(): void
+    {
+        $root = dirname(__DIR__, 3);
+        $api = file_get_contents($root . '/sif/public/api/gifts/redemption/redeem.php');
+        $web = file_get_contents($root . '/web/public/ajax/enviarInscripcioBescanvia.php');
+        $pay = file_get_contents($root . '/sif/private/checkout-release/ajax/enviarInscripcioBescanvia.php');
+        Assert::same(true, is_string($api) && is_string($web) && is_string($pay));
+        Assert::same($web, $pay);
+        $guard = strpos($api, 'Gift redemption acknowledgement uncertain');
+        $enqueue = strpos($api, '))->enqueue(');
+        $catch = strpos($api, 'catch (\Throwable $mailFailure)');
+        $success = strpos($api, "'notification_bundle' => " . '$notificationBundle');
+        Assert::same(true, $guard !== false && $enqueue !== false && $catch !== false
+            && $success !== false && $guard < $enqueue && $enqueue < $catch && $catch < $success);
+        Assert::same(true, str_contains($api, "'status' => 'REVIEW_REQUIRED'"));
+        Assert::same(true, str_contains($api, "'notifications' => []"));
+        Assert::same(true, str_contains($api, '$db->inTransaction() || $legacyDb->inTransaction()'));
+        $ack = strpos($web, 'GIFT_REDEMPTION_ACK_UNCERTAIN');
+        $token = strpos($web, 'GiftRedemptionConfirmationToken::issue(');
+        $bundle = strpos($web, 'catch (Throwable $bundleFailure)');
+        $claim = strpos($web, 'claimNotificationBundle(');
+        $postCommit = strpos($web, 'catch (Throwable $postCommitFailure)');
+        $response = strpos($web, 'echo $hashIdInserit;');
+        Assert::same(true, $ack !== false && $token !== false && $bundle !== false && $claim !== false
+            && $postCommit !== false && $response !== false
+            && $ack < $token && $token < $bundle && $bundle < $claim && $claim < $postCommit && $postCommit < $response);
+        Assert::same(true, str_contains($web, 'isset($giftMailNotifications[$messageCode])'));
+        Assert::same(true, str_contains($web, 'in_array($uuidNotification, $giftMailNotifications, true)'));
+        Assert::same(true, str_contains($web, 'in_array($messageCode, $expectedCodes, true)'));
+        Assert::same(true, str_contains($web, 'BUNDLE_REQUIRES_REVIEW'));
+        Assert::same(6, substr_count($web, 'new MailSMTPComvive'));
+        Assert::same(1, substr_count($web, 'echo $hashIdInserit;'));
+        Assert::same(1, substr_count($web, 'GiftRedemptionConfirmationToken::issue('));
+    }
+
     public function testNotificationApiIsPostHmacAndHasNoAutomaticRetryAction(): void
     {
         $root = dirname(__DIR__, 2);
