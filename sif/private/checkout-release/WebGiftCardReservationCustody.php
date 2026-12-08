@@ -142,12 +142,72 @@ final class WebGiftCardReservationCustody
             'size' => $proof['size'], 'reused' => true, 'bytes' => $bytes, 'proof' => $proof];
     }
 
-    /** Only for a newly committed reservation. A concurrent first publisher wins. */
+    /** Exclusive marker publication. No absent marker may authorize a replay. */
+    private function publishMarker(string $path, string $contents): void
+    {
+        $temp = $this->root . '/.gift-marker-' . bin2hex(random_bytes(16));
+        $handle = fopen($temp, 'xb');
+        if ($handle === false) throw new \RuntimeException('GIFT_WEB_CARD_MARKER_FAILED');
+        try {
+            if (!chmod($temp, 0600) || fwrite($handle, $contents) !== strlen($contents)
+                || !fflush($handle) || (function_exists('fsync') && !fsync($handle))) {
+                throw new \RuntimeException('GIFT_WEB_CARD_MARKER_FAILED');
+            }
+            if (!@link($temp, $path) && !file_exists($path)) {
+                throw new \RuntimeException('GIFT_WEB_CARD_MARKER_FAILED');
+            }
+        } finally {
+            fclose($handle);
+            @unlink($temp);
+        }
+        if ($this->readFile($path, 4096) !== $contents) {
+            throw new \RuntimeException('GIFT_WEB_CARD_MARKER_MISMATCH');
+        }
+    }
+
+    /**
+     * WEB reservation preparation. A failed initial render is retryable only
+     * with the same reservation marker and before the publication seal.
+     * An already published (or possibly published) card must never be rendered again.
+     */
     public function prepare(int $giftId, array $card, callable $render, bool $newReservation): ?array
     {
         $existing = $this->read($giftId, $card);
-        if ($existing !== null || !$newReservation) return $existing;
-        if (!is_writable($this->root)) throw new \RuntimeException('GIFT_WEB_CARD_ROOT_NOT_WRITABLE');
+        if ($existing !== null) return $existing;
+        $key = $this->root . '/' . $this->key($giftId);
+        $pending = $key . '.pending';
+        $sealed = $key . '.sealed';
+        $marker = json_encode(['version'=>1, 'environment'=>$this->environment, 'gift_id'=>$giftId,
+            'card_sha256'=>$this->proof($giftId,$card,'')['card_sha256']], JSON_THROW_ON_ERROR);
+        clearstatcache();
+        if (is_link($pending) || is_link($sealed)) throw new \RuntimeException('GIFT_WEB_CARD_MARKER_UNSAFE');
+        if (!file_exists($pending)) {
+            if (file_exists($sealed)) throw new \RuntimeException('GIFT_WEB_CARD_PUBLICATION_REVIEW_REQUIRED');
+            if (!$newReservation) return null;
+            if (!is_writable($this->root)) throw new \RuntimeException('GIFT_WEB_CARD_ROOT_NOT_WRITABLE');
+            $this->publishMarker($pending, $marker);
+        }
+        if ($this->readFile($pending, 4096) !== $marker) throw new \RuntimeException('GIFT_WEB_CARD_MARKER_MISMATCH');
+        $lock = fopen($pending, 'rb');
+        if ($lock === false) throw new \RuntimeException('GIFT_WEB_CARD_LOCK_UNAVAILABLE');
+        try {
+            if (!flock($lock, LOCK_EX)) throw new \RuntimeException('GIFT_WEB_CARD_LOCK_UNAVAILABLE');
+            $existing = $this->read($giftId, $card);
+            if ($existing !== null) return $existing;
+            clearstatcache(true, $sealed);
+            if (is_link($sealed) || file_exists($sealed)) {
+                throw new \RuntimeException('GIFT_WEB_CARD_PUBLICATION_REVIEW_REQUIRED');
+            }
+            if ($this->readFile($pending, 4096) !== $marker) throw new \RuntimeException('GIFT_WEB_CARD_MARKER_MISMATCH');
+            return $this->renderAndPublish($giftId, $card, $render, $sealed);
+        } finally {
+            flock($lock, LOCK_UN);
+            fclose($lock);
+        }
+    }
+
+    private function renderAndPublish(int $giftId, array $card, callable $render, string $sealed): array
+    {
         $bytes = $render($card);
         if (!is_string($bytes)) throw new \RuntimeException('GIFT_WEB_CARD_PDF_INVALID');
         $this->assertPdf($bytes);
@@ -171,6 +231,9 @@ final class WebGiftCardReservationCustody
                     throw new \RuntimeException('GIFT_WEB_CARD_STAGE_FAILED');
                 }
             }
+            // Seal BEFORE exposing the final directory. If publication becomes
+            // uncertain, do not render again even if the final directory is lost.
+            $this->publishMarker($sealed, json_encode($proof, JSON_THROW_ON_ERROR));
             // A completed target is nonempty: rename cannot replace it.
             $target = $this->root . '/' . $this->key($giftId);
             clearstatcache(true, $target);

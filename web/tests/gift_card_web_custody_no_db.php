@@ -15,6 +15,22 @@ try {
     $render = static function(array $f) use (&$calls): string { $calls++; return "%PDF-1.4\nsynthetic " . $f['code'] . "\n%%EOF\n"; };
     ok($pay->read(1,$fields) === null, 'No PDF before preparation');
     ok($web->prepare(1,$fields,$render,false) === null && $calls === 0, 'No replay creation');
+    rejects(fn()=> $web->prepare(2,$fields,static function(): string { throw new RuntimeException('render unavailable'); },true));
+    ok($pay->read(2,$fields) === null, 'Failed first render is not payable');
+    $recoveryCalls = 0;
+    $recover = static function(array $f) use (&$recoveryCalls): string {
+        $recoveryCalls++; return "%PDF-1.4\nrecovered " . $f['code'] . "\n%%EOF\n";
+    };
+    $wrongFields = $fields; $wrongFields['recipient'] = 'Changed';
+    rejects(fn()=> $web->prepare(2,$wrongFields,$recover,false));
+    ok($recoveryCalls === 0, 'No recovery with altered personalization');
+    $recovered = $web->prepare(2,$fields,$recover,false);
+    ok($recoveryCalls === 1 && $pay->read(2,$fields,$recovered['proof'])['hash'] === $recovered['hash'], 'Retry initial failed render');
+    unlink($base . '/cards/development-gift-2/card.pdf');
+    unlink($base . '/cards/development-gift-2/metadata.json');
+    rmdir($base . '/cards/development-gift-2');
+    rejects(fn()=> $web->prepare(2,$fields,$recover,false));
+    ok($recoveryCalls === 1, 'Published card lost: never regenerate');
     $first = $web->prepare(1,$fields,$render,true);
     $second = $web->prepare(1,$fields,$render,false);
     ok($calls === 1 && $first['bytes'] === $second['bytes'], 'Immutable replay');
