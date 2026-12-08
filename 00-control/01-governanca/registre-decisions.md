@@ -4494,3 +4494,7 @@ Decisió detallada: DEC-UC118-GRUP-CONFIRMACIO-PAGAMENT-2026-11-17-01.md. IMPLEM
 ## 2026-12-08 · DEC-UC018-REINTENT-WEB-PAY-2026-12-08-01 — Reintents públics REGAL independents de la recuperació privada
 
 **ACORDADA expressament:** «FES» a la proposta de separar #2089. Recuperar només WEB/PAY sobre main (POST congelat i conflicte terminal en replay); preservar UC087/UC107 i guard servidor. INTRANET/SIF, HMAC de versió, concurrència i notificacions queden ajornats a [#2143](https://github.com/orgmeriemprismacat-del/verifactu/issues/2143), mantenint #2081/#2089. [Decisió i evidència](DEC-UC018-REINTENT-WEB-PAY-2026-12-08-01.md). Implementació candidata; proves aïllades JS 28/28, QA global pendent. No autoritza merge ni desplegament.
+
+
+## 2026-12-08 · DEC-UC017-FISCAL-DELIVERY-PAY-PROD-2026-12-08-01 — Política fiscal separada REGAL per flags privats
+**ACORDADA expressament per a desenvolupament en branca** («fes»): completar política PAY i preparar PROD sense activar. Es preserva UC049/UC069 manual, targeta/resguard independents i evidència immutable; flag fiscal PROD propi a més dels gates comercials. [Decisió i límits](DEC-UC017-FISCAL-DELIVERY-PAY-PROD-2026-12-08-01.md). #2039/#2061 depèn de #2148, proves i validació fiscal/privacitat pendents; NO-GO operatiu.

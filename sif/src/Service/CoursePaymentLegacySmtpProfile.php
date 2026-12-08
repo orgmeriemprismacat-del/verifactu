@@ -43,11 +43,14 @@ final class CoursePaymentLegacySmtpProfile
      *
      * @return array{host:string,port:int,security:string,username:string,password:string,from_email:string,from_name:string,reply_to:string}
      */
-    public function resolve(\PDO $web, string $environment, bool $giftDeniedProduction = false): array
+    public function resolve(\PDO $web, string $environment, bool $giftDeniedProduction = false, bool $giftReceiptProduction = false): array
     {
         $expectedDatabase = ['development' => 'web_dev', 'preproduction' => 'web_pre'][$environment] ?? null;
         $expectedDatabases = $expectedDatabase === null ? [] : [$expectedDatabase];
-        if ($giftDeniedProduction && $environment === 'production'
+        if ($giftReceiptProduction && !$giftDeniedProduction && $environment === 'production'
+            && getenv('SIF_ENV') === 'production' && PrivatePaymentNotificationWorker::giftSmtpReady()) {
+            $expectedDatabases = ['gestio'];
+        } elseif ($giftDeniedProduction && !$giftReceiptProduction && $environment === 'production'
             && getenv('SIF_ENV') === 'production' && RedsysDeniedPaymentNoticePolicy::smtpAllowed()) {
             $expectedDatabases = RedsysDeniedPaymentNoticePolicy::webDatabases();
         }
