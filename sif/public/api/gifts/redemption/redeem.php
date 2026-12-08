@@ -121,6 +121,10 @@ try {
         || (string) ($execution['legacy_reconciliation']['enrollment_id'] ?? '') !== (string) $enrollmentId
         || (int) ($execution['legacy_reconciliation']['gift_id'] ?? 0) <= 0
         || (string) ($stage['enrollment_id'] ?? '') !== (string) $enrollmentId
+        || !is_string($stage['uuid_operation'] ?? null) || $stage['uuid_operation'] === ''
+        || !is_string($stage['uuid_entitlement'] ?? null) || $stage['uuid_entitlement'] === ''
+        || ($execution['redemption']['uuid_operation'] ?? null) !== $stage['uuid_operation']
+        || ($execution['redemption']['uuid_entitlement'] ?? null) !== $stage['uuid_entitlement']
         || $db->inTransaction() || $legacyDb->inTransaction()
     ) {
         throw SifException::conflict('Gift redemption acknowledgement uncertain');
