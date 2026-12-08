@@ -447,6 +447,32 @@ final class RedsysPaymentIntentService
     private function persistFencedIntent(\PDO $db,array $intent,array $responseContract):array
     {
         $existing = $this->intents->findByDsOrder($db, $intent['ds_order']);
+        if ($intent['source_type'] === 'REGAL') {
+            $giftSnapshot = json_decode($intent['snapshot_json'], true, 512, JSON_THROW_ON_ERROR);
+            foreach (['confirmed_billing', 'declared_payer', 'confirmed_gift_scope'] as $field) {
+                if (!is_array($giftSnapshot[$field] ?? null) || $giftSnapshot[$field] === []) {
+                    throw SifException::conflict('REGAL bank authorization requires frozen fiscal confirmation');
+                }
+            }
+            if (!is_string($giftSnapshot['billing_confirmed_at'] ?? null)) {
+                throw SifException::conflict('REGAL bank authorization lacks fiscal confirmation time');
+            }
+            if ($existing === null) {
+                // Validate the actual declared confirmation, not a fabricated
+                // historical timestamp. Existing replays keep the frozen data
+                // and remain subject to exact equality, expiry and bank evidence.
+                $confirmation = GiftBillingConfirmationPolicy::normalize([
+                    'billing' => $giftSnapshot['confirmed_billing'],
+                    'payer' => $giftSnapshot['declared_payer'],
+                    'confirmed_at' => $giftSnapshot['billing_confirmed_at'],
+                    'gift_scope' => $giftSnapshot['confirmed_gift_scope'],
+                ], $giftSnapshot);
+                GiftBillingConfirmationPolicy::assertSameFrozen($giftSnapshot, $confirmation);
+                \Prisma\Sif\Database\CommercialOperationPartyDocumentCapacityGuard::assertRoleValue(
+                    'PAYER', $confirmation['payer']['document']
+                );
+            }
+        }
         if ($existing !== null) {
             // A plain first read may precede a newly archived signed Redsys
             // callback. Replay must always reread the intent under a lock.

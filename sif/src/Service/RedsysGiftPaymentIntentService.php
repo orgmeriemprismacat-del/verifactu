@@ -75,11 +75,11 @@ final class RedsysGiftPaymentIntentService
     {
         $giftId = $this->positiveInt($input['gift_id'] ?? null, 'gift_id');
 
-        // Do not rely solely on the HTTP controller. Any direct/internal SIF
-        // caller must also supply fiscal confirmation once the cutover is ON.
-        if (filter_var(getenv('SIF_REDSYS_GIFT_CUTOVER_ENABLED') ?: '0', FILTER_VALIDATE_BOOLEAN)
-            && !is_array($input['billing_confirmation'] ?? null)) {
-            throw SifException::validation('Gift billing confirmation is required in SIF cutover');
+        // Cutover OFF is not permission to create or re-offer a SIF bank order
+        // without an explicitly confirmed recipient. Historical settlement uses
+        // the invoice/recovery path, not intent creation.
+        if (!is_array($input['billing_confirmation'] ?? null)) {
+            throw SifException::validation('Gift billing confirmation is required');
         }
 
         $terminal = trim((string) ($input['terminal'] ?? ''));
@@ -115,6 +115,9 @@ final class RedsysGiftPaymentIntentService
             if (array_key_exists('billing_confirmation', $input)) {
                 $confirmation = GiftBillingConfirmationPolicy::normalize(
                     $input['billing_confirmation'], $snapshot
+                );
+                \Prisma\Sif\Database\CommercialOperationPartyDocumentCapacityGuard::assertRoleValue(
+                    'PAYER', $confirmation['payer']['document']
                 );
                 $snapshot['confirmed_billing'] = $confirmation['billing'];
                 $snapshot['declared_payer'] = $confirmation['payer'];
