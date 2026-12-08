@@ -89,6 +89,26 @@ final class NotificationPhpMailerTransport implements NotificationMailTransportI
         }
     }
 
+    /** Final production-only fence for commercial REGAL; KO and fiscal keep their own policies.
+     * Historical purchase provenance is still verified by the generic worker before transport.
+     */
+    public static function giftReceiptProductionAllowed(
+        string $messageKey, string $transportEnv, bool $dedicatedGiftScope
+    ): bool {
+        $purchase = str_starts_with($messageKey, 'NOTIFY|GIFT_PAYMENT_CONFIRMED|ORDER:');
+        $resend = str_starts_with($messageKey, 'UC017|GIFT_CARD_RESEND|');
+        $resguard = str_starts_with($messageKey, 'NOTIFY|' . GiftPaymentResguard::CODE . '|ORDER:');
+        if (!$purchase && !$resend && !$resguard) return true;
+        $runtimeEnv = getenv('SIF_ENV');
+        if ($transportEnv !== 'production' && $runtimeEnv !== 'production') return true;
+        if ($transportEnv !== 'production' || $runtimeEnv !== 'production') return false;
+        if (!$dedicatedGiftScope) {
+            return $purchase && PrivatePaymentNotificationWorker::legacyGiftReceiptMode();
+        }
+        return PrivatePaymentNotificationWorker::giftSmtpReady()
+            && (!$resend || getenv('SIF_GIFT_CARD_RECOVERY_ENABLED') === '1');
+    }
+
     public function send(array $message, string $messageKey): string
     {
         $recipient = (string) ($message['to'] ?? '');
@@ -223,6 +243,10 @@ final class NotificationPhpMailerTransport implements NotificationMailTransportI
                 \PHPMailer\PHPMailer\PHPMailer::ENCODING_BASE64,
                 'application/pdf'
             );
+        }
+        if (!self::giftReceiptProductionAllowed($messageKey, (string) ($this->config['env'] ?? ''),
+            ($this->config['gift_receipt_scope'] ?? false) === true)) {
+            throw new \RuntimeException('REGAL production SMTP context unavailable');
         }
         if ($mail->send() !== true) {
             throw new \RuntimeException('SMTP did not confirm acceptance');

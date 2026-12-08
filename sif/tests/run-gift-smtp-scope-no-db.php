@@ -5,6 +5,7 @@ require __DIR__ . '/bootstrap.php';
 
 use Prisma\Sif\Service\PrivatePaymentNotificationWorker as Worker;
 use Prisma\Sif\Service\CronWorkerAlertMonitor;
+use Prisma\Sif\Service\NotificationPhpMailerTransport as Transport;
 
 function expectGiftSmtp(bool $condition, string $label): void {
     if (!$condition) throw new RuntimeException($label);
@@ -21,6 +22,7 @@ $vars = [
     'WEB_DEV_SMTP_MODE'=>'redirect',
     'WEB_DEV_SMTP_TEST_RECIPIENT'=>'qa@example.test',
     'SIF_NOTIFICATION_ALLOW_PRODUCTION'=>'0',
+    'SIF_GIFT_CARD_RECOVERY_ENABLED'=>'0',
 ];
 $before = [];
 foreach ($vars as $key => $value) {
@@ -91,6 +93,32 @@ try {
         expectGiftSmtp(!\Prisma\Sif\Service\GiftPaymentResguard::smtpAllowed(), 'PROD archive follows gift gates');
         putenv($key . '=1');
     }
+    $purchase = 'NOTIFY|GIFT_PAYMENT_CONFIRMED|ORDER:1234';
+    $resguard = 'NOTIFY|GIFT_PAYMENT_RESGUARD|ORDER:1234';
+    $resend = 'UC017|GIFT_CARD_RESEND|synthetic';
+    expectGiftSmtp(Transport::giftReceiptProductionAllowed($purchase, 'production', true), 'PROD dedicated purchase permitted');
+    expectGiftSmtp(Transport::giftReceiptProductionAllowed($resguard, 'production', true), 'PROD dedicated resguard permitted');
+    expectGiftSmtp(!Transport::giftReceiptProductionAllowed($resend, 'production', true), 'PROD resend flag OFF blocks');
+    putenv('SIF_GIFT_CARD_RECOVERY_ENABLED=1');
+    expectGiftSmtp(Transport::giftReceiptProductionAllowed($resend, 'production', true), 'PROD authorized resend permitted');
+    foreach ([$purchase, $resguard, $resend] as $messageKey) {
+        expectGiftSmtp(!Transport::giftReceiptProductionAllowed($messageKey, 'production', false), 'PROD generic scope blocks new REGAL');
+        expectGiftSmtp(!Transport::giftReceiptProductionAllowed($messageKey, 'preproduction', true), 'PROD transport environment mismatch blocks');
+        foreach (['SIF_NOTIFICATION_ALLOW_PRODUCTION','SIF_POSTPAYMENT_GIFT_SMTP_ENABLED','SIF_REDSYS_GIFT_CUTOVER_ENABLED','SIF_REDSYS_GIFT_LEGACY_DRAIN_CONFIRMED','SIF_NOTIFICATION_SMTP_ENABLED'] as $key) {
+            putenv($key . '=0');
+            expectGiftSmtp(!Transport::giftReceiptProductionAllowed($messageKey, 'production', true), 'PROD transport ' . $key . ' OFF blocks');
+            putenv($key . '=1');
+        }
+    }
+    putenv('SIF_REDSYS_GIFT_CUTOVER_ENABLED=0');
+    expectGiftSmtp(Transport::giftReceiptProductionAllowed($purchase, 'production', false), 'PROD historical purchase route preserved subject to worker provenance');
+    expectGiftSmtp(!Transport::giftReceiptProductionAllowed($resguard, 'production', false), 'PROD historical route excludes resguard');
+    expectGiftSmtp(!Transport::giftReceiptProductionAllowed($resend, 'production', false), 'PROD historical route excludes resend');
+    putenv('SIF_REDSYS_GIFT_CUTOVER_ENABLED=1');
+    putenv('SIF_ENV=preproduction');
+    expectGiftSmtp(!Transport::giftReceiptProductionAllowed($purchase, 'production', true), 'PROD transport cannot use PRE runtime');
+    putenv('SIF_ENV=production');
+    expectGiftSmtp(Transport::giftReceiptProductionAllowed('NOTIFY|REDSYS_DENIED|OTHER|ORDER:1234', 'production', false), 'KO stays under independent transport policy');
     expectGiftSmtp(!\Prisma\Sif\Service\CourseLegacyNoticePolicy::smtpRecipientPolicyReady(), 'PROD does not enable non-gift QA policy');
     foreach (['test', 'local'] as $env) {
         putenv('SIF_ENV=' . $env);

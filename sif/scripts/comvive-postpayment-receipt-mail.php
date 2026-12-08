@@ -69,6 +69,7 @@ try {
         ->resolve($web, (string)getenv('SIF_ENV'), false, $productionGift);
     $smtp['env'] = (string)getenv('SIF_ENV');
     $smtp['dev_test_recipient'] = $qa;
+    $smtp['gift_receipt_scope'] = $isGift;
     $transport = new \Prisma\Sif\Service\NotificationPhpMailerTransport($smtp);
 
     // Required private heartbeat BEFORE outbox enumeration, claim or SMTP.
