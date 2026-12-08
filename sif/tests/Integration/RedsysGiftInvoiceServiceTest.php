@@ -397,4 +397,9 @@ final class RedsysGiftLegacySpyStatement extends \PDOStatement
         $row = $this->fetch($mode);
         return $row === false ? [] : [$row];
     }
+
+    public function errorCode(): ?string
+    {
+        return '00000';
+    }
 }
