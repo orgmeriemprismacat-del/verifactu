@@ -14,6 +14,16 @@ SELECT i.ID, i.IDPAG, i.USUARI, i.CURS, i.A_PAGAR, i.PAGAMENT,
        i.`INSC CURS`, i.TIPUS_INSC, i.TIPUS_DESC, i.VALID_DESC, i.ANY, i.MES
 FROM inscripcions i
 WHERE i.ID = ?
+  AND (
+    (COALESCE(i.TIPUS_INSC, '') <> 'R' AND COALESCE(i.OBSERVACIONS, '') NOT LIKE '%CURS REGAL%')
+    OR (
+      (SELECT COUNT(*) FROM regal g WHERE BINARY g.CODI = BINARY i.pag_observacions) = 1
+      AND EXISTS (SELECT 1 FROM regal g
+                  WHERE BINARY g.CODI = BINARY i.pag_observacions
+                    AND g.USAT = i.ID AND g.FACT_REL <=> i.FACTURA_RELACIONADA)
+      AND i.A_PAGAR = 0
+    )
+  )
   AND NOT EXISTS (SELECT 1 FROM inscripcions other
                   WHERE other.IDPAG = i.IDPAG AND other.ID <> i.ID)
 LIMIT 2
@@ -24,6 +34,16 @@ SELECT i.ID, i.IDPAG, i.USUARI, i.CURS, i.A_PAGAR, i.PAGAMENT,
        i.`INSC CURS`, i.TIPUS_INSC, i.TIPUS_DESC, i.VALID_DESC, i.ANY, i.MES
 FROM inscripcions i
 WHERE i.IDPAG = ? AND i.USUARI = ? AND i.USUARI <> '0'
+  AND (
+    (COALESCE(i.TIPUS_INSC, '') <> 'R' AND COALESCE(i.OBSERVACIONS, '') NOT LIKE '%CURS REGAL%')
+    OR (
+      (SELECT COUNT(*) FROM regal g WHERE BINARY g.CODI = BINARY i.pag_observacions) = 1
+      AND EXISTS (SELECT 1 FROM regal g
+                  WHERE BINARY g.CODI = BINARY i.pag_observacions
+                    AND g.USAT = i.ID AND g.FACT_REL <=> i.FACTURA_RELACIONADA)
+      AND i.A_PAGAR = 0
+    )
+  )
   AND NOT EXISTS (SELECT 1 FROM inscripcions other
                   WHERE other.IDPAG = i.IDPAG AND other.ID <> i.ID)
 LIMIT 2
@@ -37,6 +57,16 @@ SELECT i.ID, i.IDPAG, i.USUARI, i.CURS, i.A_PAGAR, i.PAGAMENT,
             THEN 0 ELSE 1 END AS IDPAG_UNIQUE
 FROM inscripcions i
 WHERE i.USUARI = ? AND i.USUARI <> '0' AND i.`INSC CURS` IN ('0', '1', 'M')
+  AND (
+    (COALESCE(i.TIPUS_INSC, '') <> 'R' AND COALESCE(i.OBSERVACIONS, '') NOT LIKE '%CURS REGAL%')
+    OR (
+      (SELECT COUNT(*) FROM regal g WHERE BINARY g.CODI = BINARY i.pag_observacions) = 1
+      AND EXISTS (SELECT 1 FROM regal g
+                  WHERE BINARY g.CODI = BINARY i.pag_observacions
+                    AND g.USAT = i.ID AND g.FACT_REL <=> i.FACTURA_RELACIONADA)
+      AND i.A_PAGAR = 0
+    )
+  )
 ORDER BY i.ANY DESC, i.MES DESC, i.CURS, i.ID DESC
 SQL;
 

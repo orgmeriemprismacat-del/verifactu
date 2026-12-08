@@ -507,10 +507,11 @@ try {
 		$candidateFactRel = null;
 		$candidateGiftCode = '';
 		$candidateObservations = '';
+		$candidateType = '';
 
 		if ((int) $giftUsedEnrollmentId > 0) {
 			$cnsExisting = "SELECT ID, CURS, DNI, A_PAGAR, FACTURA_RELACIONADA,
-				pag_observacions, OBSERVACIONS
+				pag_observacions, OBSERVACIONS, TIPUS_INSC
 				FROM inscripcions WHERE ID=? FOR UPDATE";
 			$stmt=$connexio->prepare($cnsExisting);
 			$stmt->bind_param("d", $giftUsedEnrollmentId);
@@ -522,7 +523,7 @@ try {
 				$candidateAmount,
 				$candidateFactRel,
 				$candidateGiftCode,
-				$candidateObservations
+				$candidateObservations, $candidateType
 			);
 			$existingFound = $stmt->fetch();
 			$connexio->closeStmt();
@@ -532,7 +533,7 @@ try {
 		}
 		else {
 			$cnsExisting = "SELECT ID, CURS, DNI, A_PAGAR, FACTURA_RELACIONADA,
-				pag_observacions, OBSERVACIONS
+				pag_observacions, OBSERVACIONS, TIPUS_INSC
 				FROM inscripcions
 				WHERE pag_observacions=?
 				ORDER BY ID DESC LIMIT 2 FOR UPDATE";
@@ -553,7 +554,7 @@ try {
 					$candidateAmount,
 					$candidateFactRel,
 					$candidateGiftCode,
-					$candidateObservations
+					$candidateObservations, $candidateType
 				);
 				$stmt->fetch();
 			}
@@ -573,7 +574,7 @@ try {
 				|| number_format((float) $candidateAmount, 2, '.', '') !== '0.00'
 				|| (string) $candidateFactRel !== (string) $factRel
 				|| trim((string) $candidateGiftCode) !== trim((string) $codiRegalBD)
-				|| stripos((string) $candidateObservations, 'CURS REGAL') === false
+				|| ((string) $candidateType !== 'R' && stripos((string) $candidateObservations, 'CURS REGAL') === false)
 			) {
 				throw new Exception('La inscripció existent del regal és contradictòria', 409);
 			}
@@ -669,8 +670,8 @@ try {
 			$insertBD = "INSERT INTO inscripcions (ANY, MES, CURS, DATA_INSC, NOM, COGNOMS,
 					 CORREU, DNI, TIPUS_DOCUMENT, PAIS_EMISSOR_DOCUMENT, ADRECA, Codi_Postal, POBLACIO, PERFIL, TITULACIO,
 					 TELEFON, OBSERVACIONS, COMENTARIS, INSC_MAILING, IDPAG,
-					 A_PAGAR, FACTURA_RELACIONADA,pag_observacions, USUARI, PERENNE, CONEGUT, PAIS_DOMICILI)
-					 VALUES (?,?,?,CURRENT_TIME,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)";
+					 A_PAGAR, FACTURA_RELACIONADA,pag_observacions, USUARI, PERENNE, CONEGUT, PAIS_DOMICILI, TIPUS_INSC)
+					 VALUES (?,?,?,CURRENT_TIME,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,'R')";
 			$stmt=$connexio->prepare($insertBD);
 			$stmt->bind_param("dsssssssssssssdsssdddsssss",
 				$any, $edicioBD, $codiCursBD, $nomBD, $cogBD, $emailBD, $documentacioBD,

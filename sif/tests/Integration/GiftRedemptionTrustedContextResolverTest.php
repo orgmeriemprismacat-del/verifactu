@@ -9,6 +9,7 @@ use Prisma\Sif\Exception\SifException;
 use Prisma\Sif\Repository\CommercialEntitlementRepository;
 use Prisma\Sif\Service\GiftRedemptionTrustedContextResolver;
 use Prisma\Sif\Tests\Support\Assert;
+use Prisma\Sif\Tests\Support\GiftDestinationCatalogFixture;
 use Prisma\Sif\Tests\Support\TestDatabase;
 
 final class GiftRedemptionTrustedContextResolverTest
@@ -43,18 +44,7 @@ final class GiftRedemptionTrustedContextResolverTest
     public function testGenericHoursGiftAllowsChosenCourseWithMatchingEditionHours(): void
     {
         [$db, $code] = $this->fixture();
-        $db->exec(
-            'CREATE TEMPORARY TABLE curs (
-                CURS VARCHAR(80) NOT NULL,
-                ANY INT NOT NULL,
-                MES VARCHAR(12) NOT NULL,
-                HORES INT NOT NULL
-            )'
-        );
-        $db->exec(
-            "INSERT INTO curs (CURS, ANY, MES, HORES)
-             VALUES ('COURSE-TEST', 2026, '09', 30)"
-        );
+        GiftDestinationCatalogFixture::replaceCourses($db, [['COURSE-TEST', 2026, '09', 30]]);
         $db->exec("UPDATE regal SET CCURS='30'");
         $this->setImmutableGiftTarget($db, '30');
 
@@ -68,18 +58,7 @@ final class GiftRedemptionTrustedContextResolverTest
     public function testGenericHoursGiftRejectsChosenCourseWithDifferentEditionHours(): void
     {
         [$db, $code] = $this->fixture();
-        $db->exec(
-            'CREATE TEMPORARY TABLE curs (
-                CURS VARCHAR(80) NOT NULL,
-                ANY INT NOT NULL,
-                MES VARCHAR(12) NOT NULL,
-                HORES INT NOT NULL
-            )'
-        );
-        $db->exec(
-            "INSERT INTO curs (CURS, ANY, MES, HORES)
-             VALUES ('COURSE-TEST', 2026, '09', 30)"
-        );
+        GiftDestinationCatalogFixture::replaceCourses($db, [['COURSE-TEST', 2026, '09', 30]]);
         $db->exec("UPDATE regal SET CCURS='40'");
         $this->setImmutableGiftTarget($db, '40');
 
@@ -213,20 +192,7 @@ final class GiftRedemptionTrustedContextResolverTest
 
     private function createLegacyCourseMatrix(\PDO $db, array $rows): void
     {
-        $db->exec(
-            'CREATE TEMPORARY TABLE curs (
-                CURS VARCHAR(80) NOT NULL,
-                ANY INT NOT NULL,
-                MES VARCHAR(12) NOT NULL,
-                HORES INT NOT NULL
-            )'
-        );
-        $statement = $db->prepare(
-            'INSERT INTO curs (CURS, ANY, MES, HORES) VALUES (?, ?, ?, ?)'
-        );
-        foreach ($rows as $row) {
-            $statement->execute($row);
-        }
+        GiftDestinationCatalogFixture::replaceCourses($db, $rows);
     }
 
 
@@ -252,6 +218,7 @@ final class GiftRedemptionTrustedContextResolverTest
     private function fixture(): array
     {
         $db = TestDatabase::fresh();
+        GiftDestinationCatalogFixture::create($db, 'COURSE-TEST', 2026, '09');
         $code = 'GIFT-CONTEXT-001';
         $hash = hash('sha256', $code);
 
@@ -267,6 +234,7 @@ final class GiftRedemptionTrustedContextResolverTest
                 A_PAGAR DECIMAL(12,2) NOT NULL,
                 FACTURA_RELACIONADA VARCHAR(30) NULL,
                 pag_observacions VARCHAR(255) NULL,
+                TIPUS_INSC VARCHAR(1) NOT NULL DEFAULT "I",
                 OBSERVACIONS VARCHAR(255) NULL
             )'
         );

@@ -911,7 +911,7 @@
     },
     {
       "path": "ajax/enviarInscripcioBescanvia.php",
-      "sha256": "2708ed382981a1c30b0de4ef0d42cd14bbcc8c637911acf31e65ba8392c5ddb0"
+      "sha256": "81686a0f4a3be8399666c7786e4d2fd1899cdd3c87ad6d11935a0492add21114"
     },
     {
       "path": "ajax/enviarInscripcioRegal.php",
@@ -1427,7 +1427,7 @@
     },
     {
       "path": "inc/ExistingCoursePaymentAccess.php",
-      "sha256": "c5fee588b7083d68220a421f2c5181e385bf69a5e62850666b5d959e154a121d"
+      "sha256": "164bae2ad6eb7b860ebd4a903a6b50d0e28da06010ead3f963d2fa9d9786e5c3"
     },
     {
       "path": "inc/FiscalRecipientIdentification.php",
@@ -1667,7 +1667,7 @@
     },
     {
       "path": "inc/Uc106VerifiedCampusAccess.php",
-      "sha256": "bae014f56ce93c58989f9423f00253c471c3eae014378a78fa10d3c2de102105"
+      "sha256": "c05bf33ff31ff9c037a0071652c53a292a247ceffd9c6b2fd7074801b0654407"
     },
     {
       "path": "inc/Uc107ConfirmationRecovery.php",

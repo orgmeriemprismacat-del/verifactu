@@ -8,6 +8,7 @@ use Prisma\Sif\Database\ConnectionFactory;
 use Prisma\Sif\Domain\UuidGenerator;
 use Prisma\Sif\Repository\CommercialEntitlementRepository;
 use Prisma\Sif\Tests\Support\Assert;
+use Prisma\Sif\Tests\Support\GiftDestinationCatalogFixture;
 use Prisma\Sif\Tests\Support\Fixtures;
 use Prisma\Sif\Tests\Support\TestDatabase;
 
@@ -22,6 +23,7 @@ final class GiftRedemptionConcurrencyTest
             if (preg_match('/^sif_legacy_test(?:_[a-z0-9_]+)?$/D', $database)) {
                 $legacy->exec('DROP TABLE IF EXISTS inscripcions');
                 $legacy->exec('DROP TABLE IF EXISTS regal');
+                GiftDestinationCatalogFixture::dropPersistent($legacy);
             }
         } catch (\Throwable) {
             // Cleanup is best-effort; the test assertions remain authoritative.
@@ -88,7 +90,7 @@ final class GiftRedemptionConcurrencyTest
         );
     }
 
-    public function testTwoProcessesWithDifferentEnrollmentsAllowOnlyOneDestination(): void
+    public function testTwoProcessesWithAmbiguousProvisionalEnrollmentsRejectBothDestinations(): void
     {
         [$db, $legacy, $code] = $this->fixture(true);
 
@@ -103,47 +105,31 @@ final class GiftRedemptionConcurrencyTest
             static fn (array $result): bool => ($result['payload']['ok'] ?? false) === false
         ));
 
-        Assert::same(1, count($successes));
-        Assert::same(1, count($conflicts));
-        Assert::same(409, (int) $conflicts[0]['payload']['code']);
-
-        $winner = (int) $successes[0]['payload']['enrollment_id'];
-        if (!in_array($winner, [501, 502], true)) {
-            Assert::fail('Unexpected winning gift enrollment');
+        Assert::same(0, count($successes));
+        Assert::same(2, count($conflicts));
+        foreach ($conflicts as $conflict) {
+            Assert::same(409, (int) $conflict['payload']['code']);
         }
 
-        Assert::same(1, $this->count(
+        Assert::same(0, $this->count(
             $db,
-            "SELECT COUNT(*) FROM commercial_operation
-             WHERE SOURCE_TYPE='INSCRIPCIO'"
+            "SELECT COUNT(*) FROM commercial_operation WHERE SOURCE_TYPE='INSCRIPCIO'"
+        ));
+        Assert::same(0, $this->count(
+            $db,
+            "SELECT COUNT(*) FROM enrollment_fund_movement WHERE MOVEMENT_TYPE='COMPENSATION_ALLOCATION'"
+        ));
+        Assert::same(0, $this->count(
+            $db,
+            "SELECT COUNT(*) FROM commercial_entitlement_event WHERE ACTION IN ('RESERVE', 'CONSUME')"
         ));
         Assert::same(1, $this->count(
             $db,
-            "SELECT COUNT(*) FROM enrollment_fund_movement
-             WHERE MOVEMENT_TYPE='COMPENSATION_ALLOCATION'"
+            "SELECT COUNT(*) FROM payment_transaction WHERE TIPUS_MOVIMENT='CHARGE'"
         ));
-        Assert::same(1, $this->count(
-            $db,
-            "SELECT COUNT(*) FROM commercial_entitlement_event
-             WHERE ACTION='CONSUME'"
-        ));
-        Assert::same(1, $this->count(
-            $db,
-            "SELECT COUNT(*) FROM payment_transaction
-             WHERE TIPUS_MOVIMENT='CHARGE'"
-        ));
-        Assert::same(
-            $winner,
-            (int) $legacy->query(
-                "SELECT USAT FROM regal WHERE CODI='GIFT-CONCURRENT-001'"
-            )->fetchColumn()
-        );
-
-        $destination = (int) $db->query(
-            "SELECT SOURCE_ID FROM commercial_operation
-             WHERE SOURCE_TYPE='INSCRIPCIO'"
-        )->fetchColumn();
-        Assert::same($winner, $destination);
+        Assert::same(0, (int) $legacy->query(
+            "SELECT USAT FROM regal WHERE CODI='GIFT-CONCURRENT-001'"
+        )->fetchColumn());
     }
 
     private function runConcurrentWorkers(array $enrollmentIds, string $giftCode): array
@@ -256,6 +242,7 @@ final class GiftRedemptionConcurrencyTest
     {
         $db = TestDatabase::fresh();
         $legacy = $this->freshLegacyDatabase();
+        GiftDestinationCatalogFixture::create($legacy, 'COURSE-TEST', 2026, '10', false);
         $code = 'GIFT-CONCURRENT-001';
 
         $legacy->prepare(
@@ -426,6 +413,7 @@ final class GiftRedemptionConcurrencyTest
                 FACTURA_RELACIONADA VARCHAR(30) NULL,
                 pag_observacions VARCHAR(255) NULL,
                 IDPAG INT NOT NULL,
+                TIPUS_INSC VARCHAR(1) NOT NULL DEFAULT "I",
                 OBSERVACIONS VARCHAR(255) NULL
             ) ENGINE=InnoDB'
         );

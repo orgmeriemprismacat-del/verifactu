@@ -128,6 +128,10 @@ foreach (['ap', 'jornada'] as $which) {
                 && str_contains($out['db']->sql, "!='M'")
                 && str_contains($out['db']->sql, 'PAGAMENT>0'),
                 'AP: generated/gift/paid history and D/M exclusions preserved');
+            $check(str_contains($out['db']->sql, 'g.USAT = i.ID')
+                && str_contains($out['db']->sql, 'g.FACT_REL <=> i.FACTURA_RELACIONADA')
+                && str_contains($out['db']->sql, 'COUNT(*) = 1'),
+                'AP: provisional or contradictory gift history excluded');
             $check($out['db']->statement?->boundValues === ['sssss', '00000000T', null, null, null, null],
                 'AP: legacy caller binds number plus four null classification parameters');
         } else {

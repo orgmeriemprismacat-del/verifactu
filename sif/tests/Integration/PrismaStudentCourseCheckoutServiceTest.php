@@ -480,6 +480,31 @@ final class PrismaStudentCourseCheckoutServiceTest
         }
     }
 
+    public function testGiftHistoryOnlyCountsUniqueReconciledEnrollment(): void
+    {
+        try {
+            $db = $this->fixture(false);
+            $db->exec("INSERT INTO inscripcions
+                (ID, IDPAG, ANY, MES, CURS, DATA_INSC, NOM, COGNOMS, DNI, A_PAGAR,
+                 OBSERVACIONS, pag_observacions, FACTURA_RELACIONADA)
+                VALUES
+                (101, 701, 2025, '09', 'OLD', '2025-08-20 10:00:00', 'Maria', 'Exemple', '12345678Z', 0, 'CURS REGAL', 'PENDING', 987),
+                (102, 702, 2025, '09', 'OLD', '2025-08-20 10:00:00', 'Maria', 'Exemple', '12345678Z', 0, 'CURS REGAL', 'USED', 987),
+                (103, 703, 2025, '09', 'OLD', '2025-08-20 10:00:00', 'Maria', 'Exemple', '12345678Z', 0, 'CURS REGAL', 'DUPLICATE', 987),
+                (104, 704, 2025, '09', 'OLD', '2025-08-20 10:00:00', 'Maria', 'Exemple', '12345678Z', 0, 'CURS REGAL', 'WRONG-FACT', 987)");
+            $db->exec("INSERT INTO regal (ID, CODI, USAT, FACT_REL) VALUES
+                (1, 'PENDING', NULL, 987), (2, 'USED', 102, 987), (3, 'DUPLICATE', 103, 987),
+                (4, 'DUPLICATE', NULL, 987), (5, 'WRONG-FACT', 104, 999)");
+            // Typed gifts remain classified even if the free-text observation is absent.
+            $db->exec("UPDATE inscripcions SET TIPUS_INSC = 'R', OBSERVACIONS = NULL WHERE ID IN (101, 102)");
+            $repository = new \Prisma\Sif\Repository\LegacyPrismaStudentHistoryRepository();
+            $rows = $repository->findByDocument($db, '12345678Z', 200, '2026-09-30 10:00:00');
+            Assert::same([102], array_map(static fn (array $row): int => (int) $row['ID'], $rows));
+        } finally {
+            $this->cleanupAcademicHistoryTables();
+        }
+    }
+
     private function service(): PrismaStudentCourseCheckoutService
     {
         return new PrismaStudentCourseCheckoutService(
