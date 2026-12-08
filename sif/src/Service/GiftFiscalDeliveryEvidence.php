@@ -82,6 +82,20 @@ final class GiftFiscalDeliveryEvidence
             new RedsysCallbackQueueRepository(new UuidGenerator())
         ))->status($db, $origin['DS_ORDER'], (int) $origin['SOURCE_ID']);
         self::assertSettlement($status, $invoiceUuid, $proof['payment_uuid'], $origin['DS_ORDER']);
+        // The public payment-status service deliberately supports historical
+        // notifications without a signed-evidence journal. That compatibility
+        // is not authority for this new automatic fiscal delivery policy.
+        $receipt = $this->one($db, "SELECT e.PAYLOAD_HASH AS evidence_hash,
+            e.IMPORT AS evidence_amount, e.RESPONSE_CODE AS evidence_response,
+            e.STATUS AS evidence_status, n.PAYLOAD_HASH AS notification_hash,
+            n.IMPORT AS notification_amount, n.RESPONSE_CODE AS notification_response,
+            n.STATUS AS notification_status, n.SIGNATURE_VALID
+            FROM redsys_signed_callback_evidence e
+            JOIN redsys_notifications n ON n.DS_ORDER=e.DS_ORDER
+                AND BINARY n.DS_ORDER=BINARY e.DS_ORDER
+            WHERE e.DS_ORDER=? AND BINARY e.DS_ORDER=BINARY ? LIMIT 2",
+            [$origin['DS_ORDER'], $origin['DS_ORDER']]);
+        self::assertSignedReceipt($receipt, self::cents($origin['IMPORT']));
         return $proof;
     }
 
@@ -182,6 +196,27 @@ final class GiftFiscalDeliveryEvidence
             || ($status['uuid_payment'] ?? null) !== $payment
             || ($status['ds_order'] ?? null) !== $order) {
             throw SifException::conflict('REGAL fiscal settlement is not confirmed');
+        }
+    }
+
+    /** New automatic fiscal delivery needs positive, matching signed custody. */
+    public static function assertSignedReceipt(array $receipt, int $chargeCents): void
+    {
+        $hash = $receipt['evidence_hash'] ?? null;
+        $notificationHash = $receipt['notification_hash'] ?? null;
+        $response = $receipt['evidence_response'] ?? null;
+        if ($chargeCents <= 0
+            || ($receipt['evidence_status'] ?? null) !== 'CAPTURED'
+            || ($receipt['notification_status'] ?? null) !== 'VALIDATED'
+            || !in_array($receipt['SIGNATURE_VALID'] ?? null, [1, '1', true], true)
+            || !is_string($hash) || preg_match('/^[a-f0-9]{64}$/D', $hash) !== 1
+            || !is_string($notificationHash) || !hash_equals($hash, $notificationHash)
+            || !is_string($response) || preg_match('/^[0-9]{1,4}$/D', $response) !== 1
+            || (int) $response > 99
+            || ($receipt['notification_response'] ?? null) !== $response
+            || self::cents($receipt['evidence_amount'] ?? null) !== $chargeCents
+            || self::cents($receipt['notification_amount'] ?? null) !== $chargeCents) {
+            throw SifException::conflict('REGAL fiscal signed bank receipt missing or inconsistent');
         }
     }
 
