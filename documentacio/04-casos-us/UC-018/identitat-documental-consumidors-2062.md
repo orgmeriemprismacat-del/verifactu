@@ -56,3 +56,29 @@ PHP 8.4.24 CLI: sintaxi PASS i 52/52 comprovacions aïllades PASS sobre còpies 
 - `ManualGiftInvoiceService` i previsualització consulten classificació de comprador. Els scripts CLI ja existents accepten `--billing-confirmation-stdin` (JSON privat de fins a 16 KiB, sense posar el document a argv): objecte amb `gift_id` i `billing` (name, nif, address, cp, city, province, country, email; id_type/id_country segons contracte existent). Preview read-only, procés encara rebutja PROD; sense permisos nous, sense endpoint públic. No s'ha executat cap script de procés. No afirmar que Passar pagaments sigui funcional: #2102 segueix ajornada; #2086 conserva la conciliació intercanal, locks, rebut acreditat, recuperació durable i acceptació manual pendents. L'oferta comercial de transferència no es modifica.
 - 1f393ca5e2bf2038cb30976f3dafad64de924ffc: recuperació Redsys sense intent consulta classificació i denega fallback tipat; amb intent, es manté snapshot fiscal congelat sense incorporar els nous camps. Si manca evidència, conciliació, no cobrament nou. Regressions preparades per comprador tipat, classificació parcial, absència de metadades, receptor fiscal diferent i reintent del mateix rebut; no s'han executat suites natives.
 - 15/15 comprovacions textuals sobre fonts exactes, inclosa igualtat del bloc de normalització fiscal extret, paritat CLI i persistència de guarda PROD. NO PHP natiu/MySQL/HTTP. Resta PAYER21–30, revisió de tots els callers (inclòs recorregut d'intent sense confirmació amb cutover OFF i recuperació de factures ja emeses), conciliació #2086, proves globals i esquema real. #2134 i #2110 romanen obertes, sense DDL, deploy, flags, SMTP, canvi UC107/#1314 ni IDOtro.
+
+## Auditoria intercanal — 08/12/2026
+
+Tall de codi auditat: #2110 HEAD bbdc76a3bf18e5425394709a3db5675a62150126, main d64f092af96d1b804a2438ea534ae104b0e7002e. #2135 ja integrada (USUARI). Publicació documental sobre b3af49a0359d2304789e4ff025f31aea4dd3f1fc: el delta concurrent afecta intents Redsys REGAL, client checkout, manifest i fixtures, no els consumidors intercanal inventariats. No és un escaneig exhaustiu del checkout ni acceptació d'entorn. Lectura directa de fonts i contrast de #2108. No s'ha reproduït cap incident real.
+
+| Canal | Evidència i límit | Seguiment |
+|---|---|---|
+| REGAL | GiftRedemptionDocumentIdentity, resolver, stager, consum i recuperació: clau legacy mantinguda, prova exacta separada, UUID entitlement + matrícula; PAYER literal sota àmbit operació. No hi ha canvi global de namespace. | #2110 / #2134 |
+| CURS | CoursePaymentCommercialStager: clau legacy-dni-sha256, número literal en replay i source_id, però snapshot sense tipus/país; PrismaStudentCourseCheckoutService transmet classificació al lector SIF en candidata. | #2141 |
+| PACK | PackPaymentCommercialStager: legacy-nif-sha256 en PAYER, literal en replay del PAYER; assertBillingMatchesInscription elimina separadors. enviarInscripcioPack.php L554-568 historial només DNI. | #2139 / #2141 |
+| GRUP | GroupInvoiceCommercialStager: participant legacy-inscription:<id>, literal; sense tipus/país. DescompteGrup.php L2954 i L2984 historial només DNI. | #2139 / #2141 |
+| USOC | UsocCommercialStager: participant literal, altres rols normalització legacy. enviarInscripcioAfiliat.php L254 avís curs realitzat només DNI. | #2139 / #2141 |
+| TALLER | enviarInscripcioTaller.php L206 esAlumne per DNI, inclou CURS REGAL/R. | #2139 |
+| AP preview | buscarAlumnePrisMa.php WEB/PAY L14-35 només DNI, manca prova reconciliació en tall; #2108 treballa reconciliació. | #2139 |
+| Intranet | StudentEconomicReadRepository L33-90 detecta classificacions incompatibles, però L49 comparació no binària; L423-435 afegeix crèdits només per HOLDER_NIF_CIF. StudentEconomicReadService L130-146 passa DNI i mostra crèdits. Risc, no incident real acreditat. | #2140 |
+| UC111 / JASOM | NovicePromotionEnrollmentStager L113-119, L304-306 compara document sense separadors; no congela classificació. | #2141 |
+| UC116 | DiscountEvidenceEnrollmentStager restringeix source/idpag/operació i subject, pendent confirmar generador del subject; no vulnerabilitat demostrada. | #2141 |
+| Compartit PACK/GRUP | SharedRecipientCommercialStager usa enrollment:<id> i NIF_CIF NULL; SharedReceiptCommercialParticipantPolicy delimita IDPAG i rol, SharedDeclaredPayerIdentityPolicy denega formes no reconegudes abans de cobrament. Preservar el contracte, no equiparar amb titular REGAL. | #2141 |
+
+**Bloquejos i seguiment**:
+1. #2108 encara no fusionada: comparteix lector AP, controladors BESCANVIA, stager/resolver/orchestrator/recovery i manifest amb #2110. Cal combinar els dos predicats (document exacte i consum REGAL acreditat), revisar INSC CURS='R' segons decisió del projecte; no incorporar un canvi perdent l'altre. No confondre TIPUS_INSC i INSC CURS. #2139 recull els consumidors WEB addicionals.
+2. #2134 manté PAYER 21–30: CommercialOperationPartyDocumentCapacityGuard L21 només permet 30 a PARTICIPANT, 20 altres rols; la captura PAY declara 30. No ampliar tots els rols fiscals; no truncar; resoldre el contracte i schema amb #2141.
+3. #2140 separa la remediació del read model econòmic i atribució de crèdits, sense migració global de titulars.
+4. #2100 ja incorporada a la branca #2110; estat de fusió separat no substitueix verificació. #1314 no es decideix aquí. No reobrir #2081 ni migració històrica.
+
+No hi ha canvi runtime en aquest commit d'auditoria. Manté DRAFT / NO-GO per l'acceptació i les incidències obertes. Sense proves PHP/MySQL/HTTP noves, cap DDL, canvi de dades, desplegament o merge.
