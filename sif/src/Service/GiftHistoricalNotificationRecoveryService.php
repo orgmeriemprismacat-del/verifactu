@@ -67,15 +67,23 @@ final class GiftHistoricalNotificationRecoveryService
             || ($replacement['UUID_PAYMENT'] ?? null) !== null) {
             throw SifException::conflict('Historical replacement identity mismatch');
         }
-        $events = $this->rows($db, 'SELECT CHANGESET_JSON FROM sif_audit_event
-            WHERE ACTION = ? AND RESOURCE_ID = ? AND RESULT = ?', [
+        $events = $this->rows($db, 'SELECT CHANGESET_JSON, RESOURCE_TYPE, CORRELATION_ID, REASON_CODE
+            FROM sif_audit_event WHERE ACTION = ? AND RESOURCE_ID = ? AND RESULT = ?', [
                 self::AUDIT_ACTION, $original['UUID_NOTIFICATION'], 'SUCCEEDED',
             ]);
         if (count($events) !== 1) {
             throw SifException::conflict('Historical replacement audit missing or ambiguous');
         }
         $evidence = json_decode((string) $events[0]['CHANGESET_JSON'], true, 512, JSON_THROW_ON_ERROR);
-        if (($evidence['replacement_uuid'] ?? null) !== $replacement['UUID_NOTIFICATION']
+        if (!is_array($evidence)
+            || $events[0]['RESOURCE_TYPE'] !== 'NOTIFICATION_OUTBOX'
+            || $events[0]['CORRELATION_ID'] !== $message['correlation_id']
+            || $events[0]['REASON_CODE'] !== self::CANCEL_REASON
+            || !is_string($evidence['reviewer'] ?? null)
+            || !preg_match('/^[A-Za-z0-9._:-]{1,80}$/D', $evidence['reviewer'])
+            || !is_string($evidence['review_evidence_sha256'] ?? null)
+            || !preg_match('/^[a-f0-9]{64}$/D', $evidence['review_evidence_sha256'])
+            || ($evidence['replacement_uuid'] ?? null) !== $replacement['UUID_NOTIFICATION']
             || ($evidence['old_hash'] ?? null) !== $original['RECIPIENT_HASH']
             || ($evidence['new_hash'] ?? null) !== $message['recipient_hash']) {
             throw SifException::conflict('Historical replacement audit identity mismatch');
