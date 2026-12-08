@@ -346,49 +346,6 @@ try {
 
 	/* ######################################################################### */
 
-	//buscar el username i el password d'autentificació de prisma
-	$cnsParam = "SELECT VALOR FROM params WHERE TIPUS=? AND DATAI<=CURRENT_TIMESTAMP
-					AND (DATAF IS NULL OR DATAF>=CURRENT_TIMESTAMP)";
-	// CURS parity: original WEB.params credentials, safely buffered between queries.
-	$stmt=$connexio->prepare($cnsParam);
-	if (!$stmt || !$stmt->bind_param("s", $tipusParam)) {
-		throw new RuntimeException('WEB_ENROLLMENT_SMTP_PARAMS_UNAVAILABLE');
-	}
-	$tipusParam = 'autentificacioInscripcioCopiaInscripcionsFormacio';
-	if (!$stmt->execute() || !$stmt->store_result() || $stmt->num_rows !== 1
-		|| !$stmt->bind_result($valor) || $stmt->fetch() !== true) {
-		throw new RuntimeException('WEB_ENROLLMENT_SMTP_PARAMS_UNAVAILABLE');
-	}
-	$autentificacioInscripcio = explode('|', (string) $valor);
-	if (count($autentificacioInscripcio) < 3
-		|| $autentificacioInscripcio[0] === '' || $autentificacioInscripcio[1] === ''
-		|| trim($autentificacioInscripcio[2]) === '') {
-		throw new RuntimeException('WEB_ENROLLMENT_SMTP_PARAMS_UNAVAILABLE');
-	}
-	$usernameInsc = $autentificacioInscripcio[0];
-	$passwordInsc = $autentificacioInscripcio[1];
-	$nameUserInsc = $autentificacioInscripcio[2];
-
-	$stmt->free_result();
-	$valor = null;
-	$tipusParam = 'autentificacioInscripcio';
-	if (!$stmt->execute() || !$stmt->store_result() || $stmt->num_rows !== 1
-		|| !$stmt->bind_result($valor) || $stmt->fetch() !== true) {
-		throw new RuntimeException('WEB_ENROLLMENT_SMTP_PARAMS_UNAVAILABLE');
-	}
-	$autentificacioInscripcio = explode('|', (string) $valor);
-	if (count($autentificacioInscripcio) < 3
-		|| $autentificacioInscripcio[0] === '' || $autentificacioInscripcio[1] === ''
-		|| trim($autentificacioInscripcio[2]) === '') {
-		throw new RuntimeException('WEB_ENROLLMENT_SMTP_PARAMS_UNAVAILABLE');
-	}
-	$username = $autentificacioInscripcio[0];
-	$password = $autentificacioInscripcio[1];
-	$nameUser = $autentificacioInscripcio[2];
-
-	$connexio->closeStmt();
-
-	/* ######################################################################### */
 
 	$subject = $headerMail("Inscripció al curs regal ".$titolCurs);
 	$subject2 = $headerMail("Inscripció al curs regal ".$titolCurs." ".$dataInsc);
@@ -821,8 +778,13 @@ try {
 	$sendGovernedGiftMail = static function(
 		string $messageCode,
 		string $recipient,
-		callable $factory
+		callable $factory,
+		bool $transportReady
 	) use ($sifGiftClient, $giftMailNotifications, &$giftMailIssues): void {
+		if (!$transportReady) {
+			$giftMailIssues[] = $messageCode.':SMTP_CONFIGURATION_REVIEW';
+			return;
+		}
 		$uuidNotification = $giftMailNotifications[$messageCode] ?? null;
 		if (!is_string($uuidNotification) || trim($uuidNotification) === '') {
 			$giftMailIssues[] = $messageCode.':MISSING_NOTIFICATION';
@@ -844,8 +806,11 @@ try {
 			return;
 		}
 
-		$uuidAttempt = trim((string) ($claim['uuid_delivery_attempt'] ?? ''));
-		if ($uuidAttempt === '') {
+		$uuidAttempt = $claim['uuid_delivery_attempt'] ?? null;
+		if (($claim['uuid_notification'] ?? null) !== $uuidNotification
+			|| ($claim['status'] ?? null) !== 'SENDING'
+			|| !is_string($uuidAttempt)
+			|| !preg_match('/^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/D', $uuidAttempt)) {
 			$giftMailIssues[] = $messageCode.':MISSING_ATTEMPT';
 			return;
 		}
@@ -868,6 +833,47 @@ try {
 		}
 	};
 
+	// Resolve credentials only after the committed academic ACK, before any
+	// claim. Each SMTP account is independent; do not claim a message if its
+	// transport cannot be prepared. Use the existing WEB.params policy.
+	$loadMailCredentials = static function(string $type) use ($connexio): array {
+		$cnsParam = "SELECT VALOR FROM params WHERE TIPUS=? AND DATAI<=CURRENT_TIMESTAMP
+					AND (DATAF IS NULL OR DATAF>=CURRENT_TIMESTAMP)";
+		try {
+			$stmt = $connexio->prepare($cnsParam);
+			if (!$stmt || !$stmt->bind_param("s", $type)
+				|| !$stmt->execute() || !$stmt->store_result() || $stmt->num_rows !== 1
+				|| !$stmt->bind_result($valor) || $stmt->fetch() !== true) {
+				throw new RuntimeException('WEB_ENROLLMENT_SMTP_PARAMS_UNAVAILABLE');
+			}
+			$parts = explode('|', (string) $valor);
+			if (count($parts) < 3 || $parts[0] === '' || $parts[1] === ''
+				|| trim($parts[2]) === '') {
+				throw new RuntimeException('WEB_ENROLLMENT_SMTP_PARAMS_UNAVAILABLE');
+			}
+			$stmt->free_result();
+			return [$parts[0], $parts[1], $parts[2]];
+		} finally {
+			if (isset($stmt) && $stmt) {
+				$connexio->closeStmt();
+			}
+		}
+	};
+	$usernameInsc = $passwordInsc = $nameUserInsc = null;
+	$username = $password = $nameUser = null;
+	if ($giftMailNotifications !== []) {
+		try {
+			[$usernameInsc, $passwordInsc, $nameUserInsc] = $loadMailCredentials('autentificacioInscripcioCopiaInscripcionsFormacio');
+		} catch (Throwable $credentialFailure) {
+			$giftMailIssues[] = 'PRIMARY_SMTP_CONFIGURATION_REVIEW';
+		}
+		try {
+			[$username, $password, $nameUser] = $loadMailCredentials('autentificacioInscripcio');
+		} catch (Throwable $credentialFailure) {
+			$giftMailIssues[] = 'STANDARD_SMTP_CONFIGURATION_REVIEW';
+		}
+	}
+
 	$sendGovernedGiftMail(
 		'GIFT_REDEEM_INTERNAL_DETAIL_PRIMARY',
 		'inscripcions@formacio.prisma.cat',
@@ -887,7 +893,8 @@ try {
 				$subjectMailInsc,
 				$msgInsc
 			);
-		}
+		},
+		$usernameInsc !== null
 	);
 
 	$sendGovernedGiftMail(
@@ -908,7 +915,8 @@ try {
 				$subject2,
 				$missatge
 			);
-		}
+		},
+		$username !== null
 	);
 
 	$sendGovernedGiftMail(
@@ -929,7 +937,8 @@ try {
 				$subject,
 				$missatge
 			);
-		}
+		},
+		$username !== null
 	);
 
 	$sendGovernedGiftMail(
@@ -951,66 +960,9 @@ try {
 				$subjectMailInsc,
 				$msgInsc
 			);
-		}
+		},
+		$username !== null
 	);
-
-	if ($mailingBD == '1') {
-		$cnsMailing = "SELECT ID FROM mailing WHERE MAIL=?";
-		$stmt=$connexio->prepare($cnsMailing);
-		$stmt->bind_param("s", $emailBD);
-		$stmt->execute();
-		$stmt->store_result();
-		if ( $stmt->num_rows <= 0 ) {
-			$connexio->closeStmt();
-
-			$insertMailing = "INSERT INTO mailing (mail, nom, usuari) VALUES (?, ?, ?)";
-			$stmt=$connexio->prepare($insertMailing);
-			$stmt->bind_param("sss", $emailBD, $nomBD, $usuariBD);
-			$stmt->execute();
-			
-		}
-		$connexio->closeStmt();
-	}
-
-	// Keep the legacy Spanish catalog isolated; skip non-Latin-1 names pending catalog migration.
-	if (PostalAddressValidation::usesSpanishCatalog($countryBD, $codiPostalBD)
-		&& preg_match('/[^\x{0000}-\x{00FF}]/u', $poblacioBD) === 0) {
-	$cnsPoble = "SELECT ID FROM poblacions WHERE CP=? AND POBLE=?";
-	$stmt=$connexio->prepare($cnsPoble);
-	$stmt->bind_param("ss", $codiPostalBD, $poblacioBD);
-	$stmt->execute();
-	$stmt->store_result();
-	if ( $stmt->num_rows <= 0 ) {
-		$connexio->closeStmt();
-
-		$insertMailing = "INSERT INTO poblacions_validar (CP, POBLE) VALUES (?,?)";
-		$stmt=$connexio->prepare($insertMailing);
-		$stmt->bind_param("ss", $codiPostalBD, $poblacioBD);
-		$stmt->execute();
-		
-	}
-	$connexio->closeStmt();
-	}
-
-
-	/* ######################################################################### */
-
-	//buscar el username i el password d'autentificació de prisma
-	$cnsParam = "SELECT VALOR FROM params WHERE TIPUS=? AND DATAI<=CURRENT_TIMESTAMP
-					AND (DATAF IS NULL OR DATAF>=CURRENT_TIMESTAMP)";
-	$stmt=$connexio->prepare($cnsParam);
-	$stmt->bind_param("s", $tipusParam);
-	$tipusParam = 'autentificacioInscripcio';
-	$stmt->execute();
-	$stmt->bind_result($valor);
-	$stmt->fetch();
-	$autentificacioInscripcio = explode('|',$valor);
-	$username = $autentificacioInscripcio[0];
-	$password = $autentificacioInscripcio[1];
-	$connexio->closeStmt();
-
-	$subject = $headerMail("Inscripció al curs regal ".$titolCurs);
-	$subject2 = $headerMail("Inscripció al curs regal ".$titolCurs." ".$dataInsc);
 
 	$sendGovernedGiftMail(
 		'GIFT_REDEEM_RESGUARD_SECONDARY',
@@ -1031,7 +983,8 @@ try {
 				$subject2,
 				$missatge
 			);
-		}
+		},
+		$username !== null
 	);
 
 	$sendGovernedGiftMail(
@@ -1053,8 +1006,60 @@ try {
 				$subject,
 				$missatge
 			);
-		}
+		},
+		$username !== null
 	);
+
+	try {
+	if ($mailingBD == '1') {
+		$cnsMailing = "SELECT ID FROM mailing WHERE MAIL=?";
+		$stmt=$connexio->prepare($cnsMailing);
+		$stmt->bind_param("s", $emailBD);
+		$stmt->execute();
+		$stmt->store_result();
+		if ( $stmt->num_rows <= 0 ) {
+			$connexio->closeStmt();
+
+			$insertMailing = "INSERT INTO mailing (mail, nom, usuari) VALUES (?, ?, ?)";
+			$stmt=$connexio->prepare($insertMailing);
+			$stmt->bind_param("sss", $emailBD, $nomBD, $usuariBD);
+			$stmt->execute();
+			
+		}
+		$connexio->closeStmt();
+	}
+
+	} catch (Throwable $auxFailure) {
+		error_log('UC018_GIFT_MAILING_REVIEW enrollment_id=' . (int) $idInserit);
+		try { $connexio->closeStmt(); } catch (Throwable $ignoredCloseFailure) {}
+	}
+
+	try {
+	// Keep the legacy Spanish catalog isolated; skip non-Latin-1 names pending catalog migration.
+	if (PostalAddressValidation::usesSpanishCatalog($countryBD, $codiPostalBD)
+		&& preg_match('/[^\x{0000}-\x{00FF}]/u', $poblacioBD) === 0) {
+	$cnsPoble = "SELECT ID FROM poblacions WHERE CP=? AND POBLE=?";
+	$stmt=$connexio->prepare($cnsPoble);
+	$stmt->bind_param("ss", $codiPostalBD, $poblacioBD);
+	$stmt->execute();
+	$stmt->store_result();
+	if ( $stmt->num_rows <= 0 ) {
+		$connexio->closeStmt();
+
+		$insertMailing = "INSERT INTO poblacions_validar (CP, POBLE) VALUES (?,?)";
+		$stmt=$connexio->prepare($insertMailing);
+		$stmt->bind_param("ss", $codiPostalBD, $poblacioBD);
+		$stmt->execute();
+		
+	}
+	$connexio->closeStmt();
+	}
+
+
+	} catch (Throwable $auxFailure) {
+		error_log('UC018_GIFT_POSTAL_REVIEW enrollment_id=' . (int) $idInserit);
+		try { $connexio->closeStmt(); } catch (Throwable $ignoredCloseFailure) {}
+	}
 
 	if ($giftMailIssues !== []) {
 		// CONSUMED + RECONCILED has already succeeded. Mail is a separate
