@@ -31,17 +31,31 @@ try {
             $keys=array_keys($cmd);sort($keys);
             $id=$cmd['enrollment_id']??null;
             $identity=$cmd['recipient_identity']??null;
+            $type=$cmd['recipient_document_type']??null;
+            $country=$cmd['recipient_issuer_country']??null;
             $ref=$cmd['verification_ref']??null;
-            if ($keys!==['action','enrollment_id','recipient_identity','verification_ref','verified']
+            if ($keys!==['action','enrollment_id','recipient_document_type','recipient_identity','recipient_issuer_country','verification_ref','verified']
                 || !is_int($id)||$id<1||$id>2147483647
                 || !is_string($identity)||strlen($identity)>80
+                || !is_string($type)||!in_array($type,['LEGACY','DNI','NIE','PASSAPORT','DOC_ID_ESTRANGER','ALTRE_ACREDITATIU'],true)
+                || !is_string($country)
                 || !is_string($ref)||!preg_match('/^[A-Za-z0-9._:-]{3,100}$/D',$ref)
                 || ($cmd['verified']??null)!==true) throw new RuntimeException('Verificació incompleta',422);
-            $identity=preg_replace('/[^A-Z0-9]/','',strtoupper(trim($identity)));
-            if (!is_string($identity)||$identity==='') throw new RuntimeException('Identificació no vàlida',422);
-            $command=['enrollment_id'=>$id,'verified_recipient_party_key'=>'person:id:'.hash('sha256',$identity),
+            $identity=strtoupper(trim($identity));
+            $country=strtoupper(trim($country));
+            if (in_array($type,['DNI','NIE'],true)) {
+                $identity=(string)preg_replace('/[\s.\-]+/u','',$identity);
+                if ($country!=='ES') throw new RuntimeException('País emissor no vàlid',422);
+            }
+            if ($identity===''||strlen($identity)>30
+                || preg_match('/[^\x20-\x7e]/',$identity)
+                || ($type==='LEGACY' ? $country!=='' : preg_match('/^[A-Z]{2}$/D',$country)!==1)
+                || ($type!=='LEGACY' && preg_match('/\A[A-Z0-9][A-Z0-9 .\/-]*[A-Z0-9]\z/D',$identity)!==1)) {
+                throw new RuntimeException('Identificació no vàlida',422);
+            }
+            $command=['enrollment_id'=>$id,'verified_recipient_document_key'=>'person:id:'.hash('sha256','UC087-GIFT-V2|'.$type.'|'.$country.'|'.$identity),
                 'verification_ref_hash'=>hash('sha256',$ref)];
-            unset($identity,$ref,$cmd,$raw);
+            unset($identity,$type,$country,$ref,$cmd,$raw);
             session_write_close();
             require_once $root.'/app/SifInternalApiClient.php';
             $key=(string)getenv('SIF_UC018_RECOVERY_KEY_ID');
@@ -98,7 +112,7 @@ try {
 <!doctype html>
 <html lang="ca"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Gestió de targetes regal · PrisMa</title><link rel="stylesheet" href="/css/gift-card-recovery.css">
-<script defer src="/js/gift-card-recovery.js"></script></head>
+<script defer src="/js/gift-card-recovery.js?v=uc087-doc-v2"></script></head>
 <body><main id="gift-recovery" data-csrf="<?= $csrf ?>" data-can-resend="<?= $canResend?'1':'0' ?>">
 <a href="/home/">Tornar a la intranet</a>
 <h1>Gestió de targetes regal</h1>
@@ -123,7 +137,15 @@ try {
 <label for="gift-enrollment">Identificador de matrícula</label>
 <input id="gift-enrollment" type="number" min="1" max="2147483647" step="1" required>
 <label for="gift-recipient-id">Document identificatiu del destinatari verificat</label>
-<input id="gift-recipient-id" type="text" maxlength="80" required autocomplete="off">
+<input id="gift-recipient-id" type="text" maxlength="30" required autocomplete="off">
+<label for="gift-recipient-type">Tipus de document verificat</label>
+<select id="gift-recipient-type" required>
+<option value="">Selecciona el tipus</option><option value="DNI">DNI</option><option value="NIE">NIE</option>
+<option value="PASSAPORT">Passaport</option><option value="DOC_ID_ESTRANGER">Document estranger</option>
+<option value="ALTRE_ACREDITATIU">Altre acreditatiu</option><option value="LEGACY">Històric sense classificació</option>
+</select>
+<label for="gift-recipient-country">País emissor (codi ISO de dues lletres; buit només en històrics sense classificació)</label>
+<input id="gift-recipient-country" type="text" maxlength="2" pattern="[A-Za-z]{2}" autocomplete="off">
 <label for="gift-verification-ref">Referència interna de verificació (sense dades personals)</label>
 <input id="gift-verification-ref" type="text" minlength="3" maxlength="100" pattern="[A-Za-z0-9._:-]{3,100}" required>
 <label><input id="gift-identity-verified" type="checkbox" required> He verificat la identitat del destinatari i la seva titularitat sobre aquesta matrícula.</label>

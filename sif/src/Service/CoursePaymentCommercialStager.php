@@ -283,25 +283,28 @@ final class CoursePaymentCommercialStager
         $nif = $this->requiredString($inscription, 'DNI', 'inscription.DNI');
         $email = trim((string) ($inscription['CORREU'] ?? ''));
 
-        $existing = $this->parties->find(
+        $partySnapshot = CommercialParticipantDocumentEvidence::freeze([
+            'source' => 'legacy_inscription',
+            'source_id' => $inscriptionId,
+        ], $inscription, $inscriptionId);
+
+        // A changed legacy key must not create another participant on this
+        // single-enrollment operation. Read the one role under the existing lock.
+        $existing = $this->parties->findByOperationAndRole(
             $db,
             $uuidOperation,
-            $partyKey,
             'PARTICIPANT',
             true
         );
         if ($existing !== null) {
-            if ((string) $existing['NIF_CIF'] !== $nif
+            CommercialParticipantDocumentEvidence::assertMatches($existing['SNAPSHOT_JSON'] ?? null, $partySnapshot);
+            if ((string) $existing['PARTY_KEY'] !== $partyKey
+                || (string) $existing['NIF_CIF'] !== $nif
                 || (string) $existing['NOM_RAO'] !== $name
                 || ($existing['EMAIL'] ?? null) !== ($email === '' ? null : $email)
                 || (string) $existing['PRODUCT_CODE'] !== $courseCode
                 || (string) $existing['PRODUCT_EDITION'] !== $edition
                 || !$this->moneyEquals($existing['LINE_AMOUNT'] ?? null, $amount)
-                || $this->canonicalJson((string) ($existing['SNAPSHOT_JSON'] ?? ''))
-                    !== $this->canonicalJson($this->json([
-                        'source' => 'legacy_inscription',
-                        'source_id' => $inscriptionId,
-                    ]))
             ) {
                 throw SifException::conflict(
                     'Course commercial participant conflicts with the authoritative snapshot'
@@ -321,10 +324,7 @@ final class CoursePaymentCommercialStager
             'product_code' => $courseCode,
             'product_edition' => $edition,
             'line_amount' => $amount,
-            'snapshot_json' => $this->json([
-                'source' => 'legacy_inscription',
-                'source_id' => $inscriptionId,
-            ]),
+            'snapshot_json' => $this->json($partySnapshot),
         ]);
     }
 

@@ -25,6 +25,19 @@ if ($selector === null) {
 }
 
 try {
+    // Read an explicit operator recipient declaration from private stdin, not argv.
+    if (in_array('--billing-confirmation-stdin', array_slice($argv, 1), true)) {
+        $raw = stream_get_contents(STDIN, 16385);
+        if (!is_string($raw) || strlen($raw) > 16384) {
+            throw SifException::validation('Invalid manual gift fiscal confirmation input');
+        }
+        try {
+            $input['manual_billing_confirmation'] = json_decode($raw, true, 32, JSON_THROW_ON_ERROR);
+        } catch (\JsonException $exception) {
+            throw SifException::validation('Invalid manual gift fiscal confirmation JSON');
+        }
+        unset($raw);
+    }
     $legacyDb = ConnectionFactory::makeLegacy($config);
     $snapshot = loadGiftSnapshot($legacyDb, $selector);
     $payload = (new ManualGiftInvoicePayloadBuilder())->buildFromSnapshot($snapshot, $input);
@@ -92,10 +105,10 @@ function loadGiftSnapshot(\PDO $legacyDb, array $selector): array
 {
     $repository = new LegacyGiftSnapshotRepository();
     if (($selector['type'] ?? '') === 'id') {
-        return $repository->loadById($legacyDb, (int) ($selector['value'] ?? 0));
+        return $repository->loadById($legacyDb, (int) ($selector['value'] ?? 0), true);
     }
 
-    return $repository->loadByCode($legacyDb, (string) ($selector['value'] ?? ''));
+    return $repository->loadByCode($legacyDb, (string) ($selector['value'] ?? ''), true);
 }
 
 function amount(mixed $value): string
@@ -144,7 +157,7 @@ function usage(string $script): void
 {
     fwrite(
         STDERR,
-        "Usage: php sif/scripts/{$script}-manual-gift.php (--gift-id=ID|--gift-code=CODI) AMOUNT MOVEMENT_DATE [--reference=REF] [--bank=BANK] [--notes=TEXT] [--created-by=USER]\n"
+        "Usage: php sif/scripts/{$script}-manual-gift.php (--gift-id=ID|--gift-code=CODI) AMOUNT MOVEMENT_DATE [--reference=REF] [--bank=BANK] [--notes=TEXT] [--created-by=USER] [--billing-confirmation-stdin]\n"
     );
     exit(1);
 }

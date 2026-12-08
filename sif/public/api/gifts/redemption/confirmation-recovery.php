@@ -57,9 +57,9 @@ try {
     if (!is_array($cmd)||array_is_list($cmd)) throw SifException::validation('Invalid recovery command');
     $keys=array_keys($cmd);sort($keys);
     $id=$cmd['enrollment_id']??null;
-    $party=$cmd['verified_recipient_party_key']??null;
+    $party=$cmd['verified_recipient_document_key']??null;
     $reference=$cmd['verification_ref_hash']??null;
-    if ($keys!==['enrollment_id','verification_ref_hash','verified_recipient_party_key']
+    if ($keys!==['enrollment_id','verification_ref_hash','verified_recipient_document_key']
         || !is_int($id)||$id<1||$id>2147483647
         || !is_string($party)||!preg_match('/^person:id:[a-f0-9]{64}$/D',$party)
         || !is_string($reference)||!preg_match('/^[a-f0-9]{64}$/D',$reference)) {

@@ -14,6 +14,7 @@ use Prisma\Sif\Service\GiftRedemptionService;
 use Prisma\Sif\Service\GiftRedemptionTrustedContextResolver;
 use Prisma\Sif\Service\LegacyGiftUsageReconciler;
 use Prisma\Sif\Tests\Support\Assert;
+use Prisma\Sif\Tests\Support\GiftDestinationCatalogFixture;
 use Prisma\Sif\Tests\Support\Fixtures;
 use Prisma\Sif\Tests\Support\TestDatabase;
 
@@ -23,6 +24,7 @@ final class GiftRedemptionEndToEndTest
     {
         $db = TestDatabase::fresh();
         $this->createLegacyTables($db);
+        GiftDestinationCatalogFixture::create($db, 'COURSE-E2E', 2026, '09');
 
         $giftCode = 'GIFT-E2E-SECRET-001';
         $gift = [
@@ -361,12 +363,15 @@ final class GiftRedemptionEndToEndTest
                 MES VARCHAR(12) NOT NULL,
                 CURS VARCHAR(80) NOT NULL,
                 DNI VARCHAR(30) NOT NULL,
+                TIPUS_DOCUMENT VARCHAR(24) NULL,
+                PAIS_EMISSOR_DOCUMENT CHAR(2) NULL,
                 NOM VARCHAR(100) NOT NULL,
                 COGNOMS VARCHAR(160) NOT NULL,
                 A_PAGAR DECIMAL(12,2) NOT NULL,
                 FACTURA_RELACIONADA INT NULL,
                 pag_observacions VARCHAR(255) NULL,
                 IDPAG INT NOT NULL,
+                TIPUS_INSC VARCHAR(1) NOT NULL DEFAULT "I",
                 OBSERVACIONS VARCHAR(255) NULL,
                 CORREU VARCHAR(255) NOT NULL DEFAULT \'student@example.test\'
             )'

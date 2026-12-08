@@ -2,6 +2,7 @@
 
 namespace Prisma\Sif\Service;
 
+use Prisma\Sif\Database\CommercialOperationPartyDocumentCapacityGuard;
 use Prisma\Sif\Domain\DecimalAmount;
 use Prisma\Sif\Domain\UuidGenerator;
 use Prisma\Sif\Exception\SifException;
@@ -83,6 +84,9 @@ final class GiftPurchaseCommercialStager
         $created = false;
 
         if ($operation === null) {
+            // Preserve the established PAYER role limit; the academic 30-char
+            // migration is not authority to widen a payer/fiscal identifier.
+            CommercialOperationPartyDocumentCapacityGuard::assertRoleValue('PAYER', $buyerNif);
             $uuidOperation = $this->uuids->generate();
             try {
                 $this->operations->insert($db, [
@@ -227,8 +231,13 @@ final class GiftPurchaseCommercialStager
             "SELECT PARTY_KEY FROM commercial_operation_party
              WHERE UUID_OPERATION = ? AND PARTY_ROLE = 'PAYER' FOR UPDATE"
         );
-        $payerRows->execute([$uuidOperation]);
+        if (!$payerRows || $payerRows->execute([$uuidOperation]) !== true) {
+            throw SifException::unavailable('Frozen gift payer evidence is unavailable');
+        }
         $frozenPayers = $payerRows->fetchAll(\PDO::FETCH_COLUMN);
+        if ($payerRows->errorCode() !== '00000') {
+            throw SifException::unavailable('Frozen gift payer evidence is unavailable');
+        }
         if (count($frozenPayers) > 1) {
             throw SifException::conflict('Gift purchase already has multiple payer identities');
         }
@@ -252,7 +261,7 @@ final class GiftPurchaseCommercialStager
             if (!is_array($storedProvenance)
                 || (string) ($storedProvenance['source'] ?? '') !== $payerSource
                 || (string) ($storedProvenance['gift_id'] ?? '') !== (string) $giftId
-                || $this->canonicalNif((string) $existing['NIF_CIF']) !== $this->canonicalNif($nif)
+                || !$this->matchesFrozenPayerDocument((string) $existing['NIF_CIF'], $nif, $payerSource)
                 || (string) $existing['NOM_RAO'] !== $name
                 || !$this->moneyEquals($existing['LINE_AMOUNT'] ?? null, $amount)
             ) {
@@ -380,6 +389,21 @@ final class GiftPurchaseCommercialStager
         } catch (\InvalidArgumentException) {
             return false;
         }
+    }
+
+    /** Keep the historical party key, but never treat it as documentary proof.
+     * Neither a declared PAYER nor a legacy buyer has reliable type/country in
+     * this frozen row. A separator difference requires reconciliation; do not
+     * infer a Spanish document or rewrite the stored key to make a replay pass.
+     */
+    private function matchesFrozenPayerDocument(string $stored, string $declared, string $source): bool
+    {
+        if (!in_array($source, ['pay_checkout_declared', 'legacy_gift_buyer'], true)) {
+            return false;
+        }
+        $stored = strtoupper(trim($stored));
+        $declared = strtoupper(trim($declared));
+        return $stored !== '' && $stored === $declared;
     }
 
     private function canonicalNif(string $value): string
