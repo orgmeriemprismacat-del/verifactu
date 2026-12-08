@@ -2,6 +2,7 @@
   "environment": "development",
   "sifFiles": [
     "config/ENVIRONMENTS.md",
+    "config/UC017-WEB-GIFT-HTTPS.md",
     "config/README.md",
     "config/SifDatabaseCredentialBoundary.php",
     "config/aeat-production-release.example.json",
