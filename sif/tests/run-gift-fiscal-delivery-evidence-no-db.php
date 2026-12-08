@@ -32,7 +32,7 @@ $origin = [
     'UUID_FACTURA'=>$invoice,'UUID_PAYMENT'=>$payment,'UUID_OPERATION'=>$operation,
     'UUID_INTENT'=>$intent,'UUID_ENTITLEMENT'=>$entitlement,
     'SOURCE_TYPE'=>'REGAL','SOURCE_ID'=>'42','OPERATION_TYPE'=>'GIFT_PURCHASE','operation_status'=>'COMPLETED',
-    'TIPUS_MOVIMENT'=>'CHARGE','ESTAT'=>'CONFIRMED','DS_ORDER'=>'1234ABC','IMPORT'=>'100.00',
+    'TIPUS_MOVIMENT'=>'CHARGE','ESTAT'=>'CONFIRMED','METODE'=>'REDSYS','DS_ORDER'=>'1234ABC','IMPORT'=>'100.00',
     'intent_order'=>'1234ABC','intent_source'=>'REGAL','intent_source_id'=>'42','IDPAG'=>null,
     'intent_status'=>'PENDING','entitlement_rule'=>['legacy_gift_id'=>42],'CODE_HASH'=>$codeHash,'NET_AMOUNT'=>'100.00',
     'EXPECTED_AMOUNT'=>'100.00','FACE_VALUE'=>'100.00','IMPORT_ASSIGNAT'=>'100.00',
@@ -67,6 +67,8 @@ $check($run($origin,$snapshot,$current,$relation,$reordered)===$proof,'billing o
 
 $cases = [
     'wrong charge'=>['origin','ESTAT','PENDING'],
+    'transfer cannot use automatic PAY fiscal authorization'=>['origin','METODE','TRANSFERENCIA'],
+    'missing bank method'=>['origin','METODE',null],
     'wrong allocation'=>['origin','IMPORT_ASSIGNAT','90.00'],
     'wrong order'=>['origin','intent_order','1234DEF'],
     'wrong currency'=>['origin','intent_currency','USD'],

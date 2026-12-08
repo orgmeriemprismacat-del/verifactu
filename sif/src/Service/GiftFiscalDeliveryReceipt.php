@@ -21,6 +21,7 @@ final class GiftFiscalDeliveryReceipt
             || ($row['STATUS'] ?? null) !== 'SENDING') {
             throw SifException::conflict('REGAL fiscal dispatch requires durable claim');
         }
+        GiftFiscalDeliveryPolicy::assertRuntime($db);
         $environment = (string) getenv('SIF_ENV');
         $qa = getenv('SIF_DEV_SMTP_TEST_RECIPIENT');
         $proof = self::dispatchProof($row, $attempt, $prepared, $environment, is_string($qa) ? $qa : '');
@@ -103,9 +104,12 @@ final class GiftFiscalDeliveryReceipt
         $to = self::email($prepared['to']??null);
         $mode = match ($environment) {
             'development'=>'QA_REDIRECT',
-            'preproduction'=>'FISCAL_CONTACT',
+            'preproduction','production'=>'FISCAL_CONTACT',
             default=>throw SifException::conflict('REGAL fiscal dispatch environment invalid'),
         };
+        if (GiftFiscalDeliveryPolicy::isInternalArchive($to)) {
+            throw SifException::conflict('REGAL fiscal dispatch cannot target the internal resguard');
+        }
         $actualHash = hash('sha256',$to);
         if ($mode==='QA_REDIRECT') {
             if (!hash_equals(self::email($qa),$to)) {
@@ -186,7 +190,7 @@ final class GiftFiscalDeliveryReceipt
             $mode=$proof['mode']??null;
             $actual=$proof['actual_recipient_hash']??null;
             if (!is_array($proof) || !self::hash($actual)
-                || !in_array([$env,$mode],[['development','QA_REDIRECT'],['preproduction','FISCAL_CONTACT']],true)
+                || !in_array([$env,$mode],[['development','QA_REDIRECT'],['preproduction','FISCAL_CONTACT'],['production','FISCAL_CONTACT']],true)
                 || ($event['REQUEST_ID']??null)!==$attempt
                 || ($event['SOURCE_ENVIRONMENT']??null)!==strtoupper($env)
                 || ($event['REASON_CODE']??null)!==$mode

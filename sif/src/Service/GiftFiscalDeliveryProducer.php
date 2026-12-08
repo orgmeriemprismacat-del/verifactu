@@ -16,13 +16,11 @@ use Prisma\Sif\Repository\SifAuditEventRepository;
  */
 final class GiftFiscalDeliveryProducer
 {
-    public const POLICY_ENV = 'SIF_GIFT_FISCAL_DELIVERY_POLICY';
+    public const POLICY_ENV = GiftFiscalDeliveryPolicy::POLICY_ENV;
 
     public static function enabled(): bool
     {
-        return getenv(self::POLICY_ENV) === GiftFiscalDeliveryPlanner::POLICY
-            && in_array(getenv('SIF_ENV'), ['development','preproduction'], true)
-            && PrivatePaymentNotificationWorker::giftSmtpReady();
+        return GiftFiscalDeliveryPolicy::enabled();
     }
 
     public function enqueue(\PDO $db, string $invoiceUuid, string $documentRoot): array
@@ -32,7 +30,7 @@ final class GiftFiscalDeliveryProducer
         if (!self::enabled()) {
             return ['state'=>'POLICY_DISABLED','queued'=>false];
         }
-        Uc049InvoiceMailScope::assertEnvironment(Uc049InvoiceMailScope::FISCAL, true);
+        GiftFiscalDeliveryPolicy::assertRuntime($db);
         return FiscalInvoiceDeliveryFence::withLock($db, $invoiceUuid, function () use ($db, $invoiceUuid, $documentRoot): array {
             $planner = new GiftFiscalDeliveryPlanner();
             $plan = $planner->inspect($db, $invoiceUuid);

@@ -28,7 +28,7 @@ final class GiftFiscalDeliveryEvidence
         $origin = $this->one($db, "SELECT o.UUID_OPERATION, o.UUID_FACTURA, o.UUID_PAYMENT,
             o.SOURCE_TYPE, o.SOURCE_ID, o.OPERATION_TYPE, o.STATUS AS operation_status,
             o.NET_AMOUNT, o.CURRENCY AS operation_currency,
-            p.TIPUS_MOVIMENT, p.ESTAT, p.DS_ORDER, p.IMPORT,
+            p.TIPUS_MOVIMENT, p.ESTAT, p.METODE, p.DS_ORDER, p.IMPORT,
             i.UUID_INTENT, i.DS_ORDER AS intent_order, i.SOURCE_TYPE AS intent_source,
             i.SOURCE_ID AS intent_source_id, i.IDPAG, i.STATUS AS intent_status,
             i.EXPECTED_AMOUNT, i.CURRENCY AS intent_currency, i.SNAPSHOT_JSON,
@@ -107,6 +107,7 @@ final class GiftFiscalDeliveryEvidence
             || !in_array($origin['operation_status'] ?? null, ['PAID','INVOICED','COMPLETED'], true)
             || ($origin['TIPUS_MOVIMENT'] ?? null) !== 'CHARGE'
             || ($origin['ESTAT'] ?? null) !== 'CONFIRMED'
+            || ($origin['METODE'] ?? null) !== 'REDSYS'
             || !is_string($order) || preg_match('/^[0-9]{4}[A-Za-z0-9]{0,8}$/D', $order) !== 1
             || ($origin['intent_order'] ?? null) !== $order
             || ($origin['intent_source'] ?? null) !== 'REGAL'
@@ -152,6 +153,9 @@ final class GiftFiscalDeliveryEvidence
         }
         $email = self::email($billing['email'] ?? null);
         $buyer = self::email($gift['MAILC'] ?? null);
+        if (GiftFiscalDeliveryPolicy::isInternalArchive($email)) {
+            throw SifException::conflict('REGAL fiscal recipient is reserved for internal resguard');
+        }
         Uc049FiscalAttachmentRecipientGuard::assertMatches($current, $frozen, $invoiceUuid, $email);
         return [
             'invoice_uuid' => $invoiceUuid,

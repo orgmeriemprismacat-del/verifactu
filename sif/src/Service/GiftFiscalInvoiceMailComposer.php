@@ -16,7 +16,7 @@ final class GiftFiscalInvoiceMailComposer
         if (!GiftFiscalDeliveryProducer::enabled()) {
             throw SifException::unavailable('REGAL fiscal delivery policy disabled');
         }
-        Uc049InvoiceMailScope::assertEnvironment(Uc049InvoiceMailScope::FISCAL,true);
+        GiftFiscalDeliveryPolicy::assertRuntime($db);
         $uuid=$row['UUID_NOTIFICATION']??null;
         $invoice=$row['UUID_FACTURA']??null;
         if (!is_string($uuid) || !is_string($invoice)
@@ -63,6 +63,7 @@ final class GiftFiscalInvoiceMailComposer
                 $contact=$this->one($db,'SELECT BILLING_EMAIL, NUM_VISIBLE FROM factura WHERE UUID_FACTURA=? LIMIT 2',[$invoice]);
                 $email=strtolower(trim((string)($contact['BILLING_EMAIL']??'')));
                 if (!filter_var($email,FILTER_VALIDATE_EMAIL)
+                    || GiftFiscalDeliveryPolicy::isInternalArchive($email)
                     || !hash_equals($message['recipient_hash'],hash('sha256',$email))) {
                     throw SifException::conflict('REGAL fiscal recipient changed');
                 }

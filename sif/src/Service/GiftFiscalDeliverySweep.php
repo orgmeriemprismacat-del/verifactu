@@ -21,6 +21,7 @@ final class GiftFiscalDeliverySweep
             || $scan->getAttribute(\PDO::ATTR_ERRMODE)!==\PDO::ERRMODE_EXCEPTION) {
             throw SifException::conflict('REGAL fiscal sweep requires independent committed reads');
         }
+        GiftFiscalDeliveryPolicy::assertRuntime($scan);
         // Separate from per-invoice fence; the scan connection never runs a producer.
         $lock='uc017_fiscal_sweep_v1';
         if ($this->lock($scan,'SELECT GET_LOCK(?,0)',$lock)!=='1') {

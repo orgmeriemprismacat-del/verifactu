@@ -103,10 +103,12 @@ final class NotificationPhpMailerTransport implements NotificationMailTransportI
         $recipient = $message['to'] ?? null;
         $attachments = $message['attachments'] ?? null;
         if (!preg_match('/^UC017\\|FISCAL\\|[a-f0-9]{64}$/D', $messageKey)
-            || !in_array($runtimeEnv, ['development', 'preproduction'], true)
+            || !in_array($runtimeEnv, ['development', 'preproduction', 'production'], true)
+            || ($runtimeEnv === 'production' && !GiftFiscalDeliveryPolicy::enabled())
             || $transportEnv !== $runtimeEnv
             || !is_string($recipient) || !filter_var($recipient, FILTER_VALIDATE_EMAIL)
             || !filter_var($destination, FILTER_VALIDATE_EMAIL)
+            || GiftFiscalDeliveryPolicy::isInternalArchive($destination)
             || !hash_equals(strtolower($recipient), strtolower($destination))
             || ($message['archive_payment_copy'] ?? null) !== false
             || !is_array($attachments) || !array_is_list($attachments) || count($attachments) !== 1

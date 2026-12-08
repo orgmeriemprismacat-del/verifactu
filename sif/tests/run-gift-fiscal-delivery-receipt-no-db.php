@@ -31,6 +31,9 @@ $check=static function(bool $ok,string $label)use(&$count):void {
 };
 $proof=Receipt::dispatchProof($row,$attempt,$prepared,'preproduction','qa@example.test');
 $audit=[$event($proof)];
+$prodProof=Receipt::dispatchProof($row,$attempt,$prepared,'production','qa@example.test');
+$check(Receipt::classify($row,$attempts,[$event($prodProof)])==='SMTP_ACCEPTED_FISCAL_CONTACT','PROD fiscal ACK is not DEV QA');
+$check(Receipt::classify($row,$attempts,[array_replace($event($prodProof),['SOURCE_ENVIRONMENT'=>'PREPRODUCTION'])])==='ACCEPTANCE_REVIEW','production audit environment mismatch');
 $check(Receipt::classify($row,$attempts,$audit)==='SMTP_ACCEPTED_FISCAL_CONTACT','accepted fiscal contact');
 $qaProof=Receipt::dispatchProof($row,$attempt,array_replace($prepared,['to'=>'qa@example.test']),'development','qa@example.test');
 $check(Receipt::classify($row,$attempts,[$event($qaProof)])==='SMTP_ACCEPTED_QA','QA not fiscal acceptance');
@@ -56,7 +59,9 @@ foreach ([
     ['wrong attachment',array_replace($prepared,['attachments'=>[['name'=>'factura.pdf','bytes'=>'bad']]]),'preproduction'],
     ['extra attachment',array_replace($prepared,['attachments'=>[$prepared['attachments'][0],$prepared['attachments'][0]]]),'preproduction'],
     ['archive copy',array_replace($prepared,['archive_payment_copy'=>true]),'preproduction'],
-    ['production disabled',$prepared,'production'],
+    ['production recipient mismatch',array_replace($prepared,['to'=>'other@example.test']),'production'],
+    ['reserved resguard',array_replace($prepared,['to'=>'resguard.gestio@formacio.prisma.cat']),'production'],
+    ['test environment denied',$prepared,'test'],
 ] as [$label,$message,$env]) {
     $failed=false;
     try { Receipt::dispatchProof($row,$attempt,$message,$env,'qa@example.test'); }
