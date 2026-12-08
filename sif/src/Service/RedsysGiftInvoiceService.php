@@ -59,7 +59,10 @@ final class RedsysGiftInvoiceService implements RedsysIntentHandler
 
         $notification = $this->validatedNotification($sifDb, $dsOrder);
         $amount = $this->amount($notification);
-        $snapshot = $this->legacySnapshots->loadById($legacyDb, $giftId);
+        // An existing intent owns the fiscal snapshot; only a no-intent recovery
+        // needs current buyer classification to deny an unproved fiscal fallback.
+        $forFiscalReview = (new RedsysPaymentIntentRepository())->findByDsOrder($sifDb, $dsOrder) === null;
+        $snapshot = $this->legacySnapshots->loadById($legacyDb, $giftId, $forFiscalReview);
 
         return $this->issueSnapshot($sifDb, $dsOrder, $snapshot, $amount);
     }
@@ -77,7 +80,10 @@ final class RedsysGiftInvoiceService implements RedsysIntentHandler
 
         $notification = $this->validatedNotification($sifDb, $dsOrder);
         $amount = $this->amount($notification);
-        $snapshot = $this->legacySnapshots->loadByCode($legacyDb, $giftCode);
+        // An existing intent owns the fiscal snapshot; only a no-intent recovery
+        // needs current buyer classification to deny an unproved fiscal fallback.
+        $forFiscalReview = (new RedsysPaymentIntentRepository())->findByDsOrder($sifDb, $dsOrder) === null;
+        $snapshot = $this->legacySnapshots->loadByCode($legacyDb, $giftCode, $forFiscalReview);
 
         return $this->issueSnapshot($sifDb, $dsOrder, $snapshot, $amount);
     }
@@ -204,6 +210,13 @@ final class RedsysGiftInvoiceService implements RedsysIntentHandler
                 throw SifException::conflict('Gift receipt requires its authoritative Redsys intent');
             }
             // Compatibility only for the historical operator recovery path.
+            // Fail closed if an intent disappeared between reads or the caller
+            // could not establish the buyer's classification from WEB.
+            $gift = $snapshot['gift'];
+            if (!array_key_exists('TIPUS_DOCUMENT_COMPRADOR', $gift)
+                || !array_key_exists('PAIS_EMISSOR_DOCUMENT_COMPRADOR', $gift)) {
+                throw SifException::conflict('Gift recovery lacks buyer classification evidence');
+            }
             return $snapshot;
         }
         if ((string) ($intent['DS_ORDER'] ?? '') !== $dsOrder

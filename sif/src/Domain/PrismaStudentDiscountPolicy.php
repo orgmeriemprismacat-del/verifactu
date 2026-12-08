@@ -39,10 +39,18 @@ final class PrismaStudentDiscountPolicy
             $generated = $this->generatedEqualsOne($row['GENERAT'] ?? null);
             $observations = strtoupper((string) ($row['OBSERVACIONS'] ?? ''));
 
+            // Only the history repository can attest a reconciled legacy gift.
+            $isGift = $status === 'R' || strtoupper((string) ($row['TIPUS_INSC'] ?? '')) === 'R'
+                || str_contains($observations, 'CURS REGAL');
+            if ($isGift && (!in_array($row['GIFT_RECONCILED'] ?? null, [1, '1'], true)
+                || !is_numeric($row['A_PAGAR'] ?? null) || $amountDue !== 0.0)) {
+                continue;
+            }
+
             $reason = null;
             if ($amountDue > 0.0 && $amountPaid > 0.0) {
                 $reason = 'POSITIVE_PAYMENT';
-            } elseif ($amountDue === 0.0 && str_contains($observations, 'CURS REGAL')) {
+            } elseif ($amountDue === 0.0 && $isGift) {
                 $reason = 'GIFT_COURSE';
             } elseif ($generated) {
                 $reason = 'GENERATED';

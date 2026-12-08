@@ -87,6 +87,38 @@ final class ManualGiftInvoiceServiceTest
         Assert::same([['REGAL-77']], $legacyDb->executedParams);
     }
 
+    public function testTypedBuyerRequiresIndependentManualFiscalRecipient(): void
+    {
+        $db = TestDatabase::fresh();
+        $gift = $this->giftRow();
+        $gift['TIPUS_DOCUMENT_COMPRADOR'] = 'PASSAPORT';
+        $gift['PAIS_EMISSOR_DOCUMENT_COMPRADOR'] = 'FR';
+        $gift['NIFC'] = 'AB/123';
+        $legacy = new ManualGiftLegacySpyPdo([$gift, $gift, $gift, $gift]);
+        $service = $this->service($db);
+        $input = ['amount' => '120.00', 'movement_date' => '2026-06-10', 'reference' => 'TRF-TYPED77'];
+        Assert::throws(SifException::class, fn() => $service->issueByGiftIdFromManualPayment($legacy, 77, $input), 409);
+        Assert::same(0, (int) $db->query('SELECT COUNT(*) FROM factura')->fetchColumn());
+        $input['manual_billing_confirmation'] = [
+            'gift_id' => 77,
+            'billing' => [
+                'name' => 'Empresa Factura', 'nif' => 'B12345678', 'address' => 'Carrer Nou 10',
+                'cp' => '08005', 'city' => 'Barcelona', 'province' => 'Barcelona',
+                'country' => 'ES', 'email' => 'factures@example.test',
+            ],
+        ];
+        $wrong = $input;
+        $wrong['manual_billing_confirmation']['gift_id'] = 78;
+        Assert::throws(SifException::class, fn() => $service->issueByGiftIdFromManualPayment($legacy, 77, $wrong), 422);
+        $first = $service->issueByGiftIdFromManualPayment($legacy, 77, $input);
+        $retry = $service->issueByGiftIdFromManualPayment($legacy, 77, $input);
+        Assert::same('B12345678', $db->query('SELECT BILLING_NIF_CIF FROM factura')->fetchColumn());
+        Assert::same($first['uuid_factura'], $retry['uuid_factura']);
+        Assert::same($first['uuid_payment'], $retry['uuid_payment']);
+        Assert::same(1, (int) $db->query('SELECT COUNT(*) FROM factura')->fetchColumn());
+        Assert::same(1, (int) $db->query('SELECT COUNT(*) FROM payment_transaction')->fetchColumn());
+    }
+
     public function testRejectsInvalidGiftIdBeforeLoadingLegacySnapshot(): void
     {
         $legacyDb = new ManualGiftLegacySpyPdo([]);
@@ -143,6 +175,8 @@ final class ManualGiftInvoiceServiceTest
             'CCURS' => 'COM',
             'NOMC' => 'Compradora Regal',
             'NIFC' => '55555555R',
+            'TIPUS_DOCUMENT_COMPRADOR' => null,
+            'PAIS_EMISSOR_DOCUMENT_COMPRADOR' => null,
             'MAILC' => 'compradora@example.test',
             'ADRECAC' => 'Carrer Regal 5',
             'POBLEC' => 'Barcelona',
@@ -210,5 +244,16 @@ final class ManualGiftLegacySpyStatement extends \PDOStatement
         $this->row = false;
 
         return $row;
+    }
+
+    public function fetchAll(int $mode = \PDO::FETCH_DEFAULT, mixed ...$args): array
+    {
+        $row = $this->fetch($mode);
+        return $row === false ? [] : [$row];
+    }
+
+    public function errorCode(): ?string
+    {
+        return '00000';
     }
 }

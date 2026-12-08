@@ -11,6 +11,17 @@ final class SifRedsysGiftIntentClient
             throw new RuntimeException('Invalid Redsys gift intent input');
         }
 
+        // Capture accepts UC087's declared document format up to 30, but
+        // commercial PAYER storage still has the authorized 20-char boundary.
+        // Fail before signing/transmitting; never truncate or substitute it.
+        $payerDocument = $billingConfirmation['payer']['document'] ?? null;
+        if (!is_string($payerDocument) || preg_match('/^[A-Z0-9.\\/\\- ]{3,30}$/D', $payerDocument) !== 1) {
+            throw new RuntimeException('GIFT_DECLARED_PAYER_INVALID');
+        }
+        if (strlen($payerDocument) > 20) {
+            throw new RuntimeException('GIFT_PAYER_STORAGE_CAPACITY');
+        }
+
         $baseUrl = rtrim((string) getenv('SIF_INTERNAL_API_BASE_URL'), '/');
         $keyId = trim((string) getenv('SIF_INTERNAL_API_KEY_ID'));
         $secret = trim((string) getenv('SIF_INTERNAL_API_SECRET'));

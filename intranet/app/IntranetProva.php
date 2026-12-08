@@ -135,9 +135,9 @@ class IntranetProva
 											 LIMIT 1",
 			"cnsAlumnePrisMa"		=> "SELECT ID FROM inscripcions WHERE DNI=? AND
 			                     ((A_PAGAR>0 AND PAGAMENT>0) OR
-			                     (A_PAGAR=0 AND OBSERVACIONS LIKE '%CURS REGAL%') OR
+			                     (A_PAGAR=0 AND (UPPER(COALESCE(`INSC CURS`, '')) = 'R' OR UPPER(COALESCE(TIPUS_INSC, '')) = 'R' OR UPPER(COALESCE(OBSERVACIONS, '')) LIKE '%CURS REGAL%')) OR
 			                     (A_PAGAR>0 AND PAGAMENT = 0 AND IDPAG = 0 AND FACTURA_RELACIONADA != NULL AND FACTURA_RELACIONADA != '')) AND
-			                     UPPER(`INSC CURS`)!='D' AND UPPER(`INSC CURS`)!='M'",
+			                     UPPER(`INSC CURS`)!='D' AND UPPER(`INSC CURS`)!='M' AND ((UPPER(COALESCE(inscripcions.`INSC CURS`, '')) <> 'R' AND UPPER(COALESCE(inscripcions.TIPUS_INSC, '')) <> 'R' AND UPPER(COALESCE(inscripcions.OBSERVACIONS, '')) NOT LIKE '%CURS REGAL%') OR ((SELECT COUNT(*) FROM regal g WHERE BINARY g.CODI = BINARY inscripcions.pag_observacions) = 1 AND EXISTS (SELECT 1 FROM regal g WHERE BINARY g.CODI = BINARY inscripcions.pag_observacions AND g.USAT = inscripcions.ID AND g.FACT_REL <=> inscripcions.FACTURA_RELACIONADA) AND inscripcions.A_PAGAR = 0))",
 			"buscarCursSegEd" 	=> "SELECT NOM_CURS, DATAI, DATAF, HORES, ID_PREU
 											FROM curs WHERE ANY = ? AND MES = ? AND CURS = ?",
 			"buscarJorSegEd" 		=> "SELECT TITOL, DATAI, DATAF, HORES, ID_PREU
@@ -157,8 +157,8 @@ class IntranetProva
 			"buscarDataInscDNISegID"=> "SELECT DATA_INSC, DNI FROM inscripcions WHERE ID = ?",
 			"inscrEsAlumneCanvi" => "SELECT ID FROM inscripcions WHERE DNI = ? AND
                   					( (A_PAGAR > 0 AND PAGAMENT > 0) OR
-                  					(A_PAGAR = 0 AND OBSERVACIONS LIKE '%CURS REGAL%') )
-											AND UPPER(`INSC CURS`)!='D' AND UPPER(`INSC CURS`)!='M' AND ID!= ? AND DATA_INSC<=?",
+                  					(A_PAGAR = 0 AND (UPPER(COALESCE(`INSC CURS`, '')) = 'R' OR UPPER(COALESCE(TIPUS_INSC, '')) = 'R' OR UPPER(COALESCE(OBSERVACIONS, '')) LIKE '%CURS REGAL%')) )
+											AND UPPER(`INSC CURS`)!='D' AND UPPER(`INSC CURS`)!='M' AND ID!= ? AND DATA_INSC<=? AND ((UPPER(COALESCE(inscripcions.`INSC CURS`, '')) <> 'R' AND UPPER(COALESCE(inscripcions.TIPUS_INSC, '')) <> 'R' AND UPPER(COALESCE(inscripcions.OBSERVACIONS, '')) NOT LIKE '%CURS REGAL%') OR ((SELECT COUNT(*) FROM regal g WHERE BINARY g.CODI = BINARY inscripcions.pag_observacions) = 1 AND EXISTS (SELECT 1 FROM regal g WHERE BINARY g.CODI = BINARY inscripcions.pag_observacions AND g.USAT = inscripcions.ID AND g.FACT_REL <=> inscripcions.FACTURA_RELACIONADA) AND inscripcions.A_PAGAR = 0))",
 			"buscarInfoInscCurs" => "SELECT i.ANY, i.MES, i.CURS, Grup, DATA_INSC, NOM, COGNOMS,
 											CORREU, DNI, ADRECA, Codi_Postal, Poblacio, TELEFON, i.OBSERVACIONS,
 											i.PERFIL, Titulacio, `INSC CURS`, TIPUS_INSC, INSC_MAILING, A_PAGAR,
@@ -367,7 +367,7 @@ class IntranetProva
 											ON ( i.ANY=c.ANY AND i.MES=c.MES AND i.CURS=c.CURS )
 											INNER JOIN aula AS a ON c.ID_AULA=a.ID_AULA AND i.Grup = a.AULA
 											WHERE usuari = ? AND (`INSC CURS`='0' OR `INSC CURS`='1')
-											AND DATAF > now() ORDER BY i.ANY DESC, i.MES DESC LIMIT 1",
+											AND DATAF > now() AND ((UPPER(COALESCE(i.`INSC CURS`, '')) <> 'R' AND UPPER(COALESCE(i.TIPUS_INSC, '')) <> 'R' AND UPPER(COALESCE(i.OBSERVACIONS, '')) NOT LIKE '%CURS REGAL%') OR ((SELECT COUNT(*) FROM regal g WHERE BINARY g.CODI = BINARY i.pag_observacions) = 1 AND EXISTS (SELECT 1 FROM regal g WHERE BINARY g.CODI = BINARY i.pag_observacions AND g.USAT = i.ID AND g.FACT_REL <=> i.FACTURA_RELACIONADA) AND i.A_PAGAR = 0)) ORDER BY i.ANY DESC, i.MES DESC LIMIT 1",
 			"buscarFactura"			=> "SELECT FACTURA_RELACIONADA FROM inscripcions WHERE ID = ?",
 			"buscarLastOrdreFact"	=> "SELECT ordre FROM factures WHERE ANY=? AND TIPUS = ?
 											ORDER BY any DESC, ordre DESC LIMIT 1",
@@ -391,12 +391,12 @@ class IntranetProva
 											DNI, `OBS CERT` FROM inscripcions as i INNER JOIN curs as c
 											ON i.ANY = c.ANY AND i.MES = c.MES AND i.CURS = c.CURS
 											INNER JOIN aula ON c.ID_AULA = aula.ID_AULA AND i.Grup = aula.AULA
-											WHERE i.ID = ?",
+											WHERE i.ID = ? AND ((UPPER(COALESCE(i.`INSC CURS`, '')) <> 'R' AND UPPER(COALESCE(i.TIPUS_INSC, '')) <> 'R' AND UPPER(COALESCE(i.OBSERVACIONS, '')) NOT LIKE '%CURS REGAL%') OR ((SELECT COUNT(*) FROM regal g WHERE BINARY g.CODI = BINARY i.pag_observacions) = 1 AND EXISTS (SELECT 1 FROM regal g WHERE BINARY g.CODI = BINARY i.pag_observacions AND g.USAT = i.ID AND g.FACT_REL <=> i.FACTURA_RELACIONADA) AND i.A_PAGAR = 0))",
 			"buscarCodiGtaf"			=> "SELECT GTAF_AULA, DATA_RES, DATA_VALORACIO_AULA FROM aula
 											INNER JOIN curs ON curs.ID_AULA = aula.ID_AULA
 											WHERE ANY = ? AND MES = ? AND CURS = ? AND AULA = ?",
 			"buscarInfoCertAlumne"	=> "SELECT ANY, CURS, MES, DNI, NOM, COGNOMS, ADRECA, Codi_Postal, Poblacio
-											FROM inscripcions WHERE ID = ?",
+											FROM inscripcions WHERE ID = ? AND ((UPPER(COALESCE(inscripcions.`INSC CURS`, '')) <> 'R' AND UPPER(COALESCE(inscripcions.TIPUS_INSC, '')) <> 'R' AND UPPER(COALESCE(inscripcions.OBSERVACIONS, '')) NOT LIKE '%CURS REGAL%') OR ((SELECT COUNT(*) FROM regal g WHERE BINARY g.CODI = BINARY inscripcions.pag_observacions) = 1 AND EXISTS (SELECT 1 FROM regal g WHERE BINARY g.CODI = BINARY inscripcions.pag_observacions AND g.USAT = inscripcions.ID AND g.FACT_REL <=> inscripcions.FACTURA_RELACIONADA) AND inscripcions.A_PAGAR = 0))",
 			"buscaIdFactCorreu" 		=> "SELECT f.ID FROM factures AS f INNER JOIN inscripcions as i
 											ON f.factura_relacionada=i.FACTURA_RELACIONADA
 											WHERE CORREU LIKE ? ESCAPE '=' GROUP BY f.ID",
@@ -450,7 +450,7 @@ class IntranetProva
 											WHERE c.ANY > 2019 AND (i.CERTIFICAT IS NULL OR i.CERTIFICAT = '')
 											AND (`INSC CURS` = '1' OR `INSC CURS` = 'M') AND c.data_qualificacions IS NOT NULL AND
 											DATEDIFF(c.`DATA FIN`,CURRENT_DATE) <= 0 AND
-											( (DATA_VALORACIO IS NULL ) OR (DATA_VALORACIO IS NOT NULL AND i.A_PAGAR-i.PAGAMENT <= 0) )
+											( (DATA_VALORACIO IS NULL ) OR (DATA_VALORACIO IS NOT NULL AND i.A_PAGAR-i.PAGAMENT <= 0) ) AND ((UPPER(COALESCE(i.`INSC CURS`, '')) <> 'R' AND UPPER(COALESCE(i.TIPUS_INSC, '')) <> 'R' AND UPPER(COALESCE(i.OBSERVACIONS, '')) NOT LIKE '%CURS REGAL%') OR ((SELECT COUNT(*) FROM regal g WHERE BINARY g.CODI = BINARY i.pag_observacions) = 1 AND EXISTS (SELECT 1 FROM regal g WHERE BINARY g.CODI = BINARY i.pag_observacions AND g.USAT = i.ID AND g.FACT_REL <=> i.FACTURA_RELACIONADA) AND i.A_PAGAR = 0))
 											ORDER BY c.CURS, c.MES, c.`Codi GTAF`, i.COGNOMS",
 			"buscarOpcionsCertificat"	=> "SELECT CERTIFICAT FROM inscripcions WHERE
 											ANY > 2019 AND CERTIFICAT IS NOT NULL AND
@@ -512,7 +512,7 @@ class IntranetProva
 											GROUP BY c.CURS, c.ANY, c.MES
 											ORDER BY c.HORES, c.CURS, c.`DATA FIN`, diesCursAcabat DESC",
 			"IniciIniciCursos"		=> "",
-			"exPujadaAO"				=> "SELECT DISTINCTROW ID FROM inscripcions AS i WHERE i.PERENNE='0' AND i.`INSC CURS`='1' ORDER BY i.COGNOMS",
+			"exPujadaAO"				=> "SELECT DISTINCTROW ID FROM inscripcions AS i WHERE i.PERENNE='0' AND i.`INSC CURS`='1' AND ((UPPER(COALESCE(i.`INSC CURS`, '')) <> 'R' AND UPPER(COALESCE(i.TIPUS_INSC, '')) <> 'R' AND UPPER(COALESCE(i.OBSERVACIONS, '')) NOT LIKE '%CURS REGAL%') OR ((SELECT COUNT(*) FROM regal g WHERE BINARY g.CODI = BINARY i.pag_observacions) = 1 AND EXISTS (SELECT 1 FROM regal g WHERE BINARY g.CODI = BINARY i.pag_observacions AND g.USAT = i.ID AND g.FACT_REL <=> i.FACTURA_RELACIONADA) AND i.A_PAGAR = 0)) ORDER BY i.COGNOMS",
 			"IniciPujarAO_vella"		=> "SELECT DISTINCTROW c.id_Curs, c.ANY, c.MES, c.CURS, i.Grup, i.NOM, i.COGNOMS,
 											i.CORREU, i.usuari, i.Poblacio,
 											c.`Codi GTAF`, c.`DATA FIN`, i.CERTIFICAT, i.`OBS CERT`,
@@ -521,7 +521,7 @@ class IntranetProva
 											FROM cursos as c INNER JOIN inscripcions as i ON
 											c.ANY = i.ANY AND c.MES = i.MES AND c.CURS = i.CURS AND c.AULA = i.Grup
 											INNER JOIN personal as p ON c.DNI_TUTOR = p.DNI
-											WHERE i.PERENNE='0' AND i.`INSC CURS`='1'
+											WHERE i.PERENNE='0' AND i.`INSC CURS`='1' AND ((UPPER(COALESCE(i.`INSC CURS`, '')) <> 'R' AND UPPER(COALESCE(i.TIPUS_INSC, '')) <> 'R' AND UPPER(COALESCE(i.OBSERVACIONS, '')) NOT LIKE '%CURS REGAL%') OR ((SELECT COUNT(*) FROM regal g WHERE BINARY g.CODI = BINARY i.pag_observacions) = 1 AND EXISTS (SELECT 1 FROM regal g WHERE BINARY g.CODI = BINARY i.pag_observacions AND g.USAT = i.ID AND g.FACT_REL <=> i.FACTURA_RELACIONADA) AND i.A_PAGAR = 0))
 											ORDER BY c.CURS, c.MES, i.COGNOMS",
 			"IniciPujadaInsc_vella"	=> "SELECT c.id_Curs, i.ANY, i.MES, i.CURS, i.Grup, c.HORES,
 											i.NOM, i.COGNOMS, i.CORREU, i.usuari, i.Poblacio,
@@ -530,7 +530,7 @@ class IntranetProva
 											i.ANY = c.ANY AND i.MES = c.MES AND i.CURS = c.CURS AND i.Grup = c.AULA
 											WHERE DATEDIFF(c.`DATA INICI`,Now())<=? AND i.`INSC CURS`='0' AND
 											(c.codi_udg != '#' OR c.codi_udg IS NULL OR c.codi_udg = '') AND
-											c.CURS NOT LIKE '%JOR%' AND c.CURS NOT LIKE '%0%'
+											c.CURS NOT LIKE '%JOR%' AND c.CURS NOT LIKE '%0%' AND ((UPPER(COALESCE(i.`INSC CURS`, '')) <> 'R' AND UPPER(COALESCE(i.TIPUS_INSC, '')) <> 'R' AND UPPER(COALESCE(i.OBSERVACIONS, '')) NOT LIKE '%CURS REGAL%') OR ((SELECT COUNT(*) FROM regal g WHERE BINARY g.CODI = BINARY i.pag_observacions) = 1 AND EXISTS (SELECT 1 FROM regal g WHERE BINARY g.CODI = BINARY i.pag_observacions AND g.USAT = i.ID AND g.FACT_REL <=> i.FACTURA_RELACIONADA) AND i.A_PAGAR = 0))
 											ORDER BY i.ANY, i.MES, c.HORES, c.CURS, i.Grup, i.COGNOMS, i.NOM",
 			"searchTramit"			=> "SELECT TRAMIT FROM tramitsDep WHERE DATA_RESOL = ? AND ESTAT = 1",
 			"obtLastDateTrobada"	=> "SELECT DATA_INICI FROM trobades WHERE ESTAT=1 ORDER BY DATA_INICI DESC LIMIT 1",
@@ -550,7 +550,7 @@ class IntranetProva
 											ORDER BY DATA_INSC DESC",
 			"buscaAulesEdicio_vella"	=> "SELECT AULA FROM cursos WHERE ANY = ? AND MES LIKE ? AND CURS LIKE ? ORDER BY AULA",
 			"buscaAulesEdicio"	=> "SELECT aula.AULA FROM curs INNER JOIN aula ON curs.ID_AULA = aula.ID_AULA WHERE ANY = ? AND MES LIKE ? AND CURS LIKE ? ORDER BY AULA",
-			"nInscritsEdicio"		=> "SELECT ID FROM inscripcions WHERE ANY=? AND MES=? AND CURS=? AND Grup=? AND (`INSC CURS`='0' OR `INSC CURS`='1')",
+			"nInscritsEdicio"		=> "SELECT ID FROM inscripcions WHERE ANY=? AND MES=? AND CURS=? AND Grup=? AND (`INSC CURS`='0' OR `INSC CURS`='1') AND ((UPPER(COALESCE(inscripcions.`INSC CURS`, '')) <> 'R' AND UPPER(COALESCE(inscripcions.TIPUS_INSC, '')) <> 'R' AND UPPER(COALESCE(inscripcions.OBSERVACIONS, '')) NOT LIKE '%CURS REGAL%') OR ((SELECT COUNT(*) FROM regal g WHERE BINARY g.CODI = BINARY inscripcions.pag_observacions) = 1 AND EXISTS (SELECT 1 FROM regal g WHERE BINARY g.CODI = BINARY inscripcions.pag_observacions AND g.USAT = inscripcions.ID AND g.FACT_REL <=> inscripcions.FACTURA_RELACIONADA) AND inscripcions.A_PAGAR = 0))",
 			"buscarHaRealitzatCurs"	=> "SELECT ANY, MES FROM inscripcions WHERE CURS=? AND DNI LIKE ? AND GENERAT=1 AND ID != ?",
 			"buscarInscrDupl"		=> "SELECT ANY, MES FROM inscripcions WHERE CURS=? AND DNI LIKE ? AND (`INSC CURS`='0' OR `INSC CURS`='1') AND COMENTARIS NOT LIKE '%REVISAT DUPLICAT%' AND ID != ?",
 			"buscarCursDeriva"	=> "SELECT DERIVA FROM informacio WHERE CODI_CURS=? AND ESTAT=1",
@@ -727,14 +727,14 @@ class IntranetProva
 											A_PAGAR, PAGAMENT, `INSC CURS`
 											FROM inscripcions
 											WHERE ANY = ? AND MES = ? AND CURS = ? AND
-											Grup LIKE ? ORDER BY `INSC CURS`, COGNOMS, NOM",
-			"buscarInscrCursByCursInsc"			=> "SELECT i.ID, NOM, COGNOMS, DNI, CORREU, TELEFON, CERTIFICAT, A_PAGAR, PAGAMENT, FACTURA_RELACIONADA, `INSC CURS`, i.OBSERVACIONS FROM inscripcions as i WHERE ANY = ? AND MES = ? AND CURS = ? AND `INSC CURS` = ? ORDER BY `INSC CURS`, COGNOMS, NOM",
+											Grup LIKE ? AND ((UPPER(COALESCE(inscripcions.`INSC CURS`, '')) <> 'R' AND UPPER(COALESCE(inscripcions.TIPUS_INSC, '')) <> 'R' AND UPPER(COALESCE(inscripcions.OBSERVACIONS, '')) NOT LIKE '%CURS REGAL%') OR ((SELECT COUNT(*) FROM regal g WHERE BINARY g.CODI = BINARY inscripcions.pag_observacions) = 1 AND EXISTS (SELECT 1 FROM regal g WHERE BINARY g.CODI = BINARY inscripcions.pag_observacions AND g.USAT = inscripcions.ID AND g.FACT_REL <=> inscripcions.FACTURA_RELACIONADA) AND inscripcions.A_PAGAR = 0)) ORDER BY `INSC CURS`, COGNOMS, NOM",
+			"buscarInscrCursByCursInsc"			=> "SELECT i.ID, NOM, COGNOMS, DNI, CORREU, TELEFON, CERTIFICAT, A_PAGAR, PAGAMENT, FACTURA_RELACIONADA, `INSC CURS`, i.OBSERVACIONS FROM inscripcions as i WHERE ANY = ? AND MES = ? AND CURS = ? AND `INSC CURS` = ? AND ((UPPER(COALESCE(i.`INSC CURS`, '')) <> 'R' AND UPPER(COALESCE(i.TIPUS_INSC, '')) <> 'R' AND UPPER(COALESCE(i.OBSERVACIONS, '')) NOT LIKE '%CURS REGAL%') OR ((SELECT COUNT(*) FROM regal g WHERE BINARY g.CODI = BINARY i.pag_observacions) = 1 AND EXISTS (SELECT 1 FROM regal g WHERE BINARY g.CODI = BINARY i.pag_observacions AND g.USAT = i.ID AND g.FACT_REL <=> i.FACTURA_RELACIONADA) AND i.A_PAGAR = 0)) ORDER BY `INSC CURS`, COGNOMS, NOM",
 			"buscarInscrPendentCursByCursInsc"		=> "SELECT i.ID, NOM, COGNOMS, DNI, CORREU, TELEFON, CERTIFICAT,
 											A_PAGAR, PAGAMENT, IDPAG, FACTURA_RELACIONADA, `INSC CURS`, i.OBSERVACIONS, TIPUS_INSC
 											FROM inscripcions as i INNER JOIN curs AS c ON
 											c.ANY = i.ANY AND c.MES = i.MES AND c.CURS = i.CURS
 											WHERE i.ANY = ? AND i.MES = ? AND i.CURS = ?
-											AND `INSC CURS` = ? AND (correu_pendent_inici='1' OR correu_pendent_inici_gen = '1')
+											AND `INSC CURS` = ? AND (correu_pendent_inici='1' OR correu_pendent_inici_gen = '1') AND ((UPPER(COALESCE(i.`INSC CURS`, '')) <> 'R' AND UPPER(COALESCE(i.TIPUS_INSC, '')) <> 'R' AND UPPER(COALESCE(i.OBSERVACIONS, '')) NOT LIKE '%CURS REGAL%') OR ((SELECT COUNT(*) FROM regal g WHERE BINARY g.CODI = BINARY i.pag_observacions) = 1 AND EXISTS (SELECT 1 FROM regal g WHERE BINARY g.CODI = BINARY i.pag_observacions AND g.USAT = i.ID AND g.FACT_REL <=> i.FACTURA_RELACIONADA) AND i.A_PAGAR = 0))
 											ORDER BY `INSC CURS`, COGNOMS, NOM",
 			"buscarProxEdObertInsc"	=> "SELECT ANY, MES FROM curs AS c INNER JOIN aula AS a ON
 											c.ID_AULA=a.ID_AULA INNER JOIN rel_cuho AS r ON r.ID_CUHO=a.ID_CUHO
@@ -766,9 +766,9 @@ class IntranetProva
 			"cnsImatgeWebVersById"		=> "SELECT ALT, URL, VERSIO FROM imatges WHERE ID = ?",
 			"cnsCursos"						=> "SELECT CURS, NOM_CURS, ESTAT FROM curs WHERE ANY=? AND MES = ? ORDER BY CURS ASC",
 			"cnsCursosOberts"				=> "SELECT NOM_CURS, CURS, HORES, AULA, ESTAT FROM curs INNER JOIN aula ON aula.ID_AULA = curs.ID_AULA WHERE ANY=? AND MES = ? ORDER BY CURS ASC",
-			"cnsNumInsc"					=> "SELECT count(*) FROM inscripcions WHERE ANY = ? AND MES = ? AND CURS = ? AND (`INSC CURS`='0' OR `INSC CURS`='1')",
-			"cnsNumInscAula"					=> "SELECT count(*) FROM inscripcions WHERE ANY = ? AND MES = ? AND CURS = ? AND Grup = ? AND (`INSC CURS`='0' OR `INSC CURS`='1')",
-			"cnsNumInscGrup"				=> "SELECT count(*) FROM inscripcions WHERE ANY = ? AND MES = ? AND CURS = ? AND GRUP = ? AND (`INSC CURS`='0' OR `INSC CURS`='1')",
+			"cnsNumInsc"					=> "SELECT count(*) FROM inscripcions WHERE ANY = ? AND MES = ? AND CURS = ? AND (`INSC CURS`='0' OR `INSC CURS`='1') AND ((UPPER(COALESCE(inscripcions.`INSC CURS`, '')) <> 'R' AND UPPER(COALESCE(inscripcions.TIPUS_INSC, '')) <> 'R' AND UPPER(COALESCE(inscripcions.OBSERVACIONS, '')) NOT LIKE '%CURS REGAL%') OR ((SELECT COUNT(*) FROM regal g WHERE BINARY g.CODI = BINARY inscripcions.pag_observacions) = 1 AND EXISTS (SELECT 1 FROM regal g WHERE BINARY g.CODI = BINARY inscripcions.pag_observacions AND g.USAT = inscripcions.ID AND g.FACT_REL <=> inscripcions.FACTURA_RELACIONADA) AND inscripcions.A_PAGAR = 0))",
+			"cnsNumInscAula"					=> "SELECT count(*) FROM inscripcions WHERE ANY = ? AND MES = ? AND CURS = ? AND Grup = ? AND (`INSC CURS`='0' OR `INSC CURS`='1') AND ((UPPER(COALESCE(inscripcions.`INSC CURS`, '')) <> 'R' AND UPPER(COALESCE(inscripcions.TIPUS_INSC, '')) <> 'R' AND UPPER(COALESCE(inscripcions.OBSERVACIONS, '')) NOT LIKE '%CURS REGAL%') OR ((SELECT COUNT(*) FROM regal g WHERE BINARY g.CODI = BINARY inscripcions.pag_observacions) = 1 AND EXISTS (SELECT 1 FROM regal g WHERE BINARY g.CODI = BINARY inscripcions.pag_observacions AND g.USAT = inscripcions.ID AND g.FACT_REL <=> inscripcions.FACTURA_RELACIONADA) AND inscripcions.A_PAGAR = 0))",
+			"cnsNumInscGrup"				=> "SELECT count(*) FROM inscripcions WHERE ANY = ? AND MES = ? AND CURS = ? AND GRUP = ? AND (`INSC CURS`='0' OR `INSC CURS`='1') AND ((UPPER(COALESCE(inscripcions.`INSC CURS`, '')) <> 'R' AND UPPER(COALESCE(inscripcions.TIPUS_INSC, '')) <> 'R' AND UPPER(COALESCE(inscripcions.OBSERVACIONS, '')) NOT LIKE '%CURS REGAL%') OR ((SELECT COUNT(*) FROM regal g WHERE BINARY g.CODI = BINARY inscripcions.pag_observacions) = 1 AND EXISTS (SELECT 1 FROM regal g WHERE BINARY g.CODI = BINARY inscripcions.pag_observacions AND g.USAT = inscripcions.ID AND g.FACT_REL <=> inscripcions.FACTURA_RELACIONADA) AND inscripcions.A_PAGAR = 0))",
 			"cnsNumPag"						=> "SELECT count(*) FROM inscripcions WHERE ANY = ? AND MES = ? AND CURS = ? AND PAGAMENT > 0 AND A_PAGAR > 0 AND (`INSC CURS`='0' OR `INSC CURS`='1')",
 			"cnsCursosPendents"		=> "SELECT CURS, NOM_CURS, ANY, MES, DATAI FROM curs WHERE ESTAT = ? AND CURS NOT LIKE '%0%' ORDER BY ANY, MES, CURS",
 			"cnsAlumnesAmbCursosPendents"		=> "SELECT ID, NOM, COGNOMS, CORREU, DATA_INSC, OBSERVACIONS, A_PAGAR, PAGAMENT, correu_pendent_inici, ENTITAT, TIPUS_INSC
@@ -833,7 +833,7 @@ class IntranetProva
 											AND i.CURS = c.CURS WHERE c.ANY = ? AND c.MES = ? AND
 											c.HORES = ? AND `INSC CURS` = '1' AND c.CURS NOT LIKE '%0%'
 											AND (CERTIFICAT = 'ALTA' || CERTIFICAT = 'GTAF')
-											AND correu_info_certificat = 0
+											AND correu_info_certificat = 0 AND ((UPPER(COALESCE(i.`INSC CURS`, '')) <> 'R' AND UPPER(COALESCE(i.TIPUS_INSC, '')) <> 'R' AND UPPER(COALESCE(i.OBSERVACIONS, '')) NOT LIKE '%CURS REGAL%') OR ((SELECT COUNT(*) FROM regal g WHERE BINARY g.CODI = BINARY i.pag_observacions) = 1 AND EXISTS (SELECT 1 FROM regal g WHERE BINARY g.CODI = BINARY i.pag_observacions AND g.USAT = i.ID AND g.FACT_REL <=> i.FACTURA_RELACIONADA) AND i.A_PAGAR = 0))
 											GROUP BY c.ANY, c.MES, c.CURS
 											ORDER BY NOM_CURS",
 			"cnsCursosAlumnesCertCurs"	=> "SELECT c.CURS, NOM_CURS, DATAF FROM inscripcions AS i INNER JOIN
@@ -841,7 +841,7 @@ class IntranetProva
 											AND i.CURS = c.CURS WHERE c.ANY = ? AND c.MES = ? AND
 											c.CURS = ? AND `INSC CURS` = '1' AND c.CURS NOT LIKE '%0%'
 											AND (CERTIFICAT = 'ALTA' || CERTIFICAT = 'GTAF')
-											AND correu_info_certificat = 0
+											AND correu_info_certificat = 0 AND ((UPPER(COALESCE(i.`INSC CURS`, '')) <> 'R' AND UPPER(COALESCE(i.TIPUS_INSC, '')) <> 'R' AND UPPER(COALESCE(i.OBSERVACIONS, '')) NOT LIKE '%CURS REGAL%') OR ((SELECT COUNT(*) FROM regal g WHERE BINARY g.CODI = BINARY i.pag_observacions) = 1 AND EXISTS (SELECT 1 FROM regal g WHERE BINARY g.CODI = BINARY i.pag_observacions AND g.USAT = i.ID AND g.FACT_REL <=> i.FACTURA_RELACIONADA) AND i.A_PAGAR = 0))
 											GROUP BY c.ANY, c.MES, c.CURS
 											ORDER BY NOM_CURS",
 			"cnsInfoAlumnesCertif"	=> "SELECT ID, Grup, `OBS CERT`, CERTIFICAT, NOM,
@@ -849,7 +849,7 @@ class IntranetProva
 											A_PAGAR, PAGAMENT, ENTITAT FROM inscripcions WHERE ANY = ? AND
 											MES = ? AND CURS = ? AND `INSC CURS` = '1' AND CURS NOT LIKE '%0%'
 											AND (CERTIFICAT = 'ALTA' || CERTIFICAT = 'GTAF')
-											AND correu_info_certificat = 0
+											AND correu_info_certificat = 0 AND ((UPPER(COALESCE(inscripcions.`INSC CURS`, '')) <> 'R' AND UPPER(COALESCE(inscripcions.TIPUS_INSC, '')) <> 'R' AND UPPER(COALESCE(inscripcions.OBSERVACIONS, '')) NOT LIKE '%CURS REGAL%') OR ((SELECT COUNT(*) FROM regal g WHERE BINARY g.CODI = BINARY inscripcions.pag_observacions) = 1 AND EXISTS (SELECT 1 FROM regal g WHERE BINARY g.CODI = BINARY inscripcions.pag_observacions AND g.USAT = inscripcions.ID AND g.FACT_REL <=> inscripcions.FACTURA_RELACIONADA) AND inscripcions.A_PAGAR = 0))
 											ORDER BY COGNOMS, NOM",
 			"cnsCursosAlumnesCursSuperat"	=> "SELECT c.CURS, NOM_CURS, DATAF
 											FROM inscripcions AS i INNER JOIN
@@ -857,7 +857,7 @@ class IntranetProva
 											AND i.CURS = c.CURS WHERE c.ANY = ? AND c.MES = ? AND
 											c.HORES = ? AND `INSC CURS` = '1' AND c.CURS NOT LIKE '%0%'
 											AND (CERTIFICAT = '' || CERTIFICAT IS NULL)
-											AND correu_curs_superat = 0
+											AND correu_curs_superat = 0 AND ((UPPER(COALESCE(i.`INSC CURS`, '')) <> 'R' AND UPPER(COALESCE(i.TIPUS_INSC, '')) <> 'R' AND UPPER(COALESCE(i.OBSERVACIONS, '')) NOT LIKE '%CURS REGAL%') OR ((SELECT COUNT(*) FROM regal g WHERE BINARY g.CODI = BINARY i.pag_observacions) = 1 AND EXISTS (SELECT 1 FROM regal g WHERE BINARY g.CODI = BINARY i.pag_observacions AND g.USAT = i.ID AND g.FACT_REL <=> i.FACTURA_RELACIONADA) AND i.A_PAGAR = 0))
 											GROUP BY c.ANY, c.MES, c.CURS
 											ORDER BY NOM_CURS",
 			"cnsCursosAlumnesCursSuperatCursAula"	=> "SELECT c.CURS, NOM_CURS, DATAF
@@ -867,7 +867,7 @@ class IntranetProva
 											c.CURS = ? AND i.Grup = ?
 											AND `INSC CURS` = '1' AND c.CURS NOT LIKE '%0%'
 											AND (CERTIFICAT = '' || CERTIFICAT IS NULL)
-											AND correu_curs_superat = 0
+											AND correu_curs_superat = 0 AND ((UPPER(COALESCE(i.`INSC CURS`, '')) <> 'R' AND UPPER(COALESCE(i.TIPUS_INSC, '')) <> 'R' AND UPPER(COALESCE(i.OBSERVACIONS, '')) NOT LIKE '%CURS REGAL%') OR ((SELECT COUNT(*) FROM regal g WHERE BINARY g.CODI = BINARY i.pag_observacions) = 1 AND EXISTS (SELECT 1 FROM regal g WHERE BINARY g.CODI = BINARY i.pag_observacions AND g.USAT = i.ID AND g.FACT_REL <=> i.FACTURA_RELACIONADA) AND i.A_PAGAR = 0))
 											GROUP BY c.ANY, c.MES, c.CURS
 											ORDER BY NOM_CURS",
 			"cnsInfoAlumnesCursSuperat"	=> "SELECT ID, Grup, OBSERVACIONS, `OBS CERT`, CERTIFICAT, NOM,
@@ -875,7 +875,7 @@ class IntranetProva
 											A_PAGAR, PAGAMENT, IDPAG, ENTITAT FROM inscripcions WHERE ANY = ? AND
 											MES = ? AND CURS = ? AND `INSC CURS` = '1' AND CURS NOT LIKE '%0%'
 											AND (CERTIFICAT = '' || CERTIFICAT IS NULL)
-											AND correu_curs_superat = 0
+											AND correu_curs_superat = 0 AND ((UPPER(COALESCE(inscripcions.`INSC CURS`, '')) <> 'R' AND UPPER(COALESCE(inscripcions.TIPUS_INSC, '')) <> 'R' AND UPPER(COALESCE(inscripcions.OBSERVACIONS, '')) NOT LIKE '%CURS REGAL%') OR ((SELECT COUNT(*) FROM regal g WHERE BINARY g.CODI = BINARY inscripcions.pag_observacions) = 1 AND EXISTS (SELECT 1 FROM regal g WHERE BINARY g.CODI = BINARY inscripcions.pag_observacions AND g.USAT = inscripcions.ID AND g.FACT_REL <=> inscripcions.FACTURA_RELACIONADA) AND inscripcions.A_PAGAR = 0))
 											ORDER BY COGNOMS, NOM",
 			"cnsInfoAlumnesCursSuperatCursAula"	=> "SELECT ID, Grup, OBSERVACIONS, `OBS CERT`, CERTIFICAT, NOM,
 											COGNOMS, CORREU, ADRECA, Codi_Postal, Poblacio, USUARI, TIPUS_INSC,
@@ -883,7 +883,7 @@ class IntranetProva
 											WHERE ANY = ? AND MES = ? AND CURS = ? AND Grup = ?
 											AND `INSC CURS` = '1' AND CURS NOT LIKE '%0%'
 											AND (CERTIFICAT = '' || CERTIFICAT IS NULL)
-											AND correu_curs_superat = 0
+											AND correu_curs_superat = 0 AND ((UPPER(COALESCE(inscripcions.`INSC CURS`, '')) <> 'R' AND UPPER(COALESCE(inscripcions.TIPUS_INSC, '')) <> 'R' AND UPPER(COALESCE(inscripcions.OBSERVACIONS, '')) NOT LIKE '%CURS REGAL%') OR ((SELECT COUNT(*) FROM regal g WHERE BINARY g.CODI = BINARY inscripcions.pag_observacions) = 1 AND EXISTS (SELECT 1 FROM regal g WHERE BINARY g.CODI = BINARY inscripcions.pag_observacions AND g.USAT = inscripcions.ID AND g.FACT_REL <=> inscripcions.FACTURA_RELACIONADA) AND inscripcions.A_PAGAR = 0))
 											ORDER BY COGNOMS, NOM",
 			"cnsCursosAlumnesCursNoSuperat"	=> "SELECT c.CURS, NOM_CURS, DATAF
 											FROM inscripcions AS i INNER JOIN
@@ -891,7 +891,7 @@ class IntranetProva
 											AND i.CURS = c.CURS WHERE c.ANY = ? AND c.MES = ? AND
 											c.HORES = ? AND `INSC CURS` = '1' AND c.CURS NOT LIKE '%0%'
 											AND CERTIFICAT LIKE '%no ap%'
-											AND correu_curs_superat = 0
+											AND correu_curs_superat = 0 AND ((UPPER(COALESCE(i.`INSC CURS`, '')) <> 'R' AND UPPER(COALESCE(i.TIPUS_INSC, '')) <> 'R' AND UPPER(COALESCE(i.OBSERVACIONS, '')) NOT LIKE '%CURS REGAL%') OR ((SELECT COUNT(*) FROM regal g WHERE BINARY g.CODI = BINARY i.pag_observacions) = 1 AND EXISTS (SELECT 1 FROM regal g WHERE BINARY g.CODI = BINARY i.pag_observacions AND g.USAT = i.ID AND g.FACT_REL <=> i.FACTURA_RELACIONADA) AND i.A_PAGAR = 0))
 											GROUP BY c.ANY, c.MES, c.CURS
 											ORDER BY NOM_CURS",
 			"cnsInfoAlumnesCursNoSuperat"	=> "SELECT ID, Grup, OBSERVACIONS, `OBS CERT`, CERTIFICAT, NOM,
@@ -899,7 +899,7 @@ class IntranetProva
 											A_PAGAR, PAGAMENT, IDPAG, ENTITAT FROM inscripcions WHERE ANY = ? AND
 											MES = ? AND CURS = ? AND `INSC CURS` = '1' AND CURS NOT LIKE '%0%'
 											AND CERTIFICAT LIKE '%no ap%'
-											AND correu_curs_superat = 0
+											AND correu_curs_superat = 0 AND ((UPPER(COALESCE(inscripcions.`INSC CURS`, '')) <> 'R' AND UPPER(COALESCE(inscripcions.TIPUS_INSC, '')) <> 'R' AND UPPER(COALESCE(inscripcions.OBSERVACIONS, '')) NOT LIKE '%CURS REGAL%') OR ((SELECT COUNT(*) FROM regal g WHERE BINARY g.CODI = BINARY inscripcions.pag_observacions) = 1 AND EXISTS (SELECT 1 FROM regal g WHERE BINARY g.CODI = BINARY inscripcions.pag_observacions AND g.USAT = inscripcions.ID AND g.FACT_REL <=> inscripcions.FACTURA_RELACIONADA) AND inscripcions.A_PAGAR = 0))
 											ORDER BY COGNOMS, NOM",
 			"cnsSeguimentNoAprove"	=> "SELECT seguiment FROM cursos INNER JOIN suspesos ON
 											cursos.id_Curs = suspesos.codicurs WHERE usuari=? AND id_Curs=?",
@@ -911,7 +911,7 @@ class IntranetProva
 											AND i.CURS = c.CURS WHERE c.ANY = ? AND c.MES = ? AND
 											c.HORES = ? AND `INSC CURS` = '1' AND c.CURS NOT LIKE '%0%'
 											AND (CERTIFICAT = '' || CERTIFICAT IS NULL)
-											AND correu_curs_superat = 0
+											AND correu_curs_superat = 0 AND ((UPPER(COALESCE(i.`INSC CURS`, '')) <> 'R' AND UPPER(COALESCE(i.TIPUS_INSC, '')) <> 'R' AND UPPER(COALESCE(i.OBSERVACIONS, '')) NOT LIKE '%CURS REGAL%') OR ((SELECT COUNT(*) FROM regal g WHERE BINARY g.CODI = BINARY i.pag_observacions) = 1 AND EXISTS (SELECT 1 FROM regal g WHERE BINARY g.CODI = BINARY i.pag_observacions AND g.USAT = i.ID AND g.FACT_REL <=> i.FACTURA_RELACIONADA) AND i.A_PAGAR = 0))
 											GROUP BY c.ANY, c.MES, c.CURS
 											ORDER BY NOM_CURS",
 			"cnsInfoDifAlumnesCampusBD"	=> "SELECT ID, Grup, OBSERVACIONS, `OBS CERT`, CERTIFICAT, NOM,
@@ -919,7 +919,7 @@ class IntranetProva
 											A_PAGAR, PAGAMENT, IDPAG, ENTITAT FROM inscripcions WHERE ANY = ? AND
 											MES = ? AND CURS = ? AND `INSC CURS` = '1' AND CURS NOT LIKE '%0%'
 											AND (CERTIFICAT = '' || CERTIFICAT IS NULL)
-											AND correu_curs_superat = 0
+											AND correu_curs_superat = 0 AND ((UPPER(COALESCE(inscripcions.`INSC CURS`, '')) <> 'R' AND UPPER(COALESCE(inscripcions.TIPUS_INSC, '')) <> 'R' AND UPPER(COALESCE(inscripcions.OBSERVACIONS, '')) NOT LIKE '%CURS REGAL%') OR ((SELECT COUNT(*) FROM regal g WHERE BINARY g.CODI = BINARY inscripcions.pag_observacions) = 1 AND EXISTS (SELECT 1 FROM regal g WHERE BINARY g.CODI = BINARY inscripcions.pag_observacions AND g.USAT = inscripcions.ID AND g.FACT_REL <=> inscripcions.FACTURA_RELACIONADA) AND inscripcions.A_PAGAR = 0))
 											ORDER BY COGNOMS, NOM",
 			"cnsCursDifAlumnesCampusAOBD"	=> "SELECT c.CURS, NOM_CURS, DATAF
 											FROM inscripcions AS i INNER JOIN
@@ -927,7 +927,7 @@ class IntranetProva
 											AND i.CURS = c.CURS WHERE c.ANY = ? AND c.MES = ? AND
 											c.HORES = ? AND `INSC CURS` = '1' AND c.CURS NOT LIKE '%0%'
 											AND (CERTIFICAT = '' || CERTIFICAT IS NULL)
-											AND correu_curs_superat = 0
+											AND correu_curs_superat = 0 AND ((UPPER(COALESCE(i.`INSC CURS`, '')) <> 'R' AND UPPER(COALESCE(i.TIPUS_INSC, '')) <> 'R' AND UPPER(COALESCE(i.OBSERVACIONS, '')) NOT LIKE '%CURS REGAL%') OR ((SELECT COUNT(*) FROM regal g WHERE BINARY g.CODI = BINARY i.pag_observacions) = 1 AND EXISTS (SELECT 1 FROM regal g WHERE BINARY g.CODI = BINARY i.pag_observacions AND g.USAT = i.ID AND g.FACT_REL <=> i.FACTURA_RELACIONADA) AND i.A_PAGAR = 0))
 											GROUP BY c.ANY, c.MES, c.CURS
 											ORDER BY NOM_CURS",
 			"cnsInfoDifAlumnesCampusAOBD"	=> "SELECT ID, Grup, OBSERVACIONS, `OBS CERT`, CERTIFICAT, NOM,
@@ -935,23 +935,23 @@ class IntranetProva
 											A_PAGAR, PAGAMENT, IDPAG, ENTITAT FROM inscripcions WHERE ANY = ? AND
 											MES = ? AND CURS = ? AND `INSC CURS` = '1' AND CURS NOT LIKE '%0%'
 											AND (CERTIFICAT = '' || CERTIFICAT IS NULL)
-											AND correu_curs_superat = 0
+											AND correu_curs_superat = 0 AND ((UPPER(COALESCE(inscripcions.`INSC CURS`, '')) <> 'R' AND UPPER(COALESCE(inscripcions.TIPUS_INSC, '')) <> 'R' AND UPPER(COALESCE(inscripcions.OBSERVACIONS, '')) NOT LIKE '%CURS REGAL%') OR ((SELECT COUNT(*) FROM regal g WHERE BINARY g.CODI = BINARY inscripcions.pag_observacions) = 1 AND EXISTS (SELECT 1 FROM regal g WHERE BINARY g.CODI = BINARY inscripcions.pag_observacions AND g.USAT = inscripcions.ID AND g.FACT_REL <=> inscripcions.FACTURA_RELACIONADA) AND inscripcions.A_PAGAR = 0))
 											ORDER BY COGNOMS, NOM",
 			"cnsCursosByAny"			=> "SELECT ANY, MES, CURS, AULA FROM curs INNER JOIN aula ON curs.ID_AULA = aula.ID_AULA
 											WHERE ANY = ? AND CURS NOT LIKE '%0%' GROUP BY ANY, MES, CURS, AULA",
 			"cnsCursosByAnyMes"		=> "SELECT CURS, Grup AS NUM FROM inscripcions
-											WHERE `INSC CURS` = '1' AND ANY = ? AND MES = ? AND CURS NOT LIKE '%0%' GROUP BY CURS, Grup",
+											WHERE `INSC CURS` = '1' AND ANY = ? AND MES = ? AND CURS NOT LIKE '%0%' AND ((UPPER(COALESCE(inscripcions.`INSC CURS`, '')) <> 'R' AND UPPER(COALESCE(inscripcions.TIPUS_INSC, '')) <> 'R' AND UPPER(COALESCE(inscripcions.OBSERVACIONS, '')) NOT LIKE '%CURS REGAL%') OR ((SELECT COUNT(*) FROM regal g WHERE BINARY g.CODI = BINARY inscripcions.pag_observacions) = 1 AND EXISTS (SELECT 1 FROM regal g WHERE BINARY g.CODI = BINARY inscripcions.pag_observacions AND g.USAT = inscripcions.ID AND g.FACT_REL <=> inscripcions.FACTURA_RELACIONADA) AND inscripcions.A_PAGAR = 0)) GROUP BY CURS, Grup",
 			"buscarUsuarisBD"			=> "SELECT usuari, CORREU FROM inscripcions
-											WHERE (`INSC CURS`)='1' AND ANY=? AND MES = ? AND CURS = ? AND Grup = ? ORDER BY usuari",
+											WHERE (`INSC CURS`)='1' AND ANY=? AND MES = ? AND CURS = ? AND Grup = ? AND ((UPPER(COALESCE(inscripcions.`INSC CURS`, '')) <> 'R' AND UPPER(COALESCE(inscripcions.TIPUS_INSC, '')) <> 'R' AND UPPER(COALESCE(inscripcions.OBSERVACIONS, '')) NOT LIKE '%CURS REGAL%') OR ((SELECT COUNT(*) FROM regal g WHERE BINARY g.CODI = BINARY inscripcions.pag_observacions) = 1 AND EXISTS (SELECT 1 FROM regal g WHERE BINARY g.CODI = BINARY inscripcions.pag_observacions AND g.USAT = inscripcions.ID AND g.FACT_REL <=> inscripcions.FACTURA_RELACIONADA) AND inscripcions.A_PAGAR = 0)) ORDER BY usuari",
 			"cnsAulesObertes"		=> "SELECT DISTINCT CURS FROM curs
 											WHERE CURS NOT LIKE '%0%' AND CURS != 'JOR' AND CURS != 'PROVA' GROUP BY CURS ORDER BY CURS",
 			"buscarUsuarisBDAO"		=> "SELECT usuari, CORREU FROM inscripcions
-											WHERE PERENNE='1' AND (A_PAGAR - PAGAMENT <= 0 OR ENTITAT != '' ) AND CURS = ? ORDER BY usuari",
+											WHERE PERENNE='1' AND (A_PAGAR - PAGAMENT <= 0 OR ENTITAT != '' ) AND CURS = ? AND ((UPPER(COALESCE(inscripcions.`INSC CURS`, '')) <> 'R' AND UPPER(COALESCE(inscripcions.TIPUS_INSC, '')) <> 'R' AND UPPER(COALESCE(inscripcions.OBSERVACIONS, '')) NOT LIKE '%CURS REGAL%') OR ((SELECT COUNT(*) FROM regal g WHERE BINARY g.CODI = BINARY inscripcions.pag_observacions) = 1 AND EXISTS (SELECT 1 FROM regal g WHERE BINARY g.CODI = BINARY inscripcions.pag_observacions AND g.USAT = inscripcions.ID AND g.FACT_REL <=> inscripcions.FACTURA_RELACIONADA) AND inscripcions.A_PAGAR = 0)) ORDER BY usuari",
 			"buscarCursDerivat"		=> "SELECT DERIVA FROM informacio WHERE CODI_CURS = ?",
 			"cnsCursosAlumnesMatrNoEnvCorreuConf"	=> "SELECT ID, DNI, NOM, COGNOMS, CORREU, USUARI
-                                 FROM inscripcions WHERE UPPER(`INSC CURS`)='1' AND ANY=? AND MES=? AND CURS NOT LIKE '%0%' AND enviat_correu_confirmacio=0",
+                                 FROM inscripcions WHERE UPPER(`INSC CURS`)='1' AND ANY=? AND MES=? AND CURS NOT LIKE '%0%' AND enviat_correu_confirmacio=0 AND ((UPPER(COALESCE(inscripcions.`INSC CURS`, '')) <> 'R' AND UPPER(COALESCE(inscripcions.TIPUS_INSC, '')) <> 'R' AND UPPER(COALESCE(inscripcions.OBSERVACIONS, '')) NOT LIKE '%CURS REGAL%') OR ((SELECT COUNT(*) FROM regal g WHERE BINARY g.CODI = BINARY inscripcions.pag_observacions) = 1 AND EXISTS (SELECT 1 FROM regal g WHERE BINARY g.CODI = BINARY inscripcions.pag_observacions AND g.USAT = inscripcions.ID AND g.FACT_REL <=> inscripcions.FACTURA_RELACIONADA) AND inscripcions.A_PAGAR = 0))",
 			"cnsAlumnesInscrByAnyMes"	=> "SELECT ID, CURS, DNI, NOM, COGNOMS, CORREU, USUARI
-											FROM inscripcions WHERE ANY=? AND MES=? AND CURS NOT LIKE '%0%' AND UPPER(`INSC CURS`)='1'",
+											FROM inscripcions WHERE ANY=? AND MES=? AND CURS NOT LIKE '%0%' AND UPPER(`INSC CURS`)='1' AND ((UPPER(COALESCE(inscripcions.`INSC CURS`, '')) <> 'R' AND UPPER(COALESCE(inscripcions.TIPUS_INSC, '')) <> 'R' AND UPPER(COALESCE(inscripcions.OBSERVACIONS, '')) NOT LIKE '%CURS REGAL%') OR ((SELECT COUNT(*) FROM regal g WHERE BINARY g.CODI = BINARY inscripcions.pag_observacions) = 1 AND EXISTS (SELECT 1 FROM regal g WHERE BINARY g.CODI = BINARY inscripcions.pag_observacions AND g.USAT = inscripcions.ID AND g.FACT_REL <=> inscripcions.FACTURA_RELACIONADA) AND inscripcions.A_PAGAR = 0))",
 			"cnsSiTePromocioDispo"	=> "SELECT CODI_DESCOMPTE, DNI, MES, CURS, PERCENTATGE, USED, DATAI, DATAF
 											FROM promocions
 											WHERE CODI_DESCOMPTE LIKE ? AND DNI = ? AND USED = 0 AND DATAI<=CURRENT_TIME AND DATAF>=CURRENT_TIME",
@@ -1091,7 +1091,7 @@ class IntranetProva
 			"updDadesFact"				=> "UPDATE factures SET factura_relacionada=?, rao=?,
 											cif=?, adreca=?, cp=?, poblacio=?, concepte1=?,
 											concepte2=?, observacions=? WHERE id=?",
-			"updCertInscr"				=> "UPDATE inscripcions SET CERTIFICAT=?, GENERAT=? WHERE ID=?",
+			"updCertInscr"				=> "UPDATE inscripcions SET CERTIFICAT=?, GENERAT=? WHERE ID=? AND ((UPPER(COALESCE(inscripcions.`INSC CURS`, '')) <> 'R' AND UPPER(COALESCE(inscripcions.TIPUS_INSC, '')) <> 'R' AND UPPER(COALESCE(inscripcions.OBSERVACIONS, '')) NOT LIKE '%CURS REGAL%') OR ((SELECT COUNT(*) FROM regal g WHERE BINARY g.CODI = BINARY inscripcions.pag_observacions) = 1 AND EXISTS (SELECT 1 FROM regal g WHERE BINARY g.CODI = BINARY inscripcions.pag_observacions AND g.USAT = inscripcions.ID AND g.FACT_REL <=> inscripcions.FACTURA_RELACIONADA) AND inscripcions.A_PAGAR = 0))",
 			"updDataBloqueigVella"	=> "UPDATE cursos SET data_bloqueig=CURRENT_DATE WHERE id_Curs LIKE ?",
 			"updDataBloqueig"			=> "UPDATE curs SET DATA_BLOQUEIG=CURRENT_DATE WHERE ID_CURS LIKE ?",
 			"updDataBloqueigAula"	=> "UPDATE aula SET DATA_BLOQUEIG=CURRENT_DATE WHERE ID_AULA = ? AND AULA = ?",
@@ -1100,9 +1100,9 @@ class IntranetProva
 			"updDataValoracioVella"	=> "UPDATE cursos SET data_valoracio=CURRENT_DATE WHERE id_Curs LIKE ?",
 			"updDataValoracio"		=> "UPDATE curs SET DATA_VALORACIO=CURRENT_DATE WHERE ID_CURS LIKE ?",
 			"updPujadaAO"				=> "UPDATE inscripcions SET PERENNE='1' WHERE USUARI LIKE ?
-											AND CURS = ? AND ANY = ? AND MES = ? AND `INSC CURS`=? AND PERENNE = ?",
+											AND CURS = ? AND ANY = ? AND MES = ? AND `INSC CURS`=? AND PERENNE = ? AND ((UPPER(COALESCE(inscripcions.`INSC CURS`, '')) <> 'R' AND UPPER(COALESCE(inscripcions.TIPUS_INSC, '')) <> 'R' AND UPPER(COALESCE(inscripcions.OBSERVACIONS, '')) NOT LIKE '%CURS REGAL%') OR ((SELECT COUNT(*) FROM regal g WHERE BINARY g.CODI = BINARY inscripcions.pag_observacions) = 1 AND EXISTS (SELECT 1 FROM regal g WHERE BINARY g.CODI = BINARY inscripcions.pag_observacions AND g.USAT = inscripcions.ID AND g.FACT_REL <=> inscripcions.FACTURA_RELACIONADA) AND inscripcions.A_PAGAR = 0))",
 			"updPujadaInsc"			=> "UPDATE inscripcions SET `INSC CURS`='1', GRUP = ? WHERE USUARI LIKE ?
-											AND CURS = ? AND ANY = ? AND MES = ? AND `INSC CURS`=?",
+											AND CURS = ? AND ANY = ? AND MES = ? AND `INSC CURS`=? AND ((UPPER(COALESCE(inscripcions.`INSC CURS`, '')) <> 'R' AND UPPER(COALESCE(inscripcions.TIPUS_INSC, '')) <> 'R' AND UPPER(COALESCE(inscripcions.OBSERVACIONS, '')) NOT LIKE '%CURS REGAL%') OR ((SELECT COUNT(*) FROM regal g WHERE BINARY g.CODI = BINARY inscripcions.pag_observacions) = 1 AND EXISTS (SELECT 1 FROM regal g WHERE BINARY g.CODI = BINARY inscripcions.pag_observacions AND g.USAT = inscripcions.ID AND g.FACT_REL <=> inscripcions.FACTURA_RELACIONADA) AND inscripcions.A_PAGAR = 0))",
 			"updDataValoracioFISSVella"=> "UPDATE cursos SET data_valoracio_fiss=CURRENT_DATE WHERE id_Curs LIKE ?",
 			"updDataValoracioFISS"	=> "UPDATE curs SET DATA_VALORACIO_FISS=CURRENT_DATE WHERE ID_CURS LIKE ?",
 			"updHideObsGeneral"		=> "UPDATE aobservacions SET VISIBLE = 0 WHERE ID = ? ",
@@ -1148,17 +1148,17 @@ class IntranetProva
 			"updEstatCurs2ByAntic" 	=> "UPDATE cursos SET codi_udg = ? WHERE ANY = ? AND MES = ? AND CURS = ?",
 			"updCursosAvisTutor" 	=> "UPDATE cursos SET avisar_tutor=1 WHERE ANY=? AND MES = ? AND CURS = ?",
 			"updAulaAvisTutor" 		=> "UPDATE aula SET avisar_tutor=1 WHERE ID_AULA = ?",
-			"updCorreuPendentInici" => "UPDATE inscripcions SET correu_pendent_inici=? WHERE ID = ?",
-			"updCorreuPendentIniciGen" => "UPDATE inscripcions SET correu_pendent_inici_gen=? WHERE ID = ?",
-			"updCorreuInfoCertificat" => "UPDATE inscripcions SET correu_info_certificat=? WHERE ID = ?",
-			"updCorreuInfoCorreuConf" => "UPDATE inscripcions SET enviat_correu_confirmacio=? WHERE ID = ?",
+			"updCorreuPendentInici" => "UPDATE inscripcions SET correu_pendent_inici=? WHERE ID = ? AND ((UPPER(COALESCE(inscripcions.`INSC CURS`, '')) <> 'R' AND UPPER(COALESCE(inscripcions.TIPUS_INSC, '')) <> 'R' AND UPPER(COALESCE(inscripcions.OBSERVACIONS, '')) NOT LIKE '%CURS REGAL%') OR ((SELECT COUNT(*) FROM regal g WHERE BINARY g.CODI = BINARY inscripcions.pag_observacions) = 1 AND EXISTS (SELECT 1 FROM regal g WHERE BINARY g.CODI = BINARY inscripcions.pag_observacions AND g.USAT = inscripcions.ID AND g.FACT_REL <=> inscripcions.FACTURA_RELACIONADA) AND inscripcions.A_PAGAR = 0))",
+			"updCorreuPendentIniciGen" => "UPDATE inscripcions SET correu_pendent_inici_gen=? WHERE ID = ? AND ((UPPER(COALESCE(inscripcions.`INSC CURS`, '')) <> 'R' AND UPPER(COALESCE(inscripcions.TIPUS_INSC, '')) <> 'R' AND UPPER(COALESCE(inscripcions.OBSERVACIONS, '')) NOT LIKE '%CURS REGAL%') OR ((SELECT COUNT(*) FROM regal g WHERE BINARY g.CODI = BINARY inscripcions.pag_observacions) = 1 AND EXISTS (SELECT 1 FROM regal g WHERE BINARY g.CODI = BINARY inscripcions.pag_observacions AND g.USAT = inscripcions.ID AND g.FACT_REL <=> inscripcions.FACTURA_RELACIONADA) AND inscripcions.A_PAGAR = 0))",
+			"updCorreuInfoCertificat" => "UPDATE inscripcions SET correu_info_certificat=? WHERE ID = ? AND ((UPPER(COALESCE(inscripcions.`INSC CURS`, '')) <> 'R' AND UPPER(COALESCE(inscripcions.TIPUS_INSC, '')) <> 'R' AND UPPER(COALESCE(inscripcions.OBSERVACIONS, '')) NOT LIKE '%CURS REGAL%') OR ((SELECT COUNT(*) FROM regal g WHERE BINARY g.CODI = BINARY inscripcions.pag_observacions) = 1 AND EXISTS (SELECT 1 FROM regal g WHERE BINARY g.CODI = BINARY inscripcions.pag_observacions AND g.USAT = inscripcions.ID AND g.FACT_REL <=> inscripcions.FACTURA_RELACIONADA) AND inscripcions.A_PAGAR = 0))",
+			"updCorreuInfoCorreuConf" => "UPDATE inscripcions SET enviat_correu_confirmacio=? WHERE ID = ? AND ((UPPER(COALESCE(inscripcions.`INSC CURS`, '')) <> 'R' AND UPPER(COALESCE(inscripcions.TIPUS_INSC, '')) <> 'R' AND UPPER(COALESCE(inscripcions.OBSERVACIONS, '')) NOT LIKE '%CURS REGAL%') OR ((SELECT COUNT(*) FROM regal g WHERE BINARY g.CODI = BINARY inscripcions.pag_observacions) = 1 AND EXISTS (SELECT 1 FROM regal g WHERE BINARY g.CODI = BINARY inscripcions.pag_observacions AND g.USAT = inscripcions.ID AND g.FACT_REL <=> inscripcions.FACTURA_RELACIONADA) AND inscripcions.A_PAGAR = 0))",
 			"saveObsInsc" 				=> "UPDATE inscripcions SET OBSERVACIONS=? WHERE ID = ?",
 			"updCursosIdCuho" 		=> "UPDATE cursos SET DNI_TUTOR = ?, id_cuho = ? WHERE id_Curs LIKE ? AND AULA = ?",
 			"updAulaIdCuho" 			=> "UPDATE aula SET ID_CUHO = ? WHERE ID_AULA = ? AND AULA = ?",
 			"updAulaSetConf"			=> "UPDATE aula SET CONFIRMAT = ? WHERE ID_AULA = ? AND AULA = ?",
 			"updCursosSetConf"		=> "UPDATE cursos SET CONFIRMAT = ? WHERE ID_CURS LIKE ?",
-			"updCertificat" 			=> "UPDATE inscripcions SET CERTIFICAT = ? WHERE ID = ?",
-			"updCorreuCursSuperat" 	=> "UPDATE inscripcions SET correu_curs_superat = 1 WHERE ID = ?",
+			"updCertificat" 			=> "UPDATE inscripcions SET CERTIFICAT = ? WHERE ID = ? AND ((UPPER(COALESCE(inscripcions.`INSC CURS`, '')) <> 'R' AND UPPER(COALESCE(inscripcions.TIPUS_INSC, '')) <> 'R' AND UPPER(COALESCE(inscripcions.OBSERVACIONS, '')) NOT LIKE '%CURS REGAL%') OR ((SELECT COUNT(*) FROM regal g WHERE BINARY g.CODI = BINARY inscripcions.pag_observacions) = 1 AND EXISTS (SELECT 1 FROM regal g WHERE BINARY g.CODI = BINARY inscripcions.pag_observacions AND g.USAT = inscripcions.ID AND g.FACT_REL <=> inscripcions.FACTURA_RELACIONADA) AND inscripcions.A_PAGAR = 0))",
+			"updCorreuCursSuperat" 	=> "UPDATE inscripcions SET correu_curs_superat = 1 WHERE ID = ? AND ((UPPER(COALESCE(inscripcions.`INSC CURS`, '')) <> 'R' AND UPPER(COALESCE(inscripcions.TIPUS_INSC, '')) <> 'R' AND UPPER(COALESCE(inscripcions.OBSERVACIONS, '')) NOT LIKE '%CURS REGAL%') OR ((SELECT COUNT(*) FROM regal g WHERE BINARY g.CODI = BINARY inscripcions.pag_observacions) = 1 AND EXISTS (SELECT 1 FROM regal g WHERE BINARY g.CODI = BINARY inscripcions.pag_observacions AND g.USAT = inscripcions.ID AND g.FACT_REL <=> inscripcions.FACTURA_RELACIONADA) AND inscripcions.A_PAGAR = 0))",
 			"updDataFPromocio" 		=> "UPDATE promocions SET DATAF=CURRENT_TIME WHERE CODI_DESCOMPTE LIKE ? AND DNI = ? AND USED = 0 AND DATAI<=CURRENT_TIME AND DATAF>=CURRENT_TIME",
 			"updValidDescByInsc" 	=> "UPDATE inscripcions SET VALID_DESC=? WHERE ID=?",
 			"updValidDescByInscPreu" 	=> "UPDATE inscripcions SET TIPUS_DESC=?, VALID_DESC=?, A_PAGAR=? WHERE ID=?",
@@ -3361,6 +3361,7 @@ class IntranetProva
    * @return S'actualitza a la taula inscripcions el registre amb id $id amb certificat $cert
    */
 	public function actualitzaCertificatInscripcions($id, $cert) {
+		$this->assertAcademicEnrollmentAvailable($id);
 		echo $id;
 		$conWeb = new LegacyConnexioWeb();
 		$conWeb->connectarBD();
@@ -3450,7 +3451,7 @@ class IntranetProva
 			honoraris on honoraris.ID = rel_cuho.id_hono AND PERFIL = 'TUTOR'
 			INNER JOIN personal AS p ON p.DNI = honoraris.DNI_TUTOR INNER JOIN inscripcions as i ON
 			c.ANY = i.ANY AND c.MES = i.MES AND c.CURS = i.CURS AND aula.AULA = i.Grup
-			WHERE ".$ids." ORDER BY c.CURS, c.MES, i.COGNOMS";
+			WHERE (".$ids.") AND ((UPPER(COALESCE(i.`INSC CURS`, '')) <> 'R' AND UPPER(COALESCE(i.TIPUS_INSC, '')) <> 'R' AND UPPER(COALESCE(i.OBSERVACIONS, '')) NOT LIKE '%CURS REGAL%') OR ((SELECT COUNT(*) FROM regal g WHERE BINARY g.CODI = BINARY i.pag_observacions) = 1 AND EXISTS (SELECT 1 FROM regal g WHERE BINARY g.CODI = BINARY i.pag_observacions AND g.USAT = i.ID AND g.FACT_REL <=> i.FACTURA_RELACIONADA) AND i.A_PAGAR = 0)) ORDER BY c.CURS, c.MES, i.COGNOMS";
 
 		if ( $stmt=$conWeb->prepare( $cnsInterna ) ) {
 			$stmt->execute();
@@ -3625,6 +3626,36 @@ class IntranetProva
 	* any $any, mes $mes, curs $curs on perenne = 0 i INSC CURS = 1 i s'insereix un registre
 	* per la pujada de les aules obertes en el fitxer $fitxer
    */
+	/** UC-018: no academic side effect for an unreconciled gift enrollment. */
+	private function assertAcademicEnrollmentAvailable($rawId) {
+		$id = filter_var($rawId, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+		if ($id === false) {
+			throw new RuntimeException('ACADEMIC_ENROLLMENT_UNAVAILABLE', 409);
+		}
+		$conWeb = new LegacyConnexioWeb();
+		$conWeb->connectarBD();
+		$stmt = null;
+		try {
+			$stmt = $conWeb->prepare("SELECT i.ID FROM inscripcions i WHERE i.ID = ?
+				AND ((UPPER(COALESCE(i.`INSC CURS`, '')) <> 'R' AND UPPER(COALESCE(i.TIPUS_INSC, '')) <> 'R' AND UPPER(COALESCE(i.OBSERVACIONS, '')) NOT LIKE '%CURS REGAL%')
+				OR ((SELECT COUNT(*) FROM regal g WHERE BINARY g.CODI = BINARY i.pag_observacions) = 1
+				AND EXISTS (SELECT 1 FROM regal g WHERE BINARY g.CODI = BINARY i.pag_observacions
+					AND g.USAT = i.ID AND g.FACT_REL <=> i.FACTURA_RELACIONADA)
+				AND i.A_PAGAR = 0)) LIMIT 2");
+			if (!$stmt || !$stmt->bind_param("i", $id) || !$stmt->execute() || !$stmt->store_result()) {
+				throw new RuntimeException('ACADEMIC_ENROLLMENT_UNAVAILABLE', 503);
+			}
+			if ($stmt->num_rows !== 1) {
+				throw new RuntimeException('ACADEMIC_ENROLLMENT_UNAVAILABLE', 409);
+			}
+		} finally {
+			if ($stmt) {
+				$conWeb->closeStmt();
+			}
+			$conWeb->desconectarBD();
+		}
+	}
+
 	public function pujar_AO($usuari, $any, $mes, $curs, $fitxer, $nom, $cognoms, $email, $poblacio) {
 		$perenne = '0';
 		$incCurs = '1';
@@ -3635,7 +3666,11 @@ class IntranetProva
 
 		if ( $stmt=$conWeb->prepare( $this->consultesBD_Web["updPujadaAO"] ) ) {
 			$stmt->bind_param("ssdsss", $usuari, $curs, $any, $mes, $incCurs, $perenne);
-			$stmt->execute();
+			if (!$stmt->execute() || $stmt->affected_rows < 1) {
+				$conWeb->closeStmt();
+				$conWeb->desconectarBD();
+				throw new Exception('', 4213);
+			}
 			$conWeb->closeStmt();
 
 			$mostrar = "OK";
@@ -4180,6 +4215,7 @@ class IntranetProva
 	*			Poblacio per $poblacio on la id d'inscripció és $idInsc
    */
 	public function actualitzaDadesPersonals_pujadaAlumnes( $idInsc, $nom, $cog, $email, $tel, $adreca, $cp, $poblacio) {
+		$this->assertAcademicEnrollmentAvailable($idInsc);
 		$conWeb = new LegacyConnexioWeb();
 		$conWeb->connectarBD();
 
@@ -4270,7 +4306,11 @@ class IntranetProva
 
 		if ( $stmt=$conWeb->prepare( $this->consultesBD_Web["updPujadaInsc"] ) ) {
 			$stmt->bind_param("sssdss", $aula, $usuari, $curs, $any, $mes, $incCurs);
-			$stmt->execute();
+			if (!$stmt->execute() || $stmt->affected_rows < 1) {
+				$conWeb->closeStmt();
+				$conWeb->desconectarBD();
+				throw new Exception('', 4215);
+			}
 			$conWeb->closeStmt();
 
 			$mostrar = "OK";
@@ -19680,6 +19720,7 @@ class IntranetProva
   * @return S'envia un misatge d'avís informant que el curs està pendent a la persona que té com a id d'inscripció $id
   */
 	public function sendMsgAvisCursosPendents( $idInsc ) {
+		$this->assertAcademicEnrollmentAvailable($idInsc);
 		$mostrar = "";
 
 		$conWeb = new LegacyConnexioWeb();
@@ -20023,6 +20064,7 @@ class IntranetProva
 	}
 
 	public function sendMsgAvisCorreuDiferentBDCampus( $idInsc ) {
+		$this->assertAcademicEnrollmentAvailable($idInsc);
 		$mostrar = "";
 
 		$conWeb = new LegacyConnexioWeb();
@@ -20406,6 +20448,7 @@ class IntranetProva
 	}
 
 	public function sendMsgAvisCorreuFotoPerfil( $idInsc ) {
+		$this->assertAcademicEnrollmentAvailable($idInsc);
 		$mostrar = "";
 
 		$conWeb = new LegacyConnexioWeb();
@@ -20726,6 +20769,7 @@ class IntranetProva
   * @return S'envia un misatge d'avís informant que el curs està pendent a la persona que té com a id d'inscripció $id
   */
 	public function sendMsgAvisCursosPendentsTots( $idInsc, $dataMaxim, $hourDataMaxim ) {
+		$this->assertAcademicEnrollmentAvailable($idInsc);
 		// $mostrar = "";
 		//
 		$conWeb = new LegacyConnexioWeb();
@@ -22446,6 +22490,7 @@ class IntranetProva
 	}
 
 	public function sendMsgAvisCursosCertificat( $idInsc ) {
+		$this->assertAcademicEnrollmentAvailable($idInsc);
 		$mostrar = "";
 
 		$conWeb = new LegacyConnexioWeb();
@@ -23799,6 +23844,7 @@ class IntranetProva
 
 
 	public function marcarInscripcioCursNoSuperat($idInsc) {
+		$this->assertAcademicEnrollmentAvailable($idInsc);
 		$conWeb = new LegacyConnexioWeb();
 		$conWeb->connectarBD();
 
@@ -23819,6 +23865,7 @@ class IntranetProva
 	}
 
 	public function sendMsgAvisAlumneCursSuperat($idInsc, $dispo) {
+		$this->assertAcademicEnrollmentAvailable($idInsc);
 		$mostrar = "";
 
 		$conWeb = new LegacyConnexioWeb();
@@ -24027,6 +24074,7 @@ class IntranetProva
 	}
 
 	public function sendMsgAvisTutorCursSuperat($idInsc) {
+		$this->assertAcademicEnrollmentAvailable($idInsc);
 			$conWeb = new LegacyConnexioWeb();
 			$conWeb->connectarBD();
 
@@ -24591,6 +24639,7 @@ class IntranetProva
 	}
 
 	public function marcarInscripcioCursSuperat($idInsc) {
+		$this->assertAcademicEnrollmentAvailable($idInsc);
 		$conWeb = new LegacyConnexioWeb();
 		$conWeb->connectarBD();
 
@@ -24607,6 +24656,7 @@ class IntranetProva
 	}
 
 	public function sendMsgAvisTutorCursNoSuperat($idInsc, $dispo) {
+		$this->assertAcademicEnrollmentAvailable($idInsc);
 			$conWeb = new LegacyConnexioWeb();
 			$conWeb->connectarBD();
 

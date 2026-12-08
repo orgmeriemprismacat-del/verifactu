@@ -64,17 +64,21 @@ final class RedsysGiftWorkerEndToEndTest
         $db = TestDatabase::fresh();
         $dsOrder = '770000000101';
 
-        $confirmation = $differentFiscalRecipient ? ['billing_confirmation' => [
-            'billing' => [
+        $confirmation = ['billing_confirmation' => [
+            'billing' => $differentFiscalRecipient ? [
                 'name' => 'Entitat Facturable', 'nif' => 'B12345678',
                 'address' => 'Carrer Fiscal 10', 'cp' => '17001',
                 'city' => 'Girona', 'province' => 'Girona',
                 'country' => 'ES', 'email' => 'factures@example.org',
+            ] : [
+                'name' => 'Compradora Regal', 'nif' => '55555555R',
+                'address' => 'Carrer Regal 5', 'cp' => '08005', 'city' => 'Barcelona',
+                'province' => 'Barcelona', 'country' => 'ES', 'email' => 'compradora@example.test',
             ],
             'payer' => ['name' => 'Persona Pagadora', 'document' => '12345678Z', 'source' => 'PAY_CHECKOUT_DECLARED'],
             'confirmed_at' => gmdate('Y-m-d\\TH:i:s\\Z'),
             'gift_scope' => ['gift_id' => 77, 'amount' => '120.00', 'code_sha256' => hash('sha256', 'REGAL-77')],
-        ]] : [];
+        ]];
         $intent = (new RedsysGiftPaymentIntentService(
             new LegacyGiftSnapshotRepository(),
             new RedsysPaymentIntentService(
@@ -714,5 +718,10 @@ final class RedsysGiftWorkerLegacyStatement extends \PDOStatement
     public function fetchAll(int $mode = \PDO::FETCH_DEFAULT, mixed ...$args): array
     {
         return [$this->db->row()];
+    }
+
+    public function errorCode(): ?string
+    {
+        return '00000';
     }
 }

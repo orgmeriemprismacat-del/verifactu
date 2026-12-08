@@ -28,6 +28,16 @@ final class GiftRedemptionTrustedContextResolver
         int $enrollmentId,
         string $giftCode
     ): array {
+        return $this->resolveContext($sifDb, $legacyDb, $enrollmentId, $giftCode, true);
+    }
+
+    private function resolveContext(
+        \PDO $sifDb,
+        \PDO $legacyDb,
+        int $enrollmentId,
+        string $giftCode,
+        bool $allowConcurrentReplay
+    ): array {
         $giftCode = trim($giftCode);
         if ($enrollmentId <= 0 || $giftCode === '' || strlen($giftCode) > 200) {
             throw SifException::validation('Invalid gift redemption lookup');
@@ -35,8 +45,8 @@ final class GiftRedemptionTrustedContextResolver
 
         $enrollment = $this->one(
             $legacyDb,
-            'SELECT ID, ANY, MES, CURS, DNI, A_PAGAR, FACTURA_RELACIONADA,
-                    pag_observacions, OBSERVACIONS
+            'SELECT ID, ANY, MES, CURS, DNI, TIPUS_DOCUMENT, PAIS_EMISSOR_DOCUMENT, A_PAGAR, FACTURA_RELACIONADA,
+                    pag_observacions, OBSERVACIONS, TIPUS_INSC
              FROM inscripcions WHERE ID = ?',
             [$enrollmentId]
         );
@@ -44,23 +54,20 @@ final class GiftRedemptionTrustedContextResolver
             throw SifException::conflict('Committed gift enrollment was not found');
         }
 
-        $gift = $this->one(
-            $legacyDb,
+        $giftStatement = $legacyDb->prepare(
             'SELECT ID, CODI, IMPORT, FACT_REL, USAT, CCURS
-             FROM regal WHERE CODI = ?',
-            [$giftCode]
+             FROM regal WHERE CODI = ? LIMIT 2'
         );
-        if ($gift === null) {
-            throw SifException::conflict('Gift was not found');
+        $giftStatement->execute([$giftCode]);
+        $giftRows = $giftStatement->fetchAll(\PDO::FETCH_ASSOC);
+        if (count($giftRows) !== 1 || (string) $giftRows[0]['CODI'] !== $giftCode) {
+            throw SifException::conflict('Gift is missing or ambiguous');
         }
+        $gift = $giftRows[0];
 
         $this->assertLegacyContract($enrollment, $gift, $enrollmentId, $giftCode);
 
-        $identity = $this->normalisedIdentity((string) ($enrollment['DNI'] ?? ''));
-        if ($identity === '') {
-            throw SifException::conflict('Committed participant identity is incomplete');
-        }
-        $partyKey = 'person:id:' . hash('sha256', $identity);
+        $identity = GiftRedemptionDocumentIdentity::fromRow($enrollment);
 
         $codeHash = hash('sha256', $giftCode);
         $entitlement = $this->entitlements->findByCodeHash($sifDb, $codeHash, false);
@@ -77,11 +84,7 @@ final class GiftRedemptionTrustedContextResolver
 
         $holder = trim((string) ($entitlement['HOLDER_PARTY_KEY'] ?? ''));
         $unclaimed = CommercialEntitlementRepository::unclaimedGiftHolderKey($codeHash);
-        if ($holder !== $partyKey && $holder !== $unclaimed) {
-            throw SifException::conflict(
-                'Gift entitlement belongs to another canonical participant'
-            );
-        }
+        $partyKey = GiftRedemptionDocumentIdentity::resolvePartyKey($sifDb, $identity, $entitlement, $codeHash, $enrollmentId);
 
         $giftAmount = $this->money($gift['IMPORT'] ?? null, 'legacy gift amount');
         $faceValue = $this->money(
@@ -108,6 +111,60 @@ final class GiftRedemptionTrustedContextResolver
             throw SifException::conflict('Committed gift edition is incomplete');
         }
 
+        // A WEB commit alone does not freeze admission eligibility. If no
+        // reservation has committed in SIF, recheck the same destination now.
+        // Do not reopen an expired edition by replaying a historical POST.
+        if (in_array($status, ['ISSUED', 'ACTIVE'], true)) {
+            try {
+                // A provisional enrollment is not equivalent to a consumed gift.
+                // Never choose between multiple candidates for an unused legacy gift.
+                // A reserved or consumed replay is governed by its SIF operation.
+                if ((int) ($gift['USAT'] ?? 0) === 0) {
+                    $candidates = $legacyDb->prepare(
+                        'SELECT ID FROM inscripcions WHERE pag_observacions = ?
+                         ORDER BY ID LIMIT 2'
+                    );
+                    $candidates->execute([$giftCode]);
+                    $ids = $candidates->fetchAll(\PDO::FETCH_COLUMN);
+                    if (count($ids) !== 1 || (int) $ids[0] !== $enrollmentId) {
+                        throw SifException::conflict(
+                            'Provisional gift enrollment is ambiguous'
+                        );
+                    }
+                }
+
+                $this->assertNewDestination(
+                    $sifDb, $legacyDb, (int) $gift['ID'], $giftCode,
+                    $productCode, (int) $year, $month
+                );
+            } catch (SifException $exception) {
+                // A concurrent request for this same enrollment may have reserved
+                // or consumed the right while this read-only check was running.
+                // Re-read exactly once; the resolver and locked stager still
+                // require the original holder, destination and operation.
+                if ($allowConcurrentReplay && (int) $exception->getCode() === 409) {
+                    $current = $this->entitlements->findByCodeHash($sifDb, $codeHash, false);
+                    if (in_array(strtoupper((string) ($current['STATUS'] ?? '')), ['RESERVED', 'CONSUMED'], true)) {
+                        return $this->resolveContext($sifDb, $legacyDb, $enrollmentId, $giftCode, false);
+                    }
+                }
+                throw $exception;
+            }
+        } elseif ($status === 'RESERVED') {
+            // RESERVED may resume only its own already-staged operation.
+            $operation = $this->one(
+                $sifDb,
+                "SELECT SOURCE_TYPE, SOURCE_ID FROM commercial_operation
+                 WHERE IDEMPOTENCY_KEY = ?",
+                [sprintf('GIFT|REDEEM|ENTITLEMENT:%s|INSC:%d',
+                    (string) $entitlement['UUID_ENTITLEMENT'], $enrollmentId)]
+            );
+            if ($operation === null || $operation['SOURCE_TYPE'] !== 'INSCRIPCIO'
+                || (string) $operation['SOURCE_ID'] !== (string) $enrollmentId) {
+                throw SifException::conflict('Reserved gift has no matching staged enrollment');
+            }
+        }
+
         $currency = strtoupper(trim((string) ($entitlement['CURRENCY'] ?? '')));
         if (!preg_match('/^[A-Z]{3}$/D', $currency)) {
             throw SifException::conflict('Gift entitlement currency is invalid');
@@ -116,6 +173,8 @@ final class GiftRedemptionTrustedContextResolver
         return [
             'holder_party_key' => $partyKey,
             'trusted_price_snapshot' => [
+                // Exact documentary evidence is internal, not part of pricing or a party alias.
+                'document_verification_key' => GiftRedemptionDocumentIdentity::verificationKey($identity),
                 'product_code' => $productCode,
                 'product_edition' => $year . '/' . $month,
                 'gross_amount' => $faceValue,
@@ -349,7 +408,8 @@ final class GiftRedemptionTrustedContextResolver
             || trim((string) ($enrollment['pag_observacions'] ?? '')) !== $giftCode
             || (string) ($enrollment['FACTURA_RELACIONADA'] ?? '')
                 !== (string) ($gift['FACT_REL'] ?? '')
-            || stripos((string) ($enrollment['OBSERVACIONS'] ?? ''), 'CURS REGAL') === false
+            || ((string) ($enrollment['TIPUS_INSC'] ?? '') !== 'R'
+                && stripos((string) ($enrollment['OBSERVACIONS'] ?? ''), 'CURS REGAL') === false)
         ) {
             throw SifException::conflict(
                 'Committed enrollment does not satisfy the gift redemption contract'
@@ -364,14 +424,6 @@ final class GiftRedemptionTrustedContextResolver
         ) {
             throw SifException::conflict('Gift is already linked to another enrollment');
         }
-    }
-
-    private function normalisedIdentity(string $identity): string
-    {
-        $identity = strtoupper(trim($identity));
-        $identity = preg_replace('/[^A-Z0-9]/', '', $identity);
-
-        return is_string($identity) ? $identity : '';
     }
 
     private function money(mixed $value, string $field): string

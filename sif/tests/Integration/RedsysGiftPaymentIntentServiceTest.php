@@ -22,7 +22,7 @@ final class RedsysGiftPaymentIntentServiceTest
 
         $result = $this->service()->create($sifDb, $legacyDb, [
             'gift_id' => 77,
-            'terminal' => '1',
+            'terminal' => '1', 'billing_confirmation' => $this->validFiscalConfirmation(),
             'ds_order' => '770000000001',
             'created_by' => 'pay-prisma-cat',
         ]);
@@ -81,13 +81,13 @@ final class RedsysGiftPaymentIntentServiceTest
 
         $first = $this->service()->create($sifDb, $legacyDb, [
             'gift_id' => 77,
-            'terminal' => '1',
+            'terminal' => '1', 'billing_confirmation' => $this->validFiscalConfirmation(),
             'ds_order' => '770000000011',
             'created_by' => 'pay-prisma-cat',
         ]);
         $second = $this->service()->create($sifDb, $legacyDb, [
             'gift_id' => 77,
-            'terminal' => '1',
+            'terminal' => '1', 'billing_confirmation' => $this->validFiscalConfirmation(),
             'created_by' => 'pay-prisma-cat',
         ]);
 
@@ -115,10 +115,10 @@ final class RedsysGiftPaymentIntentServiceTest
         unset($old['ESTIL'], $old['DEDICATORIA']);
         $legacy = new RedsysGiftIntentLegacySpyPdo([$old, $this->giftRow()]);
         $first = $this->service()->create($sifDb, $legacy, [
-            'gift_id' => 77, 'terminal' => '1', 'ds_order' => '770000000019',
+            'gift_id' => 77, 'terminal' => '1', 'billing_confirmation' => $this->validFiscalConfirmation(), 'ds_order' => '770000000019',
         ]);
         $second = $this->service()->create($sifDb, $legacy, [
-            'gift_id' => 77, 'terminal' => '1',
+            'gift_id' => 77, 'terminal' => '1', 'billing_confirmation' => $this->validFiscalConfirmation(),
         ]);
         Assert::same($first['ds_order'], $second['ds_order']);
         Assert::same(true, $second['idempotency_reused']);
@@ -135,10 +135,9 @@ final class RedsysGiftPaymentIntentServiceTest
         $gift = $this->giftRow();
         $snapshot = ['gift' => $gift];
 
-        (new RedsysPaymentIntentService(
-            new RedsysPaymentIntentRepository(),
-            new UuidGenerator()
-        ))->create($sifDb, [
+        // Seed an existing historical row, not a new unconfirmed authorization.
+        (new RedsysPaymentIntentRepository())->insert($sifDb, [
+            'uuid_intent' => (new UuidGenerator())->generate(),
             'ds_order' => '770000000010',
             'idpag' => null,
             'source_type' => 'REGAL',
@@ -146,7 +145,8 @@ final class RedsysGiftPaymentIntentServiceTest
             'expected_amount' => '120.00',
             'currency' => 'EUR',
             'terminal' => '1',
-            'snapshot' => $snapshot,
+            'snapshot_json' => json_encode($snapshot, JSON_THROW_ON_ERROR),
+            'status' => 'PENDING',
             'created_by' => 'pre-cutover',
             'expires_at' => (new \DateTimeImmutable('+10 minutes'))->format('Y-m-d H:i:s'),
         ]);
@@ -157,7 +157,7 @@ final class RedsysGiftPaymentIntentServiceTest
                 new RedsysGiftIntentLegacySpyPdo([$gift]),
                 [
                     'gift_id' => 77,
-                    'terminal' => '1',
+                    'terminal' => '1', 'billing_confirmation' => $this->validFiscalConfirmation(),
                 ]
             );
         }, 409);
@@ -180,7 +180,7 @@ final class RedsysGiftPaymentIntentServiceTest
 
         $this->service()->create($sifDb, $legacyDb, [
             'gift_id' => 77,
-            'terminal' => '1',
+            'terminal' => '1', 'billing_confirmation' => $this->validFiscalConfirmation(),
             'ds_order' => '770000000012',
         ]);
 
@@ -198,7 +198,7 @@ final class RedsysGiftPaymentIntentServiceTest
         Assert::throws(SifException::class, function () use ($sifDb, $legacyDb): void {
             $this->service()->create($sifDb, $legacyDb, [
                 'gift_id' => 77,
-                'terminal' => '1',
+                'terminal' => '1', 'billing_confirmation' => $this->validFiscalConfirmation(),
             ]);
         }, 409);
 
@@ -221,7 +221,7 @@ final class RedsysGiftPaymentIntentServiceTest
 
         $this->service()->create($sifDb, $legacyDb, [
             'gift_id' => 77,
-            'terminal' => '1',
+            'terminal' => '1', 'billing_confirmation' => $this->validFiscalConfirmation(),
             'ds_order' => '770000000013',
             'expires_at' => (new \DateTimeImmutable('+10 minutes'))->format('Y-m-d H:i:s'),
         ]);
@@ -237,7 +237,7 @@ final class RedsysGiftPaymentIntentServiceTest
             function () use ($sifDb, $legacyDb): void {
                 $this->service()->create($sifDb, $legacyDb, [
                     'gift_id' => 77,
-                    'terminal' => '1',
+                    'terminal' => '1', 'billing_confirmation' => $this->validFiscalConfirmation(),
                 ]);
             },
             409
@@ -263,7 +263,7 @@ final class RedsysGiftPaymentIntentServiceTest
             new RedsysGiftIntentLegacySpyPdo([$this->giftRow()]),
             [
                 'gift_id' => 77,
-                'terminal' => '1',
+                'terminal' => '1', 'billing_confirmation' => $this->validFiscalConfirmation(),
                 'ds_order' => '770000000014',
             ]
         );
@@ -289,7 +289,7 @@ final class RedsysGiftPaymentIntentServiceTest
                 new RedsysGiftIntentLegacySpyPdo([$this->giftRow()]),
                 [
                     'gift_id' => 77,
-                    'terminal' => '1',
+                    'terminal' => '1', 'billing_confirmation' => $this->validFiscalConfirmation(),
                     'ds_order' => '770000000016',
                     'expires_at' => (new \DateTimeImmutable('+1 day'))
                         ->format('Y-m-d H:i:s'),
@@ -318,13 +318,13 @@ final class RedsysGiftPaymentIntentServiceTest
 
         $first = $this->service()->create($sifDb, $legacy, [
             'gift_id' => 77,
-            'terminal' => '1',
+            'terminal' => '1', 'billing_confirmation' => $this->validFiscalConfirmation(),
             'ds_order' => '770000000017',
             'expires_at' => $expiresAt,
         ]);
         $second = $this->service()->create($sifDb, $legacy, [
             'gift_id' => 77,
-            'terminal' => '1',
+            'terminal' => '1', 'billing_confirmation' => $this->validFiscalConfirmation(),
         ]);
 
         Assert::same(true, $second['idempotency_reused']);
@@ -360,6 +360,21 @@ final class RedsysGiftPaymentIntentServiceTest
         }
     }
 
+    public function testCutoverOffAlsoRejectsMissingBillingConfirmationBeforeDbWork(): void
+    {
+        $old = getenv('SIF_REDSYS_GIFT_CUTOVER_ENABLED');
+        putenv('SIF_REDSYS_GIFT_CUTOVER_ENABLED=0');
+        try {
+            Assert::throws(SifException::class, fn() => $this->service()->create(
+                new RedsysGiftIntentLegacySpyPdo([]),
+                new RedsysGiftIntentLegacySpyPdo([]),
+                ['gift_id' => 77, 'terminal' => '1']
+            ), 422);
+        } finally {
+            putenv($old === false ? 'SIF_REDSYS_GIFT_CUTOVER_ENABLED' : 'SIF_REDSYS_GIFT_CUTOVER_ENABLED=' . $old);
+        }
+    }
+
     public function testRejectsAlreadyInvoicedGift(): void
     {
         $sifDb = TestDatabase::fresh();
@@ -372,7 +387,7 @@ final class RedsysGiftPaymentIntentServiceTest
                 new RedsysGiftIntentLegacySpyPdo([$row]),
                 [
                     'gift_id' => 77,
-                    'terminal' => '1',
+                    'terminal' => '1', 'billing_confirmation' => $this->validFiscalConfirmation(),
                     'ds_order' => '770000000002',
                 ]
             );
@@ -391,7 +406,7 @@ final class RedsysGiftPaymentIntentServiceTest
                 $this->service()->create(
                     $sifDb,
                     new RedsysGiftIntentLegacySpyPdo([$row]),
-                    ['gift_id' => 77, 'terminal' => '1']
+                    ['gift_id' => 77, 'terminal' => '1', 'billing_confirmation' => $this->validFiscalConfirmation()]
                 );
             }, 409);
             Assert::same(0, (int) $sifDb->query(
@@ -426,7 +441,7 @@ final class RedsysGiftPaymentIntentServiceTest
             $this->service()->create(
                 $sifDb,
                 new RedsysGiftIntentLegacySpyPdo([$this->giftRow()]),
-                ['gift_id' => 77, 'terminal' => 'A', 'ds_order' => '770000000003']
+                ['gift_id' => 77, 'terminal' => 'A', 'billing_confirmation' => $this->validFiscalConfirmation(), 'ds_order' => '770000000003']
             );
         }, 422);
 
@@ -434,7 +449,7 @@ final class RedsysGiftPaymentIntentServiceTest
             $this->service()->create(
                 $sifDb,
                 new RedsysGiftIntentLegacySpyPdo([$this->giftRow()]),
-                ['gift_id' => 77, 'terminal' => '1', 'ds_order' => 'BAD-ORDER']
+                ['gift_id' => 77, 'terminal' => '1', 'billing_confirmation' => $this->validFiscalConfirmation(), 'ds_order' => 'BAD-ORDER']
             );
         }, 422);
     }
@@ -488,6 +503,42 @@ final class RedsysGiftPaymentIntentServiceTest
         Assert::same(1, (int) $sifDb->query(
             "SELECT COUNT(*) FROM redsys_payment_intent WHERE SOURCE_TYPE='REGAL'"
         )->fetchColumn());
+    }
+
+    public function testOversizedPayerFailsBeforeCreatingCommercialOperationOrOrder(): void
+    {
+        $sifDb = TestDatabase::fresh();
+        $legacyDb = new RedsysGiftIntentLegacySpyPdo([$this->giftRow()]);
+        $confirmation = $this->validFiscalConfirmation();
+        $confirmation['payer']['document'] = str_repeat('A', 30);
+        Assert::throws(SifException::class, fn() => $this->service()->create($sifDb, $legacyDb, [
+            'gift_id' => 77,
+            'terminal' => '1',
+            'billing_confirmation' => $confirmation,
+        ]), 422);
+        foreach (['commercial_operation', 'commercial_operation_party', 'commercial_operation_line', 'redsys_payment_intent'] as $table) {
+            Assert::same(0, (int) $sifDb->query('SELECT COUNT(*) FROM ' . $table)->fetchColumn());
+        }
+    }
+
+    public function testLegacyBuyerSeparatorCollisionCannotReusePurchase(): void
+    {
+        $db = TestDatabase::fresh();
+        $gift = $this->giftRow();
+        $gift['NIFC'] = 'AB-123';
+        $stager = new GiftPurchaseCommercialStager(new UuidGenerator());
+        $db->beginTransaction();
+        try {
+            $stager->stage($db, $gift, 'historical-fixture');
+            $changed = $gift;
+            $changed['NIFC'] = 'AB123';
+            Assert::throws(SifException::class, fn() => $stager->stage($db, $changed, 'historical-fixture'), 409);
+            Assert::same(1, (int) $db->query('SELECT COUNT(*) FROM commercial_operation_party')->fetchColumn());
+            Assert::same('AB-123', $db->query("SELECT NIF_CIF FROM commercial_operation_party WHERE PARTY_ROLE='PAYER'")->fetchColumn());
+            Assert::same(0, (int) $db->query('SELECT COUNT(*) FROM redsys_payment_intent')->fetchColumn());
+        } finally {
+            $db->rollBack();
+        }
     }
 
     public function testGiftStagerRefusesSecondPayerOnSamePurchase(): void
@@ -782,12 +833,15 @@ final class RedsysGiftIntentLegacySpyPdo extends \PDO
 
 final class RedsysGiftIntentLegacySpyStatement extends \PDOStatement
 {
+    private mixed $row = false;
+
     public function __construct(private RedsysGiftIntentLegacySpyPdo $db)
     {
     }
 
     public function execute(?array $params = null): bool
     {
+        $this->row = $this->db->nextRow();
         return true;
     }
 
@@ -796,6 +850,19 @@ final class RedsysGiftIntentLegacySpyStatement extends \PDOStatement
         int $cursorOrientation = \PDO::FETCH_ORI_NEXT,
         int $cursorOffset = 0
     ): mixed {
-        return $this->db->nextRow();
+        $row = $this->row;
+        $this->row = false;
+        return $row;
+    }
+
+    public function fetchAll(int $mode = \PDO::FETCH_DEFAULT, mixed ...$args): array
+    {
+        $row = $this->fetch($mode);
+        return $row === false ? [] : [$row];
+    }
+
+    public function errorCode(): ?string
+    {
+        return '00000';
     }
 }

@@ -5,6 +5,7 @@ namespace Prisma\Sif\Tests\Integration;
 use Prisma\Sif\Exception\SifException;
 use Prisma\Sif\Repository\RedsysNotificationRepository;
 use Prisma\Sif\Service\FiscalYearResolver;
+use Prisma\Sif\Service\GiftCheckoutFiscalEvidence;
 use Prisma\Sif\Service\InvoicePayloadValidator;
 use Prisma\Sif\Service\LegacyGiftInvoicePayloadBuilder;
 use Prisma\Sif\Service\RedsysInvoicePayloadBuilder;
@@ -86,6 +87,108 @@ final class LegacyGiftInvoicePayloadBuilderTest
         Assert::same('Entitat Facturable', $payload['billing']['name']);
         Assert::same('B12345678', $payload['billing']['nif']);
         Assert::same('Compradora Regal', $snapshot['gift']['NOMC']);
+    }
+
+    public function testFrozenOnlineFiscalScopeSeparatesIdentitiesAndSurvivesCheckoutExpiry(): void
+    {
+        $snapshot = $this->giftSnapshot();
+        $snapshot['gift']['NIFC'] = 'AB/123';
+        $snapshot['gift']['TIPUS_DOCUMENT_COMPRADOR'] = 'PASSAPORT';
+        $snapshot['gift']['PAIS_EMISSOR_DOCUMENT_COMPRADOR'] = 'FR';
+        $snapshot['confirmed_billing'] = [
+            'name' => 'Entitat Facturable', 'nif' => 'B12345678',
+            'address' => 'Carrer Nou 17', 'cp' => '08017', 'city' => 'Barcelona',
+            'province' => 'Barcelona', 'country' => 'ES', 'email' => 'entitat@example.org',
+        ];
+        $snapshot['declared_payer'] = [
+            'name' => 'Persona Pagadora', 'document' => 'XY/987', 'source' => 'PAY_CHECKOUT_DECLARED',
+        ];
+        $snapshot['billing_confirmed_at'] = '2026-01-01T10:00:00Z';
+        $snapshot['confirmed_gift_scope'] = [
+            'gift_id' => 77, 'code_sha256' => hash('sha256', 'REGAL-77'), 'amount' => '120.00',
+        ];
+        $builder = new LegacyGiftInvoicePayloadBuilder();
+        $payload = $builder->build($snapshot);
+        Assert::same($snapshot['confirmed_billing'], $payload['billing']);
+        Assert::same('Compradora Regal', $payload['gift']['buyer_name']);
+        Assert::same('Destinatari Regal', $payload['gift']['recipient_name']);
+        Assert::same($payload, $builder->build($snapshot));
+        foreach (['gift_id' => 78, 'amount' => '120.01', 'code_sha256' => hash('sha256', 'OTHER')] as $key => $value) {
+            $changed = $snapshot;
+            $changed['confirmed_gift_scope'][$key] = $value;
+            Assert::throws(SifException::class, fn() => $builder->build($changed), 409);
+        }
+        foreach (['declared_payer', 'confirmed_gift_scope', 'billing_confirmed_at'] as $key) {
+            $changed = $snapshot;
+            unset($changed[$key]);
+            Assert::throws(SifException::class, fn() => $builder->build($changed), 409);
+        }
+        $changed = $snapshot;
+        $changed['fiscal_checkout_evidence'] = null;
+        Assert::throws(SifException::class, fn() => $builder->build($changed), 409);
+
+        // New intents also freeze a hash of the confirmation; later delivery
+        // checks journal provenance separately. No fresh checkout is required.
+        $snapshot['fiscal_checkout_evidence'] = [
+            'policy' => GiftCheckoutFiscalEvidence::POLICY,
+            'hmac_request_uuid' => '11111111-1111-4111-8111-111111111111',
+            'signed_path' => '/api/redsys/gift-intent.php',
+            'body_sha256' => hash('sha256', 'synthetic body'),
+            'actor_sha256' => hash('sha256', 'synthetic actor'),
+            'confirmation_sha256' => GiftCheckoutFiscalEvidence::confirmationHash($snapshot),
+        ];
+        Assert::same($payload, $builder->build($snapshot));
+        $reordered = $snapshot;
+        $reordered['confirmed_gift_scope'] = array_reverse($snapshot['confirmed_gift_scope'], true);
+        $reordered['confirmed_billing'] = array_reverse($snapshot['confirmed_billing'], true);
+        Assert::same($snapshot['confirmed_billing'], array_replace($snapshot['confirmed_billing'], $builder->build($reordered)['billing']));
+        foreach ([
+            ['confirmed_billing', 'nif', '12345678Z'],
+            ['confirmed_billing', 'email', 'other@example.test'],
+            ['declared_payer', 'document', 'XY987'],
+            ['fiscal_checkout_evidence', 'confirmation_sha256', str_repeat('0', 64)],
+        ] as [$block, $key, $value]) {
+            $changed = $snapshot;
+            $changed[$block][$key] = $value;
+            Assert::throws(SifException::class, fn() => $builder->build($changed), 409);
+        }
+        $changed = $snapshot;
+        $changed['billing_confirmed_at'] = '2026-01-02T10:00:00Z';
+        Assert::throws(SifException::class, fn() => $builder->build($changed), 409);
+    }
+
+    public function testPartialFiscalConfirmationCannotFallBackToBuyer(): void
+    {
+        $builder = new LegacyGiftInvoicePayloadBuilder();
+        foreach (['declared_payer', 'billing_confirmed_at', 'confirmed_gift_scope', 'fiscal_checkout_evidence'] as $field) {
+            $snapshot = $this->giftSnapshot();
+            $snapshot[$field] = null;
+            Assert::throws(SifException::class, fn() => $builder->build($snapshot), 409);
+        }
+        foreach ([null, [], 'invalid'] as $invalid) {
+            $snapshot = $this->giftSnapshot();
+            $snapshot['confirmed_billing'] = $invalid;
+            Assert::throws(SifException::class, fn() => $builder->build($snapshot), 422);
+        }
+        Assert::same('55555555R', $builder->build($this->giftSnapshot())['billing']['nif']);
+    }
+
+    public function testTypedOrPartialBuyerDoesNotAuthorizeFiscalFallback(): void
+    {
+        $builder = new LegacyGiftInvoicePayloadBuilder();
+        foreach ([
+            ['TIPUS_DOCUMENT_COMPRADOR' => 'DNI', 'PAIS_EMISSOR_DOCUMENT_COMPRADOR' => 'ES'],
+            ['TIPUS_DOCUMENT_COMPRADOR' => 'PASSAPORT', 'PAIS_EMISSOR_DOCUMENT_COMPRADOR' => 'FR'],
+            ['TIPUS_DOCUMENT_COMPRADOR' => null, 'PAIS_EMISSOR_DOCUMENT_COMPRADOR' => 'FR'],
+        ] as $classification) {
+            $snapshot = $this->giftSnapshot();
+            $snapshot['gift'] = array_replace($snapshot['gift'], $classification);
+            Assert::throws(SifException::class, fn() => $builder->build($snapshot), 409);
+        }
+        $snapshot = $this->giftSnapshot();
+        $snapshot['gift']['TIPUS_DOCUMENT_COMPRADOR'] = null;
+        $snapshot['gift']['PAIS_EMISSOR_DOCUMENT_COMPRADOR'] = null;
+        Assert::same($builder->build($this->giftSnapshot()), $builder->build($snapshot));
     }
 
     public function testCarriesGiftCommercialOperationAndLineReferences(): void

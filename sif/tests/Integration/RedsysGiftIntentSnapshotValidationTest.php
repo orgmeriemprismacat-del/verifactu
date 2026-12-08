@@ -87,6 +87,42 @@ final class RedsysGiftIntentSnapshotValidationTest
         Assert::same(0, (int) $db->query('SELECT COUNT(*) FROM redsys_payment_intent')->fetchColumn());
     }
 
+    public function testGenericIntentCannotCreateUnconfirmedGiftOrder(): void
+    {
+        $db = TestDatabase::fresh();
+        $input = $this->input();
+        unset($input['snapshot']['confirmed_billing'], $input['snapshot']['declared_payer'],
+            $input['snapshot']['billing_confirmed_at'], $input['snapshot']['confirmed_gift_scope']);
+        Assert::throws(SifException::class, fn() => $this->service()->create($db, $input), 409);
+        Assert::same(0, (int) $db->query('SELECT COUNT(*) FROM redsys_payment_intent')->fetchColumn());
+    }
+
+    public function testGenericIntentRejectsUnconfirmedHistoricOrderReoffer(): void
+    {
+        $db = TestDatabase::fresh();
+        $input = $this->input();
+        unset($input['snapshot']['confirmed_billing'], $input['snapshot']['declared_payer'],
+            $input['snapshot']['billing_confirmed_at'], $input['snapshot']['confirmed_gift_scope']);
+        (new RedsysPaymentIntentRepository())->insert($db, [
+            'uuid_intent' => (new UuidGenerator())->generate(), 'ds_order' => $input['ds_order'],
+            'idpag' => null, 'source_type' => 'REGAL', 'source_id' => '77',
+            'expected_amount' => '120.00', 'currency' => 'EUR', 'terminal' => '1',
+            'snapshot_json' => json_encode($input['snapshot'], JSON_THROW_ON_ERROR),
+            'status' => 'PENDING', 'created_by' => 'test', 'expires_at' => null,
+        ]);
+        Assert::throws(SifException::class, fn() => $this->service()->create($db, $input), 409);
+        Assert::same(1, (int) $db->query('SELECT COUNT(*) FROM redsys_payment_intent')->fetchColumn());
+    }
+
+    public function testGenericIntentRejectsOversizedPayerBeforeInsert(): void
+    {
+        $db = TestDatabase::fresh();
+        $input = $this->input();
+        $input['snapshot']['declared_payer']['document'] = str_repeat('A', 21);
+        Assert::throws(SifException::class, fn() => $this->service()->create($db, $input), 422);
+        Assert::same(0, (int) $db->query('SELECT COUNT(*) FROM redsys_payment_intent')->fetchColumn());
+    }
+
     public function testGenericIntentAcceptsConsistentGiftSnapshot(): void
     {
         $db = TestDatabase::fresh();
@@ -125,6 +161,14 @@ final class RedsysGiftIntentSnapshotValidationTest
                     'IMPORT' => '120.00',
                     'FACT_REL' => 0,
                 ],
+                'confirmed_billing' => [
+                    'name' => 'Entitat Facturable', 'nif' => 'B12345678', 'address' => 'Carrer Fiscal 10',
+                    'cp' => '17001', 'city' => 'Girona', 'province' => 'Girona', 'country' => 'ES',
+                    'email' => 'factures@example.org',
+                ],
+                'declared_payer' => ['name' => 'Persona Pagadora', 'document' => '12345678Z', 'source' => 'PAY_CHECKOUT_DECLARED'],
+                'billing_confirmed_at' => gmdate('Y-m-d\\TH:i:s\\Z'),
+                'confirmed_gift_scope' => ['gift_id' => 77, 'amount' => '120.00', 'code_sha256' => hash('sha256', 'REGAL-77')],
             ],
             'created_by' => 'test',
         ];

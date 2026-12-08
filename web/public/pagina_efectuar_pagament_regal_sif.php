@@ -128,6 +128,9 @@ try {
 } catch (Throwable $error) {
     error_log('UC017 gift SIF checkout denied: ' . get_class($error));
     http_response_code(409);
+    if ($error instanceof RuntimeException && $error->getMessage() === 'GIFT_PAYER_STORAGE_CAPACITY') {
+        exit('Ara mateix no podem processar aquest document del pagador amb targeta. No el modifiquis ni el retallis. Contacta amb secretaria per gestionar el pagament.');
+    }
     exit('No es pot preparar aquest pagament de regal. Torna a la inscripció o contacta amb secretaria.');
 }
 ?>
