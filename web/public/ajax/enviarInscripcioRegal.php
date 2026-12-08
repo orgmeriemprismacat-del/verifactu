@@ -125,6 +125,12 @@ try {
     unset($_SESSION['uc017_gift_preview']);
 }
 catch(Throwable $e) {
+    if ($e instanceof RuntimeException && $e->getMessage() === 'GIFT_WEB_CARD_PREPARATION_UNAVAILABLE') {
+        http_response_code(503);
+        error_log('UC-017 gift card preparation unavailable');
+        echo '<p>No hem pogut preparar la targeta regal. No iniciïs una altra comanda ni facis el pagament. Torna a confirmar aquesta mateixa comanda; si el problema persisteix, contacta amb Secretaria.</p>';
+        return;
+    }
     if ($e instanceof InvalidArgumentException && str_starts_with($e->getMessage(), 'GIFT_CARD_TEXT_OVERFLOW_')) {
         http_response_code(422);
         echo '<p>' . GiftCardPdfGenerator::textOverflowMessage() . '</p>';

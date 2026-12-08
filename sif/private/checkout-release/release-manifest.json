@@ -31,7 +31,7 @@
     },
     {
       "path": "RegalCurs.php",
-      "sha256": "c9ab1fc7aa29f19e2299c0a479c1980c7c6cf8ffdbf2a99250a4061dafd1d1c6"
+      "sha256": "f2b37aaeca65758d5c4f712c7981b43e9d8317ab3561d0930c48f2ea464ed23b"
     },
     {
       "path": "WebGiftCardReservationCustody.php",
@@ -919,7 +919,7 @@
     },
     {
       "path": "ajax/enviarInscripcioRegal.php",
-      "sha256": "0a935bde66bb7b23e9ce673d55617f2d8f9cd5a34b369a3fdc9c2ab8aa93e1ce"
+      "sha256": "89a45c8bef2558c9b507d451100b2319f8db0492884352fb530ad5e50d9afa36"
     },
     {
       "path": "ajax/enviarInscripcioTastet.php",
