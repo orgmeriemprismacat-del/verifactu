@@ -26,7 +26,11 @@ final class LegacyPrismaStudentHistoryRepository
         }
 
         $sql = 'SELECT ID, DATA_INSC, A_PAGAR, PAGAMENT, OBSERVACIONS, GENERAT, IDPAG,
-                       FACTURA_RELACIONADA, TIPUS_INSC, `INSC CURS` AS INSC_CURS
+                       FACTURA_RELACIONADA, TIPUS_INSC, `INSC CURS` AS INSC_CURS,
+                       CASE WHEN (UPPER(COALESCE(i.`INSC CURS`, \'\')) = \'R\'
+                            OR UPPER(COALESCE(i.TIPUS_INSC, \'\')) = \'R\'
+                            OR UPPER(COALESCE(i.OBSERVACIONS, \'\')) LIKE \'%CURS REGAL%\')
+                            THEN 1 ELSE 0 END AS GIFT_RECONCILED
                 FROM inscripcions i
                 WHERE BINARY UPPER(TRIM(i.DNI)) = BINARY ?
         AND (

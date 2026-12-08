@@ -219,7 +219,7 @@
     },
     {
       "path": "js1619773569/mostrarInscripcions.min.js",
-      "sha256": "0e84e2b52b16d099cb8238afedb4d1f1ea23dd60a6e554e8cd61a9a4563066fd"
+      "sha256": "7a8240927d78f1969b2b8c353b35b898389b1d5e2e457d8c3ae9b99cdc962372"
     },
     {
       "path": "js1619773569/mostrarInscripcionsAfiliats.min.js",
@@ -1747,7 +1747,7 @@
     },
     {
       "path": "inc/buscarAlumnePrisMa.php",
-      "sha256": "1dafea6ef9be63822ce12acee48d61973c545485155a924c226210f65621cf51"
+      "sha256": "40cb774c895797ded69761f8449dc729bc9f1421710fa55fc7889bb95af9fc4d"
     },
     {
       "path": "inc/buscarMetaTags.php",

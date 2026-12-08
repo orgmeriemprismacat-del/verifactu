@@ -5,7 +5,7 @@
  *
  * El preview reprodueix els criteris d'elegibilitat executables de la policy:
  * - pagament positiu sobre una inscripció de pagament;
- * - curs regal;
+ * - curs regal reconciliat;
  * - GENERAT=1;
  * - exclusió D/M.
  *
@@ -15,6 +15,25 @@
 $historyNumber = strtoupper(trim((string) $doc));
 $historyType = null;
 $historyIssuer = null;
+// Old clients omit both fields. New clients send the declared classification;
+// partial/invalid declarations cannot fall back to another person's history.
+if (isset($previewInput) && (array_key_exists('tipus_document', $previewInput)
+    || array_key_exists('pais_emissor_document', $previewInput))) {
+    require_once PrismaWebLayout::path('inc/Uc087StudentDocument.php');
+    try {
+        $historyIdentity = Uc087StudentDocument::fromRequest([
+            'dni' => $doc,
+            'tipus_document' => $previewInput['tipus_document'] ?? null,
+            'pais_emissor_document' => $previewInput['pais_emissor_document'] ?? null,
+        ]);
+    } catch (InvalidArgumentException $invalidDocument) {
+        $alumnePrisma = false;
+        return;
+    }
+    $historyNumber = $historyIdentity['number'];
+    $historyType = $historyIdentity['type'];
+    $historyIssuer = $historyIdentity['country'];
+}
 $consAlumnePrisMa = "SELECT i.ID FROM inscripcions i WHERE BINARY UPPER(TRIM(i.DNI)) = BINARY ?
         AND (
             (BINARY i.TIPUS_DOCUMENT = BINARY ? AND BINARY i.PAIS_EMISSOR_DOCUMENT = BINARY ?)

@@ -72,12 +72,28 @@ final class PrismaStudentDiscountPolicyTest
             'A_PAGAR' => '0.00',
             'PAGAMENT' => '0.00',
             'OBSERVACIONS' => 'CURS REGAL',
+            'GIFT_RECONCILED' => 1,
             'GENERAT' => 0,
             'INSC_CURS' => '1',
         ]]);
 
         Assert::same(true, $result['eligible']);
         Assert::same('GIFT_COURSE', $result['reason']);
+    }
+
+    public function testUnreconciledGiftCannotUseGeneratedOrPaidBranches(): void
+    {
+        $policy = new PrismaStudentDiscountPolicy();
+        foreach ([
+            ['INSC_CURS' => 'R'],
+            ['INSC_CURS' => '1', 'TIPUS_INSC' => 'R'],
+            ['INSC_CURS' => '1', 'OBSERVACIONS' => 'CURS REGAL'],
+        ] as $marker) {
+            $row = $marker + ['ID' => 99, 'A_PAGAR' => '0.00', 'GENERAT' => 1];
+            Assert::same(false, $policy->evaluate([$row])['eligible']);
+            Assert::same(false, $policy->evaluate([array_replace($row, ['A_PAGAR' => 120, 'PAGAMENT' => 120])])['eligible']);
+            Assert::same(true, $policy->evaluate([array_replace($row, ['GIFT_RECONCILED' => '1'])])['eligible']);
+        }
     }
 
     public function testGeneratedHistoryIsEligibleUnderLegacyVersion(): void
