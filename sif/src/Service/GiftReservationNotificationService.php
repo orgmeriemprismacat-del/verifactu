@@ -129,13 +129,37 @@ final class GiftReservationNotificationService
         }
 
         $notifications = [];
+        $previousShortSubjects = [];
         foreach ($definitions as $definition) {
             $messageCode = $definition['message_code'];
             $contentIdentity = [];
             if ($extendedBundle && $messageCode !== 'GIFT_RESERVATION_BUYER_CONFIRMATION') {
                 // Outbox idempotency compares payloads; a changed render is a
                 // conflict, never an updated message or an automatic resend.
-                $contentIdentity['internal_content_sha256'] = $internalContentHashes[$messageCode];
+                $fingerprint = $internalContentHashes[$messageCode];
+                if (in_array($messageCode, [$gestioShortCode, $webmasterCode], true)) {
+                    $previousShortSubjects[$messageCode] = false;
+                    $previousFingerprint = $internalContentHashes[$messageCode . '_PREVIOUS_SUBJECT'] ?? null;
+                    if ($previousFingerprint !== null && (!is_string($previousFingerprint)
+                        || preg_match('/^[a-f0-9]{64}$/D', $previousFingerprint) !== 1)) {
+                        throw SifException::validation('Invalid previous gift notice fingerprint');
+                    }
+                    $existing = $this->outbox->findByIdempotencyKey(
+                        $db, 'NOTIFY|' . $messageCode . '|GIFT:' . $giftId
+                    );
+                    if ($existing !== null) {
+                        $existingPayload = json_decode((string) $existing['PAYLOAD_JSON'], true);
+                        $storedFingerprint = $existingPayload['internal_content_sha256'] ?? null;
+                        // Only accept the exact historical render reconstructed by the caller.
+                        // enqueue() still validates every immutable field, including recipient.
+                        if (is_string($storedFingerprint) && !hash_equals($storedFingerprint, $fingerprint)
+                            && is_string($previousFingerprint) && hash_equals($storedFingerprint, $previousFingerprint)) {
+                            $fingerprint = $previousFingerprint;
+                            $previousShortSubjects[$messageCode] = true;
+                        }
+                    }
+                }
+                $contentIdentity['internal_content_sha256'] = $fingerprint;
             }
             $queued = $this->outbox->enqueue($db, [
                 'idempotency_key' => 'NOTIFY|' . $messageCode . '|GIFT:' . $giftId,
@@ -162,6 +186,7 @@ final class GiftReservationNotificationService
             'gift_id' => $giftId,
             'webmaster_required' => $webmasterRequired,
             'gestio_short_required' => $extendedBundle,
+            'previous_short_subjects' => $previousShortSubjects,
             'notifications' => $notifications,
         ];
     }
