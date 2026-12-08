@@ -7,7 +7,7 @@
     },
     {
       "path": "DescompteGrup.php",
-      "sha256": "0c1c8d8743352ceff8288af213a0e10eb9d1a6dfad9425169f9ba3f5ca456bed"
+      "sha256": "a005312b37b2afdb7ae7074eae33d533a1c09bc3b1338ca9870ad4c1f1c7219d"
     },
     {
       "path": "PagamentCursAutomatic.php",
@@ -47,15 +47,15 @@
     },
     {
       "path": "ajax/enviarInscripcioAfiliat.php",
-      "sha256": "3198c7f9d56aba4c103c2aec5ad866da79cbce91bbc289f8bf1368202acc870d"
+      "sha256": "f422f482c5646668dbf377c9fea6311acfcd265222b358e0befe3389286411ce"
     },
     {
       "path": "ajax/enviarInscripcioPack.php",
-      "sha256": "9008b6d3f635ac7aeaee13fb36fda91802af1f18ab3d78dd168dbcb4290b601b"
+      "sha256": "929cf8cedac3797448afb93172e521e53b096e3351bae6849b6b0409bbb344f4"
     },
     {
       "path": "ajax/enviarInscripcioTaller.php",
-      "sha256": "3841087a849eadaa6cbec185cd73f8559d0f12f87efaffa4fb66f47986648c0e"
+      "sha256": "0f1f249a78a9f34414822052724df678184b24a14ddb319757717c746aa31786"
     },
     {
       "path": "ajax/mostrarErrorEfectuarPagamentAutomatic.php",
@@ -1747,7 +1747,7 @@
     },
     {
       "path": "inc/buscarAlumnePrisMa.php",
-      "sha256": "7f1486793adbbea66fc3839bb4a2eb754a00bb1dbb1fb0be66dfc803e998d1b7"
+      "sha256": "1dafea6ef9be63822ce12acee48d61973c545485155a924c226210f65621cf51"
     },
     {
       "path": "inc/buscarMetaTags.php",
