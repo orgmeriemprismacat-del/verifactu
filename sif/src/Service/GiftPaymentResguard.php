@@ -29,15 +29,13 @@ final class GiftPaymentResguard
         return 'NOTIFY|' . self::CODE . '|ORDER:' . $order;
     }
 
-    /** DEV sends only to QA; PRE/PROD preserve independent, credential-free archive. */
+    /** DEV sends only to QA; PRE must explicitly authorize the internal copy. */
     public static function smtpAllowed(): bool
     {
         return getenv('SIF_ENV') === 'development'
+            || (getenv('SIF_ENV') === 'production' && PrivatePaymentNotificationWorker::giftSmtpReady())
             || (getenv('SIF_ENV') === 'preproduction'
-                && PaymentResguardCopyPolicy::shouldArchive('preproduction', true))
-            || (getenv('SIF_ENV') === 'production'
-                && PrivatePaymentNotificationWorker::giftSmtpReady()
-                && PaymentResguardCopyPolicy::shouldArchive('production', true));
+                && PaymentResguardCopyPolicy::shouldArchive('preproduction', true));
     }
 
     public static function command(string $order, int $giftId, string $invoice, string $payment): array

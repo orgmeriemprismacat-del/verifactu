@@ -194,6 +194,16 @@ final class PostPaymentCronResultRecorder
                     $summary['worker_result'][$key] = $payload[$key];
                 }
             }
+            if ($role === 'GIFT_SMTP_QA') {
+                // Keep the fiscal phase independent of commercial receipt counts.
+                foreach (['fiscal_scanned','fiscal_enqueued','fiscal_waiting','fiscal_buyer_scope',
+                    'fiscal_review','fiscal_blocked','fiscal_selected','fiscal_sent',
+                    'fiscal_pending','fiscal_inflight','fiscal_failed_existing'] as $key) {
+                    if (isset($payload[$key]) && is_int($payload[$key]) && $payload[$key]>=0) {
+                        $summary['worker_result'][$key]=$payload[$key];
+                    }
+                }
+            }
             // AEAT/worker source values are untrusted and may include private
             // paths, provider responses or credentials. Whitelist bounded
             // machine-readable reason/stage codes only; never copy stderr.

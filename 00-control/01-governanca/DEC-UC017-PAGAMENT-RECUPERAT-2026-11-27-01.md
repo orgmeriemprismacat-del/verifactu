@@ -29,3 +29,11 @@ La responsable ha autoritzat executar la seqüència de reconciliació, proves i
 - #2016 comparteix PagamentRegalAutomatic.php: conservar el seu delta del resum de confirmació, però no revertir gates PRE, màscara ni panell OTP d'aquesta PR. #2020 comparteix manifest/registre; conservar la seva revisió fiscal i la verificació canònica de PAY. No fusionar aquestes altres PR per extensió.
 
 Issue #2015 continua oberta per validació efectiva DEV/PRE; no activar flags, DDL, secrets, FTP, ni operacions reals.
+
+## Continuació 28/11/2026 — transferència i factura manual (reconciliació 07/12/2026)
+
+**Decisió expressa de la responsable:** «per ara com que encara no fem el passar pagaments es gestionaria a partir de la factura manual si es fes transferencia pero hem de deixar fer-ho». Ratificada el 07/12/2026: recuperar l'oferta comercial de transferència; verificar el cobrament mitjançant factura manual al seu apartat corresponent. Se supera únicament la restricció anterior de no oferir transferència. Mantenir targeta i transferència a la comanda i checkout, concepte no secret REGAL-ID i comptes existents de les plantilles compartides; no revelar CODI ni DNI al concepte del nou circuit. Si hi ha pagament o operació incerta, contactar abans de repetir. No alterar legacy.
+
+#2101 conserva comanda i checkout; el KO més complet (plantilla CURS i còpia interna protegida) es treballa a #2132, sense duplicar el canvi de compositor. Cal preservar la paritat WEB/PAY i recalcular el manifest en reconciliar qualsevol PR concurrent. Ocultar instruccions en presència de projecció fiscal o marcador legacy ambigu; aquesta lectura no és conciliació bancària ni garantia contra intents Redsys pendents.
+
+#2086 conserva el treball de verificació de l'ingrés, identitat, import, referència bancària, barrera intercanal, factura manual vinculada (#1954), dret GIFT únic, recuperació postcommit i lliurament. No afirmar que aquests recorreguts estan validats. No activar flags, desplegar, SMTP, DDL, secrets ni operar amb diners reals. Proves DEV/PRE pendents abans d'habilitar l'oferta al públic.

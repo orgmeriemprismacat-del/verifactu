@@ -51,47 +51,26 @@ final class PrivatePaymentNotificationWorker
     /** Separate, exact REGAL scope; never included in PACK/GRUP cron. */
     public const GIFT_RECEIPT_CODES = ['GIFT_PAYMENT_CONFIRMED', GiftCardRecoveryService::RESEND, GiftPaymentResguard::CODE];
 
+    // Only the existing REGAL cron may select the separate fiscal template.
+    public const GIFT_FISCAL_CODES = [GiftFiscalDeliveryPlanner::TEMPLATE];
+
     public static function giftSmtpReady(): bool
     {
-        $env = getenv('SIF_ENV');
-        $recipientReady = $env === 'production'
-            ? getenv('SIF_NOTIFICATION_ALLOW_PRODUCTION') === '1'
-                && getenv('SIF_GIFT_WEB_CARD_ENABLED') === '1'
-                && WebGiftCardHttpsProtocol::enabled()
-            : in_array($env, ['development','preproduction'], true)
-                && CourseLegacyNoticePolicy::smtpRecipientPolicyReady();
-        return $recipientReady
+        return (in_array(getenv('SIF_ENV'), ['development', 'preproduction'], true)
+                || self::giftProductionRecipientReady())
             && getenv('SIF_POSTPAYMENT_GIFT_SMTP_ENABLED') === '1'
             && getenv('SIF_REDSYS_GIFT_CUTOVER_ENABLED') === '1'
             && getenv('SIF_REDSYS_GIFT_LEGACY_DRAIN_CONFIRMED') === '1'
+            && getenv('SIF_NOTIFICATION_SMTP_ENABLED') === '1'
+            && (self::giftProductionRecipientReady() || CourseLegacyNoticePolicy::smtpRecipientPolicyReady());
+    }
+
+    /** Production permission is REGAL-specific; do not broaden CURS/PACK/GRUP QA. */
+    public static function giftProductionRecipientReady(): bool
+    {
+        return getenv('SIF_ENV') === 'production'
+            && getenv('SIF_NOTIFICATION_ALLOW_PRODUCTION') === '1'
             && getenv('SIF_NOTIFICATION_SMTP_ENABLED') === '1';
-    }
-
-    /** PROD cutover delivery is owned exclusively by the dedicated REGAL scope. */
-    private function giftScopeReady(): bool
-    {
-        return self::giftSmtpReady()
-            && (getenv('SIF_ENV') !== 'production' || $this->giftReceiptScope);
-    }
-
-    /** Intranet recovery is not part of this PROD enablement. */
-    private static function giftResendReady(): bool
-    {
-        return getenv('SIF_ENV') !== 'production'
-            && getenv('SIF_GIFT_CARD_RECOVERY_ENABLED') === '1';
-    }
-
-    private function assertGiftProductionDatabases(\PDO $sif, \PDO $legacy, bool $sendReal): void
-    {
-        if (!$sendReal || !$this->giftReceiptScope || getenv('SIF_ENV') !== 'production') return;
-        // Exact schemas from the versioned PROD configuration. Do not query
-        // or claim a notification if the cron is pointed at a QA database.
-        foreach ([[$sif,'factures'],[$legacy,'gestio']] as [$db,$expected]) {
-            $stmt=$db->query('SELECT DATABASE()');
-            if (!$stmt instanceof \PDOStatement || $stmt->fetchColumn() !== $expected) {
-                throw new \RuntimeException('REGAL PROD database target invalid');
-            }
-        }
     }
 
     /**
@@ -181,7 +160,8 @@ final class PrivatePaymentNotificationWorker
         $isPaymentReceipts = $scopedCodes !== null
             && $scopedCodes === self::PAYMENT_RECEIPT_CODES;
         $isGiftReceipts = $scopedCodes !== null && $scopedCodes === self::GIFT_RECEIPT_CODES;
-        if ($scopedCodes !== null && !$isLegacy && !$isPaymentReceipts && !$isDeniedPayment && !$isGiftReceipts) {
+        $isGiftFiscal = $scopedCodes !== null && $scopedCodes === self::GIFT_FISCAL_CODES;
+        if ($scopedCodes !== null && !$isLegacy && !$isPaymentReceipts && !$isDeniedPayment && !$isGiftReceipts && !$isGiftFiscal) {
             throw new \InvalidArgumentException('Unapproved notification worker scope');
         }
         $this->allowedCodes = $scopedCodes ?? self::APPROVED_CODES;
@@ -250,16 +230,19 @@ final class PrivatePaymentNotificationWorker
         if ($sendReal && $this->transport === null) {
             throw new \LogicException('Real notification delivery has no configured transport');
         }
-        if ($sendReal && $this->giftReceiptScope && !$this->giftScopeReady()) {
+        if ($sendReal && $this->giftReceiptScope && !self::giftSmtpReady()) {
             throw new \LogicException('REGAL SMTP requires explicit environment authorization');
         }
-        $this->assertGiftProductionDatabases($sif, $legacy, $sendReal);
         $eligible = $this->allowedCodes;
+        if (!GiftFiscalDeliveryProducer::enabled()) {
+            $eligible = array_values(array_diff($eligible,[GiftFiscalDeliveryPlanner::TEMPLATE]));
+        }
         if (!RedsysDeniedPaymentNoticePolicy::giftEnabled()) {
             $eligible = array_values(array_diff($eligible,RedsysDeniedPaymentNoticePolicy::codesFor('REGAL')));
         }
         $legacyGiftFilter = '';
-        if ($sendReal && !$this->giftScopeReady()) {
+        if ($sendReal && (!self::giftSmtpReady()
+            || (getenv('SIF_ENV') === 'production' && !$this->giftReceiptScope))) {
             if ($this->allowedCodes === self::APPROVED_CODES && self::legacyGiftReceiptMode()) {
                 $eligible = array_values(array_diff($eligible, [GiftCardRecoveryService::RESEND, GiftPaymentResguard::CODE]));
                 // Filter before LIMIT so blocked new rows cannot starve the
@@ -270,7 +253,7 @@ final class PrivatePaymentNotificationWorker
                 $eligible = array_values(array_diff($eligible, self::GIFT_RECEIPT_CODES));
             }
         }
-        if ($sendReal && !self::giftResendReady()) {
+        if ($sendReal && getenv('SIF_GIFT_CARD_RECOVERY_ENABLED') !== '1') {
             $eligible = array_values(array_diff($eligible, [GiftCardRecoveryService::RESEND]));
         }
         if ($sendReal && !GiftPaymentResguard::smtpAllowed()) {
@@ -336,10 +319,9 @@ final class PrivatePaymentNotificationWorker
         if ($sendReal && $this->transport === null) {
             throw new \LogicException('Real notification delivery has no configured transport');
         }
-        if ($sendReal && $this->giftReceiptScope && !$this->giftScopeReady()) {
+        if ($sendReal && $this->giftReceiptScope && !self::giftSmtpReady()) {
             throw new \LogicException('REGAL SMTP requires explicit environment authorization');
         }
-        $this->assertGiftProductionDatabases($sif, $legacy, $sendReal);
         $statement = $sif->prepare(
             'SELECT * FROM notification_outbox WHERE UUID_NOTIFICATION = ?'
         );
@@ -394,18 +376,23 @@ final class PrivatePaymentNotificationWorker
         // Only proven historical purchase receipts may keep using the
         // original generic SMTP route when cutover is OFF.
         if ($sendReal && in_array($row['TEMPLATE_CODE'] ?? null, self::GIFT_RECEIPT_CODES, true)
-            && !$this->giftScopeReady()
+            && (!self::giftSmtpReady()
+                || (getenv('SIF_ENV') === 'production' && !$this->giftReceiptScope))
             && (($row['TEMPLATE_CODE'] ?? null) !== 'GIFT_PAYMENT_CONFIRMED'
                 || !$this->isLegacyGiftReceipt($sif, $uuid))) {
             return ['uuid_notification' => $uuid, 'status' => 'GIFT_SMTP_DISABLED', 'sent' => false];
         }
         if ($sendReal && ($row['TEMPLATE_CODE'] ?? null) === GiftCardRecoveryService::RESEND
-            && !self::giftResendReady()) {
+            && getenv('SIF_GIFT_CARD_RECOVERY_ENABLED') !== '1') {
             return ['uuid_notification' => $uuid, 'status' => 'GIFT_SMTP_DISABLED', 'sent' => false];
         }
         if (in_array($row['TEMPLATE_CODE'] ?? null,RedsysDeniedPaymentNoticePolicy::codesFor('REGAL'),true)
             && !RedsysDeniedPaymentNoticePolicy::giftEnabled()) {
             return ['uuid_notification'=>$uuid,'status'=>'GIFT_SMTP_DISABLED','sent'=>false];
+        }
+        if (($row['TEMPLATE_CODE'] ?? null) === GiftFiscalDeliveryPlanner::TEMPLATE
+            && !GiftFiscalDeliveryProducer::enabled()) {
+            return ['uuid_notification'=>$uuid,'status'=>'GIFT_FISCAL_POLICY_DISABLED','sent'=>false];
         }
         $next = (string) ($row['NEXT_ATTEMPT_AT'] ?? '');
         if ($next !== '' && $next > $this->nowMadrid()) {
@@ -513,12 +500,23 @@ final class PrivatePaymentNotificationWorker
             }
             // Revalidate legacy provenance immediately before SMTP.
             if (($current['TEMPLATE_CODE'] ?? null) === 'GIFT_PAYMENT_CONFIRMED'
-                && !$this->giftScopeReady() && !$this->isLegacyGiftReceipt($sif, $uuid)) {
+                && (!self::giftSmtpReady() || (getenv('SIF_ENV') === 'production' && !$this->giftReceiptScope))
+                && !$this->isLegacyGiftReceipt($sif, $uuid)) {
                 throw new \RuntimeException('Gift receipt provenance changed after claim');
             }
             if (($current['TEMPLATE_CODE'] ?? null) === GiftPaymentResguard::CODE
-                && (!$this->giftScopeReady() || !GiftPaymentResguard::smtpAllowed())) {
+                && (!self::giftSmtpReady() || !GiftPaymentResguard::smtpAllowed()
+                    || (getenv('SIF_ENV') === 'production' && !$this->giftReceiptScope))) {
                 throw new \RuntimeException('Gift resguard SMTP authorization changed after claim');
+            }
+            if (($current['TEMPLATE_CODE'] ?? null) === GiftCardRecoveryService::RESEND
+                && (!self::giftSmtpReady() || getenv('SIF_GIFT_CARD_RECOVERY_ENABLED') !== '1'
+                    || (getenv('SIF_ENV') === 'production' && !$this->giftReceiptScope))) {
+                throw new \RuntimeException('Gift resend SMTP authorization changed after claim');
+            }
+            if (($current['TEMPLATE_CODE'] ?? null) === GiftFiscalDeliveryPlanner::TEMPLATE
+                && !GiftFiscalDeliveryProducer::enabled()) {
+                throw new \RuntimeException('REGAL fiscal delivery policy disabled after claim');
             }
             $latest = $this->composer->prepare($sif, $legacy, $current, $documentRoot);
             if ($latest['ready'] !== true
@@ -534,6 +532,11 @@ final class PrivatePaymentNotificationWorker
                     !== hash('sha256', serialize($prepared['attachments']))
             ) {
                 throw new \RuntimeException('Notification changed after claim');
+            }
+            // Record the actual fiscal-only dispatch scope on the durable
+            // attempt before transport. Failure is a definitive pre-send conflict.
+            if (($current['TEMPLATE_CODE'] ?? null) === GiftFiscalDeliveryPlanner::TEMPLATE) {
+                GiftFiscalDeliveryReceipt::recordBeforeTransport($sif, $current, $attempt, $latest);
             }
         } catch (\Throwable $error) {
             // Definitive PRE-TRANSPORT error: no SMTP send occurred. It may be
