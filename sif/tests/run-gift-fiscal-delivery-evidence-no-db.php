@@ -143,6 +143,33 @@ foreach ([
     $check($failed,$label);
 }
 
+// The automatic fiscal policy has a stricter journal requirement than the
+// historical read-only Redsys payment status.
+$receipt = ['evidence_hash'=>str_repeat('a',64),'notification_hash'=>str_repeat('a',64),
+    'evidence_amount'=>'100.00','notification_amount'=>'100.00',
+    'evidence_response'=>'0000','notification_response'=>'0000',
+    'evidence_status'=>'CAPTURED','notification_status'=>'VALIDATED','SIGNATURE_VALID'=>1];
+GiftFiscalDeliveryEvidence::assertSignedReceipt($receipt,10000);
+$check(true,'positive signed callback and validated notification match');
+foreach ([
+    'missing signed custody'=>[],
+    'journal review'=>array_replace($receipt,['evidence_status'=>'REVIEW_REQUIRED']),
+    'notification review'=>array_replace($receipt,['notification_status'=>'REVIEW']),
+    'unsigned notification'=>array_replace($receipt,['SIGNATURE_VALID'=>0]),
+    'invalid journal hash'=>array_replace($receipt,['evidence_hash'=>'bad']),
+    'different notification hash'=>array_replace($receipt,['notification_hash'=>str_repeat('b',64)]),
+    'bank denial'=>array_replace($receipt,['evidence_response'=>'0190','notification_response'=>'0190']),
+    'different response'=>array_replace($receipt,['notification_response'=>'0001']),
+    'wrong journal amount'=>array_replace($receipt,['evidence_amount'=>'99.99']),
+    'wrong notification amount'=>array_replace($receipt,['notification_amount'=>'99.99']),
+    'missing response'=>array_replace($receipt,['evidence_response'=>null]),
+] as $label=>$candidate) {
+    $failed=false;
+    try { GiftFiscalDeliveryEvidence::assertSignedReceipt($candidate,10000); }
+    catch (\Prisma\Sif\Exception\SifException) { $failed=true; }
+    $check($failed,$label);
+}
+
 // #2137/#2138: both checkout routes converge on the signed fiscal snapshot.
 // These fixtures verify post-settlement binding, not session/OTP ownership,
 // HMAC journal authentication, or permission to send mail.
