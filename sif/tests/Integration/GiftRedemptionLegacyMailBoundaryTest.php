@@ -126,7 +126,7 @@ final class GiftRedemptionLegacyMailBoundaryTest
         Assert::same(true, is_string($api) && is_string($web) && is_string($pay));
         Assert::same($web, $pay);
         $guard = strpos($api, 'Gift redemption acknowledgement uncertain');
-        $enqueue = strpos($api, '))->enqueue(');
+        $enqueue = strpos($api, '))->enqueueAtomically(');
         $catch = strpos($api, 'catch (\Throwable $mailFailure)');
         $success = strpos($api, "'notification_bundle' => " . '$notificationBundle');
         Assert::same(true, $guard !== false && $enqueue !== false && $catch !== false
@@ -150,6 +150,19 @@ final class GiftRedemptionLegacyMailBoundaryTest
         Assert::same(6, substr_count($web, 'new MailSMTPComvive'));
         Assert::same(1, substr_count($web, 'echo $hashIdInserit;'));
         Assert::same(1, substr_count($web, 'GiftRedemptionConfirmationToken::issue('));
+        Assert::same(true, str_contains($api, 'GiftRedemptionNotificationBundleService::recordPreparationFailure('));
+        Assert::same(true, str_contains($web, 'CLAIM_IDENTITY_REVIEW'));
+        Assert::same(true, str_contains($web, 'Gift notification completion acknowledgement uncertain'));
+        $credentials = strpos($web, '$loadMailCredentials = static function');
+        $student = strpos($web, "'GIFT_REDEEM_STUDENT_CONFIRMATION',", $credentials);
+        $mailing = strpos($web, 'Gift mailing lookup failed');
+        $postal = strpos($web, 'Gift postal lookup failed');
+        Assert::same(true, $credentials !== false && $student !== false
+            && $mailing !== false && $postal !== false
+            && $ack < $credentials && $credentials < $student && $student < $mailing && $mailing < $postal);
+        Assert::same(true, str_contains($web, 'PRIMARY_SMTP_CONFIGURATION_REVIEW'));
+        Assert::same(true, str_contains($web, 'STANDARD_SMTP_CONFIGURATION_REVIEW'));
+        Assert::same(true, str_contains($web, 'if (!$transportReady)'));
     }
 
     public function testNotificationApiIsPostHmacAndHasNoAutomaticRetryAction(): void
