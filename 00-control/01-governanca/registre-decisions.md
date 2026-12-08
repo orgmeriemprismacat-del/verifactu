@@ -4498,3 +4498,7 @@ Decisió detallada: DEC-UC118-GRUP-CONFIRMACIO-PAGAMENT-2026-11-17-01.md. IMPLEM
 
 ## 2026-12-08 · DEC-UC017-FISCAL-DELIVERY-PAY-PROD-2026-12-08-01 — Política fiscal separada REGAL per flags privats
 **ACORDADA expressament per a desenvolupament en branca** («fes»): completar política PAY i preparar PROD sense activar. Es preserva UC049/UC069 manual, targeta/resguard independents i evidència immutable; flag fiscal PROD propi a més dels gates comercials. [Decisió i límits](DEC-UC017-FISCAL-DELIVERY-PAY-PROD-2026-12-08-01.md). #2039/#2061 depèn de #2148, proves i validació fiscal/privacitat pendents; NO-GO operatiu.
+
+## 2026-12-08 · DEC-UC017-SMTP-REGAL-PROD-INTEGRACIO-2026-12-08-01 — Integració SMTP REGAL
+
+**ACORDADA expressament:** «Validar i integrar #2148». [Decisió i límits](DEC-UC017-SMTP-REGAL-PROD-INTEGRACIO-2026-12-08-01.md). Capacitat de codi amb flags privats OFF i transport final restrictiu; KO independent i drenatge històric acreditat preservats. Integració condicionada a validació del codi; QA, desplegament i activació independents.
