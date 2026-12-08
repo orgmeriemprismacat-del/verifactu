@@ -1116,7 +1116,7 @@ class RegalCurs{
             $fiscalMetadata = GiftBillingScopeReader::buyerFiscalMetadata($countryBD,
                 $giftFiscal['province'] ?? null, $giftDocument, $giftFiscal['type'] ?? null);
             require_once PrismaWebLayout::path('inc/CourseBillingConfirmation.php');
-            GiftBillingScopeReader::validateReservationBilling([
+            $freshFiscalEligible = GiftBillingScopeReader::validateReservationBilling([
                 'name'=>$nomCognoms, 'nif'=>$dniBD, 'address'=>$adrecaBD,
                 'cp'=>$cpBD, 'city'=>$pobleBD, 'country'=>$countryBD, 'email'=>$emailBD,
             ], $fiscalMetadata);
@@ -1156,7 +1156,9 @@ class RegalCurs{
                throw new RuntimeException('GIFT_RESERVATION_INSERT_FAILED');
             }
             $reservationCreated = true;
-            $this->freshGiftReservationId = (int) $idInserit;
+            // Unclassified or gated fiscal documents must use the recovered OTP flow.
+            // A reservation is not automatic-payment eligibility.
+            $this->freshGiftReservationId = $freshFiscalEligible ? (int) $idInserit : null;
          }
       }
       finally {
@@ -1530,7 +1532,7 @@ class RegalCurs{
          'confirmation'
       );
 
-      // No ticket is minted when the reservation existed already.
+      // No ticket for an existing reservation or a buyer not eligible for fresh fiscal issuance.
       if ($reservationCreated && $this->freshGiftReservationId === (int)$idInserit) {
          try {
             require_once PrismaWebLayout::path('inc/FreshConfirmationTicket.php');
