@@ -20,7 +20,22 @@ foreach ($vars as $k=>$v) $old[$k]=getenv($k);
 try {
     foreach ($vars as $k=>$v) putenv($k.'='.$v);
     $check(Policy::flagsReady(),'PROD explicit fiscal flags');
-    $check(Policy::enabled()===Worker::giftSmtpReady(),'requires common REGAL SMTP gate');
+    $check(Worker::giftSmtpReady() && Policy::enabled(),'combined #2148/#2061 enables PROD with all explicit gates');
+    $check(!array_intersect(Worker::GIFT_FISCAL_CODES, Worker::GIFT_RECEIPT_CODES)
+        && !array_intersect(Worker::GIFT_FISCAL_CODES, Worker::PAYMENT_RECEIPT_CODES),
+        'fiscal has independent worker scope');
+    $message=['to'=>'fiscal@example.test','attachments'=>[['name'=>'factura.pdf','bytes'=>'synthetic']],
+        'archive_payment_copy'=>false];
+    Transport::assertGiftFiscalDestination($message,'UC017|FISCAL|'.str_repeat('a',64),
+        'fiscal@example.test','production','production');
+    $check(true,'authorized PROD fiscal envelope');
+    foreach (['buyer@example.test','resguard.gestio@formacio.prisma.cat'] as $wrong) {
+        $blocked=false;
+        try { Transport::assertGiftFiscalDestination($message,'UC017|FISCAL|'.str_repeat('a',64),
+            $wrong,'production','production'); }
+        catch (RuntimeException) { $blocked=true; }
+        $check($blocked,'PROD cannot substitute fiscal recipient');
+    }
     foreach ($vars as $k=>$v) {
         if (in_array($k,['SIF_ENV','SIF_DEV_SMTP_TEST_RECIPIENT'],true)) continue;
         foreach (['','0','true','unexpected'] as $bad) {
@@ -30,8 +45,7 @@ try {
         putenv($k.'='.$v);
     }
     putenv(Policy::PRODUCTION_ENV.'=0');
-    $message=['to'=>'fiscal@example.test','attachments'=>[['name'=>'factura.pdf','bytes'=>'synthetic']],
-        'archive_payment_copy'=>false];
+    $check(Worker::giftSmtpReady() && !Policy::enabled(),'commercial PROD remains independent of fiscal opt-in');
     $blocked=false;
     try { Transport::assertGiftFiscalDestination($message,'UC017|FISCAL|'.str_repeat('a',64),
         'fiscal@example.test','production','production'); }

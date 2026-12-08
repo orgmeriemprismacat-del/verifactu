@@ -266,6 +266,14 @@ final class NotificationPhpMailerTransport implements NotificationMailTransportI
             }
         }
         if ($giftFiscal) {
+            // Last gate before SMTP, after durable dispatch evidence and MIME construction.
+            // A disabled policy or changed QA address must not deliver even in DEV/PRE.
+            if (!GiftFiscalDeliveryPolicy::enabled()
+                || ($this->config['env'] ?? '') !== getenv('SIF_ENV')
+                || (getenv('SIF_ENV') === 'development'
+                    && !hash_equals(strtolower(trim((string)getenv('SIF_DEV_SMTP_TEST_RECIPIENT'))), strtolower($destination)))) {
+                throw new \RuntimeException('REGAL fiscal SMTP authorization changed before transport');
+            }
             $to = $mail->getToAddresses();
             if (count($to) !== 1 || !hash_equals(strtolower($destination), strtolower((string) $to[0][0]))
                 || $mail->getCcAddresses() !== [] || $mail->getBccAddresses() !== []) {

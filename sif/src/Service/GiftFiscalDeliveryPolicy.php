@@ -42,8 +42,8 @@ final class GiftFiscalDeliveryPolicy
 
     public static function enabled(): bool
     {
-        // The shared REGAL gate remains authoritative. PROD stays closed
-        // until the #2148 cron/transport/profile support is reconciled.
+        // The shared REGAL gate remains authoritative; the combined candidate
+        // reuses #2148 and adds its own stricter fiscal opt-in.
         return self::flagsReady() && PrivatePaymentNotificationWorker::giftSmtpReady();
     }
 
