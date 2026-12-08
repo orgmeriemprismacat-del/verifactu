@@ -89,6 +89,14 @@ final class LegacyGiftSnapshotRepositoryTest
         Assert::throws(SifException::class, fn() => (new LegacyGiftSnapshotRepository())->loadById($db, 77), 409);
     }
 
+    public function testReadErrorIsUnavailableEvenWithPlausibleOrEmptyRows(): void
+    {
+        foreach ([[], [$this->giftRow()]] as $rows) {
+            $db = new LegacyGiftSpyPdo($rows, 'HY000');
+            Assert::throws(SifException::class, fn() => (new LegacyGiftSnapshotRepository())->loadById($db, 77), 503);
+        }
+    }
+
     private function giftRow(): array
     {
         return [
@@ -116,7 +124,7 @@ final class LegacyGiftSpyPdo extends \PDO
     public array $preparedSql = [];
     public array $executedParams = [];
 
-    public function __construct(private array $rows)
+    public function __construct(private array $rows, public string $sqlState = '00000')
     {
     }
 
@@ -169,5 +177,10 @@ final class LegacyGiftSpyStatement extends \PDOStatement
         $rows = $this->rows;
         $this->rows = [];
         return $rows;
+    }
+
+    public function errorCode(): ?string
+    {
+        return $this->db->sqlState;
     }
 }
