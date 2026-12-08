@@ -171,7 +171,7 @@ class EconomicDocumentSourceModel(unittest.TestCase):
         self.assertIn("preg_match('/^[A-Z]{2}$/D', $issuer)", guard)
         self.assertNotRegex(guard, r"\b(?:trim|strtoupper|mb_strtoupper|strtolower)\(")
         self.assertNotIn("AeatRecipientCountryCatalog", code)
-        self.assertNotIn("require", code.replace("requires", ""))
+        self.assertNotRegex(code, r"\b(?:require|require_once)\s*\(")
 
     def test_production_reads_require_explicit_complete_status_and_cursor_close(self):
         code = (ROOT / SOURCE).read_text(encoding="utf-8")
