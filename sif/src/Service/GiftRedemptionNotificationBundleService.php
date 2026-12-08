@@ -155,12 +155,19 @@ final class GiftRedemptionNotificationBundleService
             // The original enqueue above validates the immutable original payload.
             // Only a previously reviewed, atomically superseded original can
             // resolve to its replacement. Never generate one during replay.
-            if ($addresses !== null && $existing !== null
-                && $result['status'] === 'CANCELLED'
-                && ($existing['CANCEL_REASON'] ?? null) === GiftHistoricalNotificationRecoveryService::CANCEL_REASON) {
-                $result = (new GiftHistoricalNotificationRecoveryService(
-                    $this->outbox, new SifAuditEventRepository()
-                ))->replacementForReplay($sifDb, $existing);
+            if ($addresses !== null && $result['status'] === 'CANCELLED') {
+                // Reload after enqueue: recovery may have committed between
+                // the first lookup and enqueue. Never resolve a stale row.
+                $cancelled = $this->outbox->findByIdempotencyKey($sifDb, $key);
+                if ($cancelled === null || $cancelled['UUID_NOTIFICATION'] !== $result['uuid_notification']
+                    || $cancelled['STATUS'] !== 'CANCELLED') {
+                    throw SifException::conflict('Cancelled gift notice identity changed');
+                }
+                if (($cancelled['CANCEL_REASON'] ?? null) === GiftHistoricalNotificationRecoveryService::CANCEL_REASON) {
+                    $result = (new GiftHistoricalNotificationRecoveryService(
+                        $this->outbox, new SifAuditEventRepository()
+                    ))->replacementForReplay($sifDb, $cancelled);
+                }
             }
 
             $notifications[] = [
