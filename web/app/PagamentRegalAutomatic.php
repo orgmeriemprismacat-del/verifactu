@@ -298,6 +298,7 @@ class PagamentRegal {
          if ($configuredGiftUrl !== $urlEfectPagament) {
             throw new RuntimeException('SIF_GIFT_BILLING_CONFIRMATION_URL_NOT_CONFIGURED', 500);
          }
+         if ($freshAccess) $urlEfectPagament = PrismaPayUrls::url('/regal/efectuarPagamentSif/');
       }
       else {
          $urlEfectPagament = PrismaPayUrls::url('/regal/efectuarPagament/');

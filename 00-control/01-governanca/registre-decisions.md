@@ -1,3 +1,15 @@
+## 2026-12-08 · DEC-UC017-PDF-REGAL-HTTPS-2026-12-08-02 — Recuperació de la targeta privada WEB des de PAY per HTTPS autenticat
+
+**ACORDADA expressament per Meriem:** un únic endpoint PHP de WEB, metadades abans del pagament i descàrrega del PDF original només després de l'autorització SIF; HMAC, SHA-256 i custòdia privada. Substitueix la compartició física WEB/PAY i el preflight #2151; conserva la resta de la #2149 integrada. [Decisió](DEC-UC017-PDF-REGAL-HTTPS-2026-12-08-02.md) · [Implementació pendent #2153](https://github.com/orgmeriemprismacat-del/verifactu/issues/2153). Sense desplegament ni activació.
+
+---
+
+## 2026-12-08 · DEC-UC017-PDF-REGAL-WEB-2026-12-08-01 — Generació anticipada i custòdia WEB privada de la targeta regal
+
+**ACORDADA expressament per Meriem:** generar el PDF en confirmar el regal, mantenir-lo a WEB privat i lliurar-lo només després del pagament acreditat pel SIF. Supera parcialment la decisió del 28/11/2026 (moment/ubicació), no les guardes econòmiques, integritat ni lliurament. #2149 integrada amb prova del PDF congelada a l'intent. L'opció de directori compartit queda substituïda per DEC-UC017-PDF-REGAL-HTTPS-2026-12-08-02; QA pendent. [Decisió](DEC-UC017-PDF-REGAL-WEB-2026-12-08-01.md).
+
+---
+
 ## 2026-12-07 · DEC-INTRANET-CODI-COMPLET-2026-10-14-01 · Intranet completa amb VeriFactu (ratificació de la decisió del 14/10/2026)
 
 **ACORDADA expressament per Meriem el 14/10/2026 i ratificada el 07/12/2026.** [`intranet/` ha de contenir tota la intranet principal amb VeriFactu integrat](DEC-INTRANET-CODI-COMPLET-2026-10-14.md): codi conservat, adaptat i nou i dependències revisades. **SUPERADA PER aquesta decisió:** la limitació a codi «modificat o nou» del README d'intranet i a «només codi desenvolupat/modificat» del protocol UC. No copiar originals en bloc, no restaurar mutadors fiscals substituïts ni desplaçar el nucli SIF. Es preserva l'històric, la revisió selectiva i la traçabilitat.
@@ -9,6 +21,12 @@
 ## 2026-11-28 · DEC-WEB-DOMICILI-POSTAL-2026-11-28-01 — Domicili i validació postal WEB
 
 **ACORDADA en abast tècnic** a petició de la responsable: CP textual 50, població Unicode 150, país de domicili separat del documental i fiscal, NULL històric sense backfill; unificar CURS/REGALA/BESCANVIA, catàleg espanyol exclusiu. Patrons inicials i ampliació internacional pendents de QA; cap nova política fiscal. DDL manual, no executat; codi candidat #2074. [Decisió](DEC-WEB-DOMICILI-POSTAL-2026-11-28-01.md).
+
+---
+
+## 2026-11-27 · DEC-INTRA-INVENTARI-2026-11-27-01 — Inventari viu de funcionalitats de la intranet de gestió
+
+**ACORDADA expressament per la responsable:** inventari versionat de totes les funcionalitats originals, adaptades i noves de la intranet de gestió. Actualitzar les files afectades a la mateixa PR de desenvolupament/integració i documentar la validació/desplegament separadament per entorn; conservar IDs, gates i traçabilitat amb issues/PR. Si no aplica, justificar-ho. No modifica regles fiscals, permisos o desplegaments. [Decisió i límits](DEC-INTRA-INVENTARI-2026-11-27-01.md) · [Inventari viu](../03-inventaris/inventari-funcional-intranet.md) · [PR #1965](https://github.com/orgmeriemprismacat-del/verifactu/pull/1965).
 
 ---
 
@@ -4457,6 +4475,9 @@ Decisió detallada: DEC-UC118-GRUP-CONFIRMACIO-PAGAMENT-2026-11-17-01.md. IMPLEM
 **ACORDADA expressament** en la disposició de la interfície: fila 3/3/2/4 (tipus, número, país emissor, telèfon) en escriptori, vertical en mòbil; la responsable confirma continuar. Mateix contracte UC087, preservació #2012, mutex UC107 i separació comprador/PAYER/receptor fiscal. [Decisió i límits](DEC-UC017-UC018-DOCUMENT-UI-CURS-2026-11-28-01.md). Candidata reconciliada en branca; cap autorització de merge, DDL, desplegament o canvi de flags. #2062/#2067.
 
 
+**Actualització 28/11/2026 — ACORDADA EXPRESSAMENT:** control del desbordament de la targeta REGAL, no revisió dels estils. [Contracte i límits](DEC-UC017-PDF-REGAL-POSTPAGAMENT-2026-11-28-01.md). Candidata WEB/PAY, QA visual ajornada, sense desplegament.
+
+
 ## 2026-12-07 · DEC-WEB-RECO-CORREUS-2026-12-07-01 — Referències escolars obsoletes als correus
 
 **ACORDADA** la correcció i continuació de la integració per la responsable («fes», després de la proposta de #2084 i la incidència CURS). Quan `DATA_RESOL` és absent, informar que el reconeixement de l'edició no consta confirmat i que s'avisarà quan es publiqui la resolució; no inferir curs escolar ni afirmar una sol·licitud no acreditada. Alternativa descartada: substituir l'any fix per un altre. Conservar les hores, el text de cursos amb resolució, els avisos de perfil i el text neutre de recuperació de #2085; no canviar regles de reconeixement, dades, SMTP, fiscalitat o històric. WEB/PAY i manifest en paritat. Seguiment #2036/#2084/#2085; abast de fusió limitat a aquesta correcció, no desplegament ni activació. Proves de PHP/SMTP/entorn pendents; comprovacions estàtiques i hashes acreditats en la candidata `fix/reconeixement-correus-regal-curs-20261207`.
@@ -4468,3 +4489,8 @@ Decisió detallada: DEC-UC118-GRUP-CONFIRMACIO-PAGAMENT-2026-11-17-01.md. IMPLEM
 ## 2026-12-07 · DEC-UC017-UC018-VISUAL-INTEGRACIO-2026-12-07-01 — Integració visual REGAL
 
 **ACORDADA expressament:** la responsable respon «fes» a la proposta d'integrar #2107 reconciliada i ajornar la QA visual completa fins a la QA global de REGAL. Se supera el NO-GO de fusió anterior exclusivament per #2107; es preserva la decisió documental UC087, amb adaptació intermèdia de dues columnes (768–991,98 px). [Autorització, evidència i límits](DEC-UC017-UC018-DOCUMENT-UI-CURS-2026-11-28-01.md). Codi candidat verificat estàticament; integració només acreditada per merged=true. Cap desplegament, migració o activació.
+
+
+## 2026-12-08 · DEC-UC018-REINTENT-WEB-PAY-2026-12-08-01 — Reintents públics REGAL independents de la recuperació privada
+
+**ACORDADA expressament:** «FES» a la proposta de separar #2089. Recuperar només WEB/PAY sobre main (POST congelat i conflicte terminal en replay); preservar UC087/UC107 i guard servidor. INTRANET/SIF, HMAC de versió, concurrència i notificacions queden ajornats a [#2143](https://github.com/orgmeriemprismacat-del/verifactu/issues/2143), mantenint #2081/#2089. [Decisió i evidència](DEC-UC018-REINTENT-WEB-PAY-2026-12-08-01.md). Implementació candidata; proves aïllades JS 28/28, QA global pendent. No autoritza merge ni desplegament.

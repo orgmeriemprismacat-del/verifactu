@@ -58,3 +58,31 @@ Pendent de QA: verificar el recorregut complet de forma controlada (sessió, ACL
 ## Seguiment postintegració #2080 — 28/11/2026
 
 La #2080 és a main (merge 4cafd54368dacd10dde0ef3dfc71d9363ff991c9). Aquesta millora conserva la ruta de recuperació independent: no depèn de #1956 ni del lector informatiu de #2030. Es compten tots els vincles USAT abans dels predicats d'elegibilitat, s'exigeix compra/destí/dret i esdeveniment CONSUME inequívocs i es rellegeix el WEB abans de lliurar evidència. Les matrícules I/R derivades d'un canvi de curs no són un consum nou. La lectura informativa no autoritza una reemissió; només la verificació reforçada de #2080 i el permís dedicat. Proves de regressió preparades; QA, permisos, secrets, gates i activació pendents. Cap canvi de dades, SMTP ni TTL comercial.
+
+## Estat consolidat i checklist preactivació — 28/11/2026
+
+Preval sobre els estats històrics de branca: #2080 i #2096 integrades a main (4cafd543 i c0ab129b). La #1956 continua independent (lector informatiu #2030). No s'ha desplegat ni validat l'entorn live. No cal fusionar #1956 per recuperar una confirmació des de Gestió REGAL.
+
+### Ordre de preparació (sense activar)
+
+1. Confirmar que el codi desplegable correspon a main revisat i que existeix la ruta privada de Gestió REGAL. Comprovar PHP, configuració privada fora de public i còpia privada del token canònic; no publicar secrets.
+2. A intra_dev, executar el SELECT d'ACL anterior. La ruta canònica de permisos és /regals-gestio.php, no la URL de navegació /regals/gestio/. Els camps ROLS_VISUALITZAR i ROLS_EDITAR separen IDs amb |; l'allowlist específica de recuperació els separa amb coma. Confirmar els rols reals amb la responsable; cal VIEW i EDIT de la sessió actual i almenys un rol específic. No assumir que tots els editors són Secretaria. Si INTRA_RBAC_NORMALIZED_READ_WRITE_ENABLED és truthy en PHP, la porta actual denega; no desactivar RBAC per saltar el control.
+3. Executar per separat els diagnòstics SELECT-only de web_dev i sif_dev: web/database/diagnostics/UC018_RECOVERY_READ_ONLY_20261128.sql i sif/database/diagnostics/UC018_RECOVERY_READ_ONLY_20261128.sql. Primer validar esquema/columnes i índexs; aturar-se si hi ha discrepàncies. Les xifres són agregades i no autoritzen cap cas individual ni cap backfill. No executar en PROD ni compartir dades personals.
+4. Mantenir INTRA_GIFT_CARD_RECOVERY_ENABLED i INTRA_UC018_CONFIRMATION_RECOVERY_ENABLED segons governança (no obrir Gestió REGAL per aquest pas), i SIF_UC018_CONFIRMATION_RECOVERY_ENABLED=0. Preparar allowlist i parell HMAC dedicat privat en INTRA/PAY, sense mostrar valors. Verificar coincidència de configuració entre entorns per operador autoritzat, no registrar secrets ni canviar el secret giftconf2 existent. Els flags OFF de la recuperació són obligatoris fins autorització de QA.
+5. Confirmar procediment humà de titularitat independent de DNI/codi/correu: referència interna no personal, verificació de titularitat i canal de lliurament autoritzat. Si no es pot verificar, derivar a revisió; cap reemissió.
+
+### Matriu mínima d'acceptació quan es reprengui QA
+
+| Cas | Resultat esperat |
+|---|---|
+| Gates OFF, clau absent o clau general | Denegació, cap token |
+| Sense VIEW/EDIT, rol dedicat absent, CSRF/origen incorrecte o sessió caducada | Denegació, cap token |
+| HMAC invàlid o replay amb mateix request ID | Denegació, cap token |
+| Titularitat no comprovada, identitat incorrecta, codi filtrat o token caducat aportat com a credencial | Denegació, cap token |
+| Duplicat USAT inclòs no elegible, compra/dret/destí duplicat o CONSUME absent | Denegació, cap token |
+| Cobrament/assignació absent o revertida, canvi de matrícula, indisponibilitat WEB/SIF | Denegació, cap token |
+| Audit INSERT fallit | Cap token retornat |
+| Consum original inequívoc i titular verificat | Enllaç de lectura nou, auditoria, 900 s; cap altra matrícula, cobrament o factura |
+| Reintents i pestanyes, pèrdua de resposta, caducitat, sortida de pàgina | No repetir bescanvi; token expira, no restaurar credencial obsoleta |
+
+Revisar abans/després que les úniques escriptures previstes són journal HMAC i auditoria. No enviar SMTP, no reemetre factura, no modificar drets, saldos, USAT o caducitat comercial. Els diagnòstics i la matriu no s'han executat. QA i activació requeriran autorització separada.

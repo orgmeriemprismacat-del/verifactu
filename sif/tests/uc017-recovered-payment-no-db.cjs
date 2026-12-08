@@ -39,6 +39,8 @@ for (const guard of ['SIF_REDSYS_GIFT_CUTOVER_ENABLED','$this->estaPagat()','$th
 assert.ok(!transfer.includes('obtenirCodiRegal()'));
 assert.ok(order.includes("'REGAL-' . (int) $idInserit"));
 assert.ok(order.includes('getTemplate_Inscripcions_Pagaments_MissatgeTextManeresPagar2(false)'));
-assert.ok(order.includes("str_replace('[CODI]+ el número del teu NIF/NIE/Passaport', '[CODI]', $msg)"));
+assert.ok(order.includes("$legacyConcept = '[CODI]+ el número del teu NIF/NIE/Passaport';"));
+assert.ok(order.includes("str_replace($legacyConcept, '[CODI]', $msg)"));
+assert.ok(order.includes("substr_count($msg, $legacyConcept) !== 1"));
 assert.ok(!read('web/app/templates/dades/dadesNecesariesRegal.php').toString().includes('amb targeta:</p>'));
 console.log('UC-017 transfer presentation and mirror contract OK');
