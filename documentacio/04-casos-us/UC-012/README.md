@@ -1,3 +1,18 @@
+# UC-012 — Auditoria i consolidació
+
+**Revalidació del 14/10/2026:** [10 — Recorregut, consolidació de la política, procedència i pendents](10-auditoria-consolidacio-2026-10-14.md), sobre `main@78e6878c15b86092f80fc294c69df74a97a77d6c`.
+
+La #821 està fusionada: lifecycle, repositori i consum del replay ja són a `main`. Les API de reclamació i cobrament continuen retornant **503 incondicional**. Els sis writers UC-012 no són a `intranet/ajax/facturacio/`. **UC no acabada; cap cutover ni desplegament autoritzat.**
+
+Aquest lot adapta `DebtClaimPolicy` perquè un saldo desconegut no autoritzi reclamar, reutilitza el parser monetari estricte i afegeix regressions. **Implementació en aquesta branca**, no a la baseline indicada. Proves locals: **7 existents + 97 noves PASS**, 8 lint PHP i sintaxi del runner shell PASS; no MySQL/HTTP/SMTP/E2E. [Evidència i hashes](../../05-proves-i-evidencies/2026-10-14-uc012-policy-context.log).
+
+## Antecedent conservat
+
+**SUPERADA PER la revalidació 10, quant a estat d'integració i baseline.** Les proves antigues no es converteixen en execucions noves; els requisits i deltes pendents no es descarten. El text següent es conserva íntegre.
+
+<details>
+<summary>Fotografia documental del 09–10/10/2026, no estat actual</summary>
+
 # UC-012 — Gestionar el cicle de morositat i reclamació
 
 **Reconciliació inicial:** 09/10/2026. **Base immutable d'aquesta branca:** `main@f237ad44d5728f9ee6a0f530fe60087fd363307b`. Primera inspecció: `main@eda2f15fb6dc3bef8a3d78313e5f86b4d905e660`.
@@ -39,3 +54,5 @@
 
 ## Límits i protecció de treball paral·lel
 No modificar `original/`, ni duplicar/traslladar `sif/`, ni promoure còpies de `codi-drive/` automàticament. No reescriure les PR #140/#224. Els components compartits d'autorització i cobrament també pertanyen a UC-001/002/024 i s'han de reconciliar amb el `main` actual abans de cap canvi de codi. No s'ha fet cap desplegament.
+
+</details>
