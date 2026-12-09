@@ -35,7 +35,7 @@ assert.equal((recipient.match(/name="fresh_authorization"/g)||[]).length,2);
 assert.match(reader,/public static function readBalance/);
 assert.match(billing,/Referrer-Policy: strict-origin/);
 const academic={course:'Curs',year:'2026',edition:'10',participants:3};
-const proof='a'.repeat(64), token='g1.123.1234567890.'+'b'.repeat(43);
+const proof='a'.repeat(64), token='g1.123.'+(Math.floor(Date.now()/1000)+1800)+'.'+'b'.repeat(43);
 async function run(result) {
     const nodes = {}, fields = {}, events = {};
     const form={action:'/continuarPagamentGrup?view=0123456789abcdef',dataset:{},appendChild(n){fields[n.name]=n.value;},addEventListener(k,f){events[k]=f;},querySelector(){return {disabled:false};}};
@@ -46,7 +46,7 @@ async function run(result) {
     return {nodes,fields,form,events};
 }
 (async()=>{
-    const base={status:'confirmed',academic};
+    const base={status:'confirmed',academic,fresh_status:'ready'};
     const payload={idpag:'123',checkout_token:token,total:'531.00',paid:'0.00',pending:'531.00'};
     let r=await run({...base,fresh_authorization:proof,fresh_checkout:payload});
     assert.equal(r.form.action,'/confirmarFacturacioGrup/');
@@ -60,7 +60,12 @@ async function run(result) {
     assert.equal(r.nodes['group-payment-card'].hidden,true);assert.equal(r.nodes['group-payment-no-balance'].hidden,false);assert.deepEqual(r.fields,{});
     r=await run({...base,fresh_authorization:proof,fresh_checkout:{...payload,paid:'100.00',pending:'431.00'}});
     assert.equal(r.fields.importPagare,'431.00');assert.equal(r.nodes['group-payment-progress'].value,19);
-    r=await run(base);assert.match(r.form.action,/continuarPagamentGrup/);assert.deepEqual(r.fields,{});
+    r=await run({...base,fresh_status:'disabled'});assert.match(r.form.action,/continuarPagamentGrup/);assert.deepEqual(r.fields,{});
+    r=await run({...base,fresh_status:'session_required'});assert.equal(r.nodes['group-payment-card'].hidden,true);assert.match(r.nodes['group-payment-access-title'].textContent,/caducat/);assert.equal(r.nodes['group-academic'].hidden,false);assert.deepEqual(r.fields,{});
+    r=await run({...base,fresh_status:'unavailable'});assert.equal(r.nodes['group-payment-card'].hidden,true);assert.doesNotMatch(r.nodes['group-payment-access-title'].textContent,/caducat/);assert.deepEqual(r.fields,{});
+    r=await run({...base,fresh_checkout:null});assert.equal(r.nodes['group-payment-card'].hidden,true);assert.deepEqual(r.fields,{});
+    r=await run({...base,fresh_authorization:proof,fresh_checkout:{...payload,checkout_token:'g1.123.1234567890.'+'b'.repeat(43)}});let stale=false;r.events.submit({preventDefault(){stale=true;}});assert.equal(stale,true);
+    r=await run({...base,fresh_authorization:proof,fresh_checkout:{...payload,session_expires_at:1}});let expired=false;r.events.submit({preventDefault(){expired=true;}});assert.equal(expired,true);assert.match(r.nodes['group-payment-access-title'].textContent,/caducat/);
     r=await run({...base,fresh_authorization:proof,fresh_checkout:{...payload,pending:'530.99'}});
     assert.equal(r.nodes['group-academic'].hidden,true);assert.deepEqual(r.fields,{});
     r=await run({...base,fresh_authorization:proof,fresh_checkout:{...payload,idpag:'124'}});

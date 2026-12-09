@@ -257,6 +257,11 @@ if (getenv('SIF_PAYMENT_GROUPED_ACCESS_OTP_ENABLED') === '1'
         } catch (Throwable $error) {
             error_log('UC1764_GROUPED_CHECKOUT_OTP_DENIED route=' . $route['file']);
             http_response_code(403);
+            if (($freshSource ?? null) === 'GRUP' && $error instanceof RuntimeException
+                && in_array($error->getMessage(), ['FRESH_CONFIRMATION_SESSION_REQUIRED',
+                    'PAYMENT_OTP_CHECKOUT_TOKEN_INVALID'], true)) {
+                exit('La sessió de pagament ha caducat o ja no està disponible. Accedeix a l’enllaç de pagament del correu de confirmació. No cal repetir la inscripció.');
+            }
             exit('Cal verificar el codi temporal abans de consultar dades fiscals o pagar.');
         }
     }

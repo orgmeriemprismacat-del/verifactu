@@ -17,6 +17,8 @@ final class FreshConfirmationSession
     private const KEY = 'fresh_confirmation_checkout_v1';
     private const HANDOFF_TTL = 120;
     private const SESSION_TTL = 1800;
+    // Temporary DEV GRUP testing window. Other sources retain 30 minutes.
+    private const GROUP_SESSION_TTL = 7200;
 
     public function __construct(private PDO $sif, private PDO $legacy) {}
 
@@ -24,6 +26,13 @@ final class FreshConfirmationSession
     {
         return getenv('SIF_ENV') === 'development'
             && getenv('SIF_FRESH_CONFIRMATION_SESSION_ENABLED') === '1';
+    }
+
+    public static function groupFreshEnabled(): bool
+    {
+        return self::enabled() && getenv('SIF_PAYMENT_GROUPED_ACCESS_OTP_ENABLED') === '1'
+            && getenv('SIF_PAYMENT_ACCESS_OTP_ENABLED') === '1'
+            && filter_var(getenv('SIF_REDSYS_GROUP_CUTOVER_ENABLED') ?: '0', FILTER_VALIDATE_BOOLEAN);
     }
 
     private static function secret(): string
@@ -42,6 +51,8 @@ final class FreshConfirmationSession
         }
         ini_set('session.use_strict_mode', '1');
         ini_set('session.use_only_cookies', '1');
+        // Avoid the shorter PHP default collection window for fresh grants.
+        ini_set('session.gc_maxlifetime', (string) max(self::GROUP_SESSION_TTL, (int) ini_get('session.gc_maxlifetime')));
         session_name(self::NAME);
         session_set_cookie_params([
             'lifetime' => 0, 'path' => '/', 'domain' => '',
@@ -123,7 +134,7 @@ final class FreshConfirmationSession
                 'source'=>$claims['source'], 'idpag'=>$claims['idpag'],
                 'id_insc'=>$claims['id_insc'], 'receipt_hash'=>$claims['receipt_hash'],
                 'scope_hash'=>$payer['scope_hash'], 'proof'=>bin2hex(random_bytes(32)),
-                'valid_until'=>time() + self::SESSION_TTL,
+                'valid_until'=>time() + self::sessionTtl($claims['source']),
             ];
             if (!session_write_close()) {
                 throw new RuntimeException('FRESH_CONFIRMATION_SESSION_UNAVAILABLE', 503);
@@ -144,11 +155,23 @@ final class FreshConfirmationSession
         };
     }
 
+    private static function sessionTtl(string $source): int
+    {
+        return $source === 'GRUP' ? self::GROUP_SESSION_TTL : self::SESSION_TTL;
+    }
+
     /** Only the actual confirmation reader may call this after decoding its receipt. */
     public static function confirmationProof(
         string $source, int $idpag, int $idInsc, string $receipt
     ): ?string {
-        if (!self::enabled()) return null;
+        return self::confirmationState($source, $idpag, $idInsc, $receipt)['proof'] ?? null;
+    }
+
+    /** Distinguish an unavailable session store from a missing/expired grant. */
+    public static function confirmationState(
+        string $source, int $idpag, int $idInsc, string $receipt
+    ): array {
+        if (!self::enabled()) return ['status' => 'disabled'];
         try {
             self::session();
             $state = $_SESSION[self::KEY] ?? null;
@@ -156,7 +179,7 @@ final class FreshConfirmationSession
         } catch (\Throwable) {
             // Optional fast access is fail-closed, but should not break
             // the ordinary email-code confirmation when a cookie is lost.
-            return null;
+            return ['status' => 'unavailable'];
         }
         if (!is_array($state) || ($state['source'] ?? null) !== $source
             || ($state['idpag'] ?? null) !== $idpag
@@ -166,9 +189,9 @@ final class FreshConfirmationSession
             || !hash_equals($state['receipt_hash'], hash('sha256', $receipt))
             || !is_string($state['proof'] ?? null)
             || !preg_match('/^[a-f0-9]{64}$/D', $state['proof'])) {
-            return null;
+            return ['status' => 'session_required'];
         }
-        return $state['proof'];
+        return ['status' => 'ready', 'proof' => $state['proof'], 'valid_until' => $state['valid_until']];
     }
 
     /** Server-side fiscal/Redsys boundary; never rely on a browser-only UI flag. */

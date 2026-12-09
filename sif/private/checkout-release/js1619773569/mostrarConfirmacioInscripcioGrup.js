@@ -38,10 +38,25 @@
 
         // A fresh proof and signed checkout identity are issued only after
         // server-side authorization of this precise enrollment session.
-        // Old receipts keep the original POST -> email-code route.
+        // A missing session and a technical failure are explicit UI states.
+        // Only a disabled fresh-access rollout keeps the historical route.
         const proof = result.fresh_authorization;
         const checkout = result.fresh_checkout;
-        if (checkout != null) {
+        const node = id => document.getElementById(id);
+        const showNotice = function (title, message) {
+            node('group-payment-card').hidden = true;
+            node('group-payment-summary').hidden = true;
+            node('group-payment-access-title').textContent = title;
+            node('group-payment-access-message').textContent = message;
+            node('group-payment-access-notice').hidden = false;
+        };
+        const sessionRequired = function () {
+            showNotice('La sessió de pagament ha caducat o ja no està disponible.',
+                'La inscripció està registrada correctament. Per pagar, accedeix a l’enllaç de pagament del correu de confirmació de la persona responsable del grup. No cal repetir la inscripció.');
+        };
+        if (result.fresh_status === 'session_required') {
+            sessionRequired();
+        } else if (result.fresh_status === 'ready' && checkout != null) {
             const form = document.getElementById('group-payment-form');
             const cents = function (value) {
                 if (typeof value !== 'string' || !/^(?:0|[1-9]\d{0,9})\.\d{2}$/.test(value)) {
@@ -61,7 +76,6 @@
             if (paid + pending !== total) throw new Error('inconsistent balance');
             const money = new Intl.NumberFormat('ca-ES', {style: 'currency', currency: 'EUR'});
             const percent = total > 0 ? Math.round(paid * 100 / total) : 100;
-            const node = id => document.getElementById(id);
             node('group-payment-total').textContent = money.format(total / 100);
             node('group-payment-paid').textContent = money.format(paid / 100);
             node('group-payment-pending').textContent = money.format(pending / 100);
@@ -91,6 +105,19 @@
                 form.action = '/confirmarFacturacioGrup/';
                 form.addEventListener('submit', function (event) {
                     if (form.dataset.submitting === '1') { event.preventDefault(); return; }
+                    const now = Math.floor(Date.now() / 1000);
+                    if (Number.isSafeInteger(checkout.session_expires_at) && checkout.session_expires_at <= now) {
+                        event.preventDefault();
+                        sessionRequired();
+                        return;
+                    }
+                    // Renew the short-lived signed form on the original receipt.
+                    // Do not renew the fresh session's absolute expiry.
+                    if (Number(checkout.checkout_token.split('.')[2]) <= now + 10) {
+                        event.preventDefault();
+                        window.location.reload();
+                        return;
+                    }
                     form.dataset.submitting = '1';
                     const button = form.querySelector('button[type="submit"]');
                     if (button) button.disabled = true;
@@ -102,6 +129,9 @@
                     window.location.reload();
                 });
             }
+        } else if (result.fresh_status !== 'disabled') {
+            showNotice('No hem pogut preparar el pagament en aquest moment.',
+                'La inscripció està registrada correctament. Recarrega aquesta pàgina per tornar-ho a provar o consulta l’enllaç de pagament del correu. No cal repetir la inscripció.');
         }
 
         // The same brief receipt as PACK, without showing academic/person data.
