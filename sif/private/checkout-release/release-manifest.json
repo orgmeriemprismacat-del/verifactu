@@ -499,7 +499,7 @@
     },
     {
       "path": "ajax/mostrar_confirmacio_inscripcio_grup.php",
-      "sha256": "82b82ce09905e263048c2f275b020c70038472088a92cd080e935406f7d0e032"
+      "sha256": "e5bc4d20e144e2ed39052c2217ee94fc465f4c65851761e900290764b4c62608"
     },
     {
       "path": "ajax/mostrar_confirmacio_inscripcio_tastet_automatic.php",
@@ -1759,7 +1759,7 @@
     },
     {
       "path": "js1619773569/mostrarConfirmacioInscripcioGrup.js",
-      "sha256": "65746675fd96f5a00f77efc085527b89f6decd9ed7a0a4f404f1d974937bab5a"
+      "sha256": "d76145efada2a1441d9ad28e011139ef283bf09952205a03e350d36e247a8887"
     },
     {
       "path": "js1619773569/mostrarConfirmacioInscripcioTastetAutomatic.min.js",
@@ -2027,7 +2027,7 @@
     },
     {
       "path": "pagina_confirmacio_inscripcio_grup.php",
-      "sha256": "7d4efed0dc7da9c7f2da9f038b5462355352c6088064395db4f573f7c691e6bb"
+      "sha256": "5dee1c0f74181fe329241d1b39ae34e30478df303fa8ef1561232a4e86bec61e"
     },
     {
       "path": "pagina_confirmacio_regal_automatic.php",
@@ -2067,7 +2067,7 @@
     },
     {
       "path": "pagina_continuar_pagament_grup.php",
-      "sha256": "d5b9f60a17023bb103a767785c83013df664afe3e778001d70c5d7608f08dc54"
+      "sha256": "6ee0dc21ac8bca802c74867d10c67ce71ed3f062334dfc4d75b19f4288f26c61"
     },
     {
       "path": "pagina_curs.php",

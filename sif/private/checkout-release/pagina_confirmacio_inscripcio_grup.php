@@ -177,7 +177,7 @@ header("Content-Security-Policy: default-src 'none'; script-src 'self'; connect-
     <script defer src="/js1619773569/bootstrap-4.5.0.min.js"></script>
     <script defer src="/js1619773569/fontawesome-free-7.3.1.min.js"></script>
     <script defer src="/js1619773569/prisma-group-confirmation-shell.js?ver=20261117"></script>
-    <script defer src="/js1619773569/mostrarConfirmacioInscripcioGrup.js?ver=uc118-fresh-direct-20261209"></script>
+    <script defer src="/js1619773569/mostrarConfirmacioInscripcioGrup.js?ver=uc118-fresh-expiry-20261209"></script>
 </head>
 <body class="index prisma-group-confirmation-page" data-group-confirmation-view="<?= $esc($view) ?>">
     <header id="prisma-group-header">
@@ -230,6 +230,10 @@ header("Content-Security-Policy: default-src 'none'; script-src 'self'; connect-
                 <div class="prisma-installment-caption"><span id="group-payment-percent-paid"></span><span id="group-payment-percent-pending"></span></div>
             </section>
             <p id="group-payment-no-balance" role="status" hidden>No queda cap import pendent de pagament.</p>
+            <div id="group-payment-access-notice" role="status" hidden style="padding:16px;border:1px solid #dfe3e9;border-radius:8px;background:#fff;margin:18px 0">
+                <strong id="group-payment-access-title"></strong>
+                <p id="group-payment-access-message"></p>
+            </div>
             <div id="group-payment-card" class="form-dades prisma-group-payment">
                 <p>Per tal de poder realitzar el <strong>pagament amb targeta</strong>,
                    cal que tinguis activat el codi de compra segura facilitat

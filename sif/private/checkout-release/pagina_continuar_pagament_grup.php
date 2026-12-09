@@ -108,7 +108,9 @@ try {
     // Older confirmation tabs may still POST here. Return to the canonical
     // academic receipt so its refreshed JS can post straight to billing.
     // The receipt token is never newly exposed in a query or an external URL.
-    $freshReceipt = $freshAuthorized && Uc118GroupConfirmationTokenV2::validEnvelope($academicToken)
+    $freshFlow = class_exists(\Prisma\Sif\Service\FreshConfirmationSession::class)
+        && \Prisma\Sif\Service\FreshConfirmationSession::groupFreshEnabled();
+    $freshReceipt = ($freshAuthorized || $freshFlow) && Uc118GroupConfirmationTokenV2::validEnvelope($academicToken)
         ? $academicToken : null;
     unset($academicToken, $keyEncr);
     $target = PrismaPayUrls::url('/pagaments/') . $paymentToken;
@@ -119,10 +121,10 @@ try {
         'expires' => time() - 3600, 'path' => $path,
         'secure' => true, 'httponly' => true, 'samesite' => 'Strict',
     ]);
-    if ($freshAuthorized) {
+    if ($freshAuthorized || $freshFlow) {
         if ($freshReceipt === null) {
             http_response_code(409);
-            exit('Torna a obrir la confirmació original per continuar el pagament.');
+            exit('La sessió de pagament ja no està disponible. Accedeix a l’enllaç de pagament del correu de confirmació. No cal repetir la inscripció.');
         }
         header('Location: /descompte-curs-grup/confirmacio/' . $freshReceipt, true, 303);
         exit;

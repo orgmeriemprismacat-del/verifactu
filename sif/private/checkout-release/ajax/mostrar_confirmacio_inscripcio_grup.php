@@ -26,8 +26,10 @@ try {
     $scope = GroupEnrollmentConfirmation::readScope($connection->connexio, $token);
     $academic = $scope['academic'];
     $freshProof = null;
+    $freshStatus = 'disabled';
     if (class_exists(\Prisma\Sif\Service\FreshConfirmationSession::class)
-        && \Prisma\Sif\Service\FreshConfirmationSession::enabled()) {
+        && \Prisma\Sif\Service\FreshConfirmationSession::groupFreshEnabled()) {
+        $freshStatus = 'unavailable';
         // A signed academic receipt alone grants no checkout access. The
         // fresh PAY session must also match this exact journal and anchor.
         $anchorStmt = $connection->prepare(
@@ -38,9 +40,11 @@ try {
         if ($anchorStmt && $anchorStmt->bind_param('i', $groupId)
             && $anchorStmt->execute() && $anchorStmt->bind_result($anchorId)
             && $anchorStmt->fetch() === true) {
-            $freshProof = \Prisma\Sif\Service\FreshConfirmationSession::confirmationProof(
+            $freshState = \Prisma\Sif\Service\FreshConfirmationSession::confirmationState(
                 'GRUP', $groupId, (int)$anchorId, $token
             );
+            $freshStatus = $freshState['status'];
+            $freshProof = $freshState['proof'] ?? null;
         }
         if ($anchorStmt) $anchorStmt->close();
     }
@@ -55,6 +59,7 @@ try {
             require_once PrismaWebLayout::path('GroupCheckoutToken.php');
             require_once PrismaWebLayout::path('inc/RecipientScopedCheckout.php');
             require_once PrismaWebLayout::path('inc/RedsysExactMoney.php');
+            $stage = 'authorization';
             $checkoutToken = GroupCheckoutToken::issue($groupId);
             $config = require dirname(__DIR__, 3) . '/config/sif.php';
             $service = new \Prisma\Sif\Service\FreshConfirmationSession(
@@ -62,6 +67,7 @@ try {
                 \Prisma\Sif\Database\ConnectionFactory::makeLegacy($config)
             );
             $service->authorizeCheckout($checkoutToken, $freshProof, 'GRUP');
+            $stage = 'balance';
             if (RecipientScopedCheckout::enabled()) {
                 require_once PrismaWebLayout::path('inc/SifRecipientPaymentIntentClient.php');
                 $balance = (new SifRecipientPaymentIntentClient())->scope('GRUP', $groupId);
@@ -82,11 +88,17 @@ try {
             $freshCheckout = [
                 'idpag' => (string) $groupId, 'checkout_token' => $checkoutToken,
                 'total' => $total, 'paid' => $paid, 'pending' => $pending,
+                'session_expires_at' => $freshState['valid_until'],
             ];
+            $freshStatus = 'ready';
         } catch (Throwable $error) {
             // Keep the academic receipt available. No fiscal details, IDPAG
             // or fresh authorization are returned if checkout cannot be proved.
-            error_log('UC118_GROUP_FRESH_CHECKOUT_UNAVAILABLE class=' . get_class($error));
+            $freshStatus = $error instanceof RuntimeException
+                && $error->getMessage() === 'FRESH_CONFIRMATION_SESSION_REQUIRED'
+                ? 'session_required' : 'unavailable';
+            error_log('UC118_GROUP_FRESH_CHECKOUT_UNAVAILABLE stage=' . ($stage ?? 'prepare')
+                . ' class=' . get_class($error));
             $freshProof = null;
         }
     }
@@ -108,7 +120,9 @@ try {
     // append an exception to an already successful JSON response.
     $connection->desconectarBD();
     $connection = null;
-    $result = ['status' => 'confirmed', 'academic' => $academic];
+    $result = ['status' => 'confirmed', 'academic' => $academic,
+        'fresh_status' => $freshStatus === 'ready' && $freshCheckout === null
+            ? 'unavailable' : $freshStatus];
     if ($freshCheckout !== null) {
         $result['fresh_authorization'] = $freshProof;
         $result['fresh_checkout'] = $freshCheckout;

@@ -29,6 +29,11 @@ foreach (['SIF_ENV', 'SIF_FRESH_CONFIRMATION_SESSION_ENABLED',
     $prior[$key] = getenv($key);
 }
 try {
+    $ttl = new ReflectionMethod(Prisma\Sif\Service\FreshConfirmationSession::class, 'sessionTtl');
+    check($ttl->invoke(null, 'GRUP') === 7200, 'temporary GRUP two-hour session');
+    foreach (['CURS','PACK','TALLER','REGAL'] as $source) {
+        check($ttl->invoke(null, $source) === 1800, 'other source retains 30 minutes');
+    }
     putenv('SIF_ENV=development');
     putenv('SIF_FRESH_CONFIRMATION_SESSION_ENABLED=1');
     putenv('SIF_FRESH_CONFIRMATION_SESSION_SECRET=' . str_repeat('A', 40));
