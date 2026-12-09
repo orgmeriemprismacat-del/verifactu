@@ -36,17 +36,71 @@
             throw new Error('unavailable');
         }
 
-        // The proof is issued only by the server for the newly committed
-        // enrollment session, never merely for possession of the URL.
-        const proof = result && result.fresh_authorization;
-        if (typeof proof === 'string' && /^[a-f0-9]{64}$/.test(proof)) {
+        // A fresh proof and signed checkout identity are issued only after
+        // server-side authorization of this precise enrollment session.
+        // Old receipts keep the original POST -> email-code route.
+        const proof = result.fresh_authorization;
+        const checkout = result.fresh_checkout;
+        if (checkout != null) {
             const form = document.getElementById('group-payment-form');
-            if (form) {
-                const input = document.createElement('input');
-                input.type = 'hidden';
-                input.name = 'fresh_authorization';
-                input.value = proof;
-                form.appendChild(input);
+            const cents = function (value) {
+                if (typeof value !== 'string' || !/^(?:0|[1-9]\d{0,9})\.\d{2}$/.test(value)) {
+                    throw new Error('invalid amount');
+                }
+                const parts = value.split('.');
+                return Number(parts[0]) * 100 + Number(parts[1]);
+            };
+            if (!form || typeof proof !== 'string' || !/^[a-f0-9]{64}$/.test(proof)
+                || typeof checkout.idpag !== 'string' || !/^[1-9]\d*$/.test(checkout.idpag)
+                || typeof checkout.checkout_token !== 'string'
+                || !/^g1\.[1-9]\d*\.[1-9]\d*\.[A-Za-z0-9_-]{43}$/.test(checkout.checkout_token)
+                || checkout.checkout_token.split('.')[1] !== checkout.idpag) {
+                throw new Error('invalid checkout');
+            }
+            const total = cents(checkout.total), paid = cents(checkout.paid), pending = cents(checkout.pending);
+            if (paid + pending !== total) throw new Error('inconsistent balance');
+            const money = new Intl.NumberFormat('ca-ES', {style: 'currency', currency: 'EUR'});
+            const percent = total > 0 ? Math.round(paid * 100 / total) : 100;
+            const node = id => document.getElementById(id);
+            node('group-payment-total').textContent = money.format(total / 100);
+            node('group-payment-paid').textContent = money.format(paid / 100);
+            node('group-payment-pending').textContent = money.format(pending / 100);
+            node('group-payment-progress').value = percent;
+            node('group-payment-percent-paid').textContent = percent + '% abonat';
+            node('group-payment-percent-pending').textContent = (100 - percent) + '% pendent';
+            node('group-payment-summary').hidden = false;
+            if (pending === 0) {
+                node('group-payment-card').hidden = true;
+                node('group-payment-no-balance').hidden = false;
+            } else {
+                // GRUP currently pays the whole outstanding amount. Do not
+                // introduce a partial amount selector absent a supported policy.
+                const fields = {
+                    idPag: checkout.idpag,
+                    group_checkout_token: checkout.checkout_token,
+                    fresh_authorization: proof,
+                    importPagare: checkout.pending
+                };
+                Object.keys(fields).forEach(function (name) {
+                    const input = document.createElement('input');
+                    input.type = 'hidden';
+                    input.name = name;
+                    input.value = fields[name];
+                    form.appendChild(input);
+                });
+                form.action = '/confirmarFacturacioGrup/';
+                form.addEventListener('submit', function (event) {
+                    if (form.dataset.submitting === '1') { event.preventDefault(); return; }
+                    form.dataset.submitting = '1';
+                    const button = form.querySelector('button[type="submit"]');
+                    if (button) button.disabled = true;
+                });
+                window.addEventListener('pageshow', function (event) {
+                    if (!event.persisted) return;
+                    // Reopen the confirmation to reissue current balance and
+                    // a short-lived signed handoff, rather than replay old data.
+                    window.location.reload();
+                });
             }
         }
 

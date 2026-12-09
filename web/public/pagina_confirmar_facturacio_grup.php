@@ -19,7 +19,7 @@ require_once PrismaWebLayout::path('inc/GroupBillingConfirmation.php');
 require_once PrismaWebLayout::path('ConnexioBBDD_PreparedStatment.php');
 
 header('Cache-Control: private, no-store, max-age=0');
-header('Referrer-Policy: no-referrer');
+header('Referrer-Policy: strict-origin');
 header('X-Content-Type-Options: nosniff');
 header('X-Robots-Tag: noindex, nofollow, noarchive');
 header("Content-Security-Policy: default-src 'none'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'; style-src 'unsafe-inline'");

@@ -50,6 +50,15 @@ if (!RecipientScopedCheckout::enabled() || !in_array($sourceType, ['PACK', 'GRUP
 $tokenField = $sourceType === 'PACK' ? 'pack_checkout_token' : 'group_checkout_token';
 $formPath = $sourceType === 'PACK' ? '/confirmarFacturacioPack/' : '/confirmarFacturacioGrup/';
 $label = $sourceType === 'PACK' ? 'pack' : 'grup';
+// The PAY gateway has revalidated this proof against the live session and
+// signed group token. Carry it across every billing POST, never in the URL.
+$groupFreshAuthorization = $_POST['fresh_authorization'] ?? null;
+if ($sourceType !== 'GRUP'
+    || !is_string($groupFreshAuthorization)
+    || preg_match('/^[a-f0-9]{64}$/D', $groupFreshAuthorization) !== 1
+    || ($GLOBALS['prisma_payment_verified_payer']['source'] ?? null) !== 'PAY_ACCESS_FRESH_ENROLLMENT') {
+    $groupFreshAuthorization = null;
+}
 $errorMessage = null; $confirmed = false; $selectedIds = [];
 $noBalance = false; $terminalError = false; $fiscalChoice = null; $resumingBankAttempt = false;
 $billing = array_fill_keys(['name','nif','address','cp','city','province','email'], '');
@@ -541,6 +550,9 @@ $escape = static fn(mixed $value): string => htmlspecialchars((string) $value, E
         <input type="hidden" name="idPag" value="<?= $escape($idpag) ?>">
         <input type="hidden" name="checkout_token" value="<?= $escape($token) ?>">
         <input type="hidden" name="recipient_billing_nonce" value="<?= $escape($nonce) ?>">
+<?php if ($groupFreshAuthorization !== null): ?>
+        <input type="hidden" name="fresh_authorization" value="<?= $escape($groupFreshAuthorization) ?>">
+<?php endif; ?>
 <?php if (!$resumingBankAttempt): ?>
         <input type="hidden" name="<?= $escape($tokenField) ?>" value="<?= $escape($token) ?>">
         <input type="hidden" name="billing_csrf" value="<?= $escape($csrf) ?>">
@@ -566,6 +578,9 @@ $escape = static fn(mixed $value): string => htmlspecialchars((string) $value, E
         <input type="hidden" name="<?= $escape($tokenField) ?>" value="<?= $escape($token) ?>">
         <input type="hidden" name="billing_csrf" value="<?= $escape($csrf) ?>">
         <input type="hidden" name="recipient_confirm" value="1">
+<?php if ($groupFreshAuthorization !== null): ?>
+        <input type="hidden" name="fresh_authorization" value="<?= $escape($groupFreshAuthorization) ?>">
+<?php endif; ?>
 <?php if ($recipientFiscalSummaryAvailable): ?>
         <section id="recipient-billing-initial-summary" class="billing-initial-summary" hidden aria-labelledby="recipient-billing-summary-heading">
           <div class="billing-initial-summary-header">

@@ -499,7 +499,7 @@
     },
     {
       "path": "ajax/mostrar_confirmacio_inscripcio_grup.php",
-      "sha256": "8d9f026c2b6031cb50f8dbb447143f090620a8111733628b23594bd1cf28266f"
+      "sha256": "82b82ce09905e263048c2f275b020c70038472088a92cd080e935406f7d0e032"
     },
     {
       "path": "ajax/mostrar_confirmacio_inscripcio_tastet_automatic.php",
@@ -1027,7 +1027,7 @@
     },
     {
       "path": "inc/GroupBillingScopeReader.php",
-      "sha256": "e557f30b8a642cf02c613a4a6dc900bf79ae46b93f03cc2269eb24a31f049fa3"
+      "sha256": "6bf8f6a8e4d92412125841b78f1062875a3179f6574d2593c26154d619935c58"
     },
     {
       "path": "inc/GroupEnrollmentConfirmation.php",
@@ -1759,7 +1759,7 @@
     },
     {
       "path": "js1619773569/mostrarConfirmacioInscripcioGrup.js",
-      "sha256": "6276e8d454542369d0dcf3d2eccca0a91b4d2f0967a1bf5a796065cab8e1f0b2"
+      "sha256": "65746675fd96f5a00f77efc085527b89f6decd9ed7a0a4f404f1d974937bab5a"
     },
     {
       "path": "js1619773569/mostrarConfirmacioInscripcioTastetAutomatic.min.js",
@@ -2027,7 +2027,7 @@
     },
     {
       "path": "pagina_confirmacio_inscripcio_grup.php",
-      "sha256": "b84e5a7e0d091cdaac0dd4ed1dfc58c1b1aaa2a04b0c7761876d31b88771e49a"
+      "sha256": "7d4efed0dc7da9c7f2da9f038b5462355352c6088064395db4f573f7c691e6bb"
     },
     {
       "path": "pagina_confirmacio_regal_automatic.php",
@@ -2047,7 +2047,7 @@
     },
     {
       "path": "pagina_confirmar_facturacio_grup.php",
-      "sha256": "543df6f74614c771c542520d56de79ad7ed35e5251a95f5c2223839908d61bda"
+      "sha256": "d70b61c78b0b6d32983ed1dd37191c963051108be2b8d577df3eca3f6cba0ddb"
     },
     {
       "path": "pagina_confirmar_facturacio_pack.php",
@@ -2055,7 +2055,7 @@
     },
     {
       "path": "pagina_confirmar_facturacio_receptor.php",
-      "sha256": "3a790235f3e35eecb4e22058d9229c8c475e06f0be9fbf09822e1df3bbe7e007"
+      "sha256": "fc43368d8fd2f037afbd972b3ab4ebd382b71a790d0f987f4944629547b448b3"
     },
     {
       "path": "pagina_confirmar_facturacio_regal.php",
@@ -2067,7 +2067,7 @@
     },
     {
       "path": "pagina_continuar_pagament_grup.php",
-      "sha256": "2b184c8909fa121d7d32c32620414d39f9bb28a85d58e7ca9708c1d3a6fea0d9"
+      "sha256": "d5b9f60a17023bb103a767785c83013df664afe3e778001d70c5d7608f08dc54"
     },
     {
       "path": "pagina_curs.php",
