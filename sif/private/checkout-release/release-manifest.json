@@ -167,11 +167,11 @@
     },
     {
       "path": "PagamentGrupAutomatic.php",
-      "sha256": "61b29bd9fe1e36aaf64b6a1d96b562aebf644b725e3075fc10b60c83b12c7800"
+      "sha256": "f7aa53c462a2ae803e56df9945720a3484317929f16bb8718488272686676050"
     },
     {
       "path": "PagamentRegal.php",
-      "sha256": "531e86d264dcf57ad2e7581616dc457a6c6dae14bccef882aa356e3c48c99a0b"
+      "sha256": "4872292a18f9688f48e60ad2b0d700d27437c7cc4c53e998d0ad90adfea50b26"
     },
     {
       "path": "PagamentRegalAutomatic.php",
@@ -179,7 +179,7 @@
     },
     {
       "path": "PagamentTallerAutomatic.php",
-      "sha256": "ee815e204e760e4e1f368954e854e018877184df341e102fe614456095d15b7a"
+      "sha256": "541e9da0a466277de312c45d7fc5549047bddb07f2a2cf103cc129ba545d374d"
     },
     {
       "path": "PaginaConfirmacioTastet.php",
@@ -2027,7 +2027,7 @@
     },
     {
       "path": "pagina_confirmacio_inscripcio_grup.php",
-      "sha256": "ad6d029627562888baa5499bb0e6850e3dcda70f39e3eb3a1dd6cc4635f48065"
+      "sha256": "252ac630d99e523d9a605ba18db4b5790f0ec655f4535b251b3ed1aea89e4f8f"
     },
     {
       "path": "pagina_confirmacio_regal_automatic.php",
@@ -2183,7 +2183,7 @@
     },
     {
       "path": "pagina_pagament_grup_automatic.php",
-      "sha256": "c6e49f318db0e7d8b5a4750e8cf0597d3c08c25d6ef2d8bc9ccf6366b5c4241b"
+      "sha256": "e035d6271a18e0d467aab4576b5a1d10d2addb59ecdd7a7a1d540e92d0683b78"
     },
     {
       "path": "pagina_pagament_receptor.php",
@@ -3703,7 +3703,7 @@
     },
     {
       "path": "templates/dades/pagaments/textManeresPagarVersioWebTargeta.php",
-      "sha256": "b7f8ec47812c0ce6eeae170e990f391dfddc73c5b85ea297854fd3f7cfc8d48b"
+      "sha256": "154e796986057458db9e2baf0629a80eef4e2ee608458b4def16430f6ad40915"
     },
     {
       "path": "templates/dades/pagaments/textManeresPagarVersioWebTransferencia.php",
@@ -3799,7 +3799,7 @@
     },
     {
       "path": "templates/vistes/paginaPagaments/grup.php",
-      "sha256": "82da679ed2be6838f64ceeafca208f973b501c137d84a23baf1989a3f2aa2e7c"
+      "sha256": "f94b5e32de9eab2ce5ec455f76784658ebc3750fc7c7f4f428971eaa5ead0cce"
     },
     {
       "path": "templates/vistes/paginaPagaments/html/inputDNI.php",
