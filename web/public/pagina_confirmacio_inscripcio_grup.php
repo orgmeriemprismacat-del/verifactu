@@ -106,7 +106,7 @@ header("Content-Security-Policy: default-src 'none'; script-src 'self'; connect-
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="robots" content="noindex,nofollow,noarchive">
-    <meta name="referrer" content="no-referrer">
+    <meta name="referrer" content="strict-origin">
     <meta name="theme-color" content="#496baa">
     <title>Confirmació de la inscripció · PrisMa</title>
     <link rel="icon" href="<?= $asset('/favicon.ico') ?>" sizes="any">
