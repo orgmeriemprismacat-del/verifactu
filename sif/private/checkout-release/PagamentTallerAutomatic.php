@@ -445,16 +445,8 @@ class PagamentTallerAutomatic {
           && preg_match('/^[a-f0-9]{64}$/D', $freshProof) === 1;
       if ( $this->validDesc == 1 ) {
       $mostrar = "<div class='form-dades'>";
-      if (!$accessCode && $tipus==2) {
-         $mostrar .= "<p>Per tal de poder realitzar el <span class='font-weight-bold'>";
-         $mostrar .= "pagament amb targeta</span>, cal que tinguis activat el codi ";
-         $mostrar .= "de compra segura facilitat per la teva entitat bancària.</p>";
-      }
-      elseif (!$accessCode) {
+      if (!$accessCode && $tipus!=2) {
          $mostrar .= "<h3>Pagament amb targeta</h3>";
-         $mostrar .= "<p>Per tal de poder realitzar el pagament amb targeta, cal que ";
-         $mostrar .= "tinguis activat el <span class='font-weight-bold'>codi de compra segura</span> ";
-         $mostrar .= "facilitat per la teva entitat bancària.</p>";
       }
       $mostrar .= "<div class='d-flex flex-column algin-items-center justify-content-center'>";
       $mostrar .= "<form id='frm' name='frm' action='".PrismaPayUrls::url('/tallers/efectuarPagament/')."' method='post'>";
