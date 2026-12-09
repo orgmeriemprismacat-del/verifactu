@@ -43,9 +43,20 @@
         const proof = result.fresh_authorization;
         const checkout = result.fresh_checkout;
         const node = id => document.getElementById(id);
+        // Original commercial quote is independent of the live payment grant.
+        // Never reconstruct a paid/pending balance from this historical price.
+        const originalPrice = result.original_group_price;
+        const hasOriginalPrice = typeof originalPrice === 'string'
+            && /^(?:0|[1-9]\d{0,9})\.\d{2}$/.test(originalPrice);
+        if (hasOriginalPrice) {
+            const money = new Intl.NumberFormat('ca-ES', {style: 'currency', currency: 'EUR'});
+            node('group-original-price-amount').textContent = money.format(Number(originalPrice));
+            node('group-original-price').hidden = false;
+        }
         const showNotice = function (title, message) {
             node('group-payment-card').hidden = true;
             node('group-payment-summary').hidden = true;
+            if (hasOriginalPrice) node('group-original-price').hidden = false;
             node('group-payment-access-title').textContent = title;
             node('group-payment-access-message').textContent = message;
             node('group-payment-access-notice').hidden = false;
@@ -83,6 +94,7 @@
             node('group-payment-percent-paid').textContent = percent + '% abonat';
             node('group-payment-percent-pending').textContent = (100 - percent) + '% pendent';
             node('group-payment-summary').hidden = false;
+            if (hasOriginalPrice) node('group-original-price').hidden = true;
             if (pending === 0) {
                 node('group-payment-card').hidden = true;
                 node('group-payment-no-balance').hidden = false;

@@ -154,6 +154,13 @@ header("Content-Security-Policy: default-src 'none'; script-src 'self'; connect-
         .prisma-group-confirmation-main #group-academic[hidden]{display:none!important}
         .prisma-group-confirmation-main [hidden]{display:none!important}
         .prisma-group-confirmation-main #group-payment-summary{max-width:720px;margin:18px auto 28px;padding:20px;border:1px solid #dfe3e9;border-radius:8px;background:#fff}
+        .prisma-group-confirmation-main #group-payment-access-notice{border-left:4px solid var(--text-blue-link,#496baa);background:#f3f6fb;padding:15px 18px;border-radius:4px;margin:18px 0 24px}
+        .prisma-group-confirmation-main #group-payment-access-title{display:block;color:var(--text-blue-link,#496baa);margin-bottom:6px}
+        .prisma-group-confirmation-main #group-payment-access-message{margin:0;line-height:1.65}
+        .prisma-group-confirmation-main #group-original-price{max-width:720px;margin:18px auto 28px;padding:20px;border:1px solid #dfe3e9;border-radius:8px;background:#fff;text-align:center}
+        .prisma-group-confirmation-main #group-original-price h2{font-size:1.15rem;margin:0 0 12px}
+        .prisma-group-confirmation-main #group-original-price-amount{display:block;font-size:1.6rem;color:var(--text-blue-link,#496baa)}
+        .prisma-group-confirmation-main #group-original-price p{margin:8px 0 0;font-size:.9rem}
         .prisma-group-confirmation-main #group-payment-summary h2{font-size:1.15rem;margin:0 0 16px}
         .prisma-group-confirmation-main #group-payment-summary .prisma-installment-figures{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));text-align:center;gap:8px}
         .prisma-group-confirmation-main #group-payment-summary .prisma-installment-figures span,.prisma-group-confirmation-main #group-payment-summary .prisma-installment-figures strong{display:block}
@@ -177,7 +184,7 @@ header("Content-Security-Policy: default-src 'none'; script-src 'self'; connect-
     <script defer src="/js1619773569/bootstrap-4.5.0.min.js"></script>
     <script defer src="/js1619773569/fontawesome-free-7.3.1.min.js"></script>
     <script defer src="/js1619773569/prisma-group-confirmation-shell.js?ver=20261117"></script>
-    <script defer src="/js1619773569/mostrarConfirmacioInscripcioGrup.js?ver=uc118-fresh-expiry-20261209"></script>
+    <script defer src="/js1619773569/mostrarConfirmacioInscripcioGrup.js?ver=uc118-original-price-20261209"></script>
 </head>
 <body class="index prisma-group-confirmation-page" data-group-confirmation-view="<?= $esc($view) ?>">
     <header id="prisma-group-header">
@@ -219,6 +226,11 @@ header("Content-Security-Policy: default-src 'none'; script-src 'self'; connect-
                     </div>
                 </div>
             </div>
+            <section id="group-original-price" hidden aria-labelledby="group-original-price-title">
+                <h2 id="group-original-price-title">Preu original de la inscripció del grup</h2>
+                <strong id="group-original-price-amount"></strong>
+                <p>Import acceptat en el moment de la inscripció. Consulta l’enllaç de pagament del correu per veure l’estat actual dels pagaments.</p>
+            </section>
             <section id="group-payment-summary" hidden aria-labelledby="group-payment-summary-title">
                 <h2 id="group-payment-summary-title">Estat del pagament</h2>
                 <div class="prisma-installment-figures">
@@ -230,7 +242,7 @@ header("Content-Security-Policy: default-src 'none'; script-src 'self'; connect-
                 <div class="prisma-installment-caption"><span id="group-payment-percent-paid"></span><span id="group-payment-percent-pending"></span></div>
             </section>
             <p id="group-payment-no-balance" role="status" hidden>No queda cap import pendent de pagament.</p>
-            <div id="group-payment-access-notice" role="status" hidden style="padding:16px;border:1px solid #dfe3e9;border-radius:8px;background:#fff;margin:18px 0">
+            <div id="group-payment-access-notice" role="status" hidden>
                 <strong id="group-payment-access-title"></strong>
                 <p id="group-payment-access-message"></p>
             </div>
