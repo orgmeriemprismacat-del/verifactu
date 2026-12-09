@@ -153,6 +153,17 @@ header("Content-Security-Policy: default-src 'none'; script-src 'self'; connect-
         .prisma-group-confirmation-main #group-confirmation-status[data-state="error"]{color:#a32929}
         .prisma-group-confirmation-main .prisma-group-payment-note{color:#596371}
         .prisma-group-confirmation-main #group-academic[hidden]{display:none!important}
+        .prisma-group-confirmation-main [hidden]{display:none!important}
+        .prisma-group-confirmation-main #group-payment-summary{max-width:720px;margin:18px auto 28px;padding:20px;border:1px solid #dfe3e9;border-radius:8px;background:#fff}
+        .prisma-group-confirmation-main #group-payment-summary h2{font-size:1.15rem;margin:0 0 16px}
+        .prisma-group-confirmation-main #group-payment-summary .prisma-installment-figures{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));text-align:center;gap:8px}
+        .prisma-group-confirmation-main #group-payment-summary .prisma-installment-figures span,.prisma-group-confirmation-main #group-payment-summary .prisma-installment-figures strong{display:block}
+        .prisma-group-confirmation-main #group-payment-summary .prisma-installment-figures strong{font-size:1.35rem}
+        .prisma-group-confirmation-main #group-payment-summary .prisma-installment-figures div+div{border-left:1px solid #dfe3e9}
+        .prisma-group-confirmation-main #group-payment-paid{color:#26764e}
+        .prisma-group-confirmation-main #group-payment-progress{display:block;width:100%;height:8px;margin:16px 0 8px;accent-color:#28734e}
+        .prisma-group-confirmation-main #group-payment-summary .prisma-installment-caption{display:flex;justify-content:space-between;font-size:.85rem}
+        @media(max-width:575px){.prisma-group-confirmation-main #group-payment-summary{padding:12px}.prisma-group-confirmation-main #group-payment-summary .prisma-installment-figures strong{font-size:1rem}}
         .prisma-group-confirmation-page .prisma-footer .panel{margin-bottom:0}
         @media(max-width:768px){
             #cnt-inscripcio.prisma-group-confirmation-main{padding-top:25px;padding-bottom:44px}
@@ -167,7 +178,7 @@ header("Content-Security-Policy: default-src 'none'; script-src 'self'; connect-
     <script defer src="/js1619773569/bootstrap-4.5.0.min.js"></script>
     <script defer src="/js1619773569/fontawesome-free-7.3.1.min.js"></script>
     <script defer src="/js1619773569/prisma-group-confirmation-shell.js?ver=20261117"></script>
-    <script defer src="/js1619773569/mostrarConfirmacioInscripcioGrup.js?ver=uc118-pack-confirmation-layout-20261118"></script>
+    <script defer src="/js1619773569/mostrarConfirmacioInscripcioGrup.js?ver=uc118-fresh-direct-20261209"></script>
 </head>
 <body class="index prisma-group-confirmation-page" data-group-confirmation-view="<?= $esc($view) ?>">
     <header id="prisma-group-header">
@@ -209,7 +220,18 @@ header("Content-Security-Policy: default-src 'none'; script-src 'self'; connect-
                     </div>
                 </div>
             </div>
-            <div class="form-dades prisma-group-payment">
+            <section id="group-payment-summary" hidden aria-labelledby="group-payment-summary-title">
+                <h2 id="group-payment-summary-title">Estat del pagament</h2>
+                <div class="prisma-installment-figures">
+                    <div><span>Preu del grup</span><strong id="group-payment-total"></strong></div>
+                    <div><span>Pagat</span><strong id="group-payment-paid"></strong></div>
+                    <div><span>Pendent</span><strong id="group-payment-pending"></strong></div>
+                </div>
+                <progress id="group-payment-progress" max="100" value="0" aria-label="Percentatge abonat"></progress>
+                <div class="prisma-installment-caption"><span id="group-payment-percent-paid"></span><span id="group-payment-percent-pending"></span></div>
+            </section>
+            <p id="group-payment-no-balance" role="status" hidden>No queda cap import pendent de pagament.</p>
+            <div id="group-payment-card" class="form-dades prisma-group-payment">
                 <p>Per tal de poder realitzar el <strong>pagament amb targeta</strong>,
                    cal que tinguis activat el codi de compra segura facilitat
                    per la teva entitat bancària.</p>

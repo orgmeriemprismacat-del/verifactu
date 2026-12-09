@@ -75,7 +75,7 @@
     },
     {
       "path": "ajax/mostrar_confirmacio_inscripcio_grup.php",
-      "sha256": "8d9f026c2b6031cb50f8dbb447143f090620a8111733628b23594bd1cf28266f"
+      "sha256": "82b82ce09905e263048c2f275b020c70038472088a92cd080e935406f7d0e032"
     },
     {
       "path": "ajax/mostrar_confirmacio_inscripcio_tastet_automatic.php",
@@ -179,7 +179,7 @@
     },
     {
       "path": "js1619773569/mostrarConfirmacioInscripcioGrup.js",
-      "sha256": "6276e8d454542369d0dcf3d2eccca0a91b4d2f0967a1bf5a796065cab8e1f0b2"
+      "sha256": "65746675fd96f5a00f77efc085527b89f6decd9ed7a0a4f404f1d974937bab5a"
     },
     {
       "path": "js1619773569/mostrarConfirmacioInscripcioTastetAutomatic.min.js",
@@ -315,7 +315,7 @@
     },
     {
       "path": "pagina_confirmacio_inscripcio_grup.php",
-      "sha256": "f7d14de0abf5d51436a51e68523ac3b9e6426e7d34fcf2f4fe9373f022495a3b"
+      "sha256": "e757531b470c1d936ba7c1db3554846dfb478b4b6b59597699ecc42396b9f6ff"
     },
     {
       "path": "pagina_confirmacio_regal_automatic.php",
@@ -335,7 +335,7 @@
     },
     {
       "path": "pagina_confirmar_facturacio_grup.php",
-      "sha256": "4027b218cf265a0c26c450c4bf45cf2faac699a66cc3aeec85f2c1ee1e72ebfd"
+      "sha256": "39fa3f25c902ff12c14a1d1441ac5daca2bf456c2c13efcabe5f5f06442d9f57"
     },
     {
       "path": "pagina_confirmar_facturacio_pack.php",
@@ -1463,7 +1463,7 @@
     },
     {
       "path": "inc/GroupBillingScopeReader.php",
-      "sha256": "e557f30b8a642cf02c613a4a6dc900bf79ae46b93f03cc2269eb24a31f049fa3"
+      "sha256": "6bf8f6a8e4d92412125841b78f1062875a3179f6574d2593c26154d619935c58"
     },
     {
       "path": "inc/GroupEnrollmentConfirmation.php",
@@ -3507,7 +3507,7 @@
     },
     {
       "path": "pagina_confirmar_facturacio_receptor.php",
-      "sha256": "49d0b44bb47fc72683a4b6601652d02cc58c0b112cfbd4ffb79fc895a06bdc9b"
+      "sha256": "6129f5ffd382dca23b7740f70c8234ae51dbbb18afa47446f5ad7add2994ffd7"
     },
     {
       "path": "ajax/requestSensitiveDiscountPendingEnrollment.php",
@@ -3839,7 +3839,7 @@
     },
     {
       "path": "pagina_continuar_pagament_grup.php",
-      "sha256": "2b184c8909fa121d7d32c32620414d39f9bb28a85d58e7ca9708c1d3a6fea0d9"
+      "sha256": "d5b9f60a17023bb103a767785c83013df664afe3e778001d70c5d7608f08dc54"
     },
     {
       "path": "inc/FreshConfirmationTicket.php",

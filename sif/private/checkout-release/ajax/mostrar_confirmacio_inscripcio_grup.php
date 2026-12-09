@@ -44,6 +44,52 @@ try {
         }
         if ($anchorStmt) $anchorStmt->close();
     }
+    // Only the fresh enrollment session may receive financial amounts and a
+    // checkout handoff. A historical academic bearer still uses the email gate.
+    $freshCheckout = null;
+    if (is_string($freshProof) && preg_match('/^[a-f0-9]{64}$/D', $freshProof) === 1
+        && getenv('SIF_PAYMENT_GROUPED_ACCESS_OTP_ENABLED') === '1'
+        && getenv('SIF_PAYMENT_ACCESS_OTP_ENABLED') === '1'
+        && filter_var(getenv('SIF_REDSYS_GROUP_CUTOVER_ENABLED') ?: '0', FILTER_VALIDATE_BOOLEAN)) {
+        try {
+            require_once PrismaWebLayout::path('GroupCheckoutToken.php');
+            require_once PrismaWebLayout::path('inc/RecipientScopedCheckout.php');
+            require_once PrismaWebLayout::path('inc/RedsysExactMoney.php');
+            $checkoutToken = GroupCheckoutToken::issue($groupId);
+            $config = require dirname(__DIR__, 3) . '/config/sif.php';
+            $service = new \Prisma\Sif\Service\FreshConfirmationSession(
+                \Prisma\Sif\Database\ConnectionFactory::make($config),
+                \Prisma\Sif\Database\ConnectionFactory::makeLegacy($config)
+            );
+            $service->authorizeCheckout($checkoutToken, $freshProof, 'GRUP');
+            if (RecipientScopedCheckout::enabled()) {
+                require_once PrismaWebLayout::path('inc/SifRecipientPaymentIntentClient.php');
+                $balance = (new SifRecipientPaymentIntentClient())->scope('GRUP', $groupId);
+                $total = $balance['total_amount'];
+                $paid = $balance['paid_before'];
+                $pending = $balance['pending_before'];
+            } else {
+                require_once PrismaWebLayout::path('inc/GroupBillingScopeReader.php');
+                $balance = GroupBillingScopeReader::readBalance($connection->connexio, $groupId);
+                $total = $balance['total'];
+                $paid = $balance['paid'];
+                $pending = $balance['pending'];
+            }
+            if (RedsysExactMoney::cents($paid) + RedsysExactMoney::cents($pending)
+                !== RedsysExactMoney::cents($total)) {
+                throw new RuntimeException('GROUP_FRESH_BALANCE_INVALID');
+            }
+            $freshCheckout = [
+                'idpag' => (string) $groupId, 'checkout_token' => $checkoutToken,
+                'total' => $total, 'paid' => $paid, 'pending' => $pending,
+            ];
+        } catch (Throwable $error) {
+            // Keep the academic receipt available. No fiscal details, IDPAG
+            // or fresh authorization are returned if checkout cannot be proved.
+            error_log('UC118_GROUP_FRESH_CHECKOUT_UNAVAILABLE class=' . get_class($error));
+            $freshProof = null;
+        }
+    }
     $view = $_GET['view'] ?? null; // Already validated by PayBrowserAccess
     if (!is_string($view) || preg_match('/^[a-f0-9]{16}$/D', $view) !== 1) {
         throw new RuntimeException('GROUP_PAYMENT_CONTINUATION_VIEW_INVALID');
@@ -63,8 +109,9 @@ try {
     $connection->desconectarBD();
     $connection = null;
     $result = ['status' => 'confirmed', 'academic' => $academic];
-    if (is_string($freshProof) && preg_match('/^[a-f0-9]{64}$/D', $freshProof) === 1) {
+    if ($freshCheckout !== null) {
         $result['fresh_authorization'] = $freshProof;
+        $result['fresh_checkout'] = $freshCheckout;
     }
     echo json_encode($result, JSON_THROW_ON_ERROR);
 } catch (Throwable) {
