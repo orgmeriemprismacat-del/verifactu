@@ -546,6 +546,7 @@ final class PrismaStudentCourseCheckoutService
                     n.SIGNATURE_VALID AS NOTIFICATION_SIGNATURE_VALID,
                     n.IDPAG AS NOTIFICATION_IDPAG,
                     r.UUID_INTENT AS VERIFIED_RETIRED_UUID,
+                    r.VERIFIED_BY AS RETIREMENT_VERIFIED_BY,
                     (SELECT COUNT(*)
                        FROM payment_transaction p
                       WHERE p.DS_ORDER = i.DS_ORDER
@@ -588,7 +589,12 @@ final class PrismaStudentCourseCheckoutService
             if (($intent['INTENT_STATUS'] ?? null) === 'CANCELLED'
                 && is_string($intent['VERIFIED_RETIRED_UUID'] ?? null)
                 && $intent['VERIFIED_RETIRED_UUID'] !== ''
-                && $notificationId === null && $recorded === 0) {
+                && $recorded === 0
+                && ($notificationId === null
+                    || (($intent['RETIREMENT_VERIFIED_BY'] ?? null) === SignedDeniedCourseIntentProof::VERIFIED_BY
+                        && $sourceType === 'CURS'
+                        && ($intent['NOTIFICATION_STATUS'] ?? null) === 'ERROR'
+                        && in_array($intent['NOTIFICATION_SIGNATURE_VALID'] ?? null, [1, '1', true], true)))) {
                 continue;
             }
             // A recorded charge cannot authorize another AP checkout when
