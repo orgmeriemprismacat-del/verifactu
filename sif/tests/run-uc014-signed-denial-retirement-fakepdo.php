@@ -239,6 +239,50 @@ $assert($previousSnapshot['inscription']['A_PAGAR']==='150.00'
     && $db->retired['SOURCE_ID']==='456'
     && $db->retired['SNAPSHOT_SHA256']===hash('sha256',$db->intent['SNAPSHOT_JSON']),
     'the unpaid final 100.00 retains frozen prior-paid balance and immutable bank evidence');
+// UC020 regression: enrollment identity is not a UC014 receipt identity.
+$apFixture=static function(string $amount='60.00'):FinalRefusalTxnDb{
+    $db=new FinalRefusalTxnDb();
+    $db->intent['EXPECTED_AMOUNT']=$amount;
+    $snapshot=json_decode($db->intent['SNAPSHOT_JSON'],true,512,JSON_THROW_ON_ERROR);
+    $snapshot['inscription']['IDPAG']=123;
+    $snapshot['inscription']['A_PAGAR']='60.00';
+    $snapshot['payment']+=['contract_total'=>'60.00','amount'=>$amount,
+        'paid_before'=>'0.00','fractional'=>$amount!=='60.00'];
+    $snapshot['discount']=['origin'=>'ALUMNE_PRISMA'];
+    $db->intent['SNAPSHOT_JSON']=json_encode($snapshot,JSON_THROW_ON_ERROR);
+    $db->operation['SOURCE_TYPE']='CURS';
+    $db->operation['OPERATION_TYPE']='ENROLLMENT';
+    $db->operation['CLASSIFICATION_REASON']='ALUMNE_PRISMA_VALIDATED';
+    $db->operation['SOURCE_ID']='456';
+    $db->operation['IDEMPOTENCY_KEY']='UC020|ALUMNE_PRISMA|INSCRIPCIO:456';
+    $db->operation['NET_AMOUNT']='60.00';
+    $db->notification[0]['RESPONSE_CODE']=$db->journal[0]['RESPONSE_CODE']='9754';
+    $db->notification[0]['IMPORT']=$db->journal[0]['IMPORT']=$amount;
+    return $db;
+};
+$db=$apFixture();
+$assert($service->reconcile($db,123,456)===true
+    && $db->intent['STATUS']==='CANCELLED'
+    && $db->operation['STATUS']==='READY_FOR_PAYMENT'
+    && $db->operation['UUID_INTENT']===null && $db->writes===3
+    && $db->operation['IDEMPOTENCY_KEY']==='UC020|ALUMNE_PRISMA|INSCRIPCIO:456',
+    'UC020 signed 9754 retires original full unpaid attempt without changing enrollment identity');
+$db=$apFixture('20.00');
+$assert($service->reconcile($db,123,456)===true
+    && $db->operation['NET_AMOUNT']==='60.00' && $db->writes===3,
+    'UC020 first partial receipt is distinct from frozen enrollment total');
+$db=$apFixture();
+$db->operation['IDEMPOTENCY_KEY']='UC020|ALUMNE_PRISMA|INSCRIPCIO:457';
+$mustReject(static fn()=>$service->reconcile($db,123,456),'UC020 different enrollment owner rejected');
+$assert($db->writes===0,'UC020 foreign identity causes no writes');
+$db=$apFixture('70.00');
+$mustReject(static fn()=>$service->reconcile($db,123,456),'UC020 receipt above frozen contract rejected');
+$db=$apFixture();
+$db->money['claim']=[['ID'=>1]];
+$mustReject(static fn()=>$service->reconcile($db,123,456),'UC020 receipt claim still blocks retirement');
+$db=$apFixture();
+$db->operation['UUID_FACTURA']='existing-invoice';
+$mustReject(static fn()=>$service->reconcile($db,123,456),'UC020 operation with fiscal pointer cannot reopen primary');
 $db=new FinalRefusalTxnDb();$db->notification[0]['SIGNATURE_VALID']=0;
 $mustReject(static fn()=>$service->reconcile($db,123,456),'unsigned bank refusal never reopens commercial operation');
 $assert($db->writes===0 && $db->intent['STATUS']==='PENDING' && $db->retired===null,
