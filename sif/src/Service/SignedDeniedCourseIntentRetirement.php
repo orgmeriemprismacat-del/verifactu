@@ -131,20 +131,14 @@ final class SignedDeniedCourseIntentRetirement
                 if (!is_array($operation)
                     || ($operation['UUID_INTENT'] ?? null) !== $uuid
                     || ($operation['STATUS'] ?? null) !== 'INTENT_CREATED'
-                    || ($operation['SOURCE_TYPE'] ?? null) !== 'CURS_PAYMENT'
                     || ($operation['PRODUCT_TYPE'] ?? null) !== 'CURS'
                     || ($operation['CLASSIFICATION'] ?? null) !== 'BILLABLE'
                     || ($operation['CURRENCY'] ?? null) !== 'EUR'
                     || (string) ($operation['PRODUCT_CODE'] ?? '')
                         !== (string) ($snapshot['inscription']['CURS'] ?? '')
-                    || CourseLegacyNoticePolicy::cents($operation['NET_AMOUNT'] ?? null)
-                        !== CourseLegacyNoticePolicy::cents($intent['EXPECTED_AMOUNT'] ?? null)
-                    || (string) ($operation['SOURCE_ID'] ?? '') !==
-                        substr((string) ($operation['IDEMPOTENCY_KEY'] ?? ''), strlen('UC014|CURS_PAYMENT|'))
                     || ($operation['UUID_FACTURA'] ?? null) !== null
                     || ($operation['UUID_PAYMENT'] ?? null) !== null
-                    || !str_starts_with((string) ($operation['IDEMPOTENCY_KEY'] ?? ''),
-                        'UC014|CURS_PAYMENT|ID_INSC:' . $inscriptionId . '|IDPAG:' . $idpag . '|')) {
+                    || !$this->matchesCommercialOwner($operation, $intent, $snapshot, $idpag, $inscriptionId)) {
                     throw SifException::conflict('Refused commercial operation not safe to reopen');
                 }
                 // A duplicate commercial owner of the same bank UUID would
@@ -253,4 +247,50 @@ final class SignedDeniedCourseIntentRetirement
             RedsysOrderCriticalSection::release($db, $orderLock);
         }
     }
+    /**
+     * CURS_PAYMENT freezes one receipt; UC020 freezes the entire enrollment.
+     * Only the primary, unpaid UC020 intent is eligible here. Later receipts
+     * without the primary pointer require a separate enrollment-level path.
+     * Do not reinterpret a different commercial operation as UC020.
+     */
+    private function matchesCommercialOwner(
+        array $operation, array $intent, array $snapshot, int $idpag, int $inscriptionId
+    ): bool {
+        $key = (string) ($operation['IDEMPOTENCY_KEY'] ?? '');
+        $source = (string) ($operation['SOURCE_ID'] ?? '');
+        $net = CourseLegacyNoticePolicy::cents($operation['NET_AMOUNT'] ?? null);
+        $receipt = CourseLegacyNoticePolicy::cents($intent['EXPECTED_AMOUNT'] ?? null);
+        if (($operation['SOURCE_TYPE'] ?? null) === 'CURS_PAYMENT') {
+            return $net === $receipt
+                && $source === substr($key, strlen('UC014|CURS_PAYMENT|'))
+                && str_starts_with($key, 'UC014|CURS_PAYMENT|ID_INSC:' . $inscriptionId . '|IDPAG:' . $idpag . '|');
+        }
+        if (($operation['SOURCE_TYPE'] ?? null) !== 'CURS'
+            || ($operation['OPERATION_TYPE'] ?? null) !== 'ENROLLMENT'
+            || ($operation['CLASSIFICATION_REASON'] ?? null) !== 'ALUMNE_PRISMA_VALIDATED'
+            || $source !== (string) $inscriptionId
+            || $key !== 'UC020|ALUMNE_PRISMA|INSCRIPCIO:' . $inscriptionId
+            || ($snapshot['discount']['origin'] ?? null) !== 'ALUMNE_PRISMA'
+            || (string) ($snapshot['inscription']['IDPAG'] ?? '') !== (string) $idpag) {
+            return false;
+        }
+        // Compare the frozen receipt against the frozen contract, not against
+        // the whole enrollment amount. First attempts can be installments.
+        foreach ([
+            $snapshot['inscription']['A_PAGAR'] ?? null,
+            $snapshot['payment']['contract_total'] ?? null,
+            $snapshot['payment']['amount'] ?? null,
+            $snapshot['payment']['paid_before'] ?? null,
+        ] as $money) {
+            if (!CourseLegacyNoticePolicy::isValidMoney($money)) return false;
+        }
+        $paid = CourseLegacyNoticePolicy::cents($snapshot['payment']['paid_before']);
+        return $net > 0 && $receipt > 0
+            && $net === CourseLegacyNoticePolicy::cents($snapshot['inscription']['A_PAGAR'])
+            && $net === CourseLegacyNoticePolicy::cents($snapshot['payment']['contract_total'])
+            && $receipt === CourseLegacyNoticePolicy::cents($snapshot['payment']['amount'])
+            && $paid === 0 && $receipt <= $net
+            && ($receipt === $net || ($snapshot['payment']['fractional'] ?? null) === true);
+    }
+
 }
