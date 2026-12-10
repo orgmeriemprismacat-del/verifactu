@@ -19,6 +19,7 @@ final class FinalRefusalTxnDb extends \PDO
     public array $notification;
     public array $money = [];
     public array $rivals = [];
+    public array $apLedger = [];
     public int $writes = 0;
     public bool $tx = false;
     public bool $lockHeld = true;
@@ -91,6 +92,7 @@ final class FinalRefusalTxnDb extends \PDO
         elseif (str_starts_with($norm, 'SELECT GET_LOCK')) $kind='order-lock';
         elseif (str_starts_with($norm, 'SELECT RELEASE_LOCK')) $kind='unlock';
         elseif (str_starts_with($norm, 'SELECT i.UUID_INTENT, i.DS_ORDER')) $kind='candidate';
+        elseif (str_starts_with($norm, 'SELECT i.DS_ORDER, i.IDPAG, i.SOURCE_TYPE')) $kind='ap-ledger';
         elseif (str_starts_with($norm, 'SELECT SOURCE_ID FROM enrollment_payment_flow_lock')) $kind='enrollment';
         elseif (str_starts_with($norm, 'SELECT * FROM redsys_payment_intent')) $kind='intent';
         elseif (str_starts_with($norm, 'SELECT * FROM commercial_operation')) $kind='operation';
@@ -136,6 +138,7 @@ final class FinalRefusalTxnStmt extends \PDOStatement
             'operation' => [$d->operation],
             'owners' => [['UUID_OPERATION' => $d->operation['UUID_OPERATION']]],
             'rivals' => $d->rivals,
+            'ap-ledger' => $d->apLedger,
             'notification' => $d->notification,
             'journal' => $d->journal,
             'payment_transaction' => $d->money['payment_transaction'] ?? [],
@@ -283,6 +286,34 @@ $mustReject(static fn()=>$service->reconcile($db,123,456),'UC020 receipt claim s
 $db=$apFixture();
 $db->operation['UUID_FACTURA']='existing-invoice';
 $mustReject(static fn()=>$service->reconcile($db,123,456),'UC020 operation with fiscal pointer cannot reopen primary');
+// The downstream AP bank ledger must not reject the preserved signed KO.
+$reflection=new ReflectionClass(\Prisma\Sif\Service\PrismaStudentCourseCheckoutService::class);
+$apService=$reflection->newInstanceWithoutConstructor();
+$ledger=$reflection->getMethod('assertNoUnsettledIntent');
+$ledger->setAccessible(true);
+$db=$apFixture();
+$db->apLedger=[[
+    'IDPAG'=>123,'DS_ORDER'=>'123456789012','SOURCE_TYPE'=>'CURS',
+    'INTENT_STATUS'=>'CANCELLED','NOTIFICATION_ID'=>9,
+    'NOTIFICATION_STATUS'=>'ERROR','NOTIFICATION_SIGNATURE_VALID'=>1,
+    'VERIFIED_RETIRED_UUID'=>$db->intent['UUID_INTENT'],
+    'RETIREMENT_VERIFIED_BY'=>SignedDeniedCourseIntentProof::VERIFIED_BY,
+    'CONFIRMED_RECEIPTS'=>0,
+]];
+// The production caller has already revalidated the complete signed proof.
+$ledger->invoke($apService,$db,456,123,'999999999999');
+$assert(true,'AP ledger permits a revalidated retired signed KO with notification retained');
+$db->apLedger[0]['RETIREMENT_VERIFIED_BY']='OPERATOR';
+$mustReject(static fn()=>$ledger->invoke($apService,$db,456,123,'999999999999'),
+    'AP ledger rejects manual retirement with a bank notification');
+$db->apLedger[0]['RETIREMENT_VERIFIED_BY']=SignedDeniedCourseIntentProof::VERIFIED_BY;
+$db->apLedger[0]['NOTIFICATION_STATUS']='VALIDATED';
+$mustReject(static fn()=>$ledger->invoke($apService,$db,456,123,'999999999999'),
+    'AP ledger rejects a late successful notification on retired intent');
+$db->apLedger[0]['NOTIFICATION_STATUS']='ERROR';
+$db->apLedger[0]['CONFIRMED_RECEIPTS']=1;
+$mustReject(static fn()=>$ledger->invoke($apService,$db,456,123,'999999999999'),
+    'AP ledger rejects a confirmed receipt on retired intent');
 $db=new FinalRefusalTxnDb();$db->notification[0]['SIGNATURE_VALID']=0;
 $mustReject(static fn()=>$service->reconcile($db,123,456),'unsigned bank refusal never reopens commercial operation');
 $assert($db->writes===0 && $db->intent['STATUS']==='PENDING' && $db->retired===null,
