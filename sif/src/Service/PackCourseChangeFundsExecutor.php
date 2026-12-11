@@ -41,11 +41,16 @@ final class PackCourseChangeFundsExecutor
         if ($locked === null || !self::same(self::frozen($locked), $frozen)) {
             throw new DomainException('PACK_EXECUTION_EVENT_CHANGED');
         }
-        if (($locked['STATUS'] ?? null) !== 'ECONOMIC_PENDING'
-            || ($locked['FISCAL_ACTION'] ?? null) !== 'NONE'
+        if (($locked['FISCAL_ACTION'] ?? null) !== 'NONE'
             || (int)($locked['SOURCE_ENROLLMENT_ID'] ?? 0) !== $frozen['plan']['source_enrollment_id']
             || (int)($locked['TARGET_ENROLLMENT_ID'] ?? 0) !== $frozen['plan']['target_enrollment_id']
             || $this->events->fiscalEffect($db,$uuidEvent) !== null) {
+            throw new DomainException('PACK_EXECUTION_PHASE_OR_FISCAL_REVIEW');
+        }
+        if (($locked['STATUS'] ?? null)==='ACADEMIC_PENDING') {
+            return $this->replay($db,$uuidEvent,$frozen['plan']);
+        }
+        if (($locked['STATUS'] ?? null)!=='ECONOMIC_PENDING') {
             throw new DomainException('PACK_EXECUTION_PHASE_OR_FISCAL_REVIEW');
         }
         // Defensive checks for discoverable fiscal relations, including old
@@ -68,7 +73,7 @@ final class PackCourseChangeFundsExecutor
         foreach ($plan['transfers'] as $transfer) {
             $key = 'UC071|PACK|' . $uuidEvent . '|' . $transfer['order'];
             $planned = $this->events->appendEconomicMovement($db,$uuidEvent,$key,[
-                'type'=>'PACK_INTERNAL_TRANSFER','amount'=>$transfer['amount'],
+                'type'=>'REALLOCATE_COLLECTED_FUNDS','amount'=>$transfer['amount'],
                 'status'=>'PLANNED','transfer'=>$transfer,
             ]);
             $receipt = $this->funds->insertOrReuseInternalTransfer($db,[
@@ -96,6 +101,38 @@ final class PackCourseChangeFundsExecutor
         ],(string)$locked['ACTOR_ID']);
         $this->events->transition($db,$uuidEvent,['ECONOMIC_PENDING'],'ACADEMIC_PENDING',$plan['target_enrollment_id']);
         return ['status'=>'ACADEMIC_PENDING','uuid_event'=>$uuidEvent,'plan'=>$plan,'receipts'=>$receipts];
+    }
+
+    private function replay(PDO $db,string $uuidEvent,array $plan): array
+    {
+        $phases=array_values(array_filter($this->events->phases($db,$uuidEvent),
+            static fn(array $p):bool=>($p['PHASE']??null)==='ECONOMIC'&&($p['RESULT']??null)==='COMPLETED'));
+        if (count($phases)!==1) throw new DomainException('PACK_EXECUTION_REPLAY_REVIEW');
+        $proof=json_decode((string)($phases[0]['DETAILS_JSON']??''),true,64,JSON_THROW_ON_ERROR);
+        if (!is_array($proof)||($proof['schema']??null)!=='UC071_PACK_FUNDS_RECEIPT_V1'
+            ||!is_array($proof['plan']??null)||!self::same($proof['plan'],$plan)
+            ||!is_array($proof['receipts']??null)||count($proof['receipts'])!==count($plan['transfers'])) {
+            throw new DomainException('PACK_EXECUTION_REPLAY_REVIEW');
+        }
+        $rows=$this->events->movements($db,$uuidEvent);$keys=[];
+        foreach ($rows as $r) {
+            if (($r['STATUS']??null)!=='COMMITTED'||($r['MOVEMENT_TYPE']??null)!=='REALLOCATE_COLLECTED_FUNDS') {
+                throw new DomainException('PACK_EXECUTION_REPLAY_REVIEW');
+            }
+            $keys[(string)$r['IDEMPOTENCY_KEY']]=$r;
+        }
+        if (count($keys)!==count($plan['transfers'])) throw new DomainException('PACK_EXECUTION_REPLAY_REVIEW');
+        foreach ($plan['transfers'] as $transfer) {
+            $r=$keys['UC071|PACK|'.$uuidEvent.'|'.$transfer['order']]??null;
+            $details=is_array($r)?json_decode((string)$r['DETAILS_JSON'],true,64,JSON_THROW_ON_ERROR):null;
+            if (!is_array($details)||!is_array($details['transfer']??null)
+                ||!self::same($details['transfer'],$transfer)
+                ||PackCourseChangeFundsPlan::cents($r['AMOUNT'])!==PackCourseChangeFundsPlan::cents($transfer['amount'])) {
+                throw new DomainException('PACK_EXECUTION_REPLAY_REVIEW');
+            }
+        }
+        return ['status'=>'ACADEMIC_PENDING','uuid_event'=>$uuidEvent,'plan'=>$plan,
+            'receipts'=>$proof['receipts'],'idempotency_reused'=>true];
     }
 
     // MySQL JSON objects may be returned in a different key order. Preserve
