@@ -172,21 +172,54 @@ final class IntranetEnrollmentAcademicReader
             . '<section class="my-3 border rounded p-3 text-start"><p class="titol-apartat">Estat del vincle PAY original</p>'
             . '<p>' . self::escape($link) . '</p><p class="small mb-0">Lectura puntual, no revoca cap intent, '
             . 'no acredita absència de callbacks tardans, ni deute o saldo zero. Les fonts s’han de revalidar abans d’executar.</p></section>'
-            . '<div class="my-3 border rounded p-3 text-start"><p class="titol-apartat">Dades de la baixa</p>'
-            . '<label for="prisma-cancellation-reason">Motiu de baixa</label>'
-            . '<textarea id="prisma-cancellation-reason" class="form-control mb-2" maxlength="80" disabled></textarea>'
-            . '<label for="prisma-cancellation-notify"><input type="checkbox" id="prisma-cancellation-notify" disabled> No enviar correu a l’alumne/a</label>'
-            . '<p class="small mb-0">Controls originals recuperats en previsualització; encara no es poden desar. '
-            . 'No es pressuposa el retorn o traspàs de cap import.</p></div>'
+            . self::renderCancellationDraft($active, $e)
             . '<div class="alert alert-info" role="status"><strong>Consulta preparatòria · baixa no habilitada.</strong>'
             . '<p>Abans de confirmar una baixa cal verificar les factures i cobraments SIF, els imports pendents, '
             . 'les fraccions, la titularitat del pagament i els enllaços PAY. Cal conservar el deute exigible '
             . 'i conciliar els pagaments tardans; no anul·lar automàticament deute o documents.</p>'
-            . '<p>Si hi ha retorn, saldo, despeses o rectificativa, cal un procediment autoritzat amb evidència '
-            . 'i referències originals. En PACK, GRUP o pagador tercer cal atribució verificada.</p>'
-            . '<p class="mb-0">El motiu, la data, la retirada dels accessos acadèmics i la notificació s’han de '
-            . 'resoldre al circuit de baixa aprovat. Aquesta pantalla no registra ni envia res.</p></div>'
+            . '<p>Un retorn autoritzat necessita reserva i seguiment a Devolucions pendents (#2178); '
+            . 'PAGAMENT no es redueix fins al retorn acreditat. Si correspon una rectificativa obligatòria, '
+            . 'cal resoldre-la pel procediment fiscal autoritzat. En PACK, GRUP o pagador tercer cal atribució verificada.</p>'
+            . '<p class="mb-0">La baixa acadèmica, la retirada dels accessos i les notificacions es connectaran '
+            . 'al circuit aprovat. Aquesta pantalla no registra, reserva, revoca ni envia res.</p></div>'
             . '<button type="button" class="btn btn-secondary" disabled aria-disabled="true">Confirma la baixa (pendent de validació)</button>';
+    }
+
+    /**
+     * #2008 / #2177: local draft of the transitional decision, not a financial
+     * classification or authorization. No form, submit, storage or mutation.
+     */
+    private static function renderCancellationDraft(bool $active, array $e): string
+    {
+        $disabled = $active ? '' : ' disabled';
+        return '<section class="my-3 border rounded p-3 text-start" aria-labelledby="prisma-cancellation-draft-title">'
+            . '<p class="titol-apartat" id="prisma-cancellation-draft-title">Dades de la baixa · esborrany local</p>'
+            . '<p class="small text-muted">Només preparació visual: no es desa res i els camps es perden en tancar el modal. '
+            . 'No es comprova ni s’autoritza cap import amb aquestes opcions.</p>'
+            . '<p class="small mb-0">Observacions actuals de la matrícula</p>'
+            . '<p class="form-control no-edit text-break" style="white-space:pre-wrap">'
+            . self::escape($e['OBSERVACIONS'] ?? '') . '</p>'
+            . '<fieldset' . $disabled . '><legend class="visually-hidden">Preparació de la baixa</legend>'
+            . '<label for="prisma-cancellation-reason">Motiu de baixa</label>'
+            . '<textarea id="prisma-cancellation-reason" class="form-control mb-2" maxlength="80" autocomplete="off"></textarea>'
+            . '<label for="prisma-cancellation-observations">Observacions de la baixa (esborrany)</label>'
+            . '<textarea id="prisma-cancellation-observations" class="form-control mb-2" maxlength="1500" autocomplete="off"></textarea>'
+            . '<label for="prisma-cancellation-decision">Tractament econòmic proposat</label>'
+            . '<select id="prisma-cancellation-decision" class="form-select mb-2" autocomplete="off">'
+            . '<option value="KEEP">Conservar els diners a la inscripció de baixa (per defecte)</option>'
+            . '<option value="NO_PAYMENT">Sense pagament — pendent de verificar</option>'
+            . '<option value="REFUND_TOTAL">Sol·licitar devolució total autoritzada</option>'
+            . '<option value="REFUND_PARTIAL">Sol·licitar devolució parcial autoritzada</option>'
+            . '<option value="REVIEW">Revisió econòmica pendent — preservar i bloquejar els fons</option>'
+            . '</select><p class="small text-muted">Conservar diners requereix acord o condicions aplicables; '
+            . 'no acredita disponibilitat per a un traspàs. Sense pagament verificat no correspon cap retorn. '
+            . 'No es calcula el deute restant a partir de la projecció WEB.</p>'
+            . '<label for="prisma-cancellation-partial">Import proposat en cas de devolució parcial (€)</label>'
+            . '<input type="text" inputmode="decimal" maxlength="16" autocomplete="off" id="prisma-cancellation-partial" class="form-control mb-2">'
+            . '<p class="small text-muted">Import orientatiu, només per a l’opció parcial; encara no validat contra els fons conciliats.</p>'
+            . '<label for="prisma-cancellation-notify"><input type="checkbox" id="prisma-cancellation-notify"> No enviar correu a l’alumne/a</label>'
+            . '<p class="small mb-0">Aquesta opció no suprimeix els avisos interns obligatoris. No s’envia cap correu des d’aquest esborrany.</p>'
+            . '</fieldset></section>';
     }
 
     /**
