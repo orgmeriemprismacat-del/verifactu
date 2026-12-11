@@ -30,9 +30,21 @@ final class IntranetCourseEditionReader
         FROM cursos WHERE ANY = ? AND MES = ? AND CURS = ?
         ORDER BY AULA LIMIT 101';
 
+    private const LEGACY_TUTORS_SQL = 'SELECT c.id_Curs AS ID_CURS, c.AULA, c.DNI_TUTOR AS TUTOR_KEY,
+        p.DNI AS PERSON_KEY, p.NOM, p.COGNOMS
+        FROM cursos c LEFT JOIN personal p ON CAST(p.DNI AS BINARY) = CAST(c.DNI_TUTOR AS BINARY)
+        WHERE c.ANY = ? AND c.MES = ? AND c.CURS = ? LIMIT 101';
+
+    private const CURRENT_TUTORS_SQL = "SELECT a.AULA, a.ID_CUHO, h.DNI_TUTOR AS TUTOR_KEY,
+        p.DNI AS PERSON_KEY, p.NOM, p.COGNOMS
+        FROM aula a INNER JOIN rel_cuho r ON r.id_cuho = a.ID_CUHO
+        INNER JOIN honoraris h ON h.ID = r.id_hono
+        LEFT JOIN personal p ON CAST(p.DNI AS BINARY) = CAST(h.DNI_TUTOR AS BINARY)
+        WHERE a.ID_AULA = ? AND r.ACTIU = 1 AND h.PERFIL = 'tutor' LIMIT 1001";
+
     private const ROOM_OWNER_SQL = 'SELECT ID_CURS FROM curs WHERE ID_AULA = ? LIMIT 2';
 
-    private const ROOMS_SQL = 'SELECT AULA, DATA_REVISIO, DATA_INFORME, OBS AS OBSERVACIONS,
+    private const ROOMS_SQL = 'SELECT AULA, ID_CUHO, DATA_REVISIO, DATA_INFORME, OBS AS OBSERVACIONS,
         DATA_BLOQUEIG, GTAF_AULA, DATA_RES, DATA_VALORACIO_AULA
         FROM aula WHERE ID_AULA = ? ORDER BY AULA LIMIT 101';
 
@@ -142,10 +154,10 @@ final class IntranetCourseEditionReader
                 throw new RuntimeException('Filtre de curs no vàlid', 422);
             }
             $conditions[] = match ($key) {
-                'code' => 'LOCATE(BINARY ?, BINARY CONCAT(ANY, CURS, MES)) > 0',
+                'code' => 'LOCATE(CAST(? AS BINARY), CAST(CONCAT(ANY, CURS, MES) AS BINARY)) > 0',
                 'year' => 'ANY = ?',
-                'month' => 'BINARY MES = BINARY ?',
-                'course' => 'BINARY CURS = BINARY ?',
+                'month' => 'CAST(MES AS BINARY) = CAST(? AS BINARY)',
+                'course' => 'CAST(CURS AS BINARY) = CAST(? AS BINARY)',
             };
             $types .= $key === 'year' ? 'i' : 's';
             $params[] = $key === 'year' ? (int) $value : $value;
@@ -251,6 +263,7 @@ final class IntranetCourseEditionReader
         if (count($current) > 1) throw new RuntimeException('Edició de curs ambigua', 409);
         $legacy = self::rows($web, self::LEGACY_SQL, 'iss', $params);
         $rooms = [];
+        $currentTutors = [];
         if ($current !== []) {
             $id = $current[0]['ID_AULA'] ?? null;
             if ($id !== null) {
@@ -263,9 +276,75 @@ final class IntranetCourseEditionReader
                     throw new RuntimeException('Relació d’aules compartida o ambigua', 409);
                 }
                 $rooms = self::rows($web, self::ROOMS_SQL, 'i', [(int) $id]);
+                $currentTutors = self::rows($web, self::CURRENT_TUTORS_SQL, 'i', [(int) $id]);
             }
         }
-        return self::assemble($year, $month, $course, $current, $legacy, $rooms);
+        $data = self::assemble($year, $month, $course, $current, $legacy, $rooms);
+        $legacyTutors = $legacy === [] ? [] : self::rows($web, self::LEGACY_TUTORS_SQL, 'iss', $params);
+        return self::attachTutors($data, $legacyTutors, $currentTutors);
+    }
+
+    /**
+     * Enrich already verified classroom pairs with tutor names only.
+     * A missing or unresolved relation never discards the classroom.
+     * Historical and current assignments are deliberately separate.
+     */
+    public static function attachTutors(array $data, array $legacy, array $current): array
+    {
+        if (count($legacy) > 100 || count($current) > 1000) {
+            throw new RuntimeException('Massa assignacions de tutors', 409);
+        }
+        $index = [];
+        foreach ($data['rooms'] as $i => $room) $index['room:' . $room['aula']] = $i;
+        $maps = ['legacy' => [], 'current' => []];
+        foreach (['legacy' => $legacy, 'current' => $current] as $source => $rows) {
+            foreach ($rows as $row) {
+                $group = $row['AULA'] ?? null;
+                if (!is_string($group) || !isset($index['room:' . $group])) {
+                    throw new RuntimeException('Relació de tutor incoherent', 409);
+                }
+                $room = $data['rooms'][$index['room:' . $group]][$source];
+                if (!is_array($room)
+                    || ($source === 'legacy' && ($row['ID_CURS'] ?? null) !== $data['code'] . $group)
+                    || ($source === 'current' && (string) ($row['ID_CUHO'] ?? '') !== (string) ($room['ID_CUHO'] ?? ''))) {
+                    throw new RuntimeException('Relació de tutor incoherent', 409);
+                }
+                $bucket = 'room:' . $group;
+                $key = $row['TUTOR_KEY'] ?? null;
+                $person = $row['PERSON_KEY'] ?? null;
+                $resolved = is_string($key) && $key !== '' && $key === $person
+                    && is_string($row['NOM'] ?? null) && is_string($row['COGNOMS'] ?? null)
+                    && trim($row['NOM'] . ' ' . $row['COGNOMS']) !== '';
+                $identity = 'tutor:' . (string) $key;
+                if (isset($maps[$source][$bucket][$identity])) {
+                    throw new RuntimeException('Assignació de tutor ambigua', 409);
+                }
+                $maps[$source][$bucket][$identity] = [
+                    'name' => $resolved ? trim($row['NOM'] . ' ' . $row['COGNOMS']) : '',
+                    'resolved' => $resolved,
+                ];
+            }
+        }
+        foreach ($data['rooms'] as &$room) {
+            $bucket = 'room:' . $room['aula'];
+            foreach (['legacy', 'current'] as $source) {
+                if ($room[$source] === null) continue;
+                $entries = $maps[$source][$bucket] ?? [];
+                $names = [];
+                $unresolved = 0;
+                foreach ($entries as $entry) {
+                    if ($entry['resolved']) $names[] = $entry['name'];
+                    else $unresolved++;
+                }
+                sort($names, SORT_STRING);
+                $room[$source]['TUTORS'] = $names === [] ? null : implode(' · ', $names);
+                $room[$source]['TUTOR_STATUS'] = $entries === [] ? 'Sense assignació resolta'
+                    : ($unresolved > 0 ? 'Assignació no resolta o parcial' : 'Assignació registrada');
+                unset($room[$source]['ID_CUHO']);
+            }
+        }
+        unset($room);
+        return $data;
     }
 
     private static function assertEdition(array $row, int $year, string $month, string $course): void
