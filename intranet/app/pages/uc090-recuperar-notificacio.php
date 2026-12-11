@@ -79,9 +79,10 @@ try {
     $error='No s’ha confirmat la recuperació. Conserveu el mateix REQUEST_ID i consulteu l’estat. No reenvieu el correu.';
 }
 $escape=static fn(mixed $v):string=>htmlspecialchars((string)$v,ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8');
+$presenceTag = $ready && class_exists('IntranetDevPresence', false) ? IntranetDevPresence::formPageTag(true) : '';
 header('Content-Type: text/html; charset=utf-8');
 ?>
-<!doctype html><html lang="ca"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>UC-090 · Recuperació de notificacions</title></head><body><main>
+<!doctype html><html lang="ca"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>UC-090 · Recuperació de notificacions</title><?= $presenceTag ?></head><body><main>
 <h1>Conciliar una acceptació SMTP acreditada</h1>
 <p>Aquesta operació no envia correus ni mou diners. Només confirma l’intent original quan un operador autoritzat ha comprovat l’acceptació en els registres del proveïdor. Una captura de la bústia o una resposta del client no substitueixen aquesta comprovació.</p>
 <?php if($error!==null): ?><p role="alert"><?= $escape($error) ?></p><?php endif; ?>

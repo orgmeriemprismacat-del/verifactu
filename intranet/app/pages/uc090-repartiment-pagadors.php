@@ -154,11 +154,12 @@ try{
 $esc=static fn(mixed $v):string=>htmlspecialchars((string)$v,ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8');
 $money=static fn(int $v):string=>($v<0?'-':'').intdiv(abs($v),100).','.
     str_pad((string)(abs($v)%100),2,'0',STR_PAD_LEFT).' €';
+$presenceTag = $ready && class_exists('IntranetDevPresence', false) ? IntranetDevPresence::formPageTag(true) : '';
 header('Content-Type: text/html; charset=utf-8');
 ?>
 <!doctype html><html lang="ca"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>UC-090 · Custòdia dels lots de cada pagador</title></head><body><main>
+<title>UC-090 · Custòdia dels lots de cada pagador</title><?= $presenceTag ?></head><body><main>
 <h1>Repartiment revisat dels lots per pagador original</h1>
 <p>Aquesta captura exigeix que cada lot hagi superat la verificació
 de titularitat bancària/comptable i que totes les rectificatives UC-005

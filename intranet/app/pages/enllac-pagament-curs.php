@@ -58,9 +58,10 @@ try {
     exit('No es pot obtenir l’enllaç de pagament amb aquesta sessió o inscripció.');
 }
 $html = static fn (string $value): string => htmlspecialchars($value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+$presenceTag = class_exists('IntranetDevPresence', false) ? IntranetDevPresence::formPageTag(true) : '';
 header('Content-Type: text/html; charset=utf-8');
 ?>
-<!doctype html><html lang="ca"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Enllaç de pagament · PrisMa</title></head>
+<!doctype html><html lang="ca"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Enllaç de pagament · PrisMa</title><?= $presenceTag ?></head>
 <body><main><h1>Enllaç de pagament del curs</h1><p><a href="/confirmacio-matricula.php">Recuperar un comprovant de confirmació V2 (secretaria)</a></p>
 <form method="get"><label>Inscripció <input name="idInsc" inputmode="numeric" pattern="[1-9][0-9]*" required></label><button>Obtenir l’enllaç</button></form>
 <?php if ($url !== null): ?><p>Facilita aquest enllaç a l’alumne. Si caduca, el pots tornar a obtenir.</p><p><a href="<?= $html($url) ?>" rel="noreferrer"><?= $html($url) ?></a></p><?php endif; ?>

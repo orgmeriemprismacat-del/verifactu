@@ -123,10 +123,11 @@ try{
     $error='No es pot acreditar l’acceptació externa d’SMTP. No s’ha reenviat cap correu; consulteu el mateix esdeveniment abans de repetir.';
 }
 $esc=static fn(mixed $v):string=>htmlspecialchars((string)$v,ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8');
+$presenceTag = $ready && class_exists('IntranetDevPresence', false) ? IntranetDevPresence::formPageTag(false) : '';
 header('Content-Type: text/html; charset=utf-8');
 ?>
 <!doctype html><html lang="ca"><head><meta charset="utf-8">
-<title>UC090 · Reconciliació de notificació familiar</title></head><body><main>
+<title>UC090 · Reconciliació de notificació familiar</title><?= $presenceTag ?></head><body><main>
 <h1>Recuperar confirmació d'un correu incert (sense reenviar)</h1>
 <p>Només es pot confirmar una acceptació SMTP independentment comprovada,
 amb justificant privat preexistent i revisió humana. Cap acció envia correus,
