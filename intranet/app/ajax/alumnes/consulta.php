@@ -62,7 +62,7 @@ try {
     $method = strtoupper((string) ($_SERVER['REQUEST_METHOD'] ?? ''));
     $action = $_GET['action'] ?? null;
     $getActions = ['page'];
-    $postReadActions = ['search', 'list', 'student', 'notes', 'enrollment_academic', 'personal_fields', 'enrollment_kind'];
+    $postReadActions = ['search', 'list', 'student', 'notes', 'enrollment_academic', 'personal_fields', 'enrollment_kind', 'course_change_context', 'course_change_target'];
     $postActions = ['add_note', 'hide_note', 'personal_save'];
     if (!is_string($action) || !in_array(
         $action, array_merge($getActions, $postReadActions, $postActions), true
@@ -292,6 +292,21 @@ try {
             [$actorId, $roles] = SifAuthenticatedActor::fromUser($user);
             return (new SifInternalApiClient())->readGiftRedemptionEvidence($actorId, $roles, $enrollment, $gift);
         });
+        return;
+    }
+    if ($action === 'course_change_context' || $action === 'course_change_target') {
+        // #2007: editor-only preparatory reads. No legacy mutation or SIF command.
+        IntranetStudentConsultationAccess::requireEditPermission($user);
+        $input = $body(3000);
+        $expected = $action === 'course_change_target' ? ['id', 'dni', 'target'] : ['id', 'dni'];
+        if (!$hasExactFields($input, $expected)
+            || ($action === 'course_change_target' && !is_array($input['target']))) {
+            throw new RuntimeException('Camps del canvi invàlids', 422);
+        }
+        $id = $positiveId($input['id']);
+        $dni = $studentId($input['dni']);
+        require_once $root . '/app/IntranetTransitionalCourseChangeReader.php';
+        $renderJson(IntranetTransitionalCourseChangeReader::read($id, $dni, $input['target'] ?? null));
         return;
     }
     if ($action === 'enrollment_academic') {
