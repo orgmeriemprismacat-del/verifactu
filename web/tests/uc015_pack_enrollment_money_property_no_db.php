@@ -28,12 +28,27 @@ for ($case = 0; $case < $iterations; ++$case) {
     if ($out['pack_cents'] !== $target || $out['original_cents'] !== $sum) {
         throw new RuntimeException('HEADER_NOT_CONSERVED case=' . $case);
     }
+    // Independent small-integer oracle: sort by the exact fractional
+    // remainder, then by the original ordinal. These fixture products fit
+    // within 64 bits, unlike the maximum-value runtime path.
+    $expectedByLine = [];
+    $rank = array_keys($bases);
     $remaining = $target;
+    foreach ($bases as $i => $base) {
+        $expectedByLine[$i] = $sum === 0 ? 0 : intdiv($target * $base, $sum);
+        $remaining -= $expectedByLine[$i];
+    }
+    usort($rank, static fn (int $a, int $b): int =>
+        ($sum === 0 ? 0 : (($target * $bases[$b]) % $sum <=> ($target * $bases[$a]) % $sum))
+        ?: ($a <=> $b)
+    );
+    for ($i = 0; $i < $remaining; ++$i) {
+        ++$expectedByLine[$rank[$i]];
+    }
     $paid = 0;
     $discount = 0;
     foreach ($out['lines'] as $i => $line) {
-        $expected = min($remaining, $bases[$i]);
-        $remaining -= $expected;
+        $expected = $expectedByLine[$i];
         $paid += $line['payable_cents'];
         $discount += $line['discount_cents'];
         if ($line['payable_cents'] !== $expected
@@ -42,7 +57,7 @@ for ($case = 0; $case < $iterations; ++$case) {
             throw new RuntimeException('LINE_NOT_CONSERVED case=' . $case);
         }
     }
-    if ($remaining !== 0 || $paid !== $target || $discount !== $sum - $target) {
+    if ($paid !== $target || $discount !== $sum - $target) {
         throw new RuntimeException('TOTAL_NOT_CONSERVED case=' . $case);
     }
 }
