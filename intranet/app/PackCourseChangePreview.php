@@ -53,6 +53,37 @@ final class PackCourseChangePreview
         return $out;
     }
 
+    /**
+     * Optional quote, not an authorized charge. The legacy fee is based on
+     * source hours (INTRA.params), not on the destination or PACK discount.
+     */
+    public static function withManagementFee(array $plan, mixed $requested, mixed $responsibility,
+        callable $feeResolver): array
+    {
+        if (!is_bool($requested) || !is_string($responsibility)
+            || !in_array($responsibility, ['UNSPECIFIED','STUDENT','PRISMA'], true)) {
+            throw new RuntimeException('PACK_FEE_SELECTION_INVALID', 422);
+        }
+        if ($requested && $responsibility !== 'STUDENT') {
+            self::invalid('PACK_FEE_NOT_ALLOWED');
+        }
+        $fee = $requested
+            ? self::cents($feeResolver($plan['source']['hours']))
+            : 0;
+        $total = self::cents($plan['total_after']) + $fee;
+        $paid = self::cents($plan['web_projection']['paid_before']);
+        $plan['management_fee'] = [
+            'requested'=>$requested, 'responsibility'=>$responsibility,
+            'amount'=>self::money($fee), 'basis_hours'=>$plan['source']['hours'],
+            'status'=>'COMMERCIAL_QUOTE_ONLY',
+        ];
+        $plan['management_fee_status'] = 'COMMERCIAL_QUOTE_ONLY';
+        $plan['total_after_including_fee'] = self::money($total);
+        $plan['web_projection']['potential_pending_including_fee'] = self::money(max(0,$total-$paid));
+        $plan['web_projection']['potential_excess_including_fee'] = self::money(max(0,$paid-$total));
+        return $plan;
+    }
+
     private static function edition(array $row): array
     {
         $year = $row['ANY'] ?? null;
