@@ -20,6 +20,11 @@ $connexio = null;
 
 try {
     $encr = trim(PayBrowserAccess::token('mostrar_pagina_pagament_regal_automatic.php'));
+    if (getenv('SIF_HISTORICAL_PAYMENT_ACCESS_RECOVERY_ENABLED') === '1'
+        && !str_starts_with($encr, 'v2.')) {
+        http_response_code(403);
+        exit('Cal recuperar l’accés des de l’enllaç original de pagament.');
+    }
     if ($encr === '' || strlen($encr) > 2048) {
         throw new RuntimeException('INVALID_GIFT_PAYMENT_LINK');
     }
