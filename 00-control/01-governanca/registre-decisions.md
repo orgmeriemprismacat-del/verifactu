@@ -1,3 +1,9 @@
+## 2026-12-11 · DEC-INTRA-PHPMAILER750-2026-12-11-02 — PHPMailer 7.5.0 a INTRANET
+
+**ACORDADA condicionada a proves:** versió privada 7.5.0 només INTRANET; WEB/PAY sense canvis, contractes d'enviament conservats i dependència antiga intacta fins inventari. [Decisió i instruccions FTP](DEC-INTRA-PHPMAILER750-2026-12-11-02.md). Candidat en branca, no verificat ni desplegat.
+
+---
+
 ## 2026-12-08 · DEC-UC017-PDF-REGAL-HTTPS-2026-12-08-02 — Recuperació de la targeta privada WEB des de PAY per HTTPS autenticat
 
 **ACORDADA expressament per Meriem:** un únic endpoint PHP de WEB, metadades abans del pagament i descàrrega del PDF original només després de l'autorització SIF; HMAC, SHA-256 i custòdia privada. Substitueix la compartició física WEB/PAY i el preflight #2151; conserva la resta de la #2149 integrada. [Decisió](DEC-UC017-PDF-REGAL-HTTPS-2026-12-08-02.md) · [Implementació pendent #2153](https://github.com/orgmeriemprismacat-del/verifactu/issues/2153). Sense desplegament ni activació.
