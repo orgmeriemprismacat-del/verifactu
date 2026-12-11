@@ -19,6 +19,7 @@ final class FinalRefusalTxnDb extends \PDO
     public array $notification;
     public array $money = [];
     public array $rivals = [];
+    public array $apLedger = [];
     public int $writes = 0;
     public array $audit = [];
     public bool $failAudit = false;
@@ -93,6 +94,7 @@ final class FinalRefusalTxnDb extends \PDO
         elseif (str_starts_with($norm, 'SELECT GET_LOCK')) $kind='order-lock';
         elseif (str_starts_with($norm, 'SELECT RELEASE_LOCK')) $kind='unlock';
         elseif (str_starts_with($norm, 'SELECT i.UUID_INTENT, i.DS_ORDER')) $kind='candidate';
+        elseif (str_starts_with($norm, 'SELECT i.DS_ORDER, i.IDPAG, i.SOURCE_TYPE')) $kind='ap-ledger';
         elseif (str_starts_with($norm, 'SELECT SOURCE_ID FROM enrollment_payment_flow_lock')) $kind='enrollment';
         elseif (str_starts_with($norm, 'SELECT * FROM redsys_payment_intent')) $kind='intent';
         elseif (str_starts_with($norm, 'SELECT * FROM commercial_operation')) $kind='operation';
@@ -139,6 +141,7 @@ final class FinalRefusalTxnStmt extends \PDOStatement
             'operation' => [$d->operation],
             'owners' => [['UUID_OPERATION' => $d->operation['UUID_OPERATION']]],
             'rivals' => $d->rivals,
+            'ap-ledger' => $d->apLedger,
             'notification' => $d->notification,
             'journal' => $d->journal,
             'payment_transaction' => $d->money['payment_transaction'] ?? [],
@@ -268,6 +271,78 @@ try{
 }
 $assert($db->writes===0 && $db->retired===null && $db->intent['STATUS']==='PENDING',
     'operator audit failure rolls back retirement');
+// UC020 regression: enrollment identity is not a UC014 receipt identity.
+$apFixture=static function(string $amount='60.00'):FinalRefusalTxnDb{
+    $db=new FinalRefusalTxnDb();
+    $db->intent['EXPECTED_AMOUNT']=$amount;
+    $snapshot=json_decode($db->intent['SNAPSHOT_JSON'],true,512,JSON_THROW_ON_ERROR);
+    $snapshot['inscription']['IDPAG']=123;
+    $snapshot['inscription']['A_PAGAR']='60.00';
+    $snapshot['payment']+=['contract_total'=>'60.00','amount'=>$amount,
+        'paid_before'=>'0.00','fractional'=>$amount!=='60.00'];
+    $snapshot['discount']=['origin'=>'ALUMNE_PRISMA'];
+    $db->intent['SNAPSHOT_JSON']=json_encode($snapshot,JSON_THROW_ON_ERROR);
+    $db->operation['SOURCE_TYPE']='CURS';
+    $db->operation['OPERATION_TYPE']='ENROLLMENT';
+    $db->operation['CLASSIFICATION_REASON']='ALUMNE_PRISMA_VALIDATED';
+    $db->operation['SOURCE_ID']='456';
+    $db->operation['IDEMPOTENCY_KEY']='UC020|ALUMNE_PRISMA|INSCRIPCIO:456';
+    $db->operation['NET_AMOUNT']='60.00';
+    $db->notification[0]['RESPONSE_CODE']=$db->journal[0]['RESPONSE_CODE']='9754';
+    $db->notification[0]['IMPORT']=$db->journal[0]['IMPORT']=$amount;
+    return $db;
+};
+$db=$apFixture();
+$assert($service->reconcile($db,123,456)===true
+    && $db->intent['STATUS']==='CANCELLED'
+    && $db->operation['STATUS']==='READY_FOR_PAYMENT'
+    && $db->operation['UUID_INTENT']===null && $db->writes===3
+    && $db->operation['IDEMPOTENCY_KEY']==='UC020|ALUMNE_PRISMA|INSCRIPCIO:456',
+    'UC020 signed 9754 retires original full unpaid attempt without changing enrollment identity');
+$db=$apFixture('20.00');
+$assert($service->reconcile($db,123,456)===true
+    && $db->operation['NET_AMOUNT']==='60.00' && $db->writes===3,
+    'UC020 first partial receipt is distinct from frozen enrollment total');
+$db=$apFixture();
+$db->operation['IDEMPOTENCY_KEY']='UC020|ALUMNE_PRISMA|INSCRIPCIO:457';
+$mustReject(static fn()=>$service->reconcile($db,123,456),'UC020 different enrollment owner rejected');
+$assert($db->writes===0,'UC020 foreign identity causes no writes');
+$db=$apFixture('70.00');
+$mustReject(static fn()=>$service->reconcile($db,123,456),'UC020 receipt above frozen contract rejected');
+$db=$apFixture();
+$db->money['claim']=[['ID'=>1]];
+$mustReject(static fn()=>$service->reconcile($db,123,456),'UC020 receipt claim still blocks retirement');
+$db=$apFixture();
+$db->operation['UUID_FACTURA']='existing-invoice';
+$mustReject(static fn()=>$service->reconcile($db,123,456),'UC020 operation with fiscal pointer cannot reopen primary');
+// The downstream AP bank ledger must not reject the preserved signed KO.
+$reflection=new ReflectionClass(\Prisma\Sif\Service\PrismaStudentCourseCheckoutService::class);
+$apService=$reflection->newInstanceWithoutConstructor();
+$ledger=$reflection->getMethod('assertNoUnsettledIntent');
+$ledger->setAccessible(true);
+$db=$apFixture();
+$db->apLedger=[[
+    'IDPAG'=>123,'DS_ORDER'=>'123456789012','SOURCE_TYPE'=>'CURS',
+    'INTENT_STATUS'=>'CANCELLED','NOTIFICATION_ID'=>9,
+    'NOTIFICATION_STATUS'=>'ERROR','NOTIFICATION_SIGNATURE_VALID'=>1,
+    'VERIFIED_RETIRED_UUID'=>$db->intent['UUID_INTENT'],
+    'RETIREMENT_VERIFIED_BY'=>SignedDeniedCourseIntentProof::VERIFIED_BY,
+    'CONFIRMED_RECEIPTS'=>0,
+]];
+// The production caller has already revalidated the complete signed proof.
+$ledger->invoke($apService,$db,456,123,'999999999999');
+$assert(true,'AP ledger permits a revalidated retired signed KO with notification retained');
+$db->apLedger[0]['RETIREMENT_VERIFIED_BY']='OPERATOR';
+$mustReject(static fn()=>$ledger->invoke($apService,$db,456,123,'999999999999'),
+    'AP ledger rejects manual retirement with a bank notification');
+$db->apLedger[0]['RETIREMENT_VERIFIED_BY']=SignedDeniedCourseIntentProof::VERIFIED_BY;
+$db->apLedger[0]['NOTIFICATION_STATUS']='VALIDATED';
+$mustReject(static fn()=>$ledger->invoke($apService,$db,456,123,'999999999999'),
+    'AP ledger rejects a late successful notification on retired intent');
+$db->apLedger[0]['NOTIFICATION_STATUS']='ERROR';
+$db->apLedger[0]['CONFIRMED_RECEIPTS']=1;
+$mustReject(static fn()=>$ledger->invoke($apService,$db,456,123,'999999999999'),
+    'AP ledger rejects a confirmed receipt on retired intent');
 $db=new FinalRefusalTxnDb();$db->notification[0]['SIGNATURE_VALID']=0;
 $mustReject(static fn()=>$service->reconcile($db,123,456),'unsigned bank refusal never reopens commercial operation');
 $assert($db->writes===0 && $db->intent['STATUS']==='PENDING' && $db->retired===null,
