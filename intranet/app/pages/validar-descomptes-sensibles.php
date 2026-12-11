@@ -51,7 +51,8 @@ input,select,button{font:inherit;max-width:100%}input[type=text],input[type=pass
 button{padding:.6rem 1rem;cursor:pointer}button:disabled{opacity:.5;cursor:default}
 output{display:block;white-space:pre-wrap;background:#f4f4f4;border-radius:6px;padding:1rem;min-height:2rem}
 small{color:#555}
-</style></head>
+</style><?php if (class_exists('IntranetDevPresence', false)) echo IntranetDevPresence::pageTag($nonce); ?>
+</head>
 <body data-uc020b-can-write="<?= $canWrite ? '1' : '0' ?>">
 <h1>Revisió documental restringida</h1>
 <p><a href="/alumnes/validar-descomptes/">Tornar a Validació de descomptes</a></p>

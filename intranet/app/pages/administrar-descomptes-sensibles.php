@@ -44,6 +44,7 @@ button:disabled{opacity:.5;cursor:default}
 output{display:block;min-height:2rem;background:#f4f4f4;padding:.8rem;border-radius:6px;white-space:pre-wrap}
 small{color:#555}
 </style>
+<?php if (class_exists('IntranetDevPresence', false)) echo IntranetDevPresence::pageTag($nonce); ?>
 </head>
 <body>
 <h1>Permisos de revisió documental</h1>

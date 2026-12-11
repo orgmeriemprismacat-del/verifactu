@@ -41,11 +41,13 @@ final class IntranetDevPresence
             ? hash_hmac('sha256', 'intra-dev-presence-v1', $token) : null;
     }
 
-    public static function pageTag(): string
+    public static function pageTag(?string $nonce = null): string
     {
         $token = self::csrf();
         if (!self::enabled() || $token === null || !self::sessionFresh($_SESSION['dev_seen_at'] ?? null,time())) return '';
-        return '<script defer src="/js/dev-presence.js?v=20261211-5" data-presence-token="' . $token . '"></script>';
+        if ($nonce !== null && preg_match('/^[A-Za-z0-9+\\/]{24}$/D', $nonce) !== 1) return '';
+        $nonceAttr = $nonce === null ? '' : ' nonce="' . htmlspecialchars($nonce, ENT_QUOTES, 'UTF-8') . '"';
+        return '<script defer src="/js/dev-presence.js?v=20261211-5" data-presence-token="' . $token . '"' . $nonceAttr . '></script>';
     }
 
     private static function db(): mysqli

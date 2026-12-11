@@ -37,7 +37,8 @@ header('Content-Type: text/html; charset=utf-8');
 <!doctype html>
 <html lang="ca"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Accessos temporals d’auditoria | Intranet</title><link rel="stylesheet" href="/css/sif-registre-fiscal.css">
-<script src="/js/sif-auditor-grants.js" defer></script></head><body>
+<script src="/js/sif-auditor-grants.js" defer></script><?php if (class_exists('IntranetDevPresence', false)) echo IntranetDevPresence::pageTag(); ?>
+</head><body>
 <main id="uc035-grants" class="fiscal-audit" data-csrf="<?= htmlspecialchars($csrf, ENT_QUOTES, 'UTF-8') ?>">
     <nav aria-label="Navegació de facturació"><a href="/sif-registre-fiscal.php">Consulta del registre fiscal</a> · <a href="/sif-registres-aeat.php">Consultes fiscals</a></nav>
     <h1>Accessos temporals d’auditoria</h1>
