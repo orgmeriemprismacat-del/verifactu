@@ -3,7 +3,7 @@ declare(strict_types=1);
 
 /**
  * #2007: private, read-only evidence for the transitional course-change modal.
- * This is NOT a fiscal preview, price resolver, eligibility gate or executor.
+ * Commercial estimates are optional and never constitute fiscal evidence or authorization.
  * Caller must enforce Consulta alumne READ+WRITE, same-origin POST and CSRF.
  * Do not pass client amounts, IDPAG, billing holder or payment status here.
  */
@@ -11,7 +11,8 @@ final class IntranetTransitionalCourseChangeReader
 {
     public const SOURCE_SQL = "SELECT i.ID, i.DNI, i.ANY, i.MES, i.CURS, i.Grup,
         i.TIPUS_INSC, i.IDPAG, i.\x60INSC CURS\x60, i.A_PAGAR, i.PAGAMENT,
-        i.TIPUS_DESC, i.VALID_DESC,
+        i.TIPUS_DESC, i.VALID_DESC, i.DATA_INSC,
+        COALESCE(i.OBSERVACIONS LIKE '%Carnet Jove%', 0),
         EXISTS(SELECT 1 FROM inscripcions m
             WHERE i.IDPAG > 0 AND m.IDPAG = i.IDPAG AND m.ID <> i.ID),
         EXISTS(SELECT 1 FROM regal r WHERE r.USAT = i.ID)
@@ -84,7 +85,7 @@ final class IntranetTransitionalCourseChangeReader
                 }
                 if (!$stmt->bind_result($sourceId, $sourceDni, $year, $month, $course,
                     $group, $kind, $idpag, $state, $price, $paid, $discountType, $discountState,
-                    $shared, $gift) || $stmt->fetch() !== true) {
+                    $enrolledAt, $youthCard, $shared, $gift) || $stmt->fetch() !== true) {
                     throw new RuntimeException('Lectura de matrícula incompleta', 503);
                 }
                 // Do not let a case/accent-insensitive legacy collation decide
@@ -121,7 +122,7 @@ final class IntranetTransitionalCourseChangeReader
                 'target' => null,
                 'edition_relation' => null,
                 'requires' => [
-                    'DESTINATION_AVAILABILITY_AND_PRICE',
+                    'DESTINATION_AVAILABILITY_AND_FINAL_PRICE',
                     'CANONICAL_PAYMENT_AND_FISCAL_EVIDENCE',
                     'HOLDER_AND_PURCHASE_SCOPE',
                     'PAY_ACCESS_REVOCATION_AND_CONCILIATION',
@@ -171,10 +172,14 @@ final class IntranetTransitionalCourseChangeReader
                 // proof of fiscal equivalence (#1988).
                 $result['edition_relation'] = $sourceEdition[2] === $targetCourse
                     ? 'SAME_COURSE_CODE_OTHER_EDITION' : 'DIFFERENT_COURSE_CODE';
-                return $result;
             } finally {
                 $stmt->close();
             }
+            require_once __DIR__ . '/IntranetTransitionalCourseChangePricing.php';
+            $result['commercial_preview'] = IntranetTransitionalCourseChangePricing::read(
+                $db, $source, $result['target'], $dni, $enrolledAt, (bool) $youthCard
+            );
+            return $result;
         } finally {
             if ($db->connexio instanceof mysqli) $db->desconectarBD();
         }

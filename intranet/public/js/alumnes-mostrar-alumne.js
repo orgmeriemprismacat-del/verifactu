@@ -456,9 +456,39 @@
                 var $check = $('<button>', {type:'button', 'class':'btn btn-outline-primary', disabled:true}).text('Consultar edició de destí');
                 $form.append($check);
                 $body.append($('<p>', {'class':'alert alert-info'}).text(
-                    'Consulta preparatòria. No és una previsualització fiscal o econòmica. Tarifes, despeses, disponibilitat, titularitat i conciliació pendents; no es desa ni s’envia res.'),
+                    'Consulta preparatòria. Les tarifes són orientatives i el pagat és una projecció WEB. Disponibilitat, titularitat, condicions i conciliació SIF pendents; no es desa ni s’envia res.'),
                     $('<button>', {type:'button', 'class':'btn btn-secondary', disabled:true, 'aria-disabled':'true'}).text('Confirma el canvi (pendent de validació)'));
+                var commercialPreview = null;
+                var $estimate = $('<section>', {'class':'mt-2'});
+                function euros(cents) {
+                    return Number.isSafeInteger(cents) ? (cents / 100).toLocaleString('ca-ES', {style:'currency', currency:'EUR'}) : 'Pendent de revisió';
+                }
+                function showEstimate() {
+                    $estimate.empty();
+                    if (!commercialPreview || commercialPreview.status !== 'ESTIMATE_ONLY') {
+                        $estimate.text('Tarifa individual pendent de revisió. No es pressuposa cap import.');
+                        return;
+                    }
+                    line($estimate, 'Tarifa de destí (orientativa)', euros(commercialPreview.target_price_cents));
+                    line($estimate, 'Diferència de preu', euros(commercialPreview.price_difference_cents));
+                    var kind = $kind.val();
+                    if (!['0','1','2','3','4'].includes(kind)) {
+                        line($estimate, 'Despeses de gestió', 'Tria el tipus de canvi');
+                        return;
+                    }
+                    var withFee = kind === '4';
+                    var fee = withFee ? commercialPreview.origin_management_fee_cents : 0;
+                    var difference = withFee ? commercialPreview.projected_difference_with_fee_cents : commercialPreview.projected_difference_without_fee_cents;
+                    line($estimate, 'Despeses de gestió (orientatives)', euros(fee));
+                    line($estimate, 'Diferència respecte al pagat WEB (no conciliada)', euros(difference));
+                    if (Number.isSafeInteger(difference) && difference < 0) {
+                        $estimate.append($('<p>', {'class':'small text-muted'}).text('Excés projectat; no és un saldo ni una devolució autoritzada.'));
+                    }
+                }
+                $kind.on('change', function () { if (commercialPreview) showEstimate(); });
                 function invalidateTarget() {
+                    commercialPreview = null;
+                    $estimate.empty();
                     ++revision;
                     cancelPending(academicDetailRequest);
                     academicDetailRequest = null;
@@ -510,6 +540,9 @@
                             line($result, 'Hores de destí', response.target.hours);
                             line($result, 'Comparació de codi', response.edition_relation === 'SAME_COURSE_CODE_OTHER_EDITION'
                                 ? 'Mateix codi, altra edició' : 'Codi de curs diferent');
+                            commercialPreview = response.commercial_preview || {status:'REVIEW'};
+                            $result.append($estimate);
+                            showEstimate();
                             $result.append($('<p>', {'class':'small text-muted'}).text(
                                 'La coincidència de codi no acredita equivalència fiscal. Import final i confirmació no disponibles.'));
                         }).fail(function (xhr, status) {

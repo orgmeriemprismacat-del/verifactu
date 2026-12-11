@@ -1,0 +1,148 @@
+<?php
+declare(strict_types=1);
+
+/**
+ * #2007: original individual course-change tariff rules, read-only estimate.
+ * Source and destination come from the verified reader, never browser amounts.
+ * Legacy PAGAMENT is a projection; no fiscal or monetary authorization.
+ */
+final class IntranetTransitionalCourseChangePricing
+{
+    /** A zero-row lookup is null; multiple candidates are never resolved arbitrarily. */
+    private static function one(object $db, string $sql, string $types, mixed ...$params): mixed
+    {
+        $stmt = $db->prepare($sql);
+        if (!$stmt instanceof mysqli_stmt) {
+            throw new RuntimeException('Consulta de tarifa no disponible', 503);
+        }
+        try {
+            if (!$stmt->bind_param($types, ...$params) || !$stmt->execute() || !$stmt->store_result()) {
+                throw new RuntimeException('Consulta de tarifa no disponible', 503);
+            }
+            if ($stmt->num_rows > 1) {
+                throw new RuntimeException('Tarifa o paràmetre ambigu', 409);
+            }
+            if ($stmt->num_rows === 0) return null;
+            if (!$stmt->bind_result($value) || $stmt->fetch() !== true) {
+                throw new RuntimeException('Lectura de tarifa incompleta', 503);
+            }
+            return $value;
+        } finally {
+            // ConnexioIntranet owns its statement; LegacyConnexioWeb also exposes closeStmt.
+            $db->closeStmt();
+        }
+    }
+
+    /** Reject malformed/negative/sub-cent values rather than rounding unknown data. */
+    private static function cents(mixed $value): int
+    {
+        if ((!is_string($value) && !is_int($value) && !is_float($value))
+            || preg_match('/^([0-9]{1,8})(?:\.([0-9]{1,2})0*)?$/D', (string) $value, $parts) !== 1) {
+            throw new RuntimeException('Import absent o invàlid', 409);
+        }
+        return (int) $parts[1] * 100 + (int) str_pad($parts[2] ?? '', 2, '0');
+    }
+
+    private static function fee(LegacyConnexioWeb $web, array $source): int
+    {
+        $hours = self::one($web, 'SELECT HORES FROM curs WHERE ANY = ? AND MES = ? AND CURS = ? LIMIT 2',
+            'iss', $source['year'], $source['month'], $source['course']);
+        if ($hours === null || !is_numeric($hours) || (float) $hours <= 0) {
+            throw new RuntimeException('Hores d’origen no verificades', 409);
+        }
+        require_once __DIR__ . '/ConnexioIntranet.php';
+        $intra = new ConnexioIntranet();
+        $intra->connectarBD();
+        try {
+            return self::cents(self::one($intra, 'SELECT VALOR FROM params WHERE PARAM = ? AND TIPUS = ?
+                AND DATAI <= CURRENT_TIMESTAMP AND (DATAF IS NULL OR DATAF >= CURRENT_TIMESTAMP) LIMIT 2',
+                'ss', 'despeses-gestio', (string) $hours));
+        } finally {
+            $intra->desconectarBD();
+        }
+    }
+
+    public static function read(LegacyConnexioWeb $db, array $source, array $target,
+        string $dni, mixed $enrolledAt, bool $youthCard): array
+    {
+        $review = ['status' => 'REVIEW', 'reason' => 'UNRESOLVED_COMMERCIAL_EVIDENCE'];
+        if ($source['kind'] !== 'I' || $source['shared_idpag'] || $source['gift_relation']) {
+            return ['status' => 'REVIEW', 'reason' => 'NON_INDIVIDUAL_OR_LINKED_PURCHASE'];
+        }
+        try {
+            $projection = $source['legacy_projection'];
+            $oldPrice = self::cents($projection['a_pagar']);
+            $paid = self::cents($projection['pagament']);
+            $type = $projection['discount_type'];
+            $valid = $projection['discount_status'];
+            $priceId = $target['price_reference'];
+            if (!is_string($enrolledAt)
+                || preg_match('/^[1-9][0-9]{3}-[0-9]{2}-[0-9]{2}(?: [0-9]{2}:[0-9]{2}:[0-9]{2})?$/D', $enrolledAt) !== 1
+                || !is_string($priceId) || preg_match('/^[1-9][0-9]{0,9}$/D', $priceId) !== 1
+                || !is_string($type) || preg_match('/^[0-9]{1,2}$/D', $type) !== 1
+                || !in_array($valid, ['0', '1'], true)) return $review;
+            // Do not silently drop a pending documentary discount or a special financing case.
+            if (in_array((int) $type, [4,5,6,7,8], true) && $valid !== '1') return $review;
+            $course = $target['course'];
+            $month = $target['month'];
+            $oldDecimal = intdiv($oldPrice, 100) . '.' . str_pad((string) ($oldPrice % 100), 2, '0', STR_PAD_LEFT);
+            $promotion = self::one($db, 'SELECT ID FROM descomptes WHERE TIPUS >= 10 AND CURS = ?
+                AND MES = ? AND DATAI <= ? AND (? <= DATAF OR DATAF IS NULL) AND PREU = ? LIMIT 1',
+                'sssss', $course, $month, $enrolledAt, $enrolledAt, $oldDecimal);
+            $amount = null;
+            $rule = '';
+            if ($promotion !== null) {
+                $amount = $oldPrice;
+                $rule = 'HISTORICAL_PROMOTION_MATCH';
+            } elseif (in_array((int) $type, [4,5,6,7,8], true)) {
+                $discount = self::one($db, "SELECT PREU FROM descomptes WHERE TIPUS = ? AND ID_PREU = ?
+                    AND (CURS = ? OR CURS = 'TOTS') AND (MES = ? OR MES = 'TOTS')
+                    AND DATAI <= ? AND (? <= DATAF OR DATAF IS NULL) LIMIT 2",
+                    'ssssss', $type, $priceId, $course, $month, $enrolledAt, $enrolledAt);
+                // The old method fell back to another tariff if absent. Make that case reviewable instead.
+                if ($discount === null) return $review;
+                $amount = self::cents($discount);
+                $rule = 'VALIDATED_DISCOUNT';
+            } elseif (in_array((int) $type, [0,1,2], true)) {
+                $former = !$youthCard && self::one($db, "SELECT ID FROM inscripcions WHERE DNI = ?
+                    AND ((A_PAGAR > 0 AND PAGAMENT > 0) OR (A_PAGAR = 0 AND OBSERVACIONS LIKE '%CURS REGAL%'))
+                    AND UPPER(`INSC CURS`) != 'D' AND UPPER(`INSC CURS`) != 'M' AND ID != ?
+                    AND DATA_INSC <= ? LIMIT 1", 'sis', $dni, $source['id'], $enrolledAt) !== null;
+                if ($youthCard || $former) {
+                    $discountType = $youthCard ? '2' : '1';
+                    $amount = self::cents(self::one($db, 'SELECT PREU FROM descomptes WHERE ID_PREU = ?
+                        AND TIPUS = ? AND DATAI <= CURRENT_TIMESTAMP
+                        AND (DATAF IS NULL OR DATAF >= CURRENT_TIMESTAMP) LIMIT 2', 'ss', $priceId, $discountType));
+                    $rule = $youthCard ? 'YOUTH_CARD' : 'FORMER_STUDENT';
+                } else {
+                    $amount = self::cents(self::one($db, 'SELECT IMPORT FROM preu WHERE ID = ?
+                        AND DATAI <= CURRENT_TIMESTAMP AND (DATAF IS NULL OR DATAF >= CURRENT_TIMESTAMP) LIMIT 2',
+                        's', $priceId));
+                    $rule = 'STANDARD';
+                }
+            } else {
+                return $review;
+            }
+
+            $fee = null;
+            try {
+                $fee = self::fee($db, $source);
+            } catch (RuntimeException $error) {
+                if ($error->getCode() !== 409) throw $error;
+            }
+            return [
+                'status' => 'ESTIMATE_ONLY',
+                'rule' => $rule,
+                'target_price_cents' => $amount,
+                'origin_price_cents' => $oldPrice,
+                'price_difference_cents' => $amount - $oldPrice,
+                'origin_management_fee_cents' => $fee,
+                'projected_difference_without_fee_cents' => $amount - $paid,
+                'projected_difference_with_fee_cents' => $fee === null ? null : $amount + $fee - $paid,
+            ];
+        } catch (RuntimeException $error) {
+            if ($error->getCode() !== 409) throw $error;
+            return $review;
+        }
+    }
+}
