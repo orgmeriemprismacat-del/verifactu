@@ -15,3 +15,6 @@ WEB app/inc/PackEnrollmentMoneyAllocator.php i mirall privat PAY idèntic, SHA d
 
 ## Acceptació
 Tests PHP purs, revisió de consumidor PackPaymentGate i stager, paritat de mirall; QA de nova alta i reintents WEB/PAY/SIF pendent. No GO productiu fins a evidència real. Referències #1138 #1298 #1300. Els estats documentat, implementat, provat, verificat i desplegat es mantenen separats.
+
+## Evidència de proves 11/12/2026
+PHP 8.4.24 CLI amb php -n, classe exacta del blob Git `954af4098d7df94be17094dbd71c331cce22b95f`, SHA256 `c7ce5fe8383933873d8d1667cf73b1d5b8ae1da8b6a011fe521ff8903438e7b6` (paritat WEB/mirall/manifest). Lint PASS. Harness independent: 253/253 simulacions històriques originals (509 línies) coincideixen en tots els imports nets per ordinal; 10.000/10.000 casos aleatoris petits, 2.000/2.000 casos amb producte potencialment superior a 64 bits, 10/10 casos límit inclosos 2.000 components, 9/9 rebutjos de moneda malformada. Total 12.272 PASS / 0 FAIL. Oracle de cèntims amb enters arbitraris de Python, seed 20261211; sense PII al repositori. No equival a executar els dos runners versionats ni la suite completa, HTTP/MySQL/TPV ni a una nova execució de la migració. No s'han consultat Actions.
