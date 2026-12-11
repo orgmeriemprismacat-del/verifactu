@@ -16,7 +16,8 @@ use Prisma\Sif\Exception\SifException;
  */
 final class SignedDeniedCourseIntentRetirement
 {
-    public function reconcile(\PDO $db, int $idpag, int $inscriptionId): bool
+    public function reconcile(\PDO $db, int $idpag, int $inscriptionId,
+        ?string $expectedOrder = null, bool $dryRun = false, ?string $operator = null): bool
     {
         if (!in_array(getenv('SIF_ENV'), ['development', 'preproduction'], true)
             || $db->inTransaction() || $idpag <= 0 || $inscriptionId <= 0) {
@@ -66,6 +67,11 @@ final class SignedDeniedCourseIntentRetirement
             throw SifException::unavailable('Refused course intent candidate read unavailable');
         }
         if ($candidates === []) return false;
+        // An administrative command is bound to the exact selected order.
+        if ($expectedOrder !== null
+            && (count($candidates) !== 1 || ($candidates[0]['DS_ORDER'] ?? null) !== $expectedOrder)) {
+            throw SifException::conflict('Selected refused bank order changed');
+        }
         if (count($candidates) !== 1) {
             throw SifException::conflict('Multiple declined bank intents require operator reconciliation');
         }
@@ -199,6 +205,10 @@ final class SignedDeniedCourseIntentRetirement
                 $guard = new SignedDeniedCourseIntentProof();
                 $bank = $guard->verify($db, $intent);
 
+                if ($dryRun) {
+                    if (!$db->rollBack()) throw SifException::unavailable('Recovery preview rollback failed');
+                    return true;
+                }
                 // A signed bank refusal is a different evidence class from a
                 // no-callback external bank verification, so mark it expressly
                 // in the immutable proof ledger and revalidate it on renewals.
@@ -240,6 +250,22 @@ final class SignedDeniedCourseIntentRetirement
                     || !$reopen->execute([$operationId, $uuid])
                     || $reopen->rowCount() !== 1) {
                     throw SifException::conflict('Refused course operation reopening not confirmed');
+                }
+                if ($operator !== null) {
+                    (new \Prisma\Sif\Repository\OperationalEventRepository(new \Prisma\Sif\Domain\UuidGenerator()))
+                        ->append($db, [
+                            'operation_type' => 'PAYMENT_INTENT_RETIREMENT',
+                            'source_type' => 'CURS', 'source_id' => (string) $inscriptionId,
+                            'fiscal_impact' => 'NONE', 'economic_impact' => 'NONE',
+                            'status' => 'COMPLETED', 'reason_code' => 'SIGNED_DENIAL_OPERATOR',
+                            'actor_type' => 'USER', 'actor_id' => $operator,
+                            'source_channel' => 'SIF_PANEL', 'correlation_id' => $uuid,
+                            'occurred_at' => $stamp,
+                            'before_snapshot' => ['ds_order' => $order, 'intent_status' => 'PENDING',
+                                'operation_status' => 'INTENT_CREATED', 'uuid_operation' => $operationId],
+                            'after_snapshot' => ['ds_order' => $order, 'intent_status' => 'CANCELLED',
+                                'operation_status' => 'READY_FOR_PAYMENT', 'uuid_operation' => $operationId],
+                        ]);
                 }
                 if (!$db->commit()) {
                     throw SifException::unavailable('Refused course retirement commit not confirmed');
