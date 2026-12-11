@@ -32178,7 +32178,7 @@ class Intranet
 		// Obtains de response code
 		$httpcode = curl_getinfo( $ch, CURLINFO_HTTP_CODE );
 		// Close session
-		curl_close( $ch );
+		unset($ch);
 
 		// Only accept response codes 200 (OK), 301 or 302 (redirections)
 		$accepted_response = array( 200, 301, 302 );

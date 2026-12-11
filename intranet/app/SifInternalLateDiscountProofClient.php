@@ -88,7 +88,7 @@ final class SifInternalLateDiscountProofClient
             }
             return $json['result'];
         } finally {
-            curl_close($curl);
+            unset($curl);
         }
     }
 }

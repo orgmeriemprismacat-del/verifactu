@@ -108,6 +108,6 @@ final class SifInternalSensitiveDiscountIntakeClient
                 'idempotency_reused'=>$result['idempotency_reused'],
                 'commercial_applied'=>false,'payment_enabled'=>false,
             ];
-        }finally{curl_close($curl);}
+        }finally{unset($curl);}
     }
 }
