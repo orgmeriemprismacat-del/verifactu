@@ -44,7 +44,7 @@ try {
     if (!is_string($token) || preg_match('/^[a-f0-9]{64}$/D',$token)!==1) throw new RuntimeException('Sessió caducada',401);
     $logoutField = '<input type="hidden" name="csrf" value="'.htmlspecialchars($token,ENT_QUOTES,'UTF-8').'">';
     $panel = IntranetDevPresence::renderPanel($filters,$reader);
-    $panel .= '<script defer src="/js/registre-accessos.js?v=20261211"></script>';
+    $panel .= '<script defer src="/js/registre-accessos.js?v=20261211-2"></script>';
     $shell = IntranetDevHome::render($reader,$user,'',$logoutField,null,
         ['route'=>IntranetDevPresenceAccess::ROUTE,'content'=>$panel]);
     $reader->desconectarBD(); $reader = null;
