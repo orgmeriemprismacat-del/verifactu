@@ -22657,14 +22657,19 @@ class Intranet
 		$conWeb2->connectarBD();
 
 		$i=0;
+		$resultats = [];
 
 		/* Buscar tots els cursos que estan pendents d'assignar un tutor de l'any $any i del mes $mes.*/
 		if ( $stmt=$conWeb->prepare( $this->consultesBD_Web["cnsCursPendentAssig"] ) ) {
 			$stmt->bind_param("dsdd", $any, $mes, $confirmat, $idCuho);
 			$confirmat = 0;
 			$idCuho = 17;
-			$stmt->execute();
-			$stmt->store_result();
+			if (!$stmt->execute() || !$stmt->store_result()) {
+				$conWeb->closeStmt();
+				$conWeb2->desconectarBD();
+				$conWeb->desconectarBD();
+				throw new Exception('', 4385);
+			}
 			if ( $stmt->num_rows() > 0 ) {
 				$stmt->bind_result($titolCurs, $idCurs, $codiCurs, $idAula, $aula, $idCuho, $nomTutor, $cogTutor);
 				while ( $stmt->fetch() ) {
@@ -22683,6 +22688,13 @@ class Intranet
 			else {
 				$resultats = [];
 			}
+			// Una lectura incompleta no és una llista buida ni parcial vàlida.
+			if (count($resultats) != $stmt->num_rows()) {
+				$conWeb->closeStmt();
+				$conWeb2->desconectarBD();
+				$conWeb->desconectarBD();
+				throw new Exception('', 4385);
+			}
 			$conWeb->closeStmt();
 		}
 		else {
@@ -22693,22 +22705,22 @@ class Intranet
 		$conWeb->desconectarBD();
 
 		if ( count($resultats) > 0 ) {
-			function cmpCodi($a, $b) {
+			$cmpCodi = static function ($a, $b) {
 			    if ($a[1] == $b[1]) {
 			        return 0;
 			    }
 			    return ($a[1] < $b[1]) ? -1 : 1;
-			}
+			};
 
-			function cmpTitol($a, $b) {
+			$cmpTitol = static function ($a, $b) {
 			    if ($a[0] == $b[0]) {
 			        return 0;
 			    }
 			    return ($a[0] < $b[0]) ? -1 : 1;
-			}
+			};
 
-			if ($orderby == 'codi') usort($resultats, "cmpCodi");
-			else if ($orderby == 'titol') usort($resultats, "cmpTitol");
+			if ($orderby == 'codi') usort($resultats, $cmpCodi);
+			else if ($orderby == 'titol') usort($resultats, $cmpTitol);
 
 
 			$classCurs = '';
@@ -23037,12 +23049,17 @@ class Intranet
 		$conWeb2->connectarBD();
 
 		$i=0;
+		$resultats = [];
 
 		/* Buscar tots els cursos que estan pendents de confirmar un tutor de l'any $any i del mes $mes.*/
 		if ( $stmt=$conWeb->prepare( $this->consultesBD_Web["cnsCursPendConfTutor"] ) ) {
 			$stmt->bind_param("ds", $any, $mes);
-			$stmt->execute();
-			$stmt->store_result();
+			if (!$stmt->execute() || !$stmt->store_result()) {
+				$conWeb->closeStmt();
+				$conWeb2->desconectarBD();
+				$conWeb->desconectarBD();
+				throw new Exception('', 4383);
+			}
 			$stmt->bind_result($titolCurs, $idCurs, $codiCurs, $dataI, $dataF,
 			$idAula, $aula, $idCuho, $nomTutor, $cogTutor, $mailPrismaTutor, $mailPersTutor);
 			if ( $stmt->num_rows() > 0 ) {
@@ -23061,9 +23078,13 @@ class Intranet
 					/* buscar el nº inscrits */
 					if ( $stmt2=$conWeb2->prepare( $this->consultesBD_Web["cnsNumInscGrup"] ) ) {
 						$stmt2->bind_param("dsss", $any, $mes, $codiCurs, $aula);
-						$stmt2->execute();
-						$stmt2->bind_result($nInsc);
-						$stmt2->fetch();
+						if (!$stmt2->execute() || !$stmt2->bind_result($nInsc) || $stmt2->fetch() !== true || !is_numeric($nInsc) || $nInsc < 0) {
+							$conWeb2->closeStmt();
+							$conWeb->closeStmt();
+							$conWeb2->desconectarBD();
+							$conWeb->desconectarBD();
+							throw new Exception('', 4384);
+						}
 						$conWeb2->closeStmt();
 					}
 					else {
@@ -23077,6 +23098,13 @@ class Intranet
 			else {
 				$resultats = [];
 			}
+			// Una lectura incompleta no és una llista buida ni parcial vàlida.
+			if (count($resultats) != $stmt->num_rows()) {
+				$conWeb->closeStmt();
+				$conWeb2->desconectarBD();
+				$conWeb->desconectarBD();
+				throw new Exception('', 4383);
+			}
 			$conWeb->closeStmt();
 		}
 		else {
@@ -23087,22 +23115,22 @@ class Intranet
 		$conWeb->desconectarBD();
 
 		if ( count($resultats) > 0 ) {
-			function cmpCodi($a, $b) {
+			$cmpCodi = static function ($a, $b) {
 			    if ($a[1] == $b[1]) {
 			        return 0;
 			    }
 			    return ($a[1] < $b[1]) ? -1 : 1;
-			}
+			};
 
-			function cmpTitol($a, $b) {
+			$cmpTitol = static function ($a, $b) {
 			    if ($a[0] == $b[0]) {
 			        return 0;
 			    }
 			    return ($a[0] < $b[0]) ? -1 : 1;
-			}
+			};
 
-			if ($orderby == 'codi') usort($resultats, "cmpCodi");
-			else if ($orderby == 'titol') usort($resultats, "cmpTitol");
+			if ($orderby == 'codi') usort($resultats, $cmpCodi);
+			else if ($orderby == 'titol') usort($resultats, $cmpTitol);
 
 			$classCurs = '';
 			$classTitol = '';
@@ -23354,9 +23382,11 @@ class Intranet
 
 		/* Buscar el nombre d'inscirts a partir de l'any, el mes i el codi curs i l'aula */
 		if ( $stmt=$conWeb->prepare( $this->consultesBD_Web["nInscritsEdicio"] ) ) {
-			$stmt->bind_param("dsss", $any, $mes, $codiCurs, $aula);
-			$stmt->execute();
-			$stmt->store_result();
+			if (!$stmt->bind_param("dsss", $any, $mes, $codiCurs, $aula) || !$stmt->execute() || !$stmt->store_result()) {
+				$conWeb->closeStmt();
+				$conWeb->desconectarBD();
+				throw new Exception('', 4396);
+			}
 			$numInscrits = $stmt->num_rows();
 		}
 		else {
@@ -23377,10 +23407,11 @@ class Intranet
 
 		/* Buscar el nom del curs, la data d'inici i la data de fi a partir de l'any, el mes i el codi curs */
 		if ( $stmt=$conWeb->prepare( $this->consultesBD_Web["buscarCursSegEd"] ) ) {
-			$stmt->bind_param("dss", $any, $mes, $codiCurs);
-			$stmt->execute();
-			$stmt->bind_result($nomCurs, $dataI, $dataF, $hores, $idPreu);
-			$stmt->fetch();
+			if (!$stmt->bind_param("dss", $any, $mes, $codiCurs) || !$stmt->execute() || !$stmt->bind_result($nomCurs, $dataI, $dataF, $hores, $idPreu) || $stmt->fetch() !== true || !is_string($nomCurs) || trim($nomCurs) === '' || !is_string($dataI) || trim($dataI) === '' || !is_string($dataF) || trim($dataF) === '' || str_starts_with($dataI, '0000-00-00') || str_starts_with($dataF, '0000-00-00')) {
+				$conWeb->closeStmt();
+				$conWeb->desconectarBD();
+				throw new Exception('', 4397);
+			}
 		}
 		else {
 			throw new Exception('', 4397	);
@@ -23414,10 +23445,11 @@ class Intranet
 
 		/* Buscar el dni del tutor a partir del id cuho i el codi curs */
 		if ( $stmt=$conWeb->prepare( $this->consultesBD_Web["cnsInfoByIdCuhoCurs"] ) ) {
-			$stmt->bind_param("sd", $codiCurs, $idCuho);
-			$stmt->execute();
-			$stmt->bind_result($dniTutor);
-			$stmt->fetch();
+			if (!$stmt->bind_param("sd", $codiCurs, $idCuho) || !$stmt->execute() || !$stmt->bind_result($dniTutor) || $stmt->fetch() !== true || !is_string($dniTutor) || trim($dniTutor) === '') {
+				$conWeb->closeStmt();
+				$conWeb->desconectarBD();
+				throw new Exception('', 4398);
+			}
 		}
 		else {
 			throw new Exception('', 4398	);
@@ -23426,10 +23458,11 @@ class Intranet
 
 		/* Buscar info del tutor a partir del dni del tutor */
 		if ( $stmt=$conWeb->prepare( $this->consultesBD_Web["cnsInfoTutor"] ) ) {
-			$stmt->bind_param("s", $dniTutor);
-			$stmt->execute();
-			$stmt->bind_result($nomTutor, $cogTutor, $mailPrismaTutor, $mailPersonalTutor, $curriculum, $titulacio, $idImgLarge, $idImgSmall, $idUrl);
-			$stmt->fetch();
+			if (!$stmt->bind_param("s", $dniTutor) || !$stmt->execute() || !$stmt->bind_result($nomTutor, $cogTutor, $mailPrismaTutor, $mailPersonalTutor, $curriculum, $titulacio, $idImgLarge, $idImgSmall, $idUrl) || $stmt->fetch() !== true || !is_string($mailPrismaTutor) || trim($mailPrismaTutor) === '') {
+				$conWeb->closeStmt();
+				$conWeb->desconectarBD();
+				throw new Exception('', 4399);
+			}
 			$conWeb->closeStmt();
 		}
 		else {
@@ -23469,7 +23502,9 @@ class Intranet
 
 		// Register visible recipients before BCC: an address can occur only once.
 		$mailCoord->addAddress($userCoord, $nameUserCoord);
-		$mailCoord->addBCC($mailPersonalTutor, $nomTutor." ".$cogTutor);
+		if (is_string($mailPersonalTutor) && trim($mailPersonalTutor) !== '') {
+			$mailCoord->addBCC($mailPersonalTutor, $nomTutor." ".$cogTutor);
+		}
 		$mailCoord->send();
 
 		$mostrar = "<p>S'ha enviat un missatge al tutor/a <strong>".$nomTutor." ".$cogTutor."</strong> sobre el curs <strong>".$nomCurs."</strong></p>";
@@ -31127,13 +31162,18 @@ class Intranet
 		$conWeb2->connectarBD();
 
 		$i=0;
+		$resultats = [];
 
 		/* Buscar tots els cursos que estan pendents d'assignar un tutor de l'any $any i del mes $mes.*/
 		if ( $stmt=$conWeb->prepare( $this->consultesBD_Web["cnsCursosConfTut"] ) ) {
 			$stmt->bind_param("dsd", $any, $mes, $idCuhoSearch);
 			$idCuhoSearch = 17;
-			$stmt->execute();
-			$stmt->store_result();
+			if (!$stmt->execute() || !$stmt->store_result()) {
+				$conWeb->closeStmt();
+				$conWeb2->desconectarBD();
+				$conWeb->desconectarBD();
+				throw new Exception('', 4406);
+			}
 			if ( $stmt->num_rows() > 0 ) {
 				$stmt->bind_result($titolCurs, $idCurs, $codiCurs, $idAula, $aula, $idCuho, $confirmat, $nomTutor, $cogTutor, $idImg);
 				while ( $stmt->fetch() ) {
@@ -31153,6 +31193,13 @@ class Intranet
 			else {
 				$resultats = [];
 			}
+			// Una lectura incompleta no és una llista buida ni parcial vàlida.
+			if (count($resultats) != $stmt->num_rows()) {
+				$conWeb->closeStmt();
+				$conWeb2->desconectarBD();
+				$conWeb->desconectarBD();
+				throw new Exception('', 4406);
+			}
 			$conWeb->closeStmt();
 		}
 		else {
@@ -31162,7 +31209,7 @@ class Intranet
 		$conWeb2->desconectarBD();
 
 		if ( count($resultats) > 0 ) {
-			function cmpCodi($a, $b) {
+			$cmpCodi = static function ($a, $b) {
 			    if ($a[1] == $b[1]) {
 					 if ($a[2] == $b[2]) {
 						 return 0;
@@ -31170,9 +31217,9 @@ class Intranet
 				   return ($a[2] < $b[2]) ? -1 : 1;
 			    }
 			    return ($a[1] < $b[1]) ? -1 : 1;
-			}
+			};
 
-			function cmpTitol($a, $b) {
+			$cmpTitol = static function ($a, $b) {
 			    if ($a[0] == $b[0]) {
 					 if ($a[2] == $b[2]) {
 						 return 0;
@@ -31180,9 +31227,9 @@ class Intranet
 				   return ($a[2] < $b[2]) ? -1 : 1;
 			    }
 			    return ($a[0] < $b[0]) ? -1 : 1;
-			}
+			};
 
-			function cmpTutor($a, $b) {
+			$cmpTutor = static function ($a, $b) {
 			    if ($a[7] == $b[7]) {
 					 if ($a[8] == $b[8]) {
 						 if ($a[0] == $b[0]) {
@@ -31193,11 +31240,11 @@ class Intranet
 				    return ($a[8] < $b[8]) ? -1 : 1;
 			    }
 			    return ($a[7] < $b[7]) ? -1 : 1;
-			}
+			};
 
-			if ($orderBy == 'codi') usort($resultats, "cmpCodi");
-			else if ($orderBy == 'titol') usort($resultats, "cmpTitol");
-			else if ($orderBy == 'tutor') usort($resultats, "cmpTutor");
+			if ($orderBy == 'codi') usort($resultats, $cmpCodi);
+			else if ($orderBy == 'titol') usort($resultats, $cmpTitol);
+			else if ($orderBy == 'tutor') usort($resultats, $cmpTutor);
 
 
 			$classCurs = '';
