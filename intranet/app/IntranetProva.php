@@ -16963,28 +16963,35 @@ class IntranetProva
 			/* Dades de l'aula de cursos : $numAules[$i][0]
 				Dades de l'aula de curs: $numAules[$i][1] */
 
+			$teAulaAntiga = count($numAules[$i][0]) > 0;
+			$teAulaNova = count($numAules[$i][1]) > 0;
+			if (!$teAulaAntiga && !$teAulaNova) {
+				continue;
+			}
+
+			if ($teAulaNova) {
 				$idCursSenseAula = $numAules[$i][1][0];
 				$aula = $numAules[$i][1][1];
 				$any = $numAules[$i][1][2];
 				$mes = $numAules[$i][1][3];
 				$curs = $numAules[$i][1][4];
 				$dataRevisio = $numAules[$i][1][5];
-				if ( $dataRevisio == '' ) $dataRevisio = $numAules[$i][0][5];
+				if ($teAulaAntiga && $numAules[$i][0][1] == $aula && $dataRevisio == '') $dataRevisio = $numAules[$i][0][5];
 				$dataInf = $numAules[$i][1][6];
-				if ( $dataInf == '' ) $dataInf = $numAules[$i][0][6];
+				if ($teAulaAntiga && $numAules[$i][0][1] == $aula && $dataInf == '') $dataInf = $numAules[$i][0][6];
 				$obs = $numAules[$i][1][7];
 				$dniTutor = $numAules[$i][1][8];
 				$nomTut = $numAules[$i][1][9];
 				$cogTut = $numAules[$i][1][10];
 				$codiGtaf = $numAules[$i][1][12];
 				$dataResol = $numAules[$i][1][13];
-				if ( $dataResol == '' ) $dataResol = $numAules[$i][0][13];
+				if ($teAulaAntiga && $numAules[$i][0][1] == $aula && $dataResol == '') $dataResol = $numAules[$i][0][13];
 				$dataValGtaf = $numAules[$i][1][14];
-				if ( $dataValGtaf == '' ) $dataValGtaf = $numAules[$i][0][14];
+				if ($teAulaAntiga && $numAules[$i][0][1] == $aula && $dataValGtaf == '') $dataValGtaf = $numAules[$i][0][14];
 				$dataBloq = $numAules[$i][1][15];
-				if ( $dataBloq == '' ) $dataBloq = $numAules[$i][0][15];
+				if ($teAulaAntiga && $numAules[$i][0][1] == $aula && $dataBloq == '') $dataBloq = $numAules[$i][0][15];
 
-			if ( count($numAules[$i][1]) < 0 ) {
+			} else {
 				$idCursSenseAula = $numAules[$i][0][0];
 				$aula = $numAules[$i][0][1];
 				$any = $numAules[$i][0][2];
@@ -17001,13 +17008,15 @@ class IntranetProva
 				$dataValGtaf = $numAules[$i][0][14];
 				$dataBloq = $numAules[$i][0][15];
 			}
-			$idAula = $numAules[$i][1][11];
+			// No associar una aula antiga a l'identificador d'una aula nova diferent.
+			$idAula = $teAulaNova && (!$teAulaAntiga || $numAules[$i][0][1] == $numAules[$i][1][1])
+				? $numAules[$i][1][11] : null;
 
 			$msgErrors = '';
-			if ( count($numAules[$i][0]) > 0 && !count($numAules[$i][0]) > 0 ) {
+			if ($teAulaAntiga && !$teAulaNova) {
 				$msgErrors .= "<span>No existeix l'aula ".$aula." a la taula aula.</span>";
 			}
-			else if ( !count($numAules[$i][0]) > 0 && count($numAules[$i][1]) > 0 ) {
+			else if (!$teAulaAntiga && $teAulaNova) {
 				$msgErrors .= "<span>No existeix l'aula ".$aula." a la taula cursos.</span>";
 			}
 			else {
@@ -17131,10 +17140,12 @@ class IntranetProva
 				throw new Exception('', 4311);
 			}
 
+			$editarAula = $idAula !== null && $idAula !== '' && $idAula != 0
+				? "<i id='editar-apartat-aula-".$aula."' class='material-icons ml-2 editar-apartat pointer'>edit</i>" : '';
 			$titol = "<div class='d-flex align-items-center justify-content-center w-100
 			position-relative pt-2 pb-3'>
 				<p class='titol-apartat d-flex p-0 m-0'>Dades de l'aula «<strong>".$aula."</strong>»
-				<i id='editar-apartat-aula-".$aula."' class='material-icons ml-2 editar-apartat pointer'>edit</i></p>
+				".$editarAula."</p>
 			</div>";
 
 			$estatMoodle = $this->obtenirLabelVisibleMoodle($visibleCursMoodle, $existCursMoodle);
