@@ -136,10 +136,11 @@ try {
 }
 $esc=static fn(mixed $v):string=>htmlspecialchars((string)$v,ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8');
 $money=static fn(int $c):string=>intdiv($c,100).','.str_pad((string)($c%100),2,'0',STR_PAD_LEFT).' €';
+$presenceTag = $ready && class_exists('IntranetDevPresence', false) ? IntranetDevPresence::formPageTag(true) : '';
 header('Content-Type: text/html; charset=utf-8');
 ?>
 <!doctype html><html lang="ca"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>UC-090 · Devolució familiar ja confirmada externament</title></head><body><main>
+<title>UC-090 · Devolució familiar ja confirmada externament</title><?= $presenceTag ?></head><body><main>
 <h1>Registrar devolució familiar al SIF</h1>
 <p>Aquesta pantalla <strong>no transfereix diners</strong>. Només registra al SIF
 un retorn extern que ja s'ha produït i que un verificador independent

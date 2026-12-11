@@ -126,11 +126,12 @@ try {
     $error='No s’ha pogut confirmar el mandat familiar. Consulteu el mateix expedient abans de repetir; no s’ha ordenat cap moviment econòmic.';
 }
 $esc=static fn(mixed $v):string=>htmlspecialchars((string)$v,ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8');
+$presenceTag = $ready && class_exists('IntranetDevPresence', false) ? IntranetDevPresence::formPageTag(true) : '';
 header('Content-Type: text/html; charset=utf-8');
 ?>
 <!doctype html><html lang="ca"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>UC-090 · Autoritzar el pagador d'una família</title></head><body><main>
+<title>UC-090 · Autoritzar el pagador d'una família</title><?= $presenceTag ?></head><body><main>
 <h1>Mandat verificat de cada pagador original</h1>
 <p>Cal haver custodit prèviament els lots i la seva titularitat, i disposar
 d’un vincle fiscal/documental verificat de la persona que respon o representa

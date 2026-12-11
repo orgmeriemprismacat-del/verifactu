@@ -49,9 +49,10 @@ try{
 }catch(Throwable $e){$status=(int)$e->getCode();http_response_code(in_array($status,[401,403,405,409,422,503],true)?$status:503);$error='La font del contracte no s’ha pogut verificar. Manteniu la mateixa sol·licitud i consulteu-ne l’estat; no s’ha autoritzat cap correcció ni moviment de diners.';}
 $esc=static fn(mixed $v):string=>htmlspecialchars((string)$v,ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8');
 $money=static fn(int $v):string=>intdiv($v,100).','.str_pad((string)($v%100),2,'0',STR_PAD_LEFT).' €';
+$presenceTag = $ready && class_exists('IntranetDevPresence', false) ? IntranetDevPresence::formPageTag(true) : '';
 header('Content-Type: text/html; charset=utf-8');
 ?>
-<!doctype html><html lang="ca"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>UC-090 · Contracte i família de factures</title></head><body><main>
+<!doctype html><html lang="ca"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>UC-090 · Contracte i família de factures</title><?= $presenceTag ?></head><body><main>
 <h1>Revisar el contracte complet, no l’import d’un rebut</h1>
 <p>La mateixa matrícula pot tenir diverses factures i compartir-les amb altres participants. El SIF obté el preu complet dels contractes comercials congelats i comprova la materialització de totes les línies. Aquesta captura no concedeix encara el descompte ni escull les factures que s’han de rectificar.</p>
 <?php if($error!==null): ?><p role="alert"><?= $esc($error) ?></p><?php endif; ?>

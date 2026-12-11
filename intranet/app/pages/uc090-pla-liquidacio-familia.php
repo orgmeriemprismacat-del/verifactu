@@ -76,11 +76,12 @@ try {
 }
 $esc=static fn(mixed $v):string=>htmlspecialchars((string)$v,ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8');
 $money=static fn(int $c):string=>intdiv($c,100).','.str_pad((string)($c%100),2,'0',STR_PAD_LEFT).' €';
+$presenceTag = $ready && class_exists('IntranetDevPresence', false) ? IntranetDevPresence::formPageTag(true) : '';
 header('Content-Type: text/html; charset=utf-8');
 ?>
 <!doctype html><html lang="ca"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>UC-090 · Pla monetari familiar per pagador</title></head><body><main>
+<title>UC-090 · Pla monetari familiar per pagador</title><?= $presenceTag ?></head><body><main>
 <h1>Revisió del pla monetari per pagador original</h1>
 <p>La previsualització exigeix una tria privada i la verificació dels cobraments,
 lots reservats i totes les correccions fiscals. <strong>No autoritza executar

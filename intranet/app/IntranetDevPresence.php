@@ -50,6 +50,25 @@ final class IntranetDevPresence
         return '<script defer src="/js/dev-presence.js?v=20261211-5" data-presence-token="' . $token . '"' . $nonceAttr . '></script>';
     }
 
+    /** Opt-in only for authorized form-only pages with the exact restrictive CSP. */
+    public static function formPageTag(bool $denyBaseUri): string
+    {
+        if (!self::enabled() || headers_sent()) return '';
+        try {
+            $nonce = base64_encode(random_bytes(18));
+            $tag = self::pageTag($nonce);
+            if ($tag === '') return '';
+            $base = $denyBaseUri ? " base-uri 'none';" : '';
+            // Keep the original baseline; permit only this nonce and same-origin fetch.
+            header("Content-Security-Policy: default-src 'none'; form-action 'self';" . $base
+                . " frame-ancestors 'none'; script-src 'nonce-$nonce'; connect-src 'self'");
+            return $tag;
+        } catch (Throwable) {
+            error_log('INTRA_DEV_PRESENCE_TAG_UNAVAILABLE');
+            return '';
+        }
+    }
+
     private static function db(): mysqli
     {
         if (!self::enabled()) throw new RuntimeException('PRESENCE_DISABLED');

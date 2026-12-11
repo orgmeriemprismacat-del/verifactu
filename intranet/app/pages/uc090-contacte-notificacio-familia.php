@@ -83,9 +83,10 @@ try{
     $error='No s’ha pogut verificar la destinació. Consulteu el mateix cas abans de repetir.';
 }
 $esc=static fn(mixed $v):string=>htmlspecialchars((string)$v,ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8');
+$presenceTag = $ready && class_exists('IntranetDevPresence', false) ? IntranetDevPresence::formPageTag(false) : '';
 header('Content-Type: text/html; charset=utf-8');
 ?>
-<!doctype html><html lang="ca"><head><meta charset="utf-8"><title>UC090 · Contacte familiar</title></head><body><main>
+<!doctype html><html lang="ca"><head><meta charset="utf-8"><title>UC090 · Contacte familiar</title><?= $presenceTag ?></head><body><main>
 <h1>Contacte verificat del pagador original</h1>
 <p>El correu s'ha de verificar amb prova privada. No es dedueix de l'alumne o del destinatari fiscal.</p>
 <?php if($error!==null): ?><p role="alert"><?= $esc($error) ?></p><?php endif; ?>
