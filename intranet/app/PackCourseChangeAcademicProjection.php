@@ -125,6 +125,8 @@ final class PackCourseChangeAcademicProjection
     /** Only the initial no-funds legacy scope is enabled in this primitive. */
     private static function assertClean(array $rows,int $sourceId,array $preview): array
     {
+        if (($preview['kind']??null)!=='PACK'||(int)($preview['pack_origin_id']??0)<1
+            ||!is_array($preview['target']??null)) self::fail('PACK_PROJECTION_SCOPE_INVALID');
         $active=[];$source=null;$dni=null;
         foreach ($rows as $r) {
             $state=strtoupper((string)$r['INSC CURS']);
@@ -162,6 +164,10 @@ final class PackCourseChangeAcademicProjection
                 || (string)$row['MES']!==($line['before_edition']['month']??null)
                 || (string)$row['CURS']!==($line['before_edition']['course']??null)
                 || self::cents($line['pagament_web_before']??null)!==0) self::fail('PACK_PROJECTION_SNAPSHOT_CHANGED');
+            if (($line['after_edition']??null)!==($id===$sourceId?$preview['target']:$line['before_edition'])) self::fail('PACK_PROJECTION_SNAPSHOT_CHANGED');
+            // Validate commercial metadata before the first reservation/write.
+            self::rewriteMetadata((string)$row['OBSERVACIONS'],['base'=>$line['base_after'],'discount'=>$line['discount_after'],
+                'a_pagar'=>$line['a_pagar_after'],'ordinal'=>$line['ordinal']],(int)$preview['pack_origin_id'],'00000000-0000-0000-0000-000000000000');
             $seen[$id]=true;
             $before+=self::cents($line['a_pagar_before']);
             $after+=self::cents($line['a_pagar_after']);
@@ -195,10 +201,11 @@ final class PackCourseChangeAcademicProjection
             [$target['year'],$target['month'],$target['course']])->fetchAll(PDO::FETCH_ASSOC);
         if (count($edition)!==1||(int)$edition[0]['ANY']!==$target['year']||(string)$edition[0]['MES']!==$target['month']
             ||(string)$edition[0]['CURS']!==$target['course']||(int)$edition[0]['HORES']!==$target['hours']) self::fail('PACK_PROJECTION_TARGET_CHANGED');
+        $reservedId=(int)($staged[0]['ID']??0);
+        $duplicates=self::query($db,"SELECT ID FROM inscripcions WHERE DNI=? AND `ANY`=? AND MES=? AND CURS=? AND ID<>? AND `INSC CURS` IN ('0','1','M') LIMIT 1 FOR UPDATE",
+            [$source['DNI'],$target['year'],$target['month'],$target['course'],$reservedId])->fetchColumn();
+        if ($duplicates!==false) self::fail('PACK_PROJECTION_TARGET_DUPLICATE');
         if ($staged===[]) {
-            $duplicates=self::query($db,"SELECT ID FROM inscripcions WHERE DNI=? AND `ANY`=? AND MES=? AND CURS=? AND `INSC CURS` IN ('0','1','M') LIMIT 1 FOR UPDATE",
-                [$source['DNI'],$target['year'],$target['month'],$target['course']])->fetchColumn();
-            if ($duplicates!==false) self::fail('PACK_PROJECTION_TARGET_DUPLICATE');
             // Same source columns as the canonical PACK writer and original
             // change insertion. Require typed document columns, no silent loss.
             $stmt=self::query($db,"INSERT INTO inscripcions (`ANY`,MES,CURS,DATA_INSC,NOM,COGNOMS,CORREU,DNI,
