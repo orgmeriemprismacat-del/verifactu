@@ -38,7 +38,7 @@ final class PackCourseChangeFundsExecutor
         // FLOW locks, then the event; same stable order as existing fund writer.
         SensitiveDiscountPaymentFence::lockAndAssertIds($db,$ids);
         $locked = $this->events->findByUuid($db,$uuidEvent,true);
-        if ($locked === null || self::frozen($locked) !== $frozen) {
+        if ($locked === null || !self::same(self::frozen($locked), $frozen)) {
             throw new DomainException('PACK_EXECUTION_EVENT_CHANGED');
         }
         if (($locked['STATUS'] ?? null) !== 'ECONOMIC_PENDING'
@@ -57,7 +57,7 @@ final class PackCourseChangeFundsExecutor
         }
         $plan = PackCourseChangeFundsPlan::build($frozen['preview'],
             $frozen['plan']['source_enrollment_id'],$frozen['plan']['target_enrollment_id'],$ledger,'FULL');
-        if ($plan !== $frozen['plan'] || $plan['status'] !== 'FUNDS_PLAN_READY') {
+        if (!self::same($plan, $frozen['plan']) || $plan['status'] !== 'FUNDS_PLAN_READY') {
             throw new DomainException('PACK_EXECUTION_FROZEN_PLAN_CHANGED');
         }
         // No unrelated or partly executed economic movements may be consumed.
@@ -98,6 +98,22 @@ final class PackCourseChangeFundsExecutor
         return ['status'=>'ACADEMIC_PENDING','uuid_event'=>$uuidEvent,'plan'=>$plan,'receipts'=>$receipts];
     }
 
+    // MySQL JSON objects may be returned in a different key order. Preserve
+    // list ordering but canonicalize associative maps for exact comparison.
+    private static function canonical(mixed $value): mixed
+    {
+        if (!is_array($value)) return $value;
+        if (!array_is_list($value)) ksort($value,SORT_STRING);
+        foreach ($value as &$item) $item=self::canonical($item);
+        unset($item);
+        return $value;
+    }
+
+    private static function same(array $a,array $b): bool
+    {
+        return self::canonical($a)===self::canonical($b);
+    }
+
     private static function frozen(array $event): array
     {
         $decision = json_decode((string)($event['DECISION_JSON'] ?? ''),true,64,JSON_THROW_ON_ERROR);
@@ -112,7 +128,7 @@ final class PackCourseChangeFundsExecutor
         }
         $plan = PackCourseChangeFundsPlan::build($data['preview'],
             (int)($event['SOURCE_ENROLLMENT_ID'] ?? 0),(int)($event['TARGET_ENROLLMENT_ID'] ?? 0),$data['ledger'],'FULL');
-        if ($plan !== $data['plan']) throw new DomainException('PACK_EXECUTION_FROZEN_PLAN_CHANGED');
+        if (!self::same($plan, $data['plan'])) throw new DomainException('PACK_EXECUTION_FROZEN_PLAN_CHANGED');
         return $data;
     }
 
