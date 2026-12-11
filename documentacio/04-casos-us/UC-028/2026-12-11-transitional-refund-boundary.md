@@ -20,3 +20,9 @@ Referències: #1396 (QA d'entorn), #2177 (acord funcional), #2178 (reserva i dev
 5. Validació PHP 8.5, MySQL real, dos operadors, reserva concurrent, Redsys manual verificat, transferència, recuperació i notificació postcommit. Proves noves de PDO simulat incorporades però no executades en aquest tall. No executar Actions ni desplegar.
 
 **NO-GO operatiu** fins completar els punts anteriors; no autoritza activació ni tancament de #1396.
+
+## Increment: contracte de projecció WEB
+
+- `verifiedTransitionalProjectionPlan(caseId)` és un lector intern SIF dins transacció, que verifica journal COMPLETED, pagament confirmat, claims i procedència; rebutja crèdit directe/intermedi i compensació. Agrupa REFUND_EXIT per inscripció en cèntims i retorna UUID_PAYMENT + UUID_MOVEMENT ordenats per a recuperació determinista. No usa totals de factura com a import per inscripció.
+- No està exposat a HTTP i no escriu PAGAMENT, ni crea un segon journal o reserva. El projector de #2177/#2178 haurà de provar la vinculació del pendent autoritzat i el consum únic durable per UUID_PAYMENT/inscripció, inclòs ACK perdut. Un cas COMPLETED preexistent no implica autorització per a la projecció transitòria; no aplicar històrics sense conciliació.
+- Afegida regressió de relectura, prohibició de previsualitzacions i distribució en dues inscripcions. No executada. Continua NO-GO.

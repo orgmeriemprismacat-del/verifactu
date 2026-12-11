@@ -96,6 +96,37 @@ final class RefundRegistrationWorkflowTest
         Assert::same(0, $f->db->paymentInsertAttempts);
     }
 
+
+    public function testTransitionalProjectionPlanUsesCommittedMovementsAndIsStableOnReplay(): void
+    {
+        $f = $this->fixture();
+        $f->config['refund_registration']['transitional_only'] = true;
+        $preview = $this->preview($f);
+        $workflow = new RefundRegistrationWorkflow($f->db, $f->config, $f->readEvidence, $f->queueNotice);
+        $f->db->beginTransaction();
+        try {
+            Assert::throws(SifException::class, fn () => $workflow->verifiedTransitionalProjectionPlan($preview['case_id']), 409);
+        } finally {
+            $f->db->rollBack();
+        }
+        $confirmed = $this->confirm($f, $preview);
+        $before = $this->money($f->db);
+        $f->db->beginTransaction();
+        try {
+            $first = $workflow->verifiedTransitionalProjectionPlan($preview['case_id']);
+            Assert::same($first, $workflow->verifiedTransitionalProjectionPlan($preview['case_id']));
+            Assert::same($confirmed['uuid_payment'], $first['uuid_payment']);
+            Assert::same(6000, $first['refund_cents']);
+            Assert::same([28, 29], array_column($first['enrollments'], 'enrollment_id'));
+            Assert::same([4000, 2000], array_column($first['enrollments'], 'refund_cents'));
+            Assert::same([1, 1], array_map(static fn ($row) => count($row['movement_uuids']), $first['enrollments']));
+            Assert::same($before, $this->money($f->db));
+        } finally {
+            $f->db->rollBack();
+        }
+        Assert::same(1, $f->db->paymentInsertAttempts);
+    }
+
     public function testMultipleEnrollmentsOfOneInvoiceAreAggregatedExactly(): void
     {
         $f = $this->fixture();

@@ -41,6 +41,67 @@ final class RefundRegistrationWorkflow
         return $this->verifyResult($case);
     }
 
+
+    /**
+     * Internal read-only handoff for a future transitional WEB projector.
+     * Caller must prove the #2178 settlement binding and durable projection
+     * idempotency before applying any delta. Not an HTTP action or a writer.
+     */
+    public function verifiedTransitionalProjectionPlan(string $caseId): array
+    {
+        if (!$this->db->inTransaction()) {
+            throw new \LogicException('Refund projection verification requires a transaction');
+        }
+        if (($this->config['refund_registration']['transitional_only'] ?? false) !== true) {
+            throw SifException::forbidden('Transitional refund projection is disabled');
+        }
+        if (!preg_match('/^[a-f0-9]{64}$/D', $caseId)) {
+            throw SifException::validation('Invalid refund registration identifier');
+        }
+        $case = $this->journal->load($this->db, $caseId);
+        if ($case === null || ($case['state'] ?? null) !== 'COMPLETED') {
+            throw SifException::conflict('Refund projection requires a completed registration');
+        }
+        $evidence = $case['evidence'];
+        $this->assertEvidence($case, $evidence);
+        RefundRegistrationTransitionalScope::assertPlan($evidence, $this->sources->plan($evidence));
+        $uuid = $case['result']['uuid_payment'];
+        $payment = $this->verifyPayment($evidence, $uuid, true);
+        $effects = $this->sources->verifyRecorded($this->db, $evidence, $uuid, $caseId);
+        if ($effects['credit_consumptions'] !== [] || count($effects['provenance']) !== count($effects['funds'])) {
+            throw SifException::conflict('Refund projection requires complete non-credit provenance');
+        }
+        RefundRegistrationTransitionalScope::assertSources([
+            'lineage' => array_map(static fn (array $proof): array => ['lineage' => $proof], $effects['provenance']),
+        ]);
+        $byEnrollment = []; $seen = []; $total = 0;
+        foreach ($effects['funds'] as $row) {
+            $id = (int) $row['ID_INSC_ORIGEN'];
+            $movement = $row['UUID_MOVEMENT'];
+            $cents = RefundRegistrationSourceResolver::cents($row['IMPORT']);
+            if ($id < 1 || $cents < 1 || !is_string($movement) || $movement === '' || isset($seen[$movement])
+                || $row['UUID_PAYMENT'] !== $uuid || $row['MOVEMENT_TYPE'] !== 'REFUND_EXIT'
+                || ($row['UUID_CREDIT'] ?? null) !== null || $row['CURRENCY'] !== 'EUR') {
+                throw SifException::conflict('Refund projection contains an invalid or repeated movement');
+            }
+            $seen[$movement] = true;
+            $byEnrollment[$id] ??= ['enrollment_id' => $id, 'refund_cents' => 0, 'movement_uuids' => []];
+            $byEnrollment[$id]['refund_cents'] += $cents;
+            $byEnrollment[$id]['movement_uuids'][] = $movement;
+            $total += $cents;
+        }
+        if ($total < 1 || $total !== RefundRegistrationSourceResolver::cents($payment['IMPORT'])) {
+            throw SifException::conflict('Refund projection does not cover the confirmed payment');
+        }
+        ksort($byEnrollment, SORT_NUMERIC);
+        foreach ($byEnrollment as &$entry) {
+            sort($entry['movement_uuids'], SORT_STRING);
+        }
+        unset($entry);
+        return ['case_id' => $caseId, 'uuid_payment' => $uuid, 'currency' => 'EUR',
+            'refund_cents' => $total, 'enrollments' => array_values($byEnrollment)];
+    }
+
     public function run(array $actor, array $raw, string $channel = 'INTRANET'): array
     {
         if ($this->db->inTransaction()) throw new \LogicException('Refund registration owns its transaction');
