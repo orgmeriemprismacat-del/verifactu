@@ -11,8 +11,8 @@ if (!in_array($_SERVER['HTTP_ORIGIN'] ?? '', ['https://intranet-dev.prisma.cat',
     || (int)($_SERVER['CONTENT_LENGTH'] ?? 0) > 1024) { http_response_code(403); exit; }
 require dirname(__DIR__).'/app/inc/comprovarSessio.php';
 $lastSeen = $_SESSION['dev_seen_at'] ?? null;
-if (!$configOk || session_status() !== PHP_SESSION_ACTIVE || !is_int($lastSeen)
-    || $lastSeen > time() || time() - $lastSeen > 1800) {
+if (!$configOk || session_status() !== PHP_SESSION_ACTIVE
+    || !IntranetDevPresence::sessionFresh($lastSeen,time()) || !is_string($username ?? null)) {
     if (session_status() === PHP_SESSION_ACTIVE) session_abort();
     http_response_code(401); exit;
 }
@@ -22,7 +22,7 @@ if (!is_string($token) || $expected === null || !hash_equals($expected,$token)) 
     session_abort(); http_response_code(403); exit;
 }
 // Do not refresh dev_seen_at, regenerate authentication or alter business ACLs.
-$ok = IntranetDevPresence::heartbeat();
+$ok = IntranetDevPresence::heartbeat($username);
 // Presence is stored in its own table; do not persist a session refresh from this endpoint.
 session_abort();
 http_response_code($ok ? 204 : 503);

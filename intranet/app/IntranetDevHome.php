@@ -206,7 +206,7 @@ final class IntranetDevHome
                 $showProtectedMenu = true;
             }
         }
-        $sections = self::rows($db, 'SELECT ID,ICONA,NOM,NIVELL,URL,ID_NIVELL_PARE,ROLS_VISUALITZAR FROM apartats WHERE ' . $where . ' ORDER BY NIVELL,ORDRE,ID', str_repeat('s', count($params)), $params);
+        $sections = self::rows($db, 'SELECT ID,ICONA,NOM,NIVELL,URL,ID_NIVELL_PARE FROM apartats WHERE ' . $where . ' ORDER BY NIVELL,ORDRE,ID', str_repeat('s', count($params)), $params);
         $notificationsEnabled = filter_var(
             getenv('INTRA_NOTIFICACIONS_ENABLED') ?: '0', FILTER_VALIDATE_BOOLEAN
         );

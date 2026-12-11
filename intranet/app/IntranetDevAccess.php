@@ -373,7 +373,7 @@ final class IntranetDevAccess
                                 $user = new Usuari();$user->setUsuari($actualUsername);$user->setHashPass($credential);
                                 $_SESSION['usuari'] = serialize($user);$_SESSION['dev_seen_at'] = $now;
                                 $_SESSION['dev_csrf'] = bin2hex(random_bytes(32));unset($_SESSION['dev_login_attempt']);
-                                IntranetDevPresence::login((int)$id);
+                                IntranetDevPresence::login((int)$id,(string)$actualUsername);
                                 header('Location: ' . self::BASE_PATH, true, 303);exit;
                             }
                         }

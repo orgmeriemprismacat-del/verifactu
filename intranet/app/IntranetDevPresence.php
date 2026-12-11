@@ -15,6 +15,24 @@ final class IntranetDevPresence
             && realpath((string)($_SERVER['DOCUMENT_ROOT'] ?? '')) === realpath(dirname(__DIR__) . '/public');
     }
 
+    /** Match the existing DEV timeout without changing the authentication policy. */
+    public static function sessionFresh(mixed $seen, int $now): bool
+    {
+        return is_int($seen) && $seen > 0 && $seen <= $now && $now - $seen <= 1800;
+    }
+
+    /** Fetch metadata, if provided, separates document navigation from background requests. */
+    public static function isNavigation(array $request, array $query): bool
+    {
+        if (($request['REQUEST_METHOD'] ?? '') !== 'GET') return false;
+        $destination = $request['HTTP_SEC_FETCH_DEST'] ?? '';
+        if ($destination !== '' && $destination !== 'document') return false;
+        $file = str_replace('\\','/',(string)($request['SCRIPT_FILENAME'] ?? ''));
+        if (str_contains($file,'/ajax/')) return false;
+        if (basename($file) === 'registre-accessos.php' && ($query['fragment'] ?? null) === '1') return false;
+        return true;
+    }
+
     /** Independent purpose token; never expose the actual login/logout CSRF. */
     public static function csrf(): ?string
     {
@@ -26,8 +44,8 @@ final class IntranetDevPresence
     public static function pageTag(): string
     {
         $token = self::csrf();
-        if (!self::enabled() || $token === null) return '';
-        return '<script defer src="/js/dev-presence.js?v=20261211-3" data-presence-token="' . $token . '"></script>';
+        if (!self::enabled() || $token === null || !self::sessionFresh($_SESSION['dev_seen_at'] ?? null,time())) return '';
+        return '<script defer src="/js/dev-presence.js?v=20261211-4" data-presence-token="' . $token . '"></script>';
     }
 
     private static function db(): mysqli
@@ -84,22 +102,22 @@ final class IntranetDevPresence
     }
 
     /** Called only following successful login or validated identity lookup. */
-    private static function touch(int $id, bool $login, bool $navigation): void
+    private static function touch(int $id, string $actor, bool $login, bool $navigation): void
     {
-        if ($id < 1) throw new RuntimeException('PRESENCE_ID');
+        if ($id < 1 || $actor === '') throw new RuntimeException('PRESENCE_ID');
         $s = $_SESSION[self::KEY] ?? null;
-        if ($login || !is_array($s) || ($s['user'] ?? null) !== $id) {
-            $s = ['key'=>bin2hex(random_bytes(16)), 'user'=>$id, 'login'=>$login ? gmdate('Y-m-d H:i:s') : null, 'last'=>0];
+        if ($login || !is_array($s) || ($s['user'] ?? null) !== $id || ($s['actor'] ?? null) !== $actor) {
+            $s = ['key'=>bin2hex(random_bytes(16)), 'user'=>$id, 'actor'=>$actor, 'login'=>$login ? gmdate('Y-m-d H:i:s') : null, 'last'=>0];
         }
         $page = $navigation ? self::route() : null;
-        // Limit non-navigation heartbeat writes; never use a real session id.
-        if (!$login && !$navigation && time() - (int)$s['last'] < 45) return;
+        // PHP session state is deliberately not saved by heartbeat. The SQL
+        // upsert also throttles the recorded signal atomically across tabs.
         // Keep the random key even if the insert fails; do not mark a failed write fresh.
         $_SESSION[self::KEY] = $s;
         self::write(
             'INSERT INTO intranet_access_log (SESSION_UUID,USER_ID,LOGIN_AT,FIRST_SEEN_AT,LAST_SEEN_AT,LAST_ACTIVITY_AT,LAST_PAGE)
              VALUES (?,?,?,UTC_TIMESTAMP(),UTC_TIMESTAMP(),IF(? IS NULL,NULL,UTC_TIMESTAMP()),?)
-             ON DUPLICATE KEY UPDATE LAST_SEEN_AT=IF(LOGOUT_AT IS NULL,UTC_TIMESTAMP(),LAST_SEEN_AT),
+             ON DUPLICATE KEY UPDATE LAST_SEEN_AT=IF(LOGOUT_AT IS NULL AND (VALUES(LAST_PAGE) IS NOT NULL OR LAST_SEEN_AT <= UTC_TIMESTAMP() - INTERVAL 45 SECOND),UTC_TIMESTAMP(),LAST_SEEN_AT),
              LAST_ACTIVITY_AT=IF(LOGOUT_AT IS NULL AND VALUES(LAST_PAGE) IS NOT NULL,UTC_TIMESTAMP(),LAST_ACTIVITY_AT),
              LAST_PAGE=IF(LOGOUT_AT IS NULL,COALESCE(VALUES(LAST_PAGE),LAST_PAGE),LAST_PAGE)',
             'sisss', [$s['key'],$id,$s['login'],$page,$page]
@@ -107,38 +125,40 @@ final class IntranetDevPresence
         $_SESSION[self::KEY]['last'] = time();
     }
 
-    public static function login(int $id): void
+    public static function login(int $id, string $actor): void
     {
-        self::safe(static fn()=>self::touch($id,true,true));
+        self::safe(static fn()=>self::touch($id,$actor,true,true));
     }
 
     public static function observe(ConnexioIntranet $reader, string $username): void
     {
-        if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'GET'
-            || str_contains((string)($_SERVER['SCRIPT_FILENAME'] ?? ''), '/ajax/')
-            || (self::route() === 'registre-accessos.php' && ($_GET['fragment'] ?? null) === '1')) return;
+        if (!self::sessionFresh($_SESSION['dev_seen_at'] ?? null,time())
+            || !self::isNavigation($_SERVER,$_GET)) return;
         self::safe(static function() use ($reader,$username): void {
             $s = $_SESSION[self::KEY] ?? null;
-            if (is_array($s) && is_int($s['user'] ?? null)) {
+            if (is_array($s) && is_int($s['user'] ?? null) && ($s['actor'] ?? null) === $username) {
                 if (time() - (int)$s['last'] < 45 && ($s['page'] ?? '') === self::route()) return;
                 $id = $s['user'];
             } else {
                 $stmt = $reader->prepare('SELECT ID FROM usuaris WHERE USUARI=?');
-                $stmt->bind_param('s',$username); $stmt->execute(); $stmt->store_result();
-                if ($stmt->num_rows !== 1) return;
-                $stmt->bind_result($id); if (!$stmt->fetch()) return;
-                $id = (int)$id;
+                try {
+                    $stmt->bind_param('s',$username); $stmt->execute(); $stmt->store_result();
+                    if ($stmt->num_rows !== 1) return;
+                    $stmt->bind_result($id); if (!$stmt->fetch()) return;
+                    $id = (int)$id;
+                } finally { $reader->closeStmt(); }
             }
-            self::touch($id,false,true);
+            self::touch($id,$username,false,true);
             $_SESSION[self::KEY]['page'] = self::route();
         });
     }
 
-    public static function heartbeat(): bool
+    public static function heartbeat(string $actor): bool
     {
         $s = $_SESSION[self::KEY] ?? null;
-        return is_array($s) && is_int($s['user'] ?? null)
-            && self::safe(static fn()=>self::touch($s['user'],false,false));
+        return self::sessionFresh($_SESSION['dev_seen_at'] ?? null,time())
+            && is_array($s) && is_int($s['user'] ?? null) && ($s['actor'] ?? null) === $actor
+            && self::safe(static fn()=>self::touch($s['user'],$actor,false,false));
     }
 
     public static function logout(): void
@@ -160,7 +180,7 @@ final class IntranetDevPresence
     }
 
     /** Caller MUST have passed the independent monitor READ ACL. */
-    public static function renderPanel(array $filters): string
+    public static function renderPanel(array $filters, ConnexioIntranet $reader): string
     {
         if (!self::enabled()) return '';
         $esc = static fn($v)=>htmlspecialchars((string)$v,ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8');
@@ -198,14 +218,13 @@ final class IntranetDevPresence
                 $truncated = count($rows) > 100;
                 if ($truncated) array_pop($rows);
             } finally { $db->close(); }
-            $reader = new ConnexioIntranet();
+            // Reuse the physical DEV reader already verified by the page.
             $names = [];
+            $q = $reader->prepare('SELECT ID,USUARI FROM usuaris');
             try {
-                $reader->connectarBD();
-                $q = $reader->prepare('SELECT ID,USUARI FROM usuaris');
                 $q->execute(); $q->bind_result($id,$name);
                 while ($q->fetch()) $names[(int)$id] = $name;
-            } finally { $reader->desconectarBD(); }
+            } finally { $reader->closeStmt(); }
             $local = static fn(?string $v): string => $v === null ? '—' : (new DateTimeImmutable($v,$utc))->setTimezone($localZone)->format('d/m/Y H:i:s');
             asort($names, SORT_NATURAL | SORT_FLAG_CASE);
             $options = '<option value="0">Tots els usuaris</option>';

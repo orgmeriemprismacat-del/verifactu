@@ -33,21 +33,23 @@ final class IntranetDevPresenceAccess
         [$actor,$roles] = SifAuthenticatedActor::fromUser($user);
         $q = $reader->prepare('SELECT ID FROM rols WHERE UPPER(ROL)=? LIMIT 2');
         $name = 'SUPERADMIN';
-        $q->bind_param('s',$name); $q->execute(); $q->store_result();
-        if ($q->num_rows !== 1) throw new RuntimeException('Catàleg no disponible',503);
-        $q->bind_result($id);
-        if (!$q->fetch()) throw new RuntimeException('Catàleg no disponible',503);
-        $superadmin = (int)$id;
-        $reader->closeStmt();
+        try {
+            $q->bind_param('s',$name); $q->execute(); $q->store_result();
+            if ($q->num_rows !== 1) throw new RuntimeException('Catàleg no disponible',503);
+            $q->bind_result($id);
+            if (!$q->fetch()) throw new RuntimeException('Catàleg no disponible',503);
+            $superadmin = (int)$id;
+        } finally { $reader->closeStmt(); }
         $q = $reader->prepare('SELECT ROLS_VISUALITZAR FROM apartats WHERE BINARY URL=BINARY ? LIMIT 2');
         $route = self::ROUTE;
-        $q->bind_param('s',$route); $q->execute(); $q->store_result();
-        if ($q->num_rows !== 1) throw new RuntimeException('Apartat no autoritzat',403);
-        $q->bind_result($acl);
-        if (!$q->fetch() || !is_string($acl) || !self::canRead($actor,$roles,$acl,$superadmin)) {
-            throw new RuntimeException('Apartat no autoritzat',403);
-        }
-        $reader->closeStmt();
+        try {
+            $q->bind_param('s',$route); $q->execute(); $q->store_result();
+            if ($q->num_rows !== 1) throw new RuntimeException('Apartat no autoritzat',403);
+            $q->bind_result($acl);
+            if (!$q->fetch() || !is_string($acl) || !self::canRead($actor,$roles,$acl,$superadmin)) {
+                throw new RuntimeException('Apartat no autoritzat',403);
+            }
+        } finally { $reader->closeStmt(); }
     }
 
     /** Calendar-day bounds in Barcelona, end exclusive in UTC. */

@@ -16,8 +16,8 @@ try {
     if (!IntranetDevPresence::enabled()) throw new RuntimeException('Monitor no habilitat',404);
     require dirname(__DIR__).'/inc/comprovarSessio.php';
     $seen = $_SESSION['dev_seen_at'] ?? null;
-    if (!$configOk || session_status() !== PHP_SESSION_ACTIVE || !is_int($seen)
-        || $seen > time() || time()-$seen > 1800) throw new RuntimeException('Sessió caducada',401);
+    if (!$configOk || session_status() !== PHP_SESSION_ACTIVE
+        || !IntranetDevPresence::sessionFresh($seen,time())) throw new RuntimeException('Sessió caducada',401);
     $user = SifAuthenticatedActor::fromSerializedSession($_SESSION['usuari'] ?? null);
     $reader = new ConnexioIntranet(); $reader->connectarBD();
     // The ACL uses the same pinned physical DEV database as the monitor.
@@ -32,17 +32,18 @@ try {
     $reader->closeStmt();
     IntranetDevPresenceAccess::assertRead($reader,$user);
     $filters = IntranetDevPresenceAccess::filters($_GET);
-    $panel = IntranetDevPresence::renderPanel($filters);
     if ($fragment) {
-        $reader->desconectarBD(); $reader = null;
-        // A poll must never extend the authenticated session.
+        // Release the PHP session lock before the historical query; do not renew it.
         session_abort();
+        $panel = IntranetDevPresence::renderPanel($filters,$reader);
+        $reader->desconectarBD(); $reader = null;
         header("Content-Security-Policy: default-src 'none'; base-uri 'none'; frame-ancestors 'none'");
         echo $panel; exit;
     }
     $token = $_SESSION['dev_csrf'] ?? null;
     if (!is_string($token) || preg_match('/^[a-f0-9]{64}$/D',$token)!==1) throw new RuntimeException('Sessió caducada',401);
     $logoutField = '<input type="hidden" name="csrf" value="'.htmlspecialchars($token,ENT_QUOTES,'UTF-8').'">';
+    $panel = IntranetDevPresence::renderPanel($filters,$reader);
     $panel .= '<script defer src="/js/registre-accessos.js?v=20261211"></script>';
     $shell = IntranetDevHome::render($reader,$user,'',$logoutField,null,
         ['route'=>IntranetDevPresenceAccess::ROUTE,'content'=>$panel]);
