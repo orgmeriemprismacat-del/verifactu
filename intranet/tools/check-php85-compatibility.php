@@ -18,6 +18,13 @@ foreach ($files as $file) {
     ++$scanned;
     $tokens = array_values(array_filter(token_get_all($source), static fn ($token) => !is_array($token) || !in_array($token[0], [T_WHITESPACE, T_COMMENT, T_DOC_COMMENT], true)));
     foreach ($tokens as $i => $token) {
+        if ($token === '`') {
+            ++$findings;
+            $previous = $tokens[$i - 1] ?? null;
+            $following = $tokens[$i + 1] ?? null;
+            $line = is_array($following) ? $following[2] : (is_array($previous) ? $previous[2] : 1);
+            printf("%s:%d: review backtick shell operator\n", substr($path, strlen($root) + 1), $line);
+        }
         if (!is_array($token)) continue;
         [$id, $value, $line] = $token;
         $name = strtolower(ltrim($value, '\\'));
@@ -28,6 +35,8 @@ foreach ($files as $file) {
         $rule = null;
         if (in_array($id, [T_STRING, T_NAME_FULLY_QUALIFIED], true) && !$member && $next === '(') {
             if (in_array($name, $functions, true)) $rule = $name . '()';
+            elseif ($name === 'finfo_buffer') $rule = 'review finfo_buffer() context argument';
+            elseif (in_array($name, ['fgetcsv', 'fputcsv', 'str_getcsv'], true)) $rule = 'review explicit CSV escape argument (PHP 8.4+)';
             elseif ($name === 'array_key_exists' && is_array($arg) && strtolower($arg[1]) === 'null') $rule = 'array_key_exists(null, ...)';
         }
         if ($id === T_STRING && $name === 'null' && $prev === '[' && $next === ']') {
@@ -45,6 +54,7 @@ foreach ($files as $file) {
             $receiver = $tokens[$i - 2] ?? null;
             if (is_array($receiver) && in_array(strtolower(ltrim($receiver[1], '\\')), ['datetime', 'datetimeimmutable', 'datetimeinterface'], true)) $rule = 'deprecated DateTime RFC7231 constant';
         }
+        if ($id === T_STRING && in_array($name, ['__sleep', '__wakeup', '__debuginfo'], true) && is_array($prev) && $prev[0] === T_FUNCTION) $rule = 'review magic method ' . $value;
         if ($id === T_VARIABLE && $value === '$http_response_header') $rule = '$http_response_header';
         if (in_array($id, [T_INT_CAST, T_DOUBLE_CAST, T_BOOL_CAST, T_STRING_CAST], true) && preg_match('/^\(\s*(integer|double|boolean|binary)\s*\)$/i', $value)) $rule = 'non-canonical cast';
         if (in_array($id, [T_STRING, T_NAME_FULLY_QUALIFIED], true) && !$member && ($name === 'date_rfc7231' || str_starts_with($name, 'mhash_'))) $rule = 'deprecated constant';

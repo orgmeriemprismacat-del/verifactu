@@ -18,6 +18,12 @@ DateTimeImmutable::RFC7231;
 PDO::PGSQL_TRANSACTION_IDLE;
 PDO::SQLITE_DETERMINISTIC;
 (integer) 1;
+finfo_buffer($f, $data);
+fgetcsv($stream);
+fputcsv($stream, $row);
+str_getcsv($row);
+class Example { function __sleep() {} function __wakeup() {} function __debugInfo() {} }
+$x = `echo hello`;
 '''
 CLEAN = '''<?php
 $a = [null];
@@ -34,7 +40,7 @@ PDO::ATTR_ERRMODE;
 // $a[null];
 $x = '$a[null]';
 '''
-EXPECTED = ['null array offset'] * 5 + ['array_key_exists(null, ...)'] + ['deprecated DateTime RFC7231 constant'] * 2 + ['PDO driver constant'] * 2 + ['non-canonical cast']
+EXPECTED = ['null array offset'] * 5 + ['array_key_exists(null, ...)'] + ['deprecated DateTime RFC7231 constant'] * 2 + ['PDO driver constant'] * 2 + ['non-canonical cast', 'review finfo_buffer() context argument'] + ['review explicit CSV escape argument (PHP 8.4+)'] * 3 + ['review magic method __sleep', 'review magic method __wakeup', 'review magic method __debugInfo'] + ['review backtick shell operator'] * 2
 
 with tempfile.TemporaryDirectory() as tmp:
     source = pathlib.Path(tmp) / 'fixture.php'
