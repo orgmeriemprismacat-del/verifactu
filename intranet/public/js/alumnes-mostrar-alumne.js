@@ -191,7 +191,7 @@
         personalEditor = context;
         $('.prisma-edit-general, .prisma-edit-enrollment, .prisma-edit-payment').hide();
         section.append('<div id="prisma-personal-editor-actions" class="w-100 p-2 text-start">'
-            + (scope === 'payment' ? '<p class="small text-muted mb-2">Només es modifiquen els textos administratius de la matrícula. No es modifiquen imports, dates, fraccions ni factures.</p>' : '<p class="small text-muted mb-2">Només es modifica aquesta matrícula. DNI i correu es mantenen en consulta; no es modifiquen factures ni pagaments.</p>')
+            + (scope === 'payment' ? '<p class="small text-muted mb-2">Només es modifiquen observacions i dades de reclamació. No es modifiquen imports, data de pagament, fraccions ni factures.</p>' : '<p class="small text-muted mb-2">Només es modifica aquesta matrícula. DNI i correu es mantenen en consulta; no es modifiquen factures ni pagaments.</p>')
             + '<p id="prisma-personal-editor-status" role="status" aria-live="polite" class="small mb-2"></p>'
             + '<button id="prisma-personal-save" type="button" class="btn btn-primary me-2" disabled>Desa</button>'
             + '<button id="prisma-personal-cancel" type="button" class="btn btn-secondary">Cancel·la</button></div>');
@@ -208,7 +208,7 @@
                     var key = field.key;
                     var generalId = Object.prototype.hasOwnProperty.call(personalGeneralFields, key) ? personalGeneralFields[key] : '';
                     if (scope === 'payment') {
-                        if (key !== 'pag_observacions' && key !== 'reclamat') return;
+                        if (key !== 'pag_observacions' && key !== 'reclamat' && key !== 'data_reclamacio') return;
                     } else if (!generalId && !(scope === 'enrollment' && (key === 'observacions' || key === 'comentaris'))) return;
                     if (!field.editable || (field.value !== null && typeof field.value !== 'string')) { unavailable += 1; return; }
                     var target = context.section.find('#' + (scope === 'general' ? generalId : (scope === 'payment' ? 'prisma-payment-field-' : 'prisma-academic-field-') + key));
@@ -219,6 +219,10 @@
                         .attr('maxlength', String(field.max)).prop('required', !!field.required)
                         .val(field.value === null ? '' : field.value);
                     if (key === 'telefon') control.attr('inputmode', 'numeric');
+                    if (key === 'data_reclamacio') {
+                        control.attr('placeholder', 'AAAA-MM-DD HH:MM:SS')
+                            .attr('title', 'Data (AAAA-MM-DD) o data i hora (AAAA-MM-DD HH:MM:SS). Buida per eliminar-la.');
+                    }
                     target.addClass('prisma-personal-original').hide().after(control);
                     context.fields.push({key: key, old: field.value, multiline: !!field.multiline});
                 });
@@ -259,7 +263,7 @@
                 // applying local edits to a potentially stale row.
                 if (context.scope === 'payment') {
                     openAcademicDetail(context.id);
-                    notice('Observacions de pagament desades correctament.', false);
+                    notice('Dades administratives de pagament desades correctament.', false);
                 } else {
                     showStudent(context.dni, undefined, 'Dades personals desades correctament.');
                 }

@@ -202,8 +202,8 @@ final class IntranetEnrollmentPaymentReader
             $html .= '<p><a class="btn btn-outline-primary" href="/alumnes-autoritzar-pagador.php?id_insc='
                 . $id . '" target="_blank" rel="noopener noreferrer">Consultar o gestionar el pagador autoritzat (OTP)</a></p>';
         }
-        $html .= '<p class="small mb-0" role="status">Només es poden editar les observacions i el text de reclamació amb permís. '
-            . 'Imports, dates de pagament, data de reclamació, fraccionament, desar i enviar, recordatoris, enllaços i cobrament '
+        $html .= '<p class="small mb-0" role="status">Només es poden editar les observacions, el text i la data de reclamació amb permís. '
+            . 'Imports, data de pagament, fraccionament, desar i enviar, recordatoris, enllaços i cobrament '
             . 'continuen bloquejats fins a l’acceptació del circuit transitori.</p></div></section>';
         return $html;
     }

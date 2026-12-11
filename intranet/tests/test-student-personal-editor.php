@@ -68,15 +68,29 @@ foreach (['PACK|21', 'PACK_ORDINAL|2', 'PACK_TOTAL|100.00', 'RID|abc', 'RH1|def'
 }
 $p = $plan('enrollment', ['comentaris'=>['old'=>'CURS REGAL', 'value'=>'Comentari nou']]);
 $check(str_contains($p['sql'], 'COMENTARIS'), 'Ordinary comment still editable');
-$check(array_keys(IntranetStudentPersonalEditor::fields('payment')) === ['pag_observacions','reclamat'], 'Payment metadata closed list');
+$check(array_keys(IntranetStudentPersonalEditor::fields('payment')) === ['pag_observacions','reclamat','data_reclamacio'], 'Payment metadata closed list');
 $p = $plan('payment', ['pag_observacions'=>['old'=>null,'value'=>'Nota de pagament'], 'reclamat'=>['old'=>'Avís anterior','value'=>'Avís nou']]);
 $check($p['params'] === ['Nota de pagament','Avís nou',42,'TEST-1',null,'Avís anterior'], 'Payment notes CAS parameters');
 $check(str_contains($p['sql'], 'WHERE i.ID = ? AND i.DNI = ?') && !str_contains($p['sql'], 'newer'), 'Only selected enrollment');
-foreach (['a_pagar','pagament','data_pag','idpag','factura_relacionada','fraccio','fraccionat','data_reclamacio','nom','observacions'] as $key) {
+foreach (['a_pagar','pagament','data_pag','idpag','factura_relacionada','fraccio','fraccionat','nom','observacions'] as $key) {
     $reject('payment', [$key=>['old'=>'1','value'=>'2']]);
 }
 $reject('payment', ['pag_observacions'=>['old'=>'PACK|21','value'=>'Nota']]);
 $reject('payment', ['reclamat'=>['old'=>'Nota','value'=>'<script>']]);
 $reject('payment', ['pag_observacions'=>['old'=>'Nota','value'=>str_repeat('a',4001)]]);
 $reject('enrollment', ['pag_observacions'=>['old'=>'Nota','value'=>'Nova']]);
+$p = $plan('payment', ['data_reclamacio'=>['old'=>null,'value'=>'2026-12-11']]);
+$check($p['params'] === ['2026-12-11 00:00:00',42,'TEST-1',null], 'Claim date optional time');
+$check(str_contains($p['sql'], 'data_reclamacio') && !str_contains($p['sql'], 'DATA PAG'), 'Claim date only');
+$p = $plan('payment', ['data_reclamacio'=>['old'=>'2026-12-10 09:30:12','value'=>'']]);
+$check($p['params'] === [null,42,'TEST-1','2026-12-10 09:30:12'], 'Clear claim date to NULL with exact previous timestamp');
+$p = $plan('payment', ['data_reclamacio'=>['old'=>'2026-12-10 09:30:12','value'=>'2028-02-29 12:34:56'], 'reclamat'=>['old'=>'Avís','value'=>'Segon avís']]);
+$check($p['params'] === ['2028-02-29 12:34:56','Segon avís',42,'TEST-1','2026-12-10 09:30:12','Avís'], 'Claim date and text saved atomically');
+foreach (['2026-02-29','2026-04-31','2026-12-11 24:00:00','2026-12-11 12:60:00','2026-12-11 12:00:60','0000-00-00','11/12/2026','2026-12-11 12:00','2026-12-11 00:00:00x',null] as $value) {
+    $reject('payment', ['data_reclamacio'=>['old'=>null,'value'=>$value]]);
+}
+$reject('payment', ['data_reclamacio'=>['old'=>'0000-00-00 00:00:00','value'=>'2026-12-11']]);
+$reject('payment', ['data_reclamacio'=>['old'=>'2026-12-11 00:00:00','value'=>'2026-12-11']]);
+$reject('payment', ['data_reclamacio'=>['old'=>null,'value'=>'']]);
+$reject('enrollment', ['data_reclamacio'=>['old'=>null,'value'=>'2026-12-11']]);
 echo 'STUDENT_PERSONAL_EDITOR: ' . $checks . ' PASS (validation and SQL plan; no DB)' . PHP_EOL;
