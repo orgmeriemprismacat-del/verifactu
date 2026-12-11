@@ -1,6 +1,6 @@
 ## 2026-12-11 · DEC-INTRA-DEV-PRESENCE-2026-12-11-01 — Monitor d'accessos INTRANET-DEV
 
-**ACORDADA per Meriem:** registre de sessions i activitat DEV per planificar desplegaments, amb consulta restringida i sense afectar facturació. [Decisió](DEC-INTRA-DEV-PRESENCE-2026-12-11-01.md). Candidat amb flag OFF; retenció física, QA i desplegament pendents.
+**ACORDADA per Meriem:** registre de sessions i activitat DEV per planificar desplegaments, amb apartat independent Developer → Registre d'accessos i ACL READ pròpia, sense afectar facturació. [Decisió](DEC-INTRA-DEV-PRESENCE-2026-12-11-01.md). Candidat amb flag OFF; retenció física, QA i desplegament pendents.
 
 ---
 

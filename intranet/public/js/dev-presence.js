@@ -9,7 +9,7 @@
         try {
             const response = await fetch('/dev-presence-heartbeat.php', {
                 method: 'POST', credentials: 'same-origin', cache: 'no-store',
-                headers: {'X-CSRF-Token': csrf}, redirect: 'error', referrerPolicy: 'no-referrer'
+                headers: {'X-CSRF-Token': csrf}, redirect: 'error', referrerPolicy: 'origin'
             });
             if ([401,403,404].includes(response.status)) stopped = true;
         } catch (_) { /* Network failure is not a session failure. */ }

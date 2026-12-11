@@ -27,7 +27,7 @@ final class IntranetDevPresence
     {
         $token = self::csrf();
         if (!self::enabled() || $token === null) return '';
-        return '<script defer src="/js/dev-presence.js?v=20261211-2" data-presence-token="' . $token . '"></script>';
+        return '<script defer src="/js/dev-presence.js?v=20261211-3" data-presence-token="' . $token . '"></script>';
     }
 
     private static function db(): mysqli
@@ -115,7 +115,8 @@ final class IntranetDevPresence
     public static function observe(ConnexioIntranet $reader, string $username): void
     {
         if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'GET'
-            || str_contains((string)($_SERVER['SCRIPT_FILENAME'] ?? ''), '/ajax/')) return;
+            || str_contains((string)($_SERVER['SCRIPT_FILENAME'] ?? ''), '/ajax/')
+            || (self::route() === 'registre-accessos.php' && ($_GET['fragment'] ?? null) === '1')) return;
         self::safe(static function() use ($reader,$username): void {
             $s = $_SESSION[self::KEY] ?? null;
             if (is_array($s) && is_int($s['user'] ?? null)) {
@@ -158,8 +159,8 @@ final class IntranetDevPresence
             : ($seconds <= 600 ? 'Sense senyal recent' : 'No detectada'));
     }
 
-    /** Caller MUST have passed the existing access-manager owner, role and ACL checks. */
-    public static function renderPanel(): string
+    /** Caller MUST have passed the independent monitor READ ACL. */
+    public static function renderPanel(array $filters): string
     {
         if (!self::enabled()) return '';
         $esc = static fn($v)=>htmlspecialchars((string)$v,ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8');
@@ -181,12 +182,21 @@ final class IntranetDevPresence
                     $summary->bind_result($active,$quiet,$logins);
                     if (!$summary->fetch()) throw new RuntimeException('PRESENCE_SUMMARY');
                 } finally { $summary->close(); }
-                $result = $db->query('SELECT USER_ID,LOGIN_AT,FIRST_SEEN_AT,LAST_SEEN_AT,LAST_ACTIVITY_AT,LAST_PAGE,LOGOUT_AT,
+                $filterFrom = $filters['fromUtc'];
+                $filterUntil = $filters['untilUtc'];
+                $filterUser = $filters['user'];
+                $stmt = $db->prepare('SELECT USER_ID,LOGIN_AT,FIRST_SEEN_AT,LAST_SEEN_AT,LAST_ACTIVITY_AT,LAST_PAGE,LOGOUT_AT,
                     TIMESTAMPDIFF(SECOND,LAST_SEEN_AT,UTC_TIMESTAMP()) AS AGE_SECONDS
                     FROM intranet_access_log
-                    WHERE LAST_SEEN_AT >= UTC_TIMESTAMP() - INTERVAL 30 DAY
-                    ORDER BY (LOGOUT_AT IS NULL AND LAST_SEEN_AT >= UTC_TIMESTAMP() - INTERVAL 10 MINUTE) DESC,LAST_SEEN_AT DESC LIMIT 100');
-                $rows = $result->fetch_all(MYSQLI_ASSOC); $result->free();
+                    WHERE LAST_SEEN_AT >= ? AND LAST_SEEN_AT < ? AND (?=0 OR USER_ID=?)
+                    ORDER BY (LOGOUT_AT IS NULL AND LAST_SEEN_AT >= UTC_TIMESTAMP() - INTERVAL 10 MINUTE) DESC,LAST_SEEN_AT DESC LIMIT 101');
+                try {
+                    $stmt->bind_param('ssii',$filterFrom,$filterUntil,$filterUser,$filterUser);
+                    $stmt->execute(); $result = $stmt->get_result();
+                    $rows = $result->fetch_all(MYSQLI_ASSOC); $result->free();
+                } finally { $stmt->close(); }
+                $truncated = count($rows) > 100;
+                if ($truncated) array_pop($rows);
             } finally { $db->close(); }
             $reader = new ConnexioIntranet();
             $names = [];
@@ -197,9 +207,22 @@ final class IntranetDevPresence
                 while ($q->fetch()) $names[(int)$id] = $name;
             } finally { $reader->desconectarBD(); }
             $local = static fn(?string $v): string => $v === null ? '—' : (new DateTimeImmutable($v,$utc))->setTimezone($localZone)->format('d/m/Y H:i:s');
+            asort($names, SORT_NATURAL | SORT_FLAG_CASE);
+            $options = '<option value="0">Tots els usuaris</option>';
+            if ($filters['user'] > 0 && !isset($names[$filters['user']])) $names[$filters['user']] = '#'.$filters['user'];
+            foreach ($names as $id=>$name) {
+                $options .= '<option value="'.(int)$id.'"'.((int)$id === $filters['user'] ? ' selected' : '').'>'.$esc($name).'</option>';
+            }
             $html = '<section class="card card-blau mb-3"><div class="card-header"><h2 class="h5 mb-0">Activitat INTRANET-DEV</h2></div><div class="card-body">'
-                . '<div class="row mb-3"><div class="col"><strong>'.(int)$active.'</strong> usuaris amb senyal recent</div><div class="col"><strong>'.(int)$quiet.'</strong> sessions sense senyal de 2 a 10 min</div><div class="col"><strong>'.(int)$logins.'</strong> inicis de sessió avui</div></div>'
-                . '<p>Últimes 100 sessions detectades (30 dies). Hores de Barcelona. Recarrega per actualitzar. El senyal no acredita activitat humana ni garanteix que sigui segur desplegar.</p>'
+                . '<form method="get" action="/developer/registre-accessos/" class="row g-2 mb-3" id="presence-filters">'
+                . '<div class="col-md-4"><label for="presence-user">Usuari</label><select class="form-select" name="user" id="presence-user">'.$options.'</select></div>'
+                . '<div class="col-md-3"><label for="presence-from">Des de</label><input class="form-control" type="date" name="from" id="presence-from" required value="'.$esc($filters['from']).'"></div>'
+                . '<div class="col-md-3"><label for="presence-to">Fins a</label><input class="form-control" type="date" name="to" id="presence-to" required value="'.$esc($filters['to']).'"></div>'
+                . '<div class="col-md-2"><button class="btn btn-primary" type="submit">Filtrar</button> <a href="/developer/registre-accessos/">Netejar</a></div></form>'
+                . '<p id="presence-refresh-status" role="status">Actualització automàtica cada 60 segons mentre la pantalla sigui visible.</p>'
+                . '<div id="presence-results"><div class="row mb-3"><div class="col"><strong>'.(int)$active.'</strong> usuaris amb senyal recent</div><div class="col"><strong>'.(int)$quiet.'</strong> sessions sense senyal de 2 a 10 min</div><div class="col"><strong>'.(int)$logins.'</strong> inicis de sessió avui</div></div>'
+                 . '<p>Comptadors globals; l’històric es filtra per data de l’últim senyal. Hores de Barcelona. Actualitzat: '.$esc($local(gmdate('Y-m-d H:i:s'))).'. El senyal no acredita activitat humana ni garanteix que sigui segur desplegar.</p>'
+                . ($truncated ? '<p class="alert alert-info">Es mostren 100 sessions. Acota els filtres per veure altres registres.</p>' : '')
                 . '<div class="table-responsive"><table class="table table-sm"><thead><tr><th>Usuari</th><th>Estat</th><th>Login / detecció</th><th>Últim senyal</th><th>Última navegació</th><th>Controlador</th><th>Sortida</th></tr></thead><tbody>';
             foreach ($rows as $r) {
                 $id = (int)$r['USER_ID'];
@@ -209,10 +232,10 @@ final class IntranetDevPresence
                     .'</td><td>'.$esc($local($r['LOGOUT_AT'])).'</td></tr>';
             }
             if ($rows === []) $html .= '<tr><td colspan="7">Encara no hi ha sessions registrades.</td></tr>';
-            return $html.'</tbody></table></div></div></section>';
+            return $html.'</tbody></table></div></div></div></section>';
         } catch (Throwable) {
             error_log('INTRA_DEV_PRESENCE_PANEL_UNAVAILABLE');
-            return '<p class="alert alert-warning">Monitor DEV no disponible. No es pot determinar si hi ha sessions obertes.</p>';
+            return '<div id="presence-results"><p class="alert alert-warning">Monitor DEV no disponible. No es pot determinar si hi ha sessions obertes.</p></div>';
         }
     }
 }

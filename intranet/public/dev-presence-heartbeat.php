@@ -10,7 +10,9 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') { header('Allow: POST'); http
 if (!in_array($_SERVER['HTTP_ORIGIN'] ?? '', ['https://intranet-dev.prisma.cat','https://intranet-dev.prisma.cat:443'], true)
     || (int)($_SERVER['CONTENT_LENGTH'] ?? 0) > 1024) { http_response_code(403); exit; }
 require dirname(__DIR__).'/app/inc/comprovarSessio.php';
-if (!$configOk || session_status() !== PHP_SESSION_ACTIVE) {
+$lastSeen = $_SESSION['dev_seen_at'] ?? null;
+if (!$configOk || session_status() !== PHP_SESSION_ACTIVE || !is_int($lastSeen)
+    || $lastSeen > time() || time() - $lastSeen > 1800) {
     if (session_status() === PHP_SESSION_ACTIVE) session_abort();
     http_response_code(401); exit;
 }

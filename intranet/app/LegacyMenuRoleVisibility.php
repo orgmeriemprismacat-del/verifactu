@@ -16,7 +16,7 @@ final class LegacyMenuRoleVisibility
         // Validar descomptes uses exactly its apartats ACL, including any
         // numeric role formerly hidden by the historical menu exclusions.
         [$discounts, $discountParams] = self::forColumn($roles, "apartats.ROLS_VISUALITZAR", true);
-        return ['(' . $where . " OR (apartats.URL IN ('/alumnes/validar-descomptes/', '/dades/historic/validacio-descomptes/') AND "
+        return ['(' . $where . " OR (apartats.URL IN ('/alumnes/validar-descomptes/', '/dades/historic/validacio-descomptes/', '/developer/registre-accessos/') AND "
             . $discounts . '))', array_merge($params, $discountParams)];
     }
 
