@@ -307,27 +307,20 @@ final class PaymentAccessOtpService
             $authorization, $challenge, $actorType, $hash]);
     }
 
-    /** Historical recovery must prove knowledge of the current authorised address
-     * before it can request an OTP. Never return the address or recipient data.
-     */
-    public function assertRecoveryRecipient(string $token, string $email): void
-    {
-        $email = strtolower(trim($email));
-        if (strlen($email) > 254 || !filter_var($email, FILTER_VALIDATE_EMAIL)) {
-            throw new \RuntimeException('PAYMENT_OTP_RECOVERY_DENIED', 403);
-        }
-        $contact = $this->contact(self::claims($token));
-        if (!hash_equals($contact['email_hash'], hash('sha256', $email))) {
-            throw new \RuntimeException('PAYMENT_OTP_RECOVERY_DENIED', 403);
-        }
-    }
-
-    public function request(string $token): array
+    public function request(string $token, ?string $recoveryEmail = null): array
     {
         $this->diagnosticStage = 'TOKEN';
         $claims = self::claims($token);
         $this->diagnosticStage = 'CONTACT';
         $contact = $this->contact($claims);
+        // Validate the same contact snapshot that will receive the OTP.
+        if ($recoveryEmail !== null) {
+            $email = strtolower(trim($recoveryEmail));
+            if (strlen($email) > 254 || !filter_var($email, FILTER_VALIDATE_EMAIL)
+                || !hash_equals($contact['email_hash'], hash('sha256', $email))) {
+                throw new \RuntimeException('PAYMENT_OTP_RECOVERY_DENIED', 403);
+            }
+        }
         $claims['source'] = $contact['source'];
         // Validate prerequisites BEFORE persisting a challenge. Missing
         // SMTP credentials, PHPMailer, QA inbox or a recently added column
