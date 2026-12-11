@@ -38,6 +38,7 @@ else {
 		<meta name="viewport" content="width=device-width, initial-scale=1">
 		<meta name="csrf-token-alumnes-lifecycle" content="<?php echo htmlspecialchars($csrfAlumnesLifecycle, ENT_QUOTES, 'UTF-8'); ?>">
 		<meta name="csrf-token-alumne-consulta" content="<?php echo htmlspecialchars($csrfConsultaAlumne, ENT_QUOTES, 'UTF-8'); ?>">
+        <meta name="intra-academic-identity-preview" content="<?php echo getenv('SIF_ENV') === 'development' && getenv('INTRA_ACADEMIC_IDENTITY_PREVIEW_ENABLED') === '1' ? '1' : '0'; ?>">
 <?php if ($uc116DiscountSummaryAuthorized): ?>
         <meta name="csrf-token-uc116-discount-summary" content="<?php echo htmlspecialchars($csrfUc116DiscountSummary, ENT_QUOTES, 'UTF-8'); ?>">
 <?php endif; ?>
@@ -144,7 +145,7 @@ else {
 		<link rel="stylesheet" href="/css/modals.min.css?ver=1.0"/>
 		<link rel="stylesheet" href="/css/alumnes-mostrar-alumne.css?ver=1.1-certificat"/>
 		<script src="/js/general_v5.js?ver=1.0"></script>
-		<script src="/js/alumnes-mostrar-alumne.js?ver=2.13-dev-consulta-tipus-20261128"></script>
+		<script src="/js/alumnes-mostrar-alumne.js?ver=2.14-dev-identitat-preview-20261128"></script>
 
 <?php if (getenv('SIF_UC042_ECONOMIC_UI_ENABLED') === '1') { ?>
 		<script src="/js/alumnes-mostrar-alumne-economica-sif.js?ver=1.1"></script>

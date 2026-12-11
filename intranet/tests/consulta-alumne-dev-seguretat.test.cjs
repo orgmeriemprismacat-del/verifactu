@@ -20,6 +20,7 @@ const source = {
   academicReader: read('app/IntranetEnrollmentAcademicReader.php'),
   courseNavigation: read('app/IntranetEnrollmentCourseNavigation.php'),
   personalEditor: read('app/IntranetStudentPersonalEditor.php'),
+  identityEditor: read('app/IntranetStudentIdentityEditor.php'),
   kindReader: read('app/IntranetEnrollmentKindReader.php'),
   methodFilter: read('app/IntranetStudentPaymentMethodFilter.php'),
   sifClient: read('app/SifInternalApiClient.php'),
@@ -33,7 +34,7 @@ check(source.gateway.includes('IntranetPublicBoundary::enforce(__FILE__)'), 'Gat
 check(source.gateway.includes("'/app/ajax/alumnes/consulta.php'"), 'Gateway is fixed');
 check(source.page.includes('csrf-token-alumne-consulta'), 'Page supplies scoped CSRF');
 check(source.page.includes('IntranetMutationCsrf::token('), 'Server issues scoped CSRF');
-check(source.page.includes('src="/js/alumnes-mostrar-alumne.js?ver=2.13-dev-consulta-tipus-20261128"'), 'Page uses new JS');
+check(source.page.includes('src="/js/alumnes-mostrar-alumne.js?ver=2.14-dev-identitat-preview-20261128"'), 'Page uses new JS');
 check(!source.page.includes("getenv('SIF_COURSE_CHANGE_UI_ENABLED')"), 'Page does not attach course-change JS');
 check(!source.page.includes("getenv('SIF_ENROLLMENT_CANCELLATION_UI_ENABLED')"), 'Page does not attach cancellation JS');
 check(source.boundary.includes("SIF_ENV") && source.boundary.includes("'development'"), 'Backend limited to DEV');
@@ -50,7 +51,7 @@ check(source.boundary.includes('cns-informacio') && source.boundary.includes('mo
     'Server replaces original information control only for the student view and strips legacy modal');
 check(source.boundary.includes("$class === 'editar-apartat'"), 'Server strips general personal-edit buttons');
 check(source.endpoint.includes("$getActions = ['page']"), 'Only the public skeleton is loaded by GET');
-check(source.endpoint.includes("$postReadActions = ['search', 'list', 'student', 'notes', 'enrollment_academic', 'personal_fields', 'enrollment_kind']"), 'Personal-data searches, lists, students and notes are READ-only POST');
+check(source.endpoint.includes("$postReadActions = ['search', 'list', 'student', 'notes', 'enrollment_academic', 'personal_fields', 'enrollment_kind', 'identity_fields', 'identity_preview']"), 'Personal-data searches, lists, students and notes are READ-only POST');
 check(source.endpoint.includes("$write = $method === 'POST' && in_array($action, $postActions, true)"),
     'List read-only POST does not require WRITE ACL');
 check(source.endpoint.includes("in_array($action, $postReadActions, true)") &&
@@ -288,5 +289,21 @@ check(source.kindReader.includes('ENT_QUOTES | ENT_SUBSTITUTE') &&
 check(source.personalEditor.includes('technicalObservation($column, $raw)') &&
     source.personalEditor.includes('!self::technicalObservation($field[0], $value)'),
     'Technical PACK and gift markers cannot be removed or inserted via free-form notes');
+check(source.identityEditor.includes("getenv('INTRA_ACADEMIC_IDENTITY_PREVIEW_ENABLED') !== '1'") &&
+    source.identityEditor.includes("'can_save'=>false") &&
+    !/\b(?:INSERT INTO|UPDATE inscripcions|DELETE FROM)\b/.test(source.identityEditor),
+    'Identity candidate is disabled by default and read-only');
+check(source.endpoint.includes("if ($action === 'identity_fields' || $action === 'identity_preview')") &&
+    source.endpoint.includes('IntranetStudentIdentityEditor::assertPreviewEnabled()') &&
+    !source.endpoint.includes("'identity_save'"),
+    'Only preview POST actions, no save endpoint');
+check(source.identityEditor.includes('DOCUMENT_DESTI_EXISTENT') &&
+    source.identityEditor.includes('IDPAG_COMPARTIT_O_INCONSISTENT') &&
+    source.identityEditor.includes('PAY_I_AUDITORIA_PENDENTS'),
+    'Preview exposes blockers, does not authorize identity mutation');
+check(source.client.includes("context.mode === 'identity-preview'") &&
+    source.client.includes("read('identity_preview'") &&
+    source.client.includes("response.can_save !== false"),
+    'Identity UI never submits generic personal save');
 new Function(source.client); // syntax only; does not run the code
 console.log('Consulta alumne DEV static contract: ' + count + ' PASS / 0 FAIL (sense HTTP/BD/Comvive)');

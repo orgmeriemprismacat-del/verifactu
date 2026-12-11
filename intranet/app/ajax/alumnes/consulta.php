@@ -62,7 +62,7 @@ try {
     $method = strtoupper((string) ($_SERVER['REQUEST_METHOD'] ?? ''));
     $action = $_GET['action'] ?? null;
     $getActions = ['page'];
-    $postReadActions = ['search', 'list', 'student', 'notes', 'enrollment_academic', 'personal_fields', 'enrollment_kind'];
+    $postReadActions = ['search', 'list', 'student', 'notes', 'enrollment_academic', 'personal_fields', 'enrollment_kind', 'identity_fields', 'identity_preview'];
     $postActions = ['add_note', 'hide_note', 'personal_save'];
     if (!is_string($action) || !in_array(
         $action, array_merge($getActions, $postReadActions, $postActions), true
@@ -277,6 +277,31 @@ try {
         $dni = $studentId($input['dni']);
         require_once $root . '/app/IntranetStudentPersonalEditor.php';
         $renderJson(IntranetStudentPersonalEditor::snapshot($input['scope'], $id, $dni));
+        return;
+    }
+    if ($action === 'identity_fields' || $action === 'identity_preview') {
+        // Read-only, but personal editor access is restricted to WRITE roles.
+        // No endpoint for identity_save exists until PAY/audit acceptance.
+        IntranetStudentConsultationAccess::requireEditPermission($user);
+        require_once $root . '/app/IntranetStudentIdentityEditor.php';
+        IntranetStudentIdentityEditor::assertPreviewEnabled();
+        $input = $body(5000);
+        $fields = $action === 'identity_fields' ? ['scope','id','dni']
+            : ['scope','id','dni','expected','proposed','reason'];
+        if (!$hasExactFields($input, $fields) || !is_string($input['scope'])) {
+            throw new RuntimeException('Camps d’identitat invàlids', 422);
+        }
+        $id = $positiveId($input['id']);
+        $dni = $studentId($input['dni']);
+        if ($action === 'identity_fields') {
+            $renderJson(IntranetStudentIdentityEditor::snapshot($input['scope'],$id,$dni));
+            return;
+        }
+        if (!is_array($input['expected']) || !is_array($input['proposed']) || !is_string($input['reason'])) {
+            throw new RuntimeException('Camps d’identitat invàlids',422);
+        }
+        $renderJson(IntranetStudentIdentityEditor::preview($input['scope'],$id,$dni,
+            $input['expected'],$input['proposed'],$input['reason']));
         return;
     }
     if ($action === 'enrollment_kind') {
