@@ -1,0 +1,22 @@
+body { margin: 0; color: #233447; background: #f5f7fa; font-family: system-ui, sans-serif; }
+main { max-width: 76rem; margin: auto; padding: 1.25rem; }
+h1, h2 { color: #234f78; }
+form { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem; }
+input, button { font: inherit; padding: .65rem; }
+button { cursor: pointer; background: #234f78; color: white; border: 0; border-radius: .25rem; }
+section section { padding: 1rem; margin-block: 1rem; background: white; border: 1px solid #d5dce5; border-radius: .4rem; overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; table-layout: fixed; }
+th, td { padding: .6rem; text-align: left; vertical-align: top; border-bottom: 1px solid #d5dce5; overflow-wrap: anywhere; white-space: pre-wrap; }
+.difference { background: #fff3d4; }
+@media (max-width: 480px) { main { padding: .75rem; } th, td { padding: .35rem; } form input { max-width: 100%; } }
+
+#course-advanced { flex-basis: 100%; }
+#course-advanced summary { cursor: pointer; color: #234f78; font-weight: 600; }
+.course-filters { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem; padding: .8rem 0; }
+.course-filters select { font: inherit; padding: .65rem; }
+#course-year { width: 5rem; }
+#course-kind { width: 9rem; }
+.course-list-scroll { overflow-x: auto; }
+.course-list-scroll table { min-width: 62rem; table-layout: auto; }
+.course-sort { color: #234f78; background: transparent; padding: .15rem; text-decoration: underline; }
+button:focus-visible, summary:focus-visible { outline: 2px solid #234f78; outline-offset: 3px; }

@@ -23,6 +23,8 @@ RewriteRule ^notificacions/?$ index.php?vista=notificacions [END,QSA]
 RewriteRule ^developer/gestionar-accessos/?$ gestionar-accessos.php [END,QSA]
 RewriteRule ^superadministracio/gestionar-accessos/?$ gestionar-accessos.php [END,QSA]
 RewriteRule ^alumnes/mostrar-alumne/?$ alumnes-mostrar-alumne.php [END,QSA]
+# #2022: candidate; controller denies unless explicitly enabled after acceptance.
+RewriteRule ^curs/mostrar-curs/?$ curs-mostrar-curs.php [END,QSA]
 RewriteRule ^alumnes/factura/?$ alumnes-factura.php [END,QSA]
 RewriteRule ^alumnes/pagaments/?$ alumnes-pagaments.php [END,QSA]
 # Validar descomptes: ruta historica amb gateway autenticat a public/.

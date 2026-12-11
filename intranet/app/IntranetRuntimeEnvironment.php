@@ -70,6 +70,8 @@ final class IntranetRuntimeEnvironment
             'SIF_INTERNAL_API_SIGNED_PATH',
         ] as $name) $keys[] = $name;
         foreach ([
+            // #2022 candidate; reading the key does not enable the course route.
+            'INTRA_COURSE_CONSULTATION_DEV_ENABLED',
             'INTRANET_ACCESS_MANAGER_ENABLED',
             'INTRANET_ACCESS_MANAGER_WRITE_ENABLED',
             'INTRANET_ACCESS_MANAGER_PASSWORD_RESET_ENABLED',
