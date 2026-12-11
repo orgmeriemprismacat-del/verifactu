@@ -346,6 +346,9 @@ final class SifInternalUsocClient
                 'content' => $body,
                 'timeout' => $this->timeout,
                 'ignore_errors' => true,
+                // Match cURL: never forward signed headers to a redirect target.
+                'follow_location' => 0,
+                'max_redirects' => 0,
             ],
         ]);
         http_clear_last_response_headers();

@@ -37,8 +37,8 @@ foreach ($classes as $class) {
             && ($document ? $result['bytes'] : $result[1]) === '{"fixture":true}', $class . ' status/body ' . $status);
         if ($document) check(($result['headers']['x-fixture'] ?? null) === 'local', $class . ' header ' . $status);
     }
-    // USOC previously followed Location in streams; do not silently change that policy here.
-    $redirect = $class === 'SifInternalUsocClient' ? '/status/302' : '/redirect';
+    // All eight clients must leave signed requests at their original endpoint.
+    $redirect = '/redirect';
     if ($rejectsRedirect) {
         try {
             $call($redirect);

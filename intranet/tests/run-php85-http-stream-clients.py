@@ -7,7 +7,18 @@ import threading
 from pathlib import Path
 
 class Handler(http.server.BaseHTTPRequestHandler):
+    redirect_hits = 0
+
+    def do_GET(self):
+        if self.path == '/redirect-target':
+            type(self).redirect_hits += 1
+        self.send_error(404)
+
     def do_POST(self):
+        if self.path == '/redirect-target':
+            type(self).redirect_hits += 1
+            self.send_error(404)
+            return
         body = self.rfile.read(int(self.headers['Content-Length']))
         if self.path == '/disconnect':
             self.close_connection = True
@@ -28,7 +39,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
             return
         self.send_response(status)
         if self.path == '/redirect':
-            self.send_header('Location', '/status/200')
+            self.send_header('Location', '/redirect-target')
         self.send_header('X-Fixture', 'local')
         self.send_header('Content-Length', str(len(body)))
         self.end_headers()
@@ -50,6 +61,9 @@ if __name__ == '__main__':
             str(Path(__file__).with_name('test-php85-http-stream-clients.php')),
             f'http://127.0.0.1:{server.server_port}',
         ], check=True, timeout=90)
+        if Handler.redirect_hits:
+            raise AssertionError(f'Unexpected redirected requests: {Handler.redirect_hits}')
+        print('PASS no requests reached the redirect target')
     finally:
         server.shutdown()
         server.server_close()
