@@ -4,7 +4,7 @@
     * @brief Conté tota la informació relacionada amb un MailSMTP
 */
 class MailSMTPComviveBBCC {
-    private $mailer; /**< Text PHPMailerAutoload*/
+    private $mailer; /**< PHPMailer 7.x */
     private $firma; /**< Text firma del missatge */
 
    /*********************************** FUNCIONS CONSTRUCTORS ***********************************/
@@ -20,8 +20,8 @@ class MailSMTPComviveBBCC {
    public function __construct($username, $password, $nomFrom, $correuFrom, $nomReply, $correuReply, $nomTo, $correuTo, $subject, $missatge, $qui, $departament) {
       date_default_timezone_set('Europe/Madrid');
 
-      require_once dirname(__DIR__) . '/private/vendor/PHPMailerAutoload.php';
-      $this->mailer = new PHPMailer;
+      require_once __DIR__ . '/IntranetPhpMailerLoader.php';
+      $this->mailer = new \PHPMailer\PHPMailer\PHPMailer();
       $this->mailer->CharSet = 'UTF-8';
       $this->mailer->isSMTP();
       $this->mailer->SMTPDebug = 0;
@@ -70,8 +70,12 @@ class MailSMTPComviveBBCC {
       $this->mailer->msgHTML($missatges);
    }
 
-   public function addBCC($email, $name) {
+   public function addAddress($email, $name) {
       $this->mailer->addAddress($email, $name);
+   }
+
+   public function addBCC($email, $name) {
+      $this->mailer->addBCC($email, $name);
    }
 
    public function send() {

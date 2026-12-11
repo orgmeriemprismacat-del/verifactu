@@ -22022,8 +22022,9 @@ class IntranetProva
 							 $nomReplyHead, $correuReplyHead, $nomTo, $correuTo,
 							 $subject, $message, $qui, $depart);
 
+		// Register visible recipients before BCC: an address can occur only once.
+		$mailCoord->addAddress($userCoord, $nameUserCoord);
 		$mailCoord->addBCC($mailPersonalTutor, $nomTutor." ".$cogTutor);
-		$mailCoord->addBCC($userCoord, $nameUserCoord);
 		$mailCoord->send();
 
 		$mostrar = "<p>S'ha enviat un missatge al tutor/a <strong>".$nomTutor." ".$cogTutor."</strong> sobre el curs <strong>".$nomCurs."</strong></p>";
