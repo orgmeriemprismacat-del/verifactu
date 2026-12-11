@@ -107,8 +107,7 @@ final class HistoricalPaymentAccessController
             if ($action === 'request') {
                 $email = $_POST['email'] ?? null;
                 if (!is_string($email)) throw new RuntimeException('HISTORICAL_INPUT_INVALID');
-                $otp->assertRecoveryRecipient($scope['token'], $email);
-                $result = $otp->request($scope['token']);
+                $result = $otp->request($scope['token'], $email);
                 if (($result['already_verified'] ?? false) !== true) {
                     self::render($view, 'request'); return;
                 }
