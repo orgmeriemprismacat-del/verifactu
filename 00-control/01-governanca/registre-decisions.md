@@ -4524,3 +4524,5 @@ Decisió detallada: DEC-UC118-GRUP-CONFIRMACIO-PAGAMENT-2026-11-17-01.md. IMPLEM
 ## 2026-12-11 · DEC-UC071-PACK-CANVI-CURS-2026-12-11-01 — Canvi de curs PACK
 
 Mateixes hores: conservar preu i repartiment. Hores diferents: tarifa de referència vigent i recàlcul proporcional familiar; si falta, configurar abans. Excés real: saldo o devolució en mode complet, no automàtic en transitori. [Decisió i límits](DEC-UC071-PACK-CANVI-CURS-2026-12-11-01.md). Candidata apilada sobre #2174, preview no autoritzadora; #2007/#2003 i #1988 preservats.
+
+**Continuació expressa 11/12 («FEM»):** [execució familiar i reserva/projecció WEB](DEC-UC071-PACK-CANVI-CURS-2026-12-11-01.md#continuació-dexecució--11122026). Participants privats SIF i WEB, frontera inicial impagada neta i planificador de fons; 26/26 PHP pur. Productor event, cobertura fiscal familiar, locks PAY/UC107, versió comercial i confirmació encara pendents. No GO ni activació.
