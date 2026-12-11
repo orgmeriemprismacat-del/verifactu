@@ -1,6 +1,6 @@
 ## 2026-12-11 · DEC-SIF-PANELL-RECUPERACIO-PAGAMENTS-2026-12-11-01 — Apartat privat de recuperació de pagaments
 
-**ACORDADA expressament per Meriem:** apartat nou al panell SIF, accés inicial exclusiu al seu compte; diagnòstic i acció segura per ordre, no SQL destructiu. V1 candidata DEV amb consulta multicanal i retirada signada CURS compatible, altres executors pendents, ACL exacta i auditoria. Sense activació/desplegament; #1678 només prioritzat en aquest abast. [Decisió](DEC-SIF-PANELL-RECUPERACIO-PAGAMENTS-2026-12-11-01.md).
+**ACORDADA expressament per Meriem:** apartat nou al panell SIF, accés inicial exclusiu al seu compte; diagnòstic i acció segura per ordre, no SQL destructiu. V1 candidata DEV amb consulta multicanal, retirada signada CURS/primer UC020 i retirada caducada sense callback amb prova bancària explícita via UC112 CURS/USOC/PACK/GRUP; ACL exacta `meriem_developer`, auditoria, 42 proves pures locals correctes. Altres executors i validació transaccional/HTTP pendents. Sense activació/desplegament; #1678 només prioritzat en aquest abast. [Decisió](DEC-SIF-PANELL-RECUPERACIO-PAGAMENTS-2026-12-11-01.md).
 
 ---
 
