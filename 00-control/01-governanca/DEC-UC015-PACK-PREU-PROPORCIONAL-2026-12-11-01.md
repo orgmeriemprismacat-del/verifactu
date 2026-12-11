@@ -1,0 +1,17 @@
+# DEC-UC015-PACK-PREU-PROPORCIONAL-2026-12-11-01 — Preu comercial PACK proporcional
+
+**Estat:** ACORDADA com a regla funcional; implementació candidata, no desplegada.
+**Origen:** encàrrec de Meriem del 9/12/2026: A_PAGAR = preu original del curs / suma dels preus originals × preu PACK. Continuació expressa de l'11/12/2026 després del postflight PACK08 (222 packs, 444 inscripcions, 33.170 € abans i després, 0 parcials; evidència comunicada per la responsable, no executada pel desenvolupador).
+
+## Contracte
+- Preus autoritatius de preu per ID vigent, no valors del client. PACK té preu fix, no acumula descomptes addicionals; els saldos són un mitjà de pagament, no una reducció comercial.
+- Distribuir el total entre components en cèntims: quocient enter inferior de cada quota i cèntims restants per resta fraccionària descendent; empat per PACK_ORDINAL ascendent. Aquest criteri tècnic replica els exemples de normalització; no implica una nova regla fiscal.
+- Exemples 90+70 → PACK 120: 67,50+52,50; 90+70+70 → PACK 160: 62,61+48,70+48,69. No canviar l'ordre de components. PACK_TOTAL és el net de la línia, no del pack complet.
+- SUPERADA per a noves altes la distribució comercial greedy de PackEnrollmentMoneyAllocator; es conserva l'ordre de cobrament (DEC-FRAC i DEC-FUNDS-OWNER-PACK-GRUP). No convertir els cobraments parcials en repartiments proporcionals.
+- No recalcular snapshots, factures, intents ni moviments existents; no tocar historic, GESTIO, les 31 excepcions o la migració final. PAY/SIF llegeix imports congelats; no introduir una segona fórmula al checkout.
+
+## Desenvolupament
+WEB app/inc/PackEnrollmentMoneyAllocator.php i mirall privat PAY idèntic, SHA del manifest actualitzat. Mateixa interfície i validacions. Tests de diners i propietats adaptats. No canvia el writer ni el contracte de facturació. Canvis de curs i baixes parcials són seguiment posterior; no s'autoritza cap DDL, canvi de flag, merge ni FTP. La normalització dels 222 packs no es reexecuta.
+
+## Acceptació
+Tests PHP purs, revisió de consumidor PackPaymentGate i stager, paritat de mirall; QA de nova alta i reintents WEB/PAY/SIF pendent. No GO productiu fins a evidència real. Referències #1138 #1298 #1300. Els estats documentat, implementat, provat, verificat i desplegat es mantenen separats.
