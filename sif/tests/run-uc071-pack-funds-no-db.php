@@ -49,7 +49,9 @@ $check($p['after'][1]['pagament_after']==='0.00','no premature later allocation'
 $p=$build(preview('67.50','52.50','0.00','0.00'),ledger('0.00','0.00'));
 $check($p['transfers']===[] && $p['pack_pending']==='120.00','unpaid');
 $p=$build(preview('67.50','52.50'),ledger(),'TRANSITIONAL');
-$check($p['status']==='TRANSITIONAL_RECONCILIATION_REQUIRED','transitional not auto');
+$check($p['status']==='TRANSITIONAL_RECONCILIATION_REQUIRED','paid transitional not auto');
+$p=$build(preview('67.50','52.50','0.00','0.00'),ledger('0.00','0.00'),'TRANSITIONAL');
+$check($p['status']==='FUNDS_PLAN_READY' && $p['transfers']===[],'unpaid transitional has no monetary effects');
 $p=$build(preview('52.50','52.50','67.50','52.50','20.00'),ledger());
 $check($p['status']==='FEE_REQUIRES_SEPARATE_COVERAGE' && $p['pack_excess']==='15.00','fee separate');
 $bad=ledger();$bad[12]['holder_key']='owner-b';$deny(fn()=>$build(preview(),$bad),'PACK_EXECUTION_MULTIPLE_HOLDERS');
