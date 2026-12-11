@@ -20,7 +20,12 @@ final class IntranetTransitionalCourseChangeReader
     // Same year/month/course and price-reference fields as the original
     // change endpoint. No new tariff, discount or availability policy.
     public const TARGET_SQL = 'SELECT ANY, MES, CURS, NOM_CURS, DATAI, DATAF,
-        HORES, ID_PREU FROM curs WHERE ANY = ? AND MES = ? AND CURS = ? LIMIT 2';
+        HORES, ID_PREU, ESTAT FROM curs WHERE ANY = ? AND MES = ? AND CURS = ? LIMIT 2';
+
+    // Original catalogue predicate (current/future year, ESTAT != 0).
+    // Listing a course is not a capacity, pricing or enrolment guarantee.
+    private const CATALOG_SQL = "SELECT ANY, MES, CURS, NOM_CURS FROM curs
+        WHERE ANY >= ? AND ESTAT != '0' ORDER BY ANY, MES, CURS LIMIT 1001";
 
     private static function edition(mixed $year, mixed $month, mixed $course): array
     {
@@ -123,7 +128,13 @@ final class IntranetTransitionalCourseChangeReader
                     'APPROVED_TRANSITIONAL_PROCEDURE',
                 ],
             ];
-            if ($requested === null) return $result;
+            if ($requested === null) {
+                $result['catalog'] = self::catalog($db, $sourceEdition);
+                return $result;
+            }
+            if ($requested[0] < (int) (new DateTimeImmutable('now', new DateTimeZone('Europe/Madrid')))->format('Y')) {
+                throw new RuntimeException('Destí fora del catàleg actual', 409);
+            }
 
             // Original flow rejected selecting the exact same year/month/course.
             // Group-only changes are not silently reinterpreted here.
@@ -141,10 +152,11 @@ final class IntranetTransitionalCourseChangeReader
                     throw new RuntimeException('Edició destí no trobada o ambigua; revisió necessària', 409);
                 }
                 if (!$stmt->bind_result($foundYear, $foundMonth, $foundCourse,
-                    $title, $start, $end, $hours, $priceId) || $stmt->fetch() !== true) {
+                    $title, $start, $end, $hours, $priceId, $targetState) || $stmt->fetch() !== true) {
                     throw new RuntimeException('Lectura de destí incompleta', 503);
                 }
-                if (self::edition($foundYear, $foundMonth, $foundCourse) !== $requested) {
+                if ($targetState === null || (string) $targetState === '0'
+                    || self::edition($foundYear, $foundMonth, $foundCourse) !== $requested) {
                     throw new RuntimeException('Edició destí no coincideix', 409);
                 }
                 $result['target'] = [
@@ -165,6 +177,46 @@ final class IntranetTransitionalCourseChangeReader
             }
         } finally {
             if ($db->connexio instanceof mysqli) $db->desconectarBD();
+        }
+    }
+
+    private static function catalog(LegacyConnexioWeb $db, array $source): array
+    {
+        $year = (int) (new DateTimeImmutable('now', new DateTimeZone('Europe/Madrid')))->format('Y');
+        $stmt = self::prepare($db, self::CATALOG_SQL);
+        try {
+            if (!$stmt->bind_param('i', $year) || !$stmt->execute() || !$stmt->store_result()
+                || !$stmt->bind_result($y, $m, $code, $name)) {
+                throw new RuntimeException('Catàleg no disponible', 503);
+            }
+            if ($stmt->num_rows > 1000) {
+                throw new RuntimeException('Catàleg massa ampli; cal acotar la consulta', 409);
+            }
+            $rows = [];
+            $seen = [];
+            $count = 0;
+            while (($ok = $stmt->fetch()) === true) {
+                ++$count;
+                $edition = self::edition($y, $m, $code);
+                if ($edition === $source) continue;
+                $key = json_encode($edition, JSON_THROW_ON_ERROR);
+                if (isset($seen[$key])) {
+                    // Do not display ambiguous catalogue editions as selectable.
+                    unset($rows[$key]);
+                    continue;
+                }
+                $seen[$key] = true;
+                $rows[$key] = [
+                    'year' => $edition[0], 'month' => $edition[1], 'course' => $edition[2],
+                    'title' => (string) $name,
+                ];
+            }
+            if ($ok === false || $count !== (int) $stmt->num_rows) {
+                throw new RuntimeException('Catàleg incomplet', 503);
+            }
+            return array_values($rows);
+        } finally {
+            $stmt->close();
         }
     }
 }
