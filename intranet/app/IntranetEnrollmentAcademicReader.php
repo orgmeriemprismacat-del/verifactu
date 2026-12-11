@@ -120,9 +120,11 @@ final class IntranetEnrollmentAcademicReader
                     FROM inscripcions i WHERE i.ID = ? AND BINARY i.DNI = BINARY ? LIMIT 2', 'is', [$id, $dni]);
                 if (count($sources) === 1) {
                     $s = $sources[0];
-                    $idpag = IntranetEnrollmentCourseNavigation::positiveId($s['IDPAG'] ?? null);
-                    if ($idpag !== null && ($s['TIPUS_INSC'] ?? null) === 'I'
-                        && isset($s['TIPUS_DESC'], $s['USOC_PAYMENT_MODEL'], $s['MEMBERS'], $s['GIFTS'])
+                    $idpagText = IntranetEnrollmentCourseNavigation::positiveId($s['IDPAG'] ?? null);
+                    $idpag = $idpagText === null ? 0 : (int) $idpagText;
+                    if ($idpag > 0 && (string) $idpag === $idpagText && ($s['TIPUS_INSC'] ?? null) === 'I'
+                        && isset($s['TIPUS_DESC'], $s['MEMBERS'], $s['GIFTS'])
+                        && array_key_exists('USOC_PAYMENT_MODEL', $s)
                         && (string) $s['TIPUS_DESC'] !== '4'
                         && trim((string) $s['USOC_PAYMENT_MODEL']) === ''
                         && (string) $s['MEMBERS'] === '1' && (string) $s['GIFTS'] === '0') {
