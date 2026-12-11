@@ -35,7 +35,12 @@ try {
         sort($keys);
         require_once dirname(__DIR__) . '/IntranetCourseEditionReader.php';
 
-        if ($keys === ['code'] && is_string($input['code'])) {
+        if ($keys === ['filters'] && is_array($input['filters']) && !array_is_list($input['filters'])) {
+            IntranetMutationCsrf::assertValid(IntranetCourseConsultationAccess::CSRF_SCOPE, $_SERVER);
+            $editions = IntranetCourseEditionReader::search($input['filters']);
+            echo json_encode(['ok' => true, 'editions' => $editions], JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR);
+            return;
+        } elseif ($keys === ['code'] && is_string($input['code'])) {
             IntranetMutationCsrf::assertValid(IntranetCourseConsultationAccess::CSRF_SCOPE, $_SERVER);
             $code = $input['code'];
             if (preg_match('/^([1-9][0-9]{3})([A-Za-z0-9_-]{1,8})(0[1-9]|1[0-2])$/D', $code, $parts) !== 1
@@ -86,6 +91,7 @@ try {
         403 => 'No tens permís per fer aquesta consulta.',
         404 => 'No s’ha trobat l’edició o la matrícula.',
         409 => 'Les dades de l’edició són ambigües o incoherents.',
+        413 => 'El volum de la consulta és massa gran. Afegeix algun filtre per acotar-la.',
         422 => 'Identificador o dades de consulta no vàlids.',
         default => 'Consulta curs no disponible.',
     };
@@ -117,8 +123,24 @@ header('Content-Type: text/html; charset=utf-8');
     <p>Consulta de dades acadèmiques de l'edició i les seves aules. Només lectura.</p>
     <form id="course-search">
         <label for="course-code">Codi d'edició del curs</label>
-        <input id="course-code" required maxlength="14" autocomplete="off" spellcheck="false">
-        <button type="submit">Consultar</button>
+        <input id="course-code" maxlength="14" autocomplete="off" spellcheck="false">
+        <details id="course-advanced">
+            <summary>Cerca avançada</summary>
+            <div class="course-filters">
+                <label for="course-year">Any</label>
+                <input id="course-year" inputmode="numeric" maxlength="4" pattern="[1-9][0-9]{3}" autocomplete="off">
+                <label for="course-month">Mes</label>
+                <select id="course-month">
+                    <option value="">Qualsevol mes</option>
+                    <?php foreach (['Gener','Febrer','Març','Abril','Maig','Juny','Juliol','Agost','Setembre','Octubre','Novembre','Desembre'] as $index => $month): ?>
+                        <option value="<?= sprintf('%02d', $index + 1) ?>"><?= $month ?></option>
+                    <?php endforeach; ?>
+                </select>
+                <label for="course-kind">Codi de curs</label>
+                <input id="course-kind" maxlength="8" autocomplete="off" spellcheck="false">
+            </div>
+        </details>
+        <button type="submit">Cercar</button>
     </form>
     <p id="course-status" role="status" aria-live="polite"></p>
     <section id="course-detail" aria-label="Dades del curs"></section>
