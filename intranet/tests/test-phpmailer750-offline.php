@@ -44,8 +44,9 @@ $proposal->addAddress('tutor-prisma@example.invalid', 'Tutor');
 $proposal->Subject = 'Propera edició del curs Prova';
 $proposal->msgHTML('<p>Proposta de tutorització</p>');
 $wrapperReflection->getProperty('mailer')->setValue($wrapper, $proposal);
-$wrapper->addBCC('tutor-personal@example.invalid', 'Tutor');
 $wrapper->addAddress('secretaria@example.invalid', 'Secretaria');
+$wrapper->addBCC('tutor-personal@example.invalid', 'Tutor');
+$wrapper->addBCC('secretaria@example.invalid', 'Duplicate fixture');
 check(array_column($proposal->getToAddresses(), 0) === ['tutor-prisma@example.invalid','secretaria@example.invalid'], 'two visible TO addresses');
 check(array_column($proposal->getBccAddresses(), 0) === ['tutor-personal@example.invalid'], 'personal tutor email is sole BCC');
 check($proposal->preSend(), 'prepare tutor MIME without network');
@@ -55,6 +56,8 @@ check(str_contains($headers, 'tutor-prisma@example.invalid') && str_contains($he
 check(!str_contains($headers, 'tutor-personal@example.invalid') && !preg_match('/^Bcc:/mi', $headers), 'personal email hidden from SMTP message headers');
 foreach (['Intranet.php','IntranetProva.php'] as $file) {
     $source = file_get_contents(dirname(__DIR__) . '/app/' . $file);
-    check(str_contains($source, '$mailCoord->addBCC($mailPersonalTutor,') && str_contains($source, '$mailCoord->addAddress($userCoord,') && !str_contains($source, '$mailCoord->addBCC($userCoord,'), $file . ' recipient wiring');
+    $visible = strpos($source, '$mailCoord->addAddress($userCoord,');
+    $hidden = strpos($source, '$mailCoord->addBCC($mailPersonalTutor,');
+    check($visible !== false && $hidden !== false && $visible < $hidden && !str_contains($source, '$mailCoord->addBCC($userCoord,'), $file . ' recipient wiring and visible priority');
 }
 echo "Offline only; SMTP and hosting verification pending." . PHP_EOL;
