@@ -47,7 +47,14 @@ try {
     rejectedIdentityChange(fn()=>Writer::plan('general',12,34,'1',$old,$foreign));
     rejectedIdentityChange(fn()=>Writer::plan('all',12,34,'1',$old,$new));
     rejectedIdentityChange(fn()=>Writer::plan('general',12,34,'1',$old,$old));
-    echo "22 pure assertions passed\n";
+    \Prisma\Sif\Service\AcademicIdentityChangeCoordinator::assertCandidateChange($old,$new);
+    rejectedIdentityChange(fn()=>\Prisma\Sif\Service\AcademicIdentityChangeCoordinator::assertCandidateChange($old,$doc));
+    rejectedIdentityChange(fn()=>\Prisma\Sif\Service\AcademicIdentityChangeCoordinator::assertCandidateChange($old,$old));
+    $invalid=$old; $invalid['correu']='not-an-email';
+    rejectedIdentityChange(fn()=>\Prisma\Sif\Service\AcademicIdentityChangeCoordinator::assertCandidateChange($old,$invalid));
+    $tooLong=$old; $tooLong['correu']=str_repeat('a',250).'@example.test';
+    rejectedIdentityChange(fn()=>\Prisma\Sif\Service\AcademicIdentityChangeCoordinator::assertCandidateChange($old,$tooLong));
+    echo "27 pure checks passed\n";
 } finally {
     if ($oldSecret===false) putenv('SIF_ACADEMIC_IDENTITY_AUDIT_HMAC_SECRET');
     else putenv('SIF_ACADEMIC_IDENTITY_AUDIT_HMAC_SECRET='.$oldSecret);
