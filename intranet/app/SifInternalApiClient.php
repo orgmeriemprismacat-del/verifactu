@@ -1212,12 +1212,14 @@ class SifInternalApiClient
             ],
         ]);
 
+        http_clear_last_response_headers();
         $response = file_get_contents($url, false, $context);
         if ($response === false) {
+            http_clear_last_response_headers();
             throw new RuntimeException('Could not reach SIF internal API');
         }
 
-        return [$this->httpStatus($http_response_header ?? []), $response];
+        return [$this->httpStatus(http_get_last_response_headers() ?? []), $response];
     }
 
     private function assertSecureUrl(string $url): void
