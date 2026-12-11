@@ -531,6 +531,7 @@
                 }
                 function showEstimate() {
                     clearExcess();
+                    $excess.detach(); // preserve controls and handlers across recalculations
                     $estimate.empty();
                     if (!commercialPreview || commercialPreview.status !== 'ESTIMATE_ONLY') {
                         $estimate.text('Tarifa individual pendent de revisió. No es pressuposa cap import.');
@@ -560,10 +561,12 @@
                 function invalidateTarget() {
                     commercialPreview = null;
                     clearExcess();
+                    $excess.detach(); // preserve controls and handlers across recalculations
                     $estimate.empty();
                     ++revision;
                     cancelPending(academicDetailRequest);
                     academicDetailRequest = null;
+                    $estimate.detach();
                     $result.empty().text('Cal consultar el destí seleccionat.');
                     $check.prop('disabled', !$year.val() || !$month.val() || !$course.val());
                 }
