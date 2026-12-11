@@ -45,7 +45,7 @@ final class IntranetDevPresence
     {
         $token = self::csrf();
         if (!self::enabled() || $token === null || !self::sessionFresh($_SESSION['dev_seen_at'] ?? null,time())) return '';
-        return '<script defer src="/js/dev-presence.js?v=20261211-4" data-presence-token="' . $token . '"></script>';
+        return '<script defer src="/js/dev-presence.js?v=20261211-5" data-presence-token="' . $token . '"></script>';
     }
 
     private static function db(): mysqli
@@ -232,7 +232,7 @@ final class IntranetDevPresence
             foreach ($names as $id=>$name) {
                 $options .= '<option value="'.(int)$id.'"'.((int)$id === $filters['user'] ? ' selected' : '').'>'.$esc($name).'</option>';
             }
-            $html = '<section class="card card-blau mb-3"><div class="card-header"><h2 class="h5 mb-0">Activitat INTRANET-DEV</h2></div><div class="card-body">'
+            $html = '<section id="presence-panel" class="card card-blau mb-3"><div class="card-header"><h2 class="h5 mb-0">Activitat INTRANET-DEV</h2></div><div class="card-body">'
                 . '<form method="get" action="/developer/registre-accessos/" class="row g-2 mb-3" id="presence-filters">'
                 . '<div class="col-md-4"><label for="presence-user">Usuari</label><select class="form-select" name="user" id="presence-user">'.$options.'</select></div>'
                 . '<div class="col-md-3"><label for="presence-from">Des de</label><input class="form-control" type="date" name="from" id="presence-from" required value="'.$esc($filters['from']).'"></div>'
@@ -254,7 +254,7 @@ final class IntranetDevPresence
             return $html.'</tbody></table></div></div></div></section>';
         } catch (Throwable) {
             error_log('INTRA_DEV_PRESENCE_PANEL_UNAVAILABLE');
-            return '<div id="presence-results"><p class="alert alert-warning">Monitor DEV no disponible. No es pot determinar si hi ha sessions obertes.</p></div>';
+            return '<section id="presence-panel" class="card card-blau mb-3"><div class="card-header"><h2 class="h5 mb-0">Activitat INTRANET-DEV</h2></div><div class="card-body"><p id="presence-refresh-status" role="status">Monitor no disponible; es tornarà a intentar.</p><div id="presence-results" data-presence-unavailable="1"><p class="alert alert-warning">Monitor DEV no disponible. No es pot determinar si hi ha sessions obertes.</p></div></div></section>';
         }
     }
 }
