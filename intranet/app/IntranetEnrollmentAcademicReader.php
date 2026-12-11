@@ -67,7 +67,7 @@ final class IntranetEnrollmentAcademicReader
         }
     }
 
-    public static function read(int $id, string $dni): string
+    public static function read(int $id, string $dni, ?callable $payment = null): string
     {
         $web = new LegacyConnexioWeb();
         $web->connectarBD();
@@ -86,7 +86,8 @@ final class IntranetEnrollmentAcademicReader
                 [$e['CURS'], $course['CURS_ESCOLAR'], $course['GTAF']]);
             $counts = self::rows($web, self::COUNT_SQL, 'isss', [(int) $e['ANY'], $e['MES'], $e['CURS'], $e['Grup']]);
             $campus = self::readCampus($code . $e['Grup'], $e['MOODLE_USERNAME'] ?? null);
-            return self::render($e, $course, $profiles, $counts[0]['TOTAL'] ?? null, $campus);
+            return self::render($e, $course, $profiles, $counts[0]['TOTAL'] ?? null, $campus,
+                $payment === null ? null : $payment($id, $dni));
         } finally {
             if ($web->connexio instanceof mysqli) $web->desconectarBD();
         }
@@ -94,10 +95,11 @@ final class IntranetEnrollmentAcademicReader
 
     /**
      * #2008: contextual academic cancellation review. Reuses the same
-     * enrollment query as the information modal. No SIF case, financial
-     * determination, PAY revocation, Moodle change or notification is made.
+     * enrollment query and #2006 payment reader. The exact original CURS
+     * link preview is delegated to the canonical payment-link service.
+     * This is not a cancellation authorization, nor a cross-DB snapshot.
      */
-    public static function readCancellationContext(int $id, string $dni): string
+    public static function readCancellationContext(int $id, string $dni, callable $payment, callable $linkPreview): string
     {
         $web = new LegacyConnexioWeb();
         $web->connectarBD();
@@ -106,13 +108,41 @@ final class IntranetEnrollmentAcademicReader
             if (count($rows) !== 1 || (string) $rows[0]['DNI'] !== $dni) {
                 throw new RuntimeException('Matrícula no trobada per a aquest alumne', 404);
             }
-            return self::renderCancellationContext($id, $rows[0]);
+            $e = $rows[0];
+            // Only check the CURS revocation ledger when the WEB source is
+            // an unambiguous ordinary individual enrollment. Shared, gift,
+            // USOC and unknown sources must not be interpreted as CURS.
+            $link = 'No verificat: cal identificar el circuit de pagament.';
+            try {
+                $sources = self::rows($web, 'SELECT i.IDPAG, i.TIPUS_INSC, i.TIPUS_DESC, i.USOC_PAYMENT_MODEL,
+                    (SELECT COUNT(*) FROM inscripcions m WHERE m.IDPAG = i.IDPAG) AS MEMBERS,
+                    (SELECT COUNT(*) FROM regal r WHERE r.USAT = i.ID) AS GIFTS
+                    FROM inscripcions i WHERE i.ID = ? AND BINARY i.DNI = BINARY ? LIMIT 2', 'is', [$id, $dni]);
+                if (count($sources) === 1) {
+                    $s = $sources[0];
+                    $idpag = IntranetEnrollmentCourseNavigation::positiveId($s['IDPAG'] ?? null);
+                    if ($idpag !== null && ($s['TIPUS_INSC'] ?? null) === 'I'
+                        && isset($s['TIPUS_DESC'], $s['USOC_PAYMENT_MODEL'], $s['MEMBERS'], $s['GIFTS'])
+                        && (string) $s['TIPUS_DESC'] !== '4'
+                        && trim((string) $s['USOC_PAYMENT_MODEL']) === ''
+                        && (string) $s['MEMBERS'] === '1' && (string) $s['GIFTS'] === '0') {
+                        $verified = $linkPreview($id, $idpag);
+                        if (!is_bool($verified)) throw new RuntimeException('Invalid link preview');
+                        $link = $verified ? 'Bloqueig CURS registrat al SIF.'
+                            : 'No consta bloqueig CURS al SIF; no acredita que es pugui cobrar.';
+                    }
+                }
+            } catch (Throwable $error) {
+                error_log('INTRA_DEV_CANCELLATION_LINK_PREVIEW_UNAVAILABLE class=' . get_class($error));
+                $link = 'Bloqueig PAY no verificable o sense permís.';
+            }
+            return self::renderCancellationContext($id, $e, $payment($id, $dni), $link);
         } finally {
             if ($web->connexio instanceof mysqli) $web->desconectarBD();
         }
     }
 
-    public static function renderCancellationContext(int $id, array $e): string
+    public static function renderCancellationContext(int $id, array $e, string $paymentHtml, string $link): string
     {
         $status = (string) ($e['INSCRIT'] ?? '');
         $active = in_array($status, ['0', '1', 'M'], true);
@@ -121,6 +151,10 @@ final class IntranetEnrollmentAcademicReader
         $html = self::section('prisma-cancellation-context', 'Dades de la matrícula', [
             'ID INSCRIPCIÓ' => $id,
             'ALUMNE' => trim(($e['NOM'] ?? '') . ' ' . ($e['COGNOMS'] ?? '')),
+            'ANY' => $e['ANY'] ?? '',
+            'MES' => $e['MES'] ?? '',
+            'CURS' => $e['CURS'] ?? '',
+            'AULA' => $e['Grup'] ?? '',
             'CODI CURS' => ($e['ANY'] ?? '') . ($e['CURS'] ?? '') . ($e['MES'] ?? '') . ($e['Grup'] ?? ''),
             'ESTAT WEB' => $title,
             'AULA OBERTA' => $e['PERENNE'] ?? '',
@@ -132,7 +166,17 @@ final class IntranetEnrollmentAcademicReader
             $html .= '<p class="alert alert-warning">No es pot iniciar una nova baixa des d’aquest estat. '
                 . 'Una baixa WEB no acredita que el SIF, PAY o Moodle estiguin conciliats.</p>';
         }
-        return $html . '<div class="alert alert-info" role="status"><strong>Consulta preparatòria · baixa no habilitada.</strong>'
+        return $html . $paymentHtml
+            . '<section class="my-3 border rounded p-3 text-start"><p class="titol-apartat">Estat del vincle PAY original</p>'
+            . '<p>' . self::escape($link) . '</p><p class="small mb-0">Lectura puntual, no revoca cap intent, '
+            . 'no acredita absència de callbacks tardans, ni deute o saldo zero. Les fonts s’han de revalidar abans d’executar.</p></section>'
+            . '<div class="my-3 border rounded p-3 text-start"><p class="titol-apartat">Dades de la baixa</p>'
+            . '<label for="prisma-cancellation-reason">Motiu de baixa</label>'
+            . '<textarea id="prisma-cancellation-reason" class="form-control mb-2" maxlength="80" disabled></textarea>'
+            . '<label for="prisma-cancellation-notify"><input type="checkbox" id="prisma-cancellation-notify" disabled> No enviar correu a l’alumne/a</label>'
+            . '<p class="small mb-0">Controls originals recuperats en previsualització; encara no es poden desar. '
+            . 'No es pressuposa el retorn o traspàs de cap import.</p></div>'
+            . '<div class="alert alert-info" role="status"><strong>Consulta preparatòria · baixa no habilitada.</strong>'
             . '<p>Abans de confirmar una baixa cal verificar les factures i cobraments SIF, els imports pendents, '
             . 'les fraccions, la titularitat del pagament i els enllaços PAY. Cal conservar el deute exigible '
             . 'i conciliar els pagaments tardans; no anul·lar automàticament deute o documents.</p>'
@@ -202,7 +246,7 @@ final class IntranetEnrollmentAcademicReader
     }
 
     /** Original sections, with read-only Moodle navigation and no edit controls. */
-    public static function render(array $e, array $course, array $profiles, mixed $count, array $campus = []): string
+    public static function render(array $e, array $course, array $profiles, mixed $count, array $campus = [], ?string $paymentHtml = null): string
     {
         $title = $course['TITOL'] ?? 'Informació del curs no disponible';
         $code = ($e['ANY'] ?? '') . ($e['CURS'] ?? '') . ($e['MES'] ?? '') . ($e['Grup'] ?? '');
@@ -239,8 +283,8 @@ final class IntranetEnrollmentAcademicReader
                 'TREBALLA A' => 'perfil', 'TITULACIÓ' => 'titulacio',
                 'OBSERVACIONS' => 'observacions', 'COMENTARIS' => 'comentaris',
             ]);
-        return $html . '<div class="my-3 border rounded p-3 text-start" id="prisma-academic-payment-pending">'
-            . '<p class="titol-apartat">Dades pagament</p><p class="mb-0">Apartat pendent d’adaptació al nou sistema de pagament.</p></div>';
+        return $html . ($paymentHtml ?? ('<div class="my-3 border rounded p-3 text-start" id="prisma-academic-payment-pending">'
+            . '<p class="titol-apartat">Dades pagament</p><p class="mb-0">Apartat pendent d’adaptació al nou sistema de pagament.</p></div>'));
     }
 
     private static function renderCampus(array $campus): string

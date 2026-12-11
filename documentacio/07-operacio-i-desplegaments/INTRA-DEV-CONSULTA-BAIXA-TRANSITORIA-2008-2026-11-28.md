@@ -30,3 +30,22 @@ No es declara aprovat cap procediment manual nou. Pendent validar què es pot ha
 ## Proves ajornades expressament
 
 No executades en aquest desenvolupament: PHP lint i regressions, contractes JS i races, HTML real de la icona, HTTP ACL/CSRF/IDOR (inclòs ID/DNI aliè, valors malformats, READ sense WRITE), DEV/PRE MySQL històric, concurrència canvi/baixa/cobrament, idempotència, callback tardà, Moodle i notificacions, reconciliació de tots els casos de la matriu. No substituir aquestes proves per lectura de codi. Sense merge a main ni flags/DDL/FTP.
+
+## Continuació 11/12/2026 — reconciliació #1956 i lectura del pagament/PAY
+
+Base actualitzada a #1956 @ `e4d358944c8fb1e3d13a2f82ab222ce832341a3e`, conservant els cinc commits anteriors de #2113 com a primer pare. S'incorporen els vuit commits del pare, inclosa #2006: el modal de baixa consumeix `IntranetEnrollmentPaymentReader::read` exactament com el modal Informació. No hi ha nou ledger, càlcul de pendent per diferència o inferència de zero cobrat. SIF exigeix FULL; l'absència d'evidència directa no acredita absència de cobrament.
+
+El lector de context deriva IDPAG i comprova tipus I, un únic membre, cap regal vinculat, no USOC i model buit abans de delegar la consulta de l'enllaç CURS a `SifPaymentLinkAdminService::previewOriginalCourseLink`. Aquest servei ja exigeix ACL pròpia de revocació i verifica ID+IDPAG amb SIF. Es mostra només un estat de lectura (bloqueig registrat, no consta, o no verificable). No reutilitzar-lo com a autorització de baixa, no inferir que un enllaç és cobrable; no generalitzar a PACK/GRUP/REGAL/USOC. Consulta no atòmica entre WEB i SIF; el circuit d'execució ha de revalidar totes les fonts i els callbacks. No s'ha modificat el SIF ni el servei de revocació.
+
+### Paritat original contrastada (blob b4b3ee742c705d823f79533bdf295a61484daf4b)
+
+- Renderer original `Intranet.php` L6722: icona `baixa-ID`, text material `cancel`; per estats exclosos `donar-baixa-hide no-disponible`. Es reemplaça només l'acció exacta i no es reactiven els handlers legacy.
+- L9114–9178: modal amb any/mes/curs, A PAGAR/PAGAT/PENDENT, motiu i opció de no enviar correu. Es recuperen any/mes/curs/aula i controls de motiu i notificació deshabilitats. Imports provenen del lector compartit, sense calcular deute pel delta de projeccions.
+- L9179–9450: retirada Moodle actual/antic i perenne per inscrit 1; tutor si curs no acabat o fins a 15 dies després, resguard Secretaria; notificació alumne opcional. L'original prometia traspàs del PAGAMENT íntegre si hi havia import, que no és prova de disponibilitat o titularitat del saldo. No recuperar aquest text automàticament; revisar contracte de notificació existent #1357 i política #1991, preservar el tractament excepcional PROMOJUL 2023 com a històric, no com a regla genèrica. Sense enviaments nous.
+- S'ha versionat l'URL del JS per evitar que el navegador conservi el comportament anterior.
+
+### Inventari viu
+
+AL-012 (Donar de baixa la inscripció): MAIN — circuit canònic #1357 present, gate vigent; #2008/#2113 — candidata parcial de consulta contextual, POST READ+WRITE+CSRF, PAY ACL independent, confirmació bloquejada; QA/DEV/PRE/PROD NV. Següent pas: flux transitori amb revocació/conciliació, política de procediment manual i retirada acadèmica. L'inventari viu de main (203 funcionalitats, #1965) encara no existeix a la branca pare #1956; no copiar-lo sencer ni substituir-lo amb una versió antiga. Aplicar aquesta actualització AL-012 en reconciliar amb main; preservar totes les altres files.
+
+No s'han executat proves, segons instrucció. No merge a main ni flags, DDL, SMTP, FTP o desplegament. La confirmació continua bloquejada. Pendent validar l'execució i recuperar les decisions de notificacions; els controls de motiu i notificació encara són només visuals.

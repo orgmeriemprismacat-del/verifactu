@@ -188,9 +188,9 @@ final class IntranetStudentConsultationAccess
                 if ($view === 'student' && $node instanceof DOMElement
                     && in_array('donar-baixa', $classes, true)
                     && !array_intersect($classes, ['disabled', 'no-disponible'])
-                    && preg_match('/^[a-zA-Z_]+-([1-9][0-9]{0,9})$/D', $node->getAttribute('id'), $match) === 1
+                    && preg_match('/^baixa-([1-9][0-9]{0,9})$/D', $node->getAttribute('id'), $match) === 1
                     && (int) $match[1] <= 2147483647) {
-                    $button = $dom->createElement('button', 'person_remove');
+                    $button = $dom->createElement('button', 'cancel');
                     $button->setAttribute('type', 'button');
                     $button->setAttribute('class', 'material-icons btn p-0 border-0 prisma-cancellation-context');
                     $button->setAttribute('id', 'cancellation-context-' . $match[1]);

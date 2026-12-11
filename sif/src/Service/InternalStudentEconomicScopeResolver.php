@@ -58,6 +58,16 @@ final class InternalStudentEconomicScopeResolver
         return $resolved;
     }
 
+    /** A filter by payment method reveals economic information even if it returns IDs only. */
+    public function resolveFull(array $authenticatedActor): array
+    {
+        $resolved = $this->resolve($authenticatedActor);
+        if (($resolved['student_economic_scope']['projection'] ?? null) !== 'FULL') {
+            throw SifException::forbidden('Full student economic read scope required');
+        }
+        return $resolved;
+    }
+
     private function projectionFor(array $roles): array
     {
         foreach ($roles as $role) {

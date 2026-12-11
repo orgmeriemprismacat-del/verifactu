@@ -107,13 +107,10 @@ try {
             throw SifException::forbidden('Payment method search is DEV only');
         }
         $queryConfig = $config['student_economics'] ?? [];
-        $resolved = (new InternalStudentEconomicScopeResolver(
+        (new InternalStudentEconomicScopeResolver(
             (array) ($queryConfig['full_read_roles'] ?? []),
             (array) ($queryConfig['minimal_read_roles'] ?? [])
-        ))->resolve($actor);
-        if (($resolved['student_economic_scope']['projection'] ?? null) !== 'FULL') {
-            throw SifException::forbidden('Full student economic read scope required');
-        }
+        ))->resolveFull($actor);
         if (count($payload) !== 4 || !is_string($payload['method'] ?? null)
             || !is_int($payload['after'] ?? null) || $payload['after'] < 0
             || $payload['after'] > 2147483647 || !array_key_exists('enrollment_ids',$payload)

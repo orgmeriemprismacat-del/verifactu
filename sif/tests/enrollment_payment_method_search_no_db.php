@@ -12,8 +12,8 @@ $check(Search::selection('TPV')['methods']===['REDSYS'],'original TPV maps to Re
 $check(Search::selection('redsys')['legacy']===['TPV','REDSYS'],'Redsys accepts original TPV');
 $check(Search::selection('Transferència')['methods']===['TRANSFERENCIA'],'generic bank transfer');
 $check(in_array('BBVA',Search::selection('Transferència')['legacy'],true),'generic transfer includes old BBVA');
-$check(Search::selection('Caixa')===['methods'=>[],'legacy'=>['Caixa']],'specific bank does not infer a SIF bank');
-$check(Search::selection('BBVA')===['methods'=>[],'legacy'=>['BBVA']],'specific bank does not infer a SIF bank');
+$check(Search::selection('Caixa')===['methods'=>['TRANSFERENCIA','MANUAL'],'legacy'=>['Caixa'],'bank'=>'CAIXA'],'specific bank requires recorded Caixa metadata');
+$check(Search::selection('BBVA')===['methods'=>['TRANSFERENCIA','MANUAL'],'legacy'=>['BBVA'],'bank'=>'BBVA'],'specific bank requires recorded BBVA metadata');
 $check(Search::selection('Manual')['methods']===['MANUAL'],'manual');
 $check(Search::selection('Compensació')['methods']===['COMPENSACIO'],'compensation distinct');
 $check(Search::selection('Altres')['legacy']===['Altres'],'preserve exact legacy-only option');

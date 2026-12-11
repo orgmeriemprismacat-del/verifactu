@@ -4,7 +4,7 @@ declare(strict_types=1);
 /** #2005: resolve payment-search IDs to academic DNI using bounded WEB reads. */
 final class IntranetStudentPaymentMethodFilter
 {
-    public const OPTIONS = ['TPV','Transferència','Manual','Compensació'];
+    public const OPTIONS = ['TPV','Caixa','BBVA','Transferència','Manual','Compensació'];
 
     private static function rows(mysqli $db, string $column, array $values): array
     {
@@ -61,6 +61,8 @@ final class IntranetStudentPaymentMethodFilter
             do {
                 $page = $client->searchEnrollmentPaymentMethods($actor,$roles,$method,$after,null);
                 $rows = self::rows($db,'ID',$page['matches']);
+                if (count($rows)!==count($page['matches']))
+                    throw new RuntimeException('Hi ha matrícules pendents de conciliar entre WEB i SIF.',409);
                 foreach ($rows as $dni) $result[$dni] = true;
                 if (count($result)>2000) throw new RuntimeException('Acota la cerca a menys de 2.000 alumnes',413);
                 $after = $page['next_after'];
