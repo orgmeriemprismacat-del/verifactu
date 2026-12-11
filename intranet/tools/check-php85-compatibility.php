@@ -30,10 +30,25 @@ foreach ($files as $file) {
             if (in_array($name, $functions, true)) $rule = $name . '()';
             elseif ($name === 'array_key_exists' && is_array($arg) && strtolower($arg[1]) === 'null') $rule = 'array_key_exists(null, ...)';
         }
+        if ($id === T_STRING && $name === 'null' && $prev === '[' && $next === ']') {
+            $receiver = $tokens[$i - 2] ?? null;
+            $operator = $tokens[$i - 3] ?? null;
+            // Do not mistake [null] as a list literal for an offset.
+            if ($receiver === ']' ||
+                (is_array($receiver) && $receiver[0] === T_VARIABLE) ||
+                (is_array($receiver) && $receiver[0] === T_STRING &&
+                    is_array($operator) && in_array($operator[0], [T_OBJECT_OPERATOR, T_NULLSAFE_OBJECT_OPERATOR, T_DOUBLE_COLON], true))) {
+                $rule = 'null array offset';
+            }
+        }
+        if ($id === T_STRING && $name === 'rfc7231' && is_array($prev) && $prev[0] === T_DOUBLE_COLON) {
+            $receiver = $tokens[$i - 2] ?? null;
+            if (is_array($receiver) && in_array(strtolower(ltrim($receiver[1], '\\')), ['datetime', 'datetimeimmutable', 'datetimeinterface'], true)) $rule = 'deprecated DateTime RFC7231 constant';
+        }
         if ($id === T_VARIABLE && $value === '$http_response_header') $rule = '$http_response_header';
         if (in_array($id, [T_INT_CAST, T_DOUBLE_CAST, T_BOOL_CAST, T_STRING_CAST], true) && preg_match('/^\(\s*(integer|double|boolean|binary)\s*\)$/i', $value)) $rule = 'non-canonical cast';
         if (in_array($id, [T_STRING, T_NAME_FULLY_QUALIFIED], true) && !$member && ($name === 'date_rfc7231' || str_starts_with($name, 'mhash_'))) $rule = 'deprecated constant';
-        if (in_array($id, [T_STRING, T_NAME_FULLY_QUALIFIED], true) && $name === 'pdo' && is_array($next) && $next[0] === T_DOUBLE_COLON && is_array($arg) && preg_match('/^(MYSQL_ATTR_|PGSQL_ATTR_|SQLITE_ATTR_|ODBC_ATTR_|DBLIB_ATTR_|FB_ATTR_)/', $arg[1])) $rule = 'PDO driver constant';
+        if (in_array($id, [T_STRING, T_NAME_FULLY_QUALIFIED], true) && $name === 'pdo' && is_array($next) && $next[0] === T_DOUBLE_COLON && is_array($arg) && preg_match('/^(MYSQL_ATTR_|PGSQL_ATTR_|PGSQL_TRANSACTION_|SQLITE_|ODBC_ATTR_|DBLIB_ATTR_|FB_ATTR_)/', $arg[1])) $rule = 'PDO driver constant';
         if ($id === T_STRING && $name === 'setaccessible' && $member && $next === '(') $rule = 'review setAccessible() receiver';
         if ($id === T_CONSTANT_ENCAPSED_STRING && preg_match('~(?:PHPMailerAutoload|class\.phpmailer|class\.smtp)\.php~i', $value)) $rule = 'review legacy mail loader reference';
         if ($rule !== null) {
