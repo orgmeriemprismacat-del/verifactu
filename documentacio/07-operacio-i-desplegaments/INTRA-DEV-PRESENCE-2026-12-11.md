@@ -11,3 +11,7 @@ Candidat, no GO automàtic. No utilitzar per control horari. Informar l'equip ab
 
 ## Enduriment de la revisió
 - El senyal i la navegació del monitor respecten el timeout DEV existent de 1800 s; no es canvia l’autenticació. No es compten polls ni subrecursos amb Fetch Metadata. Identitat del senyal vinculada al mateix actor verificat; actualització del senyal limitada també a SQL (45 s), independent del nombre de pestanyes. El refresc del panell allibera el bloqueig de sessió abans de les consultes; noms consultats amb el lector DEV físic ja verificat. Provar aquests casos amb dues pestanyes i sessió caducada. No garanteix cobertura de pantalles no adaptades ni absència de sessions.
+
+## Recuperació de fallades temporals
+- Si la consulta inicial del monitor falla, es manté el contenidor de refresc i es pot recuperar el panell complet (incloent filtres) quan la BD torna a estar disponible. Una fallada del fragment no mostra comptadors antics ni un estat d'actualització correcte. Els dos fetch de presència tenen timeout client de 10 s i reintenten en el següent cicle visible. No canvia el timeout d'autenticació ni acredita absència de sessions.
+- Prova pendent a DEV: simular error inicial del compte dedicat, restaurar la connexió i verificar recuperació sense recarregar; simular error/timeout en refresc i recuperar; verificar que els filtres en edició no es perden i que 401/403/404 aturen el refresc.
