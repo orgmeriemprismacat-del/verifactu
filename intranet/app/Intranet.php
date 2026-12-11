@@ -17703,11 +17703,19 @@ class Intranet
 		if ( $stmt=$conWeb->prepare( $this->consultesBD_Web["buscarDadesEdCursByIdAntic"] ) ) {
 			$stmt->bind_param("s", $idCurs);
 			$idCurs = $idCursSenseAula."%";
-			$stmt->execute();
-			$stmt->bind_result($anyAnt, $mesAnt, $cursAnt, $nomCursAnt, $dataiAnt,
+			if (!$stmt->execute() || !$stmt->bind_result($anyAnt, $mesAnt, $cursAnt, $nomCursAnt, $dataiAnt,
 			$datafAnt, $horesAnt, $cursEscAnt, $gtafAnt, $fissAnt, $dataResolAnt,
-			$dataQualAnt, $dataBloqAnt, $valGtafAnt, $valFissAnt, $dniTutor, $codiUdg, $obsAnt);
-			$stmt->fetch();
+			$dataQualAnt, $dataBloqAnt, $valGtafAnt, $valFissAnt, $dniTutor, $codiUdg, $obsAnt)) {
+				$conWeb->closeStmt();
+				$conWeb->desconectarBD();
+				throw new Exception('', 4303);
+			}
+			$resultatAntic = $stmt->fetch();
+			if ($resultatAntic === false) {
+				$conWeb->closeStmt();
+				$conWeb->desconectarBD();
+				throw new Exception('', 4303);
+			}
 		}
 		else {
 			throw new Exception('', 4303);
@@ -17720,16 +17728,30 @@ class Intranet
 		DATA_RESOL, DATA_QUAL, VALORACIO_GTAF, VALORACIO_FISS, CURS_ESCOLAR a CURSOS */
 		if ( $stmt=$conWeb->prepare( $this->consultesBD_Web["buscarDadesEdCursById"] ) ) {
 			$stmt->bind_param("s", $idCursSenseAula);
-			$stmt->execute();
-			$stmt->bind_result($any, $mes, $curs, $nomCurs, $datai, $dataf, $hores,
-			$cursEsc, $gtaf, $fiss, $dataResol, $dataQual, $dataBloq, $valGtaf, $valFiss, $idAula, $estat, $public, $obs);
-			$stmt->fetch();
+			if (!$stmt->execute() || !$stmt->bind_result($any, $mes, $curs, $nomCurs, $datai, $dataf, $hores,
+			$cursEsc, $gtaf, $fiss, $dataResol, $dataQual, $dataBloq, $valGtaf, $valFiss, $idAula, $estat, $public, $obs)) {
+				$conWeb->closeStmt();
+				$conWeb->desconectarBD();
+				throw new Exception('', 4304);
+			}
+			$resultatNou = $stmt->fetch();
+			if ($resultatNou === false) {
+				$conWeb->closeStmt();
+				$conWeb->desconectarBD();
+				throw new Exception('', 4304);
+			}
 
 		}
 		else {
 			throw new Exception('', 4304);
 		}
 		$conWeb->closeStmt();
+
+		// Una consulta sense fila no acredita l'estat ni permet editar l'edició.
+		if ($resultatAntic !== true || $resultatNou !== true) {
+			$conWeb->desconectarBD();
+			return "<div class='alert alert-danger w-100 mb-2'>No es poden verificar les dades de l'edició: manca informació a la taula cursos o curs.</div>";
+		}
 
 		$existUrl = 0;
 		$idUrlInfo = "";
@@ -17740,10 +17762,15 @@ class Intranet
 			$stmt->execute();
 			$stmt->store_result();
 			if ( $stmt->num_rows() > 0 ) {
-				$existUrl = 1;
-				$stmt->bind_result($urlWeb);
-				$stmt->fetch();
-				$idUrlInfo = 'labelLinkInfo-'.$curs;
+				if (!$stmt->bind_result($urlWeb) || $stmt->fetch() !== true) {
+					$conWeb->closeStmt();
+					$conWeb->desconectarBD();
+					throw new Exception('', 4305);
+				}
+				if (is_string($urlWeb) && trim($urlWeb) !== '') {
+					$existUrl = 1;
+					$idUrlInfo = 'labelLinkInfo-'.$curs;
+				}
 			}
 		}
 		else {
@@ -17778,8 +17805,15 @@ class Intranet
 				$inscripcioOberta = $this->inscripcioVisible($any, $mes, $curs, $hores);
 		}
 
+		if (!is_string($dataf) || trim($dataf) === '' || str_starts_with($dataf, '0000-00-00')) {
+			return $header."<div class='alert alert-danger w-100 mb-2'>No es pot verificar l'estat: la data de finalització del curs no és vàlida.</div>";
+		}
 		$dateNow = new DateTime("now");
-		$dateLastDay = new DateTime($dataf);
+		try {
+			$dateLastDay = new DateTime($dataf);
+		} catch (Exception $e) {
+			return $header."<div class='alert alert-danger w-100 mb-2'>No es pot verificar l'estat: la data de finalització del curs no és vàlida.</div>";
+		}
 		$diffFi = $dateLastDay->diff($dateNow);
 		$signe = $diffFi->format('%R');
 
@@ -17821,11 +17855,19 @@ class Intranet
 		if ( $stmt=$conWeb->prepare( $this->consultesBD_Web["buscarDadesEdCursByIdAntic"] ) ) {
 			$stmt->bind_param("s", $idCurs);
 			$idCurs = $idCursSenseAula."%";
-			$stmt->execute();
-			$stmt->bind_result($anyAnt, $mesAnt, $cursAnt, $nomCursAnt, $dataiAnt,
+			if (!$stmt->execute() || !$stmt->bind_result($anyAnt, $mesAnt, $cursAnt, $nomCursAnt, $dataiAnt,
 			$datafAnt, $horesAnt, $cursEscAnt, $gtafAnt, $fissAnt, $dataResolAnt,
-			$dataQualAnt, $dataBloqAnt, $valGtafAnt, $valFissAnt, $dniTutor, $codiUdg, $obsAnt);
-			$stmt->fetch();
+			$dataQualAnt, $dataBloqAnt, $valGtafAnt, $valFissAnt, $dniTutor, $codiUdg, $obsAnt)) {
+				$conWeb->closeStmt();
+				$conWeb->desconectarBD();
+				throw new Exception('', 4303);
+			}
+			$resultatAntic = $stmt->fetch();
+			if ($resultatAntic === false) {
+				$conWeb->closeStmt();
+				$conWeb->desconectarBD();
+				throw new Exception('', 4303);
+			}
 		}
 		else {
 			throw new Exception('', 4303);
@@ -17838,15 +17880,29 @@ class Intranet
 		DATA_RESOL, DATA_QUAL, VALORACIO_GTAF, VALORACIO_FISS, CURS_ESCOLAR a CURSOS */
 		if ( $stmt=$conWeb->prepare( $this->consultesBD_Web["buscarDadesEdCursById"] ) ) {
 			$stmt->bind_param("s", $idCursSenseAula);
-			$stmt->execute();
-			$stmt->bind_result($any, $mes, $curs, $nomCurs, $datai, $dataf, $hores,
-			$cursEsc, $gtaf, $fiss, $dataResol, $dataQual, $dataBloq, $valGtaf, $valFiss, $idAula, $estat, $public, $obs);
-			$stmt->fetch();
+			if (!$stmt->execute() || !$stmt->bind_result($any, $mes, $curs, $nomCurs, $datai, $dataf, $hores,
+			$cursEsc, $gtaf, $fiss, $dataResol, $dataQual, $dataBloq, $valGtaf, $valFiss, $idAula, $estat, $public, $obs)) {
+				$conWeb->closeStmt();
+				$conWeb->desconectarBD();
+				throw new Exception('', 4304);
+			}
+			$resultatNou = $stmt->fetch();
+			if ($resultatNou === false) {
+				$conWeb->closeStmt();
+				$conWeb->desconectarBD();
+				throw new Exception('', 4304);
+			}
 		}
 		else {
 			throw new Exception('', 4304);
 		}
 		$conWeb->closeStmt();
+
+		// Una consulta sense fila no acredita l'estat ni permet editar l'edició.
+		if ($resultatAntic !== true || $resultatNou !== true) {
+			$conWeb->desconectarBD();
+			return "<div class='alert alert-danger w-100 mb-2'>No es poden verificar les dades de l'edició: manca informació a la taula cursos o curs.</div>";
+		}
 
 		$existUrl = 0;
 		$idUrlInfo = "";
@@ -17857,10 +17913,15 @@ class Intranet
 			$stmt->execute();
 			$stmt->store_result();
 			if ( $stmt->num_rows() > 0 ) {
-				$existUrl = 1;
-				$stmt->bind_result($urlWeb);
-				$stmt->fetch();
-				$idUrlInfo = 'labelLinkInfo-'.$curs;
+				if (!$stmt->bind_result($urlWeb) || $stmt->fetch() !== true) {
+					$conWeb->closeStmt();
+					$conWeb->desconectarBD();
+					throw new Exception('', 4305);
+				}
+				if (is_string($urlWeb) && trim($urlWeb) !== '') {
+					$existUrl = 1;
+					$idUrlInfo = 'labelLinkInfo-'.$curs;
+				}
 			}
 		}
 		else {
@@ -18861,6 +18922,7 @@ class Intranet
 	public function buscarUrlPaginaWeb($codiCurs) {
 		$conWeb = new LegacyConnexioWeb();
 		$conWeb->connectarBD();
+		$urlWeb = null;
 
 		/* Buscar la ID_URL a info corresponent al curs i relacionar-le amb amigable*/
 		if ( $stmt=$conWeb->prepare( $this->consultesBD_Web["buscarCursUrlRel"] ) ) {
@@ -18868,14 +18930,18 @@ class Intranet
 			$stmt->execute();
 			$stmt->store_result();
 			if ( $stmt->num_rows() > 0 ) {
-				$stmt->bind_result($urlWeb);
-				$stmt->fetch();
+				if (!$stmt->bind_result($urlWeb) || $stmt->fetch() !== true) {
+					$conWeb->closeStmt();
+					$conWeb->desconectarBD();
+					throw new Exception('', 4312);
+				}
 			}
 		}
 		else {
 			throw new Exception('', 4312);
 		}
 		$conWeb->closeStmt();
+		$conWeb->desconectarBD();
 
 		return $urlWeb;
 	}
