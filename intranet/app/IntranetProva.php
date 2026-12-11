@@ -16187,9 +16187,11 @@ class IntranetProva
 
 		/* Buscar la ID_URL a info corresponent al curs i relacionar-le amb amigable*/
 		if ( $stmt=$conWeb->prepare( $this->consultesBD_Web["buscarCursUrlRel"] ) ) {
-			$stmt->bind_param("s", $curs);
-			$stmt->execute();
-			$stmt->store_result();
+			if (!$stmt->bind_param("s", $curs) || !$stmt->execute() || !$stmt->store_result()) {
+				$conWeb->closeStmt();
+				$conWeb->desconectarBD();
+				throw new Exception('', 4305);
+			}
 			if ( $stmt->num_rows() > 0 ) {
 				if (!$stmt->bind_result($urlWeb) || $stmt->fetch() !== true) {
 					$conWeb->closeStmt();
@@ -16338,9 +16340,11 @@ class IntranetProva
 
 		/* Buscar la ID_URL a info corresponent al curs i relacionar-le amb amigable*/
 		if ( $stmt=$conWeb->prepare( $this->consultesBD_Web["buscarCursUrlRel"] ) ) {
-			$stmt->bind_param("s", $curs);
-			$stmt->execute();
-			$stmt->store_result();
+			if (!$stmt->bind_param("s", $curs) || !$stmt->execute() || !$stmt->store_result()) {
+				$conWeb->closeStmt();
+				$conWeb->desconectarBD();
+				throw new Exception('', 4305);
+			}
 			if ( $stmt->num_rows() > 0 ) {
 				if (!$stmt->bind_result($urlWeb) || $stmt->fetch() !== true) {
 					$conWeb->closeStmt();
@@ -17368,9 +17372,11 @@ class IntranetProva
 
 		/* Buscar la ID_URL a info corresponent al curs i relacionar-le amb amigable*/
 		if ( $stmt=$conWeb->prepare( $this->consultesBD_Web["buscarCursUrlRel"] ) ) {
-			$stmt->bind_param("s", $codiCurs);
-			$stmt->execute();
-			$stmt->store_result();
+			if (!$stmt->bind_param("s", $codiCurs) || !$stmt->execute() || !$stmt->store_result()) {
+				$conWeb->closeStmt();
+				$conWeb->desconectarBD();
+				throw new Exception('', 4312);
+			}
 			if ( $stmt->num_rows() > 0 ) {
 				if (!$stmt->bind_result($urlWeb) || $stmt->fetch() !== true) {
 					$conWeb->closeStmt();
