@@ -31,12 +31,17 @@ try {
         // line to the ordinary UC071 planner or trust the client price.
         if (strtoupper((string) $kind) === 'P'
             || preg_match('/(?:^|\s)PACK[|][0-9]+/i', (string) $observations) === 1) {
+            if ((int) $discountType === 4) {
+                throw new RuntimeException('USOC_REQUIRES_DEDICATED_COURSE_CHANGE', 409);
+            }
             if (strtoupper((string) $kind) !== 'P') {
                 throw new RuntimeException('PACK_HISTORICAL_IDENTITY_REVIEW', 409);
             }
             require_once $root . '/app/PackCourseChangeReader.php';
-            $preview = PackCourseChangeReader::read($web, $id, (string) $dni, (int) $idpag, $payload['target_edition'] ?? null);
-            DevStudentAjaxReadContext::send(['ok'=>true, 'data'=>$preview]);
+            $preview = PackCourseChangeReader::read($web, $id, (string) $dni, (int) $idpag,
+                $payload['target_edition'] ?? null, $payload['fee_requested'] ?? false,
+                $payload['change_responsibility'] ?? 'UNSPECIFIED');
+            DevStudentAjaxReadContext::send(['ok'=>true] + $preview);
             return;
         }
     } finally {
