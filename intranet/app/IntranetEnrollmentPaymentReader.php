@@ -138,13 +138,24 @@ final class IntranetEnrollmentPaymentReader
             . 'No es pot confirmar l’estat del pagament.</p></section>';
     }
 
+    /** Display the exact WEB preference, never infer it from payment amounts or history. */
+    public static function installmentPreference(mixed $value): string
+    {
+        return match ($value) {
+            0, '0' => 'No',
+            1, '1' => 'Sí',
+            null, '' => 'No consta',
+            default => 'Valor històric no vàlid: ' . (string) $value,
+        };
+    }
+
     public static function render(array $row, array $evidence, int $id, bool $invoiceEntry = false,
         bool $payerEntry = false): string
     {
         $labels = [
-            'A_PAGAR' => 'A PAGAR', 'PAGAMENT' => 'PAGAT', 'DATA_PAG' => 'DATA PAGAMENT',
+            'A_PAGAR' => 'A PAGAR', 'PAGAMENT' => 'PAGAMENT', 'DATA_PAG' => 'DATA PAGAMENT',
             'IDPAG' => 'IDPAG', 'PAG_OBSERVACIONS' => 'OBS. PAGAMENT',
-            'FRACCIONAT' => 'FRACCIONAT', 'FRACCIO' => 'COM HA FRACCIONAT',
+            'FRACCIONAT' => 'FRACCIONAT', 'FRACCIO' => 'COM HA FRACCIONAT (HISTÒRIC)',
             'FACTURA_RELACIONADA' => 'REFERÈNCIA FACTURA WEB',
             'DATA_RECLAMACIO' => 'DATA RECLAMACIÓ', 'RECLAMAT' => 'RECLAMAT',
         ];
@@ -167,13 +178,21 @@ final class IntranetEnrollmentPaymentReader
             $html .= '<div class="col-12 col-md-6">';
             foreach ($column as $field => $label) {
                 if (!array_key_exists($field, $row)) return self::unavailable();
-                $value = $row[$field];
+                $value = $field === 'FRACCIONAT' ? self::installmentPreference($row[$field]) : $row[$field];
                 // Preserve zeros, historical amounts and long notes; never
                 // calculate monetary state from these projected fields.
                 $html .= '<div class="form-group field-wrap mb-2 p-1 w-100"><p class="small text-muted mb-0">'
                     . self::escape($label) . '</p><p id="prisma-payment-field-' . strtolower($field)
                     . '" class="form-control no-edit mb-0 text-break" style="white-space:pre-wrap">'
-                    . self::escape($value) . '</p></div>';
+                    . self::escape($value) . '</p>';
+                if ($field === 'FRACCIONAT') {
+                    $html .= '<p class="small text-muted mb-0">Modalitat registrada a WEB. '
+                        . 'Canviar-la afecta els imports que PAY pot acceptar; no és una dada administrativa.</p>';
+                } elseif ($field === 'FRACCIO') {
+                    $html .= '<p class="small text-muted mb-0">Text històric conservat, no acredita cobraments ni defineix un calendari nou. '
+                        . 'Els moviments confirmats es consulten al SIF.</p>';
+                }
+                $html .= '</div>';
             }
             $html .= '</div>';
         }
@@ -202,7 +221,8 @@ final class IntranetEnrollmentPaymentReader
             $html .= '<p><a class="btn btn-outline-primary" href="/alumnes-autoritzar-pagador.php?id_insc='
                 . $id . '" target="_blank" rel="noopener noreferrer">Consultar o gestionar el pagador autoritzat (OTP)</a></p>';
         }
-        $html .= '<p class="small mb-0" role="status">Només es poden editar les observacions, el text i la data de reclamació amb permís. '
+        $html .= '<p class="small mb-2"><strong>Recorda les dates de pagament:</strong> enviament encara no habilitat en aquest modal.</p>'
+            . '<p class="small mb-0" role="status">Només es poden editar les observacions, el text i la data de reclamació amb permís. '
             . 'Imports, data de pagament, fraccionament, desar i enviar, recordatoris, enllaços i cobrament '
             . 'continuen bloquejats fins a l’acceptació del circuit transitori.</p></div></section>';
         return $html;
