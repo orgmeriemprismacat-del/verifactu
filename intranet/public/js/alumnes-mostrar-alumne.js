@@ -393,6 +393,34 @@
             line($parent, 'Tipus WEB', source.kind);
             line($parent, 'A pagar (projecció WEB)', source.legacy_projection.a_pagar);
             line($parent, 'Pagat (projecció WEB)', source.legacy_projection.pagament);
+            var ctx = source.original_context;
+            if (ctx) {
+                line($parent, 'Data d’inscripció', ctx.enrolled_at);
+                line($parent, 'Dies des de l’inici (o fins a la baixa)', ctx.days_elapsed);
+                line($parent, 'Observacions originals', ctx.observations);
+                if (ctx.cancellation_reason) line($parent, 'Motiu de baixa', ctx.cancellation_reason);
+                if (ctx.legacy_debtor_alert) $parent.append($('<p>', {'class':'alert alert-danger mt-2'}).text('DEUTOR! El circuit original exigeix pagar abans del canvi. Cal contrastar el deute amb el SIF.'));
+                if (ctx.certificate_present) $parent.append($('<p>', {'class':'alert alert-warning mt-2'}).text('Hi ha un certificat registrat. Revisa’l abans de canviar el curs.'));
+                $parent.append($('<h4>', {'class':'h6 mt-3'}).text('Històric de canvis i baixes'));
+                if (ctx.history_status !== 'LEGACY_MATCH_ONLY') $parent.append($('<p>', {'class':'small text-muted'}).text('Relació històrica incompleta o no verificada; no es dedueix el número de canvis autoritzats.'));
+                if (Array.isArray(ctx.history) && ctx.history.length) {
+                    var $table = $('<table>', {'class':'table table-striped table-sm align-middle'});
+                    var $header = $('<tr>');
+                    ['Any','Mes','Data insc.','Dies','Pagat WEB','Data pagament','Observacions','Motiu'].forEach(function (name) { $header.append($('<th>', {scope:'col'}).text(name)); });
+                    $table.append($('<thead>').append($header));
+                    var $rows = $('<tbody>');
+                    ctx.history.forEach(function (entry) {
+                        var $row = $('<tr>');
+                        ['year','month','enrolled_at','days','paid_projection','payment_date','observations','reason'].forEach(function (key) {
+                            $row.append($('<td>').text(entry[key] == null || entry[key] === '' ? '—' : String(entry[key])));
+                        });
+                        $rows.append($row);
+                    });
+                    $table.append($rows);
+                    $parent.append($('<div>', {'class':'table-responsive'}).append($table));
+                } else if (ctx.history_status === 'LEGACY_MATCH_ONLY') $parent.append($('<p>', {'class':'small text-muted'}).text('No consten coincidències a l’històric original.'));
+                $parent.append($('<p>', {'class':'small text-muted'}).text('Històric WEB, no equival a les relacions ni a la cobertura fiscal actual del SIF.'));
+            }
             if (source.shared_idpag || source.gift_relation || source.kind !== 'I') {
                 $parent.append($('<p>', {'class':'alert alert-warning mt-2'}).text(
                     'Compra vinculada o no individual: cal revisar tota la família i els drets associats. No es calcula un canvi individual.'));
@@ -446,7 +474,7 @@
                 var $notes = $('<textarea>', {'class':'form-control', maxlength:1500, rows:2});
                 var $kind = $('<select>', {'class':'form-select'});
                 options($kind, [{value:'0',label:'No compta'}, {value:'1',label:'Primer canvi'},
-                    {value:'2',label:'Canvi'}, {value:'3',label:'Extra'}, {value:'4',label:'Despeses de gestió'}], 'Tria el tipus (esborrany)');
+                    {value:'2',label:'Darrer canvi'}, {value:'3',label:'Canvi extraordinari'}, {value:'4',label:'Despeses de gestió'}], 'Tria el tipus (esborrany)');
                 field($form, 'Tipus de canvi (pendent de validar condicions)', $kind);
                 field($form, 'Motiu del canvi (esborrany no desat)', $reason);
                 field($form, 'Observacions per al nou curs (esborrany no desat)', $notes);
@@ -460,10 +488,49 @@
                     $('<button>', {type:'button', 'class':'btn btn-secondary', disabled:true, 'aria-disabled':'true'}).text('Confirma el canvi (pendent de validació)'));
                 var commercialPreview = null;
                 var $estimate = $('<section>', {'class':'mt-2'});
+                var $excess = $('<section>', {'class':'border rounded p-3 mt-2'}).hide();
+                var $excessChoice = $('<select>', {'class':'form-select'});
+                options($excessChoice, [{value:'KEEP',label:'Conservar els diners'}, {value:'REFUND_ALL',label:'Sol·licitar devolució total de l’excés'}, {value:'REFUND_PART',label:'Sol·licitar devolució parcial'}, {value:'DECIDE_LATER',label:'Decidir-ho més endavant'}], 'Tria una opció');
+                $excessChoice.val('KEEP');
+                var $partial = $('<input>', {type:'text', inputmode:'decimal', 'class':'form-control', maxlength:12, placeholder:'0,00'});
+                var $partialField = $('<div>').hide();
+                field($partialField, 'Import de retorn proposat (€)', $partial);
+                var $consent = $('<input>', {type:'checkbox', 'class':'form-check-input me-2'});
+                var $consentLabel = $('<label>', {'class':'d-block mt-2'}).append($consent, document.createTextNode('Consta l’acord de conservació i les condicions aplicables (esborrany)'));
+                var $excessMessage = $('<p>', {'class':'small text-muted mt-2', role:'status', 'aria-live':'polite'});
+                var projectedExcess = 0;
+                $excess.append($('<h4>', {'class':'h6'}).text('Què fem amb l’excés de pagament?'));
+                field($excess, 'Decisió proposada (no desada)', $excessChoice);
+                $excess.append($partialField, $consentLabel, $excessMessage);
+                function clearExcess() {
+                    projectedExcess = 0;
+                    $excessChoice.val('KEEP');
+                    $partial.val('');
+                    $consent.prop('checked', false);
+                    $excess.hide();
+                }
+                function updateExcess() {
+                    var choice = $excessChoice.val();
+                    $partialField.toggle(choice === 'REFUND_PART');
+                    $consentLabel.toggle(choice === 'KEEP');
+                    var message = 'Excés estimat: ' + euros(projectedExcess) + '. Pendent de conciliació SIF; no hi ha cap reserva ni expedient creat.';
+                    if (choice === 'REFUND_PART') {
+                        var match = /^([0-9]{1,8})(?:[,.]([0-9]{1,2}))?$/.exec(String($partial.val()).trim());
+                        var cents = match ? Number(match[1]) * 100 + Number((match[2] || '').padEnd(2, '0')) : 0;
+                        if (cents <= 0 || cents >= projectedExcess) message += ' Introdueix un import positiu inferior a l’excés estimat; per l’import complet, tria devolució total.';
+                        else message += ' Retorn proposat: ' + euros(cents) + '; resta estimada a conservar: ' + euros(projectedExcess - cents) + '.';
+                    } else if (choice === 'DECIDE_LATER') message += ' En confirmar el circuit futur es requerirà reserva comuna dels diners fins a la decisió.';
+                    else if (choice === 'KEEP' && !$consent.prop('checked')) message += ' Cal acreditar l’acord abans de confirmar.';
+                    $excessMessage.text(message);
+                }
+                $excessChoice.on('change', function () { $partial.val(''); $consent.prop('checked', false); updateExcess(); });
+                $partial.on('input', updateExcess);
+                $consent.on('change', updateExcess);
                 function euros(cents) {
                     return Number.isSafeInteger(cents) ? (cents / 100).toLocaleString('ca-ES', {style:'currency', currency:'EUR'}) : 'Pendent de revisió';
                 }
                 function showEstimate() {
+                    clearExcess();
                     $estimate.empty();
                     if (!commercialPreview || commercialPreview.status !== 'ESTIMATE_ONLY') {
                         $estimate.text('Tarifa individual pendent de revisió. No es pressuposa cap import.');
@@ -482,12 +549,17 @@
                     line($estimate, 'Despeses de gestió (orientatives)', euros(fee));
                     line($estimate, 'Diferència respecte al pagat WEB (no conciliada)', euros(difference));
                     if (Number.isSafeInteger(difference) && difference < 0) {
+                        projectedExcess = -difference;
                         $estimate.append($('<p>', {'class':'small text-muted'}).text('Excés projectat; no és un saldo ni una devolució autoritzada.'));
+                        $estimate.append($excess);
+                        $excess.show();
+                        updateExcess();
                     }
                 }
                 $kind.on('change', function () { if (commercialPreview) showEstimate(); });
                 function invalidateTarget() {
                     commercialPreview = null;
+                    clearExcess();
                     $estimate.empty();
                     ++revision;
                     cancelPending(academicDetailRequest);

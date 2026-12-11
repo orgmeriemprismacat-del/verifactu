@@ -13,6 +13,9 @@ final class IntranetTransitionalCourseChangeReader
         i.TIPUS_INSC, i.IDPAG, i.\x60INSC CURS\x60, i.A_PAGAR, i.PAGAMENT,
         i.TIPUS_DESC, i.VALID_DESC, i.DATA_INSC,
         COALESCE(i.OBSERVACIONS LIKE '%Carnet Jove%', 0),
+        i.OBSERVACIONS, i.MOTIU_BAIXA, i.CERTIFICAT, i.FACTURA_RELACIONADA,
+        EXISTS(SELECT 1 FROM inscripcions d WHERE BINARY d.DNI = BINARY i.DNI
+            AND d.\x60INSC CURS\x60 = 'M' AND d.ENTITAT IS NOT NULL AND d.ENTITAT != ''),
         EXISTS(SELECT 1 FROM inscripcions m
             WHERE i.IDPAG > 0 AND m.IDPAG = i.IDPAG AND m.ID <> i.ID),
         EXISTS(SELECT 1 FROM regal r WHERE r.USAT = i.ID)
@@ -85,7 +88,8 @@ final class IntranetTransitionalCourseChangeReader
                 }
                 if (!$stmt->bind_result($sourceId, $sourceDni, $year, $month, $course,
                     $group, $kind, $idpag, $state, $price, $paid, $discountType, $discountState,
-                    $enrolledAt, $youthCard, $shared, $gift) || $stmt->fetch() !== true) {
+                    $enrolledAt, $youthCard, $observations, $cancellationReason, $certificate, $relatedInvoice,
+                    $debtor, $shared, $gift) || $stmt->fetch() !== true) {
                     throw new RuntimeException('Lectura de matrícula incompleta', 503);
                 }
                 // Do not let a case/accent-insensitive legacy collation decide
@@ -105,6 +109,14 @@ final class IntranetTransitionalCourseChangeReader
                     'idpag_present' => (int) $idpag > 0,
                     'shared_idpag' => (bool) $shared,
                     'gift_relation' => (bool) $gift,
+                    'original_context' => [
+                        'enrolled_at' => $enrolledAt === null ? null : (string) $enrolledAt,
+                        'observations' => $observations === null ? null : (string) $observations,
+                        'cancellation_reason' => $cancellationReason === null ? null : (string) $cancellationReason,
+                        // Presence only: a legacy certificate value can be a private filename.
+                        'certificate_present' => $certificate !== null && (string) $certificate !== '',
+                        'legacy_debtor_alert' => (bool) $debtor,
+                    ],
                     'legacy_projection' => [
                         'a_pagar' => $price === null ? null : (string) $price,
                         'pagament' => $paid === null ? null : (string) $paid,
@@ -116,6 +128,10 @@ final class IntranetTransitionalCourseChangeReader
                 $stmt->close();
             }
 
+            require_once __DIR__ . '/IntranetTransitionalCourseChangeContext.php';
+            $source['original_context'] += IntranetTransitionalCourseChangeContext::read(
+                $db, $source, $dni, $relatedInvoice === null ? null : (string) $relatedInvoice
+            );
             $result = [
                 'status' => 'NOT_AUTHORIZED',
                 'source' => $source,
