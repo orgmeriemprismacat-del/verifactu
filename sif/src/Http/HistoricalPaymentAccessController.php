@@ -43,6 +43,7 @@ final class HistoricalPaymentAccessController
         $prefix = match ($route['file'] ?? '') {
             'pagina_pagament_automatic.php' => 'pagament',
             'pagina_pagament_grup_automatic.php' => 'pagaments',
+            'pagina_pagament_regal_automatic.php' => 'regal/pagament',
             default => null,
         };
         if ($prefix === null || !in_array($method, ['GET','HEAD','POST'], true)) return null;
@@ -54,7 +55,7 @@ final class HistoricalPaymentAccessController
     public static function parseCookie(string $value): array
     {
         $parts = explode(':', $value, 2);
-        if (count($parts) !== 2 || !in_array($parts[0], ['pagament', 'pagaments'], true)
+        if (count($parts) !== 2 || !in_array($parts[0], ['pagament', 'pagaments', 'regal/pagament'], true)
             || !HistoricalPaymentAccess::legacyShape($parts[1]))
             throw new RuntimeException('HISTORICAL_VIEW_INVALID');
         return ['prefix' => $parts[0], 'token' => $parts[1]];
