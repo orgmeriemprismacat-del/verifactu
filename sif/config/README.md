@@ -390,6 +390,22 @@ El checkout de curs amb Alumne PrisMa reutilitza el tall Redsys de CURS i ha de 
 
 `preflight-redsys-course.php` falla tancat si falten claus/codis/terminal, si bridge i SIF no coincideixen, si les URLs server-to-server/callback/gateway no són HTTPS, si el cutover s'activa sense drain confirmat o si falten BD/taules/endpoints/workers necessaris.
 
+### Diagnòstic PAY-DEV per FTP/navegador (UC-014)
+
+L'endpoint temporal `sif/public/api/dev-course-preflight.php` importa primer `sif/config/load-runtime-secrets.php`, perquè `SIF_ENV` i `SIF_DEV_PREFLIGHT_TOKEN` puguin ser configurats a `private/config/runtime-secrets.ini` del PAY-DEV pla. Manté el control d'host exacte, l'entorn DEV, el token privat i l'autenticació POST; un GET correcte només mostra el formulari, no executa la comprovació. Aquest import evita perdre el canvi provat per FTP en el següent desplegament de `main`.
+
+El `sif/scripts/preflight-uc014-dev.php` és un preflight **de només lectura** i no és una autorització de cobrament. El gate de Redsys accepta la URL de proves configurada en **qualsevol dels dos orígens legítims del selector WEB/PAY**:
+
+- `SIF_REDSYS_PAYMENT_URL="https://sis-t.redsys.es:25443/sis/realizarPago"` a l'INI privat de PAY (`SIF_*` és carregat per `load-runtime-secrets.php`); o
+- `REDSYS_GATEWAY_URL` ja injectada al procés PHP del hosting, amb la mateixa URL oficial.
+
+Cal almenys un origen explícit per superar el preflight. Si tots dos existeixen, **tots dos** han de coincidir amb l'URL de proves; un valor real/productiu en qualsevol origen retorna FAIL. Es continua exigint `SIF_REDSYS_EXPECTED_GATEWAY_HOST="sis-t.redsys.es"` i la MerchantURL PAY-DEV correcta. Aquesta lectura no canvia `CourseRedsysGatewayGuard`, ni carrega `REDSYS_*` des de l'INI, ni autoritza el cutover.
+
+El diagnòstic PHPMailer comprova separadament `Exception.php`, `PHPMailer.php` i `SMTP.php` a `htdocs/vendor/phpmailer/src/` (PAY-DEV pla, fora de `htdocs/public/`). Les comprovacions publiquen únicament booleans; no exposen paths absoluts, credencials, claus ni adreces.
+
+**SMTP amb diversos remitents:** `SIF_DEV_SMTP_TEST_RECIPIENT` és només la bústia de destinació QA en DEV, no el compte autenticat ni el `From` de tots els missatges. Els treballadors SIF existents encara consumeixen camps globals `SIF_SMTP_*`; aquest preflight no acredita perfils d'emissió diferenciats (Formació, Facturació/Administració, Secretaria, grups WEB). No usar un `SIF_SMTP_FROM_EMAIL` universal per donar el gate per superat ni activar notificacions reals fins a verificar el remitent autoritzat per cada circuit. Les credencials SMTP no són valors públics ni es versionen.
+
+
 ### Signatura i callback
 
 - Les peticions noves de curs es generen amb `HMAC_SHA512_V2`.

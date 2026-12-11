@@ -14,6 +14,9 @@ header('X-Robots-Tag: noindex, nofollow, noarchive');
 header('X-Content-Type-Options: nosniff');
 header('X-Frame-Options: DENY');
 header("Content-Security-Policy: default-src 'none'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'; style-src 'unsafe-inline'");
+// The private DEV token and SIF_ENV may exist only in the host-local runtime INI.
+// Load them before applying the existing DEV-only host/environment/token guards.
+require_once dirname(__DIR__, 2) . '/config/load-runtime-secrets.php';
 $host = strtolower(trim((string) ($_SERVER['HTTP_HOST'] ?? '')));
 if (($pos = strpos($host, ':')) !== false) $host = substr($host, 0, $pos);
 if (getenv('SIF_ENV') !== 'development' || $host !== 'pay-dev.prisma.cat') {
