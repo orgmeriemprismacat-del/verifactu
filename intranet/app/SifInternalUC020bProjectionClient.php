@@ -140,6 +140,6 @@ final class SifInternalUC020bProjectionClient
                 throw new RuntimeException('UC020b response contract inconsistent.',409);
             }
             return $result;
-        }finally{curl_close($curl);}
+        }finally{unset($curl);}
     }
 }

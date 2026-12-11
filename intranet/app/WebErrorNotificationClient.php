@@ -30,7 +30,7 @@ final class WebErrorNotificationClient
             if (!$ok || curl_exec($handle) === false || curl_getinfo($handle, CURLINFO_HTTP_CODE) !== 200) {
                 throw new RuntimeException('WEB_ERROR_SYNC_FEED_REJECTED');
             }
-        } finally { curl_close($handle); }
+        } finally { unset($handle); }
         $data = json_decode($response, true, 8, JSON_THROW_ON_ERROR);
         if (!is_array($data)) throw new RuntimeException('WEB_ERROR_SYNC_RESPONSE_INVALID');
         return $data;

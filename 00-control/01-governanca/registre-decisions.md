@@ -1,3 +1,21 @@
+## 2026-12-11 · DEC-INTRA-TUTOR-MAIL-2026-12-11-03 — Destinataris de proposta de tutorització
+
+**ACORDADA per Meriem:** BCC per al correu personal del tutor, TO per al correu PrisMa del tutor i Secretaria (visible); mateix missatge i assumpte. [Decisió i instruccions](DEC-INTRA-PHPMAILER750-2026-12-11-02.md#destinataris-de-la-proposta-de-tutorització-11122026). Implementació candidata #2165; proves i desplegament pendents.
+
+---
+
+## 2026-12-11 · DEC-INTRA-PHPMAILER750-2026-12-11-02 — PHPMailer 7.5.0 a INTRANET
+
+**ACORDADA condicionada a proves:** versió privada 7.5.0 només INTRANET; WEB/PAY sense canvis, contractes d'enviament conservats i dependència antiga intacta fins inventari. [Decisió i instruccions FTP](DEC-INTRA-PHPMAILER750-2026-12-11-02.md). Candidat en branca, no verificat ni desplegat.
+
+---
+
+## 2026-12-11 · DEC-INTRA-PHP85-2026-12-11-01 — Compatibilitat progressiva PHP 8.5 a la intranet
+
+**ACORDADA per Meriem:** adaptar curl_close a la intranet amb compatibilitat 8.4/8.5, sense tocar WEB/PAY ni Moodle; Google API ajornada fins a recuperar les funcionalitats. PHPMailer pendent de verificació. [Decisió i evidència](DEC-INTRA-PHP85-2026-12-11-01.md). Codi en branca; proves i desplegament pendents.
+
+---
+
 ## 2026-12-11 · DEC-QUALITAT-VALIDACIO-LOCAL-SENSE-ACTIONS-2026-12-11-01 — Validació local sense dependència de GitHub Actions
 
 **ACORDADA expressament per Meriem:** no consultar Actions ni usar-ne els resultats com a criteri de validació o bloqueig; prioritzar proves locals i revisió, mantenir QA d'entorn i activació separades. No es modifiquen workflows/proteccions. [Decisió](DEC-QUALITAT-VALIDACIO-LOCAL-SENSE-ACTIONS-2026-12-11-01.md).

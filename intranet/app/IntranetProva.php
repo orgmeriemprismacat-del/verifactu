@@ -22022,8 +22022,9 @@ class IntranetProva
 							 $nomReplyHead, $correuReplyHead, $nomTo, $correuTo,
 							 $subject, $message, $qui, $depart);
 
+		// Register visible recipients before BCC: an address can occur only once.
+		$mailCoord->addAddress($userCoord, $nameUserCoord);
 		$mailCoord->addBCC($mailPersonalTutor, $nomTutor." ".$cogTutor);
-		$mailCoord->addBCC($userCoord, $nameUserCoord);
 		$mailCoord->send();
 
 		$mostrar = "<p>S'ha enviat un missatge al tutor/a <strong>".$nomTutor." ".$cogTutor."</strong> sobre el curs <strong>".$nomCurs."</strong></p>";
@@ -30825,7 +30826,7 @@ class IntranetProva
 		// Obtains de response code
 		$httpcode = curl_getinfo( $ch, CURLINFO_HTTP_CODE );
 		// Close session
-		curl_close( $ch );
+		unset($ch);
 
 		// Only accept response codes 200 (OK), 301 or 302 (redirections)
 		$accepted_response = array( 200, 301, 302 );

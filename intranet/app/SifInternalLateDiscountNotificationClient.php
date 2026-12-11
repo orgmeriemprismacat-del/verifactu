@@ -60,6 +60,6 @@ final class SifInternalLateDiscountNotificationClient
                 throw new RuntimeException('UC090_RECOVERY_REVIEW_REQUIRED',in_array($status,[401,403,409,422,503],true)?$status:503);
             }
             return $decoded['result'];
-        } finally {curl_close($curl);}
+        } finally {unset($curl);}
     }
 }
