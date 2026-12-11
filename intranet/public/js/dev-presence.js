@@ -18,7 +18,7 @@
     function eligible() {
         const now = Date.now();
         return !stopped && document.visibilityState === 'visible'
-            && now - last >= 45000 && (!peerSuccess || now - peerSuccess >= 55000);
+            && now - last >= 55000 && (!peerSuccess || now - peerSuccess >= 55000);
     }
     async function send() {
         if (!eligible()) return;
