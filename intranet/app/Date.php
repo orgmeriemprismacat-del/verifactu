@@ -146,10 +146,9 @@
 					$vectHora = explode(':', $vectDataHora[1]);
 					$data .= " ";
 					if ( count($vectHora) > 0 && (count($vectHora)==2 or count($vectHora)==3) &&
-					strlen($vectHora[0]) == 2 && strlen($vectHora[1]) == 2 && strlen($vectHora[2]) == 2) {
-						$data .= $vectHora[0].":".$vectHora[1].":";
-						if ( count($vectHora)==3 )
-							$data .= $vectHora[2];
+					strlen($vectHora[0]) == 2 && strlen($vectHora[1]) == 2 &&
+					(count($vectHora) == 2 || strlen($vectHora[2]) == 2)) {
+						$data .= $vectHora[0].":".$vectHora[1].":".($vectHora[2] ?? "00");
 					}
 				}
 			}

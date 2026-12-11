@@ -121,8 +121,12 @@ final class RefundRegistrationClient
         $headers = ['Content-Type: application/json; charset=utf-8', 'Accept: application/json',
             'X-SIF-Key-Id: ' . $this->key, 'X-SIF-Timestamp: ' . $timestamp, 'X-SIF-Request-Id: ' . $requestId,
             'X-SIF-Actor-Id: ' . $actor, 'X-SIF-Actor-Roles: ' . $canonicalRoles, 'X-SIF-Signature: ' . $signature];
-        [$status, $bytes] = $this->transport === null
+        $response = $this->transport === null
             ? $this->send($headers, $body) : ($this->transport)($this->url, $headers, $body);
+        if (!is_array($response) || !array_key_exists(0, $response) || !array_key_exists(1, $response)) {
+            throw new RuntimeException('Refund transport unavailable', 502);
+        }
+        [$status, $bytes] = $response;
         if (!is_int($status) || $status < 200 || $status > 599 || ($status >= 300 && $status < 400)
             || !is_string($bytes) || strlen($bytes) > self::MAX_RESPONSE_BYTES) {
             throw new RuntimeException('Refund transport unavailable', 502);
