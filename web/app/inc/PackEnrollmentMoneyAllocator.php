@@ -5,7 +5,9 @@ declare(strict_types=1);
 /**
  * UC-015 — deterministic commercial PACK enrollment allocation.
  * The authoritative MySQL DECIMAL prices arrive as text; amounts and discounts
- * are distributed as integer cents, preserving the established PACK order.
+ * are distributed proportionally in integer cents. Equal fractional remainders
+ * are resolved by the established PACK_ORDINAL order. This is commercial price
+ * allocation only: settlement continues to allocate actual funds in order.
  * This helper does not issue invoices, payments or alter a fiscal ledger.
  */
 final class PackEnrollmentMoneyAllocator
@@ -36,13 +38,40 @@ final class PackEnrollmentMoneyAllocator
             throw new RuntimeException('PACK_PRICE_EXCEEDS_COMPONENTS');
         }
 
-        $remaining = $packCents;
+        // Hamilton / largest remainder: floor every exact quota, then
+        // distribute the remaining cents by descending fractional remainder.
+        // Never sort the returned lines: their original ordinal is authoritative.
+        $quotas = [];
+        $remainders = [];
+        $floorSum = 0;
+        foreach ($bases as $index => $base) {
+            [$quota, $remainder] = $originalCents === 0
+                ? [0, 0]
+                : self::multiplyDivide($base, $packCents, $originalCents);
+            $quotas[$index] = $quota;
+            $remainders[$index] = $remainder;
+            $floorSum += $quota;
+        }
+        $remaining = $packCents - $floorSum;
+        $rank = array_keys($bases);
+        usort($rank, static fn (int $a, int $b): int =>
+            ($remainders[$b] <=> $remainders[$a]) ?: ($a <=> $b)
+        );
+        foreach ($rank as $index) {
+            if ($remaining === 0) {
+                break;
+            }
+            if ($remainders[$index] === 0 || $quotas[$index] >= $bases[$index]) {
+                throw new RuntimeException('PACK_PRICE_NOT_CONSERVED');
+            }
+            ++$quotas[$index];
+            --$remaining;
+        }
+
         $allocatedCents = 0;
         $lines = [];
-        foreach ($bases as $base) {
-            // Historical greedy order is intentional: PACK_ORDINAL is frozen.
-            $payable = min($remaining, $base);
-            $remaining -= $payable;
+        foreach ($bases as $index => $base) {
+            $payable = $quotas[$index];
             $allocatedCents += $payable;
             $discount = $base - $payable;
 
@@ -74,6 +103,35 @@ final class PackEnrollmentMoneyAllocator
             'original_amount' => self::money($originalCents),
             'lines' => $lines,
         ];
+    }
+
+    /**
+     * Exact floor(a*b/d) and remainder without overflowing a*b. The input
+     * contract bounds each component and PACK to 10^12 cents, and d to
+     * 2*10^15 cents. Doubling a remainder and adding b stay below 5*10^15;
+     * the quotient is bounded by the PACK amount. No floats or extensions.
+     *
+     * @return array{int,int}
+     */
+    private static function multiplyDivide(int $a, int $b, int $d): array
+    {
+        if ($a === 0 || $b === 0) {
+            return [0, 0];
+        }
+        if ($a <= intdiv(PHP_INT_MAX, $b)) {
+            $product = $a * $b;
+            return [intdiv($product, $d), $product % $d];
+        }
+
+        $quotient = 0;
+        $remainder = 0;
+        foreach (str_split(decbin($a)) as $bit) {
+            $quotient *= 2;
+            $remainder = $remainder * 2 + ($bit === '1' ? $b : 0);
+            $quotient += intdiv($remainder, $d);
+            $remainder %= $d;
+        }
+        return [$quotient, $remainder];
     }
 
     private static function parseCents(string $amount): int
