@@ -47,7 +47,10 @@ final class IntranetDevPresence
         if (!self::enabled() || $token === null || !self::sessionFresh($_SESSION['dev_seen_at'] ?? null,time())) return '';
         if ($nonce !== null && preg_match('/^[A-Za-z0-9+\\/]{24}$/D', $nonce) !== 1) return '';
         $nonceAttr = $nonce === null ? '' : ' nonce="' . htmlspecialchars($nonce, ENT_QUOTES, 'UTF-8') . '"';
-        return '<script defer src="/js/dev-presence.js?v=20261211-5" data-presence-token="' . $token . '"' . $nonceAttr . '></script>';
+        // Separate, non-authorizing browser coordination identifier; rotate with login CSRF.
+        $group = hash_hmac('sha256', 'intra-dev-presence-coordination-v1', $_SESSION['dev_csrf']);
+        return '<script defer src="/js/dev-presence.js?v=20261211-6" data-presence-token="' . $token
+            . '" data-presence-group="' . $group . '"' . $nonceAttr . '></script>';
     }
 
     /** Opt-in only for authorized form-only pages with the exact restrictive CSP. */
