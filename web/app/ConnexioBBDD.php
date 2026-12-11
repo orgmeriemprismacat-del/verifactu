@@ -50,7 +50,9 @@ class ConnexioBBDD {
     {
     	throw new Exception("No es pot connectar: " . mysqli_connect_error());
     }
-		mysqli_set_charset($this->connexio, "utf8mb4");
+		if (!mysqli_set_charset($this->connexio, "utf8mb4")) {
+			throw new RuntimeException("WEB_DB_CHARSET_UTF8MB4_FAILED");
+		}
 	}
 
   /*
