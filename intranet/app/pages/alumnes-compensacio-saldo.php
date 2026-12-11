@@ -27,6 +27,7 @@ header("Content-Security-Policy: default-src 'none'; script-src 'self'; style-sr
 <title>Aplicar saldo | Intranet</title>
 <link rel="stylesheet" href="/css/uc029a-compensacio.css">
 <script src="/js/uc029a-compensacio.js" defer></script>
+<?php if (class_exists('IntranetDevPresence', false)) echo IntranetDevPresence::pageTag(); ?>
 </head><body><main>
 <h1>Aplicar saldo a una factura</h1>
 <p>Consulta el saldo i la factura, revisa el titular i confirma l’import que vols compensar.</p>

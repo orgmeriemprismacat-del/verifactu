@@ -49,7 +49,8 @@ try {
 $escape = static fn (string $value): string => htmlspecialchars($value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
 ?><!doctype html>
 <html lang="ca"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Subsanar un registre fiscal</title><link rel="stylesheet" href="/css/uc076-registre-subsanacio.css"></head>
+<title>Subsanar un registre fiscal</title><link rel="stylesheet" href="/css/uc076-registre-subsanacio.css"><?php if (class_exists('IntranetDevPresence', false)) echo IntranetDevPresence::pageTag(); ?>
+</head>
 <body><main id="uc076" data-csrf="<?= $escape($csrf) ?>" data-can-approve="<?= $actor['can_approve'] ? '1' : '0' ?>" data-can-execute="<?= $actor['can_execute'] ? '1' : '0' ?>" data-selection-id="<?= $escape($selectionId) ?>" data-selected-uuid="<?= $escape($selection['uuid_factura'] ?? '') ?>">
 <h1>Subsanar un registre fiscal</h1>
 <p>Aquest circuit corregeix el registre perquè reflecteixi la factura immutable. Si la factura mateixa és incorrecta, cal revisar-ne el tractament a UC-074.</p>

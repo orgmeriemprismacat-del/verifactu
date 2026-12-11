@@ -23,7 +23,8 @@ try {
 <html lang="ca"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Assumpció de deute per escola · PrisMa</title>
 <link rel="stylesheet" href="/css/sif-payment-link-admin.css">
-<script defer src="/js/sif-school-payer-admin.js"></script></head>
+<script defer src="/js/sif-school-payer-admin.js"></script><?php if (class_exists('IntranetDevPresence', false)) echo IntranetDevPresence::pageTag(); ?>
+</head>
 <body><main id="school-payer-admin" data-csrf="<?= $csrf ?>">
 <h1>Assumpció del pendent d’un grup per escola</h1>
 <p>Consulta el saldo del SIF. Els cobraments anteriors i els destinataris de les factures emeses es conserven.</p>
