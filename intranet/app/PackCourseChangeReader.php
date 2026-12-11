@@ -5,7 +5,7 @@ require_once __DIR__ . '/PackCourseChangePreview.php';
 /** Read only via the existing DEV WEB boundary. */
 final class PackCourseChangeReader
 {
-    private static function rows(ConnexioWeb $web, string $sql, string $types = '', array $params = []): array
+    private static function rows(InvoiceReadDatabaseConnection $web, string $sql, string $types = '', array $params = []): array
     {
         $stmt = $web->prepare($sql);
         try {
@@ -24,7 +24,8 @@ final class PackCourseChangeReader
         } finally { $web->closeStmt(); }
     }
 
-    public static function read(ConnexioWeb $web, int $sourceId, string $dni, int $idpag, mixed $target): array
+    public static function read(ConnexioWeb $web, int $sourceId, string $dni, int $idpag, mixed $target,
+        mixed $feeRequested = false, mixed $responsibility = 'UNSPECIFIED'): array
     {
         if ($idpag < 1 || !is_array($target) || count($target) !== 3
             || (!is_int($target['year'] ?? null) && !is_string($target['year'] ?? null))
@@ -66,6 +67,22 @@ final class PackCourseChangeReader
             return $rows[0] + ['type'=>$type,'combination'=>$combination,'change_at'=>$at];
         };
         $plan = PackCourseChangePreview::plan($family,$sourceId,$dni,$idpag,$destination[0],$tariff);
+        $plan = PackCourseChangePreview::withManagementFee($plan, $feeRequested, $responsibility,
+            static function(int $hours) use ($at): string {
+                require_once __DIR__ . '/ConnexioIntranet.php';
+                $intra = new ConnexioIntranet();
+                try {
+                    $intra->connectarBD();
+                    $fees = self::rows($intra,
+                        'SELECT CAST(VALOR AS CHAR) AS amount FROM params
+                         WHERE PARAM=? AND TIPUS=? AND DATAI<=? AND (DATAF IS NULL OR DATAF>=?) LIMIT 2',
+                        'ssss', ['despeses-gestio',(string) $hours,$at,$at]);
+                    if (count($fees) !== 1) {
+                        throw new RuntimeException('PACK_MANAGEMENT_FEE_TARIFF_REVIEW', 409);
+                    }
+                    return (string) $fees[0]['amount'];
+                } finally { $intra->desconectarBD(); }
+            });
         $plan['change_at'] = $at;
         // The reads are not locked; execution must obtain a fresh snapshot.
         $plan['locked_snapshot'] = false;
