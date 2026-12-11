@@ -44,3 +44,20 @@ No merge a main, no desplegament, no dades o flags modificats.
 6. Edició de cursos i aules és un front separat de la consulta READ; no s'ha eliminat ni aprovat definitivament la retirada de cap operació original.
 
 No deploy, FTP, DDL, canvi de configuració, execució de proves ni llançament manual d'Actions.
+
+## Tercer increment — 11/12/2026
+
+**IMPLEMENTAT EN BRANCA / DRAFT / NO GO.** Reutilització del lector, pàgina i JS de #2073. No s'han modificat els fitxers compartits de #1956, #2023, #2024, #2005 ni #2112 (#2007).
+
+- Cerca simple literal per fragment de codi d'edició i avançada per any, mes, codi de curs; intersecció de filtres actius. El codi complet del deep-link continua anant directament al detall exacte. Contracte POST JSON additiu `{"filters":{"code":"...","year":"...","month":"...","course":"..."}}`: només camps coneguts, mínim un, valors validats, READ/CSRF/origen de Consulta curs, sense wildcard de client.
+- Dues consultes SELECT preparades sobre `curs` i `cursos` sense N+1, límits 2.000 files actuals, 20.000 històriques, 2.000 edicions deduplicades, 100 aules per edició. En superar el límit, 413 i demanar acotar; no mostrar resultats truncats com a complets. Validació del codi derivat de les claus i de l'aula; duplicats o incoherència 409.
+- Un resultat obre el detall; diversos mostren taula ordenable per codi, any, mes i curs en ambdues direccions. Font actual/històrica, absència d'aula A, títol i estat registrat explícits. La selecció torna a consultar el detall pel codi exacte. Mateix control de generació/abort entre cerca, selecció i hash. Render textContent, cap HTML de BD. CSS específic, controls de teclat i taula desplaçable.
+- Tutors: dues lectures de lots per edició, amb correspondència pel codi d'aula verificat. Històric `cursos.DNI_TUTOR → personal`; actual `aula.ID_CUHO → rel_cuho (ACTIU=1) → honoraris (PERFIL=tutor) → personal`, d'acord amb les consultes originals. Només nom/cognoms i estat de resolució a la projecció pública; ni DNI, correu, honoraris ni ID_CUHO. Admet diversos tutors actuals; no substitueix automàticament l'assignació històrica ni descarta les aules sense tutor. Duplicats o relacions incoherents es rebutgen. No s'infereix que el tutor estigui actiu laboralment a partir d'una assignació registrada.
+
+### Diferències candidates i riscos pendents d'acceptació
+
+- Cerca antiga `buscaIdsCursosAntic` era LIKE sobre identificador d'aula, agrupava per edició i només començava a `cursos`. La candidata cerca el fragment literal del codi **d'edició**, amb comparació binària (distingeix majúscules/minúscules), no el sufix d'aula, i incorpora les edicions només actuals. No recupera wildcard ni GROUP BY amb fila arbitrària. Cal contrastar els formats històrics i les expectatives sobre cerques parcials/sufix i collation; no és paritat exacta aprovada.
+- Límits de volum i cost SELECT/EXPLAIN en dades reals pendents; MyISAM no dona snapshot multitaula. Els noms es comparen visualment per font; no s'afirma identitat equivalent a partir del nom.
+- Es manté pendent la interpretació funcional d'ESTAT/PUBLIC (incloses jornades i UdG), estat d'inscripcions, URL WEB del mateix entorn, visibilitat Moodle, consulta dels alumnes d'aula amb READ propi, shell/paritat visual, cinquè accés i conciliació de fitxers compartits amb main.
+- Proves PHP/JS/MySQL/HTTP i DEV/PRE ajornades expressament fins al final. Incloure casos 0/1/N, filtres combinats i mal formats, límits, només actual/legacy/sense A, ordenació, col·lisions de codi, tutors absents/múltiples/duplicats, navegació asíncrona i privacitat. No s'ha executat cap prova ni s'han llançat Actions manualment.
+- Gate de la ruta continua OFF per defecte; no s'ha concedit cap rol, canviat cap configuració, executat DDL, fusionat ni desplegat.
