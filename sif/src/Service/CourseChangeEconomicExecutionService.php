@@ -68,6 +68,15 @@ final class CourseChangeEconomicExecutionService
                 throw SifException::notFound('Course change event not found');
             }
 
+            // A family event has a distinct execution plan. The single-source
+            // handler must never interpret its per-line reallocations as one
+            // origin-to-target transfer, including its replay path.
+            $decision = $this->decode((string) ($event['DECISION_JSON'] ?? '{}'),
+                'Course change decision snapshot is malformed');
+            if (array_key_exists('pack_execution', $decision)) {
+                throw SifException::conflict('PACK course change requires the family economic executor');
+            }
+
             $status = strtoupper((string) $event['STATUS']);
             $storedTarget = (int) ($event['TARGET_ENROLLMENT_ID'] ?? 0);
             if ($storedTarget > 0 && $storedTarget !== $targetEnrollmentId) {
