@@ -79,7 +79,7 @@ final class AcademicIdentityWebCasWriter
      * own both canonical SIF locks, use a dedicated WEB writer PDO and complete
      * relation/intent checks. No external API constructs this call.
      *
-     * MyISAM is deliberately refused until its physical behavior is verified.
+     * InnoDB is the confirmed design baseline; verify the runtime engine.
      * The journal remains blocked even when a write succeeds or is uncertain.
      */
     public static function apply(PDO $sif, PDO $web, string $uuid, string $scope,
@@ -108,12 +108,38 @@ final class AcademicIdentityWebCasWriter
         // Explicit UTF-8 conversion and strict SQL mode. Do not silently truncate.
         $web->exec('SET NAMES utf8mb4');
         $web->exec("SET SESSION sql_mode=CONCAT_WS(',',NULLIF(@@SESSION.sql_mode,''),'STRICT_ALL_TABLES')");
+        // All current tables are InnoDB (owner confirmation 29/11).
+        // Local WEB transaction only: the previously committed SIF journal
+        // remains durable if this transaction or the following readback fails.
+        $web->exec('SET TRANSACTION ISOLATION LEVEL REPEATABLE READ');
+        $web->beginTransaction();
         try {
+            $lock=$web->prepare('SELECT ID FROM inscripcions WHERE ID=? AND IDPAG=? FOR UPDATE');
+            $lock->execute([$id,$idpag]);
+            if (count($lock->fetchAll(PDO::FETCH_COLUMN))!==1) {
+                throw SifException::conflict('Academic enrollment has changed');
+            }
             $stmt=$web->prepare($plan['sql']);
             $stmt->execute($plan['params']);
+            if ($stmt->rowCount()!==1) {
+                throw SifException::conflict('Academic identity conditional update did not match');
+            }
+            $read=$web->prepare('SELECT DNI,CORREU,TIPUS_DOCUMENT,PAIS_EMISSOR_DOCUMENT,ACADEMIC_IDENTITY_REVISION
+                FROM inscripcions WHERE ID=? AND IDPAG=? FOR UPDATE');
+            $read->execute([$id,$idpag]);
+            $rows=$read->fetchAll(PDO::FETCH_ASSOC);
+            if (count($rows)!==1 || Journal::classifyObservation(Journal::revision($revision),
+                Journal::fingerprint($after['dni'],$after['correu'],$after['type'],$after['country']),
+                (string)$rows[0]['ACADEMIC_IDENTITY_REVISION'],
+                Journal::fingerprint($rows[0]['DNI'],$rows[0]['CORREU'],$rows[0]['TIPUS_DOCUMENT'],$rows[0]['PAIS_EMISSOR_DOCUMENT']))
+                !=='WEB_APPLIED') {
+                throw SifException::conflict('Academic identity trigger or readback mismatch');
+            }
+            $web->commit();
         } catch (\Throwable $error) {
-            // The connection could have failed after commit. Never infer that
-            // nothing changed, never retry UPDATE blindly, never clear barrier.
+            // Even COMMIT can lose its response. Roll back only an open local
+            // transaction, then observe persisted state; never blindly retry.
+            if ($web->inTransaction()) $web->rollBack();
         }
         return Journal::observe($sif,$web,$uuid,$id);
     }
