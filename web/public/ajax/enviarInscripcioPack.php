@@ -32,6 +32,7 @@ require_once PrismaWebLayout::path('inc/Uc087EnrollmentSchemaGuard.php');
 require_once PrismaWebLayout::path('inc/PackEnrollmentMoneyAllocator.php');
 require_once PrismaWebLayout::path('inc/PackEnrollmentPostCommitMailer.php');
 require_once PrismaWebLayout::path('inc/PackEnrollmentRequestFingerprint.php');
+require_once PrismaWebLayout::path('inc/PackEnrollmentConegut.php');
 
 // Preserve the historical function signatures for callers/tests. The exact
 // scalar canonicalization is unchanged; malformed nested POST data now fails
@@ -269,6 +270,18 @@ try {
 	}
 
 	/* ######################################################################### */
+	// Validate only NEW enrollments: the exact legacy replay fingerprint is unchanged.
+	try {
+		$conegutValidat = PackEnrollmentConegut::validate($request['conegut'] ?? null);
+	} catch (InvalidArgumentException $error) {
+		$connexio->releaseNamedLock($packRequestLockName);
+		$packRequestLockReserved = false;
+		$connexio->desconectarBD();
+		header('X-Prisma-Enrollment-Result: INVALID_CONEGUT');
+		http_response_code(422);
+		echo 'Error: revisa el camp «Com has conegut aquest curs?».';
+		return;
+	}
 	// A pre-upgrade RID can only return the original proven product replay.
 	Uc087EnrollmentDocumentInput::requireTypedForNewEnrollment($uc087Student);
     // Preserve the current numeric account mapping without overflow or a float.
@@ -319,7 +332,7 @@ try {
 		$textTbTitulacio = null;
 	// UC-015: l'ecommerce de packs no permet fraccionament; no acceptar aquesta decisió del client.
 	$textPagFrac = new Text('No');
-	$textConegut = new Text($request['conegut']);
+	$textConegut = new Text($conegutValidat);
 	if ( $request['comentaris'] != '')
 		$textComentaris = new Text($request['comentaris']);
 	else
