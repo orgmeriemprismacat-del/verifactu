@@ -128,12 +128,17 @@ final class SifInternalIncidentClient
             ],
         ]);
 
+        http_clear_last_response_headers();
         $response = file_get_contents($this->url, false, $context);
+        $streamResponseHeaders = http_get_last_response_headers() ?? [];
+        if ($response === false) {
+            http_clear_last_response_headers();
+        }
         if ($response === false) {
             throw new RuntimeException('Could not reach SIF incident API');
         }
 
-        return [$this->httpStatus($http_response_header ?? []), $response];
+        return [$this->httpStatus($streamResponseHeaders ?? []), $response];
     }
 
     private function httpStatus(array $headers): int
