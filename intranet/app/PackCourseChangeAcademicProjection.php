@@ -191,17 +191,17 @@ final class PackCourseChangeAcademicProjection
         $target=$preview['target']??null;
         if (!is_array($target)||!is_int($target['year']??null)||!is_string($target['month']??null)||!is_string($target['course']??null)
             || !is_int($target['hours']??null)) self::fail('PACK_PROJECTION_TARGET_INVALID');
-        $edition=self::query($db,'SELECT ANY,MES,CURS,HORES FROM curs WHERE ANY=? AND MES=? AND CURS=? LIMIT 2 FOR UPDATE',
+        $edition=self::query($db,'SELECT `ANY`,MES,CURS,HORES FROM curs WHERE `ANY`=? AND MES=? AND CURS=? LIMIT 2 FOR UPDATE',
             [$target['year'],$target['month'],$target['course']])->fetchAll(PDO::FETCH_ASSOC);
         if (count($edition)!==1||(int)$edition[0]['ANY']!==$target['year']||(string)$edition[0]['MES']!==$target['month']
             ||(string)$edition[0]['CURS']!==$target['course']||(int)$edition[0]['HORES']!==$target['hours']) self::fail('PACK_PROJECTION_TARGET_CHANGED');
         if ($staged===[]) {
-            $duplicates=self::query($db,"SELECT ID FROM inscripcions WHERE DNI=? AND ANY=? AND MES=? AND CURS=? AND `INSC CURS` IN ('0','1','M') LIMIT 1 FOR UPDATE",
+            $duplicates=self::query($db,"SELECT ID FROM inscripcions WHERE DNI=? AND `ANY`=? AND MES=? AND CURS=? AND `INSC CURS` IN ('0','1','M') LIMIT 1 FOR UPDATE",
                 [$source['DNI'],$target['year'],$target['month'],$target['course']])->fetchColumn();
             if ($duplicates!==false) self::fail('PACK_PROJECTION_TARGET_DUPLICATE');
             // Same source columns as the canonical PACK writer and original
             // change insertion. Require typed document columns, no silent loss.
-            $stmt=self::query($db,"INSERT INTO inscripcions (ANY,MES,CURS,DATA_INSC,NOM,COGNOMS,CORREU,DNI,
+            $stmt=self::query($db,"INSERT INTO inscripcions (`ANY`,MES,CURS,DATA_INSC,NOM,COGNOMS,CORREU,DNI,
                 TIPUS_DOCUMENT,PAIS_EMISSOR_DOCUMENT,ADRECA,Codi_Postal,Poblacio,PERFIL,Titulacio,TELEFON,
                 A_PAGAR,FRACCIO,PAGAMENT,`DATA PAG`,FACTURA_RELACIONADA,`INSC CURS`,TIPUS_INSC,
                 OBSERVACIONS,COMENTARIS,FRACCIONAT,usuari,INSC_MAILING,CONEGUT,IDPAG,TIPUS_DESC,VALID_DESC,PERENNE)
@@ -259,6 +259,7 @@ final class PackCourseChangeAcademicProjection
             || (string)$reserved['OBSERVACIONS']!=='PACK_CHANGE_RESERVATION|'.$uuid) self::fail('PACK_PROJECTION_RECONCILE_REQUIRED');
         $source=self::assertClean($before,$sourceId,$preview);
         if (!is_array($plan['after']??null)||count($plan['after'])!==count($preview['lines'])) self::fail('PACK_PROJECTION_RECEIPT_REQUIRED');
+        $expectedRows=[];
         foreach ($plan['after'] as $i=>$line) {
             $old=$preview['lines'][$i];$oldId=(int)$old['enrollment_id'];
             $id=$oldId===$sourceId?$targetId:$oldId;
@@ -271,6 +272,7 @@ final class PackCourseChangeAcademicProjection
             $stmt=self::query($db,"UPDATE inscripcions SET A_PAGAR=?,OBSERVACIONS=? WHERE ID=? AND IDPAG=? AND `INSC CURS`='0' AND PAGAMENT=0",
                 [$line['a_pagar'],$obs,$id,$idpag]);
             if ($stmt->rowCount()!==1) self::fail('PACK_PROJECTION_UPDATE_FAILED');
+            $expectedRows[$id]=['net'=>self::cents($line['a_pagar']),'obs'=>$obs];
         }
         // Historical A_PAGAR and commercial markers on the source stay intact.
         $motiu=trim((string)($source['MOTIU_BAIXA']??''));
@@ -280,6 +282,24 @@ final class PackCourseChangeAcademicProjection
             [$actor,$motiu,$sourceId,$idpag]);
         if ($stmt->rowCount()!==1) self::fail('PACK_PROJECTION_SOURCE_CLOSE_FAILED');
         $after=self::family($db,$idpag);
+        if (count($after)!==count($rows)) self::fail('PACK_PROJECTION_POSTFLIGHT_FAILED');
+        $activeTotal=0;$seen=[];
+        foreach ($after as $r) {
+            $id=(int)$r['ID'];
+            if (isset($expectedRows[$id])) {
+                $expected=$expectedRows[$id];
+                if ((string)$r['INSC CURS']!=='0'||self::cents($r['PAGAMENT'])!==0
+                    ||self::cents($r['A_PAGAR'])!==$expected['net']||(string)$r['OBSERVACIONS']!==$expected['obs']) self::fail('PACK_PROJECTION_POSTFLIGHT_FAILED');
+                $activeTotal+=$expected['net'];$seen[$id]=true;
+            } elseif ($id===$sourceId) {
+                if ((string)$r['INSC CURS']!=='C'||(string)$r['PERENNE']!=='X'
+                    ||(string)$r['MOTIU_BAIXA']!==$motiu||self::cents($r['A_PAGAR'])!==self::cents($source['A_PAGAR'])
+                    ||(string)$r['OBSERVACIONS']!==(string)$source['OBSERVACIONS']||self::cents($r['PAGAMENT'])!==0) self::fail('PACK_PROJECTION_POSTFLIGHT_FAILED');
+            } elseif (!isset($byId[$id])||self::fingerprint([$r])!==self::fingerprint([$byId[$id]])) {
+                self::fail('PACK_PROJECTION_HISTORY_CHANGED');
+            }
+        }
+        if (count($seen)!==count($expectedRows)||$activeTotal!==self::cents($plan['pack_total_after'])) self::fail('PACK_PROJECTION_POSTFLIGHT_FAILED');
         return ['status'=>'WEB_PROJECTED','uuid_event'=>$uuid,'source_enrollment_id'=>$sourceId,
             'target_enrollment_id'=>$targetId,'idpag'=>$idpag,'after_family_hash'=>self::fingerprint($after)];
     }
