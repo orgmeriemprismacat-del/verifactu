@@ -27,7 +27,8 @@ header('Content-Type: text/html; charset=utf-8');
 <!doctype html><html lang="ca"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="uc090-approval-csrf" content="<?= htmlspecialchars($csrf,ENT_QUOTES,'UTF-8') ?>">
-<title>Secretaria · Revisió de descompte posterior al cobrament</title></head>
+<title>Secretaria · Revisió de descompte posterior al cobrament</title><?php if (class_exists('IntranetDevPresence', false)) echo IntranetDevPresence::pageTag(); ?>
+</head>
 <body><main>
 <h1>Revisar i registrar una concessió comercial postcobrament</h1>
 <p>Accés restringit. La revisió ha de tenir una tarifa autoritzada, justificació privada verificable i permís específic de l'expedient. Aquesta pantalla no concedeix cap devolució ni saldo.</p>

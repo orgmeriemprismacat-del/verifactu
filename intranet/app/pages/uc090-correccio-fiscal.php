@@ -23,7 +23,8 @@ header('Content-Type: text/html; charset=utf-8');
 <!doctype html><html lang="ca"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="uc090-fiscal-csrf" content="<?= htmlspecialchars($csrf, ENT_QUOTES, 'UTF-8') ?>">
-<title>UC-090 · Correcció fiscal aprovada</title></head><body><main>
+<title>UC-090 · Correcció fiscal aprovada</title><?php if (class_exists('IntranetDevPresence', false)) echo IntranetDevPresence::pageTag(); ?>
+</head><body><main>
 <h1>Aplicar una correcció fiscal ja aprovada</h1>
 <p>Aquest circuit requereix una concessió comercial UC-090 i una aprovació fiscal humana UC-074 per a la mateixa factura. No escull R1/R3/R4 ni aprova una devolució. Abast actual: una F1 original d'una sola línia que cobreixi el preu complet congelat del curs. Una factura d'una fracció no és el preu complet.</p>
 <p><label>UUID de sol·licitud UC-090 <input id="f-intake" maxlength="36" spellcheck="false"></label></p>

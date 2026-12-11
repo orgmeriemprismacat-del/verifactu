@@ -24,7 +24,8 @@ header('Content-Type: text/html; charset=utf-8');
 <!doctype html><html lang="ca"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="uc090-credit-csrf" content="<?= htmlspecialchars($csrf,ENT_QUOTES,'UTF-8') ?>">
-<title>UC-090 · Liquidació a saldo del pagador</title></head><body><main>
+<title>UC-090 · Liquidació a saldo del pagador</title><?php if (class_exists('IntranetDevPresence', false)) echo IntranetDevPresence::pageTag(); ?>
+</head><body><main>
 <h1>Liquidar a saldo la tria acreditada del pagador</h1>
 <p>Només per a una F1 del preu complet, pagador directe únic, rectificativa de diferències confirmada i elecció CREDIT_BALANCE autenticada. La identitat, NIF i import es verifiquen al SIF; no es poden introduir manualment. No executa devolucions bancàries.</p>
 <p><label>Identificador de concessió UC-090 <input id="c-case" spellcheck="false" maxlength="100" required></label></p>
