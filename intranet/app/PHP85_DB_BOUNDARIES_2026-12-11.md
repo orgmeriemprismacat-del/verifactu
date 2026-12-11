@@ -1,0 +1,18 @@
+# INTRANET · PHP 8.5 lot 9 — MySQLi/PDO i dades de BD
+
+Candidata #2168. Revisió dirigida: 7 classes de connexió i les classes Intranet/IntranetProva, Text, IntranetDevAccess, IntranetRbacAuthorization i Uc023BillingEntityReadModel. Comptatge textual 1052 + 1000 línies de crides closeStmt/desconectarBD a les classes grans (no equival a fluxos executats).
+
+## Correccions
+- ConnexioMoodle, ConnexioMoodleAntic, LegacyConnexioWeb: closeStmt i desconectarBD netegen la referència pròpia abans del tancament, no operen sobre null/false i permeten repetició del wrapper sense doble tancament. Es manté el tancament explícit de mysqli; desconectarBD no fa un segon closeStmt implícit, conserva responsabilitat de tancar connexió. Errors reals de close es propaguen; no capturar ni ocultar Throwable. Si un consumidor tanca directament un handle públic, cal revisar-lo: no garantim idempotència de tancaments externs ni concurrència.
+- LegacyConnexioWeb::reserveIdPag/releaseIdPag, consultes i charset intactes. No modificar cap configuració de Moodle ni web, només wrappers dins intranet.
+- Intranet/IntranetProva: quatre lectures de text_horari a comunicats d'obertura i a punt de començar validen bind_result, fetch i string abans de str_replace. Amb resultat anunciat però no llegible, tancar statement i retornar error existent 4581; no inventar horari. Cas sense files conserva fallback 17:30; valors vàlids mantenen format. SQL WHERE VALOR LIKE exclou null normalment; guarda defensiva davant resposta incompleta. No canviar contingut del correu vàlid.
+- IntranetProva: eliminar dos count($alumnes[$codiCursActual]) redundants immediatament sobreescrits per nAlumnes (main ja els té comentats). Evitar TypeError si no hi ha clau; no canviar nombre de participants ni criteri de cursos pendents. Altres accessos posteriors requereixen regressió.
+- InvoiceReadDatabaseConnection i subclasses ConnexioGestio/Intranet/Web: ja tenen guardes null i SELECT-only. Preservar fitxers vinculats a hashes d'identitat; no canviar regles, destinacions ni pins.
+
+## Pendent
+- __mostrarDadesAulaEdicioCurs_resultatCerca: índex [1][11] sense guarda quan costat nou buit; condició impossible count(A)>0 && !count(A)>0, variant Prova amb count<0 i accessos abans de comprovar. Requereix revisió funcional d'aules (diferències de camps i identificadors), no substituir identificador absent per un inventat.
+- Resta de bind_result, camps null i fetch/fetch_assoc: revisió dirigida, no exhaustiva. No convertir indiscriminadament null a 0 o cadena buida, sobretot en dades econòmiques i identificadors.
+- PHP 8.5: mysqli_execute i constants PDO específiques deprecated, constructor mysqli invocat sobre objecte ja construït incompatible. No detectats en les 7 classes revisades. No eliminar mysqli_stmt::close ni mysqli::close. Revisar també mysqli_ping i MYSQLI_OPT_RECONNECT en la resta de codi. Fonts https://www.php.net/manual/en/migration85.deprecated.php i https://www.php.net/manual/en/migration85.incompatible.php.
+- Charset legacy utf8 de WEB/Moodle antic, permís real d'escriptura i connexions/locks: validació separada. No fer proves sobre BD productiva.
+- Test CLI test-php85-legacy-db-close.php preparat amb 33 comprovacions sobre 3 wrappers i dobles de tancament sense constructors, no requereix mysqli real. Evidència local PHP 8.4.24: 11/11 PASS, lint PASS sobre fragment reproduït dels mètodes, no checkout complet. Test canònic complet i PHP 8.5 pendents. Provar MySQL real DEV i els quatre comunicats (horari vàlid, absent, consulta incompleta).
+- Sense fusió, desplegament, Actions, secrets o canvis de DDL. NO-GO fins validar.

@@ -26863,8 +26863,11 @@ class Intranet
 				$stmt->execute();
 				$stmt->store_result();
 				if ($stmt->num_rows() > 0) {
-					$stmt->bind_result($text_horari);
-					$stmt->fetch();
+					if ($stmt->bind_result($text_horari) !== true
+						|| $stmt->fetch() !== true || !is_string($text_horari)) {
+						$conWeb->closeStmt();
+						throw new Exception('',4581);
+					}
 					$text_horari=str_replace($any."|".$mes."|".$curs."|",' ',$text_horari);
 					$text_horari=str_replace("de <span class='font-weight-bold'>",'',$text_horari);
 					$text_horari=str_replace("</span>",'',$text_horari);
@@ -27581,8 +27584,11 @@ class Intranet
 				$stmt->execute();
 				$stmt->store_result();
 				if ($stmt->num_rows() > 0) {
-					$stmt->bind_result($text_horari);
-					$stmt->fetch();
+					if ($stmt->bind_result($text_horari) !== true
+						|| $stmt->fetch() !== true || !is_string($text_horari)) {
+						$conWeb->closeStmt();
+						throw new Exception('',4581);
+					}
 					$text_horari=str_replace($any."|".$mes."|".$curs."|",' ',$text_horari);
 					$text_horari=str_replace("de <span class='font-weight-bold'>",'',$text_horari);
 					$text_horari=str_replace("</span>",'',$text_horari);
