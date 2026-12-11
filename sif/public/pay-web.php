@@ -167,8 +167,28 @@ if (is_string($paymentAccessPath) && isset($paymentAccessActions[$paymentAccessP
     exit;
 }
 
+// UC-2172: legacy numeric payment links are candidate locators, not access grants.
+$historicalMethod = $_SERVER['REQUEST_METHOD'] ?? 'GET';
+$historicalUri = $_SERVER['REQUEST_URI'] ?? '/';
+$historicalConfigured = getenv(\Prisma\Sif\Service\HistoricalPaymentAccess::FLAG) === '1';
+if (parse_url($historicalUri, PHP_URL_PATH) === '/recuperarPagament/') {
+    if (!$historicalConfigured) { http_response_code(404); exit; }
+    \Prisma\Sif\Http\HistoricalPaymentAccessController::handle($historicalMethod, $historicalUri, __DIR__);
+    exit;
+}
 $router = new \Prisma\Sif\Http\PayWebRouter(require dirname(__DIR__) . '/config/pay-web-routes.php');
 $route = $router->resolve($_SERVER['REQUEST_URI'] ?? '/', $_SERVER['REQUEST_METHOD'] ?? 'GET');
+if ($historicalConfigured && $route['status'] === 200) {
+    $historicalPost = $_POST['accessToken'] ?? null;
+    $historicalCandidate = \Prisma\Sif\Http\HistoricalPaymentAccessController::candidate(
+        $route, $historicalMethod, is_string($historicalPost) ? $historicalPost : null
+    );
+    if ($historicalCandidate !== null) {
+        \Prisma\Sif\Http\HistoricalPaymentAccessController::start($historicalCandidate, $historicalMethod, $historicalUri);
+        exit;
+    }
+}
+
 if ($route['status'] !== 200) {
     http_response_code($route['status']);
     if (isset($route['allow'])) header('Allow: ' . $route['allow']);
