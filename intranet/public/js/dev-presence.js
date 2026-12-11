@@ -1,7 +1,7 @@
 (() => {
     "use strict";
-    const csrf = document.querySelector('form:has(input[name="action"][value="logout"]) input[name="csrf"]');
-    if (!csrf || location.hostname !== 'intranet-dev.prisma.cat') return;
+    const csrf = document.currentScript?.dataset.presenceToken;
+    if (!csrf || !/^[a-f0-9]{64}$/.test(csrf) || location.hostname !== 'intranet-dev.prisma.cat') return;
     let pending = false, stopped = false, last = 0;
     async function beat() {
         if (stopped || pending || document.visibilityState !== 'visible' || Date.now() - last < 45000) return;
@@ -9,7 +9,7 @@
         try {
             const response = await fetch('/dev-presence-heartbeat.php', {
                 method: 'POST', credentials: 'same-origin', cache: 'no-store',
-                headers: {'X-CSRF-Token': csrf.value}, redirect: 'error'
+                headers: {'X-CSRF-Token': csrf}, redirect: 'error', referrerPolicy: 'no-referrer'
             });
             if ([401,403,404].includes(response.status)) stopped = true;
         } catch (_) { /* Network failure is not a session failure. */ }

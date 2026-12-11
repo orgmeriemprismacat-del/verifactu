@@ -15,6 +15,21 @@ final class IntranetDevPresence
             && realpath((string)($_SERVER['DOCUMENT_ROOT'] ?? '')) === realpath(dirname(__DIR__) . '/public');
     }
 
+    /** Independent purpose token; never expose the actual login/logout CSRF. */
+    public static function csrf(): ?string
+    {
+        $token = $_SESSION['dev_csrf'] ?? null;
+        return is_string($token) && preg_match('/^[a-f0-9]{64}$/D', $token)
+            ? hash_hmac('sha256', 'intra-dev-presence-v1', $token) : null;
+    }
+
+    public static function pageTag(): string
+    {
+        $token = self::csrf();
+        if (!self::enabled() || $token === null) return '';
+        return '<script defer src="/js/dev-presence.js?v=20261211-2" data-presence-token="' . $token . '"></script>';
+    }
+
     private static function db(): mysqli
     {
         if (!self::enabled()) throw new RuntimeException('PRESENCE_DISABLED');
@@ -79,7 +94,7 @@ final class IntranetDevPresence
         $page = $navigation ? self::route() : null;
         // Limit non-navigation heartbeat writes; never use a real session id.
         if (!$login && !$navigation && time() - (int)$s['last'] < 45) return;
-        $s['last'] = time();
+        // Keep the random key even if the insert fails; do not mark a failed write fresh.
         $_SESSION[self::KEY] = $s;
         self::write(
             'INSERT INTO intranet_access_log (SESSION_UUID,USER_ID,LOGIN_AT,FIRST_SEEN_AT,LAST_SEEN_AT,LAST_ACTIVITY_AT,LAST_PAGE)
@@ -89,6 +104,7 @@ final class IntranetDevPresence
              LAST_PAGE=IF(LOGOUT_AT IS NULL,COALESCE(VALUES(LAST_PAGE),LAST_PAGE),LAST_PAGE)',
             'sisss', [$s['key'],$id,$s['login'],$page,$page]
         );
+        $_SESSION[self::KEY]['last'] = time();
     }
 
     public static function login(int $id): void
@@ -150,6 +166,21 @@ final class IntranetDevPresence
         try {
             $db = self::db();
             try {
+                $localZone = new DateTimeZone('Europe/Madrid');
+                $utc = new DateTimeZone('UTC');
+                $today = new DateTimeImmutable('today', $localZone);
+                $from = $today->setTimezone($utc)->format('Y-m-d H:i:s');
+                $until = $today->modify('+1 day')->setTimezone($utc)->format('Y-m-d H:i:s');
+                $summary = $db->prepare('SELECT
+                    COUNT(DISTINCT CASE WHEN LOGOUT_AT IS NULL AND LAST_SEEN_AT >= UTC_TIMESTAMP() - INTERVAL 2 MINUTE THEN USER_ID END),
+                    COUNT(CASE WHEN LOGOUT_AT IS NULL AND LAST_SEEN_AT < UTC_TIMESTAMP() - INTERVAL 2 MINUTE AND LAST_SEEN_AT >= UTC_TIMESTAMP() - INTERVAL 10 MINUTE THEN 1 END),
+                    COUNT(CASE WHEN LOGIN_AT >= ? AND LOGIN_AT < ? THEN 1 END)
+                    FROM intranet_access_log WHERE LAST_SEEN_AT >= UTC_TIMESTAMP() - INTERVAL 2 DAY');
+                try {
+                    $summary->bind_param('ss',$from,$until); $summary->execute();
+                    $summary->bind_result($active,$quiet,$logins);
+                    if (!$summary->fetch()) throw new RuntimeException('PRESENCE_SUMMARY');
+                } finally { $summary->close(); }
                 $result = $db->query('SELECT USER_ID,LOGIN_AT,FIRST_SEEN_AT,LAST_SEEN_AT,LAST_ACTIVITY_AT,LAST_PAGE,LOGOUT_AT,
                     TIMESTAMPDIFF(SECOND,LAST_SEEN_AT,UTC_TIMESTAMP()) AS AGE_SECONDS
                     FROM intranet_access_log
@@ -165,15 +196,17 @@ final class IntranetDevPresence
                 $q->execute(); $q->bind_result($id,$name);
                 while ($q->fetch()) $names[(int)$id] = $name;
             } finally { $reader->desconectarBD(); }
+            $local = static fn(?string $v): string => $v === null ? '—' : (new DateTimeImmutable($v,$utc))->setTimezone($localZone)->format('d/m/Y H:i:s');
             $html = '<section class="card card-blau mb-3"><div class="card-header"><h2 class="h5 mb-0">Activitat INTRANET-DEV</h2></div><div class="card-body">'
-                . '<p>Últimes 100 sessions detectades (30 dies). Hores UTC. Recarrega per actualitzar. El senyal no acredita activitat humana ni garanteix que sigui segur desplegar.</p>'
+                . '<div class="row mb-3"><div class="col"><strong>'.(int)$active.'</strong> usuaris amb senyal recent</div><div class="col"><strong>'.(int)$quiet.'</strong> sessions sense senyal de 2 a 10 min</div><div class="col"><strong>'.(int)$logins.'</strong> inicis de sessió avui</div></div>'
+                . '<p>Últimes 100 sessions detectades (30 dies). Hores de Barcelona. Recarrega per actualitzar. El senyal no acredita activitat humana ni garanteix que sigui segur desplegar.</p>'
                 . '<div class="table-responsive"><table class="table table-sm"><thead><tr><th>Usuari</th><th>Estat</th><th>Login / detecció</th><th>Últim senyal</th><th>Última navegació</th><th>Controlador</th><th>Sortida</th></tr></thead><tbody>';
             foreach ($rows as $r) {
                 $id = (int)$r['USER_ID'];
                 $html .= '<tr><td>'.$esc($names[$id] ?? '#'.$id).'</td><td>'.$esc(self::status($r['LOGOUT_AT'],(int)$r['AGE_SECONDS']))
-                    .'</td><td>'.$esc($r['LOGIN_AT'] ?? ('Detectada: '.$r['FIRST_SEEN_AT'])).'</td><td>'.$esc($r['LAST_SEEN_AT'])
-                    .'</td><td>'.$esc($r['LAST_ACTIVITY_AT'] ?? '—').'</td><td>'.$esc($r['LAST_PAGE'] ?? '—')
-                    .'</td><td>'.$esc($r['LOGOUT_AT'] ?? '—').'</td></tr>';
+                    .'</td><td>'.$esc($r['LOGIN_AT'] === null ? 'Detectada: '.$local($r['FIRST_SEEN_AT']) : $local($r['LOGIN_AT'])).'</td><td>'.$esc($local($r['LAST_SEEN_AT']))
+                    .'</td><td>'.$esc($local($r['LAST_ACTIVITY_AT'])).'</td><td>'.$esc($r['LAST_PAGE'] ?? '—')
+                    .'</td><td>'.$esc($local($r['LOGOUT_AT'])).'</td></tr>';
             }
             if ($rows === []) $html .= '<tr><td colspan="7">Encara no hi ha sessions registrades.</td></tr>';
             return $html.'</tbody></table></div></div></section>';

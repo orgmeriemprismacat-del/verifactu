@@ -64,6 +64,7 @@ header('Content-Type: text/html; charset=utf-8');
 <?php endif; ?>
 <?php if ($uc076Entry): ?>    <script src="/js/uc076-invoice-selection.js?v=1" defer></script>
 <?php endif; ?>
+<?php if (class_exists('IntranetDevPresence', false)) echo IntranetDevPresence::pageTag(); ?>
 </head>
 <body><main id="invoice-treatment-review" class="invoice-treatment-review" data-uc076-entry-csrf="<?= htmlspecialchars($uc076Csrf, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>">
     <a href="/alumnes/factura/">← Consulta de factures</a>

@@ -31,7 +31,8 @@ try {
 <title>Relacions de facturació · PrisMa</title>
 <style>
 body{font:16px/1.5 system-ui,sans-serif;color:#203338;background:#f3f6f5;margin:0}main{max-width:1100px;margin:2rem auto;padding:1.5rem;background:white;border-radius:12px}h1{margin-top:0}label{display:block;margin:.8rem 0}input,select,button{font:inherit;padding:.55rem;border:1px solid #9aaca8;border-radius:5px}input[type=text]{width:min(90%,500px)}button{background:#155e55;color:white;cursor:pointer}button:disabled{opacity:.5;cursor:default}table{width:100%;border-collapse:collapse;margin:1rem 0;font-size:.9rem}th,td{text-align:left;padding:.5rem;border-bottom:1px solid #dce5e1;overflow-wrap:anywhere}section{margin-top:1.5rem}#message{white-space:pre-wrap;padding:.8rem;background:#edf4f1}#preview{border-left:4px solid #155e55;padding:1rem}fieldset{border:1px solid #dce5e1;border-radius:8px}small{color:#4b6059}
-</style><script src="/js/facturacio-relacions.js" defer></script></head>
+</style><script src="/js/facturacio-relacions.js" defer></script><?php if (class_exists('IntranetDevPresence', false)) echo IntranetDevPresence::pageTag(); ?>
+</head>
 <body><main id="uc044" data-csrf="<?=htmlspecialchars($csrf,ENT_QUOTES,'UTF-8')?>" data-actor="<?=$actorHash?>" data-write="<?=$actor['can_write']?'1':'0'?>">
 <h1>Relacions de facturació</h1>
 <p>Consulta l’origen d’una factura i els seus vincles de grup. Els canvis d’aquesta pantalla afecten el vincle documental; no modifiquen la factura ni els cobraments.</p>

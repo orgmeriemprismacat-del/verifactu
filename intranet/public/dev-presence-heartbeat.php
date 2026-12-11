@@ -10,12 +10,17 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') { header('Allow: POST'); http
 if (!in_array($_SERVER['HTTP_ORIGIN'] ?? '', ['https://intranet-dev.prisma.cat','https://intranet-dev.prisma.cat:443'], true)
     || (int)($_SERVER['CONTENT_LENGTH'] ?? 0) > 1024) { http_response_code(403); exit; }
 require dirname(__DIR__).'/app/inc/comprovarSessio.php';
-if (!$configOk || session_status() !== PHP_SESSION_ACTIVE) { http_response_code(401); exit; }
+if (!$configOk || session_status() !== PHP_SESSION_ACTIVE) {
+    if (session_status() === PHP_SESSION_ACTIVE) session_abort();
+    http_response_code(401); exit;
+}
 $token = $_SERVER['HTTP_X_CSRF_TOKEN'] ?? null;
-if (!is_string($token) || !is_string($_SESSION['dev_csrf'] ?? null) || !hash_equals($_SESSION['dev_csrf'],$token)) {
-    http_response_code(403); exit;
+$expected = IntranetDevPresence::csrf();
+if (!is_string($token) || $expected === null || !hash_equals($expected,$token)) {
+    session_abort(); http_response_code(403); exit;
 }
 // Do not refresh dev_seen_at, regenerate authentication or alter business ACLs.
 $ok = IntranetDevPresence::heartbeat();
-session_write_close();
+// Presence is stored in its own table; do not persist a session refresh from this endpoint.
+session_abort();
 http_response_code($ok ? 204 : 503);

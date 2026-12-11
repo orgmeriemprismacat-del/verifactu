@@ -32,6 +32,7 @@ header('Content-Type: text/html; charset=utf-8');
   <title>Registrar una devolució · PrisMa</title>
   <link rel="stylesheet" href="/css/refund-registration.css">
   <script src="/js/refund-registration.js" defer></script>
+<?php if (class_exists('IntranetDevPresence', false)) echo IntranetDevPresence::pageTag(); ?>
 </head>
 <body>
 <main id="refund-registration" data-csrf="<?= htmlspecialchars($csrf, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>">

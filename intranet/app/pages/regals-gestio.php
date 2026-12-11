@@ -112,7 +112,8 @@ try {
 <!doctype html>
 <html lang="ca"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Gestió de targetes regal · PrisMa</title><link rel="stylesheet" href="/css/gift-card-recovery.css">
-<script defer src="/js/gift-card-recovery.js?v=uc087-doc-v2"></script></head>
+<script defer src="/js/gift-card-recovery.js?v=uc087-doc-v2"></script><?php if (class_exists('IntranetDevPresence', false)) echo IntranetDevPresence::pageTag(); ?>
+</head>
 <body><main id="gift-recovery" data-csrf="<?= $csrf ?>" data-can-resend="<?= $canResend?'1':'0' ?>">
 <a href="/home/">Tornar a la intranet</a>
 <h1>Gestió de targetes regal</h1>
