@@ -1,0 +1,10 @@
+# Monitor de presència INTRANET-DEV · instal·lació selectiva
+
+Candidat, no GO automàtic. No utilitzar per control horari. Informar l'equip abans d'activar. Només sessions autenticades; no IP ni URLs amb dades.
+1. Verificar SELECT DATABASE(), @@server_uuid de intra_dev amb el scope privat ja aprovat. Fer backup. Executar la migració 2026_12_11_000001_intranet_access_log_dev.sql via phpMyAdmin; confirmar SHOW CREATE TABLE. No copiar a altres BDs.
+2. Crear compte dedicat amb SELECT/INSERT/UPDATE només a intra_dev.intranet_access_log; no reutilitzar els permisos d'identitat o de facturació.
+3. FTP selectiu: app/IntranetDevPresence.php, app/IntranetRuntimeEnvironment.php, app/inc/comprovarSessio.php, app/IntranetDevAccess.php, app/pages/gestionar-accessos.php, public/dev-presence-heartbeat.php, public/js/dev-presence.js. Comparar amb hosting abans de sobreescriure, backup i verificar dependències. No copiar una carpeta completa de main.
+4. Afegir les claus de config/dev-presence.runtime.example.ini al runtime privat, no duplicar claus. Mantenir OFF fins a verificar la connexió. Activar INTRA_DEV_PRESENCE_ENABLED="1" només a DEV.
+5. Validar login, logout, diverses pestanyes i comptes, expiració i revocació, CSRF absent, host PRE/PROD, fallada de BD i flag OFF; confirmar cap canvi en autenticació ni circuits fiscals. Verificar shell compartit i altres pàgines: si no carreguen el shell nou, no tenen heartbeat, només detecció per bootstrap comú. No inferir absència de sessions de cap senyal.
+6. Developer → Gestionar accessos: panell només amb ACL i SUPERADMIN ja existents. Recarregar per consultar. Hores UTC. Màxim 100 sessions, finestra 30 dies; no és cens exhaustiu. La navegació indica el controlador fix (no l'URL detallada); el senyal visible no és activitat humana. Una sessió prèvia detectada no inventa hora de login. La sortida del navegador no és logout explícit.
+7. Rollback: desactivar el flag primer; si cal, restaurar fitxers FTP originals. No eliminar la taula per rollback. Retenció física i purga a acordar; no es programa eliminació automàtica.

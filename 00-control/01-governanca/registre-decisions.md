@@ -1,3 +1,9 @@
+## 2026-12-11 · DEC-INTRA-DEV-PRESENCE-2026-12-11-01 — Monitor d'accessos INTRANET-DEV
+
+**ACORDADA per Meriem:** registre de sessions i activitat DEV per planificar desplegaments, amb consulta restringida i sense afectar facturació. [Decisió](DEC-INTRA-DEV-PRESENCE-2026-12-11-01.md). Candidat amb flag OFF; retenció física, QA i desplegament pendents.
+
+---
+
 ## 2026-12-08 · DEC-UC017-PDF-REGAL-HTTPS-2026-12-08-02 — Recuperació de la targeta privada WEB des de PAY per HTTPS autenticat
 
 **ACORDADA expressament per Meriem:** un únic endpoint PHP de WEB, metadades abans del pagament i descàrrega del PDF original només després de l'autorització SIF; HMAC, SHA-256 i custòdia privada. Substitueix la compartició física WEB/PAY i el preflight #2151; conserva la resta de la #2149 integrada. [Decisió](DEC-UC017-PDF-REGAL-HTTPS-2026-12-08-02.md) · [Implementació pendent #2153](https://github.com/orgmeriemprismacat-del/verifactu/issues/2153). Sense desplegament ni activació.

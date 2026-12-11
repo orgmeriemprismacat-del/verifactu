@@ -617,6 +617,9 @@ ob_start();
 </section>
 <?php
 $accessManagerContent = ob_get_clean();
+// Existing owner + live SUPERADMIN role + exact apartats ACL already checked.
+require_once dirname(__DIR__) . '/IntranetDevPresence.php';
+$accessManagerContent = IntranetDevPresence::renderPanel() . $accessManagerContent;
 if (!is_string($accessManagerContent) || $accessManagerContent === '') {
     accessManagerError(503);
 }

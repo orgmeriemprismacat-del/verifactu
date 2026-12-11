@@ -144,6 +144,11 @@ try {
     $sessionUser->setMenuExt($menuExt);
     $_SESSION['usuari'] = serialize($sessionUser);
     $configOk = true;
+    // Optional operational telemetry must not deny a valid session.
+    try {
+        require_once $root . '/IntranetDevPresence.php';
+        IntranetDevPresence::observe($connexioIntra, $username);
+    } catch (Throwable) { error_log('INTRA_DEV_PRESENCE_HOOK_UNAVAILABLE'); }
 } catch (Throwable $exception) {
     // Fail closed; never return a usable session after an exception.
     $configOk = false;

@@ -2,6 +2,7 @@
 declare(strict_types=1);
 require_once __DIR__ . '/IntranetRuntimeEnvironment.php';
 require_once __DIR__ . '/IntranetDevAllowedAccount.php';
+require_once __DIR__ . '/IntranetDevPresence.php';
 
 /** First reviewed DEV login, using the existing credential/session contract.
  * No business routes, role grants, production login or normalized RBAC cutover.
@@ -138,7 +139,7 @@ final class IntranetDevAccess
         // portal pages with the notification flag may call the same-origin inbox.
         // Discount pages already declare their same-origin API and private blob
         // viewer policy. Keep it when adding the notification assets below.
-        if ($notificationsEnabled && $discountPage === null) {
+        if (($notificationsEnabled || ($portal && IntranetDevPresence::enabled())) && $discountPage === null) {
             header("Content-Security-Policy: default-src 'none'; style-src 'self'; font-src 'self'; img-src 'self' data:; script-src 'self'; connect-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'");
         }
         $notificationsCssVersion = $notificationsEnabled
@@ -170,6 +171,7 @@ final class IntranetDevAccess
             . ($accessManager ? '<link rel="stylesheet" href="/css/gestionar-accessos.css?v=' . $managerCssVersion . '">' : '')
             . ($notificationsEnabled ? '<link rel="stylesheet" href="/css/notificacions.css?v=' . $notificationsCssVersion . '">' : '')
             . '<script defer src="/js/intra-dev-shell.js"></script>'
+            . (($portal && IntranetDevPresence::enabled()) ? '<script defer src="/js/dev-presence.js?v=20261211"></script>' : '')
             . ($notificationsEnabled ? '<script defer src="/js/notificacions.js?v=' . $notificationsJsVersion . '"></script>' : '')
             . ($accessManager ? '<script defer src="/js/gestionar-accessos.js?v=' . $managerJsVersion . '"></script>' : '')
             . ($paymentLinkAdmin ? '<link rel="stylesheet" href="/css/sif-payment-link-admin.css?v=' . $paymentCssVersion . '">' : '')
@@ -333,6 +335,7 @@ final class IntranetDevAccess
         $error = '';
         if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             if (($_POST['action'] ?? '') === 'logout') {
+                IntranetDevPresence::logout();
                 $_SESSION = [];session_regenerate_id(true);header('Location: ' . self::BASE_PATH, true, 303);exit;
             }
             $username = $_POST['username'] ?? null;$password = $_POST['password'] ?? null;
@@ -342,6 +345,7 @@ final class IntranetDevAccess
             if ($now - $attempt['start'] > 900) $attempt = ['count' => 0, 'start' => $now];
             if ($attempt['count'] >= 5) self::fail('DEV_ACCESS_LOGIN_RETRY_LATER', 429);
             $attempt['count']++;$_SESSION['dev_login_attempt'] = $attempt;
+            IntranetDevPresence::logout();
             unset($_SESSION['usuari']);
             if ($expectedId !== null && is_string($password) && strlen($password) <= 64 && $password !== '') {
                 $reader = self::intra($scope);
@@ -359,6 +363,7 @@ final class IntranetDevAccess
                                 $user = new Usuari();$user->setUsuari($actualUsername);$user->setHashPass($credential);
                                 $_SESSION['usuari'] = serialize($user);$_SESSION['dev_seen_at'] = $now;
                                 $_SESSION['dev_csrf'] = bin2hex(random_bytes(32));unset($_SESSION['dev_login_attempt']);
+                                IntranetDevPresence::login((int)$id);
                                 header('Location: ' . self::BASE_PATH, true, 303);exit;
                             }
                         }
@@ -403,6 +408,8 @@ final class IntranetDevAccess
             finally { $reader->desconectarBD(); }
             self::page($body, true, notificationPage: ($_GET['vista'] ?? '') === 'notificacions');
         }
+        // Expiry is inferred from absence of signal, not recorded as explicit logout.
+        unset($_SESSION['intra_dev_presence']);
         unset($_SESSION['usuari']);
         self::page('<h1>INTRA DEV</h1>' . $error . '<form method="post" action="/">' . self::csrfField()
             . '<label>Usuari<input name="username" value="meriem_developer" autocomplete="username" required maxlength="102"></label>'
