@@ -4514,3 +4514,8 @@ Decisió detallada: DEC-UC118-GRUP-CONFIRMACIO-PAGAMENT-2026-11-17-01.md. IMPLEM
 ## 2026-12-08 · DEC-UC017-SMTP-REGAL-PROD-INTEGRACIO-2026-12-08-01 — Integració SMTP REGAL
 
 **ACORDADA expressament:** «Validar i integrar #2148». [Decisió i límits](DEC-UC017-SMTP-REGAL-PROD-INTEGRACIO-2026-12-08-01.md). Capacitat de codi amb flags privats OFF i transport final restrictiu; KO independent i drenatge històric acreditat preservats. Integració condicionada a validació del codi; QA, desplegament i activació independents.
+
+
+## 2026-12-11 · DEC-UC015-PACK-PREU-PROPORCIONAL-2026-12-11-01 — Preu comercial PACK proporcional
+
+**ACORDADA expressament:** A_PAGAR proporcional al preu original de cada curs i al total fix del pack. [Decisió i límits](DEC-UC015-PACK-PREU-PROPORCIONAL-2026-12-11-01.md). SUPERADA la distribució comercial greedy de noves altes; es manté l'ordre dels cobraments reals. Postflight WEB_DEV comunicat: 222 packs/444 inscripcions, 33.170 €, zero parcials. Canvi candidat WEB/PAY, sense desplegament ni mutacions fiscals.
