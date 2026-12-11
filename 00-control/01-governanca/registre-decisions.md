@@ -1,3 +1,9 @@
+## 2026-12-11 · DEC-QUALITAT-VALIDACIO-LOCAL-SENSE-ACTIONS-2026-12-11-01 — Validació local sense dependència de GitHub Actions
+
+**ACORDADA expressament per Meriem:** no consultar Actions ni usar-ne els resultats com a criteri de validació o bloqueig; prioritzar proves locals i revisió, mantenir QA d'entorn i activació separades. No es modifiquen workflows/proteccions. [Decisió](DEC-QUALITAT-VALIDACIO-LOCAL-SENSE-ACTIONS-2026-12-11-01.md).
+
+---
+
 ## 2026-12-11 · DEC-SIF-PANELL-RECUPERACIO-PAGAMENTS-2026-12-11-01 — Apartat privat de recuperació de pagaments
 
 **ACORDADA expressament per Meriem:** apartat nou al panell SIF, accés inicial exclusiu al seu compte; diagnòstic i acció segura per ordre, no SQL destructiu. V1 candidata DEV amb consulta multicanal, retirada signada CURS/primer UC020 i retirada caducada sense callback amb prova bancària explícita via UC112 CURS/USOC/PACK/GRUP; ACL exacta `meriem_developer`, auditoria, 42 proves pures locals correctes. Altres executors i validació transaccional/HTTP pendents. Sense activació/desplegament; #1678 només prioritzat en aquest abast. [Decisió](DEC-SIF-PANELL-RECUPERACIO-PAGAMENTS-2026-12-11-01.md).
