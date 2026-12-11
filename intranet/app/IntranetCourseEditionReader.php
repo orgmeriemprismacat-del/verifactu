@@ -116,6 +116,112 @@ final class IntranetCourseEditionReader
         }
     }
 
+    /**
+     * Bounded edition search. Same reader and connection as the detail.
+     * Literal partial edition code, exact advanced filters; no wildcard syntax.
+     * Keep historical-only and current-only editions visible, without N+1.
+     */
+    public static function search(array $filters): array
+    {
+        if (array_diff(array_keys($filters), ['code', 'year', 'month', 'course']) !== []) {
+            throw new RuntimeException('Filtres no admesos', 422);
+        }
+        $patterns = [
+            'code' => '/^[A-Za-z0-9_-]{1,14}$/D',
+            'year' => '/^[1-9][0-9]{3}$/D',
+            'month' => '/^(?:0[1-9]|1[0-2])$/D',
+            'course' => '/^[A-Za-z0-9_-]{1,8}$/D',
+        ];
+        $conditions = [];
+        $types = '';
+        $params = [];
+        foreach ($patterns as $key => $pattern) {
+            if (!array_key_exists($key, $filters)) continue;
+            $value = $filters[$key];
+            if (!is_string($value) || preg_match($pattern, $value) !== 1) {
+                throw new RuntimeException('Filtre de curs no vàlid', 422);
+            }
+            $conditions[] = match ($key) {
+                'code' => 'LOCATE(BINARY ?, BINARY CONCAT(ANY, CURS, MES)) > 0',
+                'year' => 'ANY = ?',
+                'month' => 'BINARY MES = BINARY ?',
+                'course' => 'BINARY CURS = BINARY ?',
+            };
+            $types .= $key === 'year' ? 'i' : 's';
+            $params[] = $key === 'year' ? (int) $value : $value;
+        }
+        if ($conditions === []) throw new RuntimeException('Omple un filtre de cerca', 422);
+        $where = ' WHERE ' . implode(' AND ', $conditions);
+        $web = new ConnexioWeb();
+        $web->connectarBD();
+        try {
+            $current = self::rows($web, 'SELECT ID_CURS, ANY, MES, CURS, NOM_CURS AS TITOL, ESTAT
+                FROM curs' . $where . ' LIMIT 2001', $types, $params);
+            if (count($current) > 2000) throw new RuntimeException('Acota la cerca', 413);
+            $legacy = self::rows($web, 'SELECT id_Curs AS ID_CURS, ANY, MES, CURS, AULA, `NOM CURS` AS TITOL FROM cursos' . $where . ' LIMIT 20001', $types, $params);
+            if (count($legacy) > 20000) throw new RuntimeException('Acota la cerca', 413);
+            return self::assembleSearch($current, $legacy);
+        } finally {
+            $web->desconectarBD();
+        }
+    }
+
+    /** Pure merge: do not infer missing aula A or select an arbitrary title. */
+    public static function assembleSearch(array $current, array $legacy): array
+    {
+        if (count($current) > 2000 || count($legacy) > 20000) {
+            throw new RuntimeException('Acota la cerca', 413);
+        }
+        $entries = [];
+        $rooms = [];
+        foreach (['current' => $current, 'legacy' => $legacy] as $source => $rows) {
+            foreach ($rows as $row) {
+                $year = (int) ($row['ANY'] ?? 0);
+                $month = $row['MES'] ?? '';
+                $course = $row['CURS'] ?? '';
+                if (!is_string($month) || !is_string($course)) {
+                    throw new RuntimeException('Identitat de curs incoherent', 409);
+                }
+                try { $code = self::editionCode($year, $month, $course); }
+                catch (RuntimeException $error) {
+                    throw new RuntimeException('Identitat de curs incoherent', 409, $error);
+                }
+                self::assertEdition($row, $year, $month, $course);
+                $group = $source === 'legacy' ? ($row['AULA'] ?? null) : '';
+                if (!is_string($group) || ($source === 'legacy' && preg_match('/^[A-Z0-9]$/D', $group) !== 1)
+                    || ($row['ID_CURS'] ?? null) !== $code . $group) {
+                    throw new RuntimeException('Identitat de curs incoherent', 409);
+                }
+                $key = 'edition:' . $code;
+                if (!isset($entries[$key])) {
+                    $entries[$key] = [
+                        'code' => $code, 'year' => $year, 'month' => $month, 'course' => $course,
+                        'current' => false, 'legacy' => false, 'legacy_a' => false,
+                        'current_title' => null, 'legacy_title' => null, 'state' => null,
+                    ];
+                }
+                if ($source === 'current') {
+                    if ($entries[$key]['current']) throw new RuntimeException('Edició de curs ambigua', 409);
+                    $entries[$key]['current'] = true;
+                    $entries[$key]['current_title'] = $row['TITOL'] ?? null;
+                    $entries[$key]['state'] = $row['ESTAT'] ?? null;
+                } else {
+                    if (isset($rooms[$key][$group])) throw new RuntimeException('Aula de curs ambigua', 409);
+                    $rooms[$key][$group] = true;
+                    if (count($rooms[$key]) > 100) throw new RuntimeException('Massa aules per verificar l’edició', 409);
+                    $entries[$key]['legacy'] = true;
+                    if ($group === 'A') {
+                        $entries[$key]['legacy_a'] = true;
+                        $entries[$key]['legacy_title'] = $row['TITOL'] ?? null;
+                    }
+                }
+                if (count($entries) > 2000) throw new RuntimeException('Acota la cerca', 413);
+            }
+        }
+        ksort($entries, SORT_STRING);
+        return array_values($entries);
+    }
+
     /** Entry point for the student modal: never accept a separate course code. */
     public static function readForEnrollment(int $id, string $dni): array
     {
