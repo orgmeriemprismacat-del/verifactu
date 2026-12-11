@@ -20,6 +20,8 @@ final class FinalRefusalTxnDb extends \PDO
     public array $money = [];
     public array $rivals = [];
     public int $writes = 0;
+    public array $audit = [];
+    public bool $failAudit = false;
     public bool $tx = false;
     public bool $lockHeld = true;
     public string $schema = 'sif_dev';
@@ -73,14 +75,14 @@ final class FinalRefusalTxnDb extends \PDO
     public function beginTransaction(): bool
     {
         if ($this->tx) throw new \LogicException('Nested transaction');
-        $this->saved = [$this->intent,$this->operation,$this->retired,$this->writes];
+        $this->saved = [$this->intent,$this->operation,$this->retired,$this->writes,$this->audit];
         $this->tx = true;
         return true;
     }
     public function commit(): bool { $this->tx = false; $this->saved=[]; return true; }
     public function rollBack(): bool
     {
-        [$this->intent,$this->operation,$this->retired,$this->writes] = $this->saved;
+        [$this->intent,$this->operation,$this->retired,$this->writes,$this->audit] = $this->saved;
         $this->tx = false;
         return true;
     }
@@ -103,6 +105,7 @@ final class FinalRefusalTxnDb extends \PDO
         elseif (str_contains($norm, 'FROM redsys_callback_queue')) $kind='queue';
         elseif (str_contains($norm, 'FROM course_payment_fiscal_link')) $kind='fiscal';
         elseif (str_starts_with($norm, 'INSERT INTO redsys_verified_intent_retirement')) $kind='insert';
+        elseif (str_starts_with($norm, 'INSERT INTO operational_event')) $kind='audit';
         elseif (str_starts_with($norm, 'UPDATE redsys_payment_intent SET STATUS')) $kind='cancel';
         elseif (str_starts_with($norm, 'UPDATE commercial_operation SET UUID_INTENT')) $kind='reopen';
         else throw new \LogicException('Unexpected synthetic SQL ' . $norm);
@@ -150,6 +153,11 @@ final class FinalRefusalTxnStmt extends \PDOStatement
                 'SOURCE_ID','SNAPSHOT_SHA256','BANK_REFERENCE','BANK_EVIDENCE_SHA256',
                 'BANK_VERIFIED_AT','VERIFIED_BY'];
             $d->retired=array_combine($cols,$this->params);
+            $this->affected=1;++$d->writes;
+        } elseif ($this->kind==='audit') {
+            if ($d->failAudit) throw new \RuntimeException('Synthetic audit failure');
+            if (!$d->tx || count($this->params)!==20) throw new \LogicException('Unbound operational audit');
+            $d->audit[]=$this->params;
             $this->affected=1;++$d->writes;
         } elseif ($this->kind==='cancel') {
             if ($d->intent['STATUS'] === 'PENDING'
@@ -239,6 +247,27 @@ $assert($previousSnapshot['inscription']['A_PAGAR']==='150.00'
     && $db->retired['SOURCE_ID']==='456'
     && $db->retired['SNAPSHOT_SHA256']===hash('sha256',$db->intent['SNAPSHOT_JSON']),
     'the unpaid final 100.00 retains frozen prior-paid balance and immutable bank evidence');
+// Operator preview uses the same bank proof without any mutation.
+$db=new FinalRefusalTxnDb();
+$assert($service->reconcile($db,123,456,'123456789012',true)===true
+    && $db->writes===0 && $db->intent['STATUS']==='PENDING'
+    && $db->retired===null,'exact-order preview never writes');
+$db=new FinalRefusalTxnDb();
+$mustReject(static fn()=>$service->reconcile($db,123,456,'999999999999',false,'owner-test'),
+    'operator cannot retire another order from the same enrollment');
+$db=new FinalRefusalTxnDb();
+$assert($service->reconcile($db,123,456,'123456789012',false,'owner-test')===true
+    && $db->writes===4 && count($db->audit)===1
+    && $db->audit[0][15]==='owner-test','operator identity audited inside same commit');
+$db=new FinalRefusalTxnDb();$db->failAudit=true;
+try{
+    $service->reconcile($db,123,456,'123456789012',false,'owner-test');
+    throw new \LogicException('Expected synthetic audit failure');
+}catch(\RuntimeException $error){
+    if($error->getMessage()!=='Synthetic audit failure')throw $error;
+}
+$assert($db->writes===0 && $db->retired===null && $db->intent['STATUS']==='PENDING',
+    'operator audit failure rolls back retirement');
 $db=new FinalRefusalTxnDb();$db->notification[0]['SIGNATURE_VALID']=0;
 $mustReject(static fn()=>$service->reconcile($db,123,456),'unsigned bank refusal never reopens commercial operation');
 $assert($db->writes===0 && $db->intent['STATUS']==='PENDING' && $db->retired===null,
