@@ -82,6 +82,9 @@ final class HistoricalPaymentAccess
             if ($source === 'GRUP' && (getenv('SIF_REDSYS_GROUP_CUTOVER_ENABLED') !== '1'
                 || getenv('SIF_REDSYS_GROUP_LEGACY_DRAIN_CONFIRMED') !== '1'))
                 throw new RuntimeException('HISTORICAL_RECOVERY_DISABLED');
+        } elseif ($source === 'REGAL') {
+            if (!PaymentAccessOtpService::giftEnabled())
+                throw new RuntimeException('HISTORICAL_RECOVERY_DISABLED');
         } else {
             throw new RuntimeException('HISTORICAL_SCOPE_INVALID');
         }
@@ -98,7 +101,8 @@ final class HistoricalPaymentAccess
             throw new RuntimeException('HISTORICAL_PRIVATE_ROOT_INVALID');
         foreach (['inc/LegacyPaymentToken.php', 'CourseCheckoutToken.php',
                   'GroupCheckoutToken.php', 'PackCheckoutToken.php',
-                  'inc/GroupedPaymentAccessToken.php'] as $logical) {
+                  'inc/GroupedPaymentAccessToken.php', 'GiftLegacyLinkToken.php',
+                  'GiftCheckoutToken.php'] as $logical) {
             $file = realpath($root . DIRECTORY_SEPARATOR . $logical);
             if ($file === false || !str_starts_with($file, $root . DIRECTORY_SEPARATOR) || !is_file($file))
                 throw new RuntimeException('HISTORICAL_PRIVATE_ROOT_INVALID');
@@ -120,6 +124,20 @@ final class HistoricalPaymentAccess
         if (count($keys) !== 1 || !is_string($keys[0]) || $keys[0] === '')
             throw new RuntimeException('HISTORICAL_KEY_UNAVAILABLE');
         $key = $keys[0];
+        if ($route === 'regal/pagament') {
+            self::assertCanonicalGates('REGAL');
+            $code = \GiftLegacyLinkToken::verify($legacyToken, $key, 'payment');
+            $q = $this->web->prepare('SELECT ID,CODI FROM regal WHERE CODI=? LIMIT 2');
+            $q->execute([$code]);
+            $rows = $q->fetchAll(PDO::FETCH_ASSOC);
+            if (count($rows) !== 1 || (string) $rows[0]['CODI'] !== $code)
+                throw new RuntimeException('HISTORICAL_SCOPE_INVALID');
+            $giftId = self::positiveInt($rows[0]['ID']);
+            // idpag is the existing gift OTP service's internal scope convention;
+            // it is the regal.ID, never an academic IDPAG.
+            return ['source' => 'REGAL', 'idpag' => $giftId, 'gift_code' => $code,
+                'key' => $key, 'token' => \GiftCheckoutToken::issue($giftId)];
+        }
         $idpag = \LegacyPaymentToken::decode($legacyToken, $key);
         $q = $this->web->prepare('SELECT ID,TIPUS_INSC, `INSC CURS` FROM inscripcions WHERE IDPAG=? ORDER BY ID LIMIT 2001');
         $q->execute([$idpag]);
@@ -138,7 +156,7 @@ final class HistoricalPaymentAccess
 
     public function otp(array $scope): PaymentAccessOtpService|GroupedPaymentAccessOtpService
     {
-        return $scope['source'] === 'CURS'
+        return in_array($scope['source'], ['CURS', 'REGAL'], true)
             ? new PaymentAccessOtpService($this->sif, $this->web, $this->config)
             : new GroupedPaymentAccessOtpService($this->sif, $this->web, $this->config);
     }
@@ -149,6 +167,10 @@ final class HistoricalPaymentAccess
         $this->otp($scope)->verifiedPayer($scope['token']);
         if ($scope['source'] === 'CURS') {
             return ['prefix' => 'pagament', 'token' => $scope['token']];
+        }
+        if ($scope['source'] === 'REGAL') {
+            return ['prefix' => 'regal/pagament', 'token' => \GiftLegacyLinkToken::issue(
+                $scope['gift_code'], $scope['key'], 'payment')];
         }
         $now = new \DateTimeImmutable('now');
         return ['prefix' => 'pagaments', 'token' => \GroupedPaymentAccessToken::encode(
