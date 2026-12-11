@@ -18,7 +18,8 @@
         PUBLIC: 'Publicació WEB (valor registrat)', OBSERVACIONS: 'Observacions',
         CODI_UDG: 'Codi UdG', DATA_REVISIO: 'Data de revisió', DATA_INFORME: 'Data d’informe',
         GTAF_AULA: 'GTAF aula', DATA_RES: 'Data de resolució aula',
-        DATA_VALORACIO_AULA: 'Data de valoració aula'
+        DATA_VALORACIO_AULA: 'Data de valoració aula',
+        TUTORS: 'Tutor/a o tutors', TUTOR_STATUS: 'Estat de l’assignació de tutoria'
     };
     const states = {
         both: 'Dues fonts disponibles', current_only: 'Només font actual',
