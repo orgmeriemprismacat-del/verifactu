@@ -109,6 +109,21 @@ final class GroupedPaymentAccessOtpService
             $claims['idpag'], $authorization, $challenge, $actorType, $hash]);
     }
 
+    /** Historical recovery must prove knowledge of the current authorised address
+     * before it can request an OTP. Never return the address or recipient data.
+     */
+    public function assertRecoveryRecipient(string $token, string $email): void
+    {
+        $email = strtolower(trim($email));
+        if (strlen($email) > 254 || !filter_var($email, FILTER_VALIDATE_EMAIL)) {
+            throw new \RuntimeException('PAYMENT_OTP_RECOVERY_DENIED', 403);
+        }
+        $contact = $this->contact(self::claims($token));
+        if (!hash_equals($contact['email_hash'], hash('sha256', $email))) {
+            throw new \RuntimeException('PAYMENT_OTP_RECOVERY_DENIED', 403);
+        }
+    }
+
     public function request(string $token): array
     {
         $this->diagnosticStage = 'TOKEN';
