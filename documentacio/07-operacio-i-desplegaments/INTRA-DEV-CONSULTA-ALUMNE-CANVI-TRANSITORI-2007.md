@@ -41,3 +41,13 @@ Aturar el canvi abans de qualsevol escriptura si manca evidència. Revisar orige
 - Connectar l'evidència SIF de lectura sense duplicar #2003/#1988/#1986/#1990; acordar les operacions mínimes segures i el procediment manual.
 - Preparar l'executor acotat i les garanties d'idempotència, concurrència, recuperació i notificacions; els casos insegurs continuen bloquejats.
 - Proves al final (no executades en aquest increment): PHP, contracte POST/ACL/CSRF, MySQL real, paritat visual i funcional, totes les combinacions de la matriu, reintents, PAY, Moodle, històric, conciliació i DEV/PRE. Sense desplegament ni GO.
+
+
+## Increment 11/12/2026 — accés preparatori (DRAFT / NO GO)
+
+- Codi original recuperat a `original/intranet/Intranet.php`: línies 7707–8512, selectors originals amb ANY/MES/CURS i ESTAT != 0, tipus de canvi, observacions, motiu i opció de no enviar correu. El preu original inclou promocions històriques, Carnet Jove, exalumne, descomptes validats i tarifes; les despeses es basen en hores d'origen. Detectada traça de PII i SQL a l'executor antic: no es reutilitza directament.
+- Accés de fila `prisma-course-change-context`, només editors, preservant botons originals no disponibles; no es reactiva la classe/mutació `canvi-curs`. Reutilitza el modal acadèmic, sessió i ACL/CSRF de #1956, amb POST `course_change_context` i `course_change_target`. Sense identificadors al query string.
+- Catàleg CURS d'any actual o futur amb ESTAT != 0; màxim 1000 files, destí únic i diferent de l'origen, selectors dependents i relectura de destí. No és garantia de places, grup o admissió. Jornades i historial original del número de canvis pendents; no es modifica el circuit original en producció.
+- Mostra origen/destí any/mes/curs, títol de destí, dates, hores, A_PAGAR/PAGAMENT com a projecció WEB; motiu, observacions, tipus i correu són esborrany local no desat. Respostes obsoletes descartades en canviar alumne, modal o selecció. Tot continua NOT_AUTHORIZED i la confirmació deshabilitada.
+- #2175/#2176 ja desenvolupen preview i participants privats PACK. No s'ha reproduït el repartiment proporcional, executor familiar ni nova política fiscal. Cal reconciliar el connector amb el preview existent, #2113 (baixa, comparteix fitxers) i #1956, que ha avançat. No s'ha incorporat cap canvi aliè a la branca.
+- Pendents: preu i despeses individuals amb els resolutors vigents, historial/condicions i 25% segons política aprovada, contrast fiscal/monetari SIF, disponibilitat, titularitat i circuit executor amb revocació/drenatge PAY, idempotència, concurrència, Moodle i avisos. Proves conjuntes al final, cap prova executada en aquesta intervenció. No merge, flags o desplegament.
