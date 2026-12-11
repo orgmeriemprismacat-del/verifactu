@@ -66,20 +66,29 @@ final class RedsysCourseInvoiceService implements RedsysCourseReceiptIssuer
             );
         }
         $payload = $this->redsysPayloads->buildFromValidatedNotification($sifDb, $dsOrder, $basePayload);
-        if (($snapshot['payment']['fiscal_treatment'] ?? '') === 'ADVANCE') {
-            // An advance is dated by the *signed provider receipt*, not by
-            // callback arrival, worker execution or the course start day.
+        $fiscalTreatment = $snapshot['payment']['fiscal_treatment'] ?? null;
+        if (in_array($fiscalTreatment, ['ADVANCE', 'FULL_PAYMENT_INVOICE', 'INSTALLMENT_INVOICE'], true)) {
             $notification = $this->notifications->findByDsOrder($sifDb, $dsOrder);
             if (!is_array($notification)) {
-                throw SifException::conflict('Confirmed advance is missing its Redsys evidence');
+                throw SifException::conflict('Course invoice requires validated Redsys receipt');
             }
             $signedReceiptDate = (new ConfirmedRedsysReceiptDate())->fromNotification($notification);
-            if ($signedReceiptDate === null) {
-                throw SifException::conflict('Confirmed advance requires signed provider date and time');
+            $course = $snapshot['course'] ?? null;
+            if (!is_array($course)) {
+                throw SifException::conflict('Course invoice requires frozen course dates');
             }
-            $payload['operation_date'] = InvoiceOperationDate::fromConfirmedAdvance($signedReceiptDate);
+            // Defense in depth: the issuer recomputes the same fiscal timing
+            // rather than trusting a classification written by another caller.
+            $timing = InvoiceOperationDate::classifyCourseReceipt(
+                $course['DATAI'] ?? null, $course['DATAF'] ?? null, $signedReceiptDate
+            );
+            if (($fiscalTreatment === 'ADVANCE') !== ($timing === 'ADVANCE')) {
+                throw SifException::conflict('Frozen course treatment differs from signed receipt timing');
+            }
+            $payload['operation_date'] = $timing === 'ADVANCE'
+                ? InvoiceOperationDate::fromConfirmedAdvance($signedReceiptDate)
+                : InvoiceOperationDate::fromCompletedCourse($course['DATAF'], $signedReceiptDate);
         }
-
         // An uncovered fraction with a frozen commercial course contract
         // MUST use UC-023's atomic issuance + confirmed charge + immutable
         // course coverage ledger. issueInvoice() retains the legacy guard

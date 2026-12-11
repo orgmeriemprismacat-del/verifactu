@@ -58,8 +58,61 @@ final class InvoiceOperationDate
     }
 
     /**
-     * Only call for a confirmed ADVANCE, using payment.movement_date derived
-     * from the signature-validated Redsys DS_DATE/DS_HOUR envelope.
+     * A course is one completed service unless a separate fiscal contract
+     * establishes periodic performances. Calling code must verify that
+     * frozen DATAF represents the actual end of the service.
+     *
+     * The authenticated Redsys timestamp may be on either side of DATAI:
+     * the advance boundary is DATAF (completion), not course start.
+     */
+    public static function classifyCourseReceipt(
+        mixed $courseStart, mixed $completionDate, mixed $verifiedReceiptDate
+    ): string {
+        $start = self::courseDay($courseStart, 'course start');
+        $end = self::courseDay($completionDate, 'course completion');
+        $paid = self::signedReceiptDay($verifiedReceiptDate);
+        if ($start > $end) {
+            throw SifException::conflict('Course end day precedes its start day');
+        }
+        return $paid < $end ? 'ADVANCE' : 'POST_SERVICE';
+    }
+
+    /** A later payment never changes the operation date of a completed course. */
+    public static function fromCompletedCourse(mixed $completionDate, mixed $verifiedReceiptDate): string
+    {
+        $end = self::courseDay($completionDate, 'course completion');
+        $paid = self::signedReceiptDay($verifiedReceiptDate);
+        if ($end > $paid) {
+            throw SifException::validation('Course cannot be completed after the signed receipt date');
+        }
+        return $end;
+    }
+
+    /** Strictly accept MySQL DATE / DATETIME; never trust a date prefix followed by arbitrary text. */
+    private static function courseDay(mixed $raw, string $label): string
+    {
+        if (!is_string($raw)
+            || preg_match('/^(\d{4}-\d{2}-\d{2})(?: (\d{2}:\d{2}:\d{2}))?$/D', $raw, $match) !== 1
+        ) {
+            throw SifException::validation('Missing or invalid ' . $label . ' date');
+        }
+        $format = isset($match[2]) ? 'Y-m-d H:i:s' : 'Y-m-d';
+        $date = DateTimeImmutable::createFromFormat('!' . $format, $raw, new DateTimeZone('Europe/Madrid'));
+        if ($date === false || $date->format($format) !== $raw) {
+            throw SifException::validation('Invalid ' . $label . ' calendar date');
+        }
+        return $match[1];
+    }
+
+    private static function signedReceiptDay(mixed $raw): string
+    {
+        return self::fromConfirmedAdvance($raw);
+    }
+
+    /**
+     * Obtain the signed provider receipt day (advance or post-service).
+     * The caller must have validated DS_ORDER / signature / callback status;
+     * never use callback arrival time as an authenticated receipt timestamp.
      */
     public static function fromConfirmedAdvance(mixed $movementDate): string
     {

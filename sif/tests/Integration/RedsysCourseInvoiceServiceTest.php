@@ -13,6 +13,92 @@ use Prisma\Sif\Tests\Support\TestDatabase;
 
 final class RedsysCourseInvoiceServiceTest
 {
+    public function testSignedAdvanceDuringCourseKeepsReceiptDate(): void
+    {
+        $db = TestDatabase::fresh();
+        $notifications = new RedsysNotificationRepository();
+        $this->signedNotification($notifications, $db, 'MIDCOURSE400');
+        $snapshot = [
+            'inscription' => $this->legacyInscription(),
+            'course' => array_replace($this->legacyCourse(), [
+                'DATAI' => '2026-10-01', 'DATAF' => '2026-10-31',
+            ]),
+            'payment' => [
+                'idpag' => 400, 'amount' => '95.50',
+                'contract_total' => '95.50', 'fiscal_treatment' => 'ADVANCE',
+            ],
+        ];
+        $result = $this->service($notifications, $db)->issueReceiptSettlement(
+            $db, 'MIDCOURSE400', $snapshot, '95.50', [],
+            static function (): void {}
+        );
+        Assert::same(true, $result['ok']);
+        Assert::same('2026-10-10 00:00:00', (string) $db->query(
+            'SELECT DATA_OPERACIO FROM factura'
+        )->fetchColumn());
+    }
+
+    public function testPaymentAfterCompletedCourseKeepsServiceEndDate(): void
+    {
+        $db = TestDatabase::fresh();
+        $notifications = new RedsysNotificationRepository();
+        $this->signedNotification($notifications, $db, 'POSTCOURSE400');
+        $snapshot = [
+            'inscription' => $this->legacyInscription(),
+            'course' => $this->legacyCourse(),
+            'payment' => [
+                'idpag' => 400, 'amount' => '95.50',
+                'contract_total' => '95.50', 'fiscal_treatment' => 'FULL_PAYMENT_INVOICE',
+            ],
+        ];
+        $result = $this->service($notifications, $db)->issueReceiptSettlement(
+            $db, 'POSTCOURSE400', $snapshot, '95.50', [],
+            static function (): void {}
+        );
+        Assert::same(true, $result['ok']);
+        Assert::same('2026-07-31 00:00:00', (string) $db->query(
+            'SELECT DATA_OPERACIO FROM factura'
+        )->fetchColumn());
+    }
+
+    public function testIssuerRejectsAdvanceLabelForAlreadyCompletedCourse(): void
+    {
+        $db = TestDatabase::fresh();
+        $notifications = new RedsysNotificationRepository();
+        $this->signedNotification($notifications, $db, 'MISMATCH400');
+        $snapshot = [
+            'inscription' => $this->legacyInscription(),
+            'course' => $this->legacyCourse(),
+            'payment' => [
+                'idpag' => 400, 'amount' => '95.50',
+                'contract_total' => '95.50', 'fiscal_treatment' => 'ADVANCE',
+            ],
+        ];
+        Assert::throws(SifException::class, function () use ($db, $notifications, $snapshot): void {
+            $this->service($notifications, $db)->issueReceiptSettlement(
+                $db, 'MISMATCH400', $snapshot, '95.50', [],
+                static function (): void {}
+            );
+        }, 409);
+        Assert::same(0, (int) $db->query('SELECT COUNT(*) FROM factura')->fetchColumn());
+    }
+
+    private function signedNotification(
+        RedsysNotificationRepository $notifications, \PDO $db, string $dsOrder
+    ): void {
+        $parameters = base64_encode(json_encode([
+            'Ds_Order' => $dsOrder,
+            'Ds_Date' => '10%2F10%2F2026',
+            'Ds_Hour' => '14%3A30',
+        ], JSON_THROW_ON_ERROR));
+        $notifications->recordReceived(
+            $db, $dsOrder, 400, '95.50', '0000', true,
+            ['redsys' => ['merchant_parameters' => $parameters],
+             'payload_hash' => hash('sha256', $parameters)],
+            'VALIDATED'
+        );
+    }
+
     public function testIssuesFromFrozenIntentSnapshotWithoutLegacyConnection(): void
     {
         $sifDb = TestDatabase::fresh();
