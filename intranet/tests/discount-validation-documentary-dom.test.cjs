@@ -56,7 +56,7 @@ class Server {
         this.forcedDocument409 = null;
         this.alterReply = null; this.lose = new Set(); this.failed = [];
         this.needsCaseAccess=false; this.owner=false; this.evidenceState='REVIEWABLE';
-        this.canRead=true;
+        this.canRead=true; this.reviewForbidden=false;
         this.payment={id_insc:77,available:true,payment_created:false,notification_sent:false,
             url:'https://pay-dev.prisma.cat/pagament/#v2.synthetic-renewed-token',expires_in_seconds:1800};
     }
@@ -99,6 +99,7 @@ class Server {
                     return jsonReply({...result,...binding,can_manage_case_access:this.owner});
                 }
                 if(data.action==='review-state'){
+                    if (this.reviewForbidden) return jsonReply({ok:false,status:'UNAVAILABLE'},403);
                     return jsonReply(gate('evidence',data.action,{uuid_validation:uuid,evidence_state:this.evidenceState,
                         evidence_state_hash:hash,allowed_decisions:this.evidenceState==='REVIEWABLE'?['APPROVED','REJECTED']:
                             this.evidenceState==='IN_PROGRESS'?[]:['REJECTED']}));
@@ -222,6 +223,39 @@ async function app(server, {saved={},options={},failStorage=false}={}) {
         &&feedbackFor(page.row()).textContent.includes('Validació aplicada.'),
         'The original action column has buttons only; messages live below its table');
     equal(page.errors,[],'Documentary flow has no DOM exceptions'); page.close();
+
+    // READ is repeatable: closing the temporary blob viewer must not consume
+    // case access or require a new case / grant / review mutation.
+    server=new Server(); page=await app(server);
+    await page.open();
+    const firstViewer=page.window.document.querySelector('#validation-document-viewer');
+    check(firstViewer!==null&&page.downloads.length===1,'First permitted document view creates a private blob');
+    firstViewer.querySelector('[data-action="close-document"]').click();
+    check(page.window.document.querySelector('#validation-document-viewer')===null,
+        'Closing the private viewer releases the temporary dialog');
+    await page.open();
+    check(page.downloads.length===2&&!page.control('send').disabled,
+        'Second view retrieves a fresh verified document and remains eligible to decide');
+    equal(server.calls.filter(call=>!call.url.includes('discountValidationQueue')).map(call=>call.data.action),
+        ['lookup','review-state','preview','download','lookup','review-state','preview','download'],
+        'Every open reauthenticates lookup, preview and download rather than reusing expired browser data');
+    equal(server.mutations().length,0,'Repeated private document views are read-only'); page.close();
+
+    // A denied WRITE-only review-state must not suppress separately permitted
+    // READ_EVIDENCE, but cannot enable the administrative ENVIA button either.
+    server=new Server(); page=await app(server);
+    await page.open();
+    page.window.document.querySelector('#validation-document-viewer [data-action="close-document"]').click();
+    server.reviewForbidden=true;
+    await page.open();
+    check(page.downloads.length===2,'A denied decision preflight still permits reopening authorized READ bytes');
+    check(page.control('send').disabled,'No new manual decision can be sent without a verified decision preflight');
+    check(page.row().textContent.includes('Document obert només per consultar'),
+        'The operator sees an explicit read-only status after the WRITE-only preflight fails');
+    equal(server.calls.filter(call=>!call.url.includes('discountValidationQueue')).slice(-4).map(call=>call.data.action),
+        ['lookup','review-state','preview','download'],
+        'Read-only fallback rechecks the exact case and private bytes on the second open');
+    equal(server.mutations().length,0,'A denied decision preflight causes no SIF/WEB mutation'); page.close();
 
     server=new Server(); page=await app(server); page.control('verify').click(); await page.open(); await page.send();
     check(page.control('document').disabled,'Resolved rejected discount cannot reopen the justification');

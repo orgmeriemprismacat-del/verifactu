@@ -948,30 +948,42 @@
                 show(row.status, 'Hi ha una denegació pendent de confirmar. Prem REPRÈN per continuar amb la mateixa validació.');
                 return;
             }
+            // Checking the decision is WRITE-gated, but simply reopening an
+            // existing private document must depend on its independent READ gate.
+            let decisionStateUnavailable = false;
             if (canWrite && documentaryWrite && !row.needsCaseAccess && !pending[row.key]) {
-                const state = await documentPost(evidenceUrl, {action:'review-state',uuid_validation:validation,csrfToken:csrf.evidence});
-                assertCurrentDocumentAccess(row, readEpoch);
-                if (state.uuid_validation !== validation || !hashPattern.test(state.evidence_state_hash)
-                    || !Array.isArray(state.allowed_decisions)) throw new Error('No s’ha pogut comprovar l’estat del justificant.');
-                if (state.evidence_state !== 'REVIEWABLE') {
-                    row.reviewed = null;
-                    if (['NOT_PROVIDED','UNAVAILABLE','LEGACY_UNVERIFIED'].includes(state.evidence_state)
-                        && state.allowed_decisions.length === 1 && state.allowed_decisions[0] === 'REJECTED') {
-                        row.noEvidence = {validation,hash:state.evidence_state_hash,reason:state.evidence_state};
-                        row.decision = '0';
-                        show(row.status, 'No hi ha un justificant disponible per revisar. Pots denegar el descompte o tornar a comprovar el document.');
-                    } else {
-                        row.noEvidence = null;
-                        show(row.status, 'El justificant encara s’està preparant. Torna a comprovar-lo abans de validar.');
+                let state = null;
+                try {
+                    state = await documentPost(evidenceUrl, {action:'review-state',uuid_validation:validation,csrfToken:csrf.evidence});
+                    if (state.uuid_validation !== validation || !hashPattern.test(state.evidence_state_hash)
+                        || !Array.isArray(state.allowed_decisions)) {
+                        throw new Error('No s’ha pogut comprovar l’estat del justificant.');
                     }
-                    return;
+                } catch (_) {
+                    decisionStateUnavailable = true;
                 }
-                if (!binding.allowed_actions.includes('preview') || !binding.allowed_actions.includes('download')) {
-                    row.needsCaseAccess = true;
-                    show(row.status, row.canManageCaseAccess
-                        ? 'El justificant està disponible. Habilita l’accés a aquest expedient per revisar-lo.'
-                        : 'El justificant està disponible. La responsable ha d’habilitar-ne l’accés de lectura.');
-                    return;
+                assertCurrentDocumentAccess(row, readEpoch);
+                if (!decisionStateUnavailable) {
+                    if (state.evidence_state !== 'REVIEWABLE') {
+                        row.reviewed = null;
+                        if (['NOT_PROVIDED','UNAVAILABLE','LEGACY_UNVERIFIED'].includes(state.evidence_state)
+                            && state.allowed_decisions.length === 1 && state.allowed_decisions[0] === 'REJECTED') {
+                            row.noEvidence = {validation,hash:state.evidence_state_hash,reason:state.evidence_state};
+                            row.decision = '0';
+                            show(row.status, 'No hi ha un justificant disponible per revisar. Pots denegar el descompte o tornar a comprovar el document.');
+                        } else {
+                            row.noEvidence = null;
+                            show(row.status, 'El justificant encara s’està preparant. Torna a comprovar-lo abans de validar.');
+                        }
+                        return;
+                    }
+                    if (!binding.allowed_actions.includes('preview') || !binding.allowed_actions.includes('download')) {
+                        row.needsCaseAccess = true;
+                        show(row.status, row.canManageCaseAccess
+                            ? 'El justificant està disponible. Habilita l’accés a aquest expedient per revisar-lo.'
+                            : 'El justificant està disponible. La responsable ha d’habilitar-ne l’accés de lectura.');
+                        return;
+                    }
                 }
             }
             row.noEvidence = null;
@@ -1010,9 +1022,11 @@
             assertCurrentDocumentAccess(row, readEpoch);
             if (computed !== hash) throw new Error('El justificant rebut no coincideix amb el document verificat.');
             viewDocument(row, bytes, mime);
-            row.reviewed = {validation, hash};
-            // The visible modal is the confirmation; no repetitive row message.
-            show(row.status, '');
+            // An unavailable WRITE preflight never turns a READ preview into an
+            // administrative approval. An explicit retry is needed before ENVIA.
+            row.reviewed = decisionStateUnavailable ? null : {validation, hash};
+            show(row.status, decisionStateUnavailable
+                ? 'Document obert només per consultar. No s’ha pogut verificar la validació; torna a obrir-lo abans d’ENVIA.' : '');
         } catch (error) {
             row.reviewed = null;
             // A stale WEB pending row must not repeatedly query an already
