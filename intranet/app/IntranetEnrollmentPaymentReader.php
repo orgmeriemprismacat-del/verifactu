@@ -9,7 +9,7 @@ final class IntranetEnrollmentPaymentReader
 {
     public const SQL = 'SELECT A_PAGAR, PAGAMENT, `DATA PAG` AS DATA_PAG, IDPAG,
         pag_observacions AS PAG_OBSERVACIONS, FRACCIONAT, FRACCIO,
-        FACTURA_RELACIONADA, data_reclamacio AS DATA_RECLAMACIO, reclamat AS RECLAMAT
+        FACTURA_RELACIONADA, data_reclamacio AS DATA_RECLAMACIO, reclamat AS RECLAMAT, TIPUS_INSC
         FROM inscripcions WHERE ID = ? AND DNI = ? LIMIT 2';
 
     public static function read(int $id, string $dni, Usuari $user): string
@@ -53,7 +53,8 @@ final class IntranetEnrollmentPaymentReader
                     if (!$stmt->bind_result(...$bindings) || $stmt->fetch() !== true || $stmt->errno !== 0) {
                         throw new RuntimeException('WEB payment read incomplete');
                     }
-                    return self::render($row, $evidence, $id, $invoiceEntry);
+                    return self::render($row, $evidence, $id, $invoiceEntry,
+                        self::canOpenPayerManagement($row, $user));
                 } finally {
                     $stmt->close();
                 }
@@ -65,6 +66,20 @@ final class IntranetEnrollmentPaymentReader
             // payment data, no exception messages, identifiers or links.
             error_log('INTRA_DEV_ENROLLMENT_PAYMENT_READ_UNAVAILABLE class=' . get_class($error));
             return self::unavailable();
+        }
+    }
+
+    /** Existing OTP contact management only; this does not issue a PAY link. */
+    private static function canOpenPayerManagement(array $row, Usuari $user): bool
+    {
+        if (($row['TIPUS_INSC'] ?? null) !== 'I'
+            || getenv('SIF_PAYMENT_ACCESS_OTP_ENABLED') !== '1') return false;
+        try {
+            require_once __DIR__ . '/IntranetPaymentLinkAuthorization.php';
+            IntranetPaymentLinkAuthorization::assertCanWrite($user);
+            return true;
+        } catch (Throwable $ignored) {
+            return false;
         }
     }
 
@@ -109,7 +124,8 @@ final class IntranetEnrollmentPaymentReader
             . 'No es pot confirmar l’estat del pagament.</p></section>';
     }
 
-    public static function render(array $row, array $evidence, int $id, bool $invoiceEntry = false): string
+    public static function render(array $row, array $evidence, int $id, bool $invoiceEntry = false,
+        bool $payerEntry = false): string
     {
         $labels = [
             'A_PAGAR' => 'A PAGAR', 'PAGAMENT' => 'PAGAT', 'DATA_PAG' => 'DATA PAGAMENT',
@@ -163,6 +179,12 @@ final class IntranetEnrollmentPaymentReader
                 . $id . '" target="_blank" rel="noopener noreferrer">Consultar factures de la matrícula</a></p>';
         } else {
             $html .= '<p class="small text-muted">Consulta directa de factures no habilitada.</p>';
+        }
+        if ($payerEntry && ($row['TIPUS_INSC'] ?? null) === 'I') {
+            // Prefill only; the destination checks its own permission, OTP
+            // policy, signed request and CSRF before any contact mutation.
+            $html .= '<p><a class="btn btn-outline-primary" href="/alumnes-autoritzar-pagador.php?id_insc='
+                . $id . '" target="_blank" rel="noopener noreferrer">Consultar o gestionar el pagador autoritzat (OTP)</a></p>';
         }
         $html .= '<p class="small mb-0" role="status">Edició, desar i enviar, recordatoris, enllaços i cobrament '
             . 'continuen bloquejats fins a l’acceptació del circuit transitori.</p></div></section>';
