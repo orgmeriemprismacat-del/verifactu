@@ -101,6 +101,9 @@ $csrf = $session->csrfToken();
         <div>
             <h1>Gestió d’incidències</h1>
             <p><a href="../reconciliacio/">Conciliació SIF i llegat</a></p>
+            <?php if (\Prisma\Sif\Http\PrivatePaymentRecoveryAccess::allows($actor)): ?>
+            <p><a href="../recuperacio-pagaments/">Recuperació de pagaments</a></p>
+            <?php endif; ?>
             <p>Font oficial del cicle d’incidències SIF. Les reparacions fiscals o econòmiques es fan al cas d’ús corresponent.</p>
         </div>
         <button id="refresh" class="button primary" type="button">Actualitzar</button>

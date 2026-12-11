@@ -130,6 +130,7 @@ final class VerifiedIntentRetirementService
                     'SELECT 1 FROM redsys_signed_callback_evidence WHERE DS_ORDER = ? LIMIT 1',
                     'SELECT 1 FROM redsys_notifications WHERE DS_ORDER = ? LIMIT 1',
                     'SELECT 1 FROM payment_transaction WHERE DS_ORDER = ? LIMIT 1',
+                    'SELECT 1 FROM course_payment_fiscal_link WHERE DS_ORDER = ? LIMIT 1',
                 ] as $sql) {
                     $check = $db->prepare($sql);
                     $check->execute([$order]);
