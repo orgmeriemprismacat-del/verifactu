@@ -68,6 +68,14 @@ final class PrivatePaymentRecoveryService
         if (count($rows) !== 1 || !self::candidate($rows[0])) {
             throw SifException::conflict('Selected order is not a signed CURS recovery candidate');
         }
+        // All four writes (including the audit) must roll back together.
+        $engine = $this->db->query("SELECT COUNT(*) FROM information_schema.TABLES
+            WHERE TABLE_SCHEMA = DATABASE() AND ENGINE = 'InnoDB'
+            AND TABLE_NAME IN ('redsys_payment_intent','commercial_operation',
+                'redsys_verified_intent_retirement','operational_event')");
+        if ((int) $engine->fetchColumn() !== 4) {
+            throw SifException::conflict('Recovery requires InnoDB write tables');
+        }
         $row = $rows[0];
         $id = (string) $row['SOURCE_ID'];
         $idpag = (int) $row['IDPAG'];
@@ -86,6 +94,9 @@ final class PrivatePaymentRecoveryService
         } finally {
             $release = $this->db->prepare('SELECT RELEASE_LOCK(?)');
             $release->execute([$name]);
+            if ((int) $release->fetchColumn() !== 1) {
+                throw SifException::unavailable('Recovery source lock release failed');
+            }
         }
     }
 }
