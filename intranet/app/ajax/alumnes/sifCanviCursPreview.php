@@ -17,16 +17,28 @@ try {
     try {
         $web->connectarBD();
         $stmt = $web->prepare(
-            'SELECT CURS, A_PAGAR, PAGAMENT, TIPUS_DESC, VALID_DESC, DNI, NOM, COGNOMS '
+            'SELECT CURS, A_PAGAR, PAGAMENT, TIPUS_DESC, VALID_DESC, DNI, NOM, COGNOMS, TIPUS_INSC, IDPAG, OBSERVACIONS '
             . 'FROM inscripcions WHERE ID = ? LIMIT 2'
         );
         $stmt->bind_param('i', $id);
         $stmt->execute();
         $stmt->store_result();
         if ($stmt->num_rows !== 1) throw new RuntimeException('SOURCE_ENROLLMENT_AMBIGUOUS', 409);
-        $stmt->bind_result($course, $amount, $paid, $discountType, $discountValid, $dni, $first, $last);
+        $stmt->bind_result($course, $amount, $paid, $discountType, $discountValid, $dni, $first, $last, $kind, $idpag, $observations);
         if (!$stmt->fetch()) throw new RuntimeException('SOURCE_ENROLLMENT_UNAVAILABLE', 503);
         $web->closeStmt();
+        // A shared PACK may affect several other lines. Never send just one
+        // line to the ordinary UC071 planner or trust the client price.
+        if (strtoupper((string) $kind) === 'P'
+            || preg_match('/(?:^|\s)PACK[|][0-9]+/i', (string) $observations) === 1) {
+            if (strtoupper((string) $kind) !== 'P') {
+                throw new RuntimeException('PACK_HISTORICAL_IDENTITY_REVIEW', 409);
+            }
+            require_once $root . '/app/PackCourseChangeReader.php';
+            $preview = PackCourseChangeReader::read($web, $id, (string) $dni, (int) $idpag, $payload['target_edition'] ?? null);
+            DevStudentAjaxReadContext::send(['ok'=>true, 'data'=>$preview]);
+            return;
+        }
     } finally {
         $web->desconectarBD();
     }
