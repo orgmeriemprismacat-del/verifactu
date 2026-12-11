@@ -45,3 +45,9 @@ El compilador és CLI privat i no és un endpoint FTP/PAY públic.
   pagadors tercers, deute pendent, callbacks tardans i revocació.
 - QA OTP, saldo i idempotència SIF a DEV/PRE; no activar PROD.
 - Inventari real absent: no es pot declarar cobertura total ni GO transitori.
+
+## Evidència local 11/12/2026
+
+PHP 8.4.24 CLI: 20/20 assertions PASS. Lints PASS dels dos fitxers nous i tres dependències reals (autoload, PayWebRouter i GroupedPaymentLegacyCompatibility), amb blobs SHA idèntics a la branca. Fixture reduïda del registre de rutes (totes les pàgines reals; altres tipus de ruta buits) i de PayBrowserPrivacy (constant TOKEN_ROUTES real; no execució de cookies). Execució CLI amb línia invàlida: exit 1 i stdout 0 bytes. No és una prova HTTP/Apache, MySQL, OTP, Redsys ni de producció. Dates de les proves són sintètiques, no configuració aprovada.
+
+La UI PACK/GRUP d'accés denegat evita el bucle de tornar a obrir el mateix enllaç: indica verificació i reemissió si escau, sense nova inscripció ni duplicació. S'ha incrementat la versió de l'script en el shell WEB; pendent comprovar el mirall/manifest de PAY i el render real. No s'ha acreditat emissor INTRA general per PACK/GRUP (l'emissor CURS existeix); recuperar els casos no inventariats segueix pendent a #2172.
