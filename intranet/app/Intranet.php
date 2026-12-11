@@ -18556,12 +18556,20 @@ class Intranet
 
 		$conWeb->desconectarBD();
 
+		$mostrar = '';
+
 		for ( $i = 0; $i < count($numAules); $i++ ) {
 
 			/* Dades de l'aula de cursos : $numAules[$i][0]
 				Dades de l'aula de curs: $numAules[$i][1] */
 
-			if ( count($numAules[$i][0]) > 0 ) {
+			$teAulaAntiga = count($numAules[$i][0]) > 0;
+			$teAulaNova = count($numAules[$i][1]) > 0;
+			if (!$teAulaAntiga && !$teAulaNova) {
+				continue;
+			}
+
+			if ($teAulaAntiga) {
 				$idCursSenseAula = $numAules[$i][0][0];
 				$aula = $numAules[$i][0][1];
 				$any = $numAules[$i][0][2];
@@ -18574,7 +18582,7 @@ class Intranet
 				$nomTut = $numAules[$i][0][9];
 				$cogTut = $numAules[$i][0][10];
 			}
-			else if ( count($numAules[$i][1]) > 0 ) {
+			else {
 				$idCursSenseAula = $numAules[$i][1][0];
 				$aula = $numAules[$i][1][1];
 				$any = $numAules[$i][1][2];
@@ -18587,13 +18595,15 @@ class Intranet
 				$nomTut = $numAules[$i][1][9];
 				$cogTut = $numAules[$i][1][10];
 			}
-			$idAula = $numAules[$i][1][11];
+			// No associar una aula antiga a l'identificador d'una aula nova diferent.
+			$idAula = $teAulaNova && (!$teAulaAntiga || $numAules[$i][0][1] == $numAules[$i][1][1])
+				? $numAules[$i][1][11] : null;
 
 			$msgErrors = '';
-			if ( count($numAules[$i][0]) > 0 && !count($numAules[$i][0]) > 0 ) {
+			if ($teAulaAntiga && !$teAulaNova) {
 				$msgErrors .= "<span>No existeix l'aula ".$aula." a la taula aula.</span>";
 			}
-			else if ( !count($numAules[$i][0]) > 0 && count($numAules[$i][1]) > 0 ) {
+			else if (!$teAulaAntiga && $teAulaNova) {
 				$msgErrors .= "<span>No existeix l'aula ".$aula." a la taula cursos.</span>";
 			}
 			else {
@@ -18711,10 +18721,12 @@ class Intranet
 				throw new Exception('', 4311);
 			}
 
+			$editarAula = $idAula !== null && $idAula !== '' && $idAula != 0
+				? "<i id='editar-apartat-aula-".$aula."' class='material-icons ml-2 editar-apartat pointer'>edit</i>" : '';
 			$titol = "<div class='d-flex align-items-center justify-content-center w-100
 			position-relative pt-2 pb-3'>
 				<p class='titol-apartat d-flex p-0 m-0'>Dades de l'aula «<strong>".$aula."</strong>»
-				<i id='editar-apartat-aula-".$aula."' class='material-icons ml-2 editar-apartat pointer'>edit</i></p>
+				".$editarAula."</p>
 			</div>";
 
 			$estatMoodle = $this->obtenirLabelVisibleMoodle($visibleCursMoodle, $existCursMoodle);
@@ -18755,7 +18767,7 @@ class Intranet
 				</div>
 			</div>";
 
-			$mostrar = "<div id='dades-aula-".$aula."' class='d-flex flex-column
+			$mostrar .= "<div id='dades-aula-".$aula."' class='d-flex flex-column
 			justify-content-center align-items-center my-2 w-100 dades-aula'>".$titol.$botonsEstat.$dades.$alertError."</div>";
 		}
 
