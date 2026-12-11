@@ -4519,3 +4519,8 @@ Decisió detallada: DEC-UC118-GRUP-CONFIRMACIO-PAGAMENT-2026-11-17-01.md. IMPLEM
 ## 2026-12-11 · DEC-UC015-PACK-PREU-PROPORCIONAL-2026-12-11-01 — Preu comercial PACK proporcional
 
 **ACORDADA expressament:** A_PAGAR proporcional al preu original de cada curs i al total fix del pack. [Decisió i límits](DEC-UC015-PACK-PREU-PROPORCIONAL-2026-12-11-01.md). SUPERADA la distribució comercial greedy de noves altes; es manté l'ordre dels cobraments reals. Postflight WEB_DEV comunicat: 222 packs/444 inscripcions, 33.170 €, zero parcials. Canvi candidat WEB/PAY, sense desplegament ni mutacions fiscals.
+
+
+## 2026-12-11 · DEC-UC071-PACK-CANVI-CURS-2026-12-11-01 — Canvi de curs PACK
+
+Mateixes hores: conservar preu i repartiment. Hores diferents: tarifa de referència vigent i recàlcul proporcional familiar; si falta, configurar abans. Excés real: saldo o devolució en mode complet, no automàtic en transitori. [Decisió i límits](DEC-UC071-PACK-CANVI-CURS-2026-12-11-01.md). Candidata apilada sobre #2174, preview no autoritzadora; #2007/#2003 i #1988 preservats.
