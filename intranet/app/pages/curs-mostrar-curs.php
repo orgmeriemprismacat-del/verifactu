@@ -68,7 +68,7 @@ try {
             'DATA_RESOL','DATA_QUAL','DATA_BLOQUEIG','DATA_VALORACIO','DATA_VALORACIO_FISS',
             'ESTAT','PUBLIC','OBSERVACIONS','CODI_UDG']);
         $roomFields = array_flip(['DATA_REVISIO','DATA_INFORME','OBSERVACIONS',
-            'DATA_BLOQUEIG','GTAF_AULA','DATA_RES','DATA_VALORACIO_AULA']);
+            'DATA_BLOQUEIG','GTAF_AULA','DATA_RES','DATA_VALORACIO_AULA','TUTORS','TUTOR_STATUS']);
         foreach (['current', 'legacy_reference'] as $key) {
             if (is_array($data[$key])) $data[$key] = array_intersect_key($data[$key], $editionFields);
         }
