@@ -29,7 +29,12 @@ final class PrivatePaymentRecoveryService
         }
         $sql = "SELECT i.DS_ORDER, i.IDPAG, i.SOURCE_TYPE, i.SOURCE_ID, i.STATUS AS INTENT_STATUS,
                 i.EXPECTED_AMOUNT, i.CURRENCY, n.STATUS AS BANK_STATUS, n.RESPONSE_CODE,
-                n.SIGNATURE_VALID,
+                n.SIGNATURE_VALID, n.ID AS NOTIFICATION_ID, i.EXPIRES_AT,
+                (i.EXPIRES_AT IS NOT NULL AND i.EXPIRES_AT <= UTC_TIMESTAMP()) AS EXPIRED_UTC,
+                (SELECT COUNT(*) FROM redsys_signed_callback_evidence e
+                    WHERE BINARY e.DS_ORDER = BINARY i.DS_ORDER) AS SIGNED_ROWS,
+                (SELECT COUNT(*) FROM course_payment_fiscal_link f
+                    WHERE BINARY f.DS_ORDER = BINARY i.DS_ORDER) AS COURSE_FISCAL_ROWS,
                 (SELECT COUNT(*) FROM payment_transaction p WHERE p.DS_ORDER = i.DS_ORDER) AS PAYMENT_ROWS,
                 (SELECT COUNT(*) FROM redsys_callback_queue q WHERE q.UUID_INTENT = i.UUID_INTENT) AS QUEUE_ROWS,
                 (SELECT COUNT(*) FROM payment_external_receipt_claim c
@@ -58,6 +63,52 @@ final class PrivatePaymentRecoveryService
             && (int) ($row['QUEUE_ROWS'] ?? -1) === 0
             && (int) ($row['CLAIM_ROWS'] ?? -1) === 0
             && (int) ($row['RETIREMENT_ROWS'] ?? -1) === 0;
+    }
+
+    /** Existing UC112 no-callback path: absence of evidence is not bank proof. */
+    public static function externalCandidate(array $row): bool
+    {
+        return in_array($row['SOURCE_TYPE'] ?? null, ['CURS','USOC_ALUMNE','PACK','GRUP'], true)
+            && ($row['INTENT_STATUS'] ?? null) === 'PENDING'
+            && array_key_exists('NOTIFICATION_ID', $row) && $row['NOTIFICATION_ID'] === null
+            && ($row['BANK_STATUS'] ?? null) === null
+            && (int) ($row['EXPIRED_UTC'] ?? 0) === 1
+            && (int) ($row['IDPAG'] ?? 0) > 0
+            && (int) ($row['SIGNED_ROWS'] ?? -1) === 0
+            && (int) ($row['PAYMENT_ROWS'] ?? -1) === 0
+            && (int) ($row['QUEUE_ROWS'] ?? -1) === 0
+            && (int) ($row['CLAIM_ROWS'] ?? -1) === 0
+            && (int) ($row['COURSE_FISCAL_ROWS'] ?? -1) === 0
+            && (int) ($row['RETIREMENT_ROWS'] ?? -1) === 0;
+    }
+
+    /** Operator attestation refers to actual private bank evidence; no simulated KO. */
+    public function recoverExternallyVerified(string $order, array $proof, bool $dryRun): bool
+    {
+        PrivatePaymentRecoveryAccess::assertAllowed($this->actor);
+        $rows = $this->search('order', $order);
+        if (count($rows) !== 1 || !self::externalCandidate($rows[0])) {
+            throw SifException::conflict('Selected order is not an external bank verification candidate');
+        }
+        // Never allow POST fields to choose the actor, channel or order.
+        if (($proof['ds_order'] ?? null) !== $order
+            || ($proof['bank_verified_unpaid'] ?? null) !== true
+            || ($proof['bank_final_closed'] ?? null) !== true
+            || !is_string($proof['bank_reference'] ?? null)
+            || preg_match('/[\\x00-\\x1f\\x7f]/', $proof['bank_reference']) === 1
+            || str_starts_with($proof['bank_reference'], SignedDeniedCourseIntentProof::REFERENCE_PREFIX)) {
+            throw SifException::validation('Final unpaid bank verification and evidence are required');
+        }
+        $service = in_array($rows[0]['SOURCE_TYPE'], ['PACK','GRUP'], true)
+            ? new VerifiedSharedIntentRetirementService()
+            : new VerifiedCourseIntentRetirementService();
+        // These canonical services re-check bank evidence, exact identity,
+        // expiry, competing attempts and fiscal coverage under their locks.
+        // VERIFIED_BY, bank digest/reference/date already constitute audit.
+        $result = $service->retire($this->db, $proof, $this->actor['actor_id'], !$dryRun);
+        return $dryRun
+            ? ($result['eligible'] ?? false) === true && ($result['retired'] ?? true) === false
+            : ($result['retired'] ?? false) === true;
     }
 
     /** Dry run and apply both go through the full existing transactional proof. */
