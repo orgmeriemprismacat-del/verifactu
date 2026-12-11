@@ -26,7 +26,7 @@ final class IntranetDevPresence
     {
         if (($request['REQUEST_METHOD'] ?? '') !== 'GET') return false;
         $destination = $request['HTTP_SEC_FETCH_DEST'] ?? '';
-        if ($destination !== '' && $destination !== 'document') return false;
+        if (!in_array($destination, ['', 'document', 'iframe', 'frame'], true)) return false;
         $file = str_replace('\\','/',(string)($request['SCRIPT_FILENAME'] ?? ''));
         if (str_contains($file,'/ajax/')) return false;
         if (basename($file) === 'registre-accessos.php' && ($query['fragment'] ?? null) === '1') return false;
