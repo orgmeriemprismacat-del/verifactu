@@ -66,7 +66,7 @@
             method: 'POST',
             headers: { 'X-CSRF-Token': csrf },
             contentType: 'application/json; charset=utf-8',
-            dataType: action === 'search' || action === 'personal_fields' ? 'json' : 'html',
+            dataType: ['search', 'personal_fields', 'course_change_context', 'course_change_target'].indexOf(action) !== -1 ? 'json' : 'html',
             data: JSON.stringify(data)
         });
     }
@@ -131,6 +131,7 @@
         // New bounded editor only; legacy write buttons stay stripped.
         $('#dades-personals .editar-apartat').remove();
         $('.prisma-edit-general, .prisma-edit-enrollment').toggle(canEdit && !personalEditor && !personalSaveInFlight);
+        $('.prisma-course-change-context').toggle(canEdit && !personalSaveInFlight);
         $('#observacions-generals .afegir-observacio, #observacions-generals .amagar-observacio').toggle(canEdit);
         // A legacy enrollment editor could modify DATA_BAIXA and payment
         // fields, even if its button looked like an innocuous profile editor.
@@ -352,6 +353,175 @@
                 if (status === 'abort' || !academicDetailActive || version !== academicDetailVersion ||
                     navigation !== navigationVersion || currentDni !== dni) return;
                 $body.text(errorMessage(xhr, 'No s’ha pogut carregar la informació de la matrícula.'));
+            });
+    }
+    // #2007: reuse the shared academic modal and its navigation/abort lifecycle.
+    // Only server evidence is displayed. The old mutation handlers are absent.
+    function openCourseChangeContext(id) {
+        if (!canEdit || !currentDni || personalSaveInFlight || personalEditor) return;
+        var $modal = academicModal();
+        if (!$modal.length || !window.bootstrap || !window.bootstrap.Modal) {
+            notice('La finestra de canvi no està disponible.', true);
+            return;
+        }
+        clearPersonalEditor();
+        invalidateAcademicDetail();
+        var version = academicDetailVersion;
+        var navigation = navigationVersion;
+        var dni = currentDni;
+        var $body = $modal.find('.modal-body');
+        var revision = 0;
+        function current() {
+            return academicDetailActive && version === academicDetailVersion &&
+                navigation === navigationVersion && dni === currentDni && canEdit;
+        }
+        function line($parent, label, value) {
+            var $p = $('<p>', {'class': 'mb-1'});
+            $p.append($('<strong>').text(label + ': '));
+            $p.append(document.createTextNode(value == null || value === '' ? '—' : String(value)));
+            $parent.append($p);
+        }
+        function editionText(edition) {
+            return [edition.year, edition.month, edition.course].join(' · ');
+        }
+        function showSource($parent, source) {
+            $parent.empty();
+            line($parent, 'Matrícula', source.id);
+            line($parent, 'Edició origen', editionText(source));
+            line($parent, 'Grup', source.group);
+            line($parent, 'Estat WEB', source.state);
+            line($parent, 'Tipus WEB', source.kind);
+            line($parent, 'A pagar (projecció WEB)', source.legacy_projection.a_pagar);
+            line($parent, 'Pagat (projecció WEB)', source.legacy_projection.pagament);
+            if (source.shared_idpag || source.gift_relation || source.kind !== 'I') {
+                $parent.append($('<p>', {'class':'alert alert-warning mt-2'}).text(
+                    'Compra vinculada o no individual: cal revisar tota la família i els drets associats. No es calcula un canvi individual.'));
+            }
+        }
+        function options($select, values, placeholder) {
+            $select.empty().append($('<option>', {value:''}).text(placeholder));
+            values.forEach(function (item) {
+                $select.append($('<option>', {value:item.value}).text(item.label));
+            });
+        }
+        function unique(rows, key) {
+            return Array.from(new Set(rows.map(function (row) { return String(row[key]); })))
+                .map(function (value) { return {value:value, label:value}; });
+        }
+        function field($parent, label, $input) {
+            var $label = $('<label>', {'class':'form-label d-block mb-2'});
+            $label.append(document.createTextNode(label), $input);
+            $parent.append($label);
+        }
+        $('#prisma-academic-title').text('Canvi de curs o edició · consulta preparatòria');
+        $body.text('Carregant les dades del canvi…');
+        academicDetailActive = true;
+        window.bootstrap.Modal.getOrCreateInstance($modal[0]).show();
+        academicDetailRequest = read('course_change_context', {id:id, dni:dni})
+            .done(function (data) {
+                if (!current()) return;
+                if (!data || data.status !== 'NOT_AUTHORIZED' || !data.source ||
+                    String(data.source.id) !== id || !Array.isArray(data.catalog)) {
+                    $body.text('No s’ha pogut verificar el context del canvi.');
+                    return;
+                }
+                $body.empty();
+                var $source = $('<section>', {'class':'border rounded p-3 mb-3'});
+                var $form = $('<section>', {'class':'border rounded p-3 mb-3'});
+                var $result = $('<section>', {'class':'border rounded p-3 mb-3', role:'status', 'aria-live':'polite'});
+                $body.append($('<h3>', {'class':'h6'}).text('Origen'), $source,
+                    $('<h3>', {'class':'h6'}).text('Destinació'), $form, $result);
+                showSource($source, data.source);
+                var catalog = data.catalog;
+                var $year = $('<select>', {'class':'form-select'});
+                var $month = $('<select>', {'class':'form-select', disabled:true});
+                var $course = $('<select>', {'class':'form-select', disabled:true});
+                options($year, unique(catalog, 'year'), 'Tria un any');
+                options($month, [], 'Tria un mes');
+                options($course, [], 'Tria un curs');
+                field($form, 'Any de destí', $year);
+                field($form, 'Mes de destí', $month);
+                field($form, 'Curs de destí', $course);
+                var $reason = $('<textarea>', {'class':'form-control', maxlength:500, rows:2}).val('Canvi de curs');
+                var $notes = $('<textarea>', {'class':'form-control', maxlength:1500, rows:2});
+                var $kind = $('<select>', {'class':'form-select'});
+                options($kind, [{value:'0',label:'No compta'}, {value:'1',label:'Primer canvi'},
+                    {value:'2',label:'Canvi'}, {value:'3',label:'Extra'}, {value:'4',label:'Despeses de gestió'}], 'Tria el tipus (esborrany)');
+                field($form, 'Tipus de canvi (pendent de validar condicions)', $kind);
+                field($form, 'Motiu del canvi (esborrany no desat)', $reason);
+                field($form, 'Observacions per al nou curs (esborrany no desat)', $notes);
+                var $noMail = $('<input>', {type:'checkbox', 'class':'form-check-input me-2'});
+                $form.append($('<label>', {'class':'d-block mb-3'}).append($noMail,
+                    document.createTextNode('No enviar correu a l’alumne/a (preferència no desada)')));
+                var $check = $('<button>', {type:'button', 'class':'btn btn-outline-primary', disabled:true}).text('Consultar edició de destí');
+                $form.append($check);
+                $body.append($('<p>', {'class':'alert alert-info'}).text(
+                    'Consulta preparatòria. No és una previsualització fiscal o econòmica. Tarifes, despeses, disponibilitat, titularitat i conciliació pendents; no es desa ni s’envia res.'),
+                    $('<button>', {type:'button', 'class':'btn btn-secondary', disabled:true, 'aria-disabled':'true'}).text('Confirma el canvi (pendent de validació)'));
+                function invalidateTarget() {
+                    ++revision;
+                    cancelPending(academicDetailRequest);
+                    academicDetailRequest = null;
+                    $result.empty().text('Cal consultar el destí seleccionat.');
+                    $check.prop('disabled', !$year.val() || !$month.val() || !$course.val());
+                }
+                $year.on('change', function () {
+                    var years = catalog.filter(function (row) { return String(row.year) === String($year.val()); });
+                    options($month, unique(years, 'month'), 'Tria un mes');
+                    $month.prop('disabled', !$year.val());
+                    options($course, [], 'Tria un curs');
+                    $course.prop('disabled', true);
+                    invalidateTarget();
+                });
+                $month.on('change', function () {
+                    var rows = catalog.filter(function (row) {
+                        return String(row.year) === String($year.val()) && String(row.month) === String($month.val());
+                    });
+                    options($course, rows.map(function (row) {
+                        return {value:row.course, label:row.course + ' · ' + row.title};
+                    }), 'Tria un curs');
+                    $course.prop('disabled', !$month.val());
+                    invalidateTarget();
+                });
+                $course.on('change', invalidateTarget);
+                $check.on('click', function () {
+                    if (!current() || !$year.val() || !$month.val() || !$course.val()) return;
+                    invalidateTarget();
+                    var requestRevision = revision;
+                    var target = {year:String($year.val()), month:String($month.val()), course:String($course.val())};
+                    $check.prop('disabled', true);
+                    $result.text('Contrastant l’edició seleccionada…');
+                    academicDetailRequest = read('course_change_target', {id:id, dni:dni, target:target})
+                        .done(function (response) {
+                            if (!current() || revision !== requestRevision) return;
+                            if (!response || response.status !== 'NOT_AUTHORIZED' || !response.target || !response.source ||
+                                String(response.source.id) !== id ||
+                                String(response.target.year) !== target.year || response.target.month !== target.month ||
+                                response.target.course !== target.course) {
+                                $result.text('No s’ha pogut verificar el destí.');
+                                return;
+                            }
+                            showSource($source, response.source);
+                            $result.empty();
+                            line($result, 'D’on ve', editionText(response.source));
+                            line($result, 'On va', editionText(response.target));
+                            line($result, 'Curs de destí', response.target.title);
+                            line($result, 'Dates de destí', [response.target.start, response.target.end].join(' – '));
+                            line($result, 'Hores de destí', response.target.hours);
+                            line($result, 'Comparació de codi', response.edition_relation === 'SAME_COURSE_CODE_OTHER_EDITION'
+                                ? 'Mateix codi, altra edició' : 'Codi de curs diferent');
+                            $result.append($('<p>', {'class':'small text-muted'}).text(
+                                'La coincidència de codi no acredita equivalència fiscal. Import final i confirmació no disponibles.'));
+                        }).fail(function (xhr, status) {
+                            if (status === 'abort' || !current() || revision !== requestRevision) return;
+                            $result.text(errorMessage(xhr, 'No s’ha pogut consultar l’edició de destí.'));
+                        }).always(function () {
+                            if (current() && revision === requestRevision) $check.prop('disabled', false);
+                        });
+                });
+            }).fail(function (xhr, status) {
+                if (status === 'abort' || !current()) return;
+                $body.text(errorMessage(xhr, 'No s’ha pogut recuperar el context del canvi.'));
             });
     }
     function cancelPending(pending) {
@@ -801,8 +971,16 @@
             }
             openAcademicDetail(match[1], true);
         });
-        // Important: deliberately no listeners for .canvi-curs or
-        // .donar-baixa. The corresponding controls are stripped on server.
+        $('.mainpanel').on('click', '#resultats-cerca .prisma-course-change-context', function () {
+            if (!canEdit || personalSaveInFlight || !currentDni) return;
+            var match = /^course-change-context-([1-9][0-9]{0,9})$/.exec(String($(this).attr('id') || ''));
+            if (!match || Number(match[1]) > 2147483647) {
+                notice('Identificador de matrícula invàlid.', true);
+                return;
+            }
+            openCourseChangeContext(match[1]);
+        });
+        // Legacy .canvi-curs and .donar-baixa handlers remain blocked.
     }
 
     $(function () {
