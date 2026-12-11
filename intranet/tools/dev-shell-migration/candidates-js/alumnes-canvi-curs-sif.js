@@ -28,6 +28,10 @@
         return element.is('input,textarea,select') ? element.val() : element.text();
     }
 
+    function packMarked() {
+        return /(?:^|\s)PACK\|[0-9]+/i.test(String(currentValue('#obs-canvi-curs-actual')));
+    }
+
     function ensureEnhancement() {
         var price = $('#apagar-nou-registre');
         if (!price.length) {
@@ -74,7 +78,26 @@
                 .text('La classificació fiscal i econòmica es calcularà abans de confirmar.')
         );
 
+        block.append($('<div>', {id:'uc071-pack-fee-wrap','class':'mb-2 d-none'}).append(
+            $('<label>', {'for':'uc071-pack-responsibility','class':'form-label'}).text('Responsabilitat del canvi'),
+            $('<select>', {id:'uc071-pack-responsibility','class':'form-select'}).append(
+                $('<option>', {value:'UNSPECIFIED'}).text('Pendent de determinar'),
+                $('<option>', {value:'STUDENT'}).text('Alumne/a'),
+                $('<option>', {value:'PRISMA'}).text('PrisMa')
+            ),
+            $('<label>', {'class':'mt-2'}).append(
+                $('<input>', {id:'uc071-pack-fee-requested',type:'checkbox',disabled:true}),
+                document.createTextNode(' Aplicar despeses de gestió (tarifa del curs d’origen)')
+            )
+        ));
         host.after(block);
+        $('#uc071-pack-responsibility').on('change', function () {
+            var student = $(this).val() === 'STUDENT';
+            $('#uc071-pack-fee-requested').prop('disabled', !student);
+            if (!student) $('#uc071-pack-fee-requested').prop('checked', false);
+            invalidatePreview();
+        });
+        $('#uc071-pack-fee-requested').on('change', invalidatePreview);
 
         $('#uc071-motiu-preu-manual').on('input', invalidatePreview);
         price.on('input', function () {
@@ -118,6 +141,13 @@
     }
 
     function syncManualPriceUi() {
+        var pack = packMarked();
+        $('#uc071-pack-fee-wrap').toggleClass('d-none', !pack);
+        if (pack) {
+            $('#apagar-nou-registre,#despeses-registre').prop('readonly', true);
+            $('#uc071-preu-manual-wrap').addClass('d-none');
+            return;
+        }
         var effective = normalizedMoney($('#apagar-nou-registre').val());
         var standard = state.standardTargetAmount;
         var manual = effective !== null && standard !== null && effective !== standard;
@@ -152,6 +182,13 @@
         return {
             source_enrollment_id: String(currentValue('#id-canvi-curs-actual')).trim(),
             source_course: String(currentValue('#curs-canvi-curs-actual')).trim(),
+            target_edition: {
+                year: String(currentValue('#dades-canvi-any .element-selected')).trim(),
+                month: String(currentValue('#dades-canvi-mes .element-selected')).trim(),
+                course: String(currentValue('#dades-canvi-curs .element-selected')).trim()
+            },
+            fee_requested: packMarked() && $('#uc071-pack-fee-requested').is(':checked'),
+            change_responsibility: packMarked() ? String($('#uc071-pack-responsibility').val() || 'UNSPECIFIED') : 'UNSPECIFIED',
             target_course: String(currentValue('#dades-canvi-curs .element-selected')).trim(),
             original_amount: original,
             standard_target_amount: standard,
@@ -180,6 +217,12 @@
         }
         if (!data.source_course || !data.target_course) {
             return 'Cal escollir correctament el curs origen i el curs de destinació.';
+        }
+        if (packMarked()) {
+            if (!/^\d{4}$/.test(data.target_edition.year) || !data.target_edition.month || !data.target_edition.course) {
+                return 'Cal escollir any, mes i curs de destí del PACK.';
+            }
+            return null;
         }
         if (data.original_amount === null || data.standard_target_amount === null
             || data.proposed_target_amount === null || data.paid_amount === null
@@ -244,7 +287,45 @@
         return 'El preu final és el mateix';
     }
 
+    function renderPackPreview(result) {
+        function edition(item) {
+            return item.month + '/' + item.year + ' · ' + (item.title || item.course) + ' (' + item.hours + ' h)';
+        }
+        var status = $('#uc071-preview-status').empty().removeClass('text-muted text-danger text-success');
+        $('#uc071-economic-resolution').remove();
+        status.append($('<div>', {'class':'fw-bold mb-2'}).text('Previsualització comercial del PACK'),
+            $('<div>').text('Origen: ' + edition(result.source)),
+            $('<div>').text('Destí: ' + edition(result.target)));
+        var table = $('<table>', {'class':'table table-sm mt-2'}).append(
+            $('<thead>').append($('<tr>').append(
+                $('<th>').text('Curs abans / després'), $('<th>').text('Abans'), $('<th>').text('Després')
+            ))
+        );
+        var body = $('<tbody>');
+        (result.lines || []).forEach(function (line) {
+            body.append($('<tr>').append(
+                $('<td>').text(edition(line.before_edition) + (line.replaced ? ' → ' + edition(line.after_edition) : '')),
+                $('<td>').text(line.a_pagar_before + ' €'), $('<td>').text(line.a_pagar_after + ' €')
+            ));
+        });
+        table.append(body);
+        var funds = result.web_projection || {};
+        var fee = result.management_fee || {};
+        status.append(table,
+            $('<div>').text('Total PACK: ' + result.total_before + ' € → ' + result.total_after + ' €'),
+            $('<div>').text('Despeses de gestió: ' + (fee.amount || '0.00') + ' €'),
+            $('<div>').text('Total previst: ' + result.total_after_including_fee + ' €'),
+            $('<div>').text('Pagat segons WEB (pendent de conciliació): ' + funds.paid_before + ' €'),
+            $('<div>').text('Pendent previst: ' + funds.potential_pending_including_fee + ' € · Excés potencial: ' + funds.potential_excess_including_fee + ' €'),
+            $('<div>', {'class':'alert alert-warning mt-2 mb-0'}).text('Només previsualització. Cal conciliació SIF, disponibilitat, permisos i confirmació de l’executor abans de fer el canvi. No s’ha creat cap saldo ni devolució.')
+        );
+    }
+
     function renderPreview(result) {
+        if (result.kind === 'PACK') {
+            renderPackPreview(result);
+            return;
+        }
         var impact = result.impact || {};
         var sourceFunds = result.source_funds || {};
         var status = $('#uc071-preview-status');
@@ -587,6 +668,9 @@
             && state.preview.can_confirm === true;
 
         var proceed = function (result) {
+            if (result.kind === 'PACK') {
+                return; // commercial preview is intentionally never confirmation
+            }
             if (!result.can_confirm) {
                 renderError('El canvi necessita revisió abans de poder-se confirmar.');
                 return;
@@ -625,6 +709,11 @@
         }
 
         var data = payload();
+        if (packMarked() || (state.preview && state.preview.kind === 'PACK')) {
+            // Do not hand PACK to the candidate individual legacy executor.
+            options.beforeSend = function () { return false; };
+            return;
+        }
         var impact = state.preview && state.preview.impact ? state.preview.impact : {};
 
         var extra = {
