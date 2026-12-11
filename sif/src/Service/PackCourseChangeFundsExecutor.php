@@ -15,8 +15,9 @@ use Prisma\Sif\Repository\EnrollmentFundMovementRepository;
  * fence/intent drainage and WEB destination reservation.
  *
  * This first executable boundary deliberately accepts ONLY verified no-invoice
- * coverage, no fees/excess and FULL mode. Invoice-scoped and transitional
- * movements remain owned by their respective reconciliation flows.
+ * coverage, no fees/excess. Transitional execution is supported only with
+ * zero confirmed funds (no monetary movement). Paid transitional and
+ * invoice-scoped changes remain owned by their reconciliation flows.
  */
 final class PackCourseChangeFundsExecutor
 {
@@ -61,7 +62,7 @@ final class PackCourseChangeFundsExecutor
             $ledger[$id]['available'] = $this->funds->availableAmountForInscription($db,$id,true);
         }
         $plan = PackCourseChangeFundsPlan::build($frozen['preview'],
-            $frozen['plan']['source_enrollment_id'],$frozen['plan']['target_enrollment_id'],$ledger,'FULL');
+            $frozen['plan']['source_enrollment_id'],$frozen['plan']['target_enrollment_id'],$ledger,$frozen['plan']['mode']);
         if (!self::same($plan, $frozen['plan']) || $plan['status'] !== 'FUNDS_PLAN_READY') {
             throw new DomainException('PACK_EXECUTION_FROZEN_PLAN_CHANGED');
         }
@@ -160,11 +161,13 @@ final class PackCourseChangeFundsExecutor
             || !is_array($data['preview'] ?? null) || !is_array($data['ledger'] ?? null)
             || !is_array($data['plan'] ?? null)
             || ($data['plan']['status'] ?? null)!=='FUNDS_PLAN_READY'
-            || ($data['plan']['mode'] ?? null)!=='FULL') {
+            || !in_array($data['plan']['mode'] ?? null,['TRANSITIONAL','FULL'],true)
+            || (($data['plan']['mode'] ?? null)==='TRANSITIONAL'
+                && ($data['plan']['confirmed_funds_total'] ?? null)!=='0.00')) {
             throw new DomainException('PACK_EXECUTION_AUTHORIZATION_MISSING');
         }
         $plan = PackCourseChangeFundsPlan::build($data['preview'],
-            (int)($event['SOURCE_ENROLLMENT_ID'] ?? 0),(int)($event['TARGET_ENROLLMENT_ID'] ?? 0),$data['ledger'],'FULL');
+            (int)($event['SOURCE_ENROLLMENT_ID'] ?? 0),(int)($event['TARGET_ENROLLMENT_ID'] ?? 0),$data['ledger'],$data['plan']['mode']);
         if (!self::same($plan, $data['plan'])) throw new DomainException('PACK_EXECUTION_FROZEN_PLAN_CHANGED');
         return $data;
     }
