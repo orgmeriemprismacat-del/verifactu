@@ -1,0 +1,47 @@
+#!/usr/bin/env python3
+"""Offline regression for the focused intranet PHP 8.5 scanner; fixtures are never executed."""
+import pathlib
+import subprocess
+import sys
+import tempfile
+
+SCANNER = pathlib.Path(sys.argv[1]) if len(sys.argv) > 1 else pathlib.Path(__file__).resolve().parents[1] / 'tools' / 'check-php85-compatibility.php'
+OLD = '''<?php
+$a[null];
+$a['x'][NULL];
+$obj->a[null];
+C::$a[null];
+C::A[null];
+array_key_exists(null, $a);
+\\DateTimeInterface::RFC7231;
+DateTimeImmutable::RFC7231;
+PDO::PGSQL_TRANSACTION_IDLE;
+PDO::SQLITE_DETERMINISTIC;
+(integer) 1;
+'''
+CLEAN = '''<?php
+$a = [null];
+$a = ['' => null];
+$a[''];
+$a[] = null;
+if (true) [null];
+match ($a) { null => 1, default => 0 };
+array_key_exists('', $a);
+array_key_exists($key, $a);
+DateTimeInterface::RFC3339;
+PDO::ATTR_ERRMODE;
+(int) 1;
+// $a[null];
+$x = '$a[null]';
+'''
+EXPECTED = ['null array offset'] * 5 + ['array_key_exists(null, ...)'] + ['deprecated DateTime RFC7231 constant'] * 2 + ['PDO driver constant'] * 2 + ['non-canonical cast']
+
+with tempfile.TemporaryDirectory() as tmp:
+    source = pathlib.Path(tmp) / 'fixture.php'
+    for fixture, expected, code in [(OLD, EXPECTED, 1), (CLEAN, [], 0)]:
+        source.write_text(fixture, encoding='utf-8')
+        result = subprocess.run(['php', str(SCANNER), tmp], capture_output=True, text=True, check=False)
+        findings = [line.split(': ', 1)[1] for line in result.stdout.splitlines() if line.startswith('fixture.php:')]
+        if result.returncode != code or findings != expected or result.stderr:
+            raise SystemExit(f'FAIL: exit={result.returncode} findings={findings!r}\n{result.stdout}\n{result.stderr}')
+        print(f'PASS: exit={code}, findings={len(findings)}')
