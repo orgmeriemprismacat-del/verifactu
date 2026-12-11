@@ -15,3 +15,51 @@ Candidat, no GO automàtic. No utilitzar per control horari. Informar l'equip ab
 ## Recuperació de fallades temporals
 - Si la consulta inicial del monitor falla, es manté el contenidor de refresc i es pot recuperar el panell complet (incloent filtres) quan la BD torna a estar disponible. Una fallada del fragment no mostra comptadors antics ni un estat d'actualització correcte. Els dos fetch de presència tenen timeout client de 10 s i reintenten en el següent cicle visible. No canvia el timeout d'autenticació ni acredita absència de sessions.
 - Prova pendent a DEV: simular error inicial del compte dedicat, restaurar la connexió i verificar recuperació sense recarregar; simular error/timeout en refresc i recuperar; verificar que els filtres en edició no es perden i que 401/403/404 aturen el refresc.
+
+## Inventari de cobertura ampliada (11/12/2026)
+Revisió estàtica dels 59 controladors directes de `intranet/app/pages/`. A més de les 13 vistes inicials, els 36 fitxers següents incorporen el tag condicional o el helper de formularis (49 controladors amb tag directe/preparat, inclosos 2 amb barrera de release incondicional). Afegir-los a l'FTP selectiu; **pujar primer `app/IntranetDevPresence.php` actualitzat amb flag OFF**, després les pàgines i `app/SifFiscalAuditNavigation.php`. No substituir fitxers de hosting sense comparar-los.
+
+- `app/pages/alumnes-compensacio-saldo.php`
+- `app/pages/alumnes-genera-factura-abans-pagar.php`
+- `app/pages/alumnes-recuperacio-pagaments-v1.php`
+- `app/pages/facturacio-sif-pagador-escola.php`
+- `app/pages/factures-historiques.php`
+- `app/pages/uc030-revisio-capcal.php`
+- `app/pages/uc075-registre-anullacio.php`
+- `app/pages/uc076-registre-subsanacio.php`
+- `app/pages/uc090-aprovar-descompte.php`
+- `app/pages/uc090-autoritzar-pagador.php`
+- `app/pages/uc090-autoritzar-preu.php`
+- `app/pages/uc090-correccio-fiscal.php`
+- `app/pages/uc090-justificant.php`
+- `app/pages/uc090-liquidacio-devolucio.php`
+- `app/pages/uc090-liquidacio-saldo.php`
+- `app/pages/sif-acces-auditor.php`
+- `app/pages/sif-registre-fiscal.php`
+- `app/pages/uc090-sollicitud-descompte.php`
+- `app/pages/uc116-justificants.php`
+- `app/pages/uc130-groups.php`
+- `app/pages/administrar-descomptes-sensibles.php`
+- `app/pages/validar-descomptes-sensibles.php`
+- `app/pages/uc090-contacte-notificacio-familia.php`
+- `app/pages/uc090-familia-factures.php`
+- `app/pages/uc090-liquidacio-devolucio-familia.php`
+- `app/pages/uc090-liquidacio-saldo-familia.php`
+- `app/pages/uc090-mandat-pagador-familia.php`
+- `app/pages/uc090-pla-liquidacio-familia.php`
+- `app/pages/uc090-rectificatives-familia.php`
+- `app/pages/uc090-recuperar-notificacio-familia.php`
+- `app/pages/uc090-recuperar-notificacio.php`
+- `app/pages/uc090-repartiment-fiscal.php`
+- `app/pages/uc090-repartiment-pagadors.php`
+- `app/pages/uc090-revisio-pagadors-familia.php`
+- `app/pages/enllac-pagament-curs.php`
+- `app/pages/alumnes-pagaments.php`
+
+- Shell compartit: `gestionar-accessos`, `facturacio-sif-bloquejar-enllac`, `alumnes-validar-descomptes`, `dades-historic-validacio-descomptes`, `registre-accessos` i la vista render-only `notificacions`. No duplicar tags.
+- `sif-registres-aeat` passa per `app/SifFiscalAuditNavigation.php`: el descobriment UC035 autoritzat incorpora el tag amb nonce; la barrera UC009 es conserva.
+- Redireccions sense HTML propi: `alumnes-descomptes-historics`, `alumnes-validar-descomptes-alternatiu`, `uc130-enrollment` (destí WEB fora de l'abast).
+- `alumnes-pagaments` i `alumnes-genera-factura-abans-pagar` mantenen HTTP 503 incondicional; el tag només està preparat en HTML posterior inabastable. No compten com a funcionalitats operatives ni s'aixequen gates. També es preserven tots els flags i ACL dels altres UC.
+- Dues pantalles de descomptes sensibles reutilitzen el nonce CSP existent. Els formularis abans sense JS només amb monitor DEV habilitat i després de l'autorització reben nonce exclusiu del script de presència i connect-src self; es conserva default-src none, form-action, base-uri quan existia i frame-ancestors. Sense unsafe-inline o scripts externs nous; OFF conserva CSP anterior. Validar headers reals (incloent Apache) i errors/denegacions.
+- Navegació GET de document en iframe/frame reconeguda; polls, AJAX, POST i subrecursos continuen exclosos de la classificació de navegació. Un iframe ocult pot donar senyal mentre el document superior és visible; no acredita ús humà. El senyal no renova autenticació. Validar visibilitat, expiració i diverses pestanyes.
+- Inventari del repositori, no cens del hosting: cap prova de navegador, PHP 8.5, MySQL, ACL real ni activació. Provar cada ruta habilitada amb flag ON/OFF, permís/denegació i CSP; verificar cap petició a /dev-presence-heartbeat.php amb flag OFF i cap dada de formulari al registre. Les pàgines amb flags de negoci OFF no s'han d'activar només per provar presència.

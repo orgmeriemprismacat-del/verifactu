@@ -49,4 +49,5 @@ header("Content-Security-Policy: default-src 'none'; script-src 'self' https://c
     <script src="/js/uc023-first-manual-settlement.js" defer></script>
     <script src="/js/uc023-passar-pagaments-page-mount.js" defer></script>
     <?php endif; ?>
+<?php if (class_exists('IntranetDevPresence', false)) echo IntranetDevPresence::pageTag(); ?>
 </head><body><?= Uc002PaymentPageView::render() ?><?= $uc023Panel ?></body></html>
