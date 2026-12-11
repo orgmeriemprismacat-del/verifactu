@@ -69,6 +69,20 @@ final class IntranetEnrollmentPaymentReader
         }
     }
 
+    /** Administrative edit cannot bypass the SIF FULL-scope read boundary. */
+    public static function assertMetadataEditAccess(int $id, Usuari $user): void
+    {
+        require_once __DIR__ . '/SifInternalApiClient.php';
+        [$actor, $roles] = SifAuthenticatedActor::fromUser($user);
+        $client = new SifInternalApiClient();
+        $evidence = self::methodEvidence($id,
+            static fn (string $method): array =>
+                $client->searchEnrollmentPaymentMethods($actor, $roles, $method, 0, [$id]));
+        if ($evidence['review'] !== []) {
+            throw new RuntimeException('Atribució econòmica pendent de revisar. Edició no disponible.', 409);
+        }
+    }
+
     /** Existing OTP contact management only; this does not issue a PAY link. */
     private static function canOpenPayerManagement(array $row, Usuari $user): bool
     {
@@ -144,6 +158,7 @@ final class IntranetEnrollmentPaymentReader
         }
         $html = '<section id="prisma-academic-payment" class="d-flex flex-column align-items-center my-2">'
             . '<p class="titol-apartat">Dades pagament</p>'
+            . ($review === [] ? '<button type="button" class="btn btn-outline-primary prisma-edit-payment mb-2" style="display:none">Edita observacions i reclamacions</button>' : '')
             . '<p class="small text-muted text-start w-100">Projecció WEB de la matrícula seleccionada. '
             . 'Els imports, la data i la referència històrica no acrediten per si sols el saldo, '
             . 'un cobrament confirmat ni una factura emesa al SIF.</p>'
@@ -156,7 +171,8 @@ final class IntranetEnrollmentPaymentReader
                 // Preserve zeros, historical amounts and long notes; never
                 // calculate monetary state from these projected fields.
                 $html .= '<div class="form-group field-wrap mb-2 p-1 w-100"><p class="small text-muted mb-0">'
-                    . self::escape($label) . '</p><p class="form-control no-edit mb-0 text-break" style="white-space:pre-wrap">'
+                    . self::escape($label) . '</p><p id="prisma-payment-field-' . strtolower($field)
+                    . '" class="form-control no-edit mb-0 text-break" style="white-space:pre-wrap">'
                     . self::escape($value) . '</p></div>';
             }
             $html .= '</div>';
@@ -186,7 +202,8 @@ final class IntranetEnrollmentPaymentReader
             $html .= '<p><a class="btn btn-outline-primary" href="/alumnes-autoritzar-pagador.php?id_insc='
                 . $id . '" target="_blank" rel="noopener noreferrer">Consultar o gestionar el pagador autoritzat (OTP)</a></p>';
         }
-        $html .= '<p class="small mb-0" role="status">Edició, desar i enviar, recordatoris, enllaços i cobrament '
+        $html .= '<p class="small mb-0" role="status">Només es poden editar les observacions i el text de reclamació amb permís. '
+            . 'Imports, dates de pagament, data de reclamació, fraccionament, desar i enviar, recordatoris, enllaços i cobrament '
             . 'continuen bloquejats fins a l’acceptació del circuit transitori.</p></div></section>';
         return $html;
     }

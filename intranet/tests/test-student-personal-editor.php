@@ -68,4 +68,15 @@ foreach (['PACK|21', 'PACK_ORDINAL|2', 'PACK_TOTAL|100.00', 'RID|abc', 'RH1|def'
 }
 $p = $plan('enrollment', ['comentaris'=>['old'=>'CURS REGAL', 'value'=>'Comentari nou']]);
 $check(str_contains($p['sql'], 'COMENTARIS'), 'Ordinary comment still editable');
+$check(array_keys(IntranetStudentPersonalEditor::fields('payment')) === ['pag_observacions','reclamat'], 'Payment metadata closed list');
+$p = $plan('payment', ['pag_observacions'=>['old'=>null,'value'=>'Nota de pagament'], 'reclamat'=>['old'=>'Avís anterior','value'=>'Avís nou']]);
+$check($p['params'] === ['Nota de pagament','Avís nou',42,'TEST-1',null,'Avís anterior'], 'Payment notes CAS parameters');
+$check(str_contains($p['sql'], 'WHERE i.ID = ? AND i.DNI = ?') && !str_contains($p['sql'], 'newer'), 'Only selected enrollment');
+foreach (['a_pagar','pagament','data_pag','idpag','factura_relacionada','fraccio','fraccionat','data_reclamacio','nom','observacions'] as $key) {
+    $reject('payment', [$key=>['old'=>'1','value'=>'2']]);
+}
+$reject('payment', ['pag_observacions'=>['old'=>'PACK|21','value'=>'Nota']]);
+$reject('payment', ['reclamat'=>['old'=>'Nota','value'=>'<script>']]);
+$reject('payment', ['pag_observacions'=>['old'=>'Nota','value'=>str_repeat('a',4001)]]);
+$reject('enrollment', ['pag_observacions'=>['old'=>'Nota','value'=>'Nova']]);
 echo 'STUDENT_PERSONAL_EDITOR: ' . $checks . ' PASS (validation and SQL plan; no DB)' . PHP_EOL;

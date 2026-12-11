@@ -27,6 +27,11 @@ final class IntranetStudentPersonalEditor
     {
         if ($scope === 'general') return array_slice(self::FIELDS, 0, 8, true);
         if ($scope === 'enrollment') return self::FIELDS;
+        // #2006: administrative text only. Never accept fiscal/monetary fields.
+        if ($scope === 'payment') return [
+            'pag_observacions' => ['pag_observacions', 'Observacions de pagament', 4000, false, true],
+            'reclamat' => ['reclamat', 'Reclamat', 4000, false, true],
+        ];
         throw new RuntimeException('Àmbit d’edició invàlid', 422);
     }
 
@@ -48,7 +53,7 @@ final class IntranetStudentPersonalEditor
     /** Existing purchase/redemption markers are not free-form notes. */
     private static function technicalObservation(string $column, string $value): bool
     {
-        return $column === 'OBSERVACIONS' && (
+        return in_array($column, ['OBSERVACIONS', 'pag_observacions', 'reclamat'], true) && (
             preg_match('/(?:^|\s)(?:PACK(?:_[A-Z0-9_]+)?|RID|RH1)\|/i', $value) === 1
             || stripos($value, 'CURS REGAL') !== false
         );

@@ -97,6 +97,12 @@ try {
             $id = $positiveId($input['id']);
             $dni = $studentId($input['dni']);
             require_once $root . '/app/IntranetStudentPersonalEditor.php';
+            if ($input['scope'] === 'payment') {
+                require_once $root . '/app/IntranetEnrollmentPaymentReader.php';
+                // Recheck selected enrollment and economic scope on every write.
+                IntranetStudentPersonalEditor::snapshot('payment', $id, $dni);
+                IntranetEnrollmentPaymentReader::assertMetadataEditAccess($id, $user);
+            }
             IntranetStudentPersonalEditor::save($input['scope'], $id, $dni, $input['changes']);
             $renderJson(['ok' => true]);
             return;
@@ -276,7 +282,12 @@ try {
         $id = $positiveId($input['id']);
         $dni = $studentId($input['dni']);
         require_once $root . '/app/IntranetStudentPersonalEditor.php';
-        $renderJson(IntranetStudentPersonalEditor::snapshot($input['scope'], $id, $dni));
+        $snapshot = IntranetStudentPersonalEditor::snapshot($input['scope'], $id, $dni);
+        if ($input['scope'] === 'payment') {
+            require_once $root . '/app/IntranetEnrollmentPaymentReader.php';
+            IntranetEnrollmentPaymentReader::assertMetadataEditAccess($id, $user);
+        }
+        $renderJson($snapshot);
         return;
     }
     if ($action === 'enrollment_kind') {
