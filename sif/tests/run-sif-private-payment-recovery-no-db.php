@@ -39,6 +39,21 @@ foreach([
 ] as $change){
     $check(!PrivatePaymentRecoveryService::candidate(array_replace($row,$change)),'denied candidate '.json_encode($change));
 }
+$check(PrivatePaymentRecoveryService::candidate(array_replace($row,['RESPONSE_CODE'=>'9915'])),'signed 9915 candidate');
+$external=array_replace($row,['IDPAG'=>123,'NOTIFICATION_ID'=>null,'BANK_STATUS'=>null,
+    'RESPONSE_CODE'=>null,'SIGNATURE_VALID'=>null,'EXPIRED_UTC'=>1,'SIGNED_ROWS'=>0,'COURSE_FISCAL_ROWS'=>0]);
+foreach(['CURS','USOC_ALUMNE','PACK','GRUP'] as $channel){
+    $check(PrivatePaymentRecoveryService::externalCandidate(array_replace($external,['SOURCE_TYPE'=>$channel])),
+        'external bank verification candidate '.$channel);
+}
+foreach([
+    ['SOURCE_TYPE'=>'REGAL'],['IDPAG'=>null],['NOTIFICATION_ID'=>9],['BANK_STATUS'=>'ERROR'],
+    ['EXPIRED_UTC'=>0],['SIGNED_ROWS'=>1],['PAYMENT_ROWS'=>1],['QUEUE_ROWS'=>1],
+    ['CLAIM_ROWS'=>1],['COURSE_FISCAL_ROWS'=>1],['RETIREMENT_ROWS'=>1],['INTENT_STATUS'=>'REVIEW'],
+] as $change){
+    $check(!PrivatePaymentRecoveryService::externalCandidate(array_replace($external,$change)),
+        'external recovery blocked '.json_encode($change));
+}
 $root=dirname(__DIR__);
 foreach([
  'src/Http/PrivatePaymentRecoveryAccess.php','src/Service/PrivatePaymentRecoveryService.php',
