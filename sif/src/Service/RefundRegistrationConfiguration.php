@@ -27,6 +27,8 @@ final class RefundRegistrationConfiguration
         ))));
         $base['refund_registration'] = [
             'enabled' => getenv('SIF_REFUND_REGISTRATION_ENABLED') === '1',
+            // Restriction only: does not enable UC028 or authorize real refunds.
+            'transitional_only' => getenv('SIF_REFUND_REGISTRATION_TRANSITIONAL_ONLY') === '1',
             'write_roles' => $roles('SIF_REFUND_REGISTRATION_WRITE_ROLES'),
             'read_roles' => $roles('SIF_REFUND_REGISTRATION_READ_ROLES'),
             'evidence_import_enabled' => getenv('SIF_REFUND_EVIDENCE_IMPORT_ENABLED') === '1',

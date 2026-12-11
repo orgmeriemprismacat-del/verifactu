@@ -58,6 +58,44 @@ final class RefundRegistrationWorkflowTest
         }
     }
 
+    public function testTransitionalScopeRegistersDirectRefundOnlyOnce(): void
+    {
+        $f = $this->fixture();
+        $f->config['refund_registration']['transitional_only'] = true;
+        $p = $this->preview($f);
+        $first = $this->confirm($f, $p);
+        $again = $this->confirm($f, $p);
+        Assert::same('COMPLETED', $first['state']);
+        Assert::same($first['uuid_payment'], $again['uuid_payment']);
+        Assert::same(1, $f->db->paymentInsertAttempts);
+        Assert::same([], $f->db->state['credits']);
+    }
+
+    public function testTransitionalScopeRejectsCreditAndUnspecifiedManualMethod(): void
+    {
+        $f = $this->creditFixture();
+        $f->config['refund_registration']['transitional_only'] = true;
+        $before = $this->money($f->db);
+        Assert::throws(SifException::class, fn () => $this->preview($f), 409);
+        Assert::same($before, $this->money($f->db));
+        Assert::same(0, $f->db->paymentInsertAttempts);
+
+        $f = $this->fixture();
+        $f->config['refund_registration']['transitional_only'] = true;
+        $f->evidence['method'] = 'MANUAL';
+        Assert::throws(SifException::class, fn () => $this->preview($f), 409);
+        Assert::same(0, $f->db->paymentInsertAttempts);
+    }
+
+    public function testTransitionalScopeRevalidatesPreviouslyPreviewedCredit(): void
+    {
+        $f = $this->creditFixture();
+        $p = $this->preview($f);
+        $f->config['refund_registration']['transitional_only'] = true;
+        Assert::throws(SifException::class, fn () => $this->confirm($f, $p), 409);
+        Assert::same(0, $f->db->paymentInsertAttempts);
+    }
+
     public function testMultipleEnrollmentsOfOneInvoiceAreAggregatedExactly(): void
     {
         $f = $this->fixture();

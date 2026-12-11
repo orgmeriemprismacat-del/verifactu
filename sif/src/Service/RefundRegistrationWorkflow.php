@@ -250,7 +250,15 @@ final class RefundRegistrationWorkflow
             return ['mode' => 'EXISTING', 'payment' => $this->verifyPayment($evidence, $existing['UUID_PAYMENT']),
                 'effects' => $this->sources->verifyRecorded($this->db, $evidence, $existing['UUID_PAYMENT'], $caseId)];
         }
-        return ['mode' => 'NEW', 'sources' => $this->sources->resolve($this->db, $evidence)];
+        $transitional = ($this->config['refund_registration']['transitional_only'] ?? false) === true;
+        if ($transitional) {
+            RefundRegistrationTransitionalScope::assertPlan($evidence, $this->sources->plan($evidence));
+        }
+        $sources = $this->sources->resolve($this->db, $evidence);
+        if ($transitional) {
+            RefundRegistrationTransitionalScope::assertSources($sources);
+        }
+        return ['mode' => 'NEW', 'sources' => $sources];
     }
 
     private function payload(array $evidence, string $caseId): array
