@@ -163,7 +163,7 @@ final class PackCourseChangeFundsPlan
         $fee = self::cents($preview['management_fee']['amount'] ?? null);
         $status = $fee > 0 ? 'FEE_REQUIRES_SEPARATE_COVERAGE'
             : ($excess !== [] ? ($mode === 'TRANSITIONAL' ? 'MANUAL_EXCESS_REVIEW' : 'EXCESS_DECISION_REQUIRED')
-                : ($mode === 'TRANSITIONAL' ? 'TRANSITIONAL_RECONCILIATION_REQUIRED' : 'FUNDS_PLAN_READY'));
+                : ($mode === 'TRANSITIONAL' && $paid > 0 ? 'TRANSITIONAL_RECONCILIATION_REQUIRED' : 'FUNDS_PLAN_READY'));
         $beforeProjection = $afterProjection = [];
         foreach ($before as $id => $line) {
             $beforeProjection[] = ['enrollment_id'=>$id, 'ordinal'=>$line['ordinal'],
