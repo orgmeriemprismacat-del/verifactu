@@ -29,7 +29,7 @@ try {
     return;
 }
 
-$rows = []; $message = ''; $preview = null;
+$rows = []; $message = ''; $preview = null; $externalOrder = null;
 $kind = 'idpag'; $value = '';
 if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
     try {
@@ -48,9 +48,35 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
             if (!$service->recover($order, true)) throw SifException::conflict('Selected refused bank order changed');
             $rows = $service->search('order', $order);
             $preview = ['order' => $order, 'token' => bin2hex(random_bytes(32)), 'expires' => time()+300,
-                'actor' => $actor['actor_id']];
+                'actor' => $actor['actor_id'], 'mode' => 'signed'];
             $_SESSION['sif_private_payment_recovery_preview'] = $preview;
             $message = 'Prova bancària i comercial correcta. No s’ha modificat cap registre.';
+        } elseif ($action === 'external_form' || $action === 'external_preview') {
+            unset($_SESSION['sif_private_payment_recovery_preview']);
+            $order = is_string($_POST['order'] ?? null) ? $_POST['order'] : '';
+            $rows = $service->search('order', $order);
+            if (count($rows) !== 1 || !PrivatePaymentRecoveryService::externalCandidate($rows[0])) {
+                throw SifException::conflict('Selected order is not an external bank verification candidate');
+            }
+            if ($action === 'external_form') {
+                $externalOrder = $order;
+            } else {
+                $proof = [
+                    'ds_order' => $order,
+                    'bank_verified_unpaid' => ($_POST['bank_unpaid'] ?? null) === '1',
+                    'bank_final_closed' => ($_POST['bank_closed'] ?? null) === '1',
+                    'bank_reference' => is_string($_POST['bank_reference'] ?? null) ? trim($_POST['bank_reference']) : '',
+                    'evidence_sha256' => is_string($_POST['evidence_sha256'] ?? null) ? strtolower(trim($_POST['evidence_sha256'])) : '',
+                    'verified_at' => is_string($_POST['verified_at'] ?? null) ? trim($_POST['verified_at']) : '',
+                ];
+                if (!$service->recoverExternallyVerified($order, $proof, true)) {
+                    throw SifException::conflict('Selected refused bank order changed');
+                }
+                $preview = ['order' => $order, 'token' => bin2hex(random_bytes(32)), 'expires' => time()+300,
+                    'actor' => $actor['actor_id'], 'mode' => 'external', 'proof' => $proof];
+                $_SESSION['sif_private_payment_recovery_preview'] = $preview;
+                $message = 'Comprovacions SIF correctes amb la prova bancària declarada. No s’ha modificat cap registre.';
+            }
         } elseif ($action === 'apply') {
             $saved = $_SESSION['sif_private_payment_recovery_preview'] ?? null;
             unset($_SESSION['sif_private_payment_recovery_preview']);
@@ -63,8 +89,13 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
                 || ($_POST['confirm'] ?? null) !== '1') {
                 throw SifException::forbidden('Recovery confirmation expired');
             }
-            if (!$service->recover($order, false)) throw SifException::conflict('Selected refused bank order changed');
-            $message = 'Intent retirat. Es conserva el KO bancari. L’alumne pot iniciar el checkout habitual, subjecte a les seves validacions.';
+            $ok = match ($saved['mode'] ?? null) {
+                'signed' => $service->recover($order, false),
+                'external' => $service->recoverExternallyVerified($order, $saved['proof'] ?? [], false),
+                default => false,
+            };
+            if (!$ok) throw SifException::conflict('Selected refused bank order changed');
+            $message = 'Intent retirat. Es conserva l’evidència. L’alumne pot iniciar el checkout habitual, subjecte a les seves validacions.';
             $rows = $service->search('order', $order);
         } else {
             throw SifException::validation('Unknown recovery action');
@@ -86,7 +117,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
 <body><header class="topbar"><strong>SIF PrisMa / Recuperació de pagaments</strong><a href="../incidencies/">Tornar al panell SIF</a></header>
 <main class="shell">
 <section class="panel"><h1>Recuperació de pagaments</h1>
-<p>Accés privat · DEV. Consulta per IDPAG o DS_ORDER. La retirada només està habilitada per a denegacions CURS que superin la prova bancària i comercial canònica. La resta de canals són de consulta.</p>
+<p>Accés privat · DEV. Consulta per IDPAG o DS_ORDER. Recuperació de denegacions signades CURS (inclòs primer intent Alumne PrisMa) i intents caducats sense notificació CURS, USOC, PACK i GRUP amb comprovació bancària externa explícita. Altres casos: consulta i revisió.</p>
 <form method="post" class="action-card">
 <input type="hidden" name="csrf" value="<?= $e($csrf) ?>"><input type="hidden" name="action" value="search">
 <label>Cercar per <select name="kind"><option value="idpag" <?= $kind==='idpag'?'selected':'' ?>>IDPAG</option><option value="order" <?= $kind==='order'?'selected':'' ?>>DS_ORDER</option></select></label>
@@ -104,8 +135,22 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
 <td><?= $e($row['PAYMENT_ROWS'].' / '.$row['QUEUE_ROWS'].' / '.$row['CLAIM_ROWS']) ?></td><td><?= $e($row['RETIREMENT_ROWS']) ?></td>
 <td><?php if (PrivatePaymentRecoveryService::candidate($row)): ?>
 <form method="post"><input type="hidden" name="csrf" value="<?= $e($csrf) ?>"><input type="hidden" name="action" value="preview"><input type="hidden" name="order" value="<?= $e($row['DS_ORDER']) ?>"><button type="submit" class="button">Verificar recuperació</button></form>
+<?php elseif (PrivatePaymentRecoveryService::externalCandidate($row)): ?>
+<form method="post"><input type="hidden" name="csrf" value="<?= $e($csrf) ?>"><input type="hidden" name="action" value="external_form"><input type="hidden" name="order" value="<?= $e($row['DS_ORDER']) ?>"><button type="submit" class="button">Aportar verificació bancària</button></form>
 <?php else: ?>Consulta / revisió<?php endif; ?></td></tr>
 <?php endforeach; ?></tbody></table></div></section><?php endif; ?>
+<?php if ($externalOrder !== null): ?>
+<section class="panel"><h2>Verificació externa · <?= $e($externalOrder) ?></h2>
+<p>Només si has comprovat directament amb Redsys o el banc que l’ordre està tancada definitivament i no s’ha cobrat. Conserva l’evidència en el repositori privat autoritzat. No hi copiïs dades personals, de targeta ni documents bancaris.</p>
+<form method="post" class="action-card">
+<input type="hidden" name="csrf" value="<?= $e($csrf) ?>"><input type="hidden" name="action" value="external_preview"><input type="hidden" name="order" value="<?= $e($externalOrder) ?>">
+<label>Referència privada de l’evidència <input name="bank_reference" required maxlength="180"></label>
+<label>SHA-256 de l’evidència custodiada <input name="evidence_sha256" required minlength="64" maxlength="64" pattern="[0-9a-fA-F]{64}"></label>
+<label>Data i hora de la verificació (UTC) <input name="verified_at" required maxlength="19" placeholder="AAAA-MM-DD HH:MM:SS"></label>
+<label><input type="checkbox" name="bank_unpaid" value="1" required> He verificat que no s’ha produït el cobrament.</label>
+<label><input type="checkbox" name="bank_closed" value="1" required> He verificat que l’ordre està definitivament tancada i no pot cobrar-se.</label>
+<button type="submit" class="button">Verificar abans de retirar</button></form></section>
+<?php endif; ?>
 <?php if ($preview !== null): ?>
 <section class="panel"><h2>Confirmar retirada de l’intent <?= $e($preview['order']) ?></h2>
 <p>Es revalidarà tot sota els bloquejos del SIF. No es crearà cap cobrament, factura ni DS_ORDER nou. La notificació bancària es conserva.</p>
