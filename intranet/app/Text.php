@@ -6,6 +6,8 @@
 	class Text
 	{
 		private $text;
+		// Legacy placeholder: preserve its public serialized key without a dynamic property.
+		public mixed $xxx;
 
 		/*********************************** FUNCIONS CONSTRUCTORS ***********************************/
 	   /*
@@ -69,7 +71,7 @@
 	   * @return Mostra XXX
 	   */
 		function getXXX() {
-			return $this->XXX;
+			return $this->xxx ?? null;
 		}
 
 		/*********************************** FUNCIONS MODIFICAR ATRIBUTS ***********************************/

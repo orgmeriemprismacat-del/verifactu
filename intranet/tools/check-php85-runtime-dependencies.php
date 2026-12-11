@@ -59,6 +59,18 @@ $ok = $phpSupported && $missing === [] && (!$pdfRequested || $pdf === 'PASS_SYNT
 echo json_encode([
     'audit' => 'INTRA_PHP85_RUNTIME_DEPENDENCIES_V1',
     'php_version' => PHP_VERSION,
+    'sapi' => PHP_SAPI,
+    // Informational only: FPM/web configuration may differ from CLI.
+    'cli_ini' => array_combine(
+        ['memory_limit', 'max_execution_time', 'post_max_size', 'upload_max_filesize',
+            'display_errors', 'log_errors', 'error_reporting', 'session.use_strict_mode',
+            'session.use_only_cookies', 'session.cookie_httponly', 'session.cookie_secure',
+            'session.cookie_samesite', 'opcache.enable', 'opcache.validate_timestamps'],
+        array_map('ini_get', ['memory_limit', 'max_execution_time', 'post_max_size', 'upload_max_filesize',
+            'display_errors', 'log_errors', 'error_reporting', 'session.use_strict_mode',
+            'session.use_only_cookies', 'session.cookie_httponly', 'session.cookie_secure',
+            'session.cookie_samesite', 'opcache.enable', 'opcache.validate_timestamps'])
+    ),
     'php_84_or_85' => $phpSupported,
     'extensions' => $extensions,
     'missing_required_extensions' => $missing,

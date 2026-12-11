@@ -389,7 +389,9 @@ final class IntranetDevAccess
             if ($selected) require __DIR__ . '/inc/comprovarSessio.php';
         }
         if ($configOk) {
-            $_SESSION['dev_seen_at'] = time();$user = unserialize($_SESSION['usuari'], ['allowed_classes' => [Usuari::class, Text::class]]);
+            require_once __DIR__ . '/SifAuthenticatedActor.php';
+            $user = SifAuthenticatedActor::fromSerializedSession($_SESSION['usuari'] ?? null);
+            $_SESSION['dev_seen_at'] = time();
             $roles = [];$reader = self::intra($scope);
             try {
                 foreach ($user->getRols() as $id) {

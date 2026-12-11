@@ -11,6 +11,8 @@ class IntranetProva
 	private $url;
 	private $qui;
 	private $depart;
+	// Keep the historic public serialized key; unset until the legacy setter is used.
+	public mixed $dept;
 	private $consultesBD_Intra;
 	private $consultesBD_Web;
 	private $consultesBD_Moodle;
@@ -28,7 +30,10 @@ class IntranetProva
    * @return Crees un Usuari buit
    */
 	public function __construct($usuari) {
-		$this->usuari 	= unserialize($usuari);
+		require_once __DIR__ . '/Text.php';
+		require_once __DIR__ . '/Usuari.php';
+		require_once __DIR__ . '/SifAuthenticatedActor.php';
+		$this->usuari = SifAuthenticatedActor::fromSerializedSession($usuari);
 		$this->url 		= null;
 		$this->googleClient 		= null;
 		$this->colors_destacats = [

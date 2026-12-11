@@ -6,6 +6,8 @@
 	class Date
 	{
 		private $date;
+		// Legacy placeholder: preserve its public serialized key without a dynamic property.
+		public mixed $xxx;
 		private $nomMesos;
 
 		/*********************************** FUNCIONS CONSTRUCTORS ***********************************/
@@ -239,7 +241,7 @@
 	   * @return Mostra XXX
 	   */
 		public function getXXX() {
-			return $this->XXX;
+			return $this->xxx ?? null;
 		}
 
 		/*********************************** FUNCIONS MODIFICAR ATRIBUTS ***********************************/
