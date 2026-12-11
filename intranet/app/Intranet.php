@@ -23379,7 +23379,7 @@ class Intranet
 							 $subject, $message, $qui, $depart);
 
 		$mailCoord->addBCC($mailPersonalTutor, $nomTutor." ".$cogTutor);
-		$mailCoord->addBCC($userCoord, $nameUserCoord);
+		$mailCoord->addAddress($userCoord, $nameUserCoord);
 		$mailCoord->send();
 
 		$mostrar = "<p>S'ha enviat un missatge al tutor/a <strong>".$nomTutor." ".$cogTutor."</strong> sobre el curs <strong>".$nomCurs."</strong></p>";

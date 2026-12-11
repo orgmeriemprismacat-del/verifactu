@@ -70,8 +70,12 @@ class MailSMTPComviveBBCC {
       $this->mailer->msgHTML($missatges);
    }
 
-   public function addBCC($email, $name) {
+   public function addAddress($email, $name) {
       $this->mailer->addAddress($email, $name);
+   }
+
+   public function addBCC($email, $name) {
+      $this->mailer->addBCC($email, $name);
    }
 
    public function send() {

@@ -34,4 +34,27 @@ $mail->msgHTML('<p>Formació i inscripció</p>');
 check($mail->preSend(), 'prepare MIME without network');
 check(str_contains($mail->getSentMIMEMessage(), 'Subject:'), 'MIME subject present');
 check(count($mail->getToAddresses()) === 1, 'recipient preserved');
+// Exercise the real BBCC wrapper without sending or constructing the legacy signature.
+$wrapperReflection = new ReflectionClass('MailSMTPComviveBBCC');
+$wrapper = $wrapperReflection->newInstanceWithoutConstructor();
+$proposal = new PHPMailer(true);
+$proposal->isSMTP();
+$proposal->setFrom('secretaria@example.invalid', 'Secretaria');
+$proposal->addAddress('tutor-prisma@example.invalid', 'Tutor');
+$proposal->Subject = 'Propera edició del curs Prova';
+$proposal->msgHTML('<p>Proposta de tutorització</p>');
+$wrapperReflection->getProperty('mailer')->setValue($wrapper, $proposal);
+$wrapper->addBCC('tutor-personal@example.invalid', 'Tutor');
+$wrapper->addAddress('secretaria@example.invalid', 'Secretaria');
+check(array_column($proposal->getToAddresses(), 0) === ['tutor-prisma@example.invalid','secretaria@example.invalid'], 'two visible TO addresses');
+check(array_column($proposal->getBccAddresses(), 0) === ['tutor-personal@example.invalid'], 'personal tutor email is sole BCC');
+check($proposal->preSend(), 'prepare tutor MIME without network');
+$mime = $proposal->getSentMIMEMessage();
+$headers = preg_split('/\r?\n\r?\n/', $mime, 2)[0];
+check(str_contains($headers, 'tutor-prisma@example.invalid') && str_contains($headers, 'secretaria@example.invalid'), 'visible addresses in MIME');
+check(!str_contains($headers, 'tutor-personal@example.invalid') && !preg_match('/^Bcc:/mi', $headers), 'personal email hidden from SMTP message headers');
+foreach (['Intranet.php','IntranetProva.php'] as $file) {
+    $source = file_get_contents(dirname(__DIR__) . '/app/' . $file);
+    check(str_contains($source, '$mailCoord->addBCC($mailPersonalTutor,') && str_contains($source, '$mailCoord->addAddress($userCoord,') && !str_contains($source, '$mailCoord->addBCC($userCoord,'), $file . ' recipient wiring');
+}
 echo "Offline only; SMTP and hosting verification pending." . PHP_EOL;

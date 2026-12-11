@@ -1,3 +1,9 @@
+## 2026-12-11 · DEC-INTRA-TUTOR-MAIL-2026-12-11-03 — Destinataris de proposta de tutorització
+
+**ACORDADA per Meriem:** BCC per al correu personal del tutor, TO per al correu PrisMa del tutor i Secretaria (visible); mateix missatge i assumpte. [Decisió i instruccions](DEC-INTRA-PHPMAILER750-2026-12-11-02.md#destinataris-de-la-proposta-de-tutorització-11122026). Implementació candidata #2165; proves i desplegament pendents.
+
+---
+
 ## 2026-12-11 · DEC-INTRA-PHPMAILER750-2026-12-11-02 — PHPMailer 7.5.0 a INTRANET
 
 **ACORDADA condicionada a proves:** versió privada 7.5.0 només INTRANET; WEB/PAY sense canvis, contractes d'enviament conservats i dependència antiga intacta fins inventari. [Decisió i instruccions FTP](DEC-INTRA-PHPMAILER750-2026-12-11-02.md). Candidat en branca, no verificat ni desplegat.
