@@ -55,6 +55,6 @@ final class SifInternalLateDiscountFamilyClient
             $code=(int)curl_getinfo($curl,CURLINFO_RESPONSE_CODE);$json=json_decode($answer,true,32,JSON_THROW_ON_ERROR);
             if($code!==200||!is_array($json)||($json['ok']??null)!==true||!is_array($json['result']??null))throw new RuntimeException('UC090_FAMILY_REVIEW_REQUIRED',in_array($code,[401,403,409,422,503],true)?$code:503);
             return $json['result'];
-        }finally{curl_close($curl);}
+        }finally{unset($curl);}
     }
 }

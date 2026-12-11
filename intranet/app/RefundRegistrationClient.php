@@ -154,7 +154,7 @@ final class RefundRegistrationClient
                 }]);
             $result = curl_exec($handle);
             $status = (int) curl_getinfo($handle, CURLINFO_HTTP_CODE);
-            curl_close($handle);
+            unset($handle);
             if ($result === false || $overflow) throw new RuntimeException('Refund transport unavailable', 502);
             return [$status, $bytes];
         }

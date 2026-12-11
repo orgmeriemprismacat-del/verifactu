@@ -107,7 +107,7 @@ final class CreditCreationClient
                 }]);
             $result = curl_exec($handle);
             $status = (int) curl_getinfo($handle, CURLINFO_HTTP_CODE);
-            curl_close($handle);
+            unset($handle);
             if ($result === false || $overflow || $status < 100 || $status >= 300 && $status < 400) {
                 throw new RuntimeException('Credit transport unavailable', 502);
             }

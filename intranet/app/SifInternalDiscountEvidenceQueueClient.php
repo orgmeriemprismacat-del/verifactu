@@ -74,6 +74,6 @@ final class SifInternalDiscountEvidenceQueueClient
             if(!is_array($data)||($data['ok']??null)!==true||!is_array($data['result']??null))
                 throw new RuntimeException('UC116_QUEUE_RESPONSE_INVALID',503);
             return $data['result'];
-        }finally{curl_close($handle);}
+        }finally{unset($handle);}
     }
 }

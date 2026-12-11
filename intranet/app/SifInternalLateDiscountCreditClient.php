@@ -76,6 +76,6 @@ final class SifInternalLateDiscountCreditClient
                     in_array($status,[401,403,409,422,503],true)?$status:503);
             }
             return $json['result'];
-        } finally {curl_close($curl);}
+        } finally {unset($curl);}
     }
 }

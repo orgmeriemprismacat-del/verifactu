@@ -328,7 +328,7 @@ final class SifInternalUsocClient
             $response = curl_exec($curl);
             $status = (int) curl_getinfo($curl, CURLINFO_HTTP_CODE);
             $error = curl_error($curl);
-            curl_close($curl);
+            unset($curl);
 
             if (!is_string($response)) {
                 throw new RuntimeException(
