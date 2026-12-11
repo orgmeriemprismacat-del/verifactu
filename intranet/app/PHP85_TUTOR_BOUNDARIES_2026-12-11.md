@@ -1,0 +1,11 @@
+# INTRANET · PHP 8.5 lot 12 — tutors i proposta de tutorització
+
+PR #2168. DEC-INTRA-PHP85-2026-12-11-01 i DEC-INTRA-TUTOR-MAIL-2026-12-11-03. CUR-014, TUT-003/004; recuperació de pantalles i AJAX pendent.
+
+- Tres llistats per classe (assignar, proposta, confirmació): inicialitzar resultats; comprovar execute/store_result i nombre de files llegides contra num_rows, conservar errors 4385/4383/4406 i no representar una lectura parcial com a completa. Convertir set comparadors per classe a closures locals amb els mateixos cossos i claus d'ordenació; no canviar filtres ni criteris funcionals.
+- Recompte d'inscrits per proposta: validar execute/bind_result/fetch i valor numèric no negatiu; no reutilitzar recompte anterior ni inventar zero. Error 4384.
+- Enviar proposta: comprovar recompte, lectura de curs, tutor i contacte abans de construir/enviar missatge; conservar errors 4396–4399. Evitar dates null/buides/zero, DNI o correu institucional absent. No validar tot el calendari ni canviar text vàlid.
+- TO institucional i Secretaria, BCC personal quan informat, en el mateix ordre acordat. Ometre crida BCC si el camp personal és null/buit (decisió tècnica candidata per evitar passar null a PHPMailer, no substituir per un altre destinatari). No modificar wrapper, assumpte, remitent ni Reply-To. A Prova, retirar interpolació indefinida de msgProvisional, frase ja eliminada segons comentari 20/04/2026.
+- Pendent: confirmar si s'ha de bloquejar quan manca correu personal; verificar correus mal formats, SMTP auth incompleta, i que el wrapper send() no retorna resultat mentre el consumidor anuncia enviament. No canviar contracte compartit en aquest lot. Validar dates malformades no buides i tancament en excepcions.
+- Comunicats: hasBeenSentComunicate conté una eliminació de discussió Moodle quan no hi ha posts; no modificar ni executar. Cal separar errors de consulta de resultat buit abans de validar el flux, amb autorització i dades de proves; no tocar Moodle. Resta de plantilles, honoraris, confirmació d'escriptura i avisos pendents.
+- Test CLI test-php85-tutor-boundaries.php: TOKEN_PARSE de classes, comparadors exactes extrets del checkout repetits i verificació estructural de guardes/ordre TO-BCC. Preparat, no executat. Sense acreditació de BD, SMTP, HTTP o PHP 8.5. NO-GO merge/desplegament; no Actions.
