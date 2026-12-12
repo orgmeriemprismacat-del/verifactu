@@ -48,18 +48,28 @@ final class CourseTermsMailWorker
                 $ctx=(new LegacyCourseSnapshotRepository())->loadCourseContextByIdpag($web,(int)$job['idpag']);
                 $cmd=json_decode($job['command_json'],true,8,JSON_THROW_ON_ERROR);
                 $result=json_decode($job['result_json'],true,8,JSON_THROW_ON_ERROR);
+                if (!is_array($cmd) || !is_array($result) || ($cmd['send']??false)!==true
+                    || !is_bool($cmd['reminder']??null) || ($result['request']??null)!==$key
+                    || ($result['queued']??null)!==true || !is_string($job['mail_digest']??null)
+                    || !is_int($cmd['old_paid']??null) || !is_int($result['price']??null)
+                    || !is_string($result['identity']??null)) throw new \DomainException();
                 $proof=$this->authority->verifyLocked($sif,$web,$job['actor'],$ctx,$row,$cmd);
                 $price=TransitionalCourseTerms::cents((string)$row['A_PAGAR']);
                 $paid=TransitionalCourseTerms::cents((string)$row['PAGAMENT']);
                 if (($proof['approved']??false)!==true || $proof['confirmed_cents']!==$paid
                     || $price!==$result['price'] || $paid!==$cmd['old_paid'] || $result['partial']!==true
                     || $result['identity']!==hash('sha256',json_encode([$row['DNI'],$ctx['course']['NOM_CURS'],
-                        $ctx['inscription']['ANY'],$ctx['inscription']['MES'],$ctx['inscription']['CURS']],JSON_THROW_ON_ERROR))
+                        (string)$ctx['inscription']['ANY'],(string)$ctx['inscription']['MES'],(string)$ctx['inscription']['CURS']],JSON_THROW_ON_ERROR))
                     || $proof['recipient']!==$row['CORREU'] || $proof['agreement']!==$row['pag_observacions']) {
                     throw new \DomainException();
                 }
                 $message=CourseTermsReminder::message($job,$ctx['course']['NOM_CURS'],$proof['recipient'],
                     $proof['agreement'],$price-$paid,(string)$row['FRACCIONAT']==='1');
+                if (($result['message_hash']??null)!==hash('sha256',$message['text'])) throw new \DomainException();
+            } catch (\Prisma\Sif\Exception\SifException $e) {
+                // A stale or inaccessible record must not block unrelated jobs.
+                if (!in_array($e->getCode(),[403,404,409,422],true)) throw $e;
+                $message=null;
             } catch (\DomainException|\InvalidArgumentException|\JsonException $e) {
                 $message=null;
             }

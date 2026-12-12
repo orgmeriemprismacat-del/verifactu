@@ -405,13 +405,18 @@
         var status = $('<p role="status" style="white-space:pre-wrap"></p>');
         panel.append($('<label class="d-block"></label>').append(above,' Accepto superar la tarifa vigent'),
             $('<label class="d-block"></label>').append(send,' Envia l’acord desat a l’alumne'),status,check,confirm);
-        var proposal = null, uncertain = false;
+        var proposal = null, uncertain = false, frozen = null;
+        function tariffWarning() {
+            var cmd = fields.command(), amount = fields.cents(cmd.price);
+            return fields.tariff !== null && amount !== cmd.old_price && amount > fields.tariff;
+        }
+        above.parent().toggle(tariffWarning());
         function reset() {
             if (uncertain) return;
             proposal = null;
             confirm.hide();
             status.empty();
-            above.prop('checked', false);
+            above.prop('checked', false).parent().toggle(tariffWarning());
         }
         fields.block.find('input,textarea').not(above).add(section.find('.prisma-personal-control')).on('input change', reset);
         above.on('change', function () { proposal = null; confirm.hide(); status.empty(); });
@@ -431,6 +436,14 @@
                 var command = fields.command();
                 command.above_accepted = above.prop('checked');
                 command.send = send.prop('checked');
+                var amount = fields.cents(command.price);
+                if (amount === null) return status.text('Revisa el format del preu.');
+                if (amount < command.old_paid) return status.text('Hi ha un excés. Revisa’l a Gestió de diners.');
+                if (fields.tariff === null) return status.text('Tarifa no verificada. Torna a consultar la matrícula.');
+                if (tariffWarning() && !command.above_accepted) return status.text('Confirma que acceptes superar la tarifa.');
+                var changed = amount !== command.old_price || command.partial !== command.old_partial;
+                if (changed && !command.reason) return status.text('Indica el motiu del canvi.');
+                if (!changed && !command.send) return status.text('No hi ha canvis per confirmar.');
                 if (!command.send) command.reminder = false;
                 if (command.send && !command.partial) return status.text('Cal seleccionar fraccionament per enviar l’acord.');
                 payload = {id:String(context.id),dni:context.dni,command:command};
@@ -438,9 +451,17 @@
             personalSaveInFlight = true;
             var controls = section.find('input,textarea,button').filter(':enabled').prop('disabled', true);
             status.text(commit ? 'Confirmant…' : 'Comprovant les dades…');
-            function failure() {
+            function failure(xhr) {
                 if (!personalContextCurrent(context)) return;
+                if (!uncertain && xhr && [401,403,409,422].indexOf(xhr.status) !== -1) {
+                    proposal = null;
+                    confirm.hide();
+                    status.text(xhr.status === 409 ? 'Proposta caducada, duplicada o en conflicte. Torna a revisar la matrícula.' :
+                        xhr.status === 422 ? 'Revisa les condicions i el motiu del canvi.' : 'No tens autorització per continuar.');
+                    return;
+                }
                 uncertain = commit;
+                if (uncertain && !frozen) frozen = controls;
                 if (commit) confirm.text('Recupera amb la mateixa clau');
                 status.text(commit ? 'Resultat sense confirmar. Reintenta la mateixa operació o torna a consultar la matrícula.' :
                     'No s’ha pogut validar la proposta. Revisa imports, motiu, tarifa i disponibilitat.');
@@ -450,25 +471,33 @@
                 var r = reply && reply.ok === true && reply.result;
                 if (!r) return failure();
                 if (commit) {
-                    if (r.request !== payload.ticket.split('.')[0] || r.queued !== payload.command.send) return failure();
+                    var states = {NONE:'',PENDING:' Correu en cua.',SENT:' Correu acceptat pel transport.',
+                        REVIEW:' Correu en revisió. No el tornis a enviar.'};
+                    if (r.request !== payload.ticket.split('.')[0] || r.queued !== payload.command.send ||
+                        r.price !== fields.cents(payload.command.price) || r.partial !== payload.command.partial ||
+                        !Object.prototype.hasOwnProperty.call(states, r.mail_state) ||
+                        (r.mail_state !== 'NONE') !== r.queued) return failure();
                     clearPersonalEditor();
-                    openAcademicDetail(context.id, false, 'payment');
-                    notice(r.queued ? 'Condicions desades. Correu en cua.' : 'Condicions desades.', false);
+                    var receipt = {text:'Condicions desades.' + states[r.mail_state], review:r.mail_state === 'REVIEW'};
+                    notice(receipt.text, receipt.review);
+                    openAcademicDetail(context.id, false, 'payment', receipt);
                     return;
                 }
-                if (!r.ticket || !Number.isSafeInteger(r.price) || !Number.isSafeInteger(r.pending) ||
-                    !Number.isSafeInteger(r.tariff) || r.partial !== payload.command.partial) return failure();
+                if (typeof r.ticket !== 'string' || !r.ticket || !Number.isSafeInteger(r.price) ||
+                    r.price !== fields.cents(payload.command.price) || r.pending !== r.price - payload.command.old_paid ||
+                    r.pending < 0 || r.partial !== payload.command.partial || r.tariff !== fields.tariff ||
+                    (payload.command.send && (typeof r.message !== 'string' || !r.message.trim() ||
+                        typeof r.recipient !== 'string' || !r.recipient.trim()))) return failure();
                 proposal = $.extend({}, payload, {ticket:r.ticket});
                 status.text('Tarifa ' + fields.euro(r.tariff) + ' · Nou preu ' + fields.euro(r.price) +
                     ' · Pendent ' + fields.euro(r.pending) + (r.partial ? ' · Fraccionat' : ' · Pagament únic') +
-                    (payload.command.send ? '\n' + r.recipient + '\n' + fields.letter(fields.course, r.agreement,
-                        payload.command.reminder, r.pending) : ''));
+                    (payload.command.send ? '\n' + r.recipient + '\n' + r.message : ''));
                 confirm.text(payload.command.send ? 'Desa i envia' : 'Desa les condicions').show();
             }).fail(failure).always(function () {
                 personalSaveInFlight = false;
                 if (personalContextCurrent(context)) {
                     controls.prop('disabled', false);
-                    if (uncertain) controls.not(confirm).not('#prisma-personal-cancel').prop('disabled', true);
+                    if (uncertain) frozen.not(confirm).not('#prisma-personal-cancel').prop('disabled', true);
                 }
                 enableVisibleEditors();
             });
@@ -625,7 +654,12 @@
             window.bootstrap.Modal.getOrCreateInstance($modal[0]).hide();
         }
     }
-    function openAcademicDetail(id, kindOnly, initial) {
+    function openAcademicDetail(id, kindOnly, initial, receipt) {
+        function showReceipt(body) {
+            if (!receipt) return;
+            $('<p role="status" class="alert"></p>').addClass(receipt.review ? 'alert-warning' : 'alert-success')
+                .text(receipt.text).prependTo(body);
+        }
         if (noteMutationInFlight || String($('#consulta-alumne-note-text').val() || '').trim()) {
             notice('Desa o cancel·la l’observació general abans d’obrir la matrícula.', true);
             return;
@@ -675,6 +709,7 @@
                     navigation !== navigationVersion || currentDni !== dni) return;
                 $body.html(html);
                 if (!kindOnly) academicTabs($body, initial);
+                showReceipt($body);
                 // An authenticated, scoped result can upgrade a legacy
                 // individual icon. WEB-only is not equivalent to SIF consumption.
                 if (kindOnly) {
@@ -697,6 +732,7 @@
                 if (status === 'abort' || !academicDetailActive || version !== academicDetailVersion ||
                     navigation !== navigationVersion || currentDni !== dni) return;
                 $body.text(errorMessage(xhr, 'No s’ha pogut carregar la informació de la matrícula.'));
+                showReceipt($body);
             });
     }
     function cancelPending(pending) {

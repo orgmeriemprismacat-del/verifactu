@@ -91,11 +91,12 @@ final class TransitionalCourseTerms
                 if ($idpag<1) throw new \DomainException('REVIEW');
             }
             $digest=hash('sha256',json_encode([$actor,$id,$idpag,$dni,$cmd,$ticket],JSON_THROW_ON_ERROR));
-            $prior=self::query($web,'SELECT digest, result_json FROM intra_course_terms WHERE request_key=? FOR UPDATE',[$key])->fetch(PDO::FETCH_ASSOC);
+            $prior=self::query($web,'SELECT digest, result_json, mail_state FROM intra_course_terms WHERE request_key=? FOR UPDATE',[$key])->fetch(PDO::FETCH_ASSOC);
             if ($prior) {
                 if ($preview || !hash_equals($prior['digest'],$digest)) throw new \DomainException('Key conflict');
                 $result=json_decode($prior['result_json'],true,8,JSON_THROW_ON_ERROR);
-                unset($result['identity']);
+                unset($result['identity'],$result['message_hash']);
+                $result['mail_state']=$prior['mail_state'];
                 return $result;
             }
             $rows=self::query($web,'SELECT ID,IDPAG,DNI,TIPUS_INSC,`INSC CURS` AS INSCRIT,A_PAGAR,PAGAMENT,FRACCIONAT,
@@ -108,6 +109,7 @@ final class TransitionalCourseTerms
             if (($proof['approved']??false)!==true) throw new \DomainException('REVIEW');
             $plan=self::plan($row,$cmd,$proof['confirmed_cents'],$proof['tariff_cents']);
             $mail=null;
+            $message=null;
             if ($cmd['send']) {
                 if (!filter_var($row['CORREU'],FILTER_VALIDATE_EMAIL) || $row['CORREU']!==($proof['recipient']??null)
                     || trim((string)$row['pag_observacions'])==='' || ($proof['agreement']??null)!==$row['pag_observacions']) {
@@ -115,12 +117,19 @@ final class TransitionalCourseTerms
                 }
                 $mail=CourseTermsReminder::digest($id,$proof['recipient'],$proof['agreement'],$plan['pending'],$cmd['reminder']);
             }
-            $snapshot=[$actor,$id,$dni,$cmd,$row,$ctx,$proof['tariff_cents'],$plan,$mail];
+            if ($mail!==null) {
+                if (self::query($web,'SELECT request_key FROM intra_course_terms WHERE mail_digest=? FOR UPDATE',
+                    [$mail])->fetchColumn()!==false) throw new \DomainException('Duplicate reminder');
+                $message=CourseTermsReminder::message(['enrollment_id'=>$id,'mail_state'=>'PENDING',
+                    'command_json'=>json_encode($cmd,JSON_THROW_ON_ERROR),'mail_digest'=>$mail],
+                    $ctx['course']['NOM_CURS'],$proof['recipient'],$proof['agreement'],$plan['pending'],$plan['partial']);
+            }
+            $snapshot=[$actor,$id,$dni,$cmd,$row,$ctx,$proof['tariff_cents'],$plan,$message];
             if ($preview) {
                 return ['ticket'=>$this->tickets->issue($key,$idpag,$snapshot,time()),
                     'price'=>$plan['price'],'pending'=>$plan['pending'],'partial'=>$plan['partial'],
                     'tariff'=>$proof['tariff_cents'],'recipient'=>$mail===null?null:$proof['recipient'],
-                    'agreement'=>$mail===null?null:$proof['agreement']];
+                    'message'=>$message['text']??null];
             }
             $this->tickets->verify($ticket,$snapshot,time());
             if ($plan['changed']) {
@@ -131,12 +140,13 @@ final class TransitionalCourseTerms
                 if (!$after || self::cents((string)$after['A_PAGAR'])!==$plan['price']
                     || (string)$after['FRACCIONAT']!==(string)(int)$plan['partial']) throw new \DomainException('Projection mismatch');
             }
-            $result=['request'=>$key,'price'=>$plan['price'],'partial'=>$plan['partial'],'queued'=>$mail!==null];
+            $result=['request'=>$key,'price'=>$plan['price'],'partial'=>$plan['partial'],'queued'=>$mail!==null,
+                'mail_state'=>$mail===null?'NONE':'PENDING'];
             self::query($web,'INSERT INTO intra_course_terms
                 (request_key,digest,actor,enrollment_id,idpag,command_json,result_json,mail_digest,mail_state)
                 VALUES (?,?,?,?,?,?,?,?,?)',[$key,$digest,$actor,$id,$idpag,json_encode($cmd,JSON_THROW_ON_ERROR),
-                json_encode($result+['identity'=>hash('sha256',json_encode([$row['DNI'],$ctx['course']['NOM_CURS'],
-                    $ctx['inscription']['ANY'],$ctx['inscription']['MES'],$ctx['inscription']['CURS']],JSON_THROW_ON_ERROR))],JSON_THROW_ON_ERROR),$mail,$mail===null?'NONE':'PENDING']);
+                json_encode($result+['message_hash'=>$message===null?null:hash('sha256',$message['text']),'identity'=>hash('sha256',json_encode([$row['DNI'],$ctx['course']['NOM_CURS'],
+                    (string)$ctx['inscription']['ANY'],(string)$ctx['inscription']['MES'],(string)$ctx['inscription']['CURS']],JSON_THROW_ON_ERROR))],JSON_THROW_ON_ERROR),$mail,$mail===null?'NONE':'PENDING']);
             if (!$sif->inTransaction() || !$web->commit()) throw new \RuntimeException('Outcome uncertain');
             return $result;
         } finally {

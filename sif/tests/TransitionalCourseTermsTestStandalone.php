@@ -58,3 +58,15 @@ foreach ([[$token,$scope,$now+300],[$token,['other',42,$cmd],$now],
     } catch (DomainException) {}
 }
 echo "Preview ticket OK\n";
+
+$preview=Reminder::message($job,'Curs','test@example.org','Acord',5000,true);
+$changedTitle=Reminder::message($job,'Altre curs','test@example.org','Acord',5000,true);
+if (hash('sha256',$preview['text'])===hash('sha256',$changedTitle['text'])) {
+    throw new RuntimeException('Course must be bound to the approved message');
+}
+foreach (['SENT','REVIEW','NONE'] as $state) {
+    try {
+        Reminder::message(['mail_state'=>$state]+$job,'Curs','test@example.org','Acord',5000,true);
+        throw new RuntimeException('Non-pending mail reconstructed');
+    } catch (DomainException) {}
+}

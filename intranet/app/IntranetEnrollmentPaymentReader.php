@@ -55,9 +55,16 @@ final class IntranetEnrollmentPaymentReader
                     }
                     if ($evidence['review'] === []) {
                         $row['PREVIEW'] = self::previewSource($web, $id, $dni);
+                        if (getenv('INTRA_COURSE_TERMS_DEV')==='1' && $row['TIPUS_INSC']==='I') {
+                            try {
+                                IntranetStudentConsultationAccess::requireEditPermission($user);
+                                require_once __DIR__.'/IntranetCourseTermsHistory.php';
+                                $history=IntranetCourseTermsHistory::read($web,$id,$dni);
+                            } catch (Throwable) { $history=''; }
+                        }
                     }
                     return self::render($row, $evidence, $id, $invoiceEntry,
-                        self::canOpenPayerManagement($row, $user));
+                        self::canOpenPayerManagement($row, $user), $history ?? '');
                 } finally {
                     $stmt->close();
                 }
@@ -179,7 +186,7 @@ final class IntranetEnrollmentPaymentReader
     }
 
     public static function render(array $row, array $evidence, int $id, bool $invoiceEntry = false,
-        bool $payerEntry = false): string
+        bool $payerEntry = false, string $history = ''): string
     {
         $labels = [
             'A_PAGAR' => 'A PAGAR', 'PAGAMENT' => 'PAGAMENT', 'DATA_PAG' => 'DATA PAGAMENT',
@@ -243,6 +250,7 @@ final class IntranetEnrollmentPaymentReader
             $html .= '<p class="alert alert-warning" role="status">Atribució pendent de conciliar: '
                 . self::escape(implode(' · ', $review)) . '. No es pot garantir el resultat d’aquests mètodes.</p>';
         }
+        if ($review===[]) $html.=$history;
         if ($invoiceEntry) {
             // Same canonical enrollment fragment as the existing row action.
             // The UC007 destination independently rechecks ACL and resolves

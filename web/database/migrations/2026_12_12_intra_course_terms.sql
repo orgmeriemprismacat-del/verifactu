@@ -6,6 +6,7 @@ CREATE TABLE intra_course_terms (
  mail_digest CHAR(64) CHARACTER SET ascii NULL UNIQUE,
  mail_state ENUM('NONE','PENDING','REVIEW','SENT') NOT NULL,
  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+ INDEX terms_history (enrollment_id,idpag,created_at,request_key),
  INDEX pending_mail (mail_state,created_at)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 

@@ -82,7 +82,7 @@
         partial.add(remind).on('change', render);
         obs.on('input', render);
         render();
-        if (connect) connect({block:block, course:course, mode:field('fraccionat'), euro:euro, letter:letter,
+        if (connect) connect({block:block, tariff:cents(tariff), mode:field('fraccionat'), euro:euro, cents:cents,
             command:function () {
                 return {old_price:cents(field('a_pagar')),old_paid:cents(field('pagament')),
                     old_partial:field('fraccionat') === 'Sí',price:amount.val().trim(),
