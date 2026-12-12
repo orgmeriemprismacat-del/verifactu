@@ -2,7 +2,7 @@
 // Open the generated offline fixture and inspect the PASS title.
 const fs=require('node:fs');
 const read=p=>fs.readFileSync(__dirname+'/../'+p,'utf8');
-const item={manage:true,decide:true,version:1,case_id:'1',reference:'DEV-001',student:'Alumna <b>TEST</b>',dni:'12345678Z',course:'Curs',course_code:'CUR-101',
+const item={enrollment_ids:[1234],manage:true,decide:true,version:1,case_id:'1',reference:'DEV-001',student:'Alumna <b>TEST</b>',dni:'12345678Z',course:'Curs',course_code:'CUR-101',
  origin:'Baixa',age_days:3,requested_cents:10000,authorized_cents:10000,confirmed_cents:0,reserved_cents:10000,state:'AUTHORIZED',
  invoices:[{type:'Original',number:'F-1',cents:10000}],history:[{actor:'Gestió',event:'Alta',date:'2026-12-11'}],
  charges:[{method:'Redsys',owner:'Titular',reference:'TPV-1',cents:10000}]};
@@ -12,7 +12,7 @@ const cases=[item,{...item,case_id:'2',reference:'DEV-002',state:'PARTIAL',confi
 let html='<!doctype html>'+read('app/pages/gestio-devolucions.php').split('<!doctype html>')[1];
 html=html.replace(/<link rel="stylesheet".*>/,'<style>'+read('public/css/gestio-devolucions.css')+'</style>')
  .replace(/<script defer.*script>/,'').replace('<?= $payload ?>',JSON.stringify(cases).replaceAll('<','\\u003c'));
-html=html.replace(/data-csrf="[^"]*"/,'data-csrf="'+'a'.repeat(64)+'"');
+html=html.replace(/data-invoices="[^"]*"/,'data-invoices="1"').replace(/data-csrf="[^"]*"/,'data-csrf="'+'a'.repeat(64)+'"');
 const test=async()=>{
  const el=id=>document.getElementById(id);
  function check(ok){if(!ok)throw Error('FAC-044 assertion failed');}
@@ -25,7 +25,7 @@ const test=async()=>{
  el('partial').click(); el('value').value='35,00'; el('value').oninput();
  check(el('balance').textContent.includes('65,00'));
  el('bank').click();check(el('method').textContent.includes('IBAN'));
- el('tabs').children[1].click();check(el('inside').innerText.includes('F-1'));
+ el('tabs').children[1].click();check(el('inside').innerText.includes('F-1'));check(el('inside').querySelector('a').getAttribute('href')==='/alumnes/factura/#/enrollment/1234');
  el('tabs').children[2].click();check(el('inside').innerText.includes('Alta'));
  el('tabs').children[0].click();check(el('value').value==='35,00' && el('bar').querySelector('button').disabled);
  let sent;

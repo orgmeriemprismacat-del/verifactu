@@ -135,7 +135,7 @@ function payment(c) {
         <div class="panel"><h3>${glyph.CreditCard}Com s’ha fet el retorn?</h3>
         <div class="choose"><button id="redsys">Redsys</button><button id="bank">Transferència</button></div>
         <div id="method"></div></div></div><div><div class="panel"><h3>${glyph.FileText}Justificant del retorn</h3>
-        <div class="drop">Custòdia privada pendent de connexió a UC-028.<br><button disabled>Seleccionar fitxer</button></div></div>
+        <div class="drop">Justificant de fins a 4 MiB. Pendent de connexió a la verificació privada d’UC-028.<br><button disabled>Seleccionar fitxer</button></div></div>
         <div class="panel">${context}<label>Observacions internes<textarea disabled></textarea></label></div></div></div>`;
 }
 function bindPayment(c) {
@@ -235,6 +235,10 @@ function bindWorkflow(c) {
 }
 function openCase(c) {
     $('title').textContent=c.reference+' · '+c.student;
+    const entries=$('inbox').dataset.invoices==='1' && Array.isArray(c.enrollment_ids)
+        ? c.enrollment_ids.filter(id=>Number.isSafeInteger(id)&&id>0&&id<=2147483647)
+            .map(id=>'<a target="_blank" rel="noopener noreferrer" href="/alumnes/factura/#/enrollment/'+id+'">Obrir el visor de factures · Matrícula '+id+'</a>').join('<br>')
+        : '';
     const invoices=c.invoices.map(f=>'<tr><td>'+esc(f.number)+'</td><td>'+esc(f.type)+'</td><td>'+esc(f.related||'—')+'</td><td>'+eur(f.cents)+'</td></tr>').join('');
     const log=c.history.map(h=>'<div class="line"><small>'+esc(h.date)+' · '+esc(h.actor)+'</small>'+esc(h.event)+'</div>').join('');
     $('detail').innerHTML=`<nav id="tabs"><button>${glyph.Wallet}${c.g<2?'Registrar devolució':'Expedient'}</button>
@@ -245,7 +249,7 @@ function openCase(c) {
         <div><small>Retornat</small><b>${eur(c.confirmed_cents)}</b></div>
         <div><small>${c.g===2?'Per decidir':'Per retornar'}</small><b>${eur(c.g===2?c.value:c.due)}</b></div></div>
         <div data-panel><div id="workflow"></div>${payment(c)}</div>
-        <div data-panel hidden><table><thead><tr><th>Document</th><th>Tipus</th><th>Relacionada</th><th>Import</th></tr></thead><tbody>${invoices}</tbody></table>${invoices?'':'Sense documents visibles'}</div>
+        <div data-panel hidden>${entries}<table><thead><tr><th>Document</th><th>Tipus</th><th>Relacionada</th><th>Import</th></tr></thead><tbody>${invoices}</tbody></table>${invoices?'':'Sense documents visibles'}</div>
         <div data-panel hidden>${log||'Sense anotacions visibles'}</div></div>
         <footer id="bar">No es poden registrar moviments bancaris des d’aquesta pantalla.${c.g<2?'<button class="primary right" disabled>Revisar el retorn</button>':''}</footer>`;
     const tabs=$('tabs').querySelectorAll('button');

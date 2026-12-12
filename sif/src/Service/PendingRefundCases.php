@@ -92,6 +92,7 @@ final class PendingRefundCases
             $byEnrollment[$part['enrollment_id']][$lot] = $part['cents'];
             $amount += $part['cents'];
         }
+        $display['enrollment_ids']=array_keys($byEnrollment);
         $state = $decision ? 'DECISION_REQUIRED' : 'AUTHORIZED';
         $authorized = $decision ? 0 : $amount;
         Policy::totals([['case_id'=>$id,'state'=>$state,'requested_cents'=>$amount,

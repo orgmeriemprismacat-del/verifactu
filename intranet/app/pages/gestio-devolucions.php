@@ -34,6 +34,8 @@ try {
     $user = SifAuthenticatedActor::fromSerializedSession($_SESSION['usuari'] ?? null);
     [$actor,$roles] = SifAuthenticatedActor::fromUser($user);
     LegacyInvoiceReadAuthorization::assertCanView($user, '/gestio/devolucions/');
+    require_once dirname(__DIR__).'/Uc007InvoiceEntryPageTag.php';
+    $invoiceEntry=Uc007InvoiceEntryPageTag::render()!=='';
     $write=PendingRefundInbox::writable($actor,$roles);
     $csrf='';
     if ($post) {
@@ -82,7 +84,7 @@ try {
 <main><header><div><small>PrisMa　 /　 Intranet DEV　 /　 Gestió</small><h1>Gestió de devolucions</h1></div>
 <a href="/">Tornar a la intranet</a></header>
 <p id="status" role="status">No s’ha pogut carregar la cua de devolucions. Els imports no estan disponibles.</p>
-<div id="inbox" data-csrf="<?= htmlspecialchars($csrf,ENT_QUOTES,'UTF-8') ?>" hidden>
+<div id="inbox" data-invoices="<?= (int)$invoiceEntry ?>" data-csrf="<?= htmlspecialchars($csrf,ENT_QUOTES,'UTF-8') ?>" hidden>
 <div class="cards" id="cards"></div>
 <div class="layout"><aside id="menu" aria-label="Estats"></aside>
 <article><section><h2 id="heading"></h2><small class="right" id="count" aria-live="polite"></small></section>
