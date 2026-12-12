@@ -392,6 +392,90 @@
         }
         $('.prisma-edit-general, .prisma-edit-enrollment, .prisma-edit-payment').toggle(canEdit && !personalSaveInFlight);
     }
+    function mountTerms(context, fields) {
+        var section = context.section;
+        if (section.find('.v3-preview-source').attr('data-terms') !== '1' ||
+            ['Sí', 'No'].indexOf(fields.mode) < 0) return;
+        var panel = $('<div class="v3-terms mt-3 border-top pt-2"></div>').appendTo(fields.block);
+        section.find('#prisma-personal-save').text('Desa les dades administratives');
+        var above = $('<input type="checkbox">');
+        var send = $('<input type="checkbox">');
+        var check = $('<button type="button" class="btn btn-outline-primary">Revisa amb PAY</button>');
+        var confirm = $('<button type="button" class="btn btn-primary ms-2"></button>').hide();
+        var status = $('<p role="status" style="white-space:pre-wrap"></p>');
+        panel.append($('<label class="d-block"></label>').append(above,' Accepto superar la tarifa vigent'),
+            $('<label class="d-block"></label>').append(send,' Envia l’acord desat a l’alumne'),status,check,confirm);
+        var proposal = null, uncertain = false;
+        function reset() {
+            if (uncertain) return;
+            proposal = null;
+            confirm.hide();
+            status.empty();
+            above.prop('checked', false);
+        }
+        fields.block.find('input,textarea').not(above).add(section.find('.prisma-personal-control')).on('input change', reset);
+        above.on('change', function () { proposal = null; confirm.hide(); status.empty(); });
+        function request(commit) {
+            if (!personalContextCurrent(context) || !canEdit || personalSaveInFlight || context.conflict) return;
+            if (context.fields.some(function (f) {
+                return String($('#prisma-personal-' + f.key).val() || '') !== String(f.old || '').replace(/\r\n?/g, '\n');
+            })) return status.text('Desa o cancel·la primer els canvis administratius.');
+            var payload;
+            if (commit) {
+                if (!proposal) return;
+                payload = proposal;
+            } else {
+                if (uncertain) return;
+                proposal = null;
+                confirm.hide();
+                var command = fields.command();
+                command.above_accepted = above.prop('checked');
+                command.send = send.prop('checked');
+                if (!command.send) command.reminder = false;
+                if (command.send && !command.partial) return status.text('Cal seleccionar fraccionament per enviar l’acord.');
+                payload = {id:String(context.id),dni:context.dni,command:command};
+            }
+            personalSaveInFlight = true;
+            var controls = section.find('input,textarea,button').filter(':enabled').prop('disabled', true);
+            status.text(commit ? 'Confirmant…' : 'Comprovant les dades…');
+            function failure() {
+                if (!personalContextCurrent(context)) return;
+                uncertain = commit;
+                if (commit) confirm.text('Recupera amb la mateixa clau');
+                status.text(commit ? 'Resultat sense confirmar. Reintenta la mateixa operació o torna a consultar la matrícula.' :
+                    'No s’ha pogut validar la proposta. Revisa imports, motiu, tarifa i disponibilitat.');
+            }
+            write(commit ? 'terms_confirm' : 'terms_preview', payload).done(function (reply) {
+                if (!personalContextCurrent(context)) return;
+                var r = reply && reply.ok === true && reply.result;
+                if (!r) return failure();
+                if (commit) {
+                    if (r.request !== payload.ticket.split('.')[0] || r.queued !== payload.command.send) return failure();
+                    clearPersonalEditor();
+                    openAcademicDetail(context.id, false, 'payment');
+                    notice(r.queued ? 'Condicions desades. Correu en cua.' : 'Condicions desades.', false);
+                    return;
+                }
+                if (!r.ticket || !Number.isSafeInteger(r.price) || !Number.isSafeInteger(r.pending) ||
+                    !Number.isSafeInteger(r.tariff) || r.partial !== payload.command.partial) return failure();
+                proposal = $.extend({}, payload, {ticket:r.ticket});
+                status.text('Tarifa ' + fields.euro(r.tariff) + ' · Nou preu ' + fields.euro(r.price) +
+                    ' · Pendent ' + fields.euro(r.pending) + (r.partial ? ' · Fraccionat' : ' · Pagament únic') +
+                    (payload.command.send ? '\n' + r.recipient + '\n' + fields.letter(fields.course, r.agreement,
+                        payload.command.reminder, r.pending) : ''));
+                confirm.text(payload.command.send ? 'Desa i envia' : 'Desa les condicions').show();
+            }).fail(failure).always(function () {
+                personalSaveInFlight = false;
+                if (personalContextCurrent(context)) {
+                    controls.prop('disabled', false);
+                    if (uncertain) controls.not(confirm).not('#prisma-personal-cancel').prop('disabled', true);
+                }
+                enableVisibleEditors();
+            });
+        }
+        check.on('click',function () { request(false); });
+        confirm.on('click',function () { request(true); });
+    }
     function personalContextCurrent(context) {
         return personalEditor === context && currentDni === context.dni &&
             navigationVersion === context.navigation &&
@@ -456,7 +540,7 @@
                     context.fields.push({key: key, old: field.value, multiline: !!field.multiline});
                 });
                 if (scope === 'payment' && context.fields.length && window.PrismaPaymentPreview) {
-                    window.PrismaPaymentPreview.mount($, context.section);
+                    window.PrismaPaymentPreview.mount($, context.section, function (fields) { mountTerms(context, fields); });
                 }
                 $('#prisma-personal-save').prop('disabled', !context.fields.length);
                 personalStatus(unavailable ? 'Alguns valors històrics necessiten una revisió específica i es mantenen en consulta.' : '', false);

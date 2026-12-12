@@ -21,7 +21,7 @@
         if (reminder) paragraphs.push('Et recordem que cal efectuar un primer pagament abans de l’inici del curs i que després de la finalització encara disposaràs d’uns dies per acabar de pagar els ' + euro(pending) + '.');
         return paragraphs.concat(['Atentament,', 'Secretaria de PrisMa']).join('\n\n');
     }
-    function mount($, section) {
+    function mount($, section, connect) {
         var data = section.find('.v3-preview-source');
         if (data.length !== 1 || !section.find('.prisma-edit-payment').length) return;
         function field(key) { return section.find('#prisma-payment-field-' + key).text().trim(); }
@@ -31,7 +31,9 @@
         var editor = section.find('#prisma-personal-editor-actions');
         var block = $('<div class="v3-proposal w-100 border rounded p-3 my-2 text-start"></div>').insertBefore(editor);
         $('<h3 class="h6">Previsualització de pagament</h3>').appendTo(block);
-        $('<p class="small">Només es desen les observacions i la reclamació. Les simulacions no modifiquen PAY ni envien correus.</p>').appendTo(block);
+        $('<p class="small"></p>').text(data.attr('data-terms') === '1' ?
+            'Desa les observacions per separat. Revisa amb PAY el preu i la modalitat abans de confirmar-los.' :
+            'Només es desen les observacions i la reclamació. Les simulacions no modifiquen PAY ni envien correus.').appendTo(block);
         var price = $('<details><summary>Simular un canvi de preu</summary></details>').appendTo(block);
         $('<p class="my-2"></p>').text(current.above === null ? 'Tarifa del curs no verificada.' :
             'Tarifa vigent del curs · ' + euro(cents(tariff))).appendTo(price);
@@ -59,7 +61,8 @@
         amount.add(reason).on('input', update);
         update();
         var obs = section.find('#prisma-personal-pag_observacions');
-        if (!obs.length || !course || current.difference <= 0 || data.attr('data-active') !== '1') return;
+        if (!course || data.attr('data-active') !== '1') return;
+        if ((!obs.length || current.difference <= 0) && data.attr('data-terms') !== '1') return;
         var mail = $('<details class="mt-3"><summary>Fraccionament i correu a l’alumne</summary></details>').appendTo(block);
         var partial = $('<input type="checkbox">').prop('checked', field('fraccionat') === 'Sí');
         var remind = $('<input type="checkbox">');
@@ -70,7 +73,7 @@
         function render() {
             var enabled = partial.prop('checked');
             remind.prop('disabled', !enabled);
-            var message = enabled ? letter(course, obs.val(), remind.prop('checked'), current.difference) : '';
+            var message = enabled ? letter(course, obs.val() || '', remind.prop('checked'), current.difference) : '';
             notice.text(!enabled ? 'Pagament únic. Es manté l’històric de fraccions.' : !message ?
                 'Escriu l’acord a Observacions de pagament.' :
                 'Esborrany amb el preu actual i imports WEB. Comprova l’import pendent abans de comunicar-lo.');
@@ -79,6 +82,13 @@
         partial.add(remind).on('change', render);
         obs.on('input', render);
         render();
+        if (connect) connect({block:block, course:course, mode:field('fraccionat'), euro:euro, letter:letter,
+            command:function () {
+                return {old_price:cents(field('a_pagar')),old_paid:cents(field('pagament')),
+                    old_partial:field('fraccionat') === 'Sí',price:amount.val().trim(),
+                    partial:partial.prop('checked'),reason:reason.val().trim(),reminder:remind.prop('checked')};
+            }});
+
     }
     root.PrismaPaymentPreview = {mount: mount, cents: cents, scenario: scenario, letter: letter};
 }(window));

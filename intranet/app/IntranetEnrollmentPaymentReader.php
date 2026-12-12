@@ -198,7 +198,9 @@ final class IntranetEnrollmentPaymentReader
         }
         $source = $row['PREVIEW'] ?? null;
         $preview = $review === [] && is_array($source) && $source['active']
-            ? '<span hidden class="v3-preview-source" data-active="1" data-course="' . self::escape($source['course'])
+            ? '<span hidden class="v3-preview-source" data-active="1" data-terms="' . (
+                getenv('INTRA_COURSE_TERMS_DEV')==='1' && ($row['TIPUS_INSC']??null)==='I' ? '1' : '0'
+            ) . '" data-course="' . self::escape($source['course'])
                 . '" data-tariff="' . self::escape($source['tariff']) . '"></span>'
             : '';
         $html = '<section id="prisma-academic-payment" class="d-flex flex-column align-items-center my-2">'

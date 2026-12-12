@@ -15,7 +15,8 @@ use Prisma\Sif\Repository\LegacyCourseSnapshotRepository;
 final class TransitionalCourseTerms
 {
     public function __construct(private LegacyCourseSnapshotRepository $courses,
-        private EnrollmentPaymentFlowLockRepository $locks, private CourseTermsAuthority $authority) {}
+        private EnrollmentPaymentFlowLockRepository $locks, private CourseTermsAuthority $authority,
+        private CourseTermsTicket $tickets) {}
 
     public static function cents(string $value): int
     {
@@ -62,28 +63,42 @@ final class TransitionalCourseTerms
         return $stmt;
     }
 
-    public function apply(PDO $sif, PDO $web, string $actor, string $key, int $id, int $idpag,
-        string $dni, array $cmd): array
+    public function apply(PDO $sif, PDO $web, string $actor, int $id, string $dni, array $cmd, ?string $ticket): array
     {
+        $preview=$ticket===null;
+        if ($preview) {
+            $key=bin2hex(random_bytes(16));
+            $idpag=0;
+        } else {
+            [$key,$idpag]=CourseTermsTicket::parse($ticket);
+        }
         if (getenv('SIF_ENV')!=='development' || getenv('SIF_COURSE_TERMS_DEV')!=='1'
             || $sif===$web || $sif->inTransaction() || $web->inTransaction()
-            || trim($actor)==='' || trim($dni)==='' || $id<1 || $idpag<1 || !preg_match('/^[a-f0-9]{32}$/D',$key)) {
+            || trim($actor)==='' || trim($dni)==='' || $id<1  || !preg_match('/^[a-f0-9]{32}$/D',$key)) {
             throw new \LogicException('Course terms disabled or invalid context');
         }
         ksort($cmd);
-        $digest=hash('sha256',json_encode([$actor,$id,$idpag,$dni,$cmd],JSON_THROW_ON_ERROR));
+
         $name='sif:uc014:course:'.$id;
         if ((int)self::query($sif,'SELECT GET_LOCK(?, 8)',[$name])->fetchColumn()!==1) throw new \RuntimeException('Busy');
         try {
             if (!$sif->beginTransaction()) throw new \RuntimeException('SIF unavailable');
             $this->locks->lockInscription($sif,$id);
             if (!$web->beginTransaction()) throw new \RuntimeException('WEB unavailable');
+            CourseTermsStorage::check($web);
+            if ($preview) {
+                $idpag=(int)self::query($web,'SELECT IDPAG FROM inscripcions WHERE ID=? AND DNI=? FOR UPDATE',[$id,$dni])->fetchColumn();
+                if ($idpag<1) throw new \DomainException('REVIEW');
+            }
+            $digest=hash('sha256',json_encode([$actor,$id,$idpag,$dni,$cmd,$ticket],JSON_THROW_ON_ERROR));
             $prior=self::query($web,'SELECT digest, result_json FROM intra_course_terms WHERE request_key=? FOR UPDATE',[$key])->fetch(PDO::FETCH_ASSOC);
             if ($prior) {
-                if (!hash_equals($prior['digest'],$digest)) throw new \DomainException('Key conflict');
-                return json_decode($prior['result_json'],true,8,JSON_THROW_ON_ERROR);
+                if ($preview || !hash_equals($prior['digest'],$digest)) throw new \DomainException('Key conflict');
+                $result=json_decode($prior['result_json'],true,8,JSON_THROW_ON_ERROR);
+                unset($result['identity']);
+                return $result;
             }
-            $rows=self::query($web,'SELECT ID,DNI,TIPUS_INSC,`INSC CURS` AS INSCRIT,A_PAGAR,PAGAMENT,FRACCIONAT,
+            $rows=self::query($web,'SELECT ID,IDPAG,DNI,TIPUS_INSC,`INSC CURS` AS INSCRIT,A_PAGAR,PAGAMENT,FRACCIONAT,
                 CORREU,pag_observacions FROM inscripcions WHERE IDPAG=? LIMIT 2 FOR UPDATE',[$idpag])->fetchAll(PDO::FETCH_ASSOC);
             if (count($rows)!==1 || (int)$rows[0]['ID']!==$id || $rows[0]['DNI']!==$dni) throw new \DomainException('REVIEW');
             $row=$rows[0];
@@ -100,6 +115,14 @@ final class TransitionalCourseTerms
                 }
                 $mail=CourseTermsReminder::digest($id,$proof['recipient'],$proof['agreement'],$plan['pending'],$cmd['reminder']);
             }
+            $snapshot=[$actor,$id,$dni,$cmd,$row,$ctx,$proof['tariff_cents'],$plan,$mail];
+            if ($preview) {
+                return ['ticket'=>$this->tickets->issue($key,$idpag,$snapshot,time()),
+                    'price'=>$plan['price'],'pending'=>$plan['pending'],'partial'=>$plan['partial'],
+                    'tariff'=>$proof['tariff_cents'],'recipient'=>$mail===null?null:$proof['recipient'],
+                    'agreement'=>$mail===null?null:$proof['agreement']];
+            }
+            $this->tickets->verify($ticket,$snapshot,time());
             if ($plan['changed']) {
                 $amount=sprintf('%d.%02d',intdiv($plan['price'],100),$plan['price']%100);
                 if (self::query($web,'UPDATE inscripcions SET A_PAGAR=?,FRACCIONAT=? WHERE ID=? AND IDPAG=? AND DNI=?',
@@ -112,7 +135,8 @@ final class TransitionalCourseTerms
             self::query($web,'INSERT INTO intra_course_terms
                 (request_key,digest,actor,enrollment_id,idpag,command_json,result_json,mail_digest,mail_state)
                 VALUES (?,?,?,?,?,?,?,?,?)',[$key,$digest,$actor,$id,$idpag,json_encode($cmd,JSON_THROW_ON_ERROR),
-                json_encode($result,JSON_THROW_ON_ERROR),$mail,$mail===null?'NONE':'PENDING']);
+                json_encode($result+['identity'=>hash('sha256',json_encode([$row['DNI'],$ctx['course']['NOM_CURS'],
+                    $ctx['inscription']['ANY'],$ctx['inscription']['MES'],$ctx['inscription']['CURS']],JSON_THROW_ON_ERROR))],JSON_THROW_ON_ERROR),$mail,$mail===null?'NONE':'PENDING']);
             if (!$sif->inTransaction() || !$web->commit()) throw new \RuntimeException('Outcome uncertain');
             return $result;
         } finally {

@@ -57,6 +57,30 @@ function exercise() {
         $('.v3-refund-panel button').click();
         pending.shift().d.resolve({enabled:false});
         check(!$('.v3-refund-badge').length && !$('.v3-refund-panel').text(), 'permission lost');
+        var actions = $('.v3-terms button');
+        actions.eq(0).click();
+        check(!pending.length, 'unsaved observations blocked');
+        $('#prisma-personal-pag_observacions').val('').trigger('input');
+        price.find('input').val('100').trigger('input');
+        actions.eq(0).click();
+        var preview = pending.shift();
+        check(preview.opts.url.endsWith('terms_preview') && JSON.parse(preview.opts.data).command.old_paid===9000, 'preview');
+        var result = {ok:true,result:{ticket:'test.55.signature',price:10000,pending:1000,partial:true,tariff:9000}};
+        preview.d.resolve(result);
+        price.find('textarea').val('Nou motiu').trigger('input');
+        actions.eq(1).click();
+        check(!pending.length, 'discard changed preview');
+        actions.eq(0).click();
+        pending.shift().d.resolve(result);
+        actions.eq(1).click();
+        var first = pending.shift();
+        check(first.opts.url.endsWith('terms_confirm') && JSON.parse(first.opts.data).ticket==='test.55.signature','confirm');
+        first.d.reject({status:503});
+        actions.eq(1).click();
+        var retry = pending.shift();
+        check(retry.opts.data===first.opts.data,'same request on retry');
+        retry.d.reject({status:503});
+        check(!$('#prisma-personal-cancel').prop('disabled'), 'can close after timeout');
         loadRefunds();
         navigationVersion++;
         currentDni='ANOTHER';
@@ -73,7 +97,7 @@ console.log(`<!doctype html><meta charset="utf-8"><meta name="prisma-refund-summ
 <div id="prisma-academic-course"><p class="titol-apartat">Curs</p></div>
 <div id="prisma-academic-enrollment"><div class="field-wrap"><p>NOM</p></div><div class="field-wrap"><p>DATA INSC</p></div></div>
 <div id="prisma-academic-payment"><p class="titol-apartat">Pagament</p><button class="prisma-edit-payment"></button>
-<span class="v3-preview-source" data-course="Curs" data-active="1" data-tariff="90"></span>
+<span class="v3-preview-source" data-terms="1" data-course="Curs" data-active="1" data-tariff="90"></span>
 <span id="prisma-payment-field-pagament">90</span><span id="prisma-payment-field-a_pagar">90</span>
 <span id="prisma-payment-field-fraccionat">Sí</span><span id="prisma-payment-field-pag_observacions"></span>
 </div></div></div><script>${fs.readFileSync(process.argv[2],'utf8')}</script>

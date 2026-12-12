@@ -42,3 +42,19 @@ foreach ([['other@example.org',5000],['test@example.org',4999]] as [$address,$pe
         throw new RuntimeException('Stale mail');
     } catch (DomainException) {}
 }
+
+require_once __DIR__.'/../src/Service/CourseTermsTicket.php';
+$tickets=new Prisma\Sif\Service\CourseTermsTicket(str_repeat('x',32));
+$now=1800000000;
+$scope=['actor',42,$cmd];
+$token=$tickets->issue(str_repeat('b',32),55,$scope,$now);
+$tickets->verify($token,$scope,$now+299);
+foreach ([[$token,$scope,$now+300],[$token,['other',42,$cmd],$now],
+    [$token,['actor',42,['price'=>'99']+$cmd],$now],[str_replace('.55.','.54.',$token),$scope,$now],
+    ['',$scope,$now]] as $args) {
+    try {
+        $tickets->verify(...$args);
+        throw new RuntimeException('Invalid preview accepted');
+    } catch (DomainException) {}
+}
+echo "Preview ticket OK\n";
