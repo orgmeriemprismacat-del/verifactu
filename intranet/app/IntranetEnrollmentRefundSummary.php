@@ -75,7 +75,9 @@ final class IntranetEnrollmentRefundSummary
             foreach ($links as $id) {
                 if (!is_int($id) || $id <= 0) throw new UnexpectedValueException();
                 if (!isset($ids[$id])) continue;
+                $uuid = $case['case_id'] ?? null;
                 $items[] = [
+                    'case_id' => is_string($uuid) && preg_match('/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/D', $uuid) ? $uuid : null,
                     'id' => $id, 'reference' => $case['reference'], 'label' => self::STATES[$state],
                     'open' => !in_array($state, ['COMPLETED','CANCELLED'], true),
                     'reserved' => count($links) === 1 ? $reserved : null,

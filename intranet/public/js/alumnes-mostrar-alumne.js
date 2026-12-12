@@ -205,7 +205,14 @@
             else related.forEach(function (item) {
                 var detail = item.reserved === null ? ' · Expedient compartit' : item.reserved > 0 ?
                     ' · Import reservat ' + (item.reserved / 100).toFixed(2).replace('.', ',') + ' €' : '';
-                $('<p class="mb-1"></p>').text(item.reference + ' · ' + item.label + detail).appendTo(panel);
+                var line = $('<p class="mb-1"></p>').appendTo(panel);
+                if (typeof item.case_id === 'string' && /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(item.case_id)) {
+                    $('<a target="_blank" rel="noopener noreferrer"></a>')
+                        .attr('href', '/gestio/devolucions/#cas/' + item.case_id)
+                        .attr('title', 'Obre l’expedient en una altra pestanya')
+                        .text(item.reference).appendTo(line);
+                } else line.text(item.reference);
+                line.append(document.createTextNode(' · ' + item.label + detail));
             });
             panel.append('<a href="/gestio/devolucions/" target="_blank" rel="noopener noreferrer">Obre Gestió de devolucions en una altra pestanya</a> ',
                 $('<button type="button" class="btn btn-link btn-sm">Actualitza</button>').on('click', loadRefunds));

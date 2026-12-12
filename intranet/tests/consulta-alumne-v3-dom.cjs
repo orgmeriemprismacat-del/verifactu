@@ -30,10 +30,11 @@ function exercise() {
         check(pending[0].opts.method === 'POST' && pending[0].opts.url.endsWith('refund_summary'), 'read');
         pending.shift().d.resolve({enabled:true, items:[
             {id:42, reference:'<img>', open:true, label:'Retorn parcial', reserved:1000},
-            {id:42, reference:'DEV-2', open:true, label:'Incidència', reserved:null},
+            {id:42, case_id:'12345678-1234-1234-1234-123456789abc', reference:'DEV-2', open:true, label:'Incidència', reserved:null},
             {id:43, reference:'OTHER', open:false, label:'Tancat', reserved:0}
         ]});
         check($('.v3-refund-badge').length === 1 && !$('img').length, 'badge and escaping');
+        check($('.v3-refund-panel a[href^="/gestio/devolucions/#cas/"]').text()==='DEV-2', 'case link');
         startPersonalEdit('payment');
         pending.shift().d.resolve({ok:true,id:'42',scope:'payment',fields:[
             {key:'pag_observacions',label:'Obs',value:'',editable:true,max:500,multiline:true}
