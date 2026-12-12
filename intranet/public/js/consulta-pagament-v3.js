@@ -41,8 +41,13 @@
             $('<label class="d-block mt-2">Motiu del canvi (obligatori)</label>').append(reason));
         var warning = $('<p class="alert alert-warning my-2"></p>').appendTo(price);
         var output = $('<p role="status" class="my-2"></p>').appendTo(price);
+        var review = $('<button type="button" class="btn btn-outline-success">Obre Gestió de diners</button>')
+            .appendTo(price).on('click', function () {
+                section.children('.v3-wallet').trigger('click');
+            });
         function update() {
             var next = scenario(amount.val(), field('pagament'), tariff);
+            review.toggle(!!next && next.difference < 0 && !!reason.val().trim() && section.children('.v3-wallet').length === 1);
             warning.toggle(!!next && next.above > 0).text(next && next.above > 0 ?
                 'El nou import supera la tarifa del curs en ' + euro(next.above) + '.' : '');
             if (!next) return output.text('Escriu un import positiu o zero, amb un màxim de dos decimals.');

@@ -1,0 +1,80 @@
+// node intranet/tests/consulta-alumne-v3-dom.cjs /path/to/jquery.min.js > test.html
+// Open the generated local file. All network calls are replaced by Deferreds.
+const fs = require('node:fs');
+const path = require('node:path');
+const src = file => fs.readFileSync(path.join(__dirname, '../public/js', file), 'utf8');
+const js = src('alumnes-mostrar-alumne.js');
+const start = js.lastIndexOf('    $(function () {');
+if (start < 0) throw Error('Missing ready handler');
+function exercise() {
+    try {
+        function check(ok, msg) { if (!ok) throw Error(msg); }
+        var pending = [];
+        $.ajax = function (opts) {
+            var d = $.Deferred();
+            pending.push({opts: opts, d: d});
+            return d;
+        };
+        var body = $('.modal-body');
+        currentDni = 'TEST';
+        academicEnrollmentId = '42';
+        academicDetailActive = canEdit = true;
+        decorateStudent();
+        $('.v3-fold').click();
+        check($('.v3-rows').prop('hidden'), 'fold');
+        $('.v3-fold').click();
+        loadRefunds();
+        academicTabs(body);
+        check($('.v3-tabs button').length === 4, 'tabs');
+        $('.v3-tabs button').eq(3).click();
+        check(pending[0].opts.method === 'POST' && pending[0].opts.url.endsWith('refund_summary'), 'read');
+        pending.shift().d.resolve({enabled:true, items:[
+            {id:42, reference:'<img>', open:true, label:'Retorn parcial', reserved:1000},
+            {id:42, reference:'DEV-2', open:true, label:'Incidència', reserved:null},
+            {id:43, reference:'OTHER', open:false, label:'Tancat', reserved:0}
+        ]});
+        check($('.v3-refund-badge').length === 1 && !$('img').length, 'badge and escaping');
+        startPersonalEdit('payment');
+        pending.shift().d.resolve({ok:true,id:'42',scope:'payment',fields:[
+            {key:'pag_observacions',label:'Obs',value:'',editable:true,max:500,multiline:true}
+        ]});
+        $('#prisma-personal-pag_observacions').val('Acord');
+        var price = $('.v3-proposal details').first();
+        price.find('input').val('80').trigger('input');
+        check(price.text().includes('Indica el motiu'), 'reason');
+        price.find('textarea').val('Descompte').trigger('input');
+        check(price.text().includes('10,00 €'), 'excess');
+        price.find('button').click();
+        var view = $('.v3-money');
+        check(view.length === 1 && view.text().includes('Expedient compartit') &&
+            view.text().includes('10,00 €') && !view.text().includes('OTHER'), 'scope');
+        pending.shift().d.resolve({ok:true, fund_movements:[{ID_INSC_ORIGEN:43,ID_INSC_DESTI:44,IMPORT:'OTHER'}]});
+        check(!view.text().includes('OTHER'), 'movements');
+        view.find('button').first().click();
+        check(!$('.v3-money').length && $('#prisma-personal-pag_observacions').val()==='Acord' &&
+            price.find('textarea').val()==='Descompte' && price.find('input').val()==='80', 'draft');
+        $('.v3-refund-panel button').click();
+        pending.shift().d.resolve({enabled:false});
+        check(!$('.v3-refund-badge').length && !$('.v3-refund-panel').text(), 'permission lost');
+        loadRefunds();
+        navigationVersion++;
+        currentDni='ANOTHER';
+        pending.shift().d.resolve({enabled:true,items:[{id:42,open:true,label:'STALE'}]});
+        check(!$('.v3-refund-badge').length, 'stale reply');
+        document.title = 'PASS V3 DOM';
+    } catch (e) { document.title = 'FAIL ' + e.message + ' ' + e.stack; }
+}
+console.log(`<!doctype html><meta charset="utf-8"><meta name="prisma-refund-summary" content="1">
+<div id="resultats-cerca"><div class="regCursos" id="actius"><p class="titol-apartat">Actives</p>
+<table><tbody><tr><td></td><td></td><td></td><td></td><td><span>INSCRIT</span></td><td></td>
+<td><button class="cns-academic-enrollment" id="info-academic-42"></button></td></tr></tbody></table></div></div>
+<div id="prisma-modal-academic-enrollment"><h2 id="prisma-academic-title"></h2><div class="modal-body">
+<div id="prisma-academic-course"><p class="titol-apartat">Curs</p></div>
+<div id="prisma-academic-enrollment"><div class="field-wrap"><p>NOM</p></div><div class="field-wrap"><p>DATA INSC</p></div></div>
+<div id="prisma-academic-payment"><p class="titol-apartat">Pagament</p><button class="prisma-edit-payment"></button>
+<span class="v3-preview-source" data-course="Curs" data-active="1" data-tariff="90"></span>
+<span id="prisma-payment-field-pagament">90</span><span id="prisma-payment-field-a_pagar">90</span>
+<span id="prisma-payment-field-fraccionat">Sí</span><span id="prisma-payment-field-pag_observacions"></span>
+</div></div></div><script>${fs.readFileSync(process.argv[2],'utf8')}</script>
+<script>${src('consulta-pagament-v3.js')}</script><script>${js.slice(0,start)}
+(${exercise.toString()})();}(jQuery));</script>`);

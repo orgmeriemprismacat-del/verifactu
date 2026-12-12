@@ -62,7 +62,7 @@ try {
     $method = strtoupper((string) ($_SERVER['REQUEST_METHOD'] ?? ''));
     $action = $_GET['action'] ?? null;
     $getActions = ['page'];
-    $postReadActions = ['search', 'list', 'student', 'notes', 'enrollment_academic', 'personal_fields', 'enrollment_kind'];
+    $postReadActions = ['search', 'list', 'student', 'notes', 'enrollment_academic', 'personal_fields', 'enrollment_kind', 'refund_summary'];
     $postActions = ['add_note', 'hide_note', 'personal_save'];
     if (!is_string($action) || !in_array(
         $action, array_merge($getActions, $postReadActions, $postActions), true
@@ -80,6 +80,13 @@ try {
         // Read-only POST: CSRF yes, but do NOT require WRITE authorization.
         require_once $root . '/app/IntranetMutationCsrf.php';
         IntranetMutationCsrf::assertValid(IntranetStudentConsultationAccess::CSRF_SCOPE, $_SERVER);
+    }
+    if ($action === 'refund_summary') {
+        $input = $body(1000);
+        if (!$hasExactFields($input, ['dni'])) throw new RuntimeException('Consulta invàlida', 422);
+        require_once $root . '/app/IntranetEnrollmentRefundSummary.php';
+        $renderJson(IntranetEnrollmentRefundSummary::read($user, $actor, $studentId($input['dni'])));
+        return;
     }
     require_once $root . '/app/Intranet.php';
     require_once $root . '/app/Date.php';

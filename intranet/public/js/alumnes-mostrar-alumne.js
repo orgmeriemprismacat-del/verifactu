@@ -66,7 +66,7 @@
             method: 'POST',
             headers: { 'X-CSRF-Token': csrf },
             contentType: 'application/json; charset=utf-8',
-            dataType: action === 'search' || action === 'personal_fields' ? 'json' : 'html',
+            dataType: action === 'search' || action === 'personal_fields' || action === 'refund_summary' ? 'json' : 'html',
             data: JSON.stringify(data)
         });
     }
@@ -174,6 +174,59 @@
         });
     }
 
+    // One scoped read per student. No case history or other students in the browser.
+    var refundSummary = null, refundRequest = null;
+    function renderRefunds() {
+        var root = $('#resultats-cerca');
+        root.find('.v3-refund-badge').remove();
+        var panels = $('.v3-refund-panel').empty();
+        if (!refundSummary || refundSummary.enabled !== true) return;
+        var items = refundSummary.items;
+        if (Array.isArray(items)) {
+            root.find('.cns-academic-enrollment').each(function () {
+                var id = this.id;
+                var open = items.filter(function (item) { return item.open && id === 'info-academic-' + item.id; });
+                if (!open.length) return;
+                var wallet = $(this).siblings('.v3-wallet');
+                $('<button type="button" class="btn btn-sm btn-outline-dark d-block mt-1 v3-refund-badge"></button>')
+                    .text(open.map(function (item) { return item.label; }).join(' · '))
+                    .attr('title', 'Consulta els expedients a Gestió de diners')
+                    .on('click', function () { wallet.trigger('click'); }).appendTo($(this).closest('tr').children('td').eq(4));
+            });
+        }
+        panels.each(function () {
+            var panel = $(this);
+            var related = Array.isArray(items) ? items.filter(function (item) {
+                return String(item.id) === academicEnrollmentId;
+            }) : null;
+            if (related && !related.length) return;
+            panel.append('<strong>Devolucions relacionades</strong>');
+            if (!related) panel.append('<p>No s’han pogut consultar els expedients.</p>');
+            else related.forEach(function (item) {
+                var detail = item.reserved === null ? ' · Expedient compartit' : item.reserved > 0 ?
+                    ' · Import reservat ' + (item.reserved / 100).toFixed(2).replace('.', ',') + ' €' : '';
+                $('<p class="mb-1"></p>').text(item.reference + ' · ' + item.label + detail).appendTo(panel);
+            });
+            panel.append('<a href="/gestio/devolucions/" target="_blank" rel="noopener noreferrer">Obre Gestió de devolucions en una altra pestanya</a> ',
+                $('<button type="button" class="btn btn-link btn-sm">Actualitza</button>').on('click', loadRefunds));
+        });
+    }
+    function loadRefunds() {
+        var dni = currentDni, version = navigationVersion;
+        if (!dni || refundRequest || !$('meta[name="prisma-refund-summary"]').length) return;
+        refundSummary = null;
+        renderRefunds();
+        refundRequest = read('refund_summary', {dni: dni});
+        refundRequest.done(function (result) {
+            if (version !== navigationVersion || currentDni !== dni) return;
+            refundSummary = result;
+            renderRefunds();
+        }).fail(function (_, reason) {
+            if (reason === 'abort' || version !== navigationVersion || currentDni !== dni) return;
+            $('.v3-refund-panel').text('Consulta de devolucions no disponible.');
+        }).always(function () { refundRequest = null; });
+    }
+
     function paymentSummary(body) {
         var summary = $('<div class="v3-summary"></div>');
         [['A pagar', 'a_pagar'], ['Pagament WEB', 'pagament'], ['Fraccionat', 'fraccionat']].forEach(function (item) {
@@ -189,12 +242,16 @@
         var id = academicEnrollmentId;
         var opener = $('<button type="button" class="btn btn-outline-success v3-wallet">Gestió de diners</button>');
         payment.children('.titol-apartat').after(opener);
+        payment.children('.titol-apartat').after('<div class="v3-refund-panel w-100 text-start small" role="status"></div>');
+        renderRefunds();
         opener.on('click', function () {
-            if (personalEditor || personalSaveInFlight) {
+            var editing = personalEditor && personalEditor.scope === 'payment' && personalContextCurrent(personalEditor);
+            if ((personalEditor && !editing) || personalSaveInFlight || body.find('.v3-money').length) {
                 personalStatus('Desa o cancel·la l’edició abans de continuar.', true);
                 return;
             }
             var top = body.scrollTop();
+            var focus = payment.find(':focus').first();
             var view = $('<section class="v3-money"></section>');
             var status = $('<p role="status">Consultant els moviments…</p>');
             var back = $('<button type="button" class="btn btn-outline-primary"></button>')
@@ -202,9 +259,10 @@
             nav.add(payment).addClass('v3-off');
             $('#prisma-academic-title').text('Gestió de diners');
             view.append(back, $('<h3 class="h6 mt-3"></h3>').text(body.find('#prisma-academic-course .titol-apartat').first().text()),
-                payment.children('.v3-summary').clone(),
-                $('<p class="small"></p>').text('Consulta de la matrícula ' + id + '. Els imports WEB no acrediten disponibilitat.'),
-                payment.find('.alert-warning, a[href^="/alumnes/factura/"]').clone(),
+                payment.children('.v3-summary').clone(), payment.children('.v3-refund-panel').clone(true),
+                $('<p class="small"></p>').text('Consulta de la matrícula ' + id + '. Els imports WEB no acrediten disponibilitat. L’absència d’avisos no descarta reserves.'),
+                editing ? $('<p class="small">Edició pendent a Pagament. Els imports mostrats són els desats.</p>') : '',
+                payment.find('.alert-warning, a[href^="/alumnes/factura/"]').not('.v3-proposal *').clone(),
                 $('<h3 class="h6 mt-3">Moviments entre inscripcions · SIF</h3>'), status);
             body.append(view).scrollTop(0);
             back.trigger('focus');
@@ -213,7 +271,7 @@
                 view.remove();
                 nav.add(payment).removeClass('v3-off');
                 $('#prisma-academic-title').text('Informació de la matrícula');
-                opener.trigger('focus');
+                (focus.length ? focus : opener).trigger('focus');
                 body.scrollTop(top);
             });
             var unavailable = 'No s’han pogut consultar els moviments d’aquesta matrícula.';
@@ -568,6 +626,9 @@
         }
     }
     function clearStudentView() {
+        cancelPending(refundRequest);
+        refundRequest = null;
+        refundSummary = null;
         // Never leave the previous student's actionable DOM or certificate
         // preview active after switching to another student.
         closeAcademicDetail();
@@ -602,6 +663,7 @@
                 if (version !== navigationVersion || currentDni !== selectedDni) return;
                 $('#resultats-cerca').html(html).show();
                 decorateStudent();
+                loadRefunds();
                 if (sameStudent) {
                     if (allVisible && !$('#tots-cursos').is(':visible')) $('#mostra-tots-registres').trigger('click');
                     $('#resultats-cerca .v3-fold').each(function () {
