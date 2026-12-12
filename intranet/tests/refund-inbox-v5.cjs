@@ -2,7 +2,7 @@
 // Open the generated offline fixture and inspect the PASS title.
 const fs=require('node:fs');
 const read=p=>fs.readFileSync(__dirname+'/../'+p,'utf8');
-const item={enrollment_ids:[1234],manage:true,decide:true,version:1,case_id:'1',reference:'DEV-001',student:'Alumna <b>TEST</b>',dni:'12345678Z',course:'Curs',course_code:'CUR-101',
+const item={enrollment_ids:[1234],manage:true,decide:true,version:1,case_id:'11111111-1111-4111-8111-111111111111',reference:'DEV-001',student:'Alumna <b>TEST</b>',dni:'12345678Z',course:'Curs',course_code:'CUR-101',
  origin:'Baixa',age_days:3,requested_cents:10000,authorized_cents:10000,confirmed_cents:0,reserved_cents:10000,state:'AUTHORIZED',
  invoices:[{type:'Original',number:'F-1',cents:10000}],history:[{actor:'Gestió',event:'Alta',date:'2026-12-11'}],
  charges:[{method:'Redsys',owner:'Titular',reference:'TPV-1',cents:10000}]};
@@ -63,6 +63,13 @@ const test=async()=>{
  check(el('feedback').textContent.includes('Actualitza'));
  el('modal').close();el('menu').querySelector('[data-page="1"]').click();
  check(el('rows').textContent.includes('65,00'));
+ await new Promise(resolve=>setTimeout(resolve,80));
+ location.hash='#cas/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
+ await new Promise(resolve=>setTimeout(resolve,80));
+ check(!el('modal').open && el('status').textContent.includes('no disponible'));
+ location.hash='#cas/11111111-1111-4111-8111-111111111111';
+ await new Promise(resolve=>setTimeout(resolve,80));
+ check(el('modal').open && el('title').textContent.includes('DEV-001'));
  document.title='PASS FAC-044';console.error(document.title);
 };
 console.log(html.replace('</body>',()=>'<script>'+read('public/js/gestio-devolucions.js')+'</script><script>('+test+')()</script></body>'));

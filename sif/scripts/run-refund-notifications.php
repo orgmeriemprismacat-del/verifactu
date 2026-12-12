@@ -12,16 +12,17 @@ use Prisma\Sif\Service\NotificationOutboxDeliveryService;
 use Prisma\Sif\Service\NotificationPhpMailerTransport;
 use Prisma\Sif\Service\RefundRegistrationConfiguration;
 use Prisma\Sif\Service\RefundRegistrationNotificationComposer;
+use Prisma\Sif\Service\PendingRefundIncidentNotice;
 use Prisma\Sif\Service\RefundRegistrationNotificationService;
 use Prisma\Sif\Service\RefundRegistrationNotificationWorker;
 
 $arguments = [];
 foreach (array_slice($argv, 1) as $argument) {
-    if (!preg_match('/^--(dry-run|send-real|limit|uuid|requeue-pre-send|reconcile-accepted|operator|reason|attempt|provider-ref|evidence-ref)(?:=(.*))?$/D', $argument, $match)
+    if (!preg_match('/^--(incidents|dry-run|send-real|limit|uuid|requeue-pre-send|reconcile-accepted|operator|reason|attempt|provider-ref|evidence-ref)(?:=(.*))?$/D', $argument, $match)
         || array_key_exists($match[1], $arguments)) {
         fwrite(STDERR, "Invalid or duplicate refund notification argument.\n"); exit(2);
     }
-    $flag = in_array($match[1], ['dry-run', 'send-real'], true);
+    $flag = in_array($match[1], ['incidents', 'dry-run', 'send-real'], true);
     if (($flag && isset($match[2])) || (!$flag && (!isset($match[2]) || $match[2] === ''))) {
         fwrite(STDERR, "Invalid refund notification argument value.\n"); exit(2);
     }
@@ -55,6 +56,11 @@ try {
     require dirname(__DIR__) . '/config/load-runtime-secrets.php';
     $config = RefundRegistrationConfiguration::fromEnvironment(require dirname(__DIR__) . '/config/sif.php');
     $environment = $config['env'] ?? 'local';
+    $incidents=isset($arguments['incidents']);
+    if ($incidents && ($environment!=='development' || getenv('SIF_PENDING_REFUNDS_DEV')!=='1'
+        || ($sendReal && getenv('SIF_PENDING_REFUND_INCIDENT_SMTP_DEV')!=='1'))) {
+        throw new RuntimeException('Pending refund notifications unavailable');
+    }
     if ($sendReal) {
         if (getenv('SIF_REFUND_NOTIFICATION_SMTP_ENABLED') !== '1'
             || getenv('SIF_NOTIFICATION_SMTP_ENABLED') !== '1'
@@ -81,7 +87,7 @@ try {
     $db = ConnectionFactory::make($config);
     $worker = new RefundRegistrationNotificationWorker(
         new NotificationOutboxDeliveryService(new UuidGenerator()),
-        new RefundRegistrationNotificationComposer($config), $transport);
+        ($incidents ? new PendingRefundIncidentNotice() : new RefundRegistrationNotificationComposer($config)), $transport);
     if ($retry !== null) {
         $results = [$worker->requeuePreSend($db, $retry, $arguments['operator'], $arguments['reason'])];
     } elseif ($reconcile !== null) {

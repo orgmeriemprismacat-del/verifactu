@@ -11,6 +11,12 @@ use Prisma\Sif\Service\RefundRegistrationConfiguration;
 
 require dirname(__DIR__,3).'/src/autoload.php';
 header('Cache-Control: no-store');
+try {
+    require_once dirname(__DIR__,3).'/config/load-runtime-secrets.php';
+} catch (Throwable) {
+    http_response_code(503);
+    exit;
+}
 if (getenv('SIF_ENV')!=='development' || getenv('SIF_PENDING_REFUNDS_DEV')!=='1'
     || !in_array($_SERVER['HTTP_HOST']??'', ['pay-dev.prisma.cat','pay-dev.prisma.cat:443'],true)
     || ($_SERVER['REQUEST_METHOD']??'')!=='POST') {
@@ -28,6 +34,11 @@ try {
         (int)($internal['max_clock_skew_seconds']??300)))
         ->authenticate($_SERVER,$raw,'POST','/api/payments/pending-refunds.php');
     $cmd=json_decode($raw,true,8,JSON_THROW_ON_ERROR);
+    if (in_array($cmd['action']??null,['notice_list','notice_ack'],true)) {
+        $response=\Prisma\Sif\Service\PendingRefundInboxSync::run($db,$identity,$cmd);
+        JsonResponse::send($response,200);
+        return;
+    }
     $actor=$identity['actor_id'];
     $service=new PendingRefundCases($db);
     $write=($cmd['action']??null)!=='list';

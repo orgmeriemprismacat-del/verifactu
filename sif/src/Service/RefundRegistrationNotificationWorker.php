@@ -11,7 +11,7 @@ final class RefundRegistrationNotificationWorker
 {
     public function __construct(
         private NotificationOutboxDeliveryService $delivery,
-        private RefundRegistrationNotificationComposer $composer,
+        private RefundRegistrationNotificationComposer|PendingRefundIncidentNotice $composer,
         private ?NotificationMailTransportInterface $transport = null
     ) {
     }
@@ -20,12 +20,17 @@ final class RefundRegistrationNotificationWorker
     {
         $this->assertBoundary($db, $sendReal);
         if ($limit < 1 || $limit > 100) throw new \InvalidArgumentException('Refund notice batch limit is invalid');
+        $active = $this->composer instanceof PendingRefundIncidentNotice
+            ? " AND EXISTS (SELECT 1 FROM pending_refund_case c
+                    WHERE c.case_id=notification_outbox.CORRELATION_ID AND c.state='REVIEW'
+                    AND c.version=JSON_EXTRACT(notification_outbox.PAYLOAD_JSON,'$.version'))"
+            : '';
         $rows = RefundRegistrationSql::rows($db,
             "SELECT UUID_NOTIFICATION FROM notification_outbox
              WHERE TEMPLATE_CODE = ? AND TEMPLATE_VERSION = ? AND STATUS = 'PENDING'
                AND (NEXT_ATTEMPT_AT IS NULL OR NEXT_ATTEMPT_AT <= ?)
-             ORDER BY ID ASC LIMIT " . $limit,
-            [RefundRegistrationNotificationService::TEMPLATE, RefundRegistrationNotificationService::VERSION, $this->nowMadrid()]);
+             $active ORDER BY ID ASC LIMIT " . $limit,
+            [$this->template(), $this->version(), $this->nowMadrid()]);
         $result = [];
         foreach ($rows as $row) $result[] = $this->processOne($db, (string) ($row['UUID_NOTIFICATION'] ?? ''), $sendReal);
         return $result;
@@ -51,7 +56,9 @@ final class RefundRegistrationNotificationWorker
         if (!$sendReal) return $this->result($uuid, 'READY', 'DRY_RUN_NO_CLAIM');
 
         // Canonical delivery owner commits SENDING before any network effect.
-        $claim = $this->delivery->claim($db, $uuid);
+        $claim = $this->composer instanceof PendingRefundIncidentNotice
+            ? $this->delivery->claim($db,$uuid,'SMTP',$row['RECIPIENT_HASH'],$this->template())
+            : $this->delivery->claim($db, $uuid);
         if (($claim['should_send'] ?? null) !== true) return $this->result($uuid, (string) ($claim['reason'] ?? 'REVIEW_REQUIRED'));
         $attempt = (string) $claim['uuid_delivery_attempt'];
         try {
@@ -125,10 +132,22 @@ final class RefundRegistrationNotificationWorker
         return $row;
     }
 
+    private function template(): string
+    {
+        return $this->composer instanceof PendingRefundIncidentNotice
+            ? PendingRefundIncidentNotice::TEMPLATE : RefundRegistrationNotificationService::TEMPLATE;
+    }
+
+    private function version(): string
+    {
+        return $this->composer instanceof PendingRefundIncidentNotice
+            ? PendingRefundIncidentNotice::VERSION : RefundRegistrationNotificationService::VERSION;
+    }
+
     private function owns(array $row): bool
     {
-        return ($row['TEMPLATE_CODE'] ?? null) === RefundRegistrationNotificationService::TEMPLATE
-            && ($row['TEMPLATE_VERSION'] ?? null) === RefundRegistrationNotificationService::VERSION;
+        return ($row['TEMPLATE_CODE'] ?? null) === $this->template()
+            && ($row['TEMPLATE_VERSION'] ?? null) === $this->version();
     }
 
     private function sameJson(string $a, string $b): bool

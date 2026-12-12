@@ -354,4 +354,14 @@ $('sort').onchange=$('originFilter').onchange=draw;
 draw();
 $('status').textContent=editable?'Mode transitori · Accions segons els permisos de cada expedient.':'Mode transitori · Només consulta.';
 $('inbox').hidden=false;
+// Only resolve cases returned by the authenticated inbox.
+function openLinkedCase(){
+    const match=/^#cas\/([a-f0-9-]{36})$/.exec(location.hash);
+    if(!match) return;
+    const c=cases.find(row=>row.case_id===match[1]);
+    if(c) openCase(c);
+    else $('status').textContent='Expedient no disponible amb els permisos actuals.';
+}
+openLinkedCase();
+window.addEventListener('hashchange',openLinkedCase);
 })();

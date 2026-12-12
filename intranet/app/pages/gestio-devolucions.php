@@ -4,6 +4,13 @@ declare(strict_types=1);
 header('Cache-Control: private, no-store');
 header('Referrer-Policy: no-referrer');
 header("Content-Security-Policy: default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'");
+try {
+    require_once dirname(__DIR__).'/IntranetRuntimeEnvironment.php';
+    IntranetRuntimeEnvironment::load();
+} catch (Throwable) {
+    http_response_code(503);
+    exit;
+}
 if (getenv('INTRA_PENDING_REFUNDS_DEV') !== '1') {
     http_response_code(404);
     exit;
