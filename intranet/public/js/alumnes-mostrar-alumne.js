@@ -384,6 +384,39 @@
         function editionText(edition) {
             return [edition.year, edition.month, edition.course].join(' · ');
         }
+        function showEconomicEvidence($parent, evidence) {
+            $parent.append($('<h4>', {'class':'h6 mt-3'}).text('Factures i assignacions del SIF'));
+            if (!evidence || evidence.status !== 'DOCUMENTS_ONLY' || !Array.isArray(evidence.rows)) {
+                line($parent, 'Revisió necessària', 'No s’ha pogut acreditar la informació econòmica. No es pot assumir que no hi hagi factures o cobraments.');
+                return;
+            }
+            var $table = $('<table>', {'class':'table table-sm table-striped align-middle'});
+            var $head = $('<tr>');
+            ['Factura', 'Relació', 'Total document', 'Assignacions confirmades'].forEach(function (name) {
+                $head.append($('<th>', {scope:'col'}).text(name));
+            });
+            var $rows = $('<tbody>');
+            $table.append($('<thead>').append($head), $rows);
+            function money(value) { return value == null ? 'Per revisar' : value.replace('.', ',') + ' €'; }
+            evidence.rows.forEach(function (doc) {
+                var labels = [doc.number || 'Sense número', doc.type];
+                if (doc.historical) labels.push('Històrica');
+                if (doc.before_payment) labels.push('Emesa abans del cobrament');
+                var relation = doc.direct ? 'Matrícula' : 'Relacionada';
+                if (doc.corrects.length) relation += ' · Rectifica ' + doc.corrects.join(', ');
+                var $movements = $('<td>');
+                var names = {CHARGE:'Cobrament', REFUND:'Devolució', COMPENSATION:'Compensació'};
+                doc.allocations.forEach(function (entry) {
+                    $movements.append($('<div>').text(names[entry.type] + ' · ' + money(entry.amount)));
+                });
+                if (!doc.allocations.length) $movements.text('Sense assignacions confirmades visibles');
+                $rows.append($('<tr>').append($('<td>').text(labels.filter(Boolean).join(' · ')),
+                    $('<td>').text(relation), $('<td>').text(money(doc.total)), $movements));
+            });
+            $parent.append($('<div>', {'class':'table-responsive'}).append($table));
+            $parent.append($('<p>', {'class':'small text-muted'}).text('Imports de la factura sencera. Pot incloure altres matrícules. Cal verificar la cobertura fiscal, el titular i els diners disponibles abans del canvi.'));
+            if (evidence.incomplete) line($parent, 'Revisió necessària', 'Hi ha relacions o imports incomplets o moviments sense confirmar.');
+        }
         function showSource($parent, source) {
             $parent.empty();
             line($parent, 'Matrícula', source.id);
@@ -393,6 +426,18 @@
             line($parent, 'Tipus WEB', source.kind);
             line($parent, 'A pagar (projecció WEB)', source.legacy_projection.a_pagar);
             line($parent, 'Pagat (projecció WEB)', source.legacy_projection.pagament);
+            var projection = source.legacy_projection;
+            line($parent, 'Fraccionament WEB', projection.split == null ? 'Per revisar' :
+                (projection.split ? 'Sí · FRACCIO ' + (projection.fraction || 'per revisar') : 'No'));
+            line($parent, 'IDPAG', source.shared_idpag ? 'Compartit · cal revisar el conjunt' :
+                (source.idpag_present ? 'Present · cal revisar els enllaços' : 'Sense identificador positiu'));
+            var academic = source.academic_review || {};
+            line($parent, 'Moodle d’origen', academic.course_access === 'CHECK_MOODLE'
+                ? 'Cal comprovar la baixa de l’aula del curs' : academic.course_access === 'NO_COURSE_WITHDRAWAL'
+                ? 'L’estat original no preveu baixa de l’aula del curs' : 'Estat per revisar');
+            line($parent, 'Aula oberta (WEB)', academic.open_classroom == null ? 'Per revisar' :
+                (academic.open_classroom ? 'Cal comprovar l’accés a Moodle' : 'Sense marca d’accés'));
+            showEconomicEvidence($parent, source.economic_evidence);
             var ctx = source.original_context;
             if (ctx) {
                 line($parent, 'Data d’inscripció', ctx.enrolled_at);
@@ -476,7 +521,19 @@
                 options($kind, [{value:'0',label:'No compta'}, {value:'1',label:'Primer canvi'},
                     {value:'2',label:'Darrer canvi'}, {value:'3',label:'Canvi extraordinari'}, {value:'4',label:'Despeses de gestió'}], 'Tria el tipus (esborrany)');
                 field($form, 'Tipus de canvi (pendent de validar condicions)', $kind);
-                field($form, 'Motiu del canvi (esborrany no desat)', $reason);
+                $reason.prop('required', true);
+                field($form, 'Motiu obligatori del canvi (esborrany no desat)', $reason);
+                var $conditions = $('<p>', {'class':'small text-muted', role:'status'});
+                $form.append($conditions);
+                function showConditions() {
+                    var messages = [];
+                    if (!$kind.val()) messages.push('Tria el tipus de canvi.');
+                    if (!$reason.val().trim()) messages.push('Indica el motiu del canvi.');
+                    $conditions.text(messages.join(' '));
+                }
+                $reason.on('input', showConditions);
+                $kind.on('change', showConditions);
+                showConditions();
                 field($form, 'Observacions per al nou curs (esborrany no desat)', $notes);
                 var $noMail = $('<input>', {type:'checkbox', 'class':'form-check-input me-2'});
                 $form.append($('<label>', {'class':'d-block mb-3'}).append($noMail,
@@ -548,7 +605,26 @@
                     var fee = withFee ? commercialPreview.origin_management_fee_cents : 0;
                     var difference = withFee ? commercialPreview.projected_difference_with_fee_cents : commercialPreview.projected_difference_without_fee_cents;
                     line($estimate, 'Despeses de gestió (orientatives)', euros(fee));
+                    if (Number.isSafeInteger(fee)) {
+                        line($estimate, 'Total de destí amb despeses', euros(commercialPreview.target_price_cents + fee));
+                        line($estimate, 'Variació total respecte a l’origen', euros(commercialPreview.price_difference_cents + fee));
+                    }
+                    var paid = commercialPreview.target_price_cents - commercialPreview.projected_difference_without_fee_cents;
+                    if (paid > 0 || commercialPreview.origin_price_cents === 0) {
+                        var wording = {
+                            '1':'Aquest canvi es pot fer una vegada sense recàrrec.',
+                            '2':'És el darrer canvi sense recàrrec.',
+                            '3':'És el darrer canvi sense recàrrec.',
+                            '4':'Aquest canvi té despeses de gestió de ' + euros(fee) + '.'
+                        };
+                        if (wording[kind] && Number.isSafeInteger(fee)) {
+                            line($estimate, 'Avís original a l’alumne (esborrany segons WEB)', wording[kind]);
+                        }
+                    }
                     line($estimate, 'Diferència respecte al pagat WEB (no conciliada)', euros(difference));
+                    if (Number.isSafeInteger(difference) && difference > 0) {
+                        line($estimate, 'Pendent estimat', (paid > 0 ? 'Pagament parcial · revisar fraccions i factures' : 'Revisar el cobrament íntegre'));
+                    }
                     if (Number.isSafeInteger(difference) && difference < 0) {
                         projectedExcess = -difference;
                         $estimate.append($('<p>', {'class':'small text-muted'}).text('Excés projectat; no és un saldo ni una devolució autoritzada.'));

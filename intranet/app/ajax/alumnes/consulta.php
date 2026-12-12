@@ -306,7 +306,10 @@ try {
         $id = $positiveId($input['id']);
         $dni = $studentId($input['dni']);
         require_once $root . '/app/IntranetTransitionalCourseChangeReader.php';
-        $renderJson(IntranetTransitionalCourseChangeReader::read($id, $dni, $input['target'] ?? null));
+        $result = IntranetTransitionalCourseChangeReader::read($id, $dni, $input['target'] ?? null);
+        require_once $root . '/app/IntranetCourseChangeEconomicEvidence.php';
+        $result['source']['economic_evidence'] = IntranetCourseChangeEconomicEvidence::read($user, $id, $dni);
+        $renderJson($result);
         return;
     }
     if ($action === 'enrollment_academic') {

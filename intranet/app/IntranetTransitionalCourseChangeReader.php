@@ -14,6 +14,7 @@ final class IntranetTransitionalCourseChangeReader
         i.TIPUS_DESC, i.VALID_DESC, i.DATA_INSC,
         COALESCE(i.OBSERVACIONS LIKE '%Carnet Jove%', 0),
         i.OBSERVACIONS, i.MOTIU_BAIXA, i.CERTIFICAT, i.FACTURA_RELACIONADA,
+        i.PERENNE, i.FRACCIONAT, i.FRACCIO,
         EXISTS(SELECT 1 FROM inscripcions d WHERE BINARY d.DNI = BINARY i.DNI
             AND d.\x60INSC CURS\x60 = 'M' AND d.ENTITAT IS NOT NULL AND d.ENTITAT != ''),
         EXISTS(SELECT 1 FROM inscripcions m
@@ -89,7 +90,7 @@ final class IntranetTransitionalCourseChangeReader
                 if (!$stmt->bind_result($sourceId, $sourceDni, $year, $month, $course,
                     $group, $kind, $idpag, $state, $price, $paid, $discountType, $discountState,
                     $enrolledAt, $youthCard, $observations, $cancellationReason, $certificate, $relatedInvoice,
-                    $debtor, $shared, $gift) || $stmt->fetch() !== true) {
+                    $openClassroom, $split, $fraction, $debtor, $shared, $gift) || $stmt->fetch() !== true) {
                     throw new RuntimeException('Lectura de matrícula incompleta', 503);
                 }
                 // Do not let a case/accent-insensitive legacy collation decide
@@ -109,6 +110,16 @@ final class IntranetTransitionalCourseChangeReader
                     'idpag_present' => (int) $idpag > 0,
                     'shared_idpag' => (bool) $shared,
                     'gift_relation' => (bool) $gift,
+                    'academic_review' => [
+                        'course_access' => match ((string) $state) {
+                            'M', '1' => 'CHECK_MOODLE',
+                            'X', 'C', '0' => 'NO_COURSE_WITHDRAWAL',
+                            default => 'REVIEW',
+                        },
+                        'open_classroom' => match ((string) $openClassroom) {
+                            '1' => true, '0' => false, default => null,
+                        },
+                    ],
                     'original_context' => [
                         'enrolled_at' => $enrolledAt === null ? null : (string) $enrolledAt,
                         'observations' => $observations === null ? null : (string) $observations,
@@ -118,6 +129,10 @@ final class IntranetTransitionalCourseChangeReader
                         'legacy_debtor_alert' => (bool) $debtor,
                     ],
                     'legacy_projection' => [
+                        'split' => match ((string) $split) {
+                            '1' => true, '0' => false, default => null,
+                        },
+                        'fraction' => ctype_digit((string) $fraction) ? (string) $fraction : null,
                         'a_pagar' => $price === null ? null : (string) $price,
                         'pagament' => $paid === null ? null : (string) $paid,
                         'discount_type' => $discountType === null ? null : (string) $discountType,
