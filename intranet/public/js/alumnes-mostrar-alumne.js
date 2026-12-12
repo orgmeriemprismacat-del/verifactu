@@ -605,7 +605,7 @@
                     var withFee = kind === '4';
                     if (!withFee && commercialPreview.price_difference_cents === 0) {
                         line($estimate, 'Canvi sense diferència de preu', equalPriceReview === 'PAY_OPEN'
-                            ? 'PAY no registra cap bloqueig de l’enllaç d’origen. El canvi haurà de bloquejar-lo i reservar un IDPAG nou. Encara cal validar plaça i autorització.'
+                            ? 'PAY no registra cap bloqueig de l’enllaç d’origen. El canvi haurà de bloquejar-lo i reservar un IDPAG nou. Encara cal autoritzar el canvi.'
                             : 'Cal revisar la matrícula, la facturació i l’accés a PAY abans del canvi.');
                     }
                     var fee = withFee ? commercialPreview.origin_management_fee_cents : 0;

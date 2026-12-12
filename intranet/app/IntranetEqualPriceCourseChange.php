@@ -10,8 +10,8 @@ require_once __DIR__ . '/SifInternalApiClient.php';
 
 /**
  * Private #2007 executor. No public registration while the joint authorization
- * (seat, purchase scope and concurrent SIF operations) is not wired.
- * The server guard must hold the reservation through the WEB commit.
+ * (purchase scope and concurrent SIF operations) is not wired.
+ * The server guard must maintain exclusion through the WEB commit.
  */
 final class IntranetEqualPriceCourseChange
 {
