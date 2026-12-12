@@ -21,6 +21,8 @@ $targets = [
     'app/IntranetStudentPaymentMethodFilter.php',
     'app/SifInternalApiClient.php',
     'app/IntranetStudentPersonalEditor.php',
+    'app/IntranetAcademicCorrectionCandidate.php',
+    'tests/test-academic-correction-candidate.php',
     'tests/test-student-personal-editor.php',
     'app/IntranetEnrollmentAcademicReader.php',
     'app/IntranetEnrollmentPaymentReader.php',

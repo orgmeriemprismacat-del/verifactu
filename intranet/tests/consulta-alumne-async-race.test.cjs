@@ -59,7 +59,7 @@ function $(key) {
     }
     const name = key === document ? 'document' : String(key);
     const element = {
-        length: values.get(name + ':length') ?? 1,
+        length: values.get(name + ':length') ?? (/\.prisma-gift-(consumed-verified|web-only)$/.test(name) ? 0 : 1),
         on(event, selector, handler) {
             if (typeof selector === 'function') { handler = selector; selector = ''; }
             handlers.set(name + ':' + event + ':' + selector, handler);
@@ -96,11 +96,15 @@ function $(key) {
         find(selector) { return $(name + ' ' + selector); },
         filter() { return element; },
         prop() { return element; },
-        attr(attribute) {
+        attr(attribute, value) {
             if (name === 'meta[name="csrf-token-alumne-consulta"]' && attribute === 'content')
                 return 'a'.repeat(64);
+            if (value === undefined) return values.get(name + ':attr:' + attribute);
+            values.set(name + ':attr:' + attribute, value);
             return element;
         },
+        removeAttr(attribute) { values.delete(name + ':attr:' + attribute); return element; },
+        hasClass() { return false; },
         trigger() { return element; },
         first() { return element; }
     };
@@ -254,6 +258,98 @@ detail19.resolve('<div>CLOSED ACADEMIC 19</div>');
 assert.equal(values.get(academicBody), '', 'closed modal never receives late data');
 click('#resultats-cerca .cns-academic-enrollment', 'info-academic-2147483648');
 assert.equal(pending.at(-1), detail19, 'invalid ID does not trigger read');
+// Correction editor: read/write membership, stale snapshots and uncertain writes.
+const correctionEdit = handlers.get('document:click:.prisma-edit-academic-correction');
+const correctionSave = handlers.get('document:click:#prisma-academic-correction-save');
+assert.equal(typeof correctionEdit, 'function');
+assert.equal(typeof correctionSave, 'function');
+click('#resultats-cerca .cns-academic-enrollment', 'info-academic-301');
+pending.at(-1).resolve('<div>ACADEMIC 301</div>');
+correctionEdit();
+const correction301 = pending.at(-1);
+assert.equal(correction301.name, 'academic_correction_fields');
+assert.equal(correction301.options.dataType, 'json');
+assert.equal(correction301.options.method, 'POST');
+assert.equal(correction301.options.headers['X-CSRF-Token'], 'a'.repeat(64));
+assert.deepEqual(JSON.parse(correction301.options.data), {id:'301',dni:'DNI-C'});
+click('#resultats-cerca .cns-academic-enrollment', 'info-academic-302');
+pending.at(-1).resolve('<div>ACADEMIC 302</div>');
+assert.equal(correction301.aborted, true);
+const expectedCorrection = {state:'C',date:'2026-10-12 11:10:00',reason:'Original',who:'actor-test'};
+correction301.resolve({ok:true,id:'301',expected:expectedCorrection});
+const beforeStaleCorrection = pending.length;
+correctionSave();
+assert.equal(pending.length,beforeStaleCorrection);
+correctionEdit();
+pending.at(-1).resolve({ok:true,id:'302',expected:expectedCorrection});
+assert.equal(values.get('#prisma-academic-correction-current:text'),'Original');
+values.set('#prisma-academic-correction-note:val','Text corregit');
+correctionSave();
+const correctionWrite = pending.at(-1);
+assert.equal(correctionWrite.name,'academic_correction_save');
+assert.equal(correctionWrite.options.headers['X-CSRF-Token'],'a'.repeat(64));
+assert.deepEqual(JSON.parse(correctionWrite.options.data),{id:'302',dni:'DNI-C',expected:expectedCorrection,note:'Text corregit'});
+const beforeRepeatCorrection = pending.length;
+correctionSave();
+assert.equal(pending.length,beforeRepeatCorrection,'Duplicate click cannot repeat append');
+// Simulate a lost response: error and finalizer run, no retry allowed.
+correctionWrite.readyState = 4;
+for (const fn of correctionWrite.errors) fn({status:503}, 'error');
+for (const fn of correctionWrite.finalizers) fn();
+correctionSave();
+assert.equal(pending.length,beforeRepeatCorrection,'Unknown result requires a fresh snapshot');
+cancelPersonal();
+hideAcademic();
+// Operator review: only a fresh, matching and explicitly attested intent.
+const reviewEdit = handlers.get('document:click:.prisma-review-academic-correction');
+const reviewSave = handlers.get('document:click:#prisma-academic-review-save');
+assert.equal(typeof reviewEdit, 'function');
+assert.equal(typeof reviewSave, 'function');
+const op2024 = 'a'.repeat(32);
+click('#resultats-cerca .cns-academic-enrollment', 'info-academic-401');
+pending.at(-1).resolve('<div>ACADEMIC 401</div>');
+reviewEdit();
+const review401 = pending.at(-1);
+assert.equal(review401.name, 'academic_correction_pending');
+assert.equal(review401.options.dataType, 'json');
+assert.equal(review401.options.headers['X-CSRF-Token'],'a'.repeat(64));
+assert.deepEqual(JSON.parse(review401.options.data),{id:'401',dni:'DNI-C'});
+click('#resultats-cerca .cns-academic-enrollment', 'info-academic-402');
+pending.at(-1).resolve('<div>ACADEMIC 402</div>');
+assert.equal(review401.aborted,true);
+review401.resolve({ok:true,id:'401',pending:{operation:op2024,evidence:'MATCH_NEW'}});
+let reviewCount = pending.length;
+reviewSave();
+assert.equal(pending.length,reviewCount,'Stale review cannot write');
+reviewEdit();
+pending.at(-1).resolve({ok:true,id:'402',pending:{operation:op2024,evidence:'DIVERGED'}});
+reviewCount = pending.length;
+reviewSave();
+assert.equal(pending.length,reviewCount,'Diverged intent must remain pending');
+cancelPersonal();
+reviewEdit();
+pending.at(-1).resolve({ok:true,id:'402',pending:{operation:op2024,evidence:'MATCH_OLD'}});
+values.set('#prisma-academic-review-reference:val','bad reference');
+reviewCount = pending.length;
+reviewSave();
+assert.equal(pending.length,reviewCount,'Invalid reference does not write');
+values.set('#prisma-academic-review-reference:val','CASE-2024-01');
+reviewSave();
+const reviewWrite = pending.at(-1);
+assert.equal(reviewWrite.name,'academic_correction_review');
+assert.equal(reviewWrite.options.method,'POST');
+assert.equal(reviewWrite.options.headers['X-CSRF-Token'],'a'.repeat(64));
+assert.deepEqual(JSON.parse(reviewWrite.options.data),{id:'402',dni:'DNI-C',operation:op2024,evidence:'MATCH_OLD',reference:'CASE-2024-01'});
+reviewCount = pending.length;
+reviewSave();
+assert.equal(pending.length,reviewCount,'Duplicate review click cannot write twice');
+reviewWrite.readyState = 4;
+for (const fn of reviewWrite.errors) fn({status:503}, 'error');
+for (const fn of reviewWrite.finalizers) fn();
+reviewSave();
+assert.equal(pending.length,reviewCount,'Unknown review result cannot be repeated from old evidence');
+cancelPersonal();
+hideAcademic();
 click('#resultats-cerca .cns-academic-enrollment', 'info-academic-20');
 const detail20 = pending.at(-1);
 // The type icon sends the selected enrollment ID, never IDPAG/type/gift code.
