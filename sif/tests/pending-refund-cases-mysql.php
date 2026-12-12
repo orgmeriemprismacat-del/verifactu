@@ -1,0 +1,45 @@
+<?php
+declare(strict_types=1);
+
+// Run only on an isolated test schema after the candidate migration and #2182.
+use Prisma\Sif\Service\PendingRefundCases;
+require dirname(__DIR__).'/src/autoload.php';
+if (PHP_SAPI!=='cli'||getenv('SIF_ENV')!=='test'||!getenv('FAC044_TEST_DSN')) exit(77);
+$db=new PDO(getenv('FAC044_TEST_DSN'),getenv('FAC044_TEST_USER'),getenv('FAC044_TEST_PASSWORD'),
+    [PDO::ATTR_ERRMODE=>PDO::ERRMODE_EXCEPTION]);
+if ($db->query('SELECT DATABASE()')->fetchColumn()!=='sif_test') exit(77);
+function expect044(bool $ok): void { if (!$ok) throw new RuntimeException('Unexpected FAC044 result'); }
+function reject044(callable $fn): void {
+    try { $fn(); } catch (DomainException) { return; }
+    throw new RuntimeException('Operation should have been rejected');
+}
+$db->beginTransaction();
+try {
+    $q=new PendingRefundCases($db);
+    $id='cae00001-1234-4234-8234-012345678901';
+    $lot='cae00002-1234-4234-8234-012345678901';
+    $actor='fixture-'.bin2hex(random_bytes(6));
+    $display=['reference'=>'TEST','student'=>'Fixture','dni'=>'TEST','course'=>'Curs','course_code'=>'TEST',
+        'origin'=>'Baixa','invoices'=>[],'charges'=>[]];
+    $create=fn(string $key)=>$q->reserve($id,$key,$actor,'Fixture',$display,
+        [$lot=>['enrollment_id'=>10001234,'cents'=>10000]],
+        [['actor_id'=>$actor,'manage'=>true,'decide'=>true]],true,
+        fn()=>['ledger_cents'=>10000,'web_cents'=>10000,'protected_cents'=>0,'receipts_verified'=>true,
+            'owner_verified'=>true,'eligible_lots'=>[$lot=>10000]]);
+    expect044($create('source')===$id && $create('source')===$id);
+    reject044(fn()=>$create('overspend'));
+    expect044($q->inbox($actor.'-other')===[]);
+    reject044(fn()=>$q->transition($actor.'-other','Other',$id,1,'retain','test'));
+    $q->transition($actor,'Fixture',$id,1,'authorize','test');
+    $q->transition($actor,'Fixture',$id,2,'incident','test');
+    $q->transition($actor,'Fixture',$id,2,'incident','test');
+    reject044(fn()=>$q->transition($actor,'Fixture',$id,2,'start',''));
+    expect044(count($q->inbox($actor)[0]['history'])===3);
+    expect044($q->reservations(10001234)[$lot]===10000);
+    $stmt=$db->prepare('SELECT COUNT(*) FROM notification_outbox WHERE CORRELATION_ID=?');
+    $stmt->execute([$id]);
+    expect044((int)$stmt->fetchColumn()===4);
+    $q->transition($actor,'Fixture',$id,3,'resolve','test');
+    expect044($q->inbox($actor)[0]['state']==='IN_PROGRESS');
+    echo "PASS FAC044 MySQL\n";
+} finally { $db->rollBack(); }

@@ -1,0 +1,27 @@
+<?php
+declare(strict_types=1);
+
+use Prisma\Sif\Service\PendingRefundCases;
+require dirname(__DIR__).'/src/Service/PendingRefundCases.php';
+
+foreach ([
+    ['AUTHORIZED','start',0,'IN_PROGRESS'],
+    ['AUTHORIZED','incident',0,'REVIEW'],
+    ['IN_PROGRESS','incident',0,'REVIEW'],
+    ['PARTIAL','incident',3500,'REVIEW'],
+    ['REVIEW','resolve',3500,'PARTIAL'],
+    ['REVIEW','resolve',0,'IN_PROGRESS'],
+    ['DECISION_REQUIRED','retain',0,'CANCELLED'],
+    ['DECISION_REQUIRED','authorize',0,'AUTHORIZED'],
+    ['PARTIAL','retain',3500,null],
+    ['COMPLETED','start',10000,null],
+    ['REVIEW','authorize',0,null],
+    ['AUTHORIZED','retain',0,null],
+    ['CANCELLED','resolve',0,null],
+    ['AUTHORIZED','confirm_refund',0,null],
+] as [$state,$action,$confirmed,$expected]) {
+    try { $actual=PendingRefundCases::next($state,$action,$confirmed); }
+    catch (DomainException) { $actual=null; }
+    if ($expected!==$actual) throw new RuntimeException("Unexpected transition $state / $action");
+}
+echo "PASS FAC-044 transitions\n";

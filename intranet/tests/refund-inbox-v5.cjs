@@ -2,7 +2,7 @@
 // Open the generated offline fixture and inspect the PASS title.
 const fs=require('node:fs');
 const read=p=>fs.readFileSync(__dirname+'/../'+p,'utf8');
-const item={case_id:'1',reference:'DEV-001',student:'Alumna <b>TEST</b>',dni:'12345678Z',course:'Curs',course_code:'CUR-101',
+const item={manage:true,decide:true,version:1,case_id:'1',reference:'DEV-001',student:'Alumna <b>TEST</b>',dni:'12345678Z',course:'Curs',course_code:'CUR-101',
  origin:'Baixa',age_days:3,requested_cents:10000,authorized_cents:10000,confirmed_cents:0,reserved_cents:10000,state:'AUTHORIZED',
  invoices:[{type:'Original',number:'F-1',cents:10000}],history:[{actor:'Gestió',event:'Alta',date:'2026-12-11'}],
  charges:[{method:'Redsys',owner:'Titular',reference:'TPV-1',cents:10000}]};
@@ -12,7 +12,8 @@ const cases=[item,{...item,case_id:'2',reference:'DEV-002',state:'PARTIAL',confi
 let html='<!doctype html>'+read('app/pages/gestio-devolucions.php').split('<!doctype html>')[1];
 html=html.replace(/<link rel="stylesheet".*>/,'<style>'+read('public/css/gestio-devolucions.css')+'</style>')
  .replace(/<script defer.*script>/,'').replace('<?= $payload ?>',JSON.stringify(cases).replaceAll('<','\\u003c'));
-const test=()=>{
+html=html.replace(/data-csrf="[^"]*"/,'data-csrf="'+'a'.repeat(64)+'"');
+const test=async()=>{
  const el=id=>document.getElementById(id);
  function check(ok){if(!ok)throw Error('FAC-044 assertion failed');}
  check(!el('inbox').hidden && el('rows').children.length===4 && !el('rows').querySelector('.link b'));
@@ -27,6 +28,16 @@ const test=()=>{
  el('tabs').children[1].click();check(el('inside').innerText.includes('F-1'));
  el('tabs').children[2].click();check(el('inside').innerText.includes('Alta'));
  el('tabs').children[0].click();check(el('value').value==='35,00' && el('bar').querySelector('button').disabled);
+ let sent;
+ window.fetch=async (url,options)=>{sent=options;return {status:409};};
+ document.querySelector('[data-command=incident]').click();
+ el('submitCase').click();check(!sent);
+ el('issueKind').selectedIndex=1;el('reason').value='Rebutjat';
+ await el('submitCase').onclick();
+ check(sent.method==='POST' && sent.headers['X-CSRF-Token']==='a'.repeat(64));
+ const command=JSON.parse(sent.body);
+ check(command.version===1 && command.action==='incident' && !command.actor && !command.amount);
+ check(el('feedback').textContent.includes('Actualitza'));
  el('modal').close();el('menu').querySelector('[data-page="1"]').click();
  check(el('rows').textContent.includes('65,00'));
  document.title='PASS FAC-044';console.error(document.title);

@@ -167,6 +167,72 @@ function bindPayment(c) {
     amount(0);
     method($('redsys').disabled?1:0);
 }
+const token=$('inbox').dataset.csrf || '';
+const editable=/^[a-f0-9]{64}$/.test(token);
+function bindWorkflow(c) {
+    const target=$('workflow');
+    if (!editable || !Number.isSafeInteger(c.version)) return;
+    const commands=[];
+    if (c.manage===true) {
+        if (c.state==='AUTHORIZED') commands.push(['start','Marcar en tramitació']);
+        if (c.g<2) commands.push(['incident','Indicar un problema']);
+        if (c.state==='REVIEW' && c.can_resolve===true) commands.push(['resolve','Resoldre la incidència']);
+    }
+    if (c.decide===true && c.state==='DECISION_REQUIRED') {
+        commands.push(['retain','Conservar els diners'],['authorize','Autoritzar el retorn pendent']);
+    }
+    if (!commands.length) return;
+    const options=document.createElement('div');
+    options.className='row';
+    const panel=document.createElement('div');
+    target.append(options,panel);
+    for(const [action,label] of commands){
+        const button=document.createElement('button');
+        button.textContent=label;
+        button.dataset.command=action;
+        if(action==='incident') button.className='red';
+        options.append(button);
+        button.onclick=()=>{
+            const messages={
+                incident:'Es manté la reserva. Es deixaran pendents els avisos a secretaria@prisma.cat, gestio@prisma.cat i suport.informatic@prisma.cat.',
+                resolve:'La reserva continua vigent. Comprova que el retorn no s’hagi fet abans de tornar-lo a tramitar.',
+                retain:'Es tancarà la decisió i s’alliberarà la reserva. Els diners quedaran a la inscripció.',
+                authorize:'S’autoritzarà el retorn de '+eur(c.reserved_cents)+'. No es farà cap moviment bancari.',
+                start:'El retorn quedarà en tramitació i l’import continuarà reservat.'
+            };
+            panel.innerHTML='<div class="hint">'+messages[action]+'</div>'+
+                (action==='incident'?'<label>Motiu<select id="issueKind"><option value="">Selecciona el motiu</option><option>Redsys</option><option>Transferència</option><option>Titularitat</option><option>Altres</option></select></label>':'')+
+                (action==='start'?'':'<label>Explica el motiu<textarea maxlength="900" id="reason"></textarea></label>')+
+                '<div class="row"><button id="submitCase" class="primary">Confirmar</button><button id="backCase">Cancel·lar</button></div><p role="alert" id="feedback"></p>';
+            options.hidden=true;
+            $('backCase').onclick=()=>{panel.replaceChildren();options.hidden=false;};
+            const submit=$('submitCase'), feedback=$('feedback');
+            submit.onclick=async()=>{
+                const reason=action==='start'?'':$('reason').value.trim();
+                const kind=action==='incident'?$('issueKind').value:'';
+                if ((action!=='start'&&!reason)||(action==='incident'&&!kind)){
+                    feedback.textContent='Completa el motiu abans de confirmar.';return;
+                }
+                submit.disabled=true;
+                $('backCase').disabled=true;
+                try {
+                    const response=await fetch('/gestio/devolucions/',{
+                        method:'POST',credentials:'same-origin',redirect:'error',
+                        headers:{'Content-Type':'application/json','X-CSRF-Token':token,'X-Requested-With':'XMLHttpRequest'},
+                        body:JSON.stringify({case_id:c.case_id,version:c.version,action,reason:kind?kind+' · '+reason:reason})
+                    });
+                    if(response.status===204){location.reload();return;}
+                    if(response.status===409){
+                        feedback.textContent='L’expedient ha canviat o l’acció no està permesa. Actualitza la pàgina.';return;
+                    }
+                    throw new Error();
+                } catch {
+                    feedback.textContent='No s’ha pogut verificar el resultat. Actualitza la pàgina i consulta l’historial abans de repetir l’acció.';
+                }
+            };
+        };
+    }
+}
 function openCase(c) {
     $('title').textContent=c.reference+' · '+c.student;
     const invoices=c.invoices.map(f=>'<tr><td>'+esc(f.number)+'</td><td>'+esc(f.type)+'</td><td>'+esc(f.related||'—')+'</td><td>'+eur(f.cents)+'</td></tr>').join('');
@@ -178,10 +244,10 @@ function openCase(c) {
         <div class="box stats"><div><small>Import del cas</small><b>${eur(c.requested_cents)}</b></div>
         <div><small>Retornat</small><b>${eur(c.confirmed_cents)}</b></div>
         <div><small>${c.g===2?'Per decidir':'Per retornar'}</small><b>${eur(c.g===2?c.value:c.due)}</b></div></div>
-        <div data-panel>${payment(c)}</div>
+        <div data-panel><div id="workflow"></div>${payment(c)}</div>
         <div data-panel hidden><table><thead><tr><th>Document</th><th>Tipus</th><th>Relacionada</th><th>Import</th></tr></thead><tbody>${invoices}</tbody></table>${invoices?'':'Sense documents visibles'}</div>
         <div data-panel hidden>${log||'Sense anotacions visibles'}</div></div>
-        <footer id="bar">Mode consulta · No es desen canvis.${c.g<2?'<button class="primary right" disabled>Revisar el retorn</button>':''}</footer>`;
+        <footer id="bar">No es poden registrar moviments bancaris des d’aquesta pantalla.${c.g<2?'<button class="primary right" disabled>Revisar el retorn</button>':''}</footer>`;
     const tabs=$('tabs').querySelectorAll('button');
     tabs.forEach((button,i)=>button.onclick=()=>{
         tabs.forEach((b,j)=>b.classList.toggle('on',i===j));
@@ -190,6 +256,7 @@ function openCase(c) {
     });
     tabs[0].click();
     bindPayment(c);
+    bindWorkflow(c);
     $('modal').showModal();
 }
 $('close').onclick=()=>$('modal').close();
@@ -205,6 +272,6 @@ for (const id of ['menu','cards']) $(id).onclick=e=>{
 $('q').oninput=draw;
 $('sort').onchange=$('originFilter').onchange=draw;
 draw();
-$('status').textContent='Mode transitori · Només consulta. Registre de retorns i justificants pendent de connexió.';
+$('status').textContent=editable?'Mode transitori · Accions segons els permisos de cada expedient.':'Mode transitori · Només consulta.';
 $('inbox').hidden=false;
 })();

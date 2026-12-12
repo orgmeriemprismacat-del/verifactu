@@ -8,8 +8,9 @@ if (getenv('INTRA_PENDING_REFUNDS_DEV') !== '1') {
     http_response_code(404);
     exit;
 }
-if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'GET') {
-    header('Allow: GET');
+$post=($_SERVER['REQUEST_METHOD']??'')==='POST';
+if (!$post && ($_SERVER['REQUEST_METHOD']??'')!=='GET') {
+    header('Allow: GET, POST');
     http_response_code(405);
     exit;
 }
@@ -31,8 +32,19 @@ try {
         throw new RuntimeException('Session required', 401);
     }
     $user = SifAuthenticatedActor::fromSerializedSession($_SESSION['usuari'] ?? null);
-    [$actor] = SifAuthenticatedActor::fromUser($user);
+    [$actor,$roles] = SifAuthenticatedActor::fromUser($user);
     LegacyInvoiceReadAuthorization::assertCanView($user, '/gestio/devolucions/');
+    $write=PendingRefundInbox::writable($actor,$roles);
+    $csrf='';
+    if ($post) {
+        if (!$write) throw new RuntimeException('Forbidden',403);
+        IntranetPaymentLinkAuthorization::assertSameOrigin();
+        IntranetMutationCsrf::assertValid('pending_refund_cases',$_SERVER);
+        $name=trim(($user->getNom()?->get()??'').' '.($user->getCognom()?->get()??''));
+        if ($name==='') throw new RuntimeException('Missing operator',403);
+    } elseif ($write) {
+        $csrf=IntranetMutationCsrf::token('pending_refund_cases');
+    }
     $_SESSION['dev_seen_at'] = time();
     session_write_close();
 } catch (Throwable $e) {
@@ -40,10 +52,24 @@ try {
     exit('Accés no disponible');
 }
 try {
-    $payload = json_encode(PendingRefundInbox::read($actor), JSON_THROW_ON_ERROR | JSON_HEX_TAG | JSON_HEX_AMP);
-} catch (Throwable) {
-    http_response_code(503);
-    $payload = 'null';
+    if ($post) {
+        $cmd=json_decode(file_get_contents('php://input',false,null,0,8193),true,5,JSON_THROW_ON_ERROR);
+        if (!is_array($cmd) || !in_array($cmd['action']??null,['start','incident','resolve','authorize','retain'],true)
+            || !is_int($cmd['version']??null) || !is_string($cmd['case_id']??null) || !is_string($cmd['reason']??null)) {
+            throw new RuntimeException('Invalid command',409);
+        }
+        PendingRefundInbox::dispatch($actor,['FAC044_WRITE'],['name'=>$name,'case_id'=>$cmd['case_id'],
+            'version'=>$cmd['version'],'action'=>$cmd['action'],'reason'=>$cmd['reason']]);
+        http_response_code(204);
+        exit;
+    }
+    $cases=PendingRefundInbox::dispatch($actor,['FAC044_READ'],['action'=>'list'])['cases']??null;
+    if (!is_array($cases)||!array_is_list($cases)) throw new RuntimeException();
+    $payload=json_encode($cases,JSON_THROW_ON_ERROR|JSON_HEX_TAG|JSON_HEX_AMP);
+} catch (Throwable $e) {
+    http_response_code($e->getCode()===409?409:503);
+    if ($post) exit;
+    $payload='null';
 }
 ?>
 <!doctype html>
@@ -56,7 +82,7 @@ try {
 <main><header><div><small>PrisMa　 /　 Intranet DEV　 /　 Gestió</small><h1>Gestió de devolucions</h1></div>
 <a href="/">Tornar a la intranet</a></header>
 <p id="status" role="status">No s’ha pogut carregar la cua de devolucions. Els imports no estan disponibles.</p>
-<div id="inbox" hidden>
+<div id="inbox" data-csrf="<?= htmlspecialchars($csrf,ENT_QUOTES,'UTF-8') ?>" hidden>
 <div class="cards" id="cards"></div>
 <div class="layout"><aside id="menu" aria-label="Estats"></aside>
 <article><section><h2 id="heading"></h2><small class="right" id="count" aria-live="polite"></small></section>
