@@ -46,3 +46,11 @@ Apartat independent Gestió → Devolucions pendents; proposat Secretaria sol·l
 - PREPARAT: `sif/tests/pending-refund-case-policy-no-db.php`, 19 assertions, no executat; proves al final.
 - PENDENT: schema de persistència, servei de reserva i transicions, adaptació de tots els consumidors, ACL real, pantalla, filtres, antiguitat, justificants, connexions i conciliació UC028, QA MySQL/HTTP/PHP 8.5. La proposta de model i estats no és una migració.
 - Casos QA: dos operadors, traspassos concurrents, lots parcialment reservats, retorn parcial/total, duplicat, revisió sense retorn, fallades postcommit, pagador tercer, fraccions, PACK/GRUP, integritat de reserva i ACL. Cap saldo comercial ni automatització bancària o fiscal activada.
+
+## DEC-INTRA-2178-V5-2026-12-12-01 · segon increment, PR #2181
+
+UI V5 IMPLEMENTADA EN BRANCA en consulta, sense dades de mostra servides. Substitueix l'estat de pantalla pendent del primer increment. Ruta DEV GET /gestio/devolucions/ (apartats exacte, sessió renovada, 30 min, INTRA_PENDING_REFUNDS_DEV OFF). No s'han assignat rols. Sense fila/autorització no hi ha accés. Sense font, 503 en lloc de zeros.
+
+Contracte de lectura proposat, encara NO provisionat: intra_dev.v_pending_refund_inbox_2178(actor_id, case_json), un registre per actor i cas visible. La font privada haurà de projectar SIF amb PendingRefundCasePolicy i limitar documents, titulars i camps segons permisos abans de lliurar-los. Camps i casos a intranet/tests/refund-inbox-v5.cjs. Dates i antiguitat calculades en origen. Límit defensiu 1000 per actor, rebutjar truncaments. Sense accés directe de la UI a SIF ni reutilització de PAGAMENT com a saldo.
+
+PROVAT localment amb HTML generat pel test Node i Qt WebEngine, dades fictícies: totals 205/100, cerca DNI/curs, parcial, pestanyes, transferència, escapament i bloqueig. No s'ha executat PHP, MySQL ni HTTP DEV. No desplegat. PENDENT abans d'operar: persistència/reserva transversal #1986, alta apartats i projecció, escriptures POST/CSRF/ACL, decisions, incidències i avisos, UC007, connexions alumne/baixa/canvi, càrrega privada, prova independent, preview/confirm/status UC028 #1396, notificacions i proves integrades. No enviar ni desar des del navegador en aquesta fase.

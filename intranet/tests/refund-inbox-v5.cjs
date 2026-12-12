@@ -1,0 +1,34 @@
+// node intranet/tests/refund-inbox-v5.cjs > /tmp/inbox-test.html
+// Open the generated offline fixture and inspect the PASS title.
+const fs=require('node:fs');
+const read=p=>fs.readFileSync(__dirname+'/../'+p,'utf8');
+const item={case_id:'1',reference:'DEV-001',student:'Alumna <b>TEST</b>',dni:'12345678Z',course:'Curs',course_code:'CUR-101',
+ origin:'Baixa',age_days:3,requested_cents:10000,authorized_cents:10000,confirmed_cents:0,reserved_cents:10000,state:'AUTHORIZED',
+ invoices:[{type:'Original',number:'F-1',cents:10000}],history:[{actor:'Gestió',event:'Alta',date:'2026-12-11'}],
+ charges:[{method:'Redsys',owner:'Titular',reference:'TPV-1',cents:10000}]};
+const cases=[item,{...item,case_id:'2',reference:'DEV-002',state:'PARTIAL',confirmed_cents:3500,reserved_cents:6500,dni:'2',course_code:'X'},
+ {...item,case_id:'3',reference:'DEV-003',state:'DECISION_REQUIRED',authorized_cents:0,dni:'3',course_code:'Y'},
+ {...item,case_id:'4',reference:'DEV-004',state:'REVIEW',authorized_cents:4000,reserved_cents:4000,dni:'4',course_code:'Z'}];
+let html='<!doctype html>'+read('app/pages/gestio-devolucions.php').split('<!doctype html>')[1];
+html=html.replace(/<link rel="stylesheet".*>/,'<style>'+read('public/css/gestio-devolucions.css')+'</style>')
+ .replace(/<script defer.*script>/,'').replace('<?= $payload ?>',JSON.stringify(cases).replaceAll('<','\\u003c'));
+const test=()=>{
+ const el=id=>document.getElementById(id);
+ function check(ok){if(!ok)throw Error('FAC-044 assertion failed');}
+ check(!el('inbox').hidden && el('rows').children.length===4 && !el('rows').querySelector('.link b'));
+ check(el('cards').children[0].textContent.includes('205,00') && el('cards').children[1].textContent.includes('100,00'));
+ for(const term of ['12.345.678-Z','cur101']){
+   el('q').value=term;el('q').oninput();check(el('rows').children.length===1);
+ }
+ el('rows').querySelector('button').click();
+ el('partial').click(); el('value').value='35,00'; el('value').oninput();
+ check(el('balance').textContent.includes('65,00'));
+ el('bank').click();check(el('method').textContent.includes('IBAN'));
+ el('tabs').children[1].click();check(el('inside').innerText.includes('F-1'));
+ el('tabs').children[2].click();check(el('inside').innerText.includes('Alta'));
+ el('tabs').children[0].click();check(el('value').value==='35,00' && el('bar').querySelector('button').disabled);
+ el('modal').close();el('menu').querySelector('[data-page="1"]').click();
+ check(el('rows').textContent.includes('65,00'));
+ document.title='PASS FAC-044';console.error(document.title);
+};
+console.log(html.replace('</body>',()=>'<script>'+read('public/js/gestio-devolucions.js')+'</script><script>('+test+')()</script></body>'));
