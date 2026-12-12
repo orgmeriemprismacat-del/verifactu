@@ -53,6 +53,9 @@ final class IntranetEnrollmentPaymentReader
                     if (!$stmt->bind_result(...$bindings) || $stmt->fetch() !== true || $stmt->errno !== 0) {
                         throw new RuntimeException('WEB payment read incomplete');
                     }
+                    if ($evidence['review'] === []) {
+                        $row['PREVIEW'] = self::previewSource($web, $id, $dni);
+                    }
                     return self::render($row, $evidence, $id, $invoiceEntry,
                         self::canOpenPayerManagement($row, $user));
                 } finally {
@@ -66,6 +69,32 @@ final class IntranetEnrollmentPaymentReader
             // payment data, no exception messages, identifiers or links.
             error_log('INTRA_DEV_ENROLLMENT_PAYMENT_READ_UNAVAILABLE class=' . get_class($error));
             return self::unavailable();
+        }
+    }
+
+    /** Optional reference tariff. Missing or ambiguous data must not disable the existing editor. */
+    private static function previewSource(LegacyConnexioWeb $web, int $id, string $dni): ?array
+    {
+        $sql = 'SELECT c.NOM_CURS, i.`INSC CURS`, p.IMPORT
+                FROM inscripcions i INNER JOIN curs c
+                  ON c.ANY=i.ANY AND c.MES=i.MES AND c.CURS=i.CURS
+                LEFT JOIN preu p ON p.ID=c.ID_PREU AND p.DATAI <= CURRENT_TIMESTAMP
+                  AND (p.DATAF IS NULL OR p.DATAF >= CURRENT_TIMESTAMP)
+                WHERE i.ID=? AND i.DNI=? LIMIT 2';
+        try {
+            $stmt = $web->prepare($sql);
+            if (!$stmt instanceof mysqli_stmt) return null;
+            try {
+                if (!$stmt->bind_param('is', $id, $dni) || !$stmt->execute() || !$stmt->store_result()
+                    || $stmt->num_rows !== 1 || !$stmt->bind_result($title, $state, $tariff)
+                    || $stmt->fetch() !== true || $stmt->errno !== 0) return null;
+                return ['course' => $title, 'active' => (string) $state === '1', 'tariff' => $tariff];
+            } finally {
+                $stmt->close();
+            }
+        } catch (Throwable $error) {
+            error_log('INTRA_DEV_OPTIONAL_TARIFF_UNAVAILABLE class=' . get_class($error));
+            return null;
         }
     }
 
@@ -167,8 +196,14 @@ final class IntranetEnrollmentPaymentReader
             || array_intersect($names, $review) !== [] || $id < 1 || $id > 2147483647) {
             return self::unavailable();
         }
+        $source = $row['PREVIEW'] ?? null;
+        $preview = $review === [] && is_array($source) && $source['active']
+            ? '<span hidden class="v3-preview-source" data-active="1" data-course="' . self::escape($source['course'])
+                . '" data-tariff="' . self::escape($source['tariff']) . '"></span>'
+            : '';
         $html = '<section id="prisma-academic-payment" class="d-flex flex-column align-items-center my-2">'
             . '<p class="titol-apartat">Dades pagament</p>'
+            . $preview
             . ($review === [] ? '<button type="button" class="btn btn-outline-primary prisma-edit-payment mb-2" style="display:none">Edita observacions i reclamacions</button>' : '')
             . '<p class="small text-muted text-start w-100">Projecció WEB de la matrícula seleccionada. '
             . 'Els imports, la data i la referència històrica no acrediten per si sols el saldo, '

@@ -130,6 +130,8 @@
     // Presentation only. Keep the original table nodes, IDs, permissions and event targets.
     function decorateStudent() {
         var root = $('#resultats-cerca');
+        var all = root.find('#tots-cursos table').first().children('tbody').children('tr').length;
+        if (all) root.find('#mostra-tots-registres').attr('data-v3-count', all).text('Mostra tots els registres (' + all + ')');
         root.find('.regCursos').each(function () {
             var group = $(this), title = group.children('.titol-apartat').first();
             var table = group.find('table').first();
@@ -281,7 +283,7 @@
         });
         body.prepend(nav);
         paymentSummary(body);
-        select(initial ? 3 : 0);
+        select(initial === 'identity' ? 1 : initial === 'enrollment' ? 2 : initial ? 3 : 0);
         moneyView(body, nav, payment, initial === 'money');
     }
 
@@ -321,7 +323,7 @@
         personalReadRequest = null;
         if (previous) {
             previous.section.find('.prisma-personal-original').removeClass('prisma-personal-original').show();
-            previous.section.find('.prisma-personal-control, #prisma-personal-editor-actions').remove();
+            previous.section.find('.prisma-personal-control, .v3-proposal, #prisma-personal-editor-actions').remove();
         }
         $('.prisma-edit-general, .prisma-edit-enrollment, .prisma-edit-payment').toggle(canEdit && !personalSaveInFlight);
     }
@@ -335,6 +337,10 @@
         $('#prisma-personal-editor-status').text(message).toggleClass('text-danger', !!error);
     }
     function startPersonalEdit(scope) {
+        if (scope !== 'payment' && (noteMutationInFlight || String($('#consulta-alumne-note-text').val() || '').trim())) {
+            notice('Acaba l’observació general abans de modificar la fitxa.', true);
+            return;
+        }
         if (!canEdit || !currentDni || personalEditor || personalSaveInFlight) return;
         var id = scope === 'general' ? String($('#dades-personals #id-cercat').text() || '').trim() : academicEnrollmentId;
         if (!/^[1-9][0-9]{0,9}$/.test(id) || Number(id) > 2147483647 ||
@@ -384,6 +390,9 @@
                     target.addClass('prisma-personal-original').hide().after(control);
                     context.fields.push({key: key, old: field.value, multiline: !!field.multiline});
                 });
+                if (scope === 'payment' && context.fields.length && window.PrismaPaymentPreview) {
+                    window.PrismaPaymentPreview.mount($, context.section);
+                }
                 $('#prisma-personal-save').prop('disabled', !context.fields.length);
                 personalStatus(unavailable ? 'Alguns valors històrics necessiten una revisió específica i es mantenen en consulta.' : '', false);
             }).fail(function (xhr, status) {
@@ -405,6 +414,10 @@
             if (field.multiline) previous = previous.replace(/\r\n?/g, '\n');
             if (value !== previous) changes[field.key] = {old: field.old, value: value};
         });
+        if (context.scope !== 'payment' && (noteMutationInFlight || String($('#consulta-alumne-note-text').val() || '').trim())) {
+            personalStatus('Desa o cancel·la l’observació general abans d’actualitzar la fitxa.', true);
+            return;
+        }
         if (!Object.keys(changes).length) {
             personalStatus('No hi ha canvis per desar.', false);
             return;
@@ -416,6 +429,11 @@
             .done(function (response) {
                 if (!personalContextCurrent(context)) return;
                 if (!response || response.ok !== true) { personalStatus('No s’ha pogut confirmar l’edició.', true); return; }
+                var resume = context.scope === 'enrollment' ? {
+                    id: context.id,
+                    tab: academicModal().find('.v3-tabs button').eq(2).attr('aria-pressed') === 'true'
+                        ? 'enrollment' : 'identity'
+                } : null;
                 clearPersonalEditor();
                 // Re-read the same student's current information instead of
                 // applying local edits to a potentially stale row.
@@ -423,7 +441,7 @@
                     openAcademicDetail(context.id, false, 'payment');
                     notice('Dades administratives de pagament desades correctament.', false);
                 } else {
-                    showStudent(context.dni, undefined, 'Dades personals desades correctament.');
+                    showStudent(context.dni, undefined, 'Dades personals desades correctament.', resume);
                 }
             }).fail(function (xhr) {
                 if (!personalContextCurrent(context)) return;
@@ -459,6 +477,10 @@
         }
     }
     function openAcademicDetail(id, kindOnly, initial) {
+        if (noteMutationInFlight || String($('#consulta-alumne-note-text').val() || '').trim()) {
+            notice('Desa o cancel·la l’observació general abans d’obrir la matrícula.', true);
+            return;
+        }
         if (personalEditor || (personalSaveInFlight && initial !== 'payment')) {
             personalStatus('Desa o cancel·la l’edició abans de continuar.', true);
             return;
@@ -555,9 +577,19 @@
         certificate = null;
         $('#resultats-cerca').empty().hide();
     }
-    function showStudent(dni, expectedVersion, successMessage) {
+    function showStudent(dni, expectedVersion, successMessage, resume) {
         var selectedDni = String(dni || '').trim();
         if (!selectedDni) return;
+        var sameStudent = !!successMessage && selectedDni === currentDni;
+        var folded = [];
+        var previousTop = 0, allVisible = false;
+        if (sameStudent) {
+            previousTop = window.scrollY;
+            allVisible = $('#tots-cursos').is(':visible');
+            $('#resultats-cerca .v3-fold[aria-expanded="false"]').each(function () {
+                folded.push($(this).attr('aria-controls'));
+            });
+        }
         var version = expectedVersion === undefined ? nextNavigation() : expectedVersion;
         if (version !== navigationVersion) return;
         currentDni = selectedDni;
@@ -570,9 +602,19 @@
                 if (version !== navigationVersion || currentDni !== selectedDni) return;
                 $('#resultats-cerca').html(html).show();
                 decorateStudent();
+                if (sameStudent) {
+                    if (allVisible && !$('#tots-cursos').is(':visible')) $('#mostra-tots-registres').trigger('click');
+                    $('#resultats-cerca .v3-fold').each(function () {
+                        if (folded.indexOf($(this).attr('aria-controls')) !== -1) $(this).trigger('click');
+                    });
+                    window.scrollTo(0, previousTop);
+                }
                 notice(successMessage || '', false);
                 enableVisibleEditors();
                 $(document).trigger('prisma:alumne:loaded', [selectedDni]);
+                if (sameStudent && resume && $('#resultats-cerca').find('.cns-academic-enrollment').filter(function () {
+                    return this.id === 'info-academic-' + resume.id;
+                }).length) openAcademicDetail(resume.id, false, resume.tab);
                 if (window.location.hash !== '#/' + encodeURIComponent(selectedDni)) {
                     history.replaceState(null, '', '#/' + encodeURIComponent(selectedDni));
                 }
@@ -598,6 +640,9 @@
         });
     }
     function search() {
+        if (personalSaveInFlight || noteMutationInFlight) return;
+        if ((personalEditor || String($('#consulta-alumne-note-text').val() || '').trim()) &&
+            !window.confirm('Descartar els canvis sense desar i fer una altra cerca?')) return;
         var filters = collectFilters();
         if (!Object.keys(filters).length) {
             nextNavigation();
@@ -855,7 +900,9 @@
         $('.mainpanel').on('click', '#mostra-tots-registres', function () {
             var $all = $('#tots-cursos');
             $all.toggle();
-            $(this).text($all.is(':visible') ? 'Oculta tots els registres' : 'Mostra tots els registres');
+            var count = $(this).attr('data-v3-count');
+            $(this).text(($all.is(':visible') ? 'Oculta tots els registres' : 'Mostra tots els registres') +
+                (count ? ' (' + count + ')' : ''));
         });
         $('.mainpanel').on('click', '#observacions-generals .afegir-observacio', createNoteEditor);
         $('.mainpanel').on('click', '#consulta-alumne-note-cancel', function () {
