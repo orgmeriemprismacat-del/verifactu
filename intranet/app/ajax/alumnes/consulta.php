@@ -309,6 +309,10 @@ try {
         $result = IntranetTransitionalCourseChangeReader::read($id, $dni, $input['target'] ?? null);
         require_once $root . '/app/IntranetCourseChangeEconomicEvidence.php';
         $result['source']['economic_evidence'] = IntranetCourseChangeEconomicEvidence::read($user, $id, $dni);
+        if ($action === 'course_change_target') {
+            require_once $root . '/app/IntranetEqualPriceCourseChange.php';
+            $result['equal_price_review'] = IntranetEqualPriceCourseChange::inspect($user, $result, $dni);
+        }
         $renderJson($result);
         return;
     }

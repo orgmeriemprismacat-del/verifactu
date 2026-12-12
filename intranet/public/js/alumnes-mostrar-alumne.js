@@ -586,6 +586,7 @@
                 function euros(cents) {
                     return Number.isSafeInteger(cents) ? (cents / 100).toLocaleString('ca-ES', {style:'currency', currency:'EUR'}) : 'Pendent de revisió';
                 }
+                var equalPriceReview = null;
                 function showEstimate() {
                     clearExcess();
                     $excess.detach(); // preserve controls and handlers across recalculations
@@ -602,6 +603,11 @@
                         return;
                     }
                     var withFee = kind === '4';
+                    if (!withFee && commercialPreview.price_difference_cents === 0) {
+                        line($estimate, 'Canvi sense diferència de preu', equalPriceReview === 'PAY_OPEN'
+                            ? 'PAY no registra cap bloqueig de l’enllaç d’origen. El canvi haurà de bloquejar-lo i reservar un IDPAG nou. Encara cal validar plaça i autorització.'
+                            : 'Cal revisar la matrícula, la facturació i l’accés a PAY abans del canvi.');
+                    }
                     var fee = withFee ? commercialPreview.origin_management_fee_cents : 0;
                     var difference = withFee ? commercialPreview.projected_difference_with_fee_cents : commercialPreview.projected_difference_without_fee_cents;
                     line($estimate, 'Despeses de gestió (orientatives)', euros(fee));
@@ -691,6 +697,7 @@
                             line($result, 'Hores de destí', response.target.hours);
                             line($result, 'Comparació de codi', response.edition_relation === 'SAME_COURSE_CODE_OTHER_EDITION'
                                 ? 'Mateix codi, altra edició' : 'Codi de curs diferent');
+                            equalPriceReview = response.equal_price_review;
                             commercialPreview = response.commercial_preview || {status:'REVIEW'};
                             $result.append($estimate);
                             showEstimate();

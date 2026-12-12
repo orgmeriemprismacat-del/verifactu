@@ -60,7 +60,7 @@ final class IntranetTransitionalCourseChangeReader
      * source and target are read separately: they are not a locked snapshot.
      * Even a zero-paid individual enrollment remains NOT_AUTHORIZED.
      */
-    public static function read(int $id, string $dni, ?array $target = null): array
+    public static function read(int $id, string $dni, ?array $target = null, ?LegacyConnexioWeb $transaction = null): array
     {
         if ($id < 1 || $id > 2147483647
             || preg_match('~^[a-z0-9./ -]{1,32}$~iD', $dni) !== 1
@@ -76,8 +76,8 @@ final class IntranetTransitionalCourseChangeReader
             $requested = self::edition($target['year'], $target['month'], $target['course']);
         }
 
-        $db = new LegacyConnexioWeb();
-        $db->connectarBD();
+        $db = $transaction ?? new LegacyConnexioWeb();
+        if ($transaction === null) $db->connectarBD();
         try {
             $stmt = self::prepare($db, self::SOURCE_SQL);
             try {
@@ -212,7 +212,7 @@ final class IntranetTransitionalCourseChangeReader
             );
             return $result;
         } finally {
-            if ($db->connexio instanceof mysqli) $db->desconectarBD();
+            if ($transaction === null && $db->connexio instanceof mysqli) $db->desconectarBD();
         }
     }
 

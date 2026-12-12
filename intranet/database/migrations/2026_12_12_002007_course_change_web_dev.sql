@@ -1,0 +1,14 @@
+-- WEB DEV only. Apply separately after reviewing InnoDB and the existing schema.
+CREATE TABLE web_dev.intra_course_change_2007 (
+    source_id BIGINT UNSIGNED NOT NULL PRIMARY KEY,
+    request_hash CHAR(64) CHARACTER SET ascii NOT NULL,
+    snapshot_hash CHAR(64) CHARACTER SET ascii NOT NULL,
+    actor VARCHAR(120) NOT NULL,
+    old_idpag BIGINT UNSIGNED NOT NULL,
+    new_idpag BIGINT UNSIGNED NOT NULL UNIQUE,
+    target_id BIGINT UNSIGNED NULL UNIQUE,
+    phase ENUM('PAY_PENDING','MOODLE_PENDING','COMPLETE') NOT NULL,
+    moodle_plan JSON NOT NULL,
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
