@@ -1,3 +1,11 @@
+## DEC-INTRA-2006-V3-20261212-01 · Consulta alumne DEV · 12/12/2026
+
+Aprovació expressa de Meriem a la conversa de #2179 sobre Consulta-alumne-DEV-v3.html. Combinar A/B/C per reduir la càrrega visual. Mantenir la cerca original simple i avançada, targetes plegables amb recompte per secció, accions compactes amb color, quatre pestanyes i Gestió de diners contextual. Es descarten el filtre local substitutiu, la barra duplicada de comptadors i els botons grans repetits. Conservar les funcions i permisos reals de la branca #1956, sense publicar les dades de mostra.
+
+Implementació parcial a #2179 sobre d8ff9e21. No es canvien els agrupaments WEB ni s'infereix un import disponible. Gestió de diners consulta moviments relacionats quan ho permet el SIF. #2177 continua vigent. Sense activacions, AEAT, nous saldos, compensacions ni efectes econòmics. #1986, #2178 i UC028 continuen sent responsables de la disponibilitat, reserves i retorns. Les escriptures d'identitat (#2023), matrícula (#2024), canvi de preu i fraccionament (#2006) requereixen els circuits específics. CERTIFICAT i GENERAT preserven el valor WEB. No interpretar GENERAT=2 com a equivalent d'1 per a tots els usos.
+
+Prova estàtica amb node intranet/tests/consulta-alumne-v3.cjs. Pendent acceptació DEV amb rols de lectura i escriptura, llistes de diversos alumnes, canvi de matrícula durant peticions, edició i conflictes, quatre tipus, Moodle, certificat, factures, OTP, SIF OFF/403 i moviments per origen/destí. Sense merge ni desplegament.
+
 ## 2026-11-21 (abast aclarit el 2026-11-22) · DEC-UI-FORM-AUTOCOMPLETE-OFF-2026-11-21-01 — Desactivar l'autocompletat només als formularis WEB d'inscripció i facturació
 
 **ACORDADA AMB ACLARIMENT EXPRESSAMENT APROVAT PER LA RESPONSABLE (22/11/2026):** aplicar `autocomplete="off"` a tots els camps editables dels formularis WEB de CURS, PACK, GRUP i facturació, inclosos els carregats per AJAX. **INTRANET QUEDA EXCLOSA**: hi emplena les dades l'equip i es manté el seu comportament d'autocompletat sense canvis. No esborra preemplenament del servidor ni impedeix tècnicament tots els autocompletats del navegador; no toca copiar/enganxar, Redsys ni regles fiscals. **Codi WEB en branca; validació navegadors/HTTP, merge i desplegament pendents.** [Decisió i prova](DEC-UI-FORM-AUTOCOMPLETE-OFF-2026-11-21-01.md).
