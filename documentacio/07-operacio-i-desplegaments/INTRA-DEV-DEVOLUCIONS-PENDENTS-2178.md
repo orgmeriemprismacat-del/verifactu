@@ -70,3 +70,13 @@ Substitueix la proposta de vista intra_dev anterior. No crear v_pending_refund_i
 ### Visor i evidència
 
 La pestanya de factures reutilitza Uc007InvoiceEntryPageTag i el fragment /alumnes/factura/#/enrollment/ amb cada matrícula obtinguda dels lots. Validat en fixture el destí, no la pàgina UC007 real. UC028 RefundRegistrationEvidenceVerifier imposa 4 MiB al justificant i una atestació independent que en vincula el SHA-256. Els 10 MB de la proposta visual no substitueixen aquest contracte. Sense càrrega independent ni extensió del límit.
+
+### FAC-044 · Vinculació de retorns UC028 completats · 12/12/2026
+
+La V5 ja invoca la conciliació a través de review_receipt i link_receipt. Requereix #2180 (verifiedTransitionalProjectionPlan i transitional_only), SIF_REFUND_REGISTRATION_UI_ENABLED, permisos d'escriptura UC028, gestió sobre el cas, permisos de ruta, gates anteriors i INTRA_PENDING_REFUNDS_RECONCILE_DEV / SIF_PENDING_REFUNDS_RECONCILE_DEV. Tot desactivat. No introdueix un nou registre bancari ni escriu PAGAMENT.
+
+1. El registre original UC028 ha de portar decision_ref FAC044:UUID del cas i prova independent. Seleccionar el mateix PDF/JPEG/PNG (màxim 4 MiB). La intranet llegeix el fitxer temporal de PHP i només transmet el SHA-256 al SIF, sense guardar una còpia. La custòdia correspon a RefundRegistrationEvidenceSource.
+2. El SIF cerca un únic registre COMPLETED per empremta i decisió. Torna a verificar el journal, l'atestació original, el beneficiari, la referència, la data Madrid, el mètode, els cèntims i la procedència per lot. La primera petició no consumeix reserva.
+3. Confirmació limitada a cinc minuts, vinculada a sessió, actor, comanda i versió. Es repeteix la validació abans de consumir lots i registrar l'esdeveniment. En resultat incert cal consultar l'historial. No repetir un retorn bancari ni crear un segon REFUND.
+
+Provat amb prova DOM Qt i respostes interceptades (dos mètodes, rebuig de tipus, canvi de dades, resposta incerta), node --check i python sif/tests/pending-refund-receipt-match.py amb SQLite per coincidència única, nul·la i ambigua. No equival a PHP 8.5, signatura real, multipart HTTP o MySQL 8. Cal validar límits PHP, rendiment del selector JSON i permisos abans d'activar. Pendents els productors, l'alta inicial UC028 amb font independent, el bloqueig transversal, la projecció WEB i la distribució dels avisos.

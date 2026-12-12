@@ -37,11 +37,17 @@ try {
     require_once dirname(__DIR__).'/Uc007InvoiceEntryPageTag.php';
     $invoiceEntry=Uc007InvoiceEntryPageTag::render()!=='';
     $write=PendingRefundInbox::writable($actor,$roles);
+    $reconcile=$write && getenv('INTRA_PENDING_REFUNDS_RECONCILE_DEV')==='1'
+        && getenv('SIF_REFUND_REGISTRATION_UI_ENABLED')==='1';
     $csrf='';
     if ($post) {
         if (!$write) throw new RuntimeException('Forbidden',403);
         IntranetPaymentLinkAuthorization::assertSameOrigin();
         IntranetMutationCsrf::assertValid('pending_refund_cases',$_SERVER);
+        if ($reconcile) {
+            $_SESSION['fac044_review_key']??=bin2hex(random_bytes(32));
+            $receiptKey=$_SESSION['fac044_review_key'];
+        }
         $name=trim(($user->getNom()?->get()??'').' '.($user->getCognom()?->get()??''));
         if ($name==='') throw new RuntimeException('Missing operator',403);
     } elseif ($write) {
@@ -54,6 +60,39 @@ try {
     exit('Accés no disponible');
 }
 try {
+    if ($post && isset($_FILES['proof'])) {
+        if (!$reconcile) throw new RuntimeException('Disabled',403);
+        $file=$_FILES['proof'];
+        if (($file['error']??null)!==UPLOAD_ERR_OK || !is_uploaded_file($file['tmp_name'])
+            || $file['size']<1 || $file['size']>4194304
+            || !in_array((new finfo(FILEINFO_MIME_TYPE))->file($file['tmp_name']),['application/pdf','image/png','image/jpeg'],true)) {
+            throw new RuntimeException('Invalid proof',409);
+        }
+        $action=$_POST['action']??'';
+        if (!in_array($action,['review_receipt','link_receipt'],true)) throw new RuntimeException('Invalid action',409);
+        $command=[
+            'name'=>$name,'case_id'=>$_POST['case_id']??null,'version'=>filter_var($_POST['version']??null,FILTER_VALIDATE_INT),
+            'action'=>$action,'cents'=>filter_var($_POST['cents']??null,FILTER_VALIDATE_INT),
+            'date'=>$_POST['date']??null,'reference'=>$_POST['reference']??null,'method'=>$_POST['method']??null,
+            'digest'=>hash_file('sha256',$file['tmp_name'])];
+        $binding=$command;
+        unset($binding['action']);
+        $binding['actor']=$actor;
+        $binding['issued']=($action==='review_receipt') ? time() : (int)($_POST['issued']??0);
+        $approval=hash_hmac('sha256',json_encode($binding,JSON_THROW_ON_ERROR),$receiptKey);
+        if ($action==='link_receipt' && ($binding['issued']>time() || time()-$binding['issued']>300
+            || !is_string($_POST['approval']??null) || !hash_equals($approval,$_POST['approval']))) {
+            throw new RuntimeException('Review required',409);
+        }
+        $result=PendingRefundInbox::dispatch($actor,array_merge($roles,['FAC044_WRITE']),$command);
+        if ($action==='review_receipt') {
+            $result['review']['approval']=$approval;
+            $result['review']['issued']=$binding['issued'];
+        }
+        header('Content-Type: application/json; charset=utf-8');
+        echo json_encode($result['review'],JSON_THROW_ON_ERROR);
+        exit;
+    }
     if ($post) {
         $cmd=json_decode(file_get_contents('php://input',false,null,0,8193),true,5,JSON_THROW_ON_ERROR);
         if (!is_array($cmd) || !in_array($cmd['action']??null,['start','incident','resolve','authorize','retain'],true)
@@ -84,7 +123,7 @@ try {
 <main><header><div><small>PrisMa　 /　 Intranet DEV　 /　 Gestió</small><h1>Gestió de devolucions</h1></div>
 <a href="/">Tornar a la intranet</a></header>
 <p id="status" role="status">No s’ha pogut carregar la cua de devolucions. Els imports no estan disponibles.</p>
-<div id="inbox" data-invoices="<?= (int)$invoiceEntry ?>" data-csrf="<?= htmlspecialchars($csrf,ENT_QUOTES,'UTF-8') ?>" hidden>
+<div id="inbox" data-reconcile="<?= (int)$reconcile ?>" data-invoices="<?= (int)$invoiceEntry ?>" data-csrf="<?= htmlspecialchars($csrf,ENT_QUOTES,'UTF-8') ?>" hidden>
 <div class="cards" id="cards"></div>
 <div class="layout"><aside id="menu" aria-label="Estats"></aside>
 <article><section><h2 id="heading"></h2><small class="right" id="count" aria-live="polite"></small></section>

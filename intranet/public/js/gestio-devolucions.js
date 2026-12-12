@@ -123,6 +123,7 @@ function draw() {
         <td>${c.age_days} ${c.age_days===1?'dia':'dies'}</td><td><b>${eur(c.value)}</b>　›</td></tr>`).join('');
     $('foot').textContent=!list.length?'Cap coincidència.':page===6?'Les decisions pendents encara no autoritzen cap retorn.':'Total de la selecció · '+eur(sum(list));
 }
+const canLink=c=>editable && $('inbox').dataset.reconcile==='1' && c.manage===true && c.g<2 && c.charges.length>0;
 function payment(c) {
     const charges=c.charges.map(p=>'<div class="line">'+esc(p.method)+' · '+esc(p.reference)+' · '+esc(p.owner)+' · '+eur(p.cents)+'</div>').join('');
     const context='<h3>Cobrament original</h3>'+(charges||'Atribució pendent de revisió')+
@@ -131,12 +132,83 @@ function payment(c) {
     return `<div class="cols"><div><div class="panel"><h3>${glyph.Wallet}Import retornat</h3>
         <div class="choose"><button id="total">Total pendent</button><button id="partial">Parcial</button></div>
         <div class="pair"><label>Import (€)<input id="value" inputmode="decimal"></label>
-        <label>Data del retorn<input type="date"></label></div><p id="balance" class="hint" role="status"></p></div>
+        <label>Data del retorn<input id="returnDay" type="date"></label></div><p id="balance" class="hint" role="status"></p></div>
         <div class="panel"><h3>${glyph.CreditCard}Com s’ha fet el retorn?</h3>
         <div class="choose"><button id="redsys">Redsys</button><button id="bank">Transferència</button></div>
         <div id="method"></div></div></div><div><div class="panel"><h3>${glyph.FileText}Justificant del retorn</h3>
-        <div class="drop">Justificant de fins a 4 MiB. Pendent de connexió a la verificació privada d’UC-028.<br><button disabled>Seleccionar fitxer</button></div></div>
-        <div class="panel">${context}<label>Observacions internes<textarea disabled></textarea></label></div></div></div>`;
+        <div class="drop" id="drop">${canLink(c)?`Selecciona el mateix justificant que acredita el retorn registrat. PDF, JPG o PNG · 4 MiB.
+        <input id="proof" type="file" accept="image/png,image/jpeg,application/pdf" aria-label="Justificant">
+        <b id="attached"></b><button id="removeProof" hidden>Treure</button>`:'La verificació privada del justificant encara no està habilitada.'}</div>
+        <p id="proofStatus" class="hint" role="status"></p></div>
+        <div class="panel">${context}</div></div></div>`;
+}
+function bindReceipt(c) {
+    if (!$('proof')) return;
+    const field=$('proof'), msg=$('proofStatus'), submit=$('reviewReturn'), region=$('inside');
+    let file=null, approval='', issued=0, busy=false;
+    const reset=()=>{
+        approval='';
+        msg.textContent='';
+        submit.textContent='Comprovar el justificant';
+        submit.disabled=busy||!file;
+    };
+    function choose(f){
+        file=null;
+        if(f && f.size>0 && f.size<=4194304 && ['image/jpeg','image/png','application/pdf'].includes(f.type)) file=f;
+        $('attached').textContent=file?file.name:'';
+        $('removeProof').hidden=!file;
+        reset();
+        if(f&&!file) msg.textContent='Selecciona un PDF, JPG o PNG de fins a 4 MiB.';
+    }
+    field.onchange=()=>{choose(field.files[0]);field.value='';};
+    $('removeProof').onclick=()=>choose(null);
+    const drop=$('drop');
+    drop.ondragover=e=>e.preventDefault();
+    drop.ondrop=e=>{e.preventDefault();if(!busy)choose(e.dataTransfer.files[0]);};
+    region.addEventListener('input',reset);
+    region.addEventListener('click',e=>{
+        if(e.target.closest('.choose button')) reset();
+    });
+    submit.onclick=async()=>{
+        if(!file||busy) return;
+        const parts=/^([0-9]{1,10})(?:[,.]([0-9]{1,2}))?$/.exec($('value').value.trim());
+        const cents=parts? Number(parts[1])*100+Number((parts[2]||'').padEnd(2,'0')):0;
+        const reference=$('returnRef').value.trim(), date=$('returnDay').value;
+        const method=$('bank').getAttribute('aria-pressed')==='true'?'TRANSFERENCIA':'REDSYS';
+        if(!date||!reference||cents<1||($('value').readOnly?cents!==c.due:cents>=c.due)){
+            msg.textContent='Revisa la data, la referència del retorn i l’import.';return;
+        }
+        const applying=Boolean(approval);
+        const body=new FormData();
+        const fields={case_id:c.case_id,version:c.version,method,cents,reference,date,approval,issued,
+            action:applying?'link_receipt':'review_receipt'};
+        for(const [key,v] of Object.entries(fields)) body.append(key,String(v));
+        body.append('proof',file,'justificant');
+        busy=true;submit.disabled=true;
+        const controls=Array.from(region.querySelectorAll('input, button, select, textarea')).filter(el=>!el.disabled);
+        controls.forEach(el=>el.disabled=true);
+        let retry=true;
+        try{
+            const res=await fetch('/gestio/devolucions/',{method:'POST',credentials:'same-origin',redirect:'error',
+                headers:{'X-CSRF-Token':token,'X-Requested-With':'XMLHttpRequest'},body});
+            if(!res.ok) throw new Error();
+            const review=await res.json();
+            if(applying){retry=false;location.reload();return;}
+            if(!/^[a-f0-9]{64}$/.test(review.approval)||review.remaining!==c.due-cents) throw new Error();
+            approval=review.approval;issued=review.issued;
+            msg.textContent='Retorn verificat · '+review.beneficiary+' · '+eur(cents)+' · '+reference+
+                '. Quedaran pendents '+eur(review.remaining)+'. No es farà cap operació bancària.';
+            submit.textContent='Confirmar la vinculació amb l’expedient';
+        } catch {
+            approval='';
+            retry=!applying;
+            msg.textContent=applying?'Resultat incert. Actualitza la pàgina i comprova l’historial abans de continuar.':
+                'No s’ha pogut verificar un retorn únic ja registrat. Revisa les dades i el justificant amb Gestió.';
+        } finally {
+            busy=false;
+            if(retry){controls.forEach(el=>el.disabled=false);submit.disabled=false;}
+        }
+    };
 }
 function bindPayment(c) {
     if (!$('value')) return;
@@ -155,8 +227,10 @@ function bindPayment(c) {
     }
     function method(i) {
         select(['redsys','bank'],i);
-        $('method').innerHTML=i?'<label>Beneficiari<input disabled></label><div class="pair"><label>Últims 4 dígits de l’IBAN<input disabled></label><label>Referència bancària<input disabled></label></div>':
-            '<label>Comanda original de Redsys<select disabled>'+c.charges.filter(p=>p.method==='Redsys').map(p=>'<option>'+esc(p.reference)+'</option>').join('')+'</select></label><label>Referència del retorn de Redsys<input disabled></label>';
+        $('method').innerHTML=(i?'<small>Beneficiari verificat amb el justificant · No introdueixis l’IBAN complet</small>':
+            '<small>Comanda original de Redsys</small>'+c.charges.filter(p=>p.method==='Redsys').map(p=>esc(p.reference)).join(', '))+
+            '<label>'+(i?'Referència de la transferència':'Referència del retorn de Redsys')+
+            '<input maxlength="120" id="returnRef" '+(canLink(c)?'':'disabled')+'></label>';
     }
     $('total').onclick=()=>amount(0);
     $('partial').onclick=()=>amount(1);
@@ -241,7 +315,7 @@ function openCase(c) {
         : '';
     const invoices=c.invoices.map(f=>'<tr><td>'+esc(f.number)+'</td><td>'+esc(f.type)+'</td><td>'+esc(f.related||'—')+'</td><td>'+eur(f.cents)+'</td></tr>').join('');
     const log=c.history.map(h=>'<div class="line"><small>'+esc(h.date)+' · '+esc(h.actor)+'</small>'+esc(h.event)+'</div>').join('');
-    $('detail').innerHTML=`<nav id="tabs"><button>${glyph.Wallet}${c.g<2?'Registrar devolució':'Expedient'}</button>
+    $('detail').innerHTML=`<nav id="tabs"><button>${glyph.Wallet}${c.g<2?'Vincular devolució':'Expedient'}</button>
         <button>${glyph.ReceiptText}Factures relacionades</button><button>${glyph.History}Historial</button></nav>
         <div id="inside"><div class="row"><h2>${esc(c.course)}</h2>${badge(c)}
         <span class="right">${esc(c.course_code)} · ${esc(c.dni)} · ${esc(c.origin)}</span></div>
@@ -251,16 +325,18 @@ function openCase(c) {
         <div data-panel><div id="workflow"></div>${payment(c)}</div>
         <div data-panel hidden>${entries}<table><thead><tr><th>Document</th><th>Tipus</th><th>Relacionada</th><th>Import</th></tr></thead><tbody>${invoices}</tbody></table>${invoices?'':'Sense documents visibles'}</div>
         <div data-panel hidden>${log||'Sense anotacions visibles'}</div></div>
-        <footer id="bar">No es poden registrar moviments bancaris des d’aquesta pantalla.${c.g<2?'<button class="primary right" disabled>Revisar el retorn</button>':''}</footer>`;
+        <footer id="bar">No es poden registrar moviments bancaris des d’aquesta pantalla.${c.g<2?'<button id="reviewReturn" class="primary right" disabled>Comprovar el justificant</button>':''}</footer>`;
     const tabs=$('tabs').querySelectorAll('button');
     tabs.forEach((button,i)=>button.onclick=()=>{
         tabs.forEach((b,j)=>b.classList.toggle('on',i===j));
         $('inside').querySelectorAll('[data-panel]').forEach((el,j)=>el.hidden=i!==j);
+        if($('reviewReturn')) $('reviewReturn').hidden=i!==0;
         $('inside').scrollTop=0;
     });
     tabs[0].click();
     bindPayment(c);
     bindWorkflow(c);
+    bindReceipt(c);
     $('modal').showModal();
 }
 $('close').onclick=()=>$('modal').close();

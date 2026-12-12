@@ -6,6 +6,8 @@ use Prisma\Sif\Http\JsonResponse;
 use Prisma\Sif\Repository\InternalApiRequestRepository;
 use Prisma\Sif\Service\InternalApiAuthenticator;
 use Prisma\Sif\Service\PendingRefundCases;
+use Prisma\Sif\Service\RefundRegistrationWorkflow;
+use Prisma\Sif\Service\RefundRegistrationConfiguration;
 
 require dirname(__DIR__,3).'/src/autoload.php';
 header('Cache-Control: no-store');
@@ -35,7 +37,20 @@ try {
         exit;
     }
     $db->beginTransaction();
-    if ($write) {
+    $receipt=in_array($cmd['action']??null,['review_receipt','link_receipt'],true);
+    if ($receipt) {
+        $config=RefundRegistrationConfiguration::fromEnvironment($base);
+        $policy=$config['refund_registration']??[];
+        $allowed=array_map('strtoupper',$policy['write_roles']??[]);
+        $roles=array_diff($identity['roles'],['FAC044_WRITE','FAC044_READ']);
+        if (getenv('SIF_PENDING_REFUNDS_RECONCILE_DEV')!=='1'
+            || ($policy['enabled']??false)!==true || ($policy['transitional_only']??false)!==true
+            || !method_exists(RefundRegistrationWorkflow::class,'verifiedTransitionalProjectionPlan')
+            || !array_intersect($roles,$allowed)) {
+            throw new DomainException();
+        }
+        $result=['ok'=>true,'review'=>$service->matchReceipt($actor,$cmd['name'],$cmd,$config,$cmd['action']==='link_receipt')];
+    } elseif ($write) {
         $service->transition($actor,$cmd['name'],$cmd['case_id'],$cmd['version'],$cmd['action'],$cmd['reason']);
         $result=['ok'=>true];
     } else {

@@ -223,7 +223,7 @@ final class PendingRefundCases
      * workflow, never from an operator entering an amount or a receipt filename.
      * Does not call registerPayment, touch WEB or enqueue a second UC028 notice.
      */
-    public function reconcile(string $id, string $registration, string $actor, string $name, array $config): void
+    public function reconcile(string $id, string $registration, string $actor, string $name, array $config, bool $apply=true): void
     {
         $this->transactionRequired();
         self::requireValid(trim($name)!=='' && preg_match('/^[0-9a-f]{64}$/D',$registration)===1);
@@ -244,6 +244,8 @@ final class PendingRefundCases
         $journal=(new RefundRegistrationJournal())->load($this->db,$registration);
         self::requireValid(($journal['state']??null)==='COMPLETED'
             && ($journal['input']['decision_ref']??null)==='FAC044:'.$id);
+        $verified=(new RefundRegistrationEvidenceSource($config))->load($journal['input']['evidence_id']);
+        self::requireValid(hash_equals($journal['evidence_hash'],(new RefundRegistrationJournal())->hash($verified)));
         $workflow=new RefundRegistrationWorkflow($this->db,$config);
         // Supplied by #2180. Remain unavailable on older SIF installations.
         if (!method_exists($workflow,'verifiedTransitionalProjectionPlan')) {
@@ -269,13 +271,19 @@ final class PendingRefundCases
             }
             self::requireValid($part===$entry['refund_cents']);
         }
+        $locked=$this->query('SELECT enrollment_id,lot_uuid,reserved_cents FROM pending_refund_lot
+            WHERE case_id=? ORDER BY enrollment_id,lot_uuid FOR UPDATE',[$id]);
+        $available=[];
+        $sum=0;
+        foreach ($locked as $lot) {
+            $available[(int)$lot['enrollment_id']][$lot['lot_uuid']]=(int)$lot['reserved_cents'];
+            $sum+=(int)$lot['reserved_cents'];
+        }
+        self::requireValid($sum===(int)$r['reserved_cents']);
         $allocated=0;
         foreach ($consumption as $enrollment=>$parts) {
             foreach ($parts as $lot=>$cents) {
-                $changed=$this->query('UPDATE pending_refund_lot SET reserved_cents=reserved_cents-?
-                    WHERE case_id=? AND enrollment_id=? AND lot_uuid=? AND reserved_cents>=?',
-                    [$cents,$id,$enrollment,$lot,$cents]);
-                self::requireValid($changed->rowCount()===1);
+                self::requireValid(($available[$enrollment][$lot]??0)>=$cents);
                 $allocated+=$cents;
             }
         }
@@ -284,12 +292,71 @@ final class PendingRefundCases
         $confirmed=(int)$r['confirmed_cents']+$n;
         $state=$remaining===0?'COMPLETED':'PARTIAL';
         Policy::project($state,(int)$r['requested_cents'],(int)$r['authorized_cents'],$confirmed,$remaining);
+        if (!$apply) return;
+        foreach ($consumption as $enrollment=>$parts) {
+            foreach ($parts as $lot=>$cents) {
+                $changed=$this->query('UPDATE pending_refund_lot SET reserved_cents=reserved_cents-?
+                    WHERE case_id=? AND enrollment_id=? AND lot_uuid=? AND reserved_cents>=?',
+                    [$cents,$id,$enrollment,$lot,$cents]);
+                self::requireValid($changed->rowCount()===1);
+            }
+        }
         $version=(int)$r['version']+1;
         $this->query('UPDATE pending_refund_case SET state=?,confirmed_cents=?,reserved_cents=?,version=? WHERE case_id=?',
             [$state,$confirmed,$remaining,$version,$id]);
-        $this->event($id,$version,$actor,$name,$state,RefundRegistrationSourceResolver::amount($n).' EUR');
+        $this->event($id,$version,$actor,$name,$state,RefundRegistrationSourceResolver::amount($n).' EUR · '
+            .$verified['method'].' · '.substr($verified['settled_at'],0,10).' · Justificant verificat');
         $this->query('INSERT INTO pending_refund_settlement(registration_id,uuid_payment,case_id,version,cents)
             VALUES(?,?,?,?,?)',[$registration,$plan['uuid_payment'],$id,$version,$n]);
+    }
+
+    /**
+     * Match only a completed UC028 journal entry. The browser never supplies a
+     * registration ID, operator identity, payment, allocation or remaining balance.
+     */
+    public function matchReceipt(string $actor, string $name, array $cmd, array $config, bool $apply): array
+    {
+        $this->transactionRequired();
+        $id=$cmd['case_id'];
+        self::requireValid(is_string($id) && preg_match('/^[a-f0-9]{64}$/D',$cmd['digest'])===1
+            && is_int($cmd['version']) && is_int($cmd['cents']) && $cmd['cents']>0
+            && in_array($cmd['method'],['REDSYS','TRANSFERENCIA'],true));
+        $ids=$this->query('SELECT DISTINCT l.enrollment_id FROM pending_refund_lot l
+            JOIN pending_refund_access a ON a.case_id=l.case_id
+            WHERE l.case_id=? AND a.actor_id=? AND a.can_manage=1 ORDER BY l.enrollment_id',
+            [$id,$actor])->fetchAll(PDO::FETCH_COLUMN);
+        self::requireValid($ids!==[]);
+        foreach ($ids as $enrollment) (new Locks())->lockInscription($this->db,(int)$enrollment);
+        $row=$this->query('SELECT c.version,c.state,c.reserved_cents FROM pending_refund_case c
+            JOIN pending_refund_access a ON a.case_id=c.case_id
+            WHERE c.case_id=? AND a.actor_id=? AND a.can_manage=1 FOR UPDATE',[$id,$actor])->fetch(PDO::FETCH_ASSOC);
+        self::requireValid($row && (int)$row['version']===$cmd['version']
+            && in_array($row['state'],['AUTHORIZED','IN_PROGRESS','PARTIAL'],true)
+            && $cmd['cents']<=(int)$row['reserved_cents']);
+        $matches=$this->query("SELECT DISTINCT RESOURCE_ID FROM sif_audit_event
+            WHERE RESOURCE_TYPE='REFUND_REGISTRATION_CASE'
+            AND JSON_UNQUOTE(JSON_EXTRACT(CHANGESET_JSON,'$.case.state'))='COMPLETED'
+            AND JSON_UNQUOTE(JSON_EXTRACT(CHANGESET_JSON,'$.case.input.decision_ref'))=?
+            AND JSON_UNQUOTE(JSON_EXTRACT(CHANGESET_JSON,'$.case.evidence.source_evidence_sha256'))=?
+            LIMIT 2",['FAC044:'.$id,$cmd['digest']])->fetchAll(PDO::FETCH_COLUMN);
+        self::requireValid(count($matches)===1);
+        $registration=$matches[0];
+        $journal=new RefundRegistrationJournal();
+        $case=$journal->load($this->db,$registration);
+        self::requireValid(($case['state']??null)==='COMPLETED'
+            && ($case['input']['decision_ref']??null)==='FAC044:'.$id);
+        $evidence=$case['evidence'];
+        self::requireValid(hash_equals($case['evidence_hash'],$journal->hash($evidence))
+            && hash_equals($evidence['source_evidence_sha256'],$cmd['digest'])
+            && $evidence['method']===$cmd['method']
+            && $evidence['reference']===$cmd['reference']
+            && substr($evidence['settled_at'],0,10)===$cmd['date']
+            && RefundRegistrationSourceResolver::cents($evidence['amount'])===$cmd['cents']);
+        self::requireValid(!$this->query('SELECT 1 FROM pending_refund_settlement WHERE registration_id=? FOR UPDATE',
+            [$registration])->fetchColumn());
+        $this->reconcile($id,$registration,$actor,$name,$config,$apply);
+        return ['remaining'=>(int)$row['reserved_cents']-$cmd['cents'],
+            'beneficiary'=>$evidence['beneficiary']['name']];
     }
 
     public function inbox(string $actor): array

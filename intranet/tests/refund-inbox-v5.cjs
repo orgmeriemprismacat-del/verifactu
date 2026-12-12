@@ -13,6 +13,7 @@ let html='<!doctype html>'+read('app/pages/gestio-devolucions.php').split('<!doc
 html=html.replace(/<link rel="stylesheet".*>/,'<style>'+read('public/css/gestio-devolucions.css')+'</style>')
  .replace(/<script defer.*script>/,'').replace('<?= $payload ?>',JSON.stringify(cases).replaceAll('<','\\u003c'));
 html=html.replace(/data-invoices="[^"]*"/,'data-invoices="1"').replace(/data-csrf="[^"]*"/,'data-csrf="'+'a'.repeat(64)+'"');
+html=html.replace(/data-reconcile="[^"]*"/,'data-reconcile="1"');
 const test=async()=>{
  const el=id=>document.getElementById(id);
  function check(ok){if(!ok)throw Error('FAC-044 assertion failed');}
@@ -29,6 +30,28 @@ const test=async()=>{
  el('tabs').children[2].click();check(el('inside').innerText.includes('Alta'));
  el('tabs').children[0].click();check(el('value').value==='35,00' && el('bar').querySelector('button').disabled);
  let sent;
+ el('returnDay').value='2026-12-10';
+ el('returnRef').value='R-12';
+ const drop=f=>el('drop').ondrop({preventDefault(){},dataTransfer:{files:[f]}});
+ drop(new File(['x'],'bad.txt',{type:'text/plain'}));
+ check(el('reviewReturn').disabled);
+ drop(new File(['proof'],'proof.pdf',{type:'application/pdf'}));
+ check(!el('reviewReturn').disabled);
+ window.fetch=async (url,options)=>{sent=options;return {ok:true,json:async()=>({approval:'a'.repeat(64),issued:123,remaining:6500,beneficiary:'Prova'})};};
+ await el('reviewReturn').onclick();
+ check(sent.body.get('action')==='review_receipt' && sent.body.get('method')==='TRANSFERENCIA' && sent.body.get('cents')==='3500');
+ check(el('proofStatus').textContent.includes('65,00'));
+ el('redsys').click();
+ el('returnRef').value='R-13';
+ await el('reviewReturn').onclick();
+ check(sent.body.get('action')==='review_receipt' && sent.body.get('method')==='REDSYS');
+ window.fetch=async (url,options)=>{sent=options;return {ok:false};};
+ await el('reviewReturn').onclick();
+ check(sent.body.get('action')==='link_receipt' && sent.body.get('issued')==='123' && el('reviewReturn').disabled);
+ el('modal').close();
+ await new Promise(resolve=>setTimeout(resolve,80));
+ el('rows').querySelector('button').click();
+ sent=null;
  window.fetch=async (url,options)=>{sent=options;return {status:409};};
  document.querySelector('[data-command=incident]').click();
  el('submitCase').click();check(!sent);
