@@ -40,3 +40,32 @@ foreach (['invoice_before_payment_detected'=>true,'fund_attribution_review_requi
     verify2008(!IntranetCancellationCommand::automatic($row,[$key=>$v]+$snapshot,$zero));
 }
 echo "OK cancellation decisions\n";
+
+$midnight=new DateTimeImmutable('2026-12-17 00:00:00',new DateTimeZone('Europe/Madrid'));
+verify2008(IntranetCancellationModal::tutorDue('1','2026-12-01',$midnight->modify('-1 second')));
+verify2008(!IntranetCancellationModal::tutorDue('1','2026-12-01',$midnight));
+$db=new PDO('sqlite::memory:');
+$notices=new ReflectionMethod(IntranetCancellationCommand::class,'notices');
+$read=static fn(string $state)=>$notices->invoke(null,$db,['state'=>$state,'ANY'=>'2026','CURS'=>'EE','MES'=>'12','Grup'=>'A']);
+verify2008($read('0')===['tutor_hash'=>null]);
+$db->exec("CREATE TABLE curs(ID_CURS,ID_AULA,DATAF);
+    CREATE TABLE aula(ID_AULA,AULA,ID_CUHO INTEGER);
+    INSERT INTO curs VALUES ('2026EE12',1,'2020-01-01');
+    INSERT INTO aula VALUES (1,'A',2)");
+verify2008($read('1')===['tutor_hash'=>null]);
+$db->exec("UPDATE curs SET DATAF='2099-12-01';
+    CREATE TABLE rel_cuho(id_cuho INTEGER,id_hono);
+    CREATE TABLE honoraris(ID,DNI_TUTOR,PERFIL);
+    CREATE TABLE personal(DNI,NOM,MAIL_PRISMA);
+    INSERT INTO honoraris VALUES(3,'T','tutor');
+    INSERT INTO rel_cuho VALUES(2,3)");
+foreach (['missing','unique','duplicate'] as $case) {
+    if ($case!=='missing') $db->exec("INSERT INTO personal VALUES('T','Tutoria',' Test@example.org ')");
+    try {
+        $result=$read('1');
+        verify2008($case==='unique' && $result===['tutor_hash'=>hash('sha256','test@example.org')]);
+    } catch (RuntimeException $error) {
+        verify2008($case!=='unique' && $error->getCode()===409);
+    }
+}
+echo "OK tutor eligibility and identity\n";

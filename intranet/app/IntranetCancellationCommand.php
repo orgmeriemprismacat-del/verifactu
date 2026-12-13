@@ -82,15 +82,19 @@ final class IntranetCancellationCommand
 
     private static function notices(PDO $db,array $row): array
     {
-        $course=self::one($db,"SELECT c.DATAF,p.MAIL_PRISMA FROM curs c
-            JOIN aula a ON a.ID_AULA=c.ID_AULA JOIN rel_cuho r ON a.ID_CUHO=r.id_cuho
-            JOIN honoraris h ON h.ID=r.id_hono JOIN personal p ON p.DNI=h.DNI_TUTOR
-            WHERE c.ID_CURS=? AND a.AULA=? AND h.PERFIL='tutor' LIMIT 2",
-            [$row['ANY'].$row['CURS'].$row['MES'],$row['Grup']]);
+        if ((string)$row['state']==='0') return ['tutor_hash'=>null];
+        self::ensure((string)$row['state']==='1');
+        $edition=[$row['ANY'].$row['CURS'].$row['MES'],$row['Grup']];
+        $course=self::one($db,"SELECT c.DATAF,a.ID_CUHO FROM curs c
+            JOIN aula a ON a.ID_AULA=c.ID_AULA WHERE c.ID_CURS=? AND a.AULA=? LIMIT 2",$edition);
         self::ensure($course!==null && IntranetCancellationModal::day((string)$course['DATAF'])!==null);
         $tutor=null;
         if (IntranetCancellationModal::tutorDue((string)$row['state'],(string)$course['DATAF'],new DateTimeImmutable())) {
-            $mail=strtolower(trim((string)$course['MAIL_PRISMA']));
+            $recipient=self::one($db,"SELECT p.MAIL_PRISMA,p.NOM FROM rel_cuho r
+                JOIN honoraris h ON h.ID=r.id_hono JOIN personal p ON p.DNI=h.DNI_TUTOR
+                WHERE r.id_cuho=? AND h.PERFIL='tutor' LIMIT 2",[$course['ID_CUHO']]);
+            self::ensure(trim((string)($recipient['NOM']??''))!=='','Cal verificar la tutoria.');
+            $mail=strtolower(trim((string)$recipient['MAIL_PRISMA']));
             self::ensure((bool)filter_var($mail,FILTER_VALIDATE_EMAIL),'Cal verificar el correu de tutoria.');
             $tutor=hash('sha256',$mail);
         }

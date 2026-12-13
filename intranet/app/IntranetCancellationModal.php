@@ -63,7 +63,7 @@ final class IntranetCancellationModal
             $out .= $signature.'</details>';
         }
         $end = (string)($c['DATAF'] ?? '');
-        if (($e['INSCRIT'] ?? '') == '1' && (!self::day($end) || empty($c['TUTOR_NOM']))) {
+        if (($e['INSCRIT'] ?? '') == '1' && (!self::day($end) || (self::tutorDue('1',$end,new DateTimeImmutable()) && empty($c['TUTOR_NOM'])))) {
             return $out.'<p>Cal verificar la tutoria i la data de fi.</p>';
         }
         if (self::tutorDue((string)$e['INSCRIT'],$end,new DateTimeImmutable())) {
