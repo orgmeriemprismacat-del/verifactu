@@ -49,7 +49,7 @@ with tempfile.TemporaryDirectory() as tmp:
     source = pathlib.Path(tmp) / 'fixture.php'
     for fixture, expected, code in [(OLD, EXPECTED, 1), (CLEAN, [], 0)]:
         source.write_text(fixture, encoding='utf-8')
-        result = subprocess.run([PHP, str(SCANNER), tmp], capture_output=True, text=True, check=False, timeout=30)
+        result = subprocess.run([PHP, '-d', 'error_reporting=32767', '-d', 'display_errors=stderr', '-d', 'log_errors=0', str(SCANNER), tmp], capture_output=True, text=True, check=False, timeout=30)
         findings = [line.split(': ', 1)[1] for line in result.stdout.splitlines() if line.startswith('fixture.php:')]
         if result.returncode != code or findings != expected or result.stderr:
             raise SystemExit(f'FAIL: exit={result.returncode} findings={findings!r}\n{result.stdout}\n{result.stderr}')
