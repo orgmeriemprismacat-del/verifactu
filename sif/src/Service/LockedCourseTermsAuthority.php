@@ -14,6 +14,8 @@ final class LockedCourseTermsAuthority implements CourseTermsAuthority
     {
         if (!$web->inTransaction() || !$sif->inTransaction() || trim($actor)===''
             || $row['TIPUS_INSC']!=='I' || (string)$row['INSCRIT']!=='1'
+            || (int)($context['inscription']['IDPAG']??0)!==(int)($row['IDPAG']??0)
+            || ($context['inscription']['DNI']??null)!==$row['DNI']
             || (int)$context['inscription']['ID']!==(int)$row['ID']) throw new \DomainException('REVIEW');
         $stmt=$web->prepare('SELECT c.NOM_CURS,p.IMPORT FROM inscripcions i
             INNER JOIN curs c ON c.ANY=i.ANY AND c.MES=i.MES AND c.CURS=i.CURS
@@ -28,17 +30,19 @@ final class LockedCourseTermsAuthority implements CourseTermsAuthority
         $tariff=TransitionalCourseTerms::cents((string)$prices[0]['IMPORT']);
         $funds=($this->funds)($sif,$web,$actor,$context,$row,$command);
         if (($funds['authorized']??null)!==true || ($funds['attributed']??null)!==true
-            || ($funds['reservations_clear']??null)!==true || ($funds['fiscal_clear']??null)!==true
+            || ($funds['fiscal_clear']??null)!==true
             || !is_int($funds['confirmed_cents']??null) || $funds['confirmed_cents']<0) {
             throw new \DomainException('REVIEW');
         }
+        $confirmed=CourseTermsSharedChecks::verify($sif,$row,$funds);
+        // Notifications already received, active OTP sessions and pricing still need PAY evidence.
         $pay=($this->pay)($sif,$web,$actor,$context,$row,$command);
         if (($pay['individual']??null)!==true || ($pay['otp_valid']??null)!==true
             || ($pay['intents_clear']??null)!==true || ($pay['sessions_safe']??null)!==true
             || ($pay['pricing_valid']??null)!==true || !$web->inTransaction() || !$sif->inTransaction()) {
             throw new \DomainException('REVIEW');
         }
-        $proof=['approved'=>true,'confirmed_cents'=>$funds['confirmed_cents'],'tariff_cents'=>$tariff];
+        $proof=['approved'=>true,'confirmed_cents'=>$confirmed,'tariff_cents'=>$tariff];
         if (($command['send']??false)===true) {
             if (!is_string($pay['public_agreement']??null) || $pay['public_agreement']!==$row['pag_observacions']
                 || !is_string($pay['recipient']??null) || $pay['recipient']!==$row['CORREU']) {
