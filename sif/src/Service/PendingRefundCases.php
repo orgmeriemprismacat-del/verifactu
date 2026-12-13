@@ -19,6 +19,8 @@ final class PendingRefundCases
         'resolve' => 'Incidència resolta',
         'retain' => 'Diners conservats',
         'authorize' => 'Retorn autoritzat',
+        'split' => 'Retorn parcial autoritzat',
+        'note' => 'Observació interna',
     ];
 
     public function __construct(private PDO $db)
@@ -73,12 +75,16 @@ final class PendingRefundCases
             self::requireValid(is_string($display[$k] ?? null) && trim($display[$k]) !== '');
         }
         foreach (['invoices','charges'] as $k) self::requireValid(is_array($display[$k] ?? null) && array_is_list($display[$k]));
-        $display = array_intersect_key($display, array_flip(['reference','student','dni','course','course_code','origin','invoices','charges']));
-        foreach (['charges'=>['reference','owner','method','cents'],'invoices'=>['number','type','related','cents']] as $group=>$keys) {
+        foreach (['session_label','requester','reason','notes','payer','beneficiary'] as $field) {
+            if (isset($display[$field])) self::requireValid(is_string($display[$field]) && mb_strlen($display[$field])<=1000);
+        }
+        if (isset($display['net_coverage_cents'])) self::requireValid(is_int($display['net_coverage_cents']));
+        $display = array_intersect_key($display, array_flip(['reference','student','dni','course','course_code','origin','invoices','charges','session_label','requester','reason','notes','payer','beneficiary','net_coverage_cents']));
+        foreach (['charges'=>['reference','owner','method','cents','date'],'invoices'=>['number','type','related','cents']] as $group=>$keys) {
             foreach ($display[$group] as $idx=>$row) {
                 self::requireValid(is_array($row) && is_int($row['cents']??null));
                 foreach ($keys as $field) {
-                    if ($field!=='cents' && $field!=='related') self::requireValid(is_string($row[$field]??null));
+                    if ($field!=='cents' && $field!=='related' && $field!=='date') self::requireValid(is_string($row[$field]??null));
                 }
                 $display[$group][$idx]=array_intersect_key($row,array_flip($keys));
             }
@@ -135,17 +141,20 @@ final class PendingRefundCases
         return $id;
     }
 
-    private function event(string $id,int $version,string $actor,string $name,string $action,string $reason): void
+    private function event(string $id,int $version,string $actor,string $name,string $action,string $reason,array $allocation=[]): void
     {
-        $this->query('INSERT INTO pending_refund_event(case_id,version,actor_id,actor_name,action_name,reason)
-            VALUES(?,?,?,?,?,?)',[$id,$version,$actor,$name,$action,$reason]);
-        if ($action==='incident') {
+        $this->query('INSERT INTO pending_refund_event(case_id,version,actor_id,actor_name,action_name,reason,allocation_json)
+            VALUES(?,?,?,?,?,?,?)',[$id,$version,$actor,$name,$action,$reason,$allocation===[]?null:json_encode($allocation,JSON_THROW_ON_ERROR)]);
+        $paid=in_array($action,['PARTIAL','COMPLETED'],true);
+        if ($action==='incident' || $paid) {
+            $targets=$paid?self::MANAGEMENT_TARGETS:self::INCIDENT_TARGETS;
+            $prefix=$paid?'REFUND_MANAGEMENT_':'REFUND_INCIDENT_';
             // The sender must re-read the event and check current grants. Do not copy
             // the subject, reason, student or operator into a transport payload.
             $outbox = new NotificationOutboxRepository(new UuidGenerator());
-            foreach (self::INCIDENT_TARGETS as $target=>$address) {
+            foreach ($targets as $target=>$address) {
                 $outbox->enqueue($this->db,[
-                    'template_code'=>$target==='intranet'?'REFUND_INCIDENT_INTRA':'REFUND_INCIDENT_EMAIL',
+                    'template_code'=>$prefix.($target==='intranet'?'INTRA':'EMAIL'),
                     'template_version'=>'FAC044-v1',
                     'correlation_id'=>$id,
                     'recipient_type'=>'REFUND_OPERATOR',
@@ -156,6 +165,11 @@ final class PendingRefundCases
             }
         }
     }
+
+    public const MANAGEMENT_TARGETS = [
+        'resguard'=>'resguard.gestio@formacio.prisma.cat',
+        'intranet'=>'FAC044_AUTHORIZED_OPERATORS',
+    ];
 
     public const INCIDENT_TARGETS = [
         'secretaria'=>'secretaria@prisma.cat',
@@ -171,26 +185,56 @@ final class PendingRefundCases
             in_array($state,['AUTHORIZED','IN_PROGRESS','PARTIAL'],true) && $action==='incident' => 'REVIEW',
             $state==='REVIEW' && $action==='resolve' => $confirmed > 0 ? 'PARTIAL' : 'IN_PROGRESS',
             $state==='DECISION_REQUIRED' && $action==='retain' => 'CANCELLED',
-            $state==='DECISION_REQUIRED' && $action==='authorize' => 'AUTHORIZED',
+            $state==='DECISION_REQUIRED' && in_array($action,['authorize','split'],true) => 'AUTHORIZED',
+            $action==='note' && in_array($state,['AUTHORIZED','IN_PROGRESS','PARTIAL','DECISION_REQUIRED'],true) => $state,
             default => throw new \DomainException('Invalid transition'),
         };
     }
 
-    public function transition(string $actor,string $name,string $id,int $version,string $action,string $reason): void
+    /** One explicit allocation per locked lot, ordered by immutable UUID. Never guess a FIFO split. */
+    public static function splitPlan(array $reserved,array $selected): array
+    {
+        self::requireValid(array_is_list($selected) && count($reserved)===count($selected) && count($selected)<=100);
+        foreach (array_values($reserved) as $i=>$cap) {
+            self::requireValid(is_int($cap) && is_int($selected[$i]) && $selected[$i]>=0 && $selected[$i]<=$cap);
+        }
+        $total=array_sum($selected);
+        self::requireValid($total>0 && $total<array_sum($reserved));
+        return ['authorized'=>$total,'retained'=>array_sum($reserved)-$total];
+    }
+
+    private function lockEnrollments(string $id): void
+    {
+        $ids=$this->query('SELECT DISTINCT enrollment_id FROM pending_refund_lot WHERE case_id=? ORDER BY enrollment_id',
+            [$id])->fetchAll(PDO::FETCH_COLUMN);
+        self::requireValid($ids!==[]);
+        foreach ($ids as $enrollment) (new Locks())->lockInscription($this->db,(int)$enrollment);
+    }
+
+    public function transition(string $actor,string $name,string $id,int $version,string $action,string $reason,array $selected=[]): void
     {
         $this->transactionRequired();
         $reason = trim($reason);
         self::requireValid(isset(self::EVENTS[$action]) && $version>0 && trim($name)!==''
             && mb_strlen($reason)<=1000 && ($action==='start'||$reason!==''));
+        if (in_array($action,['retain','authorize','split'],true)) $this->lockEnrollments($id);
         $r = $this->query('SELECT c.*,a.can_manage,a.can_decide FROM pending_refund_case c
             JOIN pending_refund_access a ON a.case_id=c.case_id WHERE c.case_id=? AND a.actor_id=? FOR UPDATE',
             [$id,$actor])->fetch(PDO::FETCH_ASSOC);
-        $decision = in_array($action,['retain','authorize'],true);
+        $decision = in_array($action,['retain','authorize','split'],true);
+        self::requireValid($action==='split' || $selected===[]);
+        if ($action==='split') {
+            self::requireValid(array_is_list($selected) && count($selected)<=100 && mb_strlen($reason)<=850);
+            foreach ($selected as $v) self::requireValid(is_int($v) && $v>=0 && $v<=999999999999);
+            $reason.=' · Retorn: '.RefundRegistrationSourceResolver::amount(array_sum($selected)).' EUR'
+                .' · Conservat: '.RefundRegistrationSourceResolver::amount(max(0,(int)($r['requested_cents']??0)-array_sum($selected))).' EUR';
+        }
         self::requireValid($r && (int)$r[$decision?'can_decide':'can_manage']===1);
         if ((int)$r['version']!==$version) {
-            $prior = $this->query('SELECT actor_id,action_name,reason FROM pending_refund_event WHERE case_id=? AND version=?',
+            $prior = $this->query('SELECT actor_id,action_name,reason,allocation_json FROM pending_refund_event WHERE case_id=? AND version=?',
                 [$id,$version+1])->fetch(PDO::FETCH_ASSOC);
-            self::requireValid($prior && $prior['actor_id']===$actor && $prior['action_name']===$action && $prior['reason']===$reason);
+            self::requireValid($prior && $prior['actor_id']===$actor && $prior['action_name']===$action && $prior['reason']===$reason
+                && ($action!=='split' || json_decode($prior['allocation_json'],true,16,JSON_THROW_ON_ERROR)===$selected));
             return;
         }
         $confirmed = (int)$r['confirmed_cents'];
@@ -204,8 +248,17 @@ final class PendingRefundCases
             self::requireValid($last==='incident');
         }
         if ($decision) {
-            $locked=$this->query('SELECT reserved_cents FROM pending_refund_lot WHERE case_id=? ORDER BY lot_uuid FOR UPDATE',[$id]);
-            self::requireValid($reserved===$amount && array_sum($locked->fetchAll(PDO::FETCH_COLUMN))===$reserved);
+            $locked=$this->query('SELECT lot_uuid,reserved_cents FROM pending_refund_lot WHERE case_id=? ORDER BY lot_uuid FOR UPDATE',[$id])->fetchAll(PDO::FETCH_ASSOC);
+            $caps=array_map('intval',array_column($locked,'reserved_cents'));
+            self::requireValid($reserved===$amount && array_sum($caps)===$reserved);
+            if ($action==='split') {
+                $plan=self::splitPlan($caps,$selected);
+                foreach ($locked as $i=>$lot) {
+                    $this->query('UPDATE pending_refund_lot SET reserved_cents=? WHERE case_id=? AND lot_uuid=?',
+                        [$selected[$i],$id,$lot['lot_uuid']]);
+                }
+                $authorized=$reserved=$plan['authorized'];
+            }
         }
         if ($action==='authorize') $authorized=$reserved;
         if ($action==='retain') {
@@ -215,7 +268,7 @@ final class PendingRefundCases
         Policy::project($state,$amount,$authorized,$confirmed,$reserved);
         $this->query('UPDATE pending_refund_case SET state=?,authorized_cents=?,reserved_cents=?,version=version+1 WHERE case_id=? AND version=?',
             [$state,$authorized,$reserved,$id,$version]);
-        $this->event($id,$version+1,$actor,$name,$action,$reason);
+        $this->event($id,$version+1,$actor,$name,$action,$reason,$selected);
     }
 
     /**
@@ -227,10 +280,7 @@ final class PendingRefundCases
     {
         $this->transactionRequired();
         self::requireValid(trim($name)!=='' && preg_match('/^[0-9a-f]{64}$/D',$registration)===1);
-        $ids=$this->query('SELECT DISTINCT enrollment_id FROM pending_refund_lot WHERE case_id=? ORDER BY enrollment_id',
-            [$id])->fetchAll(PDO::FETCH_COLUMN);
-        self::requireValid($ids!==[]);
-        foreach ($ids as $enrollment) (new Locks())->lockInscription($this->db,(int)$enrollment);
+        $this->lockEnrollments($id);
         $r=$this->query('SELECT c.* FROM pending_refund_case c JOIN pending_refund_access a ON c.case_id=a.case_id
             WHERE c.case_id=? AND a.actor_id=? AND a.can_manage=1 FOR UPDATE',[$id,$actor])->fetch(PDO::FETCH_ASSOC);
         self::requireValid((bool)$r);
@@ -361,10 +411,25 @@ final class PendingRefundCases
 
     public function inbox(string $actor): array
     {
+        $out=[];
+        $after='';
+        do {
+            $page=$this->page($actor,$after);
+            array_push($out,...$page['cases']);
+            $after=$page['next_cursor'];
+        } while ($after!==null);
+        return $out;
+    }
+
+    public function page(string $actor,string $after): array
+    {
+        self::requireValid($after==='' || preg_match('/^[a-f0-9-]{36}$/D',$after)===1);
         $rows = $this->query('SELECT c.*,a.can_manage,a.can_decide,DATEDIFF(CURRENT_DATE,c.created_at) age_days
             FROM pending_refund_case c JOIN pending_refund_access a ON a.case_id=c.case_id
-            WHERE a.actor_id=? ORDER BY c.created_at,c.case_id LIMIT 1001',[$actor])->fetchAll(PDO::FETCH_ASSOC);
-        self::requireValid(count($rows)<=1000);
+            WHERE a.actor_id=? AND c.case_id>? ORDER BY c.case_id LIMIT 51',[$actor,$after])->fetchAll(PDO::FETCH_ASSOC);
+        $more=count($rows)>50;
+        if ($more) array_pop($rows);
+        $bytes=0;
         $out=[];
         $labels = self::EVENTS + ['PARTIAL'=>'Retorn parcial','COMPLETED'=>'Retorn completat','decision'=>'Decisió pendent','authorized'=>'Retorn autoritzat'];
         foreach ($rows as $r) {
@@ -374,16 +439,29 @@ final class PendingRefundCases
             $c['manage']=(bool)$r['can_manage'];
             $c['decide']=(bool)$r['can_decide'];
             $c['history']=[];
+            if ($c['decide'] && $c['state']==='DECISION_REQUIRED') {
+                $lots=$this->query('SELECT lot_uuid,enrollment_id,reserved_cents FROM pending_refund_lot WHERE case_id=? ORDER BY lot_uuid',[$r['case_id']]);
+                foreach ($lots as $lot) {
+                    $c['decision_lots'][]=['enrollment'=>(int)$lot['enrollment_id'],'short'=>substr($lot['lot_uuid'],-8),
+                        'cents'=>(int)$lot['reserved_cents']];
+                }
+            }
             $c['can_resolve']=false;
             $events=$this->query('SELECT * FROM pending_refund_event WHERE case_id=? AND version<=? ORDER BY version DESC',[$r['case_id'],$r['version']]);
             foreach ($events as $e) {
                 if ((int)$e['version']===$c['version'] && $e['action_name']==='incident') $c['can_resolve']=true;
-                $c['history'][]=['date'=>$e['created_at'],'actor'=>$e['actor_name'],
+                $c['history'][]=['action'=>$e['action_name'],'version'=>(int)$e['version'],'date'=>$e['created_at'],'actor'=>$e['actor_name'],
                     'event'=>$labels[$e['action_name']].($e['reason']===''?'':' · '.$e['reason'])];
+            }
+            $bytes+=strlen(json_encode($c,JSON_THROW_ON_ERROR));
+            if ($bytes>950000) {
+                self::requireValid($out!==[]);
+                $more=true;
+                break;
             }
             $out[]=$c;
         }
         Policy::totals($out);
-        return $out;
+        return ['cases'=>$out,'next_cursor'=>$more?end($out)['case_id']:null];
     }
 }

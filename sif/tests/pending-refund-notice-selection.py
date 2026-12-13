@@ -18,10 +18,12 @@ INSERT INTO notification_outbox VALUES
 (3,'open','REFUND_INCIDENT_INTRA','FAC044-v1','PENDING',NULL,'{"version":1}'),
 (4,'resolved','REFUND_INCIDENT_INTRA','FAC044-v1','PENDING',NULL,'{"version":4}');
 """)
-params = ('REFUND_INCIDENT_INTRA', 'FAC044-v1')
+params = ('FAC044-v1','REFUND_INCIDENT_INTRA','REFUND_MANAGEMENT_INTRA')
 assert [row[0] for row in db.execute(batch.replace('CURRENT_TIMESTAMP(6)','CURRENT_TIMESTAMP'),params)] == [1]
 query = "SELECT ID FROM notification_outbox WHERE STATUS='PENDING' AND EXISTS (" + active
 assert db.execute(query).fetchall() == [(1,)]
 db.execute("UPDATE pending_refund_case SET state='IN_PROGRESS'")
 assert not db.execute(query).fetchall()
+db.execute("INSERT INTO notification_outbox SELECT 5,CORRELATION_ID,'REFUND_MANAGEMENT_INTRA',TEMPLATE_VERSION,STATUS,NULL,PAYLOAD_JSON FROM notification_outbox WHERE ID=3")
+assert [r[0] for r in db.execute(batch.replace('CURRENT_TIMESTAMP(6)','CURRENT_TIMESTAMP'),params)] == [5]
 print('PASS FAC044 notice selection')

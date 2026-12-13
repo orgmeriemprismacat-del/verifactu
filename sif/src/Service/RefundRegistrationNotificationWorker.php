@@ -20,7 +20,7 @@ final class RefundRegistrationNotificationWorker
     {
         $this->assertBoundary($db, $sendReal);
         if ($limit < 1 || $limit > 100) throw new \InvalidArgumentException('Refund notice batch limit is invalid');
-        $active = $this->composer instanceof PendingRefundIncidentNotice
+        $active = $this->composer instanceof PendingRefundIncidentNotice && !$this->composer->management
             ? " AND EXISTS (SELECT 1 FROM pending_refund_case c
                     WHERE c.case_id=notification_outbox.CORRELATION_ID AND c.state='REVIEW'
                     AND c.version=JSON_EXTRACT(notification_outbox.PAYLOAD_JSON,'$.version'))"
@@ -135,7 +135,7 @@ final class RefundRegistrationNotificationWorker
     private function template(): string
     {
         return $this->composer instanceof PendingRefundIncidentNotice
-            ? PendingRefundIncidentNotice::TEMPLATE : RefundRegistrationNotificationService::TEMPLATE;
+            ? ($this->composer->management ? PendingRefundIncidentNotice::MANAGEMENT : PendingRefundIncidentNotice::TEMPLATE) : RefundRegistrationNotificationService::TEMPLATE;
     }
 
     private function version(): string

@@ -30,6 +30,15 @@ try {
     reject044(fn()=>$create('overspend'));
     expect044($q->inbox($actor.'-other')===[]);
     reject044(fn()=>$q->transition($actor.'-other','Other',$id,1,'retain','test'));
+    expect044($q->page($actor,$id)['cases']===[]);
+    $db->exec('SAVEPOINT before_split');
+    $q->transition($actor,'Fixture',$id,1,'split','test',[3500]);
+    $q->transition($actor,'Fixture',$id,1,'split','test',[3500]);
+    reject044(fn()=>$q->transition($actor,'Fixture',$id,1,'split','test',[3501]));
+    expect044($q->reservations(10001234)[$lot]===3500);
+    $q->transition($actor,'Fixture',$id,2,'note','nota');
+    expect044($q->inbox($actor)[0]['authorized_cents']===3500);
+    $db->exec('ROLLBACK TO SAVEPOINT before_split');
     $q->transition($actor,'Fixture',$id,1,'authorize','test');
     $q->transition($actor,'Fixture',$id,2,'incident','test');
     $q->transition($actor,'Fixture',$id,2,'incident','test');

@@ -62,6 +62,14 @@ try {
             'code'=>'REFUND_INCIDENT','severity'=>'HIGH','status'=>'OPEN','occurred_at'=>$event['occurred_at'],
             'title'=>'Incidència en una devolució','correlation_id'=>$event['case_id'],
             'message'=>'S’ha comunicat una incidència. Consulta l’estat actual a Gestió de devolucions.'];
+        $kind=$event['kind']??'incident';
+        if (in_array($kind,['PARTIAL','COMPLETED'],true)) {
+            $notice['code']='REFUND_'.$kind;
+            $notice['severity']='LOW';
+            $notice['status']='RESOLVED';
+            $notice['title']=$kind==='PARTIAL'?'Devolució parcial registrada':'Devolució completada';
+            $notice['message']='Justificant verificat. Consulta els moviments a Gestió de devolucions.';
+        }
         NotificacionsService::normalize($notice);
         if ($apply) {
             $local=NotificacionsService::upsert($db,$notice,$recipients);

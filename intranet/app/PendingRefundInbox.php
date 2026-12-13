@@ -40,7 +40,29 @@ final class PendingRefundInbox
 
     public static function dispatch(string $actor, array $roles, array $command): array
     {
-        $response=(new RefundRegistrationClient())->pendingCases($actor,$roles,$command);
+        $client=new RefundRegistrationClient();
+        $response=self::request($client,$actor,$roles,$command);
+        if (($command['action']??null)==='list') {
+            $page=$response;
+            $after='';
+            while (isset($page['next_cursor'])) {
+                $cursor=$page['next_cursor'];
+                if (!is_string($cursor) || strcmp($cursor,$after)<=0 || strlen($cursor)!==36
+                    || !$page['cases'] || end($page['cases'])['case_id']!==$cursor) {
+                    throw new RuntimeException('Invalid refund cursor',503);
+                }
+                $after=$cursor;
+                $page=self::request($client,$actor,$roles,['action'=>'list','after'=>$after]);
+                array_push($response['cases'],...$page['cases']);
+            }
+            unset($response['next_cursor']);
+        }
+        return $response;
+    }
+
+    private static function request(RefundRegistrationClient $client,string $actor,array $roles,array $command): array
+    {
+        $response=$client->pendingCases($actor,$roles,$command);
         if (($response['_http_status']??0)!==200 || ($response['ok']??null)!==true) {
             throw new RuntimeException('Pending case unavailable', ($response['_http_status']??0)===409 ? 409 : 503);
         }

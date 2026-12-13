@@ -39,6 +39,7 @@ CREATE TABLE pending_refund_event (
  actor_id VARBINARY(480) NOT NULL,
  actor_name VARCHAR(180) NOT NULL,
  reason VARCHAR(1000) NOT NULL,
+ allocation_json JSON NULL,
  created_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
  PRIMARY KEY(case_id,version),
  FOREIGN KEY (case_id) REFERENCES pending_refund_case(case_id)

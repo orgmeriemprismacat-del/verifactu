@@ -62,10 +62,10 @@ try {
         }
         $result=['ok'=>true,'review'=>$service->matchReceipt($actor,$cmd['name'],$cmd,$config,$cmd['action']==='link_receipt')];
     } elseif ($write) {
-        $service->transition($actor,$cmd['name'],$cmd['case_id'],$cmd['version'],$cmd['action'],$cmd['reason']);
+        $service->transition($actor,$cmd['name'],$cmd['case_id'],$cmd['version'],$cmd['action'],$cmd['reason'],$cmd['selected']??[]);
         $result=['ok'=>true];
     } else {
-        $result=['ok'=>true,'cases'=>$service->inbox($actor)];
+        $result=['ok'=>true]+$service->page($actor,$cmd['after']??'');
     }
     $db->commit();
     JsonResponse::send($result,200);

@@ -95,7 +95,7 @@ const source = JSON.parse($('cases').textContent);
 if (!Array.isArray(source)) return;
 let cases;
 try { cases=source.map(project); } catch { return; }
-let page=6;
+let page=6, offset=0, lastFilter=null;
 const group = i => cases.filter(c=>i===6 ? c.g<4 : i===7 ? [0,1,3].includes(c.g)&&c.due>0 : c.g===i);
 const sum = list => list.reduce((n,c)=>n+c.value,0);
 function choice(i,card) {
@@ -117,15 +117,32 @@ function draw() {
     list.sort((a,b)=>[b.age_days-a.age_days,a.age_days-b.age_days,b.value-a.value][ $('sort').selectedIndex ]);
     $('count').textContent=list.length+' de '+all.length;
     $('amount').textContent=page===4?'Retornat':page===5?'Import del cas':'Pendent';
-    $('rows').innerHTML=list.map(c=>`<tr data-row="${cases.indexOf(c)}"><td><button class="link">${esc(c.student)}</button>
+    const filter=JSON.stringify([page,q,origin,$('sort').selectedIndex]);
+    if(filter!==lastFilter){offset=0;lastFilter=filter;}
+    const size=25;
+    $('rows').innerHTML=list.slice(offset,offset+size).map(c=>`<tr data-row="${cases.indexOf(c)}"><td><button class="link">${esc(c.student)}</button>
         <small>${esc(c.course_code)} · ${esc(c.course)}</small><small>${esc(c.reference)} · ${esc(c.origin)}</small></td>
         <td>${badge(c)}${c.state==='PARTIAL'?'<small>'+eur(c.confirmed_cents)+' retornats</small>':''}</td>
         <td>${c.age_days} ${c.age_days===1?'dia':'dies'}</td><td><b>${eur(c.value)}</b>　›</td></tr>`).join('');
     $('foot').textContent=!list.length?'Cap coincidència.':page===6?'Les decisions pendents encara no autoritzen cap retorn.':'Total de la selecció · '+eur(sum(list));
+    if(list.length>size){
+        const nav=document.createElement('div');
+        nav.className='row right';
+        for(const [caption,dir] of [['Anterior',-1],['Següent',1]]){
+            const button=document.createElement('button');
+            button.textContent=caption;
+            const next=offset+dir*size;
+            button.disabled=next<0||next>=list.length;
+            button.onclick=()=>{offset=next;draw();$('heading').scrollIntoView({block:'nearest'});};
+            nav.append(button);
+            if(dir<0) nav.append((offset+1)+'–'+Math.min(offset+size,list.length)+' de '+list.length);
+        }
+        $('foot').append(nav);
+    }
 }
 const canLink=c=>editable && $('inbox').dataset.reconcile==='1' && c.manage===true && c.g<2 && c.charges.length>0;
 function payment(c) {
-    const charges=c.charges.map(p=>'<div class="line">'+esc(p.method)+' · '+esc(p.reference)+' · '+esc(p.owner)+' · '+eur(p.cents)+'</div>').join('');
+    const charges=c.charges.map(p=>'<div class="line">'+esc(p.method)+' · '+esc(p.reference)+(p.date?' · '+esc(p.date):'')+' · '+esc(p.owner)+' · '+eur(p.cents)+'</div>').join('');
     const context='<h3>Cobrament original</h3>'+(charges||'Atribució pendent de revisió')+
         '<div class="hint">Import reservat · '+eur(c.reserved_cents)+'</div>';
     if (c.g>=2 || !charges) return context;
@@ -243,6 +260,49 @@ function bindPayment(c) {
 }
 const token=$('inbox').dataset.csrf || '';
 const editable=/^[a-f0-9]{64}$/.test(token);
+function splitDecision(panel,c,submit) {
+    const lots=c.decision_lots;
+    const inputs=lots.map((lot,i)=>{
+        const label=document.createElement('label');
+        label.textContent=lots.length===1?'Import a retornar (€)':
+            'Matrícula '+lot.enrollment+' · Lot '+lot.short+' · Màxim '+eur(lot.cents);
+        const input=document.createElement('input');
+        input.inputMode='decimal';
+        input.value='0,00';
+        input.id='allocation'+i;
+        input.onfocus=()=>input.select();
+        label.append(input);
+        panel.querySelector('#allocation').append(label);
+        return input;
+    });
+    function update(){
+        const selected=inputs.map(input=>{
+            const m=/^(\d{1,10})(?:[,.](\d{1,2}))?$/.exec(input.value.trim());
+            return m?Number(m[1])*100+Number((m[2]||'').padEnd(2,'0')):-1;
+        });
+        const total=selected.reduce((a,b)=>a+b,0);
+        const valid=selected.every((v,i)=>v>=0&&v<=lots[i].cents)&&total>0&&total<c.reserved_cents;
+        submit.disabled=!valid;
+        $('splitInfo').textContent=valid?'Es reservaran '+eur(total)+' per retornar i es conservaran '+
+            eur(c.reserved_cents-total)+' a les inscripcions d’origen.':'Introdueix un import parcial dins dels límits de cada cobrament.';
+        return valid?selected:null;
+    }
+    inputs.forEach(input=>input.oninput=update);
+    update();
+    return update;
+}
+function facts(c){
+    const who=action=>c.history.find(h=>h.action===action)?.actor;
+    const parts=[
+        ['Convocatòria',c.session_label],['Sol·licitat per',c.requester||who('decision')],
+        ['Autoritzat per',who('authorize')||who('authorized')||who('split')],
+        ['Pagador',c.payer],['Beneficiari',c.beneficiary],
+        ['Motiu original',c.reason],['Observacions',c.notes],
+        ['Conservat a origen',c.authorized_cents>0&&c.requested_cents>c.authorized_cents&&who('split')?
+            eur(c.requested_cents-c.authorized_cents):null]
+    ];
+    return '<div class="pair">'+parts.filter(([,v])=>v).map(([k,v])=>'<div class="line"><small>'+k+'</small>'+esc(v)+'</div>').join('')+'</div>';
+}
 function bindWorkflow(c) {
     const target=$('workflow');
     if (!editable || !Number.isSafeInteger(c.version)) return;
@@ -255,6 +315,9 @@ function bindWorkflow(c) {
     if (c.decide===true && c.state==='DECISION_REQUIRED') {
         commands.push(['retain','Conservar els diners'],['authorize','Autoritzar el retorn pendent']);
     }
+    if(c.decide && c.state==='DECISION_REQUIRED' && c.decision_lots?.length>0 && c.decision_lots.length<=100)
+        commands.push(['split','Autoritzar una devolució parcial']);
+    if(c.manage && c.g<3 && c.state!=='REQUESTED') commands.push(['note','Afegir observació']);
     if (!commands.length) return;
     const options=document.createElement('div');
     options.className='row';
@@ -272,28 +335,36 @@ function bindWorkflow(c) {
                 resolve:'La reserva continua vigent. Comprova que el retorn no s’hagi fet abans de tornar-lo a tramitar.',
                 retain:'Es tancarà la decisió i s’alliberarà la reserva. Els diners quedaran a la inscripció.',
                 authorize:'S’autoritzarà el retorn de '+eur(c.reserved_cents)+'. No es farà cap moviment bancari.',
+                split:'La resta es conservarà a origen. Aquesta decisió no executa cap retorn.',
+                note:'L’observació es desarà a l’historial intern.',
                 start:'El retorn quedarà en tramitació i l’import continuarà reservat.'
             };
             panel.innerHTML='<div class="hint">'+messages[action]+'</div>'+
+                (action==='split'?'<div id="allocation"></div><p id="splitInfo" class="hint" role="status"></p>':'')+
                 (action==='incident'?'<label>Motiu<select id="issueKind"><option value="">Selecciona el motiu</option><option>Redsys</option><option>Transferència</option><option>Titularitat</option><option>Altres</option></select></label>':'')+
                 (action==='start'?'':'<label>Explica el motiu<textarea maxlength="900" id="reason"></textarea></label>')+
                 '<div class="row"><button id="submitCase" class="primary">Confirmar</button><button id="backCase">Cancel·lar</button></div><p role="alert" id="feedback"></p>';
             options.hidden=true;
             $('backCase').onclick=()=>{panel.replaceChildren();options.hidden=false;};
             const submit=$('submitCase'), feedback=$('feedback');
+            const split=action==='split'?splitDecision(panel,c,submit):null;
+            if(split) $('reason').maxLength=850;
             submit.onclick=async()=>{
+                const selected=split?split():[];
+                if(!selected)return;
                 const reason=action==='start'?'':$('reason').value.trim();
                 const kind=action==='incident'?$('issueKind').value:'';
                 if ((action!=='start'&&!reason)||(action==='incident'&&!kind)){
                     feedback.textContent='Completa el motiu abans de confirmar.';return;
                 }
                 submit.disabled=true;
+                panel.querySelectorAll('input,textarea,select').forEach(el=>el.disabled=true);
                 $('backCase').disabled=true;
                 try {
                     const response=await fetch('/gestio/devolucions/',{
                         method:'POST',credentials:'same-origin',redirect:'error',
                         headers:{'Content-Type':'application/json','X-CSRF-Token':token,'X-Requested-With':'XMLHttpRequest'},
-                        body:JSON.stringify({case_id:c.case_id,version:c.version,action,reason:kind?kind+' · '+reason:reason})
+                        body:JSON.stringify({case_id:c.case_id,version:c.version,action,selected,reason:kind?kind+' · '+reason:reason})
                     });
                     if(response.status===204){location.reload();return;}
                     if(response.status===409){
@@ -322,8 +393,8 @@ function openCase(c) {
         <div class="box stats"><div><small>Import del cas</small><b>${eur(c.requested_cents)}</b></div>
         <div><small>Retornat</small><b>${eur(c.confirmed_cents)}</b></div>
         <div><small>${c.g===2?'Per decidir':'Per retornar'}</small><b>${eur(c.g===2?c.value:c.due)}</b></div></div>
-        <div data-panel><div id="workflow"></div>${payment(c)}</div>
-        <div data-panel hidden>${entries}<table><thead><tr><th>Document</th><th>Tipus</th><th>Relacionada</th><th>Import</th></tr></thead><tbody>${invoices}</tbody></table>${invoices?'':'Sense documents visibles'}</div>
+        <div data-panel><div id="workflow"></div>${facts(c)}${payment(c)}</div>
+        <div data-panel hidden>${entries}<div class="hint">Cobertura fiscal neta · ${Number.isSafeInteger(c.net_coverage_cents)?eur(c.net_coverage_cents):'Pendent de verificació'}</div><table><thead><tr><th>Document</th><th>Tipus</th><th>Relacionada</th><th>Import</th></tr></thead><tbody>${invoices}</tbody></table>${invoices?'':'Sense documents visibles'}</div>
         <div data-panel hidden>${log||'Sense anotacions visibles'}</div></div>
         <footer id="bar">No es poden registrar moviments bancaris des d’aquesta pantalla.${c.g<2?'<button id="reviewReturn" class="primary right" disabled>Comprovar el justificant</button>':''}</footer>`;
     const tabs=$('tabs').querySelectorAll('button');

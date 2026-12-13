@@ -102,12 +102,12 @@ try {
     }
     if ($post) {
         $cmd=json_decode(file_get_contents('php://input',false,null,0,8193),true,5,JSON_THROW_ON_ERROR);
-        if (!is_array($cmd) || !in_array($cmd['action']??null,['start','incident','resolve','authorize','retain'],true)
+        if (!is_array($cmd) || !in_array($cmd['action']??null,['start','incident','resolve','authorize','retain','split','note'],true)
             || !is_int($cmd['version']??null) || !is_string($cmd['case_id']??null) || !is_string($cmd['reason']??null)) {
             throw new RuntimeException('Invalid command',409);
         }
         PendingRefundInbox::dispatch($actor,['FAC044_WRITE'],['name'=>$name,'case_id'=>$cmd['case_id'],
-            'version'=>$cmd['version'],'action'=>$cmd['action'],'reason'=>$cmd['reason']]);
+            'version'=>$cmd['version'],'action'=>$cmd['action'],'reason'=>$cmd['reason'],'selected'=>$cmd['selected']??[]]);
         http_response_code(204);
         exit;
     }

@@ -26,7 +26,7 @@ final class PendingRefundInboxSync
             if (!hash_equals(self::binding($row,$accounts),$cmd['binding']??'')) throw new \DomainException();
             // The local upsert has committed. An ACK retry never republishes a message.
             $delivery=new NotificationOutboxDeliveryService(new UuidGenerator());
-            $claim=$delivery->claim($db,$uuid,'INTRANET',$row['RECIPIENT_HASH'],PendingRefundIncidentNotice::INTERNAL);
+            $claim=$delivery->claim($db,$uuid,'INTRANET',$row['RECIPIENT_HASH'],$row['TEMPLATE_CODE']);
             if (($claim['should_send']??false)===true) {
                 $delivery->complete($db,$uuid,$claim['uuid_delivery_attempt'],true,'INTRA-'.$cmd['local_id']);
             } elseif (($claim['status']??null)!=='SENT') {
@@ -37,16 +37,16 @@ final class PendingRefundInboxSync
 
         $rows=RefundRegistrationSql::rows($db,"SELECT o.* FROM notification_outbox o
             JOIN pending_refund_case c ON c.case_id=o.CORRELATION_ID
-            WHERE o.TEMPLATE_CODE=? AND o.TEMPLATE_VERSION=? AND o.STATUS='PENDING'
+            WHERE o.TEMPLATE_VERSION=? AND o.STATUS='PENDING'
             AND (o.NEXT_ATTEMPT_AT IS NULL OR o.NEXT_ATTEMPT_AT<=CURRENT_TIMESTAMP(6))
-            AND c.state='REVIEW' AND c.version=JSON_EXTRACT(o.PAYLOAD_JSON,'$.version')
-            ORDER BY o.ID LIMIT 25",[PendingRefundIncidentNotice::INTERNAL,PendingRefundIncidentNotice::VERSION]);
+            AND ((o.TEMPLATE_CODE=? AND c.state='REVIEW' AND c.version=JSON_EXTRACT(o.PAYLOAD_JSON,'$.version')) OR o.TEMPLATE_CODE=?)
+            ORDER BY o.ID LIMIT 25",[PendingRefundIncidentNotice::VERSION,PendingRefundIncidentNotice::INTERNAL,PendingRefundIncidentNotice::MANAGEMENT_INTERNAL]);
         $events=[];
         foreach ($rows as $row) {
             [$event]=PendingRefundIncidentNotice::source($db,$row,true);
             $accounts=self::accounts($db,$event['case_id']);
             $events[]=['uuid'=>$row['UUID_NOTIFICATION'],'case_id'=>$event['case_id'],
-                'occurred_at'=>$event['created_at'],'accounts'=>$accounts,'binding'=>self::binding($row,$accounts)];
+                'kind'=>$event['action_name'],'occurred_at'=>$event['created_at'],'accounts'=>$accounts,'binding'=>self::binding($row,$accounts)];
         }
         return ['ok'=>true,'events'=>$events];
     }

@@ -25,3 +25,11 @@ foreach ([
     if ($expected!==$actual) throw new RuntimeException("Unexpected transition $state / $action");
 }
 echo "PASS FAC-044 transitions\n";
+if (PendingRefundCases::next('DECISION_REQUIRED','split',0)!=='AUTHORIZED'
+    || PendingRefundCases::next('PARTIAL','note',3500)!=='PARTIAL'
+    || PendingRefundCases::splitPlan([6000,4000],[3500,0])!==['authorized'=>3500,'retained'=>6500]) throw new RuntimeException('Partial authorization');
+foreach ([[0,0],[6000,4000],[6100,0],[0,4001],[-1,10],[3500],['3500',0]] as $invalid) {
+    try { PendingRefundCases::splitPlan([6000,4000],$invalid); }
+    catch (DomainException) { continue; }
+    throw new RuntimeException('Invalid allocation accepted');
+}
