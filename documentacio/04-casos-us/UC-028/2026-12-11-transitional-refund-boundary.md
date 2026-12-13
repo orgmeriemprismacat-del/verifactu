@@ -52,3 +52,5 @@ Referències: #1396 (QA d'entorn), #2177 (acord funcional), #2178 (reserva i dev
 - No s'ha modificat FAC044 ni el motor compartit. Pendent client servidor autoritzat, procediment real d'atestació de Gestió, provisionament de staging, proves HTTP/MySQL/PHP 8.5 i connexió conjunta. Cap flag, desplegament o migració executada.
 
 - Tancada la via alternativa de `preview_refund` directe: tant el preview com el confirm de nous retorns transitoris exigeixen un únic esdeveniment REFUND_EVIDENCE_IMPORTED SUCCEEDED per digest i entorn, amb identitat exacta de l'atestació. Un fitxer privat sense ACK d'importació, o dues atestacions del mateix justificant, no autoritzen diners. La recuperació d'un COMPLETED no repeteix REFUND ni exigeix reimportació. Regressió preparada (sense import, identitat diferent i ambigüitat entre preview/confirm). PHP/MySQL/HTTP encara NO EXECUTAT.
+
+- Un FAC044 nou o previsualitzat no pot confirmar-se amb la restricció transitòria OFF. La recuperació d'un COMPLETED continua fora d'aquesta barrera (sense nova mutació). Afegida regressió del canvi de mode entre preview/confirm. Proves preparades, no executades.

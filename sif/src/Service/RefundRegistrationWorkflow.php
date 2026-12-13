@@ -397,6 +397,9 @@ final class RefundRegistrationWorkflow
     private function sourceSnapshot(array $evidence, string $caseId, string $decision, string $actor): array
     {
         $transitional = ($this->config['refund_registration']['transitional_only'] ?? false) === true;
+        if (!$transitional && str_starts_with($decision, 'FAC044:')) {
+            throw SifException::forbidden('FAC044 requires the transitional refund boundary');
+        }
         $reservation = null;
         if ($transitional) {
             $plan = $this->sources->plan($evidence);

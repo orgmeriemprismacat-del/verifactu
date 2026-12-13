@@ -240,6 +240,20 @@ final class RefundRegistrationWorkflowTest
     }
 
 
+    public function testNewFac044RefundCannotBypassBoundaryAfterModeChange(): void
+    {
+        $f = $this->fixture();
+        $f->config['refund_registration']['transitional_only'] = true;
+        $input = $this->previewInput($f);
+        $preview = $this->preview($f);
+        $f->config['refund_registration']['transitional_only'] = false;
+        $before = $this->money($f->db);
+        Assert::throws(SifException::class, fn () => $this->command($f, $input), 403);
+        Assert::throws(SifException::class, fn () => $this->confirm($f, $preview), 403);
+        Assert::same($before, $this->money($f->db));
+        Assert::same(0, $f->db->paymentInsertAttempts);
+    }
+
     public function testDirectTransitionalPreviewAndConfirmRequireUniqueCommittedIntake(): void
     {
         $f = $this->fixture();
