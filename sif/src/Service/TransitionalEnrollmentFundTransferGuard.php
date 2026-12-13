@@ -11,7 +11,7 @@ use Prisma\Sif\Repository\EnrollmentFundMovementRepository;
  * Candidate internal adapter for #1986. No route, no fiscal operation.
  * Caller owns the SIF transaction, CURS/WEB locks, independent commercial
  * evidence and fiscal decision. FAC044 is the sole pending-reservation owner.
- * The legacy writer chooses provenance; never commit if it chose another lot.
+ * Pass the exact verified plan to the existing writer and recheck persisted links.
  */
 final class TransitionalEnrollmentFundTransferGuard
 {
@@ -48,18 +48,21 @@ final class TransitionalEnrollmentFundTransferGuard
             $this->assertPersistedPlan($db, (string)$existing['UUID_MOVEMENT'], $expected);
         } else {
             (new PendingRefundCases($db))->assertAvailableDebit($origin, $expected,
-                fn(PDO $lockedDb, int $id): array =>
-                    $this->snapshot->read($lockedDb, $id, $commercialEvidence, $destination)
+                function (PDO $lockedDb, int $id) use ($commercialEvidence,$destination,$expected): array {
+                    $view = $this->snapshot->read($lockedDb, $id, $commercialEvidence, $destination);
+                    self::assertSingleRootPlan($expected, $view['receipt_roots_by_lot'] ?? []);
+                    return $view;
+                }
             );
         }
 
-        // If existing FIFO cannot produce the exact approved plan, undo its
+        // If the existing writer cannot persist the exact approved plan, undo its
         // candidate write even if the outer caller catches our exception.
         // Savepoint is local to this operation, not a second transaction.
         $savepoint = 'fund1986_'.bin2hex(random_bytes(8));
         self::sql($db, 'SAVEPOINT '.$savepoint);
         try {
-            $result = $this->writer->transferInTransaction($db, $input);
+            $result = $this->writer->transferInTransaction($db, $input, $expected);
             $this->assertPersistedPlan($db, (string)$result['uuid_movement'], $expected);
             if (($result['idempotency_reused'] ?? null) === true) {
                 // Replay is a read of an existing result, not a chance to backfill
@@ -100,6 +103,21 @@ final class TransitionalEnrollmentFundTransferGuard
             $actual[$id] = self::cents($row['IMPORT']);
         }
         self::assertSamePlan($expected, $actual);
+    }
+
+    /** Separate movements are required for different physical receipt roots. */
+    public static function assertSingleRootPlan(array $parts, array $rootsByLot): void
+    {
+        $root = null;
+        foreach (self::normalizeParts($parts) as $lot => $cents) {
+            $candidate = $rootsByLot[$lot] ?? null;
+            if (!is_string($candidate)
+                || preg_match('/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/D',$candidate)!==1
+                || ($root !== null && $root !== $candidate)) {
+                throw new \DomainException('REVIEW: split transfer by verified receipt root');
+            }
+            $root = $candidate;
+        }
     }
 
     public static function assertSamePlan(array $expected, array $actual): void
