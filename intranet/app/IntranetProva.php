@@ -29014,7 +29014,7 @@ class IntranetProva
 
       // ACTUALITZAR TOTS ELS CAMPS AMB [] PER LES DADES DE L'ANY $any, $mes, $curs, $aula
 		$names_template = array("[TITOL]", "[EDICIO_MES]",
-      "[DATAF_INCR_3MONTHS]", "[NOM_CURS_AULA_OBERTA]", "[ID_MDL_AULA_BERTA]", "[CODI_CURS]");
+      "[DATAF_INCR_3MONTHS]", "[NOM_CURS_AULA_OBERTA]", "[ID_MDL_AULA_OBERTA]", "[CODI_CURS]");
       $names_function   = array($titol, $textMes, $dataTancament, $titolAO, $idMdlAO, $codiCursMin);
       $missatge = str_replace($names_template, $names_function, $msg);
 
