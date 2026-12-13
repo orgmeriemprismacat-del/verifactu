@@ -264,7 +264,16 @@ final class RefundRegistrationWorkflow
                     if ($part['uuid_credit'] !== null) {
                         (new RefundRegistrationCreditConsumer())->consume($db, $case['case_id'], $payment['uuid_payment'], $part, $context);
                     } else {
-                        (new RefundRegistrationFundWriter())->persist($db, $part, $payment['uuid_payment'], $case['case_id'], $index + 1);
+                        // Use precisely the preview-approved lots, not an unrestricted FIFO.
+                        $caps = null;
+                        if (isset($source['reservation'])) {
+                            $caps = [];
+                            $selection = $source['sources']['lineage'][$part['uuid_factura'] . '|' . $part['source_enrollment_id']]['selection'];
+                            foreach ($selection as $edge) {
+                                $caps[$edge['uuid_source_movement']] = RefundRegistrationSourceResolver::cents($edge['amount']);
+                            }
+                        }
+                        (new RefundRegistrationFundWriter())->persist($db, $part, $payment['uuid_payment'], $case['case_id'], $index + 1, $caps);
                     }
                 }
                 // Repository reuse/repair must not leave partial provenance or an extra unapproved source.
@@ -324,7 +333,7 @@ final class RefundRegistrationWorkflow
             return ['mode' => 'EXISTING', 'payment' => $this->verifyPayment($evidence, $existing['UUID_PAYMENT']),
                 'effects' => $this->sources->verifyRecorded($this->db, $evidence, $existing['UUID_PAYMENT'], $caseId)];
         }
-        $sources = $this->sources->resolve($this->db, $evidence);
+        $sources = $this->sources->resolve($this->db, $evidence, $reservation['caps'] ?? null);
         if ($transitional) {
             RefundRegistrationTransitionalScope::assertSources($sources);
             $selection = RefundRegistrationPendingReservation::assertSelection($reservation, $plan, $sources);

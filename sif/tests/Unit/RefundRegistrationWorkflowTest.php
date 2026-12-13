@@ -140,10 +140,26 @@ final class RefundRegistrationWorkflowTest
         Assert::throws(SifException::class, fn () => $this->preview($f), 409);
         $f->db->state['pending_case']['state'] = 'AUTHORIZED';
         $f->db->state['pending_lots'][0]['reserved_cents'] = 1000;
-        $f->db->state['pending_lots'][1]['reserved_cents'] = 3000;
+        $f->db->state['pending_lots'][1]['reserved_cents'] = 2000;
+        $f->db->state['pending_lots'][2]['reserved_cents'] = 3000;
         Assert::throws(SifException::class, fn () => $this->preview($f), 409);
         Assert::same($before, $this->money($f->db));
         Assert::same(0, $f->db->paymentInsertAttempts);
+    }
+
+
+    public function testTransitionalRegistrationSelectsReservedLotInsteadOfFirstFifoLot(): void
+    {
+        $f = $this->fixture();
+        $f->config['refund_registration']['transitional_only'] = true;
+        $f->db->state['pending_lots'][0]['reserved_cents'] = 0;
+        $f->db->state['pending_lots'][1]['reserved_cents'] = 4000;
+        $result = $this->confirm($f, $this->preview($f));
+        Assert::same('COMPLETED', $result['state']);
+        $edges = $f->db->state['provenance'];
+        Assert::same(false, in_array(RefundWorkflowPdo::SOURCE_ONE, array_column($edges, 'UUID_SOURCE_MOVEMENT'), true));
+        Assert::same(true, in_array(RefundWorkflowPdo::SOURCE_TWO, array_column($edges, 'UUID_SOURCE_MOVEMENT'), true));
+        Assert::same(1, $f->db->paymentInsertAttempts);
     }
 
     public function testTransitionalRegistrationRevalidatesReservationVersionBeforeWrite(): void
