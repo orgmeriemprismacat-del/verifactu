@@ -1,0 +1,42 @@
+<?php
+declare(strict_types=1);
+
+/** #2007. Read the durable WEB intent only after checking the exact enrollment and editor ACL. */
+final class IntranetCourseChangeProgress
+{
+    public static function read(LegacyConnexioWeb $web,int $id,string $dni): ?string
+    {
+        $db=$web->connexio;
+        try {
+            $available=$db->query("SELECT COUNT(*) FROM information_schema.tables
+                WHERE table_schema=DATABASE() AND DATABASE()='web_dev' AND table_name='intra_course_change_2007'")->fetch_row();
+            if ((int)$available[0]!==1) return 'UNAVAILABLE';
+            $rows=$db->execute_query("SELECT j.phase,j.source_id,j.target_id,
+                    s.DNI=? AND BINARY s.DNI=BINARY ? AND s.IDPAG=j.old_idpag AS source_ok,
+                    s.`INSC CURS` AS source_state,
+                    BINARY t.DNI=BINARY s.DNI AND t.IDPAG=j.new_idpag AS target_ok
+                FROM intra_course_change_2007 j
+                LEFT JOIN inscripcions s ON s.ID=j.source_id
+                LEFT JOIN inscripcions t ON t.ID=j.target_id
+                WHERE j.source_id=? OR (j.target_id=? AND j.phase<>'COMPLETE') LIMIT 2",
+                [$dni,$dni,$id,$id])->fetch_all(MYSQLI_ASSOC);
+            return self::classify($rows,$id);
+        } catch (Throwable) { return 'UNAVAILABLE'; }
+    }
+
+    public static function classify(array $rows,int $id): ?string
+    {
+        if (!$rows) return null;
+        if (count($rows)!==1 || (int)$rows[0]['source_ok']!==1) return 'REVIEW';
+        $r=$rows[0];
+        $origin=(int)$r['source_id']===$id;
+        if ($r['phase']==='PAY_PENDING') {
+            return $origin && $r['target_id']===null && in_array($r['source_state'],['0','1'],true)
+                ? 'PAY_PENDING' : 'REVIEW';
+        }
+        if ((int)$r['target_ok']!==1 || $r['source_state']!=='C'
+            || (int)$r['target_id']===(int)$r['source_id'] || (!$origin && (int)$r['target_id']!==$id)) return 'REVIEW';
+        if ($r['phase']==='MOODLE_PENDING') return 'MOODLE_PENDING';
+        return $origin && $r['phase']==='COMPLETE' ? 'COMPLETE' : 'REVIEW';
+    }
+}

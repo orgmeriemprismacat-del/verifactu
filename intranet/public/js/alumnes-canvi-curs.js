@@ -155,7 +155,20 @@
         function refreshSource(source) {
             s=source;
             from.textContent=''; historyBox.textContent='';
-            origin(from,s); history(historyBox,s.original_context);
+            origin(from,s);
+            const states={
+                PAY_PENDING:'Canvi iniciat. Cal conciliar el bloqueig de l’enllaç PAY abans de reprendre’l.',
+                MOODLE_PENDING:'El trasllat ja consta a la intranet. Falta confirmar la baixa a Moodle. No repeteixis el canvi.',
+                COMPLETE:'Canvi completat. Consulta la nova inscripció.',
+                REVIEW:'El registre del canvi és inconsistent. Cal revisar-lo abans de continuar.',
+                UNAVAILABLE:'No es pot consultar l’estat dels canvis en curs. Només es permet la previsualització.'
+            };
+            const locked=!!s.change_progress && s.change_progress!=='UNAVAILABLE';
+            if(s.change_progress) from.append(E('p','alert alert-warning',states[s.change_progress]||states.REVIEW));
+            destination.hidden=locked;
+            editor.querySelector('.cc-arrow').hidden=locked;
+            editor.querySelectorAll('.cc-decision,.cc-submit').forEach(el=>{el.hidden=locked;});
+            history(historyBox,s.original_context);
             if (s.refunds && s.refunds.length) {
                 const cases=fold(from,'Gestió de devolucions · '+s.refunds.length,s.refund_review);
                 s.refunds.forEach(r=>{
@@ -169,7 +182,7 @@
         const evidenceBody=block(evidence,'');
         refreshSource(s);
         editor.append(E('small','','Mode transitori · Revisió sense desar ni enviar. Imports de la matrícula segons WEB.'));
-        const decision=block(editor,'cc-paper','Dades del canvi');
+        const decision=block(editor,'cc-paper cc-decision','Dades del canvi');
         const fields=block(decision,'cc-two');
         const kind=field(fields,'Tipus de canvi *','select'),reason=field(fields,'Motiu del canvi *');
         values(kind,kinds.map((k,i)=>[i,k]),'Tria el tipus');
@@ -215,6 +228,7 @@
             values(course,years().filter(x=>x.month===month.value).map(x=>[x.course,x.course+' · '+x.title]),'Tria un curs');
         };
         course.onchange=load;
+        go.classList.add("cc-submit");
         year.onchange();
         function request(draft,done) {
             const ticket=++version, target={year:year.value,month:month.value,course:course.value};
@@ -256,6 +270,7 @@
             go.disabled=true;
             bills.textContent=''; effects.textContent=''; figures.textContent='';
             msg.textContent=''; excess.hidden=adjust.hidden=true;
+            if(destination.hidden) {amount.hidden=effects.hidden=decision.hidden=go.hidden=true;return;}
             if(!t)return;
             if(s.refund_review) {
                 tariff.textContent='Revisa l’expedient de devolució abans de traspassar imports. El pagat WEB pot incloure diners reservats o retornats.';

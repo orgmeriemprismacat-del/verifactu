@@ -69,7 +69,7 @@ final class IntranetCourseChangePreview
     public static function make(array $result,array $d,string $dni): array
     {
         $s=$result['source']; $a=$s['original_context']; $t=$result['target'];
-        self::check(!$a['legacy_debtor_alert']);
+        self::check(!$a['legacy_debtor_alert'] && in_array($s['change_progress']??null,[null,'UNAVAILABLE'],true));
         $out=self::amounts($result['commercial_preview'],$d)+['mail'=>[],'notice'=>[]];
         try {
             $db=new LegacyConnexioWeb();

@@ -147,6 +147,10 @@ final class IntranetTransitionalCourseChangeReader
             $source['original_context'] += IntranetTransitionalCourseChangeContext::read(
                 $db, $source, $dni, $relatedInvoice === null ? null : (string) $relatedInvoice
             );
+            if ($transaction === null) {
+                require_once __DIR__.'/IntranetCourseChangeProgress.php';
+                $source['change_progress']=IntranetCourseChangeProgress::read($db,$id,$dni);
+            }
             $result = [
                 'status' => 'NOT_AUTHORIZED',
                 'source' => $source,

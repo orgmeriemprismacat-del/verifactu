@@ -126,3 +126,11 @@ El modal consumeix IntranetEnrollmentRefundSummary::read de #2179 (ac140761), qu
 Només es mostren referència, estat i imports atribuïts a la matrícula exacta. Els expedients oberts, els imports reservats, els retorns confirmats i les atribucions compartides demanen conciliació abans de generar noves previsions. Cap alta ni escriptura de devolucions. La revisió comprova de nou la versió de les dades WEB, SIF i devolucions. El resum SHA-256 detecta canvis, però no substitueix ni el bloqueig transaccional ni l’autorització de compra.
 
 PASS node --check i DOM sintètic Qt WebEngine amb canvi ràpid de destí, fraccionament, ajust, correu aïllat i expedient obert. Pendent PHP 8.5 (course-change-refunds-no-db.php), sessió real i prova de les tres branques integrades. Continua DRAFT / NO GO segons #2177.
+
+## 14/12/2026 · #2007 · Reentrada a un canvi ja iniciat
+
+La consulta llegeix la fase existent de web_dev.intra_course_change_2007 amb identificació de la matrícula i comprovació interna del DNI i IDPAG. No retorna identificadors de pagament, actor ni dades de Moodle. Si falta la migració, es mostra l’avís de consulta limitada. PAY_PENDING no acredita per si sol un bloqueig efectiu. MOODLE_PENDING indica que WEB ja ha confirmat el trasllat i impedeix començar un altre canvi tant a origen com a destí. COMPLETE es mostra a origen. La matrícula nova torna a ser consultable normalment. Les discrepàncies queden en revisió.
+
+L’executor privat comprova també el canvi predecessor, la fase i les identitats abans de reprendre Moodle o mostrar l’accés intern de Secretaria. Cap reintent automàtic de PAY. Cap canvi a #2113, #2179 ni #2181. Es mantenen els límits de #2177.
+
+PASS local node --check i Qt WebEngine amb les cinc situacions de consulta. Pendent php intranet/tests/course-change-progress-no-db.php, MySQL i simulació real de pèrdua de resposta PAY/Moodle. No s’ha activat la confirmació ni desplegat.

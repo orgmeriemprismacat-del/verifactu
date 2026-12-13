@@ -139,6 +139,16 @@ final class IntranetEqualPriceCourseChange
                     `INSC CURS` AS state FROM inscripcions WHERE ID=? FOR UPDATE", [$id]);
                 if (!$row || $row['DNI'] !== $dni) throw new RuntimeException('Origen invàlid', 409);
                 $job = self::one($db, 'SELECT * FROM intra_course_change_2007 WHERE source_id=? FOR UPDATE', [$id]);
+                if (self::one($db, "SELECT source_id FROM intra_course_change_2007
+                    WHERE target_id=? AND phase<>'COMPLETE' FOR UPDATE", [$id])) {
+                    throw new RuntimeException('Falta completar el canvi anterior',409);
+                }
+                if ($job && (!in_array($job['phase'],['PAY_PENDING','MOODLE_PENDING','COMPLETE'],true)
+                    || (int)$job['old_idpag']!==(int)$row['IDPAG'] || (int)$job['new_idpag']<1
+                    || (int)$job['new_idpag']===(int)$job['old_idpag'] || $job['actor']!==$actor
+                    || (($job['phase']==='PAY_PENDING')!==($job['target_id']===null)))) {
+                    throw new RuntimeException('Estat del canvi inconsistent',409);
+                }
                 if ($job && !hash_equals($job['request_hash'], $hash)) {
                     throw new RuntimeException('Ja existeix una altra operació per aquest origen', 409);
                 }
@@ -146,12 +156,14 @@ final class IntranetEqualPriceCourseChange
                     $dest = (int) $job['target_id'];
                     $current = self::one($db, 'SELECT DNI, IDPAG, ANY, MES, CURS, `INSC CURS` AS state,
                         A_PAGAR > PAGAMENT AS pending FROM inscripcions WHERE ID=? FOR UPDATE', [$dest]);
-                    if (!$current || $current['DNI'] !== $dni || $row['state'] !== 'C'
+                    if ($dest<1 || $dest===$id || !$current || $current['DNI'] !== $dni || $row['state'] !== 'C'
                         || (int) $current['IDPAG'] !== (int) $job['new_idpag']
                         || (int) $current['ANY'] !== (int) $target['year']
                         || $current['MES'] !== $target['month'] || $current['CURS'] !== $target['course']) {
                         throw new RuntimeException('Conciliació WEB necessària', 409);
                     }
+                    if (self::one($db,'SELECT ID FROM inscripcions WHERE IDPAG=? AND ID<>? LIMIT 1 FOR UPDATE',
+                        [$job['new_idpag'],$dest])) throw new RuntimeException('IDPAG de destí compartit',409);
                     if ($job['phase'] === 'MOODLE_PENDING') {
                         $moodle->finish(json_decode($job['moodle_plan'], true, 16, JSON_THROW_ON_ERROR), (string) $row['usuari']);
                         self::change($db, "UPDATE intra_course_change_2007 SET phase='COMPLETE'
