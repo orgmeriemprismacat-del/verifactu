@@ -49,7 +49,7 @@ final class TransitionalEnrollmentFundTransferGuard
         } else {
             (new PendingRefundCases($db))->assertAvailableDebit($origin, $expected,
                 fn(PDO $lockedDb, int $id): array =>
-                    $this->snapshot->read($lockedDb, $id, $commercialEvidence)
+                    $this->snapshot->read($lockedDb, $id, $commercialEvidence, $destination)
             );
         }
 
