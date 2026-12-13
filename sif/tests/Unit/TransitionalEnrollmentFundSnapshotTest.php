@@ -44,6 +44,30 @@ final class TransitionalEnrollmentFundSnapshotTest
         Assert::same(false,Snapshot::ownerEvidenceMatches($lots,['verified_lots'=>['A'=>true,'B'=>1]],null));
     }
 
+    public function testReceiptRootRequiresExactCompleteAncestry(): void
+    {
+        $root=['root_movement_uuid'=>'00000000-0000-4000-8000-000000000001',
+            'uuid_payment'=>'physical-payment-A','root_enrollment_id'=>17];
+        $first=Snapshot::singleReceiptRoot(6000,[['cents'=>6000,'root'=>$root]]);
+        $second=Snapshot::singleReceiptRoot(3000,[['cents'=>1000,'root'=>$first],['cents'=>2000,'root'=>$first]]);
+        Assert::same($root,$second);
+        $other=$root;
+        $other['root_movement_uuid']='00000000-0000-4000-8000-000000000002';
+        foreach ([
+            [],
+            [['cents'=>2999,'root'=>$root]],
+            [['cents'=>3001,'root'=>$root]],
+            [['cents'=>3000,'root'=>[]]],
+            [['cents'=>1000,'root'=>$root],['cents'=>2000,'root'=>$other]],
+            [['cents'=>0,'root'=>$root],['cents'=>3000,'root'=>$root]],
+        ] as $edges) {
+            $failed=false;
+            try { Snapshot::singleReceiptRoot(3000,$edges); }
+            catch (\DomainException) { $failed=true; }
+            Assert::same(true,$failed);
+        }
+    }
+
     public function testInconsistentProvenanceNeverMakesFundsAvailable(): void
     {
         $cases=[
