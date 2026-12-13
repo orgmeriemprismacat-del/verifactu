@@ -23748,28 +23748,32 @@ class Intranet
 	* ordenats per $orderBy i ascendentment si $asc és 1, altrament descendentment
 	*/
 	public function mostrarTable_Alumnes_EnviarCertficat($any, $mes, $hores) {
+		require_once __DIR__ . '/IntranetCertificateReadGuard.php';
 		$conWeb = new LegacyConnexioWeb();
-		$conWeb->connectarBD();
 		$conWeb2 = new LegacyConnexioWeb();
+		$conWeb->connectarBD();
+		try {
 		$conWeb2->connectarBD();
 		$apartats = '';
 		$existeixenCursos = false;
 
 		/* Buscar tots els cursos de l'any $any i del mes $mes.*/
 		if ( $stmt=$conWeb->prepare( $this->consultesBD_Web["cnsCursosAlumnesCert"] ) ) {
-			$stmt->bind_param("dsd", $any, $mes, $hores);
-			$stmt->execute();
-			$stmt->store_result();
+			if (!$stmt->bind_param("dsd", $any, $mes, $hores) || !$stmt->execute() || !$stmt->store_result()) {
+				throw new Exception('', 4418);
+			}
 			if ( $stmt->num_rows() > 0 ) {
 				$i = 0;
-				$stmt->bind_result($codiCurs, $titolCurs, $dataf);
-				while ( $stmt->fetch() ) {
+				if (!$stmt->bind_result($codiCurs, $titolCurs, $dataf)) { throw new Exception('', 4418); }
+				$expectedCourses = $stmt->num_rows();
+				while ($stmt->fetch() === true) {
+					if (!IntranetCertificateReadGuard::nonEmptyText($codiCurs) || !IntranetCertificateReadGuard::nonEmptyText($titolCurs)) { throw new Exception('', 4418); }
 					if ( $stmt2=$conWeb2->prepare( $this->consultesBD_Web["cnsInfoAlumnesCertif"] ) ) {
-						$stmt2->bind_param("dss",  $any, $mes, $codiCurs);
-						$stmt2->execute();
-						$stmt2->store_result();
-						$existeixenCursos = $stmt2->num_rows() > 0;
-						if ( $stmt2->num_rows() > 0 ) {
+						if (!$stmt2->bind_param("dss",  $any, $mes, $codiCurs) || !$stmt2->execute() || !$stmt2->store_result()) {
+							throw new Exception('', 4419);
+						}
+						if ($stmt2->num_rows() > 0) {
+							$existeixenCursos = true;
 							$tableAlumnes = "<table class='table table-striped table-hover table-order text-center'>
 								<thead>
 									<tr>
@@ -23782,9 +23786,13 @@ class Intranet
 									</tr>
 								</thead>
 							<tbody>";
-							$stmt2->bind_result($id, $grup, $obsCert, $certificat, $nom,
-							$cognoms, $correu, $adreca, $cp, $poblacio, $aPagar, $pagament, $entitat);
-							while ( $stmt2->fetch() ) {
+							if (!$stmt2->bind_result($id, $grup, $obsCert, $certificat, $nom,
+							$cognoms, $correu, $adreca, $cp, $poblacio, $aPagar, $pagament, $entitat)) { throw new Exception('', 4419); }
+							$expectedStudents = $stmt2->num_rows();
+							$readStudents = 0;
+							while ($stmt2->fetch() === true) {
+								++$readStudents;
+								if (!IntranetCertificateReadGuard::numericAmount($aPagar) || !IntranetCertificateReadGuard::numericAmount($pagament)) { throw new Exception('', 4419); }
 								$classAlumnes = '';
 								if ( $aPagar - $pagament > 0 && $entitat == '' ) {
 									$labelConfirmacio = $this->obtenirLabel('aprovat-'.$id, 'avisar-alumne lightRed pointer', 'NO ENVIAR');
@@ -23803,6 +23811,7 @@ class Intranet
 									<td>".$labelConfirmacio."</td>
 								</tr>";
 							}
+							if ($readStudents !== $expectedStudents) { throw new Exception('', 4419); }
 							$tableAlumnes .= "</tbody></table>";
 						}
 						else {
@@ -23824,8 +23833,8 @@ class Intranet
 					</div>";
 
 					$i++;
-
 				}
+				if ($i !== $expectedCourses) { throw new Exception('', 4418); }
 			}
 			$conWeb->closeStmt();
 		}
@@ -23833,8 +23842,15 @@ class Intranet
 			throw new Exception('', 4418);
 		}
 
-		$conWeb2->desconectarBD();
-		$conWeb->desconectarBD();
+		} finally {
+			try {
+				$conWeb2->closeStmt();
+				$conWeb2->desconectarBD();
+			} finally {
+				$conWeb->closeStmt();
+				$conWeb->desconectarBD();
+			}
+		}
 
 		if ( $existeixenCursos ) {
 			$apartats .= "
@@ -23860,28 +23876,32 @@ class Intranet
 	}
 
 	public function mostrarTable_Alumnes_EnviarCertficat_Curs($any, $mes, $curs, $aula) {
+		require_once __DIR__ . '/IntranetCertificateReadGuard.php';
 		$conWeb = new LegacyConnexioWeb();
-		$conWeb->connectarBD();
 		$conWeb2 = new LegacyConnexioWeb();
+		$conWeb->connectarBD();
+		try {
 		$conWeb2->connectarBD();
 		$apartats = '';
 		$existeixenCursos = false;
 
 		/* Buscar tots els cursos de l'any $any i del mes $mes.*/
 		if ( $stmt=$conWeb->prepare( $this->consultesBD_Web["cnsCursosAlumnesCertCurs"] ) ) {
-			$stmt->bind_param("dss", $any, $mes, $curs);
-			$stmt->execute();
-			$stmt->store_result();
+			if (!$stmt->bind_param("dss", $any, $mes, $curs) || !$stmt->execute() || !$stmt->store_result()) {
+				throw new Exception('', 4418);
+			}
 			if ( $stmt->num_rows() > 0 ) {
 				$i = 0;
-				$stmt->bind_result($codiCurs, $titolCurs, $dataf);
-				while ( $stmt->fetch() ) {
+				if (!$stmt->bind_result($codiCurs, $titolCurs, $dataf)) { throw new Exception('', 4418); }
+				$expectedCourses = $stmt->num_rows();
+				while ($stmt->fetch() === true) {
+					if (!IntranetCertificateReadGuard::nonEmptyText($codiCurs) || !IntranetCertificateReadGuard::nonEmptyText($titolCurs)) { throw new Exception('', 4418); }
 					if ( $stmt2=$conWeb2->prepare( $this->consultesBD_Web["cnsInfoAlumnesCertifAula"] ) ) {
-						$stmt2->bind_param("dsss",  $any, $mes, $codiCurs, $aula);
-						$stmt2->execute();
-						$stmt2->store_result();
-						$existeixenCursos = $stmt2->num_rows() > 0;
-						if ( $stmt2->num_rows() > 0 ) {
+						if (!$stmt2->bind_param("dsss",  $any, $mes, $codiCurs, $aula) || !$stmt2->execute() || !$stmt2->store_result()) {
+							throw new Exception('', 4419);
+						}
+						if ($stmt2->num_rows() > 0) {
+							$existeixenCursos = true;
 							$tableAlumnes = "<table class='table table-striped table-hover table-order text-center'>
 								<thead>
 									<tr>
@@ -23894,9 +23914,13 @@ class Intranet
 									</tr>
 								</thead>
 							<tbody>";
-							$stmt2->bind_result($id, $grup, $obsCert, $certificat, $nom,
-							$cognoms, $correu, $adreca, $cp, $poblacio, $aPagar, $pagament, $entitat);
-							while ( $stmt2->fetch() ) {
+							if (!$stmt2->bind_result($id, $grup, $obsCert, $certificat, $nom,
+							$cognoms, $correu, $adreca, $cp, $poblacio, $aPagar, $pagament, $entitat)) { throw new Exception('', 4419); }
+							$expectedStudents = $stmt2->num_rows();
+							$readStudents = 0;
+							while ($stmt2->fetch() === true) {
+								++$readStudents;
+								if (!IntranetCertificateReadGuard::numericAmount($aPagar) || !IntranetCertificateReadGuard::numericAmount($pagament)) { throw new Exception('', 4419); }
 								$classAlumnes = '';
 								if ( $aPagar - $pagament > 0 && $entitat == '' ) {
 									$labelConfirmacio = $this->obtenirLabel('aprovat-'.$id, 'avisar-alumne lightRed pointer', 'NO ENVIAR');
@@ -23915,6 +23939,7 @@ class Intranet
 									<td>".$labelConfirmacio."</td>
 								</tr>";
 							}
+							if ($readStudents !== $expectedStudents) { throw new Exception('', 4419); }
 							$tableAlumnes .= "</tbody></table>";
 						}
 						else {
@@ -23936,8 +23961,8 @@ class Intranet
 					</div>";
 
 					$i++;
-
 				}
+				if ($i !== $expectedCourses) { throw new Exception('', 4418); }
 			}
 			$conWeb->closeStmt();
 		}
@@ -23945,8 +23970,15 @@ class Intranet
 			throw new Exception('', 4418);
 		}
 
-		$conWeb2->desconectarBD();
-		$conWeb->desconectarBD();
+		} finally {
+			try {
+				$conWeb2->closeStmt();
+				$conWeb2->desconectarBD();
+			} finally {
+				$conWeb->closeStmt();
+				$conWeb->desconectarBD();
+			}
+		}
 
 		if ( $existeixenCursos ) {
 			$apartats .= "
@@ -39451,18 +39483,23 @@ echo "usuarisBD: ".$usuarisBD[4]."<BR>";*/
 		$conWeb = new LegacyConnexioWeb();
 		$conWeb->connectarBD();
 
-		if ( $stmt=$conWeb->prepare( $this->consultesBD_Web["buscar1EdNoFinaltizada"] ) ) {
-			$stmt->execute();
-			$stmt->bind_result($any, $mes, $hores);
-			$stmt->fetch();
-
+		try {
+			require_once __DIR__ . '/IntranetCertificateReadGuard.php';
+			if (!($stmt = $conWeb->prepare($this->consultesBD_Web["buscar1EdNoFinaltizada"]))
+				|| !$stmt->execute() || !$stmt->store_result()
+				|| !$stmt->bind_result($any, $mes, $hores)) {
+				throw new Exception('', 4420);
+			}
+			if ($stmt->num_rows() === 0) {
+				return '||';
+			}
+			if ($stmt->fetch() !== true || !IntranetCertificateReadGuard::validEdition($any, $mes, $hores)) {
+				throw new Exception('', 4420);
+			}
+		} finally {
 			$conWeb->closeStmt();
+			$conWeb->desconectarBD();
 		}
-		else {
-			throw new Exception('', 4420);
-		}
-
-		$conWeb->desconectarBD();
 
 		return $any."|".$mes."|".$hores;
 	}
