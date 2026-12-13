@@ -63,7 +63,7 @@ try {
     $action = $_GET['action'] ?? null;
     $getActions = ['page'];
     $postReadActions = ['search', 'list', 'student', 'notes', 'enrollment_academic', 'personal_fields', 'enrollment_kind', 'cancellation_context'];
-    $postActions = ['add_note', 'hide_note', 'personal_save'];
+    $postActions = ['add_note', 'hide_note', 'personal_save', 'cancellation_command'];
     if (!is_string($action) || !in_array(
         $action, array_merge($getActions, $postReadActions, $postActions), true
     )) {
@@ -89,6 +89,24 @@ try {
     $intranet->setUrl(IntranetStudentConsultationAccess::ROUTE);
     if ($write) {
         $input = $body($action === 'personal_save' ? 100000 : 16384);
+        if ($action === 'cancellation_command') {
+            if (!$hasExactFields($input,['id','dni','action','payload'])
+                || !in_array($input['action'],['prepare','resume','confirm'],true)
+                || !is_array($input['payload']) || ($input['action']==='resume' && $input['payload']!==[])) {
+                throw new RuntimeException('Ordre de baixa invàlida',422);
+            }
+            require_once $root.'/app/IntranetCancellationCommand.php';
+            try {
+                $renderJson(IntranetCancellationCommand::run($user,$positiveId($input['id']),$studentId($input['dni']),
+                    $input['action'],$input['payload']));
+            } catch (Throwable $failure) {
+                error_log('INTRA_CANCELLATION_COMMAND '.get_class($failure).' '.(int)$failure->getCode());
+                $status=(int)$failure->getCode();
+                $fail(in_array($status,[403,409,422],true)?$status:503,
+                    'No s’ha pogut completar l’operació. Recupera la preparació i revisa la matrícula abans de reintentar.');
+            }
+            return;
+        }
         if ($action === 'personal_save') {
             if (!$hasExactFields($input, ['scope', 'id', 'dni', 'changes'])
                 || !is_string($input['scope']) || !is_array($input['changes'])) {
@@ -307,6 +325,7 @@ try {
         require_once $root . '/app/IntranetEnrollmentAcademicReader.php';
         require_once $root . '/app/IntranetEnrollmentPaymentReader.php';
         require_once $root . '/app/SifPaymentLinkAdminService.php';
+        require_once $root.'/app/IntranetCancellationCommand.php';
         echo IntranetEnrollmentAcademicReader::readCancellationContext($id, $dni,
             static function (int $enrollment, string $document, callable $projection) use ($user): string {
                 return IntranetEnrollmentPaymentReader::read($enrollment, $document, $user, $projection);
@@ -332,6 +351,12 @@ try {
         echo IntranetEnrollmentAcademicReader::read($id, $dni,
             static fn (int $enrollment, string $document): string =>
                 IntranetEnrollmentPaymentReader::read($enrollment, $document, $user));
+        if (getenv('INTRA_CANCELLATION_2008_DEV')==='1') {
+            require_once $root.'/app/IntranetCancellationCommand.php';
+            if (IntranetCancellationCommand::recoverable($id,$actor)) {
+                echo '<button type="button" class="btn btn-outline-primary" data-resume-baixa>Recupera la baixa pendent</button>';
+            }
+        }
         return;
     }
     if ($action === 'notes') {

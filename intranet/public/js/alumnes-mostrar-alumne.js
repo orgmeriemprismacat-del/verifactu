@@ -331,7 +331,16 @@
                 if (!academicDetailActive || version !== academicDetailVersion ||
                     navigation !== navigationVersion || currentDni !== dni) return;
                 $body.html(html);
-                if (cancellationOnly) window.PrismaBaixa.init($body[0]);
+                if (!kindOnly && !cancellationOnly && canEdit) {
+                    $body.find('[data-resume-baixa]').one('click',function () {
+                        openAcademicDetail(id,false,true);
+                    });
+                }
+                if (cancellationOnly) window.PrismaBaixa.init($body[0], function (action, payload) {
+                    if (!academicDetailActive || version !== academicDetailVersion || navigation !== navigationVersion ||
+                        currentDni !== dni || !canEdit || personalSaveInFlight) return null;
+                    return write('cancellation_command', {id:String(id), dni:dni, action:action, payload:payload});
+                });
                 // An authenticated, scoped result can upgrade a legacy
                 // individual icon. WEB-only is not equivalent to SIF consumption.
                 if (kindOnly) {

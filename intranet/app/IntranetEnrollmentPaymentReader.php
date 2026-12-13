@@ -57,7 +57,8 @@ final class IntranetEnrollmentPaymentReader
                         $onProjection === null && self::canOpenPayerManagement($row, $user));
                     // #2008: only a complete scoped read may populate the draft.
                     if ($onProjection !== null && $evidence['review'] === [] && $html !== self::unavailable()) {
-                        $onProjection(array_intersect_key($row, array_flip(['A_PAGAR','PAGAMENT','FACTURA_RELACIONADA'])));
+                        $onProjection(array_intersect_key($row, array_flip(['A_PAGAR','PAGAMENT','FACTURA_RELACIONADA']))
+                            + ['direct_evidence'=>$evidence['matched']!==[]]);
                     }
                     return $html;
                 } finally {

@@ -12,6 +12,15 @@ $fixture += ['projection'=>['PAGAMENT'=>'90.00','A_PAGAR'=>'90.00'], 'course'=>[
     'TITOL'=>'Prova <b>', 'DATAI'=>'2026-01-08', 'DATAF'=>'2099-12-01', 'TUTOR_NOM'=>'Anna'],
     'author'=>'Nom de prova','department'=>'Secretaria','Grup'=>'A'];
 $html = IntranetEnrollmentAcademicReader::renderCancellationContext(123, $fixture, '<p>Pagament de prova</p>', 'No verificat');
+if (($argv[1]??'')==='--commands') {
+    require_once __DIR__.'/../app/IntranetCancellationCommand.php';
+    putenv('SIF_ENV=development');
+    putenv('SIF_ENROLLMENT_CANCELLATION_UI_ENABLED=1');
+    putenv('INTRA_CANCELLATION_2008_DEV=1');
+    $fixture['projection']['PAGAMENT']='0.00';
+    echo IntranetEnrollmentAcademicReader::renderCancellationContext(123,$fixture,'','');
+    return;
+}
 foreach (['KEEP', 'REFUND_TOTAL', 'REFUND_PARTIAL', 'REVIEW'] as $option) {
     check(str_contains($html, 'value="' . $option . '"'), 'Missing draft option ' . $option);
 }

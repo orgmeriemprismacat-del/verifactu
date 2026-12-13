@@ -11,7 +11,7 @@ final class IntranetCancellationModal
         return htmlspecialchars((string)$v, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
     }
 
-    private static function cents(mixed $v): ?int
+    public static function cents(mixed $v): ?int
     {
         if (!preg_match('/^([0-9]{1,10})(?:[.,]([0-9]{1,2})0*)?$/D', trim((string)$v), $m)) return null;
         return (int)$m[1]*100 + (int)str_pad($m[2] ?? '', 2, '0');
@@ -22,7 +22,7 @@ final class IntranetCancellationModal
         return $n === null ? '—' : number_format($n/100, 2, ',', '.').' €';
     }
 
-    private static function day(string $raw): ?DateTimeImmutable
+    public static function day(string $raw): ?DateTimeImmutable
     {
         $day = DateTimeImmutable::createFromFormat('!Y-m-d', substr($raw,0,10), new DateTimeZone('Europe/Madrid'));
         return $day && $day->format('Y-m-d') === substr($raw,0,10) && $day->format('Y') !== '0000' ? $day : null;
@@ -118,6 +118,14 @@ final class IntranetCancellationModal
         if ($active) {
             try { $out .= self::previews($e,$paid,$choices); }
             catch (Throwable $error) { $out .= '<p>Previsualització no disponible.</p>'; }
+        }
+        if (class_exists(IntranetCancellationCommand::class,false) && IntranetCancellationCommand::enabled()
+            && $paid !== null && ($active || ($e['INSCRIT']??'')==='X')) {
+            return $out.'<div data-commands class="mt-3">'
+                .($active?'<button type="button" class="btn btn-info" data-prepare>Desa i comprova la baixa</button> ':'')
+                .'<button type="button" class="btn btn-outline-secondary" data-resume>Recupera la preparació</button>
+                <p data-result role="status" class="mt-2">Desar la preparació no tramita la baixa ni reserva diners.</p>
+                <button type="button" hidden class="btn btn-primary" data-confirm>Confirma la baixa</button></div></section>';
         }
         return $out.'<p class="small mt-3">Mode transitori · Esborrany local. En tancar es perd. No es registra cap baixa ni s’envien correus.</p></section>';
     }

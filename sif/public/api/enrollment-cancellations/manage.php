@@ -277,6 +277,13 @@ try {
         }
 
         if ($action === 'communicate') {
+            $notices = $payload['intra_2008'] ?? null;
+            if ($notices !== null && (getenv('SIF_ENV') !== 'development' || !is_array($notices)
+                || array_keys($notices) !== ['tutor_hash']
+                || ($notices['tutor_hash'] !== null && (!is_string($notices['tutor_hash'])
+                    || !preg_match('/^[a-f0-9]{64}$/D', $notices['tutor_hash']))))) {
+                throw SifException::validation('Invalid DEV notification plan');
+            }
             JsonResponse::send(
                 $finalizer->communicate(
                     $requestId,
@@ -284,7 +291,8 @@ try {
                     filter_var(
                         $payload['suppress_student_notification'] ?? false,
                         FILTER_VALIDATE_BOOL
-                    )
+                    ),
+                    $notices
                 )
             );
             return;

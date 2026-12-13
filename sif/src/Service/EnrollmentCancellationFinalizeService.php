@@ -145,16 +145,17 @@ final class EnrollmentCancellationFinalizeService
      * persisted. If the outbox write fails, a retry starts from
      * ACADEMIC_APPLIED and never repeats Moodle or any economic/fiscal effect.
      */
-    public function communicate(string $requestId, string $actorId, bool $suppressStudentNotification): array
+    public function communicate(string $requestId, string $actorId, bool $suppressStudentNotification, ?array $notices = null): array
     {
         if ($this->db->inTransaction()) { throw new \LogicException('Cancellation finalization owns its transaction'); }
-        return (new TransactionRunner($this->db))->run(fn (): array => $this->communicateLocked($requestId, $actorId, $suppressStudentNotification));
+        return (new TransactionRunner($this->db))->run(fn (): array => $this->communicateLocked($requestId, $actorId, $suppressStudentNotification, $notices));
     }
 
     private function communicateLocked(
         string $requestId,
         string $actorId,
-        bool $suppressStudentNotification
+        bool $suppressStudentNotification,
+        ?array $notices
     ): array {
         $case = $this->caseForActor($requestId, $actorId);
         $state = (string) $case['STATE'];
@@ -248,6 +249,36 @@ final class EnrollmentCancellationFinalizeService
                         ],
                     ]
                 );
+            }
+
+            // Never route the student's financial text or operator notes to a tutor.
+            if ($notices !== null) {
+                $snapshot = $this->decode((string) $case['SNAPSHOT_JSON']);
+                if (getenv('SIF_ENV') !== 'development' || ($snapshot['related_invoice_count'] ?? null) !== 0
+                    || ($snapshot['available_funds'] ?? null) !== '0.00') {
+                    throw SifException::conflict('Unexpected cancellation notification scope');
+                }
+                $archive = hash('sha256','resguard.secretaria@prisma.cat');
+                $targets = [
+                    'RESGUARD'=>['SECRETARIA',$archive,'ALUMNE'],
+                    'INSCRIPCIONS'=>['SECRETARIA',hash('sha256','inscripcions@prisma.cat'),'ALUMNE'],
+                ];
+                if ($notices['tutor_hash'] !== null) {
+                    $targets['TUTOR']=['TUTOR',$notices['tutor_hash'],'TUTOR'];
+                    $targets['RESGUARD_TUTOR']=['SECRETARIA',$archive,'TUTOR'];
+                }
+                foreach ($targets as $key=>[$type,$hash,$template]) {
+                    $notification['internal'][$key]=$this->outbox->enqueue($this->db,[
+                        'idempotency_key'=>'NOTIFY|ENROLLMENT_CANCELLATION|'.$requestId.'|'.$key,
+                        'template_code'=>'INTRA_BAIXA_'.$template,
+                        'template_version'=>'v1',
+                        'recipient_type'=>$type,
+                        'recipient_hash'=>$hash,
+                        'correlation_id'=>'CANCELLATION|'.$requestId,
+                        'payload'=>['enrollment_id'=>(int)$case['ENROLLMENT_ID'],'request_id'=>$requestId,
+                            'destination'=>$key,'environment'=>'development'],
+                    ]);
+                }
             }
 
             $case = $this->cases->markCommunicationQueued(

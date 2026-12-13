@@ -189,22 +189,24 @@ final class IntranetEnrollmentAcademicReader
                 . 'Una baixa WEB no acredita que el SIF, PAY o Moodle estiguin conciliats.</p>';
         }
         require_once __DIR__.'/IntranetCancellationModal.php';
-        return IntranetCancellationModal::render($active, $e)
+        $modal = IntranetCancellationModal::render($active, $e);
+        $commands = str_contains($modal, 'data-commands');
+        return $modal
             . '<details class="my-3"><summary>Històric, pagaments i enllaç PAY</summary>' . $html . $paymentHtml
             . '<section class="my-3 border rounded p-3 text-start"><p class="titol-apartat">Estat del vincle PAY original</p>'
             . '<p>' . self::escape($link) . '</p><p class="small mb-0">Lectura puntual, no revoca cap intent, '
             . 'no acredita absència de callbacks tardans, ni deute o saldo zero. Les fonts s’han de revalidar abans d’executar.</p></section>'
             . '</details><details><summary>Comprovacions pendents del mode transitori</summary>'
-            . '<div class="alert alert-info" role="status"><strong>Consulta preparatòria · baixa no habilitada.</strong>'
+             . '<div class="alert alert-info" role="status"><strong>Mode transitori</strong>'
             . '<p>Abans de confirmar una baixa cal verificar les factures i cobraments SIF, els imports pendents, '
             . 'les fraccions, la titularitat del pagament i els enllaços PAY. Cal conservar el deute exigible '
             . 'i conciliar els pagaments tardans; no anul·lar automàticament deute o documents.</p>'
             . '<p>Un retorn autoritzat necessita reserva i seguiment a Devolucions pendents (#2178); '
             . 'PAGAMENT no es redueix fins al retorn acreditat. Si correspon una rectificativa obligatòria, '
             . 'cal resoldre-la pel procediment fiscal autoritzat. En PACK, GRUP o pagador tercer cal atribució verificada.</p>'
-            . '<p class="mb-0">La baixa acadèmica, la retirada dels accessos i les notificacions es connectaran '
-            . 'al circuit aprovat. Aquesta pantalla no registra, reserva, revoca ni envia res.</p></div>'
-            . '</details><button type="button" class="btn btn-secondary mt-2" disabled aria-disabled="true">Confirma la baixa (pendent de validació)</button>';
+            . '<p class="mb-0">La confirmació només és possible per a un curs individual sense pagament, '
+            . 'sense factura ni fraccions i amb el circuit habilitat.</p></div>'
+            . '</details>'.($commands?'':'<button type="button" class="btn btn-secondary mt-2" disabled aria-disabled="true">Confirma la baixa (pendent de validació)</button>');
     }
 
     /**
