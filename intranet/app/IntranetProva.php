@@ -25561,61 +25561,49 @@ class IntranetProva
 		$codiCursMin = $objCodiCursMin->setMin();
 
 		// OBTENIR DATAI D'INICI, TITOL
+		require_once __DIR__ . '/IntranetCommunicateReadGuard.php';
 		$conWeb = new LegacyConnexioWeb();
 		$conWeb->connectarBD();
-		if ( $stmt=$conWeb->prepare( $this->consultesBD_Web["buscarInfoCursHono"] ) ) {
-			$stmt->bind_param("ss", $idCurs, $aula);
+		try {
 			$idCurs = $any.$curs.$mes;
-			$stmt->execute();
-			$stmt->store_result();
-			if ($stmt->num_rows() > 0) {
-				$stmt->bind_result($titol, $hores, $datai, $dataf, $diesI, $diesF,
-				$gtaf, $cursEscolar, $nomTutor, $cogTutor, $dniTutor);
-				$stmt->fetch();
+			if (!($stmt = $conWeb->prepare($this->consultesBD_Web["buscarInfoCursHono"]))
+				|| !$stmt->bind_param("ss", $idCurs, $aula)
+				|| !$stmt->execute() || !$stmt->store_result() || $stmt->num_rows() < 1
+				|| !$stmt->bind_result($titol, $hores, $datai, $dataf, $diesI, $diesF,
+					$gtaf, $cursEscolar, $nomTutor, $cogTutor, $dniTutor)
+				|| $stmt->fetch() !== true || !is_string($titol) || trim($titol) === '' || !IntranetCommunicateReadGuard::validDate($datai)) {
+				throw new Exception('',4579);
 			}
 			$conWeb->closeStmt();
-		}
-		else {
-			throw new Exception('',4579);
-		}
 
 		require_once dirname(__DIR__) . '/Date.php';
 		$dataSessio1 = $horaSessio1 = '';
 		if ( $cas1 == 1 ) {
 			$numSessio = 1;
 			/* Cerquem la data de la sessió i la hora de la sessió */
-			if ( $stmt=$conWeb->prepare( $this->consultesBD_Web["cnsDataSessioMixt"] ) ) {
-				$stmt->bind_param("dssd", $any, $mes, $curs, $numSessio);
-				$stmt->execute();
-				$stmt->store_result();
-				if ($stmt->num_rows() > 0) {
-					$stmt->bind_result($dataSessio);
-					$stmt->fetch();
-
-					$objDataSessio = new Date($dataSessio);
-					$dataSessio1 = $objDataSessio->getPronomEl()."<strong>".$objDataSessio->getDataLlarga()."</strong>";
-				}
-				else {
-					$horaSessio1="<strong>17:30 h</strong>";
-				}
-				$conWeb->closeStmt();
-			}
-			else {
+			if (!($stmt = $conWeb->prepare($this->consultesBD_Web["cnsDataSessioMixt"]))
+				|| !$stmt->bind_param("dssd", $any, $mes, $curs, $numSessio)
+				|| !$stmt->execute() || !$stmt->store_result() || $stmt->num_rows() !== 1
+				|| !$stmt->bind_result($dataSessio) || $stmt->fetch() !== true
+				|| !IntranetCommunicateReadGuard::validDate($dataSessio)) {
 				throw new Exception('',4580);
 			}
+				$objDataSessio = new Date($dataSessio);
+				$dataSessio1 = $objDataSessio->getPronomEl()."<strong>".$objDataSessio->getDataLlarga()."</strong>";
+			$conWeb->closeStmt();
 
 			/* Cerquem la data de la sessió i la hora de la sessió */
 			if ( $stmt=$conWeb->prepare( $this->consultesBD_Web["buscarParamValorOrder"] ) ) {
-				$stmt->bind_param("sss", $tipusParam, $valorParam, $orderByPram);
 				$tipusParam="horari-sessions-sincrones";
 				$valorParam=$any."|".$mes."|".$curs."|"."%";
 				$orderByPram='VALOR';
-				$stmt->execute();
-				$stmt->store_result();
+				if (!$stmt->bind_param("sss", $tipusParam, $valorParam, $orderByPram)
+					|| !$stmt->execute() || !$stmt->store_result()) {
+					throw new Exception('',4581);
+				}
 				if ($stmt->num_rows() > 0) {
 					if ($stmt->bind_result($text_horari) !== true
 						|| $stmt->fetch() !== true || !is_string($text_horari)) {
-						$conWeb->closeStmt();
 						throw new Exception('',4581);
 					}
 					$text_horari=str_replace($any."|".$mes."|".$curs."|",' ',$text_horari);
@@ -25623,6 +25611,7 @@ class IntranetProva
 					$text_horari=str_replace("</span>",'',$text_horari);
 					$text_horari=trim($text_horari);
 					$text_horari= explode(' ', $text_horari)[0];
+					if ($text_horari === '') { throw new Exception('',4581); }
 					$horaSessio1="<strong>".$text_horari." h</strong>";
 				}
 				else {
@@ -25634,7 +25623,10 @@ class IntranetProva
 				throw new Exception('',4581);
 			}
 		}
-		$conWeb->desconectarBD();
+		} finally {
+			$conWeb->closeStmt();
+			$conWeb->desconectarBD();
+		}
 
 		$objDataI = new Date($datai);
 		$dataI = $objDataI->getPronomEl()."<strong>".$objDataI->getDataLlarga()."</strong>";
@@ -26278,69 +26270,57 @@ class IntranetProva
 		$funcionament = "https://campus.prisma.cat/documents/funcionament/funcionament-".$codiCursMin.".html";
 
 		// OBTENIR DATAI D'INICI, TITOL
+		require_once __DIR__ . '/IntranetCommunicateReadGuard.php';
 		$conWeb = new LegacyConnexioWeb();
 		$conWeb->connectarBD();
-		if ( $stmt=$conWeb->prepare( $this->consultesBD_Web["buscarInfoCursHono"] ) ) {
-			$stmt->bind_param("ss", $idCurs, $aula);
+		try {
 			$idCurs = $any.$curs.$mes;
-			$stmt->execute();
-			$stmt->store_result();
-			if ($stmt->num_rows() > 0) {
-				$stmt->bind_result($titol, $hores, $datai, $dataf, $diesI, $diesF,
-				$gtaf, $cursEscolar, $nomTutor, $cogTutor, $dniTutor);
-				$stmt->fetch();
+			if (!($stmt = $conWeb->prepare($this->consultesBD_Web["buscarInfoCursHono"]))
+				|| !$stmt->bind_param("ss", $idCurs, $aula)
+				|| !$stmt->execute() || !$stmt->store_result() || $stmt->num_rows() < 1
+				|| !$stmt->bind_result($titol, $hores, $datai, $dataf, $diesI, $diesF,
+					$gtaf, $cursEscolar, $nomTutor, $cogTutor, $dniTutor)
+				|| $stmt->fetch() !== true || !is_string($titol) || trim($titol) === '' || !IntranetCommunicateReadGuard::validDate($datai)) {
+				throw new Exception('',4578);
 			}
 			$conWeb->closeStmt();
-		}
-		else {
-			throw new Exception('',4578);
-		}
 
 		require_once dirname(__DIR__) . '/Date.php';
 		$dataSessio1 = $horaSessio1 = '';
 		if ( $cas1 == 1 ) {
 			$numSessio = 1;
 			/* Cerquem la data de la sessió i la hora de la sessió */
-			if ( $stmt=$conWeb->prepare( $this->consultesBD_Web["cnsDataSessioMixt"] ) ) {
-				$stmt->bind_param("dssd", $any, $mes, $curs, $numSessio);
-				$stmt->execute();
-				$stmt->store_result();
-				if ($stmt->num_rows() > 0) {
-					$stmt->bind_result($dataSessio);
-					$stmt->fetch();
-
-					$objDataSessio = new Date($dataSessio);
-
-					$diaSetmana = $objDataSessio->getDiaSetmana();
-					$objTextDiaSetmana = new Text($diaSetmana);
-					$objTextDiaSetmana->setMin();
-					$diaSetmana = $objTextDiaSetmana->get();
-
-					$numeroSetmanaSense0 = intval($objDataSessio->getDia());
-
-					$dataSessio1 = $diaSetmana." ".$numeroSetmanaSense0;
-				}
-				else {
-					$horaSessio1="<strong>17:30 h</strong>";
-				}
-				$conWeb->closeStmt();
-			}
-			else {
+			if (!($stmt = $conWeb->prepare($this->consultesBD_Web["cnsDataSessioMixt"]))
+				|| !$stmt->bind_param("dssd", $any, $mes, $curs, $numSessio)
+				|| !$stmt->execute() || !$stmt->store_result() || $stmt->num_rows() !== 1
+				|| !$stmt->bind_result($dataSessio) || $stmt->fetch() !== true
+				|| !IntranetCommunicateReadGuard::validDate($dataSessio)) {
 				throw new Exception('',4580);
 			}
+				$objDataSessio = new Date($dataSessio);
+
+				$diaSetmana = $objDataSessio->getDiaSetmana();
+				$objTextDiaSetmana = new Text($diaSetmana);
+				$objTextDiaSetmana->setMin();
+				$diaSetmana = $objTextDiaSetmana->get();
+
+				$numeroSetmanaSense0 = intval($objDataSessio->getDia());
+
+				$dataSessio1 = $diaSetmana." ".$numeroSetmanaSense0;
+			$conWeb->closeStmt();
 
 			/* Cerquem la data de la sessió i la hora de la sessió */
 			if ( $stmt=$conWeb->prepare( $this->consultesBD_Web["buscarParamValorOrder"] ) ) {
-				$stmt->bind_param("sss", $tipusParam, $valorParam, $orderByPram);
 				$tipusParam="horari-sessions-sincrones";
 				$valorParam=$any."|".$mes."|".$curs."|"."%";
 				$orderByPram='VALOR';
-				$stmt->execute();
-				$stmt->store_result();
+				if (!$stmt->bind_param("sss", $tipusParam, $valorParam, $orderByPram)
+					|| !$stmt->execute() || !$stmt->store_result()) {
+					throw new Exception('',4581);
+				}
 				if ($stmt->num_rows() > 0) {
 					if ($stmt->bind_result($text_horari) !== true
 						|| $stmt->fetch() !== true || !is_string($text_horari)) {
-						$conWeb->closeStmt();
 						throw new Exception('',4581);
 					}
 					$text_horari=str_replace($any."|".$mes."|".$curs."|",' ',$text_horari);
@@ -26348,6 +26328,7 @@ class IntranetProva
 					$text_horari=str_replace("</span>",'',$text_horari);
 					$text_horari=trim($text_horari);
 					$text_horari= explode(' ', $text_horari)[0];
+					if ($text_horari === '') { throw new Exception('',4581); }
 					$horaSessio1="<strong>".$text_horari." h</strong>";
 				}
 				else {
@@ -26360,7 +26341,10 @@ class IntranetProva
 			}
 		}
 
-		$conWeb->desconectarBD();
+		} finally {
+			$conWeb->closeStmt();
+			$conWeb->desconectarBD();
+		}
 
 		require_once dirname(__DIR__) . '/Date.php';
 		$objDataI = new Date($datai);
@@ -27585,22 +27569,22 @@ class IntranetProva
 		$msg = $templates->getTemplate_Comunicat_AulesObertes( $cas1 );
 
 		// OBTENIR DATAI D'INICI, TITOL
+		require_once __DIR__ . '/IntranetCommunicateReadGuard.php';
 		$conWeb = new LegacyConnexioWeb();
 		$conWeb->connectarBD();
-		if ( $stmt=$conWeb->prepare( $this->consultesBD_Web["buscarInfoCursHono"] ) ) {
-			$stmt->bind_param("ss", $idCurs, $aula);
+		try {
 			$idCurs = $any.$curs.$mes;
-			$stmt->execute();
-			$stmt->store_result();
-			if ($stmt->num_rows() > 0) {
-				$stmt->bind_result($titol, $hores, $datai, $dataf, $diesI, $diesF,
-				$gtaf, $cursEscolar, $nomTutor, $cogTutor, $dniTutor);
-				$stmt->fetch();
+			if (!($stmt = $conWeb->prepare($this->consultesBD_Web["buscarInfoCursHono"]))
+				|| !$stmt->bind_param("ss", $idCurs, $aula)
+				|| !$stmt->execute() || !$stmt->store_result() || $stmt->num_rows() < 1
+				|| !$stmt->bind_result($titol, $hores, $datai, $dataf, $diesI, $diesF,
+					$gtaf, $cursEscolar, $nomTutor, $cogTutor, $dniTutor)
+				|| $stmt->fetch() !== true || !IntranetCommunicateReadGuard::validDate($dataf)) {
+				throw new Exception('',4612);
 			}
+		} finally {
 			$conWeb->closeStmt();
-		}
-		else {
-			throw new Exception('',4612);
+			$conWeb->desconectarBD();
 		}
 
 		require_once dirname(__DIR__) . '/Date.php';
@@ -27614,24 +27598,24 @@ class IntranetProva
 		require_once dirname(__DIR__) . '/app/ConnexioMoodle.php';
 		$connexioModdle1 = new ConnexioMoodle();
 		$connexioModdle1->connectarBD();
-		if ( $stmt=$connexioModdle1->prepare( $this->consultesBD_Moodle["cnsNameCourse"] ) ) {
-			$stmt->bind_param("s", $shortname);
+		try {
 			$shortname = $curs;
-			$stmt->execute();
-			$stmt->store_result();
-			if ($stmt->num_rows() > 0) {
-				$stmt->bind_result($idMdlAO, $fullNameAO);
-				$stmt->fetch();
-				$titolAO = $fullNameAO;
+			if (!($stmt = $connexioModdle1->prepare($this->consultesBD_Moodle["cnsNameCourse"]))
+				|| !$stmt->bind_param("s", $shortname) || !$stmt->execute()
+				|| !$stmt->store_result() || $stmt->num_rows() !== 1
+				|| !$stmt->bind_result($idMdlAO, $fullNameAO) || $stmt->fetch() !== true
+				|| !IntranetCommunicateReadGuard::positiveId($idMdlAO)
+				|| !is_string($fullNameAO) || trim($fullNameAO) === '') {
+				throw new Exception('',4614);
 			}
+			$titolAO = $fullNameAO;
+		} finally {
+			$connexioModdle1->closeStmt();
+			$connexioModdle1->desconectarBD();
 		}
-		else {
-			throw new Exception('',4614);
-		}
-		$connexioModdle1->desconectarBD();
 
       // ACTUALITZAR TOTS ELS CAMPS AMB [] PER LES DADES DE L'ANY $any, $mes, $curs, $aula
-		$names_template = array("[NOM_CURS_AULA_OBERTA]", "[ID_MDL_AULA_OBERTA]", "[DATAF_INCR_3MONTHS]");
+		$names_template = array("[NOM_CURS_AULA_OBERTA]", "[ID_MDL_AULA_BERTA]", "[DATAF_INCR_3MONTHS]");
       $names_function   = array($titolAO, $idMdlAO, $dataTancament);
       $missatge = str_replace($names_template, $names_function, $msg);
 
@@ -28257,22 +28241,22 @@ class IntranetProva
 		$codiCursMin = $objCodiCursMin->get();
 
 		// OBTENIR DATAI D'INICI, TITOL
+		require_once __DIR__ . '/IntranetCommunicateReadGuard.php';
 		$conWeb = new LegacyConnexioWeb();
 		$conWeb->connectarBD();
-		if ( $stmt=$conWeb->prepare( $this->consultesBD_Web["buscarInfoCursHono"] ) ) {
-			$stmt->bind_param("ss", $idCurs, $aula);
+		try {
 			$idCurs = $any.$curs.$mes;
-			$stmt->execute();
-			$stmt->store_result();
-			if ($stmt->num_rows() > 0) {
-				$stmt->bind_result($titol, $hores, $datai, $dataf, $diesI, $diesF,
-				$gtaf, $cursEscolar, $nomTutor, $cogTutor, $dniTutor);
-				$stmt->fetch();
+			if (!($stmt = $conWeb->prepare($this->consultesBD_Web["buscarInfoCursHono"]))
+				|| !$stmt->bind_param("ss", $idCurs, $aula)
+				|| !$stmt->execute() || !$stmt->store_result() || $stmt->num_rows() < 1
+				|| !$stmt->bind_result($titol, $hores, $datai, $dataf, $diesI, $diesF,
+					$gtaf, $cursEscolar, $nomTutor, $cogTutor, $dniTutor)
+				|| $stmt->fetch() !== true || !is_string($titol) || trim($titol) === '' || !IntranetCommunicateReadGuard::validDate($datai) || !IntranetCommunicateReadGuard::validDate($dataf)) {
+				throw new Exception('',4611);
 			}
+		} finally {
 			$conWeb->closeStmt();
-		}
-		else {
-			throw new Exception('',4611);
+			$conWeb->desconectarBD();
 		}
 
 		require_once dirname(__DIR__) . '/Date.php';
@@ -28293,25 +28277,25 @@ class IntranetProva
 		require_once dirname(__DIR__) . '/app/ConnexioMoodle.php';
 		$connexioModdle1 = new ConnexioMoodle();
 		$connexioModdle1->connectarBD();
-		if ( $stmt=$connexioModdle1->prepare( $this->consultesBD_Moodle["cnsNameCourse"] ) ) {
-			$stmt->bind_param("s", $shortname);
+		try {
 			$shortname = $curs;
-			$stmt->execute();
-			$stmt->store_result();
-			if ($stmt->num_rows() > 0) {
-				$stmt->bind_result($idMdlAO, $fullNameAO);
-				$stmt->fetch();
-				$titolAO = $fullNameAO;
+			if (!($stmt = $connexioModdle1->prepare($this->consultesBD_Moodle["cnsNameCourse"]))
+				|| !$stmt->bind_param("s", $shortname) || !$stmt->execute()
+				|| !$stmt->store_result() || $stmt->num_rows() !== 1
+				|| !$stmt->bind_result($idMdlAO, $fullNameAO) || $stmt->fetch() !== true
+				|| !IntranetCommunicateReadGuard::positiveId($idMdlAO)
+				|| !is_string($fullNameAO) || trim($fullNameAO) === '') {
+				throw new Exception('',4613);
 			}
+			$titolAO = $fullNameAO;
+		} finally {
+			$connexioModdle1->closeStmt();
+			$connexioModdle1->desconectarBD();
 		}
-		else {
-			throw new Exception('',4613);
-		}
-		$connexioModdle1->desconectarBD();
 
       // ACTUALITZAR TOTS ELS CAMPS AMB [] PER LES DADES DE L'ANY $any, $mes, $curs, $aula
 		$names_template = array("[TITOL]", "[EDICIO_MES]", "[DATAI_DATAF]",
-      "[DATAF_INCR_3MONTHS]", "[NOM_CURS_AULA_OBERTA]", "[ID_MDL_AULA_OBERTA]", "[CODI_CURS]");
+      "[DATAF_INCR_3MONTHS]", "[NOM_CURS_AULA_OBERTA]", "[ID_MDL_AULA_BERTA]", "[CODI_CURS]");
       $names_function   = array($titol, $textMes, $datesEdicio, $dataTancament, $titolAO, $idMdlAO, $codiCursMin);
       $missatge = str_replace($names_template, $names_function, $msg);
 
@@ -28935,22 +28919,22 @@ class IntranetProva
 		$codiCursMin = $objCodiCursMin->get();
 
 		// OBTENIR DATAI D'INICI, TITOL
+		require_once __DIR__ . '/IntranetCommunicateReadGuard.php';
 		$conWeb = new LegacyConnexioWeb();
 		$conWeb->connectarBD();
-		if ( $stmt=$conWeb->prepare( $this->consultesBD_Web["buscarInfoCursHono"] ) ) {
-			$stmt->bind_param("ss", $idCurs, $aula);
+		try {
 			$idCurs = $any.$curs.$mes;
-			$stmt->execute();
-			$stmt->store_result();
-			if ($stmt->num_rows() > 0) {
-				$stmt->bind_result($titol, $hores, $datai, $dataf, $diesI, $diesF,
-				$gtaf, $cursEscolar, $nomTutor, $cogTutor, $dniTutor);
-				$stmt->fetch();
+			if (!($stmt = $conWeb->prepare($this->consultesBD_Web["buscarInfoCursHono"]))
+				|| !$stmt->bind_param("ss", $idCurs, $aula)
+				|| !$stmt->execute() || !$stmt->store_result() || $stmt->num_rows() < 1
+				|| !$stmt->bind_result($titol, $hores, $datai, $dataf, $diesI, $diesF,
+					$gtaf, $cursEscolar, $nomTutor, $cogTutor, $dniTutor)
+				|| $stmt->fetch() !== true || !is_string($titol) || trim($titol) === '' || !IntranetCommunicateReadGuard::validDate($datai) || !IntranetCommunicateReadGuard::validDate($dataf)) {
+				throw new Exception('',4620);
 			}
+		} finally {
 			$conWeb->closeStmt();
-		}
-		else {
-			throw new Exception('',4620);
+			$conWeb->desconectarBD();
 		}
 
 		require_once dirname(__DIR__) . '/Date.php';
@@ -28971,25 +28955,25 @@ class IntranetProva
 		require_once dirname(__DIR__) . '/app/ConnexioMoodle.php';
 		$connexioModdle1 = new ConnexioMoodle();
 		$connexioModdle1->connectarBD();
-		if ( $stmt=$connexioModdle1->prepare( $this->consultesBD_Moodle["cnsNameCourse"] ) ) {
-			$stmt->bind_param("s", $shortname);
+		try {
 			$shortname = $curs;
-			$stmt->execute();
-			$stmt->store_result();
-			if ($stmt->num_rows() > 0) {
-				$stmt->bind_result($idMdlAO, $fullNameAO);
-				$stmt->fetch();
-				$titolAO = $fullNameAO;
+			if (!($stmt = $connexioModdle1->prepare($this->consultesBD_Moodle["cnsNameCourse"]))
+				|| !$stmt->bind_param("s", $shortname) || !$stmt->execute()
+				|| !$stmt->store_result() || $stmt->num_rows() !== 1
+				|| !$stmt->bind_result($idMdlAO, $fullNameAO) || $stmt->fetch() !== true
+				|| !IntranetCommunicateReadGuard::positiveId($idMdlAO)
+				|| !is_string($fullNameAO) || trim($fullNameAO) === '') {
+				throw new Exception('',4619);
 			}
+			$titolAO = $fullNameAO;
+		} finally {
+			$connexioModdle1->closeStmt();
+			$connexioModdle1->desconectarBD();
 		}
-		else {
-			throw new Exception('',4619);
-		}
-		$connexioModdle1->desconectarBD();
 
       // ACTUALITZAR TOTS ELS CAMPS AMB [] PER LES DADES DE L'ANY $any, $mes, $curs, $aula
 		$names_template = array("[TITOL]", "[EDICIO_MES]",
-      "[DATAF_INCR_3MONTHS]", "[NOM_CURS_AULA_OBERTA]", "[ID_MDL_AULA_OBERTA]", "[CODI_CURS]");
+      "[DATAF_INCR_3MONTHS]", "[NOM_CURS_AULA_OBERTA]", "[ID_MDL_AULA_BERTA]", "[CODI_CURS]");
       $names_function   = array($titol, $textMes, $dataTancament, $titolAO, $idMdlAO, $codiCursMin);
       $missatge = str_replace($names_template, $names_function, $msg);
 
