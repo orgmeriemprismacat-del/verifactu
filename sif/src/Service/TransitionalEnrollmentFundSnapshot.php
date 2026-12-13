@@ -59,8 +59,7 @@ final class TransitionalEnrollmentFundSnapshot
                 $credits[$id] = $amount;
                 $visited = 0;
                 $root = $this->traceRoot($db, $repo, $row, 0, $visited);
-                $roots[$id] = $root + ['root_movement_uuid'=>$root['root_movement_uuid'],
-                    'incoming_transfer_uuid'=>$id];
+                $roots[$id] = $root + ['incoming_transfer_uuid'=>$id];
             } elseif ($origin === $enrollment && $dest !== $enrollment && in_array($row['MOVEMENT_TYPE'],
                 ['INTERNAL_TRANSFER','REFUND_EXIT','CREDIT_CREATE','NON_RETURN_EXIT'], true)) {
                 $debits[$id] = $amount;
@@ -99,6 +98,8 @@ final class TransitionalEnrollmentFundSnapshot
             'protected_cents'=>$proof['protected_cents'] ?? null,
             'receipts_verified'=>true, 'owner_verified'=>$ownerVerified,
             'eligible_lots'=>$lots,
+            'receipt_roots_by_lot'=>array_map(static fn(array $root): string => $root['root_movement_uuid'],
+                array_intersect_key($roots, $lots)),
         ];
     }
 
@@ -174,7 +175,7 @@ final class TransitionalEnrollmentFundSnapshot
         if (!self::uuid($id) || $amount <= 0 || $row['CURRENCY'] !== 'EUR') {
             throw new \DomainException('REVIEW: invalid ancestry movement');
         }
-        $outgoing = self::rows($db, "SELECT p.IMPORT
+        $outgoing = self::rows($db, "SELECT p.IMPORT,c.UUID_MOVEMENT,c.ID,c.ID_INSC_ORIGEN,c.CURRENCY,c.MOVEMENT_TYPE
             FROM enrollment_fund_movement_provenance p
             JOIN enrollment_fund_movement c ON c.UUID_MOVEMENT=p.UUID_MOVEMENT
             WHERE p.UUID_SOURCE_MOVEMENT=? AND p.RELATION_TYPE='CONSUMES'
@@ -182,9 +183,18 @@ final class TransitionalEnrollmentFundSnapshot
                 WHERE r.MOVEMENT_TYPE='REVERSAL' AND r.REVERSES_UUID_MOVEMENT=c.UUID_MOVEMENT)
             ORDER BY p.ID FOR UPDATE", [$id]);
         $used = 0;
+        $seen = [];
         foreach ($outgoing as $part) {
             $n = self::cents($part['IMPORT']);
-            if ($n <= 0) throw new \DomainException('REVIEW: invalid ancestry consumption');
+            $consumer = (string)$part['UUID_MOVEMENT'];
+            if ($n <= 0 || !self::uuid($consumer) || isset($seen[$consumer])
+                || (int)$part['ID'] <= (int)$row['ID']
+                || (int)$part['ID_INSC_ORIGEN'] !== (int)$row['ID_INSC_DESTI']
+                || $part['CURRENCY'] !== 'EUR' || !in_array($part['MOVEMENT_TYPE'],
+                    ['INTERNAL_TRANSFER','REFUND_EXIT','CREDIT_CREATE','NON_RETURN_EXIT'], true)) {
+                throw new \DomainException('REVIEW: invalid ancestry consumption');
+            }
+            $seen[$consumer] = true;
             $used = self::add($used, $n);
         }
         if ($used > $amount || LateDiscountFamilyReservedLotFence::isReserved($db, $id)) {
