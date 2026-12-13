@@ -229,16 +229,7 @@ final class RefundRegistrationWorkflow
             JOIN pending_refund_access a ON c.case_id=a.case_id
             WHERE c.case_id=? AND a.actor_id=? AND a.can_manage=1', [$id, $context['actor_id']]);
         if ($access === null) throw SifException::forbidden('Pending refund is not available to this operator');
-        $rows = RefundRegistrationSql::rows($this->db, "SELECT DISTINCT RESOURCE_ID FROM sif_audit_event
-            WHERE RESOURCE_TYPE='REFUND_EVIDENCE' AND ACTION='REFUND_EVIDENCE_IMPORTED'
-            AND RESULT='SUCCEEDED' AND SOURCE_ENVIRONMENT=?
-            AND JSON_UNQUOTE(JSON_EXTRACT(CHANGESET_JSON,'$.source_sha256'))=?
-            LIMIT 2", [$context['source_environment'], $input['source_sha256']]);
-        if (count($rows) !== 1 || !is_string($rows[0]['RESOURCE_ID'])
-            || !preg_match('/^[a-f0-9]{64}$/D', $rows[0]['RESOURCE_ID'])) {
-            throw SifException::conflict('Receipt requires one independently verified private attestation');
-        }
-        $evidenceId = $rows[0]['RESOURCE_ID'];
+        $evidenceId = $this->uniqueImportedEvidence($context['source_environment'], $input['source_sha256']);
         $evidence = $this->evidence($evidenceId, $context);
         if (!is_string($evidence['source_evidence_sha256'] ?? null)
             || !hash_equals($input['source_sha256'], $evidence['source_evidence_sha256'])) {
@@ -247,6 +238,22 @@ final class RefundRegistrationWorkflow
         return ['action' => 'preview_refund', 'evidence_id' => $evidenceId,
             'reason_code' => 'FAC044_VERIFIED_RETURN', 'reason' => 'Retorn efectiu acreditat · Gestió de devolucions',
             'decision_ref' => 'FAC044:' . $id];
+    }
+
+    /** File publication alone is not proof of a committed intake. */
+    private function uniqueImportedEvidence(string $environment, string $digest): string
+    {
+        if (!preg_match('/^[a-f0-9]{64}$/D', $digest)) throw SifException::conflict('Invalid private receipt digest');
+        $rows = RefundRegistrationSql::rows($this->db, "SELECT DISTINCT RESOURCE_ID FROM sif_audit_event
+            WHERE RESOURCE_TYPE='REFUND_EVIDENCE' AND ACTION='REFUND_EVIDENCE_IMPORTED'
+            AND RESULT='SUCCEEDED' AND SOURCE_ENVIRONMENT=?
+            AND JSON_UNQUOTE(JSON_EXTRACT(CHANGESET_JSON,'$.source_sha256'))=?
+            LIMIT 2", [$environment, $digest]);
+        if (count($rows) !== 1 || !is_string($rows[0]['RESOURCE_ID'])
+            || !preg_match('/^[a-f0-9]{64}$/D', $rows[0]['RESOURCE_ID'])) {
+            throw SifException::conflict('Receipt requires one independently verified private attestation');
+        }
+        return $rows[0]['RESOURCE_ID'];
     }
 
     private function authorize(array $actor, string $action): string
@@ -394,6 +401,12 @@ final class RefundRegistrationWorkflow
         if ($transitional) {
             $plan = $this->sources->plan($evidence);
             RefundRegistrationTransitionalScope::assertPlan($evidence, $plan);
+            // Both the contextual and direct entry points must prove a committed
+            // intake; recheck at confirm in case the receipt became ambiguous.
+            if (!hash_equals($evidence['evidence_id'], $this->uniqueImportedEvidence(
+                strtoupper($evidence['environment']), $evidence['source_evidence_sha256']))) {
+                throw SifException::conflict('Private receipt does not match the imported attestation');
+            }
             $reservation = RefundRegistrationPendingReservation::lock($this->db, $decision, $actor, $plan);
         }
         $payload = $this->payload($evidence, $caseId);

@@ -240,11 +240,31 @@ final class RefundRegistrationWorkflowTest
     }
 
 
+    public function testDirectTransitionalPreviewAndConfirmRequireUniqueCommittedIntake(): void
+    {
+        $f = $this->fixture();
+        $f->config['refund_registration']['transitional_only'] = true;
+        $digest = $f->evidence['source_evidence_sha256'];
+        $id = $f->evidence['evidence_id'];
+        unset($f->db->state['imported_refund_evidence'][$digest]);
+        Assert::throws(SifException::class, fn () => $this->preview($f), 409);
+        $f->db->state['imported_refund_evidence'][$digest] = [['RESOURCE_ID' => str_repeat('b', 64)]];
+        Assert::throws(SifException::class, fn () => $this->preview($f), 409);
+        $f->db->state['imported_refund_evidence'][$digest] = [['RESOURCE_ID' => $id]];
+        $preview = $this->preview($f);
+        $f->db->state['imported_refund_evidence'][$digest][] = ['RESOURCE_ID' => str_repeat('b', 64)];
+        $before = $this->money($f->db);
+        Assert::throws(SifException::class, fn () => $this->confirm($f, $preview), 409);
+        Assert::same($before, $this->money($f->db));
+        Assert::same(0, $f->db->paymentInsertAttempts);
+    }
+
     public function testContextualPreviewResolvesOnlyUniqueImportedVerifiedReceipt(): void
     {
         $f = $this->fixture();
         $f->config['refund_registration']['transitional_only'] = true;
         $digest = $f->evidence['source_evidence_sha256'];
+        unset($f->db->state['imported_refund_evidence'][$digest]);
         $command = ['action' => 'preview_pending_refund', 'pending_case_id' => RefundWorkflowPdo::PENDING_CASE,
             'source_sha256' => $digest];
         Assert::throws(SifException::class, fn () => $this->command($f, $command), 409);
@@ -1284,6 +1304,7 @@ final class RefundRegistrationWorkflowTest
             'allocations' => [$part, array_replace($part, ['uuid_factura' => RefundWorkflowPdo::INVOICE_TWO, 'source_enrollment_id' => 29,
                 'amount' => '20.00', 'origin_payment_uuids' => [RefundWorkflowPdo::CHARGE_TWO]])],
             'notification' => null, 'evidence_id' => str_repeat('a', 64)];
+        $f->db->state['imported_refund_evidence'][$f->evidence['source_evidence_sha256']] = [['RESOURCE_ID' => $f->evidence['evidence_id']]];
         $f->readEvidence = static function ($id) use ($f): array {
             ++$f->evidenceReads;
             if ($f->evidenceUnavailable) throw SifException::unavailable('synthetic evidence unavailable');
