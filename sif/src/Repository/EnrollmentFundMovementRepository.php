@@ -949,7 +949,8 @@ final class EnrollmentFundMovementRepository
 
     public function insertOrReuseInternalTransfer(
         \PDO $db,
-        array $movement
+        array $movement,
+        ?array $exactParts = null
     ): array {
         foreach ([
             'idempotency_key',
@@ -1005,6 +1006,24 @@ final class EnrollmentFundMovementRepository
 
         \Prisma\Sif\Service\SensitiveDiscountPaymentFence::lockAndAssertIds($db,[$normalized['id_insc_origin'],$normalized['id_insc_destination']]);
 
+        // Internal #1986 caller must already have checked ownership, FAC044
+        // reserves and the exact plan under the owning transaction. Never
+        // expose this parameter as a browser/HTTP option.
+        if ($exactParts !== null) {
+            if (!$db->inTransaction()) throw new \LogicException('Exact transfer requires transaction');
+            $sum = 0;
+            foreach ($exactParts as $lot => $cents) {
+                if (!is_string($lot) || preg_match('/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/D',$lot)!==1
+                    || !is_int($cents) || $cents<=0 || $sum>PHP_INT_MAX-$cents) {
+                    throw SifException::validation('Invalid exact transfer lot plan');
+                }
+                $sum += $cents;
+            }
+            if ($sum !== $this->cents($normalized['amount'])) {
+                throw SifException::conflict('Exact transfer lot plan differs from amount');
+            }
+        }
+
         $existing = $this->findByIdempotencyKey(
             $db,
             $normalized['idempotency_key'],
@@ -1017,7 +1036,7 @@ final class EnrollmentFundMovementRepository
                 $this->ensureOriginConsumptionProvenance(
                     $db,
                     $normalized['id_insc_origin'],
-                    (string) $existing['UUID_MOVEMENT']
+                    (string) $existing['UUID_MOVEMENT'], $exactParts
                 );
 
             return $result;
@@ -1069,6 +1088,13 @@ final class EnrollmentFundMovementRepository
 
             $this->assertInternalTransferMatches($existing, $normalized);
 
+            if ($exactParts !== null) {
+                $result = $this->transferResult($existing, true);
+                $result['provenance'] = $this->ensureOriginConsumptionProvenance(
+                    $db, $normalized['id_insc_origin'], (string)$existing['UUID_MOVEMENT'], $exactParts
+                );
+                return $result;
+            }
             return $this->transferResult($existing, true);
         }
 
@@ -1088,7 +1114,7 @@ final class EnrollmentFundMovementRepository
             $this->ensureOriginConsumptionProvenance(
                 $db,
                 $normalized['id_insc_origin'],
-                (string) $created['UUID_MOVEMENT']
+                (string) $created['UUID_MOVEMENT'], $exactParts
             );
 
         return $result;
@@ -1721,7 +1747,8 @@ final class EnrollmentFundMovementRepository
     private function ensureOriginConsumptionProvenance(
         \PDO $db,
         int $originEnrollmentId,
-        string $throughMovementUuid
+        string $throughMovementUuid,
+        ?array $exactParts = null
     ): array {
         $through = $db->prepare(
             'SELECT ID
@@ -1763,10 +1790,15 @@ final class EnrollmentFundMovementRepository
 
         $result = [];
         foreach ($consumers as $consumer) {
+            $isTarget = hash_equals(strtolower((string)$consumer['UUID_MOVEMENT']), strtolower($throughMovementUuid));
+            // An exact transitional operation must never backfill older consumers.
+            // Their complete provenance was checked by the locked snapshot.
+            if ($exactParts !== null && !$isTarget) continue;
             $current = $this->ensureSingleConsumerProvenance(
                 $db,
                 $originEnrollmentId,
-                $consumer
+                $consumer,
+                $isTarget ? $exactParts : null
             );
             if (hash_equals(
                 strtolower((string) $consumer['UUID_MOVEMENT']),
@@ -1782,7 +1814,8 @@ final class EnrollmentFundMovementRepository
     private function ensureSingleConsumerProvenance(
         \PDO $db,
         int $originEnrollmentId,
-        array $consumer
+        array $consumer,
+        ?array $exactParts = null
     ): array {
         $uuidConsumer = strtolower(trim((string) (
             $consumer['UUID_MOVEMENT'] ?? ''
@@ -1904,6 +1937,17 @@ final class EnrollmentFundMovementRepository
                 );
             }
 
+            if ($exactParts !== null) {
+                $actual = [];
+                foreach ($existing as $part) {
+                    $lot = (string)$part['UUID_SOURCE_MOVEMENT'];
+                    if (isset($actual[$lot])) throw SifException::conflict('Duplicate exact transfer lot');
+                    $actual[$lot] = $this->cents($part['IMPORT']);
+                }
+                ksort($actual,SORT_STRING);
+                ksort($exactParts,SORT_STRING);
+                if ($actual !== $exactParts) throw SifException::conflict('Exact transfer replay plan differs');
+            }
             return $existing;
         }
 
@@ -1952,6 +1996,11 @@ final class EnrollmentFundMovementRepository
             if ($remaining <= 0) {
                 break;
             }
+            $lot = (string)$source['UUID_MOVEMENT'];
+            if ($exactParts !== null && (!isset($exactParts[$lot])
+                || !in_array($source['MOVEMENT_TYPE'], ['EXTERNAL_ALLOCATION','INTERNAL_TRANSFER'], true))) {
+                continue;
+            }
             // A reserved original customer receipt is never eligible for
             // generic FIFO; UC090 consumes the exact reviewed sources.
             if (($source['MOVEMENT_TYPE'] ?? null) === 'EXTERNAL_ALLOCATION'
@@ -1992,7 +2041,14 @@ final class EnrollmentFundMovementRepository
                 continue;
             }
 
-            $allocated = min($available, $remaining);
+            if ($exactParts !== null) {
+                $allocated = $exactParts[$lot];
+                if ($allocated > $available || $allocated > $remaining) {
+                    throw SifException::conflict('Exact transfer lot capacity changed');
+                }
+            } else {
+                $allocated = min($available, $remaining);
+            }
             $order++;
             $db->prepare(
                 'INSERT INTO enrollment_fund_movement_provenance (
