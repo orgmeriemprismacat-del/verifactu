@@ -73,7 +73,9 @@ foreach (['Intranet.php','IntranetProva.php'] as $file) {
         }
         if (in_array($name,['AulesObertes','Certificat','Tancament'],true)) {
             checkRenderBoundary(str_contains($body,'IntranetCommunicateReadGuard::positiveId'), "Moodle ID guard $name");
-            checkRenderBoundary(str_contains($body,'[ID_MDL_AULA_BERTA]') && !str_contains($body,'[ID_MDL_AULA_OBERTA]'), "Exact legacy token $name");
+            $expectedToken = $name === 'Tancament' ? '[ID_MDL_AULA_OBERTA]' : '[ID_MDL_AULA_BERTA]';
+            $otherToken = $name === 'Tancament' ? '[ID_MDL_AULA_BERTA]' : '[ID_MDL_AULA_OBERTA]';
+            checkRenderBoundary(str_contains($body,$expectedToken) && !str_contains($body,$otherToken), "Exact legacy token $name");
         }
     }
 }
