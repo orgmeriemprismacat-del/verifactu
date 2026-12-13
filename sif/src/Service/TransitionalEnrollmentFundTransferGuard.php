@@ -46,6 +46,9 @@ final class TransitionalEnrollmentFundTransferGuard
         $existing = $repo->findByIdempotencyKey($db, $payload['idempotency_key'], true);
 
         if ($existing !== null) {
+            if (str_starts_with((string)($existing['CORRELATION_ID']??''),'UC006|BATCH|')) {
+                throw new \DomainException('REVIEW: operation key already used by batch');
+            }
             // Validate the persisted lot plan before any legacy replay can try to
             // reconstruct provenance. An already committed result is not a new debit.
             $this->assertPersistedPlan($db, (string)$existing['UUID_MOVEMENT'], $expected);
@@ -66,6 +69,10 @@ final class TransitionalEnrollmentFundTransferGuard
         self::sql($db, 'SAVEPOINT '.$savepoint);
         try {
             $result = $this->writer->transferInTransaction($db, $input, $expected);
+            $persisted=$repo->findByIdempotencyKey($db,$payload['idempotency_key'],true);
+            if ($persisted===null || str_starts_with((string)($persisted['CORRELATION_ID']??''),'UC006|BATCH|')) {
+                throw new \DomainException('REVIEW: single transfer identity collides with batch');
+            }
             $this->assertPersistedPlan($db, (string)$result['uuid_movement'], $expected);
             if (($result['idempotency_reused'] ?? null) === true) {
                 // Replay is a read of an existing result, not a chance to backfill
@@ -110,14 +117,22 @@ final class TransitionalEnrollmentFundTransferGuard
         $destination=$payload['id_insc_destination'];
         SensitiveDiscountPaymentFence::lockAndAssertIds($db,[$origin,$destination]);
         $repo=new EnrollmentFundMovementRepository(new UuidGenerator());
-        if ($repo->findByIdempotencyKey($db,$payload['idempotency_key'],true)!==null) {
-            throw new \DomainException('REVIEW: operation key already used by single transfer');
-        }
+        // First child uses the original key, so competing manifests and the
+        // single-transfer path contend on the existing unique DB identity.
+        $anchor=$repo->findByIdempotencyKey($db,$payload['idempotency_key'],true);
         $prior=$this->existingBatchKeys($db,$prefix);
         $keys=array_keys($children);
+        $expectedManifest=$children[$payload['idempotency_key']]['input']['correlation_id'];
+        if ($anchor!==null) {
+            if (($anchor['CORRELATION_ID']??null)!==$expectedManifest) {
+                throw new \DomainException('REVIEW: operation key belongs to a different manifest or single transfer');
+            }
+            $prior[]=$payload['idempotency_key'];
+        }
+        sort($prior,SORT_STRING);
         sort($keys,SORT_STRING);
-        $replay=$prior!==[];
-        if ($replay && $prior!==$keys) {
+        $replay=$anchor!==null;
+        if (($replay && $prior!==$keys) || (!$replay && $prior!==[])) {
             throw new \DomainException('REVIEW: partial or changed batch identity');
         }
         if (!$replay) {
@@ -140,7 +155,9 @@ final class TransitionalEnrollmentFundTransferGuard
             foreach ($children as $key=>$child) {
                 if ($replay) {
                     $row=$repo->findByIdempotencyKey($db,$key,true);
-                    if ($row===null) throw new \DomainException('REVIEW: missing batch child');
+                    if ($row===null || ($row['CORRELATION_ID']??null)!==$expectedManifest) {
+                        throw new \DomainException('REVIEW: missing or changed batch child');
+                    }
                     $this->assertPersistedPlan($db,(string)$row['UUID_MOVEMENT'],$child['parts']);
                 }
                 $result=$this->writer->transferInTransaction($db,$child['input'],$child['parts']);
@@ -186,8 +203,10 @@ final class TransitionalEnrollmentFundTransferGuard
         $manifest=hash('sha256',json_encode([$payload,$groups],JSON_THROW_ON_ERROR));
         $prefix=self::batchPrefix($payload['idempotency_key']);
         $children=[];
+        $index=0;
         foreach ($groups as $root=>$group) {
-            $key=$prefix.$manifest.'|'.substr(hash('sha256',$root),0,16);
+            $key=$index===0 ? $payload['idempotency_key'] : $prefix.(string)$index;
+            ++$index;
             $n=self::total($group);
             if (isset($children[$key])) throw new \DomainException('REVIEW: child key collision');
             $children[$key]=['root'=>$root,'parts'=>$group,'input'=>[
@@ -195,7 +214,7 @@ final class TransitionalEnrollmentFundTransferGuard
                 'target_enrollment_id'=>$payload['id_insc_destination'],
                 'amount'=>intdiv($n,100).'.'.str_pad((string)($n%100),2,'0',STR_PAD_LEFT),
                 'order'=>$payload['order'],'uuid_operation'=>$payload['uuid_operation'],
-                'correlation_id'=>$payload['correlation_id'],'notes'=>$payload['notes'],
+                'correlation_id'=>'UC006|BATCH|'.$manifest,'notes'=>$payload['notes'],
             ]];
         }
         return $children;
@@ -203,10 +222,10 @@ final class TransitionalEnrollmentFundTransferGuard
 
     private static function batchPrefix(string $key):string
     {
-        if (str_starts_with($key,'FUND|1986|BATCH|')) {
+        if (str_starts_with(strtoupper($key),'FUND|1986|BATCH|')) {
             throw new \DomainException('REVIEW: reserved batch child key namespace');
         }
-        return 'FUND|1986|BATCH|'.hash('sha256',$key).'|';
+        return 'FUND|1986|BATCH|'.hash('sha256',strtolower($key)).'|';
     }
 
     private function existingBatchKeys(PDO $db,string $prefix):array
