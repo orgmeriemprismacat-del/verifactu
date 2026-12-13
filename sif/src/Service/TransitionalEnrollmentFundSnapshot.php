@@ -10,8 +10,8 @@ use Prisma\Sif\Repository\EnrollmentFundMovementRepository;
 /**
  * #1986 trusted server-side snapshot for FAC044 lockedAvailability/reserve.
  * No ledger writes, inferred historical receipts, fiscal writes or commercial credit.
- * Initial scope: direct confirmed CHARGE lots, including several paid fractions.
- * Incoming transfers/compensation require a separate verified ancestry reader.
+ * Direct confirmed CHARGE lots and incoming transfers with a single verified
+ * receipt root. Mixed-root transfers and compensation remain REVIEW.
  */
 final class TransitionalEnrollmentFundSnapshot
 {
@@ -52,50 +52,20 @@ final class TransitionalEnrollmentFundSnapshot
                 throw new \DomainException('REVIEW: invalid active fund movement');
             }
             if ($row['MOVEMENT_TYPE'] === 'EXTERNAL_ALLOCATION' && $dest === $enrollment && $origin === 0) {
-                $payment = (string)$row['UUID_PAYMENT'];
-                $invoice = (string)$row['UUID_FACTURA'];
-                $line = (int)$row['ID_FACTURA_LINIA'];
-                if (!self::uuid($payment) || !self::uuid($invoice) || $line <= 0) {
-                    throw new \DomainException('REVIEW: missing receipt attribution');
-                }
-                $p = $repo->lockPayment($db, $payment);
-                if ($p['TIPUS_MOVIMENT'] !== 'CHARGE' || $p['ESTAT'] !== 'CONFIRMED') {
-                    throw new \DomainException('REVIEW: receipt not confirmed');
-                }
-                // The existing attribution reconciler includes historical rows.
-                // Until reversal attribution is independently verified, a reversed
-                // allocation anywhere on this physical receipt is not a safe root.
-                if (self::rows($db, "SELECT r.ID FROM enrollment_fund_movement r
-                    JOIN enrollment_fund_movement m ON m.UUID_MOVEMENT=r.REVERSES_UUID_MOVEMENT
-                    WHERE m.UUID_PAYMENT=? AND m.MOVEMENT_TYPE='EXTERNAL_ALLOCATION'
-                    AND r.MOVEMENT_TYPE='REVERSAL' ORDER BY r.ID FOR UPDATE", [$payment]) !== []) {
-                    throw new \DomainException('REVIEW: reversed receipt attribution');
-                }
-                $allocation = 0;
-                foreach (self::rows($db, 'SELECT IMPORT_ASSIGNAT FROM payment_allocation
-                    WHERE UUID_PAYMENT=? AND UUID_FACTURA=? ORDER BY ID FOR UPDATE', [$payment, $invoice]) as $a) {
-                    $allocation = self::add($allocation, self::cents($a['IMPORT_ASSIGNAT']));
-                }
-                $check = $repo->reconcileExistingPaymentAttributions(
-                    $db, $payment, $invoice, 'CHARGE', $line, $enrollment, self::money($allocation)
-                );
-                $matching = array_values(array_filter($check['movements'], static fn(array $m): bool =>
-                    $m['uuid_movement'] === $id && self::cents($m['amount']) === $amount));
-                $lines = self::rows($db, 'SELECT UUID_FACTURA,SOURCE_TYPE,SOURCE_ID FROM factura_linia
-                    WHERE ID=? FOR UPDATE', [$line]);
-                if ($check['covered'] !== true || count($matching) !== 1 || count($lines) !== 1
-                    || $lines[0]['UUID_FACTURA'] !== $invoice || $lines[0]['SOURCE_TYPE'] !== 'INSCRIPCIO'
-                    || (string)$lines[0]['SOURCE_ID'] !== (string)$enrollment) {
-                    throw new \DomainException('REVIEW: receipt or invoice line not attributed');
-                }
                 $credits[$id] = $amount;
-                $roots[$id] = ['uuid_payment'=>$payment, 'uuid_factura'=>$invoice, 'line_id'=>$line];
+                $roots[$id] = $this->receiptRoot($db, $repo, $row);
+            } elseif ($row['MOVEMENT_TYPE'] === 'INTERNAL_TRANSFER' && $dest === $enrollment
+                && $origin > 0 && $origin !== $dest) {
+                $credits[$id] = $amount;
+                $visited = 0;
+                $root = $this->traceRoot($db, $repo, $row, 0, $visited);
+                $roots[$id] = $root + ['root_movement_uuid'=>$root['root_movement_uuid'],
+                    'incoming_transfer_uuid'=>$id];
             } elseif ($origin === $enrollment && $dest !== $enrollment && in_array($row['MOVEMENT_TYPE'],
                 ['INTERNAL_TRANSFER','REFUND_EXIT','CREDIT_CREATE','NON_RETURN_EXIT'], true)) {
                 $debits[$id] = $amount;
             } else {
-                // In particular never treat COMPENSATION or an incoming transfer as
-                // a new physical receipt. Do not silently drop unsupported money.
+                // Never treat COMPENSATION as a new physical receipt.
                 throw new \DomainException('REVIEW: unsupported fund ancestry');
             }
         }
@@ -130,6 +100,150 @@ final class TransitionalEnrollmentFundSnapshot
             'receipts_verified'=>true, 'owner_verified'=>$ownerVerified,
             'eligible_lots'=>$lots,
         ];
+    }
+
+    /** Validate a direct confirmed physical receipt using the existing reconciler. */
+    private function receiptRoot(PDO $db, EnrollmentFundMovementRepository $repo, array $row): array
+    {
+        $id = (string)$row['UUID_MOVEMENT'];
+        $amount = self::cents($row['IMPORT']);
+        $enrollment = (int)$row['ID_INSC_DESTI'];
+        if (!self::uuid($id) || $amount <= 0 || $enrollment <= 0
+            || $row['MOVEMENT_TYPE'] !== 'EXTERNAL_ALLOCATION'
+            || (int)($row['ID_INSC_ORIGEN'] ?? 0) !== 0 || $row['CURRENCY'] !== 'EUR') {
+            throw new \DomainException('REVIEW: invalid receipt root');
+        }
+        $payment = (string)$row['UUID_PAYMENT'];
+        $invoice = (string)$row['UUID_FACTURA'];
+        $line = (int)$row['ID_FACTURA_LINIA'];
+        if (!self::uuid($payment) || !self::uuid($invoice) || $line <= 0) {
+            throw new \DomainException('REVIEW: missing receipt attribution');
+        }
+        $p = $repo->lockPayment($db, $payment);
+        if ($p['TIPUS_MOVIMENT'] !== 'CHARGE' || $p['ESTAT'] !== 'CONFIRMED') {
+            throw new \DomainException('REVIEW: receipt not confirmed');
+        }
+        // The existing attribution reconciler includes historical rows.
+        // Until reversal attribution is independently verified, a reversed
+        // allocation anywhere on this physical receipt is not a safe root.
+        if (self::rows($db, "SELECT r.ID FROM enrollment_fund_movement r
+            JOIN enrollment_fund_movement m ON m.UUID_MOVEMENT=r.REVERSES_UUID_MOVEMENT
+            WHERE m.UUID_PAYMENT=? AND m.MOVEMENT_TYPE='EXTERNAL_ALLOCATION'
+            AND r.MOVEMENT_TYPE='REVERSAL' ORDER BY r.ID FOR UPDATE", [$payment]) !== []) {
+            throw new \DomainException('REVIEW: reversed receipt attribution');
+        }
+        $allocation = 0;
+        foreach (self::rows($db, 'SELECT IMPORT_ASSIGNAT FROM payment_allocation
+            WHERE UUID_PAYMENT=? AND UUID_FACTURA=? ORDER BY ID FOR UPDATE', [$payment, $invoice]) as $a) {
+            $allocation = self::add($allocation, self::cents($a['IMPORT_ASSIGNAT']));
+        }
+        $check = $repo->reconcileExistingPaymentAttributions(
+            $db, $payment, $invoice, 'CHARGE', $line, $enrollment, self::money($allocation)
+        );
+        $matching = array_values(array_filter($check['movements'], static fn(array $m): bool =>
+            $m['uuid_movement'] === $id && self::cents($m['amount']) === $amount));
+        $lines = self::rows($db, 'SELECT UUID_FACTURA,SOURCE_TYPE,SOURCE_ID FROM factura_linia
+            WHERE ID=? FOR UPDATE', [$line]);
+        if ($check['covered'] !== true || count($matching) !== 1 || count($lines) !== 1
+            || $lines[0]['UUID_FACTURA'] !== $invoice || $lines[0]['SOURCE_TYPE'] !== 'INSCRIPCIO'
+            || (string)$lines[0]['SOURCE_ID'] !== (string)$enrollment) {
+            throw new \DomainException('REVIEW: receipt or invoice line not attributed');
+        }
+
+        if (LateDiscountFamilyReservedLotFence::isReserved($db, $id)) {
+            throw new \DomainException('REVIEW: UC090 frozen receipt root');
+        }
+        return ['uuid_payment'=>$payment, 'uuid_factura'=>$invoice, 'line_id'=>$line,
+            'root_movement_uuid'=>$id, 'root_enrollment_id'=>$enrollment];
+    }
+
+    /**
+     * Follow immutable CONSUMES links back to a confirmed receipt. Rows must be
+     * active, earlier than the child and owned by the child's origin enrollment.
+     * A mixed-root incoming lot cannot safely allocate its later residuals to
+     * individual payers without additional evidence; fail closed for now.
+     */
+    private function traceRoot(PDO $db, EnrollmentFundMovementRepository $repo, array $row,
+        int $depth, int &$visited): array
+    {
+        if ($depth > 64 || ++$visited > 256) {
+            throw new \DomainException('REVIEW: ancestry exceeds bounded verification');
+        }
+        $id = (string)$row['UUID_MOVEMENT'];
+        $amount = self::cents($row['IMPORT']);
+        if (!self::uuid($id) || $amount <= 0 || $row['CURRENCY'] !== 'EUR') {
+            throw new \DomainException('REVIEW: invalid ancestry movement');
+        }
+        $outgoing = self::rows($db, "SELECT p.IMPORT
+            FROM enrollment_fund_movement_provenance p
+            JOIN enrollment_fund_movement c ON c.UUID_MOVEMENT=p.UUID_MOVEMENT
+            WHERE p.UUID_SOURCE_MOVEMENT=? AND p.RELATION_TYPE='CONSUMES'
+            AND NOT EXISTS (SELECT 1 FROM enrollment_fund_movement r
+                WHERE r.MOVEMENT_TYPE='REVERSAL' AND r.REVERSES_UUID_MOVEMENT=c.UUID_MOVEMENT)
+            ORDER BY p.ID FOR UPDATE", [$id]);
+        $used = 0;
+        foreach ($outgoing as $part) {
+            $n = self::cents($part['IMPORT']);
+            if ($n <= 0) throw new \DomainException('REVIEW: invalid ancestry consumption');
+            $used = self::add($used, $n);
+        }
+        if ($used > $amount || LateDiscountFamilyReservedLotFence::isReserved($db, $id)) {
+            throw new \DomainException('REVIEW: ancestry lot overdrawn or frozen');
+        }
+        if ($row['MOVEMENT_TYPE'] === 'EXTERNAL_ALLOCATION') {
+            return $this->receiptRoot($db, $repo, $row);
+        }
+        $origin = (int)($row['ID_INSC_ORIGEN'] ?? 0);
+        $dest = (int)($row['ID_INSC_DESTI'] ?? 0);
+        if ($row['MOVEMENT_TYPE'] !== 'INTERNAL_TRANSFER' || $origin <= 0 || $dest <= 0
+            || $origin === $dest || (int)$row['ID'] <= 0) {
+            throw new \DomainException('REVIEW: unsupported ancestry movement');
+        }
+        $parents = self::rows($db, "SELECT s.*,p.IMPORT AS CONSUMED_IMPORT
+            FROM enrollment_fund_movement_provenance p
+            JOIN enrollment_fund_movement s ON s.UUID_MOVEMENT=p.UUID_SOURCE_MOVEMENT
+            WHERE p.UUID_MOVEMENT=? AND p.RELATION_TYPE='CONSUMES'
+            AND NOT EXISTS (SELECT 1 FROM enrollment_fund_movement r
+                WHERE r.MOVEMENT_TYPE='REVERSAL' AND r.REVERSES_UUID_MOVEMENT=s.UUID_MOVEMENT)
+            ORDER BY p.ORDRE,p.ID FOR UPDATE", [$id]);
+        $edges = [];
+        foreach ($parents as $parent) {
+            $parentId = (string)$parent['UUID_MOVEMENT'];
+            if (isset($edges[$parentId]) || (int)$parent['ID'] >= (int)$row['ID']
+                || (int)$parent['ID'] <= 0 || (int)$parent['ID_INSC_DESTI'] !== $origin) {
+                throw new \DomainException('REVIEW: inconsistent ancestry link');
+            }
+            $part = self::cents($parent['CONSUMED_IMPORT']);
+            if ($part <= 0 || $part > self::cents($parent['IMPORT'])) {
+                throw new \DomainException('REVIEW: invalid ancestry share');
+            }
+            $edges[$parentId] = ['cents'=>$part,
+                'root'=>$this->traceRoot($db, $repo, $parent, $depth+1, $visited)];
+        }
+        return self::singleReceiptRoot($amount, $edges);
+    }
+
+    /** Pure check: exact coverage and a unique verified root, not merely one payer name. */
+    public static function singleReceiptRoot(int $amount, array $edges): array
+    {
+        $total = 0;
+        $root = null;
+        foreach ($edges as $edge) {
+            $cents = $edge['cents'] ?? null;
+            $candidate = $edge['root'] ?? null;
+            if (!is_int($cents) || $cents <= 0 || !is_array($candidate)
+                || !is_string($candidate['root_movement_uuid'] ?? null)
+                || !self::uuid($candidate['root_movement_uuid'])
+                || ($root !== null && $candidate !== $root)) {
+                throw new \DomainException('REVIEW: mixed or invalid receipt ancestry');
+            }
+            $total = self::add($total, $cents);
+            $root = $candidate;
+        }
+        if ($root === null || $amount <= 0 || $total !== $amount) {
+            throw new \DomainException('REVIEW: incomplete receipt ancestry');
+        }
+        return $root;
     }
 
     /** Exact lot evidence, optionally bound to the intended destination. */
