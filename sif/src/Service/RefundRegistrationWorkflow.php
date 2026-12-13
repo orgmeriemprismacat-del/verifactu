@@ -228,7 +228,7 @@ final class RefundRegistrationWorkflow
                 return $this->view($old, true, 'VERIFIED') + $review;
             }
         }
-        $source = $this->sourceSnapshot($evidence, $id);
+        $source = $this->sourceSnapshot($evidence, $id, $input['decision_ref'], $context['actor_id']);
         $ttl = $this->config['refund_registration']['preview_ttl_seconds'] ?? 1800;
         if (!is_int($ttl) || $ttl < 1 || $ttl > 86400) throw SifException::unavailable('Refund preview lifetime configuration is invalid');
         $case = ['case_id' => $id, 'actor_id' => $context['actor_id'], 'environment' => $context['source_environment'],
@@ -252,13 +252,13 @@ final class RefundRegistrationWorkflow
             return $this->view($case, true, 'VERIFIED') + $review;
         }
         if ($case['expires_at'] < time()) throw SifException::conflict('Refund proposal expired; preview it again');
-        $source = $this->sourceSnapshot($evidence, $case['case_id']);
+        $source = $this->sourceSnapshot($evidence, $case['case_id'], $case['input']['decision_ref'], $context['actor_id']);
         if (!hash_equals($case['source_hash'], $this->journal->hash($source))) throw SifException::conflict('Refund sources changed; preview the complete plan again');
         $plan = $this->sources->plan($evidence);
         $payload = $this->payload($evidence, $case['case_id']);
         $bindingHashes = null;
         $result = $this->paymentService->registerPaymentInTransaction($this->db, $payload,
-            function (PDO $db, array $actualPayload, array $payment) use ($case, $evidence, $plan, $context, &$bindingHashes): void {
+            function (PDO $db, array $actualPayload, array $payment) use ($case, $evidence, $plan, $context, $source, &$bindingHashes): void {
                 $this->verifyPayment($evidence, $payment['uuid_payment'], true);
                 foreach ($plan['parts'] as $index => $part) {
                     if ($part['uuid_credit'] !== null) {
@@ -269,6 +269,9 @@ final class RefundRegistrationWorkflow
                 }
                 // Repository reuse/repair must not leave partial provenance or an extra unapproved source.
                 $effects = $this->sources->verifyRecorded($db, $evidence, $payment['uuid_payment'], $case['case_id']);
+                if (isset($source['reservation'])) {
+                    RefundRegistrationPendingReservation::assertRecorded($source['reservation'], $source['reserved_selection'], $effects);
+                }
                 $bindingHashes = $effects['source_binding_hashes'];
             });
         if (!is_array($bindingHashes)) throw SifException::unavailable('Refund origin binding verification did not complete');
@@ -300,24 +303,32 @@ final class RefundRegistrationWorkflow
         return $this->view($case, (bool) $result['idempotency_reused'], 'VERIFIED');
     }
 
-    private function sourceSnapshot(array $evidence, string $caseId): array
+    private function sourceSnapshot(array $evidence, string $caseId, string $decision, string $actor): array
     {
+        $transitional = ($this->config['refund_registration']['transitional_only'] ?? false) === true;
+        $reservation = null;
+        if ($transitional) {
+            $plan = $this->sources->plan($evidence);
+            RefundRegistrationTransitionalScope::assertPlan($evidence, $plan);
+            $reservation = RefundRegistrationPendingReservation::lock($this->db, $decision, $actor, $plan);
+        }
         $payload = $this->payload($evidence, $caseId);
         $existing = $this->payments->findByExternalReceipt($this->db, $payload, true);
         $byKey = RefundRegistrationSql::one($this->db, 'SELECT * FROM payment_transaction WHERE IDEMPOTENCY_KEY=? FOR UPDATE', [$payload['idempotency_key']]);
         if ($byKey !== null && $existing !== null && $byKey['UUID_PAYMENT'] !== $existing['UUID_PAYMENT']) throw SifException::conflict('Refund case key and external receipt disagree');
         $existing ??= $byKey;
         if ($existing !== null) {
+            // A completed journal is recovered above without debiting again.
+            // A previously recorded receipt without that journal is not a new authorized settlement.
+            if ($transitional) throw SifException::conflict('Existing refund requires manual reconciliation');
             return ['mode' => 'EXISTING', 'payment' => $this->verifyPayment($evidence, $existing['UUID_PAYMENT']),
                 'effects' => $this->sources->verifyRecorded($this->db, $evidence, $existing['UUID_PAYMENT'], $caseId)];
-        }
-        $transitional = ($this->config['refund_registration']['transitional_only'] ?? false) === true;
-        if ($transitional) {
-            RefundRegistrationTransitionalScope::assertPlan($evidence, $this->sources->plan($evidence));
         }
         $sources = $this->sources->resolve($this->db, $evidence);
         if ($transitional) {
             RefundRegistrationTransitionalScope::assertSources($sources);
+            $selection = RefundRegistrationPendingReservation::assertSelection($reservation, $plan, $sources);
+            return ['mode' => 'NEW', 'sources' => $sources, 'reservation' => $reservation, 'reserved_selection' => $selection];
         }
         return ['mode' => 'NEW', 'sources' => $sources];
     }

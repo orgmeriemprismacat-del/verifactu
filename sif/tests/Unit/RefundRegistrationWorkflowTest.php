@@ -127,6 +127,35 @@ final class RefundRegistrationWorkflowTest
         Assert::same(1, $f->db->paymentInsertAttempts);
     }
 
+
+    public function testTransitionalRegistrationRequiresAuthorizedExactReservedLots(): void
+    {
+        $f = $this->fixture();
+        $f->config['refund_registration']['transitional_only'] = true;
+        $before = $this->money($f->db);
+        $raw = $this->previewInput($f);
+        $raw['decision_ref'] = 'DEC-UNBOUND';
+        Assert::throws(SifException::class, fn () => $this->command($f, $raw), 409);
+        $f->db->state['pending_case']['state'] = 'DECISION_REQUIRED';
+        Assert::throws(SifException::class, fn () => $this->preview($f), 409);
+        $f->db->state['pending_case']['state'] = 'AUTHORIZED';
+        $f->db->state['pending_lots'][0]['reserved_cents'] = 1000;
+        $f->db->state['pending_lots'][1]['reserved_cents'] = 3000;
+        Assert::throws(SifException::class, fn () => $this->preview($f), 409);
+        Assert::same($before, $this->money($f->db));
+        Assert::same(0, $f->db->paymentInsertAttempts);
+    }
+
+    public function testTransitionalRegistrationRevalidatesReservationVersionBeforeWrite(): void
+    {
+        $f = $this->fixture();
+        $f->config['refund_registration']['transitional_only'] = true;
+        $preview = $this->preview($f);
+        $f->db->state['pending_case']['version'] = 2;
+        Assert::throws(SifException::class, fn () => $this->confirm($f, $preview), 409);
+        Assert::same(0, $f->db->paymentInsertAttempts);
+    }
+
     public function testMultipleEnrollmentsOfOneInvoiceAreAggregatedExactly(): void
     {
         $f = $this->fixture();
@@ -1188,7 +1217,7 @@ final class RefundRegistrationWorkflowTest
         $actor = $f->actor + ['request_id' => 'request-' . bin2hex(random_bytes(8))];
         return (new RefundRegistrationWorkflow($f->db, $f->config, $f->readEvidence, $f->queueNotice))->run($actor, $input);
     }
-    private function previewInput(\stdClass $f): array { return ['action' => 'preview_refund', 'evidence_id' => $f->evidence['evidence_id'], 'reason_code' => 'VERIFIED_RETURN', 'reason' => 'Independent settled refund verified', 'decision_ref' => 'DEC-UC028/28']; }
+    private function previewInput(\stdClass $f): array { return ['action' => 'preview_refund', 'evidence_id' => $f->evidence['evidence_id'], 'reason_code' => 'VERIFIED_RETURN', 'reason' => 'Independent settled refund verified', 'decision_ref' => ($f->config['refund_registration']['transitional_only'] ?? false) ? 'FAC044:' . RefundWorkflowPdo::PENDING_CASE : 'DEC-UC028/28']; }
     private function preview(\stdClass $f): array { return $this->command($f, $this->previewInput($f)); }
     private function confirm(\stdClass $f, array $p): array { return $this->command($f, ['action' => 'confirm_refund', 'case_id' => $p['case_id'], 'preview_hash' => $p['preview_hash']]); }
     private function money(RefundWorkflowPdo $db): array { return [count($db->state['payments']), count($db->state['allocations']), count($db->state['funds']), count($db->state['provenance'])]; }

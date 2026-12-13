@@ -13,6 +13,7 @@ final class RefundWorkflowPdo extends \PDO
     public const INVOICE_TWO = '55555555-5555-4555-8555-555555555555';
     public const CHARGE_TWO = '66666666-6666-4666-8666-666666666666';
     public const SOURCE_THREE = '77777777-7777-4777-8777-777777777777';
+    public const PENDING_CASE = 'aaaaaaa1-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
     public const CREDIT = '88888888-8888-4888-8888-888888888888';
     public array $state;
     public array $savepoints = [];
@@ -71,7 +72,14 @@ final class RefundWorkflowPdo extends \PDO
             'ID' => 3, 'UUID_MOVEMENT' => self::SOURCE_THREE, 'IDEMPOTENCY_KEY' => 'SOURCE-3',
             'UUID_PAYMENT' => self::CHARGE_TWO, 'UUID_FACTURA' => self::INVOICE_TWO, 'ID_FACTURA_LINIA' => 29,
             'ID_INSC_DESTI' => 29, 'IMPORT' => '60.00']);
-        $this->state += ['sif_audit' => [], 'operational' => [], 'credits' => [], 'notices' => []];
+        $this->state += ['sif_audit' => [], 'operational' => [], 'credits' => [], 'notices' => [],
+            'pending_case' => ['case_id' => self::PENDING_CASE, 'state' => 'AUTHORIZED', 'version' => 1,
+                'authorized_cents' => 6000, 'confirmed_cents' => 0, 'reserved_cents' => 6000],
+            'pending_lots' => [
+                ['enrollment_id' => 28, 'lot_uuid' => self::SOURCE_ONE, 'reserved_cents' => 2000],
+                ['enrollment_id' => 28, 'lot_uuid' => self::SOURCE_TWO, 'reserved_cents' => 2000],
+                ['enrollment_id' => 29, 'lot_uuid' => self::SOURCE_THREE, 'reserved_cents' => 2000],
+            ]];
     }
 
     public function beginTransaction(): bool
@@ -162,6 +170,17 @@ final class RefundWorkflowPdo extends \PDO
         }
         if ($sql === 'SELECT * FROM operational_event WHERE UUID_OPERATIONAL_EVENT = ? LIMIT 2 FOR UPDATE'
             || $sql === 'SELECT * FROM sif_audit_event WHERE UUID_EVENT = ? LIMIT 2 FOR UPDATE') return [];
+        if (str_starts_with($sql, 'SELECT DISTINCT l.enrollment_id FROM pending_refund_lot l')) {
+            return $p === [self::PENDING_CASE, 'accounting-test'] ? [['enrollment_id' => 28], ['enrollment_id' => 29]] : [];
+        }
+        if (str_starts_with($sql, 'INSERT IGNORE INTO enrollment_payment_flow_lock')) return [];
+        if (str_starts_with($sql, 'SELECT SOURCE_ID FROM enrollment_payment_flow_lock')) return [['SOURCE_ID' => $p[1]]];
+        if (str_starts_with($sql, 'SELECT c.* FROM pending_refund_case c')) {
+            return $p === [self::PENDING_CASE, 'accounting-test'] ? [$this->state['pending_case']] : [];
+        }
+        if (str_starts_with($sql, 'SELECT enrollment_id,lot_uuid,reserved_cents FROM pending_refund_lot')) {
+            return $p === [self::PENDING_CASE] ? $this->state['pending_lots'] : [];
+        }
         if (str_starts_with($sql, 'SELECT GET_LOCK(')) { $this->lockCalls[] = ['acquire', $p[0]]; return [['locked' => 1]]; }
         if (str_starts_with($sql, 'SELECT RELEASE_LOCK(')) { $this->lockCalls[] = ['release', $p[0]]; return [['released' => $this->refuseRelease ? 0 : 1]]; }
         if (str_starts_with($sql, 'INSERT INTO payment_action_event (')) {
