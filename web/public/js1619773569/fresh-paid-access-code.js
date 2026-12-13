@@ -80,7 +80,9 @@
             post('/sollicitarCodiPagament/').then(function (r) {
                 if (r.already_verified === true) { granted(r); return; }
                 step.hidden = false;
-                status('Consulta el correu autoritzat i introdueix el codi.');
+                status(historical
+                    ? 'Si l’accés és vàlid, rebràs el codi al correu autoritzat. Si no arriba, torna a obrir l’enllaç original o contacta amb suport informàtic.'
+                    : 'Consulta el correu autoritzat i introdueix el codi.');
                 codeInput.focus();
             }).catch(function () {
                 status('No s’ha pogut enviar el codi. Torna-ho a provar o contacta amb Secretaria.');
