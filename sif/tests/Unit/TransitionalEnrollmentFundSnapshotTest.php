@@ -34,6 +34,16 @@ final class TransitionalEnrollmentFundSnapshotTest
         Assert::same([],Snapshot::residualLots([],[],[],0));
     }
 
+    public function testOwnershipProofMustCoverEachLotAndExactDestination(): void
+    {
+        $lots=['A'=>1000,'B'=>2000];
+        $proof=['verified_lots'=>['A'=>true,'B'=>true],'verified_destination_enrollment_id'=>17];
+        Assert::same(true,Snapshot::ownerEvidenceMatches($lots,$proof,17));
+        Assert::same(false,Snapshot::ownerEvidenceMatches($lots,$proof,18));
+        Assert::same(false,Snapshot::ownerEvidenceMatches($lots,['verified_lots'=>['A'=>true]],null));
+        Assert::same(false,Snapshot::ownerEvidenceMatches($lots,['verified_lots'=>['A'=>true,'B'=>1]],null));
+    }
+
     public function testInconsistentProvenanceNeverMakesFundsAvailable(): void
     {
         $cases=[
