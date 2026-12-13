@@ -72,15 +72,29 @@ final class IntranetEnrollmentRefundSummary
                 || !is_string($case['reference'] ?? null) || !is_int($reserved) || $reserved < 0) {
                 throw new UnexpectedValueException();
             }
+            // FAC044 validates the monetary policy. Project its amounts without reconstructing lots.
+            $requested=$case['requested_cents']??null;
+            $authorized=$case['authorized_cents']??null;
+            $confirmed=$case['confirmed_cents']??null;
+            if (!is_int($requested) || !is_int($authorized) || !is_int($confirmed)
+                || $confirmed<0 || $confirmed>$authorized || $authorized>$requested
+                || $requested>999999999999 || $reserved>999999999999) throw new UnexpectedValueException();
+            $individual=count($links)===1;
+            $label=self::STATES[$state];
+            if ($state==='AUTHORIZED' && $authorized>0 && $authorized<$requested) {
+                $label='Retorn parcial autoritzat';
+            }
             foreach ($links as $id) {
                 if (!is_int($id) || $id <= 0) throw new UnexpectedValueException();
                 if (!isset($ids[$id])) continue;
                 $uuid = $case['case_id'] ?? null;
                 $items[] = [
                     'case_id' => is_string($uuid) && preg_match('/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/D', $uuid) ? $uuid : null,
-                    'id' => $id, 'reference' => $case['reference'], 'label' => self::STATES[$state],
+                    'id' => $id, 'reference' => $case['reference'], 'label' => $label,
                     'open' => !in_array($state, ['COMPLETED','CANCELLED'], true),
-                    'reserved' => count($links) === 1 ? $reserved : null,
+                    'reserved' => $individual ? $reserved : null,
+                    'authorized' => $individual ? $authorized : null,
+                    'confirmed' => $individual ? $confirmed : null,
                 ];
             }
         }

@@ -7,6 +7,9 @@ const read = (file, base = root) => fs.readFileSync(path.join(base, 'sif/src', f
 const checks = read('Service/CourseTermsSharedChecks');
 const authority = read('Service/LockedCourseTermsAuthority');
 const clients = [
+    [read('Repository/InvoiceBeforePaymentCoverageRepository'), 'findClaims', ['db','relations','forUpdate']],
+    [read('Service/RedsysCourseSifBalanceGuard'), 'reconcile',
+        ['db','idInsc','idpag','legacyPaidCents','totalCents','uc130Context','initializeLock']],
     [read('Service/PendingRefundCases', process.argv[2]), 'reservations', ['enrollment']],
     [read('Domain/TransitionalEnrollmentFundAvailability', process.argv[3]), 'calculate',
         ['ledgerCents','webPaymentCents','protectedCents','reservedCents','originalReceiptsVerified','economicOwnerVerified']],
@@ -22,11 +25,15 @@ for (const [source, method, parameters] of clients) {
     assert.deepEqual(Array.from(signature.matchAll(/\$(\w+)/g), match => match[1]), parameters, method);
     assert(checks.includes(method + '('));
 }
-assert(authority.includes('CourseTermsSharedChecks::verify($sif,$row,$funds)'));
+assert(authority.includes('CourseTermsSharedChecks::verify($sif,$row,$funds,$command)'));
 for (const file of ['Service/TransitionalCourseTerms','Service/CourseTermsMailWorker']) {
     const source = read(file);
     assert(source.indexOf('lockInscription(') >= 0 && source.indexOf('lockInscription(') < source.indexOf('->verifyLocked('));
     assert(source.includes('SELECT ID,IDPAG,DNI'));
 }
-assert(!/->(?:reserve|transition|reconcile|commit|rollBack|insertOrReuseInternalTransfer)\(/.test(checks));
+assert(checks.includes('initializeLock:false'));
+assert(checks.includes('new RedsysCourseSifBalanceGuard()'));
+assert(!/->(?:reserve|transition|claim|commit|rollBack|insertOrReuseInternalTransfer)\(/.test(checks));
+assert.strictEqual((checks.match(/->reconcile\(/g) || []).length, 1);
+assert(!/\b(?:UPDATE\s+redsys_|INSERT\s+INTO|DELETE\s+FROM)/i.test(checks));
 console.log('PASS #2179 shared signatures and consumer boundaries (static)');

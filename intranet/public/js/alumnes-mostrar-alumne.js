@@ -203,8 +203,15 @@
             panel.append('<strong>Devolucions relacionades</strong>');
             if (!related) panel.append('<p>No s’han pogut consultar els expedients.</p>');
             else related.forEach(function (item) {
-                var detail = item.reserved === null ? ' · Expedient compartit' : item.reserved > 0 ?
-                    ' · Import reservat ' + (item.reserved / 100).toFixed(2).replace('.', ',') + ' €' : '';
+                var detail = item.reserved === null ? ' · Expedient compartit' : '';
+                if (item.reserved !== null) {
+                    [['Autoritzat', item.authorized], ['Retorn confirmat', item.confirmed],
+                        ['Import reservat', item.reserved]].forEach(function (pair) {
+                        if (Number.isSafeInteger(pair[1]) && pair[1] > 0) {
+                            detail += ' · ' + pair[0] + ' ' + (pair[1] / 100).toFixed(2).replace('.', ',') + ' €';
+                        }
+                    });
+                }
                 var line = $('<p class="mb-1"></p>').appendTo(panel);
                 if (typeof item.case_id === 'string' && /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(item.case_id)) {
                     $('<a target="_blank" rel="noopener noreferrer"></a>')

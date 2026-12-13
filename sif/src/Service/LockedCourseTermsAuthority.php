@@ -34,7 +34,7 @@ final class LockedCourseTermsAuthority implements CourseTermsAuthority
             || !is_int($funds['confirmed_cents']??null) || $funds['confirmed_cents']<0) {
             throw new \DomainException('REVIEW');
         }
-        $confirmed=CourseTermsSharedChecks::verify($sif,$row,$funds);
+        $confirmed=CourseTermsSharedChecks::verify($sif,$row,$funds,$command);
         // Notifications already received, active OTP sessions and pricing still need PAY evidence.
         $pay=($this->pay)($sif,$web,$actor,$context,$row,$command);
         if (($pay['individual']??null)!==true || ($pay['otp_valid']??null)!==true
