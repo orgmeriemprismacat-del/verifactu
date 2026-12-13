@@ -409,6 +409,32 @@ final class PendingRefundCases
             'beneficiary'=>$evidence['beneficiary']['name']];
     }
 
+    /** Fetch only the attested source of this precise settlement, never a caller-supplied path. */
+    public function receiptPart(string $actor,string $id,int $version,int $offset,array $config): array
+    {
+        $this->transactionRequired();
+        self::requireValid($offset>=0 && $offset<4194304 && $offset%393216===0 && $version>1);
+        $registration=$this->query("SELECT s.registration_id FROM pending_refund_settlement s
+            JOIN pending_refund_access a ON a.case_id=s.case_id
+            JOIN pending_refund_event e ON e.case_id=s.case_id AND e.version=s.version
+            WHERE s.case_id=? AND s.version=? AND a.actor_id=? AND a.can_manage=1
+              AND e.action_name IN ('PARTIAL','COMPLETED') AND s.cents>0",[$id,$version,$actor])->fetchColumn();
+        self::requireValid(is_string($registration));
+        $journal=new RefundRegistrationJournal();
+        $case=$journal->load($this->db,$registration);
+        self::requireValid(($case['state']??null)==='COMPLETED'
+            && ($case['input']['decision_ref']??null)==='FAC044:'.$id);
+        $key=$case['input']['evidence_id'];
+        $verified=(new RefundRegistrationEvidenceSource($config))->load($key);
+        self::requireValid(hash_equals($case['evidence_hash'],$journal->hash($verified)));
+        $dir=RefundRegistrationEvidenceSource::assertPrivateDirectory($config['refund_registration']['private_evidence_dir']);
+        $bytes=RefundRegistrationEvidenceSource::readPrivateFile($dir.'/'.$key.'.source',4194304);
+        $digest=$verified['source_evidence_sha256'];
+        self::requireValid($offset<strlen($bytes) && hash_equals($digest,hash('sha256',$bytes)));
+        return ['digest'=>$digest,'size'=>strlen($bytes),'offset'=>$offset,
+            'data'=>base64_encode(substr($bytes,$offset,393216))];
+    }
+
     public function inbox(string $actor): array
     {
         $out=[];

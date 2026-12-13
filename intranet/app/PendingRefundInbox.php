@@ -38,6 +38,36 @@ final class PendingRefundInbox
         } catch (Throwable) { return false; }
     }
 
+    public static function receipt(string $actor,array $roles,string $id,int $version): array
+    {
+        return self::assemble(static fn(int $offset)=>self::dispatch($actor,array_merge($roles,['FAC044_WRITE']),
+            ['action'=>'receipt_part','case_id'=>$id,'version'=>$version,'offset'=>$offset])['part']);
+    }
+
+    /** Validate the entire file before sending any bytes to the browser. */
+    public static function assemble(callable $fetch): array
+    {
+        $bytes='';
+        do {
+            $offset=strlen($bytes);
+            $part=$fetch($offset);
+            $size??=$part['size'];
+            $digest??=$part['digest'];
+            $chunk=base64_decode($part['data'],true);
+            if (!is_int($size) || $size<1 || $size>4194304 || $part['size']!==$size
+                || $part['digest']!==$digest || $part['offset']!==$offset || $chunk===false
+                || strlen($chunk)!==min(393216,$size-$offset)) throw new RuntimeException('Invalid receipt part',409);
+            $bytes.=$chunk;
+        } while (strlen($bytes)<$size);
+        if (!hash_equals($digest,hash('sha256',$bytes))) throw new RuntimeException('Receipt changed',409);
+        $mime=(new finfo(FILEINFO_MIME_TYPE))->buffer($bytes);
+        $extension=match ($mime) {
+            'application/pdf'=>'pdf','image/jpeg'=>'jpg','image/png'=>'png',
+            default=>throw new RuntimeException('Invalid document',409),
+        };
+        return [$bytes,$mime,$extension];
+    }
+
     public static function dispatch(string $actor, array $roles, array $command): array
     {
         $client=new RefundRegistrationClient();

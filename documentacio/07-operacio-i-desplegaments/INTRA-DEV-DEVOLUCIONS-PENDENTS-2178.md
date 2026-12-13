@@ -97,3 +97,9 @@ Lectura SIF de fins a 50 casos per consulta, cursor exclusiu i límit de bytes. 
 La conciliació confirmada PARTIAL o COMPLETED genera un avís intern i un resguard per a resguard.gestio@formacio.prisma.cat per versió, sense adjunts. La plantilla llegeix l’import d’aquell moviment encara que el cas ja hagi avançat. El correu al beneficiari continua a UC028. El mateix consumidor utilitza --management --dry-run, separat de --incidents. Per a enviament, control addicional SIF_PENDING_REFUND_MANAGEMENT_SMTP_DEV desactivat. Desplegar el sincronitzador d’intranet actualitzat abans del productor. Sense canvis de configuració ni enviaments.
 
 PASS local Node i fixture DOM Qt amb dos lots, límit excedit i autorització de 35 sobre 100, selecció SQLite de justificants i avisos. Proves PHP de transicions, plantilles i MySQL ampliades, pendents d’execució. Continuen pendents les connexions dels productors, alta original UC028, disponibilitat compartida, projecció WEB i validació integral DEV.
+
+### FAC-044 · Justificants de l’historial · 13/12/2026
+
+Cada esdeveniment PARTIAL o COMPLETED permet descarregar el seu propi justificant amb els mateixos permisos de gestió, controls DEV i rols UC028 de la conciliació. Petició POST amb sessió i CSRF. El navegador només envia expedient i versió. Cada bloc de 384 KiB exigeix accés vigent, liquidació vinculada a l’esdeveniment, registre UC028 completat amb decision_ref coincident, evidència signada i hash verificat. No es lliuren rutes ni identificadors de custòdia. La intranet reuneix i comprova tots els blocs abans de lliurar un adjunt PDF, PNG o JPEG de fins a 4 MiB, sense còpia persistent. Sense registre econòmic ni enviament.
+
+PASS Node, DOM Qt amb descàrrega simulada i reintent, selectors SQLite de permís, expedient i versió. Pendent executar intranet/tests/pending-refund-download-no-db.php, validar transport HTTP, temps de resposta amb 4 MiB, PHP/MySQL i custòdia DEV. Controls OFF.

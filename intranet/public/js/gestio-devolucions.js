@@ -385,7 +385,10 @@ function openCase(c) {
             .map(id=>'<a target="_blank" rel="noopener noreferrer" href="/alumnes/factura/#/enrollment/'+id+'">Obrir el visor de factures · Matrícula '+id+'</a>').join('<br>')
         : '';
     const invoices=c.invoices.map(f=>'<tr><td>'+esc(f.number)+'</td><td>'+esc(f.type)+'</td><td>'+esc(f.related||'—')+'</td><td>'+eur(f.cents)+'</td></tr>').join('');
-    const log=c.history.map(h=>'<div class="line"><small>'+esc(h.date)+' · '+esc(h.actor)+'</small>'+esc(h.event)+'</div>').join('');
+    const proof=h=>editable && $('inbox').dataset.reconcile==='1' && c.manage===true &&
+        ['PARTIAL','COMPLETED'].includes(h.action) && Number.isSafeInteger(h.version)
+        ? '<button data-proof="'+h.version+'">Descarregar justificant</button>':'';
+    const log=c.history.map(h=>'<div class="line"><small>'+esc(h.date)+' · '+esc(h.actor)+'</small>'+esc(h.event)+proof(h)+'</div>').join('');
     $('detail').innerHTML=`<nav id="tabs"><button>${glyph.Wallet}${c.g<2?'Vincular devolució':'Expedient'}</button>
         <button>${glyph.ReceiptText}Factures relacionades</button><button>${glyph.History}Historial</button></nav>
         <div id="inside"><div class="row"><h2>${esc(c.course)}</h2>${badge(c)}
@@ -397,6 +400,27 @@ function openCase(c) {
         <div data-panel hidden>${entries}<div class="hint">Cobertura fiscal neta · ${Number.isSafeInteger(c.net_coverage_cents)?eur(c.net_coverage_cents):'Pendent de verificació'}</div><table><thead><tr><th>Document</th><th>Tipus</th><th>Relacionada</th><th>Import</th></tr></thead><tbody>${invoices}</tbody></table>${invoices?'':'Sense documents visibles'}</div>
         <div data-panel hidden>${log||'Sense anotacions visibles'}</div></div>
         <footer id="bar">No es poden registrar moviments bancaris des d’aquesta pantalla.${c.g<2?'<button id="reviewReturn" class="primary right" disabled>Comprovar el justificant</button>':''}</footer>`;
+    $('inside').querySelectorAll('[data-proof]').forEach(button=>button.onclick=async()=>{
+        button.disabled=true;
+        const version=Number(button.dataset.proof);
+        try {
+            const response=await fetch('/gestio/devolucions/',{method:'POST',credentials:'same-origin',redirect:'error',
+                headers:{'Content-Type':'application/json','X-CSRF-Token':token,'X-Requested-With':'XMLHttpRequest'},
+                body:JSON.stringify({action:'download_receipt',case_id:c.case_id,version})});
+            if(!response.ok) throw Error();
+            const file=await response.blob();
+            const ext=new Map([['application/pdf','pdf'],['image/png','png'],['image/jpeg','jpg']]).get(file.type);
+            if(!ext||!file.size||file.size>4194304) throw Error();
+            const link=document.createElement('a');
+            link.href=URL.createObjectURL(file);
+            link.download='justificant-'+c.case_id+'-'+version+'.'+ext;
+            link.click();
+            setTimeout(()=>URL.revokeObjectURL(link.href),30000);
+            button.textContent='Descarregar justificant';
+        } catch {
+            button.textContent='Justificant no disponible · Torna-ho a provar';
+        } finally { button.disabled=false; }
+    });
     const tabs=$('tabs').querySelectorAll('button');
     tabs.forEach((button,i)=>button.onclick=()=>{
         tabs.forEach((b,j)=>b.classList.toggle('on',i===j));

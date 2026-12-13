@@ -6,7 +6,7 @@ const item={enrollment_ids:[1234],manage:true,decide:true,version:1,case_id:'111
  origin:'Baixa',age_days:3,requested_cents:10000,authorized_cents:10000,confirmed_cents:0,reserved_cents:10000,state:'AUTHORIZED',
  invoices:[{type:'Original',number:'F-1',cents:10000}],history:[{actor:'Gestió',event:'Alta',date:'2026-12-11'}],
  charges:[{method:'Redsys',owner:'Titular',reference:'TPV-1',cents:10000}]};
-const cases=[item,{...item,case_id:'2',reference:'DEV-002',state:'PARTIAL',confirmed_cents:3500,reserved_cents:6500,dni:'2',course_code:'X'},
+const cases=[item,{...item,case_id:'2',reference:'DEV-002',state:'PARTIAL',history:[{action:'PARTIAL',version:2,date:'2026-12-10',actor:'Operador',event:'Parcial'}],confirmed_cents:3500,reserved_cents:6500,dni:'2',course_code:'X'},
  {...item,case_id:'3',reference:'DEV-003',state:'DECISION_REQUIRED',decision_lots:[{enrollment:1234,short:'a',cents:6000},{enrollment:1234,short:'b',cents:4000}],authorized_cents:0,dni:'3',course_code:'Y'},
  {...item,case_id:'4',reference:'DEV-004',state:'REVIEW',authorized_cents:4000,reserved_cents:4000,dni:'4',course_code:'Z'}];
 let html='<!doctype html>'+read('app/pages/gestio-devolucions.php').split('<!doctype html>')[1];
@@ -63,6 +63,23 @@ const test=async()=>{
  check(el('feedback').textContent.includes('Actualitza'));
  el('modal').close();el('menu').querySelector('[data-page="1"]').click();
  check(el('rows').textContent.includes('65,00'));
+ await new Promise(resolve=>setTimeout(resolve,80));
+ el('rows').querySelector('button').click();
+ el('tabs').children[2].click();
+ const download=document.querySelector('[data-proof]');
+ await download.onclick();
+ check(download.textContent.includes('no disponible') && !download.disabled);
+ const request=JSON.parse(sent.body);
+ check(request.action==='download_receipt' && request.case_id==='2' && request.version===2);
+ let saved;
+ const original=HTMLAnchorElement.prototype.click;
+ HTMLAnchorElement.prototype.click=function(){saved=this.download;};
+ window.fetch=async()=>({ok:true,blob:async()=>new Blob(['%PDF-1.4'],{type:'application/pdf'})});
+ await download.onclick();
+ HTMLAnchorElement.prototype.click=original;
+ check(saved==='justificant-2-2.pdf');
+ window.fetch=async (url,options)=>{sent=options;return {status:409};};
+ el('modal').close();
  await new Promise(resolve=>setTimeout(resolve,80));
  el('menu').querySelector('[data-page="2"]').click();
  el('rows').querySelector('button').click();

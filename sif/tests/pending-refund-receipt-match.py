@@ -26,3 +26,19 @@ assert matches() == [('settled',)]
 add('ambiguous')
 assert len(matches()) == 2
 print('PASS FAC044 receipt selection')
+
+receipt = source.split('$registration=$this->query("SELECT s.registration_id')[1].split('",[')[0]
+receipt = 'SELECT s.registration_id' + receipt
+db.executescript("""
+CREATE TABLE pending_refund_settlement(case_id,version,registration_id,cents);
+CREATE TABLE pending_refund_event(case_id,version,action_name);
+CREATE TABLE pending_refund_access(case_id,actor_id,can_manage);
+INSERT INTO pending_refund_access VALUES ('A','operator',1),('A','reader',0);
+INSERT INTO pending_refund_event VALUES ('A',2,'PARTIAL'),('A',3,'incident'),('A',4,'COMPLETED'),('B',2,'PARTIAL');
+INSERT INTO pending_refund_settlement VALUES ('A',2,'first',3500),('A',3,'bad',1),('A',4,'last',6500),('B',2,'other',99);
+""")
+assert db.execute(receipt,('A',2,'operator')).fetchall()==[('first',)]
+assert db.execute(receipt,('A',4,'operator')).fetchall()==[('last',)]
+for args in [('A',3,'operator'),('A',2,'reader'),('B',2,'operator'),('A',2,'other')]:
+    assert not db.execute(receipt,args).fetchall()
+print('PASS FAC044 receipt access and version')

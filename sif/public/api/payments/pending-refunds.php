@@ -48,7 +48,7 @@ try {
         exit;
     }
     $db->beginTransaction();
-    $receipt=in_array($cmd['action']??null,['review_receipt','link_receipt'],true);
+    $receipt=in_array($cmd['action']??null,['review_receipt','link_receipt','receipt_part'],true);
     if ($receipt) {
         $config=RefundRegistrationConfiguration::fromEnvironment($base);
         $policy=$config['refund_registration']??[];
@@ -60,7 +60,11 @@ try {
             || !array_intersect($roles,$allowed)) {
             throw new DomainException();
         }
-        $result=['ok'=>true,'review'=>$service->matchReceipt($actor,$cmd['name'],$cmd,$config,$cmd['action']==='link_receipt')];
+        if ($cmd['action']==='receipt_part') {
+            $result=['ok'=>true,'part'=>$service->receiptPart($actor,$cmd['case_id'],$cmd['version'],$cmd['offset'],$config)];
+        } else {
+            $result=['ok'=>true,'review'=>$service->matchReceipt($actor,$cmd['name'],$cmd,$config,$cmd['action']==='link_receipt')];
+        }
     } elseif ($write) {
         $service->transition($actor,$cmd['name'],$cmd['case_id'],$cmd['version'],$cmd['action'],$cmd['reason'],$cmd['selected']??[]);
         $result=['ok'=>true];

@@ -102,6 +102,17 @@ try {
     }
     if ($post) {
         $cmd=json_decode(file_get_contents('php://input',false,null,0,8193),true,5,JSON_THROW_ON_ERROR);
+        if (($cmd['action']??null)==='download_receipt') {
+            if (!$reconcile || !is_string($cmd['case_id']??null) || !is_int($cmd['version']??null)) {
+                throw new RuntimeException('Unavailable',403);
+            }
+            [$bytes,$mime,$extension]=PendingRefundInbox::receipt($actor,$roles,$cmd['case_id'],$cmd['version']);
+            header('Content-Type: '.$mime);
+            header('X-Content-Type-Options: nosniff');
+            header('Content-Disposition: attachment; filename="justificant-'.$cmd['version'].'.'.$extension.'"');
+            echo $bytes;
+            exit;
+        }
         if (!is_array($cmd) || !in_array($cmd['action']??null,['start','incident','resolve','authorize','retain','split','note'],true)
             || !is_int($cmd['version']??null) || !is_string($cmd['case_id']??null) || !is_string($cmd['reason']??null)) {
             throw new RuntimeException('Invalid command',409);
