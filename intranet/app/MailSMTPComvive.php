@@ -5,6 +5,7 @@
 */
 class MailSMTPComvive {
     private $mailer; /**< PHPMailer 7.x */
+    private bool $sent = false;
     private $firma; /**< Text firma del missatge */
 
    /*********************************** FUNCIONS CONSTRUCTORS ***********************************/
@@ -68,7 +69,12 @@ class MailSMTPComvive {
       $this->mailer->Subject = $subject;
       $missatges = $missatge.$this->firma->get();
       $this->mailer->msgHTML($missatges);
-      $this->mailer->send();
+      $this->sent = $this->mailer->send() === true;
+   }
+
+   /** SMTP acceptance, not proof of delivery. Existing callers may ignore the result. */
+   public function wasSent(): bool {
+      return $this->sent;
    }
 }
 ?>
