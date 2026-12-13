@@ -44,6 +44,7 @@ header("Content-Security-Policy: default-src 'none'; script-src 'self'; style-sr
     <title>Cobrament compartit PACK/GRUP — SIF</title>
     <link rel="stylesheet" href="/css/alumnes-pagaments-compartits.css">
     <script src="/js/alumnes-pagaments-compartits.js" defer></script>
+<?php if (class_exists('IntranetDevPresence', false)) echo IntranetDevPresence::pageTag(); ?>
 </head>
 <body>
 <main id="shared-receipt-page" data-csrf="<?= htmlspecialchars($csrf, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>">

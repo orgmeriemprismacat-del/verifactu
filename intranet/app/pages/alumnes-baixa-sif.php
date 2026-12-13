@@ -26,7 +26,8 @@ try {
 <title>Gestionar una baixa · PrisMa</title>
 <style>
 body{font:16px/1.5 system-ui,sans-serif;color:#173043;background:#f4f7f9;margin:0}main{max-width:850px;margin:3rem auto;padding:2rem;background:white;border-radius:12px}h1{margin-top:0}label{display:block;margin-top:.75rem}input,select,textarea,button{font:inherit;box-sizing:border-box;padding:.6rem;border:1px solid #9eafba;border-radius:5px}input:not([type=checkbox]),select,textarea{width:100%}button{cursor:pointer;background:#165d76;color:white;margin-top:1rem}.disabled{opacity:.5;pointer-events:none}.border,.alert{padding:1rem;margin:1rem 0;border:1px solid #c8d3da;border-radius:6px}.alert-danger{background:#fff1f0}.alert-warning{background:#fff7df}.alert-success{background:#edf8ee}.small{font-size:.9rem}.row{display:flex;flex-wrap:wrap;gap:1rem}.row>div{flex:1;min-width:200px}a{color:#165d76}input[type=checkbox]{margin-right:.5rem}
-</style><script defer src="/js/alumnes-baixa-sif.js?ver=uc006-20261027"></script></head>
+</style><script defer src="/js/alumnes-baixa-sif.js?ver=uc006-20261027"></script><?php if (class_exists('IntranetDevPresence', false)) echo IntranetDevPresence::pageTag(); ?>
+</head>
 <body><main><a href="/alumnes/mostrar-alumne/">Tornar a la consulta d’alumnes</a>
 <h1>Gestionar una baixa</h1>
 <p>Revisa la destinació dels imports cobrats i la situació de les factures abans d’aplicar la baixa. El deute pendent no s’anul·la automàticament.</p>

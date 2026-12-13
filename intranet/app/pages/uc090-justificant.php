@@ -28,7 +28,8 @@ header('Content-Type: text/html; charset=utf-8');
 <html lang="ca"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="uc090-proof-csrf" content="<?= htmlspecialchars($csrf,ENT_QUOTES,'UTF-8') ?>">
-<title>Secretaria · Justificant de descompte postcobrament</title></head>
+<title>Secretaria · Justificant de descompte postcobrament</title><?php if (class_exists('IntranetDevPresence', false)) echo IntranetDevPresence::pageTag(); ?>
+</head>
 <body><main>
 <h1>Justificant privat del descompte posterior al pagament</h1>
 <p>Només personal autoritzat per expedient. Pujar i adjuntar un fitxer no n'aprova l'elegibilitat, no rectifica la factura ni executa devolucions o saldos.</p>

@@ -33,7 +33,8 @@ $escape = static fn (string $value): string => htmlspecialchars($value, ENT_QUOT
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Revisar la continuació d’un capçal rebutjat · PrisMa</title>
 <link rel="stylesheet" href="/css/invoice-treatment-review.css">
-<script src="/js/uc030-revisio-capcal.js" defer></script></head>
+<script src="/js/uc030-revisio-capcal.js" defer></script><?php if (class_exists('IntranetDevPresence', false)) echo IntranetDevPresence::pageTag(); ?>
+</head>
 <body><main id="uc030-head-review" class="invoice-treatment-review" data-csrf="<?= $escape($csrf) ?>" data-actor-context="<?= $escape($actorContext) ?>">
 <a href="/alumnes/factura/">← Consulta de factures</a>
 <h1>Revisar la continuació d’un capçal rebutjat</h1>

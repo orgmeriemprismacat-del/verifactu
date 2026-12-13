@@ -6,6 +6,7 @@ require_once __DIR__ . '/IntranetHomeTopic.php';
 require_once __DIR__ . '/IntranetProfileImages.php';
 require_once __DIR__ . '/IntranetAccessManagerPolicy.php';
 require_once __DIR__ . '/IntranetAccessManagerRoute.php';
+require_once __DIR__ . '/IntranetDevPresenceAccess.php';
 
 /** Original INTRA shell and migrated home/calendar data. No business writers. */
 final class IntranetDevHome
@@ -50,6 +51,7 @@ final class IntranetDevHome
     private static function link(array $a): ?string
     {
         if ($a['URL'] === '/home/') return self::BASE_PATH;
+        if ($a['URL'] === IntranetDevPresenceAccess::ROUTE) return IntranetDevPresenceAccess::ROUTE;
         if (IntranetAccessManagerRoute::isProtected((string)$a['URL'])) return IntranetAccessManagerRoute::CANONICAL;
         if ($a['URL'] === '/perfil/mostra-perfil/') return '/perfil/mostra-perfil/';
         if ($a['URL'] === '/facturacio-sif-bloquejar-enllac.php') {
@@ -208,9 +210,19 @@ final class IntranetDevHome
         $notificationsEnabled = filter_var(
             getenv('INTRA_NOTIFICACIONS_ENABLED') ?: '0', FILTER_VALIDATE_BOOLEAN
         );
+        // The monitoring route uses its own live READ ACL, not the access-manager ACL.
+        $presenceRows = array_values(array_filter($sections, static fn(array $s): bool => $s['URL'] === IntranetDevPresenceAccess::ROUTE));
+        $showPresence = false;
+        if (count($presenceRows) === 1 && IntranetDevPresence::enabled()) {
+            try {
+                IntranetDevPresenceAccess::assertRead($db, $user);
+                $showPresence = true;
+            } catch (Throwable) { /* Hide unavailable or unauthorized monitor. */ }
+        }
         $sections = array_values(array_filter($sections,
             static fn(array $section): bool =>
                 (!IntranetAccessManagerRoute::isProtected((string)$section['URL']) || $showProtectedMenu)
+                && ((string)$section['URL'] !== IntranetDevPresenceAccess::ROUTE || $showPresence)
                 && (string)$section['URL'] !== '/alumnes/validar-descomptes-alternatiu/'
                 && ((string)$section['URL'] !== '/notificacions/' || $notificationsEnabled)));
         // The authorized history leaf keeps its exact Dades/Històric location.
@@ -265,6 +277,7 @@ final class IntranetDevHome
             $route = $authorizedPage['route'] ?? null;
             $content = $authorizedPage['content'] ?? null;
             $pageTitles = [
+                IntranetDevPresenceAccess::ROUTE => 'Registre d’accessos',
                 '/facturacio-sif-bloquejar-enllac.php' => 'Anul·lar enllaç de pagament',
                 '/alumnes/validar-descomptes/' => 'Validar descomptes',
                 '/alumnes/validar-descomptes-alternatiu/' => 'Validar descomptes · alternativa',

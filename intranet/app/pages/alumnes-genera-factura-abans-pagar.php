@@ -38,7 +38,8 @@ else {
 		<script src="https://stackpath.bootstrapcdn.com/bootstrap/4.5.0/js/bootstrap.min.js"></script>
 		<!-- Fontawesome -->
 		<script src="https://kit.fontawesome.com/4c5c8acff3.js"></script>
-	</head>
+	<?php if (class_exists('IntranetDevPresence', false)) echo IntranetDevPresence::pageTag(); ?>
+</head>
 	<body>
 		<div class="contingut">
 			<div class="sidebar h-100 position-fixed bg-white"></div>

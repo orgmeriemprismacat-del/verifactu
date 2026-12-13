@@ -74,6 +74,10 @@ final class IntranetRuntimeEnvironment
             'SIF_INTERNAL_API_SIGNED_PATH',
         ] as $name) $keys[] = $name;
         foreach ([
+            'INTRA_DEV_PRESENCE_ENABLED',
+            'INTRA_DEV_PRESENCE_DB_DSN',
+            'INTRA_DEV_PRESENCE_DB_USER',
+            'INTRA_DEV_PRESENCE_DB_PASSWORD',
             'INTRANET_ACCESS_MANAGER_ENABLED',
             'INTRANET_ACCESS_MANAGER_WRITE_ENABLED',
             'INTRANET_ACCESS_MANAGER_PASSWORD_RESET_ENABLED',

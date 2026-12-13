@@ -27,6 +27,7 @@ header('Content-Type: text/html; charset=utf-8');
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="uc090-refund-csrf" content="<?= htmlspecialchars($csrf,ENT_QUOTES,'UTF-8') ?>">
 <title>UC-090 · Conciliar una devolució bancària confirmada</title>
+<?php if (class_exists('IntranetDevPresence', false)) echo IntranetDevPresence::pageTag(); ?>
 </head><body><main>
 <h1>Registrar una devolució bancària ja confirmada</h1>
 <p>Aquesta pantalla <strong>no ordena cap transferència</strong>. Només registra a SIF

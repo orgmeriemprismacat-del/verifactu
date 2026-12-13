@@ -29,6 +29,7 @@ header('Content-Type: text/html; charset=utf-8');
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="uc090-csrf" content="<?= htmlspecialchars($csrf, ENT_QUOTES, 'UTF-8') ?>">
 <title>Secretaria · Sol·licitud de descompte posterior al cobrament</title>
+<?php if (class_exists('IntranetDevPresence', false)) echo IntranetDevPresence::pageTag(); ?>
 </head><body><main>
 <h1>Sol·licitud de descompte posterior al cobrament</h1>
 <p>Registra la sol·licitud d'un descompte després d'un cobrament confirmat. Aquesta pantalla <strong>no concedeix cap descompte</strong>, no modifica factures i no fa devolucions ni crea saldo.</p>

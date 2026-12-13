@@ -130,11 +130,12 @@ try{
 }
 $esc=static fn(mixed $v):string=>htmlspecialchars((string)$v,ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8');
 $money=static fn(int $v):string=>intdiv($v,100).','.str_pad((string)($v%100),2,'0',STR_PAD_LEFT).' €';
+$presenceTag = isset($csrf) && class_exists('IntranetDevPresence', false) ? IntranetDevPresence::formPageTag(true) : '';
 header('Content-Type: text/html; charset=utf-8');
 ?>
 <!doctype html><html lang="ca"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>UC-090 · Repartiment fiscal de la rebaixa familiar</title></head><body><main>
+<title>UC-090 · Repartiment fiscal de la rebaixa familiar</title><?= $presenceTag ?></head><body><main>
 <h1>Assignar manualment la rebaixa entre les factures i el contracte pendent</h1>
 <p>Només es registra el repartiment fiscal d’una concessió comercial ja aprovada.
 Introduïu explícitament un import de reducció en <strong>cèntims</strong> per a

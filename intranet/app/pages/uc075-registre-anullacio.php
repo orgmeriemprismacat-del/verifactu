@@ -53,7 +53,8 @@ if (!is_string($selectedUuid) || preg_match('/^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9
 ?><!doctype html>
 <html lang="ca">
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Registre d’anul·lació fiscal</title><link rel="stylesheet" href="/css/uc075-registre-anullacio.css"></head>
+<title>Registre d’anul·lació fiscal</title><link rel="stylesheet" href="/css/uc075-registre-anullacio.css"><?php if (class_exists('IntranetDevPresence', false)) echo IntranetDevPresence::pageTag(); ?>
+</head>
 <body><main id="uc075" data-csrf="<?= $escape($csrf) ?>" data-can-approve="<?= $actor['can_approve'] ? '1' : '0' ?>" data-can-execute="<?= $actor['can_execute'] ? '1' : '0' ?>">
 <h1>Registre d’anul·lació fiscal</h1>
 <p>Revisa la causa fiscal abans d’aprovar. Aquesta operació no retorna diners ni cancel·la una matrícula. La confirmació posa el registre a la cua; l’acceptació de l’AEAT es consulta separadament.</p>

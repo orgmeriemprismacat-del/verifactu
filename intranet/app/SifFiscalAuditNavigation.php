@@ -38,10 +38,21 @@ final class SifFiscalAuditNavigation
         }
         http_response_code(200);
         header('Content-Type: text/html; charset=utf-8');
-        header("Content-Security-Policy: default-src 'none'; style-src 'self'; base-uri 'none'; frame-ancestors 'self'");
+        $presenceTag = '';
+        if (class_exists('IntranetDevPresence', false) && IntranetDevPresence::enabled()) {
+            try {
+                $nonce = base64_encode(random_bytes(18));
+                $presenceTag = IntranetDevPresence::pageTag($nonce);
+            } catch (Throwable) { $presenceTag = ''; }
+        }
+        if ($presenceTag !== '') {
+            header("Content-Security-Policy: default-src 'none'; style-src 'self'; base-uri 'none'; frame-ancestors 'self'; script-src 'nonce-$nonce'; connect-src 'self'");
+        } else {
+            header("Content-Security-Policy: default-src 'none'; style-src 'self'; base-uri 'none'; frame-ancestors 'self'");
+        }
         echo '<!doctype html><html lang="ca"><head><meta charset="utf-8">'
             . '<meta name="viewport" content="width=device-width, initial-scale=1">'
-            . '<title>Consultes fiscals | Intranet</title><link rel="stylesheet" href="/css/sif-registre-fiscal.css"></head>'
+            . '<title>Consultes fiscals | Intranet</title><link rel="stylesheet" href="/css/sif-registre-fiscal.css">' . $presenceTag . '</head>'
             . '<body><main><h1>Consultes fiscals</h1><p><a href="/sif-registre-fiscal.php">'
             . 'Consultar registres, cadena i estat AEAT</a></p>'
             . (($context['can_manage'] ?? false) ? '<p><a href="/sif-acces-auditor.php">Administrar accessos temporals d’auditor</a></p>' : '')

@@ -41,6 +41,7 @@ header("Content-Security-Policy: default-src 'none'; script-src 'self'; connect-
 <title>Revisió interna · pagament històric V1</title>
 <link rel="stylesheet" href="/css/alumnes-recuperacio-pagaments-v1.css">
 <script src="/js/alumnes-recuperacio-pagaments-v1.js" defer></script>
+<?php if (class_exists('IntranetDevPresence', false)) echo IntranetDevPresence::pageTag(); ?>
 </head>
 <body>
 <main id="legacy-payment-review" data-csrf="<?= htmlspecialchars($csrf, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>">

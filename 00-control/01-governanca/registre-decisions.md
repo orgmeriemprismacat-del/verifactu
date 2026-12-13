@@ -1,3 +1,9 @@
+## 2026-12-11 · DEC-INTRA-DEV-PRESENCE-2026-12-11-01 — Monitor d'accessos INTRANET-DEV
+
+**ACORDADA per Meriem:** registre de sessions i activitat DEV per planificar desplegaments, amb apartat independent Developer → Registre d'accessos i ACL READ pròpia, sense afectar facturació. [Decisió](DEC-INTRA-DEV-PRESENCE-2026-12-11-01.md). Candidat amb flag OFF; retenció física, QA i desplegament pendents.
+
+---
+
 ## 2026-12-11 · DEC-QUALITAT-VALIDACIO-LOCAL-SENSE-ACTIONS-2026-12-11-01 — Validació local sense dependència de GitHub Actions
 
 **ACORDADA expressament per Meriem:** no consultar Actions ni usar-ne els resultats com a criteri de validació o bloqueig; prioritzar proves locals i revisió, mantenir QA d'entorn i activació separades. No es modifiquen workflows/proteccions. [Decisió](DEC-QUALITAT-VALIDACIO-LOCAL-SENSE-ACTIONS-2026-12-11-01.md).

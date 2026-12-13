@@ -152,10 +152,11 @@ try {
 }
 $esc=static fn(mixed $value):string=>htmlspecialchars((string)$value,ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8');
 $money=static fn(int $c):string=>intdiv($c,100).','.str_pad((string)($c%100),2,'0',STR_PAD_LEFT).' €';
+$presenceTag = $ready && class_exists('IntranetDevPresence', false) ? IntranetDevPresence::formPageTag(true) : '';
 header('Content-Type: text/html; charset=utf-8');
 ?>
 <!doctype html><html lang="ca"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>UC-090 · Liquidació de saldo familiar</title></head><body><main>
+<title>UC-090 · Liquidació de saldo familiar</title><?= $presenceTag ?></head><body><main>
 <h1>Saldo a favor del pagador original — UC090 familiar</h1>
 <p>Només quan el pagador verificat ha escollit <strong>CREDIT_BALANCE</strong>
 i totes les correccions fiscals estan registrades. El saldo canònic UC029

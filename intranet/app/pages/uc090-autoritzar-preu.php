@@ -28,7 +28,8 @@ header('Content-Type: text/html; charset=utf-8');
 <html lang="ca"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="uc090-price-csrf" content="<?= htmlspecialchars($csrf,ENT_QUOTES,'UTF-8') ?>">
-<title>Secretaria · Autoritzar preu postcobrament</title></head>
+<title>Secretaria · Autoritzar preu postcobrament</title><?php if (class_exists('IntranetDevPresence', false)) echo IntranetDevPresence::pageTag(); ?>
+</head>
 <body><main>
 <h1>Autoritzar el nou preu d'un descompte postcobrament</h1>
 <p>Només per a personal amb permís específic per expedient. Aquesta fase registra una decisió comercial sobre el preu; no aprova el justificant, no rectifica factures i no efectua devolucions ni crea saldo.</p>

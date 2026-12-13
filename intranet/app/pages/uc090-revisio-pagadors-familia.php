@@ -66,11 +66,12 @@ try {
 $esc=static fn(mixed $v):string=>htmlspecialchars((string)$v,ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8');
 $money=static fn(int $c):string=>($c<0?'-':'').intdiv(abs($c),100).','.
     str_pad((string)(abs($c)%100),2,'0',STR_PAD_LEFT).' €';
+$presenceTag = $ready && class_exists('IntranetDevPresence', false) ? IntranetDevPresence::formPageTag(true) : '';
 header('Content-Type: text/html; charset=utf-8');
 ?>
 <!doctype html><html lang="ca"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>UC-090 · Revisió de pagadors de la família</title></head><body><main>
+<title>UC-090 · Revisió de pagadors de la família</title><?= $presenceTag ?></head><body><main>
 <h1>Conservació dels fons i identificació del pagador legítim</h1>
 <p>Aquest informe rellegeix les rectificatives UC-005, els lots econòmics
 confirmats i l’evidència externa de titularitat de cada cobrament compartit.

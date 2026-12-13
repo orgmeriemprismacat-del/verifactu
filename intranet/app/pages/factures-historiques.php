@@ -35,6 +35,7 @@ header('Content-Type: text/html; charset=utf-8');
     <title>Documents de factures històriques · PrisMa</title>
     <link rel="stylesheet" href="/css/uc001-historical-documents.css">
     <script src="/js/uc001-historical-documents.js" defer></script>
+<?php if (class_exists('IntranetDevPresence', false)) echo IntranetDevPresence::pageTag(); ?>
 </head>
 <body><main>
     <a href="/alumnes/factura/">← Consulta de factures</a>

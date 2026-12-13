@@ -111,6 +111,7 @@ $esc = static fn (mixed $s): string => htmlspecialchars((string) $s, ENT_QUOTES 
 <link rel="stylesheet" href="/css/general.min.css">
 <link rel="stylesheet" href="/assets/css/general_v5.min.css">
 <script defer src="/js/uc1764-payer-contact.js"></script>
+<?php if (class_exists('IntranetDevPresence', false)) echo IntranetDevPresence::pageTag(); ?>
 </head>
 <body>
 <main class="container" style="max-width:820px;margin:3rem auto;padding:1rem">

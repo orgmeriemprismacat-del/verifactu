@@ -28,7 +28,8 @@ header('Content-Type: text/html; charset=utf-8');
 <!doctype html><html lang="ca"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="uc116-csrf" content="<?= htmlspecialchars($csrf,ENT_QUOTES,'UTF-8') ?>">
 <meta name="uc116-actor-scope" content="<?= htmlspecialchars($actorScope,ENT_QUOTES,'UTF-8') ?>">
-<title>Secretaria · Justificants de descompte</title></head>
+<title>Secretaria · Justificants de descompte</title><?php if (class_exists('IntranetDevPresence', false)) echo IntranetDevPresence::pageTag(); ?>
+</head>
 <body data-uc116-can-write="<?= $canWrite ? '1' : '0' ?>"><main><h1>Revisió manual de justificants de descompte</h1>
 <p><a href="/alumnes/validar-descomptes/">Tornar a Validació de descomptes</a></p>
 <?php if (!$canWrite): ?><p>Tens permís de consulta; la resolució requereix permís d’edició de l’apartat.</p><?php endif; ?>
