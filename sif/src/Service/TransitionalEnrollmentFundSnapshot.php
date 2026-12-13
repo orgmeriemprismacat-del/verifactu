@@ -20,12 +20,15 @@ final class TransitionalEnrollmentFundSnapshot
      * transaction, never browser fields or DNI/fiscal recipient alone. It returns
      * web_cents, protected_cents (null when unknown), and verified_lots (map of
      * exact movement UUID => true only with proven economic ownership/consent).
-     * For a transfer, the proof must also cover the intended destination owner.
+     * For a transfer, the reader receives the destination enrollment as fourth
+     * argument and must return verified_destination_enrollment_id bound to it.
+     * Each verified_lots entry then attests both source ownership and destination consent.
      * Caller must maintain the established CURS/WEB lock order and transaction.
      */
-    public function read(PDO $db, int $enrollment, callable $commercialEvidence): array
+    public function read(PDO $db, int $enrollment, callable $commercialEvidence, ?int $destination = null): array
     {
         if (!$db->inTransaction() || $enrollment <= 0
+            || ($destination !== null && ($destination <= 0 || $destination === $enrollment))
             || $db->getAttribute(PDO::ATTR_ERRMODE) !== PDO::ERRMODE_EXCEPTION) {
             throw new \LogicException('Locked enrollment snapshot required');
         }
@@ -114,23 +117,32 @@ final class TransitionalEnrollmentFundSnapshot
             }
             $roots[$id]['remaining_cents'] = $amount;
         }
-        $proof = $commercialEvidence($db, $enrollment, array_intersect_key($roots, $lots));
+        $proof = $commercialEvidence($db, $enrollment, array_intersect_key($roots, $lots), $destination);
         if (!$db->inTransaction() || !is_array($proof) || !is_int($proof['web_cents'] ?? null)
             || $proof['web_cents'] < 0 || (isset($proof['protected_cents'])
                 && (!is_int($proof['protected_cents']) || $proof['protected_cents'] < 0))) {
             throw new \DomainException('REVIEW: commercial evidence missing');
         }
-        $verified = is_array($proof['verified_lots'] ?? null) ? $proof['verified_lots'] : [];
-        $ownerVerified = true;
-        foreach ($lots as $id => $amount) {
-            if (($verified[$id] ?? null) !== true) $ownerVerified = false;
-        }
+        $ownerVerified = self::ownerEvidenceMatches($lots, $proof, $destination);
         return [
             'ledger_cents'=>$ledger, 'web_cents'=>$proof['web_cents'],
             'protected_cents'=>$proof['protected_cents'] ?? null,
             'receipts_verified'=>true, 'owner_verified'=>$ownerVerified,
             'eligible_lots'=>$lots,
         ];
+    }
+
+    /** Exact lot evidence, optionally bound to the intended destination. */
+    public static function ownerEvidenceMatches(array $lots, array $proof, ?int $destination): bool
+    {
+        if ($destination !== null && ($proof['verified_destination_enrollment_id'] ?? null) !== $destination) {
+            return false;
+        }
+        $verified = is_array($proof['verified_lots'] ?? null) ? $proof['verified_lots'] : [];
+        foreach ($lots as $id => $amount) {
+            if (($verified[$id] ?? null) !== true) return false;
+        }
+        return true;
     }
 
     /** Reconcile exact active provenance; no inference or new movements. */
