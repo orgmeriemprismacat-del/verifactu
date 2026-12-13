@@ -10,6 +10,7 @@ use Prisma\Sif\Service\RefundRegistrationJournal;
 use Prisma\Sif\Service\RefundRegistrationRequest;
 use Prisma\Sif\Service\RefundRegistrationSourceResolver;
 use Prisma\Sif\Service\RefundRegistrationWorkflow;
+use Prisma\Sif\Service\RefundRegistrationNotificationService;
 use Prisma\Sif\Service\RefundRegistrationMonetaryLineage;
 use Prisma\Sif\Service\RefundRegistrationFundWriter;
 use Prisma\Sif\Domain\CreditCompensationReceiptIdentity;
@@ -69,6 +70,38 @@ final class RefundRegistrationWorkflowTest
         Assert::same($first['uuid_payment'], $again['uuid_payment']);
         Assert::same(1, $f->db->paymentInsertAttempts);
         Assert::same([], $f->db->state['credits']);
+    }
+
+    public function testTransitionalNoticeHandoffNeverQueuesBeneficiaryEvenOnReplayOrModeChange(): void
+    {
+        $f = $this->fixture();
+        $f->config['refund_registration']['transitional_only'] = true;
+        $p = $this->preview($f);
+        $first = $this->confirm($f, $p);
+        Assert::same('INTERNAL_HANDOFF', $first['notification']['state']);
+        Assert::same([], $f->db->state['notices']);
+        $before = $this->money($f->db);
+        $f->config['refund_registration']['transitional_only'] = false;
+        $replay = $this->confirm($f, $p);
+        $notice = $this->command($f, ['action' => 'queue_refund_notice', 'case_id' => $p['case_id']]);
+        Assert::same('INTERNAL_HANDOFF', $replay['notification']['state']);
+        Assert::same('INTERNAL_HANDOFF', $notice['notification']['state']);
+        Assert::same($first['uuid_payment'], $replay['uuid_payment']);
+        Assert::same($before, $this->money($f->db));
+        Assert::same([], $f->db->state['notices']);
+        $case = (new RefundRegistrationJournal())->load($f->db, $p['case_id']);
+        Assert::throws(SifException::class, fn () => (new RefundRegistrationNotificationService($f->config))->plan($f->db, $case), 409);
+    }
+
+    public function testTransitionalMissingOriginalChargeFailsWithoutInventingMoney(): void
+    {
+        $f = $this->fixture();
+        $f->config['refund_registration']['transitional_only'] = true;
+        unset($f->db->state['payments'][RefundWorkflowPdo::CHARGE]);
+        $before = $this->money($f->db);
+        Assert::throws(SifException::class, fn () => $this->preview($f), 409);
+        Assert::same($before, $this->money($f->db));
+        Assert::same(0, $f->db->paymentInsertAttempts);
     }
 
     public function testTransitionalScopeRejectsCreditAndUnspecifiedManualMethod(): void

@@ -192,7 +192,8 @@ final class RefundRegistrationWorkflow
             }
         }
         if ($primary !== null) throw $primary;
-        if ($input['action'] === 'confirm_refund' && $result['state'] === 'COMPLETED') {
+        if ($input['action'] === 'confirm_refund' && $result['state'] === 'COMPLETED'
+            && ($result['notification']['state'] ?? null) !== RefundRegistrationNotificationService::INTERNAL_HANDOFF) {
             // Financial commit already succeeded. Communication has its own request/transaction and recovery.
             $noticeActor = $actor;
             $noticeActor['request_id'] = (new UuidGenerator())->generate();
@@ -358,7 +359,9 @@ final class RefundRegistrationWorkflow
         $case['result'] = $result + ['payment_idempotency_key' => $payment['IDEMPOTENCY_KEY'],
             'registration_idempotency_key' => $payload['idempotency_key'], 'allocation_count' => count($plan['parts']),
             'invoice_count' => count($plan['allocations'])];
-        $case['notification'] = ['status' => 'PENDING', 'state' => 'PENDING', 'recovery_action' => 'queue_refund_notice'];
+        $case['notification'] = RefundRegistrationNotificationService::internalOnly($this->config, $case)
+            ? RefundRegistrationNotificationService::internalHandoff()
+            : ['status' => 'PENDING', 'state' => 'PENDING', 'recovery_action' => 'queue_refund_notice'];
         $this->journal->append($this->db, $case, 'COMPLETED', $context);
         (new OperationalEventRepository(new UuidGenerator()))->append($this->db, [
             'operation_type' => 'REFUND_REGISTERED', 'source_type' => 'REFUND_REGISTRATION_CASE', 'source_id' => null,
@@ -470,6 +473,11 @@ final class RefundRegistrationWorkflow
         if ($case['state'] !== 'COMPLETED') throw SifException::conflict('Only a completed financial refund can be notified');
         $this->assertEvidence($case, $this->evidence($case['input']['evidence_id'], $context));
         $review = $this->verifyResult($case);
+        if (RefundRegistrationNotificationService::internalOnly($this->config, $case)) {
+            // FAC044 queues the internal notices only after settlement reconciliation.
+            // Do not call the legacy beneficiary queue even on explicit recovery.
+            return $this->view($case, true, 'VERIFIED') + $review;
+        }
         $notice = ($this->queueNotice)($this->db, $case, $context);
         if (!is_array($notice) || !in_array($notice['state'] ?? null, ['CONTACT_REQUIRED', 'QUEUED', 'SENT', 'REVIEW_REQUIRED'], true)) {
             throw SifException::unavailable('Refund notification queue returned an invalid state');
@@ -528,7 +536,8 @@ final class RefundRegistrationWorkflow
                     'ref_masked' => $this->mask($evidence['beneficiary']['ref']), 'destination_verified' => $externalState === 'VERIFIED'],
                 'allocations' => array_map(static fn ($p) => array_intersect_key($p, array_flip(['uuid_factura', 'source_enrollment_id', 'amount', 'uuid_credit'])), $plan['parts']),
                 'reason_code' => $case['input']['reason_code'], 'reason' => $case['input']['reason'], 'decision_ref' => $case['input']['decision_ref']],
-            'notification' => $case['notification'],
+            'notification' => $case['state'] === 'COMPLETED' && RefundRegistrationNotificationService::internalOnly($this->config, $case)
+                ? RefundRegistrationNotificationService::internalHandoff() : $case['notification'],
             'payment_audit_changeset' => ['operation' => 'UC028_REFUND_REGISTRATION', 'case_id' => $case['case_id'], 'state' => $case['state']]];
         if ($case['state'] === 'COMPLETED') {
             $response['uuid_payment'] = $case['result']['uuid_payment'];
