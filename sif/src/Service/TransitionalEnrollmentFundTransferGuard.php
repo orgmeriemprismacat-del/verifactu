@@ -121,7 +121,7 @@ final class TransitionalEnrollmentFundTransferGuard
         // single-transfer path contend on the existing unique DB identity.
         $anchor=$repo->findByIdempotencyKey($db,$payload['idempotency_key'],true);
         $prior=$this->existingBatchKeys($db,$prefix);
-        $keys=array_keys($children);
+        $keys=array_map('strval',array_keys($children));
         $expectedManifest=$children[$payload['idempotency_key']]['input']['correlation_id'];
         if ($anchor!==null) {
             if (($anchor['CORRELATION_ID']??null)!==$expectedManifest) {
@@ -153,6 +153,7 @@ final class TransitionalEnrollmentFundTransferGuard
         try {
             $results=[];
             foreach ($children as $key=>$child) {
+                $key=(string)$key;
                 if ($replay) {
                     $row=$repo->findByIdempotencyKey($db,$key,true);
                     if ($row===null || ($row['CORRELATION_ID']??null)!==$expectedManifest) {
@@ -164,9 +165,18 @@ final class TransitionalEnrollmentFundTransferGuard
                 if (($result['idempotency_reused']??null)!==$replay) {
                     throw new \DomainException('REVIEW: inconsistent batch replay');
                 }
+                $persisted=$repo->findByIdempotencyKey($db,$key,true);
+                if ($persisted===null || ($persisted['CORRELATION_ID']??null)!==$expectedManifest
+                    || ($persisted['UUID_MOVEMENT']??null)!==$result['uuid_movement']) {
+                    throw new \DomainException('REVIEW: batch child postcondition failed');
+                }
                 $this->assertPersistedPlan($db,(string)$result['uuid_movement'],$child['parts']);
                 $results[]=$result+['receipt_root'=>$child['root']];
             }
+            $complete=$this->existingBatchKeys($db,$prefix);
+            $complete[]=$payload['idempotency_key'];
+            sort($complete,SORT_STRING);
+            if ($complete!==$keys) throw new \DomainException('REVIEW: batch key set differs');
             if ($replay) self::sql($db,'ROLLBACK TO SAVEPOINT '.$savepoint);
             self::sql($db,'RELEASE SAVEPOINT '.$savepoint);
             return ['movements'=>$results,'amount'=>$payload['amount'],
