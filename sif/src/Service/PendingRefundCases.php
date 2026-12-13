@@ -118,6 +118,53 @@ final class PendingRefundCases
         self::requireValid(array_sum($parts)<=$view['available_cents']);
     }
 
+    /** #2113 server-side handoff after approval. No browser data or guessed lot selection. */
+    public function reserveCancellation(string $eventId,int $enrollment,string $choice,
+        int $released,int $requested,string $caseId,string $actor,string $name,
+        array $display,array $lots,array $grants,callable $commercialEvidence): ?string
+    {
+        $this->transactionRequired();
+        self::requireValid(trim($eventId)!=='' && $enrollment>0);
+        $decision=self::cancellationDecision($choice,$released,$requested);
+        if ($decision===null) {
+            self::requireValid($lots===[]);
+            return null;
+        }
+        $total=0;
+        foreach ($lots as $part) {
+            self::requireValid(($part['enrollment_id']??null)===$enrollment && is_int($part['cents']??null)
+                && $part['cents']>0);
+            $total+=$part['cents'];
+        }
+        self::requireValid($total===($decision?$released:$requested));
+        $display['origin']='Baixa';
+        return $this->reserveDirect($caseId,'BAIXA:'.$enrollment.':'.$eventId,$actor,$name,
+            $display,$lots,$grants,$decision,$commercialEvidence);
+    }
+
+    /** true = reserve for review, false = authorized, null = no refund case. */
+    public static function cancellationDecision(string $choice,int $released,int $requested): ?bool
+    {
+        self::requireValid($released>=0 && $requested>=0 && $requested<=$released);
+        return match (true) {
+            $choice==='NO_PAYMENT' && $released===0,
+            $choice==='KEEP' && $requested===0 => null,
+            $choice==='REVIEW' && $released>0 && $requested===0 => true,
+            $choice==='REFUND_TOTAL' && $released>0 && $requested===$released,
+            $choice==='REFUND_PARTIAL' && $requested>0 && $requested<$released => false,
+            default=>throw new \DomainException('Invalid cancellation decision'),
+        };
+    }
+
+    /** Entry point for direct confirmed charges. Only the commercial evidence comes from the producer. */
+    public function reserveDirect(string $id,string $originKey,string $actor,string $name,
+        array $display,array $lots,array $grants,bool $decision,callable $commercialEvidence): string
+    {
+        $reader=new TransitionalEnrollmentFundSnapshot();
+        return $this->reserve($id,$originKey,$actor,$name,$display,$lots,$grants,$decision,
+            static fn(PDO $db,int $enrollment): array=>$reader->read($db,$enrollment,$commercialEvidence));
+    }
+
     /**
      * Trusted producer only (#2006/#2007/#2008). No HTTP creation from a browser.
      * snapshot re-reads reconciled owner, UC090 exclusions, funds and locked provenance
@@ -415,6 +462,32 @@ final class PendingRefundCases
      */
     public function matchReceipt(string $actor, string $name, array $cmd, array $config, bool $apply): array
     {
+        $row=$this->receiptContext($actor,$cmd);
+        $id=$cmd['case_id'];
+        $matches=$this->query("SELECT DISTINCT RESOURCE_ID FROM sif_audit_event
+            WHERE RESOURCE_TYPE='REFUND_REGISTRATION_CASE'
+            AND JSON_UNQUOTE(JSON_EXTRACT(CHANGESET_JSON,'$.case.state'))='COMPLETED'
+            AND JSON_UNQUOTE(JSON_EXTRACT(CHANGESET_JSON,'$.case.input.decision_ref'))=?
+            AND JSON_UNQUOTE(JSON_EXTRACT(CHANGESET_JSON,'$.case.evidence.source_evidence_sha256'))=?
+            LIMIT 2",['FAC044:'.$id,$cmd['digest']])->fetchAll(PDO::FETCH_COLUMN);
+        self::requireValid(count($matches)===1);
+        $registration=$matches[0];
+        $journal=new RefundRegistrationJournal();
+        $case=$journal->load($this->db,$registration);
+        self::requireValid(($case['state']??null)==='COMPLETED'
+            && ($case['input']['decision_ref']??null)==='FAC044:'.$id);
+        $evidence=$case['evidence'];
+        self::requireValid(hash_equals($case['evidence_hash'],$journal->hash($evidence)));
+        self::verifyReceiptFields($evidence,$cmd);
+        self::requireValid(!$this->query('SELECT 1 FROM pending_refund_settlement WHERE registration_id=? FOR UPDATE',
+            [$registration])->fetchColumn());
+        $this->reconcile($id,$registration,$actor,$name,$config,$apply);
+        return ['remaining'=>(int)$row['reserved_cents']-$cmd['cents'],
+            'beneficiary'=>$evidence['beneficiary']['name']];
+    }
+
+    public function receiptContext(string $actor,array $cmd): array
+    {
         $this->transactionRequired();
         $id=$cmd['case_id'];
         self::requireValid(is_string($id) && preg_match('/^[a-f0-9]{64}$/D',$cmd['digest'])===1
@@ -432,30 +505,16 @@ final class PendingRefundCases
         self::requireValid($row && (int)$row['version']===$cmd['version']
             && in_array($row['state'],['AUTHORIZED','IN_PROGRESS','PARTIAL'],true)
             && $cmd['cents']<=(int)$row['reserved_cents']);
-        $matches=$this->query("SELECT DISTINCT RESOURCE_ID FROM sif_audit_event
-            WHERE RESOURCE_TYPE='REFUND_REGISTRATION_CASE'
-            AND JSON_UNQUOTE(JSON_EXTRACT(CHANGESET_JSON,'$.case.state'))='COMPLETED'
-            AND JSON_UNQUOTE(JSON_EXTRACT(CHANGESET_JSON,'$.case.input.decision_ref'))=?
-            AND JSON_UNQUOTE(JSON_EXTRACT(CHANGESET_JSON,'$.case.evidence.source_evidence_sha256'))=?
-            LIMIT 2",['FAC044:'.$id,$cmd['digest']])->fetchAll(PDO::FETCH_COLUMN);
-        self::requireValid(count($matches)===1);
-        $registration=$matches[0];
-        $journal=new RefundRegistrationJournal();
-        $case=$journal->load($this->db,$registration);
-        self::requireValid(($case['state']??null)==='COMPLETED'
-            && ($case['input']['decision_ref']??null)==='FAC044:'.$id);
-        $evidence=$case['evidence'];
-        self::requireValid(hash_equals($case['evidence_hash'],$journal->hash($evidence))
-            && hash_equals($evidence['source_evidence_sha256'],$cmd['digest'])
+        return $row;
+    }
+
+    public static function verifyReceiptFields(array $evidence,array $cmd): void
+    {
+        self::requireValid(hash_equals($evidence['source_evidence_sha256'],$cmd['digest'])
             && $evidence['method']===$cmd['method']
             && $evidence['reference']===$cmd['reference']
             && substr($evidence['settled_at'],0,10)===$cmd['date']
             && RefundRegistrationSourceResolver::cents($evidence['amount'])===$cmd['cents']);
-        self::requireValid(!$this->query('SELECT 1 FROM pending_refund_settlement WHERE registration_id=? FOR UPDATE',
-            [$registration])->fetchColumn());
-        $this->reconcile($id,$registration,$actor,$name,$config,$apply);
-        return ['remaining'=>(int)$row['reserved_cents']-$cmd['cents'],
-            'beneficiary'=>$evidence['beneficiary']['name']];
     }
 
     /** Fetch only the attested source of this precise settlement, never a caller-supplied path. */

@@ -46,6 +46,7 @@ try {
     $write=PendingRefundInbox::writable($actor,$roles);
     $reconcile=$write && getenv('INTRA_PENDING_REFUNDS_RECONCILE_DEV')==='1'
         && getenv('SIF_REFUND_REGISTRATION_UI_ENABLED')==='1';
+    $register=$reconcile && getenv('INTRA_PENDING_REFUNDS_REGISTER_DEV')==='1';
     $csrf='';
     if ($post) {
         if (!$write) throw new RuntimeException('Forbidden',403);
@@ -76,24 +77,43 @@ try {
             throw new RuntimeException('Invalid proof',409);
         }
         $action=$_POST['action']??'';
-        if (!in_array($action,['review_receipt','link_receipt'],true)) throw new RuntimeException('Invalid action',409);
+        $new=in_array($action,['preview_registration','confirm_registration'],true);
+        $review=in_array($action,['review_receipt','preview_registration'],true);
+        if (!($new && $register) && !in_array($action,['review_receipt','link_receipt'],true)) throw new RuntimeException('Invalid action',409);
         $command=[
             'name'=>$name,'case_id'=>$_POST['case_id']??null,'version'=>filter_var($_POST['version']??null,FILTER_VALIDATE_INT),
             'action'=>$action,'cents'=>filter_var($_POST['cents']??null,FILTER_VALIDATE_INT),
             'date'=>$_POST['date']??null,'reference'=>$_POST['reference']??null,'method'=>$_POST['method']??null,
             'digest'=>hash_file('sha256',$file['tmp_name'])];
+        if ($new) {
+            $command['evidence_id']=$_POST['evidence_id']??'';
+            $command['reason']=trim($_POST['reason']??'');
+            if (!preg_match('/^[a-f0-9]{64}$/D',$command['evidence_id']) || $command['reason']===''
+                || mb_strlen($command['reason'])>500) throw new RuntimeException('Invalid evidence',409);
+        }
         $binding=$command;
         unset($binding['action']);
         $binding['actor']=$actor;
-        $binding['issued']=($action==='review_receipt') ? time() : (int)($_POST['issued']??0);
-        $approval=hash_hmac('sha256',json_encode($binding,JSON_THROW_ON_ERROR),$receiptKey);
-        if ($action==='link_receipt' && ($binding['issued']>time() || time()-$binding['issued']>300
-            || !is_string($_POST['approval']??null) || !hash_equals($approval,$_POST['approval']))) {
-            throw new RuntimeException('Review required',409);
+        $binding['issued']=$review?time():(int)($_POST['issued']??0);
+        if (!$review) {
+            if ($new) {
+                foreach (['registration','preview_hash'] as $field) {
+                    if (!preg_match('/^[a-f0-9]{64}$/D',$_POST[$field]??'')) throw new RuntimeException('Invalid preview',409);
+                    $binding[$field]=$command[$field]=$_POST[$field];
+                }
+            }
+            $approval=hash_hmac('sha256',json_encode($binding,JSON_THROW_ON_ERROR),$receiptKey);
+            if ($binding['issued']>time() || time()-$binding['issued']>300
+                || !is_string($_POST['approval']??null) || !hash_equals($approval,$_POST['approval'])) {
+                throw new RuntimeException('Review required',409);
+            }
         }
         $result=PendingRefundInbox::dispatch($actor,array_merge($roles,['FAC044_WRITE']),$command);
-        if ($action==='review_receipt') {
-            $result['review']['approval']=$approval;
+        if ($review) {
+            if ($new) {
+                foreach (['registration','preview_hash'] as $field) $binding[$field]=$result['review'][$field];
+            }
+            $result['review']['approval']=hash_hmac('sha256',json_encode($binding,JSON_THROW_ON_ERROR),$receiptKey);
             $result['review']['issued']=$binding['issued'];
         }
         header('Content-Type: application/json; charset=utf-8');
@@ -141,7 +161,7 @@ try {
 <main><header><div><small>PrisMa　 /　 Intranet DEV　 /　 Gestió</small><h1>Gestió de devolucions</h1></div>
 <a href="/">Tornar a la intranet</a></header>
 <p id="status" role="status">No s’ha pogut carregar la cua de devolucions. Els imports no estan disponibles.</p>
-<div id="inbox" data-reconcile="<?= (int)$reconcile ?>" data-invoices="<?= (int)$invoiceEntry ?>" data-csrf="<?= htmlspecialchars($csrf,ENT_QUOTES,'UTF-8') ?>" hidden>
+<div id="inbox" data-register="<?= (int)$register ?>" data-reconcile="<?= (int)$reconcile ?>" data-invoices="<?= (int)$invoiceEntry ?>" data-csrf="<?= htmlspecialchars($csrf,ENT_QUOTES,'UTF-8') ?>" hidden>
 <div class="cards" id="cards"></div>
 <div class="layout"><aside id="menu" aria-label="Estats"></aside>
 <article><section><h2 id="heading"></h2><small class="right" id="count" aria-live="polite"></small></section>

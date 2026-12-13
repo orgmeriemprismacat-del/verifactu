@@ -42,3 +42,16 @@ assert db.execute(receipt,('A',4,'operator')).fetchall()==[('last',)]
 for args in [('A',3,'operator'),('A',2,'reader'),('B',2,'operator'),('A',2,'other')]:
     assert not db.execute(receipt,args).fetchall()
 print('PASS FAC044 receipt access and version')
+
+bridge = (Path(__file__).parents[1] / 'src/Service/PendingRefundRegistration.php').read_text()
+pending = bridge.split('$open=RefundRegistrationSql::one($this->db,"')[1].split('",[')[0]
+db.execute('DELETE FROM sif_audit_event')
+add('reg1')
+add('reg1')
+assert db.execute(pending,('FAC044:one','one')).fetchone()==('reg1',)
+assert not db.execute(pending,('FAC044:two','two')).fetchone()
+db.execute("INSERT INTO pending_refund_settlement VALUES ('one',3,'reg1',1234)")
+assert not db.execute(pending,('FAC044:one','one')).fetchone()
+add('reg2')
+assert db.execute(pending,('FAC044:one','one')).fetchone()==('reg2',)
+print('PASS FAC044 unlinked registration recovery')

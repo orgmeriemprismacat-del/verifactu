@@ -13,6 +13,7 @@ let html='<!doctype html>'+read('app/pages/gestio-devolucions.php').split('<!doc
 html=html.replace(/<link rel="stylesheet".*>/,'<style>'+read('public/css/gestio-devolucions.css')+'</style>')
  .replace(/<script defer.*script>/,'').replace('<?= $payload ?>',JSON.stringify(cases).replaceAll('<','\\u003c'));
 html=html.replace(/data-invoices="[^"]*"/,'data-invoices="1"').replace(/data-csrf="[^"]*"/,'data-csrf="'+'a'.repeat(64)+'"');
+html=html.replace(/data-register="[^"]*"/,'data-register="1"');
 html=html.replace(/data-reconcile="[^"]*"/,'data-reconcile="1"');
 const test=async()=>{
  const el=id=>document.getElementById(id);
@@ -48,6 +49,27 @@ const test=async()=>{
  window.fetch=async (url,options)=>{sent=options;return {ok:false};};
  await el('reviewReturn').onclick();
  check(sent.body.get('action')==='link_receipt' && sent.body.get('issued')==='123' && el('reviewReturn').disabled);
+ el('modal').close();
+ await new Promise(resolve=>setTimeout(resolve,80));
+ el('rows').querySelector('button').click();
+ el('receiptMode').value='register';el('receiptMode').onchange();
+ check(!el('registrationFields').hidden);
+ el('returnDay').value='2026-12-10';el('returnRef').value='R-12';
+ drop(new File(['proof'],'proof.pdf',{type:'application/pdf'}));
+ sent=null;await el('reviewReturn').onclick();check(!sent);
+ el('evidenceId').value='d'.repeat(64);el('registrationReason').value='Baixa';
+ window.fetch=async (url,options)=>{sent=options;return {ok:true,json:async()=>({approval:'a'.repeat(64),
+     registration:'b'.repeat(64),preview_hash:'c'.repeat(64),issued:123,remaining:0,beneficiary:'Prova'})};};
+ await el('reviewReturn').onclick();
+ check(sent.body.get('action')==='preview_registration' && sent.body.get('evidence_id')==='d'.repeat(64));
+ check(el('reviewReturn').textContent.includes('Confirmar el registre'));
+ el('registrationReason').dispatchEvent(new Event('input',{bubbles:true}));
+ await el('reviewReturn').onclick();check(sent.body.get('action')==='preview_registration');
+ window.fetch=async (url,options)=>{sent=options;return {ok:false};};
+ await el('reviewReturn').onclick();
+ check(sent.body.get('action')==='confirm_registration' && sent.body.get('registration')==='b'.repeat(64)
+   && sent.body.get('preview_hash')==='c'.repeat(64) && el('reviewReturn').disabled);
+ check(el('proofStatus').textContent.includes('sense repetir-lo'));
  el('modal').close();
  await new Promise(resolve=>setTimeout(resolve,80));
  el('rows').querySelector('button').click();
@@ -100,4 +122,4 @@ const test=async()=>{
  check(el('modal').open && el('title').textContent.includes('DEV-001'));
  document.title='PASS FAC-044';console.error(document.title);
 };
-console.log(html.replace('</body>',()=>'<script>'+read('public/js/gestio-devolucions.js')+'</script><script>('+test+')()</script></body>'));
+console.log(html.replace('</body>',()=>'<script>'+read('public/js/gestio-devolucions.js')+'</script><script>('+test+')().catch(e=>console.error(e.message,e.stack))</script></body>'));

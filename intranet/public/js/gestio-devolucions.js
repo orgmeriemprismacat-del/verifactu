@@ -153,7 +153,13 @@ function payment(c) {
         <div class="panel"><h3>${glyph.CreditCard}Com s’ha fet el retorn?</h3>
         <div class="choose"><button id="redsys">Redsys</button><button id="bank">Transferència</button></div>
         <div id="method"></div></div></div><div><div class="panel"><h3>${glyph.FileText}Justificant del retorn</h3>
-        <div class="drop" id="drop">${canLink(c)?`Selecciona el mateix justificant que acredita el retorn registrat. PDF, JPG o PNG · 4 MiB.
+        ${canLink(c)&&$('inbox').dataset.register==='1'?`<label>Operació<select id="receiptMode">
+            <option value="link">Vincular un retorn ja registrat al SIF</option>
+            <option value="register">Registrar un retorn ja efectuat</option></select></label>
+            <div id="registrationFields" hidden><label>Identificador de la prova verificada<input id="evidenceId" maxlength="64" autocomplete="off"></label>
+            <label>Motiu del retorn<input id="registrationReason" maxlength="500"></label>
+            <p class="hint">Cal la prova signada de Gestió. El registre no envia diners al banc.</p></div>`:''}
+        <div class="drop" id="drop">${canLink(c)?`Selecciona el justificant original del retorn. PDF, JPG o PNG · 4 MiB.
         <input id="proof" type="file" accept="image/png,image/jpeg,application/pdf" aria-label="Justificant">
         <b id="attached"></b><button id="removeProof" hidden>Treure</button>`:'La verificació privada del justificant encara no està habilitada.'}</div>
         <p id="proofStatus" class="hint" role="status"></p></div>
@@ -162,9 +168,14 @@ function payment(c) {
 function bindReceipt(c) {
     if (!$('proof')) return;
     const field=$('proof'), msg=$('proofStatus'), submit=$('reviewReturn'), region=$('inside');
-    let file=null, approval='', issued=0, busy=false;
+    let file=null, approval='', issued=0, busy=false, proposal=null;
+    const registering=()=>$('receiptMode')?.value==='register';
+    if($('receiptMode')) $('receiptMode').onchange=()=>{
+        $('registrationFields').hidden=!registering();
+        reset();
+    };
     const reset=()=>{
-        approval='';
+        approval='';proposal=null;
         msg.textContent='';
         submit.textContent='Comprovar el justificant';
         submit.disabled=busy||!file;
@@ -195,10 +206,19 @@ function bindReceipt(c) {
         if(!date||!reference||cents<1||($('value').readOnly?cents!==c.due:cents>=c.due)){
             msg.textContent='Revisa la data, la referència del retorn i l’import.';return;
         }
-        const applying=Boolean(approval);
+        const applying=Boolean(approval), initial=registering();
+        const evidence=initial?$('evidenceId').value.trim():'', reason=initial?$('registrationReason').value.trim():'';
+        if(initial&&(!/^[a-f0-9]{64}$/.test(evidence)||!reason)){
+            msg.textContent='Indica la prova verificada i el motiu del retorn.';return;
+        }
         const body=new FormData();
         const fields={case_id:c.case_id,version:c.version,method,cents,reference,date,approval,issued,
             action:applying?'link_receipt':'review_receipt'};
+        if(initial){
+            fields.action=applying?'confirm_registration':'preview_registration';
+            fields.reason=reason;fields.evidence_id=evidence;
+            if(applying) Object.assign(fields,proposal);
+        }
         for(const [key,v] of Object.entries(fields)) body.append(key,String(v));
         body.append('proof',file,'justificant');
         busy=true;submit.disabled=true;
@@ -212,14 +232,18 @@ function bindReceipt(c) {
             const review=await res.json();
             if(applying){retry=false;location.reload();return;}
             if(!/^[a-f0-9]{64}$/.test(review.approval)||review.remaining!==c.due-cents) throw new Error();
+            if(initial){
+                if(![review.registration,review.preview_hash].every(v=>/^[a-f0-9]{64}$/.test(v)))throw Error();
+                proposal={registration:review.registration,preview_hash:review.preview_hash};
+            }
             approval=review.approval;issued=review.issued;
             msg.textContent='Retorn verificat · '+review.beneficiary+' · '+eur(cents)+' · '+reference+
                 '. Quedaran pendents '+eur(review.remaining)+'. No es farà cap operació bancària.';
-            submit.textContent='Confirmar la vinculació amb l’expedient';
+            submit.textContent=initial?'Confirmar el registre i vincular el retorn':'Confirmar la vinculació amb l’expedient';
         } catch {
             approval='';
             retry=!applying;
-            msg.textContent=applying?'Resultat incert. Actualitza la pàgina i comprova l’historial abans de continuar.':
+            msg.textContent=initial?(applying?'Comprova el registre al SIF i l’historial. Si ja està registrat, vincula el retorn sense repetir-lo.':'No s’ha pogut preparar el registre. Revisa la prova, les dades i les reserves.'):applying?'Resultat incert. Actualitza la pàgina i comprova l’historial abans de continuar.':
                 'No s’ha pogut verificar un retorn únic ja registrat. Revisa les dades i el justificant amb Gestió.';
         } finally {
             busy=false;

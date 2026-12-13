@@ -47,9 +47,10 @@ try {
         http_response_code(403);
         exit;
     }
-    $db->beginTransaction();
+    $registration=in_array($cmd['action']??null,['preview_registration','confirm_registration'],true);
+    if (!$registration) $db->beginTransaction();
     $receipt=in_array($cmd['action']??null,['review_receipt','link_receipt','receipt_part'],true);
-    if ($receipt) {
+    if ($receipt || $registration) {
         $config=RefundRegistrationConfiguration::fromEnvironment($base);
         $policy=$config['refund_registration']??[];
         $allowed=array_map('strtoupper',$policy['write_roles']??[]);
@@ -60,7 +61,12 @@ try {
             || !array_intersect($roles,$allowed)) {
             throw new DomainException();
         }
-        if ($cmd['action']==='receipt_part') {
+        if ($registration) {
+            if (getenv('SIF_PENDING_REFUNDS_REGISTER_DEV')!=='1') throw new DomainException();
+            $identity['roles']=array_values($roles);
+            $bridge=new \Prisma\Sif\Service\PendingRefundRegistration($db,$config);
+            $result=['ok'=>true,'review'=>$bridge->handle($identity,$cmd)];
+        } elseif ($cmd['action']==='receipt_part') {
             $result=['ok'=>true,'part'=>$service->receiptPart($actor,$cmd['case_id'],$cmd['version'],$cmd['offset'],$config)];
         } else {
             $result=['ok'=>true,'review'=>$service->matchReceipt($actor,$cmd['name'],$cmd,$config,$cmd['action']==='link_receipt')];
@@ -71,7 +77,7 @@ try {
     } else {
         $result=['ok'=>true]+$service->page($actor,$cmd['after']??'');
     }
-    $db->commit();
+    if (!$registration) $db->commit();
     JsonResponse::send($result,200);
 } catch (Throwable $e) {
     if (isset($db) && $db->inTransaction()) $db->rollBack();
