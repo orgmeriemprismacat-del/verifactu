@@ -89,7 +89,7 @@ final class RefundRegistrationWorkflowTest
         Assert::same($first['uuid_payment'], $replay['uuid_payment']);
         Assert::same($before, $this->money($f->db));
         Assert::same([], $f->db->state['notices']);
-        $case = (new RefundRegistrationJournal())->load($f->db, $p['case_id']);
+        $case = (new RefundRegistrationJournal())->load($f->db, $p['case_id'], false);
         Assert::throws(SifException::class, fn () => (new RefundRegistrationNotificationService($f->config))->plan($f->db, $case), 409);
     }
 
