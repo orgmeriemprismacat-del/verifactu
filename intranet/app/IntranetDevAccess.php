@@ -212,6 +212,15 @@ final class IntranetDevAccess
         self::page($body, true, false, true);
     }
 
+    /** Exclusive Developer controller must authorize before rendering this shell. */
+    public static function renderDeveloperInvoiceAssignmentPortal(string $body): never
+    {
+        header('Cache-Control: no-store, private, max-age=0');
+        header('Referrer-Policy: no-referrer');
+        header("Content-Security-Policy: default-src 'none'; style-src 'self'; font-src 'self'; img-src 'self' data:; script-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'");
+        self::page($body, true);
+    }
+
     /** Calling controller has already authenticated and checked apartats. */
     public static function renderDiscountPortal(string $body, array $page): never
     {

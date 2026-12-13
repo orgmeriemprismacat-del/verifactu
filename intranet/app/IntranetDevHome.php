@@ -5,6 +5,7 @@ require_once __DIR__ . '/LegacyInvoiceReadAuthorization.php';
 require_once __DIR__ . '/IntranetHomeTopic.php';
 require_once __DIR__ . '/IntranetProfileImages.php';
 require_once __DIR__ . '/IntranetAccessManagerPolicy.php';
+require_once __DIR__ . '/DeveloperInvoiceAssignmentAccess.php';
 require_once __DIR__ . '/IntranetAccessManagerRoute.php';
 
 /** Original INTRA shell and migrated home/calendar data. No business writers. */
@@ -49,6 +50,7 @@ final class IntranetDevHome
 
     private static function link(array $a): ?string
     {
+        if ($a['URL'] === DeveloperInvoiceAssignmentAccess::ROUTE) return DeveloperInvoiceAssignmentAccess::ROUTE;
         if ($a['URL'] === '/home/') return self::BASE_PATH;
         if (IntranetAccessManagerRoute::isProtected((string)$a['URL'])) return IntranetAccessManagerRoute::CANONICAL;
         if ($a['URL'] === '/perfil/mostra-perfil/') return '/perfil/mostra-perfil/';
@@ -94,7 +96,7 @@ final class IntranetDevHome
                 // new submenu is attached, preserve that existing action as
                 // a child instead of silently turning a calendar link into a
                 // dropdown-only label.
-                if (strtolower(trim((string)$a['NOM'])) === 'developer'
+                if (empty($a['structural_only']) && strtolower(trim((string)$a['NOM'])) === 'developer'
                     && isset(self::CALENDARS[(string)$a['URL']])) {
                     $developerCalendar = self::link($a);
                     if ($developerCalendar !== null) {
@@ -204,6 +206,12 @@ final class IntranetDevHome
                 $showProtectedMenu = true;
             }
         }
+        $showAssignment = $db->connexio instanceof mysqli
+            && DeveloperInvoiceAssignmentAccess::visible($db->connexio, $username, (array)$user->getRols());
+        if ($showAssignment) {
+            $where = '(' . $where . ' OR BINARY apartats.URL = BINARY ?)';
+            $params[] = DeveloperInvoiceAssignmentAccess::ROUTE;
+        }
         $sections = self::rows($db, 'SELECT ID,ICONA,NOM,NIVELL,URL,ID_NIVELL_PARE FROM apartats WHERE ' . $where . ' ORDER BY NIVELL,ORDRE,ID', str_repeat('s', count($params)), $params);
         $notificationsEnabled = filter_var(
             getenv('INTRA_NOTIFICACIONS_ENABLED') ?: '0', FILTER_VALIDATE_BOOLEAN
@@ -211,6 +219,7 @@ final class IntranetDevHome
         $sections = array_values(array_filter($sections,
             static fn(array $section): bool =>
                 (!IntranetAccessManagerRoute::isProtected((string)$section['URL']) || $showProtectedMenu)
+                && ((string)$section['URL'] !== DeveloperInvoiceAssignmentAccess::ROUTE || $showAssignment)
                 && (string)$section['URL'] !== '/alumnes/validar-descomptes-alternatiu/'
                 && ((string)$section['URL'] !== '/notificacions/' || $notificationsEnabled)));
         // The authorized history leaf keeps its exact Dades/Històric location.
@@ -230,6 +239,13 @@ final class IntranetDevHome
                         $sections[] = $group;
                     }
                 }
+            }
+        }
+        if ($showAssignment) {
+            $leaf = array_values(array_filter($sections, static fn(array $s): bool => $s['URL'] === DeveloperInvoiceAssignmentAccess::ROUTE));
+            if (count($leaf) === 1 && !in_array($leaf[0]['ID_NIVELL_PARE'], array_column($sections,'ID'))) {
+                $parent = self::rows($db,'SELECT ID,ICONA,NOM,NIVELL,URL,ID_NIVELL_PARE FROM apartats WHERE ID=? AND LOWER(TRIM(NOM))=?','is',[(int)$leaf[0]['ID_NIVELL_PARE'],'developer']);
+                if (count($parent)===1) { $parent[0]['structural_only']=true; $sections[]=$parent[0]; }
             }
         }
         $visibleIds = array_column($sections, 'ID');
@@ -266,6 +282,7 @@ final class IntranetDevHome
             $content = $authorizedPage['content'] ?? null;
             $pageTitles = [
                 '/facturacio-sif-bloquejar-enllac.php' => 'Anul·lar enllaç de pagament',
+                DeveloperInvoiceAssignmentAccess::ROUTE => 'Assignar factura a inscripcions',
                 '/alumnes/validar-descomptes/' => 'Validar descomptes',
                 '/alumnes/validar-descomptes-alternatiu/' => 'Validar descomptes · alternativa',
                 '/dades/historic/validacio-descomptes/' => 'Històric de validació de descomptes',

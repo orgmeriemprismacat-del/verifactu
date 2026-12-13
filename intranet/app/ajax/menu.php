@@ -68,6 +68,8 @@ try {
     $db = new ConnexioIntranet();
     $db->connectarBD();
     try {
+        require_once $intranetRoot . '/app/DeveloperInvoiceAssignmentAccess.php';
+        $assignmentVisible = $db->connexio instanceof mysqli && DeveloperInvoiceAssignmentAccess::visible($db->connexio, $username, $discountRoles);
         if ($action === 'user') {
             $stmt = $db->prepare('SELECT NOM, COGNOMS FROM usuaris WHERE USUARI = ? LIMIT 2');
             $stmt->bind_param('s', $username);
@@ -98,6 +100,10 @@ try {
             // Both presentations share the one existing apartats permission record.
             $route = $path === '/alumnes/validar-descomptes-alternatiu/'
                 ? '/alumnes/validar-descomptes/' : $path;
+            if ($route === DeveloperInvoiceAssignmentAccess::ROUTE) {
+                if (!$assignmentVisible) throw new RuntimeException('ACCESS_DENIED',403);
+                return; // review-only: do not advertise mutation permissions
+            }
             if (in_array($route, $discountRoutes, true)) {
                 require_once $intranetRoot . '/app/IntranetDiscountSectionAccess.php';
                 IntranetDiscountSectionAccess::authorizeRoute($user, 'READ', $route);
@@ -130,6 +136,10 @@ try {
             // The alternative is derived below from the canonical visible leaf.
             // A separate database row must never become an alternate permission source.
             if ((string)$url === '/alumnes/validar-descomptes-alternatiu/') continue;
+            if ((string)$url === DeveloperInvoiceAssignmentAccess::ROUTE) {
+                if ($assignmentVisible) $items[(int)$id] = $entry;
+                continue;
+            }
             $catalog[(int) $id] = $entry;
             $visibleRoles = in_array((string) $url, $discountRoutes, true) ? $discountRoles : $roles;
             if (array_intersect(array_map('trim', explode('|', (string) $visibility)), $visibleRoles) === []) continue;
@@ -148,6 +158,18 @@ try {
                 }
             }
         }
+        if ($assignmentVisible) {
+            foreach ($items as $entry) {
+                if ($entry['url'] === DeveloperInvoiceAssignmentAccess::ROUTE && !isset($items[$entry['parent']])) {
+                    $group = $catalog[$entry['parent']] ?? null;
+                    if (is_array($group) && strtolower(trim($group['name'])) === 'developer') {
+                        // Only grouping label; the existing renderer must not turn it into a new privilege.
+                        $group['url'] = '';
+                        $items[$group['id']] = $group;
+                    }
+                }
+            }
+        }
         foreach ($items as &$entry) {
             if ($entry['url'] === '/alumnes/validar-descomptes/' && !isset($items[$entry['parent']])) {
                 $entry['parent'] = 0;
@@ -157,6 +179,7 @@ try {
         $href = static function (string $route) use ($intranetRoot): ?string {
             $known = [
                 '/home/' => '/',
+                DeveloperInvoiceAssignmentAccess::ROUTE => DeveloperInvoiceAssignmentAccess::ROUTE,
                 '/notificacions/' => '/notificacions/',
                 '/perfil/mostra-perfil/' => '/perfil/mostra-perfil/',
                 '/alumnes/mostrar-alumne/' => '/alumnes/mostrar-alumne/',
