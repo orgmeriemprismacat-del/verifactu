@@ -1,0 +1,114 @@
+<?php
+declare(strict_types=1);
+require_once __DIR__.'/CanviCursMail.php';
+
+/** #2007. No writes, tokens or outgoing messages. Never used to authorize execution. */
+final class IntranetCourseChangePreview
+{
+    private static function check(bool $valid): void
+    {
+        if (!$valid) throw new RuntimeException('Revisa les dades i els imports del canvi', 422);
+    }
+
+    public static function amounts(array $p, array $d): array
+    {
+        $fields = ['kind','reason','notes','skip','price','fee','why','choice','partial','consent','expected','paid'];
+        self::check(count($d)===count($fields) && !array_diff($fields,array_keys($d))
+            && ($p['status']??'')==='ESTIMATE_ONLY');
+        foreach (['reason'=>500,'notes'=>1500,'why'=>180] as $k=>$max) {
+            self::check(is_string($d[$k]) && mb_strlen($d[$k])<=$max);
+        }
+        self::check(trim($d['reason'])!=='' && in_array($d['kind'],[0,1,2,3,4],true)
+            && is_bool($d['skip']) && is_bool($d['consent']));
+        $auto=$p['target_price_cents'];
+        $paid=$auto-$p['projected_difference_without_fee_cents'];
+        $fee=$d['kind']===4 ? $p['origin_management_fee_cents'] : 0;
+        self::check(is_int($fee) && $d['expected']===[$auto,$fee,$p['origin_price_cents']] && $paid===$d['paid']);
+        $fee=$d['fee']??$fee;
+        $price=$d['price']??$auto;
+        foreach ([$price,$fee,$d['partial']] as $v) self::check(is_int($v) && $v>=0 && $v<=9999999999);
+        if ($price!==$auto) self::check(trim($d['why'])!=='' && is_int($p['standard_cents']??null)
+            && $price<=$p['standard_cents']);
+        $due=$price+$fee-$paid;
+        $choice=$due<0 ? $d['choice'] : 'NONE';
+        $treatment=match($choice) {
+            'NONE'=>'','KEEP'=>'reserva','REFUND_ALL'=>'devolucio-total','REFUND_PART'=>'devolucio-parcial',
+            'DECIDE_LATER'=>'decisio-pendent',default=>throw new RuntimeException('Tractament invàlid',422)
+        };
+        self::check($due>=0 || $choice!=='NONE');
+        if (in_array($choice,['KEEP','REFUND_PART'],true)) self::check($d['consent']);
+        $refund=$choice==='REFUND_ALL'?-$due:($choice==='REFUND_PART'?$d['partial']:0);
+        if ($choice==='REFUND_PART') self::check($refund>0 && $refund<-$due);
+        return compact('price','fee','paid','due','refund','treatment')+['adjustment'=>$auto-$price];
+    }
+
+    private static function date(string $value): DateTimeImmutable
+    {
+        $iso=substr($value,0,10);
+        $date=DateTimeImmutable::createFromFormat('!Y-m-d',$iso,new DateTimeZone('Europe/Madrid'));
+        if (!$date || $date->format('Y-m-d')!==$iso || (int)$date->format('Y')<1) throw new RuntimeException('Data no disponible',409);
+        return $date;
+    }
+
+    private static function long(DateTimeImmutable $d,bool $year=true): string
+    {
+        $months=[1=>'gener','febrer','març','abril','maig','juny','juliol','agost','setembre','octubre','novembre','desembre'];
+        $m=(int)$d->format('n');
+        return $d->format('j').(in_array($m,[4,8,10],true)?' d’':' de ').$months[$m].($year?' de '.$d->format('Y'):'');
+    }
+
+    private static function dates(array $course): string
+    {
+        $a=self::date((string)$course['start']);
+        $b=self::date((string)$course['end']);
+        $first=$a->format('Y-m')===$b->format('Y-m')?$a->format('j'):self::long($a,$a->format('Y')!==$b->format('Y'));
+        return (in_array($a->format('j'),['1','11'],true)?'de l’':'del ').$first.
+            (in_array($b->format('j'),['1','11'],true)?' a l’':' al ').self::long($b);
+    }
+
+    public static function make(array $result,array $d,string $dni): array
+    {
+        $s=$result['source']; $a=$s['original_context']; $t=$result['target'];
+        self::check(!$a['legacy_debtor_alert']);
+        $out=self::amounts($result['commercial_preview'],$d)+['mail'=>[],'notice'=>[]];
+        try {
+            $db=new LegacyConnexioWeb();
+            $db->connectarBD();
+            try {
+                $stmt=$db->prepare('SELECT NOM,COGNOMS,CORREU,TELEFON FROM inscripcions WHERE ID=? AND BINARY DNI=BINARY ? LIMIT 2');
+                if (!$stmt) throw new RuntimeException();
+                try {
+                    if (!$stmt->bind_param('is',$s['id'],$dni) || !$stmt->execute() || !$stmt->store_result()
+                        || $stmt->num_rows!==1 || !$stmt->bind_result($name,$surname,$email,$phone) || !$stmt->fetch()) throw new RuntimeException();
+                } finally { $stmt->close(); }
+            } finally { $db->desconectarBD(); }
+            $end=self::date((string)($a['end']??''));
+            $now=new DateTimeImmutable('now',new DateTimeZone('Europe/Madrid'));
+            $tutor=CanviCursMail::avisTutor($s['state'],$end,$now);
+            $state=$s['state'];
+            if ($tutor && (empty($a['tutor']) || trim($s['group'])==='')) {
+                $out['notice'][]='No es pot identificar la tutoria d’origen.';
+                $state='0'; // preview only, keep the student copy independently
+            }
+            $skip=$d['skip'];
+            if (!$skip && !filter_var($email,FILTER_VALIDATE_EMAIL)) {
+                $out['notice'][]='Falta una adreça de correu vàlida de l’alumne.';
+                $skip=true;
+            }
+            $start=self::date((string)$a['start']);
+            $fields=['NOM'=>(string)$name,'COGNOMS'=>(string)$surname,'CORREU'=>(string)$email,
+                'TELEFON'=>(string)$phone,'DOCUMENT'=>$dni,'TUTOR'=>$a['tutor']??'','AULA'=>$s['group'],
+                'ORIGEN'=>$a['title'],'DESTI'=>$t['title'],'INICI'=>self::long($start),
+                'ARTICLE'=>in_array($start->format('j'),['1','11'],true)?'l’':'el ',
+                'DATES_ORIGEN'=>self::dates($a),'DATES_DESTI'=>self::dates($t),'CODI'=>$t['course'],'MES'=>$t['month']];
+            $jobs=CanviCursMail::preparar('preview',$fields,$state,$end,$now,$skip,$d['kind'],$out['price'],
+                $out['fee'],$out['paid'],$out['treatment'],$out['refund'],null);
+            foreach ($jobs as $job) {
+                if (in_array($job['role'],['alumne','tutor-origen'],true)) {
+                    $out['mail'][]=array_intersect_key($job,array_flip(['role','subject','html']));
+                }
+            }
+        } catch (Throwable) { $out['notice'][]='No s’ha pogut preparar el correu. Revisa les dades del curs i els destinataris.'; }
+        return $out;
+    }
+}

@@ -100,3 +100,21 @@ Comprovat node --check i exercici SQL parcial amb SQLite sintètic de les dues e
 ## Aclariment #2007 · 12/12/2026
 
 Meriem confirma que el projecte no comprova ni reserva places automàticament. Es corregeix aquest requisit introduït per error a 3d3eab6. Es mantenen la comprovació de la convocatòria, els permisos, la detecció de duplicats i els controls econòmics del SIF. Sense canvi d’activació.
+
+## 13/12/2026 · DEC-INTRA-CANVI-V9-20261213 · #2007 · PR #2112
+
+Acord de Meriem per a INTRA DEV. Aplicar la v9 a Consulta alumne mantenint el mode transitori de #2177, les funcionalitats anteriors i la classe Template. Motiu operatiu: distingir origen, destí, imports, factures i correus en una revisió breu. Es descarten un carregador HTML paral·lel, refer el motor de saldos, duplicar la baixa o el circuit de devolucions i comprovar places automàticament. Referències de lectura: codi-drive/intranet-actual/Intranet.php, Template.php i la branca 73d265f2. Prioritat P1. Cap canvi a codi-drive ni a SIF.
+
+### Implementació a intranet/
+
+- Consulta alumne conserva botó, cicle de vida, consulta anterior de reserva, lectura de matrícula i avisos. Nous recursos public/js/alumnes-canvi-curs.js i public/css/alumnes-canvi-curs.css. Només public/ és DocumentRoot.
+- course_change_preview comparteix POST JSON, edició, sessió i CSRF. El servidor rellegeix matrícula i convocatòria, tarifa, import anterior, pagaments i despeses. Rebutja imports incoherents i ajustos sense motiu. Els imports i la tria de devolució són un esborrany sense persistència. WEB és projecció. SIF és l’única autoritat. Desglossament orientatiu només per a factura individual inequívoca conciliada en import. Històriques, múltiples, adjacents i imports insuficients requereixen revisió. El PDF reutilitza el controlador autenticat UC042 amb el seu flag, només per a documents visibles i directes. No es fabrica cap document.
+- Template.php carrega set fitxers privats a templates/secretaria/canvi-curs/. CanviCursMail separa confirmació i avís a tutoria d’origen per estats M/1 fins a 15 dies després del final. Correu de mostra en iframe aïllat, sense URL operativa. Els esborranys no es poden encuar. No es reenvia la via antiga si gestiona el canvi el SIF.
+- Revisió concurrent a #2113 e0d4b458 (baixa i signatura), #2179 ac140761 (fraccionament) i #2181 007ee044 (Gestió). Reconciliar a la integració els punts comuns de consulta.php, pàgina i JS, Template.php i registre. Cap còpia dels seus escriptors ni dels altres modals.
+- DRAFT / NO GO. Es conserva el bloqueig NOT_AUTHORIZED i l’executor privat anterior. No hi ha guard de compra/concurrència SIF connectat ni confirmació pública. Pendents els efectes reals d’alta/baixa i Moodle, IDPAG i URL verificada per al correu, emissió R/F1 i projecció, consentiment i fraccions, petició de devolució autoritzada i avisos postcommit deduplicats. No es canvien flags, migracions, AEAT, QR ni saldos. PENDENT VALIDACIÓ FISCAL. Sense Actions, merge ni desplegament.
+
+### Evidència
+
+PASS local node --check dels tres JS i execució a Qt WebEngine del mòdul amb tests/course-change-v9-dom.js en document sintètic sense xarxa. Cobreix canvi de destí fora d’ordre, text escapat, 30 € pagats, 15 € de despeses, 65 € pendents, acord, ajust i revisió breu. No acredita integració HTTP.
+
+Pendents PHP 8.5 (lint, tests/canvi-curs-plantilles.php, course-change-v9-no-db.php, course-change-economic-evidence-no-db.php i course-change-equal-price-no-db.php), MySQL, tutories reals, navegador amb sessió, ACL/CSRF, PAY, Moodle, prova PDF i comprovació amb els altres modals. No hi ha PHP CLI a l’entorn de treball.

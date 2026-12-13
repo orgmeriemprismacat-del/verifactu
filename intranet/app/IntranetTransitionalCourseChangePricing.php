@@ -124,6 +124,16 @@ final class IntranetTransitionalCourseChangePricing
                 return $review;
             }
 
+            $standard = $rule === 'STANDARD' ? $amount : null;
+            if ($standard === null) {
+                try {
+                    $standard = self::cents(self::one($db, 'SELECT IMPORT FROM preu WHERE ID = ?
+                        AND DATAI <= CURRENT_TIMESTAMP AND (DATAF IS NULL OR DATAF >= CURRENT_TIMESTAMP) LIMIT 2',
+                        's', $priceId));
+                } catch (RuntimeException $error) {
+                    if ($error->getCode() !== 409) throw $error;
+                }
+            }
             $fee = null;
             try {
                 $fee = self::fee($db, $source);
@@ -132,7 +142,7 @@ final class IntranetTransitionalCourseChangePricing
             }
             return [
                 'status' => 'ESTIMATE_ONLY',
-                'rule' => $rule,
+                'rule' => $rule, 'standard_cents'=>$standard,
                 'target_price_cents' => $amount,
                 'origin_price_cents' => $oldPrice,
                 'price_difference_cents' => $amount - $oldPrice,

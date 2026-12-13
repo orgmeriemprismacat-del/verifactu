@@ -62,7 +62,7 @@ try {
     $method = strtoupper((string) ($_SERVER['REQUEST_METHOD'] ?? ''));
     $action = $_GET['action'] ?? null;
     $getActions = ['page'];
-    $postReadActions = ['search', 'list', 'student', 'notes', 'enrollment_academic', 'personal_fields', 'enrollment_kind', 'course_change_context', 'course_change_target'];
+    $postReadActions = ['search', 'list', 'student', 'notes', 'enrollment_academic', 'personal_fields', 'enrollment_kind', 'course_change_context', 'course_change_target', 'course_change_preview'];
     $postActions = ['add_note', 'hide_note', 'personal_save'];
     if (!is_string($action) || !in_array(
         $action, array_merge($getActions, $postReadActions, $postActions), true
@@ -294,13 +294,14 @@ try {
         });
         return;
     }
-    if ($action === 'course_change_context' || $action === 'course_change_target') {
+    if (in_array($action, ['course_change_context','course_change_target','course_change_preview'], true)) {
         // #2007: editor-only preparatory reads. No legacy mutation or SIF command.
         IntranetStudentConsultationAccess::requireEditPermission($user);
-        $input = $body(3000);
-        $expected = $action === 'course_change_target' ? ['id', 'dni', 'target'] : ['id', 'dni'];
+        $preview = $action === 'course_change_preview';
+        $input = $body($preview ? 16000 : 3000);
+        $expected = $preview ? ['id','dni','target','draft'] : ($action === 'course_change_target' ? ['id','dni','target'] : ['id','dni']);
         if (!$hasExactFields($input, $expected)
-            || ($action === 'course_change_target' && !is_array($input['target']))) {
+            || ($action !== 'course_change_context' && !is_array($input['target'])) || ($preview && !is_array($input['draft']))) {
             throw new RuntimeException('Camps del canvi invàlids', 422);
         }
         $id = $positiveId($input['id']);
@@ -309,7 +310,11 @@ try {
         $result = IntranetTransitionalCourseChangeReader::read($id, $dni, $input['target'] ?? null);
         require_once $root . '/app/IntranetCourseChangeEconomicEvidence.php';
         $result['source']['economic_evidence'] = IntranetCourseChangeEconomicEvidence::read($user, $id, $dni);
-        if ($action === 'course_change_target') {
+        if ($preview) {
+            require_once $root . '/app/IntranetCourseChangePreview.php';
+            $result['review'] = IntranetCourseChangePreview::make($result, $input['draft'], $dni);
+        }
+        if ($action === 'course_change_target' || $preview) {
             require_once $root . '/app/IntranetEqualPriceCourseChange.php';
             $result['equal_price_review'] = IntranetEqualPriceCourseChange::inspect($user, $result, $dni);
         }

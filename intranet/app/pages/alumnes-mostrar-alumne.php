@@ -144,12 +144,14 @@ else {
 		<link rel="stylesheet" href="/css/modals.min.css?ver=1.0"/>
 		<link rel="stylesheet" href="/css/alumnes-mostrar-alumne.css?ver=1.1-certificat"/>
 		<script src="/js/general_v5.js?ver=1.0"></script>
-		<script src="/js/alumnes-mostrar-alumne.js?ver=2.14-dev-consulta-canvi-20261211"></script>
+		<link rel="stylesheet" href="/css/alumnes-canvi-curs.css?ver=9"/>
+        <script src="/js/alumnes-canvi-curs.js?ver=9"></script>
+        <script src="/js/alumnes-mostrar-alumne.js?ver=2.15-canvi-v9"></script>
 
 <?php if (getenv('SIF_UC042_ECONOMIC_UI_ENABLED') === '1') { ?>
 		<script src="/js/alumnes-mostrar-alumne-economica-sif.js?ver=1.1"></script>
 <?php } ?>
-<!-- El canvi de curs i la baixa no es carreguen des de Consulta alumne a DEV. -->
+<!-- La revisió del canvi de curs no activa cap escriptura. -->
 <?php if (getenv('SIF_USOC_UI_ENABLED') === '1') { ?>
 		<script src="/js/alumnes-mostrar-alumne-usoc.js?ver=1.0"></script>
 <?php } ?>

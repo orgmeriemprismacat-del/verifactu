@@ -1,0 +1,22 @@
+<?php
+declare(strict_types=1);
+require_once dirname(__DIR__).'/app/IntranetCourseChangePreview.php';
+
+$p=['status'=>'ESTIMATE_ONLY','target_price_cents'=>8000,'origin_price_cents'=>8000,
+    'origin_management_fee_cents'=>1500,'projected_difference_without_fee_cents'=>5000,'standard_cents'=>9000];
+$d=['expected'=>[8000,1500,8000],'paid'=>3000,'kind'=>4,'reason'=>'Calendari','notes'=>'','skip'=>false,
+    'price'=>8000,'fee'=>1500,'why'=>'','partial'=>0,'choice'=>'KEEP','consent'=>false];
+$read=static fn(array $changes)=>IntranetCourseChangePreview::amounts($p,$changes+$d);
+if ($read([])['due']!==6500) throw new RuntimeException('Fee');
+foreach ([['paid'=>100],['expected'=>[8000,0,8000]],['price'=>7000],['price'=>9001,'why'=>'x'],
+          ['price'=>-1],['price'=>10.5],['fee'=>-1],['skip'=>1],['reason'=>' '],['token'=>'test'],
+          ['price'=>1000,'why'=>'x'],['price'=>1000,'why'=>'x','choice'=>'REFUND_PART','partial'=>500,'consent'=>true]] as $bad) {
+    try { $read($bad); } catch (RuntimeException $e) { if ($e->getCode()===422) continue; throw $e; }
+    throw new RuntimeException('Invalid draft accepted');
+}
+$a=$read(['price'=>1000,'why'=>'Acord','choice'=>'REFUND_PART','partial'=>200,'consent'=>true]);
+if ($a['refund']!==200 || $a['due']!==-500 || $a['adjustment']!==7000) throw new RuntimeException('Partial');
+$old=['target_price_cents'=>9000,'origin_price_cents'=>1500,'projected_difference_without_fee_cents'=>7500]+$p;
+$draft=['price'=>1500,'fee'=>0,'kind'=>2,'paid'=>1500,'why'=>'Preu anterior','expected'=>[9000,0,1500]]+$d;
+$legacy=IntranetCourseChangePreview::amounts($old,$draft);
+if ($legacy['due']!==0 || $legacy['adjustment']!==7500) throw new RuntimeException('Historical');

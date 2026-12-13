@@ -4398,3 +4398,7 @@ Decisió detallada: DEC-UC118-GRUP-CONFIRMACIO-PAGAMENT-2026-11-17-01.md. IMPLEM
 ## 2026-11-18 · DEC-UC118-CONFIRMACIO-PARITAT-PACK-2026-11-18-02 — Presentació de GRUP igual a PACK
 
 **ACORDADA EXPRESSAMENT:** la responsable descarta la fitxa acadèmica de la pantalla grupal i demana reutilitzar la confirmació de PACK, amb títol i textos de confirmació, targeta i transferència, CSS pagamentGrup.min.css i botó «Vull pagar ara», sense dades del curs ni nova pàgina visual diferenciada. Es conserva la verificació gc2, el POST separat d'accés PAY i el control OTP. **SUPERADA PARCIALMENT** la presentació amb dades acadèmiques de DEC-UC118-GRUP-CONFIRMACIO-PAGAMENT-2026-11-17-01. [Decisió](DEC-UC118-CONFIRMACIO-PARITAT-PACK-2026-11-18-02.md). Implementat en PR; verificació real i FTP pendents.
+
+## 2026-12-13 · DEC-INTRA-CANVI-V9-20261213 · #2007 · PR #2112
+
+Acord de Meriem per aplicar el modal v9 a INTRA DEV amb la classe Template.php original i sense duplicar #2113, #2179 ni #2181. Es manté #2177. [Abast, motiu, alternatives, dependències i proves](../../documentacio/07-operacio-i-desplegaments/INTRA-DEV-CONSULTA-ALUMNE-CANVI-TRANSITORI-2007.md). Revisió en branca, confirmació no habilitada. PENDENT VALIDACIÓ FISCAL i d’entorn. Cap desplegament ni activació.

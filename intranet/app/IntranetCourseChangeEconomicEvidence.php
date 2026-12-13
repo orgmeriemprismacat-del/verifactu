@@ -52,16 +52,30 @@ final class IntranetCourseChangeEconomicEvidence
         if ($anchors !== 1) return $unknown;
 
         $direct = [];
-        $visible = [];
+        $visible = $details = $foreign = [];
         foreach ($data['fact_rels'] as $relation) {
             if (self::matches($relation, $id)) $direct[$relation['UUID_FACTURA']] = true;
+            else $foreign[$relation['UUID_FACTURA']??''] = true;
         }
         foreach ($data['invoices'] as $view) {
             $invoice = $view['invoice'] ?? [];
             $key = $invoice['uuid_factura'] ?? null;
             if (!is_string($key) || $key === '' || isset($visible[$key])) return $unknown;
             $visible[$key] = $invoice;
+            $details[$key]=['lines'=>[], 'pdf'=>[]];
+            if (count($view['lines']??[])>200 || count($view['documents']??[])>40) return $unknown;
+            foreach ($view['documents']??[] as $doc) {
+                if (($doc['TIPUS']??'')==='PDF' && ($doc['ESTAT']??'')==='READY'
+                    && ($doc['UUID_FACTURA']??'')===$key && preg_match('/^[1-9][0-9]{0,14}$/D',(string)($doc['ID']??''))) {
+                    $details[$key]['pdf'][]=(int)$doc['ID'];
+                }
+            }
             foreach ($view['lines'] ?? [] as $line) {
+                if (!self::matches($line,$id)) $foreign[$key]=true;
+                elseif (is_string($line['CONCEPTE']??null) && self::amount($line['TOTAL']??null)!==null) {
+                    $details[$key]['lines'][]=['label'=>$line['CONCEPTE'],'amount'=>$line['TOTAL']];
+                }
+                else $foreign[$key]=true;
                 if (self::matches($line, $id)) $direct[$key] = true;
             }
         }
@@ -110,6 +124,9 @@ final class IntranetCourseChangeEconomicEvidence
             $total = self::amount($invoice['totals']['total'] ?? null);
             if ($total === null) $incomplete = true;
             $rows[] = [
+                'exclusive' => isset($direct[$key]) && !isset($foreign[$key]) && !empty($details[$key]['lines']),
+                'lines' => isset($direct[$key]) ? $details[$key]['lines'] : [],
+                'pdf' => isset($direct[$key]) && !isset($foreign[$key]) ? $details[$key]['pdf'] : [],
                 'number' => $invoice['num_visible'] ?? null,
                 'type' => $invoice['tipus_factura'] ?? null,
                 'historical' => $invoice['is_historical'] ?? null,

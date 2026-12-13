@@ -1,0 +1,48 @@
+/* Load after alumnes-canvi-curs.js in an isolated test document. No network. */
+(function () {
+    'use strict';
+    const body=document.createElement('main');
+    document.body.append(body);
+    const assert=(test,label)=>{if(!test)throw new Error(label);};
+    const source={id:7,kind:'I',year:2027,month:'01',course:'EE',group:'A',state:'1',
+        original_context:{title:'EE <img onerror=alert()>',days_elapsed:4,history:[],tutor:'Anna',cancellation_reason:'Motiu anterior'},
+        legacy_projection:{a_pagar:'80.00',pagament:'30',split:true},academic_review:{course_access:'CHECK_MOODLE'},
+        economic_evidence:{status:'DOCUMENTS_ONLY',incomplete:false,rows:[{direct:true,exclusive:true,historical:false,corrects:[],
+            number:'F1-A',type:'F1',total:'30',pdf:[],allocations:[{type:'CHARGE',amount:'30'}],lines:[{label:'EE',amount:'30'}]}]}};
+    const catalog=['AC','AD'].map(course=>({course,year:2027,month:'02',title:course}));
+    const pending=[];
+    function request(target,draft) {
+        const response={source,target:{...target,title:target.course},status:'NOT_AUTHORIZED',
+            commercial_preview:{status:'ESTIMATE_ONLY',rule:'FORMER_STUDENT',origin_price_cents:8000,standard_cents:9000,
+                target_price_cents:8000,projected_difference_without_fee_cents:5000,origin_management_fee_cents:1500}};
+        if(draft) {
+            assert(draft.price===8000&&draft.fee===1500&&draft.paid===3000,'draft');
+            response.review={...draft,notice:[],due:6500,adjustment:0,refund:0,mail:[{role:'tutor-origen',subject:'Tutor',html:'<p>Text</p>'}]};
+        }
+        return {done(fn){pending.push(()=>fn(response));return this;},fail(){return this;}};
+    }
+    const change=(e,v)=>{e.value=v;e.dispatchEvent(new Event('change'));};
+    const input=(e,v)=>{e.value=v;e.dispatchEvent(new Event('input'));};
+    const btn=t=>Array.from(body.querySelectorAll('button')).find(b=>b.textContent===t);
+    window.PrismaCourseChange.mount(body,{source,catalog},()=>true,request,()=>{});
+    const [year,month,course,kind]=body.querySelectorAll('select');
+    change(year,'2027');change(month,'02');change(course,'AC');change(course,'AD');
+    pending.pop()();pending.pop()();
+    change(kind,'4');
+    const go=btn('Previsualitza el canvi');
+    assert(!go.disabled&&!body.querySelector('img')&&body.textContent.includes('65,00'),'fee and escaping');
+    assert(body.textContent.includes('Rectificativa')&&body.textContent.includes('Motiu anterior'),'documents');
+    go.click();pending.shift()();
+    const review=body.children[1];
+    assert(!review.hidden&&!review.textContent.includes('Moodle')&&review.textContent.includes('AD')&&!review.textContent.includes('AC ·'),'minimal review and race');
+    assert(review.querySelector('iframe[sandbox]')&&review.querySelector('button[disabled]'),'isolated mail and gate');
+    btn('Tornar a editar').click();
+    const [price,,why]=body.querySelectorAll('.cc-paper details input');
+    input(price,'10');assert(go.disabled,'missing justification');
+    input(why,'Acord');assert(go.disabled,'missing consent');
+    body.querySelector('.cc-extra input[type=checkbox]').click();
+    assert(!go.disabled,'justified and agreed');
+    input(price,'91');assert(go.disabled,'above tariff');
+    input(price,'80');change(course,'AC');assert(go.disabled,'stale target');
+    console.log('PASS course-change-v9-dom');
+}());

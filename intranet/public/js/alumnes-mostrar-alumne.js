@@ -66,7 +66,7 @@
             method: 'POST',
             headers: { 'X-CSRF-Token': csrf },
             contentType: 'application/json; charset=utf-8',
-            dataType: ['search', 'personal_fields', 'course_change_context', 'course_change_target'].indexOf(action) !== -1 ? 'json' : 'html',
+            dataType: ['search', 'personal_fields', 'course_change_context', 'course_change_target', 'course_change_preview'].indexOf(action) !== -1 ? 'json' : 'html',
             data: JSON.stringify(data)
         });
     }
@@ -279,7 +279,7 @@
         academicDetailVersion += 1;
         cancelPending(academicDetailRequest);
         academicDetailRequest = null;
-        academicModal().find('.modal-body').empty();
+        academicModal().removeClass('cc9-modal').find('.modal-body').empty();
     }
     function closeAcademicDetail() {
         invalidateAcademicDetail();
@@ -499,6 +499,19 @@
                     return;
                 }
                 $body.empty();
+                if (window.PrismaCourseChange) {
+                    $modal.addClass('cc9-modal');
+                    $('#prisma-academic-title').text('Canvi de curs');
+                    window.PrismaCourseChange.mount($body[0], data, current, function (target, draft) {
+                        ++revision;
+                        cancelPending(academicDetailRequest);
+                        var payload = {id:id, dni:dni, target:target};
+                        if (draft) payload.draft = draft;
+                        academicDetailRequest = read(draft ? 'course_change_preview' : 'course_change_target', payload);
+                        return academicDetailRequest;
+                    }, function (node, source) { showSource($(node), source); });
+                    return;
+                }
                 var $source = $('<section>', {'class':'border rounded p-3 mb-3'});
                 var $form = $('<section>', {'class':'border rounded p-3 mb-3'});
                 var $result = $('<section>', {'class':'border rounded p-3 mb-3', role:'status', 'aria-live':'polite'});

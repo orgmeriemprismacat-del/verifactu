@@ -206,10 +206,15 @@ final class IntranetTransitionalCourseChangeReader
             } finally {
                 $stmt->close();
             }
+            if ($transaction === null) {
+                $result['target']['tutor'] = IntranetTransitionalCourseChangeContext::tutor($db,$result['target'],null);
+            }
             require_once __DIR__ . '/IntranetTransitionalCourseChangePricing.php';
             $result['commercial_preview'] = IntranetTransitionalCourseChangePricing::read(
                 $db, $source, $result['target'], $dni, $enrolledAt, (bool) $youthCard
             );
+            // Existing execution jobs hash the original commercial snapshot.
+            if ($transaction !== null) unset($result['commercial_preview']['standard_cents']);
             return $result;
         } finally {
             if ($transaction === null && $db->connexio instanceof mysqli) $db->desconectarBD();

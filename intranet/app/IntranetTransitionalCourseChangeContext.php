@@ -17,10 +17,29 @@ final class IntranetTransitionalCourseChangeContext
         return $stmt;
     }
 
+    /** Never pick the first tutor from several destination classrooms. */
+    public static function tutor(LegacyConnexioWeb $db, array $edition, ?string $group): ?string
+    {
+        $stmt = self::prepare($db, "SELECT DISTINCT h.DNI_TUTOR, p.NOM, p.COGNOMS
+            FROM curs c JOIN aula a ON a.ID_AULA=c.ID_AULA
+            JOIN rel_cuho r ON r.id_cuho=a.ID_CUHO JOIN honoraris h ON h.ID=r.id_hono
+            LEFT JOIN personal p ON p.DNI=h.DNI_TUTOR
+            WHERE c.ANY=? AND c.MES=? AND c.CURS=? AND (? IS NULL OR a.AULA=?)
+            AND h.PERFIL='tutor' LIMIT 2");
+        try {
+            if (!$stmt->bind_param('issss', $edition['year'], $edition['month'], $edition['course'], $group, $group)
+                || !$stmt->execute() || !$stmt->store_result()) throw new RuntimeException('Tutoria no disponible',503);
+            if ($stmt->num_rows !== 1) return null;
+            if (!$stmt->bind_result($key,$name,$last) || !$stmt->fetch() || $key === 'GENERIC') return null;
+            return trim($name.' '.$last) ?: null;
+        } finally { $stmt->close(); }
+    }
+
     public static function read(LegacyConnexioWeb $db, array $source, string $dni, ?string $invoice): array
     {
         $days = null;
-        $stmt = self::prepare($db, "SELECT DATEDIFF(CURRENT_DATE, c.DATAI), DATEDIFF(i.DATA_BAIXA, c.DATAI)
+        $info = ['tutor'=>self::tutor($db,$source,$source['group'])];
+        $stmt = self::prepare($db, "SELECT DATEDIFF(CURRENT_DATE, c.DATAI), DATEDIFF(i.DATA_BAIXA, c.DATAI), c.NOM_CURS, c.DATAI, c.DATAF, c.HORES
             FROM inscripcions i INNER JOIN curs c ON c.ANY=i.ANY AND c.MES=i.MES AND c.CURS=i.CURS
             WHERE i.ID=? AND BINARY i.DNI=BINARY ? LIMIT 2");
         try {
@@ -28,9 +47,10 @@ final class IntranetTransitionalCourseChangeContext
                 throw new RuntimeException('Context original no disponible', 503);
             }
             if ($stmt->num_rows === 1) {
-                if (!$stmt->bind_result($elapsed, $atCancellation) || $stmt->fetch() !== true) {
+                if (!$stmt->bind_result($elapsed, $atCancellation, $title, $start, $end, $hours) || $stmt->fetch() !== true) {
                     throw new RuntimeException('Lectura del context incompleta', 503);
                 }
+                $info += compact('title','start','end','hours');
                 // Original modal displays days at cancellation, else elapsed since start (min 0).
                 $days = $atCancellation !== null ? (int) $atCancellation
                     : ($elapsed === null ? null : max(0, (int) $elapsed));
@@ -60,13 +80,13 @@ final class IntranetTransitionalCourseChangeContext
                 throw new RuntimeException('Històric de canvi no disponible', 503);
             }
             if ($stmt->num_rows > 100) {
-                return ['days_elapsed' => $days, 'history_status' => 'REVIEW', 'history' => []];
+                return $info + ['days_elapsed' => $days, 'history_status' => 'REVIEW', 'history' => []];
             }
             $rows = [];
             $seen = [];
             while (($ok = $stmt->fetch()) === true) {
                 if ((string) $foundDni !== $dni || isset($seen[(int) $id])) {
-                    return ['days_elapsed' => $days, 'history_status' => 'REVIEW', 'history' => []];
+                    return $info + ['days_elapsed' => $days, 'history_status' => 'REVIEW', 'history' => []];
                 }
                 $seen[(int) $id] = true;
                 $rowDays = null;
@@ -90,7 +110,7 @@ final class IntranetTransitionalCourseChangeContext
             if ($ok === false || count($rows) !== (int) $stmt->num_rows) {
                 throw new RuntimeException('Lectura de l’històric incompleta', 503);
             }
-            return [
+            return $info + [
                 'days_elapsed' => $days,
                 'history_status' => $invoice === null || trim($invoice) === '' || $invoice === '0'
                     ? 'NO_VERIFIED_RELATION' : 'LEGACY_MATCH_ONLY',

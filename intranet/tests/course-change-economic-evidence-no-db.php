@@ -42,3 +42,13 @@ foreach ([['projection' => 'MINIMAL'], ['person' => ['anchor_enrollment_id' => 8
     ['enrollments' => [['ID' => 7, 'DNI' => 'OTHER']]], ['invoices' => []], ['read_only' => false]] as $override) {
     checkCourseChangeEvidence($project($override + $fixture) === ['status' => 'REVIEW']);
 }
+$fixture['invoices'][0]['lines'][0]+=['CONCEPTE'=>'Curs','TOTAL'=>'100.00','DESC_MOTIU_INTERN'=>'private'];
+$fixture['invoices'][0]['documents']=[
+    ['UUID_FACTURA'=>'A','ID'=>1,'TIPUS'=>'PDF','ESTAT'=>'READY'],
+    ['UUID_FACTURA'=>'A','ID'=>2,'TIPUS'=>'XML','ESTAT'=>'READY'],
+];
+$doc=$project($fixture)['rows'][0];
+checkCourseChangeEvidence($doc['pdf']===[1] && $doc['lines']===[['label'=>'Curs','amount'=>'100.00']]);
+$fixture['invoices'][0]['lines'][]=['SOURCE_TYPE'=>'INSCRIPCIO','SOURCE_ID'=>8,'CONCEPTE'=>'other','TOTAL'=>'30.00'];
+$doc=$project($fixture)['rows'][0];
+checkCourseChangeEvidence(!$doc['exclusive'] && !$doc['pdf'] && count($doc['lines'])===1);
