@@ -73,6 +73,7 @@ final class RefundWorkflowPdo extends \PDO
             'UUID_PAYMENT' => self::CHARGE_TWO, 'UUID_FACTURA' => self::INVOICE_TWO, 'ID_FACTURA_LINIA' => 29,
             'ID_INSC_DESTI' => 29, 'IMPORT' => '60.00']);
         $this->state += ['sif_audit' => [], 'operational' => [], 'credits' => [], 'notices' => [],
+            'pending_settlements' => [],
             'pending_case' => ['case_id' => self::PENDING_CASE, 'state' => 'AUTHORIZED', 'version' => 1,
                 'authorized_cents' => 6000, 'confirmed_cents' => 0, 'reserved_cents' => 6000],
             'pending_lots' => [
@@ -170,6 +171,20 @@ final class RefundWorkflowPdo extends \PDO
         }
         if ($sql === 'SELECT * FROM operational_event WHERE UUID_OPERATIONAL_EVENT = ? LIMIT 2 FOR UPDATE'
             || $sql === 'SELECT * FROM sif_audit_event WHERE UUID_EVENT = ? LIMIT 2 FOR UPDATE') return [];
+        if (str_starts_with($sql, 'SELECT e.RESOURCE_ID FROM sif_audit_event e')) {
+            foreach ($this->state['sif_audit'] as $event) {
+                if ($event['ACTION'] !== 'REFUND_REGISTRATION_COMPLETED') continue;
+                $case = json_decode($event['CHANGESET_JSON'], true)['case'];
+                if ($case['input']['decision_ref'] === $p[0] && !isset($this->state['pending_settlements'][$event['RESOURCE_ID']])) {
+                    return [['RESOURCE_ID' => $event['RESOURCE_ID']]];
+                }
+            }
+            return [];
+        }
+        if (str_starts_with($sql, 'SELECT case_id,uuid_payment,cents FROM pending_refund_settlement')) {
+            $row = $this->state['pending_settlements'][$p[0]] ?? null;
+            return $row === null ? [] : [$row];
+        }
         if (str_starts_with($sql, 'SELECT DISTINCT l.enrollment_id FROM pending_refund_lot l')) {
             return $p === [self::PENDING_CASE, 'accounting-test'] ? [['enrollment_id' => 28], ['enrollment_id' => 29]] : [];
         }

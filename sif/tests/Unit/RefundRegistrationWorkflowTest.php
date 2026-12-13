@@ -172,6 +172,40 @@ final class RefundRegistrationWorkflowTest
         Assert::same(0, $f->db->paymentInsertAttempts);
     }
 
+
+    public function testTransitionalRegistrationBlocksAnotherReceiptUntilFirstIsLinked(): void
+    {
+        $f = $this->fixture();
+        $f->config['refund_registration']['transitional_only'] = true;
+        $first = $this->confirm($f, $this->preview($f));
+        $workflow = new RefundRegistrationWorkflow($f->db, $f->config, $f->readEvidence, $f->queueNotice);
+        $f->db->beginTransaction();
+        try {
+            Assert::throws(SifException::class, fn () => $workflow->verifiedSettledTransitionalProjectionPlan($first['case_id']), 409);
+        } finally {
+            $f->db->rollBack();
+        }
+        // A distinct independently attested receipt must not spend an
+        // authorization whose earlier confirmed movement has no settlement.
+        $f->evidence['external_refund_id'] = 'SECOND-RETURN';
+        $f->evidence['reference'] = 'SECOND-REFERENCE';
+        Assert::throws(SifException::class, fn () => $this->preview($f), 409);
+        Assert::same(1, $f->db->paymentInsertAttempts);
+        $f->db->state['pending_settlements'][$first['case_id']] = [
+            'case_id' => RefundWorkflowPdo::PENDING_CASE, 'uuid_payment' => $first['uuid_payment'], 'cents' => 6000];
+        $f->db->beginTransaction();
+        try {
+            $plan = $workflow->verifiedSettledTransitionalProjectionPlan($first['case_id']);
+            Assert::same(RefundWorkflowPdo::PENDING_CASE, $plan['pending_case_id']);
+            Assert::same(6000, $plan['refund_cents']);
+            $f->db->state['pending_settlements'][$first['case_id']]['cents'] = 5999;
+            Assert::throws(SifException::class, fn () => $workflow->verifiedSettledTransitionalProjectionPlan($first['case_id']), 409);
+        } finally {
+            $f->db->rollBack();
+        }
+        Assert::same(1, $f->db->paymentInsertAttempts);
+    }
+
     public function testMultipleEnrollmentsOfOneInvoiceAreAggregatedExactly(): void
     {
         $f = $this->fixture();

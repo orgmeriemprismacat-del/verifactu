@@ -102,6 +102,30 @@ final class RefundRegistrationWorkflow
             'refund_cents' => $total, 'enrollments' => array_values($byEnrollment)];
     }
 
+
+    /**
+     * Strict handoff for #1986's WEB projector, separate from the pre-link
+     * verifiedTransitionalProjectionPlan consumed by #2181's reconciliation.
+     * A confirmed REFUND alone never authorizes a WEB debit.
+     */
+    public function verifiedSettledTransitionalProjectionPlan(string $caseId): array
+    {
+        $plan = $this->verifiedTransitionalProjectionPlan($caseId);
+        $case = $this->journal->load($this->db, $caseId);
+        $decision = $case['input']['decision_ref'] ?? '';
+        if (!is_string($decision) || !preg_match('/^FAC044:([0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12})$/D', $decision, $m)) {
+            throw SifException::conflict('Refund projection requires its authorized pending case');
+        }
+        $settlement = RefundRegistrationSql::one($this->db, 'SELECT case_id,uuid_payment,cents FROM pending_refund_settlement
+            WHERE registration_id=? FOR UPDATE', [$caseId]);
+        if ($settlement === null || $settlement['case_id'] !== $m[1]
+            || $settlement['uuid_payment'] !== $plan['uuid_payment']
+            || (string) $settlement['cents'] !== (string) $plan['refund_cents']) {
+            throw SifException::conflict('Refund projection requires its exact reconciled settlement');
+        }
+        return $plan + ['pending_case_id' => $m[1]];
+    }
+
     public function run(array $actor, array $raw, string $channel = 'INTRANET'): array
     {
         if ($this->db->inTransaction()) throw new \LogicException('Refund registration owns its transaction');
@@ -308,6 +332,12 @@ final class RefundRegistrationWorkflow
             if ($part['uuid_credit'] === null) {
                 (new RefundRegistrationFundWriter())->assertSharedCompatibility($this->db, $part, $result['uuid_payment']);
             }
+        }
+        if (isset($source['reservation'])) {
+            // Shared replay can repair provenance; re-check the final persisted
+            // effects after it, not just the first write.
+            $finalEffects = $this->sources->verifyRecorded($this->db, $evidence, $result['uuid_payment'], $case['case_id']);
+            RefundRegistrationPendingReservation::assertRecorded($source['reservation'], $source['reserved_selection'], $finalEffects);
         }
         return $this->view($case, (bool) $result['idempotency_reused'], 'VERIFIED');
     }

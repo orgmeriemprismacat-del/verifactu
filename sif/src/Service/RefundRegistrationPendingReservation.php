@@ -41,6 +41,14 @@ final class RefundRegistrationPendingReservation
         $case = RefundRegistrationSql::one($db, 'SELECT c.* FROM pending_refund_case c JOIN pending_refund_access a ON c.case_id=a.case_id
             WHERE c.case_id=? AND a.actor_id=? AND a.can_manage=1 FOR UPDATE', [$id, $actor]);
         self::require($case !== null && in_array($case['state'], ['AUTHORIZED', 'IN_PROGRESS', 'PARTIAL'], true));
+        // A registered but not yet reconciled return still owns its reserve.
+        // Do not allow another external receipt to spend that same authorization.
+        $unlinked = RefundRegistrationSql::rows($db, "SELECT e.RESOURCE_ID FROM sif_audit_event e
+            WHERE e.RESOURCE_TYPE='REFUND_REGISTRATION_CASE' AND e.ACTION='REFUND_REGISTRATION_COMPLETED'
+            AND JSON_UNQUOTE(JSON_EXTRACT(e.CHANGESET_JSON,'$.case.input.decision_ref'))=?
+            AND NOT EXISTS (SELECT 1 FROM pending_refund_settlement s WHERE s.registration_id=e.RESOURCE_ID)
+            LIMIT 1 FOR UPDATE", [$decision]);
+        self::require($unlinked === []);
         $authorized = self::integer($case['authorized_cents']);
         $confirmed = self::integer($case['confirmed_cents']);
         $reserved = self::integer($case['reserved_cents']);
