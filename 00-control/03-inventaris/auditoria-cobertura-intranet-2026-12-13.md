@@ -21,10 +21,10 @@ Fitxers de codi-drive sense correspondència de nom: [alumnes-genera-entitat-pro
 | intranet/app/ajax | 91 |
 | Unió de rutes relatives diferents | 295 |
 
-- 93 rutes tenen una referència de fitxer explícita en almenys una fila; 201 tenen només assignació nominal provisional per nom o família de funció; 1 necessiten identificar l'ús concret. Totes les rutes censades figuren a continuació. La presència al mateix path no prova compatibilitat ni seguretat; l'absència pot correspondre a substitut amb altre nom, no necessàriament funcionalitat absent.
+- 93 rutes tenen una referència de fitxer explícita en almenys una fila; 202 tenen assignació nominal provisional per nom/família o, en un cas, per la crida al mètode PHP; 0 queden sense cap assignació preliminar. Totes les rutes censades figuren a continuació. La presència al mateix path no prova compatibilitat ni seguretat; l'absència pot correspondre a substitut amb altre nom, no necessàriament funcionalitat absent.
 - Els fitxers amb sufix de data, prova o còpia s'han censat sense promoure'ls com a funcionalitats independents. Abans d'implementar, contrastar JS consumidor, codi, schema, ACL, resposta, efectes, templates, cron i canvis de nom. Els IDs suggerits NO són prova de paritat.
 - No s'inclouen secrets, dades de BD, tokens ni exports reals. `original/` immutable; codi-drive és referència.
-- Pendents sense assignació fiable: `inici/heGeneratFitxerValroacionsEnse.php`.
+- Assignació addicional contrastada: `inici/heGeneratFitxerValroacionsEnse.php` crida `generatFitxerValoracionsEnse()`; relacionat amb CUR-026. La semàntica i paritat del mètode encara no s'han verificat.
 
 | Ruta relativa | Original | Codi-drive | Main | IDs relacionats (directes o provisionals) | Evidència |
 | --- | --- | --- | --- | --- | --- |
@@ -278,7 +278,7 @@ Fitxers de codi-drive sense correspondència de nom: [alumnes-genera-entitat-pro
 | `inici/descarregarFitxerAO.php` | — | [Sí](../../codi-drive/intranet-actual/ajax/inici/descarregarFitxerAO.php) | — | CUR-022 | Assignació nominal provisional |
 | `inici/existeixCursFitxerGeneratEnse.php` | [Sí](../../original/intranet/ajax/inici/existeixCursFitxerGeneratEnse.php) | [Sí](../../codi-drive/intranet-actual/ajax/inici/existeixCursFitxerGeneratEnse.php) | — | CUR-026 | Assignació nominal provisional |
 | `inici/heGeneratFitxerValoracionsFISS.php` | [Sí](../../original/intranet/ajax/inici/heGeneratFitxerValoracionsFISS.php) | [Sí](../../codi-drive/intranet-actual/ajax/inici/heGeneratFitxerValoracionsFISS.php) | — | CUR-027 | Assignació nominal provisional |
-| `inici/heGeneratFitxerValroacionsEnse.php` | [Sí](../../original/intranet/ajax/inici/heGeneratFitxerValroacionsEnse.php) | [Sí](../../codi-drive/intranet-actual/ajax/inici/heGeneratFitxerValroacionsEnse.php) | — | — | REVISAR (sense assignació fiable) |
+| `inici/heGeneratFitxerValroacionsEnse.php` | [Sí](../../original/intranet/ajax/inici/heGeneratFitxerValroacionsEnse.php) | [Sí](../../codi-drive/intranet-actual/ajax/inici/heGeneratFitxerValroacionsEnse.php) | — | CUR-026 | Crida PHP contrastada; paritat pendent |
 | `inici/mostrarFuncionalitat.php` | [Sí](../../original/intranet/ajax/inici/mostrarFuncionalitat.php) | [Sí](../../codi-drive/intranet-actual/ajax/inici/mostrarFuncionalitat.php) | — | ACC-003 | Referència directa |
 | `inici/mostrarModalEditaInscripcio.php` | [Sí](../../original/intranet/ajax/inici/mostrarModalEditaInscripcio.php) | [Sí](../../codi-drive/intranet-actual/ajax/inici/mostrarModalEditaInscripcio.php) | — | AL-004 | Referència directa |
 | `inici/processarLotAO.php` | — | [Sí](../../codi-drive/intranet-actual/ajax/inici/processarLotAO.php) | — | CUR-022 | Assignació nominal provisional |
