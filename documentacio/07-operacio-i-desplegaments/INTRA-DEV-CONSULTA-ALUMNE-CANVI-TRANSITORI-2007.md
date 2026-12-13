@@ -118,3 +118,11 @@ Acord de Meriem per a INTRA DEV. Aplicar la v9 a Consulta alumne mantenint el mo
 PASS local node --check dels tres JS i execució a Qt WebEngine del mòdul amb tests/course-change-v9-dom.js en document sintètic sense xarxa. Cobreix canvi de destí fora d’ordre, text escapat, 30 € pagats, 15 € de despeses, 65 € pendents, acord, ajust i revisió breu. No acredita integració HTTP.
 
 Pendents PHP 8.5 (lint, tests/canvi-curs-plantilles.php, course-change-v9-no-db.php, course-change-economic-evidence-no-db.php i course-change-equal-price-no-db.php), MySQL, tutories reals, navegador amb sessió, ACL/CSRF, PAY, Moodle, prova PDF i comprovació amb els altres modals. No hi ha PHP CLI a l’entorn de treball.
+
+## 13/12/2026 · #2007 · Conciliació amb #2179 i #2181
+
+El modal consumeix IntranetEnrollmentRefundSummary::read de #2179 (ac140761), que delega a PendingRefundInbox de #2181 (e6b5db39). Dependència opcional pendent d’integració conjunta. No copiar els lectors ni obrir permisos. Si falten les classes, la sessió, els flags o l’autorització, no es pressuposa una llista buida. La previsió d’excés queda marcada com a no verificada i la confirmació segueix bloquejada.
+
+Només es mostren referència, estat i imports atribuïts a la matrícula exacta. Els expedients oberts, els imports reservats, els retorns confirmats i les atribucions compartides demanen conciliació abans de generar noves previsions. Cap alta ni escriptura de devolucions. La revisió comprova de nou la versió de les dades WEB, SIF i devolucions. El resum SHA-256 detecta canvis, però no substitueix ni el bloqueig transaccional ni l’autorització de compra.
+
+PASS node --check i DOM sintètic Qt WebEngine amb canvi ràpid de destí, fraccionament, ajust, correu aïllat i expedient obert. Pendent PHP 8.5 (course-change-refunds-no-db.php), sessió real i prova de les tres branques integrades. Continua DRAFT / NO GO segons #2177.

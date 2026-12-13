@@ -12,11 +12,11 @@
     const catalog=['AC','AD'].map(course=>({course,year:2027,month:'02',title:course}));
     const pending=[];
     function request(target,draft) {
-        const response={source,target:{...target,title:target.course},status:'NOT_AUTHORIZED',
+        const response={source,review_version:'abc',target:{...target,title:target.course},status:'NOT_AUTHORIZED',
             commercial_preview:{status:'ESTIMATE_ONLY',rule:'FORMER_STUDENT',origin_price_cents:8000,standard_cents:9000,
                 target_price_cents:8000,projected_difference_without_fee_cents:5000,origin_management_fee_cents:1500}};
         if(draft) {
-            assert(draft.price===8000&&draft.fee===1500&&draft.paid===3000,'draft');
+            assert(draft.version==="abc"&&draft.price===8000&&draft.fee===1500&&draft.paid===3000,'draft');
             response.review={...draft,notice:[],due:6500,adjustment:0,refund:0,mail:[{role:'tutor-origen',subject:'Tutor',html:'<p>Text</p>'}]};
         }
         return {done(fn){pending.push(()=>fn(response));return this;},fail(){return this;}};
@@ -44,5 +44,9 @@
     assert(!go.disabled,'justified and agreed');
     input(price,'91');assert(go.disabled,'above tariff');
     input(price,'80');change(course,'AC');assert(go.disabled,'stale target');
+    source.refund_review=true;
+    source.refunds=[{reference:'R-123',label:'En tramitació',reserved:500,authorized:100,confirmed:0}];
+    pending.shift()();
+    assert(go.disabled && body.textContent.includes('R-123') && !body.textContent.includes('Rectificativa'),'existing refund');
     console.log('PASS course-change-v9-dom');
 }());

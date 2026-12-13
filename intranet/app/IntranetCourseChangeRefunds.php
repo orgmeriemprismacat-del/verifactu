@@ -1,0 +1,50 @@
+<?php
+declare(strict_types=1);
+
+/** #2007 consumes the ACL-filtered view of #2179 / #2181. Never create or reserve money here. */
+final class IntranetCourseChangeRefunds
+{
+    public static function read(Usuari $user, string $actor, string $dni, int $id): ?array
+    {
+        $reader=__DIR__.'/IntranetEnrollmentRefundSummary.php';
+        if (!is_file($reader)) return null;
+        try {
+            require_once $reader;
+            return self::project(IntranetEnrollmentRefundSummary::read($user,$actor,$dni),$id);
+        } catch (Throwable) {
+            return null;
+        }
+    }
+
+    public static function project(array $view, int $id): ?array
+    {
+        if (($view['enabled']??false)!==true || !is_array($view['items']??null) || !array_is_list($view['items'])) return null;
+        $rows=[];
+        foreach ($view['items'] as $item) {
+            if (!is_int($item['id']??null)) return null;
+            if ($item['id']!==$id) continue;
+            if (!is_bool($item['open']??null) || !is_string($item['reference']??null)
+                || !is_string($item['label']??null)) return null;
+            foreach (['reserved','authorized','confirmed'] as $key) {
+                if (!array_key_exists($key,$item) || ($item[$key]!==null && (!is_int($item[$key]) || $item[$key]<0))) return null;
+            }
+            $rows[]=array_intersect_key($item,array_flip(['reference','label','open','reserved','authorized','confirmed']));
+        }
+        usort($rows,static fn($a,$b)=>strcmp($a['reference'],$b['reference']));
+        return $rows;
+    }
+
+    public static function needsReview(?array $rows): bool
+    {
+        foreach ($rows??[] as $r) {
+            if ($r['open'] || $r['reserved']!==0 || $r['confirmed']!==0) return true;
+        }
+        return false;
+    }
+
+    // Staleness check only. Never an authorization or a reusable confirmation token.
+    public static function revision(array $result): string
+    {
+        return hash('sha256',json_encode([$result['source'],$result['target'],$result['commercial_preview']],JSON_THROW_ON_ERROR));
+    }
+}

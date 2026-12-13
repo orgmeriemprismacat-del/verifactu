@@ -151,10 +151,19 @@
         const year=field(selectors,'Any','select'), month=field(selectors,'Mes','select'), course=field(selectors,'Curs de destí','select');
         const targetInfo=block(destination,''), historyBox=block(editor,'');
         const evidence=fold(editor,'Detall de la matrícula i evidències WEB / SIF');
+        let snapshot=null;
         function refreshSource(source) {
             s=source;
             from.textContent=''; historyBox.textContent='';
             origin(from,s); history(historyBox,s.original_context);
+            if (s.refunds && s.refunds.length) {
+                const cases=fold(from,'Gestió de devolucions · '+s.refunds.length,s.refund_review);
+                s.refunds.forEach(r=>{
+                    row(cases,r.reference,r.label);
+                    if(r.reserved===null) cases.append(E('small','','Expedient compartit · Imports sense atribuir'));
+                    else grid(cases,[['Reservat',money(r.reserved)],['Autoritzat',money(r.authorized)],['Retornat',money(r.confirmed)]]);
+                });
+            }
             legacy(evidenceBody,s);
         }
         const evidenceBody=block(evidence,'');
@@ -190,7 +199,7 @@
             consent.checked=false; choice.value='KEEP'; adjust.open=false;
         }
         function invalidate() {
-            version++; preparing=false; t=p=preflight=null;
+            version++; preparing=false; t=p=preflight=snapshot=null;
             targetInfo.textContent=''; retry.hidden=true; msg.textContent='';
             resetPrices(); calculate();
         }
@@ -210,12 +219,17 @@
         function request(draft,done) {
             const ticket=++version, target={year:year.value,month:month.value,course:course.value};
             const live=()=>ticket===version&&current()&&body.contains(editor);
-            function fail() {
+            function fail(xhr) {
                 if(!live())return;
                 preparing=false;
                 calculate();
                 retry.hidden=false;
                 msg.textContent='No s’ha pogut verificar el canvi. Revisa els camps o torna a consultar el destí.';
+                if(draft && xhr && xhr.status===409) {
+                    invalidate();
+                    retry.hidden=false;
+                    msg.textContent='Les dades han canviat. Torna a consultar el destí abans de revisar el canvi.';
+                }
                 if(!draft)targetInfo.textContent='Destí pendent de verificació.';
             }
             read(target,draft).done(r=>{
@@ -231,7 +245,7 @@
             if(!course.value)return;
             targetInfo.textContent='Consultant la convocatòria…';
             request(null,r=>{
-                refreshSource(r.source); t=r.target; p=r.commercial_preview; preflight=r.equal_price_review;
+                snapshot=r.review_version; refreshSource(r.source); t=r.target; p=r.commercial_preview; preflight=r.equal_price_review;
                 targetInfo.textContent='';
                 grid(targetInfo,[['Dates',dates(t),'wide'],['Durada',t.hours?t.hours+' h':'—'],['Tutor/a',t.tutor||'Pendent d’assignar']]);
                 calculate();
@@ -243,6 +257,10 @@
             bills.textContent=''; effects.textContent=''; figures.textContent='';
             msg.textContent=''; excess.hidden=adjust.hidden=true;
             if(!t)return;
+            if(s.refund_review) {
+                tariff.textContent='Revisa l’expedient de devolució abans de traspassar imports. El pagat WEB pot incloure diners reservats o retornats.';
+                return;
+            }
             if(!p||p.status!=='ESTIMATE_ONLY') {tariff.textContent='Tarifa pendent de revisió. No es pressuposa cap import.';return;}
             const auto=p.target_price_cents, paid=auto-p.projected_difference_without_fee_cents;
             const defaultFee=kind.value==='4'?p.origin_management_fee_cents:0;
@@ -263,12 +281,13 @@
                 ['Pagat',money(paid),'paid'],[due<0?'Excés':'Pendent',money(Math.abs(due)),'due'],
                 ['Variació',money(delta)],['Tarifa ordinària',money(p.standard_cents)],['Fraccionat',s.legacy_projection.split===true?'Sí':s.legacy_projection.split===false?'No':'Per revisar']]);
             if(changed)row(figures,'Ajust · '+why.value.trim(),money(value-auto));
+            if(due<0 && !Array.isArray(s.refunds)) figures.append(E('p','alert alert-warning','No s’han pogut contrastar les devolucions. Excés orientatiu, pendent de conciliació.'));
             const part=choice.value==='REFUND_PART',keep=part||choice.value==='KEEP';
             excess.hidden=due>=0; partial.parentElement.hidden=!part; consent.parentElement.hidden=!keep;
             const n=part&&due<0?cents(partial.value):0;
             const validPartial=!part||due>=0||(n>0&&n< -due);
             extraText.textContent=part&&validPartial&&due<0?'Es conservaran '+money(-due-n)+'.':'';
-            const draft={kind:Number(kind.value),reason:reason.value.trim(),notes:notes.value.trim(),skip:skip.checked,
+            const draft={version:snapshot,kind:Number(kind.value),reason:reason.value.trim(),notes:notes.value.trim(),skip:skip.checked,
                 price:value,fee:cost,why:changed?why.value.trim():'',choice:choice.value,partial:n,consent:consent.checked,
                 expected:[auto,defaultFee,p.origin_price_cents],paid};
             documents(bills,s,t,p,draft,{price:value,fee:cost,paid,due,adjustment:auto-value},preflight);
@@ -317,6 +336,7 @@
                 if(a.fee) {compare('Despeses',money(0),money(a.fee));compare('Total',money(p.origin_price_cents),money(a.price+a.fee));}
                 compare('Pagat',money(a.paid),money(a.paid));
                 compare('Pendent',money(p.origin_price_cents-a.paid),(a.due<0?'Excés · ':'')+money(Math.abs(a.due)));
+                if(a.due<0 && !Array.isArray(s.refunds)) review.append(E('p','alert alert-warning','Devolucions sense verificar. Aquest esborrany no acredita cap reserva ni sol·licitud.'));
                 row(review,kinds[d.kind],d.reason);
                 if(d.notes)row(review,'Observacions',d.notes);
                 if(a.due<0)row(review,choice.selectedOptions[0].textContent,a.refund?'Retorn · '+money(a.refund)+' · Resta · '+money(-a.due-a.refund):money(-a.due));

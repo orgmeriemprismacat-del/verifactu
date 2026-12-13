@@ -310,7 +310,20 @@ try {
         $result = IntranetTransitionalCourseChangeReader::read($id, $dni, $input['target'] ?? null);
         require_once $root . '/app/IntranetCourseChangeEconomicEvidence.php';
         $result['source']['economic_evidence'] = IntranetCourseChangeEconomicEvidence::read($user, $id, $dni);
+        require_once $root . '/app/IntranetCourseChangeRefunds.php';
+        $cases = IntranetCourseChangeRefunds::read($user,$actor,$dni,$id);
+        $result['source']['refunds'] = $cases;
+        $result['source']['refund_review'] = IntranetCourseChangeRefunds::needsReview($cases);
+        if ($action !== 'course_change_context') {
+            $result['review_version'] = IntranetCourseChangeRefunds::revision($result);
+        }
         if ($preview) {
+            $version = $input['draft']['version'] ?? null;
+            if (!is_string($version) || !hash_equals($result['review_version'],$version)
+                || $result['source']['refund_review']) {
+                throw new RuntimeException('Cal actualitzar la matrícula i revisar les devolucions',409);
+            }
+            unset($input['draft']['version']);
             require_once $root . '/app/IntranetCourseChangePreview.php';
             $result['review'] = IntranetCourseChangePreview::make($result, $input['draft'], $dni);
         }
