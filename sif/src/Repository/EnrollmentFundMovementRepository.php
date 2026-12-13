@@ -2032,10 +2032,9 @@ final class EnrollmentFundMovementRepository
             $sourceAmount = $this->cents(
                 (string) $source['IMPORT']
             );
-            $alreadyConsumed = $this->activeConsumedAmountForSource(
-                $db,
-                (string) $source['UUID_MOVEMENT']
-            );
+            $alreadyConsumed = $exactParts === null
+                ? $this->activeConsumedAmountForSource($db, $lot)
+                : $this->lockedConsumedAmountForSource($db, $lot);
             $available = $sourceAmount - $alreadyConsumed;
             if ($available <= 0) {
                 continue;
@@ -2078,6 +2077,35 @@ final class EnrollmentFundMovementRepository
             $uuidConsumer,
             true
         );
+    }
+
+    /** Current locking read for exact plans; do not rely on an older RR snapshot. */
+    private function lockedConsumedAmountForSource(\PDO $db, string $uuidSourceMovement): int
+    {
+        if (!$db->inTransaction()) throw new \LogicException('Locked provenance requires transaction');
+        $stmt = $db->prepare(
+            "SELECT p.IMPORT
+             FROM enrollment_fund_movement_provenance p
+             JOIN enrollment_fund_movement c ON c.UUID_MOVEMENT=p.UUID_MOVEMENT
+             WHERE p.UUID_SOURCE_MOVEMENT=? AND p.RELATION_TYPE='CONSUMES'
+               AND NOT EXISTS (
+                   SELECT 1 FROM enrollment_fund_movement r
+                   WHERE r.MOVEMENT_TYPE='REVERSAL' AND r.REVERSES_UUID_MOVEMENT=c.UUID_MOVEMENT
+               )
+             ORDER BY p.ID FOR UPDATE"
+        );
+        if (!$stmt || !$stmt->execute([$uuidSourceMovement])) {
+            throw SifException::unavailable('Exact transfer provenance unavailable');
+        }
+        $total = 0;
+        foreach ($stmt->fetchAll(\PDO::FETCH_COLUMN) as $amount) {
+            $cents = $this->cents($amount);
+            if ($cents <= 0 || $total > PHP_INT_MAX - $cents) {
+                throw SifException::conflict('Invalid exact transfer provenance amount');
+            }
+            $total += $cents;
+        }
+        return $total;
     }
 
     private function activeConsumedAmountForSource(
