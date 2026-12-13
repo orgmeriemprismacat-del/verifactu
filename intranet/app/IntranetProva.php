@@ -22650,46 +22650,40 @@ class IntranetProva
 		$conWeb = new LegacyConnexioWeb();
 
 		$conWeb->connectarBD();
+		try {
+			require_once __DIR__ . '/IntranetCertificateReadGuard.php';
+			require_once __DIR__ . '/IntranetCommunicateReadGuard.php';
 
 		// Cal obtenir el nom, cognoms, any, mes, curs, correu
-		if ( $stmt=$conWeb->prepare( $this->consultesBD_Web["buscarInfoMostraInfo"] ) ) {
-			$stmt->bind_param("d", $idInsc);
-			$stmt->execute();
-			$stmt->store_result();
-			if ($stmt->num_rows() > 0) {
-				$stmt->bind_result($any, $mes, $curs, $aula, $nom, $cognoms, $dni, $correu,
+		if (!($stmt = $conWeb->prepare($this->consultesBD_Web["buscarInfoMostraInfo"]))) {
+			throw new Exception('',4422);
+		}
+		if (!$stmt->bind_param("d", $idInsc) || !$stmt->execute() || !$stmt->store_result()
+			|| $stmt->num_rows() !== 1 || !$stmt->bind_result($any, $mes, $curs, $aula, $nom, $cognoms, $dni, $correu,
 				$telefon, $adreca, $cp, $poblacio, $perfil, $titulacio, $datainsc,
 				$inscrit, $tipusInsc, $inscao, $inscmail, $certificat, $obscertificat, $generat, $obs,
 				$comentaris, $databaixa, $motiubaixa, $quibaixa, $apagar, $pag, $datapag,
-				$idpag, $pagObs, $comHaPagat, $entitat, $fraccio, $comFraccio, $factura, $datarec, $reclamat, $usuari);
-				$stmt->fetch();
-			}
-			else {
-				throw new Exception('',4421);
-			}
-			$conWeb->closeStmt();
+				$idpag, $pagObs, $comHaPagat, $entitat, $fraccio, $comFraccio, $factura, $datarec, $reclamat, $usuari)
+			|| $stmt->fetch() !== true
+			|| !IntranetCertificateReadGuard::nonEmptyText($nom)
+			|| !IntranetCertificateReadGuard::nonEmptyText($curs)
+			|| !IntranetCertificateReadGuard::validEmail($correu)
+			|| $any === null || $mes === null) {
+			throw new Exception('',4421);
 		}
-		else {
-			throw new Exception('',4422);
-		}
+		$conWeb->closeStmt();
 
 		// Cal obtenir la data d'inici $datai, nomCurs del curs de la inscripció $idInsc
-		if ( $stmt=$conWeb->prepare( $this->consultesBD_Web["buscarCursSegEd"] ) ) {
-			$stmt->bind_param("dss", $any, $mes, $curs);
-			$stmt->execute();
-			$stmt->store_result();
-			if ($stmt->num_rows() > 0) {
-				$stmt->bind_result($nomCurs, $datai, $dataf, $hores, $idPreu);
-				$stmt->fetch();
-				$conWeb->closeStmt();
-			}
-			else {
-				throw new Exception('',4423);
-			}
-		}
-		else {
+		if (!($stmt = $conWeb->prepare($this->consultesBD_Web["buscarCursSegEd"]))) {
 			throw new Exception('',4424);
 		}
+		if (!$stmt->bind_param("dss", $any, $mes, $curs) || !$stmt->execute() || !$stmt->store_result()
+			|| $stmt->num_rows() < 1 || !$stmt->bind_result($nomCurs, $datai, $dataf, $hores, $idPreu)
+			|| $stmt->fetch() !== true || !IntranetCertificateReadGuard::nonEmptyText($nomCurs)
+			|| !IntranetCommunicateReadGuard::validDate($dataf)) {
+			throw new Exception('',4423);
+		}
+		$conWeb->closeStmt();
 
 		$objDataF = new Date($dataf);
 		$dataLlargaFi = $objDataF->getDataLlarga();
@@ -22714,6 +22708,9 @@ class IntranetProva
 		//Enviem el msg a resguard.secretaria@prisma.cat i a l'allumne
 		// cal buscar usuari i contrassenya del correu smtp
 		$authSecre = $this->getAuthSMTP_Secretaria();
+		if (!IntranetCertificateReadGuard::validSmtpTuple($authSecre)) {
+			throw new Exception('',4375);
+		}
 		$userSecre = $authSecre[0];
 		$passSecre = $authSecre[1];
 		$nameUserSecre = $authSecre[2];
@@ -22729,12 +22726,15 @@ class IntranetProva
 		$nomTo = $nameUserSecre;
 		$correuTo = "resguard.secretaria@prisma.cat";
 		$correuTo = "meriem.prisma.cat@gmail.com";
-		$nomReplyHead = $nom." ".$cog;
+		$nomReplyHead = $nom." ".$cognoms;
 		$correuReplyHead = $correu;
 
 		$mailSecre = new MailSMTPComvive($userSecre, $passSecre, $nomFromHead, $correuFromHead,
 							$nomReplyHead, $correuReplyHead, $nomTo, $correuTo,
 							$subjectCopiaResguard, $message, $qui, $depart);
+		if (!$mailSecre->wasSent()) {
+			throw new Exception('CERTIFICATE_ARCHIVE_SMTP_NOT_CONFIRMED',4425);
+		}
 
 		$nomTo = $nom." ".$cognoms;
 		$correuTo = $correu;
@@ -22745,22 +22745,30 @@ class IntranetProva
 		$mailAlumne = new MailSMTPComvive($userSecre, $passSecre, $nomFromHead, $correuFromHead,
 							$nomReplyHead, $correuReplyHead, $nomTo, $correuTo,
 							$subject, $message, $qui, $depart);
+		if (!$mailAlumne->wasSent()) {
+			throw new Exception('CERTIFICATE_STUDENT_SMTP_NOT_CONFIRMED',4425);
+		}
 
 		$mostrar .= "<p>S'ha enviat un missatge d'informació del certificat
 		a l'alumne <strong>".$nom." ".$cognoms."</strong> sobre el curs
 		<strong>".$nomCurs."</strong> (".$mes."/".$any.").</p>";
 
 		if ( $stmt=$conWeb->prepare( $this->consultesBD_Web["updCorreuInfoCertificat"] ) ) {
-			$stmt->bind_param("dd", $avis, $idInsc);
 			$avis = 1;
-			$stmt->execute();
+			if (!$stmt->bind_param("dd", $avis, $idInsc) || !$stmt->execute()
+				|| $conWeb->affectedRows() !== 1) {
+				throw new Exception('CERTIFICATE_SENT_STATUS_NOT_CONFIRMED',4425);
+			}
 			$conWeb->closeStmt();
 		}
 		else {
-			throw new Exception('', 4425);
+			throw new Exception('CERTIFICATE_SENT_STATUS_NOT_CONFIRMED', 4425);
 		}
 
-		$conWeb->desconectarBD();
+		} finally {
+			$conWeb->closeStmt();
+			$conWeb->desconectarBD();
+		}
 
 		return $mostrar;
 	}
@@ -38742,21 +38750,24 @@ class IntranetProva
 	private function __getAuthSMTP( $tipus ) {
 		$conWeb = new LegacyConnexioWeb();
 		$conWeb->connectarBD();
-
- 	  if ( $stmt=$conWeb->prepare( $this->consultesBD_Web["buscarParam"] ) ) {
- 		  $stmt->bind_param("s", $tipus);
- 		  $stmt->execute();
- 		  $stmt->bind_result($valor);
- 		  $stmt->fetch();
-
- 		  $autentificacio = explode('|',$valor);
- 		  $conWeb->closeStmt();
- 	  }
- 	  else
- 		  throw new Exception('',4375);
-
-	  $conWeb->desconectarBD();
-	  return $autentificacio;
+		try {
+			require_once __DIR__ . '/IntranetCertificateReadGuard.php';
+			if (!($stmt = $conWeb->prepare($this->consultesBD_Web["buscarParam"]))
+				|| !$stmt->bind_param("s", $tipus) || !$stmt->execute()
+				|| !$stmt->store_result() || $stmt->num_rows() !== 1
+				|| !$stmt->bind_result($valor) || $stmt->fetch() !== true
+				|| !is_string($valor) || trim($valor) === '') {
+				throw new Exception('',4375);
+			}
+			$autentificacio = explode('|', $valor);
+			if (!IntranetCertificateReadGuard::validSmtpTuple($autentificacio)) {
+				throw new Exception('',4375);
+			}
+			return $autentificacio;
+		} finally {
+			$conWeb->closeStmt();
+			$conWeb->desconectarBD();
+		}
 	}
 
 	/* ############################## COMPONENTS ############################## */
