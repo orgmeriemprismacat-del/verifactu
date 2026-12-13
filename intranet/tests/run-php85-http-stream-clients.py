@@ -58,6 +58,7 @@ if __name__ == '__main__':
         subprocess.run([
             sys.argv[1] if len(sys.argv) > 1 else 'php',
             '-d', 'disable_functions=curl_init', '-d', 'error_reporting=32767',
+            '-d', 'display_errors=stderr', '-d', 'log_errors=0',
             str(Path(__file__).with_name('test-php85-http-stream-clients.php')),
             f'http://127.0.0.1:{server.server_port}',
         ], check=True, timeout=90)
