@@ -398,9 +398,9 @@ L'arbre conté 82 fitxers .js. La llista següent inclou 65 candidats d'aplicaci
 
 ## 4. Control de completitud pendent
 
-- Export read-only d'apartats, funcionalitats i ACL (PROD original, DEV, PRE), sense secrets o dades personals. La BD pot contenir accions/rutes absents del cens.
+- [Conciliació de catàleg aportat el 13/12](conciliacio-apartats-funcionalitats-2026-12-13.md): 115/115 apartats i 44/44 registres de funcionalitats (25 ID_FUNCIO), +25 files de seguiment. Pendent confirmar entorn, URL completes, ROLS i ACL efectives i comparar export read-only de PROD original, DEV i PRE, sense secrets o dades personals.
 - Auditar semàntica de cada endpoint i mètode PHP/JS: plantilla original, triggers UI, SQL, dependències i efectes (inclòs Moodle, SMTP, cron, importacions/exportacions), i substituir les assignacions nominals per correspondències verificades.
 - Reconciliar PR simultànies amb els IDs compartits, especialment ACC-011 i FAC-044; evitar duplicats de files i no degradar proves o canvis de branca. No considerar cap DRAFT com a codi integrat.
 - Provar l'aplicació real a DEV/PRE per permisos i recorregut. Verificar manifest i runtime; no confirmar completesa funcional ni PROD a partir de noms de fitxer.
 
-**Conclusió:** totes les pàgines PHP seleccionades de l'original i de main es poden rastrejar nominalment, però la completesa semàntica i de menú/ACL/BD continua oberta. El cens AJAX permet revisar explícitament els fitxers que abans no tenien referència.
+**Conclusió:** totes les pàgines PHP seleccionades, rutes del cens AJAX i registres del catàleg aportat es poden rastrejar nominalment. La completesa semàntica, l'ús de rutes de BD sense codi i l'ACL efectiva continuen oberts. L'annex de BD identifica les omissions del cens basat només en fitxers.
