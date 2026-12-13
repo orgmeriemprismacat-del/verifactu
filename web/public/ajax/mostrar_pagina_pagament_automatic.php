@@ -19,6 +19,12 @@ try {
 	// Selective promotion of the UC-106 v1 handoff from the owner PR #1004.
 	// USOC secretary handoff is still owned by #1004; do not enable it here.
 	$accessToken = PayBrowserAccess::token('mostrar_pagina_pagament_automatic.php');
+	// Do not permit a manually replayed old cookie to bypass the recovery screen.
+	if (getenv('SIF_HISTORICAL_PAYMENT_ACCESS_RECOVERY_ENABLED') === '1'
+		&& !str_starts_with($accessToken, 'v1.') && !UsocPaymentHandoffToken::matches($accessToken)) {
+		http_response_code(403);
+		exit('Cal recuperar l’accés des de l’enllaç original de pagament.');
+	}
 	if (str_starts_with($accessToken, 'v1.')) {
 		// UC106 portal: reuse UC014's signed, expiring CURS handoff.
 		// The issuer checked the logged-in student; PAY rechecks durable identity.

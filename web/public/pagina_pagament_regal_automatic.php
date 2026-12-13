@@ -16,7 +16,7 @@ $prismaPayBrowserView = is_string($prismaPayBrowserView)
 <script src="/js1619773569/pay-browser-privacy.js?ver=1"></script>
 <script defer src="/js1619773569/fontawesome-free-7.3.1.min.js"></script>
 <script src="/js1619773569/prisma-pay.js?ver=2"></script>
-<script src="/js1619773569/fresh-paid-access-code.js?ver=20261123"></script>
+<script src="/js1619773569/fresh-paid-access-code.js?ver=20261213-uc2172"></script>
 
 
 		<meta charset="utf-8">
@@ -61,7 +61,7 @@ $prismaPayBrowserView = is_string($prismaPayBrowserView)
 			$('head').append(footerCSS);
 		</script>
 		<link rel='stylesheet' href='<?= PrismaPayUrls::webBase() ?>/css1619773569/pagamentInscripcio.min.css?ver=5.2-uc014-document-row-20261109-uc014-form-parity-20261109-uc014-form-svg-20261110-uc1764-otp-503-ui-20261114-uc014-ui-20261116f' />
-		<script async src="/js1619773569/mostrarPagamentRegal.min.js?ver=uc017-recovered-payment-20261127"></script>
+		<script async src="/js1619773569/mostrarPagamentRegal.min.js?ver=uc017-recovered-payment-20261127-uc2172-20261213"></script>
 		<script async src="<?= PrismaPayUrls::webBase() ?>/js1619773569/lazysizes.min.js?ver=1.0"></script>
 		<script async src="/js1619773569/bootstrap-4.5.0.min.js"></script>
 	</body>
