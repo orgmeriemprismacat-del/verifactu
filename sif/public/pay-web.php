@@ -84,6 +84,13 @@ if (is_string($paymentAccessPath) && isset($paymentAccessActions[$paymentAccessP
         if (!is_string($token) || strlen($token) > 256) {
             throw new RuntimeException('PAYMENT_OTP_TOKEN_REQUIRED', 403);
         }
+        if (str_starts_with($token, 'h1.')) {
+            $result = \Prisma\Sif\Http\HistoricalPaymentAccessController::otp(
+                $action, $token, $_POST['code'] ?? null, __DIR__
+            );
+            echo json_encode($result, JSON_THROW_ON_ERROR);
+            exit;
+        }
         $otpStage = 'CONFIG';
         $config = require dirname(__DIR__) . '/config/sif.php';
         $otpStage = 'SIF_CONNECTION';
@@ -171,13 +178,14 @@ if (is_string($paymentAccessPath) && isset($paymentAccessActions[$paymentAccessP
 $historicalMethod = $_SERVER['REQUEST_METHOD'] ?? 'GET';
 $historicalUri = $_SERVER['REQUEST_URI'] ?? '/';
 $historicalConfigured = getenv(\Prisma\Sif\Service\HistoricalPaymentAccess::FLAG) === '1';
-if (parse_url($historicalUri, PHP_URL_PATH) === '/recuperarPagament/') {
-    if (!$historicalConfigured) { http_response_code(404); exit; }
-    \Prisma\Sif\Http\HistoricalPaymentAccessController::handle($historicalMethod, $historicalUri, __DIR__);
-    exit;
-}
 $router = new \Prisma\Sif\Http\PayWebRouter(require dirname(__DIR__) . '/config/pay-web-routes.php');
 $route = $router->resolve($_SERVER['REQUEST_URI'] ?? '/', $_SERVER['REQUEST_METHOD'] ?? 'GET');
+// An existing historical cookie must never fall back to the ordinary renderer,
+ // even if the feature is subsequently disabled.
+if ($route['status'] === 200
+    && \Prisma\Sif\Http\HistoricalPaymentAccessController::renderIfHistorical($route, $historicalMethod)) {
+    exit;
+}
 if ($historicalConfigured && $route['status'] === 200) {
     $historicalPost = $_POST['accessToken'] ?? null;
     $historicalCandidate = \Prisma\Sif\Http\HistoricalPaymentAccessController::candidate(
