@@ -99,7 +99,7 @@ final class IntranetEnrollmentAcademicReader
      * link preview is delegated to the canonical payment-link service.
      * This is not a cancellation authorization, nor a cross-DB snapshot.
      */
-    public static function readCancellationContext(int $id, string $dni, callable $payment, callable $linkPreview): string
+    public static function readCancellationContext(int $id, string $dni, callable $payment, callable $linkPreview, ?Usuari $actor = null): string
     {
         $web = new LegacyConnexioWeb();
         $web->connectarBD();
@@ -138,7 +138,26 @@ final class IntranetEnrollmentAcademicReader
                 error_log('INTRA_DEV_CANCELLATION_LINK_PREVIEW_UNAVAILABLE class=' . get_class($error));
                 $link = 'Bloqueig PAY no verificable o sense permís.';
             }
-            return self::renderCancellationContext($id, $e, $payment($id, $dni), $link);
+            $paymentHtml = $payment($id, $dni, static function (array $projection) use (&$e): void {
+                $e['projection'] = $projection;
+            });
+            try {
+                $courses = self::rows($web, self::COURSE_SQL, 'ss',
+                    [$e['ANY'] . $e['CURS'] . $e['MES'], $e['Grup']]);
+                if (count($courses) === 1) $e['course'] = $courses[0];
+                $e['more'] = self::rows($web, "SELECT 1 AS FOUND FROM inscripcions i
+                    JOIN curs c ON c.ANY=i.ANY AND c.MES=i.MES AND c.CURS=i.CURS
+                    JOIN aula a ON a.ID_AULA=c.ID_AULA AND a.AULA=i.Grup
+                    WHERE i.ID<>? AND i.USUARI=? AND i.DNI=? AND i.`INSC CURS` IN ('0','1')
+                    AND c.DATAF>NOW() LIMIT 1", 'iss', [$id,$e['MOODLE_USERNAME'],$dni]) !== [];
+                if ($actor) {
+                    $e['author'] = trim($actor->getNom()->get().' '.$actor->getCognom()->get());
+                    $e['department'] = $actor->getDepart()->get();
+                }
+            } catch (Throwable $error) {
+                error_log('INTRA_CANCELLATION_PREVIEW_UNAVAILABLE '.get_class($error));
+            }
+            return self::renderCancellationContext($id, $e, $paymentHtml, $link);
         } finally {
             if ($web->connexio instanceof mysqli) $web->desconectarBD();
         }
@@ -147,7 +166,8 @@ final class IntranetEnrollmentAcademicReader
     public static function renderCancellationContext(int $id, array $e, string $paymentHtml, string $link): string
     {
         $status = (string) ($e['INSCRIT'] ?? '');
-        $active = in_array($status, ['0', '1', 'M'], true);
+        $active = in_array($status, ['0', '1', 'M'], true)
+            && !in_array((string) ($e['GENERAT'] ?? ''), ['1','2'], true);
         $title = $status === 'X' ? 'Baixa registrada a WEB' :
             ($active ? 'Matrícula en estat acadèmic 0/1/M' : 'Estat acadèmic no admès');
         $html = self::section('prisma-cancellation-context', 'Dades de la matrícula', [
@@ -168,11 +188,13 @@ final class IntranetEnrollmentAcademicReader
             $html .= '<p class="alert alert-warning">No es pot iniciar una nova baixa des d’aquest estat. '
                 . 'Una baixa WEB no acredita que el SIF, PAY o Moodle estiguin conciliats.</p>';
         }
-        return $html . $paymentHtml
+        require_once __DIR__.'/IntranetCancellationModal.php';
+        return IntranetCancellationModal::render($active, $e)
+            . '<details class="my-3"><summary>Històric, pagaments i enllaç PAY</summary>' . $html . $paymentHtml
             . '<section class="my-3 border rounded p-3 text-start"><p class="titol-apartat">Estat del vincle PAY original</p>'
             . '<p>' . self::escape($link) . '</p><p class="small mb-0">Lectura puntual, no revoca cap intent, '
             . 'no acredita absència de callbacks tardans, ni deute o saldo zero. Les fonts s’han de revalidar abans d’executar.</p></section>'
-            . self::renderCancellationDraft($active, $e)
+            . '</details><details><summary>Comprovacions pendents del mode transitori</summary>'
             . '<div class="alert alert-info" role="status"><strong>Consulta preparatòria · baixa no habilitada.</strong>'
             . '<p>Abans de confirmar una baixa cal verificar les factures i cobraments SIF, els imports pendents, '
             . 'les fraccions, la titularitat del pagament i els enllaços PAY. Cal conservar el deute exigible '
@@ -182,44 +204,7 @@ final class IntranetEnrollmentAcademicReader
             . 'cal resoldre-la pel procediment fiscal autoritzat. En PACK, GRUP o pagador tercer cal atribució verificada.</p>'
             . '<p class="mb-0">La baixa acadèmica, la retirada dels accessos i les notificacions es connectaran '
             . 'al circuit aprovat. Aquesta pantalla no registra, reserva, revoca ni envia res.</p></div>'
-            . '<button type="button" class="btn btn-secondary" disabled aria-disabled="true">Confirma la baixa (pendent de validació)</button>';
-    }
-
-    /**
-     * #2008 / #2177: local draft of the transitional decision, not a financial
-     * classification or authorization. No form, submit, storage or mutation.
-     */
-    private static function renderCancellationDraft(bool $active, array $e): string
-    {
-        $disabled = $active ? '' : ' disabled';
-        return '<section class="my-3 border rounded p-3 text-start" aria-labelledby="prisma-cancellation-draft-title">'
-            . '<p class="titol-apartat" id="prisma-cancellation-draft-title">Dades de la baixa · esborrany local</p>'
-            . '<p class="small text-muted">Només preparació visual: no es desa res i els camps es perden en tancar el modal. '
-            . 'No es comprova ni s’autoritza cap import amb aquestes opcions.</p>'
-            . '<p class="small mb-0">Observacions actuals de la matrícula</p>'
-            . '<p class="form-control no-edit text-break" style="white-space:pre-wrap">'
-            . self::escape($e['OBSERVACIONS'] ?? '') . '</p>'
-            . '<fieldset' . $disabled . '><legend class="visually-hidden">Preparació de la baixa</legend>'
-            . '<label for="prisma-cancellation-reason">Motiu de baixa</label>'
-            . '<textarea id="prisma-cancellation-reason" class="form-control mb-2" maxlength="80" autocomplete="off"></textarea>'
-            . '<label for="prisma-cancellation-observations">Observacions de la baixa (esborrany)</label>'
-            . '<textarea id="prisma-cancellation-observations" class="form-control mb-2" maxlength="1500" autocomplete="off"></textarea>'
-            . '<label for="prisma-cancellation-decision">Tractament econòmic proposat</label>'
-            . '<select id="prisma-cancellation-decision" class="form-select mb-2" autocomplete="off">'
-            . '<option value="KEEP">Conservar els diners a la inscripció de baixa (per defecte)</option>'
-            . '<option value="NO_PAYMENT">Sense pagament — pendent de verificar</option>'
-            . '<option value="REFUND_TOTAL">Sol·licitar devolució total autoritzada</option>'
-            . '<option value="REFUND_PARTIAL">Sol·licitar devolució parcial autoritzada</option>'
-            . '<option value="REVIEW">Revisió econòmica pendent — preservar i bloquejar els fons</option>'
-            . '</select><p class="small text-muted">Conservar diners requereix acord o condicions aplicables; '
-            . 'no acredita disponibilitat per a un traspàs. Sense pagament verificat no correspon cap retorn. '
-            . 'No es calcula el deute restant a partir de la projecció WEB.</p>'
-            . '<label for="prisma-cancellation-partial">Import proposat en cas de devolució parcial (€)</label>'
-            . '<input type="text" inputmode="decimal" maxlength="16" autocomplete="off" id="prisma-cancellation-partial" class="form-control mb-2">'
-            . '<p class="small text-muted">Import orientatiu, només per a l’opció parcial; encara no validat contra els fons conciliats.</p>'
-            . '<label for="prisma-cancellation-notify"><input type="checkbox" id="prisma-cancellation-notify"> No enviar correu a l’alumne/a</label>'
-            . '<p class="small mb-0">Aquesta opció no suprimeix els avisos interns obligatoris. No s’envia cap correu des d’aquest esborrany.</p>'
-            . '</fieldset></section>';
+            . '</details><button type="button" class="btn btn-secondary mt-2" disabled aria-disabled="true">Confirma la baixa (pendent de validació)</button>';
     }
 
     /**

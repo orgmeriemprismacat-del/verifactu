@@ -308,15 +308,16 @@ try {
         require_once $root . '/app/IntranetEnrollmentPaymentReader.php';
         require_once $root . '/app/SifPaymentLinkAdminService.php';
         echo IntranetEnrollmentAcademicReader::readCancellationContext($id, $dni,
-            static fn (int $enrollment, string $document): string =>
-                IntranetEnrollmentPaymentReader::read($enrollment, $document, $user),
+            static function (int $enrollment, string $document, callable $projection) use ($user): string {
+                return IntranetEnrollmentPaymentReader::read($enrollment, $document, $user, $projection);
+            },
             static function (int $enrollment, int $idpag) use ($user): bool {
                 $result = (new SifPaymentLinkAdminService())->previewOriginalCourseLink($user, $enrollment, $idpag);
                 if (!is_bool($result['link_blocked'] ?? null)) {
                     throw new RuntimeException('Estat del vincle no verificat', 409);
                 }
                 return $result['link_blocked'];
-            });
+            }, $user);
         return;
     }
     if ($action === 'enrollment_academic') {

@@ -1,0 +1,34 @@
+// node cancellation-modal.cjs < fixture.html (jsdom available in test environment)
+const {JSDOM}=require('jsdom');
+const fs=require('node:fs');
+const assert=require('node:assert/strict');
+const {window:w}=new JSDOM(fs.readFileSync(0,'utf8'),{runScripts:'outside-only'});
+w.eval(fs.readFileSync(__dirname+'/../public/js/baixa-curs.js','utf8'));
+const get=s=>w.document.querySelector(s);
+w.PrismaBaixa.init(w.document);
+assert(get('[value=KEEP]').checked);
+assert(!get('[data-mail=KEEP]').hidden);
+assert(get('[data-partial]').hidden);
+get('[value=REFUND_TOTAL]').click();
+assert.match(get('[data-info]').textContent,/90,00.*Gestió de devolucions/);
+get('[value=REFUND_PARTIAL]').click();
+const input=get('#prisma-cancellation-partial');
+function set(v){input.value=v;input.dispatchEvent(new w.Event('input',{bubbles:true}));}
+for(const v of ['','0','90','100','-3','30.001','1e1']) {
+    set(v);
+    assert(!input.checkValidity() && get('[data-student]').hidden);
+}
+for(const v of ['30','30,00','30.0']){
+    set(v);
+    assert(input.checkValidity());
+    assert.match(get('[data-rest]').textContent,/60,00/);
+    assert.match(get('[data-refund]').textContent,/30,00/);
+}
+get('#prisma-cancellation-notify').click();
+assert(get('[data-student]').hidden);
+assert(!get('[data-student] + p').hidden);
+get('[value=REVIEW]').click();
+assert.match(get('[data-info]').textContent,/bloquejaran/);
+assert(get('[data-partial]').hidden);
+assert(!get('form')&&!get('[type=submit]'));
+console.log('OK baixa DOM');

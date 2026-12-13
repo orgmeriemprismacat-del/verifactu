@@ -12,7 +12,7 @@ final class IntranetEnrollmentPaymentReader
         FACTURA_RELACIONADA, data_reclamacio AS DATA_RECLAMACIO, reclamat AS RECLAMAT
         FROM inscripcions WHERE ID = ? AND DNI = ? LIMIT 2';
 
-    public static function read(int $id, string $dni, Usuari $user): string
+    public static function read(int $id, string $dni, Usuari $user, ?callable $onProjection = null): string
     {
         try {
             // The existing signed DEV-only #2005 reader enforces FULL
@@ -48,7 +48,11 @@ final class IntranetEnrollmentPaymentReader
                     if (!$stmt->bind_result(...$bindings) || $stmt->fetch() !== true || $stmt->errno !== 0) {
                         throw new RuntimeException('WEB payment read incomplete');
                     }
-                    return self::render($row, $methods, $id);
+                    $html = self::render($row, $methods, $id);
+                    if ($onProjection !== null && $html !== self::unavailable()) {
+                        $onProjection(array_intersect_key($row, array_flip(['A_PAGAR','PAGAMENT','FACTURA_RELACIONADA'])));
+                    }
+                    return $html;
                 } finally {
                     $stmt->close();
                 }

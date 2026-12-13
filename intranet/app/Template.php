@@ -331,7 +331,17 @@ class Template
 		return $missatge;
 	}
 
-	public function getTemplate_Secretaria_EnviarCertificat_Alumne() {
+	public function getTemplate_Secretaria_BaixaCurs_Alumne(string $tractament, bool $retrobar): string {
+        include IntranetPrivateTemplatePath::resolve('templates/secretaria/baixa-curs/alumne.php');
+        return $missatge;
+    }
+
+    public function getTemplate_Secretaria_BaixaCurs_Tutor(): string {
+        include IntranetPrivateTemplatePath::resolve('templates/secretaria/baixa-curs/tutor.php');
+        return $missatge;
+    }
+
+    public function getTemplate_Secretaria_EnviarCertificat_Alumne() {
 		include (IntranetPrivateTemplatePath::resolve('templates/secretaria/enviament-certificat.php'));
 		return $missatge;
 	}
