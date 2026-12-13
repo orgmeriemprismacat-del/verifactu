@@ -97,7 +97,7 @@ try {
                 throw new RuntimeException('INVALID_ROUTE', 422);
             // Both presentations share the one existing apartats permission record.
             $route = $path === '/alumnes/validar-descomptes-alternatiu/'
-                ? '/alumnes/validar-descomptes/' : $path;
+                ? '/alumnes/validar-descomptes/' : ($path === '/regals/gestio/' ? '/regals-gestio.php' : $path);
             if (in_array($route, $discountRoutes, true)) {
                 require_once $intranetRoot . '/app/IntranetDiscountSectionAccess.php';
                 IntranetDiscountSectionAccess::authorizeRoute($user, 'READ', $route);
@@ -135,6 +135,8 @@ try {
             if (array_intersect(array_map('trim', explode('|', (string) $visibility)), $visibleRoles) === []) continue;
             if ((string)$url === '/notificacions/'
                 && !filter_var(getenv('INTRA_NOTIFICACIONS_ENABLED') ?: '0', FILTER_VALIDATE_BOOLEAN)) continue;
+            if ((string)$url === '/regals-gestio.php' && (getenv('INTRA_GIFT_CARD_RECOVERY_ENABLED') !== '1'
+                || getenv('SIF_ENV') !== 'development' || getenv('INTRA_RBAC_NORMALIZED_READ_WRITE_ENABLED'))) continue;
             $items[(int) $id] = $entry;
         }
         $db->closeStmt();
@@ -155,6 +157,10 @@ try {
         }
         unset($entry);
         $href = static function (string $route) use ($intranetRoot): ?string {
+            if ($route === '/regals-gestio.php') {
+                $file = $intranetRoot . '/public/regals-gestio.php';
+                return is_file($file) && !is_link($file) ? '/regals/gestio/' : null;
+            }
             $known = [
                 '/home/' => '/',
                 '/notificacions/' => '/notificacions/',

@@ -39,6 +39,12 @@ final class IntranetGiftCardAccess
     /** Re-read exact route ACL; a missing/duplicate apartats row grants nothing. */
     public static function assertAccess(Usuari $user,bool $resend): void
     {
+        self::authorizedRoles($user,$resend);
+    }
+
+    /** Bind signed numeric roles to the same current route ACL. */
+    private static function authorizedRoles(Usuari $user,bool $resend): array
+    {
         require_once __DIR__.'/ConnexioIntranet.php';
         $db=new ConnexioIntranet();
         try {
@@ -53,6 +59,7 @@ final class IntranetGiftCardAccess
             if (!$q->fetch() || !self::canAccess($user->getRols(),(string)$view,(string)$edit,$resend)) {
                 throw new RuntimeException('Permís REGAL no autoritzat',403);
             }
+            return self::actionRoles($user->getRols(),(string)$view,(string)$edit,$resend);
         } finally {
             try { $db->closeStmt(); } catch (Throwable) {}
             $db->desconectarBD();
@@ -64,12 +71,25 @@ final class IntranetGiftCardAccess
         return IntranetPaymentLinkAuthorization::canWrite($roles,$view,$resend?$edit:$view);
     }
 
+    public static function actionRoles(array $roles,string $view,string $edit,bool $resend): array
+    {
+        if (!self::canAccess($roles,$view,$edit,$resend)) return [];
+        $allowed=array_map('trim',explode('|',$resend?$edit:$view));
+        $matched=[];
+        foreach ($roles as $role) {
+            $role=(string)$role;
+            if (preg_match('/^[1-9][0-9]{0,9}$/D',$role)===1 && in_array($role,$allowed,true)) $matched[$role]=$role;
+        }
+        return array_values($matched);
+    }
+
     public static function signedActor(Usuari $user,bool $resend): array
     {
-        self::assertAccess($user,$resend);
+        $granted=self::authorizedRoles($user,$resend);
         [$actor,$roles]=SifAuthenticatedActor::fromUser($user);
-        // Only this server-side ACL check may emit these assertions.
-        $roles=array_values(array_filter($roles,static fn($r)=>preg_match('/^[1-9][0-9]{0,9}$/D',(string)$r)===1));
+        // Do not let an unrelated user's role satisfy the SIF allowlist.
+        $roles=array_values(array_intersect(array_map('strval',$roles),$granted));
+        if ($roles===[]) throw new RuntimeException('Permís REGAL no autoritzat',403);
         $roles[]='INTRANET_GIFT_CARD_READ_GRANTED';
         if($resend) $roles[]='INTRANET_GIFT_CARD_RESEND_GRANTED';
         return [$actor,$roles];
