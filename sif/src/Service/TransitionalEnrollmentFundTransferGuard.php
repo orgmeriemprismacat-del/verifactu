@@ -40,6 +40,9 @@ final class TransitionalEnrollmentFundTransferGuard
         $destination = $payload['id_insc_destination'];
         SensitiveDiscountPaymentFence::lockAndAssertIds($db, [$origin, $destination]);
         $repo = new EnrollmentFundMovementRepository(new UuidGenerator());
+        if ($this->existingBatchKeys($db,self::batchPrefix($payload['idempotency_key']))!==[]) {
+            throw new \DomainException('REVIEW: operation key already used by batch');
+        }
         $existing = $repo->findByIdempotencyKey($db, $payload['idempotency_key'], true);
 
         if ($existing !== null) {
@@ -78,6 +81,142 @@ final class TransitionalEnrollmentFundTransferGuard
             }
             throw $e;
         }
+    }
+
+    /**
+     * Atomic operation over multiple verified receipt roots. Caller holds the
+     * established CURS/WEB locks and an owning SIF transaction; projection and
+     * fiscal decision are the caller's responsibility. The whole plan must be
+     * validated before writing any child (WEB still shows the pre-commit total).
+     */
+    public function transferBatchInTransaction(PDO $db, array $input, array $parts,
+        array $rootsByLot, callable $commercialEvidence): array
+    {
+        if (!$db->inTransaction() || $db->getAttribute(PDO::ATTR_ERRMODE) !== PDO::ERRMODE_EXCEPTION
+            || !class_exists(PendingRefundCases::class)) {
+            throw new \LogicException('Transitional batch dependencies unavailable');
+        }
+        if (array_key_exists('source_invoice',$input) || array_key_exists('destination_invoice',$input)) {
+            throw new \DomainException('REVIEW: invoice scoped batch not supported');
+        }
+        $payload=(new EnrollmentFundTransferPayloadBuilder())->build($input);
+        $expected=self::normalizeParts($parts);
+        if (self::total($expected)!==self::cents($payload['amount'])) {
+            throw new \DomainException('REVIEW: batch total differs from approved plan');
+        }
+        $children=self::batchChildren($payload,$expected,$rootsByLot);
+        $prefix=self::batchPrefix($payload['idempotency_key']);
+        $origin=$payload['id_insc_origin'];
+        $destination=$payload['id_insc_destination'];
+        SensitiveDiscountPaymentFence::lockAndAssertIds($db,[$origin,$destination]);
+        $repo=new EnrollmentFundMovementRepository(new UuidGenerator());
+        if ($repo->findByIdempotencyKey($db,$payload['idempotency_key'],true)!==null) {
+            throw new \DomainException('REVIEW: operation key already used by single transfer');
+        }
+        $prior=$this->existingBatchKeys($db,$prefix);
+        $keys=array_keys($children);
+        sort($keys,SORT_STRING);
+        $replay=$prior!==[];
+        if ($replay && $prior!==$keys) {
+            throw new \DomainException('REVIEW: partial or changed batch identity');
+        }
+        if (!$replay) {
+            (new PendingRefundCases($db))->assertAvailableDebit($origin,$expected,
+                function(PDO $lockedDb,int $id) use ($commercialEvidence,$destination,$expected,$rootsByLot):array {
+                    $view=$this->snapshot->read($lockedDb,$id,$commercialEvidence,$destination);
+                    foreach ($expected as $lot=>$amount) {
+                        if (($view['receipt_roots_by_lot'][$lot]??null)!==($rootsByLot[$lot]??null)) {
+                            throw new \DomainException('REVIEW: receipt root changed');
+                        }
+                    }
+                    return $view;
+                });
+        }
+
+        $savepoint='fund1986_batch_'.bin2hex(random_bytes(8));
+        self::sql($db,'SAVEPOINT '.$savepoint);
+        try {
+            $results=[];
+            foreach ($children as $key=>$child) {
+                if ($replay) {
+                    $row=$repo->findByIdempotencyKey($db,$key,true);
+                    if ($row===null) throw new \DomainException('REVIEW: missing batch child');
+                    $this->assertPersistedPlan($db,(string)$row['UUID_MOVEMENT'],$child['parts']);
+                }
+                $result=$this->writer->transferInTransaction($db,$child['input'],$child['parts']);
+                if (($result['idempotency_reused']??null)!==$replay) {
+                    throw new \DomainException('REVIEW: inconsistent batch replay');
+                }
+                $this->assertPersistedPlan($db,(string)$result['uuid_movement'],$child['parts']);
+                $results[]=$result+['receipt_root'=>$child['root']];
+            }
+            if ($replay) self::sql($db,'ROLLBACK TO SAVEPOINT '.$savepoint);
+            self::sql($db,'RELEASE SAVEPOINT '.$savepoint);
+            return ['movements'=>$results,'amount'=>$payload['amount'],
+                'idempotency_reused'=>$replay,'correlation_id'=>$payload['correlation_id']];
+        } catch (\Throwable $e) {
+            if ($db->inTransaction()) {
+                self::sql($db,'ROLLBACK TO SAVEPOINT '.$savepoint);
+                self::sql($db,'RELEASE SAVEPOINT '.$savepoint);
+            }
+            throw $e;
+        }
+    }
+
+    /** Deterministic manifest: changed roots, parts or payload cannot reuse a batch key. */
+    public static function batchChildren(array $payload,array $parts,array $rootsByLot):array
+    {
+        $parts=self::normalizeParts($parts);
+        if (array_diff_key($rootsByLot,$parts)!==[] || array_diff_key($parts,$rootsByLot)!==[]
+            || self::total($parts)!==self::cents($payload['amount'])) {
+            throw new \DomainException('REVIEW: incomplete batch manifest');
+        }
+        $groups=[];
+        foreach ($parts as $lot=>$amount) {
+            $root=$rootsByLot[$lot];
+            if (!is_string($root) || preg_match('/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/D',$root)!==1) {
+                throw new \DomainException('REVIEW: invalid receipt root');
+            }
+            $groups[$root][$lot]=$amount;
+        }
+        ksort($groups,SORT_STRING);
+        if (count($groups)>100 || count($parts)>256) {
+            throw new \DomainException('REVIEW: batch exceeds bounded plan');
+        }
+        $manifest=hash('sha256',json_encode([$payload,$groups],JSON_THROW_ON_ERROR));
+        $prefix=self::batchPrefix($payload['idempotency_key']);
+        $children=[];
+        foreach ($groups as $root=>$group) {
+            $key=$prefix.$manifest.'|'.substr(hash('sha256',$root),0,16);
+            $n=self::total($group);
+            if (isset($children[$key])) throw new \DomainException('REVIEW: child key collision');
+            $children[$key]=['root'=>$root,'parts'=>$group,'input'=>[
+                'idempotency_key'=>$key,'source_enrollment_id'=>$payload['id_insc_origin'],
+                'target_enrollment_id'=>$payload['id_insc_destination'],
+                'amount'=>intdiv($n,100).'.'.str_pad((string)($n%100),2,'0',STR_PAD_LEFT),
+                'order'=>$payload['order'],'uuid_operation'=>$payload['uuid_operation'],
+                'correlation_id'=>$payload['correlation_id'],'notes'=>$payload['notes'],
+            ]];
+        }
+        return $children;
+    }
+
+    private static function batchPrefix(string $key):string
+    {
+        if (str_starts_with($key,'FUND|1986|BATCH|')) {
+            throw new \DomainException('REVIEW: reserved batch child key namespace');
+        }
+        return 'FUND|1986|BATCH|'.hash('sha256',$key).'|';
+    }
+
+    private function existingBatchKeys(PDO $db,string $prefix):array
+    {
+        $q=$db->prepare('SELECT IDEMPOTENCY_KEY FROM enrollment_fund_movement
+            WHERE IDEMPOTENCY_KEY LIKE ? ORDER BY IDEMPOTENCY_KEY FOR UPDATE');
+        if (!$q || !$q->execute([$prefix.'%'])) throw new \RuntimeException('Batch identity unavailable');
+        $keys=$q->fetchAll(PDO::FETCH_COLUMN);
+        sort($keys,SORT_STRING);
+        return $keys;
     }
 
     private function assertPersistedPlan(PDO $db, string $movement, array $expected): void
