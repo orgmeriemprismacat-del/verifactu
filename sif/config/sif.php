@@ -208,23 +208,18 @@ $configuration = [
         'max_results' => (int) (getenv('SIF_INVOICE_QUERY_MAX_RESULTS') ?: 50),
     ],
     'student_economics' => [
+        // Both switches must be explicitly enabled on the SIF runtime.
+        'enabled' => filter_var(getenv('SIF_UC042_ECONOMIC_UI_ENABLED') ?: '0', FILTER_VALIDATE_BOOLEAN)
+            && filter_var(getenv('SIF_STUDENT_ECONOMIC_READ_ENABLED') ?: '0', FILTER_VALIDATE_BOOLEAN),
+        // Aggregate student access is broader than individual invoice access.
+        // Do not inherit invoice roles, even when the economic list is empty.
         'full_read_roles' => array_values(array_filter(array_map(
             'trim',
-            explode(
-                ',',
-                getenv('SIF_STUDENT_ECONOMIC_FULL_READ_ROLES')
-                    ?: getenv('SIF_INVOICE_FULL_READ_ROLES')
-                    ?: ''
-            )
+            explode(',', getenv('SIF_STUDENT_ECONOMIC_FULL_READ_ROLES') ?: '')
         ))),
         'minimal_read_roles' => array_values(array_filter(array_map(
             'trim',
-            explode(
-                ',',
-                getenv('SIF_STUDENT_ECONOMIC_MINIMAL_READ_ROLES')
-                    ?: getenv('SIF_INVOICE_MINIMAL_READ_ROLES')
-                    ?: ''
-            )
+            explode(',', getenv('SIF_STUDENT_ECONOMIC_MINIMAL_READ_ROLES') ?: '')
         ))),
         'max_enrollments' => (int) (getenv('SIF_STUDENT_ECONOMIC_MAX_ENROLLMENTS') ?: 200),
     ],

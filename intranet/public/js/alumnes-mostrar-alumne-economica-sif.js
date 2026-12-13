@@ -352,6 +352,9 @@
             { type: 'Saldos en revisió', count: count(pending.credit_balances) },
             { type: 'Integritat del ledger', count: count(pending.ledger_integrity) }
         ].filter(function (row) { return row.count > 0; });
+        if (pending.credit_attribution_requires_review === true) {
+            rows.push({ type: 'Titularitat de saldos pendent de verificació per Facturació', count: '—' });
+        }
         appendTable(parent, 'Pendent / revisió', rows, [
             ['type', 'Àrea'],
             ['count', 'Elements']

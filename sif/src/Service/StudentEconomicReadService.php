@@ -127,22 +127,22 @@ final class StudentEconomicReadService
             $visibleInvoiceUuids
         );
 
-        $holderDocument = null;
-        foreach ($enrollments as $enrollment) {
-            $document = trim((string) ($enrollment['DNI'] ?? ''));
-            if ($document !== '') {
-                $holderDocument = $document;
-                break;
+        $creditAttribution = $this->reads->findCredits(
+            $this->sifDb,
+            $enrollments,
+            $visibleInvoiceUuids,
+            $fundMovements
+        );
+        $credits = $creditAttribution['owned'];
+        // Preserve the ledger amounts, but do not expose another holder's
+        // credit UUID through an otherwise authorized enrollment movement.
+        $ownedCreditUuids = array_fill_keys(array_column($credits, 'UUID_CREDIT'), true);
+        foreach ($fundMovements as &$movement) {
+            if (isset($movement['UUID_CREDIT']) && !isset($ownedCreditUuids[$movement['UUID_CREDIT']])) {
+                $movement['UUID_CREDIT'] = null;
             }
         }
-
-        $credits = $this->reads->findCredits(
-            $this->sifDb,
-            $enrollmentIds,
-            $visibleInvoiceUuids,
-            $fundMovements,
-            $holderDocument
-        );
+        unset($movement);
 
         $pendingActions = $this->reads->findPendingPaymentActions(
             $this->sifDb,
@@ -235,6 +235,10 @@ final class StudentEconomicReadService
                 'payment_actions' => $pendingActions,
                 'reconciliation_items' => $pendingReconciliation,
                 'credit_balances' => $this->projectCredits($creditReview, $projection),
+                // No count, holder, amount or UUID of unproven credits.
+                'credit_attribution_requires_review' => $projection === 'FULL'
+                    && ($actor['student_economic_scope']['all'] ?? false) === true
+                    && $creditAttribution['review_required'],
                 'ledger_integrity' => array_values(array_filter(
                     $fundBalances,
                     static fn (array $row): bool =>
@@ -290,7 +294,7 @@ final class StudentEconomicReadService
         foreach ($enrollments as $enrollment) {
             $id = (string) ((int) ($enrollment['ID'] ?? 0));
             $level = strtoupper((string) ($allowed[$id] ?? ''));
-            if (in_array($level, ['FULL', 'MINIMAL'], true)) {
+            if ($level === 'FULL' || ($level === 'MINIMAL' && strtoupper(trim((string) ($scope['projection'] ?? ''))) === 'MINIMAL')) {
                 $result[] = $enrollment;
             }
         }

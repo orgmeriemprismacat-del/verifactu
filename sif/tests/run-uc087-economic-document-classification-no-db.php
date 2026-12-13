@@ -13,8 +13,8 @@ final class Uc087EconomicDocumentPdo extends PDO
     public ?array $baseAnchor;
     public ?array $typedAnchor;
     public array $metadata = [
-        ['COLUMN_NAME' => 'TIPUS_DOCUMENT'],
-        ['COLUMN_NAME' => 'PAIS_EMISSOR_DOCUMENT'],
+        ['Field' => 'TIPUS_DOCUMENT'],
+        ['Field' => 'PAIS_EMISSOR_DOCUMENT'],
     ];
     public array $dniRows = [];
     public array $emailRows = [];
@@ -35,14 +35,14 @@ final class Uc087EconomicDocumentPdo extends PDO
     public function prepare(string $query, array $options = []): PDOStatement|false
     {
         $sql = preg_replace('/\s+/', ' ', trim($query));
-        if (!str_starts_with($sql, 'SELECT ') || preg_match('/^SELECT\s+\*/i', $sql) === 1) {
+        if ((!str_starts_with($sql, 'SELECT ') && !str_starts_with($sql, 'SHOW COLUMNS ')) || preg_match('/^SELECT\s+\*/i', $sql) === 1) {
             throw new RuntimeException('Unexpected non-explicit SELECT in economic document fixture');
         }
-        if (str_contains($sql, 'FROM information_schema.COLUMNS')) {
+        if (str_contains($sql, 'SHOW COLUMNS FROM inscripcions')) {
             $stage = 'metadata';
         } elseif (str_contains($sql, 'FROM inscripcions') && str_contains($sql, 'WHERE ID = ?')) {
             $stage = str_contains($sql, 'TIPUS_DOCUMENT') ? 'typed_anchor' : 'anchor';
-        } elseif (str_contains($sql, 'WHERE UPPER(TRIM(DNI)) = ?')) {
+        } elseif (str_contains($sql, 'WHERE BINARY DNI = BINARY ?')) {
             $stage = 'dni';
         } elseif (str_contains($sql, 'WHERE LOWER(TRIM(CORREU)) = ?')) {
             $stage = 'email';
@@ -140,7 +140,7 @@ final class Uc087EconomicQueryTripwire extends PDO
 
 $base = [
     'ID' => '42', 'NOM' => 'Person', 'COGNOMS' => 'Example',
-    'CORREU' => 'person@example.invalid', 'DNI' => ' abcd ',
+    'CORREU' => 'person@example.invalid', 'DNI' => 'ABCD',
     'TELEFON' => null, 'ADRECA' => null, 'CODI_POSTAL' => null,
     'POBLACIO' => null, 'PERFIL' => null, 'TITULACIO' => null,
 ];
@@ -204,31 +204,31 @@ $reject('typed anchor is checked even when omitted from matched rows', $db, 409)
 $db = $ready();
 $db->metadata = [];
 $db->dniRows = [$base, array_replace($base, ['ID' => '43'])];
-$accept('zero-column legacy schema remains compatible', $db, 'DNI', [42, 43]);
+$accept('zero-column legacy schema is anchor only', $db, 'ENROLLMENT_ONLY', [42]);
 $check('legacy schema has no typed anchor read', !in_array('typed_anchor', $db->stages, true));
 $db = $ready();
 $db->typedAnchor = $typed(42, null, null);
 $db->dniRows = [$typed(42, null, null), $typed(43, null, null)];
-$accept('two-column schema with all NULL classifications remains legacy-compatible', $db, 'DNI', [42, 43]);
+$accept('two-column schema with all NULL classifications is anchor only', $db, 'ENROLLMENT_ONLY', [42]);
 $db = $ready();
 $db->dniRows[] = $typed(44, null, null);
-$accept('known pair and wholly absent legacy classification stay compatible', $db, 'DNI', [42, 43, 44]);
+$accept('known pair excludes wholly absent legacy classification', $db, 'DNI', [42, 43]);
 $db = $ready();
 $accept('same known type/issuer pair is accepted without exposing classification', $db, 'DNI', [42, 43]);
-$check('DNI case and trim query binding stay unchanged', ($db->bound['dni'] ?? null) === ['ABCD']);
+$check('DNI literal query binding remains exact', ($db->bound['dni'] ?? null) === ['ABCD']);
 $db = $ready();
 $db->typedAnchor = $typed(42, 'PASSAPORT', 'ZZ');
 $db->dniRows = [$typed(42, 'PASSAPORT', 'ZZ'), $typed(43, 'PASSAPORT', 'ZZ')];
 $accept('contradiction guard does not add country admission policy', $db, 'DNI', [42, 43]);
 $db = $ready();
 $db->dniRows = [];
-$accept('empty match fallback strips anchor classification', $db, 'DNI', [42]);
+$reject('missing anchor in typed match refuses aggregation', $db, 409);
 
 $db = $ready();
-$db->metadata = [['COLUMN_NAME' => 'TIPUS_DOCUMENT']];
+$db->metadata = [['Field' => 'TIPUS_DOCUMENT']];
 $reject('partial physical schema refuses the classified read', $db, 503);
 $db = $ready();
-$db->metadata = [['COLUMN_NAME' => 'TIPUS_DOCUMENT'], ['COLUMN_NAME' => 'TIPUS_DOCUMENT']];
+$db->metadata = [['Field' => 'TIPUS_DOCUMENT'], ['Field' => 'TIPUS_DOCUMENT']];
 $reject('duplicate metadata cannot prove both physical columns', $db, 503);
 $db = $ready();
 $db->typedAnchor['DNI'] = 'DIFFERENT';
@@ -262,14 +262,17 @@ $db = $ready();
 $db->baseAnchor['DNI'] = '';
 $db->emailRows = [array_replace($base, ['DNI' => '']), array_replace($base, ['ID' => '43', 'DNI' => ''])];
 $db->faults['metadata'] = 'prepare_false';
-$accept('EMAIL_NAME keeps its original branch and output', $db, 'EMAIL_NAME', [42, 43]);
+$accept('EMAIL_NAME cannot authorize economic expansion', $db, 'ENROLLMENT_ONLY', [42]);
 $check('EMAIL_NAME does not depend on classification metadata',
-    $db->stages === ['anchor', 'email']
-    && ($db->bound['email'] ?? null) === ['person@example.invalid', 'PERSON', 'EXAMPLE']);
+    $db->stages === ['anchor']);
 $db = $ready();
 $db->baseAnchor['DNI'] = '';
 $db->baseAnchor['CORREU'] = '';
 $accept('ENROLLMENT_ONLY keeps its original fallback and output', $db, 'ENROLLMENT_ONLY', [42]);
 $check('ENROLLMENT_ONLY does not inspect classification metadata', $db->stages === ['anchor']);
 
-echo $passed . ' prepared classified economic read checks passed; no DB/DDL' . PHP_EOL;
+$db = $ready();
+$db->dniRows[] = array_replace($typed(44, 'PASSAPORT', 'FR'), ['DNI' => 'AB/CD']);
+$accept('different document bytes are excluded even if returned by the driver', $db, 'DNI', [42, 43]);
+
+echo $passed . ' classified economic read checks passed; no DB/DDL' . PHP_EOL;

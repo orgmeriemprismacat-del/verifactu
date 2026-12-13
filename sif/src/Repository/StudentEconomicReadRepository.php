@@ -25,73 +25,51 @@ final class StudentEconomicReadRepository
             throw SifException::notFound('Student enrollment not found');
         }
 
-        $document = mb_strtoupper(trim((string) ($anchor['DNI'] ?? '')), 'UTF-8');
-        $email = mb_strtolower(trim((string) ($anchor['CORREU'] ?? '')), 'UTF-8');
-        $name = mb_strtoupper(trim((string) ($anchor['NOM'] ?? '')), 'UTF-8');
-        $surname = mb_strtoupper(trim((string) ($anchor['COGNOMS'] ?? '')), 'UTF-8');
-
-        if ($document !== '') {
-            $classified = $this->hasDocumentClassificationColumns($legacyDb);
-            $classificationSelect = $classified ? self::DOCUMENT_CLASSIFICATION_SELECT : '';
-            $classifiedAnchor = null;
-            if ($classified) {
-                $classifiedAnchor = $this->findEnrollment($legacyDb, $anchorEnrollmentId, $classificationSelect);
-                if ($classifiedAnchor === null
-                    || mb_strtoupper(trim((string) ($classifiedAnchor['DNI'] ?? '')), 'UTF-8') !== $document) {
-                    throw SifException::conflict('Student enrollment changed during the identity read');
-                }
-            }
-            $rows = $this->readIdentityRows($legacyDb,
-                'SELECT ID, NOM, COGNOMS, CORREU, DNI, TELEFON, ADRECA,
-                        Codi_Postal AS CODI_POSTAL, Poblacio AS POBLACIO,
-                        PERFIL, Titulacio AS TITULACIO' . $classificationSelect . '
-                 FROM inscripcions
-                 WHERE UPPER(TRIM(DNI)) = ?
-                 ORDER BY ID ASC
-                 LIMIT ' . ($this->maxEnrollments + 1),
-                [$document]
-            );
-            $basis = 'DNI';
-        } elseif ($email !== '' && $name !== '' && $surname !== '') {
-            $rows = $this->readIdentityRows($legacyDb,
-                'SELECT ID, NOM, COGNOMS, CORREU, DNI, TELEFON, ADRECA,
-                        Codi_Postal AS CODI_POSTAL, Poblacio AS POBLACIO,
-                        PERFIL, Titulacio AS TITULACIO
-                 FROM inscripcions
-                 WHERE LOWER(TRIM(CORREU)) = ?
-                   AND UPPER(TRIM(NOM)) = ?
-                   AND UPPER(TRIM(COGNOMS)) = ?
-                 ORDER BY ID ASC
-                 LIMIT ' . ($this->maxEnrollments + 1),
-                [$email, $name, $surname]
-            );
-            $basis = 'EMAIL_NAME';
-        } else {
-            return [
-                'identity_basis' => 'ENROLLMENT_ONLY',
-                'enrollments' => [$anchor],
-            ];
+        // A document number is not a cross-country or cross-type identity.
+        // Compare persisted bytes; no normalization of foreign documents here.
+        $document = (string) ($anchor['DNI'] ?? '');
+        if (trim($document) === '' || !$this->hasDocumentClassificationColumns($legacyDb)) {
+            return ['identity_basis' => 'ENROLLMENT_ONLY', 'enrollments' => [$anchor]];
         }
 
+        $classificationSelect = self::DOCUMENT_CLASSIFICATION_SELECT;
+        $classifiedAnchor = $this->findEnrollment($legacyDb, $anchorEnrollmentId, $classificationSelect);
+        if ($classifiedAnchor === null || (string) ($classifiedAnchor['DNI'] ?? '') !== $document) {
+            throw SifException::conflict('Student enrollment changed during the identity read');
+        }
+        $rows = $this->readIdentityRows($legacyDb,
+            'SELECT ID, NOM, COGNOMS, CORREU, DNI, TELEFON, ADRECA,
+                    Codi_Postal AS CODI_POSTAL, Poblacio AS POBLACIO,
+                    PERFIL, Titulacio AS TITULACIO' . $classificationSelect . '
+             FROM inscripcions
+             WHERE BINARY DNI = BINARY ?
+             ORDER BY ID ASC
+             LIMIT ' . ($this->maxEnrollments + 1),
+            [$document]
+        );
         if (count($rows) > $this->maxEnrollments) {
             throw SifException::validation(
                 'Too many enrollments match the person identity; refine the identity before querying economics'
             );
         }
-
-        if ($basis === 'DNI' && $classified) {
-            // Unknown legacy rows do not choose a class. Every known pair,
-            // including the anchor, must agree before economics can be read.
-            $this->assertNoDocumentClassificationConflict(array_merge([$classifiedAnchor], $rows));
-            foreach ($rows as &$row) {
-                unset($row['TIPUS_DOCUMENT'], $row['PAIS_EMISSOR_DOCUMENT']);
-            }
-            unset($row);
+        $this->assertNoDocumentClassificationConflict(array_merge([$classifiedAnchor], $rows));
+        if ($classifiedAnchor['TIPUS_DOCUMENT'] === null) {
+            // Unknown classification never expands access to other enrollments.
+            return ['identity_basis' => 'ENROLLMENT_ONLY', 'enrollments' => [$anchor]];
         }
-
-        if ($rows === []) {
-            $rows = [$anchor];
+        $rows = array_values(array_filter($rows, static fn (array $row): bool =>
+            (string) ($row['DNI'] ?? '') === $document
+            && $row['TIPUS_DOCUMENT'] === $classifiedAnchor['TIPUS_DOCUMENT']
+            && $row['PAIS_EMISSOR_DOCUMENT'] === $classifiedAnchor['PAIS_EMISSOR_DOCUMENT']
+        ));
+        if (!in_array($anchorEnrollmentId, array_map(static fn (array $row): int => (int) $row['ID'], $rows), true)) {
+            throw SifException::conflict('Student enrollment changed during the identity read');
         }
+        foreach ($rows as &$row) {
+            unset($row['TIPUS_DOCUMENT'], $row['PAIS_EMISSOR_DOCUMENT']);
+        }
+        unset($row);
+        $basis = 'DNI';
 
         foreach ($rows as &$row) {
             $row['ID'] = (int) $row['ID'];
@@ -361,32 +339,31 @@ final class StudentEconomicReadRepository
 
     public function findCredits(
         \PDO $db,
-        array $enrollmentIds,
+        array $enrollments,
         array $invoiceUuids,
-        array $fundMovements,
-        ?string $holderDocument
+        array $fundMovements
     ): array {
+        $enrollmentIds = array_column($enrollments, 'ID');
         $credits = [];
         $creditUuids = $this->uniqueStrings(array_column($fundMovements, 'UUID_CREDIT'));
 
         if ($creditUuids !== []) {
             $marks = $this->marks(count($creditUuids));
-            $stmt = $db->prepare(
+            $rows = $this->readIdentityRows($db,
                 "SELECT UUID_CREDIT, HOLDER_TYPE, HOLDER_ID, HOLDER_NIF_CIF, HOLDER_NOM_RAO,
                         IMPORT_ORIGINAL, IMPORT_DISPONIBLE, SOURCE_TYPE, SOURCE_ID,
                         UUID_FACTURA_ORIGEN, UUID_FACTURA_RECTIFICATIVA, REVIEW_AFTER,
                         ESTAT, CREATED_AT
                  FROM credit_balance
-                 WHERE UUID_CREDIT IN ({$marks})"
+                 WHERE UUID_CREDIT IN ({$marks})", $creditUuids
             );
-            $stmt->execute($creditUuids);
-            $this->mergeByUuid($credits, $stmt->fetchAll(\PDO::FETCH_ASSOC), 'UUID_CREDIT');
+            $this->mergeByUuid($credits, $rows, 'UUID_CREDIT');
         }
 
         $ids = $this->positiveInts($enrollmentIds);
         if ($ids !== []) {
             $marks = $this->marks(count($ids));
-            $stmt = $db->prepare(
+            $rows = $this->readIdentityRows($db,
                 "SELECT UUID_CREDIT, HOLDER_TYPE, HOLDER_ID, HOLDER_NIF_CIF, HOLDER_NOM_RAO,
                         IMPORT_ORIGINAL, IMPORT_DISPONIBLE, SOURCE_TYPE, SOURCE_ID,
                         UUID_FACTURA_ORIGEN, UUID_FACTURA_RECTIFICATIVA, REVIEW_AFTER,
@@ -398,43 +375,91 @@ final class StudentEconomicReadRepository
                  ) OR (
                     UPPER(SOURCE_TYPE) IN ('INSCRIPCIO', 'ENROLLMENT')
                     AND SOURCE_ID IN ({$marks})
-                 )"
+                 )", array_merge($ids, $ids)
             );
-            $stmt->execute(array_merge($ids, $ids));
-            $this->mergeByUuid($credits, $stmt->fetchAll(\PDO::FETCH_ASSOC), 'UUID_CREDIT');
+            $this->mergeByUuid($credits, $rows, 'UUID_CREDIT');
         }
 
         $invoiceUuids = $this->uniqueStrings($invoiceUuids);
         if ($invoiceUuids !== []) {
             $marks = $this->marks(count($invoiceUuids));
-            $stmt = $db->prepare(
+            $rows = $this->readIdentityRows($db,
                 "SELECT UUID_CREDIT, HOLDER_TYPE, HOLDER_ID, HOLDER_NIF_CIF, HOLDER_NOM_RAO,
                         IMPORT_ORIGINAL, IMPORT_DISPONIBLE, SOURCE_TYPE, SOURCE_ID,
                         UUID_FACTURA_ORIGEN, UUID_FACTURA_RECTIFICATIVA, REVIEW_AFTER,
                         ESTAT, CREATED_AT
                  FROM credit_balance
                  WHERE UUID_FACTURA_ORIGEN IN ({$marks})
-                    OR UUID_FACTURA_RECTIFICATIVA IN ({$marks})"
+                    OR UUID_FACTURA_RECTIFICATIVA IN ({$marks})", array_merge($invoiceUuids, $invoiceUuids)
             );
-            $stmt->execute(array_merge($invoiceUuids, $invoiceUuids));
-            $this->mergeByUuid($credits, $stmt->fetchAll(\PDO::FETCH_ASSOC), 'UUID_CREDIT');
+            $this->mergeByUuid($credits, $rows, 'UUID_CREDIT');
         }
 
-        $document = mb_strtoupper(trim((string) $holderDocument), 'UTF-8');
-        if ($document !== '') {
-            $stmt = $db->prepare(
-                "SELECT UUID_CREDIT, HOLDER_TYPE, HOLDER_ID, HOLDER_NIF_CIF, HOLDER_NOM_RAO,
-                        IMPORT_ORIGINAL, IMPORT_DISPONIBLE, SOURCE_TYPE, SOURCE_ID,
-                        UUID_FACTURA_ORIGEN, UUID_FACTURA_RECTIFICATIVA, REVIEW_AFTER,
-                        ESTAT, CREATED_AT
-                 FROM credit_balance
-                 WHERE UPPER(TRIM(HOLDER_NIF_CIF)) = ?"
-            );
-            $stmt->execute([$document]);
-            $this->mergeByUuid($credits, $stmt->fetchAll(\PDO::FETCH_ASSOC), 'UUID_CREDIT');
+        // Related candidates are not necessarily owned by the student:
+        // payer, fiscal recipient, entity and gift beneficiary may differ.
+        // Never discover or authorize a credit by document, name or hash.
+        $owned = [];
+        $reviewRequired = false;
+        $holders = [];
+        foreach ($enrollments as $enrollment) {
+            $holders[(int) $enrollment['ID']] = (string) ($enrollment['DNI'] ?? '');
+        }
+        $visible = array_fill_keys($invoiceUuids, true);
+        $holderInvoices = [];
+        foreach ($credits as $credit) {
+            $holderId = (int) ($credit['HOLDER_ID'] ?? 0);
+            $holderType = strtoupper((string) ($credit['HOLDER_TYPE'] ?? ''));
+            $sourceType = strtoupper((string) ($credit['SOURCE_TYPE'] ?? ''));
+            $sourceId = (int) ($credit['SOURCE_ID'] ?? 0);
+            $origin = (string) ($credit['UUID_FACTURA_ORIGEN'] ?? '');
+            $rectification = (string) ($credit['UUID_FACTURA_RECTIFICATIVA'] ?? '');
+            $holderDocument = (string) ($credit['HOLDER_NIF_CIF'] ?? '');
+            $enrollmentHolder = in_array($holderType, ['INSCRIPCIO', 'ENROLLMENT'], true)
+                && isset($holders[$holderId]);
+            $sourceIsEnrollment = in_array($sourceType, ['INSCRIPCIO', 'ENROLLMENT'], true);
+            if (!$enrollmentHolder
+                || ($holderDocument !== '' && $holderDocument !== $holders[$holderId])
+                || ($sourceIsEnrollment && $sourceId !== $holderId)
+                || ($origin !== '' && !isset($visible[$origin]))
+                || ($rectification !== '' && !isset($visible[$rectification]))) {
+                $reviewRequired = true;
+                continue;
+            }
+
+            // A fiscal relationship must be anchored to this very enrollment,
+            // not merely to any invoice visible to the operator.
+            $invoiceProof = false;
+            if ($origin !== '' || $rectification !== '') {
+                if (!isset($holderInvoices[$holderId])) {
+                    $direct = $this->findInvoiceUuidsForEnrollments($db, [$holderId]);
+                    $holderInvoices[$holderId] = [$direct, $this->expandInvoiceRectificationClosure($db, $direct)];
+                }
+                [$direct, $closure] = $holderInvoices[$holderId];
+                if ($origin === '' || !in_array($origin, $direct, true)
+                    || ($rectification !== '' && !in_array($rectification, $closure, true))) {
+                    $reviewRequired = true;
+                    continue;
+                }
+                $invoiceProof = true;
+            }
+
+            $movementProof = false;
+            foreach ($fundMovements as $movement) {
+                if (($movement['UUID_CREDIT'] ?? null) === $credit['UUID_CREDIT']
+                    && ($movement['MOVEMENT_TYPE'] ?? null) === 'CREDIT_CREATE'
+                    && (int) ($movement['ID_INSC_ORIGEN'] ?? 0) === $holderId
+                    && (string) ($movement['UUID_FACTURA'] ?? '') === $origin) {
+                    $movementProof = true;
+                }
+            }
+            if (!$sourceIsEnrollment && !$invoiceProof && !$movementProof) {
+                $reviewRequired = true;
+                continue;
+            }
+            $owned[] = $credit;
         }
 
-        return array_values($credits);
+        return ['owned' => $owned, 'review_required' => $reviewRequired];
     }
 
     public function findPendingPaymentActions(\PDO $db, array $paymentUuids): array
@@ -521,15 +546,13 @@ final class StudentEconomicReadRepository
     private function hasDocumentClassificationColumns(\PDO $legacyDb): bool
     {
         $rows = $this->readIdentityRows($legacyDb,
-            "SELECT COLUMN_NAME FROM information_schema.COLUMNS
-             WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'inscripcions'
-               AND COLUMN_NAME IN ('TIPUS_DOCUMENT', 'PAIS_EMISSOR_DOCUMENT')",
+            "SHOW COLUMNS FROM inscripcions WHERE Field IN ('TIPUS_DOCUMENT', 'PAIS_EMISSOR_DOCUMENT')",
             []
         );
         if ($rows === []) {
             return false;
         }
-        $names = array_column($rows, 'COLUMN_NAME');
+        $names = array_column($rows, 'Field');
         sort($names);
         if (count($rows) !== 2 || $names !== ['PAIS_EMISSOR_DOCUMENT', 'TIPUS_DOCUMENT']) {
             throw SifException::unavailable('Student document classification schema requires review');
@@ -564,7 +587,7 @@ final class StudentEconomicReadRepository
         }
     }
 
-    /** Only identity/schema reads use this complete-read boundary. */
+    /** Complete-read boundary for identity/schema and credit candidates. */
     private function readIdentityRows(\PDO $db, string $sql, array $params): array
     {
         try {
