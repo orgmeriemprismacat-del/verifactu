@@ -12,17 +12,38 @@
         const message = panel.querySelector('#prisma-pay-code-status');
         const state = panel.querySelector('#prisma-pay-otp-verified');
         const payButton = root.querySelector('#form_enviar_dades');
+        const historical = panel.dataset.prismaHistoricalAccess === '1';
+        if (panel.dataset.prismaOtpInitialized === '1') return;
         if (!codeToken || !requested || !verifyButton || !codeInput || !step
-            || !message || !state || !payButton) return;
+            || !message || !state || (!historical && !payButton)) return;
+        panel.dataset.prismaOtpInitialized = '1';
         let working = false;
         function status(text) { message.textContent = text; }
         function locked() {
             state.value = '0';
+            if (historical) return;
             payButton.setAttribute('aria-disabled', 'true');
             payButton.setAttribute('tabindex', '-1');
             payButton.dataset.otpLocked = '1';
         }
-        function granted() {
+        function granted(result) {
+            if (historical) {
+                // A verified recovery result must point to the same canonical PAY
+                // route and a fresh opaque view. Never navigate an arbitrary URL.
+                const route = window.location.pathname.replace(/\/?$/, '/');
+                const redirect = result && result.redirect;
+                if (typeof redirect !== 'string' || !redirect.startsWith(route + '?view=')
+                    || !/^[a-f0-9]{16}$/.test(redirect.slice((route + '?view=').length))) {
+                    status('No podem completar l’accés. Torna a obrir l’enllaç original.');
+                    return;
+                }
+                state.value = '1';
+                requested.disabled = true;
+                verifyButton.disabled = true;
+                status('Accés verificat. Carregant el pagament…');
+                window.location.replace(redirect);
+                return;
+            }
             state.value = '1';
             step.hidden = true;
             requested.hidden = true;
@@ -57,7 +78,7 @@
             working = true; requested.disabled = true;
             status('Estem preparant el codi d’accés.');
             post('/sollicitarCodiPagament/').then(function (r) {
-                if (r.already_verified === true) { granted(); return; }
+                if (r.already_verified === true) { granted(r); return; }
                 step.hidden = false;
                 status('Consulta el correu autoritzat i introdueix el codi.');
                 codeInput.focus();
@@ -78,7 +99,7 @@
             working = true; verifyButton.disabled = true;
             status('Estem comprovant el codi.');
             post('/verificarCodiPagament/', { code }).then(function (r) {
-                if (r.verified === true) granted();
+                if (r.verified === true) granted(r);
                 else status('El codi no s’ha pogut verificar.');
             }).catch(function () {
                 status('Codi invàlid, caducat o accés no disponible.');
@@ -88,7 +109,7 @@
             if (event.key === 'Enter') { event.preventDefault(); verifyButton.click(); }
         });
         post('/estatCodiPagament/').then(function (r) {
-            if (r.verified === true) granted();
+            if (r.verified === true) granted(r);
         }).catch(function () {});
     };
 })(window);
