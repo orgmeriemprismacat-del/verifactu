@@ -17,6 +17,22 @@ final class TransitionalEnrollmentFundTransferGuardTest
         Assert::same(true,true);
     }
 
+    public function testOneTransferCannotMixPhysicalReceiptRoots(): void
+    {
+        $parts=[self::A=>1000,self::B=>2000];
+        Guard::assertSingleRootPlan($parts,[self::A=>self::A,self::B=>self::A]);
+        foreach ([
+            [self::A=>self::A,self::B=>self::B],
+            [self::A=>self::A],
+            [self::A=>self::A,self::B=>'unknown'],
+        ] as $roots) {
+            $failed=false;
+            try { Guard::assertSingleRootPlan($parts,$roots); }
+            catch (\DomainException) { $failed=true; }
+            Assert::same(true,$failed);
+        }
+    }
+
     public function testSameTotalDoesNotAuthorizeDifferentLot(): void
     {
         foreach ([
