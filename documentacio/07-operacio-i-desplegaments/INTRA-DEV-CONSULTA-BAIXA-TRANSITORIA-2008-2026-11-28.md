@@ -72,3 +72,5 @@ La casella només exclou el destinatari alumne. Resguard i Inscripcions mantenen
 Base 674cefb3. Cal conciliar els punts comuns de consulta.php, pàgina, lector i JS amb #2112 i #2179 abans d’integrar. Mantenir l’ordre del workflow existent i l’actualització WEB/Moodle, data, actor i motiu acumulat quan es connecti l’execució. El procediment manual només s’ha de fer pel circuit controlat amb evidència i conciliació, mai reenviant el formulari antic.
 
 Provat localment en PHP 8.3 WASM, Node amb jsdom i Chromium amb Bootstrap 5.3.3 a 390 i 1200 px, matrícula fictícia. Reproducció amb php intranet/tests/test-cancellation-transitional-draft-render.php --html | node intranet/tests/cancellation-modal.cjs (jsdom extern). Sense BD, dades reals, SMTP, SIF, PAY ni Moodle. No desplegat. Mantenir NO GO fins a acceptació conjunta.
+
+Reconciliada amb #1956 a 61f09b17 (quatre commits posteriors a e4d35894). La projecció del modal es manté indisponible si algun mètode queda en revisió. No s'obre gestió de pagador dins l'esborrany. Es preserven el lector i la navegació del pare per a la consulta habitual. Continuen pendents les proves d'integració amb #2179, #2112 i #2181.

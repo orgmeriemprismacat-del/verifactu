@@ -174,6 +174,17 @@ final class IntranetEnrollmentKindReader
                 if (count($contacts) !== 1) self::conflict();
                 $responsible = $contacts[0];
             }
+            // Legacy WEB tables may be MyISAM: no transaction snapshot is assumed.
+            // Revalidate the complete bounded scope and responsible before disclosure.
+            // This detects observed changes, not an atomic snapshot or an ABA guarantee.
+            $membersAgain = self::rows($db, self::MEMBERS_SQL, 'isis', [$id, $dni, $idpag, $kind]);
+            if ($membersAgain !== $members) self::conflict();
+            if ($kind === 'G') {
+                $contactsAgain = self::rows($db, self::RESPONSIBLE_SQL, 'isi', [$id, $dni, $idpag]);
+                if ($contactsAgain !== [$responsible]) self::conflict();
+            }
+            $rootsAgain = self::rows($db, self::ROOT_SQL, 'is', [$id, $dni]);
+            if ($rootsAgain !== [$root]) self::conflict();
             return self::render($root, $members, $responsible);
         } finally {
             if ($db->connexio instanceof mysqli) $db->desconectarBD();

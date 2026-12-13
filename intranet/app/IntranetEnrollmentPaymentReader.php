@@ -3,23 +3,28 @@ declare(strict_types=1);
 
 /**
  * Transitional #2006. Selected enrollment WEB projection and positive SIF
- * charge evidence only. Not a ledger, reconciliation or payment command.
+ * attributed payment-method evidence only. Not a ledger or payment command.
  */
 final class IntranetEnrollmentPaymentReader
 {
     public const SQL = 'SELECT A_PAGAR, PAGAMENT, `DATA PAG` AS DATA_PAG, IDPAG,
         pag_observacions AS PAG_OBSERVACIONS, FRACCIONAT, FRACCIO,
-        FACTURA_RELACIONADA, data_reclamacio AS DATA_RECLAMACIO, reclamat AS RECLAMAT
+        FACTURA_RELACIONADA, data_reclamacio AS DATA_RECLAMACIO, reclamat AS RECLAMAT, TIPUS_INSC
         FROM inscripcions WHERE ID = ? AND DNI = ? LIMIT 2';
 
     public static function read(int $id, string $dni, Usuari $user, ?callable $onProjection = null): string
     {
         try {
-            // The existing signed DEV-only #2005 reader enforces FULL
-            // economic scope. Do not bypass it with WEB data on denial/error.
+            // Reuse #2005's stronger attribution and historical document
+            // checks instead of duplicating them or inferring from invoices.
             require_once __DIR__ . '/SifInternalApiClient.php';
             [$actor, $roles] = SifAuthenticatedActor::fromUser($user);
-            $methods = (new SifInternalApiClient())->readEnrollmentDirectChargeMethods($actor, $roles, [$id]);
+            $client = new SifInternalApiClient();
+            $evidence = self::methodEvidence($id,
+                static fn (string $method): array =>
+                    $client->searchEnrollmentPaymentMethods($actor, $roles, $method, 0, [$id]));
+            require_once __DIR__ . '/Uc007InvoiceEntryPageTag.php';
+            $invoiceEntry = Uc007InvoiceEntryPageTag::render() !== '';
 
             // Revalidate the selected academic enrollment AFTER the SIF read;
             // never read the whole IDPAG family or use a client-supplied IDPAG.
@@ -48,8 +53,10 @@ final class IntranetEnrollmentPaymentReader
                     if (!$stmt->bind_result(...$bindings) || $stmt->fetch() !== true || $stmt->errno !== 0) {
                         throw new RuntimeException('WEB payment read incomplete');
                     }
-                    $html = self::render($row, $methods, $id);
-                    if ($onProjection !== null && $html !== self::unavailable()) {
+                    $html = self::render($row, $evidence, $id, $invoiceEntry,
+                        $onProjection === null && self::canOpenPayerManagement($row, $user));
+                    // #2008: only a complete scoped read may populate the draft.
+                    if ($onProjection !== null && $evidence['review'] === [] && $html !== self::unavailable()) {
                         $onProjection(array_intersect_key($row, array_flip(['A_PAGAR','PAGAMENT','FACTURA_RELACIONADA'])));
                     }
                     return $html;
@@ -67,6 +74,48 @@ final class IntranetEnrollmentPaymentReader
         }
     }
 
+    /** Existing OTP contact management only; this does not issue a PAY link. */
+    private static function canOpenPayerManagement(array $row, Usuari $user): bool
+    {
+        if (($row['TIPUS_INSC'] ?? null) !== 'I'
+            || getenv('SIF_PAYMENT_ACCESS_OTP_ENABLED') !== '1') return false;
+        try {
+            require_once __DIR__ . '/IntranetPaymentLinkAuthorization.php';
+            IntranetPaymentLinkAuthorization::assertCanWrite($user);
+            return true;
+        } catch (Throwable $ignored) {
+            return false;
+        }
+    }
+
+    /** Bounded to four canonical selectors for one selected enrollment. */
+    public static function methodEvidence(int $id, callable $search): array
+    {
+        if ($id < 1 || $id > 2147483647) throw new InvalidArgumentException('Invalid enrollment');
+        $matched = [];
+        $review = [];
+        $completed = 0;
+        foreach (['TPV', 'Transferència', 'Manual', 'Compensació'] as $method) {
+            try {
+                $page = $search($method);
+            } catch (RuntimeException $error) {
+                if ($error->getCode() !== 409) throw $error;
+                $review[] = $method;
+                continue;
+            }
+            if (!is_array($page) || !array_key_exists('next_after', $page)
+                || $page['next_after'] !== null
+                || !in_array($page['matches'] ?? null, [[], [$id]], true)) {
+                throw new RuntimeException('Invalid payment method evidence');
+            }
+            ++$completed;
+            if ($page['matches'] === [$id]) $matched[] = $method;
+        }
+        // Do not display WEB payment fields if no FULL-scope read succeeded.
+        if ($completed === 0) throw new RuntimeException('Payment method evidence unavailable');
+        return ['matched' => $matched, 'review' => $review];
+    }
+
     private static function escape(mixed $value): string
     {
         return htmlspecialchars((string) ($value ?? ''), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
@@ -80,7 +129,8 @@ final class IntranetEnrollmentPaymentReader
             . 'No es pot confirmar l’estat del pagament.</p></section>';
     }
 
-    public static function render(array $row, array $methods, int $id): string
+    public static function render(array $row, array $evidence, int $id, bool $invoiceEntry = false,
+        bool $payerEntry = false): string
     {
         $labels = [
             'A_PAGAR' => 'A PAGAR', 'PAGAMENT' => 'PAGAT', 'DATA_PAG' => 'DATA PAGAMENT',
@@ -89,19 +139,13 @@ final class IntranetEnrollmentPaymentReader
             'FACTURA_RELACIONADA' => 'REFERÈNCIA FACTURA WEB',
             'DATA_RECLAMACIO' => 'DATA RECLAMACIÓ', 'RECLAMAT' => 'RECLAMAT',
         ];
-        $names = [];
-        foreach ($methods as $method) {
-            if (!is_array($method) || ($method['enrollment_id'] ?? null) !== $id
-                || !is_string($method['method'] ?? null)) {
-                return self::unavailable();
-            }
-            $name = match ($method['method']) {
-                'REDSYS' => 'TPV (Redsys)',
-                'TRANSFERENCIA' => 'Transferència',
-                'MANUAL' => 'Manual',
-                default => $method['method'],
-            };
-            $names[$name] = true;
+        $names = $evidence['matched'] ?? null;
+        $review = $evidence['review'] ?? null;
+        $allowed = ['TPV', 'Transferència', 'Manual', 'Compensació'];
+        if (!is_array($names) || !is_array($review) || !array_is_list($names) || !array_is_list($review)
+            || array_diff($names, $allowed) !== [] || array_diff($review, $allowed) !== []
+            || array_intersect($names, $review) !== [] || $id < 1 || $id > 2147483647) {
+            return self::unavailable();
         }
         $html = '<section id="prisma-academic-payment" class="d-flex flex-column align-items-center my-2">'
             . '<p class="titol-apartat">Dades pagament</p>'
@@ -123,11 +167,31 @@ final class IntranetEnrollmentPaymentReader
             $html .= '</div>';
         }
         $html .= '</div><div class="w-100 text-start mt-2"><p class="small text-muted mb-0">'
-            . 'MÈTODES DE COBRAMENT DIRECTE CONFIRMAT — EVIDÈNCIA SIF</p><p class="mb-1 text-break">'
-            . self::escape($names === [] ? 'Sense evidència directa disponible' : implode(' · ', array_keys($names)))
-            . '</p><p class="small text-muted mb-2">Aquesta consulta no acredita l’absència de cobraments, '
-            . 'ni reconstrueix l’històric, les compensacions, les devolucions o els saldos.</p>'
-            . '<p class="small mb-0" role="status">Edició, desar i enviar, recordatoris, enllaços i cobrament '
+            . 'MÈTODES AMB EVIDÈNCIA ATRIBUÏDA SIF O HISTÒRIC WEB VERIFICAT</p><p class="mb-1 text-break">'
+            . self::escape($names === [] ? 'Sense coincidències acreditades en els mètodes consultats' : implode(' · ', $names))
+            . '</p><p class="small text-muted mb-2">La compensació no és un nou cobrament extern. '
+            . 'La transferència pot incloure l’històric Caixa/BBVA. Aquesta evidència no acredita el saldo, '
+            . 'la conciliació d’imports ni l’absència de cobraments.</p>';
+        if ($review !== []) {
+            $html .= '<p class="alert alert-warning" role="status">Atribució pendent de conciliar: '
+                . self::escape(implode(' · ', $review)) . '. No es pot garantir el resultat d’aquests mètodes.</p>';
+        }
+        if ($invoiceEntry) {
+            // Same canonical enrollment fragment as the existing row action.
+            // The UC007 destination independently rechecks ACL and resolves
+            // zero/one/multiple invoices, including new SIF-only documents.
+            $html .= '<p><a class="btn btn-outline-primary" href="/alumnes/factura/#/enrollment/'
+                . $id . '" target="_blank" rel="noopener noreferrer">Consultar factures de la matrícula</a></p>';
+        } else {
+            $html .= '<p class="small text-muted">Consulta directa de factures no habilitada.</p>';
+        }
+        if ($payerEntry && ($row['TIPUS_INSC'] ?? null) === 'I') {
+            // Prefill only; the destination checks its own permission, OTP
+            // policy, signed request and CSRF before any contact mutation.
+            $html .= '<p><a class="btn btn-outline-primary" href="/alumnes-autoritzar-pagador.php?id_insc='
+                . $id . '" target="_blank" rel="noopener noreferrer">Consultar o gestionar el pagador autoritzat (OTP)</a></p>';
+        }
+        $html .= '<p class="small mb-0" role="status">Edició, desar i enviar, recordatoris, enllaços i cobrament '
             . 'continuen bloquejats fins a l’acceptació del circuit transitori.</p></div></section>';
         return $html;
     }
