@@ -59,6 +59,15 @@ final class TransitionalEnrollmentFundSnapshot
                 if ($p['TIPUS_MOVIMENT'] !== 'CHARGE' || $p['ESTAT'] !== 'CONFIRMED') {
                     throw new \DomainException('REVIEW: receipt not confirmed');
                 }
+                // The existing attribution reconciler includes historical rows.
+                // Until reversal attribution is independently verified, a reversed
+                // allocation anywhere on this physical receipt is not a safe root.
+                if (self::rows($db, "SELECT r.ID FROM enrollment_fund_movement r
+                    JOIN enrollment_fund_movement m ON m.UUID_MOVEMENT=r.REVERSES_UUID_MOVEMENT
+                    WHERE m.UUID_PAYMENT=? AND m.MOVEMENT_TYPE='EXTERNAL_ALLOCATION'
+                    AND r.MOVEMENT_TYPE='REVERSAL' ORDER BY r.ID FOR UPDATE", [$payment]) !== []) {
+                    throw new \DomainException('REVIEW: reversed receipt attribution');
+                }
                 $allocation = 0;
                 foreach (self::rows($db, 'SELECT IMPORT_ASSIGNAT FROM payment_allocation
                     WHERE UUID_PAYMENT=? AND UUID_FACTURA=? ORDER BY ID FOR UPDATE', [$payment, $invoice]) as $a) {
