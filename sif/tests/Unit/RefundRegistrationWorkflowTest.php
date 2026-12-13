@@ -206,6 +206,27 @@ final class RefundRegistrationWorkflowTest
         Assert::same(1, $f->db->paymentInsertAttempts);
     }
 
+
+    public function testContextualPreviewResolvesOnlyUniqueImportedVerifiedReceipt(): void
+    {
+        $f = $this->fixture();
+        $f->config['refund_registration']['transitional_only'] = true;
+        $digest = $f->evidence['source_evidence_sha256'];
+        $command = ['action' => 'preview_pending_refund', 'pending_case_id' => RefundWorkflowPdo::PENDING_CASE,
+            'source_sha256' => $digest];
+        Assert::throws(SifException::class, fn () => $this->command($f, $command), 409);
+        $f->db->state['imported_refund_evidence'][$digest] = [
+            ['RESOURCE_ID' => $f->evidence['evidence_id']], ['RESOURCE_ID' => str_repeat('b', 64)]];
+        Assert::throws(SifException::class, fn () => $this->command($f, $command), 409);
+        $f->db->state['imported_refund_evidence'][$digest] = [['RESOURCE_ID' => $f->evidence['evidence_id']]];
+        Assert::throws(SifException::class, fn () => $this->command($f, $command + ['amount' => '60.00']), 422);
+        $preview = $this->command($f, $command);
+        Assert::same('PREVIEWED', $preview['state']);
+        Assert::same('FAC044:' . RefundWorkflowPdo::PENDING_CASE, $preview['proposal']['decision_ref']);
+        Assert::same('60.00', $preview['proposal']['amount']);
+        Assert::same(0, $f->db->paymentInsertAttempts);
+    }
+
     public function testMultipleEnrollmentsOfOneInvoiceAreAggregatedExactly(): void
     {
         $f = $this->fixture();

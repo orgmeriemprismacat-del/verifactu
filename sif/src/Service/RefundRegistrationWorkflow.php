@@ -157,6 +157,9 @@ final class RefundRegistrationWorkflow
             $input = RefundRegistrationRequest::normalize($raw);
             $role = $this->authorize($actor, $input['action']);
             $audit['actor_role'] = $role;
+            if ($input['action'] === 'preview_pending_refund') {
+                $input = $this->resolvePendingPreview($input, $audit);
+            }
             $caseId = $input['action'] === 'preview_refund'
                 ? $this->caseId($this->evidence($input['evidence_id'], $audit)) : $input['case_id'];
             $lockName = 'sif:uc028:' . substr($caseId, 0, 48);
@@ -204,6 +207,45 @@ final class RefundRegistrationWorkflow
         // redact it only at this outward boundary, retaining the actual identity in private audit/journal.
         if (isset($result['payment_idempotency_key'])) $result['payment_idempotency_key'] = $this->paymentKey($result['case_id']);
         return $result;
+    }
+
+
+    /**
+     * FAC044 supplies its case and digest of the uploaded receipt; never an
+     * amount, payer, technical evidence ID or arbitrary approval reference.
+     * Only an already independently verified and imported private attestation
+     * can be used. The existing preview/confirm path still verifies all money.
+     */
+    private function resolvePendingPreview(array $input, array $context): array
+    {
+        if (($this->config['refund_registration']['transitional_only'] ?? false) !== true) {
+            throw SifException::forbidden('Contextual refund registration requires transitional mode');
+        }
+        $id = $input['pending_case_id'];
+        // Preliminary ACL before looking up proof; the transaction rechecks
+        // access and the exact reservation before constructing a new preview.
+        $access = RefundRegistrationSql::one($this->db, 'SELECT c.case_id FROM pending_refund_case c
+            JOIN pending_refund_access a ON c.case_id=a.case_id
+            WHERE c.case_id=? AND a.actor_id=? AND a.can_manage=1', [$id, $context['actor_id']]);
+        if ($access === null) throw SifException::forbidden('Pending refund is not available to this operator');
+        $rows = RefundRegistrationSql::rows($this->db, "SELECT DISTINCT RESOURCE_ID FROM sif_audit_event
+            WHERE RESOURCE_TYPE='REFUND_EVIDENCE' AND ACTION='REFUND_EVIDENCE_IMPORTED'
+            AND RESULT='SUCCEEDED' AND SOURCE_ENVIRONMENT=?
+            AND JSON_UNQUOTE(JSON_EXTRACT(CHANGESET_JSON,'$.source_sha256'))=?
+            LIMIT 2", [$context['source_environment'], $input['source_sha256']]);
+        if (count($rows) !== 1 || !is_string($rows[0]['RESOURCE_ID'])
+            || !preg_match('/^[a-f0-9]{64}$/D', $rows[0]['RESOURCE_ID'])) {
+            throw SifException::conflict('Receipt requires one independently verified private attestation');
+        }
+        $evidenceId = $rows[0]['RESOURCE_ID'];
+        $evidence = $this->evidence($evidenceId, $context);
+        if (!is_string($evidence['source_evidence_sha256'] ?? null)
+            || !hash_equals($input['source_sha256'], $evidence['source_evidence_sha256'])) {
+            throw SifException::conflict('Receipt differs from verified private attestation');
+        }
+        return ['action' => 'preview_refund', 'evidence_id' => $evidenceId,
+            'reason_code' => 'FAC044_VERIFIED_RETURN', 'reason' => 'Retorn efectiu acreditat · Gestió de devolucions',
+            'decision_ref' => 'FAC044:' . $id];
     }
 
     private function authorize(array $actor, string $action): string
