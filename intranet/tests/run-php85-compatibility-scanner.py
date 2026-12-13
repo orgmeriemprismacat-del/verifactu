@@ -6,6 +6,9 @@ import sys
 import tempfile
 
 SCANNER = pathlib.Path(sys.argv[1]) if len(sys.argv) > 1 else pathlib.Path(__file__).resolve().parents[1] / 'tools' / 'check-php85-compatibility.php'
+PHP = sys.argv[2] if len(sys.argv) > 2 else 'php'
+if len(sys.argv) > 3:
+    raise SystemExit('Usage: run-php85-compatibility-scanner.py [scanner] [php]')
 OLD = '''<?php
 $a[null];
 $a['x'][NULL];
@@ -46,7 +49,7 @@ with tempfile.TemporaryDirectory() as tmp:
     source = pathlib.Path(tmp) / 'fixture.php'
     for fixture, expected, code in [(OLD, EXPECTED, 1), (CLEAN, [], 0)]:
         source.write_text(fixture, encoding='utf-8')
-        result = subprocess.run(['php', str(SCANNER), tmp], capture_output=True, text=True, check=False)
+        result = subprocess.run([PHP, str(SCANNER), tmp], capture_output=True, text=True, check=False, timeout=30)
         findings = [line.split(': ', 1)[1] for line in result.stdout.splitlines() if line.startswith('fixture.php:')]
         if result.returncode != code or findings != expected or result.stderr:
             raise SystemExit(f'FAIL: exit={result.returncode} findings={findings!r}\n{result.stdout}\n{result.stderr}')
