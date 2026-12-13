@@ -36,6 +36,15 @@ try {
     $q->transition($actor,'Fixture',$id,1,'split','test',[3500]);
     reject044(fn()=>$q->transition($actor,'Fixture',$id,1,'split','test',[3501]));
     expect044($q->reservations(10001234)[$lot]===3500);
+    $snapshot=fn()=>['ledger_cents'=>10000,'web_cents'=>10000,'protected_cents'=>1000,
+        'receipts_verified'=>true,'owner_verified'=>true,'eligible_lots'=>[$lot=>7000,'second'=>3000]];
+    $view=$q->lockedAvailability(10001234,$snapshot);
+    expect044($view['available_cents']===5500 && $view['available_by_lot'][$lot]===3500);
+    $q->assertAvailableDebit(10001234,[$lot=>3500,'second'=>2000],$snapshot);
+    reject044(fn()=>$q->assertAvailableDebit(10001234,[$lot=>3501],$snapshot));
+    reject044(fn()=>$q->assertAvailableDebit(10001234,[$lot=>3500,'second'=>2001],$snapshot));
+    $stale=fn()=>['eligible_lots'=>[$lot=>3499,'second'=>6501]]+$snapshot();
+    reject044(fn()=>$q->assertAvailableDebit(10001234,['second'=>100],$stale));
     $q->transition($actor,'Fixture',$id,2,'note','nota');
     expect044($q->inbox($actor)[0]['authorized_cents']===3500);
     $db->exec('ROLLBACK TO SAVEPOINT before_split');

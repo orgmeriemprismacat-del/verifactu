@@ -62,6 +62,63 @@ final class PendingRefundCases
     }
 
     /**
+     * Server-side guard for other debits and new reservations. The snapshot
+     * supplies gross eligible lots BEFORE FAC044 and must read them under lock.
+     * Call in the debit transaction. Never add the lot caps to the global cap.
+     */
+    public function lockedAvailability(int $enrollment, callable $snapshot): array
+    {
+        $held=$this->reservations($enrollment);
+        $source=$snapshot($this->db,$enrollment);
+        $this->transactionRequired();
+        return self::availabilityForLots($source,$held);
+    }
+
+    public static function availabilityForLots(array $source,array $held): array
+    {
+        if (!class_exists(Availability::class)) throw new \LogicException('Missing #2182 availability policy');
+        foreach (['ledger_cents','web_cents'] as $field) {
+            self::requireValid(is_int($source[$field]??null) && $source[$field]>=0);
+        }
+        foreach ($held as $lot=>$amount) {
+            self::requireValid(is_string($lot) && is_int($amount) && $amount>0);
+        }
+        $view=Availability::calculate($source['ledger_cents'],$source['web_cents'],
+            $source['protected_cents']??null,array_sum($held),
+            ($source['receipts_verified']??null)===true,($source['owner_verified']??null)===true);
+        if ($view['status']!=='CALCULATED') return $view+['available_by_lot'=>[]];
+        $gross=$source['eligible_lots']??null;
+        $free=[];
+        $review=$view;
+        $review['status']='REVIEW';
+        $review['reason']='UNRECONCILED_LOT_RESERVATIONS';
+        $review['available_cents']=0;
+        $review['available_by_lot']=[];
+        if (!is_array($gross) || array_diff_key($held,$gross)) return $review;
+        foreach ($gross as $lot=>$amount) {
+            $reserved=$held[$lot]??0;
+            if (!is_string($lot) || !is_int($amount) || $amount<$reserved || $amount>$source['ledger_cents']) {
+                return $review;
+            }
+            $free[$lot]=min($amount-$reserved,$view['available_cents']);
+        }
+        if (array_sum($gross)>$source['ledger_cents']) return $review;
+        $view['available_cents']=min($view['available_cents'],array_sum($free));
+        return $view+['available_by_lot'=>$free];
+    }
+
+    /** Validate the exact debit, including combined limits across several lots. */
+    public function assertAvailableDebit(int $enrollment,array $parts,callable $snapshot): void
+    {
+        $view=$this->lockedAvailability($enrollment,$snapshot);
+        self::requireValid($parts!==[] && $view['status']==='CALCULATED');
+        foreach ($parts as $lot=>$amount) {
+            self::requireValid(is_int($amount) && $amount>0 && $amount<=($view['available_by_lot'][$lot]??0));
+        }
+        self::requireValid(array_sum($parts)<=$view['available_cents']);
+    }
+
+    /**
      * Trusted producer only (#2006/#2007/#2008). No HTTP creation from a browser.
      * snapshot re-reads reconciled owner, UC090 exclusions, funds and locked provenance
      * per enrollment, before subtracting this queue. Never accept a browser balance.
@@ -114,15 +171,7 @@ final class PendingRefundCases
             return $old['case_id'];
         }
         foreach ($byEnrollment as $enrollment => $parts) {
-            $held = $this->reservations($enrollment);
-            $s = $snapshot($this->db, $enrollment);
-            $view = Availability::calculate($s['ledger_cents'],$s['web_cents'],$s['protected_cents'],
-                array_sum($held),$s['receipts_verified'],$s['owner_verified']);
-            self::requireValid($view['status']==='CALCULATED' && array_sum($parts)<=$view['available_cents']);
-            foreach ($parts as $lot => $n) {
-                $free = $s['eligible_lots'][$lot] ?? null;
-                self::requireValid(is_int($free) && $n <= $free - ($held[$lot] ?? 0));
-            }
+            $this->assertAvailableDebit($enrollment,$parts,$snapshot);
         }
         self::requireValid($this->db->inTransaction());
         $this->query('INSERT INTO pending_refund_case
