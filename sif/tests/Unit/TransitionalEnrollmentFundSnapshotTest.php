@@ -1,0 +1,60 @@
+<?php
+declare(strict_types=1);
+
+namespace Prisma\Sif\Tests\Unit;
+
+use Prisma\Sif\Service\TransitionalEnrollmentFundSnapshot as Snapshot;
+use Prisma\Sif\Tests\Support\Assert;
+
+final class TransitionalEnrollmentFundSnapshotTest
+{
+    public function testSeparateConfirmedFractionsAndPartialConsumption(): void
+    {
+        $credits=['A'=>6000,'B'=>6000];
+        $debits=['T'=>2500,'R'=>1000];
+        $links=[
+            ['source'=>'A','debit'=>'T','cents'=>2500],
+            ['source'=>'B','debit'=>'R','cents'=>1000],
+        ];
+        Assert::same(['A'=>3500,'B'=>5000],Snapshot::residualLots($credits,$debits,$links,8500));
+    }
+
+    public function testOneDebitAcrossMultipleReceipts(): void
+    {
+        Assert::same(['B'=>4000],Snapshot::residualLots(
+            ['A'=>6000,'B'=>6000],['T'=>8000],[
+                ['source'=>'A','debit'=>'T','cents'=>6000],
+                ['source'=>'B','debit'=>'T','cents'=>2000],
+            ],4000
+        ));
+    }
+
+    public function testNoReceiptsEvenIfInvoiceWasIssued(): void
+    {
+        Assert::same([],Snapshot::residualLots([],[],[],0));
+    }
+
+    public function testInconsistentProvenanceNeverMakesFundsAvailable(): void
+    {
+        $cases=[
+            [['A'=>6000],['T'=>2000],[],4000],
+            [['A'=>6000],['T'=>2000],[['source'=>'B','debit'=>'T','cents'=>2000]],4000],
+            [['A'=>6000],[],[['source'=>'A','debit'=>'R','cents'=>2000]],4000],
+            [['A'=>6000],['T'=>7000],[['source'=>'A','debit'=>'T','cents'=>7000]],0],
+            [['A'=>6000],['T'=>2000],[['source'=>'A','debit'=>'T','cents'=>1000],
+                ['source'=>'A','debit'=>'T','cents'=>1000]],4000],
+            [['A'=>6000],[],[],5999],
+            [['A'=>-1],[],[],0],
+            [['A'=>PHP_INT_MAX,'B'=>1],[],[],PHP_INT_MAX],
+        ];
+        foreach ($cases as [$credits,$debits,$links,$ledger]) {
+            $failed=false;
+            try {
+                Snapshot::residualLots($credits,$debits,$links,$ledger);
+            } catch (\DomainException) {
+                $failed=true;
+            }
+            Assert::same(true,$failed);
+        }
+    }
+}
