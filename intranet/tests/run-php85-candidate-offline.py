@@ -64,7 +64,12 @@ def check(label, command, timeout=120):
 
 def lint(binary):
     total = failures = 0
-    for directory, dirs, names in os.walk(ROOT, followlinks=False):
+    def walk_error(exc):
+        nonlocal failures
+        failures += 1
+        print(f"UNVERIFIED directory traversal: {exc}", flush=True)
+
+    for directory, dirs, names in os.walk(ROOT, followlinks=False, onerror=walk_error):
         for name in sorted(dirs):
             if (Path(directory) / name).is_symlink():
                 dirs.remove(name)
