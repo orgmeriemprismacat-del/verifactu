@@ -198,8 +198,9 @@ final class TransitionalEnrollmentFundSnapshot
             'document_line_net_cents'=>null,'effective_fiscal_coverage_status'=>'REVIEW_FISCAL_COVERAGE'];
         if ($line===null||$enrollment<=0
             ||($line['SOURCE_TYPE']??null)!=='INSCRIPCIO'
-            ||(string)($line['SOURCE_ID']??'')!==(string)$enrollment
-            ||!is_scalar($line['ID']??null)||!ctype_digit((string)$line['ID'])
+            ||(!is_int($line['SOURCE_ID']??null)&&!is_string($line['SOURCE_ID']??null))
+            ||(string)$line['SOURCE_ID']!==(string)$enrollment
+            ||(!is_int($line['ID']??null)&&!is_string($line['ID']??null))||!ctype_digit((string)$line['ID'])
             ||(int)$line['ID']<=0||(string)(int)$line['ID']!==(string)$line['ID'])
             return $out;
         try {$cents=self::cents($line['TOTAL']??null);}
