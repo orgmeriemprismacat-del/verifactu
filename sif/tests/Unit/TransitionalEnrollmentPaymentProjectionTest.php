@@ -54,6 +54,22 @@ final class TransitionalEnrollmentPaymentProjectionTest
         }
     }
 
+    public function testRecoveryDispositionRequiresWholeScope():void
+    {
+        $p=P::plan('TRANSFER',[['movement_uuid'=>self::A,'origin'=>1,'destination'=>2,'cents'=>3000]],
+            [1=>['idpag'=>11,'before_cents'=>5000],2=>['idpag'=>12,'before_cents'=>1000]]);
+        Assert::same('APPLY',P::recoveryDisposition($p,[1=>5000,2=>1000]));
+        Assert::same('ALREADY_APPLIED',P::recoveryDisposition($p,[2=>4000,1=>2000]));
+        foreach ([
+            [1=>2000,2=>1000],[1=>5000,2=>4000],[1=>4000,2=>1000],
+            [1=>5000],[1=>5000,2=>1000,3=>0],[1=>'5000',2=>1000],
+        ] as $current) {
+            $failed=false;
+            try {P::recoveryDisposition($p,$current);} catch (\DomainException) {$failed=true;}
+            Assert::same(true,$failed);
+        }
+    }
+
     public function testAmbiguityAndTamperingFailClosed():void
     {
         $e=['movement_uuid'=>self::A,'origin'=>1,'destination'=>2,'cents'=>100];
