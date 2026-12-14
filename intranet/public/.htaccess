@@ -41,3 +41,5 @@ RewriteRule ^cursos/previ-inici-cursos/duplicats/?$ cursos-previ-inici-cursos-du
 
 # CUR-019: consulta i estat academic (DEV).
 RewriteRule ^cursos/fi-cursos/curs-superat-no-superat/?$ cursos-fi-cursos-curs-superat-no-superat.php [END,QSA]
+# CUR-026, fixed authenticated academic gateway.
+RewriteRule ^cursos/ultimes-tasques/fer-informes-educacio/?$ cursos-ultimes-tasques-fer-informes-educacio.php [END,QSA]

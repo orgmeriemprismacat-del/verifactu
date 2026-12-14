@@ -27,11 +27,11 @@ Fonts: [original](../../original/intranet/), [codi-drive](../../codi-drive/intra
 | Estat de desenvolupament | Files |
 | --- | ---: |
 | 🔵 MAIN · codi present | 61 |
-| 🟠 PARCIAL | 25 |
-| 🔴 PENDENT | 72 |
+| 🟠 PARCIAL | 27 |
+| 🔴 PENDENT | 69 |
 | ⚪ REVISAR | 7 |
 | 🟠 BRANCA | 14 |
-| ⚪ BACKLOG | 24 |
+| ⚪ BACKLOG | 23 |
 | Total de files funcionals | 203 |
 
 El recompte és de files agrupades de treball, **no** una mesura percentual de completitud. El desplegament i les proves reals no s'han verificat en aquesta passada; les evidències estàtiques/simulades de les PR revisades s'indiquen amb abast limitat.
@@ -161,7 +161,7 @@ El recompte és de files agrupades de treball, **no** una mesura percentual de c
 | CUR-023 | Fi: pujar GTAF | [cursos-fi-cursos-pujar-gtaf.php](../../original/intranet/cursos-fi-cursos-pujar-gtaf.php) | — | 🔴 PENDENT | Pàgina original no localitzada | NV | NV | NV | NV | [#1575](https://github.com/orgmeriemprismacat-del/verifactu/issues/1575) | Validar format i selecció. |
 | CUR-024 | Últimes tasques: bloquejar cursos | [cursos-ultimes-tasques-bloquejar-cursos.php](../../original/intranet/cursos-ultimes-tasques-bloquejar-cursos.php) | — | 🔴 PENDENT | Pàgina original no localitzada | NV | NV | NV | NV | [#1575](https://github.com/orgmeriemprismacat-del/verifactu/issues/1575) | Validar data bloqueig i Moodle. |
 | CUR-025 | Últimes tasques: actualitzar curs superat | [cursos-ultimes-tasques-curs-superat.php](../../original/intranet/cursos-ultimes-tasques-curs-superat.php) | — | 🔴 PENDENT | Pàgina original no localitzada | NV | NV | NV | NV | [#1575](https://github.com/orgmeriemprismacat-del/verifactu/issues/1575) | Provar actualització i notificació. |
-| CUR-026 | Últimes tasques: informes Educació | [cursos-ultimes-tasques-fer-informes-educacio.php](../../original/intranet/cursos-ultimes-tasques-fer-informes-educacio.php) | — | 🔴 PENDENT | Pàgina original no localitzada | NV | NV | NV | NV | [#1575](https://github.com/orgmeriemprismacat-del/verifactu/issues/1575) | Recuperar fitxer, dates i validació. |
+| CUR-026 | Últimes tasques: informes Educació | [PHP](../../codi-drive/intranet-actual/cursos-ultimes-tasques-fer-informes-educacio.php)<br>[JS](../../codi-drive/intranet-actual/js/cursos-ultimes-tasques-fer-informes-educacio.js) | [gateway](../../intranet/public/cursos-ultimes-tasques-fer-informes-educacio.php)<br>[servei](../../intranet/app/IntranetEducationReports.php)<br>[runbook](../../intranet/tools/education-reports/README.md) | 🟠 PARCIAL | Ruta DEV; apartats READ/WRITE; escriptura opt-in, writer WEB separat i taules InnoDB; TXT privat | NV | NV | NV | NV | [#1575](https://github.com/orgmeriemprismacat-del/verifactu/issues/1575) | Verificar inventari TXT, abast GTAF, motors i comptes WEB; executar proves i acceptació DEV. |
 | CUR-027 | Últimes tasques: informes FISS | [cursos-ultimes-tasques-fer-informes-fiss.php](../../original/intranet/cursos-ultimes-tasques-fer-informes-fiss.php) | — | 🔴 PENDENT | Pàgina original no localitzada | NV | NV | NV | NV | [#1575](https://github.com/orgmeriemprismacat-del/verifactu/issues/1575) | Recuperar fitxer i dates. |
 
 ### Comunicats

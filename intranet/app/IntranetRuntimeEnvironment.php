@@ -88,6 +88,10 @@ final class IntranetRuntimeEnvironment
             'UC107_RECOVERY_SECRETARY_HMAC_SECRET',
             // Private code root used by the signed secretary handoff.
             'PRISMA_COURSE_ACCESS_CODE_ROOT',
+            'INTRA_EDUCATION_REPORTS_WRITE_ENABLED',
+            'INTRA_EDUCATION_REPORTS_WEB_WRITE_DSN',
+            'INTRA_EDUCATION_REPORTS_WEB_WRITE_USER',
+            'INTRA_EDUCATION_REPORTS_WEB_WRITE_PASSWORD',
         ] as $name) $keys[] = $name;
         foreach (['HOST', 'NAME', 'USER', 'PASSWORD', 'PORT', 'SOCKET'] as $suffix) {
             $keys[] = 'GESTIO_ADMIN_DB_' . $suffix;

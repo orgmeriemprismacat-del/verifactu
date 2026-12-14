@@ -1,0 +1,11 @@
+.education-reports .education-table { min-width:1050px; font-size:.9rem; }
+.education-reports .education-table th,.education-reports .education-table td { vertical-align:middle; text-align:center; }
+.education-reports .education-action { border:0;border-radius:.35rem;padding:.5rem .85rem;color:white;font-weight:600;min-width:7rem; }
+.education-reports .education-positive { background:#21784a; }
+.education-reports .education-negative { background:#a52e3e; }
+.education-reports .education-action:focus-visible { outline:3px solid currentColor;outline-offset:3px; }
+.education-reports button:disabled { opacity:.65;cursor:not-allowed; }
+.education-reports .education-generated { font-weight:600;color:var(--blauPrisma,#24496c); }
+.education-reports .education-review { color:#7a4510;font-weight:600; }
+.education-reports .education-pages { display:flex;gap:1rem;align-items:center;margin-top:1rem; }
+.education-reports [data-result] { margin-top:1rem;font-weight:600; }

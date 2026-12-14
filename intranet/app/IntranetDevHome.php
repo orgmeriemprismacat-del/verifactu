@@ -68,6 +68,7 @@ final class IntranetDevHome
         if ($a['URL'] === '/dades/historic/validacio-descomptes/') return '/dades/historic/validacio-descomptes/';
         if ($a['URL'] === '/dades/nombre-alumnes/') return '/dades/nombre-alumnes/';
         if ($a['URL'] === '/cursos/fi-cursos/curs-superat-no-superat/') return '/cursos/fi-cursos/curs-superat-no-superat/';
+        if ($a['URL'] === '/cursos/ultimes-tasques/fer-informes-educacio/') return '/cursos/ultimes-tasques/fer-informes-educacio/';
         if (isset(self::CALENDARS[$a['URL']])) return self::BASE_PATH . '?apartat=' . (int) $a['ID'];
         return null;
     }
@@ -277,6 +278,7 @@ final class IntranetDevHome
             $route = $authorizedPage['route'] ?? null;
             $content = $authorizedPage['content'] ?? null;
             $pageTitles = [
+                '/cursos/ultimes-tasques/fer-informes-educacio/' => 'Fer informes Educació',
                 '/cursos/fi-cursos/curs-superat-no-superat/' => 'Curs superat / no superat',
                 '/facturacio-sif-bloquejar-enllac.php' => 'Anul·lar enllaç de pagament',
                 '/cursos/previ-inici-cursos/duplicats/' => 'Duplicats',
