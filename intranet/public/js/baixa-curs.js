@@ -81,8 +81,8 @@
                 if (reply.draft) restore(reply.draft);
                 const retry = ['BLOCKING_PAY','APPLYING','ACADEMIC','MOODLE_REVIEW'].includes(reply.phase);
                 const done = reply.phase === 'COMPLETE';
-                const ready = reply.phase === 'READY';
-                if (retry || done) {
+                const ready = reply.phase === 'READY' || reply.phase === 'APPROVED';
+                if (retry || done || reply.phase==='APPROVED') {
                     fields.dataset.locked = '1';
                     if (prepare) prepare.hidden = true;
                 }
@@ -92,6 +92,7 @@
                     confirm.textContent = retry ? 'Continua la mateixa baixa' : 'Confirma la baixa';
                 }
                 const messages = {
+                    APPROVED:'Decisió econòmica validada pel SIF. Confirmar tramitarà la baixa acadèmica i el bloqueig de PAY. El pagament es manté fins que el retorn sigui efectiu.',
                     READY:'Sense cobrament ni factura al SIF. Comprova que no hi hagi cap deute exigible ni operació en curs. Confirmar bloquejarà l’enllaç PAY i tramitarà la baixa.',
                     REVIEW:'Preparació desada. Cal revisar l’economia o la facturació. No s’ha tramitat la baixa ni reservat diners.',
                     COMPLETE:'Baixa registrada. Actualitza la consulta per veure l’estat vigent.',

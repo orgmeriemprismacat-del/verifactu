@@ -198,6 +198,25 @@ final class EnrollmentCancellationFinalizeService
         $notification = $result['communication'] ?? null;
 
         if ($state === 'ACADEMIC_APPLIED') {
+            $decision = $this->decode((string)($case['DECISION_JSON'] ?? '{}'));
+            $binding = [];
+            if (($decision['mode'] ?? null) === 'INTRA_2008') {
+                $choice = $decision['economic_action'] ?? '';
+                if (getenv('SIF_ENV') !== 'development' || getenv('SIF_CANCELLATION_2008_PAID') !== '1'
+                    || $notices === null || ($decision['skip'] ?? null) !== $suppressStudentNotification
+                    || ($decision['tutor_hash'] ?? null) !== $notices['tutor_hash']
+                    || ($decision['fiscal_action'] ?? null) !== 'RECTIFICATION_COMPLETED'
+                    || !in_array($choice,['KEEP','REFUND_TOTAL','REFUND_PARTIAL','REVIEW'],true)
+                    || !array_key_exists('reservation_id',$result)
+                    || $result['reservation_id'] !== ($choice==='KEEP' ? null : $case['UUID_CASE'])
+                    || ($result['refund_confirmed'] ?? null) !== false) {
+                    throw SifException::conflict('Invalid approved notification plan');
+                }
+                // Opaque binding only. No amounts, decision or WEB notes in tutor payloads.
+                $binding=['plan_hash'=>hash('sha256',json_encode([$requestId,$decision['input_hash'],$choice,
+                    $decision['paid'],$decision['refund'],$decision['keep'],$decision['hold'],
+                    $suppressStudentNotification,$notices['tutor_hash']],JSON_THROW_ON_ERROR))];
+            }
             if ($suppressStudentNotification) {
                 $notification = [
                     'status' => 'SUPPRESSED',
@@ -225,7 +244,7 @@ final class EnrollmentCancellationFinalizeService
                         'recipient_hash' => $recipientHash,
                         'correlation_id' =>
                             'CANCELLATION|' . $requestId,
-                        'payload' => [
+                        'payload' => $binding + [
                             'enrollment_id' =>
                                 (int) $case['ENROLLMENT_ID'],
                             'request_id' => $requestId,
@@ -254,8 +273,8 @@ final class EnrollmentCancellationFinalizeService
             // Never route the student's financial text or operator notes to a tutor.
             if ($notices !== null) {
                 $snapshot = $this->decode((string) $case['SNAPSHOT_JSON']);
-                if (getenv('SIF_ENV') !== 'development' || ($snapshot['related_invoice_count'] ?? null) !== 0
-                    || ($snapshot['available_funds'] ?? null) !== '0.00') {
+                if (getenv('SIF_ENV') !== 'development' || (!$binding && (
+                    ($snapshot['related_invoice_count'] ?? null) !== 0 || ($snapshot['available_funds'] ?? null) !== '0.00'))) {
                     throw SifException::conflict('Unexpected cancellation notification scope');
                 }
                 $archive = hash('sha256','resguard.secretaria@prisma.cat');
@@ -275,7 +294,7 @@ final class EnrollmentCancellationFinalizeService
                         'recipient_type'=>$type,
                         'recipient_hash'=>$hash,
                         'correlation_id'=>'CANCELLATION|'.$requestId,
-                        'payload'=>['enrollment_id'=>(int)$case['ENROLLMENT_ID'],'request_id'=>$requestId,
+                        'payload'=>$binding+['enrollment_id'=>(int)$case['ENROLLMENT_ID'],'request_id'=>$requestId,
                             'destination'=>$key,'environment'=>'development'],
                     ]);
                 }

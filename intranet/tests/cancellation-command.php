@@ -87,3 +87,18 @@ $bad=IntranetCancellationCommand::review($row,['invoices'=>[['enrollment_attribu
     'available_funds'=>'40.00','fund_attribution_review_required'=>true]+$live,$partial);
 verify2008(!array_diff(['INCOMPLETE','BALANCE','SHARED','OWNER'],$bad['issues']));
 echo "OK limited invoice and economic projection\n";
+
+putenv('INTRA_CANCELLATION_2008_PAID=1');
+$job=['request_id'=>'test','enrollment_id'=>5,'source_hash'=>str_repeat('a',64),'input_hash'=>str_repeat('b',64)];
+$intent=$partial+['notices'=>['tutor_hash'=>null],'mail'=>['author'=>'QA']];
+$decision=['mode'=>'INTRA_2008','economic_action'=>'REFUND_PARTIAL','fiscal_action'=>'RECTIFICATION_COMPLETED',
+    'administrative_reason'=>$intent['reason'],'source_hash'=>$job['source_hash'],'input_hash'=>$job['input_hash'],
+    'paid'=>9000,'refund'=>3000,'keep'=>6000,'hold'=>0,'skip'=>true,'tutor_hash'=>null];
+$case=['request_id'=>'test','enrollment_id'=>5,'transitional_current'=>true,'decision'=>$decision];
+verify2008(IntranetCancellationCommand::approved($case,$job,$intent));
+foreach (['input_hash'=>'changed','source_hash'=>'changed','skip'=>false,'keep'=>0,'paid'=>8900,
+    'tutor_hash'=>'changed','fiscal_action'=>'PENDING','economic_action'=>'KEEP'] as $key=>$value) {
+    verify2008(!IntranetCancellationCommand::approved(['decision'=>[$key=>$value]+$decision]+$case,$job,$intent));
+}
+verify2008(!IntranetCancellationCommand::approved(['transitional_current'=>false]+$case,$job,$intent));
+echo "OK approved decision binding\n";

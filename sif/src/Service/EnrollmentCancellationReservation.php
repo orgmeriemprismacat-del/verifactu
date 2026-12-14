@@ -15,6 +15,43 @@ final class EnrollmentCancellationReservation
 {
     public function __construct(private PDO $db, private EnrollmentCancellationCaseRepository $cases) {}
 
+    /** Read-only recheck before WEB applies an approved decision. */
+    public static function current(PDO $db, array $case, array $live): bool
+    {
+        if (getenv('SIF_ENV')!=='development' || getenv('SIF_CANCELLATION_2008_PAID')!=='1'
+            || !class_exists(PendingRefundCases::class) || !class_exists(TransitionalEnrollmentFundSnapshot::class)) return false;
+        $decision=json_decode($case['DECISION_JSON'],true,16,JSON_THROW_ON_ERROR);
+        $result=json_decode($case['RESULT_JSON'],true,32,JSON_THROW_ON_ERROR);
+        $id=(int)$case['ENROLLMENT_ID'];
+        $uuid=$case['UUID_CASE'];
+        if (($decision['mode']??null)!=='INTRA_2008' || ($live['enrollment_id']??null)!==$id
+            || ($result['refund_confirmed']??null)!==false || !array_key_exists('reservation_id',$result)
+            || !hash_equals($case['SNAPSHOT_HASH'],hash('sha256',json_encode($live,JSON_UNESCAPED_UNICODE
+                |JSON_UNESCAPED_SLASHES|JSON_PRESERVE_ZERO_FRACTION|JSON_THROW_ON_ERROR)))) return false;
+        if (!$db->inTransaction()) throw new \LogicException('Reservation status requires transaction');
+        $held=(new PendingRefundCases($db))->reservations($id);
+        $q=$db->prepare('SELECT c.case_id,c.origin_key,c.state,c.authorized_cents,c.confirmed_cents,c.reserved_cents,
+            l.enrollment_id,l.lot_uuid,l.reserved_cents AS lot_cents
+            FROM pending_refund_case c LEFT JOIN pending_refund_lot l ON c.case_id=l.case_id
+            WHERE c.origin_key=? OR c.case_id=? ORDER BY l.lot_uuid FOR UPDATE');
+        $q->execute([hash('sha256','BAIXA:'.$id.':'.$uuid,true),$uuid]);
+        $rows=$q->fetchAll(PDO::FETCH_ASSOC);
+        if ($decision['economic_action']==='KEEP') return $held===[] && $rows===[] && $result['reservation_id']===null;
+        $parts=[];
+        $amount=$decision['refund']+$decision['hold'];
+        foreach ($rows as $row) {
+            if (!hash_equals(hash('sha256','BAIXA:'.$id.':'.$uuid,true),$row['origin_key'])
+                || $row['case_id']!==$uuid || (int)$row['enrollment_id']!==$id
+                || $row['state']!==($decision['hold']?'DECISION_REQUIRED':'AUTHORIZED')
+                || (int)$row['confirmed_cents']!==0 || (int)$row['authorized_cents']!==$decision['refund']
+                || (int)$row['reserved_cents']!==$amount || isset($parts[$row['lot_uuid']])) return false;
+            $parts[$row['lot_uuid']]=(int)$row['lot_cents'];
+        }
+        ksort($parts,SORT_STRING);
+        return $result['reservation_id']===$uuid && $parts!==[] && $parts===$held && array_sum($parts)===$amount
+            && hash_equals($decision['parts_hash'],hash('sha256',json_encode($parts,JSON_THROW_ON_ERROR)));
+    }
+
     /** Join the SIF transaction. The caller must persist the returned id with
      * the decision and roll back the whole transaction on any exception.
      * $parts is the approved movement UUID => cents allocation, never FIFO.

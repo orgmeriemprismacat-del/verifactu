@@ -45,3 +45,32 @@ assert.equal(calls.at(-1).action,'confirm');
 assert(get('[data-confirm]').hidden);
 assert(get('fieldset').disabled);
 console.log('OK prepare/confirm DOM');
+const panel=get('.pr-baixa').cloneNode(true);
+delete panel.dataset.ready;
+panel.dataset.paid='9000';
+const box=w.document.createElement('div');
+box.append(panel);
+panel.querySelector('fieldset').disabled=false;
+delete panel.querySelector('fieldset').dataset.locked;
+panel.querySelector('fieldset').insertAdjacentHTML('beforeend','<input checked name="prisma-baixa" type="radio" value="REFUND_PARTIAL"><label data-partial><input id="prisma-cancellation-partial"></label>');
+let confirmed=false;
+w.PrismaBaixa.init(box,(action,payload)=>({
+    done(cb){
+        if (action==='resume') cb({phase:'APPROVED',ticket:'bound',draft:{
+            reason:'Baixa',notes:'',skip:false,paid:9000,choice:'REFUND_PARTIAL',refund:3000}});
+        else {
+            assert.equal(action,'confirm');
+            assert.deepEqual(Object.keys(payload),['ticket']);
+            assert.equal(payload.ticket,'bound');
+            confirmed=true;
+            cb({phase:'COMPLETE'});
+        }
+        return this;
+    },fail(){return this;},always(cb){cb();}
+}));
+panel.querySelector('[data-resume]').click();
+assert(panel.querySelector('fieldset').disabled);
+assert(!panel.querySelector('[data-confirm]').hidden);
+panel.querySelector('[data-confirm]').click();
+assert(confirmed);
+console.log('OK approved cancellation resume DOM');

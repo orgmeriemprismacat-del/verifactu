@@ -159,9 +159,22 @@ try {
             );
         }
 
+        $response=cancellationCaseResponse($case);
+        if (($response['decision']['mode']??null)==='INTRA_2008' && getenv('SIF_ENV')==='development'
+            && getenv('SIF_CANCELLATION_2008_PAID')==='1') {
+            $response['transitional_current']=(new \Prisma\Sif\Database\TransactionRunner($db))->run(
+                static function () use ($db,$cases,$case,$snapshots): bool {
+                    $locked=$cases->findByRequestId($db,$case['REQUEST_ID'],true);
+                    if ($locked!==$case) return false;
+                    return \Prisma\Sif\Service\EnrollmentCancellationReservation::current(
+                        $db,$locked,$snapshots->resolve((int)$locked['ENROLLMENT_ID'])
+                    );
+                }
+            );
+        }
         JsonResponse::send([
             'ok' => true,
-            'case' => cancellationCaseResponse($case),
+            'case' => $response,
         ]);
         return;
     }

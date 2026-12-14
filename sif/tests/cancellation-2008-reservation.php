@@ -70,7 +70,7 @@ namespace {
             return parent::prepare(str_replace(' FOR UPDATE','',$query),$options);
         }
     };
-    $db->exec('CREATE TABLE pending_refund_case(case_id PRIMARY KEY,origin_key UNIQUE,input_hash,display_json,state,requested_cents,authorized_cents,reserved_cents);
+    $db->exec('CREATE TABLE pending_refund_case(case_id PRIMARY KEY,origin_key UNIQUE,input_hash,display_json,state,requested_cents,authorized_cents,reserved_cents,confirmed_cents INTEGER DEFAULT 0);
         CREATE TABLE pending_refund_lot(case_id,enrollment_id INTEGER,lot_uuid,reserved_cents INTEGER);
         CREATE TABLE pending_refund_access(case_id,actor_id,can_manage,can_decide);
         CREATE TABLE pending_refund_event(case_id,version,actor_id,actor_name,action_name,reason,allocation_json)');
@@ -176,4 +176,42 @@ namespace {
         }
     }
     echo "OK cancellation reservation and replay\n";
+    require_once __DIR__.'/../src/Database/TransactionRunner.php';
+    $db->exec("ALTER TABLE enrollment_cancellation_case ADD DECISION_HASH;
+        ALTER TABLE enrollment_cancellation_case ADD DECISION_JSON;
+        ALTER TABLE enrollment_cancellation_case ADD RESULT_JSON;
+        ALTER TABLE enrollment_cancellation_case ADD REVIEW_REASON;
+        CREATE TABLE enrollment_cancellation_case_revision(UUID_REVISION,REQUEST_ID,REVISION_NO,
+            DECISION_HASH,DECISION_JSON,RESULT_JSON,REVIEW_REQUIRED,REVIEW_REASON,ACTOR_ID)");
+    $approved=['decision'=>['snapshot_hash'=>$hash,'reason'=>'Baixa','skip'=>false,'tutor_hash'=>null,
+            'input_hash'=>str_repeat('a',64),'source_hash'=>str_repeat('b',64)]+$base,
+        'fiscal'=>['fiscal_action'=>'RECTIFICATION_COMPLETED','request_id'=>$case['REQUEST_ID'],
+            'uuid_original'=>'F','uuid_rectifying_invoice'=>'R','classification_event_uuid'=>'approved'],
+        'parts'=>[$lot=>3000],'grants'=>[['actor_id'=>'qa','manage'=>true,'decide'=>false]],
+        'display'=>['student'=>'Example','dni'=>'QA','course'=>'Course','course_code'=>'C','invoices'=>[],'charges'=>[]]];
+    $apply=fn(array $approval)=>$execution->applyTransitional($case['REQUEST_ID'],'qa','QA',fn()=>$approval,
+        fn()=>['ledger_cents'=>9000,'web_cents'=>9000,'protected_cents'=>0,'receipts_verified'=>true,
+            'owner_verified'=>true,'eligible_lots'=>[$lot=>9000]]);
+    putenv('SIF_CANCELLATION_2008_PAID=1');
+    $db->exec("CREATE TRIGGER reject_revision BEFORE INSERT ON enrollment_cancellation_case_revision
+        BEGIN SELECT RAISE(ABORT,'revision rejected'); END");
+    try { $apply($approved); throw new RuntimeException('Failed revision committed'); }
+    catch (PDOException $e) { checkReservation(str_contains($e->getMessage(),'revision rejected')); }
+    checkReservation(!$db->inTransaction() && (int)$db->query('SELECT COUNT(*) FROM pending_refund_case')->fetchColumn()===0);
+    $db->exec('DROP TRIGGER reject_revision');
+    checkReservation($apply($approved)['reused']===false);
+    checkReservation($apply($approved)['reused']===true);
+    $approved['decision']['refund']=2500;
+    try { $apply($approved); throw new RuntimeException('Changed replay accepted'); } catch (SifException) {}
+    checkReservation((int)$db->query('SELECT COUNT(*) FROM enrollment_cancellation_case_revision')->fetchColumn()===1);
+    checkReservation((int)$db->query('SELECT reserved_cents FROM pending_refund_case')->fetchColumn()===3000);
+    echo "OK atomic decision, rollback and replay\n";
+    $db->beginTransaction();
+    $saved=$db->query('SELECT * FROM enrollment_cancellation_case')->fetch(PDO::FETCH_ASSOC);
+    checkReservation(EnrollmentCancellationReservation::current($db,$saved,$live));
+    checkReservation(!EnrollmentCancellationReservation::current($db,$saved,['available_funds'=>'60.00']+$live));
+    $db->exec("UPDATE pending_refund_case SET state='IN_PROGRESS'");
+    checkReservation(!EnrollmentCancellationReservation::current($db,$saved,$live));
+    $db->rollBack();
+    echo "OK current reservation and changed status\n";
 }

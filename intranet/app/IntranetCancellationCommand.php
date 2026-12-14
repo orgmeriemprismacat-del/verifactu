@@ -111,6 +111,23 @@ final class IntranetCancellationCommand
             'refund'=>$intent['refund'],'keep'=>$intent['keep'],'hold'=>$intent['hold']];
     }
 
+    public static function approved(array $case,array $job,array $intent): bool
+    {
+        $decision=$case['decision']??[];
+        if (getenv('INTRA_CANCELLATION_2008_PAID')!=='1' || ($case['transitional_current']??false)!==true
+            || ($case['request_id']??null)!==$job['request_id'] || ($case['enrollment_id']??null)!==(int)$job['enrollment_id']
+            || ($decision['mode']??null)!=='INTRA_2008' || ($decision['economic_action']??null)!==$intent['choice']
+            || ($decision['fiscal_action']??null)!=='RECTIFICATION_COMPLETED'
+            || ($decision['administrative_reason']??null)!==$intent['reason']
+            || ($decision['tutor_hash']??null)!==($intent['notices']['tutor_hash']??null)
+            || ($decision['input_hash']??null)!==$job['input_hash'] || ($decision['source_hash']??null)!==$job['source_hash']
+            || !isset($intent['mail'],$intent['notices']) || $intent['paid']<=0) return false;
+        foreach (['paid','refund','hold','keep','skip'] as $field) {
+            if (!array_key_exists($field,$decision) || $decision[$field]!==$intent[$field]) return false;
+        }
+        return true;
+    }
+
     private static function one(PDO $db,string $sql,array $args): ?array
     {
         $q=$db->prepare($sql);
@@ -220,7 +237,7 @@ final class IntranetCancellationCommand
                     'El pagament ha canviat. Torna a obrir la matrícula.');
                 unset($payload['expectedPaid']);
                 $intent=self::normalize($payload,$paid);
-                if ($paid===0) {
+                if ($paid===0 || getenv('INTRA_CANCELLATION_2008_PAID')==='1') {
                     self::ensure($intent['skip'] || filter_var(trim((string)$row['CORREU']),FILTER_VALIDATE_EMAIL)!==false);
                     $intent['notices']=self::notices($db,$row);
                     $intent['mail']=self::mailContext($db,$row,$user,$intent['notices']);
@@ -233,6 +250,12 @@ final class IntranetCancellationCommand
                 } else {
                     $request=$job['request_id'];
                     if ($digest!==$job['input_hash']) {
+                        if ($paid>0 && $job['phase']==='REVIEW') {
+                            $status=(new SifInternalApiClient())->manageEnrollmentCancellation($actor,$roles,
+                                ['action'=>'status','request_id'=>$request,'id_insc'=>$id]);
+                            self::ensure(($status['_http_status']??null)===200 && ($status['ok']??false)===true && ($status['case']['request_id']??null)===$request
+                                && ($status['case']['state']??null)==='DECISION_REQUIRED','Recupera la decisió existent abans de continuar.');
+                        }
                         self::ensure(in_array($job['phase'],['PREPARING','READY','REVIEW'],true),'Ja hi ha una baixa iniciada.');
                         $db->prepare("UPDATE ".self::TABLE." SET input_hash=?,decision_json=?,phase='PREPARING' WHERE request_id=?")
                             ->execute([$digest,json_encode($intent,JSON_THROW_ON_ERROR),$request]);
@@ -246,6 +269,21 @@ final class IntranetCancellationCommand
             }
             $ticket=hash('sha256',$request.$digest.($job['source_hash']??$hash));
             $phase=$job['phase']??'PREPARING';
+            $approved=false;
+            if ($job && $paid>0 && $action!=='prepare' && getenv('INTRA_CANCELLATION_2008_PAID')==='1') {
+                $status=(new SifInternalApiClient())->manageEnrollmentCancellation($actor,$roles,
+                    ['action'=>'status','request_id'=>$request,'id_insc'=>$id]);
+                $case=$status['case']??[];
+                if (($case['decision']['mode']??null)==='INTRA_2008') {
+                    self::ensure(($status['_http_status']??null)===200 && ($status['ok']??false)===true && self::approved($case,$job,$intent)
+                        && ($recovery || ($case['state']??null)==='ECONOMIC_FISCAL_APPLIED')
+                        && $paid===$intent['paid'] && empty($row['FRACCIONAT']) && empty($row['FRACCIO']),
+                        'La decisió o la reserva ha canviat. Cal conciliar-la abans de continuar.');
+                    $approved=true;
+                    if (!$recovery && $phase==='REVIEW') $phase='APPROVED';
+                    $ticket=hash('sha256',$ticket.'|APPROVED');
+                }
+            }
             if ($action==='resume') {
                 self::ensure($paid===$intent['paid']);
                 return ['ok'=>true,'phase'=>$phase,'ticket'=>$ticket,'draft'=>array_diff_key($intent,['notices'=>true,'mail'=>true])];
@@ -253,9 +291,14 @@ final class IntranetCancellationCommand
             $client=new SifInternalApiClient();
             $links=new SifPaymentLinkAdminService($client);
             $workflow=new EnrollmentCancellationWorkflow(
-                static function($a,$r,$p) use($client,$intent) {
+                static function($a,$r,$p) use($client,$intent,$approved,$job) {
                     if ($p['action']==='communicate') $p['intra_2008']=$intent['notices'];
-                    return $client->manageEnrollmentCancellation($a,$r,$p);
+                    $reply=$client->manageEnrollmentCancellation($a,$r,$p);
+                    if ($approved && $p['action']==='status') {
+                        self::ensure(self::approved($reply['case']??[],$job,$intent),
+                            'La decisió del SIF ha canviat. Cal conciliar-la.');
+                    }
+                    return $reply;
                 },
                 function($i,$q,$a,$reason) use($intent,$id,$dni,$job,$links,$user,$idpag,$db,$request) {
                     $academic=EnrollmentCancellationRuntime::academic()->complete($i,$q,$a,$reason,$intent['notes'],
@@ -276,6 +319,8 @@ final class IntranetCancellationCommand
             if ($action==='prepare') {
                 self::ensure(in_array($phase,['PREPARING','REVIEW','READY'],true),'Recupera la baixa iniciada.');
                 $preview=$workflow->handle('preview',$id,$actor,$roles,[],$requests);
+                self::ensure(($preview['decision']['mode']??null)!=='INTRA_2008',
+                    'El SIF ja té una decisió. Recupera la preparació per verificar-la.');
                 $snapshot=$preview['snapshot']??[];
                 self::ensure(($preview['request_id']??null)===$request && ($snapshot['enrollment_id']??null)===$id);
                 $phase=self::automatic($row,$snapshot,$intent) && empty($preview['resume'])
@@ -290,8 +335,9 @@ final class IntranetCancellationCommand
                     'prior_invoice'=>$snapshot['invoice_before_payment_detected']??null];
             }
             self::ensure($action==='confirm' && array_keys($payload)===['ticket'] && $payload['ticket']===$ticket
-                && in_array($phase,['READY','BLOCKING_PAY','APPLYING','ACADEMIC','MOODLE_REVIEW'],true)
-                && $intent['choice']==='NO_PAYMENT' && $paid===0);
+                && (($approved && ($phase==='APPROVED' || $recovery))
+                    || (in_array($phase,['READY','BLOCKING_PAY','APPLYING','ACADEMIC','MOODLE_REVIEW'],true)
+                        && $intent['choice']==='NO_PAYMENT' && $paid===0)));
             if ($recovery && $row['state']!=='X') {
                 self::ensure(($links->previewOriginalCourseLink($user,$id,$idpag)['link_blocked']??null)===false);
             }
@@ -299,19 +345,23 @@ final class IntranetCancellationCommand
             if (!$recovery) {
                 $liveMail=self::mailContext($db,$row,$user,$intent['notices']);
                 self::ensure(isset($intent['mail']) && $liveMail==$intent['mail'],'Torna a preparar la baixa per verificar els correus.');
-                $preview=$workflow->handle('preview',$id,$actor,$roles,[],$requests);
-                self::ensure(($preview['request_id']??null)===$request
-                    && in_array($preview['state']??null,['DECISION_REQUIRED','ECONOMIC_FISCAL_APPLIED'],true)
-                    && self::automatic($row,$preview['snapshot']??[],$intent));
+                if (!$approved) {
+                    $preview=$workflow->handle('preview',$id,$actor,$roles,[],$requests);
+                    self::ensure(($preview['request_id']??null)===$request
+                        && in_array($preview['state']??null,['DECISION_REQUIRED','ECONOMIC_FISCAL_APPLIED'],true)
+                        && self::automatic($row,$preview['snapshot']??[],$intent));
+                }
                 self::ensure(($links->previewOriginalCourseLink($user,$id,$idpag)['link_blocked']??null)===false);
                 self::ensure(self::fingerprint(self::one($db,self::SOURCE,[$id,$dni])??[])===$hash);
-                self::phase($db,$request,'APPLYING');
-                $result=$workflow->handle('execute',$id,$actor,$roles,['decision'=>[
-                    'economic_action'=>'NO_RETURN','economic_reason'=>'Sense pagament ni fons atribuïts',
-                    'fiscal_action'=>'NO_FISCAL_EFFECT','administrative_reason'=>$intent['reason']
-                ]],$requests);
-                self::ensure(($result['can_apply_academic']??false)===true && ($result['request_id']??null)===$request
-                    && ($result['state']??null)==='ECONOMIC_FISCAL_APPLIED');
+                if (!$approved) {
+                    self::phase($db,$request,'APPLYING');
+                    $result=$workflow->handle('execute',$id,$actor,$roles,['decision'=>[
+                        'economic_action'=>'NO_RETURN','economic_reason'=>'Sense pagament ni fons atribuïts',
+                        'fiscal_action'=>'NO_FISCAL_EFFECT','administrative_reason'=>$intent['reason']
+                    ]],$requests);
+                    self::ensure(($result['can_apply_academic']??false)===true && ($result['request_id']??null)===$request
+                        && ($result['state']??null)==='ECONOMIC_FISCAL_APPLIED');
+                }
                 self::phase($db,$request,'ACADEMIC');
             }
             $reply=$workflow->handle('complete',$id,$actor,$roles,[
