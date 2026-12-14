@@ -29,7 +29,7 @@ final class TransitionalEnrollmentCommercialEvidence
         }
         $ids=[$enrollment];if ($destination!==null) $ids[]=$destination;
         sort($ids,SORT_NUMERIC);$rows=[];
-        foreach ($ids as $id) $rows[$id]=$this->readRow($id);
+        foreach ($ids as $id) $rows[$id]=self::lockedIndividual($this->web,$id);
         $source=$rows[$enrollment];$target=$destination===null?null:$rows[$destination];
         $protection=($this->protectionEvidence)($sif,$this->web,$source);
         $protected=self::protectedAmount($source,is_array($protection)?$protection:[]);
@@ -112,14 +112,49 @@ final class TransitionalEnrollmentCommercialEvidence
         return $key;
     }
 
-    private function readRow(int $id):array
+    /**
+     * #2008 only. A server-authorized release of the active obligation in the
+     * cancellation transaction. Never used by __invoke, transfers or previews.
+     * The caller must separately validate fiscal coverage and receipt ownership.
+     * Missing or stale evidence is REVIEW even when the quote is zero.
+     */
+    public static function cancellationProtection(array $row,array $quote,array $release,array $context):?int
     {
-        $q=$this->web->prepare('SELECT ID,IDPAG,TIPUS_INSC,PAGAMENT,A_PAGAR,`INSC CURS`
+        $price=self::protectedAmount($row,$quote);
+        if ($price===null || !in_array($row['state']??null,['0','1'],true)
+            || !self::positiveId($row['enrollment_id']??null) || !self::positiveId($row['idpag']??null)
+            || !self::amount($row['payment_cents']??null) || $row['payment_cents']===0
+            || ($release['basis']??null)!=='APPROVED_CANCELLATION_RELEASE'
+            || ($release['approved']??null)!==true || !self::reference($release['evidence_ref']??null)
+            || $release['evidence_ref']===$quote['evidence_ref']
+            || ($release['obligation_ref']??null)!==$quote['evidence_ref']
+            || ($release['released_cents']??null)!==$price || ($release['protected_cents']??null)!==0) {
+            return null;
+        }
+        foreach (['enrollment_id','idpag','state','price_cents','payment_cents'] as $key) {
+            if (($release[$key]??null)!==$row[$key]) return null;
+        }
+        foreach (['request_id','actor_id','input_hash','source_hash','snapshot_hash',
+            'uuid_original','uuid_rectifying_invoice','classification_event_uuid'] as $key) {
+            if (!self::reference($context[$key]??null) || ($release[$key]??null)!==$context[$key]) return null;
+        }
+        foreach (['input_hash','source_hash','snapshot_hash'] as $key) {
+            if (preg_match('/^[a-f0-9]{64}$/D',$context[$key])!==1) return null;
+        }
+        return $release['protected_cents'];
+    }
+
+    /** Shared WEB scope. This read neither authorizes a debit nor releases a price. */
+    public static function lockedIndividual(PDO $web,int $id):array
+    {
+        if (!$web->inTransaction() || $web->getAttribute(PDO::ATTR_ERRMODE)!==PDO::ERRMODE_EXCEPTION
+            || !self::positiveId($id)) throw new \LogicException('Locked WEB transaction required');
+        $q=$web->prepare('SELECT ID,IDPAG,TIPUS_INSC,PAGAMENT,A_PAGAR,`INSC CURS`
             FROM inscripcions WHERE ID=? FOR UPDATE');
         if (!$q||!$q->execute([$id])) throw new \RuntimeException('WEB evidence unavailable');
         $rows=$q->fetchAll(PDO::FETCH_ASSOC);
         if (count($rows)!==1||(string)$rows[0]['ID']!==(string)$id
-            ||!in_array($rows[0]['TIPUS_INSC'],[null,''],true)
+            ||!in_array($rows[0]['TIPUS_INSC'],[null,'','I'],true)
             ||!in_array((string)$rows[0]['INSC CURS'],['0','1','M','X','C'],true)) {
             throw new \DomainException('REVIEW: unsupported enrollment type or state');
         }
@@ -127,7 +162,7 @@ final class TransitionalEnrollmentCommercialEvidence
         if ((!is_string($raw)&&!is_int($raw))||preg_match('/^[1-9][0-9]{0,9}$/D',(string)$raw)!==1
             ||!self::positiveId((int)$raw)) throw new \DomainException('REVIEW: invalid WEB identity');
         $idpag=(int)$raw;
-        $q=$this->web->prepare('SELECT ID FROM inscripcions WHERE IDPAG=? ORDER BY ID LIMIT 2 FOR UPDATE');
+        $q=$web->prepare('SELECT ID FROM inscripcions WHERE IDPAG=? ORDER BY ID LIMIT 2 FOR UPDATE');
         if (!$q||!$q->execute([$idpag])) throw new \RuntimeException('WEB scope unavailable');
         $members=$q->fetchAll(PDO::FETCH_COLUMN);
         if (count($members)!==1||(string)$members[0]!==(string)$id) {

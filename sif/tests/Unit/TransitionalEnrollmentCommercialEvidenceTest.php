@@ -43,4 +43,27 @@ final class TransitionalEnrollmentCommercialEvidenceTest
         $p['destination_enrollment_id']=null;
         Assert::same($key,Evidence::verifiedOwner($lot,$root,$source,null,$p));
     }
+    public function testReleaseIsLimitedToOneApprovedCancellation():void
+    {
+        $row=['enrollment_id'=>1,'idpag'=>20,'state'=>'1','price_cents'=>9000,'payment_cents'=>9000];
+        $quote=$row+['basis'=>'VERIFIED_ACTIVE_OBLIGATION','approved'=>true,'evidence_ref'=>'quote:1','protected_cents'=>9000];
+        $context=['request_id'=>'case:1','actor_id'=>'actor:1','input_hash'=>str_repeat('a',64),
+            'source_hash'=>str_repeat('b',64),'snapshot_hash'=>str_repeat('c',64),
+            'uuid_original'=>'original','uuid_rectifying_invoice'=>'rectification','classification_event_uuid'=>'classification'];
+        $release=$row+$context+['approved'=>true,'basis'=>'APPROVED_CANCELLATION_RELEASE','obligation_ref'=>'quote:1',
+            'evidence_ref'=>'approval:1','released_cents'=>9000,'protected_cents'=>0];
+        Assert::same(0,Evidence::cancellationProtection($row,$quote,$release,$context));
+        Assert::same(9000,Evidence::protectedAmount($row,$quote));
+        Assert::same(null,Evidence::protectedAmount($row,$release));
+        foreach (array_keys($release) as $key) {
+            $bad=$release;
+            unset($bad[$key]);
+            Assert::same(null,Evidence::cancellationProtection($row,$quote,$bad,$context));
+        }
+        foreach (['approved'=>false,'protected_cents'=>1,'released_cents'=>8999,'idpag'=>21,'state'=>'X',
+            'evidence_ref'=>'quote:1','uuid_original'=>'other','actor_id'=>'other','payment_cents'=>8999] as $key=>$v) {
+            Assert::same(null,Evidence::cancellationProtection($row,$quote,[$key=>$v]+$release,$context));
+        }
+        Assert::same(null,Evidence::cancellationProtection($row,['protected_cents'=>0]+$quote,$release,$context));
+    }
 }
