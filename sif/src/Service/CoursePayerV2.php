@@ -21,6 +21,9 @@ final class CoursePayerV2
         if (!self::enabled() || getenv('SIF_PAYER_V2_WRITE_DEV')!=='1' || !is_file($file)) return [];
         $providers=require $file;
         if (!is_array($providers)) return [];
+        if (($providers['use_dev_smtp']??false)===true && (isset($providers['deliver']) || ($providers['use_terms_transport']??false)===true)) {
+            throw new \LogicException('Ambiguous payer mail transport');
+        }
         // Exactly one writer. Keep the existing private assignment contract available.
         if (isset($providers['assign_receipt']) && isset($providers['assign'])) throw new \LogicException('Ambiguous assignment writer');
         if (($providers['directory']??null) instanceof \IntranetPayerDirectory) {
@@ -82,7 +85,8 @@ final class CoursePayerV2
     public static function deliveryState(PDO $db,int $id,int $order,string $uuid): array
     {
         if (!self::enabled() || $uuid==='') return [];
-        $row=self::query($db,'SELECT directory_state,mail_state FROM course_payer_v2
+        $row=self::query($db,'SELECT directory_state,mail_state,
+            JSON_CONTAINS_PATH(mail_json,\'one\',\'$.qa_sha256\') AS qa FROM course_payer_v2
             WHERE enrollment_id=? AND idpag=? AND authorization_uuid=?',[$id,$order,$uuid])->fetch(PDO::FETCH_ASSOC);
         return $row?:[];
     }
@@ -124,6 +128,10 @@ final class CoursePayerV2
         foreach (['send','debt','rotate','sync'] as $flag) {
             $available=$capabilities[$flag];
             if (($p[$flag]??false) && !$available) throw SifException::unavailable('Missing payer integration');
+        }
+        if ($p['send'] && (($cmd['qa']??false)!==$capabilities['qa']
+            || ($capabilities['qa'] && CoursePayerDevMail::destinationHash()===hash('sha256',strtolower(trim($p['email'])))))) {
+            throw SifException::conflict('Review DEV delivery');
         }
         if ($p['send'] && $p['rotate'] && !$capabilities['send_rotated']) {
             throw SifException::unavailable('Rotated link unavailable');
@@ -195,12 +203,19 @@ final class CoursePayerV2
             if ($p[$flag] && ($providers[$key])($db,$actor,$cmd,$uuid)!==true) throw SifException::conflict('Payer change declined');
         }
         if (!$db->inTransaction()) throw new \LogicException('Lost transaction');
+        $mail=null;
+        if ($p['send']) {
+            $mail=['subject'=>$cmd['mail']['subject'],'text'=>$cmd['mail']['text']];
+            if (($cmd['qa']??false)===true) {
+                $mail['qa_sha256']=CoursePayerDevMail::destinationHash()??throw new \DomainException('Missing QA destination');
+            }
+        }
         self::query($db,'INSERT INTO course_payer_v2
             (request_key,authorization_uuid,enrollment_id,idpag,actor,digest,profile_json,pending_cents,
              debt_cents,mail_json,mail_state,directory_state) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)',
             [$cmd['request'],$uuid,$cmd['id_insc'],$cmd['order'],$actor,self::digest($actor,$cmd),
              json_encode($p,JSON_THROW_ON_ERROR),$cmd['pending'],$p['debt']?$cmd['pending']:null,
-             $p['send']?json_encode($cmd['mail'],JSON_THROW_ON_ERROR):null,
+             $p['send']?json_encode($mail,JSON_THROW_ON_ERROR):null,
              $p['send']?'PENDING':'NONE',$p['sync']?'PENDING':'NONE']);
     }
     public static function capabilities(): array
@@ -212,6 +227,10 @@ final class CoursePayerV2
             if ($flag==='sync'||$flag==='send') {
                 $available[$flag]=$available[$flag] && ($p['recheck']??null) instanceof \Closure;
             }
+        }
+        $available['qa']=($p['use_dev_smtp']??false)===true;
+        if ($available['qa']) {
+            $available['send']=CoursePayerDevMail::destinationHash()!==null && ($p['recheck']??null) instanceof \Closure;
         }
         $available['debt']=$available['debt'] || ($p['assign_receipt']??null) instanceof \Closure;
         $available['debt_requires_nif']=($p['assign_receipt']??null) instanceof \Closure;
@@ -252,6 +271,13 @@ final class CoursePayerV2
             if ($db->inTransaction()) $db->rollBack();
             throw $e;
         }
+        $transport=null;
+        if (!$sync) {
+            $mail=json_decode($job['mail_json'],true,8,JSON_THROW_ON_ERROR);
+            $qa=array_key_exists('qa_sha256',$mail);
+            if ($qa!==($p['use_dev_smtp']??false)) return 'REVIEW';
+            if ($qa) $transport=CoursePayerDevMail::open($web,$mail['qa_sha256']);
+        }
         $course='sif:uc014:course:'.$job['enrollment_id'];
         $owned=false;
         $lock='prisma:payment-otp:'.$job['enrollment_id'];
@@ -269,7 +295,6 @@ final class CoursePayerV2
                 WHERE SOURCE_TYPE='CURS' AND STATUS='ACTIVE' AND ID_INSC=? AND IDPAG=? AND UUID_AUTHORIZATION=?",
                 [$job['enrollment_id'],$job['idpag'],$job['authorization_uuid']])->fetchColumn();
             unset($job['profile_json']);
-            $raw=$job['mail_json'];
             unset($job['mail_json']);
             if ($hash!==hash('sha256',strtolower($profile['email'])) || ($p['recheck'])($job,$profile,$column)!==true) return 'REVIEW';
             if ($sync) {
@@ -282,9 +307,14 @@ final class CoursePayerV2
                 }
                 if (!is_string($url)||!preg_match('~^https://pay-dev[.]prisma[.]cat/[^\\s]+$~D',$url)
                     || !filter_var($url,FILTER_VALIDATE_URL)) return 'REVIEW';
-                $mail=json_decode($raw,true,8,JSON_THROW_ON_ERROR);
                 $text=str_replace('[ENLLAC_PAY]',$url,$mail['text'],$count);
                 if ($count!==1) return 'REVIEW';
+                if ($transport!==null) {
+                    $receipt=CoursePayerDevMail::dispatch($transport,$key,$profile['email'],$mail['subject'],$text,$mail['qa_sha256']);
+                    return self::query($db,"UPDATE course_payer_v2 SET mail_state='SENT',
+                        mail_json=JSON_SET(mail_json,'$.smtp_receipt_sha256',?)
+                        WHERE request_key=? AND mail_state='REVIEW'",[$receipt,$key])->rowCount()===1?'SENT':'REVIEW';
+                }
                 $ack=($p['deliver'])($key,$profile['email'],$mail['subject'],$text);
             }
             if ($ack!==$key) return 'REVIEW';

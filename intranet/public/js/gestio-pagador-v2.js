@@ -21,7 +21,7 @@
                     (data.profile && data.profile.invoice ? ' · Facturació · ' + data.profile.company : ''));
                 const delivery=data.delivery||{};
                 const states={PENDING:'en cua',REVIEW:'cal revisar',DONE:'actualitzat',SENT:'acceptat pel transport'};
-                [['Directori',delivery.directory_state],['Correu',delivery.mail_state]].forEach(([label,state])=>{
+                [['Directori',delivery.directory_state],[Number(delivery.qa)===1?'Correu de prova':'Correu',delivery.mail_state]].forEach(([label,state])=>{
                     if (Object.hasOwnProperty.call(states,state)) summary.append($('<span class="d-block"></span>').text(label+' · '+states[state]));
                 });
                 if (show && api.canOpen()) editor();
@@ -191,10 +191,14 @@
                 if (data.sync && data.entity && !revision) return status.text('Torna a cercar l’entitat abans de modificar el directori.');
                 if (n===3&&!data.reason) return status.text('Indica el motiu del canvi.');
                 request({op:'preview',data,revision,version:context.version},res=>{
+                    if (res.version!==context.version || res.pending!==context.pending || res.paid!==context.paid) {
+                        return status.text('La matrícula ha canviat. Torna a obrir la fitxa.');
+                    }
                     show(n);
                     const p=res.draft;
                     if (n===1 || (n===3&&send)) {
-                        line(preview,'Per a',p.email); line(preview,'Assumpte',res.mail.subject);
+                        if (res.qa) line(preview,'Enviament de prova','Només a la bústia de proves de DEV.');
+                        line(preview,res.qa?'Destinatari previst':'Per a',p.email); line(preview,'Assumpte',res.mail.subject);
                         preview.append($('<p style="white-space:pre-wrap"></p>').text(res.mail.text));
                     }
                     if(n===2) {

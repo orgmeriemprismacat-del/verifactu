@@ -137,12 +137,14 @@ final class IntranetPayerV2
         $version=$active[0]['UUID_AUTHORIZATION']??'';
         // A stored revision never authorizes a new directory edit. Require a fresh search.
         unset($current['payer_profile']['revision']);
-        $summary=['course'=>$row['NOM_CURS'],'paid'=>$paid,'pending'=>$pending,
+        $qa=($current['capabilities']['qa']??false)===true;
+        $previewVersion=hash('sha256',json_encode([$scope,$version,$qa],JSON_THROW_ON_ERROR));
+        $summary=['qa'=>$qa,'course'=>$row['NOM_CURS'],'paid'=>$paid,'pending'=>$pending,
             'payer'=>$active[0]['PAYER_NAME']??'Alumne/a','email'=>$active[0]['PAYER_EMAIL']??'',
-            'delivery'=>$current['delivery']??[],'profile'=>$current['payer_profile']??null,'version'=>$version];
+            'delivery'=>$current['delivery']??[],'profile'=>$current['payer_profile']??null,'version'=>$previewVersion];
         if ($op==='open') return $summary;
         if ($op!=='preview'||!is_array($in['data']??null)) throw new RuntimeException('Operació invàlida.',422);
-        if (($in['version']??null)!==$version) throw new RuntimeException('Ha canviat el pagador. Torna a obrir la fitxa.',409);
+        if (($in['version']??null)!==$previewVersion) throw new RuntimeException('Han canviat la matrícula, el pagador o l’enviament. Torna a obrir la fitxa.',409);
         $data=self::bindDirectory(self::clean($in['data']),$in['revision']??null);
         if ($data['debt'] && ($current['capabilities']['debt_requires_nif']??false)===true && $data['nif']==='') {
             throw new RuntimeException('Indica el NIF de l’entitat que assumeix el pendent.',422);
@@ -151,7 +153,7 @@ final class IntranetPayerV2
         $ticket=bin2hex(random_bytes(16));
         $reason=$data['reason'];
         unset($data['reason']);
-        $command=['action'=>'SET','payer_name'=>$data['name'].' '.$data['surname'],'payer_email'=>$data['email'],
+        $command=['action'=>'SET','qa'=>$qa,'payer_name'=>$data['name'].' '.$data['surname'],'payer_email'=>$data['email'],
             'reason'=>$reason,'profile'=>$data,'expected'=>$version,'order'=>(int)$row['IDPAG'],'paid'=>$paid,
             'pending'=>$pending,'request'=>$ticket,'mail'=>$data['send']?$mail:null,'scope_dni'=>hash('sha256',$dni)];
         $blocked=$data['invoice'] && (int)$row['FACTURA_RELACIONADA']>0;
