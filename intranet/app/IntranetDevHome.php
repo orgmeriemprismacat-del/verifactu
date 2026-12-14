@@ -266,6 +266,7 @@ final class IntranetDevHome
             $route = $authorizedPage['route'] ?? null;
             $content = $authorizedPage['content'] ?? null;
             $pageTitles = [
+                '/comunicats/tancament-curs/' => 'Tancament de curs',
                 '/facturacio-sif-bloquejar-enllac.php' => 'Anul·lar enllaç de pagament',
                 '/alumnes/validar-descomptes/' => 'Validar descomptes',
                 '/alumnes/validar-descomptes-alternatiu/' => 'Validar descomptes · alternativa',
