@@ -53,6 +53,7 @@ final class TransitionalEnrollmentFundTransferGuard
             // reconstruct provenance. An already committed result is not a new debit.
             $this->assertPersistedPlan($db, (string)$existing['UUID_MOVEMENT'], $expected);
         } else {
+            (new TransitionalEnrollmentPaymentProjection())->assertNoPending($db,[$origin,$destination]);
             (new PendingRefundCases($db))->assertAvailableDebit($origin, $expected,
                 function (PDO $lockedDb, int $id) use ($commercialEvidence,$destination,$expected): array {
                     $view = $this->snapshot->read($lockedDb, $id, $commercialEvidence, $destination);
@@ -136,6 +137,7 @@ final class TransitionalEnrollmentFundTransferGuard
             throw new \DomainException('REVIEW: partial or changed batch identity');
         }
         if (!$replay) {
+            (new TransitionalEnrollmentPaymentProjection())->assertNoPending($db,[$origin,$destination]);
             (new PendingRefundCases($db))->assertAvailableDebit($origin,$expected,
                 function(PDO $lockedDb,int $id) use ($commercialEvidence,$destination,$expected,$rootsByLot):array {
                     $view=$this->snapshot->read($lockedDb,$id,$commercialEvidence,$destination);

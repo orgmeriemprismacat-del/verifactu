@@ -127,16 +127,46 @@ final class TransitionalEnrollmentPaymentProjection
         array $baseline,array $audit):array
     {
         self::transaction($db);
-        if (!method_exists($workflow,'verifiedSettledTransitionalProjectionPlan'))
-            throw new \LogicException('Missing #2180 settled projection dependency');
+        if (!method_exists($workflow,'verifiedSettledTransitionalProjectionPlan')
+            ||!method_exists($workflow,'verifiedSettledTransitionalProjectionBaseline'))
+            throw new \LogicException('Missing #2180 durable settled projection dependency');
         $ids=array_keys($baseline);
         foreach ($ids as $id) if (!self::id($id)) throw new \DomainException('Invalid baseline enrollment');
         SensitiveDiscountPaymentFence::lockAndAssertIds($db,$ids);
+        $baseline=self::requireOriginalRefundBaseline($baseline,
+            $workflow->verifiedSettledTransitionalProjectionBaseline($caseId));
         $proof=$workflow->verifiedSettledTransitionalProjectionPlan($caseId);
         if (($proof['case_id']??null)!==$caseId) throw new \DomainException('REVIEW: refund registration identity changed');
         $ids=[];
         foreach ($proof['enrollments'] as $entry) foreach ($entry['movement_uuids'] as $id) $ids[]=$id;
         return $this->prepare($db,'REFUND',$ids,$baseline,$audit,$proof,false);
+    }
+
+    /** Compare a proposed baseline to the original UC028 committed proof.
+     * Ordering is irrelevant; enrollment, IDPAG and cents must match exactly.
+     * Never reconstruct the pre-return amount from present WEB or the debit.
+     */
+    public static function requireOriginalRefundBaseline(array $proposed,array $original):array
+    {
+        $normalize=static function(array $rows):array {
+            if ($rows===[]||count($rows)>50)
+                throw new \DomainException('REVIEW: missing refund baseline');
+            $out=[];$orders=[];
+            foreach ($rows as $id=>$row) {
+                if (!self::id($id)||!is_array($row)||count($row)!==2
+                    ||!self::id($row['idpag']??null)||!self::moneyInt($row['before_cents']??null)
+                    ||isset($orders[$row['idpag']]))
+                    throw new \DomainException('REVIEW: invalid refund baseline identity');
+                $orders[$row['idpag']]=true;
+                $out[$id]=['idpag'=>$row['idpag'],'before_cents'=>$row['before_cents']];
+            }
+            ksort($out,SORT_NUMERIC);
+            return $out;
+        };
+        $actual=$normalize($proposed);$expected=$normalize($original);
+        if ($actual!==$expected)
+            throw new \DomainException('REVIEW: refund baseline differs from committed UC028 proof');
+        return $expected;
     }
 
     private function prepare(PDO $db,string $kind,array $moves,array $baseline,array $audit,?array $refund,bool $replay):array
@@ -276,6 +306,11 @@ final class TransitionalEnrollmentPaymentProjection
             foreach ($p['rows'] as $row) $current[$row['enrollment_id']]=$this->webRow($web,$row);
             if ($allChannelFence($sif,$web,$p)!==true||!$sif->inTransaction()||!$web->inTransaction())
                 throw new \DomainException('REVIEW: all-channel fence unavailable');
+            foreach ($p['rows'] as $row) {
+                $id=$row['enrollment_id'];
+                if ($this->webRow($web,$row)!==$current[$id])
+                    throw new \DomainException('REVIEW: WEB baseline changed during fence');
+            }
             // Revalidate the exact immutable effects at recovery, not just
             // the ledger total. Refund workflow must use this same SIF PDO.
             $base=[];
@@ -283,8 +318,11 @@ final class TransitionalEnrollmentPaymentProjection
                 'idpag'=>$row['idpag'],'before_cents'=>$row['before_cents']];
             $proof=null;
             if ($p['kind']==='REFUND') {
-                if ($refundWorkflow===null||!method_exists($refundWorkflow,'verifiedSettledTransitionalProjectionPlan'))
-                    throw new \LogicException('Missing #2180 settled refund dependency');
+                if ($refundWorkflow===null||!method_exists($refundWorkflow,'verifiedSettledTransitionalProjectionPlan')
+                    ||!method_exists($refundWorkflow,'verifiedSettledTransitionalProjectionBaseline'))
+                    throw new \LogicException('Missing #2180 durable settled refund dependency');
+                $base=self::requireOriginalRefundBaseline($base,
+                    $refundWorkflow->verifiedSettledTransitionalProjectionBaseline($p['refund_case_id']));
                 $proof=$refundWorkflow->verifiedSettledTransitionalProjectionPlan($p['refund_case_id']);
                 if (($proof['case_id']??null)!==$p['refund_case_id'])
                     throw new \DomainException('REVIEW: refund registration changed');

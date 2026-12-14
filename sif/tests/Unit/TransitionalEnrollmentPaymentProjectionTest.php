@@ -34,6 +34,26 @@ final class TransitionalEnrollmentPaymentProjectionTest
         Assert::same('ALREADY_APPLIED',P::disposition(7000,10000,7000));
         Assert::same('REVIEW',P::disposition(8000,10000,7000));
     }
+    public function testRefundBaselineMustMatchOriginalCommittedProof():void
+    {
+        $original=[1=>['idpag'=>11,'before_cents'=>10000],2=>['idpag'=>12,'before_cents'=>5000]];
+        Assert::same($original,P::requireOriginalRefundBaseline(array_reverse($original,true),$original));
+        Assert::same($original,P::requireOriginalRefundBaseline([
+            1=>['before_cents'=>10000,'idpag'=>11],2=>$original[2]],$original));
+        foreach ([
+            [],[1=>$original[1]],$original+[3=>['idpag'=>13,'before_cents'=>1]],
+            [1=>['idpag'=>11,'before_cents'=>7000],2=>$original[2]],
+            [1=>['idpag'=>13,'before_cents'=>10000],2=>$original[2]],
+            [1=>['idpag'=>12,'before_cents'=>10000],2=>$original[2]],
+            [1=>['idpag'=>11,'before_cents'=>'10000'],2=>$original[2]],
+            [1=>['idpag'=>11,'before_cents'=>10000,'extra'=>true],2=>$original[2]],
+        ] as $invalid) {
+            $failed=false;
+            try {P::requireOriginalRefundBaseline($invalid,$original);} catch (\DomainException) {$failed=true;}
+            Assert::same(true,$failed);
+        }
+    }
+
     public function testAmbiguityAndTamperingFailClosed():void
     {
         $e=['movement_uuid'=>self::A,'origin'=>1,'destination'=>2,'cents'=>100];
