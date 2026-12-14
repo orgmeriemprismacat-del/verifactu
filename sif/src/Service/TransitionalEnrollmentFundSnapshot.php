@@ -113,6 +113,15 @@ final class TransitionalEnrollmentFundSnapshot
             $base=['uuid_factura'=>$uuid,'historical'=>$historical,'issued_before_payment'=>$before,
                 'status'=>self::invoiceReceiptStatus($historical,$before,$rows!==[],false),
                 'attributed_charge_cents'=>null,'receipt_roots'=>[]];
+            // Document-line net (including explicit same-document discounts)
+            // is NOT effective coverage across rectifications or money paid.
+            $line=null;
+            try {
+                $line=$repo->findNetInvoiceLineForInscription($db,$uuid,$enrollment);
+                $base+=self::documentLineDiagnostic($line,$enrollment);
+            } catch (\DomainException|\Prisma\Sif\Exception\SifException) {
+                $base+=self::documentLineDiagnostic(null,$enrollment);
+            }
             if ($rows===[]) {
                 $out[]=$base;
                 continue;
@@ -133,7 +142,6 @@ final class TransitionalEnrollmentFundSnapshot
                     if (($claim['UUID_FACTURA']??null)!==$uuid)
                         throw new \DomainException('REVIEW: historical invoice claim differs');
                 }
-                $line=$repo->findNetInvoiceLineForInscription($db,$uuid,$enrollment);
                 $lineId=(int)($line['ID']??0);
                 if ($lineId<=0) throw new \DomainException('REVIEW: invoice line missing');
                 $payments=[];
@@ -177,6 +185,29 @@ final class TransitionalEnrollmentFundSnapshot
             }
             $out[]=$base;
         }
+        return $out;
+    }
+
+    /** Separate document diagnostics from physical receipts and effective fiscal
+     * coverage. Only the producer's authorized fiscal decision can certify
+     * net coverage across documents; no inference from a gross or paid amount.
+     */
+    public static function documentLineDiagnostic(?array $line,int $enrollment):array
+    {
+        $out=['document_line_status'=>'REVIEW_DOCUMENT_LINE','document_line_id'=>null,
+            'document_line_net_cents'=>null,'effective_fiscal_coverage_status'=>'REVIEW_FISCAL_COVERAGE'];
+        if ($line===null||$enrollment<=0
+            ||($line['SOURCE_TYPE']??null)!=='INSCRIPCIO'
+            ||(string)($line['SOURCE_ID']??'')!==(string)$enrollment
+            ||!is_scalar($line['ID']??null)||!ctype_digit((string)$line['ID'])
+            ||(int)$line['ID']<=0||(string)(int)$line['ID']!==(string)$line['ID'])
+            return $out;
+        try {$cents=self::cents($line['TOTAL']??null);}
+        catch (\DomainException) {return $out;}
+        if ($cents<=0) return $out;
+        $out['document_line_status']='DIRECT_DOCUMENT_NET';
+        $out['document_line_id']=(int)$line['ID'];
+        $out['document_line_net_cents']=$cents;
         return $out;
     }
 
