@@ -63,6 +63,11 @@ final class IntranetPendingNoticeObservationWriter
         if (count($tables) !== 2 || ($tables['inscripcions'] ?? '') !== 'InnoDB' || ($tables['curs'] ?? '') !== 'InnoDB') {
             throw new RuntimeException('NOTICE_OBSERVATIONS_ENGINE_UNSUPPORTED', 503);
         }
+        // Reject ambiguous enrollment identifiers before any write.
+        $uniqueId = $db->query("SELECT INDEX_NAME FROM information_schema.STATISTICS
+            WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='inscripcions' AND NON_UNIQUE=0
+            GROUP BY INDEX_NAME HAVING COUNT(*)=1 AND MAX(COLUMN_NAME)='ID' AND MAX(SUB_PART) IS NULL")->fetchAll();
+        if ($uniqueId === []) throw new RuntimeException('NOTICE_OBSERVATIONS_ID_NOT_UNIQUE', 503);
         $columns = $db->query("SELECT DATA_TYPE, CHARACTER_MAXIMUM_LENGTH, CHARACTER_OCTET_LENGTH
             FROM information_schema.COLUMNS WHERE TABLE_SCHEMA=DATABASE()
             AND TABLE_NAME='inscripcions' AND COLUMN_NAME='OBSERVACIONS'")->fetchAll();
@@ -82,9 +87,9 @@ final class IntranetPendingNoticeObservationWriter
             // Lock the enrollment AND matching pending edition. Check exact edition
             // and eligibility again on every save, independently of the browser.
             $select = $db->prepare("SELECT i.OBSERVACIONS FROM inscripcions i INNER JOIN curs c
-                ON c.CURS=i.CURS AND c.ANY=i.ANY AND c.MES=i.MES
-                WHERE i.ID=? AND BINARY i.CURS=BINARY ? AND i.ANY=? AND BINARY CAST(i.MES AS CHAR)=BINARY ?
-                AND i.`INSC CURS`='0' AND c.ESTAT='P' AND c.CURS NOT LIKE '%0%' LIMIT 2 FOR UPDATE");
+                ON c.CURS=i.CURS AND c.`ANY`=i.`ANY` AND c.MES=i.MES
+                WHERE i.ID=? AND BINARY i.CURS=BINARY ? AND i.`ANY`=? AND BINARY CAST(i.MES AS CHAR)=BINARY ?
+                AND i.`INSC CURS`='0' AND c.ESTAT='P' AND c.CURS NOT LIKE '%0%' LIMIT 2 FOR UPDATE OF i FOR SHARE OF c");
             $args = [$input['id_insc'], $input['curs'], $input['any'], $input['mes']];
             $select->execute($args);
             $rows = $select->fetchAll();
