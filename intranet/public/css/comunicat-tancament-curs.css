@@ -1,0 +1,7 @@
+.badge.labelCourse{background:var(--lightYellowGreen1);font-size:1.1rem;color:var(--darkYellowGreen1);padding:10px 15px}.badge.labelAO{background:var(--rose3);font-size:1.1rem;color:var(--darkRose3);padding:10px 15px}
+#com007 .com007-filters{display:flex;flex-wrap:wrap;gap:1rem;align-items:end}
+#com007 .com007-filters label{flex:1;min-width:9rem}
+#com007 dialog{width:min(90vw,55rem);max-height:85vh;padding:1.5rem;border:1px solid #aaa;border-radius:.5rem}
+#com007 dialog::backdrop{background:#0007}
+#com007-message{white-space:pre-wrap;overflow-wrap:anywhere;max-height:55vh;overflow:auto}
+#com007-results button{margin:.25rem;padding:.3rem .6rem}

@@ -63,6 +63,7 @@ final class IntranetDevHome
                 ? '/notificacions/' : null;
         }
         // Existing apartats.URL; the endpoint still rechecks session and business roles.
+        if ($a['URL'] === '/comunicats/tancament-curs/') return '/comunicats/tancament-curs/';
         if ($a['URL'] === '/alumnes/validar-descomptes/') return '/alumnes/validar-descomptes/';
         if ($a['URL'] === '/dades/historic/validacio-descomptes/') return '/dades/historic/validacio-descomptes/';
         if (isset(self::CALENDARS[$a['URL']])) return self::BASE_PATH . '?apartat=' . (int) $a['ID'];

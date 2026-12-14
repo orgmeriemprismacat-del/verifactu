@@ -1,0 +1,9 @@
+# COM-007 · recuperació parcial de consulta (14/12/2026)
+
+Base `e087b897b329ecec5bf5c972782d4028f562fac5`. Requisit de la responsable: entrada pública fixa, vista privada, ruta neta, menú DEV, JS/CSS i tres consultes. Inventari COM-007 / #1575 (auditoria transversal). Font `codi-drive/intranet-actual/comunicat-tancament-curs.php`, JS minificat homònim, CSS `comunicat.min.css`, AJAX `ajax/cursos/{showMeContainerComunicateTancament,showMeTableComunicateTancament,viewModalComunicate_Tancament}.php`.
+
+Candidata parcial: shell i ACL exacta de l'apartat READ, consultes SELECT parametritzades al WEB DEV, ordenació acotada, paginació 50, previsualització textual de la plantilla original (variants SDA/SUI/GED; data final +3 mesos). No es mostra selecció/envia, ni estat Moodle inventat. No es recupera el writer. Es manté el filtre heretat PROVA/0 pendent de revisió funcional; no s'aprova cap nova regla de negoci.
+
+El backend antic existeix a Intranet.php, però LegacyConnexioWeb depèn d'un fitxer de configuració no versionat i ConnexioMoodle no té frontera DEV comprovada. S'adapta únicament la lectura WEB al connector canònic; no es modifica el backend antic ni es replica la publicació. Pendent conciliar campus autoritzat, estat enviat, aula oberta, imatges, plantilla HTML completa i URL del campus, sense carregar recursos de PROD des de DEV. La previsualització és explícitament incompleta i no publicable. La correcció d'identificadors Moodle i els enviaments múltiples queden fora d'aquest increment.
+
+Proves preparades: `php intranet/tests/com007-read-no-db.php`, lint de PHP, `node --check intranet/public/js/comunicat-tancament-curs.js`. NO EXECUTAT en checkout ni hosting. Verificar registre únic apartats.URL /comunicats/tancament-curs/, READ correcte/revocat, 401/403/405/422/503, filtres reals, ordenació, paginació, dates i imatges. Cap alta de permisos, canvi a dades, activació fiscal, Moodle/SMTP, merge o FTP.
