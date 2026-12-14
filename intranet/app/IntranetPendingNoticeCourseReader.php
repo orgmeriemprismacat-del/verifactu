@@ -35,36 +35,96 @@ final class IntranetPendingNoticeCourseReader
         return ['curs' => $curs, 'any' => (int) $any, 'mes' => $mes, 'after' => (int) $after];
     }
 
-    /** Discover pending course editions just as the original screen did. */
-    public static function pendingEditions(): array
+    private const EDITION_PAGE_SIZE = 60;
+
+    /** Validate the read-only discovery request; the cursor is the last raw edition key. */
+    public static function editionFilter(array $input): ?array
+    {
+        $keys = array_keys($input);
+        sort($keys);
+        if (($keys !== ['action'] && $keys !== ['action', 'after'])
+            || $input['action'] !== 'editions') {
+            throw new RuntimeException('NOTICE_EDITION_FILTER_INVALID', 422);
+        }
+        $after = $input['after'] ?? null;
+        if ($after === null) return null;
+        if (!is_array($after)) {
+            throw new RuntimeException('NOTICE_EDITION_FILTER_INVALID', 422);
+        }
+        $cursorKeys = array_keys($after);
+        sort($cursorKeys);
+        if ($cursorKeys !== ['any', 'curs', 'mes']) {
+            throw new RuntimeException('NOTICE_EDITION_FILTER_INVALID', 422);
+        }
+        foreach ($after as $part) {
+            if (!is_string($part) || strlen($part) > 128 || preg_match('/[\\x00-\\x1F\\x7F]/', $part)) {
+                throw new RuntimeException('NOTICE_EDITION_FILTER_INVALID', 422);
+            }
+        }
+        return $after;
+    }
+
+    /** The extra row is only a lookahead, never part of the cursor or the displayed page. */
+    public static function editionPage(array $rows): array
+    {
+        $hasMore = count($rows) > self::EDITION_PAGE_SIZE;
+        $rows = array_slice($rows, 0, self::EDITION_PAGE_SIZE);
+        $last = $hasMore ? $rows[count($rows) - 1] : null;
+        $cursor = $last === null ? null : [
+            'any' => $last['any'], 'mes' => $last['mes'], 'curs' => $last['curs'],
+        ];
+        foreach ($rows as &$row) {
+            $row['curs'] = trim($row['curs']);
+        }
+        unset($row);
+        return [
+            'editions' => $rows,
+            'has_more' => $hasMore,
+            'next_after' => $cursor,
+            'email_sent' => false,
+            'mutation_performed' => false,
+        ];
+    }
+
+    /** Discover pending course editions in bounded keyset pages, preserving the legacy order. */
+    public static function pendingEditions(?array $after = null): array
     {
         $db = new ConnexioWeb();
         try {
             $db->connectarBD();
-            $stmt = $db->prepare(
-                "SELECT CURS, NOM_CURS, `ANY`, MES, DATAI FROM curs
-                 WHERE ESTAT='P' AND CURS NOT LIKE '%0%'
-                 ORDER BY `ANY` DESC, MES DESC, CURS ASC LIMIT 61"
-            );
+            $sql = "SELECT CURS, NOM_CURS, COALESCE(`ANY`, ''), COALESCE(MES, ''), DATAI FROM curs
+                 WHERE ESTAT='P' AND CURS NOT LIKE '%0%'";
+            if ($after !== null) {
+                $sql .= " AND (COALESCE(`ANY`, '') < ?
+                    OR (COALESCE(`ANY`, '') = ? AND COALESCE(MES, '') < ?)
+                    OR (COALESCE(`ANY`, '') = ? AND COALESCE(MES, '') = ? AND CURS > ?))";
+            }
+            $sql .= " ORDER BY COALESCE(`ANY`, '') DESC, COALESCE(MES, '') DESC, CURS ASC LIMIT 61";
+            $stmt = $db->prepare($sql);
+            if ($after !== null) {
+                $yearAfter = $after['any'];
+                $monthAfter = $after['mes'];
+                $courseAfter = $after['curs'];
+                $stmt->bind_param('ssssss', $yearAfter, $yearAfter, $monthAfter,
+                    $yearAfter, $monthAfter, $courseAfter);
+            }
             if (!$stmt->execute()) throw new RuntimeException('NOTICE_EDITION_READ_UNAVAILABLE', 503);
             $stmt->bind_result($code, $title, $year, $month, $start);
             $rows = [];
             while (($fetched = $stmt->fetch()) === true) {
                 $rows[] = [
-                    'curs' => trim((string) $code),
+                    'curs' => (string) $code,
                     'title' => trim((string) $title),
                     'any' => (string) $year,
                     'mes' => (string) $month,
                     'datai' => (string) $start,
                 ];
-                if (count($rows) > 60) {
-                    throw new RuntimeException('NOTICE_EDITION_LIMIT_REQUIRES_PAGINATION', 409);
-                }
             }
             if ($fetched === false) {
                 throw new RuntimeException('NOTICE_EDITION_RESULT_READ_FAILED', 503);
             }
-            return ['editions' => $rows];
+            $db->closeStmt();
+            return self::editionPage($rows);
         } finally {
             $db->desconectarBD();
         }

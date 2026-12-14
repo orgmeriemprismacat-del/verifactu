@@ -26,8 +26,10 @@ try {
         throw new RuntimeException('NOTICE_LIST_JSON_OBJECT_REQUIRED', 422);
     }
     require_once $root . '/app/IntranetPendingNoticeCourseReader.php';
-    if (array_keys($decoded) === ['action'] && $decoded['action'] === 'editions') {
-        $response = IntranetPendingNoticeCourseReader::pendingEditions();
+    if (($decoded['action'] ?? null) === 'editions') {
+        $response = IntranetPendingNoticeCourseReader::pendingEditions(
+            IntranetPendingNoticeCourseReader::editionFilter($decoded)
+        );
     } else {
         $filter = IntranetPendingNoticeCourseReader::filter($decoded);
         $response = IntranetPendingNoticeCourseReader::listForEdition($filter);

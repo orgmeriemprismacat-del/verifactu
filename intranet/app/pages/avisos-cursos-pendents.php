@@ -41,6 +41,8 @@ try {
           <select id="pending-notice-edition" class="form-control"><option value="">Carregant cursos pendents…</option></select>
         </label>
         <button type="button" id="pending-notice-edition-refresh" class="btn btn-outline-secondary">Actualitzar cursos pendents</button>
+        <button type="button" id="pending-notice-edition-next" class="btn btn-outline-secondary" hidden>Carregar més edicions</button>
+        <output id="pending-notice-edition-status" class="d-block" aria-live="polite" role="status"></output>
       </div>
       <form id="intra-pending-notice-list-form" autocomplete="off">
         <div class="intra-notice-filters">

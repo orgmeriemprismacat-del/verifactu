@@ -17,6 +17,10 @@
     const singleForm = document.getElementById('intra-pending-notice-form');
     const editions = document.getElementById('pending-notice-edition');
     const editionRefresh = document.getElementById('pending-notice-edition-refresh');
+    const editionNext = document.getElementById('pending-notice-edition-next');
+    const editionStatus = document.getElementById('pending-notice-edition-status');
+    let editionAfter = null;
+    let editionBusy = false;
     const selected = new Map();
     let filter = null;
     let after = 0;
@@ -192,11 +196,21 @@
     next.addEventListener('click', function () { load(true); });
 
 
-    async function loadEditions() {
-        if (!editions || !editionRefresh) return;
+    function validEditionCursor(cursor) {
+        return cursor !== null && typeof cursor === 'object'
+            && Object.keys(cursor).length === 3
+            && ['any', 'mes', 'curs'].every(function (key) {
+                return typeof cursor[key] === 'string';
+            });
+    }
+    async function loadEditions(more) {
+        if (!editions || !editionRefresh || !editionNext || !editionStatus
+            || editionBusy || (more && !editionAfter)) return;
+        editionBusy = true;
         editionRefresh.disabled = true;
-        editions.replaceChildren();
-        editions.appendChild(new Option('Carregant cursos pendents…', ''));
+        editionNext.disabled = true;
+        const requestedAfter = more ? editionAfter : null;
+        editionStatus.textContent = 'Consultant les edicions pendents…';
         try {
             const response = await fetch('/ajax/avisos-cursos-pendents-llistat.php', {
                 method: 'POST', credentials: 'same-origin', cache: 'no-store',
@@ -205,38 +219,60 @@
                     'X-Requested-With': 'XMLHttpRequest',
                     'X-CSRF-Token': csrf
                 },
-                body: JSON.stringify({action: 'editions'})
+                body: JSON.stringify({action: 'editions', after: requestedAfter})
             });
             if (!response.ok) throw new Error('No es poden consultar els cursos pendents.');
             const payload = await response.json();
             if (!payload || payload.ok !== true || payload.email_sent !== false
-                || !Array.isArray(payload.editions) || payload.editions.length > 60) {
+                || payload.mutation_performed !== false
+                || !Array.isArray(payload.editions) || payload.editions.length > 60
+                || typeof payload.has_more !== 'boolean'
+                || (payload.has_more && (payload.editions.length !== 60
+                    || !validEditionCursor(payload.next_after)
+                    || (requestedAfter && ['any', 'mes', 'curs'].every(function (key) {
+                        return requestedAfter[key] === payload.next_after[key];
+                    }))))
+                || (!payload.has_more && payload.next_after !== null)) {
                 throw new Error('Llistat d’edicions no verificat.');
             }
-            editions.replaceChildren();
-            editions.appendChild(new Option(
-                payload.editions.length ? 'Selecciona un curs pendent…' : 'No hi ha cursos pendents',
-                ''
-            ));
+            if (!payload.editions.every(function (e) {
+                return e && typeof e.curs === 'string' && typeof e.mes === 'string'
+                    && typeof e.any === 'string';
+            })) throw new Error('Edició no vàlida.');
+            const previousSelection = editions.value;
+            if (!more) {
+                editions.replaceChildren();
+                editions.appendChild(new Option(
+                    payload.editions.length ? 'Selecciona un curs pendent…' : 'No hi ha cursos pendents', ''
+                ));
+            }
+            const known = new Set(Array.from(editions.options, function (option) { return option.value; }));
             payload.editions.forEach(function (e) {
-                if (e && typeof e.curs === 'string' && typeof e.mes === 'string'
-                    && typeof e.any === 'string') {
-                    const option = new Option(
-                        e.curs + ' · ' + (e.title || '') + ' (' + e.mes + '/' + e.any + ')',
-                        e.curs + '|' + e.any + '|' + e.mes
-                    );
-                    option.dataset.curs = e.curs;
-                    option.dataset.any = e.any;
-                    option.dataset.mes = e.mes;
-                    editions.appendChild(option);
-                }
+                const value = JSON.stringify([e.curs, e.any, e.mes]);
+                if (known.has(value)) return;
+                const option = new Option(
+                    e.curs + ' · ' + (e.title || '') + ' (' + e.mes + '/' + e.any + ')', value
+                );
+                option.dataset.curs = e.curs;
+                option.dataset.any = e.any;
+                option.dataset.mes = e.mes;
+                editions.appendChild(option);
+                known.add(value);
             });
+            if (known.has(previousSelection)) editions.value = previousSelection;
+            editionAfter = payload.next_after;
+            editionNext.hidden = !payload.has_more;
+            editionStatus.textContent = (editions.options.length - 1) + ' edicions carregades'
+                + (payload.has_more ? '. N’hi ha més.' : '. Fi del llistat.');
         } catch (error) {
-            editions.replaceChildren();
-            editions.appendChild(new Option('Edicions no disponibles. Utilitza el filtre manual.', ''));
-            status.textContent = error.message || 'No es poden consultar els cursos pendents.';
+            if (editions.options.length === 1 && !editionAfter) {
+                editions.options[0].textContent = 'Edicions no disponibles. Utilitza el filtre manual.';
+            }
+            editionStatus.textContent = error.message || 'No es poden consultar els cursos pendents.';
         } finally {
+            editionBusy = false;
             editionRefresh.disabled = false;
+            editionNext.disabled = false;
         }
     }
     if (editions) {
@@ -248,8 +284,9 @@
             form.elements.mes.value = option.dataset.mes;
             form.dispatchEvent(new Event('submit', {cancelable: true}));
         });
-        editionRefresh.addEventListener('click', loadEditions);
-        loadEditions();
+        editionRefresh.addEventListener('click', function () { loadEditions(false); });
+        if (editionNext) editionNext.addEventListener('click', function () { loadEditions(true); });
+        loadEditions(false);
     }
 
     if (prepare) prepare.addEventListener('click', async function () {
