@@ -11,12 +11,12 @@ try {
     $app=dirname(__DIR__,2);
     require $app.'/inc/comprovarSessio.php';
     require_once $app.'/StudentCountAccess.php';
-    require_once $app.'/StudentCountReader.php';
+    require_once $app.'/Intranet.php';
     require_once $app.'/StudentCountView.php';
     StudentCountAccess::actor((bool)$configOk);
     session_write_close();
-    [$year,$month]=StudentCountReader::filters($_GET['any']??null,$_GET['mes']??null,StudentCountReader::options());
-    echo StudentCountView::results(StudentCountReader::compare($year,$month));
+    [$year,$month]=Intranet::studentCountFilters($_GET['any']??null,$_GET['mes']??null,Intranet::studentCountOptions());
+    echo StudentCountView::results(Intranet::studentCountCompare($year,$month));
 } catch (Throwable $e) {
     $status=in_array((int)$e->getCode(),[401,403,405,409,422,503],true)?(int)$e->getCode():503;
     http_response_code($status);

@@ -32195,607 +32195,168 @@ class Intranet
 	* @brief Mostra una taula amb tota la informació necessària per la consulta diària «Comprovar nombre d'alumnes entre la BD i el campus nou»
 	* @return Mostra una taula amb tota la informació necessària per la consulta diària «Comprovar nombre d'alumnes entre la BD i el campus nou»
 	*/
-	private function __mostrarPage_Dades_Comprovar_Nombre_Alumnes() {
-		/* Busquem els anys disponibles i formem un llistat a partir del resultat */
-		$anysDispo = explode('|', $this->buscarAnysDisponibles());
-		/* Busquem els mesos disponibles i formem un llistat a partir del resultat */
-		$mesosDispo = explode('|', $this->buscarMesosDisponibles());
-		array_unshift($mesosDispo, "Tots els mesos");
-		$opcioActual = "Tots els mesos";
-
-		/* Busquem la pròxima edició */
-		$anyMesProxEd = explode('|', $this->__buscarAnyMesProximaEdicio() );
-		$anyProxEd = $anyMesProxEd[0];
-
-		$nomButtonCerca = "Cerca".$this->obtenirIconaMaterials('', '', 'search', 'Cerca');
-
-		$mostrar = "<div id='cursos' class='card card-blau mt-0'>
-		 <div class='d-flex flex-column justify-content-center align-items-center w-100 text-center border-bottom card-header hide'>
-			 <p class='title font-weight-bold text-center py-3 mb-0 align-items-center justify-content-center d-flex'>
-				 CERCA
-				 ".$this->obtenirIconaMaterials('', '', 'search', 'Cerca')."
-			 </p>
-		 </div>
-		 <div class='card-body px-0'>
-			 <div class='d-flex flex-column flex-md-row justify-content-center align-items-center'>
-				 ".$this->mostrarSelect('', 'Any', 'active', 'anys-dispo', 'mb-2', $anyProxEd, '', $anysDispo)."
-				 ".$this->mostrarSelect('', 'Mes', 'active', 'mesos-dispo', 'mb-2', $opcioActual, '', $mesosDispo)."
-			 </div>
-		 </div>
-		 <div class='card-footer d-flex justify-content-center align-items-center w-100 px-0'>
-		 	".$this->obtenirBoto('cercar-cursos', '', $nomButtonCerca)."
-		 </div>
-		</div>
-		<div id='resultats-cerca' class='card card-blau mt-5' style='display: none'></div>";
-		return $mostrar;
-	}
-
-	public function mostrar_Dades_ComprovacioNombreAlumnes( $anyCercat, $mesCercat ) {
-		require_once dirname(__DIR__) . '/app/ConnexioMoodle.php';
-
-		$conWeb = new LegacyConnexioWeb();
-		$conWeb->connectarBD();
-
-		$i = 0; $errorsCampus=[];
-
-		//Consulta errors campus
-		if ( $mesCercat == 'tots' ) {
-			if ( $stmt=$conWeb->prepare( $this->consultesBD_Web["cnsCursosByAny"] ) ) {
-					$stmt->bind_param("d", $anyCercat);
-					$stmt->execute();
-					$stmt->store_result();
-					// if ( $stmt->num_rows() > 0 ) {
-						$stmt->bind_result($anyCns, $mesCns, $cursCns, $aulaCns);
-
-						//Busquem els alumnes del curs a la BD
-
-						$conWebUser = new LegacyConnexioWeb();
-						$conWebUser->connectarBD();
-						$connexioMdlUser = new ConnexioMoodle();
-						$connexioMdlUser->connectarBD();
-
-						while ( $stmt->fetch() ) {
-							// echo $this->consultesBD_Web["buscarUsuarisBD"]."<br>";
-							// echo $anyCns." ".$mesCns." ".$cursCns." ".$aulaCns."<br>";
-
-							//Busquem els alumnes del curs a la BD
-							$usuarisBD = [];
-							$usuarisMdl = [];
-							$usuarisCorreuBD = [];
-							$usuarisCorreuMdl = [];
-							if ( $stmtUsersBD = $conWebUser->prepare( $this->consultesBD_Web["buscarUsuarisBD"] ) ) {
-								$stmtUsersBD->bind_param("dsss", $anyCns, $mesCns, $cursCns, $aulaCns);
-								$stmtUsersBD->execute();
-								$stmtUsersBD->bind_result( $usuariBD, $correuBD );
-								$numUsuarisBD = 0;
-								while ( $stmtUsersBD->fetch() ) {
-									$usuarisBD[$numUsuarisBD] = $usuariBD;
-									$usuarisCorreuBD[$usuariBD] = $correuBD;
-									$numUsuarisBD++;
-									// echo $usuariBD." ";
-								}
-								$conWebUser->closeStmt();
-
-							}
-
-							//Busquem els alumnes del curs al mdl
-							if ( $stmtUsersMdl = $connexioMdlUser->prepare( $this->consultesBD_Moodle["buscarUsuariMdlUser"] ) ) {
-								$stmtUsersMdl->bind_param("s", $shortname);
-								$shortname = $anyCns.$cursCns.$mesCns.$aulaCns;
-								$stmtUsersMdl->execute();
-								$stmtUsersMdl->bind_result( $usuariMdl, $correuMdl );
-								$numUsuarisMdl = 0;
-								while ( $stmtUsersMdl->fetch() ) {
-									$usuarisMdl[$numUsuarisMdl] = $usuariMdl;
-									$usuarisCorreuMdl[$usuariMdl] = $correuMdl;
-									$numUsuarisMdl++;
-								}
-								$connexioMdlUser->closeStmt();
-
-							}
-
-							// Trobem el nombre d'alumnes màxim
-							if ( $numUsuarisBD < $numUsuarisMdl )
-								$numUsuarisMax = $numUsuarisMdl;
-							else
-								$numUsuarisMax = $numUsuarisBD;
-
-/*echo $shortname."<BR>";
-
-print_r($usuarisBD);
-echo "<BR><BR>";
-echo "usuarisMdl: ".$usuarisMdl[4]."<BR>";
-echo "usuarisBD: ".$usuarisBD[4]."<BR>";*/
-
-							$resultDiffArray = array_diff($usuarisMdl,$usuarisBD);
-
-							if (count($resultDiffArray) == 0)
-								$resultDiffArray = array_diff($usuarisBD,$usuarisMdl);
-
-
-// 							if ( count($resultDiffArray) > 0 ) {
-// 								echo $anyCns." ".$mesCns." ".$cursCns." ".$aulaCns."<br>";
-// 								print_r($resultDiffArray);
-// 								echo "---------------<br>";
-// 							}
-//
-//
-// print_r($resultDiffArray);
-// echo "<BR><BR>";
-							foreach ($resultDiffArray as $clau => $valor) {
-								// echo "clau:".$clau."<br />";
-								// echo "valor:".$valor."<br />";
-								if ( count($usuarisBD) > $clau && $valor == $usuarisBD[$clau] ) {
-									$errorsCampus[$i] = [$anyCns, $mesCns, $cursCns, $aulaCns, 0, $usuarisBD[$clau], $usuarisCorreuBD[$usuarisBD[$clau]]];
-								}
-								if ( count($usuarisMdl) > $clau && $valor == $usuarisMdl[$clau] ) {
-									$errorsCampus[$i] = [$anyCns, $mesCns, $cursCns, $aulaCns, 1, $usuarisMdl[$clau], $usuarisCorreuMdl[$usuarisMdl[$clau]]];
-								}
-								$i++;
-							}
-						}
-
-						$conWebUser->desconectarBD();
-						$connexioMdlUser->desconectarBD();
-
-						$conWeb->closeStmt();
-
-			}
-			else {
-				throw new Exception('', xxx);
-			}
-		} // editat by isa
-		else {
-		 	if ( $stmt=$conWeb->prepare( $this->consultesBD_Web["cnsCursosByAnyMes"] ) ) {
-		 			$stmt->bind_param("ds", $anyCercat, $mesCercat);
-		 			$stmt->execute();
-		 			$stmt->store_result();
-		 			if ( $stmt->num_rows() > 0 ) {
-		 				$conWebUser = new LegacyConnexioWeb();
-		 				$conWebUser->connectarBD();
-						$connexioMdlUser = new ConnexioMoodle();
-						$connexioMdlUser->connectarBD();
-
-		 				$stmt->bind_result($cursCns, $aulaCns);
-
-						while ( $stmt->fetch() ) {
-		 					$usuarisBD = [];
-							$usuarisMdl = [];
-							$usuarisCorreuBD = [];
-							$usuarisCorreuMdl = [];
-							if ( $stmtUsersBD = $conWebUser->prepare( $this->consultesBD_Web["buscarUsuarisBD"] ) ) {
-								$stmtUsersBD->bind_param("dsss", $anyCercat, $mesCercat, $cursCns, $aulaCns);
-								$stmtUsersBD->execute();
-								$stmtUsersBD->bind_result( $usuariBD, $correuBD );
-								$numUsuarisBD = 0;
-
-								while ( $stmtUsersBD->fetch() ) {
-									$usuarisBD[$numUsuarisBD] = $usuariBD;
-									$usuarisCorreuBD[$usuariBD] = $correuBD;
-									$numUsuarisBD++;
-									// echo $usuariBD." ";
-								}
-								$conWebUser->closeStmt();
-
-							}
-
-							//Busquem els alumnes del curs al mdl
-							if ( $stmtUsersMdl = $connexioMdlUser->prepare( $this->consultesBD_Moodle["buscarUsuariMdlUser"] ) ) {
-								$stmtUsersMdl->bind_param("s", $shortname);
-								$shortname = $anyCercat.$cursCns.$mesCercat.$aulaCns;
-								$stmtUsersMdl->execute();
-								$stmtUsersMdl->bind_result( $usuariMdl, $correuMdl );
-								$numUsuarisMdl = 0;
-								while ( $stmtUsersMdl->fetch() ) {
-									$usuarisMdl[$numUsuarisMdl] = $usuariMdl;
-									$usuarisCorreuMdl[$usuariMdl] = $correuMdl;
-									$numUsuarisMdl++;
-								}
-								$connexioMdlUser->closeStmt();
-
-							}
-							// Trobem el nombre d'alumnes màxim
-							if ( $numUsuarisBD < $numUsuarisMdl )
-								$numUsuarisMax = $numUsuarisMdl;
-							else
-								$numUsuarisMax = $numUsuarisBD;
-
-							$resultDiffArray = array_diff( $usuarisMdl, $usuarisBD );
-
-							if (count($resultDiffArray) == 0)
-								$resultDiffArray = array_diff($usuarisBD,$usuarisMdl);
-
-							foreach ($resultDiffArray as $clau => $valor) {
-								if ( $valor == $usuarisMdl[$clau] ) {
-									$errorsCampus[$i] = [$anyCns, $mesCns, $cursCns, $aulaCns, 1, $usuarisMdl[$clau], $usuarisCorreuMdl[$usuarisMdl[$clau]]];
-								}
-								if ( $valor == $usuarisBD[$clau] ) {
-									$errorsCampus[$i] = [$anyCns, $mesCns, $cursCns, $aulaCns, 0, $usuarisBD[$clau], $usuarisCorreuBD[$usuarisBD[$clau]]];
-								}
-								$i++;
-							}
-
-		 				}
-		 				$conWebUser->desconectarBD();
-						$connexioMdlUser->desconectarBD();
-						$conWeb->closeStmt();
-		 			}
-		 		//
-		 	}
-		 	else {
-		 		throw new Exception('', xxx);
-		 	}
-		 }
-
-
-		$i=0; $errorsCampusAO = [];
-
-		if ( $stmt=$conWeb->prepare( $this->consultesBD_Web["cnsAulesObertes"] ) ) {
-				$stmt->execute();
-				$stmt->store_result();
-				$stmt->bind_result($cursCns);
-
-				$conWebUser = new LegacyConnexioWeb();
-				$conWebUser->connectarBD();
-				$connexioMdlUser = new ConnexioMoodle();
-				$connexioMdlUser->connectarBD();
-				$connexioMdlUser2 = new ConnexioMoodle();
-				$connexioMdlUser2->connectarBD();
-
-				while ( $stmt->fetch() ) {
-					if (($cursCns <> 'AUDO') && ($cursCns <> 'AUDOC') && ($cursCns <> 'EIDOC')) {
-
-						//Busquem els alumnes del curs a la BD
-						$usuarisBD = [];
-						$usuarisMdl = [];
-						$usuarisCorreuBD = [];
-						$usuarisCorreuMdl = [];
-						if ( $stmtUsersBD = $conWebUser->prepare( $this->consultesBD_Web["buscarUsuarisBDAO"] ) ) {
-							$stmtUsersBD->bind_param("s", $cursCns);
-							$stmtUsersBD->execute();
-							$stmtUsersBD->bind_result( $usuariBD, $correuBD );
-							$numUsuarisBD = 0;
-
-							while ( $stmtUsersBD->fetch() ) {
-								$usuarisBD[$numUsuarisBD] = $usuariBD;
-								$usuarisCorreuBD[$usuariBD] = $correuBD;
-								$numUsuarisBD++;
-							}
-							$conWebUser->closeStmt();
-						}
-
-						//Busquem els alumnes del curs al mdl
-						if ( $stmtUsersMdl = $connexioMdlUser->prepare( $this->consultesBD_Moodle["buscarUsuariMdlUser"] ) ) {
-							$stmtUsersMdl->bind_param("s", $shortname);
-							$shortname = $cursCns;
-							$stmtUsersMdl->execute();
-							$stmtUsersMdl->bind_result( $usuariMdl, $correuMdl );
-							$numUsuarisMdl = 0;
-							while ( $stmtUsersMdl->fetch() ) {
-								$usuarisMdl[$numUsuarisMdl] = $usuariMdl;
-								$usuarisCorreuMdl[$usuariMdl] = $correuMdl;
-								$numUsuarisMdl++;
-							}
-							$connexioMdlUser->closeStmt();
-						}
-
-						// Trobem el nombre d'alumnes màxim
-						if ( $numUsuarisBD < $numUsuarisMdl )
-							$numUsuarisMax = $numUsuarisMdl;
-						else
-							$numUsuarisMax = $numUsuarisBD;
-
-						$resultDiffArray = array_diff($usuarisMdl,$usuarisBD);
-
-						if (count($resultDiffArray) == 0)
-							$resultDiffArray = array_diff($usuarisBD,$usuarisMdl);
-
-						foreach ($resultDiffArray as $clau => $valor) {
-							if ( $valor == $usuarisMdl[$clau] ) {
-								$errorsCampusAO[$i] = [$cursCns, 1, $usuarisMdl[$clau], $usuarisCorreuMdl[$usuarisMdl[$clau]]];
-							}
-							if ( $valor == $usuarisBD[$clau] ) {
-								$errorsCampusAO[$i] = [$cursCns, 0, $usuarisBD[$clau], $usuarisCorreuBD[$usuarisBD[$clau]]];
-							}
-							$i++;
-						}
-					}
-					else if ($cursCns == 'AUDO') {
-					// el curs a la BD és AUDO
-						$doscursos=1;
-						$cursCns2 = 'AUDOC';
-						while ($doscursos<=2) {
-							$usuarisBD = [];
-							$usuarisMdl = [];
-							$usuarisCorreuBD = [];
-							$usuarisCorreuMdl = [];
-							if ( $stmtUsersBD = $conWebUser->prepare( $this->consultesBD_Web["buscarUsuarisBDAO"] ) ) {
-								$stmtUsersBD->bind_param("s", $cursCns);
-								$stmtUsersBD->execute();
-								$stmtUsersBD->bind_result( $usuariBD, $correuBD );
-								$numUsuarisBD = 0;
-
-								while ( $stmtUsersBD->fetch() ) {
-									//Busquem els alumnes del curs al mdl
-									if ($stmtUsersMdl = $connexioMdlUser->prepare($this->consultesBD_Moodle["buscarUsuariMdlUserAudo"])) {
-										$stmtUsersMdl->bind_param("ss", $shortname, $usuariBD);
-										$shortname = $cursCns2;
-										$stmtUsersMdl->execute();
-										$stmtUsersMdl->bind_result( $usuariMdl, $correuMdl );
-										$stmtUsersMdl->fetch();
-
-										if ($usuariMdl <> $usuariBD) {
-											$errorsCampusAO[$i] = [$cursCns."-".$cursCns2, 0, $usuariBD, $correuBD];
-											$i++;
-										}
-									}
-									$connexioMdlUser->closeStmt();
-								}
-							}
-
-							$doscursos++;
-							$cursCns2 = 'EIDOC';
-						}
-					}
-					else if (($cursCns == 'AUDOC') || ($cursCns == 'EIDOC')) {
-					// el curs a la BD és AUDOC o EIDOC
-						$usuarisBD = [];
-						$usuarisMdl = [];
-						$usuarisCorreuBD = [];
-						$usuarisCorreuMdl = [];
-						if ( $stmtUsersBD = $conWebUser->prepare( $this->consultesBD_Web["buscarUsuarisBDAO"] ) ) {
-							$stmtUsersBD->bind_param("s", $cursCns);
-							$stmtUsersBD->execute();
-							$stmtUsersBD->bind_result( $usuariBD, $correuBD );
-							$numUsuarisBD = 0;
-
-							while ( $stmtUsersBD->fetch() ) {
-								//Busquem els alumnes del curs al mdl
-								if ($stmtUsersMdl = $connexioMdlUser->prepare($this->consultesBD_Moodle["buscarUsuariMdlUserAudo"])) {
-									$stmtUsersMdl->bind_param("ss", $shortname, $usuariBD);
-									$shortname = $cursCns;
-									$stmtUsersMdl->execute();
-									$stmtUsersMdl->bind_result( $usuariMdl, $correuMdl );
-									$stmtUsersMdl->fetch();
-
-									if ($usuariMdl <> $usuariBD) {
-										$errorsCampusAO[$i] = [$cursCns, 0, $usuariBD, $correuBD];
-										$i++;
-									}
-								}
-								$connexioMdlUser->closeStmt();
-							}
-						}
-					}
-				}
-
-				$conWebUser->desconectarBD();
-				$connexioMdlUser->desconectarBD();
-
-				$conWeb->closeStmt();
-		}
-		else {
-			throw new Exception('', xxx);
-		}
-
-		$conWeb->desconectarBD();
-
-		/* ######### PREPAREM LA REPRESENTACIÓ DE LES DADES DEL CAMPUS ######### */
-
-		$tableAlumnes = ''; $contingutCns = '';
-		$shortnameAnt = '';
-		for ( $cnt = 0; $cnt < count($errorsCampus); $cnt++ ) {
-
-			$anyError = $errorsCampus[$cnt][0];
-			$mesError = $errorsCampus[$cnt][1];
-			$cursError = $errorsCampus[$cnt][2];
-			$aulaError = $errorsCampus[$cnt][3];
-			$typeError = $errorsCampus[$cnt][4];
-			$usuariError = $errorsCampus[$cnt][5];
-			$correuError = $errorsCampus[$cnt][6];
-
-			$shortname = $anyError.$cursError.$mesError.$aulaError;
-			if ( $cnt == 0 || $shortname != $shortnameAnt ) {
-				if ( $tableAlumnes != '' ) {
-					$tableAlumnes .= "</tbody></table>";
-				}
-				$tableAlumnes .= "
-	 				<p class='titol-curs text-blue text-center'><strong>".$shortname."</strong></p>
-					<table class='table table-striped table-hover table-order text-center cnt-curs-superat'>
-					<thead>
-						<tr>
-							<th>CURS</th>
-							<th>MES</th>
-							<th>AULA</th>
-							<th>USUARI</th>
-							<th>CORREU CAMPUS</th>
-							<th>CORREU BD</th>
-						</tr>
-					</thead>
-				<tbody>";
-			}
-
-			$correuCampus = $correuBD = '';
-			if ( $typeError == 0 ) $correuBD = $correuError;
-			if ( $typeError == 1 ) $correuCampus = $correuError;
-
-			$btnCnsInfoAlumne = '';
-
-			$tableAlumnes .= "<tr>
-				<td>".$cursError."</td>
-				<td>".$mesError."</td>
-				<td>".$aulaError."</td>
-				<td>".$usuariError."</td>
-				<td>".$correuCampus."</td>
-				<td>".$correuBD."</td>
-			</tr>";
-
-			if ( $cnt == count($errorsCampus) - 1  ) {
-				$tableAlumnes .= "</tbody></table>";
-			}
-
-			$shortnameAnt = $shortname;
-		}
-
-		/* ######### PREPAREM LA REPRESENTACIÓ DE LES DADES DEL AO  ######### */
-		$tableAlumnesAO = '';
-		$shortnameAntAO = '';
-		for ( $cnt = 0; $cnt < count($errorsCampusAO); $cnt++ ) {
-
-			$cursError = $errorsCampusAO[$cnt][0];
-			$typeError = $errorsCampusAO[$cnt][1];
-			$usuariError = $errorsCampusAO[$cnt][2];
-			$correuError = $errorsCampusAO[$cnt][3];
-
-			$shortname = $cursError;
-			if ( $cnt == 0 || $shortname != $shortnameAntAO ) {
-				if ( $tableAlumnesAO != '' ) {
-					$tableAlumnesAO .= "</tbody></table>";
-				}
-				$tableAlumnesAO .= "
-	 				<p class='titol-curs text-blue text-center'><strong>".$shortname."</strong></p>
-					<table class='table table-striped table-hover table-order text-center cnt-curs-superat'>
-					<thead>
-						<tr>
-							<th>CURS</th>
-							<th>USUARI</th>
-							<th>CORREU CAMPUS</th>
-							<th>CORREU BD</th>
-						</tr>
-					</thead>
-				<tbody>";
-			}
-
-			$correuCampus = $correuBD = '';
-			if ( $typeError == 0 ) $correuBD = $correuError;
-			if ( $typeError == 1 ) $correuCampus = $correuError;
-
-			$btnCnsInfoAlumne = '';
-
-			$tableAlumnesAO .= "<tr>
-				<td>".$cursError."</td>
-				<td>".$usuariError."</td>
-				<td>".$correuCampus."</td>
-				<td>".$correuBD."</td>
-			</tr>";
-
-			if ( $cnt == count($errorsCampusAO) - 1 ) {
-				$tableAlumnesAO .= "</tbody></table>";
-			}
-
-			$shortnameAntAO = $shortname;
-		}
-
-		/* ############# ALUMNES CURSOS CAMPUS ############# */
-		if ( count($errorsCampus) > 0 ) {
-			$contingutCns .= $tableAlumnes;
-		}
-		else {
-			$contingutCns .= "<p class='text-center'>
-				No hi ha cap alumne/a a la BD que no estigui en el Campus.
-			</p>";
-		}
-
-		/* ############# ALUMNES AO CAMPUS ############# */
-		if ( count($errorsCampusAO) > 0 ) {
-			$contingutAO = $tableAlumnesAO;
-		}
-		else {
-			$contingutAO = "<p class='text-center'>
-				No hi ha cap alumne/a a la BD que no estigui en el Campus.
-			</p>";
-		}
-
-		// $contingut .= "</div>";
-
-		$mostrar = "
-		<div class='d-flex flex-column justify-content-center align-items-center
-			w-100 text-center border-bottom card-header'>
-			<p class='title font-weight-bold text-center py-3 mb-0 align-items-center
-			justify-content-center d-flex'>COMPROVACIÓ DELS ALUMNES ENTRE EL CAMPUS I LA BD</p>
-		</div>
-		<div class='card-body px-0'>
-			<p class='titol-campus text-blue text-center'>
-				<strong>Comprovació als cursos</strong>
-			</p>
-			<div  class='d-flex flex-column justify-content-center align-items-center w-100 text-center'>
-				".$contingutCns."
-			</div>
-
-			<p class='titol-campus text-blue text-center'>
-				<strong>Comprovació a les aules obertes</strong>
-			</p>
-			<div  class='d-flex flex-column justify-content-center align-items-center w-100 text-center'>
-				".$contingutAO."
-			</div>
-		</div>";
-
-		return $mostrar;
-
-		// <div  class='d-flex flex-column justify-content-center align-items-center w-100 text-center'>
-		// <p class='titol-campus text-blue text-center'>
-		// 	<strong>Comprovació a les aules obertes</strong>
-		// </p>
-		// <div  class='d-flex flex-column justify-content-center align-items-center w-100 text-center'>
-		// 	".$contingutAO."
-		// </div>
-		// </div>
-	}
-
-	private function mostrarTable_Dades_ComprovacioNombreAlumnes($any, $mes, $codiCurs) {
-		$conWeb = new LegacyConnexioWeb();
-		$conWeb->connectarBD();
-
-		/*
-		Busco totes les inscripcions que hi ha de l'any, el mes i les hores cercades,
-		el curs actual, que estiguin inscrits, on CERTIFICAT es NUULL i
-		correu_curs_superat = 0
-		*/
-		if ( $stmt=$conWeb->prepare( $this->consultesBD_Web["cnsInfoDifAlumnesCampusBD"] ) ) {
-			$stmt->bind_param("dss",  $any, $mes, $codiCurs);
-			$stmt->execute();
-			$stmt->store_result();
-			if ( $stmt->num_rows() > 0 ) {
-				$tableAlumnes = "<table class='table table-striped table-hover table-order text-center cnt-curs-superat'>
-					<thead>
-						<tr>
-							<th>GRUP</th>
-							<th>MES</th>
-							<th>USUARI/th>
-							<th>CORREU CAMPUS</th>
-							<th>CORREU BD</th>
-							<th>BOTONS</th>
-						</tr>
-					</thead>
-				<tbody>";
-				// $stmt->bind_result($id, $grup, $obs, $obsCert, $certificat, $nom,
-				// $cognoms, $correu, $adreca, $cp, $poblacio, $usuari, $tipusI,
-				// $aPagar, $pagament, $idPag, $entitat);
-				while ( $stmt->fetch() ) {
-					$tableAlumnes .= "<tr>
-						<td>".$grup."</td>
-						<td>".$mes."</td>
-						<td>".$usuari."</td>
-						<td>".$correuCampus."</td>
-						<td>".$correuBD." €</td>
-						<td>".$btnCnsInfoAlumne."</td>
-					</tr>";
-				}
-				$tableAlumnes .= "</tbody></table>";
-			}
-			else {
-				//No existeixen cursos pendents:
-				$tableAlumnes = "<p class='text-center'>No existeix cap alumne que estigui a la BD i no en el Campus.</p>";
-			}
-			$conWeb->closeStmt();
-		}
-		else {
-			throw new Exception('', xxx);
-		}
-		$conWeb->desconectarBD();
-
-		return $tableAlumnes;
-	}
+    private function __mostrarPage_Dades_Comprovar_Nombre_Alumnes()
+    {
+        require_once __DIR__ . '/StudentCountView.php';
+        $options = self::studentCountOptions();
+        return StudentCountView::form($options, $options['default'], 'tots');
+    }
+
+    /** Canonical implementation shared by the old method and the DEV endpoint. */
+    public function mostrar_Dades_ComprovacioNombreAlumnes($anyCercat, $mesCercat)
+    {
+        require_once __DIR__ . '/StudentCountView.php';
+        [$year, $month] = self::studentCountFilters((string)$anyCercat, $mesCercat, self::studentCountOptions());
+        return StudentCountView::results(self::studentCountCompare($year, $month));
+    }
+
+    private const STUDENT_COUNT_WEB_USERS = 'SELECT usuari, CORREU FROM inscripcions WHERE (`INSC CURS`)=\'1\' AND ANY=? AND MES = ? AND CURS = ? AND Grup = ? AND ((UPPER(COALESCE(inscripcions.`INSC CURS`, \'\')) <> \'R\' AND UPPER(COALESCE(inscripcions.TIPUS_INSC, \'\')) <> \'R\' AND UPPER(COALESCE(inscripcions.OBSERVACIONS, \'\')) NOT LIKE \'%CURS REGAL%\') OR ((SELECT COUNT(*) FROM regal g WHERE BINARY g.CODI = BINARY inscripcions.pag_observacions) = 1 AND EXISTS (SELECT 1 FROM regal g WHERE BINARY g.CODI = BINARY inscripcions.pag_observacions AND g.USAT = inscripcions.ID AND g.FACT_REL <=> inscripcions.FACTURA_RELACIONADA) AND inscripcions.A_PAGAR = 0)) ORDER BY usuari';
+    private const STUDENT_COUNT_WEB_OPEN_USERS = 'SELECT usuari, CORREU FROM inscripcions WHERE PERENNE=\'1\' AND (A_PAGAR - PAGAMENT <= 0 OR ENTITAT != \'\' ) AND CURS = ? AND ((UPPER(COALESCE(inscripcions.`INSC CURS`, \'\')) <> \'R\' AND UPPER(COALESCE(inscripcions.TIPUS_INSC, \'\')) <> \'R\' AND UPPER(COALESCE(inscripcions.OBSERVACIONS, \'\')) NOT LIKE \'%CURS REGAL%\') OR ((SELECT COUNT(*) FROM regal g WHERE BINARY g.CODI = BINARY inscripcions.pag_observacions) = 1 AND EXISTS (SELECT 1 FROM regal g WHERE BINARY g.CODI = BINARY inscripcions.pag_observacions AND g.USAT = inscripcions.ID AND g.FACT_REL <=> inscripcions.FACTURA_RELACIONADA) AND inscripcions.A_PAGAR = 0)) ORDER BY usuari';
+    private const STUDENT_COUNT_OPEN_COURSES = 'SELECT DISTINCT CURS FROM curs WHERE CURS NOT LIKE \'%0%\' AND CURS != \'JOR\' AND CURS != \'PROVA\' GROUP BY CURS ORDER BY CURS';
+    private const STUDENT_COUNT_EDITIONS = 'SELECT ANY, MES, CURS, AULA FROM curs INNER JOIN aula ON curs.ID_AULA = aula.ID_AULA WHERE ANY = ? AND CURS NOT LIKE \'%0%\' GROUP BY ANY, MES, CURS, AULA';
+    private const STUDENT_COUNT_MOODLE_USERS = 'SELECT username, email FROM mdl_user WHERE id in (SELECT userid FROM mdl_role_assignments WHERE roleid = 5 and contextid in (SELECT id FROM mdl_context WHERE contextlevel = 50 and instanceid in ( SELECT id FROM mdl_course WHERE shortname = ?) ) ) ORDER BY ABS(username)';
+    private const STUDENT_COUNT_MAX_EDITIONS = 1000;
+    private const STUDENT_COUNT_MAX_DIFFERENCES = 10000;
+    private const STUDENT_COUNT_MAX_USERS = 50000;
+
+    public static function studentCountFilters(mixed $year, mixed $month, array $options): array
+    {
+        if (!is_string($year) || !preg_match('/^[0-9]{4}$/D', $year) || !in_array($year, $options['years'], true)
+            || !is_string($month) || ($month !== 'tots' && !in_array($month, $options['months'], true))) {
+            throw new RuntimeException('STUDENT_COUNT_INVALID_FILTER', 422);
+        }
+        return [$year, $month];
+    }
+
+    private static function studentCountRows(mysqli $db, string $sql, array $args = [], int $limit = self::STUDENT_COUNT_MAX_USERS): array
+    {
+        if (!str_starts_with($sql, 'SELECT ')) throw new LogicException('READ_ONLY');
+        $stmt = $db->prepare($sql);
+        if (!$stmt) throw new RuntimeException('STUDENT_COUNT_QUERY_FAILED', 503);
+        try {
+            if (!$stmt->execute($args)) throw new RuntimeException('STUDENT_COUNT_QUERY_FAILED', 503);
+            $result = $stmt->get_result();
+            if (!$result) throw new RuntimeException('STUDENT_COUNT_QUERY_FAILED', 503);
+            try {
+                if ($result->num_rows > $limit) throw new RuntimeException('STUDENT_COUNT_LIMIT', 409);
+                return $result->fetch_all(MYSQLI_ASSOC);
+            } finally { $result->free(); }
+        } finally { $stmt->close(); }
+    }
+
+    private static function studentCountWithWeb(callable $fn): mixed
+    {
+        require_once __DIR__ . '/ConnexioWeb.php';
+        $web = new ConnexioWeb();
+        try {
+            $web->connectarBD();
+            if (!$web->connexio instanceof mysqli) throw new RuntimeException('STUDENT_COUNT_WEB_UNAVAILABLE', 503);
+            if (!$web->connexio->begin_transaction(MYSQLI_TRANS_START_READ_ONLY)) throw new RuntimeException('STUDENT_COUNT_WEB_UNAVAILABLE', 503);
+            try { return $fn($web->connexio); }
+            finally { $web->connexio->rollback(); }
+        } finally { $web->desconectarBD(); }
+    }
+
+    public static function studentCountOptions(): array
+    {
+        return self::studentCountWithWeb(static function (mysqli $db): array {
+            $years = array_map('strval', array_column(self::studentCountRows($db, 'SELECT DISTINCT ANY FROM curs ORDER BY ANY DESC'), 'ANY'));
+            $months = array_map('strval', array_column(self::studentCountRows($db, 'SELECT DISTINCT MES FROM curs ORDER BY MES'), 'MES'));
+            $next = self::studentCountRows($db, "SELECT ANY FROM curs WHERE CURS != 'prova' AND ESTAT='1' AND DATAI>=CURRENT_DATE ORDER BY DATAI LIMIT 1");
+            $default = (string)($next[0]['ANY'] ?? ($years[0] ?? ''));
+            return ['years'=>$years, 'months'=>$months, 'default'=>$default];
+        });
+    }
+
+    /** Key by username, not positions. Keep exact identities, including leading zeros. */
+    public static function studentCountIndex(array $rows): array
+    {
+        $users = [];
+        foreach ($rows as $row) {
+            $id = (string)($row['username'] ?? $row['usuari'] ?? $row['USUARI'] ?? '');
+            if (trim($id) === '') throw new RuntimeException('STUDENT_COUNT_EMPTY_USER', 409);
+            $mail = (string)($row['email'] ?? $row['CORREU'] ?? '');
+            $key = 'u:' . $id;
+            if (isset($users[$key]) && $users[$key]['email'] !== $mail) throw new RuntimeException('STUDENT_COUNT_AMBIGUOUS_USER', 409);
+            $users[$key] = ['username'=>$id, 'email'=>$mail];
+        }
+        return $users;
+    }
+
+    public static function studentCountDifference(array $expected, array $actual, bool $both = true): array
+    {
+        return ['missing'=>array_values(array_diff_key($expected, $actual)),
+            'extra'=>$both ? array_values(array_diff_key($actual, $expected)) : []];
+    }
+
+    private static function studentCountCampus(mysqli $db, string $shortname): array
+    {
+        $course = self::studentCountRows($db, 'SELECT id FROM mdl_course WHERE shortname = ?', [$shortname], 2);
+        if (count($course) !== 1) throw new RuntimeException('STUDENT_COUNT_CAMPUS_COURSE_UNAVAILABLE', 409);
+        return self::studentCountIndex(self::studentCountRows($db, self::STUDENT_COUNT_MOODLE_USERS, [$shortname]));
+    }
+
+    public static function studentCountCompare(string $year, string $month): array
+    {
+        return self::studentCountWithWeb(static function (mysqli $web) use ($year, $month): array {
+            // Existing operator-owned private Moodle config; never fall back to another DB.
+            $config = dirname(__DIR__) . '/private/config/parametres-connexio-moodle.php';
+            if (!is_file($config) || is_link($config)) throw new RuntimeException('STUDENT_COUNT_MOODLE_NOT_CONFIGURED', 503);
+            require_once __DIR__ . '/ConnexioMoodle.php';
+            $moodle = new ConnexioMoodle();
+            try {
+                $moodle->connectarBD();
+                if (!$moodle->connexio instanceof mysqli) throw new RuntimeException('STUDENT_COUNT_MOODLE_UNAVAILABLE', 503);
+                $db = $moodle->connexio;
+                if (!$db->begin_transaction(MYSQLI_TRANS_START_READ_ONLY)) throw new RuntimeException('STUDENT_COUNT_MOODLE_UNAVAILABLE', 503);
+                try {
+                    // Same catalogue for month and year: includes empty WEB groups.
+                    $editionsSql = self::STUDENT_COUNT_EDITIONS;
+                    if ($month !== 'tots') $editionsSql = str_replace(' GROUP BY ', ' AND MES = ? GROUP BY ', $editionsSql);
+                    $editions = self::studentCountRows($web, $editionsSql . ' ORDER BY ANY,MES,CURS,AULA', $month === 'tots' ? [$year] : [$year,$month], self::STUDENT_COUNT_MAX_EDITIONS);
+                    $out = ['courses'=>[], 'open'=>[], 'issues'=>[], 'checked'=>0, 'checked_by_section'=>['courses'=>0,'open'=>0]];
+                    $count = 0;
+                    $append = static function(string $section, string $label, array $expected, array $actual, bool $both = true, array $metadata = []) use (&$out,&$count): void {
+                        $diff = self::studentCountDifference($expected,$actual,$both);
+                        $count += count($diff['missing']) + count($diff['extra']);
+                        if ($count > self::STUDENT_COUNT_MAX_DIFFERENCES) throw new RuntimeException('STUDENT_COUNT_LIMIT',409);
+                        $out['checked']++;
+                        $out['checked_by_section'][$section]++;
+                        if ($diff['missing'] || $diff['extra']) $out[$section][] = ['label'=>$label] + $metadata + $diff;
+                    };
+                    foreach ($editions as $edition) {
+                        $y=(string)$edition['ANY']; $m=(string)$edition['MES']; $c=(string)$edition['CURS']; $a=(string)$edition['AULA'];
+                        $short=$y.$c.$m.$a;
+                        $expected=self::studentCountIndex(self::studentCountRows($web,self::STUDENT_COUNT_WEB_USERS,[$y,$m,$c,$a]));
+                        try { $actual=self::studentCountCampus($db,$short); }
+                        catch (RuntimeException $e) {
+                            if ($e->getMessage() !== 'STUDENT_COUNT_CAMPUS_COURSE_UNAVAILABLE') throw $e;
+                            $out['issues'][]=$short; continue;
+                        }
+                        $append('courses',$short,$expected,$actual,true,['course'=>$c,'month'=>$m,'classroom'=>$a]);
+                    }
+                    $open=self::studentCountRows($web,self::STUDENT_COUNT_OPEN_COURSES,[],self::STUDENT_COUNT_MAX_EDITIONS);
+                    $cache=[];
+                    foreach ($open as $row) {
+                        $course=(string)$row['CURS'];
+                        $expected=self::studentCountIndex(self::studentCountRows($web,self::STUDENT_COUNT_WEB_OPEN_USERS,[$course]));
+                        $targets=$course==='AUDO' ? ['AUDOC','EIDOC'] : [$course];
+                        foreach ($targets as $target) {
+                            try { $actual=$cache[$target] ??= self::studentCountCampus($db,$target); }
+                            catch (RuntimeException $e) {
+                                if ($e->getMessage() !== 'STUDENT_COUNT_CAMPUS_COURSE_UNAVAILABLE') throw $e;
+                                $out['issues'][]=$target; continue;
+                            }
+                            // Preserve original one-way entitlement checks for shared special classrooms.
+                            $append('open',$course===$target?$target:$course.'-'.$target,$expected,$actual,
+                                !in_array($course,['AUDO','AUDOC','EIDOC'],true), ['course'=>$course===$target?$target:$course.'-'.$target]);
+                        }
+                    }
+                    return $out;
+                } finally { $db->rollback(); }
+            } finally { if ($moodle->connexio instanceof mysqli) $moodle->desconectarBD(); }
+        });
+    }
 
 	/* ############################## FACTURACIÓ ############################## */
 

@@ -9,3 +9,6 @@ Ruta /dades/nombre-alumnes/. Codi original: codi-drive/intranet-actual/dades-nom
 - HTTP: ruta neta, sessió absent, permís revocat, paràmetres no vàlids, accés directe AJAX, un mes/tots, error BD i curs Moodle absent, diferències bidireccionals, usuari duplicat i conflicte de correus, curs sense alumnes WEB, aules obertes, AUDO/AUDOC/EIDOC. Revisar roleid=5, matrícules suspeses, catàleg CURS NOT LIKE '%0%' i coherència de projeccions SIF. Comparar resultats amb la intranet actual.
 - Límits explícits: 1.000 edicions, 50.000 files per consulta i 10.000 discrepàncies; error 409, mai truncament silenciós. Si volum supera límits, preparar paginació.
 - No s'ha executat MySQL/HTTP ni desplegat al hosting en aquesta migració de codi.
+
+## Consolidació
+La lògica única resideix a app/Intranet.php; el mètode original i els controladors DEV comparteixen els mateixos mètodes. StudentCountReader és només un adaptador de compatibilitat. Recuperades columnes CURS/MES/AULA i CURS d'aules obertes; una consulta sense comparacions no es presenta com a resultat correcte. El shell DEV substitueix mostrarMain.php, que roman restringit a UC-001. Validar visualment els selectors natius i el comportament amb teclat; confirmar el catàleg d'aules, roleid=5, suspensions, i permisos de connexió Moodle.

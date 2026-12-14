@@ -8,7 +8,7 @@ try {
     if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'GET') { header('Allow: GET'); throw new RuntimeException('METHOD',405); }
     require dirname(__DIR__).'/inc/comprovarSessio.php';
     require_once dirname(__DIR__).'/StudentCountAccess.php';
-    require_once dirname(__DIR__).'/StudentCountReader.php';
+    require_once dirname(__DIR__).'/Intranet.php';
     require_once dirname(__DIR__).'/StudentCountView.php';
     require_once dirname(__DIR__).'/IntranetDevHome.php';
     require_once dirname(__DIR__).'/IntranetDevAccess.php';
@@ -17,11 +17,11 @@ try {
     if (!is_string($csrf) || !preg_match('/^[a-f0-9]{64}$/D',$csrf)) throw new RuntimeException('SESSION',401);
     $_SESSION['dev_seen_at']=time();
     session_write_close();
-    $options=StudentCountReader::options();
+    $options=Intranet::studentCountOptions();
     $year=$options['default']; $month='tots'; $result='';
     if (isset($_GET['any']) || isset($_GET['mes'])) {
-        [$year,$month]=StudentCountReader::filters($_GET['any']??null,$_GET['mes']??null,$options);
-        $result=StudentCountView::results(StudentCountReader::compare($year,$month));
+        [$year,$month]=Intranet::studentCountFilters($_GET['any']??null,$_GET['mes']??null,$options);
+        $result=StudentCountView::results(Intranet::studentCountCompare($year,$month));
     }
     $content=StudentCountView::form($options,$year,$month,$result);
     $db=new ConnexioIntranet();

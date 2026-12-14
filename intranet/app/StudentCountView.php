@@ -19,12 +19,12 @@ final class StudentCountView
         }
         foreach (['courses'=>'Comprovació als cursos','open'=>'Comprovació a les aules obertes'] as $key=>$title) {
             $html.='<h2>'.self::e($title).'</h2>';
-            if (!$data[$key]) $html.='<p>'.($data['issues']?'No s’han detectat discrepàncies a les comparacions completades.':'No s’han detectat discrepàncies en l’abast comprovat.').'</p>';
+            if (!$data[$key]) $html.='<p>'.(($data['checked_by_section'][$key] ?? 0) === 0 ? 'No s’ha completat cap comparació en aquest apartat.' : ($data['issues']?'No s’han detectat discrepàncies a les comparacions completades.':'No s’han detectat discrepàncies en l’abast comprovat.')).'</p>';
             foreach ($data[$key] as $group) {
-                $html.='<h3>'.self::e($group['label']).'</h3><div class="student-count-table"><table class="table table-striped"><thead><tr><th>USUARI</th><th>CORREU CAMPUS</th><th>CORREU BD</th><th>DISCREPÀNCIA</th></tr></thead><tbody>';
+                $html.='<h3>'.self::e($group['label']).'</h3><div class="student-count-table"><table class="table table-striped"><thead><tr><th>CURS</th>'.($key==='courses'?'<th>MES</th><th>AULA</th>':'').'<th>USUARI</th><th>CORREU CAMPUS</th><th>CORREU BD</th><th>DISCREPÀNCIA</th></tr></thead><tbody>';
                 foreach (['missing'=>'Falta al campus','extra'=>'Sobra al campus'] as $kind=>$label) foreach ($group[$kind] as $user) {
                     $mail=self::e($user['email']);
-                    $html.='<tr><td>'.self::e($user['username']).'</td><td>'.($kind==='extra'?$mail:'').'</td><td>'.($kind==='missing'?$mail:'').'</td><td>'.$label.'</td></tr>';
+                    $html.='<tr><td>'.self::e($group['course'] ?? $group['label']).'</td>'.($key==='courses'?'<td>'.self::e($group['month'] ?? '').'</td><td>'.self::e($group['classroom'] ?? '').'</td>':'').'<td>'.self::e($user['username']).'</td><td>'.($kind==='extra'?$mail:'').'</td><td>'.($kind==='missing'?$mail:'').'</td><td>'.$label.'</td></tr>';
                 }
                 $html.='</tbody></table></div>';
             }
