@@ -1,3 +1,7 @@
+## DEC-INTRA-2179-PAGADOR-V2-20261214 · Gestor de pagador · 14/12/2026
+
+Meriem aprova a la conversa de la PR #2179 aplicar Consulta-alumne-Pagador-v2.html en mode transitori. Per conservar el context de la matrícula i evitar exposar les dades fiscals de l’alumne, s’integra a Informació > Pagament en lloc d’una pantalla separada. Es distingeixen accés OTP, assumpció del pendent i proposta de facturació. Les dades recuperades són editables per matrícula. Modificar el directori requereix selecció expressa i autorització independent. Correu amb Template.php original. Es conserven historial, revocació, cobraments i factures emeses. Abast DEV CURS individual. Sense autorització de desplegament ni activació. Vegeu el dossier INTRA-DEV-2006-V3-2026-12-12.
+
 ## DEC-INTRA-2006-V3-20261212-01 · Consulta alumne DEV · 12/12/2026
 
 Aprovació expressa de Meriem a la conversa de #2179 sobre Consulta-alumne-DEV-v3.html. Combinar A/B/C per reduir la càrrega visual. Mantenir la cerca original simple i avançada, targetes plegables amb recompte per secció, accions compactes amb color, quatre pestanyes i Gestió de diners contextual. Es descarten el filtre local substitutiu, la barra duplicada de comptadors i els botons grans repetits. Conservar les funcions i permisos reals de la branca #1956, sense publicar les dades de mostra.

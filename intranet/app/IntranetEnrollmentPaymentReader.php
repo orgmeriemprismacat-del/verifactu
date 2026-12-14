@@ -261,6 +261,12 @@ final class IntranetEnrollmentPaymentReader
             $html .= '<p class="small text-muted">Consulta directa de factures no habilitada.</p>';
         }
         if ($payerEntry && ($row['TIPUS_INSC'] ?? null) === 'I') {
+            if ($review===[] && getenv('INTRA_PAYER_V2_DEV')==='1' && getenv('SIF_ENV')==='development'
+                && ($source['active']??false)===true) {
+                $html.='<div class="w-100 mb-2 d-flex align-items-center justify-content-between flex-wrap gap-2">'
+                    .'<span class="payer-v2-summary small"></span>'
+                    .'<button type="button" class="btn btn-primary payer-v2-open">Gestionar pagador</button></div>';
+            }
             // Prefill only; the destination checks its own permission, OTP
             // policy, signed request and CSRF before any contact mutation.
             $html .= '<p><a class="btn btn-outline-primary" href="/alumnes-autoritzar-pagador.php?id_insc='

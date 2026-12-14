@@ -1,0 +1,206 @@
+<?php
+declare(strict_types=1);
+namespace Prisma\Sif\Service;
+
+use PDO;
+use Prisma\Sif\Exception\SifException;
+use Prisma\Sif\Repository\EnrollmentPaymentFlowLockRepository;
+use Prisma\Sif\Repository\InvoiceBeforePaymentCoverageRepository;
+
+final class CoursePayerV2
+{
+    public static function enabled(): bool
+    {
+        return getenv('SIF_ENV')==='development' && getenv('SIF_PAYER_V2_DEV')==='1'
+            && getenv('SIF_PAYMENT_ACCESS_OTP_ENABLED')==='1';
+    }
+
+    private static function config(): array
+    {
+        $file=dirname(__DIR__,2).'/private/course-payer-providers.php';
+        if (!self::enabled() || getenv('SIF_PAYER_V2_WRITE_DEV')!=='1' || !is_file($file)) return [];
+        $providers=require $file;
+        return is_array($providers)?$providers:[];
+    }
+
+    public static function ready(): bool
+    {
+        return getenv('SIF_COURSE_TERMS_DEV')==='1' && getenv('SIF_PENDING_REFUNDS_DEV')==='1'
+            && class_exists(PendingRefundCases::class)
+            && class_exists(\Prisma\Sif\Domain\TransitionalEnrollmentFundAvailability::class)
+            && (self::config()['authorize']??null) instanceof \Closure;
+    }
+
+    private static function query(PDO $db,string $sql,array $args): \PDOStatement
+    {
+        $stmt=$db->prepare($sql);
+        if (!$stmt || !$stmt->execute($args)) throw SifException::unavailable('Payer storage unavailable');
+        return $stmt;
+    }
+
+    public static function profile(PDO $db,int $id,int $order,string $uuid): ?array
+    {
+        if (!self::enabled() || $uuid==='') return null;
+        $row=self::query($db,'SELECT profile_json FROM course_payer_v2
+            WHERE enrollment_id=? AND idpag=? AND authorization_uuid=?',[$id,$order,$uuid])->fetchColumn();
+        return $row===false?null:json_decode($row,true,8,JSON_THROW_ON_ERROR);
+    }
+
+    public static function billing(array $profile,string $email): ?array
+    {
+        if (($profile['invoice']??null)!==true) return null;
+        if (strtolower($profile['email'])!==strtolower($email)) throw SifException::conflict('Payer changed');
+        $out=['email'=>$email];
+        foreach (['name'=>'company','nif'=>'nif','address'=>'address','cp'=>'zip','city'=>'city',
+            'province'=>'province','country'=>'country'] as $key=>$field) {
+            if (!is_string($profile[$field]??null) || trim($profile[$field])==='') throw SifException::validation('Incomplete billing');
+            $out[$key]=trim($profile[$field]);
+        }
+        $out['country']=strtoupper($out['country']);
+        if (in_array($out['country'],['ESPANYA','ESPAÑA','SPAIN'],true)) $out['country']='ES';
+        if (!preg_match('/^[A-Z]{2}$/D',$out['country'])) throw SifException::validation('Country code required');
+        return $out;
+    }
+
+    /** Called under the original contact lock, before any UC1764 revocation. */
+    public static function prepare(PDO $db,PDO $web,array $cmd,string $actor,int $order): bool
+    {
+        $providers=self::config();
+        if (!($providers['authorize']??null) instanceof \Closure || !$db->inTransaction()
+            || !$web->inTransaction() || $cmd['action']!=='SET') throw SifException::unavailable('Payer writer disabled');
+        $id=$cmd['id_insc'];
+        $p=$cmd['profile'];
+        if (!is_array($p) || !is_string($cmd['request']??null) || !preg_match('/^[a-f0-9]{32}$/D',$cmd['request'])
+            || ($cmd['order']??null)!==$order || ($p['email']??null)!==$cmd['payer_email']
+            || ($p['name']??'').' '.($p['surname']??'')!==$cmd['payer_name']) throw SifException::validation('Invalid payer');
+        foreach (['send','debt','invoice','rotate','sync'] as $k) {
+            if (!is_bool($p[$k]??null)) throw SifException::validation('Missing payer selection');
+        }
+        if ($p['send'] && (!is_string($cmd['mail']['subject']??null) || preg_match('/[\r\n]/',$cmd['mail']['subject'])
+            || substr_count($cmd['mail']['text']??'','[ENLLAC_PAY]')!==1)) throw SifException::validation('Invalid template');
+        foreach (self::capabilities() as $flag=>$available) {
+            if ($p[$flag] && !$available) throw SifException::unavailable('Missing payer integration');
+        }
+        self::billing($p,$cmd['payer_email']);
+        (new EnrollmentPaymentFlowLockRepository())->lockInscription($db,$id);
+        $old=self::query($db,'SELECT digest FROM course_payer_v2 WHERE request_key=? FOR UPDATE',[$cmd['request']])->fetchColumn();
+        if ($old!==false) {
+            if (!hash_equals($old,self::digest($actor,$cmd))) throw SifException::conflict('Request changed');
+            return false;
+        }
+        $contacts=self::query($db,"SELECT UUID_AUTHORIZATION FROM payment_access_contact
+            WHERE SOURCE_TYPE='CURS' AND ID_INSC=? AND STATUS='ACTIVE' FOR UPDATE",[$id])->fetchAll(PDO::FETCH_COLUMN);
+        if (count($contacts)>1 || ($contacts[0]??'')!==($cmd['expected']??null)) throw SifException::conflict('Payer changed');
+        $rows=self::query($web,'SELECT ID,IDPAG,DNI,A_PAGAR,PAGAMENT,TIPUS_INSC,FACTURA_RELACIONADA,`INSC CURS` AS active
+            FROM inscripcions WHERE IDPAG=? LIMIT 2 FOR UPDATE',[$order])->fetchAll(PDO::FETCH_ASSOC);
+        $row=$rows[0]??[];
+        if (count($rows)!==1 || (int)$row['ID']!==$id || $row['TIPUS_INSC']!=='I' || (string)$row['active']!=='1'
+            || hash('sha256',$row['DNI'])!==($cmd['scope_dni']??null)) throw SifException::conflict('Enrollment changed');
+        $paid=TransitionalCourseTerms::cents((string)$row['PAGAMENT']);
+        $price=TransitionalCourseTerms::cents((string)$row['A_PAGAR']);
+        if ($price<=$paid || $paid!==$cmd['paid'] || $price-$paid!==$cmd['pending']) throw SifException::conflict('Balance changed');
+        if ($p['invoice'] && ((int)$row['FACTURA_RELACIONADA']>0 ||
+            (new InvoiceBeforePaymentCoverageRepository())->findClaims($db,[[
+                'source_type'=>'INSCRIPCIO','source_id'=>$id,'relation_type'=>'ORIGIN']],true)!==[])) {
+            throw SifException::conflict('Review prior invoice');
+        }
+        // External evidence only. No browser flags may authorize fiscal coverage or a debt assignment.
+        $proof=($providers['authorize'])($db,$web,$actor,$row,$cmd);
+        foreach (['authorized','attributed','fiscal_clear','sessions_safe','intents_clear'] as $key) {
+            if (($proof[$key]??null)!==true) throw SifException::conflict('Review required');
+        }
+        CourseTermsSharedChecks::verify($db,$row,$proof,['price'=>(string)$row['A_PAGAR']]);
+        foreach (['debt'=>'assign','rotate'=>'rotate','sync'=>'directory','send'=>'deliver'] as $flag=>$provider) {
+            if ($p[$flag] && !($providers[$provider]??null) instanceof \Closure) throw SifException::unavailable('Missing payer integration');
+        }
+        return true;
+    }
+
+    private static function digest(string $actor,array $cmd): string
+    {
+        return hash('sha256',json_encode([$actor,$cmd],JSON_THROW_ON_ERROR));
+    }
+
+    public static function record(PDO $db,array $cmd,string $actor,string $uuid): void
+    {
+        $p=$cmd['profile'];
+        $providers=self::config();
+        // These two providers join the current SIF transaction. No SMTP, WEB writes or commit.
+        foreach (['debt'=>'assign','rotate'=>'rotate'] as $flag=>$key) {
+            if ($p[$flag] && ($providers[$key])($db,$actor,$cmd,$uuid)!==true) throw SifException::conflict('Payer change declined');
+        }
+        if (!$db->inTransaction()) throw new \LogicException('Lost transaction');
+        self::query($db,'INSERT INTO course_payer_v2
+            (request_key,authorization_uuid,enrollment_id,idpag,actor,digest,profile_json,pending_cents,
+             debt_cents,mail_json,mail_state,directory_state) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)',
+            [$cmd['request'],$uuid,$cmd['id_insc'],$cmd['order'],$actor,self::digest($actor,$cmd),
+             json_encode($p,JSON_THROW_ON_ERROR),$cmd['pending'],$p['debt']?$cmd['pending']:null,
+             $p['send']?json_encode($cmd['mail'],JSON_THROW_ON_ERROR):null,
+             $p['send']?'PENDING':'NONE',$p['sync']?'PENDING':'NONE']);
+    }
+    public static function capabilities(): array
+    {
+        $p=self::config();
+        $available=[];
+        foreach (['debt'=>'assign','rotate'=>'rotate','sync'=>'directory','send'=>'deliver'] as $flag=>$key) {
+            $available[$flag]=($p[$key]??null) instanceof \Closure;
+            if ($flag==='sync'||$flag==='send') {
+                $available[$flag]=$available[$flag] && ($p['recheck']??null) instanceof \Closure;
+            }
+        }
+        $available['send']=$available['send'] && ($p['link']??null) instanceof \Closure;
+        return $available;
+    }
+
+    /** At most one external effect. Unknown outcomes stay in REVIEW. */
+    public static function consume(PDO $db): string
+    {
+        $p=self::config();
+        if (getenv('SIF_PAYER_V2_WORKER_DEV')!=='1'||!self::ready()||$db->inTransaction()) return 'DISABLED';
+        $db->beginTransaction();
+        try {
+            $job=self::query($db,"SELECT * FROM course_payer_v2 WHERE directory_state='PENDING'
+                OR (directory_state IN ('NONE','DONE') AND mail_state='PENDING')
+                ORDER BY created_at,request_key LIMIT 1 FOR UPDATE",[])->fetch(PDO::FETCH_ASSOC);
+            if (!$job) { $db->rollBack(); return 'EMPTY'; }
+            $sync=$job['directory_state']==='PENDING';
+            $column=$sync?'directory_state':'mail_state';
+            if (!self::capabilities()[$sync?'sync':'send']) { $db->rollBack(); return 'DISABLED'; }
+            $key=$job['request_key'];
+            if (self::query($db,"UPDATE course_payer_v2 SET $column='REVIEW' WHERE request_key=? AND $column='PENDING'",[$key])->rowCount()!==1
+                || !$db->commit()) throw new \RuntimeException();
+        } catch (\Throwable $e) {
+            if ($db->inTransaction()) $db->rollBack();
+            throw $e;
+        }
+        $lock='prisma:payment-otp:'.$job['enrollment_id'];
+        if ((int)self::query($db,'SELECT GET_LOCK(?,3)',[$lock])->fetchColumn()!==1) return 'REVIEW';
+        try {
+            $profile=json_decode($job['profile_json'],true,8,JSON_THROW_ON_ERROR);
+            $hash=self::query($db,"SELECT EMAIL_SHA256 FROM payment_access_contact
+                WHERE SOURCE_TYPE='CURS' AND STATUS='ACTIVE' AND ID_INSC=? AND IDPAG=? AND UUID_AUTHORIZATION=?",
+                [$job['enrollment_id'],$job['idpag'],$job['authorization_uuid']])->fetchColumn();
+            unset($job['profile_json']);
+            $raw=$job['mail_json'];
+            unset($job['mail_json']);
+            if ($hash!==hash('sha256',strtolower($profile['email'])) || ($p['recheck'])($job,$profile,$column)!==true) return 'REVIEW';
+            if ($sync) {
+                $ack=($p['directory'])($key,$job,$profile);
+            } else {
+                $url=($p['link'])($job);
+                if (!is_string($url)||!preg_match('~^https://pay-dev[.]prisma[.]cat/[^\\s]+$~D',$url)
+                    || !filter_var($url,FILTER_VALIDATE_URL)) return 'REVIEW';
+                $mail=json_decode($raw,true,8,JSON_THROW_ON_ERROR);
+                $text=str_replace('[ENLLAC_PAY]',$url,$mail['text'],$count);
+                if ($count!==1) return 'REVIEW';
+                $ack=($p['deliver'])($key,$profile['email'],$mail['subject'],$text);
+            }
+            if ($ack!==$key) return 'REVIEW';
+            $next=$sync?'DONE':'SENT';
+            return self::query($db,"UPDATE course_payer_v2 SET $column=? WHERE request_key=? AND $column='REVIEW'",
+                [$next,$key])->rowCount()===1?$next:'REVIEW';
+        } finally {
+            self::query($db,'SELECT RELEASE_LOCK(?)',[$lock]);
+        }
+    }
+}

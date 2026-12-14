@@ -1,0 +1,147 @@
+<?php
+declare(strict_types=1);
+
+require_once __DIR__.'/PayerV2Template.php';
+require_once __DIR__.'/IntranetPaymentLinkAuthorization.php';
+require_once __DIR__.'/IntranetEnrollmentPaymentReader.php';
+require_once __DIR__.'/LegacyConnexioWeb.php';
+require_once __DIR__.'/SifInternalApiClient.php';
+
+final class IntranetPayerV2
+{
+    private static function rows(object $conn,string $sql,string $types,array $args): array
+    {
+        $conn->connectarBD();
+        try {
+            $stmt=$conn->prepare($sql);
+            if (!$stmt || !$stmt->bind_param($types,...$args) || !$stmt->execute()) throw new RuntimeException();
+            try {
+                $meta=$stmt->result_metadata();
+                $row=[]; $refs=[]; $out=[];
+                foreach ($meta->fetch_fields() as $field) {
+                    $row[$field->name]=null;
+                    $refs[]=&$row[$field->name];
+                }
+                if (!$stmt->bind_result(...$refs)) throw new RuntimeException();
+                while (($ok=$stmt->fetch())===true) $out[]=array_map(static fn($v)=>(string)$v,$row);
+                if ($ok!==null) throw new RuntimeException();
+                return $out;
+            } finally { $stmt->close(); }
+        } finally { $conn->desconectarBD(); }
+    }
+
+    private static function directory(string $q): array
+    {
+        if (mb_strlen(trim($q))<2 || strlen($q)>150) throw new RuntimeException('Escriu almenys dos caràcters.',422);
+        return self::rows(new ConnexioIntranet(),
+            "SELECT e.ID AS entity,e.ID_RESP AS responsible,e.CIF AS nif,e.RAO AS company,e.ADRECA AS address,
+                e.CP AS zip,e.POBLACIO AS city,r.NOM AS name,r.COGNOMS AS surname,r.CORREU AS email
+             FROM entitats e JOIN entitats_resp r ON r.ID_RESP=e.ID_RESP
+             WHERE r.DATAI<=CURRENT_TIMESTAMP AND (r.DATAF IS NULL OR r.DATAF>=CURRENT_TIMESTAMP)
+             AND (LOCATE(?,e.RAO)>0 OR LOCATE(?,e.CIF)>0) ORDER BY e.RAO,e.ID,r.NOM LIMIT 40",'ss',[$q,$q]);
+    }
+
+    private static function cents(string $amount): int
+    {
+        if (!preg_match('/^([0-9]{1,10})(?:[.]([0-9]{1,2}))?$/D',$amount,$m)) throw new RuntimeException('Revisa els imports.',409);
+        return (int)$m[1]*100+(int)str_pad($m[2]??'',2,'0');
+    }
+
+    public static function clean(array $data): array
+    {
+        $out=[];
+        foreach (['debt','invoice','rotate','sync','send'] as $key) {
+            if (!is_bool($data[$key]??null)) throw new RuntimeException('Opció invàlida.',422);
+            $out[$key]=$data[$key];
+        }
+        foreach (['entity','responsible','company','nif','address','zip','city','province','country','name','surname','email','reason'] as $key) {
+            $v=$data[$key]??null;
+            if (!is_string($v) || strlen($v)>($key==='email'||$key==='reason'?254:150)
+                || preg_match('/[[:cntrl:]<>]/u',$v)) throw new RuntimeException('Revisa els camps.',422);
+            $out[$key]=trim($v);
+        }
+        if (count($data)!==count($out) || !filter_var($out['email'],FILTER_VALIDATE_EMAIL)
+            || strlen($out['name'].' '.$out['surname'])>150) throw new RuntimeException('Revisa el nom i el correu.',422);
+        foreach (['entity','responsible'] as $key) {
+            if ($out[$key]!=='' && !preg_match('/^[1-9][0-9]{0,9}$/D',$out[$key])) throw new RuntimeException('Selecció invàlida.',422);
+        }
+        $required=['company','name','surname','email'];
+        if ($out['invoice']||$out['sync']) array_push($required,'nif','address','zip','city','province','country');
+        foreach ($required as $key) if ($out[$key]==='') throw new RuntimeException('Completa les dades obligatòries.',422);
+        return $out;
+    }
+
+    public static function dispatch(Usuari $user,int $id,string $dni,array $in): array
+    {
+        if (getenv('SIF_ENV')!=='development'||getenv('INTRA_PAYER_V2_DEV')!=='1'
+            ||getenv('SIF_PAYMENT_ACCESS_OTP_ENABLED')!=='1'||session_status()!==PHP_SESSION_ACTIVE) {
+            throw new RuntimeException('Gestor no disponible.',503);
+        }
+        IntranetPaymentLinkAuthorization::assertSameOrigin();
+        IntranetPaymentLinkAuthorization::assertCanWrite($user);
+        $rows=self::rows(new LegacyConnexioWeb(),"SELECT i.IDPAG,i.A_PAGAR,i.PAGAMENT,i.FACTURA_RELACIONADA,c.NOM_CURS
+            FROM inscripcions i JOIN curs c ON c.ANY=i.ANY AND c.MES=i.MES AND c.CURS=i.CURS
+            WHERE i.ID=? AND BINARY i.DNI=BINARY ? AND i.TIPUS_INSC='I' AND i.`INSC CURS`='1'
+            AND NOT EXISTS(SELECT 1 FROM inscripcions x WHERE x.IDPAG=i.IDPAG AND x.ID<>i.ID) LIMIT 2",'is',[$id,$dni]);
+        if (count($rows)!==1 || (int)$rows[0]['IDPAG']<=0) throw new RuntimeException('Matrícula no disponible.',409);
+        $row=$rows[0];
+        $paid=self::cents($row['PAGAMENT']);
+        $pending=self::cents($row['A_PAGAR'])-$paid;
+        if ($pending<=0) throw new RuntimeException('No hi ha cap import pendent.',409);
+        IntranetEnrollmentPaymentReader::assertMetadataEditAccess($id,$user);
+        [$actor]=SifAuthenticatedActor::fromUser($user);
+        $roles=IntranetPaymentLinkAuthorization::signedRolesFor($user);
+        $op=$in['op']??'';
+        if ($op==='search' && is_string($in['query']??null)) return ['entities'=>self::directory(trim($in['query']))];
+        $client=new SifInternalApiClient();
+        $send=static function(array $command) use ($client,$actor,$roles,$id): array {
+            $res=$client->managePaymentAccessContact($actor,$roles,['id_insc'=>$id]+$command);
+            if (($res['_http_status']??0)!==200 || ($res['ok']??false)!==true || !is_array($res['result']??null)) {
+                throw new RuntimeException('No s’ha confirmat el canvi. Revisa la matrícula i el pagador.',($res['_http_status']??0)===409?409:503);
+            }
+            return $res['result'];
+        };
+        $scope=hash('sha256',json_encode([$actor,$id,$dni,$row],JSON_THROW_ON_ERROR));
+        if ($op==='confirm') {
+            $saved=$_SESSION['payer_v2'][$id]??null;
+            if (!$saved || $saved['expires']<time() || !hash_equals($scope,$saved['scope'])
+                || !is_string($in['ticket']??null) || !hash_equals($saved['ticket'],$in['ticket'])) {
+                throw new RuntimeException('Revisa de nou la proposta.',409);
+            }
+            $result=$send($saved['command']);
+            if (($result['payer_receipt']??null)!==$saved['ticket']) throw new RuntimeException('Falta el resguard.',503);
+            return ['saved'=>true,'queued'=>$saved['command']['profile']['send']];
+        }
+        $current=$send(['action'=>'READ','payer_v2'=>true]);
+        if ((int)$current['idpag']!==(int)$row['IDPAG']) throw new RuntimeException('Ha canviat la matrícula.',409);
+        $active=array_values(array_filter($current['history'],static fn($r)=>$r['STATUS']==='ACTIVE'));
+        if (count($active)>1) throw new RuntimeException('Pagador ambigu.',409);
+        $version=$active[0]['UUID_AUTHORIZATION']??'';
+        $summary=['course'=>$row['NOM_CURS'],'paid'=>$paid,'pending'=>$pending,
+            'payer'=>$active[0]['PAYER_NAME']??'Alumne/a','email'=>$active[0]['PAYER_EMAIL']??'',
+            'profile'=>$current['payer_profile']??null,'version'=>$version];
+        if ($op==='open') return $summary;
+        if ($op!=='preview'||!is_array($in['data']??null)) throw new RuntimeException('Operació invàlida.',422);
+        if (($in['version']??null)!==$version) throw new RuntimeException('Ha canviat el pagador. Torna a obrir la fitxa.',409);
+        $data=self::clean($in['data']);
+        $mail=(new PayerV2Template())->message($data['name'],$row['NOM_CURS'],$pending,'[ENLLAC_PAY]');
+        $ticket=bin2hex(random_bytes(16));
+        $reason=$data['reason'];
+        unset($data['reason']);
+        $command=['action'=>'SET','payer_name'=>$data['name'].' '.$data['surname'],'payer_email'=>$data['email'],
+            'reason'=>$reason,'profile'=>$data,'expected'=>$version,'order'=>(int)$row['IDPAG'],'paid'=>$paid,
+            'pending'=>$pending,'request'=>$ticket,'mail'=>$data['send']?$mail:null,'scope_dni'=>hash('sha256',$dni)];
+        $blocked=$data['invoice'] && (int)$row['FACTURA_RELACIONADA']>0;
+        unset($_SESSION['payer_v2'][$id]);
+        $supported=true;
+        foreach (['sync','send','debt','rotate'] as $flag) {
+            if ($data[$flag] && ($current['capabilities'][$flag]??null)!==true) $supported=false;
+        }
+        if ($supported && !$blocked && $reason!=='' && getenv('INTRA_PAYER_V2_WRITE_DEV')==='1'
+            && ($current['payer_v2_ready']??false)===true) {
+            $_SESSION['payer_v2'][$id]=['ticket'=>$ticket,'scope'=>$scope,'expires'=>time()+300,'command'=>$command];
+        }
+        return $summary+['draft'=>$data,'mail'=>$mail,'ticket'=>$_SESSION['payer_v2'][$id]['ticket']??null,
+            'blocked'=>$blocked,'reason'=>$reason];
+    }
+}

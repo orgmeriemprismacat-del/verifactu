@@ -540,7 +540,17 @@ final class PaymentAccessOtpService
         if (!is_array($state) || !$this->grantMatches($state, $claims, $contact)) {
             throw new \RuntimeException('PAYMENT_OTP_VERIFICATION_REQUIRED', 403);
         }
-        return [
+        $extra=[];
+        if ($contact['kind']==='PAGADOR_AUTORITZAT' && $contact['source']==='CURS'
+            && getenv('SIF_PAYER_V2_DEV')==='1' && CoursePayerV2::enabled()) {
+            $profile=CoursePayerV2::profile($this->sif,$claims['id_insc'],$claims['idpag'],$contact['uuid']);
+            if ($profile!==null) {
+                $extra['entity_billing']=CoursePayerV2::billing($profile,$contact['email']);
+                $extra['payer_enrollment']=$claims['id_insc'];
+                $extra['payer_order']=$claims['idpag'];
+            }
+        }
+        return $extra+[
             'name' => $contact['name'], 'document' => $contact['document'],
             'email' => $contact['email'], 'kind' => $contact['kind'],
             'source_type' => $claims['source'],

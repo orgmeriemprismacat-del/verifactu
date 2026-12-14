@@ -63,7 +63,7 @@ try {
     $action = $_GET['action'] ?? null;
     $getActions = ['page'];
     $postReadActions = ['search', 'list', 'student', 'notes', 'enrollment_academic', 'personal_fields', 'enrollment_kind', 'refund_summary'];
-    $postActions = ['add_note', 'hide_note', 'personal_save', 'terms_preview', 'terms_confirm'];
+    $postActions = ['add_note', 'hide_note', 'personal_save', 'terms_preview', 'terms_confirm', 'payer_v2'];
     if (!is_string($action) || !in_array(
         $action, array_merge($getActions, $postReadActions, $postActions), true
     )) {
@@ -96,6 +96,12 @@ try {
     $intranet->setUrl(IntranetStudentConsultationAccess::ROUTE);
     if ($write) {
         $input = $body($action === 'personal_save' ? 100000 : 16384);
+        if ($action==='payer_v2') {
+            require_once $root.'/app/IntranetPayerV2.php';
+            $renderJson(['ok'=>true]+IntranetPayerV2::dispatch($user,$positiveId($input['id']??null),
+                $studentId($input['dni']??null),$input));
+            return;
+        }
         if ($action === 'terms_preview' || $action === 'terms_confirm') {
             if (getenv('INTRA_COURSE_TERMS_DEV')!=='1') throw new RuntimeException('No disponible',404);
             $confirm=$action==='terms_confirm';

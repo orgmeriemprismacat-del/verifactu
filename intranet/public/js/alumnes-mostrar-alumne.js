@@ -128,6 +128,10 @@
         return chars.length > 400 ? chars.slice(0, 399).join('') + '…' : label;
     }
     // Presentation only. Keep the original table nodes, IDs, permissions and event targets.
+    function payerRequest(data,enrollmentId,student) {
+        return write('payer_v2',$.extend({},data,{id:String(enrollmentId),dni:student}));
+    }
+
     function decorateStudent() {
         var root = $('#resultats-cerca');
         var all = root.find('#tots-cursos table').first().children('tbody').children('tr').length;
@@ -357,6 +361,17 @@
         paymentSummary(body);
         select(initial === 'identity' ? 1 : initial === 'enrollment' ? 2 : initial ? 3 : 0);
         moneyView(body, nav, payment, initial === 'money');
+        if (canEdit && window.PrismaPayerV2 && payment.find('.payer-v2-open').length) {
+            var enrollmentId=academicEnrollmentId, student=currentDni, version=academicDetailVersion;
+            window.PrismaPayerV2.mount($,body,payment,{
+                current:function () { return academicDetailActive && version===academicDetailVersion &&
+                    academicEnrollmentId===enrollmentId && student===currentDni && canEdit; },
+                canOpen:function () { return !personalEditor && !personalSaveInFlight && !body.find('.payer-v2,.v3-money').length; },
+                post:function (data) { return payerRequest(data,enrollmentId,student); },
+                refresh:function (queued) { openAcademicDetail(enrollmentId,false,'payment',
+                    {text:queued?'Pagador actualitzat. Correu en cua.':'Pagador actualitzat.',review:false}); }
+            });
+        }
     }
 
     function enableVisibleEditors() {
@@ -1167,6 +1182,9 @@
             openAcademicDetail(match[1]);
         });
         $(document).on('hide.bs.modal', '#prisma-modal-academic-enrollment', function (event) {
+            var closing=$.Event('payer:closing');
+            $(this).find('.payer-v2').trigger(closing);
+            if (closing.isDefaultPrevented()) { event.preventDefault(); return; }
             if (personalEditor && personalEditor.scope !== 'general' &&
                 (personalSaveInFlight || !window.confirm('Descartar l’edició de la matrícula?'))) {
                 event.preventDefault();
