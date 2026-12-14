@@ -48,6 +48,8 @@ final class IntranetRuntimeEnvironment
         // operator-owned private configuration; it does not enable a feature.
         foreach ([
             'INTRANET_ALLOWED_ORIGINS',
+            'INTRA_COURSE_OUTCOME_WRITE_ENABLED', 'INTRA_COURSE_OUTCOME_WRITE_DSN',
+            'INTRA_COURSE_OUTCOME_WRITE_USER', 'INTRA_COURSE_OUTCOME_WRITE_PASSWORD',
             'INTRA_GIFT_CARD_RECOVERY_ENABLED',
             'INTRA_UC018_CONFIRMATION_RECOVERY_ENABLED',
             'SIF_UC018_CONFIRMATION_RECOVERY_ROLES',

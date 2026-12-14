@@ -36,3 +36,6 @@ RewriteRule ^facturacio/gestio-pagaments/anullar-enllac-pagament/?$ facturacio-s
 
 # Dades: conciliacio academica WEB / Moodle, nomes lectura.
 RewriteRule ^dades/nombre-alumnes/?$ dades-nombre-alumnes.php [END,QSA]
+
+# CUR-019: consulta i estat academic (DEV).
+RewriteRule ^cursos/fi-cursos/curs-superat-no-superat/?$ cursos-fi-cursos-curs-superat-no-superat.php [END,QSA]

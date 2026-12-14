@@ -1,0 +1,11 @@
+# CUR-019 — Curs superat / no superat (14/12/2026)
+
+Autorització expressa de la responsable: importar el necessari a main adaptat al nou entorn. Base 76074e639bba76e1c52bae415dcfa1ba4193c8b8. Fonts immutable original/intranet i codi-drive/intranet-actual: pàgina, CSS, JS, dos lectors, dues mutacions i tres enviaments. Es recupera selectivament la pantalla, filtres, consultes WEB, dades de tutors, seguiment i lectura de qualificacions; els set endpoints antics no es copien literalment (GET amb efectes i URLs PROD). GET autenticat del controlador substitueix els dos lectors; POST consolidat per a canvis i gates de tres avisos. Els tres mètodes originals de correu romanen a app/Intranet.php, no es criden.
+
+Mode transitori: només consulta i canvi acadèmic, sense SIF, saldos, compensacions, rectificatives ni AEAT. El deute WEB és orientatiu, mai reclamació ni generació d’enllaç. Es manté el guard REGAL i el filtre històric de zero fins a decisió expressa.
+
+Writer DEV: desactivat per defecte. Configuració privada INTRA_COURSE_OUTCOME_WRITE_ENABLED=1 només després de validar INTRA_COURSE_OUTCOME_WRITE_DSN (mysql:host=...;dbname=web_dev;charset=utf8mb4), USER/PASSWORD i grants mínims SELECT de columnes necessàries incloses regal, UPDATE(CERTIFICAT) a inscripcions. No emprar compte de lectura ni fiscal. POST mateix origen, ACL apartats READ+WRITE, CSRF, reconsulta Moodle, compare-and-set del resultat anterior. No alta/duplicació de permisos. No canvis de schema ni activació.
+
+Pendents: restaurar links directes Moodle amb hosts autoritzats per entorn (ara identificadors), paritat visual i semàntica de casos sense nota Moodle, data de disponibilitat/límit i selecció múltiples avisos, transport compartit Google Workspace/QA, idempotència per destinatari, resguard i estat correu_curs_superat, dades de pagador i generador autoritzat. CUR-020 i CUR-025 no modificats. Revisar divergència de notes Moodle durant el canvi WEB (no transacció distribuïda). Límit 1000 alumnes explícit, sense truncament silenciós. Moodle privat només lectura, verificar que els fitxers apunten als entorns aprovats abans de desplegar.
+
+Proves: runner PHP sense BD preparat, no executat en aquesta sessió. No HTTP, MySQL, SMTP, FTP, CI, DDL, secrets ni flags aplicats. Inventari CUR-019 PARCIAL.
