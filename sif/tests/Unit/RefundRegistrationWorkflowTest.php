@@ -162,6 +162,39 @@ final class RefundRegistrationWorkflowTest
     }
 
 
+    public function testSettledProjectionHandoffReadsOnlyOriginalJournalBaseline(): void
+    {
+        $f = $this->fixture();
+        $f->config['refund_registration']['transitional_only'] = true;
+        $preview = $this->preview($f);
+        $confirmed = $this->confirm($f, $preview);
+        $workflow = new RefundRegistrationWorkflow($f->db, $f->config, $f->readEvidence, $f->queueNotice);
+        $rows = [28 => ['idpag' => 1028, 'before_cents' => 10000],
+            29 => ['idpag' => 1029, 'before_cents' => 6000]];
+        // Synthetic journal fixture only: capture is a separate, real WEB
+        // transaction integration test; no production backfill is permitted.
+        $this->mutateLatestCase($f->db, static function (&$case) use ($rows): void {
+            $case['projection_baseline'] = $rows;
+        });
+        $before = $this->money($f->db);
+        $f->db->beginTransaction();
+        try {
+            Assert::throws(SifException::class, fn () => $workflow->verifiedSettledTransitionalProjectionBaseline($preview['case_id']), 409);
+            $f->db->state['pending_settlements'][$preview['case_id']] = [
+                'case_id' => RefundWorkflowPdo::PENDING_CASE, 'uuid_payment' => $confirmed['uuid_payment'], 'cents' => 6000];
+            Assert::same($rows, $workflow->verifiedSettledTransitionalProjectionBaseline($preview['case_id']));
+            Assert::same($rows, $workflow->verifiedSettledTransitionalProjectionBaseline($preview['case_id']));
+            $this->mutateLatestCase($f->db, static function (&$case): void {
+                $case['projection_baseline'][29]['idpag'] = 1028;
+            });
+            Assert::throws(SifException::class, fn () => $workflow->verifiedSettledTransitionalProjectionBaseline($preview['case_id']), 409);
+            Assert::same($before, $this->money($f->db));
+        } finally {
+            $f->db->rollBack();
+        }
+        Assert::same(1, $f->db->paymentInsertAttempts);
+    }
+
     public function testTransitionalRegistrationRequiresAuthorizedExactReservedLots(): void
     {
         $f = $this->fixture();

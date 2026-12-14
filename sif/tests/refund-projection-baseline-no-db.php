@@ -35,3 +35,25 @@ $bad=$parts;$bad[0]['source_enrollment_id']='29';$reject($rows,$bad);
 $exact=array_replace($rows,[28=>['idpag'=>1028,'before_cents'=>3500]]);
 if (B::normalize($exact,$parts)[28]['before_cents']!==3500) throw new RuntimeException('Exact zero residual rejected');
 echo "PASS UC028 baseline normalization (14 checks)\n";
+
+ // Explicit combined-branch test; absence of #2182 is not a successful skip.
+if (in_array('--shared', $argv ?? [], true)) {
+    $projector = \Prisma\Sif\Service\TransitionalEnrollmentPaymentProjection::class;
+    if (!class_exists($projector)) throw new RuntimeException('Run --shared on a combined #2180/#2182 checkout');
+    $case = str_repeat('a',64);
+    $effects = [
+        ['movement_uuid'=>'11111111-1111-4111-8111-111111111111','origin'=>28,'destination'=>null,'cents'=>3500],
+        ['movement_uuid'=>'22222222-2222-4222-8222-222222222222','origin'=>29,'destination'=>null,'cents'=>2500],
+    ];
+    $p = $projector::plan('REFUND',$effects,B::normalize($rows,$parts),$case);
+    if ($p['refund_case_id']!==$case || $p['rows']!==[
+        ['enrollment_id'=>28,'idpag'=>1028,'before_cents'=>9000,'after_cents'=>5500],
+        ['enrollment_id'=>29,'idpag'=>1029,'before_cents'=>5000,'after_cents'=>2500],
+    ]) throw new RuntimeException('Shared projector scope or absolute targets differ');
+    if ($projector::normalizeStored($p)!==$p) throw new RuntimeException('Projection manifest changed');
+    if ($projector::disposition(9000,9000,5500)!=='APPLY'
+        || $projector::disposition(5500,9000,5500)!=='ALREADY_APPLIED'
+        || $projector::disposition(6000,9000,5500)!=='REVIEW')
+        throw new RuntimeException('Shared replay contract changed');
+    echo "PASS UC028/#1986 pure projection contract\n";
+}
