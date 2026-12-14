@@ -144,6 +144,9 @@ final class IntranetPayerV2
         if ($op!=='preview'||!is_array($in['data']??null)) throw new RuntimeException('Operació invàlida.',422);
         if (($in['version']??null)!==$version) throw new RuntimeException('Ha canviat el pagador. Torna a obrir la fitxa.',409);
         $data=self::bindDirectory(self::clean($in['data']),$in['revision']??null);
+        if ($data['debt'] && ($current['capabilities']['debt_requires_nif']??false)===true && $data['nif']==='') {
+            throw new RuntimeException('Indica el NIF de l’entitat que assumeix el pendent.',422);
+        }
         $mail=(new PayerV2Template())->message($data['name'],$row['NOM_CURS'],$pending,'[ENLLAC_PAY]');
         $ticket=bin2hex(random_bytes(16));
         $reason=$data['reason'];
@@ -157,6 +160,8 @@ final class IntranetPayerV2
         foreach (['sync','send','debt','rotate'] as $flag) {
             if ($data[$flag] && ($current['capabilities'][$flag]??null)!==true) $missing[]=$flag;
         }
+        if ($data['rotate'] && $data['send'] && ($current['capabilities']['send_rotated']??false)!==true
+            && !in_array('rotate',$missing,true)) $missing[]='send_rotated';
         if ($data['sync'] && $data['entity']==='' && ($current['capabilities']['create']??null)!==true) $missing[]='create';
         if ($missing===[] && !$blocked && $reason!=='' && getenv('INTRA_PAYER_V2_WRITE_DEV')==='1'
             && ($current['payer_v2_ready']??false)===true) {

@@ -148,7 +148,7 @@ else {
 		<link rel="stylesheet" href="/css/alumnes-mostrar-alumne.css?ver=3.0-2006"/>
 		<script src="/js/general_v5.js?ver=1.0"></script>
 		<script src="/js/consulta-pagament-v3.js?ver=3.7-2006"></script>
-        <script src="/js/gestio-pagador-v2.js?ver=2.2-2179"></script>
+        <script src="/js/gestio-pagador-v2.js?ver=2.3-2179"></script>
         <script src="/js/alumnes-mostrar-alumne.js?ver=3.7-2006"></script>
 
 <?php if (getenv('SIF_UC042_ECONOMIC_UI_ENABLED') === '1') { ?>

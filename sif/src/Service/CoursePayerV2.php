@@ -21,6 +21,8 @@ final class CoursePayerV2
         if (!self::enabled() || getenv('SIF_PAYER_V2_WRITE_DEV')!=='1' || !is_file($file)) return [];
         $providers=require $file;
         if (!is_array($providers)) return [];
+        // Exactly one writer. Keep the existing private assignment contract available.
+        if (isset($providers['assign_receipt']) && isset($providers['assign'])) throw new \LogicException('Ambiguous assignment writer');
         if (($providers['directory']??null) instanceof \IntranetPayerDirectory) {
             $directory=$providers['directory'];
             $providers['directory_create']=$directory->canCreate();
@@ -71,7 +73,10 @@ final class CoursePayerV2
         if (!self::enabled() || $uuid==='') return null;
         $row=self::query($db,'SELECT profile_json FROM course_payer_v2
             WHERE enrollment_id=? AND idpag=? AND authorization_uuid=?',[$id,$order,$uuid])->fetchColumn();
-        return $row===false?null:json_decode($row,true,8,JSON_THROW_ON_ERROR);
+        if ($row===false) return null;
+        $profile=json_decode($row,true,8,JSON_THROW_ON_ERROR);
+        unset($profile['_assignment_digest']);
+        return $profile;
     }
 
     public static function deliveryState(PDO $db,int $id,int $order,string $uuid): array
@@ -112,14 +117,20 @@ final class CoursePayerV2
         foreach (['send','debt','invoice','rotate','sync'] as $k) {
             if (!is_bool($p[$k]??null)) throw SifException::validation('Missing payer selection');
         }
+        if (array_key_exists('_assignment_digest',$p)) throw SifException::validation('Private assignment metadata');
         if ($p['send'] && (!is_string($cmd['mail']['subject']??null) || preg_match('/[\r\n]/',$cmd['mail']['subject'])
             || substr_count($cmd['mail']['text']??'','[ENLLAC_PAY]')!==1)) throw SifException::validation('Invalid template');
-        foreach (self::capabilities() as $flag=>$available) {
+        $capabilities=self::capabilities();
+        foreach (['send','debt','rotate','sync'] as $flag) {
+            $available=$capabilities[$flag];
             if (($p[$flag]??false) && !$available) throw SifException::unavailable('Missing payer integration');
+        }
+        if ($p['send'] && $p['rotate'] && !$capabilities['send_rotated']) {
+            throw SifException::unavailable('Rotated link unavailable');
         }
         if ($p['sync']) {
             if (($p['entity']??null)==='') {
-                if (!self::capabilities()['create'] || ($p['responsible']??null)!=='') throw SifException::unavailable('Creation unavailable');
+                if (!$capabilities['create'] || ($p['responsible']??null)!=='') throw SifException::unavailable('Creation unavailable');
             } elseif (!is_string($p['revision']??null)||!preg_match('/^[0-9a-f]{64}$/D',$p['revision'])) {
                 throw SifException::conflict('Refresh directory selection');
             }
@@ -134,7 +145,7 @@ final class CoursePayerV2
         $contacts=self::query($db,"SELECT UUID_AUTHORIZATION FROM payment_access_contact
             WHERE SOURCE_TYPE='CURS' AND ID_INSC=? AND STATUS='ACTIVE' FOR UPDATE",[$id])->fetchAll(PDO::FETCH_COLUMN);
         if (count($contacts)>1 || ($contacts[0]??'')!==($cmd['expected']??null)) throw SifException::conflict('Payer changed');
-        $rows=self::query($web,'SELECT ID,IDPAG,DNI,A_PAGAR,PAGAMENT,TIPUS_INSC,FACTURA_RELACIONADA,`INSC CURS` AS active
+        $rows=self::query($web,'SELECT ID,IDPAG,DNI,A_PAGAR,PAGAMENT,TIPUS_INSC,TIPUS_DESC,VALID_DESC,FACTURA_RELACIONADA,`INSC CURS` AS active
             FROM inscripcions WHERE IDPAG=? LIMIT 2 FOR UPDATE',[$order])->fetchAll(PDO::FETCH_ASSOC);
         $row=$rows[0]??[];
         if (count($rows)!==1 || (int)$row['ID']!==$id || $row['TIPUS_INSC']!=='I' || (string)$row['active']!=='1'
@@ -142,6 +153,11 @@ final class CoursePayerV2
         $paid=TransitionalCourseTerms::cents((string)$row['PAGAMENT']);
         $price=TransitionalCourseTerms::cents((string)$row['A_PAGAR']);
         if ($price<=$paid || $paid!==$cmd['paid'] || $price-$paid!==$cmd['pending']) throw SifException::conflict('Balance changed');
+        if ($p['send'] && !(($providers['link']??null) instanceof \Closure)) {
+            $scope=['enrollment_id'=>$id,'idpag'=>$order,'pending_cents'=>$cmd['pending']];
+            if (!CoursePayerInvitation::eligible($row,$scope,$p)) throw SifException::conflict('No ordinary CURS invitation');
+            NoviceSecretaryPaymentReadiness::assertReady($db,$web,$id);
+        }
         if ($p['invoice'] && ((int)$row['FACTURA_RELACIONADA']>0 ||
             (new InvoiceBeforePaymentCoverageRepository())->findClaims($db,[[
                 'source_type'=>'INSCRIPCIO','source_id'=>$id,'relation_type'=>'ORIGIN']],true)!==[])) {
@@ -155,6 +171,7 @@ final class CoursePayerV2
         $proof=CourseTermsFundEvidence::read($db,$web,$row,$providers,$proof);
         CourseTermsSharedChecks::verify($db,$row,$proof,['price'=>(string)$row['A_PAGAR']]);
         foreach (['debt'=>'assign','rotate'=>'rotate','sync'=>'directory','send'=>'deliver'] as $flag=>$provider) {
+            if ($flag==='debt' && ($providers['assign_receipt']??null) instanceof \Closure) continue;
             if ($p[$flag] && !($providers[$provider]??null) instanceof \Closure) throw SifException::unavailable('Missing payer integration');
         }
         return true;
@@ -171,6 +188,10 @@ final class CoursePayerV2
         $providers=self::config();
         // These two providers join the current SIF transaction. No SMTP, WEB writes or commit.
         foreach (['debt'=>'assign','rotate'=>'rotate'] as $flag=>$key) {
+            if ($flag==='debt' && $p['debt'] && ($providers['assign_receipt']??null) instanceof \Closure) {
+                $p['_assignment_digest']=CoursePayerAssignment::apply($db,$providers['assign_receipt'],$cmd,$actor,$uuid);
+                continue;
+            }
             if ($p[$flag] && ($providers[$key])($db,$actor,$cmd,$uuid)!==true) throw SifException::conflict('Payer change declined');
         }
         if (!$db->inTransaction()) throw new \LogicException('Lost transaction');
@@ -192,7 +213,10 @@ final class CoursePayerV2
                 $available[$flag]=$available[$flag] && ($p['recheck']??null) instanceof \Closure;
             }
         }
-        $available['send']=$available['send'] && ($p['link']??null) instanceof \Closure;
+        $available['debt']=$available['debt'] || ($p['assign_receipt']??null) instanceof \Closure;
+        $available['debt_requires_nif']=($p['assign_receipt']??null) instanceof \Closure;
+        $available['send_rotated']=$available['send'] && ($p['link']??null) instanceof \Closure;
+        $available['send']=$available['send_rotated'] || ($available['send'] && CoursePayerInvitation::enabled());
         $available['create']=$available['sync'] && ($p['directory_create']??false)===true;
         return $available;
     }
@@ -240,6 +264,7 @@ final class CoursePayerV2
             if (count($rows)!==1 || !self::currentBalance($rows[0],$job)) return 'REVIEW';
             (new PaymentLinkSourceBlockGuard())->assertCourseLinkUsable($db,(int)$job['enrollment_id'],(int)$job['idpag']);
             $profile=json_decode($job['profile_json'],true,8,JSON_THROW_ON_ERROR);
+            unset($profile['_assignment_digest']);
             $hash=self::query($db,"SELECT EMAIL_SHA256 FROM payment_access_contact
                 WHERE SOURCE_TYPE='CURS' AND STATUS='ACTIVE' AND ID_INSC=? AND IDPAG=? AND UUID_AUTHORIZATION=?",
                 [$job['enrollment_id'],$job['idpag'],$job['authorization_uuid']])->fetchColumn();
@@ -250,7 +275,11 @@ final class CoursePayerV2
             if ($sync) {
                 $ack=($p['directory'])($key,$job,$profile);
             } else {
-                $url=($p['link'])($job);
+                if (($p['link']??null) instanceof \Closure) {
+                    $url=($p['link'])($job);
+                } else {
+                    $url=CoursePayerInvitation::issue($db,$web,$job,$profile,$p);
+                }
                 if (!is_string($url)||!preg_match('~^https://pay-dev[.]prisma[.]cat/[^\\s]+$~D',$url)
                     || !filter_var($url,FILTER_VALIDATE_URL)) return 'REVIEW';
                 $mail=json_decode($raw,true,8,JSON_THROW_ON_ERROR);
