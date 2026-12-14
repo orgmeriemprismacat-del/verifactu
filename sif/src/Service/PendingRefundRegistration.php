@@ -13,9 +13,11 @@ final class PendingRefundRegistration
     public function handle(array $identity,array $cmd): array
     {
         if ($this->db->inTransaction() || !class_exists(RefundRegistrationPendingReservation::class)
+            || !method_exists(RefundRegistrationNotificationService::class,'internalOnly')
             || ($this->config['refund_registration']['transitional_only']??false)!==true
             || !in_array($cmd['action'],['preview_registration','confirm_registration'],true)
-            || !preg_match('/^[a-f0-9]{64}$/D',$cmd['evidence_id'])
+            || isset($cmd['evidence_id']) || isset($cmd['reason'])
+            || !preg_match('/^[a-f0-9]{64}$/D',$cmd['digest']??'')
             || !preg_match('/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/D',$cmd['case_id'])
             || trim($cmd['name'])==='') throw new \DomainException();
         $key='fac044:'.$cmd['case_id'];
@@ -30,6 +32,13 @@ final class PendingRefundRegistration
                 throw new \RuntimeException('Review required');
             }
         }
+    }
+
+    /** Only the case and server-computed digest cross the UC028 preview boundary. */
+    public static function previewRequest(array $cmd): array
+    {
+        return RefundRegistrationRequest::normalize(['action'=>'preview_pending_refund',
+            'pending_case_id'=>$cmd['case_id'],'source_sha256'=>$cmd['digest']]);
     }
 
     private function process(array $identity,array $cmd): array
@@ -47,31 +56,45 @@ final class PendingRefundRegistration
             AND JSON_UNQUOTE(JSON_EXTRACT(a.CHANGESET_JSON,'$.case.input.decision_ref'))=?
             AND NOT EXISTS (SELECT 1 FROM pending_refund_settlement s
                 WHERE s.registration_id=a.RESOURCE_ID AND s.case_id=?) LIMIT 1",[$decision,$cmd['case_id']]);
-        if ($open!==null) throw new \DomainException();
-        $proof=(new RefundRegistrationEvidenceSource($this->config))->load($cmd['evidence_id']);
-        PendingRefundCases::verifyReceiptFields($proof,$cmd);
-        $input=['evidence_id'=>$cmd['evidence_id'],'decision_ref'=>$decision,
-            'reason_code'=>'FAC044','reason'=>$cmd['reason']];
-        $preview=$cmd['action']==='preview_registration';
-        if (!$preview) {
-            $journal=new RefundRegistrationJournal();
-            $proposal=$journal->load($this->db,$cmd['registration']);
-            if (($proposal['state']??null)!=='PREVIEWED' || $proposal['actor_id']!==$actor
-                || !hash_equals($proposal['preview_hash'],$cmd['preview_hash'])
-                || !hash_equals($journal->hash($proposal['input']),$journal->hash($input))
-                || !hash_equals($proposal['evidence_hash'],$journal->hash($proof))) throw new \DomainException();
+        if ($open!==null) {
+            $this->db->rollBack();
+            return ['link_required'=>true];
         }
-        // Never nest the UC028 transaction. It locks and verifies the reservation again.
+        $preview=$cmd['action']==='preview_registration';
+        if ($preview) {
+            // UC028 owns the evidence lookup and revalidates the ACL and reserved lots.
+            $this->db->commit();
+            $result=$workflow->run($identity,self::previewRequest($cmd));
+            if (($result['state']??null)!=='PREVIEWED' || isset($result['lock_release_state'])) {
+                throw new \DomainException();
+            }
+            $cmd['registration']=$result['case_id'];
+            $cmd['preview_hash']=$result['preview_hash'];
+            $this->db->beginTransaction();
+            $row=$cases->receiptContext($actor,$cmd);
+        }
+        foreach (['registration','preview_hash'] as $field) {
+            if (!preg_match('/^[a-f0-9]{64}$/D',$cmd[$field]??'')) throw new \DomainException();
+        }
+        $journal=new RefundRegistrationJournal();
+        $proposal=$journal->load($this->db,$cmd['registration']);
+        if (($proposal['state']??null)!=='PREVIEWED' || $proposal['actor_id']!==$actor
+            || ($proposal['input']['decision_ref']??null)!==$decision
+            || ($proposal['input']['reason_code']??null)!=='FAC044_VERIFIED_RETURN'
+            || $proposal['expires_at']<time()
+            || !hash_equals($proposal['preview_hash'],$cmd['preview_hash'])) throw new \DomainException();
+        $proof=(new RefundRegistrationEvidenceSource($this->config))->load($proposal['input']['evidence_id']);
+        if (!hash_equals($proposal['evidence_hash'],$journal->hash($proof))) throw new \DomainException();
+        PendingRefundCases::verifyReceiptFields($proof,$cmd);
         $this->db->commit();
         if ($preview) {
-            $result=$workflow->run($identity,['action'=>'preview_refund']+$input);
-            if (($result['state']??null)!=='PREVIEWED' || isset($result['lock_release_state'])) throw new \DomainException();
-            return ['registration'=>$result['case_id'],'preview_hash'=>$result['preview_hash'],
+            return ['registration'=>$cmd['registration'],'preview_hash'=>$cmd['preview_hash'],
                 'remaining'=>(int)$row['reserved_cents']-$cmd['cents'],'beneficiary'=>$proof['beneficiary']['name']];
         }
         $result=$workflow->run($identity,['action'=>'confirm_refund','case_id'=>$cmd['registration'],
             'preview_hash'=>$cmd['preview_hash']]);
         if (($result['state']??null)!=='COMPLETED' || $result['case_id']!==$cmd['registration']
+            || ($result['notification']['state']??null)!==RefundRegistrationNotificationService::INTERNAL_HANDOFF
             || isset($result['lock_release_state'])) throw new \DomainException();
         $this->db->beginTransaction();
         $cases->reconcile($cmd['case_id'],$cmd['registration'],$actor,$cmd['name'],$this->config);

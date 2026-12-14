@@ -47,6 +47,7 @@ try {
     $reconcile=$write && getenv('INTRA_PENDING_REFUNDS_RECONCILE_DEV')==='1'
         && getenv('SIF_REFUND_REGISTRATION_UI_ENABLED')==='1';
     $register=$reconcile && getenv('INTRA_PENDING_REFUNDS_REGISTER_DEV')==='1';
+    $intake=$write && RefundRegistrationClient::canImportEvidence($actor);
     $csrf='';
     if ($post) {
         if (!$write) throw new RuntimeException('Forbidden',403);
@@ -85,15 +86,11 @@ try {
             'action'=>$action,'cents'=>filter_var($_POST['cents']??null,FILTER_VALIDATE_INT),
             'date'=>$_POST['date']??null,'reference'=>$_POST['reference']??null,'method'=>$_POST['method']??null,
             'digest'=>hash_file('sha256',$file['tmp_name'])];
-        if ($new) {
-            $command['evidence_id']=$_POST['evidence_id']??'';
-            $command['reason']=trim($_POST['reason']??'');
-            if (!preg_match('/^[a-f0-9]{64}$/D',$command['evidence_id']) || $command['reason']===''
-                || mb_strlen($command['reason'])>500) throw new RuntimeException('Invalid evidence',409);
-        }
+        if (isset($_POST['evidence_id']) || isset($_POST['reason'])) throw new RuntimeException('Unexpected fields',409);
         $binding=$command;
         unset($binding['action']);
         $binding['actor']=$actor;
+        $binding['operation']=$new?'register':'link';
         $binding['issued']=$review?time():(int)($_POST['issued']??0);
         if (!$review) {
             if ($new) {
@@ -109,6 +106,11 @@ try {
             }
         }
         $result=PendingRefundInbox::dispatch($actor,array_merge($roles,['FAC044_WRITE']),$command);
+        if ($new && ($result['review']['link_required']??false)===true) {
+            header('Content-Type: application/json; charset=utf-8');
+            echo json_encode(['link_required'=>true],JSON_THROW_ON_ERROR);
+            exit;
+        }
         if ($review) {
             if ($new) {
                 foreach (['registration','preview_hash'] as $field) $binding[$field]=$result['review'][$field];
@@ -122,6 +124,14 @@ try {
     }
     if ($post) {
         $cmd=json_decode(file_get_contents('php://input',false,null,0,8193),true,5,JSON_THROW_ON_ERROR);
+        if (($cmd['action']??null)==='import_staged') {
+            if (!$intake || count($cmd)!==2 || !is_string($cmd['evidence_id']??null)) {
+                throw new RuntimeException('Unavailable',403);
+            }
+            (new RefundRegistrationClient())->importStagedEvidence($actor,$roles,$cmd['evidence_id']);
+            http_response_code(204);
+            exit;
+        }
         if (($cmd['action']??null)==='download_receipt') {
             if (!$reconcile || !is_string($cmd['case_id']??null) || !is_int($cmd['version']??null)) {
                 throw new RuntimeException('Unavailable',403);
@@ -146,7 +156,7 @@ try {
     if (!is_array($cases)||!array_is_list($cases)) throw new RuntimeException();
     $payload=json_encode($cases,JSON_THROW_ON_ERROR|JSON_HEX_TAG|JSON_HEX_AMP);
 } catch (Throwable $e) {
-    http_response_code($e->getCode()===409?409:503);
+    http_response_code(in_array($e->getCode(),[403,409],true)?$e->getCode():503);
     if ($post) exit;
     $payload='null';
 }
@@ -161,7 +171,7 @@ try {
 <main><header><div><small>PrisMa　 /　 Intranet DEV　 /　 Gestió</small><h1>Gestió de devolucions</h1></div>
 <a href="/">Tornar a la intranet</a></header>
 <p id="status" role="status">No s’ha pogut carregar la cua de devolucions. Els imports no estan disponibles.</p>
-<div id="inbox" data-register="<?= (int)$register ?>" data-reconcile="<?= (int)$reconcile ?>" data-invoices="<?= (int)$invoiceEntry ?>" data-csrf="<?= htmlspecialchars($csrf,ENT_QUOTES,'UTF-8') ?>" hidden>
+<div id="inbox" data-intake="<?= (int)$intake ?>" data-register="<?= (int)$register ?>" data-reconcile="<?= (int)$reconcile ?>" data-invoices="<?= (int)$invoiceEntry ?>" data-csrf="<?= htmlspecialchars($csrf,ENT_QUOTES,'UTF-8') ?>" hidden>
 <div class="cards" id="cards"></div>
 <div class="layout"><aside id="menu" aria-label="Estats"></aside>
 <article><section><h2 id="heading"></h2><small class="right" id="count" aria-live="polite"></small></section>

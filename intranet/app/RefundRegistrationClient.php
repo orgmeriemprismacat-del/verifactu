@@ -98,6 +98,29 @@ final class RefundRegistrationClient
         return $this->signedRequest($actor,$roles,self::normalize($request),self::PATH);
     }
 
+    /** #2180 verifies the signed document and the staged source. No upload or financial command. */
+    public static function canImportEvidence(string $actor): bool
+    {
+        $allowed=getenv('INTRA_REFUND_INTAKE_ACTOR_DEV');
+        return getenv('SIF_ENV')==='development' && getenv('INTRA_PENDING_REFUNDS_DEV')==='1'
+            && getenv('INTRA_PENDING_REFUNDS_WRITE_DEV')==='1'
+            && is_string($allowed) && $allowed!=='' && hash_equals($allowed,$actor);
+    }
+
+    public function importStagedEvidence(string $actor,array $roles,string $id): void
+    {
+        if (!self::canImportEvidence($actor) || !preg_match('/^[a-f0-9]{64}$/D',$id)) {
+            throw new RuntimeException('Evidence import unavailable',403);
+        }
+        $copy=clone $this;
+        $path='/api/payments/refund-evidence-import.php';
+        $copy->url=substr($this->url,0,-strlen(self::PATH)).$path;
+        $ack=$copy->signedRequest($actor,$roles,['evidence_id'=>$id],$path);
+        if (($ack['_http_status']??null)!==200 || ($ack['ok']??null)!==true
+            || ($ack['state']??null)!=='VERIFIED_PRIVATE_SOURCE' || ($ack['creates_payment']??null)!==false
+            || ($ack['evidence_id']??null)!==$id) throw new RuntimeException('Evidence import unconfirmed',409);
+    }
+
     /** Fixed FAC-044 route. No arbitrary path or environment override. */
     public function pendingCases(string $actor,array $roles,array $command): array
     {

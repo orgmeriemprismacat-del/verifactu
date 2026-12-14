@@ -156,9 +156,7 @@ function payment(c) {
         ${canLink(c)&&$('inbox').dataset.register==='1'?`<label>Operació<select id="receiptMode">
             <option value="link">Vincular un retorn ja registrat al SIF</option>
             <option value="register">Registrar un retorn ja efectuat</option></select></label>
-            <div id="registrationFields" hidden><label>Identificador de la prova verificada<input id="evidenceId" maxlength="64" autocomplete="off"></label>
-            <label>Motiu del retorn<input id="registrationReason" maxlength="500"></label>
-            <p class="hint">Cal la prova signada de Gestió. El registre no envia diners al banc.</p></div>`:''}
+            <p id="registrationFields" class="hint" hidden>El SIF buscarà la prova signada a partir del justificant. Només es registrarà un retorn ja efectuat.</p>`:''}
         <div class="drop" id="drop">${canLink(c)?`Selecciona el justificant original del retorn. PDF, JPG o PNG · 4 MiB.
         <input id="proof" type="file" accept="image/png,image/jpeg,application/pdf" aria-label="Justificant">
         <b id="attached"></b><button id="removeProof" hidden>Treure</button>`:'La verificació privada del justificant encara no està habilitada.'}</div>
@@ -207,16 +205,11 @@ function bindReceipt(c) {
             msg.textContent='Revisa la data, la referència del retorn i l’import.';return;
         }
         const applying=Boolean(approval), initial=registering();
-        const evidence=initial?$('evidenceId').value.trim():'', reason=initial?$('registrationReason').value.trim():'';
-        if(initial&&(!/^[a-f0-9]{64}$/.test(evidence)||!reason)){
-            msg.textContent='Indica la prova verificada i el motiu del retorn.';return;
-        }
         const body=new FormData();
         const fields={case_id:c.case_id,version:c.version,method,cents,reference,date,approval,issued,
             action:applying?'link_receipt':'review_receipt'};
         if(initial){
             fields.action=applying?'confirm_registration':'preview_registration';
-            fields.reason=reason;fields.evidence_id=evidence;
             if(applying) Object.assign(fields,proposal);
         }
         for(const [key,v] of Object.entries(fields)) body.append(key,String(v));
@@ -230,7 +223,16 @@ function bindReceipt(c) {
                 headers:{'X-CSRF-Token':token,'X-Requested-With':'XMLHttpRequest'},body});
             if(!res.ok) throw new Error();
             const review=await res.json();
-            if(applying){retry=false;location.reload();return;}
+            if(initial && review.link_required===true){
+                $('receiptMode').value='link';
+                $('receiptMode').onchange();
+                msg.textContent='Aquest expedient té un retorn registrat al SIF pendent de vincular. Comprova el justificant d’aquell retorn abans de continuar.';
+                return;
+            }
+            if(applying){
+                if(initial && review.registered!==true) throw new Error();
+                retry=false;location.reload();return;
+            }
             if(!/^[a-f0-9]{64}$/.test(review.approval)||review.remaining!==c.due-cents) throw new Error();
             if(initial){
                 if(![review.registration,review.preview_hash].every(v=>/^[a-f0-9]{64}$/.test(v)))throw Error();
@@ -243,7 +245,7 @@ function bindReceipt(c) {
         } catch {
             approval='';
             retry=!applying;
-            msg.textContent=initial?(applying?'Comprova el registre al SIF i l’historial. Si ja està registrat, vincula el retorn sense repetir-lo.':'No s’ha pogut preparar el registre. Revisa la prova, les dades i les reserves.'):applying?'Resultat incert. Actualitza la pàgina i comprova l’historial abans de continuar.':
+            msg.textContent=initial?(applying?'Comprova el registre al SIF i l’historial. Si ja està registrat, vincula el retorn sense repetir-lo.':'Revisa les dades i comprova que el justificant tingui una única prova signada. Si el retorn ja consta al SIF, selecciona «Vincular».'):applying?'Resultat incert. Actualitza la pàgina i comprova l’historial abans de continuar.':
                 'No s’ha pogut verificar un retorn únic ja registrat. Revisa les dades i el justificant amb Gestió.';
         } finally {
             busy=false;
@@ -322,7 +324,8 @@ function facts(c){
         ['Autoritzat per',who('authorize')||who('authorized')||who('split')],
         ['Pagador',c.payer],['Beneficiari',c.beneficiary],
         ['Motiu original',c.reason],['Observacions',c.notes],
-        ['Conservat a origen',c.authorized_cents>0&&c.requested_cents>c.authorized_cents&&who('split')?
+        ['Conservat a origen',Number.isSafeInteger(c.kept_at_origin_cents)&&c.kept_at_origin_cents>0?
+            eur(c.kept_at_origin_cents):c.authorized_cents>0&&c.requested_cents>c.authorized_cents&&who('split')?
             eur(c.requested_cents-c.authorized_cents):null]
     ];
     return '<div class="pair">'+parts.filter(([,v])=>v).map(([k,v])=>'<div class="line"><small>'+k+'</small>'+esc(v)+'</div>').join('')+'</div>';
@@ -472,6 +475,38 @@ $('q').oninput=draw;
 $('sort').onchange=$('originFilter').onchange=draw;
 draw();
 $('status').textContent=editable?'Mode transitori · Accions segons els permisos de cada expedient.':'Mode transitori · Només consulta.';
+if(editable && $('inbox').dataset.intake==='1'){
+    const box=document.createElement('details');
+    box.className='panel';
+    box.innerHTML='<summary>Importar una prova signada</summary>'+
+        '<p>Selecciona el JSON de la prova ja preparada al servidor privat. Només se n’enviarà l’identificador. Aquesta acció no registra cap devolució.</p>'+
+        '<input type="file" accept=".json" aria-label="Prova signada preparada">'+
+        '<button type="button" disabled>Verificar i importar</button><p class="hint" role="status"></p>';
+    $('inbox').before(box);
+    const input=box.querySelector('input'), submit=box.querySelector('button'), status=box.querySelector('p[role]');
+    const selected=()=>/^([a-f0-9]{64})\.json$/.exec(input.files[0]?.name||'')?.[1];
+    input.onchange=()=>{
+        submit.disabled=!selected();
+        status.textContent=submit.disabled?'Selecciona el fitxer JSON amb el nom original.':'';
+    };
+    submit.onclick=async()=>{
+        const id=selected();
+        if(!id||submit.disabled)return;
+        submit.disabled=input.disabled=true;
+        status.textContent='Verificant la prova…';
+        try{
+            const res=await fetch('/gestio/devolucions/',{method:'POST',credentials:'same-origin',redirect:'error',
+                headers:{'Content-Type':'application/json','X-CSRF-Token':token,'X-Requested-With':'XMLHttpRequest'},
+                body:JSON.stringify({action:'import_staged',evidence_id:id})});
+            if(res.status!==204)throw Error();
+            status.textContent='Prova verificada i importada. Ja pots comprovar el justificant a l’expedient.';
+            input.value='';
+        }catch{
+            status.textContent='Importació sense confirmar. Conserva els fitxers i torna-ho a provar amb la mateixa prova.';
+            submit.disabled=false;
+        }finally{input.disabled=false;}
+    };
+}
 $('inbox').hidden=false;
 // Only resolve cases returned by the authenticated inbox.
 function openLinkedCase(){

@@ -3,7 +3,7 @@
 const fs=require('node:fs');
 const read=p=>fs.readFileSync(__dirname+'/../'+p,'utf8');
 const item={enrollment_ids:[1234],manage:true,decide:true,version:1,case_id:'11111111-1111-4111-8111-111111111111',reference:'DEV-001',student:'Alumna <b>TEST</b>',dni:'12345678Z',course:'Curs',course_code:'CUR-101',
- origin:'Baixa',age_days:3,requested_cents:10000,authorized_cents:10000,confirmed_cents:0,reserved_cents:10000,state:'AUTHORIZED',
+ origin:'Baixa',kept_at_origin_cents:2500,age_days:3,requested_cents:10000,authorized_cents:10000,confirmed_cents:0,reserved_cents:10000,state:'AUTHORIZED',
  invoices:[{type:'Original',number:'F-1',cents:10000}],history:[{actor:'Gestió',event:'Alta',date:'2026-12-11'}],
  charges:[{method:'Redsys',owner:'Titular',reference:'TPV-1',cents:10000}]};
 const cases=[item,{...item,case_id:'2',reference:'DEV-002',state:'PARTIAL',history:[{action:'PARTIAL',version:2,date:'2026-12-10',actor:'Operador',event:'Parcial'}],confirmed_cents:3500,reserved_cents:6500,dni:'2',course_code:'X'},
@@ -13,17 +13,33 @@ let html='<!doctype html>'+read('app/pages/gestio-devolucions.php').split('<!doc
 html=html.replace(/<link rel="stylesheet".*>/,'<style>'+read('public/css/gestio-devolucions.css')+'</style>')
  .replace(/<script defer.*script>/,'').replace('<?= $payload ?>',JSON.stringify(cases).replaceAll('<','\\u003c'));
 html=html.replace(/data-invoices="[^"]*"/,'data-invoices="1"').replace(/data-csrf="[^"]*"/,'data-csrf="'+'a'.repeat(64)+'"');
+html=html.replace(/data-intake="[^"]*"/,'data-intake="1"');
 html=html.replace(/data-register="[^"]*"/,'data-register="1"');
 html=html.replace(/data-reconcile="[^"]*"/,'data-reconcile="1"');
 const test=async()=>{
  const el=id=>document.getElementById(id);
  function check(ok){if(!ok)throw Error('FAC-044 assertion failed');}
+ const intake=document.querySelector('input[aria-label="Prova signada preparada"]');
+ const importButton=intake.closest('details').querySelector('button');
+ const staged=name=>{Object.defineProperty(intake,'files',{value:[new File(['PRIVATE'],name)],configurable:true});intake.onchange();};
+ staged('bad.json');check(importButton.disabled);
+ const evidence='e'.repeat(64);
+ staged(evidence+'.json');check(!importButton.disabled);
+ let received;
+ window.fetch=async (url,options)=>{received=options;return {status:503};};
+ await importButton.onclick();
+ check(!importButton.disabled && received.body===JSON.stringify({action:'import_staged',evidence_id:evidence}));
+ check(received.headers['X-CSRF-Token']==='a'.repeat(64));
+ window.fetch=async()=>({status:204});
+ await importButton.onclick();
+ check(importButton.disabled && intake.closest('details').textContent.includes('verificada i importada'));
  check(!el('inbox').hidden && el('rows').children.length===4 && !el('rows').querySelector('.link b'));
  check(el('cards').children[0].textContent.includes('205,00') && el('cards').children[1].textContent.includes('100,00'));
  for(const term of ['12.345.678-Z','cur101']){
    el('q').value=term;el('q').oninput();check(el('rows').children.length===1);
  }
  el('rows').querySelector('button').click();
+ check(el('inside').textContent.includes('Conservat a origen') && el('inside').textContent.includes('25,00'));
  el('partial').click(); el('value').value='35,00'; el('value').oninput();
  check(el('balance').textContent.includes('65,00'));
  el('bank').click();check(el('method').textContent.includes('IBAN'));
@@ -56,14 +72,22 @@ const test=async()=>{
  check(!el('registrationFields').hidden);
  el('returnDay').value='2026-12-10';el('returnRef').value='R-12';
  drop(new File(['proof'],'proof.pdf',{type:'application/pdf'}));
- sent=null;await el('reviewReturn').onclick();check(!sent);
- el('evidenceId').value='d'.repeat(64);el('registrationReason').value='Baixa';
+ check(!el('evidenceId') && !el('registrationReason'));
+ window.fetch=async (url,options)=>{sent=options;return {ok:true,json:async()=>({link_required:true})};};
+ await el('reviewReturn').onclick();
+ check(el('receiptMode').value==='link' && !el('reviewReturn').disabled && el('proofStatus').textContent.includes('pendent de vincular'));
+ check(sent.body.get('action')==='preview_registration');
+ el('receiptMode').value='register';el('receiptMode').onchange();
  window.fetch=async (url,options)=>{sent=options;return {ok:true,json:async()=>({approval:'a'.repeat(64),
      registration:'b'.repeat(64),preview_hash:'c'.repeat(64),issued:123,remaining:0,beneficiary:'Prova'})};};
  await el('reviewReturn').onclick();
- check(sent.body.get('action')==='preview_registration' && sent.body.get('evidence_id')==='d'.repeat(64));
+ check(sent.body.get('action')==='preview_registration' && !sent.body.has('evidence_id') && !sent.body.has('reason') && sent.body.has('proof'));
  check(el('reviewReturn').textContent.includes('Confirmar el registre'));
- el('registrationReason').dispatchEvent(new Event('input',{bubbles:true}));
+ el('receiptMode').value='link';el('receiptMode').onchange();
+ check(el('registrationFields').hidden);
+ await el('reviewReturn').onclick();check(sent.body.get('action')==='review_receipt' && !sent.body.has('registration'));
+ el('receiptMode').value='register';el('receiptMode').onchange();
+ el('returnRef').dispatchEvent(new Event('input',{bubbles:true}));
  await el('reviewReturn').onclick();check(sent.body.get('action')==='preview_registration');
  window.fetch=async (url,options)=>{sent=options;return {ok:false};};
  await el('reviewReturn').onclick();

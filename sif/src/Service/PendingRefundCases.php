@@ -138,6 +138,8 @@ final class PendingRefundCases
         }
         self::requireValid($total===($decision?$released:$requested));
         $display['origin']='Baixa';
+        unset($display['kept_at_origin_cents']);
+        if ($choice==='REFUND_PARTIAL') $display['kept_at_origin_cents']=$released-$requested;
         return $this->reserveDirect($caseId,'BAIXA:'.$enrollment.':'.$eventId,$actor,$name,
             $display,$lots,$grants,$decision,$commercialEvidence);
     }
@@ -180,10 +182,12 @@ final class PendingRefundCases
         }
         foreach (['invoices','charges'] as $k) self::requireValid(is_array($display[$k] ?? null) && array_is_list($display[$k]));
         foreach (['session_label','requester','reason','notes','payer','beneficiary'] as $field) {
-            if (isset($display[$field])) self::requireValid(is_string($display[$field]) && mb_strlen($display[$field])<=1000);
+            if (isset($display[$field])) self::requireValid(is_string($display[$field]) && mb_strlen($display[$field])<=($field==='notes'?1500:1000));
         }
+        if (isset($display['kept_at_origin_cents'])) self::requireValid(is_int($display['kept_at_origin_cents'])
+            && $display['kept_at_origin_cents']>=0 && $display['kept_at_origin_cents']<=999999999999);
         if (isset($display['net_coverage_cents'])) self::requireValid(is_int($display['net_coverage_cents']));
-        $display = array_intersect_key($display, array_flip(['reference','student','dni','course','course_code','origin','invoices','charges','session_label','requester','reason','notes','payer','beneficiary','net_coverage_cents']));
+        $display = array_intersect_key($display, array_flip(['reference','student','dni','course','course_code','origin','invoices','charges','session_label','requester','reason','notes','payer','beneficiary','net_coverage_cents','kept_at_origin_cents']));
         foreach (['charges'=>['reference','owner','method','cents','date'],'invoices'=>['number','type','related','cents']] as $group=>$keys) {
             foreach ($display[$group] as $idx=>$row) {
                 self::requireValid(is_array($row) && is_int($row['cents']??null));
