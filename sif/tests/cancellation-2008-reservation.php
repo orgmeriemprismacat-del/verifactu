@@ -11,20 +11,20 @@ namespace Prisma\Sif\Repository {
         public string $total='-90.00';
         public string $original='90.00';
         public function search(): array {
-            return [['UUID_FACTURA'=>'F','TOTAL'=>$this->original],['UUID_FACTURA'=>'R','TOTAL'=>$this->total]];
+            return [['UUID_FACTURA'=>'ffffffff-ffff-4fff-8fff-ffffffffffff','TOTAL'=>$this->original],['UUID_FACTURA'=>'R','TOTAL'=>$this->total]];
         }
         public function findRectifications(): array {
-            return [['UUID_FACTURA_RECTIFICADA'=>'F','UUID_FACTURA_RECTIFICATIVA'=>'R','MODE_RECTIFICACIO'=>'DIFERENCIES']];
+            return [['UUID_FACTURA_RECTIFICADA'=>'ffffffff-ffff-4fff-8fff-ffffffffffff','UUID_FACTURA_RECTIFICATIVA'=>'R','MODE_RECTIFICACIO'=>'DIFERENCIES']];
         }
         public function findPayments(\PDO $db,string $id): array {
-            return $id==='F'?[['ESTAT'=>'CONFIRMED','TIPUS_MOVIMENT'=>'CHARGE','IMPORT_ASSIGNAT'=>'90.00']]:[];
+            return $id==='ffffffff-ffff-4fff-8fff-ffffffffffff'?[['ESTAT'=>'CONFIRMED','TIPUS_MOVIMENT'=>'CHARGE','IMPORT_ASSIGNAT'=>'90.00']]:[];
         }
         public function findByUuid(): array { return ['TIPUS_FACTURA'=>'R1','TIPUS_SERIE'=>'R']; }
     }
     final class FiscalCorrectionDecisionRepository {
         public function findApprovedByUuid(\PDO $db,string $event): ?array {
             return $event!=='approved'?null:['ACTION'=>'FISCAL_CORRECTION_CLASSIFIED','RESULT'=>'SUCCEEDED',
-                'RESOURCE_TYPE'=>'FACTURA','RESOURCE_ID'=>'F','CHANGESET_JSON'=>json_encode([
+                'RESOURCE_TYPE'=>'FACTURA','RESOURCE_ID'=>'ffffffff-ffff-4fff-8fff-ffffffffffff','CHANGESET_JSON'=>json_encode([
                     'source_fingerprint'=>'test','classification'=>['decision'=>'RECTIFICATION','source_uc'=>'UC-74',
                     'reason_code'=>'test','policy_version'=>'1','invoice_type'=>'R1','rectification_mode'=>'DIFERENCIES']])];
         }
@@ -42,11 +42,17 @@ namespace Prisma\Sif\Service {
     final class ManualRefundService {}
     final class CreditBalanceService {}
     final class TransitionalEnrollmentFundSnapshot {
-        public static string $invoice='F';
+        public static string $invoice='ffffffff-ffff-4fff-8fff-ffffffffffff';
         public function read(\PDO $db,int $id,callable $read): array {
             $lot='aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
-            return $read($db,$id,[$lot=>['uuid_factura'=>self::$invoice,'root_enrollment_id'=>$id,
+            $source=$read($db,$id,[$lot=>['uuid_factura'=>self::$invoice,'root_enrollment_id'=>$id,
+                'uuid_payment'=>'cccccccc-cccc-4ccc-8ccc-cccccccccccc','line_id'=>8,'remaining_cents'=>9000,
                 'root_movement_uuid'=>$lot]],null);
+            if (isset($source['verified_lots'])) {
+                return $source+['ledger_cents'=>9000,'receipts_verified'=>true,
+                    'owner_verified'=>$source['verified_lots'][$lot]??false,'eligible_lots'=>[$lot=>9000]];
+            }
+            return $source;
         }
     }
 }
@@ -56,7 +62,8 @@ namespace {
     use Prisma\Sif\Repository as Repo;
     use Prisma\Sif\Exception\SifException;
     require __DIR__.'/../src/Service/EnrollmentCancellationReservation.php';
-    foreach (['Service/PendingRefundCases','Domain/PendingRefundCasePolicy','Domain/TransitionalEnrollmentFundAvailability'] as $name) {
+    require_once __DIR__.'/../src/Service/EnrollmentCancellationWebApproval.php';
+    foreach (['Service/TransitionalEnrollmentCommercialEvidence','Service/PendingRefundCases','Domain/PendingRefundCasePolicy','Domain/TransitionalEnrollmentFundAvailability'] as $name) {
         $file=__DIR__.'/../src/'.$name.'.php';
         if (!is_file($file)) { echo "SKIP missing $name (#2181/#2182)\n"; exit(0); }
         require $file;
@@ -133,7 +140,7 @@ namespace {
         'Service/EnrollmentCancellationExecutionService','Service/EnrollmentCancellationDecisionValidator',
         'Service/CancellationRectificationEvidenceGuard'] as $name) require_once __DIR__.'/../src/'.$name.'.php';
     $db->exec("CREATE TABLE factura_linia(UUID_FACTURA,SOURCE_TYPE,SOURCE_ID INTEGER);
-        INSERT INTO factura_linia VALUES ('F','INSCRIPCIO',5),('R','INSCRIPCIO',5);
+        INSERT INTO factura_linia VALUES ('ffffffff-ffff-4fff-8fff-ffffffffffff','INSCRIPCIO',5),('R','INSCRIPCIO',5);
         CREATE TABLE enrollment_fund_movement(ID_INSC_ORIGEN INTEGER,ID_INSC_DESTI INTEGER);
         INSERT INTO enrollment_fund_movement VALUES(NULL,5)");
     $invoices=new Repo\InvoiceReadRepository();
@@ -156,14 +163,14 @@ namespace {
         $hash=hash('sha256',json_encode($live,JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES));
         $db->prepare('UPDATE enrollment_cancellation_case SET SNAPSHOT_HASH=?')->execute([$hash]);
         foreach (['missing','other-invoice','approved'] as $event) {
-            Service\TransitionalEnrollmentFundSnapshot::$invoice=$event==='other-invoice'?'OTHER':'F';
+            Service\TransitionalEnrollmentFundSnapshot::$invoice=$event==='other-invoice'?'OTHER':'ffffffff-ffff-4fff-8fff-ffffffffffff';
             $db->beginTransaction();
             $allowed=$event==='approved' && $total==='-90.00';
             try {
-                $reserved=$execution->reserveTransitionalInTransaction($case['REQUEST_ID'],'qa','QA',
+                $reserved=(new ReflectionMethod($execution,'reserveTransitionalInTransaction'))->invoke($execution,$case['REQUEST_ID'],'qa','QA',
                     fn()=>['decision'=>['snapshot_hash'=>$hash]+$base,
                         'fiscal'=>['fiscal_action'=>'RECTIFICATION_COMPLETED','request_id'=>$case['REQUEST_ID'],
-                            'uuid_original'=>'F','uuid_rectifying_invoice'=>'R','classification_event_uuid'=>$event==='missing'?'missing':'approved'],
+                            'uuid_original'=>'ffffffff-ffff-4fff-8fff-ffffffffffff','uuid_rectifying_invoice'=>'R','classification_event_uuid'=>$event==='missing'?'missing':'approved'],
                         'parts'=>[$lot=>3000],'grants'=>[['actor_id'=>'qa','manage'=>true,'decide'=>false]],
                         'display'=>['student'=>'Example','dni'=>'QA','course'=>'Course','course_code'=>'C','invoices'=>[],'charges'=>[]]],
                     fn()=>['ledger_cents'=>9000,'web_cents'=>9000,'protected_cents'=>0,'receipts_verified'=>true,
@@ -186,13 +193,68 @@ namespace {
     $approved=['decision'=>['snapshot_hash'=>$hash,'reason'=>'Baixa','skip'=>false,'tutor_hash'=>null,
             'input_hash'=>str_repeat('a',64),'source_hash'=>str_repeat('b',64)]+$base,
         'fiscal'=>['fiscal_action'=>'RECTIFICATION_COMPLETED','request_id'=>$case['REQUEST_ID'],
-            'uuid_original'=>'F','uuid_rectifying_invoice'=>'R','classification_event_uuid'=>'approved'],
+            'uuid_original'=>'ffffffff-ffff-4fff-8fff-ffffffffffff','uuid_rectifying_invoice'=>'R','classification_event_uuid'=>'approved'],
         'parts'=>[$lot=>3000],'grants'=>[['actor_id'=>'qa','manage'=>true,'decide'=>false]],
         'display'=>['student'=>'Example','dni'=>'QA','course'=>'Course','course_code'=>'C','invoices'=>[],'charges'=>[]]];
-    $apply=fn(array $approval)=>$execution->applyTransitional($case['REQUEST_ID'],'qa','QA',fn()=>$approval,
-        fn()=>['ledger_cents'=>9000,'web_cents'=>9000,'protected_cents'=>0,'receipts_verified'=>true,
-            'owner_verified'=>true,'eligible_lots'=>[$lot=>9000]]);
+    $web=new class('sqlite::memory:') extends PDO {
+        public function prepare(string $query,array $options=[]): PDOStatement|false {
+            return parent::prepare(str_replace(' FOR UPDATE','',$query),$options);
+        }
+    };
+    $locked=false;
+    $web->sqliteCreateFunction('GET_LOCK',static function ($key,$seconds) use (&$locked) {
+        if ($locked || $key!=='intra-cancel-2008:5') return 0;
+        $locked=true;
+        return 1;
+    });
+    $web->sqliteCreateFunction('RELEASE_LOCK',static function ($key) use (&$locked) {
+        $locked=false;
+        return 1;
+    });
+    $web->exec("CREATE TABLE intra_course_cancellation_2008(actor,request_id,input_hash,source_hash,decision_json,
+        enrollment_id INTEGER,phase);
+        CREATE TABLE inscripcions(ID INTEGER,IDPAG INTEGER,PAGAMENT,A_PAGAR,`INSC CURS`,TIPUS_INSC,
+            TIPUS_DESC INTEGER,USOC_PAYMENT_MODEL,FRACCIONAT INTEGER,FRACCIO INTEGER,GENERAT TEXT,DATA_BAIXA);
+        CREATE TABLE regal(USAT);
+        INSERT INTO inscripcions VALUES(5,12,'90.00','90.00','1','I',1,NULL,0,0,0,NULL)");
+    $owner=str_repeat('c',64);
+    $approved+=['actor_id'=>'qa','approved'=>true,'idpag'=>12,'state'=>'1','price_cents'=>9000,'owner_key'=>$owner];
+    $intent=$approved['decision']+['mail'=>['author'=>'QA'],'notices'=>['tutor_hash'=>null]];
+    $web->prepare("INSERT INTO intra_course_cancellation_2008 VALUES('qa',?,?,?,?,5,'REVIEW')")
+        ->execute([$case['REQUEST_ID'],str_repeat('a',64),str_repeat('b',64),json_encode($intent)]);
+    $apply=fn(array $approval,int $protected=0)=>$execution->applyTransitional($case['REQUEST_ID'],'qa','QA',$web,5,
+        fn()=>$approval,
+        fn()=>['approved'=>true,'basis'=>'VERIFIED_ACTIVE_OBLIGATION','protected_cents'=>$protected,
+            'evidence_ref'=>'quote','enrollment_id'=>5,'idpag'=>12,'state'=>'1'],
+        fn($s,$w,$lot,$root)=>$root+['verified'=>true,'lot_uuid'=>$lot,'current_enrollment_id'=>5,
+            'current_idpag'=>12,'evidence_source'=>'ACCOUNTING_APPROVED','evidence_ref'=>'receipt','owner_key'=>$owner]);
     putenv('SIF_CANCELLATION_2008_PAID=1');
+    foreach ([0,9000] as $protected) {
+        try { $apply($approved,$protected); throw new RuntimeException('Active price released'); }
+        catch (DomainException) {}
+        checkReservation(!$locked && !$web->inTransaction() && !$db->inTransaction());
+    }
+    // Synthetic zero obligation, independently quoted and reflected in WEB.
+    // The ordinary active paid-price case above must remain in review.
+    $web->exec("UPDATE inscripcions SET A_PAGAR='0.00'");
+    try { $apply($approved); throw new RuntimeException('Stale approved price accepted'); } catch (DomainException) {}
+    $approved['price_cents']=0;
+    foreach (['idpag'=>13,'approved'=>false,'actor_id'=>'other','owner_key'=>str_repeat('d',64),'grants'=>[]] as $k=>$v) {
+        try { $apply([$k=>$v]+$approved); throw new RuntimeException('Bad evidence accepted'); }
+        catch (DomainException) {}
+        checkReservation(!$locked && !$web->inTransaction() && !$db->inTransaction());
+    }
+    foreach (['GENERAT'=>1,'FRACCIONAT'=>1,'TIPUS_DESC'=>4,'PAGAMENT'=>'89.00','TIPUS_INSC'=>'P','DATA_BAIXA'=>'2026-12-14'] as $field=>$value) {
+        $old=$web->query("SELECT $field FROM inscripcions")->fetchColumn();
+        $web->prepare("UPDATE inscripcions SET $field=?")->execute([$value]);
+        try { $apply($approved); throw new RuntimeException("Changed WEB $field accepted"); }
+        catch (DomainException) {}
+        $web->prepare("UPDATE inscripcions SET $field=?")->execute([$old]);
+        checkReservation(!$locked && !$web->inTransaction() && !$db->inTransaction());
+    }
+    $web->exec('INSERT INTO inscripcions(ID,IDPAG) VALUES (6,12)');
+    try { $apply($approved); throw new RuntimeException('Shared IDPAG accepted'); } catch (DomainException) {}
+    $web->exec('DELETE FROM inscripcions WHERE ID=6');
     $db->exec("CREATE TRIGGER reject_revision BEFORE INSERT ON enrollment_cancellation_case_revision
         BEGIN SELECT RAISE(ABORT,'revision rejected'); END");
     try { $apply($approved); throw new RuntimeException('Failed revision committed'); }
@@ -202,9 +264,12 @@ namespace {
     checkReservation($apply($approved)['reused']===false);
     checkReservation($apply($approved)['reused']===true);
     $approved['decision']['refund']=2500;
-    try { $apply($approved); throw new RuntimeException('Changed replay accepted'); } catch (SifException) {}
+    try { $apply($approved); throw new RuntimeException('Changed replay accepted'); } catch (SifException|DomainException) {}
     checkReservation((int)$db->query('SELECT COUNT(*) FROM enrollment_cancellation_case_revision')->fetchColumn()===1);
     checkReservation((int)$db->query('SELECT reserved_cents FROM pending_refund_case')->fetchColumn()===3000);
+    $display=json_decode($db->query('SELECT display_json FROM pending_refund_case')->fetchColumn(),true);
+    checkReservation($display['kept_at_origin_cents']===6000);
+    echo "OK WEB evidence, active protection, owner, grants and kept amount\n";
     echo "OK atomic decision, rollback and replay\n";
     $db->beginTransaction();
     $saved=$db->query('SELECT * FROM enrollment_cancellation_case')->fetch(PDO::FETCH_ASSOC);

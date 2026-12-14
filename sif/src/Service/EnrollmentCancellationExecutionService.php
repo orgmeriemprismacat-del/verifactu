@@ -65,6 +65,36 @@ final class EnrollmentCancellationExecutionService
      * WEB intent and its fiscal evidence. Never pass a browser payload here.
      */
     public function applyTransitional(
+        string $requestId, string $actorId, string $actorName, \PDO $web, int $enrollment,
+        \Closure $approval, \Closure $obligation, \Closure $ownership
+    ): array {
+        if ($web===$this->db || $web->inTransaction() || $this->db->inTransaction()
+            || getenv('SIF_ENV')!=='development' || getenv('SIF_CANCELLATION_2008_PAID')!=='1') {
+            throw new \LogicException('Independent DEV connections required');
+        }
+        // Serialize with the modal before acquiring SIF row locks. WEB is
+        // read-only throughout; only the SIF transaction commits effects.
+        if ($enrollment<=0 || $web->getAttribute(\PDO::ATTR_ERRMODE)!==\PDO::ERRMODE_EXCEPTION) {
+            throw new \LogicException('Invalid WEB connection or enrollment');
+        }
+        $lock='intra-cancel-2008:'.$enrollment;
+        $stmt=$web->prepare('SELECT GET_LOCK(?,2)');
+        $stmt->execute([$lock]);
+        if ((int)$stmt->fetchColumn()!==1) throw SifException::conflict('Cancellation already in progress');
+        try {
+            if (!$web->beginTransaction()) throw new \LogicException('WEB lock transaction failed');
+            $reader=new EnrollmentCancellationWebApproval($web,$enrollment,$approval,$obligation,$ownership);
+            return $this->applyLocked($requestId,$actorId,$actorName,[$reader,'read'],[$reader,'evidence']);
+        } finally {
+            try {
+                if ($web->inTransaction()) $web->rollBack();
+            } finally {
+                $web->prepare('SELECT RELEASE_LOCK(?)')->execute([$lock]);
+            }
+        }
+    }
+
+    private function applyLocked(
         string $requestId, string $actorId, string $actorName, callable $readApproval,
         callable $commercialEvidence
     ): array {
@@ -99,7 +129,10 @@ final class EnrollmentCancellationExecutionService
                 throw SifException::conflict('Incomplete approved cancellation');
             }
             ksort($parts, SORT_STRING);
+            $grants=$approval['grants']??[];
+            usort($grants,static fn(array $a,array $b):int=>strcmp($a['actor_id'],$b['actor_id']));
             $decision = [
+                'authority_hash'=>$this->hash([$approval['owner_key'],$approval['idpag'],$approval['price_cents'],$approval['state'],$grants]),
                 'mode'=>'INTRA_2008','administrative_reason'=>$reason,'economic_action'=>$input['choice'],
                 'paid'=>$input['paid'],'refund'=>$input['refund'],'keep'=>$input['keep'],'hold'=>$input['hold'],
                 'skip'=>$input['skip'],'tutor_hash'=>$input['tutor_hash'] ?? null,
@@ -143,7 +176,7 @@ final class EnrollmentCancellationExecutionService
      * The owner supplies a locked causal approval, persists the result with it
      * and rolls back on any exception. No academic ACK or monetary movement.
      */
-    public function reserveTransitionalInTransaction(
+    private function reserveTransitionalInTransaction(
         string $requestId, string $actorId, string $actorName, callable $readApproval,
         callable $commercialEvidence
     ): ?string {
