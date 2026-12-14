@@ -22,6 +22,7 @@ final class IntranetErrorPage
         $sectionName = match ($section) {
             'validation' => 'Validar descomptes',
             'history' => 'Històric de validació de descomptes',
+            'duplicates' => 'Duplicats',
             'access-manager' => 'Gestionar accessos',
             default => 'Intranet',
         };
