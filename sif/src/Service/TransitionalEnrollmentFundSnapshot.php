@@ -55,6 +55,7 @@ final class TransitionalEnrollmentFundSnapshot
                 throw new \DomainException('REVIEW: UC090 frozen receipt');
             }
             $roots[$id]['remaining_cents'] = $amount;
+            $roots[$id]['current_invoice_uuid'] = self::currentInvoiceScope($view['credit_rows'][$id]);
         }
         $proof = $commercialEvidence($db, $enrollment, array_intersect_key($roots, $lots), $destination);
         if (!$db->inTransaction() || !is_array($proof) || !is_int($proof['web_cents'] ?? null)
@@ -70,6 +71,9 @@ final class TransitionalEnrollmentFundSnapshot
             'eligible_lots'=>$lots,
             'receipt_roots_by_lot'=>array_map(static fn(array $root): string => $root['root_movement_uuid'],
                 array_intersect_key($roots, $lots)),
+            // Explicit current scope and original fiscal/receipt identities.
+            // Informational only: never authorizes fiscal reassignment.
+            'receipt_attributions_by_lot'=>array_intersect_key($roots,$lots),
         ];
     }
 
@@ -344,6 +348,10 @@ final class TransitionalEnrollmentFundSnapshot
             $this->reconcileEnrollment($db,$repo,$origin);
             $verifiedAncestors[$origin]=true;
         }
+        // A scoped transfer must carry an exact pair of invoice UUIDs.
+        // Its immediate parent's current scope, not the physical root's
+        // original invoice, must agree with the recorded source scope.
+        self::currentInvoiceScope($row);
         $parents = self::rows($db, "SELECT s.*,p.IMPORT AS CONSUMED_IMPORT
             FROM enrollment_fund_movement_provenance p
             JOIN enrollment_fund_movement s ON s.UUID_MOVEMENT=p.UUID_SOURCE_MOVEMENT
@@ -362,10 +370,47 @@ final class TransitionalEnrollmentFundSnapshot
             if ($part <= 0 || $part > self::cents($parent['IMPORT'])) {
                 throw new \DomainException('REVIEW: invalid ancestry share');
             }
+            self::assertScopedParent($row,$parent);
             $edges[$parentId] = ['cents'=>$part,
                 'root'=>$this->traceRoot($db, $repo, $parent, $depth+1, $visited, $verifiedAncestors)];
         }
         return self::singleReceiptRoot($amount, $edges);
+    }
+
+    /**
+     * Structural scope only. An unscoped incoming transfer has unknown
+     * current invoice; never substitute the physical root's invoice UUID.
+     * The producer remains responsible for effective fiscal coverage.
+     */
+    public static function currentInvoiceScope(array $movement):?string
+    {
+        $type=$movement['MOVEMENT_TYPE']??null;
+        $origin=$movement['SOURCE_UUID_FACTURA']??null;
+        $destination=$movement['DESTINATION_UUID_FACTURA']??null;
+        if ($type==='EXTERNAL_ALLOCATION') {
+            $invoice=$movement['UUID_FACTURA']??null;
+            if ($origin!==null||$destination!==null||!is_string($invoice)||!self::uuid($invoice))
+                throw new \DomainException('REVIEW: invalid original invoice scope');
+            return $invoice;
+        }
+        if ($type!=='INTERNAL_TRANSFER')
+            throw new \DomainException('REVIEW: unsupported invoice scope movement');
+        if ($origin===null&&$destination===null) return null;
+        if (!is_string($origin)||!is_string($destination)||!self::uuid($origin)||!self::uuid($destination))
+            throw new \DomainException('REVIEW: incomplete transfer invoice scope');
+        return $destination;
+    }
+
+    /** The recorded source scope of a scoped transfer must match every parent. */
+    public static function assertScopedParent(array $consumer,array $parent):void
+    {
+        if (($consumer['MOVEMENT_TYPE']??null)!=='INTERNAL_TRANSFER')
+            throw new \DomainException('REVIEW: unsupported scoped consumer');
+        self::currentInvoiceScope($consumer);
+        $parentScope=self::currentInvoiceScope($parent);
+        $expected=$consumer['SOURCE_UUID_FACTURA']??null;
+        if ($expected!==null&&$expected!==$parentScope)
+            throw new \DomainException('REVIEW: transfer consumes a different or unknown invoice scope');
     }
 
     /** Pure check: exact coverage and a unique verified root, not merely one payer name. */

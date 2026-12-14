@@ -8,6 +8,36 @@ use Prisma\Sif\Tests\Support\Assert;
 
 final class TransitionalEnrollmentFundSnapshotTest
 {
+    public function testCurrentInvoiceScopeIsNotTheOriginalReceiptInvoice():void
+    {
+        $a='00000000-0000-4000-8000-000000000001';
+        $b='00000000-0000-4000-8000-000000000002';
+        $c='00000000-0000-4000-8000-000000000003';
+        $charge=['MOVEMENT_TYPE'=>'EXTERNAL_ALLOCATION','UUID_FACTURA'=>$a];
+        $first=['MOVEMENT_TYPE'=>'INTERNAL_TRANSFER','SOURCE_UUID_FACTURA'=>$a,'DESTINATION_UUID_FACTURA'=>$b];
+        $second=['MOVEMENT_TYPE'=>'INTERNAL_TRANSFER','SOURCE_UUID_FACTURA'=>$b,'DESTINATION_UUID_FACTURA'=>$c];
+        $unscoped=['MOVEMENT_TYPE'=>'INTERNAL_TRANSFER'];
+        Assert::same($a,Snapshot::currentInvoiceScope($charge));
+        Assert::same($b,Snapshot::currentInvoiceScope($first));
+        Assert::same($c,Snapshot::currentInvoiceScope($second));
+        Assert::same(null,Snapshot::currentInvoiceScope($unscoped));
+        Snapshot::assertScopedParent($first,$charge);
+        Snapshot::assertScopedParent($second,$first);
+        Snapshot::assertScopedParent($unscoped,$first);
+        foreach ([
+            [$second,$charge],[$second,$unscoped],
+            [['SOURCE_UUID_FACTURA'=>$a]+$unscoped,$charge],
+            [['DESTINATION_UUID_FACTURA'=>$b]+$unscoped,$charge],
+            [['SOURCE_UUID_FACTURA'=>'invalid']+$first,$charge],
+            [$first,['MOVEMENT_TYPE'=>'EXTERNAL_ALLOCATION','UUID_FACTURA'=>'invalid']],
+            [$charge,$first],
+        ] as [$consumer,$parent]) {
+            $failed=false;
+            try {Snapshot::assertScopedParent($consumer,$parent);} catch (\DomainException) {$failed=true;}
+            Assert::same(true,$failed);
+        }
+    }
+
     public function testInvoiceReceiptDiagnosticNeverInfersMoneyFromInvoice():void
     {
         $class=\Prisma\Sif\Service\TransitionalEnrollmentFundSnapshot::class;
