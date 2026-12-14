@@ -38,6 +38,24 @@ final class TransitionalEnrollmentFundSnapshotTest
         }
     }
 
+    public function testDocumentNetIsNotEffectiveFiscalCoverageOrMoney():void
+    {
+        $line=['ID'=>'15','SOURCE_TYPE'=>'INSCRIPCIO','SOURCE_ID'=>'21','TOTAL'=>'75.50'];
+        $ok=Snapshot::documentLineDiagnostic($line,21);
+        Assert::same('DIRECT_DOCUMENT_NET',$ok['document_line_status']);
+        Assert::same(7550,$ok['document_line_net_cents']);
+        Assert::same(15,$ok['document_line_id']);
+        Assert::same('REVIEW_FISCAL_COVERAGE',$ok['effective_fiscal_coverage_status']);
+        foreach ([null,['SOURCE_ID'=>22]+$line,['SOURCE_TYPE'=>'PACK']+$line,
+            ['TOTAL'=>'0.00']+$line,['TOTAL'=>'invalid']+$line,['ID'=>'015']+$line,
+            ['ID'=>false]+$line] as $invalid) {
+            $r=Snapshot::documentLineDiagnostic($invalid,21);
+            Assert::same('REVIEW_DOCUMENT_LINE',$r['document_line_status']);
+            Assert::same(null,$r['document_line_net_cents']);
+            Assert::same('REVIEW_FISCAL_COVERAGE',$r['effective_fiscal_coverage_status']);
+        }
+    }
+
     public function testInvoiceReceiptDiagnosticNeverInfersMoneyFromInvoice():void
     {
         $class=\Prisma\Sif\Service\TransitionalEnrollmentFundSnapshot::class;
