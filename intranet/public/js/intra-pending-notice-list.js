@@ -1,0 +1,513 @@
+/* Original course-edition selection rebuilt with read-only WEB status; NEVER sends email. */
+(function () {
+    'use strict';
+    const panel = document.getElementById('intra-pending-notice');
+    const form = document.getElementById('intra-pending-notice-list-form');
+    if (!panel || !form) return;
+    const csrf = panel.getAttribute('data-csrf') || '';
+    const status = document.getElementById('intra-pending-notice-list-status');
+    const tableWrap = document.getElementById('intra-pending-notice-table-wrap');
+    const tbody = document.getElementById('intra-pending-notice-tbody');
+    const next = document.getElementById('intra-pending-notice-next');
+    const previews = document.getElementById('intra-pending-notice-drafts');
+    const prepare = document.getElementById('intra-pending-notice-prepare');
+    const queueStatus = document.getElementById('intra-pending-notice-queue-status');
+    const canPrepare = panel.getAttribute('data-can-prepare') === '1';
+    const canEditObservations = panel.getAttribute('data-can-edit-observations') === '1';
+    const draftBox = document.getElementById('intra-pending-notice-drafts-output');
+    const singleForm = document.getElementById('intra-pending-notice-form');
+    const editions = document.getElementById('pending-notice-edition');
+    const editionRefresh = document.getElementById('pending-notice-edition-refresh');
+    const editionNext = document.getElementById('pending-notice-edition-next');
+    const editionStatus = document.getElementById('pending-notice-edition-status');
+    let editionAfter = null;
+    let editionBusy = false;
+    const selected = new Map();
+    let filter = null;
+    let after = 0;
+    let busy = false;
+    let sequence = 0;
+    let approvedPreview = null;
+
+    function child(tag, content, className) {
+        const element = document.createElement(tag);
+        if (content !== null && content !== undefined) element.textContent = String(content);
+        if (className) element.className = className;
+        return element;
+    }
+    function td(row, content) {
+        const cell = child('td', content);
+        row.appendChild(cell);
+        return cell;
+    }
+    function reset() {
+        approvedPreview = null;
+        if (prepare) { prepare.hidden = true; prepare.disabled = true; }
+        if (queueStatus) queueStatus.textContent = '';
+        selected.clear();
+        tbody.replaceChildren();
+        after = 0;
+        next.hidden = true;
+        tableWrap.hidden = true;
+        draftBox.hidden = true;
+        draftBox.replaceChildren();
+        previews.disabled = true;
+    }
+    function updateSelection() {
+        approvedPreview = null;
+        if (prepare) { prepare.disabled = true; prepare.hidden = true; }
+        if (queueStatus) queueStatus.textContent = '';
+        previews.disabled = selected.size === 0;
+        previews.textContent = 'Previsualitzar avisos seleccionats (' + selected.size + ')';
+        draftBox.hidden = true;
+        draftBox.replaceChildren();
+    }
+    function presentState(entry) {
+        switch (entry.payment_state) {
+            case 'NO_PAYMENT_REQUIRED': return 'Sense import a pagar';
+            case 'PAID': return 'Pagament complet';
+            case 'UNPAID': return 'Sense pagament registrat';
+            case 'PARTIAL': return 'Pagament parcial';
+            default: return 'Cal revisió';
+        }
+    }
+    function canSelect(entry) {
+        return entry && entry.notice_eligible === true
+            && ['UNPAID','PARTIAL','PAID','NO_PAYMENT_REQUIRED','REVIEW'].includes(entry.payment_state)
+            && typeof entry.correu === 'string'
+            && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(entry.correu)
+            && entry.correu.length <= 254;
+    }
+    function observationCell(tr, entry) {
+        const cell = td(tr, null);
+        const display = child('div', entry.observacions || '—');
+        display.style.whiteSpace = 'pre-wrap';
+        cell.appendChild(display);
+        if (!canEditObservations || !/^[a-f0-9]{64}$/.test(entry.observacions_version || '')) return;
+        const edit = child('button', 'Editar', 'btn btn-sm btn-outline-secondary');
+        const editor = child('textarea', null, 'form-control');
+        const save = child('button', 'Desar', 'btn btn-sm btn-primary');
+        const cancel = child('button', 'Cancel·lar', 'btn btn-sm btn-outline-secondary');
+        const message = child('div', '', 'small');
+        message.setAttribute('role', 'status');
+        message.setAttribute('aria-live', 'polite');
+        editor.setAttribute('aria-label', 'Observacions de la matrícula ' + entry.id_insc);
+        editor.rows = 3;
+        editor.maxLength = 16384;
+        edit.type = save.type = cancel.type = 'button';
+        editor.hidden = save.hidden = cancel.hidden = true;
+        cell.append(edit, editor, save, cancel, message);
+        function closeEditor() {
+            editor.hidden = save.hidden = cancel.hidden = true;
+            display.hidden = edit.hidden = false;
+            edit.focus();
+        }
+        edit.addEventListener('click', function () {
+            editor.value = entry.observacions || '';
+            display.hidden = edit.hidden = true;
+            editor.hidden = save.hidden = cancel.hidden = false;
+            message.textContent = '';
+            editor.focus();
+        });
+        cancel.addEventListener('click', function () {
+            message.textContent = '';
+            closeEditor();
+        });
+        save.addEventListener('click', async function () {
+            const requested = editor.value;
+            save.disabled = cancel.disabled = editor.disabled = true;
+            message.textContent = 'Desant observacions…';
+            try {
+                const response = await fetch('/ajax/avisos-cursos-pendents-observacions.php', {
+                    method: 'POST', credentials: 'same-origin', cache: 'no-store',
+                    headers: {'Content-Type': 'application/json', 'X-Requested-With': 'XMLHttpRequest', 'X-CSRF-Token': csrf},
+                    body: JSON.stringify({id_insc: entry.id_insc, curs: entry.curs, any: entry.any,
+                        mes: entry.mes, version: entry.observacions_version, observacions: requested})
+                });
+                if (response.status === 409) {
+                    message.textContent = 'Les observacions o l’edició han canviat. Copia el teu text i torna a consultar la matrícula abans de desar.';
+                    return;
+                }
+                if (!response.ok) throw new Error(response.status === 422
+                    ? 'Text no vàlid o massa llarg per al camp de WEB.'
+                    : 'No s’han pogut confirmar les observacions (' + response.status + '). Torna a consultar abans de reintentar.');
+                const data = await response.json();
+                if (data.ok !== true || data.id_insc !== entry.id_insc
+                    || data.observacions !== requested || !/^[a-f0-9]{64}$/.test(data.version || '')
+                    || data.email_sent !== false) throw new Error('Resposta no verificada; torna a consultar.');
+                entry.observacions = data.observacions;
+                entry.observacions_version = data.version;
+                display.textContent = entry.observacions || '—';
+                if (cell.isConnected) closeEditor();
+                message.textContent = 'Observacions desades.';
+            } catch (error) {
+                message.textContent = error.message || 'No s’ha pogut confirmar el desament.';
+            } finally {
+                save.disabled = cancel.disabled = editor.disabled = false;
+            }
+        });
+    }
+    function rowNode(entry) {
+        const tr = child('tr');
+        const selectCell = td(tr, null);
+        const check = child('input');
+        check.type = 'checkbox';
+        check.setAttribute('aria-label', 'Seleccionar matrícula ' + entry.id_insc);
+        check.disabled = !canSelect(entry);
+        check.checked = selected.has(entry.id_insc)
+            || (canSelect(entry) && entry.default_notice_selection === true && selected.size < 30);
+        if (check.checked) selected.set(entry.id_insc, entry);
+        check.addEventListener('change', function () {
+            if (check.checked) {
+                if (selected.size >= 30) {
+                    check.checked = false;
+                    status.textContent = 'Pots previsualitzar fins a 30 alumnes per selecció.';
+                    return;
+                }
+                selected.set(entry.id_insc, entry);
+            } else {
+                selected.delete(entry.id_insc);
+            }
+            updateSelection();
+        });
+        selectCell.appendChild(check);
+        td(tr, entry.id_insc);
+        td(tr, [entry.nom || '', entry.cognoms || ''].join(' ').trim());
+        td(tr, entry.correu || '—');
+        td(tr, [entry.curs || '', entry.mes || '', entry.any || ''].filter(Boolean).join(' / '));
+        td(tr, entry.data_insc || '—');
+        observationCell(tr, entry);
+        td(tr, entry.notice_state === 'SENT' ? 'AVISAT/DA'
+            : (entry.notice_state === 'NOT_SENT' ? 'Pendent' : 'Revisar'));
+        td(tr, presentState(entry));
+        td(tr, entry.amount_due === null ? 'Revisar' : entry.amount_due + ' €');
+        const action = td(tr, null);
+        const button = child('button', 'Consultar', 'btn btn-sm btn-outline-primary');
+        button.type = 'button';
+        button.addEventListener('click', function () {
+            singleForm.elements.id_insc.value = String(entry.id_insc);
+            singleForm.dispatchEvent(new Event('submit', {cancelable: true}));
+        });
+        action.appendChild(button);
+        if (!canSelect(entry)) {
+            tr.title = entry.already_notified === true
+                ? 'Avís ja enviat segons el WEB: no repetir'
+                : (entry.notice_state === 'REVIEW'
+                    ? 'Estat de notificació no reconegut'
+                    : 'Falta una adreça de correu electrònic vàlida');
+        }
+        return tr;
+    }
+    async function load(more) {
+        if (busy || !filter) return;
+        busy = true;
+        const current = sequence;
+        const button = form.querySelector('button[type="submit"]');
+        button.disabled = true;
+        next.disabled = true;
+        status.textContent = 'Consultant les matrícules al WEB…';
+        try {
+            const response = await fetch('/ajax/avisos-cursos-pendents-llistat.php', {
+                method: 'POST', credentials: 'same-origin', cache: 'no-store',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-Requested-With': 'XMLHttpRequest',
+                    'X-CSRF-Token': csrf
+                },
+                body: JSON.stringify({
+                    action: 'list', curs: filter.curs, any: filter.any,
+                    mes: filter.mes, after: more ? after : 0
+                })
+            });
+            if (!response.ok) throw new Error('El llistat no està disponible (' + response.status + ').');
+            const data = await response.json();
+            if (current !== sequence) return;
+            if (!data || data.ok !== true || data.source !== 'WEB_INSCRIPCIONS'
+                || data.course_scope !== 'LEGACY_PENDING_COURSE'
+                || data.email_sent !== false || data.mutation_performed !== false
+                || !Array.isArray(data.entries) || data.entries.length > 30) {
+                throw new Error('Resposta del llistat no verificada.');
+            }
+            data.entries.forEach(function (entry) {
+                if (Number.isInteger(entry.id_insc) && entry.id_insc > 0) {
+                    tbody.appendChild(rowNode(entry));
+                }
+            });
+            tableWrap.hidden = tbody.children.length === 0;
+            updateSelection();
+            next.hidden = data.has_more !== true;
+            after = Number.isInteger(data.next_after) ? data.next_after : 0;
+            status.textContent = tbody.children.length + ' matrícules carregades. '
+                + (next.hidden ? 'Llistat complet.' : 'Hi ha més resultats.')
+                + ' Selecciona els destinataris per preparar una previsualització; no s’enviarà cap correu.';
+        } catch (error) {
+            if (current === sequence) {
+                status.textContent = error.message || 'No es pot obtenir el llistat.';
+                next.hidden = true;
+            }
+        } finally {
+            busy = false;
+            button.disabled = false;
+            next.disabled = false;
+        }
+    }
+    form.addEventListener('submit', function (event) {
+        event.preventDefault();
+        if (busy || !form.reportValidity()) return;
+        sequence++;
+        filter = {
+            curs: form.elements.curs.value.trim(),
+            any: Number(form.elements.any.value),
+            mes: form.elements.mes.value.trim()
+        };
+        reset();
+        load(false);
+    });
+    next.addEventListener('click', function () { load(true); });
+
+
+    function validEditionCursor(cursor) {
+        return cursor !== null && typeof cursor === 'object'
+            && Object.keys(cursor).length === 3
+            && ['any', 'mes', 'curs'].every(function (key) {
+                return typeof cursor[key] === 'string';
+            });
+    }
+    async function loadEditions(more) {
+        if (!editions || !editionRefresh || !editionNext || !editionStatus
+            || editionBusy || (more && !editionAfter)) return;
+        editionBusy = true;
+        editionRefresh.disabled = true;
+        editionNext.disabled = true;
+        const requestedAfter = more ? editionAfter : null;
+        editionStatus.textContent = 'Consultant les edicions pendents…';
+        try {
+            const response = await fetch('/ajax/avisos-cursos-pendents-llistat.php', {
+                method: 'POST', credentials: 'same-origin', cache: 'no-store',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-Requested-With': 'XMLHttpRequest',
+                    'X-CSRF-Token': csrf
+                },
+                body: JSON.stringify({action: 'editions', after: requestedAfter})
+            });
+            if (!response.ok) throw new Error('No es poden consultar els cursos pendents.');
+            const payload = await response.json();
+            if (!payload || payload.ok !== true || payload.email_sent !== false
+                || payload.mutation_performed !== false
+                || !Array.isArray(payload.editions) || payload.editions.length > 60
+                || typeof payload.has_more !== 'boolean'
+                || (payload.has_more && (payload.editions.length !== 60
+                    || !validEditionCursor(payload.next_after)
+                    || (requestedAfter && ['any', 'mes', 'curs'].every(function (key) {
+                        return requestedAfter[key] === payload.next_after[key];
+                    }))))
+                || (!payload.has_more && payload.next_after !== null)) {
+                throw new Error('Llistat d’edicions no verificat.');
+            }
+            if (!payload.editions.every(function (e) {
+                return e && typeof e.curs === 'string' && typeof e.mes === 'string'
+                    && typeof e.any === 'string';
+            })) throw new Error('Edició no vàlida.');
+            const previousSelection = editions.value;
+            if (!more) {
+                editions.replaceChildren();
+                editions.appendChild(new Option(
+                    payload.editions.length ? 'Selecciona un curs pendent…' : 'No hi ha cursos pendents', ''
+                ));
+            }
+            const known = new Set(Array.from(editions.options, function (option) { return option.value; }));
+            payload.editions.forEach(function (e) {
+                const value = JSON.stringify([e.curs, e.any, e.mes]);
+                if (known.has(value)) return;
+                const option = new Option(
+                    e.curs + ' · ' + (e.title || '') + ' (' + e.mes + '/' + e.any + ')', value
+                );
+                option.dataset.curs = e.curs;
+                option.dataset.any = e.any;
+                option.dataset.mes = e.mes;
+                editions.appendChild(option);
+                known.add(value);
+            });
+            if (known.has(previousSelection)) editions.value = previousSelection;
+            editionAfter = payload.next_after;
+            editionNext.hidden = !payload.has_more;
+            editionStatus.textContent = (editions.options.length - 1) + ' edicions carregades'
+                + (payload.has_more ? '. N’hi ha més.' : '. Fi del llistat.');
+        } catch (error) {
+            if (editions.options.length === 1 && !editionAfter) {
+                editions.options[0].textContent = 'Edicions no disponibles. Utilitza el filtre manual.';
+            }
+            editionStatus.textContent = error.message || 'No es poden consultar els cursos pendents.';
+        } finally {
+            editionBusy = false;
+            editionRefresh.disabled = false;
+            editionNext.disabled = false;
+        }
+    }
+    if (editions) {
+        editions.addEventListener('change', function () {
+            const option = editions.selectedOptions[0];
+            if (!option || !option.dataset.curs) return;
+            form.elements.curs.value = option.dataset.curs;
+            form.elements.any.value = option.dataset.any;
+            form.elements.mes.value = option.dataset.mes;
+            form.dispatchEvent(new Event('submit', {cancelable: true}));
+        });
+        editionRefresh.addEventListener('click', function () { loadEditions(false); });
+        if (editionNext) editionNext.addEventListener('click', function () { loadEditions(true); });
+        loadEditions(false);
+    }
+
+    if (prepare) prepare.addEventListener('click', async function () {
+        const plan = approvedPreview;
+        if (!canPrepare || !plan || plan.sequence !== sequence || !Array.isArray(plan.ids)
+            || plan.ids.length === 0 || plan.ids.length > 30) return;
+        if (!window.confirm('Registrar una intenció d’avís per matrícula? No s’enviarà cap correu. '
+            + 'Els casos sense enllaç de pagament validat quedaran retinguts.')) return;
+        prepare.disabled = true;
+        if (queueStatus) queueStatus.textContent = 'Registrant les intencions a la cua…';
+        try {
+            const response = await fetch('/ajax/avisos-cursos-pendents-preparar.php', {
+                method: 'POST', credentials: 'same-origin', cache: 'no-store',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-Requested-With': 'XMLHttpRequest',
+                    'X-CSRF-Token': csrf
+                },
+                body: JSON.stringify({
+                    action: 'prepare', curs: plan.curs, any: plan.any,
+                    mes: plan.mes, ids: plan.ids
+                })
+            });
+            if (!response.ok) throw new Error('No es pot registrar la cua (' + response.status + ').');
+            const result = await response.json();
+            if (plan.sequence !== sequence) return;
+            if (!result || result.ok !== true || !Array.isArray(result.prepared)
+                || !Array.isArray(result.held)
+                || result.emails_sent_by_request !== 0 || result.smtp_enabled !== false) {
+                throw new Error('La resposta de la cua no és vàlida.');
+            }
+            const heldPayments = result.prepared.filter(function (item) {
+                return item.status === 'HOLD_PAYMENT_LINK';
+            }).length;
+            const reused = result.prepared.filter(function (item) {
+                return item.idempotency_reused === true;
+            }).length;
+            if (queueStatus) queueStatus.textContent = result.prepared.length
+                + ' intencions registrades/consultades (' + reused + ' ja existien), '
+                + heldPayments + ' retingudes per enllaç de pagament i '
+                + result.held.length + ' per revisió. No s’ha enviat cap correu.';
+            approvedPreview = null;
+            prepare.hidden = true;
+        } catch (error) {
+            if (plan.sequence === sequence && queueStatus) {
+                queueStatus.textContent = error.message || 'La cua no està disponible.';
+            }
+        } finally {
+            prepare.disabled = true; // require another server preview before retry
+        }
+    });
+
+    previews.addEventListener('click', async function () {
+        if (busy || !filter || !filter.mes || selected.size === 0) {
+            status.textContent = 'Selecciona una edició concreta (inclòs el mes) i almenys un alumne.';
+            return;
+        }
+        const draftSequence = sequence;
+        const draftIds = Array.from(selected.keys());
+        previews.disabled = true;
+        draftBox.hidden = false;
+        draftBox.replaceChildren();
+        draftBox.appendChild(child('p', 'Preparant els correus originals amb dades actuals del WEB…'));
+        try {
+            const response = await fetch('/ajax/avisos-cursos-pendents-esborrany.php', {
+                method: 'POST', credentials: 'same-origin', cache: 'no-store',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-Requested-With': 'XMLHttpRequest',
+                    'X-CSRF-Token': csrf
+                },
+                body: JSON.stringify({
+                    action: 'preview', curs: filter.curs, any: filter.any,
+                    mes: filter.mes, ids: draftIds
+                })
+            });
+            if (!response.ok) throw new Error('No es pot preparar el correu original (' + response.status + ').');
+            const data = await response.json();
+            if (draftSequence !== sequence
+                || draftIds.length !== selected.size
+                || draftIds.some(function (id) { return !selected.has(id); })) return;
+            if (!data || data.ok !== true || !Array.isArray(data.drafts)
+                || !Array.isArray(data.blocked) || data.email_sent !== false
+                || data.mutation_performed !== false) {
+                throw new Error('La previsualització no ha estat verificada.');
+            }
+            draftBox.replaceChildren();
+            draftBox.appendChild(child('h4', 'Esborrany del correu original per destinatari', 'h6'));
+            draftBox.appendChild(child('p',
+                'La composició s’ha recalculat al servidor; no s’ha enviat cap correu ni s’ha generat cap enllaç.',
+                'small text-muted'));
+            data.drafts.forEach(function (draft) {
+                if (!draft || !Number.isInteger(draft.id_insc)
+                    || typeof draft.body_text !== 'string' || draft.body_text.length > 12000
+                    || typeof draft.recipient !== 'string') return;
+                const article = child('article', null, 'intra-notice-draft');
+                article.appendChild(child('h5',
+                    'Matrícula ' + draft.id_insc + ' · ' + draft.recipient, 'h6'));
+                article.appendChild(child('p', 'Assumpte: ' + (draft.subject || '')));
+                article.appendChild(child('pre', draft.body_text, 'intra-notice-mail-text'));
+                const payment = draft.payment || {};
+                if (payment.requires_staff_review === true) {
+                    article.appendChild(child('p',
+                        'REVISIÓ: l’estat de pagament no permet incloure cap instrucció automàtica. '
+                        + 'Cal revisar les dades abans d’enviar.',
+                        'small text-muted'));
+                } else if (payment.append_payment_instructions === true) {
+                    article.appendChild(child('p',
+                        'BLOC ADDICIONAL PENDENT · Maneres de pagar. Import restant al WEB: '
+                        + (payment.amount_due || '—') + ' €. '
+                        + 'Cal un enllaç durador amb codi d’accés. UC-106 genera un token de només 30 minuts i no s’ha d’adjuntar al correu.',
+                        'small text-muted'));
+                } else {
+                    article.appendChild(child('p',
+                        'No cal afegir l’apartat de pagament segons el WEB.', 'small text-muted'));
+                }
+                article.appendChild(child('p',
+                    'Estat d’enviament: NO ENVIAT. Aquesta pantalla només previsualitza.',
+                    'small text-muted'));
+                draftBox.appendChild(article);
+            });
+            data.blocked.forEach(function (held) {
+                if (!held || !Number.isInteger(held.id_insc)) return;
+                const article = child('article', null, 'intra-notice-draft');
+                article.appendChild(child('h5', 'Matrícula ' + held.id_insc + ' · NO PREPARABLE', 'h6'));
+                article.appendChild(child('p', String(held.message || 'Cal revisió manual.')));
+                draftBox.appendChild(article);
+            });
+            if (canPrepare && prepare && data.drafts.length > 0) {
+                approvedPreview = {
+                    sequence: draftSequence,
+                    curs: filter.curs, any: filter.any, mes: filter.mes,
+                    ids: data.drafts.filter(function (item) {
+                        return Number.isInteger(item.id_insc) && item.id_insc > 0;
+                    }).map(function (item) { return item.id_insc; })
+                };
+                prepare.hidden = approvedPreview.ids.length === 0;
+                prepare.disabled = approvedPreview.ids.length === 0;
+            }
+            status.textContent = data.drafts.length + ' correus previsualitzats; '
+                + data.blocked.length + ' matrícules retingudes per revisió. Cap correu enviat.';
+            if (data.drafts.length === 0 && data.blocked.length === 0) {
+                draftBox.appendChild(child('p', 'No hi ha alumnes seleccionats disponibles.'));
+            }
+        } catch (error) {
+            if (draftSequence !== sequence) return;
+            draftBox.replaceChildren();
+            draftBox.appendChild(child('p',
+                error.message || 'No es poden preparar els esborranys.'));
+        } finally {
+            previews.disabled = selected.size === 0;
+        }
+    });
+}());

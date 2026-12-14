@@ -98,6 +98,9 @@ try {
             // Both presentations share the one existing apartats permission record.
             $route = $path === '/alumnes/validar-descomptes-alternatiu/'
                 ? '/alumnes/validar-descomptes/' : $path;
+            if (in_array($route, ['/cursos/previ-inici-cursos/avisar-inici-cursos-pendents', '/cursos/previ-inici-cursos/avisar-inici-cursos-pendents/'], true)) {
+                $route = '/cursos-previ-inici-cursos-avisar-inici-cursos-pendents.php';
+            }
             if (in_array($route, $discountRoutes, true)) {
                 require_once $intranetRoot . '/app/IntranetDiscountSectionAccess.php';
                 IntranetDiscountSectionAccess::authorizeRoute($user, 'READ', $route);
@@ -155,6 +158,11 @@ try {
         }
         unset($entry);
         $href = static function (string $route) use ($intranetRoot): ?string {
+            if ($route === '/cursos-previ-inici-cursos-avisar-inici-cursos-pendents.php') {
+                $gateway = $intranetRoot . '/public' . $route;
+                return getenv('INTRA_PENDING_NOTICE_PREVIEW_ENABLED') === '1'
+                    && is_file($gateway) && !is_link($gateway) ? '/cursos/previ-inici-cursos/avisar-inici-cursos-pendents/' : null;
+            }
             $known = [
                 '/home/' => '/',
                 '/notificacions/' => '/notificacions/',
@@ -174,6 +182,9 @@ try {
         $selected = is_string($selected) && strlen($selected) <= 200
             && str_starts_with($selected, '/') && !str_starts_with($selected, '//') && !str_contains($selected, '..')
             ? $selected : '';
+        if (in_array($selected, ['/cursos/previ-inici-cursos/avisar-inici-cursos-pendents', '/cursos/previ-inici-cursos/avisar-inici-cursos-pendents/'], true)) {
+            $selected = '/cursos-previ-inici-cursos-avisar-inici-cursos-pendents.php';
+        }
         $toggle = ($_GET['variant'] ?? '') === 'v5' ? 'data-bs-toggle' : 'data-toggle';
         $count = 0;
         $render = static function (int $parent, array $ancestors = []) use (&$render, $items, $href, $esc, $selected, $toggle, &$count): string {

@@ -54,6 +54,42 @@
 
 ---
 
+## 2026-11-21 · DEC-INTRA-AVISOS-ENLLAC-PAGAMENT-CORREU-2026-11-21-06 — UC106 té 30 minuts; accés durador per als avisos pendent
+
+**INCIDÈNCIA TÈCNICA CONFIRMADA / PENDENT DE RESOLUCIÓ:** `CourseCheckoutToken::TTL_SECONDS=1800` i `ExistingCoursePaymentAccess::secretaryLink()` produeixen una URL de pagament amb fragment que caduca als 30 minuts, inadequada per a correus oberts més tard. UC107 V2 requereix verificació explícita del titular i no autoritza enviar automàticament l'enllaç de confirmació. La PR #1957 incorpora una política que rebutja ambdós formats en annexos de correu i conserva `HOLD_PAYMENT_LINK` fins que hi hagi un contracte validat d'enllaç durador amb codi d'accés. **33/33 + 14/14 proves PHP 8.4.24 PASS sobre blobs exactes de la branca, cap DDL/SMTP ni desplegament.** [Diagnòstic i condició de desbloqueig](DEC-INTRA-AVISOS-ENLLAC-PAGAMENT-CORREU-2026-11-21-06.md).
+
+---
+
+## 2026-11-20 · DEC-INTRA-AVISOS-WORKER-QA-2026-11-20-05 — Worker SMTP només a bústia QA DEV
+
+**PROPOSTA TÈCNICA, IMPLEMENTADA EN BRANCA / NO-GO:** la PR #1957 inclou un worker CLI manual `--once` amb PHPMailer privat que envia **únicament** a la bústia QA configurada en DEV, amb compte MySQL independent (`SELECT,UPDATE` sobre l'outbox), verificació WEB immediata, reclamació transaccional prèvia i ACK posterior, sense cap reintent automàtic. Els resultats `QA_SENT` i `QA_QUEUED` **no equivalen** a notificacions reals `SENT` i **mai** permeten marcar `correu_pendent_inici=1`. La còpia de Secretaria també es prova a QA i separadament. **DDL no executat, flags OFF, cap SMTP fet, cap cron, integració i QA pendents.** [Decisió](DEC-INTRA-AVISOS-WORKER-QA-2026-11-20-05.md).
+
+---
+
+## 2026-11-20 · DEC-INTRA-AVISOS-CUA-INDIVIDUAL-2026-11-20-04 — Cua acadèmica individual idempotent, sense SMTP
+
+**PROPOSTA TÈCNICA IMPLEMENTADA EN BRANCA / NO-GO:** a partir de la decisió WEB-first aprovada, la PR #1957 incorpora un esquema candidat a `intra_dev` d'intencions d'avís individual amb una clau única per matrícula/edició, autorització `ROLS_ENVIAR_MSG` per preparar la cua i un registre sense adreces en clar ni tokens. Els avisos coberts queden `QUEUED` (encara no enviats); els que requereixen token UC-106 queden `HOLD_PAYMENT_LINK`, i els especials `HOLD_REVIEW`. Els estats alumne/Secretaria són independents i una acceptació SMTP incerta no es pot reintentar automàticament. **No s'ha executat el DDL, no hi ha SMTP ni worker nou, ni cap canvi a WEB/PAY; cap flag activat, proves MySQL/HTTP pendents.** [Decisió](DEC-INTRA-AVISOS-CUA-INDIVIDUAL-2026-11-20-04.md).
+
+---
+
+## 2026-11-20 · DEC-INTRA-CONSULTES-PAGAMENTS-WEB-FIRST-2026-11-20-03 — Preferència transversal WEB A_PAGAR/PAGAMENT, SIF només quan calgui
+
+**ACORDADA expressament per la responsable:** per recuperar les funcionalitats de consulta de pagaments de la intranet, prioritzar els camps `WEB.inscripcions.A_PAGAR` i `PAGAMENT` sempre que siguin suficients. Consultar el **SIF només quan no hi hagi altra via fiable**: desajustos, casos compartits/especials, moviments fiscals o determinació del cobrament/deute real. La preferència de lectura no autoritza modificar imports del WEB ni substituir `issueInvoice()`, `registerPayment()` o altres fluxos fiscals SIF. Amplia la decisió d'avisos `DEC-INTRA-AVISOS-WEB-FIRST-2026-11-20-02`; conserva els quatre apartats exclosos de la recuperació. **DOCUMENTAT en branca; implementació parcial només a PR #1957; altres pantalles, QA/HTTP i desplegament pendents.** [Decisió](DEC-INTRA-CONSULTES-PAGAMENTS-WEB-FIRST-2026-11-20-03.md).
+
+---
+
+## 2026-11-20 · DEC-INTRA-AVISOS-WEB-FIRST-2026-11-20-02 — Avisos habituals consulten A_PAGAR/PAGAMENT del WEB
+
+**ACORDADA per la responsable:** els comunicats ordinaris de la Intranet consulten directament els imports de `WEB.inscripcions` i afegeixen les instruccions de pagament només si en resta import pendent; una matrícula sense factura no ha de quedar bloquejada. El SIF queda per a reclamacions formals, discrepàncies i casos econòmics especials. **SUPERADA PARCIALMENT** la regla SIF-only `DEC-INTRA-AVISOS-LECTURA-SIF-2026-11-20-01`; es mantenen permisos, prohibició de GET mutadors, drets de destinatari i els quatre apartats exclosos. **Implementació parcial a PR #1957 en branca; enviament de correu, QA/HTTP i desplegament pendents.** [Decisió](DEC-INTRA-AVISOS-WEB-FIRST-2026-11-20-02.md).
+
+---
+
+## 2026-11-20 · DEC-INTRA-AVISOS-LECTURA-SIF-2026-11-20-01 — Recuperació progressiva de les comunicacions amb consulta econòmica SIF
+
+**ACORDADA per la responsable:** recuperar pantalles de la intranet que només necessiten consultar si una matrícula té pendent i, quan pertoqui, adjuntar les instruccions de pagament, **excloent Passar pagaments, Factures, Consulta info i Canvi de curs**. La primera candidata només implementa una consulta de previsualització per matrícula a l'avís de cursos pendents (sense SMTP ni GET mutadors), amb SIF FULL, bloqueig dels casos ambigus, permisos d'`apartats`, POST i CSRF; la resta d'enviaments, llistats, plantilles i pantalles segueixen pendents de migració. **DOCUMENTAT / IMPLEMENTACIÓ PARCIAL A BRANCA; no es declaren proves reals, verificació HTTP ni desplegament.** [Decisió](DEC-INTRA-AVISOS-LECTURA-SIF-2026-11-20-01.md) · [Runbook](../../documentacio/07-operacio-i-desplegaments/INTRA-AVISOS-SIF-2026-11-20.md).
+
+---
+
 ## 2026-11-19 · DEC-UC014-PAY-RETORN-CURS-CORREU-5MIN-2026-11-19-01 — CURS: avís del correu en uns 5 minuts
 
 **ACORDADA expressament per la responsable:** quan la confirmació de CURS té estat CONFIRMED, mantenir els textos de cobrament i fraccionament i substituir l'avís tècnic sobre PDF/SMTP per «Rebràs un correu de confirmació del pagament. Pot trigar aproximadament 5 minuts a arribar.». Només és una estimació, no una garantia de lliurament; estats pendents, revisió, cancel·lats o rebutjats no l'han de mostrar. **SUPERADA PARCIALMENT** la línia «Límit documental» de la decisió CURS del 12/11, sense tocar l'arquitectura ni els controls de cobrament. Codi WEB i miralls PAY, manifest i regressions actualitzats; **sense acreditació de QA d'entorn ni desplegament**. [Decisió i límits](DEC-UC014-PAY-RETORN-CURS-CORREU-5MIN-2026-11-19-01.md).
