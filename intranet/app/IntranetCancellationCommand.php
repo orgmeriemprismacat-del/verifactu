@@ -75,6 +75,42 @@ final class IntranetCancellationCommand
             && ($snapshot['available_funds']??null)==='0.00' && ($snapshot['net_paid_allocated']??null)==='0.00';
     }
 
+    /** Operator projection only. Never return billing identity or SIF evidence IDs. */
+    public static function review(array $row,array $snapshot,array $intent): array
+    {
+        self::ensure(($snapshot['enrollment_id']??null)===(int)$row['ID']);
+        $paid=$intent['paid'];
+        $funds=IntranetCancellationModal::cents($snapshot['available_funds']??null);
+        $issues=[];
+        if (($snapshot['fund_attribution_review_required']??null)!==false) $issues[]='OWNER';
+        if ($funds!==$paid) $issues[]='BALANCE';
+        if ($paid>0 && ($snapshot['fund_source']??null)!=='ENROLLMENT_FUND_LEDGER') $issues[]='LOTS';
+        if (!empty($row['FRACCIONAT']) || !empty($row['FRACCIO'])) $issues[]='INSTALMENTS';
+        $documents=[];
+        $roots=0;
+        foreach (($snapshot['invoices']??[]) as $doc) {
+            $role=$doc['fiscal_role']??null;
+            $total=$doc['total']??null;
+            if (!in_array($role,['ROOT','RECTIFICATIVE'],true) || !is_string($total)
+                || !preg_match('/^-?[0-9]{1,10}\.[0-9]{2}$/D',$total)
+                || !is_string($doc['num_visible']??null) || trim($doc['num_visible'])==='') {
+                $issues[]='INCOMPLETE';
+                continue;
+            }
+            if ($role==='ROOT') ++$roots;
+            if (($doc['enrollment_attribution']??null)!=='EXCLUSIVE_OR_SINGLE_ENROLLMENT') $issues[]='SHARED';
+            $documents[]=['role'=>$role,'number'=>$doc['num_visible'],'total'=>$total];
+        }
+        if (($snapshot['related_invoice_count']??null)!==count($documents)
+            || ($snapshot['invoice_count']??null)!==$roots || count($documents)>=100
+            || (!$documents && trim((string)$row['FACTURA_RELACIONADA'])!=='')) $issues[]='INCOMPLETE';
+        if ($roots>1) $issues[]='MULTIPLE';
+        if ($documents) $issues[]=count($documents)>$roots?'RECTIFIED':'CLASSIFY';
+        if ($paid>0) $issues[]='APPROVAL';
+        return ['documents'=>$documents,'issues'=>array_values(array_unique($issues)),
+            'refund'=>$intent['refund'],'keep'=>$intent['keep'],'hold'=>$intent['hold']];
+    }
+
     private static function one(PDO $db,string $sql,array $args): ?array
     {
         $q=$db->prepare($sql);
@@ -248,8 +284,9 @@ final class IntranetCancellationCommand
                     $link=$links->previewOriginalCourseLink($user,$id,$idpag);
                     if (($link['link_blocked']??null)!==false) $phase='REVIEW';
                 }
+                $review=$phase==='REVIEW'?self::review($row,$snapshot,$intent):null;
                 self::phase($db,$request,$phase);
-                return ['ok'=>true,'phase'=>$phase,'ticket'=>$ticket,'invoices'=>$snapshot['related_invoice_count']??null,
+                return ['ok'=>true,'phase'=>$phase,'ticket'=>$ticket,'review'=>$review,'invoices'=>$snapshot['related_invoice_count']??null,
                     'prior_invoice'=>$snapshot['invoice_before_payment_detected']??null];
             }
             self::ensure($action==='confirm' && array_keys($payload)===['ticket'] && $payload['ticket']===$ticket

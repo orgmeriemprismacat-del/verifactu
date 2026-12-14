@@ -116,7 +116,7 @@ final class IntranetCancellationModal
         }
         $out .= '</div><p class="small">Projecció WEB · Imports pendents de conciliació.</p>';
         if (!empty($p['FACTURA_RELACIONADA'])) {
-            $out .= '<p>Referència WEB · '.self::h($p['FACTURA_RELACIONADA']).'. Cal verificar la cobertura al SIF. Si correspon, es generarà la factura rectificativa en confirmar la baixa.</p>';
+            $out .= '<p>Referència WEB · '.self::h($p['FACTURA_RELACIONADA']).'. Cal verificar la cobertura al SIF. La preparació no emet cap rectificativa.</p>';
         }
         if ($due) $out .= '<p>Cal revisar el deute, les fraccions i els enllaços de pagament.</p>';
         if (!empty($e['OBSERVACIONS'])) $out .= '<details><summary>Observacions actuals</summary>'.self::h($e['OBSERVACIONS']).'</details>';
@@ -146,7 +146,7 @@ final class IntranetCancellationModal
             return $out.'<div data-commands class="mt-3">'
                 .($active?'<button type="button" class="btn btn-info" data-prepare>Desa i comprova la baixa</button> ':'')
                 .'<button type="button" class="btn btn-outline-secondary" data-resume>Recupera la preparació</button>
-                <p data-result role="status" class="mt-2">Desar la preparació no tramita la baixa ni reserva diners.</p>
+                <div data-result role="status" class="mt-2">Desar la preparació no tramita la baixa ni reserva diners.</div>
                 <button type="button" hidden class="btn btn-primary" data-confirm>Confirma la baixa</button></div></section>';
         }
         return $out.'<p class="small mt-3">Mode transitori · Esborrany local. En tancar es perd. No es registra cap baixa ni s’envien correus.</p></section>';

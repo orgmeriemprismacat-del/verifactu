@@ -69,3 +69,21 @@ foreach (['missing','unique','duplicate'] as $case) {
     }
 }
 echo "OK tutor eligibility and identity\n";
+
+$partial=IntranetCancellationCommand::normalize(['choice'=>'REFUND_PARTIAL','partial'=>'30']+$base,9000);
+$invoice=['fiscal_role'=>'ROOT','num_visible'=>'F-1','total'=>'90.00','billing_nif'=>'PRIVATE',
+    'billing_name'=>'Private name','uuid_factura'=>'PrivateUUID','enrollment_attribution'=>'EXCLUSIVE_OR_SINGLE_ENROLLMENT'];
+$credit=['fiscal_role'=>'RECTIFICATIVE','num_visible'=>'R-1','total'=>'-30.00']+$invoice;
+$live=['invoices'=>[$invoice,$credit],'invoice_count'=>1,'related_invoice_count'=>2,
+    'fund_source'=>'ENROLLMENT_FUND_LEDGER','available_funds'=>'90.00','fiscal_status'=>'RECTIFICATION_PRESENT']+$snapshot;
+$view=IntranetCancellationCommand::review($row,$live,$partial);
+verify2008($view['issues']===['RECTIFIED','APPROVAL'] && $view['refund']===3000 && $view['keep']===6000);
+verify2008($view['documents'][1]===['role'=>'RECTIFICATIVE','number'=>'R-1','total'=>'-30.00']);
+verify2008(stripos(json_encode($view),'private')===false);
+$before=IntranetCancellationCommand::review($row,['invoices'=>[$invoice],'invoice_count'=>1,
+    'related_invoice_count'=>1,'invoice_before_payment_detected'=>true]+$snapshot,$zero);
+verify2008($before['issues']===['CLASSIFY']);
+$bad=IntranetCancellationCommand::review($row,['invoices'=>[['enrollment_attribution'=>'REVIEW_REQUIRED']+$invoice],
+    'available_funds'=>'40.00','fund_attribution_review_required'=>true]+$live,$partial);
+verify2008(!array_diff(['INCOMPLETE','BALANCE','SHARED','OWNER'],$bad['issues']));
+echo "OK limited invoice and economic projection\n";

@@ -60,6 +60,79 @@ final class EnrollmentCancellationExecutionService
         return $this->executeCommand($requestId, $actorId, $roles, $input, true);
     }
 
+    /**
+     * Trusted DEV approval coordinator only, never route HTTP decision fields here.
+     * Narrow case: one fully paid invoice, fully reversed by differences.
+     * The owner supplies a locked causal approval, persists the result with it
+     * and rolls back on any exception. No academic ACK or monetary movement.
+     */
+    public function reserveTransitionalInTransaction(
+        string $requestId, string $actorId, string $actorName, callable $readApproval,
+        callable $commercialEvidence
+    ): ?string {
+        if (getenv('SIF_ENV') !== 'development' || !$this->db->inTransaction()) {
+            throw new \LogicException('DEV cancellation transaction required');
+        }
+        $case = $this->cases->findByRequestId($this->db, $requestId, true);
+        if (!$case || $case['STATE'] !== 'DECISION_REQUIRED' || $case['ACTOR_ID'] !== $actorId) {
+            throw SifException::conflict('Cancellation case unavailable for reservation');
+        }
+        $id = (int)$case['ENROLLMENT_ID'];
+        $approval = $readApproval($this->db, $requestId, $id, $actorId);
+        $live = $this->snapshots->resolve($id);
+        $root = $live['fiscal_roots'][0] ?? [];
+        $decision = $approval['decision'] ?? [];
+        $fiscal = $approval['fiscal'] ?? [];
+        if (!hash_equals((string)$case['SNAPSHOT_HASH'], $this->hash($live))
+            || ($live['enrollment_id'] ?? null) !== $id
+            || ($live['fund_source'] ?? null) !== 'ENROLLMENT_FUND_LEDGER'
+            || ($live['fund_attribution_review_required'] ?? null) !== false
+            || ($live['invoice_count'] ?? null) !== 1 || ($live['related_invoice_count'] ?? null) !== 2
+            || ($live['fiscal_status'] ?? null) !== 'RECTIFICATION_PRESENT'
+            || ($root['enrollment_attribution'] ?? null) !== 'EXCLUSIVE_OR_SINGLE_ENROLLMENT'
+            || ($decision['paid'] ?? 0) <= 0
+            || $this->cents($live['available_funds'] ?? '') !== $decision['paid']
+            || $this->cents($root['total'] ?? '') !== $decision['paid']
+            || $this->cents($root['net_paid'] ?? '') !== $decision['paid']
+            || ($fiscal['fiscal_action'] ?? null) !== 'RECTIFICATION_COMPLETED'
+            || empty($fiscal['classification_event_uuid']) || empty($fiscal['uuid_rectifying_invoice'])
+            || ($fiscal['request_id'] ?? null) !== $requestId
+            || ($fiscal['uuid_original'] ?? null) !== ($root['uuid_factura'] ?? null)) {
+            throw SifException::conflict('Transitional cancellation requires fiscal and fund reconciliation');
+        }
+        $relation = $root['rectifications'][0] ?? [];
+        $rectifications = array_values(array_filter($live['invoices'], static fn(array $invoice): bool =>
+            $invoice['fiscal_role'] === 'RECTIFICATIVE'));
+        if (count($rectifications) !== 1 || count($root['rectifications'] ?? []) !== 1
+            || ($relation['MODE_RECTIFICACIO'] ?? null) !== 'DIFERENCIES'
+            || ($relation['UUID_FACTURA_RECTIFICATIVA'] ?? null) !== $fiscal['uuid_rectifying_invoice']
+            || $rectifications[0]['uuid_factura'] !== $fiscal['uuid_rectifying_invoice']
+            || $rectifications[0]['total'] !== '-'.$root['total']
+            || $rectifications[0]['enrollment_attribution'] !== 'EXCLUSIVE_OR_SINGLE_ENROLLMENT'
+            || $rectifications[0]['net_paid'] !== '0.00') {
+            throw SifException::conflict('Cancellation rectification coverage requires review');
+        }
+        $this->assertFiscalEvidence($live, $fiscal);
+        $directEvidence = static function (\PDO $db, int $enrollment, array $roots, ?int $destination)
+            use ($commercialEvidence, $id, $root): array {
+            if ($destination !== null || $enrollment !== $id || !$roots) {
+                throw SifException::conflict('Missing direct cancellation receipt evidence');
+            }
+            foreach ($roots as $lot => $receipt) {
+                if (($receipt['root_enrollment_id'] ?? null) !== $id
+                    || ($receipt['uuid_factura'] ?? null) !== $root['uuid_factura']
+                    || ($receipt['root_movement_uuid'] ?? null) !== $lot) {
+                    throw SifException::conflict('Cancellation receipt belongs to a different source');
+                }
+            }
+            return $commercialEvidence($db, $enrollment, $roots, null);
+        };
+        return (new EnrollmentCancellationReservation($this->db, $this->cases))->reserveApproved(
+            $requestId, $actorId, $actorName, $decision, $approval['display'],
+            $approval['parts'], $approval['grants'], $directEvidence
+        );
+    }
+
     private function executeCommand(
         string $requestId,
         string $actorId,

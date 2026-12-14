@@ -4,6 +4,33 @@ declare(strict_types=1);
 // Standalone integration fixture. Run with the #2181 and #2182 source files
 // available. SQLite models neither the MySQL locks nor commercial evidence.
 namespace Prisma\Sif\Repository {
+    final class EnrollmentFundMovementRepository {
+        public function availableAmountForInscription(): string { return '90.00'; }
+    }
+    final class InvoiceReadRepository {
+        public string $total='-90.00';
+        public string $original='90.00';
+        public function search(): array {
+            return [['UUID_FACTURA'=>'F','TOTAL'=>$this->original],['UUID_FACTURA'=>'R','TOTAL'=>$this->total]];
+        }
+        public function findRectifications(): array {
+            return [['UUID_FACTURA_RECTIFICADA'=>'F','UUID_FACTURA_RECTIFICATIVA'=>'R','MODE_RECTIFICACIO'=>'DIFERENCIES']];
+        }
+        public function findPayments(\PDO $db,string $id): array {
+            return $id==='F'?[['ESTAT'=>'CONFIRMED','TIPUS_MOVIMENT'=>'CHARGE','IMPORT_ASSIGNAT'=>'90.00']]:[];
+        }
+        public function findByUuid(): array { return ['TIPUS_FACTURA'=>'R1','TIPUS_SERIE'=>'R']; }
+    }
+    final class FiscalCorrectionDecisionRepository {
+        public function findApprovedByUuid(\PDO $db,string $event): ?array {
+            return $event!=='approved'?null:['ACTION'=>'FISCAL_CORRECTION_CLASSIFIED','RESULT'=>'SUCCEEDED',
+                'RESOURCE_TYPE'=>'FACTURA','RESOURCE_ID'=>'F','CHANGESET_JSON'=>json_encode([
+                    'source_fingerprint'=>'test','classification'=>['decision'=>'RECTIFICATION','source_uc'=>'UC-74',
+                    'reason_code'=>'test','policy_version'=>'1','invoice_type'=>'R1','rectification_mode'=>'DIFERENCIES']])];
+        }
+    }
+    final class OperationalEventRepository {}
+    final class EnrollmentCancellationEventRepository {}
     final class EnrollmentPaymentFlowLockRepository {
         public function lockInscription(\PDO $db,int $id): void {
             if (!$db->inTransaction() || $id!==5) throw new \RuntimeException('Lock scope');
@@ -11,12 +38,23 @@ namespace Prisma\Sif\Repository {
     }
 }
 namespace Prisma\Sif\Service {
+    final class EnrollmentCancellationFundReconciliationService {}
+    final class ManualRefundService {}
+    final class CreditBalanceService {}
     final class TransitionalEnrollmentFundSnapshot {
-        public function read(\PDO $db,int $id,callable $read): array { return $read($db,$id); }
+        public static string $invoice='F';
+        public function read(\PDO $db,int $id,callable $read): array {
+            $lot='aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
+            return $read($db,$id,[$lot=>['uuid_factura'=>self::$invoice,'root_enrollment_id'=>$id,
+                'root_movement_uuid'=>$lot]],null);
+        }
     }
 }
 namespace {
     use Prisma\Sif\Service\EnrollmentCancellationReservation;
+    use Prisma\Sif\Service as Service;
+    use Prisma\Sif\Repository as Repo;
+    use Prisma\Sif\Exception\SifException;
     require __DIR__.'/../src/Service/EnrollmentCancellationReservation.php';
     foreach (['Service/PendingRefundCases','Domain/PendingRefundCasePolicy','Domain/TransitionalEnrollmentFundAvailability'] as $name) {
         $file=__DIR__.'/../src/'.$name.'.php';
@@ -47,10 +85,10 @@ namespace {
     $db->prepare('INSERT INTO enrollment_cancellation_case VALUES (?,?,?,?,?,?)')->execute(array_values($case));
     $base=['request_id'=>$case['REQUEST_ID'],'snapshot_hash'=>$case['SNAPSHOT_HASH'],'enrollment_id'=>5,'paid'=>9000,
         'choice'=>'REFUND_PARTIAL','refund'=>3000,'keep'=>6000,'hold'=>0];
-    $call=fn(array $change=[],int $amount=3000)=>$producer->reserveApproved($case['REQUEST_ID'],'qa','QA',$change+$base,
+    $call=fn(array $change=[],int $amount=3000,array $evidence=[])=>$producer->reserveApproved($case['REQUEST_ID'],'qa','QA',$change+$base,
         ['student'=>'Example','dni'=>'QA','course'=>'Course','course_code'=>'C','invoices'=>[],'charges'=>[],'notes'=>'private'],
         $amount ? [$lot=>$amount] : [],[['actor_id'=>'qa','manage'=>true,'decide'=>false]],
-        fn()=>['ledger_cents'=>9000,'web_cents'=>9000,'protected_cents'=>0,'receipts_verified'=>true,
+        fn()=>$evidence+['ledger_cents'=>9000,'web_cents'=>9000,'protected_cents'=>0,'receipts_verified'=>true,
             'owner_verified'=>true,'eligible_lots'=>[$lot=>9000]]);
     try { $call(); throw new RuntimeException('Missing transaction'); } catch (LogicException) {}
     foreach ([['KEEP',0,9000,0],['NO_PAYMENT',0,0,0],['REFUND_PARTIAL',3000,6000,0],
@@ -75,6 +113,67 @@ namespace {
         $db->beginTransaction();
         try { $call($change,$amount); throw new RuntimeException('Invalid approval accepted'); }
         catch (DomainException) {} finally { $db->rollBack(); }
+    }
+    foreach ([['protected_cents'=>500],['eligible_lots'=>[$lot=>4000]],['owner_verified'=>false],
+              ['web_cents'=>8000],['ledger_cents'=>10000,'web_cents'=>10000],['receipts_verified'=>false]] as $proof) {
+        foreach ([false,true] as $keepOnly) {
+            $db->beginTransaction();
+            try {
+                $call($keepOnly ? ['choice'=>'KEEP','keep'=>9000,'refund'=>0] : [],$keepOnly ? 0 : 3000,$proof);
+                throw new RuntimeException('Unverified remainder accepted');
+            } catch (DomainException) {} finally { $db->rollBack(); }
+            checkReservation((int)$db->query('SELECT COUNT(*) FROM pending_refund_case')->fetchColumn()===0);
+        }
+    }
+    $db->beginTransaction();
+    $db->prepare('INSERT INTO pending_refund_lot VALUES(?,?,?,?)')->execute(['other',5,$lot,100]);
+    try { $call(); throw new RuntimeException('Concurrent hold ignored'); }
+    catch (DomainException) {} finally { $db->rollBack(); }
+    foreach (['Exception/SifException','Service/EnrollmentCancellationSnapshotService',
+        'Service/EnrollmentCancellationExecutionService','Service/EnrollmentCancellationDecisionValidator',
+        'Service/CancellationRectificationEvidenceGuard'] as $name) require_once __DIR__.'/../src/'.$name.'.php';
+    $db->exec("CREATE TABLE factura_linia(UUID_FACTURA,SOURCE_TYPE,SOURCE_ID INTEGER);
+        INSERT INTO factura_linia VALUES ('F','INSCRIPCIO',5),('R','INSCRIPCIO',5);
+        CREATE TABLE enrollment_fund_movement(ID_INSC_ORIGEN INTEGER,ID_INSC_DESTI INTEGER);
+        INSERT INTO enrollment_fund_movement VALUES(NULL,5)");
+    $invoices=new Repo\InvoiceReadRepository();
+    $funds=new Repo\EnrollmentFundMovementRepository();
+    $snapshots=new Service\EnrollmentCancellationSnapshotService($db,$invoices,$funds);
+    $execution=new Service\EnrollmentCancellationExecutionService($db,
+        new Repo\EnrollmentCancellationCaseRepository(new Prisma\Sif\Domain\UuidGenerator()),
+        $invoices,$funds,new Service\EnrollmentCancellationDecisionValidator(),$snapshots,
+        new Service\EnrollmentCancellationFundReconciliationService(),new Service\ManualRefundService(),
+        new Service\CreditBalanceService(),new Repo\FiscalCorrectionDecisionRepository(),
+        new Repo\OperationalEventRepository(),new Repo\EnrollmentCancellationEventRepository());
+    $invoices->original='-90.00';
+    try { $snapshots->resolve(5); throw new RuntimeException('Negative original accepted'); }
+    catch (SifException) {}
+    $invoices->original='90.00';
+    foreach (['-0.01','-30.00','-90.00'] as $total) {
+        $invoices->total=$total;
+        $live=$snapshots->resolve(5);
+        checkReservation($live['invoices'][1]['total']===$total);
+        $hash=hash('sha256',json_encode($live,JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES));
+        $db->prepare('UPDATE enrollment_cancellation_case SET SNAPSHOT_HASH=?')->execute([$hash]);
+        foreach (['missing','other-invoice','approved'] as $event) {
+            Service\TransitionalEnrollmentFundSnapshot::$invoice=$event==='other-invoice'?'OTHER':'F';
+            $db->beginTransaction();
+            $allowed=$event==='approved' && $total==='-90.00';
+            try {
+                $reserved=$execution->reserveTransitionalInTransaction($case['REQUEST_ID'],'qa','QA',
+                    fn()=>['decision'=>['snapshot_hash'=>$hash]+$base,
+                        'fiscal'=>['fiscal_action'=>'RECTIFICATION_COMPLETED','request_id'=>$case['REQUEST_ID'],
+                            'uuid_original'=>'F','uuid_rectifying_invoice'=>'R','classification_event_uuid'=>$event==='missing'?'missing':'approved'],
+                        'parts'=>[$lot=>3000],'grants'=>[['actor_id'=>'qa','manage'=>true,'decide'=>false]],
+                        'display'=>['student'=>'Example','dni'=>'QA','course'=>'Course','course_code'=>'C','invoices'=>[],'charges'=>[]]],
+                    fn()=>['ledger_cents'=>9000,'web_cents'=>9000,'protected_cents'=>0,'receipts_verified'=>true,
+                        'owner_verified'=>true,'eligible_lots'=>[$lot=>9000]]);
+                checkReservation($allowed && $reserved===$case['UUID_CASE']);
+            } catch (SifException $error) {
+                if ($allowed) throw $error;
+                checkReservation((int)$db->query('SELECT COUNT(*) FROM pending_refund_case')->fetchColumn()===0);
+            } finally { $db->rollBack(); }
+        }
     }
     echo "OK cancellation reservation and replay\n";
 }

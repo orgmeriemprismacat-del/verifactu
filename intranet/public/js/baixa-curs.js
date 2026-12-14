@@ -7,6 +7,35 @@
         return cents > 0 && cents < paid ? cents : null;
     }
     const euro = n => (n/100).toLocaleString('ca-ES', {minimumFractionDigits:2,maximumFractionDigits:2})+' €';
+    function showReview(result, review) {
+        const labels = {
+            OWNER:'Cal verificar el titular dels diners.',
+            BALANCE:'El saldo del SIF no coincideix amb el pagament de WEB o no s’ha pogut verificar.',
+            LOTS:'Cal conciliar els cobraments amb els lots del SIF.',
+            INSTALMENTS:'Cal revisar les fraccions i el deute pendent.',
+            INCOMPLETE:'Cal contrastar les referències de WEB amb la documentació del SIF.',
+            SHARED:'Cal atribuir a la inscripció la seva part de la factura compartida.',
+            MULTIPLE:'Cal revisar cada factura original per separat.',
+            CLASSIFY:'Cal validar si correspon emetre una rectificativa.',
+            RECTIFIED:'Ja hi ha rectificatives. Cal comprovar quins imports cobreixen abans de generar-ne cap altra.',
+            APPROVAL:'Falta validar la decisió econòmica al SIF.'
+        };
+        const list = document.createElement('ul');
+        const add = text => {
+            const item = document.createElement('li');
+            item.textContent = text;
+            list.append(item);
+        };
+        const split = [['refund','a retornar'],['keep','a conservar'],['hold','pendents de decisió']]
+            .filter(([key]) => Number.isSafeInteger(review[key]) && review[key]>0)
+            .map(([key,label]) => euro(review[key])+' '+label);
+        if (split.length) add('Proposta · '+split.join(' · '));
+        for (const doc of review.documents) {
+            add((doc.role==='ROOT'?'Factura ':'Rectificativa ')+doc.number+' · '+euro(Math.round(Number(doc.total)*100)));
+        }
+        for (const issue of review.issues) if (Object.hasOwn(labels,issue)) add(labels[issue]);
+        if (list.childElementCount) result.append(list);
+    }
     function connect(root, send, update) {
         const get = selector => root.querySelector(selector);
         const result = get('[data-result]');
@@ -72,6 +101,8 @@
                 result.textContent = (messages[reply.phase] || 'Operació iniciada. Continua la mateixa baixa.')
                     + (reply.prior_invoice ? ' Hi ha factura prèvia al cobrament.' : '')
                     + (Number.isInteger(reply.invoices) ? ' Factures relacionades al SIF · '+reply.invoices : '');
+                if (reply.phase==='REVIEW' && reply.review) showReview(result,reply.review);
+                else if (reply.phase==='REVIEW' && action==='resume') result.append(' Torna a comprovar la baixa per actualitzar les dades del SIF.');
             }).fail(xhr => {
                 result.textContent = xhr.responseJSON?.message || 'Resposta no confirmada. Recupera la preparació abans de repetir.';
             }).always(() => {

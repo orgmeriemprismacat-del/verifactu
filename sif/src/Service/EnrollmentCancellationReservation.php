@@ -63,9 +63,28 @@ final class EnrollmentCancellationReservation
         $display['reference'] = $request;
         unset($display['notes']);
         ksort($display, SORT_STRING);
-        return (new PendingRefundCases($this->db))->reserveCancellation(
+        $queue = new PendingRefundCases($this->db);
+        if ($paid > 0 && !class_exists(TransitionalEnrollmentFundSnapshot::class)) {
+            throw new \LogicException('Missing #2182 locked fund reader');
+        }
+        $reservation = $queue->reserveCancellation(
             $uuid, $id, $choice, $paid, $refund, $uuid, $actor, $actorName,
             $display, $lots, $grants, $commercialEvidence
         );
+        if ($paid > 0) {
+            // Validate the whole split under the same lock, including KEEP (no
+            // queue insert) and replay. A valid refund lot alone proves nothing
+            // about the remaining funds. The transaction owner rolls back on conflict.
+            $reader = new TransitionalEnrollmentFundSnapshot();
+            $view = $queue->lockedAvailability($id, static fn(PDO $db, int $enrollment): array =>
+                $reader->read($db, $enrollment, $commercialEvidence));
+            if ($view['status'] !== 'CALCULATED' || $view['held_cents'] !== $paid
+                || $view['protected_cents'] !== 0 || $view['reserved_cents'] !== $refund + $approved['hold']
+                || $view['available_cents'] !== $approved['keep']
+                || $reservation !== ($review === null ? null : $uuid)) {
+                throw new \DomainException('Cancellation funds require reconciliation');
+            }
+        }
+        return $reservation;
     }
 }

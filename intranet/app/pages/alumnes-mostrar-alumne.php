@@ -145,7 +145,7 @@ else {
 		<link rel="stylesheet" href="/css/alumnes-mostrar-alumne.css?ver=1.1-certificat"/>
 		<script src="/js/general_v5.js?ver=1.0"></script>
 		<link rel="stylesheet" href="/css/baixa-curs.css?v=2008-1">
-        <script src="/js/baixa-curs.js?v=2008-2"></script>
+        <script src="/js/baixa-curs.js?v=2008-3"></script>
         <script src="/js/alumnes-mostrar-alumne.js?ver=2008-20261213b"></script>
 
 <?php if (getenv('SIF_UC042_ECONOMIC_UI_ENABLED') === '1') { ?>
