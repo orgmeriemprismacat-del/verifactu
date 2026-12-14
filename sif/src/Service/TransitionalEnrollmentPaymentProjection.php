@@ -98,6 +98,26 @@ final class TransitionalEnrollmentPaymentProjection
         return $current===$after?'ALREADY_APPLIED':($current===$before?'APPLY':'REVIEW');
     }
 
+    /** Decide the whole WEB commit, never a partial recovery of one row. */
+    public static function recoveryDisposition(array $plan,array $currentCents):string
+    {
+        $p=self::normalizeStored($plan);
+        $ids=array_column($p['rows'],'enrollment_id');
+        if (count($currentCents)!==count($ids)
+            || array_diff_key($currentCents,array_fill_keys($ids,true))!==[])
+            throw new \DomainException('REVIEW: recovery scope differs');
+        $actions=[];
+        foreach ($p['rows'] as $row) {
+            $current=$currentCents[$row['enrollment_id']]??null;
+            if (!self::moneyInt($current)) throw new \DomainException('REVIEW: invalid current WEB amount');
+            $action=self::disposition($current,$row['before_cents'],$row['after_cents']);
+            if ($action==='REVIEW') throw new \DomainException('REVIEW: unexpected WEB amount');
+            $actions[$action]=true;
+        }
+        if (count($actions)!==1) throw new \DomainException('REVIEW: mixed projection state');
+        return (string)array_key_first($actions);
+    }
+
     /** Same ordered enrollment locks as transfer/reservation. No runtime wiring yet. */
     public function assertNoPending(PDO $db,array $ids):void
     {
@@ -302,7 +322,7 @@ final class TransitionalEnrollmentPaymentProjection
                 WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='inscripcions'",[]);
             if (count($engines)!==1||strtoupper((string)$engines[0]['ENGINE'])!=='INNODB'||!$web->beginTransaction())
                 throw new \RuntimeException('Transactional WEB required');
-            $current=[];$actions=[];
+            $current=[];
             foreach ($p['rows'] as $row) $current[$row['enrollment_id']]=$this->webRow($web,$row);
             if ($allChannelFence($sif,$web,$p)!==true||!$sif->inTransaction()||!$web->inTransaction())
                 throw new \DomainException('REVIEW: all-channel fence unavailable');
@@ -336,15 +356,20 @@ final class TransitionalEnrollmentPaymentProjection
                 $base,$p['refund_case_id'])!==$p)
                 throw new \DomainException('REVIEW: persisted monetary effect changed');
             $this->assertLedger($sif,$p);
+            if (!$sif->inTransaction()||!$web->inTransaction()
+                ||$this->load($sif,$operation)!==$state)
+                throw new \DomainException('REVIEW: transaction or journal changed during revalidation');
+            $currentCents=[];
             foreach ($p['rows'] as $row) {
                 $id=$row['enrollment_id'];
-                $actions[$id]=self::disposition(self::cents($current[$id]['PAGAMENT']),$row['before_cents'],$row['after_cents']);
-                if ($actions[$id]==='REVIEW') throw new \DomainException('REVIEW: unexpected WEB amount');
+                if ($this->webRow($web,$row)!==$current[$id])
+                    throw new \DomainException('REVIEW: WEB baseline changed during effect revalidation');
+                $currentCents[$id]=self::cents($current[$id]['PAGAMENT']);
             }
-            if (count(array_unique($actions))!==1) throw new \DomainException('REVIEW: mixed projection state');
+            $action=self::recoveryDisposition($p,$currentCents);
             foreach ($p['rows'] as $row) {
                 $id=$row['enrollment_id'];
-                if ($actions[$id]==='APPLY') {
+                if ($action==='APPLY') {
                     $q=$web->prepare('UPDATE inscripcions SET PAGAMENT=? WHERE ID=? AND IDPAG=? AND PAGAMENT=?');
                     if (!$q->execute([self::money($row['after_cents']),$id,$row['idpag'],self::money($row['before_cents'])])
                         ||$q->rowCount()!==1) throw new \DomainException('REVIEW: WEB CAS failed');
@@ -359,7 +384,7 @@ final class TransitionalEnrollmentPaymentProjection
             if (!$web->commit()) throw new \RuntimeException('WEB commit uncertain; recover same intent');
             foreach ($p['rows'] as $row) $this->append($sif,$audit,$p,$row,self::ACK,'APPLIED',$state['events'][$row['enrollment_id']]);
             if (!$sif->commit()) throw new \RuntimeException('SIF ACK uncertain; recover same intent');
-            return ['status'=>'ACKNOWLEDGED','operation'=>$operation,'reused'=>reset($actions)==='ALREADY_APPLIED'];
+            return ['status'=>'ACKNOWLEDGED','operation'=>$operation,'reused'=>$action==='ALREADY_APPLIED'];
         } catch (\Throwable $e) {
             if ($web->inTransaction()) $web->rollBack();
             if ($sif->inTransaction()) $sif->rollBack();
