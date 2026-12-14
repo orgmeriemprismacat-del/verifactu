@@ -27,6 +27,20 @@ FROM intra_dev.apartats
 WHERE BINARY URL=BINARY '/cursos-previ-inici-cursos-avisar-inici-cursos-pendents.php'
 LIMIT 2;
 
+-- Navigation aliases must NOT become separate permission rows. Keep the existing
+-- PHP URL as the single ACL key, including its ID, parent and all role columns.
+-- If canonical_count != 1 or alias_count != 0, stop and reconcile manually;
+-- never INSERT a second row or merge/extend roles automatically.
+SELECT COUNT(CASE WHEN BINARY URL=BINARY '/cursos-previ-inici-cursos-avisar-inici-cursos-pendents.php' THEN 1 END) AS canonical_count,
+       COUNT(CASE WHEN BINARY URL IN (BINARY '/cursos/previ-inici-cursos/avisar-inici-cursos-pendents/', BINARY '/cursos/previ-inici-cursos/avisar-inici-cursos-pendents') THEN 1 END) AS alias_count
+FROM intra_dev.apartats
+WHERE BINARY URL IN (BINARY '/cursos-previ-inici-cursos-avisar-inici-cursos-pendents.php', BINARY '/cursos/previ-inici-cursos/avisar-inici-cursos-pendents/', BINARY '/cursos/previ-inici-cursos/avisar-inici-cursos-pendents');
+
+SELECT ID, NOM, URL, ID_NIVELL_PARE, ROLS_VISUALITZAR, ROLS_EDITAR, ROLS_ENVIAR_MSG
+FROM intra_dev.apartats
+WHERE BINARY URL IN (BINARY '/cursos-previ-inici-cursos-avisar-inici-cursos-pendents.php', BINARY '/cursos/previ-inici-cursos/avisar-inici-cursos-pendents/', BINARY '/cursos/previ-inici-cursos/avisar-inici-cursos-pendents')
+ORDER BY ID;
+
 -- Must have no existing incompatible outbox table before applying DDL:
 SELECT COUNT(*) AS outbox_table_exists,
        GROUP_CONCAT(ENGINE) AS observed_engines

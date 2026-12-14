@@ -59,7 +59,7 @@ final class IntranetDevHome
         if ($a['URL'] === '/cursos-previ-inici-cursos-avisar-inici-cursos-pendents.php') {
             $gateway = dirname(__DIR__) . '/public/cursos-previ-inici-cursos-avisar-inici-cursos-pendents.php';
             return getenv('INTRA_PENDING_NOTICE_PREVIEW_ENABLED') === '1'
-                && is_file($gateway) && !is_link($gateway) ? $a['URL'] : null;
+                && is_file($gateway) && !is_link($gateway) ? '/cursos/previ-inici-cursos/avisar-inici-cursos-pendents/' : null;
         }
         if ($a['URL'] === '/notificacions/') {
             // The name and visibility come from apartats; the request is dispatched
