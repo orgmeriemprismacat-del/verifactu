@@ -34,52 +34,22 @@ final class TransitionalEnrollmentFundSnapshot
         }
         SensitiveDiscountPaymentFence::lockAndAssertIds($db, [$enrollment]);
         $repo = new EnrollmentFundMovementRepository(new UuidGenerator());
-        $ledger = self::cents($repo->availableAmountForInscription($db, $enrollment, true));
-        $rows = self::rows($db, "SELECT m.* FROM enrollment_fund_movement m
-            WHERE (m.ID_INSC_ORIGEN=? OR m.ID_INSC_DESTI=?)
-            AND m.MOVEMENT_TYPE<>'REVERSAL'
-            AND NOT EXISTS (SELECT 1 FROM enrollment_fund_movement r
-                WHERE r.MOVEMENT_TYPE='REVERSAL' AND r.REVERSES_UUID_MOVEMENT=m.UUID_MOVEMENT)
-            ORDER BY m.ID FOR UPDATE", [$enrollment, $enrollment]);
-        $credits = $debits = $links = $roots = [];
-        foreach ($rows as $row) {
-            $id = (string)$row['UUID_MOVEMENT'];
-            $amount = self::cents($row['IMPORT']);
-            $origin = (int)($row['ID_INSC_ORIGEN'] ?? 0);
-            $dest = (int)($row['ID_INSC_DESTI'] ?? 0);
-            if ($amount <= 0 || !self::uuid($id) || $row['CURRENCY'] !== 'EUR'
-                || isset($credits[$id]) || isset($debits[$id])) {
-                throw new \DomainException('REVIEW: invalid active fund movement');
-            }
-            if ($row['MOVEMENT_TYPE'] === 'EXTERNAL_ALLOCATION' && $dest === $enrollment && $origin === 0) {
-                $credits[$id] = $amount;
-                $roots[$id] = $this->receiptRoot($db, $repo, $row);
-            } elseif ($row['MOVEMENT_TYPE'] === 'INTERNAL_TRANSFER' && $dest === $enrollment
-                && $origin > 0 && $origin !== $dest) {
-                $credits[$id] = $amount;
-                $visited = 0;
-                $root = $this->traceRoot($db, $repo, $row, 0, $visited);
-                $roots[$id] = $root + ['incoming_transfer_uuid'=>$id];
-            } elseif ($origin === $enrollment && $dest !== $enrollment && in_array($row['MOVEMENT_TYPE'],
-                ['INTERNAL_TRANSFER','REFUND_EXIT','CREDIT_CREATE','NON_RETURN_EXIT'], true)) {
-                $debits[$id] = $amount;
+        $view=$this->reconcileEnrollment($db,$repo,$enrollment);
+        $ledger=$view['ledger'];
+        $lots=$view['lots'];
+        $roots=[];
+        $verifiedAncestors=[$enrollment=>true];
+        // Reconcile all active rows first. Only the exact remaining lots are
+        // offered as reusable; verify the physical ancestry of each credit.
+        foreach ($view['credit_rows'] as $id=>$row) {
+            if ($row['MOVEMENT_TYPE']==='EXTERNAL_ALLOCATION') {
+                $roots[$id]=$this->receiptRoot($db,$repo,$row);
             } else {
-                // Never treat COMPENSATION as a new physical receipt.
-                throw new \DomainException('REVIEW: unsupported fund ancestry');
+                $visited=0;
+                $root=$this->traceRoot($db,$repo,$row,0,$visited,$verifiedAncestors);
+                $roots[$id]=$root+['incoming_transfer_uuid'=>$id];
             }
         }
-        foreach ($credits as $id => $amount) {
-            foreach (self::rows($db, "SELECT p.UUID_MOVEMENT,p.IMPORT
-                FROM enrollment_fund_movement_provenance p
-                JOIN enrollment_fund_movement c ON c.UUID_MOVEMENT=p.UUID_MOVEMENT
-                WHERE p.UUID_SOURCE_MOVEMENT=? AND p.RELATION_TYPE='CONSUMES'
-                AND NOT EXISTS (SELECT 1 FROM enrollment_fund_movement r
-                    WHERE r.MOVEMENT_TYPE='REVERSAL' AND r.REVERSES_UUID_MOVEMENT=c.UUID_MOVEMENT)
-                ORDER BY p.ID FOR UPDATE", [$id]) as $p) {
-                $links[] = ['source'=>$id, 'debit'=>(string)$p['UUID_MOVEMENT'], 'cents'=>self::cents($p['IMPORT'])];
-            }
-        }
-        $lots = self::residualLots($credits, $debits, $links, $ledger);
         foreach ($lots as $id => $amount) {
             if (LateDiscountFamilyReservedLotFence::isReserved($db, $id)) {
                 throw new \DomainException('REVIEW: UC090 frozen receipt');
@@ -101,6 +71,54 @@ final class TransitionalEnrollmentFundSnapshot
             'receipt_roots_by_lot'=>array_map(static fn(array $root): string => $root['root_movement_uuid'],
                 array_intersect_key($roots, $lots)),
         ];
+    }
+
+    /** Read-only complete monetary reconciliation for a current or ancestral
+     * enrollment. Does not follow its other receipt trees or certify ownership.
+     * Dynamic ancestor row locks require real MySQL deadlock/rollback testing. */
+    private function reconcileEnrollment(PDO $db,EnrollmentFundMovementRepository $repo,int $enrollment):array
+    {
+        $ledger=self::cents($repo->availableAmountForInscription($db,$enrollment,true));
+        $rows=self::rows($db,"SELECT m.* FROM enrollment_fund_movement m
+            WHERE (m.ID_INSC_ORIGEN=? OR m.ID_INSC_DESTI=?)
+            AND m.MOVEMENT_TYPE<>'REVERSAL'
+            AND NOT EXISTS (SELECT 1 FROM enrollment_fund_movement r
+                WHERE r.MOVEMENT_TYPE='REVERSAL' AND r.REVERSES_UUID_MOVEMENT=m.UUID_MOVEMENT)
+            ORDER BY m.ID LIMIT 1001 FOR UPDATE",[$enrollment,$enrollment]);
+        if (count($rows)>1000) throw new \DomainException('REVIEW: enrollment provenance exceeds bounded reconciliation');
+        $credits=$debits=$creditRows=$links=[];
+        foreach ($rows as $row) {
+            $id=(string)$row['UUID_MOVEMENT'];$amount=self::cents($row['IMPORT']);
+            $origin=(int)($row['ID_INSC_ORIGEN']??0);$dest=(int)($row['ID_INSC_DESTI']??0);
+            if ($amount<=0||!self::uuid($id)||$row['CURRENCY']!=='EUR'||(int)$row['ID']<=0
+                ||isset($credits[$id])||isset($debits[$id])) {
+                throw new \DomainException('REVIEW: invalid active fund movement');
+            }
+            if (($row['MOVEMENT_TYPE']==='EXTERNAL_ALLOCATION'&&$dest===$enrollment&&$origin===0)
+                ||($row['MOVEMENT_TYPE']==='INTERNAL_TRANSFER'&&$dest===$enrollment&&$origin>0&&$origin!==$dest)) {
+                $credits[$id]=$amount;$creditRows[$id]=$row;
+            } elseif ($origin===$enrollment&&$dest!==$enrollment&&in_array($row['MOVEMENT_TYPE'],
+                ['INTERNAL_TRANSFER','REFUND_EXIT','CREDIT_CREATE','NON_RETURN_EXIT'],true)) {
+                $debits[$id]=$amount;
+            } else throw new \DomainException('REVIEW: unsupported fund ancestry');
+        }
+        foreach ($creditRows as $id=>$credit) {
+            $parts=self::rows($db,"SELECT p.UUID_MOVEMENT,p.IMPORT,c.ID,c.ID_INSC_ORIGEN,c.CURRENCY
+                FROM enrollment_fund_movement_provenance p
+                JOIN enrollment_fund_movement c ON c.UUID_MOVEMENT=p.UUID_MOVEMENT
+                WHERE p.UUID_SOURCE_MOVEMENT=? AND p.RELATION_TYPE='CONSUMES'
+                AND NOT EXISTS (SELECT 1 FROM enrollment_fund_movement r
+                    WHERE r.MOVEMENT_TYPE='REVERSAL' AND r.REVERSES_UUID_MOVEMENT=c.UUID_MOVEMENT)
+                ORDER BY p.ID LIMIT 1001 FOR UPDATE",[$id]);
+            if (count($parts)>1000) throw new \DomainException('REVIEW: lot provenance exceeds bounded reconciliation');
+            foreach ($parts as $part) {
+                if ((int)$part['ID']<=(int)$credit['ID']||(int)$part['ID_INSC_ORIGEN']!==$enrollment
+                    ||$part['CURRENCY']!=='EUR') throw new \DomainException('REVIEW: invalid consumption scope');
+                $links[]=['source'=>$id,'debit'=>(string)$part['UUID_MOVEMENT'],'cents'=>self::cents($part['IMPORT'])];
+                if (count($links)>10000) throw new \DomainException('REVIEW: excessive enrollment consumption links');
+            }
+        }
+        return ['ledger'=>$ledger,'lots'=>self::residualLots($credits,$debits,$links,$ledger),'credit_rows'=>$creditRows];
     }
 
     /** Validate a direct confirmed physical receipt using the existing reconciler. */
@@ -165,7 +183,7 @@ final class TransitionalEnrollmentFundSnapshot
      * individual payers without additional evidence; fail closed for now.
      */
     private function traceRoot(PDO $db, EnrollmentFundMovementRepository $repo, array $row,
-        int $depth, int &$visited): array
+        int $depth, int &$visited, array &$verifiedAncestors): array
     {
         if ($depth > 64 || ++$visited > 256) {
             throw new \DomainException('REVIEW: ancestry exceeds bounded verification');
@@ -209,6 +227,11 @@ final class TransitionalEnrollmentFundSnapshot
             || $origin === $dest || (int)$row['ID'] <= 0) {
             throw new \DomainException('REVIEW: unsupported ancestry movement');
         }
+        if (!isset($verifiedAncestors[$origin])) {
+            if (count($verifiedAncestors)>=64) throw new \DomainException('REVIEW: too many ancestral enrollments');
+            $this->reconcileEnrollment($db,$repo,$origin);
+            $verifiedAncestors[$origin]=true;
+        }
         $parents = self::rows($db, "SELECT s.*,p.IMPORT AS CONSUMED_IMPORT
             FROM enrollment_fund_movement_provenance p
             JOIN enrollment_fund_movement s ON s.UUID_MOVEMENT=p.UUID_SOURCE_MOVEMENT
@@ -228,7 +251,7 @@ final class TransitionalEnrollmentFundSnapshot
                 throw new \DomainException('REVIEW: invalid ancestry share');
             }
             $edges[$parentId] = ['cents'=>$part,
-                'root'=>$this->traceRoot($db, $repo, $parent, $depth+1, $visited)];
+                'root'=>$this->traceRoot($db, $repo, $parent, $depth+1, $visited, $verifiedAncestors)];
         }
         return self::singleReceiptRoot($amount, $edges);
     }

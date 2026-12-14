@@ -243,7 +243,8 @@ final class TransitionalEnrollmentPaymentProjection
      * fence and revalidation of fiscal and monetary provenance. Until every
      * writer honors pending intents, the callback must not return true.
      */
-    public function recover(PDO $sif,PDO $web,string $operation,array $audit,callable $allChannelFence):array
+    public function recover(PDO $sif,PDO $web,string $operation,array $audit,callable $allChannelFence,
+        ?RefundRegistrationWorkflow $refundWorkflow=null):array
     {
         if ($sif===$web||$sif->inTransaction()||$web->inTransaction()
             ||$sif->getAttribute(PDO::ATTR_ERRMODE)!==PDO::ERRMODE_EXCEPTION
@@ -275,16 +276,27 @@ final class TransitionalEnrollmentPaymentProjection
             foreach ($p['rows'] as $row) $current[$row['enrollment_id']]=$this->webRow($web,$row);
             if ($allChannelFence($sif,$web,$p)!==true||!$sif->inTransaction()||!$web->inTransaction())
                 throw new \DomainException('REVIEW: all-channel fence unavailable');
-            // The producer/fence must revalidate the settled refund using
-            // refund_case_id. Independently re-read the transfer's exact
-            // immutable effects and compare the entire original plan.
-            if ($p['kind']==='TRANSFER') {
-                $base=[];
-                foreach ($p['rows'] as $row) $base[$row['enrollment_id']]=[
-                    'idpag'=>$row['idpag'],'before_cents'=>$row['before_cents']];
-                if (self::plan('TRANSFER',$this->effects($sif,'TRANSFER',$p['movements'],null),$base)!==$p)
-                    throw new \DomainException('REVIEW: persisted transfer changed');
+            // Revalidate the exact immutable effects at recovery, not just
+            // the ledger total. Refund workflow must use this same SIF PDO.
+            $base=[];
+            foreach ($p['rows'] as $row) $base[$row['enrollment_id']]=[
+                'idpag'=>$row['idpag'],'before_cents'=>$row['before_cents']];
+            $proof=null;
+            if ($p['kind']==='REFUND') {
+                if ($refundWorkflow===null||!method_exists($refundWorkflow,'verifiedSettledTransitionalProjectionPlan'))
+                    throw new \LogicException('Missing #2180 settled refund dependency');
+                $proof=$refundWorkflow->verifiedSettledTransitionalProjectionPlan($p['refund_case_id']);
+                if (($proof['case_id']??null)!==$p['refund_case_id'])
+                    throw new \DomainException('REVIEW: refund registration changed');
+                $verifiedIds=[];
+                foreach ($proof['enrollments'] as $entry) foreach ($entry['movement_uuids'] as $uuid) $verifiedIds[]=$uuid;
+                sort($verifiedIds,SORT_STRING);
+                if ($verifiedIds!==$p['movements'])
+                    throw new \DomainException('REVIEW: settled movement set changed');
             }
+            if (self::plan($p['kind'],$this->effects($sif,$p['kind'],$p['movements'],$proof),
+                $base,$p['refund_case_id'])!==$p)
+                throw new \DomainException('REVIEW: persisted monetary effect changed');
             $this->assertLedger($sif,$p);
             foreach ($p['rows'] as $row) {
                 $id=$row['enrollment_id'];
