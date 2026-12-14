@@ -6,3 +6,5 @@
 .student-count .student-count-table {overflow-x:auto}
 .student-count table td {overflow-wrap:anywhere}
 .student-count [role="alert"] {font-weight:600}
+
+.student-count select.element-cercat-marcat {border-bottom:2px solid var(--orangeText1,#d97706)}

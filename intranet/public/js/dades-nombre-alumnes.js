@@ -5,6 +5,12 @@ document.addEventListener('DOMContentLoaded', () => {
     const status = document.getElementById('student-count-status');
     if (!form || !result || !status) return;
     let active = null;
+    const selects = form.querySelectorAll('select');
+    const markFilters = () => selects.forEach(select => {
+        select.classList.toggle('element-cercat-marcat', select.value !== '' && select.value !== 'tots');
+    });
+    selects.forEach(select => select.addEventListener('change', markFilters));
+    markFilters();
     form.addEventListener('submit', async event => {
         event.preventDefault();
         if (active) active.abort();

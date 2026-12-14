@@ -32206,7 +32206,8 @@ class Intranet
     public function mostrar_Dades_ComprovacioNombreAlumnes($anyCercat, $mesCercat)
     {
         require_once __DIR__ . '/StudentCountView.php';
-        [$year, $month] = self::studentCountFilters((string)$anyCercat, $mesCercat, self::studentCountOptions());
+        $yearInput = is_int($anyCercat) ? (string)$anyCercat : $anyCercat;
+        [$year, $month] = self::studentCountFilters($yearInput, $mesCercat, self::studentCountOptions());
         return StudentCountView::results(self::studentCountCompare($year, $month));
     }
 
@@ -32260,8 +32261,8 @@ class Intranet
     public static function studentCountOptions(): array
     {
         return self::studentCountWithWeb(static function (mysqli $db): array {
-            $years = array_map('strval', array_column(self::studentCountRows($db, 'SELECT DISTINCT ANY FROM curs ORDER BY ANY DESC'), 'ANY'));
-            $months = array_map('strval', array_column(self::studentCountRows($db, 'SELECT DISTINCT MES FROM curs ORDER BY MES'), 'MES'));
+            $years = array_map('strval', array_column(self::studentCountRows($db, 'SELECT ANY FROM curs UNION SELECT ANY FROM jornades ORDER BY ANY DESC'), 'ANY'));
+            $months = array_map('strval', array_column(self::studentCountRows($db, 'SELECT MES FROM curs UNION SELECT MES FROM jornades ORDER BY MES'), 'MES'));
             $next = self::studentCountRows($db, "SELECT ANY FROM curs WHERE CURS != 'prova' AND ESTAT='1' AND DATAI>=CURRENT_DATE ORDER BY DATAI LIMIT 1");
             $default = (string)($next[0]['ANY'] ?? ($years[0] ?? ''));
             return ['years'=>$years, 'months'=>$months, 'default'=>$default];

@@ -12,3 +12,5 @@ Ruta /dades/nombre-alumnes/. Codi original: codi-drive/intranet-actual/dades-nom
 
 ## Consolidació
 La lògica única resideix a app/Intranet.php; el mètode original i els controladors DEV comparteixen els mateixos mètodes. StudentCountReader és només un adaptador de compatibilitat. Recuperades columnes CURS/MES/AULA i CURS d'aules obertes; una consulta sense comparacions no es presenta com a resultat correcte. El shell DEV substitueix mostrarMain.php, que roman restringit a UC-001. Validar visualment els selectors natius i el comportament amb teclat; confirmar el catàleg d'aules, roleid=5, suspensions, i permisos de connexió Moodle.
+
+Selectors: recuperar la unió d'anys i mesos de curs i jornades de buscarAnysDisponibles()/buscarMesosDisponibles(), sense afegir comparació de jornades (no existia en aquest apartat). Conservat el marcatge visual de filtres actius amb selects natius. L'ordre és explícit i deduplicat.
