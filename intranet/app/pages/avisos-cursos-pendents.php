@@ -13,6 +13,13 @@ try {
     require_once $root . '/app/IntranetPendingNoticeAccess.php';
     $user = IntranetPendingNoticeAccess::open();
     $csrf = IntranetPendingNoticeAccess::token();
+    $canEditObservations = false;
+    try {
+        IntranetPendingNoticeAccess::assertMayEditObservations($user);
+        $canEditObservations = true;
+    } catch (Throwable) {
+        // Missing permission or disabled writer: show the existing read-only column.
+    }
     $canPrepare = false;
     if (getenv('INTRA_PENDING_NOTICE_QUEUE_ENABLED') === '1') {
         try {
@@ -25,10 +32,9 @@ try {
     require_once $root . '/app/IntranetDevHome.php';
     require_once $root . '/app/IntranetDevAccess.php';
     $safeCsrf = htmlspecialchars($csrf, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
-    // No business writes: recover the original per-edition review and selection
-    // without reusing the legacy GET-based email endpoints.
+    // Rendering never mutates data. Observation edits use a separate guarded POST.
     $content = <<<'HTML'
-<section class="card card-blau mt-4" id="intra-pending-notice" data-csrf="__CSRF__" data-can-prepare="__CAN_PREPARE__">
+<section class="card card-blau mt-4" id="intra-pending-notice" data-csrf="__CSRF__" data-can-prepare="__CAN_PREPARE__" data-can-edit-observations="__CAN_EDIT_OBSERVATIONS__">
   <div class="card-header text-center">
     <h2 class="h5 mb-0">AVÍS DE CURSOS PENDENTS · ESTAT DE PAGAMENT</h2>
   </div>
@@ -92,8 +98,8 @@ try {
 </section>
 HTML;
     $content = str_replace(
-        ['__CSRF__', '__YEAR__', '__CAN_PREPARE__'],
-        [$safeCsrf, htmlspecialchars(date('Y'), ENT_QUOTES, 'UTF-8'), $canPrepare ? '1' : '0'],
+        ['__CSRF__', '__YEAR__', '__CAN_PREPARE__', '__CAN_EDIT_OBSERVATIONS__'],
+        [$safeCsrf, htmlspecialchars(date('Y'), ENT_QUOTES, 'UTF-8'), $canPrepare ? '1' : '0', $canEditObservations ? '1' : '0'],
         $content
     );
     $logoutCsrf = $_SESSION['dev_csrf'] ?? null;

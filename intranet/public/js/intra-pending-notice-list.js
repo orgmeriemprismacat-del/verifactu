@@ -13,6 +13,7 @@
     const prepare = document.getElementById('intra-pending-notice-prepare');
     const queueStatus = document.getElementById('intra-pending-notice-queue-status');
     const canPrepare = panel.getAttribute('data-can-prepare') === '1';
+    const canEditObservations = panel.getAttribute('data-can-edit-observations') === '1';
     const draftBox = document.getElementById('intra-pending-notice-drafts-output');
     const singleForm = document.getElementById('intra-pending-notice-form');
     const editions = document.getElementById('pending-notice-edition');
@@ -77,6 +78,75 @@
             && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(entry.correu)
             && entry.correu.length <= 254;
     }
+    function observationCell(tr, entry) {
+        const cell = td(tr, null);
+        const display = child('div', entry.observacions || '—');
+        display.style.whiteSpace = 'pre-wrap';
+        cell.appendChild(display);
+        if (!canEditObservations || !/^[a-f0-9]{64}$/.test(entry.observacions_version || '')) return;
+        const edit = child('button', 'Editar', 'btn btn-sm btn-outline-secondary');
+        const editor = child('textarea', null, 'form-control');
+        const save = child('button', 'Desar', 'btn btn-sm btn-primary');
+        const cancel = child('button', 'Cancel·lar', 'btn btn-sm btn-outline-secondary');
+        const message = child('div', '', 'small');
+        message.setAttribute('role', 'status');
+        message.setAttribute('aria-live', 'polite');
+        editor.setAttribute('aria-label', 'Observacions de la matrícula ' + entry.id_insc);
+        editor.rows = 3;
+        editor.maxLength = 16384;
+        edit.type = save.type = cancel.type = 'button';
+        editor.hidden = save.hidden = cancel.hidden = true;
+        cell.append(edit, editor, save, cancel, message);
+        function closeEditor() {
+            editor.hidden = save.hidden = cancel.hidden = true;
+            display.hidden = edit.hidden = false;
+            edit.focus();
+        }
+        edit.addEventListener('click', function () {
+            editor.value = entry.observacions || '';
+            display.hidden = edit.hidden = true;
+            editor.hidden = save.hidden = cancel.hidden = false;
+            message.textContent = '';
+            editor.focus();
+        });
+        cancel.addEventListener('click', function () {
+            message.textContent = '';
+            closeEditor();
+        });
+        save.addEventListener('click', async function () {
+            const requested = editor.value;
+            save.disabled = cancel.disabled = editor.disabled = true;
+            message.textContent = 'Desant observacions…';
+            try {
+                const response = await fetch('/ajax/avisos-cursos-pendents-observacions.php', {
+                    method: 'POST', credentials: 'same-origin', cache: 'no-store',
+                    headers: {'Content-Type': 'application/json', 'X-Requested-With': 'XMLHttpRequest', 'X-CSRF-Token': csrf},
+                    body: JSON.stringify({id_insc: entry.id_insc, curs: entry.curs, any: entry.any,
+                        mes: entry.mes, version: entry.observacions_version, observacions: requested})
+                });
+                if (response.status === 409) {
+                    message.textContent = 'Les observacions o l’edició han canviat. Copia el teu text i torna a consultar la matrícula abans de desar.';
+                    return;
+                }
+                if (!response.ok) throw new Error(response.status === 422
+                    ? 'Text no vàlid o massa llarg per al camp de WEB.'
+                    : 'No s’han pogut confirmar les observacions (' + response.status + '). Torna a consultar abans de reintentar.');
+                const data = await response.json();
+                if (data.ok !== true || data.id_insc !== entry.id_insc
+                    || data.observacions !== requested || !/^[a-f0-9]{64}$/.test(data.version || '')
+                    || data.email_sent !== false) throw new Error('Resposta no verificada; torna a consultar.');
+                entry.observacions = data.observacions;
+                entry.observacions_version = data.version;
+                display.textContent = entry.observacions || '—';
+                if (cell.isConnected) closeEditor();
+                message.textContent = 'Observacions desades.';
+            } catch (error) {
+                message.textContent = error.message || 'No s’ha pogut confirmar el desament.';
+            } finally {
+                save.disabled = cancel.disabled = editor.disabled = false;
+            }
+        });
+    }
     function rowNode(entry) {
         const tr = child('tr');
         const selectCell = td(tr, null);
@@ -106,7 +176,7 @@
         td(tr, entry.correu || '—');
         td(tr, [entry.curs || '', entry.mes || '', entry.any || ''].filter(Boolean).join(' / '));
         td(tr, entry.data_insc || '—');
-        td(tr, entry.observacions || '—');
+        observationCell(tr, entry);
         td(tr, entry.notice_state === 'SENT' ? 'AVISAT/DA'
             : (entry.notice_state === 'NOT_SENT' ? 'Pendent' : 'Revisar'));
         td(tr, presentState(entry));
