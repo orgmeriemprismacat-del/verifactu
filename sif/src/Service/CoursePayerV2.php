@@ -20,15 +20,35 @@ final class CoursePayerV2
         $file=dirname(__DIR__,2).'/private/course-payer-providers.php';
         if (!self::enabled() || getenv('SIF_PAYER_V2_WRITE_DEV')!=='1' || !is_file($file)) return [];
         $providers=require $file;
-        return is_array($providers)?$providers:[];
+        if (!is_array($providers)) return [];
+        // Reuse the terms transport only when the private composition explicitly opts in.
+        if (($providers['use_terms_transport']??false)===true && !isset($providers['deliver'])
+            && getenv('SIF_COURSE_TERMS_MAIL_DEV')==='1') {
+            $terms=(static fn()=>require dirname(__DIR__,2).'/config/course-terms.php')();
+            if (($terms['deliver']??null) instanceof \Closure) $providers['deliver']=self::transport($terms['deliver']);
+        }
+        return $providers;
+    }
+
+    public static function transport(\Closure $deliver): \Closure
+    {
+        return static function(string $key,string $to,string $subject,string $text) use ($deliver): ?string {
+            if (!preg_match('/^[0-9a-f]{32}$/D',$key)||!filter_var($to,FILTER_VALIDATE_EMAIL)
+                ||trim($subject)===''||preg_match('/[\r\n]/',$subject)||trim($text)===''
+                ||str_contains($text,'[ENLLAC_PAY]')) throw new \DomainException('Invalid dispatch');
+            $digest=hash('sha256','course-payer-v2:'.$key);
+            $receipt=$deliver(['key'=>$digest,'to'=>$to,'subject'=>$subject,'text'=>$text]);
+            return is_string($receipt)&&hash_equals($digest,$receipt)?$key:null;
+        };
     }
 
     public static function ready(): bool
     {
-        return getenv('SIF_COURSE_TERMS_DEV')==='1' && getenv('SIF_PENDING_REFUNDS_DEV')==='1'
+        $providers=self::config();
+        return CourseTermsFundEvidence::supported($providers) && getenv('SIF_COURSE_TERMS_DEV')==='1' && getenv('SIF_PENDING_REFUNDS_DEV')==='1'
             && class_exists(PendingRefundCases::class)
             && class_exists(\Prisma\Sif\Domain\TransitionalEnrollmentFundAvailability::class)
-            && (self::config()['authorize']??null) instanceof \Closure;
+            && ($providers['authorize']??null) instanceof \Closure;
     }
 
     private static function query(PDO $db,string $sql,array $args): \PDOStatement
@@ -109,6 +129,7 @@ final class CoursePayerV2
         foreach (['authorized','attributed','fiscal_clear','sessions_safe','intents_clear'] as $key) {
             if (($proof[$key]??null)!==true) throw SifException::conflict('Review required');
         }
+        $proof=CourseTermsFundEvidence::read($db,$web,$row,$providers,$proof);
         CourseTermsSharedChecks::verify($db,$row,$proof,['price'=>(string)$row['A_PAGAR']]);
         foreach (['debt'=>'assign','rotate'=>'rotate','sync'=>'directory','send'=>'deliver'] as $flag=>$provider) {
             if ($p[$flag] && !($providers[$provider]??null) instanceof \Closure) throw SifException::unavailable('Missing payer integration');
@@ -152,11 +173,21 @@ final class CoursePayerV2
         return $available;
     }
 
+    public static function currentBalance(array $row,array $job): bool
+    {
+        if ((int)$row['ID']!==(int)$job['enrollment_id'] || (int)$row['IDPAG']!==(int)$job['idpag']
+            || $row['TIPUS_INSC']!=='I' || (string)$row['active']!=='1' || (int)$job['pending_cents']<=0) return false;
+        return TransitionalCourseTerms::cents((string)$row['A_PAGAR'])-TransitionalCourseTerms::cents((string)$row['PAGAMENT'])
+            ===(int)$job['pending_cents'];
+    }
+
     /** At most one external effect. Unknown outcomes stay in REVIEW. */
-    public static function consume(PDO $db): string
+    public static function consume(PDO $db,PDO $web): string
     {
         $p=self::config();
-        if (getenv('SIF_PAYER_V2_WORKER_DEV')!=='1'||!self::ready()||$db->inTransaction()) return 'DISABLED';
+        if (getenv('SIF_PAYER_V2_WORKER_DEV')!=='1'||!self::ready()||$db->inTransaction()
+            ||$web===$db||$web->inTransaction()||!$db->getAttribute(PDO::ATTR_AUTOCOMMIT)
+            ||!$web->getAttribute(PDO::ATTR_AUTOCOMMIT)) return 'DISABLED';
         $db->beginTransaction();
         try {
             $job=self::query($db,"SELECT * FROM course_payer_v2 WHERE directory_state='PENDING'
@@ -173,9 +204,17 @@ final class CoursePayerV2
             if ($db->inTransaction()) $db->rollBack();
             throw $e;
         }
+        $course='sif:uc014:course:'.$job['enrollment_id'];
+        $owned=false;
         $lock='prisma:payment-otp:'.$job['enrollment_id'];
         if ((int)self::query($db,'SELECT GET_LOCK(?,3)',[$lock])->fetchColumn()!==1) return 'REVIEW';
         try {
+            $owned=(int)self::query($db,'SELECT GET_LOCK(?,3)',[$course])->fetchColumn()===1;
+            if (!$owned || !$web->beginTransaction()) return 'REVIEW';
+            $rows=self::query($web,'SELECT ID,IDPAG,TIPUS_INSC,`INSC CURS` AS active,A_PAGAR,PAGAMENT
+                FROM inscripcions WHERE IDPAG=? LIMIT 2 FOR UPDATE',[$job['idpag']])->fetchAll(PDO::FETCH_ASSOC);
+            if (count($rows)!==1 || !self::currentBalance($rows[0],$job)) return 'REVIEW';
+            (new PaymentLinkSourceBlockGuard())->assertCourseLinkUsable($db,(int)$job['enrollment_id'],(int)$job['idpag']);
             $profile=json_decode($job['profile_json'],true,8,JSON_THROW_ON_ERROR);
             $hash=self::query($db,"SELECT EMAIL_SHA256 FROM payment_access_contact
                 WHERE SOURCE_TYPE='CURS' AND STATUS='ACTIVE' AND ID_INSC=? AND IDPAG=? AND UUID_AUTHORIZATION=?",
@@ -200,7 +239,11 @@ final class CoursePayerV2
             return self::query($db,"UPDATE course_payer_v2 SET $column=? WHERE request_key=? AND $column='REVIEW'",
                 [$next,$key])->rowCount()===1?$next:'REVIEW';
         } finally {
-            self::query($db,'SELECT RELEASE_LOCK(?)',[$lock]);
+            try { if ($web->inTransaction()) $web->rollBack(); }
+            finally {
+                try { if ($owned) self::query($db,'SELECT RELEASE_LOCK(?)',[$course]); }
+                finally { self::query($db,'SELECT RELEASE_LOCK(?)',[$lock]); }
+            }
         }
     }
 }

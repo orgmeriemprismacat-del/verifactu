@@ -34,7 +34,7 @@
             const scroll = body.scrollTop();
             const view = $('<section class="payer-v2 text-start w-100"></section>').appendTo(body);
             const title = $('<div class="d-flex flex-wrap justify-content-between align-items-center mb-3"></div>').appendTo(view);
-            let dirty=false, busy=false, uncertain=false, sequence=0, items=[], entity='', responsible='';
+            let dirty=false, busy=false, uncertain=false, sequence=0, items=[], revision='', entity='', responsible='';
             const valid = () => live() && view[0].isConnected;
             function close() {
                 if (busy || (dirty && !root.confirm('Descartar la proposta de pagador?'))) return;
@@ -128,7 +128,7 @@
             option('rotate','Generar un enllaç nou i invalidar l’anterior',true);
             fields([['reason','Motiu del canvi · Ús intern',12]]);
             function populate(p) {
-                entity=p.entity||''; responsible=p.responsible||'';
+                revision=p.revision||''; entity=p.entity||''; responsible=p.responsible||'';
                 Object.keys(inputs).forEach(k=>inputs[k].val(p[k]||(k==='country'?'ES':'')));
                 people.empty();
                 if (responsible) people.append(new Option(p.name+' '+p.surname+' · '+p.email,'current'));
@@ -183,8 +183,9 @@
             }
             function draft(n,send) {
                 const data=values(send);
+                if (data.sync && data.entity && !revision) return status.text('Torna a cercar l’entitat abans de modificar el directori.');
                 if (n===3&&!data.reason) return status.text('Indica el motiu del canvi.');
-                request({op:'preview',data,version:context.version},res=>{
+                request({op:'preview',data,revision,version:context.version},res=>{
                     show(n);
                     const p=res.draft;
                     if (n===1 || (n===3&&send)) {
@@ -204,7 +205,11 @@
                         preview.append(impact.clone());
                         line(preview,'Motiu intern',res.reason);
                         line(preview,'Enllaç',p.rotate?'Invalidar l’anterior i generar-ne un de nou':'Mantenir l’enllaç');
-                        if(!res.ticket) status.text('Simulació. Confirmació no habilitada en aquest entorn.');
+                        if(!res.ticket) {
+                            const names={sync:'directori compartit',send:'enviament de correu',debt:'assumpció del pendent',rotate:'renovació de l’enllaç'};
+                            const missing=(res.missing||[]).map(k=>names[k]).filter(Boolean);
+                            status.text(missing.length?'Simulació. Connexions pendents de '+missing.join(', ')+'.':'Simulació. Confirmació no habilitada en aquest entorn.');
+                        }
                         else foot.append(button(send?'Confirmar i enviar':'Confirmar el canvi',()=>{
                             request({op:'confirm',ticket:res.ticket},reply=>{
                                 if(reply.saved===true) { dirty=false; view.remove(); api.refresh(reply.queued); }

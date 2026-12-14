@@ -8,7 +8,7 @@ require dirname(__DIR__).'/src/autoload.php';
 try {
     $config=require dirname(__DIR__).'/config/sif.php';
     if ($config['env']!=='development') exit(1);
-    echo CoursePayerV2::consume(ConnectionFactory::make($config)),PHP_EOL;
+    echo CoursePayerV2::consume(ConnectionFactory::make($config),ConnectionFactory::makeLegacy($config)),PHP_EOL;
 } catch (Throwable $e) {
     error_log('COURSE_PAYER_V2 '.get_class($e));
     exit(1);

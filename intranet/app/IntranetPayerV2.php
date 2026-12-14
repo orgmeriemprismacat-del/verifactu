@@ -33,12 +33,37 @@ final class IntranetPayerV2
     private static function directory(string $q): array
     {
         if (mb_strlen(trim($q))<2 || strlen($q)>150) throw new RuntimeException('Escriu almenys dos caràcters.',422);
-        return self::rows(new ConnexioIntranet(),
-            "SELECT e.ID AS entity,e.ID_RESP AS responsible,e.CIF AS nif,e.RAO AS company,e.ADRECA AS address,
+        $rows=self::rows(new ConnexioIntranet(),self::DIRECTORY_SQL.
+            " AND (LOCATE(?,e.RAO)>0 OR LOCATE(?,e.CIF)>0) ORDER BY e.RAO,e.ID,r.NOM LIMIT 40",'ss',[$q,$q]);
+        foreach ($rows as &$row) $row['revision']=self::revision($row);
+        return $rows;
+    }
+
+    private const DIRECTORY_SQL="SELECT e.ID AS entity,e.ID_RESP AS responsible,e.CIF AS nif,e.RAO AS company,e.ADRECA AS address,
                 e.CP AS zip,e.POBLACIO AS city,r.NOM AS name,r.COGNOMS AS surname,r.CORREU AS email
              FROM entitats e JOIN entitats_resp r ON r.ID_RESP=e.ID_RESP
              WHERE r.DATAI<=CURRENT_TIMESTAMP AND (r.DATAF IS NULL OR r.DATAF>=CURRENT_TIMESTAMP)
-             AND (LOCATE(?,e.RAO)>0 OR LOCATE(?,e.CIF)>0) ORDER BY e.RAO,e.ID,r.NOM LIMIT 40",'ss',[$q,$q]);
+            ";
+
+    private static function revision(array $row): string
+    {
+        return hash('sha256',json_encode($row,JSON_THROW_ON_ERROR));
+    }
+
+    private static function bindDirectory(array $data,mixed $revision): array
+    {
+        if ($data['entity']==='') {
+            if ($data['responsible']!=='') throw new RuntimeException('Falta l’entitat.',422);
+            return $data;
+        }
+        if (!$data['sync']) return $data;
+        $rows=self::rows(new ConnexioIntranet(),self::DIRECTORY_SQL.' AND e.ID=? LIMIT 2','i',[(int)$data['entity']]);
+        if (count($rows)!==1 || !is_string($revision) || !hash_equals(self::revision($rows[0]),$revision)
+            || ($data['responsible']!=='' && $rows[0]['responsible']!==$data['responsible'])) {
+            throw new RuntimeException('La fitxa ha canviat o és ambigua. Torna a cercar l’entitat.',409);
+        }
+        $data['revision']=$revision;
+        return $data;
     }
 
     private static function cents(string $amount): int
@@ -117,13 +142,15 @@ final class IntranetPayerV2
         $active=array_values(array_filter($current['history'],static fn($r)=>$r['STATUS']==='ACTIVE'));
         if (count($active)>1) throw new RuntimeException('Pagador ambigu.',409);
         $version=$active[0]['UUID_AUTHORIZATION']??'';
+        // A stored revision never authorizes a new directory edit. Require a fresh search.
+        unset($current['payer_profile']['revision']);
         $summary=['course'=>$row['NOM_CURS'],'paid'=>$paid,'pending'=>$pending,
             'payer'=>$active[0]['PAYER_NAME']??'Alumne/a','email'=>$active[0]['PAYER_EMAIL']??'',
             'profile'=>$current['payer_profile']??null,'version'=>$version];
         if ($op==='open') return $summary;
         if ($op!=='preview'||!is_array($in['data']??null)) throw new RuntimeException('Operació invàlida.',422);
         if (($in['version']??null)!==$version) throw new RuntimeException('Ha canviat el pagador. Torna a obrir la fitxa.',409);
-        $data=self::clean($in['data']);
+        $data=self::bindDirectory(self::clean($in['data']),$in['revision']??null);
         $mail=(new PayerV2Template())->message($data['name'],$row['NOM_CURS'],$pending,'[ENLLAC_PAY]');
         $ticket=bin2hex(random_bytes(16));
         $reason=$data['reason'];
@@ -133,15 +160,15 @@ final class IntranetPayerV2
             'pending'=>$pending,'request'=>$ticket,'mail'=>$data['send']?$mail:null,'scope_dni'=>hash('sha256',$dni)];
         $blocked=$data['invoice'] && (int)$row['FACTURA_RELACIONADA']>0;
         unset($_SESSION['payer_v2'][$id]);
-        $supported=true;
+        $missing=[];
         foreach (['sync','send','debt','rotate'] as $flag) {
-            if ($data[$flag] && ($current['capabilities'][$flag]??null)!==true) $supported=false;
+            if ($data[$flag] && ($current['capabilities'][$flag]??null)!==true) $missing[]=$flag;
         }
-        if ($supported && !$blocked && $reason!=='' && getenv('INTRA_PAYER_V2_WRITE_DEV')==='1'
+        if ($missing===[] && !$blocked && $reason!=='' && getenv('INTRA_PAYER_V2_WRITE_DEV')==='1'
             && ($current['payer_v2_ready']??false)===true) {
             $_SESSION['payer_v2'][$id]=['ticket'=>$ticket,'scope'=>$scope,'expires'=>time()+300,'command'=>$command];
         }
         return $summary+['draft'=>$data,'mail'=>$mail,'ticket'=>$_SESSION['payer_v2'][$id]['ticket']??null,
-            'blocked'=>$blocked,'reason'=>$reason];
+            'blocked'=>$blocked,'reason'=>$reason,'missing'=>$missing];
     }
 }

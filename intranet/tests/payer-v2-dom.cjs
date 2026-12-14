@@ -7,13 +7,14 @@ try {
 let confirmed=0;
 const check=(v,m)=>{if(!v)throw Error(m)};
 const press=t=>$('button').filter(function(){return $(this).text()===t}).click();
-const item={company:'Escola',entity:'3',responsible:'7',name:'Joana',surname:'Pou',email:'j@example.org',nif:'TEST'};
+const item={revision:'version-A',company:'Escola',entity:'3',responsible:'7',name:'Joana',surname:'Pou',email:'j@example.org',nif:'TEST'};
 PrismaPayerV2.mount($,$('main'),$('article'),{
  current:()=>true,canOpen:()=>true,refresh:()=>confirmed++,
  post:x=>{
  const r={ok:true,course:'Curs',payer:'Alumne',version:'',paid:100,pending:900};
  if(x.op==='search') r.entities=[item];
  if(x.op==='preview'){
+ check(x.revision==='version-A','directory revision');
  check(x.data.entity==='3'&&!x.data.sync&&x.data.email==='j@example.org','directory');
  Object.assign(r,{draft:x.data,mail:{text:'<img src=x>',subject:'Prova'},ticket:'k'});
  }

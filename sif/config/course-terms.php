@@ -9,6 +9,9 @@ if (getenv('SIF_ENV')!=='development' || getenv('SIF_COURSE_TERMS_DEV')!=='1' ||
 $providers=require $path;
 if (!is_array($providers) || !($providers['funds']??null) instanceof Closure
     || !($providers['pay']??null) instanceof Closure) throw new LogicException('Missing evidence');
+if (array_key_exists('protection',$providers)||array_key_exists('ownership',$providers)) {
+    $providers['funds']=\Prisma\Sif\Service\CourseTermsFundEvidence::decorate($providers);
+}
 $providers['write_roles']=array_values(array_filter(array_map('trim',
     explode(',',(string)getenv('SIF_COURSE_TERMS_WRITE_ROLES')))));
 return $providers;
