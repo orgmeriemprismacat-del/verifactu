@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 require_once __DIR__ . '/ConnexioWeb.php';
 require_once __DIR__ . '/IntranetNoticeEconomicPolicy.php';
+require_once __DIR__ . '/IntranetPendingNoticeObservationPolicy.php';
 
 /**
  * Exact legacy course-reminder audience: curs.ESTAT = 'P' and
@@ -140,7 +141,8 @@ final class IntranetPendingNoticeCourseReader
                     'title' => trim((string) $courseTitle),
                     'data_inici' => trim((string) $startDate),
                     'data_insc' => trim((string) $registrationDate),
-                    'observacions' => trim((string) $observations),
+                    'observacions' => (string) $observations,
+                    'observacions_version' => IntranetPendingNoticeObservationPolicy::version($observations === null ? null : (string)$observations),
                     'any' => (string) $year,
                     'mes' => (string) $month,
                     'already_notified' => $isNotified,

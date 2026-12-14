@@ -101,6 +101,42 @@ final class IntranetPendingNoticeAccess
         }
     }
 
+    /** Observation WRITE is distinct from SEND, with the same canonical apartat as READ. */
+    public static function assertMayEditObservations(Usuari $user): void
+    {
+        if (getenv('SIF_ENV') !== 'development'
+            || getenv('INTRA_PENDING_NOTICE_OBSERVATIONS_WRITE_ENABLED') !== '1') {
+            throw new RuntimeException('NOTICE_OBSERVATIONS_NOT_ENABLED', 503);
+        }
+        // Do not fall back to legacy ACL if the normalized cutover is selected.
+        if (getenv('INTRA_RBAC_NORMALIZED_READ_WRITE_ENABLED')) {
+            require_once __DIR__ . '/IntranetRbacAuthorization.php';
+            IntranetRbacAuthorization::withConnection(static function (IntranetRbacAuthorization $acl) use ($user): void {
+                $acl->assertUsernameRoute(IntranetRbacAuthorization::username($user), self::ROUTE, 'WRITE');
+            });
+            return;
+        }
+        require_once __DIR__ . '/ConnexioIntranet.php';
+        $db = new ConnexioIntranet();
+        try {
+            $db->connectarBD();
+            $stmt = $db->prepare('SELECT ROLS_EDITAR FROM apartats WHERE BINARY URL = BINARY ? LIMIT 2');
+            $route = self::ROUTE;
+            if (!$stmt->bind_param('s', $route) || !$stmt->execute() || !$stmt->store_result()) {
+                throw new RuntimeException('NOTICE_OBSERVATIONS_ACL_UNAVAILABLE', 503);
+            }
+            if ($stmt->num_rows !== 1) throw new RuntimeException('NOTICE_OBSERVATIONS_ACL_DENIED', 403);
+            $stmt->bind_result($acl);
+            if (!$stmt->fetch() || !is_string($acl)) throw new RuntimeException('NOTICE_OBSERVATIONS_ACL_DENIED', 403);
+            require_once __DIR__ . '/IntranetPendingNoticeObservationPolicy.php';
+            if (!IntranetPendingNoticeObservationPolicy::mayWrite($user->getRols(), $acl)) {
+                throw new RuntimeException('NOTICE_OBSERVATIONS_WRITE_DENIED', 403);
+            }
+        } finally {
+            $db->desconectarBD();
+        }
+    }
+
     public static function token(): string
     {
         if (session_status() !== PHP_SESSION_ACTIVE) {
@@ -116,7 +152,7 @@ final class IntranetPendingNoticeAccess
 
     public static function assertPost(string $endpoint = 'avisos-cursos-pendents.php'): void
     {
-        if (!in_array($endpoint, ['avisos-cursos-pendents.php', 'avisos-cursos-pendents-llistat.php', 'avisos-cursos-pendents-esborrany.php', 'avisos-cursos-pendents-preparar.php'], true)) {
+        if (!in_array($endpoint, ['avisos-cursos-pendents.php', 'avisos-cursos-pendents-llistat.php', 'avisos-cursos-pendents-esborrany.php', 'avisos-cursos-pendents-preparar.php', 'avisos-cursos-pendents-observacions.php'], true)) {
             throw new RuntimeException('INTRA_PENDING_NOTICE_ROUTE_INVALID', 404);
         }
         if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') {
