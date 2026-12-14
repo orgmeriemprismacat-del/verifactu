@@ -173,6 +173,7 @@ try {
         $extra=['payer_v2_ready'=>CoursePayerV2::ready(),'capabilities'=>CoursePayerV2::capabilities()];
         foreach ($contactHistory as $contact) {
             if ($contact['STATUS']==='ACTIVE') {
+                $extra['delivery']=CoursePayerV2::deliveryState($db,$id,$idpag,$contact['UUID_AUTHORIZATION']);
                 $extra['payer_profile']=CoursePayerV2::profile($db,$id,$idpag,$contact['UUID_AUTHORIZATION']);
             }
         }

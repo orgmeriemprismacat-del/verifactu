@@ -19,6 +19,11 @@
                 context = data;
                 summary.text('Pagador autoritzat · ' + data.payer + (data.email ? ' · ' + data.email : '') +
                     (data.profile && data.profile.invoice ? ' · Facturació · ' + data.profile.company : ''));
+                const delivery=data.delivery||{};
+                const states={PENDING:'en cua',REVIEW:'cal revisar',DONE:'actualitzat',SENT:'acceptat pel transport'};
+                [['Directori',delivery.directory_state],['Correu',delivery.mail_state]].forEach(([label,state])=>{
+                    if (Object.hasOwnProperty.call(states,state)) summary.append($('<span class="d-block"></span>').text(label+' · '+states[state]));
+                });
                 if (show && api.canOpen()) editor();
             }).fail(() => { if (live()) summary.text('No s’ha pogut consultar el pagador.'); })
               .always(() => { if (live()) open.prop('disabled',false); });
@@ -206,7 +211,7 @@
                         line(preview,'Motiu intern',res.reason);
                         line(preview,'Enllaç',p.rotate?'Invalidar l’anterior i generar-ne un de nou':'Mantenir l’enllaç');
                         if(!res.ticket) {
-                            const names={sync:'directori compartit',send:'enviament de correu',debt:'assumpció del pendent',rotate:'renovació de l’enllaç'};
+                            const names={create:'alta d’entitat',sync:'directori compartit',send:'enviament de correu',debt:'assumpció del pendent',rotate:'renovació de l’enllaç'};
                             const missing=(res.missing||[]).map(k=>names[k]).filter(Boolean);
                             status.text(missing.length?'Simulació. Connexions pendents de '+missing.join(', ')+'.':'Simulació. Confirmació no habilitada en aquest entorn.');
                         }

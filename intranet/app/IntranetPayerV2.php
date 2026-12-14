@@ -2,6 +2,7 @@
 declare(strict_types=1);
 
 require_once __DIR__.'/PayerV2Template.php';
+require_once __DIR__.'/IntranetPayerDirectory.php';
 require_once __DIR__.'/IntranetPaymentLinkAuthorization.php';
 require_once __DIR__.'/IntranetEnrollmentPaymentReader.php';
 require_once __DIR__.'/LegacyConnexioWeb.php';
@@ -33,21 +34,13 @@ final class IntranetPayerV2
     private static function directory(string $q): array
     {
         if (mb_strlen(trim($q))<2 || strlen($q)>150) throw new RuntimeException('Escriu almenys dos caràcters.',422);
-        $rows=self::rows(new ConnexioIntranet(),self::DIRECTORY_SQL.
+        $rows=self::rows(new ConnexioIntranet(),IntranetPayerDirectory::SQL.
             " AND (LOCATE(?,e.RAO)>0 OR LOCATE(?,e.CIF)>0) ORDER BY e.RAO,e.ID,r.NOM LIMIT 40",'ss',[$q,$q]);
-        foreach ($rows as &$row) $row['revision']=self::revision($row);
+        foreach ($rows as &$row) {
+            $row['revision']=IntranetPayerDirectory::revision($row);
+            unset($row['valid_from'],$row['valid_until']);
+        }
         return $rows;
-    }
-
-    private const DIRECTORY_SQL="SELECT e.ID AS entity,e.ID_RESP AS responsible,e.CIF AS nif,e.RAO AS company,e.ADRECA AS address,
-                e.CP AS zip,e.POBLACIO AS city,r.NOM AS name,r.COGNOMS AS surname,r.CORREU AS email
-             FROM entitats e JOIN entitats_resp r ON r.ID_RESP=e.ID_RESP
-             WHERE r.DATAI<=CURRENT_TIMESTAMP AND (r.DATAF IS NULL OR r.DATAF>=CURRENT_TIMESTAMP)
-            ";
-
-    private static function revision(array $row): string
-    {
-        return hash('sha256',json_encode($row,JSON_THROW_ON_ERROR));
     }
 
     private static function bindDirectory(array $data,mixed $revision): array
@@ -57,8 +50,8 @@ final class IntranetPayerV2
             return $data;
         }
         if (!$data['sync']) return $data;
-        $rows=self::rows(new ConnexioIntranet(),self::DIRECTORY_SQL.' AND e.ID=? LIMIT 2','i',[(int)$data['entity']]);
-        if (count($rows)!==1 || !is_string($revision) || !hash_equals(self::revision($rows[0]),$revision)
+        $rows=self::rows(new ConnexioIntranet(),IntranetPayerDirectory::SQL.' AND e.ID=? LIMIT 2','i',[(int)$data['entity']]);
+        if (count($rows)!==1 || !is_string($revision) || !hash_equals(IntranetPayerDirectory::revision($rows[0]),$revision)
             || ($data['responsible']!=='' && $rows[0]['responsible']!==$data['responsible'])) {
             throw new RuntimeException('La fitxa ha canviat o és ambigua. Torna a cercar l’entitat.',409);
         }
@@ -146,7 +139,7 @@ final class IntranetPayerV2
         unset($current['payer_profile']['revision']);
         $summary=['course'=>$row['NOM_CURS'],'paid'=>$paid,'pending'=>$pending,
             'payer'=>$active[0]['PAYER_NAME']??'Alumne/a','email'=>$active[0]['PAYER_EMAIL']??'',
-            'profile'=>$current['payer_profile']??null,'version'=>$version];
+            'delivery'=>$current['delivery']??[],'profile'=>$current['payer_profile']??null,'version'=>$version];
         if ($op==='open') return $summary;
         if ($op!=='preview'||!is_array($in['data']??null)) throw new RuntimeException('Operació invàlida.',422);
         if (($in['version']??null)!==$version) throw new RuntimeException('Ha canviat el pagador. Torna a obrir la fitxa.',409);
@@ -164,6 +157,7 @@ final class IntranetPayerV2
         foreach (['sync','send','debt','rotate'] as $flag) {
             if ($data[$flag] && ($current['capabilities'][$flag]??null)!==true) $missing[]=$flag;
         }
+        if ($data['sync'] && $data['entity']==='' && ($current['capabilities']['create']??null)!==true) $missing[]='create';
         if ($missing===[] && !$blocked && $reason!=='' && getenv('INTRA_PAYER_V2_WRITE_DEV')==='1'
             && ($current['payer_v2_ready']??false)===true) {
             $_SESSION['payer_v2'][$id]=['ticket'=>$ticket,'scope'=>$scope,'expires'=>time()+300,'command'=>$command];

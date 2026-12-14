@@ -11,7 +11,7 @@ const item={revision:'version-A',company:'Escola',entity:'3',responsible:'7',nam
 PrismaPayerV2.mount($,$('main'),$('article'),{
  current:()=>true,canOpen:()=>true,refresh:()=>confirmed++,
  post:x=>{
- const r={ok:true,course:'Curs',payer:'Alumne',version:'',paid:100,pending:900};
+ const r={ok:true,delivery:{directory_state:'DONE',mail_state:'REVIEW'},course:'Curs',payer:'Alumne',version:'',paid:100,pending:900};
  if(x.op==='search') r.entities=[item];
  if(x.op==='preview'){
  check(x.revision==='version-A','directory revision');
@@ -21,6 +21,7 @@ PrismaPayerV2.mount($,$('main'),$('article'),{
  if(x.op==='confirm'){check(x.ticket==='k','ticket'); r.saved=true;}
  return $.Deferred().resolve(r).promise();
  }});
+check($('.payer-v2-summary').text().includes('Directori · actualitzat')&&$('.payer-v2-summary').text().includes('Correu · cal revisar'),'delivery');
 press('Open'); $('input[type=search]').val('Es');press('Cercar');$('select').first().val('3').change();
 $('input[type=text]').last().val('intern').trigger('input');
 press('Correu al responsable');check(!$('img').length&&$('main').text().includes('<img src=x>'),'escape');

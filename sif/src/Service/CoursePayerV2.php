@@ -21,6 +21,14 @@ final class CoursePayerV2
         if (!self::enabled() || getenv('SIF_PAYER_V2_WRITE_DEV')!=='1' || !is_file($file)) return [];
         $providers=require $file;
         if (!is_array($providers)) return [];
+        if (($providers['directory']??null) instanceof \IntranetPayerDirectory) {
+            $directory=$providers['directory'];
+            $providers['directory_create']=$directory->canCreate();
+            unset($providers['directory']);
+            if (getenv('INTRA_PAYER_DIRECTORY_WRITE_DEV')==='1') {
+                $providers['directory']=\Closure::fromCallable($directory);
+            }
+        }
         // Reuse the terms transport only when the private composition explicitly opts in.
         if (($providers['use_terms_transport']??false)===true && !isset($providers['deliver'])
             && getenv('SIF_COURSE_TERMS_MAIL_DEV')==='1') {
@@ -66,6 +74,14 @@ final class CoursePayerV2
         return $row===false?null:json_decode($row,true,8,JSON_THROW_ON_ERROR);
     }
 
+    public static function deliveryState(PDO $db,int $id,int $order,string $uuid): array
+    {
+        if (!self::enabled() || $uuid==='') return [];
+        $row=self::query($db,'SELECT directory_state,mail_state FROM course_payer_v2
+            WHERE enrollment_id=? AND idpag=? AND authorization_uuid=?',[$id,$order,$uuid])->fetch(PDO::FETCH_ASSOC);
+        return $row?:[];
+    }
+
     public static function billing(array $profile,string $email): ?array
     {
         if (($profile['invoice']??null)!==true) return null;
@@ -99,7 +115,14 @@ final class CoursePayerV2
         if ($p['send'] && (!is_string($cmd['mail']['subject']??null) || preg_match('/[\r\n]/',$cmd['mail']['subject'])
             || substr_count($cmd['mail']['text']??'','[ENLLAC_PAY]')!==1)) throw SifException::validation('Invalid template');
         foreach (self::capabilities() as $flag=>$available) {
-            if ($p[$flag] && !$available) throw SifException::unavailable('Missing payer integration');
+            if (($p[$flag]??false) && !$available) throw SifException::unavailable('Missing payer integration');
+        }
+        if ($p['sync']) {
+            if (($p['entity']??null)==='') {
+                if (!self::capabilities()['create'] || ($p['responsible']??null)!=='') throw SifException::unavailable('Creation unavailable');
+            } elseif (!is_string($p['revision']??null)||!preg_match('/^[0-9a-f]{64}$/D',$p['revision'])) {
+                throw SifException::conflict('Refresh directory selection');
+            }
         }
         self::billing($p,$cmd['payer_email']);
         (new EnrollmentPaymentFlowLockRepository())->lockInscription($db,$id);
@@ -170,6 +193,7 @@ final class CoursePayerV2
             }
         }
         $available['send']=$available['send'] && ($p['link']??null) instanceof \Closure;
+        $available['create']=$available['sync'] && ($p['directory_create']??false)===true;
         return $available;
     }
 
