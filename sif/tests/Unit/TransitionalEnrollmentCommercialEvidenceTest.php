@@ -37,11 +37,18 @@ final class TransitionalEnrollmentCommercialEvidenceTest
             ['evidence_source'=>'PAY_CHECKOUT_DECLARED'],['verified'=>false],['current_idpag'=>61],
             ['uuid_payment'=>$lot],['root_enrollment_id'=>6],['destination_enrollment_id'=>8],
             ['destination_owner_key'=>str_repeat('b',64)],['consent_verified'=>false],['consent_cents'=>3999],
-            ['consent_lot_uuid'=>$root['root_movement_uuid']],
+            ['consent_lot_uuid'=>$root['root_movement_uuid']],['remaining_cents'=>3999],
+            ['remaining_cents'=>4001],['remaining_cents'=>'4000'],['remaining_cents'=>null],
         ] as $change) Assert::same(null,Evidence::verifiedOwner($lot,$root,$source,$target,array_replace($p,$change)));
         Assert::same(null,Evidence::verifiedOwner($lot,$root,$source,null,$p));
         $p['destination_enrollment_id']=null;
         Assert::same($key,Evidence::verifiedOwner($lot,$root,$source,null,$p));
+    }
+    public function testIndividualMarkerIsSharedAndStrict():void
+    {
+        foreach ([null,'','I'] as $marker) Assert::same(true,Evidence::isIndividualMarker($marker));
+        foreach (['P','G','PACK','GRUP','REGAL','USOC','i',' I',0,false] as $marker)
+            Assert::same(false,Evidence::isIndividualMarker($marker));
     }
     public function testReleaseIsLimitedToOneApprovedCancellation():void
     {

@@ -344,7 +344,7 @@ final class TransitionalEnrollmentPaymentProjection
             FROM inscripcions WHERE ID=? FOR UPDATE',[$row['enrollment_id']]);
         if (count($rows)!==1||(string)$rows[0]['ID']!==(string)$row['enrollment_id']
             ||(string)$rows[0]['IDPAG']!==(string)$row['idpag']
-            ||!in_array($rows[0]['TIPUS_INSC'],[null,''],true)
+            ||!TransitionalEnrollmentCommercialEvidence::isIndividualMarker($rows[0]['TIPUS_INSC'])
             ||!in_array((string)$rows[0]['INSC CURS'],['0','1','M','X','C'],true))
             throw new \DomainException('REVIEW: changed or unsupported WEB enrollment');
         $members=self::rows($db,'SELECT ID FROM inscripcions WHERE IDPAG=? ORDER BY ID LIMIT 2 FOR UPDATE',[$row['idpag']]);
@@ -352,6 +352,35 @@ final class TransitionalEnrollmentPaymentProjection
             throw new \DomainException('REVIEW: shared or changed IDPAG');
         return $rows[0];
     }
+    /**
+     * Capture actual pre-effect WEB values under the caller's existing CURS
+     * advisory locks and both owning transactions, not from an HTTP baseline.
+     * This is a read/validation helper, not a durable refund intent or fence
+     * for writers that have not adopted the shared locks.
+     */
+    public function capturePreEffectBaseline(PDO $sif,PDO $web,array $ids):array
+    {
+        self::transaction($sif);
+        self::transaction($web);
+        if ($sif===$web||$ids===[]||!array_is_list($ids)||count($ids)>200)
+            throw new \LogicException('Separate locked baseline connections required');
+        foreach ($ids as $id) if (!self::id($id)) throw new \DomainException('Invalid baseline enrollment');
+        if (count(array_unique($ids))!==count($ids))
+            throw new \DomainException('REVIEW: duplicate baseline enrollment');
+        sort($ids,SORT_NUMERIC);
+        $this->assertNoPending($sif,$ids);
+        $baseline=[];$idpags=[];
+        foreach ($ids as $id) {
+            $row=TransitionalEnrollmentCommercialEvidence::lockedIndividual($web,$id);
+            if (isset($idpags[$row['idpag']]))
+                throw new \DomainException('REVIEW: shared baseline payment identity');
+            $idpags[$row['idpag']]=true;
+            $baseline[$id]=['idpag'=>$row['idpag'],'before_cents'=>$row['payment_cents']];
+        }
+        $this->assertBaselineLedger($sif,$baseline);
+        return $baseline;
+    }
+
     /** Compare both locked pre-mutation ledger amounts with the trusted WEB baseline. */
     public function assertBaselineLedger(PDO $db,array $baseline):void
     {

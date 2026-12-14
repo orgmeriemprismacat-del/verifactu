@@ -88,6 +88,7 @@ final class TransitionalEnrollmentCommercialEvidence
             ||($proof['verified']??null)!==true
             ||!in_array($proof['evidence_source']??null,['PROVIDER_VERIFIED','ACCOUNTING_APPROVED'],true)
             ||!self::reference($proof['evidence_ref']??null)
+            ||($proof['remaining_cents']??null)!==$root['remaining_cents']
             ||($proof['lot_uuid']??null)!==$lot
             ||($proof['root_movement_uuid']??null)!==$root['root_movement_uuid']
             ||($proof['uuid_payment']??null)!==$root['uuid_payment']
@@ -144,6 +145,12 @@ final class TransitionalEnrollmentCommercialEvidence
         return $release['protected_cents'];
     }
 
+    /** Keep the ordinary individual marker identical in readers and writers. */
+    public static function isIndividualMarker(mixed $value):bool
+    {
+        return in_array($value,[null,'','I'],true);
+    }
+
     /** Shared WEB scope. This read neither authorizes a debit nor releases a price. */
     public static function lockedIndividual(PDO $web,int $id):array
     {
@@ -154,7 +161,7 @@ final class TransitionalEnrollmentCommercialEvidence
         if (!$q||!$q->execute([$id])) throw new \RuntimeException('WEB evidence unavailable');
         $rows=$q->fetchAll(PDO::FETCH_ASSOC);
         if (count($rows)!==1||(string)$rows[0]['ID']!==(string)$id
-            ||!in_array($rows[0]['TIPUS_INSC'],[null,'','I'],true)
+            ||!self::isIndividualMarker($rows[0]['TIPUS_INSC'])
             ||!in_array((string)$rows[0]['INSC CURS'],['0','1','M','X','C'],true)) {
             throw new \DomainException('REVIEW: unsupported enrollment type or state');
         }
