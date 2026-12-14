@@ -206,8 +206,10 @@ final class TransitionalEnrollmentFundTransferGuard
         SensitiveDiscountPaymentFence::lockAndAssertIds($db,$ids);
         $projection=new TransitionalEnrollmentPaymentProjection();
         $repo=new EnrollmentFundMovementRepository(new UuidGenerator());
-        if ($repo->findByIdempotencyKey($db,$payload['idempotency_key'],true)===null)
+        if ($repo->findByIdempotencyKey($db,$payload['idempotency_key'],true)===null) {
             $projection->assertNoPending($db,$ids);
+            $projection->assertBaselineLedger($db,$baseline);
+        }
         $savepoint='fund1986_project_'.bin2hex(random_bytes(8));
         self::sql($db,'SAVEPOINT '.$savepoint);
         try {

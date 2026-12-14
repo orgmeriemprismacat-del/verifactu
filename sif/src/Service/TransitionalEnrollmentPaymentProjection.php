@@ -16,10 +16,12 @@ final class TransitionalEnrollmentPaymentProjection
     private const PREPARE='FUND_PROJECTION_PREPARED';
     private const ACK='FUND_PROJECTION_ACK';
 
-    public static function plan(string $kind,array $effects,array $baseline):array
+    public static function plan(string $kind,array $effects,array $baseline,?string $refundCaseId=null):array
     {
         if (!in_array($kind,['TRANSFER','REFUND'],true)||$effects===[]||count($effects)>256
             ||$baseline===[]||count($baseline)>200) throw new \DomainException('REVIEW: invalid projection scope');
+        if (($kind==='REFUND'&&(!is_string($refundCaseId)||preg_match('/^[a-f0-9]{64}$/D',$refundCaseId)!==1))
+            ||($kind==='TRANSFER'&&$refundCaseId!==null)) throw new \DomainException('REVIEW: missing refund registration identity');
         $seen=[];$deltas=[];
         foreach ($effects as $e) {
             $uuid=$e['movement_uuid']??null;$o=$e['origin']??null;
@@ -44,14 +46,14 @@ final class TransitionalEnrollmentPaymentProjection
             $rows[]=['enrollment_id'=>$id,'idpag'=>$idpag,'before_cents'=>$before,'after_cents'=>$before+$delta];
         }
         $moves=array_keys($seen);sort($moves,SORT_STRING);
-        return self::canonical($kind,$moves,$rows);
+        return self::canonical($kind,$moves,$rows,$refundCaseId);
     }
 
-    private static function canonical(string $kind,array $moves,array $rows):array
+    private static function canonical(string $kind,array $moves,array $rows,?string $refundCaseId):array
     {
         $body=['schema'=>'FUND1986_WEB_V1','kind'=>$kind,
             'operation'=>hash('sha256',json_encode([$kind,$moves],JSON_THROW_ON_ERROR)),
-            'movements'=>$moves,'rows'=>$rows];
+            'movements'=>$moves,'rows'=>$rows,'refund_case_id'=>$refundCaseId];
         return $body+['sha256'=>hash('sha256',json_encode($body,JSON_THROW_ON_ERROR))];
     }
 
@@ -79,7 +81,10 @@ final class TransitionalEnrollmentPaymentProjection
         }
         if (($kind==='TRANSFER'&&$net!==0)||($kind==='REFUND'&&$net>=0))
             throw new \DomainException('REVIEW: journal conservation failed');
-        $expected=self::canonical($kind,$moves,$normalized);
+        $refundCaseId=$p['refund_case_id']??null;
+        if (($kind==='REFUND'&&(!is_string($refundCaseId)||preg_match('/^[a-f0-9]{64}$/D',$refundCaseId)!==1))
+            ||($kind==='TRANSFER'&&$refundCaseId!==null)) throw new \DomainException('REVIEW: invalid refund registration identity');
+        $expected=self::canonical($kind,$moves,$normalized,$refundCaseId);
         if (($p['operation']??null)!==$expected['operation']||($p['sha256']??null)!==$expected['sha256'])
             throw new \DomainException('REVIEW: journal digest changed');
         return $expected;
@@ -124,7 +129,11 @@ final class TransitionalEnrollmentPaymentProjection
         self::transaction($db);
         if (!method_exists($workflow,'verifiedSettledTransitionalProjectionPlan'))
             throw new \LogicException('Missing #2180 settled projection dependency');
+        $ids=array_keys($baseline);
+        foreach ($ids as $id) if (!self::id($id)) throw new \DomainException('Invalid baseline enrollment');
+        SensitiveDiscountPaymentFence::lockAndAssertIds($db,$ids);
         $proof=$workflow->verifiedSettledTransitionalProjectionPlan($caseId);
+        if (($proof['case_id']??null)!==$caseId) throw new \DomainException('REVIEW: refund registration identity changed');
         $ids=[];
         foreach ($proof['enrollments'] as $entry) foreach ($entry['movement_uuids'] as $id) $ids[]=$id;
         return $this->prepare($db,'REFUND',$ids,$baseline,$audit,$proof,false);
@@ -136,7 +145,7 @@ final class TransitionalEnrollmentPaymentProjection
         $ids=array_keys($baseline);
         foreach ($ids as $id) if (!self::id($id)) throw new \DomainException('Invalid baseline enrollment');
         SensitiveDiscountPaymentFence::lockAndAssertIds($db,$ids);
-        $plan=self::plan($kind,$this->effects($db,$kind,$moves,$refund),$baseline);
+        $plan=self::plan($kind,$this->effects($db,$kind,$moves,$refund),$baseline,$refund['case_id']??null);
         $existing=$this->load($db,$plan['operation']);
         if ($existing!==null) {
             if ($existing['plan']!==$plan) throw new \DomainException('REVIEW: changed projection intent');
@@ -144,8 +153,30 @@ final class TransitionalEnrollmentPaymentProjection
         }
         if ($replay) throw new \DomainException('REVIEW: prior transfer has no durable projection intent');
         $this->assertNoPending($db,$ids);
+        // An ACK on an earlier manifest does not authorize projecting any
+        // of its movement UUIDs again as part of a different manifest.
+        foreach ($ids as $id) {
+            foreach ($plan['movements'] as $movement) {
+                if (self::rows($db,"SELECT UUID_EVENT FROM sif_audit_event
+                    WHERE RESOURCE_TYPE=? AND RESOURCE_ID=? AND ACTION=?
+                    AND JSON_CONTAINS(CHANGESET_JSON,JSON_QUOTE(?),'$.movements')
+                    LIMIT 1 FOR UPDATE",[self::RESOURCE,(string)$id,self::PREPARE,$movement])!==[])
+                    throw new \DomainException('REVIEW: movement already belongs to a projection');
+            }
+        }
         $this->assertLedger($db,$plan);
-        foreach ($plan['rows'] as $row) $this->append($db,$audit,$plan,$row,self::PREPARE,'PENDING',null);
+        $sp='fund1986_intent_'.bin2hex(random_bytes(8));
+        if ($db->exec('SAVEPOINT '.$sp)===false) throw new \RuntimeException('Intent savepoint unavailable');
+        try {
+            foreach ($plan['rows'] as $row) $this->append($db,$audit,$plan,$row,self::PREPARE,'PENDING',null);
+            if ($db->exec('RELEASE SAVEPOINT '.$sp)===false) throw new \RuntimeException('Intent savepoint release failed');
+        } catch (\Throwable $e) {
+            if ($db->inTransaction()) {
+                if ($db->exec('ROLLBACK TO SAVEPOINT '.$sp)===false||$db->exec('RELEASE SAVEPOINT '.$sp)===false)
+                    throw new \RuntimeException('Intent rollback failed; rollback owning transaction',0,$e);
+            }
+            throw $e;
+        }
         return $plan;
     }
 
@@ -244,6 +275,16 @@ final class TransitionalEnrollmentPaymentProjection
             foreach ($p['rows'] as $row) $current[$row['enrollment_id']]=$this->webRow($web,$row);
             if ($allChannelFence($sif,$web,$p)!==true||!$sif->inTransaction()||!$web->inTransaction())
                 throw new \DomainException('REVIEW: all-channel fence unavailable');
+            // The producer/fence must revalidate the settled refund using
+            // refund_case_id. Independently re-read the transfer's exact
+            // immutable effects and compare the entire original plan.
+            if ($p['kind']==='TRANSFER') {
+                $base=[];
+                foreach ($p['rows'] as $row) $base[$row['enrollment_id']]=[
+                    'idpag'=>$row['idpag'],'before_cents'=>$row['before_cents']];
+                if (self::plan('TRANSFER',$this->effects($sif,'TRANSFER',$p['movements'],null),$base)!==$p)
+                    throw new \DomainException('REVIEW: persisted transfer changed');
+            }
             $this->assertLedger($sif,$p);
             foreach ($p['rows'] as $row) {
                 $id=$row['enrollment_id'];
@@ -299,6 +340,19 @@ final class TransitionalEnrollmentPaymentProjection
             throw new \DomainException('REVIEW: shared or changed IDPAG');
         return $rows[0];
     }
+    /** Compare both locked pre-mutation ledger amounts with the trusted WEB baseline. */
+    public function assertBaselineLedger(PDO $db,array $baseline):void
+    {
+        self::transaction($db);
+        $repo=new EnrollmentFundMovementRepository(new UuidGenerator());
+        foreach ($baseline as $id=>$row) {
+            $before=$row['before_cents']??null;
+            if (!self::id($id)||!self::moneyInt($before)||!self::id($row['idpag']??null)
+                ||self::cents($repo->availableAmountForInscription($db,$id,true))!==$before)
+                throw new \DomainException('REVIEW: pre-transfer ledger differs from WEB baseline');
+        }
+    }
+
     private function assertLedger(PDO $db,array $p):void
     {
         $repo=new EnrollmentFundMovementRepository(new UuidGenerator());

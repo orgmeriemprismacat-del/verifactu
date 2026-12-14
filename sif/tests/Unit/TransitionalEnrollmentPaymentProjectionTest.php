@@ -27,8 +27,9 @@ final class TransitionalEnrollmentPaymentProjectionTest
     public function testRefundAndRecovery():void
     {
         $p=P::plan('REFUND',[['movement_uuid'=>self::A,'origin'=>1,'destination'=>null,'cents'=>3000]],
-            [1=>['idpag'=>11,'before_cents'=>10000]]);
+            [1=>['idpag'=>11,'before_cents'=>10000]],str_repeat('a',64));
         Assert::same(7000,$p['rows'][0]['after_cents']);
+        Assert::same(str_repeat('a',64),P::normalizeStored($p)['refund_case_id']);
         Assert::same('APPLY',P::disposition(10000,10000,7000));
         Assert::same('ALREADY_APPLIED',P::disposition(7000,10000,7000));
         Assert::same('REVIEW',P::disposition(8000,10000,7000));
