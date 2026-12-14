@@ -19,6 +19,7 @@ final class CronWorkerAlertMonitor
         'avisos-interns-curs-preparar-cua-last.json' => 'Preparar avisos interns CURS',
         'correus-avisos-interns-curs-last.json' => 'Correus avisos interns CURS',
         'correus-confirmacio-pagament-curs-last.json' => 'Correus confirmacio pagament CURS',
+        'correus-confirmacio-pagament-regal-last.json' => 'Correus confirmacio pagament REGAL',
         'correus-descomptes-documentals-last.json' => 'Correus descomptes documentals',
         'correus-docent-novell-last.json' => 'Correus docent novell',
         'correus-incidencies-aeat-last.json' => 'Correus incidencies AEAT',

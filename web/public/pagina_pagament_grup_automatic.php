@@ -15,6 +15,7 @@ require_once (is_file(__DIR__ . '/../app/PrismaWebLayout.php') ? __DIR__ . '/../
 <script src="/js1619773569/pay-browser-privacy.js?ver=1"></script>
 <script defer src="/js1619773569/fontawesome-free-7.3.1.min.js"></script>
 <script src="/js1619773569/prisma-pay.js?ver=2"></script>
+<script src="/js1619773569/fresh-paid-access-code.js?ver=20261213-uc2172"></script>
 
 
 		<meta charset="utf-8">
@@ -45,6 +46,20 @@ require_once (is_file(__DIR__ . '/../app/PrismaWebLayout.php') ? __DIR__ . '/../
           .prisma-pay-group-error a{color:#305d9a;text-decoration:underline;font-weight:600}
           .prisma-pay-group-error .prisma-pay-group-reference{font-size:.95rem;overflow-wrap:anywhere}
           @media(max-width:575px){.prisma-route-fallback-head{padding:16px;gap:12px}.prisma-route-fallback-head span{font-size:.8rem}body[data-prisma-pay-page="grouped"]>#cnt-pagament-inscripcio.prisma-pay-group-error-state{padding-top:24px;padding-bottom:24px}.prisma-pay-group-error{padding:24px 18px}.prisma-pay-group-error h2{font-size:1.45rem}}
+          /* GRUP payment summary uses the same full-width layout as CURS.
+             Local styling keeps PAY deployment independent of WEB CSS caching. */
+          .prisma-group-summary{box-sizing:border-box;width:100%;max-width:none;margin:15px 0 24px;padding:16px 18px;border:1px solid #dce3eb;border-radius:5px;background:#fff;box-shadow:0 3px 13px rgba(36,57,84,.055)}
+          .prisma-group-summary h3,.prisma-group-summary h2{margin:0 0 15px;font-size:1.12rem;color:#444;font-weight:700}
+          .prisma-group-summary .prisma-installment-figures{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0}
+          .prisma-group-summary .prisma-installment-figures>div{display:flex;flex-direction:column;align-items:center;text-align:center;min-width:0;gap:5px;padding:5px 8px 12px}
+          .prisma-group-summary .prisma-installment-figures>div+div{border-left:1px solid #e1e5eb}
+          .prisma-group-summary .prisma-installment-figures span{font-size:.9rem;color:#596574}
+          .prisma-group-summary .prisma-installment-figures strong{font-size:1.45rem;font-weight:700;color:#454b55;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+          .prisma-group-summary .prisma-installment-figures>div:nth-child(2) strong{color:#25724a}
+          .prisma-group-summary .prisma-installment-track{height:8px;margin-top:10px;border-radius:12px;background:#e2e7ee;overflow:hidden}
+          .prisma-group-summary .prisma-installment-track span{display:block;height:100%;background:#496baa;border-radius:12px}
+          .prisma-group-summary .prisma-installment-caption{display:flex;justify-content:space-between;margin-top:8px;color:#667386;font-size:.84rem}
+          @media(max-width:575px){.prisma-group-summary{padding:12px 8px}.prisma-group-summary .prisma-installment-figures>div{padding:5px 3px 10px}.prisma-group-summary .prisma-installment-figures span{font-size:.76rem}.prisma-group-summary .prisma-installment-figures strong{font-size:1.12rem}}
         </style>
 		<script src="/js1619773569/jquery-3.5.1.min.js"></script>
 	</head>
@@ -70,7 +85,7 @@ require_once (is_file(__DIR__ . '/../app/PrismaWebLayout.php') ? __DIR__ . '/../
 			$('head').append(footerCSS);
 		</script>
 		<link rel='stylesheet' href='<?= PrismaPayUrls::webBase() ?>/css1619773569/pagamentGrup.min.css?ver=5.3-uc015-uc1764-grouped-otp-20261116' />
-		<script async src="/js1619773569/mostrarPagamentGrupAutomatic.min.js?ver=pay-uc015-uc1764-grouped-otp-20261116-uc1764-mask-20261117"></script>
+		<script async src="/js1619773569/mostrarPagamentGrupAutomatic.min.js?ver=pay-uc015-uc1764-grouped-otp-20261116-uc1764-mask-20261117-legacy-recovery-20261211-uc2172-20261213"></script>
 		<script async src="<?= PrismaPayUrls::webBase() ?>/js1619773569/lazysizes.min.js?ver=1.0"></script>
 		<script async src="/js1619773569/bootstrap-4.5.0.min.js"></script>
 	</body>

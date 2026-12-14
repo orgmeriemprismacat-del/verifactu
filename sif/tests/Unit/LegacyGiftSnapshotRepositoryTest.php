@@ -36,6 +36,21 @@ final class LegacyGiftSnapshotRepositoryTest
         Assert::stringContainsString('WHERE CODI = ?', $db->preparedSql[0]);
     }
 
+    public function testFiscalReviewReadsBuyerClassificationWithoutChangingDefaultSnapshot(): void
+    {
+        $gift = $this->giftRow();
+        $typed = $gift + ['TIPUS_DOCUMENT_COMPRADOR' => 'PASSAPORT', 'PAIS_EMISSOR_DOCUMENT_COMPRADOR' => 'FR'];
+        $db = new LegacyGiftSpyPdo([$gift, $typed, $gift]);
+        $repo = new LegacyGiftSnapshotRepository();
+        $normal = $repo->loadById($db, 77);
+        Assert::same(false, array_key_exists('TIPUS_DOCUMENT_COMPRADOR', $normal['gift']));
+        Assert::same(false, str_contains($db->preparedSql[0], 'TIPUS_DOCUMENT_COMPRADOR'));
+        $review = $repo->loadById($db, 77, true);
+        Assert::same('PASSAPORT', $review['gift']['TIPUS_DOCUMENT_COMPRADOR']);
+        Assert::stringContainsString('TIPUS_DOCUMENT_COMPRADOR, PAIS_EMISSOR_DOCUMENT_COMPRADOR', $db->preparedSql[1]);
+        Assert::throws(SifException::class, fn() => $repo->loadById($db, 77, true), 503);
+    }
+
     public function testRejectsInvalidIdBeforeQueryingLegacy(): void
     {
         $db = new LegacyGiftSpyPdo([]);
@@ -56,6 +71,30 @@ final class LegacyGiftSnapshotRepositoryTest
         }, 422);
 
         Assert::same([], $db->preparedSql);
+    }
+
+    public function testRejectsAmbiguousGiftCodeDuringFiscalRecovery(): void
+    {
+        $first = $this->giftRow() + ['TIPUS_DOCUMENT_COMPRADOR' => null, 'PAIS_EMISSOR_DOCUMENT_COMPRADOR' => null];
+        $second = array_replace($first, ['ID' => 78, 'NIFC' => 'AB/123', 'TIPUS_DOCUMENT_COMPRADOR' => 'PASSAPORT', 'PAIS_EMISSOR_DOCUMENT_COMPRADOR' => 'FR']);
+        $db = new LegacyGiftSpyPdo([[$first, $second]]);
+
+        Assert::throws(SifException::class, fn() => (new LegacyGiftSnapshotRepository())->loadByCode($db, 'REGAL-77', true), 409);
+        Assert::stringContainsString('LIMIT 2', $db->preparedSql[0]);
+    }
+
+    public function testRejectsMissingGiftSnapshot(): void
+    {
+        $db = new LegacyGiftSpyPdo([]);
+        Assert::throws(SifException::class, fn() => (new LegacyGiftSnapshotRepository())->loadById($db, 77), 409);
+    }
+
+    public function testReadErrorIsUnavailableEvenWithPlausibleOrEmptyRows(): void
+    {
+        foreach ([[], [$this->giftRow()]] as $rows) {
+            $db = new LegacyGiftSpyPdo($rows, 'HY000');
+            Assert::throws(SifException::class, fn() => (new LegacyGiftSnapshotRepository())->loadById($db, 77), 503);
+        }
     }
 
     private function giftRow(): array
@@ -85,7 +124,7 @@ final class LegacyGiftSpyPdo extends \PDO
     public array $preparedSql = [];
     public array $executedParams = [];
 
-    public function __construct(private array $rows)
+    public function __construct(private array $rows, public string $sqlState = '00000')
     {
     }
 
@@ -113,7 +152,7 @@ final class LegacyGiftSpyPdo extends \PDO
 
 final class LegacyGiftSpyStatement extends \PDOStatement
 {
-    private mixed $row = null;
+    private array $rows = [];
 
     public function __construct(private LegacyGiftSpyPdo $db)
     {
@@ -122,16 +161,26 @@ final class LegacyGiftSpyStatement extends \PDOStatement
     public function execute(?array $params = null): bool
     {
         $this->db->recordParams($params);
-        $this->row = $this->db->nextRow();
+        $result = $this->db->nextRow();
+        $this->rows = $result === false ? [] : (array_is_list($result) ? $result : [$result]);
 
         return true;
     }
 
     public function fetch(int $mode = \PDO::FETCH_DEFAULT, int $cursorOrientation = \PDO::FETCH_ORI_NEXT, int $cursorOffset = 0): mixed
     {
-        $row = $this->row;
-        $this->row = false;
+        return array_shift($this->rows) ?? false;
+    }
 
-        return $row;
+    public function fetchAll(int $mode = \PDO::FETCH_DEFAULT, mixed ...$args): array
+    {
+        $rows = $this->rows;
+        $this->rows = [];
+        return $rows;
+    }
+
+    public function errorCode(): ?string
+    {
+        return $this->db->sqlState;
     }
 }

@@ -19,7 +19,7 @@ $base = [
 $cases = [
     'paid_positive' => [['PAGAMENT' => '120.00'], true, 'POSITIVE_PAYMENT'],
     'paid_partial' => [['PAGAMENT' => '5.00'], true, 'POSITIVE_PAYMENT'],
-    'gift' => [['A_PAGAR' => '0.00', 'OBSERVACIONS' => 'Ha fet un CURS REGAL'], true, 'GIFT_COURSE'],
+    'gift' => [['A_PAGAR' => '0.00', 'OBSERVACIONS' => 'Ha fet un CURS REGAL', 'GIFT_RECONCILED' => 1], true, 'GIFT_COURSE'],
     'generated_integer_one' => [['GENERAT' => 1], true, 'GENERATED'],
     'generated_string_one' => [['GENERAT' => '1'], true, 'GENERATED'],
     'generated_decimal_one' => [['GENERAT' => '1.0'], true, 'GENERATED'],
@@ -40,7 +40,11 @@ $cases = [
     'invoice_only_does_not_count' => [['FACTURA_RELACIONADA' => 901], false, 'NO_ELIGIBLE_HISTORY'],
     'generated_text_but_paid_eligible' => [['GENERAT' => 'no', 'PAGAMENT' => '20.00'], true, 'POSITIVE_PAYMENT'],
     'zero_due_without_gift_denied' => [['A_PAGAR' => '0.00', 'PAGAMENT' => '0.00'], false, 'NO_ELIGIBLE_HISTORY'],
-    'zero_due_gift_allowed' => [['A_PAGAR' => '0.00', 'OBSERVACIONS' => 'curs regal'], true, 'GIFT_COURSE'],
+    'zero_due_gift_allowed' => [['A_PAGAR' => '0.00', 'OBSERVACIONS' => 'curs regal', 'GIFT_RECONCILED' => 1], true, 'GIFT_COURSE'],
+    'gift_r_pending_generated' => [['INSC_CURS' => 'R', 'A_PAGAR' => 0, 'GENERAT' => 1], false, 'NO_ELIGIBLE_HISTORY'],
+    'gift_r_reconciled' => [['INSC_CURS' => 'R', 'A_PAGAR' => 0, 'GIFT_RECONCILED' => '1'], true, 'GIFT_COURSE'],
+    'gift_legacy_pending_generated' => [['OBSERVACIONS' => 'CURS REGAL', 'A_PAGAR' => 0, 'GENERAT' => 1], false, 'NO_ELIGIBLE_HISTORY'],
+    'gift_type_r_pending_paid' => [['TIPUS_INSC' => 'R', 'PAGAMENT' => 120], false, 'NO_ELIGIBLE_HISTORY'],
     'generated_but_status_d_denied' => [['GENERAT' => 1, 'INSC_CURS' => 'D'], false, 'NO_ELIGIBLE_HISTORY'],
 ];
 

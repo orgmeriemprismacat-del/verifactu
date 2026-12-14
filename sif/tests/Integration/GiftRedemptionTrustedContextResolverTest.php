@@ -9,6 +9,7 @@ use Prisma\Sif\Exception\SifException;
 use Prisma\Sif\Repository\CommercialEntitlementRepository;
 use Prisma\Sif\Service\GiftRedemptionTrustedContextResolver;
 use Prisma\Sif\Tests\Support\Assert;
+use Prisma\Sif\Tests\Support\GiftDestinationCatalogFixture;
 use Prisma\Sif\Tests\Support\TestDatabase;
 
 final class GiftRedemptionTrustedContextResolverTest
@@ -43,18 +44,7 @@ final class GiftRedemptionTrustedContextResolverTest
     public function testGenericHoursGiftAllowsChosenCourseWithMatchingEditionHours(): void
     {
         [$db, $code] = $this->fixture();
-        $db->exec(
-            'CREATE TEMPORARY TABLE curs (
-                CURS VARCHAR(80) NOT NULL,
-                ANY INT NOT NULL,
-                MES VARCHAR(12) NOT NULL,
-                HORES INT NOT NULL
-            )'
-        );
-        $db->exec(
-            "INSERT INTO curs (CURS, ANY, MES, HORES)
-             VALUES ('COURSE-TEST', 2026, '09', 30)"
-        );
+        GiftDestinationCatalogFixture::replaceCourses($db, [['COURSE-TEST', 2026, '09', 30]]);
         $db->exec("UPDATE regal SET CCURS='30'");
         $this->setImmutableGiftTarget($db, '30');
 
@@ -68,18 +58,7 @@ final class GiftRedemptionTrustedContextResolverTest
     public function testGenericHoursGiftRejectsChosenCourseWithDifferentEditionHours(): void
     {
         [$db, $code] = $this->fixture();
-        $db->exec(
-            'CREATE TEMPORARY TABLE curs (
-                CURS VARCHAR(80) NOT NULL,
-                ANY INT NOT NULL,
-                MES VARCHAR(12) NOT NULL,
-                HORES INT NOT NULL
-            )'
-        );
-        $db->exec(
-            "INSERT INTO curs (CURS, ANY, MES, HORES)
-             VALUES ('COURSE-TEST', 2026, '09', 30)"
-        );
+        GiftDestinationCatalogFixture::replaceCourses($db, [['COURSE-TEST', 2026, '09', 30]]);
         $db->exec("UPDATE regal SET CCURS='40'");
         $this->setImmutableGiftTarget($db, '40');
 
@@ -89,6 +68,112 @@ final class GiftRedemptionTrustedContextResolverTest
             ))->resolve($db, $db, 501, $code);
         }, 409);
     }
+
+    public function testConcreteGiftAllowsAlternateCourseWithSameStableHours(): void
+    {
+        [$db, $code] = $this->fixture();
+        $this->createLegacyCourseMatrix($db, [
+            ['ORIGINAL-COURSE', 2025, '09', 30],
+            ['ORIGINAL-COURSE', 2026, '08', 30],
+            ['COURSE-TEST', 2026, '09', 30],
+        ]);
+        $db->exec("UPDATE regal SET CCURS='ORIGINAL-COURSE'");
+        $this->setImmutableGiftTarget($db, 'ORIGINAL-COURSE');
+
+        $context = (new GiftRedemptionTrustedContextResolver(
+            new CommercialEntitlementRepository(new UuidGenerator())
+        ))->resolve($db, $db, 501, $code);
+
+        Assert::same('COURSE-TEST', $context['trusted_price_snapshot']['product_code']);
+    }
+
+
+    public function testConcreteGiftRejectsAlternateCourseWithDifferentHours(): void
+    {
+        [$db, $code] = $this->fixture();
+        $this->createLegacyCourseMatrix($db, [
+            ['ORIGINAL-COURSE', 2025, '09', 30],
+            ['ORIGINAL-COURSE', 2026, '08', 30],
+            ['COURSE-TEST', 2026, '09', 40],
+        ]);
+        $db->exec("UPDATE regal SET CCURS='ORIGINAL-COURSE'");
+        $this->setImmutableGiftTarget($db, 'ORIGINAL-COURSE');
+
+        Assert::throws(SifException::class, function () use ($db, $code): void {
+            (new GiftRedemptionTrustedContextResolver(
+                new CommercialEntitlementRepository(new UuidGenerator())
+            ))->resolve($db, $db, 501, $code);
+        }, 409);
+    }
+
+
+    public function testRejectsLegacyGiftTargetMutatedAfterImmutablePurchaseSnapshot(): void
+    {
+        [$db, $code] = $this->fixture();
+        $db->exec("UPDATE regal SET CCURS='OTHER-COURSE'");
+
+        Assert::throws(SifException::class, function () use ($db, $code): void {
+            (new GiftRedemptionTrustedContextResolver(
+                new CommercialEntitlementRepository(new UuidGenerator())
+            ))->resolve($db, $db, 501, $code);
+        }, 409);
+    }
+
+
+    public function testConcreteGiftRejectsAmbiguousOriginalCourseHours(): void
+    {
+        [$db, $code] = $this->fixture();
+        $this->createLegacyCourseMatrix($db, [
+            ['ORIGINAL-COURSE', 2025, '09', 30],
+            ['ORIGINAL-COURSE', 2026, '08', 40],
+            ['COURSE-TEST', 2026, '09', 30],
+        ]);
+        $db->exec("UPDATE regal SET CCURS='ORIGINAL-COURSE'");
+        $this->setImmutableGiftTarget($db, 'ORIGINAL-COURSE');
+
+        Assert::throws(SifException::class, function () use ($db, $code): void {
+            (new GiftRedemptionTrustedContextResolver(
+                new CommercialEntitlementRepository(new UuidGenerator())
+            ))->resolve($db, $db, 501, $code);
+        }, 409);
+    }
+
+
+    public function testConcreteGiftRejectsMissingOriginalCourseHours(): void
+    {
+        [$db, $code] = $this->fixture();
+        $this->createLegacyCourseMatrix($db, [
+            ['COURSE-TEST', 2026, '09', 30],
+        ]);
+        $db->exec("UPDATE regal SET CCURS='ORIGINAL-COURSE'");
+        $this->setImmutableGiftTarget($db, 'ORIGINAL-COURSE');
+
+        Assert::throws(SifException::class, function () use ($db, $code): void {
+            (new GiftRedemptionTrustedContextResolver(
+                new CommercialEntitlementRepository(new UuidGenerator())
+            ))->resolve($db, $db, 501, $code);
+        }, 409);
+    }
+
+
+    public function testConcreteGiftRejectsMissingDestinationEdition(): void
+    {
+        [$db, $code] = $this->fixture();
+        $this->createLegacyCourseMatrix($db, [
+            ['ORIGINAL-COURSE', 2025, '09', 30],
+            ['ORIGINAL-COURSE', 2026, '08', 30],
+            ['COURSE-TEST', 2026, '10', 30],
+        ]);
+        $db->exec("UPDATE regal SET CCURS='ORIGINAL-COURSE'");
+        $this->setImmutableGiftTarget($db, 'ORIGINAL-COURSE');
+
+        Assert::throws(SifException::class, function () use ($db, $code): void {
+            (new GiftRedemptionTrustedContextResolver(
+                new CommercialEntitlementRepository(new UuidGenerator())
+            ))->resolve($db, $db, 501, $code);
+        }, 409);
+    }
+
 
     public function testRejectsGiftAlreadyClaimedByAnotherCanonicalParticipant(): void
     {
@@ -104,6 +189,12 @@ final class GiftRedemptionTrustedContextResolverTest
             ))->resolve($db, $db, 501, $code);
         }, 409);
     }
+
+    private function createLegacyCourseMatrix(\PDO $db, array $rows): void
+    {
+        GiftDestinationCatalogFixture::replaceCourses($db, $rows);
+    }
+
 
     private function setImmutableGiftTarget(\PDO $db, string $target): void
     {
@@ -127,6 +218,7 @@ final class GiftRedemptionTrustedContextResolverTest
     private function fixture(): array
     {
         $db = TestDatabase::fresh();
+        GiftDestinationCatalogFixture::create($db, 'COURSE-TEST', 2026, '09');
         $code = 'GIFT-CONTEXT-001';
         $hash = hash('sha256', $code);
 
@@ -136,10 +228,13 @@ final class GiftRedemptionTrustedContextResolverTest
                 ANY INT NOT NULL,
                 MES VARCHAR(12) NOT NULL,
                 CURS VARCHAR(80) NOT NULL,
-                DNI VARCHAR(20) NOT NULL,
+                DNI VARCHAR(30) NOT NULL,
+                TIPUS_DOCUMENT VARCHAR(24) NULL,
+                PAIS_EMISSOR_DOCUMENT CHAR(2) NULL,
                 A_PAGAR DECIMAL(12,2) NOT NULL,
                 FACTURA_RELACIONADA VARCHAR(30) NULL,
                 pag_observacions VARCHAR(255) NULL,
+                TIPUS_INSC VARCHAR(1) NOT NULL DEFAULT "I",
                 OBSERVACIONS VARCHAR(255) NULL
             )'
         );

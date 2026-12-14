@@ -82,6 +82,90 @@ final class RedsysDeniedPaymentRetryLink
         return $url;
     }
 
+    /** Both REGAL roles must revalidate the unpaid reservation, without issuing a token. */
+    public function assertGiftUnpaid(\PDO $sif, \PDO $web, array $bank, array $snapshot): array
+    {
+        if (!RedsysDeniedPaymentNoticePolicy::giftEnabled()
+            || $sif->inTransaction() || $web->inTransaction()
+            || $sif->getAttribute(\PDO::ATTR_ERRMODE) !== \PDO::ERRMODE_EXCEPTION
+            || $web->getAttribute(\PDO::ATTR_ERRMODE) !== \PDO::ERRMODE_EXCEPTION) {
+            throw SifException::forbidden('Denied gift mail context unavailable');
+        }
+        $sifDb = $sif->query('SELECT DATABASE()');
+        if (!$sifDb instanceof \PDOStatement || $sifDb->fetchColumn() !== RedsysDeniedPaymentNoticePolicy::sifDatabase()) {
+            throw SifException::forbidden('Denied gift mail SIF environment mismatch');
+        }
+        $db = $web->query('SELECT DATABASE()');
+        if (!$db instanceof \PDOStatement || !in_array($db->fetchColumn(), RedsysDeniedPaymentNoticePolicy::webDatabases(), true)) {
+            throw SifException::forbidden('Denied gift mail WEB environment mismatch');
+        }
+        $source=(string)($bank['SOURCE_ID']??'');
+        $recipient=RedsysDeniedPaymentNoticePolicy::recipient(
+            RedsysDeniedPaymentNoticePolicy::GIFT_BUYER,$snapshot,0,$source
+        );
+        $giftId=(int)$source;
+        RedsysGiftPaymentIntentService::assertNoCoveredPurchase($sif,$giftId);
+        $q=$web->prepare('SELECT ID, MAILC, CODI, IMPORT, FACT_REL, USAT FROM regal WHERE ID=? LIMIT 2');
+        if (!$q || !$q->execute([$giftId])) throw SifException::unavailable('Denied gift source unavailable');
+        $rows=$q->fetchAll(\PDO::FETCH_ASSOC);
+        $g=$rows[0]??[];
+        $frozen=$snapshot['gift'];
+        if(count($rows)!==1 || (string)$g['ID']!==$source
+            || !in_array(trim((string)$g['FACT_REL']),['','0'],true)
+            || !in_array(trim((string)$g['USAT']),['','0'],true)
+            || !hash_equals($recipient['email'],strtolower(trim((string)$g['MAILC'])))
+            || !is_string($g['CODI']) || trim($g['CODI'])==='' || !is_string($frozen['CODI']??null)
+            || !hash_equals(trim($frozen['CODI']),trim($g['CODI']))
+            || CourseLegacyNoticePolicy::cents($g['IMPORT'])!==CourseLegacyNoticePolicy::cents($frozen['IMPORT'])) {
+            throw SifException::conflict('Denied gift no longer matches unpaid original reservation');
+        }
+        return $g;
+    }
+
+    /** REGAL has no IDPAG. Never retire or create a bank attempt from mail. */
+    public function gift(\PDO $sif, \PDO $web, array $bank, array $snapshot): ?string
+    {
+        $g=$this->assertGiftUnpaid($sif,$web,$bank,$snapshot);
+        $source=(string)$bank['SOURCE_ID'];
+        $giftId=(int)$source;
+        // Read-only preflight of the authenticated checkout's retirement.
+        // Do not unlink the order or create a new bank attempt from mail.
+        $current=(new \Prisma\Sif\Repository\LegacyGiftSnapshotRepository())->loadById($web,$giftId);
+        if (!(new SignedDeniedGiftIntentRetirement())->canRetry($sif,$giftId,$current['gift'],$bank,$snapshot)) return null;
+        // A valid signed bank refusal is not enough if the recovered buyer OTP
+        // is not available in PROD. Never advertise a link with a known disabled gate.
+        if (getenv('SIF_ENV') === 'production') {
+            if (!PaymentAccessOtpService::giftEnabled()) return null;
+            $history=$sif->prepare("SELECT 1 FROM payment_access_contact WHERE SOURCE_TYPE='REGAL' AND IDPAG=? LIMIT 1");
+            if (!$history || !$history->execute([$giftId])) return null;
+            if ($history->fetchColumn() !== false) return null;
+            try {
+                (new CoursePaymentLegacySmtpProfile())->resolve($web, 'production', false, false, true);
+            } catch (\Throwable) {
+                return null;
+            }
+        }
+        $key=$this->paymentKey($web);
+        $root=realpath((string)getenv('SIF_PAY_WEB_ROOT'));
+        $public=realpath(dirname(__DIR__,2).'/public');
+        if($root===false || $public===false || !is_dir($root) || $root===$public
+            || str_starts_with($root,$public.DIRECTORY_SEPARATOR)
+            || str_starts_with($public,$root.DIRECTORY_SEPARATOR)) throw SifException::unavailable('Private gift checkout unavailable');
+        $codec=$root.'/GiftLegacyLinkToken.php';
+        if(!is_file($codec)||is_link($codec)||realpath($codec)!==$codec) throw SifException::unavailable('Private gift link codec unavailable');
+        require_once $codec;
+        $cache='REGAL|'.getenv('SIF_ENV').'|'.$source.'|'.$bank['DS_ORDER'].'|'.hash('sha256',$key).'|'.hash('sha256',trim($g['CODI']));
+        if(!isset(self::$withinWorker[$cache])){
+            $token=\GiftLegacyLinkToken::issue(trim($g['CODI']),$key,'payment');
+            if(!preg_match('/^v2\.[A-Za-z0-9_-]{20,1000}$/D',$token)) throw SifException::unavailable('Gift retry capability invalid');
+            $host=RedsysDeniedPaymentNoticePolicy::giftPayHost();
+            if ($host === null) throw SifException::forbidden('Gift retry environment unavailable');
+            $base='https://'.$host;
+            self::$withinWorker[$cache]=$base.'/regal/pagament/'.$token;
+        }
+        return self::$withinWorker[$cache];
+    }
+
     private function paymentKey(\PDO $web): string
     {
         $stmt = $web->prepare(

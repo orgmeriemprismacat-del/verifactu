@@ -36,6 +36,27 @@ final class LegacyGiftInvoicePayloadBuilder
             }
         }
 
+        // A partially present confirmation is not a historical snapshot.
+        // Never silently substitute the buyer for the fiscal recipient.
+        $hasConfirmedBilling = array_key_exists('confirmed_billing', $snapshot);
+        foreach (['declared_payer', 'billing_confirmed_at', 'confirmed_gift_scope', 'fiscal_checkout_evidence'] as $field) {
+            if (array_key_exists($field, $snapshot) && !$hasConfirmedBilling) {
+                throw SifException::conflict('Gift fiscal recipient confirmation is missing');
+            }
+        }
+
+        // Typed (or partially classified) buyer data is not fiscal evidence.
+        if (!$hasConfirmedBilling && (($gift['TIPUS_DOCUMENT_COMPRADOR'] ?? null) !== null
+            || ($gift['PAIS_EMISSOR_DOCUMENT_COMPRADOR'] ?? null) !== null)) {
+            throw SifException::conflict('Gift buyer document requires independent fiscal recipient confirmation');
+        }
+
+        // Online confirmation must identify the same commercial object at
+        // settlement, even if cutover is OFF or the checkout is now expired.
+        // Manual confirmation contains only confirmed_billing; completely
+        // historic snapshots retain their existing compatibility path.
+        $this->assertFrozenOnlineScope($snapshot, $giftId, $amount, $code);
+
         $payload = [
             'idempotency_key' => 'LEGACY|REGAL|ID:' . $giftId,
             'series' => 'A',
@@ -44,7 +65,7 @@ final class LegacyGiftInvoicePayloadBuilder
             'source_type' => 'REGAL',
             'source_channel' => 'REDSYS',
             'created_by' => 'legacy-gift',
-            'billing' => isset($snapshot['confirmed_billing'])
+            'billing' => $hasConfirmedBilling
                 ? $this->confirmedBilling($snapshot['confirmed_billing'])
                 : $this->billing($gift),
             'totals' => $this->totals($amount),
@@ -70,6 +91,30 @@ final class LegacyGiftInvoicePayloadBuilder
         }
 
         return $payload;
+    }
+
+    private function assertFrozenOnlineScope(array $snapshot, int $giftId, string $amount, string $code): void
+    {
+        $online = ['declared_payer', 'billing_confirmed_at', 'confirmed_gift_scope', 'fiscal_checkout_evidence'];
+        if (array_intersect_key($snapshot, array_fill_keys($online, true)) === []) {
+            return;
+        }
+
+        // Do not call checkout normalize(): its 30-minute admission window
+        // must not expire an already confirmed and paid bank order.
+        GiftCheckoutFiscalEvidence::confirmationHash($snapshot);
+        $scope = $snapshot['confirmed_gift_scope'];
+        ksort($scope, SORT_STRING);
+        $expected = ['amount' => $amount, 'code_sha256' => hash('sha256', $code), 'gift_id' => $giftId];
+        if ($scope !== $expected) {
+            throw SifException::conflict('Frozen gift fiscal confirmation scope mismatch');
+        }
+        if (array_key_exists('fiscal_checkout_evidence', $snapshot)) {
+            if (!is_array($snapshot['fiscal_checkout_evidence'])) {
+                throw SifException::conflict('Invalid frozen gift fiscal evidence');
+            }
+            GiftCheckoutFiscalEvidence::assertSnapshot($snapshot, $snapshot['fiscal_checkout_evidence']);
+        }
     }
 
     private function confirmedBilling(mixed $billing): array
@@ -145,8 +190,18 @@ final class LegacyGiftInvoicePayloadBuilder
         ];
 
         $factRel = $this->optional($gift, ['FACT_REL', 'fact_rel', 'FACTURA_RELACIONADA']);
-        if ($factRel !== null && $factRel !== '') {
-            $relation['factura_relacionada'] = (int) $factRel;
+        // Purchase origin is REGAL:<gift_id>; enrollment only exists after UC-018.
+        // A zero legacy marker is absent, never an invoice relation.
+        if ($factRel !== null && trim((string) $factRel) !== ''
+            && trim((string) $factRel) !== '0'
+        ) {
+            $raw = trim((string) $factRel);
+            if (!ctype_digit($raw) || (int) $raw <= 0
+                || (string) (int) $raw !== $raw
+            ) {
+                throw SifException::validation('Invalid pre-existing gift invoice reference');
+            }
+            $relation['factura_relacionada'] = (int) $raw;
         }
 
         return $relation;

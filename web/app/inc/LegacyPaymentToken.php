@@ -41,7 +41,11 @@ final class LegacyPaymentToken
             throw new RuntimeException('Token de pagament no vàlid.', 400);
         }
 
-        return (int) $plaintext;
+        $id = (int) $plaintext;
+        if ($id < 1 || (string) $id !== $plaintext) {
+            throw new RuntimeException('Token de pagament no vàlid.', 400);
+        }
+        return $id;
     }
 }
 

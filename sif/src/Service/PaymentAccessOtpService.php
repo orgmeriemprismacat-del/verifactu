@@ -36,12 +36,45 @@ final class PaymentAccessOtpService
                 || $legacy->query('SELECT DATABASE()')->fetchColumn() !== 'web_pre')) {
             throw new \RuntimeException('PAYMENT_OTP_PRE_DATABASE_MISMATCH', 503);
         }
+        if (getenv('SIF_ENV') === 'production') {
+            if (!self::giftEnabled()
+                || $sif->inTransaction() || $legacy->inTransaction()
+                || $sif->getAttribute(PDO::ATTR_ERRMODE) !== PDO::ERRMODE_EXCEPTION
+                || $legacy->getAttribute(PDO::ATTR_ERRMODE) !== PDO::ERRMODE_EXCEPTION
+                || $sif->query('SELECT DATABASE()')->fetchColumn() !== 'factures'
+                || !in_array($legacy->query('SELECT DATABASE()')->fetchColumn(), ['gestio','web'], true)) {
+                throw new \RuntimeException('PAYMENT_OTP_GIFT_PROD_DATABASE_MISMATCH', 503);
+            }
+        }
     }
 
     public static function enabled(): bool
     {
         return getenv('SIF_PAYMENT_ACCESS_OTP_ENABLED') === '1'
             && in_array(getenv('SIF_ENV'), ['development', 'preproduction'], true);
+    }
+
+    /** Recovered REGAL access: PRE may opt in after its own schema/QA gate. */
+    public static function giftEnabled(): bool
+    {
+        return (self::enabled() || self::giftProductionEnabled())
+            && getenv('SIF_PAYMENT_GIFT_ACCESS_CODE_ENABLED') === '1'
+            && filter_var(getenv('SIF_REDSYS_GIFT_CUTOVER_ENABLED') ?: '0', FILTER_VALIDATE_BOOLEAN)
+            && filter_var(getenv('SIF_REDSYS_GIFT_LEGACY_DRAIN_CONFIRMED') ?: '0', FILTER_VALIDATE_BOOLEAN);
+    }
+
+    /** Separate opt-in: never enable CURS/TALLER or grouped OTP in PROD. */
+    private static function giftProductionEnabled(): bool
+    {
+        $otp = (string) getenv('SIF_PAYMENT_ACCESS_OTP_SECRET');
+        $gift = trim((string) getenv('SIF_UC017_GIFT_CHECKOUT_HMAC_SECRET'));
+        if ($gift === '') $gift = (string) getenv('UC017_GIFT_CHECKOUT_HMAC_SECRET');
+        return getenv('SIF_ENV') === 'production'
+            && getenv('SIF_PAYMENT_GIFT_ACCESS_PROD_ENABLED') === '1'
+            && getenv('SIF_NOTIFICATION_ALLOW_PRODUCTION') === '1'
+            && getenv('SIF_NOTIFICATION_SMTP_ENABLED') === '1'
+            && strlen($otp) >= 32 && !str_contains($otp, '<') && !str_contains($otp, '>')
+            && strlen($gift) >= 32 && !str_contains($gift, '<') && !str_contains($gift, '>');
     }
 
     public static function assertEnabled(): void
@@ -58,18 +91,18 @@ final class PaymentAccessOtpService
     /** Verify exact UC-014 v1 token signature and expiry; no legacy-token promotion. */
     public static function claims(string $token): array
     {
-        self::assertEnabled();
+        // REGAL has its own production opt-in; non-gift tokens still use assertEnabled().
         // REGAL uses the signed existing GiftCheckoutToken format.
         if (preg_match('/^([1-9][0-9]*)\\.([1-9][0-9]*)\\.([A-Za-z0-9_-]{43})$/D', $token, $gift) === 1) {
-            if (getenv('SIF_ENV') !== 'development'
-                || getenv('SIF_PAYMENT_GIFT_ACCESS_CODE_ENABLED') !== '1'
+            if (getenv('SIF_ENV') !== 'production') self::assertEnabled();
+            if (!self::giftEnabled()
                 || (string)(int)$gift[1] !== $gift[1]
                 || (string)(int)$gift[2] !== $gift[2]) {
                 throw new \RuntimeException('PAYMENT_OTP_GIFT_NOT_AVAILABLE', 403);
             }
-            $secret = (string)getenv('SIF_UC017_GIFT_CHECKOUT_HMAC_SECRET');
+            $secret = trim((string)getenv('SIF_UC017_GIFT_CHECKOUT_HMAC_SECRET'));
             if ($secret === '') $secret = (string)getenv('UC017_GIFT_CHECKOUT_HMAC_SECRET');
-            if (strlen($secret) < 32) {
+            if (strlen($secret) < 32 || str_contains($secret, '<') || str_contains($secret, '>')) {
                 throw new \RuntimeException('PAYMENT_OTP_SECRET_MISSING', 503);
             }
             $payload = $gift[1] . '.' . $gift[2];
@@ -83,6 +116,7 @@ final class PaymentAccessOtpService
             return ['idpag'=>(int)$gift[1], 'id_insc'=>(int)$gift[1],
                 'expires_at'=>(int)$gift[2], 'source'=>'REGAL'];
         }
+        self::assertEnabled();
         if (strlen($token) > 256
             || !preg_match('/^v1\.([1-9][0-9]*)\.([1-9][0-9]*)\.([1-9][0-9]*)\.([A-Za-z0-9_-]{43})$/D', $token, $m)) {
             throw new \RuntimeException('PAYMENT_OTP_CHECKOUT_TOKEN_INVALID', 403);
@@ -109,17 +143,31 @@ final class PaymentAccessOtpService
     private function contact(array $claims): array
     {
         if (($claims['source'] ?? null) === 'REGAL') {
+            // The REGAL schema accepts Secretary contact assignments, but
+            // this checkout has no independent delegated buyer/fiscal identity.
+            // Never fall back to the original buyer after ANY assignment or
+            // revocation. A dedicated verified gift-payer flow is required.
+            $history = $this->sif->prepare(
+                "SELECT 1 FROM payment_access_contact
+                 WHERE SOURCE_TYPE='REGAL' AND IDPAG=? LIMIT 1"
+            );
+            $history->execute([$claims['idpag']]);
+            if ($history->fetchColumn() !== false) {
+                throw new \RuntimeException('PAYMENT_OTP_GIFT_PAYER_CHANGED', 403);
+            }
             $q = $this->legacy->prepare(
                 'SELECT ID,NOMC,NIFC,MAILC,IMPORT,FACT_REL FROM regal WHERE ID=? LIMIT 2'
             );
             $q->execute([$claims['idpag']]);
             $rows = $q->fetchAll(PDO::FETCH_ASSOC);
             if (count($rows) !== 1 || (int)$rows[0]['ID'] !== $claims['id_insc']
-                || (int)($rows[0]['FACT_REL'] ?? 0) > 0
+                || !in_array(trim((string)($rows[0]['FACT_REL'] ?? '')), ['', '0'], true)
                 || !is_numeric($rows[0]['IMPORT'] ?? null)
                 || (float)$rows[0]['IMPORT'] <= 0) {
                 throw new \RuntimeException('PAYMENT_OTP_SCOPE_NOT_PAYABLE', 403);
             }
+            // A stale WEB projection cannot authorize access to a paid gift.
+            RedsysGiftPaymentIntentService::assertNoCoveredPurchase($this->sif, $claims['idpag']);
             $row = $rows[0];
             $email = strtolower(trim((string)$row['MAILC']));
             $name = trim((string)$row['NOMC']);
@@ -178,6 +226,19 @@ final class PaymentAccessOtpService
         $overrides = $contact->fetchAll(PDO::FETCH_ASSOC);
         if (count($overrides) > 1) {
             throw new \RuntimeException('PAYMENT_OTP_CONTACT_AMBIGUOUS', 409);
+        }
+        if ($overrides === []) {
+            // A revoked/moved Secretary authorization must not silently
+            // restore the academic email. Check ALL previous contacts for
+            // this source/IDPAG, even if their ID_INSC is inconsistent.
+            $history = $this->sif->prepare(
+                'SELECT 1 FROM payment_access_contact
+                 WHERE SOURCE_TYPE=? AND IDPAG=? LIMIT 1'
+            );
+            $history->execute([$source, $claims['idpag']]);
+            if ($history->fetchColumn() !== false) {
+                throw new \RuntimeException('PAYMENT_OTP_CONTACT_REVOKED', 403);
+            }
         }
         $kind = 'ALUMNE';
         $uuid = '';
@@ -260,13 +321,14 @@ final class PaymentAccessOtpService
         $this->sif->query('SELECT SMTP_DESTINATION_EMAIL FROM payment_access_challenge LIMIT 0');
         $this->diagnosticStage = 'SMTP_PROFILE';
         $environment = (string) getenv('SIF_ENV');
-        $smtp = (new CoursePaymentLegacySmtpProfile())->resolve($this->legacy, $environment);
+        $giftProd = $environment === 'production' && $claims['source'] === 'REGAL' && self::giftEnabled();
+        $smtp = (new CoursePaymentLegacySmtpProfile())->resolve($this->legacy, $environment, false, false, $giftProd);
         $smtp['env'] = $environment;
         $smtp['dev_test_recipient'] =
             strtolower(trim((string) getenv('SIF_DEV_SMTP_TEST_RECIPIENT')));
         $this->diagnosticStage = 'QA_RECIPIENT';
         $actualDestination = CoursePaymentLegacySmtpProfile::deliveryDestination(
-            $environment, $contact['email']
+            $environment, $contact['email'], $giftProd
         );
         $this->diagnosticStage = 'SMTP_TRANSPORT';
         $transport = new NotificationPhpMailerTransport($smtp);

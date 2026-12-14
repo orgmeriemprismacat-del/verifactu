@@ -43,6 +43,8 @@ final class HistoricalGiftEntitlementBackfillServiceTest
         $second = $service->backfillOne($db, $db, 77);
 
         Assert::same('BACKFILLED', $first['status']);
+        $paid = $db->query('SELECT DATA_MOVIMENT FROM payment_transaction')->fetchColumn();
+        Assert::same(\Prisma\Sif\Service\GiftValidityPolicy::expiryFromMovement($paid), $first['expires_at']);
         Assert::same(false, $first['idempotency_reused']);
         Assert::same('ENTITLEMENT_PRESENT', $second['status']);
         Assert::same(true, $second['idempotency_reused']);
@@ -58,6 +60,36 @@ final class HistoricalGiftEntitlementBackfillServiceTest
             "SELECT COUNT(*) FROM commercial_entitlement_event
              WHERE ACTION='ISSUE'"
         )->fetchColumn());
+    }
+
+    public function testMissingHistoricalExpiryRequiresExplicitReconciliation(): void
+    {
+        [$db] = $this->fixture(false, true);
+        $service = $this->service();
+        $first = $service->backfillOne($db, $db, 77);
+        $db->exec('UPDATE commercial_entitlement SET EXPIRES_AT=NULL');
+        $inventory = $service->inventory($db, $db);
+        Assert::same('GIFT_VALIDITY_REVIEW', $inventory['items'][0]['status']);
+        $preview = $service->reconcileExpiry($db, $db, 77);
+        Assert::same(true, $preview['read_only']);
+        Assert::same(false, $preview['changed']);
+        Assert::same($first['expires_at'], $preview['expires_at']);
+        Assert::same(null, $db->query('SELECT EXPIRES_AT FROM commercial_entitlement')->fetchColumn());
+        $original = getenv('SIF_ENV');
+        putenv('SIF_ENV=test');
+        try {
+            Assert::throws(\Prisma\Sif\Exception\SifException::class, fn() =>
+                $service->reconcileExpiry($db, $db, 77, '2000-01-01 00:00:00'), 409);
+            $result = $service->reconcileExpiry($db, $db, 77, $preview['purchase_date']);
+            Assert::same(true, $result['changed']);
+            Assert::same($first['expires_at'], $result['expires_at']);
+            $replay = $service->reconcileExpiry($db, $db, 77, $preview['purchase_date']);
+            Assert::same(false, $replay['changed']);
+            Assert::same(1, (int) $db->query("SELECT COUNT(*) FROM sif_audit_event WHERE ACTION='GIFT_EXPIRY_RECONCILE'")->fetchColumn());
+            Assert::same(1, (int) $db->query('SELECT COUNT(*) FROM commercial_entitlement')->fetchColumn());
+        } finally {
+            putenv($original === false ? 'SIF_ENV' : 'SIF_ENV='.$original);
+        }
     }
 
     public function testUnusedGiftWithoutSifInvoiceBlocksDeploymentInventory(): void
@@ -225,7 +257,7 @@ final class HistoricalGiftEntitlementBackfillServiceTest
                 'method' => 'REDSYS',
                 'source_channel' => 'WEB',
                 'amount' => '120.00',
-                'movement_date' => '2026-08-01 10:00:00',
+                'movement_date' => (new \DateTimeImmutable('now', new \DateTimeZone('Europe/Madrid')))->modify('-30 days')->format('Y-m-d H:i:s'),
                 'reference' => 'HIST-GIFT-77',
                 'allocations' => [[
                     'uuid_factura' => $invoice['uuid_factura'],

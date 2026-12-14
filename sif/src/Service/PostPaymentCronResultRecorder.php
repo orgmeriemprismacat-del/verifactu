@@ -20,6 +20,7 @@ final class PostPaymentCronResultRecorder
         'PDF' => 'postpayment-pdf-last.json',
         'COURSE_SMTP_QA' => 'postpayment-course-mail-last.json',
         'RECEIPT_SMTP_QA' => 'postpayment-receipt-mail-last.json',
+        'GIFT_SMTP_QA' => 'postpayment-gift-mail-last.json',
         'PAYMENT_DENIED_MAIL_QA' => 'postpayment-denied-mail-last.json',
         'COURSE_LEGACY_PLAN' => 'course-legacy-notice-plan-last.json',
         'COURSE_LEGACY_SMTP_QA' => 'course-legacy-notice-mail-last.json',
@@ -37,6 +38,7 @@ final class PostPaymentCronResultRecorder
         'PDF' => 'factures-generar-pdf',
         'COURSE_SMTP_QA' => 'correus-confirmacio-pagament-curs',
         'RECEIPT_SMTP_QA' => 'correus-resguards-pack-grup',
+        'GIFT_SMTP_QA' => 'correus-confirmacio-pagament-regal',
         'PAYMENT_DENIED_MAIL_QA' => 'correus-pagaments-denegats',
         'COURSE_LEGACY_PLAN' => 'avisos-interns-curs-preparar-cua',
         'COURSE_LEGACY_SMTP_QA' => 'correus-avisos-interns-curs',
@@ -190,6 +192,16 @@ final class PostPaymentCronResultRecorder
                 if (isset($payload[$key]) && is_int($payload[$key])
                     && $payload[$key] >= 0) {
                     $summary['worker_result'][$key] = $payload[$key];
+                }
+            }
+            if ($role === 'GIFT_SMTP_QA') {
+                // Keep the fiscal phase independent of commercial receipt counts.
+                foreach (['fiscal_scanned','fiscal_enqueued','fiscal_waiting','fiscal_buyer_scope',
+                    'fiscal_review','fiscal_blocked','fiscal_selected','fiscal_sent',
+                    'fiscal_pending','fiscal_inflight','fiscal_failed_existing'] as $key) {
+                    if (isset($payload[$key]) && is_int($payload[$key]) && $payload[$key]>=0) {
+                        $summary['worker_result'][$key]=$payload[$key];
+                    }
                 }
             }
             // AEAT/worker source values are untrusted and may include private
@@ -352,7 +364,7 @@ final class PostPaymentCronResultRecorder
 
     private static function reportEnvironment(string $role): string
     {
-        if ($role !== 'AEAT_INCIDENT_MAIL') return 'development';
+        if (!in_array($role, ['AEAT_INCIDENT_MAIL', 'GIFT_SMTP_QA', 'PAYMENT_DENIED_MAIL_QA'], true)) return 'development';
         $environment = strtolower(trim((string) getenv('SIF_ENV')));
         return in_array($environment, ['development', 'test', 'preproduction', 'production'], true)
             ? $environment : 'unknown';

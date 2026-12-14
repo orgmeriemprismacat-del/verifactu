@@ -31,7 +31,9 @@ final class LegacyGiftUsageReconciler
             );
         }
 
-        $legacyDb->beginTransaction();
+        if ($legacyDb->beginTransaction() !== true) {
+            throw SifException::unavailable('Gift legacy reconciliation transaction not acknowledged');
+        }
         try {
             $statement = $legacyDb->prepare(
                 'SELECT ID, USAT FROM regal WHERE CODI = ? FOR UPDATE'
@@ -55,7 +57,9 @@ final class LegacyGiftUsageReconciler
                     );
                 }
 
-                $legacyDb->commit();
+                if ($legacyDb->commit() !== true) {
+                    throw SifException::unavailable('Gift legacy reconciliation commit uncertain; reconcile before retry');
+                }
 
                 return [
                     'gift_id' => $giftId,
@@ -87,7 +91,9 @@ final class LegacyGiftUsageReconciler
                 }
             }
 
-            $legacyDb->commit();
+            if ($legacyDb->commit() !== true) {
+                throw SifException::unavailable('Gift legacy reconciliation commit uncertain; reconcile before retry');
+            }
 
             return [
                 'gift_id' => $giftId,
@@ -96,8 +102,12 @@ final class LegacyGiftUsageReconciler
                 'idempotency_reused' => false,
             ];
         } catch (\Throwable $exception) {
-            if ($legacyDb->inTransaction()) {
-                $legacyDb->rollBack();
+            try {
+                if ($legacyDb->inTransaction()) {
+                    $legacyDb->rollBack();
+                }
+            } catch (\Throwable) {
+                // Preserve the original transaction failure; no successful ACK.
             }
             throw $exception;
         }

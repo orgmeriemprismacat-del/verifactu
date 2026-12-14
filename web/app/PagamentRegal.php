@@ -186,16 +186,8 @@ class PagamentRegal {
       $correu = $this->obtenirCorreu()->obtenirText();
 
       $mostrar = "<div class='form-dades'>";
-      if ($tipus==2) {
-         $mostrar .= "<p>Per tal de poder realitzar el <span class='font-weight-bold'>";
-         $mostrar .= "pagament amb targeta</span>, cal que tinguis activat el codi ";
-         $mostrar .= "de compra segura facilitat per la teva entitat bancària.</p>";
-      }
-      else {
+      if ($tipus!=2) {
          $mostrar .= "<h3>Pagament amb targeta</h3>";
-         $mostrar .= "<p>Per tal de poder realitzar el pagament amb targeta, cal que ";
-         $mostrar .= "tinguis activat el <span class='font-weight-bold'>codi de compra segura</span> ";
-         $mostrar .= "facilitat per la teva entitat bancària.</p>";
       }
       $mostrar .= "<div class='d-flex flex-column algin-items-center justify-content-center'>";
       $mostrar .= "<form id='frm' name='frm' action='" . PrismaPayUrls::url('/regal/efectuarPagament/') . "' method='post'>";

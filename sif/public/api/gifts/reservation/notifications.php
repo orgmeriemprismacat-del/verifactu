@@ -65,9 +65,14 @@ try {
         $giftId = positiveGiftReservationInt($payload['gift_id'] ?? null);
         $legacyDb = ConnectionFactory::makeLegacy($config);
         $snapshot = (new LegacyGiftSnapshotRepository())->loadById($legacyDb, $giftId);
+        $reservationCreated = $payload['reservation_created'] ?? false;
+        $internalContentHashes = $payload['internal_content_hashes'] ?? [];
+        if (!is_bool($reservationCreated) || !is_array($internalContentHashes)) {
+            throw SifException::validation('Invalid gift reservation notification creation evidence');
+        }
         $bundle = (new GiftReservationNotificationService(
             new NotificationOutboxRepository(new UuidGenerator())
-        ))->enqueueBundle($db, $snapshot);
+        ))->enqueueBundle($db, $snapshot, $reservationCreated, $internalContentHashes);
 
         JsonResponse::send(['ok' => true, 'bundle' => $bundle]);
         return;
@@ -80,9 +85,21 @@ try {
     $delivery = new NotificationOutboxDeliveryService(new UuidGenerator());
 
     if ($action === 'claim') {
+        $recipientHash = $payload['recipient_hash'] ?? null;
+        $messageCode = $payload['message_code'] ?? null;
+        if (!is_string($recipientHash) || preg_match('/^[a-f0-9]{64}$/D', $recipientHash) !== 1
+            || !is_string($messageCode) || !in_array($messageCode, [
+                'GIFT_RESERVATION_BUYER_CONFIRMATION',
+                'GIFT_RESERVATION_INTERNAL_CONFIRMATION',
+                'GIFT_RESERVATION_WEBMASTER_CONFIRMATION',
+                'GIFT_RESERVATION_INTERNAL_GESTIO_SHORT',
+            ], true)
+        ) {
+            throw SifException::validation('Gift reservation recipient and message identity required');
+        }
         JsonResponse::send([
             'ok' => true,
-            'claim' => $delivery->claim($db, $uuidNotification, 'SMTP'),
+            'claim' => $delivery->claim($db, $uuidNotification, 'SMTP', $recipientHash, $messageCode),
         ]);
         return;
     }

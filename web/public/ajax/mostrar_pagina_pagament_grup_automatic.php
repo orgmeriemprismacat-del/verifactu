@@ -23,6 +23,11 @@ include PrismaWebLayout::path('PagamentGrupAutomatic.php');
 $groupPaymentStage = 'ACCESS_TOKEN';
 try {
 	$encr = PayBrowserAccess::token('mostrar_pagina_pagament_grup_automatic.php');
+	if (getenv('SIF_HISTORICAL_PAYMENT_ACCESS_RECOVERY_ENABLED') === '1'
+		&& !str_starts_with($encr, GroupedPaymentAccessToken::PREFIX)) {
+		http_response_code(403);
+		exit('Cal recuperar l’accés des de l’enllaç original de pagament.');
+	}
 	$groupPaymentStage = 'WEB_DB_CONNECT';
 
 	$connexio = new ConnexioBBDDSTMT();

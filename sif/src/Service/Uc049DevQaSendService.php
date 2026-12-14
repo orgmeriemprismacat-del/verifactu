@@ -98,58 +98,70 @@ final class Uc049DevQaSendService
                 'actor_sha256' => hash('sha256', $actor['actor_id']),
             ],
         ];
-        // A driver can return false/throw from BEGIN while still leaving an
-        // open transaction. Never let a subsequent HTTP request inherit it.
-        // On uncertainty, discard the connection: no enqueue/SMTP attempted.
-        try {
-            if ($db->beginTransaction() !== true) {
-                throw new \RuntimeException('UC049 QA BEGIN was not acknowledged');
-            }
-        } catch (\Throwable) {
+        $persist = function () use ($db, $message, $actor, $key, $invoiceUuid, $documentId, $documentHash, $recipientHash): array {
+            // A driver can return false/throw from BEGIN while still leaving an
+            // open transaction. Never let a subsequent HTTP request inherit it.
+            // On uncertainty, discard the connection: no enqueue/SMTP attempted.
             try {
+                if ($db->beginTransaction() !== true) {
+                    throw new \RuntimeException('UC049 QA BEGIN was not acknowledged');
+                }
+            } catch (\Throwable) {
+                try {
+                    if ($db->inTransaction()) {
+                        $db->rollBack();
+                    }
+                } catch (\Throwable) {
+                    // Unknown connection state remains a hard failure.
+                }
+                throw SifException::unavailable('UC049 QA outbox BEGIN uncertain');
+            }
+            try {
+                $outcome = $this->outbox->enqueue($db, $message);
+                $this->audit->append($db, [
+                    'request_id' => $actor['request_id'],
+                    'correlation_id' => $key,
+                    'action' => $this->scope === Uc049InvoiceMailScope::QA
+                        ? 'UC049_DEV_QA_ENQUEUE' : 'UC049_FISCAL_INVOICE_ENQUEUE',
+                    'result' => ($outcome['idempotency_reused'] ?? false) ? 'REUSED' : 'SUCCEEDED',
+                    'resource_type' => 'FACTURA',
+                    'resource_id' => $invoiceUuid,
+                    'source_environment' => strtoupper((string) getenv('SIF_ENV')),
+                    'source_channel' => 'INTERNAL_API',
+                    'actor_type' => 'INTERNAL_USER',
+                    'actor_id' => $actor['actor_id'],
+                    'actor_role' => $actor['invoice_issue_role'],
+                    'reason_code' => $this->scope,
+                    'after_snapshot' => [
+                        'idempotency_key' => $key,
+                        'uuid_notification' => $outcome['uuid_notification'],
+                        'document_id' => $documentId,
+                        'document_sha256' => $documentHash,
+                        'recipient_hash' => $recipientHash,
+                        'recipient_policy' => $this->scope === Uc049InvoiceMailScope::FISCAL
+                            ? 'UC049_CONFIRMED_FISCAL_CONTACT_V1' : 'QA_REDIRECT_ONLY',
+                    ],
+                ]);
+                if ($db->commit() !== true) {
+                    throw SifException::unavailable('UC049 QA enqueue was not confirmed');
+                }
+            } catch (\Throwable $error) {
                 if ($db->inTransaction()) {
                     $db->rollBack();
                 }
-            } catch (\Throwable) {
-                // Unknown connection state remains a hard failure.
+                throw $error;
             }
-            throw SifException::unavailable('UC049 QA outbox BEGIN uncertain');
-        }
-        try {
-            $outcome = $this->outbox->enqueue($db, $message);
-            $this->audit->append($db, [
-                'request_id' => $actor['request_id'],
-                'correlation_id' => $key,
-                'action' => $this->scope === Uc049InvoiceMailScope::QA
-                    ? 'UC049_DEV_QA_ENQUEUE' : 'UC049_FISCAL_INVOICE_ENQUEUE',
-                'result' => ($outcome['idempotency_reused'] ?? false) ? 'REUSED' : 'SUCCEEDED',
-                'resource_type' => 'FACTURA',
-                'resource_id' => $invoiceUuid,
-                'source_environment' => strtoupper((string) getenv('SIF_ENV')),
-                'source_channel' => 'INTERNAL_API',
-                'actor_type' => 'INTERNAL_USER',
-                'actor_id' => $actor['actor_id'],
-                'actor_role' => $actor['invoice_issue_role'],
-                'reason_code' => $this->scope,
-                'after_snapshot' => [
-                    'idempotency_key' => $key,
-                    'uuid_notification' => $outcome['uuid_notification'],
-                    'document_id' => $documentId,
-                    'document_sha256' => $documentHash,
-                    'recipient_hash' => $recipientHash,
-                    'recipient_policy' => $this->scope === Uc049InvoiceMailScope::FISCAL
-                        ? 'UC049_CONFIRMED_FISCAL_CONTACT_V1' : 'QA_REDIRECT_ONLY',
-                ],
-            ]);
-            if ($db->commit() !== true) {
-                throw SifException::unavailable('UC049 QA enqueue was not confirmed');
-            }
-        } catch (\Throwable $error) {
-            if ($db->inTransaction()) {
-                $db->rollBack();
-            }
-            throw $error;
-        }
+
+            return $outcome;
+        };
+        // The automatic REGAL producer shares this lock. The manual path
+        // retains its operator authorization, QA behavior and replay rules.
+        $outcome = $this->scope === Uc049InvoiceMailScope::FISCAL
+            ? FiscalInvoiceDeliveryFence::withLock($db, $invoiceUuid, function () use ($db, $invoiceUuid, $persist): array {
+                FiscalInvoiceDeliveryFence::assertNoAutomaticCommand($db, $invoiceUuid);
+                return $persist();
+            })
+            : $persist();
 
         return [
             'ok' => true,

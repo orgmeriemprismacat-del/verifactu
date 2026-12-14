@@ -61,6 +61,50 @@ final class SifGiftRedemptionClient
         $this->assertSecureBaseUrl($this->baseUrl);
     }
 
+    /** Read-only, authenticated eligibility check. Never claims or consumes a code. */
+    public function isAvailableForNewRedemption(string $giftCode, int $giftId): bool
+    {
+        $giftCode = trim($giftCode);
+        if ($giftCode === '' || strlen($giftCode) > 200 || $giftId <= 0) {
+            return false;
+        }
+        $decoded = $this->postSigned($this->signedPath, [
+            'action' => 'preview',
+            'gift_code' => $giftCode,
+            'gift_id' => $giftId,
+        ], true);
+        if (!is_bool($decoded['available'] ?? null)) {
+            throw new RuntimeException('Incomplete SIF gift availability response');
+        }
+        return $decoded['available'];
+    }
+
+    /** Server-side preflight for the exact course and edition of a new enrollment. */
+    public function isDestinationAvailable(
+        string $giftCode, int $giftId, string $course, int $year, string $month
+    ): bool {
+        $giftCode = trim($giftCode);
+        $course = trim($course);
+        $month = trim($month);
+        if ($giftCode === '' || strlen($giftCode) > 200 || $giftId <= 0
+            || $course === '' || $year <= 0 || $month === ''
+        ) {
+            return false;
+        }
+        $decoded = $this->postSigned($this->signedPath, [
+            'action' => 'preview_destination',
+            'gift_code' => $giftCode,
+            'gift_id' => $giftId,
+            'course' => $course,
+            'year' => $year,
+            'month' => $month,
+        ], true);
+        if (!is_bool($decoded['available'] ?? null)) {
+            throw new RuntimeException('Incomplete SIF gift destination response');
+        }
+        return $decoded['available'];
+    }
+
     public function redeemCommittedEnrollment(array $trustedPayload): array
     {
         $this->validatePayload($trustedPayload);
@@ -68,22 +112,36 @@ final class SifGiftRedemptionClient
 
         if (!is_array($decoded['redemption'] ?? null)
             || !is_array($decoded['legacy_reconciliation'] ?? null)
-            || !is_array($decoded['notification_bundle'] ?? null)
         ) {
             throw new RuntimeException('Incomplete SIF gift redemption response');
+        }
+
+        // Academic ACK and mail preparation are independent. The caller
+        // still checks CONSUMED, RECONCILED and the exact enrollment/gift IDs.
+        if (!is_array($decoded['notification_bundle'] ?? null)) {
+            $decoded['notification_bundle'] = [
+                'status' => 'REVIEW_REQUIRED',
+                'notifications' => [],
+            ];
         }
 
         return $decoded;
     }
 
-    public function claimNotificationBundle(string $uuidNotification): array
+    public function claimNotificationBundle(string $uuidNotification, string $messageCode, string $recipient): array
     {
         $uuidNotification = $this->uuid($uuidNotification, 'notification');
+        $recipient = strtolower(trim($recipient));
+        if (!filter_var($recipient, FILTER_VALIDATE_EMAIL)) {
+            throw new RuntimeException('Invalid gift notification recipient');
+        }
         $decoded = $this->postSigned(
             $this->notificationSignedPath,
             [
                 'action' => 'claim',
                 'uuid_notification' => $uuidNotification,
+                'message_code' => $messageCode,
+                'recipient_hash' => hash('sha256', $recipient),
             ]
         );
 
@@ -127,7 +185,7 @@ final class SifGiftRedemptionClient
         return $decoded['delivery'];
     }
 
-    private function postSigned(string $signedPath, array $payload): array
+    private function postSigned(string $signedPath, array $payload, bool $allowUnavailable = false): array
     {
         $body = json_encode(
             $payload,
@@ -171,6 +229,12 @@ final class SifGiftRedemptionClient
         $decoded = json_decode($response, true);
         if (!is_array($decoded)) {
             throw new RuntimeException('Invalid SIF gift response');
+        }
+
+        if ($allowUnavailable && in_array($status, [404, 409], true)
+            && ($decoded['ok'] ?? null) === false
+        ) {
+            return ['available' => false];
         }
 
         if ($status < 200

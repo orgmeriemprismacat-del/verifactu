@@ -1,3 +1,5 @@
+> **14/12/2026 · Reconciliació de la PR #1957:** base `main` `e087b897b329ecec5bf5c972782d4028f562fac5`, preservant els 73 paths candidats, inclosos els quatre commits concurrents de ruta neta, paginació i projecció WEB candidata. Cinc solapaments resolts per addició: registre, README, allowlist privada runtime, frontera pública i `.htaccess`. Inventari CUR-012/CUR-013 actualitzat. DRAFT / NO-GO: no activació, SMTP, DDL, cron, FTP ni canvi fiscal. Pendent validar l'URL neta i ACL de l'entorn, el contracte durador d'accés de pagament i repetir QA sobre el tall conciliat. Els resultats antics no es declaren reexecutats. [PR #1957](https://github.com/orgmeriemprismacat-del/verifactu/pull/1957).
+
 > **23/11/2026 · PR #1957 sincronitzada amb main:** merge segur `6a95fec23643e327d4c1aa83d2904b9ce9116ca8`, amb les dues entrades noves del registre de decisions WEB preservades juntament amb totes les decisions INTRA. La comprovació posterior confirma `behind=0`, PR oberta i DRAFT. No s'ha integrat a main ni s'ha activat res. [PR #1957](https://github.com/orgmeriemprismacat-del/verifactu/pull/1957).
 
 > **23/11/2026 · PR #1957 — QA de resguard i hash de destinatari:** revisat el codi original `sendMsgAvisCursosPendents()`: l'alumne i el resguard reben **el mateix missatge acadèmic**, però el Reply-To de l'alumne és el compte SMTP de Secretaria (no la bústia `resguard.secretaria@`), i el del resguard és el correu de l'alumne. Nova classe `IntranetPendingNoticeQaEnvelope` composa la còpia de prova amb ambdós headers `To` i `Reply-To` redirigits **sempre a QA**, identifica la còpia de Secretaria i exigeix tant la clau d'idempotència com el `RECIPIENT_SHA256` persistent de l'outbox. Transport i worker hi passen aquest hash; impedeix canvis de correu entre la cua i l'SMTP. **28/28 tests PHP natius PASS** sobre `IntranetPendingNoticeQaEnvelope.php` (blob `fb679fda4c4d0748f96125682118ac0c33523843`), `IntranetPendingNoticeOutboxPolicy.php` (blob `b4fc9083aefddacfe092934a3e9a6664c3e5e0b0`) i `tests/intra-pending-notice-qa-envelope-no-db.php` (blob `161d54871d967d6844f26e2d2271670dbc7f50cc`), tots verificats amb `git hash-object`. No SMTP ni MySQL executats. [Runbook](../documentacio/07-operacio-i-desplegaments/INTRA-AVISOS-SIF-2026-11-20.md).
@@ -105,7 +107,9 @@
 
 > **UC-106/32 · Enllaç segur de Secretaria (17/10/2026, candidat):** el productor `enllac-pagament-curs.php` rebutja mètodes no GET **abans** del PHP de sessió, torna a exigir `LegacyInvoiceReadContext::open('/alumnes/mostrar-alumne/')` abans d'incloure el codi privat WEB, i rebutja la ruta de codi WEB sota `intranet/`, també si és un symlink. No s'introdueix cap permís fiscal nou ni es canvia la matrícula/IDPAG. [Dossier UC106/32](../documentacio/04-casos-us/UC-106/32-secretaria-auth-private-code-order-2026-10-17.md) · [prova PHP real 116/116 PASS](../documentacio/05-proves-i-evidencies/UC-106/2026-10-17-secretaria-private-link-native.json). **Pendent validació d'entorn/host i integració de la PR**, sense FTP/flags/DDL/desplegament.
 
-# Adaptacions de la intranet principal
+# Intranet principal amb VeriFactu
+
+**Objectiu aprovat (14/10/2026, ratificat 07/12/2026):** `intranet/` ha de contenir **tot el codi de la intranet principal amb VeriFactu integrat**, inclòs el codi conservat sense modificacions. [DEC-INTRANET-CODI-COMPLET-2026-10-14-01](../00-control/01-governanca/DEC-INTRANET-CODI-COMPLET-2026-10-14.md). Les notes de lots d'aquest README són evidències dels seus talls, no una certificació de completitud.
 
 **UC-076 · consumidor específic en branca (26/10/2026, #1316):**
 `uc076-registre-subsanacio.php` i l'adaptador POST del mateix nom a
@@ -141,7 +145,7 @@ a main ni desplegat.
 
 **ESTAT: migració parcial; no és una aplicació completa ni un paquet autoritzat per desplegar.**
 
-Aquesta carpeta recull només codi **modificat o nou** de la intranet quan se n'ha contrastat el diferencial respecte d'`original/intranet/` i `codi-drive/intranet-actual/`. `original/` queda immutable; `codi-drive/` continua essent una còpia de comparació, i `sif/` no es trasllada ni es modifica per reorganitzar canals.
+La limitació anterior a codi «modificat o nou» queda **SUPERADA PER [DEC-INTRANET-CODI-COMPLET-2026-10-14-01](../00-control/01-governanca/DEC-INTRANET-CODI-COMPLET-2026-10-14.md)**. El destí final inclou codi conservat, adaptat i nou i les dependències revisades necessàries. El traspàs es fa selectivament, contrastant `original/intranet/`, `codi-drive/intranet-actual/` i els canvis vigents de `main`, sense restaurar mutadors fiscals substituïts. `original/` queda immutable; `codi-drive/` continua essent una còpia de comparació, i `sif/` no es trasllada ni es modifica per reorganitzar canals.
 
 ## Primer bloc: UC-002 — retirades de dos mutadors GET
 

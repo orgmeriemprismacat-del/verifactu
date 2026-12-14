@@ -105,6 +105,13 @@ try {
         $freshService->authorizeCheckout(GroupCheckoutToken::issue($idPag), $freshProof, 'GRUP');
         $freshAuthorized = true;
     }
+    // Older confirmation tabs may still POST here. Return to the canonical
+    // academic receipt so its refreshed JS can post straight to billing.
+    // The receipt token is never newly exposed in a query or an external URL.
+    $freshFlow = class_exists(\Prisma\Sif\Service\FreshConfirmationSession::class)
+        && \Prisma\Sif\Service\FreshConfirmationSession::groupFreshEnabled();
+    $freshReceipt = ($freshAuthorized || $freshFlow) && Uc118GroupConfirmationTokenV2::validEnvelope($academicToken)
+        ? $academicToken : null;
     unset($academicToken, $keyEncr);
     $target = PrismaPayUrls::url('/pagaments/') . $paymentToken;
     PrismaPayUrls::assertPayUrl($target);
@@ -114,27 +121,12 @@ try {
         'expires' => time() - 3600, 'path' => $path,
         'secure' => true, 'httponly' => true, 'samesite' => 'Strict',
     ]);
-    if ($freshAuthorized) {
-        // Render the SAME guarded group checkout form from the confirmation
-        // path, without visiting an ordinary /pagaments/ email-link URL.
-        require_once PrismaWebLayout::path('PagamentGrupAutomatic.php');
-        $GLOBALS['prisma_fresh_confirmation_proof'] = $freshProof;
-        $payment = new PagamentGrupAutomatic($idPag);
-        $formHtml = $payment->mostrarPaginaConfirmacio();
-        $webBase = htmlspecialchars(PrismaPayUrls::webBase(), ENT_QUOTES, 'UTF-8');
-        header('Content-Type: text/html; charset=utf-8');
-        echo '<!doctype html><html lang="ca"><head><meta charset="utf-8">'
-            . '<meta name="viewport" content="width=device-width,initial-scale=1">'
-            . '<meta name="robots" content="noindex,nofollow,noarchive">'
-            . '<meta name="referrer" content="no-referrer">'
-            . '<title>Continuar el pagament del grup · PrisMa</title>'
-            . '<link rel="stylesheet" href="' . $webBase . '/css1619773569/estructura.min.css?ver=5.0">'
-            . '<link rel="stylesheet" href="' . $webBase . '/css1619773569/pagamentGrup.min.css?ver=5.3">'
-            . '<link rel="stylesheet" href="' . $webBase . '/css1619773569/header.min.css?ver=5.2">'
-            . '<link rel="stylesheet" href="' . $webBase . '/css1619773569/footer.min.css?ver=6.2">'
-            . '<script defer src="/js1619773569/fresh-group-confirmation.js"></script>'
-            . '</head><body class="index"><main class="prisma-container container separacio-peu">'
-            . $formHtml . '</main></body></html>';
+    if ($freshAuthorized || $freshFlow) {
+        if ($freshReceipt === null) {
+            http_response_code(409);
+            exit('La sessió de pagament ja no està disponible. Accedeix a l’enllaç de pagament del correu de confirmació. No cal repetir la inscripció.');
+        }
+        header('Location: /descompte-curs-grup/confirmacio/' . $freshReceipt, true, 303);
         exit;
     }
     // Opening /pagaments/ later always uses the existing email-code gate.

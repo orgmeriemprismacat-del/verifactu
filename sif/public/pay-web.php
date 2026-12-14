@@ -59,6 +59,7 @@ $paymentAccessActions = [
 if (is_string($paymentAccessPath) && isset($paymentAccessActions[$paymentAccessPath])) {
     header('Content-Type: application/json; charset=utf-8');
     if (!\Prisma\Sif\Service\PaymentAccessOtpService::enabled()
+        && !\Prisma\Sif\Service\PaymentAccessOtpService::giftEnabled()
         && !\Prisma\Sif\Service\GroupedPaymentAccessOtpService::enabled()) {
         http_response_code(404);
         echo '{"ok":false,"error":"UNAVAILABLE"}';
@@ -82,6 +83,13 @@ if (is_string($paymentAccessPath) && isset($paymentAccessActions[$paymentAccessP
         $token = $_POST['checkout_token'] ?? null;
         if (!is_string($token) || strlen($token) > 256) {
             throw new RuntimeException('PAYMENT_OTP_TOKEN_REQUIRED', 403);
+        }
+        if (str_starts_with($token, 'h1.')) {
+            $result = \Prisma\Sif\Http\HistoricalPaymentAccessController::otp(
+                $action, $token, $_POST['code'] ?? null, __DIR__
+            );
+            echo json_encode($result, JSON_THROW_ON_ERROR);
+            exit;
         }
         $otpStage = 'CONFIG';
         $config = require dirname(__DIR__) . '/config/sif.php';
@@ -166,8 +174,29 @@ if (is_string($paymentAccessPath) && isset($paymentAccessActions[$paymentAccessP
     exit;
 }
 
+// UC-2172: legacy numeric payment links are candidate locators, not access grants.
+$historicalMethod = $_SERVER['REQUEST_METHOD'] ?? 'GET';
+$historicalUri = $_SERVER['REQUEST_URI'] ?? '/';
+$historicalConfigured = getenv(\Prisma\Sif\Service\HistoricalPaymentAccess::FLAG) === '1';
 $router = new \Prisma\Sif\Http\PayWebRouter(require dirname(__DIR__) . '/config/pay-web-routes.php');
 $route = $router->resolve($_SERVER['REQUEST_URI'] ?? '/', $_SERVER['REQUEST_METHOD'] ?? 'GET');
+// An existing historical cookie must never fall back to the ordinary renderer,
+ // even if the feature is subsequently disabled.
+if ($route['status'] === 200
+    && \Prisma\Sif\Http\HistoricalPaymentAccessController::renderIfHistorical($route, $historicalMethod)) {
+    exit;
+}
+if ($historicalConfigured && $route['status'] === 200) {
+    $historicalPost = $_POST['accessToken'] ?? null;
+    $historicalCandidate = \Prisma\Sif\Http\HistoricalPaymentAccessController::candidate(
+        $route, $historicalMethod, is_string($historicalPost) ? $historicalPost : null
+    );
+    if ($historicalCandidate !== null) {
+        \Prisma\Sif\Http\HistoricalPaymentAccessController::start($historicalCandidate, $historicalMethod, $historicalUri);
+        exit;
+    }
+}
+
 if ($route['status'] !== 200) {
     http_response_code($route['status']);
     if (isset($route['allow'])) header('Allow: ' . $route['allow']);
@@ -214,8 +243,8 @@ if (getenv('SIF_PAYMENT_GROUPED_ACCESS_OTP_ENABLED') === '1'
                 $config
             );
             if (array_key_exists('fresh_authorization', $_POST)) {
-                // Only freshly registered PACK confirmation may omit the
-                // email code. Group payments always keep the code gate.
+                // Only a fresh, server-bound PACK or GRUP confirmation may
+                // skip the second email code. Ordinary payment links never do.
                 if (!str_starts_with($token, 'p1.') && !str_starts_with($token, 'g1.')) {
                     throw new RuntimeException('FRESH_GROUP_PAYMENT_NOT_ALLOWED', 403);
                 }
@@ -256,6 +285,11 @@ if (getenv('SIF_PAYMENT_GROUPED_ACCESS_OTP_ENABLED') === '1'
         } catch (Throwable $error) {
             error_log('UC1764_GROUPED_CHECKOUT_OTP_DENIED route=' . $route['file']);
             http_response_code(403);
+            if (($freshSource ?? null) === 'GRUP' && $error instanceof RuntimeException
+                && in_array($error->getMessage(), ['FRESH_CONFIRMATION_SESSION_REQUIRED',
+                    'PAYMENT_OTP_CHECKOUT_TOKEN_INVALID'], true)) {
+                exit('La sessió de pagament ha caducat o ja no està disponible. Accedeix a l’enllaç de pagament del correu de confirmació. No cal repetir la inscripció.');
+            }
             exit('Cal verificar el codi temporal abans de consultar dades fiscals o pagar.');
         }
     }
@@ -312,17 +346,14 @@ if (getenv('SIF_ENV') === 'development'
 // bank form require the email code on resumed links. Only the just-created
 // confirmation can provide fresh_authorization. Buyer/gift values are
 // reloaded from WEB, never accepted from hidden browser form fields.
-if (getenv('SIF_ENV') === 'development'
-    && getenv('SIF_PAYMENT_GIFT_ACCESS_CODE_ENABLED') === '1'
+if (getenv('SIF_PAYMENT_GIFT_ACCESS_CODE_ENABLED') === '1'
     && in_array($route['file'] ?? '', [
         'pagina_confirmar_facturacio_regal.php',
         'pagina_efectuar_pagament_regal_automatic.php',
         'pagina_efectuar_pagament_regal_sif.php'
     ], true)) {
     try {
-        if (getenv('SIF_PAYMENT_ACCESS_OTP_ENABLED') !== '1'
-            || !filter_var(getenv('SIF_REDSYS_GIFT_CUTOVER_ENABLED') ?: '0', FILTER_VALIDATE_BOOLEAN)
-            || !filter_var(getenv('SIF_REDSYS_GIFT_LEGACY_DRAIN_CONFIRMED') ?: '0', FILTER_VALIDATE_BOOLEAN)) {
+        if (!\Prisma\Sif\Service\PaymentAccessOtpService::giftEnabled()) {
             throw new RuntimeException('GIFT_ACCESS_CODE_REQUIRES_SIF_CUTOVER', 503);
         }
         $token = $_POST['giftToken'] ?? null;
@@ -361,11 +392,13 @@ if (getenv('SIF_ENV') === 'development'
         $q->execute([$giftId]);
         $rows = $q->fetchAll(PDO::FETCH_ASSOC);
         if (count($rows) !== 1 || (int)$rows[0]['ID'] !== $giftId
-            || (int)($rows[0]['FACT_REL'] ?? 0) > 0
+            || !in_array(trim((string)($rows[0]['FACT_REL'] ?? '')), ['', '0'], true)
             || !is_numeric($rows[0]['IMPORT'] ?? null)
             || (float)$rows[0]['IMPORT'] <= 0) {
             throw new RuntimeException('GIFT_NOT_PAYABLE', 403);
         }
+        // Also fence fresh-session access, not only the recovered OTP path.
+        \Prisma\Sif\Service\RedsysGiftPaymentIntentService::assertNoCoveredPurchase($sifDb, $giftId);
         $_POST['nom-titular'] = $verified['name'];
         $_POST['dni'] = $verified['document'];
         $_POST['nif'] = $verified['document'];

@@ -69,6 +69,76 @@ final class NotificationPhpMailerTransport implements NotificationMailTransportI
         return $banner . $html;
     }
 
+    /** Fail closed for the independent REGAL KO archive before SMTP delivery. */
+    public static function assertDeniedGiftResguardEnvelope(array $message, string $environment, string $destination): void
+    {
+        $recipient = (string) ($message['to'] ?? '');
+        if (!RedsysDeniedPaymentNoticePolicy::giftEnabled()
+            || ($environment === 'production' && !RedsysDeniedPaymentNoticePolicy::smtpAllowed())
+            || $environment !== getenv('SIF_ENV')
+            || !PaymentResguardCopyPolicy::matchesRecipient($recipient)
+            || ($message['attachments'] ?? null) !== []
+            || ($message['archive_payment_copy'] ?? null) !== false
+            || ($environment === 'development'
+                && in_array(strtolower(trim($destination)), [
+                    PaymentResguardCopyPolicy::RECIPIENT, 'resguard.gestio@prisma.cat'
+                ], true))
+            || ($environment !== 'development'
+                && !PaymentResguardCopyPolicy::matchesRecipient($destination))) {
+            throw new \RuntimeException('Unsafe denied gift resguard envelope');
+        }
+    }
+
+    /**
+     * REGAL fiscal dispatch was audited before transport. Do not silently
+     * redirect that audited address or change environment in the adapter.
+     * Other templates retain the existing transport behavior.
+     */
+    public static function assertGiftFiscalDestination(
+        array $message, string $messageKey, string $destination,
+        string $transportEnv, string $runtimeEnv
+    ): void {
+        if (!str_starts_with($messageKey, 'UC017|FISCAL|')) {
+            return;
+        }
+        $recipient = $message['to'] ?? null;
+        $attachments = $message['attachments'] ?? null;
+        if (!preg_match('/^UC017\\|FISCAL\\|[a-f0-9]{64}$/D', $messageKey)
+            || !in_array($runtimeEnv, ['development', 'preproduction', 'production'], true)
+            || ($runtimeEnv === 'production' && !GiftFiscalDeliveryPolicy::enabled())
+            || $transportEnv !== $runtimeEnv
+            || !is_string($recipient) || !filter_var($recipient, FILTER_VALIDATE_EMAIL)
+            || !filter_var($destination, FILTER_VALIDATE_EMAIL)
+            || GiftFiscalDeliveryPolicy::isInternalArchive($destination)
+            || !hash_equals(strtolower($recipient), strtolower($destination))
+            || ($message['archive_payment_copy'] ?? null) !== false
+            || !is_array($attachments) || !array_is_list($attachments) || count($attachments) !== 1
+            || !is_array($attachments[0]) || ($attachments[0]['name'] ?? null) !== 'factura.pdf'
+            || !is_string($attachments[0]['bytes'] ?? null)) {
+            throw new \RuntimeException('REGAL fiscal transport scope mismatch');
+        }
+    }
+
+    /** Final production-only fence for commercial REGAL; KO and fiscal keep their own policies.
+     * Historical purchase provenance is still verified by the generic worker before transport.
+     */
+    public static function giftReceiptProductionAllowed(
+        string $messageKey, string $transportEnv, bool $dedicatedGiftScope
+    ): bool {
+        $purchase = str_starts_with($messageKey, 'NOTIFY|GIFT_PAYMENT_CONFIRMED|ORDER:');
+        $resend = str_starts_with($messageKey, 'UC017|GIFT_CARD_RESEND|');
+        $resguard = str_starts_with($messageKey, 'NOTIFY|' . GiftPaymentResguard::CODE . '|ORDER:');
+        if (!$purchase && !$resend && !$resguard) return true;
+        $runtimeEnv = getenv('SIF_ENV');
+        if ($transportEnv !== 'production' && $runtimeEnv !== 'production') return true;
+        if ($transportEnv !== 'production' || $runtimeEnv !== 'production') return false;
+        if (!$dedicatedGiftScope) {
+            return $purchase && PrivatePaymentNotificationWorker::legacyGiftReceiptMode();
+        }
+        return PrivatePaymentNotificationWorker::giftSmtpReady()
+            && (!$resend || getenv('SIF_GIFT_CARD_RECOVERY_ENABLED') === '1');
+    }
+
     public function send(array $message, string $messageKey): string
     {
         $recipient = (string) ($message['to'] ?? '');
@@ -99,11 +169,52 @@ final class NotificationPhpMailerTransport implements NotificationMailTransportI
         $destination = ($this->config['env'] ?? '') === 'development'
             ? (string) $this->config['dev_test_recipient']
             : $recipient;
+        $isGiftArchive = static fn(string $address): bool => in_array(
+            strtolower(trim($address)), [PaymentResguardCopyPolicy::RECIPIENT, 'resguard.gestio@prisma.cat'], true
+        );
+        $giftResguard = str_starts_with($messageKey, 'NOTIFY|' . GiftPaymentResguard::CODE . '|ORDER:');
+        $giftDenied = str_starts_with($messageKey, 'NOTIFY|REDSYS_DENIED|' . RedsysDeniedPaymentNoticePolicy::GIFT_RESGUARD . '|ORDER:')
+            || str_starts_with($messageKey, 'NOTIFY|REDSYS_DENIED|' . RedsysDeniedPaymentNoticePolicy::GIFT_BUYER . '|ORDER:');
+        if ($giftDenied && (!RedsysDeniedPaymentNoticePolicy::giftEnabled()
+            || ($this->config['env'] ?? '') !== getenv('SIF_ENV')
+            || (getenv('SIF_ENV') === 'production' && !RedsysDeniedPaymentNoticePolicy::smtpAllowed())
+            || ($message['attachments'] ?? null) !== []
+            || ($message['archive_payment_copy'] ?? null) !== false)) {
+            throw new \RuntimeException('Denied gift SMTP context unavailable');
+        }
+        if (str_starts_with($messageKey, 'NOTIFY|REDSYS_DENIED|' . RedsysDeniedPaymentNoticePolicy::GIFT_RESGUARD . '|ORDER:')) {
+            self::assertDeniedGiftResguardEnvelope($message, (string) ($this->config['env'] ?? ''), $destination);
+        }
+        $giftCard = str_starts_with($messageKey, 'NOTIFY|GIFT_PAYMENT_CONFIRMED|ORDER:')
+            || str_starts_with($messageKey, 'UC017|GIFT_CARD_RESEND|')
+            || str_starts_with($messageKey, 'NOTIFY|REDSYS_DENIED|' . RedsysDeniedPaymentNoticePolicy::GIFT_BUYER . '|ORDER:');
+        if ($giftResguard && (!GiftPaymentResguard::smtpAllowed()
+            || ($this->config['env'] ?? '') !== getenv('SIF_ENV')
+            || !PaymentResguardCopyPolicy::matchesRecipient($recipient)
+            || ($message['attachments'] ?? null) !== []
+            || ($message['archive_payment_copy'] ?? null) !== false
+            || (($this->config['env'] ?? '') === 'development'
+                && $isGiftArchive($destination)))) {
+            throw new \RuntimeException('Unsafe gift resguard envelope');
+        }
+        if ($giftCard && (($message['archive_payment_copy'] ?? false) !== false
+            || $isGiftArchive($recipient)
+            || $isGiftArchive($destination))) {
+            throw new \RuntimeException('Gift card cannot be delivered to payment archive');
+        }
+        self::assertGiftFiscalDestination(
+            $message, $messageKey, $destination,
+            (string) $this->config['env'], (string) getenv('SIF_ENV')
+        );
+        $giftFiscal = str_starts_with($messageKey, 'UC017|FISCAL|');
         $toName = (string)($message['to_name'] ?? '');
         if (strpbrk($toName, "\r\n\0") !== false) {
             throw new \RuntimeException('Invalid notification recipient name');
         }
-        $mail->addAddress($destination, ($this->config['env'] ?? '') === 'development' ? '' : $toName);
+        $addressAdded = $mail->addAddress($destination, ($this->config['env'] ?? '') === 'development' ? '' : $toName);
+        if ($giftFiscal && $addressAdded !== true) {
+            throw new \RuntimeException('REGAL fiscal SMTP recipient could not be prepared');
+        }
 
         // The exact same SMTP message (including its PDF attachments) is
         // archived through BCC for a confirmed PACK/GRUP or recipient-scoped
@@ -164,17 +275,46 @@ final class NotificationPhpMailerTransport implements NotificationMailTransportI
         // SMTP does NOT promise deduplication based on this header.
         $mail->MessageID = '<' . hash('sha256', $messageKey) . '@' . $domain . '>';
         foreach ($message['attachments'] ?? [] as $attachment) {
-            $mail->addStringAttachment(
+            $attachmentAdded = $mail->addStringAttachment(
                 (string) $attachment['bytes'],
                 (string) $attachment['name'],
                 \PHPMailer\PHPMailer\PHPMailer::ENCODING_BASE64,
                 'application/pdf'
             );
+            if ($giftFiscal && $attachmentAdded !== true) {
+                throw new \RuntimeException('REGAL fiscal SMTP attachment could not be prepared');
+            }
+        }
+        if ($giftFiscal) {
+            // Last gate before SMTP, after durable dispatch evidence and MIME construction.
+            // A disabled policy or changed QA address must not deliver even in DEV/PRE.
+            if (!GiftFiscalDeliveryPolicy::enabled()
+                || ($this->config['env'] ?? '') !== getenv('SIF_ENV')
+                || (getenv('SIF_ENV') === 'development'
+                    && !hash_equals(strtolower(trim((string)getenv('SIF_DEV_SMTP_TEST_RECIPIENT'))), strtolower($destination)))) {
+                throw new \RuntimeException('REGAL fiscal SMTP authorization changed before transport');
+            }
+            $to = $mail->getToAddresses();
+            if (count($to) !== 1 || !hash_equals(strtolower($destination), strtolower((string) $to[0][0]))
+                || $mail->getCcAddresses() !== [] || $mail->getBccAddresses() !== []) {
+                throw new \RuntimeException('REGAL fiscal SMTP envelope changed');
+            }
+        }
+        if (!self::giftReceiptProductionAllowed($messageKey, (string) ($this->config['env'] ?? ''),
+            ($this->config['gift_receipt_scope'] ?? false) === true)) {
+            throw new \RuntimeException('REGAL production SMTP context unavailable');
         }
         if ($mail->send() !== true) {
             throw new \RuntimeException('SMTP did not confirm acceptance');
         }
 
-        return substr($mail->getLastMessageID() ?: $mail->MessageID, 0, 120);
+        $providerRef = $mail->getLastMessageID() ?: $mail->MessageID;
+        // The delivery ledger retains the explicit QA/real-envelope distinction.
+        // SMTP acceptance is not evidence that a human received/read the mail.
+        if ($giftResguard) {
+            $providerRef = (($this->config['env'] ?? '') === 'development'
+                ? 'QA:' : 'RESGUARD:') . $providerRef;
+        }
+        return substr($providerRef, 0, 120);
     }
 }

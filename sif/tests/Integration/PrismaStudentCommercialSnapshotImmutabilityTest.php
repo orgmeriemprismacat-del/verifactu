@@ -11,80 +11,87 @@ use Prisma\Sif\Repository\LegacyPrismaStudentHistoryRepository;
 use Prisma\Sif\Repository\RedsysPaymentIntentRepository;
 use Prisma\Sif\Service\PrismaStudentCourseCheckoutService;
 use Prisma\Sif\Service\RedsysPaymentIntentService;
+use Prisma\Sif\Tests\Support\AcademicHistoryFixture;
 use Prisma\Sif\Tests\Support\Assert;
 use Prisma\Sif\Tests\Support\TestDatabase;
 
 final class PrismaStudentCommercialSnapshotImmutabilityTest
 {
+    use AcademicHistoryFixture;
+
     public function testAcceptedPriceSnapshotCannotBeSilentlyRewritten(): void
     {
-        $db = TestDatabase::fresh();
-        $this->createLegacyEnrollmentFixture($db);
-        $service = new PrismaStudentCourseCheckoutService(
-            new LegacyPrismaStudentHistoryRepository(),
-            new PrismaStudentDiscountPolicy(),
-            new RedsysPaymentIntentService(new RedsysPaymentIntentRepository(), new UuidGenerator()),
-            new UuidGenerator()
-        );
+        try {
+            $db = TestDatabase::fresh();
+            $this->createLegacyEnrollmentFixture($db);
+            $service = new PrismaStudentCourseCheckoutService(
+                new LegacyPrismaStudentHistoryRepository(),
+                new PrismaStudentDiscountPolicy(),
+                new RedsysPaymentIntentService(new RedsysPaymentIntentRepository(), new UuidGenerator()),
+                new UuidGenerator()
+            );
 
-        $request = [
-            'ds_order' => 'UC020SNAP001',
-            'terminal' => '1',
-            'created_by' => 'web-checkout',
-        ];
-        $originalPrice = $this->price('PRICE-2026-10');
+            $request = [
+                'ds_order' => 'UC020SNAP001',
+                'terminal' => '1',
+                'created_by' => 'web-checkout',
+            ];
+            $originalPrice = $this->price('PRICE-2026-10');
 
-        $first = $service->stageAndCreateIntent(
-            $db,
-            $db,
-            200,
-            'student:canonical:12345678Z',
-            $originalPrice,
-            $request
-        );
-
-        $changedPrice = $this->price('PRICE-CHANGED-AFTER-OFFER');
-
-        Assert::throws(SifException::class, static function () use (
-            $db,
-            $service,
-            $changedPrice,
-            $request
-        ): void {
-            $service->stageAndCreateIntent(
+            $first = $service->stageAndCreateIntent(
                 $db,
                 $db,
                 200,
                 'student:canonical:12345678Z',
-                $changedPrice,
+                $originalPrice,
                 $request
             );
-        }, 409);
 
-        Assert::same(1, (int) $db->query('SELECT COUNT(*) FROM commercial_operation')->fetchColumn());
-        Assert::same(1, (int) $db->query('SELECT COUNT(*) FROM discount_validation')->fetchColumn());
-        Assert::same(1, (int) $db->query('SELECT COUNT(*) FROM redsys_payment_intent')->fetchColumn());
+            $changedPrice = $this->price('PRICE-CHANGED-AFTER-OFFER');
 
-        $stored = $db->query(
-            'SELECT CLASSIFICATION, STATUS, PRICE_SNAPSHOT_JSON, UUID_INTENT FROM commercial_operation'
-        )->fetch(\PDO::FETCH_ASSOC);
-        $storedSnapshot = json_decode(
-            (string) $stored['PRICE_SNAPSHOT_JSON'],
-            true,
-            512,
-            JSON_THROW_ON_ERROR
-        );
+            Assert::throws(SifException::class, static function () use (
+                $db,
+                $service,
+                $changedPrice,
+                $request
+            ): void {
+                $service->stageAndCreateIntent(
+                    $db,
+                    $db,
+                    200,
+                    'student:canonical:12345678Z',
+                    $changedPrice,
+                    $request
+                );
+            }, 409);
 
-        Assert::same('BILLABLE', $stored['CLASSIFICATION']);
-        Assert::same('INTENT_CREATED', $stored['STATUS']);
-        Assert::same('PRICE-2026-10', $storedSnapshot['price_rule_version']);
-        Assert::same($first['uuid_intent'], (string) $stored['UUID_INTENT']);
+            Assert::same(1, (int) $db->query('SELECT COUNT(*) FROM commercial_operation')->fetchColumn());
+            Assert::same(1, (int) $db->query('SELECT COUNT(*) FROM discount_validation')->fetchColumn());
+            Assert::same(1, (int) $db->query('SELECT COUNT(*) FROM redsys_payment_intent')->fetchColumn());
+
+            $stored = $db->query(
+                'SELECT CLASSIFICATION, STATUS, PRICE_SNAPSHOT_JSON, UUID_INTENT FROM commercial_operation'
+            )->fetch(\PDO::FETCH_ASSOC);
+            $storedSnapshot = json_decode(
+                (string) $stored['PRICE_SNAPSHOT_JSON'],
+                true,
+                512,
+                JSON_THROW_ON_ERROR
+            );
+
+            Assert::same('BILLABLE', $stored['CLASSIFICATION']);
+            Assert::same('INTENT_CREATED', $stored['STATUS']);
+            Assert::same('PRICE-2026-10', $storedSnapshot['price_rule_version']);
+            Assert::same($first['uuid_intent'], (string) $stored['UUID_INTENT']);
+        } finally {
+            $this->cleanupAcademicHistoryTables();
+        }
     }
 
     private function createLegacyEnrollmentFixture(\PDO $db): void
     {
-        $db->exec(
-            'CREATE TEMPORARY TABLE inscripcions (
+        $this->createAcademicHistoryTables($db,
+            'CREATE TABLE inscripcions (
                 ID INT PRIMARY KEY,
                 IDPAG INT NULL,
                 ANY INT NOT NULL,
@@ -93,9 +100,17 @@ final class PrismaStudentCommercialSnapshotImmutabilityTest
                 DATA_INSC DATETIME NOT NULL,
                 NOM VARCHAR(80) NOT NULL,
                 COGNOMS VARCHAR(80) NOT NULL,
-                DNI VARCHAR(20) NOT NULL,
+                DNI VARCHAR(30) NOT NULL,
+                TIPUS_DOCUMENT VARCHAR(32) NULL,
+                PAIS_EMISSOR_DOCUMENT CHAR(2) NULL,
+                TIPUS_INSC VARCHAR(4) NULL,
+                pag_observacions VARCHAR(200) NULL,
                 A_PAGAR DECIMAL(12,2) NOT NULL,
                 PAGAMENT DECIMAL(12,2) NOT NULL DEFAULT 0,
+                USOC_PAYMENT_MODEL VARCHAR(32) NULL,
+                ENTITAT INT NULL,
+                TIPUS_DESC INT NOT NULL DEFAULT 1,
+                VALID_DESC INT NOT NULL DEFAULT 1,
                 OBSERVACIONS VARCHAR(255) NULL,
                 GENERAT TINYINT NOT NULL DEFAULT 0,
                 FACTURA_RELACIONADA BIGINT NULL,

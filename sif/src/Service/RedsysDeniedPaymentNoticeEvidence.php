@@ -38,8 +38,10 @@ final class RedsysDeniedPaymentNoticeEvidence
                        ('PACK_TPV_DENEGAT_GESTIO','PACK_TPV_DENEGAT_RESGUARD','PACK_TPV_DENEGAT_COMPRADOR'))
                      OR (i.SOURCE_TYPE = 'GRUP' AND o.TEMPLATE_CODE IN
                        ('GROUP_TPV_DENEGAT_GESTIO','GROUP_TPV_DENEGAT_RESGUARD','GROUP_TPV_DENEGAT_RESPONSABLE'))
+                     OR (i.SOURCE_TYPE = 'REGAL' AND o.TEMPLATE_CODE IN
+                       ('GIFT_TPV_DENEGAT_COMPRADOR','GIFT_TPV_DENEGAT_RESGUARD'))
                    )
-             ) < 3
+             ) < CASE WHEN i.SOURCE_TYPE = 'REGAL' THEN 2 ELSE 3 END
              ORDER BY n.ID ASC LIMIT " . $limit, [$startAt]);
     }
 
@@ -62,11 +64,18 @@ final class RedsysDeniedPaymentNoticeEvidence
 
     private function sql(): string
     {
+        if (getenv('SIF_ENV') === 'production' && !RedsysDeniedPaymentNoticePolicy::environmentAllowed()) {
+            throw SifException::forbidden('Denied-payment evidence environment unavailable');
+        }
+        $types = getenv('SIF_ENV') === 'production' ? "'REGAL'"
+            : (RedsysDeniedPaymentNoticePolicy::giftEnabled()
+                ? "'CURS','PACK','GRUP','REGAL'" : "'CURS','PACK','GRUP'");
         return "SELECT n.ID AS BANK_ID, n.DS_ORDER, n.STATUS AS BANK_STATUS,
                     n.SIGNATURE_VALID, n.RESPONSE_CODE, n.IMPORT AS BANK_AMOUNT,
                     n.PAYLOAD_HASH, n.CURRENCY_CODE, n.TERMINAL,
                     n.RAW_PAYLOAD_JSON AS SIGNED_CALLBACK_JSON,
                     i.IDPAG, i.SOURCE_TYPE, i.SOURCE_ID, i.SNAPSHOT_JSON,
+                    i.STATUS AS INTENT_STATUS,
                     i.EXPECTED_AMOUNT, i.CURRENCY AS INTENT_CURRENCY,
                     i.TERMINAL AS INTENT_TERMINAL, i.CREATED_AT AS INTENT_CREATED_AT,
                     e.PAYLOAD_HASH AS EVIDENCE_HASH, e.STATUS AS EVIDENCE_STATUS,
@@ -79,8 +88,50 @@ final class RedsysDeniedPaymentNoticeEvidence
                 ON e.DS_ORDER = n.DS_ORDER
                AND BINARY e.DS_ORDER = BINARY n.DS_ORDER
                AND BINARY e.PAYLOAD_HASH = BINARY n.PAYLOAD_HASH
-             WHERE i.SOURCE_TYPE IN ('CURS','PACK','GRUP')
+             WHERE i.SOURCE_TYPE IN (" . $types . ")
                AND i.CREATED_AT >= ?
+               AND (i.SOURCE_TYPE <> 'REGAL' OR (
+                   i.IDPAG IS NULL
+                   AND i.STATUS IN ('PENDING','CANCELLED')
+                   AND NOT EXISTS (
+                     SELECT 1 FROM fact_rels f
+                     WHERE f.SOURCE_TYPE='REGAL' AND f.SOURCE_ID=i.SOURCE_ID
+                   )
+                   AND NOT EXISTS (
+                     SELECT 1 FROM commercial_operation o
+                     WHERE o.SOURCE_TYPE='REGAL' AND o.SOURCE_ID=i.SOURCE_ID
+                       AND (o.OPERATION_TYPE<>'GIFT_PURCHASE' OR o.UUID_FACTURA IS NOT NULL
+                         OR o.UUID_PAYMENT IS NOT NULL OR o.STATUS NOT IN ('READY_FOR_PAYMENT','INTENT_CREATED'))
+                   )
+                   AND NOT EXISTS (
+                     SELECT 1 FROM redsys_payment_intent other
+                     WHERE other.SOURCE_TYPE='REGAL' AND other.SOURCE_ID=i.SOURCE_ID
+                       AND other.UUID_INTENT<>i.UUID_INTENT
+                       AND (other.CREATED_AT>=i.CREATED_AT OR other.STATUS<>'CANCELLED' OR NOT EXISTS (
+                         SELECT 1 FROM redsys_notifications oldn
+                         JOIN redsys_signed_callback_evidence olde
+                           ON BINARY olde.DS_ORDER=BINARY oldn.DS_ORDER
+                          AND BINARY olde.PAYLOAD_HASH=BINARY oldn.PAYLOAD_HASH
+                         WHERE BINARY oldn.DS_ORDER=BINARY other.DS_ORDER
+                           AND oldn.STATUS='ERROR' AND oldn.SIGNATURE_VALID=1
+                           AND olde.STATUS='CAPTURED' AND olde.RESPONSE_CODE=oldn.RESPONSE_CODE
+                           AND olde.IMPORT=oldn.IMPORT
+                           AND (CAST(oldn.RESPONSE_CODE AS UNSIGNED) BETWEEN 101 AND 299
+                                OR oldn.RESPONSE_CODE IN ('9754','9915'))
+                           AND NOT EXISTS (
+                               SELECT 1 FROM redsys_signed_callback_evidence conflict
+                               WHERE BINARY conflict.DS_ORDER=BINARY oldn.DS_ORDER
+                                 AND (conflict.STATUS<>'CAPTURED' OR BINARY conflict.PAYLOAD_HASH<>BINARY oldn.PAYLOAD_HASH)
+                           )
+                           AND NOT EXISTS (SELECT 1 FROM redsys_callback_queue oldq WHERE oldq.UUID_INTENT=other.UUID_INTENT)
+                       ))
+                   )
+                   AND NOT EXISTS (
+                     SELECT 1 FROM redsys_payment_intent anyi
+                     JOIN payment_transaction p ON BINARY p.DS_ORDER=BINARY anyi.DS_ORDER
+                     WHERE anyi.SOURCE_TYPE='REGAL' AND anyi.SOURCE_ID=i.SOURCE_ID
+                   )
+               ))
                AND n.STATUS = 'ERROR' AND n.SIGNATURE_VALID = 1
                AND e.STATUS = 'CAPTURED'
                AND (CAST(n.RESPONSE_CODE AS UNSIGNED) BETWEEN 101 AND 299

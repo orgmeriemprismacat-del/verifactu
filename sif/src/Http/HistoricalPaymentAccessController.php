@@ -1,0 +1,223 @@
+<?php
+declare(strict_types=1);
+
+namespace Prisma\Sif\Http;
+
+use Prisma\Sif\Database\ConnectionFactory;
+use Prisma\Sif\Service\HistoricalPaymentAccess;
+use PDO;
+use RuntimeException;
+use Throwable;
+
+/**
+ * Historical entry uses the normal PAY shell and the existing OTP endpoints.
+ * A CBC link is a candidate locator, never a modern checkout credential.
+ */
+final class HistoricalPaymentAccessController
+{
+    private const TTL = 900;
+    private const ROUTES = [
+        'pagina_pagament_automatic.php' => 'pagament',
+        'pagina_pagament_grup_automatic.php' => 'pagaments',
+        'pagina_pagament_regal_automatic.php' => 'regal/pagament',
+    ];
+
+    public static function cookieName(string $view): string
+    {
+        if (!preg_match('/^[a-f0-9]{16}$/D', $view)) throw new RuntimeException('HISTORICAL_VIEW_INVALID');
+        return 'prisma_historical_pay_' . $view;
+    }
+
+    private static function cookieOptions(bool $expire = false): array
+    {
+        return ['expires' => time() + ($expire ? -3600 : self::TTL), 'path' => '/',
+            'secure' => true, 'httponly' => true, 'samesite' => 'Strict'];
+    }
+
+    private static function sameOrigin(): bool
+    {
+        $host = ['development' => 'pay-dev.prisma.cat', 'preproduction' => 'pay-pre.prisma.cat'][(string) getenv('SIF_ENV')] ?? '';
+        return $host !== '' && ($_SERVER['HTTP_HOST'] ?? '') === $host
+            && ($_SERVER['HTTP_ORIGIN'] ?? '') === 'https://' . $host;
+    }
+
+    public static function candidate(array $route, string $method, ?string $postToken = null): ?array
+    {
+        $prefix = self::ROUTES[$route['file'] ?? ''] ?? null;
+        if ($prefix === null || !in_array($method, ['GET','HEAD','POST'], true)) return null;
+        $token = $method === 'POST' ? $postToken : ($route['key'] ?? null);
+        if (!is_string($token) || !HistoricalPaymentAccess::legacyShape($token)) return null;
+        return ['prefix' => $prefix, 'token' => $token];
+    }
+
+    private static function mac(string $view, string $payload): string
+    {
+        $key = (string) getenv('SIF_PAYMENT_ACCESS_OTP_SECRET');
+        if (strlen($key) < 32) throw new RuntimeException('HISTORICAL_SECRET_UNAVAILABLE');
+        return hash_hmac('sha256', 'UC2172|historical-view|' . $view . '|' . $payload, $key);
+    }
+
+    public static function seal(string $view, array $candidate, int $now): string
+    {
+        self::cookieName($view);
+        $payload = $candidate['prefix'] . ':' . ($now + self::TTL) . ':' . $candidate['token'];
+        return $payload . ':' . self::mac($view, $payload);
+    }
+
+    public static function parseCookie(string $view, string $value, int $now): array
+    {
+        self::cookieName($view);
+        if (strlen($value) > 2200) throw new RuntimeException('HISTORICAL_VIEW_INVALID');
+        $parts = explode(':', $value);
+        if (count($parts) !== 4
+            || !in_array($parts[0], array_values(self::ROUTES), true)
+            || !preg_match('/^[0-9]{1,12}$/D', $parts[1])
+            || (int)$parts[1] <= $now || (int)$parts[1] > $now + self::TTL
+            || !HistoricalPaymentAccess::legacyShape($parts[2])
+            || !hash_equals(self::mac($view, implode(':', array_slice($parts, 0, 3))), $parts[3])) {
+            throw new RuntimeException('HISTORICAL_VIEW_INVALID');
+        }
+        return ['prefix' => $parts[0], 'token' => $parts[2]];
+    }
+
+    private static function read(string $view): array
+    {
+        if (!HistoricalPaymentAccess::enabled()) throw new RuntimeException('HISTORICAL_RECOVERY_DISABLED');
+        $cookie = $_COOKIE[self::cookieName($view)] ?? null;
+        if (!is_string($cookie)) throw new RuntimeException('HISTORICAL_VIEW_INVALID');
+        return self::parseCookie($view, $cookie, time());
+    }
+
+    public static function start(array $candidate, string $method, string $uri): void
+    {
+        try {
+            if (!HistoricalPaymentAccess::enabled()) { http_response_code(503); return; }
+            if ($method === 'HEAD') { http_response_code(200); return; }
+            if (($method === 'POST' && !self::sameOrigin())
+                || (string)(parse_url($uri, PHP_URL_QUERY) ?? '') !== '') {
+                http_response_code(403); return;
+            }
+            $view = bin2hex(random_bytes(8));
+            // No business read or mail on GET. Redirect immediately to the normal
+            // payment shell; resolve the old IDPAG only on an explicit OTP action.
+            if (!setcookie(self::cookieName($view), self::seal($view, $candidate, time()), self::cookieOptions())) {
+                throw new RuntimeException('HISTORICAL_COOKIE_UNAVAILABLE');
+            }
+            header('Location: /' . $candidate['prefix'] . '/?view=' . $view, true, 303);
+        } catch (Throwable) {
+            http_response_code(503);
+        }
+    }
+
+    /** Intercept only historical views on the existing AJAX page; no protected data. */
+    public static function renderIfHistorical(array $route, string $method): bool
+    {
+        $file = $route['file'] ?? '';
+        if (!is_string($file) || !str_starts_with($file, 'ajax/')) return false;
+        $endpoint = substr($file, 5);
+        $view = $_GET['view'] ?? null;
+        if (!is_string($view) || !preg_match('/^[a-f0-9]{16}$/D', $view)
+            || !array_key_exists(self::cookieName($view), $_COOKIE)) return false;
+        try {
+            if ($method !== 'GET' || !in_array($endpoint, array_intersect_key(PayBrowserPrivacy::TOKEN_ROUTES, array_flip(array_values(self::ROUTES))), true))
+                throw new RuntimeException('HISTORICAL_VIEW_INVALID');
+            $old = self::read($view);
+            if (PayBrowserPrivacy::TOKEN_ROUTES[$old['prefix']] !== $endpoint)
+                throw new RuntimeException('HISTORICAL_VIEW_INVALID');
+            header('Content-Type: text/html; charset=utf-8');
+            // Same component IDs/classes and shared OTP JS as the ordinary PAY page.
+            echo '<h1>Pagament</h1><section class="prisma-pay-otp" data-prisma-historical-access="1" aria-labelledby="prisma-pay-access-heading">'
+                . '<h3 id="prisma-pay-access-heading">Verificació de l’accés</h3>'
+                . '<p class="prisma-pay-otp-description">Per continuar amb el pagament, sol·licita un codi temporal al correu autoritzat.</p>'
+                . '<input type="hidden" id="checkout_token" value="h1.' . $view . '">'
+                . '<div class="prisma-pay-otp-actions"><button type="button" id="prisma-pay-request-code" class="prisma-pay-otp-request">Sol·licita codi d’accés</button></div>'
+                . '<div id="prisma-pay-code-step" class="prisma-pay-otp-code-step" hidden><label for="prisma-pay-code">Introdueix el codi temporal de 6 xifres</label>'
+                . '<div class="prisma-pay-otp-code-fields"><input type="text" class="form-control" id="prisma-pay-code" maxlength="6" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}">'
+                . '<button type="button" id="prisma-pay-verify-code" class="prisma-pay-otp-confirm">Verifica el codi</button></div></div>'
+                . '<p id="prisma-pay-code-status" class="prisma-pay-otp-status" role="status" aria-live="polite"></p>'
+                . '<input type="hidden" id="prisma-pay-otp-verified" value="0"></section>';
+        } catch (Throwable) {
+            http_response_code(403);
+            echo 'No es pot recuperar aquest accés. Torna a obrir l’enllaç original o contacta amb suport informàtic.';
+        }
+        return true;
+    }
+
+    /** Limit aggregate SMTP challenge creation for legacy candidates as well as per-source OTP limits.
+     * Shared MySQL named lock; normal modern requests do not acquire this lock.
+     * The count includes normal challenges conservatively; no new DB schema.
+     */
+    private static function requestBounded(PDO $sif, callable $request): array
+    {
+        $name = 'prisma:uc2172:historical-otp';
+        $lock = $sif->prepare('SELECT GET_LOCK(?, 0)');
+        $lock->execute([$name]);
+        if ((int)$lock->fetchColumn() !== 1) throw new RuntimeException('HISTORICAL_RATE_LIMITED', 429);
+        $lock->closeCursor();
+        try {
+            $count = $sif->prepare('SELECT COUNT(*) FROM payment_access_challenge WHERE CREATED_AT >= ?');
+            $count->execute([gmdate('Y-m-d H:i:s', time() - 60)]);
+            if ((int)$count->fetchColumn() >= 20) throw new RuntimeException('HISTORICAL_RATE_LIMITED', 429);
+            $count->closeCursor();
+            return $request();
+        } finally {
+            $sif->prepare('SELECT RELEASE_LOCK(?)')->execute([$name]);
+        }
+    }
+
+    /** Called inside the existing OTP JSON gateway after its host/origin/method checks. */
+    public static function otp(string $action, string $handle, mixed $code, string $publicRoot): array
+    {
+        if (!preg_match('/^h1\.([a-f0-9]{16})$/D', $handle, $m)) throw new RuntimeException('HISTORICAL_VIEW_INVALID', 403);
+        $view = $m[1];
+        try {
+            $old = self::read($view);
+            HistoricalPaymentAccess::loadPrivateCheckout($publicRoot);
+            $config = require dirname(__DIR__, 2) . '/config/sif.php';
+            $sif = ConnectionFactory::make($config);
+            $service = new HistoricalPaymentAccess(ConnectionFactory::makeLegacy($config), $sif, $config);
+            $scope = $service->resolve($old['prefix'], $old['token']);
+            $otp = $service->otp($scope);
+            if ($action === 'request') {
+                $result = self::requestBounded($sif, static fn() => $otp->request($scope['token']));
+                if (($result['already_verified'] ?? false) !== true) {
+                    // Never forward masked_destination or existence to a legacy candidate.
+                    return ['ok' => true, 'already_verified' => false];
+                }
+            } elseif ($action === 'verify') {
+                if (!is_string($code) || !preg_match('/^[0-9]{6}$/D', $code))
+                    throw new RuntimeException('HISTORICAL_CODE_INVALID');
+                $result = $otp->verify($scope['token'], $code);
+                if (($result['verified'] ?? false) !== true)
+                    throw new RuntimeException('HISTORICAL_GRANT_REQUIRED');
+            } elseif ($action === 'status') {
+                if (($otp->status($scope['token'])['verified'] ?? false) !== true)
+                    return ['ok' => true, 'verified' => false];
+            } else {
+                throw new RuntimeException('HISTORICAL_ACTION_INVALID');
+            }
+            $fresh = $service->resolve($old['prefix'], $old['token']);
+            if ($fresh['source'] !== $scope['source'] || $fresh['idpag'] !== $scope['idpag']
+                || ($fresh['id_insc'] ?? null) !== ($scope['id_insc'] ?? null))
+                throw new RuntimeException('HISTORICAL_SCOPE_CHANGED');
+            $canonical = $service->canonical($fresh); // Revalidates current OTP grant.
+            $prefix = $canonical['prefix'];
+            if ($prefix !== $old['prefix']) throw new RuntimeException('HISTORICAL_SCOPE_CHANGED');
+            $endpoint = PayBrowserPrivacy::TOKEN_ROUTES[$prefix];
+            $newView = bin2hex(random_bytes(8));
+            if (!setcookie(PayBrowserPrivacy::cookieName($endpoint, $newView),
+                $canonical['token'], PayBrowserPrivacy::cookieOptions($endpoint))) {
+                throw new RuntimeException('HISTORICAL_COOKIE_UNAVAILABLE');
+            }
+            setcookie(self::cookieName($view), '', self::cookieOptions(true));
+            return ['ok' => true, 'already_verified' => true, 'verified' => true,
+                'redirect' => '/' . $prefix . '/?view=' . $newView];
+        } catch (Throwable $error) {
+            if (session_status() === PHP_SESSION_ACTIVE) session_write_close();
+            // Constant public shape for request failures; no destination or candidate status.
+            if ($action === 'request') return ['ok' => true, 'already_verified' => false];
+            if ($action === 'status') return ['ok' => true, 'verified' => false];
+            throw new RuntimeException('HISTORICAL_ACCESS_UNAVAILABLE', 403);
+        }
+    }
+}
