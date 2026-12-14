@@ -29,8 +29,6 @@ namespace Prisma\Sif\Repository {
                     'reason_code'=>'test','policy_version'=>'1','invoice_type'=>'R1','rectification_mode'=>'DIFERENCIES']])];
         }
     }
-    final class OperationalEventRepository {}
-    final class EnrollmentCancellationEventRepository {}
     final class EnrollmentPaymentFlowLockRepository {
         public function lockInscription(\PDO $db,int $id): void {
             if (!$db->inTransaction() || $id!==5) throw new \RuntimeException('Lock scope');
@@ -136,7 +134,7 @@ namespace {
     $db->prepare('INSERT INTO pending_refund_lot VALUES(?,?,?,?)')->execute(['other',5,$lot,100]);
     try { $call(); throw new RuntimeException('Concurrent hold ignored'); }
     catch (DomainException) {} finally { $db->rollBack(); }
-    foreach (['Exception/SifException','Service/EnrollmentCancellationSnapshotService',
+    foreach (['Repository/OperationalEventRepository','Repository/EnrollmentCancellationEventRepository','Exception/SifException','Service/EnrollmentCancellationSnapshotService',
         'Service/EnrollmentCancellationExecutionService','Service/EnrollmentCancellationDecisionValidator',
         'Service/CancellationRectificationEvidenceGuard'] as $name) require_once __DIR__.'/../src/'.$name.'.php';
     $db->exec("CREATE TABLE factura_linia(UUID_FACTURA,SOURCE_TYPE,SOURCE_ID INTEGER);
@@ -151,7 +149,7 @@ namespace {
         $invoices,$funds,new Service\EnrollmentCancellationDecisionValidator(),$snapshots,
         new Service\EnrollmentCancellationFundReconciliationService(),new Service\ManualRefundService(),
         new Service\CreditBalanceService(),new Repo\FiscalCorrectionDecisionRepository(),
-        new Repo\OperationalEventRepository(),new Repo\EnrollmentCancellationEventRepository());
+        new Repo\OperationalEventRepository(new Prisma\Sif\Domain\UuidGenerator()),new Repo\EnrollmentCancellationEventRepository(new Prisma\Sif\Domain\UuidGenerator()));
     $invoices->original='-90.00';
     try { $snapshots->resolve(5); throw new RuntimeException('Negative original accepted'); }
     catch (SifException) {}
@@ -190,6 +188,18 @@ namespace {
         ALTER TABLE enrollment_cancellation_case ADD REVIEW_REASON;
         CREATE TABLE enrollment_cancellation_case_revision(UUID_REVISION,REQUEST_ID,REVISION_NO,
             DECISION_HASH,DECISION_JSON,RESULT_JSON,REVIEW_REQUIRED,REVIEW_REASON,ACTOR_ID)");
+    $db->exec("ALTER TABLE enrollment_cancellation_case ADD ACTOR_ROLES;
+        ALTER TABLE enrollment_cancellation_case ADD REASON_CODE;
+        ALTER TABLE enrollment_cancellation_case ADD CORRELATION_ID;
+        UPDATE enrollment_cancellation_case SET ACTOR_ROLES='QA',REASON_CODE='ADMIN_CANCELLATION',
+            CORRELATION_ID='CANCELLATION|'||REQUEST_ID;
+        CREATE TABLE operational_event(UUID_OPERATIONAL_EVENT TEXT PRIMARY KEY,OPERATION_TYPE,SOURCE_TYPE,SOURCE_ID TEXT,
+            UUID_FACTURA,UUID_PAYMENT,FISCAL_IMPACT,ECONOMIC_IMPACT,STATUS,REASON_CODE,
+            BEFORE_SNAPSHOT_JSON,AFTER_SNAPSHOT_JSON,BEFORE_HASH,AFTER_HASH,ACTOR_TYPE,ACTOR_ID,
+            ACTOR_ROLE,SOURCE_CHANNEL,CORRELATION_ID,OCCURRED_AT);
+        CREATE TABLE enrollment_cancellation_event(UUID_CANCELLATION TEXT PRIMARY KEY,UUID_OPERATIONAL_EVENT TEXT UNIQUE,
+            ENROLLMENT_ID INTEGER,CANCELLATION_REASON,EFFECTIVE_AT,ECONOMIC_DECISION,RETURN_AMOUNT NUMERIC,
+            CREDIT_AMOUNT NUMERIC,NON_RETURN_REASON,FISCAL_DECISION,UUID_RECTIFYING_INVOICE,UUID_REFUND_PAYMENT,UUID_CREDIT)");
     $approved=['decision'=>['snapshot_hash'=>$hash,'reason'=>'Baixa','skip'=>false,'tutor_hash'=>null,
             'input_hash'=>str_repeat('a',64),'source_hash'=>str_repeat('b',64)]+$base,
         'fiscal'=>['fiscal_action'=>'RECTIFICATION_COMPLETED','request_id'=>$case['REQUEST_ID'],
@@ -274,9 +284,24 @@ namespace {
     try { $apply($approved); throw new RuntimeException('Failed revision committed'); }
     catch (PDOException $e) { checkReservation(str_contains($e->getMessage(),'revision rejected')); }
     checkReservation(!$db->inTransaction() && (int)$db->query('SELECT COUNT(*) FROM pending_refund_case')->fetchColumn()===0);
+    foreach (['operational_event','enrollment_cancellation_event'] as $table) {
+        checkReservation((int)$db->query("SELECT COUNT(*) FROM $table")->fetchColumn()===0);
+    }
     $db->exec('DROP TRIGGER reject_revision');
     checkReservation($apply($approved)['reused']===false);
     checkReservation($apply($approved)['reused']===true);
+    foreach (['operational_event','enrollment_cancellation_event'] as $table) {
+        checkReservation((int)$db->query("SELECT COUNT(*) FROM $table")->fetchColumn()===1);
+    }
+    $trace=$db->query('SELECT * FROM operational_event')->fetch(PDO::FETCH_ASSOC);
+    $audit=json_decode($trace['AFTER_SNAPSHOT_JSON'],true,16,JSON_THROW_ON_ERROR);
+    checkReservation($audit['refund_requested_cents']===3000 && $audit['kept_cents']===6000
+        && $audit['reservation_id']===$case['UUID_CASE'] && $audit['refund_confirmed']===false
+        && $trace['UUID_PAYMENT']===null && !str_contains($trace['AFTER_SNAPSHOT_JSON'],'Baixa'));
+    $db->exec("UPDATE operational_event SET AFTER_SNAPSHOT_JSON='{}'");
+    try { $apply($approved); throw new RuntimeException('Corrupt trace replayed'); } catch (SifException) {}
+    $db->prepare('UPDATE operational_event SET AFTER_SNAPSHOT_JSON=?')->execute([$trace['AFTER_SNAPSHOT_JSON']]);
+    echo "OK audit rollback, single event pair and corrupt replay rejected\n";
     $changed=$approved;
     $changed['release']['evidence_ref']='other-release';
     try { $apply($changed); throw new RuntimeException('Release substitution accepted'); } catch (SifException) {}
@@ -297,11 +322,20 @@ namespace {
     $db->exec("UPDATE pending_refund_case SET state='IN_PROGRESS'");
     checkReservation(!EnrollmentCancellationReservation::current($db,$saved,$live));
     $db->rollBack();
+    foreach (["UPDATE operational_event SET BEFORE_HASH='bad'",
+        "UPDATE enrollment_cancellation_event SET RETURN_AMOUNT=30",
+        "DELETE FROM enrollment_cancellation_event"] as $change) {
+        $db->beginTransaction();
+        $db->exec($change);
+        checkReservation(!EnrollmentCancellationReservation::current($db,$saved,$live));
+        $db->rollBack();
+    }
     echo "OK current reservation and changed status\n";
     // Exercise other treatments with the same positive quote and a fresh
     // approved intent per scenario. Reset only the isolated SQLite fixture.
     foreach (['KEEP'=>[0,9000,0],'REFUND_TOTAL'=>[9000,0,0],'REVIEW'=>[0,0,9000]] as $choice=>$split) {
-        $db->exec("DELETE FROM pending_refund_event; DELETE FROM pending_refund_access;
+        $db->exec("DELETE FROM enrollment_cancellation_event; DELETE FROM operational_event;
+            DELETE FROM pending_refund_event; DELETE FROM pending_refund_access;
             DELETE FROM pending_refund_lot; DELETE FROM pending_refund_case;
             DELETE FROM enrollment_cancellation_case_revision;
             UPDATE enrollment_cancellation_case SET STATE='DECISION_REQUIRED',

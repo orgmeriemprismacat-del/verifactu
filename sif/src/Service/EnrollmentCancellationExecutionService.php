@@ -94,6 +94,44 @@ final class EnrollmentCancellationExecutionService
         }
     }
 
+    /**
+     * The reservation is a commitment only. Neither a settled return nor
+     * a new credit is recorded. Keep the audit snapshots free of WEB notes,
+     * names, addresses and receipt evidence.
+     */
+    private function recordTransitionalEvents(array $case, array $decision, array $result): array
+    {
+        $when=(new \DateTimeImmutable('now',new \DateTimeZone('Europe/Madrid')))->format('Y-m-d H:i:s');
+        $id=(int)$case['ENROLLMENT_ID'];
+        $request=$case['REQUEST_ID'];
+        $role=$this->firstRole(explode(',',(string)$case['ACTOR_ROLES']));
+        if ($role===null || $case['CORRELATION_ID']!=='CANCELLATION|'.$request) {
+            throw SifException::conflict('Missing approved cancellation audit identity');
+        }
+        $uuid=$this->operations->append($this->db,[
+            'operation_type'=>'ENROLLMENT_CANCELLATION','source_type'=>'INSCRIPCIO','source_id'=>(string)$id,
+            'uuid_factura'=>$decision['uuid_original'],'uuid_payment'=>null,
+            'fiscal_impact'=>$decision['fiscal_action'],'economic_impact'=>$decision['economic_action'],
+            'status'=>'COMPLETED','reason_code'=>$case['REASON_CODE'],
+            'before_snapshot'=>EnrollmentCancellationReservation::auditSource($case,$decision),
+            'after_snapshot'=>EnrollmentCancellationReservation::auditSnapshot($decision,$result),
+            'actor_type'=>'INTERNAL_USER','actor_id'=>$case['ACTOR_ID'],'actor_role'=>$role,
+            'source_channel'=>'INTRANET','correlation_id'=>$case['CORRELATION_ID'],'occurred_at'=>$when,
+        ]);
+        $event=$this->cancellations->append($this->db,[
+            'uuid_operational_event'=>$uuid,'enrollment_id'=>$id,'cancellation_reason'=>$case['REASON_CODE'],
+            'effective_at'=>$when,'economic_decision'=>$decision['economic_action'],
+            'return_amount'=>'0.00','credit_amount'=>'0.00','fiscal_decision'=>$decision['fiscal_action'],
+            'uuid_rectifying_invoice'=>$decision['uuid_rectifying_invoice'],
+            'uuid_refund_payment'=>null,'uuid_credit'=>null,
+        ]);
+        if (empty($event['UUID_CANCELLATION']) || $event['UUID_OPERATIONAL_EVENT']!==$uuid
+            || (int)$event['ENROLLMENT_ID']!==$id) {
+            throw SifException::conflict('Invalid cancellation audit link');
+        }
+        return $result+['uuid_operational_event'=>$uuid,'uuid_cancellation'=>$event['UUID_CANCELLATION']];
+    }
+
     private function applyLocked(
         string $requestId, string $actorId, string $actorName, callable $readApproval,
         callable $commercialEvidence
@@ -148,6 +186,7 @@ final class EnrollmentCancellationExecutionService
                 if (!in_array($case['STATE'], ['ECONOMIC_FISCAL_APPLIED','ACADEMIC_APPLIED',
                     'ACADEMIC_REVIEW_REQUIRED','COMMUNICATION_QUEUED','COMPLETED'], true)
                     || !hash_equals((string)$case['DECISION_HASH'], $this->hash($decision))
+                    || !EnrollmentCancellationReservation::traceMatches($this->db,$case,$decision,$result)
                     || $stored != $decision || !array_key_exists('reservation_id', $result)
                     || $result['reservation_id'] !== ($decision['economic_action']==='KEEP' ? null : $case['UUID_CASE'])) {
                     throw SifException::conflict('Cancellation already has a different decision');
@@ -161,6 +200,10 @@ final class EnrollmentCancellationExecutionService
                 'remaining_enrollment_funds'=>number_format($input['paid']/100,2,'.',''),
                 'fiscal'=>['status'=>'RESOLVED','action'=>$decision['fiscal_action'],
                     'uuid_rectifying_invoice'=>$decision['uuid_rectifying_invoice']]];
+            $result=$this->recordTransitionalEvents($case,$decision,$result);
+            if (!EnrollmentCancellationReservation::traceMatches($this->db,$case,$decision,$result)) {
+                throw SifException::conflict('Cancellation audit could not be verified');
+            }
             $saved = $this->cases->recordDecision($this->db,$requestId,$decision,$result,false);
             if ($saved['STATE'] !== 'ECONOMIC_FISCAL_APPLIED'
                 || !hash_equals($this->hash($decision),(string)$saved['DECISION_HASH'])

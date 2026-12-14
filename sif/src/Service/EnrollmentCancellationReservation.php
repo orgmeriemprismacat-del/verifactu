@@ -15,6 +15,57 @@ final class EnrollmentCancellationReservation
 {
     public function __construct(private PDO $db, private EnrollmentCancellationCaseRepository $cases) {}
 
+    public static function auditSource(array $case,array $decision): array
+    {
+        return ['request_id'=>$case['REQUEST_ID'],'snapshot_hash'=>$case['SNAPSHOT_HASH'],
+            'source_hash'=>$decision['source_hash'],'paid_cents'=>$decision['paid']];
+    }
+
+    public static function auditSnapshot(array $decision,array $result): array
+    {
+        return [
+            'mode'=>$decision['mode'],'choice'=>$decision['economic_action'],
+            'refund_requested_cents'=>$decision['refund'],'kept_cents'=>$decision['keep'],
+            'held_cents'=>$decision['hold'],'refund_confirmed'=>$result['refund_confirmed'],
+            'reservation_id'=>$result['reservation_id'],'input_hash'=>$decision['input_hash'],
+            'release_hash'=>$decision['release_hash'],'authority_hash'=>$decision['authority_hash'],
+            'parts_hash'=>$decision['parts_hash'],'classification_event_uuid'=>$decision['classification_event_uuid'],
+            'uuid_rectifying_invoice'=>$decision['uuid_rectifying_invoice'],
+        ];
+    }
+
+    /** Verify the committed pair before replay or academic handoff. */
+    public static function traceMatches(PDO $db,array $case,array $decision,array $result): bool
+    {
+        if (!$db->inTransaction() || empty($result['uuid_operational_event']) || empty($result['uuid_cancellation'])
+            || !array_key_exists('reservation_id',$result) || ($result['refund_confirmed']??null)!==false) return false;
+        $q=$db->prepare("SELECT o.BEFORE_HASH,o.BEFORE_SNAPSHOT_JSON,o.AFTER_HASH,o.AFTER_SNAPSHOT_JSON,c.UUID_CANCELLATION
+            FROM operational_event o JOIN enrollment_cancellation_event c
+              ON c.UUID_OPERATIONAL_EVENT=o.UUID_OPERATIONAL_EVENT
+            WHERE o.UUID_OPERATIONAL_EVENT=? AND o.OPERATION_TYPE='ENROLLMENT_CANCELLATION'
+              AND o.SOURCE_TYPE='INSCRIPCIO' AND o.SOURCE_ID=? AND o.ACTOR_ID=? AND o.CORRELATION_ID=?
+              AND o.UUID_FACTURA=? AND o.UUID_PAYMENT IS NULL AND o.STATUS='COMPLETED'
+              AND o.FISCAL_IMPACT=c.FISCAL_DECISION AND o.ECONOMIC_IMPACT=c.ECONOMIC_DECISION
+              AND c.ENROLLMENT_ID=? AND c.ECONOMIC_DECISION=? AND c.FISCAL_DECISION=?
+              AND c.UUID_RECTIFYING_INVOICE=? AND c.UUID_REFUND_PAYMENT IS NULL AND c.UUID_CREDIT IS NULL
+              AND c.RETURN_AMOUNT=0 AND c.CREDIT_AMOUNT=0 LIMIT 2 FOR UPDATE");
+        $q->execute([$result['uuid_operational_event'],$case['ENROLLMENT_ID'],$case['ACTOR_ID'],
+            'CANCELLATION|'.$case['REQUEST_ID'],$decision['uuid_original'],$case['ENROLLMENT_ID'],
+            $decision['economic_action'],$decision['fiscal_action'],$decision['uuid_rectifying_invoice']]);
+        $rows=$q->fetchAll(PDO::FETCH_ASSOC);
+        if (count($rows)!==1 || $rows[0]['UUID_CANCELLATION']!==$result['uuid_cancellation']) return false;
+        foreach (['BEFORE'=>self::auditSource($case,$decision),'AFTER'=>self::auditSnapshot($decision,$result)] as $stage=>$expected) {
+            $stored=json_decode($rows[0][$stage.'_SNAPSHOT_JSON'],true,16,JSON_THROW_ON_ERROR);
+            if (!is_array($stored) || count($expected)!==count($stored)) return false;
+            foreach ($expected as $key=>$value) {
+                if (!array_key_exists($key,$stored) || $stored[$key]!==$value) return false;
+            }
+            $hash=hash('sha256',json_encode($expected,JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES|JSON_THROW_ON_ERROR));
+            if (!hash_equals($hash,(string)$rows[0][$stage.'_HASH'])) return false;
+        }
+        return true;
+    }
+
     /** Read-only recheck before WEB applies an approved decision. */
     public static function current(PDO $db, array $case, array $live): bool
     {
@@ -29,6 +80,7 @@ final class EnrollmentCancellationReservation
             || !hash_equals($case['SNAPSHOT_HASH'],hash('sha256',json_encode($live,JSON_UNESCAPED_UNICODE
                 |JSON_UNESCAPED_SLASHES|JSON_PRESERVE_ZERO_FRACTION|JSON_THROW_ON_ERROR)))) return false;
         if (!$db->inTransaction()) throw new \LogicException('Reservation status requires transaction');
+        if (!self::traceMatches($db,$case,$decision,$result)) return false;
         $held=(new PendingRefundCases($db))->reservations($id);
         $q=$db->prepare('SELECT c.case_id,c.origin_key,c.state,c.authorized_cents,c.confirmed_cents,c.reserved_cents,
             l.enrollment_id,l.lot_uuid,l.reserved_cents AS lot_cents
