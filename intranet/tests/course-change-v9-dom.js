@@ -48,6 +48,10 @@
     source.refunds=[{reference:'R-123',label:'En tramitació',reserved:500,authorized:100,confirmed:0}];
     pending.shift()();
     assert(go.disabled && body.textContent.includes('R-123') && !body.textContent.includes('Rectificativa'),'existing refund');
+    source.refund_review=false; source.refunds=[]; source.charge_check='DIRECT_CHARGE';
+    change(course,'AC'); pending.shift()();
+    assert(go.disabled && body.textContent.includes('Pendent de conciliació'),'SIF charge and WEB zero');
+    delete source.charge_check;
     for (const phase of ['CANCELLATION','CANCELLED','PAY_PENDING','MOODLE_PENDING','COMPLETE','REVIEW','UNAVAILABLE']) {
         const panel=document.createElement('main');
         const record={...source,refund_review:false,change_progress:phase};

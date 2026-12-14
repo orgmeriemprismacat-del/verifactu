@@ -156,6 +156,8 @@
             s=source;
             from.textContent=''; historyBox.textContent='';
             origin(from,s);
+            if(s.charge_check==='DIRECT_CHARGE') from.append(E('p','alert alert-warning','El SIF registra un cobrament i la inscripció indica 0,00 € pagats. Revisa els cobraments abans de continuar.'));
+            if(s.charge_check==='UNAVAILABLE') from.append(E('p','alert alert-warning','No s’han pogut consultar els cobraments directes del SIF. Els imports són orientatius.'));
             const states={
                 CANCELLATION:'Hi ha una baixa en tràmit. Consulta la gestió de baixes abans de fer el canvi.',
                 CANCELLED:'La baixa ja consta com a completada. Consulta la gestió de baixes.',
@@ -274,6 +276,10 @@
             msg.textContent=''; excess.hidden=adjust.hidden=true;
             if(destination.hidden) {amount.hidden=effects.hidden=decision.hidden=go.hidden=true;return;}
             if(!t)return;
+            if(s.charge_check==='DIRECT_CHARGE') {
+                tariff.textContent='Pendent de conciliació del cobrament.';
+                return;
+            }
             if(s.refund_review) {
                 tariff.textContent='Revisa l’expedient de devolució abans de traspassar imports. El pagat WEB pot incloure diners reservats o retornats.';
                 return;

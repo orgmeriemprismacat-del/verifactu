@@ -101,7 +101,7 @@ final class IntranetCourseChangePreview
                 'ORIGEN'=>$a['title'],'DESTI'=>$t['title'],'INICI'=>self::long($start),
                 'ARTICLE'=>in_array($start->format('j'),['1','11'],true)?'l’':'el ',
                 'DATES_ORIGEN'=>self::dates($a),'DATES_DESTI'=>self::dates($t),'CODI'=>$t['course'],'MES'=>$t['month']];
-            $jobs=CanviCursMail::preparar('preview',$fields,$state,$end,$now,$skip,$d['kind'],$out['price'],
+            $jobs=CanviCursMail::preparar('preview',$fields,$state,$end,$now,!$skip,$d['kind'],$out['price'],
                 $out['fee'],$out['paid'],$out['treatment'],$out['refund'],null);
             foreach ($jobs as $job) {
                 if (in_array($job['role'],['alumne','tutor-origen'],true)) {

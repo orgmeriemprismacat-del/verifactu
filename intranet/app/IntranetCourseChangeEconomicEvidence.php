@@ -4,6 +4,19 @@ declare(strict_types=1);
 /** #2007. Reduce the person-wide UC042 response before it reaches the browser. */
 final class IntranetCourseChangeEconomicEvidence
 {
+    /** Positive evidence only. An empty list cannot certify that no money exists. */
+    public static function direct(Usuari $user,int $id): string
+    {
+        try {
+            require_once __DIR__.'/SifInternalApiClient.php';
+            [$actor,$roles]=SifAuthenticatedActor::fromUser($user);
+            $rows=(new SifInternalApiClient())->readEnrollmentDirectChargeMethods($actor,$roles,[$id]);
+            return $rows===[] ? 'NO_DIRECT_MATCH' : 'DIRECT_CHARGE';
+        } catch (Throwable) {
+            return 'UNAVAILABLE';
+        }
+    }
+
     public static function read(Usuari $user, int $id, string $dni): array
     {
         try {

@@ -140,3 +140,11 @@ PASS local node --check i Qt WebEngine amb les cinc situacions de consulta. Pend
 El modal consulta el registre de baixes quan existeix a WEB. L’executor privat comparteix la clau GET_LOCK de #2113 (bf534a3a), manté el bloqueig entre commits i comprova també el destí abans de reprendre Moodle. Si hi ha baixa o contenció, no continua. La preconsulta i l’execució exclouen els models USOC, GENERAT 1/2, fraccions i antecedents de pagament del cas individual sense cobraments.
 
 Pendent de prova conjunta a MySQL amb dues connexions i de lectura recíproca dels canvis pendents des de baixa després d’una interrupció. El bloqueig WEB no cobreix SIF. Es manté la confirmació desactivada. Cap migració de #2113 ni activació de serveis.
+
+### 14/12/2026 · Cobraments directes i destinataris
+
+Quan WEB indica zero pagat, es consulta readEnrollmentDirectChargeMethods per la inscripció seleccionada. Si hi ha cobrament directe, el modal atura el càlcul i el servidor rebutja la previsualització. Una resposta buida no certifica absència de fons. Sense resposta, només es mostren imports orientatius. La revisió inclou l’estat de la consulta i no exposa mètodes ni identificadors nous.
+
+L’executor privat torna a consultar cobraments i devolucions abans de reservar IDPAG, abans de bloquejar PAY i després del bloqueig. Sense lectura de #2179 i #2181 no pot executar. La consulta d’estat PAY continua disponible independentment de l’activació de devolucions. Aquestes lectures no substitueixen el bloqueig transaccional SIF. No s’han activat permisos ni enviaments.
+
+Corregida la inversió de la casella de correu de l’alumne en preparar Template.php. Validació local amb PHP 8.5.13 WASM, set scripts independents sense BD i DOM Qt WebEngine. Pendent validar transport signat, MySQL concurrent, SMTP i circuit integrat.

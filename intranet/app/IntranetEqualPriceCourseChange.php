@@ -7,6 +7,8 @@ require_once __DIR__ . '/IntranetTransitionalCourseChangeReader.php';
 require_once __DIR__ . '/IntranetCourseChangeMoodle.php';
 require_once __DIR__ . '/LegacyConnexioWeb.php';
 require_once __DIR__ . '/IntranetCourseChangeProgress.php';
+require_once __DIR__ . '/IntranetCourseChangeEconomicEvidence.php';
+require_once __DIR__ . '/IntranetCourseChangeRefunds.php';
 require_once __DIR__ . '/SifInternalApiClient.php';
 
 /**
@@ -57,6 +59,8 @@ final class IntranetEqualPriceCourseChange
         try {
             // No fee case. The real choice is rechecked on execution.
             self::check($context, 0);
+            if (($context['source']['charge_check']??null)!=='NO_DIRECT_MATCH'
+                || ($context['source']['refund_review']??true)) return 'REVIEW';
             $id = $context['source']['id'];
             [$actor] = SifAuthenticatedActor::fromUser($user);
             $roles = IntranetPaymentLinkAuthorization::signedRolesFor($user);
@@ -81,6 +85,15 @@ final class IntranetEqualPriceCourseChange
             return ($pay['link_blocked'] ?? null) === false ? 'PAY_OPEN' : 'REVIEW';
         } catch (Throwable) {
             return 'REVIEW';
+        }
+    }
+
+    private static function verifyCollections(Usuari $user,string $actor,int $id,string $dni): void
+    {
+        $cases=IntranetCourseChangeRefunds::read($user,$actor,$dni,$id);
+        if ($cases===null || IntranetCourseChangeRefunds::needsReview($cases)
+            || IntranetCourseChangeEconomicEvidence::direct($user,$id)!=='NO_DIRECT_MATCH') {
+            throw new RuntimeException('Cal verificar cobraments i devolucions',409);
         }
     }
 
@@ -215,6 +228,7 @@ final class IntranetEqualPriceCourseChange
                 }
                 $input = self::previewInput($context);
                 $decimal = $input['original_amount'];
+                self::verifyCollections($user,$actor,$id,$dni);
                 self::verifySif($client->previewCourseChange($actor, $roles, $input), $id);
                 if ($guard($db, $context, $actor, $kind) !== true) throw new RuntimeException('Canvi no autoritzat', 409);
                 $snapshot = hash('sha256', json_encode([$row, $context['commercial_preview'], $t,
@@ -245,6 +259,7 @@ final class IntranetEqualPriceCourseChange
                 $blocked = $client->blockOriginalCoursePaymentLink($actor, $roles, $id, $old, 'COURSE_CHANGE');
                 if (($blocked['_http_status'] ?? null) !== 200 || ($blocked['ok'] ?? null) !== true
                     || ($blocked['blocked'] ?? null) !== true) throw new RuntimeException('Revisar bloqueig PAY', 409);
+                self::verifyCollections($user,$actor,$id,$dni);
                 self::verifySif($client->previewCourseChange($actor, $roles, $input), $id);
                 $label = self::TYPES[$kind] . ' · ' . $reason;
                 $origin = $row['ANY'] . $row['CURS'] . $row['MES'] . $row['Grup'];
