@@ -4,10 +4,30 @@ declare(strict_types=1);
 /** #2007. Read the durable WEB intent only after checking the exact enrollment and editor ACL. */
 final class IntranetCourseChangeProgress
 {
+    /** #2113 owns the optional table. Never create it from the change workflow. */
+    public static function cancellation(mysqli $db,int $id): ?string
+    {
+        $table=$db->query("SELECT COUNT(*) FROM information_schema.tables
+            WHERE table_schema=DATABASE() AND DATABASE()='web_dev' AND table_name='intra_course_cancellation_2008'")->fetch_row();
+        if ((int)$table[0]===0) return null;
+        $rows=$db->execute_query("SELECT phase FROM intra_course_cancellation_2008
+            WHERE enrollment_id=? LIMIT 2",[$id])->fetch_all(MYSQLI_ASSOC);
+        return self::cancellationStatus($rows);
+    }
+
+    public static function cancellationStatus(array $rows): ?string
+    {
+        if (!$rows) return null;
+        if (count($rows)!==1 || empty($rows[0]['phase'])) return 'REVIEW';
+        return $rows[0]['phase']==='COMPLETE' ? 'CANCELLED' : 'CANCELLATION';
+    }
+
     public static function read(LegacyConnexioWeb $web,int $id,string $dni): ?string
     {
         $db=$web->connexio;
         try {
+            $cancellation=self::cancellation($db,$id);
+            if ($cancellation!==null) return $cancellation;
             $available=$db->query("SELECT COUNT(*) FROM information_schema.tables
                 WHERE table_schema=DATABASE() AND DATABASE()='web_dev' AND table_name='intra_course_change_2007'")->fetch_row();
             if ((int)$available[0]!==1) return 'UNAVAILABLE';

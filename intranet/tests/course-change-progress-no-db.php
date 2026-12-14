@@ -12,3 +12,10 @@ foreach ([
 ] as [$rows,$id,$expected]) {
     if (IntranetCourseChangeProgress::classify($rows,$id)!==$expected) throw new RuntimeException('Unexpected phase');
 }
+foreach ([
+    [[],null],[[['phase'=>'COMPLETE']],'CANCELLED'],[[['phase'=>'BLOCKING_PAY']],'CANCELLATION'],
+    [[['phase'=>'MOODLE_REVIEW']],'CANCELLATION'],[[['phase'=>'UNKNOWN']],'CANCELLATION'],
+    [[[],[]],'REVIEW'],[[[]],'REVIEW']
+] as [$rows,$expected]) {
+    if (IntranetCourseChangeProgress::cancellationStatus($rows)!==$expected) throw new RuntimeException('Unexpected cancellation');
+}

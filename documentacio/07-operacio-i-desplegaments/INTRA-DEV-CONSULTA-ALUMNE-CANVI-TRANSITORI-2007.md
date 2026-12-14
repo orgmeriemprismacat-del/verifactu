@@ -134,3 +134,9 @@ La consulta llegeix la fase existent de web_dev.intra_course_change_2007 amb ide
 L’executor privat comprova també el canvi predecessor, la fase i les identitats abans de reprendre Moodle o mostrar l’accés intern de Secretaria. Cap reintent automàtic de PAY. Cap canvi a #2113, #2179 ni #2181. Es mantenen els límits de #2177.
 
 PASS local node --check i Qt WebEngine amb les cinc situacions de consulta. Pendent php intranet/tests/course-change-progress-no-db.php, MySQL i simulació real de pèrdua de resposta PAY/Moodle. No s’ha activat la confirmació ni desplegat.
+
+### 14/12/2026 · Coordinació amb baixa #2113
+
+El modal consulta el registre de baixes quan existeix a WEB. L’executor privat comparteix la clau GET_LOCK de #2113 (bf534a3a), manté el bloqueig entre commits i comprova també el destí abans de reprendre Moodle. Si hi ha baixa o contenció, no continua. La preconsulta i l’execució exclouen els models USOC, GENERAT 1/2, fraccions i antecedents de pagament del cas individual sense cobraments.
+
+Pendent de prova conjunta a MySQL amb dues connexions i de lectura recíproca dels canvis pendents des de baixa després d’una interrupció. El bloqueig WEB no cobreix SIF. Es manté la confirmació desactivada. Cap migració de #2113 ni activació de serveis.

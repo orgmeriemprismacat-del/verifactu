@@ -6,6 +6,7 @@ require_once __DIR__ . '/IntranetPaymentLinkAuthorization.php';
 require_once __DIR__ . '/IntranetTransitionalCourseChangeReader.php';
 require_once __DIR__ . '/IntranetCourseChangeMoodle.php';
 require_once __DIR__ . '/LegacyConnexioWeb.php';
+require_once __DIR__ . '/IntranetCourseChangeProgress.php';
 require_once __DIR__ . '/SifInternalApiClient.php';
 
 /**
@@ -15,6 +16,10 @@ require_once __DIR__ . '/SifInternalApiClient.php';
  */
 final class IntranetEqualPriceCourseChange
 {
+    private const INDIVIDUAL = "PAGAMENT=0 AND `DATA PAG` IS NULL AND DATA_BAIXA IS NULL
+        AND COALESCE(TRIM(USOC_PAYMENT_MODEL),'')='' AND COALESCE(GENERAT,0) NOT IN (1,2)
+        AND COALESCE(CAST(FRACCIO AS CHAR),'') IN ('','0')";
+
     private const TYPES = ['No compta com a canvi','Primer canvi','Darrer canvi','Canvi extraordinari'];
 
     public static function check(array $context, int $kind): void
@@ -60,8 +65,9 @@ final class IntranetEqualPriceCourseChange
             $web = new LegacyConnexioWeb();
             $web->connectarBD();
             try {
+                if (IntranetCourseChangeProgress::cancellation($web->connexio,$id)!==null) return 'REVIEW';
                 $row = self::one($web->connexio, "SELECT IDPAG FROM inscripcions
-                    WHERE ID=? AND BINARY DNI=BINARY ? AND PAGAMENT=0 AND DATA_BAIXA IS NULL
+                    WHERE ID=? AND BINARY DNI=BINARY ? AND " . self::INDIVIDUAL . "
                     AND (FACTURA_RELACIONADA IS NULL OR CAST(FACTURA_RELACIONADA AS CHAR) IN ('','0'))
                     AND (ENTITAT IS NULL OR ENTITAT='')", [$id, $dni]);
             } finally {
@@ -106,6 +112,20 @@ final class IntranetEqualPriceCourseChange
         }
     }
 
+    /** Same WEB connection and key as IntranetCancellationCommand (#2113). */
+    private static function excludeCancellation(mysqli $db,int $id,array &$locks): void
+    {
+        $key='intra-cancel-2008:'.$id;
+        if (!isset($locks[$key])) {
+            $result=self::one($db,'SELECT GET_LOCK(?,0) AS acquired',[$key]);
+            if ((int)($result['acquired']??0)!==1) throw new RuntimeException('Inscripció ocupada',409);
+            $locks[$key]=true;
+        }
+        if (IntranetCourseChangeProgress::cancellation($db,$id)!==null) {
+            throw new RuntimeException('Cal revisar la baixa vinculada',409);
+        }
+    }
+
     public function execute(int $id, string $dni, array $target, int $kind, string $reason,
         string $notes, Closure $guard): array
     {
@@ -124,12 +144,14 @@ final class IntranetEqualPriceCourseChange
         $db = $web->connexio;
         $moodle = new IntranetCourseChangeMoodle();
         $client = new SifInternalApiClient();
+        $locks=[];
         try {
             $db->set_charset('utf8mb4');
             $tables = $db->query("SELECT COUNT(*) FROM information_schema.tables
                 WHERE table_schema=DATABASE() AND DATABASE()='web_dev' AND ENGINE='InnoDB'
                 AND table_name IN ('inscripcions','curs','intra_course_change_2007')")->fetch_row();
             if ((int) $tables[0] !== 3) throw new RuntimeException('Esquema WEB no disponible', 503);
+            self::excludeCancellation($db,$id,$locks);
             // Split durable intent, WEB transition and postcommit Moodle acknowledgement.
             for ($step = 0; $step < 3; ++$step) {
                 $db->query('SET TRANSACTION ISOLATION LEVEL SERIALIZABLE');
@@ -165,6 +187,8 @@ final class IntranetEqualPriceCourseChange
                     if (self::one($db,'SELECT ID FROM inscripcions WHERE IDPAG=? AND ID<>? LIMIT 1 FOR UPDATE',
                         [$job['new_idpag'],$dest])) throw new RuntimeException('IDPAG de destí compartit',409);
                     if ($job['phase'] === 'MOODLE_PENDING') {
+                        if (!in_array($current['state'],['0','1'],true)) throw new RuntimeException('Destí inactiu',409);
+                        self::excludeCancellation($db,$dest,$locks);
                         $moodle->finish(json_decode($job['moodle_plan'], true, 16, JSON_THROW_ON_ERROR), (string) $row['usuari']);
                         self::change($db, "UPDATE intra_course_change_2007 SET phase='COMPLETE'
                             WHERE source_id=? AND phase='MOODLE_PENDING'", [$id]);
@@ -173,6 +197,9 @@ final class IntranetEqualPriceCourseChange
                     return ['status'=>'COMPLETE', 'target_id'=>$dest,
                         'secretary_access'=>in_array($current['state'], ['0','1'], true) && (int) $current['pending'] === 1
                             ? '/enllac-pagament-curs.php?idInsc=' . $dest : null];
+                }
+                if (!self::one($db,'SELECT ID FROM inscripcions WHERE ID=? AND '.self::INDIVIDUAL.' FOR UPDATE',[$id])) {
+                    throw new RuntimeException('Cal revisar el model de pagament',409);
                 }
                 $context = IntranetTransitionalCourseChangeReader::read($id, $dni, $target, $web);
                 self::check($context, $kind);
@@ -240,6 +267,7 @@ final class IntranetEqualPriceCourseChange
                     [$actor,$label,$id,$old]);
                 self::change($db, "UPDATE intra_course_change_2007 SET phase='MOODLE_PENDING',target_id=?
                     WHERE source_id=? AND phase='PAY_PENDING'", [$dest,$id]);
+                self::excludeCancellation($db,$dest,$locks);
                 $db->commit();
             }
             throw new RuntimeException('Revisar operació', 409);
@@ -247,7 +275,13 @@ final class IntranetEqualPriceCourseChange
             $db->rollback();
             throw $e;
         } finally {
-            $web->desconectarBD();
+            try {
+                foreach (array_reverse(array_keys($locks)) as $key) {
+                    $db->execute_query('SELECT RELEASE_LOCK(?)',[$key])->free();
+                }
+            } finally {
+                $web->desconectarBD();
+            }
         }
     }
 }

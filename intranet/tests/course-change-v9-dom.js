@@ -48,12 +48,13 @@
     source.refunds=[{reference:'R-123',label:'En tramitació',reserved:500,authorized:100,confirmed:0}];
     pending.shift()();
     assert(go.disabled && body.textContent.includes('R-123') && !body.textContent.includes('Rectificativa'),'existing refund');
-    for (const phase of ['PAY_PENDING','MOODLE_PENDING','COMPLETE','REVIEW','UNAVAILABLE']) {
+    for (const phase of ['CANCELLATION','CANCELLED','PAY_PENDING','MOODLE_PENDING','COMPLETE','REVIEW','UNAVAILABLE']) {
         const panel=document.createElement('main');
         const record={...source,refund_review:false,change_progress:phase};
         window.PrismaCourseChange.mount(panel,{source:record,catalog},()=>true,request,()=>{});
         assert(panel.querySelector('.cc-to').hidden===(phase!=='UNAVAILABLE'),'progress '+phase);
         assert(panel.querySelector('.cc-submit').disabled,'no repeat '+phase);
+        if(phase.startsWith('CANCEL')) assert(panel.textContent.includes('baixa'),'cancellation warning');
         if(phase==='MOODLE_PENDING') assert(panel.textContent.includes('No repeteixis'),'Moodle warning');
     }
     console.log('PASS course-change-v9-dom');

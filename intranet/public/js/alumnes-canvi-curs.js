@@ -157,6 +157,8 @@
             from.textContent=''; historyBox.textContent='';
             origin(from,s);
             const states={
+                CANCELLATION:'Hi ha una baixa en tràmit. Consulta la gestió de baixes abans de fer el canvi.',
+                CANCELLED:'La baixa ja consta com a completada. Consulta la gestió de baixes.',
                 PAY_PENDING:'Canvi iniciat. Cal conciliar el bloqueig de l’enllaç PAY abans de reprendre’l.',
                 MOODLE_PENDING:'El trasllat ja consta a la intranet. Falta confirmar la baixa a Moodle. No repeteixis el canvi.',
                 COMPLETE:'Canvi completat. Consulta la nova inscripció.',
