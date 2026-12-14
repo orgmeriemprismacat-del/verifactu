@@ -132,6 +132,7 @@ final class EnrollmentCancellationExecutionService
             $grants=$approval['grants']??[];
             usort($grants,static fn(array $a,array $b):int=>strcmp($a['actor_id'],$b['actor_id']));
             $decision = [
+                'release_hash'=>$approval['release_hash'],
                 'authority_hash'=>$this->hash([$approval['owner_key'],$approval['idpag'],$approval['price_cents'],$approval['state'],$grants]),
                 'mode'=>'INTRA_2008','administrative_reason'=>$reason,'economic_action'=>$input['choice'],
                 'paid'=>$input['paid'],'refund'=>$input['refund'],'keep'=>$input['keep'],'hold'=>$input['hold'],

@@ -222,7 +222,7 @@ namespace {
     $intent=$approved['decision']+['mail'=>['author'=>'QA'],'notices'=>['tutor_hash'=>null]];
     $web->prepare("INSERT INTO intra_course_cancellation_2008 VALUES('qa',?,?,?,?,5,'REVIEW')")
         ->execute([$case['REQUEST_ID'],str_repeat('a',64),str_repeat('b',64),json_encode($intent)]);
-    $apply=fn(array $approval,int $protected=0)=>$execution->applyTransitional($case['REQUEST_ID'],'qa','QA',$web,5,
+    $apply=fn(array $approval,int $protected=9000)=>$execution->applyTransitional($case['REQUEST_ID'],'qa','QA',$web,5,
         fn()=>$approval,
         fn()=>['approved'=>true,'basis'=>'VERIFIED_ACTIVE_OBLIGATION','protected_cents'=>$protected,
             'evidence_ref'=>'quote','enrollment_id'=>5,'idpag'=>12,'state'=>'1'],
@@ -234,11 +234,25 @@ namespace {
         catch (DomainException) {}
         checkReservation(!$locked && !$web->inTransaction() && !$db->inTransaction());
     }
-    // Synthetic zero obligation, independently quoted and reflected in WEB.
-    // The ordinary active paid-price case above must remain in review.
-    $web->exec("UPDATE inscripcions SET A_PAGAR='0.00'");
+    // No WEB price or status mutation. Independent release for this case only.
+    $approved['release']=['approved'=>true,'basis'=>'APPROVED_CANCELLATION_RELEASE',
+        'evidence_ref'=>'approval:2008','obligation_ref'=>'quote','released_cents'=>9000,'protected_cents'=>0,
+        'payment_cents'=>9000,'price_cents'=>9000,'state'=>'1','idpag'=>12,'actor_id'=>'qa',
+        'enrollment_id'=>5,'request_id'=>$case['REQUEST_ID'],'input_hash'=>str_repeat('a',64),
+        'source_hash'=>str_repeat('b',64),'snapshot_hash'=>$hash,
+        'uuid_original'=>$approved['fiscal']['uuid_original'],'uuid_rectifying_invoice'=>'R',
+        'classification_event_uuid'=>'approved'];
+    foreach (['input_hash'=>'stale','uuid_rectifying_invoice'=>'other','actor_id'=>'other','idpag'=>99,
+        'approved'=>false,'protected_cents'=>1,'released_cents'=>8999] as $key=>$value) {
+        $bad=$approved;
+        $bad['release'][$key]=$value;
+        try { $apply($bad); throw new RuntimeException('Invalid cancellation release accepted'); }
+        catch (DomainException) {}
+    }
+    try { $apply($approved,0); throw new RuntimeException('False quote accepted'); } catch (DomainException) {}
+    $web->exec("UPDATE inscripcions SET A_PAGAR='89.00'");
     try { $apply($approved); throw new RuntimeException('Stale approved price accepted'); } catch (DomainException) {}
-    $approved['price_cents']=0;
+    $web->exec("UPDATE inscripcions SET A_PAGAR='90.00'");
     foreach (['idpag'=>13,'approved'=>false,'actor_id'=>'other','owner_key'=>str_repeat('d',64),'grants'=>[]] as $k=>$v) {
         try { $apply([$k=>$v]+$approved); throw new RuntimeException('Bad evidence accepted'); }
         catch (DomainException) {}
@@ -263,6 +277,11 @@ namespace {
     $db->exec('DROP TRIGGER reject_revision');
     checkReservation($apply($approved)['reused']===false);
     checkReservation($apply($approved)['reused']===true);
+    $changed=$approved;
+    $changed['release']['evidence_ref']='other-release';
+    try { $apply($changed); throw new RuntimeException('Release substitution accepted'); } catch (SifException) {}
+    $sourceAfter=$web->query('SELECT A_PAGAR,PAGAMENT,`INSC CURS` FROM inscripcions')->fetch(PDO::FETCH_NUM);
+    checkReservation($sourceAfter===['90.00','90.00','1']);
     $approved['decision']['refund']=2500;
     try { $apply($approved); throw new RuntimeException('Changed replay accepted'); } catch (SifException|DomainException) {}
     checkReservation((int)$db->query('SELECT COUNT(*) FROM enrollment_cancellation_case_revision')->fetchColumn()===1);
@@ -279,4 +298,35 @@ namespace {
     checkReservation(!EnrollmentCancellationReservation::current($db,$saved,$live));
     $db->rollBack();
     echo "OK current reservation and changed status\n";
+    // Exercise other treatments with the same positive quote and a fresh
+    // approved intent per scenario. Reset only the isolated SQLite fixture.
+    foreach (['KEEP'=>[0,9000,0],'REFUND_TOTAL'=>[9000,0,0],'REVIEW'=>[0,0,9000]] as $choice=>$split) {
+        $db->exec("DELETE FROM pending_refund_event; DELETE FROM pending_refund_access;
+            DELETE FROM pending_refund_lot; DELETE FROM pending_refund_case;
+            DELETE FROM enrollment_cancellation_case_revision;
+            UPDATE enrollment_cancellation_case SET STATE='DECISION_REQUIRED',
+            DECISION_JSON=NULL,RESULT_JSON=NULL,DECISION_HASH=NULL");
+        [$refund,$keep,$hold]=$split;
+        $next=$approved;
+        $next['decision']=compact('choice','refund','keep','hold')+$approved['decision'];
+        $next['parts']=$keep===9000?[]:[$lot=>9000];
+        $next['grants'][0]['decide']=$choice==='REVIEW';
+        $nextIntent=compact('choice','refund','keep','hold')+$intent;
+        $digest=hash('sha256',json_encode($nextIntent));
+        $next['decision']['input_hash']=$next['release']['input_hash']=$digest;
+        $web->prepare('UPDATE intra_course_cancellation_2008 SET input_hash=?,decision_json=?')
+            ->execute([$digest,json_encode($nextIntent)]);
+        $first=$apply($next);
+        checkReservation(!$first['reused'] && $apply($next)['reused']);
+        $pending=$db->query('SELECT * FROM pending_refund_case')->fetchAll(PDO::FETCH_ASSOC);
+        if ($choice==='KEEP') {
+            checkReservation($pending===[] && $first['reservation_id']===null);
+        } else {
+            checkReservation(count($pending)===1 && (int)$pending[0]['reserved_cents']===9000
+                && (int)$pending[0]['authorized_cents']===$refund
+                && $pending[0]['state']===($hold?'DECISION_REQUIRED':'AUTHORIZED'));
+        }
+        checkReservation($web->query('SELECT A_PAGAR,PAGAMENT,`INSC CURS` FROM inscripcions')->fetch(PDO::FETCH_NUM)===$sourceAfter);
+    }
+    echo "OK all four approved choices, active price and payment unchanged\n";
 }

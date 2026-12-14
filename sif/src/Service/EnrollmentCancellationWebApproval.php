@@ -30,17 +30,10 @@ final class EnrollmentCancellationWebApproval
             || !$this->web->inTransaction() || !$sif->inTransaction()
             || $this->web->getAttribute(PDO::ATTR_ERRMODE) !== PDO::ERRMODE_EXCEPTION
             || $sif->getAttribute(PDO::ATTR_ERRMODE) !== PDO::ERRMODE_EXCEPTION
-            || !class_exists(TransitionalEnrollmentCommercialEvidence::class)) {
+            || !is_callable([TransitionalEnrollmentCommercialEvidence::class,'lockedIndividual'])
+            || !is_callable([TransitionalEnrollmentCommercialEvidence::class,'cancellationProtection'])) {
             throw new \LogicException('Locked WEB and SIF transactions and #2182 required');
         }
-    }
-
-    private static function cents(string $raw): int
-    {
-        if (!preg_match('/^([0-9]{1,10})(?:\.([0-9]{1,2})0*)?$/D',$raw,$m)) {
-            throw new DomainException('Invalid WEB amount');
-        }
-        return (int)$m[1]*100+(int)str_pad($m[2]??'',2,'0');
     }
 
     public function read(PDO $sif,string $request,int $id,string $actor): array
@@ -48,8 +41,7 @@ final class EnrollmentCancellationWebApproval
         $this->guard($sif);
         if ($id!==$this->enrollment) throw new DomainException('Cancellation lock mismatch');
         $this->source = $this->plan = null;
-        $stmt=$this->web->prepare("SELECT j.actor,j.request_id,j.input_hash,j.source_hash,j.decision_json,
-            i.IDPAG,i.PAGAMENT,i.A_PAGAR,i.`INSC CURS` AS state
+        $stmt=$this->web->prepare("SELECT j.actor,j.request_id,j.input_hash,j.source_hash,j.decision_json
             FROM intra_course_cancellation_2008 j JOIN inscripcions i ON i.ID=j.enrollment_id
             WHERE j.enrollment_id=? AND j.request_id=? AND j.phase='REVIEW'
             AND i.TIPUS_INSC='I' AND i.`INSC CURS` IN ('0','1')
@@ -60,18 +52,12 @@ final class EnrollmentCancellationWebApproval
             LIMIT 2 FOR UPDATE");
         $stmt->execute([$id,$request]);
         $rows=$stmt->fetchAll(PDO::FETCH_ASSOC);
-        if (count($rows)!==1 || $rows[0]['actor']!==$actor || $rows[0]['request_id']!==$request
-            || !preg_match('/^[1-9][0-9]{0,9}$/D',(string)$rows[0]['IDPAG'])) {
+        if (count($rows)!==1 || $rows[0]['actor']!==$actor || $rows[0]['request_id']!==$request) {
             throw new DomainException('Missing or changed WEB cancellation');
         }
         $row=$rows[0];
-        $q=$this->web->prepare('SELECT ID FROM inscripcions WHERE IDPAG=? ORDER BY ID LIMIT 2 FOR UPDATE');
-        $q->execute([$row['IDPAG']]);
-        $members=$q->fetchAll(PDO::FETCH_COLUMN);
-        if (count($members)!==1 || (int)$members[0]!==$id) throw new DomainException('Shared payment');
+        $source=TransitionalEnrollmentCommercialEvidence::lockedIndividual($this->web,$id);
         $intent=json_decode($row['decision_json'],true,16,JSON_THROW_ON_ERROR);
-        $source=['enrollment_id'=>$id,'idpag'=>(int)$row['IDPAG'],'state'=>(string)$row['state'],
-            'payment_cents'=>self::cents((string)$row['PAGAMENT']),'price_cents'=>self::cents((string)$row['A_PAGAR'])];
         $a=($this->approval)($sif,$request,$id,$actor);
         $this->guard($sif);
         $d=$a['decision']??[];
@@ -105,6 +91,22 @@ final class EnrollmentCancellationWebApproval
         if (($d['refund']>0 && !$manage) || ($d['hold']>0 && !$decide)) {
             throw new DomainException('Missing refund operator');
         }
+        $fiscal=$a['fiscal']??[];
+        $release=$a['release']??null;
+        $context=['request_id'=>$request,'actor_id'=>$actor,'input_hash'=>$row['input_hash'],
+            'source_hash'=>$row['source_hash'],'snapshot_hash'=>$d['snapshot_hash']??null,
+            'uuid_original'=>$fiscal['uuid_original']??null,
+            'uuid_rectifying_invoice'=>$fiscal['uuid_rectifying_invoice']??null,
+            'classification_event_uuid'=>$fiscal['classification_event_uuid']??null];
+        if (!is_array($release) || ($fiscal['fiscal_action']??null)!=='RECTIFICATION_COMPLETED'
+            || ($fiscal['request_id']??null)!==$request) throw new DomainException('Missing fiscal release');
+        $quote=($this->obligation)($sif,$this->web,$source);
+        $this->guard($sif);
+        $protected=TransitionalEnrollmentCommercialEvidence::cancellationProtection($source,$quote,$release,$context);
+        if ($protected!==0) throw new DomainException('Unverified cancellation release');
+        $a['release_hash']=hash('sha256',json_encode([$context,$source,$release['obligation_ref'],
+            $release['evidence_ref'],$release['released_cents'],$protected],JSON_THROW_ON_ERROR));
+        $a['release_context']=$context;
         $this->source=$source;
         $this->plan=$a;
         return $a;
@@ -118,7 +120,8 @@ final class EnrollmentCancellationWebApproval
             throw new DomainException('Missing cancellation receipt scope');
         }
         $proof=($this->obligation)($sif,$this->web,$source);
-        $protected=TransitionalEnrollmentCommercialEvidence::protectedAmount($source,$proof);
+        $protected=TransitionalEnrollmentCommercialEvidence::cancellationProtection(
+            $source,$proof,$this->plan['release'],$this->plan['release_context']);
         if ($protected===null) throw new DomainException('Unknown obligation');
         $verified=[];
         foreach ($roots as $lot=>$root) {
