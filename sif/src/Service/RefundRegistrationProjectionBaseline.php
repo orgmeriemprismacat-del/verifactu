@@ -56,32 +56,23 @@ final class RefundRegistrationProjectionBaseline
             throw new \LogicException('Separate locked SIF and WEB transactions required');
         }
         if (!class_exists(TransitionalEnrollmentPaymentProjection::class)
-            || !class_exists(TransitionalEnrollmentCommercialEvidence::class)) {
-            throw SifException::unavailable('Missing shared refund projection dependency');
+            || !method_exists(TransitionalEnrollmentPaymentProjection::class, 'capturePreEffectBaseline')) {
+            throw SifException::unavailable('Missing shared refund projection baseline dependency');
         }
         $ids = array_values(array_unique(array_column($parts, 'source_enrollment_id')));
         sort($ids, SORT_NUMERIC);
         foreach ($ids as $id) if (!self::id($id)) throw SifException::conflict('Invalid refund baseline enrollment');
         $projector = new TransitionalEnrollmentPaymentProjection();
-        $projector->assertNoPending($sif, $ids);
-        $rows = [];
-        foreach ($ids as $id) {
-            $row = TransitionalEnrollmentCommercialEvidence::lockedIndividual($this->web, $id);
-            $rows[$id] = ['idpag' => $row['idpag'], 'before_cents' => $row['payment_cents']];
-        }
-        $rows = self::normalize($rows, $parts);
+        // Shared #1986 helper owns the InnoDB, FLOW, pending projection,
+        // individual WEB identity and pre-effect ledger checks.
+        $rows = self::normalize($projector->capturePreEffectBaseline($sif, $this->web, $ids), $parts);
         if (($this->allChannelFence)($sif, $this->web, $rows) !== true
             || !$sif->inTransaction() || !$this->web->inTransaction()) {
             throw SifException::conflict('All-channel pre-refund projection fence unavailable');
         }
-        // Re-read after the fence: a provider must not mutate the proof.
-        foreach ($rows as $id => $row) {
-            $actual = TransitionalEnrollmentCommercialEvidence::lockedIndividual($this->web, $id);
-            if ($actual['idpag'] !== $row['idpag'] || $actual['payment_cents'] !== $row['before_cents']) {
-                throw SifException::conflict('WEB refund baseline changed during capture');
-            }
-        }
-        $projector->assertBaselineLedger($sif, $rows);
+        // Revalidate the shared baseline after the fence; no private duplicate reader.
+        $actual = self::normalize($projector->capturePreEffectBaseline($sif, $this->web, $ids), $parts);
+        if ($actual !== $rows) throw SifException::conflict('WEB refund baseline changed during capture');
         return $rows;
     }
 
