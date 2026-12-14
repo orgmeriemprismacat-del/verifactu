@@ -67,6 +67,7 @@ final class IntranetDevHome
         if ($a['URL'] === '/alumnes/validar-descomptes/') return '/alumnes/validar-descomptes/';
         if ($a['URL'] === '/dades/historic/validacio-descomptes/') return '/dades/historic/validacio-descomptes/';
         if ($a['URL'] === '/dades/nombre-alumnes/') return '/dades/nombre-alumnes/';
+        if ($a['URL'] === '/cursos/fi-cursos/curs-superat-no-superat/') return '/cursos/fi-cursos/curs-superat-no-superat/';
         if (isset(self::CALENDARS[$a['URL']])) return self::BASE_PATH . '?apartat=' . (int) $a['ID'];
         return null;
     }
@@ -276,6 +277,7 @@ final class IntranetDevHome
             $route = $authorizedPage['route'] ?? null;
             $content = $authorizedPage['content'] ?? null;
             $pageTitles = [
+                '/cursos/fi-cursos/curs-superat-no-superat/' => 'Curs superat / no superat',
                 '/facturacio-sif-bloquejar-enllac.php' => 'Anul·lar enllaç de pagament',
                 '/cursos/previ-inici-cursos/duplicats/' => 'Duplicats',
                 '/alumnes/validar-descomptes/' => 'Validar descomptes',
