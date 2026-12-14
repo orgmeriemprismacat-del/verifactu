@@ -184,10 +184,12 @@ final class PendingRefundCases
         foreach (['session_label','requester','reason','notes','payer','beneficiary'] as $field) {
             if (isset($display[$field])) self::requireValid(is_string($display[$field]) && mb_strlen($display[$field])<=($field==='notes'?1500:1000));
         }
+        if (isset($display['destination_enrollment_id'])) self::requireValid(is_int($display['destination_enrollment_id'])
+            && $display['destination_enrollment_id']>0);
         if (isset($display['kept_at_origin_cents'])) self::requireValid(is_int($display['kept_at_origin_cents'])
             && $display['kept_at_origin_cents']>=0 && $display['kept_at_origin_cents']<=999999999999);
         if (isset($display['net_coverage_cents'])) self::requireValid(is_int($display['net_coverage_cents']));
-        $display = array_intersect_key($display, array_flip(['reference','student','dni','course','course_code','origin','invoices','charges','session_label','requester','reason','notes','payer','beneficiary','net_coverage_cents','kept_at_origin_cents']));
+        $display = array_intersect_key($display, array_flip(['reference','student','dni','course','course_code','origin','invoices','charges','session_label','requester','reason','notes','payer','beneficiary','net_coverage_cents','kept_at_origin_cents','destination_enrollment_id']));
         foreach (['charges'=>['reference','owner','method','cents','date'],'invoices'=>['number','type','related','cents']] as $group=>$keys) {
             foreach ($display[$group] as $idx=>$row) {
                 self::requireValid(is_array($row) && is_int($row['cents']??null));
@@ -559,7 +561,18 @@ final class PendingRefundCases
         return $out;
     }
 
-    public function page(string $actor,string $after): array
+    /** #2179 and #2112 need aggregate amounts and links, never payment details or history. */
+    public static function enrollmentSummary(array $case): array
+    {
+        $summary=array_intersect_key($case,array_flip(['case_id','reference','dni','state','enrollment_ids',
+            'requested_cents','authorized_cents','confirmed_cents','reserved_cents']));
+        self::requireValid(count($summary)===9 && is_array($summary['enrollment_ids'])
+            && array_is_list($summary['enrollment_ids']) && $summary['enrollment_ids']!==[]);
+        foreach ($summary['enrollment_ids'] as $id) self::requireValid(is_int($id) && $id>0);
+        return $summary;
+    }
+
+    public function page(string $actor,string $after,bool $summary=false): array
     {
         self::requireValid($after==='' || preg_match('/^[a-f0-9-]{36}$/D',$after)===1);
         $rows = $this->query('SELECT c.*,a.can_manage,a.can_decide,DATEDIFF(CURRENT_DATE,c.created_at) age_days
@@ -574,22 +587,26 @@ final class PendingRefundCases
             $c=json_decode($r['display_json'],true,16,JSON_THROW_ON_ERROR);
             foreach (['case_id','state'] as $key) $c[$key]=$r[$key];
             foreach (['version','age_days','requested_cents','authorized_cents','confirmed_cents','reserved_cents'] as $key) $c[$key]=(int)$r[$key];
-            $c['manage']=(bool)$r['can_manage'];
-            $c['decide']=(bool)$r['can_decide'];
-            $c['history']=[];
-            if ($c['decide'] && $c['state']==='DECISION_REQUIRED') {
-                $lots=$this->query('SELECT lot_uuid,enrollment_id,reserved_cents FROM pending_refund_lot WHERE case_id=? ORDER BY lot_uuid',[$r['case_id']]);
-                foreach ($lots as $lot) {
-                    $c['decision_lots'][]=['enrollment'=>(int)$lot['enrollment_id'],'short'=>substr($lot['lot_uuid'],-8),
-                        'cents'=>(int)$lot['reserved_cents']];
+            if ($summary) {
+                $c=self::enrollmentSummary($c);
+            } else {
+                $c['manage']=(bool)$r['can_manage'];
+                $c['decide']=(bool)$r['can_decide'];
+                $c['history']=[];
+                if ($c['decide'] && $c['state']==='DECISION_REQUIRED') {
+                    $lots=$this->query('SELECT lot_uuid,enrollment_id,reserved_cents FROM pending_refund_lot WHERE case_id=? ORDER BY lot_uuid',[$r['case_id']]);
+                    foreach ($lots as $lot) {
+                        $c['decision_lots'][]=['enrollment'=>(int)$lot['enrollment_id'],'short'=>substr($lot['lot_uuid'],-8),
+                            'cents'=>(int)$lot['reserved_cents']];
+                    }
                 }
-            }
-            $c['can_resolve']=false;
-            $events=$this->query('SELECT * FROM pending_refund_event WHERE case_id=? AND version<=? ORDER BY version DESC',[$r['case_id'],$r['version']]);
-            foreach ($events as $e) {
-                if ((int)$e['version']===$c['version'] && $e['action_name']==='incident') $c['can_resolve']=true;
-                $c['history'][]=['action'=>$e['action_name'],'version'=>(int)$e['version'],'date'=>$e['created_at'],'actor'=>$e['actor_name'],
-                    'event'=>$labels[$e['action_name']].($e['reason']===''?'':' · '.$e['reason'])];
+                $c['can_resolve']=false;
+                $events=$this->query('SELECT * FROM pending_refund_event WHERE case_id=? AND version<=? ORDER BY version DESC',[$r['case_id'],$r['version']]);
+                foreach ($events as $e) {
+                    if ((int)$e['version']===$c['version'] && $e['action_name']==='incident') $c['can_resolve']=true;
+                    $c['history'][]=['action'=>$e['action_name'],'version'=>(int)$e['version'],'date'=>$e['created_at'],'actor'=>$e['actor_name'],
+                        'event'=>$labels[$e['action_name']].($e['reason']===''?'':' · '.$e['reason'])];
+                }
             }
             $bytes+=strlen(json_encode($c,JSON_THROW_ON_ERROR));
             if ($bytes>950000) {

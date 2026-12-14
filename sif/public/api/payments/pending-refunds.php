@@ -75,7 +75,7 @@ try {
         $service->transition($actor,$cmd['name'],$cmd['case_id'],$cmd['version'],$cmd['action'],$cmd['reason'],$cmd['selected']??[]);
         $result=['ok'=>true];
     } else {
-        $result=['ok'=>true]+$service->page($actor,$cmd['after']??'');
+        $result=['ok'=>true]+$service->page($actor,$cmd['after']??'',($cmd['view']??'')==='summary');
     }
     if (!$registration) $db->commit();
     JsonResponse::send($result,200);

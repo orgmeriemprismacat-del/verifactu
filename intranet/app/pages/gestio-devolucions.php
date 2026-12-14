@@ -152,7 +152,7 @@ try {
         http_response_code(204);
         exit;
     }
-    $cases=PendingRefundInbox::dispatch($actor,['FAC044_READ'],['action'=>'list'])['cases']??null;
+    $cases=PendingRefundInbox::dispatch($actor,['FAC044_READ'],['action'=>'list','view'=>'detail'])['cases']??null;
     if (!is_array($cases)||!array_is_list($cases)) throw new RuntimeException();
     $payload=json_encode($cases,JSON_THROW_ON_ERROR|JSON_HEX_TAG|JSON_HEX_AMP);
 } catch (Throwable $e) {

@@ -70,6 +70,10 @@ final class PendingRefundInbox
 
     public static function dispatch(string $actor, array $roles, array $command): array
     {
+        if (($command['action']??null)==='list') {
+            $command['view']??='summary';
+            if (!in_array($command['view'],['summary','detail'],true)) throw new RuntimeException('Invalid view',409);
+        }
         $client=new RefundRegistrationClient();
         $response=self::request($client,$actor,$roles,$command);
         if (($command['action']??null)==='list') {
@@ -82,7 +86,7 @@ final class PendingRefundInbox
                     throw new RuntimeException('Invalid refund cursor',503);
                 }
                 $after=$cursor;
-                $page=self::request($client,$actor,$roles,['action'=>'list','after'=>$after]);
+                $page=self::request($client,$actor,$roles,['action'=>'list','after'=>$after,'view'=>$command['view']]);
                 array_push($response['cases'],...$page['cases']);
             }
             unset($response['next_cursor']);
