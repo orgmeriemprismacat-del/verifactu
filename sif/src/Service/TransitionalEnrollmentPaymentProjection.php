@@ -1,0 +1,342 @@
+<?php
+declare(strict_types=1);
+namespace Prisma\Sif\Service;
+
+use PDO;
+use Prisma\Sif\Domain\UuidGenerator;
+use Prisma\Sif\Repository\EnrollmentFundMovementRepository;
+use Prisma\Sif\Repository\SifAuditEventRepository;
+
+/** Internal candidate, no route or activation. Baselines come from the trusted
+ * producer before the economic effect, under the established WEB/SIF locks.
+ * Reuses audit events; no second ledger, no invoice, no payment registration. */
+final class TransitionalEnrollmentPaymentProjection
+{
+    private const RESOURCE='TRANSITIONAL_FUND_PROJECTION';
+    private const PREPARE='FUND_PROJECTION_PREPARED';
+    private const ACK='FUND_PROJECTION_ACK';
+
+    public static function plan(string $kind,array $effects,array $baseline):array
+    {
+        if (!in_array($kind,['TRANSFER','REFUND'],true)||$effects===[]||count($effects)>256
+            ||$baseline===[]||count($baseline)>200) throw new \DomainException('REVIEW: invalid projection scope');
+        $seen=[];$deltas=[];
+        foreach ($effects as $e) {
+            $uuid=$e['movement_uuid']??null;$o=$e['origin']??null;
+            $d=$e['destination']??null;$n=$e['cents']??null;
+            if (!self::uuid($uuid)||isset($seen[$uuid])||!self::id($o)||!is_int($n)
+                ||$n<=0||$n>999999999999
+                ||($kind==='TRANSFER'&&(!self::id($d)||$o===$d))
+                ||($kind==='REFUND'&&$d!==null)) throw new \DomainException('REVIEW: invalid projection movement');
+            $seen[$uuid]=true;
+            $deltas[$o]=($deltas[$o]??0)-$n;
+            if ($d!==null) $deltas[$d]=($deltas[$d]??0)+$n;
+        }
+        if (array_diff_key($baseline,$deltas)!==[]||array_diff_key($deltas,$baseline)!==[])
+            throw new \DomainException('REVIEW: baseline scope differs');
+        ksort($deltas,SORT_NUMERIC);$rows=[];$idpags=[];
+        foreach ($deltas as $id=>$delta) {
+            $before=$baseline[$id]['before_cents']??null;$idpag=$baseline[$id]['idpag']??null;
+            if (!self::moneyInt($before)||!self::id($idpag)||isset($idpags[$idpag])
+                ||$delta===0||!self::moneyInt($before+$delta))
+                throw new \DomainException('REVIEW: invalid or shared WEB baseline');
+            $idpags[$idpag]=true;
+            $rows[]=['enrollment_id'=>$id,'idpag'=>$idpag,'before_cents'=>$before,'after_cents'=>$before+$delta];
+        }
+        $moves=array_keys($seen);sort($moves,SORT_STRING);
+        return self::canonical($kind,$moves,$rows);
+    }
+
+    private static function canonical(string $kind,array $moves,array $rows):array
+    {
+        $body=['schema'=>'FUND1986_WEB_V1','kind'=>$kind,
+            'operation'=>hash('sha256',json_encode([$kind,$moves],JSON_THROW_ON_ERROR)),
+            'movements'=>$moves,'rows'=>$rows];
+        return $body+['sha256'=>hash('sha256',json_encode($body,JSON_THROW_ON_ERROR))];
+    }
+
+    /** Rebuild canonical key order after MySQL JSON storage. */
+    public static function normalizeStored(array $p):array
+    {
+        $kind=$p['kind']??null;$moves=$p['movements']??null;$rows=$p['rows']??null;
+        if (($p['schema']??null)!=='FUND1986_WEB_V1'||!in_array($kind,['TRANSFER','REFUND'],true)
+            ||!is_array($moves)||!array_is_list($moves)||$moves===[]||count($moves)>256
+            ||!is_array($rows)||!array_is_list($rows)||$rows===[]||count($rows)>200)
+            throw new \DomainException('REVIEW: malformed projection journal');
+        foreach ($moves as $m) if (!self::uuid($m)) throw new \DomainException('REVIEW: invalid movement');
+        $sorted=$moves;sort($sorted,SORT_STRING);
+        if ($sorted!==$moves||count(array_unique($moves))!==count($moves))
+            throw new \DomainException('REVIEW: invalid movement set');
+        $last=0;$idpags=[];$net=0;$normalized=[];
+        foreach ($rows as $row) {
+            $id=$row['enrollment_id']??null;$idpag=$row['idpag']??null;
+            $before=$row['before_cents']??null;$after=$row['after_cents']??null;
+            if (!self::id($id)||$id<=$last||!self::id($idpag)||isset($idpags[$idpag])
+                ||!self::moneyInt($before)||!self::moneyInt($after)||$before===$after
+                ||($kind==='REFUND'&&$after>$before)) throw new \DomainException('REVIEW: invalid journal row');
+            $last=$id;$idpags[$idpag]=true;$net+=$after-$before;
+            $normalized[]=['enrollment_id'=>$id,'idpag'=>$idpag,'before_cents'=>$before,'after_cents'=>$after];
+        }
+        if (($kind==='TRANSFER'&&$net!==0)||($kind==='REFUND'&&$net>=0))
+            throw new \DomainException('REVIEW: journal conservation failed');
+        $expected=self::canonical($kind,$moves,$normalized);
+        if (($p['operation']??null)!==$expected['operation']||($p['sha256']??null)!==$expected['sha256'])
+            throw new \DomainException('REVIEW: journal digest changed');
+        return $expected;
+    }
+
+    /** Absolute targets, never reapply a delta to a live value. */
+    public static function disposition(int $current,int $before,int $after):string
+    {
+        if (!self::moneyInt($current)||!self::moneyInt($before)||!self::moneyInt($after)||$before===$after)
+            throw new \DomainException('REVIEW: invalid WEB amount');
+        return $current===$after?'ALREADY_APPLIED':($current===$before?'APPLY':'REVIEW');
+    }
+
+    /** Same ordered enrollment locks as transfer/reservation. No runtime wiring yet. */
+    public function assertNoPending(PDO $db,array $ids):void
+    {
+        self::transaction($db);
+        foreach ($ids as $id) if (!self::id($id)) throw new \DomainException('Invalid enrollment');
+        SensitiveDiscountPaymentFence::lockAndAssertIds($db,$ids);
+        foreach ($ids as $id) {
+            if (self::rows($db,"SELECT p.UUID_EVENT FROM sif_audit_event p
+                WHERE p.RESOURCE_TYPE=? AND p.RESOURCE_ID=? AND p.ACTION=? AND p.RESULT='PENDING'
+                AND NOT EXISTS (SELECT 1 FROM sif_audit_event a WHERE a.RESOURCE_TYPE=p.RESOURCE_TYPE
+                    AND a.RESOURCE_ID=p.RESOURCE_ID AND a.CORRELATION_ID=p.CORRELATION_ID
+                    AND a.CAUSATION_ID=p.UUID_EVENT AND a.ACTION=? AND a.RESULT='APPLIED')
+                LIMIT 1 FOR UPDATE",[self::RESOURCE,(string)$id,self::PREPARE,self::ACK])!==[])
+                throw new \DomainException('REVIEW: earlier WEB projection pending');
+        }
+    }
+
+    public function prepareTransfer(PDO $db,array $movementIds,array $baseline,array $audit,bool $replay=false):array
+    {
+        return $this->prepare($db,'TRANSFER',$movementIds,$baseline,$audit,null,$replay);
+    }
+
+    /** #2180/#2181 handoff. Require the exact completed, settled return.
+     * Baseline is a durable pre-return proof, never inferred from current WEB.
+     * Trusted producer must construct workflow on this same PDO. */
+    public function prepareRefund(PDO $db,RefundRegistrationWorkflow $workflow,string $caseId,
+        array $baseline,array $audit):array
+    {
+        self::transaction($db);
+        if (!method_exists($workflow,'verifiedSettledTransitionalProjectionPlan'))
+            throw new \LogicException('Missing #2180 settled projection dependency');
+        $proof=$workflow->verifiedSettledTransitionalProjectionPlan($caseId);
+        $ids=[];
+        foreach ($proof['enrollments'] as $entry) foreach ($entry['movement_uuids'] as $id) $ids[]=$id;
+        return $this->prepare($db,'REFUND',$ids,$baseline,$audit,$proof,false);
+    }
+
+    private function prepare(PDO $db,string $kind,array $moves,array $baseline,array $audit,?array $refund,bool $replay):array
+    {
+        self::transaction($db);
+        $ids=array_keys($baseline);
+        foreach ($ids as $id) if (!self::id($id)) throw new \DomainException('Invalid baseline enrollment');
+        SensitiveDiscountPaymentFence::lockAndAssertIds($db,$ids);
+        $plan=self::plan($kind,$this->effects($db,$kind,$moves,$refund),$baseline);
+        $existing=$this->load($db,$plan['operation']);
+        if ($existing!==null) {
+            if ($existing['plan']!==$plan) throw new \DomainException('REVIEW: changed projection intent');
+            return $plan;
+        }
+        if ($replay) throw new \DomainException('REVIEW: prior transfer has no durable projection intent');
+        $this->assertNoPending($db,$ids);
+        $this->assertLedger($db,$plan);
+        foreach ($plan['rows'] as $row) $this->append($db,$audit,$plan,$row,self::PREPARE,'PENDING',null);
+        return $plan;
+    }
+
+    private function effects(PDO $db,string $kind,array $moves,?array $refund):array
+    {
+        if ($moves===[]||count($moves)>256) throw new \DomainException('REVIEW: invalid movement set');
+        $out=[];$totals=[];
+        foreach ($moves as $uuid) {
+            if (!self::uuid($uuid)) throw new \DomainException('REVIEW: invalid movement UUID');
+            $rows=self::rows($db,"SELECT m.* FROM enrollment_fund_movement m WHERE m.UUID_MOVEMENT=?
+                AND NOT EXISTS (SELECT 1 FROM enrollment_fund_movement r
+                WHERE r.MOVEMENT_TYPE='REVERSAL' AND r.REVERSES_UUID_MOVEMENT=m.UUID_MOVEMENT) FOR UPDATE",[$uuid]);
+            if (count($rows)!==1) throw new \DomainException('REVIEW: missing or reversed movement');
+            $m=$rows[0];$o=(int)$m['ID_INSC_ORIGEN'];$n=self::cents($m['IMPORT']);
+            if ($m['CURRENCY']!=='EUR'||($m['UUID_CREDIT']??null)!==null
+                ||$m['MOVEMENT_TYPE']!==($kind==='TRANSFER'?'INTERNAL_TRANSFER':'REFUND_EXIT')
+                ||($kind==='REFUND'&&($m['UUID_PAYMENT']!==($refund['uuid_payment']??null)||$m['ID_INSC_DESTI']!==null)))
+                throw new \DomainException('REVIEW: incompatible projection movement');
+            $out[]=['movement_uuid'=>$uuid,'origin'=>$o,'destination'=>$kind==='TRANSFER'?(int)$m['ID_INSC_DESTI']:null,'cents'=>$n];
+            $totals[$o]=($totals[$o]??0)+$n;
+        }
+        if ($kind==='REFUND') {
+            $expected=[];
+            foreach ($refund['enrollments'] as $e) $expected[$e['enrollment_id']]=$e['refund_cents'];
+            ksort($expected,SORT_NUMERIC);ksort($totals,SORT_NUMERIC);
+            if ($expected!==$totals||array_sum($expected)!==$refund['refund_cents'])
+                throw new \DomainException('REVIEW: refund settlement mismatch');
+        }
+        return $out;
+    }
+
+    /** Read-only operation state. Re-acquire FLOW locks before using for mutation. */
+    public function load(PDO $db,string $operation,bool $locked=true):?array
+    {
+        if ($locked) self::transaction($db);
+        if (preg_match('/^[a-f0-9]{64}$/D',$operation)!==1) throw new \DomainException('Invalid projection key');
+        $records=self::rows($db,'SELECT UUID_EVENT,RESOURCE_ID,ACTION,RESULT,CAUSATION_ID,CHANGESET_JSON
+            FROM sif_audit_event WHERE RESOURCE_TYPE=? AND CORRELATION_ID=? ORDER BY ID LIMIT 401'
+            .($locked?' FOR UPDATE':''),[self::RESOURCE,$operation]);
+        if ($records===[]) return null;
+        if (count($records)>400) throw new \DomainException('REVIEW: excessive journal records');
+        $plan=null;$events=[];$acks=[];
+        foreach ($records as $record) {
+            $p=self::normalizeStored(json_decode((string)$record['CHANGESET_JSON'],true,32,JSON_THROW_ON_ERROR));
+            if ($p['operation']!==$operation||($plan!==null&&$plan!==$p))
+                throw new \DomainException('REVIEW: inconsistent journal');
+            $plan=$p;$id=(int)$record['RESOURCE_ID'];
+            if ((string)$id!==(string)$record['RESOURCE_ID']||!in_array($id,array_column($p['rows'],'enrollment_id'),true))
+                throw new \DomainException('REVIEW: unexpected journal enrollment');
+            if ($record['ACTION']===self::PREPARE&&$record['RESULT']==='PENDING'&&$record['CAUSATION_ID']===null&&!isset($events[$id])) {
+                $events[$id]=$record['UUID_EVENT'];
+            } elseif ($record['ACTION']===self::ACK&&$record['RESULT']==='APPLIED'&&isset($events[$id])
+                &&$record['CAUSATION_ID']===$events[$id]&&!isset($acks[$id])) {
+                $acks[$id]=true;
+            } else throw new \DomainException('REVIEW: duplicate or unexpected event');
+        }
+        if (count($events)!==count($plan['rows'])||($acks!==[]&&count($acks)!==count($events)))
+            throw new \DomainException('REVIEW: incomplete journal');
+        return ['plan'=>$plan,'events'=>$events,'acknowledged'=>$acks!==[]];
+    }
+
+    /**
+     * Candidate WEB writer, NOT wired. Requires a server-owned all-channel
+     * fence and revalidation of fiscal and monetary provenance. Until every
+     * writer honors pending intents, the callback must not return true.
+     */
+    public function recover(PDO $sif,PDO $web,string $operation,array $audit,callable $allChannelFence):array
+    {
+        if ($sif===$web||$sif->inTransaction()||$web->inTransaction()
+            ||$sif->getAttribute(PDO::ATTR_ERRMODE)!==PDO::ERRMODE_EXCEPTION
+            ||$web->getAttribute(PDO::ATTR_ERRMODE)!==PDO::ERRMODE_EXCEPTION)
+            throw new \LogicException('Separate fresh projection connections required');
+        $initial=$this->load($sif,$operation,false);
+        if ($initial===null) throw new \DomainException('REVIEW: missing intent');
+        $p=$initial['plan'];$ids=array_column($p['rows'],'enrollment_id');$locks=[];
+        try {
+            foreach ($ids as $id) {
+                $name='SIF.CURS.'.substr(hash('sha256',(string)$id),0,40);
+                $q=$sif->prepare('SELECT GET_LOCK(?, 10)');
+                if (!$q->execute([$name])||(string)$q->fetchColumn()!=='1') throw new \RuntimeException('CURS lock unavailable');
+                $locks[]=$name;
+            }
+            if (!$sif->beginTransaction()) throw new \RuntimeException('SIF transaction unavailable');
+            SensitiveDiscountPaymentFence::lockAndAssertIds($sif,$ids);
+            $state=$this->load($sif,$operation);
+            if ($state===null||$state['plan']!==$p) throw new \DomainException('REVIEW: journal changed');
+            if ($state['acknowledged']) {
+                if (!$sif->commit()) throw new \RuntimeException('ACK read uncertain');
+                return ['status'=>'ACKNOWLEDGED','operation'=>$operation,'reused'=>true];
+            }
+            $engines=self::rows($web,"SELECT ENGINE FROM information_schema.TABLES
+                WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='inscripcions'",[]);
+            if (count($engines)!==1||strtoupper((string)$engines[0]['ENGINE'])!=='INNODB'||!$web->beginTransaction())
+                throw new \RuntimeException('Transactional WEB required');
+            $current=[];$actions=[];
+            foreach ($p['rows'] as $row) $current[$row['enrollment_id']]=$this->webRow($web,$row);
+            if ($allChannelFence($sif,$web,$p)!==true||!$sif->inTransaction()||!$web->inTransaction())
+                throw new \DomainException('REVIEW: all-channel fence unavailable');
+            $this->assertLedger($sif,$p);
+            foreach ($p['rows'] as $row) {
+                $id=$row['enrollment_id'];
+                $actions[$id]=self::disposition(self::cents($current[$id]['PAGAMENT']),$row['before_cents'],$row['after_cents']);
+                if ($actions[$id]==='REVIEW') throw new \DomainException('REVIEW: unexpected WEB amount');
+            }
+            if (count(array_unique($actions))!==1) throw new \DomainException('REVIEW: mixed projection state');
+            foreach ($p['rows'] as $row) {
+                $id=$row['enrollment_id'];
+                if ($actions[$id]==='APPLY') {
+                    $q=$web->prepare('UPDATE inscripcions SET PAGAMENT=? WHERE ID=? AND IDPAG=? AND PAGAMENT=?');
+                    if (!$q->execute([self::money($row['after_cents']),$id,$row['idpag'],self::money($row['before_cents'])])
+                        ||$q->rowCount()!==1) throw new \DomainException('REVIEW: WEB CAS failed');
+                }
+                $actual=$this->webRow($web,$row);
+                if (self::cents($actual['PAGAMENT'])!==$row['after_cents']
+                    ||$actual['INSC CURS']!==$current[$id]['INSC CURS']
+                    ||$actual['DATA PAG']!==$current[$id]['DATA PAG']
+                    ||$actual['A_PAGAR']!==$current[$id]['A_PAGAR'])
+                    throw new \DomainException('REVIEW: WEB postcondition failed');
+            }
+            if (!$web->commit()) throw new \RuntimeException('WEB commit uncertain; recover same intent');
+            foreach ($p['rows'] as $row) $this->append($sif,$audit,$p,$row,self::ACK,'APPLIED',$state['events'][$row['enrollment_id']]);
+            if (!$sif->commit()) throw new \RuntimeException('SIF ACK uncertain; recover same intent');
+            return ['status'=>'ACKNOWLEDGED','operation'=>$operation,'reused'=>reset($actions)==='ALREADY_APPLIED'];
+        } catch (\Throwable $e) {
+            if ($web->inTransaction()) $web->rollBack();
+            if ($sif->inTransaction()) $sif->rollBack();
+            throw $e;
+        } finally {
+            $failed=false;
+            foreach (array_reverse($locks) as $name) {
+                try {
+                    $q=$sif->prepare('SELECT RELEASE_LOCK(?)');
+                    $failed=!$q->execute([$name])||(string)$q->fetchColumn()!=='1'||$failed;
+                } catch (\Throwable) {$failed=true;}
+            }
+            if ($failed) throw new \RuntimeException('Projection lock release uncertain; reread same intent');
+        }
+    }
+
+    private function webRow(PDO $db,array $row):array
+    {
+        $rows=self::rows($db,'SELECT ID,IDPAG,TIPUS_INSC,PAGAMENT,A_PAGAR,`INSC CURS`,`DATA PAG`
+            FROM inscripcions WHERE ID=? FOR UPDATE',[$row['enrollment_id']]);
+        if (count($rows)!==1||(string)$rows[0]['ID']!==(string)$row['enrollment_id']
+            ||(string)$rows[0]['IDPAG']!==(string)$row['idpag']
+            ||!in_array($rows[0]['TIPUS_INSC'],[null,''],true)
+            ||!in_array((string)$rows[0]['INSC CURS'],['0','1','M','X','C'],true))
+            throw new \DomainException('REVIEW: changed or unsupported WEB enrollment');
+        $members=self::rows($db,'SELECT ID FROM inscripcions WHERE IDPAG=? ORDER BY ID LIMIT 2 FOR UPDATE',[$row['idpag']]);
+        if (count($members)!==1||(string)$members[0]['ID']!==(string)$row['enrollment_id'])
+            throw new \DomainException('REVIEW: shared or changed IDPAG');
+        return $rows[0];
+    }
+    private function assertLedger(PDO $db,array $p):void
+    {
+        $repo=new EnrollmentFundMovementRepository(new UuidGenerator());
+        foreach ($p['rows'] as $row) {
+            if (self::cents($repo->availableAmountForInscription($db,$row['enrollment_id'],true))!==$row['after_cents'])
+                throw new \DomainException('REVIEW: ledger differs from absolute target');
+        }
+    }
+    private function append(PDO $db,array $audit,array $p,array $row,string $action,string $result,?string $cause):void
+    {
+        (new SifAuditEventRepository())->append($db,array_replace($audit,[
+            'correlation_id'=>$p['operation'],'causation_id'=>$cause,'action'=>$action,'result'=>$result,
+            'resource_type'=>self::RESOURCE,'resource_id'=>(string)$row['enrollment_id'],
+            'changeset'=>$p,'before_hash'=>null,'after_hash'=>$p['sha256'],
+        ]));
+    }
+    private static function transaction(PDO $db):void
+    {
+        if (!$db->inTransaction()||$db->getAttribute(PDO::ATTR_ERRMODE)!==PDO::ERRMODE_EXCEPTION)
+            throw new \LogicException('Owning SIF transaction required');
+    }
+    private static function rows(PDO $db,string $sql,array $args):array
+    {
+        $q=$db->prepare($sql);
+        if (!$q||!$q->execute($args)) throw new \RuntimeException('Projection query unavailable');
+        return $q->fetchAll(PDO::FETCH_ASSOC);
+    }
+    private static function id(mixed $v):bool {return is_int($v)&&$v>0&&$v<=2147483647;}
+    private static function moneyInt(mixed $v):bool {return is_int($v)&&$v>=0&&$v<=999999999999;}
+    private static function uuid(mixed $v):bool
+    {
+        return is_string($v)&&preg_match('/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/D',$v)===1;
+    }
+    private static function cents(mixed $v):int
+    {
+        if ((!is_string($v)&&!is_int($v))||preg_match('/^([0-9]{1,10})(?:\.([0-9]{1,2}))?$/D',(string)$v,$m)!==1)
+            throw new \DomainException('REVIEW: invalid amount');
+        return (int)$m[1]*100+(int)str_pad($m[2]??'',2,'0');
+    }
+    private static function money(int $v):string {return intdiv($v,100).'.'.str_pad((string)($v%100),2,'0',STR_PAD_LEFT);}
+}

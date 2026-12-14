@@ -190,6 +190,41 @@ final class TransitionalEnrollmentFundTransferGuard
         }
     }
 
+    /** Candidate only: the monetary write and projection intent share the
+     * owning transaction and an outer savepoint. No consumer is wired.
+     * The baseline is captured by the trusted producer before mutation. */
+    public function transferBatchAndPrepareProjectionInTransaction(PDO $db,array $input,array $parts,
+        array $rootsByLot,callable $commercialEvidence,array $baseline,array $audit):array
+    {
+        if (!$db->inTransaction()||$db->getAttribute(PDO::ATTR_ERRMODE)!==PDO::ERRMODE_EXCEPTION)
+            throw new \LogicException('Owning SIF transaction required');
+        $payload=(new EnrollmentFundTransferPayloadBuilder())->build($input);
+        $ids=[$payload['id_insc_origin'],$payload['id_insc_destination']];
+        sort($ids,SORT_NUMERIC);
+        $provided=array_keys($baseline);sort($provided,SORT_NUMERIC);
+        if ($provided!==$ids) throw new \DomainException('REVIEW: baseline scope differs');
+        SensitiveDiscountPaymentFence::lockAndAssertIds($db,$ids);
+        $projection=new TransitionalEnrollmentPaymentProjection();
+        $repo=new EnrollmentFundMovementRepository(new UuidGenerator());
+        if ($repo->findByIdempotencyKey($db,$payload['idempotency_key'],true)===null)
+            $projection->assertNoPending($db,$ids);
+        $savepoint='fund1986_project_'.bin2hex(random_bytes(8));
+        self::sql($db,'SAVEPOINT '.$savepoint);
+        try {
+            $result=$this->transferBatchInTransaction($db,$input,$parts,$rootsByLot,$commercialEvidence);
+            $p=$projection->prepareTransfer($db,array_column($result['movements'],'uuid_movement'),
+                $baseline,$audit,$result['idempotency_reused']);
+            self::sql($db,'RELEASE SAVEPOINT '.$savepoint);
+            return $result+['projection'=>$p];
+        } catch (\Throwable $e) {
+            if ($db->inTransaction()) {
+                self::sql($db,'ROLLBACK TO SAVEPOINT '.$savepoint);
+                self::sql($db,'RELEASE SAVEPOINT '.$savepoint);
+            }
+            throw $e;
+        }
+    }
+
     /** Deterministic manifest: changed roots, parts or payload cannot reuse a batch key. */
     public static function batchChildren(array $payload,array $parts,array $rootsByLot):array
     {

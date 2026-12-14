@@ -1,0 +1,56 @@
+<?php
+declare(strict_types=1);
+namespace Prisma\Sif\Tests\Unit;
+use Prisma\Sif\Service\TransitionalEnrollmentPaymentProjection as P;
+use Prisma\Sif\Tests\Support\Assert;
+
+final class TransitionalEnrollmentPaymentProjectionTest
+{
+    private const A='00000000-0000-4000-8000-000000000001';
+    private const B='00000000-0000-4000-8000-000000000002';
+
+    public function testAbsoluteTransferAndCanonicalReplay():void
+    {
+        $effects=[
+            ['movement_uuid'=>self::A,'origin'=>1,'destination'=>2,'cents'=>4000],
+            ['movement_uuid'=>self::B,'origin'=>1,'destination'=>2,'cents'=>6000],
+        ];
+        $base=[1=>['idpag'=>11,'before_cents'=>10000],2=>['idpag'=>12,'before_cents'=>3500]];
+        $p=P::plan('TRANSFER',$effects,$base);
+        Assert::same(0,$p['rows'][0]['after_cents']);
+        Assert::same(13500,$p['rows'][1]['after_cents']);
+        Assert::same($p,P::plan('TRANSFER',array_reverse($effects),array_reverse($base,true)));
+        $reordered=array_reverse($p,true);
+        $reordered['rows']=array_map(static fn(array $r):array=>array_reverse($r,true),$p['rows']);
+        Assert::same($p,P::normalizeStored($reordered));
+    }
+    public function testRefundAndRecovery():void
+    {
+        $p=P::plan('REFUND',[['movement_uuid'=>self::A,'origin'=>1,'destination'=>null,'cents'=>3000]],
+            [1=>['idpag'=>11,'before_cents'=>10000]]);
+        Assert::same(7000,$p['rows'][0]['after_cents']);
+        Assert::same('APPLY',P::disposition(10000,10000,7000));
+        Assert::same('ALREADY_APPLIED',P::disposition(7000,10000,7000));
+        Assert::same('REVIEW',P::disposition(8000,10000,7000));
+    }
+    public function testAmbiguityAndTamperingFailClosed():void
+    {
+        $e=['movement_uuid'=>self::A,'origin'=>1,'destination'=>2,'cents'=>100];
+        $base=[1=>['idpag'=>11,'before_cents'=>100],2=>['idpag'=>12,'before_cents'=>0]];
+        foreach ([
+            ['TRANSFER',[$e,$e],$base],
+            ['TRANSFER',[$e],[1=>$base[1]]],
+            ['TRANSFER',[$e],array_replace($base,[1=>['idpag'=>11,'before_cents'=>99]])],
+            ['TRANSFER',[$e],array_replace($base,[2=>['idpag'=>11,'before_cents'=>0]])],
+            ['REFUND',[$e],$base],
+        ] as $args) {
+            $failed=false;
+            try {P::plan(...$args);} catch (\DomainException) {$failed=true;}
+            Assert::same(true,$failed);
+        }
+        $p=P::plan('TRANSFER',[$e],$base);$p['rows'][1]['after_cents']++;
+        $failed=false;
+        try {P::normalizeStored($p);} catch (\DomainException) {$failed=true;}
+        Assert::same(true,$failed);
+    }
+}
