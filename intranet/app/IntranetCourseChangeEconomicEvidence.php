@@ -143,7 +143,9 @@ final class IntranetCourseChangeEconomicEvidence
                 'number' => $invoice['num_visible'] ?? null,
                 'type' => $invoice['tipus_factura'] ?? null,
                 'historical' => $invoice['is_historical'] ?? null,
-                'before_payment' => ($invoice['emesa_abans_cobrament'] ?? null) === 1,
+                'before_payment' => match ($invoice['emesa_abans_cobrament'] ?? null) {
+                    1,'1',true => true, 0,'0',false => false, default => null,
+                },
                 'direct' => isset($direct[$key]),
                 'corrects' => array_values($corrects[$key] ?? []),
                 'total' => $total,

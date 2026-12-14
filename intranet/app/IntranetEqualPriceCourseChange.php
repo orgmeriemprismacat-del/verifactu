@@ -9,6 +9,7 @@ require_once __DIR__ . '/LegacyConnexioWeb.php';
 require_once __DIR__ . '/IntranetCourseChangeProgress.php';
 require_once __DIR__ . '/IntranetCourseChangeEconomicEvidence.php';
 require_once __DIR__ . '/IntranetCourseChangeRefunds.php';
+require_once __DIR__ . '/IntranetCourseChangeTerms.php';
 require_once __DIR__ . '/SifInternalApiClient.php';
 
 /**
@@ -60,6 +61,7 @@ final class IntranetEqualPriceCourseChange
             // No fee case. The real choice is rechecked on execution.
             self::check($context, 0);
             if (($context['source']['charge_check']??null)!=='NO_DIRECT_MATCH'
+                || !in_array($context['source']['payment_attribution']??null,[null,'NO_MATCH'],true)
                 || ($context['source']['refund_review']??true)) return 'REVIEW';
             $id = $context['source']['id'];
             [$actor] = SifAuthenticatedActor::fromUser($user);
@@ -92,6 +94,7 @@ final class IntranetEqualPriceCourseChange
     {
         $cases=IntranetCourseChangeRefunds::read($user,$actor,$dni,$id);
         if ($cases===null || IntranetCourseChangeRefunds::needsReview($cases)
+            || !in_array(IntranetCourseChangeTerms::evidence($user,$id),[null,'NO_MATCH'],true)
             || IntranetCourseChangeEconomicEvidence::direct($user,$id)!=='NO_DIRECT_MATCH') {
             throw new RuntimeException('Cal verificar cobraments i devolucions',409);
         }

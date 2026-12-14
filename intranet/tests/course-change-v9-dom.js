@@ -7,7 +7,7 @@
     const source={id:7,kind:'I',year:2027,month:'01',course:'EE',group:'A',state:'1',
         original_context:{title:'EE <img onerror=alert()>',days_elapsed:4,history:[],tutor:'Anna',cancellation_reason:'Motiu anterior'},
         legacy_projection:{a_pagar:'80.00',pagament:'30',split:true},academic_review:{course_access:'CHECK_MOODLE'},
-        economic_evidence:{status:'DOCUMENTS_ONLY',incomplete:false,rows:[{direct:true,exclusive:true,historical:false,corrects:[],
+        economic_evidence:{status:'DOCUMENTS_ONLY',incomplete:false,rows:[{direct:true,before_payment:false,exclusive:true,historical:false,corrects:[],
             number:'F1-A',type:'F1',total:'30',pdf:[],allocations:[{type:'CHARGE',amount:'30'}],lines:[{label:'EE',amount:'30'}]}]}};
     const catalog=['AC','AD'].map(course=>({course,year:2027,month:'02',title:course}));
     const pending=[];
@@ -52,6 +52,19 @@
     change(course,'AC'); pending.shift()();
     assert(go.disabled && body.textContent.includes('Pendent de conciliació'),'SIF charge and WEB zero');
     delete source.charge_check;
+    source.payment_attribution='REVIEW';
+    change(course,'AD');pending.shift()();
+    assert(go.disabled && body.textContent.includes('a quina inscripció'),'ambiguous attribution');
+    source.payment_attribution='MATCH';
+    source.terms_history=['Canvi a fraccionat · <img src=x>'];
+    const f=source.economic_evidence.rows[0];
+    source.economic_evidence.rows=['A','B'].map(number=>({...f,number,total:'15',lines:[{label:'EE',amount:'15'}],allocations:[{type:'CHARGE',amount:'15'}]}));
+    change(course,'AC');pending.shift()();change(kind,'1');
+    assert(body.textContent.includes('Canvi a fraccionat')&&!body.querySelector('img'),'safe terms');
+    assert(body.textContent.includes('2 factures cobrades')&&body.textContent.includes('Es mantenen les factures'),'two fractions');
+    source.economic_evidence.rows[1].allocations[0].amount='14';
+    change(course,'AD');pending.shift()();change(kind,'1');
+    assert(!body.textContent.includes('Es mantenen les factures'),'unreconciled fraction');
     for (const phase of ['CANCELLATION','CANCELLED','PAY_PENDING','MOODLE_PENDING','COMPLETE','REVIEW','UNAVAILABLE']) {
         const panel=document.createElement('main');
         const record={...source,refund_review:false,change_progress:phase};

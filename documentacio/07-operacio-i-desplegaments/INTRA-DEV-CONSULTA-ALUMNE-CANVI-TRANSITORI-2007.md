@@ -148,3 +148,11 @@ Quan WEB indica zero pagat, es consulta readEnrollmentDirectChargeMethods per la
 L’executor privat torna a consultar cobraments i devolucions abans de reservar IDPAG, abans de bloquejar PAY i després del bloqueig. Sense lectura de #2179 i #2181 no pot executar. La consulta d’estat PAY continua disponible independentment de l’activació de devolucions. Aquestes lectures no substitueixen el bloqueig transaccional SIF. No s’han activat permisos ni enviaments.
 
 Corregida la inversió de la casella de correu de l’alumne en preparar Template.php. Validació local amb PHP 8.5.13 WASM, set scripts independents sense BD i DOM Qt WebEngine. Pendent validar transport signat, MySQL concurrent, SMTP i circuit integrat.
+
+### 14/12/2026 · Atribució i historial de fraccionaments
+
+Connexió opcional amb #2179 ac140761. Quan existeix el lector, es reutilitza methodEvidence per matrícula. Si hi ha atribució en revisió o un cobrament atribuït amb WEB a zero, s’atura la previsualització. Un error de transport deixa imports orientatius i impedeix l’execució privada. Amb permisos d’edició, atribució sense incidències, matrícula individual i INTRA_COURSE_TERMS_DEV actiu, es mostren fins a cinc gestions com a text. Sense els fitxers compartits es conserva el circuit anterior. No es copia cap classe de #2179.
+
+Diverses factures exclusives cobrades i conciliades, sense rectificacions, històriques ni factura prèvia, es mostren agrupades i amb el detall per document. Amb diferència de preu es manté revisió de línies. El resum no autoritza emissió ni traspàs. Pendent validar latència de les consultes signades i concurrència. #2113 3c24e027 conserva el bloqueig de baixa, sense lectura recíproca de canvis interromputs. #2181 b1fdb86b i #2071 1dee0610 sense nova integració.
+
+PASS PHP 8.5.13 WASM, vuit scripts sense BD, inclòs el format real de l’historial #2179. DOM amb Qt WebEngine, dues fraccions, desquadrament, atribució en revisió i text escapat. Sense prova HTTP/MySQL, activació o desplegament.

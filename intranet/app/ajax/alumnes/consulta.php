@@ -315,6 +315,8 @@ try {
         if (is_string($webPaid) && preg_match('/^0+(?:[.]0+)?$/D',$webPaid)) {
             $result['source']['charge_check']=IntranetCourseChangeEconomicEvidence::direct($user,$id);
         }
+        require_once $root . '/app/IntranetCourseChangeTerms.php';
+        IntranetCourseChangeTerms::attach($user,$result['source'],$dni);
         $cases = IntranetCourseChangeRefunds::read($user,$actor,$dni,$id);
         $result['source']['refunds'] = $cases;
         $result['source']['refund_review'] = IntranetCourseChangeRefunds::needsReview($cases);
@@ -322,7 +324,8 @@ try {
             $result['review_version'] = IntranetCourseChangeRefunds::revision($result);
         }
         if ($preview) {
-            if (($result['source']['charge_check']??null)==='DIRECT_CHARGE') {
+            if (in_array($result['source']['charge_check']??null,['DIRECT_CHARGE','ATTRIBUTED_PAYMENT'],true)
+                || ($result['source']['payment_attribution']??null)==='REVIEW') {
                 throw new RuntimeException('Cal conciliar el cobrament del SIF amb la inscripció',409);
             }
             $version = $input['draft']['version'] ?? null;

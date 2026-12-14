@@ -85,7 +85,25 @@
     function fiscal(ev,old,total,paid,preflight) {
         const review={text:'Cal contrastar les factures i els cobraments amb el SIF.'};
         if(preflight==='PAY_OPEN' && !paid && total===old && (!ev||ev.status==='REVIEW')) return {text:'Sense factura prèvia segons PAY. Es facturarà quan es cobri.'};
-        if(!ev||ev.status!=='DOCUMENTS_ONLY'||ev.incomplete||ev.rows.length!==1) return review;
+        if(!ev||ev.status!=='DOCUMENTS_ONLY'||ev.incomplete||!ev.rows.length) return review;
+        if(ev.rows.length>1) {
+            let billed=0;
+            const numbers=new Set();
+            for(const doc of ev.rows) {
+                const value=cents(doc.total);
+                if(!doc.direct||!doc.exclusive||!doc.number||numbers.has(doc.number)||doc.before_payment!==false||
+                    ![false,0].includes(doc.historical)||!/^F[12]$/.test(doc.type)||doc.corrects.length||!(value>0)||
+                    doc.lines.reduce((n,l)=>n+(cents(l.amount)??NaN),0)!==value||
+                    doc.allocations.some(v=>v.type!=='CHARGE'||!(cents(v.amount)>0))||
+                    doc.allocations.reduce((n,v)=>n+cents(v.amount),0)!==value) return review;
+                numbers.add(doc.number);
+                billed+=value;
+            }
+            if(billed!==paid||paid>old) return review;
+            const summary=numbers.size+' factures cobrades per un total de '+money(billed)+'. ';
+            return {text:summary+(total===old?'Es mantenen les factures. No se n’emetrà cap de nova.':
+                'Cal revisar les línies de cada fracció amb el SIF abans de rectificar.')};
+        }
         const f=ev.rows[0], amount=cents(f.total);
         if(!f.exclusive||!f.number||!/^F[12]$/.test(f.type)||f.corrects.length||!(amount>0)||
             f.lines.reduce((n,l)=>n+(cents(l.amount)??NaN),0)!==amount||
@@ -93,6 +111,7 @@
             f.allocations.reduce((n,v)=>n+cents(v.amount),0)!==paid) return review;
         if(f.historical===true||f.historical===1) return {text:'Factura històrica · Comprova si canvia el concepte o la convocatòria facturada.'};
         if(f.historical!==false&&f.historical!==0) return review;
+        if(typeof f.before_payment!=='boolean') return review;
         if(f.before_payment?amount!==old:amount!==paid) return review;
         if(total===old) return {text:'Es mantindrà la factura '+f.number+'.'};
         const target=f.before_payment?total:Math.min(paid,total);
@@ -156,7 +175,9 @@
             s=source;
             from.textContent=''; historyBox.textContent='';
             origin(from,s);
-            if(s.charge_check==='DIRECT_CHARGE') from.append(E('p','alert alert-warning','El SIF registra un cobrament i la inscripció indica 0,00 € pagats. Revisa els cobraments abans de continuar.'));
+            if(s.payment_attribution==='UNAVAILABLE') from.append(E('p','alert alert-warning','No s’han pogut contrastar les formes de pagament. Imports orientatius.'));
+            if(s.payment_attribution==='REVIEW') from.append(E('p','alert alert-warning','Cal revisar a quina inscripció correspon el cobrament.'));
+            if(['DIRECT_CHARGE','ATTRIBUTED_PAYMENT'].includes(s.charge_check)) from.append(E('p','alert alert-warning','El SIF registra un cobrament i la inscripció indica 0,00 € pagats. Revisa els cobraments abans de continuar.'));
             if(s.charge_check==='UNAVAILABLE') from.append(E('p','alert alert-warning','No s’han pogut consultar els cobraments directes del SIF. Els imports són orientatius.'));
             const states={
                 CANCELLATION:'Hi ha una baixa en tràmit. Consulta la gestió de baixes abans de fer el canvi.',
@@ -173,6 +194,11 @@
             editor.querySelector('.cc-arrow').hidden=locked;
             editor.querySelectorAll('.cc-decision,.cc-submit').forEach(el=>{el.hidden=locked;});
             history(historyBox,s.original_context);
+            if(s.terms_history===null) historyBox.append(E('small','','Historial de gestions de pagament no disponible.'));
+            if(s.terms_history?.length) {
+                const terms=fold(historyBox,'Últimes gestions de pagament · '+s.terms_history.length);
+                s.terms_history.forEach(item=>terms.append(E('p','',item)));
+            }
             if (s.refunds && s.refunds.length) {
                 const cases=fold(from,'Gestió de devolucions · '+s.refunds.length,s.refund_review);
                 s.refunds.forEach(r=>{
@@ -276,7 +302,7 @@
             msg.textContent=''; excess.hidden=adjust.hidden=true;
             if(destination.hidden) {amount.hidden=effects.hidden=decision.hidden=go.hidden=true;return;}
             if(!t)return;
-            if(s.charge_check==='DIRECT_CHARGE') {
+            if(['DIRECT_CHARGE','ATTRIBUTED_PAYMENT'].includes(s.charge_check)||s.payment_attribution==='REVIEW') {
                 tariff.textContent='Pendent de conciliació del cobrament.';
                 return;
             }
