@@ -23,7 +23,8 @@ final class RefundRegistrationWorkflow
     private RefundRegistrationJournal $journal;
     private RefundRegistrationSourceResolver $sources;
 
-    public function __construct(private PDO $db, private array $config, ?Closure $readEvidence = null, ?Closure $queueNotice = null)
+    public function __construct(private PDO $db, private array $config, ?Closure $readEvidence = null, ?Closure $queueNotice = null,
+        private ?RefundRegistrationProjectionBaseline $projectionBaseline = null)
     {
         $this->readEvidence = $readEvidence ?? fn (string $id): array => (new RefundRegistrationEvidenceSource($this->config))->load($id);
         $this->queueNotice = $queueNotice ?? fn (PDO $db, array $case, array $context): array => (new RefundRegistrationNotificationService($this->config))->queue($db, $case, $context);
@@ -124,6 +125,66 @@ final class RefundRegistrationWorkflow
             throw SifException::conflict('Refund projection requires its exact reconciled settlement');
         }
         return $plan + ['pending_case_id' => $m[1]];
+    }
+
+    /** Read only the original, committed pre-return proof. Caller must hold
+     * the shared enrollment locks. Old records without it require REVIEW.
+     */
+    public function verifiedSettledTransitionalProjectionBaseline(string $caseId): array
+    {
+        $proof = $this->verifiedSettledTransitionalProjectionPlan($caseId);
+        $case = $this->journal->load($this->db, $caseId);
+        return $this->projectionBaselineFromCase($case, $proof);
+    }
+
+    private function projectionBaselineFromCase(array $case, array $proof): array
+    {
+        $stored = $case['projection_baseline'] ?? null;
+        if (!is_array($stored)) {
+            throw SifException::conflict('Refund lacks durable pre-return WEB baseline; review without projecting');
+        }
+        $plan = $this->sources->plan($case['evidence']);
+        $rows = RefundRegistrationProjectionBaseline::normalize($stored, $plan['parts']);
+        $expected = [];
+        foreach ($plan['parts'] as $part) {
+            $id = $part['source_enrollment_id'];
+            $expected[$id] = ($expected[$id] ?? 0) + RefundRegistrationSourceResolver::cents($part['amount']);
+        }
+        $actual = [];
+        foreach ($proof['enrollments'] as $entry) $actual[$entry['enrollment_id']] = $entry['refund_cents'];
+        ksort($expected, SORT_NUMERIC); ksort($actual, SORT_NUMERIC);
+        if ($expected !== $actual || array_sum($expected) !== $proof['refund_cents']) {
+            throw SifException::conflict('Refund baseline no longer matches the committed movement scope');
+        }
+        return $rows;
+    }
+
+    /** Candidate handoff to #1986, after FAC044 commits its exact settlement.
+     * Never commits or writes WEB. The shared projector owns intent and ACK.
+     * Caller must keep the all-channel fence across the registration/link gap.
+     */
+    public function prepareSettledTransitionalProjection(string $caseId, array $audit): array
+    {
+        if (!$this->db->inTransaction()) throw new \LogicException('Projection preparation requires owning SIF transaction');
+        if (($this->config['refund_registration']['transitional_only'] ?? false) !== true) {
+            throw SifException::forbidden('Transitional refund projection is disabled');
+        }
+        if (!class_exists(TransitionalEnrollmentPaymentProjection::class)) {
+            throw SifException::unavailable('Missing shared refund projection dependency');
+        }
+        if (!preg_match('/^[a-f0-9]{64}$/D', $caseId)) throw SifException::validation('Invalid refund registration identifier');
+        // Discover the immutable scope without locking the journal ahead of FLOW.
+        $case = $this->journal->load($this->db, $caseId, false);
+        if ($case === null || $case['state'] !== 'COMPLETED'
+            || ($audit['source_environment'] ?? null) !== $case['environment']
+            || !is_array($case['projection_baseline'] ?? null)) {
+            throw SifException::conflict('Refund projection requires original committed baseline and audit environment');
+        }
+        $scope = RefundRegistrationProjectionBaseline::normalize($case['projection_baseline'], $this->sources->plan($case['evidence'])['parts']);
+        SensitiveDiscountPaymentFence::lockAndAssertIds($this->db, array_keys($scope));
+        $baseline = $this->verifiedSettledTransitionalProjectionBaseline($caseId);
+        if ($scope !== $baseline) throw SifException::conflict('Refund projection baseline changed');
+        return (new TransitionalEnrollmentPaymentProjection())->prepareRefund($this->db, $this, $caseId, $baseline, $audit);
     }
 
     public function run(array $actor, array $raw, string $channel = 'INTRANET'): array
@@ -345,6 +406,11 @@ final class RefundRegistrationWorkflow
         $source = $this->sourceSnapshot($evidence, $case['case_id'], $case['input']['decision_ref'], $context['actor_id']);
         if (!hash_equals($case['source_hash'], $this->journal->hash($source))) throw SifException::conflict('Refund sources changed; preview the complete plan again');
         $plan = $this->sources->plan($evidence);
+        // Optional server-owned candidate only. No HTTP caller can supply a
+        // baseline. Never reconstruct it from WEB after the REFUND commits.
+        if ($this->projectionBaseline !== null && isset($source['reservation'])) {
+            $case['projection_baseline'] = $this->projectionBaseline->capture($this->db, $plan['parts']);
+        }
         $payload = $this->payload($evidence, $case['case_id']);
         $bindingHashes = null;
         $result = $this->paymentService->registerPaymentInTransaction($this->db, $payload,

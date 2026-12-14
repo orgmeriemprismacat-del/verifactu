@@ -232,6 +232,8 @@ final class RefundRegistrationWorkflowTest
             $plan = $workflow->verifiedSettledTransitionalProjectionPlan($first['case_id']);
             Assert::same(RefundWorkflowPdo::PENDING_CASE, $plan['pending_case_id']);
             Assert::same(6000, $plan['refund_cents']);
+            // Old completed refunds remain readable but cannot reconstruct a pre-return baseline.
+            Assert::throws(SifException::class, fn () => $workflow->verifiedSettledTransitionalProjectionBaseline($first['case_id']), 409);
             $f->db->state['pending_settlements'][$first['case_id']]['cents'] = 5999;
             Assert::throws(SifException::class, fn () => $workflow->verifiedSettledTransitionalProjectionPlan($first['case_id']), 409);
         } finally {
