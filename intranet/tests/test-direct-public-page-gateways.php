@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 /**
- * Read-only static regression gate for the 54 direct public page gateways.
+ * Read-only static regression gate for the 60 direct public page gateways.
  * This does not verify sessions, hosting, Apache or HTTP functionality.
  */
 if (PHP_SAPI !== 'cli') { http_response_code(404); exit(2); }
@@ -15,7 +15,7 @@ $gateways = array_values(array_filter($public, static fn (string $path): bool =>
     !in_array(basename($path), $excluded, true)
 ));
 $bad = [];
-if (count($pages) !== 54 || count($gateways) !== 54) {
+if (count($pages) !== 60 || count($gateways) !== 60) {
     $bad[] = 'UNEXPECTED_PUBLIC_OR_PRIVATE_PAGE_COUNT';
 }
 $privateNames = array_map('basename', $pages);

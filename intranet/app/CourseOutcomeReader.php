@@ -81,7 +81,7 @@ final class CourseOutcomeReader {
     }
     private static function campus(?mysqli $new,?mysqli $old,array $row,?float $threshold): array {
         $short=$row['ANY'].$row['CURS'].$row['MES'].$row['Grup'];
-        if ($threshold===null || trim((string)$row['USUARI'])==='') return ['grade'=>'unknown'];
+        if ($new===null || $threshold===null || trim((string)$row['USUARI'])==='') return ['grade'=>'unknown'];
         foreach (['moodle'=>$new,'antic'=>$old] as $kind=>$db) {
             if (!$db) continue;
             $courses=self::rows($db,'SELECT id FROM mdl_course WHERE shortname=? LIMIT 2',[$short],2);
@@ -120,7 +120,7 @@ final class CourseOutcomeReader {
                     try { $row+=self::campus($new?->connexio,$old?->connexio,$row,$thresholds[$course]); }
                     catch(Throwable $e) { $row['grade']='unknown'; }
                     if (!isset($tutors[$key])) {
-                        $rs=self::rows($web,"SELECT p.DNI, p.NOM, p.COGNOMS, p.MAIL_PRISMA, p.MAIL_PERSONAL FROM curs AS c INNER JOIN aula ON aula.ID_AULA = c.ID_AULA INNER JOIN rel_cuho AS r ON aula.ID_CUHO = r.id_cuho INNER JOIN honoraris AS h ON r.id_hono=h.ID INNER JOIN personal AS p ON h.DNI_TUTOR=p.DNI WHERE c.ANY = ? AND c.MES = ? AND c.CURS = ? AND AULA = ? AND h.PERFIL = ? AND p.ESTAT = ?",[$row['ANY'],$row['MES'],$course,$row['Grup'],'tutor',1],50);
+                        $rs=self::rows($web,"SELECT p.NOM, p.COGNOMS FROM curs AS c INNER JOIN aula ON aula.ID_AULA = c.ID_AULA INNER JOIN rel_cuho AS r ON aula.ID_CUHO = r.id_cuho INNER JOIN honoraris AS h ON r.id_hono=h.ID INNER JOIN personal AS p ON h.DNI_TUTOR=p.DNI WHERE c.ANY = ? AND c.MES = ? AND c.CURS = ? AND AULA = ? AND h.PERFIL = ? AND p.ESTAT = ?",[$row['ANY'],$row['MES'],$course,$row['Grup'],'tutor',1],50);
                         $tutors[$key]=implode(' / ',array_map(static fn($r)=>$r['NOM'].' '.$r['COGNOMS'],array_filter($rs,static fn($r)=>$r['NOM']!=='PENDENT')));
                     }
                     $row['TUTOR']=$tutors[$key];

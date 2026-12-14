@@ -4514,3 +4514,7 @@ Decisió detallada: DEC-UC118-GRUP-CONFIRMACIO-PAGAMENT-2026-11-17-01.md. IMPLEM
 ## 2026-12-08 · DEC-UC017-SMTP-REGAL-PROD-INTEGRACIO-2026-12-08-01 — Integració SMTP REGAL
 
 **ACORDADA expressament:** «Validar i integrar #2148». [Decisió i límits](DEC-UC017-SMTP-REGAL-PROD-INTEGRACIO-2026-12-08-01.md). Capacitat de codi amb flags privats OFF i transport final restrictiu; KO independent i drenatge històric acreditat preservats. Integració condicionada a validació del codi; QA, desplegament i activació independents.
+
+## 2026-12-14 · DEC-INTRA-CUR011-IMPORT-2026-12-14-01 · Recuperació de duplicats a main
+
+**ACORDADA expressament per Meriem:** importar el necessari a main i adaptar-ho al nou entorn. Abast de consulta original CUR-011 en DEV, sense canvi de regles fiscals, permisos o desplegament. Solució tècnica i límits: [dossier CUR-011](../../documentacio/07-operacio-i-desplegaments/INTRA-DEV-DUPLICATS-CUR011-2026-12-14.md); [inventari](../03-inventaris/inventari-funcional-intranet.md). Les ampliacions funcionals i criteris dubtosos no es consideren aprovats.

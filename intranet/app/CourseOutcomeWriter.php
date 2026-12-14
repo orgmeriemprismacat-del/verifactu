@@ -22,6 +22,7 @@ final class CourseOutcomeWriter {
             $opts[$kv[0]]=$kv[1];
         }
         if (($opts['dbname']??null)!=='web_dev' || ($opts['charset']??null)!=='utf8mb4' || !isset($opts['host'])) throw new RuntimeException('WRITER_DSN',503);
+        if (isset($opts['port']) && (!ctype_digit($opts['port']) || (int)$opts['port']<1 || (int)$opts['port']>65535)) throw new RuntimeException('WRITER_DSN',503);
         $db=new PDO($dsn,$user,(string)getenv('INTRA_COURSE_OUTCOME_WRITE_PASSWORD'),[PDO::ATTR_ERRMODE=>PDO::ERRMODE_EXCEPTION,PDO::ATTR_EMULATE_PREPARES=>false]);
         if ($db->query('SELECT DATABASE()')->fetchColumn()!=='web_dev') throw new RuntimeException('WRITER_DB',503);
         return $db;
@@ -37,9 +38,9 @@ final class CourseOutcomeWriter {
         $db=self::connect();
         $db->beginTransaction();
         try {
-            $sql="UPDATE inscripcions i SET i.CERTIFICAT=? WHERE i.ID=? AND i.ANY=? AND i.MES=? AND i.CURS=? AND i.Grup=? AND i.`INSC CURS`='1' AND i.CURS NOT LIKE '%0%' AND i.correu_curs_superat=0 AND (BINARY i.CERTIFICAT <=> BINARY ?) AND ".CourseOutcomeReader::predicate($filters[3])." ".CourseOutcomeReader::GUARD;
+            $sql="UPDATE inscripcions i SET CERTIFICAT=? WHERE i.ID=? AND i.ANY=? AND i.MES=? AND i.CURS=? AND i.Grup=? AND BINARY i.USUARI=BINARY ? AND i.`INSC CURS`='1' AND i.CURS NOT LIKE '%0%' AND i.correu_curs_superat=0 AND (BINARY i.CERTIFICAT <=> BINARY ?) AND ".CourseOutcomeReader::predicate($filters[3])." ".CourseOutcomeReader::GUARD;
             $stmt=$db->prepare($sql);
-            $stmt->execute([$desired,$id,$row['ANY'],$row['MES'],$row['CURS'],$row['Grup'],$row['CERTIFICAT']]);
+            $stmt->execute([$desired,$id,$row['ANY'],$row['MES'],$row['CURS'],$row['Grup'],$row['USUARI'],$row['CERTIFICAT']]);
             if ($stmt->rowCount()!==1) throw new RuntimeException('STALE',409);
             $db->commit();
         } catch(Throwable $e) { if($db->inTransaction()) $db->rollBack(); throw $e; }

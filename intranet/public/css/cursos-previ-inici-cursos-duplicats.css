@@ -1,0 +1,7 @@
+/* CUR-011: original card/table adapted to the DEV shell, without global overrides. */
+.duplicate-courses .table-responsive { max-height: 500px; overflow: auto; }
+.duplicate-courses th { white-space: nowrap; }
+.duplicate-courses td { vertical-align: middle; overflow-wrap: anywhere; }
+.duplicate-courses .duplicate-student-link { display: inline-flex; align-items: center; gap: .25rem; }
+.duplicate-courses .duplicate-student-link i { font-size: 2rem; }
+.duplicate-courses .pagination-row { display: flex; align-items: center; justify-content: center; gap: 1rem; margin-top: 1rem; }
