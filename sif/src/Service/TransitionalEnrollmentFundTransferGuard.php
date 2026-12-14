@@ -194,7 +194,7 @@ final class TransitionalEnrollmentFundTransferGuard
      * owning transaction and an outer savepoint. No consumer is wired.
      * The baseline is captured by the trusted producer before mutation. */
     public function transferBatchAndPrepareProjectionInTransaction(PDO $db,array $input,array $parts,
-        array $rootsByLot,callable $commercialEvidence,array $baseline,array $audit):array
+        array $rootsByLot,callable $commercialEvidence,array $baseline,array $audit,?PDO $lockedWeb=null):array
     {
         if (!$db->inTransaction()||$db->getAttribute(PDO::ATTR_ERRMODE)!==PDO::ERRMODE_EXCEPTION)
             throw new \LogicException('Owning SIF transaction required');
@@ -207,8 +207,20 @@ final class TransitionalEnrollmentFundTransferGuard
         $projection=new TransitionalEnrollmentPaymentProjection();
         $repo=new EnrollmentFundMovementRepository(new UuidGenerator());
         if ($repo->findByIdempotencyKey($db,$payload['idempotency_key'],true)===null) {
-            $projection->assertNoPending($db,$ids);
-            $projection->assertBaselineLedger($db,$baseline);
+            if ($lockedWeb!==null) {
+                // Optional stronger handoff: independently reread both WEB rows
+                // in the caller's owning transaction before any SIF mutation.
+                $captured=$projection->capturePreEffectBaseline($db,$lockedWeb,$ids);
+                foreach ($captured as $id=>$row) {
+                    if (($baseline[$id]['idpag']??null)!==$row['idpag']
+                        ||($baseline[$id]['before_cents']??null)!==$row['before_cents'])
+                        throw new \DomainException('REVIEW: supplied baseline differs from locked WEB');
+                }
+                $baseline=$captured;
+            } else {
+                $projection->assertNoPending($db,$ids);
+                $projection->assertBaselineLedger($db,$baseline);
+            }
         }
         $savepoint='fund1986_project_'.bin2hex(random_bytes(8));
         self::sql($db,'SAVEPOINT '.$savepoint);

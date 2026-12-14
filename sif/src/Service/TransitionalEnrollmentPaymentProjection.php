@@ -368,6 +368,10 @@ final class TransitionalEnrollmentPaymentProjection
         if (count(array_unique($ids))!==count($ids))
             throw new \DomainException('REVIEW: duplicate baseline enrollment');
         sort($ids,SORT_NUMERIC);
+        $engines=self::rows($web,"SELECT ENGINE FROM information_schema.TABLES
+            WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='inscripcions'",[]);
+        if (count($engines)!==1||strtoupper((string)$engines[0]['ENGINE'])!=='INNODB')
+            throw new \RuntimeException('Transactional WEB required for baseline');
         $this->assertNoPending($sif,$ids);
         $baseline=[];$idpags=[];
         foreach ($ids as $id) {
