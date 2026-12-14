@@ -65,6 +65,7 @@ final class IntranetDevHome
         // Existing apartats.URL; the endpoint still rechecks session and business roles.
         if ($a['URL'] === '/alumnes/validar-descomptes/') return '/alumnes/validar-descomptes/';
         if ($a['URL'] === '/dades/historic/validacio-descomptes/') return '/dades/historic/validacio-descomptes/';
+        if ($a['URL'] === '/dades/nombre-alumnes/') return '/dades/nombre-alumnes/';
         if (isset(self::CALENDARS[$a['URL']])) return self::BASE_PATH . '?apartat=' . (int) $a['ID'];
         return null;
     }
@@ -232,6 +233,15 @@ final class IntranetDevHome
                 }
             }
         }
+        // A visible leaf may need its Dades grouping label, never its permissions.
+        if (array_filter($sections, static fn(array $s): bool => $s['URL'] === '/dades/nombre-alumnes/')) {
+            $groups = self::rows($db, 'SELECT ID,ICONA,NOM,NIVELL,URL,ID_NIVELL_PARE FROM apartats WHERE URL=?', 's', ['/dades/']);
+            if (count($groups) === 1 && !in_array((int)$groups[0]['ID'], array_map('intval', array_column($sections, 'ID')), true)
+                && array_filter($sections, static fn(array $s): bool => $s['URL'] === '/dades/nombre-alumnes/' && (int)$s['ID_NIVELL_PARE'] === (int)$groups[0]['ID'])) {
+                $groups[0]['structural_only'] = true;
+                $sections[] = $groups[0];
+            }
+        }
         $visibleIds = array_column($sections, 'ID');
         foreach ($sections as &$section) {
             // An authorized child must remain reachable even if its grouping
@@ -269,6 +279,7 @@ final class IntranetDevHome
                 '/alumnes/validar-descomptes/' => 'Validar descomptes',
                 '/alumnes/validar-descomptes-alternatiu/' => 'Validar descomptes · alternativa',
                 '/dades/historic/validacio-descomptes/' => 'Històric de validació de descomptes',
+                '/dades/nombre-alumnes/' => 'Nombre d’alumnes',
             ];
             $permissionRoute = $route === '/alumnes/validar-descomptes-alternatiu/'
                 ? '/alumnes/validar-descomptes/' : $route;

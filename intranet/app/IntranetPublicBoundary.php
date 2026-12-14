@@ -56,6 +56,10 @@ final class IntranetPublicBoundary
                 $allowed[] = self::PREFIX . 'alumnes/validar-descomptes-alternatiu';
                 $allowed[] = self::PREFIX . 'alumnes/validar-descomptes-alternatiu/';
                 break;
+            case 'dades-nombre-alumnes.php':
+                $allowed[] = self::PREFIX . 'dades/nombre-alumnes';
+                $allowed[] = self::PREFIX . 'dades/nombre-alumnes/';
+                break;
             case 'dades-historic-validacio-descomptes.php':
                 $allowed[] = self::PREFIX . 'dades/historic/validacio-descomptes';
                 $allowed[] = self::PREFIX . 'dades/historic/validacio-descomptes/';
