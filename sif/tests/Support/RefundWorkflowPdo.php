@@ -31,6 +31,7 @@ final class RefundWorkflowPdo extends \PDO
     public int $affectedRows = 0;
     public bool $loseCommitAck = false;
     public bool $refuseRelease = false;
+    public ?string $refuseLock = null;
     public array $lockCalls = [];
     private bool $active = false;
     private array $transactionStart = [];
@@ -175,7 +176,14 @@ final class RefundWorkflowPdo extends \PDO
             return $p === [self::PENDING_CASE, 'accounting-test'] ? [['case_id' => self::PENDING_CASE]] : [];
         }
         if (str_starts_with($sql, 'SELECT DISTINCT RESOURCE_ID FROM sif_audit_event')) {
-            return $this->state['imported_refund_evidence'][$p[1]] ?? [];
+            $ids = array_column($this->state['imported_refund_evidence'][$p[1]] ?? [], 'RESOURCE_ID');
+            foreach ($this->state['sif_audit'] as $event) {
+                if ($event['RESOURCE_TYPE'] !== 'REFUND_EVIDENCE' || $event['ACTION'] !== 'REFUND_EVIDENCE_IMPORTED'
+                    || $event['RESULT'] !== 'SUCCEEDED' || $event['SOURCE_ENVIRONMENT'] !== $p[0]) continue;
+                $data = json_decode($event['CHANGESET_JSON'], true);
+                if (($data['source_sha256'] ?? null) === $p[1]) $ids[] = $event['RESOURCE_ID'];
+            }
+            return array_map(static fn ($id) => ['RESOURCE_ID' => $id], array_slice(array_values(array_unique($ids)), 0, 2));
         }
         if (str_starts_with($sql, 'SELECT e.RESOURCE_ID FROM sif_audit_event e')) {
             foreach ($this->state['sif_audit'] as $event) {
@@ -202,7 +210,7 @@ final class RefundWorkflowPdo extends \PDO
         if (str_starts_with($sql, 'SELECT enrollment_id,lot_uuid,reserved_cents FROM pending_refund_lot')) {
             return $p === [self::PENDING_CASE] ? $this->state['pending_lots'] : [];
         }
-        if (str_starts_with($sql, 'SELECT GET_LOCK(')) { $this->lockCalls[] = ['acquire', $p[0]]; return [['locked' => 1]]; }
+        if (str_starts_with($sql, 'SELECT GET_LOCK(')) { $this->lockCalls[] = ['acquire', $p[0]]; return [['locked' => $this->refuseLock === $p[0] ? 0 : 1]]; }
         if (str_starts_with($sql, 'SELECT RELEASE_LOCK(')) { $this->lockCalls[] = ['release', $p[0]]; return [['released' => $this->refuseRelease ? 0 : 1]]; }
         if (str_starts_with($sql, 'INSERT INTO payment_action_event (')) {
             if ($this->failure === 'terminal' && $p[7] === 'SUCCEEDED' && $p[6] === 'LINK_REFUND') throw new \RuntimeException('injected refund terminal failure');

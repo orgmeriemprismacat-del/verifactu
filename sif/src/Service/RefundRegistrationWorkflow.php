@@ -152,7 +152,7 @@ final class RefundRegistrationWorkflow
         }
         $gateway = new PaymentActionGateway($this->db, new TransactionRunner($this->db), new PaymentActionEventRepository(new UuidGenerator()));
         $attempt = $gateway->begin($audit);
-        $locked = false; $lockName = ''; $result = null; $primary = null;
+        $locked = false; $lockName = ''; $receiptLock = null; $result = null; $primary = null;
         try {
             $input = RefundRegistrationRequest::normalize($raw);
             $role = $this->authorize($actor, $input['action']);
@@ -160,13 +160,30 @@ final class RefundRegistrationWorkflow
             if ($input['action'] === 'preview_pending_refund') {
                 $input = $this->resolvePendingPreview($input, $audit);
             }
-            $caseId = $input['action'] === 'preview_refund'
-                ? $this->caseId($this->evidence($input['evidence_id'], $audit)) : $input['case_id'];
+            $previewEvidence = $input['action'] === 'preview_refund' ? $this->evidence($input['evidence_id'], $audit) : null;
+            $caseId = $previewEvidence !== null ? $this->caseId($previewEvidence) : $input['case_id'];
             $lockName = 'sif:uc028:' . substr($caseId, 0, 48);
             if ((string) RefundRegistrationSql::column($this->db, 'SELECT GET_LOCK(?, 5)', [$lockName]) !== '1') {
                 throw SifException::conflict('Refund case is being processed; consult its status');
             }
             $locked = true;
+            if (($policy['transitional_only'] ?? false) === true
+                && in_array($input['action'], ['preview_refund', 'confirm_refund'], true)) {
+                $receiptEvidence = $previewEvidence;
+                if ($input['action'] === 'confirm_refund') {
+                    // The case lock already serializes journal writers. Read only
+                    // the identity here; the transaction repeats all validations.
+                    $stored = $this->journal->load($this->db, $caseId, false);
+                    if ($stored !== null && $stored['state'] === 'PREVIEWED') {
+                        $this->assertActor($stored, $audit);
+                        $receiptEvidence = $stored['evidence'];
+                    }
+                }
+                if ($receiptEvidence !== null) {
+                    $receiptLock = RefundRegistrationReceiptClaim::acquire($this->db,
+                        $audit['source_environment'], $receiptEvidence['source_evidence_sha256']);
+                }
+            }
             $result = $gateway->runStarted($attempt, function (PDO $db) use ($input, $caseId, $audit): array {
                 $context = array_replace($audit, ['correlation_id' => $caseId]);
                 return match ($input['action']) {
@@ -180,6 +197,13 @@ final class RefundRegistrationWorkflow
             $primary = $error;
             $attempt->fail($error);
         } finally {
+            if ($receiptLock !== null) {
+                try { RefundRegistrationReceiptClaim::release($this->db, $receiptLock); }
+                catch (\Throwable $releaseError) {
+                    if ($result !== null) $result['lock_release_state'] = 'REVIEW_REQUIRED';
+                    elseif ($primary === null) $primary = $releaseError;
+                }
+            }
             if ($locked) {
                 try {
                     if ((string) RefundRegistrationSql::column($this->db, 'SELECT RELEASE_LOCK(?)', [$lockName]) !== '1') {
@@ -243,17 +267,9 @@ final class RefundRegistrationWorkflow
     /** File publication alone is not proof of a committed intake. */
     private function uniqueImportedEvidence(string $environment, string $digest): string
     {
-        if (!preg_match('/^[a-f0-9]{64}$/D', $digest)) throw SifException::conflict('Invalid private receipt digest');
-        $rows = RefundRegistrationSql::rows($this->db, "SELECT DISTINCT RESOURCE_ID FROM sif_audit_event
-            WHERE RESOURCE_TYPE='REFUND_EVIDENCE' AND ACTION='REFUND_EVIDENCE_IMPORTED'
-            AND RESULT='SUCCEEDED' AND SOURCE_ENVIRONMENT=?
-            AND JSON_UNQUOTE(JSON_EXTRACT(CHANGESET_JSON,'$.source_sha256'))=?
-            LIMIT 2", [$environment, $digest]);
-        if (count($rows) !== 1 || !is_string($rows[0]['RESOURCE_ID'])
-            || !preg_match('/^[a-f0-9]{64}$/D', $rows[0]['RESOURCE_ID'])) {
-            throw SifException::conflict('Receipt requires one independently verified private attestation');
-        }
-        return $rows[0]['RESOURCE_ID'];
+        $id = RefundRegistrationReceiptClaim::imported($this->db, $environment, $digest);
+        if ($id === null) throw SifException::conflict('Receipt requires one independently verified private attestation');
+        return $id;
     }
 
     private function authorize(array $actor, string $action): string

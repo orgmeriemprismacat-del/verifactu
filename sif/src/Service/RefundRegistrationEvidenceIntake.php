@@ -66,8 +66,52 @@ final class RefundRegistrationEvidenceIntake
         return [$document, $source];
     }
 
+    /** Both CLI and HTTP hold the same receipt lock until the gateway commits.
+     * Read failures and lock contention remain attributable audit attempts.
+     */
+    public function run(PDO $db, PaymentActionGateway $gateway, array $audit, callable $read): array
+    {
+        $attempt = $gateway->begin($audit);
+        $lock = null;
+        $error = null;
+        try {
+            [$document, $source] = $read();
+            $verified = (new RefundRegistrationEvidenceVerifier($this->config))->verify($document, $source);
+            $environment = strtoupper($verified['environment']);
+            if ($environment !== ($audit['source_environment'] ?? null)) {
+                throw SifException::conflict('Refund intake environment differs from audit context');
+            }
+            $digest = $verified['source_evidence_sha256'];
+            $lock = RefundRegistrationReceiptClaim::acquire($db, $environment, $digest);
+            $result = $gateway->runStarted($attempt, function (PDO $tx) use ($audit, $document, $source, $verified, $environment, $digest): array {
+                if (($this->config['refund_registration']['transitional_only'] ?? false) === true) {
+                    RefundRegistrationTransitionalScope::assertPlan($verified, (new RefundRegistrationSourceResolver())->plan($verified));
+                    $previous = RefundRegistrationReceiptClaim::imported($tx, $environment, $digest);
+                    if ($previous !== null) {
+                        if (!hash_equals($previous, $verified['evidence_id'])) {
+                            throw SifException::conflict('Receipt already has a different imported attestation; review original');
+                        }
+                        // Re-read and verify custody. Identical replay must not append a second import.
+                        return (new RefundRegistrationEvidenceSource($this->config))->import($document, $source);
+                    }
+                }
+                return $this->publish($tx, $audit, $document, $source);
+            });
+        } catch (\Throwable $e) {
+            $error = $e;
+            $attempt->fail($e);
+            throw $e;
+        } finally {
+            if ($lock !== null) {
+                try { RefundRegistrationReceiptClaim::release($db, $lock); }
+                catch (\Throwable $release) { if ($error === null) throw $release; }
+            }
+        }
+        return $result;
+    }
+
     /** Shared CLI and HTTP audit contract, inside the existing gateway transaction. */
-    public function publish(PDO $db, array $audit, array $document, string $source): array
+    private function publish(PDO $db, array $audit, array $document, string $source): array
     {
         if (!$db->inTransaction()) throw new \LogicException('Refund evidence intake requires a transaction');
         $result = (new RefundRegistrationEvidenceSource($this->config))->import($document, $source);

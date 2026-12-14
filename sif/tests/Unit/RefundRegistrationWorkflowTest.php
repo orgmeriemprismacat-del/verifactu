@@ -11,6 +11,7 @@ use Prisma\Sif\Service\RefundRegistrationRequest;
 use Prisma\Sif\Service\RefundRegistrationSourceResolver;
 use Prisma\Sif\Service\RefundRegistrationWorkflow;
 use Prisma\Sif\Service\RefundRegistrationNotificationService;
+use Prisma\Sif\Service\RefundRegistrationReceiptClaim;
 use Prisma\Sif\Service\RefundRegistrationMonetaryLineage;
 use Prisma\Sif\Service\RefundRegistrationFundWriter;
 use Prisma\Sif\Domain\CreditCompensationReceiptIdentity;
@@ -239,6 +240,23 @@ final class RefundRegistrationWorkflowTest
         Assert::same(1, $f->db->paymentInsertAttempts);
     }
 
+
+    public function testNewTransitionalConfirmCannotRunWhileReceiptIntakeOwnsLock(): void
+    {
+        $f = $this->fixture();
+        $f->config['refund_registration']['transitional_only'] = true;
+        $preview = $this->preview($f);
+        $name = RefundRegistrationReceiptClaim::lockName('TEST', $f->evidence['source_evidence_sha256']);
+        $f->db->refuseLock = $name;
+        $before = $this->money($f->db);
+        Assert::throws(SifException::class, fn () => $this->confirm($f, $preview), 409);
+        Assert::same($before, $this->money($f->db));
+        Assert::same(0, $f->db->paymentInsertAttempts);
+        $f->db->refuseLock = null;
+        $result = $this->confirm($f, $preview);
+        Assert::same('COMPLETED', $result['state']);
+        Assert::same(1, $f->db->paymentInsertAttempts);
+    }
 
     public function testNewFac044RefundCannotBypassBoundaryAfterModeChange(): void
     {

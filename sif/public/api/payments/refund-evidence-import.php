@@ -42,13 +42,14 @@ try {
     $intake = new RefundRegistrationEvidenceIntake($config);
     $audit = (new PaymentAuditContextFactory())->build($config, $actor, [], 'RECONCILE', 'INTRANET', 'UC028_EVIDENCE_INTAKE');
     $gateway = new PaymentActionGateway($db, new TransactionRunner($db), new PaymentActionEventRepository(new UuidGenerator()));
-    $result = $gateway->run($audit, static function (\PDO $tx) use ($intake, $actor, $raw, $audit): array {
-        $role = $intake->authorizeHttp($actor);
+    // The intake owns its gateway transaction and the receipt lock through COMMIT.
+    // The exact authorized actor and roles are already part of the signed request.
+    $result = $intake->run($db, $gateway, $audit, static function () use ($intake, $actor, $raw): array {
+        $intake->authorizeHttp($actor);
         try { $input = json_decode($raw, true, 8, JSON_THROW_ON_ERROR); }
         catch (\Throwable) { throw SifException::validation('Invalid refund intake JSON'); }
         if (!is_array($input)) throw SifException::validation('Invalid refund intake command');
-        [$document, $source] = $intake->readStaged($input);
-        return $intake->publish($tx, array_replace($audit, ['actor_role' => $role]), $document, $source);
+        return $intake->readStaged($input);
     });
     JsonResponse::send($result, 200);
 } catch (SifException $error) {

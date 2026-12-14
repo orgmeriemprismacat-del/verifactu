@@ -10,6 +10,13 @@ use Prisma\Sif\Service\RefundRegistrationEvidenceSource as Source;
 use Prisma\Sif\Service\RefundRegistrationConfiguration;
 use Prisma\Sif\Service\RefundRegistrationEvidenceIntake;
 use Prisma\Sif\Tests\Support\Assert;
+use Prisma\Sif\Tests\Support\RefundWorkflowPdo;
+use Prisma\Sif\Database\TransactionRunner;
+use Prisma\Sif\Domain\UuidGenerator;
+use Prisma\Sif\Repository\PaymentActionEventRepository;
+use Prisma\Sif\Service\PaymentActionGateway;
+use Prisma\Sif\Service\PaymentAuditContextFactory;
+use Prisma\Sif\Service\RefundRegistrationReceiptClaim;
 
 final class RefundRegistrationEvidenceTest
 {
@@ -448,6 +455,39 @@ final class RefundRegistrationEvidenceTest
                 $config['refund_registration']['evidence_staging_dir'] = $custody;
                 Assert::throws(SifException::class, fn () => (new RefundRegistrationEvidenceIntake($config))->readStaged($input), 503);
             });
+        });
+    }
+
+    public function testTransitionalIntakeSerializesReplayAndRejectsAnotherSignedEnvelopeForSameBytes(): void
+    {
+        [$config, $document, $proof, $secret] = $this->fixture();
+        $config['refund_registration']['transitional_only'] = true;
+        $this->privateDirectory(function (string $dir) use ($config, $document, $proof, $secret): void {
+            $config['refund_registration']['private_evidence_dir'] = $dir;
+            $db = new RefundWorkflowPdo();
+            $gateway = new PaymentActionGateway($db, new TransactionRunner($db), new PaymentActionEventRepository(new UuidGenerator()));
+            $intake = new RefundRegistrationEvidenceIntake($config);
+            $run = static function (array $doc) use ($config, $db, $gateway, $intake, $proof): array {
+                $audit = (new PaymentAuditContextFactory())->forCli($config, 'test-intake', 'RECONCILE', 'UC028_EVIDENCE_INTAKE');
+                return $intake->run($db, $gateway, $audit, static fn () => [$doc, $proof]);
+            };
+            $before = $db->summary();
+            $name = RefundRegistrationReceiptClaim::lockName('TEST', hash('sha256', $proof));
+            $db->refuseLock = $name;
+            Assert::throws(SifException::class, fn () => $run($document), 409);
+            Assert::same([], glob($dir . '/*'));
+            $db->refuseLock = null;
+            $first = $run($document);
+            Assert::same($first, $run($document));
+            Assert::same(1, count($db->state['sif_audit']));
+            $changed = $document;
+            $changed['reference'] = 'SECOND-SIGNED-REFERENCE';
+            $changed = $this->sign($changed, $secret);
+            Assert::throws(SifException::class, fn () => $run($changed), 409);
+            Assert::same(1, count($db->state['sif_audit']));
+            Assert::same(2, count(glob($dir . '/*')));
+            Assert::same($before, $db->summary());
+            Assert::same(['release', $name], $db->lockCalls[array_key_last($db->lockCalls)]);
         });
     }
 

@@ -46,11 +46,8 @@ try {
     }
     $db = ConnectionFactory::make($config);
     $audit = (new PaymentAuditContextFactory())->forCli($config, $actor, 'RECONCILE', 'UC028_EVIDENCE_INTAKE');
-    $result = (new PaymentActionGateway($db, new TransactionRunner($db), new PaymentActionEventRepository(new UuidGenerator())))
-        ->run($audit, static function (\PDO $tx) use ($config, $read, $audit): array {
-            [$document, $source] = $read();
-            return (new RefundRegistrationEvidenceIntake($config))->publish($tx, $audit, $document, $source);
-        });
+    $gateway = new PaymentActionGateway($db, new TransactionRunner($db), new PaymentActionEventRepository(new UuidGenerator()));
+    $result = (new RefundRegistrationEvidenceIntake($config))->run($db, $gateway, $audit, $read);
     echo json_encode($result, JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES), PHP_EOL;
 } catch (SifException $error) {
     fwrite(STDERR, json_encode(['ok' => false, 'error' => $error->getMessage(), 'code' => $error->getCode()], JSON_THROW_ON_ERROR) . PHP_EOL);
