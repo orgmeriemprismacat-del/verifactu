@@ -73,6 +73,118 @@ final class TransitionalEnrollmentFundSnapshot
         ];
     }
 
+    /**
+     * Read-only inventory of invoices explicitly linked to this enrollment.
+     * A separate diagnostic, not a balance, fiscal authorization or backfill.
+     * Caller holds the established CURS locks and SIF transaction. Historical
+     * documents not explicitly linked to this enrollment are NOT discovered.
+     */
+    public function inspectInvoiceReceipts(PDO $db,int $enrollment):array
+    {
+        if (!$db->inTransaction()||$db->getAttribute(PDO::ATTR_ERRMODE)!==PDO::ERRMODE_EXCEPTION
+            ||$enrollment<=0||$enrollment>2147483647)
+            throw new \LogicException('Locked enrollment invoice inspection required');
+        SensitiveDiscountPaymentFence::lockAndAssertIds($db,[$enrollment]);
+        $repo=new EnrollmentFundMovementRepository(new UuidGenerator());
+        $invoices=self::rows($db,"SELECT f.UUID_FACTURA,f.ESTAT_FACTURA,f.SOURCE_CHANNEL,f.EMESA_ABANS_COBRAMENT
+            FROM factura f WHERE EXISTS (SELECT 1 FROM factura_linia l WHERE l.UUID_FACTURA=f.UUID_FACTURA
+                AND l.SOURCE_TYPE='INSCRIPCIO' AND l.SOURCE_ID=?)
+            OR EXISTS (SELECT 1 FROM fact_rels r WHERE r.UUID_FACTURA=f.UUID_FACTURA
+                AND r.SOURCE_TYPE='INSCRIPCIO' AND r.SOURCE_ID=?
+                AND (r.RELATION_TYPE IS NULL OR r.RELATION_TYPE='ORIGIN'))
+            ORDER BY f.UUID_FACTURA LIMIT 201 FOR UPDATE",[$enrollment,$enrollment]);
+        if (count($invoices)>200) throw new \DomainException('REVIEW: invoice scope exceeds bounded inspection');
+        $out=[];
+        foreach ($invoices as $invoice) {
+            $uuid=$invoice['UUID_FACTURA'];
+            if (!is_string($uuid)||!self::uuid($uuid))
+                throw new \DomainException('REVIEW: invalid invoice identity');
+            $historical=$invoice['ESTAT_FACTURA']==='HISTORICAL'||$invoice['SOURCE_CHANNEL']==='MIGRACIO';
+            $before=in_array($invoice['EMESA_ABANS_COBRAMENT'],[1,'1'],true);
+            $rows=self::rows($db,"SELECT a.UUID_PAYMENT,a.IMPORT_ASSIGNAT FROM payment_allocation a
+                JOIN payment_transaction p ON p.UUID_PAYMENT=a.UUID_PAYMENT
+                WHERE a.UUID_FACTURA=? AND p.TIPUS_MOVIMENT='CHARGE' AND p.ESTAT='CONFIRMED'
+                ORDER BY a.UUID_PAYMENT,a.ID LIMIT 1001 FOR UPDATE",[$uuid]);
+            if (count($rows)>1000) throw new \DomainException('REVIEW: invoice receipt scope exceeds bounded inspection');
+            $base=['uuid_factura'=>$uuid,'historical'=>$historical,'issued_before_payment'=>$before,
+                'status'=>self::invoiceReceiptStatus($historical,$before,$rows!==[],false),
+                'attributed_charge_cents'=>null,'receipt_roots'=>[]];
+            if ($rows===[]) {
+                $out[]=$base;
+                continue;
+            }
+            try {
+                // A migrated invoice identity is not evidence of payment.
+                // For historical documents verify the existing canonical claim
+                // as well as the actual confirmed payment and attributed lot.
+                if ($historical) {
+                    $links=self::rows($db,"SELECT SOURCE_ID FROM fact_rels WHERE UUID_FACTURA=?
+                        AND SOURCE_TYPE='HISTORIC_WEB_FACTURES' AND RELATION_TYPE='HISTORIC_LINK'
+                        ORDER BY ID LIMIT 2 FOR UPDATE",[$uuid]);
+                    if (count($links)!==1||(int)$links[0]['SOURCE_ID']<=0
+                        ||(string)(int)$links[0]['SOURCE_ID']!==(string)$links[0]['SOURCE_ID'])
+                        throw new \DomainException('REVIEW: historical invoice identity missing');
+                    $claim=(new \Prisma\Sif\Repository\HistoricalInvoiceLegacyCoverageRepository())
+                        ->findClaim($db,(int)$links[0]['SOURCE_ID']);
+                    if (($claim['UUID_FACTURA']??null)!==$uuid)
+                        throw new \DomainException('REVIEW: historical invoice claim differs');
+                }
+                $line=$repo->findNetInvoiceLineForInscription($db,$uuid,$enrollment);
+                $lineId=(int)($line['ID']??0);
+                if ($lineId<=0) throw new \DomainException('REVIEW: invoice line missing');
+                $payments=[];
+                foreach ($rows as $row) {
+                    $payment=$row['UUID_PAYMENT'];$cents=self::cents($row['IMPORT_ASSIGNAT']);
+                    if (!is_string($payment)||!self::uuid($payment)||$cents<=0)
+                        throw new \DomainException('REVIEW: invalid receipt allocation');
+                    $payments[$payment]=self::add($payments[$payment]??0,$cents);
+                }
+                $roots=[];$sum=0;
+                foreach ($payments as $payment=>$amount) {
+                    $proof=$repo->reconcileExistingPaymentAttributions($db,$payment,$uuid,'CHARGE',
+                        $lineId,$enrollment,self::money($amount));
+                    if ($proof['covered']!==true||$proof['movements']===[])
+                        throw new \DomainException('REVIEW: receipt lacks exact enrollment attribution');
+                    foreach ($proof['movements'] as $movement) {
+                        $lot=$movement['uuid_movement'];$cents=self::cents($movement['amount']);
+                        if (isset($roots[$lot])||$cents<=0)
+                            throw new \DomainException('REVIEW: duplicate invoice receipt root');
+                        $stored=self::rows($db,"SELECT m.* FROM enrollment_fund_movement m WHERE m.UUID_MOVEMENT=?
+                            AND NOT EXISTS (SELECT 1 FROM enrollment_fund_movement r
+                                WHERE r.MOVEMENT_TYPE='REVERSAL' AND r.REVERSES_UUID_MOVEMENT=m.UUID_MOVEMENT)
+                            FOR UPDATE",[$lot]);
+                        if (count($stored)!==1||self::cents($stored[0]['IMPORT'])!==$cents)
+                            throw new \DomainException('REVIEW: missing or changed invoice receipt lot');
+                        $root=$this->receiptRoot($db,$repo,$stored[0]);
+                        if ($root['uuid_payment']!==$payment||$root['uuid_factura']!==$uuid
+                            ||$root['line_id']!==$lineId||$root['root_enrollment_id']!==$enrollment)
+                            throw new \DomainException('REVIEW: invoice receipt scope changed');
+                        $roots[$lot]=$root+['original_cents'=>$cents];
+                        $sum=self::add($sum,$cents);
+                    }
+                }
+                ksort($roots,SORT_STRING);
+                $base['status']=self::invoiceReceiptStatus($historical,$before,true,true);
+                $base['attributed_charge_cents']=$sum;
+                $base['receipt_roots']=array_values($roots);
+            } catch (\DomainException|\Prisma\Sif\Exception\SifException) {
+                // No partial totals or inferred missing allocations.
+                $base['status']='REVIEW_RECEIPT_ATTRIBUTION';
+            }
+            $out[]=$base;
+        }
+        return $out;
+    }
+
+    /** Only classify observed evidence; no invoice total becomes money. */
+    public static function invoiceReceiptStatus(bool $historical,bool $beforePayment,bool $hasCharge,bool $attributed):string
+    {
+        if ($attributed&&!$hasCharge) throw new \DomainException('REVIEW: attribution without confirmed charge');
+        if ($hasCharge) return $attributed?'ATTRIBUTED_CHARGE':'REVIEW_RECEIPT_ATTRIBUTION';
+        if ($historical) return 'REVIEW_HISTORICAL_NO_CONFIRMED_CHARGE';
+        return $beforePayment?'BEFORE_PAYMENT_NO_CONFIRMED_CHARGE':'REVIEW_NO_CONFIRMED_CHARGE';
+    }
+
     /** Read-only complete monetary reconciliation for a current or ancestral
      * enrollment. Does not follow its other receipt trees or certify ownership.
      * Dynamic ancestor row locks require real MySQL deadlock/rollback testing. */

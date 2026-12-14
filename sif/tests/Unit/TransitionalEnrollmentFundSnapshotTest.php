@@ -8,6 +8,27 @@ use Prisma\Sif\Tests\Support\Assert;
 
 final class TransitionalEnrollmentFundSnapshotTest
 {
+    public function testInvoiceReceiptDiagnosticNeverInfersMoneyFromInvoice():void
+    {
+        $class=\Prisma\Sif\Service\TransitionalEnrollmentFundSnapshot::class;
+        foreach ([
+            [false,true,false,false,'BEFORE_PAYMENT_NO_CONFIRMED_CHARGE'],
+            [true,true,false,false,'REVIEW_HISTORICAL_NO_CONFIRMED_CHARGE'],
+            [true,false,false,false,'REVIEW_HISTORICAL_NO_CONFIRMED_CHARGE'],
+            [false,false,false,false,'REVIEW_NO_CONFIRMED_CHARGE'],
+            [true,false,true,false,'REVIEW_RECEIPT_ATTRIBUTION'],
+            [false,true,true,false,'REVIEW_RECEIPT_ATTRIBUTION'],
+            [true,false,true,true,'ATTRIBUTED_CHARGE'],
+            [false,true,true,true,'ATTRIBUTED_CHARGE'],
+        ] as [$historic,$before,$charge,$attributed,$expected]) {
+            \Prisma\Sif\Tests\Support\Assert::same($expected,
+                $class::invoiceReceiptStatus($historic,$before,$charge,$attributed));
+        }
+        $failed=false;
+        try {$class::invoiceReceiptStatus(false,true,false,true);} catch (\DomainException) {$failed=true;}
+        \Prisma\Sif\Tests\Support\Assert::same(true,$failed);
+    }
+
     public function testSeparateConfirmedFractionsAndPartialConsumption(): void
     {
         $credits=['A'=>6000,'B'=>6000];
