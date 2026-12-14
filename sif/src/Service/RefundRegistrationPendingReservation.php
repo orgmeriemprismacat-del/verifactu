@@ -46,8 +46,11 @@ final class RefundRegistrationPendingReservation
         $unlinked = RefundRegistrationSql::rows($db, "SELECT e.RESOURCE_ID FROM sif_audit_event e
             WHERE e.RESOURCE_TYPE='REFUND_REGISTRATION_CASE' AND e.ACTION='REFUND_REGISTRATION_COMPLETED'
             AND JSON_UNQUOTE(JSON_EXTRACT(e.CHANGESET_JSON,'$.case.input.decision_ref'))=?
-            AND NOT EXISTS (SELECT 1 FROM pending_refund_settlement s WHERE s.registration_id=e.RESOURCE_ID)
-            LIMIT 1 FOR UPDATE", [$decision]);
+            AND NOT EXISTS (SELECT 1 FROM pending_refund_settlement s
+                WHERE s.registration_id=e.RESOURCE_ID AND s.case_id=?
+                AND s.uuid_payment=JSON_UNQUOTE(JSON_EXTRACT(e.CHANGESET_JSON,'$.case.result.uuid_payment'))
+                AND s.cents=CAST(JSON_UNQUOTE(JSON_EXTRACT(e.CHANGESET_JSON,'$.case.evidence.amount')) AS DECIMAL(12,2))*100)
+            LIMIT 1 FOR UPDATE", [$decision, $id]);
         self::require($unlinked === []);
         $authorized = self::integer($case['authorized_cents']);
         $confirmed = self::integer($case['confirmed_cents']);

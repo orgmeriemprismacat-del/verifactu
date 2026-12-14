@@ -241,6 +241,57 @@ final class RefundRegistrationWorkflowTest
     }
 
 
+    public function testSuccessivePartialReturnsRequireExactPriorSettlementAndDoNotRepeatMoney(): void
+    {
+        $f = $this->fixture();
+        $f->config['refund_registration']['transitional_only'] = true;
+        $firstEvidence = $f->evidence;
+        $firstEvidence['amount'] = '20.00';
+        $firstEvidence['allocations'] = [array_replace($firstEvidence['allocations'][0], ['amount' => '20.00'])];
+        $f->evidence = $firstEvidence;
+        $p1 = $this->preview($f);
+        $r1 = $this->confirm($f, $p1);
+        Assert::same('INTERNAL_HANDOFF', $r1['notification']['state']);
+
+        $secondEvidence = $firstEvidence;
+        $secondEvidence['external_refund_id'] = 'SECOND-PARTIAL-RETURN';
+        $secondEvidence['reference'] = 'SECOND-PARTIAL-REFERENCE';
+        $secondEvidence['source_evidence_sha256'] = str_repeat('d', 64);
+        $secondEvidence['evidence_id'] = str_repeat('b', 64);
+        $f->db->state['imported_refund_evidence'][$secondEvidence['source_evidence_sha256']] =
+            [['RESOURCE_ID' => $secondEvidence['evidence_id']]];
+        $f->evidence = $secondEvidence;
+
+        // Simulate FAC044's separately owned reconciliation; no production
+        // settlement writer is added to UC028.
+        $f->db->state['pending_case'] = array_replace($f->db->state['pending_case'], [
+            'state' => 'PARTIAL', 'version' => 2, 'confirmed_cents' => 2000, 'reserved_cents' => 4000]);
+        $f->db->state['pending_lots'][0]['reserved_cents'] = 0;
+        $settlement = ['case_id' => RefundWorkflowPdo::PENDING_CASE, 'uuid_payment' => $r1['uuid_payment'], 'cents' => 2000];
+        $before = $this->money($f->db);
+        foreach ([
+            ['case_id' => 'another-case'],
+            ['uuid_payment' => RefundWorkflowPdo::CHARGE],
+            ['cents' => 1999],
+        ] as $wrong) {
+            $f->db->state['pending_settlements'][$p1['case_id']] = array_replace($settlement, $wrong);
+            Assert::throws(SifException::class, fn () => $this->preview($f), 409);
+            Assert::same($before, $this->money($f->db));
+        }
+        $f->db->state['pending_settlements'][$p1['case_id']] = $settlement;
+        $p2 = $this->preview($f);
+        $r2 = $this->confirm($f, $p2);
+        Assert::same('COMPLETED', $r2['state']);
+        Assert::same(false, $r1['uuid_payment'] === $r2['uuid_payment']);
+        Assert::same(2, $f->db->paymentInsertAttempts);
+        $after = $this->money($f->db);
+        Assert::same($r2['uuid_payment'], $this->confirm($f, $p2)['uuid_payment']);
+        $f->evidence = $firstEvidence;
+        Assert::same($r1['uuid_payment'], $this->confirm($f, $p1)['uuid_payment']);
+        Assert::same($after, $this->money($f->db));
+        Assert::same([], $f->db->state['notices']);
+    }
+
     public function testNewTransitionalConfirmCannotRunWhileReceiptIntakeOwnsLock(): void
     {
         $f = $this->fixture();

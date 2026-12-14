@@ -18,7 +18,8 @@ final class RefundRegistrationReceiptClaim
             || !preg_match('/^[a-f0-9]{64}$/D', $digest)) {
             throw SifException::conflict('Invalid private receipt identity');
         }
-        return 'sif:uc028:receipt:' . substr(hash('sha256', $environment . '|' . $digest), 0, 47);
+        // MySQL named locks are limited to 64 characters.
+        return 'sif:uc028:receipt:' . substr(hash('sha256', $environment . '|' . $digest), 0, 40);
     }
 
     public static function acquire(PDO $db, string $environment, string $digest): string

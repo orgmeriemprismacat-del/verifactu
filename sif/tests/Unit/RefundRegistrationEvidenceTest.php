@@ -473,10 +473,15 @@ final class RefundRegistrationEvidenceTest
             };
             $before = $db->summary();
             $name = RefundRegistrationReceiptClaim::lockName('TEST', hash('sha256', $proof));
+            Assert::same(true, strlen($name) <= 64);
+            Assert::same(false, $name === RefundRegistrationReceiptClaim::lockName('DEVELOPMENT', hash('sha256', $proof)));
             $db->refuseLock = $name;
             Assert::throws(SifException::class, fn () => $run($document), 409);
             Assert::same([], glob($dir . '/*'));
             $db->refuseLock = null;
+            $db->loseCommitAck = true;
+            Assert::throws(\RuntimeException::class, fn () => $run($document));
+            Assert::same(1, count($db->state['sif_audit']));
             $first = $run($document);
             Assert::same($first, $run($document));
             Assert::same(1, count($db->state['sif_audit']));

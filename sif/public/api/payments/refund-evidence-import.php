@@ -40,6 +40,10 @@ try {
         (int) ($internal['max_clock_skew_seconds'] ?? 300)))
         ->authenticate($_SERVER, $raw, 'POST', '/api/payments/refund-evidence-import.php');
     $intake = new RefundRegistrationEvidenceIntake($config);
+    // Record the actual granted role, not the first unrelated role in the header.
+    // Rejected operators still enter the audited intake and are denied there.
+    try { $actor['effective_role'] = $intake->authorizeHttp($actor); }
+    catch (SifException) {}
     $audit = (new PaymentAuditContextFactory())->build($config, $actor, [], 'RECONCILE', 'INTRANET', 'UC028_EVIDENCE_INTAKE');
     $gateway = new PaymentActionGateway($db, new TransactionRunner($db), new PaymentActionEventRepository(new UuidGenerator()));
     // The intake owns its gateway transaction and the receipt lock through COMMIT.

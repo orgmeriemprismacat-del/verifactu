@@ -189,7 +189,11 @@ final class RefundWorkflowPdo extends \PDO
             foreach ($this->state['sif_audit'] as $event) {
                 if ($event['ACTION'] !== 'REFUND_REGISTRATION_COMPLETED') continue;
                 $case = json_decode($event['CHANGESET_JSON'], true)['case'];
-                if ($case['input']['decision_ref'] === $p[0] && !isset($this->state['pending_settlements'][$event['RESOURCE_ID']])) {
+                if ($case['input']['decision_ref'] !== $p[0]) continue;
+                $settlement = $this->state['pending_settlements'][$event['RESOURCE_ID']] ?? null;
+                if ($settlement === null || ($settlement['case_id'] ?? null) !== $p[1]
+                    || ($settlement['uuid_payment'] ?? null) !== $case['result']['uuid_payment']
+                    || (string) ($settlement['cents'] ?? '') !== (string) \Prisma\Sif\Service\RefundRegistrationSourceResolver::cents($case['evidence']['amount'])) {
                     return [['RESOURCE_ID' => $event['RESOURCE_ID']]];
                 }
             }
