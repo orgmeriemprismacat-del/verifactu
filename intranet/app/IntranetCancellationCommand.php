@@ -6,10 +6,14 @@ require_once __DIR__.'/EnrollmentCancellationWorkflow.php';
 require_once __DIR__.'/SifPaymentLinkAdminService.php';
 require_once __DIR__.'/IntranetEnrollmentPaymentReader.php';
 require_once __DIR__.'/IntranetCancellationModal.php';
+require_once __DIR__.'/IntranetEnrollmentAcademicReader.php';
 
 /** DEV adapter. SIF owns economic decisions, WEB owns the recoverable operator intent. */
 final class IntranetCancellationCommand
 {
+    private const TUTOR_SQL = "SELECT p.MAIL_PRISMA,p.NOM FROM rel_cuho r
+                JOIN honoraris h ON h.ID=r.id_hono JOIN personal p ON p.DNI=h.DNI_TUTOR
+                WHERE r.id_cuho=? AND h.PERFIL='tutor' LIMIT 2";
     private const TABLE = 'intra_course_cancellation_2008';
     private const SOURCE = "SELECT ID,DNI,`ANY`,MES,CURS,Grup,usuari,CORREU,GENERAT,`INSC CURS` AS state,
         IDPAG,DATA_BAIXA,TIPUS_INSC,TIPUS_DESC,USOC_PAYMENT_MODEL,PAGAMENT,A_PAGAR,FRACCIONAT,FRACCIO,
@@ -90,15 +94,35 @@ final class IntranetCancellationCommand
         self::ensure($course!==null && IntranetCancellationModal::day((string)$course['DATAF'])!==null);
         $tutor=null;
         if (IntranetCancellationModal::tutorDue((string)$row['state'],(string)$course['DATAF'],new DateTimeImmutable())) {
-            $recipient=self::one($db,"SELECT p.MAIL_PRISMA,p.NOM FROM rel_cuho r
-                JOIN honoraris h ON h.ID=r.id_hono JOIN personal p ON p.DNI=h.DNI_TUTOR
-                WHERE r.id_cuho=? AND h.PERFIL='tutor' LIMIT 2",[$course['ID_CUHO']]);
+            $recipient=self::one($db,self::TUTOR_SQL,[$course['ID_CUHO']]);
             self::ensure(trim((string)($recipient['NOM']??''))!=='','Cal verificar la tutoria.');
             $mail=strtolower(trim((string)$recipient['MAIL_PRISMA']));
             self::ensure((bool)filter_var($mail,FILTER_VALIDATE_EMAIL),'Cal verificar el correu de tutoria.');
             $tutor=hash('sha256',$mail);
         }
         return ['tutor_hash'=>$tutor];
+    }
+
+    /** Private WEB snapshot. Never include it in the SIF request or the resumed form. */
+    private static function mailContext(PDO $db,array $row,Usuari $user,array $notices): array
+    {
+        $course=self::one($db,IntranetEnrollmentAcademicReader::CANCELLATION_EDITION_SQL,
+            [$row['ANY'].$row['CURS'].$row['MES'],$row['Grup']]);
+        self::ensure($course && IntranetCancellationModal::day((string)$course['DATAI']) && trim($course['TITOL'])!=='');
+        if ($notices['tutor_hash']!==null) {
+            $recipient=self::one($db,self::TUTOR_SQL,[$course['ID_CUHO']]);
+            self::ensure($recipient && hash('sha256',strtolower(trim($recipient['MAIL_PRISMA'])))===$notices['tutor_hash']);
+            $course['TUTOR_NOM']=$recipient['NOM'];
+        }
+        $student=self::one($db,'SELECT NOM,COGNOMS FROM inscripcions WHERE ID=? AND DNI=?',[$row['ID'],$row['DNI']]);
+        $author=trim($user->getNom()->get().' '.$user->getCognom()->get());
+        self::ensure($student && $author!=='');
+        return ['student_hash'=>self::fingerprint([$student['NOM'],$student['COGNOMS'],$row['CORREU'],$row['Grup']]),
+            'author'=>$author,
+            'department'=>$user->getDepart()->get(),
+            'course'=>array_intersect_key($course,array_flip(['DATAI','TITOL','TUTOR_NOM'])),
+            'more'=>self::one($db,IntranetEnrollmentAcademicReader::OTHER_ACTIVE_SQL,
+                [$row['ID'],$row['usuari'],$row['DNI']])!==null];
     }
 
     private static function phase(PDO $db,string $request,string $phase): void
@@ -163,6 +187,7 @@ final class IntranetCancellationCommand
                 if ($paid===0) {
                     self::ensure($intent['skip'] || filter_var(trim((string)$row['CORREU']),FILTER_VALIDATE_EMAIL)!==false);
                     $intent['notices']=self::notices($db,$row);
+                    $intent['mail']=self::mailContext($db,$row,$user,$intent['notices']);
                 }
                 $digest=self::fingerprint($intent);
                 if (!$job) {
@@ -187,7 +212,7 @@ final class IntranetCancellationCommand
             $phase=$job['phase']??'PREPARING';
             if ($action==='resume') {
                 self::ensure($paid===$intent['paid']);
-                return ['ok'=>true,'phase'=>$phase,'ticket'=>$ticket,'draft'=>array_diff_key($intent,['notices'=>true])];
+                return ['ok'=>true,'phase'=>$phase,'ticket'=>$ticket,'draft'=>array_diff_key($intent,['notices'=>true,'mail'=>true])];
             }
             $client=new SifInternalApiClient();
             $links=new SifPaymentLinkAdminService($client);
@@ -235,6 +260,8 @@ final class IntranetCancellationCommand
             }
             if ($row['state']!=='X') self::ensure(self::notices($db,$row)===$intent['notices']);
             if (!$recovery) {
+                $liveMail=self::mailContext($db,$row,$user,$intent['notices']);
+                self::ensure(isset($intent['mail']) && $liveMail==$intent['mail'],'Torna a preparar la baixa per verificar els correus.');
                 $preview=$workflow->handle('preview',$id,$actor,$roles,[],$requests);
                 self::ensure(($preview['request_id']??null)===$request
                     && in_array($preview['state']??null,['DECISION_REQUIRED','ECONOMIC_FISCAL_APPLIED'],true)

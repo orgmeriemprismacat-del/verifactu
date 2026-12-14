@@ -16,6 +16,13 @@ final class IntranetEnrollmentAcademicReader
         `OBS CERT` AS OBS_CERT, GENERAT, OBSERVACIONS, COMENTARIS, DATA_BAIXA,
         MOTIU_BAIXA, QUI_BAIXA, USUARI AS MOODLE_USERNAME FROM inscripcions WHERE ID = ? AND DNI = ? LIMIT 2';
 
+    public const OTHER_ACTIVE_SQL = "SELECT 1 AS FOUND FROM inscripcions i
+                    JOIN curs c ON c.ANY=i.ANY AND c.MES=i.MES AND c.CURS=i.CURS
+                    JOIN aula a ON a.ID_AULA=c.ID_AULA AND a.AULA=i.Grup
+                    WHERE i.ID<>? AND i.USUARI=? AND i.DNI=? AND i.`INSC CURS` IN ('0','1')
+                    AND c.DATAF>NOW() LIMIT 1";
+    public const CANCELLATION_EDITION_SQL = 'SELECT c.NOM_CURS AS TITOL,c.DATAI,c.DATAF,a.ID_CUHO
+        FROM curs c JOIN aula a ON a.ID_AULA=c.ID_AULA WHERE c.ID_CURS=? AND a.AULA=? LIMIT 2';
     private const COURSE_SQL = 'SELECT c.NOM_CURS AS TITOL, c.HORES, c.DATAI, c.DATAF,
         a.GTAF_AULA AS GTAF, c.CURS_ESCOLAR, p.NOM AS TUTOR_NOM, p.COGNOMS AS TUTOR_COG
         FROM curs c INNER JOIN aula a ON c.ID_AULA = a.ID_AULA
@@ -144,12 +151,12 @@ final class IntranetEnrollmentAcademicReader
             try {
                 $courses = self::rows($web, self::COURSE_SQL, 'ss',
                     [$e['ANY'] . $e['CURS'] . $e['MES'], $e['Grup']]);
+                if (count($courses)!==1) {
+                    $courses=self::rows($web,self::CANCELLATION_EDITION_SQL,'ss',
+                        [$e['ANY'].$e['CURS'].$e['MES'],$e['Grup']]);
+                }
                 if (count($courses) === 1) $e['course'] = $courses[0];
-                $e['more'] = self::rows($web, "SELECT 1 AS FOUND FROM inscripcions i
-                    JOIN curs c ON c.ANY=i.ANY AND c.MES=i.MES AND c.CURS=i.CURS
-                    JOIN aula a ON a.ID_AULA=c.ID_AULA AND a.AULA=i.Grup
-                    WHERE i.ID<>? AND i.USUARI=? AND i.DNI=? AND i.`INSC CURS` IN ('0','1')
-                    AND c.DATAF>NOW() LIMIT 1", 'iss', [$id,$e['MOODLE_USERNAME'],$dni]) !== [];
+                $e['more'] = self::rows($web, self::OTHER_ACTIVE_SQL, 'iss', [$id,$e['MOODLE_USERNAME'],$dni]) !== [];
                 if ($actor) {
                     $e['author'] = trim($actor->getNom()->get().' '.$actor->getCognom()->get());
                     $e['department'] = $actor->getDepart()->get();

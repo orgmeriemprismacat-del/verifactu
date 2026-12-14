@@ -100,3 +100,17 @@ EnrollmentCancellationReservation::reserveApproved rellegeix i bloqueja el cas S
 **Encara sense crida des de confirmació.** El coordinador SIF ha de validar la decisió i l’efecte fiscal amb dades actuals, aportar lots acreditats, titularitat i permisos, i persistir l’identificador amb la decisió en la mateixa transacció. Fer rollback davant qualsevol error. No passar-hi decision_json del navegador ni invocar-ho a la previsualització. Mantenir REVIEW i els interruptors desactivats fins a integrar i validar aquestes dependències.
 
 Prova aïllada cancellation-2008-reservation.php amb PendingRefundCases i PendingRefundCasePolicy de #2181 e6b5db39 i TransitionalEnrollmentFundAvailability de #2182 2ce3d1d9. En absència d’aquestes classes indica SKIP. SQLite, bloqueig simulat i lectura de lots substituïda. Verificats els cinc casos, reintents, imports incoherents, matrícula i hash divergents i excés sobre el saldo disponible. Pendent MySQL concurrent i integració completa de les dues branques. NO GO.
+
+### 14/12/2026 · Consumidor QA de notificacions #2008
+
+Substitueix el pendent de desenvolupament del consumidor indicat més amunt. Només per a baixes individuals NO_PAYMENT confirmades, sense efecte fiscal, WEB en X i fase COMPLETE. Els esborranys anteriors sense context de correu requereixen tornar a preparar abans de confirmar. Una baixa ja aplicada sense context requereix revisió manual. No es recrea ni es reenvia automàticament.
+
+El modal i la cua comparteixen Template.php, assumpte.php, alumne.php, tutor.php i MailSMTPComvive::signatura. WEB desa la signatura de l’operador, dades d’edició, comiat, nom de tutoria quan toca i hash de nom, cognoms, correu i grup de l’alumne. El context privat no es retorna amb resume ni es passa a SIF. Es verifica el hash abans de compondre el missatge. No incloure observacions internes en cap plantilla.
+
+Execució privada amb els dos paquets germans intranet i sif disponibles al mateix entorn CLI, configuració acadèmica WEB de DEV i SIF de DEV. Cap endpoint públic. Si els paquets estan separats o només hi ha FTP cal un executor privat autoritzat amb ambdós paquets. No copiar credencials a la carpeta pública.
+
+- Amb INTRA_CANCELLATION_2008_QA=1, php sif/scripts/run-cancellation-qa.php --dry-run UUID valida un sol avís. READY no reclama la fila.
+- Per a --send-qa calen també INTRA_CANCELLATION_2008_QA_SMTP=1, SIF_NOTIFICATION_SMTP_ENABLED=1, SMTP configurat i SIF_DEV_SMTP_TEST_RECIPIENT. Només s’adreça a aquesta bústia QA. El rol figura a l’assumpte de prova.
+- NotificationOutboxDeliveryService controla els intents i NotificationPhpMailerTransport el transport. SENT indica acceptació SMTP. SENDING o AMBIGUOUS_REVIEW requereixen conciliació amb el proveïdor abans de qualsevol reintent. FAILED_PRE_SEND requereix revisar l’origen. No modificar els estats manualment.
+
+Proves locals PHP 8.3 WASM, SQLite i jsdom. intranet/tests/cancellation-qa-mail.php utilitza el productor i la cua SIF amb transport simulat. 14 avisos entre les quatre combinacions, còpies, canvi de dades, destinació incorrecta, imports parcials, prova sense enviament, reintent i timeout. Validació real de MySQL, concurrència, permisos, desplegament privat i SMTP QA pendent. Cap activació. #2181 e6b5db39 i #2182 2ce3d1d9 segueixen en branques obertes. Les baixes amb diners segueixen en revisió.

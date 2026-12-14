@@ -336,6 +336,10 @@ class Template
         return $missatge;
     }
 
+    public function getTemplate_Secretaria_BaixaCurs_Assumpte(bool $tutor): string {
+        return require IntranetPrivateTemplatePath::resolve('templates/secretaria/baixa-curs/assumpte.php');
+    }
+
     public function getTemplate_Secretaria_BaixaCurs_Tutor(): string {
         include IntranetPrivateTemplatePath::resolve('templates/secretaria/baixa-curs/tutor.php');
         return $missatge;

@@ -34,11 +34,11 @@ final class IntranetCancellationModal
         return $state === '1' && $date && $now < $date->modify('+16 days');
     }
 
-    private static function previews(array $e, ?int $paid, array $choices): string
+    private static function mailFields(array $e, ?int $paid): array
     {
         $c = $e['course'] ?? [];
         $start = self::day((string)($c['DATAI'] ?? ''));
-        if (!$start || empty($c['TITOL'])) return '<p>Cal verificar l’edició i la tutoria per previsualitzar els correus.</p>';
+        if (!$start || empty($c['TITOL'])) throw new RuntimeException('Cal verificar l’edició.');
         $months = ['de gener','de febrer','de març','d’abril','de maig','de juny','de juliol','d’agost','de setembre','d’octubre','de novembre','de desembre'];
         $day = (int)$start->format('j');
         $fields = array_map([self::class,'h'], [
@@ -49,29 +49,51 @@ final class IntranetCancellationModal
             '[DATAI]'=>$day.' '.$months[(int)$start->format('n')-1].' de '.$start->format('Y'),
             '[PAY_ALUMNE]'=>self::money($paid),
         ]);
-        $templates = new Template();
         $signature = !empty($e['author']) ? MailSMTPComvive::signatura(self::h($e['author']),self::h($e['department'] ?? ''))->get() : '';
+        return [$fields,$signature];
+    }
+
+    /** Same private Template.php and signature for preview and the trusted QA consumer. */
+    public static function message(array $e, ?int $paid, string $choice, ?int $refund, bool $tutor): array
+    {
+        [$fields,$signature]=self::mailFields($e,$paid);
+        $templates=new Template();
+        $subject=strtr($templates->getTemplate_Secretaria_BaixaCurs_Assumpte($tutor),
+            ['[NOM_COMPLET]'=>trim(($e['NOM']??'').' '.($e['COGNOMS']??''))]);
+        if ($tutor) {
+            $body=$templates->getTemplate_Secretaria_BaixaCurs_Tutor();
+            unset($fields['[CORREU_ALUMNE]'],$fields['[PAY_ALUMNE]']);
+        } else {
+            $body=$templates->getTemplate_Secretaria_BaixaCurs_Alumne($choice,$e['more']??false);
+            $fields['[RETORN]']=$refund===null?'<span data-refund></span>':self::money($refund);
+            $fields['[CONSERVAT]']=$refund===null && $choice!=='KEEP'?'<span data-rest></span>':self::money($paid-($refund??0));
+        }
+        if (trim($subject)==='' || preg_match('/[\x00-\x1f\x7f]/',$subject) || trim($body)==='') throw new RuntimeException('Missatge no vàlid');
+        return ['subject'=>$subject,'body'=>strtr($body,$fields),'signature'=>$signature];
+    }
+
+    private static function previews(array $e, ?int $paid, array $choices): string
+    {
+        [$fields,$signature]=self::mailFields($e,$paid);
         $out = '';
         if ($paid !== null) {
-            $out .= '<details data-student><summary>Previsualitza el correu a l’alumne/a</summary><b>Confirmació de baixa de curs</b>';
+            $out .= '<details data-student><summary>Previsualitza el correu a l’alumne/a</summary>';
             foreach ($choices as $key=>$label) {
-                $values = $fields + ['[RETORN]'=>'<span data-refund></span>',
-                    '[CONSERVAT]'=>$key==='KEEP'?self::money($paid):'<span data-rest></span>'];
-                $body = $templates->getTemplate_Secretaria_BaixaCurs_Alumne($key, $e['more'] ?? false);
-                $out .= '<article hidden data-mail="'.$key.'">'.strtr($body,$values).'</article>';
+                $mail=self::message($e,$paid,$key,null,false);
+                $out .= '<article hidden data-mail="'.$key.'"><b>'.self::h($mail['subject']).'</b>'.$mail['body'].'</article>';
             }
             $out .= $signature.'</details>';
         }
+        $c=$e["course"]??[];
         $end = (string)($c['DATAF'] ?? '');
         if (($e['INSCRIT'] ?? '') == '1' && (!self::day($end) || (self::tutorDue('1',$end,new DateTimeImmutable()) && empty($c['TUTOR_NOM'])))) {
             return $out.'<p>Cal verificar la tutoria i la data de fi.</p>';
         }
         if (self::tutorDue((string)$e['INSCRIT'],$end,new DateTimeImmutable())) {
+            $mail=self::message($e,$paid,'',null,true);
             $out .= '<p class="alert alert-info mt-2">En confirmar, s’avisarà el tutor/a '
                 .self::h(trim($c['TUTOR_NOM'].' '.($c['TUTOR_COG'] ?? ''))).' (aula '.$fields['[AULA]'].'), amb còpia a Resguard.</p>'
-                .'<details><summary>Previsualitza el correu al tutor/a</summary><b>Baixa d’un alumne/a: '
-                .$fields['[NOM_ALUMNE]'].' '.$fields['[COG_ALUMNE]'].'</b>'
-                .strtr($templates->getTemplate_Secretaria_BaixaCurs_Tutor(),$fields).$signature.'</details>';
+                .'<details><summary>Previsualitza el correu al tutor/a</summary><b>'.self::h($mail['subject']).'</b>'.$mail['body'].$signature.'</details>';
         }
         return $out;
     }
