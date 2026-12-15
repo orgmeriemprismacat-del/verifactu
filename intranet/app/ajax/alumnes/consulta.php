@@ -320,6 +320,18 @@ try {
         $cases = IntranetCourseChangeRefunds::read($user,$actor,$dni,$id);
         $result['source']['refunds'] = $cases;
         $result['source']['refund_review'] = IntranetCourseChangeRefunds::needsReview($cases);
+        // X is never an ordinary change source. Allow only an indicative tariff
+        // comparison; #2181 must attest origin, authorization and exact lots.
+        if ($result['source']['state']==='X') {
+            $result['source']['withdrawn_quote']=IntranetCourseChangeRefunds::withdrawnQuote($result['source'],$cases);
+            if ($preview) throw new RuntimeException('Cal autoritzar el traspàs de la baixa des de Gestió de devolucions',409);
+            if (isset($result['commercial_preview'])) {
+                $p=$result['commercial_preview'];
+                $result['commercial_preview']=$result['source']['withdrawn_quote']!==null && ($p['status']??null)==='ESTIMATE_ONLY'
+                    ? ['status'=>'WITHDRAWN_QUOTE_ONLY']+array_intersect_key($p,array_flip(['rule','standard_cents','target_price_cents','origin_price_cents','price_difference_cents']))
+                    : ['status'=>'REVIEW'];
+            }
+        }
         if ($action !== 'course_change_context') {
             $result['review_version'] = IntranetCourseChangeRefunds::revision($result);
         }
