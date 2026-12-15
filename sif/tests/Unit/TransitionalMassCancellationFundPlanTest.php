@@ -104,6 +104,71 @@ final class TransitionalMassCancellationFundPlanTest
         Assert::same(false,$p['monetary_effect']);
     }
 
+    public function testReservationPartitionPreservesPendingAndForeignLots():void
+    {
+        $a=self::id(1);$b=self::id(2);$c=self::id(3);
+        $gross=[$a=>4000,$b=>3500,$c=>2500];
+        $held=[$a=>3500,$b=>3500,$c=>1500];
+        $own=[$a=>3000,$b=>2500];
+        $selected=[$a=>2000,$b=>1000];
+        foreach (['TRANSFER','REFUND_PARTIAL'] as $action) {
+            $p=Plan::reservationPartition($gross,$held,$own,$selected,$action,false);
+            Assert::same($selected,$p['selected_by_lot']);
+            Assert::same([$a=>1000,$b=>1500],$p['pending_by_lot']);
+            Assert::same([$a=>500,$b=>1000,$c=>1500],$p['foreign_reserved_by_lot']);
+            Assert::same([],$p['retention_proposed_by_lot']);
+            Assert::same(3000,$p['selected_cents']);
+            Assert::same(2500,$p['pending_cents']);
+        }
+        $p=Plan::reservationPartition($gross,$held,$own,$selected,'REFUND_PARTIAL',true);
+        Assert::same([],$p['pending_by_lot']);
+        Assert::same([$a=>1000,$b=>1500],$p['retention_proposed_by_lot']);
+        Assert::same(2500,$p['retention_proposed_cents']);
+        $p=Plan::reservationPartition($gross,$held,$own,[],'PENDING',false);
+        Assert::same($own,$p['pending_by_lot']);
+        $p=Plan::reservationPartition($gross,$held,$own,[],'KEEP',true);
+        Assert::same($own,$p['retention_proposed_by_lot']);
+        foreach ([
+            [[$a=>3500], 'TRANSFER',false],
+            [[$c=>1000], 'TRANSFER',false],
+            [$selected,'REFUND_TOTAL',false],
+            [$own,'REFUND_PARTIAL',false],
+            [[], 'KEEP',false],
+            [[], 'TRANSFER',false],
+        ] as [$parts,$action,$agreed]) {
+            $failed=false;
+            try {Plan::reservationPartition($gross,$held,$own,$parts,$action,$agreed);}
+            catch (\DomainException) {$failed=true;}
+            Assert::same(true,$failed);
+        }
+    }
+
+    public function testTransferPostconditionDoesNotReleaseForeignOrUndecidedMoney():void
+    {
+        $a=self::id(1);$b=self::id(2);$c=self::id(3);
+        $gross=[$a=>4000,$b=>3500,$c=>2500];
+        $held=[$a=>3500,$b=>3500,$c=>1500];
+        $own=[$a=>3000,$b=>2500];
+        $selected=[$a=>2000,$b=>1000];
+        $after=[$a=>2000,$b=>2500,$c=>2500];
+        $heldAfter=[$a=>1500,$b=>2500,$c=>1500];
+        $ownAfter=[$a=>1000,$b=>1500];
+        Plan::assertTransferReservationPostcondition($gross,$held,$own,$selected,$after,$heldAfter,$ownAfter);
+        Assert::same(true,true);
+        foreach ([
+            [$gross,$heldAfter,$ownAfter],
+            [$after,[$a=>1000,$b=>2500,$c=>1500],$ownAfter],
+            [$after,$heldAfter,[]],
+            [$after,[$a=>1500,$b=>2500,$c=>1400],$ownAfter],
+            [$after,$heldAfter,[$a=>1500,$b=>1000]],
+        ] as [$g,$h,$o]) {
+            $failed=false;
+            try {Plan::assertTransferReservationPostcondition($gross,$held,$own,$selected,$g,$h,$o);}
+            catch (\DomainException) {$failed=true;}
+            Assert::same(true,$failed);
+        }
+    }
+
     public function testReservedDecisionsNeverAuthorizeOrReleaseMoney():void
     {
         [$s,$v,$held]=self::fixture();
