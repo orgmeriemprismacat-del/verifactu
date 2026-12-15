@@ -21,7 +21,8 @@ final class IntranetCourseStateManager
 {
     private const STATES = ['1'=>'ACTIU','P'=>'PENDENT','0'=>'ANUL·LAT'];
     // Candidate pairs implemented by the corresponding owners, not new policy.
-    private const PAIRS = ['ACTIU>PENDENT','PENDENT>ACTIU','ACTIU>ANUL·LAT','PENDENT>ANUL·LAT'];
+    private const PAIRS = ['ACTIU>PENDENT','PENDENT>ACTIU','ACTIU>ANUL·LAT','PENDENT>ANUL·LAT',
+        'ANUL·LAT>ACTIU','ANUL·LAT>PENDENT'];
 
     /**
      * stageNotice is the approved shared notification staging port, not a
