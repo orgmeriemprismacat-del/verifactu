@@ -80,6 +80,58 @@ try {
     $p->preview($bad);
     throw new RuntimeException('Cross-enrollment payment snapshot accepted');
 } catch (InvalidArgumentException $expected) {}
+
+ // Cross-PR contract: the exact #2192 parent key and WEB edition are preserved,
+ // while only the intended tutor or student is rendered.
+ $scoped = $sequence;
+ $scoped['course_code'] = 'CURS_TEST';
+ $scoped['classroom_id'] = 42;
+ $scoped['students'][0]['id'] = '101';
+ $scoped['students'][0]['payment_enrollment_id'] = '101';
+ $notice = [
+     'event_id' => $scoped['operation_id'], 'type' => 'STUDENT_ACTIVATED',
+     'enrollment_id' => 101, 'target_state' => '1', 'year' => 2027, 'month' => '03',
+     'course' => 'CURS_TEST', 'classroom_id' => 42,
+     'payment_link_policy' => 'RESOLVE_AUTHORIZED_AT_SEND',
+ ];
+ $notice['key'] = hash('sha256', json_encode([$notice['event_id'], $notice['type'], 101], JSON_THROW_ON_ERROR));
+ $one = $p->previewActivationPendingIntent($notice, $scoped);
+ check($one['intent_key'] === $notice['key'], 'Preserve parent intent');
+ check(count($one['messages']) === 2, 'Only target student and archive');
+ check($one['delivery_enabled'] === false, 'Scoped preview does not authorize delivery');
+ check($one === $p->previewActivationPendingIntent($notice, $scoped), 'Stable scoped replay');
+ check($one['messages'][0]['payment_link_scope']['enrollment_id'] === '101', 'Own payment scope');
+ $tutorNotice = $notice;
+ $tutorNotice['type'] = 'TUTOR_ACTIVATED';
+ $tutorNotice['tutor_id'] = 't1';
+ unset($tutorNotice['enrollment_id'], $tutorNotice['payment_link_policy']);
+ $tutorNotice['key'] = hash('sha256', json_encode([$notice['event_id'], 'TUTOR_ACTIVATED', 't1'], JSON_THROW_ON_ERROR));
+ check(count($p->previewActivationPendingIntent($tutorNotice, $scoped)['messages']) === 5, 'Only target tutor and internal copies');
+ $pendingScope = $scoped;
+ $pendingScope['target_state'] = 'PENDENT';
+ $pendingScope['previous_state'] = 'ACTIU';
+ $pendingIntent = $tutorNotice;
+ $pendingIntent['target_state'] = 'P';
+ $pendingIntent['type'] = 'TUTOR_PENDING';
+ $pendingIntent['key'] = hash('sha256', json_encode([$notice['event_id'], 'TUTOR_PENDING', 't1'], JSON_THROW_ON_ERROR));
+ check(count($p->previewActivationPendingIntent($pendingIntent, $pendingScope)['messages']) === 2, 'Pending tutor only');
+ $duplicate = $scoped;
+ $duplicate['students'][] = $scoped['students'][0];
+ $ineligible = $scoped;
+ $ineligible['students'][0]['pending_notice'] = false;
+ foreach ([
+     [array_replace($notice, ['key' => str_repeat('0', 64)]), $scoped],
+     [array_replace($notice, ['course' => 'OTHER']), $scoped],
+     [array_replace($notice, ['classroom_id' => 43]), $scoped],
+     [$notice, array_replace($scoped, ['operation_id' => 'other'])],
+     [$notice, $duplicate], [$notice, $ineligible],
+ ] as [$badNotice, $badSnapshot]) {
+     try {
+         $p->previewActivationPendingIntent($badNotice, $badSnapshot);
+         throw new RuntimeException('Invalid notice binding accepted');
+     } catch (InvalidArgumentException $expected) {}
+ }
+
 $defaultBlock = (new Template())->getTemplate_Inscripcions_Pagaments_MissatgeTextManeresPagar();
 check(str_contains($defaultBlock, '[CODI_CURS]-[MES]'), 'Legacy bank reference placeholders preserved');
 check(str_contains($defaultBlock, 'Transferència o ingrés bancari'), 'Default template retains bank option');
