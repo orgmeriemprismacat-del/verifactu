@@ -9,10 +9,10 @@ $edition=['any'=>'2026','mes'=>'12','curs'=>'ABC'];
 check(IntranetCourseStateManager::edition(array_reverse($edition,true))===$edition);
 foreach ([['mes'=>'1'],['mes'=>'13'],['any'=>2026],['curs'=>'../ABC'],['curs'=>''],['extra'=>'x']] as $bad)
     rejects(fn()=>IntranetCourseStateManager::edition(array_replace($edition,$bad)),422);
-foreach (['ACTIU>PENDENT','PENDENT>ACTIU','ACTIU>ANUL·LAT','PENDENT>ANUL·LAT'] as $pair){
+foreach (['ACTIU>PENDENT','PENDENT>ACTIU','ACTIU>ANUL·LAT','PENDENT>ANUL·LAT','ANUL·LAT>ACTIU','ANUL·LAT>PENDENT'] as $pair){
     [$a,$b]=explode('>',$pair);check(IntranetCourseStateManager::transition($a,$b)===$pair);
 }
-foreach (['ANUL·LAT>ACTIU','ANUL·LAT>PENDENT','ACTIU>ACTIU','ACTIU>ANUL·LAR','UNKNOWN>ACTIU'] as $pair){
+foreach (['ANUL·LAT>ANUL·LAT','ACTIU>ACTIU','ACTIU>ANUL·LAR','UNKNOWN>ACTIU'] as $pair){
     [$a,$b]=explode('>',$pair);rejects(fn()=>IntranetCourseStateManager::transition($a,$b),409);
 }
 $id=str_repeat('b',32);
@@ -44,6 +44,11 @@ $manager=new IntranetCourseStateManager($fake);
 rejects(fn()=> $manager->confirm('operator',$edition,'ACTIU','ANUL·LAT','',$id,null),503);
 rejects(fn()=> $manager->confirm('operator',$edition,'ACTIU','ANUL·LAT','',$id,'invalid'),422);
 rejects(fn()=> $manager->confirm('operator',$edition,'ACTIU','PENDENT','',$id,null),503);
+foreach (['ACTIU','PENDENT'] as $target) {
+    $reopen=array_replace($p,['from'=>'ANUL·LAT','to'=>$target]);
+    check(IntranetCourseStateCommand::parse(json_encode($reopen))===$reopen);
+    rejects(fn()=> $manager->confirm('operator',$edition,'ANUL·LAT',$target,'',$id,null),503);
+}
 rejects(fn()=> $manager->previewCancellation('operator',$edition,'ACTIU'),503);
 // Check the public-to-private port contract without a real DB or producer.
 // The port is deliberately a test double; no claim of end-to-end execution.
