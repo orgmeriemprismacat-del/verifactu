@@ -44,3 +44,20 @@ Totes les PR #2113, #2112, #2181, #2182, #2179 i #2180 són obertes DRAFT al tal
 ## Aclariment funcional de Meriem · 15/12/2026
 
 SUPERADA PER aquest aclariment qualsevol proposta anterior d'ampliar el filtre original a 1/M o imposar la previsualització. L'UPDATE acadèmic SQL és legítim; no es pot executar saltant les garanties del circuit compartit. El mitjà de pagament provenia correctament de la factura al model original; cal adaptar la lectura a les fonts actuals. Mantenir el desament original (POST segur) i el pla intern de coordinació, sense modal obligatori. La vista privada i el seu confirmador són una candidata opcional NO connectada, a valorar amb l'equip. La decisió sobre si mostrar-la és PENDENT. Cap execució real habilitada.
+
+## Increment acadèmic i conciliació de dependències · 15/12/2026
+
+Meriem ajorna la valoració del resum visual: no és requisit de l'execució. Segueix el desament habitual, sense previsualització obligatòria. `CourseCancellationAcademicEffects::stage` recupera exclusivament els efectes locals originals `curs.ESTAT=0`, `aula.ID_CUHO=13` per A, `cursos.DNI_TUTOR=0, ID_CUHO=13, codi_udg=''` per A; no toca inscripcions, diners ni avisos. Requereix WEB DEV InnoDB, transacció externa, edició exacta, aula no compartida, cap matrícula 0 restant i prova autoritativa del handoff i fencing. Si l'estat ja és 0 no és un ACK; el propietari recupera la traça. No commiteja ni exposa endpoint. Aquest finalitzador no és el mecanisme inicial de bloqueig d'altes/PAY. Prova PDO doble preparada, pendent executar i validar MySQL. No journal ni taules noves: #2195 @415004ab ha retirat el journal genèric; els serveis propietaris han de proporcionar la traça existent.
+
+### Incompatibilitats concretes verificades (NO GO)
+
+| Propietari | Contracte real al tall | Conciliació necessària |
+|---|---|---|
+| #2188 @05c0720b | `CourseCancellationPendingDecision::originKey`: `COURSE_CANCELLATION:<event UUID>:<matricula>`; reserveDirect, parts no buides | No crear una segona reserva ni invocar-lo en paral·lel amb el mètode nou de FAC044. Adaptar productor existent, inclosos expedients fiscals sense diners. |
+| #2181 @f7ad7a5b | `PendingRefundCases::reserveCourseCancellation`: edició string, clau `ANUL_CURS:` + sha256(JSON([edició,matrícula])); exigeix baixa acadèmica acreditada, data/motiu/estat fiscal; admet expedient fiscal-only | FAC044 propietari de la clau i de la reserva. Acordar identitat d'edició i reanul·lació després de reactivació; reconciliar claus i casos previs abans d'escriptures. |
+| #2182 @62868dae | `TransitionalMassCancellationFundPlan::originKey`: `ANULLACIO_CURS:<edition int>:<matricula>:<event UUID>`; resolution compara el hash binari de la seva clau | No coincideix amb FAC044 ni #2188; el pla és pur/no executable. No inventar equivalència entre ID_AULA i ID edició. Alinear amb FAC044 i traça per esdeveniment. |
+| #2113 @c82cf361 | `EnrollmentCancellationReservation` només productor individual BAIXA, exigeix traça operativa/fiscal abans de handoff acadèmic | Acordar ordre real de checkpoints amb #2181 (que exigeix baixa acreditada); no saltar fiscal, no invocar executor definitiu ni duplicar baixa/reserva. |
+| #2195 @415004ab + #2189 @a99997d7 | Command/manager exigeixen fingerprint UI per ANUL·LAT; bridge POST de preview i desament bloquejat | Conciliar confirmació habitual i revalidació server-side sense pas visual obligatori. No tocar altres branques aquí. |
+| #2194 @83bd83fd | Planner de correus preview-only amb snapshots trusted; el resguard correcte ja confirmat | Conservar destinataris i templates, no invocar SMTP ni generar URL; handoff a servei compartit postcommit i ACK real. |
+
+Reconciliar la seqüència reserva/baixa i identitat abans d'integrar, sense autoritzar automàticament cap decisió sobre diners o fiscalitat. Tots aquests bloquejos són independents de la vista. No cap nou motor o taula.
