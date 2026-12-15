@@ -9,9 +9,14 @@ w.PrismaBaixa.init(w.document);
 assert(get('[value=KEEP]').checked);
 assert(!get('[data-mail=KEEP]').hidden);
 assert(get('[data-partial]').hidden);
+assert(get('#prisma-cancellation-observations').required);
+assert(!get('#prisma-cancellation-agreement').hidden);
 get('[value=REFUND_TOTAL]').click();
+assert(!get('#prisma-cancellation-observations').required);
+assert(get('#prisma-cancellation-agreement').hidden);
 assert.match(get('[data-info]').textContent,/90,00.*Gestió de devolucions/);
 get('[value=REFUND_PARTIAL]').click();
+assert(get('#prisma-cancellation-observations').required);
 const input=get('#prisma-cancellation-partial');
 function set(v){input.value=v;input.dispatchEvent(new w.Event('input',{bubbles:true}));}
 for(const v of ['','0','90','100','-3','30.001','1e1']) {

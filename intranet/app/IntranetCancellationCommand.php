@@ -55,6 +55,9 @@ final class IntranetCancellationCommand
             self::ensure($data['partial']==='');
             if ($choice==='REFUND_TOTAL') $refund=$paid;
         }
+        if (in_array($choice,['KEEP','REFUND_PARTIAL'],true)) {
+            self::ensure($data['notes']!=='','Documenta l’acord i les condicions per conservar els diners.');
+        }
         return ['reason'=>$data['reason'],'notes'=>$data['notes'],'skip'=>$data['skip'],'choice'=>$choice,
             'paid'=>$paid,'refund'=>$refund,'keep'=>$choice==='REVIEW'?0:$paid-$refund,
             'hold'=>$choice==='REVIEW'?$paid:0];

@@ -23,6 +23,13 @@ foreach (['KEEP','REFUND_PARTIAL','REFUND_TOTAL','REVIEW'] as $choice) {
     if ($choice==='REFUND_PARTIAL') verify2008($decision['keep']===6000 && $decision['refund']===3000);
     if ($choice==='REVIEW') verify2008($decision['hold']===9000);
 }
+foreach (['KEEP','REFUND_PARTIAL'] as $choice) {
+    $in=['choice'=>$choice,'partial'=>$choice==='REFUND_PARTIAL'?'30':'','notes'=>'  ']+$base;
+    reject2008($in);
+}
+foreach (['REFUND_TOTAL','REVIEW'] as $choice) {
+    verify2008(IntranetCancellationCommand::normalize(['choice'=>$choice,'notes'=>'']+$base,9000)['choice']===$choice);
+}
 foreach (['0','90.00','-1','1e1','10.123','100',''] as $v) reject2008(['choice'=>'REFUND_PARTIAL','partial'=>$v]+$base);
 $row=['ID'=>5,'PAGAMENT'=>'0.00','FACTURA_RELACIONADA'=>null,'FRACCIONAT'=>0,'FRACCIO'=>0,'paid_at'=>null];
 $snapshot=['enrollment_id'=>5,'invoice_count'=>0,'related_invoice_count'=>0,'fiscal_status'=>'NO_ISSUED_INVOICE',

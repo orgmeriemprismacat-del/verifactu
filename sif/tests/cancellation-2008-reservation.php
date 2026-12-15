@@ -229,7 +229,7 @@ namespace {
         INSERT INTO inscripcions VALUES(5,12,'90.00','90.00','1','I',1,NULL,0,0,0,NULL)");
     $owner=str_repeat('c',64);
     $approved+=['actor_id'=>'qa','approved'=>true,'idpag'=>12,'state'=>'1','price_cents'=>9000,'owner_key'=>$owner];
-    $intent=$approved['decision']+['mail'=>['author'=>'QA'],'notices'=>['tutor_hash'=>null]];
+    $intent=$approved['decision']+['notes'=>'Acord QA amb referència de prova','mail'=>['author'=>'QA'],'notices'=>['tutor_hash'=>null]];
     $web->prepare("INSERT INTO intra_course_cancellation_2008 VALUES('qa',?,?,?,?,5,'REVIEW')")
         ->execute([$case['REQUEST_ID'],str_repeat('a',64),str_repeat('b',64),json_encode($intent)]);
     $apply=fn(array $approval,int $protected=9000)=>$execution->applyTransitional($case['REQUEST_ID'],'qa','QA',$web,5,

@@ -58,6 +58,12 @@ final class EnrollmentCancellationWebApproval
         $row=$rows[0];
         $source=TransitionalEnrollmentCommercialEvidence::lockedIndividual($this->web,$id);
         $intent=json_decode($row['decision_json'],true,16,JSON_THROW_ON_ERROR);
+        // A saved proposal is not proof of consent. Require a recorded agreement
+        // before any new authorization that retains funds, including old drafts.
+        if (in_array($intent['choice']??null,['KEEP','REFUND_PARTIAL'],true)
+            && (!is_string($intent['notes']??null) || trim($intent['notes'])==='' || mb_strlen($intent['notes'],'UTF-8')>1500)) {
+            throw new DomainException('Missing recorded agreement to retain funds');
+        }
         $a=($this->approval)($sif,$request,$id,$actor);
         $this->guard($sif);
         $d=$a['decision']??[];

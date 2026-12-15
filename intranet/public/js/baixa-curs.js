@@ -95,7 +95,7 @@
                     APPROVED:'Decisió econòmica validada pel SIF. Confirmar tramitarà la baixa acadèmica i el bloqueig de PAY. El pagament es manté fins que el retorn sigui efectiu.',
                     READY:'Sense cobrament ni factura al SIF. Comprova que no hi hagi cap deute exigible ni operació en curs. Confirmar bloquejarà l’enllaç PAY i tramitarà la baixa.',
                     REVIEW:'Preparació desada. Cal revisar l’economia o la facturació. No s’ha tramitat la baixa ni reservat diners.',
-                    COMPLETE:'Baixa registrada. Actualitza la consulta per veure l’estat vigent.',
+                    COMPLETE:'Baixa acadèmica registrada. Això no confirma cap retorn ni traspàs. Consulta l’expedient econòmic i les factures relacionades, si escau, per comprovar-ne els estats independents.',
                     PREPARING:'Esborrany recuperat. Torna a comprovar la baixa.',
                     MOODLE_REVIEW:'Baixa WEB registrada. Recupera la preparació per reintentar la retirada de Moodle.'
                 };
@@ -115,6 +115,11 @@
         if (prepare) prepare.addEventListener('click',() => {
             if (!reason.value.trim()) { reason.focus(); result.textContent='Indica el motiu de baixa.'; return; }
             if (partial && !partial.reportValidity()) return;
+            if (notes.required && !notes.value.trim()) {
+                notes.focus();
+                result.textContent='Documenta l’acord i les condicions per conservar els diners.';
+                return;
+            }
             submit('prepare',{expectedPaid:Number(root.dataset.paid),reason:reason.value,notes:notes.value,skip:skip.checked,
                 choice:get('input[name=prisma-baixa]:checked')?.value || 'NO_PAYMENT',
                 partial:partial && !partial.disabled ? partial.value.trim() : ''});
@@ -135,6 +140,11 @@
         function update() {
             const key = paid ? find('input:checked[type=radio]').value : 'NO_PAYMENT';
             const partial = key === 'REFUND_PARTIAL';
+            const keepsFunds = key === 'KEEP' || partial;
+            const notes = find('#prisma-cancellation-observations');
+            const agreement = find('#prisma-cancellation-agreement');
+            notes.required = keepsFunds;
+            if (agreement) agreement.hidden = !keepsFunds;
             if (input) {
                 find('[data-partial]').hidden = !partial;
                 input.disabled = !partial;
@@ -145,8 +155,8 @@
             const warning = invalid ? 'Indica un import superior a zero i inferior a '+euro(paid)+'.' : '';
             if (input) input.setCustomValidity(warning);
             let info = '';
-            if (key === 'KEEP') info = 'Es conserva PAGAMENT a la inscripció original, segons les condicions acordades.';
-            if (key === 'REVIEW') info = 'Es tramitarà la baixa acadèmica i es bloquejaran els diners fins a la decisió econòmica.';
+            if (key === 'KEEP') info = 'Proposta: conservar PAGAMENT a la inscripció original. Cal documentar l’acord i validar-lo abans de tramitar la baixa.';
+            if (key === 'REVIEW') info = 'Proposta: es tramitarà la baixa acadèmica i es bloquejaran els diners a Pendents de decidir fins a la resolució econòmica autoritzada.';
             if (partial || key === 'REFUND_TOTAL') {
                 info = warning || 'En confirmar, la devolució de '+euro(value)+' quedarà preparada a Gestió de devolucions, pendent de retorn. '
                     +(partial ? 'Es conservaran '+euro(paid-value)+' a la inscripció original. ' : '')

@@ -105,8 +105,8 @@ final class IntranetCancellationModal
         $price = self::cents($p['A_PAGAR'] ?? null);
         $due = $paid === null || $price === null ? null : max(0,$price-$paid);
         $choices = $paid === null ? [] : ($paid === 0 ? ['NO_PAYMENT'=>'Sense pagament'] : [
-            'KEEP'=>'Conservar els diners a la inscripció','REFUND_TOTAL'=>'Devolució total',
-            'REFUND_PARTIAL'=>'Devolució parcial','REVIEW'=>'Deixar pendent de revisió econòmica']);
+            'KEEP'=>'Conservar els diners a la inscripció (amb acord)','REFUND_TOTAL'=>'Autoritzar devolució total',
+            'REFUND_PARTIAL'=>'Autoritzar devolució parcial','REVIEW'=>'Decidir més endavant']);
         $metrics = ['Any'=>$e['ANY'] ?? '', 'Mes'=>$e['MES'] ?? '', 'Curs'=>$e['CURS'] ?? '',
             'A pagar'=>self::money($price),'Pagat'=>self::money($paid),'Pendent'=>self::money($due)];
         $out = '<section class="pr-baixa" data-paid="'.($paid ?? '').'"><h3>'.self::h($e['course']['TITOL'] ?? $e['CURS'] ?? '').'</h3>'
@@ -134,7 +134,8 @@ final class IntranetCancellationModal
             $out .= $paid === 0 ? '<p>Sense pagament a WEB. No es prepara cap devolució.</p>' : '<p>Pagament no verificat. Tractament econòmic no disponible.</p>';
         }
         $out .= '<p role="status" data-info></p><label for="prisma-cancellation-observations">Observacions internes</label>
-            <textarea id="prisma-cancellation-observations" class="form-control" rows="2" maxlength="1500"></textarea>
+            <textarea id="prisma-cancellation-observations" class="form-control" rows="2" maxlength="1500" aria-describedby="prisma-cancellation-agreement"></textarea>
+            <p id="prisma-cancellation-agreement" class="small" hidden>Si es conserven diners, indica l’acord, les condicions i la referència de l’evidència. Les observacions no substitueixen la validació autoritzada de Gestió ni la revisió fiscal.</p>
             <label><input type="checkbox" id="prisma-cancellation-notify"> No enviar correu a l’alumne/a</label>
             <p class="small">Es mantenen els avisos a Resguard i Inscripcions.</p></fieldset>';
         if ($active) {
