@@ -29,7 +29,7 @@ IntranetCourseStateCommand::run: POST JSON, autentica actor des de sessió, ACL 
 
 La prova pura actualitzada valida identitat, parelles, mètode/origen i payload, confirmació explícita, fingerprint opcional, bloqueig sense adaptadors i absència de les ordres prepare/resume/status. No acredita sessió, SQL o execució real.
 
-NO-GO: adapters #2192/#2194 i #2193/#2188, compatibilitat de contractes, permisos reals, InnoDB i índex real d'edició, fences amb altres escriptors, reintents i reconciliació entre sistemes, PHP 8.5/MySQL/HTTP i proves conjuntes. No s'ha executat la suite PHP en aquesta revisió. No es canvien decisions de negoci, ni es demana una nova decisió de l'anul·lació. Cap merge, desplegament, migració, flag, SMTP, rectificatives, saldos, compensacions o AEAT.
+NO-GO: adapters #2192/#2194 i #2193/#2188, compatibilitat de contractes, permisos reals, InnoDB i índex real d'edició, fences amb altres escriptors, reintents i reconciliació entre sistemes, PHP 8.5/MySQL/HTTP i proves conjuntes. Vegeu l'evidència local de les dues suites a continuació. PHP 8.5/MySQL real/HTTP no executats. No es canvien decisions de negoci, ni es demana una nova decisió de l'anul·lació. Cap merge, desplegament, migració, flag, SMTP, rectificatives, saldos, compensacions o AEAT.
 
 ## Conciliació 15/12, 19:59 · continuació
 
@@ -39,3 +39,17 @@ NO-GO: adapters #2192/#2194 i #2193/#2188, compatibilitat de contractes, permiso
 - #2194 @e3977e1: reutilitzar COM-007, snapshot per matrícula i flags post-ACK; encara manca una passarel·la no fiscal durable que garanteixi el handoff entre WEB i correus. El port queda tancat, no usar transport fiscal fals ni crear taula.
 - #2196: arquitectura comuna; #2191: lector únic, no duplicar consultes de negoci.
 - No canvis a les branques dependents; coordinació via comentaris. Validacions reals i rutes bloquejades, sense DDL.
+
+### Evidència local 15/12
+
+PHP 8.4.24 CLI, cap Actions. Còpies temporals de fitxers obtinguts de GitHub, git hash-object concordant; lint correcte dels cinc PHP. Sense accés al hosting, a MySQL, a serveis SIF/PAY, Moodle ni SMTP.
+
+- `php intranet/tests/intra-course-state-contract-no-db.php`: **56 PASS**. Contracte POST/origen, JSON, confirmació habitual ANUL·LAT sense preview, preview opcional, delegació sense transacció pròpia, rebuig de BD/tx incorrecta, bloqueig sense adaptadors. Blobs command 68cccd06434ceb0270c659e4364e55726b67b359, manager 581439a5d27a85be29e5f181a75e3b2122b65a2a, suite 356abae4da532dcbc783a1b243cdad322b21391e.
+- `php intranet/tests/intra-course-state-activation-composition-fakepdo.php`: **6 escenaris PASS**, composició local de #2195 i el fitxer real de #2192 (blob 14d32c6ac94e4d172eb21be7e6a6a4e6c4ab9ac8; suite acc95050cf149d612a564ec5cb2b6c6bb00e7671). ACTIU↔PENDENT, intencions en transacció, ja a destí, stale, fallada del port d'avisos, rebuig de la prova de readiness. Simulació PDO; no comprova sintaxi SQL contra MySQL ni durabilitat dels avisos. El fitxer de #2192 no es copia a la branca, cal compondre'l en QA. No reprodueix concurrència real ni un canvi A→B→A; cal evidència canònica de l'operació.
+
+### Contractes encara no disponibles
+
+- #2188 reserva amb UUID d'event i manifest durable per matrícula, mentre #2195 rep request_id de 32 hex; l'adaptador propietari ha de resoldre el mateix event persistent per al mateix request, no crear un UUID nou a cada reintent ni reconstruir lots després de la reserva. No es pot declarar execució integrada pel fet d'existir reserve().
+- #2193 finalitzador local no és el fence inicial PAY/WEB. Abans d'usar-lo, el circuit canònic ha d'acreditar handoff/roster i protecció d'altes/pagaments. Es manté filtre original de matrícula 0.
+- #2192 i #2194: staging real de notificacions no fiscals / ACK amb correlació, reintents i protecció DEV (COM-007). No substituir amb una closure que retorni true o enviï correu, ni amb una segona cua. Verificar predicats REGAL legacy i reactivació explícita sense reactivar baixes; no ampliar política.
+- #2189 continua PREVIEW ONLY. No obrir l'endpoint de desament fins a resoldre aquests punts i QA conjunta; conciliar inventari CUR-010, contracte de resposta i resum postoperació.
