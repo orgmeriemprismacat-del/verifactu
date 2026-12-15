@@ -7,6 +7,8 @@ class MailSMTPComvive {
     private $mailer; /**< PHPMailer 7.x */
     private $firma; /**< Text firma del missatge */
     private bool $sent = false;
+    private bool $ready = false;
+    private bool $attempted = false;
 
    /*********************************** FUNCIONS CONSTRUCTORS ***********************************/
    /*
@@ -18,11 +20,10 @@ class MailSMTPComvive {
              Afegeix el to $nomto en el teu correu
              Afegeix el missatge  del correu
    */
-   public function __construct($username, $password, $nomFrom, $correuFrom, $nomReply, $correuReply, $nomTo, $correuTo, $subject, $missatge, $qui, $departament) {
+   public function __construct($username, $password, $nomFrom, $correuFrom, $nomReply, $correuReply, $nomTo, $correuTo, $subject, $missatge, $qui, $departament, bool $deferSend = false) {
       date_default_timezone_set('Europe/Madrid');
 
-      require_once __DIR__ . '/IntranetPhpMailerLoader.php';
-      $this->mailer = new \PHPMailer\PHPMailer\PHPMailer();
+      $this->mailer = $this->createMailer();
       $this->mailer->CharSet = 'UTF-8';
       require_once __DIR__ . '/MailConfig.php';
       if (!MailConfig::configure($this->mailer, $username, $password, $correuFrom)) {
@@ -67,7 +68,35 @@ class MailSMTPComvive {
       $this->mailer->Subject = $subject;
       $missatges = $missatge.$this->firma->get();
       $this->mailer->msgHTML($missatges);
-      $this->sent = MailConfig::send($this->mailer);
+      $this->ready = true;
+      if (!$deferSend) {
+          $this->sendPrepared();
+      }
+   }
+
+   /**
+    * The old constructor sends immediately unless deferSend is explicitly set.
+    * A deferred envelope belongs to the existing owner of the confirmed
+    * operation; construction does not send anything. This in-memory guard
+    * is NOT a durable idempotency ledger and does not authorize retries.
+    */
+   public function sendPrepared(): bool {
+       if (!$this->ready || $this->attempted) {
+           return false;
+       }
+       $this->attempted = true;
+       $this->sent = MailConfig::send($this->mailer);
+       return $this->sent;
+   }
+
+   public function isPrepared(): bool {
+       return $this->ready && !$this->attempted;
+   }
+
+   /** Same private, pinned PHPMailer loader; protected for offline tests. */
+   protected function createMailer(): object {
+       require_once __DIR__ . '/IntranetPhpMailerLoader.php';
+       return new \PHPMailer\PHPMailer\PHPMailer();
    }
 
    /** SMTP acceptance only; false is NOT permission for automatic retry. */
