@@ -83,7 +83,7 @@ SQL;
     {
         // Original selectors combine courses and jornadas independently, not only active courses.
         try {
-            $stmt = $web->prepare('SELECT ANY, MES FROM curs UNION SELECT ANY, MES FROM jornades');
+            $stmt = $web->prepare('SELECT `ANY`, MES FROM curs UNION SELECT `ANY`, MES FROM jornades');
             if (!$stmt->execute() || !$stmt->store_result() || !$stmt->bind_result($year, $month)) {
                 throw new RuntimeException('COURSE_STATUS_OPTIONS_FAILED', 503);
             }
@@ -101,7 +101,7 @@ SQL;
             $web->closeStmt();
         }
         try {
-            $stmt = $web->prepare("SELECT ANY, MES FROM curs WHERE CURS != 'prova' AND ESTAT = '1' AND DATAI >= CURRENT_DATE ORDER BY DATAI ASC, ANY ASC, MES ASC LIMIT 1");
+            $stmt = $web->prepare("SELECT `ANY`, MES FROM curs WHERE CURS != 'prova' AND ESTAT = '1' AND DATAI >= CURRENT_DATE ORDER BY DATAI ASC, `ANY` ASC, MES ASC LIMIT 1");
             if (!$stmt->execute() || !$stmt->store_result() || !$stmt->bind_result($year, $month)) {
                 throw new RuntimeException('COURSE_STATUS_OPTIONS_FAILED', 503);
             }
