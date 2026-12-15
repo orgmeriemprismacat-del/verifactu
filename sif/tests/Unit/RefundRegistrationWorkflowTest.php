@@ -229,6 +229,55 @@ final class RefundRegistrationWorkflowTest
         Assert::same(1, $f->db->paymentInsertAttempts);
     }
 
+    public function testTransitionalReceiptCannotBeReboundToAnotherPendingCase(): void
+    {
+        $f = $this->fixture();
+        $f->config['refund_registration']['transitional_only'] = true;
+        $first = $this->preview($f);
+        $other = array_replace($this->previewInput($f), [
+            'decision_ref' => 'FAC044:99999999-9999-4999-8999-999999999999',
+        ]);
+        Assert::throws(SifException::class, fn () => $this->command($f, $other), 409);
+        Assert::same(0, $f->db->paymentInsertAttempts);
+        Assert::same('COMPLETED', $this->confirm($f, $first)['state']);
+        Assert::same(1, $f->db->paymentInsertAttempts);
+    }
+
+    public function testCommittedReservationProofSurvivesReconciliationAndRejectsChangedLots(): void
+    {
+        $f = $this->fixture();
+        $f->config['refund_registration']['transitional_only'] = true;
+        $p = $this->preview($f);
+        $r = $this->confirm($f, $p);
+        $before = $this->money($f->db);
+        $workflow = new RefundRegistrationWorkflow($f->db, $f->config, $f->readEvidence, $f->queueNotice);
+        // FAC044 may consume/release the live reserve after registration.
+        $f->db->state['pending_settlements'][$p['case_id']] = [
+            'case_id' => RefundWorkflowPdo::PENDING_CASE, 'uuid_payment' => $r['uuid_payment'], 'cents' => 6000];
+        $f->db->state['pending_case']['version'] = 2;
+        foreach ($f->db->state['pending_lots'] as &$lot) $lot['reserved_cents'] = 0;
+        unset($lot);
+        Assert::same($r['uuid_payment'], $this->confirm($f, $p)['uuid_payment']);
+        $f->db->beginTransaction();
+        try {
+            Assert::same(6000, $workflow->verifiedSettledTransitionalProjectionPlan($p['case_id'])['refund_cents']);
+            $this->mutateLatestCase($f->db, static function (&$case): void {
+                $case['reservation_proof']['selection'][28] = ['99999999-9999-4999-8999-999999999999' => 4000];
+            });
+            Assert::throws(SifException::class, fn () => $workflow->verifiedSettledTransitionalProjectionPlan($p['case_id']), 409);
+        } finally {
+            $f->db->rollBack();
+        }
+        // Repeat outside the read transaction to exercise the ordinary ACK recovery.
+        $this->mutateLatestCase($f->db, static function (&$case): void {
+            $case['reservation_proof']['case_id'] = '99999999-9999-4999-8999-999999999999';
+        });
+        Assert::throws(SifException::class, fn () => $this->confirm($f, $p), 409);
+        Assert::same($before, $this->money($f->db));
+        Assert::same(1, $f->db->paymentInsertAttempts);
+        Assert::same([], $f->db->state['notices']);
+    }
+
     public function testTransitionalRegistrationRevalidatesReservationVersionBeforeWrite(): void
     {
         $f = $this->fixture();
