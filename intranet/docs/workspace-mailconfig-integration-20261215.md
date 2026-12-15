@@ -9,3 +9,6 @@
 - Prova offline preparada amb transport fake. PHP 8.5 i prova SMTP QA conjunta pendents. Cap canvi de runtime, FTP, flags, merge o enviament real.
 
 Inventari: impacte transversal en transport de correu, cap canvi d'estat funcional ni QA de CUR-010 o altres pantalles. Conciliar #2165/#2164 i el fitxer WEB abans de desplegar.
+
+## Evidència offline 15/12
+PHP CLI 8.4.24: lint MailConfig.php i test PASS; test fake PASS (8 comprovacions). Blobs exactes GitHub verificats amb git hash-object: configuració 713a5fe2d575e0efcc302ef06c27679b58923f83, prova ef81763b59891515275e1244980b5c339c0f6bcd. No PHPMailer real, PHP 8.5, xarxa SMTP ni Workspace activat. No valida wrappers ni enviament real.
