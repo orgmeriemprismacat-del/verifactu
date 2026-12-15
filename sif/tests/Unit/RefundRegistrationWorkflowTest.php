@@ -278,6 +278,24 @@ final class RefundRegistrationWorkflowTest
         Assert::same([], $f->db->state['notices']);
     }
 
+    public function testNewFac044ConfirmationRequiresBaselineButCompletedReplayDoesNot(): void
+    {
+        $f = $this->fixture();
+        $f->config['refund_registration']['transitional_only'] = true;
+        $f->withoutProjectionBaseline = true;
+        $p = $this->preview($f);
+        $before = $this->money($f->db);
+        Assert::throws(SifException::class, fn () => $this->confirm($f, $p), 503);
+        Assert::same($before, $this->money($f->db));
+        Assert::same(0, $f->db->paymentInsertAttempts);
+        $f->withoutProjectionBaseline = false;
+        $r = $this->confirm($f, $p);
+        $f->withoutProjectionBaseline = true;
+        Assert::same($r['uuid_payment'], $this->confirm($f, $p)['uuid_payment']);
+        Assert::same(1, $f->db->paymentInsertAttempts);
+        Assert::same([], $f->db->state['notices']);
+    }
+
     public function testTransitionalRegistrationRevalidatesReservationVersionBeforeWrite(): void
     {
         $f = $this->fixture();
@@ -315,6 +333,7 @@ final class RefundRegistrationWorkflowTest
             Assert::same(RefundWorkflowPdo::PENDING_CASE, $plan['pending_case_id']);
             Assert::same(6000, $plan['refund_cents']);
             // Old completed refunds remain readable but cannot reconstruct a pre-return baseline.
+            $this->mutateLatestCase($f->db, static function (&$case): void { unset($case['projection_baseline']); });
             Assert::throws(SifException::class, fn () => $workflow->verifiedSettledTransitionalProjectionBaseline($first['case_id']), 409);
             $f->db->state['pending_settlements'][$first['case_id']]['cents'] = 5999;
             Assert::throws(SifException::class, fn () => $workflow->verifiedSettledTransitionalProjectionPlan($first['case_id']), 409);
@@ -1507,7 +1526,22 @@ final class RefundRegistrationWorkflowTest
     private function command(\stdClass $f, array $input): array
     {
         $actor = $f->actor + ['request_id' => 'request-' . bin2hex(random_bytes(8))];
-        return (new RefundRegistrationWorkflow($f->db, $f->config, $f->readEvidence, $f->queueNotice))->run($actor, $input);
+        // Synthetic provider only: no WEB database or all-channel fence is
+        // exercised by this suite. Production uses the concrete shared reader.
+        $provider = ($f->withoutProjectionBaseline ?? false) ? null :
+            new class implements \Prisma\Sif\Service\RefundRegistrationBaselineProvider {
+                public function capture(\PDO $sif, array $parts): array
+                {
+                    Assert::same(true, $sif->inTransaction());
+                    $rows = [];
+                    foreach ($parts as $part) {
+                        $id = $part['source_enrollment_id'];
+                        $rows[$id] = ['idpag' => 1000 + $id, 'before_cents' => 10000000];
+                    }
+                    return $rows;
+                }
+            };
+        return (new RefundRegistrationWorkflow($f->db, $f->config, $f->readEvidence, $f->queueNotice, $provider))->run($actor, $input);
     }
     private function previewInput(\stdClass $f): array { return ['action' => 'preview_refund', 'evidence_id' => $f->evidence['evidence_id'], 'reason_code' => 'VERIFIED_RETURN', 'reason' => 'Independent settled refund verified', 'decision_ref' => ($f->config['refund_registration']['transitional_only'] ?? false) ? 'FAC044:' . RefundWorkflowPdo::PENDING_CASE : 'DEC-UC028/28']; }
     private function preview(\stdClass $f): array { return $this->command($f, $this->previewInput($f)); }
