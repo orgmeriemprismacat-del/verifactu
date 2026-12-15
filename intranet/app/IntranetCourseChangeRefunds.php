@@ -42,6 +42,23 @@ final class IntranetCourseChangeRefunds
         return false;
     }
 
+    /** A reserved withdrawal is a quotation candidate, never a transfer authorization.
+     * The #2179 summary does not attest cancellation origin, case version or lot ownership.
+     */
+    public static function withdrawnQuote(array $source, ?array $rows): ?array
+    {
+        if (($source['state']??null)!=='X'
+            || !in_array($source['change_progress']??null,[null,'UNAVAILABLE'],true)
+            || $rows===null || count($rows)!==1) return null;
+        $r=$rows[0];
+        if (($r['open']??null)!==true || !is_int($r['reserved']??null)
+            || $r['reserved']<=0 || ($r['authorized']??null)!==0
+            || ($r['confirmed']??null)!==0) return null;
+        return ['status'=>'RESERVED_REVIEW','reference'=>$r['reference'],
+            'reserved_cents'=>$r['reserved'],'transferable_cents'=>null,
+            'origin_verified'=>false,'fiscal_status'=>'REVIEW'];
+    }
+
     // Staleness check only. Never an authorization or a reusable confirmation token.
     public static function revision(array $result): string
     {
