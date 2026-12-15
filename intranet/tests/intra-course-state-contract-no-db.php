@@ -45,4 +45,51 @@ rejects(fn()=> $manager->confirm('operator',$edition,'ACTIU','ANUL·LAT','',$id,
 rejects(fn()=> $manager->confirm('operator',$edition,'ACTIU','ANUL·LAT','',$id,'invalid'),422);
 rejects(fn()=> $manager->confirm('operator',$edition,'ACTIU','PENDENT','',$id,null),503);
 rejects(fn()=> $manager->previewCancellation('operator',$edition,'ACTIU'),503);
+// Check the public-to-private port contract without a real DB or producer.
+// The port is deliberately a test double; no claim of end-to-end execution.
+final class CourseStateContractDb extends PDO {
+    public array $queries=[];
+    public function __construct(private string $schema='web_dev', private bool $active=false) {}
+    public function inTransaction(): bool { return $this->active; }
+    public function getAttribute(int $attribute): mixed {
+        return match($attribute) { PDO::ATTR_DRIVER_NAME=>'mysql', PDO::ATTR_ERRMODE=>PDO::ERRMODE_EXCEPTION,
+            default=>throw new LogicException('Unexpected attribute') };
+    }
+    public function query(string $query, ?int $fetchMode=null, mixed ...$fetchModeArgs): PDOStatement|false {
+        $this->queries[]=$query;
+        if ($query!=='SELECT DATABASE()') throw new LogicException('Unexpected SQL');
+        return new class($this->schema) extends PDOStatement {
+            public function __construct(private string $schema) {}
+            public function fetchColumn(int $column=0): mixed { return $this->schema; }
+        };
+    }
+}
+final class CourseStateContractPort implements IntranetCourseCancellationPort {
+    public array $calls=[];
+    public function preview(array $command): array {
+        $this->calls[]=['preview',$command];
+        return ['status'=>'PREVIEW_ONLY','execution_allowed'=>false];
+    }
+    public function confirm(array $command,string $requestId,string $fingerprint): array {
+        $this->calls[]=['confirm',$command,$requestId,$fingerprint];
+        return ['status'=>'TEST_DOUBLE_ONLY'];
+    }
+}
+$db=new CourseStateContractDb();
+$port=new CourseStateContractPort();
+$manager=new IntranetCourseStateManager($db,null,null,$port);
+$cmd=['actor'=>'operator','edition'=>$edition,'from'=>'ACTIU','to'=>'ANUL·LAT','reason'=>'CURS ANUL·LAT'];
+check($manager->confirm('operator',$edition,'ACTIU','ANUL·LAT','',$id,null)===['status'=>'TEST_DOUBLE_ONLY']);
+check($port->calls===[['confirm',$cmd,$id,'']]);
+$hash=str_repeat('a',64);
+check($manager->confirm('operator',$edition,'ACTIU','ANUL·LAT','',$id,$hash)===['status'=>'TEST_DOUBLE_ONLY']);
+check($port->calls[1]===['confirm',$cmd,$id,$hash]);
+check($manager->previewCancellation('operator',$edition,'ACTIU')===['status'=>'PREVIEW_ONLY','execution_allowed'=>false]);
+check($port->calls[2]===['preview',$cmd]);
+check($db->queries===array_fill(0,3,'SELECT DATABASE()'));
+$wrong=new IntranetCourseStateManager(new CourseStateContractDb('gestio'),null,null,$port);
+rejects(fn()=> $wrong->confirm('operator',$edition,'ACTIU','ANUL·LAT','',$id,null),503);
+$active=new IntranetCourseStateManager(new CourseStateContractDb('web_dev',true),null,null,$port);
+rejects(fn()=> $active->confirm('operator',$edition,'ACTIU','ANUL·LAT','',$id,null),503);
+check(count($port->calls)===3);
 echo "$count PASS\n";
