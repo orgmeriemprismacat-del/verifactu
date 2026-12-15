@@ -118,14 +118,32 @@ final class RefundRegistrationWorkflow
         if (!is_string($decision) || !preg_match('/^FAC044:([0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12})$/D', $decision, $m)) {
             throw SifException::conflict('Refund projection requires its authorized pending case');
         }
-        $settlement = RefundRegistrationSql::one($this->db, 'SELECT case_id,uuid_payment,cents FROM pending_refund_settlement
-            WHERE registration_id=? FOR UPDATE', [$caseId]);
-        if ($settlement === null || $settlement['case_id'] !== $m[1]
-            || $settlement['uuid_payment'] !== $plan['uuid_payment']
-            || (string) $settlement['cents'] !== (string) $plan['refund_cents']) {
-            throw SifException::conflict('Refund projection requires its exact reconciled settlement');
-        }
+        $settlement = RefundRegistrationSql::one($this->db, 'SELECT s.case_id,s.uuid_payment,s.cents,s.version,e.action_name
+            FROM pending_refund_settlement s JOIN pending_refund_event e
+                ON e.case_id=s.case_id AND e.version=s.version
+            WHERE s.registration_id=? FOR UPDATE', [$caseId]);
+        RefundRegistrationSettlementProof::assertMatches($settlement, $m[1], $plan['uuid_payment'],
+            $plan['refund_cents'], $case['reservation_proof']['version'] ?? null);
         return $plan + ['pending_case_id' => $m[1]];
+    }
+
+    /** Internal read-only proof for FAC044 and the shared projection fence,
+     * including the interval before settlement or a durable projection intent.
+     * Caller holds shared FLOW locks; no recovery writes and no HTTP action.
+     */
+    public function verifiedTransitionalSettlementHandoff(string $caseId): array
+    {
+        $plan = $this->verifiedTransitionalProjectionPlan($caseId);
+        $case = $this->journal->load($this->db, $caseId);
+        $baseline = $this->projectionBaselineFromCase($case, $plan);
+        $reservation = $case['reservation_proof'];
+        return [
+            'plan' => $plan,
+            'pending_case_id' => $reservation['case_id'],
+            'reservation_version' => $reservation['version'],
+            'reserved_selection' => $reservation['selection'],
+            'baseline' => $baseline,
+        ];
     }
 
     /** Read only the original, committed pre-return proof. Caller must hold
@@ -635,7 +653,7 @@ final class RefundRegistrationWorkflow
         if (!is_array($proof) || !is_string($proof['case_id'] ?? null)
             || !preg_match('/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/D', $proof['case_id'])
             || ($case['input']['decision_ref'] ?? null) !== 'FAC044:' . $proof['case_id']
-            || !is_int($proof['version'] ?? null) || $proof['version'] < 0
+            || !is_int($proof['version'] ?? null) || $proof['version'] < 1 || $proof['version'] > 4294967295
             || !is_array($proof['selection'] ?? null) || $proof['selection'] === []
             || $effects['credit_consumptions'] !== []) {
             throw SifException::conflict('Committed refund reservation proof is invalid');

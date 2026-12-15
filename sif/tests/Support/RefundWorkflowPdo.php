@@ -193,13 +193,15 @@ final class RefundWorkflowPdo extends \PDO
                 $settlement = $this->state['pending_settlements'][$event['RESOURCE_ID']] ?? null;
                 if ($settlement === null || ($settlement['case_id'] ?? null) !== $p[1]
                     || ($settlement['uuid_payment'] ?? null) !== $case['result']['uuid_payment']
-                    || (string) ($settlement['cents'] ?? '') !== (string) \Prisma\Sif\Service\RefundRegistrationSourceResolver::cents($case['evidence']['amount'])) {
+                    || (string) ($settlement['cents'] ?? '') !== (string) \Prisma\Sif\Service\RefundRegistrationSourceResolver::cents($case['evidence']['amount'])
+                    || !in_array($settlement['action_name'] ?? null, ['PARTIAL','COMPLETED'], true)
+                    || (int) ($settlement['version'] ?? 0) <= ($case['reservation_proof']['version'] ?? 0)) {
                     return [['RESOURCE_ID' => $event['RESOURCE_ID']]];
                 }
             }
             return [];
         }
-        if (str_starts_with($sql, 'SELECT case_id,uuid_payment,cents FROM pending_refund_settlement')) {
+        if (str_starts_with($sql, 'SELECT s.case_id,s.uuid_payment,s.cents,s.version,e.action_name FROM pending_refund_settlement')) {
             $row = $this->state['pending_settlements'][$p[0]] ?? null;
             return $row === null ? [] : [$row];
         }

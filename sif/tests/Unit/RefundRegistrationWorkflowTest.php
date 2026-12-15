@@ -180,9 +180,21 @@ final class RefundRegistrationWorkflowTest
         $f->db->beginTransaction();
         try {
             Assert::throws(SifException::class, fn () => $workflow->verifiedSettledTransitionalProjectionBaseline($preview['case_id']), 409);
+            $handoff = $workflow->verifiedTransitionalSettlementHandoff($preview['case_id']);
+            Assert::same($rows, $handoff['baseline']);
+            Assert::same(RefundWorkflowPdo::PENDING_CASE, $handoff['pending_case_id']);
+            Assert::same(1, $handoff['reservation_version']);
+            Assert::same(6000, $handoff['plan']['refund_cents']);
+            Assert::same([28, 29], array_keys($handoff['reserved_selection']));
             $f->db->state['pending_settlements'][$preview['case_id']] = [
-                'case_id' => RefundWorkflowPdo::PENDING_CASE, 'uuid_payment' => $confirmed['uuid_payment'], 'cents' => 6000];
+                'case_id' => RefundWorkflowPdo::PENDING_CASE, 'uuid_payment' => $confirmed['uuid_payment'], 'cents' => 6000, 'version' => 2, 'action_name' => 'COMPLETED'];
             Assert::same($rows, $workflow->verifiedSettledTransitionalProjectionBaseline($preview['case_id']));
+            $f->db->state['pending_settlements'][$preview['case_id']]['version'] = 1;
+            Assert::throws(SifException::class, fn () => $workflow->verifiedSettledTransitionalProjectionBaseline($preview['case_id']), 409);
+            $f->db->state['pending_settlements'][$preview['case_id']]['version'] = 3;
+            $f->db->state['pending_settlements'][$preview['case_id']]['action_name'] = 'INCIDENT';
+            Assert::throws(SifException::class, fn () => $workflow->verifiedSettledTransitionalProjectionBaseline($preview['case_id']), 409);
+            $f->db->state['pending_settlements'][$preview['case_id']]['action_name'] = 'COMPLETED';
             Assert::same($rows, $workflow->verifiedSettledTransitionalProjectionBaseline($preview['case_id']));
             $this->mutateLatestCase($f->db, static function (&$case): void {
                 $case['projection_baseline'][29]['idpag'] = 1028;
@@ -253,7 +265,7 @@ final class RefundRegistrationWorkflowTest
         $workflow = new RefundRegistrationWorkflow($f->db, $f->config, $f->readEvidence, $f->queueNotice);
         // FAC044 may consume/release the live reserve after registration.
         $f->db->state['pending_settlements'][$p['case_id']] = [
-            'case_id' => RefundWorkflowPdo::PENDING_CASE, 'uuid_payment' => $r['uuid_payment'], 'cents' => 6000];
+            'case_id' => RefundWorkflowPdo::PENDING_CASE, 'uuid_payment' => $r['uuid_payment'], 'cents' => 6000, 'version' => 2, 'action_name' => 'COMPLETED'];
         $f->db->state['pending_case']['version'] = 2;
         foreach ($f->db->state['pending_lots'] as &$lot) $lot['reserved_cents'] = 0;
         unset($lot);
@@ -326,7 +338,7 @@ final class RefundRegistrationWorkflowTest
         Assert::throws(SifException::class, fn () => $this->preview($f), 409);
         Assert::same(1, $f->db->paymentInsertAttempts);
         $f->db->state['pending_settlements'][$first['case_id']] = [
-            'case_id' => RefundWorkflowPdo::PENDING_CASE, 'uuid_payment' => $first['uuid_payment'], 'cents' => 6000];
+            'case_id' => RefundWorkflowPdo::PENDING_CASE, 'uuid_payment' => $first['uuid_payment'], 'cents' => 6000, 'version' => 2, 'action_name' => 'COMPLETED'];
         $f->db->beginTransaction();
         try {
             $plan = $workflow->verifiedSettledTransitionalProjectionPlan($first['case_id']);
@@ -370,12 +382,14 @@ final class RefundRegistrationWorkflowTest
         $f->db->state['pending_case'] = array_replace($f->db->state['pending_case'], [
             'state' => 'PARTIAL', 'version' => 2, 'confirmed_cents' => 2000, 'reserved_cents' => 4000]);
         $f->db->state['pending_lots'][0]['reserved_cents'] = 0;
-        $settlement = ['case_id' => RefundWorkflowPdo::PENDING_CASE, 'uuid_payment' => $r1['uuid_payment'], 'cents' => 2000];
+        $settlement = ['case_id' => RefundWorkflowPdo::PENDING_CASE, 'uuid_payment' => $r1['uuid_payment'], 'cents' => 2000, 'version' => 2, 'action_name' => 'PARTIAL'];
         $before = $this->money($f->db);
         foreach ([
             ['case_id' => 'another-case'],
             ['uuid_payment' => RefundWorkflowPdo::CHARGE],
             ['cents' => 1999],
+            ['version' => 1],
+            ['action_name' => 'INCIDENT'],
         ] as $wrong) {
             $f->db->state['pending_settlements'][$p1['case_id']] = array_replace($settlement, $wrong);
             Assert::throws(SifException::class, fn () => $this->preview($f), 409);
