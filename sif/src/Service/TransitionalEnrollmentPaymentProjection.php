@@ -121,6 +121,11 @@ final class TransitionalEnrollmentPaymentProjection
     /** Same ordered enrollment locks as transfer/reservation. No runtime wiring yet. */
     public function assertNoPending(PDO $db,array $ids):void
     {
+        $this->assertNoPendingExceptVerifiedRefund($db,$ids,null);
+    }
+
+    private function assertNoPendingExceptVerifiedRefund(PDO $db,array $ids,?array $currentRefund):void
+    {
         self::transaction($db);
         foreach ($ids as $id) if (!self::id($id)) throw new \DomainException('Invalid enrollment');
         SensitiveDiscountPaymentFence::lockAndAssertIds($db,$ids);
@@ -132,7 +137,80 @@ final class TransitionalEnrollmentPaymentProjection
                     AND a.CAUSATION_ID=p.UUID_EVENT AND a.ACTION=? AND a.RESULT='APPLIED')
                 LIMIT 1 FOR UPDATE",[self::RESOURCE,(string)$id,self::PREPARE,self::ACK])!==[])
                 throw new \DomainException('REVIEW: earlier WEB projection pending');
+            $this->assertNoUnprojectedRegisteredRefund($db,$id,$currentRefund);
         }
+    }
+
+    /**
+     * Local candidate fence for the UC028 commit -> FAC044 settlement ->
+     * projection intent/ACK gap. Reuses the existing UC028 journal and
+     * movement identity; never records a refund or creates a second ledger.
+     * Caller already holds FLOW for the enrollment. This is not a global fence.
+     */
+    private function assertNoUnprojectedRegisteredRefund(PDO $db,int $id,?array $currentRefund=null):void
+    {
+        $rows=self::rows($db,"SELECT m.UUID_MOVEMENT,m.UUID_PAYMENT,m.CORRELATION_ID,
+                m.IDEMPOTENCY_KEY,p.IDEMPOTENCY_KEY AS PAYMENT_KEY,p.ESTAT,p.TIPUS_MOVIMENT
+            FROM enrollment_fund_movement m JOIN payment_transaction p ON p.UUID_PAYMENT=m.UUID_PAYMENT
+            WHERE m.ID_INSC_ORIGEN=? AND m.MOVEMENT_TYPE='REFUND_EXIT'
+                AND (m.IDEMPOTENCY_KEY LIKE 'UC028|REFUND_EXIT|%' OR p.IDEMPOTENCY_KEY LIKE 'UC028|REFUND|%')
+            ORDER BY m.ID LIMIT 1001 FOR UPDATE",[$id]);
+        if (count($rows)>1000) throw new \DomainException('REVIEW: refund history exceeds bounded fence');
+        foreach ($rows as $row) {
+            $caseId=self::registeredRefundIdentity($row);
+            if (!class_exists(RefundRegistrationJournal::class))
+                throw new \LogicException('Missing UC028 journal dependency');
+            $case=(new RefundRegistrationJournal())->load($db,$caseId);
+            if ($case===null||($case['state']??null)!=='COMPLETED'
+                ||($case['result']['uuid_payment']??null)!==$row['UUID_PAYMENT']
+                ||!is_string($case['input']['decision_ref']??null))
+                throw new \DomainException('REVIEW: registered refund journal unavailable');
+            // Historical non-FAC044 registrations do not use this handoff.
+            if (!str_starts_with($case['input']['decision_ref'],'FAC044:')) continue;
+            $movement=$row['UUID_MOVEMENT'];
+            if (self::isCurrentVerifiedRefund($currentRefund,$caseId,$id,$movement,$row['UUID_PAYMENT'])) continue;
+            $records=self::rows($db,"SELECT DISTINCT CORRELATION_ID FROM sif_audit_event
+                WHERE RESOURCE_TYPE=? AND RESOURCE_ID=? AND ACTION=?
+                    AND JSON_CONTAINS(CHANGESET_JSON,JSON_QUOTE(?),'$.movements')
+                LIMIT 2 FOR UPDATE",[self::RESOURCE,(string)$id,self::PREPARE,$movement]);
+            if (count($records)!==1)
+                throw new \DomainException('REVIEW: registered refund awaits unique WEB projection');
+            $state=$this->load($db,(string)$records[0]['CORRELATION_ID']);
+            if ($state===null||!$state['acknowledged']||$state['plan']['kind']!=='REFUND'
+                ||$state['plan']['refund_case_id']!==$caseId
+                ||!in_array($movement,$state['plan']['movements'],true)
+                ||!in_array($id,array_column($state['plan']['rows'],'enrollment_id'),true))
+                throw new \DomainException('REVIEW: registered refund awaits verified WEB ACK');
+        }
+    }
+
+    /** Only canonical identities; reused/legacy exits that disagree stay REVIEW. */
+    public static function registeredRefundIdentity(array $row):string
+    {
+        $case=$row['CORRELATION_ID']??null;
+        $paymentKey=$row['PAYMENT_KEY']??null;
+        $movementKey=$row['IDEMPOTENCY_KEY']??null;
+        if (!is_string($case)||preg_match('/^[a-f0-9]{64}$/D',$case)!==1
+            ||$paymentKey!=='UC028|REFUND|'.$case
+            ||!is_string($movementKey)||preg_match('/^UC028\|REFUND_EXIT\|[a-f0-9]{64}$/D',$movementKey)!==1
+            ||!self::uuid($row['UUID_MOVEMENT']??null)||!self::uuid($row['UUID_PAYMENT']??null)
+            ||($row['ESTAT']??null)!=='CONFIRMED'||($row['TIPUS_MOVIMENT']??null)!=='REFUND')
+            throw new \DomainException('REVIEW: ambiguous registered refund identity');
+        return $case;
+    }
+
+    /** Only a refund already verified by UC028 may pass its own pre-intent gap.
+     * Private caller supplies the settled proof, never browser data or a case ID alone.
+     */
+    public static function isCurrentVerifiedRefund(?array $proof,string $case,int $id,string $movement,string $payment):bool
+    {
+        if ($proof===null||($proof['case_id']??null)!==$case
+            ||($proof['uuid_payment']??null)!==$payment||!is_array($proof['enrollments']??null)) return false;
+        foreach ($proof['enrollments'] as $entry) {
+            if (($entry['enrollment_id']??null)===$id&&is_array($entry['movement_uuids']??null)
+                &&in_array($movement,$entry['movement_uuids'],true)) return true;
+        }
+        return false;
     }
 
     public function prepareTransfer(PDO $db,array $movementIds,array $baseline,array $audit,bool $replay=false):array
@@ -202,7 +280,7 @@ final class TransitionalEnrollmentPaymentProjection
             return $plan;
         }
         if ($replay) throw new \DomainException('REVIEW: prior transfer has no durable projection intent');
-        $this->assertNoPending($db,$ids);
+        $this->assertNoPendingExceptVerifiedRefund($db,$ids,$refund);
         // An ACK on an earlier manifest does not authorize projecting any
         // of its movement UUIDs again as part of a different manifest.
         foreach ($ids as $id) {
