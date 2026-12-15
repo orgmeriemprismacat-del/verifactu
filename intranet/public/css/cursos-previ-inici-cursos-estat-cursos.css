@@ -33,3 +33,9 @@
 .course-status .course-status-state.lightPurple{background:var(--lightPurple,#e1d5f3)}
 .course-status .course-status-state.course-status-changed{border:2px dashed currentColor}
 .course-status .course-status-original{display:block;margin-top:.2rem}
+
+.course-status .course-status-impact{margin-top:1rem;padding:1rem;border:1px solid #bbb;border-radius:.25rem;overflow-x:auto}
+.course-status .course-status-impact table{width:100%;border-collapse:collapse}
+.course-status .course-status-impact th,.course-status .course-status-impact td{padding:.35rem;border-bottom:1px solid #ddd}
+.course-status .course-status-impact dl{display:grid;grid-template-columns:minmax(10rem,1fr) 1fr;gap:.3rem .8rem}
+.course-status .course-status-impact dd{margin:0}

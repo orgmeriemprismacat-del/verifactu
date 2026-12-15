@@ -39,6 +39,12 @@ try {
         require_once $app . '/LegacyInvoiceReadAuthorization.php';
         $user = SifAuthenticatedActor::fromSerializedSession($_SESSION['usuari'] ?? null);
         LegacyInvoiceReadAuthorization::assertCanView($user, '/cursos/previ-inici-cursos/estat-cursos/');
+        require_once $app . '/CourseStatusPreviewBridge.php';
+        $previewCsrf = null;
+        if (CourseStatusPreviewBridge::available()) {
+            require_once $app . '/IntranetMutationCsrf.php';
+            $previewCsrf = IntranetMutationCsrf::token('course_state');
+        }
         session_write_close();
         // #2191 supplies the one canonical reader. Do not silently restore legacy SQL.
         if (!is_file($app . '/CourseStatusReader.php') || !is_file($app . '/ajax/cursos/buscarCursos.php')) {
@@ -46,7 +52,7 @@ try {
         }
         require_once $app . '/Intranet.php';
         header('Content-Type: text/html; charset=utf-8');
-        echo Intranet::mostrarEstatCursosDev();
+        echo Intranet::mostrarEstatCursosDev($previewCsrf);
         exit;
     }
     Uc001ReadChannelGate::assertReady('SIF_UC001_INVOICE_PAGE_ENABLED');
