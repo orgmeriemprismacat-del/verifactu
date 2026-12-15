@@ -6,6 +6,9 @@
 class MailSMTPComvive {
     private $mailer; /**< PHPMailer 7.x */
     private $firma; /**< Text firma del missatge */
+    private bool $sent = false;
+    private bool $ready = false;
+    private bool $attempted = false;
 
    /*********************************** FUNCIONS CONSTRUCTORS ***********************************/
    /*
@@ -17,19 +20,15 @@ class MailSMTPComvive {
              Afegeix el to $nomto en el teu correu
              Afegeix el missatge  del correu
    */
-   public function __construct($username, $password, $nomFrom, $correuFrom, $nomReply, $correuReply, $nomTo, $correuTo, $subject, $missatge, $qui, $departament) {
+   public function __construct($username, $password, $nomFrom, $correuFrom, $nomReply, $correuReply, $nomTo, $correuTo, $subject, $missatge, $qui, $departament, bool $deferSend = false) {
       date_default_timezone_set('Europe/Madrid');
 
-      require_once __DIR__ . '/IntranetPhpMailerLoader.php';
-      $this->mailer = new \PHPMailer\PHPMailer\PHPMailer();
+      $this->mailer = $this->createMailer();
       $this->mailer->CharSet = 'UTF-8';
-      $this->mailer->isSMTP();
-      $this->mailer->SMTPDebug = 0;
-      $this->mailer->Debugoutput = 'html';
-      $this->mailer->Host = 'prisma.cat';
-      $this->mailer->Port = 587;
-      $this->mailer->SMTPSecure = 'tls';
-      $this->mailer->SMTPAuth = true;
+      require_once __DIR__ . '/MailConfig.php';
+      if (!MailConfig::configure($this->mailer, $username, $password, $correuFrom)) {
+          return;
+      }
 
       $depart = $qui."<br>".$departament."<br>
    	Associaci&oacute; per al Desenvolupament Infantil i Familiar PrisMa<br>
@@ -53,6 +52,7 @@ class MailSMTPComvive {
 
    	$priv = "<p style='font-size:10px' align=justify><br />Aquest missatge es dirigeix exclusivament al seu destinatari; si no &eacute;s aix&iacute;, et preguem que ens ho comuniquis i l’esborris. La informaci&oacute; tractada pot ser confidencial i no est&agrave; permesa la seva comunicaci&oacute;, reproducci&oacute; o distribuci&oacute;. De conformitat amb el que disposa la normativa vigent en protecció de dades (<em>RGPD</em> i <em>LOPD</em>), les teves dades personals estan incorporades als nostres fitxers amb la finalitat de dur a terme correctament les gestions acad&eacute;miques i administratives i mantenir el contacte amb tu per via correu electr&ograve;nic. En qualsevol moment pots exercir els teus drets d'acc&eacute;s, rectificaci&oacute;, cancel·laci&oacute; i oposici&oacute; escrivint a l'Associaci&oacute; per al Desenvolupament Infantil i Familiar PrisMa a atencio.usuari@formacio.prisma.cat. Consulta l’<a title=\"Avís legal\" name=\"Avís legal\" href=\"https://www.prisma.cat/avis-legal\" target=\"_blank\">Av&iacute;s legal</a> per a més informaci&oacute;.</p>";
 
+      require_once __DIR__ . '/Text.php';
       $this->firma = new Text("<div style='font: 13px/ 1.5 Arial,Helvetica,sans-serif; '>");
       $this->firma->addLast($depart);
       $this->firma->addLast($urlPrisma);
@@ -60,15 +60,84 @@ class MailSMTPComvive {
       $this->firma->addLast($priv);
       $this->firma->addLast('</div>');
 
-      $this->mailer->Username = $username;
-   	$this->mailer->Password = $password;
-      $this->mailer->setFrom($correuFrom, $nomFrom);
-      $this->mailer->addReplyTo($correuReply, $nomReply);
-      $this->mailer->addAddress($correuTo, $nomTo);
+      if (!$this->mailer->setFrom($correuFrom, $nomFrom)
+          || !$this->mailer->addReplyTo($correuReply, $nomReply)
+          || !$this->mailer->addAddress($correuTo, $nomTo)) {
+          MailConfig::failure('capcaleres SMTP no valides');
+          return;
+      }
       $this->mailer->Subject = $subject;
       $missatges = $missatge.$this->firma->get();
       $this->mailer->msgHTML($missatges);
-      $this->mailer->send();
+      $this->ready = true;
+      if (!$deferSend) {
+          $this->sendPrepared();
+      }
+   }
+
+   /**
+    * Map the shared, server-rendered envelope to the existing sender and
+    * signature. The delivery owner supplies the final To/Reply-To (including
+    * the existing DEV QA policy) and credentials from the current mail profile.
+    * This method ONLY prepares; it does not claim or authorize a delivery.
+    */
+   public static function prepareEnvelope(array $message, array $auth): self {
+       foreach (['from','from_name','recipient','recipient_name','reply_to',
+                 'reply_to_name','subject','html','signature_name','signature_department'] as $field) {
+           if (!is_string($message[$field] ?? null) || trim($message[$field]) === '') {
+               throw new InvalidArgumentException('Incomplete mail envelope');
+           }
+           if ($field !== 'html' && preg_match('/[\\x00-\\x1f\\x7f]/', $message[$field])) {
+               throw new InvalidArgumentException('Invalid mail envelope header');
+           }
+       }
+       if (!is_string($auth[0] ?? null) || !is_string($auth[1] ?? null)
+           || !is_string($auth[2] ?? null)
+           || strcasecmp($auth[0], $message['from']) !== 0
+           || $auth[2] !== $message['from_name']
+           || str_contains($message['html'], '[URL_PAGAMENT_CONFIRMADA]')) {
+           throw new InvalidArgumentException('Mail envelope not resolved');
+       }
+       foreach (['from','recipient','reply_to'] as $field) {
+           if (!filter_var($message[$field], FILTER_VALIDATE_EMAIL)) {
+               throw new InvalidArgumentException('Invalid mail envelope address');
+           }
+       }
+       return new static($auth[0], $auth[1], $message['from_name'], $message['from'],
+           $message['reply_to_name'], $message['reply_to'], $message['recipient_name'],
+           $message['recipient'], $message['subject'], $message['html'],
+           htmlspecialchars($message['signature_name'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'),
+           htmlspecialchars($message['signature_department'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'), true);
+   }
+
+   /**
+    * The old constructor sends immediately unless deferSend is explicitly set.
+    * A deferred envelope belongs to the existing owner of the confirmed
+    * operation; construction does not send anything. This in-memory guard
+    * is NOT a durable idempotency ledger and does not authorize retries.
+    */
+   public function sendPrepared(): bool {
+       if (!$this->ready || $this->attempted) {
+           return false;
+       }
+       $this->attempted = true;
+       $this->sent = MailConfig::send($this->mailer);
+       return $this->sent;
+   }
+
+   public function isPrepared(): bool {
+       return $this->ready && !$this->attempted;
+   }
+
+   /** Same private, pinned PHPMailer loader; protected for offline tests. */
+   protected function createMailer(): object {
+       require_once __DIR__ . '/IntranetPhpMailerLoader.php';
+       return new \PHPMailer\PHPMailer\PHPMailer();
+   }
+
+   /** SMTP acceptance only; false is NOT permission for automatic retry. */
+   public function wasSent(): bool {
+       return $this->sent;
    }
 }
 ?>
