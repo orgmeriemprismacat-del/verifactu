@@ -100,7 +100,7 @@ try {
  $scoped['students'][0]['payment_enrollment_id'] = '101';
  $notice = [
      'event_id' => $scoped['operation_id'], 'type' => 'STUDENT_ACTIVATED',
-     'enrollment_id' => 101, 'target_state' => '1', 'year' => 2027, 'month' => '03',
+     'enrollment_id' => 101, 'previous_state' => 'P', 'target_state' => '1', 'year' => 2027, 'month' => '03',
      'course' => 'CURS_TEST', 'classroom_id' => 42,
      'payment_link_policy' => 'RESOLVE_AUTHORIZED_AT_SEND',
  ];
@@ -126,15 +126,46 @@ try {
  $pendingScope['previous_state'] = 'ACTIU';
  $pendingIntent = $tutorNotice;
  $pendingIntent['target_state'] = 'P';
+ $pendingIntent['previous_state'] = '1';
  $pendingIntent['type'] = 'TUTOR_PENDING';
  $pendingIntent['key'] = hash('sha256', json_encode([$notice['event_id'], 'TUTOR_PENDING', 't1'], JSON_THROW_ON_ERROR));
  check(count($p->previewActivationPendingIntent($pendingIntent, $pendingScope)['messages']) === 2, 'Pending tutor only');
+ $restored = $scoped;
+ $restored['previous_state'] = 'ANUL·LAT';
+ $restoredIntent = array_replace($tutorNotice, ['previous_state' => '0']);
+ check(count($p->previewActivationPendingIntent($restoredIntent, $restored)['messages']) === 5, 'Actual previous state retained from producer');
+ $linkCalls = 0;
+ $resolved = $p->renderActivationPaymentLink($one, 'development', function (array $scope, string $environment) use (&$linkCalls): string {
+     ++$linkCalls;
+     check($scope['enrollment_id'] === '101' && $scope['outstanding_cents'] === 2000, 'Own enrollment sent to PAY resolver');
+     check($environment === 'development', 'Environment passed through');
+     return 'https://pay-dev.prisma.cat/pagament/#test-token';
+ });
+ check($linkCalls === 1, 'Resolve once for both copies');
+ check($resolved['messages'][0]['html'] === $resolved['messages'][1]['html'], 'Identical resolved body');
+ check(str_contains($resolved['messages'][1]['html'], 'https://pay-dev.prisma.cat/pagament/#test-token'), 'Resolved link used');
+ check(!str_contains($resolved['messages'][1]['html'], '[URL_PAGAMENT_CONFIRMADA]'), 'No unresolved payment placeholder');
+ check($resolved['delivery_enabled'] === false, 'Rendering does not send');
+ foreach (['https://pay.prisma.cat/pagament/#test-token', 'https://pay-dev.prisma.cat.evil.invalid/pagament/#test-token', null] as $wrongUrl) {
+     try {
+         $p->renderActivationPaymentLink($one, 'development', fn() => $wrongUrl);
+         throw new RuntimeException('Invalid payment URL accepted');
+     } catch (DomainException $expected) {}
+ }
+ $grouped = $p->renderActivationPaymentLink($one, 'development', fn() => 'https://pay-dev.prisma.cat/pagaments/#fixture-group');
+ check(str_contains($grouped['messages'][1]['html'], '/pagaments/#fixture-group'), 'Grouped canonical route can be rendered');
+ $paidScoped = $scoped;
+ $paidScoped['students'][0]['outstanding_cents'] = 0;
+ $paidScoped['students'][0]['paid_cents'] = 3000;
+ $paidPlan = $p->previewActivationPendingIntent($notice, $paidScoped);
+ check($p->renderActivationPaymentLink($paidPlan, 'development', fn() => throw new RuntimeException('Unexpected PAY call')) === $paidPlan, 'Fully paid student requires no link');
  $duplicate = $scoped;
  $duplicate['students'][] = $scoped['students'][0];
  $ineligible = $scoped;
  $ineligible['students'][0]['pending_notice'] = false;
  foreach ([
      [array_replace($notice, ['key' => str_repeat('0', 64)]), $scoped],
+     [array_replace($notice, ['previous_state' => '0']), $scoped],
      [array_replace($notice, ['course' => 'OTHER']), $scoped],
      [array_replace($notice, ['classroom_id' => 43]), $scoped],
      [$notice, array_replace($scoped, ['operation_id' => 'other'])],
