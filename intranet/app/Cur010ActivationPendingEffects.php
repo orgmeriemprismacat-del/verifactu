@@ -9,10 +9,10 @@ declare(strict_types=1);
  */
 final class Cur010ActivationPendingEffects
 {
-    /** Valors persistits, no etiquetes de la UI. ANUL·LAT queda fora. */
+    /** Valors persistits de l'edició. Des de 0 es recupera només l'estat acadèmic; anul·lar pertany a l'altre handler. */
     public static function stateChange(string $from, string $to): array
     {
-        if (!in_array($from, ['1', 'P'], true) || !in_array($to, ['1', 'P'], true)) {
+        if (!in_array($from, ['0', '1', 'P'], true) || !in_array($to, ['1', 'P'], true)) {
             throw new DomainException('CUR010_TRANSITION_REVIEW');
         }
         return [
@@ -103,10 +103,14 @@ final class Cur010ActivationPendingEffects
             throw new DomainException('CUR010_LEGACY_REVIEW');
         }
         // No sobreescriure un codi UDG real ni reparar drift sense decisió.
-        $expectedMarker = $expected === 'P' ? '#' : null;
+        $expectedMarkers = $expected === 'P' ? ['#'] : [null, ''];
+        $changedMarkers = 0;
         foreach ($legacy as $row) {
-            if ($row['codi_udg'] !== $expectedMarker) {
+            if (!in_array($row['codi_udg'], $expectedMarkers, true)) {
                 throw new DomainException('CUR010_LEGACY_REVIEW');
+            }
+            if ($row['codi_udg'] !== $change['codi_udg']) {
+                ++$changedMarkers;
             }
         }
         $aula = $rows[0]['ID_AULA'];
@@ -127,9 +131,13 @@ final class Cur010ActivationPendingEffects
         if (!$s->execute([$target, ...$edition, $expected]) || $s->rowCount() !== 1) {
             throw new RuntimeException('CUR010_STATE_WRITE_FAILED');
         }
-        $s = $web->prepare('UPDATE cursos SET codi_udg=? WHERE ANY=? AND MES=? AND CURS=?');
-        if (!$s->execute([$change['codi_udg'], ...$edition]) || $s->rowCount() !== count($legacy)) {
-            throw new RuntimeException('CUR010_LEGACY_WRITE_FAILED');
+        // Normalitzar només les files que canvien, inclosa una edició anul·lada
+        // que ja tenia NULL. No tocar altres edicions del mateix codi CURS.
+        if ($changedMarkers > 0) {
+            $s = $web->prepare('UPDATE cursos SET codi_udg=? WHERE ANY=? AND MES=? AND CURS=? AND NOT (codi_udg <=> ?)');
+            if (!$s->execute([$change['codi_udg'], ...$edition, $change['codi_udg']]) || $s->rowCount() !== $changedMarkers) {
+                throw new RuntimeException('CUR010_LEGACY_WRITE_FAILED');
+            }
         }
         foreach ($notices as $notice) {
             $stageNotice($web, $notice + ['year' => $year, 'month' => $month, 'course' => $course,

@@ -45,7 +45,7 @@ $db = new Cur010TestPDO([
     ['SELECT codi_udg FROM cursos', $ed, [['codi_udg'=>null]]],
     ['JOIN rel_cuho', [7], [['DNI'=>'T1','NOM'=>'Tutor']]],
     ['UPDATE curs SET ESTAT=', ['P', ...$ed,'1'], [], 1],
-    ['UPDATE cursos SET codi_udg=', ['#', ...$ed], [], 1],
+    ['UPDATE cursos SET codi_udg=', ['#', ...$ed, '#'], [], 1],
 ]);
 $notices = [];
 $result = $c::stage($db,'evt-p',...array_merge($ed,['1','P',function (PDO $tx, array $notice) use (&$notices,$db): void {
@@ -99,4 +99,16 @@ $replay=new Cur010TestPDO([
     ['SELECT `INSC CURS`, correu_pendent_inici',[9,...$ed],[['INSC CURS'=>'0','correu_pendent_inici'=>'X','correu_pendent_inici_gen'=>'1']]],
 ]);
 eq($c::stageAcceptedNotice($replay,$student,fn()=>true),'ALREADY_APPLIED','student ACK replay');
+$reopen = new Cur010TestPDO([
+    ['SELECT ESTAT, ID_AULA FROM curs', $ed, [['ESTAT'=>'0','ID_AULA'=>7]]],
+    ['SELECT codi_udg FROM cursos', $ed, [['codi_udg'=>''],['codi_udg'=>null]]],
+    ['JOIN rel_cuho', [7], [['DNI'=>'T2','NOM'=>'PENDENT']]],
+    ['SELECT ID, `INSC CURS`', $ed, []],
+    ['UPDATE curs SET ESTAT=', ['1', ...$ed,'0'], [], 1],
+    ['UPDATE cursos SET codi_udg=', [null, ...$ed, null], [], 1],
+]);
+eq($c::stage($reopen,'evt-reopen',...array_merge($ed,['0','1',function (): void {
+    throw new RuntimeException('Unexpected notification');
+}])),['changed'=>true,'notices'=>0],'reopen edition only');
+eq($reopen->steps,[],'no enrollment or financial updates');
 echo "CUR010 fake PDO contract OK\n";

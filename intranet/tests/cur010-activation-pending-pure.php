@@ -12,8 +12,8 @@ $c = Cur010ActivationPendingEffects::class;
 check($c::stateChange('1','P') === ['changed'=>true,'estat'=>'P','codi_udg'=>'#'], 'pending');
 check($c::stateChange('P','1') === ['changed'=>true,'estat'=>'1','codi_udg'=>null], 'activation');
 check($c::stateChange('1','1')['changed'] === false, 'noop');
-check(rejected(fn() => $c::stateChange('0','1')), 'cancelled not reactivated');
-check(rejected(fn() => $c::stateChange('0','P')), 'cancelled not pending');
+check($c::stateChange('0','1') === ['changed'=>true,'estat'=>'1','codi_udg'=>null], 'cancelled edition academic activation');
+check($c::stateChange('0','P') === ['changed'=>true,'estat'=>'P','codi_udg'=>'#'], 'cancelled edition academic pending');
 check(rejected(fn() => $c::stateChange('P','0')), 'cancellation elsewhere');
 $tutors = [['DNI'=>'T1','NOM'=>'Tutor'],['DNI'=>'T1','NOM'=>'Tutor'],['DNI'=>'T2','NOM'=>'PENDENT']];
 $students = [
@@ -22,6 +22,7 @@ $students = [
     ['ID'=>3,'INSC CURS'=>'0','correu_pendent_inici'=>'0'],
     ['ID'=>4,'INSC CURS'=>'B','correu_pendent_inici'=>'1'],
     ['ID'=>5,'INSC CURS'=>'1','correu_pendent_inici'=>'1'],
+    ['ID'=>6,'INSC CURS'=>'M','correu_pendent_inici_gen'=>'1'],
 ];
 $p = $c::noticePlan('evt-1','P',$tutors,$students);
 check(count($p) === 1 && $p[0]['type'] === 'TUTOR_PENDING', 'pending tutor only');
