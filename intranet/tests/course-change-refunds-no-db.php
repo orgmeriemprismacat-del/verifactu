@@ -17,3 +17,17 @@ $r=['source'=>['refunds'=>[]],'target'=>['course'=>'A'],'commercial_preview'=>['
 $hash=IntranetCourseChangeRefunds::revision($r);
 $r['source']['refunds']=$rows;
 verifyRefund2007($hash!==IntranetCourseChangeRefunds::revision($r));
+
+$withdrawn=['state'=>'X','change_progress'=>null];
+$decision=['reference'=>'R1','open'=>true,'reserved'=>500,'authorized'=>0,'confirmed'=>0];
+$q=IntranetCourseChangeRefunds::withdrawnQuote($withdrawn,[$decision]);
+verifyRefund2007($q!==null && $q['status']==='RESERVED_REVIEW' && $q['reserved_cents']===500
+    && $q['transferable_cents']===null && $q['origin_verified']===false && $q['fiscal_status']==='REVIEW');
+foreach ([
+    null, [], [$decision,$decision], [['reserved'=>null]+$decision],
+    [['authorized'=>100]+$decision], [['confirmed'=>100]+$decision], [['open'=>false]+$decision],
+    [['reserved'=>0]+$decision]
+] as $invalid) verifyRefund2007(IntranetCourseChangeRefunds::withdrawnQuote($withdrawn,$invalid)===null);
+foreach (['CANCELLATION','CANCELLED','PAY_PENDING','MOODLE_PENDING','COMPLETE','REVIEW'] as $phase)
+    verifyRefund2007(IntranetCourseChangeRefunds::withdrawnQuote(['change_progress'=>$phase]+$withdrawn,[$decision])===null);
+verifyRefund2007(IntranetCourseChangeRefunds::withdrawnQuote(['state'=>'M']+$withdrawn,[$decision])===null);
