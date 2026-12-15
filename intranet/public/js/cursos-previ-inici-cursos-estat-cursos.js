@@ -12,6 +12,65 @@
     const proposals = new Map();
     let rows = new Map();
     let edition = null;
+    let impactRequest = null;
+    let impact = null;
+    const clearImpact = () => {
+        impactRequest?.abort(); impactRequest = null; impact = null;
+        const panel = root.querySelector('#course-status-impact');
+        const body = root.querySelector('#course-status-impact-body');
+        const message = root.querySelector('#course-status-impact-message');
+        if (panel) panel.hidden = true;
+        if (body) body.replaceChildren();
+        if (message) message.textContent = '';
+    };
+    const previewCancellation = async code => {
+        const change = proposals.get(code);
+        const csrf = root.querySelector('#course-status-preview-csrf')?.value;
+        const panel = root.querySelector('#course-status-impact');
+        const message = root.querySelector('#course-status-impact-message');
+        const body = root.querySelector('#course-status-impact-body');
+        if (!change || change.to !== '0' || !['1','P'].includes(change.from) ||
+            !edition || !/^[a-f0-9]{64}$/.test(csrf ?? '') || !panel || !message || !body) return;
+        const [any,mes] = JSON.parse(edition);
+        // Match the exact intersection of the manager and impact reader identity contracts.
+        if (!/^20[0-9]{2}$/.test(any) || !/^(0[1-9]|1[0-2])$/.test(mes) || !/^[A-Za-z0-9_-]{1,40}$/.test(code)) {
+            clearImpact(); panel.hidden = false; message.textContent = 'Identitat d’edició no compatible amb el lector d’impacte.'; return;
+        }
+        clearImpact();
+        const controller = new AbortController();
+        impactRequest = controller;
+        panel.hidden = false; message.textContent = 'Consultant l’impacte de ' + code + '…';
+        try {
+            const response = await fetch('/ajax/cursos/desarCanvisEstatEnviarMsg.php', {
+                method: 'POST', credentials: 'same-origin', cache: 'no-store', signal: controller.signal,
+                headers: {'Content-Type':'application/json','Accept':'application/json','X-Requested-With':'XMLHttpRequest','X-CSRF-Token':csrf},
+                body: JSON.stringify({action:'preview_cancellation', edition:{any,mes,curs:code}, from:labels[change.from]})
+            });
+            if (impactRequest !== controller || proposals.get(code) !== change) return;
+            if (!response.ok || !response.headers.get('content-type')?.includes('application/json')) {
+                const error = response.status === 401 || response.status === 403 ? 'Sessió, permís d’edició o token no vàlid.'
+                    : response.status === 409 ? 'L’edició ha canviat o no és inequívoca. Torna a fer la cerca.'
+                    : 'Previsualització no disponible.';
+                throw new Error(error);
+            }
+            const result = await response.json();
+            if (impactRequest !== controller || proposals.get(code) !== change) return;
+            if (result.status !== 'PREVIEW_ONLY' || result.execution_allowed !== false ||
+                !/^[a-f0-9]{64}$/.test(result.fingerprint ?? '') || typeof result.html !== 'string')
+                throw new Error('Resposta d’impacte no acreditada.');
+            // Server-rendered, escaped fragment from CourseCancellationPreviewView; no user HTML.
+            body.innerHTML = result.html;
+            // Keep the entire fragment inert even if the owner view changes later.
+            for (const control of body.querySelectorAll('button,input,select,textarea,fieldset')) control.disabled = true;
+            for (const link of body.querySelectorAll('a[href]')) link.removeAttribute('href');
+            impact = {code, edition, from:change.from, fingerprint:result.fingerprint};
+            message.textContent = 'Impacte consultat de ' + code + '. Cap operació executada; desament bloquejat.';
+        } catch (error) {
+            if (impactRequest !== controller || error.name === 'AbortError') return;
+            impact = null; body.replaceChildren();
+            message.textContent = error.message || 'Previsualització no disponible.';
+        }
+    };
     const notice = message => {
         const node = root.querySelector('#course-status-selection-notice');
         if (node) node.textContent = message;
@@ -28,7 +87,19 @@
                 const td = document.createElement('td');
                 td.textContent = value; tr.append(td);
             }
-            tbody.append(tr);
+            const action = document.createElement('td');
+            if (change.to === '0' && ['1','P'].includes(change.from)) {
+                const button = document.createElement('button');
+                button.type = 'button'; button.className = 'boto-blau';
+                button.dataset.courseImpactCode = code; button.textContent = 'Consultar impacte';
+                button.disabled = !root.querySelector('#course-status-preview-csrf');
+                action.append(button);
+            } else {
+                action.textContent = change.from === '0'
+                    ? 'Reactivació: handler pendent'
+                    : 'Canvi acadèmic: integració pendent';
+            }
+            tr.append(action); tbody.append(tr);
         }
         count.textContent = proposals.size + ' proposta/es locals · cap canvi desat';
         preview.hidden = proposals.size === 0;
@@ -78,7 +149,7 @@
         paintStates();
     };
     const resetProposals = message => {
-        proposals.clear();
+        clearImpact(); proposals.clear();
         paintStates();
         notice(message);
     };
@@ -100,6 +171,7 @@
         active?.abort();
         const controller = new AbortController();
         active = controller;
+        clearImpact();
         const data = new FormData(form);
         const requestedEdition = JSON.stringify([data.get('any'), data.get('mes')]);
         if (edition !== requestedEdition) {
@@ -150,6 +222,8 @@
         order = 'codi'; asc = '1'; search();
     });
     root.addEventListener('click', event => {
+        const impactButton = event.target.closest('button[data-course-impact-code]');
+        if (impactButton) { previewCancellation(impactButton.dataset.courseImpactCode); return; }
         if (event.target.closest('#course-status-reset')) {
             resetProposals('Propostes locals descartades.');
             return;
@@ -159,6 +233,7 @@
             const code = stateButton.dataset.courseStateCode;
             const row = rows.get(code);
             if (!row || !cycle.includes(row.from)) return;
+            clearImpact();
             const current = proposals.get(code)?.to ?? row.from;
             const to = cycle[(cycle.indexOf(current) + 1) % cycle.length];
             if (to === row.from) proposals.delete(code);
@@ -180,7 +255,7 @@
         }
         if (!event.target.matches('#course-status-search select')) return;
         active?.abort(); active = null;
-        proposals.clear(); rows = new Map(); edition = null; showPreview();
+        clearImpact(); proposals.clear(); rows = new Map(); edition = null; showPreview();
         notice('S’han descartat les propostes locals en canviar l’edició.');
         const result = root.querySelector('#resultats-cerca');
         result?.replaceChildren(); result?.removeAttribute('aria-busy');
