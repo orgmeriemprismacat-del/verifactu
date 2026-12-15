@@ -46,6 +46,24 @@ $student = array_values(array_filter($active['messages'], fn($m) => $m['recipien
 check(str_contains($student[0]['html'], '[URL_PAGAMENT_CONFIRMADA]'), 'Pending link placeholder');
 check(!str_contains($student[1]['html'], 'Pendent de pagar'), 'No leaked balance from prior student');
 check(!str_contains($student[1]['html'], 'targeta de dèbit'), 'No leaked payment method');
+// A paid-in-full transfer after a partial card payment must not inherit the link or balance.
+$sequence = $s;
+$sequence['students'][1]['paid_cents'] = 3000;
+$sequence['students'][1]['total_cents'] = 3000;
+$sequence['students'][1]['payment_method_label'] = 'transferència bancària';
+$sequence['students'][] = array_replace($s['students'][1], [
+    'id' => 'a3', 'email' => 'third@example.invalid', 'document' => 'TEST3',
+    'total_cents' => 4000, 'outstanding_cents' => 4000,
+]);
+$sequenceStudents = array_values(array_filter($p->preview($sequence)['messages'], fn($m) => $m['recipient_role'] === 'STUDENT'));
+check(str_contains($sequenceStudents[1]['html'], 'transferència bancària'), 'Own transfer method');
+check(!str_contains($sequenceStudents[1]['html'], 'targeta de dèbit'), 'No inherited card method');
+check(!str_contains($sequenceStudents[1]['html'], 'Pendent de pagar'), 'No inherited outstanding amount');
+check(!str_contains($sequenceStudents[1]['html'], '[URL_PAGAMENT_CONFIRMADA]'), 'No inherited payment link');
+check(str_contains($sequenceStudents[2]['html'], '40,00'), 'Own outstanding amount for unpaid student');
+check(!str_contains($sequenceStudents[2]['html'], 'transferència bancària'), 'No inherited transfer method');
+check(!str_contains($sequenceStudents[2]['html'], 'targeta de dèbit'), 'No inherited card method for unpaid student');
+check(str_contains($sequenceStudents[2]['html'], '[URL_PAGAMENT_CONFIRMADA]'), 'Own unresolved payment link');
 $s['target_state'] = 'ANUL·LAT';
 $cancel = $p->preview($s);
 check(count($cancel['messages']) === 9, 'Cancellation envelopes');
@@ -54,7 +72,10 @@ $student = array_values(array_filter($cancel['messages'], fn($m) => $m['recipien
 check(str_contains($student[0]['html'], '25%'), 'Original paid template');
 check(!str_contains($student[1]['html'], '25%'), 'Original unpaid template');
 check(!str_contains($student[0]['html'], '[NOM_ALUMNE]'), 'Substitution');
-check(in_array('CANCELLATION_POLICY_APPROVED', $student[0]['requires'], true), 'Policy gate');
+check(!in_array('CANCELLATION_POLICY_APPROVED', $student[0]['requires'], true), 'Communication is not blocked by individual economic approval');
+check(str_contains($student[0]['html'], 'revisarem el cas individualment'), 'Conditional offer caveat preserved');
+check(in_array('ECONOMIC_SNAPSHOT_CONFIRMED', $student[0]['requires'], true), 'Accurate payment snapshot still required');
+check($cancel['delivery_enabled'] === false, 'Approval does not activate transport');
 $s['tutors'][0]['personal_email'] = 'tutor@example.invalid';
 check(count($p->preview($s)['messages']) === 8, 'Identical tutor mailboxes deduplicate');
 $s['students'][0]['email'] = 'bad';
