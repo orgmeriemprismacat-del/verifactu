@@ -178,14 +178,22 @@ final class CourseStatusCommunicationPlanner
                 || ($child['academic_committed'] ?? null) !== true
                 || ($child['individual_notice_excluded'] ?? null) !== true
                 || !is_string($academic['recipient_hash'] ?? null)
-                || !hash_equals(hash('sha256', strtolower(trim(self::field($row, 'email')))), $academic['recipient_hash'])) {
+                || !is_string($row['email'] ?? null)
+                || !hash_equals(hash('sha256', strtolower(trim($row['email']))), $academic['recipient_hash'])) {
                 $held[] = ['enrollment_id' => $id, 'status' => 'REVIEW'];
                 continue;
             }
             $scoped = $snapshot;
             $scoped['students'] = [$row];
             $scoped['tutors'] = [];
-            $plan = $this->preview($scoped);
+            try {
+                $plan = $this->preview($scoped);
+            } catch (InvalidArgumentException $invalid) {
+                // A malformed recipient/payment snapshot must not prevent
+                // rendering unrelated, confirmed children.
+                $held[] = ['enrollment_id' => $id, 'status' => 'REVIEW'];
+                continue;
+            }
             foreach ($plan['messages'] as $message) {
                 $message['cancellation_child_key'] = $child['child_key'];
                 if ($message['recipient_role'] === 'STUDENT') {
@@ -207,6 +215,95 @@ final class CourseStatusCommunicationPlanner
             }
         }
         return ['messages' => $messages, 'held' => $held, 'delivery_enabled' => false];
+    }
+
+
+    /**
+     * Candidate descriptors for the existing NotificationOutboxRepository.
+     * Pure transformation only: no enqueue, no SMTP, no approval. The owner
+     * must bind the COMPLETE frozen inventory and check it on replay before
+     * using these descriptors. Persist no raw recipient, HTML, DNI or URL.
+     * Reconstruct the approved message under the same fencing at delivery;
+     * compare content_digest and recipient_hash before claiming any row.
+     */
+    public function describeOutboxCandidates(array $plan): array
+    {
+        if (($plan['delivery_enabled'] ?? null) !== false || !is_array($plan['messages'] ?? null)) {
+            throw new InvalidArgumentException('Expected preview-only plan');
+        }
+        $rows = [];
+        foreach ($plan['messages'] as $message) {
+            $key = self::field($message, 'idempotency_key');
+            $operation = self::field($message, 'operation_id');
+            $edition = self::field($message, 'edition_id');
+            $role = self::field($message, 'recipient_role');
+            $template = self::field($message, 'template_code');
+            $version = self::field($message, 'template_version');
+            $recipient = self::address($message, 'recipient');
+            $requires = $message['requires'] ?? null;
+            if (!preg_match('/^[a-f0-9]{64}$/D', $key)
+                || !preg_match('/^[A-Za-z0-9._:-]{1,128}$/D', $operation)
+                || !in_array($role, ['STUDENT','ARCHIVE','SUPPORT','IT','TUTOR_CORPORATE','TUTOR_PERSONAL'], true)
+                || !in_array($template, ['PENDENT_TUTOR','ACTIU_TUTOR','ACTIU_STUDENT','ANUL·LAT_TUTOR','ANUL·LAT_STUDENT'], true)
+                || $version !== 'preview-v3'
+                || ($message['status'] ?? null) !== 'PREVIEW_ONLY'
+                || !is_array($requires) || !in_array('TRANSITION_COMMITTED', $requires, true)
+                || isset($rows[$key])) {
+                throw new InvalidArgumentException('Invalid preview descriptor');
+            }
+            foreach ($requires as $requirement) {
+                if (!is_string($requirement) || !preg_match('/^[A-Z_]{1,80}$/D', $requirement)) {
+                    throw new InvalidArgumentException('Invalid preview dependency');
+                }
+            }
+            $acks = $message['student_ack_keys'] ?? [];
+            if (!is_array($acks)) {
+                throw new InvalidArgumentException('Invalid student ACK keys');
+            }
+            foreach ($acks as $ack) {
+                if (!is_string($ack) || !preg_match('/^[a-f0-9]{64}$/D', $ack)) {
+                    throw new InvalidArgumentException('Invalid student ACK key');
+                }
+            }
+            if (count($acks) !== count(array_unique($acks))) {
+                throw new InvalidArgumentException('Duplicate student ACK key');
+            }
+            $scope = $message['payment_link_scope'] ?? null;
+            if ($scope !== null && (!is_array($scope)
+                || ($scope['audience'] ?? null) !== $role
+                || !in_array('PAYMENT_LINK_CONFIRMED', $requires, true)
+                || !in_array('PAYMENT_RECIPIENT_AUTHORIZED', $requires, true)
+                || ($role === 'ARCHIVE' && !in_array('PAYMENT_ARCHIVE_POLICY_CONFIRMED', $requires, true)))) {
+                throw new InvalidArgumentException('Unbound payment link audience');
+            }
+            // No content or link resolution in this descriptor. The digest
+            // is intentionally over the exact ordered, unresolved envelope.
+            $payload = [
+                'operation_id' => $operation,
+                'edition_id' => $edition,
+                'recipient_role' => $role,
+                'content_digest' => hash('sha256', json_encode($message, JSON_THROW_ON_ERROR)),
+                'requires' => $requires,
+                'student_ack_keys' => $acks,
+                'has_payment_link' => $scope !== null,
+            ];
+            if (isset($plan['intent_key'])) {
+                $payload['intent_key'] = $plan['intent_key'];
+            }
+            if (isset($message['cancellation_child_key'])) {
+                $payload['cancellation_child_key'] = $message['cancellation_child_key'];
+            }
+            $rows[$key] = [
+                'idempotency_key' => $key,
+                'template_code' => $template,
+                'template_version' => $version,
+                'recipient_type' => 'EMAIL',
+                'recipient_hash' => hash('sha256', strtolower(trim($recipient))),
+                'payload' => $payload,
+                'correlation_id' => 'CUR010|' . $operation,
+            ];
+        }
+        return array_values($rows);
     }
 
     /**
@@ -256,20 +353,20 @@ final class CourseStatusCommunicationPlanner
             if (preg_match('/[\r\n]/', $sub)) {
                 throw new InvalidArgumentException('Invalid subject');
             }
-            // Deduplicate retries by operation, template, entity and normalized mailbox.
-            // Same tutor's personal and corporate address may be the same.
-            $key = hash('sha256', json_encode([$op, $edition, $kind, $entity, strtolower($toEmail)], JSON_THROW_ON_ERROR));
+            // Stable logical slot, independent of a changed email address.
+            // Outbox replay must compare the original content/recipient, not
+            // enqueue a fresh message under a new address-derived key.
+            $key = hash('sha256', json_encode([$op, $edition, $kind, $entity, $role], JSON_THROW_ON_ERROR));
             $message = [
-                'idempotency_key' => $key, 'template_code' => $kind, 'template_version' => 'preview-v2',
+                'idempotency_key' => $key, 'template_code' => $kind, 'template_version' => 'preview-v3',
+                'operation_id' => $op, 'edition_id' => $edition,
                 'recipient_role' => $role, 'recipient' => $toEmail, 'from' => $secretary,
                 'reply_to' => $reply, 'subject' => $sub, 'html' => $html,
                 'requires' => $requires, 'status' => 'PREVIEW_ONLY',
                 'payment_link_scope' => $paymentLinkScope,
             ];
             if (isset($messages[$key])) {
-                $existing = $messages[$key];
-                unset($existing['recipient_role'], $message['recipient_role']);
-                if ($existing !== $message) {
+                if ($messages[$key] !== $message) {
                     throw new LogicException('Conflicting communication for same key');
                 }
                 return;
@@ -313,7 +410,9 @@ final class CourseStatusCommunicationPlanner
             $append($kind, $id, 'TUTOR_CORPORATE', $corporate, $secretary, $subject, $html, $requires);
             if ($to !== 'PENDENT') {
                 $personal = self::address($t, 'personal_email');
-                $append($kind, $id, 'TUTOR_PERSONAL', $personal, $secretary, $subject, $html, $requires);
+                if (strcasecmp($personal, $corporate) !== 0) {
+                    $append($kind, $id, 'TUTOR_PERSONAL', $personal, $secretary, $subject, $html, $requires);
+                }
             }
         }
         if ($to !== 'PENDENT') {
@@ -387,7 +486,20 @@ final class CourseStatusCommunicationPlanner
                     $html .= '<p>Atentament.</p>';
                 }
                 $kind = $to . '_STUDENT';
-                $append($kind, $id, 'ARCHIVE', $archive, $secretary, $subject . ' - ' . $dni, $html, $requires, $paymentLinkScope);
+                $archiveRequires = $requires;
+                $archiveScope = $paymentLinkScope;
+                if ($archiveScope !== null) {
+                    // The archive is not the authorized payer. Preserve the
+                    // original preview, but distinguish the copy's audience.
+                    // A shared sender may not insert a live capability in it
+                    // without an explicitly approved archive policy.
+                    $archiveRequires[] = 'PAYMENT_ARCHIVE_POLICY_CONFIRMED';
+                    $archiveScope['audience'] = 'ARCHIVE';
+                }
+                if ($paymentLinkScope !== null) {
+                    $paymentLinkScope['audience'] = 'STUDENT';
+                }
+                $append($kind, $id, 'ARCHIVE', $archive, $secretary, $subject . ' - ' . $dni, $html, $archiveRequires, $archiveScope);
                 $append($kind, $id, 'STUDENT', $email, $secretary, $subject, $html, $requires, $paymentLinkScope);
             }
         }
