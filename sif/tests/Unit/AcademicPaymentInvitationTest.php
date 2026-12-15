@@ -35,8 +35,8 @@ final class AcademicInvitationDb extends PDO
 {
     public array $reads = [];
     public function __construct(public string $schema, public array $members, public bool $revoked=false,
-        public bool $contactRevoked=false, public string $editionState='1') {}
-    public function inTransaction(): bool { return false; }
+        public bool $contactRevoked=false, public string $editionState='1', public bool $transaction=false) {}
+    public function inTransaction(): bool { return $this->transaction; }
     public function getAttribute(int $attr): mixed {
         if ($attr === PDO::ATTR_ERRMODE) return PDO::ERRMODE_EXCEPTION;
         throw new LogicException('Unexpected PDO attribute');
@@ -94,7 +94,8 @@ foreach ([
     'SIF_UC014_GROUP_CHECKOUT_HMAC_SECRET'=>str_repeat('synthetic-d',4),
 ] as $k=>$v) putenv($k.'='.$v);
 $row=['ID'=>9,'IDPAG'=>99,'TIPUS_INSC'=>'I','INSC CURS'=>'0','ANY'=>2026,'MES'=>'12','CURS'=>'ABC',
-    'NOM'=>'Alumna','COGNOMS'=>'Prova','DNI'=>'TEST','CORREU'=>'alumna@example.invalid','A_PAGAR'=>'100.00','PAGAMENT'=>'40.00'];
+    'NOM'=>'Alumna','COGNOMS'=>'Prova','DNI'=>'TEST','CORREU'=>'alumna@example.invalid','A_PAGAR'=>'100.00','PAGAMENT'=>'40.00',
+    'TIPUS_DESC'=>'0','VALID_DESC'=>'0','correu_pendent_inici'=>'1','correu_pendent_inici_gen'=>'0'];
 $notice=['operation_id'=>'fixture-event','edition_id'=>'2026ABC12','enrollment_id'=>'9','idpag'=>'99',
     'enrollment_type'=>'I','student_email'=>'alumna@example.invalid','total_cents'=>10000,'paid_cents'=>4000,'outstanding_cents'=>6000];
 $sif=new AcademicInvitationDb('sif_dev',[]);
@@ -118,6 +119,17 @@ foreach ([
     ['idpag'=>'100'], ['enrollment_id'=>'10'], ['edition_id'=>'2026OTHER12'], ['student_email'=>'other@example.invalid'],
     ['outstanding_cents'=>0], ['outstanding_cents'=>7000], ['paid_cents'=>3000], ['total_cents'=>11000], ['enrollment_type'=>'P'],
 ] as $bad) invitationDenied(fn()=> $svc->issueEnrollmentInvitation(array_replace($notice,$bad),'development'));
+$web->transaction=true;
+invitationDenied(fn()=> $svc->issueEnrollmentInvitation($notice,'development'));
+$web->transaction=false;
+$sif->transaction=true;
+invitationDenied(fn()=> $svc->issueEnrollmentInvitation($notice,'development'));
+$sif->transaction=false;
+$web->members=[array_replace($row,['correu_pendent_inici'=>'0','correu_pendent_inici_gen'=>'0'])];
+invitationDenied(fn()=> $svc->issueEnrollmentInvitation($notice,'development'));
+$web->members=[array_replace($row,['TIPUS_DESC'=>'4','VALID_DESC'=>'0'])];
+invitationDenied(fn()=> $svc->issueEnrollmentInvitation($notice,'development'));
+$web->members=[$row];
 $web->editionState='P';
 invitationDenied(fn()=> $svc->issueEnrollmentInvitation($notice,'development'));
 $web->editionState='1';
