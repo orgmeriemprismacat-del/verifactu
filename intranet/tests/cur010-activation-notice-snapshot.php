@@ -49,4 +49,26 @@ eq($tutor['previous_state'],'ANUL·LAT','reopening preserves origin');
 eq($tutor['students'],[],'pending tutor only');
 eq($tutor['tutors'][0]['id'],'T1','exact tutor');
 eq($tutor['tutors'][0]['surname'],'Prova','original tutor surname');
+// Recover the actual application context; no credentials are carried by the plan.
+$intranet=new class {
+    public function getDataObertura($date) { return '2026-12-20'; }
+    public function getAuthSMTP_Secretaria() { return ['secretaria@example.invalid','synthetic-password','Secretaria PrisMa']; }
+};
+$operator=new class {
+    private function value(string $v): object { return new class($v) {public function __construct(private string $v){} public function get(){return $this->v;}}; }
+    public function getNom(){return $this->value('Operadora');}
+    public function getCognom(){return $this->value('Prova');}
+    public function getDepart(){return $this->value('Secretaria');}
+};
+$labels=$s::dates($read,$intranet,new DateTimeImmutable('2026-12-19T13:00:00+01:00'));
+eq($labels['month_text'],'de desembre','original month article');
+eq($labels['start_date_text'],'el 20 de desembre del 2026','original long date');
+eq($labels['opening_text'],'Diumenge','Sunday correctly rendered');
+eq($labels['decision_day'],'diumenge','original lowercase decision day');
+eq($s::dates($read,$intranet,new DateTimeImmutable('2026-12-20T13:00:00+01:00'))['opening_text'],'En breu','same date');
+$profile=$s::mailProfile($intranet,$operator);
+eq($profile['signature_name'],'Operadora Prova','operator signature');
+eq($profile['archive'],'resguard.secretaria@formacio.prisma.cat','original archive');
+eq($profile['secretary_name'],'Secretaria PrisMa','original visible sender');
+eq(str_contains(json_encode($profile,JSON_THROW_ON_ERROR),'synthetic-password'),false,'no credentials in snapshot');
 echo "CUR010 scoped snapshot OK\n";
