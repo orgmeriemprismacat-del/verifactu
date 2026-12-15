@@ -12,4 +12,10 @@ checkCourseStatusUi(str_contains(CourseStatusView::placeholder(),'id="course-sta
 $js=file_get_contents(dirname(__DIR__).'/public/js/cursos-previ-inici-cursos-estat-cursos.js');
 checkCourseStatusUi(str_contains($js,'/ajax/mostrarMain.php') && str_contains($js,'/ajax/cursos/buscarCursos.php'));
 checkCourseStatusUi(!str_contains($js,'desarCanvisEstatEnviarMsg') && !str_contains($js,'https://intranet.prisma.cat'));
+checkCourseStatusUi(str_contains($html,'id="course-status-simulation"'));
+checkCourseStatusUi(str_contains($html,'id="course-status-preview-rows"'));
+checkCourseStatusUi(str_contains($js,"const cycle = ['1','P','0']"));
+checkCourseStatusUi(str_contains($js,'const proposals = new Map()'));
+checkCourseStatusUi(str_contains($js,'proposals.clear()'));
+checkCourseStatusUi(!str_contains($js,"method: 'POST'"));
 echo "CUR-010 UI pure checks PASS\n";

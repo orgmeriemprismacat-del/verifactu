@@ -29,6 +29,14 @@ final class CourseStatusView
             .'<button id="cercar-cursos" class="boto-blau" type="submit">Cerca</button></div></form>'
             .'<p role="status" id="course-status-loading"></p></div></section>'
             .'<section id="resultats-cerca" class="card card-blau course-status mt-3" aria-label="Resultats de la cerca"></section>'
+            .'<section class="card card-blau course-status mt-3" aria-labelledby="course-status-preview-title">'
+            .'<div class="card-header"><h2 id="course-status-preview-title" class="title">Simulació dels canvis d’estat</h2></div>'
+            .'<div class="card-body"><p>Proposta local de canvis, sense desar ni enviar. No és una previsualització autoritzada de l’impacte acadèmic, econòmic o dels correus.</p>'
+            .'<label><input id="course-status-simulation" type="checkbox"> Activar simulació local</label>'
+            .'<p id="course-status-selection-notice" role="status" aria-live="polite"></p>'
+            .'<div id="course-status-preview" hidden><p id="course-status-preview-count"></p>'
+            .'<table class="table table-striped"><thead><tr><th>Curs</th><th>Estat actual</th><th>Proposta</th></tr></thead><tbody id="course-status-preview-rows"></tbody></table>'
+            .'<button id="course-status-reset" type="button" class="boto-blau">Descartar propostes</button></div></div></section>'
             .'<p class="course-status-note">Canvis d’estat i anul·lacions bloquejats fins a la integració del circuit transitori. El detall de curs resta pendent.</p>'
             .'<button id="guardar-canvis-envia" type="button" class="boto-blau" disabled>Desar canvis i enviar</button>';
     }
