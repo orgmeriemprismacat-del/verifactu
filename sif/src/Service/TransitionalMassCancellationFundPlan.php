@@ -12,13 +12,17 @@ final class TransitionalMassCancellationFundPlan
 {
     private const MAX = 999999999999;
 
-    /** Canonical event must be the persisted edition-cancellation identity, not a retry ID. */
-    public static function originKey(int $edition, int $enrollment, string $event): string
+    /** Match FAC044::reserveCourseCancellation exactly; event is trace only.
+     * The producer supplies the persisted canonical edition string, not a
+     * display label or an identity synthesized by this planner.
+     */
+    public static function originKey(string $edition, int $enrollment, string $event): string
     {
-        if ($edition <= 0 || $enrollment <= 0 || !self::uuid($event)) {
+        if (trim($edition) === '' || strlen($edition) > 160 || $enrollment <= 0
+            || !self::uuid($event)) {
             throw new \DomainException('REVIEW: invalid cancellation identity');
         }
-        return "ANULLACIO_CURS:$edition:$enrollment:$event";
+        return 'ANUL_CURS:'.hash('sha256',json_encode([$edition,$enrollment],JSON_THROW_ON_ERROR));
     }
 
     /**
@@ -28,12 +32,12 @@ final class TransitionalMassCancellationFundPlan
      * TransitionalEnrollmentFundSnapshot read used by that call.
      * $parts is an explicit, independently approved attribution, never FIFO.
      */
-    public static function intake(int $edition, int $enrollment, string $event,
+    public static function intake(string $edition, int $enrollment, string $event,
         array $source, array $view, array $parts): array
     {
         $key = self::originKey($edition, $enrollment, $event);
         $base = ['origin_key'=>$key, 'enrollment_id'=>$enrollment,
-            'edition_id'=>$edition, 'decision_required'=>true,
+            'edition'=>$edition, 'cancellation_event'=>$event, 'decision_required'=>true,
             'monetary_effect'=>false, 'fiscal_status'=>'REVIEW_FISCAL_COVERAGE',
             'executable'=>false];
         try {
@@ -49,7 +53,9 @@ final class TransitionalMassCancellationFundPlan
             }
             $lots = self::lots($source, $parts, $view['available_by_lot'] ?? []);
             if ($total === 0) {
-                // A zero monetary case does not clear a prior/unpaid invoice.
+                // FAC044 may still create a fiscal-only FISCAL_REVIEW case
+                // when the approved producer identifies an unpaid document.
+                // No monetary reservation or clearance is inferred here.
                 return $base+['status'=>'NO_MONETARY_CASE','reserve_cents'=>0,'lots'=>[]];
             }
             $handoff = [];
@@ -71,12 +77,12 @@ final class TransitionalMassCancellationFundPlan
      * destination consent and fiscal approval from independent sources.
      * This method intentionally cannot authorize or consume any reservation.
      */
-    public static function resolution(int $edition, int $enrollment, string $event, array $case, int $version,
+    public static function resolution(string $edition, int $enrollment, string $event, array $case, int $version,
         array $source, array $view, array $held, array $own, string $action,
         array $selected, ?int $destination, bool $retentionAgreed): array
     {
         $base = ['case_id'=>$case['case_id']??null,'version'=>$version,
-            'action'=>$action,'executable'=>false,'monetary_effect'=>false,
+            'action'=>$action,'cancellation_event'=>$event,'executable'=>false,'monetary_effect'=>false,
             'fiscal_status'=>'REVIEW_FISCAL_COVERAGE'];
         try {
             self::assertSnapshot($source,$view);
