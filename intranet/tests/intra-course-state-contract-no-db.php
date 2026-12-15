@@ -25,8 +25,10 @@ foreach ([['REQUEST_METHOD'=>'GET',405],['HTTP_HOST'=>'intranet.prisma.cat',403]
 }
 $p=['action'=>'confirm','edition'=>$edition,'from'=>'ACTIU','to'=>'PENDENT','reason'=>'','request_id'=>$id,'fingerprint'=>null,'confirmed'=>true];
 check(IntranetCourseStateCommand::parse(json_encode($p))===$p);
-foreach ([['confirmed'=>false],['confirmed'=>'true'],['actor'=>'forged'],['request_id'=>'invalid'],['action'=>'other'],['fingerprint'=>str_repeat('a',64)],['to'=>'ANUL·LAT']] as $bad)
+foreach ([['confirmed'=>false],['confirmed'=>'true'],['actor'=>'forged'],['request_id'=>'invalid'],['action'=>'other'],['fingerprint'=>str_repeat('a',64)]] as $bad)
     rejects(fn()=>IntranetCourseStateCommand::parse(json_encode(array_replace($p,$bad))),422);
+$noPreview=array_replace($p,['to'=>'ANUL·LAT']);
+check(IntranetCourseStateCommand::parse(json_encode($noPreview))===$noPreview);
 $cancel=array_replace($p,['to'=>'ANUL·LAT','fingerprint'=>str_repeat('a',64)]);
 check(IntranetCourseStateCommand::parse(json_encode($cancel))===$cancel);
 rejects(fn()=>IntranetCourseStateCommand::parse(json_encode(array_replace($cancel,['fingerprint'=>'invalid']))),422);
@@ -36,4 +38,11 @@ rejects(fn()=>IntranetCourseStateCommand::parse('{'),422);
 rejects(fn()=>IntranetCourseStateCommand::parse(str_repeat('x',8193)),413);
 foreach (['prepare','resume','status'] as $action)
     rejects(fn()=>IntranetCourseStateCommand::parse(json_encode(['action'=>$action,'edition'=>$edition,'operation_id'=>$id])),422);
+// No runtime adapter: a valid command cannot accidentally perform any write.
+$fake=new class extends PDO {public function __construct() {} };
+$manager=new IntranetCourseStateManager($fake);
+rejects(fn()=> $manager->confirm('operator',$edition,'ACTIU','ANUL·LAT','',$id,null),503);
+rejects(fn()=> $manager->confirm('operator',$edition,'ACTIU','ANUL·LAT','',$id,'invalid'),422);
+rejects(fn()=> $manager->confirm('operator',$edition,'ACTIU','PENDENT','',$id,null),503);
+rejects(fn()=> $manager->previewCancellation('operator',$edition,'ACTIU'),503);
 echo "$count PASS\n";
