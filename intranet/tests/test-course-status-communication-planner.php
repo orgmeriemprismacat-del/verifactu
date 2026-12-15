@@ -22,11 +22,11 @@ $s = [
         ['name' => 'PENDENT']],
     'students' => [['id' => 'a1', 'name' => 'Alumne', 'surname' => 'Prova',
         'document' => 'TEST1', 'email' => 'student@example.invalid', 'phone' => '000',
-        'paid_cents' => 1000, 'payment_method_label' => 'targeta de dèbit o crèdit',
+        'payment_enrollment_id' => 'a1', 'paid_cents' => 1000, 'payment_method_label' => 'targeta de dèbit o crèdit',
         'outstanding_cents' => 2000, 'total_cents' => 3000, 'pending_notice' => true],
         ['id' => 'a2', 'name' => 'Segon', 'surname' => 'Prova', 'document' => 'TEST2',
         'email' => 'student2@example.invalid', 'phone' => '000',
-        'paid_cents' => 0, 'outstanding_cents' => 0, 'total_cents' => 0, 'pending_notice' => true]],
+        'payment_enrollment_id' => 'a2', 'paid_cents' => 0, 'outstanding_cents' => 0, 'total_cents' => 0, 'pending_notice' => true]],
 ];
 $p = new CourseStatusCommunicationPlanner();
 $pending = $p->preview($s);
@@ -52,7 +52,7 @@ $sequence['students'][1]['paid_cents'] = 3000;
 $sequence['students'][1]['total_cents'] = 3000;
 $sequence['students'][1]['payment_method_label'] = 'transferència bancària';
 $sequence['students'][] = array_replace($s['students'][1], [
-    'id' => 'a3', 'email' => 'third@example.invalid', 'document' => 'TEST3',
+    'id' => 'a3', 'payment_enrollment_id' => 'a3', 'email' => 'third@example.invalid', 'document' => 'TEST3',
     'total_cents' => 4000, 'outstanding_cents' => 4000,
 ]);
 $sequenceStudents = array_values(array_filter($p->preview($sequence)['messages'], fn($m) => $m['recipient_role'] === 'STUDENT'));
@@ -64,6 +64,22 @@ check(str_contains($sequenceStudents[2]['html'], '40,00'), 'Own outstanding amou
 check(!str_contains($sequenceStudents[2]['html'], 'transferència bancària'), 'No inherited transfer method');
 check(!str_contains($sequenceStudents[2]['html'], 'targeta de dèbit'), 'No inherited card method for unpaid student');
 check(str_contains($sequenceStudents[2]['html'], '[URL_PAGAMENT_CONFIRMADA]'), 'Own unresolved payment link');
+check(str_contains($sequenceStudents[0]['html'], 'Pagar amb targeta'), 'WEB card CTA reused');
+check(!str_contains($sequenceStudents[0]['html'], 'Transferència o ingrés bancari'), 'No unverified bank instructions in activation');
+check($sequenceStudents[0]['payment_link_scope']['enrollment_id'] === 'a1', 'First link scope');
+check($sequenceStudents[1]['payment_link_scope'] === null, 'Paid student has no link scope');
+check($sequenceStudents[2]['payment_link_scope']['enrollment_id'] === 'a3', 'Third link scope is independent');
+check($sequenceStudents[2]['payment_link_scope']['outstanding_cents'] === 4000, 'Own link amount');
+check(in_array('PAYMENT_RECIPIENT_AUTHORIZED', $sequenceStudents[2]['requires'], true), 'Payer authorization required');
+$bad = $sequence;
+$bad['students'][2]['payment_enrollment_id'] = 'a1';
+try {
+    $p->preview($bad);
+    throw new RuntimeException('Cross-enrollment payment snapshot accepted');
+} catch (InvalidArgumentException $expected) {}
+$defaultBlock = (new Template())->getTemplate_Inscripcions_Pagaments_MissatgeTextManeresPagar();
+check(str_contains($defaultBlock, '[CODI_CURS]-[MES]'), 'Legacy bank reference placeholders preserved');
+check(str_contains($defaultBlock, 'Transferència o ingrés bancari'), 'Default template retains bank option');
 $s['target_state'] = 'ANUL·LAT';
 $cancel = $p->preview($s);
 check(count($cancel['messages']) === 9, 'Cancellation envelopes');
