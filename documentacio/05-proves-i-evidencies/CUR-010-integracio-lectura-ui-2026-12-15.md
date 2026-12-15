@@ -9,3 +9,6 @@ Candidata d'integració sense modificar main ni les branques de #2189 i #2191. P
 - Quan s'integri #2191, conciliar #2189 sobre main reproduint el mateix canvi limitat de mètode i inventari; verificar de nou abans de qualsevol merge/desplegament.
 
 Tercera iteració: prova conjunta de lectura i previsualització; afegits exclusivament els cinc blobs propietaris exactes de #2193 7df56a4978a406d8dade996afea31115a571232f i #2195 415004ab487b8c37110e4e094df593e3af730309 necessaris per al bridge de lectura. No equival a integrar completament aquestes PR ni els seus executors. Conservar les PR independents; eliminar la còpia temporal quan s'integrin els propietaris. Prova test-course-status-preview-bridge-no-db.php preparada; validació runtime ajornada. Confirm bloquejat.
+
+
+Quarta iteració: connexió CUR-002 exacta des de CUR-010, commit a99997d70a2dc391af982784af3f42d49c0b9bdf. Conserva el lector #2191 i bridge de preview, afegeix ruta pròpia i ACL de detall; no s'activa cap edició. Prova test-course-detail-no-db.php preparada; QA real pendent.

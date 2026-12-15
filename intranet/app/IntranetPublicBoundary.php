@@ -52,6 +52,10 @@ final class IntranetPublicBoundary
                 $allowed[] = self::PREFIX . 'alumnes/pagaments';
                 $allowed[] = self::PREFIX . 'alumnes/pagaments/';
                 break;
+            case 'curs-mostrar-curs.php':
+                $allowed[] = '/curs/mostrar-curs';
+                $allowed[] = '/curs/mostrar-curs/';
+                break;
             case 'cursos-previ-inici-cursos-estat-cursos.php':
                 $allowed[] = '/cursos/previ-inici-cursos/estat-cursos';
                 $allowed[] = '/cursos/previ-inici-cursos/estat-cursos/';

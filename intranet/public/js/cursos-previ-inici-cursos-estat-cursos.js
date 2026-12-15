@@ -201,9 +201,16 @@
                 if (order === key) header.setAttribute('aria-sort', asc === '1' ? 'ascending' : 'descending');
             }
             for (const info of result.querySelectorAll('.infoCurs')) {
-                const placeholder = document.createElement('span');
-                placeholder.textContent = 'Detall pendent';
-                info.replaceWith(placeholder);
+                const code=info.closest('tr')?.cells[0]?.textContent.trim();
+                const any=String(data.get('any')),mes=String(data.get('mes'));
+                if (!/^[A-Za-z0-9_-]{1,50}$/.test(code??'') || !/^[1-9][0-9]{3}$/.test(any) || !/^(0[1-9]|1[0-2])$/.test(mes)) {
+                    const unavailable=document.createElement('span');unavailable.textContent='Detall no disponible';info.replaceWith(unavailable);continue;
+                }
+                const link=document.createElement('a');
+                link.href='/curs/mostrar-curs/?'+new URLSearchParams({any,mes,curs:code});
+                link.target='_blank';link.rel='noopener noreferrer';
+                link.textContent='Informació';link.setAttribute('aria-label','Consultar curs '+code);
+                info.replaceWith(link);
             }
             bindRows(result);
             status.textContent = '';
