@@ -184,7 +184,7 @@ final class Cur010ActivationPendingEffects
         $rows = self::rows($web, 'SELECT ESTAT, ID_AULA FROM curs WHERE `ANY`=? AND MES=? AND CURS=? FOR UPDATE', $edition);
         if (count($rows) !== 1 || (string) $rows[0]['ESTAT'] !== $target
             || (int) $rows[0]['ID_AULA'] !== ($notice['classroom_id'] ?? null)
-            || $assertCurrentRealAck($web, $notice) !== true) {
+            || $assertCurrentRealAck($web, $notice) !== true || !$web->inTransaction()) {
             return 'REVIEW';
         }
         if ($type === 'TUTOR_ACTIVATED') {
@@ -197,7 +197,7 @@ final class Cur010ActivationPendingEffects
             }
             $students = self::rows($web, "SELECT `INSC CURS`, correu_pendent_inici,
                 correu_pendent_inici_gen FROM inscripcions
-                WHERE ID=? AND ANY=? AND MES=? AND CURS=? FOR UPDATE", [$id, ...$edition]);
+                WHERE ID=? AND `ANY`=? AND MES=? AND CURS=? FOR UPDATE", [$id, ...$edition]);
             if (count($students) !== 1 || (string) $students[0]['INSC CURS'] !== '0') {
                 return 'REVIEW';
             }
@@ -208,7 +208,7 @@ final class Cur010ActivationPendingEffects
                 return 'REVIEW';
             }
             $s = $web->prepare("UPDATE inscripcions SET correu_pendent_inici='X'
-                WHERE ID=? AND ANY=? AND MES=? AND CURS=? AND `INSC CURS`='0'
+                WHERE ID=? AND `ANY`=? AND MES=? AND CURS=? AND `INSC CURS`='0'
                 AND (correu_pendent_inici='1' OR correu_pendent_inici_gen='1')");
             if (!$s->execute([$id, ...$edition]) || $s->rowCount() !== 1) {
                 throw new RuntimeException('CUR010_ACK_WRITE_FAILED');
