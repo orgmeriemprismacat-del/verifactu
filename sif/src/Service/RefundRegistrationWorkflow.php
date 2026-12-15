@@ -24,7 +24,7 @@ final class RefundRegistrationWorkflow
     private RefundRegistrationSourceResolver $sources;
 
     public function __construct(private PDO $db, private array $config, ?Closure $readEvidence = null, ?Closure $queueNotice = null,
-        private ?RefundRegistrationProjectionBaseline $projectionBaseline = null)
+        private ?RefundRegistrationBaselineProvider $projectionBaseline = null)
     {
         $this->readEvidence = $readEvidence ?? fn (string $id): array => (new RefundRegistrationEvidenceSource($this->config))->load($id);
         $this->queueNotice = $queueNotice ?? fn (PDO $db, array $case, array $context): array => (new RefundRegistrationNotificationService($this->config))->queue($db, $case, $context);
@@ -416,10 +416,16 @@ final class RefundRegistrationWorkflow
         $source = $this->sourceSnapshot($evidence, $case['case_id'], $case['input']['decision_ref'], $context['actor_id']);
         if (!hash_equals($case['source_hash'], $this->journal->hash($source))) throw SifException::conflict('Refund sources changed; preview the complete plan again');
         $plan = $this->sources->plan($evidence);
-        // Optional server-owned candidate only. No HTTP caller can supply a
-        // baseline. Never reconstruct it from WEB after the REFUND commits.
-        if ($this->projectionBaseline !== null && isset($source['reservation'])) {
-            $case['projection_baseline'] = $this->projectionBaseline->capture($this->db, $plan['parts']);
+        // A new FAC044 return must be projectable from its pre-effect state.
+        // Missing server wiring is a hard stop, not permission to record money
+        // without an immutable baseline. Completed replays return above.
+        if (isset($source['reservation'])) {
+            if ($this->projectionBaseline === null) {
+                throw SifException::unavailable('Shared pre-refund WEB projection dependency unavailable; review the external receipt');
+            }
+            $case['projection_baseline'] = RefundRegistrationProjectionBaseline::normalize(
+                $this->projectionBaseline->capture($this->db, $plan['parts']), $plan['parts']
+            );
         }
         $payload = $this->payload($evidence, $case['case_id']);
         $bindingHashes = null;
