@@ -11,7 +11,7 @@ use Prisma\Sif\Exception\SifException;
  * CURS fence for the entire operation, including the settlement/intent gap.
  * No runtime construction, WEB writer, or new projection ledger here.
  */
-final class RefundRegistrationProjectionBaseline
+final class RefundRegistrationProjectionBaseline implements RefundRegistrationBaselineProvider
 {
     public function __construct(private PDO $web, private \Closure $allChannelFence) {}
 
