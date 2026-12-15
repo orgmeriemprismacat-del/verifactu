@@ -1,0 +1,6 @@
+#course-detail-content .course-detail{padding:1rem;overflow-x:auto}
+#course-detail-content table{width:100%;border-collapse:collapse}
+#course-detail-content td,#course-detail-content th{padding:.5rem;vertical-align:top;overflow-wrap:anywhere}
+#course-detail-content h3{margin-top:1.5rem}
+#course-detail-search{display:flex;flex-wrap:wrap;gap:.6rem;align-items:center}
+#course-detail-search input{max-width:24rem}

@@ -40,7 +40,7 @@ final class CourseStatusView
             .'<button id="course-status-reset" type="button" class="boto-blau">Descartar propostes</button></div>'
             .($previewReady?'<input type="hidden" id="course-status-preview-csrf" value="'.self::e($previewCsrf).'">':'<p>Consulta d’impacte pendent de les dependències.</p>')
             .'<div id="course-status-impact" class="course-status-impact" hidden><h3>Previsualització d’impacte</h3><p id="course-status-impact-message" role="status" aria-live="polite"></p><div id="course-status-impact-body"></div></div></div></section>'
-            .'<p class="course-status-note">Canvis d’estat i anul·lacions bloquejats fins a la integració del circuit transitori. El detall de curs resta pendent.</p>'
+            .'<p class="course-status-note">Canvis d’estat i anul·lacions bloquejats fins a la integració del circuit transitori. El detall s’obre en una nova pestanya amb el seu permís de consulta propi.</p>'
             .'<button id="guardar-canvis-envia" type="button" class="boto-blau" disabled>Desar canvis i enviar</button>';
     }
 }
