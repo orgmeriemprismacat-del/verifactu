@@ -26,3 +26,16 @@ CREATE TABLE web_dev.intra_course_state_operation (
     CHECK ((status IN ('RUNNING','WAITING','REVIEW') AND active_key IS NOT NULL AND active_key=edition_key)
         OR (status IN ('PREPARED','DONE') AND active_key IS NULL))
 ) ENGINE=InnoDB;
+
+CREATE TABLE web_dev.intra_course_state_step_log (
+    seq BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+    operation_id CHAR(32) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+    step_name VARCHAR(48) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+    step_key CHAR(64) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+    result ENUM('DONE','WAITING','REVIEW') NOT NULL,
+    recorded_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (seq),
+    KEY ix_course_state_step (operation_id,seq),
+    CONSTRAINT fk_course_state_step_operation FOREIGN KEY (operation_id)
+        REFERENCES intra_course_state_operation(operation_id)
+) ENGINE=InnoDB;
