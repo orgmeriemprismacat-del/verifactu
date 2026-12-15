@@ -91,14 +91,14 @@ final class Cur010ActivationPendingEffects
         // Validate even when there are no recipients.
         self::noticePlan($eventId, $target, [], []);
         $edition = [$year, $month, $course];
-        $rows = self::rows($web, 'SELECT ESTAT, ID_AULA FROM curs WHERE ANY=? AND MES=? AND CURS=? FOR UPDATE', $edition);
+        $rows = self::rows($web, 'SELECT ESTAT, ID_AULA FROM curs WHERE `ANY`=? AND MES=? AND CURS=? FOR UPDATE', $edition);
         if (count($rows) !== 1 || (string) $rows[0]['ESTAT'] !== $expected) {
             throw new DomainException('CUR010_STALE_EDITION');
         }
         if (!$change['changed']) {
             return ['changed' => false, 'notices' => 0];
         }
-        $legacy = self::rows($web, 'SELECT codi_udg FROM cursos WHERE ANY=? AND MES=? AND CURS=? FOR UPDATE', $edition);
+        $legacy = self::rows($web, 'SELECT codi_udg FROM cursos WHERE `ANY`=? AND MES=? AND CURS=? FOR UPDATE', $edition);
         if (!$legacy) {
             throw new DomainException('CUR010_LEGACY_REVIEW');
         }
@@ -121,27 +121,27 @@ final class Cur010ActivationPendingEffects
             JOIN rel_cuho r ON a.ID_CUHO=r.id_cuho
             JOIN honoraris h ON r.id_hono=h.ID
             JOIN personal p ON h.DNI_TUTOR=p.DNI
-            WHERE a.ID_AULA=? AND a.AULA='A' AND h.PERFIL='tutor' AND p.ESTAT=1 AND r.ACTIU=1", [$aula]);
+            WHERE a.ID_AULA=? AND a.AULA='A' AND h.PERFIL='tutor' AND p.ESTAT=1", [$aula]);
         $students = $target === '1' ? self::rows($web, "SELECT ID, `INSC CURS`,
             correu_pendent_inici, correu_pendent_inici_gen FROM inscripcions
-            WHERE ANY=? AND MES=? AND CURS=? AND `INSC CURS`='0'
+            WHERE `ANY`=? AND MES=? AND CURS=? AND `INSC CURS`='0'
             AND (correu_pendent_inici='1' OR correu_pendent_inici_gen='1') FOR UPDATE", $edition) : [];
         $notices = self::noticePlan($eventId, $target, $tutors, $students);
-        $s = $web->prepare('UPDATE curs SET ESTAT=? WHERE ANY=? AND MES=? AND CURS=? AND ESTAT=?');
+        $s = $web->prepare('UPDATE curs SET ESTAT=? WHERE `ANY`=? AND MES=? AND CURS=? AND ESTAT=?');
         if (!$s->execute([$target, ...$edition, $expected]) || $s->rowCount() !== 1) {
             throw new RuntimeException('CUR010_STATE_WRITE_FAILED');
         }
         // Normalitzar només les files que canvien, inclosa una edició anul·lada
         // que ja tenia NULL. No tocar altres edicions del mateix codi CURS.
         if ($changedMarkers > 0) {
-            $s = $web->prepare('UPDATE cursos SET codi_udg=? WHERE ANY=? AND MES=? AND CURS=? AND NOT (codi_udg <=> ?)');
+            $s = $web->prepare('UPDATE cursos SET codi_udg=? WHERE `ANY`=? AND MES=? AND CURS=? AND NOT (codi_udg <=> ?)');
             if (!$s->execute([$change['codi_udg'], ...$edition, $change['codi_udg']]) || $s->rowCount() !== $changedMarkers) {
                 throw new RuntimeException('CUR010_LEGACY_WRITE_FAILED');
             }
         }
         foreach ($notices as $notice) {
             $stageNotice($web, $notice + ['year' => $year, 'month' => $month, 'course' => $course,
-                'target_state' => $target, 'classroom_id' => (int) $aula]);
+                'previous_state' => $expected, 'target_state' => $target, 'classroom_id' => (int) $aula]);
         }
         return ['changed' => true, 'notices' => count($notices)];
     }
@@ -179,9 +179,9 @@ final class Cur010ActivationPendingEffects
             || !preg_match('/^[a-f0-9]{64}$/D', $notice['key'])) {
             throw new InvalidArgumentException('CUR010_ACK_INVALID');
         }
-        self::noticePlan($notice['event_id'], $target, [], []);
+        self::validateIntent($notice);
         $edition = [$year, $month, $course];
-        $rows = self::rows($web, 'SELECT ESTAT, ID_AULA FROM curs WHERE ANY=? AND MES=? AND CURS=? FOR UPDATE', $edition);
+        $rows = self::rows($web, 'SELECT ESTAT, ID_AULA FROM curs WHERE `ANY`=? AND MES=? AND CURS=? FOR UPDATE', $edition);
         if (count($rows) !== 1 || (string) $rows[0]['ESTAT'] !== $target
             || (int) $rows[0]['ID_AULA'] !== ($notice['classroom_id'] ?? null)
             || $assertCurrentRealAck($web, $notice) !== true) {
@@ -219,16 +219,16 @@ final class Cur010ActivationPendingEffects
         // que tots els avisos del lot han estat acceptats. No propagar un
         // flag a una altra edició per una relació d'aula compartida.
         $aula = (int) $rows[0]['ID_AULA'];
-        $owners = self::rows($web, 'SELECT ANY, MES, CURS FROM curs WHERE ID_AULA=? FOR UPDATE', [$aula]);
+        $owners = self::rows($web, 'SELECT `ANY`, MES, CURS FROM curs WHERE ID_AULA=? FOR UPDATE', [$aula]);
         if (count($owners) !== 1) {
             return 'REVIEW';
         }
-        $legacy = self::rows($web, 'SELECT avisar_tutor FROM cursos WHERE ANY=? AND MES=? AND CURS=? FOR UPDATE', $edition);
+        $legacy = self::rows($web, 'SELECT avisar_tutor FROM cursos WHERE `ANY`=? AND MES=? AND CURS=? FOR UPDATE', $edition);
         $classrooms = self::rows($web, 'SELECT avisar_tutor FROM aula WHERE ID_AULA=? FOR UPDATE', [$aula]);
         if (!$legacy || !$classrooms) {
             return 'REVIEW';
         }
-        $s = $web->prepare('UPDATE cursos SET avisar_tutor=1 WHERE ANY=? AND MES=? AND CURS=?');
+        $s = $web->prepare('UPDATE cursos SET avisar_tutor=1 WHERE `ANY`=? AND MES=? AND CURS=?');
         if (!$s->execute($edition)) {
             throw new RuntimeException('CUR010_ACK_WRITE_FAILED');
         }
@@ -237,6 +237,30 @@ final class Cur010ActivationPendingEffects
             throw new RuntimeException('CUR010_ACK_WRITE_FAILED');
         }
         return 'APPLIED';
+    }
+
+    /** Validate the parent correlation, without treating it as evidence of commit. */
+    public static function validateIntent(array $notice): void
+    {
+        $event = $notice['event_id'] ?? null;
+        $type = $notice['type'] ?? null;
+        $from = $notice['previous_state'] ?? null;
+        $to = match ($type) {
+            'TUTOR_PENDING' => 'P',
+            'TUTOR_ACTIVATED', 'STUDENT_ACTIVATED' => '1',
+            default => throw new InvalidArgumentException('CUR010_INTENT_INVALID'),
+        };
+        $student = $type === 'STUDENT_ACTIVATED';
+        $id = $notice[$student ? 'enrollment_id' : 'tutor_id'] ?? null;
+        if (!is_string($event) || !preg_match('/^[A-Za-z0-9._:-]{1,128}$/D', $event)
+            || !is_string($from) || !in_array($from, ['0','1','P'], true) || $from === $to
+            || ($notice['target_state'] ?? null) !== $to
+            || ($student ? (!is_int($id) || $id < 1
+                || ($notice['payment_link_policy'] ?? null) !== 'RESOLVE_AUTHORIZED_AT_SEND')
+                : (!is_string($id) || trim($id) === ''))
+            || ($notice['key'] ?? null) !== hash('sha256', json_encode([$event,$type,$id], JSON_THROW_ON_ERROR))) {
+            throw new InvalidArgumentException('CUR010_INTENT_INVALID');
+        }
     }
 
     private static function rows(PDO $web, string $sql, array $args): array

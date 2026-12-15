@@ -54,6 +54,9 @@ $result = $c::stage($db,'evt-p',...array_merge($ed,['1','P',function (PDO $tx, a
 }]));
 eq($result,['changed'=>true,'notices'=>1],'pending stage');
 eq($notices[0]['type'],'TUTOR_PENDING','notice type');
+eq($notices[0]['previous_state'],'1','original state carried to planner');
+$c::validateIntent($notices[0]);
+try { $c::validateIntent(array_replace($notices[0],['tutor_id'=>'OTHER'])); throw new RuntimeException('tampered intent accepted'); } catch (InvalidArgumentException $e) { eq($e->getMessage(),'CUR010_INTENT_INVALID','key binding'); }
 eq($db->steps,[],'no extra writes');
 $noop = new Cur010TestPDO([$locked]);
 eq($c::stage($noop,'evt-noop',...array_merge($ed,['1','1',function (): void {
@@ -69,11 +72,11 @@ $pLocked=['SELECT ESTAT, ID_AULA FROM curs',$ed,[['ESTAT'=>'P','ID_AULA'=>7]]];
 $qa=new Cur010TestPDO([$pLocked]);
 eq($c::stageAcceptedNotice($qa,$notice,fn()=>false),'REVIEW','QA or stale ACK no write');
 eq(count($qa->executed),1,'QA no flag write');
-$shared=new Cur010TestPDO([$pLocked,['SELECT ANY, MES, CURS FROM curs WHERE ID_AULA=',[7],[[],[]]]]);
+$shared=new Cur010TestPDO([$pLocked,['SELECT `ANY`, MES, CURS FROM curs WHERE ID_AULA=',[7],[[],[]]]]);
 eq($c::stageAcceptedNotice($shared,$notice,fn()=>true),'REVIEW','shared classroom no flag');
 $real=new Cur010TestPDO([
     $pLocked,
-    ['SELECT ANY, MES, CURS FROM curs WHERE ID_AULA=',[7],[['ANY'=>2026,'MES'=>'12','CURS'=>'ABC']]],
+    ['SELECT `ANY`, MES, CURS FROM curs WHERE ID_AULA=',[7],[['ANY'=>2026,'MES'=>'12','CURS'=>'ABC']]],
     ['SELECT avisar_tutor FROM cursos',$ed,[['avisar_tutor'=>0]]],
     ['SELECT avisar_tutor FROM aula',[7],[['avisar_tutor'=>0]]],
     ['UPDATE cursos SET avisar_tutor=1',$ed,[],1],
@@ -82,7 +85,7 @@ $real=new Cur010TestPDO([
 eq($c::stageAcceptedNotice($real,$notice,fn()=>true),'APPLIED','real accepted tutor batch');
 eq($real->steps,[],'tutor flag writes only');
 $student=$c::noticePlan('evt-a','1',[],[['ID'=>9,'INSC CURS'=>'0','correu_pendent_inici_gen'=>'1']])[0]
-    + ['year'=>2026,'month'=>'12','course'=>'ABC','target_state'=>'1','classroom_id'=>7];
+    + ['year'=>2026,'month'=>'12','course'=>'ABC','previous_state'=>'P','target_state'=>'1','classroom_id'=>7];
 $studentAck=new Cur010TestPDO([
     $locked,
     ['SELECT `INSC CURS`, correu_pendent_inici',[9,...$ed],[['INSC CURS'=>'0','correu_pendent_inici'=>'0','correu_pendent_inici_gen'=>'1']]],
