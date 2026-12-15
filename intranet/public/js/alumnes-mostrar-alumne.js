@@ -331,6 +331,16 @@
                 if (!academicDetailActive || version !== academicDetailVersion ||
                     navigation !== navigationVersion || currentDni !== dni) return;
                 $body.html(html);
+                // #2007: the original row can hide the change icon after withdrawal.
+                // Reuse the same authenticated context reader from Información.
+                if (!kindOnly && canEdit) {
+                    const $change=$('<button>', {type:'button', 'class':'btn btn-outline-secondary btn-sm mb-3'});
+                    $change.text('Consultar canvi de curs o edició').on('click',function () {
+                        if (academicDetailActive && version===academicDetailVersion &&
+                            navigation===navigationVersion && currentDni===dni) openCourseChangeContext(id);
+                    });
+                    $body.prepend($change);
+                }
                 // An authenticated, scoped result can upgrade a legacy
                 // individual icon. WEB-only is not equivalent to SIF consumption.
                 if (kindOnly) {
@@ -510,6 +520,10 @@
                         academicDetailRequest = read(draft ? 'course_change_preview' : 'course_change_target', payload);
                         return academicDetailRequest;
                     }, function (node, source) { showSource($(node), source); });
+                    return;
+                }
+                if (data.source.state==='X') {
+                    $body.text('Cal el modal de canvi actualitzat per consultar una inscripció donada de baixa.');
                     return;
                 }
                 var $source = $('<section>', {'class':'border rounded p-3 mb-3'});
