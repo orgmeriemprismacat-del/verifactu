@@ -52,6 +52,7 @@ class MailSMTPComvive {
 
    	$priv = "<p style='font-size:10px' align=justify><br />Aquest missatge es dirigeix exclusivament al seu destinatari; si no &eacute;s aix&iacute;, et preguem que ens ho comuniquis i l’esborris. La informaci&oacute; tractada pot ser confidencial i no est&agrave; permesa la seva comunicaci&oacute;, reproducci&oacute; o distribuci&oacute;. De conformitat amb el que disposa la normativa vigent en protecció de dades (<em>RGPD</em> i <em>LOPD</em>), les teves dades personals estan incorporades als nostres fitxers amb la finalitat de dur a terme correctament les gestions acad&eacute;miques i administratives i mantenir el contacte amb tu per via correu electr&ograve;nic. En qualsevol moment pots exercir els teus drets d'acc&eacute;s, rectificaci&oacute;, cancel·laci&oacute; i oposici&oacute; escrivint a l'Associaci&oacute; per al Desenvolupament Infantil i Familiar PrisMa a atencio.usuari@formacio.prisma.cat. Consulta l’<a title=\"Avís legal\" name=\"Avís legal\" href=\"https://www.prisma.cat/avis-legal\" target=\"_blank\">Av&iacute;s legal</a> per a més informaci&oacute;.</p>";
 
+      require_once __DIR__ . '/Text.php';
       $this->firma = new Text("<div style='font: 13px/ 1.5 Arial,Helvetica,sans-serif; '>");
       $this->firma->addLast($depart);
       $this->firma->addLast($urlPrisma);
@@ -72,6 +73,41 @@ class MailSMTPComvive {
       if (!$deferSend) {
           $this->sendPrepared();
       }
+   }
+
+   /**
+    * Map the shared, server-rendered envelope to the existing sender and
+    * signature. The delivery owner supplies the final To/Reply-To (including
+    * the existing DEV QA policy) and credentials from the current mail profile.
+    * This method ONLY prepares; it does not claim or authorize a delivery.
+    */
+   public static function prepareEnvelope(array $message, array $auth): self {
+       foreach (['from','from_name','recipient','recipient_name','reply_to',
+                 'reply_to_name','subject','html','signature_name','signature_department'] as $field) {
+           if (!is_string($message[$field] ?? null) || trim($message[$field]) === '') {
+               throw new InvalidArgumentException('Incomplete mail envelope');
+           }
+           if ($field !== 'html' && preg_match('/[\\x00-\\x1f\\x7f]/', $message[$field])) {
+               throw new InvalidArgumentException('Invalid mail envelope header');
+           }
+       }
+       if (!is_string($auth[0] ?? null) || !is_string($auth[1] ?? null)
+           || !is_string($auth[2] ?? null)
+           || strcasecmp($auth[0], $message['from']) !== 0
+           || $auth[2] !== $message['from_name']
+           || str_contains($message['html'], '[URL_PAGAMENT_CONFIRMADA]')) {
+           throw new InvalidArgumentException('Mail envelope not resolved');
+       }
+       foreach (['from','recipient','reply_to'] as $field) {
+           if (!filter_var($message[$field], FILTER_VALIDATE_EMAIL)) {
+               throw new InvalidArgumentException('Invalid mail envelope address');
+           }
+       }
+       return new static($auth[0], $auth[1], $message['from_name'], $message['from'],
+           $message['reply_to_name'], $message['reply_to'], $message['recipient_name'],
+           $message['recipient'], $message['subject'], $message['html'],
+           htmlspecialchars($message['signature_name'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'),
+           htmlspecialchars($message['signature_department'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'), true);
    }
 
    /**
