@@ -151,7 +151,7 @@ final class TransitionalEnrollmentPaymentProjection
     {
         $rows=self::rows($db,"SELECT m.UUID_MOVEMENT,m.UUID_PAYMENT,m.CORRELATION_ID,
                 m.IDEMPOTENCY_KEY,p.IDEMPOTENCY_KEY AS PAYMENT_KEY,p.ESTAT,p.TIPUS_MOVIMENT
-            FROM enrollment_fund_movement m JOIN payment_transaction p ON p.UUID_PAYMENT=m.UUID_PAYMENT
+            FROM enrollment_fund_movement m LEFT JOIN payment_transaction p ON p.UUID_PAYMENT=m.UUID_PAYMENT
             WHERE m.ID_INSC_ORIGEN=? AND m.MOVEMENT_TYPE='REFUND_EXIT'
                 AND (m.IDEMPOTENCY_KEY LIKE 'UC028|REFUND_EXIT|%' OR p.IDEMPOTENCY_KEY LIKE 'UC028|REFUND|%')
             ORDER BY m.ID LIMIT 1001 FOR UPDATE",[$id]);
@@ -169,10 +169,10 @@ final class TransitionalEnrollmentPaymentProjection
             if (!str_starts_with($case['input']['decision_ref'],'FAC044:')) continue;
             $movement=$row['UUID_MOVEMENT'];
             if (self::isCurrentVerifiedRefund($currentRefund,$caseId,$id,$movement,$row['UUID_PAYMENT'])) continue;
-            $records=self::rows($db,"SELECT DISTINCT CORRELATION_ID FROM sif_audit_event
+            $records=self::rows($db,"SELECT CORRELATION_ID FROM sif_audit_event
                 WHERE RESOURCE_TYPE=? AND RESOURCE_ID=? AND ACTION=?
                     AND JSON_CONTAINS(CHANGESET_JSON,JSON_QUOTE(?),'$.movements')
-                LIMIT 2 FOR UPDATE",[self::RESOURCE,(string)$id,self::PREPARE,$movement]);
+                ORDER BY ID LIMIT 2 FOR UPDATE",[self::RESOURCE,(string)$id,self::PREPARE,$movement]);
             if (count($records)!==1)
                 throw new \DomainException('REVIEW: registered refund awaits unique WEB projection');
             $state=$this->load($db,(string)$records[0]['CORRELATION_ID']);
