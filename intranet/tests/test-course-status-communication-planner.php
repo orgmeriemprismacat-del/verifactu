@@ -13,7 +13,7 @@ $s = [
     'previous_state' => 'ACTIU', 'target_state' => 'PENDENT',
     'course_title' => 'Curs <prova>', 'month' => '03', 'year' => '2027',
     'month_text' => 'de març', 'start_date_text' => 'el 3 de març',
-    'opening_text' => 'Dilluns', 'decision_day' => 'dilluns',
+    'start_date_label' => '3 de març', 'opening_text' => 'Dilluns', 'decision_day' => 'dilluns',
     'next_dates' => ['5 de maig <prova>'],
     'mail' => ['secretary' => 'secretary@example.invalid', 'archive' => 'archive@example.invalid',
         'support' => 'support@example.invalid', 'it' => 'it@example.invalid'],
@@ -43,6 +43,9 @@ $active = $p->preview($s);
 check(count($active['messages']) === 9, 'Five tutor and four student envelopes');
 check($active['messages'][0]['reply_to'] === 'secretary@example.invalid', 'Active internal Reply-To');
 $student = array_values(array_filter($active['messages'], fn($m) => $m['recipient_role'] === 'STUDENT'));
+check(str_contains($student[0]['html'], 'començava el 3 de març'), 'Original date with article');
+check(str_contains($student[0]['html'], 'del dia <strong>3 de març</strong>'), 'Original date without duplicated article');
+check(str_contains($active['messages'][0]['html'], "style='color: #496baa'"), 'Original tutor emphasis');
 check(str_contains($student[0]['html'], '[URL_PAGAMENT_CONFIRMADA]'), 'Pending link placeholder');
 check(!str_contains($student[1]['html'], 'Pendent de pagar'), 'No leaked balance from prior student');
 check(!str_contains($student[1]['html'], 'targeta de dèbit'), 'No leaked payment method');
