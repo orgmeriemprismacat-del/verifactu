@@ -1,0 +1,210 @@
+<?php
+declare(strict_types=1);
+
+require_once __DIR__ . '/Template.php';
+
+/**
+ * Read-only communication planner. Only trusted, server-side transition snapshots
+ * may be supplied. No database writes, transport, SMTP credentials or HTTP entrypoint.
+ * The transition coordinator owns commit/confirmation and the shared mail gateway.
+ */
+final class CourseStatusCommunicationPlanner
+{
+    private static function h(string $s): string
+    {
+        return htmlspecialchars($s, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+    }
+
+    private static function field(array $data, string $key): string
+    {
+        if (!isset($data[$key]) || !is_string($data[$key]) || trim($data[$key]) === '') {
+            throw new InvalidArgumentException('Missing snapshot field: ' . $key);
+        }
+        return $data[$key];
+    }
+
+    private static function address(array $data, string $key): string
+    {
+        $value = self::field($data, $key);
+        if (!filter_var($value, FILTER_VALIDATE_EMAIL)) {
+            throw new InvalidArgumentException('Invalid address field: ' . $key);
+        }
+        return $value;
+    }
+
+    private static function money(array $data, string $key): int
+    {
+        if (!isset($data[$key]) || !is_int($data[$key]) || $data[$key] < 0) {
+            throw new InvalidArgumentException('Invalid minor units: ' . $key);
+        }
+        return $data[$key];
+    }
+
+    private static function euro(int $cents): string
+    {
+        return number_format($cents / 100, 2, ',', '.');
+    }
+
+    /**
+     * Return preview-only envelopes. No caller may interpret this as send authorization.
+     * Invalid or unapproved data fail closed (no partial plan returned).
+     * @return array{messages:array,reminders:array,delivery_enabled:bool}
+     */
+    public function preview(array $s): array
+    {
+        $op = self::field($s, 'operation_id');
+        $from = self::field($s, 'previous_state');
+        $to = self::field($s, 'target_state');
+        $edition = self::field($s, 'edition_id');
+        if (!in_array($from, ['PENDENT', 'ACTIU', 'ANUL·LAT'], true)
+            || !in_array($to, ['PENDENT', 'ACTIU', 'ANUL·LAT'], true)
+            || $from === $to) {
+            throw new InvalidArgumentException('Invalid transition');
+        }
+        $title = self::field($s, 'course_title');
+        $month = self::field($s, 'month');
+        $year = self::field($s, 'year');
+        if (!preg_match('/^(0[1-9]|1[0-2])$/D', $month) || !preg_match('/^\d{4}$/D', $year)) {
+            throw new InvalidArgumentException('Invalid edition date');
+        }
+        $monthText = self::h(self::field($s, 'month_text'));
+        $start = self::h(self::field($s, 'start_date_text'));
+        $course = self::h($title);
+        // All addresses come from the trusted configuration/snapshot, never from POST.
+        $mail = $s['mail'] ?? [];
+        $secretary = self::address($mail, 'secretary');
+        $archive = self::address($mail, 'archive');
+        $support = $to === 'PENDENT' ? null : self::address($mail, 'support');
+        $it = $to === 'PENDENT' ? null : self::address($mail, 'it');
+        $subject = match ($to) {
+            'PENDENT' => "Curs $title pendent de començar ($month/$year)",
+            'ACTIU' => "Inici curs $title pendent de començar ($month/$year)",
+            'ANUL·LAT' => "Anul·lació del curs $title ($month/$year)",
+        };
+        if (preg_match('/[\r\n]/', $subject)) {
+            throw new InvalidArgumentException('Invalid subject');
+        }
+        $messages = [];
+        $append = static function (string $kind, string $entity, string $role, string $toEmail,
+            string $reply, string $sub, string $html, array $requires = []) use (&$messages, $op, $edition, $secretary): void {
+            if (preg_match('/[\r\n]/', $sub)) {
+                throw new InvalidArgumentException('Invalid subject');
+            }
+            // Deduplicate retries by operation, template, entity and normalized mailbox.
+            // Same tutor's personal and corporate address may be the same.
+            $key = hash('sha256', json_encode([$op, $edition, $kind, $entity, strtolower($toEmail)], JSON_THROW_ON_ERROR));
+            $message = [
+                'idempotency_key' => $key, 'template_code' => $kind, 'template_version' => 'preview-v1',
+                'recipient_role' => $role, 'recipient' => $toEmail, 'from' => $secretary,
+                'reply_to' => $reply, 'subject' => $sub, 'html' => $html,
+                'requires' => $requires, 'status' => 'PREVIEW_ONLY',
+            ];
+            if (isset($messages[$key])) {
+                $existing = $messages[$key];
+                unset($existing['recipient_role'], $message['recipient_role']);
+                if ($existing !== $message) {
+                    throw new LogicException('Conflicting communication for same key');
+                }
+                return;
+            }
+            $messages[$key] = $message;
+        };
+        $reminders = [];
+        if ($to === 'PENDENT') {
+            $reminders[] = 'Avisar els alumnes des de l’apartat Avís cursos pendents; no duplicar el circuit.';
+        }
+        if (!is_array($s['tutors'] ?? null) || !is_array($s['students'] ?? null)) {
+            throw new InvalidArgumentException('Missing recipient inventory');
+        }
+        foreach ($s['tutors'] as $t) {
+            $name = self::field($t, 'name');
+            if ($name === 'PENDENT') {
+                continue;
+            }
+            $id = self::field($t, 'id');
+            $corporate = self::address($t, 'corporate_email');
+            $name = self::h($name);
+            $html = "<p>Hola, $name,</p>";
+            $requires = ['TRANSITION_COMMITTED'];
+            if ($to === 'PENDENT') {
+                $decision = self::h(self::field($s, 'decision_day'));
+                $html .= "<p>T’informem que tenim poques inscripcions a l’edició del mes $monthText del curs <strong>$course</strong> i encara no tenim decidit si comencem el curs o no...</p><p>Els alumnes estan avisats i $decision (o potser abans) acabarem de decidir si el curs tira endavant o hem d’anul·lar l’edició.</p><p>Estem en contacte.</p>";
+                $requires[] = 'PENDING_STUDENTS_NOTIFIED';
+            } elseif ($to === 'ANUL·LAT') {
+                $html .= "<p>T’informem que hem anul·lat l’edició del mes $monthText del curs <strong>$course</strong>.</p><p>Ja hem avisat els alumnes.</p><p>Atentament,</p>";
+                $requires[] = 'CANCELLATION_STUDENTS_NOTIFIED';
+            } else {
+                $html .= "<p>Finalment hem decidit iniciar l’edició del mes $monthText del curs <strong>$course</strong>.</p><p>Quan rebis la prova del formulari, pots fer la revisió.</p><p>Atentament,</p>";
+            }
+            $kind = $to . '_TUTOR';
+            $internalReply = $to === 'ACTIU' ? $secretary : $corporate;
+            $append($kind, $id, 'ARCHIVE', $archive, $internalReply, $subject, $html, $requires);
+            if ($to !== 'PENDENT') {
+                $append($kind, $id, 'SUPPORT', $support, $internalReply, $subject, $html, $requires);
+                $append($kind, $id, 'IT', $it, $internalReply, $subject, $html, $requires);
+            }
+            $append($kind, $id, 'TUTOR_CORPORATE', $corporate, $secretary, $subject, $html, $requires);
+            if ($to !== 'PENDENT') {
+                $personal = self::address($t, 'personal_email');
+                $append($kind, $id, 'TUTOR_PERSONAL', $personal, $secretary, $subject, $html, $requires);
+            }
+        }
+        if ($to !== 'PENDENT') {
+            foreach ($s['students'] as $a) {
+                // ACTIU inventory must come from the canonical pending-notice selector.
+                if ($to === 'ACTIU' && ($a['pending_notice'] ?? null) !== true) {
+                    continue;
+                }
+                $id = self::field($a, 'id');
+                $email = self::address($a, 'email');
+                $name = self::h(self::field($a, 'name'));
+                $surname = self::h(self::field($a, 'surname'));
+                $dni = self::field($a, 'document');
+                $phone = self::h(self::field($a, 'phone'));
+                $paid = self::money($a, 'paid_cents');
+                $method = $paid > 0 ? ' (' . self::h(self::field($a, 'payment_method_label')) . ')' : '';
+                $requires = ['TRANSITION_COMMITTED', 'ECONOMIC_SNAPSHOT_CONFIRMED', 'CONTENT_APPROVED'];
+                if ($to === 'ANUL·LAT') {
+                    // Preserve Template.php and existing template as preview only.
+                    // Policy approval is mandatory: old template offers a 25% discount
+                    // based solely on a positive payment, not individual-course eligibility.
+                    $dates = $s['next_dates'] ?? null;
+                    if (!is_array($dates)) {
+                        throw new InvalidArgumentException('Missing next dates');
+                    }
+                    $dates = array_map(static fn(string $d): string => self::h($d), $dates);
+                    $html = (new Template())->getTemplate_Secretaria_AnularCurs_Alumne($dates, $paid / 100);
+                    $html = strtr($html, [
+                        '[NOM_ALUMNE]' => $name, '[COG_ALUMNE]' => $surname,
+                        '[DNI_ALUMNE]' => self::h($dni), '[CORREU_ALUMNE]' => self::h($email),
+                        '[TEL_ALUMNE]' => $phone, '[PAY_ALUMNE]' => self::euro($paid),
+                        '[METHOD_PAY]' => $method, '[DATAI]' => $start,
+                        '[TITOL]' => $course, '[EDICIO_MES]' => $monthText,
+                        '[MES]' => $month, '[ANY]' => $year,
+                    ]);
+                    $requires[] = 'CANCELLATION_POLICY_APPROVED';
+                } else {
+                    $due = self::money($a, 'outstanding_cents');
+                    $total = self::money($a, 'total_cents');
+                    $opening = self::h(self::field($s, 'opening_text'));
+                    $html = "<p>Benvolgut/da $name,</p><p>Finalment hem decidit iniciar el curs <strong>$course</strong> que començava $start.</p><p>$opening et donarem accés a l’Apartat General per consultar les lectures i la mediateca. A partir de les 10 del matí del dia $start obrirem totes les activitats i podràs començar el curs.</p><p>Actualment, les teves dades personals i de pagament que ens consten són:</p><div style='background-color:#e8ecf5;border:1px solid #d7deee;border-radius:2px;padding:5px 25px;margin-bottom:20px'><p><strong>Nom:</strong> $name $surname</p><p><strong>NIF/NIE/passaport:</strong> " . self::h($dni) . "</p><p><strong>Correu electrònic:</strong> " . self::h($email) . "</p><p><strong>Telèfon de contacte:</strong> $phone</p><p><strong>Pagament:</strong> " . self::euro($paid) . "€$method.</p>";
+                    if ($due > 0) {
+                        $html .= '<p><strong>Pendent de pagar:</strong> ' . self::euro($due) . ' € de ' . self::euro($total) . ' €</p>';
+                    }
+                    $html .= '</div>';
+                    if ($due > 0) {
+                        // Never generate/encrypt ID_PAG here or accept a live link.
+                        // Shared payment-link resolver must supply a safe environment-bound link later.
+                        $html .= '<p>Et recordem l’enllaç per fer els pagaments posteriors: [URL_PAGAMENT_CONFIRMADA]</p>';
+                        $requires[] = 'PAYMENT_LINK_CONFIRMED';
+                    }
+                    $html .= '<p>Atentament.</p>';
+                }
+                $kind = $to . '_STUDENT';
+                $append($kind, $id, 'ARCHIVE', $archive, $secretary, $subject . ' - ' . $dni, $html, $requires);
+                $append($kind, $id, 'STUDENT', $email, $secretary, $subject, $html, $requires);
+            }
+        }
+        return ['messages' => array_values($messages), 'reminders' => $reminders, 'delivery_enabled' => false];
+    }
+}
