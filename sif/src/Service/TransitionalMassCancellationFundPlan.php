@@ -71,7 +71,7 @@ final class TransitionalMassCancellationFundPlan
      * destination consent and fiscal approval from independent sources.
      * This method intentionally cannot authorize or consume any reservation.
      */
-    public static function resolution(string $originKey, array $case, int $version,
+    public static function resolution(int $edition, int $enrollment, string $event, array $case, int $version,
         array $source, array $view, array $held, array $own, string $action,
         array $selected, ?int $destination, bool $retentionAgreed): array
     {
@@ -80,12 +80,16 @@ final class TransitionalMassCancellationFundPlan
             'fiscal_status'=>'REVIEW_FISCAL_COVERAGE'];
         try {
             self::assertSnapshot($source,$view);
-            if (!self::uuid($case['case_id']??null) || $originKey==='' ||
+            $originKey=self::originKey($edition,$enrollment,$event);
+            if (!self::uuid($case['case_id']??null) ||
                 ($case['origin_key']??null)!==hash('sha256',$originKey,true)
                 || ($case['version']??null)!==$version || $version<=0
                 || ($case['state']??null)!=='DECISION_REQUIRED'
                 || ($case['authorized_cents']??null)!==0 || ($case['confirmed_cents']??null)!==0) {
                 throw new \DomainException('STALE_OR_INCOMPATIBLE_CASE');
+            }
+            if (($case['enrollment_id']??null)!==$enrollment) {
+                throw new \DomainException('CASE_ENROLLMENT_MISMATCH');
             }
             $n=self::sum($own);
             if ($n===0 || $n!==($case['reserved_cents']??null)
@@ -107,7 +111,7 @@ final class TransitionalMassCancellationFundPlan
                 'REFUND_PARTIAL'=>$total>0 && $total<$n
                     ?($retentionAgreed?'UC028_AND_EXPLICIT_RETAIN_REQUIRED':'REMAINDER_DECISION_PENDING')
                     :'INVALID_DECISION',
-                'TRANSFER'=>$total>0 && $destination!==null && $destination>0
+                'TRANSFER'=>$total>0 && $destination!==null && $destination>0 && $destination!==$enrollment
                     ?'RESERVED_TRANSFER_HANDOFF_NOT_WIRED':'INVALID_DECISION',
                 default=>'INVALID_DECISION',
             };
@@ -131,7 +135,9 @@ final class TransitionalMassCancellationFundPlan
             || ($source['receipts_verified']??null)!==true
             || ($source['owner_verified']??null)!==true
             || !is_array($source['eligible_lots']??null)
-            || !is_array($source['receipt_attributions_by_lot']??null)) {
+            || !is_array($source['receipt_attributions_by_lot']??null)
+            || !is_array($source['receipt_roots_by_lot']??null)
+            || !is_array($view['available_by_lot']??null)) {
             throw new \DomainException('UNRECONCILED_EVIDENCE');
         }
         foreach (['ledger_cents','web_cents','protected_cents'] as $field) {
@@ -154,6 +160,13 @@ final class TransitionalMassCancellationFundPlan
         // Every remaining lot must have exact physical provenance even if
         // protected or not selected. No aggregate ID_PAG or invoice-only guess.
         self::lots($source,$source['eligible_lots'],$source['eligible_lots']);
+        foreach ($view['available_by_lot'] as $lot=>$cap) {
+            if (!self::uuid($lot) || !self::amount($cap)
+                || !isset($source['eligible_lots'][$lot]) || $cap>$source['eligible_lots'][$lot]
+                || $cap>$view['available_cents']) {
+                throw new \DomainException('UNRECONCILED_LOT_CAP');
+            }
+        }
     }
 
     private static function lots(array $source,array $parts,array $caps):array
