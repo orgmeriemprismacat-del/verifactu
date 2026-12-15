@@ -69,6 +69,8 @@ final class CourseStatusCommunicationPlanner
         }
         $monthText = self::h(self::field($s, 'month_text'));
         $start = self::h(self::field($s, 'start_date_text'));
+        // The original uses the article only in the first occurrence, not after "dia".
+        $startLabel = $to === 'ACTIU' ? self::h(self::field($s, 'start_date_label')) : null;
         $course = self::h($title);
         // All addresses come from the trusted configuration/snapshot, never from POST.
         $mail = $s['mail'] ?? [];
@@ -129,13 +131,13 @@ final class CourseStatusCommunicationPlanner
             $requires = ['TRANSITION_COMMITTED'];
             if ($to === 'PENDENT') {
                 $decision = self::h(self::field($s, 'decision_day'));
-                $html .= "<p>T’informem que tenim poques inscripcions a l’edició del mes $monthText del curs <strong>$course</strong> i encara no tenim decidit si comencem el curs o no...</p><p>Els alumnes estan avisats i $decision (o potser abans) acabarem de decidir si el curs tira endavant o hem d’anul·lar l’edició.</p><p>Estem en contacte.</p>";
+                $html .= "<p>T’informem que tenim poques inscripcions a l’edició del mes $monthText del curs <strong style='color: #496baa'>$course</strong> i encara no tenim decidit si comencem el curs o no...</p><p>Els alumnes estan avisats i $decision (o potser abans) acabarem de decidir si el curs tira endavant o hem d’anul·lar l’edició.</p><p>Estem en contacte.</p>";
                 $requires[] = 'PENDING_STUDENTS_NOTIFIED';
             } elseif ($to === 'ANUL·LAT') {
-                $html .= "<p>T’informem que hem anul·lat l’edició del mes $monthText del curs <strong>$course</strong>.</p><p>Ja hem avisat els alumnes.</p><p>Atentament,</p>";
+                $html .= "<p>T’informem que hem anul·lat l’edició del mes $monthText del curs <strong style='color: #496baa'>$course</strong>.</p><p>Ja hem avisat els alumnes.</p><p>Atentament,</p>";
                 $requires[] = 'CANCELLATION_STUDENTS_NOTIFIED';
             } else {
-                $html .= "<p>Finalment hem decidit iniciar l’edició del mes $monthText del curs <strong>$course</strong>.</p><p>Quan rebis la prova del formulari, pots fer la revisió.</p><p>Atentament,</p>";
+                $html .= "<p>Finalment hem decidit iniciar l’edició del mes $monthText del curs <strong style='color: #496baa'>$course</strong>.</p><p>Quan rebis la prova del formulari, pots fer la revisió.</p><p>Atentament,</p>";
             }
             $kind = $to . '_TUTOR';
             $internalReply = $to === 'ACTIU' ? $secretary : $corporate;
@@ -195,7 +197,7 @@ final class CourseStatusCommunicationPlanner
                         throw new InvalidArgumentException('Outstanding amount exceeds confirmed total');
                     }
                     $opening = self::h(self::field($s, 'opening_text'));
-                    $html = "<p>Benvolgut/da $name,</p><p>Finalment hem decidit iniciar el curs <strong>$course</strong> que començava $start.</p><p>$opening et donarem accés a l’Apartat General per consultar les lectures i la mediateca. A partir de les 10 del matí del dia $start obrirem totes les activitats i podràs començar el curs.</p><p>Actualment, les teves dades personals i de pagament que ens consten són:</p><div style='background-color:#e8ecf5;border:1px solid #d7deee;border-radius:2px;padding:5px 25px;margin-bottom:20px'><p><strong>Nom:</strong> $name $surname</p><p><strong>NIF/NIE/passaport:</strong> " . self::h($dni) . "</p><p><strong>Correu electrònic:</strong> " . self::h($email) . "</p><p><strong>Telèfon de contacte:</strong> $phone</p><p><strong>Pagament:</strong> " . self::euro($paid) . "€$method.</p>";
+                    $html = "<p>Benvolgut/da $name,</p><p align='justify'>Finalment hem decidit iniciar el curs <strong>$course</strong> que començava $start.</p><p>$opening et donarem accés a l’Apartat General per consultar les lectures i la mediateca. A partir de les 10 del matí del dia <strong>$startLabel</strong> obrirem totes les activitats i podràs començar el curs.</p><p>Actualment, les teves dades personals i de pagament que ens consten són:</p><div style='background-color:#e8ecf5;border:1px solid #d7deee;border-radius:2px;padding:5px 25px;margin-bottom:20px'><p><strong>Nom:</strong> $name $surname</p><p><strong>NIF/NIE/passaport:</strong> " . self::h($dni) . "</p><p><strong>Correu electrònic:</strong> " . self::h($email) . "</p><p><strong>Telèfon de contacte:</strong> $phone</p><p><strong>Pagament:</strong> " . self::euro($paid) . "€$method.</p>";
                     if ($due > 0) {
                         $html .= '<p><strong>Pendent de pagar:</strong> ' . self::euro($due) . ' € de ' . self::euro($total) . ' €</p>';
                     }
