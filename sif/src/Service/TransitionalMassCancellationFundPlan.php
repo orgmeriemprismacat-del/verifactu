@@ -124,15 +124,77 @@ final class TransitionalMassCancellationFundPlan
             if (in_array($reason,['INVALID_DECISION','KEEP_REQUIRES_AGREEMENT'],true)) {
                 throw new \DomainException($reason);
             }
+            $partition=self::reservationPartition($source['eligible_lots'],$held,$own,$selected,$action,$retentionAgreed);
             // No state transition, release, transfer, REFUND, projection or
             // ACK here. A transfer's remaining reservation must not be dropped.
             return $base+['status'=>'REVIEW','reason'=>$reason,
                 'selected_cents'=>$total,'remaining_cents'=>$n-$total,
-                'destination_enrollment_id'=>$destination,'receipt_attributions'=>$lots];
+                'destination_enrollment_id'=>$destination,'receipt_attributions'=>$lots,
+                'reservation_partition'=>$partition];
         } catch (\DomainException $e) {
             return $base+['status'=>'REVIEW','reason'=>$e->getMessage(),
                 'selected_cents'=>0,'receipt_attributions'=>[]];
         }
+    }
+
+    /** Exact per-lot partition, not a reservation update or authorization.
+     * Selected refund lots remain held until the UC028 settlement.
+     * Unselected lots remain pending unless an explicit retention is agreed.
+     */
+    public static function reservationPartition(array $gross,array $held,array $own,array $selected,
+        string $action,bool $retentionAgreed):array
+    {
+        foreach ([$gross,$held,$own,$selected] as $parts) self::sum($parts);
+        if ($own===[]) throw new \DomainException('EMPTY_OWN_RESERVATION');
+        $foreign=self::subtractLots($held,$own);
+        self::subtractLots($gross,$held);
+        $remainder=self::subtractLots($own,$selected);
+        $valid=match($action) {
+            'PENDING'=>$selected===[],
+            'KEEP'=>$selected===[]&&$retentionAgreed,
+            'REFUND_TOTAL'=>$selected!==[]&&$remainder===[],
+            'REFUND_PARTIAL'=>$selected!==[]&&$remainder!==[],
+            'TRANSFER'=>$selected!==[],
+            default=>false,
+        };
+        if (!$valid) throw new \DomainException('INVALID_RESERVATION_PARTITION');
+        $retained=($action==='KEEP'||($action==='REFUND_PARTIAL'&&$retentionAgreed))?$remainder:[];
+        $pending=$retained===[]?$remainder:[];
+        ksort($selected,SORT_STRING);
+        return ['selected_by_lot'=>$selected,'pending_by_lot'=>$pending,
+            'retention_proposed_by_lot'=>$retained,'foreign_reserved_by_lot'=>$foreign,
+            'selected_cents'=>self::sum($selected),'pending_cents'=>self::sum($pending),
+            'retention_proposed_cents'=>self::sum($retained)];
+    }
+
+    /** Postcondition for a future FAC044-owned atomic transfer, before commit.
+     * Only the selected parts may disappear from the origin residual and its
+     * own reservation; other reservations and the undecided remainder survive.
+     * Inputs are independently locked persisted readings, not WEB projections.
+     * This pure check never authorizes or invokes the writer.
+     */
+    public static function assertTransferReservationPostcondition(array $grossBefore,array $heldBefore,
+        array $ownBefore,array $selected,array $grossAfter,array $heldAfter,array $ownAfter):void
+    {
+        self::reservationPartition($grossBefore,$heldBefore,$ownBefore,$selected,'TRANSFER',false);
+        foreach ([$grossAfter,$heldAfter,$ownAfter] as $parts) self::sum($parts);
+        ksort($grossAfter,SORT_STRING);ksort($heldAfter,SORT_STRING);ksort($ownAfter,SORT_STRING);
+        if (self::subtractLots($grossBefore,$selected)!==$grossAfter
+            ||self::subtractLots($heldBefore,$selected)!==$heldAfter
+            ||self::subtractLots($ownBefore,$selected)!==$ownAfter)
+            throw new \DomainException('RESERVED_TRANSFER_POSTCONDITION_FAILED');
+    }
+
+    private static function subtractLots(array $base,array $deduct):array
+    {
+        foreach ($deduct as $lot=>$n) {
+            if (!isset($base[$lot])||$base[$lot]<$n)
+                throw new \DomainException('RESERVATION_LOT_SCOPE_MISMATCH');
+            $base[$lot]-=$n;
+            if ($base[$lot]===0) unset($base[$lot]);
+        }
+        ksort($base,SORT_STRING);
+        return $base;
     }
 
     private static function assertSnapshot(array $source,array $view):void
