@@ -485,6 +485,7 @@ final class CourseStatusCommunicationPlanner
                         $paymentLinkScope = [
                             'operation_id' => $op, 'edition_id' => $edition,
                             'enrollment_id' => $id, 'outstanding_cents' => $due,
+                            'paid_cents' => $paid, 'total_cents' => $total,
                             'student_email' => $email,
                             // #2192 already reads these values from the actual
                             // enrollment and binds the economic result to IDPAG.
