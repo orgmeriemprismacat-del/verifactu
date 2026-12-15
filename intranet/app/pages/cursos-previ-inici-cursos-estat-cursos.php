@@ -25,31 +25,23 @@ try {
     }
     require_once $app . '/SifAuthenticatedActor.php';
     require_once $app . '/LegacyInvoiceReadAuthorization.php';
-    require_once $app . '/CourseStatusReader.php';
     require_once $app . '/CourseStatusView.php';
     require_once $app . '/IntranetDevHome.php';
     require_once $app . '/IntranetDevAccess.php';
     $user = SifAuthenticatedActor::fromSerializedSession($_SESSION['usuari'] ?? null);
-    LegacyInvoiceReadAuthorization::assertCanView($user, CourseStatusReader::ROUTE);
+    LegacyInvoiceReadAuthorization::assertCanView($user, CourseStatusView::ROUTE);
     $logoutCsrf = $_SESSION['dev_csrf'] ?? null;
     if (!is_string($logoutCsrf) || preg_match('/^[a-f0-9]{64}$/D', $logoutCsrf) !== 1) {
         throw new RuntimeException('COURSE_STATUS_SESSION_REQUIRED', 401);
     }
     $_SESSION['dev_seen_at'] = time();
-    $web = new ConnexioWeb();
-    try {
-        $web->connectarBD();
-        $data = CourseStatusReader::read($web->connexio, $_GET);
-    } finally {
-        $web->desconectarBD();
-    }
-    $content = CourseStatusView::render($data);
+    $content = CourseStatusView::placeholder();
     $intra = new ConnexioIntranet();
     try {
         $intra->connectarBD();
         $shell = IntranetDevHome::render($intra, $user, '',
             '<input type="hidden" name="csrf" value="' . htmlspecialchars($logoutCsrf, ENT_QUOTES, 'UTF-8') . '">',
-            null, ['route'=>CourseStatusReader::ROUTE,'content'=>$content]);
+            null, ['route'=>CourseStatusView::ROUTE,'content'=>$content]);
     } finally {
         $intra->desconectarBD();
     }

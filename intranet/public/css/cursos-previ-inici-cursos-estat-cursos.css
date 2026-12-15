@@ -11,3 +11,12 @@
 .course-status [aria-sort="ascending"] a::after{content:" ↑"}
 .course-status [aria-sort="descending"] a::after{content:" ↓"}
 .course-status [hidden]{display:none!important}
+.course-status th.sorting button{border:0;background:transparent;color:inherit;font:inherit;cursor:pointer}
+.course-status th[aria-sort="ascending"] button::after{content:" ↑"}
+.course-status th[aria-sort="descending"] button::after{content:" ↓"}
+.course-status td span.lightGreen,.course-status td span.lightOrange,.course-status td span.lightRed,.course-status td span.lightPurple{display:inline-block;min-width:105px;border-radius:.25rem;padding:.3rem .6rem;color:#20252a;font-weight:600}
+.course-status td span.lightGreen{background:var(--lightGreen,#c9ead2)}
+.course-status td span.lightOrange{background:var(--lightOrange,#ffe1ad)}
+.course-status td span.lightRed{background:var(--lightRed,#f6cccc)}
+.course-status td span.lightPurple{background:var(--lightPurple,#e1d5f3)}
+.course-status #resultats-cerca{overflow-x:auto}
