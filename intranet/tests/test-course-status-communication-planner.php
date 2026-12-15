@@ -132,6 +132,36 @@ try {
      } catch (InvalidArgumentException $expected) {}
  }
 
+
+ // Stable logical slot: changed address is a conflict on replay, not a new
+ // notification. The shared repository must compare these exact descriptors.
+ $descriptors = $p->describeOutboxCandidates($one);
+ check(count($descriptors) === 2, 'Two existing-outbox descriptors');
+ check($descriptors === $p->describeOutboxCandidates($one), 'Stable descriptor replay');
+ check($descriptors[0]['correlation_id'] === 'CUR010|'.$notice['event_id'], 'Parent operation correlation');
+ check($descriptors[0]['payload']['intent_key'] === $notice['key'], 'Parent intent retained');
+ check($descriptors[0]['recipient_type'] === 'EMAIL', 'Existing outbox recipient type');
+ $encoded = json_encode($descriptors, JSON_THROW_ON_ERROR);
+ foreach (['student@example.invalid','archive@example.invalid','TEST1','<p>','[URL_PAGAMENT_CONFIRMADA]'] as $secret) {
+     check(!str_contains($encoded, $secret), 'No raw personal data or HTML in descriptor');
+ }
+ check($one['messages'][0]['payment_link_scope']['audience'] === 'ARCHIVE', 'Separate archive scope');
+ check($one['messages'][1]['payment_link_scope']['audience'] === 'STUDENT', 'Separate student scope');
+ check(in_array('PAYMENT_ARCHIVE_POLICY_CONFIRMED', $one['messages'][0]['requires'], true), 'No archive capability without policy');
+ check(!in_array('PAYMENT_ARCHIVE_POLICY_CONFIRMED', $one['messages'][1]['requires'], true), 'Archive policy not required for student');
+ $changedContact = $scoped;
+ $changedContact['students'][0]['email'] = 'changed@example.invalid';
+ $changedDescriptors = $p->describeOutboxCandidates($p->previewActivationPendingIntent($notice, $changedContact));
+ check($changedDescriptors[1]['idempotency_key'] === $descriptors[1]['idempotency_key'], 'Contact change cannot create new logical slot');
+ check($changedDescriptors[1]['recipient_hash'] !== $descriptors[1]['recipient_hash'], 'Changed contact detected');
+ check($changedDescriptors[1]['payload']['content_digest'] !== $descriptors[1]['payload']['content_digest'], 'Changed content detected');
+ $unsafeArchive = $one;
+ $unsafeArchive['messages'][0]['requires'] = array_values(array_diff($unsafeArchive['messages'][0]['requires'], ['PAYMENT_ARCHIVE_POLICY_CONFIRMED']));
+ try {
+     $p->describeOutboxCandidates($unsafeArchive);
+     throw new RuntimeException('Unsafe archive scope accepted');
+ } catch (InvalidArgumentException $expected) {}
+
 $defaultBlock = (new Template())->getTemplate_Inscripcions_Pagaments_MissatgeTextManeresPagar();
 check(str_contains($defaultBlock, '[CODI_CURS]-[MES]'), 'Legacy bank reference placeholders preserved');
 check(str_contains($defaultBlock, 'Transferència o ingrés bancari'), 'Default template retains bank option');
@@ -182,6 +212,12 @@ check($cancel['delivery_enabled'] === false, 'Approval does not activate transpo
  $partial['children'][1]['academic']['moodle_status'] = 'REVIEW_REQUIRED';
  $partialPlan = $p->previewCommittedCancellation($partial, $bulk);
  check(count($partialPlan['messages']) === 2 && $partialPlan['held'][0]['enrollment_id'] === 102, 'Partial lot holds tutor and unresolved child only');
+ $invalidChildSnapshot = $bulk;
+ $invalidChildSnapshot['students'][1]['payment_enrollment_id'] = '101';
+ $invalidChildPlan = $p->previewCommittedCancellation($event, $invalidChildSnapshot);
+ check(count($invalidChildPlan['messages']) === 2 && $invalidChildPlan['held'][0]['enrollment_id'] === 102, 'Malformed child does not block unrelated child');
+ $bulkRows = $p->describeOutboxCandidates($bulkPlan);
+ check(count($bulkRows) === 9 && count($bulkRows[4]['payload']['student_ack_keys']) === 2, 'Bulk dependencies retained by descriptor');
  $wrongRecipient = $event;
  $wrongRecipient['children'][0]['academic']['recipient_hash'] = $event['children'][1]['academic']['recipient_hash'];
  check($p->previewCommittedCancellation($wrongRecipient, $bulk)['held'][0]['enrollment_id'] === 101, 'Reject other child recipient');
