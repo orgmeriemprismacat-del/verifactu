@@ -8,7 +8,7 @@ $edition=['ANY'=>2026,'MES'=>'12','CURS'=>'ABC','ESTAT'=>'1','ID_AULA'=>7,'NOM_C
 $row=['ID'=>9,'ANY'=>2026,'MES'=>'12','CURS'=>'ABC','NOM'=>'Alumna','COGNOMS'=>'Prova','DNI'=>'TEST','CORREU'=>'alumna@example.invalid','TELEFON'=>'000000000','IDPAG'=>99,'TIPUS_INSC'=>'I','ENTITAT'=>'','INSC CURS'=>'0','correu_pendent_inici'=>'1','correu_pendent_inici_gen'=>'0'];
 $intent=$c::noticePlan('evt-a','1',[],[$row])[0]+['year'=>2026,'month'=>'12','course'=>'ABC','previous_state'=>'P','target_state'=>'1','classroom_id'=>7];
 $dates=['start_date'=>'2026-12-20','month_text'=>'de desembre','start_date_text'=>'el 20 de desembre del 2026','start_date_label'=>'20 de desembre del 2026','opening_text'=>'Divendres','decision_day'=>'divendres'];
-$mail=['secretary'=>'secretaria@example.invalid','archive'=>'resguard@example.invalid','support'=>'suport@example.invalid','it'=>'it@example.invalid'];
+$mail=['secretary'=>'secretaria@example.invalid','secretary_name'=>'Secretaria PrisMa','signature_name'=>'Operadora Prova','signature_department'=>'Secretaria','archive'=>'resguard@example.invalid','support'=>'suport@example.invalid','it'=>'it@example.invalid'];
 $payment=['operation_id'=>'evt-a','edition_id'=>'2026ABC12','enrollment_id'=>'9','idpag'=>'99','paid_cents'=>4000,'total_cents'=>10000,'outstanding_cents'=>6000,'payment_method_label'=>'targeta de dèbit o crèdit'];
 $editionRead=['SELECT `ANY`,MES,CURS,ESTAT', [2026,'12','ABC'], [$edition]];
 $studentRead=['SELECT ID,`ANY`,MES,CURS', [9,2026,'12','ABC'], [$row]];
@@ -17,6 +17,8 @@ $read=$s::read($db,$intent,fn(PDO $tx,array $i)=>$tx===$db && $i===$intent);
 $preview=$s::build($read,$dates,$mail,$payment);
 eq($db->steps,[],'only two scoped reads');
 eq($preview['students'][0]['id'],'9','student identity');
+eq($preview['students'][0]['idpag'],'99','source IDPAG preserved');
+eq($preview['students'][0]['enrollment_type'],'I','original enrollment type');
 eq($preview['students'][0]['payment_enrollment_id'],'9','payment attribution');
 eq($preview['students'][0]['outstanding_cents'],6000,'authoritative amount');
 eq($preview['tutors'],[],'student preview does not include tutor');
@@ -40,10 +42,11 @@ try { $s::read($changed,$intent,fn()=>true); throw new RuntimeException('changed
 catch (DomainException $e) { eq($e->getMessage(),'CUR010_SNAPSHOT_REVIEW','eligibility rechecked'); }
 $tutorIntent=$c::noticePlan('evt-reopen','P',[['DNI'=>'T1','NOM'=>'Tutor']],[])[0]+['year'=>2026,'month'=>'12','course'=>'ABC','previous_state'=>'0','target_state'=>'P','classroom_id'=>7];
 $tutorEdition=array_replace($edition,['ESTAT'=>'P']);
-$tutorDb=new Cur010TestPDO([['SELECT `ANY`,MES,CURS,ESTAT',[2026,'12','ABC'],[$tutorEdition]],['SELECT DISTINCT p.DNI',[7,'T1'],[['DNI'=>'T1','NOM'=>'Tutor','MAIL_PRISMA'=>'tutor@example.invalid','MAIL_PERSONAL'=>'personal@example.invalid']]]]);
+$tutorDb=new Cur010TestPDO([['SELECT `ANY`,MES,CURS,ESTAT',[2026,'12','ABC'],[$tutorEdition]],['SELECT DISTINCT p.DNI',[7,'T1'],[['DNI'=>'T1','NOM'=>'Tutor','COGNOMS'=>'Prova','MAIL_PRISMA'=>'tutor@example.invalid','MAIL_PERSONAL'=>'personal@example.invalid']]]]);
 $tutorRead=$s::read($tutorDb,$tutorIntent,fn()=>true);
 $tutor=$s::build($tutorRead,$dates,$mail,null);
 eq($tutor['previous_state'],'ANUL·LAT','reopening preserves origin');
 eq($tutor['students'],[],'pending tutor only');
 eq($tutor['tutors'][0]['id'],'T1','exact tutor');
+eq($tutor['tutors'][0]['surname'],'Prova','original tutor surname');
 echo "CUR010 scoped snapshot OK\n";
