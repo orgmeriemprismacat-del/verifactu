@@ -20,3 +20,16 @@
 .course-status td span.lightRed{background:var(--lightRed,#f6cccc)}
 .course-status td span.lightPurple{background:var(--lightPurple,#e1d5f3)}
 .course-status #resultats-cerca{overflow-x:auto}
+
+.course-status #th-estat{min-width:105px}
+.course-status #th-codi{min-width:100px}
+.course-status #course-status-preview{overflow-x:auto}
+.course-status .course-status-state{display:inline-block;min-width:105px;border:1px solid transparent;border-radius:.25rem;padding:.3rem .6rem;color:#20252a;font-weight:600}
+.course-status button.course-status-state{cursor:pointer}
+.course-status button.course-status-state:focus-visible{outline:2px solid currentColor;outline-offset:3px}
+.course-status .course-status-state.lightGreen{background:var(--lightGreen,#c9ead2)}
+.course-status .course-status-state.lightOrange{background:var(--lightOrange,#ffe1ad)}
+.course-status .course-status-state.lightRed{background:var(--lightRed,#f6cccc)}
+.course-status .course-status-state.lightPurple{background:var(--lightPurple,#e1d5f3)}
+.course-status .course-status-state.course-status-changed{border:2px dashed currentColor}
+.course-status .course-status-original{display:block;margin-top:.2rem}
