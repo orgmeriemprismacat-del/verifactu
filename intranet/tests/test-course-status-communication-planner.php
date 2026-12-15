@@ -15,9 +15,10 @@ $s = [
     'month_text' => 'de març', 'start_date_text' => 'el 3 de març',
     'start_date_label' => '3 de març', 'opening_text' => 'Dilluns', 'decision_day' => 'dilluns',
     'next_dates' => ['5 de maig <prova>'],
-    'mail' => ['secretary' => 'secretary@example.invalid', 'archive' => 'archive@example.invalid',
+    'mail' => ['secretary' => 'secretary@example.invalid', 'secretary_name' => 'Secretaria PrisMa',
+        'signature_name' => 'Operadora Prova', 'signature_department' => 'Secretaria', 'archive' => 'archive@example.invalid',
         'support' => 'support@example.invalid', 'it' => 'it@example.invalid'],
-    'tutors' => [['id' => 't1', 'name' => 'Tutor <prova>',
+    'tutors' => [['id' => 't1', 'name' => 'Tutor <prova>', 'surname' => 'Cognom',
         'corporate_email' => 'tutor@example.invalid', 'personal_email' => 'personal@example.invalid'],
         ['name' => 'PENDENT']],
     'students' => [['id' => 'a1', 'name' => 'Alumne', 'surname' => 'Prova',
@@ -33,6 +34,11 @@ $pending = $p->preview($s);
 check(count($pending['messages']) === 2, 'Pending tutor only');
 check(count($pending['reminders']) === 1, 'Separate pending students workflow');
 check($pending['messages'][0]['reply_to'] === 'tutor@example.invalid', 'Legacy internal Reply-To');
+check($pending['messages'][0]['reply_to_name'] === 'Tutor <prova> Cognom', 'Original tutor Reply-To display name');
+check($pending['messages'][0]['recipient_name'] === 'Secretaria PrisMa', 'Original archive display name');
+check($pending['messages'][1]['recipient_name'] === 'Tutor <prova> Cognom', 'Original tutor display name');
+check($pending['messages'][1]['from_name'] === 'Secretaria PrisMa', 'Original From name');
+check($pending['messages'][1]['signature_name'] === 'Operadora Prova' && $pending['messages'][1]['signature_department'] === 'Secretaria', 'Original operator signature data');
 check(in_array('PENDING_STUDENTS_NOTIFIED', $pending['messages'][0]['requires'], true), 'No premature assurance');
 check($pending['delivery_enabled'] === false, 'Preview cannot deliver');
 check($pending === $p->preview($s), 'Deterministic replay');
@@ -42,8 +48,12 @@ $s['target_state'] = 'ACTIU';
 $active = $p->preview($s);
 check(count($active['messages']) === 9, 'Five tutor and four student envelopes');
 check($active['messages'][0]['reply_to'] === 'secretary@example.invalid', 'Active internal Reply-To');
+check($active['messages'][1]['recipient_name'] === 'Suport PrisMa', 'Original support name');
+check($active['messages'][2]['recipient_name'] === 'Suport Informàtic PrisMa', 'Original IT name');
+check($active['messages'][0]['reply_to_name'] === 'Secretaria PrisMa', 'Original active Reply-To name');
 $student = array_values(array_filter($active['messages'], fn($m) => $m['recipient_role'] === 'STUDENT'));
-check(str_contains($student[0]['html'], 'començava el 3 de març'), 'Original date with article');
+check(str_contains($student[0]['html'], 'començava el <strong>3 de març</strong>'), 'Original date with article and emphasis');
+check(str_contains($student[0]['html'], "style='color: #496BAA'"), 'Original course title color');
 check(str_contains($student[0]['html'], 'del dia <strong>3 de març</strong>'), 'Original date without duplicated article');
 check(str_contains($active['messages'][0]['html'], "style='color: #496baa'"), 'Original tutor emphasis');
 check(str_contains($student[0]['html'], '[URL_PAGAMENT_CONFIRMADA]'), 'Pending link placeholder');
@@ -145,6 +155,8 @@ check(count($cancel['messages']) === 9, 'Cancellation envelopes');
 check(in_array('CANCELLATION_STUDENTS_NOTIFIED', $cancel['messages'][0]['requires'], true), 'Tutor gate');
 $student = array_values(array_filter($cancel['messages'], fn($m) => $m['recipient_role'] === 'STUDENT'));
 check(str_contains($student[0]['html'], '25%'), 'Original paid template');
+check(str_contains($student[0]['html'], 'el <strong>3 de març</strong>'), 'Original cancellation date emphasis');
+check($student[0]['recipient_name'] === 'Alumne Prova', 'Original student display name');
 check(!str_contains($student[1]['html'], '25%'), 'Original unpaid template');
 check(!str_contains($student[0]['html'], '[NOM_ALUMNE]'), 'Substitution');
 check(!in_array('CANCELLATION_POLICY_APPROVED', $student[0]['requires'], true), 'Communication is not blocked by individual economic approval');
