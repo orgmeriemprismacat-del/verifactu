@@ -52,7 +52,7 @@ $stage=fn(string $s)=>['SELECT ESTAT, ID_AULA FROM curs',$legacy,[['ESTAT'=>$s,'
 $tutor=['JOIN rel_cuho',[7],[['DNI'=>'TEST_TUTOR','NOM'=>'Fixture']]];
 $pendingSteps=[$engines,$state('1'),$stage('1'),['SELECT codi_udg FROM cursos',$legacy,[['codi_udg'=>null]]],$tutor,
     ['UPDATE curs SET ESTAT=', ['P',...$legacy,'1'],[],1],
-    ['UPDATE cursos SET codi_udg=', ['#',...$legacy],[],1]];
+    ['UPDATE cursos SET codi_udg=', ['#',...$legacy,'#'],[],1]];
 $ready=function(PDO $tx,array $command) use($id,$ed): bool {
     eq($tx->inTransaction(),true,'readiness under lock');
     eq(end($tx->events),'SELECT '.chr(96).'ANY'.chr(96).',MES,CURS,ESTAT','edition read first');
@@ -74,12 +74,32 @@ eq($notices[0]['type'],'TUTOR_PENDING','notice type');eq($notices[0]['event_id']
 $activeSteps=[$engines,$state('P'),$stage('P'),['SELECT codi_udg FROM cursos',$legacy,[['codi_udg'=>'#']]],$tutor,
     ['SELECT ID, ', $legacy,[['ID'=>9,'INSC CURS'=>'0','correu_pendent_inici'=>'1','correu_pendent_inici_gen'=>'0']]],
     ['UPDATE curs SET ESTAT=', ['1',...$legacy,'P'],[],1],
-    ['UPDATE cursos SET codi_udg=', [null,...$legacy],[],1],$state('1')];
+    ['UPDATE cursos SET codi_udg=', [null,...$legacy,null],[],1],$state('1')];
 $db=new CourseStateCompositionDb($activeSteps);$notices=[];
 $m=new IntranetCourseStateManager($db,$notice,$ready);
 $result=$m->confirm('operator',$ed,'PENDENT','ACTIU','',$id,null);
 eq($result['notices_staged'],2,'active count');eq(array_column($notices,'type'),['TUTOR_ACTIVATED','STUDENT_ACTIVATED'],'active notices');
 eq($db->steps,[],'active SQL consumed');eq(end($db->events),'COMMIT','active commit');
+
+// The existing approved academic reopening uses the SAME handler.
+// No cancelled enrollment is revived. An X row never enters the notice selector.
+foreach (['1'=>'ACTIU','P'=>'PENDENT'] as $target=>$label) {
+    $target=(string)$target;
+    $steps=[$engines,$state('0'),$stage('0'),['SELECT codi_udg FROM cursos',$legacy,[['codi_udg'=>null]]],$tutor];
+    if ($target==='1') $steps[]=['SELECT ID, ', $legacy,[]];
+    $steps[]=['UPDATE curs SET ESTAT=', [$target,...$legacy,'0'],[],1];
+    if ($target==='P') $steps[]=['UPDATE cursos SET codi_udg=', ['#',...$legacy,'#'],[],1];
+    $steps[]=$state($target);
+    $db=new CourseStateCompositionDb($steps);$notices=[];
+    $m=new IntranetCourseStateManager($db,$notice,$ready);
+    $result=$m->confirm('operator',$ed,'ANUL·LAT',$label,'',$id,null);
+    eq($result['state'],$label,'reopen state');
+    eq(count($notices),1,'only tutor when no eligible students');
+    eq($notices[0]['previous_state'],'0','real cancelled origin');
+    eq($notices[0]['target_state'],$target,'reopen target');
+    eq($db->steps,[],'reopen uses only expected academic SQL');
+    eq(end($db->events),'COMMIT','reopen committed');
+}
 
 $never=fn()=>throw new LogicException('Unexpected port call');
 foreach (['P'=>'ALREADY_TARGET','0'=>'STALE_EDITION'] as $s=>$status) {
@@ -99,4 +119,4 @@ $m=new IntranetCourseStateManager($db,$never,fn()=>false);
 try { $m->confirm('operator',$ed,'ACTIU','PENDENT','',$id,null); throw new LogicException('Expected rejection'); }
 catch (RuntimeException $ex) { eq($ex->getCode(),503,'stale identity/fence rejected'); }
 eq(end($db->events),'ROLLBACK','readiness failure rollback');eq($db->steps,[],'no handler SQL');
-echo "6 composition scenarios PASS (fake PDO; no DB or SMTP)\n";
+echo "8 composition scenarios PASS (fake PDO; no DB or SMTP)\n";
