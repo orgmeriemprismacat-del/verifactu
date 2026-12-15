@@ -165,9 +165,9 @@ final class CourseStatusCommunicationPlanner
                 $method = $paid > 0 ? ' (' . self::h(self::field($a, 'payment_method_label')) . ')' : '';
                 $requires = ['TRANSITION_COMMITTED', 'ECONOMIC_SNAPSHOT_CONFIRMED', 'CONTENT_APPROVED'];
                 if ($to === 'ANUL·LAT') {
-                    // Preserve Template.php and existing template as preview only.
-                    // Policy approval is mandatory: old template offers a 25% discount
-                    // based solely on a positive payment, not individual-course eligibility.
+                    // Preserve the approved communication, including the conditional offer
+                    // and asterisk. Communicating options is not authorization to change
+                    // courses, dispose of reserved funds or execute a refund.
                     $dates = $s['next_dates'] ?? null;
                     if (!is_array($dates)) {
                         throw new InvalidArgumentException('Missing next dates');
@@ -182,7 +182,6 @@ final class CourseStatusCommunicationPlanner
                         '[TITOL]' => $course, '[EDICIO_MES]' => $monthText,
                         '[MES]' => $month, '[ANY]' => $year,
                     ]);
-                    $requires[] = 'CANCELLATION_POLICY_APPROVED';
                 } else {
                     $due = self::money($a, 'outstanding_cents');
                     $total = self::money($a, 'total_cents');
