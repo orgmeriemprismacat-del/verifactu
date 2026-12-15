@@ -138,6 +138,99 @@ final class Cur010ActivationPendingEffects
         return ['changed' => true, 'notices' => count($notices)];
     }
 
+    /**
+     * Candidat d'ACK postcommit. La crida és privada i ha de venir del
+     * projector del gestor comú, amb el journal bloquejat en la mateixa
+     * transacció WEB. No és una API per a un navegador o un webhook SMTP.
+     * El callback autoritatiu ha de confirmar l'event vigent (versió/fencing),
+     * l'acceptació REAL dels destinataris i, per al tutor, el lot complet.
+     * Sense aquest contracte integrat, no invocar.
+     * @param callable(PDO,array):bool $assertCurrentRealAck
+     */
+    public static function stageAcceptedNotice(
+        PDO $web, array $notice, callable $assertCurrentRealAck
+    ): string {
+        if (!$web->inTransaction() || $web->getAttribute(PDO::ATTR_ERRMODE) !== PDO::ERRMODE_EXCEPTION) {
+            throw new LogicException('CUR010_TRANSACTION_REQUIRED');
+        }
+        $type = $notice['type'] ?? null;
+        $target = match ($type) {
+            'TUTOR_PENDING' => 'P',
+            'TUTOR_ACTIVATED', 'STUDENT_ACTIVATED' => '1',
+            default => throw new InvalidArgumentException('CUR010_ACK_TYPE_INVALID'),
+        };
+        $year = $notice['year'] ?? null;
+        $month = $notice['month'] ?? null;
+        $course = $notice['course'] ?? null;
+        if (!is_int($year) || $year < 2000 || $year > 2100
+            || !is_string($month) || !preg_match('/^(0[1-9]|1[0-2])$/D', $month)
+            || !is_string($course) || !preg_match('/^[A-Za-z0-9_-]{1,50}$/D', $course)
+            || ($notice['target_state'] ?? null) !== $target
+            || !is_string($notice['event_id'] ?? null)
+            || !is_string($notice['key'] ?? null)
+            || !preg_match('/^[a-f0-9]{64}$/D', $notice['key'])) {
+            throw new InvalidArgumentException('CUR010_ACK_INVALID');
+        }
+        self::noticePlan($notice['event_id'], $target, [], []);
+        $edition = [$year, $month, $course];
+        $rows = self::rows($web, 'SELECT ESTAT, ID_AULA FROM curs WHERE ANY=? AND MES=? AND CURS=? FOR UPDATE', $edition);
+        if (count($rows) !== 1 || (string) $rows[0]['ESTAT'] !== $target
+            || (int) $rows[0]['ID_AULA'] !== ($notice['classroom_id'] ?? null)
+            || $assertCurrentRealAck($web, $notice) !== true) {
+            return 'REVIEW';
+        }
+        if ($type === 'TUTOR_ACTIVATED') {
+            return 'NO_FLAG';
+        }
+        if ($type === 'STUDENT_ACTIVATED') {
+            $id = $notice['enrollment_id'] ?? null;
+            if (!is_int($id) || $id < 1) {
+                throw new InvalidArgumentException('CUR010_ACK_ENROLLMENT_INVALID');
+            }
+            $students = self::rows($web, "SELECT `INSC CURS`, correu_pendent_inici,
+                correu_pendent_inici_gen FROM inscripcions
+                WHERE ID=? AND ANY=? AND MES=? AND CURS=? FOR UPDATE", [$id, ...$edition]);
+            if (count($students) !== 1 || (string) $students[0]['INSC CURS'] !== '0') {
+                return 'REVIEW';
+            }
+            if ((string) $students[0]['correu_pendent_inici'] === 'X') {
+                return 'ALREADY_APPLIED';
+            }
+            if (!self::studentEligible($students[0])) {
+                return 'REVIEW';
+            }
+            $s = $web->prepare("UPDATE inscripcions SET correu_pendent_inici='X'
+                WHERE ID=? AND ANY=? AND MES=? AND CURS=? AND `INSC CURS`='0'
+                AND (correu_pendent_inici='1' OR correu_pendent_inici_gen='1')");
+            if (!$s->execute([$id, ...$edition]) || $s->rowCount() !== 1) {
+                throw new RuntimeException('CUR010_ACK_WRITE_FAILED');
+            }
+            return 'APPLIED';
+        }
+        // El flag és comú a l'edició, no per tutor. El gestor ha d'acreditar
+        // que tots els avisos del lot han estat acceptats. No propagar un
+        // flag a una altra edició per una relació d'aula compartida.
+        $aula = (int) $rows[0]['ID_AULA'];
+        $owners = self::rows($web, 'SELECT ANY, MES, CURS FROM curs WHERE ID_AULA=? FOR UPDATE', [$aula]);
+        if (count($owners) !== 1) {
+            return 'REVIEW';
+        }
+        $legacy = self::rows($web, 'SELECT avisar_tutor FROM cursos WHERE ANY=? AND MES=? AND CURS=? FOR UPDATE', $edition);
+        $classrooms = self::rows($web, 'SELECT avisar_tutor FROM aula WHERE ID_AULA=? FOR UPDATE', [$aula]);
+        if (!$legacy || !$classrooms) {
+            return 'REVIEW';
+        }
+        $s = $web->prepare('UPDATE cursos SET avisar_tutor=1 WHERE ANY=? AND MES=? AND CURS=?');
+        if (!$s->execute($edition)) {
+            throw new RuntimeException('CUR010_ACK_WRITE_FAILED');
+        }
+        $s = $web->prepare('UPDATE aula SET avisar_tutor=1 WHERE ID_AULA=?');
+        if (!$s->execute([$aula])) {
+            throw new RuntimeException('CUR010_ACK_WRITE_FAILED');
+        }
+        return 'APPLIED';
+    }
+
     private static function rows(PDO $web, string $sql, array $args): array
     {
         $s = $web->prepare($sql);

@@ -4522,3 +4522,10 @@ Decisió detallada: DEC-UC118-GRUP-CONFIRMACIO-PAGAMENT-2026-11-17-01.md. IMPLEM
 ## 2026-12-14 · DEC-INTRA-CUR011-IMPORT-2026-12-14-01 · Recuperació de duplicats a main
 
 **ACORDADA expressament per Meriem:** importar el necessari a main i adaptar-ho al nou entorn. Abast de consulta original CUR-011 en DEV, sense canvi de regles fiscals, permisos o desplegament. Solució tècnica i límits: [dossier CUR-011](../../documentacio/07-operacio-i-desplegaments/INTRA-DEV-DUPLICATS-CUR011-2026-12-14.md); [inventari](../03-inventaris/inventari-funcional-intranet.md). Les ampliacions funcionals i criteris dubtosos no es consideren aprovats.
+
+
+## DEC-CUR010-ACTIU-PENDENT-2026-12-15-01 — Abast transitori i coordinació
+
+**ACORDADA expressament per Meriem el 15/12/2026** (instrucció de treball de la funcionalitat CUR-010): recuperar ACTIU/PENDENT en mode transitori, preservar l'operativa original compatible, reutilitzar PAY/OTP/IDPAG i contractes compartits; no recuperar els apartats d'avisos en paral·lel, no reactivar automàticament matrícules anul·lades ni modificar diners, PR independent sense merge ni deploy. Motiu: separar estats acadèmics dels econòmics i evitar regressions o duplicació. Es descarten restauració directa del mètode legacy, emissió de nous IDPAG i un motor fiscal paral·lel. No autoritza reobrir edicions anul·lades, enviar correu real ni activar flags.
+
+**PENDENT DE DECISIÓ** (no aprovat): abast dels flags de tutor/aula, reobertura d'edicions anul·lades, codi UDG real/drift, elegibilitat dels alumnes avisats amb INSC CURS 1/M, tractament del flag general, destinatari pagador i comportament dels avisos en concurrència. Propostes conservadores amb REVIEW sense moviments. Vegeu [contracte candidat](../../documentacio/03-contractes-i-integracions/CUR-010-ACTIU-PENDENT-TRANSITORI-2026-12-15.md), PR #2192, #1575 (paraigua), #2177/#2181/#2182 i DEC-PAY-ACCESS-OTP-2026-11-14-01. No substitueix decisions prèvies. DOCUMENTAT i IMPLEMENTAT PARCIAL en branca; PROVAT, VERIFICAT i DESPLEGAT: no acreditats; NO-GO fins conciliació amb gestor i servei de correu/PAY, validació de decisions i proves reals.
