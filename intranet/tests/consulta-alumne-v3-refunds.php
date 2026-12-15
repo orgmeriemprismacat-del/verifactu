@@ -13,13 +13,21 @@ $rows = IntranetEnrollmentRefundSummary::project([
     ['state'=>'COMPLETED', 'confirmed_cents'=>1000, 'reserved_cents'=>0] + $case,
 ], [42=>true], 'TEST');
 if (count($rows)!==3 || $rows[0]!==['case_id'=>null,'id'=>42,'reference'=>'DEV-1','label'=>'Pendent de retornar',
-        'open'=>true,'reserved'=>1000,'authorized'=>1000,'confirmed'=>0] || $rows[1]['reserved']!==null || !$rows[1]['open']
-    || $rows[1]['authorized']!==null || $rows[1]['confirmed']!==null || $rows[2]['confirmed']!==1000 || $rows[2]['open'] || str_contains(json_encode($rows, JSON_THROW_ON_ERROR),'PRIVATE')) {
+        'open'=>true,'requested'=>1000,'pending_decision'=>null,'pending_return'=>1000,'reserved'=>1000,'authorized'=>1000,'confirmed'=>0] || $rows[1]['reserved']!==null || !$rows[1]['open']
+    || $rows[1]['requested']!==null || $rows[1]['pending_decision']!==null || $rows[1]['pending_return']!==null || $rows[1]['authorized']!==null || $rows[1]['confirmed']!==null || $rows[2]['confirmed']!==1000 || $rows[2]['open'] || str_contains(json_encode($rows, JSON_THROW_ON_ERROR),'PRIVATE')) {
     throw new RuntimeException('Scope or shared reservation error');
 }
 $split=IntranetEnrollmentRefundSummary::project([['requested_cents'=>2000,'decision_lots'=>['PRIVATE']]+$case],[42=>true],'TEST');
 if ($split[0]['label']!=='Retorn parcial autoritzat' || isset($split[0]['decision_lots'])) {
     throw new RuntimeException('Partial authorization projection');
+}
+$decision=IntranetEnrollmentRefundSummary::project([['state'=>'DECISION_REQUIRED','authorized_cents'=>0]+$case],[42=>true],'TEST')[0];
+if ($decision['pending_decision']!==1000 || $decision['pending_return']!==0 || $decision['confirmed']!==0) {
+    throw new RuntimeException('Reservation is not a return authorization');
+}
+$partial=IntranetEnrollmentRefundSummary::project([['state'=>'PARTIAL','confirmed_cents'=>400,'reserved_cents'=>600]+$case],[42=>true],'TEST')[0];
+if ($partial['pending_return']!==600 || $partial['pending_decision']!==null || $partial['confirmed']!==400) {
+    throw new RuntimeException('Partial return projection');
 }
 foreach ([['confirmed_cents'=>1001],['authorized_cents'=>'10'],['enrollment_ids'=>['42']], ['reserved_cents'=>-1], ['state'=>'NEW']] as $invalid) {
     try {

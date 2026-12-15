@@ -92,6 +92,10 @@ final class IntranetEnrollmentRefundSummary
                     'case_id' => is_string($uuid) && preg_match('/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/D', $uuid) ? $uuid : null,
                     'id' => $id, 'reference' => $case['reference'], 'label' => $label,
                     'open' => !in_array($state, ['COMPLETED','CANCELLED'], true),
+                    // Only the canonical case amounts, never an available balance or a new obligation.
+                    'requested' => $individual ? $requested : null,
+                    'pending_decision' => $individual && $state === 'DECISION_REQUIRED' ? $reserved : null,
+                    'pending_return' => $individual ? $authorized - $confirmed : null,
                     'reserved' => $individual ? $reserved : null,
                     'authorized' => $individual ? $authorized : null,
                     'confirmed' => $individual ? $confirmed : null,

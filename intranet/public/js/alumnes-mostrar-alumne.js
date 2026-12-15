@@ -178,13 +178,17 @@
         });
     }
 
-    // One scoped read per student. No case history or other students in the browser.
+    // One scoped summary per student. Full history and decisions remain in the canonical FAC044 case.
     var refundSummary = null, refundRequest = null;
     function renderRefunds() {
         var root = $('#resultats-cerca');
         root.find('.v3-refund-badge').remove();
         var panels = $('.v3-refund-panel').empty();
-        if (!refundSummary || refundSummary.enabled !== true) return;
+        if (!refundSummary) {
+            if ($('meta[name="prisma-refund-summary"]').length) panels.text('Consultant els expedients de devolució…');
+            return;
+        }
+        if (refundSummary.enabled !== true) return;
         var items = refundSummary.items;
         if (Array.isArray(items)) {
             root.find('.cns-academic-enrollment').each(function () {
@@ -203,15 +207,16 @@
             var related = Array.isArray(items) ? items.filter(function (item) {
                 return String(item.id) === academicEnrollmentId;
             }) : null;
-            if (related && !related.length) return;
-            panel.append('<strong>Devolucions relacionades</strong>');
+            panel.append('<strong>Expedients de Gestió de devolucions</strong>');
+            if (related && !related.length) panel.append('<p>Cap expedient visible per a aquesta matrícula. Això no acredita disponibilitat de diners.</p>');
             if (!related) panel.append('<p>No s’han pogut consultar els expedients.</p>');
             else related.forEach(function (item) {
                 var detail = item.reserved === null ? ' · Expedient compartit' : '';
                 if (item.reserved !== null) {
-                    [['Autoritzat', item.authorized], ['Retorn confirmat', item.confirmed],
-                        ['Import reservat', item.reserved]].forEach(function (pair) {
-                        if (Number.isSafeInteger(pair[1]) && pair[1] > 0) {
+                    [['Import de l’expedient', item.requested], ['Import reservat', item.reserved],
+                        ['Pendent de decidir', item.pending_decision], ['Autoritzat', item.authorized],
+                        ['Pendent de retornar', item.pending_return], ['Retorn confirmat', item.confirmed]].forEach(function (pair) {
+                        if (Number.isSafeInteger(pair[1]) && pair[1] >= 0) {
                             detail += ' · ' + pair[0] + ' ' + (pair[1] / 100).toFixed(2).replace('.', ',') + ' €';
                         }
                     });
@@ -224,7 +229,9 @@
                         .text(item.reference).appendTo(line);
                 } else line.text(item.reference);
                 line.append(document.createTextNode(' · ' + item.label + detail));
+                if (item.reserved === null) line.append(document.createTextNode(' · Imports no atribuïbles individualment.'));
             });
+            if (related && related.length) panel.append('<p class="mb-1">Obre la referència de l’expedient per consultar l’origen dels cobraments, les factures, la cobertura fiscal i l’historial, o resoldre’l segons els permisos de Gestió de devolucions. Una autorització no és un retorn efectuat.</p>');
             panel.append('<a href="/gestio/devolucions/" target="_blank" rel="noopener noreferrer">Obre Gestió de devolucions en una altra pestanya</a> ',
                 $('<button type="button" class="btn btn-link btn-sm">Actualitza</button>').on('click', loadRefunds));
         });
@@ -234,15 +241,17 @@
         if (!dni || refundRequest || !$('meta[name="prisma-refund-summary"]').length) return;
         refundSummary = null;
         renderRefunds();
-        refundRequest = read('refund_summary', {dni: dni});
-        refundRequest.done(function (result) {
+        var request = read('refund_summary', {dni: dni});
+        refundRequest = request;
+        request.done(function (result) {
             if (version !== navigationVersion || currentDni !== dni) return;
             refundSummary = result;
             renderRefunds();
         }).fail(function (_, reason) {
             if (reason === 'abort' || version !== navigationVersion || currentDni !== dni) return;
-            $('.v3-refund-panel').text('Consulta de devolucions no disponible.');
-        }).always(function () { refundRequest = null; });
+            refundSummary = {enabled: true, items: null};
+            renderRefunds();
+        }).always(function () { if (refundRequest === request) refundRequest = null; });
     }
 
     function paymentSummary(body) {
