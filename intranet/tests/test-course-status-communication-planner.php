@@ -1,0 +1,67 @@
+<?php
+declare(strict_types=1);
+
+require_once __DIR__ . '/../app/CourseStatusCommunicationPlanner.php';
+
+function check(bool $ok, string $reason): void {
+    if (!$ok) {
+        throw new RuntimeException($reason);
+    }
+}
+$s = [
+    'operation_id' => 'op-fixture', 'edition_id' => 'edition-fixture',
+    'previous_state' => 'ACTIU', 'target_state' => 'PENDENT',
+    'course_title' => 'Curs <prova>', 'month' => '03', 'year' => '2027',
+    'month_text' => 'de març', 'start_date_text' => 'el 3 de març',
+    'opening_text' => 'Dilluns', 'decision_day' => 'dilluns',
+    'next_dates' => ['5 de maig <prova>'],
+    'mail' => ['secretary' => 'secretary@example.invalid', 'archive' => 'archive@example.invalid',
+        'support' => 'support@example.invalid', 'it' => 'it@example.invalid'],
+    'tutors' => [['id' => 't1', 'name' => 'Tutor <prova>',
+        'corporate_email' => 'tutor@example.invalid', 'personal_email' => 'personal@example.invalid'],
+        ['name' => 'PENDENT']],
+    'students' => [['id' => 'a1', 'name' => 'Alumne', 'surname' => 'Prova',
+        'document' => 'TEST1', 'email' => 'student@example.invalid', 'phone' => '000',
+        'paid_cents' => 1000, 'payment_method_label' => 'targeta de dèbit o crèdit',
+        'outstanding_cents' => 2000, 'total_cents' => 3000, 'pending_notice' => true],
+        ['id' => 'a2', 'name' => 'Segon', 'surname' => 'Prova', 'document' => 'TEST2',
+        'email' => 'student2@example.invalid', 'phone' => '000',
+        'paid_cents' => 0, 'outstanding_cents' => 0, 'total_cents' => 0, 'pending_notice' => true]],
+];
+$p = new CourseStatusCommunicationPlanner();
+$pending = $p->preview($s);
+check(count($pending['messages']) === 2, 'Pending tutor only');
+check(count($pending['reminders']) === 1, 'Separate pending students workflow');
+check($pending['messages'][0]['reply_to'] === 'tutor@example.invalid', 'Legacy internal Reply-To');
+check(in_array('PENDING_STUDENTS_NOTIFIED', $pending['messages'][0]['requires'], true), 'No premature assurance');
+check($pending['delivery_enabled'] === false, 'Preview cannot deliver');
+check($pending === $p->preview($s), 'Deterministic replay');
+check(str_contains($pending['messages'][0]['html'], '&lt;prova&gt;'), 'Escaped HTML');
+$s['previous_state'] = 'PENDENT';
+$s['target_state'] = 'ACTIU';
+$active = $p->preview($s);
+check(count($active['messages']) === 9, 'Five tutor and four student envelopes');
+check($active['messages'][0]['reply_to'] === 'secretary@example.invalid', 'Active internal Reply-To');
+$student = array_values(array_filter($active['messages'], fn($m) => $m['recipient_role'] === 'STUDENT'));
+check(str_contains($student[0]['html'], '[URL_PAGAMENT_CONFIRMADA]'), 'Pending link placeholder');
+check(!str_contains($student[1]['html'], 'Pendent de pagar'), 'No leaked balance from prior student');
+check(!str_contains($student[1]['html'], 'targeta de dèbit'), 'No leaked payment method');
+$s['target_state'] = 'ANUL·LAT';
+$cancel = $p->preview($s);
+check(count($cancel['messages']) === 9, 'Cancellation envelopes');
+check(in_array('CANCELLATION_STUDENTS_NOTIFIED', $cancel['messages'][0]['requires'], true), 'Tutor gate');
+$student = array_values(array_filter($cancel['messages'], fn($m) => $m['recipient_role'] === 'STUDENT'));
+check(str_contains($student[0]['html'], '25%'), 'Original paid template');
+check(!str_contains($student[1]['html'], '25%'), 'Original unpaid template');
+check(!str_contains($student[0]['html'], '[NOM_ALUMNE]'), 'Substitution');
+check(in_array('CANCELLATION_POLICY_APPROVED', $student[0]['requires'], true), 'Policy gate');
+$s['tutors'][0]['personal_email'] = 'tutor@example.invalid';
+check(count($p->preview($s)['messages']) === 8, 'Identical tutor mailboxes deduplicate');
+$s['students'][0]['email'] = 'bad';
+try {
+    $p->preview($s);
+    throw new RuntimeException('Invalid recipient accepted');
+} catch (InvalidArgumentException $expected) {
+    // No plan returned.
+}
+echo "Course status communication preview tests passed\n";
