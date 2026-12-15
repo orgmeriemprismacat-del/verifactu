@@ -187,7 +187,10 @@ final class HistoricalPaymentAccess
         $email = $notice['student_email'] ?? null;
         $due = $notice['outstanding_cents'] ?? null;
         $edition = $notice['edition_id'] ?? null;
-        if (!is_string($email) || !filter_var($email, FILTER_VALIDATE_EMAIL)
+        $expectedTotal = $notice['total_cents'] ?? null;
+        $expectedPaid = $notice['paid_cents'] ?? null;
+        if (!is_int($expectedTotal) || !is_int($expectedPaid) || $expectedPaid < 0 || $expectedTotal < $expectedPaid
+            || !is_string($email) || !filter_var($email, FILTER_VALIDATE_EMAIL)
             || !is_int($due) || $due <= 0 || !is_string($edition) || $edition === ''
             || !is_string($notice['operation_id'] ?? null)
             || !preg_match('/^[A-Za-z0-9._:-]{1,128}$/D', $notice['operation_id'])) {
@@ -210,13 +213,24 @@ final class HistoricalPaymentAccess
             || (string)$row['INSC CURS'] !== '0'
             || ((string)$row['ANY'] . (string)$row['CURS'] . (string)$row['MES']) !== $edition
             || strcasecmp(trim((string)$row['CORREU']), trim($email)) !== 0
-            || $total === null || $paid === null || $total - $paid !== $due) {
+            || $total === null || $paid === null || $total !== $expectedTotal || $paid !== $expectedPaid
+            || $total - $paid !== $due) {
+            throw new RuntimeException('HISTORICAL_NOTICE_SCOPE_CHANGED', 409);
+        }
+        // The notice is only valid for a currently active course edition.
+        $q = $this->web->prepare('SELECT ESTAT FROM curs WHERE `ANY`=? AND MES=? AND CURS=? LIMIT 2');
+        $q->execute([$row['ANY'], $row['MES'], $row['CURS']]);
+        $states = $q->fetchAll(PDO::FETCH_COLUMN);
+        if (count($states) !== 1 || (string)$states[0] !== '1') {
             throw new RuntimeException('HISTORICAL_NOTICE_SCOPE_CHANGED', 409);
         }
         if ($source === 'CURS') {
             (new PaymentAccessOtpService($this->sif, $this->web, $this->config))->assertInvitationContact($id, $idpag);
         } else {
             GroupedPaymentAccessOtpService::assertEnabled();
+            if ($source === 'GRUP') {
+                (new GroupSchoolPayerTakeoverGuard())->assertOriginalGroupCheckoutAllowed($this->sif, $idpag);
+            }
             GroupedPaymentAccessIdentity::contact($this->sif, $this->web, ['source'=>$source, 'idpag'=>$idpag]);
         }
         $url = (new CoursePaymentContinuationLink())->bookmarkableInvitationUrl($this->web, $idpag, $environment, $source);
