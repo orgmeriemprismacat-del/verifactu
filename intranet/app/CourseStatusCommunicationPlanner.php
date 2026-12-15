@@ -115,6 +115,100 @@ final class CourseStatusCommunicationPlanner
         return ['intent_key' => $intent['key']] + $plan;
     }
 
+
+    /**
+     * Preview from the mass-cancellation owner's committed manifest (#2193/#2188).
+     * The owner must reconstruct both inputs from the same authoritative event,
+     * not from the optional UI preview, current list of X rows, or POST fields.
+     * Each child is bound to the #2193 correlation key and #2113 academic result.
+     * These checks do not prove a database commit; this is not a sender.
+     */
+    public function previewCommittedCancellation(array $event, array $snapshot): array
+    {
+        $op = self::field($event, 'operation_id');
+        if (!preg_match('/^[A-Za-z0-9._:-]{1,80}$/D', $op)
+            || ($event['edition_committed'] ?? null) !== true
+            || ($event['target_state'] ?? null) !== 'ANUL·LAT'
+            || !in_array($event['previous_state'] ?? null, ['ACTIU', 'PENDENT'], true)) {
+            throw new InvalidArgumentException('Cancellation edition not confirmed');
+        }
+        foreach (['operation_id', 'edition_id', 'year', 'month', 'course_code', 'previous_state', 'target_state'] as $field) {
+            if (self::field($event, $field) !== self::field($snapshot, $field)) {
+                throw new InvalidArgumentException('Cancellation snapshot scope mismatch');
+            }
+        }
+        if (!is_array($event['children'] ?? null) || !is_array($snapshot['students'] ?? null)
+            || !is_array($snapshot['tutors'] ?? null)) {
+            throw new InvalidArgumentException('Incomplete cancellation inventory');
+        }
+        $children = [];
+        foreach ($event['children'] as $child) {
+            $id = $child['enrollment_id'] ?? null;
+            if (!is_int($id) || $id < 1 || isset($children[$id])
+                || ($child['original_state'] ?? null) !== '0'
+                || ($child['child_key'] ?? null) !== 'CUR010-' . hash('sha256', $op . ':' . $id)) {
+                throw new InvalidArgumentException('Invalid cancellation child binding');
+            }
+            $children[$id] = $child;
+        }
+        $students = [];
+        foreach ($snapshot['students'] as $row) {
+            $id = self::field($row, 'id');
+            if (!isset($children[$id]) || isset($students[$id]) || (string) $children[$id]['enrollment_id'] !== $id) {
+                throw new InvalidArgumentException('Cancellation recipient outside committed manifest');
+            }
+            $students[$id] = $row;
+        }
+        if (count($children) !== count($students)) {
+            throw new InvalidArgumentException('Cancellation recipient inventory incomplete');
+        }
+        ksort($children, SORT_NUMERIC);
+        $messages = [];
+        $held = [];
+        $studentKeys = [];
+        foreach ($children as $id => $child) {
+            $row = $students[$id];
+            $academic = $child['academic'] ?? [];
+            // The producer resolves ownership and the preserved amount before
+            // cancellation. A fiscal decision or refund is not a prerequisite
+            // for informing an academically cancelled student.
+            if (($child['economic_snapshot_confirmed'] ?? null) !== true
+                || !in_array($academic['legacy_status'] ?? null, ['CANCELLED', 'ALREADY_CANCELLED'], true)
+                || !in_array($academic['moodle_status'] ?? null, ['REVOKED', 'NOT_ENROLLED', 'NOT_APPLICABLE'], true)
+                || ($child['academic_committed'] ?? null) !== true
+                || ($child['individual_notice_excluded'] ?? null) !== true
+                || !is_string($academic['recipient_hash'] ?? null)
+                || !hash_equals(hash('sha256', strtolower(trim(self::field($row, 'email')))), $academic['recipient_hash'])) {
+                $held[] = ['enrollment_id' => $id, 'status' => 'REVIEW'];
+                continue;
+            }
+            $scoped = $snapshot;
+            $scoped['students'] = [$row];
+            $scoped['tutors'] = [];
+            $plan = $this->preview($scoped);
+            foreach ($plan['messages'] as $message) {
+                $message['cancellation_child_key'] = $child['child_key'];
+                if ($message['recipient_role'] === 'STUDENT') {
+                    $studentKeys[] = $message['idempotency_key'];
+                }
+                $messages[] = $message;
+            }
+        }
+        // The original tutor text says all students have been informed.
+        // Do not plan it for a partial lot. Even a complete preview is not
+        // delivery evidence: the shared sender must check REAL student ACKs.
+        if ($held === []) {
+            $scoped = $snapshot;
+            $scoped['students'] = [];
+            $plan = $this->preview($scoped);
+            foreach ($plan['messages'] as $message) {
+                $message['student_ack_keys'] = $studentKeys;
+                $messages[] = $message;
+            }
+        }
+        return ['messages' => $messages, 'held' => $held, 'delivery_enabled' => false];
+    }
+
     /**
      * Return preview-only envelopes. No caller may interpret this as send authorization.
      * Invalid or unapproved data fail closed (no partial plan returned).
