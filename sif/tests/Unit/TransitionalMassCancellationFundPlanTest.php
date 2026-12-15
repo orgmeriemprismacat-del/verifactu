@@ -38,10 +38,25 @@ final class TransitionalMassCancellationFundPlanTest
         return [$source,$view,$lots];
     }
 
+    public function testIdentityMatchesFac044AndSurvivesRetryEvent():void
+    {
+        $edition='CURS-123/2026-12-A';
+        $expected='ANUL_CURS:'.hash('sha256',json_encode([$edition,17],JSON_THROW_ON_ERROR));
+        Assert::same($expected,Plan::originKey($edition,17,self::id(99)));
+        Assert::same($expected,Plan::originKey($edition,17,self::id(100)));
+        Assert::same(false,$expected===Plan::originKey($edition,18,self::id(99)));
+        Assert::same(false,$expected===Plan::originKey('CURS-123/2026-12-B',17,self::id(99)));
+        foreach (['',str_repeat('x',161)] as $invalid) {
+            $failed=false;
+            try {Plan::originKey($invalid,17,self::id(99));} catch (\DomainException) {$failed=true;}
+            Assert::same(true,$failed);
+        }
+    }
+
     public function testIntakeExactLotsAndPhysicalRoots():void
     {
         [$source,$view,$lots]=self::fixture();
-        $p=Plan::intake(5,17,self::id(99),$source,$view,array_reverse($lots,true));
+        $p=Plan::intake('edition-5',17,self::id(99),$source,$view,array_reverse($lots,true));
         Assert::same('RESERVATION_PROPOSAL',$p['status']);
         Assert::same(10000,$p['reserve_cents']);
         Assert::same(17,$p['lots'][self::id(3)]['enrollment_id']);
@@ -50,8 +65,8 @@ final class TransitionalMassCancellationFundPlanTest
             $p['receipt_attributions'][self::id(2)]['uuid_payment']);
         Assert::same(false,$p['executable']);
         Assert::same(false,$p['monetary_effect']);
-        Assert::same($p,Plan::intake(5,17,self::id(99),$source,$view,$lots));
-        Assert::same(false,Plan::originKey(5,18,self::id(99))===$p['origin_key']);
+        Assert::same($p,Plan::intake('edition-5',17,self::id(99),$source,$view,$lots));
+        Assert::same(false,Plan::originKey('edition-5',18,self::id(99))===$p['origin_key']);
     }
 
     public function testReviewOnMissingEvidenceOrExistingReservation():void
@@ -69,7 +84,7 @@ final class TransitionalMassCancellationFundPlanTest
             [$s,['reserved_cents'=>1000,'available_cents'=>9000]+$v,$lots],
             [$s,['status'=>'REVIEW']+$v,$lots],
         ] as [$source,$view,$parts]) {
-            $p=Plan::intake(5,17,self::id(99),$source,$view,$parts);
+            $p=Plan::intake('edition-5',17,self::id(99),$source,$view,$parts);
             Assert::same('REVIEW',$p['status']);
             Assert::same(0,$p['reserve_cents']);
             Assert::same([],$p['lots']);
@@ -83,7 +98,7 @@ final class TransitionalMassCancellationFundPlanTest
             'receipt_attributions_by_lot'=>[]];
         $v=['status'=>'CALCULATED','held_cents'=>0,'protected_cents'=>0,
             'reserved_cents'=>0,'available_cents'=>0,'available_by_lot'=>[]];
-        $p=Plan::intake(5,17,self::id(99),$s,$v,[]);
+        $p=Plan::intake('edition-5',17,self::id(99),$s,$v,[]);
         Assert::same('NO_MONETARY_CASE',$p['status']);
         Assert::same('REVIEW_FISCAL_COVERAGE',$p['fiscal_status']);
         Assert::same(false,$p['monetary_effect']);
@@ -96,7 +111,7 @@ final class TransitionalMassCancellationFundPlanTest
         $own=[$a=>4000,$b=>3500]; // another case owns the third lot
         $v=['reserved_cents'=>10000,'available_cents'=>0,
             'available_by_lot'=>[$a=>0,$b=>0,$c=>0]]+$v;
-        $case=['case_id'=>self::id(50),'origin_key'=>hash('sha256',Plan::originKey(5,17,$event),true),
+        $case=['case_id'=>self::id(50),'origin_key'=>hash('sha256',Plan::originKey('edition-5',17,$event),true),
             'enrollment_id'=>17,'version'=>2,'state'=>'DECISION_REQUIRED',
             'authorized_cents'=>0,'confirmed_cents'=>0,'requested_cents'=>7500,'reserved_cents'=>7500];
         foreach ([
@@ -107,7 +122,7 @@ final class TransitionalMassCancellationFundPlanTest
             ['REFUND_PARTIAL',[$a=>3000],null,false,'REMAINDER_DECISION_PENDING',3000,4500],
             ['TRANSFER',[$b=>3500],18,false,'RESERVED_TRANSFER_HANDOFF_NOT_WIRED',3500,4000],
         ] as [$action,$parts,$dest,$agreed,$reason,$total,$remaining]) {
-            $p=Plan::resolution(5,17,$event,$case,2,$s,$v,$held,$own,$action,$parts,$dest,$agreed);
+            $p=Plan::resolution('edition-5',17,$event,$case,2,$s,$v,$held,$own,$action,$parts,$dest,$agreed);
             Assert::same('REVIEW',$p['status']);
             Assert::same($reason,$p['reason']);
             Assert::same($total,$p['selected_cents']);
@@ -124,7 +139,7 @@ final class TransitionalMassCancellationFundPlanTest
             [['state'=>'AUTHORIZED']+$case,2,'TRANSFER',[$a=>1000],18,false],
             [['enrollment_id'=>18]+$case,2,'TRANSFER',[$a=>1000],18,false],
         ] as [$row,$version,$action,$parts,$dest,$agreed]) {
-            $p=Plan::resolution(5,17,$event,$row,$version,$s,$v,$held,$own,$action,$parts,$dest,$agreed);
+            $p=Plan::resolution('edition-5',17,$event,$row,$version,$s,$v,$held,$own,$action,$parts,$dest,$agreed);
             Assert::same('REVIEW',$p['status']);
             Assert::same(0,$p['selected_cents']);
             Assert::same([],$p['receipt_attributions']);
