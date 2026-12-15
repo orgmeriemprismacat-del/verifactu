@@ -170,13 +170,24 @@ final class CourseStatusCommunicationPlanner
             'production' => 'pay.prisma.cat',
             default => throw new InvalidArgumentException('Unknown PAY environment'),
         };
+        // A runtime resolver must receive the actual IDPAG and enrollment
+        // family. Preview fixtures may omit them; delivery preparation may not.
+        $idpag = $scope['idpag'] ?? null;
+        $type = $scope['enrollment_type'] ?? null;
+        if (!is_string($idpag) || !preg_match('/^[1-9][0-9]*$/D', $idpag)
+            || (string)(int)$idpag !== $idpag
+            || !is_string($type)
+            || !in_array($type, ['', 'I', 'R', 'P', 'G'], true)) {
+            throw new DomainException('PAY enrollment scope unavailable');
+        }
+        $route = in_array($type, ['P', 'G'], true) ? '/pagaments/' : '/pagament/';
         // One call, never separately for the archive. Resolver must be the
         // existing authorized PAY service, not a local token generator.
         $url = $resolvePaymentLink($scope, $environment);
         $parts = is_string($url) ? parse_url($url) : false;
         if (!is_array($parts) || ($parts['scheme'] ?? null) !== 'https'
             || ($parts['host'] ?? null) !== $host
-            || !in_array($parts['path'] ?? null, ['/pagament/', '/pagaments/'], true)
+            || ($parts['path'] ?? null) !== $route
             || !isset($parts['fragment']) || $parts['fragment'] === ''
             || isset($parts['user']) || isset($parts['pass']) || isset($parts['port']) || isset($parts['query'])
             || preg_match('/[\\x00-\\x20\\x7f]/', $url)) {
@@ -475,6 +486,10 @@ final class CourseStatusCommunicationPlanner
                             'operation_id' => $op, 'edition_id' => $edition,
                             'enrollment_id' => $id, 'outstanding_cents' => $due,
                             'student_email' => $email,
+                            // #2192 already reads these values from the actual
+                            // enrollment and binds the economic result to IDPAG.
+                            'idpag' => $a['idpag'] ?? null,
+                            'enrollment_type' => $a['enrollment_type'] ?? null,
                         ];
                         // ACTIU historically provides a payment link only. Do not invent a
                         // bank concept, payer or eligibility for a transfer in this preview.
