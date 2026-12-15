@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 
-/** CUR-010: read-only cancellation plan. No executable mutation port in this increment. */
+/** CUR-010: optional read-only cancellation preview, not a required UI step. No mutation port. */
 final class CourseCancellationPreview
 {
     private const BLOCKERS = [
@@ -37,7 +37,8 @@ final class CourseCancellationPreview
                 || !is_bool($row['invoice_hint'] ?? null) || !is_bool($row['payment_link_hint'] ?? null)) {
                 throw new InvalidArgumentException('Matrícula duplicada o evidència WEB inconsistent', 409);
             }
-            $active = in_array($row['state'], ['0','1','M'], true);
+            // Preserve the original pre-start selection. Other open states are review only.
+            $active = $row['state'] === '0';
             $closed = in_array($row['state'], ['X','C'], true);
             $rows[$row['id']] = [
                 'id' => $row['id'], 'state' => $row['state'],

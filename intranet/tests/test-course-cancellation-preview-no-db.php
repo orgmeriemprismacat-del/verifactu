@@ -12,8 +12,8 @@ foreach (['0','1','M','X','C','?'] as $i=>$state) {
         'invoice_hint'=>$i===1,'payment_link_hint'=>$i===0];
 }
 $p=CourseCancellationPreview::build($fixture);
-check($p['counts']['academic_cancellations']===3,'includes 0/1/M');
-check($p['counts']['closed']===2 && $p['counts']['review']===1,'closed and unknown');
+check($p['counts']['academic_cancellations']===1,'preserves only state 0');
+check($p['counts']['closed']===2 && $p['counts']['review']===3,'closed preserved; states 1/M and unknown review only');
 check($p['counts']['invoice_hints']===1 && $p['enrollments'][1]['fiscal_action']==='CHECK_COVERAGE','invoice before payment');
 check($p['enrollments'][0]['available_cents']===null,'WEB not authority');
 check($p['enrollments'][1]['economic_action']==='READ_SIF_AND_REVIEW','zero WEB not proof');

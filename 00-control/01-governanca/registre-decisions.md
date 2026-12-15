@@ -4527,3 +4527,8 @@ Decisió detallada: DEC-UC118-GRUP-CONFIRMACIO-PAGAMENT-2026-11-17-01.md. IMPLEM
 ## 2026-12-15 · DEC-INTRA-CUR010-ANULLACIO-TRANSITORI-2026-12-15-01
 
 **ACORDADA expressament per Meriem:** recuperar anul·lació acadèmica massiva d'Estat dels cursos amb confirmació, expedients/reserves compartits i recuperació de fallades; no SQL directe de baixa, ni motor paral·lel, rectificatives, compensacions, saldos comercials, devolucions automàtiques o AEAT. Seguir #2177. Alternativa legacy descartada per eludir controls. Contracte tècnic candidat i fiscalitat pendent de validació; execució bloquejada fins dependències acreditades. [Contracte i contrast](../../documentacio/03-contractes-i-integracions/CUR-010-ANULLACIO-MASSIVA-TRANSITORI-2026-12-15.md). No autoritza merge ni desplegament.
+
+
+### Aclariment 15/12/2026 · DEC-INTRA-CUR010-ANULLACIO-TRANSITORI-2026-12-15-01
+
+**ACORDADA expressament per Meriem:** preservar la selecció original `INSC CURS = '0'`. L'actualització acadèmica SQL és legítima dins del circuit compartit; la factura era font del mitjà de pagament en el model original. Adaptar reserves, recuperació i GET→POST. No imposar vista prèvia ni confirmació visual addicional al desament habitual. La proposta de resum d'impacte és opcional i PENDENT D'APROVACIÓ per l'equip. Supera qualsevol ampliació 1/M o exigència de modal anterior. Mantenir execució real bloquejada fins dependències acreditades.

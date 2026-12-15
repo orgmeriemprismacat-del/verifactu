@@ -1,6 +1,6 @@
 # CUR-010 — Anul·lació massiva de cursos · mode transitori
 
-**Data:** 15/12/2026. **Base:** main 3860acf49451fcc1dcce4e624056d8f04dd1e237. **Seguiment:** #1575, #2177. DRAFT / NO GO. Decisió expressa de Meriem en la tasca actual: recuperar l'anul·lació acadèmica amb expedients pendents, sense baixa directa ni motor fiscal/comercial nou; només mode transitori. La forma del journal i l'adaptació de les dependències són propostes tècniques pendents, no aprovació fiscal.
+**Data:** 15/12/2026. **Base:** main 3860acf49451fcc1dcce4e624056d8f04dd1e237. **Seguiment:** #1575, #2177. DRAFT / NO GO. Decisió expressa de Meriem en la tasca actual: recuperar l'anul·lació acadèmica amb expedients pendents, sense SQL que eludeixi el circuit econòmic ni motor fiscal/comercial nou; només mode transitori. La forma del journal i l'adaptació de les dependències són propostes tècniques pendents, no aprovació fiscal.
 
 ## Contrast complet de la branca ANUL·LAT
 
@@ -13,12 +13,12 @@ Original `original/intranet/Intranet.php:19271-19684`, referència `codi-drive/i
 | Aula | updIdCuhoAula, CUHO=13 a A | Inventari aules; confirmar semàntica 13, no tocar aules d'altres edicions |
 | cursos antic | DNI_TUTOR=0, ID_CUHO=13, codi_udg buit a A | Inventari mirall antic; projecció amb estat verificat, no SQL deslligat |
 | Edicions | limit-editions i dies-inscriu-cursos, per hores/codi; buscarProxEdObertInsc amb publicació, estat, rel_cuho i honoraris | Lector de dates candidates, no és oferta vàlida; reutilitzar selector de #2112, validar calendari i places abans d'oferir |
-| Matrícules | buscarInscrCursByCursInsc amb INSC CURS='0'; updInscBaixaCurs X/PERENNE=X, data, actor, CURS ANUL·LAT | Incloure 0/1/M, preservar X/C, desconeguts REVIEW. Servei canònic de baixa #2113; Moodle actual i anterior, USOC específic |
+| Matrícules | buscarInscrCursByCursInsc amb INSC CURS='0'; updInscBaixaCurs X/PERENNE=X, data, actor, CURS ANUL·LAT | Preservar el filtre original 0; 1/M i desconeguts REVIEW informatiu, sense baixa automàtica; preservar X/C. Servei canònic de baixa #2113; Moodle actual i anterior, USOC específic |
 | Pagaments | PAGAMENT i A_PAGAR WEB, sense ledger/reserva | Només indicadors WEB; #2182 disponibilitat per lot i titular, #2181 reserva/expedient; no modificar PAGAMENT |
-| Factures | FACTURA_RELACIONADA, primera fila de factures per DATA_PAGAMENT; TPV o banc per forma de factura | Verificar cobertura neta SIF/històric, incloses factures prèvies sense diners; no deduir mitjà/titularitat de factura |
+| Factures | FACTURA_RELACIONADA, primera fila de factures per DATA_PAGAMENT; TPV o banc per forma de factura | Verificar cobertura neta SIF/històric, incloses factures prèvies sense diners; la factura era la font correcta al model original; adaptar al registre actual, sense inferir titularitat o disponibilitat de la sola factura |
 | Correus | Tutor Prisma/personal, resguard Secretaria, Suport, Suport Informàtic; alumne i resguard per matrícula; plantilla getTemplate_Secretaria_AnularCurs_Alumne | Intencions postcommit, outbox existent; no enviar abans de confirmar ni duplicar. Destinataris DEV QA. Plantilla no afirma retorn ni notificació ja feta; no sol·licitar IBAN per correu sense circuit autoritzat |
 | Oferta | Amb PAGAMENT>0, 25% altre curs mateixa data; pròximes edicions o retorn; sense diners canvi sense oferta | Preservar comunicació d'opcions, oferta exclusiva acumulable només individual segons criteri comunicat; elegibilitat i càlcul al circuit #2112, mai aquí; ratificar condició mateixa data i text de motiu |
-| Transport | AJAX GET, diverses peticions, resposta agregada sense garantia de finalització | POST amb ACL WRITE, CSRF, origen, fingerprint de servidor i confirmació; no reactivar endpoint GET |
+| Transport | AJAX GET, diverses peticions, resposta agregada sense garantia de finalització | POST amb ACL WRITE, CSRF, origen i revalidació interna; conservar el desament habitual sense obligar a vista prèvia; no reactivar endpoint GET |
  
 ## Implementació d'aquest increment
 
@@ -26,7 +26,7 @@ Original `original/intranet/Intranet.php:19271-19684`, referència `codi-drive/i
 
 ## Contracte futur de coordinació i recuperació
 
-1. PREVIEW: identitat exacta de l'edició, versió, llista ordenada de matrícules, aules/tutors, riscos, evidències i fingerprint sense PII innecessària. L'usuari confirma l'edició i recompte; relectura sota lock de l'edició i rebuig 409 si canvia. Prohibir noves inscripcions/cobraments en curs de cancel·lació. Un journal durable del gestor comú conserva operation_id, actor, motiu, snapshot/version i identificador fill determinista CUR010 per matrícula.
+1. PLANIFICACIÓ INTERNA (vista prèvia UI opcional): identitat exacta de l'edició, versió, llista ordenada de matrícules, aules/tutors, riscos, evidències i fingerprint sense PII innecessària. L'acció habitual de desar els canvis constitueix la confirmació funcional; relectura sota lock de l'edició i rebuig 409 si canvia. Només si l'equip aprova la proposta visual es mostra el recompte i es demana confirmació addicional. Prohibir noves inscripcions/cobraments en curs de cancel·lació. Un journal durable del gestor comú conserva operation_id, actor, motiu, snapshot/version i identificador fill determinista CUR010 per matrícula.
 2. PREPARED: per matrícula verificar procedència, reserves existents, titularitat del lot (#2179/#2182), factures prèvies o compartides i obligació fiscal. No es pot inferir absència de fons de WEB=0. Crear/reutilitzar expedient #2181 amb origen COURSE_CANCELLATION per imports acreditats i estat pendent; només fiscal si no hi ha diners i factura afectada. Ambigüitat REVIEW, no disposar de fons. Relectura i exclusió compartida amb retorns/traspassos/callbacks. No sol·licitar decisió individual durant baixa.
 3. RESERVED / PAY_REVOKED: handoff durable confirmat per productor #2113, autoritat PAY revoca només enllaços/obligacions de la matrícula; enllaços compartits requereixen resolució de les altres assignacions. Callback tardà acreditat → conciliació i reserva/expedient o REVIEW, no rebutjar/ignorar diners reals. ACK perdut → status amb mateixa clau, no repetir efectes.
 4. ACADEMIC_APPLIED: reutilitzar servei acadèmic canònic i checkpoints #2113 (no invocar-lo directament per saltar handoff); no escriure PAGAMENT, factures o IDPAG històric. Retirada Moodle recuperable i separada; no tornar a donar de baixa X/C sense traça. Confirmar edició/aules/mirall via gestor comú un cop protegit contra noves altes. Errors per matrícula amb estat recuperable; edició no es presenta COMPLETED fins a reconciliar tots els fills i efectes obligatoris.
@@ -37,6 +37,10 @@ El journal/locks i els adaptadors anteriors són contracte de composició, no im
 
 ## Proves i gates
 
-Prova pura preparada `php intranet/tests/test-course-cancellation-preview-no-db.php`: 0/1/M/X/C/desconegut, factura sense pagament, WEB zero, snapshot caducat, confirmació explícita, 503, duplicats, imports negatius, idempotència de clau i escapament. No executada en aquesta publicació.
+Prova pura preparada `php intranet/tests/test-course-cancellation-preview-no-db.php`: selecció exclusiva 0, 1/M en revisió, X/C preservats i desconegut, factura sense pagament, WEB zero, snapshot caducat, confirmació explícita, 503, duplicats, imports negatius, idempotència de clau i escapament. No executada en aquesta publicació.
 Pendent conjunt: MySQL 8 amb dues sessions, captura coherent sota locks, revocació/callback concurrent, pagaments fraccionats i tercers, PACK/GRUP/USOC, retorn parcial i canvi posterior, factura prèvia, ACK perdut abans/després de reserva/baixa/projecció, Moodle parcial, resguards i SMTP QA, prova HTTP ACL/CSRF i connexions DEV. Acreditar que PAGAMENT es conserva i que no hi ha doble reserva, moviment o correu.
 Totes les PR #2113, #2112, #2181, #2182, #2179 i #2180 són obertes DRAFT al tall consultat. No canviar-les. No activar flags, Actions, deploy, SMTP, DDL ni merge.
+
+## Aclariment funcional de Meriem · 15/12/2026
+
+SUPERADA PER aquest aclariment qualsevol proposta anterior d'ampliar el filtre original a 1/M o imposar la previsualització. L'UPDATE acadèmic SQL és legítim; no es pot executar saltant les garanties del circuit compartit. El mitjà de pagament provenia correctament de la factura al model original; cal adaptar la lectura a les fonts actuals. Mantenir el desament original (POST segur) i el pla intern de coordinació, sense modal obligatori. La vista privada i el seu confirmador són una candidata opcional NO connectada, a valorar amb l'equip. La decisió sobre si mostrar-la és PENDENT. Cap execució real habilitada.
