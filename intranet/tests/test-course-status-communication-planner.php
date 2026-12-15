@@ -139,7 +139,7 @@ try {
  $linkCalls = 0;
  $resolved = $p->renderActivationPaymentLink($one, 'development', function (array $scope, string $environment) use (&$linkCalls): string {
      ++$linkCalls;
-     check($scope['enrollment_id'] === '101' && $scope['outstanding_cents'] === 2000 && $scope['idpag'] === '9001' && $scope['enrollment_type'] === 'I', 'Own enrollment sent to PAY resolver');
+     check($scope['enrollment_id'] === '101' && $scope['outstanding_cents'] === 2000 && $scope['paid_cents'] === 1000 && $scope['total_cents'] === 3000 && $scope['idpag'] === '9001' && $scope['enrollment_type'] === 'I', 'Own enrollment sent to PAY resolver');
      check($environment === 'development', 'Environment passed through');
      return 'https://pay-dev.prisma.cat/pagament/#test-token';
  });
