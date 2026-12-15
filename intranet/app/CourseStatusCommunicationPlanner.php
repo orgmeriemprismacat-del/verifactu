@@ -240,13 +240,26 @@ final class CourseStatusCommunicationPlanner
             throw new InvalidArgumentException('Invalid edition date');
         }
         $monthText = self::h(self::field($s, 'month_text'));
-        $start = self::h(self::field($s, 'start_date_text'));
-        // The original uses the article only in the first occurrence, not after "dia".
-        $startLabel = $to === 'ACTIU' ? self::h(self::field($s, 'start_date_label')) : null;
+        $startText = self::field($s, 'start_date_text');
+        $start = self::h($startText);
+        $startLabel = null;
+        $startEmphasis = $start;
+        if ($to !== 'PENDENT') {
+            $label = self::field($s, 'start_date_label');
+            if (!str_ends_with($startText, $label)) {
+                throw new InvalidArgumentException('Inconsistent start date label');
+            }
+            $startLabel = self::h($label);
+            $startEmphasis = self::h(substr($startText, 0, strlen($startText) - strlen($label)))
+                . '<strong>' . $startLabel . '</strong>';
+        }
         $course = self::h($title);
         // All addresses come from the trusted configuration/snapshot, never from POST.
         $mail = $s['mail'] ?? [];
         $secretary = self::address($mail, 'secretary');
+        $secretaryName = self::field($mail, 'secretary_name');
+        $signatureName = self::field($mail, 'signature_name');
+        $signatureDepartment = self::field($mail, 'signature_department');
         $archive = self::address($mail, 'archive');
         $support = $to === 'PENDENT' ? null : self::address($mail, 'support');
         $it = $to === 'PENDENT' ? null : self::address($mail, 'it');
@@ -260,8 +273,9 @@ final class CourseStatusCommunicationPlanner
         }
         $messages = [];
         $append = static function (string $kind, string $entity, string $role, string $toEmail,
-            string $reply, string $sub, string $html, array $requires = [], ?array $paymentLinkScope = null) use (&$messages, $op, $edition, $secretary): void {
-            if (preg_match('/[\r\n]/', $sub)) {
+            string $reply, string $sub, string $html, array $requires, ?array $paymentLinkScope,
+            string $toName, string $replyName) use (&$messages, $op, $edition, $secretary, $secretaryName, $signatureName, $signatureDepartment): void {
+            if (preg_match('/[\r\n]/', $sub . $toName . $replyName . $secretaryName)) {
                 throw new InvalidArgumentException('Invalid subject');
             }
             // Deduplicate retries by operation, template, entity and normalized mailbox.
@@ -270,7 +284,10 @@ final class CourseStatusCommunicationPlanner
             $message = [
                 'idempotency_key' => $key, 'template_code' => $kind, 'template_version' => 'preview-v2',
                 'recipient_role' => $role, 'recipient' => $toEmail, 'from' => $secretary,
-                'reply_to' => $reply, 'subject' => $sub, 'html' => $html,
+                'recipient_name' => $toName, 'from_name' => $secretaryName,
+                'reply_to' => $reply, 'reply_to_name' => $replyName,
+                'signature_name' => $signatureName, 'signature_department' => $signatureDepartment,
+                'subject' => $sub, 'html' => $html,
                 'requires' => $requires, 'status' => 'PREVIEW_ONLY',
                 'payment_link_scope' => $paymentLinkScope,
             ];
@@ -298,6 +315,7 @@ final class CourseStatusCommunicationPlanner
             }
             $id = self::field($t, 'id');
             $corporate = self::address($t, 'corporate_email');
+            $tutorName = $name . ' ' . self::field($t, 'surname');
             $name = self::h($name);
             $html = "<p>Hola, $name,</p>";
             $requires = ['TRANSITION_COMMITTED'];
@@ -313,15 +331,16 @@ final class CourseStatusCommunicationPlanner
             }
             $kind = $to . '_TUTOR';
             $internalReply = $to === 'ACTIU' ? $secretary : $corporate;
-            $append($kind, $id, 'ARCHIVE', $archive, $internalReply, $subject, $html, $requires);
+            $internalReplyName = $to === 'ACTIU' ? $secretaryName : $tutorName;
+            $append($kind, $id, 'ARCHIVE', $archive, $internalReply, $subject, $html, $requires, null, $secretaryName, $internalReplyName);
             if ($to !== 'PENDENT') {
-                $append($kind, $id, 'SUPPORT', $support, $internalReply, $subject, $html, $requires);
-                $append($kind, $id, 'IT', $it, $internalReply, $subject, $html, $requires);
+                $append($kind, $id, 'SUPPORT', $support, $internalReply, $subject, $html, $requires, null, 'Suport PrisMa', $internalReplyName);
+                $append($kind, $id, 'IT', $it, $internalReply, $subject, $html, $requires, null, 'Suport Informàtic PrisMa', $internalReplyName);
             }
-            $append($kind, $id, 'TUTOR_CORPORATE', $corporate, $secretary, $subject, $html, $requires);
+            $append($kind, $id, 'TUTOR_CORPORATE', $corporate, $secretary, $subject, $html, $requires, null, $tutorName, $secretaryName);
             if ($to !== 'PENDENT') {
                 $personal = self::address($t, 'personal_email');
-                $append($kind, $id, 'TUTOR_PERSONAL', $personal, $secretary, $subject, $html, $requires);
+                $append($kind, $id, 'TUTOR_PERSONAL', $personal, $secretary, $subject, $html, $requires, null, $tutorName, $secretaryName);
             }
         }
         if ($to !== 'PENDENT') {
@@ -332,6 +351,7 @@ final class CourseStatusCommunicationPlanner
                 }
                 $id = self::field($a, 'id');
                 $email = self::address($a, 'email');
+                $studentName = self::field($a, 'name') . ' ' . self::field($a, 'surname');
                 $name = self::h(self::field($a, 'name'));
                 $surname = self::h(self::field($a, 'surname'));
                 $dni = self::field($a, 'document');
@@ -358,7 +378,7 @@ final class CourseStatusCommunicationPlanner
                         '[NOM_ALUMNE]' => $name, '[COG_ALUMNE]' => $surname,
                         '[DNI_ALUMNE]' => self::h($dni), '[CORREU_ALUMNE]' => self::h($email),
                         '[TEL_ALUMNE]' => $phone, '[PAY_ALUMNE]' => self::euro($paid),
-                        '[METHOD_PAY]' => $method, '[DATAI]' => $start,
+                        '[METHOD_PAY]' => $method, '[DATAI]' => $startEmphasis,
                         '[TITOL]' => $course, '[EDICIO_MES]' => $monthText,
                         '[MES]' => $month, '[ANY]' => $year,
                     ]);
@@ -369,7 +389,7 @@ final class CourseStatusCommunicationPlanner
                         throw new InvalidArgumentException('Outstanding amount exceeds confirmed total');
                     }
                     $opening = self::h(self::field($s, 'opening_text'));
-                    $html = "<p>Benvolgut/da $name,</p><p align='justify'>Finalment hem decidit iniciar el curs <strong>$course</strong> que començava $start.</p><p>$opening et donarem accés a l’Apartat General per consultar les lectures i la mediateca. A partir de les 10 del matí del dia <strong>$startLabel</strong> obrirem totes les activitats i podràs començar el curs.</p><p>Actualment, les teves dades personals i de pagament que ens consten són:</p><div style='background-color:#e8ecf5;border:1px solid #d7deee;border-radius:2px;padding:5px 25px;margin-bottom:20px'><p><strong>Nom:</strong> $name $surname</p><p><strong>NIF/NIE/passaport:</strong> " . self::h($dni) . "</p><p><strong>Correu electrònic:</strong> " . self::h($email) . "</p><p><strong>Telèfon de contacte:</strong> $phone</p><p><strong>Pagament:</strong> " . self::euro($paid) . "€$method.</p>";
+                    $html = "<p>Benvolgut/da $name,</p><p align='justify'>Finalment hem decidit iniciar el curs <strong style='color: #496BAA'>$course</strong> que començava $startEmphasis.</p><p>$opening et donarem accés a l’Apartat General per consultar les lectures i la mediateca. A partir de les 10 del matí del dia <strong>$startLabel</strong> obrirem totes les activitats i podràs començar el curs.</p><p>Actualment, les teves dades personals i de pagament que ens consten són:</p><div style='background-color:#e8ecf5;border:1px solid #d7deee;border-radius:2px;padding:5px 25px;margin-bottom:20px'><p><strong>Nom:</strong> $name $surname</p><p><strong>NIF/NIE/passaport:</strong> " . self::h($dni) . "</p><p><strong>Correu electrònic:</strong> " . self::h($email) . "</p><p><strong>Telèfon de contacte:</strong> $phone</p><p><strong>Pagament:</strong> " . self::euro($paid) . "€$method.</p>";
                     if ($due > 0) {
                         $html .= '<p><strong>Pendent de pagar:</strong> ' . self::euro($due) . ' € de ' . self::euro($total) . ' €</p>';
                     }
@@ -395,8 +415,8 @@ final class CourseStatusCommunicationPlanner
                     $html .= '<p>Atentament.</p>';
                 }
                 $kind = $to . '_STUDENT';
-                $append($kind, $id, 'ARCHIVE', $archive, $secretary, $subject . ' - ' . $dni, $html, $requires, $paymentLinkScope);
-                $append($kind, $id, 'STUDENT', $email, $secretary, $subject, $html, $requires, $paymentLinkScope);
+                $append($kind, $id, 'ARCHIVE', $archive, $secretary, $subject . ' - ' . $dni, $html, $requires, $paymentLinkScope, $secretaryName, $secretaryName);
+                $append($kind, $id, 'STUDENT', $email, $secretary, $subject, $html, $requires, $paymentLinkScope, $studentName, $secretaryName);
             }
         }
         return ['messages' => array_values($messages), 'reminders' => $reminders, 'delivery_enabled' => false];
