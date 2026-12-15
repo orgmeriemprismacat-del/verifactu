@@ -98,6 +98,8 @@ try {
  $scoped['classroom_id'] = 42;
  $scoped['students'][0]['id'] = '101';
  $scoped['students'][0]['payment_enrollment_id'] = '101';
+ $scoped['students'][0]['idpag'] = '9001';
+ $scoped['students'][0]['enrollment_type'] = 'I';
  $notice = [
      'event_id' => $scoped['operation_id'], 'type' => 'STUDENT_ACTIVATED',
      'enrollment_id' => 101, 'previous_state' => 'P', 'target_state' => '1', 'year' => 2027, 'month' => '03',
@@ -137,7 +139,7 @@ try {
  $linkCalls = 0;
  $resolved = $p->renderActivationPaymentLink($one, 'development', function (array $scope, string $environment) use (&$linkCalls): string {
      ++$linkCalls;
-     check($scope['enrollment_id'] === '101' && $scope['outstanding_cents'] === 2000, 'Own enrollment sent to PAY resolver');
+     check($scope['enrollment_id'] === '101' && $scope['outstanding_cents'] === 2000 && $scope['idpag'] === '9001' && $scope['enrollment_type'] === 'I', 'Own enrollment sent to PAY resolver');
      check($environment === 'development', 'Environment passed through');
      return 'https://pay-dev.prisma.cat/pagament/#test-token';
  });
@@ -152,8 +154,23 @@ try {
          throw new RuntimeException('Invalid payment URL accepted');
      } catch (DomainException $expected) {}
  }
- $grouped = $p->renderActivationPaymentLink($one, 'development', fn() => 'https://pay-dev.prisma.cat/pagaments/#fixture-group');
- check(str_contains($grouped['messages'][1]['html'], '/pagaments/#fixture-group'), 'Grouped canonical route can be rendered');
+ foreach (['P', 'G'] as $family) {
+     $groupScope = $scoped;
+     $groupScope['students'][0]['enrollment_type'] = $family;
+     $groupPlan = $p->previewActivationPendingIntent($notice, $groupScope);
+     $grouped = $p->renderActivationPaymentLink($groupPlan, 'development', fn() => 'https://pay-dev.prisma.cat/pagaments/#fixture-group');
+     check(str_contains($grouped['messages'][1]['html'], '/pagaments/#fixture-group'), 'Grouped canonical route can be rendered');
+     try {
+         $p->renderActivationPaymentLink($groupPlan, 'development', fn() => 'https://pay-dev.prisma.cat/pagament/#wrong-family');
+         throw new RuntimeException('Wrong route accepted');
+     } catch (DomainException $expected) {}
+ }
+ $missingIdentity = $scoped;
+ unset($missingIdentity['students'][0]['idpag']);
+ try {
+     $p->renderActivationPaymentLink($p->previewActivationPendingIntent($notice, $missingIdentity), 'development', fn() => throw new RuntimeException('Should not call PAY without IDPAG'));
+     throw new RuntimeException('Missing IDPAG accepted');
+ } catch (DomainException $expected) {}
  $paidScoped = $scoped;
  $paidScoped['students'][0]['outstanding_cents'] = 0;
  $paidScoped['students'][0]['paid_cents'] = 3000;
