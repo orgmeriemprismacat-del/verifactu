@@ -17346,6 +17346,26 @@ class Intranet
    * @brief Mostra l'estructura de la pàgina '/intranet/cursos/mostrar-curs/'.
    * @return Mostra l'estructura de la pàgina '/intranet/cursos/mostrar-curs/'.
    */
+	/** CUR-002: safe exact-read adapters; legacy general search/write remains private. */
+	public static function mostrarCursDev(): string {
+		require_once __DIR__ . '/CourseDetailView.php';
+		return CourseDetailView::search();
+	}
+
+	public static function mostrarInformacioCursDev(array $query): string {
+		require_once __DIR__ . '/CourseDetailReader.php';
+		require_once __DIR__ . '/CourseDetailView.php';
+		require_once __DIR__ . '/ConnexioWeb.php';
+		CourseDetailReader::identity($query);
+		$web = new ConnexioWeb();
+		try {
+			$web->connectarBD();
+			return CourseDetailView::render(CourseDetailReader::read($web,$query));
+		} finally {
+			$web->desconectarBD();
+		}
+	}
+
 	private function __mostrarPage_Cursos_MostrarCurs() {
 		/* Busquem els anys disponibles i formem un llistat a partir del resultat */
 		$anysDispo = explode('|', $this->buscarAnysDisponibles());
