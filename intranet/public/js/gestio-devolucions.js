@@ -321,7 +321,7 @@ function facts(c){
     const who=action=>c.history.find(h=>h.action===action)?.actor;
     const parts=[
         ['Edició anul·lada',c.cancelled_edition],['Data de baixa',c.cancellation_date],
-        ['Resolució econòmica',({CHANGE_PENDING:'Canvi pendent de confirmar i conciliar',RETAINED:'Diners conservats',PARTIAL_REFUND_AUTHORIZED:'Devolució parcial autoritzada',REFUND_AUTHORIZED:'Devolució autoritzada'})[c.resolution]||(c.origin==='Anul·lació de curs'?'Pendent de decidir':null)],
+        ['Resolució econòmica',c.state==='COMPLETED'?'Retorn autoritzat completat':c.state==='PARTIAL'?'Retorn parcial acreditat; resta pendent':c.state==='FISCAL_REVIEW'?'Sense import a retornar':({CHANGE_PENDING:'Canvi pendent de confirmar i conciliar',RETAINED:'Diners conservats',PARTIAL_REFUND_AUTHORIZED:'Devolució parcial autoritzada',REFUND_AUTHORIZED:'Devolució autoritzada'})[c.resolution]||(c.origin==='Anul·lació de curs'?'Pendent de decidir':null)],
         ['Estat fiscal',({PENDING_REVIEW:'Pendent de revisió fiscal',NOT_REQUIRED:'Sense revisió necessària segons la font acreditada'})[c.fiscal_status]],
         ['Convocatòria',c.session_label],['Sol·licitat per',c.requester||who('decision')],
         ['Autoritzat per',who('authorize')||who('authorized')||who('split')],

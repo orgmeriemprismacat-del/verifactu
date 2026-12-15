@@ -370,7 +370,7 @@ final class PendingRefundCases
             $state==='DECISION_REQUIRED' && in_array($action,['change_pending'],true) => 'DECISION_REQUIRED',
             $state==='DECISION_REQUIRED' && $action==='retain' => 'CANCELLED',
             $state==='DECISION_REQUIRED' && in_array($action,['authorize','split'],true) => 'AUTHORIZED',
-            $action==='note' && in_array($state,['AUTHORIZED','IN_PROGRESS','PARTIAL','DECISION_REQUIRED'],true) => $state,
+            $action==='note' && in_array($state,['AUTHORIZED','IN_PROGRESS','PARTIAL','DECISION_REQUIRED','FISCAL_REVIEW'],true) => $state,
             default => throw new \DomainException('Invalid transition'),
         };
     }

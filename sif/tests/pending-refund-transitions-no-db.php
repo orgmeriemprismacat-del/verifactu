@@ -16,6 +16,7 @@ foreach ([
     ['DECISION_REQUIRED','change_pending',0,'DECISION_REQUIRED'],
     ['FISCAL_REVIEW','authorize',0,null],
     ['FISCAL_REVIEW','retain',0,null],
+    ['FISCAL_REVIEW','note',0,'FISCAL_REVIEW'],
     ['PARTIAL','retain',3500,null],
     ['COMPLETED','start',10000,null],
     ['REVIEW','authorize',0,null],
