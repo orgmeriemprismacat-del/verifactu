@@ -147,6 +147,65 @@ check(!in_array('CANCELLATION_POLICY_APPROVED', $student[0]['requires'], true), 
 check(str_contains($student[0]['html'], 'revisarem el cas individualment'), 'Conditional offer caveat preserved');
 check(in_array('ECONOMIC_SNAPSHOT_CONFIRMED', $student[0]['requires'], true), 'Accurate payment snapshot still required');
 check($cancel['delivery_enabled'] === false, 'Approval does not activate transport');
+
+ // Mass cancellation: use the frozen selection, not all currently cancelled rows.
+ $bulk = $s;
+ $bulk['course_code'] = 'CURS_TEST';
+ $bulk['operation_id'] = 'cancel-fixture';
+ $bulk['students'][0]['id'] = '101';
+ $bulk['students'][0]['payment_enrollment_id'] = '101';
+ $bulk['students'][1]['id'] = '102';
+ $bulk['students'][1]['payment_enrollment_id'] = '102';
+ $event = array_intersect_key($bulk, array_flip(['operation_id', 'edition_id', 'year', 'month',
+     'course_code', 'previous_state', 'target_state']));
+ $event['edition_committed'] = true;
+ $event['children'] = [];
+ foreach ($bulk['students'] as $row) {
+     $id = (int) $row['id'];
+     $event['children'][] = [
+         'enrollment_id' => $id, 'original_state' => '0',
+         'child_key' => 'CUR010-' . hash('sha256', $event['operation_id'] . ':' . $id),
+         'academic_committed' => true, 'economic_snapshot_confirmed' => true,
+         'individual_notice_excluded' => true,
+         'academic' => ['legacy_status' => 'CANCELLED', 'moodle_status' => 'NOT_APPLICABLE',
+             'recipient_hash' => hash('sha256', strtolower(trim($row['email'])))],
+     ];
+ }
+ $bulkPlan = $p->previewCommittedCancellation($event, $bulk);
+ check(count($bulkPlan['messages']) === 9 && $bulkPlan['held'] === [], 'Complete mass cancellation preview');
+ check($bulkPlan['delivery_enabled'] === false, 'Cancellation preview cannot send');
+ check($bulkPlan === $p->previewCommittedCancellation($event, $bulk), 'Mass cancellation replay stable');
+ $bulkTutors = array_values(array_filter($bulkPlan['messages'], fn($m) => $m['template_code'] === 'ANUL·LAT_TUTOR'));
+ check(count($bulkTutors) === 5 && count($bulkTutors[0]['student_ack_keys']) === 2, 'Tutor depends on all actual student ACKs');
+ check(in_array('CANCELLATION_STUDENTS_NOTIFIED', $bulkTutors[0]['requires'], true), 'Original tutor claim remains gated');
+ $partial = $event;
+ $partial['children'][1]['academic']['moodle_status'] = 'REVIEW_REQUIRED';
+ $partialPlan = $p->previewCommittedCancellation($partial, $bulk);
+ check(count($partialPlan['messages']) === 2 && $partialPlan['held'][0]['enrollment_id'] === 102, 'Partial lot holds tutor and unresolved child only');
+ $wrongRecipient = $event;
+ $wrongRecipient['children'][0]['academic']['recipient_hash'] = $event['children'][1]['academic']['recipient_hash'];
+ check($p->previewCommittedCancellation($wrongRecipient, $bulk)['held'][0]['enrollment_id'] === 101, 'Reject other child recipient');
+ $duplicateNotice = $event;
+ $duplicateNotice['children'][0]['individual_notice_excluded'] = false;
+ check($p->previewCommittedCancellation($duplicateNotice, $bulk)['held'][0]['enrollment_id'] === 101, 'Do not duplicate individual notice');
+ $wrongChild = $event;
+ $wrongChild['children'][0]['child_key'] = $event['children'][1]['child_key'];
+ $wrongState = $event;
+ $wrongState['children'][0]['original_state'] = 'X';
+ $duplicateChild = $event;
+ $duplicateChild['children'][] = $event['children'][0];
+ foreach ([
+     [$wrongChild, $bulk], [$wrongState, $bulk], [$duplicateChild, $bulk],
+     [array_replace($event, ['edition_committed' => false]), $bulk],
+     [$event, array_replace($bulk, ['edition_id' => 'other'])],
+     [$event, array_replace($bulk, ['students' => [$bulk['students'][0]]])],
+ ] as [$badEvent, $badSnapshot]) {
+     try {
+         $p->previewCommittedCancellation($badEvent, $badSnapshot);
+         throw new RuntimeException('Invalid mass cancellation binding accepted');
+     } catch (InvalidArgumentException $expected) {}
+ }
+
 $s['tutors'][0]['personal_email'] = 'tutor@example.invalid';
 check(count($p->preview($s)['messages']) === 8, 'Identical tutor mailboxes deduplicate');
 $s['students'][0]['email'] = 'bad';
