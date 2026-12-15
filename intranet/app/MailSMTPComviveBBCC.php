@@ -6,6 +6,7 @@
 class MailSMTPComviveBBCC {
     private $mailer; /**< PHPMailer 7.x */
     private $firma; /**< Text firma del missatge */
+    private bool $ready = false;
 
    /*********************************** FUNCIONS CONSTRUCTORS ***********************************/
    /*
@@ -23,13 +24,10 @@ class MailSMTPComviveBBCC {
       require_once __DIR__ . '/IntranetPhpMailerLoader.php';
       $this->mailer = new \PHPMailer\PHPMailer\PHPMailer();
       $this->mailer->CharSet = 'UTF-8';
-      $this->mailer->isSMTP();
-      $this->mailer->SMTPDebug = 0;
-      $this->mailer->Debugoutput = 'html';
-      $this->mailer->Host = 'prisma.cat';
-      $this->mailer->Port = 587;
-      $this->mailer->SMTPSecure = 'tls';
-      $this->mailer->SMTPAuth = true;
+      require_once __DIR__ . '/MailConfig.php';
+      if (!MailConfig::configure($this->mailer, $username, $password, $correuFrom)) {
+          return;
+      }
 
       $depart = $qui."<br>".$departament."<br>
    	Associaci&oacute; per al Desenvolupament Infantil i Familiar PrisMa<br>
@@ -60,26 +58,30 @@ class MailSMTPComviveBBCC {
       $this->firma->addLast($priv);
       $this->firma->addLast('</div>');
 
-      $this->mailer->Username = $username;
-   	$this->mailer->Password = $password;
-      $this->mailer->setFrom($correuFrom, $nomFrom);
-      $this->mailer->addReplyTo($correuReply, $nomReply);
-      $this->mailer->addAddress($correuTo, $nomTo);
+      if (!$this->mailer->setFrom($correuFrom, $nomFrom)
+          || !$this->mailer->addReplyTo($correuReply, $nomReply)
+          || !$this->mailer->addAddress($correuTo, $nomTo)) {
+          MailConfig::failure('capcaleres SMTP no valides');
+          return;
+      }
       $this->mailer->Subject = $subject;
       $missatges = $missatge.$this->firma->get();
       $this->mailer->msgHTML($missatges);
+      $this->ready = true;
    }
 
    public function addAddress($email, $name) {
-      $this->mailer->addAddress($email, $name);
+      if ($this->ready && !$this->mailer->addAddress($email, $name)) $this->ready = false;
    }
 
    public function addBCC($email, $name) {
-      $this->mailer->addBCC($email, $name);
+      if ($this->ready && !$this->mailer->addBCC($email, $name)) $this->ready = false;
    }
 
-   public function send() {
-      $this->mailer->send();
+   public function send(): bool {
+      if (!$this->ready) return false;
+      $this->ready = false; // no retry of an uncertain SMTP attempt
+      return MailConfig::send($this->mailer);
    }
 }
 ?>
