@@ -170,6 +170,7 @@ final class HistoricalPaymentAccess
     {
         $targets = ['development'=>['sif_dev','web_dev'], 'preproduction'=>['sif_pre','web_pre']];
         if (!isset($targets[$environment]) || getenv('SIF_ENV') !== $environment || !self::enabled()
+            || $this->sif->inTransaction() || $this->web->inTransaction()
             || $this->sif->getAttribute(PDO::ATTR_ERRMODE) !== PDO::ERRMODE_EXCEPTION
             || $this->web->getAttribute(PDO::ATTR_ERRMODE) !== PDO::ERRMODE_EXCEPTION
             || $this->sif->query('SELECT DATABASE()')->fetchColumn() !== $targets[$environment][0]
@@ -196,7 +197,8 @@ final class HistoricalPaymentAccess
             || !preg_match('/^[A-Za-z0-9._:-]{1,128}$/D', $notice['operation_id'])) {
             throw new RuntimeException('HISTORICAL_SCOPE_INVALID', 409);
         }
-        $q = $this->web->prepare('SELECT ID,IDPAG,TIPUS_INSC,`INSC CURS`,`ANY`,MES,CURS,CORREU,A_PAGAR,PAGAMENT
+        $q = $this->web->prepare('SELECT ID,IDPAG,TIPUS_INSC,`INSC CURS`,`ANY`,MES,CURS,CORREU,A_PAGAR,PAGAMENT,
+            TIPUS_DESC,VALID_DESC,correu_pendent_inici,correu_pendent_inici_gen
             FROM inscripcions WHERE IDPAG=? ORDER BY ID LIMIT 2001');
         $q->execute([$idpag]);
         $rows = $q->fetchAll(PDO::FETCH_ASSOC);
@@ -211,6 +213,11 @@ final class HistoricalPaymentAccess
         $paid = self::noticeCents(in_array($row['PAGAMENT'] ?? null, [null,''], true) ? '0' : $row['PAGAMENT']);
         if ((string)$row['IDPAG'] !== (string)$idpag || (string)$row['TIPUS_INSC'] !== $type
             || (string)$row['INSC CURS'] !== '0'
+            || ((string)($row['correu_pendent_inici'] ?? '') !== '1'
+                && (string)($row['correu_pendent_inici_gen'] ?? '') !== '1')
+            // Preserve the established continuation-link rule for USOC.
+            || ($source === 'CURS' && (string)($row['TIPUS_DESC'] ?? '') === '4'
+                && (string)($row['VALID_DESC'] ?? '') !== '1')
             || ((string)$row['ANY'] . (string)$row['CURS'] . (string)$row['MES']) !== $edition
             || strcasecmp(trim((string)$row['CORREU']), trim($email)) !== 0
             || $total === null || $paid === null || $total !== $expectedTotal || $paid !== $expectedPaid
