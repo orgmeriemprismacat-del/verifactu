@@ -19877,6 +19877,11 @@ class Intranet
 	* S'enviarà un missatge a l'alumne en cas que estat == ANUL·LAT o en cas que estat == ACTIU.
 	*/
 	public function desarCanvisEstatEnviarMsg_PreviIniciCursos($any, $mes, $curs, $estatAnt, $estat) {
+		// CUR-010: no legacy bulk writes or SMTP before transitional handoff.
+		if (in_array($estat, ['ANUL·LAR', 'ANUL·LAT'], true)) {
+			throw new RuntimeException('Anul·lació massiva bloquejada: dependències transitòries pendents', 503);
+		}
+
 		// $mostrar = "hello:<br>
 		// <strong>ANY:</strong> ".$any." <br>
 		// <strong>MES:</strong> ".$mes." <br>

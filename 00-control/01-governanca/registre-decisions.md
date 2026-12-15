@@ -4522,3 +4522,8 @@ Decisió detallada: DEC-UC118-GRUP-CONFIRMACIO-PAGAMENT-2026-11-17-01.md. IMPLEM
 ## 2026-12-14 · DEC-INTRA-CUR011-IMPORT-2026-12-14-01 · Recuperació de duplicats a main
 
 **ACORDADA expressament per Meriem:** importar el necessari a main i adaptar-ho al nou entorn. Abast de consulta original CUR-011 en DEV, sense canvi de regles fiscals, permisos o desplegament. Solució tècnica i límits: [dossier CUR-011](../../documentacio/07-operacio-i-desplegaments/INTRA-DEV-DUPLICATS-CUR011-2026-12-14.md); [inventari](../03-inventaris/inventari-funcional-intranet.md). Les ampliacions funcionals i criteris dubtosos no es consideren aprovats.
+
+
+## 2026-12-15 · DEC-INTRA-CUR010-ANULLACIO-TRANSITORI-2026-12-15-01
+
+**ACORDADA expressament per Meriem:** recuperar anul·lació acadèmica massiva d'Estat dels cursos amb confirmació, expedients/reserves compartits i recuperació de fallades; no SQL directe de baixa, ni motor paral·lel, rectificatives, compensacions, saldos comercials, devolucions automàtiques o AEAT. Seguir #2177. Alternativa legacy descartada per eludir controls. Contracte tècnic candidat i fiscalitat pendent de validació; execució bloquejada fins dependències acreditades. [Contracte i contrast](../../documentacio/03-contractes-i-integracions/CUR-010-ANULLACIO-MASSIVA-TRANSITORI-2026-12-15.md). No autoritza merge ni desplegament.
