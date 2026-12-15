@@ -9,9 +9,10 @@ use Prisma\Sif\Service\CoursePaymentContinuationLink;
 
 final class AcademicInvitationStmt extends PDOStatement
 {
-    public function __construct(private array $rows, private ?array $expected = null) {}
+    public function __construct(private array $rows, private ?array $expected = null, private bool $scopeLookup = false) {}
     public function execute(?array $params=null): bool {
         if ($this->expected !== null && $params !== $this->expected) {
+            if ($this->scopeLookup) { $this->rows = []; return true; }
             throw new LogicException('Unexpected SQL parameters');
         }
         return true;
@@ -60,7 +61,7 @@ final class AcademicInvitationDb extends PDO
         if (str_contains($sql,'FROM params')) return new AcademicInvitationStmt([['VALOR'=>'synthetic-invitation-key']],['keyEncriptar']);
         if (str_contains($sql,'COUNT(*) FROM inscripcions')) return new AcademicInvitationStmt([count($this->members)],[99]);
         if (str_contains($sql,'FROM inscripcions WHERE ID = ? AND IDPAG = ?')) return new AcademicInvitationStmt([$this->members[0]],[9,99]);
-        if (str_contains($sql,'FROM inscripcions WHERE IDPAG=?')) return new AcademicInvitationStmt($this->members,[99]);
+        if (str_contains($sql,'FROM inscripcions WHERE IDPAG=?')) return new AcademicInvitationStmt($this->members,[99],true);
         throw new LogicException('Unexpected SQL: '.$sql);
     }
 }
