@@ -22,7 +22,6 @@ final class PendingRefundCases
         'split' => 'Retorn parcial autoritzat',
         'note' => 'Observació interna',
         'change_pending' => 'Canvi de curs pendent',
-        'change_reopen' => 'Decisió reoberta (canvi no executat)',
         'fiscal_review' => 'Revisió fiscal pendent',
     ];
 
@@ -194,9 +193,16 @@ final class PendingRefundCases
         if ($total===0) {
             self::requireValid($display['fiscal_status']==='PENDING_REVIEW' && !empty($display['invoices']));
             return $this->reserve($a['case_id'],$key,$actor,$name,$display,[],$a['grants'],true,
-                static fn()=>throw new \\LogicException('No monetary reservation'),$enrollment);
+                static fn()=>throw new \LogicException('No monetary reservation'),$enrollment);
         }
         return $this->reserveDirect($a['case_id'],$key,$actor,$name,$display,$a['lots'],$a['grants'],true,$commercialEvidence);
+    }
+
+    public static function hasAgreementReference(string $reason): bool
+    {
+        $parts=explode(' · Justificació: ',$reason,2);
+        return count($parts)===2 && str_starts_with($parts[0],'Acord acreditat: ')
+            && trim(substr($parts[0],strlen('Acord acreditat: ')))!=='' && trim($parts[1])!=='';
     }
 
     public static function validCourseCancellationDisplay(array $display): bool
@@ -361,7 +367,7 @@ final class PendingRefundCases
             $state==='AUTHORIZED' && $action==='start' => 'IN_PROGRESS',
             in_array($state,['AUTHORIZED','IN_PROGRESS','PARTIAL'],true) && $action==='incident' => 'REVIEW',
             $state==='REVIEW' && $action==='resolve' => $confirmed > 0 ? 'PARTIAL' : 'IN_PROGRESS',
-            $state==='DECISION_REQUIRED' && in_array($action,['change_pending','change_reopen'],true) => 'DECISION_REQUIRED',
+            $state==='DECISION_REQUIRED' && in_array($action,['change_pending'],true) => 'DECISION_REQUIRED',
             $state==='DECISION_REQUIRED' && $action==='retain' => 'CANCELLED',
             $state==='DECISION_REQUIRED' && in_array($action,['authorize','split'],true) => 'AUTHORIZED',
             $action==='note' && in_array($state,['AUTHORIZED','IN_PROGRESS','PARTIAL','DECISION_REQUIRED'],true) => $state,
@@ -395,12 +401,13 @@ final class PendingRefundCases
         $reason = trim($reason);
         self::requireValid(isset(self::EVENTS[$action]) && $version>0 && trim($name)!==''
             && mb_strlen($reason)<=1000 && ($action==='start'||$reason!==''));
-        if (in_array($action,['retain','authorize','split','change_pending','change_reopen'],true)) $this->lockEnrollments($id);
+        if (in_array($action,['retain','authorize','split','change_pending'],true)) $this->lockEnrollments($id);
         $r = $this->query('SELECT c.*,a.can_manage,a.can_decide FROM pending_refund_case c
             JOIN pending_refund_access a ON a.case_id=c.case_id WHERE c.case_id=? AND a.actor_id=? FOR UPDATE',
             [$id,$actor])->fetch(PDO::FETCH_ASSOC);
-        $decision = in_array($action,['retain','authorize','split','change_pending','change_reopen'],true);
+        $decision = in_array($action,['retain','authorize','split','change_pending'],true);
         self::requireValid($action==='split' || $selected===[]);
+        $agreementReason=$reason;
         if ($action==='split') {
             self::requireValid(array_is_list($selected) && count($selected)<=100 && mb_strlen($reason)<=850);
             foreach ($selected as $v) self::requireValid(is_int($v) && $v>=0 && $v<=999999999999);
@@ -418,17 +425,15 @@ final class PendingRefundCases
         $display=json_decode($r['display_json'],true,16,JSON_THROW_ON_ERROR);
         $courseCancellation=($display['origin']??null)==='Anul·lació de curs';
         $changePending=($display['resolution']??null)==='CHANGE_PENDING';
-        if (in_array($action,['change_pending','change_reopen'],true)) {
-            self::requireValid($courseCancellation && $r['state']==='DECISION_REQUIRED'
-                && ($action==='change_pending'?!$changePending:$changePending));
+        if ($action==='change_pending') {
+            self::requireValid($courseCancellation && $r['state']==='DECISION_REQUIRED' && !$changePending);
         }
         // While a change is pending, no competing disposition or release is allowed.
         // Reopening also requires operator verification in the normal change circuit;
         // until a verified executor is integrated, do not expose reopening via HTTP.
         if ($changePending) self::requireValid($action==='note');
-        if ($action==='change_reopen') throw new \\DomainException('Verified change reconciliation required');
         if ($courseCancellation && in_array($action,['retain','split'],true)) {
-            self::requireValid(str_starts_with($reason,'Acord acreditat: ') && mb_strlen($reason)>30);
+            self::requireValid(self::hasAgreementReference($agreementReason));
         }
         if ($courseCancellation && $decision) {
             $display['resolution']=match($action) {

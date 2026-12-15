@@ -38,10 +38,14 @@ foreach ([[0,0],[6000,4000],[6100,0],[0,4001],[-1,10],[3500],['3500',0]] as $inv
 }
 
 require_once dirname(__DIR__).'/src/Domain/PendingRefundCasePolicy.php';
-$policy=\\Prisma\\Sif\\Domain\\PendingRefundCasePolicy::class;
+$policy=\Prisma\Sif\Domain\PendingRefundCasePolicy::class;
 if ($policy::project('FISCAL_REVIEW',0,0,0,0)['unresolved']!==true) throw new RuntimeException('Fiscal review must stay open');
 try { $policy::project('FISCAL_REVIEW',100,0,0,0); throw new RuntimeException('Money in fiscal-only case'); }
 catch (DomainException) {}
 $display=['cancellation_date'=>'2026-12-15','cancelled_edition'=>'E-1','reason'=>'Anul·lació','fiscal_status'=>'PENDING_REVIEW'];
 if (!PendingRefundCases::validCourseCancellationDisplay($display)) throw new RuntimeException('Cancellation metadata');
 if (PendingRefundCases::validCourseCancellationDisplay(['cancellation_date'=>'2026-02-31']+$display)) throw new RuntimeException('Invalid cancellation date');
+
+if (!PendingRefundCases::hasAgreementReference('Acord acreditat: A-1 · Justificació: acceptació documentada')
+    || PendingRefundCases::hasAgreementReference('Acord acreditat:  · Justificació: motiu')
+    || PendingRefundCases::hasAgreementReference('Acord acreditat: A-1 · Justificació: ')) throw new RuntimeException('Agreement reference and reason required');
