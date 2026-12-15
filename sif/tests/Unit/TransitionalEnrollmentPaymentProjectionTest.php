@@ -54,6 +54,40 @@ final class TransitionalEnrollmentPaymentProjectionTest
         }
     }
 
+    public function testRegisteredRefundGapRequiresExactCanonicalIdentity():void
+    {
+        $case=str_repeat('a',64);
+        $row=['CORRELATION_ID'=>$case,'PAYMENT_KEY'=>'UC028|REFUND|'.$case,
+            'IDEMPOTENCY_KEY'=>'UC028|REFUND_EXIT|'.str_repeat('b',64),
+            'UUID_MOVEMENT'=>self::A,'UUID_PAYMENT'=>self::B,'ESTAT'=>'CONFIRMED','TIPUS_MOVIMENT'=>'REFUND'];
+        Assert::same($case,P::registeredRefundIdentity($row));
+        foreach ([
+            ['PAYMENT_KEY'=>'UC028|REFUND|'.str_repeat('c',64)],
+            ['PAYMENT_KEY'=>null],['ESTAT'=>'PENDING'],['TIPUS_MOVIMENT'=>'CHARGE'],
+            ['IDEMPOTENCY_KEY'=>'legacy'],['CORRELATION_ID'=>'invalid'],
+            ['UUID_MOVEMENT'=>'invalid'],['UUID_PAYMENT'=>null],
+        ] as $invalid) {
+            $failed=false;
+            try {P::registeredRefundIdentity($invalid+$row);} catch (\DomainException) {$failed=true;}
+            Assert::same(true,$failed);
+        }
+    }
+
+    public function testCurrentRefundGapExceptionIsNotAnEnrollmentWideBypass():void
+    {
+        $case=str_repeat('a',64);
+        $proof=['case_id'=>$case,'uuid_payment'=>self::B,'enrollments'=>[
+            ['enrollment_id'=>17,'movement_uuids'=>[self::A]],
+        ]];
+        Assert::same(true,P::isCurrentVerifiedRefund($proof,$case,17,self::A,self::B));
+        Assert::same(false,P::isCurrentVerifiedRefund(null,$case,17,self::A,self::B));
+        Assert::same(false,P::isCurrentVerifiedRefund($proof,str_repeat('b',64),17,self::A,self::B));
+        Assert::same(false,P::isCurrentVerifiedRefund($proof,$case,18,self::A,self::B));
+        Assert::same(false,P::isCurrentVerifiedRefund($proof,$case,17,self::B,self::B));
+        Assert::same(false,P::isCurrentVerifiedRefund($proof,$case,17,self::A,self::A));
+        Assert::same(false,P::isCurrentVerifiedRefund(['case_id'=>$case],$case,17,self::A,self::B));
+    }
+
     public function testRecoveryDispositionRequiresWholeScope():void
     {
         $p=P::plan('TRANSFER',[['movement_uuid'=>self::A,'origin'=>1,'destination'=>2,'cents'=>3000]],
