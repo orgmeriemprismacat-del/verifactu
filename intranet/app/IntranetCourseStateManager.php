@@ -12,6 +12,8 @@ declare(strict_types=1);
 interface IntranetCourseCancellationPort
 {
     public function preview(array $command): array;
+    // Empty fingerprint means no optional UI preview was requested. In both
+    // cases the owner builds and validates a fresh internal plan under its fences.
     public function confirm(array $command, string $requestId, string $fingerprint): array;
 }
 
@@ -25,8 +27,9 @@ final class IntranetCourseStateManager
      * stageNotice is the approved shared notification staging port, not a
      * second queue. It must persist intentions in the same WEB transaction
      * as the local change, per #2192. No remote call or independent commit.
-     * assertReady checks the actual schemas and shared writer fences; until
-     * the adapters exist and are verified both are deliberately absent.
+     * assertReady checks shared writer fences and the request identity against
+     * canonical evidence under the WEB edition lock, including stale replays
+     * after an intervening transition. Until adapters exist both are absent.
      */
     public function __construct(
         private PDO $web,
@@ -108,7 +111,6 @@ final class IntranetCourseStateManager
         $engines=$this->sql("SELECT TABLE_NAME,ENGINE FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME IN ('curs','cursos','aula','inscripcions')")->fetchAll(PDO::FETCH_KEY_PAIR);
         foreach (['curs','cursos','aula','inscripcions'] as $name)
             if (($engines[$name]??null)!=='InnoDB') self::fail('Taules acadèmiques no transaccionals',503);
-        if (($this->assertReady)($this->web,$command)!==true) self::fail('Dependències no acreditades',503);
         if (!$this->web->beginTransaction()) self::fail('Transacció no disponible',503);
         try {
             $edition=$command['edition'];
@@ -119,6 +121,8 @@ final class IntranetCourseStateManager
                 $this->web->rollBack();
                 return ['status'=>$state===$command['to']?'ALREADY_TARGET':'STALE_EDITION','state'=>$state,'changed'=>false];
             }
+            if (($this->assertReady)($this->web,$command+['request_id'=>$requestId])!==true
+                || !$this->web->inTransaction()) self::fail('Dependències o petició no acreditades',503);
             $states=array_flip(self::STATES);
             $result=Cur010ActivationPendingEffects::stage(
                 $this->web,$requestId,(int)$edition['any'],$edition['mes'],$edition['curs'],
@@ -136,7 +140,7 @@ final class IntranetCourseStateManager
         }
     }
 
-    /** Preview only where the agreed mass-cancellation circuit requires it. */
+    /** Optional read-only visualization; never a prerequisite to save. */
     public function previewCancellation(string $actor,array $edition,string $from): array
     {
         $command=self::command($actor,$edition,$from,'ANUL·LAT','');
@@ -152,14 +156,14 @@ final class IntranetCourseStateManager
         $command=self::command($actor,$edition,$from,$to,$reason);
         $requestId=self::requestId($requestId);
         if ($to==='ANUL·LAT') {
-            if ($fingerprint===null || !preg_match('/^[a-f0-9]{64}$/D',$fingerprint))
-                self::fail('Cal confirmar la vista prèvia vigent',422);
+            if ($fingerprint!==null && !preg_match('/^[a-f0-9]{64}$/D',$fingerprint))
+                self::fail('Fingerprint invàlid',422);
             if ($this->cancellation===null) self::fail('Circuit d’anul·lació pendent d’integració',503);
             $this->assertDev();
             // The cancellation owner checks the real edition, fingerprint,
             // locks, idempotency and recovery of canonical services. No
             // wrapping remote commits in an unrelated WEB transaction here.
-            return $this->cancellation->confirm($command,$requestId,$fingerprint);
+            return $this->cancellation->confirm($command,$requestId,$fingerprint??'');
         }
         if ($fingerprint!==null) self::fail('Camp no aplicable',422);
         return $this->ordinary($command,$requestId);
