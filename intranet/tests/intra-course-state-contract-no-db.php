@@ -15,27 +15,25 @@ foreach (['ACTIU>PENDENT','PENDENT>ACTIU','ACTIU>ANUL·LAT','PENDENT>ANUL·LAT']
 foreach (['ANUL·LAT>ACTIU','ANUL·LAT>PENDENT','ACTIU>ACTIU','ACTIU>ANUL·LAR','UNKNOWN>ACTIU'] as $pair){
     [$a,$b]=explode('>',$pair);rejects(fn()=>IntranetCourseStateManager::transition($a,$b),409);
 }
-$plan=['revision'=>str_repeat('a',64),'steps'=>['fence','handoff'],'summary'=>['count'=>3],'manifest'=>[]];
-check(IntranetCourseStateManager::checkedPlan($plan)===$plan);
-foreach ([['steps'=>[]],['steps'=>['fence','fence']],['steps'=>['BAD']],['revision'=>'bad']] as $bad)
-    rejects(fn()=>IntranetCourseStateManager::checkedPlan(array_replace($plan,$bad)),503);
 $id=str_repeat('b',32);
-check(IntranetCourseStateManager::stepKey($id,'fence')===IntranetCourseStateManager::stepKey($id,'fence'));
-check(IntranetCourseStateManager::stepKey($id,'fence')!==IntranetCourseStateManager::stepKey($id,'handoff'));
-check(IntranetCourseStateManager::stepKey($id,'fence')!==IntranetCourseStateManager::stepKey(str_repeat('c',32),'fence'));
+check(IntranetCourseStateManager::requestId($id)===$id);
+rejects(fn()=>IntranetCourseStateManager::requestId('invalid'),422);
 $server=['REQUEST_METHOD'=>'POST','HTTP_HOST'=>'intranet-dev.prisma.cat','HTTP_ORIGIN'=>'https://intranet-dev.prisma.cat','HTTP_X_REQUESTED_WITH'=>'XMLHttpRequest','HTTP_SEC_FETCH_SITE'=>'same-origin','CONTENT_TYPE'=>'application/json'];
 IntranetCourseStateCommand::checkRequest($server);check(true);
 foreach ([['REQUEST_METHOD'=>'GET',405],['HTTP_HOST'=>'intranet.prisma.cat',403],['HTTP_ORIGIN'=>'',403],['HTTP_ORIGIN'=>'https://evil.example',403],['HTTP_X_REQUESTED_WITH'=>'',403],['HTTP_SEC_FETCH_SITE'=>'cross-site',403],['CONTENT_TYPE'=>'text/plain',415]] as $bad) {
     $code=$bad[0];unset($bad[0]);rejects(fn()=>IntranetCourseStateCommand::checkRequest(array_replace($server,$bad)),$code);
 }
-$p=['action'=>'confirm','edition'=>$edition,'operation_id'=>$id,'confirmed'=>true];
+$p=['action'=>'confirm','edition'=>$edition,'from'=>'ACTIU','to'=>'PENDENT','reason'=>'','request_id'=>$id,'fingerprint'=>null,'confirmed'=>true];
 check(IntranetCourseStateCommand::parse(json_encode($p))===$p);
-foreach ([['confirmed'=>false],['confirmed'=>'true'],['actor'=>'forged'],['operation_id'=>'invalid'],['action'=>'other']] as $bad)
+foreach ([['confirmed'=>false],['confirmed'=>'true'],['actor'=>'forged'],['request_id'=>'invalid'],['action'=>'other'],['fingerprint'=>str_repeat('a',64)],['to'=>'ANUL·LAT']] as $bad)
     rejects(fn()=>IntranetCourseStateCommand::parse(json_encode(array_replace($p,$bad))),422);
+$cancel=array_replace($p,['to'=>'ANUL·LAT','fingerprint'=>str_repeat('a',64)]);
+check(IntranetCourseStateCommand::parse(json_encode($cancel))===$cancel);
+rejects(fn()=>IntranetCourseStateCommand::parse(json_encode(array_replace($cancel,['fingerprint'=>'invalid']))),422);
+$preview=['action'=>'preview_cancellation','edition'=>$edition,'from'=>'PENDENT'];
+check(IntranetCourseStateCommand::parse(json_encode($preview))===$preview);
 rejects(fn()=>IntranetCourseStateCommand::parse('{'),422);
 rejects(fn()=>IntranetCourseStateCommand::parse(str_repeat('x',8193)),413);
-foreach (['resume','status'] as $action){
-    $p2=['action'=>$action,'edition'=>$edition,'operation_id'=>$id];
-    check(IntranetCourseStateCommand::parse(json_encode($p2))===$p2);
-}
+foreach (['prepare','resume','status'] as $action)
+    rejects(fn()=>IntranetCourseStateCommand::parse(json_encode(['action'=>$action,'edition'=>$edition,'operation_id'=>$id])),422);
 echo "$count PASS\n";
