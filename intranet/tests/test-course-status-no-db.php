@@ -26,10 +26,23 @@ check(substr_count($body,'infoCurs') === 3,'info icon both directions');
 check(!str_contains($body,'<script>') && str_contains($body,'&lt;script&gt;'),'escaping');
 check(!str_contains($body,'guardar-canvis-envia'),'no mutation');
 check(str_contains(CourseStatusReader::render([],2026,'01','codi',1),'No hi ha cursos'),'empty state');
+// Approved overlap: the reader renders one registered gift and the additional gift count,
+ // without adding it to paid/registered totals or introducing an entity-specific column.
+$gift = $row('REGAL','Regal valid','1',0,1,0);
+$gift['inscrits'] = 1;
+$giftHtml = CourseStatusReader::render([$gift],2026,'01','codi',1);
+check(str_contains($giftHtml,"<td>1</td><td>0 (+ 1 REGAL)</td><td>0</td>"),'valid gift overlap display');
+$entity = $row('USOC','Curs amb entitat','1',1,0,1);
+$entity['inscrits'] = 1;
+$entityHtml = CourseStatusReader::render([$entity],2026,'01','codi',1);
+check(str_contains($entityHtml,"<td>1</td><td>1</td><td>1 D&#039;ENTITAT</td>"),'legacy entity display');
+check(!str_contains($entityHtml,'<th>USOC</th>'),'no USOC-specific column');
+check(str_contains($giftHtml,'no implica liquidació completa ni conciliació SIF'),'general projection disclaimer');
 $sql = CourseStatusReader::sql();
 check(substr_count($sql,'?') === 2,'prepared period only');
 check(str_contains($sql,'PAGAMENT > 0 AND A_PAGAR > 0'),'legacy paid partial');
 check(str_contains($sql,'g.USAT = inscripcions.ID') && str_contains($sql,'g.FACT_REL <=> inscripcions.FACTURA_RELACIONADA'),'gift authority guard');
+check(str_contains($sql,'inscripcions.A_PAGAR = 0') && str_contains($sql,'SELECT COUNT(*) FROM regal g WHERE BINARY g.CODI = BINARY inscripcions.pag_observacions) = 1'),'gift eligibility uniqueness and zero amount');
 check(str_contains($sql,"OBSERVACIONS LIKE '%CURS REGAL%' OR TIPUS_INSC = 'R'"),'legacy gift count');
 check(str_contains($sql,"ENTITAT NOT LIKE '' and ENTITAT IS NOT NULL"),'legacy entities');
 check(!preg_match('/\b(UPDATE|DELETE|INSERT|REPLACE)\b/i',$sql),'read only');
