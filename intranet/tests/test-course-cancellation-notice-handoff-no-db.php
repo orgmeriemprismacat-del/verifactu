@@ -25,6 +25,14 @@ check(!isset($r['event']['children'][0]['academic']['recipient_email']),'no raw 
 $f['children'][1]['notice_evidence']['event_uuid']='another';
 check(!$get($f)['event']['children'][0]['economic_snapshot_confirmed'],'wrong operation evidence held');
 $f['children'][1]['notice_evidence']['event_uuid']=$m['event_uuid'];$f['notifications']='UNKNOWN';
-check($get($f)['status']==='RECOVERY_LOOKUP_ONLY','lost ACK recovery not enqueue');
+$r=$get($f);
+check($r['status']==='RECOVERY_LOOKUP_ONLY' && $r['event']===null && !$r['delivery_enabled'],'lost ACK lookup without new preview');
+check($r['lookup']===array_intersect_key($m,array_flip(['operation_id','event_uuid','edition_id','digest'])),'lookup scoped to original manifest');
+$f['future_editions_status']='REVIEW';
+check($get($f)===$r,'changed selector cannot block lookup or regenerate alternatives');
+$f['children'][1]['notice_evidence']['academic']['recipient_hash']=str_repeat('b',64);
+check($get($f)===$r,'changed contact cannot regenerate intent during recovery');
+$f['notifications']='STAGED';
+check($get($f)===$r,'staged notice requires owner lookup, not enqueue');
 $f['notifications']='ACKNOWLEDGED';
 check($get($f)['event']===null,'confirmed notice never re-enqueued');

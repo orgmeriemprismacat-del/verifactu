@@ -13,6 +13,13 @@ final class CourseCancellationNoticeHandoff
         if (!in_array($next['action'],['OWNER_STAGE_SHARED_NOTICES','OWNER_RECOVER_NOTICES'],true)) {
             return ['status'=>'NOT_READY_OR_ALREADY_ACKNOWLEDGED','delivery_enabled'=>false,'event'=>null];
         }
+        // A lost/staged notification ACK is a lookup of the original intent.
+        // Never reconstruct envelopes from mutable recipients or editions.
+        // Recovery must not depend on a fresh future-edition selector.
+        if ($next['action']==='OWNER_RECOVER_NOTICES') {
+            return ['status'=>'RECOVERY_LOOKUP_ONLY','delivery_enabled'=>false,'event'=>null,
+                'lookup'=>array_intersect_key($manifest,array_flip(['operation_id','event_uuid','edition_id','digest']))];
+        }
         // A missing/unverified list is not the same as a valid empty list.
         if (($facts['future_editions_status']??null)!=='SELECTED') {
             return ['status'=>'REVIEW_EDITION_SELECTOR','delivery_enabled'=>false,'event'=>null];
@@ -41,7 +48,7 @@ final class CourseCancellationNoticeHandoff
                 'academic'=>$academic?array_intersect_key($a,array_flip(['legacy_status','moodle_status','recipient_hash'])):[]
             ];
         }
-        return ['status'=>$next['action']==='OWNER_STAGE_SHARED_NOTICES'?'CANDIDATE_PREVIEW':'RECOVERY_LOOKUP_ONLY',
+        return ['status'=>'CANDIDATE_PREVIEW',
             'delivery_enabled'=>false,'event'=>$event];
     }
 }

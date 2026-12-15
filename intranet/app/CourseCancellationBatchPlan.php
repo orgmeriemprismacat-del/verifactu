@@ -65,8 +65,18 @@ final class CourseCancellationBatchPlan
             return self::action('REVIEW_IDENTITY');
         }
         if (($facts['owner_protocol_verified']??null)!==true) return self::action('BLOCKED_SHARED_PROTOCOL');
+        // A terminal/uncertain edition commit or an existing notification
+        // attempt is evidence of a later phase. Do not start earlier effects
+        // again if an owner lookup is missing or contradicts that history.
+        $edition=$facts['edition_commit']??null;
+        $notice=$facts['notifications']??null;
+        $laterPhase=in_array($edition,['COMMITTED','UNKNOWN'],true)
+            || in_array($notice,['ACKNOWLEDGED','STAGED','UNKNOWN'],true);
+        if (in_array($notice,['ACKNOWLEDGED','STAGED','UNKNOWN'],true) && $edition!=='COMMITTED') {
+            return self::action('REVIEW_PHASE_HISTORY');
+        }
         $fence=$facts['edition_fence']??null;
-        if ($fence==='NOT_STARTED') return self::action('OWNER_ESTABLISH_FENCE');
+        if ($fence==='NOT_STARTED') return self::action($laterPhase?'OWNER_RECOVER_EDITION_FENCE':'OWNER_ESTABLISH_FENCE');
         if ($fence!=='VERIFIED') return self::action('OWNER_RECOVER_EDITION_FENCE');
         if (($facts['roster_verified']??null)!==true || !is_array($facts['children']??null)
             || !is_array($manifest['children']??null)) return self::action('REVIEW_ROSTER');
@@ -96,11 +106,11 @@ final class CourseCancellationBatchPlan
             // proves the owner's permitted order, protection, fiscal review
             // and existing-case reconciliation. No guessed zero money.
             if ($pay!=='VERIFIED') {
-                $held[]=self::action($pay==='NOT_STARTED'?'OWNER_PREPARE_PAY_FENCE':'OWNER_RECOVER_PAY_FENCE',$id);
+                $held[]=self::action($pay==='NOT_STARTED' && !$laterPhase?'OWNER_PREPARE_PAY_FENCE':'OWNER_RECOVER_PAY_FENCE',$id);
                 continue;
             }
             if ($handoff!=='VERIFIED') {
-                $held[]=self::action($handoff==='NOT_STARTED'?'OWNER_PREPARE_CANONICAL_HANDOFF':'OWNER_RECOVER_HANDOFF',$id);
+                $held[]=self::action($handoff==='NOT_STARTED' && !$laterPhase?'OWNER_PREPARE_CANONICAL_HANDOFF':'OWNER_RECOVER_HANDOFF',$id);
                 continue;
             }
             if ($academic!=='COMMITTED' || !in_array($reserve,['RESERVED','FISCAL_ONLY','NO_CASE_VERIFIED'],true)) {
@@ -110,10 +120,8 @@ final class CourseCancellationBatchPlan
             $todo[]=$id;
         }
         if ($held!==[]) return self::action('CHILDREN_PENDING')+['pending'=>$held,'verified_enrollments'=>$todo];
-        $edition=$facts['edition_commit']??null;
         if ($edition==='NOT_STARTED') return self::action('OWNER_FINALIZE_ACADEMIC_EDITION')+['verified_enrollments'=>$todo];
         if ($edition!=='COMMITTED') return self::action('OWNER_RECOVER_EDITION_COMMIT');
-        $notice=$facts['notifications']??null;
         if ($notice==='NOT_STARTED') return self::action('OWNER_STAGE_SHARED_NOTICES');
         if ($notice==='ACKNOWLEDGED') return self::action('ACADEMIC_COMPLETED_ECONOMIC_DECISIONS_SEPARATE');
         return self::action('OWNER_RECOVER_NOTICES');

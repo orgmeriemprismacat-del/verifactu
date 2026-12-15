@@ -41,6 +41,18 @@ $f['notifications']='UNKNOWN';
 check($next($f)['action']==='OWNER_RECOVER_NOTICES','unknown mail ACK');
 $f['notifications']='ACKNOWLEDGED';
 check($next($f)['action']==='ACADEMIC_COMPLETED_ECONOMIC_DECISIONS_SEPARATE'&&!$next($f)['execution_allowed'],'economic decision separate, pure');
+// A later durable or uncertain phase cannot justify replaying a new effect.
+$f['notifications']='ACKNOWLEDGED';$f['edition_commit']='NOT_STARTED';
+check($next($f)['action']==='REVIEW_PHASE_HISTORY','notice ACK contradicts missing edition commit');
+$f['edition_commit']='COMMITTED';$f['notifications']='NOT_STARTED';$f['edition_fence']='NOT_STARTED';
+check($next($f)['action']==='OWNER_RECOVER_EDITION_FENCE','committed edition cannot establish new fence');
+$f['edition_fence']='VERIFIED';$f['children'][1]['pay']='NOT_STARTED';
+check($next($f)['pending'][0]['action']==='OWNER_RECOVER_PAY_FENCE','committed edition cannot initiate PAY again');
+$f['children'][1]['pay']='VERIFIED';$f['children'][1]['handoff']='NOT_STARTED';
+check($next($f)['pending'][0]['action']==='OWNER_RECOVER_HANDOFF','committed edition cannot initiate new handoff');
+$f['edition_commit']='UNKNOWN';
+check($next($f)['pending'][0]['action']==='OWNER_RECOVER_HANDOFF','uncertain edition commit cannot initiate new handoff');
+$f['children'][1]['handoff']='VERIFIED';$f['edition_commit']='COMMITTED';$f['notifications']='ACKNOWLEDGED';
 $f['children'][2]['child_key']='wrong';
 check($next($f)['action']==='REVIEW_ROSTER','wrong child key blocked');
 $f['manifest_digest']='wrong';
