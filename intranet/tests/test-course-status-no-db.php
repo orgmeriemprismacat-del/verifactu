@@ -1,0 +1,36 @@
+<?php
+declare(strict_types=1);
+require_once dirname(__DIR__).'/app/CourseStatusReader.php';
+function check(bool $ok, string $message): void {
+    if (!$ok) throw new RuntimeException($message);
+}
+check(CourseStatusReader::filters('2026','01','estat','0') === [2026,'01','estat',0], 'valid filters');
+foreach ([[[], '01'],['2026','00'],['2026','13'],['2026','01','PAGAMENT'],['2026','01','codi',[]]] as $bad) {
+    try { CourseStatusReader::filters(...$bad); throw new LogicException('invalid filter accepted'); }
+    catch (RuntimeException $e) { check($e->getCode() === 422, 'invalid filter'); }
+}
+foreach (['0'=>'ANUL·LAT','1'=>'ACTIU','P'=>'PENDENT','T'=>'TANCAT','X'=>'ESTAT DESCONEGUT'] as $state=>$label) {
+    check(CourseStatusReader::stateLabel((string)$state) === $label,'state');
+}
+$row = static fn($c,$t,$s,$p,$g,$n)=>['codi'=>$c,'titol'=>$t,'estat'=>$s,
+    'estat_label'=>CourseStatusReader::stateLabel($s),'inscrits'=>4,'pagats'=>$p,'regals'=>$g,'entitats'=>$n];
+$rows = [$row('B','Zulu','P',20,2,0),$row('A','<script>','1',1,1,2),$row('C','Alfa','0',8,0,0)];
+check(array_column(CourseStatusReader::sortRows($rows,'estat',1),'codi') === ['A','C','B'],'state not paid');
+check(array_column(CourseStatusReader::sortRows($rows,'estat',0),'codi') === ['B','C','A'],'state descending');
+check(array_column(CourseStatusReader::sortRows($rows,'codi',0),'codi') === ['C','B','A'],'code descending');
+check(array_column(CourseStatusReader::sortRows($rows,'titol',1),'codi') === ['A','C','B'],'title ascending');
+check(CourseStatusReader::sortRows([],'codi',1) === [],'empty');
+$body = CourseStatusReader::render($rows,2026,'01','estat',0);
+check(str_contains($body,'2 REGALS') && str_contains($body,'1 REGAL)'),'gift plural independent');
+check(substr_count($body,'infoCurs') === 3,'info icon both directions');
+check(!str_contains($body,'<script>') && str_contains($body,'&lt;script&gt;'),'escaping');
+check(!str_contains($body,'guardar-canvis-envia'),'no mutation');
+check(str_contains(CourseStatusReader::render([],2026,'01','codi',1),'No hi ha cursos'),'empty state');
+$sql = CourseStatusReader::sql();
+check(substr_count($sql,'?') === 2,'prepared period only');
+check(str_contains($sql,'PAGAMENT > 0 AND A_PAGAR > 0'),'legacy paid partial');
+check(str_contains($sql,'g.USAT = inscripcions.ID') && str_contains($sql,'g.FACT_REL <=> inscripcions.FACTURA_RELACIONADA'),'gift authority guard');
+check(str_contains($sql,"OBSERVACIONS LIKE '%CURS REGAL%' OR TIPUS_INSC = 'R'"),'legacy gift count');
+check(str_contains($sql,"ENTITAT NOT LIKE '' and ENTITAT IS NOT NULL"),'legacy entities');
+check(!preg_match('/\b(UPDATE|DELETE|INSERT|REPLACE)\b/i',$sql),'read only');
+echo "CUR-010 no-db checks OK\n";
