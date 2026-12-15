@@ -69,6 +69,7 @@ final class RefundRegistrationWorkflow
         $uuid = $case['result']['uuid_payment'];
         $payment = $this->verifyPayment($evidence, $uuid, true);
         $effects = $this->sources->verifyRecorded($this->db, $evidence, $uuid, $caseId);
+        $this->assertCommittedReservation($case, $effects);
         if ($effects['credit_consumptions'] !== [] || count($effects['provenance']) !== count($effects['funds'])) {
             throw SifException::conflict('Refund projection requires complete non-credit provenance');
         }
@@ -139,6 +140,9 @@ final class RefundRegistrationWorkflow
 
     private function projectionBaselineFromCase(array $case, array $proof): array
     {
+        if (!isset($case['reservation_proof'])) {
+            throw SifException::conflict('Refund lacks durable reserved-lot proof; review without projecting');
+        }
         $stored = $case['projection_baseline'] ?? null;
         if (!is_array($stored)) {
             throw SifException::conflict('Refund lacks durable pre-return WEB baseline; review without projecting');
@@ -373,6 +377,12 @@ final class RefundRegistrationWorkflow
         if ($old !== null) {
             $this->assertActor($old, $context);
             $this->assertEvidence($old, $evidence);
+            $oldDecision = $old['input']['decision_ref'];
+            $newDecision = $input['decision_ref'];
+            if ($oldDecision !== $newDecision && (str_starts_with($oldDecision, 'FAC044:')
+                || str_starts_with($newDecision, 'FAC044:'))) {
+                throw SifException::conflict('Refund evidence already belongs to another decision; review without rebinding');
+            }
             if ($old['state'] === 'COMPLETED') {
                 if (!hash_equals($this->journal->hash($old['input']), $this->journal->hash($input))) throw SifException::conflict('Refund case already has another approved decision');
                 $review = $this->verifyResult($old);
@@ -443,6 +453,14 @@ final class RefundRegistrationWorkflow
         $payment = $this->verifyPayment($evidence, $result['uuid_payment'], true);
         $case['state'] = 'COMPLETED';
         $case['source_binding_hashes'] = $bindingHashes;
+        if (isset($source['reservation'])) {
+            // Freeze the exact consumed lots, not the mutable remaining reserve.
+            $case['reservation_proof'] = [
+                'case_id' => $source['reservation']['case_id'],
+                'version' => $source['reservation']['version'],
+                'selection' => $source['reserved_selection'],
+            ];
+        }
         $case['completed_by'] = $context['actor_id'];
         $case['completed_at'] = (new \DateTimeImmutable('now', new \DateTimeZone('Europe/Madrid')))->format('Y-m-d H:i:s');
         $case['result'] = $result + ['payment_idempotency_key' => $payment['IDEMPOTENCY_KEY'],
@@ -591,12 +609,44 @@ final class RefundRegistrationWorkflow
     {
         $this->verifyPayment($case['evidence'], $case['result']['uuid_payment'], true);
         $effects = $this->sources->verifyRecorded($this->db, $case['evidence'], $case['result']['uuid_payment'], $case['case_id']);
+        $this->assertCommittedReservation($case, $effects);
         $states = []; $review = false;
         foreach ($effects['credit_consumptions'] as $credit) {
             $states[] = ['uuid_credit' => $credit['uuid_credit'], 'state' => $credit['current_credit_state']];
             $review = $review || $credit['current_credit_state_review_required'];
         }
         return ['credit_states' => $states, 'credit_review_required' => $review];
+    }
+
+    /** Recheck committed provenance against the immutable FAC044 approval.
+     * Legacy completions can still be consulted; the strict WEB handoff
+     * additionally requires a durable reservation proof and baseline.
+     */
+    private function assertCommittedReservation(array $case, array $effects): void
+    {
+        if (!array_key_exists('reservation_proof', $case)) return;
+        $proof = $case['reservation_proof'];
+        if (!is_array($proof) || !is_string($proof['case_id'] ?? null)
+            || !preg_match('/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/D', $proof['case_id'])
+            || ($case['input']['decision_ref'] ?? null) !== 'FAC044:' . $proof['case_id']
+            || !is_int($proof['version'] ?? null) || $proof['version'] < 0
+            || !is_array($proof['selection'] ?? null) || $proof['selection'] === []
+            || $effects['credit_consumptions'] !== []) {
+            throw SifException::conflict('Committed refund reservation proof is invalid');
+        }
+        foreach ($proof['selection'] as $id => $lots) {
+            if (!is_int($id) || $id < 1 || !is_array($lots) || $lots === []) {
+                throw SifException::conflict('Committed refund reservation scope is invalid');
+            }
+            foreach ($lots as $lot => $cents) {
+                if (!is_string($lot) || $lot === '' || !is_int($cents) || $cents < 1) {
+                    throw SifException::conflict('Committed refund reserved lot is invalid');
+                }
+            }
+        }
+        RefundRegistrationPendingReservation::assertRecorded(
+            ['caps' => $proof['selection']], $proof['selection'], $effects
+        );
     }
 
     private function case(string $id, array $context): array
