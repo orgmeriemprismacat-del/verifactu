@@ -124,6 +124,73 @@ final class Cur010ActivationNoticeSnapshot
         return $planner->renderActivationPaymentLink($plan,$environment,$resolvePaymentLink);
     }
 
+    /**
+     * Recover the original date labels using Intranet's own opening-date
+     * calculation and Date formatter. The clock is explicit for deterministic
+     * tests; production callers use the current Europe/Madrid calendar day.
+     */
+    public static function dates(array $read, object $intranet, ?DateTimeImmutable $now = null): array
+    {
+        require_once __DIR__ . '/Date.php';
+        $edition=$read['edition'];
+        $day=(string)$edition['DATAI'];
+        $zone=new DateTimeZone('Europe/Madrid');
+        $start=DateTimeImmutable::createFromFormat('!Y-m-d',$day,$zone);
+        if (!$start || $start->format('Y-m-d')!==$day) {
+            throw new DomainException('CUR010_DATE_REVIEW');
+        }
+        $editionMonth=(string)$edition['ANY'].'-'.(string)$edition['MES'].'-01';
+        $month=DateTimeImmutable::createFromFormat('!Y-m-d',$editionMonth,$zone);
+        if (!$month || $month->format('Y-m-d')!==$editionMonth) {
+            throw new DomainException('CUR010_DATE_REVIEW');
+        }
+        $opening=$intranet->getDataObertura($day);
+        $openingDate=is_string($opening)?DateTimeImmutable::createFromFormat('!Y-m-d',$opening,$zone):false;
+        if (!$openingDate || $openingDate->format('Y-m-d')!==$opening) {
+            throw new DomainException('CUR010_DATE_REVIEW');
+        }
+        $date=new Date($day);
+        $monthDate=new Date($editionMonth);
+        // Existing Date::getDiaSetmana indexes 1..7 into a 0..6 array.
+        // Preserve the original labels without its Sunday undefined index.
+        $weekday=$openingDate->format('w')==='0'?'Diumenge':(new Date($opening))->getDiaSetmana();
+        $today=($now??new DateTimeImmutable('now',$zone))->setTimezone($zone)->format('Y-m-d');
+        return ['start_date'=>$day,'month_text'=>$monthDate->getNomMesArticle(),
+            'start_date_text'=>$date->getPronomEl().$date->getDataLlarga(),
+            'start_date_label'=>$date->getDataLlarga(),
+            'opening_text'=>$today===$day?'En breu':$weekday,
+            'decision_day'=>strtolower($weekday)];
+    }
+
+    /** Original sender, names and operator signature, without credentials in the plan. */
+    public static function mailProfile(object $intranet, object $operator): array
+    {
+        $auth=$intranet->getAuthSMTP_Secretaria();
+        if (!is_array($auth) || !is_string($auth[0]??null)
+            || !filter_var($auth[0],FILTER_VALIDATE_EMAIL)
+            || !is_string($auth[2]??null) || trim($auth[2])==='') {
+            throw new DomainException('CUR010_MAIL_PROFILE_REVIEW');
+        }
+        $name=$operator->getNom()->get().' '.$operator->getCognom()->get();
+        $department=$operator->getDepart()->get();
+        if (trim($name)==='' || !is_string($department) || trim($department)==='') {
+            throw new DomainException('CUR010_MAIL_PROFILE_REVIEW');
+        }
+        return ['secretary'=>$auth[0],'secretary_name'=>$auth[2],
+            'signature_name'=>$name,'signature_department'=>$department,
+            'archive'=>'resguard.secretaria@formacio.prisma.cat',
+            'support'=>'suport@prisma.cat','it'=>'suport.informatic@prisma.cat'];
+    }
+
+    /** Prepare from the original application services, not duplicated date/mail configuration. */
+    public static function prepareFromIntranet(CourseStatusCommunicationPlanner $planner,array $read,
+        object $intranet,object $operator,?array $payment,string $environment,callable $resolvePaymentLink,
+        ?DateTimeImmutable $now=null): array
+    {
+        return self::prepare($planner,$read,self::dates($read,$intranet,$now),
+            self::mailProfile($intranet,$operator),$payment,$environment,$resolvePaymentLink);
+    }
+
     private static function one(PDO $web,string $sql,array $args): array
     {
         $s=$web->prepare($sql);
