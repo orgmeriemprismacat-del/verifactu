@@ -1,0 +1,13 @@
+.course-status .course-status-filters{display:flex;flex-wrap:wrap;gap:1rem;align-items:end;justify-content:center}
+.course-status .course-status-filter{display:flex;flex-direction:column;min-width:9rem;gap:.25rem}
+.course-status .course-status-note{margin-top:1rem;font-size:.95rem}
+.course-status .course-status-label{display:inline-block;min-width:105px;border-radius:.25rem;padding:.3rem .6rem;color:#20252a;font-weight:600}
+.course-status .course-status-label.active{background:var(--lightGreen,#c9ead2)}
+.course-status .course-status-label.pending{background:var(--lightOrange,#ffe1ad)}
+.course-status .course-status-label.cancelled{background:var(--lightRed,#f6cccc)}
+.course-status .course-status-label.closed{background:var(--lightPurple,#e1d5f3)}
+.course-status .course-status-label.unknown{background:#e5e7eb}
+.course-status button:disabled{opacity:.55;cursor:not-allowed}
+.course-status [aria-sort="ascending"] a::after{content:" ↑"}
+.course-status [aria-sort="descending"] a::after{content:" ↓"}
+.course-status [hidden]{display:none!important}

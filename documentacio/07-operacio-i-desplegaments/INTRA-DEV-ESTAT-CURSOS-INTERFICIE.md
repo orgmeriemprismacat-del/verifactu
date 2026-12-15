@@ -1,0 +1,14 @@
+# CUR-010 · Recuperació de la interfície d'Estat dels cursos (15/12/2026)
+
+Encàrrec: recuperar pàgina, JS, CSS, ruta pública, plantilla compartida, permisos i integració. Fonts immutables: original/intranet/cursos-previ-inici-cursos-estat-cursos.php, js/css homònims i ajax/cursos/buscarCursos.php; contrast codi-drive/intranet-actual/Intranet.php (mostrarCursos_PreviIniciCursos, __mostrarPage_Cursos_PreviInici_MostrarEstatCursos i consultes WEB). Destí intranet/; #1575, #2177, #2188. Sense canviar contractes fiscals.
+
+- Ruta neta i passarel·la fixa protegida per IntranetPublicBoundary; controlador privat GET, sessió i READ exacte de l'apartat, sense modificar rols; si la fila no existeix o és ambigua, 403. No afegir duplicats ni executar DDL. Comprovar apartats i menú al hosting.
+- Mateix shell IntranetDevHome/IntranetDevAccess i recursos locals, CSP. Selectors any/mes a partir de curs i jornades com l'original; preselecció de pròxima edició activa quan existeix. Cerca i ordenació GET sense JS obligatori; JS progressiu de càrrega. Sense recuperar mostrarMain.php ni URLs de producció.
+- Comptadors originals: inscripcions 0/1; pagats amb PAGAMENT>0 i A_PAGAR>0 (inclou parcial); regals per OBSERVACIONS/TIPUS_INSC; entitats no buides. No es confonen amb fons disponibles. SELECT preparat agregat en transacció read-only WEB DEV. Sense files, missatge buit.
+- Ordenació Estat: la funció legacy cmpEstat llegia accidentalment l'índex de pagats; la candidata ordena per estat desat. Singular/plural REGAL usa el seu comptador. Són correccions de presentació proposades; validar paritat amb responsable. Llindar visual original de menys de cinc pagats preservat.
+- Els quatre estats es mostren sense mutació. Desar i enviar deshabilitat; no restaurar desarCanvisEstatEnviarMsg.php GET. Detall de curs pendent: la ruta /curs/mostrar-curs/ no consta recuperada a main. No simular èxit ni fer servir PROD.
+- #2188 i dependències acadèmiques/econòmiques preservades. Quan el circuit estigui llest, WRITE, POST, CSRF, concurrència, confirmació, relectura i resultat real. No rectificatives, saldos, AEAT, Moodle, PAY, correu ni alteració de PAGAMENT en aquesta PR.
+
+Estat: DOCUMENTAT i codi candidat en branca. Prova pura preparada a intranet/tests/test-course-status-no-db.php, no executada en aquesta sessió. PHP 8.5 lint/runtime, MySQL web_dev, ACL real (amb/ sense sessió i rol), Apache, navegador i comprovació visual, FTP i desplegament pendents. No executar Actions ni activar flags. NO-GO per mutacions; la consulta requereix acceptació DEV abans de desplegament.
+
+Governança: DEC-INTRA-INVENTARI-2026-11-27-01, DEC-INTRANET-CODI-COMPLET-2026-10-14-01; inventari CUR-010 actualitzat. No substitueix #2188.
