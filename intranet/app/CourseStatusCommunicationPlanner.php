@@ -86,7 +86,7 @@ final class CourseStatusCommunicationPlanner
         }
         $messages = [];
         $append = static function (string $kind, string $entity, string $role, string $toEmail,
-            string $reply, string $sub, string $html, array $requires = []) use (&$messages, $op, $edition, $secretary): void {
+            string $reply, string $sub, string $html, array $requires = [], ?array $paymentLinkScope = null) use (&$messages, $op, $edition, $secretary): void {
             if (preg_match('/[\r\n]/', $sub)) {
                 throw new InvalidArgumentException('Invalid subject');
             }
@@ -94,10 +94,11 @@ final class CourseStatusCommunicationPlanner
             // Same tutor's personal and corporate address may be the same.
             $key = hash('sha256', json_encode([$op, $edition, $kind, $entity, strtolower($toEmail)], JSON_THROW_ON_ERROR));
             $message = [
-                'idempotency_key' => $key, 'template_code' => $kind, 'template_version' => 'preview-v1',
+                'idempotency_key' => $key, 'template_code' => $kind, 'template_version' => 'preview-v2',
                 'recipient_role' => $role, 'recipient' => $toEmail, 'from' => $secretary,
                 'reply_to' => $reply, 'subject' => $sub, 'html' => $html,
                 'requires' => $requires, 'status' => 'PREVIEW_ONLY',
+                'payment_link_scope' => $paymentLinkScope,
             ];
             if (isset($messages[$key])) {
                 $existing = $messages[$key];
@@ -161,6 +162,11 @@ final class CourseStatusCommunicationPlanner
                 $surname = self::h(self::field($a, 'surname'));
                 $dni = self::field($a, 'document');
                 $phone = self::h(self::field($a, 'phone'));
+                // Mandatory attribution: never accept a payment snapshot without its own enrollment identity.
+                if (self::field($a, 'payment_enrollment_id') !== $id) {
+                    throw new InvalidArgumentException('Payment snapshot belongs to another enrollment');
+                }
+                $paymentLinkScope = null;
                 $paid = self::money($a, 'paid_cents');
                 $method = $paid > 0 ? ' (' . self::h(self::field($a, 'payment_method_label')) . ')' : '';
                 $requires = ['TRANSITION_COMMITTED', 'ECONOMIC_SNAPSHOT_CONFIRMED', 'CONTENT_APPROVED'];
@@ -185,6 +191,9 @@ final class CourseStatusCommunicationPlanner
                 } else {
                     $due = self::money($a, 'outstanding_cents');
                     $total = self::money($a, 'total_cents');
+                    if ($due > $total) {
+                        throw new InvalidArgumentException('Outstanding amount exceeds confirmed total');
+                    }
                     $opening = self::h(self::field($s, 'opening_text'));
                     $html = "<p>Benvolgut/da $name,</p><p>Finalment hem decidit iniciar el curs <strong>$course</strong> que començava $start.</p><p>$opening et donarem accés a l’Apartat General per consultar les lectures i la mediateca. A partir de les 10 del matí del dia $start obrirem totes les activitats i podràs començar el curs.</p><p>Actualment, les teves dades personals i de pagament que ens consten són:</p><div style='background-color:#e8ecf5;border:1px solid #d7deee;border-radius:2px;padding:5px 25px;margin-bottom:20px'><p><strong>Nom:</strong> $name $surname</p><p><strong>NIF/NIE/passaport:</strong> " . self::h($dni) . "</p><p><strong>Correu electrònic:</strong> " . self::h($email) . "</p><p><strong>Telèfon de contacte:</strong> $phone</p><p><strong>Pagament:</strong> " . self::euro($paid) . "€$method.</p>";
                     if ($due > 0) {
@@ -194,14 +203,26 @@ final class CourseStatusCommunicationPlanner
                     if ($due > 0) {
                         // Never generate/encrypt ID_PAG here or accept a live link.
                         // Shared payment-link resolver must supply a safe environment-bound link later.
-                        $html .= '<p>Et recordem l’enllaç per fer els pagaments posteriors: [URL_PAGAMENT_CONFIRMADA]</p>';
+                        $paymentLinkScope = [
+                            'operation_id' => $op, 'edition_id' => $edition,
+                            'enrollment_id' => $id, 'outstanding_cents' => $due,
+                            'student_email' => $email,
+                        ];
+                        // ACTIU historically provides a payment link only. Do not invent a
+                        // bank concept, payer or eligibility for a transfer in this preview.
+                        $block = (new Template())->getTemplate_Inscripcions_Pagaments_MissatgeTextManeresPagar(true);
+                        $html .= '<p>Et recordem l’enllaç per fer els pagaments posteriors:</p>' . strtr($block, [
+                            '[URL_PAGAMENT]' => '[URL_PAGAMENT_CONFIRMADA]',
+                            '[TITOL]' => $course,
+                        ]);
                         $requires[] = 'PAYMENT_LINK_CONFIRMED';
+                        $requires[] = 'PAYMENT_RECIPIENT_AUTHORIZED';
                     }
                     $html .= '<p>Atentament.</p>';
                 }
                 $kind = $to . '_STUDENT';
-                $append($kind, $id, 'ARCHIVE', $archive, $secretary, $subject . ' - ' . $dni, $html, $requires);
-                $append($kind, $id, 'STUDENT', $email, $secretary, $subject, $html, $requires);
+                $append($kind, $id, 'ARCHIVE', $archive, $secretary, $subject . ' - ' . $dni, $html, $requires, $paymentLinkScope);
+                $append($kind, $id, 'STUDENT', $email, $secretary, $subject, $html, $requires, $paymentLinkScope);
             }
         }
         return ['messages' => array_values($messages), 'reminders' => $reminders, 'delivery_enabled' => false];
