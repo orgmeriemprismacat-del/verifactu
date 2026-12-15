@@ -65,9 +65,9 @@ const norm = v => v.normalize('NFD').toLowerCase().replace(/[^a-z0-9]/g,'');
 const labels = ['Pendents de retornar','En tramitació','Pendents de decidir','Incidències',
     'Completades','Decisions resoltes','Expedients oberts','Total pendent de retornar'];
 const groups = new Map([['AUTHORIZED',0],['IN_PROGRESS',1],['PARTIAL',1],['DECISION_REQUIRED',2],
-    ['REQUESTED',2],['REVIEW',3],['COMPLETED',4],['CANCELLED',5]]);
+    ['REQUESTED',2],['FISCAL_REVIEW',2],['REVIEW',3],['COMPLETED',4],['CANCELLED',5]]);
 const names = {AUTHORIZED:'Pendent de retornar',IN_PROGRESS:'En tramitació',PARTIAL:'Retorn parcial',
-    DECISION_REQUIRED:'Pendent de decidir',REQUESTED:'Pendent d’autorització',REVIEW:'Incidència',
+    DECISION_REQUIRED:'Pendent de decidir',FISCAL_REVIEW:'Revisió fiscal pendent',REQUESTED:'Pendent d’autorització',REVIEW:'Incidència',
     COMPLETED:'✓ Completada',CANCELLED:'Resolució sense nou retorn'};
 const pictures = ['Wallet','Clock','Info','CircleAlert','Check','History','ClipboardList','Wallet'];
 const seen = new Set();
@@ -86,9 +86,9 @@ function project(c) {
     check(r>=a && due>=0);
     check(({AUTHORIZED:due>0&&!f&&b===due,IN_PROGRESS:due>0&&!f&&b===due,
         PARTIAL:f>0&&due>0&&b===due,REQUESTED:r>0&&!a&&!b,DECISION_REQUIRED:!a&&b>0,
-        REVIEW:b>=due&&(r>0||b>0),COMPLETED:a>0&&!due&&!b,CANCELLED:!a&&!f&&!b})[c.state]);
+        FISCAL_REVIEW:!r&&!a&&!f&&!b,REVIEW:b>=due&&(r>0||b>0),COMPLETED:a>0&&!due&&!b,CANCELLED:!a&&!f&&!b})[c.state]);
     const value = g===2 ? (b||r) : g===4 ? f : g===5 ? r : due;
-    const search = [c.student,c.course,c.course_code,c.dni,c.reference,...c.invoices.map(i=>i.number)].map(norm);
+    const search = [c.student,c.course,c.course_code,c.dni,c.reference,c.cancelled_edition||'',...c.invoices.map(i=>i.number)].map(norm);
     return {...c,g,due,value,search};
 }
 const source = JSON.parse($('cases').textContent);
@@ -107,7 +107,7 @@ function choice(i,card) {
         (card?'<b>'+value+'</b><small>'+list.length+' expedients</small>':'<small>'+value+'</small>')+
         '</div>'+(card?'':'<b>'+list.length+'</b>')+'</button>';
 }
-const badge = c => '<span class="tag state'+c.g+'">'+names[c.state]+'</span>';
+const badge = c => '<span class="tag state'+c.g+'">'+(c.resolution==='CHANGE_PENDING'?'Canvi de curs pendent':names[c.state])+'</span>';
 function draw() {
     $('cards').innerHTML=choice(7,true)+choice(2,true);
     $('menu').innerHTML=[6,0,1,2,3,4,5].map(i=>(i===4?'<hr>':'')+choice(i,false)).join('');
@@ -320,6 +320,9 @@ function splitDecision(panel,c,submit) {
 function facts(c){
     const who=action=>c.history.find(h=>h.action===action)?.actor;
     const parts=[
+        ['Edició anul·lada',c.cancelled_edition],['Data de baixa',c.cancellation_date],
+        ['Resolució econòmica',({CHANGE_PENDING:'Canvi pendent de confirmar i conciliar',RETAINED:'Diners conservats',PARTIAL_REFUND_AUTHORIZED:'Devolució parcial autoritzada',REFUND_AUTHORIZED:'Devolució autoritzada'})[c.resolution]||(c.origin==='Anul·lació de curs'?'Pendent de decidir':null)],
+        ['Estat fiscal',({PENDING_REVIEW:'Pendent de revisió fiscal',NOT_REQUIRED:'Sense revisió necessària segons la font acreditada'})[c.fiscal_status]],
         ['Convocatòria',c.session_label],['Sol·licitat per',c.requester||who('decision')],
         ['Autoritzat per',who('authorize')||who('authorized')||who('split')],
         ['Pagador',c.payer],['Beneficiari',c.beneficiary],
@@ -339,10 +342,11 @@ function bindWorkflow(c) {
         if (c.g<2) commands.push(['incident','Indicar un problema']);
         if (c.state==='REVIEW' && c.can_resolve===true) commands.push(['resolve','Resoldre la incidència']);
     }
-    if (c.decide===true && c.state==='DECISION_REQUIRED') {
+    if (c.decide===true && c.state==='DECISION_REQUIRED' && c.resolution!=='CHANGE_PENDING') {
         commands.push(['retain','Conservar els diners'],['authorize','Autoritzar el retorn pendent']);
+        if(c.origin==='Anul·lació de curs') commands.push(['change_pending','Marcar canvi de curs pendent']);
     }
-    if(c.decide && c.state==='DECISION_REQUIRED' && c.decision_lots?.length>0 && c.decision_lots.length<=100)
+    if(c.decide && c.state==='DECISION_REQUIRED' && c.resolution!=='CHANGE_PENDING' && c.decision_lots?.length>0 && c.decision_lots.length<=100)
         commands.push(['split','Autoritzar una devolució parcial']);
     if(c.manage && c.g<3 && c.state!=='REQUESTED') commands.push(['note','Afegir observació']);
     if (!commands.length) return;
@@ -363,10 +367,13 @@ function bindWorkflow(c) {
                 retain:'Es tancarà la decisió i s’alliberarà la reserva. Els diners quedaran a la inscripció.',
                 authorize:'S’autoritzarà el retorn de '+eur(c.reserved_cents)+'. No es farà cap moviment bancari.',
                 split:'La resta es conservarà a origen. Aquesta decisió no executa cap retorn.',
+                change_pending:'Es mantindrà l’expedient obert i la reserva intacta. El canvi s’ha de confirmar i conciliar al circuit habitual.',
                 note:'L’observació es desarà a l’historial intern.',
                 start:'El retorn quedarà en tramitació i l’import continuarà reservat.'
             };
+            const needsAgreement=c.origin==='Anul·lació de curs'&&['retain','split'].includes(action);
             panel.innerHTML='<div class="hint">'+messages[action]+'</div>'+
+                (needsAgreement?'<label>Referència de l’acord acreditat<input id="agreement" maxlength="160" required></label>':'')+
                 (action==='split'?'<div id="allocation"></div><p id="splitInfo" class="hint" role="status"></p>':'')+
                 (action==='incident'?'<label>Motiu<select id="issueKind"><option value="">Selecciona el motiu</option><option>Redsys</option><option>Transferència</option><option>Titularitat</option><option>Altres</option></select></label>':'')+
                 (action==='start'?'':'<label>Explica el motiu<textarea maxlength="900" id="reason"></textarea></label>')+
@@ -379,7 +386,13 @@ function bindWorkflow(c) {
             submit.onclick=async()=>{
                 const selected=split?split():[];
                 if(!selected)return;
-                const reason=action==='start'?'':$('reason').value.trim();
+                let reason=action==='start'?'':$('reason').value.trim();
+                if(needsAgreement){
+                    const agreement=$('agreement').value.trim();
+                    if(!agreement||!reason){feedback.textContent='Cal acreditar l’acord i justificar la decisió.';return;}
+                    reason='Acord acreditat: '+agreement+' · Justificació: '+reason;
+                    if(reason.length>850){feedback.textContent='Redueix el text de l’acord i la justificació.';return;}
+                }
                 const kind=action==='incident'?$('issueKind').value:'';
                 if ((action!=='start'&&!reason)||(action==='incident'&&!kind)){
                     feedback.textContent='Completa el motiu abans de confirmar.';return;
@@ -423,8 +436,8 @@ function openCase(c) {
         <div class="box stats"><div><small>Import del cas</small><b>${eur(c.requested_cents)}</b></div>
         <div><small>Retornat</small><b>${eur(c.confirmed_cents)}</b></div>
         <div><small>${c.g===2?'Per decidir':'Per retornar'}</small><b>${eur(c.g===2?c.value:c.due)}</b></div></div>
-        <div data-panel><div id="workflow"></div>${facts(c)}${payment(c)}</div>
-        <div data-panel hidden>${entries}<div class="hint">Cobertura fiscal neta · ${Number.isSafeInteger(c.net_coverage_cents)?eur(c.net_coverage_cents):'Pendent de verificació'}</div><table><thead><tr><th>Document</th><th>Tipus</th><th>Relacionada</th><th>Import</th></tr></thead><tbody>${invoices}</tbody></table>${invoices?'':'Sense documents visibles'}</div>
+        <div data-panel><div id="workflow"></div>${c.resolution==='CHANGE_PENDING'?'<p class="hint">Canvi pendent: reserva protegida. Continua pel circuit habitual de canvi de curs; no es pot tancar des d’aquesta pantalla.</p>':''}${facts(c)}${payment(c)}</div>
+        <div data-panel hidden>${entries}<div class="hint">Cobertura fiscal neta · ${Number.isSafeInteger(c.net_coverage_cents)?eur(c.net_coverage_cents):'Pendent de verificació'}</div>${c.fiscal_status==='PENDING_REVIEW'?'<p class="hint">Cal revisar els documents al circuit fiscal autoritzat. Aquesta pantalla no emet rectificatives.</p>':''}<table><thead><tr><th>Document</th><th>Tipus</th><th>Relacionada</th><th>Import</th></tr></thead><tbody>${invoices}</tbody></table>${invoices?'':'Sense documents visibles'}</div>
         <div data-panel hidden>${log||'Sense anotacions visibles'}</div></div>
         <footer id="bar">No es poden registrar moviments bancaris des d’aquesta pantalla.${c.g<2?'<button id="reviewReturn" class="primary right" disabled>Comprovar el justificant</button>':''}</footer>`;
     $('inside').querySelectorAll('[data-proof]').forEach(button=>button.onclick=async()=>{

@@ -14,7 +14,7 @@ final class PendingRefundCasePolicy
     private const MAX_CENTS = 999999999999;
     private const STATES = [
         'REQUESTED', 'DECISION_REQUIRED', 'AUTHORIZED', 'IN_PROGRESS',
-        'PARTIAL', 'REVIEW', 'COMPLETED', 'CANCELLED',
+        'PARTIAL', 'REVIEW', 'COMPLETED', 'CANCELLED', 'FISCAL_REVIEW',
     ];
 
     /** @return array{pending_cents:int,reserved_cents:int,confirmed_cents:int,unresolved:bool} */
@@ -38,6 +38,7 @@ final class PendingRefundCasePolicy
             // Review may freeze more than the authorized amount while ownership
             // or the obligation is unresolved. It never authorizes payment.
             'DECISION_REQUIRED' => $authorized === 0 && $confirmed === 0 && $reserved > 0,
+            'FISCAL_REVIEW' => $requested === 0 && $authorized === 0 && $confirmed === 0 && $reserved === 0,
             'AUTHORIZED', 'IN_PROGRESS' => $authorized > 0 && $confirmed === 0 && $reserved === $pending,
             'PARTIAL' => $confirmed > 0 && $pending > 0 && $reserved === $pending,
             'REVIEW' => $reserved >= $pending && ($requested > 0 || $reserved > 0),

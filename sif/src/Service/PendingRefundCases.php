@@ -21,6 +21,9 @@ final class PendingRefundCases
         'authorize' => 'Retorn autoritzat',
         'split' => 'Retorn parcial autoritzat',
         'note' => 'Observació interna',
+        'change_pending' => 'Canvi de curs pendent',
+        'change_reopen' => 'Decisió reoberta (canvi no executat)',
+        'fiscal_review' => 'Revisió fiscal pendent',
     ];
 
     public function __construct(private PDO $db)
@@ -144,6 +147,69 @@ final class PendingRefundCases
             $display,$lots,$grants,$decision,$commercialEvidence);
     }
 
+    /**
+     * Trusted bulk-cancellation producer only. The caller must re-read the
+     * committed academic cancellation and verified fiscal/fund evidence under
+     * the enrollment lock. No browser payload, academic write or fiscal writer.
+     * Same edition/enrollment is the durable idempotency identity.
+     */
+    public function reserveCourseCancellation(int $enrollment,string $edition,string $actor,string $name,
+        callable $readApproved,callable $commercialEvidence): ?string
+    {
+        $this->transactionRequired();
+        self::requireValid(getenv('SIF_ENV')==='development' && $enrollment>0
+            && trim($edition)!=='' && strlen($edition)<=160 && trim($actor)!=='');
+        (new Locks())->lockInscription($this->db,$enrollment);
+        $a=$readApproved($this->db,$enrollment,$edition);
+        $this->transactionRequired();
+        self::requireValid(($a['approved']??null)===true && ($a['enrollment_id']??null)===$enrollment
+            && ($a['edition']??null)===$edition && is_array($a['display']??null)
+            && is_array($a['lots']??null) && is_array($a['grants']??null)
+            && is_int($a['released_cents']??null) && $a['released_cents']>=0
+            && is_string($a['case_id']??null));
+        $display=$a['display'];
+        $display['origin']='Anul·lació de curs';
+        $display['cancelled_edition']=$edition;
+        $display['cancellation_date']=$a['cancellation_date']??null;
+        $display['fiscal_status']=$a['fiscal_status']??null;
+        unset($display['kept_at_origin_cents'],$display['destination_enrollment_id']);
+        self::requireValid(self::validCourseCancellationDisplay($display));
+        $total=0;
+        foreach ($a['lots'] as $part) {
+            self::requireValid(($part['enrollment_id']??null)===$enrollment
+                && is_int($part['cents']??null) && $part['cents']>0 && $part['cents']<=999999999999);
+            $total+=$part['cents'];
+            self::requireValid($total<=999999999999);
+        }
+        self::requireValid($total===$a['released_cents']);
+        if ($total===0 && $display['fiscal_status']==='NOT_REQUIRED') return null;
+        $key='ANUL_CURS:'.hash('sha256',json_encode([$edition,$enrollment],JSON_THROW_ON_ERROR));
+        // Existing reservations from other origins are not silently superseded.
+        // The producer must reconcile them; never reserve the same funds twice.
+        $existing=$this->query('SELECT DISTINCT c.case_id FROM pending_refund_case c
+            JOIN pending_refund_lot l ON l.case_id=c.case_id
+            WHERE l.enrollment_id=? AND l.reserved_cents>0 AND c.origin_key<>?',
+            [$enrollment,hash('sha256',$key,true)])->fetchAll(PDO::FETCH_COLUMN);
+        self::requireValid($existing===[]);
+        if ($total===0) {
+            self::requireValid($display['fiscal_status']==='PENDING_REVIEW' && !empty($display['invoices']));
+            return $this->reserve($a['case_id'],$key,$actor,$name,$display,[],$a['grants'],true,
+                static fn()=>throw new \\LogicException('No monetary reservation'),$enrollment);
+        }
+        return $this->reserveDirect($a['case_id'],$key,$actor,$name,$display,$a['lots'],$a['grants'],true,$commercialEvidence);
+    }
+
+    public static function validCourseCancellationDisplay(array $display): bool
+    {
+        $date=$display['cancellation_date']??null;
+        return is_string($date) && preg_match('/^([0-9]{4})-([0-9]{2})-([0-9]{2})$/D',$date,$m)===1
+            && checkdate((int)$m[2],(int)$m[3],(int)$m[1])
+            && is_string($display['cancelled_edition']??null) && trim($display['cancelled_edition'])!==''
+            && mb_strlen($display['cancelled_edition'])<=160
+            && is_string($display['reason']??null) && trim($display['reason'])!==''
+            && in_array($display['fiscal_status']??null,['PENDING_REVIEW','NOT_REQUIRED'],true);
+    }
+
     /** true = reserve for review, false = authorized, null = no refund case. */
     public static function cancellationDecision(string $choice,int $released,int $requested): ?bool
     {
@@ -173,10 +239,18 @@ final class PendingRefundCases
      * per enrollment, before subtracting this queue. Never accept a browser balance.
      */
     public function reserve(string $id, string $originKey, string $actor, string $name,
-        array $display, array $lots, array $grants, bool $decision, callable $snapshot): string
+        array $display, array $lots, array $grants, bool $decision, callable $snapshot, ?int $fiscalEnrollment=null): string
     {
         $this->transactionRequired();
-        self::requireValid($originKey !== '' && $actor !== '' && trim($name) !== '' && $grants !== [] && $lots !== []);
+        $fiscalOnly=$fiscalEnrollment!==null;
+        self::requireValid($originKey !== '' && $actor !== '' && trim($name) !== '' && $grants !== []
+            && ($fiscalOnly ? ($fiscalEnrollment>0 && $lots===[] && $decision
+                && ($display['origin']??null)==='Anul·lació de curs'
+                && ($display['fiscal_status']??null)==='PENDING_REVIEW' && !empty($display['invoices']))
+                : $lots!==[]));
+        if (($display['origin']??null)==='Anul·lació de curs') {
+            self::requireValid($decision && self::validCourseCancellationDisplay($display));
+        }
         foreach (['reference','student','dni','course','course_code','origin'] as $k) {
             self::requireValid(is_string($display[$k] ?? null) && trim($display[$k]) !== '');
         }
@@ -189,7 +263,7 @@ final class PendingRefundCases
         if (isset($display['kept_at_origin_cents'])) self::requireValid(is_int($display['kept_at_origin_cents'])
             && $display['kept_at_origin_cents']>=0 && $display['kept_at_origin_cents']<=999999999999);
         if (isset($display['net_coverage_cents'])) self::requireValid(is_int($display['net_coverage_cents']));
-        $display = array_intersect_key($display, array_flip(['reference','student','dni','course','course_code','origin','invoices','charges','session_label','requester','reason','notes','payer','beneficiary','net_coverage_cents','kept_at_origin_cents','destination_enrollment_id']));
+        $display = array_intersect_key($display, array_flip(['reference','student','dni','course','course_code','origin','invoices','charges','session_label','requester','reason','notes','payer','beneficiary','net_coverage_cents','kept_at_origin_cents','destination_enrollment_id','cancelled_edition','cancellation_date','fiscal_status']));
         foreach (['charges'=>['reference','owner','method','cents','date'],'invoices'=>['number','type','related','cents']] as $group=>$keys) {
             foreach ($display[$group] as $idx=>$row) {
                 self::requireValid(is_array($row) && is_int($row['cents']??null));
@@ -208,12 +282,13 @@ final class PendingRefundCases
             $byEnrollment[$part['enrollment_id']][$lot] = $part['cents'];
             $amount += $part['cents'];
         }
+        if ($fiscalOnly) $byEnrollment[$fiscalEnrollment]=[];
         $display['enrollment_ids']=array_keys($byEnrollment);
-        $state = $decision ? 'DECISION_REQUIRED' : 'AUTHORIZED';
+        $state = $fiscalOnly ? 'FISCAL_REVIEW' : ($decision ? 'DECISION_REQUIRED' : 'AUTHORIZED');
         $authorized = $decision ? 0 : $amount;
         Policy::totals([['case_id'=>$id,'state'=>$state,'requested_cents'=>$amount,
             'authorized_cents'=>$authorized,'confirmed_cents'=>0,'reserved_cents'=>$amount]]);
-        if (!class_exists(Availability::class)) throw new \LogicException('Missing #2182 availability policy');
+        if (!$fiscalOnly && !class_exists(Availability::class)) throw new \LogicException('Missing #2182 availability policy');
         $key = hash('sha256', $originKey, true);
         $hash = hash('sha256', json_encode([$actor,$display,$lots,$decision], JSON_THROW_ON_ERROR), true);
         ksort($byEnrollment, SORT_NUMERIC);
@@ -224,7 +299,7 @@ final class PendingRefundCases
             return $old['case_id'];
         }
         foreach ($byEnrollment as $enrollment => $parts) {
-            $this->assertAvailableDebit($enrollment,$parts,$snapshot);
+            if (!$fiscalOnly) $this->assertAvailableDebit($enrollment,$parts,$snapshot);
         }
         self::requireValid($this->db->inTransaction());
         $this->query('INSERT INTO pending_refund_case
@@ -239,7 +314,7 @@ final class PendingRefundCases
             $this->query('INSERT INTO pending_refund_access(case_id,actor_id,can_manage,can_decide) VALUES(?,?,?,?)',
                 [$id,$grant['actor_id'],(int)($grant['manage']===true),(int)($grant['decide']===true)]);
         }
-        $this->event($id,1,$actor,$name,$decision?'decision':'authorized','');
+        $this->event($id,1,$actor,$name,$fiscalOnly?'fiscal_review':($decision?'decision':'authorized'),'');
         return $id;
     }
 
@@ -286,6 +361,7 @@ final class PendingRefundCases
             $state==='AUTHORIZED' && $action==='start' => 'IN_PROGRESS',
             in_array($state,['AUTHORIZED','IN_PROGRESS','PARTIAL'],true) && $action==='incident' => 'REVIEW',
             $state==='REVIEW' && $action==='resolve' => $confirmed > 0 ? 'PARTIAL' : 'IN_PROGRESS',
+            $state==='DECISION_REQUIRED' && in_array($action,['change_pending','change_reopen'],true) => 'DECISION_REQUIRED',
             $state==='DECISION_REQUIRED' && $action==='retain' => 'CANCELLED',
             $state==='DECISION_REQUIRED' && in_array($action,['authorize','split'],true) => 'AUTHORIZED',
             $action==='note' && in_array($state,['AUTHORIZED','IN_PROGRESS','PARTIAL','DECISION_REQUIRED'],true) => $state,
@@ -319,11 +395,11 @@ final class PendingRefundCases
         $reason = trim($reason);
         self::requireValid(isset(self::EVENTS[$action]) && $version>0 && trim($name)!==''
             && mb_strlen($reason)<=1000 && ($action==='start'||$reason!==''));
-        if (in_array($action,['retain','authorize','split'],true)) $this->lockEnrollments($id);
+        if (in_array($action,['retain','authorize','split','change_pending','change_reopen'],true)) $this->lockEnrollments($id);
         $r = $this->query('SELECT c.*,a.can_manage,a.can_decide FROM pending_refund_case c
             JOIN pending_refund_access a ON a.case_id=c.case_id WHERE c.case_id=? AND a.actor_id=? FOR UPDATE',
             [$id,$actor])->fetch(PDO::FETCH_ASSOC);
-        $decision = in_array($action,['retain','authorize','split'],true);
+        $decision = in_array($action,['retain','authorize','split','change_pending','change_reopen'],true);
         self::requireValid($action==='split' || $selected===[]);
         if ($action==='split') {
             self::requireValid(array_is_list($selected) && count($selected)<=100 && mb_strlen($reason)<=850);
@@ -338,6 +414,27 @@ final class PendingRefundCases
             self::requireValid($prior && $prior['actor_id']===$actor && $prior['action_name']===$action && $prior['reason']===$reason
                 && ($action!=='split' || json_decode($prior['allocation_json'],true,16,JSON_THROW_ON_ERROR)===$selected));
             return;
+        }
+        $display=json_decode($r['display_json'],true,16,JSON_THROW_ON_ERROR);
+        $courseCancellation=($display['origin']??null)==='Anul·lació de curs';
+        $changePending=($display['resolution']??null)==='CHANGE_PENDING';
+        if (in_array($action,['change_pending','change_reopen'],true)) {
+            self::requireValid($courseCancellation && $r['state']==='DECISION_REQUIRED'
+                && ($action==='change_pending'?!$changePending:$changePending));
+        }
+        // While a change is pending, no competing disposition or release is allowed.
+        // Reopening also requires operator verification in the normal change circuit;
+        // until a verified executor is integrated, do not expose reopening via HTTP.
+        if ($changePending) self::requireValid($action==='note');
+        if ($action==='change_reopen') throw new \\DomainException('Verified change reconciliation required');
+        if ($courseCancellation && in_array($action,['retain','split'],true)) {
+            self::requireValid(str_starts_with($reason,'Acord acreditat: ') && mb_strlen($reason)>30);
+        }
+        if ($courseCancellation && $decision) {
+            $display['resolution']=match($action) {
+                'change_pending'=>'CHANGE_PENDING','retain'=>'RETAINED','split'=>'PARTIAL_REFUND_AUTHORIZED',
+                'authorize'=>'REFUND_AUTHORIZED',default=>'DECISION_PENDING',
+            };
         }
         $confirmed = (int)$r['confirmed_cents'];
         $reserved = (int)$r['reserved_cents'];
@@ -368,8 +465,8 @@ final class PendingRefundCases
             $reserved=0;
         }
         Policy::project($state,$amount,$authorized,$confirmed,$reserved);
-        $this->query('UPDATE pending_refund_case SET state=?,authorized_cents=?,reserved_cents=?,version=version+1 WHERE case_id=? AND version=?',
-            [$state,$authorized,$reserved,$id,$version]);
+        $this->query('UPDATE pending_refund_case SET state=?,authorized_cents=?,reserved_cents=?,display_json=?,version=version+1 WHERE case_id=? AND version=?',
+            [$state,$authorized,$reserved,json_encode($display,JSON_THROW_ON_ERROR),$id,$version]);
         $this->event($id,$version+1,$actor,$name,$action,$reason,$selected);
     }
 
@@ -593,7 +690,7 @@ final class PendingRefundCases
                 $c['manage']=(bool)$r['can_manage'];
                 $c['decide']=(bool)$r['can_decide'];
                 $c['history']=[];
-                if ($c['decide'] && $c['state']==='DECISION_REQUIRED') {
+                if ($c['decide'] && $c['state']==='DECISION_REQUIRED' && ($c['resolution']??null)!=='CHANGE_PENDING') {
                     $lots=$this->query('SELECT lot_uuid,enrollment_id,reserved_cents FROM pending_refund_lot WHERE case_id=? ORDER BY lot_uuid',[$r['case_id']]);
                     foreach ($lots as $lot) {
                         $c['decision_lots'][]=['enrollment'=>(int)$lot['enrollment_id'],'short'=>substr($lot['lot_uuid'],-8),
