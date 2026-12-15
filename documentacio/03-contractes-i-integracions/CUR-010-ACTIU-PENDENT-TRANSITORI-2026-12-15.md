@@ -28,6 +28,7 @@ Reutilitzar autoritat de PAY, no AES/URL artesanal del legacy. Fonts: DEC-PAY-AC
 
 ## Proves i criteris
 intranet/tests/cur010-activation-pending-pure.php: proves preparades, no executades en aquesta sessió. Execució prevista php intranet/tests/cur010-activation-pending-pure.php.
+intranet/tests/cur010-activation-pending-fakepdo.php: casos candidats de SQL i ACK amb PDO simulat (no acredita MySQL); execució pendent. Inclou no-op, drift UDG, QA/ACK stale, aula compartida, lot real tutor, ACK alumne, baixa i replay.
 MySQL/HTTP: 1→P i P→1 amb diverses aules; codi real/drift; edició inexistent, stale, repetit i concurrència; rollback si falla el segon update/outbox; tutor absent i múltiples, duplicats i QA; alumnes 0 avisats normal/gen, no avisats, baixa, imports zero/parcial/complet, tercer pagador, IDPAG compartit/revocat; reintents de correu i ACK perdut; canvis d'estat entre commit/dispatch; validar flags post-ACK i cap accés Moodle automàtic. Comparar abans/després PAGAMENT, A_PAGAR, INSC CURS, IDPAG, factures, Redsys i reserva: invariables. Cap correu real, DDL, flag, E2E, FTP ni deploy executat.
 
 DOCUMENTAT: candidat; IMPLEMENTAT: efectes privats parcials, writer ACK candidat i proves preparades; PROVAT/VERIFICAT/DESPLEGAT: NO. NO-GO fins contractes de gestor, correus i PAY integrats, decisions revisades, prova MySQL/HTTP i autorització.
