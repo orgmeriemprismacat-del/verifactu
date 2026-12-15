@@ -12,3 +12,32 @@ Tercera iteració: prova conjunta de lectura i previsualització; afegits exclus
 
 
 Quarta iteració: connexió CUR-002 exacta des de CUR-010, commit a99997d70a2dc391af982784af3f42d49c0b9bdf. Conserva el lector #2191 i bridge de preview, afegeix ruta pròpia i ACL de detall; no s'activa cap edició. Prova test-course-detail-no-db.php preparada; QA real pendent.
+
+
+## Actualització de QA conjunt · 15/12/2026
+
+Tall de referència: #2191 b67280db4251f6bd887eaf8c355855b0d229289b, #2189 a99997d70a2dc391af982784af3f42d49c0b9bdf, #2193 cfacc278f9ad0ffc7e504bee4da9e5e5992d5763 i #2195 415004ab487b8c37110e4e094df593e3af730309. Es manté la decisió #2196 (pendent d'integració a main). Només es modifiquen fitxers a la branca conjunta; no s'han fusionat les PR ni activat gates.
+
+- 1e1e0d90: dossier de #2191 amb decisions de regals, entitats, PAGATS i ajornament de l'avís de conciliació; blob exacte b8a25c4c51f3388c102815f27790fb5f01d2e0b6.
+- 89cc5774: prova de recomptes actualitzada, blob 83a8db220817b875399e8144521214bfe10f9676.
+- 13b1b0d6: CourseCancellationPreview de #2193, blob 34306b75f546410cc4eb883cace8f6c7aa0b2038; filtre original INSC CURS=0, 1/M/desconeguts REVIEW, X/C preservats.
+- a6c01ab4: prova pura d'anul·lació, blob f2284e664f2389790c9f621ca98306af7df9e899. Lector de cursos, UI, bridge i manager sense canvis.
+
+### Evidència executada
+
+PHP CLI 8.4.24, còpies locals dels fitxers GitHub verificades amb git hash-object (coincidència exacta dels cinc blobs), sense credencials ni BD:
+- PASS: php -l dels cinc fitxers; CourseStatusReader.php (2bb315239d26d436e51419ebdc3cb4b0f2c3da04), test-course-status-no-db.php (83a8db220817b875399e8144521214bfe10f9676), CourseCancellationPreview.php (34306b75f546410cc4eb883cace8f6c7aa0b2038), CourseCancellationPreviewView.php (8d9e733294b0fadad7b6a634b612de2cd78450b8) i test-course-cancellation-preview-no-db.php (f2284e664f2389790c9f621ca98306af7df9e899).
+- PASS: php intranet/tests/test-course-status-no-db.php (32 crides a check, incloent filtres, estats, ordenació, escapament, regal i entitat; els predicats SQL són comprovacions textuals, no execució MySQL).
+- PASS: php intranet/tests/test-course-cancellation-preview-no-db.php (15/15 asserts sobre filtre, evidència WEB no autoritativa, confirmació 503, snapshot, duplicats, imports i escapament).
+- PASS: 18/18 comprovacions estàtiques de contracte sobre blobs exactes de la branca: lector i vista, GET/DEV/sessió/ACL, projecció WEB no autoritativa, dispatcher compartit, noms dels filtres i rutes AJAX, botó deshabilitat, simulació local, preview-only JS, autorització bridge, transacció READ ONLY, bloqueig confirm, filtre 0, preview no executable, gateway POST. No equival a executar els controladors ni a prova HTTP.
+
+### GO/NO-GO per blocs
+
+| Bloc | Estat | Pendent |
+|---|---|---|
+| Consulta #2191 + UI #2189 | Candidata a QA de lectura; NO-GO desplegament | PHP 8.5, MySQL8 i esquema/dades acreditades, ACL, HTTP, navegador i CUR-002; execució de la resta de suites no-db |
+| Preview opcional #2193/#2195 | Candidata de lectura, sense execució | Mateix runtime, ACL WRITE/CSRF/origen, compte SELECT, revalidació d'edició; decidir si es mostra o només resum posterior. No fer-lo obligatori |
+| ACTIU/PENDENT #2192/#2195/#2194 | NO-GO | Ports compartits, ACK notificacions, PAY/OTP/IDPAG, Workspace, concurrència |
+| ANUL·LAT #2193/#2188/#2195 | NO-GO | Clau comuna d'expedient/reserva #2181/#2182, seqüència reserva/baixa #2113, fiscal #2177, PAY/callbacks, projector, Moodle, recuperació i notificacions |
+
+No introduir journal ni DDL propis de CUR-010: la traça correspon als serveis compartits segons #2195. El confirm actual del gestor encara espera fingerprint; abans d'activar escriptures cal separar la confirmació funcional habitual i la revalidació interna de la previsualització visual opcional. No s'ha modificat aquest contracte perquè no s'han integrat executors. No merge a main, no merge de PR, no FTP, no Actions, no SMTP, no moviments ni AEAT.
