@@ -188,7 +188,12 @@
                 REVIEW:'El registre del canvi és inconsistent. Cal revisar-lo abans de continuar.',
                 UNAVAILABLE:'No es pot consultar l’estat dels canvis en curs. Només es permet la previsualització.'
             };
-            const locked=!!s.change_progress && s.change_progress!=='UNAVAILABLE';
+            const withdrawn=s.state==='X';
+            const quote=withdrawn && s.withdrawn_quote?.status==='RESERVED_REVIEW';
+            const locked=(!!s.change_progress && s.change_progress!=='UNAVAILABLE') || (withdrawn&&!quote);
+            if(withdrawn) from.append(E('p','alert alert-warning',quote?
+                'Inscripció donada de baixa. Comparació de tarifes sense reactivar-la ni repetir la baixa. Cal verificar l’origen i autoritzar el traspàs a Gestió de devolucions.':
+                'Inscripció donada de baixa sense expedient individual verificable per preparar el canvi.'));
             if(s.change_progress) from.append(E('p','alert alert-warning',states[s.change_progress]||states.REVIEW));
             destination.hidden=locked;
             editor.querySelector('.cc-arrow').hidden=locked;
@@ -302,6 +307,22 @@
             msg.textContent=''; excess.hidden=adjust.hidden=true;
             if(destination.hidden) {amount.hidden=effects.hidden=decision.hidden=go.hidden=true;return;}
             if(!t)return;
+            if(s.state==='X') {
+                decision.hidden=go.hidden=effects.hidden=true;
+                const q=s.withdrawn_quote;
+                if(q?.status!=='RESERVED_REVIEW'||p?.status!=='WITHDRAWN_QUOTE_ONLY') {
+                    tariff.textContent='Tarifa o expedient pendent de verificació.';
+                    return;
+                }
+                tariff.textContent=(rules[p.rule]||'Tarifa de destí')+' · '+money(p.target_price_cents);
+                const delta=p.price_difference_cents;
+                grid(figures,[['Preu origen',money(p.origin_price_cents)],['Preu destí',money(p.target_price_cents)],
+                    ['Comparació',delta===0?'Mateix preu':delta>0?'Més car':'Més barat'],['Variació',money(delta)],
+                    ['Expedient',q.reference],['Import reservat (no disponible)',money(q.reserved_cents)],
+                    ['Import traspassable','Pendent de verificació'],['Estat fiscal','Pendent de revisió']]);
+                msg.textContent='Comparació orientativa. No s’ha compromès ni traspassat cap import; no es calcula cap deute ni excés fins que es conciliïn els fons.';
+                return;
+            }
             if(['DIRECT_CHARGE','ATTRIBUTED_PAYMENT'].includes(s.charge_check)||s.payment_attribution==='REVIEW') {
                 tariff.textContent='Pendent de conciliació del cobrament.';
                 return;
