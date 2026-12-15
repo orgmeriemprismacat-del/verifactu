@@ -154,6 +154,85 @@ final class HistoricalPaymentAccess
         return $scope;
     }
 
+    /**
+     * Durable invitation for an already authorized, current academic notice.
+     * Caller MUST own the committed event and a fresh authoritative economic
+     * snapshot for this exact enrollment. This private service is not an API
+     * authorization check. WEB amounts below are a projection consistency
+     * check, not an independent financial or fiscal determination.
+     *
+     * Uses the existing historical locator and existing OTP reader. Does not
+     * create a checkout token, challenge, payment, invoice or email. The payer
+     * is resolved again by OTP when the invitation is opened. A different
+     * academic recipient does not inherit the payer's access.
+     */
+    public function issueEnrollmentInvitation(array $notice, string $environment): string
+    {
+        $targets = ['development'=>['sif_dev','web_dev'], 'preproduction'=>['sif_pre','web_pre']];
+        if (!isset($targets[$environment]) || getenv('SIF_ENV') !== $environment || !self::enabled()
+            || $this->sif->getAttribute(PDO::ATTR_ERRMODE) !== PDO::ERRMODE_EXCEPTION
+            || $this->web->getAttribute(PDO::ATTR_ERRMODE) !== PDO::ERRMODE_EXCEPTION
+            || $this->sif->query('SELECT DATABASE()')->fetchColumn() !== $targets[$environment][0]
+            || $this->web->query('SELECT DATABASE()')->fetchColumn() !== $targets[$environment][1]) {
+            throw new RuntimeException('HISTORICAL_RECOVERY_DISABLED', 503);
+        }
+        $id = self::positiveInt($notice['enrollment_id'] ?? '');
+        $idpag = self::positiveInt($notice['idpag'] ?? '');
+        $type = $notice['enrollment_type'] ?? null;
+        $source = match ($type) {
+            '', 'I', 'R' => 'CURS', 'P' => 'PACK', 'G' => 'GRUP',
+            default => throw new RuntimeException('HISTORICAL_SCOPE_INVALID', 409),
+        };
+        self::assertCanonicalGates($source);
+        $email = $notice['student_email'] ?? null;
+        $due = $notice['outstanding_cents'] ?? null;
+        $edition = $notice['edition_id'] ?? null;
+        if (!is_string($email) || !filter_var($email, FILTER_VALIDATE_EMAIL)
+            || !is_int($due) || $due <= 0 || !is_string($edition) || $edition === ''
+            || !is_string($notice['operation_id'] ?? null)
+            || !preg_match('/^[A-Za-z0-9._:-]{1,128}$/D', $notice['operation_id'])) {
+            throw new RuntimeException('HISTORICAL_SCOPE_INVALID', 409);
+        }
+        $q = $this->web->prepare('SELECT ID,IDPAG,TIPUS_INSC,`INSC CURS`,`ANY`,MES,CURS,CORREU,A_PAGAR,PAGAMENT
+            FROM inscripcions WHERE IDPAG=? ORDER BY ID LIMIT 2001');
+        $q->execute([$idpag]);
+        $rows = $q->fetchAll(PDO::FETCH_ASSOC);
+        $route = $source === 'CURS' ? 'pagament' : 'pagaments';
+        $scope = self::scope($rows, $route);
+        $matched = array_values(array_filter($rows, static fn(array $r): bool => (string)$r['ID'] === (string)$id));
+        if ($scope['source'] !== $source || count($matched) !== 1) {
+            throw new RuntimeException('HISTORICAL_SCOPE_INVALID', 409);
+        }
+        $row = $matched[0];
+        $total = self::noticeCents($row['A_PAGAR'] ?? null);
+        $paid = self::noticeCents(in_array($row['PAGAMENT'] ?? null, [null,''], true) ? '0' : $row['PAGAMENT']);
+        if ((string)$row['IDPAG'] !== (string)$idpag || (string)$row['TIPUS_INSC'] !== $type
+            || (string)$row['INSC CURS'] !== '0'
+            || ((string)$row['ANY'] . (string)$row['CURS'] . (string)$row['MES']) !== $edition
+            || strcasecmp(trim((string)$row['CORREU']), trim($email)) !== 0
+            || $total === null || $paid === null || $total - $paid !== $due) {
+            throw new RuntimeException('HISTORICAL_NOTICE_SCOPE_CHANGED', 409);
+        }
+        if ($source === 'CURS') {
+            (new PaymentAccessOtpService($this->sif, $this->web, $this->config))->assertInvitationContact($id, $idpag);
+        } else {
+            GroupedPaymentAccessOtpService::assertEnabled();
+            GroupedPaymentAccessIdentity::contact($this->sif, $this->web, ['source'=>$source, 'idpag'=>$idpag]);
+        }
+        $url = (new CoursePaymentContinuationLink())->bookmarkableInvitationUrl($this->web, $idpag, $environment, $source);
+        if ($url === null) throw new RuntimeException('HISTORICAL_KEY_UNAVAILABLE', 503);
+        return $url;
+    }
+
+    private static function noticeCents(mixed $value): ?int
+    {
+        if ((!is_string($value) && !is_int($value))
+            || preg_match('/^(0|[1-9][0-9]{0,9})(?:\.([0-9]{1,2}))?$/D', (string)$value, $m) !== 1) {
+            return null;
+        }
+        return (int)$m[1]*100 + (int)str_pad($m[2] ?? '', 2, '0', STR_PAD_RIGHT);
+    }
+
     public function otp(array $scope): PaymentAccessOtpService|GroupedPaymentAccessOtpService
     {
         return in_array($scope['source'], ['CURS', 'REGAL'], true)
