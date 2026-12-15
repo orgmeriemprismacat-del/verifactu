@@ -33,18 +33,27 @@ final class IntranetCourseStateCommand
             throw new RuntimeException('Ordre invàlida',422);
         $action=$input['action'];
         $keys=match($action) {
-            'prepare'=>['action','edition','from','to','reason'],
-            'confirm'=>['action','edition','operation_id','confirmed'],
-            'resume','status'=>['action','edition','operation_id'],
+            'preview_cancellation'=>['action','edition','from'],
+            'confirm'=>['action','edition','from','to','reason','request_id','fingerprint','confirmed'],
             default=>throw new RuntimeException('Ordre desconeguda',422)
         };
         if (!self::fields($input,$keys)) throw new RuntimeException('Camps no admesos',422);
         $input['edition']=IntranetCourseStateManager::edition($input['edition']);
-        foreach (array_diff($keys,['action','edition','confirmed']) as $field)
+        foreach (array_diff($keys,['action','edition','confirmed','fingerprint']) as $field)
             if (!is_string($input[$field])) throw new RuntimeException('Camp invàlid',422);
-        if ($action==='confirm' && $input['confirmed']!==true) throw new RuntimeException('Cal confirmació explícita',422);
-        if ($action!=='prepare' && !preg_match('/^[a-f0-9]{32}$/D',$input['operation_id']))
-            throw new RuntimeException('Identificador invàlid',422);
+        if ($action==='confirm') {
+            if ($input['confirmed']!==true) throw new RuntimeException('Cal confirmació explícita',422);
+            IntranetCourseStateManager::transition($input['from'],$input['to']);
+            IntranetCourseStateManager::requestId($input['request_id']);
+            if ($input['to']==='ANUL·LAT') {
+                if (!is_string($input['fingerprint']) || !preg_match('/^[a-f0-9]{64}$/D',$input['fingerprint']))
+                    throw new RuntimeException('Cal confirmar la vista prèvia vigent',422);
+            } elseif ($input['fingerprint']!==null) {
+                throw new RuntimeException('Camp no aplicable',422);
+            }
+        } else {
+            IntranetCourseStateManager::transition($input['from'],'ANUL·LAT');
+        }
         return $input;
     }
 
@@ -92,10 +101,9 @@ final class IntranetCourseStateCommand
         $manager=$factory();
         if (!$manager instanceof IntranetCourseStateManager) throw new RuntimeException('Servei no disponible',503);
         return match($p['action']) {
-            'prepare'=>$manager->prepare($actor,$p['edition'],$p['from'],$p['to'],$p['reason']),
-            'confirm'=>$manager->confirm($actor,$p['edition'],$p['operation_id']),
-            'resume'=>$manager->resume($actor,$p['edition'],$p['operation_id']),
-            'status'=>$manager->status($actor,$p['edition'],$p['operation_id'])
+            'preview_cancellation'=>$manager->previewCancellation($actor,$p['edition'],$p['from']),
+            'confirm'=>$manager->confirm($actor,$p['edition'],$p['from'],$p['to'],$p['reason'],
+                $p['request_id'],$p['fingerprint'])
         };
     }
 }
