@@ -13,6 +13,7 @@ declare(strict_types=1);
  */
 interface IntranetCourseStateHandler
 {
+    public function policyVersion(): string;
     public function plan(PDO $web, array $command): array;
     public function advance(PDO $web, array $command, array $plan, string $step, string $key): string;
 }
@@ -51,6 +52,9 @@ final class IntranetCourseStateManager
         $pair=self::transition($command['from'],$command['to']);
         $handler=$this->handlers[$pair]??null;
         if (!$handler instanceof IntranetCourseStateHandler) self::fail('Política no habilitada',503);
+        if (!preg_match('/^[A-Za-z0-9._:-]{1,80}$/D',$handler->policyVersion())
+            || (isset($command['policy_version']) && $command['policy_version']!==$handler->policyVersion()))
+            self::fail('Versió de política no disponible: revisió',503);
         return $handler;
     }
 
@@ -90,8 +94,8 @@ final class IntranetCourseStateManager
             || $this->web->getAttribute(PDO::ATTR_ERRMODE)!==PDO::ERRMODE_EXCEPTION
             || $this->web->query('SELECT DATABASE()')->fetchColumn()!=='web_dev')
             self::fail('Connexió WEB DEV no acreditada',503);
-        $engines=$this->sql("SELECT TABLE_NAME,ENGINE FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME IN ('curs','intra_course_state_operation')")->fetchAll(PDO::FETCH_KEY_PAIR);
-        if (($engines['curs']??null)!=='InnoDB' || ($engines['intra_course_state_operation']??null)!=='InnoDB')
+        $engines=$this->sql("SELECT TABLE_NAME,ENGINE FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME IN ('curs','intra_course_state_operation','intra_course_state_step_log')")->fetchAll(PDO::FETCH_KEY_PAIR);
+        if (($engines['curs']??null)!=='InnoDB' || ($engines['intra_course_state_operation']??null)!=='InnoDB' || ($engines['intra_course_state_step_log']??null)!=='InnoDB')
             self::fail('Esquema transaccional no disponible',503);
         if (!$this->web->beginTransaction()) self::fail('Transacció no disponible',503);
         try {
@@ -148,6 +152,7 @@ final class IntranetCourseStateManager
             self::fail('Actor o motiu invàlid',422);
         $command=['edition'=>$edition,'from'=>$from,'to'=>$to,'reason'=>trim($reason),'actor'=>$actor];
         $handler=$this->handler($command);
+        $command['policy_version']=$handler->policyVersion();
         return $this->transaction($edition,function(string $state) use($edition,$actor,$command,$handler): array {
             $key=self::editionKey($edition);
             if ($state!==$command['from'] || $this->active($key)) self::fail('Estat canviat o operació pendent',409);
@@ -203,6 +208,7 @@ final class IntranetCourseStateManager
                 self::fail('Estat final no confirmat',409);
             $status=$finished?'DONE':($result==='DONE'?'RUNNING':$result);
             $this->sql('UPDATE intra_course_state_operation SET status=?,next_step=?,active_key=?,updated_at=UTC_TIMESTAMP() WHERE operation_id=?',[$status,$index,$finished?null:$key,$id]);
+            $this->sql('INSERT INTO intra_course_state_step_log(operation_id,step_name,step_key,result) VALUES(?,?,?,?)',[$id,$step,self::stepKey($id,$step),$result]);
             return $this->view($this->row($key,$id,$actor));
         });
     }
