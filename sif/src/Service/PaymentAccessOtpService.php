@@ -266,6 +266,21 @@ final class PaymentAccessOtpService
         ];
     }
 
+    /**
+     * Server-side readiness check for an academic payment invitation.
+     * Same current payer/contact resolution as OTP, no session, challenge,
+     * SMTP, disclosure of payer details or new access grant.
+     */
+    public function assertInvitationContact(int $idInsc, int $idpag): void
+    {
+        self::assertEnabled();
+        (new PaymentLinkSourceBlockGuard())->assertCourseLinkUsable($this->sif, $idInsc, $idpag);
+        $contact = $this->contact(['source'=>'CURS', 'id_insc'=>$idInsc, 'idpag'=>$idpag]);
+        if (($contact['source'] ?? null) !== 'CURS') {
+            throw new \RuntimeException('PAYMENT_OTP_SCOPE_NOT_PAYABLE', 403);
+        }
+    }
+
     private static function openSession(): void
     {
         if (session_status() !== PHP_SESSION_NONE) {
