@@ -71,16 +71,15 @@ class MailSMTPComviveBBCC {
    }
 
    public function addAddress($email, $name) {
-      if ($this->ready && !$this->mailer->addAddress($email, $name)) $this->ready = false;
+      if ($this->ready) $this->mailer->addAddress($email, $name);
    }
 
    public function addBCC($email, $name) {
-      if ($this->ready && !$this->mailer->addBCC($email, $name)) $this->ready = false;
+      if ($this->ready) $this->mailer->addBCC($email, $name);
    }
 
    public function send(): bool {
       if (!$this->ready) return false;
-      $this->ready = false; // no retry of an uncertain SMTP attempt
       return MailConfig::send($this->mailer);
    }
 }
