@@ -113,6 +113,17 @@ final class Cur010ActivationNoticeSnapshot
         return $planner->previewActivationPendingIntent($read['intent'],self::build($read,$dates,$mail,$payment));
     }
 
+    /**
+     * Prepare the original envelopes after the shared owner has committed and
+     * revalidated the event. PAY resolution stays with the authorized common
+     * service, not in the WEB write transaction and not in this formatter.
+     */
+    public static function prepare(CourseStatusCommunicationPlanner $planner, array $read, array $dates, array $mail, ?array $payment, string $environment, callable $resolvePaymentLink): array
+    {
+        $plan=self::preview($planner,$read,$dates,$mail,$payment);
+        return $planner->renderActivationPaymentLink($plan,$environment,$resolvePaymentLink);
+    }
+
     private static function one(PDO $web,string $sql,array $args): array
     {
         $s=$web->prepare($sql);
