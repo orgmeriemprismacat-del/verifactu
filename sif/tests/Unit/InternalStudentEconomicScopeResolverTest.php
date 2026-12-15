@@ -38,6 +38,23 @@ final class InternalStudentEconomicScopeResolverTest
         Assert::same('SUPORT', $actor['student_economic_scope_role']);
     }
 
+    public function testPaymentMethodFilterRequiresFullProjection(): void
+    {
+        $resolver = new InternalStudentEconomicScopeResolver(['FACTURACIO', '12'], ['SUPORT', '15']);
+        $allowed = $resolver->resolveFull(['actor_id'=>'operator','roles'=>['suport','facturacio']]);
+        Assert::same('FULL', $allowed['student_economic_scope']['projection']);
+        Assert::same(false, $allowed['student_scope']['write']);
+        $numeric = $resolver->resolveFull(['actor_id'=>'operator','roles'=>[12]]);
+        Assert::same('FULL', $numeric['student_economic_scope']['projection']);
+        foreach ([['SUPORT'], ['15'], ['ALTRE'], []] as $roles) {
+            Assert::throws(
+                SifException::class,
+                static fn () => $resolver->resolveFull(['actor_id'=>'operator','roles'=>$roles]),
+                403
+            );
+        }
+    }
+
     public function testUnknownRoleFailsClosed(): void
     {
         $resolver = new InternalStudentEconomicScopeResolver(['FACTURACIO'], ['SUPORT']);

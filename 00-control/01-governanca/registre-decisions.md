@@ -58,6 +58,21 @@
 
 ---
 
+## 2026-11-20 · DEC-INTRA-DEV-CERTIFICATS-ACADEMICS-2026-11-20-01 — Recuperar certificats acadèmics amb descàrrega segura a INTRA DEV
+
+**ACORDADA expressament per la responsable:** recuperar la previsualització i descàrrega de certificats a Consulta alumne, conservant el generador i les plantilles originals, el control acadèmic i l'anotació `OBS CERT` després d'una descàrrega correcta. Nou endpoint privat GET de previsualització i POST de PDF amb sessió, ACL, CSRF i comprovació d'elegibilitat, PDF generat en memòria sense escriure ni esborrar fitxers públics. Dompdf 3.1.0 i fons acadèmic originals es promocionen al canal DEV, fora del DocumentRoot en el cas de les llibreries. **Implementat a la PR #1956, prova estàtica de contracte PASS; lint PHP, MySQL, PDF real, HTML visual i FTP pendents. No es fusiona ni desplega.** [Decisió detallada](DEC-INTRA-DEV-CERTIFICATS-ACADEMICS-2026-11-20-01.md).
+
+
+**Actualització d'implementació (23/11/2026):** la previsualització GET esmentada a l'acord històric s'ha substituït per **POST de només lectura amb sessió, permís READ, origen i CSRF**, per no incloure l'ID de matrícula a la URL. La descàrrega és POST amb permís WRITE i l'anotació `OBS CERT` es manté després de renderitzar el PDF. El llistat d'alumnes evita reutilitzar noms de files anteriors en DNI inexistents. PR #1956 encara **Draft, sense QA PHP/HTTP/MySQL/PDF real ni desplegament**.
+
+---
+
+## 2026-11-20 · DEC-INTRA-DEV-CONSULTA-ALUMNE-DETALL-2026-11-20-01 — Ocultar detall i edició d’alumne pendents; reutilitzar generació de certificats
+
+**ACORDADA per la responsable:** a Consulta alumne DEV, mantenir cerca, llistat i dades personals de lectura, però ocultar la informació detallada de matrícula i l'edició personal fins a reconciliació. Retirar també les accions HTTP corresponents (`enrollment` i `contact`), no només els botons. Canvi de curs i baixa continuen deshabilitats; els camps econòmics no s'editen des d'aquí. El generador de certificats és acadèmic i reutilitzable: cal adaptar-ne només el lliurament i la gestió segura de temporals, no reescriure plantilles ni integrar-lo al SIF. **Implementat en branca, prova estàtica 34 PASS; PHP/HTTP/MySQL/FTP i desplegament pendents.** [Decisió i traçabilitat](DEC-INTRA-DEV-CONSULTA-ALUMNE-DETALL-2026-11-20-01.md).
+
+---
+
 ## 2026-11-19 · DEC-UC014-PAY-RETORN-CURS-CORREU-5MIN-2026-11-19-01 — CURS: avís del correu en uns 5 minuts
 
 **ACORDADA expressament per la responsable:** quan la confirmació de CURS té estat CONFIRMED, mantenir els textos de cobrament i fraccionament i substituir l'avís tècnic sobre PDF/SMTP per «Rebràs un correu de confirmació del pagament. Pot trigar aproximadament 5 minuts a arribar.». Només és una estimació, no una garantia de lliurament; estats pendents, revisió, cancel·lats o rebutjats no l'han de mostrar. **SUPERADA PARCIALMENT** la línia «Límit documental» de la decisió CURS del 12/11, sense tocar l'arquitectura ni els controls de cobrament. Codi WEB i miralls PAY, manifest i regressions actualitzats; **sense acreditació de QA d'entorn ni desplegament**. [Decisió i límits](DEC-UC014-PAY-RETORN-CURS-CORREU-5MIN-2026-11-19-01.md).

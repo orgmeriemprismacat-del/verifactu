@@ -4,6 +4,12 @@
     display: flex;
 }
 
+/* Fons acadèmic original, publicat amb el canal DEV. Cap petició a PROD. */
+#modalConsultaCertificat .prisma-certificat-fons {
+    background-repeat: no-repeat;
+    background-image: url('/img/fons_certificat_prisma_sense_adreca.jpg');
+}
+
 /* ################## TAULA RESULTAT CERCA ################## */
 #resultats-cerca table td
 {
