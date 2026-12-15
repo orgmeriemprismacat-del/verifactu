@@ -32,7 +32,7 @@ final class Cur010ActivationNoticeSnapshot
                 throw new DomainException('CUR010_SNAPSHOT_REVIEW');
             }
         } else {
-            $row=self::one($web,"SELECT DISTINCT p.DNI,p.NOM,p.MAIL_PRISMA,p.MAIL_PERSONAL FROM aula a JOIN rel_cuho r ON a.ID_CUHO=r.id_cuho JOIN honoraris h ON r.id_hono=h.ID JOIN personal p ON h.DNI_TUTOR=p.DNI WHERE a.ID_AULA=? AND a.AULA='A' AND h.PERFIL='tutor' AND p.ESTAT=1 AND p.DNI=?",[$classroom,$intent['tutor_id']]);
+            $row=self::one($web,"SELECT DISTINCT p.DNI,p.NOM,p.COGNOMS,p.MAIL_PRISMA,p.MAIL_PERSONAL FROM aula a JOIN rel_cuho r ON a.ID_CUHO=r.id_cuho JOIN honoraris h ON r.id_hono=h.ID JOIN personal p ON h.DNI_TUTOR=p.DNI WHERE a.ID_AULA=? AND a.AULA='A' AND h.PERFIL='tutor' AND p.ESTAT=1 AND p.DNI=?",[$classroom,$intent['tutor_id']]);
             if ((string)$row['DNI']!==$intent['tutor_id'] || strtoupper(trim((string)$row['NOM']))==='PENDENT') {
                 throw new DomainException('CUR010_SNAPSHOT_REVIEW');
             }
@@ -77,7 +77,7 @@ final class Cur010ActivationNoticeSnapshot
             if ($payment!==null || (string)$r['DNI']!==$i['tutor_id']) {
                 throw new DomainException('CUR010_SNAPSHOT_REVIEW');
             }
-            $snapshot['tutors'][]=['id'=>(string)$r['DNI'],'name'=>(string)$r['NOM'],
+            $snapshot['tutors'][]=['id'=>(string)$r['DNI'],'name'=>(string)$r['NOM'],'surname'=>(string)$r['COGNOMS'],
                 'corporate_email'=>(string)$r['MAIL_PRISMA'],'personal_email'=>(string)$r['MAIL_PERSONAL']];
             return $snapshot;
         }
@@ -99,6 +99,7 @@ final class Cur010ActivationNoticeSnapshot
             throw new DomainException('CUR010_PAYMENT_SNAPSHOT_REVIEW');
         }
         $snapshot['students'][]=['id'=>$id,'payment_enrollment_id'=>$id,'pending_notice'=>true,
+            'idpag'=>(string)$r['IDPAG'],'enrollment_type'=>(string)$r['TIPUS_INSC'],
             'name'=>(string)$r['NOM'],'surname'=>(string)$r['COGNOMS'],'document'=>(string)$r['DNI'],
             'email'=>(string)$r['CORREU'],'phone'=>(string)$r['TELEFON'],
             'paid_cents'=>$payment['paid_cents'],'total_cents'=>$payment['total_cents'],
