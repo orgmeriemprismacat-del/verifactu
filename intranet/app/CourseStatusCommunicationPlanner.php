@@ -45,6 +45,76 @@ final class CourseStatusCommunicationPlanner
         return number_format($cents / 100, 2, ',', '.');
     }
 
+
+    /**
+     * Consumer of the individual notice intents staged by #2192.
+     * Both arguments must be reconstructed server-side from the committed
+     * operation and its current, fenced WEB snapshot. Never accept POST data.
+     * No queue, database write, URL generation, ACK or transport here.
+     */
+    public function previewActivationPendingIntent(array $intent, array $snapshot): array
+    {
+        $event = self::field($intent, 'event_id');
+        $type = self::field($intent, 'type');
+        $target = match ($type) {
+            'TUTOR_PENDING' => 'P',
+            'TUTOR_ACTIVATED', 'STUDENT_ACTIVATED' => '1',
+            default => throw new InvalidArgumentException('Unsupported CUR010 intent'),
+        };
+        $student = $type === 'STUDENT_ACTIVATED';
+        $identity = $student ? ($intent['enrollment_id'] ?? null) : self::field($intent, 'tutor_id');
+        if (($student && (!is_int($identity) || $identity < 1))
+            || !preg_match('/^[A-Za-z0-9._:-]{1,128}$/D', $event)
+            || ($intent['target_state'] ?? null) !== $target
+            || ($student && ($intent['payment_link_policy'] ?? null) !== 'RESOLVE_AUTHORIZED_AT_SEND')
+            || ($intent['key'] ?? null) !== hash('sha256', json_encode([$event, $type, $identity], JSON_THROW_ON_ERROR))) {
+            throw new InvalidArgumentException('Invalid CUR010 notice intent');
+        }
+
+        $expectedTo = $target === 'P' ? 'PENDENT' : 'ACTIU';
+        $expectedFrom = $target === 'P' ? 'ACTIU' : 'PENDENT';
+        $year = $intent['year'] ?? null;
+        $classroom = $intent['classroom_id'] ?? null;
+        $course = self::field($intent, 'course');
+        $month = self::field($intent, 'month');
+        if (!is_int($year) || $year < 2000 || $year > 2100
+            || !is_int($classroom) || $classroom < 1
+            || !preg_match('/^[A-Za-z0-9_-]{1,50}$/D', $course)
+            || !preg_match('/^(0[1-9]|1[0-2])$/D', $month)
+            || self::field($snapshot, 'operation_id') !== $event
+            || self::field($snapshot, 'previous_state') !== $expectedFrom
+            || self::field($snapshot, 'target_state') !== $expectedTo
+            || self::field($snapshot, 'year') !== (string) $year
+            || self::field($snapshot, 'month') !== $month
+            || self::field($snapshot, 'course_code') !== $course
+            || ($snapshot['classroom_id'] ?? null) !== $classroom) {
+            throw new InvalidArgumentException('Notice and edition snapshot do not match');
+        }
+        $collection = $student ? 'students' : 'tutors';
+        $rows = $snapshot[$collection] ?? null;
+        if (!is_array($rows)) {
+            throw new InvalidArgumentException('Missing scoped recipient inventory');
+        }
+        $matches = array_values(array_filter($rows, static fn($row): bool =>
+            is_array($row) && ($row['id'] ?? null) === (string) $identity));
+        if (count($matches) !== 1) {
+            throw new InvalidArgumentException('Notice recipient absent or ambiguous');
+        }
+        if ($student && ($matches[0]['pending_notice'] ?? null) !== true) {
+            throw new InvalidArgumentException('Student no longer eligible for activation notice');
+        }
+        $snapshot['tutors'] = $student ? [] : $matches;
+        $snapshot['students'] = $student ? $matches : [];
+        $plan = $this->preview($snapshot);
+        if ($plan['messages'] === []) {
+            throw new InvalidArgumentException('Notice has no eligible recipient');
+        }
+        // The parent intent remains owned by #2192. Child keys identify the
+        // actual envelopes; staging/real ACK aggregation belongs to the
+        // shared durable notification service, never to this preview.
+        return ['intent_key' => $intent['key']] + $plan;
+    }
+
     /**
      * Return preview-only envelopes. No caller may interpret this as send authorization.
      * Invalid or unapproved data fail closed (no partial plan returned).
@@ -121,7 +191,7 @@ final class CourseStatusCommunicationPlanner
         }
         foreach ($s['tutors'] as $t) {
             $name = self::field($t, 'name');
-            if ($name === 'PENDENT') {
+            if (strtoupper(trim($name)) === 'PENDENT') {
                 continue;
             }
             $id = self::field($t, 'id');
