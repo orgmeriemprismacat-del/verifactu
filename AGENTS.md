@@ -15,6 +15,10 @@ Llegir `README.md`, `documentacio/README.md` i el README de l'aplicació afectad
 Aquestes regles recullen la decisió de carpetes de GitHub i la instrucció explícita
 de la responsable en aquesta tasca (11/10/2026).
 
+## Arquitectura comuna de la intranet (15/12/2026)
+
+Conservar el carregador compartit `mostrarMain.php` (allowlist, sessió i ACL), `Intranet.php` i el shell/menú comuns; permetre controladors, vistes i serveis específics amb una única implementació de les regles. Recuperar i adaptar, no reconstruir sistemàticament ni reactivar mutacions GET o rutes arbitràries. Justificar excepcions; preservar gates i SIF. [Decisió DEC-INTRA-ARQUITECTURA-COMUNA-2026-12-15-01](00-control/01-governanca/DEC-INTRA-ARQUITECTURA-COMUNA-2026-12-15-01.md).
+
 ## Seguiment obligatori de funcionalitats de la intranet (27/11/2026)
 
 Consultar [l'inventari viu de la intranet de gestió](00-control/03-inventaris/inventari-funcional-intranet.md) abans de treballar en qualsevol funcionalitat original o nova d'INTRANET, també si la PR és d'un altre canal però l'afecta. Identificar els IDs estables i **actualitzar les files afectades a la mateixa PR** amb estat de desenvolupament, codi/PR/issue, ruta/ACL/gates, evidència i següent pas; si no hi ha impacte funcional, justificar-ho a la descripció. Mantenir separats QA i DEV/PRE/PROD; mai inferir validació de presència a main, proves simulades o merge. Si QA o desplegament es comproven després, actualitzar amb PR documental i evidència. No retirar gates ni modificar funcionalitats originals per fer quadrar l'inventari. [Decisió DEC-INTRA-INVENTARI-2026-11-27-01](00-control/01-governanca/DEC-INTRA-INVENTARI-2026-11-27-01.md).

@@ -1,3 +1,9 @@
+## 2026-12-15 · DEC-INTRA-ARQUITECTURA-COMUNA-2026-12-15-01 — Arquitectura comuna i modularització de la intranet
+
+**ACORDADA expressament per Meriem:** mantenir la base comuna (sessió, menú, permisos, plantilla, Intranet.php i mostrarMain.php amb rutes explícites revisades), permetent controladors, vistes i serveis específics sense duplicar regles ni substituir innecessàriament l'arquitectura original. Recuperar i adaptar; no reactivar el dispatcher arbitrari ni mutacions GET; conservar controls SIF i mode transitori. Revisió selectiva d'apartats, sense autorització de merge o desplegament. [Decisió](DEC-INTRA-ARQUITECTURA-COMUNA-2026-12-15-01.md) · CUR-010 #2189/#2191/#2195.
+
+---
+
 ## 2026-12-11 · DEC-QUALITAT-VALIDACIO-LOCAL-SENSE-ACTIONS-2026-12-11-01 — Validació local sense dependència de GitHub Actions
 
 **ACORDADA expressament per Meriem:** no consultar Actions ni usar-ne els resultats com a criteri de validació o bloqueig; prioritzar proves locals i revisió, mantenir QA d'entorn i activació separades. No es modifiquen workflows/proteccions. [Decisió](DEC-QUALITAT-VALIDACIO-LOCAL-SENSE-ACTIONS-2026-12-11-01.md).
