@@ -72,7 +72,17 @@ final class CourseStatusCommunicationPlanner
         }
 
         $expectedTo = $target === 'P' ? 'PENDENT' : 'ACTIU';
-        $expectedFrom = $target === 'P' ? 'ACTIU' : 'PENDENT';
+        // #2192 now provides the actual source state. The state manager,
+        // not this renderer, authorizes the transition.
+        $expectedFrom = match ($intent['previous_state'] ?? null) {
+            '0' => 'ANUL·LAT',
+            '1' => 'ACTIU',
+            'P' => 'PENDENT',
+            default => throw new InvalidArgumentException('Missing original state'),
+        };
+        if ($expectedFrom === $expectedTo) {
+            throw new InvalidArgumentException('Invalid original state');
+        }
         $year = $intent['year'] ?? null;
         $classroom = $intent['classroom_id'] ?? null;
         $course = self::field($intent, 'course');
@@ -115,6 +125,70 @@ final class CourseStatusCommunicationPlanner
         return ['intent_key' => $intent['key']] + $plan;
     }
 
+
+    /**
+     * Render the single link returned by the existing authorized PAY resolver
+     * for a scoped activation intent. The caller owns authorization, balance
+     * checks, current edition fencing and the actual PAY invocation.
+     * Same URL in the student and archive copies; no token generation here.
+     * This remains a prepared message, not permission to send it.
+     */
+    public function renderActivationPaymentLink(array $plan, string $environment, callable $resolvePaymentLink): array
+    {
+        if (($plan['delivery_enabled'] ?? null) !== false || !is_array($plan['messages'] ?? null)
+            || !is_string($plan['intent_key'] ?? null)) {
+            throw new InvalidArgumentException('Expected scoped activation plan');
+        }
+        $scope = null;
+        $indices = [];
+        foreach ($plan['messages'] as $index => $message) {
+            $candidate = $message['payment_link_scope'] ?? null;
+            if ($candidate === null) {
+                continue;
+            }
+            if (!is_array($candidate) || ($scope !== null && $scope !== $candidate)
+                || ($message['template_code'] ?? null) !== 'ACTIU_STUDENT'
+                || !in_array($message['recipient_role'] ?? null, ['ARCHIVE', 'STUDENT'], true)
+                || !str_contains($message['html'], '[URL_PAGAMENT_CONFIRMADA]')) {
+                throw new InvalidArgumentException('Payment link outside scoped activation');
+            }
+            $scope = $candidate;
+            $indices[] = $index;
+        }
+        if ($scope === null) {
+            return $plan; // Paid in full / tutor: no PAY call.
+        }
+        if (count($plan['messages']) !== 2 || count($indices) !== 2
+            || array_column($plan['messages'], 'recipient_role') !== ['ARCHIVE', 'STUDENT']
+            || $plan['messages'][$indices[0]]['html'] !== $plan['messages'][$indices[1]]['html']) {
+            throw new InvalidArgumentException('Expected original student and archive copies');
+        }
+        $host = match ($environment) {
+            'development' => 'pay-dev.prisma.cat',
+            'test' => 'pay-test.prisma.cat',
+            'preproduction' => 'pay-pre.prisma.cat',
+            'production' => 'pay.prisma.cat',
+            default => throw new InvalidArgumentException('Unknown PAY environment'),
+        };
+        // One call, never separately for the archive. Resolver must be the
+        // existing authorized PAY service, not a local token generator.
+        $url = $resolvePaymentLink($scope, $environment);
+        $parts = is_string($url) ? parse_url($url) : false;
+        if (!is_array($parts) || ($parts['scheme'] ?? null) !== 'https'
+            || ($parts['host'] ?? null) !== $host
+            || !in_array($parts['path'] ?? null, ['/pagament/', '/pagaments/'], true)
+            || !isset($parts['fragment']) || $parts['fragment'] === ''
+            || isset($parts['user']) || isset($parts['pass']) || isset($parts['port']) || isset($parts['query'])
+            || preg_match('/[\\x00-\\x20\\x7f]/', $url)) {
+            throw new DomainException('PAY link unavailable for this enrollment');
+        }
+        foreach ($indices as $index) {
+            $plan['messages'][$index]['html'] = str_replace(
+                '[URL_PAGAMENT_CONFIRMADA]', self::h($url), $plan['messages'][$index]['html']
+            );
+        }
+        return $plan;
+    }
 
     /**
      * Preview from the mass-cancellation owner's committed manifest (#2193/#2188).
