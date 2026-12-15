@@ -94,7 +94,7 @@ try {
             }
         }
         // Serialize all contact changes within one enrollment, not the fiscal ledger.
-        $lockName = 'prisma:payment-otp:' . $id;
+        $lockName = 'prisma:payment-otp:CURS:' . $id;
         $lock = $db->prepare('SELECT GET_LOCK(?, 3)');
         $lock->execute([$lockName]);
         if ((int) $lock->fetchColumn() !== 1) {

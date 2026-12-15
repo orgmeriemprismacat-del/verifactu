@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Prisma\Sif\Service;
 
 use Prisma\Sif\Exception\SifException;
+use Prisma\Sif\Repository\AcademicIdentityChangeJournal;
 
 /** Checks persisted IDPAG revocations before ANY new course Redsys intent. */
 final class PaymentLinkSourceBlockGuard
@@ -14,6 +15,9 @@ final class PaymentLinkSourceBlockGuard
         if ($idInsc <= 0 || $idpag <= 0) {
             throw SifException::validation('Invalid original course checkout scope');
         }
+        // Candidate #2023 barrier: do not create or reuse an order while an
+        // academic identity operation is incomplete. Independent of link revocation.
+        AcademicIdentityChangeJournal::assertNotBlocked($db, $idInsc, $idpag);
         // Durable school takeover survives an optional source-block flag switch.
         (new GroupSchoolPayerTakeoverGuard())->assertOriginalIndividualCheckoutAllowed(
             $db, $idInsc, $idpag
