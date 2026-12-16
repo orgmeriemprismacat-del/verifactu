@@ -97,6 +97,7 @@ final class CourseStatusCommunicationPlanner
             || self::field($snapshot, 'year') !== (string) $year
             || self::field($snapshot, 'month') !== $month
             || self::field($snapshot, 'course_code') !== $course
+            || self::field($snapshot, 'edition_id') !== (string)$year . $course . $month
             || ($snapshot['classroom_id'] ?? null) !== $classroom) {
             throw new InvalidArgumentException('Notice and edition snapshot do not match');
         }
@@ -407,7 +408,8 @@ final class CourseStatusCommunicationPlanner
             if ($to === 'PENDENT') {
                 $decision = self::h(self::field($s, 'decision_day'));
                 $html .= "<p>T’informem que tenim poques inscripcions a l’edició del mes $monthText del curs <strong style='color: #496baa'>$course</strong> i encara no tenim decidit si comencem el curs o no...</p><p>Els alumnes estan avisats i $decision (o potser abans) acabarem de decidir si el curs tira endavant o hem d’anul·lar l’edició.</p><p>Estem en contacte.</p>";
-                $requires[] = 'PENDING_STUDENTS_NOTIFIED';
+                // The original tutor notice and the separate student-pending
+                // workflow remain independent; do not introduce a new gate.
             } elseif ($to === 'ANUL·LAT') {
                 $html .= "<p>T’informem que hem anul·lat l’edició del mes $monthText del curs <strong style='color: #496baa'>$course</strong>.</p><p>Ja hem avisat els alumnes.</p><p>Atentament,</p>";
                 $requires[] = 'CANCELLATION_STUDENTS_NOTIFIED';
@@ -470,8 +472,8 @@ final class CourseStatusCommunicationPlanner
                 } else {
                     $due = self::money($a, 'outstanding_cents');
                     $total = self::money($a, 'total_cents');
-                    if ($due > $total) {
-                        throw new InvalidArgumentException('Outstanding amount exceeds confirmed total');
+                    if ($due !== max(0, $total - $paid)) {
+                        throw new InvalidArgumentException('Inconsistent confirmed payment amounts');
                     }
                     $opening = self::h(self::field($s, 'opening_text'));
                     $html = "<p>Benvolgut/da $name,</p><p align='justify'>Finalment hem decidit iniciar el curs <strong style='color: #496BAA'>$course</strong> que començava $startEmphasis.</p><p>$opening et donarem accés a l’Apartat General per consultar les lectures i la mediateca. A partir de les 10 del matí del dia <strong>$startLabel</strong> obrirem totes les activitats i podràs començar el curs.</p><p>Actualment, les teves dades personals i de pagament que ens consten són:</p><div style='background-color:#e8ecf5;border:1px solid #d7deee;border-radius:2px;padding:5px 25px;margin-bottom:20px'><p><strong>Nom:</strong> $name $surname</p><p><strong>NIF/NIE/passaport:</strong> " . self::h($dni) . "</p><p><strong>Correu electrònic:</strong> " . self::h($email) . "</p><p><strong>Telèfon de contacte:</strong> $phone</p><p><strong>Pagament:</strong> " . self::euro($paid) . "€$method.</p>";
