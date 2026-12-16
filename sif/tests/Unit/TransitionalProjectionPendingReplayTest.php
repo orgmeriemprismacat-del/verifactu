@@ -159,6 +159,26 @@ final class TransitionalProjectionPendingReplayTest
         }
     }
 
+    public function testFinalWebPostconditionCoversEveryEnrollment():void
+    {
+        foreach (['PAGAMENT'=>'21.00','A_PAGAR'=>'99.00','DATA PAG'=>'2026-12-02',
+            'INSC CURS'=>'X','TIPUS_INSC'=>'','IDPAG'=>99] as $field=>$value) {
+            [$op,$journal,$rows,$movement]=self::fixture();
+            $sif=new PendingReplayPdo(12,$journal,[],$movement);$web=new PendingReplayPdo(34,[],$rows);
+            // Fault injection inside the simulated transaction, not real concurrency.
+            $web->afterSecondUpdate=[$field=>$value];
+            Assert::throws(\DomainException::class,fn()=>self::run($op,$sif,$web));
+            Assert::same(2,$web->updates);
+            Assert::same($rows,$web->web);
+            Assert::same($journal,$sif->journal);
+            Assert::same(0,$web->commits);
+            Assert::same(0,$sif->commits);
+            Assert::same(0,$sif->appends);
+            Assert::same(1,$web->rollbacks);
+            Assert::same(1,$sif->rollbacks);
+        }
+    }
+
     public function testMixedWebStateIsRejectedBeforeMutation():void
     {
         [$op,$journal,$rows,$movement]=self::fixture();$rows[17]['PAGAMENT']='20.00';
@@ -177,6 +197,7 @@ final class PendingReplayPdo extends PDO
 {
     public bool $active=false,$failSecondAck=false,$loseCommitReply=false,$failCommitBeforePersistence=false;
     public ?string $secondUpdateFailure=null;
+    public array $afterSecondUpdate=[];
     public int $updates=0,$appends=0,$commits=0,$rollbacks=0;
     public array $acquired=[],$released=[],$owned=[];
     private array $backup=[];
@@ -231,6 +252,8 @@ final class PendingReplayPdo extends PDO
                 $this->updates++;$this->web[$id]['PAGAMENT']=$after;
                 if ($this->updates===1&&$this->secondUpdateFailure==='changed_idpag')
                     $this->web[18]['IDPAG']=99;
+                if ($this->updates===2&&$this->afterSecondUpdate!==[])
+                    $this->web[17]=array_replace($this->web[17],$this->afterSecondUpdate);
                 return [[1]];
             }
             if (str_starts_with($query,'INSERT INTO sif_audit_event')) {
