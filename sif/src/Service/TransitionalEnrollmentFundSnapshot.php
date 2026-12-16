@@ -214,8 +214,8 @@ final class TransitionalEnrollmentFundSnapshot
             if (count($links)>400) throw new \DomainException('REVIEW: excessive rectification links');
             $local=[];
             foreach ($links as $link) {
-                $parent=$link['UUID_FACTURA_RECTIFICADA'];$child=$link['UUID_FACTURA_RECTIFICATIVA'];
-                if (!self::uuid($parent)||!self::uuid($child)||$parent===$child
+                $parent=$link['UUID_FACTURA_RECTIFICADA']??null;$child=$link['UUID_FACTURA_RECTIFICATIVA']??null;
+                if (!is_string($parent)||!is_string($child)||!self::uuid($parent)||!self::uuid($child)||$parent===$child
                     ||($parent!==$uuid&&$child!==$uuid))
                     throw new \DomainException('REVIEW: invalid rectification identity');
                 $key=$parent.'|'.$child;
