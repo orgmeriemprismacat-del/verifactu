@@ -599,14 +599,22 @@ final class TransitionalEnrollmentPaymentProjection
                     if (!$q->execute([self::money($row['after_cents']),$id,$row['idpag'],self::money($row['before_cents'])])
                         ||$q->rowCount()!==1) throw new \DomainException('REVIEW: WEB CAS failed');
                 }
+            }
+            // Validate the entire target after every CAS, not one row at a
+            // time: a later write can invalidate an earlier postcondition.
+            foreach ($p['rows'] as $row) {
+                $id=$row['enrollment_id'];
                 $actual=$this->webRow($web,$row);
                 if (self::cents($actual['PAGAMENT'])!==$row['after_cents']
                     ||$actual['INSC CURS']!==$current[$id]['INSC CURS']
                     ||$actual['DATA PAG']!==$current[$id]['DATA PAG']
-                    ||$actual['A_PAGAR']!==$current[$id]['A_PAGAR'])
+                    ||$actual['A_PAGAR']!==$current[$id]['A_PAGAR']
+                    ||$actual['TIPUS_INSC']!==$current[$id]['TIPUS_INSC'])
                     throw new \DomainException('REVIEW: WEB postcondition failed');
             }
             self::assertRecoverySessions($sif,$web,$sessions,$locks);
+            self::transaction($sif);
+            self::transaction($web);
             $phase='WEB_COMMIT_UNCERTAIN';
             if (!$web->commit()) throw new \RuntimeException('WEB commit uncertain; recover same intent');
             $phase='WEB_COMMITTED';
