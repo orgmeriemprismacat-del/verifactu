@@ -499,16 +499,16 @@ final class TransitionalEnrollmentPaymentProjection
             ||$sif->getAttribute(PDO::ATTR_ERRMODE)!==PDO::ERRMODE_EXCEPTION
             ||$web->getAttribute(PDO::ATTR_ERRMODE)!==PDO::ERRMODE_EXCEPTION)
             throw new \LogicException('Separate fresh projection connections required');
+        self::assertDisposableConnection($sif);
+        self::assertDisposableConnection($web);
         $initial=$this->load($sif,$operation,false);
         if ($initial===null) throw new \DomainException('REVIEW: missing intent');
         $p=$initial['plan'];$ids=array_column($p['rows'],'enrollment_id');$locks=[];
-        $phase='BEFORE_WEB_COMMIT';$primary=null;
+        $phase='BEFORE_WEB_COMMIT';$primary=null;$uncertainLock=null;
         try {
             foreach ($ids as $id) {
                 $name='SIF.CURS.'.substr(hash('sha256',(string)$id),0,40);
-                $q=$sif->prepare('SELECT GET_LOCK(?, 10)');
-                if (!$q->execute([$name])||(string)$q->fetchColumn()!=='1') throw new \RuntimeException('CURS lock unavailable');
-                $locks[]=$name;
+                self::acquireRecoveryLock($sif,$name,$locks,$uncertainLock);
             }
             if (!$sif->beginTransaction()) throw new \RuntimeException('SIF transaction unavailable');
             SensitiveDiscountPaymentFence::lockAndAssertIds($sif,$ids);
@@ -595,8 +595,49 @@ final class TransitionalEnrollmentPaymentProjection
             $primary=self::recoveryFailure($phase,$e);
             throw $primary;
         } finally {
-            self::finishRecovery($sif,$web,$locks,$primary);
+            self::finishRecovery($sif,$web,$locks,$primary,$uncertainLock);
         }
+    }
+
+    /** Recovery connections must be dedicated and disposable. A persistent
+     * session may retain a lock after an uncertain transport failure.
+     * The owner must also avoid any external pooling/reuse on failure.
+     */
+    private static function assertDisposableConnection(PDO $db):void
+    {
+        if (!in_array($db->getAttribute(PDO::ATTR_PERSISTENT),[false,0,'0'],true))
+            throw new \LogicException('Nonpersistent projection connection required');
+    }
+
+    /** Never reacquire a lock already held by this session (GET_LOCK is
+     * reference counted). Mark the request before execute, not after fetch.
+     * The owner must discard the connection if the response is ambiguous.
+     */
+    private static function acquireRecoveryLock(PDO $sif,string $name,array &$locks,?string &$uncertainLock):void
+    {
+        if ($uncertainLock!==null||in_array($name,$locks,true))
+            throw new \LogicException('Invalid projection lock acquisition state');
+        $q=$sif->prepare('SELECT COALESCE(IS_USED_LOCK(?) = CONNECTION_ID(),0)');
+        if (!$q||!$q->execute([$name]))
+            throw new \RuntimeException('Projection lock ownership unavailable');
+        $owned=$q->fetchColumn();
+        if (!in_array($owned,[0,'0'],true))
+            throw new \RuntimeException('Projection session already owns lock or ownership is uncertain; discard connection');
+        $q=$sif->prepare('SELECT GET_LOCK(?, 10)');
+        if (!$q) throw new \RuntimeException('Projection lock request unavailable');
+        $uncertainLock=$name;
+        if (!$q->execute([$name])) throw new \RuntimeException('Projection lock acquisition uncertain');
+        $result=$q->fetchColumn();
+        if (in_array($result,[1,'1'],true)) {
+            $locks[]=$name;
+            $uncertainLock=null;
+            return;
+        }
+        if (in_array($result,[0,'0'],true)) {
+            $uncertainLock=null;
+            throw new \RuntimeException('CURS lock unavailable');
+        }
+        throw new \RuntimeException('Projection lock acquisition uncertain');
     }
 
     /** Do not let a commit/ACK failure be mistaken for a safe writer retry. */
@@ -611,9 +652,12 @@ final class TransitionalEnrollmentPaymentProjection
      * cleanup, even if the first rollback fails. Never run the writer again.
      * A failed rollback/release makes the connections unsafe to reuse.
      */
-    private static function finishRecovery(PDO $sif,PDO $web,array $locks,?\Throwable $primary):void
+    private static function finishRecovery(PDO $sif,PDO $web,array $locks,?\Throwable $primary,?string $uncertainLock=null):void
     {
-        $cleanup=null;
+        // A lost GET_LOCK reply is never proof of a clean session, even if
+        // a best-effort release subsequently returns success.
+        $cleanup=$uncertainLock===null?null:new \RuntimeException('Projection lock acquisition uncertain');
+        if ($uncertainLock!==null) $locks[]=$uncertainLock;
         foreach ([$web,$sif] as $db) {
             try {
                 if ($db->inTransaction()) {
