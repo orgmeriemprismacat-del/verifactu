@@ -71,4 +71,61 @@ final class TransitionalEnrollmentInvoiceScopePlanTest
             Assert::same(true, $failed);
         }
     }
+
+    public function testWriterContractBindsScopesAndExactChildren():void
+    {
+        $x=self::id(1);$y=self::id(2);$source=self::id(3);$target=self::id(4);
+        $a=['root_movement_uuid'=>self::id(5),'uuid_payment'=>self::id(6),
+            'uuid_factura'=>self::id(7),'line_id'=>9,'root_enrollment_id'=>11,
+            'remaining_cents'=>4000,'current_invoice_uuid'=>$source];
+        $b=['root_movement_uuid'=>self::id(8)]+$a;
+        $proposal=Plan::prepare(12,13,$source,$target,'scope-op',5000,[$x=>2000,$y=>3000],[$x=>$a,$y=>$b]);
+        $payload=['idempotency_key'=>'scope-op','order'=>1,'id_insc_origin'=>12,'id_insc_destination'=>13,
+            'amount'=>'50.00','currency'=>'EUR','uuid_operation'=>self::id(10),'correlation_id'=>'scope-test','notes'=>null];
+        $contract=Plan::writerContract($proposal,$payload);
+        Assert::same('REVIEW',$contract['status']);
+        Assert::same(false,$contract['executable']);
+        Assert::same(2,count($contract['children']));
+        Assert::same($contract,Plan::writerContract($proposal,array_reverse($payload,true)));
+        $child=$contract['children']['scope-op'];
+        Assert::same([$x=>2000],$child['parts']);
+        Assert::same($source,$child['input']['source_invoice']);
+        Assert::same($target,$child['input']['destination_invoice']);
+        Assert::same('20.00',$child['input']['amount']);
+        $changed=Plan::writerContract($proposal,['order'=>2]+$payload);
+        Assert::same(false,$child['input']['correlation_id']===$changed['children']['scope-op']['input']['correlation_id']);
+        foreach ([
+            ['idempotency_key'=>'other']+$payload,
+            ['amount'=>'50.01']+$payload,
+            ['uuid_operation'=>null]+$payload,
+            ['source_invoice'=>$source]+$payload,
+            ['id_insc_destination'=>14]+$payload,
+        ] as $invalid) {
+            $failed=false;
+            try {Plan::writerContract($proposal,$invalid);} catch (\DomainException) {$failed=true;}
+            Assert::same(true,$failed);
+        }
+        $tampered=$proposal;
+        $tampered['manifest']['lots'][$x]['remaining_cents']=3999;
+        $failed=false;
+        try {Plan::writerContract($tampered,$payload);} catch (\DomainException) {$failed=true;}
+        Assert::same(true,$failed);
+        $row=['UUID_MOVEMENT'=>self::id(20),'MOVEMENT_TYPE'=>'INTERNAL_TRANSFER','IDEMPOTENCY_KEY'=>'scope-op',
+            'CORRELATION_ID'=>$child['input']['correlation_id'],'ORDRE'=>'1','ID_INSC_ORIGEN'=>'12','ID_INSC_DESTI'=>'13',
+            'IMPORT'=>'20.00','CURRENCY'=>'EUR','SOURCE_UUID_FACTURA'=>$source,'DESTINATION_UUID_FACTURA'=>$target,
+            'UUID_OPERATION'=>self::id(10),'UUID_PAYMENT'=>null,'UUID_CREDIT'=>null,'UUID_FACTURA'=>null,'ID_FACTURA_LINIA'=>null];
+        Plan::assertPersistedChild($child,$row,[$x=>2000]);
+        Assert::same(true,true);
+        foreach ([
+            [['SOURCE_UUID_FACTURA'=>$a['uuid_factura']]+$row,[$x=>2000]],
+            [['DESTINATION_UUID_FACTURA'=>null]+$row,[$x=>2000]],
+            [['UUID_PAYMENT'=>self::id(6)]+$row,[$x=>2000]],
+            [['CORRELATION_ID'=>'other']+$row,[$x=>2000]],
+            [$row,[$y=>2000]],[$row,[$x=>1999]],
+        ] as [$actual,$consumed]) {
+            $failed=false;
+            try {Plan::assertPersistedChild($child,$actual,$consumed);} catch (\DomainException) {$failed=true;}
+            Assert::same(true,$failed);
+        }
+    }
 }
