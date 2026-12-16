@@ -18,6 +18,9 @@ final class LateDiscountVerifiedReceiptPayerReader
         if (!$db->inTransaction() || $idInsc<1) {
             throw new \LogicException('UC090 verified receipt payer requires SIF transaction.');
         }
+        if ($includeFundOwner && getenv('SIF_ENV')!=='development') {
+            throw new \LogicException('Individual owner evidence is DEV only.');
+        }
         $uuidPayment=self::uuid($uuidPayment);
         $global=(new LateDiscountPaymentScopeReader())->inspect($db,$uuidPayment);
         if (($global['uuid_payment']??null)!==$uuidPayment
@@ -59,6 +62,16 @@ final class LateDiscountVerifiedReceiptPayerReader
             || !is_string($rows[0]['DS_ORDER']??null)
             || preg_match('/^[A-Za-z0-9]{1,40}$/D',$rows[0]['DS_ORDER'])!==1) {
             throw new \DomainException('UC090 verified bank owner needs a confirmed online receipt.');
+        }
+        if ($includeFundOwner) {
+            $intent=(new \Prisma\Sif\Repository\RedsysPaymentIntentRepository())
+                ->findByDsOrder($db,$rows[0]['DS_ORDER'],true);
+            if (!is_array($intent)||($intent['DS_ORDER']??null)!==$rows[0]['DS_ORDER']
+                ||($intent['SOURCE_TYPE']??null)!=='CURS'
+                ||(string)($intent['SOURCE_ID']??'')!==(string)$idInsc
+                ||(string)($intent['IDPAG']??'')!==(string)$global['idpag']) {
+                throw new \DomainException('REVIEW: no individual frozen CURS intent.');
+            }
         }
         $expected=[];
         ksort($ids,SORT_NUMERIC);
