@@ -311,7 +311,7 @@ final class TransitionalEnrollmentPaymentProjection
     private function effects(PDO $db,string $kind,array $moves,?array $refund):array
     {
         if ($moves===[]||count($moves)>256) throw new \DomainException('REVIEW: invalid movement set');
-        $out=[];$totals=[];
+        $out=[];
         foreach ($moves as $uuid) {
             if (!self::uuid($uuid)) throw new \DomainException('REVIEW: invalid movement UUID');
             $rows=self::rows($db,"SELECT m.* FROM enrollment_fund_movement m WHERE m.UUID_MOVEMENT=?
@@ -325,16 +325,61 @@ final class TransitionalEnrollmentPaymentProjection
                 ||($kind==='REFUND'&&($m['UUID_PAYMENT']!==($refund['uuid_payment']??null)||$m['ID_INSC_DESTI']!==null)))
                 throw new \DomainException('REVIEW: incompatible projection movement');
             $out[]=['movement_uuid'=>$uuid,'origin'=>$o,'destination'=>$kind==='TRANSFER'?(int)$m['ID_INSC_DESTI']:null,'cents'=>$n];
-            $totals[$o]=($totals[$o]??0)+$n;
         }
-        if ($kind==='REFUND') {
-            $expected=[];
-            foreach ($refund['enrollments'] as $e) $expected[$e['enrollment_id']]=$e['refund_cents'];
-            ksort($expected,SORT_NUMERIC);ksort($totals,SORT_NUMERIC);
-            if ($expected!==$totals||array_sum($expected)!==$refund['refund_cents'])
-                throw new \DomainException('REVIEW: refund settlement mismatch');
-        }
+        if ($kind==='REFUND') self::assertRefundEffectScope($refund??[],$out);
         return $out;
+    }
+
+    /** Verify exact per-enrollment movement membership, not only amounts.
+     * The proof must already have been obtained from the settled UC028
+     * workflow; this check does not authorize or certify an external refund.
+     */
+    public static function assertRefundEffectScope(array $proof,array $effects):void
+    {
+        if (!is_string($proof['case_id']??null)||preg_match('/^[a-f0-9]{64}$/D',$proof['case_id'])!==1
+            ||!self::uuid($proof['uuid_payment']??null)||!self::uuid($proof['pending_case_id']??null)
+            ||($proof['currency']??null)!=='EUR'||!self::moneyInt($proof['refund_cents']??null)
+            ||$proof['refund_cents']<=0||!is_array($proof['enrollments']??null)
+            ||!array_is_list($proof['enrollments'])||$proof['enrollments']===[]||count($proof['enrollments'])>50
+            ||!array_is_list($effects)||$effects===[]||count($effects)>256)
+            throw new \DomainException('REVIEW: invalid settled refund scope');
+        $expected=[];$seen=[];$total=0;
+        foreach ($proof['enrollments'] as $entry) {
+            $id=$entry['enrollment_id']??null;$n=$entry['refund_cents']??null;$moves=$entry['movement_uuids']??null;
+            if (!self::id($id)||isset($expected[$id])||!self::moneyInt($n)||$n<=0
+                ||!is_array($moves)||!array_is_list($moves)||$moves===[]||count($moves)>256)
+                throw new \DomainException('REVIEW: invalid settled enrollment scope');
+            foreach ($moves as $move) {
+                if (!self::uuid($move)||isset($seen[$move])||count($seen)>=256)
+                    throw new \DomainException('REVIEW: repeated or invalid settled movement');
+                $seen[$move]=$id;
+            }
+            sort($moves,SORT_STRING);
+            $expected[$id]=['cents'=>$n,'movements'=>$moves];
+            $total+=$n;
+            if ($total>$proof['refund_cents'])
+                throw new \DomainException('REVIEW: settled refund total exceeded');
+        }
+        if ($total!==$proof['refund_cents'])
+            throw new \DomainException('REVIEW: incomplete settled refund total');
+        $actual=[];$used=[];
+        foreach ($effects as $effect) {
+            $id=$effect['origin']??null;$move=$effect['movement_uuid']??null;$n=$effect['cents']??null;
+            if (!self::id($id)||!self::uuid($move)||!isset($seen[$move])||$seen[$move]!==$id
+                ||isset($used[$move])||!self::moneyInt($n)||$n<=0
+                ||!array_key_exists('destination',$effect)||$effect['destination']!==null)
+                throw new \DomainException('REVIEW: refund movement differs from settled enrollment');
+            $used[$move]=true;
+            $actual[$id]??=['cents'=>0,'movements'=>[]];
+            $actual[$id]['cents']+=$n;$actual[$id]['movements'][]=$move;
+            if ($actual[$id]['cents']>$expected[$id]['cents'])
+                throw new \DomainException('REVIEW: settled enrollment amount exceeded');
+        }
+        foreach ($actual as &$entry) sort($entry['movements'],SORT_STRING);
+        unset($entry);
+        ksort($expected,SORT_NUMERIC);ksort($actual,SORT_NUMERIC);
+        if ($expected!==$actual)
+            throw new \DomainException('REVIEW: refund settlement effect scope mismatch');
     }
 
     /** Read-only operation state. Re-acquire FLOW locks before using for mutation. */
