@@ -61,6 +61,40 @@ final class TransitionalScopedBatchReaderTest
         Assert::same(true,$db->readAnchor);
     }
 
+    public function testDurableReaderUsesOriginalSealAndRevalidatesAfterLocks():void
+    {
+        [$proposal,$payload,$row,$edge]=$this->fixture();
+        $verified=['status'=>'REVIEW','executable'=>false,
+            'scope_manifest_sha256'=>$proposal['manifest_sha256'],'movement_uuids'=>[$row['UUID_MOVEMENT']]];
+        $makeEvent=static function(array $v) use ($proposal,$payload):array {
+            $event=\Prisma\Sif\Service\TransitionalEnrollmentInvoiceScopeJournal::auditCandidate(
+                $proposal,$payload,$v,self::id(99),str_repeat('a',64));
+            return ['UUID_EVENT'=>self::id(98),'RESOURCE_TYPE'=>$event['resource_type'],
+                'RESOURCE_ID'=>$event['resource_id'],'CORRELATION_ID'=>$event['correlation_id'],
+                'CAUSATION_ID'=>$event['causation_id'],'ACTION'=>$event['action'],'RESULT'=>$event['result'],
+                'BEFORE_HASH'=>$event['before_hash'],'AFTER_HASH'=>$event['after_hash'],
+                'CHANGESET_JSON'=>json_encode($event['changeset'],JSON_THROW_ON_ERROR)];
+        };
+        $event=$makeEvent($verified);
+        $db=new ScopedBatchReaderPdo($row,[$edge],[],false,[$event]);
+        $result=self::guard($db)->verifyDurableScopedBatchInTransaction($db,$payload['idempotency_key']);
+        Assert::same('REVIEW',$result['status']);
+        Assert::same(false,$result['executable']);
+        Assert::same($event['UUID_EVENT'],$result['audit_event_uuid']);
+        Assert::same([$row['UUID_MOVEMENT']],$result['movement_uuids']);
+        Assert::same([false,true],$db->journalReads);
+        $other=$makeEvent(['movement_uuids'=>[self::id(97)]]+$verified);
+        foreach ([
+            [[],null],[[$event,$event],null],[[$event],[]],
+            [[$event],[['UUID_EVENT'=>self::id(96)]+$event]],
+            [[$other],null],
+        ] as [$initial,$locked]) {
+            $db=new ScopedBatchReaderPdo($row,[$edge],[],false,$initial,$locked);
+            Assert::throws(\DomainException::class,fn()=>self::guard($db)->verifyDurableScopedBatchInTransaction(
+                $db,$payload['idempotency_key']));
+        }
+    }
+
     public function testReaderRejectsMissingAnchorExtraChildReversalAndBadEdges():void
     {
         [$proposal,$payload,$row,$edge]=$this->fixture();
@@ -85,14 +119,23 @@ final class ScopedBatchReaderPdo extends PDO
     public array $locked=[];
     public bool $readAnchor=false;
     public bool $active=true;
+    public array $journalReads=[];
 
     public function __construct(private ?array $row,private array $edges,private array $extraKeys=[],
-        private bool $reversed=false) {}
+        private bool $reversed=false,private ?array $journalRows=null,private ?array $lockedJournalRows=null) {}
     public function inTransaction():bool {return $this->active;}
     public function getAttribute(int $attribute):mixed {return PDO::ERRMODE_EXCEPTION;}
     public function prepare(string $query,array $options=[]):PDOStatement|false
     {
         return new ScopedBatchReaderStatement(function(array $args) use ($query):array {
+            if (str_contains($query,'FROM sif_audit_event')) {
+                $locked=str_contains($query,'FOR UPDATE');
+                if ($this->journalRows===null||($locked&&(!$this->readAnchor||$this->locked!==[12,13]))
+                    ||(!$locked&&$this->locked!==[]))
+                    throw new \RuntimeException('Unexpected scope journal lock order');
+                $this->journalReads[]=$locked;
+                return $locked?($this->lockedJournalRows??$this->journalRows):$this->journalRows;
+            }
             if (str_contains($query,'FROM commercial_operation')) return [];
             if (str_contains($query,'INSERT IGNORE INTO enrollment_payment_flow_lock')) {
                 $this->locked[]=$args[1];return [];
