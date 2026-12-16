@@ -67,16 +67,55 @@ final class CourseStatusRuntime
             require_once __DIR__.'/Cur010ActivationNoticeSnapshot.php';
             require_once __DIR__.'/MailSMTPComvive.php';
             $intranet=new Intranet(serialize($operator));
+            require_once __DIR__.'/SifInternalApiClient.php';
+            [$actor,$roles]=SifAuthenticatedActor::fromUser($operator);
+            // One authenticated read per student; the response and URL stay
+            // private to this request. Reset before each call, including failure.
+            $prepared=null;
+            $readPayment=static function(array $read) use($actor,$roles,&$prepared):array {
+                $prepared=null;
+                $i=$read['intent'];$r=$read['recipient'];
+                $identity=['operation_id'=>$i['event_id'],'year'=>(string)$i['year'],
+                    'month'=>$i['month'],'course_code'=>$i['course'],'enrollment_id'=>(string)$r['ID'],
+                    'idpag'=>(string)$r['IDPAG'],'recipient_sha256'=>hash('sha256',strtolower(trim((string)$r['CORREU'])))];
+                $response=(new SifInternalApiClient())->prepareCourseActivationNotice($actor,$roles,$identity);
+                $result=$response['result']??null;$snapshot=$result['snapshot']??null;
+                if (($response['ok']??null)!==true || ($response['read_only']??null)!==true
+                    || ($response['_http_status']??null)!==200 || !is_array($result) || !is_array($snapshot)
+                    || ($result['recipient_sha256']??null)!==$identity['recipient_sha256']
+                    || ($snapshot['operation_id']??null)!==$identity['operation_id']
+                    || ($snapshot['edition_id']??null)!==$identity['year'].$identity['course_code'].$identity['month']
+                    || ($snapshot['enrollment_id']??null)!==$identity['enrollment_id']
+                    || ($snapshot['idpag']??null)!==$identity['idpag']
+                    || ($snapshot['enrollment_type']??null)!==(string)$r['TIPUS_INSC']
+                    || !is_int($snapshot['outstanding_cents']??null) || $snapshot['outstanding_cents']<0
+                    || ($snapshot['outstanding_cents']>0?!is_string($result['url']??null):($result['url']??null)!==null))
+                    throw new DomainException('CUR010_PAY_REVIEW');
+                $prepared=$result;
+                return $snapshot;
+            };
+            $resolve=static function(array $scope,string $environment) use(&$prepared):string {
+                if ($environment!=='development' || !is_array($prepared)
+                    || !is_array($prepared['snapshot']??null) || !is_string($prepared['url']??null))
+                    throw new DomainException('CUR010_PAY_REVIEW');
+                foreach (['operation_id','edition_id','enrollment_id','idpag','enrollment_type',
+                    'total_cents','paid_cents','outstanding_cents'] as $field)
+                    if (($scope[$field]??null)!==($prepared['snapshot'][$field]??null))
+                        throw new DomainException('CUR010_PAY_REVIEW');
+                if (!is_string($scope['student_email']??null)
+                    || !hash_equals($prepared['recipient_sha256'],hash('sha256',strtolower(trim($scope['student_email'])))))
+                    throw new DomainException('CUR010_PAY_REVIEW');
+                return $prepared['url'];
+            };
             return Cur010ActivationNoticeSnapshot::deliverAfterCommit($web,$command,$notices,
-                $intranet,$operator,'development',null,
-                static fn()=>throw new DomainException('CUR010_PAY_UNAVAILABLE'),
+                $intranet,$operator,'development',$readPayment,$resolve,
                 static function(array $message) use($intranet):string {
                     $mail=MailSMTPComvive::prepareEnvelope($message,$intranet->getAuthSMTP_Secretaria());
                     return $mail->isPrepared()?'not_sent':'review';
                 });
         };
-        // Financial and PAY owners not yet wired: the academic operation is
-        // allowed after explicit opt-in, student communications are not faked.
+        // No real DEV SMTP: failure/absence of PAY or mail is reported
+        // independently after the academic commit, never a fake acceptance.
         return new IntranetCourseStateManager($db,$delivery);
     }
 }
