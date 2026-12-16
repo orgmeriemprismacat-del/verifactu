@@ -31,6 +31,23 @@ final class RefundRegistrationProjectionConnectionTest
         $foreign->rollBack();
     }
 
+    public function testPublicPreparationRejectsSilentConnectionBeforeDependenciesOrQueries(): void
+    {
+        $owner = new RefundRegistrationProjectionConnectionPdo();
+        $workflow = new RefundRegistrationWorkflow($owner, ['refund_registration' => ['transitional_only' => true]]);
+        $id = str_repeat('a', 64);
+        $failure = Assert::throws(\LogicException::class, fn () => $workflow->prepareSettledTransitionalProjection($id, []));
+        Assert::same('Projection preparation requires owning SIF transaction', $failure->getMessage());
+        $owner->beginTransaction();
+        foreach ([PDO::ERRMODE_SILENT, PDO::ERRMODE_WARNING] as $mode) {
+            $owner->errorMode = $mode;
+            $failure = Assert::throws(\LogicException::class, fn () => $workflow->prepareSettledTransitionalProjection($id, []));
+            Assert::same('Projection preparation requires owning transitional SIF transaction in exception mode', $failure->getMessage());
+            Assert::same(true, $owner->inTransaction());
+        }
+        $owner->rollBack();
+    }
+
     public function testRequiresExplicitTransitionalModeAndExceptionMode(): void
     {
         $owner = new RefundRegistrationProjectionConnectionPdo();

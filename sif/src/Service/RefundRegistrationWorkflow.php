@@ -200,6 +200,10 @@ final class RefundRegistrationWorkflow
         if (($this->config['refund_registration']['transitional_only'] ?? false) !== true) {
             throw SifException::forbidden('Transitional refund projection is disabled');
         }
+        // Reject an incompatible owning connection before journal reads or FLOW locks.
+        if (!$this->usesTransitionalProjectionConnection($this->db)) {
+            throw new \LogicException('Projection preparation requires owning transitional SIF transaction in exception mode');
+        }
         if (!class_exists(TransitionalEnrollmentPaymentProjection::class)) {
             throw SifException::unavailable('Missing shared refund projection dependency');
         }
