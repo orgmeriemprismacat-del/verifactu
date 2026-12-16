@@ -347,3 +347,23 @@ Validació local de l'increment: PHP CLI 8.4.24, lint dels dos fitxers complets 
 - f86b7b52: PASS 16/16 assertions en PHP CLI 8.4.24 sobre constructor original de la branca #2182 i també 16/16 amb constructor de la dependència #2180 @aa2b3f2f (mateixa prova, no 32 casos diferents). Reexecutades 159/159 regressions prèvies de sessió/locks/cleanup sobre els blocs aïllats anteriors. Lint correcte després d'ajustar l'extracció local del runner. Test íntegre git hash-object 642ce44a66c4a7d050a9add95a3111d4b0ae7603; recover i helper exactes 8235 bytes/FNV-1a 247949995; constructor #2182 1081/1532599879 i #2180 1161/4088449802 contrastats amb GitHub. Runner PDO simulat, Assert estricte, constructors auxiliars no exercitats substituïts per doubles; no execució recover E2E ni de les classes completes/consultes settlement, MySQL8/PHP8.5, xarxa/HTTP o concurrència. PDO local sense drivers.
 - INT-1986-07/11: contrastar el workflow creat amb el PDO propietari de la transacció SIF real i les proves de baseline/settlement de #2180; no acceptar config de navegador, configuració absent/no transitòria, instància externa o connexió diferent. Provar rollback abans de WEB si manca dependència o prova; després del commit WEB només recuperar la mateixa intenció. Verificar que la lectura UC028 no obre una segona transacció, no compromet ni crea cap pagament, ni invoca run. Pendent integració #2180/#2181, propietari/credencial WEB autoritzada de PAGAMENT, descart real de connexions, fence transversal i QA.
 - Dependències comprovades sense avenç: #2180 aa2b3f2f, #2181 f7ad7a5b, #2112 60412013, #2179 42587f5c. No substituir titularitat, fiscalitat o reserves per noves fonts. DRAFT / NO GO; sense merge, migracions, flags, desplegament, AEAT o mode definitiu.
+
+
+### 16/12 — contracte de connexió del productor UC028 durant preparació
+
+- aaae020d: prepareRefund conserva la signatura usada per #2180. A més dels mètodes de prova settled, exigeix que el workflow propietari acrediti explícitament el mateix PDO abans d'adquirir FLOW i després de llegir baseline/prova. assertRefundPreparationConnection exigeix transacció activa i ERRMODE_EXCEPTION, mètode públic callable i retorn estrictament true. No inspecciona propietats privades en producció, no duplica el journal ni crea un segon verificador.
+- **Dependència nova explícita del handoff #2180**: a aa2b3f2f encara no existeix usesTransitionalProjectionConnection. Per tant, la preparació del REFUND queda deliberadament bloquejada fins que el productor incorpori el contracte. La recuperació amb verificador creat sobre el mateix PDO (f31c8e35) no canvia. No s'ha modificat RefundRegistrationWorkflow ni cap branca del productor. Proposta mínima per integrar al productor, no codi existent ni prova d'autorització fiscal:
+
+```php
+public function usesTransitionalProjectionConnection(PDO $db): bool
+{
+    return $this->db === $db
+        && $db->inTransaction()
+        && $db->getAttribute(PDO::ATTR_ERRMODE) === PDO::ERRMODE_EXCEPTION
+        && ($this->config['refund_registration']['transitional_only'] ?? null) === true;
+}
+```
+
+- 338c156a: test de contracte en TransitionalRefundRecoveryConnectionTest. PHP CLI 8.4.24, PASS 22/22 (16 prèvies + 6 noves) amb constructor original extret de #2182 i contracte absent. PASS 23/23 (16 + 7) amb fixture local que incorpora el mètode proposat i mètodes settled que fallen si s'arriben a invocar en el cas de PDO aliè. No és implementació ni execució del productor #2180; no comptar els dos escenaris com a casos independents de tota la suite. PDO simulat i constructors auxiliars doble. Test íntegre git hash-object f7c73b25ee82ff6af8308a1d52d4c68cfa8fc0b8; prepareRefund i helper extrets exactes 2178 bytes/FNV-1a 1241447700. Lint PASS. També reexecutades 159/159 comprovacions prèvies de sessió/locks/cleanup amb els runners aïllats existents. No execució classes completes, FLOW real, SQL, MySQL8/PHP8.5, HTTP ni concurrència.
+- INT-1986-07: validar productor integrat amb mateixa connexió, una segona connexió amb la seva pròpia transacció, mode definitiu/desactivat, absència de contracte, canvi de connexió durant comprovació i transacció tancada. No permetre escriptura de journal de projecció quan manca attestació; verificar que la crida legítima de prepareSettledTransitionalProjection usa $this->db i $this. L'attestació no substitueix verificació del settlement/baseline, autorització de Gestió, titularitat ni fence de tots els escriptors.
+- Dependències comprovades sense avenç: #2180 aa2b3f2f, #2181 f7ad7a5b, #2112 60412013, #2179 42587f5c. DRAFT / NO GO. Sense merge, flags, migracions, deploy, AEAT o mode definitiu.
