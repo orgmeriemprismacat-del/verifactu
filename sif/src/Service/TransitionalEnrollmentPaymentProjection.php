@@ -501,6 +501,7 @@ final class TransitionalEnrollmentPaymentProjection
             throw new \LogicException('Separate fresh projection connections required');
         self::assertDisposableConnection($sif);
         self::assertDisposableConnection($web);
+        $sessions=['sif'=>self::sessionIdentity($sif),'web'=>self::sessionIdentity($web)];
         $initial=$this->load($sif,$operation,false);
         if ($initial===null) throw new \DomainException('REVIEW: missing intent');
         $p=$initial['plan'];$ids=array_column($p['rows'],'enrollment_id');$locks=[];
@@ -510,11 +511,13 @@ final class TransitionalEnrollmentPaymentProjection
                 $name='SIF.CURS.'.substr(hash('sha256',(string)$id),0,40);
                 self::acquireRecoveryLock($sif,$name,$locks,$uncertainLock);
             }
+            self::assertRecoverySessions($sif,$web,$sessions,$locks);
             if (!$sif->beginTransaction()) throw new \RuntimeException('SIF transaction unavailable');
             SensitiveDiscountPaymentFence::lockAndAssertIds($sif,$ids);
             $state=$this->load($sif,$operation);
             if ($state===null||$state['plan']!==$p) throw new \DomainException('REVIEW: journal changed');
             if ($state['acknowledged']) {
+                self::assertRecoverySessions($sif,$web,$sessions,$locks);
                 $phase='ACK_READ_COMMIT';
                 if (!$sif->commit()) throw new \RuntimeException('ACK read uncertain');
                 $phase='ACK_CONFIRMED';
@@ -569,6 +572,7 @@ final class TransitionalEnrollmentPaymentProjection
                 $currentCents[$id]=self::cents($current[$id]['PAGAMENT']);
             }
             $action=self::recoveryDisposition($p,$currentCents);
+            self::assertRecoverySessions($sif,$web,$sessions,$locks);
             foreach ($p['rows'] as $row) {
                 $id=$row['enrollment_id'];
                 if ($action==='APPLY') {
@@ -583,10 +587,13 @@ final class TransitionalEnrollmentPaymentProjection
                     ||$actual['A_PAGAR']!==$current[$id]['A_PAGAR'])
                     throw new \DomainException('REVIEW: WEB postcondition failed');
             }
+            self::assertRecoverySessions($sif,$web,$sessions,$locks);
             $phase='WEB_COMMIT_UNCERTAIN';
             if (!$web->commit()) throw new \RuntimeException('WEB commit uncertain; recover same intent');
             $phase='WEB_COMMITTED';
+            self::assertRecoverySessions($sif,$web,$sessions,$locks);
             foreach ($p['rows'] as $row) $this->append($sif,$audit,$p,$row,self::ACK,'APPLIED',$state['events'][$row['enrollment_id']]);
+            self::assertRecoverySessions($sif,$web,$sessions,$locks);
             $phase='ACK_COMMIT_UNCERTAIN';
             if (!$sif->commit()) throw new \RuntimeException('SIF ACK uncertain; recover same intent');
             $phase='ACK_CONFIRMED';
@@ -596,6 +603,39 @@ final class TransitionalEnrollmentPaymentProjection
             throw $primary;
         } finally {
             self::finishRecovery($sif,$web,$locks,$primary,$uncertainLock);
+        }
+    }
+
+    /** Read actual server session identity, never an object hash.
+     * A changed identity invalidates transaction and lock assumptions.
+     */
+    private static function sessionIdentity(PDO $db):string
+    {
+        $q=$db->prepare('SELECT CONNECTION_ID()');
+        if (!$q||!$q->execute())
+            throw new \RuntimeException('Projection session identity unavailable; discard connections');
+        $id=$q->fetchColumn();
+        if ((!is_int($id)&&!is_string($id))||preg_match('/^[1-9][0-9]{0,19}$/D',(string)$id)!==1)
+            throw new \RuntimeException('Projection session identity invalid; discard connections');
+        return (string)$id;
+    }
+
+    /** These probes are a fail-closed diagnostic, not protection against
+     * transparent reconnect between SQL statements. The owner must use
+     * dedicated non-reconnecting sessions and discard both on failure.
+     */
+    private static function assertRecoverySessions(PDO $sif,PDO $web,array $sessions,array $locks):void
+    {
+        if (self::sessionIdentity($sif)!==($sessions['sif']??null)
+            ||self::sessionIdentity($web)!==($sessions['web']??null))
+            throw new \RuntimeException('Projection session changed; discard connections and reread same intent');
+        foreach ($locks as $name) {
+            $q=$sif->prepare('SELECT IS_USED_LOCK(?)');
+            if (!$q||!$q->execute([$name]))
+                throw new \RuntimeException('Projection lock ownership unavailable; discard connections');
+            $owner=$q->fetchColumn();
+            if ((!is_int($owner)&&!is_string($owner))||(string)$owner!==$sessions['sif'])
+                throw new \RuntimeException('Projection lock ownership changed; discard connections and reread same intent');
         }
     }
 
