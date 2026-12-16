@@ -28,8 +28,9 @@ final class IntranetCourseStateManager
      * Meriem 16/12: no atomic notice register for ordinary transitions.
      * deliverNotices runs only after a successful academic commit and receives
      * the in-memory selection, not a durable queue. A missing/failed sender
-     * is reported separately. assertReady remains an academic writer fence,
-     * not a notification registry or a durable request-ID requirement.
+     * is reported separately. The ordinary path uses the local edition lock;
+     * assertReady is an optional additional academic fence, never a notice
+     * registry or a durable request-ID requirement.
      * No automatic replay of mail after an uncertain result.
      */
     public function __construct(
@@ -104,7 +105,7 @@ final class IntranetCourseStateManager
     private function ordinary(array $command,string $requestId): array
     {
         // A missing mail integration does not block the academic operation.
-        if ($this->assertReady===null || !is_file(__DIR__.'/Cur010ActivationPendingEffects.php'))
+        if (!is_file(__DIR__.'/Cur010ActivationPendingEffects.php'))
             self::fail('Servei acadèmic pendent d’integració',503);
         require_once __DIR__.'/Cur010ActivationPendingEffects.php';
         $this->assertDev();
@@ -121,8 +122,8 @@ final class IntranetCourseStateManager
                 $this->web->rollBack();
                 return ['status'=>$state===$command['to']?'ALREADY_TARGET':'STALE_EDITION','state'=>$state,'changed'=>false];
             }
-            if (($this->assertReady)($this->web,$command+['request_id'=>$requestId])!==true
-                || !$this->web->inTransaction()) self::fail('Dependències o petició no acreditades',503);
+            if (($this->assertReady!==null && ($this->assertReady)($this->web,$command+['request_id'=>$requestId])!==true)
+                || !$this->web->inTransaction()) self::fail('Bloqueig acadèmic no acreditat',503);
             $states=array_flip(self::STATES);
             $notices=[];
             $result=Cur010ActivationPendingEffects::stage(
