@@ -479,6 +479,14 @@ class SifInternalApiClient
         );
     }
 
+    /** CUR-010: server-owned identity only. Existing HMAC, exact DEV PAY host. */
+    public function prepareCourseActivationNotice(string $actorId,array $roles,array $identity):array
+    {
+        if (getenv('SIF_ENV')!=='development') throw new RuntimeException('CUR010_PAY_DISABLED',503);
+        $path='/api/students/course-activation-notice.php';
+        return $this->requestTo('https://pay-dev.prisma.cat'.$path,$path,$actorId,$roles,$identity);
+    }
+
     public function previewInvoiceBeforePayment(
         string $actorId,
         array $roles,
