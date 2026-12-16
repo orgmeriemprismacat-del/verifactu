@@ -103,4 +103,37 @@ final class TransitionalEnrollmentFiscalCoverageTest
             Assert::same(true,$failed);
         }
     }
+
+    public function testSeparateInstallmentsAndExplicitDiscountsRemainDocumentary():void
+    {
+        $a=self::doc(self::A,'F1','RECTIFIED','75.50',1);
+        $a['lines'][0]['TOTAL']='100.00';
+        $a['lines'][]=['ID'=>4,'SOURCE_TYPE'=>'INSCRIPCIO','SOURCE_ID'=>21,'TOTAL'=>'-24.50'];
+        $b=self::doc(self::B,'R1','ISSUED','-25.50',2);
+        $c=self::doc(self::C,'F1','ISSUED','40.00',3);
+        $cReceipt=['uuid_factura'=>self::C,'status'=>'ATTRIBUTED_CHARGE','attributed_charge_cents'=>4000];
+        $links=[self::link(self::A,self::B,'I')];
+        $r=Coverage::diagnose(21,[$c,$b,$a],$links,[$cReceipt,self::receipt(7550)]);
+        Assert::same(2,count($r['families']));
+        Assert::same(5000,$r['families'][0]['document_arithmetic_cents']);
+        Assert::same(4000,$r['families'][1]['document_arithmetic_cents']);
+        Assert::same(7550,$r['documents'][self::A]['whole_document_cents']);
+        Assert::same(null,$r['effective_fiscal_coverage_cents']);
+        Assert::same($r,Coverage::diagnose(21,[$a,$b,$c],$links,[self::receipt(7550),$cReceipt]));
+        $bad=$a;$bad['TOTAL']='75.49';
+        $r=Coverage::diagnose(21,[$bad,$b],$links,[self::receipt()]);
+        Assert::same('REVIEW_DOCUMENT_TOTAL_MISMATCH',$r['documents'][self::A]['line_status']);
+        Assert::same(null,$r['families'][0]['document_arithmetic_cents']);
+        $r=Coverage::diagnose(21,[],[],[]);
+        Assert::same([],$r['families']);
+        Assert::same(null,$r['effective_fiscal_coverage_cents']);
+        foreach ([
+            ['uuid_factura'=>self::A,'status'=>'ATTRIBUTED_CHARGE','attributed_charge_cents'=>null],
+            ['uuid_factura'=>self::A,'status'=>'REVIEW_RECEIPT_ATTRIBUTION','attributed_charge_cents'=>7550],
+        ] as $receipt) {
+            $failed=false;
+            try {Coverage::diagnose(21,[$a,$b],$links,[$receipt]);} catch (\DomainException) {$failed=true;}
+            Assert::same(true,$failed);
+        }
+    }
 }
