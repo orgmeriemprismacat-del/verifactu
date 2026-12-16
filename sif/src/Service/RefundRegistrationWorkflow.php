@@ -34,6 +34,15 @@ final class RefundRegistrationWorkflow
         $this->sources = new RefundRegistrationSourceResolver();
     }
 
+    /** Internal #2182 attestation: the verifier must share the projector's owning SIF transaction. */
+    public function usesTransitionalProjectionConnection(PDO $db): bool
+    {
+        return $this->db === $db
+            && $db->inTransaction()
+            && $db->getAttribute(PDO::ATTR_ERRMODE) === PDO::ERRMODE_EXCEPTION
+            && ($this->config['refund_registration']['transitional_only'] ?? null) === true;
+    }
+
     /** Internal read boundary for the private sender; no new browser action or financial mutation. */
     public function verifyCompletedResult(array $case): array
     {
