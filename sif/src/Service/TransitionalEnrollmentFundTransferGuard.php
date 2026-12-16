@@ -241,6 +241,54 @@ final class TransitionalEnrollmentFundTransferGuard
         }
     }
 
+    /** Read-only candidate recovery for a scoped batch. The caller supplies
+     * the original durable proposal and normalized payload (not browser data).
+     * Locks FLOW before movements. No writer, repair, commit or WEB projection.
+     * Successful verification remains REVIEW, not authorization or ACK.
+     */
+    public function verifyScopedBatchInTransaction(PDO $db,array $proposal,array $payload):array
+    {
+        if (!$db->inTransaction()||$db->getAttribute(PDO::ATTR_ERRMODE)!==PDO::ERRMODE_EXCEPTION)
+            throw new \LogicException('Owning SIF transaction required for scoped verification');
+        $contract=TransitionalEnrollmentInvoiceScopePlan::writerContract($proposal,$payload);
+        $children=$contract['children'];
+        $key=$payload['idempotency_key'];
+        $prefix=self::batchPrefix($key);
+        SensitiveDiscountPaymentFence::lockAndAssertIds($db,[$payload['id_insc_origin'],$payload['id_insc_destination']]);
+        $repo=new EnrollmentFundMovementRepository(new UuidGenerator());
+        // Lock anchor first, including absent anchor. Do not select only the
+        // expected keys: a stray child under the namespace is a conflict.
+        $anchor=$repo->findByIdempotencyKey($db,$key,true);
+        $actual=$this->existingBatchKeys($db,$prefix);
+        if ($anchor===null) throw new \DomainException('REVIEW: missing scoped batch anchor');
+        $actual[]=$anchor['IDEMPOTENCY_KEY'];
+        $expected=array_map('strval',array_keys($children));
+        sort($actual,SORT_STRING);sort($expected,SORT_STRING);
+        if ($actual!==$expected) throw new \DomainException('REVIEW: incomplete or extra scoped batch keys');
+        $records=[];
+        foreach ($children as $childKey=>$child) {
+            $row=$childKey===$key?$anchor:$repo->findByIdempotencyKey($db,(string)$childKey,true);
+            if ($row===null||($row['IDEMPOTENCY_KEY']??null)!==$childKey)
+                throw new \DomainException('REVIEW: missing scoped batch child');
+            $uuid=$row['UUID_MOVEMENT'];
+            if (!is_string($uuid)||preg_match('/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/D',$uuid)!==1)
+                throw new \DomainException('REVIEW: invalid scoped movement identity');
+            $q=$db->prepare("SELECT UUID_MOVEMENT FROM enrollment_fund_movement
+                WHERE MOVEMENT_TYPE='REVERSAL' AND REVERSES_UUID_MOVEMENT=? LIMIT 1 FOR UPDATE");
+            if (!$q||!$q->execute([$uuid])) throw new \RuntimeException('Scoped reversal check unavailable');
+            $reversed=$q->fetchColumn()!==false;
+            // Do not JOIN away orphan provenance or collapse duplicate edges.
+            $q=$db->prepare("SELECT UUID_MOVEMENT,UUID_SOURCE_MOVEMENT,RELATION_TYPE,IMPORT
+                FROM enrollment_fund_movement_provenance WHERE UUID_MOVEMENT=?
+                AND RELATION_TYPE='CONSUMES' ORDER BY ID LIMIT 257 FOR UPDATE");
+            if (!$q||!$q->execute([$uuid])) throw new \RuntimeException('Scoped provenance unavailable');
+            $records[]=['movement'=>$row,'consumes'=>$q->fetchAll(PDO::FETCH_ASSOC),'reversed'=>$reversed];
+        }
+        $result=TransitionalEnrollmentInvoiceScopePlan::verifyPersistedBatch($proposal,$payload,$records);
+        if (!$db->inTransaction()) throw new \LogicException('Scoped verification lost owning transaction');
+        return $result;
+    }
+
     /** Deterministic manifest: changed roots, parts or payload cannot reuse a batch key. */
     public static function batchChildren(array $payload,array $parts,array $rootsByLot):array
     {
@@ -292,7 +340,7 @@ final class TransitionalEnrollmentFundTransferGuard
     private function existingBatchKeys(PDO $db,string $prefix):array
     {
         $q=$db->prepare('SELECT IDEMPOTENCY_KEY FROM enrollment_fund_movement
-            WHERE IDEMPOTENCY_KEY LIKE ? ORDER BY IDEMPOTENCY_KEY FOR UPDATE');
+            WHERE IDEMPOTENCY_KEY LIKE ? ORDER BY IDEMPOTENCY_KEY LIMIT 101 FOR UPDATE');
         if (!$q || !$q->execute([$prefix.'%'])) throw new \RuntimeException('Batch identity unavailable');
         $keys=$q->fetchAll(PDO::FETCH_COLUMN);
         sort($keys,SORT_STRING);
