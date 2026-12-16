@@ -267,7 +267,7 @@ final class TransitionalEnrollmentPaymentProjection
 
     /** #2180/#2181 handoff. Require the exact completed, settled return.
      * Baseline is a durable pre-return proof, never inferred from current WEB.
-     * Trusted producer must construct workflow on this same PDO. */
+     * Trusted producer must explicitly attest this exact owning PDO. */
     public function prepareRefund(PDO $db,RefundRegistrationWorkflow $workflow,string $caseId,
         array $baseline,array $audit):array
     {
@@ -275,6 +275,7 @@ final class TransitionalEnrollmentPaymentProjection
         if (!method_exists($workflow,'verifiedSettledTransitionalProjectionPlan')
             ||!method_exists($workflow,'verifiedSettledTransitionalProjectionBaseline'))
             throw new \LogicException('Missing #2180 durable settled projection dependency');
+        self::assertRefundPreparationConnection($db,$workflow);
         $ids=array_keys($baseline);
         foreach ($ids as $id) if (!self::id($id)) throw new \DomainException('Invalid baseline enrollment');
         SensitiveDiscountPaymentFence::lockAndAssertIds($db,$ids);
@@ -282,9 +283,25 @@ final class TransitionalEnrollmentPaymentProjection
             $workflow->verifiedSettledTransitionalProjectionBaseline($caseId));
         $proof=$workflow->verifiedSettledTransitionalProjectionPlan($caseId);
         if (($proof['case_id']??null)!==$caseId) throw new \DomainException('REVIEW: refund registration identity changed');
+        self::assertRefundPreparationConnection($db,$workflow);
         $ids=[];
         foreach ($proof['enrollments'] as $entry) foreach ($entry['movement_uuids'] as $id) $ids[]=$id;
         return $this->prepare($db,'REFUND',$ids,$baseline,$audit,$proof,false);
+    }
+
+    /** The #2180 producer owns the private PDO. Require a public, strict
+     * boolean attestation of object identity and active transitional
+     * transaction; no reflection into private state or substitute reader.
+     * Until #2180 implements it, preparation is deliberately unavailable.
+     */
+    private static function assertRefundPreparationConnection(PDO $db,RefundRegistrationWorkflow $workflow):void
+    {
+        self::transaction($db);
+        if (!is_callable([$workflow,'usesTransitionalProjectionConnection']))
+            throw new \LogicException('Missing #2180 owning refund connection contract');
+        if ($workflow->usesTransitionalProjectionConnection($db)!==true)
+            throw new \LogicException('Refund verifier must use the owning transitional SIF transaction');
+        self::transaction($db);
     }
 
     /** Compare a proposed baseline to the original UC028 committed proof.
