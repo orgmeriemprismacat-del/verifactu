@@ -502,6 +502,7 @@ final class TransitionalEnrollmentPaymentProjection
         $initial=$this->load($sif,$operation,false);
         if ($initial===null) throw new \DomainException('REVIEW: missing intent');
         $p=$initial['plan'];$ids=array_column($p['rows'],'enrollment_id');$locks=[];
+        $phase='BEFORE_WEB_COMMIT';$primary=null;
         try {
             foreach ($ids as $id) {
                 $name='SIF.CURS.'.substr(hash('sha256',(string)$id),0,40);
@@ -514,7 +515,9 @@ final class TransitionalEnrollmentPaymentProjection
             $state=$this->load($sif,$operation);
             if ($state===null||$state['plan']!==$p) throw new \DomainException('REVIEW: journal changed');
             if ($state['acknowledged']) {
+                $phase='ACK_READ_COMMIT';
                 if (!$sif->commit()) throw new \RuntimeException('ACK read uncertain');
+                $phase='ACK_CONFIRMED';
                 return ['status'=>'ACKNOWLEDGED','operation'=>$operation,'reused'=>true];
             }
             $engines=self::rows($web,"SELECT ENGINE FROM information_schema.TABLES
@@ -580,24 +583,61 @@ final class TransitionalEnrollmentPaymentProjection
                     ||$actual['A_PAGAR']!==$current[$id]['A_PAGAR'])
                     throw new \DomainException('REVIEW: WEB postcondition failed');
             }
+            $phase='WEB_COMMIT_UNCERTAIN';
             if (!$web->commit()) throw new \RuntimeException('WEB commit uncertain; recover same intent');
+            $phase='WEB_COMMITTED';
             foreach ($p['rows'] as $row) $this->append($sif,$audit,$p,$row,self::ACK,'APPLIED',$state['events'][$row['enrollment_id']]);
+            $phase='ACK_COMMIT_UNCERTAIN';
             if (!$sif->commit()) throw new \RuntimeException('SIF ACK uncertain; recover same intent');
+            $phase='ACK_CONFIRMED';
             return ['status'=>'ACKNOWLEDGED','operation'=>$operation,'reused'=>$action==='ALREADY_APPLIED'];
         } catch (\Throwable $e) {
-            if ($web->inTransaction()) $web->rollBack();
-            if ($sif->inTransaction()) $sif->rollBack();
-            throw $e;
+            $primary=self::recoveryFailure($phase,$e);
+            throw $primary;
         } finally {
-            $failed=false;
-            foreach (array_reverse($locks) as $name) {
-                try {
-                    $q=$sif->prepare('SELECT RELEASE_LOCK(?)');
-                    $failed=!$q->execute([$name])||(string)$q->fetchColumn()!=='1'||$failed;
-                } catch (\Throwable) {$failed=true;}
-            }
-            if ($failed) throw new \RuntimeException('Projection lock release uncertain; reread same intent');
+            self::finishRecovery($sif,$web,$locks,$primary);
         }
+    }
+
+    /** Do not let a commit/ACK failure be mistaken for a safe writer retry. */
+    private static function recoveryFailure(string $phase,\Throwable $failure):\Throwable
+    {
+        if (in_array($phase,['WEB_COMMIT_UNCERTAIN','WEB_COMMITTED','ACK_COMMIT_UNCERTAIN','ACK_READ_COMMIT','ACK_CONFIRMED'],true))
+            return new \RuntimeException('Projection outcome requires reconciliation; recover same durable intent',0,$failure);
+        return $failure;
+    }
+
+    /** Both connections are owned by recover. Always attempt independent
+     * cleanup, even if the first rollback fails. Never run the writer again.
+     * A failed rollback/release makes the connections unsafe to reuse.
+     */
+    private static function finishRecovery(PDO $sif,PDO $web,array $locks,?\Throwable $primary):void
+    {
+        $cleanup=null;
+        foreach ([$web,$sif] as $db) {
+            try {
+                if ($db->inTransaction()) {
+                    if (!$db->rollBack()||$db->inTransaction())
+                        throw new \RuntimeException('Projection rollback uncertain');
+                    if ($primary===null)
+                        throw new \RuntimeException('Projection returned with an open transaction');
+                }
+            } catch (\Throwable $e) {
+                $cleanup??=$e;
+            }
+        }
+        foreach (array_reverse($locks) as $name) {
+            try {
+                $q=$sif->prepare('SELECT RELEASE_LOCK(?)');
+                if (!$q||!$q->execute([$name])||(string)$q->fetchColumn()!=='1')
+                    throw new \RuntimeException('Projection lock release uncertain');
+            } catch (\Throwable $e) {
+                $cleanup??=$e;
+            }
+        }
+        if ($cleanup!==null)
+            throw new \RuntimeException('Projection cleanup uncertain; discard connections and reread same intent',
+                0,$primary??$cleanup);
     }
 
     private function webRow(PDO $db,array $row):array
