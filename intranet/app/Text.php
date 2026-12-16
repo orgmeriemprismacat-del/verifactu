@@ -62,7 +62,10 @@
 	   */
 	   public function getDiaSetmana() {
 	      $dies = array("Diumenge","Dilluns","Dimarts","Dimecres","Dijous","Divendres","Dissabte");
-	      $diaSetmana = $dies[date('N',strtotime($this->text))];
+	      if (!is_string($this->text)) throw new Exception('',5000);
+	      $timestamp = strtotime($this->text);
+	      if ($timestamp === false) throw new Exception('',5000);
+	      $diaSetmana = $dies[(int) date('w', $timestamp)];
 	      return $diaSetmana;
 	   }
 
