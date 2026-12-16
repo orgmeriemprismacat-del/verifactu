@@ -25,16 +25,16 @@ final class IntranetCourseStateManager
         'ANUL·LAT>ACTIU','ANUL·LAT>PENDENT'];
 
     /**
-     * stageNotice is the approved shared notification staging port, not a
-     * second queue. It must persist intentions in the same WEB transaction
-     * as the local change, per #2192. No remote call or independent commit.
-     * assertReady checks shared writer fences and the request identity against
-     * canonical evidence under the WEB edition lock, including stale replays
-     * after an intervening transition. Until adapters exist both are absent.
+     * Meriem 16/12: no atomic notice register for ordinary transitions.
+     * deliverNotices runs only after a successful academic commit and receives
+     * the in-memory selection, not a durable queue. A missing/failed sender
+     * is reported separately. assertReady remains an academic writer fence,
+     * not a notification registry or a durable request-ID requirement.
+     * No automatic replay of mail after an uncertain result.
      */
     public function __construct(
         private PDO $web,
-        private ?Closure $stageNotice = null,
+        private ?Closure $deliverNotices = null,
         private ?Closure $assertReady = null,
         private ?IntranetCourseCancellationPort $cancellation = null
     ) {}
@@ -103,10 +103,9 @@ final class IntranetCourseStateManager
 
     private function ordinary(array $command,string $requestId): array
     {
-        // Do not turn missing integrations into an executable local fallback.
-        if ($this->stageNotice===null || $this->assertReady===null
-            || !is_file(__DIR__.'/Cur010ActivationPendingEffects.php'))
-            self::fail('Servei acadèmic o comunicacions pendents d’integració',503);
+        // A missing mail integration does not block the academic operation.
+        if ($this->assertReady===null || !is_file(__DIR__.'/Cur010ActivationPendingEffects.php'))
+            self::fail('Servei acadèmic pendent d’integració',503);
         require_once __DIR__.'/Cur010ActivationPendingEffects.php';
         $this->assertDev();
         $engines=$this->sql("SELECT TABLE_NAME,ENGINE FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME IN ('curs','cursos','aula','inscripcions')")->fetchAll(PDO::FETCH_KEY_PAIR);
@@ -125,20 +124,50 @@ final class IntranetCourseStateManager
             if (($this->assertReady)($this->web,$command+['request_id'=>$requestId])!==true
                 || !$this->web->inTransaction()) self::fail('Dependències o petició no acreditades',503);
             $states=array_flip(self::STATES);
+            $notices=[];
             $result=Cur010ActivationPendingEffects::stage(
                 $this->web,$requestId,(int)$edition['any'],$edition['mes'],$edition['curs'],
-                (string)$states[$command['from']],(string)$states[$command['to']],$this->stageNotice
+                (string)$states[$command['from']],(string)$states[$command['to']],
+                static function(PDO $tx,array $notice) use (&$notices):void {
+                    // In-memory selection only: no I/O, persistence or SMTP.
+                    if (!$tx->inTransaction()) self::fail('Transacció acadèmica no disponible',503);
+                    $notices[]=$notice;
+                }
             );
             if (($result['changed']??null)!==true || !is_int($result['notices']??null)
-                || $result['notices']<0 || $this->state($edition)!==$command['to'])
+                || $result['notices']!==count($notices) || $this->state($edition)!==$command['to'])
                 self::fail('Canvi acadèmic no acreditat',409);
             if (!$this->web->inTransaction() || !$this->web->commit()) self::fail('Commit no acreditat',503);
-            return ['status'=>'ACADEMIC_APPLIED','state'=>$command['to'],'changed'=>true,
-                'notices_staged'=>$result['notices'],'request_id'=>$requestId];
         } catch (Throwable $e) {
             if ($this->web->inTransaction()) $this->web->rollBack();
             throw $e;
         }
+        // Outside the write transaction: an SMTP/PAY failure cannot undo the
+        // committed state or turn this result into a failed academic command.
+        $communication=['selected'=>count($notices),'accepted'=>0,'qa'=>0,
+            'review'=>0,'not_sent'=>count($notices)];
+        if ($notices!==[] && $this->deliverNotices!==null) {
+            try {
+                $report=($this->deliverNotices)($this->web,$command+['request_id'=>$requestId],$notices);
+                if (!is_array($report) || $this->web->inTransaction())
+                    throw new RuntimeException('Invalid postcommit report');
+                $counts=[];
+                foreach (['accepted','qa','review','not_sent'] as $field) {
+                    if (!is_int($report[$field]??null) || $report[$field]<0
+                        || $report[$field]>count($notices)) throw new RuntimeException('Invalid postcommit counts');
+                    $counts[$field]=$report[$field];
+                }
+                if (array_sum($counts)!==count($notices)) throw new RuntimeException('Incomplete postcommit report');
+                $communication=array_replace($communication,$counts);
+            } catch (Throwable $e) {
+                if ($this->web->inTransaction()) $this->web->rollBack();
+                // Unknown/partial transport acceptance is not a safe retry.
+                $communication['review']=count($notices);
+                $communication['not_sent']=0;
+            }
+        }
+        return ['status'=>'ACADEMIC_APPLIED','state'=>$command['to'],'changed'=>true,
+            'communications'=>$communication,'request_id'=>$requestId];
     }
 
     /** Optional read-only visualization; never a prerequisite to save. */
