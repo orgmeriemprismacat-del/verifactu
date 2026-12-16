@@ -75,6 +75,69 @@ final class CourseTermsFundEvidence
         };
     }
 
+    /**
+     * Candidate receipt reader using the existing immutable provider/accounting
+     * certificate, not a declared payer. The separate private revalidator must
+     * confirm the original evidence is still current and uses a canonical
+     * owner reference (no alias inference). No default approval.
+     * Direct individual roots only; transferred or historical roots REVIEW.
+     */
+    public static function verifiedReceiptReader(\Closure $approvalCurrent):\Closure
+    {
+        return static function(PDO $sif,PDO $web,string $lot,array $root,array $source) use ($approvalCurrent):array {
+            self::assertOwnershipScope($sif,$web);
+            if ($lot!==($root['root_movement_uuid']??null)
+                || ($root['root_enrollment_id']??null)!==($source['enrollment_id']??null)
+                || !is_int($source['enrollment_id']??null)||$source['enrollment_id']<=0
+                || !is_int($source['idpag']??null)||$source['idpag']<=0
+                || !is_string($root['uuid_payment']??null)
+                || !is_int($root['remaining_cents']??null)||$root['remaining_cents']<=0) return [];
+            try {
+                $read=(new LateDiscountVerifiedReceiptPayerReader())
+                    ->inspect($sif,$root['uuid_payment'],$source['enrollment_id'],true);
+                $owner=$read['economic_owner']??null;
+                if (!is_array($owner)||($read['uuid_payment']??null)!==$root['uuid_payment']
+                    || ($owner['original_idpag']??null)!==$source['idpag']
+                    || ($owner['root_enrollment_id']??null)!==$source['enrollment_id']) return [];
+                $rows=(new \Prisma\Sif\Repository\EnrollmentFundMovementRepository(new \Prisma\Sif\Domain\UuidGenerator()))
+                    ->findExternalAllocationsForPayment($sif,$root['uuid_payment'],true);
+                $matched=[];
+                foreach ($rows as $row) {
+                    if (($row['UUID_MOVEMENT']??null)===$lot) $matched[]=$row;
+                }
+                if (count($matched)!==1) return [];
+                $row=$matched[0];
+                if (($row['UUID_PAYMENT']??null)!==$root['uuid_payment']
+                    || ($row['UUID_FACTURA']??null)!==($root['uuid_factura']??null)
+                    || (string)($row['ID_FACTURA_LINIA']??'')!==(string)($root['line_id']??0)
+                    || (string)($row['ID_INSC_DESTI']??'')!==(string)$source['enrollment_id']
+                    || ($row['CURRENCY']??null)!=='EUR'
+                    || !is_string($row['IMPORT']??null)
+                    || TransitionalCourseTerms::cents($row['IMPORT'])<$root['remaining_cents']) return [];
+                $proof=[
+                    'verified'=>true,'evidence_source'=>$owner['evidence_source'],'evidence_ref'=>$owner['evidence_ref'],
+                    'owner_key'=>$owner['owner_key'],'lot_uuid'=>$lot,'root_movement_uuid'=>$lot,
+                    'uuid_payment'=>$root['uuid_payment'],'uuid_factura'=>$root['uuid_factura'],
+                    'line_id'=>$root['line_id'],'root_enrollment_id'=>$root['root_enrollment_id'],
+                    'current_enrollment_id'=>$source['enrollment_id'],'current_idpag'=>$source['idpag'],
+                    'remaining_cents'=>$root['remaining_cents'],
+                ];
+                if (!class_exists(TransitionalEnrollmentCommercialEvidence::class)
+                    || TransitionalEnrollmentCommercialEvidence::verifiedOwner($lot,$root,$source,null,$proof)===null
+                    || $approvalCurrent($sif,$web,$proof)!==true) return [];
+                self::assertOwnershipScope($sif,$web);
+                return $proof;
+            } catch (\DomainException $e) {
+                self::assertOwnershipScope($sif,$web);
+                return [];
+            } catch (\Prisma\Sif\Exception\SifException $e) {
+                self::assertOwnershipScope($sif,$web);
+                if (in_array($e->getCode(),[409,422],true)) return [];
+                throw $e;
+            }
+        };
+    }
+
     private static function assertOwnershipScope(PDO $sif,PDO $web):void
     {
         if (getenv('SIF_ENV')!=='development'||$sif===$web||!$sif->inTransaction()||!$web->inTransaction()
