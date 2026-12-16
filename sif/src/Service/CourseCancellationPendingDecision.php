@@ -41,51 +41,40 @@ final class CourseCancellationPendingDecision
     }
 
     /**
-     * Reserve a previously persisted, canonical manifest. The same manifest
-     * (including actor, reason, display and exact lots) must be replayed after
-     * uncertainty, NOT rebuilt from the post-reservation available balance.
-     * Existing individual-case reservations are not claimed or reassigned.
+     * Reuse the FAC044 owner (#2181), including zero-money fiscal cases.
+     * readApproved must load the persisted authorization/manifest under the
+     * existing enrollment lock. No browser balance or invented approval.
+     * The event is correlation only: the origin is edition + enrollment.
      */
-    public function reserve(
-        string $eventId, int $enrollment, string $caseId, string $actor,
-        string $name, array $display, array $parts, array $grants,
-        callable $commercialEvidence
-    ): string {
+    public function reserve(string $eventId,string $edition,int $enrollment,string $actor,
+        string $name,callable $readApproved,callable $commercialEvidence):?string
+    {
         $this->assertTransaction($enrollment);
-        if (!preg_match('/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/D', $eventId)
-            || !preg_match('/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/D', $caseId)
-            || trim((string)($display['session_label'] ?? '')) === ''
-            || trim((string)($display['reason'] ?? '')) === ''
-            || $parts === []) {
-            throw new \DomainException('Missing durable cancellation identity, edition, reason or receipt lots');
-        }
-        $display['origin'] = 'Anul·lació de curs';
-        unset($display['kept_at_origin_cents'], $display['destination_enrollment_id']);
-        ksort($display, SORT_STRING);
-        ksort($parts, SORT_STRING);
-        $lots = [];
-        foreach ($parts as $lot => $cents) {
-            if (!is_int($cents) || $cents <= 0) {
-                throw new \DomainException('Invalid verified receipt amount');
-            }
-            $lots[$lot] = ['enrollment_id'=>$enrollment, 'cents'=>$cents];
-        }
-        // Direct shared API: reserveCancellation() is individual-only and
-        // hardcodes Baixa. true => DECISION_REQUIRED, zero authorized.
-        // reserveDirect revalidates the exact lots under the shared lock and
-        // returns the same case for an identical origin and input hash.
-        return (new PendingRefundCases($this->db))->reserveDirect(
-            $caseId, self::originKey($eventId, $enrollment), $actor, $name,
-            $display, $lots, $grants, true, $commercialEvidence
-        );
+        self::originKey($edition,$enrollment,$eventId);
+        return (new PendingRefundCases($this->db))->reserveCourseCancellation(
+            $enrollment,$edition,$actor,$name,
+            function(PDO $db,int $id,string $key) use($eventId,$edition,$enrollment,$readApproved):array {
+                if ($db!==$this->db || !$db->inTransaction() || $id!==$enrollment || $key!==$edition)
+                    throw new \\DomainException('Cancellation approval scope differs');
+                $approved=$readApproved($db,$id,$key);
+                if (!is_array($approved) || ($approved['approved']??null)!==true
+                    || ($approved['cancellation_event']??null)!==$eventId
+                    || ($approved['enrollment_id']??null)!==$id || ($approved['edition']??null)!==$key)
+                    throw new \\DomainException('Missing persisted cancellation approval');
+                // FAC044 validates the released cents, exact lots, grants,
+                // reason/date/fiscal status and existing reservations itself.
+                return $approved;
+            },$commercialEvidence);
     }
 
-    public static function originKey(string $eventId, int $enrollment): string
+    /** Same origin identity as FAC044 and #2182. Reopening and cancelling
+     * again does not create a second case for an existing enrollment. */
+    public static function originKey(string $edition,int $enrollment,string $eventId):string
     {
-        if ($enrollment <= 0 || !preg_match('/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/D', $eventId)) {
-            throw new \DomainException('Invalid cancellation event identity');
-        }
-        return 'COURSE_CANCELLATION:'.$eventId.':'.$enrollment;
+        if (trim($edition)==='' || strlen($edition)>160 || $enrollment<=0
+            || !preg_match('/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/D',$eventId))
+            throw new \\DomainException('Invalid cancellation event identity');
+        return 'ANUL_CURS:'.hash('sha256',json_encode([$edition,$enrollment],JSON_THROW_ON_ERROR));
     }
 
     private function assertTransaction(int $enrollment): void
