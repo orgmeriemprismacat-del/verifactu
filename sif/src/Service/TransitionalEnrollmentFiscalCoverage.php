@@ -14,14 +14,16 @@ final class TransitionalEnrollmentFiscalCoverage
 
     public static function diagnose(int $enrollment,array $documents,array $relations,array $receipts):array
     {
-        if ($enrollment<=0||count($documents)>200||count($relations)>400)
+        if ($enrollment<=0||$enrollment>2147483647||!array_is_list($documents)
+            ||!array_is_list($relations)||!array_is_list($receipts)
+            ||count($documents)>200||count($relations)>400||count($receipts)>200)
             throw new \DomainException('REVIEW: unsupported fiscal diagnostic scope');
         $nodes=[];$incoming=[];$outgoing=[];$edges=[];
         foreach ($documents as $doc) {
             $id=$doc['UUID_FACTURA']??null;
             if (!self::uuid($id)||isset($nodes[$id])||!is_array($doc['lines']??null)
-                ||count($doc['lines'])>256||!is_string($doc['TIPUS_FACTURA']??null)
-                ||!is_string($doc['ESTAT_FACTURA']??null))
+                ||!array_is_list($doc['lines'])||count($doc['lines'])>256||!is_string($doc['TIPUS_FACTURA']??null)
+                ||!is_string($doc['ESTAT_FACTURA']??null)||!is_string($doc['SOURCE_CHANNEL']??null))
                 throw new \DomainException('REVIEW: invalid fiscal document identity');
             $nodes[$id]=self::document($doc,$enrollment);
             $incoming[$id]=[];$outgoing[$id]=[];
@@ -44,8 +46,9 @@ final class TransitionalEnrollmentFiscalCoverage
             if (!self::uuid($id)||!isset($nodes[$id])||isset($seed[$id]))
                 throw new \DomainException('REVIEW: divergent invoice receipt inventory');
             $amount=$receipt['attributed_charge_cents']??null;
-            if ($amount!==null&&(!is_int($amount)||$amount<=0||$amount>self::MAX
-                ||($receipt['status']??null)!=='ATTRIBUTED_CHARGE'))
+            if (!is_string($receipt['status']??null)
+                ||(($receipt['status']==='ATTRIBUTED_CHARGE')!==($amount!==null))
+                ||($amount!==null&&(!is_int($amount)||$amount<=0||$amount>self::MAX)))
                 throw new \DomainException('REVIEW: invalid receipt diagnostic');
             $seed[$id]=true;
             $nodes[$id]['receipt_status']=$receipt['status']??'REVIEW_RECEIPT_ATTRIBUTION';
@@ -121,11 +124,14 @@ final class TransitionalEnrollmentFiscalCoverage
             }
         }
         $total=self::cents($doc['TOTAL']??null);
-        $whole=$valid&&$count>0&&$count===count($doc['lines'])&&$total===$direct;
+        $allDirect=$valid&&$count>0&&$count===count($doc['lines']);
+        $whole=$allDirect&&$total===$direct;
+        $lineStatus=$whole?'WHOLE_DIRECT_DOCUMENT':($allDirect?'REVIEW_DOCUMENT_TOTAL_MISMATCH':
+            ($valid&&$count>0?'PARTIAL_DIRECT_LINES':'REVIEW_DOCUMENT_LINES'));
         return ['type'=>$doc['TIPUS_FACTURA'],'state'=>$doc['ESTAT_FACTURA'],
             'historical'=>$doc['ESTAT_FACTURA']==='HISTORICAL'||($doc['SOURCE_CHANNEL']??null)==='MIGRACIO',
             'issued_before_payment'=>in_array($doc['EMESA_ABANS_COBRAMENT']??null,[1,'1'],true),
-            'line_status'=>$whole?'WHOLE_DIRECT_DOCUMENT':($valid&&$count>0?'PARTIAL_DIRECT_LINES':'REVIEW_DOCUMENT_LINES'),
+            'line_status'=>$lineStatus,
             'direct_signed_line_cents'=>$valid&&$count>0?$direct:null,
             'whole_document_cents'=>$whole?$direct:null,
             'receipt_status'=>'NOT_INSPECTED','attributed_original_charge_cents'=>null];
