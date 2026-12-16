@@ -646,7 +646,9 @@ final class PendingRefundCases
      */
     public function matchReceipt(string $actor, string $name, array $cmd, array $config, bool $apply, array $identity=[]): array
     {
-        $row=$this->receiptContext($actor,$cmd);
+        // Lock ACL, enrollment and case before resolving the exact receipt.
+        // A committed replay may legitimately have an older version or zero remaining reserve.
+        $row=$this->receiptContext($actor,$cmd,false);
         $id=$cmd['case_id'];
         $matches=$this->query("SELECT DISTINCT RESOURCE_ID FROM sif_audit_event
             WHERE RESOURCE_TYPE='REFUND_REGISTRATION_CASE'
@@ -663,14 +665,26 @@ final class PendingRefundCases
         $evidence=$case['evidence'];
         self::requireValid(hash_equals($case['evidence_hash'],$journal->hash($evidence)));
         self::verifyReceiptFields($evidence,$cmd);
-        self::requireValid(!$this->query('SELECT 1 FROM pending_refund_settlement WHERE registration_id=? FOR UPDATE',
-            [$registration])->fetchColumn());
+        $settlement=$this->query('SELECT case_id,version FROM pending_refund_settlement
+            WHERE registration_id=? FOR UPDATE',[$registration])->fetch(PDO::FETCH_ASSOC);
+        if ($settlement!==false) {
+            // Only replay a confirmed action, never issue a fresh approval for an old receipt.
+            self::requireValid($apply && $settlement['case_id']===$id);
+            self::assertReceiptReplayVersion($cmd,(int)$row['version'],(int)$settlement['version'],
+                $case['reservation_proof']['version']??null);
+            $this->reconcile($id,$registration,$actor,$name,$config,true,$identity);
+            return ['remaining'=>(int)$row['reserved_cents'],'beneficiary'=>$evidence['beneficiary']['name']];
+        }
+        // Confirmation replay must not become a fresh link action. A completed
+        // but unlinked registration is handled by the existing link-only flow.
+        self::requireValid(($cmd['action']??null)!=='confirm_registration');
+        self::assertOpenReceiptContext($row,$cmd);
         $this->reconcile($id,$registration,$actor,$name,$config,$apply,$identity);
         return ['remaining'=>(int)$row['reserved_cents']-$cmd['cents'],
             'beneficiary'=>$evidence['beneficiary']['name']];
     }
 
-    public function receiptContext(string $actor,array $cmd): array
+    public function receiptContext(string $actor,array $cmd,bool $requireOpen=true): array
     {
         $this->transactionRequired();
         $id=$cmd['case_id'];
@@ -686,10 +700,33 @@ final class PendingRefundCases
         $row=$this->query('SELECT c.version,c.state,c.reserved_cents FROM pending_refund_case c
             JOIN pending_refund_access a ON a.case_id=c.case_id
             WHERE c.case_id=? AND a.actor_id=? AND a.can_manage=1 FOR UPDATE',[$id,$actor])->fetch(PDO::FETCH_ASSOC);
-        self::requireValid($row && (int)$row['version']===$cmd['version']
+        self::requireValid((bool)$row);
+        if ($requireOpen) self::assertOpenReceiptContext($row,$cmd);
+        return $row;
+    }
+
+    /** New financial actions always retain the original optimistic concurrency check. */
+    public static function assertOpenReceiptContext(array $row,array $cmd): void
+    {
+        self::requireValid(is_int($cmd['version']??null) && $cmd['version']>0
+            && is_int($cmd['cents']??null) && $cmd['cents']>0
+            && (int)$row['version']===$cmd['version']
             && in_array($row['state'],['AUTHORIZED','IN_PROGRESS','PARTIAL'],true)
             && $cmd['cents']<=(int)$row['reserved_cents']);
-        return $row;
+    }
+
+    /** Exact previously approved versions only. A link holds the case lock
+     * from review validation to settlement; a registration can have intervening
+     * non-economic events after UC028 freezes its original reservation.
+     */
+    public static function assertReceiptReplayVersion(array $cmd,int $current,int $settled,mixed $frozen): void
+    {
+        $version=$cmd['version']??null;
+        $action=$cmd['action']??null;
+        self::requireValid(is_int($version) && $version>0 && is_int($frozen) && $frozen>0
+            && $frozen<$settled && $settled<=$current && $version>=$frozen
+            && (($action==='link_receipt' && $version===$settled-1)
+                || ($action==='confirm_registration' && $version===$frozen)));
     }
 
     public static function verifyReceiptFields(array $evidence,array $cmd): void

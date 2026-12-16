@@ -46,6 +46,22 @@ final class PendingRefundRegistration
             'pending_case_id'=>$cmd['case_id'],'source_sha256'=>$cmd['digest']]);
     }
 
+    /** Match the original UC028 approval, not a browser-supplied payment identity. */
+    public static function assertCompletedConfirmation(array $case,array $cmd,string $actor): void
+    {
+        if (($case['state']??null)!=='COMPLETED'
+            || ($case['case_id']??null)!==($cmd['registration']??null)
+            || ($case['actor_id']??null)!==$actor
+            || ($case['input']['decision_ref']??null)!=='FAC044:'.$cmd['case_id']
+            || ($case['input']['reason_code']??null)!=='FAC044_VERIFIED_RETURN'
+            || !is_string($case['preview_hash']??null) || !is_string($cmd['preview_hash']??null)
+            || !hash_equals($case['preview_hash'],$cmd['preview_hash'])
+            || !is_int($case['reservation_proof']['version']??null)
+            || $case['reservation_proof']['version']!==($cmd['version']??null)) {
+            throw new \\DomainException('Original confirmation required');
+        }
+    }
+
     private function process(array $identity,array $cmd): array
     {
         $cases=new PendingRefundCases($this->db);
@@ -53,7 +69,34 @@ final class PendingRefundRegistration
         $decision='FAC044:'.$cmd['case_id'];
         $workflow=new RefundRegistrationWorkflow($this->db,$this->config,null,null,$this->projectionBaseline);
         $this->db->beginTransaction();
-        $row=$cases->receiptContext($actor,$cmd);
+        $row=$cases->receiptContext($actor,$cmd,false);
+        // Only a previously confirmed proposal may bypass the open-state check.
+        // Never submit a second UC028 confirmation on the recovery path.
+        if ($cmd['action']==='confirm_registration') {
+            foreach (['registration','preview_hash'] as $field) {
+                if (!is_string($cmd[$field]??null) || !preg_match('/^[a-f0-9]{64}$/D',$cmd[$field]))
+                    throw new \\DomainException();
+            }
+            $journal=new RefundRegistrationJournal();
+            $completed=$journal->load($this->db,$cmd['registration']);
+            if (($completed['state']??null)==='COMPLETED') {
+                self::assertCompletedConfirmation($completed,$cmd,$actor);
+                if (!hash_equals($completed['evidence_hash'],$journal->hash($completed['evidence'])))
+                    throw new \\DomainException();
+                PendingRefundCases::verifyReceiptFields($completed['evidence'],$cmd);
+                $linked=RefundRegistrationSql::one($this->db,'SELECT case_id FROM pending_refund_settlement
+                    WHERE registration_id=? FOR UPDATE',[$cmd['registration']]);
+                if ($linked===null) {
+                    $this->db->rollBack();
+                    return ['link_required'=>true];
+                }
+                if ($linked['case_id']!==$cmd['case_id']) throw new \\DomainException();
+                $cases->matchReceipt($actor,$cmd['name'],$cmd,$this->config,true,$identity);
+                $this->db->commit();
+                return ['registered'=>true];
+            }
+        }
+        PendingRefundCases::assertOpenReceiptContext($row,$cmd);
         // If a previous commit lost its response, use the existing link-only path first.
         $open=RefundRegistrationSql::one($this->db,"SELECT a.RESOURCE_ID FROM sif_audit_event a
             WHERE a.RESOURCE_TYPE='REFUND_REGISTRATION_CASE'
