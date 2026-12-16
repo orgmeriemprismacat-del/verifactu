@@ -357,10 +357,26 @@ final class TransitionalEnrollmentPaymentProjection
             }
         }
         $this->assertLedger($db,$plan);
+        $this->persistPreparedIntent($db,$plan,$audit);
+        return $plan;
+    }
+
+    private function persistPreparedIntent(PDO $db,array $plan,array $audit):void
+    {
+        self::transaction($db);
         $sp='fund1986_intent_'.bin2hex(random_bytes(8));
         if ($db->exec('SAVEPOINT '.$sp)===false) throw new \RuntimeException('Intent savepoint unavailable');
         try {
-            foreach ($plan['rows'] as $row) $this->append($db,$audit,$plan,$row,self::PREPARE,'PENDING',null);
+            $prepareEvents=[];
+            foreach ($plan['rows'] as $row) {
+                $prepareEvents[$row['enrollment_id']]=$this->append($db,$audit,$plan,$row,self::PREPARE,'PENDING',null);
+            }
+            // Verify the exact newly persisted PREPARE set inside its savepoint.
+            $persisted=$this->load($db,$plan['operation']);
+            if ($persisted===null||$persisted['acknowledged']||$persisted['plan']!==$plan
+                ||$persisted['events']!==$prepareEvents||$persisted['ack_events']!==[])
+                throw new \DomainException('REVIEW: persisted projection PREPARE differs');
+            self::transaction($db);
             if ($db->exec('RELEASE SAVEPOINT '.$sp)===false) throw new \RuntimeException('Intent savepoint release failed');
         } catch (\Throwable $e) {
             if ($db->inTransaction()) {
@@ -369,7 +385,6 @@ final class TransitionalEnrollmentPaymentProjection
             }
             throw $e;
         }
-        return $plan;
     }
 
     private function effects(PDO $db,string $kind,array $moves,?array $refund):array
