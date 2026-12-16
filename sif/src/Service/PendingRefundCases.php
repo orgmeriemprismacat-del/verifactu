@@ -516,7 +516,7 @@ final class PendingRefundCases
      * workflow, never from an operator entering an amount or a receipt filename.
      * Does not call registerPayment, touch WEB or enqueue a second UC028 notice.
      */
-    public function reconcile(string $id, string $registration, string $actor, string $name, array $config, bool $apply=true): void
+    public function reconcile(string $id, string $registration, string $actor, string $name, array $config, bool $apply=true, array $identity=[]): void
     {
         $this->transactionRequired();
         self::requireValid(trim($name)!=='' && preg_match('/^[0-9a-f]{64}$/D',$registration)===1);
@@ -528,7 +528,10 @@ final class PendingRefundCases
         // UC028 owns the immutable consumed-lot proof and the settled replay check.
         // Never reconstruct an authorization from the current residual reserve.
         if (!method_exists($workflow,'verifiedTransitionalSettlementHandoff')
-            || !method_exists($workflow,'verifiedSettledTransitionalProjectionPlan')) {
+            || !method_exists($workflow,'verifiedSettledTransitionalProjectionPlan')
+            || !method_exists($workflow,'prepareSettledTransitionalProjection')
+            || !method_exists($workflow,'usesTransitionalProjectionConnection')
+            || $workflow->usesTransitionalProjectionConnection($this->db)!==true) {
             throw new \LogicException('UC028 settlement handoff unavailable');
         }
         $prior=$this->query('SELECT case_id FROM pending_refund_settlement WHERE registration_id=? FOR UPDATE',
@@ -537,6 +540,11 @@ final class PendingRefundCases
             self::requireValid($prior===$id);
             $settled=$workflow->verifiedSettledTransitionalProjectionPlan($registration);
             self::requireValid(($settled['pending_case_id']??null)===$id);
+            if ($apply) {
+                $audit=self::settlementAudit($identity,$config,$actor,$settled['uuid_payment']);
+                // Existing intent replay is owned and verified by #1982, never by FAC044.
+                $workflow->prepareSettledTransitionalProjection($registration,$audit);
+            }
             return;
         }
         self::requireValid(in_array($r['state'],['AUTHORIZED','IN_PROGRESS','PARTIAL'],true));
@@ -579,31 +587,64 @@ final class PendingRefundCases
         $state=$remaining===0?'COMPLETED':'PARTIAL';
         Policy::project($state,(int)$r['requested_cents'],(int)$r['authorized_cents'],$confirmed,$remaining);
         if (!$apply) return;
+        $audit=self::settlementAudit($identity,$config,$actor,$plan['uuid_payment']);
+        $expected=$available;
         foreach ($consumption as $enrollment=>$parts) {
             foreach ($parts as $lot=>$cents) {
                 $changed=$this->query('UPDATE pending_refund_lot SET reserved_cents=reserved_cents-?
-                    WHERE case_id=? AND enrollment_id=? AND lot_uuid=? AND reserved_cents>=?',
-                    [$cents,$id,$enrollment,$lot,$cents]);
+                    WHERE case_id=? AND enrollment_id=? AND lot_uuid=? AND reserved_cents=?',
+                    [$cents,$id,$enrollment,$lot,$available[$enrollment][$lot]]);
                 self::requireValid($changed->rowCount()===1);
+                $expected[$enrollment][$lot]-=$cents;
             }
         }
         $version=(int)$r['version']+1;
-        $this->query('UPDATE pending_refund_case SET state=?,confirmed_cents=?,reserved_cents=?,version=? WHERE case_id=?',
-            [$state,$confirmed,$remaining,$version,$id]);
+        $changed=$this->query('UPDATE pending_refund_case SET state=?,confirmed_cents=?,reserved_cents=?,version=?
+            WHERE case_id=? AND version=? AND reserved_cents=? AND confirmed_cents=?',
+            [$state,$confirmed,$remaining,$version,$id,$r['version'],$r['reserved_cents'],$r['confirmed_cents']]);
+        self::requireValid($changed->rowCount()===1);
         $this->event($id,$version,$actor,$name,$state,RefundRegistrationSourceResolver::amount($n).' EUR · '
             .$verified['method'].' · '.substr($verified['settled_at'],0,10).' · Justificant verificat');
         $this->query('INSERT INTO pending_refund_settlement(registration_id,uuid_payment,case_id,version,cents)
             VALUES(?,?,?,?,?)',[$registration,$plan['uuid_payment'],$id,$version,$n]);
-        // Read back using UC028's exact settlement contract before the owning COMMIT.
-        $settled=$workflow->verifiedSettledTransitionalProjectionPlan($registration);
-        self::requireValid(($settled['pending_case_id']??null)===$id);
+        // Read back all own reservation rows; foreign reservations are never updated.
+        $actual=[];
+        foreach ($this->query('SELECT enrollment_id,lot_uuid,reserved_cents FROM pending_refund_lot
+            WHERE case_id=? ORDER BY enrollment_id,lot_uuid FOR UPDATE',[$id]) as $lot) {
+            $actual[(int)$lot['enrollment_id']][$lot['lot_uuid']]=(int)$lot['reserved_cents'];
+        }
+        self::requireValid($actual===$expected);
+        $after=$this->query('SELECT state,confirmed_cents,reserved_cents,version FROM pending_refund_case
+            WHERE case_id=? FOR UPDATE',[$id])->fetch(PDO::FETCH_ASSOC);
+        self::requireValid($after && $after['state']===$state && (int)$after['confirmed_cents']===$confirmed
+            && (int)$after['reserved_cents']===$remaining && (int)$after['version']===$version);
+        // UC028 verifies the exact settlement and delegates the durable PREPARE to #1982.
+        // All of this joins the owning SIF transaction: the caller MUST roll back on error.
+        // No WEB write, ACK, new REFUND or extra projection journal here.
+        $workflow->prepareSettledTransitionalProjection($registration,$audit);
+        $this->transactionRequired();
+    }
+
+    /** Construct the existing audit context only from a server-authenticated identity. */
+    private static function settlementAudit(array $identity,array $config,string $actor,string $payment): array
+    {
+        self::requireValid(($identity['actor_id']??null)===$actor);
+        $allowed=array_map('strtoupper',array_filter($config['refund_registration']['write_roles']??[],'is_string'));
+        $roles=array_map('strtoupper',array_filter($identity['roles']??[],'is_string'));
+        $granted=array_values(array_intersect($roles,$allowed));
+        self::requireValid($granted!==[]);
+        $identity['roles']=$roles;
+        $identity['effective_role']=$granted[0];
+        $audit=(new PaymentAuditContextFactory())->build($config,$identity,[],'LINK_REFUND','INTRANET','FAC044_SETTLEMENT');
+        $audit['uuid_payment']=$payment;
+        return $audit;
     }
 
     /**
      * Match only a completed UC028 journal entry. The browser never supplies a
      * registration ID, operator identity, payment, allocation or remaining balance.
      */
-    public function matchReceipt(string $actor, string $name, array $cmd, array $config, bool $apply): array
+    public function matchReceipt(string $actor, string $name, array $cmd, array $config, bool $apply, array $identity=[]): array
     {
         $row=$this->receiptContext($actor,$cmd);
         $id=$cmd['case_id'];
@@ -624,7 +665,7 @@ final class PendingRefundCases
         self::verifyReceiptFields($evidence,$cmd);
         self::requireValid(!$this->query('SELECT 1 FROM pending_refund_settlement WHERE registration_id=? FOR UPDATE',
             [$registration])->fetchColumn());
-        $this->reconcile($id,$registration,$actor,$name,$config,$apply);
+        $this->reconcile($id,$registration,$actor,$name,$config,$apply,$identity);
         return ['remaining'=>(int)$row['reserved_cents']-$cmd['cents'],
             'beneficiary'=>$evidence['beneficiary']['name']];
     }

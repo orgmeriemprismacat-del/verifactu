@@ -58,6 +58,10 @@ try {
         if (getenv('SIF_PENDING_REFUNDS_RECONCILE_DEV')!=='1'
             || ($policy['enabled']??false)!==true || ($policy['transitional_only']??false)!==true
             || !method_exists(RefundRegistrationWorkflow::class,'verifiedTransitionalProjectionPlan')
+            || ($cmd['action']!=='receipt_part' && (!method_exists(RefundRegistrationWorkflow::class,'verifiedTransitionalSettlementHandoff')
+                || !method_exists(RefundRegistrationWorkflow::class,'prepareSettledTransitionalProjection')
+                || !method_exists(RefundRegistrationWorkflow::class,'usesTransitionalProjectionConnection')
+                || !class_exists(\Prisma\Sif\Service\TransitionalEnrollmentPaymentProjection::class)))
             || !array_intersect($roles,$allowed)) {
             throw new DomainException();
         }
@@ -69,7 +73,7 @@ try {
         } elseif ($cmd['action']==='receipt_part') {
             $result=['ok'=>true,'part'=>$service->receiptPart($actor,$cmd['case_id'],$cmd['version'],$cmd['offset'],$config)];
         } else {
-            $result=['ok'=>true,'review'=>$service->matchReceipt($actor,$cmd['name'],$cmd,$config,$cmd['action']==='link_receipt')];
+            $result=['ok'=>true,'review'=>$service->matchReceipt($actor,$cmd['name'],$cmd,$config,$cmd['action']==='link_receipt',$identity)];
         }
     } elseif ($write) {
         $service->transition($actor,$cmd['name'],$cmd['case_id'],$cmd['version'],$cmd['action'],$cmd['reason'],$cmd['selected']??[]);

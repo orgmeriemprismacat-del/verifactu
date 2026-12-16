@@ -8,7 +8,12 @@ use PDO;
 /** FAC044 adapter only. UC028 owns its journal, idempotency, payment transaction and source verification. */
 final class PendingRefundRegistration
 {
-    public function __construct(private PDO $db,private array $config) {}
+    /** The server orchestrator supplies the existing UC028 baseline provider only
+     * with an independently owned WEB transaction and all-channel fence.
+     * HTTP does not construct an unverified provider or open WEB credentials here.
+     */
+    public function __construct(private PDO $db,private array $config,
+        private ?RefundRegistrationBaselineProvider $projectionBaseline=null) {}
 
     public function handle(array $identity,array $cmd): array
     {
@@ -46,7 +51,7 @@ final class PendingRefundRegistration
         $cases=new PendingRefundCases($this->db);
         $actor=$identity['actor_id'];
         $decision='FAC044:'.$cmd['case_id'];
-        $workflow=new RefundRegistrationWorkflow($this->db,$this->config);
+        $workflow=new RefundRegistrationWorkflow($this->db,$this->config,null,null,$this->projectionBaseline);
         $this->db->beginTransaction();
         $row=$cases->receiptContext($actor,$cmd);
         // If a previous commit lost its response, use the existing link-only path first.
@@ -97,7 +102,7 @@ final class PendingRefundRegistration
             || ($result['notification']['state']??null)!==RefundRegistrationNotificationService::INTERNAL_HANDOFF
             || isset($result['lock_release_state'])) throw new \DomainException();
         $this->db->beginTransaction();
-        $cases->reconcile($cmd['case_id'],$cmd['registration'],$actor,$cmd['name'],$this->config);
+        $cases->reconcile($cmd['case_id'],$cmd['registration'],$actor,$cmd['name'],$this->config,true,$identity);
         $this->db->commit();
         return ['registered'=>true];
     }
