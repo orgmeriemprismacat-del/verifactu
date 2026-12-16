@@ -40,6 +40,31 @@ final class IntranetCourseStateManager
         private ?IntranetCourseCancellationPort $cancellation = null
     ) {}
 
+    /**
+     * Compose the existing producer and shared mailer for the current DEV
+     * request. No registry. Without an already approved QA transport, DEV
+     * prepares the original envelope but never performs SMTP.
+     * PAY/transport dependencies are touched only after the academic commit.
+     */
+    public static function withCommunications(PDO $web,object $intranet,object $operator,
+        ?Closure $readPayment=null,?Closure $resolvePaymentLink=null,?Closure $qaTransport=null,
+        ?Closure $assertReady=null,?IntranetCourseCancellationPort $cancellation=null):self
+    {
+        $delivery=static function(PDO $db,array $command,array $notices)
+            use($intranet,$operator,$readPayment,$resolvePaymentLink,$qaTransport):array {
+            require_once __DIR__.'/Cur010ActivationNoticeSnapshot.php';
+            return Cur010ActivationNoticeSnapshot::deliverAfterCommit($db,$command,$notices,
+                $intranet,$operator,'development',$readPayment,
+                $resolvePaymentLink??static fn()=>throw new DomainException('CUR010_PAY_UNAVAILABLE'),
+                $qaTransport??static function(array $message) use($intranet):string {
+                    require_once __DIR__.'/MailSMTPComvive.php';
+                    $prepared=MailSMTPComvive::prepareEnvelope($message,$intranet->getAuthSMTP_Secretaria());
+                    return $prepared->isPrepared()?'not_sent':'review';
+                });
+        };
+        return new self($web,$delivery,$assertReady,$cancellation);
+    }
+
     private static function fail(string $message, int $code): never
     { throw new RuntimeException($message,$code); }
 
