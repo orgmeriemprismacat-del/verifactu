@@ -1,6 +1,6 @@
 <?php
 declare(strict_types=1);
-// Original endpoint name. This candidate serves PREVIEW ONLY; no mutation.
+// Original endpoint: read-only impact or explicitly opted-in DEV ordinary transition.
 header('Cache-Control: private, no-store, max-age=0');
 header('Content-Type: application/json; charset=utf-8');
 header('X-Content-Type-Options: nosniff');
