@@ -1,0 +1,101 @@
+<?php
+declare(strict_types=1);
+
+namespace Prisma\Sif\Service {
+    final class LateDiscountVerifiedReceiptPayerReader {
+        public function inspect(\PDO $db,string $payment,int $id,bool $owner=false):array {
+            if (!$owner||!$db->inTransaction()) throw new \LogicException('Unbound read');
+            if ($GLOBALS['receipt_error']??false) throw new \DomainException('Missing certificate');
+            return $GLOBALS['receipt_read'];
+        }
+    }
+    final class TransitionalCourseTerms {
+        public static function cents(string $value):int {
+            if (!preg_match('/^([0-9]{1,10})(?:[.,]([0-9]{1,2}))?$/D',$value,$m))
+                throw new \InvalidArgumentException('Invalid amount');
+            return (int)$m[1]*100+(int)str_pad($m[2]??'',2,'0');
+        }
+    }
+}
+namespace Prisma\Sif\Domain { final class UuidGenerator {} }
+namespace Prisma\Sif\Repository {
+    final class EnrollmentFundMovementRepository {
+        public function __construct(\Prisma\Sif\Domain\UuidGenerator $generator) {}
+        public function findExternalAllocationsForPayment(\PDO $db,string $payment,bool $lock=false):array {
+            if (!$lock||!$db->inTransaction()) throw new \LogicException('Unbound lots');
+            return $GLOBALS['receipt_rows'];
+        }
+    }
+}
+namespace {
+    use Prisma\Sif\Service\CourseTermsFundEvidence as Funds;
+    use Prisma\Sif\Service\TransitionalEnrollmentCommercialEvidence as Shared;
+    require dirname(__DIR__).'/src/autoload.php';
+    if (!class_exists(Shared::class)&&isset($argv[1])) require $argv[1];
+    if (!class_exists(Shared::class)) throw new RuntimeException('Original #2182 verifier required');
+    final class DirectOwnerPdo extends PDO {
+        public bool $active=true;
+        public function __construct() {}
+        public function inTransaction():bool {return $this->active;}
+        public function getAttribute(int $attribute):mixed {return PDO::ERRMODE_EXCEPTION;}
+    }
+    $count=0;
+    $ok=static function(bool $v)use(&$count):void {
+        if (!$v) throw new RuntimeException('Direct owner assertion '.($count+1));
+        ++$count;
+    };
+    putenv('SIF_ENV=development');
+    $sif=new DirectOwnerPdo();$web=new DirectOwnerPdo();
+    $lot='11111111-1111-1111-1111-111111111111';
+    $payment='22222222-2222-2222-2222-222222222222';
+    $invoice='33333333-3333-3333-3333-333333333333';
+    $source=['enrollment_id'=>42,'idpag'=>27];
+    $root=['root_movement_uuid'=>$lot,'uuid_payment'=>$payment,'uuid_factura'=>$invoice,
+        'line_id'=>5,'root_enrollment_id'=>42,'remaining_cents'=>4000];
+    $owner=str_repeat('a',64);
+    $GLOBALS['receipt_read']=['uuid_payment'=>$payment,'payer_party_key'=>'different-payer',
+        'economic_owner'=>['owner_key'=>$owner,'evidence_source'=>'ACCOUNTING_APPROVED',
+            'evidence_ref'=>'accounting:42','original_idpag'=>27,'root_enrollment_id'=>42,
+            'confirmed_charge_cents'=>5000]];
+    $GLOBALS['receipt_rows']=[['UUID_MOVEMENT'=>$lot,'UUID_PAYMENT'=>$payment,'UUID_FACTURA'=>$invoice,
+        'ID_FACTURA_LINIA'=>'5','ID_INSC_DESTI'=>'42','CURRENCY'=>'EUR','IMPORT'=>'50.00']];
+    $calls=0;
+    $reader=Funds::verifiedReceiptReader(static function($db,$legacy,$p)use(&$calls,$owner):bool {
+        ++$calls;
+        return $p['owner_key']===$owner&&$p['evidence_ref']==='accounting:42';
+    });
+    $run=static fn()=>$reader($sif,$web,$lot,$root,$source);
+    $proof=$run();
+    $ok(Shared::verifiedOwner($lot,$root,$source,null,$proof)===$owner&&$calls===1);
+    $ok(!isset($proof['payer_party_key'])&&$proof['remaining_cents']===4000);
+    $before=$calls;
+    $ok($reader($sif,$web,$invoice,$root,$source)===[]&&$calls===$before);
+    $ok($reader($sif,$web,$lot,['root_enrollment_id'=>43]+$root,$source)===[]);
+    $ok($reader($sif,$web,$lot,['remaining_cents'=>5001]+$root,$source)===[]);
+    foreach (['UUID_PAYMENT'=>$invoice,'UUID_FACTURA'=>$payment,'ID_FACTURA_LINIA'=>'6',
+        'ID_INSC_DESTI'=>'43','CURRENCY'=>'USD','IMPORT'=>'39.00'] as $k=>$v) {
+        $old=$GLOBALS['receipt_rows'];
+        $GLOBALS['receipt_rows']=[[$k=>$v]+$old[0]];
+        $ok($run()===[]);$GLOBALS['receipt_rows']=$old;
+    }
+    $old=$GLOBALS['receipt_rows'];
+    $GLOBALS['receipt_rows']=[$old[0],$old[0]];$ok($run()===[]);
+    $GLOBALS['receipt_rows']=[];$ok($run()===[]);$GLOBALS['receipt_rows']=$old;
+    $old=$GLOBALS['receipt_read']['economic_owner'];
+    foreach (['original_idpag'=>28,'root_enrollment_id'=>43,'evidence_source'=>'OTP',
+        'owner_key'=>'declared-payer'] as $k=>$v) {
+        $GLOBALS['receipt_read']['economic_owner']=[$k=>$v]+$old;
+        $ok($run()===[]);$GLOBALS['receipt_read']['economic_owner']=$old;
+    }
+    $GLOBALS['receipt_error']=true;$ok($run()===[]);$GLOBALS['receipt_error']=false;
+    $ok(Funds::verifiedReceiptReader(static fn()=>false)($sif,$web,$lot,$root,$source)===[]);
+    $ok(Funds::verifiedReceiptReader(static fn()=>1)($sif,$web,$lot,$root,$source)===[]);
+    $lost=Funds::verifiedReceiptReader(static function()use($web):bool {$web->active=false;return false;});
+    try {$lost($sif,$web,$lot,$root,$source);throw new RuntimeException('Expected lost transaction');}
+    catch (LogicException $e) {$ok(true);}
+    $web->active=true;
+    putenv('SIF_ENV=production');
+    try {$run();throw new RuntimeException('Expected DEV guard');}
+    catch (LogicException $e) {$ok(true);}
+    echo "Direct owner adapter: $count assertions PASS\n";
+}
