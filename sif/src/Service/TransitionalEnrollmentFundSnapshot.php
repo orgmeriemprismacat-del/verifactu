@@ -74,6 +74,8 @@ final class TransitionalEnrollmentFundSnapshot
             // Explicit current scope and original fiscal/receipt identities.
             // Informational only: never authorizes fiscal reassignment.
             'receipt_attributions_by_lot'=>array_intersect_key($roots,$lots),
+            // Reconciled ledger categories, not fiscal coverage or bank evidence.
+            'movement_diagnostic'=>$view['movement_diagnostic'],
         ];
     }
 
@@ -284,7 +286,7 @@ final class TransitionalEnrollmentFundSnapshot
                 WHERE r.MOVEMENT_TYPE='REVERSAL' AND r.REVERSES_UUID_MOVEMENT=m.UUID_MOVEMENT)
             ORDER BY m.ID LIMIT 1001 FOR UPDATE",[$enrollment,$enrollment]);
         if (count($rows)>1000) throw new \DomainException('REVIEW: enrollment provenance exceeds bounded reconciliation');
-        $credits=$debits=$creditRows=$links=[];
+        $credits=$debits=$creditRows=$links=$types=[];
         foreach ($rows as $row) {
             $id=(string)$row['UUID_MOVEMENT'];$amount=self::cents($row['IMPORT']);
             $origin=(int)($row['ID_INSC_ORIGEN']??0);$dest=(int)($row['ID_INSC_DESTI']??0);
@@ -299,6 +301,7 @@ final class TransitionalEnrollmentFundSnapshot
                 ['INTERNAL_TRANSFER','REFUND_EXIT','CREDIT_CREATE','NON_RETURN_EXIT'],true)) {
                 $debits[$id]=$amount;
             } else throw new \DomainException('REVIEW: unsupported fund ancestry');
+            $types[$id]=$row['MOVEMENT_TYPE'];
         }
         foreach ($creditRows as $id=>$credit) {
             $parts=self::rows($db,"SELECT p.UUID_MOVEMENT,p.IMPORT,c.ID,c.ID_INSC_ORIGEN,c.CURRENCY
@@ -316,7 +319,48 @@ final class TransitionalEnrollmentFundSnapshot
                 if (count($links)>10000) throw new \DomainException('REVIEW: excessive enrollment consumption links');
             }
         }
-        return ['ledger'=>$ledger,'lots'=>self::residualLots($credits,$debits,$links,$ledger),'credit_rows'=>$creditRows];
+        $residual=self::residualLots($credits,$debits,$links,$ledger);
+        return ['ledger'=>$ledger,'lots'=>$residual,'credit_rows'=>$creditRows,
+            'movement_diagnostic'=>self::movementDiagnostic($credits,$debits,$types,$ledger)];
+    }
+
+    /** Separate the reconciled ledger categories; an exit is not proof of
+     * an external refund, nor can a fiscal document create a monetary exit.
+     * Called only after residualLots verifies exact consumption provenance.
+     */
+    public static function movementDiagnostic(array $credits,array $debits,array $types,int $ledger):array
+    {
+        if ($ledger<0||array_intersect_key($credits,$debits)!==[]
+            ||array_diff_key($credits+$debits,$types)!==[]
+            ||array_diff_key($types,$credits+$debits)!==[])
+            throw new \DomainException('REVIEW: incomplete monetary movement scope');
+        $totals=['direct_allocation_cents'=>0,'incoming_transfer_cents'=>0,
+            'outgoing_transfer_cents'=>0,'registered_refund_exit_cents'=>0,
+            'credit_create_exit_cents'=>0,'non_return_exit_cents'=>0];
+        $incoming=0;$outgoing=0;
+        foreach ([$credits,$debits] as $direction=>$set) {
+            foreach ($set as $id=>$amount) {
+                if (!is_string($id)||!self::uuid($id)||!is_int($amount)||$amount<=0)
+                    throw new \DomainException('REVIEW: invalid monetary movement');
+                $field=match($types[$id]) {
+                    'EXTERNAL_ALLOCATION'=>$direction===0?'direct_allocation_cents':null,
+                    'INTERNAL_TRANSFER'=>$direction===0?'incoming_transfer_cents':'outgoing_transfer_cents',
+                    'REFUND_EXIT'=>$direction===1?'registered_refund_exit_cents':null,
+                    'CREDIT_CREATE'=>$direction===1?'credit_create_exit_cents':null,
+                    'NON_RETURN_EXIT'=>$direction===1?'non_return_exit_cents':null,
+                    default=>null,
+                };
+                if ($field===null) throw new \DomainException('REVIEW: incompatible monetary movement category');
+                $totals[$field]=self::add($totals[$field],$amount);
+                if ($direction===0) $incoming=self::add($incoming,$amount);
+                else $outgoing=self::add($outgoing,$amount);
+            }
+        }
+        if ($outgoing>$incoming||$incoming-$outgoing!==$ledger)
+            throw new \DomainException('REVIEW: monetary category totals do not reconcile');
+        return $totals+['ledger_residual_cents'=>$ledger,
+            'external_refund_confirmed_cents'=>null,'effective_fiscal_coverage_cents'=>null,
+            'status'=>'LEDGER_DIAGNOSTIC_ONLY','executable'=>false];
     }
 
     /** Validate a direct confirmed physical receipt using the existing reconciler. */
