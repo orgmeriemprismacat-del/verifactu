@@ -86,6 +86,79 @@ final class TransitionalProjectionPendingReplayTest
         }
     }
 
+    public function testUncertainSifCommitReconcilesBothDurableOutcomes():void
+    {
+        foreach (['persisted_reply_lost','not_persisted'] as $mode) {
+            [$op,$journal,$rows,$movement]=self::fixture();
+            $sif=new PendingReplayPdo(12,$journal,[],$movement);$web=new PendingReplayPdo(34,[],$rows);
+            $persisted=$mode==='persisted_reply_lost';
+            $sif->loseCommitReply=$persisted;
+            $sif->failCommitBeforePersistence=!$persisted;
+            $failure=Assert::throws(\RuntimeException::class,fn()=>self::run($op,$sif,$web));
+            Assert::same('Projection outcome requires reconciliation; recover same durable intent',$failure->getMessage());
+            Assert::same(['20.00','40.00'],array_column($web->web,'PAGAMENT'));
+            Assert::same(2,$web->updates);
+            Assert::same(2,$sif->appends);
+            Assert::same($persisted?0:1,$sif->rollbacks);
+            Assert::same($persisted,Projection::decodeJournal($op,$sif->journal)['acknowledged']);
+            Assert::same(array_reverse($sif->acquired),$sif->released);
+            $nextSif=new PendingReplayPdo(13,$sif->journal,[],$movement);
+            $nextWeb=new PendingReplayPdo(35,[],$web->web);
+            Assert::same(['status'=>'ACKNOWLEDGED','operation'=>$op,'reused'=>true],self::run($op,$nextSif,$nextWeb));
+            Assert::same(0,$nextWeb->updates);
+            Assert::same($persisted?0:2,$nextSif->appends);
+            Assert::same(true,Projection::decodeJournal($op,$nextSif->journal)['acknowledged']);
+            Assert::same(4,count($nextSif->journal));
+            Assert::same(['20.00','40.00'],array_column($nextWeb->web,'PAGAMENT'));
+        }
+    }
+
+    public function testSecondWebUpdateFailureRollsBackFirstUpdate():void
+    {
+        foreach (['zero_rows','exception','changed_idpag'] as $mode) {
+            [$op,$journal,$rows,$movement]=self::fixture();
+            $sif=new PendingReplayPdo(12,$journal,[],$movement);$web=new PendingReplayPdo(34,[],$rows);
+            $web->secondUpdateFailure=$mode;
+            $failure=Assert::throws($mode==='exception'?PDOException::class:\DomainException::class,
+                fn()=>self::run($op,$sif,$web));
+            Assert::same($mode==='exception'?'Simulated second WEB update failure':'REVIEW: WEB CAS failed',$failure->getMessage());
+            Assert::same(1,$web->updates);
+            Assert::same($rows,$web->web);
+            Assert::same($journal,$sif->journal);
+            Assert::same(0,$sif->appends);
+            Assert::same(0,$web->commits);
+            Assert::same(0,$sif->commits);
+            Assert::same(1,$web->rollbacks);
+            Assert::same(1,$sif->rollbacks);
+            $nextSif=new PendingReplayPdo(13,$sif->journal,[],$movement);
+            $nextWeb=new PendingReplayPdo(35,[],$web->web);
+            Assert::same(['status'=>'ACKNOWLEDGED','operation'=>$op,'reused'=>false],self::run($op,$nextSif,$nextWeb));
+            Assert::same(2,$nextWeb->updates);
+            Assert::same(['20.00','40.00'],array_column($nextWeb->web,'PAGAMENT'));
+            Assert::same(true,Projection::decodeJournal($op,$nextSif->journal)['acknowledged']);
+        }
+    }
+
+    public function testChangedOrSharedIdpagBlocksPendingRecovery():void
+    {
+        foreach (['changed','shared'] as $mode) {
+            [$op,$journal,$rows,$movement]=self::fixture();
+            if ($mode==='changed') $rows[18]['IDPAG']=99;
+            else $rows[19]=['ID'=>19,'IDPAG'=>12]+$rows[18];
+            $sif=new PendingReplayPdo(12,$journal,[],$movement);$web=new PendingReplayPdo(34,[],$rows);
+            $failure=Assert::throws(\DomainException::class,fn()=>self::run($op,$sif,$web));
+            Assert::same($mode==='changed'?'REVIEW: changed or unsupported WEB enrollment':'REVIEW: shared or changed IDPAG',$failure->getMessage());
+            Assert::same($rows,$web->web);
+            Assert::same($journal,$sif->journal);
+            Assert::same(0,$web->updates);
+            Assert::same(0,$sif->appends);
+            Assert::same(0,$web->commits);
+            Assert::same(0,$sif->commits);
+            Assert::same(1,$web->rollbacks);
+            Assert::same(1,$sif->rollbacks);
+        }
+    }
+
     public function testMixedWebStateIsRejectedBeforeMutation():void
     {
         [$op,$journal,$rows,$movement]=self::fixture();$rows[17]['PAGAMENT']='20.00';
@@ -102,7 +175,8 @@ final class TransitionalProjectionPendingReplayTest
 
 final class PendingReplayPdo extends PDO
 {
-    public bool $active=false,$failSecondAck=false,$loseCommitReply=false;
+    public bool $active=false,$failSecondAck=false,$loseCommitReply=false,$failCommitBeforePersistence=false;
+    public ?string $secondUpdateFailure=null;
     public int $updates=0,$appends=0,$commits=0,$rollbacks=0;
     public array $acquired=[],$released=[],$owned=[];
     private array $backup=[];
@@ -116,7 +190,9 @@ final class PendingReplayPdo extends PDO
     public function beginTransaction():bool {$this->backup=[$this->journal,$this->web];$this->active=true;return true;}
     public function commit():bool
     {
-        $this->commits++;$this->active=false;$this->backup=[];
+        $this->commits++;
+        if ($this->failCommitBeforePersistence) return false;
+        $this->active=false;$this->backup=[];
         if ($this->loseCommitReply) throw new PDOException('Simulated lost commit reply after persistence');
         return true;
     }
@@ -148,8 +224,14 @@ final class PendingReplayPdo extends PDO
             }
             if (str_starts_with($query,'UPDATE inscripcions SET PAGAMENT=')) {
                 [$after,$id,$idpag,$before]=$args;
+                if ($this->updates===1&&$this->secondUpdateFailure==='zero_rows') return [];
+                if ($this->updates===1&&$this->secondUpdateFailure==='exception')
+                    throw new PDOException('Simulated second WEB update failure');
                 if (!$this->active||($this->web[$id]['IDPAG']??null)!==$idpag||$this->web[$id]['PAGAMENT']!==$before) return [];
-                $this->updates++;$this->web[$id]['PAGAMENT']=$after;return [[1]];
+                $this->updates++;$this->web[$id]['PAGAMENT']=$after;
+                if ($this->updates===1&&$this->secondUpdateFailure==='changed_idpag')
+                    $this->web[18]['IDPAG']=99;
+                return [[1]];
             }
             if (str_starts_with($query,'INSERT INTO sif_audit_event')) {
                 if (!$this->active||$args[4]!=='FUND_PROJECTION_ACK') throw new \LogicException('Unexpected audit write');
