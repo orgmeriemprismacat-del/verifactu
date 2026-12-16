@@ -126,3 +126,7 @@ Workspace: revisats main i cerca de branques workspace/smtp. No localitzats web/
 
 ## 16/12 — conciliació de paritat i composició
 Retirat el gate addicional PENDING_STUDENTS_NOTIFIED del tutor PENDENT: el text original i el recordatori dels apartats independents es mantenen. El renderer individual comprova edition_id canònic ANY+CURS+MES, i imports ACTIU coherents (pendent=max(0,total-cobrat)); no modificar dades econòmiques. Regressions preparades no executades. #2192 prova focalitzada 14/14 PASS sobre mètodes exactes, no acredita aquest planner. Branca QA `integration/cur010-comunicacions-20261216` @55773453: 10/10 blobs nuclears verificats; prova conjunta de productor/PAY/plantilles/PHPMailer preparada, no executada. IBAN i resguard originals. NO-GO: executor i autoritat econòmica/staging pendents, no nou journal, cap merge/deploy/SMTP.
+
+
+## Acord 16/12 — notificacions ordinàries sense registre atòmic
+Queda substituït el bloqueig de staging atòmic: #2195 confirma estat i després invoca #2192 deliverAfterCommit amb selecció en memòria. El planner #2194 conserva els models originals i no és un registre. Mateix resguard, IBAN i enllaç. Resultat de correu separat de l'estat acadèmic; errors no comporten rollback ni reintent indiscriminat. QA no marca indicadors. Proves de gestor 11/11 amb PDO simulat; no acrediten la composició completa de comunicacions. La ruta UI i la connexió econòmica/PAY real encara pendents; no hi ha enviaments ni desplegament.
