@@ -50,6 +50,10 @@ final class CourseTermsFundEvidence
             foreach ($destinationFields as $field) if (array_key_exists($field,$proof)) return [];
             $owner=TransitionalEnrollmentCommercialEvidence::verifiedOwner($lot,$root,$source,null,$proof);
             if ($owner===null) return [];
+            // Only the shared opaque evidence fields leave the private reader.
+            $proof=array_intersect_key($proof,array_flip(['verified','evidence_source','evidence_ref',
+                'lot_uuid','root_movement_uuid','uuid_payment','uuid_factura','line_id',
+                'root_enrollment_id','current_enrollment_id','current_idpag','remaining_cents','owner_key']));
             if ($target===null) return $proof;
             $approval=$consent($sif,$web,$lot,$root,$source,$target,$owner);
             self::assertOwnershipScope($sif,$web);
