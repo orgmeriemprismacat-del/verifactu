@@ -77,7 +77,8 @@ try {
         }
         require_once $app . '/Intranet.php';
         header('Content-Type: text/html; charset=utf-8');
-        echo Intranet::mostrarEstatCursosDev($previewCsrf);
+        require_once $app . '/CourseStatusRuntime.php';
+        echo Intranet::mostrarEstatCursosDev($previewCsrf, CourseStatusRuntime::configured());
         exit;
     }
     Uc001ReadChannelGate::assertReady('SIF_UC001_INVOICE_PAGE_ENABLED');
