@@ -128,4 +128,55 @@ final class TransitionalEnrollmentInvoiceScopePlanTest
             Assert::same(true,$failed);
         }
     }
+
+    public function testPersistedBatchReplayRejectsIncompleteDuplicateOrReversedEffects():void
+    {
+        $x=self::id(1);$y=self::id(2);$source=self::id(3);$target=self::id(4);
+        $a=['root_movement_uuid'=>self::id(5),'uuid_payment'=>self::id(6),
+            'uuid_factura'=>self::id(7),'line_id'=>9,'root_enrollment_id'=>11,
+            'remaining_cents'=>4000,'current_invoice_uuid'=>$source];
+        $b=['root_movement_uuid'=>self::id(8)]+$a;
+        $proposal=Plan::prepare(12,13,$source,$target,'scope-replay',5000,[$x=>2000,$y=>3000],[$x=>$a,$y=>$b]);
+        $payload=['idempotency_key'=>'scope-replay','order'=>1,'id_insc_origin'=>12,'id_insc_destination'=>13,
+            'amount'=>'50.00','currency'=>'EUR','uuid_operation'=>self::id(10),'correlation_id'=>'scope-test','notes'=>null];
+        $contract=Plan::writerContract($proposal,$payload);
+        $records=[];$ids=[];
+        foreach ($contract['children'] as $key=>$child) {
+            $p=$child['input'];$uuid=self::id(20+count($records));$ids[]=$uuid;
+            $row=['UUID_MOVEMENT'=>$uuid,'MOVEMENT_TYPE'=>'INTERNAL_TRANSFER','IDEMPOTENCY_KEY'=>$key,
+                'CORRELATION_ID'=>$p['correlation_id'],'ORDRE'=>'1','ID_INSC_ORIGEN'=>'12','ID_INSC_DESTI'=>'13',
+                'IMPORT'=>$p['amount'],'CURRENCY'=>'EUR','SOURCE_UUID_FACTURA'=>$source,'DESTINATION_UUID_FACTURA'=>$target,
+                'UUID_OPERATION'=>self::id(10),'UUID_PAYMENT'=>null,'UUID_CREDIT'=>null,'UUID_FACTURA'=>null,'ID_FACTURA_LINIA'=>null];
+            $edges=[];
+            foreach ($child['parts'] as $lot=>$n) $edges[]=['UUID_MOVEMENT'=>$uuid,'UUID_SOURCE_MOVEMENT'=>$lot,
+                'RELATION_TYPE'=>'CONSUMES','IMPORT'=>intdiv($n,100).'.'.str_pad((string)($n%100),2,'0',STR_PAD_LEFT)];
+            $records[]=['movement'=>$row,'consumes'=>$edges,'reversed'=>false];
+        }
+        $result=Plan::verifyPersistedBatch($proposal,$payload,$records);
+        Assert::same('REVIEW',$result['status']);
+        Assert::same(false,$result['executable']);
+        Assert::same($ids,$result['movement_uuids']);
+        Assert::same($result,Plan::verifyPersistedBatch($proposal,$payload,array_reverse($records)));
+        $first=$records[0];$second=$records[1];$edge=$first['consumes'][0];
+        $duplicateUuid=$second;
+        $duplicateUuid['movement']['UUID_MOVEMENT']=$first['movement']['UUID_MOVEMENT'];
+        $duplicateUuid['consumes'][0]['UUID_MOVEMENT']=$first['movement']['UUID_MOVEMENT'];
+        foreach ([
+            [$first],[$first,$second,$second],[$first,$first],[$first,$duplicateUuid],
+            [['reversed'=>true]+$first,$second],
+            [['reversed'=>null]+$first,$second],
+            [['consumes'=>[$edge,$edge]]+$first,$second],
+            [['consumes'=>[]]+$first,$second],
+            [['consumes'=>[['UUID_MOVEMENT'=>self::id(99)]+$edge]]+$first,$second],
+            [['consumes'=>[['IMPORT'=>'20.0']+$edge]]+$first,$second],
+            [['consumes'=>[['IMPORT'=>'19.99']+$edge]]+$first,$second],
+            [['consumes'=>[['RELATION_TYPE'=>'REVERSES']+$edge]]+$first,$second],
+            [['movement'=>['IDEMPOTENCY_KEY'=>'other']+$first['movement']]+$first,$second],
+            [['movement'=>['SOURCE_UUID_FACTURA'=>null]+$first['movement']]+$first,$second],
+        ] as $invalid) {
+            $failed=false;
+            try {Plan::verifyPersistedBatch($proposal,$payload,$invalid);} catch (\DomainException) {$failed=true;}
+            Assert::same(true,$failed);
+        }
+    }
 }
