@@ -131,9 +131,17 @@ $result=$m->confirm('operator',$ed,'ACTIU','PENDENT','',$id,null);
 eq($result['communications']['review'],1,'invalid sender report is review');
 eq(end($db->events),'COMMIT','invalid report preserves commit');
 
+// No external readiness adapter or notification registry is necessary.
+$db=new CourseStateCompositionDb([...$pendingSteps,$state('P')]);
+$m=new IntranetCourseStateManager($db,$notice);
+$result=$m->confirm('operator',$ed,'ACTIU','PENDENT','',$id,null);
+eq($result['changed'],true,'no mandatory external fence');
+eq($result['communications']['qa'],1,'postcommit result without registry');
+eq(end($db->events),'NOTICES_DELIVERED','ordinary path still completes');
+
 $db=new CourseStateCompositionDb([$engines,$state('1')]);
 $m=new IntranetCourseStateManager($db,$never,fn()=>false);
 try { $m->confirm('operator',$ed,'ACTIU','PENDENT','',$id,null); throw new LogicException('Expected rejection'); }
 catch (RuntimeException $ex) { eq($ex->getCode(),503,'stale identity/fence rejected'); }
 eq(end($db->events),'ROLLBACK','readiness failure rollback');eq($db->steps,[],'no handler SQL');
-echo "10 composition scenarios PASS (fake PDO; no DB or SMTP)\n";
+echo "11 composition scenarios PASS (fake PDO; no DB or SMTP)\n";
