@@ -13,7 +13,7 @@ namespace Prisma\Sif\Service;
  */
 final class LateDiscountVerifiedReceiptPayerReader
 {
-    public function inspect(\PDO $db,string $uuidPayment,int $idInsc):array
+    public function inspect(\PDO $db,string $uuidPayment,int $idInsc,bool $includeFundOwner=false):array
     {
         if (!$db->inTransaction() || $idInsc<1) {
             throw new \LogicException('UC090 verified receipt payer requires SIF transaction.');
@@ -63,11 +63,15 @@ final class LateDiscountVerifiedReceiptPayerReader
         $expected=[];
         ksort($ids,SORT_NUMERIC);
         foreach ($ids as $id=>$_) $expected[]=['id_insc'=>$id];
-        $certificate=(new SharedReceiptVerifiedOwnerResolver())->resolve($db,[
+        $resolver=new SharedReceiptVerifiedOwnerResolver();
+        $route=[
             'receipt_reference'=>$rows[0]['DS_ORDER'],
             'uuid_operation'=>$operation,
             'idpag'=>$global['idpag'],
-        ],$expected);
+        ];
+        $certificate=$includeFundOwner
+            ?$resolver->resolve($db,$route,$expected,true)
+            :$resolver->resolve($db,$route,$expected);
         $payer=$certificate['payer']??null;
         $owners=$certificate['owners']??null;
         if (!is_array($payer)||!is_array($owners)||count($owners)!==count($ids)
@@ -80,7 +84,7 @@ final class LateDiscountVerifiedReceiptPayerReader
         // Privacy-preserving, deterministic canonical key. It is still NOT
         // authentication of a person responding in the student portal.
         $key='verified-receipt-'.hash('sha256',$payer['type'].'|'.$payer['ref']);
-        return [
+        $result=[
             'status'=>'RECEIPT_PAYER_PROVIDER_OR_ACCOUNTING_VERIFIED',
             'uuid_payment'=>$uuidPayment,
             'payer_party_key'=>$key,
@@ -94,6 +98,28 @@ final class LateDiscountVerifiedReceiptPayerReader
             'refund_execution_authorized'=>false,
             'credit_creation_authorized'=>false,
         ];
+        if ($includeFundOwner) {
+            // Exact individual root scope, not the payer's key. Existing
+            // UC090 public/ordinary callers never receive these extra fields.
+            $owner=$owners[$idInsc];
+            if (count($ids)!==1
+                || !is_int($global['confirmed_charge_cents']??null)
+                || $global['confirmed_charge_cents']<=0
+                || ($global['invoice_allocated_cents']??null)!==$global['confirmed_charge_cents']
+                || ($global['enrollment_attributed_cents']??null)!==$global['confirmed_charge_cents']
+                || $global['by_enrollment_recorded'][$idInsc]!==$global['confirmed_charge_cents']
+                || !in_array($owner['type']??null,['PERSON','ENTITY'],true)
+                || !is_string($owner['ref']??null)||trim($owner['ref'])===''||strlen($owner['ref'])>120
+                || !in_array($owner['evidence_source']??null,['PROVIDER_VERIFIED','ACCOUNTING_APPROVED'],true)
+                || !is_string($owner['evidence_ref']??null)||trim($owner['evidence_ref'])===''||strlen($owner['evidence_ref'])>120) {
+                throw new \DomainException('REVIEW: individual economic owner proof incomplete');
+            }
+            $result['economic_owner']=['owner_key'=>hash('sha256',$owner['type'].'|'.$owner['ref']),
+                'evidence_source'=>$owner['evidence_source'],'evidence_ref'=>$owner['evidence_ref'],
+                'root_enrollment_id'=>$idInsc,'original_idpag'=>$global['idpag'],
+                'confirmed_charge_cents'=>$global['confirmed_charge_cents']];
+        }
+        return $result;
     }
 
     private static function uuid(mixed $value):string
