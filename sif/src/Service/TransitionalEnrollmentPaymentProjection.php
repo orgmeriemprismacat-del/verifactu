@@ -132,14 +132,15 @@ final class TransitionalEnrollmentPaymentProjection
         $ids=array_values(array_unique($ids));sort($ids,SORT_NUMERIC);
         // Discover every local event, not only unmatched PREPARE. A local
         // ACK can conceal an incomplete or invalid multi-enrollment journal.
-        // Locking reads avoid a stale transaction snapshot. Do not acquire
-        // additional FLOW locks while holding journal rows. Deadlocks must
-        // propagate to the owning transaction; no retry here.
+        // Locking reads avoid a stale transaction snapshot. NOWAIT prevents
+        // waiting for an already locked journal row while retaining local rows.
+        // Do not acquire additional FLOW locks here. Lock conflicts/deadlocks
+        // propagate to the owning transaction, which must roll back; no retry.
         $discovered=[];
         foreach ($ids as $id) {
             $rows=self::rows($db,'SELECT UUID_EVENT,RESOURCE_ID,CORRELATION_ID
                 FROM sif_audit_event WHERE RESOURCE_TYPE=? AND RESOURCE_ID=?
-                ORDER BY ID LIMIT 1001 FOR UPDATE',[self::RESOURCE,(string)$id]);
+                ORDER BY ID LIMIT 1001 FOR UPDATE NOWAIT',[self::RESOURCE,(string)$id]);
             if (count($rows)>1000)
                 throw new \DomainException('REVIEW: projection history exceeds bounded fence');
             foreach ($rows as $row) {
@@ -162,7 +163,7 @@ final class TransitionalEnrollmentPaymentProjection
 
     private function assertCompleteAcknowledgedHistory(PDO $db,string $operation,array $members):void
     {
-        $state=$this->load($db,$operation);
+        $state=$this->load($db,$operation,true,true);
         self::assertAcknowledgedHistoryMembers($state,$operation,$members);
     }
 
@@ -218,10 +219,10 @@ final class TransitionalEnrollmentPaymentProjection
             $records=self::rows($db,"SELECT CORRELATION_ID FROM sif_audit_event
                 WHERE RESOURCE_TYPE=? AND RESOURCE_ID=? AND ACTION=?
                     AND JSON_CONTAINS(CHANGESET_JSON,JSON_QUOTE(?),'$.movements')
-                ORDER BY ID LIMIT 2 FOR UPDATE",[self::RESOURCE,(string)$id,self::PREPARE,$movement]);
+                ORDER BY ID LIMIT 2 FOR UPDATE NOWAIT",[self::RESOURCE,(string)$id,self::PREPARE,$movement]);
             if (count($records)!==1)
                 throw new \DomainException('REVIEW: registered refund awaits unique WEB projection');
-            $state=$this->load($db,(string)$records[0]['CORRELATION_ID']);
+            $state=$this->load($db,(string)$records[0]['CORRELATION_ID'],true,true);
             if ($state===null||!$state['acknowledged']||$state['plan']['kind']!=='REFUND'
                 ||$state['plan']['refund_case_id']!==$caseId
                 ||!in_array($movement,$state['plan']['movements'],true)
@@ -430,14 +431,15 @@ final class TransitionalEnrollmentPaymentProjection
     }
 
     /** Read-only operation state. Re-acquire FLOW locks before using for mutation. */
-    public function load(PDO $db,string $operation,bool $locked=true):?array
+    public function load(PDO $db,string $operation,bool $locked=true,bool $noWait=false):?array
     {
+        if ($noWait&&!$locked) throw new \LogicException('NOWAIT requires a locked projection read');
         if ($locked) self::transaction($db);
         if (preg_match('/^[a-f0-9]{64}$/D',$operation)!==1) throw new \DomainException('Invalid projection key');
         $records=self::rows($db,'SELECT UUID_EVENT,RESOURCE_TYPE,RESOURCE_ID,CORRELATION_ID,ACTION,RESULT,
             CAUSATION_ID,BEFORE_HASH,AFTER_HASH,CHANGESET_JSON
             FROM sif_audit_event WHERE RESOURCE_TYPE=? AND CORRELATION_ID=? ORDER BY ID LIMIT 401'
-            .($locked?' FOR UPDATE':''),[self::RESOURCE,$operation]);
+            .($locked?($noWait?' FOR UPDATE NOWAIT':' FOR UPDATE'):''),[self::RESOURCE,$operation]);
         return self::decodeJournal($operation,$records);
     }
 
