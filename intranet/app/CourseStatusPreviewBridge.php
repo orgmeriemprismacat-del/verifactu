@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 
-/** CUR-010: composition only. No academic/economic writer, no new journal. */
+/** CUR-010: separate read-only preview and explicitly configured DEV academic writer. */
 final class CourseStatusPreviewBridge
 {
     private const DEPENDENCIES = [
@@ -50,14 +50,27 @@ final class CourseStatusPreviewBridge
 
     public static function run(array $server,string $body): array
     {
-        if (!self::available()) throw new RuntimeException('COURSE_STATUS_DEPENDENCY_REQUIRED',503);
+        if (!is_file(__DIR__.'/IntranetCourseStateCommand.php') || !is_file(__DIR__.'/IntranetCourseStateManager.php'))
+            throw new RuntimeException('COURSE_STATUS_DEPENDENCY_REQUIRED',503);
         require_once __DIR__.'/IntranetCourseStateCommand.php';
         // Same actor, exact READ + WRITE, origin and scoped CSRF as the owner.
         $actor=IntranetCourseStateCommand::authorize($server);
         $input=IntranetCourseStateCommand::parse($body);
-        // Deliberate hard fence. Even a forged or replayed confirm never reaches a writer.
-        if ($input['action']!=='preview_cancellation')
-            throw new RuntimeException('COURSE_STATUS_EXECUTION_BLOCKED',503);
+        if ($input['action']==='confirm') {
+            // Only ordinary academic transitions; mass cancellation remains
+            // under its own economic/academic owner, never this fallback.
+            if ($input['to']==='ANUL·LAT')
+                throw new RuntimeException('COURSE_STATUS_CANCELLATION_BLOCKED',503);
+            require_once __DIR__.'/CourseStatusRuntime.php';
+            if (!CourseStatusRuntime::configured())
+                throw new RuntimeException('COURSE_STATUS_EXECUTION_BLOCKED',503);
+            $operator=SifAuthenticatedActor::fromSerializedSession($_SESSION['usuari']??null);
+            if (session_status()===PHP_SESSION_ACTIVE) session_write_close();
+            $manager=CourseStatusRuntime::manager($operator);
+            return $manager->confirm($actor,$input['edition'],$input['from'],$input['to'],
+                $input['reason'],$input['request_id'],$input['fingerprint']);
+        }
+        if (!self::available()) throw new RuntimeException('COURSE_STATUS_DEPENDENCY_REQUIRED',503);
         if (session_status()===PHP_SESSION_ACTIVE) session_write_close();
         require_once __DIR__.'/CourseCancellationImpactReader.php';
         require_once __DIR__.'/CourseCancellationPreviewView.php';
