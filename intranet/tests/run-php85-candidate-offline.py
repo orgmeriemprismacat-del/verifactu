@@ -12,6 +12,7 @@ TESTS = ROOT / "tests"
 TOOLS = ROOT / "tools"
 PHP_TESTS = (
     "test-php85-array-boundaries.php",
+    "test-php85-text-html.php",
     "test-php85-session-boundaries.php",
     "test-php85-legacy-objects.php",
     "test-php85-legacy-db-close.php",
