@@ -55,12 +55,12 @@ final class CourseCancellationPendingDecision
             $enrollment,$edition,$actor,$name,
             function(PDO $db,int $id,string $key) use($eventId,$edition,$enrollment,$readApproved):array {
                 if ($db!==$this->db || !$db->inTransaction() || $id!==$enrollment || $key!==$edition)
-                    throw new \\DomainException('Cancellation approval scope differs');
+                    throw new \DomainException('Cancellation approval scope differs');
                 $approved=$readApproved($db,$id,$key);
                 if (!is_array($approved) || ($approved['approved']??null)!==true
                     || ($approved['cancellation_event']??null)!==$eventId
                     || ($approved['enrollment_id']??null)!==$id || ($approved['edition']??null)!==$key)
-                    throw new \\DomainException('Missing persisted cancellation approval');
+                    throw new \DomainException('Missing persisted cancellation approval');
                 // FAC044 validates the released cents, exact lots, grants,
                 // reason/date/fiscal status and existing reservations itself.
                 return $approved;
@@ -73,7 +73,7 @@ final class CourseCancellationPendingDecision
     {
         if (trim($edition)==='' || strlen($edition)>160 || $enrollment<=0
             || !preg_match('/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/D',$eventId))
-            throw new \\DomainException('Invalid cancellation event identity');
+            throw new \DomainException('Invalid cancellation event identity');
         return 'ANUL_CURS:'.hash('sha256',json_encode([$edition,$enrollment],JSON_THROW_ON_ERROR));
     }
 
