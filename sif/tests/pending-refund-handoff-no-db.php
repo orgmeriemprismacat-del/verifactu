@@ -24,3 +24,31 @@ foreach (['method'=>'TRANSFERENCIA','digest'=>str_repeat('b',64),'cents'=>3499,'
     throw new RuntimeException('Mismatched receipt accepted');
 }
 echo "PASS FAC044 cancellation and proof bindings\n";
+// UC028 immutable handoff: only non-economic intervening events are allowed.
+$lot='cae00002-1234-4234-8234-012345678901';
+$other='cae00003-1234-4234-8234-012345678901';
+$handoff=['reservation_version'=>4,'reserved_selection'=>[123=>[$lot=>2000,$other=>1500]],
+    'plan'=>['refund_cents'=>3500,'enrollments'=>[['enrollment_id'=>123,'refund_cents'=>3500]]]];
+$events=[['version'=>'5','action_name'=>'note'],['version'=>6,'action_name'=>'start']];
+foreach ([[4,[]],[6,$events]] as [$version,$history]) {
+    if (Cases::settlementSelection($handoff,$version,$history)!==$handoff['reserved_selection'])
+        throw new RuntimeException('Unexpected settlement selection');
+}
+$bad=[
+    [$handoff,3,[]],
+    [$handoff,6,[$events[1]]],
+    [$handoff,6,[['version'=>6,'action_name'=>'note'],$events[1]]],
+    [$handoff,5,[['version'=>5,'action_name'=>'split']]],
+    [$handoff,5,[['version'=>5,'action_name'=>'PARTIAL']]],
+    [['reserved_selection'=>[124=>[$lot=>3500]]]+$handoff,4,[]],
+    [['reserved_selection'=>[123=>[$lot=>3499]]]+$handoff,4,[]],
+    [['reserved_selection'=>[123=>[$lot=>3501,$other=>-1]]]+$handoff,4,[]],
+    [['reserved_selection'=>[123=>[$lot=>'3500']]]+$handoff,4,[]],
+    [['plan'=>['refund_cents'=>3501,'enrollments'=>$handoff['plan']['enrollments']]]+$handoff,4,[]],
+];
+foreach ($bad as [$proof,$version,$history]) {
+    try { Cases::settlementSelection($proof,$version,$history); }
+    catch (DomainException) { continue; }
+    throw new RuntimeException('Invalid settlement handoff accepted');
+}
+echo "PASS FAC044 immutable settlement handoff\n";
