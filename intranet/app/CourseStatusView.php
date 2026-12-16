@@ -19,9 +19,10 @@ final class CourseStatusView
         }
         return $html.'</select></label>';
     }
-    public static function render(array $options, ?string $previewCsrf = null): string {
+    public static function render(array $options, ?string $previewCsrf = null, bool $writeReady = false): string {
         $default=$options['proxima_edicio']??[];
         $previewReady=is_string($previewCsrf) && preg_match('/^[a-f0-9]{64}$/D',$previewCsrf)===1;
+        $writeReady=$writeReady && $previewReady;
         return '<section id="cursos" class="card card-blau course-status" aria-labelledby="course-status-title">'
             .'<div class="card-header"><h2 class="title" id="course-status-title">Estat dels cursos</h2></div>'
             .'<div class="card-body"><form id="course-status-search" method="get" action="'.self::ROUTE.'">'
@@ -40,7 +41,8 @@ final class CourseStatusView
             .'<button id="course-status-reset" type="button" class="boto-blau">Descartar propostes</button></div>'
             .($previewReady?'<input type="hidden" id="course-status-preview-csrf" value="'.self::e($previewCsrf).'">':'<p>Consulta d’impacte pendent de les dependències.</p>')
             .'<div id="course-status-impact" class="course-status-impact" hidden><h3>Previsualització d’impacte</h3><p id="course-status-impact-message" role="status" aria-live="polite"></p><div id="course-status-impact-body"></div></div></div></section>'
-            .'<p class="course-status-note">Canvis d’estat i anul·lacions bloquejats fins a la integració del circuit transitori. El detall s’obre en una nova pestanya amb el seu permís de consulta propi.</p>'
-            .'<button id="guardar-canvis-envia" type="button" class="boto-blau" disabled>Desar canvis i enviar</button>';
+            .'<p class="course-status-note">'.($writeReady?'Canvis acadèmics ACTIU/PENDENT disponibles. Els comunicats DEV es preparen sense enviament real; les anul·lacions continuen bloquejades.':'Canvis d’estat i anul·lacions bloquejats fins a la integració del circuit transitori.').' El detall s’obre en una nova pestanya amb el seu permís de consulta propi.</p>'
+            .'<button id="guardar-canvis-envia" type="button" class="boto-blau" data-write-ready="'.($writeReady?'1':'0').'" disabled>Desar canvis i enviar</button>'
+            .'<p id="course-status-save-result" role="status" aria-live="polite"></p>';
     }
 }
