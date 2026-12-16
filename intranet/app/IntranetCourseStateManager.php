@@ -1,0 +1,172 @@
+<?php
+declare(strict_types=1);
+
+/**
+ * CUR-010: the ordinary WEB transition and the agreed bulk cancellation are
+ * different operations. No new operation or step journal is owned here.
+ * Cancellation's existing service owners retain their records, keys and ACKs.
+ * This private port must re-read the impact under its own shared fences,
+ * bind the request to actor/edition and use the canonical cancellation circuit.
+ * It must never directly run legacy SQL or send SMTP.
+ */
+interface IntranetCourseCancellationPort
+{
+    public function preview(array $command): array;
+    // Empty fingerprint means no optional UI preview was requested. In both
+    // cases the owner builds and validates a fresh internal plan under its fences.
+    public function confirm(array $command, string $requestId, string $fingerprint): array;
+}
+
+final class IntranetCourseStateManager
+{
+    private const STATES = ['1'=>'ACTIU','P'=>'PENDENT','0'=>'ANUL·LAT'];
+    // Candidate pairs implemented by the corresponding owners, not new policy.
+    private const PAIRS = ['ACTIU>PENDENT','PENDENT>ACTIU','ACTIU>ANUL·LAT','PENDENT>ANUL·LAT',
+        'ANUL·LAT>ACTIU','ANUL·LAT>PENDENT'];
+
+    /**
+     * stageNotice is the approved shared notification staging port, not a
+     * second queue. It must persist intentions in the same WEB transaction
+     * as the local change, per #2192. No remote call or independent commit.
+     * assertReady checks shared writer fences and the request identity against
+     * canonical evidence under the WEB edition lock, including stale replays
+     * after an intervening transition. Until adapters exist both are absent.
+     */
+    public function __construct(
+        private PDO $web,
+        private ?Closure $stageNotice = null,
+        private ?Closure $assertReady = null,
+        private ?IntranetCourseCancellationPort $cancellation = null
+    ) {}
+
+    private static function fail(string $message, int $code): never
+    { throw new RuntimeException($message,$code); }
+
+    public static function edition(array $input): array
+    {
+        if (count($input)!==3 || array_diff(array_keys($input),['any','mes','curs'])!==[]
+            || !is_string($input['any']) || !preg_match('/^20[0-9]{2}$/D',$input['any'])
+            || !is_string($input['mes']) || !preg_match('/^(0[1-9]|1[0-2])$/D',$input['mes'])
+            || !is_string($input['curs']) || !preg_match('/^[A-Za-z0-9_-]{1,50}$/D',$input['curs']))
+            self::fail('Edició invàlida',422);
+        return ['any'=>$input['any'],'mes'=>$input['mes'],'curs'=>$input['curs']];
+    }
+
+    public static function transition(string $from,string $to): string
+    {
+        $pair=$from.'>'.$to;
+        if (!in_array($pair,self::PAIRS,true)) self::fail('Transició sense handler disponible',409);
+        return $pair;
+    }
+
+    private static function command(string $actor,array $edition,string $from,string $to,string $reason): array
+    {
+        self::transition($from,$to);
+        if ($actor==='' || strlen($actor)>190 || strlen($reason)>320 || !preg_match('//u',$reason)
+            || preg_match('/[\x00-\x1f\x7f]/',$reason))
+            self::fail('Actor o motiu invàlid',422);
+        // Preserve the established mass-cancellation reason. No individual
+        // financial decision or new mandatory justification is introduced.
+        return ['actor'=>$actor,'edition'=>self::edition($edition),'from'=>$from,'to'=>$to,
+            'reason'=>$to==='ANUL·LAT'?'CURS ANUL·LAT':trim($reason)];
+    }
+
+    public static function requestId(string $id): string
+    {
+        if (!preg_match('/^[a-f0-9]{32}$/D',$id)) self::fail('Identificador invàlid',422);
+        return $id;
+    }
+
+    private function sql(string $sql,array $args=[]): PDOStatement
+    {
+        $s=$this->web->prepare($sql);
+        if (!$s || !$s->execute($args)) self::fail('WEB no disponible',503);
+        return $s;
+    }
+
+    private function assertDev(): void
+    {
+        if ($this->web->inTransaction() || $this->web->getAttribute(PDO::ATTR_DRIVER_NAME)!=='mysql'
+            || $this->web->getAttribute(PDO::ATTR_ERRMODE)!==PDO::ERRMODE_EXCEPTION
+            || $this->web->query('SELECT DATABASE()')->fetchColumn()!=='web_dev')
+            self::fail('Connexió WEB DEV no acreditada',503);
+    }
+
+    private function state(array $edition): string
+    {
+        $rows=$this->sql('SELECT '.chr(96).'ANY'.chr(96).',MES,CURS,ESTAT FROM curs WHERE '.chr(96).'ANY'.chr(96).'=? AND MES=? AND CURS=? FOR UPDATE',array_values($edition))->fetchAll(PDO::FETCH_ASSOC);
+        if (count($rows)!==1 || [(string)$rows[0]['ANY'],(string)$rows[0]['MES'],(string)$rows[0]['CURS']]!==array_values($edition)
+            || !isset(self::STATES[(string)$rows[0]['ESTAT']]))
+            self::fail('Edició absent, ambigua o estat desconegut',409);
+        return self::STATES[(string)$rows[0]['ESTAT']];
+    }
+
+    private function ordinary(array $command,string $requestId): array
+    {
+        // Do not turn missing integrations into an executable local fallback.
+        if ($this->stageNotice===null || $this->assertReady===null
+            || !is_file(__DIR__.'/Cur010ActivationPendingEffects.php'))
+            self::fail('Servei acadèmic o comunicacions pendents d’integració',503);
+        require_once __DIR__.'/Cur010ActivationPendingEffects.php';
+        $this->assertDev();
+        $engines=$this->sql("SELECT TABLE_NAME,ENGINE FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME IN ('curs','cursos','aula','inscripcions')")->fetchAll(PDO::FETCH_KEY_PAIR);
+        foreach (['curs','cursos','aula','inscripcions'] as $name)
+            if (($engines[$name]??null)!=='InnoDB') self::fail('Taules acadèmiques no transaccionals',503);
+        if (!$this->web->beginTransaction()) self::fail('Transacció no disponible',503);
+        try {
+            $edition=$command['edition'];
+            $state=$this->state($edition);
+            if ($state!==$command['from']) {
+                // A matching target is not proof of this request's ACK.
+                // Reload actual data; never send notices or repeat the write.
+                $this->web->rollBack();
+                return ['status'=>$state===$command['to']?'ALREADY_TARGET':'STALE_EDITION','state'=>$state,'changed'=>false];
+            }
+            if (($this->assertReady)($this->web,$command+['request_id'=>$requestId])!==true
+                || !$this->web->inTransaction()) self::fail('Dependències o petició no acreditades',503);
+            $states=array_flip(self::STATES);
+            $result=Cur010ActivationPendingEffects::stage(
+                $this->web,$requestId,(int)$edition['any'],$edition['mes'],$edition['curs'],
+                (string)$states[$command['from']],(string)$states[$command['to']],$this->stageNotice
+            );
+            if (($result['changed']??null)!==true || !is_int($result['notices']??null)
+                || $result['notices']<0 || $this->state($edition)!==$command['to'])
+                self::fail('Canvi acadèmic no acreditat',409);
+            if (!$this->web->inTransaction() || !$this->web->commit()) self::fail('Commit no acreditat',503);
+            return ['status'=>'ACADEMIC_APPLIED','state'=>$command['to'],'changed'=>true,
+                'notices_staged'=>$result['notices'],'request_id'=>$requestId];
+        } catch (Throwable $e) {
+            if ($this->web->inTransaction()) $this->web->rollBack();
+            throw $e;
+        }
+    }
+
+    /** Optional read-only visualization; never a prerequisite to save. */
+    public function previewCancellation(string $actor,array $edition,string $from): array
+    {
+        $command=self::command($actor,$edition,$from,'ANUL·LAT','');
+        if ($this->cancellation===null) self::fail('Circuit d’anul·lació pendent d’integració',503);
+        $this->assertDev();
+        return $this->cancellation->preview($command);
+    }
+
+    /** One explicit confirmation, not a sequence of generic user operations. */
+    public function confirm(string $actor,array $edition,string $from,string $to,
+        string $reason,string $requestId,?string $fingerprint): array
+    {
+        $command=self::command($actor,$edition,$from,$to,$reason);
+        $requestId=self::requestId($requestId);
+        if ($to==='ANUL·LAT') {
+            if ($fingerprint!==null && !preg_match('/^[a-f0-9]{64}$/D',$fingerprint))
+                self::fail('Fingerprint invàlid',422);
+            if ($this->cancellation===null) self::fail('Circuit d’anul·lació pendent d’integració',503);
+            $this->assertDev();
+            // The cancellation owner checks the real edition, fingerprint,
+            // locks, idempotency and recovery of canonical services. No
+            // wrapping remote commits in an unrelated WEB transaction here.
+            return $this->cancellation->confirm($command,$requestId,$fingerprint??'');
+        }
+        if ($fingerprint!==null) self::fail('Camp no aplicable',422);
+        return $this->ordinary($command,$requestId);
+    }
+}
