@@ -127,6 +127,17 @@ final class AcademicNoticePaymentRead
         $uuids=array_column($payments,'UUID_PAYMENT');
         $allocations=$repo->findAllocations($sif,$uuids,$invoices);
         self::require($repo->findPendingPaymentActions($sif,$uuids)===[] && $repo->findPendingReconciliation($sif,$invoices,$uuids)===[]);
+        // Every direct lot must also reference the exact persisted invoice
+        // line for that enrollment. A receipt total alone is not attribution.
+        self::require(count($movements)<=1000);
+        $lineReader=$sif->prepare('SELECT UUID_FACTURA,SOURCE_TYPE,SOURCE_ID FROM factura_linia WHERE ID=? LIMIT 2');
+        foreach ($movements as $m) {
+            $lineReader->execute([self::id($m['ID_FACTURA_LINIA']??null)]);
+            $lines=$lineReader->fetchAll(PDO::FETCH_ASSOC);
+            self::require(count($lines)===1 && $lines[0]['UUID_FACTURA']===($m['UUID_FACTURA']??null)
+                && $lines[0]['SOURCE_TYPE']==='INSCRIPCIO'
+                && (string)$lines[0]['SOURCE_ID']===(string)($m['ID_INSC_DESTI']??''));
+        }
         // No guessed receipt allocation. Existing unrelated/historical movements
         // outside this family fail closed in the read-only projection.
         $funds=self::directReceipts($members,$movements,$payments,$allocations);
