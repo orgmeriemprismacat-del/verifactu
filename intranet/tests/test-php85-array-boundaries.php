@@ -65,6 +65,34 @@ try {
     } finally {
         date_default_timezone_set($previousTimezone);
     }
+    // Simulate incomplete historical object state without changing the constructor contract.
+    $dateField = new ReflectionProperty(Date::class, 'date');
+    $dateMethods = ['getDiaSetmana', 'getNomMes', 'getNomMesArticle', 'getDataLlarga',
+        'getDataFomatDDMMYYYY', 'getDataFomatDDMMYYYY_HHMMSS', 'getDataFomatYYYYMMDD_HHMMSS',
+        'getAny', 'getMes', 'getDia', 'getArticlel', 'getPronomDel', 'getPronomEl', 'getPronomAl'];
+    foreach ([null, false, 42, [], '  '] as $invalid) {
+        $date = new Date('2026-12-16');
+        $dateField->setValue($date, $invalid);
+        foreach (array_merge($dateMethods, ['addDays', 'addMonths']) as $method) {
+            try {
+                $date->$method(...(in_array($method, ['addDays', 'addMonths'], true) ? [1] : []));
+                throw new LogicException('Invalid date state accepted: ' . $method);
+            } catch (Exception $error) {
+                $check(get_class($error) === Exception::class && $error->getCode() === 7000,
+                    'controlled invalid date state ' . $method);
+            }
+        }
+    }
+    $date = new Date('2024-02-29 12:34:56');
+    $check($date->getNomMes() === 'febrer', 'month name');
+    $check($date->getDataLlarga() === '29 de febrer del 2024', 'long date');
+    $check($date->getDataFomatDDMMYYYY_HHMMSS() === '29/02/2024 12:34:56', 'time retained');
+    $check($date->getAny() === '2024' && $date->getMes() === '02' && $date->getDia() === '29', 'date components');
+    $date->addDays(1);
+    $check($date->get() === '2024-03-01', 'leap date addition');
+    $date->addMonths(1);
+    $check($date->get() === '2024-04-01' && $date->getNomMesArticle() === "d'abril", 'month addition');
+    $check((new Date('2026-12-16 00:00:00'))->getDataFomatDDMMYYYY_HHMMSS() === '16/12/2026', 'midnight legacy format');
     $request = ['action' => 'refund_status', 'case_id' => str_repeat('a', 64)];
     foreach ([false, true, null, 0, 3.14, 'bad', new stdClass(), [], [200], [1 => '{}'],
         ['status' => 200, 'bytes' => '{}'], [null, '{}'], [200, null], [302, '{"ok":true}']] as $bad) {
