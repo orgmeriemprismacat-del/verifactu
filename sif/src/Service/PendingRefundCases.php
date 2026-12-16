@@ -658,6 +658,9 @@ final class PendingRefundCases
             LIMIT 2",['FAC044:'.$id,$cmd['digest']])->fetchAll(PDO::FETCH_COLUMN);
         self::requireValid(count($matches)===1);
         $registration=$matches[0];
+        if (($cmd['action']??null)==='confirm_registration') {
+            self::requireValid(($cmd['registration']??null)===$registration);
+        }
         $journal=new RefundRegistrationJournal();
         $case=$journal->load($this->db,$registration);
         self::requireValid(($case['state']??null)==='COMPLETED'

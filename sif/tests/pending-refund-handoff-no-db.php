@@ -83,7 +83,7 @@ $command=['case_id'=>'cae00001-1234-4234-8234-012345678901','registration'=>str_
 $completed=['state'=>'COMPLETED','case_id'=>$command['registration'],'actor_id'=>'operator',
     'input'=>['decision_ref'=>'FAC044:'.$command['case_id'],'reason_code'=>'FAC044_VERIFIED_RETURN'],
     'preview_hash'=>$command['preview_hash'],'reservation_proof'=>['version'=>4]];
-$bridge=\\Prisma\\Sif\\Service\\PendingRefundRegistration::class;
+$bridge=\Prisma\Sif\Service\PendingRefundRegistration::class;
 $bridge::assertCompletedConfirmation($completed,$command,'operator');
 foreach ([
     ['state'=>'PREVIEWED'],['case_id'=>str_repeat('e',64)],['actor_id'=>'other'],
@@ -96,4 +96,4 @@ foreach ([
     catch (DomainException) { continue; }
     throw new RuntimeException('Wrong original approval accepted');
 }
-echo "PASS FAC044 receipt replay bindings\\n";
+echo "PASS FAC044 receipt replay bindings\n";

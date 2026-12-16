@@ -58,7 +58,7 @@ final class PendingRefundRegistration
             || !hash_equals($case['preview_hash'],$cmd['preview_hash'])
             || !is_int($case['reservation_proof']['version']??null)
             || $case['reservation_proof']['version']!==($cmd['version']??null)) {
-            throw new \\DomainException('Original confirmation required');
+            throw new \DomainException('Original confirmation required');
         }
     }
 
@@ -75,14 +75,14 @@ final class PendingRefundRegistration
         if ($cmd['action']==='confirm_registration') {
             foreach (['registration','preview_hash'] as $field) {
                 if (!is_string($cmd[$field]??null) || !preg_match('/^[a-f0-9]{64}$/D',$cmd[$field]))
-                    throw new \\DomainException();
+                    throw new \DomainException();
             }
             $journal=new RefundRegistrationJournal();
             $completed=$journal->load($this->db,$cmd['registration']);
             if (($completed['state']??null)==='COMPLETED') {
                 self::assertCompletedConfirmation($completed,$cmd,$actor);
                 if (!hash_equals($completed['evidence_hash'],$journal->hash($completed['evidence'])))
-                    throw new \\DomainException();
+                    throw new \DomainException();
                 PendingRefundCases::verifyReceiptFields($completed['evidence'],$cmd);
                 $linked=RefundRegistrationSql::one($this->db,'SELECT case_id FROM pending_refund_settlement
                     WHERE registration_id=? FOR UPDATE',[$cmd['registration']]);
@@ -90,7 +90,7 @@ final class PendingRefundRegistration
                     $this->db->rollBack();
                     return ['link_required'=>true];
                 }
-                if ($linked['case_id']!==$cmd['case_id']) throw new \\DomainException();
+                if ($linked['case_id']!==$cmd['case_id']) throw new \DomainException();
                 $cases->matchReceipt($actor,$cmd['name'],$cmd,$this->config,true,$identity);
                 $this->db->commit();
                 return ['registered'=>true];
