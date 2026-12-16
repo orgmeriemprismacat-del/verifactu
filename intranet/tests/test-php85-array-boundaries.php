@@ -3,6 +3,7 @@ declare(strict_types=1);
 // No database, no network, no real credentials. All requests use an injected response.
 if (PHP_SAPI !== 'cli') { http_response_code(404); exit(2); }
 require_once dirname(__DIR__) . '/app/Date.php';
+require_once dirname(__DIR__) . '/app/Text.php';
 require_once dirname(__DIR__) . '/app/RefundRegistrationClient.php';
 error_reporting(E_ALL);
 set_error_handler(static function (int $severity, string $message, string $file, int $line): bool {
@@ -33,6 +34,36 @@ try {
         '01/02/2026 00:00' => '2026-02-01 00:00:00',
     ] as $input => $expected) {
         $check((new Date($input))->getDataFomatYYYYMMDD_HHMMSS() === $expected, 'date format ' . $input);
+    }
+    $previousTimezone = date_default_timezone_get();
+    try {
+        date_default_timezone_set('UTC');
+        foreach ([Date::class => 7000, Text::class => 5000] as $class => $errorCode) {
+            foreach ([
+                '2026-12-13' => 'Diumenge',
+                '2026-12-14' => 'Dilluns',
+                '2026-12-15' => 'Dimarts',
+                '2026-12-16' => 'Dimecres',
+                '2026-12-17' => 'Dijous',
+                '2026-12-18' => 'Divendres',
+                '2026-12-19' => 'Dissabte',
+                '2026-12-13 12:30:45' => 'Diumenge',
+                '1970-01-01 00:00:00 UTC' => 'Dijous',
+            ] as $input => $expected) {
+                $check((new $class($input))->getDiaSetmana() === $expected, $class . ' weekday ' . $input);
+            }
+            foreach (['not-a-date', ['2026-12-13']] as $bad) {
+                try {
+                    (new $class($bad))->getDiaSetmana();
+                    throw new LogicException('Invalid weekday input accepted');
+                } catch (Exception $error) {
+                    $check(get_class($error) === Exception::class && $error->getCode() === $errorCode,
+                        $class . ' controlled invalid weekday');
+                }
+            }
+        }
+    } finally {
+        date_default_timezone_set($previousTimezone);
     }
     $request = ['action' => 'refund_status', 'case_id' => str_repeat('a', 64)];
     foreach ([false, true, null, 0, 3.14, 'bad', new stdClass(), [], [200], [1 => '{}'],
