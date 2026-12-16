@@ -475,6 +475,42 @@ final class PendingRefundCases
         $this->event($id,$version+1,$actor,$name,$action,$reason,$selected);
     }
 
+    /** Validate FAC044's local version history and the shape of the UC028 handoff.
+     * UC028 has already verified the recorded movements and immutable selection.
+     * Only non-economic events may occur between authorization proof and settlement.
+     */
+    public static function settlementSelection(array $handoff,int $currentVersion,array $events): array
+    {
+        $frozen=$handoff['reservation_version']??null;
+        self::requireValid(is_int($frozen) && $frozen>0 && $currentVersion>=$frozen
+            && count($events)===$currentVersion-$frozen);
+        $version=$frozen;
+        foreach ($events as $event) {
+            self::requireValid((string)($event['version']??'')===(string)++$version
+                && in_array($event['action_name']??null,['start','note','incident','resolve'],true));
+        }
+        $plan=$handoff['plan']??[];
+        $used=$handoff['reserved_selection']??null;
+        self::requireValid(is_array($used) && $used!==[] && is_array($plan['enrollments']??null));
+        $totals=[];
+        foreach ($plan['enrollments'] as $entry) {
+            $id=$entry['enrollment_id']??null;
+            $n=$entry['refund_cents']??null;
+            self::requireValid(is_int($id) && $id>0 && is_int($n) && $n>0 && !isset($totals[$id]));
+            $totals[$id]=$n;
+        }
+        self::requireValid(array_diff_key($totals,$used)===[] && array_diff_key($used,$totals)===[]);
+        foreach ($used as $id=>$lots) {
+            self::requireValid(is_array($lots) && $lots!==[]);
+            foreach ($lots as $lot=>$cents) {
+                self::requireValid(is_string($lot) && $lot!=='' && is_int($cents) && $cents>0);
+            }
+            self::requireValid(array_sum($lots)===$totals[$id]);
+        }
+        self::requireValid(array_sum($totals)===($plan['refund_cents']??null));
+        return $used;
+    }
+
     /**
      * Private UC028 recovery hook. The registration ID comes from the trusted
      * workflow, never from an operator entering an amount or a receipt filename.
@@ -488,43 +524,39 @@ final class PendingRefundCases
         $r=$this->query('SELECT c.* FROM pending_refund_case c JOIN pending_refund_access a ON c.case_id=a.case_id
             WHERE c.case_id=? AND a.actor_id=? AND a.can_manage=1 FOR UPDATE',[$id,$actor])->fetch(PDO::FETCH_ASSOC);
         self::requireValid((bool)$r);
+        $workflow=new RefundRegistrationWorkflow($this->db,$config);
+        // UC028 owns the immutable consumed-lot proof and the settled replay check.
+        // Never reconstruct an authorization from the current residual reserve.
+        if (!method_exists($workflow,'verifiedTransitionalSettlementHandoff')
+            || !method_exists($workflow,'verifiedSettledTransitionalProjectionPlan')) {
+            throw new \LogicException('UC028 settlement handoff unavailable');
+        }
         $prior=$this->query('SELECT case_id FROM pending_refund_settlement WHERE registration_id=? FOR UPDATE',
             [$registration])->fetchColumn();
         if ($prior!==false) {
             self::requireValid($prior===$id);
+            $settled=$workflow->verifiedSettledTransitionalProjectionPlan($registration);
+            self::requireValid(($settled['pending_case_id']??null)===$id);
             return;
         }
         self::requireValid(in_array($r['state'],['AUTHORIZED','IN_PROGRESS','PARTIAL'],true));
+        $handoff=$workflow->verifiedTransitionalSettlementHandoff($registration);
+        $plan=$handoff['plan'];
+        $n=$plan['refund_cents'];
+        self::requireValid($plan['case_id']===$registration && $plan['currency']==='EUR'
+            && ($handoff['pending_case_id']??null)===$id
+            && is_int($n) && $n>0 && $n<=(int)$r['reserved_cents']);
+        $frozen=$handoff['reservation_version']??null;
+        self::requireValid(is_int($frozen) && $frozen>0 && $frozen<=(int)$r['version']);
+        $events=$this->query('SELECT version,action_name FROM pending_refund_event
+            WHERE case_id=? AND version>? AND version<=? ORDER BY version FOR UPDATE',
+            [$id,$frozen,(int)$r['version']])->fetchAll(PDO::FETCH_ASSOC);
+        $consumption=self::settlementSelection($handoff,(int)$r['version'],$events);
         $journal=(new RefundRegistrationJournal())->load($this->db,$registration);
         self::requireValid(($journal['state']??null)==='COMPLETED'
             && ($journal['input']['decision_ref']??null)==='FAC044:'.$id);
         $verified=(new RefundRegistrationEvidenceSource($config))->load($journal['input']['evidence_id']);
         self::requireValid(hash_equals($journal['evidence_hash'],(new RefundRegistrationJournal())->hash($verified)));
-        $workflow=new RefundRegistrationWorkflow($this->db,$config);
-        // Supplied by #2180. Remain unavailable on older SIF installations.
-        if (!method_exists($workflow,'verifiedTransitionalProjectionPlan')) {
-            throw new \LogicException('UC028 transitional projection unavailable');
-        }
-        $plan=$workflow->verifiedTransitionalProjectionPlan($registration);
-        $n=$plan['refund_cents'];
-        self::requireValid($plan['case_id']===$registration && $plan['currency']==='EUR'
-            && is_int($n) && $n>0 && $n<=(int)$r['reserved_cents']);
-        $consumption=[];
-        foreach ($plan['enrollments'] as $entry) {
-            $part=0;
-            foreach ($entry['movement_uuids'] as $movement) {
-                $sources=$this->query("SELECT UUID_SOURCE_MOVEMENT,IMPORT FROM enrollment_fund_movement_provenance
-                    WHERE UUID_MOVEMENT=? AND RELATION_TYPE='CONSUMES' ORDER BY ORDRE FOR UPDATE",[$movement]);
-                foreach ($sources as $source) {
-                    $lot=$source['UUID_SOURCE_MOVEMENT'];
-                    $cents=RefundRegistrationSourceResolver::cents($source['IMPORT']);
-                    self::requireValid($cents>0);
-                    $part+=$cents;
-                    $consumption[$entry['enrollment_id']][$lot]=($consumption[$entry['enrollment_id']][$lot]??0)+$cents;
-                }
-            }
-            self::requireValid($part===$entry['refund_cents']);
-        }
         $locked=$this->query('SELECT enrollment_id,lot_uuid,reserved_cents FROM pending_refund_lot
             WHERE case_id=? ORDER BY enrollment_id,lot_uuid FOR UPDATE',[$id]);
         $available=[];
@@ -562,6 +594,9 @@ final class PendingRefundCases
             .$verified['method'].' · '.substr($verified['settled_at'],0,10).' · Justificant verificat');
         $this->query('INSERT INTO pending_refund_settlement(registration_id,uuid_payment,case_id,version,cents)
             VALUES(?,?,?,?,?)',[$registration,$plan['uuid_payment'],$id,$version,$n]);
+        // Read back using UC028's exact settlement contract before the owning COMMIT.
+        $settled=$workflow->verifiedSettledTransitionalProjectionPlan($registration);
+        self::requireValid(($settled['pending_case_id']??null)===$id);
     }
 
     /**
