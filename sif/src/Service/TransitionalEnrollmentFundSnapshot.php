@@ -188,6 +188,56 @@ final class TransitionalEnrollmentFundSnapshot
         return $out;
     }
 
+    /** Read the complete connected document families of the existing
+     * receipt inventory. No fiscal writes or payment inference. The caller
+     * owns CURS/FLOW/SIF locks; cross-enrollment fiscal writers must adopt
+     * the same ordering before this can be used as a runtime dependency.
+     */
+    public function inspectFiscalCoverage(PDO $db,int $enrollment):array
+    {
+        $receipts=$this->inspectInvoiceReceipts($db,$enrollment);
+        $queue=array_column($receipts,'uuid_factura');
+        $queued=array_fill_keys($queue,true);$documents=[];$relations=[];$edgeReads=[];
+        for ($i=0;$i<count($queue);$i++) {
+            $uuid=$queue[$i];
+            $rows=self::rows($db,'SELECT UUID_FACTURA,TIPUS_FACTURA,ESTAT_FACTURA,SOURCE_CHANNEL,
+                EMESA_ABANS_COBRAMENT,TOTAL FROM factura WHERE UUID_FACTURA=? FOR UPDATE',[$uuid]);
+            if (count($rows)!==1||$rows[0]['UUID_FACTURA']!==$uuid)
+                throw new \DomainException('REVIEW: missing linked fiscal document');
+            $lines=self::rows($db,'SELECT ID,SOURCE_TYPE,SOURCE_ID,TOTAL FROM factura_linia
+                WHERE UUID_FACTURA=? ORDER BY ID LIMIT 257 FOR UPDATE',[$uuid]);
+            if (count($lines)>256) throw new \DomainException('REVIEW: excessive fiscal document lines');
+            $documents[]=$rows[0]+['lines'=>$lines];
+            $links=self::rows($db,'SELECT UUID_FACTURA_RECTIFICADA,UUID_FACTURA_RECTIFICATIVA,MODE_RECTIFICACIO
+                FROM factura_rectificacio WHERE UUID_FACTURA_RECTIFICADA=? OR UUID_FACTURA_RECTIFICATIVA=?
+                ORDER BY UUID_FACTURA_RECTIFICADA,UUID_FACTURA_RECTIFICATIVA LIMIT 401 FOR UPDATE',[$uuid,$uuid]);
+            if (count($links)>400) throw new \DomainException('REVIEW: excessive rectification links');
+            $local=[];
+            foreach ($links as $link) {
+                $parent=$link['UUID_FACTURA_RECTIFICADA'];$child=$link['UUID_FACTURA_RECTIFICATIVA'];
+                if (!self::uuid($parent)||!self::uuid($child)||$parent===$child
+                    ||($parent!==$uuid&&$child!==$uuid))
+                    throw new \DomainException('REVIEW: invalid rectification identity');
+                $key=$parent.'|'.$child;
+                if (isset($local[$key])||(isset($relations[$key])&&$relations[$key]!==$link))
+                    throw new \DomainException('REVIEW: duplicate or changed rectification link');
+                $local[$key]=true;$relations[$key]=$link;$edgeReads[$key]=($edgeReads[$key]??0)+1;
+                if (count($relations)>400) throw new \DomainException('REVIEW: excessive rectification family');
+                foreach ([$parent,$child] as $next) {
+                    if (!isset($queued[$next])) {$queued[$next]=true;$queue[]=$next;}
+                }
+                if (count($queue)>200) throw new \DomainException('REVIEW: excessive fiscal document family');
+            }
+        }
+        // Verify both endpoints reported the same edge under the owning
+        // transaction; never use an incomplete one-sided adjacency read.
+        foreach ($relations as $key=>$link) {
+            if (($edgeReads[$key]??0)!==2)
+                throw new \DomainException('REVIEW: incomplete fiscal family adjacency');
+        }
+        return TransitionalEnrollmentFiscalCoverage::diagnose($enrollment,$documents,array_values($relations),$receipts);
+    }
+
     /** Separate document diagnostics from physical receipts and effective fiscal
      * coverage. Only the producer's authorized fiscal decision can certify
      * net coverage across documents; no inference from a gross or paid amount.
