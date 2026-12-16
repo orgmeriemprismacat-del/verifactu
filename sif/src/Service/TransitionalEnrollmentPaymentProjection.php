@@ -321,7 +321,8 @@ final class TransitionalEnrollmentPaymentProjection
             $m=$rows[0];$o=(int)$m['ID_INSC_ORIGEN'];$n=self::cents($m['IMPORT']);
             if ($m['CURRENCY']!=='EUR'||($m['UUID_CREDIT']??null)!==null
                 ||$m['MOVEMENT_TYPE']!==($kind==='TRANSFER'?'INTERNAL_TRANSFER':'REFUND_EXIT')
-                ||($kind==='TRANSFER'&&(($m['SOURCE_UUID_FACTURA']??null)!==null||($m['DESTINATION_UUID_FACTURA']??null)!==null))
+                ||($kind==='TRANSFER'&&(!array_key_exists('SOURCE_UUID_FACTURA',$m)||!array_key_exists('DESTINATION_UUID_FACTURA',$m)
+                    ||$m['SOURCE_UUID_FACTURA']!==null||$m['DESTINATION_UUID_FACTURA']!==null))
                 ||($kind==='REFUND'&&($m['UUID_PAYMENT']!==($refund['uuid_payment']??null)||$m['ID_INSC_DESTI']!==null)))
                 throw new \DomainException('REVIEW: incompatible projection movement');
             $out[]=['movement_uuid'=>$uuid,'origin'=>$o,'destination'=>$kind==='TRANSFER'?(int)$m['ID_INSC_DESTI']:null,'cents'=>$n];
@@ -387,28 +388,54 @@ final class TransitionalEnrollmentPaymentProjection
     {
         if ($locked) self::transaction($db);
         if (preg_match('/^[a-f0-9]{64}$/D',$operation)!==1) throw new \DomainException('Invalid projection key');
-        $records=self::rows($db,'SELECT UUID_EVENT,RESOURCE_ID,ACTION,RESULT,CAUSATION_ID,CHANGESET_JSON
+        $records=self::rows($db,'SELECT UUID_EVENT,RESOURCE_TYPE,RESOURCE_ID,CORRELATION_ID,ACTION,RESULT,
+            CAUSATION_ID,BEFORE_HASH,AFTER_HASH,CHANGESET_JSON
             FROM sif_audit_event WHERE RESOURCE_TYPE=? AND CORRELATION_ID=? ORDER BY ID LIMIT 401'
             .($locked?' FOR UPDATE':''),[self::RESOURCE,$operation]);
+        return self::decodeJournal($operation,$records);
+    }
+
+    /** Verify full audit envelope and causal ACK chain, not only JSON. */
+    public static function decodeJournal(string $operation,array $records):?array
+    {
+        if (preg_match('/^[a-f0-9]{64}$/D',$operation)!==1||!array_is_list($records)||count($records)>400)
+            throw new \DomainException('REVIEW: invalid projection journal scope');
         if ($records===[]) return null;
-        if (count($records)>400) throw new \DomainException('REVIEW: excessive journal records');
-        $plan=null;$events=[];$acks=[];
+        $plan=null;$events=[];$acks=[];$seen=[];
         foreach ($records as $record) {
-            $p=self::normalizeStored(json_decode((string)$record['CHANGESET_JSON'],true,32,JSON_THROW_ON_ERROR));
-            if ($p['operation']!==$operation||($plan!==null&&$plan!==$p))
+            $uuid=$record['UUID_EVENT']??null;
+            if (!self::uuid($uuid)||isset($seen[$uuid])
+                ||($record['RESOURCE_TYPE']??null)!==self::RESOURCE
+                ||($record['CORRELATION_ID']??null)!==$operation
+                ||!array_key_exists('CAUSATION_ID',$record)
+                ||!array_key_exists('BEFORE_HASH',$record)||$record['BEFORE_HASH']!==null
+                ||!is_string($record['CHANGESET_JSON']??null))
+                throw new \DomainException('REVIEW: invalid projection audit envelope');
+            $seen[$uuid]=true;
+            $decoded=json_decode($record['CHANGESET_JSON'],true,32,JSON_THROW_ON_ERROR);
+            if (!is_array($decoded)) throw new \DomainException('REVIEW: malformed projection audit JSON');
+            $p=self::normalizeStored($decoded);
+            if ($p['operation']!==$operation||($plan!==null&&$plan!==$p)
+                ||($record['AFTER_HASH']??null)!==$p['sha256'])
                 throw new \DomainException('REVIEW: inconsistent journal');
-            $plan=$p;$id=(int)$record['RESOURCE_ID'];
-            if ((string)$id!==(string)$record['RESOURCE_ID']||!in_array($id,array_column($p['rows'],'enrollment_id'),true))
+            $plan=$p;$raw=$record['RESOURCE_ID']??null;
+            if ((!is_string($raw)&&!is_int($raw))||!ctype_digit((string)$raw))
+                throw new \DomainException('REVIEW: invalid journal enrollment');
+            $id=(int)$raw;
+            if ((string)$id!==(string)$raw||!in_array($id,array_column($p['rows'],'enrollment_id'),true))
                 throw new \DomainException('REVIEW: unexpected journal enrollment');
-            if ($record['ACTION']===self::PREPARE&&$record['RESULT']==='PENDING'&&$record['CAUSATION_ID']===null&&!isset($events[$id])) {
-                $events[$id]=$record['UUID_EVENT'];
-            } elseif ($record['ACTION']===self::ACK&&$record['RESULT']==='APPLIED'&&isset($events[$id])
+            if (($record['ACTION']??null)===self::PREPARE&&($record['RESULT']??null)==='PENDING'
+                &&$record['CAUSATION_ID']===null&&!isset($events[$id])&&$acks===[]) {
+                $events[$id]=$uuid;
+            } elseif (($record['ACTION']??null)===self::ACK&&($record['RESULT']??null)==='APPLIED'
+                &&count($events)===count($p['rows'])&&isset($events[$id])
                 &&$record['CAUSATION_ID']===$events[$id]&&!isset($acks[$id])) {
                 $acks[$id]=true;
             } else throw new \DomainException('REVIEW: duplicate or unexpected event');
         }
         if (count($events)!==count($plan['rows'])||($acks!==[]&&count($acks)!==count($events)))
             throw new \DomainException('REVIEW: incomplete journal');
+        ksort($events,SORT_NUMERIC);
         return ['plan'=>$plan,'events'=>$events,'acknowledged'=>$acks!==[]];
     }
 
