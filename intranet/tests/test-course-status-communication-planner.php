@@ -39,7 +39,7 @@ check($pending['messages'][0]['recipient_name'] === 'Secretaria PrisMa', 'Origin
 check($pending['messages'][1]['recipient_name'] === 'Tutor <prova> Cognom', 'Original tutor display name');
 check($pending['messages'][1]['from_name'] === 'Secretaria PrisMa', 'Original From name');
 check($pending['messages'][1]['signature_name'] === 'Operadora Prova' && $pending['messages'][1]['signature_department'] === 'Secretaria', 'Original operator signature data');
-check(in_array('PENDING_STUDENTS_NOTIFIED', $pending['messages'][0]['requires'], true), 'No premature assurance');
+check(!in_array('PENDING_STUDENTS_NOTIFIED', $pending['messages'][0]['requires'], true), 'Original independent tutor workflow');
 check($pending['delivery_enabled'] === false, 'Preview cannot deliver');
 check($pending === $p->preview($s), 'Deterministic replay');
 check(str_contains($pending['messages'][0]['html'], '&lt;prova&gt;'), 'Escaped HTML');
@@ -95,6 +95,7 @@ try {
  // while only the intended tutor or student is rendered.
  $scoped = $sequence;
  $scoped['course_code'] = 'CURS_TEST';
+ $scoped['edition_id'] = '2027CURS_TEST03';
  $scoped['classroom_id'] = 42;
  $scoped['students'][0]['id'] = '101';
  $scoped['students'][0]['payment_enrollment_id'] = '101';
@@ -176,6 +177,12 @@ try {
  $paidScoped['students'][0]['paid_cents'] = 3000;
  $paidPlan = $p->previewActivationPendingIntent($notice, $paidScoped);
  check($p->renderActivationPaymentLink($paidPlan, 'development', fn() => throw new RuntimeException('Unexpected PAY call')) === $paidPlan, 'Fully paid student requires no link');
+ $inconsistent = $scoped;
+ $inconsistent['students'][0]['outstanding_cents'] = 100;
+ try {
+     $p->previewActivationPendingIntent($notice, $inconsistent);
+     throw new RuntimeException('Inconsistent confirmed amounts accepted');
+ } catch (InvalidArgumentException $expected) {}
  $duplicate = $scoped;
  $duplicate['students'][] = $scoped['students'][0];
  $ineligible = $scoped;
@@ -186,6 +193,7 @@ try {
      [array_replace($notice, ['course' => 'OTHER']), $scoped],
      [array_replace($notice, ['classroom_id' => 43]), $scoped],
      [$notice, array_replace($scoped, ['operation_id' => 'other'])],
+     [$notice, array_replace($scoped, ['edition_id' => '2027OTHER03'])],
      [$notice, $duplicate], [$notice, $ineligible],
  ] as [$badNotice, $badSnapshot]) {
      try {
