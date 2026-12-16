@@ -200,4 +200,47 @@ final class TransitionalEnrollmentPaymentProjectionTest
             Assert::same(true,$failed);
         }
     }
+
+    public function testFenceRequiresCompleteAcknowledgedOperationNotLocalPair():void
+    {
+        $p=P::plan('TRANSFER',[['movement_uuid'=>self::A,'origin'=>17,'destination'=>18,'cents'=>3000]],
+            [17=>['idpag'=>11,'before_cents'=>5000],18=>['idpag'=>12,'before_cents'=>1000]]);
+        $make=static function(int $id,int $n,?string $cause=null) use ($p):array {
+            return ['UUID_EVENT'=>sprintf('00000000-0000-4000-8000-%012d',$n),
+                'RESOURCE_TYPE'=>'TRANSITIONAL_FUND_PROJECTION','RESOURCE_ID'=>(string)$id,
+                'CORRELATION_ID'=>$p['operation'],'ACTION'=>$cause===null?'FUND_PROJECTION_PREPARED':'FUND_PROJECTION_ACK',
+                'RESULT'=>$cause===null?'PENDING':'APPLIED','CAUSATION_ID'=>$cause,
+                'BEFORE_HASH'=>null,'AFTER_HASH'=>$p['sha256'],
+                'CHANGESET_JSON'=>json_encode($p,JSON_THROW_ON_ERROR)];
+        };
+        $a=$make(17,10);$b=$make(18,11);
+        $ackA=$make(17,12,$a['UUID_EVENT']);$ackB=$make(18,13,$b['UUID_EVENT']);
+        $op=$p['operation'];$local=[17=>[$a['UUID_EVENT'],$ackA['UUID_EVENT']]];
+        $complete=P::decodeJournal($op,[$a,$b,$ackA,$ackB]);
+        P::assertAcknowledgedHistoryMembers($complete,$op,$local);
+        Assert::same(true,true);
+        P::assertAcknowledgedHistoryMembers($complete,$op,[18=>[$ackB['UUID_EVENT'],$b['UUID_EVENT']]]+$local);
+        Assert::same(true,true);
+        foreach ([
+            [null,$op,$local],
+            [P::decodeJournal($op,[$a,$b]),$op,$local],
+            [$complete,str_repeat('f',64),$local],
+            [$complete,$op,[]],
+            [$complete,$op,[17=>[$a['UUID_EVENT']]]],
+            [$complete,$op,[17=>[$a['UUID_EVENT'],$ackA['UUID_EVENT'],$ackA['UUID_EVENT']]]],
+            [$complete,$op,[17=>[$a['UUID_EVENT'],$ackB['UUID_EVENT']]]],
+            [$complete,$op,[19=>$local[17]]],
+            [$complete,$op,[17=>[$a['UUID_EVENT'],$a['UUID_EVENT']]]],
+        ] as [$state,$operation,$members]) {
+            $failed=false;
+            try {P::assertAcknowledgedHistoryMembers($state,$operation,$members);} catch (\DomainException) {$failed=true;}
+            Assert::same(true,$failed);
+        }
+        foreach ([[$a,$ackA],[$a,$b,$ackA]] as $incomplete) {
+            $failed=false;
+            try {P::assertAcknowledgedHistoryMembers(P::decodeJournal($op,$incomplete),$op,$local);}
+            catch (\DomainException) {$failed=true;}
+            Assert::same(true,$failed);
+        }
+    }
 }
