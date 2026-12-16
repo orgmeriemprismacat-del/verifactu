@@ -94,7 +94,7 @@ final class Cur010ActivationNoticeSnapshot
                 throw new DomainException('CUR010_PAYMENT_SNAPSHOT_REVIEW');
             }
         }
-        if ($payment['outstanding_cents']>$payment['total_cents'] || ($payment['paid_cents']>0
+        if ($payment['outstanding_cents']!==max(0,$payment['total_cents']-$payment['paid_cents']) || ($payment['paid_cents']>0
             && (!is_string($payment['payment_method_label']??null) || trim($payment['payment_method_label'])===''))) {
             throw new DomainException('CUR010_PAYMENT_SNAPSHOT_REVIEW');
         }

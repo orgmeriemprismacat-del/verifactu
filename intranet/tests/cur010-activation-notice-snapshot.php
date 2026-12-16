@@ -23,7 +23,7 @@ eq($preview['students'][0]['payment_enrollment_id'],'9','payment attribution');
 eq($preview['students'][0]['outstanding_cents'],6000,'authoritative amount');
 eq($preview['tutors'],[],'student preview does not include tutor');
 eq($preview['previous_state'],'PENDENT','real previous state');
-foreach (['enrollment_id'=>'10','idpag'=>'100','edition_id'=>'2026ABC11','operation_id'=>'evt-other','outstanding_cents'=>10001,'paid_cents'=>-1] as $field=>$bad) {
+foreach (['enrollment_id'=>'10','idpag'=>'100','edition_id'=>'2026ABC11','operation_id'=>'evt-other','outstanding_cents'=>10001,'paid_cents'=>-1,'total_cents'=>9000] as $field=>$bad) {
     try { $s::build($read,$dates,$mail,array_replace($payment,[$field=>$bad])); throw new RuntimeException('invalid payment accepted'); }
     catch (DomainException $e) { eq($e->getMessage(),'CUR010_PAYMENT_SNAPSHOT_REVIEW','payment binding '.$field); }
 }
