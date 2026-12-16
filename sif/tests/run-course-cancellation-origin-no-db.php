@@ -11,15 +11,16 @@ function check(bool $ok): void {
 
 $event = 'c11a0000-0000-4000-8000-000000000001';
 $other = 'c11a0000-0000-4000-8000-000000000002';
-$key = Producer::originKey($event, 42);
-check($key === 'COURSE_CANCELLATION:'.$event.':42');
-check($key === Producer::originKey($event, 42));
-check($key !== Producer::originKey($event, 43));
-check($key !== Producer::originKey($other, 42));
-check($key !== 'BAIXA:42:'.$event);
-foreach ([['',42], ['invalid',42], [$event,0], [$event,-1]] as [$id,$enrollment]) {
+$edition='2026ABC12';
+$key = Producer::originKey($edition,42,$event);
+check($key === 'ANUL_CURS:'.hash('sha256',json_encode([$edition,42],JSON_THROW_ON_ERROR)));
+check($key === Producer::originKey($edition,42,$event));
+check($key !== Producer::originKey($edition,43,$event));
+check($key === Producer::originKey($edition,42,$other));
+check($key !== Producer::originKey('2027ABC01',42,$event));
+foreach ([['',42,$event], [$edition,42,'invalid'], [$edition,0,$event], [$edition,-1,$event]] as [$ed,$enrollment,$id]) {
     try {
-        Producer::originKey($id,$enrollment);
+        Producer::originKey($ed,$enrollment,$id);
         throw new RuntimeException('Expected invalid identity to be rejected');
     } catch (DomainException) {}
 }
