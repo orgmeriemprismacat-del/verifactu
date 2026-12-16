@@ -191,6 +191,132 @@ final class Cur010ActivationNoticeSnapshot
             self::mailProfile($intranet,$operator),$payment,$environment,$resolvePaymentLink);
     }
 
+    /**
+     * Ordinary CUR-010, same request AFTER the manager's commit. The selection
+     * is in memory; no notification ledger, worker or browser-supplied plan.
+     * The shared payment reader and PAY resolver are used only for students.
+     * The caller supplies the approved environment delivery policy/transport:
+     * accepted=natural SMTP, qa=QA acceptance, not_sent=no attempt,
+     * review=uncertain/partial result. Never send natural mail in DEV.
+     */
+    public static function deliverAfterCommit(PDO $web,array $command,array $notices,
+        object $intranet,object $operator,string $environment,
+        ?callable $readPayment,callable $resolvePaymentLink,callable $deliverEnvelope): array
+    {
+        require_once __DIR__.'/CourseStatusCommunicationPlanner.php';
+        if ($web->inTransaction()) throw new LogicException('CUR010_POSTCOMMIT_REQUIRED');
+        $schema=match($environment) {
+            'development'=>'web_dev','preproduction'=>'web_pre',
+            default=>throw new DomainException('CUR010_MAIL_ENVIRONMENT_REVIEW'),
+        };
+        if (getenv('SIF_ENV')!==$environment || $web->query('SELECT DATABASE()')->fetchColumn()!==$schema)
+            throw new DomainException('CUR010_MAIL_ENVIRONMENT_REVIEW');
+        $target=array_flip(self::STATES)[$command['to']??'']??null;
+        $origin=array_flip(self::STATES)[$command['from']??'']??null;
+        $edition=$command['edition']??[];
+        $matches=static function(PDO $db,array $intent) use($command,$target,$origin,$edition):bool {
+            return $db->inTransaction()
+                && in_array($target,['1','P'],true) && $origin!==null && $origin!==$target
+                && ($intent['event_id']??null)===($command['request_id']??null)
+                && ($intent['target_state']??null)===$target && ($intent['previous_state']??null)===$origin
+                && [(string)($intent['year']??''),$intent['month']??null,$intent['course']??null]
+                    ===[$edition['any']??null,$edition['mes']??null,$edition['curs']??null];
+        };
+        $readCurrent=static function(array $intent) use($web,$matches):array {
+            if ($web->inTransaction() || !$web->beginTransaction()) throw new LogicException('CUR010_READ_REQUIRED');
+            try {
+                $read=self::read($web,$intent,$matches);
+                if (!$web->commit()) throw new RuntimeException('CUR010_READ_FAILED');
+                return $read;
+            } catch (Throwable $e) {
+                if ($web->inTransaction()) $web->rollBack();
+                throw $e;
+            }
+        };
+        $applyAck=static function(array $intent,array $read) use($web,$matches):string {
+            if ($web->inTransaction() || !$web->beginTransaction()) throw new LogicException('CUR010_ACK_REQUIRED');
+            try {
+                $result=Cur010ActivationPendingEffects::stageAcceptedNotice($web,$intent,
+                    static function(PDO $tx,array $i) use($read,$matches):bool {
+                        // Re-read the same recipient before updating an original flag.
+                        return self::read($tx,$i,$matches)===$read;
+                    });
+                if (!$web->commit()) throw new RuntimeException('CUR010_ACK_FAILED');
+                return $result;
+            } catch (Throwable $e) {
+                if ($web->inTransaction()) $web->rollBack();
+                throw $e;
+            }
+        };
+        $planner=new CourseStatusCommunicationPlanner();
+        $report=['accepted'=>0,'qa'=>0,'review'=>0,'not_sent'=>0];
+        $pendingTutors=[];
+        $pendingCount=0;
+        $seen=[];
+        foreach ($notices as $intent) {
+            $result='review';
+            if (($intent['type']??null)==='TUTOR_PENDING') ++$pendingCount;
+            try {
+                Cur010ActivationPendingEffects::validateIntent($intent);
+                if (isset($seen[$intent['key']])) throw new DomainException('CUR010_DUPLICATE_NOTICE');
+                $seen[$intent['key']]=true;
+                $read=$readCurrent($intent);
+                $student=$intent['type']==='STUDENT_ACTIVATED';
+                if ($student && $readPayment===null) { ++$report['not_sent']; continue; }
+                $payment=$student?$readPayment($read):null;
+                $plan=self::prepareFromIntranet($planner,$read,$intranet,$operator,$payment,
+                    $environment,$resolvePaymentLink);
+                $statuses=[];
+                $studentAccepted=false;
+                foreach ($plan['messages'] as $message) {
+                    // Short fresh WEB read, released before PAY/SMTP. No claim
+                    // of a durable ABA fence or automatic replay after a crash.
+                    if ($readCurrent($intent)!==$read) { $statuses[]='review'; break; }
+                    try {
+                        $status=$deliverEnvelope($message);
+                        if (!in_array($status,['accepted','qa','review','not_sent'],true)
+                            || ($environment==='development' && $status==='accepted')
+                            || $web->inTransaction()) throw new DomainException('CUR010_MAIL_RESULT_REVIEW');
+                    } catch (Throwable $e) {
+                        if ($web->inTransaction()) $web->rollBack();
+                        $status='review';
+                    }
+                    $statuses[]=$status;
+                    if ($student && $message['recipient_role']==='STUDENT' && $status==='accepted')
+                        $studentAccepted=true;
+                }
+                $all=count($statuses)===count($plan['messages']) && $statuses!==[]
+                    && count(array_unique($statuses))===1;
+                $result=$all?$statuses[0]:'review';
+                // A failed archive copy does not make an already accepted
+                // student message unsent. Never blindly resend that student.
+                if ($studentAccepted && !in_array($applyAck($intent,$read),['APPLIED','ALREADY_APPLIED'],true))
+                    $result='review';
+                if ($intent['type']==='TUTOR_PENDING' && $result==='accepted')
+                    $pendingTutors[]=[$intent,$read];
+            } catch (Throwable $e) {
+                if ($web->inTransaction()) $web->rollBack();
+                $result='review';
+            }
+            ++$report[$result];
+        }
+        // avisar_tutor belongs to the edition, not each tutor. Set it once,
+        // only after the whole original PENDENT tutor batch was accepted.
+        if ($pendingCount>0 && count($pendingTutors)===$pendingCount) {
+            try {
+                foreach ($pendingTutors as [$intent,$read])
+                    if ($readCurrent($intent)!==$read) throw new DomainException('CUR010_TUTOR_REVIEW');
+                [$intent,$read]=$pendingTutors[0];
+                if (!in_array($applyAck($intent,$read),['APPLIED','ALREADY_APPLIED'],true))
+                    throw new DomainException('CUR010_TUTOR_ACK_REVIEW');
+            } catch (Throwable $e) {
+                $report['accepted']-=$pendingCount;
+                $report['review']+=$pendingCount;
+            }
+        }
+        return $report;
+    }
+
     private static function one(PDO $web,string $sql,array $args): array
     {
         $s=$web->prepare($sql);
