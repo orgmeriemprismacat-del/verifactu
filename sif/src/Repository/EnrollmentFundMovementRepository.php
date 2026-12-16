@@ -2196,7 +2196,8 @@ final class EnrollmentFundMovementRepository
             'SELECT UUID_MOVEMENT, IDEMPOTENCY_KEY, MOVEMENT_TYPE, ORDRE,
                     UUID_PAYMENT, UUID_CREDIT, UUID_FACTURA, ID_FACTURA_LINIA,
                     ID_INSC_ORIGEN, ID_INSC_DESTI, IMPORT, CURRENCY,
-                    UUID_OPERATION, CORRELATION_ID, REVERSES_UUID_MOVEMENT, NOTES
+                    UUID_OPERATION, CORRELATION_ID, REVERSES_UUID_MOVEMENT, NOTES,
+                    SOURCE_UUID_FACTURA, DESTINATION_UUID_FACTURA
              FROM enrollment_fund_movement
              WHERE UUID_MOVEMENT = ?';
         if ($forUpdate) {
@@ -2407,7 +2408,8 @@ final class EnrollmentFundMovementRepository
             'SELECT UUID_MOVEMENT, IDEMPOTENCY_KEY, MOVEMENT_TYPE, ORDRE,
                     UUID_PAYMENT, UUID_CREDIT, UUID_FACTURA, ID_FACTURA_LINIA,
                     ID_INSC_ORIGEN, ID_INSC_DESTI, IMPORT, CURRENCY,
-                    UUID_OPERATION, CORRELATION_ID, REVERSES_UUID_MOVEMENT, NOTES
+                    UUID_OPERATION, CORRELATION_ID, REVERSES_UUID_MOVEMENT, NOTES,
+                    SOURCE_UUID_FACTURA, DESTINATION_UUID_FACTURA
              FROM enrollment_fund_movement
              WHERE IDEMPOTENCY_KEY = ?';
         if ($forUpdate) {
