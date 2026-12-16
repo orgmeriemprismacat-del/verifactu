@@ -37,6 +37,12 @@
 			];
 		}
 
+		// Reuse the legacy error code instead of coercing null or accepting a non-date type.
+		private function dateText(): string {
+			if (!is_string($this->date) || trim($this->date) === '') throw new Exception('',7000);
+			return $this->date;
+		}
+
 		/*********************************** FUNCIONS CONSULTAR ATRIBUTS ***********************************/
 		/*
 	   * @brief Obtenir la data
@@ -52,8 +58,7 @@
 	   */
 	   public function getDiaSetmana() {
 	      $dies = array("Diumenge","Dilluns","Dimarts","Dimecres","Dijous","Divendres","Dissabte");
-	      if (!is_string($this->date)) throw new Exception('',7000);
-	      $timestamp = strtotime($this->date);
+	      $timestamp = strtotime($this->dateText());
 	      if ($timestamp === false) throw new Exception('',7000);
 	      $diaSetmana = $dies[(int) date('w', $timestamp)];
 	      return $diaSetmana;
@@ -64,7 +69,7 @@
 	   * @return Mostra el nom del mes de la data introduida, ex. 'gener'
 	   */
 		public function getNomMes() {
-			$date = new DateTime( $this->date );
+			$date = new DateTime( $this->dateText() );
 			$mes = date_format($date, 'm');
 
 			return $this->nomMesos[$mes];
@@ -76,7 +81,7 @@
 		* o d' segons si el nom del mes comença per vocal o no. ex. 'de gener'
 	   */
 		public function getNomMesArticle() {
-			$date = new DateTime( $this->date );
+			$date = new DateTime( $this->dateText() );
 			$mes = date_format($date, 'm');
 
 			$nomMes = "de ";
@@ -93,7 +98,7 @@
 	   * @return Converteix la data en format 1 de juliol del 2019
 	   */
 		public function getDataLlarga() {
-			$date = new DateTime( $this->date );
+			$date = new DateTime( $this->dateText() );
 			$any = date_format($date, 'Y');
 			$mes = date_format($date, 'm');
 			$dia = date_format($date, 'd');
@@ -108,7 +113,7 @@
 	   * @return Converteix la data en format dia/mes/any (DD/MM/YYY)
 	   */
 		public function getDataFomatDDMMYYYY() {
-			$date = new DateTime( $this->date );
+			$date = new DateTime( $this->dateText() );
 			$any = date_format($date, 'Y');
 			$mes = date_format($date, 'm');
 			$dia = date_format($date, 'd');
@@ -124,7 +129,7 @@
 	   * @return Converteix la data en format dia/mes/any (DD/MM/YYY HH:MM:SS)
 	   */
 		public function getDataFomatDDMMYYYY_HHMMSS() {
-			$date = new DateTime( $this->date );
+			$date = new DateTime( $this->dateText() );
 			$data = date_format($date, 'd/m/Y H:i:s');
 			if ( date_format($date, 'H:i:s') == "00:00:00" ) {
 				$data = date_format($date, 'd/m/Y');
@@ -139,7 +144,7 @@
 		* @return Converteix la data en format any/mes/dia (YYYY-MM-DD HH:MM:SS)
 		*/
 		public function getDataFomatYYYYMMDD_HHMMSS() {
-			$vectDataHora = explode(' ',$this->date);
+			$vectDataHora = explode(' ',$this->dateText());
 			$data = "";
 			if ( count($vectDataHora) > 0 ) {
 				$vectData = explode('/',$vectDataHora[0]);
@@ -214,7 +219,7 @@
 	   * @return Mostra l'any de la data introduïda.
 	   */
 		public function getAny() {
-			$date = new DateTime( $this->date );
+			$date = new DateTime( $this->dateText() );
 			$any = date_format($date, 'Y');
 			return $any;
 		}
@@ -224,7 +229,7 @@
 	   * @return Mostra el mes de la data introduïda.
 	   */
 		public function getMes() {
-			$date = new DateTime( $this->date );
+			$date = new DateTime( $this->dateText() );
 			$any = date_format($date, 'm');
 			return $any;
 		}
@@ -234,7 +239,7 @@
 	   * @return Mostra el dia de la data introduïda.
 	   */
 		public function getDia() {
-			$date = new DateTime( $this->date );
+			$date = new DateTime( $this->dateText() );
 			$any = date_format($date, 'd');
 			return $any;
 		}
@@ -253,7 +258,7 @@
 	   * @brief Afegeix $d dies a la data
 	   */
 		function addDays( $d ) {
-			$data = new DateTime($this->date);
+			$data = new DateTime($this->dateText());
 			$this->date = $data->add(new DateInterval('P'.$d.'D'))->format('Y-m-d');
 		}
 		/**
@@ -261,7 +266,7 @@
 	   * @return Afegeix XXX
 	   */
 		function addMonths( $m ) {
-			$data = new DateTime($this->date);
+			$data = new DateTime($this->dateText());
 			$this->date = $data->add(new DateInterval('P'.$m.'M'))->format('Y-m-d');
 		}
 
