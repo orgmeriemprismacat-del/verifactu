@@ -179,6 +179,31 @@ final class TransitionalProjectionPendingReplayTest
         }
     }
 
+    public function testFinalAckReadbackRequiresExactPersistedEvents():void
+    {
+        foreach (['missing_second','wrong_cause','changed_prepare_identity','changed_ack_identity'] as $mode) {
+            [$op,$journal,$rows,$movement]=self::fixture();
+            $sif=new PendingReplayPdo(12,$journal,[],$movement);$web=new PendingReplayPdo(34,[],$rows);
+            $sif->ackReadbackFault=$mode;
+            $failure=Assert::throws(\RuntimeException::class,fn()=>self::run($op,$sif,$web));
+            Assert::same('Projection outcome requires reconciliation; recover same durable intent',$failure->getMessage());
+            Assert::same(true,$failure->getPrevious() instanceof \DomainException);
+            Assert::same(['20.00','40.00'],array_column($web->web,'PAGAMENT'));
+            Assert::same(1,$web->commits);
+            Assert::same(2,$web->updates);
+            Assert::same($journal,$sif->journal);
+            Assert::same(2,$sif->appends);
+            Assert::same(0,$sif->commits);
+            Assert::same(1,$sif->rollbacks);
+            $nextSif=new PendingReplayPdo(13,$sif->journal,[],$movement);
+            $nextWeb=new PendingReplayPdo(35,[],$web->web);
+            Assert::same(['status'=>'ACKNOWLEDGED','operation'=>$op,'reused'=>true],self::run($op,$nextSif,$nextWeb));
+            Assert::same(0,$nextWeb->updates);
+            Assert::same(2,$nextSif->appends);
+            Assert::same(true,Projection::decodeJournal($op,$nextSif->journal)['acknowledged']);
+        }
+    }
+
     public function testMixedWebStateIsRejectedBeforeMutation():void
     {
         [$op,$journal,$rows,$movement]=self::fixture();$rows[17]['PAGAMENT']='20.00';
@@ -198,6 +223,7 @@ final class PendingReplayPdo extends PDO
     public bool $active=false,$failSecondAck=false,$loseCommitReply=false,$failCommitBeforePersistence=false;
     public ?string $secondUpdateFailure=null;
     public array $afterSecondUpdate=[];
+    public ?string $ackReadbackFault=null;
     public int $updates=0,$appends=0,$commits=0,$rollbacks=0;
     public array $acquired=[],$released=[],$owned=[];
     private array $backup=[];
@@ -263,6 +289,18 @@ final class PendingReplayPdo extends PDO
                 $this->journal[]=['UUID_EVENT'=>$args[0],'CORRELATION_ID'=>$args[2],'CAUSATION_ID'=>$args[3],
                     'ACTION'=>$args[4],'RESULT'=>$args[5],'RESOURCE_TYPE'=>$args[6],'RESOURCE_ID'=>$args[7],
                     'BEFORE_HASH'=>$args[14],'AFTER_HASH'=>$args[15],'CHANGESET_JSON'=>$args[16]];
+                if ($this->appends===2) {
+                    $last=count($this->journal)-1;
+                    $replacement='00000000-0000-4000-8000-000000000099';
+                    switch ($this->ackReadbackFault) {
+                        case 'missing_second': array_pop($this->journal);break;
+                        case 'wrong_cause': $this->journal[$last]['CAUSATION_ID']=$replacement;break;
+                        case 'changed_prepare_identity':
+                            $this->journal[0]['UUID_EVENT']=$replacement;
+                            $this->journal[2]['CAUSATION_ID']=$replacement;break;
+                        case 'changed_ack_identity': $this->journal[$last]['UUID_EVENT']=$replacement;break;
+                    }
+                }
                 return [[1]];
             }
             throw new \LogicException('Unexpected projection query: '.$query);
