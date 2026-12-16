@@ -493,7 +493,7 @@ final class TransitionalEnrollmentPaymentProjection
      * writer honors pending intents, the callback must not return true.
      */
     public function recover(PDO $sif,PDO $web,string $operation,array $audit,callable $allChannelFence,
-        ?RefundRegistrationWorkflow $refundWorkflow=null):array
+        ?array $refundConfig=null):array
     {
         if ($sif===$web||$sif->inTransaction()||$web->inTransaction()
             ||$sif->getAttribute(PDO::ATTR_ERRMODE)!==PDO::ERRMODE_EXCEPTION
@@ -537,15 +537,17 @@ final class TransitionalEnrollmentPaymentProjection
                     throw new \DomainException('REVIEW: WEB baseline changed during fence');
             }
             // Revalidate the exact immutable effects at recovery, not just
-            // the ledger total. Refund workflow must use this same SIF PDO.
+            // the ledger total. Construct the existing UC028 workflow on this
+            // exact SIF PDO; never accept an externally bound workflow here.
             $base=[];
             foreach ($p['rows'] as $row) $base[$row['enrollment_id']]=[
                 'idpag'=>$row['idpag'],'before_cents'=>$row['before_cents']];
             $proof=null;
             if ($p['kind']==='REFUND') {
-                if ($refundWorkflow===null||!method_exists($refundWorkflow,'verifiedSettledTransitionalProjectionPlan')
-                    ||!method_exists($refundWorkflow,'verifiedSettledTransitionalProjectionBaseline'))
+                if (!method_exists(RefundRegistrationWorkflow::class,'verifiedSettledTransitionalProjectionPlan')
+                    ||!method_exists(RefundRegistrationWorkflow::class,'verifiedSettledTransitionalProjectionBaseline'))
                     throw new \LogicException('Missing #2180 durable settled refund dependency');
+                $refundWorkflow=self::refundWorkflowOnRecoveryConnection($sif,$refundConfig);
                 $base=self::requireOriginalRefundBaseline($base,
                     $refundWorkflow->verifiedSettledTransitionalProjectionBaseline($p['refund_case_id']));
                 $proof=$refundWorkflow->verifiedSettledTransitionalProjectionPlan($p['refund_case_id']);
@@ -604,6 +606,19 @@ final class TransitionalEnrollmentPaymentProjection
         } finally {
             self::finishRecovery($sif,$web,$locks,$primary,$uncertainLock);
         }
+    }
+
+    /** Server-owned configuration only. No constructor/factory callback
+     * from the caller: that could return a workflow bound to another PDO.
+     * The existing workflow reads the committed proof; never call run().
+     */
+    private static function refundWorkflowOnRecoveryConnection(PDO $sif,?array $config):RefundRegistrationWorkflow
+    {
+        self::transaction($sif);
+        if (!is_array($config['refund_registration']??null)
+            ||($config['refund_registration']['transitional_only']??null)!==true)
+            throw new \LogicException('Server transitional refund configuration required');
+        return new RefundRegistrationWorkflow($sif,$config);
     }
 
     /** Read actual server session identity, never an object hash.
