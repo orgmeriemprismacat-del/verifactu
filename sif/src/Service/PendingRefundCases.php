@@ -542,7 +542,7 @@ final class PendingRefundCases
             self::requireValid(($settled['pending_case_id']??null)===$id);
             if ($apply) {
                 $audit=self::settlementAudit($identity,$config,$actor,$settled['uuid_payment']);
-                // Existing intent replay is owned and verified by #1982, never by FAC044.
+                // Existing intent replay is owned and verified by #2182, never by FAC044.
                 $workflow->prepareSettledTransitionalProjection($registration,$audit);
             }
             return;
@@ -618,7 +618,7 @@ final class PendingRefundCases
             WHERE case_id=? FOR UPDATE',[$id])->fetch(PDO::FETCH_ASSOC);
         self::requireValid($after && $after['state']===$state && (int)$after['confirmed_cents']===$confirmed
             && (int)$after['reserved_cents']===$remaining && (int)$after['version']===$version);
-        // UC028 verifies the exact settlement and delegates the durable PREPARE to #1982.
+        // UC028 verifies the exact settlement and delegates the durable PREPARE to #2182.
         // All of this joins the owning SIF transaction: the caller MUST roll back on error.
         // No WEB write, ACK, new REFUND or extra projection journal here.
         $workflow->prepareSettledTransitionalProjection($registration,$audit);
