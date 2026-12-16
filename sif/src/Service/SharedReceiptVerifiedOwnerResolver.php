@@ -17,7 +17,7 @@ final class SharedReceiptVerifiedOwnerResolver
      * @param list<array<string,mixed>> $frozenCoverage
      * @return array{payer:array{type:string,ref:string},owners:array<int,array<string,mixed>>}
      */
-    public function resolve(\PDO $db, array $route, array $frozenCoverage): array
+    public function resolve(\PDO $db, array $route, array $frozenCoverage, bool $includeEvidenceSource = false): array
     {
         if (!$db->inTransaction()) {
             throw SifException::conflict('Shared ownership must be verified in SIF transaction');
@@ -75,6 +75,8 @@ final class SharedReceiptVerifiedOwnerResolver
                 'type' => $ownerType, 'ref' => $ownerRef,
                 'ownership_basis' => $basis, 'evidence_ref' => $evidence,
             ];
+            // Internal opt-in only; preserve the existing consumer's exact output.
+            if ($includeEvidenceSource) $owners[$id]['evidence_source'] = $source;
         }
         $expected = [];
         foreach ($frozenCoverage as $row) {
