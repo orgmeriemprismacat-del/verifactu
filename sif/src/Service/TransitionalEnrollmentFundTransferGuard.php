@@ -289,6 +289,25 @@ final class TransitionalEnrollmentFundTransferGuard
         return $result;
     }
 
+    /** Candidate durable recovery: discover original audit body, take the
+     * existing FLOW/anchor/child locks, and reread the same audit record.
+     * Never regenerate the manifest from residuals or append a missing seal.
+     * The decision reference is not independently authorized by this reader.
+     */
+    public function verifyDurableScopedBatchInTransaction(PDO $db,string $operationKey):array
+    {
+        $initial=TransitionalEnrollmentInvoiceScopeJournal::load($db,$operationKey,false);
+        if ($initial===null) throw new \DomainException('REVIEW: missing original scope audit event');
+        $body=$initial['manifest'];
+        $verified=$this->verifyScopedBatchInTransaction($db,$body['proposal'],$body['payload']);
+        $locked=TransitionalEnrollmentInvoiceScopeJournal::load($db,$operationKey,true);
+        if ($locked!==$initial||$verified['movement_uuids']!==$body['movement_uuids']
+            ||$verified['scope_manifest_sha256']!==$body['proposal']['manifest_sha256'])
+            throw new \DomainException('REVIEW: scope audit or persisted movement set changed');
+        return ['status'=>'REVIEW','executable'=>false,'movement_uuids'=>$verified['movement_uuids'],
+            'audit_event_uuid'=>$initial['event_uuid'],'manifest_sha256'=>$initial['sha256']];
+    }
+
     /** Deterministic manifest: changed roots, parts or payload cannot reuse a batch key. */
     public static function batchChildren(array $payload,array $parts,array $rootsByLot):array
     {
