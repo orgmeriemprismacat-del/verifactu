@@ -129,15 +129,61 @@ final class TransitionalEnrollmentPaymentProjection
         self::transaction($db);
         foreach ($ids as $id) if (!self::id($id)) throw new \DomainException('Invalid enrollment');
         SensitiveDiscountPaymentFence::lockAndAssertIds($db,$ids);
+        $ids=array_values(array_unique($ids));sort($ids,SORT_NUMERIC);
+        // Discover every local event, not only unmatched PREPARE. A local
+        // ACK can conceal an incomplete or invalid multi-enrollment journal.
+        // Locking reads avoid a stale transaction snapshot. Do not acquire
+        // additional FLOW locks while holding journal rows. Deadlocks must
+        // propagate to the owning transaction; no retry here.
+        $discovered=[];
         foreach ($ids as $id) {
-            if (self::rows($db,"SELECT p.UUID_EVENT FROM sif_audit_event p
-                WHERE p.RESOURCE_TYPE=? AND p.RESOURCE_ID=? AND p.ACTION=? AND p.RESULT='PENDING'
-                AND NOT EXISTS (SELECT 1 FROM sif_audit_event a WHERE a.RESOURCE_TYPE=p.RESOURCE_TYPE
-                    AND a.RESOURCE_ID=p.RESOURCE_ID AND a.CORRELATION_ID=p.CORRELATION_ID
-                    AND a.CAUSATION_ID=p.UUID_EVENT AND a.ACTION=? AND a.RESULT='APPLIED')
-                LIMIT 1 FOR UPDATE",[self::RESOURCE,(string)$id,self::PREPARE,self::ACK])!==[])
-                throw new \DomainException('REVIEW: earlier WEB projection pending');
-            $this->assertNoUnprojectedRegisteredRefund($db,$id,$currentRefund);
+            $rows=self::rows($db,'SELECT UUID_EVENT,RESOURCE_ID,CORRELATION_ID
+                FROM sif_audit_event WHERE RESOURCE_TYPE=? AND RESOURCE_ID=?
+                ORDER BY ID LIMIT 1001 FOR UPDATE',[self::RESOURCE,(string)$id]);
+            if (count($rows)>1000)
+                throw new \DomainException('REVIEW: projection history exceeds bounded fence');
+            foreach ($rows as $row) {
+                if ((string)($row['RESOURCE_ID']??'')!==(string)$id
+                    ||!self::uuid($row['UUID_EVENT']??null)
+                    ||!is_string($row['CORRELATION_ID']??null)
+                    ||preg_match('/^[a-f0-9]{64}$/D',$row['CORRELATION_ID'])!==1)
+                    throw new \DomainException('REVIEW: invalid projection history identity');
+                $discovered[$row['CORRELATION_ID']][$id][]=$row['UUID_EVENT'];
+            }
+            if (count($discovered)>1000)
+                throw new \DomainException('REVIEW: excessive distinct projection operations');
+        }
+        ksort($discovered,SORT_STRING);
+        foreach ($discovered as $operation=>$members) {
+            $this->assertCompleteAcknowledgedHistory($db,(string)$operation,$members);
+        }
+        foreach ($ids as $id) $this->assertNoUnprojectedRegisteredRefund($db,$id,$currentRefund);
+    }
+
+    private function assertCompleteAcknowledgedHistory(PDO $db,string $operation,array $members):void
+    {
+        $state=$this->load($db,$operation);
+        self::assertAcknowledgedHistoryMembers($state,$operation,$members);
+    }
+
+    /** The full decoder proves the causal ACK set. Bind discovery back to
+     * that exact decoded operation, including every local event identity.
+     * This is a local fence, not authority to expand the locked FLOW scope.
+     */
+    public static function assertAcknowledgedHistoryMembers(?array $state,string $operation,array $members):void
+    {
+        if ($state===null||($state['acknowledged']??null)!==true
+            ||($state['plan']['operation']??null)!==$operation||$members===[]
+            ||!is_array($state['events']??null)||!is_array($state['ack_events']??null))
+            throw new \DomainException('REVIEW: earlier WEB projection pending or invalid');
+        foreach ($members as $id=>$events) {
+            if (!self::id($id)||!is_array($events)||!array_is_list($events)||count($events)!==2
+                ||!self::uuid($state['events'][$id]??null)||!self::uuid($state['ack_events'][$id]??null))
+                throw new \DomainException('REVIEW: incomplete local projection history');
+            $expected=[$state['events'][$id],$state['ack_events'][$id]];
+            sort($expected,SORT_STRING);sort($events,SORT_STRING);
+            if ($events!==$expected)
+                throw new \DomainException('REVIEW: projection history identities changed');
         }
     }
 
@@ -430,13 +476,13 @@ final class TransitionalEnrollmentPaymentProjection
             } elseif (($record['ACTION']??null)===self::ACK&&($record['RESULT']??null)==='APPLIED'
                 &&count($events)===count($p['rows'])&&isset($events[$id])
                 &&$record['CAUSATION_ID']===$events[$id]&&!isset($acks[$id])) {
-                $acks[$id]=true;
+                $acks[$id]=$uuid;
             } else throw new \DomainException('REVIEW: duplicate or unexpected event');
         }
         if (count($events)!==count($plan['rows'])||($acks!==[]&&count($acks)!==count($events)))
             throw new \DomainException('REVIEW: incomplete journal');
-        ksort($events,SORT_NUMERIC);
-        return ['plan'=>$plan,'events'=>$events,'acknowledged'=>$acks!==[]];
+        ksort($events,SORT_NUMERIC);ksort($acks,SORT_NUMERIC);
+        return ['plan'=>$plan,'events'=>$events,'acknowledged'=>$acks!==[],'ack_events'=>$acks];
     }
 
     /**
