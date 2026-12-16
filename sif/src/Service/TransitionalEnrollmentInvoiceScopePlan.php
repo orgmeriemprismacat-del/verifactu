@@ -80,6 +80,99 @@ final class TransitionalEnrollmentInvoiceScopePlan
         ];
     }
 
+    /** Read-only handoff to the canonical batch writer. Validate the original
+     * proposal against the exact normalized payload; do not infer scopes
+     * from an original invoice or a later residual. No authorization.
+     * $payload is the existing builder's canonical output, not raw HTTP.
+     */
+    public static function writerContract(array $proposal, array $payload): array
+    {
+        $m = $proposal['manifest'] ?? null;
+        if (($proposal['status'] ?? null) !== 'REVIEW' || !is_array($m)
+            || ($m['version'] ?? null) !== 1 || !is_array($m['lots'] ?? null)
+            || !is_string($proposal['manifest_sha256'] ?? null)
+            || !hash_equals(hash('sha256', json_encode($m, JSON_THROW_ON_ERROR)), $proposal['manifest_sha256'])) {
+            throw new \DomainException('REVIEW: invalid original scope proposal');
+        }
+        $parts = []; $roots = []; $proof = [];
+        foreach ($m['lots'] as $lot => $a) {
+            if (!is_array($a)) throw new \DomainException('REVIEW: invalid scope lot');
+            $parts[$lot] = $a['transfer_cents'] ?? null;
+            $roots[$lot] = $a['root_movement_uuid'] ?? null;
+            $proof[$lot] = ['uuid_factura'=>$a['original_invoice_uuid']??null,
+                'line_id'=>$a['original_line_id']??null] + $a;
+        }
+        if (!is_int($m['source_enrollment_id']??null) || !is_int($m['target_enrollment_id']??null)
+            || !is_string($m['source_invoice']??null) || !is_string($m['destination_invoice']??null)
+            || !is_string($m['operation_key']??null) || !is_int($m['amount_cents']??null)
+            || self::prepare($m['source_enrollment_id'],$m['target_enrollment_id'],
+                $m['source_invoice'],$m['destination_invoice'],$m['operation_key'],
+                $m['amount_cents'],$parts,$proof) !== $proposal) {
+            throw new \DomainException('REVIEW: noncanonical scope proposal');
+        }
+        $amount = intdiv($m['amount_cents'],100).'.'.str_pad((string)($m['amount_cents']%100),2,'0',STR_PAD_LEFT);
+        if (($payload['idempotency_key']??null)!==$m['operation_key']
+            ||($payload['id_insc_origin']??null)!==$m['source_enrollment_id']
+            ||($payload['id_insc_destination']??null)!==$m['target_enrollment_id']
+            ||($payload['amount']??null)!==$amount ||($payload['currency']??null)!=='EUR'
+            ||!is_int($payload['order']??null)||$payload['order']<1
+            ||!self::uuid($payload['uuid_operation']??null)
+            ||!is_string($payload['correlation_id']??null)||$payload['correlation_id']===''
+            ||strlen($payload['correlation_id'])>120
+            ||!array_key_exists('notes',$payload)||($payload['notes']!==null&&!is_string($payload['notes']))) {
+            throw new \DomainException('REVIEW: writer payload differs from scope proposal');
+        }
+        // Never allow an extra or contradictory invoice parameter to be dropped.
+        $expectedKeys=['idempotency_key','order','id_insc_origin','id_insc_destination','amount',
+            'currency','uuid_operation','correlation_id','notes'];
+        if (array_diff(array_keys($payload),$expectedKeys)!==[] || count($payload)!==count($expectedKeys))
+            throw new \DomainException('REVIEW: unexpected writer payload fields');
+        $canonical=[];
+        foreach ($expectedKeys as $key) $canonical[$key]=$payload[$key];
+        $canonical+=['source_invoice'=>$m['source_invoice'],'destination_invoice'=>$m['destination_invoice'],
+            'scope_manifest_sha256'=>$proposal['manifest_sha256']];
+        // Reuse the existing anchor, child namespace and per-root grouping.
+        // The shared batch digest binds the full payload including both scopes.
+        $children=TransitionalEnrollmentFundTransferGuard::batchChildren($canonical,$parts,$roots);
+        foreach ($children as &$child) {
+            $child['input']['source_invoice']=$m['source_invoice'];
+            $child['input']['destination_invoice']=$m['destination_invoice'];
+        }
+        unset($child);
+        return ['status'=>'REVIEW','executable'=>false,'scope_manifest_sha256'=>$proposal['manifest_sha256'],
+            'children'=>$children];
+    }
+
+    /** Pure postcondition for each future scoped writer child. The caller
+     * must read the row and its CONSUMES under the owning transaction and
+     * separately prove no reversal, no extra child, and the complete manifest.
+     */
+    public static function assertPersistedChild(array $child,array $row,array $consumed):void
+    {
+        $p=$child['input']??null;
+        if (!is_array($p)||!is_array($child['parts']??null)
+            ||($row['MOVEMENT_TYPE']??null)!=='INTERNAL_TRANSFER'
+            ||!self::uuid($row['UUID_MOVEMENT']??null)
+            ||($row['IDEMPOTENCY_KEY']??null)!==($p['idempotency_key']??null)
+            ||($row['CORRELATION_ID']??null)!==($p['correlation_id']??null)
+            ||(string)($row['ORDRE']??'')!==(string)($p['order']??'')
+            ||(string)($row['ID_INSC_ORIGEN']??'')!==(string)($p['source_enrollment_id']??'')
+            ||(string)($row['ID_INSC_DESTI']??'')!==(string)($p['target_enrollment_id']??'')
+            ||($row['IMPORT']??null)!==($p['amount']??null)
+            ||($row['CURRENCY']??null)!=='EUR'
+            ||!self::uuid($p['source_invoice']??null)||!self::uuid($p['destination_invoice']??null)
+            ||($row['SOURCE_UUID_FACTURA']??null)!==$p['source_invoice']
+            ||($row['DESTINATION_UUID_FACTURA']??null)!==$p['destination_invoice']
+            ||!self::uuid($p['uuid_operation']??null)
+            ||($row['UUID_OPERATION']??null)!==$p['uuid_operation']) {
+            throw new \DomainException('REVIEW: persisted scoped child differs from manifest');
+        }
+        foreach (['UUID_PAYMENT','UUID_CREDIT','UUID_FACTURA','ID_FACTURA_LINIA'] as $key)
+            if (!array_key_exists($key,$row)||$row[$key]!==null)
+                throw new \DomainException('REVIEW: scoped transfer is not a new receipt or invoice');
+        TransitionalEnrollmentFundTransferGuard::assertSamePlan($child['parts'],$consumed);
+    }
+
     private static function uuid(mixed $id): bool
     {
         return is_string($id)
