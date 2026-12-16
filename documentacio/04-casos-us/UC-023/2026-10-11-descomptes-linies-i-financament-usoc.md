@@ -92,3 +92,18 @@ Això elimina l'ambigüitat del sol `TIPUS_DESC=4`. Les files històriques no es
 reclassifiquen automàticament. La distribució econòmica alumne/USOC queda acordada;
 si el conveni exigeix una forma fiscal documental diferent, cal nova decisió fiscal,
 sense convertir la part d'USOC en descompte fictici.
+
+
+## 7. Incidència Carnet Jove (17/11/2026) — aplicació del contracte existent
+
+**Origen:** factura amb `TIPUS_DESC=2` que mostra una única línia per l'import NET (58,00 €) i no acredita per separat el preu original del curs i el descompte Carnet Jove.
+
+**Causa al codi:** `LegacyCourseSnapshotRepository::loadCourseContextByIdpag()` ja llegia snapshots de promocions i d'afiliació USOC, però no reconstruïa la tarifa històrica del Carnet Jove. `LegacyCourseInvoicePayloadBuilder` i `InvoiceDiscountLineSplitter` ja creen les dues línies si el context inclou un descompte contrastat. Això és una **correcció de la regla ja aprovada DEC-FRAC-2026-10-11-03**, no una decisió fiscal nova.
+
+**Solució candidata:** quan la inscripció WEB té `TIPUS_DESC=2` i `VALID_DESC=1`, recuperar exclusivament des de WEB la tarifa `preu.IMPORT` i el preu reduït `descomptes.PREU` amb `TIPUS=2`, `ID_PREU`, curs/hores, mes i vigència a `inscripcions.DATA_INSC`. Exigir resultats únics i coherència exacta amb `A_PAGAR`, congelar `base`, `amount`, `origin=CARNET_JOVE` i `text=Descompte Carnet Jove` al snapshot de l'intent. Davant dades absents, ambigües o canviades, rebutjar l'emissió sense substituir-les pel preu NET ni per la tarifa actual. No superposar un cupó separat sense composició expressament aprovada.
+
+**Reutilització fiscal:** el `LegacyCourseInvoicePayloadBuilder` existent crida `InvoiceDiscountLineSplitter`, i el repartiment entre fraccions segueix `CourseInstallmentDiscountAllocator`; el segon concepte és negatiu, sense crear una segona matrícula ni una segona obligació. El total NET i l'exempció E1 es conserven.
+
+**Límits:** cap canvi de Redsys, import cobrat, idempotència, hash, cua AEAT o generació de PDF; cap modificació de `factura_linia` de factures ja emeses. La factura de 58,00 € existent requereix identificar-ne UUID, estat AEAT i línies reals abans de decidir la via fiscal de regularització; no reemetre ni sobreescriure el PDF automàticament.
+
+**Proves:** unitàries sintètiques de lectura/partició, tarifa absent o duplicada, import discordant i estat no aprovat. Lint PHP del lector i cinc comprovacions sintètiques de la política de preu executades localment amb PASS. **No executats** encara: suite completa del repositori, MySQL 8 real, Redsys HTTP, PDF, AEAT i FTP de DEV/PRE. Cal comprovar les dues línies persistides a `factura_linia` i el PDF d'una nova emissió sintètica abans de desplegar.
