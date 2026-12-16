@@ -52,6 +52,38 @@ final class TransitionalProjectionPrepareReadbackTest
         }
     }
 
+    public function testReplayReusesExactIntentAndRejectsChangedOrMissingIntent():void
+    {
+        $db=new PrepareReadbackPdo();$plan=self::plan();self::persist($db,$plan);
+        $db->publicReplay=true;
+        $projection=new Projection();$baseline=[17=>['idpag'=>11,'before_cents'=>5000],18=>['idpag'=>12,'before_cents'=>1000]];
+        $journal=$db->journal;
+        Assert::same($plan,$projection->prepareTransfer($db,$plan['movements'],$baseline,[],true));
+        Assert::same($journal,$db->journal);
+        Assert::same(['savepoint','release'],$db->commands);
+        Assert::same(2,count($db->inserted));
+        $changed=$baseline;$changed[17]['before_cents']=6000;
+        Assert::throws(\DomainException::class,fn()=>$projection->prepareTransfer($db,$plan['movements'],$changed,[],true));
+        Assert::same($journal,$db->journal);
+        $db->journal=[];
+        Assert::throws(\DomainException::class,fn()=>$projection->prepareTransfer($db,$plan['movements'],$baseline,[],true));
+        Assert::same([],$db->journal);
+        Assert::same(2,count($db->inserted));
+        Assert::same(true,$db->inTransaction());
+    }
+
+    public function testSavepointCleanupFailurePreservesPrimaryAndRequiresOwnerRollback():void
+    {
+        foreach (['rollback_false','rollback_throw','release_throw'] as $failure) {
+            $db=new PrepareReadbackPdo('missing_second');$db->cleanupFault=$failure;
+            $e=Assert::throws(\RuntimeException::class,fn()=>self::persist($db,self::plan()));
+            Assert::same('Intent rollback failed; rollback owning transaction',$e->getMessage());
+            Assert::same(true,$e->getPrevious() instanceof \DomainException);
+            Assert::same(true,$db->inTransaction());
+            Assert::same(0,$db->commits);
+        }
+    }
+
     public function testPrepareRequiresOwningTransaction():void
     {
         $db=new PrepareReadbackPdo();$db->active=false;
@@ -63,7 +95,8 @@ final class TransitionalProjectionPrepareReadbackTest
 
 final class PrepareReadbackPdo extends PDO
 {
-    public bool $active=true;
+    public bool $active=true,$publicReplay=false;
+    public ?string $cleanupFault=null;
     public int $commits=0;
     public string $outerWork='preserved';
     public array $journal=[],$inserted=[],$commands=[];
@@ -79,9 +112,12 @@ final class PrepareReadbackPdo extends PDO
             $this->savepoint=substr($statement,10);$this->backup=$this->journal;$this->commands[]='savepoint';return 0;
         }
         if ($this->savepoint!==null&&$statement==='ROLLBACK TO SAVEPOINT '.$this->savepoint) {
+            if ($this->cleanupFault==='rollback_false') return false;
+            if ($this->cleanupFault==='rollback_throw') throw new \PDOException('Simulated rollback failure');
             $this->journal=$this->backup;$this->commands[]='rollback';return 0;
         }
         if ($this->savepoint!==null&&$statement==='RELEASE SAVEPOINT '.$this->savepoint) {
+            if ($this->cleanupFault==='release_throw') throw new \PDOException('Simulated release failure');
             $this->savepoint=null;$this->backup=null;$this->commands[]='release';return 0;
         }
         throw new \LogicException('Unexpected savepoint command');
@@ -89,6 +125,16 @@ final class PrepareReadbackPdo extends PDO
     public function prepare(string $query,array $options=[]):PDOStatement|false
     {
         return new PrepareReadbackStatement(function(array $args) use ($query):array {
+            if ($this->publicReplay) {
+                if (str_contains($query,'FROM commercial_operation')) return [];
+                if (str_contains($query,'INSERT IGNORE INTO enrollment_payment_flow_lock')) return [];
+                if (str_contains($query,'FROM enrollment_payment_flow_lock')) return [[$args[1]]];
+                if (str_contains($query,'SELECT m.* FROM enrollment_fund_movement')) return [[
+                    'UUID_MOVEMENT'=>$args[0],'MOVEMENT_TYPE'=>'INTERNAL_TRANSFER','ID_INSC_ORIGEN'=>17,
+                    'ID_INSC_DESTI'=>18,'IMPORT'=>'30.00','CURRENCY'=>'EUR','UUID_CREDIT'=>null,
+                    'SOURCE_UUID_FACTURA'=>null,'DESTINATION_UUID_FACTURA'=>null]];
+                if (str_contains($query,'FROM sif_audit_event')&&str_contains($query,'CORRELATION_ID=?')) return $this->journal;
+            }
             if (str_starts_with($query,'INSERT INTO sif_audit_event')) {
                 if (!$this->active||$this->savepoint===null||$args[4]!=='FUND_PROJECTION_PREPARED')
                     throw new \LogicException('Unexpected audit write');
@@ -128,4 +174,6 @@ final class PrepareReadbackStatement extends PDOStatement
     public function __construct(private \Closure $read) {}
     public function execute(?array $params=null):bool {$this->rows=($this->read)($params??[]);return true;}
     public function fetchAll(int $mode=PDO::FETCH_DEFAULT,mixed ...$args):array {return $this->rows;}
+    public function fetchColumn(int $column=0):mixed {return array_values($this->rows[0]??[])[$column]??false;}
+    public function errorCode():?string {return '00000';}
 }
