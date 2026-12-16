@@ -160,4 +160,40 @@ final class TransitionalEnrollmentFundSnapshotTest
             Assert::same(true,$failed);
         }
     }
+
+    public function testMonetaryCategoriesSeparateRefundsFromOtherExits():void
+    {
+        $ids=array_map(static fn(int $i):string=>sprintf('00000000-0000-4000-8000-%012d',$i),range(1,6));
+        [$a,$b,$c,$d,$e,$f]=$ids;
+        $credits=[$a=>10000,$b=>2000];$debits=[$c=>1500,$d=>3000,$e=>1000,$f=>500];
+        $types=[$a=>'EXTERNAL_ALLOCATION',$b=>'INTERNAL_TRANSFER',$c=>'INTERNAL_TRANSFER',
+            $d=>'REFUND_EXIT',$e=>'CREDIT_CREATE',$f=>'NON_RETURN_EXIT'];
+        $r=Snapshot::movementDiagnostic($credits,$debits,$types,6000);
+        Assert::same(10000,$r['direct_allocation_cents']);
+        Assert::same(2000,$r['incoming_transfer_cents']);
+        Assert::same(1500,$r['outgoing_transfer_cents']);
+        Assert::same(3000,$r['registered_refund_exit_cents']);
+        Assert::same(1000,$r['credit_create_exit_cents']);
+        Assert::same(500,$r['non_return_exit_cents']);
+        Assert::same(6000,$r['ledger_residual_cents']);
+        Assert::same(null,$r['external_refund_confirmed_cents']);
+        Assert::same(null,$r['effective_fiscal_coverage_cents']);
+        Assert::same(false,$r['executable']);
+        Assert::same(0,Snapshot::movementDiagnostic([],[],[],0)['registered_refund_exit_cents']);
+        Assert::same(null,Snapshot::movementDiagnostic([],[],[],0)['external_refund_confirmed_cents']);
+        foreach ([
+            [$credits,$debits,$types,6001],
+            [$credits,$debits,[$d=>'INTERNAL_TRANSFER']+array_diff_key($types,[$f=>true]),6000],
+            [$credits,$debits,[$a=>'REFUND_EXIT']+$types,6000],
+            [$credits,$debits,[$d=>'EXTERNAL_ALLOCATION']+$types,6000],
+            [$credits,$debits,[$d=>'COMPENSATION_ALLOCATION']+$types,6000],
+            [$credits,$debits,$types+['extra'=>'REFUND_EXIT'],6000],
+            [$credits,[$a=>10000]+$debits,$types,0],
+            [[$a=>PHP_INT_MAX,$b=>1],[],[$a=>'EXTERNAL_ALLOCATION',$b=>'INTERNAL_TRANSFER'],0],
+        ] as [$cr,$dr,$t,$ledger]) {
+            $failed=false;
+            try {Snapshot::movementDiagnostic($cr,$dr,$t,$ledger);} catch (\DomainException) {$failed=true;}
+            Assert::same(true,$failed);
+        }
+    }
 }
