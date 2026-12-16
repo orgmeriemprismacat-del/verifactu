@@ -48,3 +48,6 @@ PHP CLI **8.4.24**, còpies temporals de GitHub amb git hash-object concordant; 
 
 ## Conciliació 15/12 amb #2194 i #2197
 El lector aporta p.COGNOMS i el build els passa com surname; manté IDPAG i TIPUS_INSC verificats al snapshot individual (idpag/enrollment_type). prepare() compon el productor real amb el renderer de #2194 i la resolució comuna PAY una sola vegada per matrícula, sense enviaments ni mutacions. Les fixtures actualitzades inclouen noms i identificadors. No s'han executat les proves d'aquest increment; la prova anterior no acredita aquest nou head. Pendent el resolutor autoritzat i el propietari de staging/ACK de #2195, no inventar un registre. Workspace #2197 apilada #2165; encara desactivat. Cap merge/deploy.
+
+## 16/12 — composició i imports
+Validació de coherència dels imports autoritzats: pendent=max(0,total-cobrat), no calcular la font monetària ni alterar PAGAMENT. Prova focalitzada PHP8.4.24 lint i 14/14 PASS sobre els tres mètodes exactes contrastats (FNV-1a build b741df4b, studentEligible 4fba9fe5, validateIntent 167c93df). No prova classe/suite completa ni SQL. #2194 conserva PENDENT independent dels apartats d'avisos d'alumnes. Composició QA a `integration/cur010-comunicacions-20261216` @55773453, prova conjunta preparada no executada. Sense staging/ACK canònic ni executor real, NO-GO.
