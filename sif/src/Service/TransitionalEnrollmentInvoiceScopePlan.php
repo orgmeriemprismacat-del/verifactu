@@ -173,6 +173,55 @@ final class TransitionalEnrollmentInvoiceScopePlan
         TransitionalEnrollmentFundTransferGuard::assertSamePlan($child['parts'],$consumed);
     }
 
+    /** Read-only replay/postcondition over the complete persisted batch.
+     * Records must come from an exhaustive locked read of the anchor and
+     * reserved child namespace, including reversal checks and raw provenance.
+     * Never reconstruct the proposal from current residuals. No DB writes.
+     */
+    public static function verifyPersistedBatch(array $proposal,array $payload,array $records):array
+    {
+        $contract=self::writerContract($proposal,$payload);
+        $children=$contract['children'];
+        if (!array_is_list($records)||count($records)!==count($children))
+            throw new \DomainException('REVIEW: incomplete or extra scoped batch children');
+        $seenKeys=[];$seenMovements=[];$verified=[];
+        foreach ($records as $record) {
+            if (!is_array($record)||!is_array($record['movement']??null)
+                ||($record['reversed']??null)!==false
+                ||!is_array($record['consumes']??null)||!array_is_list($record['consumes'])
+                ||count($record['consumes'])>256)
+                throw new \DomainException('REVIEW: missing scoped child or reversal proof');
+            $row=$record['movement'];
+            $key=$row['IDEMPOTENCY_KEY']??null;
+            $uuid=$row['UUID_MOVEMENT']??null;
+            if (!is_string($key)||!isset($children[$key])||isset($seenKeys[$key])
+                ||!self::uuid($uuid)||isset($seenMovements[$uuid]))
+                throw new \DomainException('REVIEW: duplicate or unexpected scoped child');
+            $consumed=[];
+            foreach ($record['consumes'] as $edge) {
+                if (!is_array($edge)) throw new \DomainException('REVIEW: invalid provenance row');
+                $lot=$edge['UUID_SOURCE_MOVEMENT']??null;
+                $amount=$edge['IMPORT']??null;
+                if (($edge['UUID_MOVEMENT']??null)!==$uuid||($edge['RELATION_TYPE']??null)!=='CONSUMES'
+                    ||!self::uuid($lot)||isset($consumed[$lot])||!is_string($amount)
+                    ||preg_match('/^([0-9]{1,10})\.([0-9]{2})$/D',$amount,$m)!==1)
+                    throw new \DomainException('REVIEW: invalid or duplicate scoped provenance');
+                $cents=(int)$m[1]*100+(int)$m[2];
+                if ($cents<=0) throw new \DomainException('REVIEW: invalid scoped provenance amount');
+                $consumed[$lot]=$cents;
+            }
+            self::assertPersistedChild($children[$key],$row,$consumed);
+            $seenKeys[$key]=true;$seenMovements[$uuid]=true;
+            $verified[$key]=$uuid;
+        }
+        if (array_diff_key($children,$seenKeys)!==[])
+            throw new \DomainException('REVIEW: missing scoped child');
+        $ordered=[];
+        foreach ($children as $key=>$child) $ordered[]=$verified[$key];
+        return ['status'=>'REVIEW','executable'=>false,
+            'scope_manifest_sha256'=>$contract['scope_manifest_sha256'],'movement_uuids'=>$ordered];
+    }
+
     private static function uuid(mixed $id): bool
     {
         return is_string($id)
