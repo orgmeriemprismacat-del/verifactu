@@ -619,8 +619,19 @@ final class TransitionalEnrollmentPaymentProjection
             if (!$web->commit()) throw new \RuntimeException('WEB commit uncertain; recover same intent');
             $phase='WEB_COMMITTED';
             self::assertRecoverySessions($sif,$web,$sessions,$locks);
-            foreach ($p['rows'] as $row) $this->append($sif,$audit,$p,$row,self::ACK,'APPLIED',$state['events'][$row['enrollment_id']]);
+            $ackEvents=[];
+            foreach ($p['rows'] as $row) {
+                $id=$row['enrollment_id'];
+                $ackEvents[$id]=$this->append($sif,$audit,$p,$row,self::ACK,'APPLIED',$state['events'][$id]);
+            }
+            // Validate the entire causal journal in the owning transaction.
+            // An acknowledged INSERT alone is not the final postcondition.
+            $confirmed=$this->load($sif,$operation);
+            if ($confirmed===null||!$confirmed['acknowledged']||$confirmed['plan']!==$p
+                ||$confirmed['events']!==$state['events']||$confirmed['ack_events']!==$ackEvents)
+                throw new \DomainException('REVIEW: persisted projection ACK differs');
             self::assertRecoverySessions($sif,$web,$sessions,$locks);
+            self::transaction($sif);
             $phase='ACK_COMMIT_UNCERTAIN';
             if (!$sif->commit()) throw new \RuntimeException('SIF ACK uncertain; recover same intent');
             $phase='ACK_CONFIRMED';
@@ -832,9 +843,9 @@ final class TransitionalEnrollmentPaymentProjection
                 throw new \DomainException('REVIEW: ledger differs from absolute target');
         }
     }
-    private function append(PDO $db,array $audit,array $p,array $row,string $action,string $result,?string $cause):void
+    private function append(PDO $db,array $audit,array $p,array $row,string $action,string $result,?string $cause):string
     {
-        (new SifAuditEventRepository())->append($db,array_replace($audit,[
+        return (new SifAuditEventRepository())->append($db,array_replace($audit,[
             'correlation_id'=>$p['operation'],'causation_id'=>$cause,'action'=>$action,'result'=>$result,
             'resource_type'=>self::RESOURCE,'resource_id'=>(string)$row['enrollment_id'],
             'changeset'=>$p,'before_hash'=>null,'after_hash'=>$p['sha256'],
