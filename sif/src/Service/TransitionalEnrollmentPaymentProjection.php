@@ -379,9 +379,14 @@ final class TransitionalEnrollmentPaymentProjection
             self::transaction($db);
             if ($db->exec('RELEASE SAVEPOINT '.$sp)===false) throw new \RuntimeException('Intent savepoint release failed');
         } catch (\Throwable $e) {
-            if ($db->inTransaction()) {
-                if ($db->exec('ROLLBACK TO SAVEPOINT '.$sp)===false||$db->exec('RELEASE SAVEPOINT '.$sp)===false)
-                    throw new \RuntimeException('Intent rollback failed; rollback owning transaction',0,$e);
+            try {
+                if (!$db->inTransaction()
+                    ||$db->exec('ROLLBACK TO SAVEPOINT '.$sp)===false
+                    ||$db->exec('RELEASE SAVEPOINT '.$sp)===false
+                    ||!$db->inTransaction())
+                    throw new \RuntimeException('Intent savepoint cleanup uncertain');
+            } catch (\Throwable $cleanup) {
+                throw new \RuntimeException('Intent rollback failed; rollback owning transaction',0,$e);
             }
             throw $e;
         }
