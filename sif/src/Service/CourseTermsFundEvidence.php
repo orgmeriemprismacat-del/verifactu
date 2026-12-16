@@ -123,10 +123,10 @@ final class CourseTermsFundEvidence
                     'remaining_cents'=>$root['remaining_cents'],
                 ];
                 if (!class_exists(TransitionalEnrollmentCommercialEvidence::class)
-                    || TransitionalEnrollmentCommercialEvidence::verifiedOwner($lot,$root,$source,null,$proof)===null
-                    || $approvalCurrent($sif,$web,$proof)!==true) return [];
+                    || TransitionalEnrollmentCommercialEvidence::verifiedOwner($lot,$root,$source,null,$proof)===null) return [];
+                $current=$approvalCurrent($sif,$web,$proof);
                 self::assertOwnershipScope($sif,$web);
-                return $proof;
+                return $current===true?$proof:[];
             } catch (\DomainException $e) {
                 self::assertOwnershipScope($sif,$web);
                 return [];
