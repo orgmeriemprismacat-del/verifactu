@@ -38,8 +38,14 @@ rejects(fn()=>IntranetCourseStateCommand::parse('{'),422);
 rejects(fn()=>IntranetCourseStateCommand::parse(str_repeat('x',8193)),413);
 foreach (['prepare','resume','status'] as $action)
     rejects(fn()=>IntranetCourseStateCommand::parse(json_encode(['action'=>$action,'edition'=>$edition,'operation_id'=>$id])),422);
-// No runtime adapter: a valid command cannot accidentally perform any write.
-$fake=new class extends PDO {public function __construct() {} };
+// Invalid runtime connection: a valid command cannot accidentally write to another DB.
+$fake=new class extends PDO {
+    public function __construct() {}
+    public function inTransaction():bool {return false;}
+    public function getAttribute(int $attribute):mixed {
+        return $attribute===PDO::ATTR_DRIVER_NAME?'invalid':PDO::ERRMODE_EXCEPTION;
+    }
+};
 $manager=new IntranetCourseStateManager($fake);
 rejects(fn()=> $manager->confirm('operator',$edition,'ACTIU','ANUL·LAT','',$id,null),503);
 rejects(fn()=> $manager->confirm('operator',$edition,'ACTIU','ANUL·LAT','',$id,'invalid'),422);
