@@ -321,6 +321,7 @@ final class TransitionalEnrollmentPaymentProjection
             $m=$rows[0];$o=(int)$m['ID_INSC_ORIGEN'];$n=self::cents($m['IMPORT']);
             if ($m['CURRENCY']!=='EUR'||($m['UUID_CREDIT']??null)!==null
                 ||$m['MOVEMENT_TYPE']!==($kind==='TRANSFER'?'INTERNAL_TRANSFER':'REFUND_EXIT')
+                ||($kind==='TRANSFER'&&(($m['SOURCE_UUID_FACTURA']??null)!==null||($m['DESTINATION_UUID_FACTURA']??null)!==null))
                 ||($kind==='REFUND'&&($m['UUID_PAYMENT']!==($refund['uuid_payment']??null)||$m['ID_INSC_DESTI']!==null)))
                 throw new \DomainException('REVIEW: incompatible projection movement');
             $out[]=['movement_uuid'=>$uuid,'origin'=>$o,'destination'=>$kind==='TRANSFER'?(int)$m['ID_INSC_DESTI']:null,'cents'=>$n];
