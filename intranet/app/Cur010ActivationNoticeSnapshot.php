@@ -211,8 +211,10 @@ final class Cur010ActivationNoticeSnapshot
         };
         if (getenv('SIF_ENV')!==$environment || $web->query('SELECT DATABASE()')->fetchColumn()!==$schema)
             throw new DomainException('CUR010_MAIL_ENVIRONMENT_REVIEW');
-        $target=array_flip(self::STATES)[$command['to']??'']??null;
-        $origin=array_flip(self::STATES)[$command['from']??'']??null;
+        // PHP casts numeric array keys to integers; the legacy state is a string.
+        $states=array_flip(self::STATES);
+        $target=isset($states[$command['to']??''])?(string)$states[$command['to']]:null;
+        $origin=isset($states[$command['from']??''])?(string)$states[$command['from']]:null;
         $edition=$command['edition']??[];
         $matches=static function(PDO $db,array $intent) use($command,$target,$origin,$edition):bool {
             return $db->inTransaction()
