@@ -14,6 +14,7 @@
     let edition = null;
     let impactRequest = null;
     let impact = null;
+    let saving = false;
     const clearImpact = () => {
         impactRequest?.abort(); impactRequest = null; impact = null;
         const panel = root.querySelector('#course-status-impact');
@@ -95,14 +96,17 @@
                 button.disabled = !root.querySelector('#course-status-preview-csrf');
                 action.append(button);
             } else {
-                action.textContent = change.from === '0'
-                    ? 'Reactivació: handler pendent'
+                action.textContent = root.querySelector('#guardar-canvis-envia')?.dataset.writeReady==='1'
+                    ? 'Canvi acadèmic · comunicats DEV sense enviament real'
                     : 'Canvi acadèmic: integració pendent';
             }
             tr.append(action); tbody.append(tr);
         }
         count.textContent = proposals.size + ' proposta/es locals · cap canvi desat';
         preview.hidden = proposals.size === 0;
+        const save=root.querySelector('#guardar-canvis-envia');
+        if(save) save.disabled=saving || save.dataset.writeReady!=='1' || !edition || proposals.size===0
+            || [...proposals.values()].some(change=>change.to==='0');
     };
     const paintStates = () => {
         const enabled = root.querySelector('#course-status-simulation')?.checked === true;
@@ -223,12 +227,64 @@
             if (active === controller) result.removeAttribute('aria-busy');
         }
     };
+    const saveOrdinary = async () => {
+        const save=root.querySelector('#guardar-canvis-envia');
+        const resultNode=root.querySelector('#course-status-save-result');
+        const csrf=root.querySelector('#course-status-preview-csrf')?.value;
+        if(saving || !save || save.disabled || save.dataset.writeReady!=='1' || !resultNode
+            || !edition || !/^[a-f0-9]{64}$/.test(csrf??'') || !globalThis.crypto?.randomUUID) return;
+        const [any,mes]=JSON.parse(edition);
+        const changes=[...proposals.entries()];
+        if(!/^20[0-9]{2}$/.test(any) || !/^(0[1-9]|1[0-2])$/.test(mes)
+            || changes.length===0 || changes.some(([code,change])=>! /^[A-Za-z0-9_-]{1,50}$/.test(code)
+                || change.to==='0' || !cycle.includes(change.from) || !['1','P'].includes(change.to)
+                || change.from===change.to || rows.get(code)?.from!==change.from)) return;
+        if(!window.confirm('Confirmes '+changes.length+' canvis acadèmics? En DEV no s’enviaran correus reals.')) return;
+        saving=true; clearImpact(); save.disabled=true;
+        const controls=[...root.querySelectorAll('button,input,select')].filter(el=>!el.disabled);
+        controls.forEach(el=>el.disabled=true);
+        const results=[];
+        try {
+            for(const [code,change] of changes) {
+                try {
+                    const response=await fetch('/ajax/cursos/desarCanvisEstatEnviarMsg.php',{
+                        method: 'POST', credentials:'same-origin',cache:'no-store',
+                        headers:{'Content-Type':'application/json','Accept':'application/json','X-Requested-With':'XMLHttpRequest','X-CSRF-Token':csrf},
+                        body:JSON.stringify({action:'confirm',edition:{any,mes,curs:code},from:labels[change.from],to:labels[change.to],
+                            reason:'',request_id:crypto.randomUUID().replace(/-/g,''),fingerprint:null,confirmed:true})
+                    });
+                    if(!response.ok || !response.headers.get('content-type')?.includes('application/json'))
+                        throw new Error('Canvi no acreditat (HTTP '+response.status+').');
+                    const r=await response.json();
+                    if(r.status==='ACADEMIC_APPLIED' && r.changed===true && r.state===labels[change.to]) {
+                        const counts=r.communications;
+                        if(!counts || !['selected','accepted','qa','review','not_sent'].every(k=>Number.isSafeInteger(counts[k]) && counts[k]>=0)
+                            || counts.accepted+counts.qa+counts.review+counts.not_sent!==counts.selected)
+                            throw new Error('Resultat acadèmic rebut, comunicats no acreditats.');
+                        results.push(code+': estat '+r.state+' desat. Avisos: '+counts.accepted+' acceptats, '+counts.qa+' QA, '+counts.review+' a revisar, '+counts.not_sent+' no enviats.');
+                    } else if(['ALREADY_TARGET','STALE_EDITION'].includes(r.status) && r.changed===false) {
+                        results.push(code+': estat actualitzat per una altra operació; cap comunicat reenviat.');
+                    } else throw new Error('Resultat no acreditat.');
+                } catch(error) {
+                    results.push(code+': '+(error.message||'Resposta desconeguda.')+' Comprova l’estat abans de repetir. La resta de canvis no s’han executat.');
+                    break; // Never retry an uncertain academic command automatically.
+                }
+            }
+        } finally {
+            saving=false; controls.forEach(el=>el.disabled=false);
+            proposals.clear(); resultNode.textContent=results.join(' | ');
+            paintStates(); search();
+        }
+    };
     root.addEventListener('submit', event => {
         if (event.target.id !== 'course-status-search') return;
         event.preventDefault();
+        if(saving) return;
         order = 'codi'; asc = '1'; search();
     });
     root.addEventListener('click', event => {
+        if(saving) return;
+        if(event.target.closest('#guardar-canvis-envia')) { saveOrdinary(); return; }
         const impactButton = event.target.closest('button[data-course-impact-code]');
         if (impactButton) { previewCancellation(impactButton.dataset.courseImpactCode); return; }
         if (event.target.closest('#course-status-reset')) {
@@ -255,6 +311,7 @@
         asc = next === order && asc === '1' ? '0' : '1'; order = next; search();
     });
     root.addEventListener('change', event => {
+        if(saving) return;
         if (event.target.id === 'course-status-simulation') {
             if (!event.target.checked) resetProposals('Simulació desactivada. Cap canvi desat.');
             else { paintStates(); notice('Clica un estat per simular ACTIU → PENDENT → ANUL·LAT → ACTIU.'); }
