@@ -60,15 +60,17 @@ $ready=function(PDO $tx,array $command) use($id,$ed): bool {
     $tx->events[]='READY';return true;
 };
 $notices=[];
-$notice=function(PDO $tx,array $row) use (&$notices):void {
-    eq($tx->inTransaction(),true,'notice inside transaction');
-    $notices[]=$row;$tx->events[]='NOTICE_STAGED';
+$notice=function(PDO $tx,array $command,array $rows) use (&$notices):array {
+    eq($tx->inTransaction(),false,'delivery outside transaction');
+    eq(end($tx->events),'COMMIT','delivery after commit');
+    $notices=$rows;$tx->events[]='NOTICES_DELIVERED';
+    return ['accepted'=>0,'qa'=>count($rows),'review'=>0,'not_sent'=>0];
 };
 $db=new CourseStateCompositionDb([...$pendingSteps,$state('P')]);
 $m=new IntranetCourseStateManager($db,$notice,$ready);
 $result=$m->confirm('operator',$ed,'ACTIU','PENDENT','',$id,null);
-eq($result,['status'=>'ACADEMIC_APPLIED','state'=>'PENDENT','changed'=>true,'notices_staged'=>1,'request_id'=>$id],'pending result');
-eq($db->steps,[],'pending SQL consumed');eq(end($db->events),'COMMIT','committed after final state');
+eq($result,['status'=>'ACADEMIC_APPLIED','state'=>'PENDENT','changed'=>true,'communications'=>['selected'=>1,'accepted'=>0,'qa'=>1,'review'=>0,'not_sent'=>0],'request_id'=>$id],'pending result');
+eq($db->steps,[],'pending SQL consumed');eq(end($db->events),'NOTICES_DELIVERED','delivered after commit');
 eq($notices[0]['type'],'TUTOR_PENDING','notice type');eq($notices[0]['event_id'],$id,'notice correlation');
 
 $activeSteps=[$engines,$state('P'),$stage('P'),['SELECT codi_udg FROM cursos',$legacy,[['codi_udg'=>'#']]],$tutor,
@@ -78,8 +80,8 @@ $activeSteps=[$engines,$state('P'),$stage('P'),['SELECT codi_udg FROM cursos',$l
 $db=new CourseStateCompositionDb($activeSteps);$notices=[];
 $m=new IntranetCourseStateManager($db,$notice,$ready);
 $result=$m->confirm('operator',$ed,'PENDENT','ACTIU','',$id,null);
-eq($result['notices_staged'],2,'active count');eq(array_column($notices,'type'),['TUTOR_ACTIVATED','STUDENT_ACTIVATED'],'active notices');
-eq($db->steps,[],'active SQL consumed');eq(end($db->events),'COMMIT','active commit');
+eq($result['communications']['selected'],2,'active count');eq(array_column($notices,'type'),['TUTOR_ACTIVATED','STUDENT_ACTIVATED'],'active notices');
+eq($db->steps,[],'active SQL consumed');eq(end($db->events),'NOTICES_DELIVERED','active commit and delivery');
 
 // The existing approved academic reopening uses the SAME handler.
 // No cancelled enrollment is revived. An X row never enters the notice selector.
@@ -98,7 +100,7 @@ foreach (['1'=>'ACTIU','P'=>'PENDENT'] as $target=>$label) {
     eq($notices[0]['previous_state'],'0','real cancelled origin');
     eq($notices[0]['target_state'],$target,'reopen target');
     eq($db->steps,[],'reopen uses only expected academic SQL');
-    eq(end($db->events),'COMMIT','reopen committed');
+    eq(end($db->events),'NOTICES_DELIVERED','reopen committed');
 }
 
 $never=fn()=>throw new LogicException('Unexpected port call');
@@ -108,15 +110,30 @@ foreach (['P'=>'ALREADY_TARGET','0'=>'STALE_EDITION'] as $s=>$status) {
     eq($m->confirm('operator',$ed,'ACTIU','PENDENT','',$id,null)['status'],$status,'replay or stale');
     eq($db->steps,[],'no further SQL');eq(end($db->events),'ROLLBACK','no change');
 }
-$db=new CourseStateCompositionDb($pendingSteps);
-$m=new IntranetCourseStateManager($db,fn()=>throw new RuntimeException('staging failed'),$ready);
-try { $m->confirm('operator',$ed,'ACTIU','PENDENT','',$id,null); throw new LogicException('Expected failure'); }
-catch (RuntimeException $ex) { eq($ex->getMessage(),'staging failed','notice exception'); }
-eq(end($db->events),'ROLLBACK','notice failure rollback');eq($db->steps,[],'no final read after failed staging');
+$db=new CourseStateCompositionDb([...$pendingSteps,$state('P')]);
+$m=new IntranetCourseStateManager($db,fn()=>throw new RuntimeException('SMTP uncertain'),$ready);
+$result=$m->confirm('operator',$ed,'ACTIU','PENDENT','',$id,null);
+eq($result['changed'],true,'SMTP failure preserves academic change');
+eq($result['communications'],['selected'=>1,'accepted'=>0,'qa'=>0,'review'=>1,'not_sent'=>0],'uncertain result');
+eq(end($db->events),'COMMIT','no rollback after SMTP failure');
+eq($db->steps,[],'all academic SQL consumed');
+
+$db=new CourseStateCompositionDb([...$pendingSteps,$state('P')]);
+$m=new IntranetCourseStateManager($db,null,$ready);
+$result=$m->confirm('operator',$ed,'ACTIU','PENDENT','',$id,null);
+eq($result['changed'],true,'missing sender does not block');
+eq($result['communications'],['selected'=>1,'accepted'=>0,'qa'=>0,'review'=>0,'not_sent'=>1],'not sent');
+eq(end($db->events),'COMMIT','academic commit without sender');
+
+$db=new CourseStateCompositionDb([...$pendingSteps,$state('P')]);
+$m=new IntranetCourseStateManager($db,fn()=>['accepted'=>2,'qa'=>0,'review'=>0,'not_sent'=>0],$ready);
+$result=$m->confirm('operator',$ed,'ACTIU','PENDENT','',$id,null);
+eq($result['communications']['review'],1,'invalid sender report is review');
+eq(end($db->events),'COMMIT','invalid report preserves commit');
 
 $db=new CourseStateCompositionDb([$engines,$state('1')]);
 $m=new IntranetCourseStateManager($db,$never,fn()=>false);
 try { $m->confirm('operator',$ed,'ACTIU','PENDENT','',$id,null); throw new LogicException('Expected rejection'); }
 catch (RuntimeException $ex) { eq($ex->getCode(),503,'stale identity/fence rejected'); }
 eq(end($db->events),'ROLLBACK','readiness failure rollback');eq($db->steps,[],'no handler SQL');
-echo "8 composition scenarios PASS (fake PDO; no DB or SMTP)\n";
+echo "10 composition scenarios PASS (fake PDO; no DB or SMTP)\n";
