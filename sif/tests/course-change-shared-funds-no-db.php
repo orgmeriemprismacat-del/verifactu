@@ -55,4 +55,55 @@ $b=$a;$b['baseline'][11]['before_cents']=4999;$reject($b);
 $b=$a;$b['baseline'][12]['before_cents']=1;$reject($b);
 $b=$a;$b['amounts']['fee']=100;$b['amounts']['due']=100;$reject($b);
 $b=$a;$b['amounts']['paid']=0;$b['amounts']['due']=5000;$reject($b);
+// Paid 50, new price 40. An undecided/total return leaves 10 at
+// origin; a partial return leaves 5 and moves the agreed excess too.
+$case='66666666-6666-4666-8666-666666666666';
+$base=$a;
+$base['case_id']=$case;$base['actor_name']='Secretaria';
+$base['display']=[];$base['grants']=[['actor_id'=>'secretaria','manage'=>true,'decide'=>true]];
+$base['amounts']['price']=4000;$base['amounts']['due']=-1000;
+$base['amounts']['treatment']='decisio-pendent';
+$base['parts']=[$lot=>3000,$lot2=>1000];
+$base['reserve_parts']=[$lot2=>1000];
+$partition=static fn(array $p):array=>Funds::approvedPartition($p,$event,'secretaria',11,12);
+$rejectPartition=static function(array $p) use ($partition,$check):void {
+    try { $partition($p); } catch (DomainException) { $check(true); return; }
+    throw new RuntimeException('Unsafe partition accepted');
+};
+$p=$partition($base);
+$check($p['input']['amount']==='40.00');
+$check($p['reserve_parts']===[$lot2=>1000] && $p['decision']===true);
+$b=$base;$b['amounts']['treatment']='devolucio-total';$b['amounts']['refund']=1000;
+$check($partition($b)['decision']===false);
+$b=$base;$b['amounts']['treatment']='devolucio-parcial';$b['amounts']['refund']=500;
+$b['consent']=true;$b['parts'][$lot2]=1500;$b['reserve_parts'][$lot2]=500;
+$check($partition($b)['input']['amount']==='45.00');
+$b['consent']=false;$rejectPartition($b);
+$b=$base;$b['parts'][$lot2]=2000;$rejectPartition($b);
+$b=$base;$b['reserve_parts']=[];$rejectPartition($b);
+$b=$base;$b['reserve_parts'][$lot2]=999;$rejectPartition($b);
+$b=$base;unset($b['case_id']);$rejectPartition($b);
+$b=$base;$b['grants']=[];$rejectPartition($b);
+$b=$base;$b['reserve_parts']=null;$rejectPartition($b);
+$b=$base;$b['requires_invoice_scope']=true;$rejectPartition($b);
+$reject($base); // the full transfer entry cannot bypass the reserve path
+
+$source=['ledger_cents'=>5000,'web_cents'=>5000,
+    'eligible_lots'=>[$lot=>3000,$lot2=>2000],
+    'receipt_roots_by_lot'=>[$lot=>$root,$lot2=>$root2]];
+$view=['status'=>'CALCULATED','reserved_cents'=>0,'available_cents'=>5000,
+    'available_by_lot'=>[$lot=>3000,$lot2=>2000]];
+Funds::assertSurplusPartition($p,$source,$view);$check(true);
+$rejectLots=static function(array $p,array $s,array $v) use ($check):void {
+    try { Funds::assertSurplusPartition($p,$s,$v); } catch (DomainException) { $check(true); return; }
+    throw new RuntimeException('Unsafe lot partition accepted');
+};
+$b=$base;$b['reserve_parts']=[$lot=>1000];$rejectLots($partition($b),$source,$view);
+$b=$source;$b['receipt_roots_by_lot'][$lot2]=$root;$rejectLots($p,$b,$view);
+$b=$view;$b['reserved_cents']=100;$rejectLots($p,$source,$b);
+$b=$view;$b['available_cents']=4900;$rejectLots($p,$source,$b);
+$b=$view;$b['available_by_lot'][$lot2]=1999;$rejectLots($p,$source,$b);
+$b=$source;$b['web_cents']=4999;$rejectLots($p,$b,$view);
+$b=$source;$b['eligible_lots'][$case]=1;$rejectLots($p,$b,$view);
+$b=$view;$b['status']='REVIEW';$rejectLots($p,$source,$b);
 echo "PASS $n course-change handoff assertions\n";
