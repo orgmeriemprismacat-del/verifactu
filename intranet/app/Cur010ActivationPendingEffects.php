@@ -3,9 +3,9 @@ declare(strict_types=1);
 
 /**
  * CUR-010: efectes acadèmics ACTIU/PENDENT. Privat; no controlador ni SMTP.
- * El gestor comú és propietari de l'ACL, confirmació, transacció WEB,
- * journal, versió de l'edició i recuperació. No obrir/confirmar transaccions aquí.
- * No invocar fins que s'hagi integrat el contracte del gestor i l'outbox durable.
+ * El gestor comú és propietari de l'ACL, confirmació i transacció WEB.
+ * Acord 16/12: selecció en memòria i correu postcommit, sense journal d'avisos
+ * obligatori. No obrir/confirmar transaccions ni enviar correu aquí.
  */
 final class Cur010ActivationPendingEffects
 {
@@ -31,8 +31,8 @@ final class Cur010ActivationPendingEffects
     }
 
     /**
-     * El worker ha de tornar a validar versió, matrícula, destinatari,
-     * titularitat i import exigible amb el servei autoritzat, en el moment d'enviar.
+     * El sender postcommit ha de tornar a validar estat, matrícula, destinatari,
+     * titularitat i import exigible amb el servei autoritzat abans d'enviar.
      * El payload no transporta URL, OTP, diners ni PII de contacte.
      */
     public static function noticePlan(string $eventId, string $to, array $tutors, array $students): array
@@ -70,15 +70,15 @@ final class Cur010ActivationPendingEffects
     }
 
     /**
-     * Executar amb la connexió PDO WEB del gestor, després d'autoritzar i
-     * reservar l'eventId. $stageNotice ha de persistir al journal/outbox de
-     * la MATEIXA transacció; no pot enviar correu, cridar PAY ni fer commit.
-     * Qualsevol excepció obliga el gestor a rollback de tot.
-     * @param callable(PDO,array):void $stageNotice
+     * Executar amb la connexió PDO WEB del gestor, després d'autoritzar.
+     * $collectNotice només recull la selecció en memòria de la petició.
+     * No persistència obligatòria, SMTP, PAY ni commit dins del callback.
+     * Errors acadèmics obliguen a rollback; el correu es tracta postcommit.
+     * @param callable(PDO,array):void $collectNotice
      */
     public static function stage(
         PDO $web, string $eventId, int $year, string $month, string $course,
-        string $expected, string $target, callable $stageNotice
+        string $expected, string $target, callable $collectNotice
     ): array {
         if (!$web->inTransaction() || $web->getAttribute(PDO::ATTR_ERRMODE) !== PDO::ERRMODE_EXCEPTION) {
             throw new LogicException('CUR010_TRANSACTION_REQUIRED');
@@ -140,19 +140,17 @@ final class Cur010ActivationPendingEffects
             }
         }
         foreach ($notices as $notice) {
-            $stageNotice($web, $notice + ['year' => $year, 'month' => $month, 'course' => $course,
+            $collectNotice($web, $notice + ['year' => $year, 'month' => $month, 'course' => $course,
                 'previous_state' => $expected, 'target_state' => $target, 'classroom_id' => (int) $aula]);
         }
         return ['changed' => true, 'notices' => count($notices)];
     }
 
     /**
-     * Candidat d'ACK postcommit. La crida és privada i ha de venir del
-     * projector del gestor comú, amb el journal bloquejat en la mateixa
-     * transacció WEB. No és una API per a un navegador o un webhook SMTP.
-     * El callback autoritatiu ha de confirmar l'event vigent (versió/fencing),
-     * l'acceptació REAL dels destinataris i, per al tutor, el lot complet.
-     * Sense aquest contracte integrat, no invocar.
+     * Efecte postcommit privat: el gestor ha de validar l'estat vigent i
+     * l'acceptació SMTP REAL dins de la mateixa petició; per al tutor,
+     * el lot complet. No exigeix un journal d'avisos ni tracta QA com ACK.
+     * No és una API de navegador, webhook ni recuperació automàtica.
      * @param callable(PDO,array):bool $assertCurrentRealAck
      */
     public static function stageAcceptedNotice(
