@@ -83,7 +83,10 @@ class ConnexioMoodle {
    */
    function closeStmt()
    {
-      $this->sentencia->close();
+      $statement = $this->sentencia;
+      $this->sentencia = null;
+      if ($statement === null || $statement === false) return;
+      $statement->close();
    }
 
    /*
@@ -92,7 +95,11 @@ class ConnexioMoodle {
    */
    function desconectarBD()
    {
-      $this->connexio->close();
+      $connection = $this->connexio;
+      $this->connexio = null;
+      $this->sentencia = null;
+      if ($connection === null || $connection === false) return;
+      $connection->close();
    }
 }
 ?>

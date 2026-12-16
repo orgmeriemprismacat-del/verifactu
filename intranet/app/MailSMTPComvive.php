@@ -4,7 +4,8 @@
     * @brief Conté tota la informació relacionada amb un MailSMTP
 */
 class MailSMTPComvive {
-    private $mailer; /**< Text PHPMailerAutoload*/
+    private $mailer; /**< PHPMailer 7.x */
+    private bool $sent = false;
     private $firma; /**< Text firma del missatge */
 
    /*********************************** FUNCIONS CONSTRUCTORS ***********************************/
@@ -20,8 +21,8 @@ class MailSMTPComvive {
    public function __construct($username, $password, $nomFrom, $correuFrom, $nomReply, $correuReply, $nomTo, $correuTo, $subject, $missatge, $qui, $departament) {
       date_default_timezone_set('Europe/Madrid');
 
-      require_once dirname(__DIR__) . '/private/vendor/PHPMailerAutoload.php';
-      $this->mailer = new PHPMailer;
+      require_once __DIR__ . '/IntranetPhpMailerLoader.php';
+      $this->mailer = new \PHPMailer\PHPMailer\PHPMailer();
       $this->mailer->CharSet = 'UTF-8';
       $this->mailer->isSMTP();
       $this->mailer->SMTPDebug = 0;
@@ -68,7 +69,12 @@ class MailSMTPComvive {
       $this->mailer->Subject = $subject;
       $missatges = $missatge.$this->firma->get();
       $this->mailer->msgHTML($missatges);
-      $this->mailer->send();
+      $this->sent = $this->mailer->send() === true;
+   }
+
+   /** SMTP acceptance, not proof of delivery. Existing callers may ignore the result. */
+   public function wasSent(): bool {
+      return $this->sent;
    }
 }
 ?>

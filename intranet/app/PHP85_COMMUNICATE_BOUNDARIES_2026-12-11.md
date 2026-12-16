@@ -1,0 +1,10 @@
+# INTRANET · PHP 8.5 lot 13 — estat i previsualització de comunicats
+
+PR #2168. DEC-INTRA-PHP85-2026-12-11-01. COM-001/002/003/004/006/007; obertura d'aules també revisada a classes, sense promocionar pantalles originals.
+
+- hasBeenSentComunicate: mantenir 0 si no hi ha discussió i 1 si hi ha una discussió amb post verificable; validar prepare/bind/execute/store/fetch i identificadors. Reutilitzar una connexió amb statements seqüencials, tancament finally. Error 4537 per lectura/ambigüitat discussió, 4536 per lectura de post.
+- **PENDENT DE DECISIÓ funcional:** abans una discussió sense posts podia ser eliminada des de la consulta d'estat. Candidata: error 4535 i cap DELETE ni reenviament inferit si és òrfena; duplicats també bloquejats. No es modifica l'SQL existent ni el servidor Moodle, ni s'executen consultes reals. Cal acordar una via explícita de recuperació de discussions òrfenes i comprovar els consumidors HTTP/JS; no activar abans.
+- 6 previsualitzacions per classe: obertura, a punt de començar, aules obertes, certificat, tancament i IA. Validar consultes de l'edició i camps mínims abans de crear el missatge; conservar codis 4558/4559/4610/4609/4621/4578, tancar connexió després de llegir. No alterar les plantilles, el destinatari, el contingut vàlid, ni els mètodes insertComunicate. Servei d'atenció usa plantilla directa sense lectura d'edició.
+- Pendent: lectures internes getTemplate_Comunicat_* (buscarInfoCursHono i cnsNameCourse, dates i IDs 0), llistats, escriptures legacy de Moodle (MAX/id + 1 i post/discussió en connexions diferents), concurrència, permisos, errors i duplicats. No certificar el flux sencer per aquest lot. Cap canvi a Moodle, WEB/PAY/SIF o configuració.
+- Test CLI test-php85-communicate-boundaries.php preparat: TOKEN_PARSE de classes, execució del mètode exacte amb connexió simulada i comprovacions estructurals de previews, sense carregar configuració ni tocar BD. No executat encara; QA PHP 8.4/8.5, HTTP i proves amb dades sintètiques pendents.
+- NO-GO merge i desplegament; no Actions.

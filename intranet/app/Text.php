@@ -6,6 +6,8 @@
 	class Text
 	{
 		private $text;
+		// Legacy placeholder: preserve its public serialized key without a dynamic property.
+		public mixed $xxx;
 
 		/*********************************** FUNCIONS CONSTRUCTORS ***********************************/
 	   /*
@@ -33,24 +35,29 @@
 	   * @return El text per utilitzar-ho en codi HTML de manera que les paraules que calen cursives s'hafegirà el tag <em></em>
 	   */
 	   public function getHTML() {
+	      if (!is_string($this->text)) throw new Exception('',5001);
 	      require_once __DIR__ . '/ConnexioWeb.php';
 	      $conWeb = new ConnexioWeb();
-	   	$conWeb->connectarBD();
-
-	      $cns = "SELECT PARAULA FROM cursives";
-			if ( $stmt=$conWeb->prepare( $cns ) ) {
-		   	$stmt->execute();
-		   	$stmt->bind_result($cursiva);
-		   	while ($stmt->fetch()) {
-		         $this->text = $this->replace($cursiva, '<em>'.$cursiva.'</em>');
-		      }
-		   	$conWeb->closeStmt();
-			}
-			else {
-				throw new Exception('',5001);
-			}
-
-	      $conWeb->desconectarBD();
+	      $conWeb->connectarBD();
+	      $html = $this->text;
+	      try {
+	          $stmt = $conWeb->prepare("SELECT PARAULA FROM cursives");
+	          if (!$stmt || !$stmt->execute() || !$stmt->store_result() || !$stmt->bind_result($cursiva)) {
+	              throw new Exception('',5001);
+	          }
+	          // Count buffered rows: null before the expected end may indicate truncation.
+	          $rows = $stmt->num_rows;
+	          for ($i = 0; $i < $rows; ++$i) {
+	              if ($stmt->fetch() !== true || !is_string($cursiva) || $cursiva === '') {
+	                  throw new Exception('',5001);
+	              }
+	              $html = str_replace($cursiva, '<em>'.$cursiva.'</em>', $html);
+	          }
+	      } finally {
+	          $conWeb->desconectarBD();
+	      }
+	      // Commit the in-memory transformation only after successful reading and cleanup.
+	      $this->text = $html;
 	      return $this->text;
 	   }
 
@@ -60,7 +67,10 @@
 	   */
 	   public function getDiaSetmana() {
 	      $dies = array("Diumenge","Dilluns","Dimarts","Dimecres","Dijous","Divendres","Dissabte");
-	      $diaSetmana = $dies[date('N',strtotime($this->text))];
+	      if (!is_string($this->text)) throw new Exception('',5000);
+	      $timestamp = strtotime($this->text);
+	      if ($timestamp === false) throw new Exception('',5000);
+	      $diaSetmana = $dies[(int) date('w', $timestamp)];
 	      return $diaSetmana;
 	   }
 
@@ -69,7 +79,7 @@
 	   * @return Mostra XXX
 	   */
 		function getXXX() {
-			return $this->XXX;
+			return $this->xxx ?? null;
 		}
 
 		/*********************************** FUNCIONS MODIFICAR ATRIBUTS ***********************************/

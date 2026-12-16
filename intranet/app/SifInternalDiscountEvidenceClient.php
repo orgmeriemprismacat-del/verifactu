@@ -107,6 +107,6 @@ final class SifInternalDiscountEvidenceClient
             if(!is_array($decoded)||($decoded['ok']??null)!==true||!is_array($decoded['result']??null))
                 throw new RuntimeException('UC116_UPSTREAM_REPLY_INVALID',503);
             return $decoded['result'];
-        }finally{curl_close($curl);}
+        }finally{unset($curl);}
     }
 }

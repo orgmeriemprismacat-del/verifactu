@@ -121,8 +121,12 @@ final class RefundRegistrationClient
         $headers = ['Content-Type: application/json; charset=utf-8', 'Accept: application/json',
             'X-SIF-Key-Id: ' . $this->key, 'X-SIF-Timestamp: ' . $timestamp, 'X-SIF-Request-Id: ' . $requestId,
             'X-SIF-Actor-Id: ' . $actor, 'X-SIF-Actor-Roles: ' . $canonicalRoles, 'X-SIF-Signature: ' . $signature];
-        [$status, $bytes] = $this->transport === null
+        $response = $this->transport === null
             ? $this->send($headers, $body) : ($this->transport)($this->url, $headers, $body);
+        if (!is_array($response) || !array_key_exists(0, $response) || !array_key_exists(1, $response)) {
+            throw new RuntimeException('Refund transport unavailable', 502);
+        }
+        [$status, $bytes] = $response;
         if (!is_int($status) || $status < 200 || $status > 599 || ($status >= 300 && $status < 400)
             || !is_string($bytes) || strlen($bytes) > self::MAX_RESPONSE_BYTES) {
             throw new RuntimeException('Refund transport unavailable', 502);
@@ -154,16 +158,21 @@ final class RefundRegistrationClient
                 }]);
             $result = curl_exec($handle);
             $status = (int) curl_getinfo($handle, CURLINFO_HTTP_CODE);
-            curl_close($handle);
+            unset($handle);
             if ($result === false || $overflow) throw new RuntimeException('Refund transport unavailable', 502);
             return [$status, $bytes];
         }
         $context = stream_context_create(['http' => ['method' => 'POST', 'header' => implode("\r\n", $headers),
             'content' => $body, 'timeout' => 20, 'ignore_errors' => true, 'follow_location' => 0, 'max_redirects' => 0],
             'ssl' => ['verify_peer' => true, 'verify_peer_name' => true]]);
+        http_clear_last_response_headers();
         $bytes = @file_get_contents($this->url, false, $context, 0, self::MAX_RESPONSE_BYTES + 1);
+        $streamResponseHeaders = http_get_last_response_headers() ?? [];
+        if ($bytes === false) {
+            http_clear_last_response_headers();
+        }
         $status = 0;
-        foreach ($http_response_header ?? [] as $header) {
+        foreach ($streamResponseHeaders ?? [] as $header) {
             if (preg_match('/^HTTP\/\S+\s+(\d{3})\b/', $header, $match) === 1) $status = (int) $match[1];
         }
         return [$status, $bytes];

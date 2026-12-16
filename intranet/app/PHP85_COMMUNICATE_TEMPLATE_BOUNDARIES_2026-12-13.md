@@ -1,0 +1,11 @@
+# INTRANET · PHP 8.5 lot 14 — dades internes i plantilles de comunicats (13/12/2026)
+
+PR #2168 · DEC-INTRA-PHP85-2026-12-11-01 · COM-001/002/003/007 i obertura d'aules. Sense promoció de pantalles ni canvi d'ACL, SQL, dades, Moodle, WEB/PAY/SIF o mode fiscal.
+
+- Intranet.php i IntranetProva.php: cinc mètodes getTemplate_Comunicat_* per classe (obertura, a punt de començar, aules obertes, certificat i tancament). Validar prepare/bind/execute/store/fetch de buscarInfoCursHono i els camps realment utilitzats; mantenir primera fila existent quan n'hi ha més d'una (cardinalitat tutor pendent de contrast). Codis existents 4579/4578/4612/4611/4620. Tancament en finally.
+- Cursos mixtos: sessió requerida amb una fila verificable i data vàlida; error 4580 si absent/ambigua, no fabricar data. Horari: error 4581 si consulta/lectura o text buit; es preserva fallback històric 17:30 quan la consulta d'horari no té files. No modificar regla de selecció de múltiples horaris; pendent contrast de dades.
+- Aula oberta: exactament una fila, ID positiu i nom no buit; errors existents 4614/4613/4619, sense enllaços amb ID 0. Tancament finally. Alinear quatre substitucions discrepants amb el literal històric [ID_MDL_AULA_BERTA] que usen les plantilles; no modificar els textos, Template.php ni el resolver.
+- Helper nou IntranetCommunicateReadGuard.php (fora de public): data de calendari vàlida YYYY-MM-DD i hora opcional HH:MM[:SS], identificador enter positiu. Prova local PHP 8.4.24 E_ALL: blob SHA 6172306ad52feb91896ad416c4353dcfbdc4571e idèntic al repositori, lint PASS i 27/27 casos del helper. No equival a executar les classes ni la prova canònica completa.
+- test-php85-communicate-template-boundaries.php: execució de variants de plantilles reals, TOKEN_PARSE i contrast dels placeholders amb el codi dels dos consumidors; mode --guard-only. Test canònic complet pendent de checkout, PHP 8.5 i proves amb dobles BD/reals HTTP. No acreditar publicació, SMTP, permisos, ni recuperació de discussions òrfenes.
+- Canvis candidats en commits fb0d7ef88165d826db3554b793d6c5c663e32f3f, 8a8e39c7c5eda303c6dc10c8b826b4acbc310696, 75de1e861835bfd5cfc45b0bac92dc92933527a8 i 29bac9329a7e58f2f65bc9dec7da31093f170c37.
+- NO-GO merge i desplegament. No Actions. Reconciliar amb les altres PR quan es validi; no tocar els desenvolupaments transitoris independents.

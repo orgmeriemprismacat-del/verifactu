@@ -96,6 +96,11 @@
 				IntranetRbacAuthorization::assertLabMode();
 				throw new RuntimeException('RBAC_LEGACY_ACL_CALLER_NOT_ADAPTED', 503);
 			}
+			// Missing or malformed role context cannot authorize a legacy page.
+			if (!is_array($this->rols) || !array_is_list($this->rols)
+				|| !is_string($rolsPage) || $rolsPage === '') {
+				return 0;
+			}
 			$i=0;
 			$tePermis = 0;
 			$vectRols = $this->rols;

@@ -19,7 +19,11 @@ foreach(['CURLOPT_POST','CURLOPT_POSTFIELDS','CURLOPT_HTTPHEADER',
 $GLOBALS['projectionCurl']=['configured'=>true,'executed'=>0,'closed'=>0,
     'options'=>[],'status'=>200,'result'=>[]];
 if(!function_exists('curl_init')){
-function curl_init(string $url):object{return (object)['url'=>$url];}
+class ProjectionCurlHandle {
+    public function __construct(public string $url) {}
+    public function __destruct(){++$GLOBALS['projectionCurl']['closed'];}
+}
+function curl_init(string $url):object{return new ProjectionCurlHandle($url);}
 function curl_setopt_array(object $handle,array $options):bool{
     $GLOBALS['projectionCurl']['options']=$options;
     return $GLOBALS['projectionCurl']['configured'];
@@ -31,7 +35,6 @@ function curl_exec(object $handle):bool{
     return ($state['options'][CURLOPT_WRITEFUNCTION])($handle,$body)===strlen($body);
 }
 function curl_getinfo(object $handle,int $option):int{return $GLOBALS['projectionCurl']['status'];}
-function curl_close(object $handle):void{++$GLOBALS['projectionCurl']['closed'];}
 }
 require dirname(__DIR__).'/app/SifInternalUC020bProjectionClient.php';
 const CASE_UUID='22222222-2222-4222-8222-222222222222';
@@ -59,7 +62,7 @@ $state['result']=['status'=>'DONE','uuid_validation'=>CASE_UUID,
     'request_id'=>BUSINESS_ID,'payment_enabled'=>false];
 $state['configured']=false;
 rejected(503,fn()=>$call('complete'),'partial cURL configuration cannot perform a request');
-check($state['executed']===0&&$state['closed']===1,'failed cURL options close handle without executing');
+check($state['executed']===0&&$state['closed']===1,'failed cURL options release handle without executing');
 check($state['options'][CURLOPT_SSL_VERIFYPEER]===true
     &&$state['options'][CURLOPT_SSL_VERIFYHOST]===2
     &&$state['options'][CURLOPT_FOLLOWLOCATION]===false
@@ -80,7 +83,7 @@ $state['result']=['uuid_validation'=>CASE_UUID,'status'=>'QUOTE_PREVIEW','paymen
 check($call('inspect')['status']==='QUOTE_PREVIEW','read-only inspection does not require a durable journal response');
 $state['status']=0;
 rejected(503,fn()=>$call('complete'),'uncertain transport cannot confirm completion');
-check($state['closed']===$state['executed']+1,'every attempt closes its transport handle');
+check($state['closed']===$state['executed']+1,'every attempt releases its transport handle');
 $wire=json_decode($state['options'][CURLOPT_POSTFIELDS],true,16,JSON_THROW_ON_ERROR);
 check($wire['request_id']===BUSINESS_ID,'wire keeps stable business id distinct from HMAC nonce');
 echo 'UC020b projection cURL mock: '.$pass.' PASS / '.$fail.' FAIL'.PHP_EOL;

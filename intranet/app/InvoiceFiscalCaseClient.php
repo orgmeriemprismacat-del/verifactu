@@ -100,7 +100,7 @@ final class InvoiceFiscalCaseClient
                 }]);
             $result = curl_exec($handle);
             $status = (int) curl_getinfo($handle, CURLINFO_HTTP_CODE);
-            curl_close($handle);
+            unset($handle);
             if ($result === false || $overflow || $status < 100 || $status >= 300 && $status < 400) {
                 throw new RuntimeException('Fiscal transport unavailable', 502);
             }
@@ -109,9 +109,14 @@ final class InvoiceFiscalCaseClient
         $context = stream_context_create(['http' => ['method' => 'POST', 'header' => implode("\r\n", $headers),
             'content' => $body, 'timeout' => 20, 'ignore_errors' => true, 'follow_location' => 0, 'max_redirects' => 0],
             'ssl' => ['verify_peer' => true, 'verify_peer_name' => true]]);
+        http_clear_last_response_headers();
         $bytes = @file_get_contents($this->url, false, $context, 0, self::MAX_BYTES + 1);
+        $streamResponseHeaders = http_get_last_response_headers() ?? [];
+        if ($bytes === false) {
+            http_clear_last_response_headers();
+        }
         $status = 0;
-        foreach ($http_response_header ?? [] as $header) {
+        foreach ($streamResponseHeaders ?? [] as $header) {
             if (preg_match('/^HTTP\/\S+\s+(\d{3})\b/', $header, $match) === 1) $status = (int) $match[1];
         }
         if (!is_string($bytes) || strlen($bytes) > self::MAX_BYTES || $status < 100 || $status >= 300 && $status < 400) {

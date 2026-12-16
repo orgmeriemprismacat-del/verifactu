@@ -183,7 +183,7 @@ class SifUc004DocumentClient
             $bytes = curl_exec($curl);
             $status = (int) curl_getinfo($curl, CURLINFO_HTTP_CODE);
             $error = curl_error($curl);
-            curl_close($curl);
+            unset($curl);
 
             if (!is_string($bytes)) {
                 throw new RuntimeException(
@@ -214,7 +214,12 @@ class SifUc004DocumentClient
             ],
         ]);
 
+        http_clear_last_response_headers();
         $bytes = file_get_contents($this->url, false, $context, 0, 20971521);
+        $streamResponseHeaders = http_get_last_response_headers() ?? [];
+        if ($bytes === false) {
+            http_clear_last_response_headers();
+        }
         if ($bytes === false) {
             throw new RuntimeException('Could not reach SIF document API');
         }
@@ -223,7 +228,7 @@ class SifUc004DocumentClient
 
         $responseHeaders = [];
         $status = 0;
-        foreach (($http_response_header ?? []) as $line) {
+        foreach (($streamResponseHeaders ?? []) as $line) {
             if (preg_match('/^HTTP\/\S+\s+(\d{3})\b/', (string) $line, $matches) === 1) {
                 $status = (int) $matches[1];
                 $responseHeaders = [];
