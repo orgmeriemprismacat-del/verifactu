@@ -124,4 +124,42 @@ final class TransitionalEnrollmentPaymentProjectionTest
         try {P::normalizeStored($p);} catch (\DomainException) {$failed=true;}
         Assert::same(true,$failed);
     }
+
+    public function testSettledRefundRequiresExactMovementMembershipPerEnrollment():void
+    {
+        $case=str_repeat('a',64);
+        $proof=['case_id'=>$case,'uuid_payment'=>'00000000-0000-4000-8000-000000000003',
+            'pending_case_id'=>'00000000-0000-4000-8000-000000000004','currency'=>'EUR','refund_cents'=>6000,
+            'enrollments'=>[
+                ['enrollment_id'=>17,'refund_cents'=>3000,'movement_uuids'=>[self::A]],
+                ['enrollment_id'=>18,'refund_cents'=>3000,'movement_uuids'=>[self::B]],
+            ]];
+        $a=['movement_uuid'=>self::A,'origin'=>17,'destination'=>null,'cents'=>3000];
+        $b=['movement_uuid'=>self::B,'origin'=>18,'destination'=>null,'cents'=>3000];
+        P::assertRefundEffectScope($proof,[$a,$b]);
+        Assert::same(true,true);
+        P::assertRefundEffectScope(['enrollments'=>array_reverse($proof['enrollments'])]+$proof,[$b,$a]);
+        Assert::same(true,true);
+        $duplicate=$proof['enrollments'];
+        $duplicate[1]['movement_uuids']=[self::A];
+        $duplicateEnrollment=$proof['enrollments'];
+        $duplicateEnrollment[1]['enrollment_id']=17;
+        foreach ([
+            [$proof,[['origin'=>18]+$a,['origin'=>17]+$b]],
+            [$proof,[$a,$a]],[$proof,[$a]],[$proof,[$a,$b,$b]],
+            [$proof,[['cents'=>2999]+$a,['cents'=>3001]+$b]],
+            [$proof,[['destination'=>18]+$a,$b]],
+            [['enrollments'=>$duplicate]+$proof,[$a,$b]],
+            [['enrollments'=>$duplicateEnrollment]+$proof,[$a,$b]],
+            [['refund_cents'=>6001]+$proof,[$a,$b]],
+            [['pending_case_id'=>null]+$proof,[$a,$b]],
+            [['currency'=>'USD']+$proof,[$a,$b]],
+            [['refund_cents'=>'6000']+$proof,[$a,$b]],
+            [['uuid_payment'=>null]+$proof,[$a,$b]],
+        ] as [$p,$effects]) {
+            $failed=false;
+            try {P::assertRefundEffectScope($p,$effects);} catch (\DomainException) {$failed=true;}
+            Assert::same(true,$failed);
+        }
+    }
 }
