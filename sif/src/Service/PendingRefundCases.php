@@ -194,6 +194,22 @@ final class PendingRefundCases
         return (int)$value;
     }
 
+    /** A no-case outcome is not permission to discard an existing FAC044
+     * decision (including a closed case), an active hold or an unacknowledged
+     * projection. The owning producer must recover its durable event instead.
+     * Shared by individual and mass cancellation, under the same FLOW lock.
+     */
+    private function assertNoCaseDisposition(int $enrollment,string $originKey): void
+    {
+        $this->transactionRequired();
+        (new Locks())->lockInscription($this->db,$enrollment);
+        (new TransitionalEnrollmentPaymentProjection())->assertNoPending($this->db,[$enrollment]);
+        $old=$this->query('SELECT case_id FROM pending_refund_case WHERE origin_key=? FOR UPDATE',
+            [hash('sha256',$originKey,true)])->fetchColumn();
+        self::requireValid($old===false && $this->reservations($enrollment)===[]);
+        $this->transactionRequired();
+    }
+
     /** #2113 server-side handoff after approval. No browser data or guessed lot selection. */
     public function reserveCancellation(string $eventId,int $enrollment,string $choice,
         int $released,int $requested,string $caseId,string $actor,string $name,
@@ -209,11 +225,7 @@ final class PendingRefundCases
             // previously recorded refund decision or a pending WEB projection.
             // FAC044 owns this absence check; the cancellation owner retains
             // independent approval, fiscal evidence and the whole fund split.
-            (new Locks())->lockInscription($this->db,$enrollment);
-            (new TransitionalEnrollmentPaymentProjection())->assertNoPending($this->db,[$enrollment]);
-            $old=$this->query('SELECT case_id FROM pending_refund_case WHERE origin_key=? FOR UPDATE',
-                [hash('sha256',$originKey,true)])->fetchColumn();
-            self::requireValid($old===false && $this->reservations($enrollment)===[]);
+            $this->assertNoCaseDisposition($enrollment,$originKey);
             return null;
         }
         $total=0;
@@ -265,8 +277,11 @@ final class PendingRefundCases
             self::requireValid($total<=999999999999);
         }
         self::requireValid($total===$a['released_cents']);
-        if ($total===0 && $display['fiscal_status']==='NOT_REQUIRED') return null;
         $key='ANUL_CURS:'.hash('sha256',json_encode([$edition,$enrollment],JSON_THROW_ON_ERROR));
+        if ($total===0 && $display['fiscal_status']==='NOT_REQUIRED') {
+            $this->assertNoCaseDisposition($enrollment,$key);
+            return null;
+        }
         // Existing reservations from other origins are not silently superseded.
         // The producer must reconcile them; never reserve the same funds twice.
         $existing=$this->query('SELECT DISTINCT c.case_id FROM pending_refund_case c
