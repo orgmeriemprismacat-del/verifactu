@@ -16,8 +16,13 @@ final class TransitionalCourseChangeAcademicClosure
 {
     public static function isClosed(PDO $web,array $approval):bool
     {
-        $job=self::job($web,$approval);
-        return in_array($job['phase'],['PAID_MOODLE_PENDING','PAID_MOODLE_ACKNOWLEDGED'],true);
+        return in_array(self::lockedPhase($web,$approval),['PAID_MOODLE_PENDING','PAID_MOODLE_ACKNOWLEDGED'],true);
+    }
+
+    /** Resume only from the same locked and validated original WEB job. */
+    public static function lockedPhase(PDO $web,array $approval):string
+    {
+        return self::job($web,$approval)['phase'];
     }
 
     public static function close(PDO $sif,PDO $web,array $approval,array $verified,bool $replay,bool $academicAck=false):array
