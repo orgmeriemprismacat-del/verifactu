@@ -9,6 +9,9 @@ namespace Prisma\Sif\Service {
             return $GLOBALS['receipt_read'];
         }
     }
+    // Only a dependency-presence double: this runner invokes the real
+    // shared commercial adapter, not the snapshot or fund writer.
+    final class TransitionalEnrollmentFundSnapshot {}
     final class TransitionalCourseTerms {
         public static function cents(string $value):int {
             if (!preg_match('/^([0-9]{1,10})(?:[.,]([0-9]{1,2}))?$/D',$value,$m))
@@ -38,6 +41,25 @@ namespace {
         public function __construct() {}
         public function inTransaction():bool {return $this->active;}
         public function getAttribute(int $attribute):mixed {return PDO::ERRMODE_EXCEPTION;}
+        public array $rows=[];
+        public function prepare(string $sql,array $options=[]):PDOStatement|false {
+            return new DirectOwnerStatement($this,$sql);
+        }
+    }
+    final class DirectOwnerStatement extends PDOStatement {
+        private array $rows=[];
+        public function __construct(private DirectOwnerPdo $db,private string $sql) {}
+        public function execute(?array $params=null):bool {
+            if (str_contains($this->sql,'WHERE ID=?')) {
+                $this->rows=isset($this->db->rows[$params[0]])?[$this->db->rows[$params[0]]]:[];
+            } elseif (str_contains($this->sql,'WHERE IDPAG=?')) {
+                $this->rows=array_values(array_filter($this->db->rows,static fn($r)=>(int)$r['IDPAG']===$params[0]));
+            } else throw new LogicException('Unexpected WEB query');
+            return true;
+        }
+        public function fetchAll(int $mode=PDO::FETCH_DEFAULT,mixed ...$args):array {
+            return $mode===PDO::FETCH_COLUMN?array_column($this->rows,'ID'):$this->rows;
+        }
     }
     $count=0;
     $ok=static function(bool $v)use(&$count):void {
@@ -179,6 +201,26 @@ namespace {
         $ok($managedReader($sif,$web,$lot,$root,$source)===[]);
     }
     $GLOBALS['receipt_read']['economic_owner']=$originalOwner;
+    // Both terms and shared fund consumers instantiate the original adapter.
+    $web->rows=[42=>['ID'=>'42','IDPAG'=>'27','TIPUS_INSC'=>'I','PAGAMENT'=>'40.00','A_PAGAR'=>'20.00','INSC CURS'=>'1'],
+        43=>['ID'=>'43','IDPAG'=>'28','TIPUS_INSC'=>'I','PAGAMENT'=>'0.00','A_PAGAR'=>'70.00','INSC CURS'=>'1']];
+    $protection=static fn($db,$legacy,$r)=>['approved'=>true,'basis'=>'VERIFIED_ACTIVE_OBLIGATION',
+        'evidence_ref'=>'quote:42','protected_cents'=>$r['price_cents']]+$r;
+    $service=new \Prisma\Sif\Service\CourseDestinationConsent(static fn()=>[],static fn()=>[]);
+    $managedConfig=['ownership_receipt_approval'=>$approval,'destination_consent_service'=>$service,'protection'=>$protection];
+    $ok(Funds::supported($managedConfig));
+    $ok(Funds::ownershipProvider($managedConfig+['destination_consent'=>$consent])===null);
+    $ok(Funds::ownershipProvider(['destination_consent_service'=>$service,'ownership_receipt'=>$reader])===null);
+    $ok(Funds::ownershipProvider(['destination_consent_service'=>true,'ownership_receipt_approval'=>$approval])===null);
+    $evidence=Funds::commercialEvidence($web,$managedConfig);
+    $ok($evidence instanceof Shared);
+    $view=$evidence($sif,42,[$lot=>$root]);
+    $ok($view['verified_lots']===[$lot=>true]&&$view['protected_cents']===2000&&$view['web_cents']===4000);
+    $view=Funds::commercialEvidence($web,['protection'=>$protection,'ownership_receipt_approval'=>$approval,
+        'destination_consent'=>$liveConsent])($sif,42,[$lot=>$root],43);
+    $ok($view['verified_lots']===[$lot=>true]&&$view['verified_destination_enrollment_id']===43);
+    try {Funds::commercialEvidence($web,['protection'=>$protection]);throw new RuntimeException('Expected composition rejection');}
+    catch (LogicException $e) {$ok(true);}
     $GLOBALS['receipt_error']=true;$ok($run()===[]);$GLOBALS['receipt_error']=false;
     $ok(Funds::verifiedReceiptReader(static fn()=>false)($sif,$web,$lot,$root,$source)===[]);
     $ok(Funds::verifiedReceiptReader(static fn()=>1)($sif,$web,$lot,$root,$source)===[]);
