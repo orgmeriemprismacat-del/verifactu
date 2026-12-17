@@ -103,6 +103,36 @@ final class TransitionalProjectionFenceLockTest
         }
     }
 
+    public function testOrdinaryProjectionRejectsPendingBeforeOpeningWebTransaction():void
+    {
+        $oldEnv=getenv('SIF_ENV');
+        $oldMode=getenv('SIF_REFUND_REGISTRATION_TRANSITIONAL_ONLY');
+        try {
+            putenv('SIF_ENV=development');
+            putenv('SIF_REFUND_REGISTRATION_TRANSITIONAL_ONLY=1');
+            [, $rows]=self::fixture();
+            $sif=new ProjectionFenceLockPdo(array_slice($rows,0,2));
+            $web=new ProjectionFenceLockPdo([]);
+            $sif->active=false;
+            $web->active=false;
+            $service=new \Prisma\Sif\Service\OrdinaryEnrollmentPaymentProjection();
+            Assert::throws(\DomainException::class,fn()=>$service->sync(
+                $sif,$web,'00000000-0000-4000-8000-000000000001',[17=>11]));
+            Assert::same([17],$sif->flowLocks);
+            Assert::same(['discovery','journal'],$sif->reads);
+            Assert::same(['SET TRANSACTION ISOLATION LEVEL READ COMMITTED'],$sif->commands);
+            Assert::same(1,$sif->begins);
+            Assert::same(1,$sif->rollbacks);
+            Assert::same(0,$web->begins);
+            Assert::same(false,$sif->inTransaction());
+            Assert::same(false,$web->inTransaction());
+        } finally {
+            putenv($oldEnv===false?'SIF_ENV':'SIF_ENV='.$oldEnv);
+            putenv($oldMode===false?'SIF_REFUND_REGISTRATION_TRANSITIONAL_ONLY':
+                'SIF_REFUND_REGISTRATION_TRANSITIONAL_ONLY='.$oldMode);
+        }
+    }
+
     public function testExplicitReadModePreservesOtherCallersAndRejectsUnlockedNowait():void
     {
         [$op,$rows]=self::fixture();$p=new Projection();
@@ -122,6 +152,8 @@ final class TransitionalProjectionFenceLockTest
 final class ProjectionFenceLockPdo extends PDO
 {
     public bool $active=true;
+    public int $begins=0,$rollbacks=0;
+    public array $commands=[];
     public array $flowLocks=[],$reads=[],$nowait=[],$locked=[];
     public PDOException $conflict;
 
@@ -132,12 +164,18 @@ final class ProjectionFenceLockPdo extends PDO
     }
 
     public function inTransaction():bool {return $this->active;}
+    public function beginTransaction():bool {$this->begins++;$this->active=true;return true;}
+    public function rollBack():bool {$this->rollbacks++;$this->active=false;return true;}
+    public function exec(string $statement):int|false {$this->commands[]=$statement;return 0;}
     public function getAttribute(int $attribute):mixed {return PDO::ERRMODE_EXCEPTION;}
 
     public function prepare(string $query,array $options=[]):PDOStatement|false
     {
         return new ProjectionFenceLockStatement(function(array $args) use ($query):array {
             if (str_contains($query,'FROM commercial_operation')) return [];
+            if (str_contains($query,'information_schema.TABLES')) return [['ENGINE'=>'InnoDB']];
+            if (str_contains($query,'FROM factura_linia')) return [['SOURCE_ID'=>'17']];
+            if (str_contains($query,'GET_LOCK(')||str_contains($query,'RELEASE_LOCK(')) return [['lock'=>'1']];
             if (str_contains($query,'INSERT IGNORE INTO enrollment_payment_flow_lock')) {
                 $this->flowLocks[]=(int)$args[1];return [];
             }

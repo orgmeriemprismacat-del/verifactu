@@ -25,6 +25,10 @@ final class OrdinaryEnrollmentPaymentProjection
         foreach ($expectedIdpags as $id => $idpag) {
             if (!in_array($id, $ids, true) || !is_int($idpag) || $idpag <= 0) throw SifException::conflict('Course invoice identity mismatch');
         }
+        // QA-only adoption: use the same DEV transitional restriction as the
+        // central payment fence. Do not treat this as all-channel coverage.
+        $transitionalFence = getenv('SIF_ENV') === 'development'
+            && getenv('SIF_REFUND_REGISTRATION_TRANSITIONAL_ONLY') === '1';
         $locks = [];
         try {
             foreach ($ids as $id) {
@@ -33,6 +37,23 @@ final class OrdinaryEnrollmentPaymentProjection
                 $lock->execute([$name]);
                 if ((string) $lock->fetchColumn() !== '1') throw SifException::conflict('Enrollment projection lock unavailable');
                 $locks[] = $name;
+            }
+            if ($transitionalFence) {
+                // Same order as shared recover: advisory locks -> SIF FLOW
+                // -> WEB rows. Do not wait on FLOW while holding WEB rows.
+                if (!class_exists(TransitionalEnrollmentPaymentProjection::class)
+                    || $sif->getAttribute(PDO::ATTR_ERRMODE) !== PDO::ERRMODE_EXCEPTION
+                    || $web->getAttribute(PDO::ATTR_ERRMODE) !== PDO::ERRMODE_EXCEPTION) {
+                    throw SifException::unavailable('Shared transitional projection fence unavailable');
+                }
+                // assertNoPending may do a nonlocking documentary pre-read
+                // before FLOW. Avoid freezing that earlier snapshot; all
+                // adopted writers serialize on FLOW until WEB COMMIT.
+                if ($sif->exec('SET TRANSACTION ISOLATION LEVEL READ COMMITTED') === false
+                    || !$sif->beginTransaction() || !$sif->inTransaction()) {
+                    throw SifException::conflict('SIF projection fence transaction unavailable');
+                }
+                (new TransitionalEnrollmentPaymentProjection())->assertNoPending($sif, $ids);
             }
             if (!$web->beginTransaction()) throw SifException::conflict('WEB projection transaction unavailable');
             $rows = [];
@@ -56,10 +77,11 @@ final class OrdinaryEnrollmentPaymentProjection
             }
             // Open the SIF read snapshot ONLY AFTER every WEB lock. A later
             // projector can never publish an older pre-lock snapshot over us.
-            if (!$sif->beginTransaction()) throw SifException::conflict('SIF projection snapshot unavailable');
+            if (!$transitionalFence && !$sif->beginTransaction()) throw SifException::conflict('SIF projection snapshot unavailable');
+            if (!$sif->inTransaction()) throw SifException::conflict('SIF projection transaction lost');
             if ($this->ids($sif, $invoice) !== $ids) throw SifException::conflict('Invoice enrollment topology changed');
             $targets = $this->readTargets($sif, $invoice, $rows);
-            if (!$sif->commit()) throw SifException::conflict('SIF projection snapshot could not close');
+            if (!$transitionalFence && !$sif->commit()) throw SifException::conflict('SIF projection snapshot could not close');
 
             $result = [];
             foreach ($rows as $id => $row) {
@@ -93,11 +115,26 @@ final class OrdinaryEnrollmentPaymentProjection
                 $result[] = ['inscription_id' => $id, 'projected_payment' => self::money($target),
                     'status' => $paid ? 'PAID' : ($target === 0 ? 'UNPAID' : 'PARTIALLY_PAID')];
             }
+            if ($transitionalFence && !$sif->inTransaction()) throw SifException::conflict('SIF projection fence transaction lost');
             if (!$web->commit()) throw SifException::conflict('WEB projection commit acknowledgement unavailable');
+            if ($transitionalFence && (!$sif->commit() || $sif->inTransaction())) {
+                // WEB may already be committed. Recover only this invoice;
+                // never repeat the payment or release a fabricated ACK.
+                throw SifException::conflict('WEB projection committed; SIF fence completion uncertain');
+            }
             return ['ok' => true, 'uuid_factura' => $invoice, 'enrollments' => $result];
         } catch (\Throwable $error) {
-            if ($sif->inTransaction()) $sif->rollBack();
-            if ($web->inTransaction()) $web->rollBack();
+            if ($transitionalFence) {
+                // Keep FLOW until WEB cleanup. A cleanup error is not an ACK.
+                try {
+                    if ($web->inTransaction()) $web->rollBack();
+                } finally {
+                    if ($sif->inTransaction()) $sif->rollBack();
+                }
+            } else {
+                if ($sif->inTransaction()) $sif->rollBack();
+                if ($web->inTransaction()) $web->rollBack();
+            }
             // Ambiguous WEB COMMIT is recovered by re-reading this SAME
             // invoice. Do not retry payment registration or add old amounts.
             throw $error;
