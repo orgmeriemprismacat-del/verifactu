@@ -29,6 +29,17 @@ final class CourseTermsFundEvidence
      */
     public static function ownershipProvider(array $providers): ?\Closure
     {
+        // FAC044 only needs the original receipt owner. Explicitly allow
+        // canonical receipt-only composition without inventing a consent
+        // source. It cannot verify a transfer, even if a caller supplies a
+        // destination. Preserve the existing full-composition requirements.
+        $receiptOnly=array_key_exists('ownership_receipt_only',$providers);
+        if ($receiptOnly&&($providers['ownership_receipt_only']!==true
+            ||!($providers['ownership_receipt_approval']??null) instanceof \Closure
+            ||array_key_exists('ownership',$providers)
+            ||array_key_exists('ownership_receipt',$providers)
+            ||array_key_exists('destination_consent',$providers)
+            ||array_key_exists('destination_consent_service',$providers))) return null;
         // Use the very same consent service for capture and for the shared
         // engine's read. Do not allow a private configuration to mix a
         // managed journal with a different destination consent callback.
@@ -44,20 +55,21 @@ final class CourseTermsFundEvidence
         if (!$split) return ($providers['ownership']??null) instanceof \Closure
             ?$providers['ownership']:null;
         if (array_key_exists('ownership',$providers)
-            ||!($providers['destination_consent']??null) instanceof \Closure) return null;
+            ||(!$receiptOnly&&!($providers['destination_consent']??null) instanceof \Closure)) return null;
         if ($canonical) {
             // Explicit composition of the existing UC090 receipt reader;
             // never silently replace a caller's other evidence source.
             if (array_key_exists('ownership_receipt',$providers)
                 ||!($providers['ownership_receipt_approval']??null) instanceof \Closure) return null;
-            $receipt=self::verifiedReceiptReader($providers['ownership_receipt_approval'],true);
+            $receipt=self::verifiedReceiptReader($providers['ownership_receipt_approval'],!$receiptOnly);
         } else {
             if (!($providers['ownership_receipt']??null) instanceof \Closure) return null;
             $receipt=$providers['ownership_receipt'];
         }
-        $consent=$providers['destination_consent'];
-        return static function(PDO $sif,PDO $web,string $lot,array $root,array $source,?array $target) use ($receipt,$consent,$canonical):array {
+        $consent=$providers['destination_consent']??null;
+        return static function(PDO $sif,PDO $web,string $lot,array $root,array $source,?array $target) use ($receipt,$consent,$canonical,$receiptOnly):array {
             self::assertOwnershipScope($sif,$web);
+            if ($receiptOnly&&$target!==null) return [];
             if (!class_exists(TransitionalEnrollmentCommercialEvidence::class)) return [];
             $proof=$receipt($sif,$web,$lot,$root,$source);
             self::assertOwnershipScope($sif,$web);
