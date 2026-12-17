@@ -74,6 +74,15 @@ final class CourseReceiptOwnershipJournal
     {
         if (getenv('SIF_ENV')!=='development'||$sif===$web)
             throw new \LogicException('Evidence requires separate DEV connections');
+        self::assertEvidenceSifConnection($sif);
+        self::assertEvidenceWebConnection($web);
+    }
+
+    /** Same physical SIF boundary for single-connection certificate operations. */
+    public static function assertEvidenceSifConnection(PDO $sif):void
+    {
+        if (getenv('SIF_ENV')!=='development')
+            throw new \LogicException('Evidence requires DEV SIF connection');
         self::transaction($sif);
         try {
             (new ManualFirstFractionRuntimeDatabaseGuard())->assertStillSafeTarget($sif,'development');
@@ -82,7 +91,6 @@ final class CourseReceiptOwnershipJournal
             // REVIEW. Consumers must abort the owning transaction, not continue.
             throw new \LogicException('Unsafe SIF evidence connection',0,$e);
         }
-        self::assertEvidenceWebConnection($web);
     }
 
     /** Also usable before constructing the shared WEB-reading adapter.
