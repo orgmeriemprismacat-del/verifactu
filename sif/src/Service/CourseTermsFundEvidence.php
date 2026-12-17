@@ -230,6 +230,9 @@ final class CourseTermsFundEvidence
     {
         if (getenv('SIF_ENV')!=='development'||!self::supported($providers))
             throw new \LogicException('Missing shared funds evidence');
+        // The shared adapter reads WEB before invoking any proof callbacks.
+        // In the lazy FAC044 composition this check runs before that read.
+        CourseReceiptOwnershipJournal::assertEvidenceWebConnection($web);
         $protection=$providers['protection'];
         return new TransitionalEnrollmentCommercialEvidence($web,
             static function(PDO $sif,PDO $legacy,array $source) use ($protection):array {
