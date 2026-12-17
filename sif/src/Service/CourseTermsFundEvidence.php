@@ -153,7 +153,7 @@ final class CourseTermsFundEvidence
                     || TransitionalEnrollmentCommercialEvidence::verifiedOwner($lot,$root,$source,null,$proof)===null) return [];
                 // Revalidation must be tied to the original certified amount as
                 // well as today's residual. These fields remain private to it.
-                $current=$approvalCurrent($sif,$web,$proof+[
+                $approvalScope=$proof+[
                     'confirmed_charge_cents'=>$gross,
                     'original_lot_cents'=>TransitionalCourseTerms::cents($row['IMPORT']),
                     'original_idpag'=>$owner['original_idpag'],
@@ -161,7 +161,16 @@ final class CourseTermsFundEvidence
                     'uuid_operation'=>$owner['uuid_operation'],
                     'certificate_fingerprint'=>$owner['certificate_fingerprint'],
                     'coverage_fingerprint'=>$owner['coverage_fingerprint'],
-                ]);
+                ];
+                if (str_starts_with($proof['evidence_ref'],'course-owner-v1:')) {
+                    $managed=$owner['managed_approval']??null;
+                    if (!is_array($managed)||count($managed)!==3
+                        ||!CourseReceiptOwnershipJournal::sha($managed['proof_reference_hash']??null)
+                        ||!CourseReceiptOwnershipJournal::sha($managed['proof_hash']??null)
+                        ||!CourseReceiptOwnershipJournal::date($managed['valid_until']??null)) return [];
+                    $approvalScope['managed_approval']=$managed;
+                }
+                $current=$approvalCurrent($sif,$web,$approvalScope);
                 self::assertOwnershipScope($sif,$web);
                 return $current===true?$proof:[];
             } catch (\DomainException $e) {
