@@ -19,6 +19,19 @@ function reject044(callable $fn): void {
 $db->beginTransaction();
 try {
     $q=new PendingRefundCases($db);
+    // SQL mechanics of historical decisions only. Explicit synthetic guard
+    // through private reflection, within the isolated rollback fixture;
+    // this is NOT the server's independent protection path or authorization.
+    // Every fresh public retain/split without proof must first reject.
+    $fixtureTransition=static function(string $actor,string $name,string $id,int $version,
+        string $action,string $reason,array $selected=[]) use($q):void {
+        $method=new ReflectionMethod(PendingRefundCases::class,'transitionInternal');
+        $method->invoke($q,$actor,$name,$id,$version,$action,$reason,$selected,
+            static function(array $scope,array $before,array $after):void {
+                expect044($scope['before']===$before && $scope['after']===$after
+                    && array_sum($after)<array_sum($before));
+            });
+    };
     $id='cae00001-1234-4234-8234-012345678901';
     $lot='cae00002-1234-4234-8234-012345678901';
     $actor='fixture-'.bin2hex(random_bytes(6));
@@ -74,7 +87,9 @@ try {
     expect044($create('BAIXA:10001234:fixture-event')===$id);
     reject044($keep);
     reject044(fn()=>$q->transition($actor,'Fixture',$id,1,'retain','test'));
-    $q->transition($actor,'Fixture',$id,1,'retain','Acord acreditat: fixture · Justificació: test');
+    reject044(fn()=>$q->transition($actor,'Fixture',$id,1,'retain','Acord acreditat: fixture · Justificació: test'));
+    expect044($q->reservations(10001234)===[$lot=>10000]);
+    $fixtureTransition($actor,'Fixture',$id,1,'retain','Acord acreditat: fixture · Justificació: test');
     expect044($q->reservations(10001234)===[]);
     reject044($keep);
     reject044($unpaid);
@@ -112,7 +127,7 @@ try {
     reject044($massNoCase);
     // Closed original case: identical link replay succeeds, fresh alias or
     // lower-level reservation remains forbidden even with zero active hold.
-    $q->transition($actor,'Fixture',$id,2,'retain','Acord acreditat: fixture · Justificació: test');
+    $fixtureTransition($actor,'Fixture',$id,2,'retain','Acord acreditat: fixture · Justificació: test');
     expect044($q->reservations(10001234)===[]);
     expect044($aliasReplay($linkManifest)===$id);
     reject044($massNoCase);
@@ -129,7 +144,7 @@ try {
         fn()=>['ledger_cents'=>10000,'web_cents'=>10000,'protected_cents'=>0,
             'receipts_verified'=>true,'owner_verified'=>true,'eligible_lots'=>[$lot=>10000]])===$id);
     reject044($massNoCase);
-    $q->transition($actor,'Fixture',$id,1,'retain','Acord acreditat: fixture · Justificació: test');
+    $fixtureTransition($actor,'Fixture',$id,1,'retain','Acord acreditat: fixture · Justificació: test');
     expect044($q->reservations(10001234)===[]);
     reject044($massNoCase);
     $db->exec('ROLLBACK TO SAVEPOINT no_case_fixture');
@@ -173,7 +188,7 @@ try {
     $q->transition($actor,'Fixture',$id,1,'note','projection pending');
     expect044($q->inbox($actor)[0]['state']==='DECISION_REQUIRED');
     $audit->append($db,$envelope+['action'=>'FUND_PROJECTION_ACK','result'=>'APPLIED','causation_id'=>$prepare]);
-    $q->transition($actor,'Fixture',$id,2,'split','Acord acreditat: fixture · Justificació: test',[3500]);
+    $fixtureTransition($actor,'Fixture',$id,2,'split','Acord acreditat: fixture · Justificació: test',[3500]);
     expect044($q->reservations(10001234)[$lot]===3500);
     expect044($new()===$newId);
     expect044($q->reservations(10001234)[$lot]===4500);
@@ -200,15 +215,15 @@ try {
     };
     expect044($readOwn($id)===[$lot=>10000]);
     $db->exec('SAVEPOINT own_lot_split');
-    $q->transition($actor,'Fixture',$otherId,1,'split','Acord acreditat: fixture · Justificació: test',[1000,500]);
-    $q->transition($actor,'Fixture',$otherId,1,'split','Acord acreditat: fixture · Justificació: test',[1000,500]);
+    $fixtureTransition($actor,'Fixture',$otherId,1,'split','Acord acreditat: fixture · Justificació: test',[1000,500]);
+    $fixtureTransition($actor,'Fixture',$otherId,1,'split','Acord acreditat: fixture · Justificació: test',[1000,500]);
     expect044($readOwn($otherId)===[$lot=>1000,$otherLot=>500]);
     expect044($readOwn($id)===[$lot=>10000]);
     expect044($q->reservations(10001234)===[$lot=>11000,$otherLot=>500]);
     $db->exec('ROLLBACK TO SAVEPOINT own_lot_split');
     $db->exec('RELEASE SAVEPOINT own_lot_split');
-    $q->transition($actor,'Fixture',$otherId,1,'retain','Acord acreditat: fixture · Justificació: test');
-    $q->transition($actor,'Fixture',$otherId,1,'retain','Acord acreditat: fixture · Justificació: test');
+    $fixtureTransition($actor,'Fixture',$otherId,1,'retain','Acord acreditat: fixture · Justificació: test');
+    $fixtureTransition($actor,'Fixture',$otherId,1,'retain','Acord acreditat: fixture · Justificació: test');
     expect044($readOwn($otherId)===[$lot=>0,$otherLot=>0]);
     expect044($readOwn($id)===[$lot=>10000]);
     expect044($q->reservations(10001234)===[$lot=>10000]);
@@ -248,14 +263,16 @@ try {
     expect044($q->unlinkedRegistrationCandidates($id,$actor)===[]);
     $db->exec('SAVEPOINT before_split');
     reject044(fn()=>$q->transition($actor,'Fixture',$id,1,'split','test',[3500]));
-    $q->transition($actor,'Fixture',$id,1,'split','Acord acreditat: fixture · Justificació: test',[3500]);
+    reject044(fn()=>$q->transition($actor,'Fixture',$id,1,'split','Acord acreditat: fixture · Justificació: test',[3500]));
+    expect044($q->reservations(10001234)===[$lot=>10000]);
+    $fixtureTransition($actor,'Fixture',$id,1,'split','Acord acreditat: fixture · Justificació: test',[3500]);
     $stmt=$db->prepare('SELECT allocation_json FROM pending_refund_event WHERE case_id=? AND version=2');
     $stmt->execute([$id]);
     $splitEvidence=json_decode((string)$stmt->fetchColumn(),true,16,JSON_THROW_ON_ERROR);
     expect044($splitEvidence['schema']==='FAC044_SPLIT_V1'
         && $splitEvidence['retained_cents']===6500
         && PendingRefundCases::splitReplaySelection($splitEvidence)===[3500]);
-    $q->transition($actor,'Fixture',$id,1,'split','Acord acreditat: fixture · Justificació: test',[3500]);
+    $q->transition($actor,'Fixture',$id,1,'split','Acord acreditat: fixture · Justificació: test',[3500]); // exact committed replay
     reject044(fn()=>$q->transition($actor,'Fixture',$id,1,'split','Acord acreditat: fixture · Justificació: test',[3501]));
     expect044($q->reservations(10001234)[$lot]===3500);
     $snapshot=fn()=>['ledger_cents'=>10000,'web_cents'=>10000,'protected_cents'=>1000,
