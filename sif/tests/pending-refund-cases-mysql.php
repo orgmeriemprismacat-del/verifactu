@@ -91,6 +91,13 @@ try {
     expect044($q->reservations(10001234)===[$lot=>10000]);
     $fixtureTransition($actor,'Fixture',$id,1,'retain','Acord acreditat: fixture · Justificació: test');
     expect044($q->reservations(10001234)===[]);
+    $stmt=$db->prepare('SELECT version,actor_id,action_name,reason,allocation_json FROM pending_refund_event WHERE case_id=? AND version=2');
+    $stmt->execute([$id]);
+    $retentionEvent=$stmt->fetch(PDO::FETCH_ASSOC);
+    $retentionScope=PendingRefundCases::decodeRetentionEvent($id,$retentionEvent);
+    expect044($retentionScope['before']===[$lot=>10000]
+        && $retentionScope['after']===[$lot=>0] && $retentionScope['retained_cents']===10000);
+    $q->transition($actor,'Fixture',$id,1,'retain','Acord acreditat: fixture · Justificació: test'); // exact replay
     reject044($keep);
     reject044($unpaid);
     $db->exec('ROLLBACK TO SAVEPOINT no_case_fixture');
@@ -266,11 +273,15 @@ try {
     reject044(fn()=>$q->transition($actor,'Fixture',$id,1,'split','Acord acreditat: fixture · Justificació: test',[3500]));
     expect044($q->reservations(10001234)===[$lot=>10000]);
     $fixtureTransition($actor,'Fixture',$id,1,'split','Acord acreditat: fixture · Justificació: test',[3500]);
-    $stmt=$db->prepare('SELECT allocation_json FROM pending_refund_event WHERE case_id=? AND version=2');
+    $stmt=$db->prepare('SELECT version,actor_id,action_name,reason,allocation_json FROM pending_refund_event WHERE case_id=? AND version=2');
     $stmt->execute([$id]);
-    $splitEvidence=json_decode((string)$stmt->fetchColumn(),true,16,JSON_THROW_ON_ERROR);
-    expect044($splitEvidence['schema']==='FAC044_SPLIT_V1'
+    $splitEvent=$stmt->fetch(PDO::FETCH_ASSOC);
+    $splitEvidence=json_decode((string)$splitEvent['allocation_json'],true,16,JSON_THROW_ON_ERROR);
+    $splitScope=PendingRefundCases::decodeRetentionEvent($id,$splitEvent);
+    expect044($splitEvidence['schema']==='FAC044_SPLIT_V2'
         && $splitEvidence['retained_cents']===6500
+        && $splitScope['before']===[$lot=>10000] && $splitScope['after']===[$lot=>3500]
+        && $splitScope['retained_cents']===6500
         && PendingRefundCases::splitReplaySelection($splitEvidence)===[3500]);
     $q->transition($actor,'Fixture',$id,1,'split','Acord acreditat: fixture · Justificació: test',[3500]); // exact committed replay
     reject044(fn()=>$q->transition($actor,'Fixture',$id,1,'split','Acord acreditat: fixture · Justificació: test',[3501]));
