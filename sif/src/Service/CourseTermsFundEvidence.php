@@ -107,7 +107,14 @@ final class CourseTermsFundEvidence
                 $owner=$read['economic_owner']??null;
                 if (!is_array($owner)||($read['uuid_payment']??null)!==$root['uuid_payment']
                     || ($owner['original_idpag']??null)!==$source['idpag']
-                    || ($owner['root_enrollment_id']??null)!==$source['enrollment_id']) return [];
+                    || ($owner['root_enrollment_id']??null)!==$source['enrollment_id']
+                    || !is_string($owner['receipt_reference']??null)
+                    || preg_match('/^[A-Za-z0-9]{1,40}$/D',$owner['receipt_reference'])!==1
+                    || !is_string($owner['uuid_operation']??null)
+                    || preg_match('/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/D',$owner['uuid_operation'])!==1) return [];
+                foreach (['certificate_fingerprint','coverage_fingerprint'] as $field) {
+                    if (!is_string($owner[$field]??null)||preg_match('/^[a-f0-9]{64}$/D',$owner[$field])!==1) return [];
+                }
                 $rows=(new \Prisma\Sif\Repository\EnrollmentFundMovementRepository(new \Prisma\Sif\Domain\UuidGenerator()))
                     ->findExternalAllocationsForPayment($sif,$root['uuid_payment'],true);
                 $gross=$owner['confirmed_charge_cents']??null;
@@ -150,6 +157,10 @@ final class CourseTermsFundEvidence
                     'confirmed_charge_cents'=>$gross,
                     'original_lot_cents'=>TransitionalCourseTerms::cents($row['IMPORT']),
                     'original_idpag'=>$owner['original_idpag'],
+                    'receipt_reference'=>$owner['receipt_reference'],
+                    'uuid_operation'=>$owner['uuid_operation'],
+                    'certificate_fingerprint'=>$owner['certificate_fingerprint'],
+                    'coverage_fingerprint'=>$owner['coverage_fingerprint'],
                 ]);
                 self::assertOwnershipScope($sif,$web);
                 return $current===true?$proof:[];
