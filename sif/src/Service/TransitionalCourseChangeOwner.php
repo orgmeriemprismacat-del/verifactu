@@ -84,8 +84,6 @@ final class TransitionalCourseChangeOwner
                 };
                 $p=TransitionalCourseChangeFunds::approvedPartition($a+['event'=>$event],$event,$actor,$origin,$destination);
                 if ($mode!=='NEW') {
-                    if ($mode==='ACADEMIC' && $p['reserve_parts']!==[])
-                        throw new \DomainException('REVIEW: FAC044 case reconciliation required before academic handoff');
                     $verified=$this->funds->inspectCommittedTransfer($db,$web,$event,$actor,$origin,$destination,
                         $read,$evidenceProviders,$audit,$channelProof,$mode==='ACADEMIC');
                     if ($mode==='ACADEMIC') {

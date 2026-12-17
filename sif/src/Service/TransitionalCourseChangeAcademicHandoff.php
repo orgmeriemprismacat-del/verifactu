@@ -11,7 +11,7 @@ use Prisma\Sif\Repository\CourseChangeRepository;
  * Only TransitionalCourseChangeOwner invokes this under its owning sessions,
  * after replaying the committed batch and revalidating the independent
  * approval/fence. No academic WEB or Moodle mutation, and no new ledger.
- * First supported scope: ordinary change with no outstanding FAC044 hold.
+ * Ordinary changes with no hold or an unchanged original FAC044 surplus hold.
  */
 final class TransitionalCourseChangeAcademicHandoff
 {
@@ -32,7 +32,9 @@ final class TransitionalCourseChangeAcademicHandoff
         $held=[$origin=>$queue->reservations($origin),$destination=>$queue->reservations($destination)];
         $actual=$projector->capturePreEffectBaseline($sif,$web,[$origin,$destination]);
         $scope=TransitionalCourseChangePaymentGate::scope($approval,false);
-        $details=self::checkpoint($partition,$verified,$journal,$actual,$held,$scope);
+        $surplus=$partition['reserve_parts']===[]?null:
+            TransitionalCourseChangeSurplusEvidence::locked($sif,$approval,$partition,$actor,$origin,$destination);
+        $details=self::checkpoint($partition,$verified,$journal,$actual,$held,$scope,$surplus);
         $repo=new CourseChangeRepository(new UuidGenerator());
         $row=$repo->findByUuid($sif,$event,true);
         if ($row===null) throw new \DomainException('REVIEW: course change event missing');
@@ -55,11 +57,19 @@ final class TransitionalCourseChangeAcademicHandoff
     /** Pure postcondition, using normalized journal and locked WEB/ledger
      * baseline from #2182. ACK alone is not proof of current amounts. */
     public static function checkpoint(array $partition,array $verified,?array $journal,
-        array $actual,array $held,array $scope):array
+        array $actual,array $held,array $scope,?array $surplus=null):array
     {
-        if (($partition['reserve_parts']??null)!==[]||!array_key_exists('surplus_case_id',$verified)
-            ||$verified['surplus_case_id']!==null)
+        $reserved=$partition['reserve_parts']??null;
+        if (!is_array($reserved)||!array_key_exists('surplus_case_id',$verified))
             throw new \DomainException('REVIEW: FAC044 case reconciliation required');
+        ksort($reserved,SORT_STRING);
+        if ($reserved===[]) {
+            if ($surplus!==null||$verified['surplus_case_id']!==null)
+                throw new \DomainException('REVIEW: unexpected FAC044 case');
+        } elseif ($surplus===null||($surplus['case_id']??null)!==$verified['surplus_case_id']
+            ||($surplus['lots']??null)!==$reserved||($surplus['reserved_cents']??null)!==array_sum($reserved)) {
+            throw new \DomainException('REVIEW: FAC044 case reconciliation required');
+        }
         if (($verified['status']??null)!=='MONETARY_ACKNOWLEDGED'||($verified['approval_scope']??null)!==$scope
             ||($scope['new_effect']??null)!==false||$journal===null||($journal['acknowledged']??null)!==true
             ||($journal['plan']??null)!==($verified['projection']??null)
@@ -80,18 +90,21 @@ final class TransitionalCourseChangeAcademicHandoff
         }
         ksort($expected,SORT_NUMERIC);ksort($actual,SORT_NUMERIC);ksort($held,SORT_NUMERIC);
         $ids=[$scope['origin'],$scope['destination']];sort($ids,SORT_NUMERIC);
+        if (is_array($held[$scope['origin']]??null)) ksort($held[$scope['origin']],SORT_STRING);
         if (array_keys($expected)!==$ids||$actual!==$expected||array_keys($held)!==$ids
             ||count($journal['ack_events'])!==2||count($journal['events'])!==2
             ||$expected[$scope['origin']]['idpag']!==$scope['origin_idpag']
             ||$expected[$scope['destination']]['idpag']!==$scope['destination_idpag']
-            ||$expected[$scope['origin']]['before_cents']!==0
-            ||$held[$scope['origin']]!==[]||$held[$scope['destination']]!==[])
+            ||$expected[$scope['origin']]['before_cents']!==array_sum($reserved)
+            ||$held[$scope['origin']]!==$reserved||$held[$scope['destination']]!==[])
             throw new \DomainException('REVIEW: monetary amounts or reservations changed after ACK');
         if (!is_string($scope['approval_sha256']??null)||preg_match('/^[a-f0-9]{64}$/D',$scope['approval_sha256'])!==1)
             throw new \DomainException('REVIEW: approval digest unavailable');
         ksort($acks,SORT_NUMERIC);
-        return ['approval_sha256'=>$scope['approval_sha256'],'projection_operation'=>$plan['operation'],
+        $details=['approval_sha256'=>$scope['approval_sha256'],'projection_operation'=>$plan['operation'],
             'projection_sha256'=>$plan['sha256'],'ack_events'=>$acks];
+        if ($surplus!==null) $details['surplus_case_sha256']=TransitionalCourseChangeSurplusEvidence::digest($surplus);
+        return $details;
     }
 
     public static function assertCheckpoint(array $phase,array $expected,string $actor):void
