@@ -119,8 +119,10 @@ $GLOBALS['uc090_global']['by_enrollment_recorded']=[42=>10000];
 $GLOBALS['uc090_global']['confirmed_charge_cents']=10000;
 $GLOBALS['uc090_global']['invoice_allocated_cents']=10000;
 $GLOBALS['uc090_global']['enrollment_attributed_cents']=10000;
+$GLOBALS['uc090_global']['snapshot_fingerprint']=str_repeat('c',64);
 $GLOBALS['uc090_verified']['owners']=[42=>['type'=>'PERSON','ref'=>'student-42',
-    'evidence_source'=>'ACCOUNTING_APPROVED','evidence_ref'=>'accounting:42']];
+    'evidence_source'=>'ACCOUNTING_APPROVED','evidence_ref'=>'accounting:42',
+    'certificate_fingerprint'=>str_repeat('b',64)]];
 $GLOBALS['uc090_intent']=['DS_ORDER'=>'RDS123456','SOURCE_TYPE'=>'CURS','SOURCE_ID'=>'42','IDPAG'=>'27'];
 $individual=static fn()=>$service->inspect($db,$pay,42,true);
 $r=$individual();
@@ -129,6 +131,11 @@ $ok($r['economic_owner']['owner_key']!==substr($r['payer_party_key'],strlen('ver
 $ok($r['economic_owner']['evidence_source']==='ACCOUNTING_APPROVED'&&$r['economic_owner']['evidence_ref']==='accounting:42','original source preserved');
 $ok($r['economic_owner']['original_idpag']===27&&$r['economic_owner']['confirmed_charge_cents']===10000,'original amount and order');
 $ok(!isset($r['economic_owner']['ref'])&&$r['payer_consent_verified']===false&&$r['refund_execution_authorized']===false,'opaque evidence and no disposition');
+$ok($r['economic_owner']['receipt_reference']==='RDS123456'&&$r['economic_owner']['uuid_operation']===$operation,'exact original receipt route');
+$ok($r['economic_owner']['certificate_fingerprint']===str_repeat('b',64)&&$r['economic_owner']['coverage_fingerprint']===str_repeat('c',64),'immutable certificate and coverage anchors');
+$old=$GLOBALS['uc090_global']['snapshot_fingerprint'];
+$GLOBALS['uc090_global']['snapshot_fingerprint']='invalid';
+$deny($individual,'missing exact coverage fingerprint');$GLOBALS['uc090_global']['snapshot_fingerprint']=$old;
 foreach (['SOURCE_TYPE'=>'PACK','SOURCE_ID'=>'43','IDPAG'=>'28'] as $k=>$v) {
     $old=$GLOBALS['uc090_intent'];
     $GLOBALS['uc090_intent']=[$k=>$v]+$old;
@@ -140,7 +147,8 @@ foreach (['invoice_allocated_cents'=>9999,'enrollment_attributed_cents'=>9999,'c
     $GLOBALS['uc090_global']=[$k=>$v]+$old;
     $deny($individual,'incomplete original charge '.$k);$GLOBALS['uc090_global']=$old;
 }
-foreach (['evidence_source'=>'PAY_DECLARED','evidence_ref'=>'','type'=>'UNKNOWN','ref'=>''] as $k=>$v) {
+foreach (['evidence_source'=>'PAY_DECLARED','evidence_ref'=>'','type'=>'UNKNOWN','ref'=>'',
+    'certificate_fingerprint'=>'invalid'] as $k=>$v) {
     $old=$GLOBALS['uc090_verified']['owners'][42];
     $GLOBALS['uc090_verified']['owners'][42]=[$k=>$v]+$old;
     $deny($individual,'invalid owner '.$k);$GLOBALS['uc090_verified']['owners'][42]=$old;
