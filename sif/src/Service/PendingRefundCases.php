@@ -756,10 +756,14 @@ final class PendingRefundCases
             self::requireValid(($settled['pending_case_id']??null)===$id);
             if ($apply) {
                 $audit=self::settlementAudit($identity,$config,$actor,$settled['uuid_payment']);
-                // Existing intent replay is owned and verified by #2182, never by FAC044.
+                // A linked settlement and PREPARE were committed together.
+                // Missing/ambiguous PREPARE is an integrity incident, not
+                // permission to reconstruct the intent on an ordinary replay.
+                $original=$this->projectionForRegistration($registration,true);
                 $manifest=$workflow->prepareSettledTransitionalProjection($registration,$audit);
                 $this->transactionRequired();
-                return self::preparedRefundOperation($manifest,$registration);
+                self::requireValid(TransitionalEnrollmentPaymentProjection::normalizeStored($manifest)===$original['plan']);
+                return self::preparedRefundOperation($original['plan'],$registration);
             }
             return null;
         }
@@ -881,25 +885,38 @@ final class PendingRefundCases
         self::requireValid($settlement!==false);
         $registration=$settlement['registration_id'];
         self::requireValid(is_string($registration) && preg_match('/^[a-f0-9]{64}$/D',$registration)===1);
-        // Discovery only: the shared load() verifies the complete causal journal.
-        // Never reconstruct an operation hash from the amount or residual lots.
-        $operationMatches=$this->query("SELECT DISTINCT CORRELATION_ID FROM sif_audit_event
-            WHERE RESOURCE_TYPE='TRANSITIONAL_FUND_PROJECTION'
-            AND ACTION='FUND_PROJECTION_PREPARED' AND RESULT='PENDING'
-            AND JSON_UNQUOTE(JSON_EXTRACT(CHANGESET_JSON,'$.refund_case_id'))=?
-            LIMIT 2",[$registration])->fetchAll(PDO::FETCH_COLUMN);
-        $operation=self::uniquePreparedOperation($operationMatches);
-        $state=(new TransitionalEnrollmentPaymentProjection())->load($this->db,$operation,false);
-        self::requireValid($state!==null);
+        $state=$this->projectionForRegistration($registration,false);
         $plan=$state['plan'];
-        self::requireValid(self::preparedRefundOperation($plan,$registration)===$operation
-            && is_bool($state['acknowledged']??null));
+        $operation=$plan['operation'];
         $payment=$this->projectionRecoveryPayment($caseId,$actor,$plan,false);
         self::requireValid($payment===$settlement['uuid_payment']);
         // Validate current allowed role using the same audit identity boundary
         // as recovery. This creates no event or notification.
         self::settlementAudit($identity,$config,$actor,$payment);
         return ['operation'=>$operation,'acknowledged'=>$state['acknowledged']];
+    }
+
+    /** Shared discovery for committed recovery and locked settlement replay.
+     * The projector verifies the whole causal journal. Never derive a new
+     * operation hash from residual amounts. The locked caller already holds
+     * FLOW and the original settlement; lock conflicts abort its transaction.
+     */
+    private function projectionForRegistration(string $registration,bool $locked):array
+    {
+        if ($locked) $this->transactionRequired();
+        self::requireValid(preg_match('/^[a-f0-9]{64}$/D',$registration)===1);
+        $operationMatches=$this->query("SELECT DISTINCT CORRELATION_ID FROM sif_audit_event
+            WHERE RESOURCE_TYPE='TRANSITIONAL_FUND_PROJECTION'
+            AND ACTION='FUND_PROJECTION_PREPARED' AND RESULT='PENDING'
+            AND JSON_UNQUOTE(JSON_EXTRACT(CHANGESET_JSON,'$.refund_case_id'))=?
+            LIMIT 2".($locked?' FOR UPDATE NOWAIT':''),[$registration])->fetchAll(PDO::FETCH_COLUMN);
+        $operation=self::uniquePreparedOperation($operationMatches);
+        $state=(new TransitionalEnrollmentPaymentProjection())->load($this->db,$operation,$locked,$locked);
+        self::requireValid($state!==null && is_bool($state['acknowledged']??null));
+        $plan=TransitionalEnrollmentPaymentProjection::normalizeStored($state['plan']);
+        self::requireValid(self::preparedRefundOperation($plan,$registration)===$operation);
+        if ($locked) $this->transactionRequired();
+        return ['plan'=>$plan,'acknowledged'=>$state['acknowledged']];
     }
 
     /** Reject missing, malformed or ambiguous PREPARE identities. */
