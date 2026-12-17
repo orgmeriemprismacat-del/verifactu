@@ -772,6 +772,18 @@ final class PendingRefundCases
         return $matches[0];
     }
 
+    /** Server-only reentry when the original response no longer exists.
+     * The same recover path owns all validation, WEB effects and ACK.
+     * Even a discovered ACK is rechecked by recoverCommittedProjection.
+     */
+    public static function recoverSettlement(PDO $sif,PDO $web,string $caseId,int $version,
+        array $identity,array $config,\Closure $allChannelFence): array
+    {
+        $discovered=(new self($sif))->committedProjectionForSettlement($caseId,$version,$identity,$config);
+        return self::recoverCommittedProjection($sif,$web,$caseId,$discovered['operation'],
+            $identity,$config,$allChannelFence);
+    }
+
     /** Private post-COMMIT recovery entry for the trusted server owner.
      * No HTTP route or supplied browser operation ID. The shared projector
      * owns both transactions, FLOW, WEB CAS, durable ACK and cleanup.
