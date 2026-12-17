@@ -53,8 +53,13 @@ final class TransitionalMassCourseChangeSelection
     public static function validate(array $scope,array $own,mixed $approval):array
     {
         if (!is_array($approval)||($approval['approved']??null)!==true
-            ||($approval['scope']??null)!==$scope
-            ||!is_string($approval['approval_ref']??null)||trim($approval['approval_ref'])===''
+            ||!is_array($approval['scope']??null)
+            // MySQL JSON may reorder object keys. Wrap the scope to preserve
+            // its cancellation event (digest() omits only a top-level event).
+            ||TransitionalCourseChangeEventBinding::digest(['scope'=>$approval['scope']])
+                !==TransitionalCourseChangeEventBinding::digest(['scope'=>$scope])
+            ||!is_string($approval['approval_ref']??null)||trim($approval['approval_ref'])!==$approval['approval_ref']
+            ||$approval['approval_ref']===''||preg_match('/[\x00-\x1f\x7f]/',$approval['approval_ref'])
             ||strlen($approval['approval_ref'])>160||!is_bool($approval['retention_agreed']??null)
             ||!is_array($approval['selected']??null)||$approval['selected']===[]
             ||array_key_exists('case',$approval)||array_key_exists('own',$approval))
