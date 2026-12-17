@@ -1,0 +1,47 @@
+<?php
+declare(strict_types=1);
+require_once __DIR__.'/../app/IntranetPaidCourseChangePreparation.php';
+
+use IntranetPaidCourseChangePreparation as Prep;
+$edition=[2027,'01','B'];
+$a=['origin'=>11,'actor'=>'secretaria','origin_kind'=>'COURSE_CHANGE','approved'=>true,
+    'fiscal_resolved'=>true,'requires_invoice_scope'=>false,'fiscal_action'=>'NONE',
+    'operation_key'=>'change-1','approval_ref'=>'approval-1','fiscal_evidence_ref'=>'fiscal-1',
+    'source_edition'=>[2026,'12','A'],'target_edition'=>$edition,'source_idpag'=>101,
+    'paid_cents'=>5000,'source_price_cents'=>5000,'destination_price_cents'=>4000];
+$scope=Prep::scope($a,'secretaria',11,$edition);
+$snapshot=str_repeat('a',64);
+$job=['phase'=>'PAID_PREPARED','source_id'=>'11','actor'=>'secretaria','old_idpag'=>'101',
+    'new_idpag'=>'102','target_id'=>null,'request_hash'=>Prep::digest($scope),
+    'snapshot_hash'=>$snapshot,'paid_preparation'=>json_encode(array_reverse($scope,true),JSON_THROW_ON_ERROR)];
+$n=0;
+$check=static function(bool $ok) use (&$n):void {
+    if (!$ok) throw new RuntimeException('Assertion '.($n+1));
+    ++$n;
+};
+$reject=static function(callable $fn) use ($check):void {
+    try { $fn(); } catch (DomainException|JsonException) { $check(true);return; }
+    throw new RuntimeException('Unsafe paid preparation accepted');
+};
+Prep::assertPrepared($job,$scope,$snapshot);$check(true);
+$b=$job;$b['phase']='PAID_PAY_BLOCKED';Prep::assertPrepared($b,$scope,$snapshot);$check(true);
+$check(Prep::digest(array_reverse($scope,true))===Prep::digest($scope));
+foreach (['origin'=>12,'actor'=>'other','origin_kind'=>'MASS_CANCELLATION','approved'=>false,
+    'fiscal_resolved'=>false,'requires_invoice_scope'=>true,'fiscal_action'=>'RECTIFY_DIFFERENCE',
+    'operation_key'=>'','approval_ref'=>'','fiscal_evidence_ref'=>'',
+    'source_edition'=>$edition,'target_edition'=>[2027,'02','B'],'source_idpag'=>0,
+    'paid_cents'=>0,'source_price_cents'=>'5000','destination_price_cents'=>40.0] as $k=>$v) {
+    $b=$a;$b[$k]=$v;$reject(fn()=>Prep::scope($b,'secretaria',11,$edition));
+}
+foreach (['phase'=>'PAY_PENDING','source_id'=>'12','actor'=>'other','old_idpag'=>'100',
+    'new_idpag'=>'101','target_id'=>13,'request_hash'=>str_repeat('0',64),
+    'snapshot_hash'=>str_repeat('0',64),'paid_preparation'=>'{'] as $k=>$v) {
+    $b=$job;$b[$k]=$v;$reject(fn()=>Prep::assertPrepared($b,$scope,$snapshot));
+}
+$b=$job;unset($b['target_id']);$reject(fn()=>Prep::assertPrepared($b,$scope,$snapshot));
+$b=$scope;$b['paid_cents']=4999;$reject(fn()=>Prep::assertPrepared($job,$b,$snapshot));
+$b=$scope;$b['destination_price_cents']=3999;$reject(fn()=>Prep::assertPrepared($job,$b,$snapshot));
+$b=$scope;$b['operation_key']='change-2';$reject(fn()=>Prep::assertPrepared($job,$b,$snapshot));
+$b=$job;$c=$scope;$c['target_edition']=[2027,'02','B'];
+$b['paid_preparation']=json_encode($c,JSON_THROW_ON_ERROR);$reject(fn()=>Prep::assertPrepared($b,$scope,$snapshot));
+echo "PASS $n paid preparation assertions\n";
