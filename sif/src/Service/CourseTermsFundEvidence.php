@@ -206,11 +206,7 @@ final class CourseTermsFundEvidence
 
     private static function assertOwnershipScope(PDO $sif,PDO $web):void
     {
-        if (getenv('SIF_ENV')!=='development'||$sif===$web||!$sif->inTransaction()||!$web->inTransaction()
-            ||$sif->getAttribute(PDO::ATTR_ERRMODE)!==PDO::ERRMODE_EXCEPTION
-            ||$web->getAttribute(PDO::ATTR_ERRMODE)!==PDO::ERRMODE_EXCEPTION) {
-            throw new \LogicException('Locked separate DEV evidence transactions required');
-        }
+        CourseReceiptOwnershipJournal::assertEvidenceConnections($sif,$web);
     }
 
     /**
@@ -222,7 +218,14 @@ final class CourseTermsFundEvidence
     {
         if (getenv('SIF_ENV')!=='development'||!self::supported($providers))
             throw new \LogicException('Missing shared funds evidence');
-        return new TransitionalEnrollmentCommercialEvidence($web,$providers['protection'],
+        $protection=$providers['protection'];
+        return new TransitionalEnrollmentCommercialEvidence($web,
+            static function(PDO $sif,PDO $legacy,array $source) use ($protection):array {
+                self::assertOwnershipScope($sif,$legacy);
+                $result=$protection($sif,$legacy,$source);
+                self::assertOwnershipScope($sif,$legacy);
+                return is_array($result)?$result:[];
+            },
             self::ownershipProvider($providers)??throw new \LogicException('Missing ownership provider'));
     }
 
@@ -230,9 +233,10 @@ final class CourseTermsFundEvidence
     {
         if (!self::supported($providers)||$web===$sif||!$web->inTransaction()||!$sif->inTransaction()
             || ($row['TIPUS_INSC']??null)!=='I'||(int)$row['IDPAG']<=0) throw new \DomainException('REVIEW');
+        self::assertOwnershipScope($sif,$web);
         $evidence=self::commercialEvidence($web,$providers);
         $view=(new TransitionalEnrollmentFundSnapshot())->read($sif,(int)$row['ID'],$evidence);
-        if (!$web->inTransaction()||!$sif->inTransaction()) throw new \LogicException('Lost transaction');
+        self::assertOwnershipScope($sif,$web);
         return self::bind($proof,$view,TransitionalCourseTerms::cents((string)$row['PAGAMENT']),
             TransitionalCourseTerms::cents((string)$row['A_PAGAR']));
     }
@@ -254,7 +258,9 @@ final class CourseTermsFundEvidence
     {
         if (!self::supported($providers)) throw new \LogicException('Missing shared funds evidence');
         return static function(PDO $sif,PDO $web,string $actor,array $context,array $row,array $command) use ($providers): array {
+            self::assertOwnershipScope($sif,$web);
             $proof=($providers['funds'])($sif,$web,$actor,$context,$row,$command);
+            self::assertOwnershipScope($sif,$web);
             return self::read($sif,$web,$row,$providers,$proof);
         };
     }
