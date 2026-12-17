@@ -21,6 +21,18 @@ final class WithdrawnDebtLegacyPaymentSyncService
         ) {
             throw SifException::validation('Invalid withdrawn course WEB projection scope');
         }
+        return (new TransitionalLegacyFamilyProjectionBoundary())->run(
+            $sifDb, $webDb, [$idInsc],
+            fn (bool $fenced): array => $this->syncLocked(
+                $sifDb, $webDb, $idInsc, $idpag, $uuidInvoice, $uuidPayment, $amount, $fenced
+            )
+        );
+    }
+
+    private function syncLocked(
+        \PDO $sifDb, \PDO $webDb, int $idInsc, int $idpag,
+        string $uuidInvoice, string $uuidPayment, string $amount, bool $fenced
+    ): array {
         // This projection is only for an unchanged original course F1.
         // Rectified, cancelled or multi-source fiscal families require review.
         $invoiceStmt = $sifDb->prepare(
@@ -54,6 +66,20 @@ final class WithdrawnDebtLegacyPaymentSyncService
         $origin->execute([$uuidInvoice, $idInsc]);
         if ($origin->fetchColumn() === false) {
             throw SifException::conflict('Withdrawn-course invoice has no verified original enrollment');
+        }
+
+        if ($fenced) {
+            // Validate every original enrollment relation, not merely the
+            // existence of the requested one in a possibly shared invoice.
+            $scope = $sifDb->prepare("SELECT SOURCE_ID FROM fact_rels
+                WHERE UUID_FACTURA = ? AND SOURCE_TYPE = 'INSCRIPCIO'
+                  AND RELATION_TYPE = 'ORIGIN' ORDER BY SOURCE_ID LIMIT 2");
+            if (!$scope || !$scope->execute([$uuidInvoice])) {
+                throw SifException::conflict('Withdrawn-course fiscal scope unavailable');
+            }
+            (new TransitionalLegacyFamilyProjectionBoundary())->assertExactIds(
+                $scope->fetchAll(\PDO::FETCH_COLUMN), [$idInsc]
+            );
         }
 
         $receipt = $sifDb->prepare(
@@ -136,6 +162,12 @@ final class WithdrawnDebtLegacyPaymentSyncService
 
         $newCents = $this->cents($amount);
         $allCents = array_sum($totals);
+        if ($fenced) {
+            if (($totals[$uuidPayment] ?? null) !== $newCents) {
+                throw SifException::conflict('Withdrawn-course callback receipt is not attributed to the original enrollment');
+            }
+            (new TransitionalLegacyFamilyProjectionBoundary())->assertEnrollmentLedger($sifDb, $idInsc, $allCents);
+        }
         if ($allCents <= 0 || $allCents > $this->cents($invoice['TOTAL'])) {
             throw SifException::conflict('Projected withdrawn-course charges exceed original F1 net total');
         }
@@ -143,8 +175,15 @@ final class WithdrawnDebtLegacyPaymentSyncService
         if ($previousCents < 0) {
             throw SifException::conflict('Withdrawn course prior charge total is negative');
         }
-        $webDb->beginTransaction();
+        $begun = $webDb->beginTransaction();
+        if ($fenced && (!$begun || !$webDb->inTransaction())) {
+            throw SifException::conflict('Withdrawn-course WEB transaction unavailable');
+        }
         try {
+            if ($fenced) {
+                $scope = TransitionalEnrollmentCommercialEvidence::lockedIndividual($webDb, $idInsc);
+                if ($scope['idpag'] !== $idpag) throw SifException::conflict('Withdrawn-course payment identity changed');
+            }
             $stmt = $webDb->prepare(
                 'SELECT IDPAG, DATA_BAIXA, PAGAMENT
                  FROM inscripcions WHERE ID = ? FOR UPDATE'
@@ -164,12 +203,32 @@ final class WithdrawnDebtLegacyPaymentSyncService
                 $update = $webDb->prepare(
                     'UPDATE inscripcions SET PAGAMENT = ? WHERE ID = ? AND IDPAG = ?'
                 );
-                $update->execute([$this->money($allCents), $idInsc, $idpag]);
-                if ($update->rowCount() !== 1) {
+                $updated = $update->execute([$this->money($allCents), $idInsc, $idpag]);
+                if (($fenced && !$updated) || $update->rowCount() !== 1) {
                     throw SifException::conflict('Original course WEB paid projection was not updated');
                 }
             }
-            $webDb->commit();
+            if ($fenced) {
+                // Check the money and original withdrawal date on replay as
+                // well as fresh updates; do not activate or alter academics.
+                $stmt->execute([$idInsc]);
+                $actual = $stmt->fetch(\PDO::FETCH_ASSOC);
+                if (!is_array($actual) || (int) $actual['IDPAG'] !== $idpag
+                    || $actual['DATA_BAIXA'] !== $row['DATA_BAIXA']
+                    || $this->cents($actual['PAGAMENT'] ?? null) !== $allCents
+                    || !$sifDb->inTransaction()) {
+                    throw SifException::conflict('Withdrawn-course WEB monetary postcondition failed');
+                }
+                $after = TransitionalEnrollmentCommercialEvidence::lockedIndividual($webDb, $idInsc);
+                if ($after['state'] !== $scope['state'] || $after['idpag'] !== $idpag
+                    || $after['price_cents'] !== $scope['price_cents'] || $after['payment_cents'] !== $allCents) {
+                    throw SifException::conflict('Withdrawn-course WEB academic or economic state changed');
+                }
+            }
+            $committed = $webDb->commit();
+            if ($fenced && (!$committed || $webDb->inTransaction())) {
+                throw SifException::conflict('Withdrawn-course WEB commit uncertain; recover original receipt');
+            }
             return [
                 'ok' => true, 'id_insc' => $idInsc,
                 'projected_payment' => $this->money($allCents),

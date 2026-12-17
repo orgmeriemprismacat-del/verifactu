@@ -255,6 +255,32 @@ final class TransitionalProjectionFenceLockTest
         }
     }
 
+    public function testWithdrawnDebtProjectionRejectsPendingBeforeWebBegin():void
+    {
+        $oldEnv=getenv('SIF_ENV');
+        $oldMode=getenv('SIF_REFUND_REGISTRATION_TRANSITIONAL_ONLY');
+        try {
+            putenv('SIF_ENV=development');
+            putenv('SIF_REFUND_REGISTRATION_TRANSITIONAL_ONLY=1');
+            [, $rows]=self::fixture();
+            $sif=new ProjectionFenceLockPdo(array_slice($rows,0,2));
+            $web=new ProjectionFenceLockPdo([]);
+            $sif->active=false;$web->active=false;
+            $service=new \Prisma\Sif\Service\WithdrawnDebtLegacyPaymentSyncService();
+            Assert::throws(\DomainException::class,fn()=>$service->sync(
+                $sif,$web,17,11,'invoice','payment','10.00'));
+            Assert::same([17],$sif->flowLocks);
+            Assert::same(1,$sif->begins);
+            Assert::same(1,$sif->rollbacks);
+            Assert::same(0,$web->begins);
+            Assert::same(false,$sif->inTransaction());
+        } finally {
+            putenv($oldEnv===false?'SIF_ENV':'SIF_ENV='.$oldEnv);
+            putenv($oldMode===false?'SIF_REFUND_REGISTRATION_TRANSITIONAL_ONLY':
+                'SIF_REFUND_REGISTRATION_TRANSITIONAL_ONLY='.$oldMode);
+        }
+    }
+
     public function testExplicitReadModePreservesOtherCallersAndRejectsUnlockedNowait():void
     {
         [$op,$rows]=self::fixture();$p=new Projection();
