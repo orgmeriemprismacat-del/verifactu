@@ -5,6 +5,7 @@ use Prisma\Sif\Exception\SifException;
 use Prisma\Sif\Service\SharedReceiptVerifiedOwnerResolver;
 
 require_once __DIR__.'/../../src/Exception/SifException.php';
+require_once __DIR__.'/../../src/Service/CourseReceiptOwnershipJournal.php';
 require_once __DIR__.'/../../src/Service/SharedReceiptVerifiedOwnerResolver.php';
 
 final class OwnerCertificateDb extends PDO
