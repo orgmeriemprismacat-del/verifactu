@@ -81,6 +81,12 @@ final class TransitionalCourseChangeAcademicClosure
         $rows=$q->fetchAll(PDO::FETCH_ASSOC);
         if (count($rows)!==1) throw new \DomainException('REVIEW: WEB close readback absent');
         self::assertSource($approval,$rows[0],true);
+        if ($saved['phase']==='PAID_MOODLE_ACKNOWLEDGED') {
+            $plan=json_decode((string)$saved['moodle_plan'],true,16,JSON_THROW_ON_ERROR);
+            $receipt=TransitionalCourseChangeMoodleCheckpoint::receipt($plan);
+            TransitionalCourseChangeMoodleCheckpoint::assertStored($saved,
+                TransitionalCourseChangeMoodleCheckpoint::checkpoint($approval,$proof,$plan,$receipt));
+        }
         return array_replace($verified,['status'=>$saved['phase'],'web_close_reused'=>$replay]);
     }
 

@@ -140,7 +140,7 @@ final class IntranetCourseChangeMoodle
         foreach ($plan as [$campus, $room, $expected]) {
             $db = $this->connect($campus);
             try {
-                $db->begin_transaction();
+                if (!$db->begin_transaction()) throw new RuntimeException('Transacció Moodle no disponible',409);
                 $current = $this->lookup($db, $room, $user, true);
                 if ($current === null) {
                     // After a lost ACK, only accept absence of BOTH original rows.
@@ -155,7 +155,7 @@ final class IntranetCourseChangeMoodle
                     if ($current !== $expected) throw new RuntimeException('Matrícula Moodle modificada', 409);
                     foreach (['mdl_user_enrolments'=>'membership','mdl_role_assignments'=>'assignment'] as $table=>$field) {
                         $db->execute_query("DELETE FROM $table WHERE id=? AND userid=?", [$current[$field],$current['student']]);
-                        if ($db->affected_rows !== 1) throw new RuntimeException('Conflicte Moodle', 409);
+                        if ($db->affected_rows !== 1 || $db->warning_count) throw new RuntimeException('Conflicte Moodle', 409);
                     }
                 }
                 if (!$db->commit()) throw new RuntimeException('Confirmació Moodle incerta',409);
