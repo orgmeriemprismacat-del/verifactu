@@ -607,6 +607,12 @@ final class PendingRefundCases
         $hash = hash('sha256', json_encode([$actor,$display,$lots,$decision], JSON_THROW_ON_ERROR), true);
         ksort($byEnrollment, SORT_NUMERIC);
         foreach (array_keys($byEnrollment) as $enrollment) (new Locks())->lockInscription($this->db, $enrollment);
+        // The lower-level legacy producer must not bypass an existing
+        // mass association by creating a new physical case for the alias.
+        if (str_starts_with($originKey,'ANUL_CURS:')) {
+            self::requireValid(count($byEnrollment)===1);
+            self::requireValid($this->linkedCancellation((int)array_key_first($byEnrollment),$originKey)===null);
+        }
         $old = $this->query('SELECT case_id,input_hash FROM pending_refund_case WHERE origin_key=? FOR UPDATE', [$key])->fetch(PDO::FETCH_ASSOC);
         if ($old) {
             self::requireValid(hash_equals($old['input_hash'], $hash));
