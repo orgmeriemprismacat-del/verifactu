@@ -126,7 +126,7 @@ foreach (['borrowed','busy','lost','foreign','replaced'] as $mode) {
         $checkpoint();return [];
     }),$mode==='busy'?DomainException::class:RuntimeException::class);
     $expected=match($mode) {'borrowed'=>[],'lost'=>['acquire','release'],default=>['acquire']};
-    checkFac044($db->calls===$expected);++$count;
+    checkFac044($db->calls===$expected && $ran===in_array($mode,['foreign','replaced'],true));++$count;
 }
 $env=getenv('SIF_ENV');putenv('SIF_ENV=development');
 try {
@@ -134,7 +134,8 @@ try {
     $identity=invokeFac044('fencedSessionIdentity',$s,$w);
     checkFac044($identity===['17','18']);++$count;
     foreach (['sif_db','web_db','web_tx','sif_session','web_session','driver'] as $mode) {
-        $a=clone $s;$b=clone $w;
+        $a=new Fac044TxProbe();$b=new Fac044TxProbe();
+        $b->database='web_dev';$b->session='18';$b->active=true;
         if ($mode==='sif_db') $a->database='factures';
         if ($mode==='web_db') $b->database='gestio';
         if ($mode==='web_tx') $b->active=false;
