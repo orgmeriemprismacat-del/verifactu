@@ -421,6 +421,14 @@ final class TransitionalCourseChangeFunds
         self::assertMassEdition($edition,$academic);
         $scope=TransitionalMassCourseChangeSelection::scope($handoff,$edition,$event,$version,$actor,$from,$to)
             +['academic_identity'=>$academic];
+        // #2188 owns the persisted authorization. Use its original reader
+        // contract, not the selection reader or a synthetic reconstruction.
+        $readProducer=$evidenceProviders['cancellation_approval']??null;
+        if (!$readProducer instanceof \Closure)
+            throw new \LogicException('Original cancellation approval reader required');
+        $scope['producer_approval_sha256']=TransitionalMassCourseChangeSelection::producerApprovalDigest(
+            $scope,$handoff['own'],$readProducer($sif,$origin,$edition));
+        self::locked($sif,$web);
         TransitionalMassCourseChangeSelection::assertBaseline($scope,
             $projector->capturePreEffectBaseline($sif,$web,$ids),$queue->reservations($destination));
         // Bind the independent selection to the original confirmed receipts,
@@ -435,6 +443,10 @@ final class TransitionalCourseChangeFunds
         $approved=$readApprovedSelection($sif,$web,$scope);
         self::locked($sif,$web);
         $selection=TransitionalMassCourseChangeSelection::validate($scope,$handoff['own'],$approved);
+        if (TransitionalMassCourseChangeSelection::producerApprovalDigest(
+            $scope,$handoff['own'],$readProducer($sif,$origin,$edition))!==$scope['producer_approval_sha256'])
+            throw new \DomainException('REVIEW: original cancellation approval changed');
+        self::locked($sif,$web);
         // Re-read the canonical case, not a caller-provided version or lot list.
         if ($queue->lockedCourseCancellation($edition,$origin,$event,$version,$actor)!==$handoff
             ||$queue->reservations($origin)!==$held)
