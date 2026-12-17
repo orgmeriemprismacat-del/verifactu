@@ -136,7 +136,11 @@ namespace {
     }$db->database='sif_dev';
     $db->driver='sqlite';$deny($issue);$ok(!$db->active&&$db->row===null);$db->driver='mysql';
     $unsafe=new Producer(static function($db){$db->database='factures';return true;},static fn()=>throw new LogicException('Proof must not run'));
-    $deny(static fn()=>$unsafe->issue($db,$request,$actor,42,$payment,'private-proof-1'));
+    $contextFailure=static function(callable $fn)use($ok):void {
+        try {$fn();}catch (\Throwable $e) {$ok($e::class===LogicException::class);return;}
+        throw new RuntimeException('Expected unsafe certificate context');
+    };
+    $contextFailure(static fn()=>$unsafe->issue($db,$request,$actor,42,$payment,'private-proof-1'));
     $ok(!$db->active&&$db->row===null&&$db->events===[]);$db->database='sif_dev';
     // Closing a transaction is not evidence that the owner's operation
     // rolled back. Even a domain denial must require historical recovery.
@@ -159,6 +163,24 @@ namespace {
             new Producer(static fn()=>true,$close)] as $interrupted) {
             $uncertain(static fn()=>$interrupted->issue($db,$request,$actor,42,$payment,'private-proof-1'));
             $ok(!$db->active&&$db->row===null&&$db->events===[]);
+        }
+    }
+    // Context failures are fatal even when the callback throws REVIEW.
+    $badContext=[
+        static function($db){$db->database='factures';throw new DomainException('ordinary review');},
+        static function($db){$db->driver='sqlite';throw SifException::conflict('ordinary conflict');},
+        static function(){putenv('SIF_ENV=production');throw new DomainException('ordinary review');},
+    ];
+    $resetContext=static function()use($db):void {
+        $db->database='sif_dev';$db->driver='mysql';putenv('SIF_ENV=development');
+    };
+    foreach ($badContext as $fail) {
+        foreach ([new Producer($fail,static fn()=>throw new LogicException('Proof must not run')),
+            new Producer(static fn()=>true,$fail)] as $interrupted) {
+            try {
+                $contextFailure(static fn()=>$interrupted->issue($db,$request,$actor,42,$payment,'private-proof-1'));
+                $ok(!$db->active&&$db->row===null&&$db->events===[]);
+            } finally {$resetContext();}
         }
     }
     foreach ([false,1] as $grant) {$deny($issue);$ok(!$db->active&&$db->row===null&&$db->events===[]);}
@@ -210,6 +232,24 @@ namespace {
             new Producer(static fn()=>true,$close)] as $interrupted) {
             $uncertain(static fn()=>$interrupted->revoke($db,$revoke,$actor,42,'RDS123456',$fp,'revocation-proof-1'));
             $ok(!$db->active&&$db->row===$initial&&count($db->events)===1);
+        }
+    }
+    foreach ($badContext as $fail) {
+        foreach ([new Producer($fail,static fn()=>throw new LogicException('Proof must not run')),
+            new Producer(static fn()=>true,$fail)] as $interrupted) {
+            try {
+                $contextFailure(static fn()=>$interrupted->revoke($db,$revoke,$actor,42,'RDS123456',$fp,'revocation-proof-1'));
+                $ok(!$db->active&&$db->row===$initial&&count($db->events)===1);
+            } finally {$resetContext();}
+        }
+        // Historical ACK uses the same grant and leaves rollback to its caller.
+        $interrupted=new Producer($fail,static fn()=>throw new LogicException('Proof must not run'));
+        $db->beginTransaction();$db->flow=true;
+        try {
+            $contextFailure(static fn()=>$interrupted->reconcileLocked($db,$request,$actor,42,'RDS123456','ISSUE','private-proof-1'));
+            $ok($db->active&&$db->row===$initial&&count($db->events)===1);
+        } finally {
+            $db->rollBack();$resetContext();
         }
     }
     $revokeCall=static fn(?string $id=null)=>$producer->revoke($db,$id??$revoke,$actor,42,'RDS123456',$fp,'revocation-proof-1');
