@@ -69,6 +69,19 @@ final class SharedReceiptVerifiedOwnerResolver
                 || isset($owners[$id])) {
                 throw SifException::conflict('Untrusted or inconsistent immutable shared ownership evidence');
             }
+            // Managed CURS certificates are never accepted after expiry,
+            // revocation or missing audit history, even by a legacy caller.
+            // Existing unmarked PACK/GRUP/UC090 certificates retain their path.
+            if (str_starts_with($evidence,'course-owner-v1:')) {
+                if (($row['DS_ORDER']??null)!==$dsOrder||$row['EVIDENCE_REF']!==$evidence
+                    ||$row['PAYER_REF']!==$ref||$row['OWNER_REF']!==$ownerRef) {
+                    throw SifException::conflict('Managed certificate exact identity mismatch');
+                }
+                $lifecycle=CourseReceiptOwnershipJournal::load($db,$row);
+                if ($lifecycle['active']!==true) {
+                    throw SifException::conflict('Managed receipt certificate no longer current');
+                }
+            }
             if ($payer !== null && ($payer['type'] !== $type || $payer['ref'] !== $ref)) {
                 throw SifException::conflict('One external Redsys CHARGE has conflicting real payers');
             }
@@ -92,11 +105,7 @@ final class SharedReceiptVerifiedOwnerResolver
                 $owners[$id]['evidence_source'] = $source;
                 // Canonical identity of this immutable certificate. Include the
                 // reviewer and date in the digest, never disclose them or PII.
-                $owners[$id]['certificate_fingerprint'] = hash('sha256',json_encode([
-                    'shared-receipt-verified-owner-v1',$dsOrder,$operation,$idpag,$id,
-                    $type,$ref,$ownerType,$ownerRef,$basis,$source,$evidence,
-                    (string)$row['VERIFIED_BY'],(string)$row['VERIFIED_AT'],
-                ],JSON_THROW_ON_ERROR));
+                $owners[$id]['certificate_fingerprint'] = CourseReceiptOwnershipJournal::fingerprint($row);
             }
         }
         $expected = [];
