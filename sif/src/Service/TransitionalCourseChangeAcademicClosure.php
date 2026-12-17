@@ -102,7 +102,7 @@ final class TransitionalCourseChangeAcademicClosure
         return $rows[0];
     }
 
-    public static function assertJob(array $a,array $job):void
+    public static function assertJob(array $a,array $job):array
     {
         $academic=$a['academic']??null;
         $origin=$a['origin'];$dest=$a['destination'];
@@ -123,20 +123,54 @@ final class TransitionalCourseChangeAcademicClosure
             ||!array_key_exists('paid_academic',$job)
             ||(($job['phase']==='PAID_DESTINATION_STAGED')!==($job['paid_academic']===null)))
             throw new \DomainException('REVIEW: original staged academic job differs');
-        $prepared=json_decode((string)($job['paid_preparation']??''),true,16,JSON_THROW_ON_ERROR);
-        $scope=$prepared['scope']??null;
-        if (!is_array($scope)||($scope['operation_key']??null)!==$a['operation_key']
-            ||($scope['origin']??null)!==$origin||($scope['actor']??null)!==$a['actor']
-            ||($scope['source_edition']??null)!==$a['source_edition']
-            ||($scope['target_edition']??null)!==$a['target_edition']
-            ||($scope['source_idpag']??null)!==$a['baseline'][$origin]['idpag']
-            ||($prepared['reserved_idpag']??null)!==$a['baseline'][$dest]['idpag'])
-            throw new \DomainException('REVIEW: prepared operation changed');
+        $scope=self::preparedScope($a,$job);
         $plan=json_decode((string)($job['moodle_plan']??''),true,16,JSON_THROW_ON_ERROR);
         if (!is_array($plan)||!array_is_list($plan)||self::digest($plan)!==$academic['moodle_plan_sha256']
             ||($academic['source_state']==='0'&&$plan!==[])
             ||($academic['source_state']==='1'&&count($plan)!==($academic['source_perenne']==='1'?2:1)))
             throw new \DomainException('REVIEW: approved original Moodle plan required');
+        return $scope;
+    }
+
+    /** Reconcile the original WEB preparation with the final approved money
+     * envelope. The preparation hash binds the original approval reference;
+     * neither a staged row nor a caller-provided digest alone is sufficient.
+     */
+    public static function preparedScope(array $a,array $job):array
+    {
+        $origin=$a['origin'];$dest=$a['destination'];
+        $prepared=json_decode((string)($job['paid_preparation']??''),true,16,JSON_THROW_ON_ERROR);
+        $scope=$prepared['scope']??null;
+        $expected=[
+            'schema'=>'PAID_COURSE_CHANGE_PREPARATION_V1','origin'=>$origin,'actor'=>$a['actor'],
+            'operation_key'=>$a['operation_key'],'fiscal_evidence_ref'=>$a['fiscal_evidence_ref']??null,
+            'source_edition'=>$a['source_edition'],'target_edition'=>$a['target_edition'],
+            'source_idpag'=>$a['baseline'][$origin]['idpag'],
+            'paid_cents'=>$a['amounts']['paid']??null,'destination_price_cents'=>$a['amounts']['price']??null,
+        ];
+        if (!is_array($prepared)||count($prepared)!==2||!is_array($scope)
+            ||count($scope)!==count($expected)+2
+            ||($prepared['reserved_idpag']??null)!==$a['baseline'][$dest]['idpag']
+            ||!is_int($scope['source_price_cents']??null)||$scope['source_price_cents']<=0
+            ||$scope['source_price_cents']>999999999999)
+            throw new \DomainException('REVIEW: prepared operation changed');
+        foreach (['approval_ref','fiscal_evidence_ref'] as $field) {
+            $v=$scope[$field]??null;
+            if (!is_string($v)||trim($v)!==$v||$v===''||strlen($v)>160
+                ||preg_match('/[\x00-\x1f\x7f]/',$v))
+                throw new \DomainException('REVIEW: invalid original approval reference');
+        }
+        foreach (['paid_cents','destination_price_cents'] as $field) {
+            if (!is_int($expected[$field])||$expected[$field]<=0||$expected[$field]>999999999999)
+                throw new \DomainException('REVIEW: invalid approved preparation amount');
+        }
+        foreach ($expected as $field=>$value) {
+            if (!array_key_exists($field,$scope)||$scope[$field]!==$value)
+                throw new \DomainException('REVIEW: prepared operation changed');
+        }
+        if (TransitionalCourseChangeEventBinding::digest($scope)!==($job['request_hash']??null))
+            throw new \DomainException('REVIEW: original preparation digest differs');
+        return $scope;
     }
 
     public static function sourceIdentity(array $row):string
