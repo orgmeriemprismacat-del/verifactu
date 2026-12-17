@@ -379,6 +379,15 @@ final class TransitionalCourseChangeFunds
             +['academic_identity'=>$academic];
         TransitionalMassCourseChangeSelection::assertBaseline($scope,
             $projector->capturePreEffectBaseline($sif,$web,$ids),$queue->reservations($destination));
+        // Bind the independent selection to the original confirmed receipts,
+        // invoice attribution, protection and ALL reservations, not just
+        // the identifiers of the lots belonging to the current case.
+        $commercialEvidence=TransitionalCourseChangePaymentGate::commercialEvidence($web,$evidenceProviders);
+        $snapshot=new TransitionalEnrollmentFundSnapshot();
+        $source=$snapshot->read($sif,$origin,$commercialEvidence,$destination);
+        $view=PendingRefundCases::availabilityForLots($source,$held);
+        $scope['economic_sha256']=self::massEconomicDigest($source,$view,$held);
+        self::locked($sif,$web);
         $approved=$readApprovedSelection($sif,$web,$scope);
         self::locked($sif,$web);
         $selection=TransitionalMassCourseChangeSelection::validate($scope,$handoff['own'],$approved);
@@ -386,9 +395,10 @@ final class TransitionalCourseChangeFunds
         if ($queue->lockedCourseCancellation($edition,$origin,$event,$version,$actor)!==$handoff
             ||$queue->reservations($origin)!==$held)
             throw new \DomainException('REVIEW: reservation changed during approval');
-        $commercialEvidence=TransitionalCourseChangePaymentGate::commercialEvidence($web,$evidenceProviders);
-        $source=(new TransitionalEnrollmentFundSnapshot())->read($sif,$origin,$commercialEvidence,$destination);
+        $source=$snapshot->read($sif,$origin,$commercialEvidence,$destination);
         $view=PendingRefundCases::availabilityForLots($source,$held);
+        if (self::massEconomicDigest($source,$view,$held)!==$scope['economic_sha256'])
+            throw new \DomainException('REVIEW: cancellation economic evidence changed during approval');
         // Independent readers must not silently change the approved rows or holds.
         self::locked($sif,$web);
         foreach ($ids as $id) {
@@ -450,6 +460,25 @@ final class TransitionalCourseChangeFunds
         return ['origin_edition'=>$identity[$origin]['edition'],
             'destination_edition'=>$identity[$destination]['edition'],
             'identity_sha256'=>hash('sha256',json_encode([$identity,$documents[$origin]],JSON_THROW_ON_ERROR))];
+    }
+
+    /** Digest canonical server evidence without interpreting fiscal coverage.
+     * The shared planner still owns reconciliation and lot attribution checks.
+     * A changed receipt, invoice scope, protection or foreign hold invalidates
+     * the original selection, even if the aggregate amounts are unchanged.
+     */
+    public static function massEconomicDigest(array $source,array $view,array $held):string
+    {
+        if (($view['status']??null)!=='CALCULATED'
+            ||($source['receipts_verified']??null)!==true
+            ||($source['owner_verified']??null)!==true
+            ||!is_array($source['eligible_lots']??null)
+            ||!is_array($source['receipt_roots_by_lot']??null)
+            ||!is_array($source['receipt_attributions_by_lot']??null))
+            throw new \DomainException('REVIEW: cancellation economic evidence unavailable');
+        return TransitionalCourseChangeEventBinding::digest([
+            'source'=>$source,'availability'=>$view,'held'=>$held,
+        ]);
     }
 
     private static function locked(PDO $sif, PDO $web): void
