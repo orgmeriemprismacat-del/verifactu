@@ -124,13 +124,20 @@ final class LateDiscountVerifiedReceiptPayerReader
                 || !in_array($owner['type']??null,['PERSON','ENTITY'],true)
                 || !is_string($owner['ref']??null)||trim($owner['ref'])===''||strlen($owner['ref'])>120
                 || !in_array($owner['evidence_source']??null,['PROVIDER_VERIFIED','ACCOUNTING_APPROVED'],true)
-                || !is_string($owner['evidence_ref']??null)||trim($owner['evidence_ref'])===''||strlen($owner['evidence_ref'])>120) {
+                || !is_string($owner['evidence_ref']??null)||trim($owner['evidence_ref'])===''||strlen($owner['evidence_ref'])>120
+                || !is_string($owner['certificate_fingerprint']??null)
+                || preg_match('/^[a-f0-9]{64}$/D',$owner['certificate_fingerprint'])!==1
+                || !is_string($global['snapshot_fingerprint']??null)
+                || preg_match('/^[a-f0-9]{64}$/D',$global['snapshot_fingerprint'])!==1) {
                 throw new \DomainException('REVIEW: individual economic owner proof incomplete');
             }
             $result['economic_owner']=['owner_key'=>hash('sha256',$owner['type'].'|'.$owner['ref']),
                 'evidence_source'=>$owner['evidence_source'],'evidence_ref'=>$owner['evidence_ref'],
                 'root_enrollment_id'=>$idInsc,'original_idpag'=>$global['idpag'],
-                'confirmed_charge_cents'=>$global['confirmed_charge_cents']];
+                'confirmed_charge_cents'=>$global['confirmed_charge_cents'],
+                'receipt_reference'=>$route['receipt_reference'],'uuid_operation'=>$operation,
+                'certificate_fingerprint'=>$owner['certificate_fingerprint'],
+                'coverage_fingerprint'=>$global['snapshot_fingerprint']];
         }
         return $result;
     }
