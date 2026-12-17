@@ -3,6 +3,9 @@ declare(strict_types=1);
 
 // Run only on an isolated test schema after the candidate migration and #2182.
 use Prisma\Sif\Service\PendingRefundCases;
+use Prisma\Sif\Service\TransitionalEnrollmentPaymentProjection;
+use Prisma\Sif\Repository\SifAuditEventRepository;
+use Prisma\Sif\Domain\UuidGenerator;
 require dirname(__DIR__).'/src/autoload.php';
 if (PHP_SAPI!=='cli'||getenv('SIF_ENV')!=='test'||!getenv('FAC044_TEST_DSN')) exit(77);
 $db=new PDO(getenv('FAC044_TEST_DSN'),getenv('FAC044_TEST_USER'),getenv('FAC044_TEST_PASSWORD'),
@@ -31,6 +34,32 @@ try {
     expect044($q->inbox($actor.'-other')===[]);
     reject044(fn()=>$q->transition($actor.'-other','Other',$id,1,'retain','test'));
     expect044($q->page($actor,$id)['cases']===[]);
+    // Real shared journal decoder/fence, synthetic accounting fixture only.
+    // Use a savepoint so this fabricated projection is never committed.
+    $db->exec('SAVEPOINT projection_fence_fixture');
+    $plan=TransitionalEnrollmentPaymentProjection::plan('REFUND',[
+        ['movement_uuid'=>'cae00003-1234-4234-8234-012345678901','origin'=>10001234,'destination'=>null,'cents'=>100],
+    ],[10001234=>['idpag'=>10001235,'before_cents'=>10000]],str_repeat('a',64));
+    $audit=new SifAuditEventRepository();
+    $envelope=['request_id'=>(new UuidGenerator())->generate(),'correlation_id'=>$plan['operation'],
+        'resource_type'=>'TRANSITIONAL_FUND_PROJECTION','resource_id'=>'10001234',
+        'source_environment'=>'TEST','source_channel'=>'CLI','actor_type'=>'SYSTEM',
+        'before_hash'=>null,'after_hash'=>$plan['sha256'],'changeset'=>$plan];
+    $prepare=$audit->append($db,$envelope+['action'=>'FUND_PROJECTION_PREPARED','result'=>'PENDING']);
+    expect044($create('source')===$id); // committed-identity replay needs no new disposition
+    reject044(fn()=>$create('new-with-pending-projection'));
+    foreach (['retain','authorize','split'] as $action) {
+        reject044(fn()=>$q->transition($actor,'Fixture',$id,1,$action,'test',$action==='split'?[3500]:[]));
+    }
+    expect044($q->reservations(10001234)[$lot]===10000);
+    $q->transition($actor,'Fixture',$id,1,'note','projection pending');
+    expect044($q->inbox($actor)[0]['state']==='DECISION_REQUIRED');
+    $audit->append($db,$envelope+['action'=>'FUND_PROJECTION_ACK','result'=>'APPLIED','causation_id'=>$prepare]);
+    $q->transition($actor,'Fixture',$id,2,'split','test',[3500]);
+    expect044($q->reservations(10001234)[$lot]===3500);
+    $db->exec('ROLLBACK TO SAVEPOINT projection_fence_fixture');
+    $db->exec('RELEASE SAVEPOINT projection_fence_fixture');
+    expect044($q->reservations(10001234)[$lot]===10000);
     $db->exec('SAVEPOINT before_split');
     $q->transition($actor,'Fixture',$id,1,'split','test',[3500]);
     $q->transition($actor,'Fixture',$id,1,'split','test',[3500]);

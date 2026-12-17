@@ -378,6 +378,12 @@ final class PendingRefundCases
             self::requireValid(hash_equals($old['input_hash'], $hash));
             return $old['case_id'];
         }
+        // New monetary holds must not be based on a WEB projection still
+        // awaiting ACK. An identical committed reservation replay above is
+        // read-only and must remain recoverable even during that interval.
+        if (!$fiscalOnly) {
+            (new TransitionalEnrollmentPaymentProjection())->assertNoPending($this->db,array_keys($byEnrollment));
+        }
         foreach ($byEnrollment as $enrollment => $parts) {
             if (!$fiscalOnly) $this->assertAvailableDebit($enrollment,$parts,$snapshot);
         }
@@ -461,12 +467,15 @@ final class PendingRefundCases
         return ['authorized'=>$total,'retained'=>array_sum($reserved)-$total];
     }
 
-    private function lockEnrollments(string $id): void
+    /** Return the already locked scope, in the same canonical FLOW order. */
+    private function lockEnrollments(string $id): array
     {
         $ids=$this->query('SELECT DISTINCT enrollment_id FROM pending_refund_lot WHERE case_id=? ORDER BY enrollment_id',
             [$id])->fetchAll(PDO::FETCH_COLUMN);
         self::requireValid($ids!==[]);
-        foreach ($ids as $enrollment) (new Locks())->lockInscription($this->db,(int)$enrollment);
+        $ids=array_map('intval',$ids);
+        foreach ($ids as $enrollment) (new Locks())->lockInscription($this->db,$enrollment);
+        return $ids;
     }
 
     public function transition(string $actor,string $name,string $id,int $version,string $action,string $reason,array $selected=[]): void
@@ -475,11 +484,11 @@ final class PendingRefundCases
         $reason = trim($reason);
         self::requireValid(isset(self::EVENTS[$action]) && $version>0 && trim($name)!==''
             && mb_strlen($reason)<=1000 && ($action==='start'||$reason!==''));
-        if (in_array($action,['retain','authorize','split','change_pending'],true)) $this->lockEnrollments($id);
+        $decision=in_array($action,['retain','authorize','split','change_pending'],true);
+        $lockedIds=$decision?$this->lockEnrollments($id):[];
         $r = $this->query('SELECT c.*,a.can_manage,a.can_decide FROM pending_refund_case c
             JOIN pending_refund_access a ON a.case_id=c.case_id WHERE c.case_id=? AND a.actor_id=? FOR UPDATE',
             [$id,$actor])->fetch(PDO::FETCH_ASSOC);
-        $decision = in_array($action,['retain','authorize','split','change_pending'],true);
         self::requireValid($action==='split' || $selected===[]);
         $agreementReason=$reason;
         if ($action==='split') {
@@ -526,6 +535,11 @@ final class PendingRefundCases
             self::requireValid($last==='incident');
         }
         if ($decision) {
+            // Share the projector's durable fence (including UC028's
+            // committed-before-settlement gap). Never bypass it by releasing
+            // the reserve first. Notes, incidents, and exact action replays
+            // do not dispose of money and remain available for reconciliation.
+            (new TransitionalEnrollmentPaymentProjection())->assertNoPending($this->db,$lockedIds);
             $locked=$this->query('SELECT lot_uuid,reserved_cents FROM pending_refund_lot WHERE case_id=? ORDER BY lot_uuid FOR UPDATE',[$id])->fetchAll(PDO::FETCH_ASSOC);
             $caps=array_map('intval',array_column($locked,'reserved_cents'));
             self::requireValid($reserved===$amount && array_sum($caps)===$reserved);
