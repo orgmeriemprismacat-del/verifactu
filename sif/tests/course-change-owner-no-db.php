@@ -65,4 +65,15 @@ foreach (['ECONOMIC_PENDING','ACADEMIC_PENDING','COMMUNICATION_PENDING','COMPLET
         $check($actual===($resumeExpected[$status][$phase]??null));
     }
 }
+$check(Owner::needsProjection(['status'=>'PROJECTION_PENDING'])===true);
+foreach (['ACADEMIC_PENDING','PAID_MOODLE_PENDING','PAID_MOODLE_ACKNOWLEDGED','COMMUNICATION_PENDING'] as $status)
+    $check(Owner::needsProjection(['status'=>$status])===false);
+foreach (['MONETARY_ACKNOWLEDGED','COMPLETED','NEW','REVIEW','PAID_PREPARED',null,[],true] as $status) {
+    try { Owner::needsProjection(['status'=>$status]);$accepted=true; }
+    catch (DomainException) { $accepted=false; }
+    $check(!$accepted);
+}
+try { Owner::needsProjection([]);$accepted=true; }
+catch (DomainException) { $accepted=false; }
+$check(!$accepted);
 echo "PASS $n course-change owner assertions\n";
