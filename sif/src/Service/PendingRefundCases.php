@@ -327,6 +327,12 @@ final class PendingRefundCases
         }
         self::requireValid($total===$a['released_cents']);
         $key='ANUL_CURS:'.hash('sha256',json_encode([$edition,$enrollment],JSON_THROW_ON_ERROR));
+        // A linked origin remains occupied even after its original hold is
+        // consumed or released. No second case on a later cancellation replay.
+        $linked=$this->linkedCancellation($enrollment,$key);
+        if ($linked!==null || array_key_exists('reuse',$a)) {
+            return $this->reuseCancellation($enrollment,$key,$actor,$name,$a,$display,$linked,$commercialEvidence);
+        }
         if ($total===0 && $display['fiscal_status']==='NOT_REQUIRED') {
             $this->assertNoCaseDisposition($enrollment,$key);
             return null;
@@ -344,6 +350,153 @@ final class PendingRefundCases
                 static fn()=>throw new \LogicException('No monetary reservation'),$enrollment);
         }
         return $this->reserveDirect($a['case_id'],$key,$actor,$name,$display,$a['lots'],$a['grants'],true,$commercialEvidence);
+    }
+
+    /** Existing FAC044 event journal is the durable origin association.
+     * Only the internal writer can attach structured allocation metadata to
+     * a note. Include closed cases; no reliance on a still-positive hold.
+     * Caller already owns FLOW for this enrollment.
+     */
+    private function linkedCancellation(int $enrollment,string $key):?array
+    {
+        $this->transactionRequired();
+        $rows=$this->query("SELECT e.case_id,e.actor_id,e.allocation_json FROM pending_refund_event e
+            WHERE e.action_name='note'
+            AND JSON_UNQUOTE(JSON_EXTRACT(e.allocation_json,'$.schema'))='FAC044_CANCELLATION_LINK_V1'
+            AND JSON_UNQUOTE(JSON_EXTRACT(e.allocation_json,'$.origin'))=?
+            AND EXISTS (SELECT 1 FROM pending_refund_lot l
+                WHERE l.case_id=e.case_id AND l.enrollment_id=?)
+            LIMIT 2 FOR UPDATE NOWAIT",[hash('sha256',$key),$enrollment])->fetchAll(PDO::FETCH_ASSOC);
+        self::requireValid(count($rows)<=1);
+        return $rows[0]??null;
+    }
+
+    /** Explicit persisted producer approval only. No automatic reuse by
+     * amount, student, payer, or a guessed case. A note links the academic
+     * origin without changing the prior economic decision or its grants.
+     * A caller must roll back the entire transaction on every exception.
+     */
+    private function reuseCancellation(int $enrollment,string $key,string $actor,string $name,
+        array $a,array $display,?array $linked,callable $commercialEvidence):string
+    {
+        $reuse=$a['reuse']??null;
+        $event=$a['cancellation_event']??null;
+        self::requireValid(is_array($reuse) && is_string($event)
+            && preg_match('/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/D',$event)===1
+            && is_string($reuse['baixa_event']??null) && trim($reuse['baixa_event'])!==''
+            && strlen($reuse['baixa_event'])<=160
+            && is_int($reuse['version']??null) && $reuse['version']>0 && $reuse['version']<4294967295
+            && is_string($reuse['case_id']??null) && $reuse['case_id']===$a['case_id']
+            && preg_match('/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/D',$a['case_id'])===1
+            && $a['released_cents']>0 && trim($name)!=='');
+        $id=$reuse['case_id'];
+        $parts=$a['lots'];ksort($parts,SORT_STRING);
+        $grants=$a['grants'];
+        $proof=['schema'=>'FAC044_CANCELLATION_LINK_V1','origin'=>hash('sha256',$key),
+            'proof'=>hash('sha256',json_encode([$id,$reuse['version'],$reuse['baixa_event'],$event,
+                $actor,$a['released_cents'],$parts,$grants,$display],JSON_THROW_ON_ERROR))];
+        // Never allow an alias alongside an actual mass-cancellation case.
+        self::requireValid($this->query('SELECT case_id FROM pending_refund_case WHERE origin_key=? FOR UPDATE',
+            [hash('sha256',$key,true)])->fetchColumn()===false);
+        $row=$this->query('SELECT c.* FROM pending_refund_case c
+            JOIN pending_refund_access a ON c.case_id=a.case_id
+            WHERE c.case_id=? AND a.actor_id=? AND a.can_manage=1 AND a.can_decide=1 FOR UPDATE',
+            [$id,$actor])->fetch(PDO::FETCH_ASSOC);
+        self::requireValid($row!==false && $row['origin_key']===hash('sha256',
+            'BAIXA:'.$enrollment.':'.$reuse['baixa_event'],true));
+        if ($linked!==null) {
+            $saved=json_decode($linked['allocation_json'],true,16,JSON_THROW_ON_ERROR);
+            self::requireValid($linked['case_id']===$id && $linked['actor_id']===$actor
+                && is_array($saved) && count($saved)===3
+                && ($saved['schema']??null)===$proof['schema'] && ($saved['origin']??null)===$proof['origin']
+                && ($saved['proof']??null)===$proof['proof']);
+            $this->transactionRequired();
+            return $id;
+        }
+        $lots=$this->query('SELECT enrollment_id,lot_uuid,reserved_cents FROM pending_refund_lot
+            WHERE case_id=? ORDER BY enrollment_id,lot_uuid FOR UPDATE',[$id])->fetchAll(PDO::FETCH_ASSOC);
+        $own=self::validateCancellationReuse($row,$lots,$enrollment,$reuse['version'],$a['released_cents'],$parts,$display);
+        // No ACL expansion. Every grant requested by the mass producer must
+        // already be covered by the original case's permissions.
+        self::requireValid($grants!==[]);
+        foreach ($grants as $grant) {
+            self::requireValid(is_string($grant['actor_id']??null) && trim($grant['actor_id'])!==''
+                && is_bool($grant['manage']??null) && is_bool($grant['decide']??null));
+            $old=$this->query('SELECT can_manage,can_decide FROM pending_refund_access
+                WHERE case_id=? AND actor_id=? FOR UPDATE',[$id,$grant['actor_id']])->fetch(PDO::FETCH_ASSOC);
+            self::requireValid($old!==false && (!$grant['manage']||(int)$old['can_manage']===1)
+                && (!$grant['decide']||(int)$old['can_decide']===1));
+        }
+        (new TransitionalEnrollmentPaymentProjection())->assertNoPending($this->db,[$enrollment]);
+        $held=$this->reservations($enrollment);ksort($held,SORT_STRING);
+        self::requireValid($held===$own);
+        $reader=new TransitionalEnrollmentFundSnapshot();
+        $view=$this->lockedAvailability($enrollment,static fn(PDO $db,int $id):array=>
+            $reader->read($db,$id,$commercialEvidence));
+        self::requireValid($view['status']==='CALCULATED' && $view['reserved_cents']===$a['released_cents']
+            && $view['available_cents']===0);
+        $this->transactionRequired();
+        $changed=$this->query('UPDATE pending_refund_case SET version=version+1
+            WHERE case_id=? AND version=? AND state=? AND requested_cents=? AND authorized_cents=?
+            AND confirmed_cents=? AND reserved_cents=?',
+            [$id,$reuse['version'],$row['state'],$row['requested_cents'],$row['authorized_cents'],
+                $row['confirmed_cents'],$row['reserved_cents']]);
+        self::requireValid($changed->rowCount()===1);
+        $this->event($id,$reuse['version']+1,$actor,$name,'note','Vinculació a anul·lació de curs (expedient existent)',$proof);
+        $this->transactionRequired();
+        return $id;
+    }
+
+    /** First safe reuse slice: full still-held individual cancellation,
+     * no partial payout/retention, no new fiscal review, same exact evidence
+     * rows. This validates scope only; the private caller rechecks live
+     * ownership, obligation, access, all holds and projection.
+     */
+    public static function validateCancellationReuse(array $row,array $lots,int $enrollment,
+        int $version,int $released,array $parts,array $display):array
+    {
+        $old=json_decode((string)($row['display_json']??''),true,16,JSON_THROW_ON_ERROR);
+        $state=$row['state']??null;
+        $requested=self::persistedCents($row['requested_cents']??null);
+        $authorized=self::persistedCents($row['authorized_cents']??null);
+        $confirmed=self::persistedCents($row['confirmed_cents']??null);
+        $reserved=self::persistedCents($row['reserved_cents']??null);
+        self::requireValid($enrollment>0 && $version>0 && self::persistedCents($row['version']??null)===$version
+            && in_array($state,['DECISION_REQUIRED','AUTHORIZED','IN_PROGRESS'],true)
+            && $released>0 && $requested===$released && $reserved===$released && $confirmed===0
+            && ($old['origin']??null)==='Baixa' && ($old['enrollment_ids']??null)===[$enrollment]
+            && ($old['kept_at_origin_cents']??0)===0 && !isset($old['destination_enrollment_id'])
+            && ($display['fiscal_status']??null)==='NOT_REQUIRED'
+            && is_string($old['course_code']??null) && $old['course_code']===($display['course_code']??null));
+        Policy::project($state,$requested,$authorized,$confirmed,$reserved);
+        foreach (['charges','invoices'] as $group) {
+            $before=$old[$group]??null;$after=$display[$group]??null;
+            self::requireValid(is_array($before)&&array_is_list($before)&&is_array($after)&&array_is_list($after));
+            foreach ($before as &$entry) { self::requireValid(is_array($entry));ksort($entry,SORT_STRING); }
+            unset($entry);
+            foreach ($after as &$entry) { self::requireValid(is_array($entry));ksort($entry,SORT_STRING); }
+            unset($entry);
+            self::requireValid($before===$after);
+        }
+        self::requireValid(($old['net_coverage_cents']??null)===($display['net_coverage_cents']??null));
+        $expected=[];$actual=[];$total=0;
+        foreach ($parts as $lot=>$part) {
+            self::requireValid(is_string($lot) && preg_match('/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/D',$lot)===1
+                && ($part['enrollment_id']??null)===$enrollment && is_int($part['cents']??null)
+                && $part['cents']>0 && $part['cents']<=$released-$total);
+            $expected[$lot]=$part['cents'];$total+=$part['cents'];
+        }
+        self::requireValid($total===$released && $expected!==[]);
+        foreach ($lots as $lot) {
+            $uuid=$lot['lot_uuid']??null;
+            $n=self::persistedCents($lot['reserved_cents']??null);
+            self::requireValid(self::persistedCents($lot['enrollment_id']??null)===$enrollment
+                && is_string($uuid) && isset($expected[$uuid]) && !isset($actual[$uuid]) && $n===$expected[$uuid]);
+            $actual[$uuid]=$n;
+        }
+        ksort($expected,SORT_STRING);ksort($actual,SORT_STRING);
+        self::requireValid($expected===$actual);
+        return $actual;
     }
 
     public static function hasAgreementReference(string $reason): bool
