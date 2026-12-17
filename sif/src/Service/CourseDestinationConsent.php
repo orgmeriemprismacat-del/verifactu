@@ -261,5 +261,14 @@ final class CourseDestinationConsent
             throw new \LogicException('Consent requires separate DEV connections');
         CourseReceiptOwnershipJournal::transaction($sif);
         CourseReceiptOwnershipJournal::transaction($web);
+        // SIF_ENV is not a database isolation boundary. Reuse UC023's
+        // physical SIF target check and verify WEB independently, including
+        // after private authority callbacks and before an audit append.
+        (new ManualFirstFractionRuntimeDatabaseGuard())->assertStillSafeTarget($sif,'development');
+        if ($web->getAttribute(PDO::ATTR_DRIVER_NAME)!=='mysql')
+            throw new \LogicException('Consent requires MySQL WEB development connection');
+        $q=$web->query('SELECT DATABASE()');
+        if (!$q instanceof \PDOStatement||$q->fetchColumn()!=='web_dev')
+            throw new \LogicException('Consent WEB database is not isolated development target');
     }
 }
