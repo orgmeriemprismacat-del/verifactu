@@ -413,6 +413,12 @@ final class PendingRefundCases
             $input[]=['retention'=>['request_id'=>$retention['request_id'],
                 'decision_hash'=>$retention['decision_hash']]];
         }
+        $splitVersion=$reuse['split_version']??null;
+        if (array_key_exists('split_version',$reuse)) {
+            self::requireValid($retention===null && is_int($splitVersion)
+                && $splitVersion>=2 && $splitVersion<=$reuse['version']);
+            $input[]=['split_version'=>$splitVersion];
+        }
         $proof=['schema'=>'FAC044_CANCELLATION_LINK_V1','origin'=>hash('sha256',$key),
             'proof'=>hash('sha256',json_encode($input,JSON_THROW_ON_ERROR))];
         // Never allow an alias alongside an actual mass-cancellation case.
@@ -443,7 +449,9 @@ final class PendingRefundCases
             WHERE case_id=? ORDER BY enrollment_id,lot_uuid FOR UPDATE',[$id])->fetchAll(PDO::FETCH_ASSOC);
         $consumed=$this->verifiedReuseConsumption($row,$enrollment,$registrations,$actor,$refundConfig);
         $retained=$this->verifiedReuseRetention($row,$enrollment,$reuse['baixa_event'],$retention,$parts,$consumed);
-        $own=self::validateCancellationReuse($row,$lots,$enrollment,$reuse['version'],$a['released_cents'],$parts,$display,$consumed,$retained);
+        $splitRetained=$this->verifiedReuseSplit($row,$enrollment,$splitVersion,$parts,$consumed);
+        if ($splitRetained!==[]) $retained=array_sum($splitRetained);
+        $own=self::validateCancellationReuse($row,$lots,$enrollment,$reuse['version'],$a['released_cents'],$parts,$display,$consumed,$retained,$splitRetained);
         // No ACL expansion. Every grant requested by the mass producer must
         // already be covered by the original case's permissions.
         self::requireValid($grants!==[]);
@@ -610,13 +618,66 @@ final class PendingRefundCases
         return $keep;
     }
 
+    /** V5 split evidence must come from the original locked decision event.
+     * Legacy positional selections cannot attest the released per-lot amounts.
+     * The caller separately verifies UC028 consumption and live protection.
+     */
+    private function verifiedReuseSplit(array $row,int $enrollment,?int $version,
+        array $parts,array $consumed):array
+    {
+        $this->transactionRequired();
+        if ($version===null) return [];
+        $events=$this->query("SELECT version,reason,allocation_json FROM pending_refund_event
+            WHERE case_id=? AND action_name='split' ORDER BY version LIMIT 2 FOR UPDATE NOWAIT",
+            [$row['case_id']])->fetchAll(PDO::FETCH_ASSOC);
+        self::requireValid(count($events)===1 && self::persistedCents($events[0]['version'])===$version
+            && $version>=2 && $version<=self::persistedCents($row['version'])
+            && self::hasAgreementReference($events[0]['reason']));
+        $proof=json_decode((string)$events[0]['allocation_json'],true,16,JSON_THROW_ON_ERROR);
+        $retained=self::validateReuseSplit($row,$enrollment,$proof,$parts,$consumed);
+        $this->transactionRequired();
+        return $retained;
+    }
+
+    /** Reconstruct the authorized slice, never infer retention from a
+     * difference alone. Zero-authorized lots remain in the original event.
+     */
+    public static function validateReuseSplit(array $row,int $enrollment,mixed $proof,
+        array $parts,array $consumed):array
+    {
+        self::requireValid(is_array($proof) && !array_is_list($proof));
+        self::splitReplaySelection($proof);
+        $requested=self::persistedCents($row['requested_cents']??null);
+        $authorized=self::persistedCents($row['authorized_cents']??null);
+        $confirmed=self::persistedCents($row['confirmed_cents']??null);
+        $reserved=self::persistedCents($row['reserved_cents']??null);
+        self::requireValid($proof['requested_cents']===$requested
+            && $proof['authorized_cents']===$authorized && $authorized===$confirmed+$reserved
+            && $proof['retained_cents']===$requested-$authorized && $reserved>0);
+        $selected=[];$retained=[];$seen=[];
+        foreach ($proof['lots'] as $lot) {
+            $uuid=$lot['lot_uuid'];
+            self::requireValid($lot['enrollment_id']===$enrollment);
+            $seen[$uuid]=true;
+            $left=$parts[$uuid]['cents']??0;
+            $used=$consumed[$uuid]??0;
+            self::requireValid(is_int($left) && $left>=0 && is_int($used) && $used>=0
+                && $left+$used===$lot['authorized_cents']);
+            if ($left>0) $selected[$uuid]=$left;
+            if ($lot['retained_cents']>0) $retained[$uuid]=$lot['retained_cents'];
+        }
+        self::requireValid(array_diff_key($parts,$seen)===[] && array_diff_key($consumed,$seen)===[]
+            && array_sum($selected)===$reserved && array_sum($retained)===$proof['retained_cents']);
+        return $retained;
+    }
+
     /** Exact still-held residual of an individual cancellation. Prior returns
      * and retention require separately verified UC028 and #2113 evidence.
      * This pure validator is not authorization; its private caller verifies
      * the durable evidence and current protected amount.
      */
     public static function validateCancellationReuse(array $row,array $lots,int $enrollment,
-        int $version,int $released,array $parts,array $display,array $consumed=[],int $retained=0):array
+        int $version,int $released,array $parts,array $display,array $consumed=[],int $retained=0,array $splitRetained=[]):array
     {
         $old=json_decode((string)($row['display_json']??''),true,16,JSON_THROW_ON_ERROR);
         $state=$row['state']??null;
@@ -626,12 +687,15 @@ final class PendingRefundCases
         $reserved=self::persistedCents($row['reserved_cents']??null);
         self::requireValid($enrollment>0 && $version>0 && self::persistedCents($row['version']??null)===$version
             && in_array($state,['DECISION_REQUIRED','AUTHORIZED','IN_PROGRESS','PARTIAL'],true)
-            && $released>0 && $requested===$released+$confirmed && $reserved===$released
-            && ($state==='PARTIAL' ? $authorized===$requested && $confirmed>0 : $confirmed===0)
+            && $released>0 && $requested===$released+$confirmed+($splitRetained===[]?0:$retained)
+            && $reserved===$released
+            && ($state==='PARTIAL' ? $authorized===$released+$confirmed && $confirmed>0 : $confirmed===0)
             && array_sum($consumed)===$confirmed
             && ($old['origin']??null)==='Baixa' && ($old['enrollment_ids']??null)===[$enrollment]
-            && $retained>=0 && ($old['kept_at_origin_cents']??0)===$retained
-            && ($retained===0 || (in_array($state,['AUTHORIZED','IN_PROGRESS','PARTIAL'],true) && $authorized===$requested))
+            && $retained>=0 && ($old['kept_at_origin_cents']??0)===($splitRetained===[]?$retained:0)
+            && ($splitRetained===[] || ($retained>0 && array_sum($splitRetained)===$retained))
+            && ($retained===0 || (in_array($state,['AUTHORIZED','IN_PROGRESS','PARTIAL'],true)
+                && $authorized===$released+$confirmed))
             && !isset($old['destination_enrollment_id'])
             && ($display['fiscal_status']??null)==='NOT_REQUIRED'
             && is_string($old['course_code']??null) && $old['course_code']===($display['course_code']??null));
@@ -665,11 +729,11 @@ final class PendingRefundCases
             $n=self::persistedCents($lot['reserved_cents']??null);
             self::requireValid(self::persistedCents($lot['enrollment_id']??null)===$enrollment
                 && is_string($uuid) && !isset($seen[$uuid])
-                && ($n>0 ? isset($expected[$uuid]) && $n===$expected[$uuid] : isset($consumed[$uuid]) && !isset($expected[$uuid])));
+                && ($n>0 ? isset($expected[$uuid]) && $n===$expected[$uuid] : (isset($consumed[$uuid]) || isset($splitRetained[$uuid])) && !isset($expected[$uuid])));
             $seen[$uuid]=true;
             if ($n>0) $actual[$uuid]=$n;
         }
-        self::requireValid(array_diff_key($consumed,$seen)===[] && $previous===$confirmed);
+        self::requireValid(array_diff_key($consumed,$seen)===[] && array_diff_key($splitRetained,$seen)===[] && $previous===$confirmed);
         ksort($expected,SORT_STRING);ksort($actual,SORT_STRING);
         self::requireValid($expected===$actual);
         return $actual;
@@ -938,7 +1002,8 @@ final class PendingRefundCases
         self::requireValid(is_array($allocation));
         if (array_is_list($allocation)) return $allocation;
         self::requireValid(($allocation['schema']??null)==='FAC044_SPLIT_V1'
-            && is_array($allocation['lots']??null) && is_array($allocation['selected']??null)
+            && is_array($allocation['lots']??null) && array_is_list($allocation['lots'])
+            && is_array($allocation['selected']??null)
             && is_int($allocation['requested_cents']??null));
         $locked=[];
         foreach ($allocation['lots'] as $lot) {
