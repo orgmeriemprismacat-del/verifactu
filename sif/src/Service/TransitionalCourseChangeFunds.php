@@ -275,7 +275,8 @@ final class TransitionalCourseChangeFunds
             throw new \DomainException('REVIEW: original projection journal missing or changed');
         self::locked($sif,$web);
         return ['status'=>$journal['acknowledged']?'MONETARY_ACKNOWLEDGED':'PROJECTION_PENDING',
-            'projection'=>$plan,'surplus_case_id'=>$p['reserve_parts']!==[]?$a['case_id']:null];
+            'projection'=>$plan,'approval_scope'=>TransitionalCourseChangePaymentGate::scope($a,false),
+            'surplus_case_id'=>$p['reserve_parts']!==[]?$a['case_id']:null];
     }
 
     /** Bind the shared canonical projection to the original approved
@@ -307,22 +308,39 @@ final class TransitionalCourseChangeFunds
      * independently before finalizing the course change.
      */
     public static function recoverCommittedProjection(PDO $sif,PDO $web,array $verified,
-        array $audit,callable $allChannelFence):array
+        array $audit,callable $readApproved,\Closure $allChannelProof):array
     {
         if (getenv('SIF_ENV')!=='development' || $sif===$web || $sif->inTransaction()
             || $web->inTransaction() || !in_array($verified['status']??null,
                 ['PROJECTION_PENDING','MONETARY_ACKNOWLEDGED'],true)
-            || !is_array($verified['projection']??null))
+            || !is_array($verified['projection']??null) || !is_array($verified['approval_scope']??null))
             throw new \LogicException('Fresh DEV recovery connections and verified intent required');
         $plan=TransitionalEnrollmentPaymentProjection::normalizeStored($verified['projection']);
-        if ($plan['kind']!=='TRANSFER') throw new \DomainException('REVIEW: not a course change transfer');
+        $scope=$verified['approval_scope'];
+        if ($plan['kind']!=='TRANSFER' || ($scope['new_effect']??null)!==false
+            || !self::uuid($scope['event']??null) || !is_string($scope['actor']??null)
+            || trim($scope['actor'])==='' || ($audit['actor_id']??null)!==$scope['actor']
+            || !is_int($scope['origin']??null) || !is_int($scope['destination']??null)
+            || $scope['origin']<=0 || $scope['destination']<=0 || $scope['origin']===$scope['destination'])
+            throw new \DomainException('REVIEW: invalid original course change recovery');
         $projector=new TransitionalEnrollmentPaymentProjection();
         $state=$projector->load($sif,$plan['operation'],false);
         if ($state===null || $state['plan']!==$plan)
             throw new \DomainException('REVIEW: recovery journal changed');
         $result=$projector->recover($sif,$web,$plan['operation'],$audit,
-            static function(PDO $s, PDO $w,array $lockedPlan) use ($plan,$allChannelFence):bool {
-                return $lockedPlan===$plan && $allChannelFence($s,$w,$lockedPlan)===true;
+            static function(PDO $s, PDO $w,array $lockedPlan) use ($plan,$scope,$readApproved,$allChannelProof):bool {
+                if ($lockedPlan!==$plan) return false;
+                $a=$readApproved($s,$w,$scope['event'],$scope['actor']);
+                self::locked($s,$w);
+                TransitionalCourseChangeEventBinding::assertLocked($s,$a,$scope['event'],$scope['actor'],
+                    $scope['origin'],$scope['destination']);
+                TransitionalCourseChangeEventBinding::assertWebIdentity($s,$w,$a,$scope['origin'],$scope['destination']);
+                $p=self::approvedPartition($a,$scope['event'],$scope['actor'],$scope['origin'],$scope['destination']);
+                if (TransitionalCourseChangePaymentGate::scope($a,false)!==$scope
+                    || self::assertRecoveryPlan($p,$lockedPlan)!==$lockedPlan)
+                    throw new \DomainException('REVIEW: original course change approval changed during recovery');
+                TransitionalCourseChangePaymentGate::assertLocked($s,$w,$a,$allChannelProof,false);
+                return true;
             });
         if (($result['status']??null)!=='ACKNOWLEDGED' || ($result['operation']??null)!==$plan['operation'])
             throw new \DomainException('REVIEW: monetary ACK not verified');
