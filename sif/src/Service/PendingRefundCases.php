@@ -627,13 +627,17 @@ final class PendingRefundCases
     {
         $this->transactionRequired();
         if ($version===null) return [];
-        $events=$this->query("SELECT version,reason,allocation_json FROM pending_refund_event
+        $events=$this->query("SELECT version,actor_id,action_name,reason,allocation_json FROM pending_refund_event
             WHERE case_id=? AND action_name='split' ORDER BY version LIMIT 2 FOR UPDATE NOWAIT",
             [$row['case_id']])->fetchAll(PDO::FETCH_ASSOC);
         self::requireValid(count($events)===1 && self::persistedCents($events[0]['version'])===$version
             && $version>=2 && $version<=self::persistedCents($row['version'])
             && self::hasAgreementReference($events[0]['reason']));
         $proof=json_decode((string)$events[0]['allocation_json'],true,16,JSON_THROW_ON_ERROR);
+        if (($proof['schema']??null)==='FAC044_SPLIT_V2') {
+            $scope=self::decodeRetentionEvent($row['case_id'],$events[0]);
+            self::requireValid($scope['enrollment_id']===$enrollment);
+        }
         $retained=self::validateReuseSplit($row,$enrollment,$proof,$parts,$consumed);
         $this->transactionRequired();
         return $retained;
@@ -1231,26 +1235,32 @@ final class PendingRefundCases
      * This is only an immutable anchor; caller must independently verify
      * ongoing validity, revocation, ownership and current obligation.
      */
-    public function readCommittedRetentionScope(string $caseId,int $eventVersion,int $enrollment):array
+    public function readCommittedRetentionScope(PDO $web,string $caseId,int $eventVersion,int $enrollment):array
     {
         $this->transactionRequired();
         self::requireValid(getenv('SIF_ENV')==='development' && $eventVersion>=2 && $enrollment>0);
-        // Caller owns the same physical CURS/WEB/SIF order as the funds reader.
-        $ids=$this->lockEnrollments($caseId);
-        self::requireValid($ids===[$enrollment]);
-        $row=$this->query('SELECT version,display_json FROM pending_refund_case WHERE case_id=? FOR UPDATE',
-            [$caseId])->fetch(PDO::FETCH_ASSOC);
-        self::requireValid($row!==false && self::persistedCents($row['version'])>=$eventVersion);
-        $display=json_decode($row['display_json'],true,16,JSON_THROW_ON_ERROR);
-        self::requireValid(in_array($display['origin']??null,['Baixa','Anul·lació de curs'],true));
-        $events=$this->query("SELECT version,actor_id,action_name,reason,allocation_json FROM pending_refund_event
-            WHERE case_id=? AND action_name IN ('retain','split') ORDER BY version LIMIT 2 FOR UPDATE NOWAIT",
-            [$caseId])->fetchAll(PDO::FETCH_ASSOC);
-        self::requireValid(count($events)===1 && self::persistedCents($events[0]['version'])===$eventVersion);
-        $scope=self::decodeRetentionEvent($caseId,$events[0]);
-        self::requireValid($scope['enrollment_id']===$enrollment);
-        $this->transactionRequired();
-        return $scope;
+        CourseReceiptOwnershipJournal::assertEvidenceConnections($this->db,$web);
+        try {
+            // Caller owns the same physical CURS/WEB/SIF order as the funds reader.
+            $ids=$this->lockEnrollments($caseId);
+            self::requireValid($ids===[$enrollment]);
+            $row=$this->query('SELECT version,display_json,requested_cents,authorized_cents FROM pending_refund_case WHERE case_id=? FOR UPDATE',
+                [$caseId])->fetch(PDO::FETCH_ASSOC);
+            self::requireValid($row!==false && self::persistedCents($row['version'])>=$eventVersion);
+            $display=json_decode($row['display_json'],true,16,JSON_THROW_ON_ERROR);
+            self::requireValid(in_array($display['origin']??null,['Baixa','Anul·lació de curs'],true));
+            $events=$this->query("SELECT version,actor_id,action_name,reason,allocation_json FROM pending_refund_event
+                WHERE case_id=? AND action_name IN ('retain','split') ORDER BY version LIMIT 2 FOR UPDATE NOWAIT",
+                [$caseId])->fetchAll(PDO::FETCH_ASSOC);
+            self::requireValid(count($events)===1 && self::persistedCents($events[0]['version'])===$eventVersion);
+            $scope=self::decodeRetentionEvent($caseId,$events[0]);
+            self::requireValid($scope['enrollment_id']===$enrollment
+                && array_sum($scope['before'])===self::persistedCents($row['requested_cents'])
+                && array_sum($scope['after'])===self::persistedCents($row['authorized_cents']));
+            return $scope;
+        } finally {
+            CourseReceiptOwnershipJournal::assertEvidenceConnections($this->db,$web);
+        }
     }
 
     private function transitionInternal(string $actor,string $name,string $id,int $version,string $action,
