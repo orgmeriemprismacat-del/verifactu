@@ -212,7 +212,9 @@ namespace {
     $ok(count($db->events)===1&&$issued['audit_event']===$db->events[0]['UUID_EVENT']);
     $fp=$issued['certificate_fingerprint'];$initial=$db->row;
     $p=$resolve($route,true);$ok($p['owners'][42]['certificate_fingerprint']===$fp&&$p['owners'][42]['managed_approval']['proof_hash']===str_repeat('b',64));
-    $p=$resolve($route,false);$ok(!isset($p['owners'][42]['managed_approval'],$p['owners'][42]['certificate_fingerprint']));
+    $p=$resolve($route,false);
+    foreach (['managed_approval','certificate_fingerprint'] as $field)
+        $ok(!array_key_exists($field,$p['owners'][42]));
     foreach (['uuid_payment'=>$other,'coverage_fingerprint'=>str_repeat('e',64)] as $k=>$v) {$deny(static fn()=>$resolve([$k=>$v]+$route));}
     $old=$db->events;$db->events=[];$deny(static fn()=>$resolve($route));$db->events=$old;
     foreach (['valid_until'=>'2027-01-01 00:00:00.000000','proof_hash'=>str_repeat('f',64),
