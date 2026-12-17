@@ -713,6 +713,65 @@ final class PendingRefundCases
         return $plan['operation'];
     }
 
+    /** Discover the original shared intent after the HTTP response or approval
+     * has expired. The server supplies a case and its settlement event version,
+     * not a new amount or operation ID. Read only; the journal is the source
+     * of truth and recoverCommittedProjection rechecks everything before use.
+     */
+    public function committedProjectionForSettlement(string $caseId,int $version,array $identity,array $config): array
+    {
+        if (getenv('SIF_ENV')!=='development'
+            || getenv('SIF_PENDING_REFUNDS_DEV')!=='1'
+            || getenv('SIF_PENDING_REFUNDS_WRITE_DEV')!=='1'
+            || getenv('SIF_PENDING_REFUNDS_RECONCILE_DEV')!=='1'
+            || ($config['refund_registration']['enabled']??null)!==true
+            || ($config['refund_registration']['transitional_only']??null)!==true
+            || $this->db->inTransaction()) {
+            throw new \LogicException('Committed DEV settlement discovery required');
+        }
+        $actor=$identity['actor_id']??null;
+        self::requireValid(is_string($actor) && trim($actor)!==''
+            && preg_match('/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/D',$caseId)===1
+            && $version>0 && $version<=4294967295);
+        // Existing unique by_event identifies this partial, not the current
+        // case version or last receipt. Do not select a different partial.
+        $settlement=$this->query('SELECT s.registration_id,s.uuid_payment FROM pending_refund_settlement s
+            JOIN pending_refund_access a ON a.case_id=s.case_id
+            JOIN pending_refund_event e ON e.case_id=s.case_id AND e.version=s.version
+            WHERE s.case_id=? AND s.version=? AND a.actor_id=? AND a.can_manage=1
+            AND e.action_name IN (\'PARTIAL\',\'COMPLETED\')',[$caseId,$version,$actor])->fetch(PDO::FETCH_ASSOC);
+        self::requireValid($settlement!==false);
+        $registration=$settlement['registration_id'];
+        self::requireValid(is_string($registration) && preg_match('/^[a-f0-9]{64}$/D',$registration)===1);
+        // Discovery only: the shared load() verifies the complete causal journal.
+        // Never reconstruct an operation hash from the amount or residual lots.
+        $matches=$this->query("SELECT DISTINCT CORRELATION_ID FROM sif_audit_event
+            WHERE RESOURCE_TYPE='TRANSITIONAL_FUND_PROJECTION'
+            AND ACTION='FUND_PROJECTION_PREPARED' AND RESULT='PENDING'
+            AND JSON_UNQUOTE(JSON_EXTRACT(CHANGESET_JSON,'$.refund_case_id'))=?
+            LIMIT 2",[$registration])->fetchAll(PDO::FETCH_COLUMN);
+        $operation=self::uniquePreparedOperation($matches);
+        $state=(new TransitionalEnrollmentPaymentProjection())->load($this->db,$operation,false);
+        self::requireValid($state!==null);
+        $plan=$state['plan'];
+        self::requireValid(self::preparedRefundOperation($plan,$registration)===$operation
+            && is_bool($state['acknowledged']??null));
+        $payment=$this->projectionRecoveryPayment($caseId,$actor,$plan,false);
+        self::requireValid($payment===$settlement['uuid_payment']);
+        // Validate current allowed role using the same audit identity boundary
+        // as recovery. This creates no event or notification.
+        self::settlementAudit($identity,$config,$actor,$payment);
+        return ['operation'=>$operation,'acknowledged'=>$state['acknowledged']];
+    }
+
+    /** Reject missing, malformed or ambiguous PREPARE identities. */
+    public static function uniquePreparedOperation(array $matches): string
+    {
+        self::requireValid(array_is_list($matches) && count($matches)===1
+            && is_string($matches[0]) && preg_match('/^[a-f0-9]{64}$/D',$matches[0])===1);
+        return $matches[0];
+    }
+
     /** Private post-COMMIT recovery entry for the trusted server owner.
      * No HTTP route or supplied browser operation ID. The shared projector
      * owns both transactions, FLOW, WEB CAS, durable ACK and cleanup.
