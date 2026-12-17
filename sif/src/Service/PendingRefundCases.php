@@ -488,6 +488,23 @@ final class PendingRefundCases
         return $ids;
     }
 
+    /** FAC044 only: reduce an exact row of its own reservation. Both economic
+     * decisions and UC028 settlement use this CAS; no release/re-reserve gap.
+     * The owner must roll back the entire transaction on any failure.
+     */
+    private function reduceOwnLot(string $id,int $enrollment,string $lot,int $before,int $after): void
+    {
+        $this->transactionRequired();
+        self::requireValid($enrollment>0 && $after>=0 && $after<=$before);
+        // MySQL reports zero changed rows for an unchanged amount. Do not
+        // manufacture an update; the caller checks all rows after the write.
+        if ($before===$after) return;
+        $changed=$this->query('UPDATE pending_refund_lot SET reserved_cents=?
+            WHERE case_id=? AND enrollment_id=? AND lot_uuid=? AND reserved_cents=?',
+            [$after,$id,$enrollment,$lot,$before]);
+        self::requireValid($changed->rowCount()===1);
+    }
+
     public function transition(string $actor,string $name,string $id,int $version,string $action,string $reason,array $selected=[]): void
     {
         $this->transactionRequired();
@@ -544,33 +561,55 @@ final class PendingRefundCases
             $last = $this->query('SELECT action_name FROM pending_refund_event WHERE case_id=? AND version=?',[$id,$version])->fetchColumn();
             self::requireValid($last==='incident');
         }
+        $expectedLots=null;
         if ($decision) {
             // Share the projector's durable fence (including UC028's
             // committed-before-settlement gap). Never bypass it by releasing
             // the reserve first. Notes, incidents, and exact action replays
             // do not dispose of money and remain available for reconciliation.
             (new TransitionalEnrollmentPaymentProjection())->assertNoPending($this->db,$lockedIds);
-            $locked=$this->query('SELECT lot_uuid,reserved_cents FROM pending_refund_lot WHERE case_id=? ORDER BY lot_uuid FOR UPDATE',[$id])->fetchAll(PDO::FETCH_ASSOC);
+            $locked=$this->query('SELECT enrollment_id,lot_uuid,reserved_cents FROM pending_refund_lot
+                WHERE case_id=? ORDER BY lot_uuid FOR UPDATE',[$id])->fetchAll(PDO::FETCH_ASSOC);
             $caps=array_map('intval',array_column($locked,'reserved_cents'));
-            self::requireValid($reserved===$amount && array_sum($caps)===$reserved);
+            self::requireValid($locked!==[] && $reserved===$amount && array_sum($caps)===$reserved);
+            $target=$caps;
             if ($action==='split') {
                 $plan=self::splitPlan($caps,$selected);
-                foreach ($locked as $i=>$lot) {
-                    $this->query('UPDATE pending_refund_lot SET reserved_cents=? WHERE case_id=? AND lot_uuid=?',
-                        [$selected[$i],$id,$lot['lot_uuid']]);
-                }
+                $target=$selected;
                 $authorized=$reserved=$plan['authorized'];
+            } elseif ($action==='retain') {
+                $target=array_fill(0,count($caps),0);
+                $reserved=0;
+            }
+            $expectedLots=[];
+            foreach ($locked as $i=>$lot) {
+                $enrollment=(int)$lot['enrollment_id'];
+                $this->reduceOwnLot($id,$enrollment,$lot['lot_uuid'],$caps[$i],$target[$i]);
+                $expectedLots[]=[$enrollment,$lot['lot_uuid'],$target[$i]];
             }
         }
         if ($action==='authorize') $authorized=$reserved;
-        if ($action==='retain') {
-            $this->query('UPDATE pending_refund_lot SET reserved_cents=0 WHERE case_id=?',[$id]);
-            $reserved=0;
-        }
         Policy::project($state,$amount,$authorized,$confirmed,$reserved);
-        $this->query('UPDATE pending_refund_case SET state=?,authorized_cents=?,reserved_cents=?,display_json=?,version=version+1 WHERE case_id=? AND version=?',
-            [$state,$authorized,$reserved,json_encode($display,JSON_THROW_ON_ERROR),$id,$version]);
+        $changed=$this->query('UPDATE pending_refund_case SET state=?,authorized_cents=?,reserved_cents=?,display_json=?,version=version+1
+            WHERE case_id=? AND version=? AND state=? AND authorized_cents=? AND confirmed_cents=? AND reserved_cents=?',
+            [$state,$authorized,$reserved,json_encode($display,JSON_THROW_ON_ERROR),$id,$version,
+                $r['state'],$r['authorized_cents'],$r['confirmed_cents'],$r['reserved_cents']]);
+        self::requireValid($changed->rowCount()===1);
         $this->event($id,$version+1,$actor,$name,$action,$reason,$selected);
+        if ($expectedLots!==null) {
+            $actual=[];
+            foreach ($this->query('SELECT enrollment_id,lot_uuid,reserved_cents FROM pending_refund_lot
+                WHERE case_id=? ORDER BY lot_uuid FOR UPDATE',[$id]) as $lot) {
+                $actual[]=[(int)$lot['enrollment_id'],$lot['lot_uuid'],(int)$lot['reserved_cents']];
+            }
+            self::requireValid($actual===$expectedLots);
+            $after=$this->query('SELECT state,requested_cents,authorized_cents,confirmed_cents,reserved_cents,version
+                FROM pending_refund_case WHERE case_id=? FOR UPDATE',[$id])->fetch(PDO::FETCH_ASSOC);
+            self::requireValid($after && $after['state']===$state && (int)$after['requested_cents']===$amount
+                && (int)$after['authorized_cents']===$authorized && (int)$after['confirmed_cents']===$confirmed
+                && (int)$after['reserved_cents']===$reserved && (int)$after['version']===$version+1);
+            $this->transactionRequired();
+        }
     }
 
     /** Validate FAC044's local version history and the shape of the UC028 handoff.
@@ -691,10 +730,8 @@ final class PendingRefundCases
         $expected=$available;
         foreach ($consumption as $enrollment=>$parts) {
             foreach ($parts as $lot=>$cents) {
-                $changed=$this->query('UPDATE pending_refund_lot SET reserved_cents=reserved_cents-?
-                    WHERE case_id=? AND enrollment_id=? AND lot_uuid=? AND reserved_cents=?',
-                    [$cents,$id,$enrollment,$lot,$available[$enrollment][$lot]]);
-                self::requireValid($changed->rowCount()===1);
+                $before=$available[$enrollment][$lot];
+                $this->reduceOwnLot($id,$enrollment,$lot,$before,$before-$cents);
                 $expected[$enrollment][$lot]-=$cents;
             }
         }
