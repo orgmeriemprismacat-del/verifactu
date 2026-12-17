@@ -904,6 +904,63 @@ final class PendingRefundCases
         self::requireValid($changed->rowCount()===1);
     }
 
+    /** Existing split event: seal exact before/authorized/retained amounts
+     * per immutable lot. Keep the positional selection for historical replay.
+     * The caller owns FLOW, ACL, agreement and the original transaction.
+     */
+    public static function splitDecisionEvidence(array $locked,array $selected,int $requested):array
+    {
+        self::requireValid(array_is_list($locked) && array_is_list($selected)
+            && count($locked)===count($selected) && count($locked)>0 && count($locked)<=100
+            && $requested>0 && $requested<=999999999999);
+        $rows=[];$caps=[];$sum=0;$previous='';
+        foreach ($locked as $i=>$lot) {
+            $id=self::persistedCents($lot['enrollment_id']??null);
+            $uuid=$lot['lot_uuid']??null;
+            $before=self::persistedCents($lot['reserved_cents']??null);
+            self::requireValid($id>0 && is_string($uuid)
+                && preg_match('/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/D',$uuid)===1
+                && strcmp($previous,$uuid)<0 && $before>0 && $before<=$requested-$sum
+                && is_int($selected[$i]) && $selected[$i]>=0 && $selected[$i]<=$before);
+            $previous=$uuid;$sum+=$before;$caps[]=$before;
+            $rows[]=['enrollment_id'=>$id,'lot_uuid'=>$uuid,'before_cents'=>$before,
+                'authorized_cents'=>$selected[$i],'retained_cents'=>$before-$selected[$i]];
+        }
+        self::requireValid($sum===$requested);
+        $plan=self::splitPlan($caps,$selected);
+        return ['schema'=>'FAC044_SPLIT_V1','selected'=>$selected,'requested_cents'=>$requested,
+            'authorized_cents'=>$plan['authorized'],'retained_cents'=>$plan['retained'],'lots'=>$rows];
+    }
+
+    /** Old events remain replayable, but do not prove the released lot split. */
+    public static function splitReplaySelection(mixed $allocation):array
+    {
+        self::requireValid(is_array($allocation));
+        if (array_is_list($allocation)) return $allocation;
+        self::requireValid(($allocation['schema']??null)==='FAC044_SPLIT_V1'
+            && is_array($allocation['lots']??null) && is_array($allocation['selected']??null)
+            && is_int($allocation['requested_cents']??null));
+        $locked=[];
+        foreach ($allocation['lots'] as $lot) {
+            self::requireValid(is_array($lot));
+            $locked[]=['enrollment_id'=>$lot['enrollment_id']??null,'lot_uuid'=>$lot['lot_uuid']??null,
+                'reserved_cents'=>$lot['before_cents']??null];
+        }
+        $canonical=self::splitDecisionEvidence($locked,$allocation['selected'],$allocation['requested_cents']);
+        // JSON object keys may be reordered by MySQL. Check values and types,
+        // including every lot, without depending on JSON object key order.
+        self::requireValid(count($allocation)===count($canonical)
+            && ($allocation['authorized_cents']??null)===$canonical['authorized_cents']
+            && ($allocation['retained_cents']??null)===$canonical['retained_cents']
+            && count($allocation['lots'])===count($canonical['lots']));
+        foreach ($canonical['lots'] as $i=>$row) {
+            $actual=$allocation['lots'][$i];
+            self::requireValid(count($actual)===count($row));
+            foreach ($row as $k=>$v) self::requireValid(($actual[$k]??null)===$v);
+        }
+        return $canonical['selected'];
+    }
+
     public function transition(string $actor,string $name,string $id,int $version,string $action,string $reason,array $selected=[]): void
     {
         $this->transactionRequired();
@@ -928,7 +985,7 @@ final class PendingRefundCases
             $prior = $this->query('SELECT actor_id,action_name,reason,allocation_json FROM pending_refund_event WHERE case_id=? AND version=?',
                 [$id,$version+1])->fetch(PDO::FETCH_ASSOC);
             self::requireValid($prior && $prior['actor_id']===$actor && $prior['action_name']===$action && $prior['reason']===$reason
-                && ($action!=='split' || json_decode($prior['allocation_json'],true,16,JSON_THROW_ON_ERROR)===$selected));
+                && ($action!=='split' || self::splitReplaySelection(json_decode($prior['allocation_json'],true,16,JSON_THROW_ON_ERROR))===$selected));
             return;
         }
         $display=json_decode($r['display_json'],true,16,JSON_THROW_ON_ERROR);
@@ -941,7 +998,7 @@ final class PendingRefundCases
         // Reopening also requires operator verification in the normal change circuit;
         // until a verified executor is integrated, do not expose reopening via HTTP.
         if ($changePending) self::requireValid($action==='note');
-        if ($courseCancellation && in_array($action,['retain','split'],true)) {
+        if (($courseCancellation || ($display['origin']??null)==='Baixa') && in_array($action,['retain','split'],true)) {
             self::requireValid(self::hasAgreementReference($agreementReason));
         }
         if ($courseCancellation && $decision) {
@@ -961,6 +1018,7 @@ final class PendingRefundCases
             self::requireValid($last==='incident');
         }
         $expectedLots=null;
+        $eventAllocation=$selected;
         if ($decision) {
             // Share the projector's durable fence (including UC028's
             // committed-before-settlement gap). Never bypass it by releasing
@@ -980,6 +1038,11 @@ final class PendingRefundCases
                 $target=array_fill(0,count($caps),0);
                 $reserved=0;
             }
+            // Seal the pre-release and post-release lots in the existing
+            // immutable event, before reducing any reservation. No new ledger.
+            if ($action==='split' && ($courseCancellation || ($display['origin']??null)==='Baixa')) {
+                $eventAllocation=self::splitDecisionEvidence($locked,$selected,$amount);
+            }
             $expectedLots=[];
             foreach ($locked as $i=>$lot) {
                 $enrollment=(int)$lot['enrollment_id'];
@@ -994,7 +1057,7 @@ final class PendingRefundCases
             [$state,$authorized,$reserved,json_encode($display,JSON_THROW_ON_ERROR),$id,$version,
                 $r['state'],$r['authorized_cents'],$r['confirmed_cents'],$r['reserved_cents']]);
         self::requireValid($changed->rowCount()===1);
-        $this->event($id,$version+1,$actor,$name,$action,$reason,$selected);
+        $this->event($id,$version+1,$actor,$name,$action,$reason,$eventAllocation);
         if ($expectedLots!==null) {
             $actual=[];
             foreach ($this->query('SELECT enrollment_id,lot_uuid,reserved_cents FROM pending_refund_lot
