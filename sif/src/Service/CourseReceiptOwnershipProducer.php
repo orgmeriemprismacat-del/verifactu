@@ -37,6 +37,7 @@ final class CourseReceiptOwnershipProducer
             $this->grant($db,$actor,'ISSUE',$context);
             $proof=($this->verifiedProof)($db,$actor,$context);
             CourseReceiptOwnershipJournal::transaction($db);
+            (new ManualFirstFractionRuntimeDatabaseGuard())->assertStillSafeTarget($db,'development');
             $now=CourseReceiptOwnershipJournal::clock($db);
             $fields=self::approvedFields($proof,$scope,$proofReference,$now);
             $ref=CourseReceiptOwnershipJournal::reference($order,$enrollment);
@@ -98,6 +99,7 @@ final class CourseReceiptOwnershipProducer
             $this->grant($db,$actor,'REVOKE',$context);
             $proof=($this->verifiedProof)($db,$actor,$context);
             CourseReceiptOwnershipJournal::transaction($db);
+            (new ManualFirstFractionRuntimeDatabaseGuard())->assertStillSafeTarget($db,'development');
             if (!is_array($proof)||($proof['verified']??null)!==true
                 ||($proof['context']??null)!==$context
                 ||!CourseReceiptOwnershipJournal::sha($proof['proof_hash']??null))
@@ -152,6 +154,7 @@ final class CourseReceiptOwnershipProducer
         // exact receipt/actor/request. Roles from a browser are not accepted.
         $allowed=($this->authorize)($db,$actor,$action,$context);
         CourseReceiptOwnershipJournal::transaction($db);
+        (new ManualFirstFractionRuntimeDatabaseGuard())->assertStillSafeTarget($db,'development');
         if ($allowed!==true) throw new \DomainException('Owner certificate grant absent');
     }
 
@@ -175,11 +178,15 @@ final class CourseReceiptOwnershipProducer
         if (getenv('SIF_ENV')!=='development'||getenv('SIF_COURSE_OWNER_CERT_DEV')!=='1'
             ||$db->inTransaction()||$db->getAttribute(PDO::ATTR_ERRMODE)!==PDO::ERRMODE_EXCEPTION)
             throw new \LogicException('Owner certificate producer disabled or invalid transaction');
+        $guard=new ManualFirstFractionRuntimeDatabaseGuard();
+        $guard->assertSafeTarget($db,'development');
         $commit=false;
         try {
             if (!$db->beginTransaction()||!$db->inTransaction()) throw new \RuntimeException('Certificate BEGIN uncertain');
+            $guard->assertStillSafeTarget($db,'development');
             $result=$operation();
             CourseReceiptOwnershipJournal::transaction($db);
+            $guard->assertStillSafeTarget($db,'development');
             $commit=true;
             if (!$db->commit()||$db->inTransaction()) throw new \RuntimeException('Certificate COMMIT uncertain');
             return $result;
