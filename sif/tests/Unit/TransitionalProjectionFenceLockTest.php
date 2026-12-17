@@ -133,6 +133,36 @@ final class TransitionalProjectionFenceLockTest
         }
     }
 
+    public function testCourseLegacyProjectionRejectsPendingBeforeOpeningWebTransaction():void
+    {
+        $oldEnv=getenv('SIF_ENV');
+        $oldMode=getenv('SIF_REFUND_REGISTRATION_TRANSITIONAL_ONLY');
+        try {
+            putenv('SIF_ENV=development');
+            putenv('SIF_REFUND_REGISTRATION_TRANSITIONAL_ONLY=1');
+            [, $rows]=self::fixture();
+            $sif=new ProjectionFenceLockPdo(array_slice($rows,0,2));
+            $web=new ProjectionFenceLockPdo([]);
+            $sif->active=false;
+            $web->active=false;
+            $service=new \Prisma\Sif\Service\CourseLegacyPaymentSyncService();
+            Assert::throws(\DomainException::class,fn()=>$service->sync(
+                $sif,$web,11,17,'00000000-0000-4000-8000-000000000001','A2026/1'));
+            Assert::same([17],$sif->flowLocks);
+            Assert::same(['discovery','journal'],$sif->reads);
+            Assert::same(['SET TRANSACTION ISOLATION LEVEL READ COMMITTED'],$sif->commands);
+            Assert::same(1,$sif->begins);
+            Assert::same(1,$sif->rollbacks);
+            Assert::same(0,$web->begins);
+            Assert::same(false,$sif->inTransaction());
+            Assert::same(false,$web->inTransaction());
+        } finally {
+            putenv($oldEnv===false?'SIF_ENV':'SIF_ENV='.$oldEnv);
+            putenv($oldMode===false?'SIF_REFUND_REGISTRATION_TRANSITIONAL_ONLY':
+                'SIF_REFUND_REGISTRATION_TRANSITIONAL_ONLY='.$oldMode);
+        }
+    }
+
     public function testExplicitReadModePreservesOtherCallersAndRejectsUnlockedNowait():void
     {
         [$op,$rows]=self::fixture();$p=new Projection();

@@ -31,6 +31,14 @@ final class CourseLegacyPaymentSyncService
         if ($legacyDb->inTransaction()) {
             throw SifException::conflict('Course WEB projection requires its own WEB transaction');
         }
+        $transitionalFence = getenv('SIF_ENV') === 'development'
+            && getenv('SIF_REFUND_REGISTRATION_TRANSITIONAL_ONLY') === '1';
+        if ($transitionalFence && ($sifDb === $legacyDb
+            || $sifDb->getAttribute(\PDO::ATTR_ERRMODE) !== \PDO::ERRMODE_EXCEPTION
+            || $legacyDb->getAttribute(\PDO::ATTR_ERRMODE) !== \PDO::ERRMODE_EXCEPTION
+            || !class_exists(TransitionalEnrollmentPaymentProjection::class))) {
+            throw SifException::unavailable('Shared transitional course projection fence unavailable');
+        }
         // Use the SAME per-enrollment SIF mutex as RedsysCourseSettlementHandler.
         // The settlement releases it before RedsysLegacySyncingProcessor projects
         // to WEB. Reacquiring it here serializes both settlements and projections
@@ -44,9 +52,28 @@ final class CourseLegacyPaymentSyncService
         }
 
         try {
+            if ($transitionalFence) {
+                // Same order as shared recovery and ordinary WEB projection.
+                // READ COMMITTED avoids freezing a pre-FLOW documentary snapshot.
+                if ($sifDb->exec('SET TRANSACTION ISOLATION LEVEL READ COMMITTED') === false
+                    || !$sifDb->beginTransaction() || !$sifDb->inTransaction()) {
+                    throw SifException::conflict('Course SIF fence transaction unavailable');
+                }
+                (new TransitionalEnrollmentPaymentProjection())->assertNoPending($sifDb, [$idInsc]);
+            }
             $result = $this->syncWhileLocked(
-                $sifDb, $legacyDb, $idpag, $idInsc, $uuidFactura, $numVisible, $uc130DsOrder
+                $sifDb, $legacyDb, $idpag, $idInsc, $uuidFactura, $numVisible, $uc130DsOrder, $transitionalFence
             );
+            if ($transitionalFence && (!$sifDb->inTransaction() || !$sifDb->commit() || $sifDb->inTransaction())) {
+                throw SifException::conflict('Course projection outcome requires reconciliation; SIF fence completion uncertain');
+            }
+        } catch (\Throwable $error) {
+            if ($transitionalFence && $sifDb->inTransaction()) {
+                // syncWhileLocked owns WEB cleanup; no success or new receipt
+                // is permitted after a failed or uncertain projection.
+                $sifDb->rollBack();
+            }
+            throw $error;
         } finally {
             // Advisory locks are connection scoped, not transaction scoped.
             // Failure to release must fail closed so the callback is retried.
@@ -88,13 +115,13 @@ final class CourseLegacyPaymentSyncService
         int $idInsc,
         string $uuidFactura,
         string $numVisible,
-        ?string $uc130DsOrder
+        ?string $uc130DsOrder,
+        bool $transitionalFence
     ): array {
-        // This is a post-COMMIT SIF -> WEB projection. A transaction opened
-        // earlier on SIF could hold an old REPEATABLE READ snapshot even after
-        // the WEB lock is acquired; retry with a fresh SIF connection instead.
-        if ($sifDb->inTransaction()) {
-            throw SifException::conflict('Course WEB projection requires a fresh committed SIF read');
+        // In transitional QA the caller owns a fresh READ COMMITTED
+        // transaction and FLOW. Otherwise preserve the legacy autocommit read.
+        if ($sifDb->inTransaction() !== $transitionalFence) {
+            throw SifException::conflict('Course WEB projection requires the expected SIF transaction state');
         }
 
         // A worker must own the WEB transaction to guarantee that its
@@ -102,7 +129,18 @@ final class CourseLegacyPaymentSyncService
         if ($legacyDb->inTransaction()) {
             throw SifException::conflict('Course WEB projection requires its own WEB transaction');
         }
-        if (!$legacyDb->beginTransaction()) {
+        if ($transitionalFence) {
+            $engine = $legacyDb->prepare("SELECT ENGINE FROM information_schema.TABLES
+                WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'inscripcions'");
+            if (!$engine || !$engine->execute()) {
+                throw SifException::conflict('Transactional WEB enrollment table required');
+            }
+            $engines = $engine->fetchAll(\PDO::FETCH_ASSOC);
+            if (count($engines) !== 1 || strtoupper((string) ($engines[0]['ENGINE'] ?? '')) !== 'INNODB') {
+                throw SifException::conflict('Transactional WEB enrollment table required');
+            }
+        }
+        if (!$legacyDb->beginTransaction() || ($transitionalFence && !$legacyDb->inTransaction())) {
             throw SifException::conflict('Course WEB projection could not start WEB transaction');
         }
 
@@ -165,6 +203,14 @@ final class CourseLegacyPaymentSyncService
             // includes refunds and compensation: MAX(old, new) would break
             // legitimate adjustments. Never use browser/PAGAMENT as source.
             if ($uc130Snapshot === null) {
+                if ($transitionalFence) {
+                    // Reuse #2182's locked individual identity; IDPAG-only
+                    // aggregation must not attribute a sibling's receipt.
+                    $scope = TransitionalEnrollmentCommercialEvidence::lockedIndividual($legacyDb, $idInsc);
+                    if ($scope['idpag'] !== $idpag) {
+                        throw SifException::conflict('Course WEB payment identity changed');
+                    }
+                }
                 $stmt = $sifDb->prepare(
                     "SELECT COALESCE(SUM(CASE
                         WHEN TIPUS_MOVIMENT IN ('CHARGE','COMPENSATION') THEN IMPORT
@@ -174,11 +220,34 @@ final class CourseLegacyPaymentSyncService
                      WHERE IDPAG = ? AND ESTAT = 'CONFIRMED'"
                 );
                 $stmt->execute([$idpag]);
-                $confirmedCents = max(0, $this->signedCents($stmt->fetchColumn(), 'confirmed payment total'));
+                $rawConfirmedCents = $this->signedCents($stmt->fetchColumn(), 'confirmed payment total');
+                if ($transitionalFence && $rawConfirmedCents < 0) {
+                    throw SifException::conflict('Negative course payment total requires reconciliation');
+                }
+                $confirmedCents = max(0, $rawConfirmedCents);
             } else {
                 // Shared historical IDPAG receipts are individually proven
                 // and counted only for their actual funded enrollment.
                 $confirmedCents = $this->uc130ConfirmedTotal($sifDb, $idpag, $idInsc, $uc130Snapshot);
+            }
+            if ($transitionalFence) {
+                // Acknowledged transfers/refunds can make an old IDPAG sum
+                // stale. Compare against the existing enrollment ledger,
+                // without silently replacing or repairing either source.
+                $funds = new \Prisma\Sif\Repository\EnrollmentFundMovementRepository(
+                    new \Prisma\Sif\Domain\UuidGenerator()
+                );
+                $ledger = $this->signedCents(
+                    $funds->availableAmountForInscription($sifDb, $idInsc, true), 'enrollment fund ledger'
+                );
+                if ($ledger !== $confirmedCents) {
+                    throw SifException::conflict('Course receipt total differs from enrollment funds; review original callback');
+                }
+                // The old min(contract, paid) writer must not hide an excess
+                // preserved by the transitional ledger. Leave it for review.
+                if ($confirmedCents > $contractTotalCents) {
+                    throw SifException::conflict('Course overpayment needs dedicated reconciliation before WEB projection');
+                }
             }
             $confirmed = $this->amount($confirmedCents);
 
@@ -218,7 +287,10 @@ final class CourseLegacyPaymentSyncService
                 throw SifException::conflict('Legacy course sync updated more than one inscription');
             }
 
-            if (!$legacyDb->commit()) {
+            if ($transitionalFence && !$sifDb->inTransaction()) {
+                throw SifException::conflict('Course SIF fence transaction lost before WEB commit');
+            }
+            if (!$legacyDb->commit() || ($transitionalFence && $legacyDb->inTransaction())) {
                 throw SifException::conflict('Course WEB projection could not commit WEB transaction');
             }
 
