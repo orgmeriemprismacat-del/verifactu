@@ -1,0 +1,62 @@
+<?php
+declare(strict_types=1);
+
+use Prisma\Sif\Service\TransitionalMassCancellationFundPlan as Plan;
+use Prisma\Sif\Service\TransitionalMassCourseChangeSelection as Selection;
+
+require_once __DIR__.'/../src/Service/TransitionalMassCancellationFundPlan.php';
+require_once __DIR__.'/../src/Service/TransitionalMassCourseChangeSelection.php';
+
+$event='11111111-1111-4111-8111-111111111111';
+$case='22222222-2222-4222-8222-222222222222';
+$lotA='33333333-3333-4333-8333-333333333333';
+$lotB='44444444-4444-4444-8444-444444444444';
+$foreign='55555555-5555-4555-8555-555555555555';
+$edition='2026|12|A';
+$from=['enrollment_id'=>11,'idpag'=>101,'state'=>'X','payment_cents'=>5000,'price_cents'=>5000];
+$to=['enrollment_id'=>12,'idpag'=>102,'state'=>'0','payment_cents'=>0,'price_cents'=>4000];
+$handoff=['case'=>['case_id'=>$case,'origin_key'=>hash('sha256',Plan::originKey($edition,11,$event),true),
+    'enrollment_id'=>11,'version'=>3,'state'=>'DECISION_REQUIRED','requested_cents'=>5000,
+    'reserved_cents'=>5000,'authorized_cents'=>0,'confirmed_cents'=>0],
+    'own'=>[$lotB=>2000,$lotA=>3000]];
+$scope=Selection::scope($handoff,$edition,$event,3,'secretaria',$from,$to);
+$a=['scope'=>$scope,'approved'=>true,'approval_ref'=>'independent-1',
+    'selected'=>[$lotB=>1000,$lotA=>3000],'retention_agreed'=>false];
+$n=0;
+$check=static function(bool $ok) use (&$n):void {
+    if (!$ok) throw new RuntimeException('Assertion '.($n+1));
+    ++$n;
+};
+$reject=static function(callable $fn) use ($check):void {
+    try { $fn(); } catch (DomainException) { $check(true);return; }
+    throw new RuntimeException('Unsafe selection accepted');
+};
+$check(Selection::validate($scope,$handoff['own'],$a)===['selected'=>[$lotA=>3000,$lotB=>1000],'retention_agreed'=>false]);
+$b=$handoff;$b['own']=array_reverse($b['own'],true);
+$check(Selection::scope($b,$edition,$event,3,'secretaria',$from,$to)===$scope);
+$b=$handoff;$b['own']=[$lotA=>2500,$lotB=>2500];
+$changed=Selection::scope($b,$edition,$event,3,'secretaria',$from,$to);
+$reject(fn()=>Selection::validate($changed,$b['own'],$a));
+foreach (['case_id'=>$foreign,'version'=>4,'edition'=>'2027|01|B','event'=>$foreign,'actor'=>'other',
+    'origin'=>13,'destination'=>14,'origin_idpag'=>103,'destination_idpag'=>104,
+    'origin_paid_cents'=>4999,'destination_price_cents'=>3999,'reservation_sha256'=>str_repeat('0',64)] as $k=>$v) {
+    $b=$a;$b['scope'][$k]=$v;$reject(fn()=>Selection::validate($scope,$handoff['own'],$b));
+}
+foreach (['approved'=>false,'approval_ref'=>'','retention_agreed'=>1,'selected'=>[],'case'=>$handoff['case'],
+    'own'=>$handoff['own']] as $k=>$v) {
+    $b=$a;$b[$k]=$v;$reject(fn()=>Selection::validate($scope,$handoff['own'],$b));
+}
+foreach ([[$foreign=>1000],[$lotA=>3001],[$lotB=>0],[$lotB=>-1],[$lotB=>'1000']] as $parts) {
+    $b=$a;$b['selected']=$parts;$reject(fn()=>Selection::validate($scope,$handoff['own'],$b));
+}
+foreach (['version'=>2,'state'=>'AUTHORIZED','authorized_cents'=>100,'confirmed_cents'=>100,
+    'reserved_cents'=>4999,'requested_cents'=>4999,'origin_key'=>str_repeat('x',32),'enrollment_id'=>13] as $k=>$v) {
+    $b=$handoff;$b['case'][$k]=$v;$reject(fn()=>Selection::scope($b,$edition,$event,3,'secretaria',$from,$to));
+}
+foreach (['state'=>'1','payment_cents'=>1,'price_cents'=>0,'idpag'=>101,'enrollment_id'=>11] as $k=>$v) {
+    $b=$to;$b[$k]=$v;$reject(fn()=>Selection::scope($handoff,$edition,$event,3,'secretaria',$from,$b));
+}
+$b=$from;$b['state']='C';$reject(fn()=>Selection::scope($handoff,$edition,$event,3,'secretaria',$b,$to));
+$b=$a;$b['retention_agreed']=true;
+$check(Selection::validate($scope,$handoff['own'],$b)['retention_agreed']===true);
+echo "PASS $n mass cancellation selection assertions\n";
