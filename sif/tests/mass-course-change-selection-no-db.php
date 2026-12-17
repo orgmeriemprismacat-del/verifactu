@@ -59,4 +59,16 @@ foreach (['state'=>'1','payment_cents'=>1,'price_cents'=>0,'idpag'=>101,'enrollm
 $b=$from;$b['state']='C';$reject(fn()=>Selection::scope($handoff,$edition,$event,3,'secretaria',$b,$to));
 $b=$a;$b['retention_agreed']=true;
 $check(Selection::validate($scope,$handoff['own'],$b)['retention_agreed']===true);
+$baseline=[11=>['idpag'=>101,'before_cents'=>5000],12=>['idpag'=>102,'before_cents'=>0]];
+Selection::assertBaseline($scope,$baseline,[]);$check(true);
+Selection::assertBaseline($scope,array_reverse($baseline,true),[]);$check(true);
+foreach ([[11,'before_cents',4999],[12,'before_cents',1],[11,'idpag',103],[12,'idpag',101]] as [$id,$field,$value]) {
+    $b=$baseline;$b[$id][$field]=$value;
+    $reject(fn()=>Selection::assertBaseline($scope,$b,[]));
+}
+$b=$baseline;unset($b[12]);$reject(fn()=>Selection::assertBaseline($scope,$b,[]));
+$b=$baseline;$b[13]=['idpag'=>103,'before_cents'=>0];
+$reject(fn()=>Selection::assertBaseline($scope,$b,[]));
+$reject(fn()=>Selection::assertBaseline($scope,$baseline,[$foreign=>1]));
+$reject(fn()=>Selection::assertBaseline($scope,$baseline,[$lotA=>1000]));
 echo "PASS $n mass cancellation selection assertions\n";
