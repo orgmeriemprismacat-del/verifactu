@@ -167,6 +167,29 @@ namespace {
     $GLOBALS['receipt_rows']=$original;
     $approval=static fn($db,$legacy,$p)=>$p['original_lot_cents']===5000;
     $consent=static fn()=>[];
+    // FAC044 uses only the canonical receipt owner. Explicit receipt-only
+    // mode must not require a fictitious destination authority.
+    $sourceOnlyCalls=0;
+    $sourceOnlyApproval=static function($db,$legacy,$p)use(&$sourceOnlyCalls,$owner):bool {
+        ++$sourceOnlyCalls;
+        return $p['owner_key']===$owner&&$p['original_lot_cents']===5000;
+    };
+    $sourceOnlyConfig=['ownership_receipt_only'=>true,'ownership_receipt_approval'=>$sourceOnlyApproval];
+    $sourceOnly=Funds::ownershipProvider($sourceOnlyConfig);
+    $ok($sourceOnly instanceof Closure);
+    $sourceProof=$sourceOnly($sif,$web,$lot,$root,$source,null);
+    $ok(Shared::verifiedOwner($lot,$root,$source,null,$sourceProof)===$owner&&$sourceOnlyCalls===1);
+    $ok(!isset($sourceProof['_private_receipt'],$sourceProof['consent_ref'],$sourceProof['payer_party_key']));
+    $ok($sourceOnly($sif,$web,$lot,$root,$source,['enrollment_id'=>43,'idpag'=>28])===[]&&$sourceOnlyCalls===1);
+    $ok(Funds::ownershipProvider(['ownership_receipt_only'=>true])===null);
+    foreach (['ownership_receipt'=>static fn()=>[],'ownership'=>static fn()=>[],
+        'destination_consent'=>$consent,'destination_consent_service'=>null] as $k=>$v) {
+        $ok(Funds::ownershipProvider($sourceOnlyConfig+[$k=>$v])===null);
+    }
+    foreach ([false,1,'1',null] as $badMode)
+        $ok(Funds::ownershipProvider(['ownership_receipt_only'=>$badMode]+$sourceOnlyConfig)===null);
+    $deniedSource=Funds::ownershipProvider(['ownership_receipt_approval'=>static fn()=>false]+$sourceOnlyConfig);
+    $ok($deniedSource($sif,$web,$lot,$root,$source,null)===[]);
     $canonical=['ownership_receipt_approval'=>$approval,'destination_consent'=>$consent];
     $composed=Funds::ownershipProvider($canonical);
     $ok($composed instanceof Closure);
