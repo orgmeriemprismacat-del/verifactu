@@ -58,17 +58,77 @@ final class PendingRefundRegistration
             || !preg_match('/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/D',$cmd['case_id'])
             || trim($cmd['name'])==='') throw new \DomainException();
         $key='fac044:'.$cmd['case_id'];
-        if ((string)RefundRegistrationSql::column($this->db,'SELECT GET_LOCK(?, 5)',[$key])!=='1') {
-            throw new \DomainException();
+        if (getenv('SIF_ENV')!=='development'
+            || $this->db->getAttribute(PDO::ATTR_ERRMODE)!==PDO::ERRMODE_EXCEPTION
+            || !in_array($this->db->getAttribute(PDO::ATTR_PERSISTENT),[false,0,'0'],true)) {
+            throw new \LogicException('Dedicated strict DEV refund session required');
         }
-        $primary=null;
+        (new ManualFirstFractionRuntimeDatabaseGuard())->assertSafeTarget($this->db,'development');
+        return self::withCaseLock($this->db,$key,fn():array=>$this->process($identity,$cmd));
+    }
+
+    /** Same FAC044 advisory lock across the UC028 and settlement commits.
+     * Never borrow a lock already owned by this connection (GET_LOCK is
+     * reentrant). Treat a lost acquisition response as uncertain, not busy.
+     * The owner must discard the session after any uncertain result.
+     */
+    private static function withCaseLock(PDO $db,string $key,\Closure $work):array
+    {
+        $session=self::sessionId($db);
+        if (self::lockOwner($db,$key)===$session) {
+            throw new \RuntimeException('FAC044 preexisting lock; discard session');
+        }
+        $attempted=false;$acquired=false;$primary=null;
         try {
-            return $this->process($identity,$cmd);
+            $attempted=true;
+            $result=RefundRegistrationSql::column($db,'SELECT GET_LOCK(?, 5)',[$key]);
+            if (in_array($result,[0,'0'],true)) {
+                $attempted=false;
+                throw new \DomainException('FAC044 case busy');
+            }
+            if (!in_array($result,[1,'1'],true)) {
+                throw new \RuntimeException('FAC044 lock acquisition uncertain');
+            }
+            $acquired=true;
+            self::assertCaseLock($db,$key,$session);
+            $result=$work();
+            self::assertCaseLock($db,$key,$session);
+            if ($db->inTransaction()) {
+                throw new \RuntimeException('FAC044 unexpected open transaction');
+            }
+            return $result;
         } catch (\Throwable $e) {
             $primary=$e;
             throw $e;
         } finally {
-            self::finish($this->db,$key,$primary);
+            if ($attempted) self::finish($db,$key,$primary,$session,$acquired);
+        }
+    }
+
+    private static function sessionId(PDO $db):string
+    {
+        $id=RefundRegistrationSql::column($db,'SELECT CONNECTION_ID()');
+        if ((!is_string($id)&&!is_int($id)) || preg_match('/^[1-9][0-9]*$/D',(string)$id)!==1) {
+            throw new \RuntimeException('FAC044 session identity uncertain');
+        }
+        return (string)$id;
+    }
+
+    /** NULL means unowned. FALSE is a failed/missing result, not absence. */
+    private static function lockOwner(PDO $db,string $key):?string
+    {
+        $id=RefundRegistrationSql::column($db,'SELECT IS_USED_LOCK(?)',[$key]);
+        if ($id===null) return null;
+        if ((!is_string($id)&&!is_int($id)) || preg_match('/^[1-9][0-9]*$/D',(string)$id)!==1) {
+            throw new \RuntimeException('FAC044 lock owner uncertain');
+        }
+        return (string)$id;
+    }
+
+    private static function assertCaseLock(PDO $db,string $key,string $session):void
+    {
+        if (self::sessionId($db)!==$session || self::lockOwner($db,$key)!==$session) {
+            throw new \RuntimeException('FAC044 lock or session lost; reconcile original receipt');
         }
     }
 
@@ -93,26 +153,35 @@ final class PendingRefundRegistration
         }
     }
 
-    /** Always attempt both cleanup steps, even if rollback fails. Preserve
-     * the primary exception when cleanup becomes uncertain; discard session.
+    /** Always try rollback and release independently, but never touch a
+     * borrowed or replacement session's lock. An uncertain acquisition
+     * always requires reconciliation even if cleanup is successful.
      */
-    private static function finish(PDO $db,string $key,?\Throwable $primary): void
+    private static function finish(PDO $db,string $key,?\Throwable $primary,string $session,bool $acquired):void
     {
         $cleanup=null;
         try {
+            if (self::sessionId($db)!==$session) throw new \RuntimeException('FAC044 session changed');
             if ($db->inTransaction()) self::rollback($db);
         } catch (\Throwable $e) {
             $cleanup=$e;
         }
         try {
-            if ((string)RefundRegistrationSql::column($db,'SELECT RELEASE_LOCK(?)',[$key])!=='1') {
-                throw new \RuntimeException('FAC044 lock release uncertain');
+            if (self::sessionId($db)!==$session) throw new \RuntimeException('FAC044 session changed');
+            $owner=self::lockOwner($db,$key);
+            if ($owner===$session) {
+                if (!in_array(RefundRegistrationSql::column($db,'SELECT RELEASE_LOCK(?)',[$key]),[1,'1'],true)
+                    || self::sessionId($db)!==$session || self::lockOwner($db,$key)===$session) {
+                    throw new \RuntimeException('FAC044 lock release uncertain');
+                }
+            } elseif ($acquired) {
+                throw new \RuntimeException('FAC044 acquired lock no longer owned');
             }
         } catch (\Throwable $e) {
             $cleanup??=$e;
         }
-        if ($cleanup!==null) {
-            throw new \RuntimeException('FAC044 cleanup uncertain; discard session and reconcile original receipt',0,$primary??$cleanup);
+        if (!$acquired || $cleanup!==null) {
+            throw new \RuntimeException('FAC044 cleanup or acquisition uncertain; discard session and reconcile original receipt',0,$primary??$cleanup);
         }
     }
 
