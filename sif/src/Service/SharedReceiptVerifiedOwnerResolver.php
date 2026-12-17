@@ -72,14 +72,24 @@ final class SharedReceiptVerifiedOwnerResolver
             // Managed CURS certificates are never accepted after expiry,
             // revocation or missing audit history, even by a legacy caller.
             // Existing unmarked PACK/GRUP/UC090 certificates retain their path.
+            $managed=null;
             if (str_starts_with($evidence,'course-owner-v1:')) {
                 if (($row['DS_ORDER']??null)!==$dsOrder||$row['EVIDENCE_REF']!==$evidence
                     ||$row['PAYER_REF']!==$ref||$row['OWNER_REF']!==$ownerRef) {
                     throw SifException::conflict('Managed certificate exact identity mismatch');
                 }
-                $lifecycle=CourseReceiptOwnershipJournal::load($db,$row);
-                if ($lifecycle['active']!==true) {
-                    throw SifException::conflict('Managed receipt certificate no longer current');
+                try {
+                    $lifecycle=CourseReceiptOwnershipJournal::load($db,$row);
+                } catch (\DomainException|\JsonException $e) {
+                    throw SifException::conflict('Managed receipt certificate history invalid');
+                }
+                $managed=$lifecycle['proof'];
+                // A managed certificate is valid only for the original
+                // confirmed coverage, never for a pre-charge or stale route.
+                if ($lifecycle['active']!==true
+                    ||($route['uuid_payment']??null)!==$managed['uuid_payment']
+                    ||($route['coverage_fingerprint']??null)!==$managed['coverage_fingerprint']) {
+                    throw SifException::conflict('Managed receipt certificate no longer current for this charge');
                 }
             }
             if ($payer !== null && ($payer['type'] !== $type || $payer['ref'] !== $ref)) {
@@ -106,6 +116,10 @@ final class SharedReceiptVerifiedOwnerResolver
                 // Canonical identity of this immutable certificate. Include the
                 // reviewer and date in the digest, never disclose them or PII.
                 $owners[$id]['certificate_fingerprint'] = CourseReceiptOwnershipJournal::fingerprint($row);
+                if ($managed!==null) $owners[$id]['managed_approval']=[
+                    'proof_reference_hash'=>$managed['proof_reference_hash'],'proof_hash'=>$managed['proof_hash'],
+                    'valid_until'=>$managed['valid_until'],
+                ];
             }
         }
         $expected = [];
