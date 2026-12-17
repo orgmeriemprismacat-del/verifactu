@@ -242,6 +242,55 @@ final class PendingRefundCases
             $display,$lots,$grants,$decision,$commercialEvidence);
     }
 
+    /** #2179 receipt-only composition for FAC044, not a transfer approval.
+     * The owner supplies independent protection and current receipt approval
+     * readers; no caller-supplied ownership/consent substitution. The existing
+     * #2179/#2182 adapters own the proof and snapshot, not FAC044.
+     * Lazy composition preserves zero-money and already-reserved paths which
+     * do not need a new receipt read. The callback never changes transactions.
+     */
+    public function receiptCommercialEvidence(PDO $web,\Closure $protection,
+        \Closure $receiptApproval): \Closure
+    {
+        $this->transactionRequired();
+        if (getenv('SIF_ENV')!=='development' || $web===$this->db
+            || !$web->inTransaction() || $web->getAttribute(PDO::ATTR_ERRMODE)!==PDO::ERRMODE_EXCEPTION) {
+            throw new \LogicException('Locked separate DEV evidence connections required');
+        }
+        $sif=$this->db;
+        return static function(PDO $db,int $enrollment,array $roots,?int $destination=null)
+            use($sif,$web,$protection,$receiptApproval):array {
+            if ($db!==$sif || !$sif->inTransaction() || !$web->inTransaction()
+                || $destination!==null || $enrollment<=0
+                || !is_callable([CourseTermsFundEvidence::class,'commercialEvidence'])) {
+                throw new \LogicException('FAC044 receipt-only evidence unavailable or outside scope');
+            }
+            $reader=CourseTermsFundEvidence::commercialEvidence($web,[
+                'protection'=>$protection,
+                'ownership_receipt_only'=>true,
+                'ownership_receipt_approval'=>$receiptApproval,
+            ]);
+            $result=$reader($db,$enrollment,$roots,null);
+            if (!$sif->inTransaction() || !$web->inTransaction()) {
+                throw new \LogicException('FAC044 evidence owner lost transaction');
+            }
+            return $result;
+        };
+    }
+
+    /** Canonical #2008 mass-cancellation entry with #2179 receipt evidence.
+     * Same FAC044 origin key, locks, reservation and idempotency as before.
+     * A missing/revoked owner remains REVIEW via the shared availability
+     * checks; never reinterpret an unverifiable positive amount as zero.
+     */
+    public function reserveCourseCancellationWithReceiptEvidence(PDO $web,int $enrollment,
+        string $edition,string $actor,string $name,callable $readApproved,
+        \Closure $protection,\Closure $receiptApproval): ?string
+    {
+        $evidence=$this->receiptCommercialEvidence($web,$protection,$receiptApproval);
+        return $this->reserveCourseCancellation($enrollment,$edition,$actor,$name,$readApproved,$evidence);
+    }
+
     /**
      * Trusted bulk-cancellation producer only. The caller must re-read the
      * committed academic cancellation and verified fiscal/fund evidence under
