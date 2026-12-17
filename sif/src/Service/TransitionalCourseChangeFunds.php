@@ -375,6 +375,7 @@ final class TransitionalCourseChangeFunds
             ||$from['idpag']===$to['idpag']||($to['price_cents']??0)<=0)
             throw new \DomainException('REVIEW: cancelled origin or staged destination changed');
         $academic=self::lockedMassAcademicIdentity($web,$rows,$origin,$destination);
+        self::assertMassEdition($edition,$academic);
         $scope=TransitionalMassCourseChangeSelection::scope($handoff,$edition,$event,$version,$actor,$from,$to)
             +['academic_identity'=>$academic];
         TransitionalMassCourseChangeSelection::assertBaseline($scope,
@@ -460,6 +461,27 @@ final class TransitionalCourseChangeFunds
         return ['origin_edition'=>$identity[$origin]['edition'],
             'destination_edition'=>$identity[$destination]['edition'],
             'identity_sha256'=>hash('sha256',json_encode([$identity,$documents[$origin]],JSON_THROW_ON_ERROR))];
+    }
+
+    /** CUR-010 #2193 freezes the producer edition as YYYY:MM:CURS.
+     * FAC044 uses that exact opaque string for its case origin key.
+     * A matching case alone is insufficient if WEB now points elsewhere.
+     * No aliases, normalization or fallback to another cancellation.
+     */
+    public static function assertMassEdition(string $edition,array $identity):void
+    {
+        $keys=[];
+        foreach (['origin_edition','destination_edition'] as $field) {
+            $parts=$identity[$field]??null;
+            if (!is_array($parts)||!array_is_list($parts)||count($parts)!==3
+                ||!is_int($parts[0])||$parts[0]<2000||$parts[0]>2099
+                ||!is_string($parts[1])||!preg_match('/^(0[1-9]|1[0-2])$/D',$parts[1])
+                ||!is_string($parts[2])||!preg_match('/^[A-Za-z0-9_-]{1,50}$/D',$parts[2]))
+                throw new \DomainException('REVIEW: unsupported CUR-010 edition identity');
+            $keys[]=implode(':',$parts);
+        }
+        if ($edition!==$keys[0]||$keys[0]===$keys[1])
+            throw new \DomainException('REVIEW: cancellation edition mismatch or identical destination edition');
     }
 
     /** Digest canonical server evidence without interpreting fiscal coverage.
