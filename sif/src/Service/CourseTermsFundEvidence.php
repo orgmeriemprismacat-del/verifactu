@@ -29,14 +29,23 @@ final class CourseTermsFundEvidence
      */
     public static function ownershipProvider(array $providers): ?\Closure
     {
-        $split=array_key_exists('ownership_receipt',$providers)
+        $canonical=array_key_exists('ownership_receipt_approval',$providers);
+        $split=$canonical||array_key_exists('ownership_receipt',$providers)
             ||array_key_exists('destination_consent',$providers);
         if (!$split) return ($providers['ownership']??null) instanceof \Closure
             ?$providers['ownership']:null;
         if (array_key_exists('ownership',$providers)
-            ||!($providers['ownership_receipt']??null) instanceof \Closure
             ||!($providers['destination_consent']??null) instanceof \Closure) return null;
-        $receipt=$providers['ownership_receipt'];
+        if ($canonical) {
+            // Explicit composition of the existing UC090 receipt reader;
+            // never silently replace a caller's other evidence source.
+            if (array_key_exists('ownership_receipt',$providers)
+                ||!($providers['ownership_receipt_approval']??null) instanceof \Closure) return null;
+            $receipt=self::verifiedReceiptReader($providers['ownership_receipt_approval']);
+        } else {
+            if (!($providers['ownership_receipt']??null) instanceof \Closure) return null;
+            $receipt=$providers['ownership_receipt'];
+        }
         $consent=$providers['destination_consent'];
         return static function(PDO $sif,PDO $web,string $lot,array $root,array $source,?array $target) use ($receipt,$consent):array {
             self::assertOwnershipScope($sif,$web);
@@ -101,11 +110,22 @@ final class CourseTermsFundEvidence
                     || ($owner['root_enrollment_id']??null)!==$source['enrollment_id']) return [];
                 $rows=(new \Prisma\Sif\Repository\EnrollmentFundMovementRepository(new \Prisma\Sif\Domain\UuidGenerator()))
                     ->findExternalAllocationsForPayment($sif,$root['uuid_payment'],true);
-                $matched=[];
+                $gross=$owner['confirmed_charge_cents']??null;
+                if (!is_int($gross)||$gross<=0||$gross>999999999999||count($rows)>200) return [];
+                $matched=[];$seen=[];$total=0;
                 foreach ($rows as $row) {
-                    if (($row['UUID_MOVEMENT']??null)===$lot) $matched[]=$row;
+                    $movement=$row['UUID_MOVEMENT']??null;
+                    if (!is_string($movement)||preg_match('/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/D',$movement)!==1
+                        ||isset($seen[$movement])||($row['UUID_PAYMENT']??null)!==$root['uuid_payment']
+                        ||(string)($row['ID_INSC_DESTI']??'')!==(string)$source['enrollment_id']
+                        ||($row['CURRENCY']??null)!=='EUR'||!is_string($row['IMPORT']??null)
+                        ||preg_match('/^(0|[1-9][0-9]{0,9})\.[0-9]{2}$/D',$row['IMPORT'])!==1) return [];
+                    $amount=TransitionalCourseTerms::cents($row['IMPORT']);
+                    if ($amount<=0||$amount>$gross-$total) return [];
+                    $total+=$amount;$seen[$movement]=true;
+                    if ($movement===$lot) $matched[]=$row;
                 }
-                if (count($matched)!==1) return [];
+                if (count($matched)!==1||$total!==$gross) return [];
                 $row=$matched[0];
                 if (($row['UUID_PAYMENT']??null)!==$root['uuid_payment']
                     || ($row['UUID_FACTURA']??null)!==($root['uuid_factura']??null)
@@ -124,7 +144,13 @@ final class CourseTermsFundEvidence
                 ];
                 if (!class_exists(TransitionalEnrollmentCommercialEvidence::class)
                     || TransitionalEnrollmentCommercialEvidence::verifiedOwner($lot,$root,$source,null,$proof)===null) return [];
-                $current=$approvalCurrent($sif,$web,$proof);
+                // Revalidation must be tied to the original certified amount as
+                // well as today's residual. These fields remain private to it.
+                $current=$approvalCurrent($sif,$web,$proof+[
+                    'confirmed_charge_cents'=>$gross,
+                    'original_lot_cents'=>TransitionalCourseTerms::cents($row['IMPORT']),
+                    'original_idpag'=>$owner['original_idpag'],
+                ]);
                 self::assertOwnershipScope($sif,$web);
                 return $current===true?$proof:[];
             } catch (\DomainException $e) {
