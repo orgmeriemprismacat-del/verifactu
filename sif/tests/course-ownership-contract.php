@@ -13,7 +13,17 @@ final class OwnershipTestPdo extends PDO
     public bool $active=true;
     public function __construct() {}
     public function inTransaction():bool {return $this->active;}
-    public function getAttribute(int $attribute):mixed {return PDO::ERRMODE_EXCEPTION;}
+    public string $database='sif_dev';
+    public function getAttribute(int $attribute):mixed {return $attribute===PDO::ATTR_DRIVER_NAME?'mysql':PDO::ERRMODE_EXCEPTION;}
+    public function query(string $query,?int $fetchMode=null,mixed ...$fetchModeArgs):PDOStatement|false {
+        if ($query!=='SELECT DATABASE()') throw new LogicException('Unexpected metadata query');
+        return new OwnershipTestStatement($this);
+    }
+}
+final class OwnershipTestStatement extends PDOStatement
+{
+    public function __construct(private OwnershipTestPdo $db) {}
+    public function fetchColumn(int $column=0):mixed {return $this->db->database;}
 }
 $count=0;
 function checkOwner(bool $ok):void {
@@ -26,7 +36,7 @@ function rejectsScope(Closure $f):void {
     throw new RuntimeException('Expected transaction or environment rejection');
 }
 putenv('SIF_ENV=development');
-$sif=new OwnershipTestPdo();$web=new OwnershipTestPdo();
+$sif=new OwnershipTestPdo();$web=new OwnershipTestPdo();$web->database='web_dev';
 $lot='11111111-1111-1111-1111-111111111111';
 $root=['root_movement_uuid'=>'22222222-2222-2222-2222-222222222222',
     'uuid_payment'=>'33333333-3333-3333-3333-333333333333',
