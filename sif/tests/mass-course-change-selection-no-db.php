@@ -15,7 +15,7 @@ $case='22222222-2222-4222-8222-222222222222';
 $lotA='33333333-3333-4333-8333-333333333333';
 $lotB='44444444-4444-4444-8444-444444444444';
 $foreign='55555555-5555-4555-8555-555555555555';
-$edition='2026|12|A';
+$edition='2026:12:A';
 $from=['enrollment_id'=>11,'idpag'=>101,'state'=>'X','payment_cents'=>5000,'price_cents'=>5000];
 $to=['enrollment_id'=>12,'idpag'=>102,'state'=>'0','payment_cents'=>0,'price_cents'=>4000];
 $handoff=['case'=>['case_id'=>$case,'origin_key'=>hash('sha256',Plan::originKey($edition,11,$event),true),
@@ -174,4 +174,31 @@ foreach ([" leading","trailing ","bad\nref","bad\x00ref",str_repeat('a',161)] as
     $changed=$economicApproval;$changed['approval_ref']=$badRef;
     $reject(fn()=>Selection::validate($economicScope,$held,$changed));
 }
+// The canonical origin key does not encode the cancellation event.
+// Read the original #2188 authorization separately from the transfer choice.
+$producer=['approved'=>true,'cancellation_event'=>$event,'edition'=>$edition,
+    'enrollment_id'=>11,'case_id'=>$case,'released_cents'=>5000,
+    'lots'=>[$lotA=>['enrollment_id'=>11,'cents'=>3000],$lotB=>['enrollment_id'=>11,'cents'=>2000]]];
+$producerDigest=Selection::producerApprovalDigest($scope,$held,$producer);
+$check(strlen($producerDigest)===64);
+$reordered=$producer;$reordered['lots']=array_reverse($producer['lots'],true);
+$check(Selection::producerApprovalDigest($scope,$held,$reordered)===$producerDigest);
+$check(Selection::producerApprovalDigest($scope,[$lotA=>2000],$producer)===$producerDigest);
+foreach (['approved'=>false,'cancellation_event'=>$foreign,'edition'=>'2027:01:B','enrollment_id'=>12,
+    'case_id'=>$foreign,'released_cents'=>4999,'reuse'=>[],'lots'=>[]] as $field=>$value) {
+    $changed=$producer;$changed[$field]=$value;
+    $reject(fn()=>Selection::producerApprovalDigest($scope,$held,$changed));
+}
+foreach ([[$foreign=>1000],[$lotA=>3001],[$lotA=>0],[$lotA=>'3000'],[]] as $wrongOwn)
+    $reject(fn()=>Selection::producerApprovalDigest($scope,$wrongOwn,$producer));
+$changed=$producer;$changed['lots'][$lotA]['enrollment_id']=12;
+$reject(fn()=>Selection::producerApprovalDigest($scope,$held,$changed));
+$changed=$producer;$changed['lots'][$lotA]['cents']='3000';
+$reject(fn()=>Selection::producerApprovalDigest($scope,$held,$changed));
+$changed=$producer;$changed['lots'][$lotA]['cents']=3100;$changed['released_cents']=5100;
+$check(Selection::producerApprovalDigest($scope,$held,$changed)!==$producerDigest);
+$producerScope=$economicScope+['producer_approval_sha256'=>$producerDigest];
+$reject(fn()=>Selection::validate($producerScope,$held,$economicApproval));
+$approvedProducer=$economicApproval;$approvedProducer['scope']=$producerScope;
+$check(Selection::validate($producerScope,$held,$approvedProducer)['selected']===[$lotA=>3000,$lotB=>1000]);
 echo "PASS $n mass cancellation selection assertions\n";
