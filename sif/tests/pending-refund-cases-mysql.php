@@ -29,7 +29,41 @@ try {
         [['actor_id'=>$actor,'manage'=>true,'decide'=>true]],true,
         fn()=>['ledger_cents'=>10000,'web_cents'=>10000,'protected_cents'=>0,'receipts_verified'=>true,
             'owner_verified'=>true,'eligible_lots'=>[$lot=>10000]]);
+    // No-case decisions must be independently fenced even when no refund
+    // case or reservation exists. All synthetic journal rows are rolled back.
+    $db->exec('SAVEPOINT no_case_fixture');
+    $keep=fn()=>$q->reserveCancellation('fixture-event',10001234,'KEEP',10000,0,$id,$actor,'Fixture',
+        $display,[],[],static fn()=>throw new LogicException('No monetary reader expected'));
+    $unpaid=fn()=>$q->reserveCancellation('fixture-event',10001234,'NO_PAYMENT',0,0,$id,$actor,'Fixture',
+        $display,[],[],static fn()=>throw new LogicException('No monetary reader expected'));
+    expect044($keep()===null && $unpaid()===null);
+    $plan=TransitionalEnrollmentPaymentProjection::plan('REFUND',[
+        ['movement_uuid'=>'cae00005-1234-4234-8234-012345678901','origin'=>10001234,'destination'=>null,'cents'=>100],
+    ],[10001234=>['idpag'=>10001235,'before_cents'=>10000]],str_repeat('b',64));
+    $audit=new SifAuditEventRepository();
+    $envelope=['request_id'=>(new UuidGenerator())->generate(),'correlation_id'=>$plan['operation'],
+        'resource_type'=>'TRANSITIONAL_FUND_PROJECTION','resource_id'=>'10001234',
+        'source_environment'=>'TEST','source_channel'=>'CLI','actor_type'=>'SYSTEM',
+        'before_hash'=>null,'after_hash'=>$plan['sha256'],'changeset'=>$plan];
+    $prepare=$audit->append($db,$envelope+['action'=>'FUND_PROJECTION_PREPARED','result'=>'PENDING']);
+    reject044($keep);
+    reject044($unpaid);
+    $audit->append($db,$envelope+['action'=>'FUND_PROJECTION_ACK','result'=>'APPLIED','causation_id'=>$prepare]);
+    expect044($keep()===null && $unpaid()===null);
+    // An earlier decision cannot be silently replaced with a no-case decision,
+    // even after its reserve was released and no money remains held.
+    expect044($create('BAIXA:10001234:fixture-event')===$id);
+    reject044($keep);
+    $q->transition($actor,'Fixture',$id,1,'retain','test');
+    expect044($q->reservations(10001234)===[]);
+    reject044($keep);
+    reject044($unpaid);
+    $db->exec('ROLLBACK TO SAVEPOINT no_case_fixture');
+    $db->exec('RELEASE SAVEPOINT no_case_fixture');
     expect044($create('source')===$id && $create('source')===$id);
+    // A different origin's reservation cannot be ignored either.
+    reject044($keep);
+    reject044($unpaid);
     reject044(fn()=>$create('overspend'));
     expect044($q->inbox($actor.'-other')===[]);
     reject044(fn()=>$q->transition($actor.'-other','Other',$id,1,'retain','test'));
