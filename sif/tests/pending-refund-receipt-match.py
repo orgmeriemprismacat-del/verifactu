@@ -43,15 +43,31 @@ for args in [('A',3,'operator'),('A',2,'reader'),('B',2,'operator'),('A',2,'othe
     assert not db.execute(receipt,args).fetchall()
 print('PASS FAC044 receipt access and version')
 
-bridge = (Path(__file__).parents[1] / 'src/Service/PendingRefundRegistration.php').read_text()
-pending = bridge.split('$open=RefundRegistrationSql::one($this->db,"')[1].split('",[')[0]
+# Discovery is now owned by FAC044, shared by V5 and private reconciliation.
+# SQLite does not implement MySQL locking reads; strip only that suffix.
+pending = source.split('$candidates=$this->query("SELECT DISTINCT a.RESOURCE_ID')[1].split('",[')[0]
+pending = ('SELECT DISTINCT a.RESOURCE_ID' + pending).removesuffix(' FOR UPDATE NOWAIT')
 db.execute('DELETE FROM sif_audit_event')
+def candidates(case='one'):
+    return {row[0] for row in db.execute(pending, ('FAC044:'+case,case))}
+assert candidates()==set()
+add('reg1',state='PREVIEWED')
+add('foreign',decision='FAC044:two')
+assert candidates()==set()
 add('reg1')
 add('reg1')
-assert db.execute(pending,('FAC044:one','one')).fetchone()==('reg1',)
-assert not db.execute(pending,('FAC044:two','two')).fetchone()
+assert candidates()=={'reg1'}
+assert candidates('two')=={'foreign'}
 db.execute("INSERT INTO pending_refund_settlement VALUES ('one',3,'reg1',1234)")
-assert not db.execute(pending,('FAC044:one','one')).fetchone()
+assert candidates()==set()
 add('reg2')
-assert db.execute(pending,('FAC044:one','one')).fetchone()==('reg2',)
-print('PASS FAC044 unlinked registration recovery')
+assert candidates()=={'reg2'}
+# A settlement linked to a different case must remain a visible conflict,
+# not disappear and permit another registration.
+db.execute("INSERT INTO pending_refund_settlement VALUES ('other',3,'reg2',1234)")
+assert candidates()=={'reg2'}
+add('reg3')
+assert candidates()=={'reg2','reg3'}
+add('reg4')
+assert len(candidates())==2
+print('PASS FAC044 unlinked registration selector (9 checks)')
