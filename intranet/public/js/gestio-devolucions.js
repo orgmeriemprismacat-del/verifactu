@@ -371,7 +371,7 @@ function bindWorkflow(c) {
                 note:'L’observació es desarà a l’historial intern.',
                 start:'El retorn quedarà en tramitació i l’import continuarà reservat.'
             };
-            const needsAgreement=c.origin==='Anul·lació de curs'&&['retain','split'].includes(action);
+            const needsAgreement=['Anul·lació de curs','Baixa'].includes(c.origin)&&['retain','split'].includes(action);
             panel.innerHTML='<div class="hint">'+messages[action]+'</div>'+
                 (needsAgreement?'<label>Referència de l’acord acreditat<input id="agreement" maxlength="160" required></label>':'')+
                 (action==='split'?'<div id="allocation"></div><p id="splitInfo" class="hint" role="status"></p>':'')+
