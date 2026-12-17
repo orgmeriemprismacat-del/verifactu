@@ -18,18 +18,22 @@ namespace {
     use Prisma\Sif\Exception\SifException;
     $src=__DIR__.'/../../src/';
     foreach (['Domain/UuidGenerator','Exception/SifException','Repository/SifAuditEventRepository',
-        'Repository/EnrollmentPaymentFlowLockRepository','Service/CourseReceiptOwnershipJournal',
+        'Repository/EnrollmentPaymentFlowLockRepository','Service/ManualFirstFractionRuntimeDatabaseGuard','Service/CourseReceiptOwnershipJournal',
         'Service/CourseReceiptOwnershipProducer','Service/SharedReceiptVerifiedOwnerResolver'] as $name)
         require_once $src.$name.'.php';
 
     final class OwnerLifecycleDb extends PDO {
         public bool $active=false,$flow=false,$failAudit=false,$loseCommit=false;
+        public string $database='sif_dev',$driver='mysql';
         public ?array $row=null;
         public array $events=[],$backup=[];
         public string $now='2026-12-17 00:00:00.000000';
         public function __construct() {}
         public function inTransaction():bool {return $this->active;}
-        public function getAttribute(int $attribute):mixed {return PDO::ERRMODE_EXCEPTION;}
+        public function getAttribute(int $attribute):mixed {return $attribute===PDO::ATTR_DRIVER_NAME?$this->driver:PDO::ERRMODE_EXCEPTION;}
+        public function query(string $query,?int $fetchMode=null,mixed ...$fetchModeArgs):PDOStatement|false {
+            $stmt=new OwnerLifecycleStatement($this,$query);$stmt->execute();return $stmt;
+        }
         public function beginTransaction():bool {
             if ($this->active) throw new LogicException('nested');
             $this->backup=[$this->row,$this->events];$this->active=true;$this->flow=false;return true;
@@ -60,6 +64,7 @@ namespace {
                 if ($params!==['INSCRIPCIO',42]||!str_contains($s,'FOR UPDATE')) throw new LogicException('wrong lock read');
                 $db->flow=true;$this->value=42;return true;
             }
+            if ($s==='SELECT DATABASE()') {$this->value=$db->database;return true;}
             if ($s==='SELECT UTC_TIMESTAMP(6)') {$this->value=$db->now;return true;}
             if (str_contains($s,'INSERT INTO shared_receipt_verified_owner')) {
                 if (!$db->flow||$db->row!==null) throw new LogicException('unsafe insert');
@@ -126,6 +131,13 @@ namespace {
     putenv('SIF_ENV=development');putenv('SIF_COURSE_OWNER_CERT_DEV=0');
     try {$issue();throw new RuntimeException('Expected disabled');}catch (LogicException $e){$ok(!$db->active&&$db->row===null);}
     putenv('SIF_COURSE_OWNER_CERT_DEV=1');
+    foreach (['factures','sif_pre','sif_test'] as $name) {
+        $db->database=$name;$deny($issue);$ok(!$db->active&&$db->row===null&&$db->events===[]);
+    }$db->database='sif_dev';
+    $db->driver='sqlite';$deny($issue);$ok(!$db->active&&$db->row===null);$db->driver='mysql';
+    $unsafe=new Producer(static function($db){$db->database='factures';return true;},static fn()=>throw new LogicException('Proof must not run'));
+    $deny(static fn()=>$unsafe->issue($db,$request,$actor,42,$payment,'private-proof-1'));
+    $ok(!$db->active&&$db->row===null&&$db->events===[]);$db->database='sif_dev';
     foreach ([false,1] as $grant) {$deny($issue);$ok(!$db->active&&$db->row===null&&$db->events===[]);}
     $grant=true;
     foreach (['verified'=>false,'scope'=>[],'proof_reference'=>'other','proof_hash'=>'invalid',
