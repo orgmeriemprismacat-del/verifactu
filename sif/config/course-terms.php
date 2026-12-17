@@ -11,6 +11,7 @@ if (!is_array($providers) || !($providers['funds']??null) instanceof Closure
     || !($providers['pay']??null) instanceof Closure) throw new LogicException('Missing evidence');
 if (array_key_exists('protection',$providers)||array_key_exists('ownership',$providers)
     || array_key_exists('ownership_receipt',$providers)||array_key_exists('ownership_receipt_approval',$providers)
+    || array_key_exists('ownership_receipt_only',$providers)
     || array_key_exists('destination_consent',$providers)||array_key_exists('destination_consent_service',$providers)) {
     if (array_key_exists('commercial_evidence',$providers)) throw new LogicException('Conflicting shared evidence composition');
     $providers['funds']=\Prisma\Sif\Service\CourseTermsFundEvidence::decorate($providers);
