@@ -1,0 +1,163 @@
+<?php
+declare(strict_types=1);
+
+namespace Prisma\Sif\Service;
+
+use PDO;
+use Prisma\Sif\Database\TransactionRunner;
+use Prisma\Sif\Domain\UuidGenerator;
+use Prisma\Sif\Repository\CourseChangeRepository;
+use Prisma\Sif\Repository\EnrollmentFundMovementRepository;
+
+/** Private DEV owner of the monetary phase for an already staged destination.
+ * The server must supply disposable sessions, the independent durable approval
+ * reader and the real cross-channel fence. No WEB mutation or academic finish.
+ */
+final class TransitionalCourseChangeOwner
+{
+    public function __construct(private TransitionalCourseChangeFunds $funds) {}
+
+    /** The caller supplies the original key, never a browser preview. NEW and
+     * RECOVER are distinct: a missing anchor during recovery never permits debit.
+     * After any exception discard both sessions and reconcile the original key.
+     */
+    public function run(PDO $sif,PDO $web,string $mode,string $key,string $actor,int $origin,int $destination,
+        \Closure $readOriginal,array $evidenceProviders,array $audit,\Closure $channelProof):array
+    {
+        $locks=self::lockPlan($origin,$destination);
+        if (getenv('SIF_ENV')!=='development'||$sif===$web||$sif->inTransaction()||$web->inTransaction()
+            ||!in_array($mode,['NEW','RECOVER'],true)||trim($key)!==$key||$key===''||strlen($key)>160
+            ||trim($actor)===''||($audit['actor_id']??null)!==$actor)
+            throw new \LogicException('Invalid private course-change owner scope');
+        $sessions=[];
+        foreach (['sif'=>$sif,'web'=>$web] as $kind=>$db) {
+            if ($db->getAttribute(PDO::ATTR_ERRMODE)!==PDO::ERRMODE_EXCEPTION
+                ||!in_array($db->getAttribute(PDO::ATTR_PERSISTENT),[false,0,'0'],true)
+                ||self::scalar($db,'SELECT DATABASE()')!==$kind.'_dev')
+                throw new \LogicException('Dedicated strict DEV connections required');
+            $sessions[$kind]=(string)self::scalar($db,'SELECT CONNECTION_ID()');
+            if (!preg_match('/^[1-9][0-9]*$/D',$sessions[$kind])) throw new \LogicException('Invalid session');
+        }
+        $held=[];$uncertain=null;$primary=null;
+        try {
+            foreach ($locks as [$kind,$name]) {
+                $db=$kind==='sif'?$sif:$web;
+                if (!in_array(self::scalar($db,'SELECT COALESCE(IS_USED_LOCK(?) = CONNECTION_ID(),0)',[$name]),[0,'0'],true))
+                    throw new \RuntimeException('Course-change lock ownership uncertain');
+                $uncertain=[$kind,$name];
+                $acquired=self::scalar($db,'SELECT GET_LOCK(?,0)',[$name]);
+                if (in_array($acquired,[0,'0'],true)) { $uncertain=null;throw new \DomainException('REVIEW: course change busy'); }
+                if (!in_array($acquired,[1,'1'],true)) throw new \RuntimeException('Course-change lock acquisition uncertain');
+                $held[]=$uncertain;$uncertain=null;
+            }
+            if (!$web->beginTransaction()) throw new \RuntimeException('WEB transaction unavailable');
+            $result=(new TransactionRunner($sif))->run(function(PDO $db) use ($web,$mode,$key,$actor,$origin,$destination,
+                $readOriginal,$evidenceProviders,$audit,$channelProof,$sessions,$held):array {
+                SensitiveDiscountPaymentFence::lockAndAssertIds($db,[$origin,$destination]);
+                $repo=new CourseChangeRepository(new UuidGenerator());
+                $ids=[$origin,$destination];sort($ids,SORT_NUMERIC);
+                foreach ($ids as $id) $repo->lockEnrollment($db,$id);
+                $a=$readOriginal($db,$web,$key,$actor);
+                if (!is_array($a)||array_key_exists('event',$a)||($a['operation_key']??null)!==$key
+                    ||($a['actor']??null)!==$actor||($a['origin']??null)!==$origin||($a['destination']??null)!==$destination)
+                    throw new \DomainException('REVIEW: original independent approval unavailable');
+                self::assertSessions($db,$web,$sessions,$held);
+                $existing=$repo->findByIdempotencyKey($db,$key,true);
+                $anchor=(new EnrollmentFundMovementRepository(new UuidGenerator()))->findByIdempotencyKey($db,$key,true);
+                self::assertDisposition($mode,$existing!==null,$anchor!==null);
+                if ($mode==='NEW') {
+                    $registration=TransitionalCourseChangeEventBinding::record($db,$web,$a,$actor,$origin,$destination);
+                    if ($registration['reused']!==false) throw new \DomainException('REVIEW: unexpected event reuse');
+                    $event=$registration['event'];
+                } else {
+                    $event=$existing['UUID_EVENT'];
+                }
+                // The approval is reread from its private durable source under the same locks.
+                $digest=TransitionalCourseChangeEventBinding::digest($a);
+                $read=function(PDO $s,PDO $w,string $uuid,string $who) use ($readOriginal,$key,$actor,$event,$digest):array {
+                    if ($uuid!==$event||$who!==$actor) throw new \DomainException('REVIEW: event scope changed');
+                    $current=$readOriginal($s,$w,$key,$who);
+                    if (!is_array($current)||array_key_exists('event',$current)
+                        ||TransitionalCourseChangeEventBinding::digest($current)!==$digest)
+                        throw new \DomainException('REVIEW: independent approval changed');
+                    return $current+['event'=>$uuid];
+                };
+                $p=TransitionalCourseChangeFunds::approvedPartition($a+['event'=>$event],$event,$actor,$origin,$destination);
+                if ($mode==='RECOVER') {
+                    $verified=$this->funds->inspectCommittedTransfer($db,$web,$event,$actor,$origin,$destination,
+                        $read,$evidenceProviders,$audit,$channelProof);
+                } else {
+                    $effect=$p['reserve_parts']===[]
+                        ?$this->funds->transferApproved($db,$web,$event,$actor,$origin,$destination,$read,$evidenceProviders,$audit,$channelProof)
+                        :$this->funds->transferWithSurplus($db,$web,$event,$actor,$origin,$destination,$read,$evidenceProviders,$audit,$channelProof);
+                    if (($effect['idempotency_reused']??null)!==false) throw new \DomainException('REVIEW: unexpected debit replay');
+                    $plan=TransitionalCourseChangeFunds::assertRecoveryPlan($p,$effect['projection']);
+                    $journal=(new TransitionalEnrollmentPaymentProjection())->load($db,$plan['operation']);
+                    if ($journal===null||$journal['plan']!==$plan||$journal['acknowledged'])
+                        throw new \DomainException('REVIEW: original PREPARE not verified');
+                    $verified=['status'=>'PROJECTION_PENDING','projection'=>$plan,
+                        'approval_scope'=>TransitionalCourseChangePaymentGate::scope($a+['event'=>$event],false),
+                        'surplus_case_id'=>$p['reserve_parts']!==[]?$a['case_id']:null];
+                }
+                self::assertSessions($db,$web,$sessions,$held);
+                return $verified+['event'=>$event];
+            });
+            // TransactionRunner confirms SIF commit before returning. WEB remains read-only.
+            if (!$web->rollBack()||$web->inTransaction()) throw new \RuntimeException('WEB cleanup uncertain');
+            return $result;
+        } catch (\Throwable $e) {
+            $primary=$e;
+            throw new \RuntimeException('Course-change outcome requires reconciliation of original key; discard sessions',0,$e);
+        } finally {
+            $cleanup=$uncertain!==null;
+            if ($uncertain!==null) $held[]=$uncertain;
+            foreach ([$web,$sif] as $db) {
+                try { if ($db->inTransaction()&&(!$db->rollBack()||$db->inTransaction())) $cleanup=true; }
+                catch (\Throwable) { $cleanup=true; }
+            }
+            foreach (array_reverse($held) as [$kind,$name]) {
+                try { if ((string)self::scalar($kind==='sif'?$sif:$web,'SELECT RELEASE_LOCK(?)',[$name])!=='1') $cleanup=true; }
+                catch (\Throwable) { $cleanup=true; }
+            }
+            if ($cleanup) throw new \RuntimeException('Course-change cleanup uncertain; discard sessions and reconcile original key',0,$primary);
+        }
+    }
+
+    public static function assertDisposition(string $mode,bool $event,bool $anchor):void
+    {
+        if (($mode==='NEW'&&!$event&&!$anchor)||($mode==='RECOVER'&&$event&&$anchor)) return;
+        throw new \DomainException('REVIEW: inconsistent or already used course-change identity; reconcile before retry');
+    }
+
+    /** Existing lock names only. Acquire with NOWAIT semantics to avoid waiting
+     * across the legacy and SIF lock orders; release in reverse on exit. */
+    public static function lockPlan(int $origin,int $destination):array
+    {
+        if ($origin<=0||$destination<=0||$origin===$destination||max($origin,$destination)>2147483647)
+            throw new \DomainException('REVIEW: invalid course-change lock scope');
+        $ids=[$origin,$destination];sort($ids,SORT_NUMERIC);$locks=[];
+        foreach ($ids as $id) $locks[]=['sif','SIF.CURS.'.substr(hash('sha256',(string)$id),0,40)];
+        foreach ($ids as $id) $locks[]=['sif','sif:uc014:course:'.$id];
+        foreach ($ids as $id) $locks[]=['web','intra-cancel-2008:'.$id];
+        return $locks;
+    }
+
+    private static function assertSessions(PDO $sif,PDO $web,array $sessions,array $held):void
+    {
+        foreach (['sif'=>$sif,'web'=>$web] as $kind=>$db) {
+            if (!$db->inTransaction()||(string)self::scalar($db,'SELECT CONNECTION_ID()')!==$sessions[$kind])
+                throw new \RuntimeException('Course-change session or transaction lost');
+        }
+        foreach ($held as [$kind,$name]) {
+            if ((string)self::scalar($kind==='sif'?$sif:$web,'SELECT IS_USED_LOCK(?)',[$name])!==$sessions[$kind])
+                throw new \RuntimeException('Course-change lock lost');
+        }
+    }
+
+    private static function scalar(PDO $db,string $sql,array $args=[]):mixed
+    {
+        $q=$db->prepare($sql);
+        if (!$q||!$q->execute($args)) throw new \RuntimeException('Course-change session query unavailable');
+        $value=$q->fetchColumn();$q->closeCursor();return $value;
+    }
+}
