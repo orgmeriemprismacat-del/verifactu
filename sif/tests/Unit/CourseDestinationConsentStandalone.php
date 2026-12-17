@@ -39,15 +39,19 @@ namespace {
     use Prisma\Sif\Service\LateDiscountPayerIdentity as Identity;
     $src=__DIR__.'/../../src/';
     foreach (['Domain/UuidGenerator','Exception/SifException','Repository/SifAuditEventRepository',
-        'Service/CourseReceiptOwnershipJournal','Service/TransitionalEnrollmentCommercialEvidence',
+        'Service/ManualFirstFractionRuntimeDatabaseGuard','Service/CourseReceiptOwnershipJournal','Service/TransitionalEnrollmentCommercialEvidence',
         'Service/CourseDestinationConsent'] as $name) require_once $src.$name.'.php';
     final class ConsentDb extends PDO {
         public bool $active=true;
+        public string $database='sif_dev',$driver='mysql';
         public array $events=[],$webRows=[];
         public string $now='2026-12-17 01:00:00.000000';
         public function __construct() {}
         public function inTransaction():bool {return $this->active;}
-        public function getAttribute(int $attribute):mixed {return PDO::ERRMODE_EXCEPTION;}
+        public function getAttribute(int $attribute):mixed {return $attribute===PDO::ATTR_DRIVER_NAME?$this->driver:PDO::ERRMODE_EXCEPTION;}
+        public function query(string $query,?int $fetchMode=null,mixed ...$fetchModeArgs):PDOStatement|false {
+            $stmt=new ConsentStmt($this,$query);$stmt->execute();return $stmt;
+        }
         public function prepare(string $sql,array $options=[]):PDOStatement|false {
             if (!$this->active) throw new LogicException('Unbound query');
             return new ConsentStmt($this,$sql);
@@ -59,6 +63,7 @@ namespace {
         public function __construct(private ConsentDb $db,private string $sql) {}
         public function execute(?array $params=null):bool {
             $s=$this->sql;$db=$this->db;
+            if ($s==='SELECT DATABASE()') {$this->value=$db->database;return true;}
             if ($s==='SELECT UTC_TIMESTAMP(6)') {$this->value=$db->now;return true;}
             if (str_contains($s,'FROM inscripcions WHERE ID=?')) {
                 $this->rows=isset($db->webRows[$params[0]])?[$db->webRows[$params[0]]]:[];return true;
@@ -87,7 +92,7 @@ namespace {
         public function fetchColumn(int $column=0):mixed {return $this->value;}
     }
     putenv('SIF_ENV=development');putenv('SIF_COURSE_TRANSFER_CONSENT_DEV=1');
-    $sif=new ConsentDb();$web=new ConsentDb();
+    $sif=new ConsentDb();$web=new ConsentDb();$web->database='web_dev';
     $web->webRows=[42=>['ID'=>'42','IDPAG'=>'27','TIPUS_INSC'=>'I','PAGAMENT'=>'50.00','A_PAGAR'=>'20.00','INSC CURS'=>'X'],
         43=>['ID'=>'43','IDPAG'=>'28','TIPUS_INSC'=>'I','PAGAMENT'=>'0.00','A_PAGAR'=>'70.00','INSC CURS'=>'1']];
     $lot='11111111-1111-1111-1111-111111111111';$payment='22222222-2222-2222-2222-222222222222';
@@ -120,6 +125,13 @@ namespace {
     $n=0;$ok=static function(bool $v)use(&$n){if (!$v) throw new RuntimeException('Consent assertion '.($n+1));++$n;};
     $deny=static function(callable $f)use($ok){try {$f();}catch (DomainException $e){$ok(true);return;}throw new RuntimeException('Expected REVIEW');};
     $ok($read()===[]&&$sif->events===[]);
+    $unsafe=static function(callable $f)use($ok){try {$f();}catch (LogicException|\Prisma\Sif\Exception\SifException $e){$ok(true);return;}throw new RuntimeException('Expected unsafe target rejection');};
+    $sif->database='factures';$unsafe($capture);$unsafe($read);$sif->database='sif_dev';
+    $web->database='gestio';$unsafe($capture);$unsafe($read);$web->database='web_dev';
+    $web->driver='sqlite';$unsafe($capture);$web->driver='mysql';
+    $bad=new Consent(static function($db,$legacy){$legacy->database='gestio';return [];},static fn()=>throw new LogicException('Consent callback must not run'));
+    $unsafe(static fn()=>$bad->captureFromSnapshot($sif,$web,$request,42,43,$lot,static fn()=>[],static fn()=>true));
+    $ok($sif->events===[]);$web->database='web_dev';
     $approved=false;$deny($capture);$approved=true;
     $GLOBALS['ledger']=4999;$deny($capture);$GLOBALS['ledger']=5000;
     $GLOBALS['roots']=[];$deny($capture);$GLOBALS['roots']=[$lot=>$root];
