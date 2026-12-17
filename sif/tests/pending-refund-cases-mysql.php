@@ -78,6 +78,47 @@ try {
     reject044($keep);
     reject044($unpaid);
     $db->exec('ROLLBACK TO SAVEPOINT no_case_fixture');
+    // Synthetic durable link only: verify discovery/replay and lower-level
+    // bypass denial against actual MySQL, without claiming a real snapshot.
+    $db->exec('SAVEPOINT alias_replay_fixture');
+    expect044($create('BAIXA:10001234:fixture-event')===$id);
+    $linkKey='ANUL_CURS:'.hash('sha256',json_encode([$edition,10001234],JSON_THROW_ON_ERROR));
+    $linkParts=[$lot=>['enrollment_id'=>10001234,'cents'=>10000]];
+    $linkGrants=[['actor_id'=>$actor,'manage'=>true,'decide'=>true]];
+    $linkEvent='cae00004-1234-4234-8234-012345678901';
+    $linkManifest=['approved'=>true,'enrollment_id'=>10001234,'edition'=>$edition,
+        'display'=>$massDisplay,'lots'=>$linkParts,'grants'=>$linkGrants,'released_cents'=>10000,
+        'case_id'=>$id,'cancellation_date'=>'2026-12-17','fiscal_status'=>'NOT_REQUIRED',
+        'cancellation_event'=>$linkEvent,'reuse'=>['case_id'=>$id,'version'=>1,'baixa_event'=>'fixture-event']];
+    $linkProof=['schema'=>'FAC044_CANCELLATION_LINK_V1','origin'=>hash('sha256',$linkKey),
+        'proof'=>hash('sha256',json_encode([$id,1,'fixture-event',$linkEvent,$actor,10000,
+            $linkParts,$linkGrants,$massDisplay],JSON_THROW_ON_ERROR))];
+    $db->prepare('UPDATE pending_refund_case SET version=2 WHERE case_id=?')->execute([$id]);
+    $db->prepare("INSERT INTO pending_refund_event(case_id,version,actor_id,actor_name,action_name,reason,allocation_json)
+        VALUES(?,2,?,'Fixture','note','Synthetic alias',?)")->execute([$id,$actor,json_encode($linkProof,JSON_THROW_ON_ERROR)]);
+    $aliasReplay=static function(array $manifest) use($q,$edition,$actor):?string {
+        $env=getenv('SIF_ENV');putenv('SIF_ENV=development');
+        try {
+            return $q->reserveCourseCancellation(10001234,$edition,$actor,'Fixture',
+                static fn()=>$manifest,static fn()=>throw new LogicException('Replay must not reread money'));
+        } finally { putenv($env===false?'SIF_ENV':'SIF_ENV='.$env); }
+    };
+    expect044($aliasReplay($linkManifest)===$id);
+    expect044($q->reservations(10001234)===[$lot=>10000]);
+    reject044(fn()=>$aliasReplay(array_replace($linkManifest,['cancellation_event'=>'cae00005-1234-4234-8234-012345678901'])));
+    $withoutReuse=$linkManifest;unset($withoutReuse['reuse']);
+    reject044(fn()=>$aliasReplay($withoutReuse));
+    reject044($massNoCase);
+    // Closed original case: identical link replay succeeds, fresh alias or
+    // lower-level reservation remains forbidden even with zero active hold.
+    $q->transition($actor,'Fixture',$id,2,'retain','test');
+    expect044($q->reservations(10001234)===[]);
+    expect044($aliasReplay($linkManifest)===$id);
+    reject044($massNoCase);
+    reject044(fn()=>$q->reserve('cae00006-1234-4234-8234-012345678901',$linkKey,$actor,'Fixture',
+        $massDisplay,$linkParts,$linkGrants,true,static fn()=>throw new LogicException('Alias must block before snapshot')));
+    $db->exec('ROLLBACK TO SAVEPOINT alias_replay_fixture');
+    $db->exec('RELEASE SAVEPOINT alias_replay_fixture');
     // The same mass cancellation identity cannot disappear, even after
     // an agreed retention has reduced all own lot rows to zero.
     $massKey='ANUL_CURS:'.hash('sha256',json_encode([$edition,10001234],JSON_THROW_ON_ERROR));
