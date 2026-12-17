@@ -139,7 +139,7 @@ final class TransitionalCourseChangeFunds
      * commit SIF and recover the shared projection before academic completion.
      */
     public function transferApproved(PDO $sif, PDO $web, string $event, string $actor,
-        int $origin, int $destination, callable $readApproved, callable $commercialEvidence, array $audit, \Closure $allChannelProof): array
+        int $origin, int $destination, callable $readApproved, array $evidenceProviders, array $audit, \Closure $allChannelProof): array
     {
         self::locked($sif,$web);
         if ($origin<1 || $destination<1 || $origin===$destination || !self::uuid($event)
@@ -152,6 +152,7 @@ final class TransitionalCourseChangeFunds
         TransitionalCourseChangeEventBinding::assertLocked($sif,$a,$event,$actor,$origin,$destination);
         TransitionalCourseChangeEventBinding::assertWebIdentity($sif,$web,$a,$origin,$destination);
         TransitionalCourseChangePaymentGate::assertLocked($sif,$web,$a,$allChannelProof,true);
+        $commercialEvidence=TransitionalCourseChangePaymentGate::commercialEvidence($web,$evidenceProviders);
         $p=self::approvedTransfer($a,$event,$actor,$origin,$destination);
         $repo=new \Prisma\Sif\Repository\EnrollmentFundMovementRepository(new \Prisma\Sif\Domain\UuidGenerator());
         if ($repo->findByIdempotencyKey($sif,$p['input']['idempotency_key'],true)!==null)
@@ -170,7 +171,7 @@ final class TransitionalCourseChangeFunds
      * recover the original journal; never create another hold.
      */
     public function transferWithSurplus(PDO $sif,PDO $web,string $event,string $actor,
-        int $origin,int $destination,callable $readApproved,callable $commercialEvidence,array $audit,\Closure $allChannelProof):array
+        int $origin,int $destination,callable $readApproved,array $evidenceProviders,array $audit,\Closure $allChannelProof):array
     {
         self::locked($sif,$web);
         if ($origin<1 || $destination<1 || $origin===$destination || !self::uuid($event)
@@ -182,6 +183,7 @@ final class TransitionalCourseChangeFunds
         TransitionalCourseChangeEventBinding::assertLocked($sif,$a,$event,$actor,$origin,$destination);
         TransitionalCourseChangeEventBinding::assertWebIdentity($sif,$web,$a,$origin,$destination);
         TransitionalCourseChangePaymentGate::assertLocked($sif,$web,$a,$allChannelProof,true);
+        $commercialEvidence=TransitionalCourseChangePaymentGate::commercialEvidence($web,$evidenceProviders);
         $p=self::approvedPartition($a,$event,$actor,$origin,$destination);
         if ($p['reserve_parts']===[]) throw new \DomainException('REVIEW: use ordinary transfer');
         $repo=new \Prisma\Sif\Repository\EnrollmentFundMovementRepository(new \Prisma\Sif\Domain\UuidGenerator());
@@ -242,7 +244,7 @@ final class TransitionalCourseChangeFunds
      * This is monetary verification only, not FAC044 or academic completion.
      */
     public function inspectCommittedTransfer(PDO $sif,PDO $web,string $event,string $actor,
-        int $origin,int $destination,callable $readApproved,callable $commercialEvidence,array $audit,\Closure $allChannelProof):array
+        int $origin,int $destination,callable $readApproved,array $evidenceProviders,array $audit,\Closure $allChannelProof):array
     {
         self::locked($sif,$web);
         if ($origin<1 || $destination<1 || $origin===$destination || !self::uuid($event)
@@ -254,6 +256,7 @@ final class TransitionalCourseChangeFunds
         TransitionalCourseChangeEventBinding::assertLocked($sif,$a,$event,$actor,$origin,$destination);
         TransitionalCourseChangeEventBinding::assertWebIdentity($sif,$web,$a,$origin,$destination);
         TransitionalCourseChangePaymentGate::assertLocked($sif,$web,$a,$allChannelProof,false);
+        $commercialEvidence=TransitionalCourseChangePaymentGate::commercialEvidence($web,$evidenceProviders);
         $p=self::approvedPartition($a,$event,$actor,$origin,$destination);
         $repo=new \Prisma\Sif\Repository\EnrollmentFundMovementRepository(new \Prisma\Sif\Domain\UuidGenerator());
         // Under the existing FLOW locks, absence is not permission to retry
