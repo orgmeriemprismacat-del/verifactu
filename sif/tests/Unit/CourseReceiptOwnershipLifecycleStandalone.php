@@ -148,6 +148,20 @@ namespace {
     $db->loseCommit=true;
     try {$issue();throw new LogicException('Expected uncertain commit');}
     catch (RuntimeException $e) {$ok(str_contains($e->getMessage(),'COMMIT uncertain')&&$db->row!==null&&count($db->events)===1);}
+    $recover=static function(string $op,string $id,string $ref)use($producer,$db,$actor):array {
+        $db->beginTransaction();$db->flow=true;
+        try {return $producer->reconcileLocked($db,$id,$actor,42,'RDS123456',$op,$ref);}
+        finally {$db->rollBack();}
+    };
+    $override=['verified'=>false];
+    $ack=$recover('ISSUE',$request,'private-proof-1');
+    $ok($ack['status']==='RECORDED'&&$ack['lifecycle_state']==='UNEXPIRED'
+        &&!$ack['current_evidence_verified']&&!$ack['financial_effect_authorized']);
+    $deny(static fn()=>$recover('ISSUE',$other,'private-proof-1'));
+    $deny(static fn()=>$recover('ISSUE',$request,'wrong-reference'));
+    $grant=false;$deny(static fn()=>$recover('ISSUE',$request,'private-proof-1'));$grant=true;
+    $ok(count($db->events)===1);
+    $override=[];
     $issued=$issue();$ok($issued['status']==='ISSUED'&&$issued['idempotency_reused']===true&&$issued['financial_effect_authorized']===false);
     $ok($db->row['PAYER_REF']==='company-7'&&$db->row['OWNER_REF']==='owner-8');
     $ok(count($db->events)===1&&$issued['audit_event']===$db->events[0]['UUID_EVENT']);
@@ -156,16 +170,30 @@ namespace {
     $p=$resolve($route,false);$ok(!isset($p['owners'][42]['managed_approval'],$p['owners'][42]['certificate_fingerprint']));
     foreach (['uuid_payment'=>$other,'coverage_fingerprint'=>str_repeat('e',64)] as $k=>$v) {$deny(static fn()=>$resolve([$k=>$v]+$route));}
     $old=$db->events;$db->events=[];$deny(static fn()=>$resolve($route));$db->events=$old;
+    foreach (['valid_until'=>'2027-01-01 00:00:00.000000','proof_hash'=>str_repeat('f',64),
+        'proof_reference_hash'=>str_repeat('e',64)] as $field=>$value) {
+        $p=json_decode($old[0]['CHANGESET_JSON'],true,16,JSON_THROW_ON_ERROR);
+        $p[$field]=$value;$db->events[0]['CHANGESET_JSON']=json_encode($p,JSON_THROW_ON_ERROR);
+        $deny(static fn()=>$resolve($route));$db->events=$old;
+    }
+    $db->events[0]['REQUEST_ID']=$other;$deny(static fn()=>$resolve($route));$db->events=$old;
     $deny(static fn()=>$issue($other));
     $override=['proof_hash'=>str_repeat('e',64)];$deny($issue);$override=[];
     $ok($db->row===$initial&&count($db->events)===1);
     $db->now='2026-12-18 00:00:00.000000';$deny(static fn()=>$resolve($route));$deny($issue);
+    $ack=$recover('ISSUE',$request,'private-proof-1');$ok($ack['lifecycle_state']==='EXPIRED'&&!$ack['financial_effect_authorized']);
     $revokeCall=static fn(?string $id=null)=>$producer->revoke($db,$id??$revoke,$actor,42,'RDS123456',$fp,'revocation-proof-1');
     $grant=false;$deny($revokeCall);$grant=true;
     $override=['context'=>[]];$deny($revokeCall);$override=[];
     $db->failAudit=true;$deny($revokeCall);$db->failAudit=false;$ok($db->row===$initial&&count($db->events)===1);
     $revoked=$revokeCall();$ok($revoked['status']==='REVOKED'&&!$revoked['idempotency_reused']&&$db->row===$initial&&count($db->events)===2);
     $ok($revokeCall()['idempotency_reused']===true&&count($db->events)===2);
+    $ack=$recover('REVOKE',$revoke,'revocation-proof-1');$ok($ack['lifecycle_state']==='REVOKED'&&$ack['audit_event']===$revoked['audit_event']);
+    $ack=$recover('ISSUE',$request,'private-proof-1');$ok($ack['lifecycle_state']==='REVOKED'&&!$ack['current_evidence_verified']);
+    $deny(static fn()=>$recover('REVOKE',$revoke,'wrong-reference'));
+    $old=$db->events;$rp=json_decode($old[1]['CHANGESET_JSON'],true,16,JSON_THROW_ON_ERROR);
+    $rp['revocation_proof_hash']=str_repeat('f',64);$db->events[1]['CHANGESET_JSON']=json_encode($rp,JSON_THROW_ON_ERROR);
+    $deny(static fn()=>$recover('REVOKE',$revoke,'revocation-proof-1'));$db->events=$old;
     $deny(static fn()=>$revokeCall($other));$override=['proof_hash'=>str_repeat('f',64)];$deny($revokeCall);$override=[];
     $db->now='2026-12-17 12:00:00.000000';
     $deny(static fn()=>$resolve($route));$deny(static fn()=>$resolve($route,true));$deny($issue);
