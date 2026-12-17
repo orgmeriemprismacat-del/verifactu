@@ -1026,7 +1026,99 @@ final class PendingRefundCases
         return $canonical['selected'];
     }
 
+    /** Existing HTTP/legacy entry: no independent protection provider.
+     * Exact committed replays remain available, new reserve releases fail closed.
+     */
     public function transition(string $actor,string $name,string $id,int $version,string $action,string $reason,array $selected=[]): void
+    {
+        $this->transitionInternal($actor,$name,$id,$version,$action,$reason,$selected,null);
+    }
+
+    /** Private server-owner entry, not an HTTP action. Protection must be
+     * independently persisted, current and visible to every funds consumer.
+     * It must bind the exact decision scope and agreement; never construct
+     * the provider from the operator's submitted text or proposed amount.
+     * Caller owns CURS/all-channel fence, WEB and SIF transactions, and must
+     * roll back on every exception. No payment, fiscal or protection writer.
+     */
+    public function transitionWithProtectedRetention(PDO $web,string $actor,string $name,string $id,
+        int $version,string $action,string $reason,array $selected,\Closure $protection,\Closure $receiptApproval):void
+    {
+        $this->transactionRequired();
+        self::requireValid(in_array($action,['retain','split'],true));
+        $guard=function(array $scope,array $before,array $after) use($web,$protection,$receiptApproval):void {
+            $evidence=$this->receiptCommercialEvidence($web,
+                static function(PDO $sif,PDO $legacy,array $source) use($protection,$scope):array {
+                    $proof=$protection($sif,$legacy,$source);
+                    self::requireValid(is_array($proof) && ($proof['basis']??null)==='VERIFIED_RETENTION_DECISION'
+                        && ($proof['evidence_ref']??null)===$scope['agreement_ref']
+                        && ($proof['retention_scope_hash']??null)===$scope['scope_hash']
+                        && ($source['enrollment_id']??null)===$scope['enrollment_id']
+                        && in_array($source['state']??null,['X','C'],true));
+                    return $proof;
+                },$receiptApproval);
+            $held=$this->reservations($scope['enrollment_id']);ksort($held,SORT_STRING);
+            self::requireValid($held===$before);
+            $snapshot=(new TransitionalEnrollmentFundSnapshot())->read($this->db,$scope['enrollment_id'],$evidence);
+            self::assertProtectedRetention($snapshot,$before,$after);
+            if (!$web->inTransaction()) throw new \LogicException('Retention WEB transaction lost');
+            $this->transactionRequired();
+        };
+        $this->transitionInternal($actor,$name,$id,$version,$action,$reason,$selected,$guard);
+    }
+
+    /** Bounded first slice: all funds of a cancelled individual enrollment
+     * are held by this case. Prospective protected money and remaining hold
+     * must exhaust the reconciled ledger. No foreign holds, free remainder,
+     * inferred ownership, or partial ledger provenance accepted.
+     */
+    public static function assertProtectedRetention(array $snapshot,array $before,array $after):void
+    {
+        self::requireValid($before!==[] && array_diff_key($after,$before)===[]);
+        $total=0;$remaining=0;
+        foreach ($before as $lot=>$n) {
+            $target=$after[$lot]??0;
+            self::requireValid(is_string($lot) && preg_match('/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/D',$lot)===1
+                && is_int($n) && $n>0 && $n<=999999999999-$total
+                && is_int($target) && $target>=0 && $target<=$n);
+            $total+=$n;$remaining+=$target;
+        }
+        $release=$total-$remaining;
+        $gross=$snapshot['eligible_lots']??null;
+        self::requireValid($release>0 && is_array($gross)
+            && ($snapshot['ledger_cents']??null)===$total
+            && ($snapshot['web_cents']??null)===$total
+            && ($snapshot['protected_cents']??null)===$release
+            && ($snapshot['receipts_verified']??null)===true && ($snapshot['owner_verified']??null)===true);
+        ksort($gross,SORT_STRING);ksort($before,SORT_STRING);
+        self::requireValid($gross===$before);
+        // Existing shared availability policy evaluates the proposed final
+        // hold, not the temporarily overlapping pre-release hold/protection.
+        $remainingLots=array_filter($after,static fn(int $n):bool=>$n>0);
+        $view=self::availabilityForLots($snapshot,$remainingLots);
+        self::requireValid($view['status']==='CALCULATED' && $view['reserved_cents']===$remaining
+            && $view['protected_cents']===$release && $view['available_cents']===0);
+    }
+
+    /** Exact scope of the original decision, for independent proof readers. */
+    public static function retentionScope(string $id,int $version,string $actor,string $action,string $reason,
+        int $enrollment,array $before,array $after):array
+    {
+        self::requireValid(preg_match('/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/D',$id)===1
+            && $version>0 && trim($actor)!=='' && $enrollment>0 && in_array($action,['retain','split'],true)
+            && self::hasAgreementReference($reason));
+        $agreement=explode(' · Justificació: ',$reason,2);
+        $reference=trim(substr($agreement[0],strlen('Acord acreditat: ')));
+        self::requireValid(strlen($reference)<=160);
+        ksort($before,SORT_STRING);ksort($after,SORT_STRING);
+        $scope=['case_id'=>$id,'version'=>$version,'actor_id'=>$actor,'action'=>$action,
+            'enrollment_id'=>$enrollment,'agreement_ref'=>$reference,'reason_hash'=>hash('sha256',$reason),
+            'before'=>$before,'after'=>$after];
+        return $scope+['scope_hash'=>hash('sha256',json_encode($scope,JSON_THROW_ON_ERROR))];
+    }
+
+    private function transitionInternal(string $actor,string $name,string $id,int $version,string $action,
+        string $reason,array $selected,?\Closure $retentionGuard):void
     {
         $this->transactionRequired();
         $reason = trim($reason);
@@ -1107,6 +1199,23 @@ final class PendingRefundCases
             // immutable event, before reducing any reservation. No new ledger.
             if ($action==='split' && ($courseCancellation || ($display['origin']??null)==='Baixa')) {
                 $eventAllocation=self::splitDecisionEvidence($locked,$selected,$amount);
+            }
+            if (in_array($action,['retain','split'],true)) {
+                // All new dispositions releasing money require real protection.
+                // Multi-enrollment/other origins remain REVIEW until their
+                // specific protection contract is available.
+                self::requireValid($retentionGuard!==null && count($lockedIds)===1
+                    && ($courseCancellation || ($display['origin']??null)==='Baixa'));
+                $before=[];$after=[];
+                $enrollment=(int)$lockedIds[0];
+                foreach ($locked as $i=>$lot) {
+                    self::requireValid((int)$lot['enrollment_id']===$enrollment && !isset($before[$lot['lot_uuid']]));
+                    $before[$lot['lot_uuid']]=$caps[$i];$after[$lot['lot_uuid']]=$target[$i];
+                }
+                ksort($before,SORT_STRING);ksort($after,SORT_STRING);
+                $scope=self::retentionScope($id,$version,$actor,$action,$agreementReason,$enrollment,$before,$after);
+                $retentionGuard($scope,$before,$after);
+                $this->transactionRequired();
             }
             $expectedLots=[];
             foreach ($locked as $i=>$lot) {
