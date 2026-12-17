@@ -1001,6 +1001,13 @@ final class PendingRefundCases
     {
         self::requireValid(is_array($allocation));
         if (array_is_list($allocation)) return $allocation;
+        $sealed=($allocation['schema']??null)==='FAC044_SPLIT_V2';
+        if ($sealed) {
+            self::requireValid(is_string($allocation['retention_scope_hash']??null)
+                && preg_match('/^[a-f0-9]{64}$/D',$allocation['retention_scope_hash'])===1);
+            unset($allocation['retention_scope_hash']);
+            $allocation['schema']='FAC044_SPLIT_V1';
+        }
         self::requireValid(($allocation['schema']??null)==='FAC044_SPLIT_V1'
             && is_array($allocation['lots']??null) && array_is_list($allocation['lots'])
             && is_array($allocation['selected']??null)
@@ -1046,6 +1053,9 @@ final class PendingRefundCases
     {
         $this->transactionRequired();
         self::requireValid(in_array($action,['retain','split'],true));
+        // Reuse #2179's physical preflight BEFORE the first FAC044/FLOW read.
+        // Unsafe context is not a missing-proof REVIEW.
+        CourseReceiptOwnershipJournal::assertEvidenceConnections($this->db,$web);
         $guard=function(array $scope,array $before,array $after) use($web,$protection,$receiptApproval):void {
             $evidence=$this->receiptCommercialEvidence($web,
                 static function(PDO $sif,PDO $legacy,array $source) use($protection,$scope):array {
@@ -1059,7 +1069,11 @@ final class PendingRefundCases
             if (!$web->inTransaction()) throw new \LogicException('Retention WEB transaction lost');
             $this->transactionRequired();
         };
-        $this->transitionInternal($actor,$name,$id,$version,$action,$reason,$selected,$guard);
+        try {
+            $this->transitionInternal($actor,$name,$id,$version,$action,$reason,$selected,$guard);
+        } finally {
+            CourseReceiptOwnershipJournal::assertEvidenceConnections($this->db,$web);
+        }
     }
 
     /** Extra decision binding; the shared commercial adapter still validates
@@ -1127,6 +1141,118 @@ final class PendingRefundCases
         return $scope+['scope_hash'=>hash('sha256',json_encode($scope,JSON_THROW_ON_ERROR))];
     }
 
+    /** Evidence anchor, not an independent approval record. Seal only after
+     * the private guard has successfully verified the original protection.
+     */
+    public static function sealRetentionAllocation(array $scope,array $allocation):array
+    {
+        $before=$scope['before'];$after=$scope['after'];
+        if ($scope['action']==='split') {
+            self::splitReplaySelection($allocation);
+            self::requireValid(($allocation['schema']??null)==='FAC044_SPLIT_V1');
+            $allocation['schema']='FAC044_SPLIT_V2';
+        } else {
+            self::requireValid($scope['action']==='retain' && $allocation===[]
+                && array_sum($after)===0);
+            $allocation=['schema'=>'FAC044_RETAIN_V1','requested_cents'=>array_sum($before),
+                'lots'=>[]];
+            foreach ($before as $lot=>$n) {
+                $allocation['lots'][]=['enrollment_id'=>$scope['enrollment_id'],'lot_uuid'=>$lot,
+                    'before_cents'=>$n,'authorized_cents'=>0,'retained_cents'=>$n];
+            }
+        }
+        $allocation['retention_scope_hash']=$scope['scope_hash'];
+        // Verify the exact allocation also matches the independently
+        // checked scope, not merely the total being released.
+        $reconstructed=self::retentionEventMaps($allocation,$scope['action']);
+        self::requireValid($reconstructed['before']===$before && $reconstructed['after']===$after
+            && $reconstructed['enrollment_id']===$scope['enrollment_id']);
+        return $allocation;
+    }
+
+    private static function retentionEventMaps(array $allocation,string $action):array
+    {
+        self::requireValid(in_array($action,['retain','split'],true)
+            && ($allocation['schema']??null)===($action==='split'?'FAC044_SPLIT_V2':'FAC044_RETAIN_V1')
+            && is_string($allocation['retention_scope_hash']??null)
+            && preg_match('/^[a-f0-9]{64}$/D',$allocation['retention_scope_hash'])===1
+            && is_array($allocation['lots']??null) && array_is_list($allocation['lots'])
+            && count($allocation['lots'])>0 && count($allocation['lots'])<=100
+            && is_int($allocation['requested_cents']??null));
+        if ($action==='split') self::splitReplaySelection($allocation);
+        else self::requireValid(count($allocation)===4);
+        $before=[];$after=[];$sum=0;$enrollment=null;$prev='';
+        foreach ($allocation['lots'] as $row) {
+            self::requireValid(is_array($row) && count($row)===5);
+            $lot=$row['lot_uuid']??null;$id=$row['enrollment_id']??null;
+            $n=$row['before_cents']??null;$target=$row['authorized_cents']??null;
+            self::requireValid(is_int($id) && $id>0 && ($enrollment===null||$enrollment===$id)
+                && is_string($lot) && preg_match('/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/D',$lot)===1
+                && strcmp($prev,$lot)<0 && is_int($n) && $n>0 && $n<=999999999999-$sum
+                && is_int($target) && $target>=0 && $target<=$n
+                && ($row['retained_cents']??null)===$n-$target
+                && ($action!=='retain'||$target===0));
+            $enrollment=$id;$prev=$lot;$sum+=$n;$before[$lot]=$n;$after[$lot]=$target;
+        }
+        self::requireValid($sum===$allocation['requested_cents'] && array_sum($after)<$sum);
+        return ['enrollment_id'=>$enrollment,'before'=>$before,'after'=>$after];
+    }
+
+    /** Decode a committed event's original protection scope. Historical V1
+     * splits and empty retain allocations lack this anchor and remain REVIEW
+     * for the new reader; their exact action replays remain supported.
+     * Never treat the returned scope as current consent or protection.
+     */
+    public static function decodeRetentionEvent(string $caseId,array $event):array
+    {
+        $version=self::persistedCents($event['version']??null);
+        $action=$event['action_name']??null;$actor=$event['actor_id']??null;$reason=$event['reason']??null;
+        self::requireValid($version>=2 && $version<=4294967295 && is_string($action)
+            && is_string($actor) && is_string($reason) && is_string($event['allocation_json']??null));
+        $allocation=json_decode($event['allocation_json'],true,16,JSON_THROW_ON_ERROR);
+        self::requireValid(is_array($allocation));
+        $maps=self::retentionEventMaps($allocation,$action);
+        if ($action==='split') {
+            // transition stores a deterministic suffix, but the original
+            // approval is bound to the exact reason before that suffix.
+            $suffix=' · Retorn: '.RefundRegistrationSourceResolver::amount($allocation['authorized_cents']).' EUR'
+                .' · Conservat: '.RefundRegistrationSourceResolver::amount($allocation['retained_cents']).' EUR';
+            self::requireValid(str_ends_with($reason,$suffix));
+            $reason=substr($reason,0,-strlen($suffix));
+        }
+        $scope=self::retentionScope($caseId,$version-1,$actor,$action,$reason,
+            $maps['enrollment_id'],$maps['before'],$maps['after']);
+        self::requireValid(hash_equals($scope['scope_hash'],$allocation['retention_scope_hash']));
+        return $scope+['event_version'=>$version,'retained_cents'=>array_sum($maps['before'])-array_sum($maps['after'])];
+    }
+
+    /** Private read for a future independent protection provider. The
+     * original event is re-read under FLOW in the owning DEV transaction.
+     * This is only an immutable anchor; caller must independently verify
+     * ongoing validity, revocation, ownership and current obligation.
+     */
+    public function readCommittedRetentionScope(string $caseId,int $eventVersion,int $enrollment):array
+    {
+        $this->transactionRequired();
+        self::requireValid(getenv('SIF_ENV')==='development' && $eventVersion>=2 && $enrollment>0);
+        // Caller owns the same physical CURS/WEB/SIF order as the funds reader.
+        $ids=$this->lockEnrollments($caseId);
+        self::requireValid($ids===[$enrollment]);
+        $row=$this->query('SELECT version,display_json FROM pending_refund_case WHERE case_id=? FOR UPDATE',
+            [$caseId])->fetch(PDO::FETCH_ASSOC);
+        self::requireValid($row!==false && self::persistedCents($row['version'])>=$eventVersion);
+        $display=json_decode($row['display_json'],true,16,JSON_THROW_ON_ERROR);
+        self::requireValid(in_array($display['origin']??null,['Baixa','Anul·lació de curs'],true));
+        $events=$this->query("SELECT version,actor_id,action_name,reason,allocation_json FROM pending_refund_event
+            WHERE case_id=? AND action_name IN ('retain','split') ORDER BY version LIMIT 2 FOR UPDATE NOWAIT",
+            [$caseId])->fetchAll(PDO::FETCH_ASSOC);
+        self::requireValid(count($events)===1 && self::persistedCents($events[0]['version'])===$eventVersion);
+        $scope=self::decodeRetentionEvent($caseId,$events[0]);
+        self::requireValid($scope['enrollment_id']===$enrollment);
+        $this->transactionRequired();
+        return $scope;
+    }
+
     private function transitionInternal(string $actor,string $name,string $id,int $version,string $action,
         string $reason,array $selected,?\Closure $retentionGuard):void
     {
@@ -1149,10 +1275,16 @@ final class PendingRefundCases
         }
         self::requireValid($r && (int)$r[$decision?'can_decide':'can_manage']===1);
         if ((int)$r['version']!==$version) {
-            $prior = $this->query('SELECT actor_id,action_name,reason,allocation_json FROM pending_refund_event WHERE case_id=? AND version=?',
+            $prior = $this->query('SELECT version,actor_id,action_name,reason,allocation_json FROM pending_refund_event WHERE case_id=? AND version=?',
                 [$id,$version+1])->fetch(PDO::FETCH_ASSOC);
             self::requireValid($prior && $prior['actor_id']===$actor && $prior['action_name']===$action && $prior['reason']===$reason
                 && ($action!=='split' || self::splitReplaySelection(json_decode($prior['allocation_json'],true,16,JSON_THROW_ON_ERROR))===$selected));
+            if (in_array($action,['retain','split'],true) && is_string($prior['allocation_json'])) {
+                $allocation=json_decode($prior['allocation_json'],true,16,JSON_THROW_ON_ERROR);
+                if (in_array($allocation['schema']??null,['FAC044_RETAIN_V1','FAC044_SPLIT_V2'],true)) {
+                    self::decodeRetentionEvent($id,$prior);
+                }
+            }
             return;
         }
         $display=json_decode($r['display_json'],true,16,JSON_THROW_ON_ERROR);
@@ -1226,6 +1358,7 @@ final class PendingRefundCases
                 $scope=self::retentionScope($id,$version,$actor,$action,$agreementReason,$enrollment,$before,$after);
                 $retentionGuard($scope,$before,$after);
                 $this->transactionRequired();
+                $eventAllocation=self::sealRetentionAllocation($scope,$eventAllocation);
             }
             $expectedLots=[];
             foreach ($locked as $i=>$lot) {
