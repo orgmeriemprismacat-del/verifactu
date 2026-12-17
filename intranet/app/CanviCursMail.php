@@ -35,11 +35,15 @@ final class CanviCursMail
     public static function preparar(
         string $canvi, array $d, string $estat, DateTimeImmutable $fi, DateTimeImmutable $ara,
         bool $enviarAlumne, int $tipus, int $preu, int $despeses, int $pagat,
-        string $tractament, int $retorn, ?callable $pay
+        string $tractament, int $retorn, ?callable $pay, ?int $pagatDesti = null
     ): array {
         if (trim($canvi)==='' || min($preu,$despeses,$pagat,$retorn)<0) throw new InvalidArgumentException('Dades');
         $total = $preu + $despeses;
         $pendent = $total - $pagat;
+        // Preview keeps the historical estimate. A confirmed ordinary change
+        // must describe the amount actually projected to the destination.
+        $displayPaid = $pagatDesti ?? $pagat;
+        if ($displayPaid<0 || $displayPaid>$pagat) throw new InvalidArgumentException('PAGAT_DESTI');
         $templates = new Template();
         $jobs = [];
         $add = static function (string $role, string $subject, string $body, ?string $url=null) use (&$jobs,$canvi,$pay) {
@@ -59,7 +63,7 @@ final class CanviCursMail
         }
         if (!$enviarAlumne) return $jobs;
         if (!filter_var($d['CORREU'] ?? '', FILTER_VALIDATE_EMAIL)) throw new InvalidArgumentException('CORREU');
-        foreach (['TOTAL'=>$total,'PAGAT'=>$pagat,'DESPESES'=>$despeses,'PENDENT'=>$pendent,
+        foreach (['TOTAL'=>$total,'PAGAT'=>$displayPaid,'DESPESES'=>$despeses,'PENDENT'=>$pendent,
                   'EXCES'=>-$pendent,'RETORN'=>$retorn,'RESTA'=>-$pendent-$retorn] as $k=>$n) {
             $d[$k] = intdiv($n,100).','.sprintf('%02d',abs($n%100)).' €';
         }
@@ -87,6 +91,63 @@ final class CanviCursMail
         $subject = self::omplir($templates->getTemplate_Secretaria_CanviCurs_AssumpteAlumne(),$d,[],true);
         foreach (['alumne','inscripcions','resguard-alumne'] as $role) $add($role,$subject,$body,$url);
         return $jobs;
+    }
+
+    /** Private server-side adapter for the COMMUNICATION_CONTEXT replay.
+     * Rendering only. Caller must obtain the context from the committed
+     * owner and independently reread the approved kind/skip, recipients,
+     * dates (as of the original change) and authorized PAY service.
+     * No route, queue mutation or delivery here.
+     */
+    public static function prepararConfirmat(array $context,array $d,DateTimeImmutable $fi,
+        DateTimeImmutable $ara,bool $enviarAlumne,int $tipus,?callable $pay):array
+    {
+        $a=self::confirmedAmounts($context);
+        if (!in_array($tipus,[0,1,2,3,4],true))
+            throw new DomainException('REVIEW: invalid approved change kind');
+        return self::preparar($context['event'],$d,$context['source_state'],$fi,$ara,$enviarAlumne,
+            $tipus,$a['price'],$a['fee'],$a['paid'],$a['treatment'],$a['refund'],$pay,$a['destination_paid']);
+    }
+
+    /** Validate the non-PII handoff without inferring authorization from it. */
+    public static function confirmedAmounts(array $c):array
+    {
+        if (($c['schema']??null)!=='UC071_TRANSITIONAL_NOTICE_CONTEXT_V1'
+            ||!is_string($c['event']??null)||!preg_match('/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/D',$c['event'])
+            ||!in_array($c['source_state']??null,['0','1'],true))
+            throw new DomainException('REVIEW: ordinary notice context required');
+        foreach (['approval_sha256','projection_sha256'] as $k) {
+            if (!is_string($c[$k]??null)||!preg_match('/^[a-f0-9]{64}$/D',$c[$k]))
+                throw new DomainException('REVIEW: missing notice digest');
+        }
+        foreach (['origin','destination','origin_idpag','destination_idpag'] as $k) {
+            if (!is_int($c[$k]??null)||$c[$k]<=0||$c[$k]>2147483647)
+                throw new DomainException('REVIEW: invalid notice identity');
+        }
+        if ($c['origin']===$c['destination']||$c['origin_idpag']===$c['destination_idpag'])
+            throw new DomainException('REVIEW: shared notice identity');
+        foreach (['price_cents','fee_cents','original_paid_cents','destination_paid_cents',
+                  'reserved_at_origin_cents','refund_cents'] as $k) {
+            if (!is_int($c[$k]??null)||$c[$k]<0||$c[$k]>999999999999)
+                throw new DomainException('REVIEW: invalid notice amount');
+        }
+        $price=$c['price_cents'];$fee=$c['fee_cents'];$paid=$c['original_paid_cents'];
+        $destination_paid=$c['destination_paid_cents'];$reserved=$c['reserved_at_origin_cents'];
+        $refund=$c['refund_cents'];$treatment=$c['treatment']??null;$surplus=$paid-$price;
+        $valid=match($treatment) {
+            ''=>$surplus<=0&&$refund===0&&$reserved===0,
+            'reserva'=>$surplus>0&&$refund===0&&$reserved===0,
+            'decisio-pendent'=>$surplus>0&&$refund===0&&$reserved===$surplus,
+            'devolucio-total'=>$surplus>0&&$refund===$surplus&&$reserved===$refund,
+            'devolucio-parcial'=>$refund>0&&$refund<$surplus&&$reserved===$refund,
+            default=>false,
+        };
+        $case=$c['surplus_case_id']??null;
+        if (!$valid||$fee!==0||$price<=0||$paid<=0||$destination_paid<=0
+            ||$destination_paid+$reserved!==$paid||!array_key_exists('surplus_case_id',$c)
+            ||($reserved===0?$case!==null:(!is_string($case)||!preg_match('/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/D',$case))))
+            throw new DomainException('REVIEW: notice payment partition differs');
+        return compact('price','fee','paid','destination_paid','treatment','refund');
     }
 
     public static function encuar(array $jobs, callable $queue): void
