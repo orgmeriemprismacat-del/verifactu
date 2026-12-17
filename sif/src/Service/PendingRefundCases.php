@@ -1650,6 +1650,7 @@ final class PendingRefundCases
             || $this->db->inTransaction()) {
             throw new \LogicException('Committed DEV settlement discovery required');
         }
+        (new ManualFirstFractionRuntimeDatabaseGuard())->assertSafeTarget($this->db,'development');
         $actor=$identity['actor_id']??null;
         self::requireValid(is_string($actor) && trim($actor)!==''
             && preg_match('/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/D',$caseId)===1
@@ -1713,19 +1714,16 @@ final class PendingRefundCases
     public static function recoverSettlement(PDO $sif,PDO $web,string $caseId,int $version,
         array $identity,array $config,\Closure $allChannelFence): array
     {
+        // Reject non-DEV physical targets before even discovering a receipt.
+        $owner=self::freshRecoveryOwner($sif,$web,$config);
         $discovered=(new self($sif))->committedProjectionForSettlement($caseId,$version,$identity,$config);
+        PendingRefundRegistration::assertDevSessionIdentity($sif,$web,$owner);
         return self::recoverCommittedProjection($sif,$web,$caseId,$discovered['operation'],
             $identity,$config,$allChannelFence);
     }
 
-    /** Private post-COMMIT recovery entry for the trusted server owner.
-     * No HTTP route or supplied browser operation ID. The shared projector
-     * owns both transactions, FLOW, WEB CAS, durable ACK and cleanup.
-     * The caller supplies fresh disposable sessions and the real cross-channel
-     * fence; this adapter must never substitute an always-true callback.
-     */
-    public static function recoverCommittedProjection(PDO $sif,PDO $web,string $caseId,
-        string $operation,array $identity,array $config,\Closure $allChannelFence): array
+    /** Validate the private recovery owner's two connections before lookup. */
+    private static function freshRecoveryOwner(PDO $sif,PDO $web,array $config):array
     {
         if (getenv('SIF_ENV')!=='development'
             || getenv('SIF_PENDING_REFUNDS_DEV')!=='1'
@@ -1740,6 +1738,21 @@ final class PendingRefundCases
             || !in_array($web->getAttribute(PDO::ATTR_PERSISTENT),[false,0,'0'],true)) {
             throw new \LogicException('Fresh enabled DEV recovery sessions required');
         }
+        // The shared projector owns the locks and writes, not provisioning
+        // or choosing the environment. Never delegate a production target.
+        return PendingRefundRegistration::devSessionIdentity($sif,$web);
+    }
+
+    /** Private post-COMMIT recovery entry for the trusted server owner.
+     * No HTTP route or supplied browser operation ID. The shared projector
+     * owns both transactions, FLOW, WEB CAS, durable ACK and cleanup.
+     * The caller supplies fresh disposable sessions and the real cross-channel
+     * fence; this adapter must never substitute an always-true callback.
+     */
+    public static function recoverCommittedProjection(PDO $sif,PDO $web,string $caseId,
+        string $operation,array $identity,array $config,\Closure $allChannelFence): array
+    {
+        $owner=self::freshRecoveryOwner($sif,$web,$config);
         $actor=$identity['actor_id']??null;
         self::requireValid(is_string($actor) && trim($actor)!==''
             && preg_match('/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/D',$caseId)===1
@@ -1753,28 +1766,35 @@ final class PendingRefundCases
         // Read-only authorization even if the projector can reuse an existing ACK.
         $payment=$queue->projectionRecoveryPayment($caseId,$actor,$plan,false);
         $audit=self::settlementAudit($identity,$config,$actor,$payment);
+        PendingRefundRegistration::assertDevSessionIdentity($sif,$web,$owner);
         $result=$projector->recover($sif,$web,$operation,$audit,
             static function(PDO $s,PDO $w,array $lockedPlan) use
-                ($sif,$web,$queue,$caseId,$actor,$plan,$payment,$allChannelFence):bool {
+                ($sif,$web,$queue,$caseId,$actor,$plan,$payment,$owner,$allChannelFence):bool {
                 if ($s!==$sif || $w!==$web || !$s->inTransaction() || !$w->inTransaction()
                     || $lockedPlan!==$plan) return false;
+                PendingRefundRegistration::assertDevSessionIdentity($s,$w,$owner);
                 // The shared projector has already acquired its FLOW locks.
                 // Recheck the original settlement and live grant, not residual
                 // reservation or current WEB values as a new authorization.
                 if ($queue->projectionRecoveryPayment($caseId,$actor,$lockedPlan,true)!==$payment)
                     return false;
-                if ($allChannelFence($s,$w,$lockedPlan)!==true) return false;
-                return $s->inTransaction() && $w->inTransaction()
-                    && $queue->projectionRecoveryPayment($caseId,$actor,$lockedPlan,true)===$payment;
+                $fenced=$allChannelFence($s,$w,$lockedPlan)===true;
+                PendingRefundRegistration::assertDevSessionIdentity($s,$w,$owner);
+                if (!$fenced || !$s->inTransaction() || !$w->inTransaction()) return false;
+                $matches=$queue->projectionRecoveryPayment($caseId,$actor,$lockedPlan,true)===$payment;
+                PendingRefundRegistration::assertDevSessionIdentity($s,$w,$owner);
+                return $matches && $s->inTransaction() && $w->inTransaction();
             },$config);
         // The shared ACK replay can skip the fence callback, but not our
         // original identity check. Never claim success on an uncertain commit.
         self::requireValid(($result['status']??null)==='ACKNOWLEDGED'
             && ($result['operation']??null)===$operation && is_bool($result['reused']??null)
             && !$sif->inTransaction() && !$web->inTransaction());
+        PendingRefundRegistration::assertDevSessionIdentity($sif,$web,$owner);
         $ack=$projector->load($sif,$operation,false);
         self::requireValid($ack!==null && $ack['acknowledged']===true && $ack['plan']===$plan
             && $queue->projectionRecoveryPayment($caseId,$actor,$plan,false)===$payment);
+        PendingRefundRegistration::assertDevSessionIdentity($sif,$web,$owner);
         return $result;
     }
 
