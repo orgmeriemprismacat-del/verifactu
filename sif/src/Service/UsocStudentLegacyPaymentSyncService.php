@@ -15,14 +15,28 @@ final class UsocStudentLegacyPaymentSyncService
         $id=(int)$snapshot['inscription']['ID']; $idpag=(int)$snapshot['payment']['idpag'];
         $uuid=$result['uuid_factura'] ?? ''; $payment=$result['uuid_payment'] ?? '';
         foreach ([$uuid,$payment] as $value) if (!is_string($value) || !preg_match('/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/Di',$value)) throw SifException::conflict('USOC projection requires persisted invoice/payment identities');
+        return (new TransitionalLegacyFamilyProjectionBoundary())->run($sif,$web,[$id],
+            fn(bool $fenced):array=>$this->syncLocked($sif,$web,$order,$snapshot,$uuid,$payment,$id,$idpag,$fenced));
+    }
+
+    private function syncLocked(\PDO $sif,\PDO $web,string $order,array $snapshot,
+        string $uuid,string $payment,int $id,int $idpag,bool $fenced):array
+    {
         $stmt=$web->prepare("SELECT ENGINE FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='inscripcions'");
         $stmt->execute();
         if ($stmt->fetchColumn()!=='InnoDB') throw SifException::conflict('USOC payment projection requires InnoDB');
         $lock='uc013-academic-source:'.$id;
-        $stmt=$web->prepare('SELECT GET_LOCK(?,5)'); $stmt->execute([$lock]);
+        // UC013 holds this WEB mutex across calls to SIF. Never wait for
+        // it while owning FLOW: let the original callback retry instead.
+        $stmt=$web->prepare($fenced?'SELECT GET_LOCK(?,0)':'SELECT GET_LOCK(?,5)'); $stmt->execute([$lock]);
         if ((int)$stmt->fetchColumn()!==1) throw SifException::conflict('USOC academic operation is in progress; retry callback');
         try {
-            $web->beginTransaction();
+            $begun=$web->beginTransaction();
+            if ($fenced && (!$begun || !$web->inTransaction())) throw SifException::conflict('USOC WEB transaction unavailable');
+            if ($fenced) {
+                $scope=TransitionalEnrollmentCommercialEvidence::lockedIndividual($web,$id);
+                if ($scope['idpag']!==$idpag) throw SifException::conflict('USOC individual WEB payment identity changed');
+            }
             $stmt=$web->prepare('SELECT IDPAG,A_PAGAR,PAGAMENT,DNI,TIPUS_DESC,VALID_DESC,USOC_PAYMENT_MODEL,`INSC CURS` FROM inscripcions WHERE ID=? FOR UPDATE');
             $stmt->execute([$id]); $rows=$stmt->fetchAll(\PDO::FETCH_ASSOC);
             if (count($rows)!==1) throw SifException::conflict('USOC payment enrollment is absent or ambiguous');
@@ -58,14 +72,58 @@ final class UsocStudentLegacyPaymentSyncService
                 }
             }
             if (!$receipt || $paid!==1000 || $this->cents($source['PAGAMENT'] ?? '0.00')>$paid) throw SifException::conflict('USOC bank receipt does not cover the exact student obligation');
+            if ($fenced) {
+                // Both payers share the enrollment. Do not compare its global
+                // ledger with the student obligation, and never materialize
+                // historical lots from the WEB callback.
+                $this->assertStudentFunds($sif,$id,$uuid,$payment,$paid);
+            }
             // Invoice summaries stay behind the independent UC-047 writer
             // gate in RedsysLegacySyncingProcessor::maybeProjectSummary().
             $stmt=$web->prepare('UPDATE inscripcions SET PAGAMENT=?,`DATA PAG`=? WHERE ID=? AND IDPAG=?');
-            $stmt->execute([DecimalAmount::format($paid),$date,$id,$idpag]);
-            $web->commit();
+            $updated=$stmt->execute([DecimalAmount::format($paid),$date,$id,$idpag]);
+            if ($fenced) {
+                if (!$updated || $stmt->rowCount()>1 || !$sif->inTransaction()) {
+                    throw SifException::conflict('USOC WEB projection update or SIF fence unavailable');
+                }
+                $after=TransitionalEnrollmentCommercialEvidence::lockedIndividual($web,$id);
+                if ($after['idpag']!==$idpag || $after['payment_cents']!==$paid
+                    || $after['state']!==$scope['state'] || $after['price_cents']!==$scope['price_cents']) {
+                    throw SifException::conflict('USOC WEB monetary or academic postcondition failed');
+                }
+            }
+            $committed=$web->commit();
+            if ($fenced && (!$committed || $web->inTransaction())) {
+                throw SifException::conflict('USOC WEB commit uncertain; recover original receipt');
+            }
             return ['idpag'=>$idpag,'id_insc'=>$id,'confirmed_amount'=>'10.00','projected_payment'=>'10.00','status'=>'PAID'];
         } catch (\Throwable $error) { if ($web->inTransaction()) $web->rollBack(); throw $error; }
-        finally { $stmt=$web->prepare('SELECT RELEASE_LOCK(?)'); $stmt->execute([$lock]); }
+        finally {
+            $stmt=$web->prepare('SELECT RELEASE_LOCK(?)'); $released=$stmt->execute([$lock]);
+            if ($fenced && (!$released || (int)$stmt->fetchColumn()!==1)) {
+                throw SifException::conflict('USOC academic lock release uncertain; recover original receipt');
+            }
+        }
+    }
+
+    /** Read-only payer-specific proof. Missing lots are REVIEW, not backfill. */
+    private function assertStudentFunds(\PDO $sif,int $id,string $uuid,string $payment,int $paid):void
+    {
+        $funds=new \Prisma\Sif\Repository\EnrollmentFundMovementRepository(new \Prisma\Sif\Domain\UuidGenerator());
+        $proof=(new PaymentFundAttributionIntegrityGuard())->assertCompleteCharge($sif,$payment);
+        if ($proof['invoice_count']!==1 || $proof['lot_count']!==1 || $this->cents($proof['amount'])!==$paid) {
+            throw SifException::conflict('USOC student receipt is not a single attributed invoice lot');
+        }
+        $line=$funds->findInvoiceLineForInscription($sif,$uuid,$id);
+        $lots=$funds->findFundAllocationsForInvoiceLine($sif,(int)$line['ID'],true);
+        if (count($lots)!==1 || $lots[0]['MOVEMENT_TYPE']!=='EXTERNAL_ALLOCATION'
+            || $lots[0]['UUID_PAYMENT']!==$payment || $lots[0]['UUID_FACTURA']!==$uuid
+            || (int)$lots[0]['ID_INSC_DESTI']!==$id || $lots[0]['ID_INSC_ORIGEN']!==null
+            || $this->cents($lots[0]['IMPORT'])!==$paid) {
+            throw SifException::conflict('USOC student original fund lot missing or adjusted');
+        }
+        (new UsocCourseChangeFundTransferService($funds,new \Prisma\Sif\Repository\InvoiceReadRepository()))
+            ->assertAvailable($sif,$id,$uuid,DecimalAmount::format($paid));
     }
 
     private function cents(mixed $value): int

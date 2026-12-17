@@ -281,6 +281,46 @@ final class TransitionalProjectionFenceLockTest
         }
     }
 
+    public function testUsocStudentProjectionRejectsPendingBeforeAcademicLock():void
+    {
+        $oldEnv=getenv('SIF_ENV');
+        $oldMode=getenv('SIF_REFUND_REGISTRATION_TRANSITIONAL_ONLY');
+        try {
+            putenv('SIF_ENV=development');
+            putenv('SIF_REFUND_REGISTRATION_TRANSITIONAL_ONLY=1');
+            [, $rows]=self::fixture();
+            $sif=new ProjectionFenceLockPdo(array_slice($rows,0,2));
+            $web=new ProjectionFenceLockPdo([]);
+            $sif->active=false;$web->active=false;
+            $snapshot=[
+                'inscription'=>['ID'=>17,'IDPAG'=>11,'ANY'=>2026,'MES'=>'DEC','CURS'=>'TEST',
+                    'NOM'=>'Fixture','DNI'=>'TEST','TIPUS_DESC'=>4,'VALID_DESC'=>1,
+                    'A_PAGAR'=>'10.00','USOC_PAYMENT_MODEL'=>'ENTITY_FINANCING'],
+                'course'=>['NOM_CURS'=>'Fixture','ID_PREU'=>7],
+                'payment'=>['idpag'=>11,'amount'=>'10.00'],
+                'usoc_checkout_model'=>'ENTITY_FINANCING',
+                'usoc'=>['tipus_desc'=>4,'valid_desc'=>1,'price_id'=>7,
+                    'contract_ref'=>'CONTRACT','approval_ref'=>'APPROVAL','base_amount'=>'100.00',
+                    'discount_amount'=>'20.00','contract_amount'=>'80.00',
+                    'student_amount'=>'10.00','entity_amount'=>'70.00']
+            ];
+            $service=new \Prisma\Sif\Service\UsocStudentLegacyPaymentSyncService();
+            Assert::throws(\DomainException::class,fn()=>$service->sync($sif,$web,'ORDER',$snapshot,[
+                'uuid_factura'=>'00000000-0000-4000-8000-000000000001',
+                'uuid_payment'=>'00000000-0000-4000-8000-000000000002'
+            ]));
+            Assert::same([17],$sif->flowLocks);
+            Assert::same(1,$sif->begins);
+            Assert::same(1,$sif->rollbacks);
+            Assert::same(0,$web->begins);
+            Assert::same(false,$sif->inTransaction());
+        } finally {
+            putenv($oldEnv===false?'SIF_ENV':'SIF_ENV='.$oldEnv);
+            putenv($oldMode===false?'SIF_REFUND_REGISTRATION_TRANSITIONAL_ONLY':
+                'SIF_REFUND_REGISTRATION_TRANSITIONAL_ONLY='.$oldMode);
+        }
+    }
+
     public function testExplicitReadModePreservesOtherCallersAndRejectsUnlockedNowait():void
     {
         [$op,$rows]=self::fixture();$p=new Projection();
