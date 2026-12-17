@@ -663,11 +663,6 @@ final class PendingRefundCases
         return $used;
     }
 
-    /**
-     * Private UC028 recovery hook. The registration ID comes from the trusted
-     * workflow, never from an operator entering an amount or a receipt filename.
-     * Does not call registerPayment, touch WEB or enqueue a second UC028 notice.
-     */
     /** Discover the UC028 commit/settlement gap under the existing FLOW and
      * live FAC044 grant. A foreign settlement is a conflict, not an absence.
      * DISTINCT collapses repeated audit snapshots, not distinct registrations.
@@ -716,7 +711,7 @@ final class PendingRefundCases
             || getenv('SIF_PENDING_REFUNDS_RECONCILE_DEV')!=='1'
             || ($config['refund_registration']['enabled']??null)!==true
             || ($config['refund_registration']['transitional_only']??null)!==true) {
-            throw new \\LogicException('Enabled transitional DEV reconciliation required');
+            throw new \LogicException('Enabled transitional DEV reconciliation required');
         }
         $actor=$identity['actor_id']??null;
         self::requireValid(is_string($actor) && trim($actor)!=='' && trim($name)!==''
@@ -730,6 +725,11 @@ final class PendingRefundCases
         return $operation;
     }
 
+    /**
+     * Private UC028 recovery hook. The registration ID comes from the trusted
+     * workflow, never from an operator entering an amount or a receipt filename.
+     * Does not call registerPayment, touch WEB or enqueue a second UC028 notice.
+     */
     public function reconcile(string $id, string $registration, string $actor, string $name, array $config, bool $apply=true, array $identity=[]): ?string
     {
         $this->transactionRequired();
