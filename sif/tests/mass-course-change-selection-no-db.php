@@ -142,4 +142,14 @@ foreach (['receipts_verified','owner_verified'] as $field) {
 }
 $changed=$view;$changed['status']='REVIEW';
 $reject(fn()=>Funds::massEconomicDigest($source,$changed,$held));
+Funds::assertMassEdition('2026:12:A',$identity);$check(true);
+foreach (['2026|12|A','2026:12:B','2026:11:A','2025:12:A','2026:12:a',' 2026:12:A'] as $wrongEdition)
+    $reject(fn()=>Funds::assertMassEdition($wrongEdition,$identity));
+foreach ([[2026,'12','A'],[2027,'1','B'],[2027,'13','B'],[2027,'01','B:C'],[2100,'01','B'],
+    ['2027','01','B'],[2027,'01'],[2027,'01','B','extra']] as $wrongDestination) {
+    $changed=$identity;$changed['destination_edition']=$wrongDestination;
+    $reject(fn()=>Funds::assertMassEdition('2026:12:A',$changed));
+}
+$changed=$identity;unset($changed['origin_edition']);
+$reject(fn()=>Funds::assertMassEdition('2026:12:A',$changed));
 echo "PASS $n mass cancellation selection assertions\n";
