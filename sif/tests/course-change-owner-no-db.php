@@ -28,4 +28,29 @@ foreach ([[0,12],[11,-1],[11,11],[11,2147483648]] as [$o,$d]) {
     try { Owner::lockPlan($o,$d);$accepted=true; } catch (DomainException) { $accepted=false; }
     $check(!$accepted);
 }
+$before=['status'=>'PROJECTION_PENDING','projection'=>['operation'=>str_repeat('a',64),'rows'=>[11,12]],
+    'event'=>'11111111-1111-4111-8111-111111111111','approval_scope'=>['approval_sha256'=>str_repeat('b',64)],
+    'surplus_case_id'=>null];
+$ack=['status'=>'MONETARY_ACKNOWLEDGED','operation'=>$before['projection']['operation'],'surplus_case_id'=>null];
+$after=array_replace($before,['status'=>'MONETARY_ACKNOWLEDGED']);
+$rejectRecovery=static function(array $b,array $a,array $f) use ($check):void {
+    try { Owner::assertProjectionRecovery($b,$a,$f); }
+    catch (DomainException) { $check(true);return; }
+    throw new RuntimeException('Unsafe projection recovery accepted');
+};
+Owner::assertProjectionRecovery($before,$ack,$after);$check(true);
+foreach (['status'=>'PROJECTION_PENDING','operation'=>str_repeat('c',64),'surplus_case_id'=>'different'] as $field=>$value) {
+    $changed=$ack;$changed[$field]=$value;$rejectRecovery($before,$changed,$after);
+}
+foreach (['status'=>'PROJECTION_PENDING','event'=>'different','projection'=>['operation'=>$ack['operation'],'rows'=>[12,11]],
+    'approval_scope'=>['approval_sha256'=>str_repeat('c',64)],'surplus_case_id'=>'different'] as $field=>$value) {
+    $changed=$after;$changed[$field]=$value;$rejectRecovery($before,$ack,$changed);
+}
+$changed=$ack;unset($changed['surplus_case_id']);$rejectRecovery($before,$changed,$after);
+$changed=$after;unset($changed['surplus_case_id']);$rejectRecovery($before,$ack,$changed);
+$changed=$before;$changed['status']='MONETARY_ACKNOWLEDGED';$rejectRecovery($changed,$ack,$after);
+$case='22222222-2222-4222-8222-222222222222';
+$before['surplus_case_id']=$ack['surplus_case_id']=$after['surplus_case_id']=$case;
+Owner::assertProjectionRecovery($before,$ack,$after);$check(true);
+$changed=$after;$changed['surplus_case_id']=null;$rejectRecovery($before,$ack,$changed);
 echo "PASS $n course-change owner assertions\n";
