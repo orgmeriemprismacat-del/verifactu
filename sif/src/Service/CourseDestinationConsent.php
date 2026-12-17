@@ -62,8 +62,9 @@ final class CourseDestinationConsent
 
     /** Single public capture entry: source and target are selected by ID,
      * but the lot, remaining amount and receipt anchors come only from the
-     * existing #2182 snapshot and canonical receipt reader. Caller already
-     * owns both enrollment FLOW/WEB locks in the established order.
+     * existing #2182 snapshot and canonical receipt reader. Caller owns the
+     * established advisory locks and both transactions; do not acquire WEB
+     * row locks out of order. Acquire/recheck both FLOW scopes here.
      */
     public function captureFromSnapshot(PDO $sif,PDO $web,string $request,int $sourceId,int $targetId,
         string $lot,\Closure $protection,\Closure $approvalCurrent):array
@@ -71,9 +72,14 @@ final class CourseDestinationConsent
         self::locked($sif,$web);
         if (getenv('SIF_COURSE_TRANSFER_CONSENT_DEV')!=='1'
             ||!CourseReceiptOwnershipJournal::uuid($request)
-            ||!CourseReceiptOwnershipJournal::uuid($lot)||$sourceId===$targetId)
+            ||!CourseReceiptOwnershipJournal::uuid($lot)||$sourceId===$targetId
+            ||min($sourceId,$targetId)<=0||max($sourceId,$targetId)>2147483647)
             throw new \LogicException('Transfer consent capture disabled or invalid request');
         $ids=[$sourceId,$targetId];sort($ids,SORT_NUMERIC);$rows=[];
+        // Same ordered FLOW/documentary fence as the shared transfer writer.
+        // Do not wait on a new SIF scope after taking its WEB row lock.
+        SensitiveDiscountPaymentFence::lockAndAssertIds($sif,$ids);
+        self::locked($sif,$web);
         foreach ($ids as $id) $rows[$id]=TransitionalEnrollmentCommercialEvidence::lockedIndividual($web,$id);
         $source=$rows[$sourceId];$target=$rows[$targetId];
         $receiptReader=CourseTermsFundEvidence::verifiedReceiptReader($approvalCurrent,true);
@@ -161,9 +167,13 @@ final class CourseDestinationConsent
         CourseReceiptOwnershipJournal::transaction($sif);
         $guard=new ManualFirstFractionRuntimeDatabaseGuard();
         $guard->assertStillSafeTarget($sif,'development');
-        $identity->lockCurrent($sif);
+        // Capture/provider take the consent journal lock before the current
+        // principal lock. Recovery must use the same order. Check the preflight
+        // identity mapping first; revalidate its current binding before reply.
         $identity->assertControlsPayerKey('verified-receipt-'.$originalScope['owner_key']);
         $old=$this->load($sif,$originalScope);
+        $identity->lockCurrent($sif);
+        $identity->assertControlsPayerKey('verified-receipt-'.$originalScope['owner_key']);
         if ($old===null||$old['request']!==$request
             ||$old['proof']['actor_id']!==$identity->actorId()
             ||$old['proof']['identity_hash']!==$identity->fingerprint())
