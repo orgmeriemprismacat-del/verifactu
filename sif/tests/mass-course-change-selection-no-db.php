@@ -3,9 +3,11 @@ declare(strict_types=1);
 
 use Prisma\Sif\Service\TransitionalMassCancellationFundPlan as Plan;
 use Prisma\Sif\Service\TransitionalMassCourseChangeSelection as Selection;
+use Prisma\Sif\Service\TransitionalCourseChangeFunds as Funds;
 
 require_once __DIR__.'/../src/Service/TransitionalMassCancellationFundPlan.php';
 require_once __DIR__.'/../src/Service/TransitionalMassCourseChangeSelection.php';
+require_once __DIR__.'/../src/Service/TransitionalCourseChangeFunds.php';
 
 $event='11111111-1111-4111-8111-111111111111';
 $case='22222222-2222-4222-8222-222222222222';
@@ -71,4 +73,32 @@ $b=$baseline;$b[13]=['idpag'=>103,'before_cents'=>0];
 $reject(fn()=>Selection::assertBaseline($scope,$b,[]));
 $reject(fn()=>Selection::assertBaseline($scope,$baseline,[$foreign=>1]));
 $reject(fn()=>Selection::assertBaseline($scope,$baseline,[$lotA=>1000]));
+$moneyRows=[11=>$from,12=>$to];
+$academicRows=[
+    11=>['ID'=>'11','IDPAG'=>'101','ANY'=>'2026','MES'=>'12','CURS'=>'A','DNI'=>'TEST-DOC'],
+    12=>['ID'=>12,'IDPAG'=>102,'ANY'=>2027,'MES'=>'01','CURS'=>'B','DNI'=>'TEST-DOC'],
+];
+$identity=Funds::massAcademicIdentity($moneyRows,$academicRows,11,12);
+$check($identity['origin_edition']===[2026,'12','A']);
+$check($identity['destination_edition']===[2027,'01','B']);
+$check(strlen($identity['identity_sha256'])===64&&!str_contains(json_encode($identity),'TEST-DOC'));
+$check(Funds::massAcademicIdentity($moneyRows,array_reverse($academicRows,true),11,12)===$identity);
+$boundScope=$scope+['academic_identity'=>$identity];
+$boundApproval=$a;$boundApproval['scope']=$boundScope;
+$check(Selection::validate($boundScope,$handoff['own'],$boundApproval)['selected']===[$lotA=>3000,$lotB=>1000]);
+$reject(fn()=>Selection::validate($boundScope,$handoff['own'],$a));
+foreach ([[11,'CURS','Z'],[12,'MES','02'],[12,'ANY',2028]] as [$id,$field,$value]) {
+    $changedRows=$academicRows;$changedRows[$id][$field]=$value;
+    $changedScope=$scope+['academic_identity'=>Funds::massAcademicIdentity($moneyRows,$changedRows,11,12)];
+    $reject(fn()=>Selection::validate($changedScope,$handoff['own'],$boundApproval));
+}
+$changedRows=$academicRows;$changedRows[11]['DNI']='OTHER';$changedRows[12]['DNI']='OTHER';
+$changedScope=$scope+['academic_identity'=>Funds::massAcademicIdentity($moneyRows,$changedRows,11,12)];
+$reject(fn()=>Selection::validate($changedScope,$handoff['own'],$boundApproval));
+foreach ([[11,'DNI','OTHER'],[12,'DNI',''],[12,'IDPAG',103],[11,'ID',99],[12,'CURS',''],[11,'ANY','bad']] as [$id,$field,$value]) {
+    $changedRows=$academicRows;$changedRows[$id][$field]=$value;
+    $reject(fn()=>Funds::massAcademicIdentity($moneyRows,$changedRows,11,12));
+}
+$changedRows=$academicRows;unset($changedRows[12]);
+$reject(fn()=>Funds::massAcademicIdentity($moneyRows,$changedRows,11,12));
 echo "PASS $n mass cancellation selection assertions\n";
