@@ -184,13 +184,7 @@ final class PendingRefundRegistration
         }
         PendingRefundCases::assertOpenReceiptContext($row,$cmd);
         // If a previous commit lost its response, use the existing link-only path first.
-        $open=RefundRegistrationSql::one($this->db,"SELECT a.RESOURCE_ID FROM sif_audit_event a
-            WHERE a.RESOURCE_TYPE='REFUND_REGISTRATION_CASE'
-            AND JSON_UNQUOTE(JSON_EXTRACT(a.CHANGESET_JSON,'$.case.state'))='COMPLETED'
-            AND JSON_UNQUOTE(JSON_EXTRACT(a.CHANGESET_JSON,'$.case.input.decision_ref'))=?
-            AND NOT EXISTS (SELECT 1 FROM pending_refund_settlement s
-                WHERE s.registration_id=a.RESOURCE_ID AND s.case_id=?) LIMIT 1",[$decision,$cmd['case_id']]);
-        if ($open!==null) {
+        if ($cases->unlinkedRegistrationCandidates($cmd['case_id'],$actor)!==[]) {
             self::rollback($this->db);
             return ['link_required'=>true];
         }
