@@ -7,9 +7,9 @@ $check=static function(bool $ok) use (&$n):void {
     if (!$ok) throw new RuntimeException('Assertion '.($n+1));
     ++$n;
 };
-foreach (['NEW','RECOVER','ACADEMIC','CLOSE_WEB','FINISH_MOODLE','ACK_ACADEMIC','OTHER'] as $mode) {
+foreach (['NEW','RECOVER','ACADEMIC','CLOSE_WEB','FINISH_MOODLE','ACK_ACADEMIC','RESUME_ACADEMIC','OTHER'] as $mode) {
     foreach ([false,true] as $event) foreach ([false,true] as $anchor) {
-        $expected=($mode==='NEW'&&!$event&&!$anchor)||(in_array($mode,['RECOVER','ACADEMIC','CLOSE_WEB','FINISH_MOODLE','ACK_ACADEMIC'],true)&&$event&&$anchor);
+        $expected=($mode==='NEW'&&!$event&&!$anchor)||(in_array($mode,['RECOVER','ACADEMIC','CLOSE_WEB','FINISH_MOODLE','ACK_ACADEMIC','RESUME_ACADEMIC'],true)&&$event&&$anchor);
         try { Owner::assertDisposition($mode,$event,$anchor);$accepted=true; }
         catch (DomainException) { $accepted=false; }
         $check($accepted===$expected);
@@ -53,4 +53,16 @@ $case='22222222-2222-4222-8222-222222222222';
 $before['surplus_case_id']=$ack['surplus_case_id']=$after['surplus_case_id']=$case;
 Owner::assertProjectionRecovery($before,$ack,$after);$check(true);
 $changed=$after;$changed['surplus_case_id']=null;$rejectRecovery($before,$ack,$changed);
+$resumeExpected=[
+    'ECONOMIC_PENDING'=>['PAID_DESTINATION_STAGED'=>'ACADEMIC'],
+    'ACADEMIC_PENDING'=>['PAID_DESTINATION_STAGED'=>'CLOSE_WEB','PAID_MOODLE_PENDING'=>'FINISH_MOODLE',
+        'PAID_MOODLE_ACKNOWLEDGED'=>'ACK_ACADEMIC'],
+    'COMMUNICATION_PENDING'=>['PAID_MOODLE_ACKNOWLEDGED'=>'ACK_ACADEMIC'],
+];
+foreach (['ECONOMIC_PENDING','ACADEMIC_PENDING','COMMUNICATION_PENDING','COMPLETED','FISCAL_PENDING',null] as $status) {
+    foreach (['PAID_DESTINATION_STAGED','PAID_MOODLE_PENDING','PAID_MOODLE_ACKNOWLEDGED','PAID_PREPARED','COMPLETE',null] as $phase) {
+        try { $actual=Owner::resumeMode($status,$phase); } catch (DomainException) { $actual=null; }
+        $check($actual===($resumeExpected[$status][$phase]??null));
+    }
+}
 echo "PASS $n course-change owner assertions\n";
