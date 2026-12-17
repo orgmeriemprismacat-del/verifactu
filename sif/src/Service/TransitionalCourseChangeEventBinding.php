@@ -75,18 +75,7 @@ final class TransitionalCourseChangeEventBinding
             return ['event'=>$existing['UUID_EVENT'],'reused'=>true];
         }
         (new TransitionalEnrollmentPaymentProjection())->assertNoPending($sif,$ids);
-        foreach ([$origin=>$approval['source_edition'],$destination=>$approval['target_edition']] as $id=>$edition) {
-            $row=TransitionalEnrollmentCommercialEvidence::lockedIndividual($web,$id);
-            if ($row['idpag']!==$p['baseline'][$id]['idpag']
-                || $row['payment_cents']!==$p['baseline'][$id]['before_cents']
-                || ($id===$destination && ($row['state']!=='0'||$row['price_cents']!==$approval['amounts']['price'])))
-                throw new \DomainException('REVIEW: staged WEB enrollment differs');
-            $q=$web->prepare('SELECT ANY,MES,CURS FROM inscripcions WHERE ID=? FOR UPDATE');
-            if (!$q->execute([$id])) throw new \RuntimeException('Course edition unavailable');
-            $rows=$q->fetchAll(PDO::FETCH_ASSOC);
-            if (count($rows)!==1 || [(int)$rows[0]['ANY'],(string)$rows[0]['MES'],(string)$rows[0]['CURS']]!==$edition)
-                throw new \DomainException('REVIEW: course edition changed');
-        }
+        self::assertWebIdentity($sif,$web,$approval,$origin,$destination,true);
         self::locked($sif,$web);
         $parent=$repo->latestForEnrollment($sif,$origin);
         $sp='course2007_event_'.bin2hex(random_bytes(8));
@@ -136,6 +125,48 @@ final class TransitionalCourseChangeEventBinding
         // No definitive planned effects may coexist with the transitional writer.
         if ($repo->movements($sif,$event)!==[])
             throw new \DomainException('REVIEW: definitive economic plan present');
+        $phases=$repo->phases($sif,$event);
+        $expected=[['CONFIRMATION','SUCCEEDED',['approval_sha256'=>self::digest($approval)]],
+            ['EVENT','COMMITTED',['target_enrollment_id'=>$destination]]];
+        if (count($phases)!==count($expected))
+            throw new \DomainException('REVIEW: transitional event phase history differs');
+        foreach ($expected as $i=>$phase) {
+            $saved=$phases[$i];
+            if (($saved['PHASE']??null)!==$phase[0]||($saved['RESULT']??null)!==$phase[1]
+                ||($saved['ACTOR_ID']??null)!==$actor
+                ||json_decode((string)($saved['DETAILS_JSON']??''),true,16,JSON_THROW_ON_ERROR)!==$phase[2])
+                throw new \DomainException('REVIEW: transitional event phase history differs');
+        }
+    }
+
+    /** Recheck the staged academic identity at every monetary entry.
+     * Same student is an academic condition only, never ownership proof.
+     * On recovery PAGAMENT may already be projected: #2182 owns that check.
+     */
+    public static function assertWebIdentity(PDO $sif,PDO $web,array $approval,int $origin,int $destination,
+        bool $beforeEffect=false):void
+    {
+        self::locked($sif,$web);
+        $ids=[$origin,$destination];sort($ids,SORT_NUMERIC);$documents=[];
+        foreach ($ids as $id) {
+            $edition=$id===$origin?$approval['source_edition']:$approval['target_edition'];
+            $row=TransitionalEnrollmentCommercialEvidence::lockedIndividual($web,$id);
+            if ($row['idpag']!==$approval['baseline'][$id]['idpag']
+                || ($beforeEffect && $row['payment_cents']!==$approval['baseline'][$id]['before_cents'])
+                || ($id===$origin && !in_array($row['state'],['0','1','C'],true))
+                || ($id===$destination && ($row['state']!=='0'||$row['price_cents']!==$approval['amounts']['price'])))
+                throw new \DomainException('REVIEW: staged WEB enrollment differs');
+            $q=$web->prepare('SELECT ANY,MES,CURS,DNI FROM inscripcions WHERE ID=? FOR UPDATE');
+            if (!$q->execute([$id])) throw new \RuntimeException('Course edition unavailable');
+            $rows=$q->fetchAll(PDO::FETCH_ASSOC);
+            if (count($rows)!==1 || [(int)$rows[0]['ANY'],(string)$rows[0]['MES'],(string)$rows[0]['CURS']]!==$edition
+                || !is_string($rows[0]['DNI'])||trim($rows[0]['DNI'])==='')
+                throw new \DomainException('REVIEW: course edition or student changed');
+            $documents[$id]=$rows[0]['DNI'];
+        }
+        if ($documents[$origin]!==$documents[$destination])
+            throw new \DomainException('REVIEW: different academic student');
+        self::locked($sif,$web);
     }
 
     public static function assertRow(?array $row,array $approval,string $event,string $actor,
