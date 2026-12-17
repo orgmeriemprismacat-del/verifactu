@@ -497,7 +497,7 @@ final class PendingRefundCases
             self::requireValid(($plan['pending_case_id']??null)===$id && ($handoff['pending_case_id']??null)===$id
                 && ($plan['case_id']??null)===$registration && ($plan['uuid_payment']??null)===$settlement['uuid_payment']
                 && ($plan['refund_cents']??null)===$n && ($plan['currency']??null)==='EUR'
-                && ($handoff['plan']['uuid_payment']??null)===$plan['uuid_payment']);
+                && ($handoff['plan']??null)===array_diff_key($plan,['pending_case_id'=>true]));
             $selection=$handoff['reserved_selection']??null;
             self::requireValid(is_array($selection) && array_keys($selection)===[$enrollment]
                 && is_array($selection[$enrollment]) && $selection[$enrollment]!==[]);
@@ -511,9 +511,13 @@ final class PendingRefundCases
             self::requireValid($subtotal===$n);
             $projection=$this->projectionForRegistration($registration,true);
             $manifest=$projection['plan'];
-            self::requireValid($projection['acknowledged']===true
+            $baseline=$handoff['baseline']??null;
+            self::requireValid(is_array($baseline) && array_keys($baseline)===[$enrollment]
+                && $projection['acknowledged']===true
                 && $this->projectionRecoveryPayment($id,$actor,$manifest,true)===$settlement['uuid_payment']
                 && count($manifest['rows'])===1 && $manifest['rows'][0]['enrollment_id']===$enrollment
+                && $manifest['rows'][0]['idpag']===($baseline[$enrollment]['idpag']??null)
+                && $manifest['rows'][0]['before_cents']===($baseline[$enrollment]['before_cents']??null)
                 && $manifest['rows'][0]['before_cents']-$manifest['rows'][0]['after_cents']===$n
                 && count($plan['enrollments'])===1 && $plan['enrollments'][0]['enrollment_id']===$enrollment
                 && $plan['enrollments'][0]['refund_cents']===$n);
