@@ -56,9 +56,11 @@ final class CourseCancellationPendingDecision
      * existing enrollment lock. No browser balance or invented approval.
      * The event is correlation only: the origin is edition + enrollment.
      * FAC044 composes the receipt-only #2179 reader, without transfer consent.
+     * Optional refundConfig is trusted server configuration, never the
+     * manifest or HTTP input; needed only for verified partial-case reuse.
      */
     public function reserve(PDO $web,string $eventId,string $edition,int $enrollment,string $actor,
-        string $name,callable $readApproved,\Closure $protection,\Closure $receiptApproval):?string
+        string $name,callable $readApproved,\Closure $protection,\Closure $receiptApproval,?array $refundConfig=null):?string
     {
         $this->assertTransaction($enrollment);
         self::originKey($edition,$enrollment,$eventId);
@@ -75,7 +77,7 @@ final class CourseCancellationPendingDecision
                 // FAC044 validates the released cents, exact lots, grants,
                 // reason/date/fiscal status and existing reservations itself.
                 return $approved;
-            },$protection,$receiptApproval);
+            },$protection,$receiptApproval,$refundConfig);
     }
 
     /** Same origin identity as FAC044 and #2182. Reopening and cancelling
