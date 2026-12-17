@@ -19,3 +19,12 @@ foreach ([
 ] as [$rows,$expected]) {
     if (IntranetCourseChangeProgress::cancellationStatus($rows)!==$expected) throw new RuntimeException('Unexpected cancellation');
 }
+
+foreach (['PAID_PREPARED','PAID_PAY_BLOCKED'] as $phase) {
+    $row=['phase'=>$phase]+$pay;
+    if (IntranetCourseChangeProgress::classify([$row],7)!==$phase
+        ||IntranetCourseChangeProgress::classify([$row],9)!=='REVIEW'
+        ||IntranetCourseChangeProgress::classify([['target_id'=>9]+$row],7)!=='REVIEW'
+        ||IntranetCourseChangeProgress::classify([['source_state'=>'C']+$row],7)!=='REVIEW')
+        throw new RuntimeException('Unexpected paid preparation phase');
+}

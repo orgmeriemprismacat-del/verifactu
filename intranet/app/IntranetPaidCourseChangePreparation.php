@@ -62,6 +62,14 @@ final class IntranetPaidCourseChangePreparation
         return hash('sha256',json_encode($scope,JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES));
     }
 
+    /** Bind the independent sequence reservation to the source snapshot. */
+    public static function checkpointDigest(string $snapshot,int $reserved):string
+    {
+        if (!preg_match('/^[a-f0-9]{64}$/D',$snapshot)||$reserved<1||$reserved>2147483647)
+            throw new DomainException('REVIEW: invalid preparation checkpoint');
+        return hash('sha256',json_encode([$snapshot,$reserved],JSON_THROW_ON_ERROR));
+    }
+
     public static function assertPrepared(array $job,array $scope,string $snapshot):void
     {
         if (!in_array($job['phase']??null,['PAID_PREPARED','PAID_PAY_BLOCKED'],true)
@@ -71,11 +79,13 @@ final class IntranetPaidCourseChangePreparation
             ||!array_key_exists('target_id',$job)||$job['target_id']!==null
             ||!preg_match('/^[1-9][0-9]{0,9}$/D',(string)($job['new_idpag']??''))
             ||(int)$job['new_idpag']>2147483647||(int)$job['new_idpag']===$scope['source_idpag']
-            ||($job['request_hash']??null)!==self::digest($scope)||($job['snapshot_hash']??null)!==$snapshot)
+            ||($job['request_hash']??null)!==self::digest($scope)
+            ||($job['snapshot_hash']??null)!==self::checkpointDigest($snapshot,(int)$job['new_idpag']))
             throw new DomainException('REVIEW: original WEB preparation differs');
         $stored=json_decode((string)($job['paid_preparation']??''),true,16,JSON_THROW_ON_ERROR);
         // JSON object keys are not stored in PHP insertion order by MySQL.
-        if (!is_array($stored)||self::digest($stored)!==self::digest($scope))
+        if (!is_array($stored)||count($stored)!==2||($stored['reserved_idpag']??null)!==(int)$job['new_idpag']
+            ||!is_array($stored['scope']??null)||self::digest($stored['scope'])!==self::digest($scope))
             throw new DomainException('REVIEW: original preparation scope changed');
     }
 
@@ -146,7 +156,8 @@ final class IntranetPaidCourseChangePreparation
                 self::write($db,"INSERT INTO intra_course_change_2007
                     (source_id,request_hash,snapshot_hash,actor,old_idpag,new_idpag,phase,moodle_plan,paid_preparation)
                     VALUES (?,?,?,?,?,?,'PAID_PREPARED','[]',?)",
-                    [$id,self::digest($scope),$snapshot,$actor,$scope['source_idpag'],$new,json_encode($scope,JSON_THROW_ON_ERROR)]);
+                    [$id,self::digest($scope),self::checkpointDigest($snapshot,$new),$actor,$scope['source_idpag'],$new,
+                        json_encode(['scope'=>$scope,'reserved_idpag'=>$new],JSON_THROW_ON_ERROR)]);
                 $job=self::one($db,'SELECT * FROM intra_course_change_2007 WHERE source_id=? FOR UPDATE',[$id]);
                 self::assertPrepared($job??[],$scope,$snapshot);
                 $reused=false;
@@ -156,8 +167,12 @@ final class IntranetPaidCourseChangePreparation
 
             // No WEB row transaction during the remote block. The independent
             // source fence must cover the entire callback, not just its start.
-            $original=$job;
-            $result=$sourceFence($scope,function() use ($read,$db,$scope,$snapshot,$original,$user,$id):array {
+            $original=$job;$invoked=false;
+            $result=$sourceFence($scope,function() use ($read,$db,$scope,$snapshot,$original,$user,$id,$lock,&$invoked):array {
+                if ($invoked) throw new DomainException('REVIEW: duplicate fence invocation');
+                $invoked=true;
+                $ownership=self::one($db,'SELECT COALESCE(IS_USED_LOCK(?)=CONNECTION_ID(),0) AS ok',[$lock]);
+                if ((int)($ownership['ok']??0)!==1) throw new DomainException('REVIEW: WEB exclusion lost');
                 [$current,$hash,$job]=$read();
                 if ($current!==$scope||$hash!==$snapshot||$job===null
                     ||(string)$job['new_idpag']!==(string)$original['new_idpag'])
@@ -181,7 +196,7 @@ final class IntranetPaidCourseChangePreparation
                     throw new RuntimeException('PAY block checkpoint uncertain');
                 return ['status'=>'PAID_PAY_BLOCKED','destination_published'=>false];
             });
-            if ($result!==['status'=>'PAID_PAY_BLOCKED','destination_published'=>false])
+            if (!$invoked||$result!==['status'=>'PAID_PAY_BLOCKED','destination_published'=>false])
                 throw new DomainException('REVIEW: source fence did not confirm operation');
             $saved=self::one($db,'SELECT * FROM intra_course_change_2007 WHERE source_id=?',[$id]);
             self::assertPrepared($saved??[],$scope,$snapshot);

@@ -183,6 +183,8 @@
                 CANCELLATION:'Hi ha una baixa en tràmit. Consulta la gestió de baixes abans de fer el canvi.',
                 CANCELLED:'La baixa ja consta com a completada. Consulta la gestió de baixes.',
                 PAY_PENDING:'Canvi iniciat. Cal conciliar el bloqueig de l’enllaç PAY abans de reprendre’l.',
+                PAID_PREPARED:'Canvi pagat preparat. El destí encara no s’ha donat d’alta. Cal completar el bloqueig de cobrament.',
+                PAID_PAY_BLOCKED:'Enllaç original bloquejat. El destí encara no s’ha donat d’alta i els diners no s’han traspassat. Cal reprendre el mateix canvi.',
                 MOODLE_PENDING:'El trasllat ja consta a la intranet. Falta confirmar la baixa a Moodle. No repeteixis el canvi.',
                 COMPLETE:'Canvi completat. Consulta la nova inscripció.',
                 REVIEW:'El registre del canvi és inconsistent. Cal revisar-lo abans de continuar.',

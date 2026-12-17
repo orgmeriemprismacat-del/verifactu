@@ -50,9 +50,9 @@ final class IntranetCourseChangeProgress
         if (count($rows)!==1 || (int)$rows[0]['source_ok']!==1) return 'REVIEW';
         $r=$rows[0];
         $origin=(int)$r['source_id']===$id;
-        if ($r['phase']==='PAY_PENDING') {
+        if (in_array($r['phase'],['PAY_PENDING','PAID_PREPARED','PAID_PAY_BLOCKED'],true)) {
             return $origin && $r['target_id']===null && in_array($r['source_state'],['0','1'],true)
-                ? 'PAY_PENDING' : 'REVIEW';
+                ? $r['phase'] : 'REVIEW';
         }
         if ((int)$r['target_ok']!==1 || $r['source_state']!=='C'
             || (int)$r['target_id']===(int)$r['source_id'] || (!$origin && (int)$r['target_id']!==$id)) return 'REVIEW';

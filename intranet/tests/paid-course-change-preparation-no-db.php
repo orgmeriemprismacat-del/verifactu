@@ -13,7 +13,7 @@ $scope=Prep::scope($a,'secretaria',11,$edition);
 $snapshot=str_repeat('a',64);
 $job=['phase'=>'PAID_PREPARED','source_id'=>'11','actor'=>'secretaria','old_idpag'=>'101',
     'new_idpag'=>'102','target_id'=>null,'request_hash'=>Prep::digest($scope),
-    'snapshot_hash'=>$snapshot,'paid_preparation'=>json_encode(array_reverse($scope,true),JSON_THROW_ON_ERROR)];
+    'snapshot_hash'=>Prep::checkpointDigest($snapshot,102),'paid_preparation'=>json_encode(['reserved_idpag'=>102,'scope'=>array_reverse($scope,true)],JSON_THROW_ON_ERROR)];
 $n=0;
 $check=static function(bool $ok) use (&$n):void {
     if (!$ok) throw new RuntimeException('Assertion '.($n+1));
@@ -43,5 +43,7 @@ $b=$scope;$b['paid_cents']=4999;$reject(fn()=>Prep::assertPrepared($job,$b,$snap
 $b=$scope;$b['destination_price_cents']=3999;$reject(fn()=>Prep::assertPrepared($job,$b,$snapshot));
 $b=$scope;$b['operation_key']='change-2';$reject(fn()=>Prep::assertPrepared($job,$b,$snapshot));
 $b=$job;$c=$scope;$c['target_edition']=[2027,'02','B'];
-$b['paid_preparation']=json_encode($c,JSON_THROW_ON_ERROR);$reject(fn()=>Prep::assertPrepared($b,$scope,$snapshot));
+$b['paid_preparation']=json_encode(['reserved_idpag'=>102,'scope'=>$c],JSON_THROW_ON_ERROR);$reject(fn()=>Prep::assertPrepared($b,$scope,$snapshot));
+$b=$job;$b['new_idpag']='103';$reject(fn()=>Prep::assertPrepared($b,$scope,$snapshot));
+$b=$job;$b['paid_preparation']=json_encode(['reserved_idpag'=>103,'scope'=>$scope],JSON_THROW_ON_ERROR);$reject(fn()=>Prep::assertPrepared($b,$scope,$snapshot));
 echo "PASS $n paid preparation assertions\n";
