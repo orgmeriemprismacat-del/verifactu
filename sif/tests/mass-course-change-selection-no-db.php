@@ -152,4 +152,26 @@ foreach ([[2026,'12','A'],[2027,'1','B'],[2027,'13','B'],[2027,'01','B:C'],[2100
 }
 $changed=$identity;unset($changed['origin_edition']);
 $reject(fn()=>Funds::assertMassEdition('2026:12:A',$changed));
+// MySQL JSON readback may reorder keys. The cancellation event is
+// part of this independent approval, unlike the generated UC071 event.
+$reordered=$economicApproval;
+$reordered['scope']=array_reverse($economicScope,true);
+$reordered['scope']['academic_identity']=array_reverse($identity,true);
+$check(Selection::validate($economicScope,$held,$reordered)===Selection::validate($economicScope,$held,$economicApproval));
+$reordered['scope']=json_decode(json_encode($reordered['scope'],JSON_THROW_ON_ERROR),true,16,JSON_THROW_ON_ERROR);
+$check(Selection::validate($economicScope,$held,$reordered)['selected']===[$lotA=>3000,$lotB=>1000]);
+foreach (['event'=>$foreign,'version'=>'3','origin_paid_cents'=>5000.0,'economic_sha256'=>str_repeat('0',64)] as $field=>$value) {
+    $changed=$economicApproval;$changed['scope'][$field]=$value;
+    $reject(fn()=>Selection::validate($economicScope,$held,$changed));
+}
+$changed=$economicApproval;$changed['scope']['academic_identity']['origin_edition']=[2026,'A','12'];
+$reject(fn()=>Selection::validate($economicScope,$held,$changed));
+$changed=$economicApproval;unset($changed['scope']['event']);
+$reject(fn()=>Selection::validate($economicScope,$held,$changed));
+$changed=$economicApproval;$changed['scope']['extra']=null;
+$reject(fn()=>Selection::validate($economicScope,$held,$changed));
+foreach ([" leading","trailing ","bad\nref","bad\x00ref",str_repeat('a',161)] as $badRef) {
+    $changed=$economicApproval;$changed['approval_ref']=$badRef;
+    $reject(fn()=>Selection::validate($economicScope,$held,$changed));
+}
 echo "PASS $n mass cancellation selection assertions\n";
