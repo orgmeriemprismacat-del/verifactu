@@ -71,8 +71,11 @@ final class CourseTermsFundEvidence
             self::assertOwnershipScope($sif,$web);
             if ($receiptOnly&&$target!==null) return [];
             if (!class_exists(TransitionalEnrollmentCommercialEvidence::class)) return [];
-            $proof=$receipt($sif,$web,$lot,$root,$source);
-            self::assertOwnershipScope($sif,$web);
+            try {
+                $proof=$receipt($sif,$web,$lot,$root,$source);
+            } finally {
+                self::assertOwnershipScope($sif,$web);
+            }
             if (!is_array($proof)) return [];
             // A receipt cannot smuggle destination consent or override it.
             $destinationFields=['destination_enrollment_id','destination_idpag','destination_owner_key',
@@ -89,10 +92,13 @@ final class CourseTermsFundEvidence
             // Canonical composition also supplies the already revalidated
             // receipt anchors to the private consent reader (legacy closures
             // retain the original seven arguments and output contract).
-            $approval=$canonical
-                ?$consent($sif,$web,$lot,$root,$source,$target,$owner,$proof,$private)
-                :$consent($sif,$web,$lot,$root,$source,$target,$owner);
-            self::assertOwnershipScope($sif,$web);
+            try {
+                $approval=$canonical
+                    ?$consent($sif,$web,$lot,$root,$source,$target,$owner,$proof,$private)
+                    :$consent($sif,$web,$lot,$root,$source,$target,$owner);
+            } finally {
+                self::assertOwnershipScope($sif,$web);
+            }
             if (!is_array($approval)) return [];
             // Consent must be bound to the same current receipt, not just
             // the payer or destination; never allow it to replace root evidence.
@@ -237,8 +243,13 @@ final class CourseTermsFundEvidence
         return new TransitionalEnrollmentCommercialEvidence($web,
             static function(PDO $sif,PDO $legacy,array $source) use ($protection):array {
                 self::assertOwnershipScope($sif,$legacy);
-                $result=$protection($sif,$legacy,$source);
-                self::assertOwnershipScope($sif,$legacy);
+                // Check even if the proof source throws a recoverable domain
+                // error after changing a connection or closing a transaction.
+                try {
+                    $result=$protection($sif,$legacy,$source);
+                } finally {
+                    self::assertOwnershipScope($sif,$legacy);
+                }
                 return is_array($result)?$result:[];
             },
             self::ownershipProvider($providers)??throw new \LogicException('Missing ownership provider'));
@@ -274,8 +285,11 @@ final class CourseTermsFundEvidence
         if (!self::supported($providers)) throw new \LogicException('Missing shared funds evidence');
         return static function(PDO $sif,PDO $web,string $actor,array $context,array $row,array $command) use ($providers): array {
             self::assertOwnershipScope($sif,$web);
-            $proof=($providers['funds'])($sif,$web,$actor,$context,$row,$command);
-            self::assertOwnershipScope($sif,$web);
+            try {
+                $proof=($providers['funds'])($sif,$web,$actor,$context,$row,$command);
+            } finally {
+                self::assertOwnershipScope($sif,$web);
+            }
             return self::read($sif,$web,$row,$providers,$proof);
         };
     }
