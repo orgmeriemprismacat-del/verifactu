@@ -269,6 +269,45 @@ namespace {
     $changedProtection=static function($db,$legacy){$legacy->database='gestio';return [];};
     $badEvidence=Funds::commercialEvidence($web,['protection'=>$changedProtection]+$managedConfig);
     $unsafe(static fn()=>$badEvidence($sif,42,[$lot=>$root]));$web->database='web_dev';
+    // A recoverable proof denial must not hide a changed physical target.
+    // DomainException extends LogicException: compare the exact class.
+    $expectFailure=static function(callable $fn,string $expected)use($ok):void {
+        try {$fn();}catch (\Throwable $e) {$ok($e::class===$expected);return;}
+        throw new RuntimeException('Expected callback failure');
+    };
+    $failures=[
+        [static fn()=>throw new DomainException('ordinary review'),DomainException::class],
+        [static fn()=>throw \Prisma\Sif\Exception\SifException::conflict('ordinary conflict'),\Prisma\Sif\Exception\SifException::class],
+        [static function($db,$legacy){$legacy->database='gestio';throw new DomainException('ordinary review');},LogicException::class],
+        [static function($db,$legacy){$db->database='factures';throw new DomainException('ordinary review');},LogicException::class],
+        [static function($db,$legacy){$legacy->active=false;throw new DomainException('ordinary review');},LogicException::class],
+        [static function($db,$legacy){$db->database='sif_pre';throw \Prisma\Sif\Exception\SifException::conflict('ordinary conflict');},LogicException::class],
+        [static function($db,$legacy){$db->database='factures';return [];},LogicException::class],
+        [static function($db,$legacy){$legacy->database='gestio';return [];},LogicException::class],
+        [static fn()=>throw new RuntimeException('unexpected'),RuntimeException::class],
+    ];
+    foreach ($failures as [$fail,$expected]) {
+        $reset=static function()use($sif,$web):void {
+            $sif->database='sif_dev';$sif->active=true;
+            $web->database='web_dev';$web->active=true;
+        };
+        $guarded=Funds::commercialEvidence($web,['protection'=>$fail]+$managedConfig);
+        try {$expectFailure(static fn()=>$guarded($sif,42,[$lot=>$root]),$expected);}
+        finally {$reset();}
+        $decorated=Funds::decorate(['funds'=>$fail]+$managedConfig);
+        try {$expectFailure(static fn()=>$decorated($sif,$web,'actor',[],[],[]),$expected);}
+        finally {$reset();}
+    }
+    // Split-source callbacks must also revalidate on exceptional exit.
+    $badReceipt=Funds::ownershipProvider(['ownership_receipt'=>
+        static function($db,$legacy){$legacy->database='gestio';throw new DomainException('ordinary review');},
+        'destination_consent'=>$consent]);
+    try {$expectFailure(static fn()=>$badReceipt($sif,$web,$lot,$root,$source,null),LogicException::class);}
+    finally {$reset();}
+    $badConsent=Funds::ownershipProvider(['ownership_receipt_approval'=>$approval,'destination_consent'=>
+        static function($db,$legacy){$db->database='factures';throw new DomainException('ordinary review');}]);
+    try {$expectFailure(static fn()=>$badConsent($sif,$web,$lot,$root,$source,$target),LogicException::class);}
+    finally {$reset();}
     // Empty receipt sets also pass the protection boundary.
     $sif->database='factures';$unsafe(static fn()=>$evidence($sif,42,[]));$sif->database='sif_dev';
     $view=Funds::commercialEvidence($web,['protection'=>$protection,'ownership_receipt_approval'=>$approval,
