@@ -255,7 +255,14 @@ namespace {
     $ok(Funds::ownershipProvider($managedConfig+['destination_consent'=>$consent])===null);
     $ok(Funds::ownershipProvider(['destination_consent_service'=>$service,'ownership_receipt'=>$reader])===null);
     $ok(Funds::ownershipProvider(['destination_consent_service'=>true,'ownership_receipt_approval'=>$approval])===null);
-    $evidence=Funds::commercialEvidence($web,$managedConfig);
+    // Validate the physical WEB target before the original shared adapter
+    // can perform its first locked enrollment read.
+    $factory=static fn()=>Funds::commercialEvidence($web,$managedConfig);
+    $web->database='gestio';$unsafe($factory);$web->database='web_dev';
+    $web->database='web_pre';$unsafe($factory);$web->database='web_dev';
+    $web->driver='sqlite';$unsafe($factory);$web->driver='mysql';
+    $web->active=false;$unsafe($factory);$web->active=true;
+    $evidence=$factory();
     $ok($evidence instanceof Shared);
     $view=$evidence($sif,42,[$lot=>$root]);
     $ok($view['verified_lots']===[$lot=>true]&&$view['protected_cents']===2000&&$view['web_cents']===4000);
