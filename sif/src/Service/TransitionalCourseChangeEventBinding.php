@@ -114,22 +114,23 @@ final class TransitionalCourseChangeEventBinding
     }
 
     public static function assertLocked(PDO $sif,array $approval,string $event,string $actor,
-        int $origin,int $destination,bool $academicHandoff=false):void
+        int $origin,int $destination,bool $academicHandoff=false,bool $academicAck=false):void
     {
         if (getenv('SIF_ENV')!=='development'||!$sif->inTransaction()
             ||$sif->getAttribute(PDO::ATTR_ERRMODE)!==PDO::ERRMODE_EXCEPTION)
             throw new \LogicException('Owning DEV event transaction required');
         $repo=new CourseChangeRepository(new UuidGenerator());
         $row=$repo->findByUuid($sif,$event,true);
-        self::assertRow($row,$approval,$event,$actor,$origin,$destination,$academicHandoff);
+        self::assertRow($row,$approval,$event,$actor,$origin,$destination,$academicHandoff,$academicAck);
         // No definitive planned effects may coexist with the transitional writer.
         if ($repo->movements($sif,$event)!==[]||$repo->fiscalEffect($sif,$event)!==null)
             throw new \DomainException('REVIEW: definitive economic plan present');
         $phases=$repo->phases($sif,$event);
         $expected=[['CONFIRMATION','SUCCEEDED',['approval_sha256'=>self::digest($approval)]],
             ['EVENT','COMMITTED',['target_enrollment_id'=>$destination]]];
-        $academic=$academicHandoff&&$row['STATUS']==='ACADEMIC_PENDING';
-        if (count($phases)!==count($expected)+($academic?1:0))
+        $ack=$academicHandoff&&$academicAck&&$row['STATUS']==='COMMUNICATION_PENDING';
+        $academic=$academicHandoff&&($row['STATUS']==='ACADEMIC_PENDING'||$ack);
+        if (count($phases)!==count($expected)+($academic?1:0)+($ack?1:0))
             throw new \DomainException('REVIEW: transitional event phase history differs');
         foreach ($expected as $i=>$phase) {
             $saved=$phases[$i];
@@ -144,6 +145,9 @@ final class TransitionalCourseChangeEventBinding
             ||($phases[2]['RESULT']??null)!=='ACKNOWLEDGED'
             ||($phases[2]['ACTOR_ID']??null)!==$actor))
             throw new \DomainException('REVIEW: missing academic handoff checkpoint');
+        if ($ack && (($phases[3]['PHASE']??null)!=='ACADEMIC'
+            ||($phases[3]['RESULT']??null)!=='COMPLETED'||($phases[3]['ACTOR_ID']??null)!==$actor))
+            throw new \DomainException('REVIEW: missing original academic ACK');
     }
 
     /** Recheck the staged academic identity at every monetary entry.
@@ -177,13 +181,13 @@ final class TransitionalCourseChangeEventBinding
     }
 
     public static function assertRow(?array $row,array $approval,string $event,string $actor,
-        int $origin,int $destination,bool $academicHandoff=false):void
+        int $origin,int $destination,bool $academicHandoff=false,bool $academicAck=false):void
     {
         self::assertFiscalEnvelope($approval);
         if ($row===null||($approval['event']??null)!==$event||($approval['actor']??null)!==$actor
             ||($approval['origin']??null)!==$origin||($approval['destination']??null)!==$destination
             ||($row['UUID_EVENT']??null)!==$event||($row['ACTOR_ID']??null)!==$actor
-            ||!in_array($row['STATUS']??null,$academicHandoff?['ECONOMIC_PENDING','ACADEMIC_PENDING']:['ECONOMIC_PENDING'],true)
+            ||!in_array($row['STATUS']??null,$academicHandoff?($academicAck?['ACADEMIC_PENDING','COMMUNICATION_PENDING']:['ECONOMIC_PENDING','ACADEMIC_PENDING']):['ECONOMIC_PENDING'],true)
             ||($row['ECONOMIC_ACTION']??null)!=='TRANSITIONAL_FUNDS'||($row['FISCAL_ACTION']??null)!=='NONE'
             ||(string)($row['SOURCE_ENROLLMENT_ID']??'')!==(string)$origin
             ||(string)($row['TARGET_ENROLLMENT_ID']??'')!==(string)$destination

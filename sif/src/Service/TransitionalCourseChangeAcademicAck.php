@@ -1,0 +1,92 @@
+<?php
+declare(strict_types=1);
+
+namespace Prisma\Sif\Service;
+
+use PDO;
+use Prisma\Sif\Domain\UuidGenerator;
+use Prisma\Sif\Repository\CourseChangeRepository;
+
+/** UC071 academic ACK. Only the private owner may call after verifying the
+ * committed WEB and Moodle checkpoints and the original monetary replay.
+ * Communications are intentionally separate; no notification is sent or
+ * enqueued by this phase and the operation is not COMPLETED.
+ */
+final class TransitionalCourseChangeAcademicAck
+{
+    public static function record(PDO $sif,PDO $web,array $a,array $verified):array
+    {
+        if (getenv('SIF_ENV')!=='development'||$sif===$web||!$sif->inTransaction()||!$web->inTransaction()
+            ||$sif->getAttribute(PDO::ATTR_ERRMODE)!==PDO::ERRMODE_EXCEPTION
+            ||$web->getAttribute(PDO::ATTR_ERRMODE)!==PDO::ERRMODE_EXCEPTION)
+            throw new \LogicException('Owning DEV transactions required');
+        $event=$a['event'];$actor=$a['actor'];$origin=$a['origin'];$destination=$a['destination'];
+        TransitionalCourseChangeEventBinding::assertLocked($sif,$a,$event,$actor,$origin,$destination,true,true);
+        TransitionalCourseChangeEventBinding::assertWebIdentity($sif,$web,$a,$origin,$destination,false,true);
+        $repo=new CourseChangeRepository(new UuidGenerator());
+        $row=$repo->findByUuid($sif,$event,true);
+        $phases=$repo->phases($sif,$event);
+        if ($row===null||!in_array($row['STATUS'],['ACADEMIC_PENDING','COMMUNICATION_PENDING'],true))
+            throw new \DomainException('REVIEW: academic ACK event unavailable');
+        $reused=$row['STATUS']==='COMMUNICATION_PENDING';
+        if (count($phases)!==($reused?4:3)) throw new \DomainException('REVIEW: inconsistent academic history');
+        TransitionalCourseChangeAcademicHandoff::assertCheckpoint($phases[2],$verified['academic_checkpoint'],$actor);
+        $q=$web->prepare('SELECT * FROM intra_course_change_2007 WHERE source_id=? FOR UPDATE');
+        if (!$q->execute([$origin])) throw new \RuntimeException('WEB academic ACK unavailable');
+        $jobs=$q->fetchAll(PDO::FETCH_ASSOC);
+        if (count($jobs)!==1) throw new \DomainException('REVIEW: original WEB job missing');
+        $job=$jobs[0];
+        TransitionalCourseChangeAcademicClosure::assertJob($a,$job);
+        $plan=json_decode((string)$job['moodle_plan'],true,16,JSON_THROW_ON_ERROR);
+        $closure=json_decode((string)$job['paid_academic'],true,16,JSON_THROW_ON_ERROR);
+        $moodle=TransitionalCourseChangeMoodleCheckpoint::checkpoint($a,$closure,$plan,
+            TransitionalCourseChangeMoodleCheckpoint::receipt($plan));
+        TransitionalCourseChangeMoodleCheckpoint::assertStored($job,$moodle);
+        $details=self::details($a,$verified,$closure,$moodle);
+        if (!$reused) {
+            $repo->appendPhase($sif,$event,'ACADEMIC','COMPLETED',$details,$actor);
+            $repo->transition($sif,$event,['ACADEMIC_PENDING'],'COMMUNICATION_PENDING',$destination);
+        }
+        TransitionalCourseChangeEventBinding::assertLocked($sif,$a,$event,$actor,$origin,$destination,true,true);
+        $saved=$repo->findByUuid($sif,$event,true);$history=$repo->phases($sif,$event);
+        if (($saved['STATUS']??null)!=='COMMUNICATION_PENDING'||count($history)!==4)
+            throw new \DomainException('REVIEW: academic ACK not persisted');
+        self::assertPhase($history[3],$details,$actor);
+        return array_replace($verified,['status'=>'COMMUNICATION_PENDING','academic_ack_reused'=>$reused,
+            'communications'=>'PENDING']);
+    }
+
+    /** The caller must pass the readback from the actual private Moodle
+     * adapter on a previously committed ACK, never a browser result. */
+    public static function details(array $a,array $verified,array $closure,array $moodle):array
+    {
+        if (($verified['status']??null)!=='PAID_MOODLE_ACKNOWLEDGED'
+            ||($verified['academic_handoff_reused']??null)!==true
+            ||($verified['web_close_reused']??null)!==true||($verified['moodle_ack_reused']??null)!==true
+            ||($verified['moodle_checkpoint']??null)!==$moodle
+            ||!is_array($verified['academic_checkpoint']??null)
+            ||($closure['event']??null)!==$a['event']
+            ||($closure['origin']??null)!==$a['origin']||($closure['destination']??null)!==$a['destination']
+            ||($closure['approval_sha256']??null)!==TransitionalCourseChangeEventBinding::digest($a)
+            ||($closure['checkpoint_sha256']??null)!==TransitionalCourseChangeAcademicClosure::digest($verified['academic_checkpoint'])
+            ||($moodle['event']??null)!==$a['event']
+            ||($moodle['closure_sha256']??null)!==TransitionalCourseChangeAcademicClosure::digest($closure)
+            ||($moodle['moodle_plan_sha256']??null)!==($a['academic']['moodle_plan_sha256']??null)
+            ||!is_int($moodle['rooms']??null)||$moodle['rooms']<0||$moodle['rooms']>2)
+            throw new \DomainException('REVIEW: academic completion evidence differs');
+        return ['target_enrollment_id'=>$a['destination'],
+            'approval_sha256'=>TransitionalCourseChangeEventBinding::digest($a),
+            'economic_checkpoint_sha256'=>$closure['checkpoint_sha256'],
+            'web_closure_sha256'=>TransitionalCourseChangeAcademicClosure::digest($closure),
+            'moodle_ack_sha256'=>TransitionalCourseChangeAcademicClosure::digest($moodle)];
+    }
+
+    public static function assertPhase(array $phase,array $details,string $actor):void
+    {
+        $stored=json_decode((string)($phase['DETAILS_JSON']??''),true,16,JSON_THROW_ON_ERROR);
+        if (($phase['PHASE']??null)!=='ACADEMIC'||($phase['RESULT']??null)!=='COMPLETED'
+            ||($phase['ACTOR_ID']??null)!==$actor||!is_array($stored)
+            ||TransitionalCourseChangeAcademicClosure::digest($stored)!==TransitionalCourseChangeAcademicClosure::digest($details))
+            throw new \DomainException('REVIEW: original academic ACK differs');
+    }
+}

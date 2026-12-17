@@ -16,14 +16,14 @@ use Prisma\Sif\Repository\CourseChangeRepository;
 final class TransitionalCourseChangeAcademicHandoff
 {
     public static function acknowledge(PDO $sif,PDO $web,array $approval,array $partition,
-        array $verified,string $actor,int $origin,int $destination,bool $closedOrigin=false):array
+        array $verified,string $actor,int $origin,int $destination,bool $closedOrigin=false,bool $academicAck=false):array
     {
         if (getenv('SIF_ENV')!=='development'||$sif===$web||!$sif->inTransaction()||!$web->inTransaction()
             ||$sif->getAttribute(PDO::ATTR_ERRMODE)!==PDO::ERRMODE_EXCEPTION
             ||$web->getAttribute(PDO::ATTR_ERRMODE)!==PDO::ERRMODE_EXCEPTION)
             throw new \LogicException('Owning DEV transactions required');
         $event=$approval['event'];
-        TransitionalCourseChangeEventBinding::assertLocked($sif,$approval,$event,$actor,$origin,$destination,true);
+        TransitionalCourseChangeEventBinding::assertLocked($sif,$approval,$event,$actor,$origin,$destination,true,$academicAck);
         TransitionalCourseChangeEventBinding::assertWebIdentity($sif,$web,$approval,$origin,$destination,false,$closedOrigin);
         $plan=TransitionalCourseChangeFunds::assertRecoveryPlan($partition,$verified['projection']);
         $projector=new TransitionalEnrollmentPaymentProjection();
@@ -38,15 +38,16 @@ final class TransitionalCourseChangeAcademicHandoff
         $repo=new CourseChangeRepository(new UuidGenerator());
         $row=$repo->findByUuid($sif,$event,true);
         if ($row===null) throw new \DomainException('REVIEW: course change event missing');
-        $reused=$row['STATUS']==='ACADEMIC_PENDING';
+        $reused=$row['STATUS']==='ACADEMIC_PENDING'||($academicAck&&$row['STATUS']==='COMMUNICATION_PENDING');
         if (!$reused) {
             $repo->appendPhase($sif,$event,'ECONOMIC','ACKNOWLEDGED',$details,$actor);
             $repo->transition($sif,$event,['ECONOMIC_PENDING'],'ACADEMIC_PENDING',$destination);
         }
-        TransitionalCourseChangeEventBinding::assertLocked($sif,$approval,$event,$actor,$origin,$destination,true);
+        TransitionalCourseChangeEventBinding::assertLocked($sif,$approval,$event,$actor,$origin,$destination,true,$academicAck);
         $current=$repo->findByUuid($sif,$event,true);
         $phases=$repo->phases($sif,$event);
-        if ($current===null||$current['STATUS']!=='ACADEMIC_PENDING'||count($phases)!==3)
+        if ($current===null||!in_array($current['STATUS'],$academicAck?['ACADEMIC_PENDING','COMMUNICATION_PENDING']:['ACADEMIC_PENDING'],true)
+            ||count($phases)!==($current['STATUS']==='COMMUNICATION_PENDING'?4:3))
             throw new \DomainException('REVIEW: academic handoff not persisted');
         self::assertCheckpoint($phases[2],$details,$actor);
         if ($projector->load($sif,$plan['operation'])!==$journal||!$sif->inTransaction()||!$web->inTransaction())

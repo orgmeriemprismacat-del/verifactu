@@ -12,7 +12,7 @@ use PDO;
  */
 final class TransitionalCourseChangeMoodleCheckpoint
 {
-    public static function finish(PDO $sif,PDO $web,array $a,array $verified,\Closure $finish):array
+    public static function finish(PDO $sif,PDO $web,array $a,array $verified,\Closure $finish,bool $requireCommittedAck=false):array
     {
         if (getenv('SIF_ENV')!=='development'||$sif===$web||!$sif->inTransaction()||!$web->inTransaction()
             ||$sif->getAttribute(PDO::ATTR_ERRMODE)!==PDO::ERRMODE_EXCEPTION
@@ -21,6 +21,7 @@ final class TransitionalCourseChangeMoodleCheckpoint
             throw new \LogicException('Committed WEB closure and owning DEV transactions required');
         $job=self::load($web,$a);
         $replay=$job['phase']==='PAID_MOODLE_ACKNOWLEDGED';
+        if ($requireCommittedAck&&!$replay) throw new \DomainException('REVIEW: committed Moodle ACK required');
         if (($verified['status']??null)!==$job['phase'])
             throw new \DomainException('REVIEW: original WEB closure changed');
         $plan=json_decode((string)$job['moodle_plan'],true,16,JSON_THROW_ON_ERROR);
@@ -47,7 +48,7 @@ final class TransitionalCourseChangeMoodleCheckpoint
                 throw new \DomainException('REVIEW: Moodle checkpoint CAS failed');
         }
         self::assertStored(self::load($web,$a),$proof);
-        return array_replace($verified,['status'=>'PAID_MOODLE_ACKNOWLEDGED','moodle_ack_reused'=>$replay]);
+        return array_replace($verified,['status'=>'PAID_MOODLE_ACKNOWLEDGED','moodle_ack_reused'=>$replay,'moodle_checkpoint'=>$proof]);
     }
 
     /** Match the exact original room set. Closing WEB changes PERENNE/state;

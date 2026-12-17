@@ -20,7 +20,7 @@ final class TransitionalCourseChangeAcademicClosure
         return in_array($job['phase'],['PAID_MOODLE_PENDING','PAID_MOODLE_ACKNOWLEDGED'],true);
     }
 
-    public static function close(PDO $sif,PDO $web,array $approval,array $verified,bool $replay):array
+    public static function close(PDO $sif,PDO $web,array $approval,array $verified,bool $replay,bool $academicAck=false):array
     {
         if (getenv('SIF_ENV')!=='development'||$sif===$web||!$sif->inTransaction()||!$web->inTransaction()
             ||$sif->getAttribute(PDO::ATTR_ERRMODE)!==PDO::ERRMODE_EXCEPTION
@@ -30,7 +30,8 @@ final class TransitionalCourseChangeAcademicClosure
         $repo=new CourseChangeRepository(new UuidGenerator());
         $eventRow=$repo->findByUuid($sif,$event,true);
         $phases=$repo->phases($sif,$event);
-        if (($eventRow['STATUS']??null)!=='ACADEMIC_PENDING'||count($phases)!==3
+        if (!in_array($eventRow['STATUS']??null,$academicAck?['ACADEMIC_PENDING','COMMUNICATION_PENDING']:['ACADEMIC_PENDING'],true)
+            ||count($phases)!==($eventRow['STATUS']==='COMMUNICATION_PENDING'?4:3)
             ||($verified['status']??null)!=='ACADEMIC_PENDING'
             ||($verified['academic_handoff_reused']??null)!==true)
             throw new \DomainException('REVIEW: committed academic ACK required');
