@@ -1,0 +1,170 @@
+<?php
+declare(strict_types=1);
+
+namespace Prisma\Sif\Service {
+    // The receipt-scope DB reader is tested separately; never use this double in runtime.
+    final class LateDiscountVerifiedReceiptPayerReader {
+        public function receiptScope(\PDO $db,string $payment,int $id,bool $owner=true):array {
+            if (!$db->inTransaction()||!$db->flow||!$owner||$payment!==$GLOBALS['payment']||$id!==42)
+                throw new \DomainException('Unbound receipt');
+            return $GLOBALS['receipt'];
+        }
+    }
+}
+namespace {
+    use Prisma\Sif\Service\CourseReceiptOwnershipJournal as Journal;
+    use Prisma\Sif\Service\CourseReceiptOwnershipProducer as Producer;
+    use Prisma\Sif\Service\SharedReceiptVerifiedOwnerResolver as Resolver;
+    use Prisma\Sif\Exception\SifException;
+    $src=__DIR__.'/../../src/';
+    foreach (['Domain/UuidGenerator','Exception/SifException','Repository/SifAuditEventRepository',
+        'Repository/EnrollmentPaymentFlowLockRepository','Service/CourseReceiptOwnershipJournal',
+        'Service/CourseReceiptOwnershipProducer','Service/SharedReceiptVerifiedOwnerResolver'] as $name)
+        require_once $src.$name.'.php';
+
+    final class OwnerLifecycleDb extends PDO {
+        public bool $active=false,$flow=false,$failAudit=false,$loseCommit=false;
+        public ?array $row=null;
+        public array $events=[],$backup=[];
+        public string $now='2026-12-17 00:00:00.000000';
+        public function __construct() {}
+        public function inTransaction():bool {return $this->active;}
+        public function getAttribute(int $attribute):mixed {return PDO::ERRMODE_EXCEPTION;}
+        public function beginTransaction():bool {
+            if ($this->active) throw new LogicException('nested');
+            $this->backup=[$this->row,$this->events];$this->active=true;$this->flow=false;return true;
+        }
+        public function commit():bool {
+            $this->active=false;$this->flow=false;
+            if ($this->loseCommit) {$this->loseCommit=false;throw new PDOException('lost ACK');}
+            return true;
+        }
+        public function rollBack():bool {
+            [$this->row,$this->events]=$this->backup;$this->active=false;$this->flow=false;return true;
+        }
+        public function prepare(string $query,array $options=[]):PDOStatement|false {
+            if (!$this->active) throw new LogicException('unbound query');
+            return new OwnerLifecycleStatement($this,$query);
+        }
+    }
+    final class OwnerLifecycleStatement extends PDOStatement {
+        private array $rows=[];private mixed $value=false;private int $affected=0;
+        public function __construct(private OwnerLifecycleDb $db,private string $sql) {}
+        public function execute(?array $params=null):bool {
+            $s=$this->sql;$db=$this->db;
+            if (str_contains($s,'INSERT IGNORE INTO enrollment_payment_flow_lock')) {
+                if ($params!==['INSCRIPCIO',42]) throw new LogicException('wrong lock');
+                return true;
+            }
+            if (str_contains($s,'FROM enrollment_payment_flow_lock')) {
+                if ($params!==['INSCRIPCIO',42]||!str_contains($s,'FOR UPDATE')) throw new LogicException('wrong lock read');
+                $db->flow=true;$this->value=42;return true;
+            }
+            if ($s==='SELECT UTC_TIMESTAMP(6)') {$this->value=$db->now;return true;}
+            if (str_contains($s,'INSERT INTO shared_receipt_verified_owner')) {
+                if (!$db->flow||$db->row!==null) throw new LogicException('unsafe insert');
+                $db->row=array_combine(['DS_ORDER','UUID_OPERATION','IDPAG','ID_INSC','PAYER_TYPE','PAYER_REF',
+                    'OWNER_TYPE','OWNER_REF','OWNERSHIP_BASIS','EVIDENCE_SOURCE','EVIDENCE_REF','VERIFIED_BY','VERIFIED_AT'],$params);
+                $this->affected=1;return true;
+            }
+            if (str_contains($s,'FROM shared_receipt_verified_owner')) {
+                if ($params!==['RDS123456']||!str_contains($s,'FOR UPDATE')) throw new LogicException('unsafe owner read');
+                $this->rows=$db->row===null?[]:[$db->row];return true;
+            }
+            if (str_contains($s,'INSERT INTO sif_audit_event')) {
+                if (!$db->flow) throw new LogicException('audit without FLOW');
+                if ($db->failAudit) return false;
+                $event=array_combine(['UUID_EVENT','REQUEST_ID','CORRELATION_ID','CAUSATION_ID','ACTION','RESULT',
+                    'RESOURCE_TYPE','RESOURCE_ID','SOURCE_ENVIRONMENT','SOURCE_CHANNEL','ACTOR_TYPE','ACTOR_ID',
+                    'ACTOR_ROLE','REASON_CODE','BEFORE_HASH','AFTER_HASH','CHANGESET_JSON','ERROR_CODE','OCCURRED_AT'],$params);
+                // MySQL JSON is not guaranteed to preserve application key order.
+                $json=json_decode($event['CHANGESET_JSON'],true,16,JSON_THROW_ON_ERROR);ksort($json);
+                $event['CHANGESET_JSON']=json_encode($json,JSON_THROW_ON_ERROR);
+                $db->events[]=$event;return true;
+            }
+            if (str_contains($s,'FROM sif_audit_event')) {
+                if (!str_contains($s,'FOR UPDATE')||$params!==['COURSE_OWNER_CERT',substr(Journal::reference('RDS123456',42),strlen(Journal::PREFIX))])
+                    throw new LogicException('unsafe audit read');
+                $this->rows=$db->events;return true;
+            }
+            throw new LogicException('Unexpected SQL: '.$s);
+        }
+        public function fetchAll(int $mode=PDO::FETCH_DEFAULT,mixed ...$args):array {return $this->rows;}
+        public function fetchColumn(int $column=0):mixed {return $this->value;}
+        public function rowCount():int {return $this->affected;}
+    }
+
+    $payment='11111111-1111-1111-1111-111111111111';$operation='22222222-2222-2222-2222-222222222222';
+    $request='33333333-3333-3333-3333-333333333333';$revoke='44444444-4444-4444-4444-444444444444';
+    $other='55555555-5555-5555-5555-555555555555';$actor='accounting-1';
+    $route=['receipt_reference'=>'RDS123456','uuid_operation'=>$operation,'idpag'=>27,
+        'uuid_payment'=>$payment,'coverage_fingerprint'=>str_repeat('c',64)];
+    $GLOBALS['receipt']=['route'=>$route,'global'=>['confirmed_charge_cents'=>5000,'snapshot_fingerprint'=>str_repeat('c',64)]];
+    $grant=true;$override=[];
+    $producer=new Producer(static function($db,$a,$action,$context)use(&$grant,$actor){
+        if (!$db->flow||$a!==$actor||$context['action']!==$action) throw new LogicException('bad grant scope');
+        return $grant;
+    },static function($db,$a,$context)use(&$override){
+        if (!$db->flow) throw new LogicException('unbound proof');
+        if ($context['action']==='REVOKE') return $override+['verified'=>true,'context'=>$context,'proof_hash'=>str_repeat('d',64)];
+        return $override+['verified'=>true,'scope'=>$context['scope'],'proof_reference'=>$context['proof_reference'],
+            'proof_hash'=>str_repeat('b',64),'valid_until'=>'2026-12-18 00:00:00.000000',
+            'payer_type'=>'ENTITY','payer_ref'=>'company-7','owner_type'=>'PERSON','owner_ref'=>'owner-8',
+            'basis'=>'THIRD_PARTY','evidence_source'=>'ACCOUNTING_APPROVED'];
+    });
+    $db=new OwnerLifecycleDb();$n=0;
+    $ok=static function(bool $v)use(&$n):void {if (!$v) throw new RuntimeException('Assertion '.($n+1));++$n;};
+    $deny=static function(Closure $f)use($ok):void {
+        try {$f();} catch (DomainException|SifException $e) {$ok(true);return;}
+        throw new RuntimeException('Expected REVIEW');
+    };
+    $issue=static fn(?string $id=null)=>$producer->issue($db,$id??$request,$actor,42,$payment,'private-proof-1');
+    $resolve=static function(array $r,bool $private=false)use($db):array {
+        $db->beginTransaction();try {return (new Resolver())->resolve($db,$r,[['id_insc'=>42]],$private);}
+        finally {$db->rollBack();}
+    };
+    putenv('SIF_ENV=development');putenv('SIF_COURSE_OWNER_CERT_DEV=0');
+    try {$issue();throw new RuntimeException('Expected disabled');}catch (LogicException $e){$ok(!$db->active&&$db->row===null);}
+    putenv('SIF_COURSE_OWNER_CERT_DEV=1');
+    foreach ([false,1] as $grant) {$deny($issue);$ok(!$db->active&&$db->row===null&&$db->events===[]);}
+    $grant=true;
+    foreach (['verified'=>false,'scope'=>[],'proof_reference'=>'other','proof_hash'=>'invalid',
+        'valid_until'=>$db->now,'payer_type'=>'UNKNOWN','owner_ref'=>'','basis'=>'DIRECT','evidence_source'=>'OTP'] as $k=>$v) {
+        $override=[$k=>$v];$deny($issue);$ok($db->row===null&&$db->events===[]&&!$db->active);
+    }
+    $override=[];$db->failAudit=true;$deny($issue);$ok($db->row===null&&$db->events===[]);$db->failAudit=false;
+    $db->loseCommit=true;
+    try {$issue();throw new LogicException('Expected uncertain commit');}
+    catch (RuntimeException $e) {$ok(str_contains($e->getMessage(),'COMMIT uncertain')&&$db->row!==null&&count($db->events)===1);}
+    $issued=$issue();$ok($issued['status']==='ISSUED'&&$issued['idempotency_reused']===true&&$issued['financial_effect_authorized']===false);
+    $ok($db->row['PAYER_REF']==='company-7'&&$db->row['OWNER_REF']==='owner-8');
+    $ok(count($db->events)===1&&$issued['audit_event']===$db->events[0]['UUID_EVENT']);
+    $fp=$issued['certificate_fingerprint'];$initial=$db->row;
+    $p=$resolve($route,true);$ok($p['owners'][42]['certificate_fingerprint']===$fp&&$p['owners'][42]['managed_approval']['proof_hash']===str_repeat('b',64));
+    $p=$resolve($route,false);$ok(!isset($p['owners'][42]['managed_approval'],$p['owners'][42]['certificate_fingerprint']));
+    foreach (['uuid_payment'=>$other,'coverage_fingerprint'=>str_repeat('e',64)] as $k=>$v) {$deny(static fn()=>$resolve([$k=>$v]+$route));}
+    $old=$db->events;$db->events=[];$deny(static fn()=>$resolve($route));$db->events=$old;
+    $deny(static fn()=>$issue($other));
+    $override=['proof_hash'=>str_repeat('e',64)];$deny($issue);$override=[];
+    $ok($db->row===$initial&&count($db->events)===1);
+    $db->now='2026-12-18 00:00:00.000000';$deny(static fn()=>$resolve($route));$deny($issue);
+    $revokeCall=static fn(?string $id=null)=>$producer->revoke($db,$id??$revoke,$actor,42,'RDS123456',$fp,'revocation-proof-1');
+    $grant=false;$deny($revokeCall);$grant=true;
+    $override=['context'=>[]];$deny($revokeCall);$override=[];
+    $db->failAudit=true;$deny($revokeCall);$db->failAudit=false;$ok($db->row===$initial&&count($db->events)===1);
+    $revoked=$revokeCall();$ok($revoked['status']==='REVOKED'&&!$revoked['idempotency_reused']&&$db->row===$initial&&count($db->events)===2);
+    $ok($revokeCall()['idempotency_reused']===true&&count($db->events)===2);
+    $deny(static fn()=>$revokeCall($other));$override=['proof_hash'=>str_repeat('f',64)];$deny($revokeCall);$override=[];
+    $db->now='2026-12-17 12:00:00.000000';
+    $deny(static fn()=>$resolve($route));$deny(static fn()=>$resolve($route,true));$deny($issue);
+    // Corruption of the journal is never interpreted as an active certificate.
+    $old=$db->events;$db->events[1]['CAUSATION_ID']=$other;$deny(static fn()=>$resolve($route));$db->events=$old;
+    $db->events[]=$old[1];$deny(static fn()=>$resolve($route));$db->events=$old;
+    $db->row['OWNER_REF']='altered-owner';$deny(static fn()=>$resolve($route));$db->row=$initial;
+    // Unmanaged historic rows retain the legacy path; no audit query required.
+    $db->row['EVIDENCE_REF']='legacy-proof';$db->events=[];$legacy=$resolve($route);
+    $ok($legacy['owners'][42]['evidence_ref']==='legacy-proof'&&!isset($legacy['owners'][42]['managed_approval']));
+    putenv('SIF_ENV=production');
+    try {$issue();throw new RuntimeException('Expected environment guard');}catch (LogicException $e){$ok(!$db->active);}
+    echo "Ownership lifecycle: $n assertions PASS\n";
+}
