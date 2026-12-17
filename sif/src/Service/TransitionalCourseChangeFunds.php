@@ -374,18 +374,9 @@ final class TransitionalCourseChangeFunds
         if ($from['state']!=='X'||$to['state']!=='0'||$to['payment_cents']!==0
             ||$from['idpag']===$to['idpag']||($to['price_cents']??0)<=0)
             throw new \DomainException('REVIEW: cancelled origin or staged destination changed');
-        $documents=[];
-        foreach ($ids as $id) {
-            $q=$web->prepare('SELECT DNI FROM inscripcions WHERE ID=? FOR UPDATE');
-            if (!$q||!$q->execute([$id])) throw new \RuntimeException('Academic identity unavailable');
-            $docs=$q->fetchAll(PDO::FETCH_COLUMN);
-            if (count($docs)!==1||!is_string($docs[0])||trim($docs[0])==='')
-                throw new \DomainException('REVIEW: missing academic identity');
-            $documents[$id]=$docs[0];
-        }
-        if ($documents[$origin]!==$documents[$destination])
-            throw new \DomainException('REVIEW: different academic student');
-        $scope=TransitionalMassCourseChangeSelection::scope($handoff,$edition,$event,$version,$actor,$from,$to);
+        $academic=self::lockedMassAcademicIdentity($web,$rows,$origin,$destination);
+        $scope=TransitionalMassCourseChangeSelection::scope($handoff,$edition,$event,$version,$actor,$from,$to)
+            +['academic_identity'=>$academic];
         TransitionalMassCourseChangeSelection::assertBaseline($scope,
             $projector->capturePreEffectBaseline($sif,$web,$ids),$queue->reservations($destination));
         $approved=$readApprovedSelection($sif,$web,$scope);
@@ -409,8 +400,56 @@ final class TransitionalCourseChangeFunds
             throw new \DomainException('REVIEW: cancellation reservation changed during evidence');
         TransitionalMassCourseChangeSelection::assertBaseline($scope,
             $projector->capturePreEffectBaseline($sif,$web,$ids),$queue->reservations($destination));
+        if (self::lockedMassAcademicIdentity($web,$rows,$origin,$destination)!==$academic)
+            throw new \DomainException('REVIEW: cancellation academic identity changed during evidence');
         return TransitionalMassCancellationFundPlan::resolution($edition,$origin,$event,$handoff['case'],$version,
             $source,$view,$held,$handoff['own'],'TRANSFER',$selection['selected'],$destination,$selection['retention_agreed']);
+    }
+
+    /** Bind actual WEB editions and student under the existing locks.
+     * FAC044 still owns its opaque edition key. No raw DNI leaves this helper.
+     */
+    private static function lockedMassAcademicIdentity(PDO $web,array $moneyRows,int $origin,int $destination):array
+    {
+        $ids=[$origin,$destination];sort($ids,SORT_NUMERIC);$rows=[];
+        foreach ($ids as $id) {
+            $q=$web->prepare('SELECT ID,IDPAG,ANY,MES,CURS,DNI FROM inscripcions WHERE ID=? FOR UPDATE');
+            if (!$q||!$q->execute([$id])) throw new \RuntimeException('Academic identity unavailable');
+            $result=$q->fetchAll(PDO::FETCH_ASSOC);
+            if (count($result)!==1) throw new \DomainException('REVIEW: missing academic identity');
+            $rows[$id]=$result[0];
+        }
+        return self::massAcademicIdentity($moneyRows,$rows,$origin,$destination);
+    }
+
+    /** Pure binding used by the private planner and regression tests. */
+    public static function massAcademicIdentity(array $moneyRows,array $rows,int $origin,int $destination):array
+    {
+        if ($origin<1||$destination<1||$origin===$destination||count($rows)!==2)
+            throw new \DomainException('REVIEW: invalid academic identity scope');
+        $identity=[];$documents=[];
+        foreach ([$origin,$destination] as $id) {
+            $row=$rows[$id]??null;
+            $idpag=$moneyRows[$id]['idpag']??null;
+            if (!is_array($row)||!is_int($idpag)||$idpag<1
+                ||(string)($row['ID']??'')!==(string)$id
+                ||(string)($row['IDPAG']??'')!==(string)$idpag
+                ||(!is_int($row['ANY']??null)&&!is_string($row['ANY']??null))
+                ||preg_match('/^[0-9]{4}$/D',(string)$row['ANY'])!==1
+                ||!is_string($row['MES']??null)||trim($row['MES'])===''
+                ||!is_string($row['CURS']??null)||trim($row['CURS'])===''
+                ||!is_string($row['DNI']??null)||trim($row['DNI'])==='')
+                throw new \DomainException('REVIEW: invalid academic enrollment identity');
+            $identity[$id]=['enrollment_id'=>$id,'idpag'=>$idpag,
+                'edition'=>[(int)$row['ANY'],$row['MES'],$row['CURS']]];
+            $documents[$id]=$row['DNI'];
+        }
+        if ($documents[$origin]!==$documents[$destination])
+            throw new \DomainException('REVIEW: different academic student');
+        ksort($identity,SORT_NUMERIC);
+        return ['origin_edition'=>$identity[$origin]['edition'],
+            'destination_edition'=>$identity[$destination]['edition'],
+            'identity_sha256'=>hash('sha256',json_encode([$identity,$documents[$origin]],JSON_THROW_ON_ERROR))];
     }
 
     private static function locked(PDO $sif, PDO $web): void
