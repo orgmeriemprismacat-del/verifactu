@@ -699,7 +699,9 @@ final class PendingRefundCases
      * the original durable operation, never from a browser or new approval.
      * Caller owns COMMIT and must roll back on every exception. Only after
      * COMMIT may the original PREPARE be offered to shared recover/ACK.
-     * If already linked, use committedProjectionForSettlement/recoverSettlement.
+     * If already linked, reconcile verifies the original PREPARE without
+     * consuming any additional reserve. Recovery may safely reuse the same
+     * registration identity after an uncertain settlement COMMIT.
      */
     public function reconcileUnlinkedRegistration(string $id,string $registration,array $identity,
         string $name,array $config):string
@@ -716,7 +718,6 @@ final class PendingRefundCases
         $actor=$identity['actor_id']??null;
         self::requireValid(is_string($actor) && trim($actor)!=='' && trim($name)!==''
             && preg_match('/^[a-f0-9]{64}$/D',$registration)===1);
-        self::requireValid($this->unlinkedRegistrationCandidates($id,$actor)===[$registration]);
         // Existing UC028 proof, exact own-lot CAS, settlement, event/outbox
         // and shared PREPARE. No new REFUND, baseline or notification path.
         $operation=$this->reconcile($id,$registration,$actor,$name,$config,true,$identity);
@@ -768,6 +769,10 @@ final class PendingRefundCases
             return null;
         }
         self::requireValid(in_array($r['state'],['AUTHORIZED','IN_PROGRESS','PARTIAL'],true));
+        // All new settlements (normal confirmation, explicit receipt link,
+        // and private recovery) use the same unique current UC028 gap check.
+        // A linked replay above does not depend on other pending returns.
+        self::requireValid($this->unlinkedRegistrationCandidates($id,$actor)===[$registration]);
         $handoff=$workflow->verifiedTransitionalSettlementHandoff($registration);
         $plan=$handoff['plan'];
         $n=$plan['refund_cents'];
