@@ -106,4 +106,34 @@ $b=$view;$b['available_by_lot'][$lot2]=1999;$rejectLots($p,$source,$b);
 $b=$source;$b['web_cents']=4999;$rejectLots($p,$b,$view);
 $b=$source;$b['eligible_lots'][$case]=1;$rejectLots($p,$b,$view);
 $b=$view;$b['status']='REVIEW';$rejectLots($p,$source,$b);
+// Recovery binds the canonical shared projection to the original approved
+// partition, not just its hash or the current WEB value.
+require_once __DIR__.'/../src/Service/TransitionalEnrollmentPaymentProjection.php';
+$projectionClass=\Prisma\Sif\Service\TransitionalEnrollmentPaymentProjection::class;
+$effect=[['movement_uuid'=>$event,'origin'=>11,'destination'=>12,'cents'=>4000]];
+$plan=$projectionClass::plan('TRANSFER',$effect,$p['baseline']);
+$check(Funds::assertRecoveryPlan($p,$plan)===$plan);
+$rejectRecovery=static function(array $partition,array $projection) use ($check):void {
+    try { Funds::assertRecoveryPlan($partition,$projection); }
+    catch (DomainException) { $check(true); return; }
+    throw new RuntimeException('Unsafe recovery accepted');
+};
+$wrong=$effect;$wrong[0]['cents']=5000;
+$rejectRecovery($p,$projectionClass::plan('TRANSFER',$wrong,$p['baseline']));
+$wrong=$effect;$wrong[0]['cents']=3999;
+$rejectRecovery($p,$projectionClass::plan('TRANSFER',$wrong,$p['baseline']));
+$wrongBase=$p['baseline'];$wrongBase[11]['idpag']=103;
+$rejectRecovery($p,$projectionClass::plan('TRANSFER',$effect,$wrongBase));
+$wrongBase=$p['baseline'];$wrongBase[12]['before_cents']=100;
+$rejectRecovery($p,$projectionClass::plan('TRANSFER',$effect,$wrongBase));
+$wrong=$plan;$wrong['sha256']=str_repeat('0',64);
+$rejectRecovery($p,$wrong);
+$wrong=$effect;$wrong[0]['destination']=13;
+$wrongBase=[11=>$p['baseline'][11],13=>$p['baseline'][12]];
+$rejectRecovery($p,$projectionClass::plan('TRANSFER',$wrong,$wrongBase));
+$wrong=[['movement_uuid'=>$event,'origin'=>11,'destination'=>null,'cents'=>4000]];
+$rejectRecovery($p,$projectionClass::plan('REFUND',$wrong,[11=>$p['baseline'][11]],str_repeat('a',64)));
+$wrong=$effect;$wrong[0]['origin']=12;$wrong[0]['destination']=11;
+$wrongBase=[11=>$p['baseline'][12],12=>$p['baseline'][11]];
+$rejectRecovery($p,$projectionClass::plan('TRANSFER',$wrong,$wrongBase));
 echo "PASS $n course-change handoff assertions\n";
