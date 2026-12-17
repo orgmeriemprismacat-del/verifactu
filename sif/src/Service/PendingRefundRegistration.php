@@ -59,7 +59,8 @@ final class PendingRefundRegistration
         };
         $bridge=new self($sif,$config,new RefundRegistrationProjectionBaseline($web,$guardedFence));
         try {
-            $result=$bridge->handle($identity,$cmd);
+            $result=$bridge->handleInternal($identity,$cmd,
+                static fn()=>self::assertFencedSessionIdentity($sif,$web,$owner));
             if ($sif->inTransaction()) {
                 throw new \RuntimeException('Review original refund outcome; SIF transaction remains');
             }
@@ -93,6 +94,11 @@ final class PendingRefundRegistration
 
     public function handle(array $identity,array $cmd): array
     {
+        return $this->handleInternal($identity,$cmd,null);
+    }
+
+    private function handleInternal(array $identity,array $cmd,?\Closure $ownerCheckpoint): array
+    {
         if ($this->db->inTransaction() || !class_exists(RefundRegistrationPendingReservation::class)
             || !method_exists(RefundRegistrationNotificationService::class,'internalOnly')
             || ($this->config['refund_registration']['transitional_only']??false)!==true
@@ -108,7 +114,14 @@ final class PendingRefundRegistration
             throw new \LogicException('Dedicated strict DEV refund session required');
         }
         (new ManualFirstFractionRuntimeDatabaseGuard())->assertSafeTarget($this->db,'development');
-        return self::withCaseLock($this->db,$key,fn():array=>$this->process($identity,$cmd));
+        return self::withCaseLock($this->db,$key,function(\Closure $caseCheckpoint) use($identity,$cmd,$ownerCheckpoint):array {
+            $checkpoint=static function() use($caseCheckpoint,$ownerCheckpoint):void {
+                $caseCheckpoint();
+                if ($ownerCheckpoint!==null) $ownerCheckpoint();
+            };
+            $checkpoint();
+            return $this->process($identity,$cmd,$checkpoint);
+        });
     }
 
     /** Same FAC044 advisory lock across the UC028 and settlement commits.
@@ -135,7 +148,7 @@ final class PendingRefundRegistration
             }
             $acquired=true;
             self::assertCaseLock($db,$key,$session);
-            $result=$work();
+            $result=$work(static fn()=>self::assertCaseLock($db,$key,$session));
             self::assertCaseLock($db,$key,$session);
             if ($db->inTransaction()) {
                 throw new \RuntimeException('FAC044 unexpected open transaction');
@@ -260,7 +273,7 @@ final class PendingRefundRegistration
         }
     }
 
-    private function process(array $identity,array $cmd): array
+    private function process(array $identity,array $cmd,\Closure $checkpoint): array
     {
         $cases=new PendingRefundCases($this->db);
         $actor=$identity['actor_id'];
@@ -291,7 +304,9 @@ final class PendingRefundRegistration
                 if ($linked['case_id']!==$cmd['case_id']) throw new \DomainException();
                 $linkedResult=$cases->matchReceipt($actor,$cmd['name'],$cmd,$this->config,true,$identity);
                 $operation=$linkedResult['projection_operation'];
+                $checkpoint();
                 self::commit($this->db);
+                $checkpoint();
                 return ['registered'=>true,'projection_operation'=>$operation];
             }
         }
@@ -305,7 +320,9 @@ final class PendingRefundRegistration
         if ($preview) {
             // UC028 owns the evidence lookup and revalidates the ACL and reserved lots.
             self::commit($this->db);
+            $checkpoint();
             $result=$workflow->run($identity,self::previewRequest($cmd));
+            $checkpoint();
             if (($result['state']??null)!=='PREVIEWED' || isset($result['lock_release_state'])) {
                 throw new \DomainException();
             }
@@ -332,8 +349,13 @@ final class PendingRefundRegistration
             return ['registration'=>$cmd['registration'],'preview_hash'=>$cmd['preview_hash'],
                 'remaining'=>(int)$row['reserved_cents']-$cmd['cents'],'beneficiary'=>$proof['beneficiary']['name']];
         }
+        $checkpoint();
         $result=$workflow->run($identity,['action'=>'confirm_refund','case_id'=>$cmd['registration'],
             'preview_hash'=>$cmd['preview_hash']]);
+        // A confirmed UC028 may already have committed. If ownership was
+        // lost, leave its original receipt for link-only reconciliation;
+        // never start a fresh settlement on a replacement session.
+        $checkpoint();
         if (($result['state']??null)!=='COMPLETED' || $result['case_id']!==$cmd['registration']
             || ($result['notification']['state']??null)!==RefundRegistrationNotificationService::INTERNAL_HANDOFF
             || isset($result['lock_release_state'])) throw new \DomainException();
@@ -343,7 +365,9 @@ final class PendingRefundRegistration
         // consuming the reserve a second time.
         $operation=$cases->reconcileUnlinkedRegistration($cmd['case_id'],$cmd['registration'],
             $identity,$cmd['name'],$this->config);
+        $checkpoint();
         self::commit($this->db);
+        $checkpoint();
         return ['registered'=>true,'projection_operation'=>$operation];
     }
 }
