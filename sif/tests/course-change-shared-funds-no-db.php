@@ -136,4 +136,28 @@ $rejectRecovery($p,$projectionClass::plan('REFUND',$wrong,[11=>$p['baseline'][11
 $wrong=$effect;$wrong[0]['origin']=12;$wrong[0]['destination']=11;
 $wrongBase=[11=>$p['baseline'][12],12=>$p['baseline'][11]];
 $rejectRecovery($p,$projectionClass::plan('TRANSFER',$wrong,$wrongBase));
+// Before WEB projection the original FAC044 reservation must still exist.
+$check(Funds::assertRecoveryReservations(['reserve_parts'=>[]],null,null,[],[])===null);
+$reserved=[$lot=>1000,$lot2=>500];
+$rp=['reserve_parts'=>$reserved];
+$proof=['case_id'=>$case,'version'=>1,'lots'=>$reserved,'reserved_cents'=>1500];
+$check(Funds::assertRecoveryReservations($rp,$case,$proof,array_reverse($reserved,true),[])===$case);
+$rejectReservations=static function(array $p,?string $id,?array $proof,array $from,array $to) use ($check):void {
+    try { Funds::assertRecoveryReservations($p,$id,$proof,$from,$to); }
+    catch (DomainException) { $check(true);return; }
+    throw new RuntimeException('Unsafe recovery reservation accepted');
+};
+$rejectReservations([],null,null,[],[]);
+$rejectReservations(['reserve_parts'=>[]],null,null,[$lot=>1],[]);
+$rejectReservations(['reserve_parts'=>[]],null,null,[],[$lot=>1]);
+$rejectReservations(['reserve_parts'=>[]],null,$proof,[],[]);
+$rejectReservations($rp,$case,null,$reserved,[]);
+$rejectReservations($rp,null,$proof,$reserved,[]);
+$rejectReservations($rp,$case,$proof,[],[]);
+$rejectReservations($rp,$case,$proof,[$lot=>500,$lot2=>1000],[]);
+$rejectReservations($rp,$case,$proof,$reserved,[$lot2=>1]);
+foreach (['case_id'=>$event,'version'=>2,'lots'=>[$lot=>1500],'reserved_cents'=>1499] as $field=>$value) {
+    $changed=$proof;$changed[$field]=$value;
+    $rejectReservations($rp,$case,$changed,$reserved,[]);
+}
 echo "PASS $n course-change handoff assertions\n";
