@@ -130,6 +130,31 @@ namespace {
     $ok($composed instanceof Closure);
     $ok(Shared::verifiedOwner($lot,$root,$source,null,$composed($sif,$web,$lot,$root,$source,null))===$owner);
     $ok($composed($sif,$web,$lot,$root,$source,['enrollment_id'=>43,'idpag'=>28])===[]);
+    // Canonical composition gives the independent destination reader the
+    // revalidated receipt anchors without exposing them to the shared motor.
+    $target=['enrollment_id'=>43,'idpag'=>28];
+    $consentRef='consent:43';$privateCalls=0;
+    $liveConsent=static function($db,$legacy,$id,$r,$from,$to,$key,$receipt,$anchors)
+        use($owner,$consentRef,&$privateCalls,$ok):array {
+        ++$privateCalls;
+        $ok($key===$owner&&$anchors===['certificate_fingerprint'=>str_repeat('b',64),
+            'coverage_fingerprint'=>str_repeat('c',64)]);
+        $ok(!isset($receipt['_private_receipt'])&&$receipt['evidence_ref']==='accounting:42');
+        return $receipt+['destination_enrollment_id'=>$to['enrollment_id'],'destination_idpag'=>$to['idpag'],
+            'destination_owner_key'=>$key,'consent_verified'=>true,'consent_ref'=>$consentRef,
+            'consent_lot_uuid'=>$id,'consent_cents'=>$r['remaining_cents']];
+    };
+    $withConsent=Funds::ownershipProvider(['ownership_receipt_approval'=>$approval,'destination_consent'=>$liveConsent]);
+    $sharedProof=$withConsent($sif,$web,$lot,$root,$source,$target);
+    $ok(Shared::verifiedOwner($lot,$root,$source,$target,$sharedProof)===$owner&&$privateCalls===1);
+    $ok(!isset($sharedProof['_private_receipt'],$sharedProof['certificate_fingerprint'],$sharedProof['coverage_fingerprint']));
+    $readOnly=$withConsent($sif,$web,$lot,$root,$source,null);
+    $ok(Shared::verifiedOwner($lot,$root,$source,null,$readOnly)===$owner&&$privateCalls===1&&!isset($readOnly['_private_receipt']));
+    $legacyArgs=0;
+    $oldConsent=static function(...$args)use(&$legacyArgs):array {$legacyArgs=count($args);return [];};
+    $oldComposition=Funds::ownershipProvider(['ownership_receipt'=>$reader,'destination_consent'=>$oldConsent]);
+    $ok($oldComposition($sif,$web,$lot,$root,$source,$target)===[]&&$legacyArgs===7);
+
     $ok(Funds::ownershipProvider(['ownership_receipt_approval'=>$approval])===null);
     $ok(Funds::ownershipProvider(['ownership_receipt_approval'=>true,'destination_consent'=>$consent])===null);
     $ok(Funds::ownershipProvider($canonical+['ownership_receipt'=>$reader])===null);
