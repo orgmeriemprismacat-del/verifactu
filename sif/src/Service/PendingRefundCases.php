@@ -516,7 +516,7 @@ final class PendingRefundCases
      * workflow, never from an operator entering an amount or a receipt filename.
      * Does not call registerPayment, touch WEB or enqueue a second UC028 notice.
      */
-    public function reconcile(string $id, string $registration, string $actor, string $name, array $config, bool $apply=true, array $identity=[]): void
+    public function reconcile(string $id, string $registration, string $actor, string $name, array $config, bool $apply=true, array $identity=[]): ?string
     {
         $this->transactionRequired();
         self::requireValid(trim($name)!=='' && preg_match('/^[0-9a-f]{64}$/D',$registration)===1);
@@ -543,9 +543,11 @@ final class PendingRefundCases
             if ($apply) {
                 $audit=self::settlementAudit($identity,$config,$actor,$settled['uuid_payment']);
                 // Existing intent replay is owned and verified by #2182, never by FAC044.
-                $workflow->prepareSettledTransitionalProjection($registration,$audit);
+                $manifest=$workflow->prepareSettledTransitionalProjection($registration,$audit);
+                $this->transactionRequired();
+                return self::preparedRefundOperation($manifest,$registration);
             }
-            return;
+            return null;
         }
         self::requireValid(in_array($r['state'],['AUTHORIZED','IN_PROGRESS','PARTIAL'],true));
         $handoff=$workflow->verifiedTransitionalSettlementHandoff($registration);
@@ -586,7 +588,7 @@ final class PendingRefundCases
         $confirmed=(int)$r['confirmed_cents']+$n;
         $state=$remaining===0?'COMPLETED':'PARTIAL';
         Policy::project($state,(int)$r['requested_cents'],(int)$r['authorized_cents'],$confirmed,$remaining);
-        if (!$apply) return;
+        if (!$apply) return null;
         $audit=self::settlementAudit($identity,$config,$actor,$plan['uuid_payment']);
         $expected=$available;
         foreach ($consumption as $enrollment=>$parts) {
@@ -621,8 +623,20 @@ final class PendingRefundCases
         // UC028 verifies the exact settlement and delegates the durable PREPARE to #2182.
         // All of this joins the owning SIF transaction: the caller MUST roll back on error.
         // No WEB write, ACK, new REFUND or extra projection journal here.
-        $workflow->prepareSettledTransitionalProjection($registration,$audit);
+        $manifest=$workflow->prepareSettledTransitionalProjection($registration,$audit);
         $this->transactionRequired();
+        return self::preparedRefundOperation($manifest,$registration);
+    }
+
+    /** Internal handoff only. Reuse #2182's manifest normalization and identity;
+     * never compute a new operation or infer one from a receipt. A PREPARE is
+     * not an ACK. Caller must commit before offering this ID to recover().
+     */
+    public static function preparedRefundOperation(array $manifest,string $registration): string
+    {
+        $plan=TransitionalEnrollmentPaymentProjection::normalizeStored($manifest);
+        self::requireValid($plan['kind']==='REFUND' && $plan['refund_case_id']===$registration);
+        return $plan['operation'];
     }
 
     /** Construct the existing audit context only from a server-authenticated identity. */
@@ -675,16 +689,20 @@ final class PendingRefundCases
             self::requireValid($apply && $settlement['case_id']===$id);
             self::assertReceiptReplayVersion($cmd,(int)$row['version'],(int)$settlement['version'],
                 $case['reservation_proof']['version']??null);
-            $this->reconcile($id,$registration,$actor,$name,$config,true,$identity);
-            return ['remaining'=>(int)$row['reserved_cents'],'beneficiary'=>$evidence['beneficiary']['name']];
+            $operation=$this->reconcile($id,$registration,$actor,$name,$config,true,$identity);
+            self::requireValid($operation!==null);
+            return ['remaining'=>(int)$row['reserved_cents'],'beneficiary'=>$evidence['beneficiary']['name'],
+                'projection_operation'=>$operation];
         }
         // Confirmation replay must not become a fresh link action. A completed
         // but unlinked registration is handled by the existing link-only flow.
         self::requireValid(($cmd['action']??null)!=='confirm_registration');
         self::assertOpenReceiptContext($row,$cmd);
-        $this->reconcile($id,$registration,$actor,$name,$config,$apply,$identity);
-        return ['remaining'=>(int)$row['reserved_cents']-$cmd['cents'],
+        $operation=$this->reconcile($id,$registration,$actor,$name,$config,$apply,$identity);
+        self::requireValid($apply===($operation!==null));
+        $result=['remaining'=>(int)$row['reserved_cents']-$cmd['cents'],
             'beneficiary'=>$evidence['beneficiary']['name']];
+        return $apply ? $result+['projection_operation'=>$operation] : $result;
     }
 
     public function receiptContext(string $actor,array $cmd,bool $requireOpen=true): array

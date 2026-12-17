@@ -82,6 +82,11 @@ try {
         $result=['ok'=>true]+$service->page($actor,$cmd['after']??'',($cmd['view']??'')==='summary');
     }
     if (!$registration) $db->commit();
+    // The operation ID is only for a trusted post-commit orchestrator with
+    // fresh WEB/SIF sessions and the shared fence. V5 receives no new fields.
+    if (isset($result['review'])) {
+        $result['review']=\Prisma\Sif\Service\PendingRefundRegistration::receiptResponse($result['review']);
+    }
     JsonResponse::send($result,200);
 } catch (Throwable $e) {
     if (isset($db) && $db->inTransaction()) $db->rollBack();

@@ -39,6 +39,14 @@ final class PendingRefundRegistration
         }
     }
 
+    /** Existing V5 response shape. Internal PREPARE identities never cross HTTP. */
+    public static function receiptResponse(array $result): array
+    {
+        return array_intersect_key($result,array_flip([
+            'registered','link_required','registration','preview_hash','remaining','beneficiary',
+        ]));
+    }
+
     /** Only the case and server-computed digest cross the UC028 preview boundary. */
     public static function previewRequest(array $cmd): array
     {
@@ -91,9 +99,10 @@ final class PendingRefundRegistration
                     return ['link_required'=>true];
                 }
                 if ($linked['case_id']!==$cmd['case_id']) throw new \DomainException();
-                $cases->matchReceipt($actor,$cmd['name'],$cmd,$this->config,true,$identity);
+                $linkedResult=$cases->matchReceipt($actor,$cmd['name'],$cmd,$this->config,true,$identity);
+                $operation=$linkedResult['projection_operation'];
                 $this->db->commit();
-                return ['registered'=>true];
+                return ['registered'=>true,'projection_operation'=>$operation];
             }
         }
         PendingRefundCases::assertOpenReceiptContext($row,$cmd);
@@ -145,8 +154,9 @@ final class PendingRefundRegistration
             || ($result['notification']['state']??null)!==RefundRegistrationNotificationService::INTERNAL_HANDOFF
             || isset($result['lock_release_state'])) throw new \DomainException();
         $this->db->beginTransaction();
-        $cases->reconcile($cmd['case_id'],$cmd['registration'],$actor,$cmd['name'],$this->config,true,$identity);
+        $operation=$cases->reconcile($cmd['case_id'],$cmd['registration'],$actor,$cmd['name'],$this->config,true,$identity);
+        if ($operation===null) throw new \LogicException('Missing prepared refund projection');
         $this->db->commit();
-        return ['registered'=>true];
+        return ['registered'=>true,'projection_operation'=>$operation];
     }
 }
