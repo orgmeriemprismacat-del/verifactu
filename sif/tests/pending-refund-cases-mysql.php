@@ -47,7 +47,16 @@ try {
         'before_hash'=>null,'after_hash'=>$plan['sha256'],'changeset'=>$plan];
     $prepare=$audit->append($db,$envelope+['action'=>'FUND_PROJECTION_PREPARED','result'=>'PENDING']);
     expect044($create('source')===$id); // committed-identity replay needs no new disposition
-    reject044(fn()=>$create('new-with-pending-projection'));
+    // This reservation would otherwise fit: another 1,000 cents with
+    // 2,000 unreserved. A duplicate case ID/insufficient funds must not
+    // be the reason this attempt fails.
+    $newId='cae00004-1234-4234-8234-012345678901';
+    $new=fn()=>$q->reserve($newId,'new-with-pending-projection',$actor,'Fixture',$display,
+        [$lot=>['enrollment_id'=>10001234,'cents'=>1000]],
+        [['actor_id'=>$actor,'manage'=>true,'decide'=>true]],true,
+        fn()=>['ledger_cents'=>12000,'web_cents'=>12000,'protected_cents'=>0,'receipts_verified'=>true,
+            'owner_verified'=>true,'eligible_lots'=>[$lot=>12000]]);
+    reject044($new);
     foreach (['retain','authorize','split'] as $action) {
         reject044(fn()=>$q->transition($actor,'Fixture',$id,1,$action,'test',$action==='split'?[3500]:[]));
     }
@@ -57,6 +66,8 @@ try {
     $audit->append($db,$envelope+['action'=>'FUND_PROJECTION_ACK','result'=>'APPLIED','causation_id'=>$prepare]);
     $q->transition($actor,'Fixture',$id,2,'split','test',[3500]);
     expect044($q->reservations(10001234)[$lot]===3500);
+    expect044($new()===$newId);
+    expect044($q->reservations(10001234)[$lot]===4500);
     $db->exec('ROLLBACK TO SAVEPOINT projection_fence_fixture');
     $db->exec('RELEASE SAVEPOINT projection_fence_fixture');
     expect044($q->reservations(10001234)[$lot]===10000);
