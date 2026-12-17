@@ -37,7 +37,9 @@ final class SharedReceiptVerifiedOwnerResolver
              FROM shared_receipt_verified_owner WHERE DS_ORDER = ?
              ORDER BY ID_INSC FOR UPDATE'
         );
-        $stmt->execute([$dsOrder]);
+        if (!$stmt instanceof \PDOStatement || !$stmt->execute([$dsOrder])) {
+            throw new \RuntimeException('Verified receipt ownership read failed');
+        }
         $rows = $stmt->fetchAll(\PDO::FETCH_ASSOC);
         if ($rows === [] || !is_array($rows)) {
             throw SifException::conflict('Missing approved payer and fund owner evidence for Redsys receipt');
@@ -76,7 +78,26 @@ final class SharedReceiptVerifiedOwnerResolver
                 'ownership_basis' => $basis, 'evidence_ref' => $evidence,
             ];
             // Internal opt-in only; preserve the existing consumer's exact output.
-            if ($includeEvidenceSource) $owners[$id]['evidence_source'] = $source;
+            if ($includeEvidenceSource) {
+                // The SQL collation is case-insensitive. The independent approval
+                // must identify the exact receipt and exact canonical references,
+                // not an alias or a trimmed variant of a certified identity.
+                if (($row['DS_ORDER']??null)!==$dsOrder
+                    || (string)$row['IDPAG']!==(string)$idpag
+                    || (string)$row['ID_INSC']!==(string)$id
+                    || $row['PAYER_REF']!==$ref||$row['OWNER_REF']!==$ownerRef
+                    || $row['EVIDENCE_REF']!==$evidence) {
+                    throw SifException::conflict('Exact verified receipt certificate mismatch');
+                }
+                $owners[$id]['evidence_source'] = $source;
+                // Canonical identity of this immutable certificate. Include the
+                // reviewer and date in the digest, never disclose them or PII.
+                $owners[$id]['certificate_fingerprint'] = hash('sha256',json_encode([
+                    'shared-receipt-verified-owner-v1',$dsOrder,$operation,$idpag,$id,
+                    $type,$ref,$ownerType,$ownerRef,$basis,$source,$evidence,
+                    (string)$row['VERIFIED_BY'],(string)$row['VERIFIED_AT'],
+                ],JSON_THROW_ON_ERROR));
+            }
         }
         $expected = [];
         foreach ($frozenCoverage as $row) {
