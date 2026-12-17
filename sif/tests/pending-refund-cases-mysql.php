@@ -73,7 +73,8 @@ try {
     // even after its reserve was released and no money remains held.
     expect044($create('BAIXA:10001234:fixture-event')===$id);
     reject044($keep);
-    $q->transition($actor,'Fixture',$id,1,'retain','test');
+    reject044(fn()=>$q->transition($actor,'Fixture',$id,1,'retain','test'));
+    $q->transition($actor,'Fixture',$id,1,'retain','Acord acreditat: fixture · Justificació: test');
     expect044($q->reservations(10001234)===[]);
     reject044($keep);
     reject044($unpaid);
@@ -111,7 +112,7 @@ try {
     reject044($massNoCase);
     // Closed original case: identical link replay succeeds, fresh alias or
     // lower-level reservation remains forbidden even with zero active hold.
-    $q->transition($actor,'Fixture',$id,2,'retain','test');
+    $q->transition($actor,'Fixture',$id,2,'retain','Acord acreditat: fixture · Justificació: test');
     expect044($q->reservations(10001234)===[]);
     expect044($aliasReplay($linkManifest)===$id);
     reject044($massNoCase);
@@ -166,13 +167,13 @@ try {
             'owner_verified'=>true,'eligible_lots'=>[$lot=>12000]]);
     reject044($new);
     foreach (['retain','authorize','split'] as $action) {
-        reject044(fn()=>$q->transition($actor,'Fixture',$id,1,$action,'test',$action==='split'?[3500]:[]));
+        reject044(fn()=>$q->transition($actor,'Fixture',$id,1,$action,'Acord acreditat: fixture · Justificació: test',$action==='split'?[3500]:[]));
     }
     expect044($q->reservations(10001234)[$lot]===10000);
     $q->transition($actor,'Fixture',$id,1,'note','projection pending');
     expect044($q->inbox($actor)[0]['state']==='DECISION_REQUIRED');
     $audit->append($db,$envelope+['action'=>'FUND_PROJECTION_ACK','result'=>'APPLIED','causation_id'=>$prepare]);
-    $q->transition($actor,'Fixture',$id,2,'split','test',[3500]);
+    $q->transition($actor,'Fixture',$id,2,'split','Acord acreditat: fixture · Justificació: test',[3500]);
     expect044($q->reservations(10001234)[$lot]===3500);
     expect044($new()===$newId);
     expect044($q->reservations(10001234)[$lot]===4500);
@@ -199,15 +200,15 @@ try {
     };
     expect044($readOwn($id)===[$lot=>10000]);
     $db->exec('SAVEPOINT own_lot_split');
-    $q->transition($actor,'Fixture',$otherId,1,'split','test',[1000,500]);
-    $q->transition($actor,'Fixture',$otherId,1,'split','test',[1000,500]);
+    $q->transition($actor,'Fixture',$otherId,1,'split','Acord acreditat: fixture · Justificació: test',[1000,500]);
+    $q->transition($actor,'Fixture',$otherId,1,'split','Acord acreditat: fixture · Justificació: test',[1000,500]);
     expect044($readOwn($otherId)===[$lot=>1000,$otherLot=>500]);
     expect044($readOwn($id)===[$lot=>10000]);
     expect044($q->reservations(10001234)===[$lot=>11000,$otherLot=>500]);
     $db->exec('ROLLBACK TO SAVEPOINT own_lot_split');
     $db->exec('RELEASE SAVEPOINT own_lot_split');
-    $q->transition($actor,'Fixture',$otherId,1,'retain','test');
-    $q->transition($actor,'Fixture',$otherId,1,'retain','test');
+    $q->transition($actor,'Fixture',$otherId,1,'retain','Acord acreditat: fixture · Justificació: test');
+    $q->transition($actor,'Fixture',$otherId,1,'retain','Acord acreditat: fixture · Justificació: test');
     expect044($readOwn($otherId)===[$lot=>0,$otherLot=>0]);
     expect044($readOwn($id)===[$lot=>10000]);
     expect044($q->reservations(10001234)===[$lot=>10000]);
@@ -246,9 +247,16 @@ try {
     $db->exec('RELEASE SAVEPOINT unlinked_discovery_fixture');
     expect044($q->unlinkedRegistrationCandidates($id,$actor)===[]);
     $db->exec('SAVEPOINT before_split');
-    $q->transition($actor,'Fixture',$id,1,'split','test',[3500]);
-    $q->transition($actor,'Fixture',$id,1,'split','test',[3500]);
-    reject044(fn()=>$q->transition($actor,'Fixture',$id,1,'split','test',[3501]));
+    reject044(fn()=>$q->transition($actor,'Fixture',$id,1,'split','test',[3500]));
+    $q->transition($actor,'Fixture',$id,1,'split','Acord acreditat: fixture · Justificació: test',[3500]);
+    $stmt=$db->prepare('SELECT allocation_json FROM pending_refund_event WHERE case_id=? AND version=2');
+    $stmt->execute([$id]);
+    $splitEvidence=json_decode((string)$stmt->fetchColumn(),true,16,JSON_THROW_ON_ERROR);
+    expect044($splitEvidence['schema']==='FAC044_SPLIT_V1'
+        && $splitEvidence['retained_cents']===6500
+        && PendingRefundCases::splitReplaySelection($splitEvidence)===[3500]);
+    $q->transition($actor,'Fixture',$id,1,'split','Acord acreditat: fixture · Justificació: test',[3500]);
+    reject044(fn()=>$q->transition($actor,'Fixture',$id,1,'split','Acord acreditat: fixture · Justificació: test',[3501]));
     expect044($q->reservations(10001234)[$lot]===3500);
     $snapshot=fn()=>['ledger_cents'=>10000,'web_cents'=>10000,'protected_cents'=>1000,
         'receipts_verified'=>true,'owner_verified'=>true,'eligible_lots'=>[$lot=>7000,'second'=>3000]];
