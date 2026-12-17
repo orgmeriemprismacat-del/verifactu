@@ -191,6 +191,45 @@ namespace {
     $ok(array_slice($GLOBALS['consentLockTrace'],0,8)===['documentary-preflight:42','documentary-preflight:43',
         'flow:42','documentary-locked:42','flow:43','documentary-locked:43','web:42','web:43']);
     $ok($capture()['consent_ref']===$first['consent_ref']&&count($sif->events)===1);
+    // Ordinary proof denial can be REVIEW; an unsafe context must not be.
+    $exactFailure=static function(callable $fn,string $expected)use($ok):void {
+        try {$fn();}catch (\Throwable $e) {$ok($e::class===$expected);return;}
+        throw new RuntimeException('Expected callback failure');
+    };
+    $validDestination=static fn($db,$legacy,$scope)=>[
+        'verified'=>true,'scope_hash'=>Consent::digest($scope),'owner_key'=>$owner,
+        'proof_hash'=>str_repeat('c',64)];
+    $validConsent=static fn($db,$legacy,$scope,$request)=>[
+        'verified'=>true,'purpose'=>Consent::PURPOSE,'request_id'=>$request,
+        'scope_hash'=>Consent::digest($scope),'accepted'=>true,'proof_hash'=>str_repeat('d',64),
+        'valid_until'=>'2026-12-18 00:00:00.000000','identity'=>$identity];
+    $ordinary=static fn()=>throw new DomainException('ordinary review');
+    $badWeb=static function($db,$legacy){$legacy->database='gestio';throw new DomainException('ordinary review');};
+    $badSif=static function($db,$legacy){$db->database='factures';throw \Prisma\Sif\Exception\SifException::conflict('ordinary conflict');};
+    $badTx=static function($db,$legacy){$legacy->active=false;throw new DomainException('ordinary review');};
+    $reset=static function()use($sif,$web):void {
+        $sif->database='sif_dev';$sif->active=true;
+        $web->database='web_dev';$web->active=true;
+    };
+    foreach ([$badWeb,$badSif,$badTx] as $failure) {
+        foreach ([new Consent($failure,$validConsent),new Consent($validDestination,$failure)] as $badService) {
+            $badProvider=$badService->provider();
+            try {$exactFailure(static fn()=>$badProvider($sif,$web,$lot,$root,$source,$target,$owner,$receipt,$anchors),LogicException::class);}
+            finally {$reset();}
+            try {$exactFailure(static fn()=>$badService->captureFromSnapshot($sif,$web,$request,42,43,$lot,static fn()=>[],static fn()=>true),LogicException::class);}
+            finally {$reset();}
+        }
+        try {$exactFailure(static fn()=>$service->captureFromSnapshot($sif,$web,$request,42,43,$lot,$failure,static fn()=>true),LogicException::class);}
+        finally {$reset();}
+        try {$exactFailure(static fn()=>$service->captureFromSnapshot($sif,$web,$request,42,43,$lot,static fn()=>[],$failure),LogicException::class);}
+        finally {$reset();}
+    }
+    foreach ([new Consent($ordinary,$validConsent),new Consent($validDestination,$ordinary)] as $deniedService) {
+        $deniedProvider=$deniedService->provider();
+        $ok($deniedProvider($sif,$web,$lot,$root,$source,$target,$owner,$receipt,$anchors)===[]);
+        $exactFailure(static fn()=>$deniedService->captureFromSnapshot($sif,$web,$request,42,43,$lot,static fn()=>[],static fn()=>true),DomainException::class);
+    }
+    $ok(count($sif->events)===1);
     $originalScope=Consent::scope($lot,$root,$source,$target,$owner,$receipt,$anchors);
     $recover=static fn()=>$service->reconcileLocked($sif,$originalScope,$request,$identity);
     $history=static fn()=>$service->historicalCaptureLocked($sif,$first['consent_ref']);
