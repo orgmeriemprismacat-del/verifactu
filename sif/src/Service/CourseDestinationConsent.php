@@ -60,13 +60,59 @@ final class CourseDestinationConsent
             'source'=>$rows[0],'target'=>$rows[1]];
     }
 
+    /** Single public capture entry: source and target are selected by ID,
+     * but the lot, remaining amount and receipt anchors come only from the
+     * existing #2182 snapshot and canonical receipt reader. Caller already
+     * owns both enrollment FLOW/WEB locks in the established order.
+     */
+    public function captureFromSnapshot(PDO $sif,PDO $web,string $request,int $sourceId,int $targetId,
+        string $lot,\Closure $protection,\Closure $approvalCurrent):array
+    {
+        self::locked($sif,$web);
+        if (getenv('SIF_COURSE_TRANSFER_CONSENT_DEV')!=='1'
+            ||!CourseReceiptOwnershipJournal::uuid($request)
+            ||!CourseReceiptOwnershipJournal::uuid($lot)||$sourceId===$targetId)
+            throw new \LogicException('Transfer consent capture disabled or invalid request');
+        $ids=[$sourceId,$targetId];sort($ids,SORT_NUMERIC);$rows=[];
+        foreach ($ids as $id) $rows[$id]=TransitionalEnrollmentCommercialEvidence::lockedIndividual($web,$id);
+        $source=$rows[$sourceId];$target=$rows[$targetId];
+        $receiptReader=CourseTermsFundEvidence::verifiedReceiptReader($approvalCurrent,true);
+        $selected=null;
+        // Reuse the same commercial evidence and snapshot. Capture the
+        // selected lot's private anchors in-memory only, never in the ledger.
+        $evidence=new TransitionalEnrollmentCommercialEvidence($web,$protection,
+            static function(PDO $db,PDO $legacy,string $id,array $root,array $from,?array $to)
+                use ($receiptReader,$lot,&$selected):array {
+                if ($to!==null) throw new \LogicException('Unexpected transfer in consent capture');
+                $proof=$receiptReader($db,$legacy,$id,$root,$from);
+                if ($id===$lot) $selected=['root'=>$root,'source'=>$from,'proof'=>$proof];
+                unset($proof['_private_receipt']);
+                return $proof;
+            });
+        $view=(new TransitionalEnrollmentFundSnapshot())->read($sif,$sourceId,$evidence);
+        self::locked($sif,$web);
+        if (!is_array($selected)||$selected['source']!==$source
+            ||($view['receipts_verified']??null)!==true
+            ||($view['ledger_cents']??null)!==$source['payment_cents']
+            ||($view['web_cents']??null)!==$source['payment_cents']
+            ||($view['receipt_attributions_by_lot'][$lot]??null)!==$selected['root']
+            ||($view['eligible_lots'][$lot]??null)!==($selected['root']['remaining_cents']??null)
+            ||!is_array($selected['proof']['_private_receipt']??null))
+            throw new \DomainException('REVIEW: no reconciled current receipt lot for consent');
+        $receipt=$selected['proof'];$anchors=$receipt['_private_receipt'];
+        unset($receipt['_private_receipt']);
+        $owner=$receipt['owner_key']??null;
+        if (!is_string($owner)) throw new \DomainException('REVIEW: receipt owner unavailable');
+        return $this->capture($sif,$web,$request,$lot,$selected['root'],$source,$target,$owner,$receipt,$anchors);
+    }
+
     /** Capture only from a locked, server-derived snapshot and a live, explicit
      * authenticated owner response. The endpoint/application is not enabled.
      * The owner identity object must have been resolved before the transactions
      * using UC102/126 (its canonical resolver disallows nested transactions).
      * This method never commits; the owning SIF transaction must roll back on error.
      */
-    public function capture(PDO $sif,PDO $web,string $request,string $lot,array $root,
+    private function capture(PDO $sif,PDO $web,string $request,string $lot,array $root,
         array $source,array $target,string $owner,array $receipt,?array $anchors):array
     {
         self::locked($sif,$web);
@@ -155,7 +201,7 @@ final class CourseDestinationConsent
         if ($consent['valid_until']<=CourseReceiptOwnershipJournal::clock($sif))
             throw new \DomainException('REVIEW: consent expired');
         self::locked($sif,$web);
-        return ['version'=>1,'scope_hash'=>$key,'destination_proof_hash'=>$destination['proof_hash'],
+        return ['version'=>1,'request_id'=>$request,'scope_hash'=>$key,'destination_proof_hash'=>$destination['proof_hash'],
             'consent_proof_hash'=>$consent['proof_hash'],'identity_hash'=>$identity->fingerprint(),
             'actor_id'=>$identity->actorId(),'valid_until'=>$consent['valid_until']];
     }
@@ -189,7 +235,7 @@ final class CourseDestinationConsent
             throw new \DomainException('REVIEW: invalid consent audit envelope');
         try {$p=json_decode($row['CHANGESET_JSON'],true,16,JSON_THROW_ON_ERROR);}
         catch (\JsonException $e) {throw new \DomainException('REVIEW: invalid consent payload',0,$e);}
-        if (!is_array($p)||count($p)!==7||($p['version']??null)!==1||($p['scope_hash']??null)!==$key
+        if (!is_array($p)||count($p)!==8||($p['version']??null)!==1||($p['request_id']??null)!==$row['REQUEST_ID']||($p['scope_hash']??null)!==$key
             ||!CourseReceiptOwnershipJournal::sha($p['destination_proof_hash']??null)
             ||!CourseReceiptOwnershipJournal::sha($p['consent_proof_hash']??null)
             ||$p['destination_proof_hash']===$p['consent_proof_hash']
@@ -199,7 +245,7 @@ final class CourseDestinationConsent
             throw new \DomainException('REVIEW: invalid consent payload');
         // Canonical key order survives MySQL JSON serialization.
         $ordered=[];
-        foreach (['version','scope_hash','destination_proof_hash','consent_proof_hash','identity_hash','actor_id','valid_until'] as $k)
+        foreach (['version','request_id','scope_hash','destination_proof_hash','consent_proof_hash','identity_hash','actor_id','valid_until'] as $k)
             $ordered[$k]=$p[$k];
         if (($row['AFTER_HASH']??null)!==self::digest($ordered))
             throw new \DomainException('REVIEW: consent audit digest changed');
