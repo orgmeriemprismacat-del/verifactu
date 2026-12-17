@@ -135,7 +135,10 @@ const test=async()=>{
  el('allocation0').value='35';el('allocation0').oninput();check(el('splitInfo').textContent.includes('65,00'));
  sent=null;el('submitCase').click();check(!sent);
  el('reason').value='Retorn acordat';await el('submitCase').onclick();
- check(JSON.parse(sent.body).selected.join(',')==='3500,0');
+ check(!sent && el('agreement'));
+ el('agreement').value='FIXTURE-A-1';await el('submitCase').onclick();
+ check(JSON.parse(sent.body).selected.join(',')==='3500,0'
+   && JSON.parse(sent.body).reason==='Acord acreditat: FIXTURE-A-1 · Justificació: Retorn acordat');
  el('modal').close();
  await new Promise(resolve=>setTimeout(resolve,80));
  location.hash='#cas/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
