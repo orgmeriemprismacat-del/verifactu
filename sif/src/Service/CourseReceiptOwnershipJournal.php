@@ -1,0 +1,152 @@
+<?php
+declare(strict_types=1);
+
+namespace Prisma\Sif\Service;
+
+use PDO;
+use Prisma\Sif\Repository\SifAuditEventRepository;
+
+/** DEV candidate. Lifecycle for certificates issued through the new producer.
+ * Uses the existing audit repository, never a parallel balance or evidence table.
+ * Original certificate rows are immutable; no automatic renewal/replacement.
+ */
+final class CourseReceiptOwnershipJournal
+{
+    private const RESOURCE='COURSE_OWNER_CERT';
+    public const PREFIX='course-owner-v1:';
+    private const ISSUE='COURSE_OWNER_ISSUE';
+    private const REVOKE='COURSE_OWNER_REVOKE';
+
+    public static function reference(string $order,int $id):string
+    {
+        if (preg_match('/^[A-Za-z0-9]{1,40}$/D',$order)!==1||$id<=0||$id>2147483647)
+            throw new \DomainException('REVIEW: invalid certificate receipt scope');
+        return self::PREFIX.hash('sha256',json_encode([$order,$id],JSON_THROW_ON_ERROR));
+    }
+
+    public static function isManaged(string $ref):bool {return str_starts_with($ref,self::PREFIX);}
+
+    public static function fingerprint(array $r):string
+    {
+        return hash('sha256',json_encode([
+            'shared-receipt-verified-owner-v1',(string)$r['DS_ORDER'],strtolower((string)$r['UUID_OPERATION']),
+            (int)$r['IDPAG'],(int)$r['ID_INSC'],(string)$r['PAYER_TYPE'],(string)$r['PAYER_REF'],
+            (string)$r['OWNER_TYPE'],(string)$r['OWNER_REF'],(string)$r['OWNERSHIP_BASIS'],
+            (string)$r['EVIDENCE_SOURCE'],(string)$r['EVIDENCE_REF'],(string)$r['VERIFIED_BY'],
+            (string)$r['VERIFIED_AT'],
+        ],JSON_THROW_ON_ERROR));
+    }
+
+    public static function sha(mixed $v):bool
+    {return is_string($v)&&preg_match('/^[a-f0-9]{64}$/D',$v)===1;}
+    public static function uuid(mixed $v):bool
+    {return is_string($v)&&preg_match('/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/D',$v)===1;}
+    public static function actor(mixed $v):bool
+    {return is_string($v)&&preg_match('/^[A-Za-z0-9@._:-]{1,100}$/D',$v)===1;}
+    public static function date(mixed $v):bool
+    {
+        if (!is_string($v)||preg_match('/^[0-9]{4}-[0-9]{2}-[0-9]{2} [0-9]{2}:[0-9]{2}:[0-9]{2}\.[0-9]{6}$/D',$v)!==1) return false;
+        $date=\DateTimeImmutable::createFromFormat('!Y-m-d H:i:s.u',$v,new \DateTimeZone('UTC'));
+        return $date!==false&&$date->format('Y-m-d H:i:s.u')===$v;
+    }
+
+    public static function clock(PDO $db):string
+    {
+        self::transaction($db);
+        $q=$db->prepare('SELECT UTC_TIMESTAMP(6)');
+        if (!$q instanceof \PDOStatement||!$q->execute()) throw new \RuntimeException('Certificate clock unavailable');
+        $now=$q->fetchColumn();
+        if (!self::date($now)) throw new \RuntimeException('Certificate clock invalid');
+        return $now;
+    }
+
+    public static function transaction(PDO $db):void
+    {
+        if (!$db->inTransaction()||$db->getAttribute(PDO::ATTR_ERRMODE)!==PDO::ERRMODE_EXCEPTION)
+            throw new \LogicException('Owner certificate requires caller-owned strict transaction');
+    }
+
+    /** Caller locks FLOW and the original certificate row (reader already
+     * has the row lock). A missing or malformed managed journal is REVIEW.
+     * Expiry/revocation remains readable for administrative reconciliation.
+     */
+    public static function load(PDO $db,array $certificate):array
+    {
+        self::transaction($db);
+        $ref=self::reference((string)$certificate['DS_ORDER'],(int)$certificate['ID_INSC']);
+        if (($certificate['EVIDENCE_REF']??null)!==$ref) throw new \DomainException('REVIEW: unmanaged or mismatched certificate');
+        $key=substr($ref,strlen(self::PREFIX));$fp=self::fingerprint($certificate);
+        $q=$db->prepare('SELECT UUID_EVENT,REQUEST_ID,CORRELATION_ID,CAUSATION_ID,ACTION,RESULT,
+            RESOURCE_TYPE,RESOURCE_ID,SOURCE_ENVIRONMENT,ACTOR_ID,BEFORE_HASH,AFTER_HASH,CHANGESET_JSON
+            FROM sif_audit_event WHERE RESOURCE_TYPE=? AND CORRELATION_ID=?
+            ORDER BY ID LIMIT 3 FOR UPDATE');
+        if (!$q instanceof \PDOStatement||!$q->execute([self::RESOURCE,$key]))
+            throw new \RuntimeException('Owner certificate journal unavailable');
+        $events=$q->fetchAll(PDO::FETCH_ASSOC);
+        return self::decode($certificate,$events,self::clock($db));
+    }
+
+    /** Pure validation also used by the standalone regression runner. */
+    public static function decode(array $certificate,array $events,string $now):array
+    {
+        $ref=self::reference((string)$certificate['DS_ORDER'],(int)$certificate['ID_INSC']);
+        $key=substr($ref,strlen(self::PREFIX));$fp=self::fingerprint($certificate);
+        if (($certificate['EVIDENCE_REF']??null)!==$ref||!self::date($now)
+            ||!array_is_list($events)||count($events)<1||count($events)>2)
+            throw new \DomainException('REVIEW: incomplete owner certificate history');
+        foreach ($events as $e) {
+            if (!self::uuid($e['UUID_EVENT']??null)||!self::uuid($e['REQUEST_ID']??null)
+                ||($e['RESOURCE_TYPE']??null)!==self::RESOURCE
+                ||($e['RESOURCE_ID']??null)!==(string)$certificate['ID_INSC']
+                ||($e['CORRELATION_ID']??null)!==$key||($e['SOURCE_ENVIRONMENT']??null)!=='DEV'
+                ||($e['RESULT']??null)!=='SUCCESS'||!self::actor($e['ACTOR_ID']??null)
+                ||!is_string($e['CHANGESET_JSON']??null)||strlen($e['CHANGESET_JSON'])>4096)
+                throw new \DomainException('REVIEW: invalid owner certificate audit envelope');
+        }
+        $issue=$events[0];$p=json_decode($issue['CHANGESET_JSON'],true,16,JSON_THROW_ON_ERROR);
+        if (($issue['ACTION']??null)!==self::ISSUE||($issue['CAUSATION_ID']??null)!==null
+            ||($issue['BEFORE_HASH']??null)!==null||($issue['AFTER_HASH']??null)!==$fp
+            ||($issue['ACTOR_ID']??null)!==$certificate['VERIFIED_BY']
+            ||!is_array($p)||($p['version']??null)!==1
+            ||($p['certificate_fingerprint']??null)!==$fp
+            ||!self::uuid($p['uuid_payment']??null)||!self::sha($p['coverage_fingerprint']??null)
+            ||!self::sha($p['proof_reference_hash']??null)||!self::sha($p['proof_hash']??null)
+            ||!self::date($p['valid_until']??null)||!self::date($certificate['VERIFIED_AT']??null)
+            ||$p['valid_until']<=$certificate['VERIFIED_AT']||$certificate['VERIFIED_AT']>$now)
+            throw new \DomainException('REVIEW: invalid owner certificate issuance');
+        $revoked=null;
+        if (isset($events[1])) {
+            $r=$events[1];$rp=json_decode($r['CHANGESET_JSON'],true,16,JSON_THROW_ON_ERROR);
+            if (($r['ACTION']??null)!==self::REVOKE||($r['CAUSATION_ID']??null)!==$issue['UUID_EVENT']
+                ||$r['UUID_EVENT']===$issue['UUID_EVENT']||$r['REQUEST_ID']===$issue['REQUEST_ID']
+                ||($r['BEFORE_HASH']??null)!==$fp||($r['AFTER_HASH']??null)!==null
+                ||!is_array($rp)||($rp['version']??null)!==1
+                ||($rp['certificate_fingerprint']??null)!==$fp
+                ||!self::sha($rp['revocation_proof_hash']??null))
+                throw new \DomainException('REVIEW: invalid owner certificate revocation');
+            $revoked=['event'=>$r['UUID_EVENT'],'request'=>$r['REQUEST_ID'],'actor'=>$r['ACTOR_ID'],
+                'proof_hash'=>$rp['revocation_proof_hash']];
+        }
+        return ['active'=>$revoked===null&&$now<$p['valid_until'],'issue_event'=>$issue['UUID_EVENT'],
+            'issue_request'=>$issue['REQUEST_ID'],'proof'=>$p,'revoked'=>$revoked];
+    }
+
+    public static function append(PDO $db,array $certificate,string $request,string $actor,
+        array $proof,?string $cause=null):string
+    {
+        self::transaction($db);
+        if (!self::uuid($request)||!self::actor($actor)) throw new \DomainException('Invalid certificate audit actor/request');
+        $fp=self::fingerprint($certificate);
+        $ref=self::reference((string)$certificate['DS_ORDER'],(int)$certificate['ID_INSC']);
+        if ($certificate['EVIDENCE_REF']!==$ref||($cause!==null&&!self::uuid($cause)))
+            throw new \DomainException('Invalid certificate audit scope');
+        return (new SifAuditEventRepository())->append($db,[
+            'request_id'=>$request,'correlation_id'=>substr($ref,strlen(self::PREFIX)),
+            'causation_id'=>$cause,'action'=>$cause===null?self::ISSUE:self::REVOKE,'result'=>'SUCCESS',
+            'resource_type'=>self::RESOURCE,'resource_id'=>(string)$certificate['ID_INSC'],
+            'source_environment'=>'DEV','source_channel'=>'INTRANET','actor_type'=>'USER','actor_id'=>$actor,
+            'before_hash'=>$cause===null?null:$fp,'after_hash'=>$cause===null?$fp:null,
+            'changeset'=>$proof,'occurred_at'=>self::clock($db),
+        ]);
+    }
+}
