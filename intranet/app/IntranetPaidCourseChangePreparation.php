@@ -4,6 +4,7 @@ declare(strict_types=1);
 require_once __DIR__.'/LegacyConnexioWeb.php';
 require_once __DIR__.'/IntranetStudentConsultationAccess.php';
 require_once __DIR__.'/IntranetCourseChangeProgress.php';
+require_once __DIR__.'/IntranetCourseChangeMoodle.php';
 require_once __DIR__.'/SifPaymentLinkAdminService.php';
 
 /** Private #2007 WEB preparation. No route and no active destination.
@@ -137,16 +138,18 @@ final class IntranetPaidCourseChangePreparation
                 $a=$readApproval($db,$id,$actor,$edition);
                 if (!is_array($a)) throw new DomainException('REVIEW: missing independent approval');
                 $scope=self::scope($a,$actor,$id,$edition);
-                $snapshot=self::lockedSnapshot($db,$id,$dni,$scope);
+                [$snapshot,$moodlePlan]=self::lockedSnapshot($db,$id,$dni,$scope);
                 $job=self::one($db,'SELECT * FROM intra_course_change_2007 WHERE source_id=? FOR UPDATE',[$id]);
                 if ($job!==null) {
                     self::assertPrepared($job,$scope,$snapshot);
+                    if (json_decode((string)$job['moodle_plan'],true,16,JSON_THROW_ON_ERROR)!=$moodlePlan)
+                        throw new DomainException('REVIEW: original Moodle plan changed');
                     if (self::one($db,'SELECT ID FROM inscripcions WHERE IDPAG=? LIMIT 1 FOR UPDATE',[$job['new_idpag']]))
                         throw new DomainException('REVIEW: reserved IDPAG already published');
                 }
-                return [$scope,$snapshot,$job];
+                return [$scope,$snapshot,$job,$moodlePlan];
             };
-            [$scope,$snapshot,$job]=$read();
+            [$scope,$snapshot,$job,$moodlePlan]=$read();
             if ($job===null) {
                 if ($sourceFence!==null) throw new DomainException('REVIEW: prepare original request before blocking PAY');
                 $new=$web->reserveIdPag();
@@ -155,11 +158,13 @@ final class IntranetPaidCourseChangePreparation
                     throw new DomainException('REVIEW: invalid reserved IDPAG');
                 self::write($db,"INSERT INTO intra_course_change_2007
                     (source_id,request_hash,snapshot_hash,actor,old_idpag,new_idpag,phase,moodle_plan,paid_preparation)
-                    VALUES (?,?,?,?,?,?,'PAID_PREPARED','[]',?)",
+                    VALUES (?,?,?,?,?,?,'PAID_PREPARED',?,?)",
                     [$id,self::digest($scope),self::checkpointDigest($snapshot,$new),$actor,$scope['source_idpag'],$new,
-                        json_encode(['scope'=>$scope,'reserved_idpag'=>$new],JSON_THROW_ON_ERROR)]);
+                        json_encode($moodlePlan,JSON_THROW_ON_ERROR),json_encode(['scope'=>$scope,'reserved_idpag'=>$new],JSON_THROW_ON_ERROR)]);
                 $job=self::one($db,'SELECT * FROM intra_course_change_2007 WHERE source_id=? FOR UPDATE',[$id]);
                 self::assertPrepared($job??[],$scope,$snapshot);
+                if (json_decode((string)$job['moodle_plan'],true,16,JSON_THROW_ON_ERROR)!=$moodlePlan)
+                    throw new DomainException('REVIEW: Moodle plan persistence differs');
                 $reused=false;
             } else $reused=true;
             if (!$db->commit()) throw new RuntimeException('WEB preparation commit uncertain');
@@ -212,14 +217,14 @@ final class IntranetPaidCourseChangePreparation
         }
     }
 
-    private static function lockedSnapshot(mysqli $db,int $id,string $dni,array $scope):string
+    private static function lockedSnapshot(mysqli $db,int $id,string $dni,array $scope):array
     {
         if (IntranetCourseChangeProgress::cancellation($db,$id)!==null)
             throw new DomainException('REVIEW: cancellation exists');
         if (self::one($db,"SELECT source_id FROM intra_course_change_2007
             WHERE target_id=? AND phase<>'COMPLETE' LIMIT 1 FOR UPDATE",[$id]))
             throw new DomainException('REVIEW: earlier change incomplete');
-        $row=self::one($db,"SELECT ID,IDPAG,DNI,ANY,MES,CURS,A_PAGAR,PAGAMENT,\x60INSC CURS\x60 AS state,
+        $row=self::one($db,"SELECT ID,IDPAG,DNI,ANY,MES,CURS,Grup,usuari,PERENNE,A_PAGAR,PAGAMENT,\x60INSC CURS\x60 AS state,
             TIPUS_INSC,TIPUS_DESC,VALID_DESC,FRACCIONAT,FRACCIO,FACTURA_RELACIONADA,
             ENTITAT,GENERAT,USOC_PAYMENT_MODEL,DATA_BAIXA,\x60DATA PAG\x60 AS paid_at,CERTIFICAT
             FROM inscripcions WHERE ID=? FOR UPDATE",[$id]);
@@ -231,7 +236,8 @@ final class IntranetPaidCourseChangePreparation
             ||!in_array((string)$row['TIPUS_DESC'],['0','1','2','5','6','7','8'],true)
             ||trim((string)$row['ENTITAT'])!==''||trim((string)$row['USOC_PAYMENT_MODEL'])!==''
             ||in_array((string)$row['GENERAT'],['1','2'],true)||$row['DATA_BAIXA']!==null
-            ||!in_array((string)$row['CERTIFICAT'],['','0'],true))
+            ||!in_array((string)$row['CERTIFICAT'],['','0'],true)
+            ||!in_array((string)$row['PERENNE'],['0','1'],true))
             throw new DomainException('REVIEW: source scope changed or unsupported');
         if (self::one($db,'SELECT ID FROM inscripcions WHERE IDPAG=? AND ID<>? LIMIT 1 FOR UPDATE',[$scope['source_idpag'],$id])
             ||self::one($db,'SELECT ID FROM regal WHERE USAT=? LIMIT 1 FOR UPDATE',[$id])
@@ -242,8 +248,11 @@ final class IntranetPaidCourseChangePreparation
             WHERE ANY=? AND MES=? AND CURS=? LIMIT 2 FOR UPDATE',$scope['target_edition']);
         if ($target===null||$target['ESTAT']===null||(string)$target['ESTAT']==='0')
             throw new DomainException('REVIEW: target edition unavailable');
-        // Digest only: do not store DNI, receipt data or legacy payment notes.
-        return hash('sha256',json_encode([$row,$target],JSON_THROW_ON_ERROR));
+        // Same manual-enrollment plan as the unpaid executor. No Moodle
+        // writes here. Bind the exact original plan and academic row into
+        // the durable preparation; a subsequent change requires REVIEW.
+        $plan=(new IntranetCourseChangeMoodle())->plan($row);
+        return [hash('sha256',json_encode([$row,$target,$plan],JSON_THROW_ON_ERROR)),$plan];
     }
 
     private static function cents(mixed $raw):int
