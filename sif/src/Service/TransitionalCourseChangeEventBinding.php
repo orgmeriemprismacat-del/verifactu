@@ -151,7 +151,7 @@ final class TransitionalCourseChangeEventBinding
      * On recovery PAGAMENT may already be projected: #2182 owns that check.
      */
     public static function assertWebIdentity(PDO $sif,PDO $web,array $approval,int $origin,int $destination,
-        bool $beforeEffect=false):void
+        bool $beforeEffect=false,bool $closedOrigin=false):void
     {
         self::locked($sif,$web);
         $ids=[$origin,$destination];sort($ids,SORT_NUMERIC);$documents=[];
@@ -160,7 +160,7 @@ final class TransitionalCourseChangeEventBinding
             $row=TransitionalEnrollmentCommercialEvidence::lockedIndividual($web,$id);
             if ($row['idpag']!==$approval['baseline'][$id]['idpag']
                 || ($beforeEffect && $row['payment_cents']!==$approval['baseline'][$id]['before_cents'])
-                || ($id===$origin && !in_array($row['state'],['0','1'],true))
+                || ($id===$origin && !in_array($row['state'],$closedOrigin?['C']:['0','1'],true))
                 || ($id===$destination && ($row['state']!=='0'||$row['price_cents']!==$approval['amounts']['price'])))
                 throw new \DomainException('REVIEW: staged WEB enrollment differs');
             $q=$web->prepare('SELECT ANY,MES,CURS,DNI FROM inscripcions WHERE ID=? FOR UPDATE');

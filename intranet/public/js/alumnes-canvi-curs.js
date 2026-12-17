@@ -185,6 +185,8 @@
                 PAY_PENDING:'Canvi iniciat. Cal conciliar el bloqueig de l’enllaç PAY abans de reprendre’l.',
                 PAID_PREPARED:'Canvi pagat preparat. El destí encara no s’ha donat d’alta. Cal completar el bloqueig de cobrament.',
                 PAID_PAY_BLOCKED:'Enllaç original bloquejat. El destí encara no s’ha donat d’alta i els diners no s’han traspassat. Cal reprendre el mateix canvi.',
+                PAID_DESTINATION_STAGED:'Destí preparat i protegit. Cal completar i conciliar el canvi econòmic abans de finalitzar-lo.',
+                PAID_MOODLE_PENDING:'Tancament acadèmic WEB registrat. Pendent confirmar Moodle. No repeteixis el canvi.',
                 MOODLE_PENDING:'El trasllat ja consta a la intranet. Falta confirmar la baixa a Moodle. No repeteixis el canvi.',
                 COMPLETE:'Canvi completat. Consulta la nova inscripció.',
                 REVIEW:'El registre del canvi és inconsistent. Cal revisar-lo abans de continuar.',

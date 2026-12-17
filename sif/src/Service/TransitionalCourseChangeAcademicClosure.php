@@ -1,0 +1,172 @@
+<?php
+declare(strict_types=1);
+
+namespace Prisma\Sif\Service;
+
+use PDO;
+use Prisma\Sif\Repository\CourseChangeRepository;
+use Prisma\Sif\Domain\UuidGenerator;
+
+/** Private WEB-only closure, after the separately committed UC071 ACK.
+ * Caller owns CURS/FLOW/WEB locks and transactions. The staged destination
+ * producer must already have persisted the original approved Moodle plan.
+ * This class never writes money, releases reservations, or calls Moodle.
+ */
+final class TransitionalCourseChangeAcademicClosure
+{
+    public static function isClosed(PDO $web,array $approval):bool
+    {
+        $job=self::job($web,$approval);
+        return $job['phase']==='PAID_MOODLE_PENDING';
+    }
+
+    public static function close(PDO $sif,PDO $web,array $approval,array $verified,bool $replay):array
+    {
+        if (getenv('SIF_ENV')!=='development'||$sif===$web||!$sif->inTransaction()||!$web->inTransaction()
+            ||$sif->getAttribute(PDO::ATTR_ERRMODE)!==PDO::ERRMODE_EXCEPTION
+            ||$web->getAttribute(PDO::ATTR_ERRMODE)!==PDO::ERRMODE_EXCEPTION)
+            throw new \LogicException('Owning DEV transactions required');
+        $origin=$approval['origin'];$dest=$approval['destination'];$actor=$approval['actor'];$event=$approval['event'];
+        $repo=new CourseChangeRepository(new UuidGenerator());
+        $eventRow=$repo->findByUuid($sif,$event,true);
+        $phases=$repo->phases($sif,$event);
+        if (($eventRow['STATUS']??null)!=='ACADEMIC_PENDING'||count($phases)!==3
+            ||($verified['status']??null)!=='ACADEMIC_PENDING'
+            ||($verified['academic_handoff_reused']??null)!==true)
+            throw new \DomainException('REVIEW: committed academic ACK required');
+        TransitionalCourseChangeAcademicHandoff::assertCheckpoint($phases[2],$verified['academic_checkpoint'],$actor);
+        $job=self::job($web,$approval);
+        if (($job['phase']==='PAID_MOODLE_PENDING')!==$replay)
+            throw new \DomainException('REVIEW: WEB closure phase changed');
+        // Cancellation must not race the paid change. Absence of the
+        // cancellation schema is a missing prerequisite, not clearance.
+        $q=$web->prepare('SELECT enrollment_id FROM intra_course_cancellation_2008
+            WHERE enrollment_id IN (?,?) LIMIT 1 FOR UPDATE');
+        if (!$q->execute([$origin,$dest])||$q->fetchColumn()!==false)
+            throw new \DomainException('REVIEW: conflicting cancellation');
+        $q=$web->prepare("SELECT ID,IDPAG,ANY,MES,CURS,Grup,usuari,PERENNE,\x60INSC CURS\x60 AS state,
+            DATA_BAIXA,QUI_BAIXA,MOTIU_BAIXA,CERTIFICAT FROM inscripcions WHERE ID=? FOR UPDATE");
+        if (!$q->execute([$origin])) throw new \RuntimeException('WEB closure source unavailable');
+        $rows=$q->fetchAll(PDO::FETCH_ASSOC);
+        if (count($rows)!==1) throw new \DomainException('REVIEW: missing academic source');
+        $source=$rows[0];
+        $proof=self::proof($approval,$job,$verified['academic_checkpoint']);
+        self::assertSource($approval,$source,$replay);
+        if (!$replay) {
+            $engines=$web->query("SELECT COUNT(*) FROM information_schema.tables
+                WHERE table_schema=DATABASE() AND DATABASE()='web_dev' AND ENGINE='InnoDB'
+                AND table_name IN ('inscripcions','intra_course_change_2007','intra_course_cancellation_2008')")->fetchColumn();
+            if ((int)$engines!==3) throw new \LogicException('Transactional WEB closure schema required');
+            $academic=$approval['academic'];
+            // Keep PAGAMENT, invoice attribution, original price and payment
+            // dates untouched. FAC044 retains any residual pending return.
+            $q=$web->prepare("UPDATE inscripcions SET \x60INSC CURS\x60='C',PERENNE='X',
+                DATA_BAIXA=NOW(),QUI_BAIXA=?,MOTIU_BAIXA=CONCAT_WS(' ',MOTIU_BAIXA,?)
+                WHERE ID=? AND IDPAG=? AND \x60INSC CURS\x60=? AND DATA_BAIXA IS NULL");
+            if (!$q->execute([$actor,$academic['reason'],$origin,$approval['baseline'][$origin]['idpag'],
+                $academic['source_state']])||$q->rowCount()!==1)
+                throw new \DomainException('REVIEW: WEB source close CAS failed');
+            $q=$web->prepare("UPDATE intra_course_change_2007 SET phase='PAID_MOODLE_PENDING',paid_academic=?
+                WHERE source_id=? AND target_id=? AND phase='PAID_DESTINATION_STAGED' AND paid_academic IS NULL");
+            if (!$q->execute([json_encode($proof,JSON_THROW_ON_ERROR),$origin,$dest])||$q->rowCount()!==1)
+                throw new \DomainException('REVIEW: WEB academic checkpoint CAS failed');
+        }
+        $saved=self::job($web,$approval);
+        if ($saved['phase']!=='PAID_MOODLE_PENDING'
+            ||self::digest(json_decode((string)$saved['paid_academic'],true,16,JSON_THROW_ON_ERROR))!==self::digest($proof))
+            throw new \DomainException('REVIEW: WEB academic checkpoint changed');
+        $q=$web->prepare("SELECT ID,IDPAG,ANY,MES,CURS,Grup,usuari,PERENNE,\x60INSC CURS\x60 AS state,
+            DATA_BAIXA,QUI_BAIXA,MOTIU_BAIXA,CERTIFICAT FROM inscripcions WHERE ID=? FOR UPDATE");
+        if (!$q->execute([$origin])) throw new \RuntimeException('WEB close readback unavailable');
+        $rows=$q->fetchAll(PDO::FETCH_ASSOC);
+        if (count($rows)!==1) throw new \DomainException('REVIEW: WEB close readback absent');
+        self::assertSource($approval,$rows[0],true);
+        return array_replace($verified,['status'=>'PAID_MOODLE_PENDING','web_close_reused'=>$replay]);
+    }
+
+    private static function job(PDO $web,array $a):array
+    {
+        if (!$web->inTransaction()) throw new \LogicException('Locked WEB journal required');
+        $q=$web->prepare('SELECT * FROM intra_course_change_2007 WHERE source_id=? FOR UPDATE');
+        if (!$q->execute([$a['origin']])) throw new \RuntimeException('WEB journal unavailable');
+        $rows=$q->fetchAll(PDO::FETCH_ASSOC);
+        if (count($rows)!==1) throw new \DomainException('REVIEW: original paid WEB journal required');
+        self::assertJob($a,$rows[0]);
+        return $rows[0];
+    }
+
+    public static function assertJob(array $a,array $job):void
+    {
+        $academic=$a['academic']??null;
+        $origin=$a['origin'];$dest=$a['destination'];
+        if (!is_array($academic)||!is_string($academic['reason']??null)||trim($academic['reason'])===''
+            ||strlen($academic['reason'])>500||preg_match('/[<>\x00-\x1f\x7f]/',$academic['reason'])
+            ||!in_array($academic['source_state']??null,['0','1'],true)
+            ||!in_array($academic['source_perenne']??null,['0','1'],true)
+            ||!self::sha($academic['source_identity_sha256']??null)
+            ||!self::sha($academic['moodle_plan_sha256']??null)
+            ||!self::sha($academic['preparation_request_hash']??null)||!self::sha($academic['preparation_snapshot_hash']??null)
+            ||!in_array($job['phase']??null,['PAID_DESTINATION_STAGED','PAID_MOODLE_PENDING'],true)
+            ||(string)($job['source_id']??'')!==(string)$origin||(string)($job['target_id']??'')!==(string)$dest
+            ||($job['actor']??null)!==$a['actor']
+            ||(string)($job['old_idpag']??'')!==(string)$a['baseline'][$origin]['idpag']
+            ||(string)($job['new_idpag']??'')!==(string)$a['baseline'][$dest]['idpag']
+            ||($job['request_hash']??null)!==$academic['preparation_request_hash']
+            ||($job['snapshot_hash']??null)!==$academic['preparation_snapshot_hash']
+            ||!array_key_exists('paid_academic',$job)
+            ||(($job['phase']==='PAID_DESTINATION_STAGED')!==($job['paid_academic']===null)))
+            throw new \DomainException('REVIEW: original staged academic job differs');
+        $prepared=json_decode((string)($job['paid_preparation']??''),true,16,JSON_THROW_ON_ERROR);
+        $scope=$prepared['scope']??null;
+        if (!is_array($scope)||($scope['operation_key']??null)!==$a['operation_key']
+            ||($scope['origin']??null)!==$origin||($scope['actor']??null)!==$a['actor']
+            ||($scope['source_edition']??null)!==$a['source_edition']
+            ||($scope['target_edition']??null)!==$a['target_edition']
+            ||($scope['source_idpag']??null)!==$a['baseline'][$origin]['idpag']
+            ||($prepared['reserved_idpag']??null)!==$a['baseline'][$dest]['idpag'])
+            throw new \DomainException('REVIEW: prepared operation changed');
+        $plan=json_decode((string)($job['moodle_plan']??''),true,16,JSON_THROW_ON_ERROR);
+        if (!is_array($plan)||!array_is_list($plan)||self::digest($plan)!==$academic['moodle_plan_sha256']
+            ||($academic['source_state']==='0'&&$plan!==[])
+            ||($academic['source_state']==='1'&&count($plan)!==($academic['source_perenne']==='1'?2:1)))
+            throw new \DomainException('REVIEW: approved original Moodle plan required');
+    }
+
+    public static function sourceIdentity(array $row):string
+    {
+        return self::digest(['id'=>(int)$row['ID'],'idpag'=>(int)$row['IDPAG'],
+            'edition'=>[(int)$row['ANY'],(string)$row['MES'],(string)$row['CURS']],
+            'group'=>(string)$row['Grup'],'user'=>(string)$row['usuari']]);
+    }
+
+    public static function assertSource(array $a,array $row,bool $closed):void
+    {
+        $academic=$a['academic'];
+        if (self::sourceIdentity($row)!==$academic['source_identity_sha256']
+            ||!in_array((string)($row['CERTIFICAT']??''),['','0'],true)
+            ||($row['state']??null)!==($closed?'C':$academic['source_state'])
+            ||(string)($row['PERENNE']??'')!==($closed?'X':$academic['source_perenne'])
+            ||($closed?($row['DATA_BAIXA']===null||$row['QUI_BAIXA']!==$a['actor']
+                ||!str_ends_with((string)$row['MOTIU_BAIXA'],$academic['reason'])):($row['DATA_BAIXA']!==null)))
+            throw new \DomainException('REVIEW: academic source changed');
+    }
+
+    private static function proof(array $a,array $job,array $checkpoint):array
+    {
+        return ['event'=>$a['event'],'origin'=>$a['origin'],'destination'=>$a['destination'],
+            'approval_sha256'=>TransitionalCourseChangeEventBinding::digest($a),
+            'checkpoint_sha256'=>self::digest($checkpoint),
+            'moodle_plan_sha256'=>$a['academic']['moodle_plan_sha256'],
+            'request_hash'=>$job['request_hash'],'snapshot_hash'=>$job['snapshot_hash']];
+    }
+
+    public static function digest(array $v):string
+    {
+        return TransitionalCourseChangeEventBinding::digest(['value'=>$v]);
+    }
+
+    private static function sha(mixed $v):bool
+    {
+        return is_string($v)&&preg_match('/^[a-f0-9]{64}$/D',$v)===1;
+    }
+}

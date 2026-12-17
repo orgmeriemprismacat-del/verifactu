@@ -26,7 +26,7 @@ final class TransitionalCourseChangeOwner
     {
         $locks=self::lockPlan($origin,$destination);
         if (getenv('SIF_ENV')!=='development'||$sif===$web||$sif->inTransaction()||$web->inTransaction()
-            ||!in_array($mode,['NEW','RECOVER','ACADEMIC'],true)||trim($key)!==$key||$key===''||strlen($key)>160
+            ||!in_array($mode,['NEW','RECOVER','ACADEMIC','CLOSE_WEB'],true)||trim($key)!==$key||$key===''||strlen($key)>160
             ||trim($actor)===''||($audit['actor_id']??null)!==$actor)
             throw new \LogicException('Invalid private course-change owner scope');
         $sessions=[];
@@ -84,11 +84,31 @@ final class TransitionalCourseChangeOwner
                 };
                 $p=TransitionalCourseChangeFunds::approvedPartition($a+['event'=>$event],$event,$actor,$origin,$destination);
                 if ($mode!=='NEW') {
+                    // The economic checkpoint must already be committed before
+                    // WEB closure. No SIF status change in CLOSE_WEB.
+                    $closed=false;
+                    if ($mode==='CLOSE_WEB') {
+                        if (($existing['STATUS']??null)!=='ACADEMIC_PENDING')
+                            throw new \DomainException('REVIEW: committed academic checkpoint required');
+                        $closed=TransitionalCourseChangeAcademicClosure::isClosed($web,$a+['event'=>$event]);
+                    }
                     $verified=$this->funds->inspectCommittedTransfer($db,$web,$event,$actor,$origin,$destination,
-                        $read,$evidenceProviders,$audit,$channelProof,$mode==='ACADEMIC');
-                    if ($mode==='ACADEMIC') {
+                        $read,$evidenceProviders,$audit,$channelProof,in_array($mode,['ACADEMIC','CLOSE_WEB'],true),$closed);
+                    if (in_array($mode,['ACADEMIC','CLOSE_WEB'],true)) {
                         $verified=TransitionalCourseChangeAcademicHandoff::acknowledge($db,$web,$a+['event'=>$event],
-                            $p,$verified,$actor,$origin,$destination);
+                            $p,$verified,$actor,$origin,$destination,$closed);
+                    }
+                    if ($mode==='CLOSE_WEB') {
+                        if (($verified['academic_handoff_reused']??null)!==true)
+                            throw new \DomainException('REVIEW: original committed handoff required');
+                        $verified=TransitionalCourseChangeAcademicClosure::close($db,$web,$a+['event'=>$event],
+                            $verified,$closed);
+                        self::assertSessions($db,$web,$sessions,$held);
+                        // No SIF mutation in this path. If either commit/response
+                        // is uncertain, repeat CLOSE_WEB with the original key.
+                        if (!$web->commit()||$web->inTransaction())
+                            throw new \RuntimeException('WEB academic commit uncertain');
+                        return $verified+['event'=>$event];
                     }
                 } else {
                     $effect=$p['reserve_parts']===[]
@@ -106,8 +126,8 @@ final class TransitionalCourseChangeOwner
                 self::assertSessions($db,$web,$sessions,$held);
                 return $verified+['event'=>$event];
             });
-            // TransactionRunner confirms SIF commit before returning. WEB remains read-only.
-            if (!$web->rollBack()||$web->inTransaction()) throw new \RuntimeException('WEB cleanup uncertain');
+            // Other phases keep WEB read-only; CLOSE_WEB commits inside the SIF lock scope.
+            if ($web->inTransaction()&&(!$web->rollBack()||$web->inTransaction())) throw new \RuntimeException('WEB cleanup uncertain');
             return $result;
         } catch (\Throwable $e) {
             $primary=$e;
@@ -129,7 +149,7 @@ final class TransitionalCourseChangeOwner
 
     public static function assertDisposition(string $mode,bool $event,bool $anchor):void
     {
-        if (($mode==='NEW'&&!$event&&!$anchor)||(in_array($mode,['RECOVER','ACADEMIC'],true)&&$event&&$anchor)) return;
+        if (($mode==='NEW'&&!$event&&!$anchor)||(in_array($mode,['RECOVER','ACADEMIC','CLOSE_WEB'],true)&&$event&&$anchor)) return;
         throw new \DomainException('REVIEW: inconsistent or already used course-change identity; reconcile before retry');
     }
 

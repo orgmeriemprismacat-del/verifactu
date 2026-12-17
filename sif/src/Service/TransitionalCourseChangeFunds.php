@@ -244,7 +244,7 @@ final class TransitionalCourseChangeFunds
      * This is monetary verification only, not FAC044 or academic completion.
      */
     public function inspectCommittedTransfer(PDO $sif,PDO $web,string $event,string $actor,
-        int $origin,int $destination,callable $readApproved,array $evidenceProviders,array $audit,\Closure $allChannelProof,bool $academicHandoff=false):array
+        int $origin,int $destination,callable $readApproved,array $evidenceProviders,array $audit,\Closure $allChannelProof,bool $academicHandoff=false,bool $closedOrigin=false):array
     {
         self::locked($sif,$web);
         if ($origin<1 || $destination<1 || $origin===$destination || !self::uuid($event)
@@ -254,7 +254,7 @@ final class TransitionalCourseChangeFunds
         $a=$readApproved($sif,$web,$event,$actor);
         self::locked($sif,$web);
         TransitionalCourseChangeEventBinding::assertLocked($sif,$a,$event,$actor,$origin,$destination,$academicHandoff);
-        TransitionalCourseChangeEventBinding::assertWebIdentity($sif,$web,$a,$origin,$destination);
+        TransitionalCourseChangeEventBinding::assertWebIdentity($sif,$web,$a,$origin,$destination,false,$closedOrigin);
         TransitionalCourseChangePaymentGate::assertLocked($sif,$web,$a,$allChannelProof,false);
         $commercialEvidence=TransitionalCourseChangePaymentGate::commercialEvidence($web,$evidenceProviders);
         $p=self::approvedPartition($a,$event,$actor,$origin,$destination);
