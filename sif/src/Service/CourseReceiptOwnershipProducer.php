@@ -33,7 +33,7 @@ final class CourseReceiptOwnershipProducer
                 'idpag'=>$route['idpag'],'enrollment_id'=>$enrollment,
                 'confirmed_charge_cents'=>$global['confirmed_charge_cents'],
                 'coverage_fingerprint'=>$global['snapshot_fingerprint']];
-            $context=['request_id'=>$request,'scope'=>$scope,'proof_reference'=>$proofReference];
+            $context=['action'=>'ISSUE','request_id'=>$request,'scope'=>$scope,'proof_reference'=>$proofReference];
             $this->grant($db,$actor,'ISSUE',$context);
             $proof=($this->verifiedProof)($db,$actor,$context);
             CourseReceiptOwnershipJournal::transaction($db);
@@ -92,25 +92,32 @@ final class CourseReceiptOwnershipProducer
                 ||!hash_equals($expectedFingerprint,CourseReceiptOwnershipJournal::fingerprint($row)))
                 throw new \DomainException('REVIEW: exact managed certificate unavailable');
             $history=CourseReceiptOwnershipJournal::load($db,$row);
-            $context=['request_id'=>$request,'enrollment_id'=>$enrollment,'receipt_reference'=>$order,
+            $context=['action'=>'REVOKE','request_id'=>$request,'enrollment_id'=>$enrollment,'receipt_reference'=>$order,
                 'certificate_fingerprint'=>$expectedFingerprint,'issue_event'=>$history['issue_event'],
                 'proof_reference'=>$revocationProofReference];
             $this->grant($db,$actor,'REVOKE',$context);
-            $proofHash=hash('sha256',$revocationProofReference);
+            $proof=($this->verifiedProof)($db,$actor,$context);
+            CourseReceiptOwnershipJournal::transaction($db);
+            if (!is_array($proof)||($proof['verified']??null)!==true
+                ||($proof['context']??null)!==$context
+                ||!CourseReceiptOwnershipJournal::sha($proof['proof_hash']??null))
+                throw new \DomainException('REVIEW: independent revocation evidence missing');
+            $proofHash=$proof['proof_hash'];$referenceHash=hash('sha256',$revocationProofReference);
             if ($history['revoked']!==null) {
                 $old=$history['revoked'];
-                if ($old['request']!==$request||$old['actor']!==$actor||$old['proof_hash']!==$proofHash)
+                if ($old['request']!==$request||$old['actor']!==$actor||$old['proof_hash']!==$proofHash
+                    ||$old['reference_hash']!==$referenceHash)
                     throw new \DomainException('REVIEW: certificate already revoked by another request');
                 return self::result('REVOKED',$ref,$expectedFingerprint,$old['event'],true);
             }
             if ($history['issue_request']===$request) throw new \DomainException('Revocation needs its own request identity');
             $event=CourseReceiptOwnershipJournal::append($db,$row,$request,$actor,[
                 'version'=>1,'certificate_fingerprint'=>$expectedFingerprint,
-                'revocation_proof_hash'=>$proofHash,
+                'revocation_proof_hash'=>$proofHash,'revocation_reference_hash'=>$referenceHash,
             ],$history['issue_event']);
             $after=CourseReceiptOwnershipJournal::load($db,$row);
             if ($after['active']!==false||$after['revoked']!==[
-                'event'=>$event,'request'=>$request,'actor'=>$actor,'proof_hash'=>$proofHash])
+                'event'=>$event,'request'=>$request,'actor'=>$actor,'proof_hash'=>$proofHash,'reference_hash'=>$referenceHash])
                 throw new \DomainException('REVIEW: persisted revocation differs');
             return self::result('REVOKED',$ref,$expectedFingerprint,$event,false);
         });
