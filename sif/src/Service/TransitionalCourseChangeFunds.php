@@ -274,6 +274,8 @@ final class TransitionalCourseChangeFunds
         if ($journal===null || $journal['plan']!==$plan)
             throw new \DomainException('REVIEW: original projection journal missing or changed');
         self::locked($sif,$web);
+        if (!$journal['acknowledged'])
+            self::assertPendingProjectionReservations($sif,$a,$p,$actor,$origin,$destination);
         return ['status'=>$journal['acknowledged']?'MONETARY_ACKNOWLEDGED':'PROJECTION_PENDING',
             'projection'=>$plan,'approval_scope'=>TransitionalCourseChangePaymentGate::scope($a,false),
             'surplus_case_id'=>$p['reserve_parts']!==[]?$a['case_id']:null];
@@ -327,8 +329,11 @@ final class TransitionalCourseChangeFunds
         $state=$projector->load($sif,$plan['operation'],false);
         if ($state===null || $state['plan']!==$plan)
             throw new \DomainException('REVIEW: recovery journal changed');
+        if (!array_key_exists('surplus_case_id',$verified))
+            throw new \DomainException('REVIEW: missing original surplus identity');
+        $case=$verified['surplus_case_id'];
         $result=$projector->recover($sif,$web,$plan['operation'],$audit,
-            static function(PDO $s, PDO $w,array $lockedPlan) use ($plan,$scope,$readApproved,$allChannelProof):bool {
+            static function(PDO $s, PDO $w,array $lockedPlan) use ($plan,$scope,$readApproved,$allChannelProof,$case):bool {
                 if ($lockedPlan!==$plan) return false;
                 $a=$readApproved($s,$w,$scope['event'],$scope['actor']);
                 self::locked($s,$w);
@@ -340,12 +345,50 @@ final class TransitionalCourseChangeFunds
                     || self::assertRecoveryPlan($p,$lockedPlan)!==$lockedPlan)
                     throw new \DomainException('REVIEW: original course change approval changed during recovery');
                 TransitionalCourseChangePaymentGate::assertLocked($s,$w,$a,$allChannelProof,false);
+                $originalCase=self::assertPendingProjectionReservations($s,$a,$p,$scope['actor'],$scope['origin'],$scope['destination']);
+                if ($originalCase!==$case)
+                    throw new \DomainException('REVIEW: original surplus identity changed during recovery');
                 return true;
             });
         if (($result['status']??null)!=='ACKNOWLEDGED' || ($result['operation']??null)!==$plan['operation'])
             throw new \DomainException('REVIEW: monetary ACK not verified');
         return ['status'=>'MONETARY_ACKNOWLEDGED','operation'=>$plan['operation'],
             'reused'=>$result['reused'],'surplus_case_id'=>$verified['surplus_case_id']??null];
+    }
+
+    /** Before the first shared WEB ACK, preserve the exact original
+     * FAC044 partition, including absence of a destination commitment.
+     * The existing FAC044 evidence reader verifies case/history/ACL; this
+     * consumer neither creates nor releases a reservation.
+     */
+    private static function assertPendingProjectionReservations(PDO $sif,array $approval,array $partition,
+        string $actor,int $origin,int $destination):?string
+    {
+        $proof=$partition['reserve_parts']===[]?null:
+            TransitionalCourseChangeSurplusEvidence::locked($sif,$approval,$partition,$actor,$origin,$destination);
+        $queue=new PendingRefundCases($sif);
+        return self::assertRecoveryReservations($partition,$approval['case_id']??null,$proof,
+            $queue->reservations($origin),$queue->reservations($destination));
+    }
+
+    /** Pure guard of the already approved partition; no monetary calculation. */
+    public static function assertRecoveryReservations(array $partition,?string $case,?array $proof,
+        array $originHeld,array $destinationHeld):?string
+    {
+        $reserved=$partition['reserve_parts']??null;
+        if (!is_array($reserved)) throw new \DomainException('REVIEW: missing approved reservation partition');
+        ksort($reserved,SORT_STRING);ksort($originHeld,SORT_STRING);
+        if ($originHeld!==$reserved||$destinationHeld!==[])
+            throw new \DomainException('REVIEW: reservation changed before projection ACK');
+        if ($reserved===[]) {
+            if ($proof!==null) throw new \DomainException('REVIEW: unexpected FAC044 proof');
+            return null;
+        }
+        if (!self::uuid($case)||$proof===null||($proof['case_id']??null)!==$case
+            ||($proof['version']??null)!==1||($proof['lots']??null)!==$reserved
+            ||($proof['reserved_cents']??null)!==array_sum($reserved))
+            throw new \DomainException('REVIEW: original FAC044 reservation proof differs');
+        return $case;
     }
 
     /** FAC044 owns the case and own reservation, never the selection reader.
