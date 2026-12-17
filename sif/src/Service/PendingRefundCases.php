@@ -668,6 +668,68 @@ final class PendingRefundCases
      * workflow, never from an operator entering an amount or a receipt filename.
      * Does not call registerPayment, touch WEB or enqueue a second UC028 notice.
      */
+    /** Discover the UC028 commit/settlement gap under the existing FLOW and
+     * live FAC044 grant. A foreign settlement is a conflict, not an absence.
+     * DISTINCT collapses repeated audit snapshots, not distinct registrations.
+     * No inference of funds or authority from the discovery result.
+     */
+    public function unlinkedRegistrationCandidates(string $id,string $actor):array
+    {
+        $this->transactionRequired();
+        self::requireValid(preg_match('/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/D',$id)===1
+            && trim($actor)!=='');
+        $this->lockEnrollments($id);
+        $grant=$this->query('SELECT c.case_id FROM pending_refund_case c
+            JOIN pending_refund_access a ON c.case_id=a.case_id
+            WHERE c.case_id=? AND a.actor_id=? AND a.can_manage=1 FOR UPDATE',[$id,$actor])->fetchColumn();
+        self::requireValid($grant===$id);
+        // Current read: do not rely on an earlier REPEATABLE READ snapshot.
+        // Lock contention must abort the owning transaction, not permit retry.
+        $candidates=$this->query("SELECT DISTINCT a.RESOURCE_ID FROM sif_audit_event a
+            WHERE a.RESOURCE_TYPE='REFUND_REGISTRATION_CASE'
+            AND JSON_UNQUOTE(JSON_EXTRACT(a.CHANGESET_JSON,'$.case.state'))='COMPLETED'
+            AND JSON_UNQUOTE(JSON_EXTRACT(a.CHANGESET_JSON,'$.case.input.decision_ref'))=?
+            AND NOT EXISTS (SELECT 1 FROM pending_refund_settlement s
+                WHERE s.registration_id=a.RESOURCE_ID AND s.case_id=?)
+            LIMIT 2 FOR UPDATE NOWAIT",['FAC044:'.$id,$id])->fetchAll(PDO::FETCH_COLUMN);
+        foreach ($candidates as $candidate) {
+            self::requireValid(is_string($candidate) && preg_match('/^[a-f0-9]{64}$/D',$candidate)===1);
+        }
+        $this->transactionRequired();
+        return $candidates;
+    }
+
+    /** Server-only recovery of a previously committed UC028 effect whose
+     * FAC044 settlement was interrupted. Expected registration comes from
+     * the original durable operation, never from a browser or new approval.
+     * Caller owns COMMIT and must roll back on every exception. Only after
+     * COMMIT may the original PREPARE be offered to shared recover/ACK.
+     * If already linked, use committedProjectionForSettlement/recoverSettlement.
+     */
+    public function reconcileUnlinkedRegistration(string $id,string $registration,array $identity,
+        string $name,array $config):string
+    {
+        $this->transactionRequired();
+        if (getenv('SIF_ENV')!=='development'
+            || getenv('SIF_PENDING_REFUNDS_DEV')!=='1'
+            || getenv('SIF_PENDING_REFUNDS_WRITE_DEV')!=='1'
+            || getenv('SIF_PENDING_REFUNDS_RECONCILE_DEV')!=='1'
+            || ($config['refund_registration']['enabled']??null)!==true
+            || ($config['refund_registration']['transitional_only']??null)!==true) {
+            throw new \\LogicException('Enabled transitional DEV reconciliation required');
+        }
+        $actor=$identity['actor_id']??null;
+        self::requireValid(is_string($actor) && trim($actor)!=='' && trim($name)!==''
+            && preg_match('/^[a-f0-9]{64}$/D',$registration)===1);
+        self::requireValid($this->unlinkedRegistrationCandidates($id,$actor)===[$registration]);
+        // Existing UC028 proof, exact own-lot CAS, settlement, event/outbox
+        // and shared PREPARE. No new REFUND, baseline or notification path.
+        $operation=$this->reconcile($id,$registration,$actor,$name,$config,true,$identity);
+        self::requireValid($operation!==null);
+        $this->transactionRequired();
+        return $operation;
+    }
+
     public function reconcile(string $id, string $registration, string $actor, string $name, array $config, bool $apply=true, array $identity=[]): ?string
     {
         $this->transactionRequired();
