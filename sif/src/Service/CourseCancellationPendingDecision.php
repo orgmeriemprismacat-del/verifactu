@@ -35,9 +35,15 @@ final class CourseCancellationPendingDecision
         try {
             $source = $reader->read($this->db, $enrollment, $commercialEvidence);
             $availability = PendingRefundCases::availabilityForLots($source, $held);
-        } catch (\DomainException | \Prisma\Sif\Exception\SifException) {
+        } catch (\DomainException | \Prisma\Sif\Exception\SifException $e) {
+            if (!$this->db->inTransaction() || !$web->inTransaction()) {
+                throw new \LogicException('Cancellation evidence transaction lost',0,$e);
+            }
             $availability = ['status'=>'REVIEW', 'reason'=>'UNVERIFIED_FUNDS',
                 'available_cents'=>0, 'available_by_lot'=>[]];
+        }
+        if (!$this->db->inTransaction() || !$web->inTransaction()) {
+            throw new \LogicException('Cancellation evidence transaction lost');
         }
         return ['enrollment_id'=>$enrollment, 'availability'=>$availability,
             'existing_reserved_by_lot'=>$held, 'invoice_diagnostics'=>$invoices,
