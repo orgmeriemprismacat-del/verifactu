@@ -361,7 +361,8 @@ final class TransitionalCourseChangeFunds
             || !self::uuid($event) || trim($actor)==='')
             throw new \DomainException('REVIEW: invalid cancellation identity');
         SensitiveDiscountPaymentFence::lockAndAssertIds($sif,[$origin,$destination]);
-        (new TransitionalEnrollmentPaymentProjection())->assertNoPending($sif,[$origin,$destination]);
+        $projector=new TransitionalEnrollmentPaymentProjection();
+        $projector->assertNoPending($sif,[$origin,$destination]);
         $queue=new PendingRefundCases($sif);
         if (!is_callable([$queue,'lockedCourseCancellation']))
             throw new \LogicException('FAC044 locked cancellation handoff unavailable');
@@ -385,6 +386,8 @@ final class TransitionalCourseChangeFunds
         if ($documents[$origin]!==$documents[$destination])
             throw new \DomainException('REVIEW: different academic student');
         $scope=TransitionalMassCourseChangeSelection::scope($handoff,$edition,$event,$version,$actor,$from,$to);
+        TransitionalMassCourseChangeSelection::assertBaseline($scope,
+            $projector->capturePreEffectBaseline($sif,$web,$ids),$queue->reservations($destination));
         $approved=$readApprovedSelection($sif,$web,$scope);
         self::locked($sif,$web);
         $selection=TransitionalMassCourseChangeSelection::validate($scope,$handoff['own'],$approved);
@@ -395,6 +398,17 @@ final class TransitionalCourseChangeFunds
         $commercialEvidence=TransitionalCourseChangePaymentGate::commercialEvidence($web,$evidenceProviders);
         $source=(new TransitionalEnrollmentFundSnapshot())->read($sif,$origin,$commercialEvidence,$destination);
         $view=PendingRefundCases::availabilityForLots($source,$held);
+        // Independent readers must not silently change the approved rows or holds.
+        self::locked($sif,$web);
+        foreach ($ids as $id) {
+            if (TransitionalEnrollmentCommercialEvidence::lockedIndividual($web,$id)!==$rows[$id])
+                throw new \DomainException('REVIEW: cancellation enrollment changed during evidence');
+        }
+        if ($queue->lockedCourseCancellation($edition,$origin,$event,$version,$actor)!==$handoff
+            ||$queue->reservations($origin)!==$held)
+            throw new \DomainException('REVIEW: cancellation reservation changed during evidence');
+        TransitionalMassCourseChangeSelection::assertBaseline($scope,
+            $projector->capturePreEffectBaseline($sif,$web,$ids),$queue->reservations($destination));
         return TransitionalMassCancellationFundPlan::resolution($edition,$origin,$event,$handoff['case'],$version,
             $source,$view,$held,$handoff['own'],'TRANSFER',$selection['selected'],$destination,$selection['retention_agreed']);
     }
