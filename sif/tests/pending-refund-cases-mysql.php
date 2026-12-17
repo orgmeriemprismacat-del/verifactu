@@ -105,6 +105,41 @@ try {
     $db->exec('ROLLBACK TO SAVEPOINT projection_fence_fixture');
     $db->exec('RELEASE SAVEPOINT projection_fence_fixture');
     expect044($q->reservations(10001234)[$lot]===10000);
+    // Two cases sharing a CHARGE lot: changing one must preserve the other.
+    // The first lot remains unchanged in a partial split (MySQL changed rows
+    // semantics); the second is reduced. Replay must not reduce again.
+    $db->exec('SAVEPOINT own_lot_fixture');
+    $otherId='cae00006-1234-4234-8234-012345678901';
+    $otherLot='cae00007-1234-4234-8234-012345678901';
+    $other=$q->reserve($otherId,'own-lot-resolution-fixture',$actor,'Fixture',$display,
+        [$lot=>['enrollment_id'=>10001234,'cents'=>1000],
+            $otherLot=>['enrollment_id'=>10001234,'cents'=>2000]],
+        [['actor_id'=>$actor,'manage'=>true,'decide'=>true]],true,
+        fn()=>['ledger_cents'=>14000,'web_cents'=>14000,'protected_cents'=>0,
+            'receipts_verified'=>true,'owner_verified'=>true,'eligible_lots'=>[$lot=>12000,$otherLot=>2000]]);
+    expect044($other===$otherId);
+    $readOwn=static function(string $case) use($db): array {
+        $stmt=$db->prepare('SELECT lot_uuid,reserved_cents FROM pending_refund_lot WHERE case_id=? ORDER BY lot_uuid');
+        $stmt->execute([$case]);
+        return array_map('intval',$stmt->fetchAll(PDO::FETCH_KEY_PAIR));
+    };
+    expect044($readOwn($id)===[$lot=>10000]);
+    $db->exec('SAVEPOINT own_lot_split');
+    $q->transition($actor,'Fixture',$otherId,1,'split','test',[1000,500]);
+    $q->transition($actor,'Fixture',$otherId,1,'split','test',[1000,500]);
+    expect044($readOwn($otherId)===[$lot=>1000,$otherLot=>500]);
+    expect044($readOwn($id)===[$lot=>10000]);
+    expect044($q->reservations(10001234)===[$lot=>11000,$otherLot=>500]);
+    $db->exec('ROLLBACK TO SAVEPOINT own_lot_split');
+    $db->exec('RELEASE SAVEPOINT own_lot_split');
+    $q->transition($actor,'Fixture',$otherId,1,'retain','test');
+    $q->transition($actor,'Fixture',$otherId,1,'retain','test');
+    expect044($readOwn($otherId)===[$lot=>0,$otherLot=>0]);
+    expect044($readOwn($id)===[$lot=>10000]);
+    expect044($q->reservations(10001234)===[$lot=>10000]);
+    $db->exec('ROLLBACK TO SAVEPOINT own_lot_fixture');
+    $db->exec('RELEASE SAVEPOINT own_lot_fixture');
+    expect044($q->reservations(10001234)===[$lot=>10000]);
     $db->exec('SAVEPOINT before_split');
     $q->transition($actor,'Fixture',$id,1,'split','test',[3500]);
     $q->transition($actor,'Fixture',$id,1,'split','test',[3500]);
