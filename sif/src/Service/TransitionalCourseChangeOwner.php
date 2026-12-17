@@ -26,7 +26,7 @@ final class TransitionalCourseChangeOwner
     {
         $locks=self::lockPlan($origin,$destination);
         if (getenv('SIF_ENV')!=='development'||$sif===$web||$sif->inTransaction()||$web->inTransaction()
-            ||!in_array($mode,['NEW','RECOVER'],true)||trim($key)!==$key||$key===''||strlen($key)>160
+            ||!in_array($mode,['NEW','RECOVER','ACADEMIC'],true)||trim($key)!==$key||$key===''||strlen($key)>160
             ||trim($actor)===''||($audit['actor_id']??null)!==$actor)
             throw new \LogicException('Invalid private course-change owner scope');
         $sessions=[];
@@ -83,9 +83,15 @@ final class TransitionalCourseChangeOwner
                     return $current+['event'=>$uuid];
                 };
                 $p=TransitionalCourseChangeFunds::approvedPartition($a+['event'=>$event],$event,$actor,$origin,$destination);
-                if ($mode==='RECOVER') {
+                if ($mode!=='NEW') {
+                    if ($mode==='ACADEMIC' && $p['reserve_parts']!==[])
+                        throw new \DomainException('REVIEW: FAC044 case reconciliation required before academic handoff');
                     $verified=$this->funds->inspectCommittedTransfer($db,$web,$event,$actor,$origin,$destination,
-                        $read,$evidenceProviders,$audit,$channelProof);
+                        $read,$evidenceProviders,$audit,$channelProof,$mode==='ACADEMIC');
+                    if ($mode==='ACADEMIC') {
+                        $verified=TransitionalCourseChangeAcademicHandoff::acknowledge($db,$web,$a+['event'=>$event],
+                            $p,$verified,$actor,$origin,$destination);
+                    }
                 } else {
                     $effect=$p['reserve_parts']===[]
                         ?$this->funds->transferApproved($db,$web,$event,$actor,$origin,$destination,$read,$evidenceProviders,$audit,$channelProof)
@@ -125,7 +131,7 @@ final class TransitionalCourseChangeOwner
 
     public static function assertDisposition(string $mode,bool $event,bool $anchor):void
     {
-        if (($mode==='NEW'&&!$event&&!$anchor)||($mode==='RECOVER'&&$event&&$anchor)) return;
+        if (($mode==='NEW'&&!$event&&!$anchor)||(in_array($mode,['RECOVER','ACADEMIC'],true)&&$event&&$anchor)) return;
         throw new \DomainException('REVIEW: inconsistent or already used course-change identity; reconcile before retry');
     }
 

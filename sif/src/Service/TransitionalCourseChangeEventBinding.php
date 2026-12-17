@@ -114,21 +114,22 @@ final class TransitionalCourseChangeEventBinding
     }
 
     public static function assertLocked(PDO $sif,array $approval,string $event,string $actor,
-        int $origin,int $destination):void
+        int $origin,int $destination,bool $academicHandoff=false):void
     {
         if (getenv('SIF_ENV')!=='development'||!$sif->inTransaction()
             ||$sif->getAttribute(PDO::ATTR_ERRMODE)!==PDO::ERRMODE_EXCEPTION)
             throw new \LogicException('Owning DEV event transaction required');
         $repo=new CourseChangeRepository(new UuidGenerator());
         $row=$repo->findByUuid($sif,$event,true);
-        self::assertRow($row,$approval,$event,$actor,$origin,$destination);
+        self::assertRow($row,$approval,$event,$actor,$origin,$destination,$academicHandoff);
         // No definitive planned effects may coexist with the transitional writer.
-        if ($repo->movements($sif,$event)!==[])
+        if ($repo->movements($sif,$event)!==[]||$repo->fiscalEffect($sif,$event)!==null)
             throw new \DomainException('REVIEW: definitive economic plan present');
         $phases=$repo->phases($sif,$event);
         $expected=[['CONFIRMATION','SUCCEEDED',['approval_sha256'=>self::digest($approval)]],
             ['EVENT','COMMITTED',['target_enrollment_id'=>$destination]]];
-        if (count($phases)!==count($expected))
+        $academic=$academicHandoff&&$row['STATUS']==='ACADEMIC_PENDING';
+        if (count($phases)!==count($expected)+($academic?1:0))
             throw new \DomainException('REVIEW: transitional event phase history differs');
         foreach ($expected as $i=>$phase) {
             $saved=$phases[$i];
@@ -137,6 +138,12 @@ final class TransitionalCourseChangeEventBinding
                 ||json_decode((string)($saved['DETAILS_JSON']??''),true,16,JSON_THROW_ON_ERROR)!==$phase[2])
                 throw new \DomainException('REVIEW: transitional event phase history differs');
         }
+        // The academic owner additionally compares the entire ACK payload
+        // with the locked shared journal before allowing any continuation.
+        if ($academic && (($phases[2]['PHASE']??null)!=='ECONOMIC'
+            ||($phases[2]['RESULT']??null)!=='ACKNOWLEDGED'
+            ||($phases[2]['ACTOR_ID']??null)!==$actor))
+            throw new \DomainException('REVIEW: missing academic handoff checkpoint');
     }
 
     /** Recheck the staged academic identity at every monetary entry.
@@ -153,7 +160,7 @@ final class TransitionalCourseChangeEventBinding
             $row=TransitionalEnrollmentCommercialEvidence::lockedIndividual($web,$id);
             if ($row['idpag']!==$approval['baseline'][$id]['idpag']
                 || ($beforeEffect && $row['payment_cents']!==$approval['baseline'][$id]['before_cents'])
-                || ($id===$origin && !in_array($row['state'],['0','1','C'],true))
+                || ($id===$origin && !in_array($row['state'],['0','1'],true))
                 || ($id===$destination && ($row['state']!=='0'||$row['price_cents']!==$approval['amounts']['price'])))
                 throw new \DomainException('REVIEW: staged WEB enrollment differs');
             $q=$web->prepare('SELECT ANY,MES,CURS,DNI FROM inscripcions WHERE ID=? FOR UPDATE');
@@ -170,13 +177,13 @@ final class TransitionalCourseChangeEventBinding
     }
 
     public static function assertRow(?array $row,array $approval,string $event,string $actor,
-        int $origin,int $destination):void
+        int $origin,int $destination,bool $academicHandoff=false):void
     {
         self::assertFiscalEnvelope($approval);
         if ($row===null||($approval['event']??null)!==$event||($approval['actor']??null)!==$actor
             ||($approval['origin']??null)!==$origin||($approval['destination']??null)!==$destination
             ||($row['UUID_EVENT']??null)!==$event||($row['ACTOR_ID']??null)!==$actor
-            ||($row['STATUS']??null)!=='ECONOMIC_PENDING'
+            ||!in_array($row['STATUS']??null,$academicHandoff?['ECONOMIC_PENDING','ACADEMIC_PENDING']:['ECONOMIC_PENDING'],true)
             ||($row['ECONOMIC_ACTION']??null)!=='TRANSITIONAL_FUNDS'||($row['FISCAL_ACTION']??null)!=='NONE'
             ||(string)($row['SOURCE_ENROLLMENT_ID']??'')!==(string)$origin
             ||(string)($row['TARGET_ENROLLMENT_ID']??'')!==(string)$destination
