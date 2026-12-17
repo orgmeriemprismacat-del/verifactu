@@ -175,12 +175,14 @@ final class TransitionalCourseChangeEventBinding
                     || !in_array($row['state'],$closedOrigin?['C']:['0','1'],true)))
                 || ($id===$destination && ($row['state']!=='0'||$row['price_cents']!==$approval['amounts']['price'])))
                 throw new \DomainException('REVIEW: staged WEB enrollment differs');
-            $q=$web->prepare('SELECT ANY,MES,CURS,DNI FROM inscripcions WHERE ID=? FOR UPDATE');
+            $q=$web->prepare('SELECT ID,IDPAG,ANY,MES,CURS,DNI,Grup,usuari,PERENNE,`INSC CURS` AS state,
+                DATA_BAIXA,QUI_BAIXA,MOTIU_BAIXA,CERTIFICAT FROM inscripcions WHERE ID=? FOR UPDATE');
             if (!$q->execute([$id])) throw new \RuntimeException('Course edition unavailable');
             $rows=$q->fetchAll(PDO::FETCH_ASSOC);
             if (count($rows)!==1 || [(int)$rows[0]['ANY'],(string)$rows[0]['MES'],(string)$rows[0]['CURS']]!==$edition
                 || !is_string($rows[0]['DNI'])||trim($rows[0]['DNI'])==='')
                 throw new \DomainException('REVIEW: course edition or student changed');
+            if ($id===$origin) TransitionalCourseChangeAcademicClosure::assertSource($approval,$rows[0],$closedOrigin);
             $documents[$id]=$rows[0]['DNI'];
         }
         if ($documents[$origin]!==$documents[$destination])
