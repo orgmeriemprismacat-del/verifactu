@@ -22,12 +22,13 @@ final class TransitionalCourseChangeOwner
      * After any exception discard both sessions and reconcile the original key.
      */
     public function run(PDO $sif,PDO $web,string $mode,string $key,string $actor,int $origin,int $destination,
-        \Closure $readOriginal,array $evidenceProviders,array $audit,\Closure $channelProof):array
+        \Closure $readOriginal,array $evidenceProviders,array $audit,\Closure $channelProof,?\Closure $finishMoodle=null):array
     {
         $locks=self::lockPlan($origin,$destination);
         if (getenv('SIF_ENV')!=='development'||$sif===$web||$sif->inTransaction()||$web->inTransaction()
-            ||!in_array($mode,['NEW','RECOVER','ACADEMIC','CLOSE_WEB'],true)||trim($key)!==$key||$key===''||strlen($key)>160
-            ||trim($actor)===''||($audit['actor_id']??null)!==$actor)
+            ||!in_array($mode,['NEW','RECOVER','ACADEMIC','CLOSE_WEB','FINISH_MOODLE'],true)||trim($key)!==$key||$key===''||strlen($key)>160
+            ||trim($actor)===''||($audit['actor_id']??null)!==$actor
+            ||(($mode==='FINISH_MOODLE')!==($finishMoodle!==null)))
             throw new \LogicException('Invalid private course-change owner scope');
         $sessions=[];
         foreach (['sif'=>$sif,'web'=>$web] as $kind=>$db) {
@@ -52,7 +53,7 @@ final class TransitionalCourseChangeOwner
             }
             if (!$web->beginTransaction()) throw new \RuntimeException('WEB transaction unavailable');
             $result=(new TransactionRunner($sif))->run(function(PDO $db) use ($web,$mode,$key,$actor,$origin,$destination,
-                $readOriginal,$evidenceProviders,$audit,$channelProof,$sessions,$held):array {
+                $readOriginal,$evidenceProviders,$audit,$channelProof,$sessions,$held,$finishMoodle):array {
                 SensitiveDiscountPaymentFence::lockAndAssertIds($db,[$origin,$destination]);
                 $repo=new CourseChangeRepository(new UuidGenerator());
                 $ids=[$origin,$destination];sort($ids,SORT_NUMERIC);
@@ -87,22 +88,28 @@ final class TransitionalCourseChangeOwner
                     // The economic checkpoint must already be committed before
                     // WEB closure. No SIF status change in CLOSE_WEB.
                     $closed=false;
-                    if ($mode==='CLOSE_WEB') {
+                    if (in_array($mode,['CLOSE_WEB','FINISH_MOODLE'],true)) {
                         if (($existing['STATUS']??null)!=='ACADEMIC_PENDING')
                             throw new \DomainException('REVIEW: committed academic checkpoint required');
                         $closed=TransitionalCourseChangeAcademicClosure::isClosed($web,$a+['event'=>$event]);
+                        if ($mode==='FINISH_MOODLE'&&!$closed)
+                            throw new \DomainException('REVIEW: committed WEB closure required before Moodle');
                     }
                     $verified=$this->funds->inspectCommittedTransfer($db,$web,$event,$actor,$origin,$destination,
-                        $read,$evidenceProviders,$audit,$channelProof,in_array($mode,['ACADEMIC','CLOSE_WEB'],true),$closed);
-                    if (in_array($mode,['ACADEMIC','CLOSE_WEB'],true)) {
+                        $read,$evidenceProviders,$audit,$channelProof,in_array($mode,['ACADEMIC','CLOSE_WEB','FINISH_MOODLE'],true),$closed);
+                    if (in_array($mode,['ACADEMIC','CLOSE_WEB','FINISH_MOODLE'],true)) {
                         $verified=TransitionalCourseChangeAcademicHandoff::acknowledge($db,$web,$a+['event'=>$event],
                             $p,$verified,$actor,$origin,$destination,$closed);
                     }
-                    if ($mode==='CLOSE_WEB') {
+                    if (in_array($mode,['CLOSE_WEB','FINISH_MOODLE'],true)) {
                         if (($verified['academic_handoff_reused']??null)!==true)
                             throw new \DomainException('REVIEW: original committed handoff required');
                         $verified=TransitionalCourseChangeAcademicClosure::close($db,$web,$a+['event'=>$event],
                             $verified,$closed);
+                        if ($mode==='FINISH_MOODLE') {
+                            $verified=TransitionalCourseChangeMoodleCheckpoint::finish($db,$web,$a+['event'=>$event],
+                                $verified,$finishMoodle);
+                        }
                         self::assertSessions($db,$web,$sessions,$held);
                         // No SIF mutation in this path. If either commit/response
                         // is uncertain, repeat CLOSE_WEB with the original key.
@@ -149,7 +156,7 @@ final class TransitionalCourseChangeOwner
 
     public static function assertDisposition(string $mode,bool $event,bool $anchor):void
     {
-        if (($mode==='NEW'&&!$event&&!$anchor)||(in_array($mode,['RECOVER','ACADEMIC','CLOSE_WEB'],true)&&$event&&$anchor)) return;
+        if (($mode==='NEW'&&!$event&&!$anchor)||(in_array($mode,['RECOVER','ACADEMIC','CLOSE_WEB','FINISH_MOODLE'],true)&&$event&&$anchor)) return;
         throw new \DomainException('REVIEW: inconsistent or already used course-change identity; reconcile before retry');
     }
 

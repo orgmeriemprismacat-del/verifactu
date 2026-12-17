@@ -17,7 +17,7 @@ final class TransitionalCourseChangeAcademicClosure
     public static function isClosed(PDO $web,array $approval):bool
     {
         $job=self::job($web,$approval);
-        return $job['phase']==='PAID_MOODLE_PENDING';
+        return in_array($job['phase'],['PAID_MOODLE_PENDING','PAID_MOODLE_ACKNOWLEDGED'],true);
     }
 
     public static function close(PDO $sif,PDO $web,array $approval,array $verified,bool $replay):array
@@ -36,7 +36,7 @@ final class TransitionalCourseChangeAcademicClosure
             throw new \DomainException('REVIEW: committed academic ACK required');
         TransitionalCourseChangeAcademicHandoff::assertCheckpoint($phases[2],$verified['academic_checkpoint'],$actor);
         $job=self::job($web,$approval);
-        if (($job['phase']==='PAID_MOODLE_PENDING')!==$replay)
+        if (in_array($job['phase'],['PAID_MOODLE_PENDING','PAID_MOODLE_ACKNOWLEDGED'],true)!==$replay)
             throw new \DomainException('REVIEW: WEB closure phase changed');
         // Cancellation must not race the paid change. Absence of the
         // cancellation schema is a missing prerequisite, not clearance.
@@ -72,7 +72,7 @@ final class TransitionalCourseChangeAcademicClosure
                 throw new \DomainException('REVIEW: WEB academic checkpoint CAS failed');
         }
         $saved=self::job($web,$approval);
-        if ($saved['phase']!=='PAID_MOODLE_PENDING'
+        if (!in_array($saved['phase'],['PAID_MOODLE_PENDING','PAID_MOODLE_ACKNOWLEDGED'],true)
             ||self::digest(json_decode((string)$saved['paid_academic'],true,16,JSON_THROW_ON_ERROR))!==self::digest($proof))
             throw new \DomainException('REVIEW: WEB academic checkpoint changed');
         $q=$web->prepare("SELECT ID,IDPAG,ANY,MES,CURS,Grup,usuari,PERENNE,\x60INSC CURS\x60 AS state,
@@ -81,7 +81,7 @@ final class TransitionalCourseChangeAcademicClosure
         $rows=$q->fetchAll(PDO::FETCH_ASSOC);
         if (count($rows)!==1) throw new \DomainException('REVIEW: WEB close readback absent');
         self::assertSource($approval,$rows[0],true);
-        return array_replace($verified,['status'=>'PAID_MOODLE_PENDING','web_close_reused'=>$replay]);
+        return array_replace($verified,['status'=>$saved['phase'],'web_close_reused'=>$replay]);
     }
 
     private static function job(PDO $web,array $a):array
@@ -106,7 +106,7 @@ final class TransitionalCourseChangeAcademicClosure
             ||!self::sha($academic['source_identity_sha256']??null)
             ||!self::sha($academic['moodle_plan_sha256']??null)
             ||!self::sha($academic['preparation_request_hash']??null)||!self::sha($academic['preparation_snapshot_hash']??null)
-            ||!in_array($job['phase']??null,['PAID_DESTINATION_STAGED','PAID_MOODLE_PENDING'],true)
+            ||!in_array($job['phase']??null,['PAID_DESTINATION_STAGED','PAID_MOODLE_PENDING','PAID_MOODLE_ACKNOWLEDGED'],true)
             ||(string)($job['source_id']??'')!==(string)$origin||(string)($job['target_id']??'')!==(string)$dest
             ||($job['actor']??null)!==$a['actor']
             ||(string)($job['old_idpag']??'')!==(string)$a['baseline'][$origin]['idpag']

@@ -84,6 +84,57 @@ final class IntranetCourseChangeMoodle
         return $plan;
     }
 
+    /** Existing executor plus independent post-commit readback. On an
+     * acknowledged replay no deletion is allowed, even if access reappeared.
+     * The paid owner supplies the exact durable plan and the private user.
+     */
+    public function finishVerified(array $plan,string $user,bool $acknowledged):array
+    {
+        if (getenv('SIF_ENV')!=='development') throw new RuntimeException('Entorn incorrecte',403);
+        if (!array_is_list($plan)||count($plan)>2||($plan!==[]&&trim($user)===''))
+            throw new RuntimeException('Pla Moodle invàlid',409);
+        $seen=[];
+        foreach ($plan as $entry) {
+            if (!is_array($entry)||!array_is_list($entry)||count($entry)!==3
+                ||!in_array($entry[0],['CURRENT','OLD'],true)||!is_string($entry[1])||trim($entry[1])===''
+                ||isset($seen[$entry[1]])||!is_array($entry[2]))
+                throw new RuntimeException('Pla Moodle ambigu',409);
+            foreach (['membership','assignment','student','course'] as $field) {
+                if (!is_int($entry[2][$field]??null)&&!is_string($entry[2][$field]??null))
+                    throw new RuntimeException('Identitat Moodle invàlida',409);
+                if (!preg_match('/^[1-9][0-9]{0,18}$/D',(string)$entry[2][$field]))
+                    throw new RuntimeException('Identitat Moodle invàlida',409);
+            }
+            if (($entry[2]['enrol']??null)!=='manual'||($entry[2]['shortname']??null)!=='student'
+                ||($entry[2]['component']??null)!==''||(string)($entry[2]['deleted']??'')!=='0')
+                throw new RuntimeException('Matrícula Moodle no admissible',409);
+            $seen[$entry[1]]=true;
+        }
+        if (!$acknowledged) $this->finish($plan,$user);
+        $confirmed=[];
+        foreach ($plan as [$campus,$room,$expected]) {
+            $db=$this->connect($campus);
+            try {
+                if (!$db->begin_transaction()) throw new RuntimeException('Lectura Moodle no disponible',409);
+                if ($this->lookup($db,$room,$user,true)!==null)
+                    throw new RuntimeException('Accés Moodle encara present',409);
+                $left=$db->execute_query('SELECT
+                    EXISTS(SELECT 1 FROM mdl_user_enrolments WHERE id=?) OR
+                    EXISTS(SELECT 1 FROM mdl_role_assignments WHERE id=?)',
+                    [$expected['membership'],$expected['assignment']])->fetch_row();
+                if (count($left)!==1||(int)$left[0]!==0||!$db->commit())
+                    throw new RuntimeException('Absència Moodle no acreditada',409);
+                $confirmed[]=['campus'=>$campus,'room'=>$room,'membership'=>(string)$expected['membership'],
+                    'assignment'=>(string)$expected['assignment'],'student'=>(string)$expected['student'],
+                    'course'=>(string)$expected['course']];
+            } catch (Throwable $e) {
+                try { $db->rollback(); } catch (Throwable) {}
+                throw $e;
+            } finally { $db->close(); }
+        }
+        return $confirmed;
+    }
+
     public function finish(array $plan, string $user): void
     {
         foreach ($plan as [$campus, $room, $expected]) {
@@ -107,7 +158,7 @@ final class IntranetCourseChangeMoodle
                         if ($db->affected_rows !== 1) throw new RuntimeException('Conflicte Moodle', 409);
                     }
                 }
-                $db->commit();
+                if (!$db->commit()) throw new RuntimeException('Confirmació Moodle incerta',409);
             } catch (Throwable $e) {
                 $db->rollback();
                 throw $e;

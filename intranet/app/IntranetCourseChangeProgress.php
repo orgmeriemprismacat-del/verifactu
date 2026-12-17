@@ -61,7 +61,7 @@ final class IntranetCourseChangeProgress
         }
         if ((int)$r['target_ok']!==1 || $r['source_state']!=='C'
             || (int)$r['target_id']===(int)$r['source_id'] || (!$origin && (int)$r['target_id']!==$id)) return 'REVIEW';
-        if (in_array($r['phase'],['MOODLE_PENDING','PAID_MOODLE_PENDING'],true)) return $r['phase'];
+        if (in_array($r['phase'],['MOODLE_PENDING','PAID_MOODLE_PENDING','PAID_MOODLE_ACKNOWLEDGED'],true)) return $r['phase'];
         return $origin && $r['phase']==='COMPLETE' ? 'COMPLETE' : 'REVIEW';
     }
 }
