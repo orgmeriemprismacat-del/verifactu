@@ -86,17 +86,34 @@ final class CourseDestinationConsent
         $selected=null;
         // Reuse the same commercial evidence and snapshot. Capture the
         // selected lot's private anchors in-memory only, never in the ledger.
-        $evidence=new TransitionalEnrollmentCommercialEvidence($web,$protection,
+        $evidence=new TransitionalEnrollmentCommercialEvidence($web,
+            static function(PDO $db,PDO $legacy,array $from) use ($protection):array {
+                self::locked($db,$legacy);
+                try {
+                    $proof=$protection($db,$legacy,$from);
+                } finally {
+                    self::locked($db,$legacy);
+                }
+                return is_array($proof)?$proof:[];
+            },
             static function(PDO $db,PDO $legacy,string $id,array $root,array $from,?array $to)
                 use ($receiptReader,$lot,&$selected):array {
                 if ($to!==null) throw new \LogicException('Unexpected transfer in consent capture');
-                $proof=$receiptReader($db,$legacy,$id,$root,$from);
+                self::locked($db,$legacy);
+                try {
+                    $proof=$receiptReader($db,$legacy,$id,$root,$from);
+                } finally {
+                    self::locked($db,$legacy);
+                }
                 if ($id===$lot) $selected=['root'=>$root,'source'=>$from,'proof'=>$proof];
                 unset($proof['_private_receipt']);
                 return $proof;
             });
-        $view=(new TransitionalEnrollmentFundSnapshot())->read($sif,$sourceId,$evidence);
-        self::locked($sif,$web);
+        try {
+            $view=(new TransitionalEnrollmentFundSnapshot())->read($sif,$sourceId,$evidence);
+        } finally {
+            self::locked($sif,$web);
+        }
         if (!is_array($selected)||$selected['source']!==$source
             ||($view['receipts_verified']??null)!==true
             ||($view['ledger_cents']??null)!==$source['payment_cents']
@@ -219,15 +236,22 @@ final class CourseDestinationConsent
     private function currentProof(PDO $sif,PDO $web,array $scope,string $request):array
     {
         $key=self::digest($scope);
-        $destination=($this->destinationAuthority)($sif,$web,$scope);
         self::locked($sif,$web);
+        try {
+            $destination=($this->destinationAuthority)($sif,$web,$scope);
+        } finally {
+            self::locked($sif,$web);
+        }
         if (!is_array($destination)||($destination['verified']??null)!==true
             ||($destination['scope_hash']??null)!==$key
             ||($destination['owner_key']??null)!==$scope['owner_key']
             ||!CourseReceiptOwnershipJournal::sha($destination['proof_hash']??null))
             throw new \DomainException('REVIEW: destination owner independently unverified');
-        $consent=($this->consentAuthority)($sif,$web,$scope,$request);
-        self::locked($sif,$web);
+        try {
+            $consent=($this->consentAuthority)($sif,$web,$scope,$request);
+        } finally {
+            self::locked($sif,$web);
+        }
         $identity=$consent['identity']??null;
         if (!is_array($consent)||($consent['verified']??null)!==true
             ||($consent['purpose']??null)!==self::PURPOSE||($consent['request_id']??null)!==$request
