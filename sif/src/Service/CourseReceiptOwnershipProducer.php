@@ -35,9 +35,7 @@ final class CourseReceiptOwnershipProducer
                 'coverage_fingerprint'=>$global['snapshot_fingerprint']];
             $context=['action'=>'ISSUE','request_id'=>$request,'scope'=>$scope,'proof_reference'=>$proofReference];
             $this->grant($db,$actor,'ISSUE',$context);
-            $proof=($this->verifiedProof)($db,$actor,$context);
-            CourseReceiptOwnershipJournal::transaction($db);
-            (new ManualFirstFractionRuntimeDatabaseGuard())->assertStillSafeTarget($db,'development');
+            $proof=$this->readProof($db,$actor,$context);
             $now=CourseReceiptOwnershipJournal::clock($db);
             $fields=self::approvedFields($proof,$scope,$proofReference,$now);
             $ref=CourseReceiptOwnershipJournal::reference($order,$enrollment);
@@ -97,9 +95,7 @@ final class CourseReceiptOwnershipProducer
                 'certificate_fingerprint'=>$expectedFingerprint,'issue_event'=>$history['issue_event'],
                 'proof_reference'=>$revocationProofReference];
             $this->grant($db,$actor,'REVOKE',$context);
-            $proof=($this->verifiedProof)($db,$actor,$context);
-            CourseReceiptOwnershipJournal::transaction($db);
-            (new ManualFirstFractionRuntimeDatabaseGuard())->assertStillSafeTarget($db,'development');
+            $proof=$this->readProof($db,$actor,$context);
             if (!is_array($proof)||($proof['verified']??null)!==true
                 ||($proof['context']??null)!==$context
                 ||!CourseReceiptOwnershipJournal::sha($proof['proof_hash']??null))
@@ -138,8 +134,7 @@ final class CourseReceiptOwnershipProducer
         self::identity($request,$actor,$enrollment);
         if (getenv('SIF_ENV')!=='development'||!in_array($operation,['ISSUE','REVOKE'],true)
             ||!self::reference($proofReference)) throw new \DomainException('Invalid certificate reconciliation scope');
-        CourseReceiptOwnershipJournal::transaction($db);
-        (new ManualFirstFractionRuntimeDatabaseGuard())->assertStillSafeTarget($db,'development');
+        CourseReceiptOwnershipJournal::assertEvidenceSifConnection($db);
         $ref=CourseReceiptOwnershipJournal::reference($order,$enrollment);
         $context=['action'=>'RECONCILE','request_id'=>$request,'enrollment_id'=>$enrollment,
             'receipt_reference'=>$order,'operation'=>$operation,'proof_reference'=>$proofReference];
@@ -161,8 +156,7 @@ final class CourseReceiptOwnershipProducer
                 throw new \DomainException('REVIEW: revocation reconciliation identity differs');
             $event=$revoked['event'];
         }
-        CourseReceiptOwnershipJournal::transaction($db);
-        (new ManualFirstFractionRuntimeDatabaseGuard())->assertStillSafeTarget($db,'development');
+        CourseReceiptOwnershipJournal::assertEvidenceSifConnection($db);
         return ['status'=>'RECORDED','operation'=>$operation,'audit_event'=>$event,
             'certificate_fingerprint'=>CourseReceiptOwnershipJournal::fingerprint($row),
             'lifecycle_state'=>$revoked!==null?'REVOKED':($history['active']?'UNEXPIRED':'EXPIRED'),
@@ -196,10 +190,23 @@ final class CourseReceiptOwnershipProducer
     {
         // Only a private authenticated authority may bind an action to this
         // exact receipt/actor/request. Roles from a browser are not accepted.
-        $allowed=($this->authorize)($db,$actor,$action,$context);
-        CourseReceiptOwnershipJournal::transaction($db);
-        (new ManualFirstFractionRuntimeDatabaseGuard())->assertStillSafeTarget($db,'development');
+        CourseReceiptOwnershipJournal::assertEvidenceSifConnection($db);
+        try {
+            $allowed=($this->authorize)($db,$actor,$action,$context);
+        } finally {
+            CourseReceiptOwnershipJournal::assertEvidenceSifConnection($db);
+        }
         if ($allowed!==true) throw new \DomainException('Owner certificate grant absent');
+    }
+
+    private function readProof(PDO $db,string $actor,array $context):mixed
+    {
+        CourseReceiptOwnershipJournal::assertEvidenceSifConnection($db);
+        try {
+            return ($this->verifiedProof)($db,$actor,$context);
+        } finally {
+            CourseReceiptOwnershipJournal::assertEvidenceSifConnection($db);
+        }
     }
 
     private static function lockedRow(PDO $db,string $order,int $id):?array
