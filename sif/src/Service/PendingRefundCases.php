@@ -745,12 +745,12 @@ final class PendingRefundCases
         self::requireValid(is_string($registration) && preg_match('/^[a-f0-9]{64}$/D',$registration)===1);
         // Discovery only: the shared load() verifies the complete causal journal.
         // Never reconstruct an operation hash from the amount or residual lots.
-        $matches=$this->query("SELECT DISTINCT CORRELATION_ID FROM sif_audit_event
+        $operationMatches=$this->query("SELECT DISTINCT CORRELATION_ID FROM sif_audit_event
             WHERE RESOURCE_TYPE='TRANSITIONAL_FUND_PROJECTION'
             AND ACTION='FUND_PROJECTION_PREPARED' AND RESULT='PENDING'
             AND JSON_UNQUOTE(JSON_EXTRACT(CHANGESET_JSON,'$.refund_case_id'))=?
             LIMIT 2",[$registration])->fetchAll(PDO::FETCH_COLUMN);
-        $operation=self::uniquePreparedOperation($matches);
+        $operation=self::uniquePreparedOperation($operationMatches);
         $state=(new TransitionalEnrollmentPaymentProjection())->load($this->db,$operation,false);
         self::requireValid($state!==null);
         $plan=$state['plan'];
