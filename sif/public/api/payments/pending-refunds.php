@@ -48,7 +48,9 @@ try {
         exit;
     }
     $registration=in_array($cmd['action']??null,['preview_registration','confirm_registration'],true);
-    if (!$registration) $db->beginTransaction();
+    if (!$registration && ($db->beginTransaction()!==true || !$db->inTransaction())) {
+        throw new RuntimeException('FAC044 transaction start uncertain');
+    }
     $receipt=in_array($cmd['action']??null,['review_receipt','link_receipt','receipt_part'],true);
     if ($receipt || $registration) {
         $config=RefundRegistrationConfiguration::fromEnvironment($base);
@@ -81,7 +83,9 @@ try {
     } else {
         $result=['ok'=>true]+$service->page($actor,$cmd['after']??'',($cmd['view']??'')==='summary');
     }
-    if (!$registration) $db->commit();
+    if (!$registration && (!$db->inTransaction() || $db->commit()!==true || $db->inTransaction())) {
+        throw new RuntimeException('FAC044 commit uncertain; reconcile original action');
+    }
     // The operation ID is only for a trusted post-commit orchestrator with
     // fresh WEB/SIF sessions and the shared fence. V5 receives no new fields.
     if (isset($result['review'])) {
@@ -89,6 +93,14 @@ try {
     }
     JsonResponse::send($result,200);
 } catch (Throwable $e) {
-    if (isset($db) && $db->inTransaction()) $db->rollBack();
+    try {
+        if (isset($db) && $db->inTransaction() && ($db->rollBack()!==true || $db->inTransaction())) {
+            throw new RuntimeException('FAC044 rollback uncertain');
+        }
+    } catch (Throwable $cleanup) {
+        // Never send a success response or retry a mutation on this session.
+        JsonResponse::send(['ok'=>false],503);
+        return;
+    }
     JsonResponse::send(['ok'=>false],$e instanceof DomainException ? 409 : 503);
 }
