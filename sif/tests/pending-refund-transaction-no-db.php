@@ -2,6 +2,7 @@
 declare(strict_types=1);
 
 use Prisma\Sif\Service\PendingRefundRegistration as Bridge;
+use Prisma\Sif\Service\PendingRefundCases as Cases;
 require dirname(__DIR__).'/src/autoload.php';
 
 final class Fac044TxProbe extends PDO
@@ -15,11 +16,16 @@ final class Fac044TxProbe extends PDO
     public string $session='17';
     public string $database='sif_dev';
     public string $driver='mysql';
+    public int $errmode=PDO::ERRMODE_EXCEPTION;
+    public bool $persistent=false;
     public bool $lostResponse=false;
     public function __construct() {}
     public function inTransaction():bool { return $this->active; }
     public function getAttribute(int $attribute):mixed {
-        return match($attribute) { PDO::ATTR_DRIVER_NAME=>$this->driver,default=>throw new LogicException('Unexpected attribute') };
+        return match($attribute) {
+            PDO::ATTR_DRIVER_NAME=>$this->driver, PDO::ATTR_ERRMODE=>$this->errmode,
+            PDO::ATTR_PERSISTENT=>$this->persistent, default=>throw new LogicException('Unexpected attribute'),
+        };
     }
     private function effect(string $name,bool $next):bool
     {
@@ -146,4 +152,82 @@ try {
         rejectFac044(fn()=>invokeFac044('assertFencedSessionIdentity',$a,$b,$identity),LogicException::class);++$count;
     }
 } finally {putenv($env===false?'SIF_ENV':'SIF_ENV='.$env);}
+// Test the actual bridge helper, not a reconstruction of its finally.
+foreach ([true,false,'result'] as $value) {
+    $rechecks=0;
+    $result=invokeFac044('withOwnerRecheck',static fn()=>$value,
+        static function() use(&$rechecks):void { ++$rechecks; });
+    checkFac044($result===$value && $rechecks===1); ++$count;
+}
+foreach ([false,true] as $lost) {
+    $rechecks=0;
+    $work=static function() use($primary):never { throw $primary; };
+    $checkpoint=static function() use($lost,&$rechecks):void {
+        ++$rechecks;
+        if ($lost) throw new LogicException('fixture replaced connection');
+    };
+    $e=rejectFac044(fn()=>invokeFac044('withOwnerRecheck',$work,$checkpoint),
+        $lost?RuntimeException::class:DomainException::class);
+    checkFac044($rechecks===1 && ($lost?$e->getPrevious()===$primary:$e===$primary)); ++$count;
+}
+$checkpointFailure=new LogicException('fixture lost owner after successful operation');
+$e=rejectFac044(fn()=>invokeFac044('withOwnerRecheck',static fn()=>['registered'=>true],
+    static function() use($checkpointFailure):never { throw $checkpointFailure; }));
+checkFac044($e->getPrevious()===$checkpointFailure); ++$count;
+
+// Recovery is allowed on clean disposable DEV sessions only, and the same
+// physical owner must persist even when the shared projector reuses ACK.
+$gates=['SIF_ENV'=>'development','SIF_PENDING_REFUNDS_DEV'=>'1','SIF_PENDING_REFUNDS_WRITE_DEV'=>'1',
+    'SIF_PENDING_REFUNDS_RECONCILE_DEV'=>'1'];
+$old=[];
+foreach ($gates as $key=>$value) { $old[$key]=getenv($key); putenv("$key=$value"); }
+try {
+    $config=['refund_registration'=>['enabled'=>true,'transitional_only'=>true]];
+    $ownerMethod=new ReflectionMethod(Cases::class,'freshRecoveryOwner');
+    $fresh=static function():array {
+        $s=new Fac044TxProbe();$w=new Fac044TxProbe();$w->database='web_dev';$w->session='18';
+        return [$s,$w];
+    };
+    [$s,$w]=$fresh();
+    $owner=$ownerMethod->invoke(null,$s,$w,$config);
+    checkFac044($owner===['17','18'] && $s->calls===[] && $w->calls===[]); ++$count;
+    foreach (['production_sif','production_web','wrong_driver','persistent','errmode','sif_tx','web_tx','same_pdo','disabled'] as $mode) {
+        [$s,$w]=$fresh();$cfg=$config;
+        if ($mode==='production_sif') $s->database='factures';
+        if ($mode==='production_web') $w->database='gestio';
+        if ($mode==='wrong_driver') $w->driver='sqlite';
+        if ($mode==='persistent') $w->persistent=true;
+        if ($mode==='errmode') $s->errmode=PDO::ERRMODE_SILENT;
+        if ($mode==='sif_tx') $s->active=true;
+        if ($mode==='web_tx') $w->active=true;
+        if ($mode==='same_pdo') $w=$s;
+        if ($mode==='disabled') $cfg['refund_registration']['transitional_only']=false;
+        rejectFac044(fn()=>$ownerMethod->invoke(null,$s,$w,$cfg),LogicException::class);
+        checkFac044($s->calls===[] && $w->calls===[]); ++$count;
+    }
+    // Exercise both public recovery entry points: reject the DEV/production
+    // mismatch before loading a settlement, journal or shared projector.
+    foreach (['recoverSettlement','recoverCommittedProjection'] as $method) {
+        [$s,$w]=$fresh(); $w->database='gestio';
+        $id='12345678-1234-1234-1234-123456789abc';
+        $arg=$method==='recoverSettlement'?2:str_repeat('a',64);
+        $e=rejectFac044(fn()=>Cases::$method($s,$w,$id,$arg,['actor_id'=>'fixture'],$config,
+            static fn()=>throw new LogicException('Fence must not run')),LogicException::class);
+        checkFac044($e->getMessage()==='Refund owner physical DEV context lost'
+            && $s->calls===[] && $w->calls===[]); ++$count;
+    }
+    foreach (['sif_session','web_session','sif_schema','web_schema'] as $mode) {
+        [$s,$w]=$fresh();
+        $e=rejectFac044(fn()=>invokeFac044('withOwnerRecheck',static function() use($s,$w,$mode):array {
+            if ($mode==='sif_session') $s->session='19';
+            if ($mode==='web_session') $w->session='19';
+            if ($mode==='sif_schema') $s->database='factures';
+            if ($mode==='web_schema') $w->database='gestio';
+            return ['status'=>'ACKNOWLEDGED'];
+        },static fn()=>Bridge::assertDevSessionIdentity($s,$w,$owner)));
+        checkFac044($e->getPrevious() instanceof LogicException && $s->calls===[] && $w->calls===[]); ++$count;
+    }
+} finally {
+    foreach ($old as $key=>$value) putenv($value===false?$key:"$key=$value");
+}
 echo "PASS FAC044 transaction and owner checkpoints: $count checks\n";
