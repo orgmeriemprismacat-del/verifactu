@@ -36,7 +36,25 @@ try {
         $display,[],[],static fn()=>throw new LogicException('No monetary reader expected'));
     $unpaid=fn()=>$q->reserveCancellation('fixture-event',10001234,'NO_PAYMENT',0,0,$id,$actor,'Fixture',
         $display,[],[],static fn()=>throw new LogicException('No monetary reader expected'));
-    expect044($keep()===null && $unpaid()===null);
+    // Invoke the DEV-only producer contract against the isolated sif_test
+    // transaction; never change connection, configuration or feature gates.
+    $edition='fixture-cancelled-edition';
+    $massDisplay=['origin'=>'Anul·lació de curs','cancelled_edition'=>$edition,
+        'cancellation_date'=>'2026-12-17','fiscal_status'=>'NOT_REQUIRED','reason'=>'Fixture']+$display;
+    $massNoCase=static function() use($q,$edition,$actor,$id,$massDisplay): ?string {
+        $env=getenv('SIF_ENV');
+        putenv('SIF_ENV=development');
+        try {
+            return $q->reserveCourseCancellation(10001234,$edition,$actor,'Fixture',
+                static fn()=>['approved'=>true,'enrollment_id'=>10001234,'edition'=>$edition,
+                    'display'=>$massDisplay,'lots'=>[],'grants'=>[],'released_cents'=>0,
+                    'case_id'=>$id,'cancellation_date'=>'2026-12-17','fiscal_status'=>'NOT_REQUIRED'],
+                static fn()=>throw new LogicException('No monetary reader expected'));
+        } finally {
+            putenv($env===false?'SIF_ENV':'SIF_ENV='.$env);
+        }
+    };
+    expect044($keep()===null && $unpaid()===null && $massNoCase()===null);
     $plan=TransitionalEnrollmentPaymentProjection::plan('REFUND',[
         ['movement_uuid'=>'cae00005-1234-4234-8234-012345678901','origin'=>10001234,'destination'=>null,'cents'=>100],
     ],[10001234=>['idpag'=>10001235,'before_cents'=>10000]],str_repeat('b',64));
@@ -48,8 +66,9 @@ try {
     $prepare=$audit->append($db,$envelope+['action'=>'FUND_PROJECTION_PREPARED','result'=>'PENDING']);
     reject044($keep);
     reject044($unpaid);
+    reject044($massNoCase);
     $audit->append($db,$envelope+['action'=>'FUND_PROJECTION_ACK','result'=>'APPLIED','causation_id'=>$prepare]);
-    expect044($keep()===null && $unpaid()===null);
+    expect044($keep()===null && $unpaid()===null && $massNoCase()===null);
     // An earlier decision cannot be silently replaced with a no-case decision,
     // even after its reserve was released and no money remains held.
     expect044($create('BAIXA:10001234:fixture-event')===$id);
@@ -59,11 +78,25 @@ try {
     reject044($keep);
     reject044($unpaid);
     $db->exec('ROLLBACK TO SAVEPOINT no_case_fixture');
+    // The same mass cancellation identity cannot disappear, even after
+    // an agreed retention has reduced all own lot rows to zero.
+    $massKey='ANUL_CURS:'.hash('sha256',json_encode([$edition,10001234],JSON_THROW_ON_ERROR));
+    expect044($q->reserve($id,$massKey,$actor,'Fixture',$massDisplay,
+        [$lot=>['enrollment_id'=>10001234,'cents'=>10000]],
+        [['actor_id'=>$actor,'manage'=>true,'decide'=>true]],true,
+        fn()=>['ledger_cents'=>10000,'web_cents'=>10000,'protected_cents'=>0,
+            'receipts_verified'=>true,'owner_verified'=>true,'eligible_lots'=>[$lot=>10000]])===$id);
+    reject044($massNoCase);
+    $q->transition($actor,'Fixture',$id,1,'retain','Acord acreditat: fixture · Justificació: test');
+    expect044($q->reservations(10001234)===[]);
+    reject044($massNoCase);
+    $db->exec('ROLLBACK TO SAVEPOINT no_case_fixture');
     $db->exec('RELEASE SAVEPOINT no_case_fixture');
     expect044($create('source')===$id && $create('source')===$id);
     // A different origin's reservation cannot be ignored either.
     reject044($keep);
     reject044($unpaid);
+    reject044($massNoCase);
     reject044(fn()=>$create('overspend'));
     expect044($q->inbox($actor.'-other')===[]);
     reject044(fn()=>$q->transition($actor.'-other','Other',$id,1,'retain','test'));
