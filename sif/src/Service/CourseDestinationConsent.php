@@ -234,9 +234,11 @@ final class CourseDestinationConsent
         if ($consent['valid_until']<=CourseReceiptOwnershipJournal::clock($sif))
             throw new \DomainException('REVIEW: consent expired');
         self::locked($sif,$web);
-        return ['version'=>1,'request_id'=>$request,'scope_hash'=>$key,'destination_proof_hash'=>$destination['proof_hash'],
+        return ['version'=>2,'request_id'=>$request,'scope_hash'=>$key,'destination_proof_hash'=>$destination['proof_hash'],
             'consent_proof_hash'=>$consent['proof_hash'],'identity_hash'=>$identity->fingerprint(),
-            'actor_id'=>$identity->actorId(),'valid_until'=>$consent['valid_until']];
+            'actor_id'=>$identity->actorId(),'valid_until'=>$consent['valid_until'],
+            // Preserve canonical bytes inside JSON; MySQL may reorder nested objects.
+            'scope_json'=>json_encode($scope,JSON_THROW_ON_ERROR)];
     }
 
     /** Reload the exact audit envelope; no missing/ambiguous record is consent. */
@@ -268,7 +270,12 @@ final class CourseDestinationConsent
             throw new \DomainException('REVIEW: invalid consent audit envelope');
         try {$p=json_decode($row['CHANGESET_JSON'],true,16,JSON_THROW_ON_ERROR);}
         catch (\JsonException $e) {throw new \DomainException('REVIEW: invalid consent payload',0,$e);}
-        if (!is_array($p)||count($p)!==8||($p['version']??null)!==1||($p['request_id']??null)!==$row['REQUEST_ID']||($p['scope_hash']??null)!==$key
+        // V1 remains readable for historical ACK with the original scope;
+        // it cannot establish a durable ancestry without that scope.
+        $version=is_array($p)?($p['version']??null):null;
+        if (!is_array($p)||!in_array($version,[1,2],true)||count($p)!==($version===2?9:8)
+            ||($version===2&&($p['scope_json']??null)!==json_encode($scope,JSON_THROW_ON_ERROR))
+            ||($p['request_id']??null)!==$row['REQUEST_ID']||($p['scope_hash']??null)!==$key
             ||!CourseReceiptOwnershipJournal::sha($p['destination_proof_hash']??null)
             ||!CourseReceiptOwnershipJournal::sha($p['consent_proof_hash']??null)
             ||$p['destination_proof_hash']===$p['consent_proof_hash']
@@ -280,9 +287,55 @@ final class CourseDestinationConsent
         $ordered=[];
         foreach (['version','request_id','scope_hash','destination_proof_hash','consent_proof_hash','identity_hash','actor_id','valid_until'] as $k)
             $ordered[$k]=$p[$k];
+        if ($version===2) $ordered['scope_json']=$p['scope_json'];
         if (($row['AFTER_HASH']??null)!==self::digest($ordered))
             throw new \DomainException('REVIEW: consent audit digest changed');
         return ['event'=>$row['UUID_EVENT'],'request'=>$row['REQUEST_ID'],'proof'=>$ordered];
+    }
+
+    /**
+     * Private historical lookup by the consent UUID persisted by the future
+     * transfer caller. Returns capture evidence ONLY, never a proof of
+     * consumption, current consent, or continued ownership. Caller owns FLOW,
+     * authorization and the SIF transaction. Not an HTTP or browser method.
+     */
+    public function historicalCaptureLocked(PDO $sif,string $event):array
+    {
+        if (getenv('SIF_ENV')!=='development'||!CourseReceiptOwnershipJournal::uuid($event))
+            throw new \DomainException('Invalid historical consent reference');
+        CourseReceiptOwnershipJournal::transaction($sif);
+        $guard=new ManualFirstFractionRuntimeDatabaseGuard();
+        $guard->assertStillSafeTarget($sif,'development');
+        $q=$sif->prepare('SELECT UUID_EVENT,REQUEST_ID,CORRELATION_ID,CAUSATION_ID,ACTION,RESULT,
+            RESOURCE_TYPE,RESOURCE_ID,SOURCE_ENVIRONMENT,ACTOR_ID,BEFORE_HASH,AFTER_HASH,CHANGESET_JSON
+            FROM sif_audit_event WHERE RESOURCE_TYPE=? AND UUID_EVENT=? LIMIT 2 FOR UPDATE');
+        if (!$q instanceof \PDOStatement||!$q->execute([self::RESOURCE,$event]))
+            throw new \RuntimeException('Historical consent lookup unavailable');
+        $rows=$q->fetchAll(PDO::FETCH_ASSOC);
+        if (count($rows)!==1||($rows[0]['UUID_EVENT']??null)!==$event
+            ||!is_string($rows[0]['CHANGESET_JSON']??null)||strlen($rows[0]['CHANGESET_JSON'])>4096)
+            throw new \DomainException('REVIEW: missing or ambiguous historical consent');
+        try {
+            $p=json_decode($rows[0]['CHANGESET_JSON'],true,16,JSON_THROW_ON_ERROR);
+            if (!is_array($p)||($p['version']??null)!==2||!is_string($p['scope_json']??null))
+                throw new \DomainException('REVIEW: original consent scope not durable');
+            $scope=json_decode($p['scope_json'],true,16,JSON_THROW_ON_ERROR);
+        } catch (\JsonException $e) {throw new \DomainException('REVIEW: malformed historical consent scope',0,$e);}
+        if (!is_array($scope)||($scope['purpose']??null)!==self::PURPOSE
+            ||!CourseReceiptOwnershipJournal::uuid($scope['lot_uuid']??null)
+            ||!CourseReceiptOwnershipJournal::sha($scope['owner_key']??null)
+            ||!is_int($scope['source']['enrollment_id']??null)||!is_int($scope['target']['enrollment_id']??null))
+            throw new \DomainException('REVIEW: malformed historical consent scope');
+        $record=self::decode($scope,$rows[0]);
+        // Also detect a second event for the same scope, even when the UUID is unique.
+        if ($this->load($sif,$scope)!==$record)
+            throw new \DomainException('REVIEW: ambiguous historical consent scope');
+        CourseReceiptOwnershipJournal::transaction($sif);
+        $guard->assertStillSafeTarget($sif,'development');
+        return ['status'=>'CAPTURE_RECORDED','consent_ref'=>$event,'request_id'=>$record['request'],
+            'scope'=>$scope,'audit_hash'=>$rows[0]['AFTER_HASH'],
+            'valid_until'=>$record['proof']['valid_until'],'consumption_verified'=>false,
+            'current_consent_verified'=>false,'financial_effect_authorized'=>false];
     }
 
     public static function digest(array $value):string
