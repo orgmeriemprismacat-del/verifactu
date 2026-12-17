@@ -8,6 +8,7 @@ namespace Prisma\Sif\Service {
         public bool $active=true;
         public function __construct(public string $key) {}
         public function lockCurrent(\PDO $db):array {
+            $GLOBALS['consentLockTrace'][]='identity';
             if (!$db->inTransaction()||!$this->active) throw new \DomainException('Identity revoked');
             return [];
         }
@@ -39,12 +40,15 @@ namespace {
     use Prisma\Sif\Service\LateDiscountPayerIdentity as Identity;
     $src=__DIR__.'/../../src/';
     foreach (['Domain/UuidGenerator','Exception/SifException','Repository/SifAuditEventRepository',
+        'Repository/EnrollmentPaymentFlowLockRepository','Service/SensitiveDiscountPaymentFence',
         'Service/ManualFirstFractionRuntimeDatabaseGuard','Service/CourseReceiptOwnershipJournal','Service/TransitionalEnrollmentCommercialEvidence',
         'Service/CourseDestinationConsent'] as $name) require_once $src.$name.'.php';
     final class ConsentDb extends PDO {
         public bool $active=true;
         public string $database='sif_dev',$driver='mysql';
         public array $events=[],$webRows=[];
+        public ?int $pendingDocumentary=null;
+        public bool $pendingOnlyWhenLocked=false;
         public string $now='2026-12-17 01:00:00.000000';
         public function __construct() {}
         public function inTransaction():bool {return $this->active;}
@@ -65,7 +69,25 @@ namespace {
             $s=$this->sql;$db=$this->db;
             if ($s==='SELECT DATABASE()') {$this->value=$db->database;return true;}
             if ($s==='SELECT UTC_TIMESTAMP(6)') {$this->value=$db->now;return true;}
+            if (str_contains($s,'FROM commercial_operation o WHERE')) {
+                $id=(int)$params[0];$locked=str_contains($s,'FOR UPDATE');
+                $GLOBALS['consentLockTrace'][]=($locked?'documentary-locked:':'documentary-preflight:').$id;
+                $this->rows=$db->pendingDocumentary===$id&&(!$db->pendingOnlyWhenLocked||$locked)
+                    ?[['UUID_OPERATION'=>'pending-operation']]:[];return true;
+            }
+            if (str_contains($s,'FROM discount_validation WHERE UUID_OPERATION=?')) {
+                $this->rows=[];return true;
+            }
+            if (str_contains($s,'INSERT IGNORE INTO enrollment_payment_flow_lock')) {
+                if (($params[0]??null)!=='INSCRIPCIO') throw new LogicException('Wrong FLOW type');
+                return true;
+            }
+            if (str_contains($s,'FROM enrollment_payment_flow_lock')) {
+                if (($params[0]??null)!=='INSCRIPCIO'||!str_contains($s,'FOR UPDATE')) throw new LogicException('Wrong FLOW read');
+                $GLOBALS['consentLockTrace'][]='flow:'.$params[1];$this->value=$params[1];return true;
+            }
             if (str_contains($s,'FROM inscripcions WHERE ID=?')) {
+                $GLOBALS['consentLockTrace'][]='web:'.$params[0];
                 $this->rows=isset($db->webRows[$params[0]])?[$db->webRows[$params[0]]]:[];return true;
             }
             if (str_contains($s,'FROM inscripcions WHERE IDPAG=?')) {
@@ -81,6 +103,7 @@ namespace {
                 $db->events[]=$event;return true;
             }
             if (str_contains($s,'FROM sif_audit_event')&&str_contains($s,'FOR UPDATE')) {
+                $GLOBALS['consentLockTrace'][]='audit';
                 $this->rows=array_values(array_filter($db->events,static fn($r)=>$r['RESOURCE_TYPE']===$params[0]
                     &&(str_contains($s,'AND UUID_EVENT=?')?$r['UUID_EVENT']:$r['CORRELATION_ID'])===$params[1]));return true;
             }
@@ -90,8 +113,10 @@ namespace {
             return $mode===PDO::FETCH_COLUMN?array_column($this->rows,'ID'):$this->rows;
         }
         public function fetchColumn(int $column=0):mixed {return $this->value;}
+        public function errorCode():?string {return '00000';}
     }
     putenv('SIF_ENV=development');putenv('SIF_COURSE_TRANSFER_CONSENT_DEV=1');
+    $GLOBALS['consentLockTrace']=[];
     $sif=new ConsentDb();$web=new ConsentDb();$web->database='web_dev';
     $web->webRows=[42=>['ID'=>'42','IDPAG'=>'27','TIPUS_INSC'=>'I','PAGAMENT'=>'50.00','A_PAGAR'=>'20.00','INSC CURS'=>'X'],
         43=>['ID'=>'43','IDPAG'=>'28','TIPUS_INSC'=>'I','PAGAMENT'=>'0.00','A_PAGAR'=>'70.00','INSC CURS'=>'1']];
@@ -132,6 +157,25 @@ namespace {
     $bad=new Consent(static function($db,$legacy){$legacy->database='gestio';return [];},static fn()=>throw new LogicException('Consent callback must not run'));
     $unsafe(static fn()=>$bad->captureFromSnapshot($sif,$web,$request,42,43,$lot,static fn()=>[],static fn()=>true));
     $ok($sif->events===[]);$web->database='web_dev';
+    // Both scopes must be fenced before a WEB row or audit lookup.
+    foreach ([42,43] as $pending) {
+        $sif->pendingDocumentary=$pending;$GLOBALS['consentLockTrace']=[];
+        $unsafe($capture);
+        $trace=$GLOBALS['consentLockTrace'];
+        $ok(count(array_filter($trace,static fn($v)=>str_starts_with($v,'web:')))===0&&$sif->events===[]);
+    }
+    $sif->pendingDocumentary=43;$sif->pendingOnlyWhenLocked=true;$GLOBALS['consentLockTrace']=[];
+    $unsafe($capture);
+    $ok($GLOBALS['consentLockTrace']===['documentary-preflight:42','documentary-preflight:43',
+        'flow:42','documentary-locked:42','flow:43','documentary-locked:43']&&$sif->events===[]);
+    $sif->pendingDocumentary=null;$sif->pendingOnlyWhenLocked=false;
+    $GLOBALS['consentLockTrace']=[];
+    $deny(static fn()=>$service->captureFromSnapshot($sif,$web,$request,43,42,$lot,static fn()=>[],static fn()=>false));
+    $ok(array_slice($GLOBALS['consentLockTrace'],0,8)===['documentary-preflight:42','documentary-preflight:43',
+        'flow:42','documentary-locked:42','flow:43','documentary-locked:43','web:42','web:43']);
+    $GLOBALS['consentLockTrace']=[];
+    $unsafe(static fn()=>$service->captureFromSnapshot($sif,$web,$request,0,43,$lot,static fn()=>[],static fn()=>true));
+    $ok($GLOBALS['consentLockTrace']===[]);
     $approved=false;$deny($capture);$approved=true;
     $GLOBALS['ledger']=4999;$deny($capture);$GLOBALS['ledger']=5000;
     $GLOBALS['roots']=[];$deny($capture);$GLOBALS['roots']=[$lot=>$root];
@@ -142,7 +186,10 @@ namespace {
         'request_id'=>$other,'proof_hash'=>str_repeat('c',64),'valid_until'=>$sif->now,'identity'=>new Identity('verified-receipt-'.str_repeat('f',64))] as $k=>$v) {
         $consentOverride=[$k=>$v];$deny($capture);$ok($sif->events===[]);
     }$consentOverride=[];
+    $GLOBALS['consentLockTrace']=[];
     $first=$capture();$ok(!$first['idempotency_reused']&&!$first['financial_effect_authorized']&&count($sif->events)===1);
+    $ok(array_slice($GLOBALS['consentLockTrace'],0,8)===['documentary-preflight:42','documentary-preflight:43',
+        'flow:42','documentary-locked:42','flow:43','documentary-locked:43','web:42','web:43']);
     $ok($capture()['consent_ref']===$first['consent_ref']&&count($sif->events)===1);
     $originalScope=Consent::scope($lot,$root,$source,$target,$owner,$receipt,$anchors);
     $recover=static fn()=>$service->reconcileLocked($sif,$originalScope,$request,$identity);
@@ -170,7 +217,9 @@ namespace {
     $duplicate=$originalEvents[0];$duplicate['UUID_EVENT']=$other;$sif->events[]=$duplicate;
     $deny($history);$sif->events=$originalEvents;
     $destOverride=['verified'=>false];$consentOverride=['accepted'=>false];
-    $ack=$recover();$ok($ack['status']==='RECORDED'&&$ack['consent_ref']===$first['consent_ref']
+    $GLOBALS['consentLockTrace']=[];
+    $ack=$recover();$ok($GLOBALS['consentLockTrace']===['audit','identity']);
+    $ok($ack['status']==='RECORDED'&&$ack['consent_ref']===$first['consent_ref']
         &&!$ack['current_consent_verified']&&!$ack['financial_effect_authorized']);
     $deny(static fn()=>$service->reconcileLocked($sif,$originalScope,$other,$identity));
     $deny(static fn()=>$service->reconcileLocked($sif,['remaining_cents'=>4000]+$originalScope,$request,$identity));
