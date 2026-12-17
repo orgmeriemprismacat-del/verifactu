@@ -413,6 +413,12 @@ final class PendingRefundCases
             $this->transactionRequired();
             return $id;
         }
+        // A physical enrollment can only link its individual case to one
+        // mass origin. An approved replay uses the immutable note above.
+        self::requireValid($this->query("SELECT version FROM pending_refund_event
+            WHERE case_id=? AND action_name='note'
+            AND JSON_UNQUOTE(JSON_EXTRACT(allocation_json,'$.schema'))='FAC044_CANCELLATION_LINK_V1'
+            LIMIT 1 FOR UPDATE NOWAIT",[$id])->fetchColumn()===false);
         $lots=$this->query('SELECT enrollment_id,lot_uuid,reserved_cents FROM pending_refund_lot
             WHERE case_id=? ORDER BY enrollment_id,lot_uuid FOR UPDATE',[$id])->fetchAll(PDO::FETCH_ASSOC);
         $own=self::validateCancellationReuse($row,$lots,$enrollment,$reuse['version'],$a['released_cents'],$parts,$display);
@@ -434,6 +440,7 @@ final class PendingRefundCases
         $view=$this->lockedAvailability($enrollment,static fn(PDO $db,int $id):array=>
             $reader->read($db,$id,$commercialEvidence));
         self::requireValid($view['status']==='CALCULATED' && $view['reserved_cents']===$a['released_cents']
+            && $view['held_cents']-$view['protected_cents']===$a['released_cents']
             && $view['available_cents']===0);
         $this->transactionRequired();
         $changed=$this->query('UPDATE pending_refund_case SET version=version+1
