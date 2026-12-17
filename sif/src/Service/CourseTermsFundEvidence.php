@@ -29,6 +29,15 @@ final class CourseTermsFundEvidence
      */
     public static function ownershipProvider(array $providers): ?\Closure
     {
+        // Use the very same consent service for capture and for the shared
+        // engine's read. Do not allow a private configuration to mix a
+        // managed journal with a different destination consent callback.
+        if (array_key_exists('destination_consent_service',$providers)) {
+            if (array_key_exists('destination_consent',$providers)
+                ||!($providers['destination_consent_service'] instanceof CourseDestinationConsent)
+                ||!($providers['ownership_receipt_approval']??null) instanceof \Closure) return null;
+            $providers['destination_consent']=$providers['destination_consent_service']->provider();
+        }
         $canonical=array_key_exists('ownership_receipt_approval',$providers);
         $split=$canonical||array_key_exists('ownership_receipt',$providers)
             ||array_key_exists('destination_consent',$providers);
@@ -204,12 +213,24 @@ final class CourseTermsFundEvidence
         }
     }
 
+    /**
+     * Single composition for #2179 and #2182/#2181 callers. Return the
+     * original shared adapter, not a second snapshot/availability engine.
+     * Caller still owns CURS/FLOW/WEB/SIF locks, authorization and reserves.
+     */
+    public static function commercialEvidence(PDO $web,array $providers):TransitionalEnrollmentCommercialEvidence
+    {
+        if (getenv('SIF_ENV')!=='development'||!self::supported($providers))
+            throw new \LogicException('Missing shared funds evidence');
+        return new TransitionalEnrollmentCommercialEvidence($web,$providers['protection'],
+            self::ownershipProvider($providers)??throw new \LogicException('Missing ownership provider'));
+    }
+
     public static function read(PDO $sif,PDO $web,array $row,array $providers,array $proof): array
     {
         if (!self::supported($providers)||$web===$sif||!$web->inTransaction()||!$sif->inTransaction()
             || ($row['TIPUS_INSC']??null)!=='I'||(int)$row['IDPAG']<=0) throw new \DomainException('REVIEW');
-        $evidence=new TransitionalEnrollmentCommercialEvidence($web,$providers['protection'],
-            self::ownershipProvider($providers)??throw new \LogicException('Missing ownership provider'));
+        $evidence=self::commercialEvidence($web,$providers);
         $view=(new TransitionalEnrollmentFundSnapshot())->read($sif,(int)$row['ID'],$evidence);
         if (!$web->inTransaction()||!$sif->inTransaction()) throw new \LogicException('Lost transaction');
         return self::bind($proof,$view,TransitionalCourseTerms::cents((string)$row['PAGAMENT']),
