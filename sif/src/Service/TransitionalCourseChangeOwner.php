@@ -189,8 +189,48 @@ final class TransitionalCourseChangeOwner
     public function recoverProjection(string $key,string $actor,int $origin,int $destination,
         \Closure $openSessions,\Closure $readOriginal,array $evidenceProviders,array $audit,\Closure $channelProof):array
     {
+        $open=self::freshSessionFactory($openSessions);
+        $pair=$open();
+        $before=$this->run($pair['sif'],$pair['web'],'RECOVER',$key,$actor,$origin,$destination,
+            $readOriginal,$evidenceProviders,$audit,$channelProof);
+        if (($before['status']??null)==='MONETARY_ACKNOWLEDGED') return $before;
+        if (($before['status']??null)!=='PROJECTION_PENDING')
+            throw new \DomainException('REVIEW: original committed projection required');
+        return $this->recoverPendingProjection($before,$key,$actor,$origin,$destination,
+            $open,$readOriginal,$evidenceProviders,$audit,$channelProof);
+    }
+
+    /** Single private entry for resuming a committed paid change. Reuse the
+     * existing locked dispatcher and projector; no NEW or communication send.
+     * Each call advances at most one checkpoint, even if projection is pending.
+     */
+    public function resumeCommitted(string $key,string $actor,int $origin,int $destination,
+        \Closure $openSessions,\Closure $readOriginal,array $evidenceProviders,array $audit,
+        \Closure $channelProof,\Closure $finishMoodle):array
+    {
+        $open=self::freshSessionFactory($openSessions);
+        $pair=$open();
+        $before=$this->run($pair['sif'],$pair['web'],'RESUME_ACADEMIC',$key,$actor,$origin,$destination,
+            $readOriginal,$evidenceProviders,$audit,$channelProof,$finishMoodle);
+        if (!self::needsProjection($before)) return $before;
+        return $this->recoverPendingProjection($before,$key,$actor,$origin,$destination,
+            $open,$readOriginal,$evidenceProviders,$audit,$channelProof);
+    }
+
+    public static function needsProjection(array $checkpoint):bool
+    {
+        $status=$checkpoint['status']??null;
+        if ($status==='PROJECTION_PENDING') return true;
+        if (in_array($status,['ACADEMIC_PENDING','PAID_MOODLE_PENDING',
+            'PAID_MOODLE_ACKNOWLEDGED','COMMUNICATION_PENDING'],true)) return false;
+        throw new \DomainException('REVIEW: unexpected committed course change checkpoint');
+    }
+
+    private static function freshSessionFactory(\Closure $openSessions):\Closure
+    {
+        if (getenv('SIF_ENV')!=='development') throw new \LogicException('DEV recovery only');
         $used=[];
-        $open=static function() use ($openSessions,&$used):array {
+        return static function() use ($openSessions,&$used):array {
             $pair=$openSessions();
             if (!is_array($pair)||!($pair['sif']??null) instanceof PDO||!($pair['web']??null) instanceof PDO
                 ||$pair['sif']===$pair['web'])
@@ -208,13 +248,11 @@ final class TransitionalCourseChangeOwner
             }
             return $pair;
         };
-        if (getenv('SIF_ENV')!=='development') throw new \LogicException('DEV recovery only');
-        $pair=$open();
-        $before=$this->run($pair['sif'],$pair['web'],'RECOVER',$key,$actor,$origin,$destination,
-            $readOriginal,$evidenceProviders,$audit,$channelProof);
-        if (($before['status']??null)==='MONETARY_ACKNOWLEDGED') return $before;
-        if (($before['status']??null)!=='PROJECTION_PENDING')
-            throw new \DomainException('REVIEW: original committed projection required');
+    }
+
+    private function recoverPendingProjection(array $before,string $key,string $actor,int $origin,int $destination,
+        \Closure $open,\Closure $readOriginal,array $evidenceProviders,array $audit,\Closure $channelProof):array
+    {
         $event=$before['event'];
         $read=static function(PDO $s,PDO $w,string $uuid,string $who) use ($readOriginal,$key,$actor,$event):array {
             if ($uuid!==$event||$who!==$actor)
