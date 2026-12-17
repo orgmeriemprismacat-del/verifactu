@@ -1050,12 +1050,7 @@ final class PendingRefundCases
             $evidence=$this->receiptCommercialEvidence($web,
                 static function(PDO $sif,PDO $legacy,array $source) use($protection,$scope):array {
                     $proof=$protection($sif,$legacy,$source);
-                    self::requireValid(is_array($proof) && ($proof['basis']??null)==='VERIFIED_RETENTION_DECISION'
-                        && ($proof['evidence_ref']??null)===$scope['agreement_ref']
-                        && ($proof['retention_scope_hash']??null)===$scope['scope_hash']
-                        && ($source['enrollment_id']??null)===$scope['enrollment_id']
-                        && in_array($source['state']??null,['X','C'],true));
-                    return $proof;
+                    return self::assertRetentionProof($scope,$source,$proof);
                 },$receiptApproval);
             $held=$this->reservations($scope['enrollment_id']);ksort($held,SORT_STRING);
             self::requireValid($held===$before);
@@ -1067,6 +1062,21 @@ final class PendingRefundCases
         $this->transitionInternal($actor,$name,$id,$version,$action,$reason,$selected,$guard);
     }
 
+    /** Extra decision binding; the shared commercial adapter still validates
+     * the authoritative WEB identity, approved flag, state and protected amount.
+     */
+    public static function assertRetentionProof(array $scope,array $source,mixed $proof):array
+    {
+        self::requireValid(is_array($proof) && ($proof['basis']??null)==='VERIFIED_RETENTION_DECISION'
+            && ($proof['approved']??null)===true
+            && is_string($scope['agreement_ref']??null) && is_string($scope['scope_hash']??null)
+            && ($proof['evidence_ref']??null)===$scope['agreement_ref']
+            && ($proof['retention_scope_hash']??null)===$scope['scope_hash']
+            && ($source['enrollment_id']??null)===$scope['enrollment_id']
+            && in_array($source['state']??null,['X','C'],true));
+        return $proof;
+    }
+
     /** Bounded first slice: all funds of a cancelled individual enrollment
      * are held by this case. Prospective protected money and remaining hold
      * must exhaust the reconciled ledger. No foreign holds, free remainder,
@@ -1074,7 +1084,7 @@ final class PendingRefundCases
      */
     public static function assertProtectedRetention(array $snapshot,array $before,array $after):void
     {
-        self::requireValid($before!==[] && array_diff_key($after,$before)===[]);
+        self::requireValid($before!==[] && array_diff_key($after,$before)===[] && array_diff_key($before,$after)===[]);
         $total=0;$remaining=0;
         foreach ($before as $lot=>$n) {
             $target=$after[$lot]??0;
