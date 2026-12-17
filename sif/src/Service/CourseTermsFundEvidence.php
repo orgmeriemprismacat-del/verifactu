@@ -41,13 +41,13 @@ final class CourseTermsFundEvidence
             // never silently replace a caller's other evidence source.
             if (array_key_exists('ownership_receipt',$providers)
                 ||!($providers['ownership_receipt_approval']??null) instanceof \Closure) return null;
-            $receipt=self::verifiedReceiptReader($providers['ownership_receipt_approval']);
+            $receipt=self::verifiedReceiptReader($providers['ownership_receipt_approval'],true);
         } else {
             if (!($providers['ownership_receipt']??null) instanceof \Closure) return null;
             $receipt=$providers['ownership_receipt'];
         }
         $consent=$providers['destination_consent'];
-        return static function(PDO $sif,PDO $web,string $lot,array $root,array $source,?array $target) use ($receipt,$consent):array {
+        return static function(PDO $sif,PDO $web,string $lot,array $root,array $source,?array $target) use ($receipt,$consent,$canonical):array {
             self::assertOwnershipScope($sif,$web);
             if (!class_exists(TransitionalEnrollmentCommercialEvidence::class)) return [];
             $proof=$receipt($sif,$web,$lot,$root,$source);
@@ -59,12 +59,18 @@ final class CourseTermsFundEvidence
             foreach ($destinationFields as $field) if (array_key_exists($field,$proof)) return [];
             $owner=TransitionalEnrollmentCommercialEvidence::verifiedOwner($lot,$root,$source,null,$proof);
             if ($owner===null) return [];
+            $private=$canonical?($proof['_private_receipt']??null):null;
             // Only the shared opaque evidence fields leave the private reader.
             $proof=array_intersect_key($proof,array_flip(['verified','evidence_source','evidence_ref',
                 'lot_uuid','root_movement_uuid','uuid_payment','uuid_factura','line_id',
                 'root_enrollment_id','current_enrollment_id','current_idpag','remaining_cents','owner_key']));
             if ($target===null) return $proof;
-            $approval=$consent($sif,$web,$lot,$root,$source,$target,$owner);
+            // Canonical composition also supplies the already revalidated
+            // receipt anchors to the private consent reader (legacy closures
+            // retain the original seven arguments and output contract).
+            $approval=$canonical
+                ?$consent($sif,$web,$lot,$root,$source,$target,$owner,$proof,$private)
+                :$consent($sif,$web,$lot,$root,$source,$target,$owner);
             self::assertOwnershipScope($sif,$web);
             if (!is_array($approval)) return [];
             // Consent must be bound to the same current receipt, not just
@@ -91,9 +97,9 @@ final class CourseTermsFundEvidence
      * owner reference (no alias inference). No default approval.
      * Direct individual roots only; transferred or historical roots REVIEW.
      */
-    public static function verifiedReceiptReader(\Closure $approvalCurrent):\Closure
+    public static function verifiedReceiptReader(\Closure $approvalCurrent,bool $includePrivate=false):\Closure
     {
-        return static function(PDO $sif,PDO $web,string $lot,array $root,array $source) use ($approvalCurrent):array {
+        return static function(PDO $sif,PDO $web,string $lot,array $root,array $source) use ($approvalCurrent,$includePrivate):array {
             self::assertOwnershipScope($sif,$web);
             if ($lot!==($root['root_movement_uuid']??null)
                 || ($root['root_enrollment_id']??null)!==($source['enrollment_id']??null)
@@ -172,7 +178,12 @@ final class CourseTermsFundEvidence
                 }
                 $current=$approvalCurrent($sif,$web,$approvalScope);
                 self::assertOwnershipScope($sif,$web);
-                return $current===true?$proof:[];
+                if ($current!==true) return [];
+                if ($includePrivate) $proof['_private_receipt']=[
+                    'certificate_fingerprint'=>$owner['certificate_fingerprint'],
+                    'coverage_fingerprint'=>$owner['coverage_fingerprint'],
+                ];
+                return $proof;
             } catch (\DomainException $e) {
                 self::assertOwnershipScope($sif,$web);
                 return [];
