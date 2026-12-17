@@ -226,6 +226,95 @@ final class TransitionalCourseChangeFunds
         }
     }
 
+    /** Recover the original committed monetary batch, including a surplus
+     * transfer whose first response was lost. No call to reserveDirect and
+     * never fall back to a new debit. The caller owns CURS/FLOW/WEB locks and
+     * the transaction, and must reread the durable original approval.
+     * This is monetary verification only, not FAC044 or academic completion.
+     */
+    public function inspectCommittedTransfer(PDO $sif,PDO $web,string $event,string $actor,
+        int $origin,int $destination,callable $readApproved,callable $commercialEvidence,array $audit):array
+    {
+        self::locked($sif,$web);
+        if ($origin<1 || $destination<1 || $origin===$destination || !self::uuid($event)
+            || trim($actor)==='' || ($audit['actor_id']??null)!==$actor)
+            throw new \DomainException('REVIEW: invalid course change identity');
+        SensitiveDiscountPaymentFence::lockAndAssertIds($sif,[$origin,$destination]);
+        $a=$readApproved($sif,$web,$event,$actor);
+        self::locked($sif,$web);
+        $p=self::approvedPartition($a,$event,$actor,$origin,$destination);
+        $repo=new \Prisma\Sif\Repository\EnrollmentFundMovementRepository(new \Prisma\Sif\Domain\UuidGenerator());
+        // Under the existing FLOW locks, absence is not permission to retry
+        // the debit. An uncertain commit requires reconciliation by its owner.
+        if ($repo->findByIdempotencyKey($sif,$p['input']['idempotency_key'],true)===null)
+            throw new \DomainException('REVIEW: original committed transfer missing');
+        // The shared replay verifies the exact immutable batch/CONSUMES and
+        // requires its existing PREPARE. It does not backfill or create holds.
+        $result=$this->guard->transferBatchAndPrepareProjectionInTransaction($sif,$p['input'],
+            $p['parts'],$p['roots'],$commercialEvidence,$p['baseline'],$audit,$web);
+        if (($result['idempotency_reused']??null)!==true || !is_array($result['projection']??null))
+            throw new \DomainException('REVIEW: expected committed monetary replay');
+        $plan=self::assertRecoveryPlan($p,$result['projection']);
+        $journal=(new TransitionalEnrollmentPaymentProjection())->load($sif,$plan['operation']);
+        if ($journal===null || $journal['plan']!==$plan)
+            throw new \DomainException('REVIEW: original projection journal missing or changed');
+        self::locked($sif,$web);
+        return ['status'=>$journal['acknowledged']?'MONETARY_ACKNOWLEDGED':'PROJECTION_PENDING',
+            'projection'=>$plan,'surplus_case_id'=>$p['reserve_parts']!==[]?$a['case_id']:null];
+    }
+
+    /** Bind the shared canonical projection to the original approved
+     * partition, not to the current WEB amounts or an arbitrary operation ID.
+     * The shared guard already verifies the precise movement/lot membership.
+     */
+    public static function assertRecoveryPlan(array $partition,array $projection):array
+    {
+        $p=TransitionalEnrollmentPaymentProjection::normalizeStored($projection);
+        $origin=$partition['input']['source_enrollment_id'];
+        $destination=$partition['input']['target_enrollment_id'];
+        $n=array_sum($partition['parts']);
+        $expected=[];
+        foreach ([$origin=>-$n,$destination=>$n] as $id=>$delta) {
+            $base=$partition['baseline'][$id];
+            $expected[$id]=['enrollment_id'=>$id,'idpag'=>$base['idpag'],
+                'before_cents'=>$base['before_cents'],'after_cents'=>$base['before_cents']+$delta];
+        }
+        ksort($expected,SORT_NUMERIC);
+        if ($p['kind']!=='TRANSFER' || $p['rows']!==array_values($expected))
+            throw new \DomainException('REVIEW: projection differs from approved course change');
+        return $p;
+    }
+
+    /** After the owner closes the inspection transaction, delegate WEB/ACK
+     * recovery to #2182 on dedicated fresh sessions. Never recreate the batch.
+     * $verified is the server-side result of inspectCommittedTransfer, never
+     * an HTTP argument. The owner must reconcile FAC044 and academic state
+     * independently before finalizing the course change.
+     */
+    public static function recoverCommittedProjection(PDO $sif,PDO $web,array $verified,
+        array $audit,callable $allChannelFence):array
+    {
+        if (getenv('SIF_ENV')!=='development' || $sif===$web || $sif->inTransaction()
+            || $web->inTransaction() || !in_array($verified['status']??null,
+                ['PROJECTION_PENDING','MONETARY_ACKNOWLEDGED'],true)
+            || !is_array($verified['projection']??null))
+            throw new \LogicException('Fresh DEV recovery connections and verified intent required');
+        $plan=TransitionalEnrollmentPaymentProjection::normalizeStored($verified['projection']);
+        if ($plan['kind']!=='TRANSFER') throw new \DomainException('REVIEW: not a course change transfer');
+        $projector=new TransitionalEnrollmentPaymentProjection();
+        $state=$projector->load($sif,$plan['operation'],false);
+        if ($state===null || $state['plan']!==$plan)
+            throw new \DomainException('REVIEW: recovery journal changed');
+        $result=$projector->recover($sif,$web,$plan['operation'],$audit,
+            static function(PDO $s, PDO $w,array $lockedPlan) use ($plan,$allChannelFence):bool {
+                return $lockedPlan===$plan && $allChannelFence($s,$w,$lockedPlan)===true;
+            });
+        if (($result['status']??null)!=='ACKNOWLEDGED' || ($result['operation']??null)!==$plan['operation'])
+            throw new \DomainException('REVIEW: monetary ACK not verified');
+        return ['status'=>'MONETARY_ACKNOWLEDGED','operation'=>$plan['operation'],
+            'reused'=>$result['reused'],'surplus_case_id'=>$verified['surplus_case_id']??null];
+    }
+
     /** Existing mass-cancellation case, never infer from X or the #2179 summary.
      * FAC044 supplies the locked case/version and its own per-lot reservation.
      * This is the shared REVIEW proposal only, not a way to consume the hold.
