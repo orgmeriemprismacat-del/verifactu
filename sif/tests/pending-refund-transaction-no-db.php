@@ -119,12 +119,13 @@ foreach (['borrowed','busy','lost','foreign','replaced'] as $mode) {
     if ($mode==='busy') {$db->owner='99';$db->acquire=0;}
     if ($mode==='lost') $db->lostResponse=true;
     $ran=false;
-    rejectFac044(fn()=>invokeFac044('withCaseLock',$db,'fac044:test',static function(Closure $checkpoint) use($db,$mode,&$ran):array {
+    $work=static function(Closure $checkpoint) use($db,$mode,&$ran):array {
         $ran=true;
         if ($mode==='foreign') $db->owner='99';
         if ($mode==='replaced') {$db->session='18';$db->owner='18';}
         $checkpoint();return [];
-    }),$mode==='busy'?DomainException::class:RuntimeException::class);
+    };
+    rejectFac044(fn()=>invokeFac044('withCaseLock',$db,'fac044:test',$work),$mode==='busy'?DomainException::class:RuntimeException::class);
     $expected=match($mode) {'borrowed'=>[],'lost'=>['acquire','release'],default=>['acquire']};
     checkFac044($db->calls===$expected && $ran===in_array($mode,['foreign','replaced'],true));++$count;
 }
