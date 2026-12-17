@@ -18,10 +18,10 @@ namespace Prisma\Sif\Service {
             return ['status'=>$source['owner_verified']?'CALCULATED':'REVIEW'];
         }
         public function reserveCourseCancellationWithReceiptEvidence(\PDO $web,int $id,string $edition,string $actor,
-            string $name,callable $read,\Closure $protection,\Closure $approval):?string {
+            string $name,callable $read,\Closure $protection,\Closure $approval,?array $refundConfig=null):?string {
             $this->receiptCommercialEvidence($web,$protection,$approval);
             $manifest=$read($this->db,$id,$edition);
-            self::$calls[]=['reserve',$id,$edition,$actor,$name,$manifest];
+            self::$calls[]=['reserve',$id,$edition,$actor,$name,$manifest,$refundConfig];
             return self::$caseId;
         }
     }
@@ -77,7 +77,15 @@ namespace {
         $reserve=fn($proof)=>$producer->reserve($web,$event,$edition,42,'actor','Fixture',static fn()=>$proof,$protection,$verified);
         Queue::$calls=[];
         check($reserve($manifest)==='case-fixture'
-            && Queue::$calls===[['compose',$sif,$web,$protection,$verified],['reserve',42,$edition,'actor','Fixture',$manifest]]);++$count;
+            && Queue::$calls===[['compose',$sif,$web,$protection,$verified],['reserve',42,$edition,'actor','Fixture',$manifest,null]]);++$count;
+        Queue::$calls=[];
+        $serverConfig=['refund_registration'=>['enabled'=>true,'transitional_only'=>true]];
+        $partial=$manifest+['reuse'=>['case_id'=>'fixture','settlements'=>[str_repeat('a',64)]],
+            'refundConfig'=>['untrusted'=>true]];
+        check($producer->reserve($web,$event,$edition,42,'actor','Fixture',static fn()=>$partial,
+            $protection,$verified,$serverConfig)==='case-fixture'
+            && Queue::$calls===[['compose',$sif,$web,$protection,$verified],
+                ['reserve',42,$edition,'actor','Fixture',$partial,$serverConfig]]);++$count;
         Queue::$caseId=null;check($reserve($manifest)===null);++$count;
         foreach (['approved'=>false,'cancellation_event'=>'foreign','enrollment_id'=>43,'edition'=>'foreign'] as $field=>$value) {
             Queue::$calls=[];reject(fn()=>$reserve(array_replace($manifest,[$field=>$value])));
