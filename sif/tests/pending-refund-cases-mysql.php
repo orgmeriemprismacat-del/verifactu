@@ -173,6 +173,37 @@ try {
     $db->exec('ROLLBACK TO SAVEPOINT own_lot_fixture');
     $db->exec('RELEASE SAVEPOINT own_lot_fixture');
     expect044($q->reservations(10001234)===[$lot=>10000]);
+    // Real MySQL selector/ACL only, with deliberately synthetic journal
+    // snapshots: no UC028 proof, monetary settlement or projection is asserted.
+    $db->exec('SAVEPOINT unlinked_discovery_fixture');
+    $reg=str_repeat('a',64);
+    $secondReg=str_repeat('c',64);
+    $appendRegistration=static function(string $registration,string $state,string $caseId)
+        use($audit,$db):void {
+        $audit->append($db,[
+            'request_id'=>(new UuidGenerator())->generate(),'correlation_id'=>$registration,
+            'resource_type'=>'REFUND_REGISTRATION_CASE','resource_id'=>$registration,
+            'source_environment'=>'TEST','source_channel'=>'CLI','actor_type'=>'SYSTEM',
+            'before_hash'=>null,'after_hash'=>null,'action'=>'REFUND_REGISTRATION_FIXTURE',
+            'result'=>'SUCCEEDED','changeset'=>['case'=>['state'=>$state,
+                'input'=>['decision_ref'=>'FAC044:'.$caseId]]],
+        ]);
+    };
+    expect044($q->unlinkedRegistrationCandidates($id,$actor)===[]);
+    reject044(fn()=>$q->unlinkedRegistrationCandidates($id,$actor.'-other'));
+    $appendRegistration($reg,'PREVIEWED',$id);
+    $appendRegistration($secondReg,'COMPLETED',$otherId);
+    expect044($q->unlinkedRegistrationCandidates($id,$actor)===[]);
+    $appendRegistration($reg,'COMPLETED',$id);
+    $appendRegistration($reg,'COMPLETED',$id);
+    expect044($q->unlinkedRegistrationCandidates($id,$actor)===[$reg]);
+    $appendRegistration($secondReg,'COMPLETED',$id);
+    $found=$q->unlinkedRegistrationCandidates($id,$actor);sort($found,SORT_STRING);
+    expect044($found===[$reg,$secondReg]);
+    expect044($q->reservations(10001234)===[$lot=>10000]);
+    $db->exec('ROLLBACK TO SAVEPOINT unlinked_discovery_fixture');
+    $db->exec('RELEASE SAVEPOINT unlinked_discovery_fixture');
+    expect044($q->unlinkedRegistrationCandidates($id,$actor)===[]);
     $db->exec('SAVEPOINT before_split');
     $q->transition($actor,'Fixture',$id,1,'split','test',[3500]);
     $q->transition($actor,'Fixture',$id,1,'split','test',[3500]);
