@@ -39,12 +39,56 @@ final class PendingRefundRegistration
             || !in_array($web->getAttribute(PDO::ATTR_PERSISTENT),[false,0,'0'],true)) {
             throw new \LogicException('Authorized DEV SIF and locked WEB sessions required');
         }
-        $bridge=new self($sif,$config,new RefundRegistrationProjectionBaseline($web,$allChannelFence));
-        $result=$bridge->handle($identity,$cmd);
-        if ($sif->inTransaction() || !$web->inTransaction()) {
-            throw new \RuntimeException('Review original refund outcome; owner sessions changed');
+        if (!class_exists(RefundRegistrationProjectionBaseline::class)
+            || !class_exists(TransitionalEnrollmentPaymentProjection::class)
+            || !method_exists(TransitionalEnrollmentPaymentProjection::class,'capturePreEffectBaseline')) {
+            throw new \LogicException('Missing shared UC028 projection dependencies');
         }
-        return $result;
+        $owner=self::fencedSessionIdentity($sif,$web);
+        $guardedFence=static function(PDO $s,PDO $w,array $rows) use($sif,$web,$owner,$allChannelFence):bool {
+            if ($s!==$sif || $w!==$web || !$s->inTransaction() || !$w->inTransaction()) {
+                throw new \LogicException('Refund baseline owner changed');
+            }
+            self::assertFencedSessionIdentity($s,$w,$owner);
+            try {
+                return $allChannelFence($s,$w,$rows)===true;
+            } finally {
+                self::assertFencedSessionIdentity($s,$w,$owner);
+                if (!$s->inTransaction()) throw new \LogicException('Refund baseline SIF transaction lost');
+            }
+        };
+        $bridge=new self($sif,$config,new RefundRegistrationProjectionBaseline($web,$guardedFence));
+        try {
+            $result=$bridge->handle($identity,$cmd);
+            if ($sif->inTransaction()) {
+                throw new \RuntimeException('Review original refund outcome; SIF transaction remains');
+            }
+            return $result;
+        } finally {
+            self::assertFencedSessionIdentity($sif,$web,$owner);
+        }
+    }
+
+    /** Metadata only, never a substitute for the owner's channel fence.
+     * WEB is read-only and stays locked; SIF legitimately commits twice.
+     */
+    private static function fencedSessionIdentity(PDO $sif,PDO $web):array
+    {
+        if (getenv('SIF_ENV')!=='development' || $sif===$web || !$web->inTransaction()
+            || $sif->getAttribute(PDO::ATTR_DRIVER_NAME)!=='mysql'
+            || $web->getAttribute(PDO::ATTR_DRIVER_NAME)!=='mysql'
+            || RefundRegistrationSql::column($sif,'SELECT DATABASE()')!=='sif_dev'
+            || RefundRegistrationSql::column($web,'SELECT DATABASE()')!=='web_dev') {
+            throw new \LogicException('Refund owner physical DEV context lost');
+        }
+        return [self::sessionId($sif),self::sessionId($web)];
+    }
+
+    private static function assertFencedSessionIdentity(PDO $sif,PDO $web,array $expected):void
+    {
+        if (self::fencedSessionIdentity($sif,$web)!==$expected) {
+            throw new \LogicException('Refund owner session replaced; reconcile original receipt');
+        }
     }
 
     public function handle(array $identity,array $cmd): array
