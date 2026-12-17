@@ -75,8 +75,19 @@ final class CourseReceiptOwnershipJournal
         if (getenv('SIF_ENV')!=='development'||$sif===$web)
             throw new \LogicException('Evidence requires separate DEV connections');
         self::transaction($sif);
-        self::transaction($web);
         (new ManualFirstFractionRuntimeDatabaseGuard())->assertStillSafeTarget($sif,'development');
+        self::assertEvidenceWebConnection($web);
+    }
+
+    /** Also usable before constructing the shared WEB-reading adapter.
+     * This is only metadata validation; no enrollment read or authorization.
+     * Callers still own the transaction, locks and full SIF/WEB preflight.
+     */
+    public static function assertEvidenceWebConnection(PDO $web):void
+    {
+        if (getenv('SIF_ENV')!=='development')
+            throw new \LogicException('Evidence requires DEV WEB connection');
+        self::transaction($web);
         if ($web->getAttribute(PDO::ATTR_DRIVER_NAME)!=='mysql')
             throw new \LogicException('Evidence requires MySQL WEB development connection');
         $q=$web->query('SELECT DATABASE()');
