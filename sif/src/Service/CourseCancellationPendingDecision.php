@@ -17,12 +17,16 @@ final class CourseCancellationPendingDecision
 
     /**
      * Independent fiscal inspection even when no money is available.
-     * An inventory is not proof of net fiscal coverage.
+     * An inventory is not proof of net fiscal coverage. Both sessions are
+     * owned and locked by the server; independent proof readers are required.
      */
-    public function inspect(int $enrollment, callable $commercialEvidence): array
+    public function inspect(PDO $web,int $enrollment,\Closure $protection,\Closure $receiptApproval): array
     {
         $this->assertTransaction($enrollment);
         $queue = new PendingRefundCases($this->db);
+        // Same canonical receipt-only evidence used by reservation; no
+        // preview-supplied owner or fabricated consent for a destination.
+        $commercialEvidence=$queue->receiptCommercialEvidence($web,$protection,$receiptApproval);
         $reader = new TransitionalEnrollmentFundSnapshot();
         // Keep the shared enrollment lock order; inspect fiscal documents before
         // attempting attribution so unpaid invoices are never silently discarded.
@@ -45,14 +49,15 @@ final class CourseCancellationPendingDecision
      * readApproved must load the persisted authorization/manifest under the
      * existing enrollment lock. No browser balance or invented approval.
      * The event is correlation only: the origin is edition + enrollment.
+     * FAC044 composes the receipt-only #2179 reader, without transfer consent.
      */
-    public function reserve(string $eventId,string $edition,int $enrollment,string $actor,
-        string $name,callable $readApproved,callable $commercialEvidence):?string
+    public function reserve(PDO $web,string $eventId,string $edition,int $enrollment,string $actor,
+        string $name,callable $readApproved,\Closure $protection,\Closure $receiptApproval):?string
     {
         $this->assertTransaction($enrollment);
         self::originKey($edition,$enrollment,$eventId);
-        return (new PendingRefundCases($this->db))->reserveCourseCancellation(
-            $enrollment,$edition,$actor,$name,
+        return (new PendingRefundCases($this->db))->reserveCourseCancellationWithReceiptEvidence(
+            $web,$enrollment,$edition,$actor,$name,
             function(PDO $db,int $id,string $key) use($eventId,$edition,$enrollment,$readApproved):array {
                 if ($db!==$this->db || !$db->inTransaction() || $id!==$enrollment || $key!==$edition)
                     throw new \DomainException('Cancellation approval scope differs');
@@ -64,7 +69,7 @@ final class CourseCancellationPendingDecision
                 // FAC044 validates the released cents, exact lots, grants,
                 // reason/date/fiscal status and existing reservations itself.
                 return $approved;
-            },$commercialEvidence);
+            },$protection,$receiptApproval);
     }
 
     /** Same origin identity as FAC044 and #2182. Reopening and cancelling
