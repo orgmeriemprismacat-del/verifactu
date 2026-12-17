@@ -47,6 +47,45 @@ final class TransitionalMassCourseChangeSelection
             'reservation_sha256'=>hash('sha256',json_encode($own,JSON_THROW_ON_ERROR))];
     }
 
+    /** Consume the original persisted authorization read by #2188, not
+     * an approval reconstructed from the current case or selection. The
+     * FAC044 origin key deliberately omits the cancellation event. Bind
+     * that event independently and ensure current own lots are contained
+     * in the original direct reservation. Linked BAIXA is not supported
+     * until its canonical FAC044 reader exists. No academic ACK inferred.
+     */
+    public static function producerApprovalDigest(array $scope,array $own,mixed $approval):string
+    {
+        if (!is_array($approval)||($approval['approved']??null)!==true
+            ||($approval['cancellation_event']??null)!==($scope['event']??null)
+            ||($approval['edition']??null)!==($scope['edition']??null)
+            ||($approval['enrollment_id']??null)!==($scope['origin']??null)
+            ||!self::uuid($approval['case_id']??null)||$approval['case_id']!==($scope['case_id']??null)
+            ||array_key_exists('reuse',$approval)||!is_array($approval['lots']??null)
+            ||!is_int($approval['released_cents']??null)||$approval['released_cents']<=0
+            ||$own===[])
+            throw new \DomainException('REVIEW: original direct cancellation approval unavailable');
+        $parts=[];$total=0;
+        foreach ($approval['lots'] as $lot=>$entry) {
+            $n=$entry['cents']??null;
+            if (!self::uuid($lot)||!is_array($entry)||($entry['enrollment_id']??null)!==$scope['origin']
+                ||!is_int($n)||$n<=0||$n>999999999999-$total)
+                throw new \DomainException('REVIEW: invalid original cancellation lot');
+            $parts[$lot]=$n;$total+=$n;
+        }
+        if ($total!==$approval['released_cents'])
+            throw new \DomainException('REVIEW: original cancellation total differs');
+        foreach ($own as $lot=>$n) {
+            if (!is_int($n)||$n<=0||!isset($parts[$lot])||$n>$parts[$lot])
+                throw new \DomainException('REVIEW: current reserve outside original cancellation approval');
+        }
+        return TransitionalCourseChangeEventBinding::digest(['producer'=>[
+            'event'=>$approval['cancellation_event'],'edition'=>$approval['edition'],
+            'enrollment_id'=>$approval['enrollment_id'],'case_id'=>$approval['case_id'],
+            'released_cents'=>$total,'lots'=>$parts,
+        ]]);
+    }
+
     /** Approval binds to the exact case, version, destination and held lots.
      * The shared planner still checks receipt provenance and foreign holds.
      */
