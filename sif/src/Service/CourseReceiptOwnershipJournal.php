@@ -105,9 +105,9 @@ final class CourseReceiptOwnershipJournal
         }
         $issue=$events[0];$p=json_decode($issue['CHANGESET_JSON'],true,16,JSON_THROW_ON_ERROR);
         if (($issue['ACTION']??null)!==self::ISSUE||($issue['CAUSATION_ID']??null)!==null
-            ||($issue['BEFORE_HASH']??null)!==null||($issue['AFTER_HASH']??null)!==$fp
+            ||($issue['BEFORE_HASH']??null)!==null
             ||($issue['ACTOR_ID']??null)!==$certificate['VERIFIED_BY']
-            ||!is_array($p)||($p['version']??null)!==1
+            ||!is_array($p)||($p['version']??null)!==2
             ||($p['certificate_fingerprint']??null)!==$fp
             ||!self::uuid($p['uuid_payment']??null)||!self::sha($p['coverage_fingerprint']??null)
             ||!self::sha($p['proof_reference_hash']??null)||!self::sha($p['proof_hash']??null)
@@ -122,39 +122,59 @@ final class CourseReceiptOwnershipJournal
         $canonical=[];
         foreach ($fields as $field) $canonical[$field]=$p[$field];
         $p=$canonical;
+        $issueHash=self::eventDigest($ref,self::ISSUE,$issue['REQUEST_ID'],$issue['ACTOR_ID'],null,null,$p);
+        if (($issue['AFTER_HASH']??null)!==$issueHash)
+            throw new \DomainException('REVIEW: owner issuance evidence digest differs');
         $revoked=null;
         if (isset($events[1])) {
             $r=$events[1];$rp=json_decode($r['CHANGESET_JSON'],true,16,JSON_THROW_ON_ERROR);
             if (($r['ACTION']??null)!==self::REVOKE||($r['CAUSATION_ID']??null)!==$issue['UUID_EVENT']
                 ||$r['UUID_EVENT']===$issue['UUID_EVENT']||$r['REQUEST_ID']===$issue['REQUEST_ID']
-                ||($r['BEFORE_HASH']??null)!==$fp||($r['AFTER_HASH']??null)!==null
-                ||!is_array($rp)||($rp['version']??null)!==1
+                ||($r['BEFORE_HASH']??null)!==$issueHash
+                ||!is_array($rp)||($rp['version']??null)!==2
                 ||($rp['certificate_fingerprint']??null)!==$fp
                 ||count($rp)!==4||!self::sha($rp['revocation_proof_hash']??null)
                 ||!self::sha($rp['revocation_reference_hash']??null))
                 throw new \DomainException('REVIEW: invalid owner certificate revocation');
+            $revocationHash=self::eventDigest($ref,self::REVOKE,$r['REQUEST_ID'],$r['ACTOR_ID'],
+                $issue['UUID_EVENT'],$issueHash,$rp);
+            if (($r['AFTER_HASH']??null)!==$revocationHash)
+                throw new \DomainException('REVIEW: owner revocation evidence digest differs');
             $revoked=['event'=>$r['UUID_EVENT'],'request'=>$r['REQUEST_ID'],'actor'=>$r['ACTOR_ID'],
                 'proof_hash'=>$rp['revocation_proof_hash'],'reference_hash'=>$rp['revocation_reference_hash']];
         }
         return ['active'=>$revoked===null&&$now<$p['valid_until'],'issue_event'=>$issue['UUID_EVENT'],
-            'issue_request'=>$issue['REQUEST_ID'],'proof'=>$p,'revoked'=>$revoked];
+            'issue_request'=>$issue['REQUEST_ID'],'issue_hash'=>$issueHash,'proof'=>$p,'revoked'=>$revoked];
+    }
+
+    // Integrity digest of the complete immutable event payload, not a
+    // signature or replacement for the independently authorized evidence.
+    private static function eventDigest(string $ref,string $action,string $request,string $actor,
+        ?string $cause,?string $before,array $proof):string
+    {
+        ksort($proof,SORT_STRING);
+        return hash('sha256',json_encode(['course-owner-event-v2',$ref,$action,$request,
+            $actor,$cause,$before,$proof],JSON_THROW_ON_ERROR));
     }
 
     public static function append(PDO $db,array $certificate,string $request,string $actor,
-        array $proof,?string $cause=null):string
+        array $proof,?string $cause=null,?string $before=null):string
     {
         self::transaction($db);
         if (!self::uuid($request)||!self::actor($actor)) throw new \DomainException('Invalid certificate audit actor/request');
         $fp=self::fingerprint($certificate);
         $ref=self::reference((string)$certificate['DS_ORDER'],(int)$certificate['ID_INSC']);
-        if ($certificate['EVIDENCE_REF']!==$ref||($cause!==null&&!self::uuid($cause)))
+        if ($certificate['EVIDENCE_REF']!==$ref||($proof['version']??null)!==2
+            ||($proof['certificate_fingerprint']??null)!==$fp
+            ||($cause===null?$before!==null:(!self::uuid($cause)||!self::sha($before))))
             throw new \DomainException('Invalid certificate audit scope');
         return (new SifAuditEventRepository())->append($db,[
             'request_id'=>$request,'correlation_id'=>substr($ref,strlen(self::PREFIX)),
             'causation_id'=>$cause,'action'=>$cause===null?self::ISSUE:self::REVOKE,'result'=>'SUCCESS',
             'resource_type'=>self::RESOURCE,'resource_id'=>(string)$certificate['ID_INSC'],
             'source_environment'=>'DEV','source_channel'=>'INTRANET','actor_type'=>'USER','actor_id'=>$actor,
-            'before_hash'=>$cause===null?null:$fp,'after_hash'=>$cause===null?$fp:null,
+            'before_hash'=>$before,'after_hash'=>self::eventDigest($ref,$cause===null?self::ISSUE:self::REVOKE,
+                $request,$actor,$cause,$before,$proof),
             'changeset'=>$proof,'occurred_at'=>self::clock($db),
         ]);
     }
