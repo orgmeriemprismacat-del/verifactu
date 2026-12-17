@@ -68,6 +68,22 @@ final class TransitionalMassCourseChangeSelection
         return ['selected'=>$selected,'retention_agreed'=>$approval['retention_agreed']];
     }
 
+    /** Compare the independently captured #2182 baseline for both rows.
+     * WEB zero alone does not establish that the destination has no SIF
+     * money or FAC044 commitments. The shared projector checks the ledger.
+     */
+    public static function assertBaseline(array $scope,array $baseline,array $destinationHeld):void
+    {
+        $expected=[
+            $scope['origin']=>['idpag'=>$scope['origin_idpag'],'before_cents'=>$scope['origin_paid_cents']],
+            $scope['destination']=>['idpag'=>$scope['destination_idpag'],'before_cents'=>0],
+        ];
+        ksort($expected,SORT_NUMERIC);
+        ksort($baseline,SORT_NUMERIC);
+        if ($baseline!==$expected||$destinationHeld!==[])
+            throw new \DomainException('REVIEW: changed cancellation baseline or destination commitment');
+    }
+
     private static function uuid(mixed $v):bool
     {
         return is_string($v)&&preg_match('/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/D',$v)===1;
