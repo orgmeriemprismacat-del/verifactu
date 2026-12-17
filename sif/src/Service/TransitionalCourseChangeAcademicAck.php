@@ -81,6 +81,41 @@ final class TransitionalCourseChangeAcademicAck
             'moodle_ack_sha256'=>TransitionalCourseChangeAcademicClosure::digest($moodle)];
     }
 
+    /** Read-only handoff for ordinary V9 communications. The owner calls
+     * only after replaying the committed academic ACK; never from an HTTP
+     * preview. No recipient, URL, notification intent or SMTP effect here.
+     */
+    public static function communicationContext(array $a,array $verified):array
+    {
+        $origin=$a['origin'];$destination=$a['destination'];$amounts=$a['amounts'];
+        $scope=$verified['approval_scope']??null;
+        $plan=$verified['projection']??null;
+        if (($verified['status']??null)!=='COMMUNICATION_PENDING'
+            ||($verified['academic_ack_reused']??null)!==true
+            ||($verified['academic_handoff_reused']??null)!==true
+            ||($verified['web_close_reused']??null)!==true||($verified['moodle_ack_reused']??null)!==true
+            ||($a['origin_kind']??null)!=='COURSE_CHANGE'
+            ||!is_array($scope)||$scope!==TransitionalCourseChangePaymentGate::scope($a,false)
+            ||!is_array($plan))
+            throw new \DomainException('REVIEW: committed ordinary change required for communications');
+        $partition=TransitionalCourseChangeFunds::approvedPartition($a,$a['event'],$a['actor'],$origin,$destination);
+        $plan=TransitionalCourseChangeFunds::assertRecoveryPlan($partition,$plan);
+        $reserved=array_sum($partition['reserve_parts']);
+        $paid=array_sum($partition['parts']);
+        $case=$reserved>0?$a['case_id']:null;
+        if (!array_key_exists('surplus_case_id',$verified)||$verified['surplus_case_id']!==$case
+            ||$paid+$reserved!==$amounts['paid'])
+            throw new \DomainException('REVIEW: unreconciled original payment for communications');
+        return ['schema'=>'UC071_TRANSITIONAL_NOTICE_CONTEXT_V1','event'=>$a['event'],
+            'origin'=>$origin,'destination'=>$destination,
+            'origin_idpag'=>$scope['origin_idpag'],'destination_idpag'=>$scope['destination_idpag'],
+            'approval_sha256'=>$scope['approval_sha256'],'projection_sha256'=>$plan['sha256'],
+            'source_state'=>$a['academic']['source_state'],'price_cents'=>$amounts['price'],
+            'fee_cents'=>$amounts['fee'],'original_paid_cents'=>$amounts['paid'],
+            'destination_paid_cents'=>$paid,'reserved_at_origin_cents'=>$reserved,
+            'refund_cents'=>$amounts['refund'],'treatment'=>$amounts['treatment'],'surplus_case_id'=>$case];
+    }
+
     public static function assertPhase(array $phase,array $details,string $actor):void
     {
         $stored=json_decode((string)($phase['DETAILS_JSON']??''),true,16,JSON_THROW_ON_ERROR);
