@@ -285,10 +285,10 @@ final class PendingRefundCases
      */
     public function reserveCourseCancellationWithReceiptEvidence(PDO $web,int $enrollment,
         string $edition,string $actor,string $name,callable $readApproved,
-        \Closure $protection,\Closure $receiptApproval): ?string
+        \Closure $protection,\Closure $receiptApproval,?array $refundConfig=null): ?string
     {
         $evidence=$this->receiptCommercialEvidence($web,$protection,$receiptApproval);
-        return $this->reserveCourseCancellation($enrollment,$edition,$actor,$name,$readApproved,$evidence);
+        return $this->reserveCourseCancellation($enrollment,$edition,$actor,$name,$readApproved,$evidence,$refundConfig);
     }
 
     /**
@@ -298,7 +298,7 @@ final class PendingRefundCases
      * Same edition/enrollment is the durable idempotency identity.
      */
     public function reserveCourseCancellation(int $enrollment,string $edition,string $actor,string $name,
-        callable $readApproved,callable $commercialEvidence): ?string
+        callable $readApproved,callable $commercialEvidence,?array $refundConfig=null): ?string
     {
         $this->transactionRequired();
         self::requireValid(getenv('SIF_ENV')==='development' && $enrollment>0
@@ -331,7 +331,7 @@ final class PendingRefundCases
         // consumed or released. No second case on a later cancellation replay.
         $linked=$this->linkedCancellation($enrollment,$key);
         if ($linked!==null || array_key_exists('reuse',$a)) {
-            return $this->reuseCancellation($enrollment,$key,$actor,$name,$a,$display,$linked,$commercialEvidence);
+            return $this->reuseCancellation($enrollment,$key,$actor,$name,$a,$display,$linked,$commercialEvidence,$refundConfig);
         }
         if ($total===0 && $display['fiscal_status']==='NOT_REQUIRED') {
             $this->assertNoCaseDisposition($enrollment,$key);
@@ -377,7 +377,7 @@ final class PendingRefundCases
      * A caller must roll back the entire transaction on every exception.
      */
     private function reuseCancellation(int $enrollment,string $key,string $actor,string $name,
-        array $a,array $display,?array $linked,callable $commercialEvidence):string
+        array $a,array $display,?array $linked,callable $commercialEvidence,?array $refundConfig):string
     {
         $reuse=$a['reuse']??null;
         $event=$a['cancellation_event']??null;
@@ -392,9 +392,18 @@ final class PendingRefundCases
         $id=$reuse['case_id'];
         $parts=$a['lots'];ksort($parts,SORT_STRING);
         $grants=$a['grants'];
+        $registrations=$reuse['settlements']??[];
+        self::requireValid(is_array($registrations) && array_is_list($registrations)
+            && count($registrations)<=100);
+        foreach ($registrations as $registration) self::requireValid(is_string($registration)
+            && preg_match('/^[a-f0-9]{64}$/D',$registration)===1);
+        self::requireValid(count(array_unique($registrations))===count($registrations));
+        sort($registrations,SORT_STRING);
+        $input=[$id,$reuse['version'],$reuse['baixa_event'],$event,$actor,$a['released_cents'],$parts,$grants,$display];
+        // Preserve the original V1 hash for already-linked full reservations.
+        if ($registrations!==[]) $input[]=$registrations;
         $proof=['schema'=>'FAC044_CANCELLATION_LINK_V1','origin'=>hash('sha256',$key),
-            'proof'=>hash('sha256',json_encode([$id,$reuse['version'],$reuse['baixa_event'],$event,
-                $actor,$a['released_cents'],$parts,$grants,$display],JSON_THROW_ON_ERROR))];
+            'proof'=>hash('sha256',json_encode($input,JSON_THROW_ON_ERROR))];
         // Never allow an alias alongside an actual mass-cancellation case.
         self::requireValid($this->query('SELECT case_id FROM pending_refund_case WHERE origin_key=? FOR UPDATE',
             [hash('sha256',$key,true)])->fetchColumn()===false);
@@ -421,7 +430,8 @@ final class PendingRefundCases
             LIMIT 1 FOR UPDATE NOWAIT",[$id])->fetchColumn()===false);
         $lots=$this->query('SELECT enrollment_id,lot_uuid,reserved_cents FROM pending_refund_lot
             WHERE case_id=? ORDER BY enrollment_id,lot_uuid FOR UPDATE',[$id])->fetchAll(PDO::FETCH_ASSOC);
-        $own=self::validateCancellationReuse($row,$lots,$enrollment,$reuse['version'],$a['released_cents'],$parts,$display);
+        $consumed=$this->verifiedReuseConsumption($row,$enrollment,$registrations,$actor,$refundConfig);
+        $own=self::validateCancellationReuse($row,$lots,$enrollment,$reuse['version'],$a['released_cents'],$parts,$display,$consumed);
         // No ACL expansion. Every grant requested by the mass producer must
         // already be covered by the original case's permissions.
         self::requireValid($grants!==[]);
@@ -454,13 +464,75 @@ final class PendingRefundCases
         return $id;
     }
 
-    /** First safe reuse slice: full still-held individual cancellation,
-     * no partial payout/retention, no new fiscal review, same exact evidence
-     * rows. This validates scope only; the private caller rechecks live
-     * ownership, obligation, access, all holds and projection.
+    /** Read the original UC028 effects and durable projection ACKs, not an
+     * amount inferred from the current residual. Trusted config is supplied
+     * by the server owner, never the persisted approval/browser. No writes.
+     */
+    private function verifiedReuseConsumption(array $row,int $enrollment,array $registrations,
+        string $actor,?array $config):array
+    {
+        $this->transactionRequired();
+        $confirmed=self::persistedCents($row['confirmed_cents']??null);
+        $id=$row['case_id'];
+        $settlements=$this->query('SELECT registration_id,uuid_payment,cents,version FROM pending_refund_settlement
+            WHERE case_id=? ORDER BY registration_id LIMIT 101 FOR UPDATE NOWAIT',[$id])->fetchAll(PDO::FETCH_ASSOC);
+        self::requireValid(array_column($settlements,'registration_id')===$registrations);
+        if ($confirmed===0) {
+            self::requireValid($registrations===[]);
+            return [];
+        }
+        self::requireValid($row['state']==='PARTIAL' && $registrations!==[] && $config!==null
+            && ($config['refund_registration']['enabled']??null)===true
+            && ($config['refund_registration']['transitional_only']??null)===true);
+        $workflow=new RefundRegistrationWorkflow($this->db,$config);
+        self::requireValid($workflow->usesTransitionalProjectionConnection($this->db)===true);
+        $consumed=[];$total=0;
+        foreach ($settlements as $settlement) {
+            $registration=$settlement['registration_id'];
+            $n=self::persistedCents($settlement['cents']);
+            self::requireValid($n>0 && $n<=$confirmed-$total
+                && self::persistedCents($settlement['version'])<=self::persistedCents($row['version']));
+            $plan=$workflow->verifiedSettledTransitionalProjectionPlan($registration);
+            $handoff=$workflow->verifiedTransitionalSettlementHandoff($registration);
+            self::requireValid(($plan['pending_case_id']??null)===$id && ($handoff['pending_case_id']??null)===$id
+                && ($plan['case_id']??null)===$registration && ($plan['uuid_payment']??null)===$settlement['uuid_payment']
+                && ($plan['refund_cents']??null)===$n && ($plan['currency']??null)==='EUR'
+                && ($handoff['plan']['uuid_payment']??null)===$plan['uuid_payment']);
+            $selection=$handoff['reserved_selection']??null;
+            self::requireValid(is_array($selection) && array_keys($selection)===[$enrollment]
+                && is_array($selection[$enrollment]) && $selection[$enrollment]!==[]);
+            $subtotal=0;
+            foreach ($selection[$enrollment] as $lot=>$cents) {
+                self::requireValid(is_string($lot) && preg_match('/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/D',$lot)===1
+                    && is_int($cents) && $cents>0 && $cents<=$n-$subtotal);
+                $consumed[$lot]=($consumed[$lot]??0)+$cents;
+                $subtotal+=$cents;
+            }
+            self::requireValid($subtotal===$n);
+            $projection=$this->projectionForRegistration($registration,true);
+            $manifest=$projection['plan'];
+            self::requireValid($projection['acknowledged']===true
+                && $this->projectionRecoveryPayment($id,$actor,$manifest,true)===$settlement['uuid_payment']
+                && count($manifest['rows'])===1 && $manifest['rows'][0]['enrollment_id']===$enrollment
+                && $manifest['rows'][0]['before_cents']-$manifest['rows'][0]['after_cents']===$n
+                && count($plan['enrollments'])===1 && $plan['enrollments'][0]['enrollment_id']===$enrollment
+                && $plan['enrollments'][0]['refund_cents']===$n);
+            $moves=$plan['enrollments'][0]['movement_uuids'];sort($moves,SORT_STRING);
+            self::requireValid($moves===$manifest['movements']);
+            $total+=$n;
+        }
+        self::requireValid($total===$confirmed);
+        $this->transactionRequired();
+        return $consumed;
+    }
+
+    /** Exact still-held residual of an individual cancellation. Prior returns
+     * are allowed only with separately verified UC028 lot consumption. No
+     * retained money or new fiscal review in this slice. This pure validator
+     * is not authorization; its private caller verifies the durable evidence.
      */
     public static function validateCancellationReuse(array $row,array $lots,int $enrollment,
-        int $version,int $released,array $parts,array $display):array
+        int $version,int $released,array $parts,array $display,array $consumed=[]):array
     {
         $old=json_decode((string)($row['display_json']??''),true,16,JSON_THROW_ON_ERROR);
         $state=$row['state']??null;
@@ -469,8 +541,10 @@ final class PendingRefundCases
         $confirmed=self::persistedCents($row['confirmed_cents']??null);
         $reserved=self::persistedCents($row['reserved_cents']??null);
         self::requireValid($enrollment>0 && $version>0 && self::persistedCents($row['version']??null)===$version
-            && in_array($state,['DECISION_REQUIRED','AUTHORIZED','IN_PROGRESS'],true)
-            && $released>0 && $requested===$released && $reserved===$released && $confirmed===0
+            && in_array($state,['DECISION_REQUIRED','AUTHORIZED','IN_PROGRESS','PARTIAL'],true)
+            && $released>0 && $requested===$released+$confirmed && $reserved===$released
+            && ($state==='PARTIAL' ? $authorized===$requested && $confirmed>0 : $confirmed===0)
+            && array_sum($consumed)===$confirmed
             && ($old['origin']??null)==='Baixa' && ($old['enrollment_ids']??null)===[$enrollment]
             && ($old['kept_at_origin_cents']??0)===0 && !isset($old['destination_enrollment_id'])
             && ($display['fiscal_status']??null)==='NOT_REQUIRED'
@@ -494,13 +568,22 @@ final class PendingRefundCases
             $expected[$lot]=$part['cents'];$total+=$part['cents'];
         }
         self::requireValid($total===$released && $expected!==[]);
+        $seen=[];$previous=0;
+        foreach ($consumed as $uuid=>$cents) {
+            self::requireValid(is_string($uuid) && preg_match('/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/D',$uuid)===1
+                && is_int($cents) && $cents>0 && $cents<=$confirmed-$previous);
+            $previous+=$cents;
+        }
         foreach ($lots as $lot) {
             $uuid=$lot['lot_uuid']??null;
             $n=self::persistedCents($lot['reserved_cents']??null);
             self::requireValid(self::persistedCents($lot['enrollment_id']??null)===$enrollment
-                && is_string($uuid) && isset($expected[$uuid]) && !isset($actual[$uuid]) && $n===$expected[$uuid]);
-            $actual[$uuid]=$n;
+                && is_string($uuid) && !isset($seen[$uuid])
+                && ($n>0 ? isset($expected[$uuid]) && $n===$expected[$uuid] : isset($consumed[$uuid]) && !isset($expected[$uuid])));
+            $seen[$uuid]=true;
+            if ($n>0) $actual[$uuid]=$n;
         }
+        self::requireValid(array_diff_key($consumed,$seen)===[] && $previous===$confirmed);
         ksort($expected,SORT_STRING);ksort($actual,SORT_STRING);
         self::requireValid($expected===$actual);
         return $actual;
