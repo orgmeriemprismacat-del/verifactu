@@ -46,7 +46,7 @@ final class CourseReceiptOwnershipProducer
                 'ID_INSC'=>$enrollment]+$fields+['EVIDENCE_REF'=>$ref,'VERIFIED_BY'=>$actor,
                 'VERIFIED_AT'=>$existing['VERIFIED_AT']??$now];
             $fp=CourseReceiptOwnershipJournal::fingerprint($certificate);
-            $record=['version'=>1,'certificate_fingerprint'=>$fp,'uuid_payment'=>$payment,
+            $record=['version'=>2,'certificate_fingerprint'=>$fp,'uuid_payment'=>$payment,
                 'coverage_fingerprint'=>$scope['coverage_fingerprint'],
                 'proof_reference_hash'=>hash('sha256',$proofReference),'proof_hash'=>$proof['proof_hash'],
                 'valid_until'=>$proof['valid_until']];
@@ -114,15 +114,59 @@ final class CourseReceiptOwnershipProducer
             }
             if ($history['issue_request']===$request) throw new \DomainException('Revocation needs its own request identity');
             $event=CourseReceiptOwnershipJournal::append($db,$row,$request,$actor,[
-                'version'=>1,'certificate_fingerprint'=>$expectedFingerprint,
+                'version'=>2,'certificate_fingerprint'=>$expectedFingerprint,
                 'revocation_proof_hash'=>$proofHash,'revocation_reference_hash'=>$referenceHash,
-            ],$history['issue_event']);
+            ],$history['issue_event'],$history['issue_hash']);
             $after=CourseReceiptOwnershipJournal::load($db,$row);
             if ($after['active']!==false||$after['revoked']!==[
                 'event'=>$event,'request'=>$request,'actor'=>$actor,'proof_hash'=>$proofHash,'reference_hash'=>$referenceHash])
                 throw new \DomainException('REVIEW: persisted revocation differs');
             return self::result('REVOKED',$ref,$expectedFingerprint,$event,false);
         });
+    }
+
+    /**
+     * Recover a historical ACK, not an authorization to use money. A private
+     * authorized caller holds the enrollment FLOW and a strict transaction.
+     * The original request and evidence reference must match the recorded
+     * action and actor. Never repeat ISSUE/REVOKE to resolve an uncertain ACK.
+     * Deliberately does not depend on today's external proof or its expiry.
+     */
+    public function reconcileLocked(PDO $db,string $request,string $actor,int $enrollment,
+        string $order,string $operation,string $proofReference):array
+    {
+        self::identity($request,$actor,$enrollment);
+        if (getenv('SIF_ENV')!=='development'||!in_array($operation,['ISSUE','REVOKE'],true)
+            ||!self::reference($proofReference)) throw new \DomainException('Invalid certificate reconciliation scope');
+        CourseReceiptOwnershipJournal::transaction($db);
+        (new ManualFirstFractionRuntimeDatabaseGuard())->assertStillSafeTarget($db,'development');
+        $ref=CourseReceiptOwnershipJournal::reference($order,$enrollment);
+        $context=['action'=>'RECONCILE','request_id'=>$request,'enrollment_id'=>$enrollment,
+            'receipt_reference'=>$order,'operation'=>$operation,'proof_reference'=>$proofReference];
+        $this->grant($db,$actor,'RECONCILE',$context);
+        $row=self::lockedRow($db,$order,$enrollment);
+        if ($row===null||$row['EVIDENCE_REF']!==$ref)
+            throw new \DomainException('REVIEW: no matching recorded certificate; do not retry automatically');
+        $history=CourseReceiptOwnershipJournal::load($db,$row);
+        $hash=hash('sha256',$proofReference);
+        $revoked=$history['revoked'];
+        if ($operation==='ISSUE') {
+            if ($history['issue_request']!==$request||$row['VERIFIED_BY']!==$actor
+                ||!hash_equals($history['proof']['proof_reference_hash'],$hash))
+                throw new \DomainException('REVIEW: issuance reconciliation identity differs');
+            $event=$history['issue_event'];
+        } else {
+            if ($revoked===null||$revoked['request']!==$request||$revoked['actor']!==$actor
+                ||!hash_equals($revoked['reference_hash'],$hash))
+                throw new \DomainException('REVIEW: revocation reconciliation identity differs');
+            $event=$revoked['event'];
+        }
+        CourseReceiptOwnershipJournal::transaction($db);
+        (new ManualFirstFractionRuntimeDatabaseGuard())->assertStillSafeTarget($db,'development');
+        return ['status'=>'RECORDED','operation'=>$operation,'audit_event'=>$event,
+            'certificate_fingerprint'=>CourseReceiptOwnershipJournal::fingerprint($row),
+            'lifecycle_state'=>$revoked!==null?'REVOKED':($history['active']?'UNEXPIRED':'EXPIRED'),
+            'current_evidence_verified'=>false,'financial_effect_authorized'=>false];
     }
 
     /** Pure boundary: independent reader must return exact current scope,
