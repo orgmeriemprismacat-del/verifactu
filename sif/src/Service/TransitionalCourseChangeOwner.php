@@ -168,6 +168,87 @@ final class TransitionalCourseChangeOwner
         }
     }
 
+    /** Recover an already committed ordinary monetary effect end to end.
+     * Each stage gets its own fresh dedicated DEV connections. The factory
+     * is trusted server composition, not HTTP input. It must not reuse
+     * connections, including after an uncertain result. No NEW path here:
+     * missing original event/anchor is reconciliation, never another debit.
+     * A shared projector ACK (including its already-ACKed fast path) is
+     * followed by a fresh owner inspection of the original event/batch.
+     */
+    public function recoverProjection(string $key,string $actor,int $origin,int $destination,
+        \Closure $openSessions,\Closure $readOriginal,array $evidenceProviders,array $audit,\Closure $channelProof):array
+    {
+        $used=[];
+        $open=static function() use ($openSessions,&$used):array {
+            $pair=$openSessions();
+            if (!is_array($pair)||!($pair['sif']??null) instanceof PDO||!($pair['web']??null) instanceof PDO
+                ||$pair['sif']===$pair['web'])
+                throw new \LogicException('Separate fresh recovery sessions required');
+            foreach (['sif','web'] as $kind) {
+                $db=$pair[$kind];
+                if (in_array($db,$used,true)||$db->inTransaction()
+                    ||$db->getAttribute(PDO::ATTR_ERRMODE)!==PDO::ERRMODE_EXCEPTION
+                    ||!in_array($db->getAttribute(PDO::ATTR_PERSISTENT),[false,0,'0'],true)
+                    ||self::scalar($db,'SELECT DATABASE()')!==$kind.'_dev')
+                    throw new \LogicException('Fresh dedicated strict DEV recovery sessions required');
+                // Keep references until all stages finish, so object IDs cannot
+                // be recycled and accidentally accepted as a fresh connection.
+                $used[]=$db;
+            }
+            return $pair;
+        };
+        if (getenv('SIF_ENV')!=='development') throw new \LogicException('DEV recovery only');
+        $pair=$open();
+        $before=$this->run($pair['sif'],$pair['web'],'RECOVER',$key,$actor,$origin,$destination,
+            $readOriginal,$evidenceProviders,$audit,$channelProof);
+        if (($before['status']??null)==='MONETARY_ACKNOWLEDGED') return $before;
+        if (($before['status']??null)!=='PROJECTION_PENDING')
+            throw new \DomainException('REVIEW: original committed projection required');
+        $event=$before['event'];
+        $read=static function(PDO $s,PDO $w,string $uuid,string $who) use ($readOriginal,$key,$actor,$event):array {
+            if ($uuid!==$event||$who!==$actor)
+                throw new \DomainException('REVIEW: original recovery event changed');
+            $a=$readOriginal($s,$w,$key,$who);
+            if (!is_array($a)||array_key_exists('event',$a)||($a['operation_key']??null)!==$key)
+                throw new \DomainException('REVIEW: original recovery approval unavailable');
+            return $a+['event'=>$uuid];
+        };
+        $pair=$open();
+        $ack=TransitionalCourseChangeFunds::recoverCommittedProjection($pair['sif'],$pair['web'],
+            $before,$audit,$read,$channelProof);
+        $pair=$open();
+        $after=$this->run($pair['sif'],$pair['web'],'RECOVER',$key,$actor,$origin,$destination,
+            $readOriginal,$evidenceProviders,$audit,$channelProof);
+        self::assertProjectionRecovery($before,$ack,$after);
+        return $after;
+    }
+
+    /** Compare original intent, shared ACK and final owner inspection.
+     * A matching operation ID alone does not establish approval or case
+     * identity. Never report completion or advance the academic phase here.
+     */
+    public static function assertProjectionRecovery(array $before,array $ack,array $after):void
+    {
+        if (($before['status']??null)!=='PROJECTION_PENDING'
+            ||($ack['status']??null)!=='MONETARY_ACKNOWLEDGED'
+            ||($after['status']??null)!=='MONETARY_ACKNOWLEDGED'
+            ||!is_array($before['projection']??null)
+            ||!is_string($before['projection']['operation']??null)
+            ||($ack['operation']??null)!==$before['projection']['operation']
+            ||($after['projection']??null)!==$before['projection']
+            ||!is_string($before['event']??null)
+            ||($after['event']??null)!==$before['event']
+            ||!is_array($before['approval_scope']??null)
+            ||($after['approval_scope']??null)!==$before['approval_scope']
+            ||!array_key_exists('surplus_case_id',$before)
+            ||!array_key_exists('surplus_case_id',$ack)
+            ||!array_key_exists('surplus_case_id',$after)
+            ||$ack['surplus_case_id']!==$before['surplus_case_id']
+            ||$after['surplus_case_id']!==$before['surplus_case_id'])
+            throw new \DomainException('REVIEW: projection recovery identity or ACK changed');
+    }
+
     public static function assertDisposition(string $mode,bool $event,bool $anchor):void
     {
         if (($mode==='NEW'&&!$event&&!$anchor)||(in_array($mode,['RECOVER','ACADEMIC','CLOSE_WEB','FINISH_MOODLE','ACK_ACADEMIC'],true)&&$event&&$anchor)) return;
