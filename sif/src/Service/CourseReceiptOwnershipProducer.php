@@ -224,9 +224,11 @@ final class CourseReceiptOwnershipProducer
             throw new \LogicException('Owner certificate producer disabled or invalid transaction');
         $guard=new ManualFirstFractionRuntimeDatabaseGuard();
         $guard->assertSafeTarget($db,'development');
+        $began=false;
         $commit=false;
         try {
             if (!$db->beginTransaction()||!$db->inTransaction()) throw new \RuntimeException('Certificate BEGIN uncertain');
+            $began=true;
             $guard->assertStillSafeTarget($db,'development');
             $result=$operation();
             CourseReceiptOwnershipJournal::transaction($db);
@@ -235,7 +237,13 @@ final class CourseReceiptOwnershipProducer
             if (!$db->commit()||$db->inTransaction()) throw new \RuntimeException('Certificate COMMIT uncertain');
             return $result;
         } catch (\Throwable $e) {
-            if ($db->inTransaction()) {
+            // A callback may close our transaction before raising an error.
+            // An inactive connection is NOT evidence that it rolled back.
+            // Do not turn that situation into ordinary REVIEW or a safe retry.
+            $active=$db->inTransaction();
+            if ($began&&!$commit&&!$active)
+                throw new \RuntimeException('Certificate transaction outcome uncertain; discard connection and recover original request',0,$e);
+            if ($active) {
                 try {if (!$db->rollBack()||$db->inTransaction()) throw new \RuntimeException('Rollback failed');}
                 catch (\Throwable) {throw new \RuntimeException('Certificate rollback uncertain; discard connection',0,$e);}
             }
