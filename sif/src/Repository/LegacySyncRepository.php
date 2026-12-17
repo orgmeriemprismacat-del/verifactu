@@ -106,15 +106,32 @@ final class LegacySyncRepository
         ]);
     }
 
-    public function activatePaidGroupMorosos(\PDO $legacyDb, int $idpag): void
+    public function activatePaidGroupMorosos(\PDO $legacyDb, int $idpag, ?array $lockedIds = null): void
     {
-        $legacyDb->prepare(
+        $args = [$idpag];
+        $scope = '';
+        if ($lockedIds !== null) {
+            if (!$legacyDb->inTransaction() || $lockedIds === [] || count($lockedIds) > 200) {
+                throw \Prisma\Sif\Exception\SifException::conflict('GROUP activation requires locked enrollment scope');
+            }
+            foreach ($lockedIds as $id) {
+                if (!is_int($id) || $id <= 0 || $id > 2147483647) {
+                    throw \Prisma\Sif\Exception\SifException::conflict('Invalid GROUP activation identity');
+                }
+                $args[] = $id;
+            }
+            $scope = ' AND ID IN (' . implode(',', array_fill(0, count($lockedIds), '?')) . ')';
+        }
+        $stmt = $legacyDb->prepare(
             "UPDATE inscripcions
              SET `INSC CURS` = '1'
              WHERE IDPAG = ?
                AND TIPUS_INSC = 'G'
-               AND `INSC CURS` = 'M'"
-        )->execute([$idpag]);
+               AND `INSC CURS` = 'M'" . $scope
+        );
+        if (!$stmt->execute($args) && $lockedIds !== null) {
+            throw \Prisma\Sif\Exception\SifException::conflict('Scoped GROUP activation failed');
+        }
     }
 
     /** Lock the PACK WEB row before any SIF ledger read. */

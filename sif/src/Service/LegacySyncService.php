@@ -32,6 +32,16 @@ final class LegacySyncService
             throw SifException::conflict('GROUP WEB projection requires fresh SIF and owned WEB transaction');
         }
         $ids = $this->enrollmentIds($relations);
+        $this->withTransitionalFamilyFence($sifDb, $legacyDb, $ids,
+            function (bool $fenced) use ($sifDb, $legacyDb, $ids, $movementDate, $idpag, $uuidInvoice): void {
+                $this->syncGroupLocked($sifDb, $legacyDb, $ids, $movementDate, $idpag, $uuidInvoice, $fenced);
+            });
+    }
+
+    private function syncGroupLocked(
+        \PDO $sifDb, \PDO $legacyDb, array $ids, string $movementDate,
+        int $idpag, string $uuidInvoice, bool $fenced
+    ): void {
         if (!$legacyDb->beginTransaction()) {
             throw SifException::conflict('Could not start GROUP WEB projection transaction');
         }
@@ -54,6 +64,17 @@ final class LegacySyncService
                 $groupTotal += $due;
             }
 
+            if ($fenced) {
+                $this->assertLockedFamily($legacyDb, $idpag, 'G', $ids);
+                // The old invoice-wide distribution cannot authorize a
+                // different family with the same aggregate contract amount.
+                $scope = $sifDb->prepare("SELECT DISTINCT SOURCE_ID FROM factura_linia
+                    WHERE UUID_FACTURA = ? AND SOURCE_TYPE = 'INSCRIPCIO' ORDER BY SOURCE_ID LIMIT 201");
+                if (!$scope || !$scope->execute([$uuidInvoice])) {
+                    throw SifException::conflict('GROUP invoice enrollment scope unavailable');
+                }
+                $this->assertExactIds($scope->fetchAll(\PDO::FETCH_COLUMN), $ids);
+            }
             $invoice = $sifDb->prepare(
                 'SELECT TOTAL, ESTAT_FACTURA FROM factura WHERE UUID_FACTURA = ?'
             );
@@ -86,6 +107,7 @@ final class LegacySyncService
             foreach ($states as $idInsc => $state) {
                 $target = min($state['due'], max(0, $remaining));
                 $remaining -= $target;
+                if ($fenced) $this->assertEnrollmentLedger($sifDb, $idInsc, $target);
                 if ($state['current'] > $target) {
                     // No MAX(PAGAMENT): would suppress a legitimate refund.
                     // Legacy projection cannot safely reconstruct its owner.
@@ -101,9 +123,12 @@ final class LegacySyncService
                 throw SifException::conflict('GROUP WEB distribution failed to conserve SIF balance');
             }
             if ($this->toCents($net) === $groupTotal) {
-                $this->repository->activatePaidGroupMorosos($legacyDb, $idpag);
+                $this->repository->activatePaidGroupMorosos($legacyDb, $idpag, $fenced ? $ids : null);
             }
-            if (!$legacyDb->commit()) {
+            if ($fenced && !$sifDb->inTransaction()) {
+                throw SifException::conflict('GROUP SIF fence lost before WEB commit');
+            }
+            if (!$legacyDb->commit() || ($fenced && $legacyDb->inTransaction())) {
                 throw SifException::conflict('GROUP WEB projection commit failed');
             }
         } catch (\Throwable $e) {
@@ -132,7 +157,18 @@ final class LegacySyncService
             throw SifException::conflict('PACK WEB projection requires fresh SIF and owned WEB transaction');
         }
         $ids = $this->enrollmentIds($relations);
-        if (count($ids) < 2 || !$legacyDb->beginTransaction()) {
+        if (count($ids) < 2) throw SifException::conflict('PACK legacy projection needs two enrollments and a WEB transaction');
+        $this->withTransitionalFamilyFence($sifDb, $legacyDb, $ids,
+            function (bool $fenced) use ($sifDb, $legacyDb, $ids, $movementDate, $uuidInvoice, $uuidPayment): void {
+                $this->syncPackLocked($sifDb, $legacyDb, $ids, $movementDate, $uuidInvoice, $uuidPayment, $fenced);
+            });
+    }
+
+    private function syncPackLocked(
+        \PDO $sifDb, \PDO $legacyDb, array $ids, string $movementDate,
+        string $uuidInvoice, string $uuidPayment, bool $fenced
+    ): void {
+        if (!$legacyDb->beginTransaction()) {
             throw SifException::conflict('PACK legacy projection needs two enrollments and a WEB transaction');
         }
         try {
@@ -147,8 +183,9 @@ final class LegacySyncService
             // Crucially AFTER acquiring all WEB locks. The returned amounts
             // are sourced from SIF payment allocations and original fund lots.
             $verified = (new LegacyPackLedgerProjectionGuard())->verify(
-                $sifDb, $uuidInvoice, $uuidPayment, $ids
+                $sifDb, $uuidInvoice, $uuidPayment, $ids, $fenced
             );
+            if ($fenced) $this->assertLockedFamily($legacyDb, $verified['idpag'], 'P', $ids);
             foreach ($states as $idInsc => $row) {
                 $target = $verified['paid_by_enrollment'][$idInsc] ?? null;
                 $current = $this->toCents((string) $row['PAGAMENT']);
@@ -158,13 +195,17 @@ final class LegacySyncService
                     || $due <= 0 || $current < 0 || $current > $target) {
                     throw SifException::conflict('PACK WEB enrollment differs from original verified SIF funds');
                 }
+                if ($fenced) $this->assertEnrollmentLedger($sifDb, $idInsc, $target);
                 if ($current < $target) {
                     $this->repository->syncVerifiedPackTarget(
                         $legacyDb, $idInsc, $this->amount($target), $movementDate
                     );
                 }
             }
-            if (!$legacyDb->commit()) {
+            if ($fenced && !$sifDb->inTransaction()) {
+                throw SifException::conflict('PACK SIF fence lost before WEB commit');
+            }
+            if (!$legacyDb->commit() || ($fenced && $legacyDb->inTransaction())) {
                 throw SifException::conflict('PACK WEB projection commit failed');
             }
         } catch (\Throwable $e) {
@@ -172,6 +213,105 @@ final class LegacySyncService
                 $legacyDb->rollBack();
             }
             throw $e;
+        }
+    }
+
+    /** Existing advisory/FLOW locks, held until the owned WEB commit. QA only. */
+    private function withTransitionalFamilyFence(\PDO $sif, \PDO $web, array $ids, callable $project): void
+    {
+        if (getenv('SIF_ENV') !== 'development'
+            || getenv('SIF_REFUND_REGISTRATION_TRANSITIONAL_ONLY') !== '1') {
+            $project(false);
+            return;
+        }
+        if ($sif === $web || $sif->inTransaction() || $web->inTransaction()
+            || $sif->getAttribute(\PDO::ATTR_ERRMODE) !== \PDO::ERRMODE_EXCEPTION
+            || $web->getAttribute(\PDO::ATTR_ERRMODE) !== \PDO::ERRMODE_EXCEPTION
+            || !class_exists(TransitionalEnrollmentPaymentProjection::class)
+            || count($ids) > 200) {
+            throw SifException::conflict('Shared family projection requires bounded fresh sessions');
+        }
+        foreach ($ids as $id) {
+            if (!is_int($id) || $id < 1 || $id > 2147483647) {
+                throw SifException::conflict('Invalid shared family enrollment');
+            }
+        }
+        $locks = [];
+        try {
+            foreach ($ids as $id) {
+                $name = 'SIF.CURS.' . substr(hash('sha256', (string) $id), 0, 40);
+                $lock = $sif->prepare('SELECT GET_LOCK(?, 10)');
+                if (!$lock || !$lock->execute([$name]) || (string) $lock->fetchColumn() !== '1') {
+                    throw SifException::conflict('Shared family projection advisory lock unavailable');
+                }
+                $locks[] = $name;
+            }
+            if ($sif->exec('SET TRANSACTION ISOLATION LEVEL READ COMMITTED') === false
+                || !$sif->beginTransaction() || !$sif->inTransaction()) {
+                throw SifException::conflict('Shared family SIF transaction unavailable');
+            }
+            (new TransitionalEnrollmentPaymentProjection())->assertNoPending($sif, $ids);
+            $engine = $web->prepare("SELECT ENGINE FROM information_schema.TABLES
+                WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'inscripcions'");
+            if (!$engine || !$engine->execute()) throw SifException::conflict('Transactional WEB required');
+            $rows = $engine->fetchAll(\PDO::FETCH_ASSOC);
+            if (count($rows) !== 1 || strtoupper((string) ($rows[0]['ENGINE'] ?? '')) !== 'INNODB') {
+                throw SifException::conflict('Transactional WEB required');
+            }
+            $project(true);
+            if ($web->inTransaction() || !$sif->inTransaction() || !$sif->commit() || $sif->inTransaction()) {
+                throw SifException::conflict('Shared family projection completion uncertain; recover original receipt');
+            }
+        } catch (\Throwable $error) {
+            try {
+                if ($web->inTransaction()) $web->rollBack();
+            } finally {
+                if ($sif->inTransaction()) $sif->rollBack();
+            }
+            throw $error;
+        } finally {
+            $failed = false;
+            foreach (array_reverse($locks) as $name) {
+                try {
+                    $unlock = $sif->prepare('SELECT RELEASE_LOCK(?)');
+                    if (!$unlock || !$unlock->execute([$name]) || (string) $unlock->fetchColumn() !== '1') $failed = true;
+                } catch (\Throwable) { $failed = true; }
+            }
+            if ($failed) throw SifException::conflict('Shared family lock release uncertain; recover original receipt');
+        }
+    }
+
+    /** Reject a sibling outside the locked family rather than activating it. */
+    private function assertLockedFamily(\PDO $web, int $idpag, string $type, array $ids): void
+    {
+        $q = $web->prepare('SELECT ID, TIPUS_INSC FROM inscripcions
+            WHERE IDPAG = ? ORDER BY ID LIMIT 201 FOR UPDATE');
+        if (!$q || !$q->execute([$idpag])) throw SifException::conflict('Shared WEB family unavailable');
+        $found = [];
+        foreach ($q->fetchAll(\PDO::FETCH_ASSOC) as $row) {
+            if (($row['TIPUS_INSC'] ?? null) !== $type) throw SifException::conflict('Mixed shared WEB family');
+            $found[] = $row['ID'] ?? null;
+        }
+        $this->assertExactIds($found, $ids);
+    }
+
+    private function assertExactIds(array $found, array $ids): void
+    {
+        $actual = [];
+        foreach ($found as $raw) {
+            if ((!is_int($raw) && !is_string($raw)) || !preg_match('/^[1-9][0-9]{0,9}$/D', (string) $raw)
+                || (int) $raw > 2147483647) throw SifException::conflict('Invalid shared family identity');
+            $actual[] = (int) $raw;
+        }
+        sort($actual, SORT_NUMERIC);
+        if ($actual !== $ids) throw SifException::conflict('Shared family scope differs from locked enrollments');
+    }
+
+    private function assertEnrollmentLedger(\PDO $sif, int $id, int $target): void
+    {
+        $repo = new \Prisma\Sif\Repository\EnrollmentFundMovementRepository(new \Prisma\Sif\Domain\UuidGenerator());
+        if ($this->toCents($repo->availableAmountForInscription($sif, $id, true)) !== $target) {
+            throw SifException::conflict('Shared payment target differs from enrollment ledger; review original receipt');
         }
     }
 
@@ -183,7 +323,14 @@ final class LegacySyncService
             if (!is_array($relation) || strtoupper(trim((string) ($relation['source_type'] ?? ''))) !== 'INSCRIPCIO') {
                 continue;
             }
-            $id = (int) ($relation['source_id'] ?? 0);
+            $raw = $relation['source_id'] ?? null;
+            if (getenv('SIF_ENV') === 'development'
+                && getenv('SIF_REFUND_REGISTRATION_TRANSITIONAL_ONLY') === '1'
+                && ((!is_int($raw) && !is_string($raw)) || !preg_match('/^[1-9][0-9]{0,9}$/D', (string) $raw)
+                    || (int) $raw > 2147483647)) {
+                throw SifException::conflict('Invalid transitional enrollment relation identity');
+            }
+            $id = (int) ($raw ?? 0);
             if ($id <= 0 || isset($ids[$id])) {
                 throw SifException::conflict('Duplicate or invalid legacy enrollment relation');
             }

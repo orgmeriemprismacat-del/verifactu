@@ -163,6 +163,38 @@ final class TransitionalProjectionFenceLockTest
         }
     }
 
+    public function testPackAndGroupLegacyProjectionRejectPendingBeforeWebBegin():void
+    {
+        $oldEnv=getenv('SIF_ENV');
+        $oldMode=getenv('SIF_REFUND_REGISTRATION_TRANSITIONAL_ONLY');
+        try {
+            putenv('SIF_ENV=development');
+            putenv('SIF_REFUND_REGISTRATION_TRANSITIONAL_ONLY=1');
+            [, $rows]=self::fixture();
+            $relations=[['source_type'=>'INSCRIPCIO','source_id'=>18],
+                ['source_type'=>'INSCRIPCIO','source_id'=>17]];
+            $service=new \Prisma\Sif\Service\LegacySyncService(new \Prisma\Sif\Repository\LegacySyncRepository());
+            foreach (['PACK','GRUP'] as $type) {
+                $sif=new ProjectionFenceLockPdo(array_slice($rows,0,2));
+                $web=new ProjectionFenceLockPdo([]);
+                $sif->active=false;$web->active=false;
+                Assert::throws(\DomainException::class,function()use($service,$type,$sif,$web,$relations):void {
+                    if ($type==='PACK') $service->syncPackFullPayment($sif,$web,$relations,'2026-12-17','invoice','payment');
+                    else $service->syncGroupPaymentProjection($sif,$web,$relations,'10.00','2026-12-17',11,'invoice');
+                });
+                Assert::same([17,18],$sif->flowLocks);
+                Assert::same(1,$sif->begins);
+                Assert::same(1,$sif->rollbacks);
+                Assert::same(0,$web->begins);
+                Assert::same(false,$sif->inTransaction());
+            }
+        } finally {
+            putenv($oldEnv===false?'SIF_ENV':'SIF_ENV='.$oldEnv);
+            putenv($oldMode===false?'SIF_REFUND_REGISTRATION_TRANSITIONAL_ONLY':
+                'SIF_REFUND_REGISTRATION_TRANSITIONAL_ONLY='.$oldMode);
+        }
+    }
+
     public function testExplicitReadModePreservesOtherCallersAndRejectsUnlockedNowait():void
     {
         [$op,$rows]=self::fixture();$p=new Projection();

@@ -17,9 +17,18 @@ final class LegacyPackLedgerProjectionGuard
      * @param list<int> $expectedIds
      * @return array{idpag:int,paid_by_enrollment:array<int,int>}
      */
-    public function verify(\PDO $sifDb, string $uuidInvoice, string $uuidPayment, array $expectedIds): array
+    public function verify(\PDO $sifDb, string $uuidInvoice, string $uuidPayment, array $expectedIds,
+        bool $callerOwnsTransitionalFence = false): array
     {
-        if ($sifDb->inTransaction() || $uuidInvoice === '' || $uuidPayment === '' || !$expectedIds) {
+        // Only the QA caller that already acquired FLOW before WEB may use
+        // this read in its owning transaction. Never acquire FLOW here.
+        if ($callerOwnsTransitionalFence && (getenv('SIF_ENV') !== 'development'
+            || getenv('SIF_REFUND_REGISTRATION_TRANSITIONAL_ONLY') !== '1'
+            || $sifDb->getAttribute(\PDO::ATTR_ERRMODE) !== \PDO::ERRMODE_EXCEPTION)) {
+            throw SifException::conflict('PACK transitional fence reader unavailable');
+        }
+        if ($sifDb->inTransaction() !== $callerOwnsTransitionalFence
+            || $uuidInvoice === '' || $uuidPayment === '' || !$expectedIds) {
             throw SifException::conflict('PACK WEB projection requires fresh SIF committed evidence');
         }
         $invoiceQuery = $sifDb->prepare(
