@@ -75,7 +75,13 @@ final class CourseReceiptOwnershipJournal
         if (getenv('SIF_ENV')!=='development'||$sif===$web)
             throw new \LogicException('Evidence requires separate DEV connections');
         self::transaction($sif);
-        (new ManualFirstFractionRuntimeDatabaseGuard())->assertStillSafeTarget($sif,'development');
+        try {
+            (new ManualFirstFractionRuntimeDatabaseGuard())->assertStillSafeTarget($sif,'development');
+        } catch (\Prisma\Sif\Exception\SifException $e) {
+            // An unsafe physical connection is not a recoverable missing-proof
+            // REVIEW. Consumers must abort the owning transaction, not continue.
+            throw new \LogicException('Unsafe SIF evidence connection',0,$e);
+        }
         self::assertEvidenceWebConnection($web);
     }
 
