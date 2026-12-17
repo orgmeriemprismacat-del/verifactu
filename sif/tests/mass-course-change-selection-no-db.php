@@ -8,6 +8,7 @@ use Prisma\Sif\Service\TransitionalCourseChangeFunds as Funds;
 require_once __DIR__.'/../src/Service/TransitionalMassCancellationFundPlan.php';
 require_once __DIR__.'/../src/Service/TransitionalMassCourseChangeSelection.php';
 require_once __DIR__.'/../src/Service/TransitionalCourseChangeFunds.php';
+require_once __DIR__.'/../src/Service/TransitionalCourseChangeEventBinding.php';
 
 $event='11111111-1111-4111-8111-111111111111';
 $case='22222222-2222-4222-8222-222222222222';
@@ -101,4 +102,44 @@ foreach ([[11,'DNI','OTHER'],[12,'DNI',''],[12,'IDPAG',103],[11,'ID',99],[12,'CU
 }
 $changedRows=$academicRows;unset($changedRows[12]);
 $reject(fn()=>Funds::massAcademicIdentity($moneyRows,$changedRows,11,12));
+$source=[
+    'ledger_cents'=>5000,'web_cents'=>5000,'protected_cents'=>0,
+    'receipts_verified'=>true,'owner_verified'=>true,
+    'eligible_lots'=>[$lotA=>3000,$lotB=>2000],
+    'receipt_roots_by_lot'=>[$lotA=>$lotA,$lotB=>$lotB],
+    'receipt_attributions_by_lot'=>[
+        $lotA=>['root_movement_uuid'=>$lotA,'uuid_payment'=>$event,'uuid_factura'=>$case,'line_id'=>1,'current_invoice_uuid'=>null],
+        $lotB=>['root_movement_uuid'=>$lotB,'uuid_payment'=>$foreign,'uuid_factura'=>$case,'line_id'=>2,'current_invoice_uuid'=>null],
+    ],
+];
+$view=['status'=>'CALCULATED','available_cents'=>0,'reserved_cents'=>5000,'available_by_lot'=>[$lotA=>0,$lotB=>0]];
+$held=$handoff['own'];
+$digest=Funds::massEconomicDigest($source,$view,$held);
+$check(strlen($digest)===64);
+$reordered=$source;
+foreach (['eligible_lots','receipt_roots_by_lot','receipt_attributions_by_lot'] as $field)
+    $reordered[$field]=array_reverse($reordered[$field],true);
+$check(Funds::massEconomicDigest(array_reverse($reordered,true),array_reverse($view,true),array_reverse($held,true))===$digest);
+$economicScope=$boundScope+['economic_sha256'=>$digest];
+$economicApproval=$boundApproval;$economicApproval['scope']=$economicScope;
+$check(Selection::validate($economicScope,$held,$economicApproval)['selected']===[$lotA=>3000,$lotB=>1000]);
+$reject(fn()=>Selection::validate($economicScope,$held,$boundApproval));
+foreach (['root_movement_uuid'=>$foreign,'uuid_payment'=>$foreign,'uuid_factura'=>$foreign,
+    'line_id'=>3,'current_invoice_uuid'=>$foreign] as $field=>$value) {
+    $changed=$source;$changed['receipt_attributions_by_lot'][$lotA][$field]=$value;
+    $newScope=$boundScope+['economic_sha256'=>Funds::massEconomicDigest($changed,$view,$held)];
+    $reject(fn()=>Selection::validate($newScope,$held,$economicApproval));
+}
+$changed=$source;$changed['protected_cents']=100;
+$check(Funds::massEconomicDigest($changed,$view,$held)!==$digest);
+$changed=$held;$changed[$lotA]-=100;$changed[$lotB]+=100;
+$check(Funds::massEconomicDigest($source,$view,$changed)!==$digest);
+$changed=$view;$changed['available_by_lot'][$lotA]=1;
+$check(Funds::massEconomicDigest($source,$changed,$held)!==$digest);
+foreach (['receipts_verified','owner_verified'] as $field) {
+    $changed=$source;$changed[$field]=false;
+    $reject(fn()=>Funds::massEconomicDigest($changed,$view,$held));
+}
+$changed=$view;$changed['status']='REVIEW';
+$reject(fn()=>Funds::massEconomicDigest($source,$changed,$held));
 echo "PASS $n mass cancellation selection assertions\n";
