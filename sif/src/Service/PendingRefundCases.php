@@ -402,6 +402,17 @@ final class PendingRefundCases
         $input=[$id,$reuse['version'],$reuse['baixa_event'],$event,$actor,$a['released_cents'],$parts,$grants,$display];
         // Preserve the original V1 hash for already-linked full reservations.
         if ($registrations!==[]) $input[]=$registrations;
+        $retention=$reuse['retention']??null;
+        if (array_key_exists('retention',$reuse)) {
+            self::requireValid(is_array($retention) && count($retention)===2
+                && is_string($retention['request_id']??null)
+                && preg_match('/^CANCEL-[a-f0-9]{32}$/D',$retention['request_id'])===1
+                && is_string($retention['decision_hash']??null)
+                && preg_match('/^[a-f0-9]{64}$/D',$retention['decision_hash'])===1);
+            // Tagged extension preserves all earlier link hashes.
+            $input[]=['retention'=>['request_id'=>$retention['request_id'],
+                'decision_hash'=>$retention['decision_hash']]];
+        }
         $proof=['schema'=>'FAC044_CANCELLATION_LINK_V1','origin'=>hash('sha256',$key),
             'proof'=>hash('sha256',json_encode($input,JSON_THROW_ON_ERROR))];
         // Never allow an alias alongside an actual mass-cancellation case.
@@ -431,7 +442,8 @@ final class PendingRefundCases
         $lots=$this->query('SELECT enrollment_id,lot_uuid,reserved_cents FROM pending_refund_lot
             WHERE case_id=? ORDER BY enrollment_id,lot_uuid FOR UPDATE',[$id])->fetchAll(PDO::FETCH_ASSOC);
         $consumed=$this->verifiedReuseConsumption($row,$enrollment,$registrations,$actor,$refundConfig);
-        $own=self::validateCancellationReuse($row,$lots,$enrollment,$reuse['version'],$a['released_cents'],$parts,$display,$consumed);
+        $retained=$this->verifiedReuseRetention($row,$enrollment,$reuse['baixa_event'],$retention,$parts,$consumed);
+        $own=self::validateCancellationReuse($row,$lots,$enrollment,$reuse['version'],$a['released_cents'],$parts,$display,$consumed,$retained);
         // No ACL expansion. Every grant requested by the mass producer must
         // already be covered by the original case's permissions.
         self::requireValid($grants!==[]);
@@ -451,6 +463,7 @@ final class PendingRefundCases
             $reader->read($db,$id,$commercialEvidence));
         self::requireValid($view['status']==='CALCULATED' && $view['reserved_cents']===$a['released_cents']
             && $view['held_cents']-$view['protected_cents']===$a['released_cents']
+            && ($retained===0 || $view['protected_cents']===$retained)
             && $view['available_cents']===0);
         $this->transactionRequired();
         $changed=$this->query('UPDATE pending_refund_case SET version=version+1
@@ -530,13 +543,80 @@ final class PendingRefundCases
         return $consumed;
     }
 
+    /** Initial REFUND_PARTIAL decision only. Reuse the #2113 durable
+     * decision and trace verifier, not display text as consent. Later split
+     * decisions require a separate immutable approval contract.
+     */
+    private function verifiedReuseRetention(array $row,int $enrollment,string $baixaEvent,
+        ?array $reference,array $parts,array $consumed):int
+    {
+        $this->transactionRequired();
+        if ($reference===null) return 0;
+        $repo=new \Prisma\Sif\Repository\EnrollmentCancellationCaseRepository(new UuidGenerator());
+        $original=$repo->findByRequestId($this->db,$reference['request_id'],true);
+        self::requireValid($original!==null && ($original['UUID_CASE']??null)===$baixaEvent
+            && $baixaEvent===$row['case_id'] && ($original['REQUEST_ID']??null)===$reference['request_id']
+            && ($original['DECISION_HASH']??null)===$reference['decision_hash']
+            && self::persistedCents($original['ENROLLMENT_ID']??null)===$enrollment
+            && in_array($original['STATE']??null,['ACADEMIC_APPLIED','COMMUNICATION_QUEUED','COMPLETED'],true));
+        $decision=json_decode((string)($original['DECISION_JSON']??''),true,32,JSON_THROW_ON_ERROR);
+        $result=json_decode((string)($original['RESULT_JSON']??''),true,32,JSON_THROW_ON_ERROR);
+        self::requireValid(is_array($decision) && is_array($result)
+            && EnrollmentCancellationReservation::traceMatches($this->db,$original,$decision,$result));
+        $retained=self::validateReuseRetention($row,$decision,$result,$parts,$consumed);
+        $this->transactionRequired();
+        return $retained;
+    }
+
+    /** Validate only the amounts and original lot hash from verified #2113
+     * evidence; caller must attest the trace, current protection and owner.
+     * No inference of retention from requested minus authorized.
+     */
+    public static function validateReuseRetention(array $row,array $decision,array $result,
+        array $parts,array $consumed):int
+    {
+        $requested=self::persistedCents($row['requested_cents']??null);
+        $authorized=self::persistedCents($row['authorized_cents']??null);
+        $confirmed=self::persistedCents($row['confirmed_cents']??null);
+        $reserved=self::persistedCents($row['reserved_cents']??null);
+        $old=json_decode((string)($row['display_json']??''),true,16,JSON_THROW_ON_ERROR);
+        $keep=$decision['keep']??null;
+        self::requireValid(is_int($keep) && $keep>0 && $keep<=999999999999-$requested
+            && ($old['kept_at_origin_cents']??null)===$keep
+            && ($decision['mode']??null)==='INTRA_2008'
+            && ($decision['economic_action']??null)==='REFUND_PARTIAL'
+            && ($decision['refund']??null)===$requested && $authorized===$requested
+            && ($decision['hold']??null)===0 && ($decision['paid']??null)===$requested+$keep
+            && ($result['reservation_id']??null)===($row['case_id']??null)
+            && is_string($row['case_id']??null) && ($result['refund_confirmed']??null)===false
+            && $confirmed+$reserved===$requested && $reserved>0);
+        $original=[];$sum=0;
+        foreach ($parts as $lot=>$part) {
+            $cents=$part['cents']??null;
+            self::requireValid(is_string($lot) && preg_match('/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/D',$lot)===1
+                && is_int($cents) && $cents>0 && $cents<=$reserved-$sum);
+            $original[$lot]=$cents;$sum+=$cents;
+        }
+        self::requireValid($sum===$reserved);
+        $sum=0;
+        foreach ($consumed as $lot=>$cents) {
+            self::requireValid(is_string($lot) && preg_match('/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/D',$lot)===1
+                && is_int($cents) && $cents>0 && $cents<=$confirmed-$sum);
+            $original[$lot]=($original[$lot]??0)+$cents;$sum+=$cents;
+        }
+        self::requireValid($sum===$confirmed);
+        ksort($original,SORT_STRING);
+        self::requireValid(($decision['parts_hash']??null)===hash('sha256',json_encode($original,JSON_THROW_ON_ERROR)));
+        return $keep;
+    }
+
     /** Exact still-held residual of an individual cancellation. Prior returns
-     * are allowed only with separately verified UC028 lot consumption. No
-     * retained money or new fiscal review in this slice. This pure validator
-     * is not authorization; its private caller verifies the durable evidence.
+     * and retention require separately verified UC028 and #2113 evidence.
+     * This pure validator is not authorization; its private caller verifies
+     * the durable evidence and current protected amount.
      */
     public static function validateCancellationReuse(array $row,array $lots,int $enrollment,
-        int $version,int $released,array $parts,array $display,array $consumed=[]):array
+        int $version,int $released,array $parts,array $display,array $consumed=[],int $retained=0):array
     {
         $old=json_decode((string)($row['display_json']??''),true,16,JSON_THROW_ON_ERROR);
         $state=$row['state']??null;
@@ -550,7 +630,9 @@ final class PendingRefundCases
             && ($state==='PARTIAL' ? $authorized===$requested && $confirmed>0 : $confirmed===0)
             && array_sum($consumed)===$confirmed
             && ($old['origin']??null)==='Baixa' && ($old['enrollment_ids']??null)===[$enrollment]
-            && ($old['kept_at_origin_cents']??0)===0 && !isset($old['destination_enrollment_id'])
+            && $retained>=0 && ($old['kept_at_origin_cents']??0)===$retained
+            && ($retained===0 || (in_array($state,['AUTHORIZED','IN_PROGRESS','PARTIAL'],true) && $authorized===$requested))
+            && !isset($old['destination_enrollment_id'])
             && ($display['fiscal_status']??null)==='NOT_REQUIRED'
             && is_string($old['course_code']??null) && $old['course_code']===($display['course_code']??null));
         Policy::project($state,$requested,$authorized,$confirmed,$reserved);
