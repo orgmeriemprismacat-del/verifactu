@@ -75,6 +75,7 @@ final class LateDiscountVerifiedReceiptPayerReader
                 'receipt_reference'=>$route['receipt_reference'],'uuid_operation'=>$operation,
                 'certificate_fingerprint'=>$owner['certificate_fingerprint'],
                 'coverage_fingerprint'=>$global['snapshot_fingerprint']];
+            if (isset($owner['managed_approval'])) $result['economic_owner']['managed_approval']=$owner['managed_approval'];
         }
         return $result;
     }
@@ -150,6 +151,7 @@ final class LateDiscountVerifiedReceiptPayerReader
             'receipt_reference'=>$rows[0]['DS_ORDER'],
             'uuid_operation'=>$operation,
             'idpag'=>$global['idpag'],
+            'uuid_payment'=>$uuidPayment,'coverage_fingerprint'=>$global['snapshot_fingerprint']??null,
         ];
         if ($includeFundOwner && (count($ids)!==1
             || !is_int($global['confirmed_charge_cents']??null)
