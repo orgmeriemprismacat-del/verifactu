@@ -50,32 +50,58 @@ final class PendingRefundRegistration
                 throw new \LogicException('Refund baseline owner changed');
             }
             self::assertFencedSessionIdentity($s,$w,$owner);
-            try {
-                return $allChannelFence($s,$w,$rows)===true;
-            } finally {
-                self::assertFencedSessionIdentity($s,$w,$owner);
-                if (!$s->inTransaction()) throw new \LogicException('Refund baseline SIF transaction lost');
-            }
+            return self::withOwnerRecheck(
+                static fn()=>$allChannelFence($s,$w,$rows)===true,
+                static function() use($s,$w,$owner):void {
+                    self::assertFencedSessionIdentity($s,$w,$owner);
+                    if (!$s->inTransaction()) throw new \LogicException('Refund baseline SIF transaction lost');
+                }
+            );
         };
         $bridge=new self($sif,$config,new RefundRegistrationProjectionBaseline($web,$guardedFence));
+        return self::withOwnerRecheck(
+            static function() use($bridge,$identity,$cmd,$sif,$web,$owner):array {
+                $result=$bridge->handleInternal($identity,$cmd,
+                    static fn()=>self::assertFencedSessionIdentity($sif,$web,$owner));
+                if ($sif->inTransaction()) {
+                    throw new \RuntimeException('Review original refund outcome; SIF transaction remains');
+                }
+                return $result;
+            },
+            static fn()=>self::assertFencedSessionIdentity($sif,$web,$owner)
+        );
+    }
+
+    /** Always recheck, including on failure. Never let a failing final
+     * check erase the original error or turn an uncertain outcome into a
+     * business rejection that could be retried as a fresh REFUND.
+     */
+    private static function withOwnerRecheck(\Closure $work,\Closure $checkpoint):mixed
+    {
+        $primary=null;
         try {
-            $result=$bridge->handleInternal($identity,$cmd,
-                static fn()=>self::assertFencedSessionIdentity($sif,$web,$owner));
-            if ($sif->inTransaction()) {
-                throw new \RuntimeException('Review original refund outcome; SIF transaction remains');
-            }
-            return $result;
+            return $work();
+        } catch (\Throwable $e) {
+            $primary=$e;
+            throw $e;
         } finally {
-            self::assertFencedSessionIdentity($sif,$web,$owner);
+            try {
+                $checkpoint();
+            } catch (\Throwable $e) {
+                throw new \RuntimeException(
+                    'FAC044 owner checkpoint uncertain; discard sessions and reconcile original receipt',
+                    0,$primary??$e);
+            }
         }
     }
 
-    /** Metadata only, never a substitute for the owner's channel fence.
-     * WEB is read-only and stays locked; SIF legitimately commits twice.
+    /** FAC044 private server entry points share the same physical DEV target
+     * and session identity checks. Metadata only, not a channel fence.
+     * Both connections must already belong to the caller.
      */
-    private static function fencedSessionIdentity(PDO $sif,PDO $web):array
+    public static function devSessionIdentity(PDO $sif,PDO $web):array
     {
-        if (getenv('SIF_ENV')!=='development' || $sif===$web || !$web->inTransaction()
+        if (getenv('SIF_ENV')!=='development' || $sif===$web
             || $sif->getAttribute(PDO::ATTR_DRIVER_NAME)!=='mysql'
             || $web->getAttribute(PDO::ATTR_DRIVER_NAME)!=='mysql'
             || RefundRegistrationSql::column($sif,'SELECT DATABASE()')!=='sif_dev'
@@ -85,11 +111,24 @@ final class PendingRefundRegistration
         return [self::sessionId($sif),self::sessionId($web)];
     }
 
-    private static function assertFencedSessionIdentity(PDO $sif,PDO $web,array $expected):void
+    public static function assertDevSessionIdentity(PDO $sif,PDO $web,array $expected):void
     {
-        if (self::fencedSessionIdentity($sif,$web)!==$expected) {
+        if (self::devSessionIdentity($sif,$web)!==$expected) {
             throw new \LogicException('Refund owner session replaced; reconcile original receipt');
         }
+    }
+
+    /** WEB is read-only and stays locked; SIF legitimately commits twice. */
+    private static function fencedSessionIdentity(PDO $sif,PDO $web):array
+    {
+        if (!$web->inTransaction()) throw new \LogicException('Refund owner WEB transaction lost');
+        return self::devSessionIdentity($sif,$web);
+    }
+
+    private static function assertFencedSessionIdentity(PDO $sif,PDO $web,array $expected):void
+    {
+        if (!$web->inTransaction()) throw new \LogicException('Refund owner WEB transaction lost');
+        self::assertDevSessionIdentity($sif,$web,$expected);
     }
 
     public function handle(array $identity,array $cmd): array
