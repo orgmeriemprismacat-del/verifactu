@@ -82,7 +82,7 @@ namespace {
             }
             if (str_contains($s,'FROM sif_audit_event')&&str_contains($s,'FOR UPDATE')) {
                 $this->rows=array_values(array_filter($db->events,static fn($r)=>$r['RESOURCE_TYPE']===$params[0]
-                    &&$r['CORRELATION_ID']===$params[1]));return true;
+                    &&(str_contains($s,'AND UUID_EVENT=?')?$r['UUID_EVENT']:$r['CORRELATION_ID'])===$params[1]));return true;
             }
             throw new LogicException('Unexpected SQL: '.$s);
         }
@@ -146,6 +146,29 @@ namespace {
     $ok($capture()['consent_ref']===$first['consent_ref']&&count($sif->events)===1);
     $originalScope=Consent::scope($lot,$root,$source,$target,$owner,$receipt,$anchors);
     $recover=static fn()=>$service->reconcileLocked($sif,$originalScope,$request,$identity);
+    $history=static fn()=>$service->historicalCaptureLocked($sif,$first['consent_ref']);
+    $record=$history();
+    $ok($record['status']==='CAPTURE_RECORDED'&&$record['scope']===$originalScope
+        &&$record['request_id']===$request&&!$record['consumption_verified']
+        &&!$record['current_consent_verified']&&!$record['financial_effect_authorized']);
+    $deny(static fn()=>$service->historicalCaptureLocked($sif,$other));
+    $originalEvents=$sif->events;
+    $payload=json_decode($originalEvents[0]['CHANGESET_JSON'],true,16,JSON_THROW_ON_ERROR);
+    $changed=$originalScope;$changed['remaining_cents']=4999;
+    $payload['scope_json']=json_encode($changed,JSON_THROW_ON_ERROR);
+    $sif->events[0]['CHANGESET_JSON']=json_encode($payload,JSON_THROW_ON_ERROR);
+    $deny($history);$ok($read()===[]);$sif->events=$originalEvents;
+    // V1 ACK remains readable only with its supplied original scope.
+    $payload=json_decode($originalEvents[0]['CHANGESET_JSON'],true,16,JSON_THROW_ON_ERROR);
+    $payload['version']=1;unset($payload['scope_json']);$v1=[];
+    foreach (['version','request_id','scope_hash','destination_proof_hash','consent_proof_hash','identity_hash','actor_id','valid_until'] as $key)
+        $v1[$key]=$payload[$key];
+    $sif->events[0]['CHANGESET_JSON']=json_encode($v1,JSON_THROW_ON_ERROR);
+    $sif->events[0]['AFTER_HASH']=Consent::digest($v1);
+    $ok($recover()['status']==='RECORDED');$deny($history);$ok($read()===[]);
+    $sif->events=$originalEvents;
+    $duplicate=$originalEvents[0];$duplicate['UUID_EVENT']=$other;$sif->events[]=$duplicate;
+    $deny($history);$sif->events=$originalEvents;
     $destOverride=['verified'=>false];$consentOverride=['accepted'=>false];
     $ack=$recover();$ok($ack['status']==='RECORDED'&&$ack['consent_ref']===$first['consent_ref']
         &&!$ack['current_consent_verified']&&!$ack['financial_effect_authorized']);
@@ -168,6 +191,7 @@ namespace {
     $identity->active=false;$ok($read()===[]);$deny($recover);$identity->active=true;
     $sif->now='2026-12-18 00:00:00.000000';$ok($read()===[]);
     $ok($recover()['expiry_state']==='EXPIRED'&&!$recover()['financial_effect_authorized']);
+    $ok($history()['status']==='CAPTURE_RECORDED'&&!$history()['current_consent_verified']);
     $sif->now='2026-12-17 01:00:00.000000';
     $old=$sif->events;$sif->events[0]['REQUEST_ID']=$other;$ok($read()===[]);$sif->events=$old;
     $sif->events[0]['CHANGESET_JSON']='bad';$ok($read()===[]);$sif->events=$old;
