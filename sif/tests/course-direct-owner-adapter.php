@@ -179,7 +179,8 @@ namespace {
     $ok($sourceOnly instanceof Closure);
     $sourceProof=$sourceOnly($sif,$web,$lot,$root,$source,null);
     $ok(Shared::verifiedOwner($lot,$root,$source,null,$sourceProof)===$owner&&$sourceOnlyCalls===1);
-    $ok(!isset($sourceProof['_private_receipt'],$sourceProof['consent_ref'],$sourceProof['payer_party_key']));
+    foreach (['_private_receipt','consent_ref','payer_party_key'] as $field)
+        $ok(!array_key_exists($field,$sourceProof));
     $ok($sourceOnly($sif,$web,$lot,$root,$source,['enrollment_id'=>43,'idpag'=>28])===[]&&$sourceOnlyCalls===1);
     $ok(Funds::ownershipProvider(['ownership_receipt_only'=>true])===null);
     foreach (['ownership_receipt'=>static fn()=>[],'ownership'=>static fn()=>[],
@@ -212,7 +213,8 @@ namespace {
     $withConsent=Funds::ownershipProvider(['ownership_receipt_approval'=>$approval,'destination_consent'=>$liveConsent]);
     $sharedProof=$withConsent($sif,$web,$lot,$root,$source,$target);
     $ok(Shared::verifiedOwner($lot,$root,$source,$target,$sharedProof)===$owner&&$privateCalls===1);
-    $ok(!isset($sharedProof['_private_receipt'],$sharedProof['certificate_fingerprint'],$sharedProof['coverage_fingerprint']));
+    foreach (['_private_receipt','certificate_fingerprint','coverage_fingerprint'] as $field)
+        $ok(!array_key_exists($field,$sharedProof));
     $readOnly=$withConsent($sif,$web,$lot,$root,$source,null);
     $ok(Shared::verifiedOwner($lot,$root,$source,null,$readOnly)===$owner&&$privateCalls===1&&!isset($readOnly['_private_receipt']));
     $legacyArgs=0;
@@ -308,6 +310,17 @@ namespace {
         static function($db,$legacy){$db->database='factures';throw new DomainException('ordinary review');}]);
     try {$expectFailure(static fn()=>$badConsent($sif,$web,$lot,$root,$source,$target),LogicException::class);}
     finally {$reset();}
+    // The existing direct ownership closure stays unchanged outside the
+    // factory; the shared DEV adapter must guard it on every exit.
+    $legacyOwner=static fn()=> $sourceProof;
+    $ok(Funds::ownershipProvider(['ownership'=>$legacyOwner])===$legacyOwner);
+    $legacyConfig=['protection'=>$protection,'ownership'=>$legacyOwner];
+    $ok(Funds::commercialEvidence($web,$legacyConfig)($sif,42,[$lot=>$root])['verified_lots']===[$lot=>true]);
+    foreach ($failures as [$fail,$expected]) {
+        $legacy=Funds::commercialEvidence($web,['ownership'=>$fail]+$legacyConfig);
+        try {$expectFailure(static fn()=>$legacy($sif,42,[$lot=>$root]),$expected);}
+        finally {$reset();}
+    }
     // Empty receipt sets also pass the protection boundary.
     $sif->database='factures';$unsafe(static fn()=>$evidence($sif,42,[]));$sif->database='sif_dev';
     $view=Funds::commercialEvidence($web,['protection'=>$protection,'ownership_receipt_approval'=>$approval,
