@@ -138,6 +138,29 @@ namespace {
     $unsafe=new Producer(static function($db){$db->database='factures';return true;},static fn()=>throw new LogicException('Proof must not run'));
     $deny(static fn()=>$unsafe->issue($db,$request,$actor,42,$payment,'private-proof-1'));
     $ok(!$db->active&&$db->row===null&&$db->events===[]);$db->database='sif_dev';
+    // Closing a transaction is not evidence that the owner's operation
+    // rolled back. Even a domain denial must require historical recovery.
+    $uncertain=static function(callable $fn)use($ok):void {
+        try {$fn();}catch (\Throwable $e) {
+            $ok($e::class===RuntimeException::class
+                &&str_contains($e->getMessage(),'transaction outcome uncertain')
+                &&$e->getPrevious()!==null);
+            return;
+        }
+        throw new RuntimeException('Expected uncertain outcome');
+    };
+    $closeCallbacks=[
+        static function($db){$db->commit();throw new DomainException('ordinary review');},
+        static function($db){$db->rollBack();throw SifException::conflict('ordinary conflict');},
+        static function($db){$db->commit();return true;},
+    ];
+    foreach ($closeCallbacks as $close) {
+        foreach ([new Producer($close,static fn()=>throw new LogicException('Proof must not run')),
+            new Producer(static fn()=>true,$close)] as $interrupted) {
+            $uncertain(static fn()=>$interrupted->issue($db,$request,$actor,42,$payment,'private-proof-1'));
+            $ok(!$db->active&&$db->row===null&&$db->events===[]);
+        }
+    }
     foreach ([false,1] as $grant) {$deny($issue);$ok(!$db->active&&$db->row===null&&$db->events===[]);}
     $grant=true;
     foreach (['verified'=>false,'scope'=>[],'proof_reference'=>'other','proof_hash'=>'invalid',
@@ -182,6 +205,13 @@ namespace {
     $ok($db->row===$initial&&count($db->events)===1);
     $db->now='2026-12-18 00:00:00.000000';$deny(static fn()=>$resolve($route));$deny($issue);
     $ack=$recover('ISSUE',$request,'private-proof-1');$ok($ack['lifecycle_state']==='EXPIRED'&&!$ack['financial_effect_authorized']);
+    foreach ($closeCallbacks as $close) {
+        foreach ([new Producer($close,static fn()=>throw new LogicException('Proof must not run')),
+            new Producer(static fn()=>true,$close)] as $interrupted) {
+            $uncertain(static fn()=>$interrupted->revoke($db,$revoke,$actor,42,'RDS123456',$fp,'revocation-proof-1'));
+            $ok(!$db->active&&$db->row===$initial&&count($db->events)===1);
+        }
+    }
     $revokeCall=static fn(?string $id=null)=>$producer->revoke($db,$id??$revoke,$actor,42,'RDS123456',$fp,'revocation-proof-1');
     $grant=false;$deny($revokeCall);$grant=true;
     $override=['context'=>[]];$deny($revokeCall);$override=[];
