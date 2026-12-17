@@ -144,6 +144,16 @@ namespace {
     }$consentOverride=[];
     $first=$capture();$ok(!$first['idempotency_reused']&&!$first['financial_effect_authorized']&&count($sif->events)===1);
     $ok($capture()['consent_ref']===$first['consent_ref']&&count($sif->events)===1);
+    $originalScope=Consent::scope($lot,$root,$source,$target,$owner,$receipt,$anchors);
+    $recover=static fn()=>$service->reconcileLocked($sif,$originalScope,$request,$identity);
+    $destOverride=['verified'=>false];$consentOverride=['accepted'=>false];
+    $ack=$recover();$ok($ack['status']==='RECORDED'&&$ack['consent_ref']===$first['consent_ref']
+        &&!$ack['current_consent_verified']&&!$ack['financial_effect_authorized']);
+    $deny(static fn()=>$service->reconcileLocked($sif,$originalScope,$other,$identity));
+    $deny(static fn()=>$service->reconcileLocked($sif,['remaining_cents'=>4000]+$originalScope,$request,$identity));
+    $deny(static fn()=>$service->reconcileLocked($sif,$originalScope,$request,new Identity('verified-receipt-'.str_repeat('f',64))));
+    $destOverride=[];$consentOverride=[];
+    $ok(count($sif->events)===1);
     $deny(static fn()=>$capture($other));
     $proof=$read();$ok(Shared::verifiedOwner($lot,$root,$source,$target,$receipt+$proof)===$owner);
     $ok($proof['consent_cents']===5000&&$proof['consent_ref']===$first['consent_ref']&&!isset($proof['identity_hash']));
@@ -155,8 +165,10 @@ namespace {
     $destOverride=['owner_key'=>str_repeat('f',64)];$ok($read()===[]);$destOverride=[];
     $consentOverride=['accepted'=>false];$ok($read()===[]);$consentOverride=[];
     $consentOverride=['proof_hash'=>str_repeat('e',64)];$ok($read()===[]);$consentOverride=[];
-    $identity->active=false;$ok($read()===[]);$identity->active=true;
-    $sif->now='2026-12-18 00:00:00.000000';$ok($read()===[]);$sif->now='2026-12-17 01:00:00.000000';
+    $identity->active=false;$ok($read()===[]);$deny($recover);$identity->active=true;
+    $sif->now='2026-12-18 00:00:00.000000';$ok($read()===[]);
+    $ok($recover()['expiry_state']==='EXPIRED'&&!$recover()['financial_effect_authorized']);
+    $sif->now='2026-12-17 01:00:00.000000';
     $old=$sif->events;$sif->events[0]['REQUEST_ID']=$other;$ok($read()===[]);$sif->events=$old;
     $sif->events[0]['CHANGESET_JSON']='bad';$ok($read()===[]);$sif->events=$old;
     $sif->events[]=$old[0];$ok($read()===[]);$sif->events=$old;
