@@ -240,6 +240,22 @@ final class CourseTermsFundEvidence
         // In the lazy FAC044 composition this check runs before that read.
         CourseReceiptOwnershipJournal::assertEvidenceWebConnection($web);
         $protection=$providers['protection'];
+        $ownership=self::ownershipProvider($providers)??throw new \LogicException('Missing ownership provider');
+        // Preserve the legacy callback contract returned by ownershipProvider.
+        // Only the shared DEV composition adds the missing connection boundary;
+        // split and canonical readers already revalidate their callbacks.
+        if (array_key_exists('ownership',$providers)) {
+            $legacyOwner=$ownership;
+            $ownership=static function(PDO $sif,PDO $legacy,string $lot,array $root,array $source,?array $target)
+                use ($legacyOwner):mixed {
+                self::assertOwnershipScope($sif,$legacy);
+                try {
+                    return $legacyOwner($sif,$legacy,$lot,$root,$source,$target);
+                } finally {
+                    self::assertOwnershipScope($sif,$legacy);
+                }
+            };
+        }
         return new TransitionalEnrollmentCommercialEvidence($web,
             static function(PDO $sif,PDO $legacy,array $source) use ($protection):array {
                 self::assertOwnershipScope($sif,$legacy);
@@ -252,7 +268,7 @@ final class CourseTermsFundEvidence
                 }
                 return is_array($result)?$result:[];
             },
-            self::ownershipProvider($providers)??throw new \LogicException('Missing ownership provider'));
+            $ownership);
     }
 
     public static function read(PDO $sif,PDO $web,array $row,array $providers,array $proof): array
