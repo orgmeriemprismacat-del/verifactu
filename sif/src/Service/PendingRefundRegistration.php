@@ -225,8 +225,11 @@ final class PendingRefundRegistration
             || ($result['notification']['state']??null)!==RefundRegistrationNotificationService::INTERNAL_HANDOFF
             || isset($result['lock_release_state'])) throw new \DomainException();
         self::begin($this->db);
-        $operation=$cases->reconcile($cmd['case_id'],$cmd['registration'],$actor,$cmd['name'],$this->config,true,$identity);
-        if ($operation===null) throw new \LogicException('Missing prepared refund projection');
+        // Use the same server recovery boundary after UC028 COMMIT. If a
+        // concurrent link won, verify its existing PREPARE instead of
+        // consuming the reserve a second time.
+        $operation=$cases->reconcileUnlinkedRegistration($cmd['case_id'],$cmd['registration'],
+            $identity,$cmd['name'],$this->config);
         self::commit($this->db);
         return ['registered'=>true,'projection_operation'=>$operation];
     }
