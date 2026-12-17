@@ -120,6 +120,80 @@ final class PendingRefundCases
         self::requireValid(array_sum($parts)<=$view['available_cents']);
     }
 
+    /** Private FAC044 read contract for #2112/#2182. The caller must hold
+     * the shared origin/destination FLOW locks and supply the actual actor
+     * and cancellation identity. This proves case membership and own holds
+     * only, not ownership of money, consent, fiscal approval or permission
+     * to transfer. Never use a summary or browser payload as this handoff.
+     */
+    public function lockedCourseCancellation(string $edition,int $enrollment,string $event,
+        int $version,string $actor): array
+    {
+        $this->transactionRequired();
+        self::requireValid(getenv('SIF_ENV')==='development' && $version>0 && trim($actor)!=='');
+        $key=hash('sha256',TransitionalMassCancellationFundPlan::originKey($edition,$enrollment,$event),true);
+        (new Locks())->lockInscription($this->db,$enrollment);
+        $row=$this->query('SELECT c.* FROM pending_refund_case c
+            JOIN pending_refund_access a ON a.case_id=c.case_id
+            WHERE c.origin_key=? AND a.actor_id=? AND a.can_decide=1 FOR UPDATE',
+            [$key,$actor])->fetch(PDO::FETCH_ASSOC);
+        self::requireValid($row!==false);
+        $lots=$this->query('SELECT enrollment_id,lot_uuid,reserved_cents FROM pending_refund_lot
+            WHERE case_id=? ORDER BY enrollment_id,lot_uuid FOR UPDATE',[$row['case_id']])->fetchAll(PDO::FETCH_ASSOC);
+        $result=self::courseCancellationHandoff($row,$lots,$edition,$enrollment,$event,$version);
+        $this->transactionRequired();
+        return $result;
+    }
+
+    /** Normalize only locked persisted rows. Zero-money fiscal review,
+     * authorized refunds and already closed decisions cannot enter TRANSFER.
+     * Keep all personally identifying display fields outside the handoff.
+     */
+    public static function courseCancellationHandoff(array $row,array $lots,string $edition,
+        int $enrollment,string $event,int $version): array
+    {
+        $key=hash('sha256',TransitionalMassCancellationFundPlan::originKey($edition,$enrollment,$event),true);
+        $id=$row['case_id']??null;
+        $display=json_decode((string)($row['display_json']??''),true,16,JSON_THROW_ON_ERROR);
+        self::requireValid(is_string($id) && preg_match('/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/D',$id)===1
+            && ($row['origin_key']??null)===$key && $version>0
+            && self::persistedCents($row['version']??null)===$version
+            && ($row['state']??null)==='DECISION_REQUIRED'
+            && ($display['origin']??null)==='Anul·lació de curs'
+            && ($display['cancelled_edition']??null)===$edition
+            && ($display['enrollment_ids']??null)===[$enrollment]
+            && in_array($display['resolution']??'DECISION_PENDING',['DECISION_PENDING','CHANGE_PENDING'],true));
+        $requested=self::persistedCents($row['requested_cents']??null);
+        $reserved=self::persistedCents($row['reserved_cents']??null);
+        $authorized=self::persistedCents($row['authorized_cents']??null);
+        $confirmed=self::persistedCents($row['confirmed_cents']??null);
+        Policy::project('DECISION_REQUIRED',$requested,$authorized,$confirmed,$reserved);
+        self::requireValid($requested===$reserved && $lots!==[]);
+        $own=[];$total=0;
+        foreach ($lots as $lot) {
+            $uuid=$lot['lot_uuid']??null;
+            $n=self::persistedCents($lot['reserved_cents']??null);
+            self::requireValid(self::persistedCents($lot['enrollment_id']??null)===$enrollment
+                && is_string($uuid) && preg_match('/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/D',$uuid)===1
+                && !isset($own[$uuid]) && $n>0 && $n<=$reserved-$total);
+            $own[$uuid]=$n;
+            $total+=$n;
+        }
+        self::requireValid($total===$reserved);
+        ksort($own,SORT_STRING);
+        return ['case'=>['case_id'=>$id,'origin_key'=>$key,'enrollment_id'=>$enrollment,
+            'version'=>$version,'state'=>'DECISION_REQUIRED','requested_cents'=>$requested,
+            'authorized_cents'=>$authorized,'confirmed_cents'=>$confirmed,'reserved_cents'=>$reserved],
+            'own'=>$own];
+    }
+
+    private static function persistedCents(mixed $value): int
+    {
+        self::requireValid((is_int($value)||is_string($value))
+            && preg_match('/^(0|[1-9][0-9]{0,11})$/D',(string)$value)===1);
+        return (int)$value;
+    }
+
     /** #2113 server-side handoff after approval. No browser data or guessed lot selection. */
     public function reserveCancellation(string $eventId,int $enrollment,string $choice,
         int $released,int $requested,string $caseId,string $actor,string $name,
