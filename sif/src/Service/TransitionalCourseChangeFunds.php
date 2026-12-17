@@ -348,30 +348,55 @@ final class TransitionalCourseChangeFunds
             'reused'=>$result['reused'],'surplus_case_id'=>$verified['surplus_case_id']??null];
     }
 
-    /** Existing mass-cancellation case, never infer from X or the #2179 summary.
-     * FAC044 supplies the locked case/version and its own per-lot reservation.
-     * This is the shared REVIEW proposal only, not a way to consume the hold.
+    /** FAC044 owns the case and own reservation, never the selection reader.
+     * Only the independently approved lot selection is supplied by the
+     * private caller. This is REVIEW only until the atomic writer exists.
      */
     public static function massCancellationPlan(PDO $sif, PDO $web, int $origin, int $destination,
-        string $edition, string $event, int $version, callable $readApprovedCase,
-        callable $commercialEvidence): array
+        string $edition, string $event, int $version, string $actor, callable $readApprovedSelection,
+        array $evidenceProviders): array
     {
         self::locked($sif,$web);
-        if ($origin<1 || $destination<1 || $origin===$destination || $version<1)
+        if ($origin<1 || $destination<1 || $origin===$destination || $version<1
+            || !self::uuid($event) || trim($actor)==='')
             throw new \DomainException('REVIEW: invalid cancellation identity');
         SensitiveDiscountPaymentFence::lockAndAssertIds($sif,[$origin,$destination]);
         (new TransitionalEnrollmentPaymentProjection())->assertNoPending($sif,[$origin,$destination]);
-        $held=(new PendingRefundCases($sif))->reservations($origin);
-        $a=$readApprovedCase($sif,$web,$edition,$event,$origin,$destination,$version);
+        $queue=new PendingRefundCases($sif);
+        if (!is_callable([$queue,'lockedCourseCancellation']))
+            throw new \LogicException('FAC044 locked cancellation handoff unavailable');
+        $handoff=$queue->lockedCourseCancellation($edition,$origin,$event,$version,$actor);
+        $held=$queue->reservations($origin);
+        $ids=[$origin,$destination];sort($ids,SORT_NUMERIC);$rows=[];
+        foreach ($ids as $id) $rows[$id]=TransitionalEnrollmentCommercialEvidence::lockedIndividual($web,$id);
+        $from=$rows[$origin];$to=$rows[$destination];
+        if ($from['state']!=='X'||$to['state']!=='0'||$to['payment_cents']!==0
+            ||$from['idpag']===$to['idpag']||($to['price_cents']??0)<=0)
+            throw new \DomainException('REVIEW: cancelled origin or staged destination changed');
+        $documents=[];
+        foreach ($ids as $id) {
+            $q=$web->prepare('SELECT DNI FROM inscripcions WHERE ID=? FOR UPDATE');
+            if (!$q||!$q->execute([$id])) throw new \RuntimeException('Academic identity unavailable');
+            $docs=$q->fetchAll(PDO::FETCH_COLUMN);
+            if (count($docs)!==1||!is_string($docs[0])||trim($docs[0])==='')
+                throw new \DomainException('REVIEW: missing academic identity');
+            $documents[$id]=$docs[0];
+        }
+        if ($documents[$origin]!==$documents[$destination])
+            throw new \DomainException('REVIEW: different academic student');
+        $scope=TransitionalMassCourseChangeSelection::scope($handoff,$edition,$event,$version,$actor,$from,$to);
+        $approved=$readApprovedSelection($sif,$web,$scope);
         self::locked($sif,$web);
-        if (($a['approved']??null)!==true || !is_array($a['case']??null)
-            || !is_array($a['own']??null) || !is_array($a['selected']??null)
-            || !is_bool($a['retention_agreed']??null))
-            throw new \DomainException('REVIEW: missing FAC044 case handoff');
+        $selection=TransitionalMassCourseChangeSelection::validate($scope,$handoff['own'],$approved);
+        // Re-read the canonical case, not a caller-provided version or lot list.
+        if ($queue->lockedCourseCancellation($edition,$origin,$event,$version,$actor)!==$handoff
+            ||$queue->reservations($origin)!==$held)
+            throw new \DomainException('REVIEW: reservation changed during approval');
+        $commercialEvidence=TransitionalCourseChangePaymentGate::commercialEvidence($web,$evidenceProviders);
         $source=(new TransitionalEnrollmentFundSnapshot())->read($sif,$origin,$commercialEvidence,$destination);
         $view=PendingRefundCases::availabilityForLots($source,$held);
-        return TransitionalMassCancellationFundPlan::resolution($edition,$origin,$event,$a['case'],$version,
-            $source,$view,$held,$a['own'],'TRANSFER',$a['selected'],$destination,$a['retention_agreed']);
+        return TransitionalMassCancellationFundPlan::resolution($edition,$origin,$event,$handoff['case'],$version,
+            $source,$view,$held,$handoff['own'],'TRANSFER',$selection['selected'],$destination,$selection['retention_agreed']);
     }
 
     private static function locked(PDO $sif, PDO $web): void

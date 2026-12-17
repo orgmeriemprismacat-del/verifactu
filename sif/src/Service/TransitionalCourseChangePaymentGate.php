@@ -25,12 +25,19 @@ final class TransitionalCourseChangePaymentGate
             || !is_callable([CourseTermsFundEvidence::class,'ownershipProvider'])
             || !class_exists(TransitionalEnrollmentCommercialEvidence::class)
             || !($providers['protection']??null) instanceof \Closure
-            || !($providers['destination_consent']??null) instanceof \Closure
+            || !class_exists(CourseDestinationConsent::class)
+            || !($providers['destination_consent_service']??null) instanceof CourseDestinationConsent
+            || array_key_exists('destination_consent',$providers)
             || array_key_exists('ownership',$providers)
             || !($providers['ownership_receipt_approval']??null) instanceof \Closure
             || array_key_exists('ownership_receipt',$providers)) {
             throw new \LogicException('Independent canonical #2179 evidence required');
         }
+        // Consume the persisted consent reader of #2179, not a substitute
+        // closure returning accepted=true. Its independent authorities are
+        // still supplied by the trusted server composition.
+        $providers['destination_consent']=$providers['destination_consent_service']->provider();
+        unset($providers['destination_consent_service']);
         $ownership=CourseTermsFundEvidence::ownershipProvider($providers);
         if (!$ownership instanceof \Closure) throw new \LogicException('Ownership evidence unavailable');
         return new TransitionalEnrollmentCommercialEvidence($web,$providers['protection'],$ownership);
