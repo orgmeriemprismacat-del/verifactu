@@ -149,6 +149,7 @@ final class TransitionalCourseChangeFunds
         SensitiveDiscountPaymentFence::lockAndAssertIds($sif,[$origin,$destination]);
         $a=$readApproved($sif,$web,$event,$actor);
         self::locked($sif,$web);
+        TransitionalCourseChangeEventBinding::assertLocked($sif,$a,$event,$actor,$origin,$destination);
         $p=self::approvedTransfer($a,$event,$actor,$origin,$destination);
         return $this->guard->transferBatchAndPrepareProjectionInTransaction($sif,$p['input'],
             $p['parts'],$p['roots'],$commercialEvidence,$p['baseline'],$audit,$web);
@@ -173,6 +174,7 @@ final class TransitionalCourseChangeFunds
         SensitiveDiscountPaymentFence::lockAndAssertIds($sif,[$origin,$destination]);
         $a=$readApproved($sif,$web,$event,$actor);
         self::locked($sif,$web);
+        TransitionalCourseChangeEventBinding::assertLocked($sif,$a,$event,$actor,$origin,$destination);
         $p=self::approvedPartition($a,$event,$actor,$origin,$destination);
         if ($p['reserve_parts']===[]) throw new \DomainException('REVIEW: use ordinary transfer');
         $repo=new \Prisma\Sif\Repository\EnrollmentFundMovementRepository(new \Prisma\Sif\Domain\UuidGenerator());
@@ -242,6 +244,7 @@ final class TransitionalCourseChangeFunds
         SensitiveDiscountPaymentFence::lockAndAssertIds($sif,[$origin,$destination]);
         $a=$readApproved($sif,$web,$event,$actor);
         self::locked($sif,$web);
+        TransitionalCourseChangeEventBinding::assertLocked($sif,$a,$event,$actor,$origin,$destination);
         $p=self::approvedPartition($a,$event,$actor,$origin,$destination);
         $repo=new \Prisma\Sif\Repository\EnrollmentFundMovementRepository(new \Prisma\Sif\Domain\UuidGenerator());
         // Under the existing FLOW locks, absence is not permission to retry

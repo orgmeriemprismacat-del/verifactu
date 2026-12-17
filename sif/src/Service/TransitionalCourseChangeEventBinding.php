@@ -1,0 +1,200 @@
+<?php
+declare(strict_types=1);
+
+namespace Prisma\Sif\Service;
+
+use PDO;
+use Prisma\Sif\Domain\UuidGenerator;
+use Prisma\Sif\Repository\CourseChangeRepository;
+
+/**
+ * #2007 reuses the UC071 event and enrollment mutex, not the definitive
+ * economic planner. Only an independently authorized, private server owner
+ * with existing CURS/FLOW/WEB locks may register an approval. No HTTP entry,
+ * fiscal operation, payment, academic transition or COMMIT here.
+ */
+final class TransitionalCourseChangeEventBinding
+{
+    /** Preserve list order and canonicalize maps for a stable approval digest.
+     * No private receipt, name, notes or grant payload is stored in this event;
+     * its independently authorized original must remain available to the owner.
+     */
+    public static function digest(array $approval):string
+    {
+        unset($approval['event']); // assigned by the existing event repository
+        self::canonicalize($approval);
+        return hash('sha256',json_encode($approval,JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES));
+    }
+
+    private static function canonicalize(array &$value):void
+    {
+        if (!array_is_list($value)) ksort($value,SORT_STRING);
+        foreach ($value as &$item) {
+            if (is_array($item)) self::canonicalize($item);
+            elseif (!is_null($item) && !is_string($item) && !is_int($item) && !is_bool($item))
+                throw new \DomainException('REVIEW: unsupported approval value');
+        }
+        unset($item);
+    }
+
+    /** First registration only, after the trusted owner stages a destination
+     * and records the independently approved no-scope/no-fiscal-effect plan.
+     * An already registered event can be reread with assertLocked; do not
+     * reconstruct an approval from WEB or a browser preview.
+     */
+    public static function record(PDO $sif,PDO $web,array $approval,string $actor,
+        int $origin,int $destination):array
+    {
+        self::locked($sif,$web);
+        if (array_key_exists('event',$approval) || !is_string($approval['uuid_operation']??null))
+            throw new \DomainException('REVIEW: event must be assigned by repository');
+        // Validate the exact monetary partition before persisting its digest.
+        // uuid_operation is the independent operation identity, not UUID_EVENT.
+        $validation=$approval+['event'=>$approval['uuid_operation']];
+        $p=TransitionalCourseChangeFunds::approvedPartition($validation,$validation['event'],$actor,$origin,$destination);
+        self::assertFiscalEnvelope($approval);
+        $sourceCourse=self::course($approval['source_edition']??null);
+        $targetCourse=self::course($approval['target_edition']??null);
+        if ($approval['source_edition']===$approval['target_edition'])
+            throw new \DomainException('REVIEW: identical course edition');
+        $repo=new CourseChangeRepository(new UuidGenerator());
+        SensitiveDiscountPaymentFence::lockAndAssertIds($sif,[$origin,$destination]);
+        $ids=[$origin,$destination];sort($ids,SORT_NUMERIC);
+        foreach ($ids as $id) $repo->lockEnrollment($sif,$id);
+        $digest=self::digest($approval);
+        $key=$p['input']['idempotency_key'];
+        $existing=$repo->findByIdempotencyKey($sif,$key,true);
+        foreach ($ids as $id) {
+            $active=$repo->activeForEnrollment($sif,$id);
+            if ($active!==null && ($existing===null || $active['UUID_EVENT']!==$existing['UUID_EVENT']))
+                throw new \DomainException('REVIEW: another course change is pending');
+        }
+        if ($existing!==null) {
+            $a=$approval+['event'=>$existing['UUID_EVENT']];
+            self::assertLocked($sif,$a,$existing['UUID_EVENT'],$actor,$origin,$destination);
+            return ['event'=>$existing['UUID_EVENT'],'reused'=>true];
+        }
+        (new TransitionalEnrollmentPaymentProjection())->assertNoPending($sif,$ids);
+        foreach ([$origin=>$approval['source_edition'],$destination=>$approval['target_edition']] as $id=>$edition) {
+            $row=TransitionalEnrollmentCommercialEvidence::lockedIndividual($web,$id);
+            if ($row['idpag']!==$p['baseline'][$id]['idpag']
+                || $row['payment_cents']!==$p['baseline'][$id]['before_cents']
+                || ($id===$destination && ($row['state']!=='0'||$row['price_cents']!==$approval['amounts']['price'])))
+                throw new \DomainException('REVIEW: staged WEB enrollment differs');
+            $q=$web->prepare('SELECT ANY,MES,CURS FROM inscripcions WHERE ID=? FOR UPDATE');
+            if (!$q->execute([$id])) throw new \RuntimeException('Course edition unavailable');
+            $rows=$q->fetchAll(PDO::FETCH_ASSOC);
+            if (count($rows)!==1 || [(int)$rows[0]['ANY'],(string)$rows[0]['MES'],(string)$rows[0]['CURS']]!==$edition)
+                throw new \DomainException('REVIEW: course edition changed');
+        }
+        self::locked($sif,$web);
+        $parent=$repo->latestForEnrollment($sif,$origin);
+        $sp='course2007_event_'.bin2hex(random_bytes(8));
+        if ($sif->exec('SAVEPOINT '.$sp)===false) throw new \RuntimeException('Event savepoint unavailable');
+        try {
+            $decision=['mode'=>'TRANSITIONAL_2007','approval_sha256'=>$digest,'target_enrollment_id'=>$destination,
+                'uuid_operation'=>$approval['uuid_operation'],'fiscal_action'=>'NONE'];
+            $created=$repo->createOrReuse($sif,[
+                'idempotency_key'=>$key,'source_enrollment_id'=>$origin,'parent_uuid_event'=>$parent['UUID_EVENT']??null,
+                'source_course'=>$sourceCourse,'target_course'=>$targetCourse,'preview_fingerprint'=>$digest,
+                'preview'=>['mode'=>'TRANSITIONAL_2007','approval_sha256'=>$digest],
+                'decision'=>$decision,'economic_action'=>'TRANSITIONAL_FUNDS','fiscal_action'=>'NONE',
+                'status'=>'ECONOMIC_PENDING','actor_id'=>$actor,'actor_role'=>$approval['actor_role'],
+                'correlation_id'=>'UC071|TRANSITIONAL|'.substr($digest,0,40),'reason'=>'TRANSITIONAL_2007',
+            ]);
+            $event=$created['row']['UUID_EVENT'];
+            if ($created['idempotency_reused']!==false)
+                throw new \DomainException('REVIEW: unexpected event reuse');
+            $repo->bindTransitionalTarget($sif,$event,$destination);
+            $repo->appendPhase($sif,$event,'CONFIRMATION','SUCCEEDED',['approval_sha256'=>$digest],$actor);
+            $repo->appendPhase($sif,$event,'EVENT','COMMITTED',['target_enrollment_id'=>$destination],$actor);
+            self::assertLocked($sif,$approval+['event'=>$event],$event,$actor,$origin,$destination);
+            self::locked($sif,$web);
+            if ($sif->exec('RELEASE SAVEPOINT '.$sp)===false) throw new \RuntimeException('Event savepoint release failed');
+            return ['event'=>$event,'reused'=>false];
+        } catch (\Throwable $e) {
+            try {
+                if (!$sif->inTransaction()||$sif->exec('ROLLBACK TO SAVEPOINT '.$sp)===false
+                    ||$sif->exec('RELEASE SAVEPOINT '.$sp)===false||!$sif->inTransaction())
+                    throw new \RuntimeException('Event rollback uncertain');
+            } catch (\Throwable $cleanup) {
+                throw new \RuntimeException('Rollback owning SIF transaction required',0,$e);
+            }
+            throw $e;
+        }
+    }
+
+    public static function assertLocked(PDO $sif,array $approval,string $event,string $actor,
+        int $origin,int $destination):void
+    {
+        if (getenv('SIF_ENV')!=='development'||!$sif->inTransaction()
+            ||$sif->getAttribute(PDO::ATTR_ERRMODE)!==PDO::ERRMODE_EXCEPTION)
+            throw new \LogicException('Owning DEV event transaction required');
+        $repo=new CourseChangeRepository(new UuidGenerator());
+        $row=$repo->findByUuid($sif,$event,true);
+        self::assertRow($row,$approval,$event,$actor,$origin,$destination);
+        // No definitive planned effects may coexist with the transitional writer.
+        if ($repo->movements($sif,$event)!==[])
+            throw new \DomainException('REVIEW: definitive economic plan present');
+    }
+
+    public static function assertRow(?array $row,array $approval,string $event,string $actor,
+        int $origin,int $destination):void
+    {
+        self::assertFiscalEnvelope($approval);
+        if ($row===null||($approval['event']??null)!==$event||($approval['actor']??null)!==$actor
+            ||($approval['origin']??null)!==$origin||($approval['destination']??null)!==$destination
+            ||($row['UUID_EVENT']??null)!==$event||($row['ACTOR_ID']??null)!==$actor
+            ||($row['STATUS']??null)!=='ECONOMIC_PENDING'
+            ||($row['ECONOMIC_ACTION']??null)!=='TRANSITIONAL_FUNDS'||($row['FISCAL_ACTION']??null)!=='NONE'
+            ||(string)($row['SOURCE_ENROLLMENT_ID']??'')!==(string)$origin
+            ||(string)($row['TARGET_ENROLLMENT_ID']??'')!==(string)$destination
+            ||($row['IDEMPOTENCY_KEY']??null)!==($approval['operation_key']??null)
+            ||($row['SOURCE_COURSE']??null)!==self::course($approval['source_edition']??null)
+            ||($row['TARGET_COURSE']??null)!==self::course($approval['target_edition']??null)
+            ||($row['ACTOR_ROLE']??null)!==$approval['actor_role'])
+            throw new \DomainException('REVIEW: durable course change identity differs');
+        $decision=json_decode((string)($row['DECISION_JSON']??''),true,16,JSON_THROW_ON_ERROR);
+        $digest=self::digest($approval);
+        if (!is_array($decision)||($decision['mode']??null)!=='TRANSITIONAL_2007'
+            ||($decision['approval_sha256']??null)!==$digest
+            ||($decision['target_enrollment_id']??null)!==$destination
+            ||($decision['uuid_operation']??null)!==($approval['uuid_operation']??null)
+            ||($decision['fiscal_action']??null)!=='NONE'
+            ||($row['PREVIEW_FINGERPRINT']??null)!==$digest)
+            throw new \DomainException('REVIEW: durable course change approval changed');
+    }
+
+    /** Only an already independently approved no-effect decision enters this
+     * narrow binding. Never infer it from the equal-price commercial quote. */
+    private static function assertFiscalEnvelope(array $a):void
+    {
+        if (($a['approved']??null)!==true||($a['fiscal_resolved']??null)!==true
+            ||($a['requires_invoice_scope']??null)!==false||($a['fiscal_action']??null)!=='NONE'
+            ||!is_string($a['fiscal_evidence_ref']??null)||trim($a['fiscal_evidence_ref'])===''
+            ||strlen($a['fiscal_evidence_ref'])>160||!is_string($a['actor_role']??null)
+            ||trim($a['actor_role'])===''||strlen($a['actor_role'])>100)
+            throw new \DomainException('REVIEW: independent fiscal evidence required');
+    }
+
+    private static function course(mixed $edition):string
+    {
+        if (!is_array($edition)||!array_is_list($edition)||count($edition)!==3
+            ||!is_int($edition[0])||$edition[0]<1900||$edition[0]>9999)
+            throw new \DomainException('REVIEW: invalid course edition');
+        foreach ([1=>32,2=>64] as $i=>$max) {
+            if (!is_string($edition[$i])||trim($edition[$i])!==$edition[$i]||$edition[$i]===''
+                ||strlen($edition[$i])>$max||preg_match('/[\x00-\x1f\x7f]/',$edition[$i]))
+                throw new \DomainException('REVIEW: invalid course edition');
+        }
+        return $edition[2];
+    }
+
+    private static function locked(PDO $sif,PDO $web):void
+    {
+        if (getenv('SIF_ENV')!=='development'||$sif===$web||!$sif->inTransaction()||!$web->inTransaction()
+            ||$sif->getAttribute(PDO::ATTR_ERRMODE)!==PDO::ERRMODE_EXCEPTION
+            ||$web->getAttribute(PDO::ATTR_ERRMODE)!==PDO::ERRMODE_EXCEPTION)
+            throw new \LogicException('Owning DEV SIF and WEB transactions required');
+    }
+}
