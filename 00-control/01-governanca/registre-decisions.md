@@ -1,3 +1,9 @@
+## 2026-12-12 · DEC-INTRA-2178-V5-2026-12-12-01 · Gestió de devolucions
+
+ACORDADA expressament per Meriem. FAC-044, mode transitori [#2177](https://github.com/orgmeriemprismacat-del/verifactu/issues/2177), [#2178](https://github.com/orgmeriemprismacat-del/verifactu/issues/2178), [PR #2181](https://github.com/orgmeriemprismacat-del/verifactu/pull/2181). V5 manté indicadors, llistat i menú lateral V3 per veure la càrrega de Gestió mentre es filtra, amb blau, icones i pestanyes de Consulta alumne V4. Alternatives descartades: grups desplegables V4 i aparença V3. Modal ampli, factures planes, historial, parcial/total, Redsys/transferència i justificant per moviment. Cap autorització d'activar operativa, permisos o fiscalitat. [Abast i comprovació](../../documentacio/07-operacio-i-desplegaments/INTRA-DEV-DEVOLUCIONS-PENDENTS-2178.md).
+
+---
+
 ## 2026-12-11 · DEC-QUALITAT-VALIDACIO-LOCAL-SENSE-ACTIONS-2026-12-11-01 — Validació local sense dependència de GitHub Actions
 
 **ACORDADA expressament per Meriem:** no consultar Actions ni usar-ne els resultats com a criteri de validació o bloqueig; prioritzar proves locals i revisió, mantenir QA d'entorn i activació separades. No es modifiquen workflows/proteccions. [Decisió](DEC-QUALITAT-VALIDACIO-LOCAL-SENSE-ACTIONS-2026-12-11-01.md).

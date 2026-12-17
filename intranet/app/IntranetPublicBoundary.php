@@ -32,6 +32,9 @@ final class IntranetPublicBoundary
                 $allowed[] = '/superadministracio/gestionar-accessos/';
                 $allowed[] = '/superadministracio/gestionar-accessos';
                 break;
+            case 'gestio-devolucions.php':
+                $allowed = ['/gestio/devolucions/', '/gestio/devolucions'];
+                break;
             case 'alumnes-mostrar-alumne.php':
                 $allowed[] = self::PREFIX . 'alumnes/mostrar-alumne';
                 $allowed[] = self::PREFIX . 'alumnes/mostrar-alumne/';

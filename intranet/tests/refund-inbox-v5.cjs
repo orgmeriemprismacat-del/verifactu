@@ -1,0 +1,149 @@
+// node intranet/tests/refund-inbox-v5.cjs > /tmp/inbox-test.html
+// Open the generated offline fixture and inspect the PASS title.
+const fs=require('node:fs');
+const read=p=>fs.readFileSync(__dirname+'/../'+p,'utf8');
+const item={enrollment_ids:[1234],manage:true,decide:true,version:1,case_id:'11111111-1111-4111-8111-111111111111',reference:'DEV-001',student:'Alumna <b>TEST</b>',dni:'12345678Z',course:'Curs',course_code:'CUR-101',
+ origin:'Baixa',kept_at_origin_cents:2500,age_days:3,requested_cents:10000,authorized_cents:10000,confirmed_cents:0,reserved_cents:10000,state:'AUTHORIZED',
+ invoices:[{type:'Original',number:'F-1',cents:10000}],history:[{actor:'Gestió',event:'Alta',date:'2026-12-11'}],
+ charges:[{method:'Redsys',owner:'Titular',reference:'TPV-1',cents:10000}]};
+const cases=[item,{...item,case_id:'2',reference:'DEV-002',state:'PARTIAL',history:[{action:'PARTIAL',version:2,date:'2026-12-10',actor:'Operador',event:'Parcial'}],confirmed_cents:3500,reserved_cents:6500,dni:'2',course_code:'X'},
+ {...item,case_id:'3',reference:'DEV-003',state:'DECISION_REQUIRED',decision_lots:[{enrollment:1234,short:'a',cents:6000},{enrollment:1234,short:'b',cents:4000}],authorized_cents:0,dni:'3',course_code:'Y'},
+ {...item,case_id:'4',reference:'DEV-004',state:'REVIEW',authorized_cents:4000,reserved_cents:4000,dni:'4',course_code:'Z'}];
+let html='<!doctype html>'+read('app/pages/gestio-devolucions.php').split('<!doctype html>')[1];
+html=html.replace(/<link rel="stylesheet".*>/,'<style>'+read('public/css/gestio-devolucions.css')+'</style>')
+ .replace(/<script defer.*script>/,'').replace('<?= $payload ?>',JSON.stringify(cases).replaceAll('<','\\u003c'));
+html=html.replace(/data-invoices="[^"]*"/,'data-invoices="1"').replace(/data-csrf="[^"]*"/,'data-csrf="'+'a'.repeat(64)+'"');
+html=html.replace(/data-intake="[^"]*"/,'data-intake="1"');
+html=html.replace(/data-register="[^"]*"/,'data-register="1"');
+html=html.replace(/data-reconcile="[^"]*"/,'data-reconcile="1"');
+const test=async()=>{
+ const el=id=>document.getElementById(id);
+ function check(ok){if(!ok)throw Error('FAC-044 assertion failed');}
+ const intake=document.querySelector('input[aria-label="Prova signada preparada"]');
+ const importButton=intake.closest('details').querySelector('button');
+ const staged=name=>{Object.defineProperty(intake,'files',{value:[new File(['PRIVATE'],name)],configurable:true});intake.onchange();};
+ staged('bad.json');check(importButton.disabled);
+ const evidence='e'.repeat(64);
+ staged(evidence+'.json');check(!importButton.disabled);
+ let received;
+ window.fetch=async (url,options)=>{received=options;return {status:503};};
+ await importButton.onclick();
+ check(!importButton.disabled && received.body===JSON.stringify({action:'import_staged',evidence_id:evidence}));
+ check(received.headers['X-CSRF-Token']==='a'.repeat(64));
+ window.fetch=async()=>({status:204});
+ await importButton.onclick();
+ check(importButton.disabled && intake.closest('details').textContent.includes('verificada i importada'));
+ check(!el('inbox').hidden && el('rows').children.length===4 && !el('rows').querySelector('.link b'));
+ check(el('cards').children[0].textContent.includes('205,00') && el('cards').children[1].textContent.includes('100,00'));
+ for(const term of ['12.345.678-Z','cur101']){
+   el('q').value=term;el('q').oninput();check(el('rows').children.length===1);
+ }
+ el('rows').querySelector('button').click();
+ check(el('inside').textContent.includes('Conservat a origen') && el('inside').textContent.includes('25,00'));
+ el('partial').click(); el('value').value='35,00'; el('value').oninput();
+ check(el('balance').textContent.includes('65,00'));
+ el('bank').click();check(el('method').textContent.includes('IBAN'));
+ el('tabs').children[1].click();check(el('inside').innerText.includes('F-1'));check(el('inside').querySelector('a').getAttribute('href')==='/alumnes/factura/#/enrollment/1234');
+ el('tabs').children[2].click();check(el('inside').innerText.includes('Alta'));
+ el('tabs').children[0].click();check(el('value').value==='35,00' && el('bar').querySelector('button').disabled);
+ let sent;
+ el('returnDay').value='2026-12-10';
+ el('returnRef').value='R-12';
+ const drop=f=>el('drop').ondrop({preventDefault(){},dataTransfer:{files:[f]}});
+ drop(new File(['x'],'bad.txt',{type:'text/plain'}));
+ check(el('reviewReturn').disabled);
+ drop(new File(['proof'],'proof.pdf',{type:'application/pdf'}));
+ check(!el('reviewReturn').disabled);
+ window.fetch=async (url,options)=>{sent=options;return {ok:true,json:async()=>({approval:'a'.repeat(64),issued:123,remaining:6500,beneficiary:'Prova'})};};
+ await el('reviewReturn').onclick();
+ check(sent.body.get('action')==='review_receipt' && sent.body.get('method')==='TRANSFERENCIA' && sent.body.get('cents')==='3500');
+ check(el('proofStatus').textContent.includes('65,00'));
+ el('redsys').click();
+ el('returnRef').value='R-13';
+ await el('reviewReturn').onclick();
+ check(sent.body.get('action')==='review_receipt' && sent.body.get('method')==='REDSYS');
+ window.fetch=async (url,options)=>{sent=options;return {ok:false};};
+ await el('reviewReturn').onclick();
+ check(sent.body.get('action')==='link_receipt' && sent.body.get('issued')==='123' && el('reviewReturn').disabled);
+ el('modal').close();
+ await new Promise(resolve=>setTimeout(resolve,80));
+ el('rows').querySelector('button').click();
+ el('receiptMode').value='register';el('receiptMode').onchange();
+ check(!el('registrationFields').hidden);
+ el('returnDay').value='2026-12-10';el('returnRef').value='R-12';
+ drop(new File(['proof'],'proof.pdf',{type:'application/pdf'}));
+ check(!el('evidenceId') && !el('registrationReason'));
+ window.fetch=async (url,options)=>{sent=options;return {ok:true,json:async()=>({link_required:true})};};
+ await el('reviewReturn').onclick();
+ check(el('receiptMode').value==='link' && !el('reviewReturn').disabled && el('proofStatus').textContent.includes('pendent de vincular'));
+ check(sent.body.get('action')==='preview_registration');
+ el('receiptMode').value='register';el('receiptMode').onchange();
+ window.fetch=async (url,options)=>{sent=options;return {ok:true,json:async()=>({approval:'a'.repeat(64),
+     registration:'b'.repeat(64),preview_hash:'c'.repeat(64),issued:123,remaining:0,beneficiary:'Prova'})};};
+ await el('reviewReturn').onclick();
+ check(sent.body.get('action')==='preview_registration' && !sent.body.has('evidence_id') && !sent.body.has('reason') && sent.body.has('proof'));
+ check(el('reviewReturn').textContent.includes('Confirmar el registre'));
+ el('receiptMode').value='link';el('receiptMode').onchange();
+ check(el('registrationFields').hidden);
+ await el('reviewReturn').onclick();check(sent.body.get('action')==='review_receipt' && !sent.body.has('registration'));
+ el('receiptMode').value='register';el('receiptMode').onchange();
+ el('returnRef').dispatchEvent(new Event('input',{bubbles:true}));
+ await el('reviewReturn').onclick();check(sent.body.get('action')==='preview_registration');
+ window.fetch=async (url,options)=>{sent=options;return {ok:false};};
+ await el('reviewReturn').onclick();
+ check(sent.body.get('action')==='confirm_registration' && sent.body.get('registration')==='b'.repeat(64)
+   && sent.body.get('preview_hash')==='c'.repeat(64) && el('reviewReturn').disabled);
+ check(el('proofStatus').textContent.includes('sense repetir-lo'));
+ el('modal').close();
+ await new Promise(resolve=>setTimeout(resolve,80));
+ el('rows').querySelector('button').click();
+ sent=null;
+ window.fetch=async (url,options)=>{sent=options;return {status:409};};
+ document.querySelector('[data-command=incident]').click();
+ el('submitCase').click();check(!sent);
+ el('issueKind').selectedIndex=1;el('reason').value='Rebutjat';
+ await el('submitCase').onclick();
+ check(sent.method==='POST' && sent.headers['X-CSRF-Token']==='a'.repeat(64));
+ const command=JSON.parse(sent.body);
+ check(command.version===1 && command.action==='incident' && !command.actor && !command.amount);
+ check(el('feedback').textContent.includes('Actualitza'));
+ el('modal').close();el('menu').querySelector('[data-page="1"]').click();
+ check(el('rows').textContent.includes('65,00'));
+ await new Promise(resolve=>setTimeout(resolve,80));
+ el('rows').querySelector('button').click();
+ el('tabs').children[2].click();
+ const download=document.querySelector('[data-proof]');
+ await download.onclick();
+ check(download.textContent.includes('no disponible') && !download.disabled);
+ const request=JSON.parse(sent.body);
+ check(request.action==='download_receipt' && request.case_id==='2' && request.version===2);
+ let saved;
+ const original=HTMLAnchorElement.prototype.click;
+ HTMLAnchorElement.prototype.click=function(){saved=this.download;};
+ window.fetch=async()=>({ok:true,blob:async()=>new Blob(['%PDF-1.4'],{type:'application/pdf'})});
+ await download.onclick();
+ HTMLAnchorElement.prototype.click=original;
+ check(saved==='justificant-2-2.pdf');
+ window.fetch=async (url,options)=>{sent=options;return {status:409};};
+ el('modal').close();
+ await new Promise(resolve=>setTimeout(resolve,80));
+ el('menu').querySelector('[data-page="2"]').click();
+ el('rows').querySelector('button').click();
+ document.querySelector('[data-command=split]').click();
+ check(el('submitCase').disabled);
+ el('allocation0').value='61';el('allocation0').oninput();check(el('submitCase').disabled);
+ el('allocation0').value='35';el('allocation0').oninput();check(el('splitInfo').textContent.includes('65,00'));
+ sent=null;el('submitCase').click();check(!sent);
+ el('reason').value='Retorn acordat';await el('submitCase').onclick();
+ check(JSON.parse(sent.body).selected.join(',')==='3500,0');
+ el('modal').close();
+ await new Promise(resolve=>setTimeout(resolve,80));
+ location.hash='#cas/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
+ await new Promise(resolve=>setTimeout(resolve,80));
+ check(!el('modal').open && el('status').textContent.includes('no disponible'));
+ location.hash='#cas/11111111-1111-4111-8111-111111111111';
+ await new Promise(resolve=>setTimeout(resolve,80));
+ check(el('modal').open && el('title').textContent.includes('DEV-001'));
+ document.title='PASS FAC-044';console.error(document.title);
+};
+console.log(html.replace('</body>',()=>'<script>'+read('public/js/gestio-devolucions.js')+'</script><script>('+test+')().catch(e=>console.error(e.message,e.stack))</script></body>'));

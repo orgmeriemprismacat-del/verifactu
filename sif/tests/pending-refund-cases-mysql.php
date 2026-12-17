@@ -1,0 +1,236 @@
+<?php
+declare(strict_types=1);
+
+// Run only on an isolated test schema after the candidate migration and #2182.
+use Prisma\Sif\Service\PendingRefundCases;
+use Prisma\Sif\Service\TransitionalEnrollmentPaymentProjection;
+use Prisma\Sif\Repository\SifAuditEventRepository;
+use Prisma\Sif\Domain\UuidGenerator;
+require dirname(__DIR__).'/src/autoload.php';
+if (PHP_SAPI!=='cli'||getenv('SIF_ENV')!=='test'||!getenv('FAC044_TEST_DSN')) exit(77);
+$db=new PDO(getenv('FAC044_TEST_DSN'),getenv('FAC044_TEST_USER'),getenv('FAC044_TEST_PASSWORD'),
+    [PDO::ATTR_ERRMODE=>PDO::ERRMODE_EXCEPTION]);
+if ($db->query('SELECT DATABASE()')->fetchColumn()!=='sif_test') exit(77);
+function expect044(bool $ok): void { if (!$ok) throw new RuntimeException('Unexpected FAC044 result'); }
+function reject044(callable $fn): void {
+    try { $fn(); } catch (DomainException) { return; }
+    throw new RuntimeException('Operation should have been rejected');
+}
+$db->beginTransaction();
+try {
+    $q=new PendingRefundCases($db);
+    $id='cae00001-1234-4234-8234-012345678901';
+    $lot='cae00002-1234-4234-8234-012345678901';
+    $actor='fixture-'.bin2hex(random_bytes(6));
+    $display=['reference'=>'TEST','student'=>'Fixture','dni'=>'TEST','course'=>'Curs','course_code'=>'TEST',
+        'origin'=>'Baixa','invoices'=>[],'charges'=>[]];
+    $create=fn(string $key)=>$q->reserve($id,$key,$actor,'Fixture',$display,
+        [$lot=>['enrollment_id'=>10001234,'cents'=>10000]],
+        [['actor_id'=>$actor,'manage'=>true,'decide'=>true]],true,
+        fn()=>['ledger_cents'=>10000,'web_cents'=>10000,'protected_cents'=>0,'receipts_verified'=>true,
+            'owner_verified'=>true,'eligible_lots'=>[$lot=>10000]]);
+    // No-case decisions must be independently fenced even when no refund
+    // case or reservation exists. All synthetic journal rows are rolled back.
+    $db->exec('SAVEPOINT no_case_fixture');
+    $keep=fn()=>$q->reserveCancellation('fixture-event',10001234,'KEEP',10000,0,$id,$actor,'Fixture',
+        $display,[],[],static fn()=>throw new LogicException('No monetary reader expected'));
+    $unpaid=fn()=>$q->reserveCancellation('fixture-event',10001234,'NO_PAYMENT',0,0,$id,$actor,'Fixture',
+        $display,[],[],static fn()=>throw new LogicException('No monetary reader expected'));
+    // Invoke the DEV-only producer contract against the isolated sif_test
+    // transaction; never change connection, configuration or feature gates.
+    $edition='fixture-cancelled-edition';
+    $massDisplay=['origin'=>'Anul·lació de curs','cancelled_edition'=>$edition,
+        'cancellation_date'=>'2026-12-17','fiscal_status'=>'NOT_REQUIRED','reason'=>'Fixture']+$display;
+    $massNoCase=static function() use($q,$edition,$actor,$id,$massDisplay): ?string {
+        $env=getenv('SIF_ENV');
+        putenv('SIF_ENV=development');
+        try {
+            return $q->reserveCourseCancellation(10001234,$edition,$actor,'Fixture',
+                static fn()=>['approved'=>true,'enrollment_id'=>10001234,'edition'=>$edition,
+                    'display'=>$massDisplay,'lots'=>[],'grants'=>[],'released_cents'=>0,
+                    'case_id'=>$id,'cancellation_date'=>'2026-12-17','fiscal_status'=>'NOT_REQUIRED'],
+                static fn()=>throw new LogicException('No monetary reader expected'));
+        } finally {
+            putenv($env===false?'SIF_ENV':'SIF_ENV='.$env);
+        }
+    };
+    expect044($keep()===null && $unpaid()===null && $massNoCase()===null);
+    $plan=TransitionalEnrollmentPaymentProjection::plan('REFUND',[
+        ['movement_uuid'=>'cae00005-1234-4234-8234-012345678901','origin'=>10001234,'destination'=>null,'cents'=>100],
+    ],[10001234=>['idpag'=>10001235,'before_cents'=>10000]],str_repeat('b',64));
+    $audit=new SifAuditEventRepository();
+    $envelope=['request_id'=>(new UuidGenerator())->generate(),'correlation_id'=>$plan['operation'],
+        'resource_type'=>'TRANSITIONAL_FUND_PROJECTION','resource_id'=>'10001234',
+        'source_environment'=>'TEST','source_channel'=>'CLI','actor_type'=>'SYSTEM',
+        'before_hash'=>null,'after_hash'=>$plan['sha256'],'changeset'=>$plan];
+    $prepare=$audit->append($db,$envelope+['action'=>'FUND_PROJECTION_PREPARED','result'=>'PENDING']);
+    reject044($keep);
+    reject044($unpaid);
+    reject044($massNoCase);
+    $audit->append($db,$envelope+['action'=>'FUND_PROJECTION_ACK','result'=>'APPLIED','causation_id'=>$prepare]);
+    expect044($keep()===null && $unpaid()===null && $massNoCase()===null);
+    // An earlier decision cannot be silently replaced with a no-case decision,
+    // even after its reserve was released and no money remains held.
+    expect044($create('BAIXA:10001234:fixture-event')===$id);
+    reject044($keep);
+    $q->transition($actor,'Fixture',$id,1,'retain','test');
+    expect044($q->reservations(10001234)===[]);
+    reject044($keep);
+    reject044($unpaid);
+    $db->exec('ROLLBACK TO SAVEPOINT no_case_fixture');
+    // The same mass cancellation identity cannot disappear, even after
+    // an agreed retention has reduced all own lot rows to zero.
+    $massKey='ANUL_CURS:'.hash('sha256',json_encode([$edition,10001234],JSON_THROW_ON_ERROR));
+    expect044($q->reserve($id,$massKey,$actor,'Fixture',$massDisplay,
+        [$lot=>['enrollment_id'=>10001234,'cents'=>10000]],
+        [['actor_id'=>$actor,'manage'=>true,'decide'=>true]],true,
+        fn()=>['ledger_cents'=>10000,'web_cents'=>10000,'protected_cents'=>0,
+            'receipts_verified'=>true,'owner_verified'=>true,'eligible_lots'=>[$lot=>10000]])===$id);
+    reject044($massNoCase);
+    $q->transition($actor,'Fixture',$id,1,'retain','Acord acreditat: fixture · Justificació: test');
+    expect044($q->reservations(10001234)===[]);
+    reject044($massNoCase);
+    $db->exec('ROLLBACK TO SAVEPOINT no_case_fixture');
+    $db->exec('RELEASE SAVEPOINT no_case_fixture');
+    expect044($create('source')===$id && $create('source')===$id);
+    // A different origin's reservation cannot be ignored either.
+    reject044($keep);
+    reject044($unpaid);
+    reject044($massNoCase);
+    reject044(fn()=>$create('overspend'));
+    expect044($q->inbox($actor.'-other')===[]);
+    reject044(fn()=>$q->transition($actor.'-other','Other',$id,1,'retain','test'));
+    expect044($q->page($actor,$id)['cases']===[]);
+    // Real shared journal decoder/fence, synthetic accounting fixture only.
+    // Use a savepoint so this fabricated projection is never committed.
+    $db->exec('SAVEPOINT projection_fence_fixture');
+    $plan=TransitionalEnrollmentPaymentProjection::plan('REFUND',[
+        ['movement_uuid'=>'cae00003-1234-4234-8234-012345678901','origin'=>10001234,'destination'=>null,'cents'=>100],
+    ],[10001234=>['idpag'=>10001235,'before_cents'=>10000]],str_repeat('a',64));
+    $audit=new SifAuditEventRepository();
+    $envelope=['request_id'=>(new UuidGenerator())->generate(),'correlation_id'=>$plan['operation'],
+        'resource_type'=>'TRANSITIONAL_FUND_PROJECTION','resource_id'=>'10001234',
+        'source_environment'=>'TEST','source_channel'=>'CLI','actor_type'=>'SYSTEM',
+        'before_hash'=>null,'after_hash'=>$plan['sha256'],'changeset'=>$plan];
+    $prepare=$audit->append($db,$envelope+['action'=>'FUND_PROJECTION_PREPARED','result'=>'PENDING']);
+    expect044($create('source')===$id); // committed-identity replay needs no new disposition
+    // This reservation would otherwise fit: another 1,000 cents with
+    // 2,000 unreserved. A duplicate case ID/insufficient funds must not
+    // be the reason this attempt fails.
+    $newId='cae00004-1234-4234-8234-012345678901';
+    $new=fn()=>$q->reserve($newId,'new-with-pending-projection',$actor,'Fixture',$display,
+        [$lot=>['enrollment_id'=>10001234,'cents'=>1000]],
+        [['actor_id'=>$actor,'manage'=>true,'decide'=>true]],true,
+        fn()=>['ledger_cents'=>12000,'web_cents'=>12000,'protected_cents'=>0,'receipts_verified'=>true,
+            'owner_verified'=>true,'eligible_lots'=>[$lot=>12000]]);
+    reject044($new);
+    foreach (['retain','authorize','split'] as $action) {
+        reject044(fn()=>$q->transition($actor,'Fixture',$id,1,$action,'test',$action==='split'?[3500]:[]));
+    }
+    expect044($q->reservations(10001234)[$lot]===10000);
+    $q->transition($actor,'Fixture',$id,1,'note','projection pending');
+    expect044($q->inbox($actor)[0]['state']==='DECISION_REQUIRED');
+    $audit->append($db,$envelope+['action'=>'FUND_PROJECTION_ACK','result'=>'APPLIED','causation_id'=>$prepare]);
+    $q->transition($actor,'Fixture',$id,2,'split','test',[3500]);
+    expect044($q->reservations(10001234)[$lot]===3500);
+    expect044($new()===$newId);
+    expect044($q->reservations(10001234)[$lot]===4500);
+    $db->exec('ROLLBACK TO SAVEPOINT projection_fence_fixture');
+    $db->exec('RELEASE SAVEPOINT projection_fence_fixture');
+    expect044($q->reservations(10001234)[$lot]===10000);
+    // Two cases sharing a CHARGE lot: changing one must preserve the other.
+    // The first lot remains unchanged in a partial split (MySQL changed rows
+    // semantics); the second is reduced. Replay must not reduce again.
+    $db->exec('SAVEPOINT own_lot_fixture');
+    $otherId='cae00006-1234-4234-8234-012345678901';
+    $otherLot='cae00007-1234-4234-8234-012345678901';
+    $other=$q->reserve($otherId,'own-lot-resolution-fixture',$actor,'Fixture',$display,
+        [$lot=>['enrollment_id'=>10001234,'cents'=>1000],
+            $otherLot=>['enrollment_id'=>10001234,'cents'=>2000]],
+        [['actor_id'=>$actor,'manage'=>true,'decide'=>true]],true,
+        fn()=>['ledger_cents'=>14000,'web_cents'=>14000,'protected_cents'=>0,
+            'receipts_verified'=>true,'owner_verified'=>true,'eligible_lots'=>[$lot=>12000,$otherLot=>2000]]);
+    expect044($other===$otherId);
+    $readOwn=static function(string $case) use($db): array {
+        $stmt=$db->prepare('SELECT lot_uuid,reserved_cents FROM pending_refund_lot WHERE case_id=? ORDER BY lot_uuid');
+        $stmt->execute([$case]);
+        return array_map('intval',$stmt->fetchAll(PDO::FETCH_KEY_PAIR));
+    };
+    expect044($readOwn($id)===[$lot=>10000]);
+    $db->exec('SAVEPOINT own_lot_split');
+    $q->transition($actor,'Fixture',$otherId,1,'split','test',[1000,500]);
+    $q->transition($actor,'Fixture',$otherId,1,'split','test',[1000,500]);
+    expect044($readOwn($otherId)===[$lot=>1000,$otherLot=>500]);
+    expect044($readOwn($id)===[$lot=>10000]);
+    expect044($q->reservations(10001234)===[$lot=>11000,$otherLot=>500]);
+    $db->exec('ROLLBACK TO SAVEPOINT own_lot_split');
+    $db->exec('RELEASE SAVEPOINT own_lot_split');
+    $q->transition($actor,'Fixture',$otherId,1,'retain','test');
+    $q->transition($actor,'Fixture',$otherId,1,'retain','test');
+    expect044($readOwn($otherId)===[$lot=>0,$otherLot=>0]);
+    expect044($readOwn($id)===[$lot=>10000]);
+    expect044($q->reservations(10001234)===[$lot=>10000]);
+    $db->exec('ROLLBACK TO SAVEPOINT own_lot_fixture');
+    $db->exec('RELEASE SAVEPOINT own_lot_fixture');
+    expect044($q->reservations(10001234)===[$lot=>10000]);
+    // Real MySQL selector/ACL only, with deliberately synthetic journal
+    // snapshots: no UC028 proof, monetary settlement or projection is asserted.
+    $db->exec('SAVEPOINT unlinked_discovery_fixture');
+    $reg=str_repeat('a',64);
+    $secondReg=str_repeat('c',64);
+    $appendRegistration=static function(string $registration,string $state,string $caseId)
+        use($audit,$db):void {
+        $audit->append($db,[
+            'request_id'=>(new UuidGenerator())->generate(),'correlation_id'=>$registration,
+            'resource_type'=>'REFUND_REGISTRATION_CASE','resource_id'=>$registration,
+            'source_environment'=>'TEST','source_channel'=>'CLI','actor_type'=>'SYSTEM',
+            'before_hash'=>null,'after_hash'=>null,'action'=>'REFUND_REGISTRATION_FIXTURE',
+            'result'=>'SUCCEEDED','changeset'=>['case'=>['state'=>$state,
+                'input'=>['decision_ref'=>'FAC044:'.$caseId]]],
+        ]);
+    };
+    expect044($q->unlinkedRegistrationCandidates($id,$actor)===[]);
+    reject044(fn()=>$q->unlinkedRegistrationCandidates($id,$actor.'-other'));
+    $appendRegistration($reg,'PREVIEWED',$id);
+    $appendRegistration($secondReg,'COMPLETED',$otherId);
+    expect044($q->unlinkedRegistrationCandidates($id,$actor)===[]);
+    $appendRegistration($reg,'COMPLETED',$id);
+    $appendRegistration($reg,'COMPLETED',$id);
+    expect044($q->unlinkedRegistrationCandidates($id,$actor)===[$reg]);
+    $appendRegistration($secondReg,'COMPLETED',$id);
+    $found=$q->unlinkedRegistrationCandidates($id,$actor);sort($found,SORT_STRING);
+    expect044($found===[$reg,$secondReg]);
+    expect044($q->reservations(10001234)===[$lot=>10000]);
+    $db->exec('ROLLBACK TO SAVEPOINT unlinked_discovery_fixture');
+    $db->exec('RELEASE SAVEPOINT unlinked_discovery_fixture');
+    expect044($q->unlinkedRegistrationCandidates($id,$actor)===[]);
+    $db->exec('SAVEPOINT before_split');
+    $q->transition($actor,'Fixture',$id,1,'split','test',[3500]);
+    $q->transition($actor,'Fixture',$id,1,'split','test',[3500]);
+    reject044(fn()=>$q->transition($actor,'Fixture',$id,1,'split','test',[3501]));
+    expect044($q->reservations(10001234)[$lot]===3500);
+    $snapshot=fn()=>['ledger_cents'=>10000,'web_cents'=>10000,'protected_cents'=>1000,
+        'receipts_verified'=>true,'owner_verified'=>true,'eligible_lots'=>[$lot=>7000,'second'=>3000]];
+    $view=$q->lockedAvailability(10001234,$snapshot);
+    expect044($view['available_cents']===5500 && $view['available_by_lot'][$lot]===3500);
+    $q->assertAvailableDebit(10001234,[$lot=>3500,'second'=>2000],$snapshot);
+    reject044(fn()=>$q->assertAvailableDebit(10001234,[$lot=>3501],$snapshot));
+    reject044(fn()=>$q->assertAvailableDebit(10001234,[$lot=>3500,'second'=>2001],$snapshot));
+    $stale=fn()=>['eligible_lots'=>[$lot=>3499,'second'=>6501]]+$snapshot();
+    reject044(fn()=>$q->assertAvailableDebit(10001234,['second'=>100],$stale));
+    $q->transition($actor,'Fixture',$id,2,'note','nota');
+    expect044($q->inbox($actor)[0]['authorized_cents']===3500);
+    $db->exec('ROLLBACK TO SAVEPOINT before_split');
+    $q->transition($actor,'Fixture',$id,1,'authorize','test');
+    $q->transition($actor,'Fixture',$id,2,'incident','test');
+    $q->transition($actor,'Fixture',$id,2,'incident','test');
+    reject044(fn()=>$q->transition($actor,'Fixture',$id,2,'start',''));
+    expect044(count($q->inbox($actor)[0]['history'])===3);
+    expect044($q->reservations(10001234)[$lot]===10000);
+    $stmt=$db->prepare('SELECT COUNT(*) FROM notification_outbox WHERE CORRELATION_ID=?');
+    $stmt->execute([$id]);
+    expect044((int)$stmt->fetchColumn()===4);
+    $q->transition($actor,'Fixture',$id,3,'resolve','test');
+    expect044($q->inbox($actor)[0]['state']==='IN_PROGRESS');
+    echo "PASS FAC044 MySQL\n";
+} finally { $db->rollBack(); }
