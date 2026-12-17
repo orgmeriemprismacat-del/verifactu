@@ -202,8 +202,18 @@ final class PendingRefundCases
         $this->transactionRequired();
         self::requireValid(trim($eventId)!=='' && $enrollment>0);
         $decision=self::cancellationDecision($choice,$released,$requested);
+        $originKey='BAIXA:'.$enrollment.':'.$eventId;
         if ($decision===null) {
             self::requireValid($lots===[]);
+            // KEEP and NO_PAYMENT create no case, but must not contradict a
+            // previously recorded refund decision or a pending WEB projection.
+            // FAC044 owns this absence check; the cancellation owner retains
+            // independent approval, fiscal evidence and the whole fund split.
+            (new Locks())->lockInscription($this->db,$enrollment);
+            (new TransitionalEnrollmentPaymentProjection())->assertNoPending($this->db,[$enrollment]);
+            $old=$this->query('SELECT case_id FROM pending_refund_case WHERE origin_key=? FOR UPDATE',
+                [hash('sha256',$originKey,true)])->fetchColumn();
+            self::requireValid($old===false && $this->reservations($enrollment)===[]);
             return null;
         }
         $total=0;
@@ -216,7 +226,7 @@ final class PendingRefundCases
         $display['origin']='Baixa';
         unset($display['kept_at_origin_cents']);
         if ($choice==='REFUND_PARTIAL') $display['kept_at_origin_cents']=$released-$requested;
-        return $this->reserveDirect($caseId,'BAIXA:'.$enrollment.':'.$eventId,$actor,$name,
+        return $this->reserveDirect($caseId,$originKey,$actor,$name,
             $display,$lots,$grants,$decision,$commercialEvidence);
     }
 
