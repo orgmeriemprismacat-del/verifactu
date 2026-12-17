@@ -713,6 +713,109 @@ final class PendingRefundCases
         return $plan['operation'];
     }
 
+    /** Private post-COMMIT recovery entry for the trusted server owner.
+     * No HTTP route or supplied browser operation ID. The shared projector
+     * owns both transactions, FLOW, WEB CAS, durable ACK and cleanup.
+     * The caller supplies fresh disposable sessions and the real cross-channel
+     * fence; this adapter must never substitute an always-true callback.
+     */
+    public static function recoverCommittedProjection(PDO $sif,PDO $web,string $caseId,
+        string $operation,array $identity,array $config,\Closure $allChannelFence): array
+    {
+        if (getenv('SIF_ENV')!=='development'
+            || getenv('SIF_PENDING_REFUNDS_DEV')!=='1'
+            || getenv('SIF_PENDING_REFUNDS_WRITE_DEV')!=='1'
+            || getenv('SIF_PENDING_REFUNDS_RECONCILE_DEV')!=='1'
+            || ($config['refund_registration']['enabled']??null)!==true
+            || ($config['refund_registration']['transitional_only']??null)!==true
+            || $sif===$web || $sif->inTransaction() || $web->inTransaction()
+            || $sif->getAttribute(PDO::ATTR_ERRMODE)!==PDO::ERRMODE_EXCEPTION
+            || $web->getAttribute(PDO::ATTR_ERRMODE)!==PDO::ERRMODE_EXCEPTION
+            || $sif->getAttribute(PDO::ATTR_PERSISTENT)!==false
+            || $web->getAttribute(PDO::ATTR_PERSISTENT)!==false) {
+            throw new \LogicException('Fresh enabled DEV recovery sessions required');
+        }
+        $actor=$identity['actor_id']??null;
+        self::requireValid(is_string($actor) && trim($actor)!==''
+            && preg_match('/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/D',$caseId)===1
+            && preg_match('/^[a-f0-9]{64}$/D',$operation)===1);
+        $queue=new self($sif);
+        $projector=new TransitionalEnrollmentPaymentProjection();
+        $state=$projector->load($sif,$operation,false);
+        self::requireValid($state!==null);
+        $plan=TransitionalEnrollmentPaymentProjection::normalizeStored($state['plan']);
+        self::requireValid($plan['kind']==='REFUND' && $plan['operation']===$operation);
+        // Read-only authorization even if the projector can reuse an existing ACK.
+        $payment=$queue->projectionRecoveryPayment($caseId,$actor,$plan,false);
+        $audit=self::settlementAudit($identity,$config,$actor,$payment);
+        $result=$projector->recover($sif,$web,$operation,$audit,
+            static function(PDO $s,PDO $w,array $lockedPlan) use
+                ($sif,$web,$queue,$caseId,$actor,$plan,$payment,$allChannelFence):bool {
+                if ($s!==$sif || $w!==$web || !$s->inTransaction() || !$w->inTransaction()
+                    || $lockedPlan!==$plan) return false;
+                // The shared projector has already acquired its FLOW locks.
+                // Recheck the original settlement and live grant, not residual
+                // reservation or current WEB values as a new authorization.
+                if ($queue->projectionRecoveryPayment($caseId,$actor,$lockedPlan,true)!==$payment)
+                    return false;
+                if ($allChannelFence($s,$w,$lockedPlan)!==true) return false;
+                return $s->inTransaction() && $w->inTransaction()
+                    && $queue->projectionRecoveryPayment($caseId,$actor,$lockedPlan,true)===$payment;
+            },$config);
+        // The shared ACK replay can skip the fence callback, but not our
+        // original identity check. Never claim success on an uncertain commit.
+        self::requireValid(($result['status']??null)==='ACKNOWLEDGED'
+            && ($result['operation']??null)===$operation && is_bool($result['reused']??null)
+            && !$sif->inTransaction() && !$web->inTransaction());
+        $ack=$projector->load($sif,$operation,false);
+        self::requireValid($ack!==null && $ack['acknowledged']===true && $ack['plan']===$plan
+            && $queue->projectionRecoveryPayment($caseId,$actor,$plan,false)===$payment);
+        return $result;
+    }
+
+    /** Read the original committed settlement, never regenerate REFUND or PREPARE.
+     * UC028 owns journal integrity and settlement proof; #2182 owns effect
+     * provenance and baseline validation during its recovery transaction.
+     */
+    private function projectionRecoveryPayment(string $caseId,string $actor,array $plan,bool $locked): string
+    {
+        if ($locked) $this->transactionRequired();
+        $registration=$plan['refund_case_id'];
+        $row=$this->query('SELECT s.case_id,s.uuid_payment,s.cents,s.version,e.action_name
+            FROM pending_refund_settlement s JOIN pending_refund_access a ON a.case_id=s.case_id
+            JOIN pending_refund_event e ON e.case_id=s.case_id AND e.version=s.version
+            WHERE s.registration_id=? AND s.case_id=? AND a.actor_id=? AND a.can_manage=1'
+            .($locked?' FOR UPDATE':''),[$registration,$caseId,$actor])->fetch(PDO::FETCH_ASSOC);
+        self::requireValid($row!==false);
+        $case=(new RefundRegistrationJournal())->load($this->db,$registration,$locked);
+        self::requireValid($case!==null);
+        return self::assertProjectionRecoveryBinding($caseId,$plan,$row,$case);
+    }
+
+    /** Bind the canonical manifest to the exact UC028 case and its settlement.
+     * Do not use the gross requested case amount: each partial has its own
+     * registration and movement set. Called only with verified journal data.
+     */
+    public static function assertProjectionRecoveryBinding(string $caseId,array $manifest,array $row,array $case): string
+    {
+        $plan=TransitionalEnrollmentPaymentProjection::normalizeStored($manifest);
+        $registration=$case['case_id']??null;
+        $payment=$case['result']['uuid_payment']??null;
+        $version=$case['reservation_proof']['version']??null;
+        self::requireValid($plan['kind']==='REFUND' && $plan['refund_case_id']===$registration
+            && ($case['state']??null)==='COMPLETED'
+            && ($case['input']['decision_ref']??null)==='FAC044:'.$caseId
+            && ($case['reservation_proof']['case_id']??null)===$caseId
+            && is_int($version) && $version>0 && is_string($payment)
+            && preg_match('/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/D',$payment)===1);
+        $cents=RefundRegistrationSourceResolver::cents($case['evidence']['amount']);
+        $projected=0;
+        foreach ($plan['rows'] as $entry) $projected+=$entry['before_cents']-$entry['after_cents'];
+        self::requireValid($projected===$cents);
+        RefundRegistrationSettlementProof::assertMatches($row,$caseId,$payment,$cents,$version);
+        return $payment;
+    }
+
     /** Construct the existing audit context only from a server-authenticated identity. */
     private static function settlementAudit(array $identity,array $config,string $actor,string $payment): array
     {
