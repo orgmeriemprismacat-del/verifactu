@@ -731,8 +731,8 @@ final class PendingRefundCases
             || $sif===$web || $sif->inTransaction() || $web->inTransaction()
             || $sif->getAttribute(PDO::ATTR_ERRMODE)!==PDO::ERRMODE_EXCEPTION
             || $web->getAttribute(PDO::ATTR_ERRMODE)!==PDO::ERRMODE_EXCEPTION
-            || $sif->getAttribute(PDO::ATTR_PERSISTENT)!==false
-            || $web->getAttribute(PDO::ATTR_PERSISTENT)!==false) {
+            || !in_array($sif->getAttribute(PDO::ATTR_PERSISTENT),[false,0,'0'],true)
+            || !in_array($web->getAttribute(PDO::ATTR_PERSISTENT),[false,0,'0'],true)) {
             throw new \LogicException('Fresh enabled DEV recovery sessions required');
         }
         $actor=$identity['actor_id']??null;
@@ -808,7 +808,7 @@ final class PendingRefundCases
             && ($case['reservation_proof']['case_id']??null)===$caseId
             && is_int($version) && $version>0 && is_string($payment)
             && preg_match('/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/D',$payment)===1);
-        $cents=RefundRegistrationSourceResolver::cents($case['evidence']['amount']);
+        $cents=RefundRegistrationSourceResolver::cents($case['evidence']['amount']??null);
         $projected=0;
         foreach ($plan['rows'] as $entry) $projected+=$entry['before_cents']-$entry['after_cents'];
         self::requireValid($projected===$cents);
