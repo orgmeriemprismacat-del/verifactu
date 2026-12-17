@@ -6,7 +6,9 @@ from pathlib import Path
 source = (Path(__file__).parents[1] / 'src/Service/PendingRefundCases.php').read_text()
 method = source.split('public function committedProjectionForSettlement(', 1)[1]
 settlement = method.split("$settlement=$this->query('", 1)[1].split("',[$caseId,$version,$actor])", 1)[0].replace("\\'", "'")
-prepare = method.split('$operationMatches=$this->query("', 1)[1].split('",[$registration])', 1)[0]
+helper = source.split('private function projectionForRegistration(', 1)[1]
+prepare = helper.split('$operationMatches=$this->query("', 1)[1].split('".($locked?', 1)[0]
+assert "FOR UPDATE NOWAIT" in helper.split('public static function uniquePreparedOperation',1)[0]
 db = sqlite3.connect(':memory:')
 db.create_function('JSON_UNQUOTE', 1, lambda value: value)
 db.executescript('''
