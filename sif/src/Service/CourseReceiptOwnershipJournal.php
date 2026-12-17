@@ -66,6 +66,24 @@ final class CourseReceiptOwnershipJournal
             throw new \LogicException('Owner certificate requires caller-owned strict transaction');
     }
 
+    /** Common physical DEV boundary for ownership and destination evidence.
+     * Caller still owns both transactions and the established FLOW/WEB locks.
+     * Only reads connection metadata; no financial operation or authorization.
+     */
+    public static function assertEvidenceConnections(PDO $sif,PDO $web):void
+    {
+        if (getenv('SIF_ENV')!=='development'||$sif===$web)
+            throw new \LogicException('Evidence requires separate DEV connections');
+        self::transaction($sif);
+        self::transaction($web);
+        (new ManualFirstFractionRuntimeDatabaseGuard())->assertStillSafeTarget($sif,'development');
+        if ($web->getAttribute(PDO::ATTR_DRIVER_NAME)!=='mysql')
+            throw new \LogicException('Evidence requires MySQL WEB development connection');
+        $q=$web->query('SELECT DATABASE()');
+        if (!$q instanceof \PDOStatement||$q->fetchColumn()!=='web_dev')
+            throw new \LogicException('Evidence WEB database is not isolated development target');
+    }
+
     /** Caller locks FLOW and the original certificate row (reader already
      * has the row lock). A missing or malformed managed journal is REVIEW.
      * Expiry/revocation remains readable for administrative reconciliation.
