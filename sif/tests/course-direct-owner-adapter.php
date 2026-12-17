@@ -56,7 +56,8 @@ namespace {
     $GLOBALS['receipt_read']=['uuid_payment'=>$payment,'payer_party_key'=>'different-payer',
         'economic_owner'=>['owner_key'=>$owner,'evidence_source'=>'ACCOUNTING_APPROVED',
             'evidence_ref'=>'accounting:42','original_idpag'=>27,'root_enrollment_id'=>42,
-            'confirmed_charge_cents'=>5000]];
+            'confirmed_charge_cents'=>5000,'receipt_reference'=>'RDS123456','uuid_operation'=>$invoice,
+            'certificate_fingerprint'=>str_repeat('b',64),'coverage_fingerprint'=>str_repeat('c',64)]];
     $GLOBALS['receipt_rows']=[['UUID_MOVEMENT'=>$lot,'UUID_PAYMENT'=>$payment,'UUID_FACTURA'=>$invoice,
         'ID_FACTURA_LINIA'=>'5','ID_INSC_DESTI'=>'42','CURRENCY'=>'EUR','IMPORT'=>'50.00']];
     $calls=0;
@@ -64,12 +65,17 @@ namespace {
         ++$calls;
         return $p['owner_key']===$owner&&$p['evidence_ref']==='accounting:42'
             &&$p['confirmed_charge_cents']===5000&&$p['original_lot_cents']===5000
-            &&$p['original_idpag']===27;
+            &&$p['original_idpag']===27&&$p['receipt_reference']==='RDS123456'
+            &&$p['uuid_operation']==='33333333-3333-3333-3333-333333333333'
+            &&$p['certificate_fingerprint']===str_repeat('b',64)&&$p['coverage_fingerprint']===str_repeat('c',64);
     });
     $run=static fn()=>$reader($sif,$web,$lot,$root,$source);
     $proof=$run();
     $ok(Shared::verifiedOwner($lot,$root,$source,null,$proof)===$owner&&$calls===1);
     $ok(!isset($proof['payer_party_key'])&&$proof['remaining_cents']===4000);
+    foreach (['receipt_reference','uuid_operation','certificate_fingerprint','coverage_fingerprint'] as $field) {
+        $ok(!array_key_exists($field,$proof));
+    }
     $before=$calls;
     $ok($reader($sif,$web,$invoice,$root,$source)===[]&&$calls===$before);
     $ok($reader($sif,$web,$lot,['root_enrollment_id'=>43]+$root,$source)===[]);
@@ -88,6 +94,16 @@ namespace {
         'owner_key'=>'declared-payer'] as $k=>$v) {
         $GLOBALS['receipt_read']['economic_owner']=[$k=>$v]+$old;
         $ok($run()===[]);$GLOBALS['receipt_read']['economic_owner']=$old;
+    }
+    foreach (['receipt_reference'=>'','uuid_operation'=>'invalid','certificate_fingerprint'=>'missing',
+        'coverage_fingerprint'=>str_repeat('G',64)] as $k=>$v) {
+        $before=$calls;$GLOBALS['receipt_read']['economic_owner']=[$k=>$v]+$old;
+        $ok($run()===[]&&$calls===$before);$GLOBALS['receipt_read']['economic_owner']=$old;
+    }
+    foreach (['receipt_reference'=>'RDS999999','uuid_operation'=>$payment,'certificate_fingerprint'=>str_repeat('d',64),
+        'coverage_fingerprint'=>str_repeat('e',64)] as $k=>$v) {
+        $before=$calls;$GLOBALS['receipt_read']['economic_owner']=[$k=>$v]+$old;
+        $ok($run()===[]&&$calls===$before+1);$GLOBALS['receipt_read']['economic_owner']=$old;
     }
     // The full confirmed charge must reconcile even if the chosen residual fits.
     foreach ([3999,4999,5001,0,'5000'] as $gross) {
