@@ -17,6 +17,50 @@ final class SharedReceiptLegacyProjectionService
 {
     public function sync(\PDO $sifDb, \PDO $legacyDb, array $sync): array
     {
+        if (!TransitionalLegacyFamilyProjectionBoundary::enabled()) {
+            return $this->syncLocked($sifDb, $legacyDb, $sync, null);
+        }
+        if ($sifDb === $legacyDb || $sifDb->inTransaction() || $legacyDb->inTransaction()
+            || $sifDb->getAttribute(\PDO::ATTR_ERRMODE) !== \PDO::ERRMODE_EXCEPTION
+            || $legacyDb->getAttribute(\PDO::ATTR_ERRMODE) !== \PDO::ERRMODE_EXCEPTION) {
+            throw SifException::conflict('Shared receipt projection requires fresh owned sessions');
+        }
+        $operation = strtolower(trim((string) ($sync['uuid_operation'] ?? '')));
+        if (!preg_match('/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/D', $operation)) {
+            throw SifException::validation('Invalid shared operation identity');
+        }
+        // Discover the whole commercial family, not the selected recipients.
+        // This is only lock scope; all proof is read again inside the fence.
+        $ids = $this->discoverFamily($sifDb, $operation);
+        return (new TransitionalLegacyFamilyProjectionBoundary())->run($sifDb, $legacyDb, $ids,
+            function (bool $fenced) use ($sifDb, $legacyDb, $sync, $ids): array {
+                if (!$fenced) throw SifException::conflict('Shared receipt transitional fence unavailable');
+                return $this->syncLocked($sifDb, $legacyDb, $sync, $ids);
+            });
+    }
+
+    private function discoverFamily(\PDO $sif, string $operation): array
+    {
+        $q = $sif->prepare('SELECT SNAPSHOT_JSON FROM commercial_operation_line
+            WHERE UUID_OPERATION = ? ORDER BY ORDRE LIMIT 201');
+        if (!$q || !$q->execute([$operation])) throw SifException::conflict('Shared commercial family unavailable');
+        $ids = [];
+        foreach ($q->fetchAll(\PDO::FETCH_ASSOC) as $row) {
+            $snapshot = json_decode((string) ($row['SNAPSHOT_JSON'] ?? ''), true);
+            $id = is_array($snapshot) ? $this->canonicalPositiveId($snapshot['source_id'] ?? null) : null;
+            if ($id === null || $id > 2147483647 || isset($ids[$id])
+                || ($snapshot['source_type'] ?? null) !== 'INSCRIPCIO') {
+                throw SifException::conflict('Invalid shared commercial family');
+            }
+            $ids[$id] = $id;
+        }
+        if ($ids === [] || count($ids) > 200) throw SifException::conflict('Invalid bounded shared commercial family');
+        ksort($ids, SORT_NUMERIC);
+        return array_values($ids);
+    }
+
+    private function syncLocked(\PDO $sifDb, \PDO $legacyDb, array $sync, ?array $lockedIds): array
+    {
         $uuidOperation = strtolower(trim((string) ($sync['uuid_operation'] ?? '')));
         $dsOrder = trim((string) ($sync['ds_order'] ?? ''));
         $type = (string) ($sync['source_type'] ?? '');
@@ -107,6 +151,10 @@ final class SharedReceiptLegacyProjectionService
         }
         if ($targets === [] || $contract !== $this->cents($operation['NET_AMOUNT'])) {
             throw SifException::conflict('Shared projection commercial sum differs from its obligation');
+        }
+        if ($lockedIds !== null) {
+            if (!$sifDb->inTransaction()) throw SifException::conflict('Shared receipt fence lost');
+            (new TransitionalLegacyFamilyProjectionBoundary())->assertExactIds(array_keys($targets), $lockedIds);
         }
         // Reconcile ALL invoice allocations for this commercial obligation
         // against ALL original owner-verified enrollment fund lots. Merely
@@ -205,6 +253,14 @@ final class SharedReceiptLegacyProjectionService
             throw SifException::conflict('Shared legacy projection has unsupported historical adjustments');
         }
 
+        if ($lockedIds !== null) {
+            $boundary = new TransitionalLegacyFamilyProjectionBoundary();
+            ksort($targets, SORT_NUMERIC);
+            foreach ($targets as $id => $target) {
+                $boundary->assertEnrollmentLedger($sifDb, $id, $target['paid']);
+            }
+        }
+
         // Reconcile the entire immutable fiscal family before narrowing the WEB
         // projection to the precisely authorized UC-088 recipient scope.
         if ($selectedIds !== null) {
@@ -220,10 +276,19 @@ final class SharedReceiptLegacyProjectionService
 
         ksort($targets, SORT_NUMERIC);
         $owns = !$legacyDb->inTransaction();
+        if ($lockedIds !== null && !$owns) throw SifException::conflict('Shared receipt WEB ownership lost');
         if ($owns) {
-            $legacyDb->beginTransaction();
+            $begun = $legacyDb->beginTransaction();
+            if ($lockedIds !== null && (!$begun || !$legacyDb->inTransaction())) {
+                throw SifException::conflict('Shared receipt WEB transaction unavailable');
+            }
         }
         try {
+            if ($lockedIds !== null) {
+                (new TransitionalLegacyFamilyProjectionBoundary())->assertLockedFamily(
+                    $legacyDb, $idpag, $type === 'GRUP' ? 'G' : 'P', $lockedIds
+                );
+            }
             $fullyPaid = true;
             foreach ($targets as $id => $target) {
                 $stmt = $legacyDb->prepare(
@@ -245,7 +310,7 @@ final class SharedReceiptLegacyProjectionService
                 // WEB inscripcions.`DATA PAG` is nullable DATETIME, not VARCHAR.
                 // Comparing it with an empty string causes MySQL 1525;
                 // retain the original date, or fill it on full settlement.
-                $legacyDb->prepare(
+                $update = $legacyDb->prepare(
                     "UPDATE inscripcions SET PAGAMENT = ?,
                        `DATA PAG` = CASE WHEN ? >= A_PAGAR
                             THEN COALESCE(`DATA PAG`, ?)
@@ -253,14 +318,31 @@ final class SharedReceiptLegacyProjectionService
                        `INSC CURS` = CASE WHEN ? >= A_PAGAR AND `INSC CURS` = 'M'
                             THEN '1' ELSE `INSC CURS` END
                      WHERE ID = ?"
-                )->execute([
+                );
+                $updated = $update->execute([
                     $this->money($target['paid']),
                     $this->money($target['paid']), $movementDate,
                     $this->money($target['paid']), $id,
                 ]);
+                if ($lockedIds !== null) {
+                    if (!$updated || $update->rowCount() > 1) throw SifException::conflict('Shared receipt WEB update failed');
+                    $stmt->execute([$id]);
+                    $actual = $stmt->fetch(\PDO::FETCH_ASSOC);
+                    if (!is_array($actual) || $this->canonicalPositiveId($actual['ID'] ?? null) !== $id
+                        || $this->canonicalPositiveId($actual['IDPAG'] ?? null) !== $idpag
+                        || (string) $actual['TIPUS_INSC'] !== ($type === 'GRUP' ? 'G' : 'P')
+                        || $this->cents((string) $actual['A_PAGAR']) !== $target['cap']
+                        || $this->cents((string) $actual['PAGAMENT']) !== $target['paid']) {
+                        throw SifException::conflict('Shared receipt WEB monetary postcondition failed');
+                    }
+                }
             }
             if ($owns) {
-                $legacyDb->commit();
+                if ($lockedIds !== null && !$sifDb->inTransaction()) throw SifException::conflict('Shared receipt SIF fence lost before WEB commit');
+                $committed = $legacyDb->commit();
+                if ($lockedIds !== null && (!$committed || $legacyDb->inTransaction())) {
+                    throw SifException::conflict('Shared receipt WEB commit uncertain');
+                }
             }
         } catch (\Throwable $e) {
             if ($owns && $legacyDb->inTransaction()) {

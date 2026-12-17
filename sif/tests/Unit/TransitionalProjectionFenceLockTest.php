@@ -195,6 +195,66 @@ final class TransitionalProjectionFenceLockTest
         }
     }
 
+    public function testSharedReceiptDiscoversWholeFamilyBeforeCheckingPending():void
+    {
+        $oldEnv=getenv('SIF_ENV');
+        $oldMode=getenv('SIF_REFUND_REGISTRATION_TRANSITIONAL_ONLY');
+        try {
+            putenv('SIF_ENV=development');
+            putenv('SIF_REFUND_REGISTRATION_TRANSITIONAL_ONLY=1');
+            [, $rows]=self::fixture();
+            $sif=new ProjectionFenceLockPdo(array_slice($rows,0,2));
+            $web=new ProjectionFenceLockPdo([]);
+            $sif->active=false;$web->active=false;
+            $service=new \Prisma\Sif\Service\SharedReceiptLegacyProjectionService();
+            Assert::throws(\DomainException::class,fn()=>$service->sync($sif,$web,[
+                'uuid_operation'=>'00000000-0000-4000-8000-000000000001',
+                'source_type'=>'PACK','idpag'=>11,'ds_order'=>'ORDER',
+                'movement_date'=>'2026-12-17',
+                'recipient_scoped_protocol'=>\Prisma\Sif\Service\RecipientScopedReceiptContract::PROTOCOL,
+                'selected_inscription_ids'=>[18]
+            ]));
+            Assert::same([17,18],$sif->flowLocks);
+            Assert::same(1,$sif->begins);
+            Assert::same(1,$sif->rollbacks);
+            Assert::same(0,$web->begins);
+            Assert::same(false,$sif->inTransaction());
+        } finally {
+            putenv($oldEnv===false?'SIF_ENV':'SIF_ENV='.$oldEnv);
+            putenv($oldMode===false?'SIF_REFUND_REGISTRATION_TRANSITIONAL_ONLY':
+                'SIF_REFUND_REGISTRATION_TRANSITIONAL_ONLY='.$oldMode);
+        }
+    }
+
+    public function testFamilyBoundaryRejectsScopeAliasesAndUnorderedLocks():void
+    {
+        $oldEnv=getenv('SIF_ENV');
+        $oldMode=getenv('SIF_REFUND_REGISTRATION_TRANSITIONAL_ONLY');
+        try {
+            putenv('SIF_ENV=development');
+            putenv('SIF_REFUND_REGISTRATION_TRANSITIONAL_ONLY=1');
+            $boundary=new \Prisma\Sif\Service\TransitionalLegacyFamilyProjectionBoundary();
+            $sif=new ProjectionFenceLockPdo([]);$web=new ProjectionFenceLockPdo([]);
+            $sif->active=false;$web->active=false;
+            foreach ([[18,17],[17,17],[],['17'],[2147483648]] as $ids) {
+                Assert::throws(\Prisma\Sif\Exception\SifException::class,fn()=>$boundary->run(
+                    $sif,$web,$ids,static fn(bool $fenced)=>throw new \LogicException('Unexpected writer')));
+            }
+            Assert::same(0,$sif->begins);
+            Assert::same(0,$web->begins);
+            Assert::same([],$sif->flowLocks);
+            $boundary->assertExactIds(['18','17'],[17,18]);
+            foreach ([['017',18],[17,17],[17,18,19],[18]] as $found) {
+                Assert::throws(\Prisma\Sif\Exception\SifException::class,
+                    fn()=>$boundary->assertExactIds($found,[17,18]));
+            }
+        } finally {
+            putenv($oldEnv===false?'SIF_ENV':'SIF_ENV='.$oldEnv);
+            putenv($oldMode===false?'SIF_REFUND_REGISTRATION_TRANSITIONAL_ONLY':
+                'SIF_REFUND_REGISTRATION_TRANSITIONAL_ONLY='.$oldMode);
+        }
+    }
+
     public function testExplicitReadModePreservesOtherCallersAndRejectsUnlockedNowait():void
     {
         [$op,$rows]=self::fixture();$p=new Projection();
@@ -234,6 +294,9 @@ final class ProjectionFenceLockPdo extends PDO
     public function prepare(string $query,array $options=[]):PDOStatement|false
     {
         return new ProjectionFenceLockStatement(function(array $args) use ($query):array {
+            if (str_contains($query,'FROM commercial_operation_line')) return [
+                ['SNAPSHOT_JSON'=>'{"source_type":"INSCRIPCIO","source_id":18}'],
+                ['SNAPSHOT_JSON'=>'{"source_type":"INSCRIPCIO","source_id":17}']];
             if (str_contains($query,'FROM commercial_operation')) return [];
             if (str_contains($query,'information_schema.TABLES')) return [['ENGINE'=>'InnoDB']];
             if (str_contains($query,'FROM factura_linia')) return [['SOURCE_ID'=>'17']];
