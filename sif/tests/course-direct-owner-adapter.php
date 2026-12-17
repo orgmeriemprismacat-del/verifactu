@@ -134,6 +134,26 @@ namespace {
     $ok(Funds::ownershipProvider(['ownership_receipt_approval'=>true,'destination_consent'=>$consent])===null);
     $ok(Funds::ownershipProvider($canonical+['ownership_receipt'=>$reader])===null);
     $ok(Funds::ownershipProvider($canonical+['ownership'=>$reader])===null);
+    // A managed certificate exposes the independent proof anchors only to
+    // the private approval reader; the shared #2182 contract remains unchanged.
+    $originalOwner=$GLOBALS['receipt_read']['economic_owner'];
+    $managed=['proof_reference_hash'=>str_repeat('d',64),'proof_hash'=>str_repeat('e',64),
+        'valid_until'=>'2026-12-18 00:00:00.000000'];
+    $GLOBALS['receipt_read']['economic_owner']=['evidence_ref'=>
+        \Prisma\Sif\Service\CourseReceiptOwnershipJournal::reference('RDS123456',42),
+        'managed_approval'=>$managed]+$originalOwner;
+    $managedReader=Funds::verifiedReceiptReader(static fn($db,$legacy,$p)=>
+        ($p['managed_approval']??null)===$managed);
+    $proof=$managedReader($sif,$web,$lot,$root,$source);
+    $ok(Shared::verifiedOwner($lot,$root,$source,null,$proof)===$owner&&!isset($proof['managed_approval']));
+    $saved=$GLOBALS['receipt_read']['economic_owner'];
+    unset($GLOBALS['receipt_read']['economic_owner']['managed_approval']);
+    $ok($managedReader($sif,$web,$lot,$root,$source)===[]);
+    foreach (['proof_hash'=>'bad','proof_reference_hash'=>'bad','valid_until'=>'2026-02-31 00:00:00.000000'] as $k=>$v) {
+        $GLOBALS['receipt_read']['economic_owner']=['managed_approval'=>[$k=>$v]+$managed]+$saved;
+        $ok($managedReader($sif,$web,$lot,$root,$source)===[]);
+    }
+    $GLOBALS['receipt_read']['economic_owner']=$originalOwner;
     $GLOBALS['receipt_error']=true;$ok($run()===[]);$GLOBALS['receipt_error']=false;
     $ok(Funds::verifiedReceiptReader(static fn()=>false)($sif,$web,$lot,$root,$source)===[]);
     $ok(Funds::verifiedReceiptReader(static fn()=>1)($sif,$web,$lot,$root,$source)===[]);
