@@ -143,6 +143,39 @@ final class CourseDestinationConsent
         return ['consent_ref'=>$event,'idempotency_reused'=>false,'financial_effect_authorized'=>false];
     }
 
+    /**
+     * Historical ACK lookup for the original authenticated owner. The caller
+     * retains the original server-derived scope and request; do not reconstruct
+     * them from today's balance or accept them as authority to move money.
+     * No live consent/destination callback and no new capture or DB write.
+     */
+    public function reconcileLocked(PDO $sif,array $originalScope,string $request,
+        LateDiscountPayerIdentity $identity):array
+    {
+        if (getenv('SIF_ENV')!=='development'||!CourseReceiptOwnershipJournal::uuid($request)
+            ||($originalScope['purpose']??null)!==self::PURPOSE
+            ||!CourseReceiptOwnershipJournal::sha($originalScope['owner_key']??null)
+            ||!is_int($originalScope['source']['enrollment_id']??null)
+            ||$originalScope['source']['enrollment_id']<=0)
+            throw new \DomainException('Invalid consent reconciliation scope');
+        CourseReceiptOwnershipJournal::transaction($sif);
+        $guard=new ManualFirstFractionRuntimeDatabaseGuard();
+        $guard->assertStillSafeTarget($sif,'development');
+        $identity->lockCurrent($sif);
+        $identity->assertControlsPayerKey('verified-receipt-'.$originalScope['owner_key']);
+        $old=$this->load($sif,$originalScope);
+        if ($old===null||$old['request']!==$request
+            ||$old['proof']['actor_id']!==$identity->actorId()
+            ||$old['proof']['identity_hash']!==$identity->fingerprint())
+            throw new \DomainException('REVIEW: no matching consent acknowledgement');
+        $now=CourseReceiptOwnershipJournal::clock($sif);
+        CourseReceiptOwnershipJournal::transaction($sif);
+        $guard->assertStillSafeTarget($sif,'development');
+        return ['status'=>'RECORDED','consent_ref'=>$old['event'],
+            'expiry_state'=>$now<$old['proof']['valid_until']?'UNEXPIRED':'EXPIRED',
+            'current_consent_verified'=>false,'financial_effect_authorized'=>false];
+    }
+
     /** Existing destination_consent composition, canonical receipt path only. */
     public function provider():\Closure
     {
