@@ -24,6 +24,9 @@ final class TransitionalCourseChangeOwner
     public function run(PDO $sif,PDO $web,string $mode,string $key,string $actor,int $origin,int $destination,
         \Closure $readOriginal,array $evidenceProviders,array $audit,\Closure $channelProof,?\Closure $finishMoodle=null):array
     {
+        // Communications may only inspect a previously committed academic ACK.
+        $contextOnly=$mode==='COMMUNICATION_CONTEXT';
+        if ($contextOnly) $mode='ACK_ACADEMIC';
         $locks=self::lockPlan($origin,$destination);
         if (getenv('SIF_ENV')!=='development'||$sif===$web||$sif->inTransaction()||$web->inTransaction()
             ||!in_array($mode,['NEW','RECOVER','ACADEMIC','CLOSE_WEB','FINISH_MOODLE','ACK_ACADEMIC'],true)||trim($key)!==$key||$key===''||strlen($key)>160
@@ -53,7 +56,7 @@ final class TransitionalCourseChangeOwner
             }
             if (!$web->beginTransaction()) throw new \RuntimeException('WEB transaction unavailable');
             $result=(new TransactionRunner($sif))->run(function(PDO $db) use ($web,$mode,$key,$actor,$origin,$destination,
-                $readOriginal,$evidenceProviders,$audit,$channelProof,$sessions,$held,$finishMoodle):array {
+                $readOriginal,$evidenceProviders,$audit,$channelProof,$sessions,$held,$finishMoodle,$contextOnly):array {
                 SensitiveDiscountPaymentFence::lockAndAssertIds($db,[$origin,$destination]);
                 $repo=new CourseChangeRepository(new UuidGenerator());
                 $ids=[$origin,$destination];sort($ids,SORT_NUMERIC);
@@ -66,6 +69,8 @@ final class TransitionalCourseChangeOwner
                 $existing=$repo->findByIdempotencyKey($db,$key,true);
                 $anchor=(new EnrollmentFundMovementRepository(new UuidGenerator()))->findByIdempotencyKey($db,$key,true);
                 self::assertDisposition($mode,$existing!==null,$anchor!==null);
+                if ($contextOnly&&($existing['STATUS']??null)!=='COMMUNICATION_PENDING')
+                    throw new \DomainException('REVIEW: committed academic ACK required for communications');
                 if ($mode==='NEW') {
                     $registration=TransitionalCourseChangeEventBinding::record($db,$web,$a,$actor,$origin,$destination);
                     if ($registration['reused']!==false) throw new \DomainException('REVIEW: unexpected event reuse');
@@ -115,6 +120,8 @@ final class TransitionalCourseChangeOwner
                             self::assertSessions($db,$web,$sessions,$held);
                             // WEB is read-only in ACK_ACADEMIC; the SIF owner
                             // commits the phase before returning.
+                            if ($contextOnly) return ['status'=>'COMMUNICATION_PENDING',
+                                'notice_context'=>TransitionalCourseChangeAcademicAck::communicationContext($a+['event'=>$event],$verified)];
                             return $verified+['event'=>$event];
                         }
                         self::assertSessions($db,$web,$sessions,$held);
