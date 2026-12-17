@@ -25,13 +25,14 @@ final class TransitionalCourseChangeOwner
         \Closure $readOriginal,array $evidenceProviders,array $audit,\Closure $channelProof,?\Closure $finishMoodle=null):array
     {
         // Communications may only inspect a previously committed academic ACK.
+        $resume=$mode==='RESUME_ACADEMIC';
         $contextOnly=$mode==='COMMUNICATION_CONTEXT';
         if ($contextOnly) $mode='ACK_ACADEMIC';
         $locks=self::lockPlan($origin,$destination);
         if (getenv('SIF_ENV')!=='development'||$sif===$web||$sif->inTransaction()||$web->inTransaction()
-            ||!in_array($mode,['NEW','RECOVER','ACADEMIC','CLOSE_WEB','FINISH_MOODLE','ACK_ACADEMIC'],true)||trim($key)!==$key||$key===''||strlen($key)>160
+            ||!in_array($mode,['NEW','RECOVER','ACADEMIC','CLOSE_WEB','FINISH_MOODLE','ACK_ACADEMIC','RESUME_ACADEMIC'],true)||trim($key)!==$key||$key===''||strlen($key)>160
             ||trim($actor)===''||($audit['actor_id']??null)!==$actor
-            ||(in_array($mode,['FINISH_MOODLE','ACK_ACADEMIC'],true)!==($finishMoodle!==null)))
+            ||(in_array($mode,['FINISH_MOODLE','ACK_ACADEMIC','RESUME_ACADEMIC'],true)!==($finishMoodle!==null)))
             throw new \LogicException('Invalid private course-change owner scope');
         $sessions=[];
         foreach (['sif'=>$sif,'web'=>$web] as $kind=>$db) {
@@ -56,7 +57,7 @@ final class TransitionalCourseChangeOwner
             }
             if (!$web->beginTransaction()) throw new \RuntimeException('WEB transaction unavailable');
             $result=(new TransactionRunner($sif))->run(function(PDO $db) use ($web,$mode,$key,$actor,$origin,$destination,
-                $readOriginal,$evidenceProviders,$audit,$channelProof,$sessions,$held,$finishMoodle,$contextOnly):array {
+                $readOriginal,$evidenceProviders,$audit,$channelProof,$sessions,$held,$finishMoodle,$contextOnly,$resume):array {
                 SensitiveDiscountPaymentFence::lockAndAssertIds($db,[$origin,$destination]);
                 $repo=new CourseChangeRepository(new UuidGenerator());
                 $ids=[$origin,$destination];sort($ids,SORT_NUMERIC);
@@ -77,6 +78,10 @@ final class TransitionalCourseChangeOwner
                     $event=$registration['event'];
                 } else {
                     $event=$existing['UUID_EVENT'];
+                }
+                if ($resume) {
+                    $phase=TransitionalCourseChangeAcademicClosure::lockedPhase($web,$a+['event'=>$event]);
+                    $mode=self::resumeMode($existing['STATUS']??null,$phase);
                 }
                 // The approval is reread from its private durable source under the same locks.
                 $digest=TransitionalCourseChangeEventBinding::digest($a);
@@ -102,6 +107,11 @@ final class TransitionalCourseChangeOwner
                     }
                     $verified=$this->funds->inspectCommittedTransfer($db,$web,$event,$actor,$origin,$destination,
                         $read,$evidenceProviders,$audit,$channelProof,in_array($mode,['ACADEMIC','CLOSE_WEB','FINISH_MOODLE','ACK_ACADEMIC'],true),$closed,$mode==='ACK_ACADEMIC');
+                    if ($resume&&$mode==='ACADEMIC'&&($verified['status']??null)==='PROJECTION_PENDING') {
+                        // No academic change until the separate projector ACK is committed.
+                        self::assertSessions($db,$web,$sessions,$held);
+                        return $verified+['event'=>$event];
+                    }
                     if (in_array($mode,['ACADEMIC','CLOSE_WEB','FINISH_MOODLE','ACK_ACADEMIC'],true)) {
                         $verified=TransitionalCourseChangeAcademicHandoff::acknowledge($db,$web,$a+['event'=>$event],
                             $p,$verified,$actor,$origin,$destination,$closed,$mode==='ACK_ACADEMIC');
@@ -249,9 +259,27 @@ final class TransitionalCourseChangeOwner
             throw new \DomainException('REVIEW: projection recovery identity or ACK changed');
     }
 
+    /** Select one phase from committed owner state, never from a browser
+     * request or a stale response. Each invocation commits at most one
+     * checkpoint; a missing economic ACK returns PROJECTION_PENDING.
+     */
+    public static function resumeMode(mixed $sifStatus,mixed $webPhase):string
+    {
+        if ($sifStatus==='ECONOMIC_PENDING'&&$webPhase==='PAID_DESTINATION_STAGED')
+            return 'ACADEMIC';
+        if ($sifStatus==='ACADEMIC_PENDING') {
+            if ($webPhase==='PAID_DESTINATION_STAGED') return 'CLOSE_WEB';
+            if ($webPhase==='PAID_MOODLE_PENDING') return 'FINISH_MOODLE';
+            if ($webPhase==='PAID_MOODLE_ACKNOWLEDGED') return 'ACK_ACADEMIC';
+        }
+        if ($sifStatus==='COMMUNICATION_PENDING'&&$webPhase==='PAID_MOODLE_ACKNOWLEDGED')
+            return 'ACK_ACADEMIC';
+        throw new \DomainException('REVIEW: inconsistent committed course change checkpoints');
+    }
+
     public static function assertDisposition(string $mode,bool $event,bool $anchor):void
     {
-        if (($mode==='NEW'&&!$event&&!$anchor)||(in_array($mode,['RECOVER','ACADEMIC','CLOSE_WEB','FINISH_MOODLE','ACK_ACADEMIC'],true)&&$event&&$anchor)) return;
+        if (($mode==='NEW'&&!$event&&!$anchor)||(in_array($mode,['RECOVER','ACADEMIC','CLOSE_WEB','FINISH_MOODLE','ACK_ACADEMIC','RESUME_ACADEMIC'],true)&&$event&&$anchor)) return;
         throw new \DomainException('REVIEW: inconsistent or already used course-change identity; reconcile before retry');
     }
 
