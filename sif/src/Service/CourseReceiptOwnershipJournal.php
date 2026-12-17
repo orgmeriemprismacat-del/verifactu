@@ -114,6 +114,14 @@ final class CourseReceiptOwnershipJournal
             ||!self::date($p['valid_until']??null)||!self::date($certificate['VERIFIED_AT']??null)
             ||$p['valid_until']<=$certificate['VERIFIED_AT']||$certificate['VERIFIED_AT']>$now)
             throw new \DomainException('REVIEW: invalid owner certificate issuance');
+        // MySQL JSON may reorder keys. Compare a canonical fixed-field shape
+        // rather than the driver's object serialization order.
+        $fields=['version','certificate_fingerprint','uuid_payment','coverage_fingerprint',
+            'proof_reference_hash','proof_hash','valid_until'];
+        if (count($p)!==count($fields)) throw new \DomainException('REVIEW: unknown issuance evidence fields');
+        $canonical=[];
+        foreach ($fields as $field) $canonical[$field]=$p[$field];
+        $p=$canonical;
         $revoked=null;
         if (isset($events[1])) {
             $r=$events[1];$rp=json_decode($r['CHANGESET_JSON'],true,16,JSON_THROW_ON_ERROR);
@@ -122,10 +130,11 @@ final class CourseReceiptOwnershipJournal
                 ||($r['BEFORE_HASH']??null)!==$fp||($r['AFTER_HASH']??null)!==null
                 ||!is_array($rp)||($rp['version']??null)!==1
                 ||($rp['certificate_fingerprint']??null)!==$fp
-                ||!self::sha($rp['revocation_proof_hash']??null))
+                ||count($rp)!==4||!self::sha($rp['revocation_proof_hash']??null)
+                ||!self::sha($rp['revocation_reference_hash']??null))
                 throw new \DomainException('REVIEW: invalid owner certificate revocation');
             $revoked=['event'=>$r['UUID_EVENT'],'request'=>$r['REQUEST_ID'],'actor'=>$r['ACTOR_ID'],
-                'proof_hash'=>$rp['revocation_proof_hash']];
+                'proof_hash'=>$rp['revocation_proof_hash'],'reference_hash'=>$rp['revocation_reference_hash']];
         }
         return ['active'=>$revoked===null&&$now<$p['valid_until'],'issue_event'=>$issue['UUID_EVENT'],
             'issue_request'=>$issue['REQUEST_ID'],'proof'=>$p,'revoked'=>$revoked];
