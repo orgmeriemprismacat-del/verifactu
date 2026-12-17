@@ -40,7 +40,12 @@ namespace {
         public bool $active=true;
         public function __construct() {}
         public function inTransaction():bool {return $this->active;}
-        public function getAttribute(int $attribute):mixed {return PDO::ERRMODE_EXCEPTION;}
+        public string $database='sif_dev',$driver='mysql';
+        public function getAttribute(int $attribute):mixed {return $attribute===PDO::ATTR_DRIVER_NAME?$this->driver:PDO::ERRMODE_EXCEPTION;}
+        public function query(string $query,?int $fetchMode=null,mixed ...$fetchModeArgs):PDOStatement|false {
+            if ($query!=='SELECT DATABASE()') throw new LogicException('Unexpected metadata query');
+            return new DirectOwnerStatement($this,$query);
+        }
         public array $rows=[];
         public function prepare(string $sql,array $options=[]):PDOStatement|false {
             return new DirectOwnerStatement($this,$sql);
@@ -57,6 +62,7 @@ namespace {
             } else throw new LogicException('Unexpected WEB query');
             return true;
         }
+        public function fetchColumn(int $column=0):mixed {return $this->db->database;}
         public function fetchAll(int $mode=PDO::FETCH_DEFAULT,mixed ...$args):array {
             return $mode===PDO::FETCH_COLUMN?array_column($this->rows,'ID'):$this->rows;
         }
@@ -67,7 +73,7 @@ namespace {
         ++$count;
     };
     putenv('SIF_ENV=development');
-    $sif=new DirectOwnerPdo();$web=new DirectOwnerPdo();
+    $sif=new DirectOwnerPdo();$web=new DirectOwnerPdo();$web->database='web_dev';
     $lot='11111111-1111-1111-1111-111111111111';
     $payment='22222222-2222-2222-2222-222222222222';
     $invoice='33333333-3333-3333-3333-333333333333';
@@ -94,6 +100,20 @@ namespace {
     $run=static fn()=>$reader($sif,$web,$lot,$root,$source);
     $proof=$run();
     $ok(Shared::verifiedOwner($lot,$root,$source,null,$proof)===$owner&&$calls===1);
+    $unsafe=static function(callable $f)use($ok):void {
+        try {$f();}catch (LogicException|\Prisma\Sif\Exception\SifException $e){$ok(true);return;}
+        throw new RuntimeException('Expected unsafe evidence connection rejection');
+    };
+    $before=$calls;
+    foreach (['factures','sif_pre','sif_test'] as $name) {
+        $sif->database=$name;$unsafe($run);$ok($calls===$before);
+    }
+    $sif->database='sif_dev';$web->database='gestio';$unsafe($run);$ok($calls===$before);$web->database='web_dev';
+    $web->driver='sqlite';$unsafe($run);$web->driver='mysql';
+    $changed=Funds::verifiedReceiptReader(static function($db){$db->database='factures';return true;});
+    $unsafe(static fn()=>$changed($sif,$web,$lot,$root,$source));$sif->database='sif_dev';
+    $changed=Funds::verifiedReceiptReader(static function($db,$legacy){$legacy->database='gestio';return false;});
+    $unsafe(static fn()=>$changed($sif,$web,$lot,$root,$source));$web->database='web_dev';
     $ok(!isset($proof['payer_party_key'])&&$proof['remaining_cents']===4000);
     foreach (['receipt_reference','uuid_operation','certificate_fingerprint','coverage_fingerprint'] as $field) {
         $ok(!array_key_exists($field,$proof));
@@ -216,6 +236,11 @@ namespace {
     $ok($evidence instanceof Shared);
     $view=$evidence($sif,42,[$lot=>$root]);
     $ok($view['verified_lots']===[$lot=>true]&&$view['protected_cents']===2000&&$view['web_cents']===4000);
+    $changedProtection=static function($db,$legacy){$legacy->database='gestio';return [];};
+    $badEvidence=Funds::commercialEvidence($web,['protection'=>$changedProtection]+$managedConfig);
+    $unsafe(static fn()=>$badEvidence($sif,42,[$lot=>$root]));$web->database='web_dev';
+    // Empty receipt sets also pass the protection boundary.
+    $sif->database='factures';$unsafe(static fn()=>$evidence($sif,42,[]));$sif->database='sif_dev';
     $view=Funds::commercialEvidence($web,['protection'=>$protection,'ownership_receipt_approval'=>$approval,
         'destination_consent'=>$liveConsent])($sif,42,[$lot=>$root],43);
     $ok($view['verified_lots']===[$lot=>true]&&$view['verified_destination_enrollment_id']===43);
