@@ -47,6 +47,62 @@ final class TransitionalProjectionFenceLockTest
         }
     }
 
+    public function testTransitionalPaymentEntrypointsUseSharedFenceForExplicitEnrollment():void
+    {
+        $oldEnv=getenv('SIF_ENV');
+        $oldMode=getenv('SIF_REFUND_REGISTRATION_TRANSITIONAL_ONLY');
+        try {
+            [, $rows]=self::fixture();
+            $pending=array_slice($rows,0,2);
+            $intent=['source_type'=>'CURS','source_id'=>17];
+            $payment=['movement_type'=>'CHARGE','enrollment_allocations'=>[
+                ['enrollment_id'=>17]]];
+            $fence=\Prisma\Sif\Service\SensitiveDiscountPaymentFence::class;
+            putenv('SIF_ENV=development');
+            putenv('SIF_REFUND_REGISTRATION_TRANSITIONAL_ONLY=0');
+            $db=new ProjectionFenceLockPdo($pending);
+            $fence::beforeIntent($db,$intent);
+            $fence::beforePayment($db,$payment);
+            Assert::same([],$db->flowLocks);
+            Assert::same([],$db->reads);
+
+            putenv('SIF_REFUND_REGISTRATION_TRANSITIONAL_ONLY=1');
+            foreach (['intent','payment','compensation'] as $entry) {
+                $run=static function(PDO $db) use ($entry,$intent,$payment,$fence):void {
+                    if ($entry==='intent') $fence::beforeIntent($db,$intent);
+                    else $fence::beforePayment($db,array_replace($payment,[
+                        'movement_type'=>$entry==='compensation'?'COMPENSATION':'CHARGE']));
+                };
+                $db=new ProjectionFenceLockPdo($pending);
+                Assert::throws(\DomainException::class,fn()=>$run($db));
+                Assert::same([17],$db->flowLocks);
+                Assert::same(['discovery','journal'],$db->reads);
+                Assert::same(true,$db->inTransaction());
+
+                $db=new ProjectionFenceLockPdo($rows);
+                $run($db);
+                Assert::same([17],$db->flowLocks);
+                Assert::same(['discovery','journal','refund'],$db->reads);
+            }
+            // An IDPAG without an authoritative enrollment mapping is not
+            // covered by this candidate; no inferred matrícula or new lock.
+            $db=new ProjectionFenceLockPdo($pending);
+            $fence::beforeIntent($db,['source_type'=>'PACK','idpag'=>11]);
+            Assert::same([],$db->flowLocks);
+            Assert::same([],$db->reads);
+
+            putenv('SIF_ENV=production');
+            $db=new ProjectionFenceLockPdo($pending);
+            $fence::beforePayment($db,$payment);
+            Assert::same([],$db->flowLocks);
+            Assert::same([],$db->reads);
+        } finally {
+            putenv($oldEnv===false?'SIF_ENV':'SIF_ENV='.$oldEnv);
+            putenv($oldMode===false?'SIF_REFUND_REGISTRATION_TRANSITIONAL_ONLY':
+                'SIF_REFUND_REGISTRATION_TRANSITIONAL_ONLY='.$oldMode);
+        }
+    }
+
     public function testExplicitReadModePreservesOtherCallersAndRejectsUnlockedNowait():void
     {
         [$op,$rows]=self::fixture();$p=new Projection();

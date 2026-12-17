@@ -116,6 +116,21 @@ final class SensitiveDiscountPaymentFence
         // locks. An unrelated payment does not create documentary lock rows.
         $rows=self::rows($db,'SELECT o.* FROM commercial_operation o WHERE '.self::ORIGIN.' AND ('.implode(' OR ',$conditions).')',$args);
         $scopes=[];foreach($rows as $row)$scopes[]=self::id($row['SOURCE_ID']??null);
+        // QA candidate: protect explicitly resolved enrollment scopes in DEV
+        // transitional mode, not only documentary-discount origins. The
+        // projector acquires the same ordered FLOW locks; do not recurse from
+        // lockAndAssertIds() or acquire a second family of locks.
+        if (getenv('SIF_ENV')==='development'
+            && getenv('SIF_REFUND_REGISTRATION_TRANSITIONAL_ONLY')==='1') {
+            $scopes=array_values(array_unique(array_merge($ids,$scopes)));
+            if ($scopes!==[]) {
+                if (!class_exists(TransitionalEnrollmentPaymentProjection::class)) {
+                    throw SifException::unavailable('Missing transitional projection fence dependency.');
+                }
+                (new TransitionalEnrollmentPaymentProjection())->assertNoPending($db,$scopes);
+            }
+            return;
+        }
         self::lockAndAssertIds($db,$scopes);
     }
 
