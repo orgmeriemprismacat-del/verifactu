@@ -62,7 +62,9 @@ namespace {
     $calls=0;
     $reader=Funds::verifiedReceiptReader(static function($db,$legacy,$p)use(&$calls,$owner):bool {
         ++$calls;
-        return $p['owner_key']===$owner&&$p['evidence_ref']==='accounting:42';
+        return $p['owner_key']===$owner&&$p['evidence_ref']==='accounting:42'
+            &&$p['confirmed_charge_cents']===5000&&$p['original_lot_cents']===5000
+            &&$p['original_idpag']===27;
     });
     $run=static fn()=>$reader($sif,$web,$lot,$root,$source);
     $proof=$run();
@@ -87,6 +89,35 @@ namespace {
         $GLOBALS['receipt_read']['economic_owner']=[$k=>$v]+$old;
         $ok($run()===[]);$GLOBALS['receipt_read']['economic_owner']=$old;
     }
+    // The full confirmed charge must reconcile even if the chosen residual fits.
+    foreach ([3999,4999,5001,0,'5000'] as $gross) {
+        $GLOBALS['receipt_read']['economic_owner']['confirmed_charge_cents']=$gross;
+        $before=$calls;$ok($run()===[]&&$calls===$before);
+    }
+    $GLOBALS['receipt_read']['economic_owner']['confirmed_charge_cents']=5000;
+    $original=$GLOBALS['receipt_rows'];
+    $other=['UUID_MOVEMENT'=>$invoice,'IMPORT'=>'10.00']+$original[0];
+    $GLOBALS['receipt_rows']=[$original[0],$other];$ok($run()===[]);
+    $GLOBALS['receipt_rows']=[['IMPORT'=>'40.00']+$original[0],$other];
+    $split=Funds::verifiedReceiptReader(static fn($db,$legacy,$p)=>
+        $p['confirmed_charge_cents']===5000&&$p['original_lot_cents']===4000);
+    $ok(Shared::verifiedOwner($lot,$root,$source,null,$split($sif,$web,$lot,$root,$source))===$owner);
+    foreach (['ID_INSC_DESTI'=>'43','CURRENCY'=>'USD','UUID_PAYMENT'=>$invoice,'IMPORT'=>'10,00'] as $k=>$v) {
+        $GLOBALS['receipt_rows']=[['IMPORT'=>'40.00']+$original[0],[$k=>$v]+$other];
+        $ok($split($sif,$web,$lot,$root,$source)===[]);
+    }
+    $GLOBALS['receipt_rows']=$original;
+    $approval=static fn($db,$legacy,$p)=>$p['original_lot_cents']===5000;
+    $consent=static fn()=>[];
+    $canonical=['ownership_receipt_approval'=>$approval,'destination_consent'=>$consent];
+    $composed=Funds::ownershipProvider($canonical);
+    $ok($composed instanceof Closure);
+    $ok(Shared::verifiedOwner($lot,$root,$source,null,$composed($sif,$web,$lot,$root,$source,null))===$owner);
+    $ok($composed($sif,$web,$lot,$root,$source,['enrollment_id'=>43,'idpag'=>28])===[]);
+    $ok(Funds::ownershipProvider(['ownership_receipt_approval'=>$approval])===null);
+    $ok(Funds::ownershipProvider(['ownership_receipt_approval'=>true,'destination_consent'=>$consent])===null);
+    $ok(Funds::ownershipProvider($canonical+['ownership_receipt'=>$reader])===null);
+    $ok(Funds::ownershipProvider($canonical+['ownership'=>$reader])===null);
     $GLOBALS['receipt_error']=true;$ok($run()===[]);$GLOBALS['receipt_error']=false;
     $ok(Funds::verifiedReceiptReader(static fn()=>false)($sif,$web,$lot,$root,$source)===[]);
     $ok(Funds::verifiedReceiptReader(static fn()=>1)($sif,$web,$lot,$root,$source)===[]);
