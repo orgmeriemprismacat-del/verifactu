@@ -36,6 +36,15 @@
         for (const issue of review.issues) if (Object.hasOwn(labels,issue)) add(labels[issue]);
         if (list.childElementCount) result.append(list);
     }
+    function decisionMessage(draft) {
+        if (!draft || !Number.isSafeInteger(draft.paid) || draft.paid <= 0) return null;
+        const {paid,refund,choice} = draft;
+        if (choice === 'KEEP' && refund === 0) return 'Es conservaran '+euro(paid)+' a la inscripció original.';
+        if (choice === 'REVIEW' && refund === 0) return 'Import pendent de decisió: '+euro(paid)+'.';
+        if (choice === 'REFUND_TOTAL' && refund === paid) return 'Devolució de '+euro(refund)+' pendent de retorn efectiu.';
+        if (choice === 'REFUND_PARTIAL' && Number.isSafeInteger(refund) && refund > 0 && refund < paid) return 'Devolució pendent de '+euro(refund)+'; romanent a origen: '+euro(paid-refund)+'.';
+        return null;
+    }
     function connect(root, send, update) {
         const get = selector => root.querySelector(selector);
         const result = get('[data-result]');
@@ -123,14 +132,15 @@
                     fields.dataset.locked = '1';
                     if (prepare) prepare.hidden = true;
                 }
-                if ((ready || retry) && reply.ticket) {
+                const economic = decisionMessage(reply.draft);
+                if ((ready || retry) && reply.ticket && (reply.phase !== 'APPROVED' || economic)) {
                     ticket = reply.ticket;
                     context = {phase:reply.phase,draft:reply.draft || null,retry};
                     confirm.hidden = false;
                     confirm.textContent = retry ? 'Continua la mateixa baixa' : 'Confirma la baixa';
                 }
                 const messages = {
-                    APPROVED:'Decisió econòmica validada pel SIF. Confirmar tramitarà la baixa acadèmica i el bloqueig de PAY. El pagament es manté fins que el retorn sigui efectiu.',
+                    APPROVED:economic ? 'Decisió econòmica validada pel SIF. '+economic+' Confirmar tramitarà la baixa acadèmica i el bloqueig de PAY.' : 'Decisió econòmica incompleta o incoherent. Recupera la preparació abans de confirmar.',
                     READY:'Sense cobrament ni factura al SIF. Comprova que no hi hagi cap deute exigible ni operació en curs. Confirmar bloquejarà l’enllaç PAY i tramitarà la baixa.',
                     REVIEW:'Preparació desada. Cal revisar l’economia o la facturació. No s’ha tramitat la baixa ni reservat diners.',
                     COMPLETE:'Baixa acadèmica registrada. Això no confirma cap retorn ni traspàs. Consulta l’expedient econòmic i les factures relacionades, si escau, per comprovar-ne els estats independents.',
@@ -174,12 +184,8 @@
             if (phase === 'MOODLE_REVIEW') message += ' La baixa WEB ja està registrada; cal completar la retirada de Moodle.';
             if (phase === 'READY') message += ' Sense cobrament ni factura al SIF.';
             if (draft) {
-                const valid = n => Number.isSafeInteger(n) && n >= 0;
-                if (draft.choice === 'KEEP' && valid(draft.paid)) message += ' Es conservaran '+euro(draft.paid)+' a la inscripció original.';
-                if (draft.choice === 'REFUND_TOTAL' && valid(draft.refund)) message += ' Devolució de '+euro(draft.refund)+' pendent de retorn efectiu.';
-                if (draft.choice === 'REFUND_PARTIAL' && valid(draft.refund) && valid(draft.paid) && draft.refund < draft.paid) message += ' Devolució pendent de '+euro(draft.refund)+'; romanent a origen: '+euro(draft.paid-draft.refund)+'.';
-                if (draft.choice === 'REVIEW' && valid(draft.paid)) message += ' Import pendent de decisió: '+euro(draft.paid)+'.';
-                if (draft.choice === 'REFUND_TOTAL' || draft.choice === 'REFUND_PARTIAL') message += ' No es confirma cap retorn efectiu en aquest pas.';
+                const economic = decisionMessage(draft);
+                if (economic) message += ' '+economic;
                 message += draft.skip ? ' No s’avisarà l’alumne; els avisos interns i de tutoria segueixen les seves regles.' : ' Es manté la notificació a l’alumne segons el circuit aplicable.';
             }
             summary.textContent = message;
