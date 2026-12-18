@@ -17,6 +17,25 @@ final class TransitionalCourseChangeFunds
 {
     public function __construct(private TransitionalEnrollmentFundTransferGuard $guard) {}
 
+    /** Private orchestration contract: call only after durable event and PAY validation. */
+    public static function ordinaryOwnershipPolicy(PDO $sif,PDO $web,int $origin,int $destination,array $a):\Closure
+    {
+        return static function(PDO $lockedSif,PDO $lockedWeb,array $source,array $target)
+            use ($sif,$web,$origin,$destination,$a):bool {
+            $from=$a['baseline'][$origin]['idpag']??null;
+            $to=$a['baseline'][$destination]['idpag']??null;
+            return $origin>0 && $destination>0 && $origin!==$destination
+                && is_int($from) && $from>0 && is_int($to) && $to>0 && $from!==$to
+                && ($a['origin']??null)===$origin && ($a['destination']??null)===$destination
+                && $lockedSif===$sif && $lockedWeb===$web
+                && $sif->inTransaction() && $web->inTransaction()
+                && ($source['enrollment_id']??null)===$origin
+                && ($target['enrollment_id']??null)===$destination
+                && ($source['idpag']??null)===$from
+                && ($target['idpag']??null)===$to;
+        };
+    }
+
     /** Validate the ordinary handoff without inferring fiscal approval.
      * The owner supplies exact, independently attributed lots for each side
      * of the split. FAC044 owns the decision and the reservation.
@@ -155,15 +174,7 @@ final class TransitionalCourseChangeFunds
         TransitionalCourseChangePaymentGate::assertLocked($sif,$web,$a,$allChannelProof,true);
         // Scope the exception to the already validated event and locked pair.
         $commercialEvidence=TransitionalCourseChangePaymentGate::commercialEvidence($web,$evidenceProviders,
-            static function(PDO $lockedSif,PDO $lockedWeb,array $source,array $target)
-                use ($sif,$web,$origin,$destination,$a):bool {
-                return $lockedSif===$sif && $lockedWeb===$web
-                    && $sif->inTransaction() && $web->inTransaction()
-                    && ($source['enrollment_id']??null)===$origin
-                    && ($target['enrollment_id']??null)===$destination
-                    && ($source['idpag']??null)===($a['baseline'][$origin]['idpag']??null)
-                    && ($target['idpag']??null)===($a['baseline'][$destination]['idpag']??null);
-            });
+            self::ordinaryOwnershipPolicy($sif,$web,$origin,$destination,$a));
         $p=self::approvedTransfer($a,$event,$actor,$origin,$destination);
         $repo=new \Prisma\Sif\Repository\EnrollmentFundMovementRepository(new \Prisma\Sif\Domain\UuidGenerator());
         if ($repo->findByIdempotencyKey($sif,$p['input']['idempotency_key'],true)!==null)
@@ -195,15 +206,7 @@ final class TransitionalCourseChangeFunds
         TransitionalCourseChangePaymentGate::assertLocked($sif,$web,$a,$allChannelProof,true);
         // Scope the exception to the already validated event and locked pair.
         $commercialEvidence=TransitionalCourseChangePaymentGate::commercialEvidence($web,$evidenceProviders,
-            static function(PDO $lockedSif,PDO $lockedWeb,array $source,array $target)
-                use ($sif,$web,$origin,$destination,$a):bool {
-                return $lockedSif===$sif && $lockedWeb===$web
-                    && $sif->inTransaction() && $web->inTransaction()
-                    && ($source['enrollment_id']??null)===$origin
-                    && ($target['enrollment_id']??null)===$destination
-                    && ($source['idpag']??null)===($a['baseline'][$origin]['idpag']??null)
-                    && ($target['idpag']??null)===($a['baseline'][$destination]['idpag']??null);
-            });
+            self::ordinaryOwnershipPolicy($sif,$web,$origin,$destination,$a));
         $p=self::approvedPartition($a,$event,$actor,$origin,$destination);
         if ($p['reserve_parts']===[]) throw new \DomainException('REVIEW: use ordinary transfer');
         $repo=new \Prisma\Sif\Repository\EnrollmentFundMovementRepository(new \Prisma\Sif\Domain\UuidGenerator());
@@ -269,15 +272,7 @@ final class TransitionalCourseChangeFunds
         TransitionalCourseChangePaymentGate::assertLocked($sif,$web,$a,$allChannelProof,false);
         // Scope the exception to the already validated event and locked pair.
         $commercialEvidence=TransitionalCourseChangePaymentGate::commercialEvidence($web,$evidenceProviders,
-            static function(PDO $lockedSif,PDO $lockedWeb,array $source,array $target)
-                use ($sif,$web,$origin,$destination,$a):bool {
-                return $lockedSif===$sif && $lockedWeb===$web
-                    && $sif->inTransaction() && $web->inTransaction()
-                    && ($source['enrollment_id']??null)===$origin
-                    && ($target['enrollment_id']??null)===$destination
-                    && ($source['idpag']??null)===($a['baseline'][$origin]['idpag']??null)
-                    && ($target['idpag']??null)===($a['baseline'][$destination]['idpag']??null);
-            });
+            self::ordinaryOwnershipPolicy($sif,$web,$origin,$destination,$a));
         $p=self::approvedPartition($a,$event,$actor,$origin,$destination);
         $repo=new \Prisma\Sif\Repository\EnrollmentFundMovementRepository(new \Prisma\Sif\Domain\UuidGenerator());
         // Under the existing FLOW locks, absence is not permission to retry
