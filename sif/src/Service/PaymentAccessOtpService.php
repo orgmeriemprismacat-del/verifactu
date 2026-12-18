@@ -412,6 +412,21 @@ final class PaymentAccessOtpService
         // A contact can be revoked between queueing and SMTP. A revoked or
         // superseded challenge must not be sent even when PHP still holds its code.
         $this->diagnosticStage = 'CHALLENGE_CLAIM';
+        try {
+            $fresh = $this->contact($claims);
+            if ($fresh['source'] !== $contact['source']
+                || $fresh['uuid'] !== $contact['uuid']
+                || $fresh['email_hash'] !== $contact['email_hash']
+                || ($fresh['invitation_seq']??null) !== ($contact['invitation_seq']??null)) {
+                throw new \RuntimeException('PAYMENT_OTP_CONTACT_REVOKED',403);
+            }
+        } catch (\Throwable $error) {
+            $this->sif->prepare(
+                "UPDATE payment_access_challenge SET STATUS='INVALIDATED', INVALIDATED_AT=?
+                 WHERE UUID_CHALLENGE=? AND STATUS='PREPARING'"
+            )->execute([self::timestamp(time()), $uuid]);
+            throw $error;
+        }
         $sending = $this->sif->prepare(
             "UPDATE payment_access_challenge SET STATUS='SENDING', SMTP_ATTEMPTED_AT=?
              WHERE UUID_CHALLENGE=? AND STATUS='PREPARING'
