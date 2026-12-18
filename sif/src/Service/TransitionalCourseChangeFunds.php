@@ -153,7 +153,17 @@ final class TransitionalCourseChangeFunds
         TransitionalCourseChangeEventBinding::assertLocked($sif,$a,$event,$actor,$origin,$destination);
         TransitionalCourseChangeEventBinding::assertWebIdentity($sif,$web,$a,$origin,$destination);
         TransitionalCourseChangePaymentGate::assertLocked($sif,$web,$a,$allChannelProof,true);
-        $commercialEvidence=TransitionalCourseChangePaymentGate::commercialEvidence($web,$evidenceProviders);
+        // Scope the exception to the already validated event and locked pair.
+        $commercialEvidence=TransitionalCourseChangePaymentGate::commercialEvidence($web,$evidenceProviders,
+            static function(PDO $lockedSif,PDO $lockedWeb,array $source,array $target)
+                use ($sif,$web,$origin,$destination,$a):bool {
+                return $lockedSif===$sif && $lockedWeb===$web
+                    && $sif->inTransaction() && $web->inTransaction()
+                    && ($source['enrollment_id']??null)===$origin
+                    && ($target['enrollment_id']??null)===$destination
+                    && ($source['idpag']??null)===($a['baseline'][$origin]['idpag']??null)
+                    && ($target['idpag']??null)===($a['baseline'][$destination]['idpag']??null);
+            });
         $p=self::approvedTransfer($a,$event,$actor,$origin,$destination);
         $repo=new \Prisma\Sif\Repository\EnrollmentFundMovementRepository(new \Prisma\Sif\Domain\UuidGenerator());
         if ($repo->findByIdempotencyKey($sif,$p['input']['idempotency_key'],true)!==null)
@@ -183,7 +193,17 @@ final class TransitionalCourseChangeFunds
         TransitionalCourseChangeEventBinding::assertLocked($sif,$a,$event,$actor,$origin,$destination);
         TransitionalCourseChangeEventBinding::assertWebIdentity($sif,$web,$a,$origin,$destination);
         TransitionalCourseChangePaymentGate::assertLocked($sif,$web,$a,$allChannelProof,true);
-        $commercialEvidence=TransitionalCourseChangePaymentGate::commercialEvidence($web,$evidenceProviders);
+        // Scope the exception to the already validated event and locked pair.
+        $commercialEvidence=TransitionalCourseChangePaymentGate::commercialEvidence($web,$evidenceProviders,
+            static function(PDO $lockedSif,PDO $lockedWeb,array $source,array $target)
+                use ($sif,$web,$origin,$destination,$a):bool {
+                return $lockedSif===$sif && $lockedWeb===$web
+                    && $sif->inTransaction() && $web->inTransaction()
+                    && ($source['enrollment_id']??null)===$origin
+                    && ($target['enrollment_id']??null)===$destination
+                    && ($source['idpag']??null)===($a['baseline'][$origin]['idpag']??null)
+                    && ($target['idpag']??null)===($a['baseline'][$destination]['idpag']??null);
+            });
         $p=self::approvedPartition($a,$event,$actor,$origin,$destination);
         if ($p['reserve_parts']===[]) throw new \DomainException('REVIEW: use ordinary transfer');
         $repo=new \Prisma\Sif\Repository\EnrollmentFundMovementRepository(new \Prisma\Sif\Domain\UuidGenerator());
@@ -247,7 +267,17 @@ final class TransitionalCourseChangeFunds
         TransitionalCourseChangeEventBinding::assertLocked($sif,$a,$event,$actor,$origin,$destination,$academicHandoff,$academicAck);
         TransitionalCourseChangeEventBinding::assertWebIdentity($sif,$web,$a,$origin,$destination,false,$closedOrigin);
         TransitionalCourseChangePaymentGate::assertLocked($sif,$web,$a,$allChannelProof,false);
-        $commercialEvidence=TransitionalCourseChangePaymentGate::commercialEvidence($web,$evidenceProviders);
+        // Scope the exception to the already validated event and locked pair.
+        $commercialEvidence=TransitionalCourseChangePaymentGate::commercialEvidence($web,$evidenceProviders,
+            static function(PDO $lockedSif,PDO $lockedWeb,array $source,array $target)
+                use ($sif,$web,$origin,$destination,$a):bool {
+                return $lockedSif===$sif && $lockedWeb===$web
+                    && $sif->inTransaction() && $web->inTransaction()
+                    && ($source['enrollment_id']??null)===$origin
+                    && ($target['enrollment_id']??null)===$destination
+                    && ($source['idpag']??null)===($a['baseline'][$origin]['idpag']??null)
+                    && ($target['idpag']??null)===($a['baseline'][$destination]['idpag']??null);
+            });
         $p=self::approvedPartition($a,$event,$actor,$origin,$destination);
         $repo=new \Prisma\Sif\Repository\EnrollmentFundMovementRepository(new \Prisma\Sif\Domain\UuidGenerator());
         // Under the existing FLOW locks, absence is not permission to retry
