@@ -165,9 +165,8 @@ final class TransitionalCourseChangeFunds
     /** New ordinary change with an excess to return or decide later.
      * Reserve BEFORE debit while WEB and the ledger agree, then call the same
      * writer and projector. Both writes share one outer savepoint.
-     * Do not use the post-transfer FAC044 receiver (it assumes a reconciled
-     * WEB residual and retained money at origin). reserveDirect is its
-     * existing canonical reservation API, not a second reservation store.
+     * FAC044 owns the pre-debit reservation command and case identity.
+     * Its receiver delegates to the existing reserveDirect; no second store.
      * This entry is for a NEW monetary effect only. A committed retry must
      * recover the original journal; never create another hold.
      */
@@ -198,20 +197,11 @@ final class TransitionalCourseChangeFunds
         $held=$queue->reservations($origin);
         $source=$snapshot->read($sif,$origin,$commercialEvidence,$destination);
         self::assertSurplusPartition($p,$source,PendingRefundCases::availabilityForLots($source,$held));
-        $lots=[];
-        foreach ($p['reserve_parts'] as $lot=>$n) $lots[$lot]=['enrollment_id'=>$origin,'cents'=>$n];
-        $display=$a['display'];
-        unset($display['notes']);
-        $display['origin']='Canvi de curs';
-        $display['kept_at_origin_cents']=0;
-        $display['destination_enrollment_id']=$destination;
-        ksort($display,SORT_STRING);
         self::locked($sif,$web);
         $sp='course2007_surplus_'.bin2hex(random_bytes(8));
         if ($sif->exec('SAVEPOINT '.$sp)===false) throw new \RuntimeException('Course change savepoint unavailable');
         try {
-            $case=$queue->reserveDirect($a['case_id'],'CANVI:'.$event,$actor,$a['actor_name'],$display,
-                $lots,$a['grants'],$p['decision'],$commercialEvidence);
+            $case=(new PendingRefundCourseChange($sif))->reserveBeforeTransfer($event,$actor,$a,$commercialEvidence);
             $current=$queue->reservations($origin); ksort($current,SORT_STRING);
             if ($case!==$a['case_id'] || $current!==$p['reserve_parts'])
                 throw new \DomainException('REVIEW: surplus reservation differs');
