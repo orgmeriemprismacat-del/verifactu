@@ -17,6 +17,7 @@
                 target_price_cents:8000,projected_difference_without_fee_cents:5000,origin_management_fee_cents:1500}};
         if(draft) {
             assert(draft.version==="abc"&&draft.price===8000&&draft.fee===1500&&draft.paid===3000,'draft');
+            assert(!Object.prototype.hasOwnProperty.call(draft,'consent'),'no consent payload');
             response.review={...draft,notice:[],due:6500,adjustment:0,refund:0,mail:[{role:'tutor-origen',subject:'Tutor',html:'<p>Text</p>'}]};
         }
         return {done(fn){pending.push(()=>fn(response));return this;},fail(){return this;}};
@@ -40,6 +41,7 @@
     const [price,,why]=body.querySelectorAll('.cc-paper details input');
     input(price,'10');assert(go.disabled,'missing justification');
     input(why,'Justificació');assert(!go.disabled,'justified without payer consent');
+    assert(!body.textContent.includes('Consta l’acord de conservació'),'no consent checkbox');
     input(price,'91');assert(go.disabled,'above tariff');
     input(price,'80');change(course,'AC');assert(go.disabled,'stale target');
     source.refund_review=true;
