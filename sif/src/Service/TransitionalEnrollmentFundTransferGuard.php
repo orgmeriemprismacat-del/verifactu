@@ -219,6 +219,17 @@ final class TransitionalEnrollmentFundTransferGuard
         sort($ids,SORT_NUMERIC);
         $provided=array_keys($baseline);sort($provided,SORT_NUMERIC);
         if ($provided!==$ids) throw new \DomainException('REVIEW: baseline scope differs');
+        if ($courseChangeContext !== null) {
+            foreach (['source'=>'id_insc_origin','destination'=>'id_insc_destination'] as $side=>$field) {
+                $id=$payload[$field];
+                if (($courseChangeContext[$side.'_enrollment_id']??null)!==$id
+                    || !is_int($courseChangeContext[$side.'_idpag']??null)
+                    || $courseChangeContext[$side.'_idpag']<=0
+                    || ($baseline[$id]['idpag']??null)!==$courseChangeContext[$side.'_idpag']) {
+                    throw new \DomainException('REVIEW: course change baseline scope differs');
+                }
+            }
+        }
         SensitiveDiscountPaymentFence::lockAndAssertIds($db,$ids);
         $projection=new TransitionalEnrollmentPaymentProjection();
         $repo=new EnrollmentFundMovementRepository(new UuidGenerator());
