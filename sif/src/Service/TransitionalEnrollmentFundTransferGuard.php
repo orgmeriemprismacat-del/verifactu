@@ -210,7 +210,7 @@ final class TransitionalEnrollmentFundTransferGuard
      * owning transaction and an outer savepoint. No consumer is wired.
      * The baseline is captured by the trusted producer before mutation. */
     public function transferBatchAndPrepareProjectionInTransaction(PDO $db,array $input,array $parts,
-        array $rootsByLot,callable $commercialEvidence,array $baseline,array $audit,?PDO $lockedWeb=null):array
+        array $rootsByLot,callable $commercialEvidence,array $baseline,array $audit,?PDO $lockedWeb=null, ?array $courseChangeContext=null):array
     {
         if (!$db->inTransaction()||$db->getAttribute(PDO::ATTR_ERRMODE)!==PDO::ERRMODE_EXCEPTION)
             throw new \LogicException('Owning SIF transaction required');
@@ -241,7 +241,7 @@ final class TransitionalEnrollmentFundTransferGuard
         $savepoint='fund1986_project_'.bin2hex(random_bytes(8));
         self::sql($db,'SAVEPOINT '.$savepoint);
         try {
-            $result=$this->transferBatchInTransaction($db,$input,$parts,$rootsByLot,$commercialEvidence);
+            $result=$this->transferBatchInTransaction($db,$input,$parts,$rootsByLot,$commercialEvidence,$courseChangeContext);
             $p=$projection->prepareTransfer($db,array_column($result['movements'],'uuid_movement'),
                 $baseline,$audit,$result['idempotency_reused']);
             self::sql($db,'RELEASE SAVEPOINT '.$savepoint);
