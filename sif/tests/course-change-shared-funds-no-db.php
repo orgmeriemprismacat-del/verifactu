@@ -181,4 +181,16 @@ foreach ([true,false,null] as $legacyConsent) {
 $retry=$base;unset($retry['consent']);
 $check($partition($retry)===$p);
 $check(Funds::assertRecoveryPlan($partition($retry),$plan)===$plan);
+// Consent metadata cannot authorize a different receipt root or an
+// unavailable lot, even when the approved partition itself is unchanged.
+foreach ([true,false,null] as $legacyConsent) {
+    $retry=$base;$retry['consent']=$legacyConsent;
+    $retryPartition=$partition($retry);
+    $wrongSource=$source;$wrongSource['receipt_roots_by_lot'][$lot2]=$root;
+    $rejectLots($retryPartition,$wrongSource,$view);
+    $wrongView=$view;$wrongView['available_by_lot'][$lot2]=1999;
+    $rejectLots($retryPartition,$source,$wrongView);
+    $wrongApproval=$retry;$wrongApproval['grants']=[];
+    $rejectPartition($wrongApproval);
+}
 echo "PASS $n course-change handoff assertions\n";
