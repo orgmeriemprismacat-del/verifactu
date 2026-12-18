@@ -201,4 +201,20 @@ $producerScope=$economicScope+['producer_approval_sha256'=>$producerDigest];
 $reject(fn()=>Selection::validate($producerScope,$held,$economicApproval));
 $approvedProducer=$economicApproval;$approvedProducer['scope']=$producerScope;
 $check(Selection::validate($producerScope,$held,$approvedProducer)['selected']===[$lotA=>3000,$lotB=>1000]);
+// No additional payer consent is needed for this selection contract.
+// It cannot substitute for either the producer approval or economic proof.
+$withoutConsent=$approvedProducer;
+unset($withoutConsent['destination_consent'],$withoutConsent['destination_consent_service']);
+$check(Selection::validate($producerScope,$held,$withoutConsent)
+    ===Selection::validate($producerScope,$held,$approvedProducer));
+$changedProducer=$producer;
+$changedProducer['lots'][$lotA]['cents']=3100;
+$changedProducer['released_cents']=5100;
+$changedScope=$producerScope;
+$changedScope['producer_approval_sha256']=Selection::producerApprovalDigest($scope,$held,$changedProducer);
+$reject(fn()=>Selection::validate($changedScope,$held,$withoutConsent));
+$changedHeld=$held;$changedHeld[$lotA]-=100;$changedHeld[$lotB]+=100;
+$changedScope=$producerScope;
+$changedScope['economic_sha256']=Funds::massEconomicDigest($source,$view,$changedHeld);
+$reject(fn()=>Selection::validate($changedScope,$changedHeld,$withoutConsent));
 echo "PASS $n mass cancellation selection assertions\n";
