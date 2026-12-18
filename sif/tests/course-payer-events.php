@@ -59,6 +59,41 @@ try { $check->invoke($otp,$claims,'auth2'); throw new LogicException('Stale sess
 catch (RuntimeException $error) { payerAssert($error->getCode()===403); }
 Prisma\Sif\Service\PaymentAccessOtpService::admitInvitation($db,9,$second);
 $check->invoke($otp,$claims,'auth2');
+// A new link with the same authorization must invalidate the old admission.
+$db->beginTransaction();
+$cmd['request']=str_repeat('d',32);
+Events::rotate($db,$cmd,'actor','auth2');
+$db->commit();
+$third=parse_url(Events::url($db,9,'auth2'),PHP_URL_FRAGMENT);
+payerDenied(fn()=>Events::admit($db,9,$second));
+try { $check->invoke($otp,$claims,'auth2'); throw new LogicException('Stale same-UUID session accepted'); }
+catch (RuntimeException $error) { payerAssert($error->getCode()===403); }
+Prisma\Sif\Service\PaymentAccessOtpService::admitInvitation($db,9,$third);
+$check->invoke($otp,$claims,'auth2');
+// Expire the browser admission without waiting for the real TTL.
+$sessionOpen=new ReflectionMethod($otp,'openSession');
+$sessionOpen->invoke(null);
+$_SESSION['payer_version'][9][1]=time()-1;
+session_write_close();
+try { $check->invoke($otp,$claims,'auth2'); throw new LogicException('Expired invitation session accepted'); }
+catch (RuntimeException $error) { payerAssert($error->getCode()===403 && $error->getMessage()==='PAYMENT_OTP_LINK_REVOKED'); }
+Prisma\Sif\Service\PaymentAccessOtpService::admitInvitation($db,9,$third);
+$check->invoke($otp,$claims,'auth2');
+$matches=new ReflectionMethod($otp,'grantMatches');
+$version=(int)Events::current($db,9)['seq'];
+$scope=$claims+['source'=>'CURS'];
+$contact=['uuid'=>'auth2','email_hash'=>'hash','invitation_seq'=>$version];
+$grant=$scope+['verified_until'=>time()+60,'contact_uuid'=>'auth2','email_hash'=>'hash','invitation_seq'=>$version];
+payerAssert($matches->invoke($otp,$grant,$scope,$contact));
+payerAssert(!$matches->invoke($otp,['invitation_seq'=>$version-1]+$grant,$scope,$contact));
+payerAssert(!$matches->invoke($otp,['verified_until'=>time()-1]+$grant,$scope,$contact));
+session_start();
+$_SESSION['payer_version'][9][1]=time()-1;
+session_write_close();
+try { $check->invoke($otp,$claims,'auth2'); throw new LogicException('Expired invitation session accepted'); }
+catch (RuntimeException $error) { payerAssert($error->getCode()===403); }
+Prisma\Sif\Service\PaymentAccessOtpService::admitInvitation($db,9,$third);
+$check->invoke($otp,$claims,'auth2');
 payerAssert(Events::summary($db,8,9)['debt']['company']==='Second');
 $db->beginTransaction();
 $cmd['profile']['release']=true;
@@ -67,7 +102,17 @@ $cmd['request']=str_repeat('c',32);
 Events::debt($db,$cmd,'actor','auth2');
 Events::revoke($db,8,9,'actor','reason');
 $db->commit();
-payerDenied(fn()=>Events::admit($db,9,$second));
+payerDenied(fn()=>Events::admit($db,9,$third));
 $state=Events::summary($db,8,9);
-payerAssert($state['debt']===null && array_column($state['history'],'operation')===['REVOKE','RELEASE','ROTATE','REPLACE','ROTATE','ASSIGN']);
+payerAssert($state['debt']===null && array_column($state['history'],'operation')===['REVOKE','RELEASE','ROTATE','ROTATE','REPLACE','ROTATE','ASSIGN']);
+// Disabling rotation must not resurrect a revoked link.
+putenv('SIF_PAYER_ROTATE_DEV=0');
+try {
+    payerAssert(!Events::canRotate());
+    payerDenied(fn()=>Events::admit($db,9,$third));
+    payerDenied(fn()=>Events::admit($db,9,'legacy'));
+    payerDenied(fn()=>$check->invoke($otp,$claims,'auth2'));
+} finally {
+    putenv('SIF_PAYER_ROTATE_DEV=1');
+}
 echo "PASS administrative debt without extra mandate, optional mandate, rotation, scope, rollback and revocation\n";

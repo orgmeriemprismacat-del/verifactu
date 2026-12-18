@@ -151,9 +151,15 @@ final class CoursePayerEvents
 
     public static function admit(PDO $db,int $order,string $token):?string
     {
+        return self::admitVersion($db,$order,$token)['authorization_uuid']??null;
+    }
+
+    /** Return the exact journal event whose token was authenticated. */
+    public static function admitVersion(PDO $db,int $order,string $token):?array
+    {
         $r=self::current($db,$order);
         if (!$r && !str_starts_with($token,'cp2.')) return null;
         if (!$r || !hash_equals(self::token($r),$token)) throw SifException::forbidden('Superseded invitation');
-        return $r['authorization_uuid'];
+        return $r;
     }
 }

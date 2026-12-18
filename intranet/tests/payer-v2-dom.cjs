@@ -63,6 +63,76 @@ allowed=false;
 requests.shift().d.resolve(projection);
 check(!restricted.find('.payer-v2').length&&!refreshes,'permission lost during open');
 restricted.remove();
+// Confirmation concurrency and uncertain transport recovery.
+const concurrent=$('<main><article><button class="payer-v2-open">Open</button><span class="payer-v2-summary"></span></article></main>').appendTo('body');
+let confirmationCalls=[], recoveryRefresh=0;
+const base={ok:true,payer:'Alumne',course:'Curs',paid:100,pending:900,version:'v2'};
+PrismaPayerV2.mount($,concurrent,concurrent.find('article'),{
+ current:()=>true,canOpen:()=>true,refresh:()=>recoveryRefresh++,
+ post:x=>{
+ if(x.op==='confirm'){const d=$.Deferred();confirmationCalls.push({x,d});return d.promise();}
+ if(x.op==='preview')return $.Deferred().resolve(Object.assign({},base,{draft:x.data,ticket:'stable-ticket',reason:x.data.reason})).promise();
+ return $.Deferred().resolve(base).promise();
+ }});
+concurrent.find('.payer-v2-open').click();
+concurrent.find('input[type=text]').last().val('Prova concurrència').trigger('input');
+concurrent.find('button').filter(function(){return $(this).text()==='Guardar'}).click();
+const confirmButton=concurrent.find('.payer-confirm');
+check(confirmButton.length===1,'confirmation available');
+confirmButton.click();
+confirmButton.triggerHandler('click');
+check(confirmationCalls.length===1&&!recoveryRefresh,'duplicate confirmation suppressed');
+confirmationCalls[0].d.reject({status:503});
+check(confirmButton.text()==='Recuperar la mateixa operació','uncertain recovery offered');
+check(concurrent.find('.v3-tabs button').filter(':enabled').length===0,'new proposal blocked during uncertainty');
+confirmButton.click();
+check(confirmationCalls.length===2&&JSON.stringify(confirmationCalls[0].x)===JSON.stringify(confirmationCalls[1].x),'recovery reuses exact confirmation');
+confirmationCalls[1].d.resolve({ok:true,saved:true});
+check(recoveryRefresh===1&&!concurrent.find('.payer-v2').length,'single refresh after recovery');
+concurrent.remove();
+// Legacy mandate errors remain failures, with localized authorization feedback.
+for (const message of ['Mandate required','Mandate scope mismatch','Payer authorization changed']) {
+ const panel=$('<main><article><button class="payer-v2-open">Open</button><span class="payer-v2-summary"></span></article></main>').appendTo('body');
+ let writes=0, refreshCount=0;
+ PrismaPayerV2.mount($,panel,panel.find('article'),{
+  current:()=>true,canOpen:()=>true,refresh:()=>refreshCount++,
+  post:x=>{
+   if(x.op==='confirm'){writes++;return $.Deferred().reject({status:409,responseJSON:{message}}).promise();}
+   if(x.op==='preview'){
+    check(!Object.keys(x.data).some(k=>/mandate|consent/i.test(k)),'no mandatory mandate payload');
+    return $.Deferred().resolve(Object.assign({},base,{draft:x.data,ticket:'authorization-ticket',reason:x.data.reason})).promise();
+   }
+   return $.Deferred().resolve(base).promise();
+  }
+ });
+ panel.find('.payer-v2-open').click();
+ panel.find('input[type=text]').last().val('Prova autorització').trigger('input');
+ panel.find('button').filter(function(){return $(this).text()==='Guardar'}).click();
+ panel.find('.payer-confirm').click();
+ const feedback=panel.find('[role=status]').text();
+ check(feedback===(message.startsWith('Mandate')?'No s’ha pogut validar l’autorització per a aquesta operació. Cal revisar-la abans de continuar.':message),'authorization feedback');
+ check(writes===1&&!refreshCount&&!panel.find('.payer-confirm').length&&panel.find('.payer-v2').length===1,'rejected authorization never saved');
+ panel.remove();
+}
+// A confirmation already sent for the previous enrollment must not refresh the new one.
+const navigating=$('<main><article><button class="payer-v2-open">Open</button><span class="payer-v2-summary"></span></article></main>').appendTo('body');
+let enrollmentCurrent=true, lateRefresh=0, lateCalls=[];
+PrismaPayerV2.mount($,navigating,navigating.find('article'),{
+ current:()=>enrollmentCurrent,canOpen:()=>true,refresh:()=>lateRefresh++,
+ post:x=>{
+ if(x.op==='confirm'){const d=$.Deferred();lateCalls.push({x,d});return d.promise();}
+ if(x.op==='preview')return $.Deferred().resolve(Object.assign({},base,{draft:x.data,ticket:'navigation-ticket',reason:x.data.reason})).promise();
+ return $.Deferred().resolve(base).promise();
+ }});
+navigating.find('.payer-v2-open').click();
+navigating.find('input[type=text]').last().val('Prova canvi matrícula').trigger('input');
+navigating.find('button').filter(function(){return $(this).text()==='Guardar'}).click();
+navigating.find('.payer-confirm').click();
+check(lateCalls.length===1,'confirmation started before navigation');
+enrollmentCurrent=false;
+lateCalls[0].d.resolve({ok:true,saved:true});
+check(lateRefresh===0,'late confirmation ignored');
+navigating.remove();
 document.title='PASS payer V2 DOM';
 } catch(e){document.title='FAIL '+e.message}
 </script>`);
