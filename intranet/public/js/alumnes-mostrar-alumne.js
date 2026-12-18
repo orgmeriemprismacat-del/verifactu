@@ -388,6 +388,7 @@
         $('#dades-personals .editar-apartat').remove();
         $('.prisma-edit-general, .prisma-edit-enrollment, .prisma-edit-payment').toggle(canEdit && !personalEditor && !personalSaveInFlight);
         $('.prisma-course-change-context').toggle(canEdit && !personalEditor && !personalSaveInFlight);
+        $('.prisma-cancellation-context').toggle(canEdit && !personalEditor && !personalSaveInFlight);
         $('#observacions-generals .afegir-observacio, #observacions-generals .amagar-observacio').toggle(canEdit);
         // A legacy enrollment editor could modify DATA_BAIXA and payment
         // fields, even if its button looked like an innocuous profile editor.
@@ -686,7 +687,7 @@
             window.bootstrap.Modal.getOrCreateInstance($modal[0]).hide();
         }
     }
-    function openAcademicDetail(id, kindOnly, initial, receipt) {
+    function openAcademicDetail(id, kindOnly, initial, receipt, cancellationOnly) {
         function showReceipt(body) {
             if (!receipt) return;
             $('<p role="status" class="alert"></p>').addClass(receipt.review ? 'alert-warning' : 'alert-success')
@@ -700,7 +701,7 @@
             personalStatus('Desa o cancel·la l’edició abans de continuar.', true);
             return;
         }
-        if (!currentDni) return;
+        if (!currentDni || (cancellationOnly && (!canEdit || personalSaveInFlight))) return;
         var $modal = academicModal();
         if (!$modal.length || !window.bootstrap || !window.bootstrap.Modal) {
             notice('La finestra d’informació no està disponible.', true);
@@ -709,8 +710,9 @@
         clearPersonalEditor();
         invalidateAcademicDetail();
         // A type summary is read-only and cannot open the personal editor.
-        academicEnrollmentId = kindOnly ? '' : id;
-        $('#prisma-academic-title').text(kindOnly ? 'Informació del tipus d’inscripció' : 'Informació de la matrícula');
+        academicEnrollmentId = (kindOnly || cancellationOnly) ? '' : id;
+        $('#prisma-academic-title').text(cancellationOnly ? 'Baixa de curs · consulta preparatòria' :
+            (kindOnly ? 'Informació del tipus d’inscripció' : 'Informació de la matrícula'));
         var version = academicDetailVersion;
         var navigation = navigationVersion;
         var dni = currentDni;
@@ -733,18 +735,17 @@
         $body.text('Carregant la informació de la matrícula…');
         academicDetailActive = true;
         window.bootstrap.Modal.getOrCreateInstance($modal[0]).show();
-        academicDetailRequest = (kindOnly
-            ? read('enrollment_kind', { id: id, dni: dni })
-            : read('enrollment_academic', { id: id, dni: dni }))
+        academicDetailRequest = read(cancellationOnly ? 'cancellation_context' :
+            (kindOnly ? 'enrollment_kind' : 'enrollment_academic'), { id: id, dni: dni })
             .done(function (html) {
                 if (!academicDetailActive || version !== academicDetailVersion ||
                     navigation !== navigationVersion || currentDni !== dni) return;
                 $body.html(html);
-                if (!kindOnly) academicTabs($body, initial);
+                if (!kindOnly && !cancellationOnly) academicTabs($body, initial);
                 showReceipt($body);
                 // #2007: the original row can hide the change icon after withdrawal.
                 // Reuse the same authenticated context reader from Información.
-                if (!kindOnly && canEdit) {
+                if (!kindOnly && !cancellationOnly && canEdit) {
                     const $change=$('<button>', {type:'button', 'class':'btn btn-outline-secondary btn-sm mb-3'});
                     $change.text('Consultar canvi de curs o edició').on('click',function () {
                         if (academicDetailActive && version===academicDetailVersion &&
@@ -752,6 +753,16 @@
                     });
                     $body.prepend($change);
                 }
+                if (!kindOnly && !cancellationOnly && canEdit) {
+                    $body.find('[data-resume-baixa]').one('click',function () {
+                        openAcademicDetail(id,false,undefined,undefined,true);
+                    });
+                }
+                if (cancellationOnly && window.PrismaBaixa) window.PrismaBaixa.init($body[0], function (action, payload) {
+                    if (!academicDetailActive || version !== academicDetailVersion || navigation !== navigationVersion ||
+                        currentDni !== dni || !canEdit || personalSaveInFlight) return null;
+                    return write('cancellation_command', {id:String(id), dni:dni, action:action, payload:payload});
+                });
                 // An authenticated, scoped result can upgrade a legacy
                 // individual icon. WEB-only is not equivalent to SIF consumption.
                 if (kindOnly) {
@@ -1653,7 +1664,16 @@
             }
             openCourseChangeContext(match[1]);
         });
-        // Legacy .canvi-curs and .donar-baixa handlers remain blocked.
+        $('.mainpanel').on('click', '#resultats-cerca .prisma-cancellation-context', function () {
+            if (!canEdit || personalSaveInFlight || !currentDni) return;
+            var match = /^cancellation-context-([1-9][0-9]{0,9})$/.exec(String($(this).attr('id') || ''));
+            if (!match || Number(match[1]) > 2147483647) {
+                notice('Identificador de matrícula invàlid.', true);
+                return;
+            }
+            openAcademicDetail(match[1], false, undefined, undefined, true);
+        });
+        // Legacy .canvi-curs and .donar-baixa remain stripped, with no handlers.
     }
 
     $(function () {

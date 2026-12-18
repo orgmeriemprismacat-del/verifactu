@@ -159,9 +159,22 @@ try {
             );
         }
 
+        $response=cancellationCaseResponse($case);
+        if (($response['decision']['mode']??null)==='INTRA_2008' && getenv('SIF_ENV')==='development'
+            && getenv('SIF_CANCELLATION_2008_PAID')==='1') {
+            $response['transitional_current']=(new \Prisma\Sif\Database\TransactionRunner($db))->run(
+                static function () use ($db,$cases,$case,$snapshots): bool {
+                    $locked=$cases->findByRequestId($db,$case['REQUEST_ID'],true);
+                    if ($locked!==$case) return false;
+                    return \Prisma\Sif\Service\EnrollmentCancellationReservation::current(
+                        $db,$locked,$snapshots->resolve((int)$locked['ENROLLMENT_ID'])
+                    );
+                }
+            );
+        }
         JsonResponse::send([
             'ok' => true,
-            'case' => cancellationCaseResponse($case),
+            'case' => $response,
         ]);
         return;
     }
@@ -277,6 +290,13 @@ try {
         }
 
         if ($action === 'communicate') {
+            $notices = $payload['intra_2008'] ?? null;
+            if ($notices !== null && (getenv('SIF_ENV') !== 'development' || !is_array($notices)
+                || array_keys($notices) !== ['tutor_hash']
+                || ($notices['tutor_hash'] !== null && (!is_string($notices['tutor_hash'])
+                    || !preg_match('/^[a-f0-9]{64}$/D', $notices['tutor_hash']))))) {
+                throw SifException::validation('Invalid DEV notification plan');
+            }
             JsonResponse::send(
                 $finalizer->communicate(
                     $requestId,
@@ -284,7 +304,8 @@ try {
                     filter_var(
                         $payload['suppress_student_notification'] ?? false,
                         FILTER_VALIDATE_BOOL
-                    )
+                    ),
+                    $notices
                 )
             );
             return;

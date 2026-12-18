@@ -18,6 +18,13 @@ final class RedsysLegacySyncingProcessor implements RedsysJobProcessor
 
     public function process(\PDO $sifDb, array $job): array
     {
+        return (new RedsysCancellationCallbackFence())->run(
+            $this->legacyDb, $job, fn (): array => $this->processWithProjection($sifDb, $job)
+        );
+    }
+
+    private function processWithProjection(\PDO $sifDb, array $job): array
+    {
         $result = $this->inner->process($sifDb, $job);
         $this->assertJournalWriterReady($sifDb, $job, $result);
 

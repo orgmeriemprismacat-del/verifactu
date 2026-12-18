@@ -201,6 +201,23 @@ final class IntranetStudentConsultationAccess
                     $node->parentNode?->replaceChild($button, $node);
                     continue;
                 }
+                // #2008: replace the legacy action, never restore its handler.
+                // Keep the new control hidden until the current UI ACL is known.
+                if ($view === 'student' && $node instanceof DOMElement
+                    && in_array('donar-baixa', $classes, true)
+                    && !array_intersect($classes, ['disabled', 'no-disponible'])
+                    && preg_match('/^baixa-([1-9][0-9]{0,9})$/D', $node->getAttribute('id'), $match) === 1
+                    && (int) $match[1] <= 2147483647) {
+                    $button = $dom->createElement('button', 'cancel');
+                    $button->setAttribute('type', 'button');
+                    $button->setAttribute('class', 'material-icons btn p-0 border-0 prisma-cancellation-context');
+                    $button->setAttribute('id', 'cancellation-context-' . $match[1]);
+                    $button->setAttribute('style', 'display:none');
+                    $button->setAttribute('title', 'Consulta preparatòria de baixa');
+                    $button->setAttribute('aria-label', 'Consulta preparatòria de baixa de la matrícula');
+                    $node->parentNode?->replaceChild($button, $node);
+                    continue;
+                }
                 // The original general-profile edit control is replaced by
                 // a distinct bounded editor, not the legacy GET writer.
                 if ($view === 'student' && $node instanceof DOMElement

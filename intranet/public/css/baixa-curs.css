@@ -1,0 +1,18 @@
+#prisma-modal-academic-enrollment:has(.pr-baixa) .modal-dialog{max-width:min(980px,96vw)}
+#prisma-modal-academic-enrollment:has(.pr-baixa) .modal-header{background:#145680;color:white;border-radius:8px}
+#prisma-modal-academic-enrollment:has(.pr-baixa) .btn-close{filter:invert(1)}
+.pr-baixa{font:14px/1.5 "Open Sans",Arial,sans-serif;text-align:left;color:#314761}
+.pr-baixa [hidden]{display:none!important}
+.pr-baixa h3,.pr-baixa legend{font-size:16px;font-weight:700;color:#145680;float:none;margin:10px 0}
+.pr-baixa .pr-metrics,.pr-baixa .pr-options{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px}
+.pr-baixa .pr-metrics{background:#eff4f7;border-radius:6px;padding:12px;overflow-wrap:anywhere;color:#09685f}
+.pr-baixa small{display:block;color:#546e7f;text-transform:uppercase;font-size:11px;font-weight:bold}
+.pr-baixa .pr-options{grid-template-columns:1fr 1fr}
+.pr-baixa label{position:static;transform:none;display:block;margin:8px 0;cursor:pointer;font-size:14px;text-transform:none}
+.pr-baixa .pr-options label{border:1px solid #d4dfe8;border-radius:6px;padding:9px;margin:0}
+.pr-baixa .pr-options label:has(:checked){background:#ebf6fc;border-color:#2281b5;font-weight:bold}
+.pr-baixa input:is([type=checkbox],[type=radio]){width:16px;height:16px;accent-color:#146b9c;vertical-align:middle}
+.pr-baixa [data-info]:not(:empty){padding:10px;background:#edf5fc;border-left:3px solid #4086b1;margin:10px 0}
+.pr-baixa details{margin:8px 0;padding:10px;border:1px solid #dce7ef;border-radius:6px;overflow-wrap:anywhere}
+.pr-baixa summary{color:#145680;font-weight:600;cursor:pointer}
+@media(max-width:720px){.pr-baixa .pr-metrics{grid-template-columns:repeat(3,1fr)}.pr-baixa .pr-options{grid-template-columns:1fr}}

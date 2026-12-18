@@ -4436,3 +4436,8 @@ Decisió detallada: DEC-UC118-GRUP-CONFIRMACIO-PAGAMENT-2026-11-17-01.md. IMPLEM
 ## 2026-12-13 · DEC-INTRA-CANVI-V9-20261213 · #2007 · PR #2112
 
 Acord de Meriem per aplicar el modal v9 a INTRA DEV amb la classe Template.php original i sense duplicar #2113, #2179 ni #2181. Es manté #2177. [Abast, motiu, alternatives, dependències i proves](../../documentacio/07-operacio-i-desplegaments/INTRA-DEV-CONSULTA-ALUMNE-CANVI-TRANSITORI-2007.md). Revisió en branca, confirmació no habilitada. PENDENT VALIDACIÓ FISCAL i d’entorn. Cap desplegament ni activació.
+
+
+### DEC-INTRA-2008-20261213 · Baixa transitòria, AL-012
+
+ACORDADA per la responsable el 13/12/2026. #2008, #2113, #2177 i #2178. [Contracte, alternatives i proves](../../documentacio/07-operacio-i-desplegaments/INTRA-DEV-CONSULTA-BAIXA-TRANSITORIA-2008-2026-11-28.md). Conservar per defecte i també el romanent de retorn parcial. La casella d’alumne no anul·la avisos interns ni tutoria. Reutilitzar Template.php i la signatura comuna. Implementació de previsualització en branca, sense execució ni desplegament. PENDENT VALIDACIÓ FISCAL.

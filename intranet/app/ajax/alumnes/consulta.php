@@ -62,8 +62,8 @@ try {
     $method = strtoupper((string) ($_SERVER['REQUEST_METHOD'] ?? ''));
     $action = $_GET['action'] ?? null;
     $getActions = ['page'];
-    $postReadActions = ['search', 'list', 'student', 'notes', 'enrollment_academic', 'personal_fields', 'enrollment_kind', 'refund_summary', 'course_change_context', 'course_change_target', 'course_change_preview'];
-    $postActions = ['add_note', 'hide_note', 'personal_save', 'terms_preview', 'terms_confirm', 'payer_v2'];
+    $postReadActions = ['search', 'list', 'student', 'notes', 'enrollment_academic', 'personal_fields', 'enrollment_kind', 'refund_summary', 'course_change_context', 'course_change_target', 'course_change_preview', 'cancellation_context'];
+    $postActions = ['add_note', 'hide_note', 'personal_save', 'terms_preview', 'terms_confirm', 'payer_v2', 'cancellation_command'];
     if (!is_string($action) || !in_array(
         $action, array_merge($getActions, $postReadActions, $postActions), true
     )) {
@@ -119,6 +119,24 @@ try {
             $result=(new SifInternalApiClient())->courseTerms($signedActor,$roles,$id,$dni,
                 $input['command'],$input['ticket']??null);
             $renderJson(['ok'=>true,'result'=>$result]);
+            return;
+        }
+        if ($action === 'cancellation_command') {
+            if (!$hasExactFields($input,['id','dni','action','payload'])
+                || !in_array($input['action'],['prepare','resume','confirm'],true)
+                || !is_array($input['payload']) || ($input['action']==='resume' && $input['payload']!==[])) {
+                throw new RuntimeException('Ordre de baixa invàlida',422);
+            }
+            require_once $root.'/app/IntranetCancellationCommand.php';
+            try {
+                $renderJson(IntranetCancellationCommand::run($user,$positiveId($input['id']),$studentId($input['dni']),
+                    $input['action'],$input['payload']));
+            } catch (Throwable $failure) {
+                error_log('INTRA_CANCELLATION_COMMAND '.get_class($failure).' '.(int)$failure->getCode());
+                $status=(int)$failure->getCode();
+                $fail(in_array($status,[403,409,422],true)?$status:503,
+                    'No s’ha pogut completar l’operació. Recupera la preparació i revisa la matrícula abans de reintentar.');
+            }
             return;
         }
         if ($action === 'personal_save') {
@@ -405,6 +423,33 @@ try {
         $renderJson($result);
         return;
     }
+    if ($action === 'cancellation_context') {
+        // #2008: an editor-only read. The legacy cancellation mutation
+        // remains inaccessible; no new SIF case or payment side effects.
+        IntranetStudentConsultationAccess::requireEditPermission($user);
+        $input = $body(1000);
+        if (!$hasExactFields($input, ['id', 'dni'])) {
+            throw new RuntimeException('Camps de matrícula invàlids', 422);
+        }
+        $id = $positiveId($input['id']);
+        $dni = $studentId($input['dni']);
+        require_once $root . '/app/IntranetEnrollmentAcademicReader.php';
+        require_once $root . '/app/IntranetEnrollmentPaymentReader.php';
+        require_once $root . '/app/SifPaymentLinkAdminService.php';
+        require_once $root.'/app/IntranetCancellationCommand.php';
+        echo IntranetEnrollmentAcademicReader::readCancellationContext($id, $dni,
+            static function (int $enrollment, string $document, callable $projection) use ($user): string {
+                return IntranetEnrollmentPaymentReader::read($enrollment, $document, $user, $projection);
+            },
+            static function (int $enrollment, int $idpag) use ($user): bool {
+                $result = (new SifPaymentLinkAdminService())->previewOriginalCourseLink($user, $enrollment, $idpag);
+                if (!is_bool($result['link_blocked'] ?? null)) {
+                    throw new RuntimeException('Estat del vincle no verificat', 409);
+                }
+                return $result['link_blocked'];
+            }, $user);
+        return;
+    }
     if ($action === 'enrollment_academic') {
         $input = $body(1000);
         if (!$hasExactFields($input, ['id', 'dni'])) {
@@ -417,6 +462,12 @@ try {
         echo IntranetEnrollmentAcademicReader::read($id, $dni,
             static fn (int $enrollment, string $document): string =>
                 IntranetEnrollmentPaymentReader::read($enrollment, $document, $user));
+        if (getenv('INTRA_CANCELLATION_2008_DEV')==='1') {
+            require_once $root.'/app/IntranetCancellationCommand.php';
+            if (IntranetCancellationCommand::recoverable($id,$actor)) {
+                echo '<button type="button" class="btn btn-outline-primary" data-resume-baixa>Recupera la baixa pendent</button>';
+            }
+        }
         return;
     }
     if ($action === 'notes') {

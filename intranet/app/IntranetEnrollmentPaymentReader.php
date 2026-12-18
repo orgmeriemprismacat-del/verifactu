@@ -12,7 +12,7 @@ final class IntranetEnrollmentPaymentReader
         FACTURA_RELACIONADA, data_reclamacio AS DATA_RECLAMACIO, reclamat AS RECLAMAT, TIPUS_INSC
         FROM inscripcions WHERE ID = ? AND DNI = ? LIMIT 2';
 
-    public static function read(int $id, string $dni, Usuari $user): string
+    public static function read(int $id, string $dni, Usuari $user, ?callable $onProjection = null): string
     {
         try {
             // Reuse #2005's stronger attribution and historical document
@@ -63,8 +63,14 @@ final class IntranetEnrollmentPaymentReader
                             } catch (Throwable) { $history=''; }
                         }
                     }
-                    return self::render($row, $evidence, $id, $invoiceEntry,
-                        self::canOpenPayerManagement($row, $user), $history ?? '');
+                    $html = self::render($row, $evidence, $id, $invoiceEntry,
+                        $onProjection === null && self::canOpenPayerManagement($row, $user), $onProjection === null ? ($history ?? '') : '');
+                    // #2008: only a complete scoped read may populate the draft.
+                    if ($onProjection !== null && $evidence['review'] === [] && $html !== self::unavailable()) {
+                        $onProjection(array_intersect_key($row, array_flip(['A_PAGAR','PAGAMENT','FACTURA_RELACIONADA']))
+                            + ['direct_evidence'=>$evidence['matched']!==[]]);
+                    }
+                    return $html;
                 } finally {
                     $stmt->close();
                 }
