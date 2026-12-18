@@ -35,6 +35,34 @@ stale=false;
 press('Correu al responsable');check($('.payer-v2').text().includes('bústia de proves'),'DEV routing');check(!$('img').length&&$('main').text().includes('<img src=x>'),'escape');
 press('Vista PAY');check($('.payer-v2 .border').last().text().includes('TEST')&&!$('.payer-v2 .border').last().text().includes('intern'),'PAY');
 press('Tornar al formulari');press('Guardar i enviar');check(!confirmed,'early write');press('Confirmar i enviar');
-check(confirmed===1,'confirm');document.title='PASS payer V2 DOM';
+check(confirmed===1,'confirm');
+// Separate fixture: asynchronous open responses must not leak across enrollment navigation.
+let active=true, requests=[], refreshes=0;
+const fixture=$('<main><article><button class="payer-v2-open">Open</button><span class="payer-v2-summary"></span></article></main>').appendTo('body');
+PrismaPayerV2.mount($,fixture,fixture.find('article'),{
+ current:()=>active,canOpen:()=>true,refresh:()=>refreshes++,
+ post:x=>{const d=$.Deferred();requests.push({x,d});return d.promise();}
+});
+const old=requests.shift();
+check(old.x.op==='open','initial asynchronous read');
+active=false;
+old.d.resolve({ok:true,payer:'STALE-ENROLLMENT',course:'Old',paid:0,pending:100});
+check(!fixture.text().includes('STALE-ENROLLMENT')&&!fixture.find('.payer-v2').length&&!refreshes,'stale enrollment read ignored');
+fixture.remove();
+// Permission may disappear while an open request is pending.
+let allowed=true;
+const restricted=$('<main><article><button class="payer-v2-open">Open</button><span class="payer-v2-summary"></span></article></main>').appendTo('body');
+PrismaPayerV2.mount($,restricted,restricted.find('article'),{
+ current:()=>true,canOpen:()=>allowed,refresh:()=>refreshes++,
+ post:x=>{const d=$.Deferred();requests.push({x,d});return d.promise();}
+});
+const projection={ok:true,payer:'Alumne',course:'Curs',paid:0,pending:100,version:'v1'};
+requests.shift().d.resolve(projection);
+restricted.find('.payer-v2-open').click();
+allowed=false;
+requests.shift().d.resolve(projection);
+check(!restricted.find('.payer-v2').length&&!refreshes,'permission lost during open');
+restricted.remove();
+document.title='PASS payer V2 DOM';
 } catch(e){document.title='FAIL '+e.message}
 </script>`);
