@@ -27,6 +27,12 @@ final class IntranetStudentPersonalEditor
     {
         if ($scope === 'general') return array_slice(self::FIELDS, 0, 8, true);
         if ($scope === 'enrollment') return self::FIELDS;
+        // #2006: administrative metadata only. Never accept fiscal/monetary fields.
+        if ($scope === 'payment') return [
+            'pag_observacions' => ['pag_observacions', 'Observacions de pagament', 4000, false, true],
+            'reclamat' => ['reclamat', 'Reclamat', 4000, false, true],
+            'data_reclamacio' => ['data_reclamacio', 'Data de reclamació', 19, false, false],
+        ];
         throw new RuntimeException('Àmbit d’edició invàlid', 422);
     }
 
@@ -48,15 +54,30 @@ final class IntranetStudentPersonalEditor
     /** Existing purchase/redemption markers are not free-form notes. */
     private static function technicalObservation(string $column, string $value): bool
     {
-        return $column === 'OBSERVACIONS' && (
+        return in_array($column, ['OBSERVACIONS', 'pag_observacions', 'reclamat'], true) && (
             preg_match('/(?:^|\s)(?:PACK(?:_[A-Z0-9_]+)?|RID|RH1)\|/i', $value) === 1
             || stripos($value, 'CURS REGAL') !== false
         );
     }
 
+    /** MySQL DATETIME, optional time on input. Never coerce impossible dates. */
+    private static function claimDate(mixed $raw, bool $expected): ?string
+    {
+        if ($raw === null && $expected) return null;
+        if ($raw === '' && !$expected) return null;
+        if (!is_string($raw) || preg_match('/^([1-9][0-9]{3})-([0-9]{2})-([0-9]{2})(?: ([0-9]{2}):([0-9]{2}):([0-9]{2}))?$/D', $raw, $m) !== 1
+            || !checkdate((int) $m[2], (int) $m[3], (int) $m[1])
+            || ($expected && !isset($m[4]))
+            || (isset($m[4]) && ((int) $m[4] > 23 || (int) $m[5] > 59 || (int) $m[6] > 59))) {
+            throw new RuntimeException('Data de reclamació invàlida. Format AAAA-MM-DD o AAAA-MM-DD HH:MM:SS.', 422);
+        }
+        return isset($m[4]) ? $raw : $raw . ' 00:00:00';
+    }
+
     private static function validate(array $field, mixed $raw, bool $expected = false): ?string
     {
         [$column, $label, $max, $required, $multiline] = $field;
+        if ($column === 'data_reclamacio') return self::claimDate($raw, $expected);
         if ($raw === null && $expected) return null;
         if (!is_string($raw) || !self::supported($raw, $max, $multiline)) {
             throw new RuntimeException('Valor no admès: ' . $label, 422);
@@ -151,6 +172,14 @@ final class IntranetStudentPersonalEditor
                     $value = $value === null ? null : (string) $value;
                     $editable = $value === null || (self::supported($value, $field[2], $field[4])
                         && !self::technicalObservation($field[0], $value));
+                    if ($key === 'data_reclamacio') {
+                        try {
+                            self::claimDate($value, true);
+                            $editable = true;
+                        } catch (RuntimeException $error) {
+                            $editable = false;
+                        }
+                    }
                     // Never truncate or overwrite an oversized or incompatible
                     // historical value. It remains visible in the read view.
                     $result[] = ['key' => $key, 'label' => $field[1],

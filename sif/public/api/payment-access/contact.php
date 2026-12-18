@@ -8,6 +8,8 @@ use Prisma\Sif\Http\JsonResponse;
 use Prisma\Sif\Repository\InternalApiRequestRepository;
 use Prisma\Sif\Service\InternalApiAuthenticator;
 use Prisma\Sif\Service\PaymentAccessOtpService;
+use Prisma\Sif\Service\CoursePayerV2;
+use Prisma\Sif\Service\CoursePayerEvents;
 
 require dirname(__DIR__, 3) . '/src/autoload.php';
 header('Cache-Control: private, no-store, max-age=0');
@@ -21,7 +23,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') {
 try {
     PaymentAccessOtpService::assertEnabled();
     $raw = file_get_contents('php://input');
-    if (!is_string($raw) || strlen($raw) < 2 || strlen($raw) > 4096) {
+    if (!is_string($raw) || strlen($raw) < 2 || strlen($raw) > 16384) {
         throw SifException::validation('Invalid contact command');
     }
     $config = require dirname(__DIR__, 3) . '/config/sif.php';
@@ -72,6 +74,9 @@ try {
     );
 
     $action = $command['action'];
+    $managed=array_key_exists('profile',$command);
+    if ($managed && ($action!=='SET' || !CoursePayerV2::ready())) throw SifException::unavailable('Payer V2 unavailable');
+    if (!$managed && strlen($raw)>4096) throw SifException::validation('Invalid contact command');
     if ($action !== 'READ') {
         $reason = trim((string) ($command['reason'] ?? ''));
         if ($reason === '' || strlen($reason) > 255) {
@@ -100,8 +105,21 @@ try {
         if ((int) $lock->fetchColumn() !== 1) {
             throw SifException::conflict('Contact update is busy');
         }
+        $courseLock='sif:uc014:course:'.$id;
+        $owned=false;
         try {
-            $db->beginTransaction();
+            if ($managed) {
+                $lock->execute([$courseLock]);
+                $owned=(int)$lock->fetchColumn()===1;
+                if (!$owned) throw SifException::conflict('Payment in progress');
+                if (!$legacy->beginTransaction()) throw SifException::unavailable('WEB lock unavailable');
+            }
+            if (!$db->beginTransaction()) throw SifException::unavailable('Contact transaction failed');
+            if ($managed && !CoursePayerV2::prepare($db,$legacy,$command,(string)$actor['actor_id'],$idpag)) {
+                $db->rollBack();
+                JsonResponse::send(['ok'=>true,'result'=>['payer_receipt'=>$command['request']]]);
+                return;
+            }
             $db->prepare(
                 "UPDATE payment_access_contact SET STATUS='REVOKED',
                    REVOKED_AT=UTC_TIMESTAMP(6), REVOKED_BY=?
@@ -131,16 +149,39 @@ try {
             )->execute([$action === 'SET' ? 'CONTACT_CHANGED' : 'CONTACT_REVOKED',
                 $id, $idpag, $uuid, (string) $actor['actor_id'],
                 $email === null ? null : hash('sha256', $email)]);
-            $db->commit();
+            if ($managed) CoursePayerV2::record($db,$command,(string)$actor['actor_id'],$uuid);
+            if (!$managed && CoursePayerEvents::enabled()) {
+                CoursePayerEvents::revoke($db,$id,$idpag,(string)$actor['actor_id'],$reason);
+            }
+            if (!$db->commit()) throw SifException::unavailable('Unknown payer outcome');
         } catch (Throwable $error) {
             if ($db->inTransaction()) $db->rollBack();
             throw $error;
         } finally {
-            $db->prepare('SELECT RELEASE_LOCK(?)')->execute([$lockName]);
+            try {
+                if ($managed && $legacy->inTransaction()) $legacy->rollBack();
+            } finally {
+                if ($owned) $db->prepare('SELECT RELEASE_LOCK(?)')->execute([$courseLock]);
+                $db->prepare('SELECT RELEASE_LOCK(?)')->execute([$lockName]);
+            }
         }
+    }
+    if ($managed) {
+        JsonResponse::send(['ok'=>true,'result'=>['payer_receipt'=>$command['request']]]);
+        return;
     }
     $statement->execute([$id]);
     $contactHistory = $statement->fetchAll(PDO::FETCH_ASSOC);
+    $extra=[];
+    if ($action==='READ' && ($command['payer_v2']??null)===true && CoursePayerV2::enabled()) {
+        $extra=['events'=>CoursePayerEvents::summary($db,$id,$idpag),'payer_v2_ready'=>CoursePayerV2::ready(),'capabilities'=>CoursePayerV2::capabilities()];
+        foreach ($contactHistory as $contact) {
+            if ($contact['STATUS']==='ACTIVE') {
+                $extra['delivery']=CoursePayerV2::deliveryState($db,$id,$idpag,$contact['UUID_AUTHORIZATION']);
+                $extra['payer_profile']=CoursePayerV2::profile($db,$id,$idpag,$contact['UUID_AUTHORIZATION']);
+            }
+        }
+    }
     // Each code request freezes the *actual planned recipient*; later contact
     // changes never rewrite old snapshots. SMTP_ACCEPTED is not inbox delivery.
     $deliveries = $db->prepare(
@@ -152,7 +193,7 @@ try {
          ORDER BY CREATED_AT DESC, UUID_CHALLENGE DESC LIMIT 50"
     );
     $deliveries->execute([$id, $idpag]);
-    JsonResponse::send(['ok'=>true,'result'=>[
+    JsonResponse::send(['ok'=>true,'result'=>$extra+[
         'id_insc'=>$id,'idpag'=>$idpag,
         'history'=>$contactHistory, 'deliveries'=>$deliveries->fetchAll(PDO::FETCH_ASSOC),
         'changed'=>$action !== 'READ'

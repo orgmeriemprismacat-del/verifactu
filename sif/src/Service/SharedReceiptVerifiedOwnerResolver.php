@@ -17,7 +17,7 @@ final class SharedReceiptVerifiedOwnerResolver
      * @param list<array<string,mixed>> $frozenCoverage
      * @return array{payer:array{type:string,ref:string},owners:array<int,array<string,mixed>>}
      */
-    public function resolve(\PDO $db, array $route, array $frozenCoverage): array
+    public function resolve(\PDO $db, array $route, array $frozenCoverage, bool $includeEvidenceSource = false): array
     {
         if (!$db->inTransaction()) {
             throw SifException::conflict('Shared ownership must be verified in SIF transaction');
@@ -37,7 +37,9 @@ final class SharedReceiptVerifiedOwnerResolver
              FROM shared_receipt_verified_owner WHERE DS_ORDER = ?
              ORDER BY ID_INSC FOR UPDATE'
         );
-        $stmt->execute([$dsOrder]);
+        if (!$stmt instanceof \PDOStatement || !$stmt->execute([$dsOrder])) {
+            throw new \RuntimeException('Verified receipt ownership read failed');
+        }
         $rows = $stmt->fetchAll(\PDO::FETCH_ASSOC);
         if ($rows === [] || !is_array($rows)) {
             throw SifException::conflict('Missing approved payer and fund owner evidence for Redsys receipt');
@@ -67,6 +69,29 @@ final class SharedReceiptVerifiedOwnerResolver
                 || isset($owners[$id])) {
                 throw SifException::conflict('Untrusted or inconsistent immutable shared ownership evidence');
             }
+            // Managed CURS certificates are never accepted after expiry,
+            // revocation or missing audit history, even by a legacy caller.
+            // Existing unmarked PACK/GRUP/UC090 certificates retain their path.
+            $managed=null;
+            if (str_starts_with($evidence,'course-owner-v1:')) {
+                if (($row['DS_ORDER']??null)!==$dsOrder||$row['EVIDENCE_REF']!==$evidence
+                    ||$row['PAYER_REF']!==$ref||$row['OWNER_REF']!==$ownerRef) {
+                    throw SifException::conflict('Managed certificate exact identity mismatch');
+                }
+                try {
+                    $lifecycle=CourseReceiptOwnershipJournal::load($db,$row);
+                } catch (\DomainException|\JsonException $e) {
+                    throw SifException::conflict('Managed receipt certificate history invalid');
+                }
+                $managed=$lifecycle['proof'];
+                // A managed certificate is valid only for the original
+                // confirmed coverage, never for a pre-charge or stale route.
+                if ($lifecycle['active']!==true
+                    ||($route['uuid_payment']??null)!==$managed['uuid_payment']
+                    ||($route['coverage_fingerprint']??null)!==$managed['coverage_fingerprint']) {
+                    throw SifException::conflict('Managed receipt certificate no longer current for this charge');
+                }
+            }
             if ($payer !== null && ($payer['type'] !== $type || $payer['ref'] !== $ref)) {
                 throw SifException::conflict('One external Redsys CHARGE has conflicting real payers');
             }
@@ -75,6 +100,27 @@ final class SharedReceiptVerifiedOwnerResolver
                 'type' => $ownerType, 'ref' => $ownerRef,
                 'ownership_basis' => $basis, 'evidence_ref' => $evidence,
             ];
+            // Internal opt-in only; preserve the existing consumer's exact output.
+            if ($includeEvidenceSource) {
+                // The SQL collation is case-insensitive. The independent approval
+                // must identify the exact receipt and exact canonical references,
+                // not an alias or a trimmed variant of a certified identity.
+                if (($row['DS_ORDER']??null)!==$dsOrder
+                    || (string)$row['IDPAG']!==(string)$idpag
+                    || (string)$row['ID_INSC']!==(string)$id
+                    || $row['PAYER_REF']!==$ref||$row['OWNER_REF']!==$ownerRef
+                    || $row['EVIDENCE_REF']!==$evidence) {
+                    throw SifException::conflict('Exact verified receipt certificate mismatch');
+                }
+                $owners[$id]['evidence_source'] = $source;
+                // Canonical identity of this immutable certificate. Include the
+                // reviewer and date in the digest, never disclose them or PII.
+                $owners[$id]['certificate_fingerprint'] = CourseReceiptOwnershipJournal::fingerprint($row);
+                if ($managed!==null) $owners[$id]['managed_approval']=[
+                    'proof_reference_hash'=>$managed['proof_reference_hash'],'proof_hash'=>$managed['proof_hash'],
+                    'valid_until'=>$managed['valid_until'],
+                ];
+            }
         }
         $expected = [];
         foreach ($frozenCoverage as $row) {

@@ -396,6 +396,22 @@ if (getenv('SIF_PAYMENT_ACCESS_OTP_ENABLED') === '1'
 }
 
 
+// A fresh registration grant may not bypass a subsequent payer rotation.
+if (getenv('SIF_ENV')==='development' && in_array($route['file']??'',[
+    'pagina_confirmar_facturacio_automatic.php','pagina_efectuar_pagament_automatic.php'],true)
+    && (array_key_exists('fresh_authorization',$_POST)||!\Prisma\Sif\Service\PaymentAccessOtpService::enabled())) {
+    try {
+        $config=require dirname(__DIR__).'/config/sif.php';
+        $guardDb=\Prisma\Sif\Database\ConnectionFactory::make($config);
+        if (\Prisma\Sif\Service\CoursePayerEvents::enforce($guardDb)) {
+            // Use this only to deny a protected scope. Original signature and OTP checks still follow.
+            $raw=$_POST['checkout_token']??null;
+            if (!is_string($raw)||!preg_match('/^v1[.]([1-9][0-9]*)[.]/D',$raw,$scope)
+                || \Prisma\Sif\Service\CoursePayerEvents::latest($guardDb,(int)$scope[1],'LINK')) throw new RuntimeException();
+        }
+    } catch (Throwable $e) {http_response_code(403);exit('Accés no vigent.');}
+}
+
 // Authenticate BEFORE any fiscal page reads personal information or creates
 // a Redsys intent. A verified email proves access only to this one enrollment.
 if (getenv('SIF_PAYMENT_ACCESS_OTP_ENABLED') === '1'
@@ -462,6 +478,13 @@ chdir(dirname($file));
 try {
     // Only PHP checkout routes need the scoped WEB DB bridge; static assets do not.
     \Prisma\Sif\Http\PayCheckoutWebDatabaseEnvironment::apply();
+    if ($route['file']==='ajax/mostrar_pagina_pagament_automatic.php' && getenv('SIF_ENV')==='development') {
+        $GLOBALS['prisma_payer_admit']=static function(int $order,string $token):void {
+            $config=require dirname(__DIR__).'/config/sif.php';
+            $db=\Prisma\Sif\Database\ConnectionFactory::make($config);
+            \Prisma\Sif\Service\PaymentAccessOtpService::admitInvitation($db,$order,$token);
+        };
+    }
     require $file;
 } catch (\Throwable $exception) {
     $code = $exception instanceof \RuntimeException

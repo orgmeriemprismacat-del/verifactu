@@ -1,0 +1,107 @@
+<?php
+declare(strict_types=1);
+
+/** #2006. Project only cases granted by #2181 and linked to this WEB student. */
+final class IntranetEnrollmentRefundSummary
+{
+    private const STATES = [
+        'AUTHORIZED' => 'Pendent de retornar', 'IN_PROGRESS' => 'En tramitació',
+        'PARTIAL' => 'Retorn parcial', 'DECISION_REQUIRED' => 'Pendent de decidir',
+        'REQUESTED' => 'Pendent d’autorització', 'REVIEW' => 'Incidència',
+        'COMPLETED' => 'Retorn completat', 'CANCELLED' => 'Tancat sense nou retorn',
+    ];
+
+    public static function read(Usuari $user, string $actor, string $dni): array
+    {
+        $seen = $_SESSION['dev_seen_at'] ?? null;
+        if (getenv('INTRA_PENDING_REFUNDS_DEV') !== '1' || !is_file(__DIR__.'/PendingRefundInbox.php')
+            || session_status() !== PHP_SESSION_ACTIVE || !is_int($seen)
+            || $seen > time() || time() - $seen > 1800) return ['enabled' => false];
+        try {
+            require_once __DIR__.'/LegacyInvoiceReadAuthorization.php';
+            LegacyInvoiceReadAuthorization::assertCanView($user, '/gestio/devolucions/');
+        } catch (Throwable) {
+            return ['enabled' => false];
+        }
+        try {
+            require_once __DIR__.'/PendingRefundInbox.php';
+            require_once __DIR__.'/LegacyConnexioWeb.php';
+            $ids = self::enrollments($dni);
+            $cases = $ids === [] ? [] :
+                PendingRefundInbox::dispatch($actor, ['FAC044_READ'], ['action' => 'list'])['cases'];
+            return ['enabled' => true, 'items' => self::project($cases, $ids, $dni)];
+        } catch (Throwable $e) {
+            error_log('INTRA_REFUND_SUMMARY_UNAVAILABLE class=' . get_class($e));
+            return ['enabled' => true, 'items' => null];
+        }
+    }
+
+    private static function enrollments(string $dni): array
+    {
+        $web = new LegacyConnexioWeb();
+        $web->connectarBD();
+        try {
+            $stmt = $web->prepare('SELECT ID FROM inscripcions WHERE DNI = ?');
+            if (!$stmt instanceof mysqli_stmt) throw new RuntimeException();
+            try {
+                if (!$stmt->bind_param('s', $dni) || !$stmt->execute() || !$stmt->bind_result($id)) {
+                    throw new RuntimeException();
+                }
+                $ids = [];
+                while (($next = $stmt->fetch()) === true) $ids[(int)$id] = true;
+                if ($next !== null) throw new RuntimeException();
+                return $ids;
+            } finally {
+                $stmt->close();
+            }
+        } finally {
+            if ($web->connexio instanceof mysqli) $web->desconectarBD();
+        }
+    }
+
+    public static function project(array $cases, array $ids, string $dni): array
+    {
+        if (!array_is_list($cases) || $dni === '') throw new UnexpectedValueException();
+        $items = [];
+        foreach ($cases as $case) {
+            if (($case['dni'] ?? null) !== $dni) continue;
+            $links = $case['enrollment_ids'] ?? null;
+            $state = $case['state'] ?? '';
+            $reserved = $case['reserved_cents'] ?? null;
+            if (!is_array($links) || !array_is_list($links) || !$links || !isset(self::STATES[$state])
+                || !is_string($case['reference'] ?? null) || !is_int($reserved) || $reserved < 0) {
+                throw new UnexpectedValueException();
+            }
+            // FAC044 validates the monetary policy. Project its amounts without reconstructing lots.
+            $requested=$case['requested_cents']??null;
+            $authorized=$case['authorized_cents']??null;
+            $confirmed=$case['confirmed_cents']??null;
+            if (!is_int($requested) || !is_int($authorized) || !is_int($confirmed)
+                || $confirmed<0 || $confirmed>$authorized || $authorized>$requested
+                || $requested>999999999999 || $reserved>999999999999) throw new UnexpectedValueException();
+            $individual=count($links)===1;
+            $label=self::STATES[$state];
+            if ($state==='AUTHORIZED' && $authorized>0 && $authorized<$requested) {
+                $label='Retorn parcial autoritzat';
+            }
+            foreach ($links as $id) {
+                if (!is_int($id) || $id <= 0) throw new UnexpectedValueException();
+                if (!isset($ids[$id])) continue;
+                $uuid = $case['case_id'] ?? null;
+                $items[] = [
+                    'case_id' => is_string($uuid) && preg_match('/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/D', $uuid) ? $uuid : null,
+                    'id' => $id, 'reference' => $case['reference'], 'label' => $label,
+                    'open' => !in_array($state, ['COMPLETED','CANCELLED'], true),
+                    // Only the canonical case amounts, never an available balance or a new obligation.
+                    'requested' => $individual ? $requested : null,
+                    'pending_decision' => $individual && $state === 'DECISION_REQUIRED' ? $reserved : null,
+                    'pending_return' => $individual ? $authorized - $confirmed : null,
+                    'reserved' => $individual ? $reserved : null,
+                    'authorized' => $individual ? $authorized : null,
+                    'confirmed' => $individual ? $confirmed : null,
+                ];
+            }
+        }
+        return $items;
+    }
+}

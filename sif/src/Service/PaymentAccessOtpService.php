@@ -105,8 +105,25 @@ final class PaymentAccessOtpService
         return ['idpag' => (int) $m[1], 'id_insc' => (int) $m[2], 'expires_at' => (int) $m[3]];
     }
 
+    /** Internal notice issuer only. Null permits the legacy URL after recipient verification. */
+    public function noticeInvitation(int $id, int $idpag, string $verifiedRecipientHash): ?string
+    {
+        self::assertEnabled();
+        (new PaymentLinkSourceBlockGuard())->assertCourseLinkUsable($this->sif, $id, $idpag);
+        $contact = $this->contact(['source'=>'CURS', 'id_insc'=>$id, 'idpag'=>$idpag], false);
+        if ($contact['source'] !== 'CURS' || !hash_equals($contact['email_hash'], $verifiedRecipientHash)) {
+            throw new \RuntimeException('PAYMENT_NOTICE_RECIPIENT_CHANGED', 409);
+        }
+        $event = CoursePayerEvents::latest($this->sif, $idpag, 'LINK');
+        if (!$event) return null;
+        if ((int)$event['enrollment_id'] !== $id || $event['operation'] !== 'ROTATE') {
+            throw new \RuntimeException('PAYMENT_NOTICE_LINK_INACTIVE', 409);
+        }
+        return CoursePayerEvents::url($this->sif, $idpag, $contact['uuid']);
+    }
+
     /** @return array{uuid:string,kind:string,name:string,email:string,email_hash:string,document:string} */
-    private function contact(array $claims): array
+    private function contact(array $claims, bool $requireBrowser = true): array
     {
         if (($claims['source'] ?? null) === 'REGAL') {
             $q = $this->legacy->prepare(
@@ -193,6 +210,7 @@ final class PaymentAccessOtpService
             $document = '';
             $kind = 'PAGADOR_AUTORITZAT';
         }
+        if ($requireBrowser && $source==='CURS') $this->assertInvitation($claims,$uuid);
         if ($name === '' || strlen($name) > 150
             || !filter_var($email, FILTER_VALIDATE_EMAIL)
             || strlen($email) > 254) {
@@ -203,6 +221,32 @@ final class PaymentAccessOtpService
             'email' => $email, 'email_hash' => hash('sha256', $email),
             'document' => $document,
         ];
+    }
+
+    public static function admitInvitation(PDO $db,int $order,string $token):void
+    {
+        $uuid=CoursePayerEvents::admit($db,$order,$token);
+        if ($uuid===null) return;
+        self::openSession();
+        try {
+            $_SESSION['payer_version'][$order]=[$uuid,time()+1800];
+        } finally {session_write_close();}
+    }
+
+    private function assertInvitation(array $claims,string $uuid):void
+    {
+        if (getenv('SIF_ENV')!=='development') return;
+        $r=CoursePayerEvents::current($this->sif,$claims['idpag']);
+        if (!$r) return;
+        $owned=session_status()!==PHP_SESSION_ACTIVE;
+        if ($owned) self::openSession();
+        try {
+            $grant=$_SESSION['payer_version'][$claims['idpag']]??[];
+            if ((int)$r['enrollment_id']!==$claims['id_insc'] || $uuid!==$r['authorization_uuid']
+                || ($grant[0]??null)!==$uuid || ($grant[1]??0)<=time()) {
+                throw new \RuntimeException('PAYMENT_OTP_LINK_REVOKED',403);
+            }
+        } finally {if ($owned) session_write_close();}
     }
 
     private static function openSession(): void
@@ -540,7 +584,17 @@ final class PaymentAccessOtpService
         if (!is_array($state) || !$this->grantMatches($state, $claims, $contact)) {
             throw new \RuntimeException('PAYMENT_OTP_VERIFICATION_REQUIRED', 403);
         }
-        return [
+        $extra=[];
+        if ($contact['kind']==='PAGADOR_AUTORITZAT' && $contact['source']==='CURS'
+            && getenv('SIF_PAYER_V2_DEV')==='1' && CoursePayerV2::enabled()) {
+            $profile=CoursePayerV2::profile($this->sif,$claims['id_insc'],$claims['idpag'],$contact['uuid']);
+            if ($profile!==null) {
+                $extra['entity_billing']=CoursePayerV2::billing($profile,$contact['email']);
+                $extra['payer_enrollment']=$claims['id_insc'];
+                $extra['payer_order']=$claims['idpag'];
+            }
+        }
+        return $extra+[
             'name' => $contact['name'], 'document' => $contact['document'],
             'email' => $contact['email'], 'kind' => $contact['kind'],
             'source_type' => $claims['source'],

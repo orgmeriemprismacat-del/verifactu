@@ -1,0 +1,73 @@
+<?php
+declare(strict_types=1);
+use Prisma\Sif\Service\CoursePayerEvents as Events;
+use Prisma\Sif\Exception\SifException;
+require_once dirname(__DIR__).'/src/autoload.php';
+
+function payerAssert(bool $ok):void {if (!$ok) throw new LogicException('Payer assertion failed');}
+function payerDenied(Closure $f):void {
+    try {$f();} catch (SifException $e) {return;}
+    throw new LogicException('Unexpected payer authorization');
+}
+foreach (['SIF_PAYER_V2_DEV','SIF_PAYMENT_ACCESS_OTP_ENABLED','SIF_PAYER_EVENTS_DEV','SIF_PAYER_ROTATE_DEV'] as $k) putenv($k.'=1');
+putenv('SIF_ENV=development');
+putenv('SIF_PAYER_LINK_SECRET='.bin2hex(random_bytes(32)));
+$db=new PDO('sqlite::memory:');
+$db->exec("CREATE TABLE course_payer_event(seq INTEGER PRIMARY KEY,enrollment_id INTEGER,idpag INTEGER,kind TEXT,
+ operation TEXT,authorization_uuid TEXT,request_key TEXT,actor TEXT,reason TEXT,pending_cents INTEGER,
+ entity_json TEXT,evidence_ref TEXT,created_at TEXT DEFAULT CURRENT_TIMESTAMP,UNIQUE(request_key,kind));
+ CREATE TABLE payment_access_contact(SOURCE_TYPE TEXT,ID_INSC INTEGER,IDPAG INTEGER,STATUS TEXT,UUID_AUTHORIZATION TEXT,AUTHORIZED_BY TEXT);
+ INSERT INTO payment_access_contact VALUES('CURS',8,9,'ACTIVE','auth1','actor')");
+$cmd=['profile'=>['entity'=>'5','company'=>'Centre','nif'=>'TEST','debt'=>true],'pending'=>6000,'paid'=>4000,
+    'request'=>str_repeat('a',32),'id_insc'=>8,'order'=>9,'reason'=>'test'];
+$ok=static fn($db,$scope)=>$scope+['authorized'=>true,'evidence_ref'=>'test-proof'];
+payerAssert(Events::admit($db,9,'legacy')===null);
+$db->beginTransaction();
+Events::rotate($db,$cmd,'actor','auth1');
+payerDenied(fn()=>Events::debt($db,$cmd,'actor','auth1',fn($db,$scope)=>['pending_cents'=>10000]+$ok($db,$scope)));
+$db->rollBack();
+payerAssert(Events::latest($db,9,'LINK')===null);
+$db->beginTransaction();
+payerDenied(fn()=>Events::debt($db,$cmd,'other-actor','auth1'));
+payerDenied(fn()=>Events::debt($db,$cmd,'actor','wrong-auth'));
+payerDenied(fn()=>Events::debt($db,['id_insc'=>99]+$cmd,'actor','auth1'));
+payerAssert(Events::latest($db,9,'DEBT')===null);
+Events::debt($db,$cmd,'actor','auth1');
+payerAssert(Events::latest($db,9,'DEBT')['evidence_ref']===null);
+Events::rotate($db,$cmd,'actor','auth1');
+$db->commit();
+$first=parse_url(Events::url($db,9,'auth1'),PHP_URL_FRAGMENT);
+payerAssert(Events::admit($db,9,$first)==='auth1');
+payerDenied(fn()=>Events::admit($db,9,'legacy'));
+$otp=new Prisma\Sif\Service\PaymentAccessOtpService($db,$db,[]);
+$check=new ReflectionMethod($otp,'assertInvitation');
+$claims=['id_insc'=>8,'idpag'=>9];
+Prisma\Sif\Service\PaymentAccessOtpService::admitInvitation($db,9,$first);
+$check->invoke($otp,$claims,'auth1');
+payerDenied(fn()=>Events::admit($db,10,$first));
+$db->beginTransaction();
+$cmd['request']=str_repeat('b',32);
+$cmd['profile']['company']='Second';
+$db->exec("UPDATE payment_access_contact SET UUID_AUTHORIZATION='auth2'");
+Events::debt($db,$cmd,'actor','auth2',$ok);
+Events::rotate($db,$cmd,'actor','auth2');
+$db->commit();
+$second=parse_url(Events::url($db,9,'auth2'),PHP_URL_FRAGMENT);
+payerDenied(fn()=>Events::admit($db,9,$first));
+payerAssert(Events::admit($db,9,$second)==='auth2');
+try { $check->invoke($otp,$claims,'auth2'); throw new LogicException('Stale session accepted'); }
+catch (RuntimeException $error) { payerAssert($error->getCode()===403); }
+Prisma\Sif\Service\PaymentAccessOtpService::admitInvitation($db,9,$second);
+$check->invoke($otp,$claims,'auth2');
+payerAssert(Events::summary($db,8,9)['debt']['company']==='Second');
+$db->beginTransaction();
+$cmd['profile']['release']=true;
+$cmd['profile']['debt']=false;
+$cmd['request']=str_repeat('c',32);
+Events::debt($db,$cmd,'actor','auth2');
+Events::revoke($db,8,9,'actor','reason');
+$db->commit();
+payerDenied(fn()=>Events::admit($db,9,$second));
+$state=Events::summary($db,8,9);
+payerAssert($state['debt']===null && array_column($state['history'],'operation')===['REVOKE','RELEASE','ROTATE','REPLACE','ROTATE','ASSIGN']);
+echo "PASS administrative debt without extra mandate, optional mandate, rotation, scope, rollback and revocation\n";
