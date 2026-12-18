@@ -49,4 +49,12 @@ $reject(fn()=>Gate::assertChannelProof(Gate::scope($b,true),$proof));
 $reject(fn()=>Gate::assertChannelProof(Gate::scope($a,false),$proof));
 $recovery=Gate::scope($a,false);$b=$proof;$b['scope']=$recovery;
 Gate::assertChannelProof($recovery,$b);$check(true);
+// Removing payer consent must not weaken any independent channel fence.
+$withoutConsent=$proof;
+unset($withoutConsent['destination_consent'],$withoutConsent['destination_consent_service']);
+Gate::assertChannelProof($scope,$withoutConsent);$check(true);
+foreach ($fields as $key) {
+    $b=$withoutConsent;$b[$key]=false;$b['destination_consent']=true;
+    $reject(fn()=>Gate::assertChannelProof($scope,$b));
+}
 echo "PASS $n course-change PAY gate assertions\n";
