@@ -90,7 +90,9 @@
                         uncertain=true;
                         status.text('Resultat incert. Recupera la mateixa operació abans de fer un altre canvi.');
                     } else {
-                        status.text(xhr.responseJSON && xhr.responseJSON.message || 'Operació no disponible.');
+                        const message = xhr.responseJSON && xhr.responseJSON.message;
+                        const legacyMandate = ['Mandate required', 'Mandate scope mismatch'].includes(message);
+                        status.text(legacyMandate ? 'No s’ha pogut validar l’autorització per a aquesta operació. Cal revisar-la abans de continuar.' : (message || 'Operació no disponible.'));
                         if (data.op==='confirm') foot.find('.payer-confirm').remove();
                     }
                 }).always(()=>{
