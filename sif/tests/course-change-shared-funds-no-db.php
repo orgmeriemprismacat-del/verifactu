@@ -39,6 +39,7 @@ $check($run($b)['input']['amount']==='50.00');
 $b=$a;$b['amounts']['price']=4000;$b['amounts']['due']=-1000;$b['amounts']['treatment']='reserva';$b['consent']=true;
 $check($run($b)['input']['amount']==='50.00');
 $b['consent']=false;$check($run($b)['input']['amount']==='50.00');
+unset($b['consent']);$check($run($b)['input']['amount']==='50.00');
 $b['consent']=true;$b['amounts']['treatment']='decisio-pendent';$reject($b);
 $b['amounts']['treatment']='devolucio-total';$b['amounts']['refund']=1000;$reject($b);
 $b['amounts']['treatment']='devolucio-parcial';$b['amounts']['refund']=500;$reject($b);
@@ -79,6 +80,8 @@ $b=$base;$b['amounts']['treatment']='devolucio-parcial';$b['amounts']['refund']=
 $b['consent']=true;$b['parts'][$lot2]=1500;$b['reserve_parts'][$lot2]=500;
 $check($partition($b)['input']['amount']==='45.00');
 $b['consent']=false;$check($partition($b)['input']['amount']==='45.00');
+$check($partition($b)['reserve_parts']===[$lot2=>500]);
+unset($b['consent']);$check($partition($b)['input']['amount']==='45.00');
 $check($partition($b)['reserve_parts']===[$lot2=>500]);
 $b=$base;$b['parts'][$lot2]=2000;$rejectPartition($b);
 $b=$base;$b['reserve_parts']=[];$rejectPartition($b);
