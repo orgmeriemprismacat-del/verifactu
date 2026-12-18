@@ -18,3 +18,5 @@ Snapshot 18/12/2026, origen [#2199](https://github.com/orgmeriemprismacat-del/ve
 - [Contractes d'integració i criteris QA](INTEGRATION_CONTRACTS.md)
 
 - [Índex de cobertura i recuperació](COVERAGE_INDEX.md)
+
+- [Context recuperat de novembre i desembre](RECOVERED_CONTEXT_2026-11-12.md)
