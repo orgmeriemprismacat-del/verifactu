@@ -115,7 +115,7 @@ final class TransitionalEnrollmentFundTransferGuard
      * validated before writing any child (WEB still shows the pre-commit total).
      */
     public function transferBatchInTransaction(PDO $db, array $input, array $parts,
-        array $rootsByLot, callable $commercialEvidence): array
+        array $rootsByLot, callable $commercialEvidence, ?array $courseChangeContext = null): array
     {
         if (!$db->inTransaction() || $db->getAttribute(PDO::ATTR_ERRMODE) !== PDO::ERRMODE_EXCEPTION
             || !class_exists(PendingRefundCases::class)) {
@@ -156,8 +156,9 @@ final class TransitionalEnrollmentFundTransferGuard
         if (!$replay) {
             (new TransitionalEnrollmentPaymentProjection())->assertNoPending($db,[$origin,$destination]);
             (new PendingRefundCases($db))->assertAvailableDebit($origin,$expected,
-                function(PDO $lockedDb,int $id) use ($commercialEvidence,$destination,$expected,$rootsByLot):array {
+                function(PDO $lockedDb,int $id) use ($commercialEvidence,$destination,$expected,$rootsByLot,$payload,$courseChangeContext):array {
                     $view=$this->snapshot->read($lockedDb,$id,$commercialEvidence,$destination);
+                    self::assertCourseChangeBinding($view, $payload, $courseChangeContext);
                     foreach ($expected as $lot=>$amount) {
                         if (($view['receipt_roots_by_lot'][$lot]??null)!==($rootsByLot[$lot]??null)) {
                             throw new \DomainException('REVIEW: receipt root changed');
