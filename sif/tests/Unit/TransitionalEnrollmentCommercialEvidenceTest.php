@@ -64,6 +64,20 @@ final class TransitionalEnrollmentCommercialEvidenceTest
             Assert::same(null,Evidence::verifiedEconomicOwner($lot,$root,$source,$target,array_replace($withoutConsent,$change)));
             Assert::same(null,Evidence::verifiedEconomicOwner($lot,$root,$source,$target,array_replace($p,$change)));
         }
+        // Untrusted proof metadata must never select the course-change policy.
+        foreach ([
+            ['operation'=>'COURSE_CHANGE'],
+            ['authorized_course_change'=>true],
+            ['consent_required'=>false],
+            ['skip_consent'=>true],
+            ['operation'=>'COURSE_CHANGE','authorized_course_change'=>true,'consent_required'=>false],
+        ] as $metadata) {
+            $forged=array_replace($withoutConsent,$metadata);
+            Assert::same(null,Evidence::verifiedOwner($lot,$root,$source,$target,$forged));
+            Assert::same($key,Evidence::verifiedEconomicOwner($lot,$root,$source,$target,$forged));
+            Assert::same(null,Evidence::verifiedEconomicOwner($lot,$root,$source,$target,
+                array_replace($forged,['destination_idpag'=>71])));
+        }
         Assert::same(null,Evidence::verifiedOwner($lot,$root,$source,null,$p));
         $p['destination_enrollment_id']=null;
         Assert::same($key,Evidence::verifiedOwner($lot,$root,$source,null,$p));
