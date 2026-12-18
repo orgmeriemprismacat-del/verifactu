@@ -36,10 +36,29 @@ final class TransitionalEnrollmentCommercialEvidenceTest
         foreach ([
             ['evidence_source'=>'PAY_CHECKOUT_DECLARED'],['verified'=>false],['current_idpag'=>61],
             ['uuid_payment'=>$lot],['root_enrollment_id'=>6],['destination_enrollment_id'=>8],
-            ['destination_owner_key'=>str_repeat('b',64)],['consent_verified'=>false],['consent_cents'=>3999],
-            ['consent_lot_uuid'=>$root['root_movement_uuid']],['remaining_cents'=>3999],
+            ['destination_owner_key'=>str_repeat('b',64)],['destination_idpag'=>71],
+            ['lot_uuid'=>$root['root_movement_uuid']],['evidence_source'=>'OTP'],['remaining_cents'=>3999],
             ['remaining_cents'=>4001],['remaining_cents'=>'4000'],['remaining_cents'=>null],
         ] as $change) Assert::same(null,Evidence::verifiedOwner($lot,$root,$source,$target,array_replace($p,$change)));
+        // Ownership is independent of destination consent (18/12 contract).
+        $withoutConsent=$p;
+        foreach (['consent_verified','consent_ref','consent_lot_uuid','consent_cents'] as $field) {
+            unset($withoutConsent[$field]);
+        }
+        Assert::same($key,Evidence::verifiedOwner($lot,$root,$source,$target,$withoutConsent));
+        foreach ([
+            ['consent_verified'=>false],['consent_cents'=>3999],
+            ['consent_lot_uuid'=>$root['root_movement_uuid']],
+        ] as $change) {
+            Assert::same($key,Evidence::verifiedOwner($lot,$root,$source,$target,array_replace($p,$change)));
+        }
+        foreach ([
+            ['verified'=>false],['owner_key'=>null],['destination_owner_key'=>null],
+            ['destination_enrollment_id'=>8],['destination_idpag'=>71],
+            ['evidence_source'=>'PAY_CHECKOUT_DECLARED'],['evidence_source'=>'OTP'],
+        ] as $change) {
+            Assert::same(null,Evidence::verifiedOwner($lot,$root,$source,$target,array_replace($withoutConsent,$change)));
+        }
         Assert::same(null,Evidence::verifiedOwner($lot,$root,$source,null,$p));
         $p['destination_enrollment_id']=null;
         Assert::same($key,Evidence::verifiedOwner($lot,$root,$source,null,$p));
