@@ -4398,3 +4398,8 @@ Decisió detallada: DEC-UC118-GRUP-CONFIRMACIO-PAGAMENT-2026-11-17-01.md. IMPLEM
 ## 2026-11-18 · DEC-UC118-CONFIRMACIO-PARITAT-PACK-2026-11-18-02 — Presentació de GRUP igual a PACK
 
 **ACORDADA EXPRESSAMENT:** la responsable descarta la fitxa acadèmica de la pantalla grupal i demana reutilitzar la confirmació de PACK, amb títol i textos de confirmació, targeta i transferència, CSS pagamentGrup.min.css i botó «Vull pagar ara», sense dades del curs ni nova pàgina visual diferenciada. Es conserva la verificació gc2, el POST separat d'accés PAY i el control OTP. **SUPERADA PARCIALMENT** la presentació amb dades acadèmiques de DEC-UC118-GRUP-CONFIRMACIO-PAGAMENT-2026-11-17-01. [Decisió](DEC-UC118-CONFIRMACIO-PARITAT-PACK-2026-11-18-02.md). Implementat en PR; verificació real i FTP pendents.
+
+
+### DEC-INTRA-2008-20261213 · Baixa transitòria, AL-012
+
+ACORDADA per la responsable el 13/12/2026. #2008, #2113, #2177 i #2178. [Contracte, alternatives i proves](../../documentacio/07-operacio-i-desplegaments/INTRA-DEV-CONSULTA-BAIXA-TRANSITORIA-2008-2026-11-28.md). Conservar per defecte i també el romanent de retorn parcial. La casella d’alumne no anul·la avisos interns ni tutoria. Reutilitzar Template.php i la signatura comuna. Implementació de previsualització en branca, sense execució ni desplegament. PENDENT VALIDACIÓ FISCAL.

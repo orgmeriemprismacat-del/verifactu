@@ -16,6 +16,13 @@ final class IntranetEnrollmentAcademicReader
         `OBS CERT` AS OBS_CERT, GENERAT, OBSERVACIONS, COMENTARIS, DATA_BAIXA,
         MOTIU_BAIXA, QUI_BAIXA, USUARI AS MOODLE_USERNAME FROM inscripcions WHERE ID = ? AND DNI = ? LIMIT 2';
 
+    public const OTHER_ACTIVE_SQL = "SELECT 1 AS FOUND FROM inscripcions i
+                    JOIN curs c ON c.ANY=i.ANY AND c.MES=i.MES AND c.CURS=i.CURS
+                    JOIN aula a ON a.ID_AULA=c.ID_AULA AND a.AULA=i.Grup
+                    WHERE i.ID<>? AND i.USUARI=? AND i.DNI=? AND i.`INSC CURS` IN ('0','1')
+                    AND c.DATAF>NOW() LIMIT 1";
+    public const CANCELLATION_EDITION_SQL = 'SELECT c.NOM_CURS AS TITOL,c.DATAI,c.DATAF,a.ID_CUHO
+        FROM curs c JOIN aula a ON a.ID_AULA=c.ID_AULA WHERE c.ID_CURS=? AND a.AULA=? LIMIT 2';
     private const COURSE_SQL = 'SELECT c.NOM_CURS AS TITOL, c.HORES, c.DATAI, c.DATAF,
         a.GTAF_AULA AS GTAF, c.CURS_ESCOLAR, p.NOM AS TUTOR_NOM, p.COGNOMS AS TUTOR_COG
         FROM curs c INNER JOIN aula a ON c.ID_AULA = a.ID_AULA
@@ -91,6 +98,122 @@ final class IntranetEnrollmentAcademicReader
         } finally {
             if ($web->connexio instanceof mysqli) $web->desconectarBD();
         }
+    }
+
+    /**
+     * #2008: contextual academic cancellation review. Reuses the same
+     * enrollment query and #2006 payment reader. The exact original CURS
+     * link preview is delegated to the canonical payment-link service.
+     * This is not a cancellation authorization, nor a cross-DB snapshot.
+     */
+    public static function readCancellationContext(int $id, string $dni, callable $payment, callable $linkPreview, ?Usuari $actor = null): string
+    {
+        $web = new LegacyConnexioWeb();
+        $web->connectarBD();
+        try {
+            $rows = self::rows($web, self::ENROLLMENT_SQL, 'is', [$id, $dni]);
+            if (count($rows) !== 1 || (string) $rows[0]['DNI'] !== $dni) {
+                throw new RuntimeException('Matrícula no trobada per a aquest alumne', 404);
+            }
+            $e = $rows[0];
+            // Only check the CURS revocation ledger when the WEB source is
+            // an unambiguous ordinary individual enrollment. Shared, gift,
+            // USOC and unknown sources must not be interpreted as CURS.
+            $link = 'No verificat: cal identificar el circuit de pagament.';
+            try {
+                $sources = self::rows($web, 'SELECT i.IDPAG, i.TIPUS_INSC, i.TIPUS_DESC, i.USOC_PAYMENT_MODEL,
+                    (SELECT COUNT(*) FROM inscripcions m WHERE m.IDPAG = i.IDPAG) AS MEMBERS,
+                    (SELECT COUNT(*) FROM regal r WHERE r.USAT = i.ID) AS GIFTS
+                    FROM inscripcions i WHERE i.ID = ? AND BINARY i.DNI = BINARY ? LIMIT 2', 'is', [$id, $dni]);
+                if (count($sources) === 1) {
+                    $s = $sources[0];
+                    $idpagText = IntranetEnrollmentCourseNavigation::positiveId($s['IDPAG'] ?? null);
+                    $idpag = $idpagText === null ? 0 : (int) $idpagText;
+                    if ($idpag > 0 && (string) $idpag === $idpagText && ($s['TIPUS_INSC'] ?? null) === 'I'
+                        && isset($s['TIPUS_DESC'], $s['MEMBERS'], $s['GIFTS'])
+                        && array_key_exists('USOC_PAYMENT_MODEL', $s)
+                        && (string) $s['TIPUS_DESC'] !== '4'
+                        && trim((string) $s['USOC_PAYMENT_MODEL']) === ''
+                        && (string) $s['MEMBERS'] === '1' && (string) $s['GIFTS'] === '0') {
+                        $verified = $linkPreview($id, $idpag);
+                        if (!is_bool($verified)) throw new RuntimeException('Invalid link preview');
+                        $link = $verified ? 'Bloqueig CURS registrat al SIF.'
+                            : 'No consta bloqueig CURS al SIF; no acredita que es pugui cobrar.';
+                    }
+                }
+            } catch (Throwable $error) {
+                error_log('INTRA_DEV_CANCELLATION_LINK_PREVIEW_UNAVAILABLE class=' . get_class($error));
+                $link = 'Bloqueig PAY no verificable o sense permís.';
+            }
+            $paymentHtml = $payment($id, $dni, static function (array $projection) use (&$e): void {
+                $e['projection'] = $projection;
+            });
+            try {
+                $courses = self::rows($web, self::COURSE_SQL, 'ss',
+                    [$e['ANY'] . $e['CURS'] . $e['MES'], $e['Grup']]);
+                if (count($courses)!==1) {
+                    $courses=self::rows($web,self::CANCELLATION_EDITION_SQL,'ss',
+                        [$e['ANY'].$e['CURS'].$e['MES'],$e['Grup']]);
+                }
+                if (count($courses) === 1) $e['course'] = $courses[0];
+                $e['more'] = self::rows($web, self::OTHER_ACTIVE_SQL, 'iss', [$id,$e['MOODLE_USERNAME'],$dni]) !== [];
+                if ($actor) {
+                    $e['author'] = trim($actor->getNom()->get().' '.$actor->getCognom()->get());
+                    $e['department'] = $actor->getDepart()->get();
+                }
+            } catch (Throwable $error) {
+                error_log('INTRA_CANCELLATION_PREVIEW_UNAVAILABLE '.get_class($error));
+            }
+            return self::renderCancellationContext($id, $e, $paymentHtml, $link);
+        } finally {
+            if ($web->connexio instanceof mysqli) $web->desconectarBD();
+        }
+    }
+
+    public static function renderCancellationContext(int $id, array $e, string $paymentHtml, string $link): string
+    {
+        $status = (string) ($e['INSCRIT'] ?? '');
+        $active = in_array($status, ['0', '1', 'M'], true)
+            && !in_array((string) ($e['GENERAT'] ?? ''), ['1','2'], true);
+        $title = $status === 'X' ? 'Baixa registrada a WEB' :
+            ($active ? 'Matrícula en estat acadèmic 0/1/M' : 'Estat acadèmic no admès');
+        $html = self::section('prisma-cancellation-context', 'Dades de la matrícula', [
+            'ID INSCRIPCIÓ' => $id,
+            'ALUMNE' => trim(($e['NOM'] ?? '') . ' ' . ($e['COGNOMS'] ?? '')),
+            'ANY' => $e['ANY'] ?? '',
+            'MES' => $e['MES'] ?? '',
+            'CURS' => $e['CURS'] ?? '',
+            'AULA' => $e['Grup'] ?? '',
+            'CODI CURS' => ($e['ANY'] ?? '') . ($e['CURS'] ?? '') . ($e['MES'] ?? '') . ($e['Grup'] ?? ''),
+            'ESTAT WEB' => $title,
+            'AULA OBERTA' => $e['PERENNE'] ?? '',
+            'DATA BAIXA' => self::date($e['DATA_BAIXA'] ?? ''),
+            'MOTIU REGISTRAT' => $e['MOTIU_BAIXA'] ?? '',
+            'QUI HA REGISTRAT LA BAIXA' => $e['QUI_BAIXA'] ?? '',
+        ]);
+        if (!$active) {
+            $html .= '<p class="alert alert-warning">No es pot iniciar una nova baixa des d’aquest estat. '
+                . 'Una baixa WEB no acredita que el SIF, PAY o Moodle estiguin conciliats.</p>';
+        }
+        require_once __DIR__.'/IntranetCancellationModal.php';
+        $modal = IntranetCancellationModal::render($active, $e);
+        $commands = str_contains($modal, 'data-commands');
+        return $modal
+            . '<details class="my-3"><summary>Històric, pagaments i enllaç PAY</summary>' . $html . $paymentHtml
+            . '<section class="my-3 border rounded p-3 text-start"><p class="titol-apartat">Estat del vincle PAY original</p>'
+            . '<p>' . self::escape($link) . '</p><p class="small mb-0">Lectura puntual, no revoca cap intent, '
+            . 'no acredita absència de callbacks tardans, ni deute o saldo zero. Les fonts s’han de revalidar abans d’executar.</p></section>'
+            . '</details><details><summary>Comprovacions pendents del mode transitori</summary>'
+             . '<div class="alert alert-info" role="status"><strong>Mode transitori</strong>'
+            . '<p>Abans de confirmar una baixa cal verificar les factures i cobraments SIF, els imports pendents, '
+            . 'les fraccions, la titularitat del pagament i els enllaços PAY. Cal conservar el deute exigible '
+            . 'i conciliar els pagaments tardans; no anul·lar automàticament deute o documents.</p>'
+            . '<p>Un retorn autoritzat necessita reserva i seguiment a Devolucions pendents (#2178); '
+            . 'PAGAMENT no es redueix fins al retorn acreditat. Si correspon una rectificativa obligatòria, '
+            . 'cal resoldre-la pel procediment fiscal autoritzat. En PACK, GRUP o pagador tercer cal atribució verificada.</p>'
+            . '<p class="mb-0">La confirmació només és possible per a un curs individual sense pagament, '
+            . 'sense factura ni fraccions i amb el circuit habilitat.</p></div>'
+            . '</details>'.($commands?'':'<button type="button" class="btn btn-secondary mt-2" disabled aria-disabled="true">Confirma la baixa (pendent de validació)</button>');
     }
 
     /**
