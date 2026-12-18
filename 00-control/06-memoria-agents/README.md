@@ -12,3 +12,5 @@ Snapshot 18/12/2026, origen [#2199](https://github.com/orgmeriemprismacat-del/ve
 - [SNAPSHOT](SNAPSHOT.md)
 
 - [Contrast amb governança canònica](CANONICAL_CROSSCHECK.md)
+
+- [Tall de coordinació de PR i agents](PR_COORDINATION_2026-12-18.md)
