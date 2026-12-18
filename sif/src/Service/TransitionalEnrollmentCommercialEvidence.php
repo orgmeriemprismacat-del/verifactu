@@ -18,7 +18,11 @@ final class TransitionalEnrollmentCommercialEvidence
     public function __construct(private PDO $web,private \Closure $protectionEvidence,
         private \Closure $ownershipEvidence,
         private ?\Closure $authorizedCourseChange = null,
-        private ?array $courseChangeContext = null) {}
+        private ?array $courseChangeContext = null,
+        private ?\Closure $reviewScope = null) {
+        if ($reviewScope!==null && ($authorizedCourseChange!==null || $courseChangeContext!==null))
+            throw new \LogicException('Read-only evidence cannot carry execution authorization');
+    }
 
     /** Exact callback contract already consumed by #2181 and #2182. */
     public function __invoke(PDO $sif,int $enrollment,array $roots,?int $destination=null):array
@@ -42,11 +46,14 @@ final class TransitionalEnrollmentCommercialEvidence
             ? ($this->authorizedCourseChange)($sif,$this->web,$source,$target) : null;
         $courseChange=self::matchesCourseChangeAuthorization($source,$target,$decision)
             && self::matchesCourseChangeEvent($this->courseChangeContext,$decision);
+        $review=$this->reviewScope!==null;
+        if ($review && ($target===null || ($this->reviewScope)($sif,$this->web,$source,$target)!==true))
+            throw new \DomainException('REVIEW: invalid read-only ownership scope');
         $verified=[];$ownerKeys=[];
         foreach ($roots as $lot=>$root) {
             $proof=($this->ownershipEvidence)($sif,$this->web,$lot,$root,$source,$target);
             $proof=is_array($proof)?$proof:[];
-            $owner=$courseChange
+            $owner=($courseChange || $review)
                 ?self::verifiedEconomicOwner($lot,$root,$source,$target,$proof)
                 :self::verifiedOwner($lot,$root,$source,$target,$proof);
             $verified[$lot]=$owner!==null;
@@ -64,6 +71,12 @@ final class TransitionalEnrollmentCommercialEvidence
             'verified_lots'=>$verified,'verified_destination_enrollment_id'=>$destination];
         // Additive internal attestation, not a new authorization source.
         // Never expose the raw provider decision or ownership proof.
+        if ($review) {
+            if (($this->reviewScope)($sif,$this->web,$source,$target)!==true
+                || !$sif->inTransaction() || !$this->web->inTransaction())
+                throw new \DomainException('REVIEW: read-only ownership scope changed');
+            $result['ownership_review_only']=true;
+        }
         if ($courseChange) {
             $result['course_change_authorization'] = [
                 'operation'=>'COURSE_CHANGE',
