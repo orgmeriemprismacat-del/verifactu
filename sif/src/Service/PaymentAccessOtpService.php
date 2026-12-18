@@ -225,11 +225,19 @@ final class PaymentAccessOtpService
 
     public static function admitInvitation(PDO $db,int $order,string $token):void
     {
+        $event=CoursePayerEvents::current($db,$order);
         $uuid=CoursePayerEvents::admit($db,$order,$token);
         if ($uuid===null) return;
+        if (!$event || $event['authorization_uuid']!==$uuid) throw new \RuntimeException('PAYMENT_OTP_LINK_REVOKED',403);
         self::openSession();
         try {
-            $_SESSION['payer_version'][$order]=[$uuid,time()+1800];
+            $previous=$_SESSION['payer_version'][$order]??[];
+            $version=(int)$event['seq'];
+            if (($previous[2]??null)!==$version || ($previous[0]??null)!==$uuid || ($previous[1]??0)<=time()) {
+                $state=$_SESSION[self::SESSION_KEY]??[];
+                if (($state['idpag']??null)===$order && ($state['source']??'CURS')==='CURS') unset($_SESSION[self::SESSION_KEY]);
+            }
+            $_SESSION['payer_version'][$order]=[$uuid,time()+1800,$version];
         } finally {session_write_close();}
     }
 
@@ -243,7 +251,7 @@ final class PaymentAccessOtpService
         try {
             $grant=$_SESSION['payer_version'][$claims['idpag']]??[];
             if ((int)$r['enrollment_id']!==$claims['id_insc'] || $uuid!==$r['authorization_uuid']
-                || ($grant[0]??null)!==$uuid || ($grant[1]??0)<=time()) {
+                || ($grant[0]??null)!==$uuid || ($grant[1]??0)<=time() || ($grant[2]??null)!==(int)$r['seq']) {
                 throw new \RuntimeException('PAYMENT_OTP_LINK_REVOKED',403);
             }
         } finally {if ($owned) session_write_close();}
