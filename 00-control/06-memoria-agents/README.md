@@ -16,3 +16,5 @@ Snapshot 18/12/2026, origen [#2199](https://github.com/orgmeriemprismacat-del/ve
 - [Tall de coordinació de PR i agents](PR_COORDINATION_2026-12-18.md)
 
 - [Contractes d'integració i criteris QA](INTEGRATION_CONTRACTS.md)
+
+- [Índex de cobertura i recuperació](COVERAGE_INDEX.md)
