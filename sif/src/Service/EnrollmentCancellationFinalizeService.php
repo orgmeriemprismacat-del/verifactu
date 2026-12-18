@@ -160,6 +160,19 @@ final class EnrollmentCancellationFinalizeService
         $case = $this->caseForActor($requestId, $actorId);
         $state = (string) $case['STATE'];
 
+        // A transitional cancellation keeps the original student notification
+        // preference on replay. A different checkbox value is not a new order.
+        if (in_array($state, ['COMMUNICATION_QUEUED', 'COMPLETED'], true)) {
+            $saved = $this->decode((string) ($case['RESULT_JSON'] ?? '{}'))['communication'] ?? null;
+            if ($notices !== null || isset($saved['internal'])) {
+                if (!is_array($saved) || !isset($saved['internal'])
+                    || ($saved['status'] ?? null) === null
+                    || (($saved['status'] === 'SUPPRESSED') !== $suppressStudentNotification)) {
+                    throw SifException::conflict('Cancellation student notification preference cannot change after queuing');
+                }
+            }
+        }
+
         if ($state === 'COMPLETED') {
             return [
                 'ok' => true,
@@ -218,6 +231,13 @@ final class EnrollmentCancellationFinalizeService
                     $suppressStudentNotification,$notices['tutor_hash']],JSON_THROW_ON_ERROR))];
             }
             if ($suppressStudentNotification) {
+                // Do not report suppression if a student message already
+                // exists. Leave it for reconciliation, never enqueue or delete it.
+                if ($notices !== null && $this->outbox->findByIdempotencyKey(
+                    $this->db, 'NOTIFY|ENROLLMENT_CANCELLATION|' . $requestId
+                ) !== null) {
+                    throw SifException::conflict('Existing cancellation student notification requires reconciliation');
+                }
                 $notification = [
                     'status' => 'SUPPRESSED',
                     'idempotency_reused' => false,
