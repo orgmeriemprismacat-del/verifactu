@@ -19,7 +19,7 @@ final class TransitionalCourseChangePaymentGate
      * The protection provider belongs to the independently approved obligation
      * owner; this adapter cannot release the old commercial obligation.
      */
-    public static function commercialEvidence(PDO $web,array $providers,?\Closure $authorizedCourseChange=null, ?array $courseChangeContext=null):TransitionalEnrollmentCommercialEvidence
+    public static function commercialEvidence(PDO $web,array $providers,?\Closure $authorizedCourseChange=null, ?array $courseChangeContext=null, ?\Closure $reviewScope=null):TransitionalEnrollmentCommercialEvidence
     {
         if (getenv('SIF_ENV')!=='development'
             || !is_callable([CourseTermsFundEvidence::class,'ownershipProvider'])
@@ -37,12 +37,14 @@ final class TransitionalCourseChangePaymentGate
         // operation-scoped authorization from the course-change orchestrator.
         if ($courseChangeContext!==null && $authorizedCourseChange===null)
             throw new \LogicException('Course change context requires trusted authorization producer');
-        if ($authorizedCourseChange!==null) {
+        if ($reviewScope!==null && ($authorizedCourseChange!==null || $courseChangeContext!==null))
+            throw new \LogicException('Review scope cannot authorize execution');
+        if ($authorizedCourseChange!==null || $reviewScope!==null) {
             unset($providers['ownership_receipt_only']);
             $providers['ownership_course_change']=true;
             if (!is_callable([CourseTermsFundEvidence::class,'commercialEvidence']))
                 throw new \LogicException('Course change evidence composition unavailable');
-            return CourseTermsFundEvidence::commercialEvidence($web,$providers,$authorizedCourseChange,$courseChangeContext);
+            return CourseTermsFundEvidence::commercialEvidence($web,$providers,$authorizedCourseChange,$courseChangeContext,$reviewScope);
         }
         unset($providers['ownership_course_change']);
         $providers['ownership_receipt_only']=true;

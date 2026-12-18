@@ -472,7 +472,7 @@ final class TransitionalCourseChangeFunds
         // the identifiers of the lots belonging to the current case.
         // REVIEW-only evidence: bind to the persisted cancellation approval
         // and locked staged pair. Selection approval remains mandatory below.
-        $commercialEvidence=TransitionalCourseChangePaymentGate::commercialEvidence($web,$evidenceProviders,
+        $commercialEvidence=TransitionalCourseChangePaymentGate::commercialEvidence($web,$evidenceProviders,null,null,
             static function(PDO $lockedSif,PDO $lockedWeb,array $source,array $target)
                 use ($sif,$web,$from,$to,$scope,$handoff,$readProducer,$origin,$edition,$queue,$event,$version,$actor,$held):bool {
                 if ($lockedSif!==$sif || $lockedWeb!==$web

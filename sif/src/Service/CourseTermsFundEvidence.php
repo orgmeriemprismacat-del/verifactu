@@ -260,7 +260,7 @@ final class CourseTermsFundEvidence
      * original shared adapter, not a second snapshot/availability engine.
      * Caller still owns CURS/FLOW/WEB/SIF locks, authorization and reserves.
      */
-    public static function commercialEvidence(PDO $web,array $providers,?\Closure $authorizedCourseChange=null, ?array $courseChangeContext=null):TransitionalEnrollmentCommercialEvidence
+    public static function commercialEvidence(PDO $web,array $providers,?\Closure $authorizedCourseChange=null, ?array $courseChangeContext=null, ?\Closure $reviewScope=null):TransitionalEnrollmentCommercialEvidence
     {
         if (getenv('SIF_ENV')!=='development'||!self::supported($providers))
             throw new \LogicException('Missing shared funds evidence');
@@ -268,7 +268,9 @@ final class CourseTermsFundEvidence
         // In the lazy FAC044 composition this check runs before that read.
         CourseReceiptOwnershipJournal::assertEvidenceWebConnection($web);
         $courseChange=($providers['ownership_course_change']??false)===true;
-        if ($courseChange!==($authorizedCourseChange!==null))
+        if ($reviewScope!==null && ($authorizedCourseChange!==null || $courseChangeContext!==null))
+            throw new \LogicException('Review scope cannot authorize execution');
+        if ($courseChange!==($authorizedCourseChange!==null || $reviewScope!==null))
             throw new \LogicException('Course change requires independent server authorization');
         if ($courseChangeContext!==null && !$courseChange)
             throw new \LogicException('Unexpected course change context');
@@ -282,6 +284,14 @@ final class CourseTermsFundEvidence
                 } finally {
                     self::assertOwnershipScope($sif,$legacy);
                 }
+            };
+        }
+        if ($reviewScope!==null) {
+            $reader=$reviewScope;
+            $reviewScope=static function(PDO $sif,PDO $legacy,array $source,array $target) use ($reader):bool {
+                self::assertOwnershipScope($sif,$legacy);
+                try { return $reader($sif,$legacy,$source,$target)===true; }
+                finally { self::assertOwnershipScope($sif,$legacy); }
             };
         }
         $protection=$providers['protection'];
@@ -313,7 +323,7 @@ final class CourseTermsFundEvidence
                 }
                 return is_array($result)?$result:[];
             },
-            $ownership,$authorizedCourseChange,$courseChangeContext);
+            $ownership,$authorizedCourseChange,$courseChangeContext,$reviewScope);
     }
 
     public static function read(PDO $sif,PDO $web,array $row,array $providers,array $proof): array
