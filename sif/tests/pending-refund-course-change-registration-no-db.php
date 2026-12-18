@@ -28,7 +28,7 @@ foreach ([
 ] as [$treatment,$refund,$parts,$decision]) {
     $a=$base+['amounts'=>$amounts+compact('treatment','refund'),'reserve_parts'=>$parts];
     $cmd=Change::beforeTransferCommand($event,'secretaria',$a);
-    foreach ([true,false] as $legacy) $check(Change::beforeTransferCommand($event,'secretaria',$a+['consent'=>$legacy])===$cmd);
+    foreach ([true,false,null] as $legacy) $check(Change::beforeTransferCommand($event,'secretaria',$a+['consent'=>$legacy])===$cmd);
     if ($parts===[]) { $check($cmd===null);continue; }
     ksort($parts,SORT_STRING);
     $check($cmd['case_id']===$id && $cmd['origin_key']==='CANVI:'.$event && $cmd['decision']===$decision);
@@ -42,7 +42,7 @@ foreach ([
     ['fiscal_resolved'=>false],['requires_invoice_scope'=>true],['destination'=>10],
     ['case_id'=>'bad'],['reserve_parts'=>[$one=>999]],['reserve_parts'=>[$one=>1001]],
     ['reserve_parts'=>['wrong'=>1000]],['reserve_parts'=>[$one=>'1000']],
-    ['reserve_parts'=>[$one=>1000,$two=>0]],['consent'=>null],
+    ['reserve_parts'=>[$one=>1000,$two=>0]],
     ['grants'=>[['actor_id'=>'other','manage'=>true,'decide'=>true]]],
     ['grants'=>[['actor_id'=>'secretaria','manage'=>false,'decide'=>false]]],
     ['grants'=>array_merge($base['grants'],$base['grants'])],
