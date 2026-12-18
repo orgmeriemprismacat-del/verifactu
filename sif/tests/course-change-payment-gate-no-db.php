@@ -57,4 +57,13 @@ foreach ($fields as $key) {
     $b=$withoutConsent;$b[$key]=false;$b['destination_consent']=true;
     $reject(fn()=>Gate::assertChannelProof($scope,$b));
 }
+// Contract regression: existing callers cannot implicitly opt into the
+// course-change ownership exception; the policy is an explicit argument.
+$method=new ReflectionMethod(Gate::class,'commercialEvidence');
+$params=$method->getParameters();
+$check(count($params)===3);
+$check($params[2]->getName()==='authorizedCourseChange');
+$check($params[2]->isOptional() && $params[2]->getDefaultValue()===null);
+$check($params[2]->getType() instanceof ReflectionNamedType
+    && $params[2]->getType()->getName()===Closure::class);
 echo "PASS $n course-change PAY gate assertions\n";
