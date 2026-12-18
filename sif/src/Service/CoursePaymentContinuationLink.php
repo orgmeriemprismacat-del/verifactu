@@ -109,6 +109,10 @@ final class CoursePaymentContinuationLink
                 (new PaymentLinkSourceBlockGuard())->assertCourseLinkUsable($sif, $id, $idpag);
             }
 
+            // Partial-payment payloads do not attest the recipient of a rotated link.
+            if ($environment === 'development' && CoursePayerEvents::latest($sif, $idpag, 'LINK') !== null) {
+                return null;
+            }
             $key = $this->currentKey($web);
             if ($key === null) {
                 return null;

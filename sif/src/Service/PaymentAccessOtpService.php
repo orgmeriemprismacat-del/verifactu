@@ -105,8 +105,25 @@ final class PaymentAccessOtpService
         return ['idpag' => (int) $m[1], 'id_insc' => (int) $m[2], 'expires_at' => (int) $m[3]];
     }
 
+    /** Internal notice issuer only. Null permits the legacy URL after recipient verification. */
+    public function noticeInvitation(int $id, int $idpag, string $verifiedRecipientHash): ?string
+    {
+        self::assertEnabled();
+        (new PaymentLinkSourceBlockGuard())->assertCourseLinkUsable($this->sif, $id, $idpag);
+        $contact = $this->contact(['source'=>'CURS', 'id_insc'=>$id, 'idpag'=>$idpag], false);
+        if ($contact['source'] !== 'CURS' || !hash_equals($contact['email_hash'], $verifiedRecipientHash)) {
+            throw new \RuntimeException('PAYMENT_NOTICE_RECIPIENT_CHANGED', 409);
+        }
+        $event = CoursePayerEvents::latest($this->sif, $idpag, 'LINK');
+        if (!$event) return null;
+        if ((int)$event['enrollment_id'] !== $id || $event['operation'] !== 'ROTATE') {
+            throw new \RuntimeException('PAYMENT_NOTICE_LINK_INACTIVE', 409);
+        }
+        return CoursePayerEvents::url($this->sif, $idpag, $contact['uuid']);
+    }
+
     /** @return array{uuid:string,kind:string,name:string,email:string,email_hash:string,document:string} */
-    private function contact(array $claims): array
+    private function contact(array $claims, bool $requireBrowser = true): array
     {
         if (($claims['source'] ?? null) === 'REGAL') {
             $q = $this->legacy->prepare(
@@ -193,7 +210,7 @@ final class PaymentAccessOtpService
             $document = '';
             $kind = 'PAGADOR_AUTORITZAT';
         }
-        if ($source==='CURS') $this->assertInvitation($claims,$uuid);
+        if ($requireBrowser && $source==='CURS') $this->assertInvitation($claims,$uuid);
         if ($name === '' || strlen($name) > 150
             || !filter_var($email, FILTER_VALIDATE_EMAIL)
             || strlen($email) > 254) {

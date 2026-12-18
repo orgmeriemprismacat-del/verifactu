@@ -336,7 +336,8 @@ final class CoursePayerV2
             if ($sync) {
                 $ack=($p['directory'])($key,$job,$profile);
             } else {
-                if (($p['link']??null) instanceof \Closure) {
+                if (($p['link']??null) instanceof \Closure
+                    && !CoursePayerEvents::latest($db,(int)$job['idpag'],'LINK')) {
                     $url=($p['link'])($job);
                 } else {
                     $url=CoursePayerInvitation::issue($db,$web,$job,$profile,$p);
