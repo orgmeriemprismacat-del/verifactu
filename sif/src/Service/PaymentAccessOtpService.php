@@ -506,8 +506,16 @@ final class PaymentAccessOtpService
             throw new \RuntimeException('PAYMENT_OTP_SESSION_REQUIRED', 403);
         }
         $bindingHash = hash('sha256', $current['binding']);
-        $this->sif->beginTransaction();
+        $lockName = 'prisma:payment-otp:' . $claims['source'] . ':' . $claims['id_insc'];
+        $locked = false;
         try {
+            $lock = $this->sif->prepare('SELECT GET_LOCK(?, 3)');
+            $lock->execute([$lockName]);
+            if ((int)$lock->fetchColumn() !== 1) {
+                throw new \RuntimeException('PAYMENT_OTP_BUSY',429);
+            }
+            $locked = true;
+            $this->sif->beginTransaction();
             $statement = $this->sif->prepare(
                 'SELECT * FROM payment_access_challenge WHERE UUID_CHALLENGE = ? FOR UPDATE'
             );
@@ -591,6 +599,8 @@ final class PaymentAccessOtpService
             if ($this->sif->inTransaction()) $this->sif->rollBack();
             if (session_status() === PHP_SESSION_ACTIVE) session_write_close();
             throw $error;
+        } finally {
+            if ($locked) $this->sif->prepare('SELECT RELEASE_LOCK(?)')->execute([$lockName]);
         }
     }
 
