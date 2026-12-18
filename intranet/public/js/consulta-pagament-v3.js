@@ -67,7 +67,10 @@
         var partial = $('<input type="checkbox">').prop('checked', field('fraccionat') === 'Sí');
         var remind = $('<input type="checkbox">');
         mail.append($('<label class="d-block mt-2"></label>').append(partial, ' Simular el pagament fraccionat'),
-            $('<label class="d-block"></label>').append(remind, ' Recorda les dates de pagament'));
+            $('<label class="d-flex align-items-center font-weight-bold px-3 py-2 mb-0 border rounded"></label>').append(remind,
+                $('<span class="material-icons mx-1" aria-hidden="true">block</span>'), ' Recorda les dates de pagament'));
+        $('<button type="button" class="btn btn-light" disabled aria-label="Enviament del recordatori desactivat" title="Enviament desactivat en mode transitori"><span class="material-icons" aria-hidden="true">send</span></button>').appendTo(mail);
+        $('<p class="small text-muted">Només previsualització del recordatori. Aquest control no envia correus.</p>').appendTo(mail);
         var notice = $('<p class="small mt-2"></p>').appendTo(mail);
         var text = $('<div class="border rounded p-3" style="white-space:pre-wrap;overflow-wrap:anywhere"></div>').appendTo(mail);
         function render() {
