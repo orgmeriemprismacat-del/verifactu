@@ -133,6 +133,25 @@ enrollmentCurrent=false;
 lateCalls[0].d.resolve({ok:true,saved:true});
 check(lateRefresh===0,'late confirmation ignored');
 navigating.remove();
+// A detached or obsolete editor must not initiate a new confirmation.
+const obsolete=$('<main><article><button class="payer-v2-open">Open</button><span class="payer-v2-summary"></span></article></main>').appendTo('body');
+let obsoleteCurrent=true, obsoleteWrites=0;
+PrismaPayerV2.mount($,obsolete,obsolete.find('article'),{
+ current:()=>obsoleteCurrent,canOpen:()=>true,refresh:()=>{},
+ post:x=>{
+ if(x.op==='confirm'){obsoleteWrites++;return $.Deferred().resolve({ok:true,saved:true}).promise();}
+ if(x.op==='preview')return $.Deferred().resolve(Object.assign({},base,{draft:x.data,ticket:'obsolete-ticket',reason:x.data.reason})).promise();
+ return $.Deferred().resolve(base).promise();
+ }});
+obsolete.find('.payer-v2-open').click();
+obsolete.find('input[type=text]').last().val('Prova context obsolet').trigger('input');
+obsolete.find('button').filter(function(){return $(this).text()==='Guardar'}).click();
+const obsoleteConfirm=obsolete.find('.payer-confirm');
+check(obsoleteConfirm.length===1,'obsolete fixture prepared');
+obsoleteCurrent=false;
+obsoleteConfirm.triggerHandler('click');
+check(obsoleteWrites===0,'obsolete context must not send confirmation');
+obsolete.remove();
 document.title='PASS payer V2 DOM';
 } catch(e){document.title='FAIL '+e.message}
 </script>`);
