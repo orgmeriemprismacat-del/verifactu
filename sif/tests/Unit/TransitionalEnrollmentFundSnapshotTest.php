@@ -113,6 +113,29 @@ final class TransitionalEnrollmentFundSnapshotTest
         Assert::same(false,Snapshot::ownerEvidenceMatches($lots,['verified_lots'=>['A'=>true,'B'=>1]],null));
     }
 
+    public function testOwnershipSnapshotDoesNotInferConsentOrAcceptIncompleteEvidence(): void
+    {
+        $lots=['A'=>1000,'B'=>2000];
+        $proof=['verified_lots'=>['A'=>true,'B'=>true],'verified_destination_enrollment_id'=>17];
+        Assert::same(true,Snapshot::ownerEvidenceMatches($lots,$proof,17));
+        Assert::same(true,Snapshot::ownerEvidenceMatches($lots,$proof+['consent_verified'=>false],17));
+        foreach ([
+            ['verified_lots'=>['A'=>true,'B'=>false]],
+            ['verified_lots'=>['A'=>true]],
+            ['verified_lots'=>['A'=>true,'B'=>'true']],
+            ['verified_lots'=>['A'=>true,'C'=>true]],
+            ['verified_lots'=>null],
+            ['verified_destination_enrollment_id'=>null],
+            ['verified_destination_enrollment_id'=>'17'],
+            ['verified_destination_enrollment_id'=>18],
+        ] as $change) {
+            Assert::same(false,Snapshot::ownerEvidenceMatches(
+                $lots,array_replace($proof,$change)+['consent_verified'=>true],17
+            ));
+        }
+        Assert::same(false,Snapshot::ownerEvidenceMatches($lots,['consent_verified'=>true],17));
+    }
+
     public function testReceiptRootRequiresExactCompleteAncestry(): void
     {
         $root=['root_movement_uuid'=>'00000000-0000-4000-8000-000000000001',
