@@ -39,7 +39,94 @@ final class PendingRefundCourseChange
         return ['decision'=>$decision,'reserved'=>$reserved,'kept'=>max(0,$surplus)-$reserved];
     }
 
-    /** Re-read the approved event under lock. No HTTP entry, commit or transfer. */
+    /** FAC044 command for the ordinary change BEFORE any monetary debit.
+     * The owner has reread the durable approval and validated the complete
+     * transfer partition, roots and WEB baseline under both FLOW locks.
+     * Only the undecided/return part stays at origin; retained excess moves
+     * with the transfer. No browser preview or new fiscal decision here.
+     */
+    public static function beforeTransferCommand(string $event,string $actor,array $a): ?array
+    {
+        if (!self::uuid($event) || trim($actor)==='' || ($a['event']??null)!==$event
+            || ($a['actor']??null)!==$actor || ($a['origin_kind']??null)!=='COURSE_CHANGE'
+            || ($a['approved']??null)!==true || ($a['fiscal_resolved']??null)!==true
+            || ($a['requires_invoice_scope']??null)!==false
+            || !is_int($a['origin']??null) || $a['origin']<=0
+            || !is_int($a['destination']??null) || $a['destination']<=0 || $a['origin']===$a['destination']
+            || (array_key_exists('consent',$a) && !is_bool($a['consent']))
+            || !is_array($a['amounts']??null) || !is_array($a['reserve_parts']??null)
+            || count($a['reserve_parts'])>256) {
+            throw new \DomainException('Unverified course change surplus');
+        }
+        $plan=self::split($a['amounts'],$a['consent']??false);
+        $lots=[];$sum=0;
+        foreach ($a['reserve_parts'] as $lot=>$cents) {
+            if (!self::uuid($lot) || !is_int($cents) || $cents<=0 || $cents>$plan['reserved']-$sum)
+                throw new \DomainException('Invalid surplus allocation');
+            $lots[$lot]=['enrollment_id'=>$a['origin'],'cents'=>$cents];
+            $sum+=$cents;
+        }
+        if ($sum!==$plan['reserved']) throw new \DomainException('Incomplete surplus allocation');
+        if ($lots===[]) return null;
+        if (!self::uuid($a['case_id']??null) || !is_string($a['actor_name']??null)
+            || trim($a['actor_name'])==='' || !is_array($a['display']??null)
+            || !is_array($a['grants']??null) || $a['grants']===[]) {
+            throw new \DomainException('Missing FAC044 case identity');
+        }
+        // The original actor must be able to recover the immutable case
+        // through the existing FAC044 ACL after an uncertain response.
+        $actors=[];$access=false;
+        foreach ($a['grants'] as $grant) {
+            if (!is_array($grant) || !is_string($grant['actor_id']??null)
+                || trim($grant['actor_id'])==='' || isset($actors[$grant['actor_id']])
+                || !is_bool($grant['manage']??null) || !is_bool($grant['decide']??null))
+                throw new \DomainException('Invalid FAC044 grant');
+            $actors[$grant['actor_id']]=true;
+            if ($grant['actor_id']===$actor && ($grant['manage']||$grant['decide'])) $access=true;
+        }
+        if (!$access) throw new \DomainException('Missing FAC044 actor access');
+        $display=$a['display'];
+        unset($display['notes']);
+        $display['origin']='Canvi de curs';
+        $display['kept_at_origin_cents']=0;
+        $display['destination_enrollment_id']=$a['destination'];
+        ksort($display,SORT_STRING);ksort($lots,SORT_STRING);
+        return ['case_id'=>$a['case_id'],'origin_key'=>'CANVI:'.$event,'actor_name'=>$a['actor_name'],
+            'display'=>$display,'lots'=>$lots,'grants'=>$a['grants'],'decision'=>$plan['decision']];
+    }
+
+    /** New ordinary change only. The caller owns the outer savepoint that
+     * covers this reservation, the existing transfer writer and PREPARE.
+     * An already committed change must go through original-case recovery,
+     * never this entry. No transaction boundary or WEB mutation here.
+     */
+    public function reserveBeforeTransfer(string $event,string $actor,array $approval,callable $commercialEvidence): ?string
+    {
+        if (getenv('SIF_ENV')!=='development' || !$this->db->inTransaction()
+            || $this->db->getAttribute(PDO::ATTR_ERRMODE)!==PDO::ERRMODE_EXCEPTION)
+            throw new \LogicException('Owning DEV SIF transaction required');
+        $command=self::beforeTransferCommand($event,$actor,$approval);
+        if ($command===null) return null;
+        SensitiveDiscountPaymentFence::lockAndAssertIds($this->db,[$approval['origin'],$approval['destination']]);
+        $queue=new PendingRefundCases($this->db);
+        if ($queue->reservations($approval['origin'])!==[])
+            throw new \DomainException('REVIEW: existing source reservation');
+        $id=$queue->reserveDirect($command['case_id'],$command['origin_key'],$actor,$command['actor_name'],
+            $command['display'],$command['lots'],$command['grants'],$command['decision'],$commercialEvidence);
+        $current=$queue->reservations($approval['origin']);ksort($current,SORT_STRING);
+        $expected=array_map(static fn(array $part):int=>$part['cents'],$command['lots']);
+        if (!$this->db->inTransaction() || $id!==$command['case_id'] || $current!==$expected)
+            throw new \DomainException('REVIEW: surplus reservation differs');
+        return $id;
+    }
+
+    private static function uuid(mixed $v):bool
+    {
+        return is_string($v) && preg_match('/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/D',$v)===1;
+    }
+
+    /** Legacy post-transfer receptor; not used by the ordinary #2112 pre-debit handoff.
+     * Re-read the approved event under lock. No HTTP entry, commit or transfer. */
     public function reserve(string $event,string $actor,callable $readApproved,callable $commercialEvidence): ?string
     {
         if (getenv('SIF_ENV')!=='development' || !$this->db->inTransaction()
