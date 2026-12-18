@@ -436,3 +436,24 @@ Candidat DEV, PENDENT VALIDACIÓ FISCAL. Complementa el contracte del 14/12. El 
 Contracte tècnic proposat per a un publicador privat autoritzat, encara sense connexió operativa. Directori sif/private/cancellation-evidence fora del DocumentRoot, sense escriptura per part del procés lector. Nom base SHA-256 hexadecimal dels bytes de request_id. Fitxer .lock estable i fitxer .json amb quatre cadenes quote, quote_signature, owners, owners_signature. Els dos documents són cadenes JSON exactes, amb signatures base64 segons 14/12. Màxim 3 MiB per parell. El publicador ha de mantenir LOCK_EX al mateix .lock mentre substitueix atòmicament el parell o retira el .json per revocació. No eliminar ni substituir el .lock. Evitar la restauració de versions revocades. Només vàlid amb tots els participants al mateix sistema de fitxers amb flock fiable. El lector manté LOCK_SH sense espera des d'abans de llegir fins al retorn de l'executor, inclòs el commit. Absència, contenció, caducitat, substitució del parell en memòria o signatura incorrecta impedeixen aquesta execució. No hi ha consulta externa de revocacions ni garantia si un escriptor ignora el protocol.
 
 PASS PHP 8.3 WASM, sif/tests/current-enrollment-evidence-1986.php amb claus efímeres, directori temporal i executor simulat. Prova conjunta local sobre còpia de cancellation-2008-reservation.php #2113 c82cf361 amb #2181 6aebbdbb i #2182 18e97896. Adaptació SQLite local amb taules de control buides, sense FOR UPDATE NOWAIT i amb els serveis de projecció i descompte sensible, FLOW i snapshot simulats, aprovació i factures sintètiques. PASS quatre tractaments, rollback, replay, saldo desfasat, retirada i alteració. Còpia conjunta fora del repositori. No valida concurrència, MySQL8, revocació externa ni hosting. Falten publicador i fonts autoritzades, aprovació real i connexió al coordinador. Cap activació, desplegament o canvi a altres branques. NO GO.
+
+
+## Addenda normativa — 18/12/2026: titularitat i consentiment per operació
+
+Aquesta addenda preval sobre les exigències de consentiment de destí dels apartats anteriors exclusivament quan l'operació és un canvi de curs autoritzat (#2112). Els apartats anteriors es conserven com a historial tècnic; no acrediten la implementació del nou contracte.
+
+- La titularitat econòmica independent continua sent obligatòria per lot, arrel física, matrícula, import residual exacte i destí. L'assumpció de deute pendent (#2179) no acredita la titularitat dels cobraments previs.
+- Separar titularitat i consentiment en `TransitionalEnrollmentCommercialEvidence`, `verifiedOwner()` i el contracte de `verified_lots`. El consentiment absent no invalida per si sol un lot acreditat en un canvi de curs; en altres operacions es mantenen els requisits vigents. No inferir titularitat d'un consentiment, DNI, receptor fiscal o pagador declarat.
+- La política d'operació prové del context autoritzat del servidor, no del navegador ni d'un callback que pugui escollir l'excepció. Operació desconeguda o evidència insuficient: REVIEW, sense efectes. El destí exacte i l'autorització de l'operació continuen sent obligatoris.
+- El guard de traspàs conserva protecció comercial, conciliació, locks, reserves FAC044, procedència, imports i idempotència. En traspàs individual, contrastar l'UUID retornat amb el moviment recuperat per idempotència, igual que en multiarrel. No alliberar reserves per esquivar el guard.
+- Baixes (#2113), devolucions V5, settlement (#2180) i reserves (#2181) mantenen les seves garanties; cap excepció general de consentiment. No crear cobrament, factura, saldo o compensació ficticis.
+
+### Acceptació pendent del nou contracte
+
+- [ ] Canvi de curs autoritzat amb titularitat acreditada i sense consentiment: no bloquejar exclusivament per absència de consentiment.
+- [ ] Titularitat absent, residual divergent, destí incorrecte o política no autoritzada: REVIEW sense escriptures, encara que hi hagi consentiment.
+- [ ] Altres operacions: regressió dels requisits de consentiment i autorització existents.
+- [ ] Traspàs individual i multiarrel: replay exacte, UUID divergent rebutjat, rollback i reserves preservades.
+- [ ] Contrastar consumidors #2112/#2113/#2179/#2180/#2181 i executar regressions PHP, MySQL8 i concurrència abans d'activar.
+
+Estat: contracte documental actualitzat; implementació i proves no certificades per aquesta addenda. DRAFT / NO GO. Sense merge, deploy, DDL, flags, AEAT ni motor definitiu.
