@@ -94,6 +94,28 @@ final class TransitionalEnrollmentFundTransferGuardTest
         Assert::same($original,Guard::batchChildren($payload,$parts,$roots));
     }
 
+    public function testSingleTransferMustMatchPersistedIdentityAndReplayState(): void
+    {
+        $row=['UUID_MOVEMENT'=>self::A];
+        Guard::assertSingleTransferIdentity($row,['uuid_movement'=>self::A,'idempotency_reused'=>false],false);
+        Guard::assertSingleTransferIdentity($row,['uuid_movement'=>self::A,'idempotency_reused'=>true],true);
+        foreach ([
+            [$row,['uuid_movement'=>self::B,'idempotency_reused'=>false],false],
+            [$row,['idempotency_reused'=>false],false],
+            [$row,['uuid_movement'=>self::A],false],
+            [$row,['uuid_movement'=>self::A,'idempotency_reused'=>true],false],
+            [$row,['uuid_movement'=>self::A,'idempotency_reused'=>false],true],
+            [$row,['uuid_movement'=>self::A,'idempotency_reused'=>1],true],
+            [[],['uuid_movement'=>self::A,'idempotency_reused'=>false],false],
+            [['UUID_MOVEMENT'=>'invalid'],['uuid_movement'=>'invalid','idempotency_reused'=>false],false],
+        ] as [$persisted,$result,$replay]) {
+            $failed=false;
+            try { Guard::assertSingleTransferIdentity($persisted,$result,$replay); }
+            catch (\DomainException) { $failed=true; }
+            Assert::same(true,$failed);
+        }
+    }
+
     public function testSameTotalDoesNotAuthorizeDifferentLot(): void
     {
         foreach ([
