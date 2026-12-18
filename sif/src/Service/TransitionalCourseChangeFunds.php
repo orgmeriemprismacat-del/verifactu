@@ -310,7 +310,8 @@ final class TransitionalCourseChangeFunds
         // requires its existing PREPARE. It does not backfill or create holds.
         $result=$this->guard->transferBatchAndPrepareProjectionInTransaction($sif,$p['input'],
             $p['parts'],$p['roots'],$commercialEvidence,$p['baseline'],$audit,$web,
-            self::ownershipContext($a,$origin,$destination));
+            self::ownershipContext($a,$origin,$destination)+['original_approval'=>$a,
+                'academic_handoff'=>$academicHandoff,'academic_ack'=>$academicAck]);
         if (($result['idempotency_reused']??null)!==true || !is_array($result['projection']??null))
             throw new \DomainException('REVIEW: expected committed monetary replay');
         $plan=self::assertRecoveryPlan($p,$result['projection']);

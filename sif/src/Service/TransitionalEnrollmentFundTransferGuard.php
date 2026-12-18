@@ -51,6 +51,7 @@ final class TransitionalEnrollmentFundTransferGuard
             if (str_starts_with((string)($existing['CORRELATION_ID']??''),'UC006|BATCH|')) {
                 throw new \DomainException('REVIEW: operation key already used by batch');
             }
+            $this->assertReplayAuthorization($db,$existing,$payload,$expected,null,$courseChangeContext);
             // Validate the persisted lot plan before any legacy replay can try to
             // reconstruct provenance. An already committed result is not a new debit.
             $this->assertPersistedPlan($db, (string)$existing['UUID_MOVEMENT'], $expected);
@@ -113,6 +114,74 @@ final class TransitionalEnrollmentFundTransferGuard
     }
 
     /**
+     * Replay must bind to the original durable UC071 approval, independently
+     * of the current remaining lots or current WEB payment. The anchor key
+     * is shared with the event: omitting the context cannot bypass this check.
+     * The owner still verifies academic state and PAY; no new debit is authorized.
+     */
+    private function assertReplayAuthorization(PDO $db,array $movement,array $payload,array $parts,
+        ?array $rootsByLot,?array $context):void
+    {
+        $events=new \Prisma\Sif\Repository\CourseChangeRepository(new UuidGenerator());
+        $row=$events->findByIdempotencyKey($db,$payload['idempotency_key'],true);
+        $approval=self::assertReplayApproval($row,$movement,$payload,$parts,$rootsByLot,$context);
+        if ($approval===null) return;
+        // Recheck the locked event and its immutable phase history. Never call
+        // the availability reader on an already consumed receipt.
+        TransitionalCourseChangeEventBinding::assertLocked($db,$approval,$approval['event'],$approval['actor'],
+            $payload['id_insc_origin'],$payload['id_insc_destination'],
+            $context['academic_handoff']??false,$context['academic_ack']??false);
+    }
+
+    /** Pure comparison used by both replay paths; no PDO or availability. */
+    public static function assertReplayApproval(?array $row,array $movement,array $payload,array $parts,
+        ?array $rootsByLot,?array $context):?array
+    {
+        $courseEvent=$row!==null && (($row['ECONOMIC_ACTION']??null)==='TRANSITIONAL_FUNDS'
+            || ($row['REASON']??null)==='TRANSITIONAL_2007'
+            || str_starts_with((string)($row['CORRELATION_ID']??''),'UC071|TRANSITIONAL|'));
+        if (!$courseEvent && $context===null) return null;
+        if (!$courseEvent || $context===null || !is_array($context['original_approval']??null))
+            throw new \DomainException('REVIEW: original course change authorization required on replay');
+        $approval=$context['original_approval'];
+        $origin=$payload['id_insc_origin'];$destination=$payload['id_insc_destination'];
+        $event=$approval['event']??null;$actor=$approval['actor']??null;
+        $academic=$context['academic_handoff']??false;$ack=$context['academic_ack']??false;
+        if (!is_string($event)||!is_string($actor)||!is_bool($academic)||!is_bool($ack)||($ack&&!$academic))
+            throw new \DomainException('REVIEW: invalid original course change replay context');
+        $plan=TransitionalCourseChangeFunds::approvedPartition($approval,$event,$actor,$origin,$destination);
+        $expected=(new EnrollmentFundTransferPayloadBuilder())->build($plan['input']);
+        if ($event===$expected['uuid_operation'])
+            throw new \DomainException('REVIEW: event and monetary operation must remain distinct');
+        foreach (['idempotency_key','id_insc_origin','id_insc_destination','uuid_operation','amount'] as $field) {
+            if (($payload[$field]??null)!==$expected[$field])
+                throw new \DomainException('REVIEW: replay differs from original approved transfer');
+        }
+        if (($movement['IDEMPOTENCY_KEY']??null)!==$expected['idempotency_key']
+            ||($movement['UUID_OPERATION']??null)!==$expected['uuid_operation']
+            ||($movement['MOVEMENT_TYPE']??null)!=='INTERNAL_TRANSFER'
+            ||(string)($movement['ID_INSC_ORIGEN']??'')!==(string)$origin
+            ||(string)($movement['ID_INSC_DESTI']??'')!==(string)$destination)
+            throw new \DomainException('REVIEW: committed movement differs from original authorization');
+        $originalContext=['operation'=>'COURSE_CHANGE','uuid_event'=>$event,
+            'uuid_operation'=>$expected['uuid_operation'],
+            'authorization_ref'=>'uc071:'.TransitionalCourseChangeEventBinding::digest($approval),
+            'source_enrollment_id'=>$origin,'destination_enrollment_id'=>$destination,
+            'source_idpag'=>$plan['baseline'][$origin]['idpag'],
+            'destination_idpag'=>$plan['baseline'][$destination]['idpag']];
+        self::assertCourseChangeBinding(['course_change_authorization'=>$originalContext],$payload,$context);
+        TransitionalCourseChangeEventBinding::assertRow($row,$approval,$event,$actor,$origin,$destination,$academic,$ack);
+        self::assertSamePlan($plan['parts'],$parts);
+        if ($rootsByLot===null) {
+            self::assertSingleRootPlan($parts,$plan['roots']);
+        } else {
+            $originalRoots=$plan['roots'];ksort($originalRoots,SORT_STRING);ksort($rootsByLot,SORT_STRING);
+            if ($rootsByLot!==$originalRoots) throw new \DomainException('REVIEW: original receipt roots differ');
+        }
+        return $approval;
+    }
+
+    /**
      * Atomic operation over multiple verified receipt roots. Caller holds the
      * established CURS/WEB locks and an owning SIF transaction; projection and
      * fiscal decision are the caller's responsibility. The whole plan must be
@@ -156,6 +225,9 @@ final class TransitionalEnrollmentFundTransferGuard
         $replay=$anchor!==null;
         if (($replay && $prior!==$keys) || (!$replay && $prior!==[])) {
             throw new \DomainException('REVIEW: partial or changed batch identity');
+        }
+        if ($replay) {
+            $this->assertReplayAuthorization($db,$anchor,$payload,$expected,$rootsByLot,$courseChangeContext);
         }
         if (!$replay) {
             (new TransitionalEnrollmentPaymentProjection())->assertNoPending($db,[$origin,$destination]);
