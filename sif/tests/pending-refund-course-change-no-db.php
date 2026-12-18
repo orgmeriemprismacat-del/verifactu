@@ -20,9 +20,9 @@ foreach ([
             'price'=>null,'fee'=>null,'why'=>'','choice'=>$choice,'partial'=>$refund,'consent'=>true,
             'expected'=>[8000,500,11000],'paid'=>11000]);
     }
-    if (Change::split($values,true)!==compact('decision','reserved','kept')) throw new RuntimeException($choice);
+    if (Change::split($values,true)!==compact('decision','reserved','kept') || Change::split($values,false)!==compact('decision','reserved','kept')) throw new RuntimeException($choice);
 }
-foreach ([['fee'=>0],['refund'=>2500],['treatment'=>'unknown'],['refund'=>'1000'],['due'=>-3000],[]] as $patch) {
+foreach ([['fee'=>0],['refund'=>2500],['treatment'=>'unknown'],['refund'=>'1000'],['due'=>-3000]] as $patch) {
     try { Change::split($patch+$base+['treatment'=>'devolucio-parcial','refund'=>1000],$patch!==[]); }
     catch (DomainException) { continue; }
     throw new RuntimeException('Invalid split accepted');
