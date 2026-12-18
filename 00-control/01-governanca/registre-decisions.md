@@ -18,6 +18,12 @@ Meriem aprova expressament a la conversa de #2179 implementar dins la mateixa PR
 
 Meriem aprova a la conversa de la PR #2179 aplicar Consulta-alumne-Pagador-v2.html en mode transitori. Per conservar el context de la matrícula i evitar exposar les dades fiscals de l’alumne, s’integra a Informació > Pagament en lloc d’una pantalla separada. Es distingeixen accés OTP, assumpció del pendent i proposta de facturació. Les dades recuperades són editables per matrícula. Modificar el directori requereix selecció expressa i autorització independent. Correu amb Template.php original. Es conserven historial, revocació, cobraments i factures emeses. Abast DEV CURS individual. Sense autorització de desplegament ni activació. Vegeu el dossier INTRA-DEV-2006-V3-2026-12-12.
 
+## 2026-12-12 · DEC-INTRA-2178-V5-2026-12-12-01 · Gestió de devolucions
+
+ACORDADA expressament per Meriem. FAC-044, mode transitori [#2177](https://github.com/orgmeriemprismacat-del/verifactu/issues/2177), [#2178](https://github.com/orgmeriemprismacat-del/verifactu/issues/2178), [PR #2181](https://github.com/orgmeriemprismacat-del/verifactu/pull/2181). V5 manté indicadors, llistat i menú lateral V3 per veure la càrrega de Gestió mentre es filtra, amb blau, icones i pestanyes de Consulta alumne V4. Alternatives descartades: grups desplegables V4 i aparença V3. Modal ampli, factures planes, historial, parcial/total, Redsys/transferència i justificant per moviment. Cap autorització d'activar operativa, permisos o fiscalitat. [Abast i comprovació](../../documentacio/07-operacio-i-desplegaments/INTRA-DEV-DEVOLUCIONS-PENDENTS-2178.md).
+
+---
+
 ## DEC-INTRA-2006-V3-20261212-01 · Consulta alumne DEV · 12/12/2026
 
 Aprovació expressa de Meriem a la conversa de #2179 sobre Consulta-alumne-DEV-v3.html. Combinar A/B/C per reduir la càrrega visual. Mantenir la cerca original simple i avançada, targetes plegables amb recompte per secció, accions compactes amb color, quatre pestanyes i Gestió de diners contextual. Es descarten el filtre local substitutiu, la barra duplicada de comptadors i els botons grans repetits. Conservar les funcions i permisos reals de la branca #1956, sense publicar les dades de mostra.

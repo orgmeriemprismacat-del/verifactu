@@ -94,6 +94,19 @@ final class NotificationAudienceResolver
      */
     public static function usersAllowedByApartat(mysqli $db, string $route = '/notificacions/'): array
     {
+        if ($route !== '/notificacions/') throw new DomainException('Unknown notification route');
+        return self::readersForSection($db, $route);
+    }
+
+    /** FAC-044 additionally requires a live per-case grant from SIF. */
+    public static function pendingRefundReaders(mysqli $db): array
+    {
+        return array_values(array_intersect(self::usersAllowedByApartat($db),
+            self::readersForSection($db, '/gestio/devolucions/')));
+    }
+
+    private static function readersForSection(mysqli $db, string $route): array
+    {
         $acl = self::readSectionAcl($db, $route, 'ROLS_VISUALITZAR');
         if ($acl === '') {
             throw new DomainException('Notifications section has no configured reader roles');
@@ -163,7 +176,8 @@ final class NotificationAudienceResolver
     /** Exact catalog row; never infer privileges from a URL, env or caller role. */
     private static function readSectionAcl(mysqli $db, string $route, string $column): string
     {
-        if ($route !== '/notificacions/' || !in_array($column, ['ROLS_VISUALITZAR','ROLS_EDITAR'], true)) {
+        $refundReader = $route === '/gestio/devolucions/' && $column === 'ROLS_VISUALITZAR';
+        if (!$refundReader && ($route !== '/notificacions/' || !in_array($column, ['ROLS_VISUALITZAR','ROLS_EDITAR'], true))) {
             throw new DomainException('Unknown notification section policy');
         }
         $stmt = $db->prepare('SELECT ' . $column . ' FROM apartats WHERE URL = ? LIMIT 2');
