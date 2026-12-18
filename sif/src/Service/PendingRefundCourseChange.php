@@ -53,12 +53,11 @@ final class PendingRefundCourseChange
             || ($a['requires_invoice_scope']??null)!==false
             || !is_int($a['origin']??null) || $a['origin']<=0
             || !is_int($a['destination']??null) || $a['destination']<=0 || $a['origin']===$a['destination']
-            || (array_key_exists('consent',$a) && !is_bool($a['consent']))
             || !is_array($a['amounts']??null) || !is_array($a['reserve_parts']??null)
             || count($a['reserve_parts'])>256) {
             throw new \DomainException('Unverified course change surplus');
         }
-        $plan=self::split($a['amounts'],$a['consent']??false);
+        $plan=self::split($a['amounts']);
         $lots=[];$sum=0;
         foreach ($a['reserve_parts'] as $lot=>$cents) {
             if (!self::uuid($lot) || !is_int($cents) || $cents<=0 || $cents>$plan['reserved']-$sum)
