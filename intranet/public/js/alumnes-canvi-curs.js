@@ -240,7 +240,7 @@
         const choice=field(excess,'Tractament de l’excés','select');
         values(choice,[['KEEP','Conservar a la nova inscripció'],['REFUND_ALL','Sol·licitar devolució total'],
             ['REFUND_PART','Sol·licitar devolució parcial'],['DECIDE_LATER','Decidir més endavant']],'Tria el tractament');
-        const partial=field(excess,'Import a retornar (€)'),consent=field(excess,'Consta l’acord de conservació','input','checkbox');
+        const partial=field(excess,'Import a retornar (€)');
         [price,fee,partial].forEach(el=>{el.inputMode='decimal';el.maxLength=11;});
         const extraText=E('p'); excess.append(extraText);
         const bills=block(amount,''),effects=block(editor,'cc-paper');
@@ -249,7 +249,7 @@
         const retry=button(destination,'Torna a consultar',load);
         function resetPrices() {
             price.value=why.value=fee.value=partial.value='';
-            consent.checked=false; choice.value='KEEP'; adjust.open=false;
+            choice.value='KEEP'; adjust.open=false;
         }
         function invalidate() {
             version++; preparing=false; t=p=preflight=snapshot=null;
@@ -357,13 +357,13 @@
                 ['Variació',money(delta)],['Tarifa ordinària',money(p.standard_cents)],['Fraccionat',s.legacy_projection.split===true?'Sí':s.legacy_projection.split===false?'No':'Per revisar']]);
             if(changed)row(figures,'Ajust · '+why.value.trim(),money(value-auto));
             if(due<0 && !Array.isArray(s.refunds)) figures.append(E('p','alert alert-warning','No s’han pogut contrastar les devolucions. Excés orientatiu, pendent de conciliació.'));
-            const part=choice.value==='REFUND_PART',keep=part||choice.value==='KEEP';
-            excess.hidden=due>=0; partial.parentElement.hidden=!part; consent.parentElement.hidden=!keep;
+            const part=choice.value==='REFUND_PART';
+            excess.hidden=due>=0; partial.parentElement.hidden=!part;
             const n=part&&due<0?cents(partial.value):0;
             const validPartial=!part||due>=0||(n>0&&n< -due);
             extraText.textContent=part&&validPartial&&due<0?'Es conservaran '+money(-due-n)+'.':'';
             const draft={version:snapshot,kind:Number(kind.value),reason:reason.value.trim(),notes:notes.value.trim(),skip:skip.checked,
-                price:value,fee:cost,why:changed?why.value.trim():'',choice:choice.value,partial:n,consent:consent.checked,
+                price:value,fee:cost,why:changed?why.value.trim():'',choice:choice.value,partial:n,
                 expected:[auto,defaultFee,p.origin_price_cents],paid};
             documents(bills,s,t,p,draft,{price:value,fee:cost,paid,due,adjustment:auto-value},preflight);
             effects.append(E('h3','','Efectes del canvi'));
@@ -379,7 +379,7 @@
             if(changed && !why.value.trim() && !adjust.open) adjust.open=true;
             const error=s.original_context.legacy_debtor_alert?'Cal regularitzar el deute.':!draft.reason?'Indica el motiu del canvi.':
                 changed&&!draft.why?'Justifica l’ajust d’A pagar.':!validPartial?'Revisa el retorn parcial.':
-                due<0&&(!choice.value||(keep&&!consent.checked))?'Tria el tractament i acredita l’acord si es conserven diners.':'';
+                due<0&&!choice.value?'Tria el tractament de l’excés.':'';
             msg.textContent=error;
             go.disabled=!!error||preparing;
             return error?null:draft;
@@ -388,11 +388,10 @@
             if(preparing){version++;preparing=false;}
             if(event.target===kind)fee.value='';
             if([price,fee,kind,choice].includes(event.target))partial.value='';
-            if([price,fee,kind,choice,partial].includes(event.target))consent.checked=false;
             calculate();
         }
         [reason,notes,price,fee,why,partial].forEach(e=>e.oninput=edit);
-        [kind,choice,consent,skip].forEach(e=>e.onchange=edit);
+        [kind,choice,skip].forEach(e=>e.onchange=edit);
         function preview() {
             const d=calculate();
             if(!d||preparing)return;
