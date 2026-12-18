@@ -19,10 +19,15 @@ final class TransitionalEnrollmentFundSnapshot
      * The owner/protection reader must use authoritative evidence in the owning
      * transaction, never browser fields or DNI/fiscal recipient alone. It returns
      * web_cents, protected_cents (null when unknown), and verified_lots (map of
-     * exact movement UUID => true only with proven economic ownership/consent).
+     * exact movement UUID => true only with proven economic ownership and
+     * satisfaction of the server-authorized operation's consent policy).
      * For a transfer, the reader receives the destination enrollment as fourth
      * argument and must return verified_destination_enrollment_id bound to it.
-     * Each verified_lots entry then attests both source ownership and destination consent.
+     * Each verified_lots entry attests source and destination economic ownership.
+     * Destination consent remains required by default; only an independently
+     * authorized course change for the exact source/destination scope may omit it.
+     * The evidence producer selects that policy, never the snapshot or HTTP data.
+     * Missing or non-boolean lot attestations remain unverified (fail closed).
      * Caller must maintain the established CURS/WEB lock order and transaction.
      */
     public function read(PDO $db, int $enrollment, callable $commercialEvidence, ?int $destination = null): array
