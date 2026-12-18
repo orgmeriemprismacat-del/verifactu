@@ -14,7 +14,13 @@ final class TransitionalCourseChangeDestinationLink
     /** The request is built by the private communication worker from its approved recipient. */
     public static function assertScope(array $context,array $request):void
     {
-        $due=($context['price_cents']??0)+($context['fee_cents']??0)-($context['destination_paid_cents']??0);
+        foreach (['price_cents','fee_cents','destination_paid_cents'] as $k) {
+            if (!is_int($context[$k]??null)||$context[$k]<0||$context[$k]>999999999999)
+                throw new \DomainException('REVIEW: invalid destination notice amount');
+        }
+        if (!is_string($context['event']??null)||preg_match('/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/D',$context['event'])!==1)
+            throw new \DomainException('REVIEW: invalid destination notice event');
+        $due=$context['price_cents']+$context['fee_cents']-$context['destination_paid_cents'];
         if (($context['schema']??null)!=='UC071_TRANSITIONAL_NOTICE_CONTEXT_V1'
             ||!is_int($context['destination']??null)||$context['destination']<1
             ||!is_int($context['destination_idpag']??null)||$context['destination_idpag']<1
