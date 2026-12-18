@@ -202,6 +202,18 @@ namespace {
     foreach (array_keys($changeProof) as $field)
         $ok(!str_starts_with($field,'consent_'));
     $ok($change($sif,$web,$lot,$root,$source,null)===$sourceProof);
+
+    // Cross-branch contract: ownership verification is independent of consent.
+    // The legacy transfer verifier must still reject this proof.
+    $ok(Shared::verifiedEconomicOwner($lot,$root,$source,$changeTarget,$changeProof)===$owner);
+    $ok(Shared::verifiedOwner($lot,$root,$source,$changeTarget,$changeProof)===null);
+    foreach (['destination_enrollment_id'=>44,'destination_idpag'=>29,
+        'destination_owner_key'=>str_repeat('b',64),'uuid_payment'=>$invoice,
+        'remaining_cents'=>3999,'current_idpag'=>28] as $field=>$value) {
+        $ok(Shared::verifiedEconomicOwner($lot,$root,$source,$changeTarget,
+            [$field=>$value]+$changeProof)===null);
+    }
+
     foreach ([['enrollment_id'=>42,'idpag'=>28],['enrollment_id'=>43,'idpag'=>27],
         ['enrollment_id'=>'43','idpag'=>28],['enrollment_id'=>43,'idpag'=>'28'],
         ['enrollment_id'=>0,'idpag'=>28],['enrollment_id'=>43,'idpag'=>0],
@@ -363,6 +375,37 @@ namespace {
     $ok($view['verified_lots']===[$lot=>true]&&$view['verified_destination_enrollment_id']===43);
     try {Funds::commercialEvidence($web,['protection'=>$protection]);throw new RuntimeException('Expected composition rejection');}
     catch (LogicException $e) {$ok(true);}
+    // Exercise all three compositions through the original shared adapter.
+    $changeFactoryConfig=$changeConfig+['protection'=>$protection];
+    $eventContext=['uuid_event'=>'12345678-1234-4234-8234-123456789abc',
+        'uuid_operation'=>'12345678-1234-4234-8234-123456789abd'];
+    $decision=['operation'=>'COURSE_CHANGE','authorized'=>true,'authorization_ref'=>'change:42:43',
+        'source_enrollment_id'=>42,'source_idpag'=>27,
+        'destination_enrollment_id'=>43,'destination_idpag'=>28]+$eventContext;
+    $authorize=static fn()=>$decision;
+    $expectFailure(static fn()=>Funds::commercialEvidence($web,$changeFactoryConfig),LogicException::class);
+    $readChange=static fn($authorization,$context)=>Funds::commercialEvidence(
+        $web,$changeFactoryConfig,$authorization,$context)($sif,42,[$lot=>$root],43);
+    $changeView=$readChange($authorize,$eventContext);
+    $ok($changeView['verified_lots']===[$lot=>true]
+        &&$changeView['verified_destination_enrollment_id']===43
+        &&($changeView['course_change_authorization']['uuid_event']??null)===$eventContext['uuid_event']);
+    foreach (['authorized'=>false,'destination_enrollment_id'=>44,'destination_idpag'=>29,
+        'source_enrollment_id'=>44,'source_idpag'=>29,'uuid_event'=>$eventContext['uuid_operation'],
+        'uuid_operation'=>$eventContext['uuid_event'],'operation'=>'REFUND'] as $field=>$value) {
+        $denied=$readChange(static fn()=>[$field=>$value]+$decision,$eventContext);
+        $ok($denied['verified_lots']===[$lot=>false]&&!isset($denied['course_change_authorization']));
+    }
+    $denied=$readChange($authorize,null);
+    $ok($denied['verified_lots']===[$lot=>false]&&!isset($denied['course_change_authorization']));
+    $unapproved=Funds::commercialEvidence($web,
+        ['ownership_receipt_approval'=>static fn()=>false]+$changeFactoryConfig,$authorize,$eventContext);
+    $ok($unapproved($sif,42,[$lot=>$root],43)['verified_lots']===[$lot=>false]);
+    $receiptOnlyAdapter=Funds::commercialEvidence($web,$sourceOnlyConfig+['protection'=>$protection]);
+    $ok($receiptOnlyAdapter($sif,42,[$lot=>$root])['verified_lots']===[$lot=>true]);
+    $ok($receiptOnlyAdapter($sif,42,[$lot=>$root],43)['verified_lots']===[$lot=>false]);
+    $legacyWithoutConsent=Funds::commercialEvidence($web,$canonical+['protection'=>$protection]);
+    $ok($legacyWithoutConsent($sif,42,[$lot=>$root],43)['verified_lots']===[$lot=>false]);
     $GLOBALS['receipt_error']=true;$ok($run()===[]);$GLOBALS['receipt_error']=false;
     $ok(Funds::verifiedReceiptReader(static fn()=>false)($sif,$web,$lot,$root,$source)===[]);
     $ok(Funds::verifiedReceiptReader(static fn()=>1)($sif,$web,$lot,$root,$source)===[]);

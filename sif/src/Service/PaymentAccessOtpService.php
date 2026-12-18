@@ -210,7 +210,7 @@ final class PaymentAccessOtpService
             $document = '';
             $kind = 'PAGADOR_AUTORITZAT';
         }
-        if ($requireBrowser && $source==='CURS') $this->assertInvitation($claims,$uuid);
+        $version=$requireBrowser && $source==='CURS' ? $this->assertInvitation($claims,$uuid) : null;
         if ($name === '' || strlen($name) > 150
             || !filter_var($email, FILTER_VALIDATE_EMAIL)
             || strlen($email) > 254) {
@@ -219,33 +219,41 @@ final class PaymentAccessOtpService
         return [
             'source' => $source, 'uuid' => $uuid, 'kind' => $kind, 'name' => $name,
             'email' => $email, 'email_hash' => hash('sha256', $email),
-            'document' => $document,
+            'document' => $document, 'invitation_seq' => $version,
         ];
     }
 
     public static function admitInvitation(PDO $db,int $order,string $token):void
     {
-        $uuid=CoursePayerEvents::admit($db,$order,$token);
-        if ($uuid===null) return;
+        $event=CoursePayerEvents::admitVersion($db,$order,$token);
+        if ($event===null) return;
+        $uuid=$event['authorization_uuid'];
         self::openSession();
         try {
-            $_SESSION['payer_version'][$order]=[$uuid,time()+1800];
+            $previous=$_SESSION['payer_version'][$order]??[];
+            $version=(int)$event['seq'];
+            if (($previous[2]??null)!==$version || ($previous[0]??null)!==$uuid || ($previous[1]??0)<=time()) {
+                $state=$_SESSION[self::SESSION_KEY]??[];
+                if (($state['idpag']??null)===$order && ($state['source']??'CURS')==='CURS') unset($_SESSION[self::SESSION_KEY]);
+            }
+            $_SESSION['payer_version'][$order]=[$uuid,time()+1800,$version];
         } finally {session_write_close();}
     }
 
-    private function assertInvitation(array $claims,string $uuid):void
+    private function assertInvitation(array $claims,string $uuid):?int
     {
-        if (getenv('SIF_ENV')!=='development') return;
+        if (getenv('SIF_ENV')!=='development') return null;
         $r=CoursePayerEvents::current($this->sif,$claims['idpag']);
-        if (!$r) return;
+        if (!$r) return null;
         $owned=session_status()!==PHP_SESSION_ACTIVE;
         if ($owned) self::openSession();
         try {
             $grant=$_SESSION['payer_version'][$claims['idpag']]??[];
             if ((int)$r['enrollment_id']!==$claims['id_insc'] || $uuid!==$r['authorization_uuid']
-                || ($grant[0]??null)!==$uuid || ($grant[1]??0)<=time()) {
+                || ($grant[0]??null)!==$uuid || ($grant[1]??0)<=time() || ($grant[2]??null)!==(int)$r['seq']) {
                 throw new \RuntimeException('PAYMENT_OTP_LINK_REVOKED',403);
             }
+        return (int)$r['seq'];
         } finally {if ($owned) session_write_close();}
     }
 
@@ -336,6 +344,7 @@ final class PaymentAccessOtpService
             'binding' => $binding, 'challenge' => $uuid,
             'idpag' => $claims['idpag'], 'id_insc' => $claims['id_insc'],
             'source' => $claims['source'],
+            'invitation_seq' => $contact['invitation_seq']??null,
         ];
         session_write_close();
         $this->diagnosticStage = 'RATE_AND_CHALLENGE';
@@ -347,6 +356,15 @@ final class PaymentAccessOtpService
             throw new \RuntimeException('PAYMENT_OTP_BUSY', 429);
         }
         try {
+            // Re-read authorization after acquiring the same enrollment lock
+            // used by payer administration, before persisting any challenge.
+            $fresh = $this->contact($claims);
+            if ($fresh['source'] !== $contact['source']
+                || $fresh['uuid'] !== $contact['uuid']
+                || $fresh['email_hash'] !== $contact['email_hash']
+                || ($fresh['invitation_seq']??null) !== ($contact['invitation_seq']??null)) {
+                throw new \RuntimeException('PAYMENT_OTP_CONTACT_REVOKED',403);
+            }
             $now = time();
             $this->sif->beginTransaction();
             try {
@@ -394,6 +412,21 @@ final class PaymentAccessOtpService
         // A contact can be revoked between queueing and SMTP. A revoked or
         // superseded challenge must not be sent even when PHP still holds its code.
         $this->diagnosticStage = 'CHALLENGE_CLAIM';
+        try {
+            $fresh = $this->contact($claims);
+            if ($fresh['source'] !== $contact['source']
+                || $fresh['uuid'] !== $contact['uuid']
+                || $fresh['email_hash'] !== $contact['email_hash']
+                || ($fresh['invitation_seq']??null) !== ($contact['invitation_seq']??null)) {
+                throw new \RuntimeException('PAYMENT_OTP_CONTACT_REVOKED',403);
+            }
+        } catch (\Throwable $error) {
+            $this->sif->prepare(
+                "UPDATE payment_access_challenge SET STATUS='INVALIDATED', INVALIDATED_AT=?
+                 WHERE UUID_CHALLENGE=? AND STATUS='PREPARING'"
+            )->execute([self::timestamp(time()), $uuid]);
+            throw $error;
+        }
         $sending = $this->sif->prepare(
             "UPDATE payment_access_challenge SET STATUS='SENDING', SMTP_ATTEMPTED_AT=?
              WHERE UUID_CHALLENGE=? AND STATUS='PREPARING'
@@ -467,13 +500,22 @@ final class PaymentAccessOtpService
             || !is_string($current['challenge'] ?? null)
             || ($current['idpag'] ?? null) !== $claims['idpag']
             || ($current['id_insc'] ?? null) !== $claims['id_insc']
-            || ($current['source'] ?? 'CURS') !== $claims['source']) {
+            || ($current['source'] ?? 'CURS') !== $claims['source']
+            || ($current['invitation_seq']??null)!==($contact['invitation_seq']??null)) {
             session_write_close();
             throw new \RuntimeException('PAYMENT_OTP_SESSION_REQUIRED', 403);
         }
         $bindingHash = hash('sha256', $current['binding']);
-        $this->sif->beginTransaction();
+        $lockName = 'prisma:payment-otp:' . $claims['source'] . ':' . $claims['id_insc'];
+        $locked = false;
         try {
+            $lock = $this->sif->prepare('SELECT GET_LOCK(?, 3)');
+            $lock->execute([$lockName]);
+            if ((int)$lock->fetchColumn() !== 1) {
+                throw new \RuntimeException('PAYMENT_OTP_BUSY',429);
+            }
+            $locked = true;
+            $this->sif->beginTransaction();
             $statement = $this->sif->prepare(
                 'SELECT * FROM payment_access_challenge WHERE UUID_CHALLENGE = ? FOR UPDATE'
             );
@@ -501,7 +543,7 @@ final class PaymentAccessOtpService
                 throw new \RuntimeException('PAYMENT_OTP_CODE_EXPIRED', 403);
             }
             $contact = $this->contact($claims);
-            if ($contact['source'] !== $claims['source']) {
+            if ($contact['source'] !== $claims['source'] || ($current['invitation_seq']??null)!==($contact['invitation_seq']??null)) {
                 throw new \RuntimeException('PAYMENT_OTP_SCOPE_CHANGED', 403);
             }
             if ((string) ($row['UUID_AUTHORIZATION'] ?? '') !== $contact['uuid']
@@ -547,6 +589,7 @@ final class PaymentAccessOtpService
                 'id_insc' => $claims['id_insc'],
                 'source' => $claims['source'],
                 'contact_uuid' => $contact['uuid'],
+                'invitation_seq' => $contact['invitation_seq']??null,
                 'email_hash' => $contact['email_hash'],
                 'verified_until' => min(time() + self::GRANT_TTL, $claims['expires_at']),
             ];
@@ -556,6 +599,8 @@ final class PaymentAccessOtpService
             if ($this->sif->inTransaction()) $this->sif->rollBack();
             if (session_status() === PHP_SESSION_ACTIVE) session_write_close();
             throw $error;
+        } finally {
+            if ($locked) $this->sif->prepare('SELECT RELEASE_LOCK(?)')->execute([$lockName]);
         }
     }
 
@@ -566,6 +611,7 @@ final class PaymentAccessOtpService
             && ($state['idpag'] ?? null) === $claims['idpag']
             && ($state['id_insc'] ?? null) === $claims['id_insc']
             && ($state['source'] ?? 'CURS') === $claims['source']
+            && ($state['invitation_seq']??null)===($contact['invitation_seq']??null)
             && is_string($state['contact_uuid'] ?? null)
             && hash_equals($state['contact_uuid'], $contact['uuid'])
             && is_string($state['email_hash'] ?? null)
