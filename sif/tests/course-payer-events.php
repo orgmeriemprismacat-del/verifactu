@@ -79,6 +79,21 @@ try { $check->invoke($otp,$claims,'auth2'); throw new LogicException('Expired in
 catch (RuntimeException $error) { payerAssert($error->getCode()===403 && $error->getMessage()==='PAYMENT_OTP_LINK_REVOKED'); }
 Prisma\Sif\Service\PaymentAccessOtpService::admitInvitation($db,9,$third);
 $check->invoke($otp,$claims,'auth2');
+$matches=new ReflectionMethod($otp,'grantMatches');
+$version=(int)Events::current($db,9)['seq'];
+$scope=$claims+['source'=>'CURS'];
+$contact=['uuid'=>'auth2','email_hash'=>'hash','invitation_seq'=>$version];
+$grant=$scope+['verified_until'=>time()+60,'contact_uuid'=>'auth2','email_hash'=>'hash','invitation_seq'=>$version];
+payerAssert($matches->invoke($otp,$grant,$scope,$contact));
+payerAssert(!$matches->invoke($otp,['invitation_seq'=>$version-1]+$grant,$scope,$contact));
+payerAssert(!$matches->invoke($otp,['verified_until'=>time()-1]+$grant,$scope,$contact));
+session_start();
+$_SESSION['payer_version'][9][1]=time()-1;
+session_write_close();
+try { $check->invoke($otp,$claims,'auth2'); throw new LogicException('Expired invitation session accepted'); }
+catch (RuntimeException $error) { payerAssert($error->getCode()===403); }
+Prisma\Sif\Service\PaymentAccessOtpService::admitInvitation($db,9,$third);
+$check->invoke($otp,$claims,'auth2');
 payerAssert(Events::summary($db,8,9)['debt']['company']==='Second');
 $db->beginTransaction();
 $cmd['profile']['release']=true;
