@@ -12,14 +12,19 @@ final class IntranetCourseChangePreview
 
     public static function amounts(array $p, array $d): array
     {
-        $fields = ['kind','reason','notes','skip','price','fee','why','choice','partial','consent','expected','paid'];
+        // Accept older clients without treating their consent flag as authorization.
+        if (array_key_exists('consent', $d)) {
+            self::check(is_bool($d['consent']));
+            unset($d['consent']);
+        }
+        $fields = ['kind','reason','notes','skip','price','fee','why','choice','partial','expected','paid'];
         self::check(count($d)===count($fields) && !array_diff($fields,array_keys($d))
             && ($p['status']??'')==='ESTIMATE_ONLY');
         foreach (['reason'=>500,'notes'=>1500,'why'=>180] as $k=>$max) {
             self::check(is_string($d[$k]) && mb_strlen($d[$k])<=$max);
         }
         self::check(trim($d['reason'])!=='' && in_array($d['kind'],[0,1,2,3,4],true)
-            && is_bool($d['skip']) && is_bool($d['consent']));
+            && is_bool($d['skip']));
         $auto=$p['target_price_cents'];
         $paid=$auto-$p['projected_difference_without_fee_cents'];
         $fee=$d['kind']===4 ? $p['origin_management_fee_cents'] : 0;
