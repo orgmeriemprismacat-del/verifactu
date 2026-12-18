@@ -1,0 +1,13 @@
+# Decisions vigents i prioritats (18/12/2026)
+- Mantenir mode transitori i devolucions V5. No duplicar motors, writers, projectors ni registres. No merge ni desplegament en les tasques d'integració en curs.
+- Secretaria sempre ha de poder efectuar canvi de curs; no exigir consentiment addicional del pagador ni revalidació del consentiment sota bloqueig. Això no elimina titularitat econòmica ni traçabilitat.
+- Si l'alumne ha pagat, els diners són seus; si ha pagat una entitat, són de l'entitat. Diferenciar alumne, pagador, titular dels diners, deutor i destinatari fiscal. Deute de l'alumne o de l'entitat segons responsabilitat acreditada.
+- #2112 canvi de curs: completar execució acadèmica, matrícula destí, tancament origen, Moodle, pagaments PAY pendents, comunicacions, interfície, recuperació. Connectar #2179, #2181, #2182. Integrar anul·lacions massives FAC044 / lockedCourseCancellation() / massCancellationPlan() / UC-028.
+- #2113 baixa econòmica: integrar motor compartit #2182; revisar incompatibilitats pendents. Baixa sense pagament o conservant diners sense compromisos previs permesa; bloquejar devolució anterior pendent de projecció, reserva aliena activa o expedient anterior incompatible.
+- #2179 gestor pagador: acreditar titularitat amb fonts independents, pagaments de tercers, empreses, tutors, múltiples cobraments, devolucions, traspassos i USOC. Assumpció del deute i revocació d'enllaç de pagament; mantenir Template.php original. Publicar contractes per #2112/#2181/#2182. Auditar escriptors directes PAGAMENT.
+- #2180: retorns externs, baseline, PREPARE, recover, ACK, conciliació, recuperació de confirmacions interrompudes; propietat de connexions i bloquejos compartits; connectar #2181/#2182; contracte #2180#issuecomment-7788773213.
+- #2181: expedients devolucions V5, connexió UC028 i anul·lacions massives amb #2112, reserves pròpies consumides mitjançant #2182; no alliberar reserves anticipadament. Conciliació i resolucions econòmiques.
+- #2182: writer compartit de traspàs sobre reserva pròpia, consum atòmic, conservació romanents per lot, traçabilitat CHARGE original, concurrència i exclusió reserves alienes, idempotència, recuperació, contractes d'integració, reutilitzar projector existent. No consentiment del pagador com a precondició del canvi.
+- Bloqueig transversal cobraments PAY i recuperació integral UC-028 → FAC044 → WEB.
+- Treball paral·lel proposat amb Claude: auditoria PHP 8.5, proves unitàries workers, seguretat WEB/INTRANET, interfícies/modals, Moodle, escriptors PAGAMENT, SQL/índexs, auditoria independent sis PR prioritàries. Separar branques i responsabilitats.
+
