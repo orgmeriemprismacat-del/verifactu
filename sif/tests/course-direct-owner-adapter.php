@@ -191,6 +191,41 @@ namespace {
         $ok(Funds::ownershipProvider(['ownership_receipt_only'=>$badMode]+$sourceOnlyConfig)===null);
     $deniedSource=Funds::ownershipProvider(['ownership_receipt_approval'=>static fn()=>false]+$sourceOnlyConfig);
     $ok($deniedSource($sif,$web,$lot,$root,$source,null)===[]);
+    // Course change carries the certified owner without a consent journal.
+    $changeConfig=['ownership_course_change'=>true,'ownership_receipt_approval'=>$approval];
+    $change=Funds::ownershipProvider($changeConfig);
+    $ok($change instanceof Closure);
+    $changeTarget=['enrollment_id'=>43,'idpag'=>28];
+    $changeProof=$change($sif,$web,$lot,$root,$source,$changeTarget);
+    $ok($changeProof===$sourceProof+['destination_enrollment_id'=>43,
+        'destination_idpag'=>28,'destination_owner_key'=>$owner]);
+    foreach (array_keys($changeProof) as $field)
+        $ok(!str_starts_with($field,'consent_'));
+    $ok($change($sif,$web,$lot,$root,$source,null)===$sourceProof);
+    foreach ([['enrollment_id'=>42,'idpag'=>28],['enrollment_id'=>43,'idpag'=>27],
+        ['enrollment_id'=>'43','idpag'=>28],['enrollment_id'=>43,'idpag'=>'28'],
+        ['enrollment_id'=>0,'idpag'=>28],['enrollment_id'=>43,'idpag'=>0],
+        ['enrollment_id'=>2147483648,'idpag'=>28],['enrollment_id'=>43],
+        ['idpag'=>28]] as $invalidTarget)
+        $ok($change($sif,$web,$lot,$root,$source,$invalidTarget)===[]);
+    foreach (['ownership_receipt_only'=>true,'ownership_receipt'=>$reader,
+        'ownership'=>$reader,'destination_consent'=>$consent,
+        'destination_consent_service'=>null] as $k=>$v)
+        $ok(Funds::ownershipProvider($changeConfig+[$k=>$v])===null);
+    foreach ([false,1,'1',null] as $badMode)
+        $ok(Funds::ownershipProvider(['ownership_course_change'=>$badMode]+$changeConfig)===null);
+    $ok(Funds::ownershipProvider(['ownership_course_change'=>true])===null);
+    $deniedChange=Funds::ownershipProvider(['ownership_receipt_approval'=>static fn()=>false]+$changeConfig);
+    $ok($deniedChange($sif,$web,$lot,$root,$source,$changeTarget)===[]);
+    // Distinct certified owners must not collapse into the destination payer.
+    $savedOwner=$GLOBALS['receipt_read']['economic_owner'];
+    $GLOBALS['receipt_read']['economic_owner']['owner_key']=str_repeat('f',64);
+    $otherProof=$change($sif,$web,$lot,$root,$source,$changeTarget);
+    $ok($otherProof['owner_key']===str_repeat('f',64)
+        &&$otherProof['destination_owner_key']===$otherProof['owner_key']
+        &&$otherProof['remaining_cents']===$root['remaining_cents']);
+    $GLOBALS['receipt_read']['economic_owner']=$savedOwner;
+
     $canonical=['ownership_receipt_approval'=>$approval,'destination_consent'=>$consent];
     $composed=Funds::ownershipProvider($canonical);
     $ok($composed instanceof Closure);
