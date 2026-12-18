@@ -26,7 +26,8 @@ final class CoursePayerV2
         }
         unset($providers['native_debt'],$providers['native_rotation']);
         if (CoursePayerEvents::enabled()) {
-            if (($providers['mandate']??null) instanceof \Closure
+            if (($providers['authorize']??null) instanceof \Closure
+                && (!array_key_exists('mandate',$providers)||$providers['mandate'] instanceof \Closure)
                 && !isset($providers['assign']) && !isset($providers['assign_receipt'])) {
                 $providers['native_debt']=true;
             }
@@ -226,7 +227,7 @@ final class CoursePayerV2
         // These two providers join the current SIF transaction. No SMTP, WEB writes or commit.
         foreach (['debt'=>'assign','rotate'=>'rotate'] as $flag=>$key) {
             if ($flag==='debt' && !empty($providers['native_debt']) && ($p['debt']||($p['release']??false))) {
-                $p['_assignment_digest']=CoursePayerEvents::debt($db,$cmd,$actor,$uuid,$providers['mandate']);
+                $p['_assignment_digest']=CoursePayerEvents::debt($db,$cmd,$actor,$uuid,$providers['mandate']??null);
                 continue;
             }
             if ($flag==='debt' && $p['debt'] && ($providers['assign_receipt']??null) instanceof \Closure) {

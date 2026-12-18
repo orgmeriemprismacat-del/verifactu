@@ -62,8 +62,9 @@ final class CoursePayerEvents
             $cmd['reason'],$cmd['pending'],$entity===null?null:json_encode($entity,JSON_THROW_ON_ERROR),$ref]);
     }
 
-    public static function debt(PDO $db,array $cmd,string $actor,string $uuid,\Closure $mandate):string
+    public static function debt(PDO $db,array $cmd,string $actor,string $uuid,?\Closure $mandate=null):string
     {
+        if (!self::enabled()||!$db->inTransaction()) throw SifException::conflict('Invalid payer operation');
         $old=self::latest($db,$cmd['order'],'DEBT');
         $active=$old && $old['operation']!=='RELEASE';
         $release=($cmd['profile']['release']??false)===true;
@@ -75,12 +76,27 @@ final class CoursePayerEvents
             array_intersect_key($cmd['profile'],array_flip(['entity','company','nif']));
         $cmd['profile']=$entity+['debt'=>true];
         $scope=CoursePayerAssignment::scope($cmd,$actor,$uuid)+['operation'=>$op,'previous'=>(int)($old['seq']??0)];
-        $proof=$mandate($db,$scope,$entity);
-        if (!is_array($proof)||($proof['authorized']??null)!==true||!is_string($proof['evidence_ref']??null)
-            ||trim($proof['evidence_ref'])===''||strlen($proof['evidence_ref'])>160) throw SifException::conflict('Mandate required');
-        foreach ($scope as $field=>$value) if (($proof[$field]??null)!==$value) throw SifException::conflict('Mandate scope mismatch');
-        self::append($db,$cmd,$actor,$uuid,'DEBT',$op,$entity,$proof['evidence_ref']);
-        return hash('sha256',json_encode([$scope,$proof['evidence_ref']],JSON_THROW_ON_ERROR));
+        // Administrative assignment of the unpaid remainder, not ownership of
+        // earlier receipts. The contact must have been authorized by the same
+        // Secretariat actor within the managed payment-access transaction.
+        $contacts=self::query($db,"SELECT UUID_AUTHORIZATION FROM payment_access_contact
+            WHERE SOURCE_TYPE='CURS' AND ID_INSC=? AND IDPAG=? AND STATUS='ACTIVE' AND AUTHORIZED_BY=?",
+            [$cmd['id_insc'],$cmd['order'],$actor])->fetchAll(PDO::FETCH_COLUMN);
+        if ($contacts!==[$uuid]) throw SifException::conflict('Payer authorization changed');
+        $ref=null;
+        if ($mandate!==null) {
+            // Preserve explicit private compositions; a second mandate is no
+            // longer required for the native administrative path.
+            $proof=$mandate($db,$scope,$entity);
+            if (!is_array($proof)||($proof['authorized']??null)!==true||!is_string($proof['evidence_ref']??null)
+                ||trim($proof['evidence_ref'])===''||strlen($proof['evidence_ref'])>160) throw SifException::conflict('Mandate required');
+            foreach ($scope as $field=>$value) if (($proof[$field]??null)!==$value) throw SifException::conflict('Mandate scope mismatch');
+            $ref=$proof['evidence_ref'];
+        }
+        self::append($db,$cmd,$actor,$uuid,'DEBT',$op,$entity,$ref);
+        // No fabricated evidence_ref: actor, authorization UUID, request and
+        // reason already identify the administrative event.
+        return hash('sha256',json_encode([$scope,$ref],JSON_THROW_ON_ERROR));
     }
 
     public static function rotate(PDO $db,array $cmd,string $actor,string $uuid):void
