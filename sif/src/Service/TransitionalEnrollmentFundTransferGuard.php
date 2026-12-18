@@ -453,11 +453,7 @@ final class TransitionalEnrollmentFundTransferGuard
         try {
             $cleanup();
         } catch (\Throwable $cleanupFailure) {
-            throw new \RuntimeException(
-                'Transfer savepoint cleanup failed; rollback owning transaction: '.$cleanupFailure->getMessage(),
-                0,
-                $original
-            );
+            throw new \Prisma\Sif\Exception\OwningTransactionRollbackRequired($original, $cleanupFailure);
         }
         throw $original;
     }
