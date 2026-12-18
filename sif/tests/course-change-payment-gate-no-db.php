@@ -66,4 +66,27 @@ $check($params[2]->getName()==='authorizedCourseChange');
 $check($params[2]->isOptional() && $params[2]->getDefaultValue()===null);
 $check($params[2]->getType() instanceof ReflectionNamedType
     && $params[2]->getType()->getName()===Closure::class);
+require_once __DIR__.'/../src/Service/TransitionalCourseChangeFunds.php';
+class CourseChangePolicyTestPDO extends PDO {
+    public bool $active=true;
+    public function __construct() {}
+    public function inTransaction():bool { return $this->active; }
+}
+$sif=new CourseChangePolicyTestPDO();
+$web=new CourseChangePolicyTestPDO();
+$policy=\Prisma\Sif\Service\TransitionalCourseChangeFunds::ordinaryOwnershipPolicy($sif,$web,11,12,$a);
+$from=['enrollment_id'=>11,'idpag'=>101];
+$to=['enrollment_id'=>12,'idpag'=>102];
+$check($policy($sif,$web,$from,$to));
+foreach (['enrollment_id'=>99,'idpag'=>999] as $key=>$value) {
+    $check(!$policy($sif,$web,array_replace($from,[$key=>$value]),$to));
+    $check(!$policy($sif,$web,$from,array_replace($to,[$key=>$value])));
+}
+$check(!$policy(new CourseChangePolicyTestPDO(),$web,$from,$to));
+$check(!$policy($sif,new CourseChangePolicyTestPDO(),$from,$to));
+$sif->active=false;$check(!$policy($sif,$web,$from,$to));$sif->active=true;
+$web->active=false;$check(!$policy($sif,$web,$from,$to));$web->active=true;
+$bad=$a;unset($bad['baseline'][12]['idpag']);
+$invalid=\Prisma\Sif\Service\TransitionalCourseChangeFunds::ordinaryOwnershipPolicy($sif,$web,11,12,$bad);
+$check(!$invalid($sif,$web,$from,['enrollment_id'=>12]));
 echo "PASS $n course-change PAY gate assertions\n";
