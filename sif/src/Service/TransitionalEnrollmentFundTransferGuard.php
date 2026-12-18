@@ -74,6 +74,7 @@ final class TransitionalEnrollmentFundTransferGuard
             if ($persisted===null || str_starts_with((string)($persisted['CORRELATION_ID']??''),'UC006|BATCH|')) {
                 throw new \DomainException('REVIEW: single transfer identity collides with batch');
             }
+            self::assertSingleTransferIdentity($persisted, $result, $existing !== null);
             $this->assertPersistedPlan($db, (string)$result['uuid_movement'], $expected);
             if (($result['idempotency_reused'] ?? null) === true) {
                 // Replay is a read of an existing result, not a chance to backfill
@@ -389,6 +390,18 @@ final class TransitionalEnrollmentFundTransferGuard
             $actual[$id] = self::cents($row['IMPORT']);
         }
         self::assertSamePlan($expected, $actual);
+    }
+
+    /** A single write/replay must return the exact persisted movement identity. */
+    public static function assertSingleTransferIdentity(array $persisted, array $result, bool $replay): void
+    {
+        $uuid = $persisted['UUID_MOVEMENT'] ?? null;
+        if (!is_string($uuid)
+            || preg_match('/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/D', $uuid) !== 1
+            || ($result['uuid_movement'] ?? null) !== $uuid
+            || ($result['idempotency_reused'] ?? null) !== $replay) {
+            throw new \DomainException('REVIEW: single transfer postcondition failed');
+        }
     }
 
     /** Separate movements are required for different physical receipt roots. */
