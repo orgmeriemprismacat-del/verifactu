@@ -182,7 +182,8 @@ final class TransitionalCourseChangeFunds
         TransitionalCourseChangePaymentGate::assertLocked($sif,$web,$a,$allChannelProof,true);
         // Scope the exception to the already validated event and locked pair.
         $commercialEvidence=TransitionalCourseChangePaymentGate::commercialEvidence($web,$evidenceProviders,
-            self::ordinaryOwnershipPolicy($sif,$web,$origin,$destination,$a));
+            self::ordinaryOwnershipPolicy($sif,$web,$origin,$destination,$a),
+            ['uuid_event'=>$event,'uuid_operation'=>$a['uuid_operation']??null]);
         $p=self::approvedTransfer($a,$event,$actor,$origin,$destination);
         $repo=new \Prisma\Sif\Repository\EnrollmentFundMovementRepository(new \Prisma\Sif\Domain\UuidGenerator());
         if ($repo->findByIdempotencyKey($sif,$p['input']['idempotency_key'],true)!==null)
@@ -214,7 +215,8 @@ final class TransitionalCourseChangeFunds
         TransitionalCourseChangePaymentGate::assertLocked($sif,$web,$a,$allChannelProof,true);
         // Scope the exception to the already validated event and locked pair.
         $commercialEvidence=TransitionalCourseChangePaymentGate::commercialEvidence($web,$evidenceProviders,
-            self::ordinaryOwnershipPolicy($sif,$web,$origin,$destination,$a));
+            self::ordinaryOwnershipPolicy($sif,$web,$origin,$destination,$a),
+            ['uuid_event'=>$event,'uuid_operation'=>$a['uuid_operation']??null]);
         $p=self::approvedPartition($a,$event,$actor,$origin,$destination);
         if ($p['reserve_parts']===[]) throw new \DomainException('REVIEW: use ordinary transfer');
         $repo=new \Prisma\Sif\Repository\EnrollmentFundMovementRepository(new \Prisma\Sif\Domain\UuidGenerator());
@@ -280,7 +282,8 @@ final class TransitionalCourseChangeFunds
         TransitionalCourseChangePaymentGate::assertLocked($sif,$web,$a,$allChannelProof,false);
         // Scope the exception to the already validated event and locked pair.
         $commercialEvidence=TransitionalCourseChangePaymentGate::commercialEvidence($web,$evidenceProviders,
-            self::ordinaryOwnershipPolicy($sif,$web,$origin,$destination,$a));
+            self::ordinaryOwnershipPolicy($sif,$web,$origin,$destination,$a),
+            ['uuid_event'=>$event,'uuid_operation'=>$a['uuid_operation']??null]);
         $p=self::approvedPartition($a,$event,$actor,$origin,$destination);
         $repo=new \Prisma\Sif\Repository\EnrollmentFundMovementRepository(new \Prisma\Sif\Domain\UuidGenerator());
         // Under the existing FLOW locks, absence is not permission to retry
