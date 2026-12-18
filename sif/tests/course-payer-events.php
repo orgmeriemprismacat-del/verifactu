@@ -59,6 +59,17 @@ try { $check->invoke($otp,$claims,'auth2'); throw new LogicException('Stale sess
 catch (RuntimeException $error) { payerAssert($error->getCode()===403); }
 Prisma\Sif\Service\PaymentAccessOtpService::admitInvitation($db,9,$second);
 $check->invoke($otp,$claims,'auth2');
+// A new link with the same authorization must invalidate the old admission.
+$db->beginTransaction();
+$cmd['request']=str_repeat('d',32);
+Events::rotate($db,$cmd,'actor','auth2');
+$db->commit();
+$third=parse_url(Events::url($db,9,'auth2'),PHP_URL_FRAGMENT);
+payerDenied(fn()=>Events::admit($db,9,$second));
+try { $check->invoke($otp,$claims,'auth2'); throw new LogicException('Stale same-UUID session accepted'); }
+catch (RuntimeException $error) { payerAssert($error->getCode()===403); }
+Prisma\Sif\Service\PaymentAccessOtpService::admitInvitation($db,9,$third);
+$check->invoke($otp,$claims,'auth2');
 payerAssert(Events::summary($db,8,9)['debt']['company']==='Second');
 $db->beginTransaction();
 $cmd['profile']['release']=true;
@@ -67,7 +78,7 @@ $cmd['request']=str_repeat('c',32);
 Events::debt($db,$cmd,'actor','auth2');
 Events::revoke($db,8,9,'actor','reason');
 $db->commit();
-payerDenied(fn()=>Events::admit($db,9,$second));
+payerDenied(fn()=>Events::admit($db,9,$third));
 $state=Events::summary($db,8,9);
-payerAssert($state['debt']===null && array_column($state['history'],'operation')===['REVOKE','RELEASE','ROTATE','REPLACE','ROTATE','ASSIGN']);
+payerAssert($state['debt']===null && array_column($state['history'],'operation')===['REVOKE','RELEASE','ROTATE','ROTATE','REPLACE','ROTATE','ASSIGN']);
 echo "PASS administrative debt without extra mandate, optional mandate, rotation, scope, rollback and revocation\n";
