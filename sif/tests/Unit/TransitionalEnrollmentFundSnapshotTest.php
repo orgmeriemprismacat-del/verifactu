@@ -219,4 +219,29 @@ final class TransitionalEnrollmentFundSnapshotTest
             Assert::same(true,$failed);
         }
     }
+
+    public function testExplicitOwnershipPolicyCannotBeInferredFromProof():void
+    {
+        $lots=['A'=>100];
+        $proof=['verified_lots'=>['A'=>true],'verified_destination_enrollment_id'=>17];
+        $authorization=$proof+['course_change_authorization'=>[
+            'operation'=>'COURSE_CHANGE','uuid_event'=>'00000000-0000-4000-8000-000000000001',
+            'uuid_operation'=>'00000000-0000-4000-8000-000000000002',
+            'authorization_ref'=>'uc071:approval','source_enrollment_id'=>16,'source_idpag'=>160,
+            'destination_enrollment_id'=>17,'destination_idpag'=>170]];
+        $review=$proof+['ownership_review_only'=>true];
+        Assert::same(true,Snapshot::ownerEvidenceMatches($lots,$proof,17));
+        Assert::same(false,Snapshot::ownerEvidenceMatches($lots,$proof,17,'COURSE_CHANGE'));
+        Assert::same(false,Snapshot::ownerEvidenceMatches($lots,$proof,17,'COURSE_CHANGE_REVIEW'));
+        Assert::same(false,Snapshot::ownerEvidenceMatches($lots,$authorization,17));
+        Assert::same(true,Snapshot::ownerEvidenceMatches($lots,$authorization,17,'COURSE_CHANGE'));
+        Assert::same(false,Snapshot::ownerEvidenceMatches($lots,$authorization,18,'COURSE_CHANGE'));
+        Assert::same(false,Snapshot::ownerEvidenceMatches($lots,$authorization,17,'COURSE_CHANGE_REVIEW'));
+        Assert::same(false,Snapshot::ownerEvidenceMatches($lots,$review,17));
+        Assert::same(false,Snapshot::ownerEvidenceMatches($lots,$review,17,'COURSE_CHANGE'));
+        Assert::same(true,Snapshot::ownerEvidenceMatches($lots,$review,17,'COURSE_CHANGE_REVIEW'));
+        Assert::same(false,Snapshot::ownerEvidenceMatches($lots,$review,17,'unknown'));
+        Assert::same(false,Snapshot::ownerEvidenceMatches($lots,$authorization+$review,17,'COURSE_CHANGE'));
+        Assert::same(false,Snapshot::ownerEvidenceMatches($lots,$authorization+$review,17,'COURSE_CHANGE_REVIEW'));
+    }
 }

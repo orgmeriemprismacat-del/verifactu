@@ -356,3 +356,38 @@ Connexió privada a l'owner #2112: el replay `COMMUNICATION_CONTEXT` pot rebre o
 El resolutor de `IntranetCourseChangeNotice::deliver` ha de construir la petició amb el destinatari acreditat de l'avís i cridar el replay privat en PAY per obtenir `payment_url`; correspon a la composició autenticada Intranet→PAY i no passar el secret legacy a Intranet. Les dues dependències continuen en branques diferents: si no hi ha el contracte complet, falla tancat. No s'ha fusionat cap branca aliena. El generador legacy durador usa IV aleatori: el manifest d'avisos incorpora la URL, de manera que la reentrada amb una URL diferent quedarà en REVIEW. Cal completar recuperació de la mateixa invitació/manifest amb el propietari de comunicacions abans d'autoritzar enviaments; no relaxar la comparació ni forçar una rotació de pagador.
 
 Prova nova `sif/tests/course-change-destination-link-no-db.php` preparada per l'abast pur (destí, IDPAG, event, import, destinatari, sense pendent). No executable en aquest entorn sense PHP; pendent també MySQL concurrent, contractes #2179/#2198, transport autenticat i OTP real. AL-011 continua PARCIAL; AL-020 conserva el circuit UC106 de Secretaria, sense atribuir-li enviaments. L'inventari viu existeix a main però no a la base antiga de #2112; reconciliar aquestes dues files en integrar, sense importar-ne una còpia desactualitzada. PENDENT VALIDACIÓ FISCAL. Sense migració, merge ni desplegament.
+
+
+## 18/12/2026 · Regressions del contracte sense consentiment — #2112
+
+IMPLEMENTAT EN BRANCA / VALIDACIÓ PENDENT. Inventari dels increments de proves:
+- `7bd3d7fa`: PAY, absència de consentiment i set garanties independents.
+- `a85c414`: DOM v9, payload sense consentiment, previsualització i atribució ambigua.
+- `bb1f6e9`: fons compartits, arrels, disponibilitat i permisos independents.
+- `8f852de6`: previsualització PHP, imports obsolets, límits i tarifa històrica.
+- `2b522de`: historial de condicions econòmiques, ordre i text.
+
+Executar des de l'arrel del checkout privat de la branca:
+```sh
+php sif/tests/course-change-payment-gate-no-db.php
+php sif/tests/course-change-owner-no-db.php
+php sif/tests/course-change-shared-funds-no-db.php
+php intranet/tests/course-change-v9-no-db.php
+php intranet/tests/course-change-terms-no-db.php
+node --check intranet/tests/course-change-v9-dom.js
+```
+La comprovació de sintaxi JS no substitueix la prova DOM: carregar el JS funcional i després la suite DOM en document aïllat, sense xarxa. Registrar SHA del checkout, versions, sortida i codi de retorn de cada prova. Si falten dependències, repetir en branca conjunta #2179/#2182 amb la política FAC044 real; no substituir-la per mocks per declarar PASS. Validar també titularitat real, concurrència MySQL, PAY i recuperació. Cap resultat d'execució nou acreditat en aquests cinc increments. No utilitzar GitHub Actions com a prerequisit. DRAFT / NO GO; sense merge a main, activació o desplegament.
+
+
+## 18/12/2026 · Conciliació conjunta QA #2112 / #2179 / #2182
+
+Decisió aplicable: DEC-INTRA-CANVI-CURS-SENSE-CONSENTIMENT-20261218 (registre canònic). Aprovació de Meriem per integrar en QA; no és autorització de main, activació o desplegament.
+
+- Destí: `integration/qa-2112-course-change-20261218`, base `539a8d48f8b1d1a177d05285ff3cd0a33110dbe1` (inclou #2179 `409893f33b5f248d2faaf18147870029919b9f0f`).
+- Orígens: #2112 `728c07ab0a5828f1c07eba795edd75550dd603f9` i #2182 `22e717026ef649fde9058e4ba6d0c5bd10268eac`. Promoció selectiva; no arrossegar l'històric aliè a aquests canvis.
+- L'adaptador compartit verifica la titularitat per rebut i lot; la dispensa de consentiment es limita a l'autorització UC071 persistent, revalidada sota els locks SIF/WEB/PAY. La referència és el hash de l'aprovació original (`uc071:` + SHA-256), amb UUID d'esdeveniment i d'operació diferents, matrícules i IDPAG exactes. El writer contrasta el mateix context. Es concilia també el commit QA simultani `8d55fe57344d6efac3eff64b976b3e32512cdbe0`: el caller declara la política esperada (CONSENT_BOUND / COURSE_CHANGE / COURSE_CHANGE_REVIEW) i les excepcions requereixen l’adaptador tipat; no s’admet una política deduïda del callback. Els altres circuits continuen amb el contracte de consentiment existent quan correspon.
+- El traspàs amb excedent manté reserva FAC044 abans del dèbit i el mateix savepoint exterior; una neteja fallida conserva les dues causes i marca la transacció propietària per rollback complet. La recuperació exigeix l'anchor original i PREPARE; el callback rebutja qualsevol intent de tornar a autoritzar un dèbit.
+- La selecció de cancel·lació massiva té un callback diferent, exclusivament de lectura, lligat al cas original, parella de matrícules, reserves i aprovació del productor. L'snapshot marca `ownership_review_only`; el guard no permet emprar-la per autoritzar un traspàs. No activar cap writer massiu.
+- Es respecten la política de titularitat del motor (inclosa revisió de lots amb titulars econòmics diferents), els controls PAY/Redsys/banc, FAC044, Template.php original, el mode transitori i l'absència de nous efectes fiscals.
+
+**IMPLEMENTAT EN CANDIDATA QA / PROVAT PARCIALMENT:** `node --check intranet/tests/course-change-v9-dom.js` PASS (Node v24.24.0). Regressions PHP i DOM preparades, no executades (PHP no disponible en aquest executor; la comprovació Node és només sintaxi). La base QA encara no conté `sif/src/Service/PendingRefundCases.php` ni `PendingRefundCourseChange.php` del circuit FAC044 #2181. Cal conciliar la dependència real, sense substituir-la per mocks, abans de validar regressions compartides, concurrència MySQL, recuperació i UI. #2181 queda fora d'aquesta promoció de #2112/#2182. **NO GO** operatiu: ni main, ni DDL, ni flags, ni desplegament.

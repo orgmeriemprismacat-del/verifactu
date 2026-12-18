@@ -17,6 +17,44 @@ final class TransitionalCourseChangeFunds
 {
     public function __construct(private TransitionalEnrollmentFundTransferGuard $guard) {}
 
+    /** Private orchestration contract: call only after durable event and PAY validation. */
+    public static function ordinaryOwnershipPolicy(PDO $sif,PDO $web,int $origin,int $destination,array $a,\Closure $allChannelProof):\Closure
+    {
+        return static function(PDO $lockedSif,PDO $lockedWeb,array $source,array $target)
+            use ($sif,$web,$origin,$destination,$a,$allChannelProof):?array {
+            $from=$a['baseline'][$origin]['idpag']??null;
+            $to=$a['baseline'][$destination]['idpag']??null;
+            $matches=$origin>0 && $destination>0 && $origin!==$destination
+                && is_int($from) && $from>0 && is_int($to) && $to>0 && $from!==$to
+                && ($a['origin']??null)===$origin && ($a['destination']??null)===$destination
+                && $lockedSif===$sif && $lockedWeb===$web
+                && $sif->inTransaction() && $web->inTransaction()
+                && ($source['enrollment_id']??null)===$origin
+                && ($target['enrollment_id']??null)===$destination
+                && ($source['idpag']??null)===$from
+                && ($target['idpag']??null)===$to;
+            if (!$matches || !self::uuid($a['event']??null) || !self::uuid($a['uuid_operation']??null)
+                || $a['event']===$a['uuid_operation'] || !is_string($a['actor']??null)
+                || ($a['approved']??null)!==true || ($a['origin_kind']??null)!=='COURSE_CHANGE') return null;
+            TransitionalCourseChangeEventBinding::assertLocked($sif,$a,$a['event'],$a['actor'],$origin,$destination);
+            TransitionalCourseChangeEventBinding::assertWebIdentity($sif,$web,$a,$origin,$destination);
+            TransitionalCourseChangePaymentGate::assertLocked($sif,$web,$a,$allChannelProof,true);
+            return ['operation'=>'COURSE_CHANGE','authorized'=>true]+self::ownershipContext($a,$origin,$destination);
+        };
+    }
+
+    /** Identical context at evidence and writer; the digest is of the persisted approval. */
+    private static function ownershipContext(array $a,int $origin,int $destination):array
+    {
+        if (!self::uuid($a['event']??null) || !self::uuid($a['uuid_operation']??null)
+            || $a['event']===$a['uuid_operation'])
+            throw new \DomainException('REVIEW: invalid course change event/operation scope');
+        return ['uuid_event'=>$a['event'],'uuid_operation'=>$a['uuid_operation'],
+            'authorization_ref'=>'uc071:'.TransitionalCourseChangeEventBinding::digest($a),
+            'source_enrollment_id'=>$origin,'destination_enrollment_id'=>$destination,
+            'source_idpag'=>$a['baseline'][$origin]['idpag'],'destination_idpag'=>$a['baseline'][$destination]['idpag']];
+    }
+
     /** Validate the ordinary handoff without inferring fiscal approval.
      * The owner supplies exact, independently attributed lots for each side
      * of the split. FAC044 owns the decision and the reservation.
@@ -153,13 +191,17 @@ final class TransitionalCourseChangeFunds
         TransitionalCourseChangeEventBinding::assertLocked($sif,$a,$event,$actor,$origin,$destination);
         TransitionalCourseChangeEventBinding::assertWebIdentity($sif,$web,$a,$origin,$destination);
         TransitionalCourseChangePaymentGate::assertLocked($sif,$web,$a,$allChannelProof,true);
-        $commercialEvidence=TransitionalCourseChangePaymentGate::commercialEvidence($web,$evidenceProviders);
+        // Scope the exception to the already validated event and locked pair.
+        $commercialEvidence=TransitionalCourseChangePaymentGate::commercialEvidence($web,$evidenceProviders,
+            self::ordinaryOwnershipPolicy($sif,$web,$origin,$destination,$a,$allChannelProof),
+            ['uuid_event'=>$event,'uuid_operation'=>$a['uuid_operation']??null]);
         $p=self::approvedTransfer($a,$event,$actor,$origin,$destination);
         $repo=new \Prisma\Sif\Repository\EnrollmentFundMovementRepository(new \Prisma\Sif\Domain\UuidGenerator());
         if ($repo->findByIdempotencyKey($sif,$p['input']['idempotency_key'],true)!==null)
             throw new \DomainException('REVIEW: recover original transfer intent, do not repeat debit');
         return $this->guard->transferBatchAndPrepareProjectionInTransaction($sif,$p['input'],
-            $p['parts'],$p['roots'],$commercialEvidence,$p['baseline'],$audit,$web);
+            $p['parts'],$p['roots'],$commercialEvidence,$p['baseline'],$audit,$web,
+            self::ownershipContext($a,$origin,$destination));
     }
 
     /** New ordinary change with an excess to return or decide later.
@@ -183,7 +225,10 @@ final class TransitionalCourseChangeFunds
         TransitionalCourseChangeEventBinding::assertLocked($sif,$a,$event,$actor,$origin,$destination);
         TransitionalCourseChangeEventBinding::assertWebIdentity($sif,$web,$a,$origin,$destination);
         TransitionalCourseChangePaymentGate::assertLocked($sif,$web,$a,$allChannelProof,true);
-        $commercialEvidence=TransitionalCourseChangePaymentGate::commercialEvidence($web,$evidenceProviders);
+        // Scope the exception to the already validated event and locked pair.
+        $commercialEvidence=TransitionalCourseChangePaymentGate::commercialEvidence($web,$evidenceProviders,
+            self::ordinaryOwnershipPolicy($sif,$web,$origin,$destination,$a,$allChannelProof),
+            ['uuid_event'=>$event,'uuid_operation'=>$a['uuid_operation']??null]);
         $p=self::approvedPartition($a,$event,$actor,$origin,$destination);
         if ($p['reserve_parts']===[]) throw new \DomainException('REVIEW: use ordinary transfer');
         $repo=new \Prisma\Sif\Repository\EnrollmentFundMovementRepository(new \Prisma\Sif\Domain\UuidGenerator());
@@ -195,7 +240,7 @@ final class TransitionalCourseChangeFunds
         $queue=new PendingRefundCases($sif);
         $snapshot=new TransitionalEnrollmentFundSnapshot();
         $held=$queue->reservations($origin);
-        $source=$snapshot->read($sif,$origin,$commercialEvidence,$destination);
+        $source=$snapshot->read($sif,$origin,$commercialEvidence,$destination,'COURSE_CHANGE');
         self::assertSurplusPartition($p,$source,PendingRefundCases::availabilityForLots($source,$held));
         self::locked($sif,$web);
         $sp='course2007_surplus_'.bin2hex(random_bytes(8));
@@ -206,7 +251,8 @@ final class TransitionalCourseChangeFunds
             if ($case!==$a['case_id'] || $current!==$p['reserve_parts'])
                 throw new \DomainException('REVIEW: surplus reservation differs');
             $result=$this->guard->transferBatchAndPrepareProjectionInTransaction($sif,$p['input'],
-                $p['parts'],$p['roots'],$commercialEvidence,$p['baseline'],$audit,$web);
+                $p['parts'],$p['roots'],$commercialEvidence,$p['baseline'],$audit,$web,
+            self::ownershipContext($a,$origin,$destination));
             if (($result['idempotency_reused']??null)!==false)
                 throw new \DomainException('REVIEW: unexpected monetary replay');
             $current=$queue->reservations($origin); ksort($current,SORT_STRING);
@@ -222,7 +268,9 @@ final class TransitionalCourseChangeFunds
                     || $sif->exec('RELEASE SAVEPOINT '.$sp)===false || !$sif->inTransaction())
                     throw new \RuntimeException('Course change rollback uncertain');
             } catch (\Throwable $cleanup) {
-                throw new \RuntimeException('Rollback owning SIF transaction required',0,$e);
+                $failure=new \Prisma\Sif\Exception\OwningTransactionRollbackRequired($e,$cleanup);
+                \Prisma\Sif\Database\TransactionRollbackState::mark($sif,$failure);
+                throw $failure;
             }
             throw $e;
         }
@@ -247,7 +295,11 @@ final class TransitionalCourseChangeFunds
         TransitionalCourseChangeEventBinding::assertLocked($sif,$a,$event,$actor,$origin,$destination,$academicHandoff,$academicAck);
         TransitionalCourseChangeEventBinding::assertWebIdentity($sif,$web,$a,$origin,$destination,false,$closedOrigin);
         TransitionalCourseChangePaymentGate::assertLocked($sif,$web,$a,$allChannelProof,false);
-        $commercialEvidence=TransitionalCourseChangePaymentGate::commercialEvidence($web,$evidenceProviders);
+        // Recovery must never create a debit, even if an unexpected guard path asks for evidence.
+        TransitionalCourseChangePaymentGate::commercialEvidence($web,$evidenceProviders);
+        $commercialEvidence=static function():never {
+            throw new \DomainException('REVIEW: committed recovery cannot authorize a new debit');
+        };
         $p=self::approvedPartition($a,$event,$actor,$origin,$destination);
         $repo=new \Prisma\Sif\Repository\EnrollmentFundMovementRepository(new \Prisma\Sif\Domain\UuidGenerator());
         // Under the existing FLOW locks, absence is not permission to retry
@@ -257,7 +309,8 @@ final class TransitionalCourseChangeFunds
         // The shared replay verifies the exact immutable batch/CONSUMES and
         // requires its existing PREPARE. It does not backfill or create holds.
         $result=$this->guard->transferBatchAndPrepareProjectionInTransaction($sif,$p['input'],
-            $p['parts'],$p['roots'],$commercialEvidence,$p['baseline'],$audit,$web);
+            $p['parts'],$p['roots'],$commercialEvidence,$p['baseline'],$audit,$web,
+            self::ownershipContext($a,$origin,$destination));
         if (($result['idempotency_reused']??null)!==true || !is_array($result['projection']??null))
             throw new \DomainException('REVIEW: expected committed monetary replay');
         $plan=self::assertRecoveryPlan($p,$result['projection']);
@@ -425,9 +478,22 @@ final class TransitionalCourseChangeFunds
         // Bind the independent selection to the original confirmed receipts,
         // invoice attribution, protection and ALL reservations, not just
         // the identifiers of the lots belonging to the current case.
-        $commercialEvidence=TransitionalCourseChangePaymentGate::commercialEvidence($web,$evidenceProviders);
+        // REVIEW-only evidence: bind to the persisted cancellation approval
+        // and locked staged pair. Selection approval remains mandatory below.
+        $commercialEvidence=TransitionalCourseChangePaymentGate::commercialEvidence($web,$evidenceProviders,null,null,
+            static function(PDO $lockedSif,PDO $lockedWeb,array $source,array $target)
+                use ($sif,$web,$from,$to,$scope,$handoff,$readProducer,$origin,$edition,$queue,$event,$version,$actor,$held):bool {
+                if ($lockedSif!==$sif || $lockedWeb!==$web
+                    || !$sif->inTransaction() || !$web->inTransaction()
+                    || $source!==$from || $target!==$to
+                    || $queue->lockedCourseCancellation($edition,$origin,$event,$version,$actor)!==$handoff
+                    || $queue->reservations($origin)!==$held) return false;
+                return TransitionalMassCourseChangeSelection::producerApprovalDigest(
+                    $scope,$handoff['own'],$readProducer($sif,$origin,$edition))===$scope['producer_approval_sha256']
+                    && $sif->inTransaction() && $web->inTransaction();
+            });
         $snapshot=new TransitionalEnrollmentFundSnapshot();
-        $source=$snapshot->read($sif,$origin,$commercialEvidence,$destination);
+        $source=$snapshot->read($sif,$origin,$commercialEvidence,$destination,'COURSE_CHANGE_REVIEW');
         $view=PendingRefundCases::availabilityForLots($source,$held);
         $scope['economic_sha256']=self::massEconomicDigest($source,$view,$held);
         self::locked($sif,$web);
@@ -442,7 +508,7 @@ final class TransitionalCourseChangeFunds
         if ($queue->lockedCourseCancellation($edition,$origin,$event,$version,$actor)!==$handoff
             ||$queue->reservations($origin)!==$held)
             throw new \DomainException('REVIEW: reservation changed during approval');
-        $source=$snapshot->read($sif,$origin,$commercialEvidence,$destination);
+        $source=$snapshot->read($sif,$origin,$commercialEvidence,$destination,'COURSE_CHANGE_REVIEW');
         $view=PendingRefundCases::availabilityForLots($source,$held);
         if (self::massEconomicDigest($source,$view,$held)!==$scope['economic_sha256'])
             throw new \DomainException('REVIEW: cancellation economic evidence changed during approval');

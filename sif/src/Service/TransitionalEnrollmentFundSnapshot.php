@@ -19,10 +19,15 @@ final class TransitionalEnrollmentFundSnapshot
      * The owner/protection reader must use authoritative evidence in the owning
      * transaction, never browser fields or DNI/fiscal recipient alone. It returns
      * web_cents, protected_cents (null when unknown), and verified_lots (map of
-     * exact movement UUID => true only with proven economic ownership/consent).
+     * exact movement UUID => true only with proven economic ownership and
+     * satisfaction of the server-authorized operation's consent policy).
      * For a transfer, the reader receives the destination enrollment as fourth
      * argument and must return verified_destination_enrollment_id bound to it.
-     * Each verified_lots entry then attests both source ownership and destination consent.
+     * Each verified_lots entry attests source and destination economic ownership.
+     * Destination consent remains required by default; only an independently
+     * authorized course change for the exact source/destination scope may omit it.
+     * The evidence producer selects that policy, never the snapshot or HTTP data.
+     * Missing or non-boolean lot attestations remain unverified (fail closed).
      * Caller must maintain the established CURS/WEB lock order and transaction.
      */
     public function read(PDO $db, int $enrollment, callable $commercialEvidence, ?int $destination = null,
@@ -64,13 +69,15 @@ final class TransitionalEnrollmentFundSnapshot
                 && (!is_int($proof['protected_cents']) || $proof['protected_cents'] < 0))) {
             throw new \DomainException('REVIEW: commercial evidence missing');
         }
+        $authorization = self::courseChangeAuthorization($proof, $enrollment, $destination);
         $ownerVerified = self::ownerEvidenceMatches($lots, $proof, $destination, $expectedPolicy);
-        if ($expectedPolicy==='COURSE_CHANGE'
-            && (!$commercialEvidence instanceof TransitionalEnrollmentCommercialEvidence
-                || $commercialEvidence->ownershipPolicy()!=='COURSE_CHANGE')) {
+        // Keep the explicit caller expectation and require the typed adapter for
+        // either exception. A generic callable or proof field is not authority.
+        if ($expectedPolicy!=='CONSENT_BOUND'
+            && !$commercialEvidence instanceof TransitionalEnrollmentCommercialEvidence) {
             $ownerVerified=false;
         }
-        return [
+        $result = [
             'ledger_cents'=>$ledger, 'web_cents'=>$proof['web_cents'],
             'protected_cents'=>$proof['protected_cents'] ?? null,
             'receipts_verified'=>true, 'owner_verified'=>$ownerVerified,
@@ -83,6 +90,15 @@ final class TransitionalEnrollmentFundSnapshot
             // Reconciled ledger categories, not fiscal coverage or bank evidence.
             'movement_diagnostic'=>$view['movement_diagnostic'],
         ];
+        if (array_key_exists('ownership_review_only', $proof)) {
+            if ($proof['ownership_review_only'] !== true || $authorization !== null)
+                throw new \DomainException('REVIEW: invalid read-only ownership evidence');
+            $result['ownership_review_only'] = true;
+        }
+        if ($authorization !== null) {
+            $result['course_change_authorization'] = $authorization;
+        }
+        return $result;
     }
 
     /**
@@ -568,18 +584,53 @@ final class TransitionalEnrollmentFundSnapshot
         return $root;
     }
 
+    /** Validate and propagate only the scoped internal attestation.
+     * The operation owner must still bind it to its expected event and operation.
+     */
+    public static function courseChangeAuthorization(array $proof, int $enrollment, ?int $destination): ?array
+    {
+        if (!array_key_exists('course_change_authorization', $proof)) return null;
+        $a = $proof['course_change_authorization'];
+        if (!is_array($a) || $destination === null || $enrollment <= 0
+            || $destination <= 0 || $destination === $enrollment
+            || ($a['operation'] ?? null) !== 'COURSE_CHANGE'
+            || ($a['source_enrollment_id'] ?? null) !== $enrollment
+            || ($a['destination_enrollment_id'] ?? null) !== $destination
+            || ($proof['verified_destination_enrollment_id'] ?? null) !== $destination
+            || !is_string($a['authorization_ref'] ?? null) || trim($a['authorization_ref']) === '') {
+            throw new \DomainException('REVIEW: invalid course change authorization scope');
+        }
+        foreach (['uuid_event','uuid_operation'] as $field) {
+            if (!is_string($a[$field] ?? null) || !self::uuid($a[$field]))
+                throw new \DomainException('REVIEW: invalid course change authorization identity');
+        }
+        foreach (['source_idpag','destination_idpag'] as $field) {
+            if (!is_int($a[$field] ?? null) || $a[$field] <= 0)
+                throw new \DomainException('REVIEW: invalid course change payment scope');
+        }
+        if ($a['uuid_event'] === $a['uuid_operation'] || $a['source_idpag'] === $a['destination_idpag'])
+            throw new \DomainException('REVIEW: conflicting course change authorization identities');
+        return array_intersect_key($a, array_fill_keys(['operation','authorization_ref','uuid_event',
+            'uuid_operation','source_enrollment_id','source_idpag','destination_enrollment_id',
+            'destination_idpag'], true));
+    }
+
     /** Exact lot evidence, optionally bound to the intended destination. */
     public static function ownerEvidenceMatches(array $lots, array $proof, ?int $destination,
         string $expectedPolicy = 'CONSENT_BOUND'): bool
     {
+        $hasAuthorization=array_key_exists('course_change_authorization',$proof);
+        $hasReview=array_key_exists('ownership_review_only',$proof);
+        $policyMatches=match ($expectedPolicy) {
+            'CONSENT_BOUND'=>!$hasAuthorization&&!$hasReview,
+            'COURSE_CHANGE'=>$destination!==null&&is_array($proof['course_change_authorization']??null)&&!$hasReview,
+            'COURSE_CHANGE_REVIEW'=>$destination!==null&&!$hasAuthorization&&($proof['ownership_review_only']??null)===true,
+            default=>false,
+        };
+        if (!$policyMatches) return false;
         if ($destination !== null && ($proof['verified_destination_enrollment_id'] ?? null) !== $destination) {
             return false;
         }
-        // The expected policy belongs to the caller, not the evidence callback.
-        // Existing callers remain consent-bound by default.
-        if (!in_array($expectedPolicy,['CONSENT_BOUND','COURSE_CHANGE'],true)) return false;
-        if ($expectedPolicy==='COURSE_CHANGE' && $destination===null) return false;
-        if (($proof['ownership_policy'] ?? 'CONSENT_BOUND') !== $expectedPolicy) return false;
         $verified = is_array($proof['verified_lots'] ?? null) ? $proof['verified_lots'] : [];
         foreach ($lots as $id => $amount) {
             if (($verified[$id] ?? null) !== true) return false;

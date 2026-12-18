@@ -20,7 +20,8 @@ final class TransitionalEnrollmentFundTransferGuard
         private TransitionalEnrollmentFundSnapshot $snapshot
     ) {}
 
-    public function transferInTransaction(PDO $db, array $input, array $parts, callable $commercialEvidence): array
+    public function transferInTransaction(PDO $db, array $input, array $parts, callable $commercialEvidence,
+        ?array $courseChangeContext = null): array
     {
         if (!$db->inTransaction() || $db->getAttribute(PDO::ATTR_ERRMODE) !== PDO::ERRMODE_EXCEPTION
             || !class_exists(PendingRefundCases::class)) {
@@ -40,10 +41,11 @@ final class TransitionalEnrollmentFundTransferGuard
         $destination = $payload['id_insc_destination'];
         SensitiveDiscountPaymentFence::lockAndAssertIds($db, [$origin, $destination]);
         $repo = new EnrollmentFundMovementRepository(new UuidGenerator());
+        // Match the batch path: lock the shared anchor before the child namespace.
+        $existing = $repo->findByIdempotencyKey($db, $payload['idempotency_key'], true);
         if ($this->existingBatchKeys($db,self::batchPrefix($payload['idempotency_key']))!==[]) {
             throw new \DomainException('REVIEW: operation key already used by batch');
         }
-        $existing = $repo->findByIdempotencyKey($db, $payload['idempotency_key'], true);
 
         if ($existing !== null) {
             if (str_starts_with((string)($existing['CORRELATION_ID']??''),'UC006|BATCH|')) {
@@ -55,8 +57,10 @@ final class TransitionalEnrollmentFundTransferGuard
         } else {
             (new TransitionalEnrollmentPaymentProjection())->assertNoPending($db,[$origin,$destination]);
             (new PendingRefundCases($db))->assertAvailableDebit($origin, $expected,
-                function (PDO $lockedDb, int $id) use ($commercialEvidence,$destination,$expected): array {
-                    $view = $this->snapshot->read($lockedDb, $id, $commercialEvidence, $destination);
+                function (PDO $lockedDb, int $id) use ($commercialEvidence,$destination,$expected,$payload,$courseChangeContext): array {
+                    $view = $this->snapshot->read($lockedDb, $id, $commercialEvidence, $destination,
+                        $courseChangeContext===null?'CONSENT_BOUND':'COURSE_CHANGE');
+                    self::assertCourseChangeBinding($view, $payload, $courseChangeContext);
                     self::assertSingleRootPlan($expected, $view['receipt_roots_by_lot'] ?? []);
                     return $view;
                 }
@@ -88,6 +92,26 @@ final class TransitionalEnrollmentFundTransferGuard
         }
     }
 
+    /** The expected context is supplied only by the private operation owner. */
+    public static function assertCourseChangeBinding(array $view, array $payload, ?array $context): void
+    {
+        if (array_key_exists('ownership_review_only', $view))
+            throw new \DomainException('REVIEW: read-only ownership evidence cannot authorize transfer');
+        if ($context === null && !array_key_exists('course_change_authorization', $view)) return;
+        $a = $view['course_change_authorization'] ?? null;
+        if ($context === null || !is_array($a) || ($a['operation'] ?? null) !== 'COURSE_CHANGE'
+            || ($a['source_enrollment_id'] ?? null) !== ($payload['id_insc_origin'] ?? null)
+            || ($a['destination_enrollment_id'] ?? null) !== ($payload['id_insc_destination'] ?? null)
+            || ($a['uuid_operation'] ?? null) !== ($payload['uuid_operation'] ?? null)) {
+            throw new \DomainException('REVIEW: course change authorization does not bind transfer');
+        }
+        foreach (['uuid_event','uuid_operation','authorization_ref','source_enrollment_id',
+            'destination_enrollment_id','source_idpag','destination_idpag'] as $field) {
+            if (!isset($context[$field], $a[$field]) || $context[$field] !== $a[$field])
+                throw new \DomainException('REVIEW: course change authorization context differs');
+        }
+    }
+
     /**
      * Atomic operation over multiple verified receipt roots. Caller holds the
      * established CURS/WEB locks and an owning SIF transaction; projection and
@@ -95,7 +119,7 @@ final class TransitionalEnrollmentFundTransferGuard
      * validated before writing any child (WEB still shows the pre-commit total).
      */
     public function transferBatchInTransaction(PDO $db, array $input, array $parts,
-        array $rootsByLot, callable $commercialEvidence): array
+        array $rootsByLot, callable $commercialEvidence, ?array $courseChangeContext = null): array
     {
         if (!$db->inTransaction() || $db->getAttribute(PDO::ATTR_ERRMODE) !== PDO::ERRMODE_EXCEPTION
             || !class_exists(PendingRefundCases::class)) {
@@ -136,8 +160,10 @@ final class TransitionalEnrollmentFundTransferGuard
         if (!$replay) {
             (new TransitionalEnrollmentPaymentProjection())->assertNoPending($db,[$origin,$destination]);
             (new PendingRefundCases($db))->assertAvailableDebit($origin,$expected,
-                function(PDO $lockedDb,int $id) use ($commercialEvidence,$destination,$expected,$rootsByLot):array {
-                    $view=$this->snapshot->read($lockedDb,$id,$commercialEvidence,$destination);
+                function(PDO $lockedDb,int $id) use ($commercialEvidence,$destination,$expected,$rootsByLot,$payload,$courseChangeContext):array {
+                    $view=$this->snapshot->read($lockedDb,$id,$commercialEvidence,$destination,
+                        $courseChangeContext===null?'CONSENT_BOUND':'COURSE_CHANGE');
+                    self::assertCourseChangeBinding($view, $payload, $courseChangeContext);
                     foreach ($expected as $lot=>$amount) {
                         if (($view['receipt_roots_by_lot'][$lot]??null)!==($rootsByLot[$lot]??null)) {
                             throw new \DomainException('REVIEW: receipt root changed');
@@ -189,7 +215,7 @@ final class TransitionalEnrollmentFundTransferGuard
      * owning transaction and an outer savepoint. No consumer is wired.
      * The baseline is captured by the trusted producer before mutation. */
     public function transferBatchAndPrepareProjectionInTransaction(PDO $db,array $input,array $parts,
-        array $rootsByLot,callable $commercialEvidence,array $baseline,array $audit,?PDO $lockedWeb=null):array
+        array $rootsByLot,callable $commercialEvidence,array $baseline,array $audit,?PDO $lockedWeb=null, ?array $courseChangeContext=null):array
     {
         if (!$db->inTransaction()||$db->getAttribute(PDO::ATTR_ERRMODE)!==PDO::ERRMODE_EXCEPTION)
             throw new \LogicException('Owning SIF transaction required');
@@ -198,6 +224,17 @@ final class TransitionalEnrollmentFundTransferGuard
         sort($ids,SORT_NUMERIC);
         $provided=array_keys($baseline);sort($provided,SORT_NUMERIC);
         if ($provided!==$ids) throw new \DomainException('REVIEW: baseline scope differs');
+        if ($courseChangeContext !== null) {
+            foreach (['source'=>'id_insc_origin','destination'=>'id_insc_destination'] as $side=>$field) {
+                $id=$payload[$field];
+                if (($courseChangeContext[$side.'_enrollment_id']??null)!==$id
+                    || !is_int($courseChangeContext[$side.'_idpag']??null)
+                    || $courseChangeContext[$side.'_idpag']<=0
+                    || ($baseline[$id]['idpag']??null)!==$courseChangeContext[$side.'_idpag']) {
+                    throw new \DomainException('REVIEW: course change baseline scope differs');
+                }
+            }
+        }
         SensitiveDiscountPaymentFence::lockAndAssertIds($db,$ids);
         $projection=new TransitionalEnrollmentPaymentProjection();
         $repo=new EnrollmentFundMovementRepository(new UuidGenerator());
@@ -220,7 +257,7 @@ final class TransitionalEnrollmentFundTransferGuard
         $savepoint='fund1986_project_'.bin2hex(random_bytes(8));
         self::sql($db,'SAVEPOINT '.$savepoint);
         try {
-            $result=$this->transferBatchInTransaction($db,$input,$parts,$rootsByLot,$commercialEvidence);
+            $result=$this->transferBatchInTransaction($db,$input,$parts,$rootsByLot,$commercialEvidence,$courseChangeContext);
             $p=$projection->prepareTransfer($db,array_column($result['movements'],'uuid_movement'),
                 $baseline,$audit,$result['idempotency_reused']);
             self::sql($db,'RELEASE SAVEPOINT '.$savepoint);
@@ -453,21 +490,22 @@ final class TransitionalEnrollmentFundTransferGuard
         try {
             $cleanup();
         } catch (\Throwable $cleanupFailure) {
-            throw new \RuntimeException(
-                'Transfer savepoint cleanup failed; rollback owning transaction: '.$cleanupFailure->getMessage(),
-                0,
-                $original
-            );
+            throw new \Prisma\Sif\Exception\OwningTransactionRollbackRequired($original, $cleanupFailure);
         }
         throw $original;
     }
 
     private static function abortSavepoint(PDO $db, string $savepoint, \Throwable $original): never
     {
-        self::rethrowAfterSavepointCleanup($original, static function () use ($db, $savepoint): void {
-            self::sql($db, 'ROLLBACK TO SAVEPOINT '.$savepoint);
-            self::sql($db, 'RELEASE SAVEPOINT '.$savepoint);
-        });
+        try {
+            self::rethrowAfterSavepointCleanup($original, static function () use ($db, $savepoint): void {
+                self::sql($db, 'ROLLBACK TO SAVEPOINT '.$savepoint);
+                self::sql($db, 'RELEASE SAVEPOINT '.$savepoint);
+            });
+        } catch (\Prisma\Sif\Exception\OwningTransactionRollbackRequired $failure) {
+            \Prisma\Sif\Database\TransactionRollbackState::mark($db, $failure);
+            throw $failure;
+        }
     }
 
     private static function sql(PDO $db,string $sql): void

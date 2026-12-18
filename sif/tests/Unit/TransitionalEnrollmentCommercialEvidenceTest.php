@@ -64,9 +64,69 @@ final class TransitionalEnrollmentCommercialEvidenceTest
             Assert::same(null,Evidence::verifiedEconomicOwner($lot,$root,$source,$target,array_replace($withoutConsent,$change)));
             Assert::same(null,Evidence::verifiedEconomicOwner($lot,$root,$source,$target,array_replace($p,$change)));
         }
+        // Untrusted proof metadata must never select the course-change policy.
+        foreach ([
+            ['operation'=>'COURSE_CHANGE'],
+            ['authorized_course_change'=>true],
+            ['consent_required'=>false],
+            ['skip_consent'=>true],
+            ['operation'=>'COURSE_CHANGE','authorized_course_change'=>true,'consent_required'=>false],
+        ] as $metadata) {
+            $forged=array_replace($withoutConsent,$metadata);
+            Assert::same(null,Evidence::verifiedOwner($lot,$root,$source,$target,$forged));
+            Assert::same($key,Evidence::verifiedEconomicOwner($lot,$root,$source,$target,$forged));
+            Assert::same(null,Evidence::verifiedEconomicOwner($lot,$root,$source,$target,
+                array_replace($forged,['destination_idpag'=>71])));
+        }
         Assert::same(null,Evidence::verifiedOwner($lot,$root,$source,null,$p));
         $p['destination_enrollment_id']=null;
         Assert::same($key,Evidence::verifiedOwner($lot,$root,$source,null,$p));
+    }
+    public function testCourseChangeAuthorizationMustMatchExactServerScope():void
+    {
+        $source=['enrollment_id'=>6,'idpag'=>60];
+        $target=['enrollment_id'=>7,'idpag'=>70];
+        $decision=['operation'=>'COURSE_CHANGE','authorized'=>true,'authorization_ref'=>'change:1',
+            'source_enrollment_id'=>6,'source_idpag'=>60,'destination_enrollment_id'=>7,'destination_idpag'=>70];
+        Assert::same(true,Evidence::matchesCourseChangeAuthorization($source,$target,$decision));
+        foreach (array_keys($decision) as $field) {
+            $missing=$decision;unset($missing[$field]);
+            Assert::same(false,Evidence::matchesCourseChangeAuthorization($source,$target,$missing));
+        }
+        foreach (['operation'=>'TRANSFER','authorized'=>1,'authorization_ref'=>' ',
+            'source_enrollment_id'=>7,'source_idpag'=>61,'destination_enrollment_id'=>8,
+            'destination_idpag'=>'70'] as $field=>$value) {
+            Assert::same(false,Evidence::matchesCourseChangeAuthorization($source,$target,
+                array_replace($decision,[$field=>$value])));
+        }
+        foreach ([null,true,false,1,'COURSE_CHANGE',[]] as $invalid) {
+            Assert::same(false,Evidence::matchesCourseChangeAuthorization($source,$target,$invalid));
+        }
+        Assert::same(false,Evidence::matchesCourseChangeAuthorization($source,null,$decision));
+        Assert::same(false,Evidence::matchesCourseChangeAuthorization($target,$source,$decision));
+        Assert::same(false,Evidence::matchesCourseChangeAuthorization($source,$source,
+            array_replace($decision,['destination_enrollment_id'=>6,'destination_idpag'=>60])));
+        Assert::same(false,Evidence::matchesCourseChangeAuthorization($source,['enrollment_id'=>7,'idpag'=>60],
+            array_replace($decision,['destination_idpag'=>60])));
+    }
+    public function testCourseChangeEventCannotBeReusedAcrossOperations():void
+    {
+        $scope=['uuid_event'=>'00000000-0000-4000-8000-000000000001',
+            'uuid_operation'=>'00000000-0000-4000-8000-000000000002'];
+        Assert::same(true,Evidence::matchesCourseChangeEvent($scope,$scope));
+        foreach (['uuid_event','uuid_operation'] as $field) {
+            $missing=$scope;unset($missing[$field]);
+            Assert::same(false,Evidence::matchesCourseChangeEvent($scope,$missing));
+            Assert::same(false,Evidence::matchesCourseChangeEvent($missing,$scope));
+            Assert::same(false,Evidence::matchesCourseChangeEvent($scope,
+                array_replace($scope,[$field=>'00000000-0000-4000-8000-000000000003'])));
+        }
+        Assert::same(false,Evidence::matchesCourseChangeEvent(null,$scope));
+        Assert::same(false,Evidence::matchesCourseChangeEvent($scope,true));
+        $same=array_replace($scope,['uuid_operation'=>$scope['uuid_event']]);
+        Assert::same(false,Evidence::matchesCourseChangeEvent($same,$same));
+        $invalid=array_replace($scope,['uuid_event'=>'invalid']);
+        Assert::same(false,Evidence::matchesCourseChangeEvent($invalid,$invalid));
     }
     public function testIndividualMarkerIsSharedAndStrict():void
     {

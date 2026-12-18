@@ -16,22 +16,12 @@ use PDO;
 final class TransitionalEnrollmentCommercialEvidence
 {
     public function __construct(private PDO $web,private \Closure $protectionEvidence,
-        private \Closure $ownershipEvidence) {}
-
-    private bool $courseChangeOwnership = false;
-
-    /** Internal composition only; the snapshot must independently accept its policy. */
-    public static function forCourseChange(PDO $web, \Closure $protectionEvidence,
-        \Closure $ownershipEvidence): self
-    {
-        $evidence=new self($web,$protectionEvidence,$ownershipEvidence);
-        $evidence->courseChangeOwnership=true;
-        return $evidence;
-    }
-
-    public function ownershipPolicy(): string
-    {
-        return $this->courseChangeOwnership?'COURSE_CHANGE':'CONSENT_BOUND';
+        private \Closure $ownershipEvidence,
+        private ?\Closure $authorizedCourseChange = null,
+        private ?array $courseChangeContext = null,
+        private ?\Closure $reviewScope = null) {
+        if ($reviewScope!==null && ($authorizedCourseChange!==null || $courseChangeContext!==null))
+            throw new \LogicException('Read-only evidence cannot carry execution authorization');
     }
 
     /** Exact callback contract already consumed by #2181 and #2182. */
@@ -49,12 +39,22 @@ final class TransitionalEnrollmentCommercialEvidence
         $source=$rows[$enrollment];$target=$destination===null?null:$rows[$destination];
         $protection=($this->protectionEvidence)($sif,$this->web,$source);
         $protected=self::protectedAmount($source,is_array($protection)?$protection:[]);
+        // Only a trusted server-side producer may authorize the exception.
+        // Never derive this decision from the ownership proof or HTTP payload.
+        $decision=$target!==null && $this->authorizedCourseChange!==null
+            && $this->courseChangeContext!==null
+            ? ($this->authorizedCourseChange)($sif,$this->web,$source,$target) : null;
+        $courseChange=self::matchesCourseChangeAuthorization($source,$target,$decision)
+            && self::matchesCourseChangeEvent($this->courseChangeContext,$decision);
+        $review=$this->reviewScope!==null;
+        if ($review && ($target===null || ($this->reviewScope)($sif,$this->web,$source,$target)!==true))
+            throw new \DomainException('REVIEW: invalid read-only ownership scope');
         $verified=[];$ownerKeys=[];
         foreach ($roots as $lot=>$root) {
             $proof=($this->ownershipEvidence)($sif,$this->web,$lot,$root,$source,$target);
             $proof=is_array($proof)?$proof:[];
-            $owner=$this->courseChangeOwnership&&$target!==null
-                ?self::verifiedCourseChangeOwner($lot,$root,$source,$target,$proof)
+            $owner=($courseChange || $review)
+                ?self::verifiedEconomicOwner($lot,$root,$source,$target,$proof)
                 :self::verifiedOwner($lot,$root,$source,$target,$proof);
             $verified[$lot]=$owner!==null;
             if ($owner!==null) $ownerKeys[$owner]=true;
@@ -67,10 +67,59 @@ final class TransitionalEnrollmentCommercialEvidence
         if ($destination!==null&&count($ownerKeys)>1) {
             $verified=array_fill_keys(array_keys($roots),false);
         }
-        return ['web_cents'=>$source['payment_cents'],'protected_cents'=>$protected,
-            'verified_lots'=>$verified,'verified_destination_enrollment_id'=>$destination]
-            +($this->courseChangeOwnership&&$destination!==null
-                ?['ownership_policy'=>'COURSE_CHANGE']:[]);
+        $result = ['web_cents'=>$source['payment_cents'],'protected_cents'=>$protected,
+            'verified_lots'=>$verified,'verified_destination_enrollment_id'=>$destination];
+        // Additive internal attestation, not a new authorization source.
+        // Never expose the raw provider decision or ownership proof.
+        if ($review) {
+            if (($this->reviewScope)($sif,$this->web,$source,$target)!==true
+                || !$sif->inTransaction() || !$this->web->inTransaction())
+                throw new \DomainException('REVIEW: read-only ownership scope changed');
+            $result['ownership_review_only']=true;
+        }
+        if ($courseChange) {
+            $result['course_change_authorization'] = [
+                'operation'=>'COURSE_CHANGE',
+                'authorization_ref'=>$decision['authorization_ref'],
+                'uuid_event'=>$decision['uuid_event'],
+                'uuid_operation'=>$decision['uuid_operation'],
+                'source_enrollment_id'=>$source['enrollment_id'],
+                'source_idpag'=>$source['idpag'],
+                'destination_enrollment_id'=>$target['enrollment_id'],
+                'destination_idpag'=>$target['idpag'],
+            ];
+        }
+        return $result;
+    }
+
+    /** The expected identities must come from the private operation owner. */
+    public static function matchesCourseChangeEvent(mixed $expected, mixed $decision):bool
+    {
+        if (!is_array($expected)||!is_array($decision)) return false;
+        foreach (['uuid_event','uuid_operation'] as $field) {
+            if (!self::uuid($expected[$field]??null)
+                || ($decision[$field]??null)!==$expected[$field]) return false;
+        }
+        return $expected['uuid_event']!==$expected['uuid_operation'];
+    }
+
+    /** Validate the scope of a decision from the trusted server producer.
+     * This is not an authorization producer and must never receive HTTP data.
+     */
+    public static function matchesCourseChangeAuthorization(array $source, ?array $target, mixed $decision):bool
+    {
+        if ($target===null || !is_array($decision)
+            || ($decision['operation']??null)!=='COURSE_CHANGE'
+            || ($decision['authorized']??null)!==true
+            || !self::reference($decision['authorization_ref']??null)) return false;
+        foreach (['enrollment_id','idpag'] as $field) {
+            if (!self::positiveId($source[$field]??null)
+                || !self::positiveId($target[$field]??null)
+                || ($decision['source_'.$field]??null)!==$source[$field]
+                || ($decision['destination_'.$field]??null)!==$target[$field]) return false;
+        }
+        return $source['enrollment_id']!==$target['enrollment_id']
+            && $source['idpag']!==$target['idpag'];
     }
 
     /** Active obligation must match the independent quote; X/C need an
@@ -104,20 +153,6 @@ final class TransitionalEnrollmentCommercialEvidence
         $owner=self::verifiedEconomicOwner($lot,$root,$source,$target,$proof);
         if ($owner===null) return null;
         return $target===null||self::verifiedDestinationConsent($lot,$root,$proof)?$owner:null;
-    }
-
-    /**
-     * Course-change ownership evidence only. The authorized server composition
-     * must select this verifier; it does not authorize a transfer by itself.
-     * Preserve the original owner and bind the distinct destination identities.
-     */
-    public static function verifiedCourseChangeOwner(string $lot,array $root,array $source,array $target,array $proof):?string
-    {
-        if (!self::positiveId($target['enrollment_id']??null)
-            ||!self::positiveId($target['idpag']??null)
-            ||$target['enrollment_id']===($source['enrollment_id']??null)
-            ||$target['idpag']===($source['idpag']??null)) return null;
-        return self::verifiedEconomicOwner($lot,$root,$source,$target,$proof);
     }
 
     /** Ownership only: does not authorize an operation or establish consent. */

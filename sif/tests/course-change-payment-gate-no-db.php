@@ -49,4 +49,56 @@ $reject(fn()=>Gate::assertChannelProof(Gate::scope($b,true),$proof));
 $reject(fn()=>Gate::assertChannelProof(Gate::scope($a,false),$proof));
 $recovery=Gate::scope($a,false);$b=$proof;$b['scope']=$recovery;
 Gate::assertChannelProof($recovery,$b);$check(true);
+// Removing payer consent must not weaken any independent channel fence.
+$withoutConsent=$proof;
+unset($withoutConsent['destination_consent'],$withoutConsent['destination_consent_service']);
+Gate::assertChannelProof($scope,$withoutConsent);$check(true);
+foreach ($fields as $key) {
+    $b=$withoutConsent;$b[$key]=false;$b['destination_consent']=true;
+    $reject(fn()=>Gate::assertChannelProof($scope,$b));
+}
+// Contract regression: existing callers cannot implicitly opt into the
+// course-change ownership exception; the policy is an explicit argument.
+$method=new ReflectionMethod(Gate::class,'commercialEvidence');
+$params=$method->getParameters();
+$check(count($params)===5);
+$check($params[3]->getName()==='courseChangeContext' && $params[3]->isOptional());
+$check($params[4]->getName()==='reviewScope' && $params[4]->isOptional());
+$check($params[2]->getName()==='authorizedCourseChange');
+$check($params[2]->isOptional() && $params[2]->getDefaultValue()===null);
+$check($params[2]->getType() instanceof ReflectionNamedType
+    && $params[2]->getType()->getName()===Closure::class);
+require_once __DIR__.'/../src/Service/TransitionalCourseChangeFunds.php';
+class CourseChangePolicyTestPDO extends PDO {
+    public bool $active=true;
+    public function __construct() {}
+    public function inTransaction():bool { return $this->active; }
+}
+$sif=new CourseChangePolicyTestPDO();
+$web=new CourseChangePolicyTestPDO();
+$noPayProof=static function():never { throw new RuntimeException('Unexpected PAY reader'); };
+$a['uuid_operation']='22222222-2222-4222-8222-222222222222';
+$a['approved']=true;$a['origin_kind']='COURSE_CHANGE';
+$policy=\Prisma\Sif\Service\TransitionalCourseChangeFunds::ordinaryOwnershipPolicy($sif,$web,11,12,$a,$noPayProof);
+$from=['enrollment_id'=>11,'idpag'=>101];
+$to=['enrollment_id'=>12,'idpag'=>102];
+// Exact matching scalar identity is not authorization. A positive result
+// requires the real persisted UC071 event and PAY/WEB checks (MySQL suite).
+// The following negative checks must return without reaching those readers.
+foreach (['enrollment_id'=>99,'idpag'=>999] as $key=>$value) {
+    $check(!$policy($sif,$web,array_replace($from,[$key=>$value]),$to));
+    $check(!$policy($sif,$web,$from,array_replace($to,[$key=>$value])));
+}
+$check(!$policy(new CourseChangePolicyTestPDO(),$web,$from,$to));
+$check(!$policy($sif,new CourseChangePolicyTestPDO(),$from,$to));
+$sif->active=false;$check(!$policy($sif,$web,$from,$to));$sif->active=true;
+$web->active=false;$check(!$policy($sif,$web,$from,$to));$web->active=true;
+$bad=$a;unset($bad['baseline'][12]['idpag']);
+$invalid=\Prisma\Sif\Service\TransitionalCourseChangeFunds::ordinaryOwnershipPolicy($sif,$web,11,12,$bad,$noPayProof);
+$check($invalid($sif,$web,$from,['enrollment_id'=>12])===null);
+foreach (['event'=>'invalid','uuid_operation'=>$a['event'],'approved'=>false,'origin_kind'=>'REFUND'] as $key=>$value) {
+    $invalid=\Prisma\Sif\Service\TransitionalCourseChangeFunds::ordinaryOwnershipPolicy(
+        $sif,$web,11,12,array_replace($a,[$key=>$value]),$noPayProof);
+    $check($invalid($sif,$web,$from,$to)===null);
+}
 echo "PASS $n course-change PAY gate assertions\n";

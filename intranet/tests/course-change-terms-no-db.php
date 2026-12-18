@@ -17,3 +17,15 @@ if (is_file(dirname(__DIR__).'/app/IntranetCourseTermsHistory.php')) {
         throw new RuntimeException('Incompatible #2179 history');
     }
 }
+
+ // Preserve the history boundary and decoded text contract for the v9 modal.
+$five=['A','B','C','D','E'];
+if ($read('<ol><li>'.implode('</li><li>',$five).'</li></ol>')!==$five)
+    throw new RuntimeException('Five history items must retain their order');
+foreach (['<li></li>','<li>A</li><li></li>','<li>A</li><li>Incomplete',
+    '<li><img src=x></li>'] as $invalid) {
+    if ($read($invalid)!==null) throw new RuntimeException('Malformed history accepted');
+}
+if ($read('<li>Preu: 80,00 &euro; &amp; fraccionat</li>')!==['Preu: 80,00 € & fraccionat'])
+    throw new RuntimeException('Economic history text changed');
+echo "PASS course-change-terms-no-db\n";
