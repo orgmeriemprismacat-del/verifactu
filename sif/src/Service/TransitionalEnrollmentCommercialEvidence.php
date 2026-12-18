@@ -18,6 +18,22 @@ final class TransitionalEnrollmentCommercialEvidence
     public function __construct(private PDO $web,private \Closure $protectionEvidence,
         private \Closure $ownershipEvidence) {}
 
+    private bool $courseChangeOwnership = false;
+
+    /** Internal composition only; the snapshot must independently accept its policy. */
+    public static function forCourseChange(PDO $web, \Closure $protectionEvidence,
+        \Closure $ownershipEvidence): self
+    {
+        $evidence=new self($web,$protectionEvidence,$ownershipEvidence);
+        $evidence->courseChangeOwnership=true;
+        return $evidence;
+    }
+
+    public function ownershipPolicy(): string
+    {
+        return $this->courseChangeOwnership?'COURSE_CHANGE':'CONSENT_BOUND';
+    }
+
     /** Exact callback contract already consumed by #2181 and #2182. */
     public function __invoke(PDO $sif,int $enrollment,array $roots,?int $destination=null):array
     {
@@ -36,7 +52,10 @@ final class TransitionalEnrollmentCommercialEvidence
         $verified=[];$ownerKeys=[];
         foreach ($roots as $lot=>$root) {
             $proof=($this->ownershipEvidence)($sif,$this->web,$lot,$root,$source,$target);
-            $owner=self::verifiedOwner($lot,$root,$source,$target,is_array($proof)?$proof:[]);
+            $proof=is_array($proof)?$proof:[];
+            $owner=$this->courseChangeOwnership&&$target!==null
+                ?self::verifiedCourseChangeOwner($lot,$root,$source,$target,$proof)
+                :self::verifiedOwner($lot,$root,$source,$target,$proof);
             $verified[$lot]=$owner!==null;
             if ($owner!==null) $ownerKeys[$owner]=true;
         }
@@ -49,7 +68,9 @@ final class TransitionalEnrollmentCommercialEvidence
             $verified=array_fill_keys(array_keys($roots),false);
         }
         return ['web_cents'=>$source['payment_cents'],'protected_cents'=>$protected,
-            'verified_lots'=>$verified,'verified_destination_enrollment_id'=>$destination];
+            'verified_lots'=>$verified,'verified_destination_enrollment_id'=>$destination]
+            +($this->courseChangeOwnership&&$destination!==null
+                ?['ownership_policy'=>'COURSE_CHANGE']:[]);
     }
 
     /** Active obligation must match the independent quote; X/C need an
