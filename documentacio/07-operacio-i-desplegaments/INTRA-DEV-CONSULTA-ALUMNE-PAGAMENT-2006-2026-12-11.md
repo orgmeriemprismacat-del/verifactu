@@ -1,0 +1,16 @@
+# #2006 — Increment de consulta de pagament (11/12/2026)
+
+**DRAFT / NO GO.** PR #1956. Baseline de branca e4d358944c8fb1e3d13a2f82ab222ce832341a3e.
+Commits de codi: 42e6e6fd57845c1dfa389d688e985a915048cc0c i 06f4f89c3db7ad6050ba2aca6adbacac7b2d5d6b.
+
+## Abast i reutilització
+- #2005: substitueix l'evidència directa (positiva però insuficient) del primer increment per `SifInternalApiClient::searchEnrollmentPaymentMethods`, amb l'atribució, històric verificat i controls de reconciliació de `EnrollmentPaymentMethodSearch` existents. Quatre consultes acotades a una única matrícula: TPV, Transferència (inclou històric Caixa/BBVA segons el contracte del filtre), Manual i Compensació. Cap SQL SIF nou. No és una conciliació d'imports ni deute. No afirma absència de cobraments ni separa per origen cadascun dels mètodes.
+- Resposta 409 per mètode: avís específic de revisió, no resultat negatiu. Errors de transport/permís o resposta fora d'abast: no exposar projecció WEB; si totes quatre respostes són 409 també queda indisponible. Revalidació posterior de matrícula ID+DNI, no IDPAG de navegador.
+- UC007 (#1395, DEC-UC007-INTEGRACIO-MAIN-2026-10-28-01): reaprofita el gate de `Uc007InvoiceEntryPageTag` i el fragment `/alumnes/factura/#/enrollment/<id>`. Independent de la referència històrica WEB i del nombre de factures. El destí aplica els seus permisos i resolució; no es creen factures ni PDFs.
+- OTP (#1764, DEC-PAY-ACCESS-OTP-2026-11-14-01): accés al gestor existent, només per tipus WEB I, flag ja habilitat i ACL pròpia de `IntranetPaymentLinkAuthorization`. ID preseleccionat, cap correu/token/secret ni canvi de pagador des del modal; el destí revalida sessió, permisos i CSRF. Aquesta navegació no acredita elegibilitat ni pagament; PACK/GRUP/REGAL no s'infereixen.
+- No s'activa el generador UC106: la pàgina `enllac-pagament-curs.php` usa `ExistingCoursePaymentAccess::secretaryLink` amb precondicions de la projecció WEB, no una prova integral del saldo/invalidació SIF. `previewOriginalCoursePaymentLink` és preflight d'identitat per a revocació, no autoritat de deute. No duplicar aquests serveis ni tractar el preflight com un GO de pagament. Cal revalidar el recorregut PAY actual (inclòs OTP i compatibilitat d'enllaços) abans de connectar-lo.
+- No es modifica el circuit de notes #1167/#1218, SAVE_SEND #1237, reclamacions UC012/#1957, cobraments manuals #903/#1968 ni el workspace #2002. Sense canvi fiscal, escriptures, SMTP, DDL, flags o desplegament.
+
+## Estat i riscos
+DOCUMENTAT i IMPLEMENTAT parcialment en branca. PROVAT: no, execució ajornada al final per instrucció expressa. VERIFICAT en runtime/DESPLEGAT: no.
+La comparació del baseline amb main ha retornat 1080 commits de main i 192 exclusius de la branca; la llista de fitxers no acredita absència de solapaments globals. No s'ha fusionat ni rebasat. Reconciliar selectivament abans de GO, preservant els fronts concurrents i la versió canònica de #2005. Mesurar latència de les quatre crides signades al modal, provar 403/409/503, històric, pagaments compartits, múltiples factures, OTP, estat WEB obsolet i errors. Pendent conciliació d'imports i dates, generació segura PAY, notes, avisos i accions manuals aprovades. No tancar #2006.

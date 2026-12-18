@@ -14,7 +14,7 @@ final class EnrollmentPaymentMethodSearch
 {
     public const BATCH = 500;
 
-    /** @return array{methods:list<string>,legacy:list<string>} */
+    /** @return array{methods:list<string>,legacy:list<string>,bank?:string} */
     public static function selection(string $value): array
     {
         $value = trim($value);
@@ -27,6 +27,8 @@ final class EnrollmentPaymentMethodSearch
             'TPV', 'REDSYS' => ['methods'=>['REDSYS'], 'legacy'=>['TPV','REDSYS']],
             'TRANSFERENCIA' => ['methods'=>['TRANSFERENCIA'], 'legacy'=>['Transferència','TRANSFERENCIA','Caixa','BBVA']],
             'MANUAL' => ['methods'=>['MANUAL'], 'legacy'=>['MANUAL']],
+            'CAIXA' => ['methods'=>['TRANSFERENCIA','MANUAL'], 'legacy'=>['Caixa'], 'bank'=>'CAIXA'],
+            'BBVA' => ['methods'=>['TRANSFERENCIA','MANUAL'], 'legacy'=>['BBVA'], 'bank'=>'BBVA'],
             'COMPENSACIO' => ['methods'=>['COMPENSACIO'], 'legacy'=>['Compensació','COMPENSACIO']],
             default => ['methods'=>[], 'legacy'=>[$value]],
         };
@@ -71,10 +73,22 @@ final class EnrollmentPaymentMethodSearch
         return $result;
     }
 
-    private static function sifIds(PDO $db, array $methods, int $after, ?array $scope): array
+    /** Filter by recorded descriptive bank, never infer from a method alone. */
+    private static function methodPredicate(array $selection): array
     {
-        if ($methods === [] || $scope === []) return [];
-        $params = $methods;
+        $params=$selection['methods'];
+        $sql='p.METODE IN (' . self::marks(count($params)) . ')';
+        if (isset($selection['bank'])) {
+            $sql .= ' AND UPPER(TRIM(p.BANK_NAME)) = ?';
+            $params[]=$selection['bank'];
+        }
+        return [$sql,$params];
+    }
+
+    private static function sifIds(PDO $db, array $selection, int $after, ?array $scope): array
+    {
+        if ($selection['methods'] === [] || $scope === []) return [];
+        [$methodPredicate,$params]=self::methodPredicate($selection);
         $where = ' AND m.ID_INSC_DESTI > ?';
         $params[] = $after;
         if ($scope !== null) {
@@ -88,7 +102,7 @@ final class EnrollmentPaymentMethodSearch
         $sql = "SELECT DISTINCT m.ID_INSC_DESTI AS enrollment_id
             FROM enrollment_fund_movement m JOIN payment_transaction p
               ON p.UUID_PAYMENT=m.UUID_PAYMENT
-            WHERE p.METODE IN (" . self::marks(count($methods)) . ")
+            WHERE " . $methodPredicate . "
               AND p.ESTAT='CONFIRMED' AND p.IMPORT>0 AND m.IMPORT>0
               AND COALESCE(m.ID_INSC_ORIGEN,0)=0
               AND EXISTS (SELECT 1 FROM payment_allocation a
@@ -114,10 +128,10 @@ final class EnrollmentPaymentMethodSearch
      * A confirmed payment allocated to an enrollment invoice but lacking any
      * explicit fund movement requires reconciliation, not a false empty search.
      */
-    private static function assertAttributedCoverage(PDO $db,array $methods,?array $scope): void
+    private static function assertAttributedCoverage(PDO $db,array $selection,?array $scope): void
     {
-        if ($methods===[] || $scope===[]) return;
-        $params=$methods;
+        if ($selection['methods']===[] || $scope===[]) return;
+        [$methodPredicate,$params]=self::methodPredicate($selection);
         $relScope=' AND r.SOURCE_ID>0';
         $lineScope=' AND l.SOURCE_ID>0';
         if ($scope!==null) {
@@ -127,7 +141,7 @@ final class EnrollmentPaymentMethodSearch
         }
         $sql="SELECT 1 AS unresolved FROM payment_transaction p
             JOIN payment_allocation a ON a.UUID_PAYMENT=p.UUID_PAYMENT
-            WHERE p.METODE IN (" . self::marks(count($methods)) . ")
+            WHERE " . $methodPredicate . "
               AND p.ESTAT='CONFIRMED' AND p.IMPORT>0 AND a.IMPORT_ASSIGNAT>0
               AND ((p.TIPUS_MOVIMENT='CHARGE' AND p.METODE<>'COMPENSACIO')
                 OR (p.TIPUS_MOVIMENT='COMPENSATION' AND p.METODE='COMPENSACIO'))
@@ -171,6 +185,68 @@ final class EnrollmentPaymentMethodSearch
         if (self::rows($db,$sql,$params)!==[]) {
             throw new \DomainException('Confirmed enrollment payment requires attribution reconciliation');
         }
+    }
+
+    /**
+     * A direct orphan lot is an explicit enrollment clue but never positive
+     * evidence. IDPAG identifies a commercial group, not the recipient.
+     * It is used here exclusively to signal unresolved attribution.
+     */
+    private static function assertUnassignedCoverage(PDO $sif,PDO $web,array $selection,?array $scope): void
+    {
+        if ($selection['methods']===[] || $scope===[]) return;
+        [$methodPredicate,$params]=self::methodPredicate($selection);
+        $confirmed=" AND p.ESTAT='CONFIRMED' AND p.IMPORT>0
+            AND ((p.TIPUS_MOVIMENT='CHARGE' AND p.METODE<>'COMPENSACIO')
+              OR (p.TIPUS_MOVIMENT='COMPENSATION' AND p.METODE='COMPENSACIO'))";
+        $orphanParams=$params;
+        $lotScope='';
+        if ($scope!==null) {
+            $lotScope=' AND m.ID_INSC_DESTI IN (' . self::marks(count($scope)) . ')';
+            array_push($orphanParams,...$scope);
+        }
+        $orphanSql="SELECT 1 AS unresolved FROM enrollment_fund_movement m
+            JOIN payment_transaction p ON p.UUID_PAYMENT=m.UUID_PAYMENT
+            WHERE " . $methodPredicate . $confirmed . "
+              AND m.ID_INSC_DESTI>0
+              AND m.MOVEMENT_TYPE IN ('EXTERNAL_ALLOCATION','COMPENSATION_ALLOCATION')
+              AND NOT EXISTS (SELECT 1 FROM payment_allocation a
+                WHERE a.UUID_PAYMENT=p.UUID_PAYMENT AND a.UUID_FACTURA=m.UUID_FACTURA
+                  AND a.IMPORT_ASSIGNAT>0)" . $lotScope . ' LIMIT 1';
+        if (self::rows($sif,$orphanSql,$orphanParams)!==[])
+            throw new \DomainException('Orphan enrollment payment attribution');
+
+        $missing=" FROM payment_transaction p WHERE " . $methodPredicate . $confirmed . "
+            AND p.IDPAG>0 AND NOT EXISTS (SELECT 1 FROM payment_allocation a
+                WHERE a.UUID_PAYMENT=p.UUID_PAYMENT AND a.IMPORT_ASSIGNAT>0)";
+        if ($scope!==null) {
+            $groups=self::rows($web,'SELECT DISTINCT IDPAG AS group_id FROM inscripcions
+                WHERE IDPAG>0 AND ID IN (' . self::marks(count($scope)) . ')',$scope);
+            $ids=[];
+            foreach ($groups as $group) $ids[]=self::positiveId($group['group_id']??null);
+            if ($ids!==[] && self::rows($sif,'SELECT 1 AS unresolved' . $missing
+                . ' AND p.IDPAG IN (' . self::marks(count($ids)) . ') LIMIT 1',[...$params,...$ids])!==[])
+                throw new \DomainException('Confirmed receipt without invoice allocation requires reconciliation');
+            return;
+        }
+
+        // Scan only groups with unresolved confirmed receipts, not all WEB
+        // students. A gift or other product with no WEB enrollment is not
+        // sufficient to declare an academic search incomplete.
+        $cursor=0;
+        do {
+            $groups=self::rows($sif,'SELECT DISTINCT p.IDPAG AS group_id' . $missing
+                . ' AND p.IDPAG>? ORDER BY p.IDPAG LIMIT ' . self::BATCH,[...$params,$cursor]);
+            $ids=[];
+            foreach ($groups as $group) $ids[]=self::positiveId($group['group_id']??null);
+            if ($ids===[]) break;
+            if (self::rows($web,'SELECT 1 AS unresolved FROM inscripcions
+                WHERE IDPAG IN (' . self::marks(count($ids)) . ') LIMIT 1',$ids)!==[])
+                throw new \DomainException('Confirmed receipt without invoice allocation requires reconciliation');
+            $next=max($ids);
+            if ($next<=$cursor) throw new \RuntimeException('Invalid unresolved receipt cursor');
+            $cursor=$next;
+        } while (count($ids)===self::BATCH);
     }
 
     private static function legacyBase(array $methods): string
@@ -259,8 +335,9 @@ final class EnrollmentPaymentMethodSearch
             $scope = array_values(array_unique($scope, SORT_REGULAR));
         }
 
-        self::assertAttributedCoverage($sif,$selection['methods'],$scope);
-        $sifMatches = self::sifIds($sif,$selection['methods'],$after,$scope);
+        self::assertUnassignedCoverage($sif,$web,$selection,$scope);
+        self::assertAttributedCoverage($sif,$selection,$scope);
+        $sifMatches = self::sifIds($sif,$selection,$after,$scope);
         if ($scope === null) {
             $ids = array_values(array_unique([...$sifMatches,...self::legacyCandidates($web,$selection['legacy'],$after)]));
             sort($ids,SORT_NUMERIC);
