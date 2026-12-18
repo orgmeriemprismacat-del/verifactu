@@ -39,9 +39,7 @@
     btn('Tornar a editar').click();
     const [price,,why]=body.querySelectorAll('.cc-paper details input');
     input(price,'10');assert(go.disabled,'missing justification');
-    input(why,'Acord');assert(go.disabled,'missing consent');
-    body.querySelector('.cc-extra input[type=checkbox]').click();
-    assert(!go.disabled,'justified and agreed');
+    input(why,'Justificació');assert(!go.disabled,'justified without payer consent');
     input(price,'91');assert(go.disabled,'above tariff');
     input(price,'80');change(course,'AC');assert(go.disabled,'stale target');
     source.refund_review=true;
