@@ -21,10 +21,10 @@ final class TransitionalCourseChangeFunds
     public static function ordinaryOwnershipPolicy(PDO $sif,PDO $web,int $origin,int $destination,array $a):\Closure
     {
         return static function(PDO $lockedSif,PDO $lockedWeb,array $source,array $target)
-            use ($sif,$web,$origin,$destination,$a):bool {
+            use ($sif,$web,$origin,$destination,$a):?array {
             $from=$a['baseline'][$origin]['idpag']??null;
             $to=$a['baseline'][$destination]['idpag']??null;
-            return $origin>0 && $destination>0 && $origin!==$destination
+            $matches=$origin>0 && $destination>0 && $origin!==$destination
                 && is_int($from) && $from>0 && is_int($to) && $to>0 && $from!==$to
                 && ($a['origin']??null)===$origin && ($a['destination']??null)===$destination
                 && $lockedSif===$sif && $lockedWeb===$web
@@ -33,6 +33,14 @@ final class TransitionalCourseChangeFunds
                 && ($target['enrollment_id']??null)===$destination
                 && ($source['idpag']??null)===$from
                 && ($target['idpag']??null)===$to;
+            if (!$matches || !self::uuid($a['event']??null) || !self::uuid($a['uuid_operation']??null)
+                || $a['event']===$a['uuid_operation'] || !is_string($a['actor']??null)
+                || ($a['approved']??null)!==true || ($a['origin_kind']??null)!=='COURSE_CHANGE') return null;
+            TransitionalCourseChangeEventBinding::assertLocked($sif,$a,$a['event'],$a['actor'],$origin,$destination);
+            return ['operation'=>'COURSE_CHANGE','authorized'=>true,'authorization_ref'=>$a['event'],
+                'uuid_event'=>$a['event'],'uuid_operation'=>$a['uuid_operation'],
+                'source_enrollment_id'=>$origin,'source_idpag'=>$from,
+                'destination_enrollment_id'=>$destination,'destination_idpag'=>$to];
         };
     }
 
