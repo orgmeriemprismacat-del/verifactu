@@ -396,6 +396,21 @@ namespace {
         $denied=$readChange(static fn()=>[$field=>$value]+$decision,$eventContext);
         $ok($denied['verified_lots']===[$lot=>false]&&!isset($denied['course_change_authorization']));
     }
+    // A real, individually valid alternative WEB destination is not authorized.
+    $web->rows[44]=['ID'=>'44','IDPAG'=>'29']+$web->rows[43];
+    $changeAdapter=Funds::commercialEvidence($web,$changeFactoryConfig,$authorize,$eventContext);
+    $wrongDestination=$changeAdapter($sif,42,[$lot=>$root],44);
+    $ok($wrongDestination['verified_lots']===[$lot=>false]
+        &&!isset($wrongDestination['course_change_authorization']));
+    unset($web->rows[44]);
+    // Even the authorized enrollment must keep its exact locked payment identity.
+    $web->rows[43]['IDPAG']='29';
+    try {
+        $wrongIdpag=$changeAdapter($sif,42,[$lot=>$root],43);
+        $ok($wrongIdpag['verified_lots']===[$lot=>false]
+            &&!isset($wrongIdpag['course_change_authorization']));
+    } finally {$web->rows[43]['IDPAG']='28';}
+    $ok($changeAdapter($sif,42,[$lot=>$root],43)['verified_lots']===[$lot=>true]);
     $denied=$readChange($authorize,null);
     $ok($denied['verified_lots']===[$lot=>false]&&!isset($denied['course_change_authorization']));
     $unapproved=Funds::commercialEvidence($web,
