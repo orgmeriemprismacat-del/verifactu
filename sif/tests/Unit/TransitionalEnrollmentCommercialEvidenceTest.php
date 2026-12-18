@@ -33,6 +33,7 @@ final class TransitionalEnrollmentCommercialEvidenceTest
             'destination_enrollment_id'=>7,'destination_idpag'=>70,'destination_owner_key'=>$key,
             'consent_verified'=>true,'consent_ref'=>'private:2','consent_lot_uuid'=>$lot,'consent_cents'=>4000];
         Assert::same($key,Evidence::verifiedOwner($lot,$root,$source,$target,$p));
+        Assert::same($key,Evidence::verifiedEconomicOwner($lot,$root,$source,$target,$p));
         foreach ([
             ['evidence_source'=>'PAY_CHECKOUT_DECLARED'],['verified'=>false],['current_idpag'=>61],
             ['uuid_payment'=>$lot],['root_enrollment_id'=>6],['destination_enrollment_id'=>8],
@@ -45,19 +46,23 @@ final class TransitionalEnrollmentCommercialEvidenceTest
         foreach (['consent_verified','consent_ref','consent_lot_uuid','consent_cents'] as $field) {
             unset($withoutConsent[$field]);
         }
-        Assert::same($key,Evidence::verifiedOwner($lot,$root,$source,$target,$withoutConsent));
+        Assert::same($key,Evidence::verifiedEconomicOwner($lot,$root,$source,$target,$withoutConsent));
+        Assert::same(null,Evidence::verifiedOwner($lot,$root,$source,$target,$withoutConsent));
         foreach ([
             ['consent_verified'=>false],['consent_cents'=>3999],
-            ['consent_lot_uuid'=>$root['root_movement_uuid']],
+            ['consent_lot_uuid'=>$root['root_movement_uuid']],['consent_ref'=>''],
+            ['consent_cents'=>'4000'],['consent_verified'=>1],
         ] as $change) {
-            Assert::same($key,Evidence::verifiedOwner($lot,$root,$source,$target,array_replace($p,$change)));
+            Assert::same($key,Evidence::verifiedEconomicOwner($lot,$root,$source,$target,array_replace($p,$change)));
+            Assert::same(null,Evidence::verifiedOwner($lot,$root,$source,$target,array_replace($p,$change)));
         }
         foreach ([
             ['verified'=>false],['owner_key'=>null],['destination_owner_key'=>null],
             ['destination_enrollment_id'=>8],['destination_idpag'=>71],
             ['evidence_source'=>'PAY_CHECKOUT_DECLARED'],['evidence_source'=>'OTP'],
         ] as $change) {
-            Assert::same(null,Evidence::verifiedOwner($lot,$root,$source,$target,array_replace($withoutConsent,$change)));
+            Assert::same(null,Evidence::verifiedEconomicOwner($lot,$root,$source,$target,array_replace($withoutConsent,$change)));
+            Assert::same(null,Evidence::verifiedEconomicOwner($lot,$root,$source,$target,array_replace($p,$change)));
         }
         Assert::same(null,Evidence::verifiedOwner($lot,$root,$source,null,$p));
         $p['destination_enrollment_id']=null;
