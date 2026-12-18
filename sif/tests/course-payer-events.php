@@ -70,6 +70,15 @@ try { $check->invoke($otp,$claims,'auth2'); throw new LogicException('Stale same
 catch (RuntimeException $error) { payerAssert($error->getCode()===403); }
 Prisma\Sif\Service\PaymentAccessOtpService::admitInvitation($db,9,$third);
 $check->invoke($otp,$claims,'auth2');
+// Expire the browser admission without waiting for the real TTL.
+$sessionOpen=new ReflectionMethod($otp,'openSession');
+$sessionOpen->invoke(null);
+$_SESSION['payer_version'][9][1]=time()-1;
+session_write_close();
+try { $check->invoke($otp,$claims,'auth2'); throw new LogicException('Expired invitation session accepted'); }
+catch (RuntimeException $error) { payerAssert($error->getCode()===403 && $error->getMessage()==='PAYMENT_OTP_LINK_REVOKED'); }
+Prisma\Sif\Service\PaymentAccessOtpService::admitInvitation($db,9,$third);
+$check->invoke($otp,$claims,'auth2');
 payerAssert(Events::summary($db,8,9)['debt']['company']==='Second');
 $db->beginTransaction();
 $cmd['profile']['release']=true;
