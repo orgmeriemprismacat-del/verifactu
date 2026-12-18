@@ -74,6 +74,26 @@ final class TransitionalEnrollmentFundTransferGuardTest
         }
     }
 
+    public function testBatchReplayIdentityBindsOriginDestinationAndReceiptRoots(): void
+    {
+        $payload=['idempotency_key'=>'op-1986-policy','id_insc_origin'=>1,'id_insc_destination'=>2,
+            'amount'=>'30.00','order'=>1,'uuid_operation'=>null,'correlation_id'=>'operation-2','notes'=>null];
+        $parts=[self::A=>1000,self::B=>2000];
+        $roots=[self::A=>self::A,self::B=>self::B];
+        $original=Guard::batchChildren($payload,$parts,$roots);
+        $manifest=$original['op-1986-policy']['input']['correlation_id'];
+        foreach ([
+            [array_replace($payload,['id_insc_origin'=>3]),$roots],
+            [array_replace($payload,['id_insc_destination'=>3]),$roots],
+            [$payload,[self::A=>self::B,self::B=>self::A]],
+        ] as [$changed,$changedRoots]) {
+            $candidate=Guard::batchChildren($changed,$parts,$changedRoots);
+            Assert::same('op-1986-policy',array_key_first($candidate));
+            Assert::same(false,$manifest===$candidate['op-1986-policy']['input']['correlation_id']);
+        }
+        Assert::same($original,Guard::batchChildren($payload,$parts,$roots));
+    }
+
     public function testSameTotalDoesNotAuthorizeDifferentLot(): void
     {
         foreach ([
