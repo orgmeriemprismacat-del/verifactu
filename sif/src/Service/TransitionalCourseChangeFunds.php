@@ -189,7 +189,10 @@ final class TransitionalCourseChangeFunds
         if ($repo->findByIdempotencyKey($sif,$p['input']['idempotency_key'],true)!==null)
             throw new \DomainException('REVIEW: recover original transfer intent, do not repeat debit');
         return $this->guard->transferBatchAndPrepareProjectionInTransaction($sif,$p['input'],
-            $p['parts'],$p['roots'],$commercialEvidence,$p['baseline'],$audit,$web);
+            $p['parts'],$p['roots'],$commercialEvidence,$p['baseline'],$audit,$web,
+            ['uuid_event'=>$event,'uuid_operation'=>$a['uuid_operation'],'authorization_ref'=>$event,
+                'source_enrollment_id'=>$origin,'destination_enrollment_id'=>$destination,
+                'source_idpag'=>$p['baseline'][$origin]['idpag'],'destination_idpag'=>$p['baseline'][$destination]['idpag']]);
     }
 
     /** New ordinary change with an excess to return or decide later.
@@ -239,7 +242,10 @@ final class TransitionalCourseChangeFunds
             if ($case!==$a['case_id'] || $current!==$p['reserve_parts'])
                 throw new \DomainException('REVIEW: surplus reservation differs');
             $result=$this->guard->transferBatchAndPrepareProjectionInTransaction($sif,$p['input'],
-                $p['parts'],$p['roots'],$commercialEvidence,$p['baseline'],$audit,$web);
+                $p['parts'],$p['roots'],$commercialEvidence,$p['baseline'],$audit,$web,
+            ['uuid_event'=>$event,'uuid_operation'=>$a['uuid_operation'],'authorization_ref'=>$event,
+                'source_enrollment_id'=>$origin,'destination_enrollment_id'=>$destination,
+                'source_idpag'=>$p['baseline'][$origin]['idpag'],'destination_idpag'=>$p['baseline'][$destination]['idpag']]);
             if (($result['idempotency_reused']??null)!==false)
                 throw new \DomainException('REVIEW: unexpected monetary replay');
             $current=$queue->reservations($origin); ksort($current,SORT_STRING);
@@ -293,7 +299,10 @@ final class TransitionalCourseChangeFunds
         // The shared replay verifies the exact immutable batch/CONSUMES and
         // requires its existing PREPARE. It does not backfill or create holds.
         $result=$this->guard->transferBatchAndPrepareProjectionInTransaction($sif,$p['input'],
-            $p['parts'],$p['roots'],$commercialEvidence,$p['baseline'],$audit,$web);
+            $p['parts'],$p['roots'],$commercialEvidence,$p['baseline'],$audit,$web,
+            ['uuid_event'=>$event,'uuid_operation'=>$a['uuid_operation'],'authorization_ref'=>$event,
+                'source_enrollment_id'=>$origin,'destination_enrollment_id'=>$destination,
+                'source_idpag'=>$p['baseline'][$origin]['idpag'],'destination_idpag'=>$p['baseline'][$destination]['idpag']]);
         if (($result['idempotency_reused']??null)!==true || !is_array($result['projection']??null))
             throw new \DomainException('REVIEW: expected committed monetary replay');
         $plan=self::assertRecoveryPlan($p,$result['projection']);
