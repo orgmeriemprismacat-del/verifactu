@@ -1,0 +1,16 @@
+@startuml
+left to right direction
+actor "Gestió" as G
+actor "Banc/Redsys" as B
+rectangle "SIF PrisMa — UC-23 / CONCILIAR CANALS (DISSENY)" {
+ usecase "Reconèixer ingrés real de quota\nindependentment del prefix de clau" as Recognize
+ usecase "Consultar CHARGE existent i\nassignacions per event bancari" as Existing
+ usecase "UC-56/105\nAtribuir ingrés existent sense CHARGE nou" as Link
+ usecase "UC-23\nRegistrar ingrés extern nou acreditat" as New
+}
+G --> Recognize
+B --> Recognize
+Recognize ..> Existing : <<include>>
+G --> Link
+G --> New
+@enduml

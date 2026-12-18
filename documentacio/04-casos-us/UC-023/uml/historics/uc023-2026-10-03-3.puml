@@ -1,0 +1,14 @@
+@startuml
+left to right direction
+actor "Operador de cobraments" as O
+rectangle "SIF PrisMa — UC-23 / VERIFICAR ID_INSC-F (DISSENY)" {
+ usecase "Comprovar destinació de la fracció" as Verify
+ usecase "Validar factura, titular i inscripció\ncontra origen i línies fiscals" as Rel
+ usecase "Comprovar cobrament real i saldo\nnet, excloent ingressos reutilitzats" as Funds
+ usecase "UC-23 / REGISTER\nRegistrar fracció real" as Record
+}
+O --> Verify
+Verify ..> Rel : <<include>>
+Verify ..> Funds : <<include>>
+O --> Record
+@enduml

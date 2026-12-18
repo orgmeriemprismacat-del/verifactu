@@ -1,0 +1,66 @@
+@startuml
+title UC-023 - Primera F1 manual (flux previst; HTTP 503 vigent)
+autonumber
+actor "Secretaria" as S
+participant "Intranet (503)" as I
+participant "Revisio humana SIF" as R
+participant "Aprovacio fiscal SIF" as F
+participant "Uc023FirstManualSettlementDispatcher" as X
+participant "ManualFirstFractionAtomicHandoff" as A
+participant "ManualFirstFractionCanonicalIssuer" as C
+database "SIF InnoDB" as D
+participant "Projeccio WEB UC-023" as W
+participant "Resum UC-047" as U47
+participant "Outbox UC-058" as N
+note over I,N
+Diagrama objectiu. L'endpoint HTTP retorna 503 abans d'autoload:
+cap despatx real accessible mentre el gate estigui actiu.
+end note
+S -> I : Consultar transferencia BBVA/Caixa
+I -> R : HMAC / revisio per actor autoritzat
+R -> D : Persistir fets humans + auditoria
+D --> R : UUID_REVIEW
+R --> I : ACK sense factura ni CHARGE
+S -> I : Visualitzar i confirmar proposta fiscal
+I -> F : PREVIEW i CONFIRM vinculats a UUID_OPERATION
+F -> D : Aprovacio fiscal + fingerprint + audit
+F --> I : ACK fiscal, encara sense CHARGE
+S -> I : Ordre unica ISSUE_FIRST_MANUAL_F1
+I -> X : HMAC amb UUID_REVIEW original
+X -> D : Llegir operacio / revisar F1 / aprovacio
+X -> A : executeHumanReviewed amb dades SIF
+A -> D : BEGIN + FOR UPDATE + revalidacions
+alt F1 existent, consentiment invalid o contradiccio
+ D --> A : CONFLICT/REVIEW
+ A -> D : ROLLBACK si cal
+ A --> X : No F1/CHARGE
+ X --> I : REQUIRES_REVIEW, sense retry
+else primera F1 admissible
+ A -> C : emetre F1 en el mateix PDO
+ C -> D : F1 + registre alta/hash + CHARGE + allocations + auditoria
+ C --> A : Identitats originals i postcondicions
+ A -> D : COMMIT (resultat fiscal i monetari)
+ D --> A : UUID_FACTURA i UUID_PAYMENT
+ A --> X : COMMIT verificat
+ X -> W : Projectar WEB nomes postcommit
+ alt WEB PROJECTED
+  W --> X : PROJECTED amb identitats originals
+  X -> U47 : Crear/verificar resum de la factura original
+  alt UC-047 VERIFIED
+   U47 --> X : VERIFIED
+   X -> N : Enqueue amb UUID_PAYMENT original
+   N --> X : QUEUED_OR_REUSED o PENDING; no SMTP
+  else UC-047 pendent o contradictori
+   U47 --> X : PENDING_OR_REVIEW
+   X -> X : Ometre enqueue / supervisar
+  end
+ else WEB pendent
+  W --> X : PENDING_OR_REVIEW
+  X -> X : No reintentar F1 o CHARGE
+ end
+ X --> I : ACK COMMITTED + estats independents
+end
+opt Timeout / ACK perdut despres de dispatch
+ I --> S : COMMIT_OUTCOME_UNCERTAIN; conciliar SIF, mai nou CHARGE
+end
+@enduml

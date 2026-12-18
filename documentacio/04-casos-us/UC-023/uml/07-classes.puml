@@ -1,0 +1,38 @@
+@startuml
+title UC-023 - Dependencies reals: emissor unic i postcommit separat
+' Contrast de codi main@6a92f061ab17684dd98edcfbee0cf2b31fc5a7f7
+' Aquesta vista representa codi preparat; endpoints Intranet/PAY de primera F1 = 503.
+skinparam classAttributeIconSize 0
+class PassarPagamentsUc023ConsumerAdapter
+class ManualBankHumanReviewActionGateway
+class Uc023FiscalApprovalRecorder
+class Uc023FirstManualSettlementDispatcher
+class ManualFirstFractionApprovedSettlement
+class ManualFirstFractionAtomicHandoff
+class ManualFirstFractionCanonicalIssuer
+class "payments/installment.php" as InstallmentEndpoint <<HTTP adapter>>
+class ManualInstallmentPaymentService
+class InstallmentEnrollmentFundAllocationService
+class Uc023WebPaymentProjectionRuntime
+class Uc047PostcommitInvoiceSummaryRuntime
+class Uc023PostcommitManualNoticeRuntime
+class NotificationOutboxRepository
+
+PassarPagamentsUc023ConsumerAdapter ..> ManualBankHumanReviewActionGateway : revisio humana sense CHARGE
+Uc023FiscalApprovalRecorder ..> Uc023FirstManualSettlementDispatcher : aprovacio persistida revalidada
+Uc023FirstManualSettlementDispatcher --> ManualFirstFractionApprovedSettlement : executeHumanReviewed
+ManualFirstFractionApprovedSettlement --> ManualFirstFractionAtomicHandoff : delega transaccio
+ManualFirstFractionAtomicHandoff --> ManualFirstFractionCanonicalIssuer : mateix PDO / F1 + CHARGE
+ManualFirstFractionCanonicalIssuer --> InstallmentEnrollmentFundAllocationService : imputacio original
+InstallmentEndpoint --> ManualInstallmentPaymentService : F1 existent / register
+ManualInstallmentPaymentService --> InstallmentEnrollmentFundAllocationService : CHARGE + assignacio
+Uc023FirstManualSettlementDispatcher ..> Uc023WebPaymentProjectionRuntime : postcommit despres F1 + CHARGE
+InstallmentEndpoint ..> Uc023WebPaymentProjectionRuntime : postcommit despres register
+Uc023FirstManualSettlementDispatcher ..> Uc047PostcommitInvoiceSummaryRuntime : resum de factura original
+Uc023FirstManualSettlementDispatcher ..> Uc023PostcommitManualNoticeRuntime : nomes despres del resum
+Uc023PostcommitManualNoticeRuntime --> NotificationOutboxRepository : enqueue idempotent
+note bottom of Uc023PostcommitManualNoticeRuntime
+UC-058 necessita WEB PROJECTED i UC-047 VERIFIED en primera F1.
+Cap projector ni outbox torna a crear factura o cobrament.
+end note
+@enduml
