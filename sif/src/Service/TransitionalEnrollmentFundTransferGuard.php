@@ -20,7 +20,8 @@ final class TransitionalEnrollmentFundTransferGuard
         private TransitionalEnrollmentFundSnapshot $snapshot
     ) {}
 
-    public function transferInTransaction(PDO $db, array $input, array $parts, callable $commercialEvidence): array
+    public function transferInTransaction(PDO $db, array $input, array $parts, callable $commercialEvidence,
+        ?array $courseChangeContext = null): array
     {
         if (!$db->inTransaction() || $db->getAttribute(PDO::ATTR_ERRMODE) !== PDO::ERRMODE_EXCEPTION
             || !class_exists(PendingRefundCases::class)) {
@@ -55,8 +56,9 @@ final class TransitionalEnrollmentFundTransferGuard
         } else {
             (new TransitionalEnrollmentPaymentProjection())->assertNoPending($db,[$origin,$destination]);
             (new PendingRefundCases($db))->assertAvailableDebit($origin, $expected,
-                function (PDO $lockedDb, int $id) use ($commercialEvidence,$destination,$expected): array {
+                function (PDO $lockedDb, int $id) use ($commercialEvidence,$destination,$expected,$payload,$courseChangeContext): array {
                     $view = $this->snapshot->read($lockedDb, $id, $commercialEvidence, $destination);
+                    self::assertCourseChangeBinding($view, $payload, $courseChangeContext);
                     self::assertSingleRootPlan($expected, $view['receipt_roots_by_lot'] ?? []);
                     return $view;
                 }
@@ -85,6 +87,24 @@ final class TransitionalEnrollmentFundTransferGuard
             return $result;
         } catch (\Throwable $e) {
             self::abortSavepoint($db, $savepoint, $e);
+        }
+    }
+
+    /** The expected context is supplied only by the private operation owner. */
+    public static function assertCourseChangeBinding(array $view, array $payload, ?array $context): void
+    {
+        if ($context === null && !array_key_exists('course_change_authorization', $view)) return;
+        $a = $view['course_change_authorization'] ?? null;
+        if ($context === null || !is_array($a) || ($a['operation'] ?? null) !== 'COURSE_CHANGE'
+            || ($a['source_enrollment_id'] ?? null) !== ($payload['id_insc_origin'] ?? null)
+            || ($a['destination_enrollment_id'] ?? null) !== ($payload['id_insc_destination'] ?? null)
+            || ($a['uuid_operation'] ?? null) !== ($payload['uuid_operation'] ?? null)) {
+            throw new \DomainException('REVIEW: course change authorization does not bind transfer');
+        }
+        foreach (['uuid_event','uuid_operation','authorization_ref','source_enrollment_id',
+            'destination_enrollment_id','source_idpag','destination_idpag'] as $field) {
+            if (!isset($context[$field], $a[$field]) || $context[$field] !== $a[$field])
+                throw new \DomainException('REVIEW: course change authorization context differs');
         }
     }
 
