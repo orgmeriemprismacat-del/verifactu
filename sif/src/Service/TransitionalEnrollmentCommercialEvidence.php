@@ -80,6 +80,14 @@ final class TransitionalEnrollmentCommercialEvidence
      */
     public static function verifiedOwner(string $lot,array $root,array $source,?array $target,array $proof):?string
     {
+        $owner=self::verifiedEconomicOwner($lot,$root,$source,$target,$proof);
+        if ($owner===null) return null;
+        return $target===null||self::verifiedDestinationConsent($lot,$root,$proof)?$owner:null;
+    }
+
+    /** Ownership only: does not authorize an operation or establish consent. */
+    public static function verifiedEconomicOwner(string $lot,array $root,array $source,?array $target,array $proof):?string
+    {
         if (!self::uuid($lot)||!self::uuid($root['root_movement_uuid']??null)
             ||!self::uuid($root['uuid_payment']??null)||!self::uuid($root['uuid_factura']??null)
             ||!self::positiveId($root['line_id']??null)||!self::positiveId($root['root_enrollment_id']??null)
@@ -104,7 +112,6 @@ final class TransitionalEnrollmentCommercialEvidence
                 ||($proof['destination_enrollment_id']??null)!==$target['enrollment_id']
                 ||($proof['destination_idpag']??null)!==$target['idpag']
                 ||($proof['destination_owner_key']??null)!==$key) return null;
-            if (!self::verifiedDestinationConsent($lot,$root,$proof)) return null;
         } elseif (($proof['destination_enrollment_id']??null)!==null) return null;
         return $key;
     }
