@@ -90,3 +90,7 @@ recursos WEB han de romandre al WEB del mateix entorn; no deixar URLs de
 
 Fonts: `00-control/02-planificacio/pla-reorganitzacio-repositori-2026-10-08.md`
 (decisió de carpetes) i `documentacio/README.md` (organització vigent).
+
+## Memòria compartida dels agents (18/12/2026)
+
+Consultar [l'índex de memòria](00-control/06-memoria-agents/README.md) per recuperar context històric i facilitar el traspàs entre agents. És complementari: no substitueix el registre canònic de decisions ni l'evidència del codi, PR i proves. No convertir snapshots en aprovacions implícites.
