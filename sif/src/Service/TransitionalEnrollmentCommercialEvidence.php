@@ -17,7 +17,8 @@ final class TransitionalEnrollmentCommercialEvidence
 {
     public function __construct(private PDO $web,private \Closure $protectionEvidence,
         private \Closure $ownershipEvidence,
-        private ?\Closure $authorizedCourseChange = null) {}
+        private ?\Closure $authorizedCourseChange = null,
+        private ?array $courseChangeContext = null) {}
 
     /** Exact callback contract already consumed by #2181 and #2182. */
     public function __invoke(PDO $sif,int $enrollment,array $roots,?int $destination=null):array
@@ -36,9 +37,11 @@ final class TransitionalEnrollmentCommercialEvidence
         $protected=self::protectedAmount($source,is_array($protection)?$protection:[]);
         // Only a trusted server-side producer may authorize the exception.
         // Never derive this decision from the ownership proof or HTTP payload.
-        $courseChange=$target!==null && $this->authorizedCourseChange!==null
-            && self::matchesCourseChangeAuthorization($source,$target,
-                ($this->authorizedCourseChange)($sif,$this->web,$source,$target));
+        $decision=$target!==null && $this->authorizedCourseChange!==null
+            && $this->courseChangeContext!==null
+            ? ($this->authorizedCourseChange)($sif,$this->web,$source,$target) : null;
+        $courseChange=self::matchesCourseChangeAuthorization($source,$target,$decision)
+            && self::matchesCourseChangeEvent($this->courseChangeContext,$decision);
         $verified=[];$ownerKeys=[];
         foreach ($roots as $lot=>$root) {
             $proof=($this->ownershipEvidence)($sif,$this->web,$lot,$root,$source,$target);
@@ -59,6 +62,17 @@ final class TransitionalEnrollmentCommercialEvidence
         }
         return ['web_cents'=>$source['payment_cents'],'protected_cents'=>$protected,
             'verified_lots'=>$verified,'verified_destination_enrollment_id'=>$destination];
+    }
+
+    /** The expected identities must come from the private operation owner. */
+    public static function matchesCourseChangeEvent(mixed $expected, mixed $decision):bool
+    {
+        if (!is_array($expected)||!is_array($decision)) return false;
+        foreach (['uuid_event','uuid_operation'] as $field) {
+            if (!self::uuid($expected[$field]??null)
+                || ($decision[$field]??null)!==$expected[$field]) return false;
+        }
+        return $expected['uuid_event']!==$expected['uuid_operation'];
     }
 
     /** Validate the scope of a decision from the trusted server producer.
