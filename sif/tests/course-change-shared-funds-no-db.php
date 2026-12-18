@@ -13,7 +13,7 @@ $lot2='33333333-3333-4333-8333-333333333333';
 $root='44444444-4444-4444-8444-444444444444';
 $root2='55555555-5555-4555-8555-555555555555';
 $a=['event'=>$event,'actor'=>'secretaria','origin'=>11,'destination'=>12,'origin_kind'=>'COURSE_CHANGE',
-    'approved'=>true,'fiscal_resolved'=>true,'requires_invoice_scope'=>false,'consent'=>false,
+    'approved'=>true,'fiscal_resolved'=>true,'requires_invoice_scope'=>false,
     'amounts'=>['price'=>5000,'fee'=>0,'paid'=>5000,'due'=>0,'refund'=>0,'treatment'=>''],
     'parts'=>[$lot=>3000,$lot2=>2000],'roots'=>[$lot=>$root,$lot2=>$root2],
     'baseline'=>[11=>['idpag'=>101,'before_cents'=>5000],12=>['idpag'=>102,'before_cents'=>0]],
@@ -38,8 +38,11 @@ $b=$a;$b['amounts']['price']=7000;$b['amounts']['due']=2000;
 $check($run($b)['input']['amount']==='50.00');
 $b=$a;$b['amounts']['price']=4000;$b['amounts']['due']=-1000;$b['amounts']['treatment']='reserva';$b['consent']=true;
 $check($run($b)['input']['amount']==='50.00');
-$b['consent']=false;$check($run($b)['input']['amount']==='50.00');
-unset($b['consent']);$check($run($b)['input']['amount']==='50.00');
+$expected=$run($b);
+foreach ([false,null,'legacy',1,[]] as $legacyConsent) {
+    $b['consent']=$legacyConsent;$check($run($b)===$expected);
+}
+unset($b['consent']);$check($run($b)===$expected);
 $b['consent']=true;$b['amounts']['treatment']='decisio-pendent';$reject($b);
 $b['amounts']['treatment']='devolucio-total';$b['amounts']['refund']=1000;$reject($b);
 $b['amounts']['treatment']='devolucio-parcial';$b['amounts']['refund']=500;$reject($b);
@@ -79,10 +82,12 @@ $check($partition($b)['decision']===false);
 $b=$base;$b['amounts']['treatment']='devolucio-parcial';$b['amounts']['refund']=500;
 $b['consent']=true;$b['parts'][$lot2]=1500;$b['reserve_parts'][$lot2]=500;
 $check($partition($b)['input']['amount']==='45.00');
-$b['consent']=false;$check($partition($b)['input']['amount']==='45.00');
-$check($partition($b)['reserve_parts']===[$lot2=>500]);
-unset($b['consent']);$check($partition($b)['input']['amount']==='45.00');
-$check($partition($b)['reserve_parts']===[$lot2=>500]);
+$expected=$partition($b);
+$check($expected['reserve_parts']===[$lot2=>500]);
+foreach ([false,null,'legacy',1,[]] as $legacyConsent) {
+    $b['consent']=$legacyConsent;$check($partition($b)===$expected);
+}
+unset($b['consent']);$check($partition($b)===$expected);
 $b=$base;$b['parts'][$lot2]=2000;$rejectPartition($b);
 $b=$base;$b['reserve_parts']=[];$rejectPartition($b);
 $b=$base;$b['reserve_parts'][$lot2]=999;$rejectPartition($b);

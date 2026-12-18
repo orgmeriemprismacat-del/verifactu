@@ -18,7 +18,7 @@ $keep=$read(['price'=>1000,'why'=>'Justificació']);
 if ($keep['due']!==-500 || $keep['refund']!==0) throw new RuntimeException('Keep without payer consent');
 $a=$read(['price'=>1000,'why'=>'Justificació','choice'=>'REFUND_PART','partial'=>200]);
 if ($a['refund']!==200 || $a['due']!==-500 || $a['adjustment']!==7000) throw new RuntimeException('Partial');
-foreach ([true,false] as $legacyConsent) {
+foreach ([true,false,'true',1,null,[]] as $legacyConsent) {
     if ($read(['price'=>1000,'why'=>'Justificació','consent'=>$legacyConsent]) !== $keep) throw new RuntimeException('Legacy consent changed result');
 }
 // Consent regression matrix: all surplus decisions are independent of legacy consent.
@@ -32,13 +32,12 @@ foreach ([
     $expected=$read($draft);
     if ($expected['due']!==-500 || $expected['treatment']!==$treatment || $expected['refund']!==$refund)
         throw new RuntimeException('Unexpected surplus decision: '.$choice);
-    foreach ([true,false] as $consent) {
+    foreach ([true,false,'true',1,null,[]] as $consent) {
         if ($read($draft+['consent'=>$consent])!==$expected)
             throw new RuntimeException('Consent changed surplus decision: '.$choice);
     }
 }
 foreach ([
-    ['consent'=>'true'],['consent'=>1],['consent'=>null],
     ['consent'=>true,'price'=>1000,'why'=>''],
     ['consent'=>true,'price'=>1000,'why'=>'x','choice'=>'REFUND_PART','partial'=>501],
     ['consent'=>true,'paid'=>100],

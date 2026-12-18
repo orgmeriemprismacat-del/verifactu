@@ -25,7 +25,6 @@ final class TransitionalCourseChangePaymentGate
             || !is_callable([CourseTermsFundEvidence::class,'ownershipProvider'])
             || !class_exists(TransitionalEnrollmentCommercialEvidence::class)
             || !($providers['protection']??null) instanceof \Closure
-            || array_key_exists('destination_consent',$providers)
             || array_key_exists('ownership',$providers)
             || !($providers['ownership_receipt_approval']??null) instanceof \Closure
             || array_key_exists('ownership_receipt',$providers)) {
@@ -33,7 +32,7 @@ final class TransitionalCourseChangePaymentGate
         }
         // Course changes do not require additional payer consent. Never
         // manufacture consent evidence or bypass receipt ownership checks.
-        unset($providers['destination_consent_service']);
+        unset($providers['destination_consent_service'],$providers['destination_consent']);
         $providers['ownership_receipt_only']=true;
         // Until #2179/#2182 support destination transfers without consent,
         // the canonical receipt-only reader remains fail-closed for targets.

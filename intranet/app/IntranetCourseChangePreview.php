@@ -12,11 +12,9 @@ final class IntranetCourseChangePreview
 
     public static function amounts(array $p, array $d): array
     {
-        // Accept older clients without treating their consent flag as authorization.
-        if (array_key_exists('consent', $d)) {
-            self::check(is_bool($d['consent']));
-            unset($d['consent']);
-        }
+        // Ignore the obsolete payer-consent field from older clients entirely.
+        // It is neither evidence nor part of the current draft contract.
+        unset($d['consent']);
         $fields = ['kind','reason','notes','skip','price','fee','why','choice','partial','expected','paid'];
         self::check(count($d)===count($fields) && !array_diff($fields,array_keys($d))
             && ($p['status']??'')==='ESTIMATE_ONLY');
