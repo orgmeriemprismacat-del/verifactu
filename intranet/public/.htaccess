@@ -38,6 +38,10 @@ RewriteRule ^facturacio/gestio-pagaments/anullar-enllac-pagament/?$ facturacio-s
 RewriteRule ^dades/nombre-alumnes/?$ dades-nombre-alumnes.php [END,QSA]
 # CUR-011: read-only duplicates, fixed authenticated public gateway.
 RewriteRule ^cursos/previ-inici-cursos/duplicats/?$ cursos-previ-inici-cursos-duplicats.php [END,QSA]
+# CUR-010: consulta protegida, sense mutacions legacy.
+RewriteRule ^cursos/previ-inici-cursos/estat-cursos/?$ cursos-previ-inici-cursos-estat-cursos.php [END,QSA]
+# CUR-002 exact academic read only.
+RewriteRule ^curs/mostrar-curs/?$ curs-mostrar-curs.php [END,QSA]
 
 # CUR-019: consulta i estat academic (DEV).
 RewriteRule ^cursos/fi-cursos/curs-superat-no-superat/?$ cursos-fi-cursos-curs-superat-no-superat.php [END,QSA]

@@ -17346,6 +17346,26 @@ class Intranet
    * @brief Mostra l'estructura de la pàgina '/intranet/cursos/mostrar-curs/'.
    * @return Mostra l'estructura de la pàgina '/intranet/cursos/mostrar-curs/'.
    */
+	/** CUR-002: safe exact-read adapters; legacy general search/write remains private. */
+	public static function mostrarCursDev(): string {
+		require_once __DIR__ . '/CourseDetailView.php';
+		return CourseDetailView::search();
+	}
+
+	public static function mostrarInformacioCursDev(array $query): string {
+		require_once __DIR__ . '/CourseDetailReader.php';
+		require_once __DIR__ . '/CourseDetailView.php';
+		require_once __DIR__ . '/ConnexioWeb.php';
+		CourseDetailReader::identity($query);
+		$web = new ConnexioWeb();
+		try {
+			$web->connectarBD();
+			return CourseDetailView::render(CourseDetailReader::read($web,$query));
+		} finally {
+			$web->desconectarBD();
+		}
+	}
+
 	private function __mostrarPage_Cursos_MostrarCurs() {
 		/* Busquem els anys disponibles i formem un llistat a partir del resultat */
 		$anysDispo = explode('|', $this->buscarAnysDisponibles());
@@ -19586,39 +19606,25 @@ class Intranet
 	* @brief Mostra l'estructura de la pàgina '/intranet/cursos/mostrar-curs/'.
 	* @return Mostra l'estructura de la pàgina '/intranet/cursos/mostrar-curs/'.
 	*/
-	private function __mostrarPage_Cursos_PreviInici_MostrarEstatCursos() {
-		/* Busquem els anys disponibles i formem un llistat a partir del resultat */
-		$anysDispo = explode('|', $this->buscarAnysDisponibles());
-		/* Busquem els mesos disponibles i formem un llistat a partir del resultat */
-		$mesosDispo = explode('|', $this->buscarMesosDisponibles());
+	/** CUR-010: entry point from the explicit allowlist in mostrarMain.php. */
+	public static function mostrarEstatCursosDev(?string $previewCsrf = null, bool $writeReady = false): string {
+		return self::__mostrarPage_Cursos_PreviInici_MostrarEstatCursos($previewCsrf, $writeReady);
+	}
 
-		/* Busquem la pròxima edició */
-		$anyMesProxEd = explode('|', $this->__buscarAnyMesProximaEdicio() );
-		$anyProxEd = $anyMesProxEd[0];
-		$mesProxEd = $anyMesProxEd[1];
-
-		$mostrar = "<div id='cursos' class='card card-blau mt-0'>
-		 <div class='d-flex flex-column justify-content-center align-items-center w-100 text-center border-bottom card-header hide'>
-			 <p class='title font-weight-bold text-center py-3 mb-0 align-items-center justify-content-center d-flex'>
-				 CERCA
-				 <i class='material-icons ml-1'>search</i>
-			 </p>
-		 </div>
-		 <div class='card-body px-0'>
-			 <div class='d-flex flex-column flex-md-row justify-content-center align-items-center'>
-				 ".$this->mostrarSelect('', 'Any', 'active', 'anys-dispo', 'mb-2', $anyProxEd, '', $anysDispo)."
-				 ".$this->mostrarSelect('', 'Mes', 'active', 'mesos-dispo', 'mb-2', $mesProxEd, '', $mesosDispo)."
-			 </div>
-		 </div>
-		 <div class='card-footer d-flex justify-content-center align-items-center'>
-			 <button id='cercar-cursos' role='button' class='boto-blau px-4 d-flex'>
-				 Cerca
-				 <i class='material-icons ml-1'>search</i>
-			 </button>
-		 </div>
-		</div>
-		<div id='resultats-cerca' class='card card-blau mt-5' style='display: none'></div>";
-		return $mostrar;
+	private static function __mostrarPage_Cursos_PreviInici_MostrarEstatCursos(?string $previewCsrf = null, bool $writeReady = false): string {
+		require_once __DIR__ . '/CourseStatusReader.php';
+		require_once __DIR__ . '/CourseStatusView.php';
+		require_once __DIR__ . '/ConnexioWeb.php';
+		if (getenv('SIF_ENV') !== 'development') {
+			throw new RuntimeException('COURSE_STATUS_DEV_REQUIRED', 503);
+		}
+		$web = new ConnexioWeb();
+		try {
+			$web->connectarBD();
+			return CourseStatusView::render(CourseStatusReader::options($web), $previewCsrf, $writeReady);
+		} finally {
+			$web->desconectarBD();
+		}
 	}
 
  	/**

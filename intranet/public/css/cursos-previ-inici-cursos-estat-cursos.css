@@ -1,0 +1,41 @@
+.course-status .course-status-filters{display:flex;flex-wrap:wrap;gap:1rem;align-items:end;justify-content:center}
+.course-status .course-status-filter{display:flex;flex-direction:column;min-width:9rem;gap:.25rem}
+.course-status .course-status-note{margin-top:1rem;font-size:.95rem}
+.course-status .course-status-label{display:inline-block;min-width:105px;border-radius:.25rem;padding:.3rem .6rem;color:#20252a;font-weight:600}
+.course-status .course-status-label.active{background:var(--lightGreen,#c9ead2)}
+.course-status .course-status-label.pending{background:var(--lightOrange,#ffe1ad)}
+.course-status .course-status-label.cancelled{background:var(--lightRed,#f6cccc)}
+.course-status .course-status-label.closed{background:var(--lightPurple,#e1d5f3)}
+.course-status .course-status-label.unknown{background:#e5e7eb}
+.course-status button:disabled{opacity:.55;cursor:not-allowed}
+.course-status [aria-sort="ascending"] a::after{content:" ↑"}
+.course-status [aria-sort="descending"] a::after{content:" ↓"}
+.course-status [hidden]{display:none!important}
+.course-status th.sorting button{border:0;background:transparent;color:inherit;font:inherit;cursor:pointer}
+.course-status th[aria-sort="ascending"] button::after{content:" ↑"}
+.course-status th[aria-sort="descending"] button::after{content:" ↓"}
+.course-status td span.lightGreen,.course-status td span.lightOrange,.course-status td span.lightRed,.course-status td span.lightPurple{display:inline-block;min-width:105px;border-radius:.25rem;padding:.3rem .6rem;color:#20252a;font-weight:600}
+.course-status td span.lightGreen{background:var(--lightGreen,#c9ead2)}
+.course-status td span.lightOrange{background:var(--lightOrange,#ffe1ad)}
+.course-status td span.lightRed{background:var(--lightRed,#f6cccc)}
+.course-status td span.lightPurple{background:var(--lightPurple,#e1d5f3)}
+.course-status #resultats-cerca{overflow-x:auto}
+
+.course-status #th-estat{min-width:105px}
+.course-status #th-codi{min-width:100px}
+.course-status #course-status-preview{overflow-x:auto}
+.course-status .course-status-state{display:inline-block;min-width:105px;border:1px solid transparent;border-radius:.25rem;padding:.3rem .6rem;color:#20252a;font-weight:600}
+.course-status button.course-status-state{cursor:pointer}
+.course-status button.course-status-state:focus-visible{outline:2px solid currentColor;outline-offset:3px}
+.course-status .course-status-state.lightGreen{background:var(--lightGreen,#c9ead2)}
+.course-status .course-status-state.lightOrange{background:var(--lightOrange,#ffe1ad)}
+.course-status .course-status-state.lightRed{background:var(--lightRed,#f6cccc)}
+.course-status .course-status-state.lightPurple{background:var(--lightPurple,#e1d5f3)}
+.course-status .course-status-state.course-status-changed{border:2px dashed currentColor}
+.course-status .course-status-original{display:block;margin-top:.2rem}
+
+.course-status .course-status-impact{margin-top:1rem;padding:1rem;border:1px solid #bbb;border-radius:.25rem;overflow-x:auto}
+.course-status .course-status-impact table{width:100%;border-collapse:collapse}
+.course-status .course-status-impact th,.course-status .course-status-impact td{padding:.35rem;border-bottom:1px solid #ddd}
+.course-status .course-status-impact dl{display:grid;grid-template-columns:minmax(10rem,1fr) 1fr;gap:.3rem .8rem}
+.course-status .course-status-impact dd{margin:0}
