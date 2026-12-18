@@ -19,7 +19,7 @@ final class TransitionalCourseChangePaymentGate
      * The protection provider belongs to the independently approved obligation
      * owner; this adapter cannot release the old commercial obligation.
      */
-    public static function commercialEvidence(PDO $web,array $providers):TransitionalEnrollmentCommercialEvidence
+    public static function commercialEvidence(PDO $web,array $providers,?\Closure $authorizedCourseChange=null):TransitionalEnrollmentCommercialEvidence
     {
         if (getenv('SIF_ENV')!=='development'
             || !is_callable([CourseTermsFundEvidence::class,'ownershipProvider'])
@@ -33,9 +33,17 @@ final class TransitionalCourseChangePaymentGate
         // Course changes do not require additional payer consent. Never
         // manufacture consent evidence or bypass receipt ownership checks.
         unset($providers['destination_consent_service'],$providers['destination_consent']);
+        // Existing callers remain receipt-only until they supply a trusted,
+        // operation-scoped authorization from the course-change orchestrator.
+        if ($authorizedCourseChange!==null) {
+            unset($providers['ownership_receipt_only']);
+            $providers['ownership_course_change']=true;
+            if (!is_callable([CourseTermsFundEvidence::class,'commercialEvidence']))
+                throw new \LogicException('Course change evidence composition unavailable');
+            return CourseTermsFundEvidence::commercialEvidence($web,$providers,$authorizedCourseChange);
+        }
+        unset($providers['ownership_course_change']);
         $providers['ownership_receipt_only']=true;
-        // Until #2179/#2182 support destination transfers without consent,
-        // the canonical receipt-only reader remains fail-closed for targets.
         $ownership=CourseTermsFundEvidence::ownershipProvider($providers);
         if (!$ownership instanceof \Closure) throw new \LogicException('Ownership evidence unavailable');
         return new TransitionalEnrollmentCommercialEvidence($web,$providers['protection'],$ownership);
