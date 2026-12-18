@@ -83,6 +83,11 @@ final class TransitionalEnrollmentFundSnapshot
             // Reconciled ledger categories, not fiscal coverage or bank evidence.
             'movement_diagnostic'=>$view['movement_diagnostic'],
         ];
+        if (array_key_exists('ownership_review_only', $proof)) {
+            if ($proof['ownership_review_only'] !== true || $authorization !== null)
+                throw new \DomainException('REVIEW: invalid read-only ownership evidence');
+            $result['ownership_review_only'] = true;
+        }
         if ($authorization !== null) {
             $result['course_change_authorization'] = $authorization;
         }
