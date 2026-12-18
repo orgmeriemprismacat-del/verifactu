@@ -260,13 +260,16 @@ final class CourseTermsFundEvidence
      * original shared adapter, not a second snapshot/availability engine.
      * Caller still owns CURS/FLOW/WEB/SIF locks, authorization and reserves.
      */
-    public static function commercialEvidence(PDO $web,array $providers):TransitionalEnrollmentCommercialEvidence
+    public static function commercialEvidence(PDO $web,array $providers,?\Closure $authorizedCourseChange=null):TransitionalEnrollmentCommercialEvidence
     {
         if (getenv('SIF_ENV')!=='development'||!self::supported($providers))
             throw new \LogicException('Missing shared funds evidence');
         // The shared adapter reads WEB before invoking any proof callbacks.
         // In the lazy FAC044 composition this check runs before that read.
         CourseReceiptOwnershipJournal::assertEvidenceWebConnection($web);
+        $courseChange=($providers['ownership_course_change']??false)===true;
+        if ($courseChange!==($authorizedCourseChange!==null))
+            throw new \LogicException('Course change requires independent server authorization');
         $protection=$providers['protection'];
         $ownership=self::ownershipProvider($providers)??throw new \LogicException('Missing ownership provider');
         // Preserve the legacy callback contract returned by ownershipProvider.
@@ -296,7 +299,7 @@ final class CourseTermsFundEvidence
                 }
                 return is_array($result)?$result:[];
             },
-            $ownership);
+            $ownership,$authorizedCourseChange);
     }
 
     public static function read(PDO $sif,PDO $web,array $row,array $providers,array $proof): array
