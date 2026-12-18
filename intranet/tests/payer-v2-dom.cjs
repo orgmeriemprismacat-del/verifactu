@@ -63,6 +63,33 @@ allowed=false;
 requests.shift().d.resolve(projection);
 check(!restricted.find('.payer-v2').length&&!refreshes,'permission lost during open');
 restricted.remove();
+// Confirmation concurrency and uncertain transport recovery.
+const concurrent=$('<main><article><button class="payer-v2-open">Open</button><span class="payer-v2-summary"></span></article></main>').appendTo('body');
+let confirmationCalls=[], recoveryRefresh=0;
+const base={ok:true,payer:'Alumne',course:'Curs',paid:100,pending:900,version:'v2'};
+PrismaPayerV2.mount($,concurrent,concurrent.find('article'),{
+ current:()=>true,canOpen:()=>true,refresh:()=>recoveryRefresh++,
+ post:x=>{
+ if(x.op==='confirm'){const d=$.Deferred();confirmationCalls.push({x,d});return d.promise();}
+ if(x.op==='preview')return $.Deferred().resolve(Object.assign({},base,{draft:x.data,ticket:'stable-ticket',reason:x.data.reason})).promise();
+ return $.Deferred().resolve(base).promise();
+ }});
+concurrent.find('.payer-v2-open').click();
+concurrent.find('input[type=text]').last().val('Prova concurrència').trigger('input');
+concurrent.find('button').filter(function(){return $(this).text()==='Guardar'}).click();
+const confirmButton=concurrent.find('.payer-confirm');
+check(confirmButton.length===1,'confirmation available');
+confirmButton.click();
+confirmButton.triggerHandler('click');
+check(confirmationCalls.length===1&&!recoveryRefresh,'duplicate confirmation suppressed');
+confirmationCalls[0].d.reject({status:503});
+check(confirmButton.text()==='Recuperar la mateixa operació','uncertain recovery offered');
+check(concurrent.find('.v3-tabs button').filter(':enabled').length===0,'new proposal blocked during uncertainty');
+confirmButton.click();
+check(confirmationCalls.length===2&&JSON.stringify(confirmationCalls[0].x)===JSON.stringify(confirmationCalls[1].x),'recovery reuses exact confirmation');
+confirmationCalls[1].d.resolve({ok:true,saved:true});
+check(recoveryRefresh===1&&!concurrent.find('.payer-v2').length,'single refresh after recovery');
+concurrent.remove();
 document.title='PASS payer V2 DOM';
 } catch(e){document.title='FAIL '+e.message}
 </script>`);
