@@ -84,11 +84,7 @@ final class TransitionalEnrollmentFundTransferGuard
             self::sql($db, 'RELEASE SAVEPOINT '.$savepoint);
             return $result;
         } catch (\Throwable $e) {
-            if ($db->inTransaction()) {
-                self::sql($db, 'ROLLBACK TO SAVEPOINT '.$savepoint);
-                self::sql($db, 'RELEASE SAVEPOINT '.$savepoint);
-            }
-            throw $e;
+            self::abortSavepoint($db, $savepoint, $e);
         }
     }
 
@@ -185,11 +181,7 @@ final class TransitionalEnrollmentFundTransferGuard
             return ['movements'=>$results,'amount'=>$payload['amount'],
                 'idempotency_reused'=>$replay,'correlation_id'=>$payload['correlation_id']];
         } catch (\Throwable $e) {
-            if ($db->inTransaction()) {
-                self::sql($db,'ROLLBACK TO SAVEPOINT '.$savepoint);
-                self::sql($db,'RELEASE SAVEPOINT '.$savepoint);
-            }
-            throw $e;
+            self::abortSavepoint($db, $savepoint, $e);
         }
     }
 
@@ -234,11 +226,7 @@ final class TransitionalEnrollmentFundTransferGuard
             self::sql($db,'RELEASE SAVEPOINT '.$savepoint);
             return $result+['projection'=>$p];
         } catch (\Throwable $e) {
-            if ($db->inTransaction()) {
-                self::sql($db,'ROLLBACK TO SAVEPOINT '.$savepoint);
-                self::sql($db,'RELEASE SAVEPOINT '.$savepoint);
-            }
-            throw $e;
+            self::abortSavepoint($db, $savepoint, $e);
         }
     }
 
@@ -457,6 +445,29 @@ final class TransitionalEnrollmentFundTransferGuard
             throw new \DomainException('REVIEW: invalid transfer amount');
         }
         return (int)$m[1]*100+(int)str_pad($m[2]??'',2,'0');
+    }
+
+    /** Preserve the operation failure; cleanup failure requires the owner to abort. */
+    public static function rethrowAfterSavepointCleanup(\Throwable $original, callable $cleanup): never
+    {
+        try {
+            $cleanup();
+        } catch (\Throwable $cleanupFailure) {
+            throw new \RuntimeException(
+                'Transfer savepoint cleanup failed; rollback owning transaction: '.$cleanupFailure->getMessage(),
+                0,
+                $original
+            );
+        }
+        throw $original;
+    }
+
+    private static function abortSavepoint(PDO $db, string $savepoint, \Throwable $original): never
+    {
+        self::rethrowAfterSavepointCleanup($original, static function () use ($db, $savepoint): void {
+            self::sql($db, 'ROLLBACK TO SAVEPOINT '.$savepoint);
+            self::sql($db, 'RELEASE SAVEPOINT '.$savepoint);
+        });
     }
 
     private static function sql(PDO $db,string $sql): void
