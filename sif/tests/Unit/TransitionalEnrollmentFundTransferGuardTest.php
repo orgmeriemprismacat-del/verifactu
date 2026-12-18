@@ -160,4 +160,36 @@ final class TransitionalEnrollmentFundTransferGuardTest
             Assert::same(true,$failed);
         }
     }
+
+    public function testCourseChangeBindingRejectsMissingOrCrossOperationEvidence(): void
+    {
+        $context=['uuid_event'=>self::A,'uuid_operation'=>self::B,'authorization_ref'=>self::A,
+            'source_enrollment_id'=>1,'destination_enrollment_id'=>2,
+            'source_idpag'=>10,'destination_idpag'=>20];
+        $payload=['id_insc_origin'=>1,'id_insc_destination'=>2,'uuid_operation'=>self::B];
+        $authorization=$context+['operation'=>'COURSE_CHANGE'];
+        $view=['course_change_authorization'=>$authorization];
+        Guard::assertCourseChangeBinding($view,$payload,$context);
+        Guard::assertCourseChangeBinding([],$payload,null);
+        $cases=[ [[], $payload, $context], [$view,$payload,null],
+            [['course_change_authorization'=>null],$payload,null],
+            [['course_change_authorization'=>array_replace($authorization,['operation'=>'TRANSFER'])],$payload,$context] ];
+        foreach ($context as $field=>$value) {
+            $missing=$authorization; unset($missing[$field]);
+            $cases[]= [['course_change_authorization'=>$missing],$payload,$context];
+            $changed=array_replace($authorization,[$field=>is_int($value)?$value+1:'other']);
+            $cases[]= [['course_change_authorization'=>$changed],$payload,$context];
+            $missingContext=$context; unset($missingContext[$field]);
+            $cases[]= [$view,$payload,$missingContext];
+        }
+        foreach ($payload as $field=>$value) {
+            $cases[]= [$view,array_replace($payload,[$field=>is_int($value)?$value+1:self::A]),$context];
+        }
+        foreach ($cases as [$candidate,$transfer,$expected]) {
+            $failed=false;
+            try { Guard::assertCourseChangeBinding($candidate,$transfer,$expected); }
+            catch (\DomainException) { $failed=true; }
+            Assert::same(true,$failed);
+        }
+    }
 }
