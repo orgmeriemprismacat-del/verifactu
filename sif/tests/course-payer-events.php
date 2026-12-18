@@ -105,4 +105,14 @@ $db->commit();
 payerDenied(fn()=>Events::admit($db,9,$third));
 $state=Events::summary($db,8,9);
 payerAssert($state['debt']===null && array_column($state['history'],'operation')===['REVOKE','RELEASE','ROTATE','ROTATE','REPLACE','ROTATE','ASSIGN']);
+// Disabling rotation must not resurrect a revoked link.
+putenv('SIF_PAYER_ROTATE_DEV=0');
+try {
+    payerAssert(!Events::canRotate());
+    payerDenied(fn()=>Events::admit($db,9,$third));
+    payerDenied(fn()=>Events::admit($db,9,'legacy'));
+    payerDenied(fn()=>$check->invoke($otp,$claims,'auth2'));
+} finally {
+    putenv('SIF_PAYER_ROTATE_DEV=1');
+}
 echo "PASS administrative debt without extra mandate, optional mandate, rotation, scope, rollback and revocation\n";
