@@ -260,7 +260,7 @@ final class CourseTermsFundEvidence
      * original shared adapter, not a second snapshot/availability engine.
      * Caller still owns CURS/FLOW/WEB/SIF locks, authorization and reserves.
      */
-    public static function commercialEvidence(PDO $web,array $providers,?\Closure $authorizedCourseChange=null):TransitionalEnrollmentCommercialEvidence
+    public static function commercialEvidence(PDO $web,array $providers,?\Closure $authorizedCourseChange=null, ?array $courseChangeContext=null):TransitionalEnrollmentCommercialEvidence
     {
         if (getenv('SIF_ENV')!=='development'||!self::supported($providers))
             throw new \LogicException('Missing shared funds evidence');
@@ -270,6 +270,20 @@ final class CourseTermsFundEvidence
         $courseChange=($providers['ownership_course_change']??false)===true;
         if ($courseChange!==($authorizedCourseChange!==null))
             throw new \LogicException('Course change requires independent server authorization');
+        if ($courseChangeContext!==null && !$courseChange)
+            throw new \LogicException('Unexpected course change context');
+        if ($authorizedCourseChange!==null) {
+            $producer=$authorizedCourseChange;
+            $authorizedCourseChange=static function(PDO $sif,PDO $legacy,array $source,array $target)
+                use ($producer):mixed {
+                self::assertOwnershipScope($sif,$legacy);
+                try {
+                    return $producer($sif,$legacy,$source,$target);
+                } finally {
+                    self::assertOwnershipScope($sif,$legacy);
+                }
+            };
+        }
         $protection=$providers['protection'];
         $ownership=self::ownershipProvider($providers)??throw new \LogicException('Missing ownership provider');
         // Preserve the legacy callback contract returned by ownershipProvider.
@@ -299,7 +313,7 @@ final class CourseTermsFundEvidence
                 }
                 return is_array($result)?$result:[];
             },
-            $ownership,$authorizedCourseChange);
+            $ownership,$authorizedCourseChange,$courseChangeContext);
     }
 
     public static function read(PDO $sif,PDO $web,array $row,array $providers,array $proof): array
