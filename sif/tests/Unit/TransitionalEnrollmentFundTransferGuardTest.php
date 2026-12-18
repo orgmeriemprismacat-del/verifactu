@@ -127,12 +127,15 @@ final class TransitionalEnrollmentFundTransferGuardTest
 
         foreach (['rollback failed','release failed','transaction lost'] as $message) {
             $caught=null;
+            $cleanupFailure=new \RuntimeException($message);
             try {
-                Guard::rethrowAfterSavepointCleanup($original,static function () use ($message):void {
-                    throw new \RuntimeException($message);
+                Guard::rethrowAfterSavepointCleanup($original,static function () use ($cleanupFailure):void {
+                    throw $cleanupFailure;
                 });
             } catch (\Throwable $e) { $caught=$e; }
+            Assert::same(true,$caught instanceof \Prisma\Sif\Exception\OwningTransactionRollbackRequired);
             Assert::same(true,$caught instanceof \RuntimeException);
+            Assert::same($cleanupFailure,$caught->cleanupFailure);
             Assert::same($original,$caught->getPrevious());
             Assert::same(true,str_contains($caught->getMessage(),'rollback owning transaction'));
             Assert::same(true,str_contains($caught->getMessage(),$message));
