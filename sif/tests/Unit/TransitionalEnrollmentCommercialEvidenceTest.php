@@ -109,6 +109,25 @@ final class TransitionalEnrollmentCommercialEvidenceTest
         Assert::same(false,Evidence::matchesCourseChangeAuthorization($source,['enrollment_id'=>7,'idpag'=>60],
             array_replace($decision,['destination_idpag'=>60])));
     }
+    public function testCourseChangeEventCannotBeReusedAcrossOperations():void
+    {
+        $scope=['uuid_event'=>'00000000-0000-4000-8000-000000000001',
+            'uuid_operation'=>'00000000-0000-4000-8000-000000000002'];
+        Assert::same(true,Evidence::matchesCourseChangeEvent($scope,$scope));
+        foreach (['uuid_event','uuid_operation'] as $field) {
+            $missing=$scope;unset($missing[$field]);
+            Assert::same(false,Evidence::matchesCourseChangeEvent($scope,$missing));
+            Assert::same(false,Evidence::matchesCourseChangeEvent($missing,$scope));
+            Assert::same(false,Evidence::matchesCourseChangeEvent($scope,
+                array_replace($scope,[$field=>'00000000-0000-4000-8000-000000000003'])));
+        }
+        Assert::same(false,Evidence::matchesCourseChangeEvent(null,$scope));
+        Assert::same(false,Evidence::matchesCourseChangeEvent($scope,true));
+        $same=array_replace($scope,['uuid_operation'=>$scope['uuid_event']]);
+        Assert::same(false,Evidence::matchesCourseChangeEvent($same,$same));
+        $invalid=array_replace($scope,['uuid_event'=>'invalid']);
+        Assert::same(false,Evidence::matchesCourseChangeEvent($invalid,$invalid));
+    }
     public function testIndividualMarkerIsSharedAndStrict():void
     {
         foreach ([null,'','I'] as $marker) Assert::same(true,Evidence::isIndividualMarker($marker));
