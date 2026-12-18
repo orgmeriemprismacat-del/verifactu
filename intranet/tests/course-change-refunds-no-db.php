@@ -1,0 +1,33 @@
+<?php
+declare(strict_types=1);
+require_once dirname(__DIR__).'/app/IntranetCourseChangeRefunds.php';
+function verifyRefund2007(bool $ok): void { if (!$ok) throw new RuntimeException('Unexpected refund projection'); }
+$one=['id'=>7,'case_id'=>'private','reference'=>'R1','label'=>'En curs','open'=>true,'reserved'=>500,'authorized'=>200,'confirmed'=>0];
+$view=['enabled'=>true,'items'=>[$one,['id'=>8,'reference'=>'R2']+$one]];
+$rows=IntranetCourseChangeRefunds::project($view,7);
+verifyRefund2007(count($rows)===1 && !isset($rows[0]['case_id']) && IntranetCourseChangeRefunds::needsReview($rows));
+verifyRefund2007(IntranetCourseChangeRefunds::project(['enabled'=>false]+$view,7)===null);
+verifyRefund2007(IntranetCourseChangeRefunds::project(['items'=>null]+$view,7)===null);
+verifyRefund2007(IntranetCourseChangeRefunds::project($view,9)===[]);
+$closed=['open'=>false,'reserved'=>0]+$one;
+verifyRefund2007(!IntranetCourseChangeRefunds::needsReview([$closed]));
+verifyRefund2007(IntranetCourseChangeRefunds::needsReview([['confirmed'=>200]+$closed]));
+verifyRefund2007(IntranetCourseChangeRefunds::needsReview([['confirmed'=>null]+$closed]));
+$r=['source'=>['refunds'=>[]],'target'=>['course'=>'A'],'commercial_preview'=>['rule'=>'STANDARD']];
+$hash=IntranetCourseChangeRefunds::revision($r);
+$r['source']['refunds']=$rows;
+verifyRefund2007($hash!==IntranetCourseChangeRefunds::revision($r));
+
+$withdrawn=['state'=>'X','change_progress'=>null];
+$decision=['reference'=>'R1','open'=>true,'reserved'=>500,'authorized'=>0,'confirmed'=>0];
+$q=IntranetCourseChangeRefunds::withdrawnQuote($withdrawn,[$decision]);
+verifyRefund2007($q!==null && $q['status']==='RESERVED_REVIEW' && $q['reserved_cents']===500
+    && $q['transferable_cents']===null && $q['origin_verified']===false && $q['fiscal_status']==='REVIEW');
+foreach ([
+    null, [], [$decision,$decision], [['reserved'=>null]+$decision],
+    [['authorized'=>100]+$decision], [['confirmed'=>100]+$decision], [['open'=>false]+$decision],
+    [['reserved'=>0]+$decision]
+] as $invalid) verifyRefund2007(IntranetCourseChangeRefunds::withdrawnQuote($withdrawn,$invalid)===null);
+foreach (['CANCELLATION','CANCELLED','PAY_PENDING','MOODLE_PENDING','COMPLETE','REVIEW'] as $phase)
+    verifyRefund2007(IntranetCourseChangeRefunds::withdrawnQuote(['change_progress'=>$phase]+$withdrawn,[$decision])===null);
+verifyRefund2007(IntranetCourseChangeRefunds::withdrawnQuote(['state'=>'M']+$withdrawn,[$decision])===null);
