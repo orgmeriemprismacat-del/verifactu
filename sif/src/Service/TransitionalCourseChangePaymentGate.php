@@ -14,7 +14,7 @@ use Prisma\Sif\Repository\RedsysPaymentIntentRepository;
  */
 final class TransitionalCourseChangePaymentGate
 {
-    /** Use the independent receipt + consent contract from #2179.
+    /** Use the independent receipt ownership contract from #2179.
      * Do not substitute payer profile, DNI, OTP or the preview for ownership.
      * The protection provider belongs to the independently approved obligation
      * owner; this adapter cannot release the old commercial obligation.
@@ -25,19 +25,18 @@ final class TransitionalCourseChangePaymentGate
             || !is_callable([CourseTermsFundEvidence::class,'ownershipProvider'])
             || !class_exists(TransitionalEnrollmentCommercialEvidence::class)
             || !($providers['protection']??null) instanceof \Closure
-            || !class_exists(CourseDestinationConsent::class)
-            || !($providers['destination_consent_service']??null) instanceof CourseDestinationConsent
             || array_key_exists('destination_consent',$providers)
             || array_key_exists('ownership',$providers)
             || !($providers['ownership_receipt_approval']??null) instanceof \Closure
             || array_key_exists('ownership_receipt',$providers)) {
             throw new \LogicException('Independent canonical #2179 evidence required');
         }
-        // Consume the persisted consent reader of #2179, not a substitute
-        // closure returning accepted=true. Its independent authorities are
-        // still supplied by the trusted server composition.
-        $providers['destination_consent']=$providers['destination_consent_service']->provider();
+        // Course changes do not require additional payer consent. Never
+        // manufacture consent evidence or bypass receipt ownership checks.
         unset($providers['destination_consent_service']);
+        $providers['ownership_receipt_only']=true;
+        // Until #2179/#2182 support destination transfers without consent,
+        // the canonical receipt-only reader remains fail-closed for targets.
         $ownership=CourseTermsFundEvidence::ownershipProvider($providers);
         if (!$ownership instanceof \Closure) throw new \LogicException('Ownership evidence unavailable');
         return new TransitionalEnrollmentCommercialEvidence($web,$providers['protection'],$ownership);
