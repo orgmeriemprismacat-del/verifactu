@@ -62,8 +62,8 @@ try {
     $method = strtoupper((string) ($_SERVER['REQUEST_METHOD'] ?? ''));
     $action = $_GET['action'] ?? null;
     $getActions = ['page'];
-    $postReadActions = ['search', 'list', 'student', 'notes', 'enrollment_academic', 'personal_fields', 'enrollment_kind', 'course_change_context', 'course_change_target', 'course_change_preview'];
-    $postActions = ['add_note', 'hide_note', 'personal_save'];
+    $postReadActions = ['search', 'list', 'student', 'notes', 'enrollment_academic', 'personal_fields', 'enrollment_kind', 'refund_summary', 'course_change_context', 'course_change_target', 'course_change_preview'];
+    $postActions = ['add_note', 'hide_note', 'personal_save', 'terms_preview', 'terms_confirm', 'payer_v2'];
     if (!is_string($action) || !in_array(
         $action, array_merge($getActions, $postReadActions, $postActions), true
     )) {
@@ -81,6 +81,13 @@ try {
         require_once $root . '/app/IntranetMutationCsrf.php';
         IntranetMutationCsrf::assertValid(IntranetStudentConsultationAccess::CSRF_SCOPE, $_SERVER);
     }
+    if ($action === 'refund_summary') {
+        $input = $body(1000);
+        if (!$hasExactFields($input, ['dni'])) throw new RuntimeException('Consulta invàlida', 422);
+        require_once $root . '/app/IntranetEnrollmentRefundSummary.php';
+        $renderJson(IntranetEnrollmentRefundSummary::read($user, $actor, $studentId($input['dni'])));
+        return;
+    }
     require_once $root . '/app/Intranet.php';
     require_once $root . '/app/Date.php';
     require_once $root . '/app/ConnexioMoodle.php';
@@ -89,6 +96,31 @@ try {
     $intranet->setUrl(IntranetStudentConsultationAccess::ROUTE);
     if ($write) {
         $input = $body($action === 'personal_save' ? 100000 : 16384);
+        if ($action==='payer_v2') {
+            require_once $root.'/app/IntranetPayerV2.php';
+            $renderJson(['ok'=>true]+IntranetPayerV2::dispatch($user,$positiveId($input['id']??null),
+                $studentId($input['dni']??null),$input));
+            return;
+        }
+        if ($action === 'terms_preview' || $action === 'terms_confirm') {
+            if (getenv('INTRA_COURSE_TERMS_DEV')!=='1') throw new RuntimeException('No disponible',404);
+            $confirm=$action==='terms_confirm';
+            if (!$hasExactFields($input,$confirm?['id','dni','command','ticket']:['id','dni','command'])
+                || !is_array($input['command']) || ($confirm && !is_string($input['ticket']))) {
+                throw new RuntimeException('Proposta invàlida',422);
+            }
+            $id=$positiveId($input['id']);
+            $dni=$studentId($input['dni']);
+            require_once $root.'/app/IntranetStudentPersonalEditor.php';
+            require_once $root.'/app/IntranetEnrollmentPaymentReader.php';
+            IntranetStudentPersonalEditor::snapshot('payment',$id,$dni);
+            IntranetEnrollmentPaymentReader::assertMetadataEditAccess($id,$user);
+            [$signedActor,$roles]=SifAuthenticatedActor::fromUser($user);
+            $result=(new SifInternalApiClient())->courseTerms($signedActor,$roles,$id,$dni,
+                $input['command'],$input['ticket']??null);
+            $renderJson(['ok'=>true,'result'=>$result]);
+            return;
+        }
         if ($action === 'personal_save') {
             if (!$hasExactFields($input, ['scope', 'id', 'dni', 'changes'])
                 || !is_string($input['scope']) || !is_array($input['changes'])) {
@@ -97,7 +129,19 @@ try {
             $id = $positiveId($input['id']);
             $dni = $studentId($input['dni']);
             require_once $root . '/app/IntranetStudentPersonalEditor.php';
-            IntranetStudentPersonalEditor::save($input['scope'], $id, $dni, $input['changes']);
+            if ($input['scope'] === 'payment') {
+                require_once $root . '/app/IntranetEnrollmentPaymentReader.php';
+                // Recheck selected enrollment and economic scope on every write.
+                IntranetStudentPersonalEditor::snapshot('payment', $id, $dni);
+                IntranetEnrollmentPaymentReader::assertMetadataEditAccess($id, $user);
+            }
+            if ($input['scope']==='payment' && (getenv('INTRA_PAYMENT_AUDIT_DEV')==='1'
+                || getenv('INTRA_COURSE_TERMS_DEV')==='1')) {
+                require_once $root.'/app/IntranetPaymentNoteAudit.php';
+                IntranetPaymentNoteAudit::save($actor,$id,$dni,$input['changes']);
+            } else {
+                IntranetStudentPersonalEditor::save($input['scope'], $id, $dni, $input['changes']);
+            }
             $renderJson(['ok' => true]);
             return;
         }
@@ -276,7 +320,12 @@ try {
         $id = $positiveId($input['id']);
         $dni = $studentId($input['dni']);
         require_once $root . '/app/IntranetStudentPersonalEditor.php';
-        $renderJson(IntranetStudentPersonalEditor::snapshot($input['scope'], $id, $dni));
+        $snapshot = IntranetStudentPersonalEditor::snapshot($input['scope'], $id, $dni);
+        if ($input['scope'] === 'payment') {
+            require_once $root . '/app/IntranetEnrollmentPaymentReader.php';
+            IntranetEnrollmentPaymentReader::assertMetadataEditAccess($id, $user);
+        }
+        $renderJson($snapshot);
         return;
     }
     if ($action === 'enrollment_kind') {
@@ -364,7 +413,10 @@ try {
         $id = $positiveId($input['id']);
         $dni = $studentId($input['dni']);
         require_once $root . '/app/IntranetEnrollmentAcademicReader.php';
-        echo IntranetEnrollmentAcademicReader::read($id, $dni);
+        require_once $root . '/app/IntranetEnrollmentPaymentReader.php';
+        echo IntranetEnrollmentAcademicReader::read($id, $dni,
+            static fn (int $enrollment, string $document): string =>
+                IntranetEnrollmentPaymentReader::read($enrollment, $document, $user));
         return;
     }
     if ($action === 'notes') {
