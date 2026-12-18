@@ -54,3 +54,9 @@ foreach ([
     ++$count;
 }
 echo "PASS FAC044 projection handoff: $count checks\n";
+
+$preview=['preview_only'=>true,'remaining'=>6500,'beneficiary'=>'Prova'];
+if (Bridge::receiptResponse($preview+['registration'=>'private','preview_hash'=>'private','projection_operation'=>'internal','registered'=>true])!==$preview) {
+    throw new RuntimeException('Unexpected confirmation or internal identity on preview');
+}
+echo "PASS FAC044 preview without confirmation ticket\n";

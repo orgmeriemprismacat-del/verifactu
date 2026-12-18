@@ -2030,6 +2030,8 @@ final class PendingRefundCases
             } else {
                 $c['manage']=(bool)$r['can_manage'];
                 $c['decide']=(bool)$r['can_decide'];
+                // V5 uses transition(), without the independent retention owner.
+                $c['retention_preview_only']=true;
                 $c['history']=[];
                 if ($c['decide'] && $c['state']==='DECISION_REQUIRED' && ($c['resolution']??null)!=='CHANGE_PENDING') {
                     $lots=$this->query('SELECT lot_uuid,enrollment_id,reserved_cents FROM pending_refund_lot WHERE case_id=? ORDER BY lot_uuid',[$r['case_id']]);

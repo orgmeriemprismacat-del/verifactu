@@ -7,7 +7,7 @@ const item={enrollment_ids:[1234],manage:true,decide:true,version:1,case_id:'111
  invoices:[{type:'Original',number:'F-1',cents:10000}],history:[{actor:'Gestió',event:'Alta',date:'2026-12-11'}],
  charges:[{method:'Redsys',owner:'Titular',reference:'TPV-1',cents:10000}]};
 const cases=[item,{...item,case_id:'2',reference:'DEV-002',state:'PARTIAL',history:[{action:'PARTIAL',version:2,date:'2026-12-10',actor:'Operador',event:'Parcial'}],confirmed_cents:3500,reserved_cents:6500,dni:'2',course_code:'X'},
- {...item,case_id:'3',reference:'DEV-003',state:'DECISION_REQUIRED',decision_lots:[{enrollment:1234,short:'a',cents:6000},{enrollment:1234,short:'b',cents:4000}],authorized_cents:0,dni:'3',course_code:'Y'},
+ {...item,case_id:'3',reference:'DEV-003',retention_preview_only:process.env.FAC044_FULL_FIXTURE!=='1',state:'DECISION_REQUIRED',decision_lots:[{enrollment:1234,short:'a',cents:6000},{enrollment:1234,short:'b',cents:4000}],authorized_cents:0,dni:'3',course_code:'Y'},
  {...item,case_id:'4',reference:'DEV-004',state:'REVIEW',authorized_cents:4000,reserved_cents:4000,dni:'4',course_code:'Z'}];
 let html='<!doctype html>'+read('app/pages/gestio-devolucions.php').split('<!doctype html>')[1];
 html=html.replace(/<link rel="stylesheet".*>/,'<style>'+read('public/css/gestio-devolucions.css')+'</style>')
@@ -78,6 +78,11 @@ const test=async()=>{
  check(el('receiptMode').value==='link' && !el('reviewReturn').disabled && el('proofStatus').textContent.includes('pendent de vincular'));
  check(sent.body.get('action')==='preview_registration');
  el('receiptMode').value='register';el('receiptMode').onchange();
+ window.fetch=async()=>({ok:true,json:async()=>({preview_only:true,remaining:0,beneficiary:'Prova'})});
+ await el('reviewReturn').onclick();
+ check(el('reviewReturn').disabled && !el('receiptMode').disabled && el('proofStatus').textContent.includes('no s’ha registrat'));
+ el('returnRef').dispatchEvent(new Event('input',{bubbles:true}));
+ check(!el('reviewReturn').disabled);
  window.fetch=async (url,options)=>{sent=options;return {ok:true,json:async()=>({approval:'a'.repeat(64),
      registration:'b'.repeat(64),preview_hash:'c'.repeat(64),issued:123,remaining:0,beneficiary:'Prova'})};};
  await el('reviewReturn').onclick();
@@ -130,6 +135,7 @@ const test=async()=>{
  el('menu').querySelector('[data-page="2"]').click();
  el('rows').querySelector('button').click();
  document.querySelector('[data-command=split]').click();
+ if(el('submitCase')){
  check(el('submitCase').disabled);
  el('allocation0').value='61';el('allocation0').oninput();check(el('submitCase').disabled);
  el('allocation0').value='35';el('allocation0').oninput();check(el('splitInfo').textContent.includes('65,00'));
@@ -139,6 +145,17 @@ const test=async()=>{
  el('agreement').value='FIXTURE-A-1';await el('submitCase').onclick();
  check(JSON.parse(sent.body).selected.join(',')==='3500,0'
    && JSON.parse(sent.body).reason==='Acord acreditat: FIXTURE-A-1 · Justificació: Retorn acordat');
+ }else{
+ check(!el('submitCase') && !el('agreement'));
+ el('allocation0').value='61';el('allocation0').oninput();check(el('splitInfo').textContent.includes('límits'));
+ el('allocation0').value='35';el('allocation0').oninput();check(el('splitInfo').textContent.includes('65,00'));
+ el('backCase').click();
+ document.querySelector('[data-command=retain]').click();
+ check(!el('submitCase') && el('workflow').textContent.includes('continuen reservats'));
+ el('backCase').click();
+ document.querySelector('[data-command=authorize]').click();
+ check(el('submitCase') && el('reason'));
+ }
  el('modal').close();
  await new Promise(resolve=>setTimeout(resolve,80));
  location.hash='#cas/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';

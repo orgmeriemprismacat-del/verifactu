@@ -166,14 +166,14 @@ function payment(c) {
 function bindReceipt(c) {
     if (!$('proof')) return;
     const field=$('proof'), msg=$('proofStatus'), submit=$('reviewReturn'), region=$('inside');
-    let file=null, approval='', issued=0, busy=false, proposal=null;
+    let file=null, approval='', issued=0, busy=false, proposal=null, previewOnly=false;
     const registering=()=>$('receiptMode')?.value==='register';
     if($('receiptMode')) $('receiptMode').onchange=()=>{
         $('registrationFields').hidden=!registering();
         reset();
     };
     const reset=()=>{
-        approval='';proposal=null;
+        approval='';proposal=null;previewOnly=false;
         msg.textContent='';
         submit.textContent='Comprovar el justificant';
         submit.disabled=busy||!file;
@@ -196,7 +196,7 @@ function bindReceipt(c) {
         if(e.target.closest('.choose button')) reset();
     });
     submit.onclick=async()=>{
-        if(!file||busy) return;
+        if(!file||busy||previewOnly) return;
         const parts=/^([0-9]{1,10})(?:[,.]([0-9]{1,2}))?$/.exec($('value').value.trim());
         const cents=parts? Number(parts[1])*100+Number((parts[2]||'').padEnd(2,'0')):0;
         const reference=$('returnRef').value.trim(), date=$('returnDay').value;
@@ -229,6 +229,14 @@ function bindReceipt(c) {
                 msg.textContent='Aquest expedient té un retorn registrat al SIF pendent de vincular. Comprova el justificant d’aquell retorn abans de continuar.';
                 return;
             }
+            if(initial && !applying && review.preview_only===true){
+                if(review.remaining!==c.due-cents || typeof review.beneficiary!=='string') throw Error();
+                previewOnly=true;
+                msg.textContent='Justificant verificat · '+review.beneficiary+' · '+eur(cents)+
+                    '. El registre està pendent de la comprovació conjunta amb WEB. La reserva es manté i no s’ha registrat cap retorn.';
+                submit.textContent='Només consulta';
+                return;
+            }
             if(applying){
                 if(initial && review.registered!==true) throw new Error();
                 retry=false;location.reload();return;
@@ -249,7 +257,7 @@ function bindReceipt(c) {
                 'No s’ha pogut verificar un retorn únic ja registrat. Revisa les dades i el justificant amb Gestió.';
         } finally {
             busy=false;
-            if(retry){controls.forEach(el=>el.disabled=false);submit.disabled=false;}
+            if(retry){controls.forEach(el=>el.disabled=false);submit.disabled=previewOnly;}
         }
     };
 }
@@ -308,8 +316,8 @@ function splitDecision(panel,c,submit) {
         });
         const total=selected.reduce((a,b)=>a+b,0);
         const valid=selected.every((v,i)=>v>=0&&v<=lots[i].cents)&&total>0&&total<c.reserved_cents;
-        submit.disabled=!valid;
-        $('splitInfo').textContent=valid?'Es reservaran '+eur(total)+' per retornar i es conservaran '+
+        if(submit) submit.disabled=!valid;
+        $('splitInfo').textContent=valid?'A retornar · '+eur(total)+' · A conservar · '+
             eur(c.reserved_cents-total)+' a les inscripcions d’origen.':'Introdueix un import parcial dins dels límits de cada cobrament.';
         return valid?selected:null;
     }
@@ -343,11 +351,11 @@ function bindWorkflow(c) {
         if (c.state==='REVIEW' && c.can_resolve===true) commands.push(['resolve','Resoldre la incidència']);
     }
     if (c.decide===true && c.state==='DECISION_REQUIRED' && c.resolution!=='CHANGE_PENDING') {
-        commands.push(['retain','Conservar els diners'],['authorize','Autoritzar el retorn pendent']);
+        commands.push(['retain',c.retention_preview_only?'Consultar la conservació dels diners':'Conservar els diners'],['authorize','Autoritzar el retorn pendent']);
         if(c.origin==='Anul·lació de curs') commands.push(['change_pending','Marcar canvi de curs pendent']);
     }
     if(c.decide && c.state==='DECISION_REQUIRED' && c.resolution!=='CHANGE_PENDING' && c.decision_lots?.length>0 && c.decision_lots.length<=100)
-        commands.push(['split','Autoritzar una devolució parcial']);
+        commands.push(['split',c.retention_preview_only?'Calcular una devolució parcial':'Autoritzar una devolució parcial']);
     if(c.manage && c.g<3 && c.state!=='REQUESTED') commands.push(['note','Afegir observació']);
     if (!commands.length) return;
     const options=document.createElement('div');
@@ -361,6 +369,16 @@ function bindWorkflow(c) {
         if(action==='incident') button.className='red';
         options.append(button);
         button.onclick=()=>{
+            if(c.retention_preview_only && ['retain','split'].includes(action)){
+                options.hidden=true;
+                panel.innerHTML='<div class="hint">Només simulació. Els '+eur(c.reserved_cents)+
+                    ' continuen reservats fins que es verifiqui l’import que cal conservar a origen.</div>'+
+                    (action==='split'?'<div id="allocation"></div><p id="splitInfo" class="hint" role="status"></p>':'')+
+                    '<button id="backCase">Tornar</button>';
+                if(action==='split') splitDecision(panel,c,null);
+                $('backCase').onclick=()=>{panel.textContent='';options.hidden=false;};
+                return;
+            }
             const messages={
                 incident:'Es manté la reserva. Es deixaran pendents els avisos a secretaria@prisma.cat, gestio@prisma.cat i suport.informatic@prisma.cat.',
                 resolve:'La reserva continua vigent. Comprova que el retorn no s’hagi fet abans de tornar-lo a tramitar.',
@@ -379,7 +397,7 @@ function bindWorkflow(c) {
                 (action==='start'?'':'<label>Explica el motiu<textarea maxlength="900" id="reason"></textarea></label>')+
                 '<div class="row"><button id="submitCase" class="primary">Confirmar</button><button id="backCase">Cancel·lar</button></div><p role="alert" id="feedback"></p>';
             options.hidden=true;
-            $('backCase').onclick=()=>{panel.replaceChildren();options.hidden=false;};
+            $('backCase').onclick=()=>{panel.textContent='';options.hidden=false;};
             const submit=$('submitCase'), feedback=$('feedback');
             const split=action==='split'?splitDecision(panel,c,submit):null;
             if(split) $('reason').maxLength=850;

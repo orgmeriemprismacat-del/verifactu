@@ -111,6 +111,11 @@ try {
             echo json_encode(['link_required'=>true],JSON_THROW_ON_ERROR);
             exit;
         }
+        if ($review && $new && ($result['review']['preview_only']??false)===true) {
+            header('Content-Type: application/json; charset=utf-8');
+            echo json_encode(array_intersect_key($result['review'],array_flip(['preview_only','remaining','beneficiary'])),JSON_THROW_ON_ERROR);
+            exit;
+        }
         if ($review) {
             if ($new) {
                 foreach (['registration','preview_hash'] as $field) $binding[$field]=$result['review'][$field];

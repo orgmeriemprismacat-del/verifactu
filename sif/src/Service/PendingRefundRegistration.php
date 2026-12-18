@@ -284,6 +284,9 @@ final class PendingRefundRegistration
     /** Existing V5 response shape. Internal PREPARE identities never cross HTTP. */
     public static function receiptResponse(array $result): array
     {
+        if (($result['preview_only']??false)===true) {
+            return array_intersect_key($result,array_flip(['preview_only','remaining','beneficiary']));
+        }
         return array_intersect_key($result,array_flip([
             'registered','link_required','registration','preview_hash','remaining','beneficiary',
         ]));
@@ -385,6 +388,12 @@ final class PendingRefundRegistration
         PendingRefundCases::verifyReceiptFields($proof,$cmd);
         self::commit($this->db);
         if ($preview) {
+            // The public bridge lacks the shared owner. Preserve verification
+            // and existing-receipt recovery without issuing a confirmation ticket.
+            if ($this->projectionBaseline===null) {
+                return ['preview_only'=>true,'remaining'=>(int)$row['reserved_cents']-$cmd['cents'],
+                    'beneficiary'=>$proof['beneficiary']['name']];
+            }
             return ['registration'=>$cmd['registration'],'preview_hash'=>$cmd['preview_hash'],
                 'remaining'=>(int)$row['reserved_cents']-$cmd['cents'],'beneficiary'=>$proof['beneficiary']['name']];
         }

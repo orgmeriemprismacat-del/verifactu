@@ -31,5 +31,6 @@ $db->exec('CREATE TABLE pending_refund_event(case_id TEXT,version INTEGER,action
 $db->exec("INSERT INTO pending_refund_event SELECT case_id,1,'authorized',CURRENT_DATE,'Gestió','' FROM pending_refund_case");
 $detail=$service->page('other','')['cases'];
 if (count($detail)!==1 || $detail[0]['reference']!=='R10' || $detail[0]['history'][0]['actor']!=='Gestió'
+    || ($detail[0]['retention_preview_only']??null)!==true
     || $detail[0]['charges'][0]['reference']!=='secret') throw new RuntimeException('V5 detail lost');
 echo "PASS SQLite FAC044 ACL, pagination, summary and detail\n";
