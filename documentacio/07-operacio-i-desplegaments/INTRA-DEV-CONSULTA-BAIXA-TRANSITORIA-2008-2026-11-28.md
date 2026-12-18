@@ -201,3 +201,21 @@ Si el callback està validat i en cua abans del bloqueig PAY, RedsysCancellation
 Prova focal preparada: php sif/tests/cancellation-2008-redsys-late.php (PDO simulat). No executada. Cal verificar MySQL 8 amb connexions WEB de PAY i Intranet al mateix servidor físic, bloqueig concurrent, signatures i evidència real, worker INCIDENT/reintents, i la conciliació d'un CHARGE ja confirmat. Pendent tractament definitiu de fons tardans a Gestió de devolucions després de contrastar titularitat, imports i situació fiscal. El camí CLI manual issueFromValidatedNotification no queda cobert per aquest adaptador; no usar-lo com a alternativa a la cua. PACK/GRUP/USOC, altres escriptors acadèmics i entorns fora DEV no coberts. NO GO. Cap canvi de flags, merge, desplegament o operació fiscal.
 
 Si el bloqueig PAY ja ha detectat una notificació d'una intenció PENDING, no convertir-la automàticament en CANCELLED ni donar per completada la baixa. L'INCIDENT és una obligació de conciliació, no una confirmació de revocació ni resolució econòmica.
+
+## 18/12/2026 · AL-012 — Estat consolidat per a l’inventari viu
+
+Tall documental: #2113 @ 4d5a4bd0. Aquesta secció substitueix la proposta de fila anterior, no els acords ni l’històric de proves.
+
+| Camp | Actualització AL-012 |
+| --- | --- |
+| Funcionalitat | Donar de baixa la inscripció |
+| MAIN | Circuit canònic #1357 i revocació #747; gate vigent |
+| Candidata | #2008 / #2113 — DRAFT / NO GO |
+| Implementació parcial | Modal protegit, preparació persistent, cas individual NO_PAYMENT, recuperació, revocació PAY verificada, retirada Moodle, ACK i outbox; consumidor QA de correu; barrera de callbacks CURS tardans |
+| Amb diners | REVIEW; reserva i decisió internes condicionades a aprovació de servidor, evidència fiscal i titularitat; #2181 i #2182 pendents d’integració i acceptació |
+| Validació | Proves locals històriques amb simulacions; regressions PAY i callbacks del 18/12 preparades però no executades; QA/DEV/PRE/PROD NV |
+| Pendents | Proveïdors operatius, conciliació de cobraments tardans, fraccions i casos especials, validació fiscal, MySQL concurrent, HTTP, Moodle i SMTP QA |
+
+Conservar PAGAMENT fins al moviment efectiu conciliat; COMPLETE no acredita devolució ni lliurament SMTP. L’opció de no enviar correu només exclou l’alumne. Mantenir flags apagats, mode transitori i servei compartit de devolucions, sense reactivar el confirmador legacy. No duplicar els fronts #2112, #2179, #2181 o #2182.
+
+Aplicació a l’inventari viu #1965: substituir exclusivament la fila AL-012 quan es localitzi el fitxer canònic i es reconciliï amb main. No importar una còpia completa ni modificar altres files. En aquest tall no s’ha verificat la ubicació del fitxer canònic ni s’ha modificat l’inventari viu. Cap prova nova executada, canvi de codi, flag, merge ni desplegament.
