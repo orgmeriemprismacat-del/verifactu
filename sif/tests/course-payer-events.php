@@ -115,4 +115,20 @@ try {
 } finally {
     putenv('SIF_PAYER_ROTATE_DEV=1');
 }
+// Emulate only MySQL metadata discovery in the isolated SQLite fixture.
+$db->exec("ATTACH DATABASE ':memory:' AS information_schema");
+$db->sqliteCreateFunction('DATABASE',static fn()=>'fixture',0);
+$db->exec("CREATE TABLE information_schema.tables(table_schema TEXT,table_name TEXT);
+ INSERT INTO information_schema.tables VALUES('fixture','course_payer_event')");
+putenv('SIF_PAYER_EVENTS_DEV=0');
+try {
+    payerAssert(!Events::enabled() && Events::enforce($db));
+    payerAssert(Events::latest($db,9,'LINK')['operation']==='REVOKE');
+    payerDenied(fn()=>Events::admit($db,9,$third));
+    payerDenied(fn()=>Events::admit($db,9,'legacy'));
+    payerDenied(fn()=>$check->invoke($otp,$claims,'auth2'));
+    payerAssert(Events::admit($db,10,'legacy')===null);
+} finally {
+    putenv('SIF_PAYER_EVENTS_DEV=1');
+}
 echo "PASS administrative debt without extra mandate, optional mandate, rotation, scope, rollback and revocation\n";

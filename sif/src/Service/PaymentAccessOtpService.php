@@ -298,6 +298,14 @@ final class PaymentAccessOtpService
             $authorization, $challenge, $actorType, $hash]);
     }
 
+    /** CURS shares the existing contact-admin / payer-mail lock; other sources stay isolated. */
+    private static function enrollmentLockName(array $claims): string
+    {
+        return 'prisma:payment-otp:'
+            . ($claims['source'] === 'CURS' ? '' : $claims['source'] . ':')
+            . $claims['id_insc'];
+    }
+
     public function request(string $token): array
     {
         $this->diagnosticStage = 'TOKEN';
@@ -349,7 +357,7 @@ final class PaymentAccessOtpService
         session_write_close();
         $this->diagnosticStage = 'RATE_AND_CHALLENGE';
         // Serialize one request per enrollment, including retries from multiple browsers.
-        $lockName = 'prisma:payment-otp:' . $claims['source'] . ':' . $claims['id_insc'];
+        $lockName = self::enrollmentLockName($claims);
         $lockStmt = $this->sif->prepare('SELECT GET_LOCK(?, 3)');
         $lockStmt->execute([$lockName]);
         if ((int) $lockStmt->fetchColumn() !== 1) {
@@ -494,19 +502,7 @@ final class PaymentAccessOtpService
         if (!preg_match('/^[0-9]{6}$/D', $code)) {
             throw new \RuntimeException('PAYMENT_OTP_CODE_INVALID', 422);
         }
-        self::openSession();
-        $current = $_SESSION[self::SESSION_KEY] ?? null;
-        if (!is_array($current) || !is_string($current['binding'] ?? null)
-            || !is_string($current['challenge'] ?? null)
-            || ($current['idpag'] ?? null) !== $claims['idpag']
-            || ($current['id_insc'] ?? null) !== $claims['id_insc']
-            || ($current['source'] ?? 'CURS') !== $claims['source']
-            || ($current['invitation_seq']??null)!==($contact['invitation_seq']??null)) {
-            session_write_close();
-            throw new \RuntimeException('PAYMENT_OTP_SESSION_REQUIRED', 403);
-        }
-        $bindingHash = hash('sha256', $current['binding']);
-        $lockName = 'prisma:payment-otp:' . $claims['source'] . ':' . $claims['id_insc'];
+        $lockName = self::enrollmentLockName($claims);
         $locked = false;
         try {
             $lock = $this->sif->prepare('SELECT GET_LOCK(?, 3)');
@@ -515,6 +511,20 @@ final class PaymentAccessOtpService
                 throw new \RuntimeException('PAYMENT_OTP_BUSY',429);
             }
             $locked = true;
+            // Match request(): acquire the enrollment lock before taking the PHP
+            // session lock. Never wait for GET_LOCK while holding that session.
+            self::openSession();
+            $current = $_SESSION[self::SESSION_KEY] ?? null;
+            if (!is_array($current) || !is_string($current['binding'] ?? null)
+                || !is_string($current['challenge'] ?? null)
+                || ($current['idpag'] ?? null) !== $claims['idpag']
+                || ($current['id_insc'] ?? null) !== $claims['id_insc']
+                || ($current['source'] ?? 'CURS') !== $claims['source']
+                || ($current['invitation_seq']??null)!==($contact['invitation_seq']??null)) {
+                session_write_close();
+                throw new \RuntimeException('PAYMENT_OTP_SESSION_REQUIRED', 403);
+            }
+            $bindingHash = hash('sha256', $current['binding']);
             $this->sif->beginTransaction();
             $statement = $this->sif->prepare(
                 'SELECT * FROM payment_access_challenge WHERE UUID_CHALLENGE = ? FOR UPDATE'
