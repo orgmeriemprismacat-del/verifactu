@@ -114,6 +114,25 @@ for (const message of ['Mandate required','Mandate scope mismatch','Payer author
  check(writes===1&&!refreshCount&&!panel.find('.payer-confirm').length&&panel.find('.payer-v2').length===1,'rejected authorization never saved');
  panel.remove();
 }
+// A confirmation already sent for the previous enrollment must not refresh the new one.
+const navigating=$('<main><article><button class="payer-v2-open">Open</button><span class="payer-v2-summary"></span></article></main>').appendTo('body');
+let enrollmentCurrent=true, lateRefresh=0, lateCalls=[];
+PrismaPayerV2.mount($,navigating,navigating.find('article'),{
+ current:()=>enrollmentCurrent,canOpen:()=>true,refresh:()=>lateRefresh++,
+ post:x=>{
+ if(x.op==='confirm'){const d=$.Deferred();lateCalls.push({x,d});return d.promise();}
+ if(x.op==='preview')return $.Deferred().resolve(Object.assign({},base,{draft:x.data,ticket:'navigation-ticket',reason:x.data.reason})).promise();
+ return $.Deferred().resolve(base).promise();
+ }});
+navigating.find('.payer-v2-open').click();
+navigating.find('input[type=text]').last().val('Prova canvi matrícula').trigger('input');
+navigating.find('button').filter(function(){return $(this).text()==='Guardar'}).click();
+navigating.find('.payer-confirm').click();
+check(lateCalls.length===1,'confirmation started before navigation');
+enrollmentCurrent=false;
+lateCalls[0].d.resolve({ok:true,saved:true});
+check(lateRefresh===0,'late confirmation ignored');
+navigating.remove();
 document.title='PASS payer V2 DOM';
 } catch(e){document.title='FAIL '+e.message}
 </script>`);
