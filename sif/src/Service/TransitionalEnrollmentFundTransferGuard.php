@@ -94,6 +94,8 @@ final class TransitionalEnrollmentFundTransferGuard
     /** The expected context is supplied only by the private operation owner. */
     public static function assertCourseChangeBinding(array $view, array $payload, ?array $context): void
     {
+        if (array_key_exists('ownership_review_only', $view))
+            throw new \DomainException('REVIEW: read-only ownership evidence cannot authorize transfer');
         if ($context === null && !array_key_exists('course_change_authorization', $view)) return;
         $a = $view['course_change_authorization'] ?? null;
         if ($context === null || !is_array($a) || ($a['operation'] ?? null) !== 'COURSE_CHANGE'
