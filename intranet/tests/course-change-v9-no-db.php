@@ -10,11 +10,13 @@ $read=static fn(array $changes)=>IntranetCourseChangePreview::amounts($p,$change
 if ($read([])['due']!==6500) throw new RuntimeException('Fee');
 foreach ([['paid'=>100],['expected'=>[8000,0,8000]],['price'=>7000],['price'=>9001,'why'=>'x'],
           ['price'=>-1],['price'=>10.5],['fee'=>-1],['skip'=>1],['reason'=>' '],['token'=>'test'],
-          ['price'=>1000,'why'=>'x'],['price'=>1000,'why'=>'x','choice'=>'REFUND_PART','partial'=>500,'consent'=>true]] as $bad) {
+          ['price'=>1000,'why'=>'x','choice'=>'REFUND_PART','partial'=>500,'consent'=>true]] as $bad) {
     try { $read($bad); } catch (RuntimeException $e) { if ($e->getCode()===422) continue; throw $e; }
     throw new RuntimeException('Invalid draft accepted');
 }
-$a=$read(['price'=>1000,'why'=>'Acord','choice'=>'REFUND_PART','partial'=>200,'consent'=>true]);
+$keep=$read(['price'=>1000,'why'=>'Justificació','consent'=>false]);
+if ($keep['due']!==-500 || $keep['refund']!==0) throw new RuntimeException('Keep without payer consent');
+$a=$read(['price'=>1000,'why'=>'Justificació','choice'=>'REFUND_PART','partial'=>200,'consent'=>false]);
 if ($a['refund']!==200 || $a['due']!==-500 || $a['adjustment']!==7000) throw new RuntimeException('Partial');
 $old=['target_price_cents'=>9000,'origin_price_cents'=>1500,'projected_difference_without_fee_cents'=>7500]+$p;
 $draft=['price'=>1500,'fee'=>0,'kind'=>2,'paid'=>1500,'why'=>'Preu anterior','expected'=>[9000,0,1500]]+$d;
