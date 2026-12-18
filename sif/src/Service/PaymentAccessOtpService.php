@@ -225,10 +225,9 @@ final class PaymentAccessOtpService
 
     public static function admitInvitation(PDO $db,int $order,string $token):void
     {
-        $event=CoursePayerEvents::current($db,$order);
-        $uuid=CoursePayerEvents::admit($db,$order,$token);
-        if ($uuid===null) return;
-        if (!$event || $event['authorization_uuid']!==$uuid) throw new \RuntimeException('PAYMENT_OTP_LINK_REVOKED',403);
+        $event=CoursePayerEvents::admitVersion($db,$order,$token);
+        if ($event===null) return;
+        $uuid=$event['authorization_uuid'];
         self::openSession();
         try {
             $previous=$_SESSION['payer_version'][$order]??[];
