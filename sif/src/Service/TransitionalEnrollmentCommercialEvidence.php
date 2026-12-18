@@ -37,7 +37,8 @@ final class TransitionalEnrollmentCommercialEvidence
         // Only a trusted server-side producer may authorize the exception.
         // Never derive this decision from the ownership proof or HTTP payload.
         $courseChange=$target!==null && $this->authorizedCourseChange!==null
-            && ($this->authorizedCourseChange)($sif,$this->web,$source,$target)===true;
+            && self::matchesCourseChangeAuthorization($source,$target,
+                ($this->authorizedCourseChange)($sif,$this->web,$source,$target));
         $verified=[];$ownerKeys=[];
         foreach ($roots as $lot=>$root) {
             $proof=($this->ownershipEvidence)($sif,$this->web,$lot,$root,$source,$target);
@@ -58,6 +59,25 @@ final class TransitionalEnrollmentCommercialEvidence
         }
         return ['web_cents'=>$source['payment_cents'],'protected_cents'=>$protected,
             'verified_lots'=>$verified,'verified_destination_enrollment_id'=>$destination];
+    }
+
+    /** Validate the scope of a decision from the trusted server producer.
+     * This is not an authorization producer and must never receive HTTP data.
+     */
+    public static function matchesCourseChangeAuthorization(array $source, ?array $target, mixed $decision):bool
+    {
+        if ($target===null || !is_array($decision)
+            || ($decision['operation']??null)!=='COURSE_CHANGE'
+            || ($decision['authorized']??null)!==true
+            || !self::reference($decision['authorization_ref']??null)) return false;
+        foreach (['enrollment_id','idpag'] as $field) {
+            if (!self::positiveId($source[$field]??null)
+                || !self::positiveId($target[$field]??null)
+                || ($decision['source_'.$field]??null)!==$source[$field]
+                || ($decision['destination_'.$field]??null)!==$target[$field]) return false;
+        }
+        return $source['enrollment_id']!==$target['enrollment_id']
+            && $source['idpag']!==$target['idpag'];
     }
 
     /** Active obligation must match the independent quote; X/C need an
