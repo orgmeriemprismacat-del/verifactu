@@ -455,7 +455,20 @@ final class TransitionalCourseChangeFunds
         // Bind the independent selection to the original confirmed receipts,
         // invoice attribution, protection and ALL reservations, not just
         // the identifiers of the lots belonging to the current case.
-        $commercialEvidence=TransitionalCourseChangePaymentGate::commercialEvidence($web,$evidenceProviders);
+        // REVIEW-only evidence: bind to the persisted cancellation approval
+        // and locked staged pair. Selection approval remains mandatory below.
+        $commercialEvidence=TransitionalCourseChangePaymentGate::commercialEvidence($web,$evidenceProviders,
+            static function(PDO $lockedSif,PDO $lockedWeb,array $source,array $target)
+                use ($sif,$web,$from,$to,$scope,$handoff,$readProducer,$origin,$edition,$queue,$event,$version,$actor,$held):bool {
+                if ($lockedSif!==$sif || $lockedWeb!==$web
+                    || !$sif->inTransaction() || !$web->inTransaction()
+                    || $source!==$from || $target!==$to
+                    || $queue->lockedCourseCancellation($edition,$origin,$event,$version,$actor)!==$handoff
+                    || $queue->reservations($origin)!==$held) return false;
+                return TransitionalMassCourseChangeSelection::producerApprovalDigest(
+                    $scope,$handoff['own'],$readProducer($sif,$origin,$edition))===$scope['producer_approval_sha256']
+                    && $sif->inTransaction() && $web->inTransaction();
+            });
         $snapshot=new TransitionalEnrollmentFundSnapshot();
         $source=$snapshot->read($sif,$origin,$commercialEvidence,$destination);
         $view=PendingRefundCases::availabilityForLots($source,$held);
