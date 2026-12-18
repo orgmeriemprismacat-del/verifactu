@@ -93,20 +93,72 @@ final class CanviCursMail
         return $jobs;
     }
 
-    /** Private server-side adapter for the COMMUNICATION_CONTEXT replay.
-     * Rendering only. Caller must obtain the context from the committed
-     * owner and independently reread the approved kind/skip, recipients,
-     * dates (as of the original change) and authorized PAY service.
-     * No route, queue mutation or delivery here.
+    /**
+     * Canonical fingerprint for the original private approval producer and the
+     * independent mail-data reader. This does not itself authorize anything.
+     * Store only the hash as notice_data_sha256 in the original UC071 approval;
+     * do not persist the personal fields in the SIF event or reconstruct later
+     * from a modal preview. Dates are normalized as at the original decision.
      */
-    public static function prepararConfirmat(array $context,array $d,DateTimeImmutable $fi,
-        DateTimeImmutable $ara,bool $enviarAlumne,int $tipus,?callable $pay):array
+    public static function authorizedDataDigest(array $v):string
+    {
+        if (!is_bool($v['send_student']??null) || !in_array($v['kind']??null,[0,1,2,3,4],true)
+            || !is_array($v['fields']??null) || !is_array($v['recipients']??null)
+            || !(($v['end']??null) instanceof DateTimeImmutable)
+            || !(($v['at']??null) instanceof DateTimeImmutable))
+            throw new DomainException('REVIEW: missing approved notice data');
+        $fields=$v['fields'];
+        $recipients=$v['recipients'];
+        $allowedFields=['NOM','COGNOMS','CORREU','TELEFON','DOCUMENT','TUTOR','AULA','ORIGEN',
+            'DESTI','INICI','ARTICLE','DATES_ORIGEN','DATES_DESTI','CODI','MES'];
+        $allowedRoles=['tutor-origen','resguard-tutor','alumne','inscripcions','resguard-alumne'];
+        foreach ($fields as $key=>$value) {
+            if (!in_array($key,$allowedFields,true) || !is_string($value))
+                throw new DomainException('REVIEW: invalid approved notice field');
+        }
+        foreach ($recipients as $key=>$value) {
+            if (!in_array($key,$allowedRoles,true) || !is_string($value)
+                || !filter_var($value,FILTER_VALIDATE_EMAIL))
+                throw new DomainException('REVIEW: invalid approved notice recipient');
+        }
+        ksort($fields,SORT_STRING);
+        ksort($recipients,SORT_STRING);
+        $zone=new DateTimeZone('Europe/Madrid');
+        return hash('sha256',json_encode(['UC071_NOTICE_DATA_V1',$v['kind'],$v['send_student'],
+            $v['end']->setTimezone($zone)->format('Y-m-d\\TH:i:s.uP'),
+            $v['at']->setTimezone($zone)->format('Y-m-d\\TH:i:s.uP'),$fields,$recipients],
+            JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES));
+    }
+
+    /** Private rendering of an independently reread, digest-bound approval.
+     * No route, queue mutation or delivery. Validate every selected recipient
+     * before requesting an authorized payment URL or generating any message.
+     */
+    public static function prepararConfirmat(array $context,array $v,callable $pay):array
     {
         $a=self::confirmedAmounts($context);
-        if (!in_array($tipus,[0,1,2,3,4],true))
-            throw new DomainException('REVIEW: invalid approved change kind');
-        return self::preparar($context['event'],$d,$context['source_state'],$fi,$ara,$enviarAlumne,
-            $tipus,$a['price'],$a['fee'],$a['paid'],$a['treatment'],$a['refund'],$pay,$a['destination_paid']);
+        foreach (['event','approval_sha256','projection_sha256','origin','destination','origin_idpag','destination_idpag'] as $k) {
+            if (($v[$k]??null)!==$context[$k])
+                throw new DomainException('REVIEW: approved notice scope differs');
+        }
+        if (($v['approved']??null)!==true || !is_string($context['notice_data_sha256']??null)
+            || !hash_equals($context['notice_data_sha256'],self::authorizedDataDigest($v)))
+            throw new DomainException('REVIEW: original notice approval differs');
+        $zone=new DateTimeZone('Europe/Madrid');
+        $end=$v['end']->setTimezone($zone);
+        $at=$v['at']->setTimezone($zone);
+        $roles=self::avisTutor($context['source_state'],$end,$at)?['tutor-origen','resguard-tutor']:[];
+        if ($v['send_student']) {
+            $roles=array_merge($roles,['alumne','inscripcions','resguard-alumne']);
+            if (($v['recipients']['alumne']??null)!==($v['fields']['CORREU']??null))
+                throw new DomainException('REVIEW: student recipient differs');
+        }
+        foreach ($roles as $role) {
+            if (!isset($v['recipients'][$role]))
+                throw new DomainException('REVIEW: missing approved recipient');
+        }
+        return self::preparar($context['event'],$v['fields'],$context['source_state'],$end,$at,$v['send_student'],
+            $v['kind'],$a['price'],$a['fee'],$a['paid'],$a['treatment'],$a['refund'],$pay,$a['destination_paid']);
     }
 
     /** Validate the non-PII handoff without inferring authorization from it. */

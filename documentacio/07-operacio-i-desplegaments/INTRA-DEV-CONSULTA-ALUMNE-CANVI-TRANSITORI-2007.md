@@ -335,3 +335,13 @@ La decisió funcional de Meriem preval sobre els increments històrics anteriors
 - Flux vigent: Secretaria → verificació d'origen/destí i titularitat → decisió econòmica → writer compartit i PREPARE/ACK → projecció i tancament. Sense pas de consentiment del pagador.
 
 DRAFT / NO GO i mode transitori intactes. Aquesta correcció documental no acredita que el codi ja compleixi la decisió ni que les proves hagin passat. No implica activació, merge ni desplegament.
+
+### 18/12/2026 · Connexió de dades autoritzades al compositor CanviCursMail
+
+DEC-INTRA-CANVI-V9-20261213 / #2007 / #2112. Contracte privat del compositor, sense nova regla fiscal ni consentiment addicional del pagador. El productor privat de l'aprovació original ha de calcular `CanviCursMail::authorizedDataDigest($dadesAutoritzades)` **abans** de registrar UC071 i incorporar el resultat com a `notice_data_sha256` a l'aprovació persistent (no afegir-lo retroactivament a un event). Inclou tipus, selecció d'avís alumne, data final i instant original Europe/Madrid, camps de plantilla i destinataris naturals. Ordenació canònica de mapes; no s'incorporen URL, secrets, cos de correu o dades personals en clar a l'event SIF.
+
+- `COMMUNICATION_CONTEXT` exposa exclusivament aquesta empremta ja coberta pel digest de l'aprovació després del replay verificat; approvals antigues sense empremta queden en REVIEW per a comunicacions, no per a ACK acadèmic.
+- `IntranetCourseChangeNotice` entrega la relectura privada independent a `CanviCursMail::prepararConfirmat`, que comprova event, matrícules, IDPAG, digests, aprovació, empremta de dades i destinataris seleccionats **abans de PAY**. Manté tutoria independent, plantilles, imports conciliats, registre idempotent i transport QA existent.
+- Canviar curs, data, tipus, opció d'avís o destinatari no passa encara que la relectura copiï els digests d'identitat. No reconstruir a partir del navegador ni deduir el destinatari del pagador.
+- Proves ampliades `intranet/tests/course-change-notice-sqlite.php`: mutacions de dades, destinataris, dates, tipus, omissió i empremta absent; cap PAY ni fila de registre abans de validar. Prova de canonització de mapes i continuïtat només tutor amb aprovació pròpia.
+- IMPLEMENTAT EN BRANCA / PROVES NO EXECUTADES en aquest increment (runtime local sense PHP). Pendent connectar el productor durable i lector reals de l'aprovació, resolució PAY, transport QA, MySQL concurrent i tancament SIF. No s'ha creat cap productor fictici, ruta, escriptor monetari ni migració nova. DRAFT / NO GO, V9 i mode transitori, cap enviament, merge, activació o desplegament.

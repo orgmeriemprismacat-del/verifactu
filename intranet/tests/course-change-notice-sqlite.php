@@ -30,29 +30,43 @@ $roles=['tutor-origen','resguard-tutor','alumne','inscripcions','resguard-alumne
 $time=new DateTimeImmutable('2026-12-01',new DateTimeZone('Europe/Madrid'));
 $v=['approved'=>true,'send_student'=>true,'kind'=>1,'fields'=>$fields,'end'=>$time,'at'=>$time,
     'recipients'=>array_combine($roles,array_map(fn($r)=>$r.'@example.org',$roles))]+$c;
+$c['notice_data_sha256']=CanviCursMail::authorizedDataDigest($v);
 $check=static function(bool $ok):void {if (!$ok) throw new RuntimeException('Unexpected delivery');};
 $deny=static function(Closure $f):void {
     try {$f();} catch (DomainException) {return;}
     throw new RuntimeException('Expected review');
 };
-$log=[];$fail=false;
+$log=[];$fail=false;$payCalls=0;
 $send=static function($key,$manifest,$job)use(&$log,&$fail,$check) {
     $log[]=$key;
     $check(!$job['preview'] && strlen($manifest)===64 && str_ends_with($key,':'.$job['role']));
     return $fail?null:'receipt-'.$key;
 };
-$pay=static function(...$args)use($check) {
+$pay=static function(...$args)use($check,&$payCalls) {
+    ++$payCalls;
     $check(array_slice($args,1)===[12,102,'alumne@example.org',5000]);
     return 'https://pay-dev.prisma.cat/example?token=test';
 };
-$run=static fn($id,$patch=[],$link=null,$lookup=null)=>IntranetCourseChangeNotice::deliver($db,$id,
-    fn($e)=>['event'=>$e]+$c,fn($e)=>$patch+['event'=>$e]+$v,$link??$pay,$send,$lookup);
+$run=static fn($id,$patch=[],$link=null,$lookup=null,$contextPatch=[])=>IntranetCourseChangeNotice::deliver($db,$id,
+    fn($e)=>$contextPatch+['event'=>$e]+$c,fn($e)=>$patch+['event'=>$e]+$v,$link??$pay,$send,$lookup);
+$deny(fn()=>$run($event,['fields'=>['DESTI'=>'Curs no autoritzat']+$fields]));
+$deny(fn()=>$run($event,['kind'=>2]));
+$deny(fn()=>$run($event,['at'=>$time->modify('+16 days')]));
+$deny(fn()=>$run($event,['end'=>$time->modify('-16 days')]));
+$deny(fn()=>$run($event,['send_student'=>false]));
+$deny(fn()=>$run($event,['recipients'=>['tutor-origen'=>'other@example.org']+$v['recipients']]));
+$deny(fn()=>$run($event,[],null,null,['notice_data_sha256'=>null]));
+$check(!$log && $payCalls===0 && (int)$db->query('SELECT COUNT(*) FROM intra_course_change_notice_2007')->fetchColumn()===0);
+$check(CanviCursMail::authorizedDataDigest(array_replace($v,['fields'=>array_reverse($fields,true),
+    'recipients'=>array_reverse($v['recipients'],true)]))===$c['notice_data_sha256']);
 $deny(fn()=>$run($event,['destination_idpag'=>101]));
 $deny(fn()=>$run($event,[],fn()=>'https://intranet-dev.prisma.cat/private'));
 $check(!$log && $run($event)['count']===5 && $run($event)['reused']===5 && count($log)===5);
 $deny(fn()=>$run($event,['send_student'=>false]));
 $deny(fn()=>$run($event,['recipients'=>['tutor-origen'=>'other@example.org']+$v['recipients']]));
-$check($run('21111111-1111-4111-8111-111111111111',['send_student'=>false],fn()=>throw new RuntimeException())['count']===2);
+$skip=['send_student'=>false]+$v;
+$check($run('21111111-1111-4111-8111-111111111111',$skip,fn()=>throw new RuntimeException(),null,
+    ['notice_data_sha256'=>CanviCursMail::authorizedDataDigest($skip)])['count']===2);
 $fail=true;
 $next='31111111-1111-4111-8111-111111111111';
 $deny(fn()=>$run($next));

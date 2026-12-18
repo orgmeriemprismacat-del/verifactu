@@ -106,7 +106,14 @@ final class TransitionalCourseChangeAcademicAck
         if (!array_key_exists('surplus_case_id',$verified)||$verified['surplus_case_id']!==$case
             ||$paid+$reserved!==$amounts['paid'])
             throw new \DomainException('REVIEW: unreconciled original payment for communications');
+        // The original approval digest already covers this immutable commitment.
+        // Old approvals without it may complete their academic ACK, but may
+        // not create a mail context by guessing or backfilling personal data.
+        $noticeDigest=$a['notice_data_sha256']??null;
+        if (!is_string($noticeDigest)||!preg_match('/^[a-f0-9]{64}$/D',$noticeDigest))
+            throw new \DomainException('REVIEW: original approved notice data unavailable');
         return ['schema'=>'UC071_TRANSITIONAL_NOTICE_CONTEXT_V1','event'=>$a['event'],
+            'notice_data_sha256'=>$noticeDigest,
             'origin'=>$origin,'destination'=>$destination,
             'origin_idpag'=>$scope['origin_idpag'],'destination_idpag'=>$scope['destination_idpag'],
             'approval_sha256'=>$scope['approval_sha256'],'projection_sha256'=>$plan['sha256'],

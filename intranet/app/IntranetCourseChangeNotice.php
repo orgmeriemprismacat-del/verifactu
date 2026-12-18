@@ -28,11 +28,6 @@ final class IntranetCourseChangeNotice
         $a=CanviCursMail::confirmedAmounts($c);
         self::check($event===$c['event']);
         $v=$readApproved($event);
-        foreach (['event','approval_sha256','projection_sha256','origin','destination','origin_idpag','destination_idpag'] as $k)
-            self::check(($v[$k]??null)===$c[$k]);
-        self::check(($v['approved']??null)===true && is_bool($v['send_student']??null)
-            && is_int($v['kind']??null) && is_array($v['fields']??null)
-            && ($v['end']??null) instanceof DateTimeImmutable && ($v['at']??null) instanceof DateTimeImmutable);
         $due=$a['price']+$a['fee']-$a['destination_paid'];
         $pay=static function(string $id,string $email)use($resolvePay,$c,$due):string {
             self::check($id===$c['event'] && $due>0);
@@ -43,7 +38,7 @@ final class IntranetCourseChangeNotice
                 && in_array(parse_url($url,PHP_URL_PORT),[null,443],true));
             return $url;
         };
-        $jobs=CanviCursMail::prepararConfirmat($c,$v['fields'],$v['end'],$v['at'],$v['send_student'],$v['kind'],$pay);
+        $jobs=CanviCursMail::prepararConfirmat($c,$v,$pay);
         $bindings=[];
         foreach ($jobs as $id=>$job) {
             $role=$job['role'];
