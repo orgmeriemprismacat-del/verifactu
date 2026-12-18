@@ -78,6 +78,30 @@ final class IntranetCancellationCommand
             && ($snapshot['available_funds']??null)==='0.00' && ($snapshot['net_paid_allocated']??null)==='0.00';
     }
 
+    /** A replay must carry the same durable zero-payment decision, not merely an applied state. */
+    public static function zeroDecisionCurrent(array $case,array $job,array $row,array $intent): bool
+    {
+        $decision=$case['decision']??null;
+        $snapshot=$case['snapshot']??null;
+        if (!is_array($decision) || !is_array($snapshot)
+            || ($case['request_id']??null)!==($job['request_id']??null)
+            || ($case['enrollment_id']??null)!==(int)$job['enrollment_id']
+            || (int)$row['ID']!==(int)$job['enrollment_id']
+            || !in_array($case['state']??null,['ECONOMIC_FISCAL_APPLIED','ACADEMIC_REVIEW_REQUIRED',
+                'ACADEMIC_APPLIED','COMMUNICATION_QUEUED','COMPLETED'],true)
+            || !self::automatic($row,$snapshot,$intent)
+            || isset($decision['mode'])
+            || ($decision['economic_action']??null)!=='NO_RETURN'
+            || ($decision['fiscal_action']??null)!=='NO_FISCAL_EFFECT'
+            || ($decision['administrative_reason']??null)!==$intent['reason']
+            || ($decision['requires_review']??null)!==false
+            || ($decision['refund_confirmed']??null)!==false) return false;
+        foreach (['return_amount','credit_amount','compensation_amount','non_return_amount'] as $field) {
+            if (($decision[$field]??null)!=='0.00') return false;
+        }
+        return true;
+    }
+
     /** Operator projection only. Never return billing identity or SIF evidence IDs. */
     public static function review(array $row,array $snapshot,array $intent): array
     {
@@ -294,12 +318,25 @@ final class IntranetCancellationCommand
             $client=new SifInternalApiClient();
             $links=new SifPaymentLinkAdminService($client);
             $workflow=new EnrollmentCancellationWorkflow(
-                static function($a,$r,$p) use($client,$intent,$approved,$job) {
+                static function($a,$r,$p) use($client,$intent,$approved,$job,$row,$action,$request) {
                     if ($p['action']==='communicate') $p['intra_2008']=$intent['notices'];
                     $reply=$client->manageEnrollmentCancellation($a,$r,$p);
-                    if ($approved && $p['action']==='status') {
-                        self::ensure(self::approved($reply['case']??[],$job,$intent),
-                            'La decisió del SIF ha canviat. Cal conciliar-la.');
+                    if ($p['action']==='status') {
+                        $case=$reply['case']??[];
+                        if ($approved) {
+                            self::ensure(self::approved($case,$job,$intent),
+                                'La decisió del SIF ha canviat. Cal conciliar-la.');
+                        } elseif ($action==='confirm' && in_array($case['state']??null,
+                            ['ECONOMIC_FISCAL_APPLIED','ACADEMIC_REVIEW_REQUIRED','ACADEMIC_APPLIED',
+                                'COMMUNICATION_QUEUED','COMPLETED'],true)) {
+                            self::ensure(($reply['_http_status']??null)===200 && ($reply['ok']??false)===true
+                                && self::zeroDecisionCurrent($case,$job,$row,$intent),
+                                'La baixa sense pagament no coincideix amb la decisió aplicada al SIF.');
+                        }
+                    }
+                    if (in_array($p['action'],['academic','communicate'],true) && ($reply['ok']??false)===true) {
+                        self::ensure(($reply['request_id']??null)===$request,
+                            'La confirmació acadèmica no correspon a aquesta baixa.');
                     }
                     return $reply;
                 },
