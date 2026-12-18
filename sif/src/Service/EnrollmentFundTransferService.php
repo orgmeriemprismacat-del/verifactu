@@ -21,7 +21,7 @@ final class EnrollmentFundTransferService
         );
     }
 
-    public function transferInTransaction(\PDO $db, array $input): array
+    public function transferInTransaction(\PDO $db, array $input, ?array $exactParts = null): array
     {
         if (!$db->inTransaction()) {
             throw new \RuntimeException(
@@ -32,7 +32,7 @@ final class EnrollmentFundTransferService
         $payload = $this->builder->build($input);
         SensitiveDiscountPaymentFence::lockAndAssertIds($db,[$payload['id_insc_origin'],$payload['id_insc_destination']]);
 
-        return $this->funds->insertOrReuseInternalTransfer($db, $payload);
+        return $this->funds->insertOrReuseInternalTransfer($db, $payload, $exactParts);
     }
 
     public function reverseTransfer(array $input): array
