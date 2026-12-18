@@ -61,6 +61,25 @@ $read=$provider($sif,$web,$lot,$root,$source,null);
 checkOwner(Shared::verifiedOwner($lot,$root,$source,null,$read)===$owner);
 checkOwner(!isset($read['student_ref'],$read['payer_ref'])&&!array_key_exists('student_ref',$read)&&!array_key_exists('payer_ref',$read));
 checkOwner($calls===0);
+// Ownership accreditation is independent of the destination consent journal.
+// A missing, rejected or stale consent must not invalidate receipt-only proof.
+foreach ([null, [], ['consent_verified'=>false]+$consent,
+    ['consent_cents'=>3999]+$consent] as $unavailableConsent) {
+    $before=$calls;
+    $receiptProof=$make($receipt,$unavailableConsent)($sif,$web,$lot,$root,$source,null);
+    checkOwner(Shared::verifiedOwner($lot,$root,$source,null,$receiptProof)===$owner);
+    checkOwner($receiptProof===$read && $calls===$before);
+    checkOwner($make(['verified'=>false]+$receipt,$unavailableConsent)($sif,$web,$lot,$root,$source,null)===[]);
+    checkOwner($calls===$before);
+}
+// Distinct economic owners remain distinct regardless of the declared payer.
+$entityOwner=str_repeat('b',64);
+$entityReceipt=['owner_key'=>$entityOwner]+$receipt;
+$entityProof=$make($entityReceipt,null)($sif,$web,$lot,$root,$source,null);
+checkOwner(Shared::verifiedOwner($lot,$root,$source,null,$entityProof)===$entityOwner);
+checkOwner($entityProof['uuid_payment']===$root['uuid_payment'] && $entityProof['remaining_cents']===4000);
+checkOwner($calls===0);
+
 $read=$provider($sif,$web,$lot,$root,$source,$target);
 checkOwner(Shared::verifiedOwner($lot,$root,$source,$target,$read)===$owner&&$calls===1);
 foreach (['verified'=>false,'evidence_source'=>'OTP','owner_key'=>'payer:2','current_idpag'=>99,
