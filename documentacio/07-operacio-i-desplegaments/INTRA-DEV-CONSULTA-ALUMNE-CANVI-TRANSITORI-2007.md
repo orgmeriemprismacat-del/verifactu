@@ -356,3 +356,24 @@ Connexió privada a l'owner #2112: el replay `COMMUNICATION_CONTEXT` pot rebre o
 El resolutor de `IntranetCourseChangeNotice::deliver` ha de construir la petició amb el destinatari acreditat de l'avís i cridar el replay privat en PAY per obtenir `payment_url`; correspon a la composició autenticada Intranet→PAY i no passar el secret legacy a Intranet. Les dues dependències continuen en branques diferents: si no hi ha el contracte complet, falla tancat. No s'ha fusionat cap branca aliena. El generador legacy durador usa IV aleatori: el manifest d'avisos incorpora la URL, de manera que la reentrada amb una URL diferent quedarà en REVIEW. Cal completar recuperació de la mateixa invitació/manifest amb el propietari de comunicacions abans d'autoritzar enviaments; no relaxar la comparació ni forçar una rotació de pagador.
 
 Prova nova `sif/tests/course-change-destination-link-no-db.php` preparada per l'abast pur (destí, IDPAG, event, import, destinatari, sense pendent). No executable en aquest entorn sense PHP; pendent també MySQL concurrent, contractes #2179/#2198, transport autenticat i OTP real. AL-011 continua PARCIAL; AL-020 conserva el circuit UC106 de Secretaria, sense atribuir-li enviaments. L'inventari viu existeix a main però no a la base antiga de #2112; reconciliar aquestes dues files en integrar, sense importar-ne una còpia desactualitzada. PENDENT VALIDACIÓ FISCAL. Sense migració, merge ni desplegament.
+
+
+## 18/12/2026 · Regressions del contracte sense consentiment — #2112
+
+IMPLEMENTAT EN BRANCA / VALIDACIÓ PENDENT. Inventari dels increments de proves:
+- `7bd3d7fa`: PAY, absència de consentiment i set garanties independents.
+- `a85c414`: DOM v9, payload sense consentiment, previsualització i atribució ambigua.
+- `bb1f6e9`: fons compartits, arrels, disponibilitat i permisos independents.
+- `8f852de6`: previsualització PHP, imports obsolets, límits i tarifa històrica.
+- `2b522de`: historial de condicions econòmiques, ordre i text.
+
+Executar des de l'arrel del checkout privat de la branca:
+```sh
+php sif/tests/course-change-payment-gate-no-db.php
+php sif/tests/course-change-owner-no-db.php
+php sif/tests/course-change-shared-funds-no-db.php
+php intranet/tests/course-change-v9-no-db.php
+php intranet/tests/course-change-terms-no-db.php
+node --check intranet/tests/course-change-v9-dom.js
+```
+La comprovació de sintaxi JS no substitueix la prova DOM: carregar el JS funcional i després la suite DOM en document aïllat, sense xarxa. Registrar SHA del checkout, versions, sortida i codi de retorn de cada prova. Si falten dependències, repetir en branca conjunta #2179/#2182 amb la política FAC044 real; no substituir-la per mocks per declarar PASS. Validar també titularitat real, concurrència MySQL, PAY i recuperació. Cap resultat d'execució nou acreditat en aquests cinc increments. No utilitzar GitHub Actions com a prerequisit. DRAFT / NO GO; sense merge a main, activació o desplegament.
