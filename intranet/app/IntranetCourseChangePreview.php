@@ -36,7 +36,8 @@ final class IntranetCourseChangePreview
             'DECIDE_LATER'=>'decisio-pendent',default=>throw new RuntimeException('Tractament invàlid',422)
         };
         self::check($due>=0 || $choice!=='NONE');
-        if (in_array($choice,['KEEP','REFUND_PART'],true)) self::check($d['consent']);
+        // Consent is informational in a course change preview; keeping a remainder
+        // does not transfer its ownership. Execution must validate funds separately.
         $refund=$choice==='REFUND_ALL'?-$due:($choice==='REFUND_PART'?$d['partial']:0);
         if ($choice==='REFUND_PART') self::check($refund>0 && $refund<-$due);
         return compact('price','fee','paid','due','refund','treatment')+['adjustment'=>$auto-$price];
