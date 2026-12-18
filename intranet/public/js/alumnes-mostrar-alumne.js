@@ -579,24 +579,20 @@
                 var $partial = $('<input>', {type:'text', inputmode:'decimal', 'class':'form-control', maxlength:12, placeholder:'0,00'});
                 var $partialField = $('<div>').hide();
                 field($partialField, 'Import de retorn proposat (€)', $partial);
-                var $consent = $('<input>', {type:'checkbox', 'class':'form-check-input me-2'});
-                var $consentLabel = $('<label>', {'class':'d-block mt-2'}).append($consent, document.createTextNode('Consta l’acord de conservació i les condicions aplicables (esborrany)'));
                 var $excessMessage = $('<p>', {'class':'small text-muted mt-2', role:'status', 'aria-live':'polite'});
                 var projectedExcess = 0;
                 $excess.append($('<h4>', {'class':'h6'}).text('Què fem amb l’excés de pagament?'));
                 field($excess, 'Decisió proposada (no desada)', $excessChoice);
-                $excess.append($partialField, $consentLabel, $excessMessage);
+                $excess.append($partialField, $excessMessage);
                 function clearExcess() {
                     projectedExcess = 0;
                     $excessChoice.val('KEEP');
                     $partial.val('');
-                    $consent.prop('checked', false);
                     $excess.hide();
                 }
                 function updateExcess() {
                     var choice = $excessChoice.val();
                     $partialField.toggle(choice === 'REFUND_PART');
-                    $consentLabel.toggle(choice === 'KEEP');
                     var message = 'Excés estimat: ' + euros(projectedExcess) + '. Pendent de conciliació SIF; no hi ha cap reserva ni expedient creat.';
                     if (choice === 'REFUND_PART') {
                         var match = /^([0-9]{1,8})(?:[,.]([0-9]{1,2}))?$/.exec(String($partial.val()).trim());
@@ -604,12 +600,10 @@
                         if (cents <= 0 || cents >= projectedExcess) message += ' Introdueix un import positiu inferior a l’excés estimat; per l’import complet, tria devolució total.';
                         else message += ' Retorn proposat: ' + euros(cents) + '; resta estimada a conservar: ' + euros(projectedExcess - cents) + '.';
                     } else if (choice === 'DECIDE_LATER') message += ' En confirmar el circuit futur es requerirà reserva comuna dels diners fins a la decisió.';
-                    else if (choice === 'KEEP' && !$consent.prop('checked')) message += ' Cal acreditar l’acord abans de confirmar.';
                     $excessMessage.text(message);
                 }
-                $excessChoice.on('change', function () { $partial.val(''); $consent.prop('checked', false); updateExcess(); });
+                $excessChoice.on('change', function () { $partial.val(''); updateExcess(); });
                 $partial.on('input', updateExcess);
-                $consent.on('change', updateExcess);
                 function euros(cents) {
                     return Number.isSafeInteger(cents) ? (cents / 100).toLocaleString('ca-ES', {style:'currency', currency:'EUR'}) : 'Pendent de revisió';
                 }
