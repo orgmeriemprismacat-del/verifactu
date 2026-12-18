@@ -568,6 +568,10 @@ final class TransitionalEnrollmentFundSnapshot
         if ($destination !== null && ($proof['verified_destination_enrollment_id'] ?? null) !== $destination) {
             return false;
         }
+        // Legacy callbacks remain consent-bound. A different policy must be
+        // explicitly selected by a future server-owned composition, never by
+        // the evidence callback alone.
+        if (($proof['ownership_policy'] ?? 'CONSENT_BOUND') !== 'CONSENT_BOUND') return false;
         $verified = is_array($proof['verified_lots'] ?? null) ? $proof['verified_lots'] : [];
         foreach ($lots as $id => $amount) {
             if (($verified[$id] ?? null) !== true) return false;
