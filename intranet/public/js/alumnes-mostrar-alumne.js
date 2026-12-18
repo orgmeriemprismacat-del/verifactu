@@ -387,7 +387,7 @@
         // New bounded editor only; legacy write buttons stay stripped.
         $('#dades-personals .editar-apartat').remove();
         $('.prisma-edit-general, .prisma-edit-enrollment, .prisma-edit-payment').toggle(canEdit && !personalEditor && !personalSaveInFlight);
-        $('.prisma-course-change-context').toggle(canEdit && !personalSaveInFlight);
+        $('.prisma-course-change-context').toggle(canEdit && !personalEditor && !personalSaveInFlight);
         $('#observacions-generals .afegir-observacio, #observacions-generals .amagar-observacio').toggle(canEdit);
         // A legacy enrollment editor could modify DATA_BAIXA and payment
         // fields, even if its button looked like an innocuous profile editor.
@@ -781,7 +781,15 @@
     // Only server evidence is displayed. The old mutation handlers are absent.
     function openCourseChangeContext(id) {
         if (!canEdit || !currentDni || personalSaveInFlight || personalEditor) return;
+        if (noteMutationInFlight || String($('#consulta-alumne-note-text').val() || '').trim()) {
+            notice('Desa o cancel·la l’observació general abans de continuar.', true);
+            return;
+        }
         var $modal = academicModal();
+        if ($modal.find('.payer-v2, .v3-money').length) {
+            personalStatus('Tanca la gestió del pagador o la consulta de moviments abans de canviar de curs.', true);
+            return;
+        }
         if (!$modal.length || !window.bootstrap || !window.bootstrap.Modal) {
             notice('La finestra de canvi no està disponible.', true);
             return;
