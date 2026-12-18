@@ -49,3 +49,21 @@ $old=['target_price_cents'=>9000,'origin_price_cents'=>1500,'projected_differenc
 $draft=['price'=>1500,'fee'=>0,'kind'=>2,'paid'=>1500,'why'=>'Preu anterior','expected'=>[9000,0,1500]]+$d;
 $legacy=IntranetCourseChangePreview::amounts($old,$draft);
 if ($legacy['due']!==0 || $legacy['adjustment']!==7500) throw new RuntimeException('Historical');
+
+// A legacy consent flag cannot rescue stale or invalid economic input.
+foreach ([true,false,null] as $consent) {
+    foreach ([
+        ['expected'=>[8000,0,8000]],
+        ['price'=>9001,'why'=>'x'],
+        ['fee'=>-1],
+        ['reason'=>' '],
+        ['price'=>1000,'why'=>'x','choice'=>'REFUND_PART','partial'=>501],
+    ] as $invalid) {
+        try { $read($invalid+['consent'=>$consent]); }
+        catch (RuntimeException $e) { if ($e->getCode()===422) continue; throw $e; }
+        throw new RuntimeException('Invalid economic input accepted with legacy consent');
+    }
+    if (IntranetCourseChangePreview::amounts($old,$draft+['consent'=>$consent])!==$legacy)
+        throw new RuntimeException('Legacy consent changed historical pricing');
+}
+echo "PASS course-change-v9-no-db\n";
