@@ -480,10 +480,15 @@ final class TransitionalEnrollmentFundTransferGuard
 
     private static function abortSavepoint(PDO $db, string $savepoint, \Throwable $original): never
     {
-        self::rethrowAfterSavepointCleanup($original, static function () use ($db, $savepoint): void {
-            self::sql($db, 'ROLLBACK TO SAVEPOINT '.$savepoint);
-            self::sql($db, 'RELEASE SAVEPOINT '.$savepoint);
-        });
+        try {
+            self::rethrowAfterSavepointCleanup($original, static function () use ($db, $savepoint): void {
+                self::sql($db, 'ROLLBACK TO SAVEPOINT '.$savepoint);
+                self::sql($db, 'RELEASE SAVEPOINT '.$savepoint);
+            });
+        } catch (\Prisma\Sif\Exception\OwningTransactionRollbackRequired $failure) {
+            \Prisma\Sif\Database\TransactionRollbackState::mark($db, $failure);
+            throw $failure;
+        }
     }
 
     private static function sql(PDO $db,string $sql): void
