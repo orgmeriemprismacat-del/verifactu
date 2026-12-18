@@ -30,12 +30,19 @@ final class TransactionRunner
         } catch (\Throwable $exception) {
             try {
                 if ($this->db->inTransaction()) {
-                    if ($this->db->rollBack() === true) {
-                        TransactionRollbackState::clearAfterRollback($this->db);
+                    if ($this->db->rollBack() !== true) {
+                        throw new \RuntimeException('Full transaction rollback was not confirmed');
                     }
+                    TransactionRollbackState::clearAfterRollback($this->db);
                 }
-            } catch (\Throwable) {
-                // Preserve the writer/COMMIT failure if cleanup also fails.
+            } catch (\Throwable $cleanupFailure) {
+                // Quarantine this PDO for future runner calls; preserve both failures.
+                $fatal = new \Prisma\Sif\Exception\OwningTransactionRollbackRequired(
+                    $exception,
+                    $cleanupFailure
+                );
+                TransactionRollbackState::mark($this->db, $fatal);
+                throw $fatal;
             }
 
             throw $exception;
