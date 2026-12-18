@@ -21,7 +21,10 @@ final class CourseTermsFundEvidence
      * independent of the student, current payer profile, OTP and debt assignment.
      * It must read an approved, non-revoked receipt for this exact lot/root
      * under the caller's locks. The consent reader must independently establish
-     * the destination's owner and consent for this exact source/target and lot.
+     * the destination's owner and consent for this exact source/target and lot
+     * in the legacy consent-bound composition. The private course-change
+     * composition instead carries the original economic owner to the new
+     * enrollment; it does not request, consume or manufacture consent.
      * Neither callback may authorize a payment, mutate funds or commit.
      *
      * Legacy ownership callback remains available for existing compositions;
@@ -33,6 +36,17 @@ final class CourseTermsFundEvidence
         // canonical receipt-only composition without inventing a consent
         // source. It cannot verify a transfer, even if a caller supplies a
         // destination. Preserve the existing full-composition requirements.
+        // Explicit private opt-in for #2112 only. The original owner follows
+        // each CHARGE lot; a new enrollment is not a new economic owner.
+        // Never reinterpret FAC044 receipt-only or legacy consent contracts.
+        $courseChange=array_key_exists('ownership_course_change',$providers);
+        if ($courseChange&&($providers['ownership_course_change']!==true
+            ||!($providers['ownership_receipt_approval']??null) instanceof \Closure
+            ||array_key_exists('ownership_receipt_only',$providers)
+            ||array_key_exists('ownership',$providers)
+            ||array_key_exists('ownership_receipt',$providers)
+            ||array_key_exists('destination_consent',$providers)
+            ||array_key_exists('destination_consent_service',$providers))) return null;
         $receiptOnly=array_key_exists('ownership_receipt_only',$providers);
         if ($receiptOnly&&($providers['ownership_receipt_only']!==true
             ||!($providers['ownership_receipt_approval']??null) instanceof \Closure
@@ -55,19 +69,19 @@ final class CourseTermsFundEvidence
         if (!$split) return ($providers['ownership']??null) instanceof \Closure
             ?$providers['ownership']:null;
         if (array_key_exists('ownership',$providers)
-            ||(!$receiptOnly&&!($providers['destination_consent']??null) instanceof \Closure)) return null;
+            ||(!$receiptOnly&&!$courseChange&&!($providers['destination_consent']??null) instanceof \Closure)) return null;
         if ($canonical) {
             // Explicit composition of the existing UC090 receipt reader;
             // never silently replace a caller's other evidence source.
             if (array_key_exists('ownership_receipt',$providers)
                 ||!($providers['ownership_receipt_approval']??null) instanceof \Closure) return null;
-            $receipt=self::verifiedReceiptReader($providers['ownership_receipt_approval'],!$receiptOnly);
+            $receipt=self::verifiedReceiptReader($providers['ownership_receipt_approval'],!$receiptOnly&&!$courseChange);
         } else {
             if (!($providers['ownership_receipt']??null) instanceof \Closure) return null;
             $receipt=$providers['ownership_receipt'];
         }
         $consent=$providers['destination_consent']??null;
-        return static function(PDO $sif,PDO $web,string $lot,array $root,array $source,?array $target) use ($receipt,$consent,$canonical,$receiptOnly):array {
+        return static function(PDO $sif,PDO $web,string $lot,array $root,array $source,?array $target) use ($receipt,$consent,$canonical,$receiptOnly,$courseChange):array {
             self::assertOwnershipScope($sif,$web);
             if ($receiptOnly&&$target!==null) return [];
             if (!class_exists(TransitionalEnrollmentCommercialEvidence::class)) return [];
@@ -89,6 +103,20 @@ final class CourseTermsFundEvidence
                 'lot_uuid','root_movement_uuid','uuid_payment','uuid_factura','line_id',
                 'root_enrollment_id','current_enrollment_id','current_idpag','remaining_cents','owner_key']));
             if ($target===null) return $proof;
+            if ($courseChange) {
+                // Bind the intended destination without replacing the original
+                // receipt owner. The shared #2182 course-change verifier must
+                // validate the destination under lock and preserve this owner
+                // in the writer; old consent-bound verifiers still fail closed.
+                $destination=$target['enrollment_id']??null;
+                $destinationIdpag=$target['idpag']??null;
+                if (!is_int($destination)||$destination<=0||$destination>2147483647
+                    ||$destination===$source['enrollment_id']
+                    ||!is_int($destinationIdpag)||$destinationIdpag<=0||$destinationIdpag>2147483647
+                    ||$destinationIdpag===$source['idpag']) return [];
+                return $proof+['destination_enrollment_id'=>$destination,
+                    'destination_idpag'=>$destinationIdpag,'destination_owner_key'=>$owner];
+            }
             // Canonical composition also supplies the already revalidated
             // receipt anchors to the private consent reader (legacy closures
             // retain the original seven arguments and output contract).
