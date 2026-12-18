@@ -60,8 +60,23 @@ final class TransitionalEnrollmentCommercialEvidence
         if ($destination!==null&&count($ownerKeys)>1) {
             $verified=array_fill_keys(array_keys($roots),false);
         }
-        return ['web_cents'=>$source['payment_cents'],'protected_cents'=>$protected,
+        $result = ['web_cents'=>$source['payment_cents'],'protected_cents'=>$protected,
             'verified_lots'=>$verified,'verified_destination_enrollment_id'=>$destination];
+        // Additive internal attestation, not a new authorization source.
+        // Never expose the raw provider decision or ownership proof.
+        if ($courseChange) {
+            $result['course_change_authorization'] = [
+                'operation'=>'COURSE_CHANGE',
+                'authorization_ref'=>$decision['authorization_ref'],
+                'uuid_event'=>$decision['uuid_event'],
+                'uuid_operation'=>$decision['uuid_operation'],
+                'source_enrollment_id'=>$source['enrollment_id'],
+                'source_idpag'=>$source['idpag'],
+                'destination_enrollment_id'=>$target['enrollment_id'],
+                'destination_idpag'=>$target['idpag'],
+            ];
+        }
+        return $result;
     }
 
     /** The expected identities must come from the private operation owner. */
