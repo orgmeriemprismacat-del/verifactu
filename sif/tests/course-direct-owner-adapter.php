@@ -202,6 +202,18 @@ namespace {
     foreach (array_keys($changeProof) as $field)
         $ok(!str_starts_with($field,'consent_'));
     $ok($change($sif,$web,$lot,$root,$source,null)===$sourceProof);
+
+    // Cross-branch contract: ownership verification is independent of consent.
+    // The legacy transfer verifier must still reject this proof.
+    $ok(Shared::verifiedEconomicOwner($lot,$root,$source,$changeTarget,$changeProof)===$owner);
+    $ok(Shared::verifiedOwner($lot,$root,$source,$changeTarget,$changeProof)===null);
+    foreach (['destination_enrollment_id'=>44,'destination_idpag'=>29,
+        'destination_owner_key'=>str_repeat('b',64),'uuid_payment'=>$invoice,
+        'remaining_cents'=>3999,'current_idpag'=>28] as $field=>$value) {
+        $ok(Shared::verifiedEconomicOwner($lot,$root,$source,$changeTarget,
+            [$field=>$value]+$changeProof)===null);
+    }
+
     foreach ([['enrollment_id'=>42,'idpag'=>28],['enrollment_id'=>43,'idpag'=>27],
         ['enrollment_id'=>'43','idpag'=>28],['enrollment_id'=>43,'idpag'=>'28'],
         ['enrollment_id'=>0,'idpag'=>28],['enrollment_id'=>43,'idpag'=>0],
