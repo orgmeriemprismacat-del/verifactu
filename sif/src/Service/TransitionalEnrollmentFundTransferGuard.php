@@ -41,10 +41,11 @@ final class TransitionalEnrollmentFundTransferGuard
         $destination = $payload['id_insc_destination'];
         SensitiveDiscountPaymentFence::lockAndAssertIds($db, [$origin, $destination]);
         $repo = new EnrollmentFundMovementRepository(new UuidGenerator());
+        // Match the batch path: lock the shared anchor before the child namespace.
+        $existing = $repo->findByIdempotencyKey($db, $payload['idempotency_key'], true);
         if ($this->existingBatchKeys($db,self::batchPrefix($payload['idempotency_key']))!==[]) {
             throw new \DomainException('REVIEW: operation key already used by batch');
         }
-        $existing = $repo->findByIdempotencyKey($db, $payload['idempotency_key'], true);
 
         if ($existing !== null) {
             if (str_starts_with((string)($existing['CORRELATION_ID']??''),'UC006|BATCH|')) {
