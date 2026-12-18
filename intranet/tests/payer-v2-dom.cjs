@@ -90,6 +90,30 @@ check(confirmationCalls.length===2&&JSON.stringify(confirmationCalls[0].x)===JSO
 confirmationCalls[1].d.resolve({ok:true,saved:true});
 check(recoveryRefresh===1&&!concurrent.find('.payer-v2').length,'single refresh after recovery');
 concurrent.remove();
+// Legacy mandate errors remain failures, with localized authorization feedback.
+for (const message of ['Mandate required','Mandate scope mismatch','Payer authorization changed']) {
+ const panel=$('<main><article><button class="payer-v2-open">Open</button><span class="payer-v2-summary"></span></article></main>').appendTo('body');
+ let writes=0, refreshCount=0;
+ PrismaPayerV2.mount($,panel,panel.find('article'),{
+  current:()=>true,canOpen:()=>true,refresh:()=>refreshCount++,
+  post:x=>{
+   if(x.op==='confirm'){writes++;return $.Deferred().reject({status:409,responseJSON:{message}}).promise();}
+   if(x.op==='preview'){
+    check(!Object.keys(x.data).some(k=>/mandate|consent/i.test(k)),'no mandatory mandate payload');
+    return $.Deferred().resolve(Object.assign({},base,{draft:x.data,ticket:'authorization-ticket',reason:x.data.reason})).promise();
+   }
+   return $.Deferred().resolve(base).promise();
+  }
+ });
+ panel.find('.payer-v2-open').click();
+ panel.find('input[type=text]').last().val('Prova autorització').trigger('input');
+ panel.find('button').filter(function(){return $(this).text()==='Guardar'}).click();
+ panel.find('.payer-confirm').click();
+ const feedback=panel.find('[role=status]').text();
+ check(feedback===(message.startsWith('Mandate')?'No s’ha pogut validar l’autorització per a aquesta operació. Cal revisar-la abans de continuar.':message),'authorization feedback');
+ check(writes===1&&!refreshCount&&!panel.find('.payer-confirm').length&&panel.find('.payer-v2').length===1,'rejected authorization never saved');
+ panel.remove();
+}
 document.title='PASS payer V2 DOM';
 } catch(e){document.title='FAIL '+e.message}
 </script>`);
