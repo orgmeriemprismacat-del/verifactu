@@ -9,6 +9,7 @@ use Prisma\Sif\Repository\InternalApiRequestRepository;
 use Prisma\Sif\Service\InternalApiAuthenticator;
 use Prisma\Sif\Service\PaymentAccessOtpService;
 use Prisma\Sif\Service\CoursePayerV2;
+use Prisma\Sif\Service\CoursePayerEvents;
 
 require dirname(__DIR__, 3) . '/src/autoload.php';
 header('Cache-Control: private, no-store, max-age=0');
@@ -149,6 +150,9 @@ try {
                 $id, $idpag, $uuid, (string) $actor['actor_id'],
                 $email === null ? null : hash('sha256', $email)]);
             if ($managed) CoursePayerV2::record($db,$command,(string)$actor['actor_id'],$uuid);
+            if (!$managed && CoursePayerEvents::enabled()) {
+                CoursePayerEvents::revoke($db,$id,$idpag,(string)$actor['actor_id'],$reason);
+            }
             if (!$db->commit()) throw SifException::unavailable('Unknown payer outcome');
         } catch (Throwable $error) {
             if ($db->inTransaction()) $db->rollBack();
@@ -170,7 +174,7 @@ try {
     $contactHistory = $statement->fetchAll(PDO::FETCH_ASSOC);
     $extra=[];
     if ($action==='READ' && ($command['payer_v2']??null)===true && CoursePayerV2::enabled()) {
-        $extra=['payer_v2_ready'=>CoursePayerV2::ready(),'capabilities'=>CoursePayerV2::capabilities()];
+        $extra=['events'=>CoursePayerEvents::summary($db,$id,$idpag),'payer_v2_ready'=>CoursePayerV2::ready(),'capabilities'=>CoursePayerV2::capabilities()];
         foreach ($contactHistory as $contact) {
             if ($contact['STATUS']==='ACTIVE') {
                 $extra['delivery']=CoursePayerV2::deliveryState($db,$id,$idpag,$contact['UUID_AUTHORIZATION']);

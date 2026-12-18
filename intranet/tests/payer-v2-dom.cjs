@@ -11,7 +11,7 @@ const item={revision:'version-A',company:'Escola',entity:'3',responsible:'7',nam
 PrismaPayerV2.mount($,$('main'),$('article'),{
  current:()=>true,canOpen:()=>true,refresh:()=>confirmed++,
  post:x=>{
- const r={ok:true,qa:true,delivery:{qa:1,directory_state:'DONE',mail_state:'REVIEW'},course:'Curs',payer:'Alumne',version:'',paid:100,pending:900};
+ const r={ok:true,qa:true,events:{debt:{company:'Centre inicial'},link:'ROTATE',history:[{operation:'ASSIGN',actor:'Secretaria',created_at:'AVUI',reason:'<img src=x>',pending_cents:900}]},delivery:{qa:1,directory_state:'DONE',mail_state:'REVIEW'},course:'Curs',payer:'Alumne',version:'',paid:100,pending:900};
  if(x.op==='search') r.entities=[item];
  if(x.op==='preview'){
  check(x.revision==='version-A','directory revision');
@@ -23,7 +23,12 @@ PrismaPayerV2.mount($,$('main'),$('article'),{
  return $.Deferred().resolve(r).promise();
  }});
 check($('.payer-v2-summary').text().includes('Directori · actualitzat')&&$('.payer-v2-summary').text().includes('Correu de prova · cal revisar'),'delivery');
-press('Open'); $('input[type=search]').val('Es');press('Cercar');$('select').first().val('3').change();
+press('Open');
+check($('details').text().includes('Assumpció')&&!$('img').length,'history');
+const release=$('label:contains("Retirar") input'),debt=$('label:contains("Assignar") input');
+check(!debt.prop('checked'),'no implicit reassignment');
+release.click();check(!debt.prop('checked')&&release.prop('checked'),'release');
+debt.click();check(!release.prop('checked')&&debt.prop('checked'),'replace'); $('input[type=search]').val('Es');press('Cercar');$('select').first().val('3').change();
 $('input[type=text]').last().val('intern').trigger('input');
 press('Guardar i enviar');check(!$('.payer-confirm').length&&$('[role=status]').text().includes('ha canviat'),'stale balance');
 stale=false;

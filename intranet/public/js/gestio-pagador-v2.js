@@ -19,6 +19,8 @@
                 context = data;
                 summary.text('Pagador autoritzat · ' + data.payer + (data.email ? ' · ' + data.email : '') +
                     (data.profile && data.profile.invoice ? ' · Facturació · ' + data.profile.company : ''));
+                if (data.events && data.events.debt) summary.append($('<span class="d-block"></span>').text('Pendent a càrrec de '+data.events.debt.company));
+                if (data.events && data.events.link) summary.append($('<span class="d-block"></span>').text(data.events.link==='REVOKE'?'Enllaç revocat':'Enllaç amb control de versió'));
                 const delivery=data.delivery||{};
                 const states={PENDING:'en cua',REVIEW:'cal revisar',DONE:'actualitzat',SENT:'acceptat pel transport'};
                 [['Directori',delivery.directory_state],[Number(delivery.qa)===1?'Correu de prova':'Correu',delivery.mail_state]].forEach(([label,state])=>{
@@ -129,6 +131,18 @@
             heading('Abast del canvi');
             left.append('<p class="small">El responsable rebrà el codi OTP. Es conserven els pagaments i les factures emeses.</p>');
             option('debt','Assignar a l’entitat els '+eur(context.pending)+' pendents',true);
+            const events=context.events||{};
+            if (events.debt) {
+                line(left,'Responsable actual del pendent',events.debt.company);
+                option('release','Retirar l’assumpció del pendent sense canviar els cobraments',false);
+                flags.release.on('change',()=>{if(flags.release.prop('checked')) flags.debt.prop('checked',false);});
+                flags.debt.on('change',()=>{if(flags.debt.prop('checked')) flags.release.prop('checked',false);});
+            }
+            if (events.history && events.history.length) {
+                const history=$('<details class="my-2"><summary>Historial de responsabilitat i enllaços</summary></details>').appendTo(left);
+                const labels={ASSIGN:'Assumpció',REPLACE:'Substitució',RELEASE:'Retirada',ROTATE:'Enllaç renovat',REVOKE:'Enllaç revocat'};
+                events.history.forEach(e=>line(history,e.created_at+' · '+e.actor,(labels[e.operation]||'Canvi')+' · '+eur(Number(e.pending_cents))+' · '+e.reason));
+            }
             option('invoice','Facturar a nom de l’entitat',true);
             option('rotate','Generar un enllaç nou i invalidar l’anterior',true);
             fields([['reason','Motiu del canvi · Ús intern',12]]);
@@ -169,7 +183,7 @@
                 line(impact,'Pendent',eur(context.pending));
                 line(impact,'Pagador actual',context.payer);
                 line(impact,'Nou accés OTP',p.email||'Per completar');
-                line(impact,'Responsable del pendent',p.debt?p.company||'Per completar':'Sense canvi');
+                line(impact,'Responsable del pendent',p.release?'Retirar l’assumpció':p.debt?p.company||'Per completar':'Sense canvi');
                 line(impact,'Facturació',p.invoice?p.company||'Per completar':'Sense canvi');
                 impact.append($('<p class="small mb-0"></p>').text(p.sync?'Canvi també al directori compartit.':'Només aquesta matrícula.'));
             }
@@ -177,6 +191,11 @@
             form.on('input change','input:not([type=search])',changed);
             populate(initial);
             if (context.profile) ['invoice','debt'].forEach(k=>flags[k].prop('checked',!!initial[k]));
+            if (events.debt) flags.debt.prop('checked',false);
+            if (events.link) {
+                flags.rotate.prop('checked',true).prop('disabled',true);
+                left.append('<p class="small">El canvi de pagador invalidarà l’accés anterior i generarà una nova versió.</p>');
+            }
             update();
             function show(n) {
                 body.scrollTop(0);
@@ -215,7 +234,7 @@
                         line(preview,'Motiu intern',res.reason);
                         line(preview,'Enllaç',p.rotate?'Invalidar l’anterior i generar-ne un de nou':(send?'Enviar una invitació sense invalidar els enllaços anteriors':'Mantenir l’enllaç'));
                         if(!res.ticket) {
-                            const names={send_rotated:'enviament de l’enllaç renovat',create:'alta d’entitat',sync:'directori compartit',send:'enviament de correu',debt:'assumpció del pendent',rotate:'renovació de l’enllaç'};
+                            const names={release:'retirada de l’assumpció',renew:'cal renovar l’enllaç protegit',send_rotated:'enviament de l’enllaç renovat',create:'alta d’entitat',sync:'directori compartit',send:'enviament de correu',debt:'assumpció del pendent',rotate:'renovació de l’enllaç'};
                             const missing=(res.missing||[]).map(k=>names[k]).filter(Boolean);
                             status.text(missing.length?'Simulació. Connexions pendents de '+missing.join(', ')+'.':'Simulació. Confirmació no habilitada en aquest entorn.');
                         }

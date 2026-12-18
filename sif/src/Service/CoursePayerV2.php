@@ -24,6 +24,20 @@ final class CoursePayerV2
         if (($providers['use_dev_smtp']??false)===true && (isset($providers['deliver']) || ($providers['use_terms_transport']??false)===true)) {
             throw new \LogicException('Ambiguous payer mail transport');
         }
+        unset($providers['native_debt'],$providers['native_rotation']);
+        if (CoursePayerEvents::enabled()) {
+            if (($providers['mandate']??null) instanceof \Closure
+                && !isset($providers['assign']) && !isset($providers['assign_receipt'])) {
+                $providers['native_debt']=true;
+            }
+            if (CoursePayerEvents::canRotate() && !isset($providers['rotate']) && !isset($providers['link'])) {
+                $providers['rotate']=static function(PDO $db,string $actor,array $cmd,string $uuid):bool {
+                    CoursePayerEvents::rotate($db,$cmd,$actor,$uuid);
+                    return true;
+                };
+                $providers['native_rotation']=true;
+            }
+        }
         // Exactly one writer. Keep the existing private assignment contract available.
         if (isset($providers['assign_receipt']) && isset($providers['assign'])) throw new \LogicException('Ambiguous assignment writer');
         if (($providers['directory']??null) instanceof \IntranetPayerDirectory) {
@@ -121,6 +135,9 @@ final class CoursePayerV2
         foreach (['send','debt','invoice','rotate','sync'] as $k) {
             if (!is_bool($p[$k]??null)) throw SifException::validation('Missing payer selection');
         }
+        if (!is_bool($p['release']??false) || (($p['release']??false) && ($p['debt']||empty($providers['native_debt'])))) {
+            throw SifException::conflict('Invalid release');
+        }
         if (array_key_exists('_assignment_digest',$p)) throw SifException::validation('Private assignment metadata');
         if ($p['send'] && (!is_string($cmd['mail']['subject']??null) || preg_match('/[\r\n]/',$cmd['mail']['subject'])
             || substr_count($cmd['mail']['text']??'','[ENLLAC_PAY]')!==1)) throw SifException::validation('Invalid template');
@@ -150,6 +167,13 @@ final class CoursePayerV2
             if (!hash_equals($old,self::digest($actor,$cmd))) throw SifException::conflict('Request changed');
             return false;
         }
+        if ($p['debt'] && empty($providers['native_debt']) && CoursePayerEvents::latest($db,$order,'DEBT')) {
+            throw SifException::conflict('Reconcile existing assignment before switching writer');
+        }
+        $previousLink=CoursePayerEvents::latest($db,$order,'LINK');
+        if ($previousLink && (!$p['rotate']||empty($providers['native_rotation'])||(int)$previousLink['enrollment_id']!==$id)) {
+            throw SifException::conflict('Renew the protected invitation');
+        }
         $contacts=self::query($db,"SELECT UUID_AUTHORIZATION FROM payment_access_contact
             WHERE SOURCE_TYPE='CURS' AND ID_INSC=? AND STATUS='ACTIVE' FOR UPDATE",[$id])->fetchAll(PDO::FETCH_COLUMN);
         if (count($contacts)>1 || ($contacts[0]??'')!==($cmd['expected']??null)) throw SifException::conflict('Payer changed');
@@ -161,6 +185,10 @@ final class CoursePayerV2
         $paid=TransitionalCourseTerms::cents((string)$row['PAGAMENT']);
         $price=TransitionalCourseTerms::cents((string)$row['A_PAGAR']);
         if ($price<=$paid || $paid!==$cmd['paid'] || $price-$paid!==$cmd['pending']) throw SifException::conflict('Balance changed');
+        if ($p['rotate'] && !empty($providers['native_rotation'])) {
+            $ordinary=['enrollment_id'=>$id,'idpag'=>$order,'pending_cents'=>$cmd['pending']];
+            if (!CoursePayerInvitation::eligible($row,$ordinary,['send'=>true]+$p)) throw SifException::conflict('Unsupported invitation');
+        }
         if ($p['send'] && !(($providers['link']??null) instanceof \Closure)) {
             $scope=['enrollment_id'=>$id,'idpag'=>$order,'pending_cents'=>$cmd['pending']];
             if (!CoursePayerInvitation::eligible($row,$scope,$p)) throw SifException::conflict('No ordinary CURS invitation');
@@ -179,6 +207,7 @@ final class CoursePayerV2
         $proof=CourseTermsFundEvidence::read($db,$web,$row,$providers,$proof);
         CourseTermsSharedChecks::verify($db,$row,$proof,['price'=>(string)$row['A_PAGAR']]);
         foreach (['debt'=>'assign','rotate'=>'rotate','sync'=>'directory','send'=>'deliver'] as $flag=>$provider) {
+            if ($flag==='debt' && !empty($providers['native_debt'])) continue;
             if ($flag==='debt' && ($providers['assign_receipt']??null) instanceof \Closure) continue;
             if ($p[$flag] && !($providers[$provider]??null) instanceof \Closure) throw SifException::unavailable('Missing payer integration');
         }
@@ -196,6 +225,10 @@ final class CoursePayerV2
         $providers=self::config();
         // These two providers join the current SIF transaction. No SMTP, WEB writes or commit.
         foreach (['debt'=>'assign','rotate'=>'rotate'] as $flag=>$key) {
+            if ($flag==='debt' && !empty($providers['native_debt']) && ($p['debt']||($p['release']??false))) {
+                $p['_assignment_digest']=CoursePayerEvents::debt($db,$cmd,$actor,$uuid,$providers['mandate']);
+                continue;
+            }
             if ($flag==='debt' && $p['debt'] && ($providers['assign_receipt']??null) instanceof \Closure) {
                 $p['_assignment_digest']=CoursePayerAssignment::apply($db,$providers['assign_receipt'],$cmd,$actor,$uuid);
                 continue;
@@ -235,6 +268,9 @@ final class CoursePayerV2
         $available['debt']=$available['debt'] || ($p['assign_receipt']??null) instanceof \Closure;
         $available['debt_requires_nif']=($p['assign_receipt']??null) instanceof \Closure;
         $available['send_rotated']=$available['send'] && ($p['link']??null) instanceof \Closure;
+        $available['release']=!empty($p['native_debt']);
+        if ($available['release']) $available['debt']=$available['debt_requires_nif']=true;
+        if (!empty($p['native_rotation'])) $available['send_rotated']=$available['send'] && CoursePayerInvitation::enabled();
         $available['send']=$available['send_rotated'] || ($available['send'] && CoursePayerInvitation::enabled());
         $available['create']=$available['sync'] && ($p['directory_create']??false)===true;
         return $available;

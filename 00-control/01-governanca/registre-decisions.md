@@ -1,3 +1,7 @@
+## DEC-INTRA-2179-PENDENT-ENLLAC-20261218 · CURS individual · 18/12/2026
+
+Meriem aprova expressament a la conversa de #2179 implementar dins la mateixa PR l’assumpció del deute i la revocació de l’enllaç, en mode transitori, amb Template.php original i sense duplicar altres fronts. Complementa DEC-INTRA-2179-PAGADOR-V2-20261214. Es vol que l’entitat assumeixi només el pendent i que es pugui retirar l’accés anterior conservant IDPAG. Alternatives descartades: alterar cobraments previs, regenerar només el xifrat de la mateixa invitació o obrir una segona PR. Abast de desenvolupament DEV sense activació. El mandat independent i les regles d’acreditació segueixen pendents de validació. No s’aproven permisos nous ni efectes fiscals. Traça al dossier INTRA-DEV-2006-V3-2026-12-12.
+
 ## DEC-INTRA-2179-PAGADOR-V2-20261214 · Gestor de pagador · 14/12/2026
 
 Meriem aprova a la conversa de la PR #2179 aplicar Consulta-alumne-Pagador-v2.html en mode transitori. Per conservar el context de la matrícula i evitar exposar les dades fiscals de l’alumne, s’integra a Informació > Pagament en lloc d’una pantalla separada. Es distingeixen accés OTP, assumpció del pendent i proposta de facturació. Les dades recuperades són editables per matrícula. Modificar el directori requereix selecció expressa i autorització independent. Correu amb Template.php original. Es conserven historial, revocació, cobraments i factures emeses. Abast DEV CURS individual. Sense autorització de desplegament ni activació. Vegeu el dossier INTRA-DEV-2006-V3-2026-12-12.

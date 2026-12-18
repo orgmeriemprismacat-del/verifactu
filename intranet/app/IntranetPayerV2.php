@@ -72,6 +72,9 @@ final class IntranetPayerV2
             if (!is_bool($data[$key]??null)) throw new RuntimeException('Opció invàlida.',422);
             $out[$key]=$data[$key];
         }
+        $out['release']=$data['release']??false;
+        if (!is_bool($out['release'])||($out['release']&&$out['debt'])) throw new RuntimeException('Revisa la responsabilitat del pendent.',422);
+        $data['release']=$out['release'];
         foreach (['entity','responsible','company','nif','address','zip','city','province','country','name','surname','email','reason'] as $key) {
             $v=$data[$key]??null;
             if (!is_string($v) || strlen($v)>($key==='email'||$key==='reason'?254:150)
@@ -139,7 +142,7 @@ final class IntranetPayerV2
         unset($current['payer_profile']['revision']);
         $qa=($current['capabilities']['qa']??false)===true;
         $previewVersion=hash('sha256',json_encode([$scope,$version,$qa],JSON_THROW_ON_ERROR));
-        $summary=['qa'=>$qa,'course'=>$row['NOM_CURS'],'paid'=>$paid,'pending'=>$pending,
+        $summary=['events'=>$current['events']??[],'qa'=>$qa,'course'=>$row['NOM_CURS'],'paid'=>$paid,'pending'=>$pending,
             'payer'=>$active[0]['PAYER_NAME']??'Alumne/a','email'=>$active[0]['PAYER_EMAIL']??'',
             'delivery'=>$current['delivery']??[],'profile'=>$current['payer_profile']??null,'version'=>$previewVersion];
         if ($op==='open') return $summary;
@@ -162,6 +165,8 @@ final class IntranetPayerV2
         foreach (['sync','send','debt','rotate'] as $flag) {
             if ($data[$flag] && ($current['capabilities'][$flag]??null)!==true) $missing[]=$flag;
         }
+        if ($data['release'] && (empty($current['events']['debt']) || empty($current['capabilities']['release']))) $missing[]='release';
+        if (!$data['rotate'] && !empty($current['events']['link'])) $missing[]='renew';
         if ($data['rotate'] && $data['send'] && ($current['capabilities']['send_rotated']??false)!==true
             && !in_array('rotate',$missing,true)) $missing[]='send_rotated';
         if ($data['sync'] && $data['entity']==='' && ($current['capabilities']['create']??null)!==true) $missing[]='create';

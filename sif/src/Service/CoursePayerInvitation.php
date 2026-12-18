@@ -4,7 +4,7 @@ namespace Prisma\Sif\Service;
 
 use PDO;
 
-/** Existing encrypted CURS invitation. Never purports to revoke earlier invitations. */
+/** Recheck CURS eligibility before delivering a legacy or versioned invitation. */
 final class CoursePayerInvitation
 {
     public static function enabled(): bool
@@ -17,7 +17,7 @@ final class CoursePayerInvitation
 
     public static function eligible(array $row,array $job,array $profile): bool
     {
-        if (($profile['rotate']??null)!==false || ($profile['send']??null)!==true
+        if ((($profile['rotate']??null)!==false && (!class_exists(CoursePayerEvents::class)||!CoursePayerEvents::canRotate())) || ($profile['send']??null)!==true
             || !CoursePayerV2::currentBalance($row,$job)) return false;
         $type=(string)($row['TIPUS_DESC']??'');
         $state=(string)($row['VALID_DESC']??'');
@@ -52,6 +52,8 @@ final class CoursePayerInvitation
             $funds=CourseTermsFundEvidence::read($db,$web,$row,$providers,[]);
             CourseTermsSharedChecks::verify($db,$row,$funds,['price'=>(string)$row['A_PAGAR']]);
             if (!$web->inTransaction()||!$db->inTransaction()) return null;
+            if ($profile['rotate']) return CoursePayerEvents::url($db,$order,$job['authorization_uuid']);
+            if (CoursePayerEvents::latest($db,$order,'LINK')) return null;
             return (new CoursePaymentContinuationLink())->bookmarkableInvitationUrl($web,$order,'development');
         } finally {
             if ($db->inTransaction()) $db->rollBack();

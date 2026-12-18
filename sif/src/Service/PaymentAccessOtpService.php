@@ -193,6 +193,7 @@ final class PaymentAccessOtpService
             $document = '';
             $kind = 'PAGADOR_AUTORITZAT';
         }
+        if ($source==='CURS') $this->assertInvitation($claims,$uuid);
         if ($name === '' || strlen($name) > 150
             || !filter_var($email, FILTER_VALIDATE_EMAIL)
             || strlen($email) > 254) {
@@ -203,6 +204,32 @@ final class PaymentAccessOtpService
             'email' => $email, 'email_hash' => hash('sha256', $email),
             'document' => $document,
         ];
+    }
+
+    public static function admitInvitation(PDO $db,int $order,string $token):void
+    {
+        $uuid=CoursePayerEvents::admit($db,$order,$token);
+        if ($uuid===null) return;
+        self::openSession();
+        try {
+            $_SESSION['payer_version'][$order]=[$uuid,time()+1800];
+        } finally {session_write_close();}
+    }
+
+    private function assertInvitation(array $claims,string $uuid):void
+    {
+        if (getenv('SIF_ENV')!=='development') return;
+        $r=CoursePayerEvents::current($this->sif,$claims['idpag']);
+        if (!$r) return;
+        $owned=session_status()!==PHP_SESSION_ACTIVE;
+        if ($owned) self::openSession();
+        try {
+            $grant=$_SESSION['payer_version'][$claims['idpag']]??[];
+            if ((int)$r['enrollment_id']!==$claims['id_insc'] || $uuid!==$r['authorization_uuid']
+                || ($grant[0]??null)!==$uuid || ($grant[1]??0)<=time()) {
+                throw new \RuntimeException('PAYMENT_OTP_LINK_REVOKED',403);
+            }
+        } finally {if ($owned) session_write_close();}
     }
 
     private static function openSession(): void
