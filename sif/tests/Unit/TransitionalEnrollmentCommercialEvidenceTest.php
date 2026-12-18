@@ -82,6 +82,33 @@ final class TransitionalEnrollmentCommercialEvidenceTest
         $p['destination_enrollment_id']=null;
         Assert::same($key,Evidence::verifiedOwner($lot,$root,$source,null,$p));
     }
+    public function testCourseChangeAuthorizationMustMatchExactServerScope():void
+    {
+        $source=['enrollment_id'=>6,'idpag'=>60];
+        $target=['enrollment_id'=>7,'idpag'=>70];
+        $decision=['operation'=>'COURSE_CHANGE','authorized'=>true,'authorization_ref'=>'change:1',
+            'source_enrollment_id'=>6,'source_idpag'=>60,'destination_enrollment_id'=>7,'destination_idpag'=>70];
+        Assert::same(true,Evidence::matchesCourseChangeAuthorization($source,$target,$decision));
+        foreach (array_keys($decision) as $field) {
+            $missing=$decision;unset($missing[$field]);
+            Assert::same(false,Evidence::matchesCourseChangeAuthorization($source,$target,$missing));
+        }
+        foreach (['operation'=>'TRANSFER','authorized'=>1,'authorization_ref'=>' ',
+            'source_enrollment_id'=>7,'source_idpag'=>61,'destination_enrollment_id'=>8,
+            'destination_idpag'=>'70'] as $field=>$value) {
+            Assert::same(false,Evidence::matchesCourseChangeAuthorization($source,$target,
+                array_replace($decision,[$field=>$value])));
+        }
+        foreach ([null,true,false,1,'COURSE_CHANGE',[]] as $invalid) {
+            Assert::same(false,Evidence::matchesCourseChangeAuthorization($source,$target,$invalid));
+        }
+        Assert::same(false,Evidence::matchesCourseChangeAuthorization($source,null,$decision));
+        Assert::same(false,Evidence::matchesCourseChangeAuthorization($target,$source,$decision));
+        Assert::same(false,Evidence::matchesCourseChangeAuthorization($source,$source,
+            array_replace($decision,['destination_enrollment_id'=>6,'destination_idpag'=>60])));
+        Assert::same(false,Evidence::matchesCourseChangeAuthorization($source,['enrollment_id'=>7,'idpag'=>60],
+            array_replace($decision,['destination_idpag'=>60])));
+    }
     public function testIndividualMarkerIsSharedAndStrict():void
     {
         foreach ([null,'','I'] as $marker) Assert::same(true,Evidence::isIndividualMarker($marker));
