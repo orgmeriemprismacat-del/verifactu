@@ -116,6 +116,29 @@ final class TransitionalEnrollmentFundTransferGuardTest
         }
     }
 
+    public function testSavepointCleanupPreservesOriginalFailure(): void
+    {
+        $original=new \DomainException('REVIEW: original operation failure');
+        $caught=null;
+        try {
+            Guard::rethrowAfterSavepointCleanup($original,static function ():void {});
+        } catch (\Throwable $e) { $caught=$e; }
+        Assert::same($original,$caught);
+
+        foreach (['rollback failed','release failed','transaction lost'] as $message) {
+            $caught=null;
+            try {
+                Guard::rethrowAfterSavepointCleanup($original,static function () use ($message):void {
+                    throw new \RuntimeException($message);
+                });
+            } catch (\Throwable $e) { $caught=$e; }
+            Assert::same(true,$caught instanceof \RuntimeException);
+            Assert::same($original,$caught->getPrevious());
+            Assert::same(true,str_contains($caught->getMessage(),'rollback owning transaction'));
+            Assert::same(true,str_contains($caught->getMessage(),$message));
+        }
+    }
+
     public function testSameTotalDoesNotAuthorizeDifferentLot(): void
     {
         foreach ([
