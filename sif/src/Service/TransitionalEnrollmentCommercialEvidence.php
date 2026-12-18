@@ -85,6 +85,20 @@ final class TransitionalEnrollmentCommercialEvidence
         return $target===null||self::verifiedDestinationConsent($lot,$root,$proof)?$owner:null;
     }
 
+    /**
+     * Course-change ownership evidence only. The authorized server composition
+     * must select this verifier; it does not authorize a transfer by itself.
+     * Preserve the original owner and bind the distinct destination identities.
+     */
+    public static function verifiedCourseChangeOwner(string $lot,array $root,array $source,array $target,array $proof):?string
+    {
+        if (!self::positiveId($target['enrollment_id']??null)
+            ||!self::positiveId($target['idpag']??null)
+            ||$target['enrollment_id']===($source['enrollment_id']??null)
+            ||$target['idpag']===($source['idpag']??null)) return null;
+        return self::verifiedEconomicOwner($lot,$root,$source,$target,$proof);
+    }
+
     /** Ownership only: does not authorize an operation or establish consent. */
     public static function verifiedEconomicOwner(string $lot,array $root,array $source,?array $target,array $proof):?string
     {
