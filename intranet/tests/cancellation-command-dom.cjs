@@ -7,7 +7,8 @@ w.eval(fs.readFileSync(__dirname+'/../public/js/baixa-curs.js','utf8'));
 const get=s=>w.document.querySelector(s);
 const calls=[];
 let review=null;
-w.confirm=()=>true;
+const originalPanel=get('.pr-baixa').cloneNode(true);
+w.confirm=()=>{throw new Error('Legacy confirmation must not be used');};
 w.PrismaBaixa.init(w.document,(action,payload)=>{
     calls.push({action,payload});
     return {
@@ -40,16 +41,19 @@ edit(get('#prisma-cancellation-observations'),'Observacions');
 assert(get('[data-confirm]').hidden);
 get('[data-prepare]').click();
 get('[data-confirm]').click();
+assert.equal(calls.at(-1).action,'prepare');
+get('[data-accept-context]').click();
 assert.equal(calls.at(-1).payload.ticket,'session-ticket');
 assert.equal(calls.at(-1).action,'confirm');
 assert(get('[data-confirm]').hidden);
 assert(get('fieldset').disabled);
 console.log('OK prepare/confirm DOM');
-const panel=get('.pr-baixa').cloneNode(true);
+const panel=originalPanel.cloneNode(true);
 delete panel.dataset.ready;
 panel.dataset.paid='9000';
 const box=w.document.createElement('div');
 box.append(panel);
+w.document.body.append(box);
 panel.querySelector('fieldset').disabled=false;
 delete panel.querySelector('fieldset').dataset.locked;
 panel.querySelector('fieldset').insertAdjacentHTML('beforeend','<input checked name="prisma-baixa" type="radio" value="REFUND_PARTIAL"><label data-partial><input id="prisma-cancellation-partial"></label>');
@@ -72,5 +76,60 @@ panel.querySelector('[data-resume]').click();
 assert(panel.querySelector('fieldset').disabled);
 assert(!panel.querySelector('[data-confirm]').hidden);
 panel.querySelector('[data-confirm]').click();
+assert(!confirmed);
+panel.querySelector('[data-accept-context]').click();
 assert(confirmed);
 console.log('OK approved cancellation resume DOM');
+
+for (const [choice,refund,expected] of [
+    ['KEEP',0,'90,00'],
+    ['REFUND_TOTAL',9000,'90,00'],
+    ['REFUND_PARTIAL',3000,'60,00'],
+    ['REVIEW',0,'90,00'],
+    ['REFUND_PARTIAL',9000,null],
+    ['REFUND_TOTAL',3000,null],
+    ['KEEP',100,null],
+    ['UNKNOWN',0,null]
+]) {
+    const node=originalPanel.cloneNode(true);
+    delete node.dataset.ready;
+    node.dataset.paid='9000';
+    const host=w.document.createElement('div');
+    host.append(node);
+    w.document.body.append(host);
+    const fieldset=node.querySelector('fieldset');
+    fieldset.disabled=false;
+    delete fieldset.dataset.locked;
+    for (const key of ['KEEP','REFUND_TOTAL','REFUND_PARTIAL','REVIEW','UNKNOWN']) {
+        fieldset.insertAdjacentHTML('beforeend','<input name="prisma-baixa" type="radio" value="'+key+'">');
+    }
+    fieldset.querySelector('input[value="KEEP"]').checked=true;
+    if (!node.querySelector('#prisma-cancellation-partial')) fieldset.insertAdjacentHTML('beforeend','<label data-partial><input id="prisma-cancellation-partial"></label>');
+    let confirmations=0;
+    w.PrismaBaixa.init(host,(action,payload)=>({
+        done(cb){
+            if (action==='confirm') { confirmations++; cb({phase:'COMPLETE'}); }
+            else cb({phase:'APPROVED',ticket:'bound',draft:{reason:'Baixa',notes:'Acord',skip:false,paid:9000,choice,refund}});
+            return this;
+        },fail(){return this;},always(cb){cb();}
+    }));
+    node.querySelector('[data-resume]').click();
+    const button=node.querySelector('[data-confirm]');
+    assert.equal(button.hidden,expected===null,choice);
+    if (expected!==null) {
+        assert(node.querySelector('[data-result]').textContent.includes(expected),choice);
+        button.click();
+        assert(node.querySelector('[aria-label="Confirmació de baixa"]').textContent.includes(expected),choice);
+        node.querySelector('[data-cancel-context]').click();
+        assert.equal(confirmations,0);
+        button.click();
+        node.querySelector('[data-accept-context]').click();
+        assert.equal(confirmations,1);
+    } else {
+        button.click();
+        node.querySelector('[data-accept-context]').click();
+        assert.equal(confirmations,0);
+    }
+    host.remove();
+}
+console.log('OK server decision messages and confirmation guards');
