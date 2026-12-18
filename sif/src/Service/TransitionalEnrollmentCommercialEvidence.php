@@ -103,14 +103,20 @@ final class TransitionalEnrollmentCommercialEvidence
             if (!self::positiveId($target['enrollment_id']??null)||!self::positiveId($target['idpag']??null)
                 ||($proof['destination_enrollment_id']??null)!==$target['enrollment_id']
                 ||($proof['destination_idpag']??null)!==$target['idpag']
-                ||($proof['destination_owner_key']??null)!==$key
-                ||($proof['consent_verified']??null)!==true
-                ||!self::reference($proof['consent_ref']??null)
-                ||($proof['consent_lot_uuid']??null)!==$lot
-                ||!self::amount($proof['consent_cents']??null)
-                ||$proof['consent_cents']<$root['remaining_cents']) return null;
+                ||($proof['destination_owner_key']??null)!==$key) return null;
+            if (!self::verifiedDestinationConsent($lot,$root,$proof)) return null;
         } elseif (($proof['destination_enrollment_id']??null)!==null) return null;
         return $key;
+    }
+
+    /** Separate consent policy from economic ownership; existing callers retain the current policy. */
+    private static function verifiedDestinationConsent(string $lot,array $root,array $proof):bool
+    {
+        return ($proof['consent_verified']??null)===true
+            &&self::reference($proof['consent_ref']??null)
+            &&($proof['consent_lot_uuid']??null)===$lot
+            &&self::amount($proof['consent_cents']??null)
+            &&$proof['consent_cents']>=$root['remaining_cents'];
     }
 
     /**
