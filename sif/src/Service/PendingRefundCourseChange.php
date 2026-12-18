@@ -6,7 +6,7 @@ namespace Prisma\Sif\Service;
 use PDO;
 
 /** FAC044 receiver for a verified surplus remaining on the source enrollment.
- * The course-change transaction owns approval, consent, fiscal effects and both
+ * The course-change transaction owns approval, fiscal effects and both
  * enrollment locks. Never pass a browser preview as the approval callback.
  */
 final class PendingRefundCourseChange
@@ -27,10 +27,10 @@ final class PendingRefundCourseChange
         if (($amounts['due']??null)!==-$surplus) throw new \DomainException('Unreconciled course change');
         $valid=match ($treatment) {
             ''=>$surplus<=0 && $refund===0,
-            'reserva'=>$surplus>0 && $consent && $refund===0,
+            'reserva'=>$surplus>0 && $refund===0,
             'decisio-pendent'=>$surplus>0 && $refund===0,
             'devolucio-total'=>$surplus>0 && $refund===$surplus,
-            'devolucio-parcial'=>$consent && $refund>0 && $refund<$surplus,
+            'devolucio-parcial'=>$refund>0 && $refund<$surplus,
             default=>false,
         };
         if (!$valid) throw new \DomainException('Invalid surplus disposition');
