@@ -67,7 +67,7 @@ final class IntranetEnrollmentAcademicReader
         }
     }
 
-    public static function read(int $id, string $dni): string
+    public static function read(int $id, string $dni, ?callable $payment = null): string
     {
         $web = new LegacyConnexioWeb();
         $web->connectarBD();
@@ -86,7 +86,8 @@ final class IntranetEnrollmentAcademicReader
                 [$e['CURS'], $course['CURS_ESCOLAR'], $course['GTAF']]);
             $counts = self::rows($web, self::COUNT_SQL, 'isss', [(int) $e['ANY'], $e['MES'], $e['CURS'], $e['Grup']]);
             $campus = self::readCampus($code . $e['Grup'], $e['MOODLE_USERNAME'] ?? null);
-            return self::render($e, $course, $profiles, $counts[0]['TOTAL'] ?? null, $campus);
+            return self::render($e, $course, $profiles, $counts[0]['TOTAL'] ?? null, $campus,
+                $payment === null ? null : $payment($id, $dni));
         } finally {
             if ($web->connexio instanceof mysqli) $web->desconectarBD();
         }
@@ -151,7 +152,7 @@ final class IntranetEnrollmentAcademicReader
     }
 
     /** Original sections, with read-only Moodle navigation and no edit controls. */
-    public static function render(array $e, array $course, array $profiles, mixed $count, array $campus = []): string
+    public static function render(array $e, array $course, array $profiles, mixed $count, array $campus = [], ?string $paymentHtml = null): string
     {
         $title = $course['TITOL'] ?? 'Informació del curs no disponible';
         $code = ($e['ANY'] ?? '') . ($e['CURS'] ?? '') . ($e['MES'] ?? '') . ($e['Grup'] ?? '');
@@ -188,8 +189,8 @@ final class IntranetEnrollmentAcademicReader
                 'TREBALLA A' => 'perfil', 'TITULACIÓ' => 'titulacio',
                 'OBSERVACIONS' => 'observacions', 'COMENTARIS' => 'comentaris',
             ]);
-        return $html . '<div class="my-3 border rounded p-3 text-start" id="prisma-academic-payment-pending">'
-            . '<p class="titol-apartat">Dades pagament</p><p class="mb-0">Apartat pendent d’adaptació al nou sistema de pagament.</p></div>';
+        return $html . ($paymentHtml ?? ('<div class="my-3 border rounded p-3 text-start" id="prisma-academic-payment-pending">'
+            . '<p class="titol-apartat">Dades pagament</p><p class="mb-0">Apartat pendent d’adaptació al nou sistema de pagament.</p></div>'));
     }
 
     private static function renderCampus(array $campus): string
