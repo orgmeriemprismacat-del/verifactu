@@ -304,17 +304,21 @@ final class IntranetCancellationCommand
                     return $reply;
                 },
                 function($i,$q,$a,$reason) use($intent,$id,$dni,$job,$links,$user,$idpag,$db,$request) {
-                    $academic=EnrollmentCancellationRuntime::academic()->complete($i,$q,$a,$reason,$intent['notes'],
-                        static function(PDO $connection,array $source) use($id,$dni,$job): void {
+                    return EnrollmentCancellationRuntime::academic()->complete($i,$q,$a,$reason,$intent['notes'],
+                        static function(PDO $connection,array $source) use($id,$dni,$job,$idpag): void {
                             $locked=self::one($connection,self::SOURCE.' FOR UPDATE',[$id,$dni]);
-                            self::ensure($locked!==null && ($source['INSC CURS']==='X'
-                                || self::fingerprint($locked)===$job['source_hash']));
-                        });
-                    // WITHDRAWAL checks DATA_BAIXA. Never substitute ADMIN_INVALIDATION.
-                    self::phase($db,$request,'BLOCKING_PAY');
-                    $links->blockOriginalCourseLink($user,$id,$idpag,'WITHDRAWAL');
-                    self::ensure(($links->previewOriginalCourseLink($user,$id,$idpag)['link_blocked']??null)===true);
-                    return $academic;
+                            self::ensure($locked!==null && (string)$locked['IDPAG']===(string)$idpag
+                                && ($source['INSC CURS']==='X' || self::fingerprint($locked)===$job['source_hash']));
+                        },
+                        static function() use($db,$request,$links,$user,$id,$idpag): void {
+                            // Only after the WEB commit: the canonical WITHDRAWAL reason requires DATA_BAIXA.
+                            // Persist recovery before contacting PAY. Always repeat the canonical block
+                            // (same actor/reason/identity), even if preview already shows a block.
+                            self::phase($db,$request,'BLOCKING_PAY');
+                            $links->blockOriginalCourseLink($user,$id,$idpag,'WITHDRAWAL');
+                            self::ensure(($links->previewOriginalCourseLink($user,$id,$idpag)['link_blocked']??null)===true,
+                                'Revocació PAY no confirmada. Recupera la mateixa baixa.');
+                        },$idpag);
                 },
                 fn($i)=>EnrollmentCancellationRuntime::academic()->assertEligible($i)
             );

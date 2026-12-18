@@ -178,3 +178,15 @@ La proposta KEEP segueix sent la primera opció, però KEEP i REFUND_PARTIAL exi
 El modal diferencia proposta, autorització de devolució, decisió pendent i baixa acadèmica registrada. COMPLETE no implica REFUND, traspàs ni resolució fiscal; PAGAMENT es manté fins al moviment efectiu conciliat. #2181 c6aef55d manté reserveCancellation i la reserva per lot; #2113 conserva l’adaptador existent i el motor acadèmic canònic. Sense canvis al controlador d’Estat dels cursos.
 
 Proves de regressió ampliades; no executades en aquesta intervenció. Pendents els proveïdors operatius, conciliació de callbacks PAY tardans i integració amb anul·lació massiva (propietat del seu front), acceptació dels casos amb factures prèvies, múltiples, fraccions, PACK/GRUP, USOC i pagador tercer, verificació MySQL/HTTP/Moodle i SMTP QA. El cas amb factura prèvia sense pagament continua REVIEW. NO GO. Cap canvi de flags, merge, desplegament ni emissió.
+
+### 18/12/2026 · Connexió de la revocació PAY original (#2113)
+
+La confirmació conserva l'ordre SIF econòmic/fiscal autoritzat → commit de baixa WEB → revocació PAY → retirada Moodle → ACK acadèmic SIF → cua d'avisos. `WITHDRAWAL` requereix DATA_BAIXA registrada; no es substitueix per ADMIN_INVALIDATION. Es manté el servei compartit de #747, ACL independent, IDPAG derivat del servidor i exclusió de PACK/GRUP, REGAL i USOC.
+
+El marcador WEB vincula també l'IDPAG original per als nous casos del circuit #2008. Un reintent amb una altra identitat no arriba al servei PAY. Les baixes en curs amb marcador anterior sense IDPAG requereixen conciliació manual; no reescriure el marcador. Les baixes completades no es reobren.
+
+Després del commit WEB es desa BLOCKING_PAY i s'invoca blockOriginalCourseLink amb l'actor, matrícula, IDPAG i WITHDRAWAL. S'exigeix una resposta de bloqueig positiva i una lectura posterior de la mateixa identitat amb link_blocked estrictament true. Si falla qualsevol verificació, no es retira Moodle ni es confirma la fase acadèmica ni es generen avisos. Recuperar la mateixa baixa revalida el marcador i repeteix el bloqueig canònic idempotent; no es dona per bo un bloqueig aliè. No es modifica el servei compartit ni es crea cap API, taula, moviment o nou enllaç.
+
+Afegida prova de regressió a cancellation-academic-replay.php: error durant el bloqueig o lectura posterior, WEB ja desat, cap Moodle, reintent idempotent, IDPAG divergent, observacions no duplicades i PAGAMENT intacte. Proves preparades, no executades en aquesta intervenció.
+
+L'ordre continua sent distribuït, no atòmic entre WEB i SIF: si PAY troba un resultat bancari pendent, la baixa WEB queda registrada i cal conciliar-lo abans de continuar. La conciliació de callbacks tardans i la verificació real de concurrència MySQL/PAY continuen pendents. Sense activar flags, merge, desplegament ni comunicacions. DRAFT / NO GO.

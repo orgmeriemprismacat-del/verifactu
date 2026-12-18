@@ -12,11 +12,16 @@ final class EnrollmentCancellationAcademicService
         $this->source($id);
     }
 
-    public function complete(int $id, string $request, string $actor, string $reason, string $notes = '', ?Closure $guard = null): array
+    public function complete(int $id, string $request, string $actor, string $reason, string $notes = '', ?Closure $guard = null,
+        ?Closure $afterWebCommit = null, ?int $originalPaymentId = null): array
     {
         if ($id < 1 || preg_match('/^[A-Za-z0-9._:-]{1,120}$/D', $request) !== 1
             || trim($actor) === '' || strlen($actor) > 120 || trim($reason) === '' || mb_strlen($reason, 'UTF-8') > 80) {
             throw new RuntimeException('Identitat o motiu de baixa no vàlids', 422);
+        }
+        if (($afterWebCommit === null) !== ($originalPaymentId === null)
+            || ($originalPaymentId !== null && ($originalPaymentId < 1 || $guard === null))) {
+            throw new InvalidArgumentException('La revocació PAY requereix identitat original i validació WEB');
         }
         if ($this->web->inTransaction()) { throw new LogicException('La baixa acadèmica requereix transacció pròpia'); }
         $schema = $this->web->query("SELECT ENGINE FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='inscripcions'");
@@ -34,6 +39,9 @@ final class EnrollmentCancellationAcademicService
                 if (mb_strlen($notes,'UTF-8')>1500 || stripos($notes,'[SIF_')!==false) throw new RuntimeException('Observacions no vàlides',422);
                 $identity['notes']=$notes;
             }
+            // Bind the durable WEB marker to the original PAY identity for this flow.
+            // Old in-progress markers without that binding must be reconciled, not guessed.
+            if ($originalPaymentId !== null) $identity['original_idpag'] = $originalPaymentId;
             $key = hash('sha256', json_encode([$request, $actor, $reason, $identity], JSON_THROW_ON_ERROR));
             $observations = (string) ($source['OBSERVACIONS'] ?? '');
             $matched = preg_match('/\[SIF_UC006:([a-f0-9]{64}):([01])([01])\]/', $observations, $old);
@@ -63,6 +71,10 @@ final class EnrollmentCancellationAcademicService
                 throw new RuntimeException('La traça acadèmica i la baixa WEB no coincideixen', 409);
             }
             $this->commit();
+            // WITHDRAWAL requires committed DATA_BAIXA. The PAY barrier must succeed
+            // before Moodle or the SIF academic ACK, including on an identical replay.
+            // Deliberately outside the Moodle catch: PAY failure is not Moodle review.
+            if ($afterWebCommit !== null) $afterWebCommit();
             $moodle = 'NOT_APPLICABLE';
             $review = null;
             try {
