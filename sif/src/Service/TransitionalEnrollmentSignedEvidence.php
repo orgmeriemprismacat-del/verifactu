@@ -17,7 +17,8 @@ final class TransitionalEnrollmentSignedEvidence
         private readonly array $context,
         private readonly array $quote,
         private readonly array $lots,
-        private readonly int $expires
+        private readonly int $expires,
+        private readonly string $digest
     ) {}
 
     private static function guard(bool $valid): void
@@ -72,7 +73,8 @@ final class TransitionalEnrollmentSignedEvidence
             self::guard(isset($context[$field]) && ($owners['context'][$field] ?? null) === $context[$field]);
         }
         self::guard($owners['proof'] !== []);
-        return new self($context, $quote['proof'], $owners['proof'], min($quote['expires'], $owners['expires']));
+        return new self($context, $quote['proof'], $owners['proof'], min($quote['expires'], $owners['expires']),
+            hash('sha256', $quoteJson."\0".$ownersJson));
     }
 
     private function checkSource(PDO $sif, PDO $web, array $source): void
@@ -84,7 +86,60 @@ final class TransitionalEnrollmentSignedEvidence
         }
     }
 
+    /**
+     * The private publisher must hold LOCK_EX on the stable .lock file
+     * for replacement or withdrawal. Keep LOCK_SH through SIF commit.
+     * Always reopen the current pair, even for retries.
+     */
+    private static function dispatch(?self $expected,
+        EnrollmentCancellationExecutionService $executor, string $request, string $actor,
+        string $actorName, PDO $web, int $enrollment, \Closure $approval
+    ): array {
+        self::guard(getenv('SIF_ENV') === 'development' && getenv('SIF_CANCELLATION_2008_PAID') === '1'
+            && $enrollment > 0 && $request !== '' && $actor !== '');
+        $dir = dirname(__DIR__, 2).'/private/cancellation-evidence';
+        $base = $dir.'/'.hash('sha256', $request);
+        clearstatcache(true);
+        self::guard(realpath($dir) === $dir && is_file($base.'.lock') && !is_link($base.'.lock'));
+        $lock = @fopen($base.'.lock', 'rb');
+        self::guard($lock !== false);
+        try {
+            self::guard(flock($lock, LOCK_SH | LOCK_NB));
+            clearstatcache(true);
+            $path = $base.'.json';
+            self::guard(is_file($path) && !is_link($path));
+            $raw = @file_get_contents($path, false, null, 0, 3145729);
+            self::guard(is_string($raw) && strlen($raw) <= 3145728);
+            $pair = json_decode($raw, true, 4);
+            self::guard(is_array($pair) && count($pair) === 4);
+            foreach (['quote','quote_signature','owners','owners_signature'] as $field) {
+                self::guard(is_string($pair[$field] ?? null));
+            }
+            $current = self::forCancellation($pair['quote'], $pair['quote_signature'],
+                $pair['owners'], $pair['owners_signature']);
+            self::guard($expected === null || hash_equals($expected->digest, $current->digest));
+            return $current->executeLocked($executor, $request, $actor, $actorName, $web, $enrollment, $approval);
+        } finally {
+            fclose($lock);
+        }
+    }
+
+    public static function applyCurrentCancellation(
+        EnrollmentCancellationExecutionService $executor, string $request, string $actor,
+        string $actorName, PDO $web, int $enrollment, \Closure $approval
+    ): array {
+        return self::dispatch(null, $executor, $request, $actor, $actorName, $web, $enrollment, $approval);
+    }
+
+    /** Previously parsed evidence may only execute while the same pair remains current. */
     public function applyCancellation(
+        EnrollmentCancellationExecutionService $executor, string $request, string $actor,
+        string $actorName, PDO $web, int $enrollment, \Closure $approval
+    ): array {
+        return self::dispatch($this, $executor, $request, $actor, $actorName, $web, $enrollment, $approval);
+    }
+
+    private function executeLocked(
         EnrollmentCancellationExecutionService $executor, string $request, string $actor,
         string $actorName, PDO $web, int $enrollment, \Closure $approval
     ): array {
