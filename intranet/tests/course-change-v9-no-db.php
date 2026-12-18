@@ -21,6 +21,31 @@ if ($a['refund']!==200 || $a['due']!==-500 || $a['adjustment']!==7000) throw new
 foreach ([true,false] as $legacyConsent) {
     if ($read(['price'=>1000,'why'=>'Justificació','consent'=>$legacyConsent]) !== $keep) throw new RuntimeException('Legacy consent changed result');
 }
+// Consent regression matrix: all surplus decisions are independent of legacy consent.
+foreach ([
+    ['KEEP',0,'reserva',0],
+    ['REFUND_ALL',0,'devolucio-total',500],
+    ['REFUND_PART',200,'devolucio-parcial',200],
+    ['DECIDE_LATER',0,'decisio-pendent',0],
+] as [$choice,$partial,$treatment,$refund]) {
+    $draft=['price'=>1000,'why'=>'Justificació','choice'=>$choice,'partial'=>$partial];
+    $expected=$read($draft);
+    if ($expected['due']!==-500 || $expected['treatment']!==$treatment || $expected['refund']!==$refund)
+        throw new RuntimeException('Unexpected surplus decision: '.$choice);
+    foreach ([true,false] as $consent) {
+        if ($read($draft+['consent'=>$consent])!==$expected)
+            throw new RuntimeException('Consent changed surplus decision: '.$choice);
+    }
+}
+foreach ([
+    ['consent'=>'true'],['consent'=>1],['consent'=>null],
+    ['consent'=>true,'price'=>1000,'why'=>''],
+    ['consent'=>true,'price'=>1000,'why'=>'x','choice'=>'REFUND_PART','partial'=>501],
+    ['consent'=>true,'paid'=>100],
+] as $bad) {
+    try { $read($bad); } catch (RuntimeException $e) { if ($e->getCode()===422) continue; throw $e; }
+    throw new RuntimeException('Consent bypassed draft validation');
+}
 $old=['target_price_cents'=>9000,'origin_price_cents'=>1500,'projected_difference_without_fee_cents'=>7500]+$p;
 $draft=['price'=>1500,'fee'=>0,'kind'=>2,'paid'=>1500,'why'=>'Preu anterior','expected'=>[9000,0,1500]]+$d;
 $legacy=IntranetCourseChangePreview::amounts($old,$draft);
