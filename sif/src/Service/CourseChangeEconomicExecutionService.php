@@ -68,6 +68,9 @@ final class CourseChangeEconomicExecutionService
                 throw SifException::notFound('Course change event not found');
             }
 
+            if (CourseChangeRepository::isTransitional($event)) {
+                throw SifException::conflict('Use the transitional course-change funds owner');
+            }
             $status = strtoupper((string) $event['STATUS']);
             $storedTarget = (int) ($event['TARGET_ENROLLMENT_ID'] ?? 0);
             if ($storedTarget > 0 && $storedTarget !== $targetEnrollmentId) {

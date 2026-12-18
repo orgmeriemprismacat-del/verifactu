@@ -306,6 +306,41 @@ class Template
 	/* #######################   TEXT MANERES DE PAGAR   ####################### */
 	/* ########################################################################## */
 
+	public function getTemplate_Secretaria_CanviCurs_Alumne(): string {
+		include (IntranetPrivateTemplatePath::resolve('templates/secretaria/canvi-curs/alumne.php'));
+		return $missatge;
+	}
+
+	public function getTemplate_Secretaria_CanviCurs_Tutor(): string {
+		include (IntranetPrivateTemplatePath::resolve('templates/secretaria/canvi-curs/tutor.php'));
+		return $missatge;
+	}
+
+	public function getTemplate_Secretaria_CanviCurs_AssumpteAlumne(): string {
+		include (IntranetPrivateTemplatePath::resolve('templates/secretaria/canvi-curs/assumpte-alumne.php'));
+		return $missatge;
+	}
+
+	public function getTemplate_Secretaria_CanviCurs_AssumpteTutor(): string {
+		include (IntranetPrivateTemplatePath::resolve('templates/secretaria/canvi-curs/assumpte-tutor.php'));
+		return $missatge;
+	}
+
+	public function getTemplate_Secretaria_CanviCurs_ManeresPagar(): string {
+		include (IntranetPrivateTemplatePath::resolve('templates/secretaria/canvi-curs/maneres-pagar.php'));
+		return $missatge;
+	}
+
+	public function getTemplate_Secretaria_CanviCurs_Condicions(string $cas): string {
+		include (IntranetPrivateTemplatePath::resolve('templates/secretaria/canvi-curs/condicions.php'));
+		return $missatge;
+	}
+
+	public function getTemplate_Secretaria_CanviCurs_Pagament(string $cas): string {
+		include (IntranetPrivateTemplatePath::resolve('templates/secretaria/canvi-curs/pagament.php'));
+		return $missatge;
+	}
+
 	/**
 	* @brief Missatge del text de maneres de pagar de la inscripció
 	* @return string del text de maneres de pagar de la inscripció

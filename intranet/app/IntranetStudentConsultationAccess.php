@@ -183,6 +183,24 @@ final class IntranetStudentConsultationAccess
                     }
                     continue;
                 }
+                // #2007: replace only the available original icon. The old
+                // class/handler and its mutating route remain blocked.
+                if ($view === 'student' && $node instanceof DOMElement
+                    && strtolower($node->tagName) === 'i'
+                    && in_array('canvi-curs', $classes, true)
+                    && !array_intersect($classes, ['disabled', 'no-disponible'])
+                    && preg_match('/^canvi-([1-9][0-9]{0,9})$/D', $node->getAttribute('id'), $match) === 1
+                    && (int) $match[1] <= 2147483647) {
+                    $button = $dom->createElement('button', 'swap_horizontal_circle');
+                    $button->setAttribute('type', 'button');
+                    $button->setAttribute('class', 'material-icons btn p-0 border-0 ms-2 prisma-course-change-context');
+                    $button->setAttribute('id', 'course-change-context-' . $match[1]);
+                    $button->setAttribute('style', 'display:none');
+                    $button->setAttribute('title', 'Canvi de curs o edició · consulta preparatòria');
+                    $button->setAttribute('aria-label', 'Consulta preparatòria del canvi de curs o edició');
+                    $node->parentNode?->replaceChild($button, $node);
+                    continue;
+                }
                 // The original general-profile edit control is replaced by
                 // a distinct bounded editor, not the legacy GET writer.
                 if ($view === 'student' && $node instanceof DOMElement

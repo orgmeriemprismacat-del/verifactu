@@ -144,6 +144,39 @@ final class CourseChangeRepository
         return ['row' => $created, 'idempotency_reused' => false];
     }
 
+    /** #2007 explicitly marked events belong to the transitional owner.
+     * Old UC071 economic/fiscal/academic entrypoints must not consume them. */
+    public static function isTransitional(array $row): bool
+    {
+        $decision=json_decode((string)($row['DECISION_JSON']??''),true,64,JSON_THROW_ON_ERROR);
+        return is_array($decision) && ($decision['mode']??null)==='TRANSITIONAL_2007';
+    }
+
+    /** Bind the already staged destination, without changing economic phase.
+     * Must be called under the existing ordered enrollment locks. */
+    public function bindTransitionalTarget(\PDO $db,string $uuid,int $target):array
+    {
+        if (!$db->inTransaction() || $target<=0) throw new \LogicException('Locked course change required');
+        $row=$this->findByUuid($db,$uuid,true);
+        if ($row===null || !self::isTransitional($row) || $row['STATUS']!=='ECONOMIC_PENDING')
+            throw SifException::conflict('Invalid transitional course change');
+        $decision=json_decode((string)$row['DECISION_JSON'],true,64,JSON_THROW_ON_ERROR);
+        if (($decision['target_enrollment_id']??null)!==$target
+            || (int)$row['SOURCE_ENROLLMENT_ID']===$target)
+            throw SifException::conflict('Transitional destination differs');
+        if ($row['TARGET_ENROLLMENT_ID']===null) {
+            $stmt=$db->prepare("UPDATE course_change_event SET TARGET_ENROLLMENT_ID=?
+                WHERE UUID_EVENT=? AND TARGET_ENROLLMENT_ID IS NULL AND STATUS='ECONOMIC_PENDING'");
+            if (!$stmt->execute([$target,$uuid]) || $stmt->rowCount()!==1)
+                throw SifException::conflict('Transitional destination binding failed');
+            $row=$this->findByUuid($db,$uuid,true);
+        }
+        if ($row===null || (int)$row['TARGET_ENROLLMENT_ID']!==$target
+            || $row['STATUS']!=='ECONOMIC_PENDING' || !self::isTransitional($row))
+            throw SifException::conflict('Transitional destination readback failed');
+        return $row;
+    }
+
     public function appendEconomicMovement(\PDO $db, string $uuidEvent, string $key, array $movement): array
     {
         $stmt = $db->prepare(

@@ -1,0 +1,69 @@
+<?php
+declare(strict_types=1);
+use Prisma\Sif\Service\TransitionalCourseChangeAcademicClosure as Closure;
+use Prisma\Sif\Service\TransitionalCourseChangeEventBinding as Binding;
+require_once __DIR__.'/../src/Service/TransitionalCourseChangeEventBinding.php';
+require_once __DIR__.'/../src/Service/TransitionalCourseChangeAcademicClosure.php';
+$row=['ID'=>'11','IDPAG'=>'101','ANY'=>'2026','MES'=>'12','CURS'=>'A','Grup'=>'B','usuari'=>'fixture',
+    'state'=>'1','PERENNE'=>'0','CERTIFICAT'=>'0','DATA_BAIXA'=>null,'QUI_BAIXA'=>null,'MOTIU_BAIXA'=>''];
+$plan=[['CURRENT','2026A12B',['membership'=>'1','assignment'=>'2','student'=>'3','course'=>'4',
+    'enrol'=>'manual','shortname'=>'student','component'=>'','deleted'=>'0']]];
+$a=['origin'=>11,'destination'=>12,'actor'=>'secretaria','operation_key'=>'change-1',
+    'source_edition'=>[2026,'12','A'],'target_edition'=>[2027,'01','B'],
+    'fiscal_evidence_ref'=>'fiscal-1','amounts'=>['paid'=>5000,'price'=>4000],
+    'baseline'=>[11=>['idpag'=>101],12=>['idpag'=>102]],'academic'=>[
+    'reason'=>'Primer canvi','source_state'=>'1','source_perenne'=>'0','source_identity_sha256'=>Closure::sourceIdentity($row),
+    'moodle_plan_sha256'=>Closure::digest($plan),'preparation_request_hash'=>str_repeat('a',64),
+    'preparation_snapshot_hash'=>str_repeat('b',64)]];
+$prep=['scope'=>['schema'=>'PAID_COURSE_CHANGE_PREPARATION_V1','operation_key'=>'change-1','origin'=>11,
+    'actor'=>'secretaria','source_edition'=>$a['source_edition'],'target_edition'=>$a['target_edition'],
+    'source_idpag'=>101,'approval_ref'=>'approval-1','fiscal_evidence_ref'=>'fiscal-1',
+    'paid_cents'=>5000,'source_price_cents'=>5000,'destination_price_cents'=>4000],'reserved_idpag'=>102];
+$a['academic']['preparation_request_hash']=Binding::digest($prep['scope']);
+$job=['phase'=>'PAID_DESTINATION_STAGED','source_id'=>'11','target_id'=>'12','actor'=>'secretaria','old_idpag'=>'101',
+    'new_idpag'=>'102','request_hash'=>$a['academic']['preparation_request_hash'],'snapshot_hash'=>str_repeat('b',64),'paid_academic'=>null,
+    'paid_preparation'=>json_encode($prep,JSON_THROW_ON_ERROR),'moodle_plan'=>json_encode($plan,JSON_THROW_ON_ERROR)];
+$n=0;
+$check=static function()use(&$n):void{++$n;};
+$reject=static function(callable $fn)use($check):void{try{$fn();}catch(DomainException|JsonException){$check();return;}throw new RuntimeException('Unsafe closure accepted');};
+Closure::assertJob($a,$job);$check();Closure::assertSource($a,$row,false);$check();
+$closed=array_replace($row,['state'=>'C','PERENNE'=>'X','DATA_BAIXA'=>'2026-12-17 01:00:00','QUI_BAIXA'=>'secretaria','MOTIU_BAIXA'=>'Historial Primer canvi']);
+Closure::assertSource($a,$closed,true);$check();
+$b=$job;$b['phase']='PAID_MOODLE_PENDING';$b['paid_academic']='{}';Closure::assertJob($a,$b);$check();
+foreach (['phase'=>'PAID_PAY_BLOCKED','source_id'=>'13','target_id'=>'14','actor'=>'other','old_idpag'=>'103','new_idpag'=>'104',
+    'request_hash'=>str_repeat('c',64),'snapshot_hash'=>str_repeat('d',64),'paid_academic'=>'{}','paid_preparation'=>'{}','moodle_plan'=>'[]'] as $k=>$v){
+    $b=$job;$b[$k]=$v;$reject(fn()=>Closure::assertJob($a,$b));
+}
+foreach (['reason'=>'<bad>','source_state'=>'X','source_perenne'=>'X','source_identity_sha256'=>'bad','moodle_plan_sha256'=>str_repeat('e',64)] as $k=>$v){
+    $b=$a;$b['academic'][$k]=$v;$reject(fn()=>Closure::assertJob($b,$job));
+}
+foreach (['Grup'=>'C','usuari'=>'other','IDPAG'=>'103','CERTIFICAT'=>'1','state'=>'X','PERENNE'=>'1','DATA_BAIXA'=>'2026-12-17'] as $k=>$v){
+    $b=$row;$b[$k]=$v;$reject(fn()=>Closure::assertSource($a,$b,false));
+}
+foreach (['state'=>'1','PERENNE'=>'0','DATA_BAIXA'=>null,'QUI_BAIXA'=>'other','MOTIU_BAIXA'=>'Altres motius'] as $k=>$v){
+    $b=$closed;$b[$k]=$v;$reject(fn()=>Closure::assertSource($a,$b,true));
+}
+// Original producer digest must match the complete persisted scope.
+if (Closure::assertJob($a,$job)!==$prep['scope']) throw new RuntimeException('Scope not returned');
+$check();
+$b=$job;$p=$prep;$p['scope']=array_reverse($p['scope'],true);
+$b['paid_preparation']=json_encode($p,JSON_THROW_ON_ERROR);
+if (Binding::digest(Closure::assertJob($a,$b))!==$job['request_hash']) throw new RuntimeException('JSON order');
+$check();
+foreach (['schema'=>'OTHER','paid_cents'=>4999,'destination_price_cents'=>3999,
+    'source_price_cents'=>0,'approval_ref'=>'other','fiscal_evidence_ref'=>'other',
+    'source_idpag'=>103,'operation_key'=>'other','actor'=>'other','origin'=>13] as $k=>$v) {
+    $b=$job;$p=$prep;$p['scope'][$k]=$v;$b['paid_preparation']=json_encode($p,JSON_THROW_ON_ERROR);
+    $reject(fn()=>Closure::assertJob($a,$b));
+}
+foreach (['paid'=>4999,'price'=>3999] as $k=>$v) {
+    $b=$a;$b['amounts'][$k]=$v;$reject(fn()=>Closure::assertJob($b,$job));
+}
+$b=$a;$b['fiscal_evidence_ref']='other';$reject(fn()=>Closure::assertJob($b,$job));
+$b=$job;$p=$prep;$p['scope']['unapproved']='extra';$b['paid_preparation']=json_encode($p,JSON_THROW_ON_ERROR);
+$reject(fn()=>Closure::assertJob($a,$b));
+$b=$job;$p=$prep;unset($p['scope']['approval_ref']);$b['paid_preparation']=json_encode($p,JSON_THROW_ON_ERROR);
+$reject(fn()=>Closure::assertJob($a,$b));
+$b=$job;$p=$prep;$p['reserved_idpag']=103;$b['paid_preparation']=json_encode($p,JSON_THROW_ON_ERROR);
+$reject(fn()=>Closure::assertJob($a,$b));
+echo "PASS $n academic closure assertions\n";

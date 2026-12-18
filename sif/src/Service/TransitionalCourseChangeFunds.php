@@ -1,0 +1,622 @@
+<?php
+declare(strict_types=1);
+
+namespace Prisma\Sif\Service;
+
+use PDO;
+
+/**
+ * #2007 private consumer of FAC044 and #1986. No route, new ledger,
+ * fiscal writer or WEB money update. Only the trusted course-change owner
+ * may call this, with the established CURS locks and both transactions.
+ * The approval reader must load the durable, independently authorized event
+ * (including its original baseline and exact lot allocation), not a preview.
+ * Until that owner and the all-channel fence are integrated, no caller is enabled.
+ */
+final class TransitionalCourseChangeFunds
+{
+    public function __construct(private TransitionalEnrollmentFundTransferGuard $guard) {}
+
+    /** Private orchestration contract: call only after durable event and PAY validation. */
+    public static function ordinaryOwnershipPolicy(PDO $sif,PDO $web,int $origin,int $destination,array $a):\Closure
+    {
+        return static function(PDO $lockedSif,PDO $lockedWeb,array $source,array $target)
+            use ($sif,$web,$origin,$destination,$a):?array {
+            $from=$a['baseline'][$origin]['idpag']??null;
+            $to=$a['baseline'][$destination]['idpag']??null;
+            $matches=$origin>0 && $destination>0 && $origin!==$destination
+                && is_int($from) && $from>0 && is_int($to) && $to>0 && $from!==$to
+                && ($a['origin']??null)===$origin && ($a['destination']??null)===$destination
+                && $lockedSif===$sif && $lockedWeb===$web
+                && $sif->inTransaction() && $web->inTransaction()
+                && ($source['enrollment_id']??null)===$origin
+                && ($target['enrollment_id']??null)===$destination
+                && ($source['idpag']??null)===$from
+                && ($target['idpag']??null)===$to;
+            if (!$matches || !self::uuid($a['event']??null) || !self::uuid($a['uuid_operation']??null)
+                || $a['event']===$a['uuid_operation'] || !is_string($a['actor']??null)
+                || ($a['approved']??null)!==true || ($a['origin_kind']??null)!=='COURSE_CHANGE') return null;
+            TransitionalCourseChangeEventBinding::assertLocked($sif,$a,$a['event'],$a['actor'],$origin,$destination);
+            return ['operation'=>'COURSE_CHANGE','authorized'=>true,'authorization_ref'=>$a['event'],
+                'uuid_event'=>$a['event'],'uuid_operation'=>$a['uuid_operation'],
+                'source_enrollment_id'=>$origin,'source_idpag'=>$from,
+                'destination_enrollment_id'=>$destination,'destination_idpag'=>$to];
+        };
+    }
+
+    /** Validate the ordinary handoff without inferring fiscal approval.
+     * The owner supplies exact, independently attributed lots for each side
+     * of the split. FAC044 owns the decision and the reservation.
+     */
+    public static function approvedTransfer(array $a, string $event, string $actor, int $origin, int $destination): array
+    {
+        $p=self::approvedPartition($a,$event,$actor,$origin,$destination);
+        if ($p['reserve_parts']!==[]) {
+            throw new \DomainException('REVIEW: surplus requires atomic reservation handoff');
+        }
+        unset($p['reserve_parts'],$p['decision']);
+        return $p;
+    }
+
+    /** The transfer includes the expressly retained surplus; only the
+     * authorized or undecided return remains at the source. Never select
+     * lots by FIFO or count the same cents twice.
+     */
+    public static function approvedPartition(array $a,string $event,string $actor,int $origin,int $destination): array
+    {
+        if ($origin<1 || $destination<1 || $origin===$destination || trim($actor)===''
+            || ($a['event']??null)!==$event || !self::uuid($event) || ($a['actor']??null)!==$actor
+            || ($a['origin']??null)!==$origin || ($a['destination']??null)!==$destination
+            || ($a['origin_kind']??null)!=='COURSE_CHANGE'
+            || ($a['approved']??null)!==true || ($a['fiscal_resolved']??null)!==true
+            || ($a['requires_invoice_scope']??null)!==false
+            || !is_array($a['amounts']??null) || !is_array($a['parts']??null)
+            || !is_array($a['roots']??null) || !is_array($a['baseline']??null)
+            || !is_string($a['operation_key']??null) || trim($a['operation_key'])!==$a['operation_key']
+            || $a['operation_key']==='' || strlen($a['operation_key'])>160
+            || preg_match('/[\x00-\x1f\x7f]/',$a['operation_key'])
+            || !self::uuid($a['uuid_operation']??null)) {
+            throw new \DomainException('REVIEW: missing approved course change handoff');
+        }
+        $amounts=$a['amounts'];
+        // FAC044 owns the split; legacy consent is not a monetary input.
+        $split=PendingRefundCourseChange::split($amounts);
+        // Management fees require their own authorized allocation and scope.
+        if ($amounts['fee']!==0 || $amounts['paid']<=0 || $amounts['price']<=0) {
+            throw new \DomainException('REVIEW: fee or unsupported amount');
+        }
+        $parts=$a['parts']; $roots=$a['roots']; $baseline=$a['baseline'];
+        $reserve=array_key_exists('reserve_parts',$a)?$a['reserve_parts']:[];
+        $ids=array_keys($baseline); sort($ids,SORT_NUMERIC);
+        $expected=[$origin,$destination]; sort($expected,SORT_NUMERIC);
+        if ($ids!==$expected || ($baseline[$origin]['before_cents']??null)!==$amounts['paid']
+            || ($baseline[$destination]['before_cents']??null)!==0
+            || !is_int($baseline[$origin]['idpag']??null) || $baseline[$origin]['idpag']<=0
+            || !is_int($baseline[$destination]['idpag']??null) || $baseline[$destination]['idpag']<=0
+            || $baseline[$origin]['idpag']===$baseline[$destination]['idpag']
+            || $parts===[] || count($parts)>256 || array_diff_key($parts,$roots)!==[]
+            || array_diff_key($roots,$parts)!==[] || !is_array($reserve) || count($reserve)>256) {
+            throw new \DomainException('REVIEW: changed baseline or receipt scope');
+        }
+        $total=0;
+        foreach ($parts as $lot=>$n) {
+            if (!self::uuid($lot) || !self::uuid($roots[$lot]) || !is_int($n)
+                || $n<=0 || $n>$amounts['paid']-$total) {
+                throw new \DomainException('REVIEW: invalid approved receipt allocation');
+            }
+            $total+=$n;
+        }
+        $reserved=0;
+        foreach ($reserve as $lot=>$n) {
+            if (!self::uuid($lot) || !is_int($n) || $n<=0 || $n>$amounts['paid']-$total-$reserved) {
+                throw new \DomainException('REVIEW: invalid surplus receipt allocation');
+            }
+            $reserved+=$n;
+        }
+        if ($reserved!==$split['reserved'] || $total!==$amounts['paid']-$reserved) {
+            throw new \DomainException('REVIEW: incomplete paid amount partition');
+        }
+        if ($reserved>0 && (!self::uuid($a['case_id']??null)
+            || !is_string($a['actor_name']??null) || trim($a['actor_name'])===''
+            || !is_array($a['display']??null) || !is_array($a['grants']??null) || $a['grants']===[])) {
+            throw new \DomainException('REVIEW: missing FAC044 reservation identity');
+        }
+        ksort($reserve,SORT_STRING);
+        return ['input'=>[
+            'source_enrollment_id'=>$origin,'target_enrollment_id'=>$destination,
+            'idempotency_key'=>$a['operation_key'],'uuid_operation'=>$a['uuid_operation'],
+            'amount'=>intdiv($total,100).'.'.str_pad((string)($total%100),2,'0',STR_PAD_LEFT),
+        ],'parts'=>$parts,'roots'=>$roots,'baseline'=>$baseline,'reserve_parts'=>$reserve,
+            'decision'=>$split['decision']];
+    }
+
+    /** Compare both allocations against the same locked gross lot set.
+     * The free total alone does not establish that each specific lot is free.
+     */
+    public static function assertSurplusPartition(array $p,array $source,array $view):void
+    {
+        $paid=$p['baseline'][$p['input']['source_enrollment_id']]['before_cents'];
+        if (($view['status']??null)!=='CALCULATED' || ($view['reserved_cents']??null)!==0
+            || ($view['available_cents']??null)!==$paid
+            || ($source['ledger_cents']??null)!==$paid
+            || ($source['web_cents']??null)!==$paid
+            || !is_array($source['eligible_lots']??null)
+            || !is_array($source['receipt_roots_by_lot']??null)
+            || !is_array($view['available_by_lot']??null)) {
+            throw new \DomainException('REVIEW: unreconciled surplus availability');
+        }
+        $combined=$p['reserve_parts'];
+        foreach ($p['parts'] as $lot=>$n) {
+            if (($source['receipt_roots_by_lot'][$lot]??null)!==$p['roots'][$lot])
+                throw new \DomainException('REVIEW: changed receipt root');
+            $combined[$lot]=($combined[$lot]??0)+$n;
+        }
+        foreach ($combined as $lot=>$n) {
+            if ($n>($view['available_by_lot'][$lot]??0)
+                || $n!==($source['eligible_lots'][$lot]??null))
+                throw new \DomainException('REVIEW: surplus partition exceeds lot or leaves residual');
+        }
+        if (array_diff_key($source['eligible_lots'],$combined)!==[])
+            throw new \DomainException('REVIEW: unallocated receipt lot');
+    }
+
+    /** Execute the existing unscoped batch writer and PREPARE in the same SIF
+     * transaction. The original durable baseline is required even on replay;
+     * #2182 rechecks it against locked WEB for a new debit. No commit here.
+     * A returned projection is NOT a completed course change: the owner must
+     * commit SIF and recover the shared projection before academic completion.
+     */
+    public function transferApproved(PDO $sif, PDO $web, string $event, string $actor,
+        int $origin, int $destination, callable $readApproved, array $evidenceProviders, array $audit, \Closure $allChannelProof): array
+    {
+        self::locked($sif,$web);
+        if ($origin<1 || $destination<1 || $origin===$destination || !self::uuid($event)
+            || trim($actor)==='' || ($audit['actor_id']??null)!==$actor) {
+            throw new \DomainException('REVIEW: invalid course change identity');
+        }
+        SensitiveDiscountPaymentFence::lockAndAssertIds($sif,[$origin,$destination]);
+        $a=$readApproved($sif,$web,$event,$actor);
+        self::locked($sif,$web);
+        TransitionalCourseChangeEventBinding::assertLocked($sif,$a,$event,$actor,$origin,$destination);
+        TransitionalCourseChangeEventBinding::assertWebIdentity($sif,$web,$a,$origin,$destination);
+        TransitionalCourseChangePaymentGate::assertLocked($sif,$web,$a,$allChannelProof,true);
+        // Scope the exception to the already validated event and locked pair.
+        $commercialEvidence=TransitionalCourseChangePaymentGate::commercialEvidence($web,$evidenceProviders,
+            self::ordinaryOwnershipPolicy($sif,$web,$origin,$destination,$a),
+            ['uuid_event'=>$event,'uuid_operation'=>$a['uuid_operation']??null]);
+        $p=self::approvedTransfer($a,$event,$actor,$origin,$destination);
+        $repo=new \Prisma\Sif\Repository\EnrollmentFundMovementRepository(new \Prisma\Sif\Domain\UuidGenerator());
+        if ($repo->findByIdempotencyKey($sif,$p['input']['idempotency_key'],true)!==null)
+            throw new \DomainException('REVIEW: recover original transfer intent, do not repeat debit');
+        return $this->guard->transferBatchAndPrepareProjectionInTransaction($sif,$p['input'],
+            $p['parts'],$p['roots'],$commercialEvidence,$p['baseline'],$audit,$web,
+            ['uuid_event'=>$event,'uuid_operation'=>$a['uuid_operation'],'authorization_ref'=>$event,
+                'source_enrollment_id'=>$origin,'destination_enrollment_id'=>$destination,
+                'source_idpag'=>$p['baseline'][$origin]['idpag'],'destination_idpag'=>$p['baseline'][$destination]['idpag']]);
+    }
+
+    /** New ordinary change with an excess to return or decide later.
+     * Reserve BEFORE debit while WEB and the ledger agree, then call the same
+     * writer and projector. Both writes share one outer savepoint.
+     * FAC044 owns the pre-debit reservation command and case identity.
+     * Its receiver delegates to the existing reserveDirect; no second store.
+     * This entry is for a NEW monetary effect only. A committed retry must
+     * recover the original journal; never create another hold.
+     */
+    public function transferWithSurplus(PDO $sif,PDO $web,string $event,string $actor,
+        int $origin,int $destination,callable $readApproved,array $evidenceProviders,array $audit,\Closure $allChannelProof):array
+    {
+        self::locked($sif,$web);
+        if ($origin<1 || $destination<1 || $origin===$destination || !self::uuid($event)
+            || trim($actor)==='' || ($audit['actor_id']??null)!==$actor)
+            throw new \DomainException('REVIEW: invalid course change identity');
+        SensitiveDiscountPaymentFence::lockAndAssertIds($sif,[$origin,$destination]);
+        $a=$readApproved($sif,$web,$event,$actor);
+        self::locked($sif,$web);
+        TransitionalCourseChangeEventBinding::assertLocked($sif,$a,$event,$actor,$origin,$destination);
+        TransitionalCourseChangeEventBinding::assertWebIdentity($sif,$web,$a,$origin,$destination);
+        TransitionalCourseChangePaymentGate::assertLocked($sif,$web,$a,$allChannelProof,true);
+        // Scope the exception to the already validated event and locked pair.
+        $commercialEvidence=TransitionalCourseChangePaymentGate::commercialEvidence($web,$evidenceProviders,
+            self::ordinaryOwnershipPolicy($sif,$web,$origin,$destination,$a),
+            ['uuid_event'=>$event,'uuid_operation'=>$a['uuid_operation']??null]);
+        $p=self::approvedPartition($a,$event,$actor,$origin,$destination);
+        if ($p['reserve_parts']===[]) throw new \DomainException('REVIEW: use ordinary transfer');
+        $repo=new \Prisma\Sif\Repository\EnrollmentFundMovementRepository(new \Prisma\Sif\Domain\UuidGenerator());
+        if ($repo->findByIdempotencyKey($sif,$p['input']['idempotency_key'],true)!==null)
+            throw new \DomainException('REVIEW: recover original transfer intent, do not reserve again');
+        $projection=new TransitionalEnrollmentPaymentProjection();
+        if ($projection->capturePreEffectBaseline($sif,$web,[$origin,$destination])!=$p['baseline'])
+            throw new \DomainException('REVIEW: changed original WEB baseline');
+        $queue=new PendingRefundCases($sif);
+        $snapshot=new TransitionalEnrollmentFundSnapshot();
+        $held=$queue->reservations($origin);
+        $source=$snapshot->read($sif,$origin,$commercialEvidence,$destination);
+        self::assertSurplusPartition($p,$source,PendingRefundCases::availabilityForLots($source,$held));
+        self::locked($sif,$web);
+        $sp='course2007_surplus_'.bin2hex(random_bytes(8));
+        if ($sif->exec('SAVEPOINT '.$sp)===false) throw new \RuntimeException('Course change savepoint unavailable');
+        try {
+            $case=(new PendingRefundCourseChange($sif))->reserveBeforeTransfer($event,$actor,$a,$commercialEvidence);
+            $current=$queue->reservations($origin); ksort($current,SORT_STRING);
+            if ($case!==$a['case_id'] || $current!==$p['reserve_parts'])
+                throw new \DomainException('REVIEW: surplus reservation differs');
+            $result=$this->guard->transferBatchAndPrepareProjectionInTransaction($sif,$p['input'],
+                $p['parts'],$p['roots'],$commercialEvidence,$p['baseline'],$audit,$web,
+            ['uuid_event'=>$event,'uuid_operation'=>$a['uuid_operation'],'authorization_ref'=>$event,
+                'source_enrollment_id'=>$origin,'destination_enrollment_id'=>$destination,
+                'source_idpag'=>$p['baseline'][$origin]['idpag'],'destination_idpag'=>$p['baseline'][$destination]['idpag']]);
+            if (($result['idempotency_reused']??null)!==false)
+                throw new \DomainException('REVIEW: unexpected monetary replay');
+            $current=$queue->reservations($origin); ksort($current,SORT_STRING);
+            if ($current!==$p['reserve_parts'])
+                throw new \DomainException('REVIEW: surplus reservation changed during transfer');
+            self::locked($sif,$web);
+            if ($sif->exec('RELEASE SAVEPOINT '.$sp)===false)
+                throw new \RuntimeException('Course change savepoint release failed');
+            return $result+['surplus_case_id'=>$case];
+        } catch (\Throwable $e) {
+            try {
+                if (!$sif->inTransaction() || $sif->exec('ROLLBACK TO SAVEPOINT '.$sp)===false
+                    || $sif->exec('RELEASE SAVEPOINT '.$sp)===false || !$sif->inTransaction())
+                    throw new \RuntimeException('Course change rollback uncertain');
+            } catch (\Throwable $cleanup) {
+                throw new \RuntimeException('Rollback owning SIF transaction required',0,$e);
+            }
+            throw $e;
+        }
+    }
+
+    /** Recover the original committed monetary batch, including a surplus
+     * transfer whose first response was lost. No call to reserveDirect and
+     * never fall back to a new debit. The caller owns CURS/FLOW/WEB locks and
+     * the transaction, and must reread the durable original approval.
+     * This is monetary verification only, not FAC044 or academic completion.
+     */
+    public function inspectCommittedTransfer(PDO $sif,PDO $web,string $event,string $actor,
+        int $origin,int $destination,callable $readApproved,array $evidenceProviders,array $audit,\Closure $allChannelProof,bool $academicHandoff=false,bool $closedOrigin=false,bool $academicAck=false):array
+    {
+        self::locked($sif,$web);
+        if ($origin<1 || $destination<1 || $origin===$destination || !self::uuid($event)
+            || trim($actor)==='' || ($audit['actor_id']??null)!==$actor)
+            throw new \DomainException('REVIEW: invalid course change identity');
+        SensitiveDiscountPaymentFence::lockAndAssertIds($sif,[$origin,$destination]);
+        $a=$readApproved($sif,$web,$event,$actor);
+        self::locked($sif,$web);
+        TransitionalCourseChangeEventBinding::assertLocked($sif,$a,$event,$actor,$origin,$destination,$academicHandoff,$academicAck);
+        TransitionalCourseChangeEventBinding::assertWebIdentity($sif,$web,$a,$origin,$destination,false,$closedOrigin);
+        TransitionalCourseChangePaymentGate::assertLocked($sif,$web,$a,$allChannelProof,false);
+        // Scope the exception to the already validated event and locked pair.
+        $commercialEvidence=TransitionalCourseChangePaymentGate::commercialEvidence($web,$evidenceProviders,
+            self::ordinaryOwnershipPolicy($sif,$web,$origin,$destination,$a),
+            ['uuid_event'=>$event,'uuid_operation'=>$a['uuid_operation']??null]);
+        $p=self::approvedPartition($a,$event,$actor,$origin,$destination);
+        $repo=new \Prisma\Sif\Repository\EnrollmentFundMovementRepository(new \Prisma\Sif\Domain\UuidGenerator());
+        // Under the existing FLOW locks, absence is not permission to retry
+        // the debit. An uncertain commit requires reconciliation by its owner.
+        if ($repo->findByIdempotencyKey($sif,$p['input']['idempotency_key'],true)===null)
+            throw new \DomainException('REVIEW: original committed transfer missing');
+        // The shared replay verifies the exact immutable batch/CONSUMES and
+        // requires its existing PREPARE. It does not backfill or create holds.
+        $result=$this->guard->transferBatchAndPrepareProjectionInTransaction($sif,$p['input'],
+            $p['parts'],$p['roots'],$commercialEvidence,$p['baseline'],$audit,$web,
+            ['uuid_event'=>$event,'uuid_operation'=>$a['uuid_operation'],'authorization_ref'=>$event,
+                'source_enrollment_id'=>$origin,'destination_enrollment_id'=>$destination,
+                'source_idpag'=>$p['baseline'][$origin]['idpag'],'destination_idpag'=>$p['baseline'][$destination]['idpag']]);
+        if (($result['idempotency_reused']??null)!==true || !is_array($result['projection']??null))
+            throw new \DomainException('REVIEW: expected committed monetary replay');
+        $plan=self::assertRecoveryPlan($p,$result['projection']);
+        $journal=(new TransitionalEnrollmentPaymentProjection())->load($sif,$plan['operation']);
+        if ($journal===null || $journal['plan']!==$plan)
+            throw new \DomainException('REVIEW: original projection journal missing or changed');
+        self::locked($sif,$web);
+        if (!$journal['acknowledged'])
+            self::assertPendingProjectionReservations($sif,$a,$p,$actor,$origin,$destination);
+        return ['status'=>$journal['acknowledged']?'MONETARY_ACKNOWLEDGED':'PROJECTION_PENDING',
+            'projection'=>$plan,'approval_scope'=>TransitionalCourseChangePaymentGate::scope($a,false),
+            'surplus_case_id'=>$p['reserve_parts']!==[]?$a['case_id']:null];
+    }
+
+    /** Bind the shared canonical projection to the original approved
+     * partition, not to the current WEB amounts or an arbitrary operation ID.
+     * The shared guard already verifies the precise movement/lot membership.
+     */
+    public static function assertRecoveryPlan(array $partition,array $projection):array
+    {
+        $p=TransitionalEnrollmentPaymentProjection::normalizeStored($projection);
+        $origin=$partition['input']['source_enrollment_id'];
+        $destination=$partition['input']['target_enrollment_id'];
+        $n=array_sum($partition['parts']);
+        $expected=[];
+        foreach ([$origin=>-$n,$destination=>$n] as $id=>$delta) {
+            $base=$partition['baseline'][$id];
+            $expected[$id]=['enrollment_id'=>$id,'idpag'=>$base['idpag'],
+                'before_cents'=>$base['before_cents'],'after_cents'=>$base['before_cents']+$delta];
+        }
+        ksort($expected,SORT_NUMERIC);
+        if ($p['kind']!=='TRANSFER' || $p['rows']!==array_values($expected))
+            throw new \DomainException('REVIEW: projection differs from approved course change');
+        return $p;
+    }
+
+    /** After the owner closes the inspection transaction, delegate WEB/ACK
+     * recovery to #2182 on dedicated fresh sessions. Never recreate the batch.
+     * $verified is the server-side result of inspectCommittedTransfer, never
+     * an HTTP argument. The owner must reconcile FAC044 and academic state
+     * independently before finalizing the course change.
+     */
+    public static function recoverCommittedProjection(PDO $sif,PDO $web,array $verified,
+        array $audit,callable $readApproved,\Closure $allChannelProof):array
+    {
+        if (getenv('SIF_ENV')!=='development' || $sif===$web || $sif->inTransaction()
+            || $web->inTransaction() || !in_array($verified['status']??null,
+                ['PROJECTION_PENDING','MONETARY_ACKNOWLEDGED'],true)
+            || !is_array($verified['projection']??null) || !is_array($verified['approval_scope']??null))
+            throw new \LogicException('Fresh DEV recovery connections and verified intent required');
+        $plan=TransitionalEnrollmentPaymentProjection::normalizeStored($verified['projection']);
+        $scope=$verified['approval_scope'];
+        if ($plan['kind']!=='TRANSFER' || ($scope['new_effect']??null)!==false
+            || !self::uuid($scope['event']??null) || !is_string($scope['actor']??null)
+            || trim($scope['actor'])==='' || ($audit['actor_id']??null)!==$scope['actor']
+            || !is_int($scope['origin']??null) || !is_int($scope['destination']??null)
+            || $scope['origin']<=0 || $scope['destination']<=0 || $scope['origin']===$scope['destination'])
+            throw new \DomainException('REVIEW: invalid original course change recovery');
+        $projector=new TransitionalEnrollmentPaymentProjection();
+        $state=$projector->load($sif,$plan['operation'],false);
+        if ($state===null || $state['plan']!==$plan)
+            throw new \DomainException('REVIEW: recovery journal changed');
+        if (!array_key_exists('surplus_case_id',$verified))
+            throw new \DomainException('REVIEW: missing original surplus identity');
+        $case=$verified['surplus_case_id'];
+        $result=$projector->recover($sif,$web,$plan['operation'],$audit,
+            static function(PDO $s, PDO $w,array $lockedPlan) use ($plan,$scope,$readApproved,$allChannelProof,$case):bool {
+                if ($lockedPlan!==$plan) return false;
+                $a=$readApproved($s,$w,$scope['event'],$scope['actor']);
+                self::locked($s,$w);
+                TransitionalCourseChangeEventBinding::assertLocked($s,$a,$scope['event'],$scope['actor'],
+                    $scope['origin'],$scope['destination']);
+                TransitionalCourseChangeEventBinding::assertWebIdentity($s,$w,$a,$scope['origin'],$scope['destination']);
+                $p=self::approvedPartition($a,$scope['event'],$scope['actor'],$scope['origin'],$scope['destination']);
+                if (TransitionalCourseChangePaymentGate::scope($a,false)!==$scope
+                    || self::assertRecoveryPlan($p,$lockedPlan)!==$lockedPlan)
+                    throw new \DomainException('REVIEW: original course change approval changed during recovery');
+                TransitionalCourseChangePaymentGate::assertLocked($s,$w,$a,$allChannelProof,false);
+                $originalCase=self::assertPendingProjectionReservations($s,$a,$p,$scope['actor'],$scope['origin'],$scope['destination']);
+                if ($originalCase!==$case)
+                    throw new \DomainException('REVIEW: original surplus identity changed during recovery');
+                return true;
+            });
+        if (($result['status']??null)!=='ACKNOWLEDGED' || ($result['operation']??null)!==$plan['operation'])
+            throw new \DomainException('REVIEW: monetary ACK not verified');
+        return ['status'=>'MONETARY_ACKNOWLEDGED','operation'=>$plan['operation'],
+            'reused'=>$result['reused'],'surplus_case_id'=>$verified['surplus_case_id']??null];
+    }
+
+    /** Before the first shared WEB ACK, preserve the exact original
+     * FAC044 partition, including absence of a destination commitment.
+     * The existing FAC044 evidence reader verifies case/history/ACL; this
+     * consumer neither creates nor releases a reservation.
+     */
+    private static function assertPendingProjectionReservations(PDO $sif,array $approval,array $partition,
+        string $actor,int $origin,int $destination):?string
+    {
+        $proof=$partition['reserve_parts']===[]?null:
+            TransitionalCourseChangeSurplusEvidence::locked($sif,$approval,$partition,$actor,$origin,$destination);
+        $queue=new PendingRefundCases($sif);
+        return self::assertRecoveryReservations($partition,$approval['case_id']??null,$proof,
+            $queue->reservations($origin),$queue->reservations($destination));
+    }
+
+    /** Pure guard of the already approved partition; no monetary calculation. */
+    public static function assertRecoveryReservations(array $partition,?string $case,?array $proof,
+        array $originHeld,array $destinationHeld):?string
+    {
+        $reserved=$partition['reserve_parts']??null;
+        if (!is_array($reserved)) throw new \DomainException('REVIEW: missing approved reservation partition');
+        ksort($reserved,SORT_STRING);ksort($originHeld,SORT_STRING);
+        if ($originHeld!==$reserved||$destinationHeld!==[])
+            throw new \DomainException('REVIEW: reservation changed before projection ACK');
+        if ($reserved===[]) {
+            if ($proof!==null) throw new \DomainException('REVIEW: unexpected FAC044 proof');
+            return null;
+        }
+        if (!self::uuid($case)||$proof===null||($proof['case_id']??null)!==$case
+            ||($proof['version']??null)!==1||($proof['lots']??null)!==$reserved
+            ||($proof['reserved_cents']??null)!==array_sum($reserved))
+            throw new \DomainException('REVIEW: original FAC044 reservation proof differs');
+        return $case;
+    }
+
+    /** FAC044 owns the case and own reservation, never the selection reader.
+     * Only the independently approved lot selection is supplied by the
+     * private caller. This is REVIEW only until the atomic writer exists.
+     */
+    public static function massCancellationPlan(PDO $sif, PDO $web, int $origin, int $destination,
+        string $edition, string $event, int $version, string $actor, callable $readApprovedSelection,
+        array $evidenceProviders): array
+    {
+        self::locked($sif,$web);
+        if ($origin<1 || $destination<1 || $origin===$destination || $version<1
+            || !self::uuid($event) || trim($actor)==='')
+            throw new \DomainException('REVIEW: invalid cancellation identity');
+        SensitiveDiscountPaymentFence::lockAndAssertIds($sif,[$origin,$destination]);
+        $projector=new TransitionalEnrollmentPaymentProjection();
+        $projector->assertNoPending($sif,[$origin,$destination]);
+        $queue=new PendingRefundCases($sif);
+        if (!is_callable([$queue,'lockedCourseCancellation']))
+            throw new \LogicException('FAC044 locked cancellation handoff unavailable');
+        $handoff=$queue->lockedCourseCancellation($edition,$origin,$event,$version,$actor);
+        $held=$queue->reservations($origin);
+        $ids=[$origin,$destination];sort($ids,SORT_NUMERIC);$rows=[];
+        foreach ($ids as $id) $rows[$id]=TransitionalEnrollmentCommercialEvidence::lockedIndividual($web,$id);
+        $from=$rows[$origin];$to=$rows[$destination];
+        if ($from['state']!=='X'||$to['state']!=='0'||$to['payment_cents']!==0
+            ||$from['idpag']===$to['idpag']||($to['price_cents']??0)<=0)
+            throw new \DomainException('REVIEW: cancelled origin or staged destination changed');
+        $academic=self::lockedMassAcademicIdentity($web,$rows,$origin,$destination);
+        self::assertMassEdition($edition,$academic);
+        $scope=TransitionalMassCourseChangeSelection::scope($handoff,$edition,$event,$version,$actor,$from,$to)
+            +['academic_identity'=>$academic];
+        // #2188 owns the persisted authorization. Use its original reader
+        // contract, not the selection reader or a synthetic reconstruction.
+        $readProducer=$evidenceProviders['cancellation_approval']??null;
+        if (!$readProducer instanceof \Closure)
+            throw new \LogicException('Original cancellation approval reader required');
+        $scope['producer_approval_sha256']=TransitionalMassCourseChangeSelection::producerApprovalDigest(
+            $scope,$handoff['own'],$readProducer($sif,$origin,$edition));
+        self::locked($sif,$web);
+        TransitionalMassCourseChangeSelection::assertBaseline($scope,
+            $projector->capturePreEffectBaseline($sif,$web,$ids),$queue->reservations($destination));
+        // Bind the independent selection to the original confirmed receipts,
+        // invoice attribution, protection and ALL reservations, not just
+        // the identifiers of the lots belonging to the current case.
+        // REVIEW-only evidence: bind to the persisted cancellation approval
+        // and locked staged pair. Selection approval remains mandatory below.
+        $commercialEvidence=TransitionalCourseChangePaymentGate::commercialEvidence($web,$evidenceProviders,
+            static function(PDO $lockedSif,PDO $lockedWeb,array $source,array $target)
+                use ($sif,$web,$from,$to,$scope,$handoff,$readProducer,$origin,$edition,$queue,$event,$version,$actor,$held):bool {
+                if ($lockedSif!==$sif || $lockedWeb!==$web
+                    || !$sif->inTransaction() || !$web->inTransaction()
+                    || $source!==$from || $target!==$to
+                    || $queue->lockedCourseCancellation($edition,$origin,$event,$version,$actor)!==$handoff
+                    || $queue->reservations($origin)!==$held) return false;
+                return TransitionalMassCourseChangeSelection::producerApprovalDigest(
+                    $scope,$handoff['own'],$readProducer($sif,$origin,$edition))===$scope['producer_approval_sha256']
+                    && $sif->inTransaction() && $web->inTransaction();
+            });
+        $snapshot=new TransitionalEnrollmentFundSnapshot();
+        $source=$snapshot->read($sif,$origin,$commercialEvidence,$destination);
+        $view=PendingRefundCases::availabilityForLots($source,$held);
+        $scope['economic_sha256']=self::massEconomicDigest($source,$view,$held);
+        self::locked($sif,$web);
+        $approved=$readApprovedSelection($sif,$web,$scope);
+        self::locked($sif,$web);
+        $selection=TransitionalMassCourseChangeSelection::validate($scope,$handoff['own'],$approved);
+        if (TransitionalMassCourseChangeSelection::producerApprovalDigest(
+            $scope,$handoff['own'],$readProducer($sif,$origin,$edition))!==$scope['producer_approval_sha256'])
+            throw new \DomainException('REVIEW: original cancellation approval changed');
+        self::locked($sif,$web);
+        // Re-read the canonical case, not a caller-provided version or lot list.
+        if ($queue->lockedCourseCancellation($edition,$origin,$event,$version,$actor)!==$handoff
+            ||$queue->reservations($origin)!==$held)
+            throw new \DomainException('REVIEW: reservation changed during approval');
+        $source=$snapshot->read($sif,$origin,$commercialEvidence,$destination);
+        $view=PendingRefundCases::availabilityForLots($source,$held);
+        if (self::massEconomicDigest($source,$view,$held)!==$scope['economic_sha256'])
+            throw new \DomainException('REVIEW: cancellation economic evidence changed during approval');
+        // Independent readers must not silently change the approved rows or holds.
+        self::locked($sif,$web);
+        foreach ($ids as $id) {
+            if (TransitionalEnrollmentCommercialEvidence::lockedIndividual($web,$id)!==$rows[$id])
+                throw new \DomainException('REVIEW: cancellation enrollment changed during evidence');
+        }
+        if ($queue->lockedCourseCancellation($edition,$origin,$event,$version,$actor)!==$handoff
+            ||$queue->reservations($origin)!==$held)
+            throw new \DomainException('REVIEW: cancellation reservation changed during evidence');
+        TransitionalMassCourseChangeSelection::assertBaseline($scope,
+            $projector->capturePreEffectBaseline($sif,$web,$ids),$queue->reservations($destination));
+        if (self::lockedMassAcademicIdentity($web,$rows,$origin,$destination)!==$academic)
+            throw new \DomainException('REVIEW: cancellation academic identity changed during evidence');
+        return TransitionalMassCancellationFundPlan::resolution($edition,$origin,$event,$handoff['case'],$version,
+            $source,$view,$held,$handoff['own'],'TRANSFER',$selection['selected'],$destination,$selection['retention_agreed']);
+    }
+
+    /** Bind actual WEB editions and student under the existing locks.
+     * FAC044 still owns its opaque edition key. No raw DNI leaves this helper.
+     */
+    private static function lockedMassAcademicIdentity(PDO $web,array $moneyRows,int $origin,int $destination):array
+    {
+        $ids=[$origin,$destination];sort($ids,SORT_NUMERIC);$rows=[];
+        foreach ($ids as $id) {
+            $q=$web->prepare('SELECT ID,IDPAG,ANY,MES,CURS,DNI FROM inscripcions WHERE ID=? FOR UPDATE');
+            if (!$q||!$q->execute([$id])) throw new \RuntimeException('Academic identity unavailable');
+            $result=$q->fetchAll(PDO::FETCH_ASSOC);
+            if (count($result)!==1) throw new \DomainException('REVIEW: missing academic identity');
+            $rows[$id]=$result[0];
+        }
+        return self::massAcademicIdentity($moneyRows,$rows,$origin,$destination);
+    }
+
+    /** Pure binding used by the private planner and regression tests. */
+    public static function massAcademicIdentity(array $moneyRows,array $rows,int $origin,int $destination):array
+    {
+        if ($origin<1||$destination<1||$origin===$destination||count($rows)!==2)
+            throw new \DomainException('REVIEW: invalid academic identity scope');
+        $identity=[];$documents=[];
+        foreach ([$origin,$destination] as $id) {
+            $row=$rows[$id]??null;
+            $idpag=$moneyRows[$id]['idpag']??null;
+            if (!is_array($row)||!is_int($idpag)||$idpag<1
+                ||(string)($row['ID']??'')!==(string)$id
+                ||(string)($row['IDPAG']??'')!==(string)$idpag
+                ||(!is_int($row['ANY']??null)&&!is_string($row['ANY']??null))
+                ||preg_match('/^[0-9]{4}$/D',(string)$row['ANY'])!==1
+                ||!is_string($row['MES']??null)||trim($row['MES'])===''
+                ||!is_string($row['CURS']??null)||trim($row['CURS'])===''
+                ||!is_string($row['DNI']??null)||trim($row['DNI'])==='')
+                throw new \DomainException('REVIEW: invalid academic enrollment identity');
+            $identity[$id]=['enrollment_id'=>$id,'idpag'=>$idpag,
+                'edition'=>[(int)$row['ANY'],$row['MES'],$row['CURS']]];
+            $documents[$id]=$row['DNI'];
+        }
+        if ($documents[$origin]!==$documents[$destination])
+            throw new \DomainException('REVIEW: different academic student');
+        ksort($identity,SORT_NUMERIC);
+        return ['origin_edition'=>$identity[$origin]['edition'],
+            'destination_edition'=>$identity[$destination]['edition'],
+            'identity_sha256'=>hash('sha256',json_encode([$identity,$documents[$origin]],JSON_THROW_ON_ERROR))];
+    }
+
+    /** CUR-010 #2193 freezes the producer edition as YYYY:MM:CURS.
+     * FAC044 uses that exact opaque string for its case origin key.
+     * A matching case alone is insufficient if WEB now points elsewhere.
+     * No aliases, normalization or fallback to another cancellation.
+     */
+    public static function assertMassEdition(string $edition,array $identity):void
+    {
+        $keys=[];
+        foreach (['origin_edition','destination_edition'] as $field) {
+            $parts=$identity[$field]??null;
+            if (!is_array($parts)||!array_is_list($parts)||count($parts)!==3
+                ||!is_int($parts[0])||$parts[0]<2000||$parts[0]>2099
+                ||!is_string($parts[1])||!preg_match('/^(0[1-9]|1[0-2])$/D',$parts[1])
+                ||!is_string($parts[2])||!preg_match('/^[A-Za-z0-9_-]{1,50}$/D',$parts[2]))
+                throw new \DomainException('REVIEW: unsupported CUR-010 edition identity');
+            $keys[]=implode(':',$parts);
+        }
+        if ($edition!==$keys[0]||$keys[0]===$keys[1])
+            throw new \DomainException('REVIEW: cancellation edition mismatch or identical destination edition');
+    }
+
+    /** Digest canonical server evidence without interpreting fiscal coverage.
+     * The shared planner still owns reconciliation and lot attribution checks.
+     * A changed receipt, invoice scope, protection or foreign hold invalidates
+     * the original selection, even if the aggregate amounts are unchanged.
+     */
+    public static function massEconomicDigest(array $source,array $view,array $held):string
+    {
+        if (($view['status']??null)!=='CALCULATED'
+            ||($source['receipts_verified']??null)!==true
+            ||($source['owner_verified']??null)!==true
+            ||!is_array($source['eligible_lots']??null)
+            ||!is_array($source['receipt_roots_by_lot']??null)
+            ||!is_array($source['receipt_attributions_by_lot']??null))
+            throw new \DomainException('REVIEW: cancellation economic evidence unavailable');
+        return TransitionalCourseChangeEventBinding::digest([
+            'source'=>$source,'availability'=>$view,'held'=>$held,
+        ]);
+    }
+
+    private static function locked(PDO $sif, PDO $web): void
+    {
+        if (getenv('SIF_ENV')!=='development' || $sif===$web || !$sif->inTransaction()
+            || !$web->inTransaction() || $sif->getAttribute(PDO::ATTR_ERRMODE)!==PDO::ERRMODE_EXCEPTION
+            || $web->getAttribute(PDO::ATTR_ERRMODE)!==PDO::ERRMODE_EXCEPTION)
+            throw new \LogicException('Owning DEV SIF and WEB transactions required');
+    }
+
+    private static function uuid(mixed $v): bool
+    {
+        return is_string($v) && preg_match('/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/D',$v)===1;
+    }
+}
