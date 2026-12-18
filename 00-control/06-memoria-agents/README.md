@@ -10,3 +10,5 @@ Snapshot 18/12/2026, origen [#2199](https://github.com/orgmeriemprismacat-del/ve
 - [PROJECT_STATUS](PROJECT_STATUS.md)
 - [HANDOFF](HANDOFF.md)
 - [SNAPSHOT](SNAPSHOT.md)
+
+- [Contrast amb governança canònica](CANONICAL_CROSSCHECK.md)
