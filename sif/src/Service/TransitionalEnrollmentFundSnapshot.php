@@ -25,7 +25,8 @@ final class TransitionalEnrollmentFundSnapshot
      * Each verified_lots entry then attests both source ownership and destination consent.
      * Caller must maintain the established CURS/WEB lock order and transaction.
      */
-    public function read(PDO $db, int $enrollment, callable $commercialEvidence, ?int $destination = null): array
+    public function read(PDO $db, int $enrollment, callable $commercialEvidence, ?int $destination = null,
+        string $expectedPolicy = 'CONSENT_BOUND'): array
     {
         if (!$db->inTransaction() || $enrollment <= 0
             || ($destination !== null && ($destination <= 0 || $destination === $enrollment))
@@ -63,7 +64,12 @@ final class TransitionalEnrollmentFundSnapshot
                 && (!is_int($proof['protected_cents']) || $proof['protected_cents'] < 0))) {
             throw new \DomainException('REVIEW: commercial evidence missing');
         }
-        $ownerVerified = self::ownerEvidenceMatches($lots, $proof, $destination);
+        $ownerVerified = self::ownerEvidenceMatches($lots, $proof, $destination, $expectedPolicy);
+        if ($expectedPolicy==='COURSE_CHANGE'
+            && (!$commercialEvidence instanceof TransitionalEnrollmentCommercialEvidence
+                || $commercialEvidence->ownershipPolicy()!=='COURSE_CHANGE')) {
+            $ownerVerified=false;
+        }
         return [
             'ledger_cents'=>$ledger, 'web_cents'=>$proof['web_cents'],
             'protected_cents'=>$proof['protected_cents'] ?? null,
