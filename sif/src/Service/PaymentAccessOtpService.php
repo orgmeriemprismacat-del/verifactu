@@ -356,6 +356,15 @@ final class PaymentAccessOtpService
             throw new \RuntimeException('PAYMENT_OTP_BUSY', 429);
         }
         try {
+            // Re-read authorization after acquiring the same enrollment lock
+            // used by payer administration, before persisting any challenge.
+            $fresh = $this->contact($claims);
+            if ($fresh['source'] !== $contact['source']
+                || $fresh['uuid'] !== $contact['uuid']
+                || $fresh['email_hash'] !== $contact['email_hash']
+                || ($fresh['invitation_seq']??null) !== ($contact['invitation_seq']??null)) {
+                throw new \RuntimeException('PAYMENT_OTP_CONTACT_REVOKED',403);
+            }
             $now = time();
             $this->sif->beginTransaction();
             try {
