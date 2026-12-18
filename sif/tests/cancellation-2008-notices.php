@@ -30,12 +30,38 @@ foreach([true,false] as $skip) foreach([true,false] as $tutor) {
     for($i=0;$i<2;$i++) {
         $service->communicate($id,'admin',$skip,['tutor_hash'=>$tutor?hash('sha256','tutor@example.org'):null]);
     }
+    // Opposite preference on retry must not silently report success or create
+    // a student message after suppression (nor claim an enqueued message was suppressed).
+    try {
+        $service->communicate($id,'admin',!$skip,['tutor_hash'=>$tutor?hash('sha256','tutor@example.org'):null]);
+        throw new LogicException('Changed notification preference accepted');
+    } catch (Prisma\Sif\Exception\SifException $error) {
+        if ($error->getCode()!==409) throw $error;
+    }
     $q=$db->prepare('SELECT * FROM notification_outbox WHERE CORRELATION_ID=?');
     $q->execute(['CANCELLATION|'.$id]);
     $rows=$q->fetchAll(PDO::FETCH_ASSOC);
     if(count($rows)!==2+($skip?0:1)+($tutor?2:0))throw new LogicException('recipient count');
+    $student=array_filter($rows,static fn(array $item):bool=>$item['TEMPLATE_CODE']==='ENROLLMENT_CANCELLATION_RESULT');
+    if(count($student)!==($skip?0:1))throw new LogicException('Student suppression');
     foreach($rows as $item) {
         if($item['TEMPLATE_CODE']==='INTRA_BAIXA_TUTOR' && preg_match('/economic|reason|notes|amount/',$item['PAYLOAD_JSON']))throw new LogicException('privacy');
     }
 }
-echo "OK notifications and replay\n";
+// An inconsistent pre-existing student outbox row must not be hidden by
+// reporting suppression. Simulate an interrupted/corrupt state in the fixture.
+$db->exec("UPDATE enrollment_cancellation_case SET STATE='ACADEMIC_APPLIED' WHERE REQUEST_ID='TEST-00'");
+try {
+    $service->communicate('TEST-00','admin',true,['tutor_hash'=>null]);
+    throw new LogicException('Existing student message reported as suppressed');
+} catch (Prisma\Sif\Exception\SifException $error) {
+    if ($error->getCode()!==409) throw $error;
+}
+if ($db->query("SELECT STATE FROM enrollment_cancellation_case WHERE REQUEST_ID='TEST-00'")->fetchColumn()!=='ACADEMIC_APPLIED') {
+    throw new LogicException('Conflicting suppression mutated case');
+}
+if ((int)$db->query("SELECT COUNT(*) FROM notification_outbox WHERE CORRELATION_ID='CANCELLATION|TEST-00'")->fetchColumn()!==3) {
+    throw new LogicException('Conflicting suppression mutated outbox');
+}
+$db->exec("UPDATE enrollment_cancellation_case SET STATE='COMPLETED' WHERE REQUEST_ID='TEST-00'");
+echo "OK notifications, suppression and replay\n";
