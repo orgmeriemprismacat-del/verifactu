@@ -22,11 +22,13 @@ final class TransitionalCourseChangeOwner
      * After any exception discard both sessions and reconcile the original key.
      */
     public function run(PDO $sif,PDO $web,string $mode,string $key,string $actor,int $origin,int $destination,
-        \Closure $readOriginal,array $evidenceProviders,array $audit,\Closure $channelProof,?\Closure $finishMoodle=null):array
+        \Closure $readOriginal,array $evidenceProviders,array $audit,\Closure $channelProof,?\Closure $finishMoodle=null,
+        ?array $paymentNotice=null,array $payConfig=[]):array
     {
         // Communications may only inspect a previously committed academic ACK.
         $resume=$mode==='RESUME_ACADEMIC';
         $contextOnly=$mode==='COMMUNICATION_CONTEXT';
+        if ($paymentNotice!==null&&!$contextOnly) throw new \LogicException('PAY requires committed communication replay');
         if ($contextOnly) $mode='ACK_ACADEMIC';
         $locks=self::lockPlan($origin,$destination);
         if (getenv('SIF_ENV')!=='development'||$sif===$web||$sif->inTransaction()||$web->inTransaction()
@@ -57,7 +59,7 @@ final class TransitionalCourseChangeOwner
             }
             if (!$web->beginTransaction()) throw new \RuntimeException('WEB transaction unavailable');
             $result=(new TransactionRunner($sif))->run(function(PDO $db) use ($web,$mode,$key,$actor,$origin,$destination,
-                $readOriginal,$evidenceProviders,$audit,$channelProof,$sessions,$held,$finishMoodle,$contextOnly,$resume):array {
+                $readOriginal,$evidenceProviders,$audit,$channelProof,$sessions,$held,$finishMoodle,$contextOnly,$resume,$paymentNotice,$payConfig):array {
                 SensitiveDiscountPaymentFence::lockAndAssertIds($db,[$origin,$destination]);
                 $repo=new CourseChangeRepository(new UuidGenerator());
                 $ids=[$origin,$destination];sort($ids,SORT_NUMERIC);
@@ -130,8 +132,16 @@ final class TransitionalCourseChangeOwner
                             self::assertSessions($db,$web,$sessions,$held);
                             // WEB is read-only in ACK_ACADEMIC; the SIF owner
                             // commits the phase before returning.
-                            if ($contextOnly) return ['status'=>'COMMUNICATION_PENDING',
-                                'notice_context'=>TransitionalCourseChangeAcademicAck::communicationContext($a+['event'=>$event],$verified)];
+                            if ($contextOnly) {
+                                $context=TransitionalCourseChangeAcademicAck::communicationContext($a+['event'=>$event],$verified);
+                                $result=['status'=>'COMMUNICATION_PENDING','notice_context'=>$context];
+                                // Only the private worker requests a URL, after checking the
+                                // approved student recipient. No token in the fiscal journal.
+                                if ($paymentNotice!==null) $result['payment_url']=TransitionalCourseChangeDestinationLink::issueLocked(
+                                    $db,$web,$context,$paymentNotice,$payConfig);
+                                self::assertSessions($db,$web,$sessions,$held);
+                                return $result;
+                            }
                             return $verified+['event'=>$event];
                         }
                         self::assertSessions($db,$web,$sessions,$held);
