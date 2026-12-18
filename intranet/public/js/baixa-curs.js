@@ -47,8 +47,43 @@
         const confirm = get('[data-confirm]');
         const prepare = get('[data-prepare]');
         const fields = get('fieldset');
-        let ticket = null, busy = false;
+        let ticket = null, busy = false, context = null;
+        const panel = document.createElement('section');
+        panel.className = 'border rounded p-3 mt-2';
+        panel.hidden = true;
+        panel.setAttribute('aria-label','Confirmació de baixa');
+        const heading = document.createElement('h3');
+        heading.className = 'h6';
+        const summary = document.createElement('p');
+        const cancel = document.createElement('button');
+        cancel.type = 'button';
+        cancel.className = 'btn btn-outline-secondary me-2';
+        cancel.textContent = 'Cancel·la';
+        cancel.dataset.cancelContext = '';
+        const accept = document.createElement('button');
+        accept.type = 'button';
+        accept.className = 'btn btn-danger';
+        accept.dataset.acceptContext = '';
+        panel.append(heading,summary,cancel,accept);
+        confirm.after(panel);
+        function closeContext(focus = false) {
+            panel.hidden = true;
+            if (focus && !confirm.hidden) confirm.focus();
+        }
+        cancel.addEventListener('click',()=>closeContext(true));
+        panel.addEventListener('keydown',event=>{
+            if (event.key === 'Escape') {
+                event.preventDefault();
+                event.stopPropagation();
+                closeContext(true);
+            }
+        });
+        accept.addEventListener('click',()=>{
+            if (!panel.hidden && ticket && context && !busy && root.isConnected) submit('confirm',{ticket});
+        });
         function invalidate() {
+            closeContext();
+            context = null;
             ticket = null;
             confirm.hidden = true;
             result.textContent = 'Canvis sense desar. Torna a comprovar la baixa.';
@@ -65,6 +100,8 @@
         }
         function submit(action,payload) {
             if (busy) return;
+            closeContext();
+            context = null;
             const request = send(action,payload);
             if (!request) return;
             busy = true;
@@ -88,6 +125,7 @@
                 }
                 if ((ready || retry) && reply.ticket) {
                     ticket = reply.ticket;
+                    context = {phase:reply.phase,draft:reply.draft || null,retry};
                     confirm.hidden = false;
                     confirm.textContent = retry ? 'Continua la mateixa baixa' : 'Confirma la baixa';
                 }
@@ -126,7 +164,27 @@
         });
         get('[data-resume]').addEventListener('click',() => submit('resume',{}));
         confirm.addEventListener('click',() => {
-            if (ticket && window.confirm('Vols continuar la baixa d’aquesta inscripció i bloquejar l’enllaç de pagament?')) submit('confirm',{ticket});
+            if (!ticket || !context || busy) return;
+            const {phase,draft,retry} = context;
+            heading.textContent = retry ? 'Continua la mateixa baixa' : 'Confirma la baixa de curs';
+            accept.textContent = heading.textContent;
+            let message = retry
+                ? 'Es reprendrà la mateixa operació, sense iniciar una baixa nova.'
+                : 'Es tramitarà la baixa acadèmica i el bloqueig de l’enllaç PAY.';
+            if (phase === 'MOODLE_REVIEW') message += ' La baixa WEB ja està registrada; cal completar la retirada de Moodle.';
+            if (phase === 'READY') message += ' Sense cobrament ni factura al SIF.';
+            if (draft) {
+                const valid = n => Number.isSafeInteger(n) && n >= 0;
+                if (draft.choice === 'KEEP' && valid(draft.paid)) message += ' Es conservaran '+euro(draft.paid)+' a la inscripció original.';
+                if (draft.choice === 'REFUND_TOTAL' && valid(draft.refund)) message += ' Devolució de '+euro(draft.refund)+' pendent de retorn efectiu.';
+                if (draft.choice === 'REFUND_PARTIAL' && valid(draft.refund) && valid(draft.paid) && draft.refund < draft.paid) message += ' Devolució pendent de '+euro(draft.refund)+'; romanent a origen: '+euro(draft.paid-draft.refund)+'.';
+                if (draft.choice === 'REVIEW' && valid(draft.paid)) message += ' Import pendent de decisió: '+euro(draft.paid)+'.';
+                if (draft.choice === 'REFUND_TOTAL' || draft.choice === 'REFUND_PARTIAL') message += ' No es confirma cap retorn efectiu en aquest pas.';
+                message += draft.skip ? ' No s’avisarà l’alumne; els avisos interns i de tutoria segueixen les seves regles.' : ' Es manté la notificació a l’alumne segons el circuit aplicable.';
+            }
+            summary.textContent = message;
+            panel.hidden = false;
+            cancel.focus();
         });
     }
     function init(container, send) {
