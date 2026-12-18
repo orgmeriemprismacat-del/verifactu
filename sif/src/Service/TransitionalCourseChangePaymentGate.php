@@ -19,7 +19,7 @@ final class TransitionalCourseChangePaymentGate
      * The protection provider belongs to the independently approved obligation
      * owner; this adapter cannot release the old commercial obligation.
      */
-    public static function commercialEvidence(PDO $web,array $providers,?\Closure $authorizedCourseChange=null):TransitionalEnrollmentCommercialEvidence
+    public static function commercialEvidence(PDO $web,array $providers,?\Closure $authorizedCourseChange=null, ?array $courseChangeContext=null):TransitionalEnrollmentCommercialEvidence
     {
         if (getenv('SIF_ENV')!=='development'
             || !is_callable([CourseTermsFundEvidence::class,'ownershipProvider'])
@@ -35,12 +35,14 @@ final class TransitionalCourseChangePaymentGate
         unset($providers['destination_consent_service'],$providers['destination_consent']);
         // Existing callers remain receipt-only until they supply a trusted,
         // operation-scoped authorization from the course-change orchestrator.
+        if ($courseChangeContext!==null && $authorizedCourseChange===null)
+            throw new \LogicException('Course change context requires trusted authorization producer');
         if ($authorizedCourseChange!==null) {
             unset($providers['ownership_receipt_only']);
             $providers['ownership_course_change']=true;
             if (!is_callable([CourseTermsFundEvidence::class,'commercialEvidence']))
                 throw new \LogicException('Course change evidence composition unavailable');
-            return CourseTermsFundEvidence::commercialEvidence($web,$providers,$authorizedCourseChange);
+            return CourseTermsFundEvidence::commercialEvidence($web,$providers,$authorizedCourseChange,$courseChangeContext);
         }
         unset($providers['ownership_course_change']);
         $providers['ownership_receipt_only']=true;
