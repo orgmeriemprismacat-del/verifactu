@@ -563,15 +563,17 @@ final class TransitionalEnrollmentFundSnapshot
     }
 
     /** Exact lot evidence, optionally bound to the intended destination. */
-    public static function ownerEvidenceMatches(array $lots, array $proof, ?int $destination): bool
+    public static function ownerEvidenceMatches(array $lots, array $proof, ?int $destination,
+        string $expectedPolicy = 'CONSENT_BOUND'): bool
     {
         if ($destination !== null && ($proof['verified_destination_enrollment_id'] ?? null) !== $destination) {
             return false;
         }
-        // Legacy callbacks remain consent-bound. A different policy must be
-        // explicitly selected by a future server-owned composition, never by
-        // the evidence callback alone.
-        if (($proof['ownership_policy'] ?? 'CONSENT_BOUND') !== 'CONSENT_BOUND') return false;
+        // The expected policy belongs to the caller, not the evidence callback.
+        // Existing callers remain consent-bound by default.
+        if (!in_array($expectedPolicy,['CONSENT_BOUND','COURSE_CHANGE'],true)) return false;
+        if ($expectedPolicy==='COURSE_CHANGE' && $destination===null) return false;
+        if (($proof['ownership_policy'] ?? 'CONSENT_BOUND') !== $expectedPolicy) return false;
         $verified = is_array($proof['verified_lots'] ?? null) ? $proof['verified_lots'] : [];
         foreach ($lots as $id => $amount) {
             if (($verified[$id] ?? null) !== true) return false;
