@@ -42,7 +42,7 @@ final class TransitionalCourseChangeFunds
             || ($a['origin']??null)!==$origin || ($a['destination']??null)!==$destination
             || ($a['origin_kind']??null)!=='COURSE_CHANGE'
             || ($a['approved']??null)!==true || ($a['fiscal_resolved']??null)!==true
-            || ($a['requires_invoice_scope']??null)!==false || !is_bool($a['consent']??null)
+            || ($a['requires_invoice_scope']??null)!==false || (array_key_exists('consent',$a) && !is_bool($a['consent']))
             || !is_array($a['amounts']??null) || !is_array($a['parts']??null)
             || !is_array($a['roots']??null) || !is_array($a['baseline']??null)
             || !is_string($a['operation_key']??null) || trim($a['operation_key'])!==$a['operation_key']
@@ -52,7 +52,7 @@ final class TransitionalCourseChangeFunds
             throw new \DomainException('REVIEW: missing approved course change handoff');
         }
         $amounts=$a['amounts'];
-        $split=PendingRefundCourseChange::split($amounts,$a['consent']);
+        $split=PendingRefundCourseChange::split($amounts,$a['consent']??false);
         // Management fees require their own authorized allocation and scope.
         if ($amounts['fee']!==0 || $amounts['paid']<=0 || $amounts['price']<=0) {
             throw new \DomainException('REVIEW: fee or unsupported amount');
