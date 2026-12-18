@@ -69,7 +69,8 @@ final class TransitionalEnrollmentFundSnapshot
             throw new \DomainException('REVIEW: commercial evidence missing');
         }
         $ownerVerified = self::ownerEvidenceMatches($lots, $proof, $destination);
-        return [
+        $authorization = self::courseChangeAuthorization($proof, $enrollment, $destination);
+        $result = [
             'ledger_cents'=>$ledger, 'web_cents'=>$proof['web_cents'],
             'protected_cents'=>$proof['protected_cents'] ?? null,
             'receipts_verified'=>true, 'owner_verified'=>$ownerVerified,
@@ -82,6 +83,10 @@ final class TransitionalEnrollmentFundSnapshot
             // Reconciled ledger categories, not fiscal coverage or bank evidence.
             'movement_diagnostic'=>$view['movement_diagnostic'],
         ];
+        if ($authorization !== null) {
+            $result['course_change_authorization'] = $authorization;
+        }
+        return $result;
     }
 
     /**
@@ -565,6 +570,37 @@ final class TransitionalEnrollmentFundSnapshot
             throw new \DomainException('REVIEW: incomplete receipt ancestry');
         }
         return $root;
+    }
+
+    /** Validate and propagate only the scoped internal attestation.
+     * The operation owner must still bind it to its expected event and operation.
+     */
+    public static function courseChangeAuthorization(array $proof, int $enrollment, ?int $destination): ?array
+    {
+        if (!array_key_exists('course_change_authorization', $proof)) return null;
+        $a = $proof['course_change_authorization'];
+        if (!is_array($a) || $destination === null || $enrollment <= 0
+            || $destination <= 0 || $destination === $enrollment
+            || ($a['operation'] ?? null) !== 'COURSE_CHANGE'
+            || ($a['source_enrollment_id'] ?? null) !== $enrollment
+            || ($a['destination_enrollment_id'] ?? null) !== $destination
+            || ($proof['verified_destination_enrollment_id'] ?? null) !== $destination
+            || !is_string($a['authorization_ref'] ?? null) || trim($a['authorization_ref']) === '') {
+            throw new \DomainException('REVIEW: invalid course change authorization scope');
+        }
+        foreach (['uuid_event','uuid_operation'] as $field) {
+            if (!is_string($a[$field] ?? null) || !self::uuid($a[$field]))
+                throw new \DomainException('REVIEW: invalid course change authorization identity');
+        }
+        foreach (['source_idpag','destination_idpag'] as $field) {
+            if (!is_int($a[$field] ?? null) || $a[$field] <= 0)
+                throw new \DomainException('REVIEW: invalid course change payment scope');
+        }
+        if ($a['uuid_event'] === $a['uuid_operation'] || $a['source_idpag'] === $a['destination_idpag'])
+            throw new \DomainException('REVIEW: conflicting course change authorization identities');
+        return array_intersect_key($a, array_fill_keys(['operation','authorization_ref','uuid_event',
+            'uuid_operation','source_enrollment_id','source_idpag','destination_enrollment_id',
+            'destination_idpag'], true));
     }
 
     /** Exact lot evidence, optionally bound to the intended destination. */
