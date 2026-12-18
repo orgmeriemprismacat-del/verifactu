@@ -14,7 +14,7 @@ final class PendingRefundCourseChange
     public function __construct(private PDO $db) {}
 
     /** Check the reconciled split, without recalculating prices or selecting lots. */
-    public static function split(array $amounts,bool $consent): array
+    public static function split(array $amounts,bool $consent=false): array
     {
         foreach (['price','fee','paid','refund'] as $field) {
             if (!is_int($amounts[$field]??null) || $amounts[$field]<0 || $amounts[$field]>999999999999) {
@@ -49,10 +49,10 @@ final class PendingRefundCourseChange
             || ($a['approved']??null)!==true || ($a['fiscal_resolved']??null)!==true
             || !is_int($a['origin']??null) || $a['origin']<1 || !is_int($a['destination']??null)
             || $a['destination']<1 || $a['origin']===$a['destination']
-            || !is_bool($a['consent']??null) || !is_array($a['parts']??null)) {
+            || (array_key_exists('consent',$a) && !is_bool($a['consent'])) || !is_array($a['parts']??null)) {
             throw new \DomainException('Unverified course change');
         }
-        $plan=self::split($a['amounts'],$a['consent']);
+        $plan=self::split($a['amounts'],$a['consent']??false);
         $lots=[];
         $sum=0;
         foreach ($a['parts'] as $lot=>$cents) {
