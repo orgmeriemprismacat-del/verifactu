@@ -95,6 +95,46 @@ final class RefundRegistrationClient
 
     public function request(string $actor, array $roles, array $request): array
     {
+        return $this->signedRequest($actor,$roles,self::normalize($request),self::PATH);
+    }
+
+    /** #2180 verifies the signed document and the staged source. No upload or financial command. */
+    public static function canImportEvidence(string $actor): bool
+    {
+        $allowed=getenv('INTRA_REFUND_INTAKE_ACTOR_DEV');
+        return getenv('SIF_ENV')==='development' && getenv('INTRA_PENDING_REFUNDS_DEV')==='1'
+            && getenv('INTRA_PENDING_REFUNDS_WRITE_DEV')==='1'
+            && is_string($allowed) && $allowed!=='' && hash_equals($allowed,$actor);
+    }
+
+    public function importStagedEvidence(string $actor,array $roles,string $id): void
+    {
+        if (!self::canImportEvidence($actor) || !preg_match('/^[a-f0-9]{64}$/D',$id)) {
+            throw new RuntimeException('Evidence import unavailable',403);
+        }
+        $copy=clone $this;
+        $path='/api/payments/refund-evidence-import.php';
+        $copy->url=substr($this->url,0,-strlen(self::PATH)).$path;
+        $ack=$copy->signedRequest($actor,$roles,['evidence_id'=>$id],$path);
+        if (($ack['_http_status']??null)!==200 || ($ack['ok']??null)!==true
+            || ($ack['state']??null)!=='VERIFIED_PRIVATE_SOURCE' || ($ack['creates_payment']??null)!==false
+            || ($ack['evidence_id']??null)!==$id) throw new RuntimeException('Evidence import unconfirmed',409);
+    }
+
+    /** Fixed FAC-044 route. No arbitrary path or environment override. */
+    public function pendingCases(string $actor,array $roles,array $command): array
+    {
+        if (getenv('SIF_ENV')!=='development' || getenv('INTRA_PENDING_REFUNDS_DEV')!=='1') {
+            throw new RuntimeException('Pending cases disabled',503);
+        }
+        $copy=clone $this;
+        $path='/api/payments/pending-refunds.php';
+        $copy->url=substr($this->url,0,-strlen(self::PATH)).$path;
+        return $copy->signedRequest($actor,$roles,$command,$path);
+    }
+
+    private function signedRequest(string $actor,array $roles,array $request,string $path): array
+    {
         if ($actor === '' || trim($actor) !== $actor || strlen($actor) > 120
             || preg_match('/[\x00-\x1F\x7F]/', $actor) !== 0) {
             throw new RuntimeException('Invalid authenticated refund actor', 401);
@@ -111,12 +151,12 @@ final class RefundRegistrationClient
             $normalized[$value] = true;
         }
         if ($normalized === []) throw new RuntimeException('Authenticated refund roles unavailable', 401);
-        $body = json_encode(self::normalize($request), JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+        $body = json_encode($request, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
         if (strlen($body) > 16384) throw new InvalidArgumentException('Refund command too large', 413);
         $timestamp = (string) time();
         $requestId = self::uuid(); // Transport replay protection; never the economic idempotency key.
         $canonicalRoles = implode(',', array_keys($normalized));
-        $signature = hash_hmac('sha256', implode("\n", ['POST', self::PATH, $timestamp, $requestId,
+        $signature = hash_hmac('sha256', implode("\n", ['POST', $path, $timestamp, $requestId,
             $actor, $canonicalRoles, hash('sha256', $body)]), $this->secret);
         $headers = ['Content-Type: application/json; charset=utf-8', 'Accept: application/json',
             'X-SIF-Key-Id: ' . $this->key, 'X-SIF-Timestamp: ' . $timestamp, 'X-SIF-Request-Id: ' . $requestId,
