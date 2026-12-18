@@ -1,0 +1,86 @@
+<?php
+declare(strict_types=1);
+
+namespace Prisma\Sif\Service;
+
+use PDO;
+
+/** Private #2007 consumer of the canonical PAY invitation issuer.
+ * Only the locked COMMUNICATION_CONTEXT replay may call issueLocked.
+ * No contact mutation, link rotation, new checkout or payment initiation.
+ */
+final class TransitionalCourseChangeDestinationLink
+{
+    /** The request is built by the private communication worker from its approved recipient. */
+    public static function assertScope(array $context,array $request):void
+    {
+        $due=($context['price_cents']??0)+($context['fee_cents']??0)-($context['destination_paid_cents']??0);
+        if (($context['schema']??null)!=='UC071_TRANSITIONAL_NOTICE_CONTEXT_V1'
+            ||!is_int($context['destination']??null)||$context['destination']<1
+            ||!is_int($context['destination_idpag']??null)||$context['destination_idpag']<1
+            ||$context['destination']===($context['origin']??null)
+            ||$context['destination_idpag']===($context['origin_idpag']??null)
+            ||$due<=0||count($request)!==5
+            ||($request['event']??null)!==($context['event']??null)
+            ||($request['destination']??null)!==$context['destination']
+            ||($request['idpag']??null)!==$context['destination_idpag']
+            ||($request['due_cents']??null)!==$due
+            ||!is_string($request['recipient_sha256']??null)
+            ||preg_match('/^[a-f0-9]{64}$/D',$request['recipient_sha256'])!==1)
+            throw new \DomainException('REVIEW: destination payment notice scope differs');
+    }
+
+    private static function cents(mixed $value):int
+    {
+        if ((!is_string($value)&&!is_int($value))
+            ||preg_match('/^(0|[1-9][0-9]{0,9})(?:\.([0-9]{1,2}))?$/D',(string)$value,$m)!==1)
+            throw new \DomainException('REVIEW: destination payment projection unavailable');
+        return (int)$m[1]*100+(int)str_pad($m[2]??'',2,'0');
+    }
+
+    public static function issueLocked(PDO $sif,PDO $web,array $context,array $request,array $config):string
+    {
+        self::assertScope($context,$request);
+        if (getenv('SIF_ENV')!=='development'||$sif===$web||!$sif->inTransaction()||!$web->inTransaction()
+            ||$sif->query('SELECT DATABASE()')->fetchColumn()!=='sif_dev'
+            ||$web->query('SELECT DATABASE()')->fetchColumn()!=='web_dev')
+            throw new \LogicException('Owning DEV transactions required');
+        // #2198 canonical gates and #2179 recipient + rotation controls.
+        // Old branches must not fall back to an unversioned invitation.
+        if (!is_callable([HistoricalPaymentAccess::class,'assertCanonicalGates'])
+            ||!method_exists(PaymentAccessOtpService::class,'noticeInvitation')
+            ||!method_exists(CoursePaymentContinuationLink::class,'bookmarkableInvitationUrl'))
+            throw new \RuntimeException('Destination invitation dependencies unavailable',503);
+        HistoricalPaymentAccess::assertCanonicalGates('CURS');
+
+        $id=$context['destination'];$idpag=$context['destination_idpag'];
+        $q=$web->prepare('SELECT ID,IDPAG,CORREU,A_PAGAR,PAGAMENT,TIPUS_INSC,TIPUS_DESC,VALID_DESC,
+            `INSC CURS` AS state,DATA_BAIXA FROM inscripcions WHERE IDPAG=? LIMIT 2 FOR UPDATE');
+        if (!$q->execute([$idpag])) throw new \RuntimeException('Destination read unavailable');
+        $rows=$q->fetchAll(PDO::FETCH_ASSOC);
+        $row=$rows[0]??[];
+        if (count($rows)!==1||(string)($row['ID']??'')!==(string)$id
+            ||(string)($row['IDPAG']??'')!==(string)$idpag
+            ||!in_array((string)($row['state']??''),['0','1'],true)
+            ||($row['DATA_BAIXA']??null)!==null||($row['TIPUS_INSC']??null)!=='I'
+            ||!in_array((string)($row['TIPUS_DESC']??''),['0','1','2','5','6','7','8'],true)
+            ||(in_array((string)$row['TIPUS_DESC'],['5','6','7','8'],true)&&(string)$row['VALID_DESC']!=='1')
+            ||(in_array((string)$row['TIPUS_DESC'],['0','1'],true)&&(string)$row['VALID_DESC']==='2')
+            ||self::cents($row['A_PAGAR']??null)!==$context['price_cents']+$context['fee_cents']
+            ||self::cents($row['PAGAMENT']??null)!==$context['destination_paid_cents']
+            ||!filter_var($row['CORREU']??'',FILTER_VALIDATE_EMAIL)
+            ||!hash_equals($request['recipient_sha256'],hash('sha256',strtolower(trim($row['CORREU'])))))
+            throw new \DomainException('REVIEW: destination payment or recipient changed');
+        // The authorized OTP contact must match the academic addressee; a third
+        // party's invitation must follow its separate payer communication flow.
+        $url=(new PaymentAccessOtpService($sif,$web,$config))->noticeInvitation($id,$idpag,$request['recipient_sha256']);
+        if ($url===null) {
+            $url=(new CoursePaymentContinuationLink())->bookmarkableInvitationUrl($web,$idpag,'development');
+        }
+        if (!is_string($url)||!str_starts_with($url,'https://pay-dev.prisma.cat/pagament/#')
+            ||strlen($url)<=strlen('https://pay-dev.prisma.cat/pagament/#')
+            ||preg_match('/[\x00-\x20\\\\]/',$url))
+            throw new \RuntimeException('Destination invitation unavailable',503);
+        return $url;
+    }
+}
