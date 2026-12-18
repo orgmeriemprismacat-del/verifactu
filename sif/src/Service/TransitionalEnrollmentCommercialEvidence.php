@@ -16,7 +16,8 @@ use PDO;
 final class TransitionalEnrollmentCommercialEvidence
 {
     public function __construct(private PDO $web,private \Closure $protectionEvidence,
-        private \Closure $ownershipEvidence) {}
+        private \Closure $ownershipEvidence,
+        private ?\Closure $authorizedCourseChange = null) {}
 
     /** Exact callback contract already consumed by #2181 and #2182. */
     public function __invoke(PDO $sif,int $enrollment,array $roots,?int $destination=null):array
@@ -33,10 +34,17 @@ final class TransitionalEnrollmentCommercialEvidence
         $source=$rows[$enrollment];$target=$destination===null?null:$rows[$destination];
         $protection=($this->protectionEvidence)($sif,$this->web,$source);
         $protected=self::protectedAmount($source,is_array($protection)?$protection:[]);
+        // Only a trusted server-side producer may authorize the exception.
+        // Never derive this decision from the ownership proof or HTTP payload.
+        $courseChange=$target!==null && $this->authorizedCourseChange!==null
+            && ($this->authorizedCourseChange)($sif,$this->web,$source,$target)===true;
         $verified=[];$ownerKeys=[];
         foreach ($roots as $lot=>$root) {
             $proof=($this->ownershipEvidence)($sif,$this->web,$lot,$root,$source,$target);
-            $owner=self::verifiedOwner($lot,$root,$source,$target,is_array($proof)?$proof:[]);
+            $proof=is_array($proof)?$proof:[];
+            $owner=$courseChange
+                ?self::verifiedEconomicOwner($lot,$root,$source,$target,$proof)
+                :self::verifiedOwner($lot,$root,$source,$target,$proof);
             $verified[$lot]=$owner!==null;
             if ($owner!==null) $ownerKeys[$owner]=true;
         }
