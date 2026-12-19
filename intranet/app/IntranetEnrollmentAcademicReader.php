@@ -79,8 +79,14 @@ final class IntranetEnrollmentAcademicReader
         $web = new LegacyConnexioWeb();
         $web->connectarBD();
         try {
-            $enrollments = self::rows($web, self::ENROLLMENT_SQL, 'is', [$id, $dni]);
-            if (count($enrollments) !== 1) throw new RuntimeException('Matrícula no trobada per a aquest alumne', 404);
+            $sql=self::ENROLLMENT_SQL;
+            if (getenv('INTRA_STUDENT_HUMAN_NOTES_DEV')==='1') {
+                $sql=str_replace(' FROM inscripcions',', OBSERVACIONS_HUMANES FROM inscripcions',$sql);
+            }
+            $enrollments = self::rows($web, $sql, 'is', [$id, $dni]);
+            if (count($enrollments) !== 1 || (string)$enrollments[0]['DNI'] !== $dni) {
+                throw new RuntimeException('Matrícula no trobada per a aquest alumne', 404);
+            }
             $e = $enrollments[0];
             $code = $e['ANY'] . $e['CURS'] . $e['MES'];
             $courses = self::rows($web, self::COURSE_SQL, 'ss', [$code, $e['Grup']]);
@@ -308,6 +314,9 @@ final class IntranetEnrollmentAcademicReader
             'COMENTARIS' => 'COMENTARIS', 'BAIXA [DATA]' => 'DATA_BAIXA', 'BAIXA [MOTIU]' => 'MOTIU_BAIXA',
             'BAIXA [QUI]' => 'QUI_BAIXA',
         ];
+        if (array_key_exists('OBSERVACIONS_HUMANES',$e)) {
+            $fields['OBSERVACIONS HUMANES'] = 'OBSERVACIONS_HUMANES';
+        }
         $values = [];
         foreach ($fields as $label => $key) {
             $values[$label] = $key === 'GENERAT'
@@ -317,11 +326,14 @@ final class IntranetEnrollmentAcademicReader
         }
         $html .= self::section('prisma-academic-enrollment', 'Dades personals', $values,
             '<button type="button" class="btn btn-outline-primary prisma-edit-enrollment" style="display:none">'
-            . '<i class="material-icons" aria-hidden="true">edit</i> Edita les dades personals</button>', [
+            . '<i class="material-icons" aria-hidden="true">edit</i> Edita les dades personals</button>'
+            . (array_key_exists('OBSERVACIONS_HUMANES',$e)
+                ? '<p class="small text-muted">Les observacions humanes es desen separadament. Els registres originals amb marcadors tècnics es conserven íntegres.</p>' : ''), [
                 'NOM' => 'nom', 'COGNOMS' => 'cognoms', 'TELÈFON' => 'telefon',
                 'ADREÇA' => 'adreca', 'CODI POSTAL' => 'cp', 'POBLACIÓ' => 'poblacio',
                 'TREBALLA A' => 'perfil', 'TITULACIÓ' => 'titulacio',
                 'OBSERVACIONS' => 'observacions', 'COMENTARIS' => 'comentaris',
+                'OBSERVACIONS HUMANES' => 'observacions_humanes',
             ]);
         return $html . ($paymentHtml ?? ('<div class="my-3 border rounded p-3 text-start" id="prisma-academic-payment-pending">'
             . '<p class="titol-apartat">Dades pagament</p><p class="mb-0">Apartat pendent d’adaptació al nou sistema de pagament.</p></div>'));
@@ -335,7 +347,7 @@ final class IntranetEnrollmentAcademicReader
         return match ($raw) {
             '0' => '0 · No generat',
             '1' => '1 · Generat',
-            '2' => '2 · Estat especial (significat pendent de validar al circuit original)',
+            '2' => '2 · Estat especial (bloqueja canvis de curs i baixes; significat exacte pendent de validar)',
             default => $raw === '' ? 'Sense valor' : $raw . ' · Valor desconegut',
         };
     }

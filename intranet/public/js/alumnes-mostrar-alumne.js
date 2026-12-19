@@ -591,7 +591,7 @@
                     var generalId = Object.prototype.hasOwnProperty.call(personalGeneralFields, key) ? personalGeneralFields[key] : '';
                     if (scope === 'payment') {
                         if (key !== 'pag_observacions' && key !== 'reclamat' && key !== 'data_reclamacio') return;
-                    } else if (!generalId && !(scope === 'enrollment' && (key === 'observacions' || key === 'comentaris'))) return;
+                    } else if (!generalId && !(scope === 'enrollment' && (key === 'observacions' || key === 'comentaris' || key === 'observacions_humanes'))) return;
                     if (!field.editable || (field.value !== null && typeof field.value !== 'string')) { unavailable += 1; return; }
                     var target = context.section.find('#' + (scope === 'general' ? generalId : (scope === 'payment' ? 'prisma-payment-field-' : 'prisma-academic-field-') + key));
                     if (target.length !== 1) { unavailable += 1; return; }

@@ -30,15 +30,21 @@ final class CourseOutcomeWriter {
     public static function canChange(string $mode,string $grade): bool {
         return ($mode==='superat' && $grade==='failed') || ($mode==='no-superat' && $grade==='passed');
     }
+    /** Once generated or actually issued, only the dedicated certificate correction process may change it. */
+    public const UNISSUED_GUARD = "AND i.GENERAT=0 AND (i.`OBS CERT` IS NULL OR TRIM(i.`OBS CERT`)='')";
+    public static function canCorrect(array $row): bool {
+        return array_key_exists('GENERAT',$row) && (string)$row['GENERAT']==='0'
+            && array_key_exists('OBS_CERT',$row) && trim((string)$row['OBS_CERT'])==='';
+    }
     public static function apply(int $id,array $filters): void {
         if (!self::enabled()) throw new RuntimeException('WRITER_DISABLED',503);
         $rows=CourseOutcomeReader::search($filters,$id);
-        if (count($rows)!==1 || !self::canChange($filters[3],$rows[0]['grade'])) throw new RuntimeException('STALE_OR_GRADE',409);
+        if (count($rows)!==1 || !self::canCorrect($rows[0]) || !self::canChange($filters[3],$rows[0]['grade'])) throw new RuntimeException('STALE_OR_GRADE',409);
         $row=$rows[0]; $desired=$filters[3]==='superat'?'no aprovat':'';
         $db=self::connect();
         $db->beginTransaction();
         try {
-            $sql="UPDATE inscripcions i SET CERTIFICAT=? WHERE i.ID=? AND i.ANY=? AND i.MES=? AND i.CURS=? AND i.Grup=? AND BINARY i.USUARI=BINARY ? AND i.`INSC CURS`='1' AND i.CURS NOT LIKE '%0%' AND i.correu_curs_superat=0 AND (BINARY i.CERTIFICAT <=> BINARY ?) AND ".CourseOutcomeReader::predicate($filters[3])." ".CourseOutcomeReader::GUARD;
+            $sql="UPDATE inscripcions i SET CERTIFICAT=? WHERE i.ID=? AND i.ANY=? AND i.MES=? AND i.CURS=? AND i.Grup=? AND BINARY i.USUARI=BINARY ? AND i.`INSC CURS`='1' AND i.CURS NOT LIKE '%0%' AND i.correu_curs_superat=0 AND (BINARY i.CERTIFICAT <=> BINARY ?) AND ".CourseOutcomeReader::predicate($filters[3])." ".CourseOutcomeReader::GUARD." ".self::UNISSUED_GUARD;
             $stmt=$db->prepare($sql);
             $stmt->execute([$desired,$id,$row['ANY'],$row['MES'],$row['CURS'],$row['Grup'],$row['USUARI'],$row['CERTIFICAT']]);
             if ($stmt->rowCount()!==1) throw new RuntimeException('STALE',409);

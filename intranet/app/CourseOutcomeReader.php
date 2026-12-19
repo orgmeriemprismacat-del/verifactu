@@ -63,7 +63,7 @@ final class CourseOutcomeReader {
     }
     private static function candidates(mysqli $db,array $filters,?int $id=null): array {
         [$y,$m,$h,$mode]=$filters;
-        $sql="SELECT i.ID,i.ANY,i.MES,i.CURS,i.Grup,i.NOM,i.COGNOMS,i.OBSERVACIONS,i.`OBS CERT` AS OBS_CERT,i.CERTIFICAT,i.USUARI,i.TIPUS_INSC,i.A_PAGAR,i.PAGAMENT,i.ENTITAT,
+        $sql="SELECT i.ID,i.ANY,i.MES,i.CURS,i.Grup,i.NOM,i.COGNOMS,i.OBSERVACIONS,i.`OBS CERT` AS OBS_CERT,i.CERTIFICAT,i.GENERAT,i.USUARI,i.TIPUS_INSC,i.A_PAGAR,i.PAGAMENT,i.ENTITAT,
             (SELECT MIN(c.NOM_CURS) FROM curs c WHERE c.ANY=i.ANY AND c.MES=i.MES AND c.CURS=i.CURS AND c.HORES=?) AS TITOL
             FROM inscripcions i WHERE i.ANY=? AND i.MES=? AND i.`INSC CURS`='1' AND i.CURS NOT LIKE '%0%' AND i.correu_curs_superat=0 AND ".self::predicate($mode)." ".self::GUARD."
             AND EXISTS (SELECT 1 FROM curs c WHERE c.ANY=i.ANY AND c.MES=i.MES AND c.CURS=i.CURS AND c.HORES=?)";

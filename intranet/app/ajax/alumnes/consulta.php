@@ -158,7 +158,8 @@ try {
                 require_once $root.'/app/IntranetPaymentNoteAudit.php';
                 IntranetPaymentNoteAudit::save($actor,$id,$dni,$input['changes']);
             } else {
-                IntranetStudentPersonalEditor::save($input['scope'], $id, $dni, $input['changes']);
+                require_once $root . '/app/IntranetStudentEditAudit.php';
+                IntranetStudentEditAudit::save($actor, $input['scope'], $id, $dni, $input['changes']);
             }
             $renderJson(['ok' => true]);
             return;

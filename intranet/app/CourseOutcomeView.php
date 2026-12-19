@@ -35,7 +35,7 @@ final class CourseOutcomeView {
             if (isset($r['course'],$r['user']) && in_array($host,['moodle','antic'],true)) {
                 $links=' · Curs '.(int)$r['course'].' / usuari '.(int)$r['user'];
             }
-            $btn=$canWrite && CourseOutcomeWriter::canChange($filters[3],$grade)?'<button type="button" class="boto-blau course-outcome-change" data-id="'.(int)$r['ID'].'">'.($filters[3]==='superat'?'Marcar no superat':'Marcar superat').'</button>':'—';
+            $btn=$canWrite && CourseOutcomeWriter::canCorrect($r) && CourseOutcomeWriter::canChange($filters[3],$grade)?'<button type="button" class="boto-blau course-outcome-change" data-id="'.(int)$r['ID'].'">'.($filters[3]==='superat'?'Marcar no superat':'Marcar superat').'</button>':'—';
             $html.='<tr><td>'.$e($r['TIPUS_INSC']).' / '.$e($r['Grup']).'</td><td>'.$e($r['TUTOR']).'</td><td>'.$e($r['NOM'].' '.$r['COGNOMS']).'</td><td>'.$e($r['OBSERVACIONS']).'</td><td>'.$e($debt).'</td><td>'.$e($r['OBS_CERT']).'</td><td>'.$e($campus.$links).'</td><td>'.$e($r['SEGUIMENT']??'').'</td><td>'.$btn.'</td><td><button type="button" disabled>Avisar tutor/a</button>'.($filters[3]==='superat'?'<button type="button" disabled>Avisar alumne/a</button>':'').'</td></tr>';
         }
         return $html.'</tbody></table></div></div></section>';

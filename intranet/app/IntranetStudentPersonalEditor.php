@@ -26,7 +26,11 @@ final class IntranetStudentPersonalEditor
     public static function fields(string $scope): array
     {
         if ($scope === 'general') return array_slice(self::FIELDS, 0, 8, true);
-        if ($scope === 'enrollment') return self::FIELDS;
+        if ($scope === 'enrollment') {
+            return self::FIELDS + (getenv('INTRA_STUDENT_HUMAN_NOTES_DEV') === '1' ? [
+                'observacions_humanes' => ['OBSERVACIONS_HUMANES','Observacions humanes',4000,false,true],
+            ] : []);
+        }
         // #2006: administrative metadata only. Never accept fiscal/monetary fields.
         if ($scope === 'payment') return [
             'pag_observacions' => ['pag_observacions', 'Observacions de pagament', 4000, false, true],
@@ -52,10 +56,11 @@ final class IntranetStudentPersonalEditor
     }
 
     /** Existing purchase/redemption markers are not free-form notes. */
-    private static function technicalObservation(string $column, string $value): bool
+    public static function technicalObservation(string $column, string $value): bool
     {
+        if ($column === 'COMENTARIS') return stripos($value, 'REVISAT DUPLICAT') !== false;
         return in_array($column, ['OBSERVACIONS', 'pag_observacions', 'reclamat'], true) && (
-            preg_match('/(?:^|\s)(?:PACK(?:_[A-Z0-9_]+)?|RID|RH1)\|/i', $value) === 1
+            preg_match('/(?:^|[^A-Z0-9_])(?:PACK(?:_[A-Z0-9_]+)?|RID|RH1)\|/i', $value) === 1
             || stripos($value, 'CURS REGAL') !== false
         );
     }
@@ -103,12 +108,22 @@ final class IntranetStudentPersonalEditor
             . ' OR (newer.DATA_INSC = i.DATA_INSC AND newer.ID > i.ID))';
     }
 
+    /** REGAL can use an opaque redemption code in pag_observacions. */
+    private static function paymentAgreementSafe(): string
+    {
+        return "(UPPER(COALESCE(i.TIPUS_INSC,''))<>'R' AND UPPER(COALESCE(i.`INSC CURS`,''))<>'R'
+            AND UPPER(COALESCE(i.OBSERVACIONS,'')) NOT LIKE '%CURS REGAL%'
+            AND NOT EXISTS (SELECT 1 FROM regal g WHERE g.USAT=i.ID
+                OR BINARY g.CODI=BINARY NULLIF(i.pag_observacions,'')))";
+    }
+
     public static function snapshotSql(string $scope): string
     {
         $columns = array_map(static fn (array $f): string => 'i.' . chr(96) . $f[0] . chr(96), self::fields($scope));
+        if ($scope === 'payment') $columns[] = 'CASE WHEN '.self::paymentAgreementSafe().' THEN 1 ELSE 0 END';
         return 'SELECT i.ID, ' . implode(', ', $columns) . ' FROM inscripcions i'
             . ($scope === 'general' ? self::latestJoin() : '')
-            . ' WHERE i.ID = ? AND i.DNI = ?'
+            . ' WHERE i.ID = ? AND BINARY i.DNI = BINARY ?'
             . ($scope === 'general' ? ' AND newer.ID IS NULL' : '') . ' LIMIT 2';
     }
 
@@ -119,7 +134,7 @@ final class IntranetStudentPersonalEditor
         if ($changes === [] || count($changes) > count($fields) || array_is_list($changes)) {
             throw new RuntimeException('Canvis invàlids', 422);
         }
-        $sets = $conditions = $newValues = $oldValues = [];
+        $sets = $conditions = $newValues = $oldValues = $audit = [];
         foreach ($changes as $key => $change) {
             if (!isset($fields[$key]) || !is_array($change) || count($change) !== 2
                 || !array_key_exists('old', $change) || !array_key_exists('value', $change)) {
@@ -135,14 +150,16 @@ final class IntranetStudentPersonalEditor
             $conditions[] = '(BINARY CONVERT(' . $column . ' USING utf8mb4) <=> BINARY ?)';
             $newValues[] = $value;
             $oldValues[] = $old;
+            $audit[$key] = ['old'=>$old, 'value'=>$value];
         }
         if ($sets === []) throw new RuntimeException('No hi ha canvis per desar', 422);
+        if ($scope === 'payment' && isset($audit['pag_observacions'])) $conditions[] = self::paymentAgreementSafe();
         $sql = 'UPDATE inscripcions i' . ($scope === 'general' ? self::latestJoin() : '')
-            . ' SET ' . implode(', ', $sets) . ' WHERE i.ID = ? AND i.DNI = ?'
+            . ' SET ' . implode(', ', $sets) . ' WHERE i.ID = ? AND BINARY i.DNI = BINARY ?'
             . ($scope === 'general' ? ' AND newer.ID IS NULL' : '')
             . ' AND ' . implode(' AND ', $conditions);
         return ['sql' => $sql, 'types' => str_repeat('s', count($sets)) . 'is' . str_repeat('s', count($sets)),
-            'params' => array_merge($newValues, [$id, $dni], $oldValues)];
+            'params' => array_merge($newValues, [$id, $dni], $oldValues), 'audit'=>$audit];
     }
 
     public static function snapshot(string $scope, int $id, string $dni): array
@@ -158,7 +175,7 @@ final class IntranetStudentPersonalEditor
                     throw new RuntimeException('Edició no disponible', 503);
                 }
                 if ($stmt->num_rows !== 1) throw new RuntimeException('La matrícula ha canviat. Torna a consultar l’alumne.', 409);
-                $row = array_fill(0, count($fields) + 1, null);
+                $row = array_fill(0, count($fields) + 1 + ($scope==='payment'?1:0), null);
                 $bindings = [];
                 foreach ($row as &$v) $bindings[] = &$v;
                 unset($v);
@@ -172,6 +189,7 @@ final class IntranetStudentPersonalEditor
                     $value = $value === null ? null : (string) $value;
                     $editable = $value === null || (self::supported($value, $field[2], $field[4])
                         && !self::technicalObservation($field[0], $value));
+                    if ($key === 'pag_observacions' && (string)$row[count($fields)+1] !== '1') $editable = false;
                     if ($key === 'data_reclamacio') {
                         try {
                             self::claimDate($value, true);

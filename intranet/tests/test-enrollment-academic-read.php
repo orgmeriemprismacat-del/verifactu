@@ -60,4 +60,9 @@ $five = IntranetEnrollmentAcademicReader::render($e,$course,[],12,
     ['status'=>'ready','course_id'=>'42','user_id'=>'77','intranet_code'=>'2026C0111A']);
 $check(substr_count($five,'<a class="btn btn-outline-primary"')===5 &&
     str_contains($five,'href="/curs/mostrar-curs/#/2026C0111A"'),'Five links only with authorized course code');
+$e['OBSERVACIONS_HUMANES']='Nota humana <prova>';
+$e['OBSERVACIONS']='CURS REGAL PACK|21';
+$notes=IntranetEnrollmentAcademicReader::render($e,$course,[],12);
+$check(str_contains($notes,'CURS REGAL PACK|21')&&str_contains($notes,'Nota humana &lt;prova&gt;')
+    &&str_contains($notes,'prisma-academic-field-observacions_humanes'),'Human and technical notes displayed separately');
 echo 'ENROLLMENT_ACADEMIC_READ: ' . $checks . ' PASS (rendering and SQL contract; no DB)' . PHP_EOL;
