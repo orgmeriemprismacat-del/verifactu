@@ -783,6 +783,10 @@ final class PaymentAccessOtpService
                 $extra['payer_order']=$claims['idpag'];
             }
         }
+        if ($claims['source']==='CURS' && AcademicIdentityCheckoutFence::enabled()) {
+            $extra['academic_identity']=AcademicIdentityCheckoutFence::proof(
+                $claims['id_insc'],$claims['idpag'],$contact['academic_revision']??null);
+        }
         return $extra+[
             'name' => $contact['name'], 'document' => $contact['document'],
             'email' => $contact['email'], 'kind' => $contact['kind'],

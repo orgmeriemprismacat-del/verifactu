@@ -876,7 +876,8 @@
                                 approved={command:$.extend({},command,{ticket:reply.ticket}),current:reply.proposed};
                                 reviewed.text('Document: '+reply.proposed.dni+' · Correu: '+(reply.proposed.correu||'—')).show();
                                 save.show();
-                                report('Proposta validada pel servidor. Confirma la correcció; caduca en cinc minuts.');
+                                report('Proposta validada pel servidor. Confirma la correcció; caduca en cinc minuts.'
+                                    +(reply.requires_pay_otp===true?' Caldrà tornar a verificar l’accés PAY i revisar les dades fiscals.':''));
                                 return;
                             }
                             var labels={DOCUMENT_DESTI_EXISTENT:'El document ja consta en una altra matrícula.',

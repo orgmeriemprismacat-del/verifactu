@@ -11,9 +11,9 @@ assert(w.includes("getenv('SIF_ENV') === 'development'")&&w.includes("getenv('IN
 assert(w.includes("getenv('SIF_PAYMENT_ACADEMIC_REVISION_ENABLED') === '1'")&&w.includes("!== 'web_dev'"));
 assert(w.includes("PDO::ATTR_PERSISTENT => false")&&w.includes("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ"));
 assert(w.indexOf("'uc130:admission:'")<w.indexOf("'prisma:payment-otp:'")&&w.indexOf("'prisma:payment-otp:'")<w.indexOf("'sif:uc014:course:'")&&w.indexOf("'sif:uc014:course:'")<w.indexOf('$db->beginTransaction()'));
-assert(w.includes("SELECT * FROM inscripcions WHERE ID=? FOR UPDATE")&&w.includes('!self::eligible($rows[0])'));
-assert(w.includes("!self::zero($row[$column] ?? null)")&&w.includes("'IDPAG','A_PAGAR','PAGAMENT','usuari'"));
-assert(w.includes("AND IDPAG=0")&&w.includes('BINARY DNI=BINARY ?')&&w.includes('ACADEMIC_IDENTITY_REVISION=?'));
+assert(w.includes("SELECT * FROM inscripcions WHERE ID=? FOR UPDATE")&&w.includes('!self::eligible($rows[0],self::positiveEnabled())'));
+assert(w.includes("!self::zero($row[$column] ?? null)")&&w.includes("'PAGAMENT','usuari','TIPUS_DESC'"));
+assert(w.includes("AND IDPAG=?")&&w.includes('BINARY DNI=BINARY ?')&&w.includes('ACADEMIC_IDENTITY_REVISION=?'));
 assert((w.match(/UPDATE inscripcions SET/g)||[]).length===1&&w.includes('UPDATE inscripcions SET DNI=?, CORREU=?'));
 assert(w.includes('FOR SHARE')&&w.includes("!== 'InnoDB'")&&w.includes("'intra_dev','uc130_membership'"));
 for(const name of ['payment_access_contact','payment_access_audit','payment_access_challenge','course_payer_event','course_payer_v2','fact_rels','factura_linia','commercial_operation','course_change_event','enrollment_payment_flow_lock','recent_titulat','regal','promocions','aobservacions'])assert(w.includes(name));

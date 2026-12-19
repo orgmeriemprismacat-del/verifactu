@@ -21,6 +21,14 @@ foreach (['IDPAG'=>'20','A_PAGAR'=>'1.00','PAGAMENT'=>'0.01','usuari'=>'12','TIP
     $changed=$row;$changed[$k]=$v;
     checkIdentity(!IntranetStudentIdentityWriter::eligible($changed),'reject '.$k);
 }
+$pending=$row;$pending['IDPAG']='1234';$pending['A_PAGAR']='37.50';$pending['enviat_correu_confirmacio']='1';
+checkIdentity(!IntranetStudentIdentityWriter::eligible($pending),'positive IDPAG without cutover proof');
+checkIdentity(IntranetStudentIdentityWriter::eligible($pending,true),'ordinary unpaid positive IDPAG');
+foreach (['PAGAMENT'=>'0.01','TIPUS_DESC'=>'4','TIPUS_INSC'=>'P','usuari'=>'12',
+    'FACTURA_RELACIONADA'=>'42','INSC CURS'=>'1','IDPAG'=>'-1','A_PAGAR'=>'-3.00'] as $k=>$v) {
+    $changed=$pending;$changed[$k]=$v;
+    checkIdentity(!IntranetStudentIdentityWriter::eligible($changed,true),'positive rejects '.$k);
+}
 $missing=$row;unset($missing['CERTIFICAT']);
 checkIdentity(!IntranetStudentIdentityWriter::eligible($missing),'missing column is not empty');
 $old=getenv('INTRA_ACADEMIC_IDENTITY_AUDIT_KEY');

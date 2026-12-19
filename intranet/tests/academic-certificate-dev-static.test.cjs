@@ -109,7 +109,7 @@ check(js.includes("url: '/ajax/alumnes/certificat.php?action=preview'") &&
 check(js.includes("id_insc: String(id), tipus: type, dni:context.dni"), 'only validated enrollment/type/DNI inputs');
 check(js.includes("URL.createObjectURL(blob)") && js.includes("URL.revokeObjectURL(url)"), 'memory only browser download');
 check(js.includes("modalConsultaCertificat") && !js.includes("mostrarCertificat.php"), 'original modal, not old GET writer');
-check(page.includes('ver=qa-20261219-07'), 'cache-busted JS');
+check(page.includes('ver=qa-20261219-08'), 'cache-busted JS');
 check(!controller.includes('SIF_INTERNAL') && !service.includes('SIF_INTERNAL'), 'academic only, no fiscal writes');
 new Function(js);
 console.log('ACADEMIC CERTIFICATE STATIC: ' + passed + ' PASS / 0 FAIL (no HTTP/DB/actual PDF)');

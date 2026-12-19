@@ -2,9 +2,9 @@
 declare(strict_types=1);
 
 /**
- * #2023 first transactional candidate. Only isolated, not-yet-associated
- * zero-IDPAG registrations. Positive IDPAG, fiscal, commercial, Moodle and
- * historical identities must use a later, separately approved coordinator.
+ * #2023 transactional candidate for ordinary, unpaid WEB registrations.
+ * Positive independent IDPAG uses the same canonical PAY revision fence.
+ * No fiscal/commercial/Moodle relationship is rewritten.
  *
  * One dedicated, non-persistent MySQL connection across the three DEV schemas.
  * Never grant writes on SIF/INTRA or reuse shared legacy writer credentials.
@@ -74,10 +74,21 @@ final class IntranetStudentIdentityWriter
     }
 
     /** Server-side precondition only; never recompute a course price. */
-    public static function eligible(array $row): bool
+    public static function eligible(array $row, bool $positiveAllowed = false): bool
     {
-        foreach (['IDPAG','A_PAGAR','PAGAMENT','usuari','TIPUS_DESC','GENERAT',
-            'FRACCIONAT','INSC_MAILING','enviat_correu_confirmacio','correu_pendent_inici',
+        $idpag=$row['IDPAG']??null;
+        $amount=$row['A_PAGAR']??null;
+        if (!is_string($idpag) || !preg_match('/^(?:0|[1-9][0-9]{0,9})$/D',$idpag)
+            || (int)$idpag>2147483647 || !is_string($amount)
+            || preg_match('/^[0-9]{1,10}(?:[.]\d{1,2})?$/D',$amount)!==1
+            || ($idpag==='0' ? !self::zero($amount) : !$positiveAllowed)) return false;
+        // A PAY invitation/registration confirmation can already have been
+        // sent. Its historical notification flag is preserved; OTP is
+        // required anew, not assumed from the old URL or fresh capability.
+        if (!in_array($row['enviat_correu_confirmacio']??null,
+            $idpag==='0'?['0']:['0','1'],true)) return false;
+        foreach (['PAGAMENT','usuari','TIPUS_DESC','GENERAT',
+            'FRACCIONAT','INSC_MAILING','correu_pendent_inici',
             'correu_pendent_inici_gen','correu_curs_superat','correu_info_certificat'] as $column) {
             if (!self::zero($row[$column] ?? null)) return false;
         }
@@ -114,35 +125,77 @@ final class IntranetStudentIdentityWriter
 
     /** Check known reference families on the same connection/transaction.
      * Unknown physical schema is an error, never a successful empty read. */
+    private static function positiveEnabled(): bool
+    {
+        return getenv('SIF_PAYMENT_ACCESS_OTP_ENABLED')==='1'
+            && filter_var(getenv('SIF_REDSYS_COURSE_CUTOVER_ENABLED')?:'0',FILTER_VALIDATE_BOOLEAN)
+            && filter_var(getenv('SIF_REDSYS_COURSE_LEGACY_DRAIN_CONFIRMED')?:'0',FILTER_VALIDATE_BOOLEAN);
+    }
+
     private static function assertNoReferences(PDO $db, int $id, array $row, array $change): void
     {
         $docs = [$row['DNI'], $change['dni']];
         $emails = [$row['CORREU'], $change['correu']];
+        $idpag=(string)$row['IDPAG'];
+        $documentChange=$row['DNI']!==$change['dni'];
         $checks = [
-            ['web_dev','inscripcions','ID<>? AND (DNI IN (?,?) OR (CORREU<>\'\' AND CORREU IN (?,?)))',
-                [$id,...$docs,...$emails]],
-            ['web_dev','aobservacions','dni IN (?,?)',$docs],
+            // An email-only edit never moves or merges the rest of the
+            // academic history. Other rows of THIS document remain intact.
+            ['web_dev','inscripcions',$documentChange
+                ? 'ID<>? AND (DNI IN (?,?) OR (CORREU<>\'\' AND CORREU IN (?,?)))'
+                : 'ID<>? AND DNI<>? AND CORREU<>\'\' AND CORREU IN (?,?)',
+                $documentChange?[$id,...$docs,...$emails]:[$id,$row['DNI'],...$emails]],
             ['web_dev','inscripcions_reptes','DNI IN (?,?) OR CORREU IN (?,?)',[...$docs,...$emails]],
-            ['web_dev','promocions','DNI IN (?,?)',$docs],
-            ['web_dev','factures','cif IN (?,?)',$docs],
             ['web_dev','respGrups','DNI IN (?,?) OR CORREU IN (?,?)',[...$docs,...$emails]],
             ['web_dev','regal','USAT=? OR NIFC IN (?,?) OR MAILC IN (?,?)',[$id,...$docs,...$emails]],
             ['web_dev','recent_titulat','ID_INSC=?',[$id]],
             ['web_dev','intra_course_terms','enrollment_id=?',[$id]],
-            ['sif_dev','payment_access_contact','ID_INSC=?',[$id]],
-            ['sif_dev','payment_access_challenge','ID_INSC=?',[$id]],
-            ['sif_dev','payment_access_audit','ID_INSC=?',[$id]],
             ['sif_dev','course_payer_event','enrollment_id=?',[$id]],
             ['sif_dev','course_payer_v2','enrollment_id=?',[$id]],
             ['sif_dev','enrollment_payment_flow_lock','SOURCE_ID=?',[(string)$id]],
+            ['sif_dev','enrollment_fund_movement','ID_INSC_ORIGEN=? OR ID_INSC_DESTI=?',[$id,$id]],
+            ['sif_dev','credit_balance','(HOLDER_TYPE IN (\'INSCRIPCIO\',\'ENROLLMENT\') AND HOLDER_ID=?)
+                OR (SOURCE_TYPE IN (\'INSCRIPCIO\',\'ENROLLMENT\') AND SOURCE_ID=?)',[(string)$id,(string)$id]],
             ['sif_dev','payment_link_source_block','SOURCE_TYPE IN (\'CURS\',\'TALLER\') AND SOURCE_ID=?',[(string)$id]],
             ['sif_dev','redsys_payment_intent','SOURCE_TYPE IN (\'CURS\',\'TALLER\') AND SOURCE_ID=?',[(string)$id]],
             ['sif_dev','fact_rels','SOURCE_TYPE IN (\'INSCRIPCIO\',\'ENROLLMENT\') AND SOURCE_ID=?',[(string)$id]],
             ['sif_dev','factura_linia','SOURCE_TYPE IN (\'INSCRIPCIO\',\'ENROLLMENT\') AND SOURCE_ID=?',[(string)$id]],
             ['sif_dev','commercial_operation','SOURCE_ID=?',[(string)$id]],
             ['sif_dev','course_change_event','SOURCE_ENROLLMENT_ID=? OR TARGET_ENROLLMENT_ID=?',[$id,$id]],
+            ['sif_dev','enrollment_cancellation_case','ENROLLMENT_ID=?',[$id]],
+            ['sif_dev','pending_refund_lot','enrollment_id=?',[$id]],
             ['intra_dev','uc130_membership','source_system=\'WEB\' AND enrollment_id=?',[$id]],
         ];
+        if ($documentChange) {
+            $checks[]=['web_dev','aobservacions','dni IN (?,?)',$docs];
+            $checks[]=['web_dev','promocions','DNI IN (?,?)',$docs];
+            $checks[]=['web_dev','factures','cif IN (?,?)',$docs];
+            $checks[]=['sif_dev','credit_balance','HOLDER_NIF_CIF IN (?,?)',$docs];
+        }
+        if ($idpag!=='0') {
+            // A single canonical IDPAG, not a PACK/GRUP or another enrollment.
+            $checks[]=['web_dev','inscripcions','IDPAG=? AND ID<>?',[$idpag,$id]];
+            $checks[]=['web_dev','respGrups','IDPAG=?',[$idpag]];
+            $checks[]=['sif_dev','redsys_payment_intent','IDPAG=?',[$idpag]];
+            $checks[]=['sif_dev','payment_transaction','IDPAG=?',[$idpag]];
+            $checks[]=['sif_dev','course_payer_event','idpag=?',[$idpag]];
+            $checks[]=['sif_dev','course_payer_v2','idpag=?',[$idpag]];
+            $checks[]=['sif_dev','payment_link_source_block','IDPAG=?',[$idpag]];
+            // Prior OTP and separately appointed contacts are not financial
+            // allocations. Keep them intact, admit only exact CURS scope.
+            // Any cross-source/orphan identity history is a conflict.
+            foreach (['payment_access_contact','payment_access_challenge','payment_access_audit',
+                'payment_confirmation_session_redeem'] as $table) {
+                $checks[]=['sif_dev',$table,
+                    '(ID_INSC=? OR IDPAG=?) AND NOT (SOURCE_TYPE <=> \'CURS\' AND ID_INSC <=> ? AND IDPAG <=> ?)',
+                    [$id,$idpag,$id,$idpag]];
+            }
+        } else {
+            foreach (['payment_access_contact','payment_access_challenge','payment_access_audit',
+                'payment_confirmation_session_redeem'] as $table) {
+                $checks[]=['sif_dev',$table,'ID_INSC=?',[$id]];
+            }
+        }
         foreach ($checks as [$schema,$table,$where,$args]) {
             self::assertInnoDb($db,$schema,$table);
             if (self::query($db,"SELECT 1 FROM `$schema`.`$table` WHERE $where LIMIT 1 FOR SHARE",$args)->fetchColumn() !== false) {
@@ -196,11 +249,19 @@ final class IntranetStudentIdentityWriter
             self::assertInnoDb($db,'web_dev','inscripcions');
             self::assertInnoDb($db,'web_dev','academic_identity_correction_audit');
             $rows = self::query($db,'SELECT * FROM inscripcions WHERE ID=? FOR UPDATE',[$id])->fetchAll(PDO::FETCH_ASSOC);
-            if (count($rows)!==1 || $rows[0]['DNI']!==$dni || !self::eligible($rows[0])) {
+            if (count($rows)!==1 || $rows[0]['DNI']!==$dni || !self::eligible($rows[0],self::positiveEnabled())) {
                 throw new RuntimeException('Aquesta matrícula requereix conciliació d’identitat o PAY.',409);
             }
             $row = $rows[0];
             $revision = self::revision($row);
+            if ($scope==='general') {
+                // Use a current locking read, not a RR snapshot, because an
+                // email-only correction may coexist with earlier enrollments.
+                // Keep the latest matching document range until COMMIT.
+                $latest=self::query($db,'SELECT ID FROM inscripcions WHERE DNI=?
+                    ORDER BY DATA_INSC DESC,ID DESC LIMIT 1 FOR SHARE',[$dni])->fetchColumn();
+                if ((string)$latest!==(string)$id) throw new RuntimeException('La fitxa general ha canviat.',409);
+            }
             $anchor = self::query($db,IntranetStudentIdentityEditor::snapshotSql($scope),[$id,$dni])->fetchAll(PDO::FETCH_ASSOC);
             if (count($anchor)!==1) throw new RuntimeException('La fitxa general ha canviat.',409);
             $columns = self::query($db,"SELECT COLUMN_NAME, CHARACTER_MAXIMUM_LENGTH
@@ -213,12 +274,13 @@ final class IntranetStudentIdentityWriter
             }
             $change = IntranetStudentIdentityEditor::validate($row,$expected,$proposed,$caps);
             self::assertNoReferences($db,$id,$row,$change);
-            $command = [$scope,$id,$actor,$expected['dni'],$expected['correu'],
+            $command = [$scope,$id,$row['IDPAG'],$actor,$expected['dni'],$expected['correu'],
                 $change['dni'],$change['correu'],$reason];
             if ($ticket===null) {
                 $issued = self::ticket($revision,time()+300,$command);
                 $db->rollBack(); // a preview never creates a durable change
-                return ['can_save'=>true,'ticket'=>$issued,'proposed'=>$change,'blockers'=>[]];
+                return ['can_save'=>true,'ticket'=>$issued,'proposed'=>$change,'blockers'=>[],
+                    'requires_pay_otp'=>$row['IDPAG']!=='0'];
             }
             if (!self::ticketMatches($ticket,$revision,$command,time())) {
                 throw new RuntimeException('La proposta ha caducat o les dades han canviat. Torna-la a revisar.',409);
@@ -227,14 +289,14 @@ final class IntranetStudentIdentityWriter
             // revision; a missing/incorrect trigger causes full rollback.
             $updated = self::query($db,'UPDATE inscripcions SET DNI=?, CORREU=?
                 WHERE ID=? AND BINARY DNI=BINARY ? AND (BINARY CORREU <=> BINARY ?)
-                AND ACADEMIC_IDENTITY_REVISION=? AND IDPAG=0',
-                [$change['dni'],$change['correu'],$id,$expected['dni'],$expected['correu'],$revision]);
+                AND ACADEMIC_IDENTITY_REVISION=? AND IDPAG=?',
+                [$change['dni'],$change['correu'],$id,$expected['dni'],$expected['correu'],$revision,$row['IDPAG']]);
             if ($updated->rowCount()!==1) throw new RuntimeException('La matrícula ha canviat.',409);
             $after = self::query($db,'SELECT i.*,
                 ACADEMIC_IDENTITY_REVISION = CAST(? AS UNSIGNED)+1 AS REVISION_OK
                 FROM inscripcions i WHERE ID=? FOR UPDATE',[$revision,$id])->fetch(PDO::FETCH_ASSOC);
             if (!is_array($after) || $after['DNI']!==$change['dni'] || $after['CORREU']!==$change['correu']
-                || $after['IDPAG']!=='0' || (int)$after['REVISION_OK']!==1) {
+                || $after['IDPAG']!==$row['IDPAG'] || (int)$after['REVISION_OK']!==1) {
                 throw new RuntimeException('No es pot verificar el canvi d’identitat.',503);
             }
             // Detect any unexpected side effect of a WEB trigger on fields,
