@@ -47,14 +47,14 @@ function exercise() {
         $('#prisma-personal-pag_observacions').val('Acord');
         var price = $('.v3-proposal details').first();
         price.find('input').val('80').trigger('input');
-        check(price.text().includes('Indica el motiu'), 'reason');
+        check(price.text().includes('PAY revisarà'), 'server review required');
         price.find('textarea').val('Descompte').trigger('input');
-        check(price.text().includes('10,00 €'), 'excess');
+        check(!price.text().includes('10,00 €'), 'no independent excess estimate');
         price.find('button').click();
         var view = $('.v3-money');
         check(view.length === 1 && view.text().includes('Expedient compartit') &&
             view.text().includes('10,00 €') && !view.text().includes('OTHER'), 'scope');
-        pending.shift().d.resolve({ok:true, fund_movements:[{ID_INSC_ORIGEN:43,ID_INSC_DESTI:44,IMPORT:'OTHER'}]});
+        pending.shift().d.resolve({ok:true, person:{anchor_enrollment_id:42}, fund_movements:[{ID_INSC_ORIGEN:43,ID_INSC_DESTI:44,IMPORT:'OTHER'}]});
         check(!view.text().includes('OTHER'), 'movements');
         view.find('button').first().click();
         check(!$('.v3-money').length && $('#prisma-personal-pag_observacions').val()==='Acord' &&
@@ -69,8 +69,6 @@ function exercise() {
         check(!pending.length, 'unsaved observations blocked');
         $('#prisma-personal-pag_observacions').val('').trigger('input');
         price.find('input').val('100').trigger('input');
-        actions.eq(0).click();
-        check(!pending.length && $('.v3-terms').text().includes('superar'), 'above tariff requires acknowledgement');
         approval.prop('checked',true).trigger('change');
         actions.eq(0).click();
         var preview = pending.shift();
@@ -133,3 +131,4 @@ console.log(`<!doctype html><meta charset="utf-8"><meta name="prisma-refund-summ
 </div></div></div><script>${fs.readFileSync(process.argv[2],'utf8')}</script>
 <script>${src('consulta-pagament-v3.js')}</script><script>${js.slice(0,start)}
 (${exercise.toString()})();}(jQuery));</script>`);
+

@@ -19,6 +19,8 @@
                 context = data;
                 summary.text('Pagador autoritzat · ' + data.payer + (data.email ? ' · ' + data.email : '') +
                     (data.profile && data.profile.invoice ? ' · Facturació · ' + data.profile.company : ''));
+                if (Number.isSafeInteger(data.pending) && data.pending >= 0)
+                    summary.append($('<span class="d-block"></span>').text('Import pendent segons el context del pagador · '+eur(data.pending)));
                 if (data.events && data.events.debt) summary.append($('<span class="d-block"></span>').text('Pendent a càrrec de '+data.events.debt.company));
                 if (data.events && data.events.link) summary.append($('<span class="d-block"></span>').text(data.events.link==='REVOKE'?'Enllaç revocat':'Enllaç amb control de versió'));
                 const delivery=data.delivery||{};
@@ -257,3 +259,4 @@
     }
     root.PrismaPayerV2={mount};
 }(window));
+

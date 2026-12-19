@@ -343,3 +343,25 @@
     .v3-tabs button,.v3-summary div { padding:.4rem; font-size:.83rem; }
     .v3-summary strong { font-size:.9rem; }
 }
+
+/* V12: compact actions and resilient dialog sizing; only within Consulta alumne. */
+#resultats-cerca .v3-actions .prisma-course-change-context { color:#6b429b !important; }
+#resultats-cerca .v3-actions .prisma-cancellation-context { color:#a52b32 !important; }
+#resultats-cerca .v3-actions button:focus-visible,
+#prisma-modal-academic-enrollment button:focus-visible {
+    outline:2px solid #195589; outline-offset:2px;
+}
+#resultats-cerca .v3-actions button:disabled { opacity:.4; cursor:not-allowed; }
+#prisma-modal-academic-enrollment .modal-header { border-bottom:1px solid #dae6ee !important; }
+#prisma-modal-academic-enrollment .v3-money {
+    width:100%; min-width:0; text-align:left; overflow-wrap:anywhere;
+}
+#prisma-modal-academic-enrollment .v3-refund-panel:not(:empty) {
+    border:1px solid #dae6ee; border-radius:.5rem; padding:.75rem; margin:.75rem 0;
+}
+#prisma-modal-academic-enrollment .v3-money ul { padding-left:1.5rem; }
+#prisma-modal-academic-enrollment .v3-summary strong { overflow-wrap:anywhere; }
+@media(max-width:640px) {
+    #prisma-modal-academic-enrollment .modal-dialog { margin:.5rem; }
+    #resultats-cerca .v3-actions button { min-height:32px; min-width:32px; }
+}

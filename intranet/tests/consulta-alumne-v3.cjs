@@ -9,9 +9,9 @@ const page = read('app/pages/alumnes-mostrar-alumne.php');
 const academic = read('app/IntranetEnrollmentAcademicReader.php');
 const payments = read('app/IntranetEnrollmentPaymentReader.php');
 new Function(js);
-assert(page.includes('alumnes-mostrar-alumne.css?ver=3.0-2006'));
+assert(page.includes('alumnes-mostrar-alumne.css?ver=qa-20261219-01'));
 for (const name of ['consulta-pagament-v3.js', 'alumnes-mostrar-alumne.js'])
-    assert(page.includes(name + '?ver=3.7-2006'));
+    assert(page.includes(name + '?ver=qa-20261219-01'));
 for (const id of ['prisma-academic-course','prisma-academic-enrollment','DATA INSC','GENERAT','CERTIFICAT'])
     assert(academic.includes(id) && (id === 'CERTIFICAT' || js.includes(id)));
 for (const key of ['A_PAGAR','PAGAMENT','FRACCIONAT'])
@@ -27,22 +27,23 @@ console.log('Consulta alumne V3: static contracts OK');
 const preview = read('public/js/consulta-pagament-v3.js');
 const root = {};
 new Function('window', preview)(root);
-const {cents, scenario, letter} = root.PrismaPaymentPreview;
+const {cents, euro} = root.PrismaPaymentPreview;
 assert.equal(cents('9,9'),990);
 assert.equal(cents('0'),0);
 for (const invalid of ['-2','1e2','3.345','',null,'1.2.3','1,00 €','<b>']) assert.equal(cents(invalid),null);
-assert.deepEqual(scenario('80','90','90'),{difference:-1000,above:0});
-assert.deepEqual(scenario('90','90','90'),{difference:0,above:0});
-assert.deepEqual(scenario('95,01','30','90'),{difference:6501,above:501});
-assert.equal(scenario('100','0','').above,null);
-assert.equal(scenario('100','','90'),null);
-assert.equal(letter('Curs','',true,6000),'');
-assert.equal(letter('Curs','Acord',true,-1000),'');
-assert.match(letter('Curs','Acord',true,6000),/60,00 €/);
-assert(!letter('Curs','Acord',false,6000).includes('60,00'));
+assert.match(euro(6000),/60,00/);
+assert.equal(root.PrismaPaymentPreview.scenario,undefined,'no independent payment projection');
+assert.equal(root.PrismaPaymentPreview.letter,undefined,'no independently generated reminder');
 assert(!/ajax|fetch\(|\.html\(|localStorage|claim|reclamat|data_reclamacio/.test(preview));
+assert(js.includes('Number.isSafeInteger(r.pending)') && !js.includes('r.price - payload.command.old_paid'));
+const economy = read('public/js/alumnes-mostrar-alumne-economica-sif.js');
+assert(!/Saldo disponible|enrollment_fund_available|active_credit|IMPORT_DISPONIBLE|appendCredits/.test(economy));
+assert(economy.includes('prisma:alumne:invalidated') && economy.includes('requestVersion !== version'));
+assert(economy.includes('anchor_enrollment_id') && economy.includes('conjunt de matrícules autoritzat'));
+assert(!js.includes('projected_difference_without_fee_cents'), 'no fallback independent course estimate');
 assert(js.includes('window.PrismaPaymentPreview.mount'));
 assert(payments.includes('WHERE i.ID=? AND i.DNI=? LIMIT 2'));
 assert(payments.includes("if ($evidence['review'] === [])"));
 assert(page.indexOf('consulta-pagament-v3.js') < page.indexOf('alumnes-mostrar-alumne.js'));
 console.log('Consulta alumne V3: payment preview tests OK');
+

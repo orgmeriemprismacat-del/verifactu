@@ -13,7 +13,7 @@ const handlers = new Map();
 const pending = [];
 const navigations = [];
 const document = {};
-const window = { location: { hash: '', pathname: '/alumnes/mostrar-alumne/', search: '', assign: url => navigations.push(url) }, bootstrap: { Modal: {getOrCreateInstance: () => ({ show() {}, hide() {} })} }, confirm: () => true };
+const window = { location: { hash: '', pathname: '/alumnes/mostrar-alumne/', search: '', assign: url => navigations.push(url) }, bootstrap: { Modal: {getOrCreateInstance: () => ({ show() {}, hide() {} })} }, scrollTo() {}, confirm: () => true };
 const history = {
     replaceState(_state, _title, url) {
         // Real history.replaceState clears the hash when given a pathname.
@@ -59,7 +59,7 @@ function $(key) {
     }
     const name = key === document ? 'document' : String(key);
     const element = {
-        length: values.get(name + ':length') ?? 1,
+        length: values.get(name + ':length') ?? (/payer-v2|v3-preview-source|prisma-refund-summary|tots-cursos table|v3-tabs button|cns-academic-enrollment|regCursos|prisma-academic-course/.test(name) ? 0 : 1),
         on(event, selector, handler) {
             if (typeof selector === 'function') { handler = selector; selector = ''; }
             handlers.set(name + ':' + event + ':' + selector, handler);
@@ -90,13 +90,19 @@ function $(key) {
         toggleClass() { return element; },
         addClass() { return element; },
         removeClass() { return element; },
+        removeAttr() { return element; },
         append() { return element; },
         after() { return element; },
         stop() { return element; },
+        children(selector) { return $(name + ' ' + selector); },
+        each() { return element; },
+        one() { return element; },
+        hasClass() { return false; },
         find(selector) { return $(name + ' ' + selector); },
         filter() { return element; },
         prop() { return element; },
         attr(attribute) {
+            if (attribute === "data-gift-original-title") return "";
             if (name === 'meta[name="csrf-token-alumne-consulta"]' && attribute === 'content')
                 return 'a'.repeat(64);
             return element;
@@ -106,6 +112,7 @@ function $(key) {
     };
     return element;
 }
+$.Event = () => ({isDefaultPrevented: () => false});
 $.extend = (a, b) => Object.assign(a, b);
 $.each = (object, fn) => {
     for (const [key, value] of Object.entries(object)) fn(key, value);
@@ -248,7 +255,7 @@ savePersonal();
 assert.equal(pending.length,beforeStalePersonal,'Stale academic editor cannot save');
 const hideAcademic = handlers.get('document:hide.bs.modal:#prisma-modal-academic-enrollment');
 assert.equal(typeof hideAcademic, 'function');
-hideAcademic();
+hideAcademic.call('#prisma-modal-academic-enrollment', {preventDefault() {}});
 assert.equal(detail19.aborted, true, 'closing modal aborts detail');
 detail19.resolve('<div>CLOSED ACADEMIC 19</div>');
 assert.equal(values.get(academicBody), '', 'closed modal never receives late data');
@@ -284,13 +291,16 @@ const pendingBeforeRepeatNote = pending.length;
 click('#consulta-alumne-note-save');
 assert.equal(pending.length, pendingBeforeRepeatNote, 'double-click cannot duplicate an observation INSERT');
 click('#resultats-cerca .seleccionar', 'DNI-D');
+assert.equal(pending.length, pendingBeforeRepeatNote, 'student switch is blocked during note mutation');
+click('#eliminar-filtres');
+assert.equal(pending.length, pendingBeforeRepeatNote, 'clearing filters cannot abandon mutation');
+writeC.resolve({ok: true});
+assert.equal(pending.at(-1).name, 'notes', 'confirmed write reads current notes');
+click('#resultats-cerca .seleccionar', 'DNI-D');
 pending.at(-1).resolve('<div>D STUDENT</div>');
-assert.equal(kind22.aborted, true, 'student navigation aborts type detail');
+assert.equal(kind22.aborted, true, 'student navigation aborts type detail after mutation finishes');
 kind22.resolve('<div>C KIND STALE</div>');
 assert.equal(values.get(academicBody), '', 'previous student detail cannot appear on D');
-const countBeforeOldPost = pending.length;
-writeC.resolve({ok: true});
-assert.equal(pending.length, countBeforeOldPost, 'old note POST must not refresh D');
 
 // A note GET started for D must be discarded after navigating to E.
 values.set('#consulta-alumne-note-text:val', 'Observació de D');
@@ -495,3 +505,4 @@ assert.equal(beforeInscrit + 2, pending.length);
     console.error(error);
     process.exitCode = 1;
 });
+
