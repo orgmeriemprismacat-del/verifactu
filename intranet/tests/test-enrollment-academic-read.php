@@ -16,7 +16,12 @@ $check(str_contains(IntranetEnrollmentAcademicReader::generatedLabel('9'), 'Valo
 $eGenerated = ['GENERAT' => 2];
 $check(str_contains(IntranetEnrollmentAcademicReader::generatedLabel($eGenerated['GENERAT']), '2 · Estat especial'), 'GENERAT 2 retains its source code');
 $sql = IntranetEnrollmentAcademicReader::ENROLLMENT_SQL;
-$check(str_contains($sql, 'WHERE ID = ? AND DNI = ? LIMIT 2'), 'Bound student and enrollment');
+$check(str_contains($sql, 'WHERE ID = ? AND BINARY DNI = BINARY ? LIMIT 2'), 'Bound student and enrollment');
+$check(str_contains(IntranetEnrollmentAcademicReader::MOODLE_COURSE_SQL,'BINARY shortname = BINARY ?'), 'Exact Moodle course');
+$check(str_contains(IntranetEnrollmentAcademicReader::MOODLE_USER_SQL,'BINARY username = BINARY ?'), 'Exact Moodle username');
+$check(str_contains(IntranetEnrollmentAcademicReader::MOODLE_MEMBERSHIP_SQL,'ue.userid=u.id AND e.courseid=?')
+    && str_contains(IntranetEnrollmentAcademicReader::MOODLE_MEMBERSHIP_SQL,'gg.userid=u.id AND gi.courseid=?'),
+    'Personal navigation requires relation to the exact course, including historic grade');
 $check(!preg_match('/\b(A_PAGAR|PAGAMENT|IDPAG|FACTURA_RELACIONADA|forma_pagament)\b/i', $sql), 'No economic fields');
 $e = ['ANY' => 2026, 'CURS' => 'C01', 'MES' => '11', 'Grup' => 'A', 'NOM' => '<img src=x onerror=alert(1)>',
     'COGNOMS' => 'Àlvarez', 'DNI' => 'TEST-1', 'DATA_INSC' => '2026-11-01 10:00:00',

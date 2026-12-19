@@ -14,7 +14,17 @@ final class IntranetEnrollmentAcademicReader
         TELEFON, ADRECA, Codi_Postal, Poblacio, PERFIL, Titulacio, DATA_INSC,
         `INSC CURS` AS INSCRIT, PERENNE, INSC_MAILING, CERTIFICAT,
         `OBS CERT` AS OBS_CERT, GENERAT, OBSERVACIONS, COMENTARIS, DATA_BAIXA,
-        MOTIU_BAIXA, QUI_BAIXA, USUARI AS MOODLE_USERNAME FROM inscripcions WHERE ID = ? AND DNI = ? LIMIT 2';
+        MOTIU_BAIXA, QUI_BAIXA, USUARI AS MOODLE_USERNAME FROM inscripcions WHERE ID = ? AND BINARY DNI = BINARY ? LIMIT 2';
+
+    public const MOODLE_COURSE_SQL = 'SELECT id FROM mdl_course WHERE BINARY shortname = BINARY ? LIMIT 2';
+    public const MOODLE_USER_SQL = 'SELECT id FROM mdl_user WHERE BINARY username = BINARY ? AND deleted=0 LIMIT 2';
+    // An enrolment or a historical grade must actually bind the unique user
+    // to the unique course. A matching username alone is not affiliation.
+    public const MOODLE_MEMBERSHIP_SQL = 'SELECT u.id FROM mdl_user u WHERE u.id=? AND u.deleted=0
+        AND (EXISTS (SELECT 1 FROM mdl_user_enrolments ue JOIN mdl_enrol e ON e.id=ue.enrolid
+            WHERE ue.userid=u.id AND e.courseid=?)
+        OR EXISTS (SELECT 1 FROM mdl_grade_grades gg JOIN mdl_grade_items gi ON gi.id=gg.itemid
+            WHERE gg.userid=u.id AND gi.courseid=?)) LIMIT 2';
 
     public const OTHER_ACTIVE_SQL = "SELECT 1 AS FOUND FROM inscripcions i
                     JOIN curs c ON c.ANY=i.ANY AND c.MES=i.MES AND c.CURS=i.CURS
@@ -248,7 +258,7 @@ final class IntranetEnrollmentAcademicReader
             try {
                 $moodle->connectarBD();
                 $courses = self::rows($moodle,
-                    'SELECT id FROM mdl_course WHERE shortname = ? LIMIT 2', 's', [$shortname]);
+                    self::MOODLE_COURSE_SQL, 's', [$shortname]);
                 if (count($courses) !== 1) return ['status' => 'absent'];
                 $courseId = IntranetEnrollmentCourseNavigation::positiveId($courses[0]['id']);
                 if ($courseId === null) return ['status' => 'absent'];
@@ -256,12 +266,15 @@ final class IntranetEnrollmentAcademicReader
                 $username = trim((string) ($username ?? ''));
                 if ($username !== '' && strlen($username) <= 100) {
                     $users = self::rows($moodle,
-                        'SELECT id FROM mdl_user WHERE username = ? AND deleted = 0 LIMIT 2', 's', [$username]);
+                        self::MOODLE_USER_SQL, 's', [$username]);
                     if (count($users) === 1) {
                         $userId = IntranetEnrollmentCourseNavigation::positiveId($users[0]['id']);
                         if ($userId !== null) {
-                            $result['status'] = 'ready';
-                            $result['user_id'] = $userId;
+                            $membership=self::rows($moodle,self::MOODLE_MEMBERSHIP_SQL,'sss',[$userId,$courseId,$courseId]);
+                            if (count($membership)===1 && (string)$membership[0]['id']===$userId) {
+                                $result['status'] = 'ready';
+                                $result['user_id'] = $userId;
+                            }
                         }
                     }
                 }
@@ -373,7 +386,7 @@ final class IntranetEnrollmentAcademicReader
         if (($campus['status'] ?? '') === 'unavailable') {
             $html .= '<p class="small text-muted mb-0">No s’ha pogut consultar el Moodle. Les dades de la matrícula continuen disponibles.</p>';
         } elseif (($campus['status'] ?? '') === 'course') {
-            $html .= '<p class="small text-muted mb-0">No s’ha trobat l’usuari del Moodle. Els accessos personals no estan disponibles.</p>';
+            $html .= '<p class="small text-muted mb-0">No s’ha pogut acreditar l’usuari en aquesta edició del Moodle. Els accessos personals no estan disponibles.</p>';
         } elseif (($campus['status'] ?? '') !== 'ready') {
             $html .= '<p class="small text-muted mb-0">Curs no localitzat al Moodle actual.</p>';
         }
