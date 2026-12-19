@@ -115,7 +115,74 @@ final class IntranetEnrollmentKindReader
         if (!$rootFound) self::conflict();
     }
 
-    public static function read(int $id, string $dni, ?callable $giftEvidence = null): string
+    public static function familyFingerprint(array $members): string
+    {
+        if ($members===[] || count($members)>self::MAX_MEMBERS) self::conflict();
+        $tuples=[];
+        foreach ($members as $m) {
+            $id=(int)($m['ID']??0);
+            if (!self::positive($m['ID']??null) || isset($tuples[$id])) self::conflict();
+            $tuple=[];
+            foreach (['ID','DNI','IDPAG','TIPUS_INSC','ANY','MES','CURS','Grup','ESTAT','MARKERS'] as $field) {
+                if (!array_key_exists($field,$m)) self::conflict();
+                $tuple[]=$m[$field]===null ? null : (string)$m[$field];
+            }
+            $tuples[$id]=$tuple;
+        }
+        ksort($tuples,SORT_NUMERIC);
+        return hash('sha256',json_encode(array_values($tuples),JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE));
+    }
+
+    /** Bind signed SIF ancestry to the exact complete WEB scope re-read here.
+     * The browser never supplies a lineage or a list of members.
+     */
+    public static function verifiedOrigins(array $root,array $members,array $evidence): array
+    {
+        if (($evidence['state']??null)!=='VERIFIED' || $members===[] || count($members)>self::MAX_MEMBERS
+            || !is_array($evidence['origins']??null) || count($evidence['origins'])!==count($members)
+            || !is_string($evidence['fingerprint']??null) || !self::positive($root['IDPAG']??null)
+            || !in_array($root['TIPUS_INSC']??null,['P','G'],true)) self::conflict();
+        $map=[];
+        foreach ($members as $m) {
+            $id=(int)($m['ID']??0);
+            if (!self::positive($m['ID']??null) || isset($map[$id])
+                || (string)$m['IDPAG']!==(string)$root['IDPAG']
+                || !in_array($m['TIPUS_INSC'],[$root['TIPUS_INSC'],'I'],true)
+                || !in_array((string)$m['ESTAT'],['0','1','M','X','C','D'],true)) self::conflict();
+            $map[$id]=$m;
+        }
+        $fingerprint=self::familyFingerprint($members);
+        if (!hash_equals($fingerprint,$evidence['fingerprint'])) self::conflict();
+        $selected=$map[(int)$root['ID']]??null;
+        if ($selected===null || $selected['DNI']!==$root['DNI'] || $selected['TIPUS_INSC']!==$root['TIPUS_INSC']
+            || self::edition($selected)!==self::edition($root) || $selected['Grup']!==$root['Grup']
+            || $selected['ESTAT']!==$root['ESTAT'] || $selected['MARKERS']!==$root['MARKERS']) self::conflict();
+        $origins=[]; $first=null; $active=[]; $packIds=[];
+        foreach ($evidence['origins'] as $edge) {
+            $id=$edge['id']??null; $origin=$edge['origin']??null;
+            if (!is_int($id) || !is_int($origin) || isset($origins[$id]) || !isset($map[$id],$map[$origin])
+                || $map[$origin]['TIPUS_INSC']!==$root['TIPUS_INSC']
+                || $map[$id]['DNI']!==$map[$origin]['DNI']) self::conflict();
+            $first??=$map[$origin];
+            if ($root['TIPUS_INSC']==='G' && self::edition($map[$origin])!==self::edition($first)) self::conflict();
+            if ($root['TIPUS_INSC']==='P') {
+                if ($map[$id]['DNI']!==$root['DNI']) self::conflict();
+                preg_match_all('/(?:^|\s)PACK\|([1-9][0-9]*)(?=\s|$)/',(string)$map[$id]['MARKERS'],$matches);
+                foreach ($matches[1] as $packId) $packIds[$packId]=true;
+                if (count($packIds)>1) self::conflict();
+            }
+            if (in_array((string)$map[$id]['ESTAT'],['0','1','M'],true)) {
+                if (isset($active[$origin])) self::conflict();
+                $active[$origin]=true;
+            }
+            $origins[$id]=$origin;
+        }
+        if (count($origins)!==count($map)) self::conflict();
+        foreach ($origins as $origin) if (($origins[$origin]??null)!==$origin) self::conflict();
+        return $origins;
+    }
+
+    public static function read(int $id, string $dni, ?callable $giftEvidence = null, ?callable $familyEvidence = null): string
     {
         $db = new LegacyConnexioWeb();
         $db->connectarBD();
@@ -172,12 +239,36 @@ final class IntranetEnrollmentKindReader
             if (!self::positive($root['IDPAG'] ?? null)) self::conflict();
             $idpag = (int) $root['IDPAG'];
             $members = self::rows($db, self::MEMBERS_SQL, 'isis', [$id, $dni, $idpag, $kind]);
-            self::validateMembers($root, $members);
+            $evidence = [];
+            if ($familyEvidence===null) {
+                self::validateMembers($root,$members);
+            } else {
+                // Even a same-edition IDPAG may have been reused. Do not
+                // silently downgrade contradictory/unavailable canonical
+                // records into the legacy heuristic.
+                try { $evidence=$familyEvidence($id); }
+                catch (Throwable $unavailable) {
+                    throw new RuntimeException('No es pot contrastar ara l’històric de la compra. Torna-ho a provar.',503);
+                }
+                if (($evidence['state']??null)==='NO_CANONICAL') {
+                    if (!is_string($evidence['fingerprint']??null)
+                        || !hash_equals(self::familyFingerprint($members),$evidence['fingerprint'])) self::conflict();
+                    self::validateMembers($root,$members);
+                    $evidence=[];
+                } else {
+                    self::verifiedOrigins($root,$members,$evidence);
+                }
+            }
             $responsible = [];
             if ($kind === 'G') {
                 $contacts = self::rows($db, self::RESPONSIBLE_SQL, 'isi', [$id, $dni, $idpag]);
                 if (count($contacts) !== 1) self::conflict();
                 $responsible = $contacts[0];
+                if ($evidence!==[]) {
+                    $contactFingerprint=hash('sha256',json_encode(array_values($responsible),JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE));
+                    if (!is_string($evidence['contact_fingerprint']??null)
+                        || !hash_equals($contactFingerprint,$evidence['contact_fingerprint'])) self::conflict();
+                }
             }
             // Legacy WEB tables may be MyISAM: no transaction snapshot is assumed.
             // Revalidate the complete bounded scope and responsible before disclosure.
@@ -190,7 +281,7 @@ final class IntranetEnrollmentKindReader
             }
             $rootsAgain = self::rows($db, self::ROOT_SQL, 'is', [$id, $dni]);
             if ($rootsAgain !== [$root]) self::conflict();
-            return self::render($root, $members, $responsible);
+            return self::render($root, $members, $responsible, null, 'UNAVAILABLE', $evidence);
         } finally {
             if ($db->connexio instanceof mysqli) $db->desconectarBD();
         }
@@ -229,12 +320,26 @@ final class IntranetEnrollmentKindReader
         return [$p['NOM'] ?? '', $p['COGNOMS'] ?? '', $p['DNI'] ?? '', $p['CORREU'] ?? ''];
     }
 
-    public static function render(array $root, array $members = [], array $responsible = [], ?array $gift = null, string $giftState = 'UNAVAILABLE'): string
+    public static function render(array $root, array $members = [], array $responsible = [], ?array $gift = null, string $giftState = 'UNAVAILABLE', array $familyEvidence = []): string
     {
         $kind = $root['TIPUS_INSC'] ?? '';
         if ($gift !== null && !in_array($kind, ['I', 'R'], true)) self::conflict();
-        if (in_array($kind, ['P', 'G'], true)) self::validateMembers($root, $members);
+        $origins=[];
+        if (in_array($kind, ['P', 'G'], true)) {
+            if ($familyEvidence===[]) self::validateMembers($root, $members);
+            else {
+                $origins=self::verifiedOrigins($root,$members,$familyEvidence);
+                if ($kind==='G') {
+                    if ($responsible===[] || !is_string($familyEvidence['contact_fingerprint']??null)
+                        || !hash_equals(hash('sha256',json_encode(array_values($responsible),JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE)),
+                            $familyEvidence['contact_fingerprint'])) self::conflict();
+                }
+            }
+        }
         $html = '<div class="d-flex flex-column align-items-center mt-2">';
+        if ($origins!==[]) {
+            $html .= '<p class="font-weight-bold">Històric de compra verificat amb les línies comercials del SIF i els canvis de curs completats.</p>';
+        }
         if (in_array($kind, ['I','R'], true) && $giftState === 'SIF_WITHOUT_WEB') {
             $html .= '<p class="titol-apartat">Dades del regal</p><p>Hi ha evidència de regal al SIF, però falta el vincle WEB. Pendent de conciliació.</p>';
         } elseif (in_array($kind, ['I','R'], true) && $giftState === 'CHANGE_REVIEW') {
@@ -273,6 +378,12 @@ final class IntranetEnrollmentKindReader
             $html .= self::table('Dades de la persona responsable', ['Nom', 'Cognoms', 'DNI', 'Correu'],
                 $responsible === [] ? [] : [self::person($responsible)]);
             $course = $members[0];
+            if ($origins!==[]) {
+                $origin=$origins[(int)$root['ID']];
+                foreach ($members as $member) {
+                    if ((int)$member['ID']===$origin) { $course=$member; break; }
+                }
+            }
             $html .= self::table('Dades del curs', ['Any', 'Mes', 'Curs', 'Nom curs', 'Hores'],
                 [array_merge(self::edition($course), [$course['TITOL'] ?? 'Nom del curs no disponible', $course['HORES'] ?? ''])]);
             $active = [];
@@ -284,6 +395,15 @@ final class IntranetEnrollmentKindReader
             }
             $html .= self::table('Alumnes del grup', ['Nom', 'Cognoms', 'DNI', 'Correu'], $active);
             $html .= '<p class="small text-muted">Participants amb estat actiu segons el WEB (0, 1, M). Les baixes i els canvis no s’inclouen.</p>';
+            if ($origins!==[]) {
+                $history=[];
+                foreach ($members as $member) {
+                    $history[]=array_merge(self::edition($member),[$member['Grup']??'',$member['TITOL']??'',
+                        self::state($member['ESTAT']),$origins[(int)$member['ID']]===(int)$member['ID']?'Compra original':'Canvi verificat']);
+                }
+                $html .= self::table('Edicions de la compra (sense dades personals)',
+                    ['Any','Mes','Curs','Aula','Nom curs','Estat','Procedència'],$history);
+            }
             if ($historical !== []) {
                 $states = [];
                 foreach ($historical as $label=>$total) $states[] = [$label,$total];

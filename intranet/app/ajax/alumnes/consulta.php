@@ -382,6 +382,10 @@ try {
             require_once $root . '/app/SifInternalApiClient.php';
             [$actorId, $roles] = SifAuthenticatedActor::fromUser($user);
             return (new SifInternalApiClient())->readGiftRedemptionEvidence($actorId, $roles, $enrollment, $gift);
+        }, static function (int $enrollment) use ($user, $root): array {
+            require_once $root . '/app/SifInternalApiClient.php';
+            [$actorId, $roles] = SifAuthenticatedActor::fromUser($user);
+            return (new SifInternalApiClient())->readEnrollmentFamilyHistory($actorId,$roles,$enrollment);
         });
         return;
     }

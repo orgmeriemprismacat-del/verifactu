@@ -33,7 +33,7 @@ check(source.gateway.includes('IntranetPublicBoundary::enforce(__FILE__)'), 'Gat
 check(source.gateway.includes("'/app/ajax/alumnes/consulta.php'"), 'Gateway is fixed');
 check(source.page.includes('csrf-token-alumne-consulta'), 'Page supplies scoped CSRF');
 check(source.page.includes('IntranetMutationCsrf::token('), 'Server issues scoped CSRF');
-check(source.page.includes('src="/js/alumnes-mostrar-alumne.js?ver=qa-20261219-05"'), 'Page uses new JS');
+check(source.page.includes('src="/js/alumnes-mostrar-alumne.js?ver=qa-20261219-06"'), 'Page uses new JS');
 check(!source.page.includes("getenv('SIF_COURSE_CHANGE_UI_ENABLED')"), 'Page does not attach course-change JS');
 check(!source.page.includes("getenv('SIF_ENROLLMENT_CANCELLATION_UI_ENABLED')"), 'Page does not attach cancellation JS');
 check(source.boundary.includes("SIF_ENV") && source.boundary.includes("'development'"), 'Backend limited to DEV');
@@ -211,7 +211,9 @@ check(source.client.includes("var personalSaveInFlight = false;") &&
     source.client.includes("context.conflict"),
     'Personal edit requests are scoped to current navigation and prevent duplicate or stale writes');
 check(source.client.includes("changes[field.key] = {old: field.old, value: value}") &&
-    source.client.includes(".val(field.value === null ? '' : field.value)"),
+    source.client.includes(".val(appendOnly || field.value === null ? '' : field.value)") &&
+    source.client.includes('field.appendOnly || field.old === null') &&
+    source.personalEditor.includes('appendCertificateNote($old,$value)'),
     'Only changed fields sent, original bytes retained, no HTML interpolation');
 check(!/guardarDadesPagament_|guardarEnviarDadesPagament_|confirmacioBaixa|registrarPagament|registerPayment\s*\(/.test(source.endpoint), 'No fiscal or lifecycle writer in adapter');
 check(!/guardarDadesPagament_|guardarEnviarDadesPagament_|confirmacioBaixa|registrarPagament|registerPayment\s*\(/.test(source.client), 'Client never calls legacy fiscal writer');

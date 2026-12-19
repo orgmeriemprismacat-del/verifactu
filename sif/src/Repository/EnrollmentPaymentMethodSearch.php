@@ -98,7 +98,8 @@ final class EnrollmentPaymentMethodSearch
         // COMPENSATION is a distinct confirmed method, not a CHARGE or a
         // new external payment. Reversals/refunds never produce matches.
         // Require an explicit invoice allocation and line ownership (including
-        // the canonical line-specific fact_rels alternative).
+        // the canonical line-specific fact_rels alternative). A relation
+        // never overrides a contradictory explicit line or another owner.
         $sql = "SELECT DISTINCT m.ID_INSC_DESTI AS enrollment_id
             FROM enrollment_fund_movement m JOIN payment_transaction p
               ON p.UUID_PAYMENT=m.UUID_PAYMENT
@@ -113,7 +114,11 @@ final class EnrollmentPaymentMethodSearch
                     AND ((fl.SOURCE_TYPE='INSCRIPCIO' AND fl.SOURCE_ID=m.ID_INSC_DESTI)
                       OR EXISTS (SELECT 1 FROM fact_rels lr
                         WHERE lr.UUID_FACTURA=m.UUID_FACTURA AND lr.ID_FACTURA_LINIA=fl.ID
-                          AND lr.SOURCE_TYPE='INSCRIPCIO' AND lr.SOURCE_ID=m.ID_INSC_DESTI)))
+                          AND lr.SOURCE_TYPE='INSCRIPCIO' AND lr.SOURCE_ID=m.ID_INSC_DESTI))
+                    AND (COALESCE(fl.SOURCE_TYPE,'')<>'INSCRIPCIO' OR COALESCE(fl.SOURCE_ID,0)=m.ID_INSC_DESTI)
+                    AND NOT EXISTS (SELECT 1 FROM fact_rels conflict_rel
+                      WHERE conflict_rel.UUID_FACTURA=m.UUID_FACTURA AND conflict_rel.ID_FACTURA_LINIA=fl.ID
+                        AND conflict_rel.SOURCE_TYPE='INSCRIPCIO' AND COALESCE(conflict_rel.SOURCE_ID,0)<>m.ID_INSC_DESTI))
               AND ((p.TIPUS_MOVIMENT='CHARGE' AND m.MOVEMENT_TYPE='EXTERNAL_ALLOCATION'
                     AND p.METODE <> 'COMPENSACIO')
                 OR (p.TIPUS_MOVIMENT='COMPENSATION' AND m.MOVEMENT_TYPE='COMPENSATION_ALLOCATION'
@@ -171,7 +176,13 @@ final class EnrollmentPaymentMethodSearch
                                 WHERE lr.UUID_FACTURA=a.UUID_FACTURA
                                   AND lr.ID_FACTURA_LINIA=fl.ID
                                   AND lr.SOURCE_TYPE='INSCRIPCIO'
-                                  AND lr.SOURCE_ID=m.ID_INSC_DESTI))))
+                                  AND lr.SOURCE_ID=m.ID_INSC_DESTI))
+                        OR (COALESCE(fl.SOURCE_TYPE,'')='INSCRIPCIO'
+                            AND COALESCE(fl.SOURCE_ID,0)<>m.ID_INSC_DESTI)
+                        OR EXISTS (SELECT 1 FROM fact_rels conflict_rel
+                            WHERE conflict_rel.UUID_FACTURA=m.UUID_FACTURA AND conflict_rel.ID_FACTURA_LINIA=fl.ID
+                              AND conflict_rel.SOURCE_TYPE='INSCRIPCIO'
+                              AND COALESCE(conflict_rel.SOURCE_ID,0)<>m.ID_INSC_DESTI)))
                 OR EXISTS (SELECT 1 FROM enrollment_fund_movement m
                     WHERE m.UUID_PAYMENT=p.UUID_PAYMENT
                       AND m.MOVEMENT_TYPE IN ('EXTERNAL_ALLOCATION','COMPENSATION_ALLOCATION')
@@ -221,7 +232,11 @@ final class EnrollmentPaymentMethodSearch
                       AND ((fl.SOURCE_TYPE='INSCRIPCIO' AND fl.SOURCE_ID=m.ID_INSC_DESTI)
                         OR EXISTS (SELECT 1 FROM fact_rels lr WHERE lr.UUID_FACTURA=m.UUID_FACTURA
                             AND lr.ID_FACTURA_LINIA=fl.ID AND lr.SOURCE_TYPE='INSCRIPCIO'
-                            AND lr.SOURCE_ID=m.ID_INSC_DESTI))))" . $lotScope . ' LIMIT 1';
+                            AND lr.SOURCE_ID=m.ID_INSC_DESTI))
+                      AND (COALESCE(fl.SOURCE_TYPE,'')<>'INSCRIPCIO' OR COALESCE(fl.SOURCE_ID,0)=m.ID_INSC_DESTI)
+                      AND NOT EXISTS (SELECT 1 FROM fact_rels conflict_rel
+                        WHERE conflict_rel.UUID_FACTURA=m.UUID_FACTURA AND conflict_rel.ID_FACTURA_LINIA=fl.ID
+                          AND conflict_rel.SOURCE_TYPE='INSCRIPCIO' AND COALESCE(conflict_rel.SOURCE_ID,0)<>m.ID_INSC_DESTI)))" . $lotScope . ' LIMIT 1';
         if (self::rows($sif,$orphanSql,$orphanParams)!==[])
             throw new \DomainException('Invalid or orphan enrollment payment attribution');
 
@@ -247,7 +262,12 @@ final class EnrollmentPaymentMethodSearch
                               AND ((fl.SOURCE_TYPE='INSCRIPCIO' AND fl.SOURCE_ID=m.ID_INSC_DESTI)
                                 OR EXISTS (SELECT 1 FROM fact_rels lr WHERE lr.UUID_FACTURA=m.UUID_FACTURA
                                   AND lr.ID_FACTURA_LINIA=fl.ID AND lr.SOURCE_TYPE='INSCRIPCIO'
-                                  AND lr.SOURCE_ID=m.ID_INSC_DESTI)))),0)
+                                  AND lr.SOURCE_ID=m.ID_INSC_DESTI))
+                              AND (COALESCE(fl.SOURCE_TYPE,'')<>'INSCRIPCIO' OR COALESCE(fl.SOURCE_ID,0)=m.ID_INSC_DESTI)
+                              AND NOT EXISTS (SELECT 1 FROM fact_rels conflict_rel
+                                WHERE conflict_rel.UUID_FACTURA=m.UUID_FACTURA AND conflict_rel.ID_FACTURA_LINIA=fl.ID
+                                  AND conflict_rel.SOURCE_TYPE='INSCRIPCIO'
+                                  AND COALESCE(conflict_rel.SOURCE_ID,0)<>m.ID_INSC_DESTI))),0)
                         <> (SELECT SUM(a2.IMPORT_ASSIGNAT) FROM payment_allocation a2
                             WHERE a2.UUID_PAYMENT=p.UUID_PAYMENT AND a2.UUID_FACTURA=a.UUID_FACTURA))
             )";

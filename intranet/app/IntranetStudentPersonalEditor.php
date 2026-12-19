@@ -21,6 +21,7 @@ final class IntranetStudentPersonalEditor
         'titulacio' => ['Titulacio', 'Titulació', 255, false, false],
         'observacions' => ['OBSERVACIONS', 'Observacions', 4000, false, true],
         'comentaris' => ['COMENTARIS', 'Comentaris', 4000, false, true],
+        'obs_cert' => ['OBS CERT', 'Afegeix una observació del certificat', 150, false, false],
     ];
 
     public static function fields(string $scope): array
@@ -95,6 +96,26 @@ final class IntranetStudentPersonalEditor
         return $value;
     }
 
+    /** Keep previous issuance bytes intact. A note is never an issuance
+     * marker and never overwrites the original observation. The legacy column
+     * has 150 characters; reserve space for one subsequent PDF journal entry.
+     */
+    public static function appendCertificateNote(?string $old,string $note): string
+    {
+        $before=(string)$old;
+        $note=trim($note);
+        if ($note==='' || !self::supported($note,150,false)
+            || preg_match('/[0-9]{2}\/[0-9]{2}\/[0-9]{4}\s*\([DPAI]\)/i',$note)===1) {
+            throw new RuntimeException('Observació del certificat no admesa',422);
+        }
+        $after=$before.($before===''?'':' - ').'Nota: '.$note;
+        // A date (10) + space + format marker (3) + separator (3).
+        if (preg_match_all('/./us',$after)>133) {
+            throw new RuntimeException('No hi ha prou espai al registre del certificat. Cal conservar l’històric.',409);
+        }
+        return $after;
+    }
+
     private static function latestJoin(): string
     {
         // The general profile uses the latest enrollment. Equal timestamps
@@ -127,7 +148,11 @@ final class IntranetStudentPersonalEditor
             }
             $old = self::validate($fields[$key], $change['old'], true);
             $value = self::validate($fields[$key], $change['value']);
-            if ($old === $value || ($old === null && $value === '')) continue;
+            if ($key==='obs_cert') {
+                // In this field value is the NEW note only, not a replacement.
+                if ($value==='') continue;
+                $value=self::appendCertificateNote($old,$value);
+            } elseif ($old === $value || ($old === null && $value === '')) continue;
             $column = 'i.' . chr(96) . $fields[$key][0] . chr(96);
             $sets[] = $column . ' = ?';
             // Compare exact UTF-8 bytes, not the case/accent-insensitive
@@ -138,7 +163,8 @@ final class IntranetStudentPersonalEditor
         }
         if ($sets === []) throw new RuntimeException('No hi ha canvis per desar', 422);
         $sql = 'UPDATE inscripcions i' . ($scope === 'general' ? self::latestJoin() : '')
-            . ' SET ' . implode(', ', $sets) . ' WHERE i.ID = ? AND i.DNI = ?'
+            . ' SET ' . implode(', ', $sets)
+            . (array_key_exists('obs_cert',$changes) ? ' WHERE i.ID = ? AND BINARY i.DNI = BINARY ?' : ' WHERE i.ID = ? AND i.DNI = ?')
             . ($scope === 'general' ? ' AND newer.ID IS NULL' : '')
             . ' AND ' . implode(' AND ', $conditions);
         return ['sql' => $sql, 'types' => str_repeat('s', count($sets)) . 'is' . str_repeat('s', count($sets)),
@@ -151,6 +177,9 @@ final class IntranetStudentPersonalEditor
         $db = new LegacyConnexioWeb();
         $db->connectarBD();
         try {
+            if (!$db->connexio instanceof mysqli || !$db->connexio->set_charset('utf8mb4')) {
+                throw new RuntimeException('Edició no disponible',503);
+            }
             $stmt = $db->prepare(self::snapshotSql($scope));
             if (!$stmt instanceof mysqli_stmt) throw new RuntimeException('Edició no disponible', 503);
             try {
@@ -182,9 +211,16 @@ final class IntranetStudentPersonalEditor
                     }
                     // Never truncate or overwrite an oversized or incompatible
                     // historical value. It remains visible in the read view.
+                    $max=$field[2];
+                    if ($key==='obs_cert') {
+                        $before=(string)$value;
+                        $max=max(0,133-preg_match_all('/./us',$before)-($before===''?0:3)-6);
+                        $editable=$editable && $max>0;
+                    }
                     $result[] = ['key' => $key, 'label' => $field[1],
-                        'value' => $editable ? $value : null, 'max' => $field[2],
-                        'required' => $field[3], 'multiline' => $field[4], 'editable' => $editable];
+                        'value' => $editable ? $value : null, 'max' => $max,
+                        'required' => $field[3], 'multiline' => $field[4], 'editable' => $editable,
+                        'append_only' => $key==='obs_cert'];
                 }
                 return ['ok' => true, 'id' => (string) $id, 'scope' => $scope, 'fields' => $result];
             } finally {
@@ -224,3 +260,4 @@ final class IntranetStudentPersonalEditor
         }
     }
 }
+

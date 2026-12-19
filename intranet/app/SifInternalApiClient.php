@@ -594,6 +594,49 @@ class SifInternalApiClient
         return ['matches'=>$response['matches'],'next_after'=>$next];
     }
 
+    /** #2031: signed administrative lineage only, never raw SIF snapshots. */
+    public function readEnrollmentFamilyHistory(string $actorId,array $roles,int $idInsc): array
+    {
+        $url=parse_url($this->studentEconomicsUrl);
+        if ($idInsc<=0 || $idInsc>2147483647 || getenv('SIF_ENV')!=='development'
+            || !is_array($url) || ($url['scheme']??'')!=='https'
+            || ($url['host']??'')!=='pay-dev.prisma.cat'
+            || ($url['path']??'')!=='/api/students/economics.php'
+            || $this->studentEconomicsSignedPath!=='/api/students/economics.php'
+            || isset($url['user']) || isset($url['pass']) || isset($url['query'])
+            || isset($url['fragment']) || (isset($url['port']) && $url['port']!==443)) {
+            throw new RuntimeException('SIF family history transport unavailable',503);
+        }
+        $reply=$this->requestTo($this->studentEconomicsUrl,$this->studentEconomicsSignedPath,
+            $actorId,$roles,['action'=>'enrollment_family_history','id_insc'=>$idInsc]);
+        if (($reply['_http_status']??null)!==200 || ($reply['ok']??null)!==true
+            || ($reply['coverage']??null)!=='ENROLLMENT_FAMILY_HISTORY'
+            || ($reply['id_insc']??null)!==$idInsc) {
+            throw new RuntimeException('SIF family history evidence unavailable',503);
+        }
+        if (($reply['state']??null)==='REVIEW') return ['state'=>'REVIEW'];
+        if (!is_string($reply['fingerprint']??null) || preg_match('/^[a-f0-9]{64}$/D',$reply['fingerprint'])!==1)
+            throw new RuntimeException('Invalid SIF family history fingerprint',503);
+        if (($reply['state']??null)==='NO_CANONICAL')
+            return ['state'=>'NO_CANONICAL','fingerprint'=>$reply['fingerprint']];
+        if (($reply['state']??null)!=='VERIFIED' || !is_array($reply['origins']??null) || !array_is_list($reply['origins'])
+            || $reply['origins']===[] || count($reply['origins'])>500
+            || !array_key_exists('contact_fingerprint',$reply)
+            || ($reply['contact_fingerprint']!==null && (!is_string($reply['contact_fingerprint'])
+                || preg_match('/^[a-f0-9]{64}$/D',$reply['contact_fingerprint'])!==1))) {
+            throw new RuntimeException('SIF family history evidence unavailable',503);
+        }
+        foreach ($reply['origins'] as $entry) {
+            if (!is_array($entry) || count($entry)!==2 || !is_int($entry['id']??null)
+                || !is_int($entry['origin']??null) || $entry['id']<=0 || $entry['id']>2147483647
+                || $entry['origin']<=0 || $entry['origin']>2147483647) {
+                throw new RuntimeException('Invalid SIF family history scope',503);
+            }
+        }
+        return ['state'=>'VERIFIED','fingerprint'=>$reply['fingerprint'],'origins'=>$reply['origins'],
+            'contact_fingerprint'=>$reply['contact_fingerprint']];
+    }
+
     /** #2030: selected WEB enrollment and gift IDs only; never send a gift code. */
     public function readGiftRedemptionEvidence(string $actorId, array $roles, int $idInsc, ?int $giftId): string
     {

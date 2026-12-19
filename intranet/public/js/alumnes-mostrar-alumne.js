@@ -46,8 +46,16 @@
             .toggleClass('text-success', !isError && !!message && !/^(Carregant|Cercant|Consultant)/.test(message));
     }
     function errorMessage(xhr, fallback) {
-        return xhr && xhr.responseJSON && typeof xhr.responseJSON.message === 'string'
-            ? xhr.responseJSON.message : fallback;
+        if (!xhr) return fallback;
+        var body = xhr.responseJSON;
+        // HTML preview endpoints still return typed JSON errors. jQuery does
+        // not populate responseJSON when dataType was explicitly HTML.
+        if (!body && typeof xhr.responseText === 'string' && xhr.responseText.length <= 8192 &&
+            typeof xhr.getResponseHeader === 'function' &&
+            /^application\/json(?:\s*;|$)/i.test(xhr.getResponseHeader('Content-Type') || '')) {
+            try { body = JSON.parse(xhr.responseText); } catch (_) { /* use safe fallback */ }
+        }
+        return body && typeof body.message === 'string' ? body.message : fallback;
     }
     function request(action, data) {
         return $.ajax({
@@ -66,7 +74,7 @@
             method: 'POST',
             headers: { 'X-CSRF-Token': csrf },
             contentType: 'application/json; charset=utf-8',
-            dataType: ['search', 'personal_fields', 'refund_summary', 'economic_history', 'course_change_context', 'course_change_target', 'course_change_preview'].indexOf(action) !== -1 ? 'json' : 'html',
+            dataType: ['search', 'personal_fields', 'identity_fields', 'identity_preview', 'refund_summary', 'economic_history', 'course_change_context', 'course_change_target', 'course_change_preview'].indexOf(action) !== -1 ? 'json' : 'html',
             data: JSON.stringify(data)
         });
     }
@@ -900,22 +908,27 @@
                     var generalId = Object.prototype.hasOwnProperty.call(personalGeneralFields, key) ? personalGeneralFields[key] : '';
                     if (scope === 'payment') {
                         if (key !== 'pag_observacions' && key !== 'reclamat' && key !== 'data_reclamacio') return;
-                    } else if (!generalId && !(scope === 'enrollment' && (key === 'observacions' || key === 'comentaris'))) return;
+                    } else if (!generalId && !(scope === 'enrollment' && (key === 'observacions' || key === 'comentaris' || key === 'obs_cert'))) return;
                     if (!field.editable || (field.value !== null && typeof field.value !== 'string')) { unavailable += 1; return; }
+                    var appendOnly = scope === 'enrollment' && key === 'obs_cert';
+                    if (appendOnly && field.append_only !== true) { unavailable += 1; return; }
                     var target = context.section.find('#' + (scope === 'general' ? generalId : (scope === 'payment' ? 'prisma-payment-field-' : 'prisma-academic-field-') + key));
                     if (target.length !== 1) { unavailable += 1; return; }
                     var control = field.multiline ? $('<textarea rows="4" class="form-control prisma-personal-control"></textarea>')
                         : $('<input type="text" class="form-control prisma-personal-control" autocomplete="off">');
                     control.attr('id', 'prisma-personal-' + key).attr('aria-label', field.label)
                         .attr('maxlength', String(field.max)).prop('required', !!field.required)
-                        .val(field.value === null ? '' : field.value);
+                        .val(appendOnly || field.value === null ? '' : field.value);
+                    if (appendOnly) control.attr('placeholder','Afegeix una nota sense alterar l’històric')
+                        .attr('title','L’observació s’afegeix al registre. Es conserva espai per a una emissió posterior.');
                     if (key === 'telefon') control.attr('inputmode', 'numeric');
                     if (key === 'data_reclamacio') {
                         control.attr('placeholder', 'AAAA-MM-DD HH:MM:SS')
                             .attr('title', 'Data (AAAA-MM-DD) o data i hora (AAAA-MM-DD HH:MM:SS). Buida per eliminar-la.');
                     }
-                    target.addClass('prisma-personal-original').hide().after(control);
-                    context.fields.push({key: key, old: field.value, multiline: !!field.multiline});
+                    if (appendOnly) target.after(control);
+                    else target.addClass('prisma-personal-original').hide().after(control);
+                    context.fields.push({key: key, old: field.value, multiline: !!field.multiline, appendOnly: appendOnly});
                 });
                 if (scope === 'payment' && context.fields.length && window.PrismaPaymentPreview) {
                     window.PrismaPaymentPreview.mount($, context.section, function (fields) { mountTerms(context, fields); });
@@ -935,7 +948,7 @@
             var control = $('#prisma-personal-' + field.key);
             if (!control.length) return;
             var value = String(control.val() || '');
-            var previous = field.old === null ? '' : field.old;
+            var previous = field.appendOnly || field.old === null ? '' : field.old;
             // Textarea normalizes line endings on display; do not overwrite
             // an unchanged historical value merely because of CRLF.
             if (field.multiline) previous = previous.replace(/\r\n?/g, '\n');
