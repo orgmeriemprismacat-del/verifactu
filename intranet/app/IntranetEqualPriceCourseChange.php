@@ -297,10 +297,25 @@ final class IntranetEqualPriceCourseChange
                     self::assertNoSharedAccess($db,$row,$plan);
                     $new = $web->reserveIdPag();
                     if ($new === $old) throw new RuntimeException('IDPAG repetit', 409);
+                    $intent=self::one($db,'SELECT operation_key,input_hash,actor,source_idpag,reviewed_input,reviewed_amounts
+                        FROM intra_course_change_request_2007 WHERE source_id=? FOR UPDATE',[$id]);
+                    if (!$intent||$intent['actor']!==$actor||(int)$intent['source_idpag']!==$old)
+                        throw new RuntimeException('Falta la sol·licitud original confirmada',409);
+                    $d=json_decode($intent['reviewed_input'],true,16,JSON_THROW_ON_ERROR)['draft'];
+                    $a=json_decode($intent['reviewed_amounts'],true,16,JSON_THROW_ON_ERROR);
+                    if ($d['kind']!==$kind||$d['reason']!==$reason||$d['notes']!==$notes||$a['paid']!==0
+                        ||$a['fee']!==0||$a['price']!==$context['commercial_preview']['target_price_cents'])
+                        throw new RuntimeException('La sol·licitud no coincideix',409);
+                    $notice=['schema'=>'UC071_UNPAID_WEB_V1','operation_key'=>$intent['operation_key'],
+                        'input_hash'=>$intent['input_hash'],'source_state'=>$row['state'],'source_perenne'=>(string)$row['PERENNE'],'origin'=>$id,
+                        'origin_idpag'=>$old,'destination_idpag'=>$new,'price'=>$a['price'],
+                        'source_price'=>$context['commercial_preview']['origin_price_cents'],'snapshot_hash'=>$snapshot,
+                        'request_hash'=>$hash];
                     self::change($db, "INSERT INTO intra_course_change_2007
-                        (source_id,request_hash,snapshot_hash,actor,old_idpag,new_idpag,phase,moodle_plan)
-                        VALUES (?,?,?,?,?,?,'PAY_PENDING',?)",
-                        [$id,$hash,$snapshot,$actor,$old,$new,json_encode($plan, JSON_THROW_ON_ERROR)]);
+                        (source_id,request_hash,snapshot_hash,actor,old_idpag,new_idpag,phase,moodle_plan,unpaid_notice_context)
+                        VALUES (?,?,?,?,?,?,'PAY_PENDING',?,?)",
+                        [$id,$hash,$snapshot,$actor,$old,$new,json_encode($plan, JSON_THROW_ON_ERROR),
+                            json_encode($notice,JSON_THROW_ON_ERROR)]);
                     $db->commit();
                     continue;
                 }

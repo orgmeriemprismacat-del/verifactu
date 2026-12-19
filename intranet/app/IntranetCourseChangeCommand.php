@@ -6,6 +6,7 @@ require_once __DIR__.'/IntranetStudentConsultationAccess.php';
 require_once __DIR__.'/IntranetCourseChangeReview.php';
 require_once __DIR__.'/IntranetPaidCourseChangePreparation.php';
 require_once __DIR__.'/IntranetCourseChangePreparationEvidence.php';
+require_once __DIR__.'/IntranetCourseChangeUnpaidCompletion.php';
 
 /** #2007 operator intent, not an authorization to move money. The private
  * runtime must supply actual independent approvals and durable channel fences.
@@ -102,7 +103,7 @@ final class IntranetCourseChangeCommand
     {
         if ($request===null) return ['enabled'=>true,'status'=>'NONE','can_resume'=>false];
         self::check((int)$request['source_id']===(int)$source['ID']&&(int)$request['source_idpag']===(int)$source['IDPAG']);
-        $job=self::one($db,'SELECT phase,target_id,actor,old_idpag,new_idpag,paid_preparation,paid_stage,request_hash FROM intra_course_change_2007 WHERE source_id=?',
+        $job=self::one($db,'SELECT phase,target_id,actor,old_idpag,new_idpag,paid_preparation,paid_stage,request_hash,unpaid_notice_ack FROM intra_course_change_2007 WHERE source_id=?',
             [(int)$source['ID']]);
         $phase='AWAITING_EVIDENCE';$target=null;
         if ($job===null&&(!in_array($source['state'],['0','1'],true)||IntranetCourseChangeProgress::cancellation($db,(int)$source['ID'])!==null))
@@ -122,6 +123,15 @@ final class IntranetCourseChangeCommand
                 // Older unpaid executor does not acknowledge communication. Never
                 // present that checkpoint as a fully completed new request.
                 $phase=in_array($job['phase'],['COMPLETE','UNPAID_MOODLE_ACKNOWLEDGED'],true)?'UNPAID_NOTICE_PENDING':$job['phase'];
+                if ($job['phase']==='COMPLETE'&&$job['unpaid_notice_ack']!==null) {
+                    $ack=json_decode($job['unpaid_notice_ack'],true,16,JSON_THROW_ON_ERROR);
+                    $event=IntranetCourseChangeUnpaidCompletion::event($request['operation_key']);
+                    $receipt=self::one($db,'SELECT event_id,scope_sha256,manifest,revision,progress
+                        FROM intra_course_change_notice_2007 WHERE event_id=?',[$event]);
+                    self::check(is_array($ack)&&($ack['event']??null)===$event&&$receipt!==null
+                        &&IntranetCourseChangeUnpaidCompletion::terminalProof($ack,$receipt));
+                    $phase='COMPLETE';
+                }
             }
             $target=$job['target_id']===null?null:(int)$job['target_id'];
             if ($target!==null) {
@@ -265,7 +275,28 @@ final class IntranetCourseChangeCommand
             &&is_array($amounts)&&count($amounts)===count(self::AMOUNTS));
         $job=self::one($db,'SELECT phase FROM intra_course_change_2007 WHERE source_id=?',[$id]);
         if (($amounts['paid']??null)===0) {
-            if (in_array($job['phase']??null,['COMPLETE','UNPAID_MOODLE_ACKNOWLEDGED'],true)) return;
+            if (($job['phase']??null)==='COMPLETE') return;
+            if (($job['phase']??null)==='UNPAID_MOODLE_ACKNOWLEDGED') {
+                foreach (['unpaidFence','openUnpaidNoticeWeb','unpaidNoticeFields','unpaidResolvePay','unpaidTransport'] as $name)
+                    if (!(($providers[$name]??null) instanceof Closure)) return;
+                $called=false;$result=null;
+                $out=$providers['unpaidFence']($request,function()use($request,$providers,$id,$dni,$input,$d,&$called,&$result):array {
+                    self::check(!$called);$called=true;
+                    // Reconcile the existing Moodle ACK without deleting again.
+                    require_once __DIR__.'/IntranetEqualPriceCourseChange.php';
+                    $academic=(new IntranetEqualPriceCourseChange())->execute($id,$dni,$input['target'],$d['kind'],$d['reason'],$d['notes'],
+                        static fn():bool=>false);
+                    self::check(($academic['status']??null)==='UNPAID_MOODLE_ACKNOWLEDGED');
+                    $db=$providers['openUnpaidNoticeWeb']();
+                    self::check($db instanceof PDO);
+                    return $result=IntranetCourseChangePreparationEvidence::withApproval($request,
+                        static fn(Closure $read):array=>IntranetCourseChangeUnpaidCompletion::finish($db,$request,$read,
+                            $providers['unpaidNoticeFields'],$providers['unpaidResolvePay'],$providers['unpaidTransport'],
+                            $providers['unpaidLookupReceipt']??null));
+                });
+                self::check($called&&$result!==null&&$out===$result);
+                return;
+            }
             // Unpaid only with the original automatic tariff and zero fee.
             // No direct execution until the independent all-channel wrapper exists.
             if (!(($providers['unpaidFence']??null) instanceof Closure)

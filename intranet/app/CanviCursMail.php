@@ -164,7 +164,8 @@ final class CanviCursMail
     /** Validate the non-PII handoff without inferring authorization from it. */
     public static function confirmedAmounts(array $c):array
     {
-        if (($c['schema']??null)!=='UC071_TRANSITIONAL_NOTICE_CONTEXT_V1'
+        $unpaid=($c['schema']??null)==='UC071_UNPAID_NOTICE_CONTEXT_V1';
+        if ((!$unpaid&&($c['schema']??null)!=='UC071_TRANSITIONAL_NOTICE_CONTEXT_V1')
             ||!is_string($c['event']??null)||!preg_match('/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/D',$c['event'])
             ||!in_array($c['source_state']??null,['0','1'],true))
             throw new DomainException('REVIEW: ordinary notice context required');
@@ -195,7 +196,7 @@ final class CanviCursMail
             default=>false,
         };
         $case=$c['surplus_case_id']??null;
-        if (!$valid||$fee!==0||$price<=0||$paid<=0||$destination_paid<=0
+        if (!$valid||$fee!==0||$price<=0||($unpaid?($paid!==0||$destination_paid!==0||$reserved!==0||$refund!==0||$treatment!==''):($paid<=0||$destination_paid<=0))
             ||$destination_paid+$reserved!==$paid||!array_key_exists('surplus_case_id',$c)
             ||($reserved===0?$case!==null:(!is_string($case)||!preg_match('/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/D',$case))))
             throw new DomainException('REVIEW: notice payment partition differs');
