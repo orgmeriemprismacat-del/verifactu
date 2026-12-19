@@ -46,6 +46,27 @@ final class TransitionalCourseChangeOriginalApproval
         return $a;
     }
 
+    /** CLI-only intake; independently signed envelope, no local signing key.
+     * The owner checks the exact real WEB request and all money/academic proof. */
+    public static function publish(string $operation,string $actor,array $record):string
+    {
+        $commercial=getenv('SIF_DEV_COURSE_CHANGE_COMMERCIAL_PUBLIC_KEY');
+        $ownership=getenv('SIF_DEV_COURSE_CHANGE_OWNERSHIP_PUBLIC_KEY');
+        self::check(is_string($commercial)&&is_string($ownership));
+        $verify=static function(array $r,int $now)use($commercial,$ownership,$operation,$actor):array {
+            self::check(count($r)===3&&is_string($r['json']??null)&&is_string($r['commercial']??null)
+                &&is_string($r['ownership']??null));
+            return self::verify($r['json'],$r['commercial'],$r['ownership'],$commercial,$ownership,$operation,$actor,$now);
+        };
+        return TransitionalCourseChangeEvidenceFile::publish(dirname(__DIR__,2).'/private/course-change-evidence',
+            $operation,$record,$verify,2097152);
+    }
+
+    public static function withdraw(string $operation):void
+    {
+        TransitionalCourseChangeEvidenceFile::withdraw(dirname(__DIR__,2).'/private/course-change-evidence',$operation);
+    }
+
     /** Hold the publisher lease for all owner sessions. A fresh signature
      * may renew expiry, but the committed original approval digest cannot
      * change. Reverify expiry on every owner reread. */
@@ -57,12 +78,14 @@ final class TransitionalCourseChangeOriginalApproval
         self::check(is_string($commercial)&&is_string($ownership));
         $dir=dirname(__DIR__,2).'/private/course-change-evidence';
         $base=$dir.'/'.hash('sha256',$operation);clearstatcache(true);
-        self::check(realpath($dir)===$dir&&is_file($base.'.lock')&&!is_link($base.'.lock'));
+        self::check(realpath($dir)===$dir&&is_dir($dir)&&(fileperms($dir)&0077)===0
+            &&is_file($base.'.lock')&&!is_link($base.'.lock')&&(fileperms($base.'.lock')&0077)===0);
         $lock=@fopen($base.'.lock','rb');self::check($lock!==false);
         try {
             self::check(flock($lock,LOCK_SH|LOCK_NB));clearstatcache(true);
             $path=$base.'.json';
-            self::check(is_file($path)&&!is_link($path));
+            self::check(is_file($path)&&!is_link($path)&&(fileperms($path)&0077)===0
+                &&!file_exists($base.'.withdrawn')&&!is_link($base.'.withdrawn'));
             $raw=@file_get_contents($path,false,null,0,2097153);
             self::check(is_string($raw)&&strlen($raw)<=2097152);
             $record=json_decode($raw,true,8,JSON_THROW_ON_ERROR);

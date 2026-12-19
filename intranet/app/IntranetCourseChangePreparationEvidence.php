@@ -1,6 +1,8 @@
 <?php
 declare(strict_types=1);
 
+require_once __DIR__.'/IntranetCourseChangeEvidenceFile.php';
+
 /** Independent commercial/fiscal preparation evidence. A public key and
  * private file publisher are provisioned by the responsible service, never
  * by an operator or the browser. The signature domain cannot authorize a
@@ -36,6 +38,25 @@ final class IntranetCourseChangePreparationEvidence
         return $a;
     }
 
+    /** CLI-only intake of already signed independent evidence. The request
+     * scope is read again against the actual WEB journal by the consumer. */
+    public static function publish(array $request,array $record):string
+    {
+        $pem=getenv('INTRA_COURSE_CHANGE_PREPARATION_PUBLIC_KEY');
+        self::guard(is_string($pem)&&is_string($request['operation_key']??null));
+        $verify=static function(array $r,int $now)use($request,$pem):array {
+            self::guard(count($r)===2&&is_string($r['json']??null)&&is_string($r['signature']??null));
+            return self::verify($request,$r['json'],$r['signature'],$pem,$now);
+        };
+        return IntranetCourseChangeEvidenceFile::publish(dirname(__DIR__).'/private/course-change-evidence',
+            $request['operation_key'],$record,$verify,131072);
+    }
+
+    public static function withdraw(string $operation):void
+    {
+        IntranetCourseChangeEvidenceFile::withdraw(dirname(__DIR__).'/private/course-change-evidence',$operation);
+    }
+
     /** Hold a shared publisher lock through the producer's commit. Publisher
      * replacement/withdrawal must use the same stable lock with LOCK_EX.
      * Always verify again whenever the owner rereads its current approval. */
@@ -47,14 +68,16 @@ final class IntranetCourseChangePreparationEvidence
         $dir=dirname(__DIR__).'/private/course-change-evidence';
         $base=$dir.'/'.hash('sha256',$request['operation_key']);
         clearstatcache(true);
-        self::guard(realpath($dir)===$dir&&is_file($base.'.lock')&&!is_link($base.'.lock'));
+        self::guard(realpath($dir)===$dir&&is_dir($dir)&&(fileperms($dir)&0077)===0
+            &&is_file($base.'.lock')&&!is_link($base.'.lock')&&(fileperms($base.'.lock')&0077)===0);
         $lock=@fopen($base.'.lock','rb');
         self::guard($lock!==false);
         try {
             self::guard(flock($lock,LOCK_SH|LOCK_NB));
             clearstatcache(true);
             $path=$base.'.json';
-            self::guard(is_file($path)&&!is_link($path));
+            self::guard(is_file($path)&&!is_link($path)&&(fileperms($path)&0077)===0
+                &&!file_exists($base.'.withdrawn')&&!is_link($base.'.withdrawn'));
             $raw=@file_get_contents($path,false,null,0,131073);
             self::guard(is_string($raw)&&strlen($raw)<=131072);
             $record=json_decode($raw,true,8,JSON_THROW_ON_ERROR);
