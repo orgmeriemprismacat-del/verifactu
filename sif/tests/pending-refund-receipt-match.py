@@ -71,3 +71,33 @@ assert candidates()=={'reg2','reg3'}
 add('reg4')
 assert len(candidates())==2
 print('PASS FAC044 unlinked registration selector (9 checks)')
+
+
+# Recovery using the original UC028 ID, not most recent settlement version.
+# Exercise the exact shared selectors used by recoverRegistration(). The full
+# projector's manifest, signed identity and MySQL transactions are separate QA.
+prepared = source.split('$operationMatches=$this->query("')[1].split('".($locked?',1)[0]
+binding = source.split("$row=$this->query('SELECT s.case_id,s.uuid_payment,s.cents,s.version,e.action_name",1)[1].split("'\n            .($locked?",1)[0]
+binding = 'SELECT s.case_id,s.uuid_payment,s.cents,s.version,e.action_name' + binding
+db.execute('ALTER TABLE sif_audit_event ADD COLUMN CORRELATION_ID TEXT')
+db.execute('ALTER TABLE sif_audit_event ADD COLUMN ACTION TEXT')
+db.execute('ALTER TABLE sif_audit_event ADD COLUMN RESULT TEXT')
+db.execute('ALTER TABLE pending_refund_settlement ADD COLUMN uuid_payment TEXT')
+db.execute("UPDATE pending_refund_settlement SET uuid_payment='refund-'||registration_id")
+def prepare(reg, op, result='PENDING'):
+    db.execute('INSERT INTO sif_audit_event(RESOURCE_TYPE,CHANGESET_JSON,CORRELATION_ID,ACTION,RESULT) VALUES(?,?,?,?,?)',
+               ('TRANSITIONAL_FUND_PROJECTION',json.dumps({'refund_case_id':reg}),op,'FUND_PROJECTION_PREPARED',result))
+prepare('first','op-1')
+prepare('first','op-1')
+prepare('last','op-2')
+prepare('first','ignored','ACKNOWLEDGED')
+assert db.execute(prepared,('first',)).fetchall()==[('op-1',)]
+assert db.execute(prepared,('last',)).fetchall()==[('op-2',)]
+assert not db.execute(prepared,('unlinked',)).fetchall()
+assert db.execute(binding,('first','A','operator')).fetchall()==[('A','refund-first',3500,2,'PARTIAL')]
+assert db.execute(binding,('last','A','operator')).fetchall()==[('A','refund-last',6500,4,'COMPLETED')]
+for args in [('first','A','reader'),('first','B','operator'),('other','A','operator'),('unlinked','A','operator')]:
+    assert not db.execute(binding,args).fetchall()
+prepare('first','conflicting-op')
+assert len(db.execute(prepared,('first',)).fetchall())==2 # PHP uniquePreparedOperation rejects it
+print('PASS FAC044 original registration selectors (10 checks, SQL only)')
