@@ -7,6 +7,13 @@
             Number.isSafeInteger(data.pending) && data.pending > 0 && typeof data.version === 'string' &&
             /^[a-f0-9]{64}$/.test(data.version);
     }
+    function validInvitation(reply, context) {
+        if (!reply || !context || reply.ok !== true || context.link_available !== true ||
+            reply.version !== context.version || !Number.isSafeInteger(context.idpag) || context.idpag <= 0 ||
+            reply.idpag !== context.idpag || typeof reply.url !== 'string') return false;
+        const match = /^https:\/\/pay-dev[.]prisma[.]cat\/pagament\/#cp2[.]([1-9][0-9]*)[.]([a-f0-9]{64})$/.exec(reply.url);
+        return !!match && match[0] === reply.url && match[1] === String(context.idpag);
+    }
     function confirmed(reply, expectedSend) {
         return !!reply && reply.ok === true && reply.saved === true &&
             typeof reply.queued === 'boolean' && reply.queued === expectedSend;
@@ -41,6 +48,39 @@
             });
         }
         let context, loading = false;
+        function invitation(data) {
+            if (data.link_available !== true) return;
+            const box=$('<div class="payer-v2-link my-2" role="group" aria-label="Enllaç PAY"></div>');
+            const result=$('<div class="mt-2" role="status"></div>');
+            let busy=false;
+            const lookup=button('Consulta l’enllaç PAY vigent',()=>{
+                if (busy || !live() || context!==data || !api.canOpen()) return;
+                busy=true;
+                lookup.prop('disabled',true);
+                result.text('Comprovant l’enllaç…');
+                const current=()=>live() && context===data && box[0].isConnected && api.canOpen();
+                const failed=()=>{
+                    if (current()) result.text('No s’ha pogut acreditar l’enllaç vigent. Revisa el pagador o torna-ho a provar.');
+                };
+                api.post({op:'link',version:data.version}).done(reply=>{
+                    if (!current()) return;
+                    if (!validInvitation(reply,data)) return failed();
+                    const link=$('<a class="d-block text-break" target="_blank" rel="noopener noreferrer"></a>')
+                        .attr('href',reply.url).text(reply.url);
+                    const hide=button('Oculta l’enllaç',()=>{result.empty();lookup.trigger('focus');});
+                    result.empty().append(link,hide);
+                }).fail(failed).always(()=>{
+                    busy=false;
+                    if (live() && context===data && box[0].isConnected) {
+                        lookup.prop('disabled',false);
+                        if (!api.canOpen()) result.empty();
+                    }
+                });
+            });
+            box.append(lookup,result);
+            summary.append(box);
+        }
+
         function load(show) {
             if (loading) return;
             loading = true;
@@ -66,6 +106,7 @@
                     if (Object.hasOwnProperty.call(states,state)) summary.append($('<span class="d-block"></span>').text(label+' · '+states[state]));
                 });
                 showHistory(summary,data.events);
+                invitation(data);
                 if (show && api.canOpen()) editor();
             }).fail(unavailable)
               .always(() => { loading=false; if (live()) open.prop('disabled',false); });
@@ -77,6 +118,7 @@
         load(false);
 
         function editor() {
+            summary.find('.payer-v2-link [role=status]').empty();
             const original = body.children().not('.v3-off').addClass('v3-off');
             const scroll = body.scrollTop();
             const view = $('<section class="payer-v2 text-start w-100"></section>').appendTo(body);
@@ -308,6 +350,6 @@
             show(0);
         }
     }
-    root.PrismaPayerV2={mount,validContext,confirmed,uncertainResult};
+    root.PrismaPayerV2={mount,validContext,validInvitation,confirmed,uncertainResult};
 }(window));
 

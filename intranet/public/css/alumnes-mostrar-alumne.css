@@ -384,3 +384,10 @@
 #prisma-modal-academic-enrollment .v3-summary .v3-pending { background:#e5f1fc; color:#195589; }
 #prisma-modal-academic-enrollment .v3-summary small { display:block; font-size:.75rem; }
 #prisma-modal-academic-enrollment .v3-reminder-open { white-space:normal; }
+
+/* A scoped PAY invitation can contain a long fragment; never widen the modal. */
+#prisma-modal-academic-enrollment .payer-v2-summary {
+    min-width:0; max-width:100%; overflow-wrap:anywhere; text-align:left;
+}
+#prisma-modal-academic-enrollment .payer-v2-link button { white-space:normal; }
+#prisma-modal-academic-enrollment .payer-v2-link a { overflow-wrap:anywhere; margin:.25rem 0 .5rem; }

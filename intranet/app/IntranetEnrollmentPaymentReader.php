@@ -270,7 +270,7 @@ final class IntranetEnrollmentPaymentReader
             if ($review===[] && getenv('INTRA_PAYER_V2_DEV')==='1' && getenv('SIF_ENV')==='development'
                 && ($source['active']??false)===true) {
                 $html.='<div class="w-100 mb-2 d-flex align-items-center justify-content-between flex-wrap gap-2">'
-                    .'<span class="payer-v2-summary small"></span>'
+                    .'<div class="payer-v2-summary small" aria-live="polite"></div>'
                     .'<button type="button" class="btn btn-primary payer-v2-open">Gestionar pagador</button></div>';
             }
             // Prefill only; the destination checks its own permission, OTP
@@ -283,7 +283,7 @@ final class IntranetEnrollmentPaymentReader
             ? 'Les condicions de pagament i els recordatoris requereixen una previsualització i confirmació amb PAY.'
             : 'Revisió de condicions de pagament i recordatoris no habilitada per a aquesta matrícula.')
             . '</p><p class="small mb-0" role="status">Les entrades disponibles depenen dels permisos i del circuit transitori. '
-            . 'No es pot registrar un cobrament, modificar la data de pagament ni generar un enllaç PAY directe des d’aquesta consulta.'
+            . 'No es pot registrar un cobrament, modificar la data de pagament ni generar un enllaç PAY nou des d’aquesta consulta. Es pot consultar una invitació versionada vigent si el servei ho autoritza.'
             . '</p></div></section>';
         return $html;
     }

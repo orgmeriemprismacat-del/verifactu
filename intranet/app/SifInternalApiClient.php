@@ -175,6 +175,22 @@ class SifInternalApiClient
         return $this->requestTo($url, $path, $actorId, $roles, $request);
     }
 
+    /** Signed DEV read-only route, separate from contact administration. */
+    public function readCurrentCoursePayerInvitation(string $actorId,array $roles,array $request): array
+    {
+        $path='/api/payment-access/current-invitation.php';
+        $url=$this->urlWithPath($this->url,$path,$this->signedPath);
+        $this->assertSecureUrl($url);
+        $base=parse_url($this->url);
+        $target=parse_url($url);
+        if (!is_array($base)||!is_array($target)
+            ||strtolower((string)($base['host']??''))!==strtolower((string)($target['host']??''))
+            ||($target['path']??'')!==$path||isset($target['query'])||isset($target['fragment'])) {
+            throw new RuntimeException('Invitation consultation endpoint origin mismatch');
+        }
+        return $this->requestTo($url,$path,$actorId,$roles,$request);
+    }
+
     public function manageGroupSchoolPayer(string $actorId, array $roles, array $request): array
     {
         $path = trim((string) (getenv('SIF_INTERNAL_GROUP_SCHOOL_ADMIN_SIGNED_PATH')
