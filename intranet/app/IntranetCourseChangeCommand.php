@@ -162,8 +162,51 @@ final class IntranetCourseChangeCommand
             if (in_array($job['phase'],['MOODLE_PENDING','UNPAID_MOODLE_ACKNOWLEDGED','PAID_MOODLE_PENDING','PAID_MOODLE_ACKNOWLEDGED','COMPLETE'],true))
                 self::check($source['state']==='C');
         }
+        $result=null;
+        if ($phase==='COMPLETE'&&$target!==null) {
+            // One statement reads both current WEB projections. Do not reuse
+            // the modal's pre-confirmation amounts, and do not infer a refund
+            // or fresh payment from the original reviewed commercial estimate.
+            $current=self::one($db,'SELECT o.ID AS origin_id,o.IDPAG AS origin_idpag,
+                    o.PAGAMENT AS origin_paid,o.`INSC CURS` AS origin_state,
+                    d.ID AS destination_id,d.IDPAG AS destination_idpag,d.A_PAGAR AS destination_price,
+                    d.PAGAMENT AS destination_paid,d.`INSC CURS` AS destination_state,
+                    d.ANY AS destination_year,d.MES AS destination_month,d.CURS AS destination_course
+                FROM inscripcions o JOIN inscripcions d ON d.ID=? AND BINARY d.DNI=BINARY o.DNI
+                WHERE o.ID=? AND BINARY o.DNI=BINARY ?',[$target,(int)$source['ID'],$source['DNI']]);
+            if ($current!==null) $result=self::completionProjection($current,(int)$source['ID'],
+                (int)$request['source_idpag'],$target,(int)$job['new_idpag']);
+        }
         return ['enabled'=>true,'status'=>$phase,'can_resume'=>$request['actor']===$actor&&$phase!=='COMPLETE'&&!$terminalReview,
-            'target_id'=>$target];
+            'target_id'=>$target,'result'=>$result];
+    }
+
+    /** Current WEB amounts are informational, after terminal proof only.
+     * Later payments/returns remain visible without altering the immutable
+     * historical change. No available credit or refund status is inferred. */
+    public static function completionProjection(array $r,int $origin,int $from,int $destination,int $to):?array
+    {
+        if ($origin<1||$destination<1||$origin===$destination||$from<1||$to<1||$from===$to
+            ||(string)($r['origin_id']??'')!==(string)$origin||(string)($r['origin_idpag']??'')!==(string)$from
+            ||(string)($r['destination_id']??'')!==(string)$destination||(string)($r['destination_idpag']??'')!==(string)$to
+            ||($r['origin_state']??null)!=='C'||!is_string($r['destination_state']??null)
+            ||!preg_match('/^[01MCX]$/D',$r['destination_state'])
+            ||!preg_match('/^[0-9]{4}$/D',(string)($r['destination_year']??''))
+            ||!is_string($r['destination_month']??null)||!is_string($r['destination_course']??null)
+            ||$r['destination_month']===''||$r['destination_course']==='') return null;
+        $amount=[];
+        foreach (['origin_paid','destination_price','destination_paid'] as $k) {
+            if ((!is_string($r[$k]??null)&&!is_int($r[$k]??null))
+                ||!preg_match('/^(0|[1-9][0-9]{0,9})(?:\.([0-9]{1,2}))?$/D',(string)$r[$k],$m)) return null;
+            $amount[$k]=(int)$m[1]*100+(int)str_pad($m[2]??'',2,'0');
+        }
+        return ['origin_id'=>$origin,'origin_paid_cents'=>$amount['origin_paid'],
+            'destination_id'=>$destination,'destination_year'=>(int)$r['destination_year'],
+            'destination_month'=>$r['destination_month'],'destination_course'=>$r['destination_course'],
+            'destination_state'=>$r['destination_state'],'destination_price_cents'=>$amount['destination_price'],
+            'destination_paid_cents'=>$amount['destination_paid'],
+            'destination_pending_cents'=>max(0,$amount['destination_price']-$amount['destination_paid']),
+            'destination_excess_cents'=>max(0,$amount['destination_paid']-$amount['destination_price'])];
     }
 
     public static function projection(string $actor,int $id,string $dni):array

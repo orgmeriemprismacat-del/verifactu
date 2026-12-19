@@ -56,4 +56,16 @@ $b=$review;$b['equal_price_review']='REVIEW';$check(!Command::canConfirmEvidence
 $b=$review;$b['source']['economic_evidence']['incomplete']=true;$check(!Command::canConfirmEvidence($b));
 $b=$review;$b['review']['paid']=5000;$check(!Command::canConfirmEvidence($b));
 $b['source']['payment_attribution']='MATCH';$check(Command::canConfirmEvidence($b));
+$completed=['origin_id'=>'11','origin_idpag'=>'101','origin_state'=>'C','origin_paid'=>'10.00',
+    'destination_id'=>'12','destination_idpag'=>'102','destination_price'=>'100.00','destination_paid'=>'80.00',
+    'destination_state'=>'0','destination_year'=>'2027','destination_month'=>'01','destination_course'=>'B'];
+$result=Command::completionProjection($completed,11,101,12,102);
+$check($result['destination_pending_cents']===2000&&$result['origin_paid_cents']===1000
+    &&$result['destination_paid_cents']===8000&&$result['destination_excess_cents']===0);
+$after=$completed;$after['destination_paid']='100.00';$after['origin_paid']='0.00';
+$check(Command::completionProjection($after,11,101,12,102)['destination_pending_cents']===0);
+$after['destination_paid']='110.00';
+$check(Command::completionProjection($after,11,101,12,102)['destination_excess_cents']===1000);
+foreach (['origin_state'=>'1','destination_idpag'=>'999','destination_price'=>'100.001','destination_paid'=>'-1.00'] as $k=>$v)
+    $check(Command::completionProjection(array_replace($completed,[$k=>$v]),11,101,12,102)===null);
 echo "PASS $n command and preparation evidence assertions\n";

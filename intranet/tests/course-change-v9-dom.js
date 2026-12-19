@@ -112,5 +112,19 @@
     assert(commands.length===1&&commands[0].action==='resume'&&Object.keys(commands[0].payload).length===0,'recover original without posted money');
     commands[0].fn({ok:true,enabled:true,status:'PAID_DESTINATION_STAGED',can_resume:true,target_id:12});
     assert(pendingPanel.textContent.includes('Destí preparat')&&pendingPanel.querySelector('.cc-to').hidden,'staged is not completed');
+    const donePanel=document.createElement('main');body.append(donePanel);
+    let reloads=0;
+    window.PrismaCourseChange.mount(donePanel,{source,catalog,confirmation:{enabled:true,status:'COMPLETE',
+        can_resume:false,target_id:12,result:{origin_id:7,origin_paid_cents:0,destination_id:12,
+            destination_course:'AC',destination_year:2027,destination_month:'02',destination_state:'0',
+            destination_price_cents:10000,destination_paid_cents:8000,destination_pending_cents:2000,destination_excess_cents:0}}},
+        ()=>true,request,()=>{},cmd,()=>{++reloads;});
+    assert(donePanel.textContent.includes('Resultat actual a la intranet (WEB)')&&donePanel.textContent.includes('Pendent al destí'),
+        'terminal result uses actual current WEB amounts');
+    assert(!donePanel.textContent.includes('Inscripció d’origen')&&donePanel.querySelector('.cc-to').hidden,
+        'terminal result does not display stale preview');
+    const refresh=[...donePanel.querySelectorAll('button')].find(x=>x.textContent==='Actualitza Consulta alumne');
+    assert(refresh,'terminal can refresh Consulta alumne');refresh.click();assert(reloads===1,'existing reload callback');
+
     console.log('PASS course-change-v9-dom');
 }());

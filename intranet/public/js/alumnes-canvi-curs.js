@@ -214,6 +214,33 @@
         function refreshSource(source) {
             s=source;
             from.textContent=''; historyBox.textContent='';
+            // Once the server verifies the terminal receipt the original
+            // estimate is no longer the current enrollment. Show only fresh,
+            // explicitly labelled WEB projections and the persisted result.
+            if(hasRequest()&&confirmation.status==='COMPLETE') {
+                const state=confirmation.result;
+                const line=E('p','alert alert-success',requestStates.COMPLETE);
+                if(Number.isSafeInteger(confirmation.target_id))line.append(document.createTextNode(' Nova inscripció: '+confirmation.target_id+'.'));
+                from.append(line);
+                if(state&&state.destination_id===confirmation.target_id&&Number.isSafeInteger(state.destination_price_cents)
+                    &&Number.isSafeInteger(state.destination_paid_cents)&&Number.isSafeInteger(state.destination_pending_cents)
+                    &&Number.isSafeInteger(state.origin_paid_cents)&&Number.isSafeInteger(state.destination_excess_cents)) {
+                    const outcome=block(from,'cc-paper','Resultat actual a la intranet (WEB)');
+                    grid(outcome,[['Curs de destí',state.destination_course,'wide'],
+                        ['Convocatòria',edition({course:state.destination_course,month:state.destination_month,year:state.destination_year}),'wide'],
+                        ['Estat de l’origen','Canvi'],['Estat del destí',({'0':'Pendent d’alta','1':'Alta',M:'Alta',C:'Canvi',X:'Baixa'})[state.destination_state]||'Per revisar'],
+                        ['Import vinculat a l’origen',money(state.origin_paid_cents)],
+                        ['A pagar al destí',money(state.destination_price_cents),'price'],
+                        ['Pagat al destí',money(state.destination_paid_cents),'paid'],
+                        ['Pendent al destí',money(state.destination_pending_cents),'due']]);
+                    if(state.destination_excess_cents>0)row(outcome,'Excés vinculat al destí',money(state.destination_excess_cents));
+                    if(state.origin_paid_cents>0)outcome.append(E('p','','Consulta Gestió de devolucions per verificar l’estat de qualsevol devolució vinculada a l’origen.'));
+                } else from.append(E('p','','No s’han pogut recuperar els imports WEB actuals. Actualitza Consulta alumne.'));
+                if(reload)button(from,'Actualitza Consulta alumne',reload);
+                destination.hidden=true;editor.querySelector('.cc-arrow').hidden=true;evidence.hidden=true;modeNote.hidden=true;
+                editor.querySelectorAll('.cc-decision,.cc-submit').forEach(el=>{el.hidden=true;});
+                return;
+            }
             origin(from,s);
             if(s.payment_attribution==='UNAVAILABLE') from.append(E('p','alert alert-warning','No s’han pogut contrastar les formes de pagament. Imports orientatius.'));
             if(s.payment_attribution==='REVIEW') from.append(E('p','alert alert-warning','Cal revisar a quina inscripció correspon el cobrament.'));
@@ -245,16 +272,13 @@
             if(s.change_progress&&!hasRequest()) from.append(E('p','alert alert-warning',states[s.change_progress]||states.REVIEW));
             if(hasRequest()) {
                 const state=confirmation.status;
-                const line=E('p',state==='COMPLETE'?'alert alert-success':'alert alert-info',
-                    requestStates[state]||states[state]||states.REVIEW);
-                if(state==='COMPLETE'&&Number.isSafeInteger(confirmation.target_id))line.append(document.createTextNode(' Nova inscripció: '+confirmation.target_id+'.'));
+                const line=E('p','alert alert-info',requestStates[state]||states[state]||states.REVIEW);
                 from.append(line);
                 if(command&&confirmation.can_resume===true&&state!=='COMPLETE') {
                     const status=E('p','cc-status');status.setAttribute('role','status');
                     const resume=button(from,'Reprèn el canvi',()=>submitCommand('resume',{},resume,status),true);
                     from.append(status);
                 }
-                if(state==='COMPLETE'&&reload)button(from,'Actualitza Consulta alumne',reload);
             }
             destination.hidden=locked;
             editor.querySelector('.cc-arrow').hidden=locked;
@@ -276,8 +300,9 @@
             legacy(evidenceBody,s);
         }
         const evidenceBody=block(evidence,'');
+        const modeNote=E('small','','Mode transitori · Revisió sense desar ni enviar. Imports de la matrícula segons WEB.');
         refreshSource(s);
-        editor.append(E('small','','Mode transitori · Revisió sense desar ni enviar. Imports de la matrícula segons WEB.'));
+        editor.append(modeNote);
         const decision=block(editor,'cc-paper cc-decision','Dades del canvi');
         const fields=block(decision,'cc-two');
         const kind=field(fields,'Tipus de canvi *','select'),reason=field(fields,'Motiu del canvi *');

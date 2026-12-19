@@ -292,3 +292,10 @@ Defecte: el transport UC071 d'un lot amb factura d'origen/destí prèviament eme
 | Abast diferent, reserva aliena o posterior, import canviat o fiscalitat no resolta | REVIEW, rollback del savepoint, cap efecte nou |
 
 Evidència: 85 particions Node PASS. Afegides 16 assercions candidates de política/no-DB a `sif/tests/course-change-owner-contracts-no-db.php`; PHP CLI i BD no disponibles, **NV**. Cap migració executada, desplegament o flag activat. No s'ha implementat la nova rectificació/emissió, despeses fiscals ni l'executor massiu complet; continua DRAFT / NO GO.
+
+
+### 20/12/2026 — Resultat final al modal propi del canvi (AL-011)
+
+Defecte: després de la confirmació terminal, la UI tornava a dibuixar la inscripció d'origen amb l'estat i imports del primer GET (abans del canvi). La projecció del comandament, només amb terminal verificat, llegeix amb una única consulta els registres WEB actuals dels dos IDPAG i el mateix alumne; no deriva diners de l'esborrany ni infereix una devolució. Mostra inscripció/curs de destí, estat dels dos registres, A pagar, pagat, pendent, excés vinculat si existeix i import actual vinculat a l'origen (estat de devolució a Gestió de devolucions). Permet recarregar Consulta alumne amb el callback existent. No modifica la seva interfície general. El resultat no queda congelat quan hi ha un cobrament o retorn posterior; conserva el terminal històric. Amb projecció no verificable, no inventa imports.
+
+Validació: `node --check` JS i test DOM PASS sintaxi; 85 particions Node PASS. Assercions PHP de projecció i DOM afegides. Execució DOM intentada amb Playwright però el wrapper Chromium no té binari instal·lat; PHP CLI NV; WEB/SIF real NV. No desplegament, migracions o flags.
