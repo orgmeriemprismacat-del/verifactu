@@ -16,12 +16,14 @@ $reject = static function (string $scope, array $changes) use ($plan, $check): v
 $check(array_keys(IntranetStudentPersonalEditor::fields('general')) === [
     'nom','cognoms','telefon','adreca','cp','poblacio','perfil','titulacio'
 ], 'General fields and separate names');
+putenv('INTRA_STUDENT_IDENTITY_DEV=0');
+putenv('INTRA_STUDENT_HUMAN_NOTES_DEV=0');
 $check(count(IntranetStudentPersonalEditor::fields('enrollment')) === 10, 'Enrollment has two extra note fields');
 $p = $plan('general', ['nom'=>['old'=>'Maria','value'=>'Mària'], 'cognoms'=>['old'=>'Soler','value'=>'Soler']]);
 $check(str_contains($p['sql'], 'UPDATE inscripcions i LEFT JOIN inscripcions newer'), 'Atomic latest check');
 $check(str_contains($p['sql'], 'newer.DATA_INSC > i.DATA_INSC') && str_contains($p['sql'], 'newer.ID > i.ID'), 'Stable latest tie-break');
 $check(str_contains($p['sql'], 'newer.ID IS NULL'), 'Only latest enrollment');
-$check(str_contains($p['sql'], 'WHERE i.ID = ? AND i.DNI = ?'), 'Exact enrollment and student predicate');
+$check(str_contains($p['sql'], 'WHERE i.ID = ? AND BINARY i.DNI = BINARY ?'), 'Exact enrollment and student predicate');
 $check(str_contains($p['sql'], 'BINARY CONVERT(i.' . chr(96) . 'NOM' . chr(96) . ' USING utf8mb4) <=> BINARY ?'), 'Exact null-safe comparison');
 $check(!str_contains($p['sql'], 'COGNOMS'), 'Unchanged surname not written');
 $check($p['types'] === 'siss' && $p['params'] === ['Mària',42,'TEST-1','Maria'], 'Bound new and previous name');
@@ -71,7 +73,10 @@ $check(str_contains($p['sql'], 'COMENTARIS'), 'Ordinary comment still editable')
 $check(array_keys(IntranetStudentPersonalEditor::fields('payment')) === ['pag_observacions','reclamat','data_reclamacio'], 'Payment metadata closed list');
 $p = $plan('payment', ['pag_observacions'=>['old'=>null,'value'=>'Nota de pagament'], 'reclamat'=>['old'=>'Avís anterior','value'=>'Avís nou']]);
 $check($p['params'] === ['Nota de pagament','Avís nou',42,'TEST-1',null,'Avís anterior'], 'Payment notes CAS parameters');
-$check(str_contains($p['sql'], 'WHERE i.ID = ? AND i.DNI = ?') && !str_contains($p['sql'], 'newer'), 'Only selected enrollment');
+$check(str_contains($p['sql'],'NOT EXISTS (SELECT 1 FROM regal') &&
+    str_contains(IntranetStudentPersonalEditor::snapshotSql('payment'),'NOT EXISTS (SELECT 1 FROM regal'),
+    'REGAL redemption code protected on both snapshot and mutation');
+$check(str_contains($p['sql'], 'WHERE i.ID = ? AND BINARY i.DNI = BINARY ?') && !str_contains($p['sql'], 'newer'), 'Only selected enrollment');
 foreach (['a_pagar','pagament','data_pag','idpag','factura_relacionada','fraccio','fraccionat','nom','observacions'] as $key) {
     $reject('payment', [$key=>['old'=>'1','value'=>'2']]);
 }
@@ -93,4 +98,35 @@ $reject('payment', ['data_reclamacio'=>['old'=>'0000-00-00 00:00:00','value'=>'2
 $reject('payment', ['data_reclamacio'=>['old'=>'2026-12-11 00:00:00','value'=>'2026-12-11']]);
 $reject('payment', ['data_reclamacio'=>['old'=>null,'value'=>'']]);
 $reject('enrollment', ['data_reclamacio'=>['old'=>null,'value'=>'2026-12-11']]);
+$reject('enrollment',['comentaris'=>['old'=>'REVISAT DUPLICAT','value'=>'Nota']]);
+$reject('enrollment',['comentaris'=>['old'=>'Nota','value'=>'REVISAT DUPLICAT']]);
+$reject('enrollment',['observacions'=>['old'=>'Nota;PACK|21','value'=>'Nota']]);
+$reject('enrollment',['observacions_humanes'=>['old'=>null,'value'=>'Nota']]);
+putenv('INTRA_STUDENT_HUMAN_NOTES_DEV=1');
+$check(count(IntranetStudentPersonalEditor::fields('enrollment')) === 11,'Separate human notes');
+$p=$plan('enrollment',['observacions_humanes'=>['old'=>null,'value'=>'Nota humana']]);
+$check(str_contains($p['sql'],'OBSERVACIONS_HUMANES')&&!str_contains($p['sql'],'i.`OBSERVACIONS`'),'Only separate column changed');
+$reject('enrollment',['observacions'=>['old'=>'CURS REGAL','value'=>'Nota']]);
+$reject('general',['observacions_humanes'=>['old'=>null,'value'=>'Nota']]);
+putenv('INTRA_STUDENT_HUMAN_NOTES_DEV=0');
+putenv('SIF_ENV=development');
+putenv('INTRA_STUDENT_IDENTITY_DEV=1');
+$identity = $plan('enrollment', [
+    'dni'=>['old'=>'TEST-1','value'=>'12345678z'],
+    'correu'=>['old'=>null,'value'=>'persona@example.test'],
+]);
+$check($identity['params'] === ['12345678Z','12345678Z','persona@example.test',42,'TEST-1','TEST-1',null,'12345678Z'],
+    'DNI normalization and CAS binding order');
+$check(str_contains($identity['sql'],'linked.ID IS NULL') && str_contains($identity['sql'],'i.IDPAG')
+    && !str_contains($identity['sql'],'i.USUARI') && str_contains($identity['sql'],'aobservacions'),
+    'Identity joins and eligibility are part of the same UPDATE');
+$reject('enrollment',['dni'=>['old'=>'TEST-1','value'=>'12345678A']]);
+$reject('enrollment',['correu'=>['old'=>null,'value'=>'not-an-address']]);
+$general = $plan('general', ['dni'=>['old'=>'TEST-1','value'=>'12345678Z']]);
+$check(str_contains($general['sql'],'newer.ID IS NULL') && str_contains($general['sql'],'linked.ID IS NULL'),
+    'General profile requires latest enrollment and rejects duplicate documents');
+$check(substr_count(file_get_contents(dirname(__DIR__).'/app/IntranetStudentPersonalEditor.php'),
+    'private static function supported(')===1, 'Editor has one implementation');
+putenv('INTRA_STUDENT_IDENTITY_DEV=0');
+$reject('enrollment',['dni'=>['old'=>'TEST-1','value'=>'12345678Z']]);
 echo 'STUDENT_PERSONAL_EDITOR: ' . $checks . ' PASS (validation and SQL plan; no DB)' . PHP_EOL;

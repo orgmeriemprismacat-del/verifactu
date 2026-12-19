@@ -474,7 +474,8 @@ final class OriginalPaymentMailTemplate
             $continueUrl = $payload['payment_continue_url'] ?? null;
             if ($continueUrl !== null) {
                 if (!is_string($continueUrl)
-                    || preg_match('~^https://pay(?:-(?:dev|test|pre))?\.prisma\.cat/pagament/\#[A-Za-z0-9%_-]{60,256}$~D', $continueUrl) !== 1) {
+                    || (preg_match('~^https://pay(?:-(?:dev|test|pre))?\.prisma\.cat/pagament/\#[A-Za-z0-9%_-]{60,256}$~D', $continueUrl) !== 1
+                        && preg_match('~^https://pay-dev\.prisma\.cat/pagament/\#cp2\.[1-9][0-9]{0,18}\.[a-f0-9]{64}$~D',$continueUrl)!==1)) {
                     throw new \InvalidArgumentException('Untrusted continuation payment URL');
                 }
                 $campusHtml = '<p>Si tens imports pendents, pots continuar el '

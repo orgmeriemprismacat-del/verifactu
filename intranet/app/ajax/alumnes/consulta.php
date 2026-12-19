@@ -153,14 +153,16 @@ try {
                 IntranetStudentPersonalEditor::snapshot('payment', $id, $dni);
                 IntranetEnrollmentPaymentReader::assertMetadataEditAccess($id, $user);
             }
+            $result = ['ok' => true];
             if ($input['scope']==='payment' && (getenv('INTRA_PAYMENT_AUDIT_DEV')==='1'
                 || getenv('INTRA_COURSE_TERMS_DEV')==='1')) {
                 require_once $root.'/app/IntranetPaymentNoteAudit.php';
                 IntranetPaymentNoteAudit::save($actor,$id,$dni,$input['changes']);
             } else {
-                IntranetStudentPersonalEditor::save($input['scope'], $id, $dni, $input['changes']);
+                require_once $root . '/app/IntranetStudentEditAudit.php';
+                $result += IntranetStudentEditAudit::save($actor, $input['scope'], $id, $dni, $input['changes']);
             }
-            $renderJson(['ok' => true]);
+            $renderJson($result);
             return;
         }
         if ($action === 'add_note') {
@@ -459,9 +461,18 @@ try {
         $dni = $studentId($input['dni']);
         require_once $root . '/app/IntranetEnrollmentAcademicReader.php';
         require_once $root . '/app/IntranetEnrollmentPaymentReader.php';
+        $canViewCourse = false;
+        if (getenv('INTRA_COURSE_DETAIL_DEV') === '1') {
+            try {
+                LegacyInvoiceReadAuthorization::assertCanView($user, '/curs/mostrar-curs/');
+                $canViewCourse = true;
+            } catch (RuntimeException $error) {
+                if ($error->getCode() !== 403) throw $error;
+            }
+        }
         echo IntranetEnrollmentAcademicReader::read($id, $dni,
             static fn (int $enrollment, string $document): string =>
-                IntranetEnrollmentPaymentReader::read($enrollment, $document, $user));
+                IntranetEnrollmentPaymentReader::read($enrollment, $document, $user), $canViewCourse);
         if (getenv('INTRA_CANCELLATION_2008_DEV')==='1') {
             require_once $root.'/app/IntranetCancellationCommand.php';
             if (IntranetCancellationCommand::recoverable($id,$actor)) {

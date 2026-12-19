@@ -31,7 +31,7 @@ final class CoursePayerV2
                 && !isset($providers['assign']) && !isset($providers['assign_receipt'])) {
                 $providers['native_debt']=true;
             }
-            if (CoursePayerEvents::canRotate() && !isset($providers['rotate']) && !isset($providers['link'])) {
+            if (CoursePayerEvents::canRotate() && !isset($providers['rotate'])) {
                 $providers['rotate']=static function(PDO $db,string $actor,array $cmd,string $uuid):bool {
                     CoursePayerEvents::rotate($db,$cmd,$actor,$uuid);
                     return true;
@@ -68,6 +68,16 @@ final class CoursePayerV2
             $receipt=$deliver(['key'=>$digest,'to'=>$to,'subject'=>$subject,'text'=>$text]);
             return is_string($receipt)&&hash_equals($digest,$receipt)?$key:null;
         };
+    }
+
+    /** Native DEV transport is mutually exclusive with private delivery. */
+    public static function nativeMailAvailable(array $providers): bool
+    {
+        return ($providers['use_dev_smtp']??false)===true
+            && !isset($providers['deliver'])
+            && ($providers['use_terms_transport']??false)!==true
+            && ($providers['recheck']??null) instanceof \Closure
+            && CoursePayerDevMail::destinationHash()!==null;
     }
 
     public static function ready(): bool
@@ -168,6 +178,7 @@ final class CoursePayerV2
             if (!hash_equals($old,self::digest($actor,$cmd))) throw SifException::conflict('Request changed');
             return false;
         }
+        (new PaymentLinkSourceBlockGuard())->assertCourseLinkUsable($db,$id,$order);
         if ($p['debt'] && empty($providers['native_debt']) && CoursePayerEvents::latest($db,$order,'DEBT')) {
             throw SifException::conflict('Reconcile existing assignment before switching writer');
         }
@@ -190,7 +201,7 @@ final class CoursePayerV2
             $ordinary=['enrollment_id'=>$id,'idpag'=>$order,'pending_cents'=>$cmd['pending']];
             if (!CoursePayerInvitation::eligible($row,$ordinary,['send'=>true]+$p)) throw SifException::conflict('Unsupported invitation');
         }
-        if ($p['send'] && !(($providers['link']??null) instanceof \Closure)) {
+        if ($p['send']) {
             $scope=['enrollment_id'=>$id,'idpag'=>$order,'pending_cents'=>$cmd['pending']];
             if (!CoursePayerInvitation::eligible($row,$scope,$p)) throw SifException::conflict('No ordinary CURS invitation');
             NoviceSecretaryPaymentReadiness::assertReady($db,$web,$id);
@@ -208,6 +219,7 @@ final class CoursePayerV2
         $proof=CourseTermsFundEvidence::read($db,$web,$row,$providers,$proof);
         CourseTermsSharedChecks::verify($db,$row,$proof,['price'=>(string)$row['A_PAGAR']]);
         foreach (['debt'=>'assign','rotate'=>'rotate','sync'=>'directory','send'=>'deliver'] as $flag=>$provider) {
+            if ($flag==='send' && self::nativeMailAvailable($providers)) continue;
             if ($flag==='debt' && !empty($providers['native_debt'])) continue;
             if ($flag==='debt' && ($providers['assign_receipt']??null) instanceof \Closure) continue;
             if ($p[$flag] && !($providers[$provider]??null) instanceof \Closure) throw SifException::unavailable('Missing payer integration');
@@ -264,15 +276,14 @@ final class CoursePayerV2
         }
         $available['qa']=($p['use_dev_smtp']??false)===true;
         if ($available['qa']) {
-            $available['send']=CoursePayerDevMail::destinationHash()!==null && ($p['recheck']??null) instanceof \Closure;
+            $available['send']=self::nativeMailAvailable($p);
         }
         $available['debt']=$available['debt'] || ($p['assign_receipt']??null) instanceof \Closure;
         $available['debt_requires_nif']=($p['assign_receipt']??null) instanceof \Closure;
-        $available['send_rotated']=$available['send'] && ($p['link']??null) instanceof \Closure;
         $available['release']=!empty($p['native_debt']);
         if ($available['release']) $available['debt']=$available['debt_requires_nif']=true;
-        if (!empty($p['native_rotation'])) $available['send_rotated']=$available['send'] && CoursePayerInvitation::enabled();
-        $available['send']=$available['send_rotated'] || ($available['send'] && CoursePayerInvitation::enabled());
+        $available['send']=$available['send'] && CoursePayerInvitation::enabled();
+        $available['send_rotated']=$available['send'] && !empty($p['native_rotation']);
         $available['create']=$available['sync'] && ($p['directory_create']??false)===true;
         return $available;
     }
@@ -337,12 +348,9 @@ final class CoursePayerV2
             if ($sync) {
                 $ack=($p['directory'])($key,$job,$profile);
             } else {
-                if (($p['link']??null) instanceof \Closure
-                    && !CoursePayerEvents::latest($db,(int)$job['idpag'],'LINK')) {
-                    $url=($p['link'])($job);
-                } else {
-                    $url=CoursePayerInvitation::issue($db,$web,$job,$profile,$p);
-                }
+                // The same protected emitter is required for every delivery.
+                // Private transport hooks may not supply their own bearer URL.
+                $url=CoursePayerInvitation::issue($db,$web,$job,$profile,$p);
                 if (!is_string($url)||!preg_match('~^https://pay-dev[.]prisma[.]cat/[^\\s]+$~D',$url)
                     || !filter_var($url,FILTER_VALIDATE_URL)) return 'REVIEW';
                 $text=str_replace('[ENLLAC_PAY]',$url,$mail['text'],$count);

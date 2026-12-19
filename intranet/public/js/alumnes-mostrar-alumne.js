@@ -537,6 +537,13 @@
         }
         check.on('click',function () { request(false); });
         confirm.on('click',function () { request(true); });
+        if (typeof fields.enableReminder === 'function') {
+            fields.enableReminder(function () {
+                if (!personalContextCurrent(context) || personalSaveInFlight || uncertain || context.conflict) return;
+                send.prop('checked', true).trigger('change');
+                request(false);
+            });
+        }
     }
     function personalContextCurrent(context) {
         return personalEditor === context && currentDni === context.dni &&
@@ -566,7 +573,7 @@
         personalEditor = context;
         $('.prisma-edit-general, .prisma-edit-enrollment, .prisma-edit-payment').hide();
         section.append('<div id="prisma-personal-editor-actions" class="w-100 p-2 text-start">'
-            + (scope === 'payment' ? '<p class="small text-muted mb-2">Edita les observacions i les dades de reclamació de la matrícula seleccionada. La modalitat de pagament i l’històric de fraccions estan protegits, igual que els imports, la data de pagament i les factures.</p>' : '<p class="small text-muted mb-2">Només es modifica aquesta matrícula. DNI i correu es mantenen en consulta; no es modifiquen factures ni pagaments.</p>')
+            + (scope === 'payment' ? '<p class="small text-muted mb-2">Edita les observacions i les dades de reclamació de la matrícula seleccionada. La modalitat de pagament i l’històric de fraccions estan protegits, igual que els imports, la data de pagament i les factures.</p>' : '<p class="small text-muted mb-2">Els canvis s’apliquen a la matrícula seleccionada. El DNI i el correu acadèmic es poden corregir en matrícules individuals sense vincles de pagament ni certificats.</p>')
             + '<p id="prisma-personal-editor-status" role="status" aria-live="polite" class="small mb-2"></p>'
             + '<button id="prisma-personal-save" type="button" class="btn btn-primary me-2" disabled>Desa</button>'
             + '<button id="prisma-personal-cancel" type="button" class="btn btn-secondary">Cancel·la</button></div>');
@@ -582,12 +589,13 @@
                 response.fields.forEach(function (field) {
                     var key = field.key;
                     var generalId = Object.prototype.hasOwnProperty.call(personalGeneralFields, key) ? personalGeneralFields[key] : '';
+                    var generalIdentity = scope === 'general' && (key === 'dni' || key === 'correu');
                     if (scope === 'payment') {
                         if (key !== 'pag_observacions' && key !== 'reclamat' && key !== 'data_reclamacio') return;
-                    } else if (!generalId && !(scope === 'enrollment' && (key === 'observacions' || key === 'comentaris'))) return;
+                    } else if (!generalId && !generalIdentity && !(scope === 'enrollment' && (['dni', 'correu', 'observacions', 'comentaris', 'observacions_humanes'].includes(key)))) return;
                     if (!field.editable || (field.value !== null && typeof field.value !== 'string')) { unavailable += 1; return; }
-                    var target = context.section.find('#' + (scope === 'general' ? generalId : (scope === 'payment' ? 'prisma-payment-field-' : 'prisma-academic-field-') + key));
-                    if (target.length !== 1) { unavailable += 1; return; }
+                    var target = generalIdentity ? null : context.section.find('#' + (scope === 'general' ? generalId : (scope === 'payment' ? 'prisma-payment-field-' : 'prisma-academic-field-') + key));
+                    if (!generalIdentity && target.length !== 1) { unavailable += 1; return; }
                     var control = field.multiline ? $('<textarea rows="4" class="form-control prisma-personal-control"></textarea>')
                         : $('<input type="text" class="form-control prisma-personal-control" autocomplete="off">');
                     control.attr('id', 'prisma-personal-' + key).attr('aria-label', field.label)
@@ -598,7 +606,12 @@
                         control.attr('placeholder', 'AAAA-MM-DD HH:MM:SS')
                             .attr('title', 'Data (AAAA-MM-DD) o data i hora (AAAA-MM-DD HH:MM:SS). Buida per eliminar-la.');
                     }
-                    target.addClass('prisma-personal-original').hide().after(control);
+                    if (generalIdentity) {
+                        $('<label class="d-block mb-2"></label>').text(field.label).append(control)
+                            .insertBefore(context.section.find('#prisma-personal-editor-status'));
+                    } else {
+                        target.addClass('prisma-personal-original').hide().after(control);
+                    }
                     context.fields.push({key: key, old: field.value, multiline: !!field.multiline});
                 });
                 if (scope === 'payment' && context.fields.length && window.PrismaPaymentPreview) {
@@ -652,7 +665,7 @@
                     openAcademicDetail(context.id, false, 'payment');
                     notice('Dades administratives de pagament desades correctament.', false);
                 } else {
-                    showStudent(context.dni, undefined, 'Dades personals desades correctament.', resume);
+                    showStudent(typeof response.dni === 'string' ? response.dni : context.dni, undefined, 'Dades personals desades correctament.', resume);
                 }
             }).fail(function (xhr) {
                 if (!personalContextCurrent(context)) return;

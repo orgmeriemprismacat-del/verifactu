@@ -21,7 +21,8 @@ final class CoursePaymentMailPresentation
         \PDO $sif,
         \PDO $web,
         array $payload,
-        string $environment
+        string $environment,
+        ?string $verifiedRecipientHash = null
     ): array {
         $date = $payload['payment_datetime'] ?? null;
         $hours = $payload['mail_course_hours'] ?? null;
@@ -38,7 +39,9 @@ final class CoursePaymentMailPresentation
         }
         $payload['campus_context'] = CourseCampusMailPolicy::classify($payload, $daysOpen);
 
-        $url = $this->links->issue($sif, $web, $payload, $environment);
+        // Never preserve a bearer URL from an older outbox payload.
+        unset($payload['payment_continue_url']);
+        $url = $this->links->issue($sif, $web, $payload, $environment, $verifiedRecipientHash);
         if ($url !== null) {
             $payload['payment_continue_url'] = $url;
         }

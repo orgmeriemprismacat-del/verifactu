@@ -23,6 +23,10 @@ invitationCheck($issuer->bookmarkableInvitationUrl($db,27,'development')===null)
 $db->exec("INSERT INTO params VALUES('keyEncriptar','test-key-2179','2000-01-01',NULL)");
 $url=$issuer->bookmarkableInvitationUrl($db,27,'development');
 invitationCheck(is_string($url)&&str_starts_with($url,'https://pay-dev.prisma.cat/pagament/#')&&filter_var($url,FILTER_VALIDATE_URL)!==false);
+foreach (['PACK','GRUP'] as $source) {
+    $groupUrl=$issuer->bookmarkableInvitationUrl($db,27,'development',$source);
+    invitationCheck(is_string($groupUrl)&&str_starts_with($groupUrl,'https://pay-dev.prisma.cat/pagaments/#'));
+}
 $db->exec("INSERT INTO params SELECT * FROM params");
 invitationCheck($issuer->bookmarkableInvitationUrl($db,27,'development')===null);
 echo "Invitation policy and UC058 link OK\n";

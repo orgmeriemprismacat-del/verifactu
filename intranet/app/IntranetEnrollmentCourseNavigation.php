@@ -47,6 +47,13 @@ final class IntranetEnrollmentCourseNavigation
         return ($singular ? 'Ha passat ' : 'Han passat ') . $elapsed . ' des que ha acabat el curs.';
     }
 
+    /** ID_CURS (varchar 15) plus one classroom character, as in the original link. */
+    public static function courseCode(mixed $value): ?string
+    {
+        if (!is_string($value) || preg_match('/^[0-9]{4}[A-Za-z0-9-]{1,11}[A-Za-z0-9]$/D', $value) !== 1) return null;
+        return $value;
+    }
+
     /** Fixed current-campus routes from the legacy JS; no caller-supplied host. */
     public static function links(array $campus): array
     {
@@ -60,9 +67,11 @@ final class IntranetEnrollmentCourseNavigation
             ['label' => 'Qualificacions de l’alumne', 'icon' => 'fas fa-user-graduate', 'url' => $user === null ? null : $base . '/course/user.php?mode=grade&id=' . $course . '&user=' . $user],
             ['label' => 'Participacions de l’alumne', 'icon' => 'fas fa-comments', 'url' => $user === null ? null : $base . '/report/outline/user.php?id=' . $user . '&course=' . $course . '&mode=complete'],
             ['label' => 'Accés al curs del Moodle', 'icon' => 'fas fa-graduation-cap', 'url' => $course === null ? null : $base . '/course/view.php?id=' . $course],
-            // Do not link DEV to the old production Intranet page. Enable only
-            // when the same-origin target is migrated and access is verified.
-            ['label' => 'Dades del curs a la intranet', 'icon' => 'fas fa-book', 'url' => null],
+            // The caller supplies this server-verified code only after the
+            // separate course READ ACL and exact course/classroom lookup.
+            ['label' => 'Dades del curs a la intranet', 'icon' => 'fas fa-book',
+                'url' => self::courseCode($campus['intranet_code'] ?? null) === null ? null
+                    : '/curs/mostrar-curs/#/' . rawurlencode($campus['intranet_code'])],
         ];
     }
 }

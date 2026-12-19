@@ -63,7 +63,7 @@ final class CourseOutcomeReader {
     }
     private static function candidates(mysqli $db,array $filters,?int $id=null): array {
         [$y,$m,$h,$mode]=$filters;
-        $sql="SELECT i.ID,i.ANY,i.MES,i.CURS,i.Grup,i.NOM,i.COGNOMS,i.OBSERVACIONS,i.`OBS CERT` AS OBS_CERT,i.CERTIFICAT,i.USUARI,i.TIPUS_INSC,i.A_PAGAR,i.PAGAMENT,i.ENTITAT,
+        $sql="SELECT i.ID,i.ANY,i.MES,i.CURS,i.Grup,i.NOM,i.COGNOMS,i.DNI,i.OBSERVACIONS,i.`OBS CERT` AS OBS_CERT,i.CERTIFICAT,i.GENERAT,i.USUARI,i.TIPUS_INSC,i.A_PAGAR,i.PAGAMENT,i.ENTITAT,
             (SELECT MIN(c.NOM_CURS) FROM curs c WHERE c.ANY=i.ANY AND c.MES=i.MES AND c.CURS=i.CURS AND c.HORES=?) AS TITOL
             FROM inscripcions i WHERE i.ANY=? AND i.MES=? AND i.`INSC CURS`='1' AND i.CURS NOT LIKE '%0%' AND i.correu_curs_superat=0 AND ".self::predicate($mode)." ".self::GUARD."
             AND EXISTS (SELECT 1 FROM curs c WHERE c.ANY=i.ANY AND c.MES=i.MES AND c.CURS=i.CURS AND c.HORES=?)";
@@ -84,10 +84,10 @@ final class CourseOutcomeReader {
         if ($new===null || $threshold===null || trim((string)$row['USUARI'])==='') return ['grade'=>'unknown'];
         foreach (['moodle'=>$new,'antic'=>$old] as $kind=>$db) {
             if (!$db) continue;
-            $courses=self::rows($db,'SELECT id FROM mdl_course WHERE shortname=? LIMIT 2',[$short],2);
+            $courses=self::rows($db,'SELECT id FROM mdl_course WHERE BINARY shortname=BINARY ? LIMIT 2',[$short],2);
             if (!$courses) continue;
             if (count($courses)!==1) return ['grade'=>'unknown'];
-            $users=self::rows($db,'SELECT id FROM mdl_user WHERE username=? LIMIT 2',[(string)$row['USUARI']],2);
+            $users=self::rows($db,'SELECT id FROM mdl_user WHERE BINARY username=BINARY ? AND deleted=0 LIMIT 2',[(string)$row['USUARI']],2);
             if (count($users)!==1) return ['grade'=>'unknown'];
             $cid=(int)$courses[0]['id']; $uid=(int)$users[0]['id'];
             $grades=self::rows($db,"SELECT gg.finalgrade FROM mdl_grade_grades gg JOIN mdl_grade_items gi ON gi.id=gg.itemid WHERE gi.itemtype='course' AND gi.courseid=? AND gg.userid=? AND EXISTS (SELECT 1 FROM mdl_context cx JOIN mdl_role_assignments ra ON ra.contextid=cx.id WHERE cx.contextlevel=50 AND cx.instanceid=? AND ra.roleid=5 AND ra.userid=?) LIMIT 2",[$cid,$uid,$cid,$uid],2);

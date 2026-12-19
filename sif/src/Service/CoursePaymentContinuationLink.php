@@ -28,7 +28,7 @@ final class CoursePaymentContinuationLink
     {
     }
 
-    public function issue(\PDO $sif, \PDO $web, array $payload, string $environment): ?string
+    public function issue(\PDO $sif, \PDO $web, array $payload, string $environment, ?string $verifiedRecipientHash = null): ?string
     {
         if (($payload['source_type'] ?? null) !== 'CURS'
             || ($payload['payment_status'] ?? null) !== 'PARTIALLY_PAID'
@@ -109,9 +109,11 @@ final class CoursePaymentContinuationLink
                 (new PaymentLinkSourceBlockGuard())->assertCourseLinkUsable($sif, $id, $idpag);
             }
 
-            // Partial-payment payloads do not attest the recipient of a rotated link.
+            // A rotated invitation must not fall through to a legacy URL.
+            // Reissue only for the recipient attested by the private composer.
             if ($environment === 'development' && CoursePayerEvents::latest($sif, $idpag, 'LINK') !== null) {
-                return null;
+                if ($verifiedRecipientHash === null) return null;
+                return (new PaymentAccessOtpService($sif,$web,[]))->noticeInvitation($id,$idpag,$verifiedRecipientHash);
             }
             $key = $this->currentKey($web);
             if ($key === null) {
@@ -169,10 +171,10 @@ final class CoursePaymentContinuationLink
      * 30-minute UC-014 checkout token for the actual form. The caller must
      * have already verified current payment and documentary authorization.
      */
-    public function bookmarkableInvitationUrl(\PDO $web, int $idpag, string $environment): ?string
+    public function bookmarkableInvitationUrl(\PDO $web, int $idpag, string $environment, string $source = 'CURS'): ?string
     {
         $key = $this->currentKey($web);
-        return $key === null ? null : self::url($idpag, $key, $environment);
+        return $key === null ? null : self::url($idpag, $key, $environment, $source);
     }
 
     private function currentKey(\PDO $web): ?string
@@ -200,10 +202,11 @@ final class CoursePaymentContinuationLink
      * base64(16-byte IV + HMAC_SHA256(ciphertext) + AES-128-CBC(IDPAG)).
      * This only opens an enrollment checkout page, never authorizes a charge.
      */
-    public static function url(int $idpag, string $key, string $environment): string
+    public static function url(int $idpag, string $key, string $environment, string $source = 'CURS'): string
     {
         if ($idpag < 1 || $key === '' || trim($key) === ''
-            || strlen($key) > 512 || !isset(self::HOSTS[$environment])) {
+            || strlen($key) > 512 || !isset(self::HOSTS[$environment])
+            || !in_array($source,['CURS','PACK','GRUP'],true)) {
             throw new \InvalidArgumentException('Course payment continuation scope invalid');
         }
         $iv = random_bytes(16);
@@ -217,7 +220,7 @@ final class CoursePaymentContinuationLink
         $encoded = base64_encode($iv . $mac . $ciphertext);
 
         return 'https://' . self::HOSTS[$environment]
-            . '/pagament/#' . rawurlencode($encoded);
+            . ($source==='CURS'?'/pagament/#':'/pagaments/#') . rawurlencode($encoded);
     }
 
     private function sole(\PDO $db, string $sql, array $params): ?array

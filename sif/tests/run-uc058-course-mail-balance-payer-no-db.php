@@ -83,6 +83,18 @@ $ok(str_contains($continuationMail['html'], 'href="' . $continuationUrl . '"')
     && !str_contains($continuationMail['html'], '>' . $continuationUrl . '</a>')
     && str_contains($continuationMail['text'], $continuationUrl),
     'postpayment course worker displays a CTA and full URL in text/plain');
+$rotated='https://pay-dev.prisma.cat/pagament/#cp2.123.'.str_repeat('a',64);
+$rotatedPayload=['payment_continue_url'=>$rotated]+$payload;
+$rotatedMail=OriginalPaymentMailTemplate::course($rotatedPayload,'Persona de proves');
+$ok(str_contains($rotatedMail['html'],'href="'.$rotated.'"') && str_contains($rotatedMail['text'],$rotated),
+    'versioned DEV invitation renders in both MIME alternatives');
+foreach ([str_replace('pay-dev','pay-pre',$rotated),str_replace('pay-dev','pay',$rotated),$rotated.'x',
+    str_replace('cp2.123.','cp2.0.',$rotated)] as $badUrl) {
+    $rejected=false;
+    try { OriginalPaymentMailTemplate::course(['payment_continue_url'=>$badUrl]+$payload,'Proves'); }
+    catch (InvalidArgumentException $expected) { $rejected=true; }
+    $ok($rejected,'reject malformed or non-DEV versioned invitation');
+}
 $ok(!str_contains($mail['html'], 'Continuar el pagament amb targeta'),
     'no payment CTA is fabricated when continuation was not authorized');
 

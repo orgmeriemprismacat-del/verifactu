@@ -44,4 +44,9 @@ foreach (['0', '-1', '01', '1&user=77', '1"', true, null, [], '12345678901234567
 $check($urls(['status' => 'unavailable', 'course_id' => '42', 'user_id' => '77']) === array_fill(0, 5, null), 'Unavailable campus ignores stale identifiers');
 $check($urls(['status' => 'absent']) === array_fill(0, 5, null), 'Absent campus');
 $check(IntranetEnrollmentCourseNavigation::positiveId('1234567890123456789') === '1234567890123456789', 'Bigint preserved as string');
+$check($urls(['status'=>'absent','intranet_code'=>'2026C0111A'])[4] === '/curs/mostrar-curs/#/2026C0111A',
+    'Server-authorized course link is independent of Moodle');
+foreach (['2026C0111A/evil','https://intranet.prisma.cat','2026C0111A?x','2026C0111A#',null,[]] as $bad) {
+    $check($urls(['status'=>'absent','intranet_code'=>$bad])[4] === null, 'Reject invalid course code');
+}
 echo 'ENROLLMENT_COURSE_NAVIGATION: ' . $checks . ' PASS (calendar and links; no DB)' . PHP_EOL;

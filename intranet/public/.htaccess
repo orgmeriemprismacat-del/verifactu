@@ -24,6 +24,8 @@ RewriteRule ^developer/gestionar-accessos/?$ gestionar-accessos.php [END,QSA]
 RewriteRule ^superadministracio/gestionar-accessos/?$ gestionar-accessos.php [END,QSA]
 RewriteRule ^gestio/devolucions/?$ gestio-devolucions.php [END,QSA]
 RewriteRule ^alumnes/mostrar-alumne/?$ alumnes-mostrar-alumne.php [END,QSA]
+# #2022: dedicated read-only course detail, independently authorized.
+RewriteRule ^curs/mostrar-curs/?$ curs-mostrar-curs.php [END,QSA]
 RewriteRule ^alumnes/factura/?$ alumnes-factura.php [END,QSA]
 RewriteRule ^regals/gestio/?$ regals-gestio.php [END,QSA]
 RewriteRule ^alumnes/pagaments/?$ alumnes-pagaments.php [END,QSA]

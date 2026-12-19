@@ -7,8 +7,21 @@ $check = static function (bool $ok, string $why) use (&$checks): void {
     if (!$ok) throw new RuntimeException($why);
     ++$checks;
 };
+foreach (['0' => 'No generat', '1' => 'Generat', '2' => 'Estat especial'] as $raw => $label) {
+    $text = IntranetEnrollmentAcademicReader::generatedLabel((string) $raw);
+    $check(str_contains($text, $label), 'GENERAT textual label ' . $raw);
+}
+$check(IntranetEnrollmentAcademicReader::generatedLabel('') === 'Sense valor', 'Missing GENERAT is explicit');
+$check(str_contains(IntranetEnrollmentAcademicReader::generatedLabel('9'), 'Valor desconegut'), 'Unknown GENERAT is not guessed');
+$eGenerated = ['GENERAT' => 2];
+$check(str_contains(IntranetEnrollmentAcademicReader::generatedLabel($eGenerated['GENERAT']), '2 · Estat especial'), 'GENERAT 2 retains its source code');
 $sql = IntranetEnrollmentAcademicReader::ENROLLMENT_SQL;
-$check(str_contains($sql, 'WHERE ID = ? AND DNI = ? LIMIT 2'), 'Bound student and enrollment');
+$check(str_contains($sql, 'WHERE ID = ? AND BINARY DNI = BINARY ? LIMIT 2'), 'Bound student and enrollment');
+$check(str_contains(IntranetEnrollmentAcademicReader::MOODLE_COURSE_SQL,'BINARY shortname = BINARY ?'), 'Exact Moodle course');
+$check(str_contains(IntranetEnrollmentAcademicReader::MOODLE_USER_SQL,'BINARY username = BINARY ?'), 'Exact Moodle username');
+$check(str_contains(IntranetEnrollmentAcademicReader::MOODLE_MEMBERSHIP_SQL,'ue.userid=u.id AND e.courseid=?')
+    && str_contains(IntranetEnrollmentAcademicReader::MOODLE_MEMBERSHIP_SQL,'gg.userid=u.id AND gi.courseid=?'),
+    'Personal navigation requires relation to the exact course, including historic grade');
 $check(!preg_match('/\b(A_PAGAR|PAGAMENT|IDPAG|FACTURA_RELACIONADA|forma_pagament)\b/i', $sql), 'No economic fields');
 $e = ['ANY' => 2026, 'CURS' => 'C01', 'MES' => '11', 'Grup' => 'A', 'NOM' => '<img src=x onerror=alert(1)>',
     'COGNOMS' => 'Àlvarez', 'DNI' => 'TEST-1', 'DATA_INSC' => '2026-11-01 10:00:00',
@@ -41,11 +54,20 @@ $check(substr_count($available, '<a class="btn btn-outline-primary"') === 4, 'Fo
 $check(str_contains($available, 'mode=grade&amp;id=42&amp;user=77'), 'Grade link HTML escaped');
 $check(str_contains($available, 'outline/user.php?id=77&amp;course=42&amp;mode=complete'), 'Participation link');
 $check(!str_contains($available, 'intranet.prisma.cat'), 'No production intranet link');
-$check(substr_count($available, ' disabled aria-disabled="true"') === 1, 'Course detail pending migration');
+$check(substr_count($available, ' disabled aria-disabled="true"') === 1, 'No course link without verified context');
 $courseOnly = IntranetEnrollmentAcademicReader::render($e, $course, [], 12,
     ['status' => 'course', 'course_id' => '42']);
 $check(substr_count($courseOnly, '<a class="btn btn-outline-primary"') === 2, 'Course links do not depend on student Moodle lookup');
 $check(!str_contains($courseOnly, 'mode=grade'), 'No grade link without resolved user');
 $unavailable = IntranetEnrollmentAcademicReader::render($e, $course, [], 12, ['status' => 'unavailable']);
 $check(str_contains($unavailable, 'No s’ha pogut consultar el Moodle') && str_contains($unavailable, 'Dades personals'), 'Campus error does not hide enrollment');
+$five = IntranetEnrollmentAcademicReader::render($e,$course,[],12,
+    ['status'=>'ready','course_id'=>'42','user_id'=>'77','intranet_code'=>'2026C0111A']);
+$check(substr_count($five,'<a class="btn btn-outline-primary"')===5 &&
+    str_contains($five,'href="/curs/mostrar-curs/#/2026C0111A"'),'Five links only with authorized course code');
+$e['OBSERVACIONS_HUMANES']='Nota humana <prova>';
+$e['OBSERVACIONS']='CURS REGAL PACK|21';
+$notes=IntranetEnrollmentAcademicReader::render($e,$course,[],12);
+$check(str_contains($notes,'CURS REGAL PACK|21')&&str_contains($notes,'Nota humana &lt;prova&gt;')
+    &&str_contains($notes,'prisma-academic-field-observacions_humanes'),'Human and technical notes displayed separately');
 echo 'ENROLLMENT_ACADEMIC_READ: ' . $checks . ' PASS (rendering and SQL contract; no DB)' . PHP_EOL;

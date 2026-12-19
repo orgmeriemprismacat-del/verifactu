@@ -1,4 +1,4 @@
-/* #2006. Local, ephemeral previews. No network, persistence or payment commands. */
+/* #2006. Local previews; operational commands are delegated to the authenticated terms controller. */
 (function (root) {
     'use strict';
     function cents(input) {
@@ -69,23 +69,36 @@
         mail.append($('<label class="d-block mt-2"></label>').append(partial, ' Simular el pagament fraccionat'),
             $('<label class="d-flex align-items-center font-weight-bold px-3 py-2 mb-0 border rounded"></label>').append(remind,
                 $('<span class="material-icons mx-1" aria-hidden="true">block</span>'), ' Recorda les dates de pagament'));
-        $('<button type="button" class="btn btn-light" disabled aria-label="Enviament del recordatori desactivat" title="Enviament desactivat en mode transitori"><span class="material-icons" aria-hidden="true">send</span></button>').appendTo(mail);
-        $('<p class="small text-muted">Només previsualització del recordatori. Aquest control no envia correus.</p>').appendTo(mail);
+        var sendReminder = $('<button type="button" class="btn btn-outline-primary mt-2" disabled><span class="material-icons" aria-hidden="true">send</span> Revisa i envia el recordatori</button>').appendTo(mail);
+        var mailHelp = $('<p class="small text-muted">Només previsualització: el circuit de confirmació PAY no està disponible.</p>').appendTo(mail);
+        var operational = false;
         var notice = $('<p class="small mt-2"></p>').appendTo(mail);
         var text = $('<div class="border rounded p-3" style="white-space:pre-wrap;overflow-wrap:anywhere"></div>').appendTo(mail);
         function render() {
             var enabled = partial.prop('checked');
             remind.prop('disabled', !enabled);
-            var message = enabled ? letter(course, obs.val() || '', remind.prop('checked'), current.difference) : '';
+            sendReminder.prop('disabled', !operational || !enabled);
+            var next = scenario(amount.val(), field('pagament'), tariff);
+            var message = enabled && next ? letter(course, obs.val() || '', remind.prop('checked'), next.difference) : '';
             notice.text(!enabled ? 'Pagament únic. Es manté l’històric de fraccions.' : !message ?
                 'Escriu l’acord a Observacions de pagament.' :
-                'Esborrany amb el preu actual i imports WEB. Comprova l’import pendent abans de comunicar-lo.');
+                'Esborrany amb l’import proposat i els pagaments WEB. El servidor verificarà les dades abans de comunicar-lo.');
             text.text(message).toggle(!!message);
         }
         partial.add(remind).on('change', render);
-        obs.on('input', render);
+        obs.add(amount).on('input', render);
         render();
         if (connect) connect({block:block, tariff:cents(tariff), mode:field('fraccionat'), euro:euro, cents:cents,
+            enableReminder:function (reviewReminder) {
+                operational = true;
+                mailHelp.text('Revisa el destinatari i el missatge validats per PAY. L’enviament només es posa en cua després de confirmar.');
+                sendReminder.on('click', function () {
+                    if (!operational || !partial.prop('checked')) return;
+                    remind.prop('checked', true).trigger('change');
+                    reviewReminder();
+                });
+                render();
+            },
             command:function () {
                 return {old_price:cents(field('a_pagar')),old_paid:cents(field('pagament')),
                     old_partial:field('fraccionat') === 'Sí',price:amount.val().trim(),

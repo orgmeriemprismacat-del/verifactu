@@ -14,7 +14,17 @@ final class IntranetEnrollmentAcademicReader
         TELEFON, ADRECA, Codi_Postal, Poblacio, PERFIL, Titulacio, DATA_INSC,
         `INSC CURS` AS INSCRIT, PERENNE, INSC_MAILING, CERTIFICAT,
         `OBS CERT` AS OBS_CERT, GENERAT, OBSERVACIONS, COMENTARIS, DATA_BAIXA,
-        MOTIU_BAIXA, QUI_BAIXA, USUARI AS MOODLE_USERNAME FROM inscripcions WHERE ID = ? AND DNI = ? LIMIT 2';
+        MOTIU_BAIXA, QUI_BAIXA, USUARI AS MOODLE_USERNAME FROM inscripcions WHERE ID = ? AND BINARY DNI = BINARY ? LIMIT 2';
+
+    public const MOODLE_COURSE_SQL = 'SELECT id FROM mdl_course WHERE BINARY shortname = BINARY ? LIMIT 2';
+    public const MOODLE_USER_SQL = 'SELECT id FROM mdl_user WHERE BINARY username = BINARY ? AND deleted=0 LIMIT 2';
+    // An enrolment or a historical grade must actually bind the unique user
+    // to the unique course. A matching username alone is not affiliation.
+    public const MOODLE_MEMBERSHIP_SQL = 'SELECT u.id FROM mdl_user u WHERE u.id=? AND u.deleted=0
+        AND (EXISTS (SELECT 1 FROM mdl_user_enrolments ue JOIN mdl_enrol e ON e.id=ue.enrolid
+            WHERE ue.userid=u.id AND e.courseid=?)
+        OR EXISTS (SELECT 1 FROM mdl_grade_grades gg JOIN mdl_grade_items gi ON gi.id=gg.itemid
+            WHERE gg.userid=u.id AND gi.courseid=?)) LIMIT 2';
 
     public const OTHER_ACTIVE_SQL = "SELECT 1 AS FOUND FROM inscripcions i
                     JOIN curs c ON c.ANY=i.ANY AND c.MES=i.MES AND c.CURS=i.CURS
@@ -74,13 +84,19 @@ final class IntranetEnrollmentAcademicReader
         }
     }
 
-    public static function read(int $id, string $dni, ?callable $payment = null): string
+    public static function read(int $id, string $dni, ?callable $payment = null, bool $canViewCourse = false): string
     {
         $web = new LegacyConnexioWeb();
         $web->connectarBD();
         try {
-            $enrollments = self::rows($web, self::ENROLLMENT_SQL, 'is', [$id, $dni]);
-            if (count($enrollments) !== 1) throw new RuntimeException('Matrícula no trobada per a aquest alumne', 404);
+            $sql=self::ENROLLMENT_SQL;
+            if (getenv('INTRA_STUDENT_HUMAN_NOTES_DEV')==='1') {
+                $sql=str_replace(' FROM inscripcions',', OBSERVACIONS_HUMANES FROM inscripcions',$sql);
+            }
+            $enrollments = self::rows($web, $sql, 'is', [$id, $dni]);
+            if (count($enrollments) !== 1 || (string)$enrollments[0]['DNI'] !== $dni) {
+                throw new RuntimeException('Matrícula no trobada per a aquest alumne', 404);
+            }
             $e = $enrollments[0];
             $code = $e['ANY'] . $e['CURS'] . $e['MES'];
             $courses = self::rows($web, self::COURSE_SQL, 'ss', [$code, $e['Grup']]);
@@ -93,6 +109,15 @@ final class IntranetEnrollmentAcademicReader
                 [$e['CURS'], $course['CURS_ESCOLAR'], $course['GTAF']]);
             $counts = self::rows($web, self::COUNT_SQL, 'isss', [(int) $e['ANY'], $e['MES'], $e['CURS'], $e['Grup']]);
             $campus = self::readCampus($code . $e['Grup'], $e['MOODLE_USERNAME'] ?? null);
+            if ($canViewCourse && IntranetEnrollmentCourseNavigation::courseCode($code . $e['Grup']) !== null) {
+                require_once __DIR__.'/IntranetCourseDetailReader.php';
+                try {
+                    IntranetCourseDetailReader::read($web, $code . $e['Grup']);
+                    $campus['intranet_code'] = $code . $e['Grup'];
+                } catch (RuntimeException $error) {
+                    if ($error->getCode() !== 404) throw $error;
+                }
+            }
             return self::render($e, $course, $profiles, $counts[0]['TOTAL'] ?? null, $campus,
                 $payment === null ? null : $payment($id, $dni));
         } finally {
@@ -233,7 +258,7 @@ final class IntranetEnrollmentAcademicReader
             try {
                 $moodle->connectarBD();
                 $courses = self::rows($moodle,
-                    'SELECT id FROM mdl_course WHERE shortname = ? LIMIT 2', 's', [$shortname]);
+                    self::MOODLE_COURSE_SQL, 's', [$shortname]);
                 if (count($courses) !== 1) return ['status' => 'absent'];
                 $courseId = IntranetEnrollmentCourseNavigation::positiveId($courses[0]['id']);
                 if ($courseId === null) return ['status' => 'absent'];
@@ -241,12 +266,15 @@ final class IntranetEnrollmentAcademicReader
                 $username = trim((string) ($username ?? ''));
                 if ($username !== '' && strlen($username) <= 100) {
                     $users = self::rows($moodle,
-                        'SELECT id FROM mdl_user WHERE username = ? AND deleted = 0 LIMIT 2', 's', [$username]);
+                        self::MOODLE_USER_SQL, 's', [$username]);
                     if (count($users) === 1) {
                         $userId = IntranetEnrollmentCourseNavigation::positiveId($users[0]['id']);
                         if ($userId !== null) {
-                            $result['status'] = 'ready';
-                            $result['user_id'] = $userId;
+                            $membership=self::rows($moodle,self::MOODLE_MEMBERSHIP_SQL,'sss',[$userId,$courseId,$courseId]);
+                            if (count($membership)===1 && (string)$membership[0]['id']===$userId) {
+                                $result['status'] = 'ready';
+                                $result['user_id'] = $userId;
+                            }
                         }
                     }
                 }
@@ -299,21 +327,42 @@ final class IntranetEnrollmentAcademicReader
             'COMENTARIS' => 'COMENTARIS', 'BAIXA [DATA]' => 'DATA_BAIXA', 'BAIXA [MOTIU]' => 'MOTIU_BAIXA',
             'BAIXA [QUI]' => 'QUI_BAIXA',
         ];
+        if (array_key_exists('OBSERVACIONS_HUMANES',$e)) {
+            $fields['OBSERVACIONS HUMANES'] = 'OBSERVACIONS_HUMANES';
+        }
         $values = [];
         foreach ($fields as $label => $key) {
-            $values[$label] = in_array($key, ['DATA_INSC', 'DATA_BAIXA'], true)
-                ? self::date($e[$key] ?? '') : ($e[$key] ?? '');
+            $values[$label] = $key === 'GENERAT'
+                ? self::generatedLabel($e[$key] ?? null)
+                : (in_array($key, ['DATA_INSC', 'DATA_BAIXA'], true)
+                    ? self::date($e[$key] ?? '') : ($e[$key] ?? ''));
         }
         $html .= self::section('prisma-academic-enrollment', 'Dades personals', $values,
             '<button type="button" class="btn btn-outline-primary prisma-edit-enrollment" style="display:none">'
-            . '<i class="material-icons" aria-hidden="true">edit</i> Edita les dades personals</button>', [
-                'NOM' => 'nom', 'COGNOMS' => 'cognoms', 'TELÈFON' => 'telefon',
+            . '<i class="material-icons" aria-hidden="true">edit</i> Edita les dades personals</button>'
+            . (array_key_exists('OBSERVACIONS_HUMANES',$e)
+                ? '<p class="small text-muted">Les observacions humanes es desen separadament. Els registres originals amb marcadors tècnics es conserven íntegres.</p>' : ''), [
+                'NOM' => 'nom', 'COGNOMS' => 'cognoms', 'DNI' => 'dni', 'E-MAIL' => 'correu', 'TELÈFON' => 'telefon',
                 'ADREÇA' => 'adreca', 'CODI POSTAL' => 'cp', 'POBLACIÓ' => 'poblacio',
                 'TREBALLA A' => 'perfil', 'TITULACIÓ' => 'titulacio',
                 'OBSERVACIONS' => 'observacions', 'COMENTARIS' => 'comentaris',
+                'OBSERVACIONS HUMANES' => 'observacions_humanes',
             ]);
         return $html . ($paymentHtml ?? ('<div class="my-3 border rounded p-3 text-start" id="prisma-academic-payment-pending">'
             . '<p class="titol-apartat">Dades pagament</p><p class="mb-0">Apartat pendent d’adaptació al nou sistema de pagament.</p></div>'));
+    }
+
+
+    /** Retain the stored value in view; do not guess the meaning of GENERAT=2. */
+    public static function generatedLabel(mixed $value): string
+    {
+        $raw = $value === null ? '' : (string) $value;
+        return match ($raw) {
+            '0' => '0 · No generat',
+            '1' => '1 · Generat',
+            '2' => '2 · Estat especial (bloqueja canvis de curs i baixes; significat exacte pendent de validar)',
+            default => $raw === '' ? 'Sense valor' : $raw . ' · Valor desconegut',
+        };
     }
 
     private static function renderCampus(array $campus): string
@@ -337,11 +386,14 @@ final class IntranetEnrollmentAcademicReader
         if (($campus['status'] ?? '') === 'unavailable') {
             $html .= '<p class="small text-muted mb-0">No s’ha pogut consultar el Moodle. Les dades de la matrícula continuen disponibles.</p>';
         } elseif (($campus['status'] ?? '') === 'course') {
-            $html .= '<p class="small text-muted mb-0">No s’ha trobat l’usuari del Moodle. Els accessos personals no estan disponibles.</p>';
+            $html .= '<p class="small text-muted mb-0">No s’ha pogut acreditar l’usuari en aquesta edició del Moodle. Els accessos personals no estan disponibles.</p>';
         } elseif (($campus['status'] ?? '') !== 'ready') {
             $html .= '<p class="small text-muted mb-0">Curs no localitzat al Moodle actual.</p>';
         }
-        return $html . '<p class="small text-muted mb-0">Consulta de dades del curs a la intranet: pendent de migració de la pantalla a DEV.</p></div>';
+        if (IntranetEnrollmentCourseNavigation::courseCode($campus['intranet_code'] ?? null) === null) {
+            $html .= '<p class="small text-muted mb-0">Consulta de dades del curs a la intranet no disponible per a aquesta matrícula o permisos.</p>';
+        }
+        return $html . '</div>';
     }
 
     private static function section(string $id, string $title, array $fields, string $extraHtml = '', array $fieldIds = []): string

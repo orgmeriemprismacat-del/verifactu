@@ -9,10 +9,13 @@ final class CoursePayerInvitation
 {
     public static function enabled(): bool
     {
-        return CoursePayerV2::enabled() && getenv('SIF_PAYER_V2_INVITATION_DEV')==='1'
-            && getenv('SIF_REDSYS_COURSE_CUTOVER_ENABLED')==='1'
-            && getenv('SIF_REDSYS_COURSE_LEGACY_DRAIN_CONFIRMED')==='1'
-            && class_exists(CoursePaymentContinuationLink::class);
+        if (!CoursePayerV2::enabled() || getenv('SIF_PAYER_V2_INVITATION_DEV')!=='1'
+            || getenv('SIF_REDSYS_COURSE_CUTOVER_ENABLED')!=='1'
+            || getenv('SIF_REDSYS_COURSE_LEGACY_DRAIN_CONFIRMED')!=='1'
+            || !class_exists(CoursePaymentContinuationLink::class)) return false;
+        try { PaymentAccessOtpService::assertEnabled(); }
+        catch (\RuntimeException) { return false; }
+        return true;
     }
 
     public static function eligible(array $row,array $job,array $profile): bool
@@ -52,8 +55,11 @@ final class CoursePayerInvitation
             $funds=CourseTermsFundEvidence::read($db,$web,$row,$providers,[]);
             CourseTermsSharedChecks::verify($db,$row,$funds,['price'=>(string)$row['A_PAGAR']]);
             if (!$web->inTransaction()||!$db->inTransaction()) return null;
-            if ($profile['rotate']) return CoursePayerEvents::url($db,$order,$job['authorization_uuid']);
-            if (CoursePayerEvents::latest($db,$order,'LINK')) return null;
+            $email=strtolower(trim((string)($profile['email']??'')));
+            if (!filter_var($email,FILTER_VALIDATE_EMAIL)) return null;
+            $versioned=(new PaymentAccessOtpService($db,$web,[]))->noticeInvitation($id,$order,hash('sha256',$email));
+            if ($profile['rotate']) return $versioned;
+            if ($versioned!==null || CoursePayerEvents::latest($db,$order,'LINK')) return null;
             return (new CoursePaymentContinuationLink())->bookmarkableInvitationUrl($web,$order,'development');
         } finally {
             if ($db->inTransaction()) $db->rollBack();
