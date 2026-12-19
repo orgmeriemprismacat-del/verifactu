@@ -336,5 +336,45 @@ try {
     expect044((int)$stmt->fetchColumn()===4);
     $q->transition($actor,'Fixture',$id,3,'resolve','test');
     expect044($q->inbox($actor)[0]['state']==='IN_PROGRESS');
+    // Persistence and exact replay of the new receiver with synthetic source
+    // proof, NOT a test of the actual #2179 provider or an external CHARGE.
+    $db->exec('SAVEPOINT direct_request_fixture');
+    $directId='cae00031-1234-4234-8234-012345678901';
+    $directPayment='cae00032-1234-4234-8234-012345678901';
+    $directLot='cae00033-1234-4234-8234-012345678901';
+    $directDisplay=['origin'=>'Excés','reason'=>'Fixture direct request']+$display;
+    $directProof=['schema'=>'FAC044_DIRECT_REQUEST_V1','request_id'=>'cae00034-1234-4234-8234-012345678901',
+        'case_id'=>$directId,'kind'=>'EXCESS','intent'=>'RETURN_REQUESTED','uuid_payment'=>$directPayment];
+    $directKey='DIRECT_REFUND:10001236:'.$directPayment;
+    $directParts=[$directLot=>['enrollment_id'=>10001236,'cents'=>3500]];
+    $directGrants=[['actor_id'=>$actor,'manage'=>true,'decide'=>true]];
+    $directSnapshot=fn()=>['ledger_cents'=>10000,'web_cents'=>10000,'protected_cents'=>0,
+        'receipts_verified'=>true,'owner_verified'=>true,'eligible_lots'=>[$directLot=>10000]];
+    $method=new ReflectionMethod(PendingRefundCases::class,'reserveInternal');
+    $createDirect=fn(array $proof,array $grants,callable $read)=>$method->invoke($q,
+        $directId,$directKey,$actor,'Fixture',$directDisplay,$directParts,$grants,true,$read,null,$proof);
+    // Generic producers cannot occupy the reserved direct origin namespace.
+    reject044(fn()=>$q->reserve($directId,$directKey,$actor,'Fixture',$directDisplay,
+        $directParts,$directGrants,true,$directSnapshot));
+    expect044($createDirect($directProof,$directGrants,$directSnapshot)===$directId);
+    expect044($q->reservations(10001236)===[$directLot=>3500]);
+    $never=static fn()=>throw new LogicException('Exact replay does not re-reserve');
+    expect044($createDirect($directProof,$directGrants,$never)===$directId);
+    reject044(fn()=>$createDirect(['request_id'=>'cae00035-1234-4234-8234-012345678901']+$directProof,$directGrants,$never));
+    reject044(fn()=>$createDirect($directProof,[['actor_id'=>$actor,'manage'=>true,'decide'=>false]],$never));
+    $stmt=$db->prepare('SELECT allocation_json,reason FROM pending_refund_event WHERE case_id=? AND version=1');
+    $stmt->execute([$directId]);
+    $record=$stmt->fetch(PDO::FETCH_ASSOC);
+    expect044(json_decode($record['allocation_json'],true,16,JSON_THROW_ON_ERROR)===$directProof
+        && $record['reason']===$directDisplay['reason']);
+    $fixtureTransition($actor,'Fixture',$directId,1,'retain','Acord acreditat: fixture · Justificació: test');
+    expect044($q->reservations(10001236)===[]);
+    expect044($createDirect($directProof,$directGrants,$never)===$directId);
+    reject044(fn()=>$createDirect(['request_id'=>'cae00035-1234-4234-8234-012345678901']+$directProof,$directGrants,$never));
+    $stmt=$db->prepare('UPDATE pending_refund_access SET can_manage=0 WHERE case_id=? AND actor_id=?');
+    $stmt->execute([$directId,$actor]);
+    reject044(fn()=>$createDirect($directProof,$directGrants,$never));
+    $db->exec('ROLLBACK TO SAVEPOINT direct_request_fixture');
+    $db->exec('RELEASE SAVEPOINT direct_request_fixture');
     echo "PASS FAC044 MySQL\n";
 } finally { $db->rollBack(); }
