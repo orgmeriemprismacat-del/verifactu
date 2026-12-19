@@ -7,6 +7,7 @@ require_once __DIR__.'/IntranetCourseChangeReview.php';
 require_once __DIR__.'/IntranetPaidCourseChangePreparation.php';
 require_once __DIR__.'/IntranetCourseChangePreparationEvidence.php';
 require_once __DIR__.'/IntranetCourseChangeUnpaidCompletion.php';
+require_once __DIR__.'/IntranetCourseChangeNoticeData.php';
 require_once __DIR__.'/IntranetCourseChangePaidTerminal.php';
 
 /** #2007 operator intent, not an authorization to move money. The private
@@ -328,7 +329,7 @@ final class IntranetCourseChangeCommand
         if (($amounts['paid']??null)===0) {
             if (($job['phase']??null)==='COMPLETE') return;
             if (($job['phase']??null)==='UNPAID_MOODLE_ACKNOWLEDGED') {
-                foreach (['unpaidFence','openUnpaidNoticeWeb','unpaidNoticeFields','unpaidResolvePay','unpaidTransport'] as $name)
+                foreach (['unpaidFence','openUnpaidNoticeWeb','unpaidResolvePay','unpaidTransport'] as $name)
                     if (!(($providers[$name]??null) instanceof Closure)) return;
                 $called=false;$result=null;
                 $out=$providers['unpaidFence']($request,function()use($request,$providers,$id,$dni,$input,$d,&$called,&$result):array {
@@ -342,7 +343,8 @@ final class IntranetCourseChangeCommand
                     self::check($db instanceof PDO);
                     return $result=IntranetCourseChangePreparationEvidence::withApproval($request,
                         static fn(Closure $read):array=>IntranetCourseChangeUnpaidCompletion::finish($db,$request,$read,
-                            $providers['unpaidNoticeFields'],$providers['unpaidResolvePay'],$providers['unpaidTransport'],
+                            static fn(array $context,array $original):array=>IntranetCourseChangeNoticeData::read($db,$context,$original),
+                            $providers['unpaidResolvePay'],$providers['unpaidTransport'],
                             $providers['unpaidLookupReceipt']??null));
                 });
                 self::check($called&&$result!==null&&$out===$result);
