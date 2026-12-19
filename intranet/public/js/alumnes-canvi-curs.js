@@ -95,7 +95,7 @@
     // Forecast only when one invoice covers this enrollment alone and its payments reconcile.
     function fiscal(ev,old,total,paid,preflight) {
         const review={text:'Cal contrastar les factures i els cobraments amb el SIF.'};
-        if(preflight==='PAY_OPEN' && !paid && total===old && (!ev||ev.status==='REVIEW')) return {text:'Sense factura prèvia segons PAY. Es facturarà quan es cobri.'};
+        if(preflight==='PAY_OPEN' && !paid && ev?.status==='NO_DOCUMENTS' && ev.incomplete===false) return {text:'Sense factura prèvia segons PAY. Es facturarà quan es cobri.'};
         if(!ev||ev.status!=='DOCUMENTS_ONLY'||ev.incomplete||!ev.rows.length) return review;
         if(ev.rows.length>1) {
             let billed=0;

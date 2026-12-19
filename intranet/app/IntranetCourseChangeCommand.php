@@ -206,8 +206,7 @@ final class IntranetCourseChangeCommand
                 self::check($s['id']===$id&&in_array($s['state'],['0','1'],true)
                     &&($s['change_progress']??null)===null&&!$s['refund_review']
                     &&$s['kind']==='I'&&!$s['shared_idpag']&&!$s['gift_relation']
-                    &&($s['economic_evidence']['status']??null)==='DOCUMENTS_ONLY'
-                    &&($s['economic_evidence']['incomplete']??null)===false);
+                    &&self::canConfirmEvidence($review));
                 $amounts=array_intersect_key($a,array_flip(self::AMOUNTS));
                 self::check(count($amounts)===count(self::AMOUNTS));
                 $db->query('SET TRANSACTION ISOLATION LEVEL SERIALIZABLE');$db->begin_transaction();
@@ -280,11 +279,32 @@ final class IntranetCourseChangeCommand
         }
     }
 
+    /** Confirmation records intent, not authorization for a monetary effect.
+     * Missing/incomplete documents must never become a no-money conclusion. */
+    public static function canConfirmEvidence(array $review):bool
+    {
+        $s=$review['source']??[];$e=$s['economic_evidence']??[];$a=$review['review']??[];
+        if (($e['incomplete']??null)!==false || ($s['refund_review']??true)!==false) return false;
+        if (($e['status']??null)==='DOCUMENTS_ONLY') return true;
+        if (($e['status']??null)!=='NO_DOCUMENTS'||($e['rows']??null)!==[]) return false;
+        if (($a['paid']??null)===0) {
+            return ($review['equal_price_review']??null)==='PAY_OPEN'
+                &&($s['charge_check']??null)==='NO_DIRECT_MATCH'
+                &&($s['payment_attribution']??null)==='NO_MATCH';
+        }
+        // A paid, yet unfactured, enrollment can be recorded only if the
+        // SIF attributes its payment. The existing paid owner still requires
+        // independent lot, ownership and fiscal proof before any effects.
+        return is_int($a['paid']??null)&&$a['paid']>0
+            &&($s['payment_attribution']??null)==='MATCH';
+    }
+
     /** Only an observed forward checkpoint permits another local call. */
     public static function nextPreparationPhase(?string $before,?string $after):bool
     {
         return ($before===null&&$after==='PAID_PREPARED')
-            ||($before==='PAID_PREPARED'&&$after==='PAID_PAY_BLOCKED');
+            ||($before==='PAID_PREPARED'&&$after==='PAID_PAY_BLOCKED')
+            ||(in_array($before,[null,'PAY_PENDING','MOODLE_PENDING'],true)&&$after==='UNPAID_MOODLE_ACKNOWLEDGED');
     }
 
     /**

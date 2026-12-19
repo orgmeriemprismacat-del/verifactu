@@ -22,7 +22,9 @@ foreach (['reason'=>'Altres','price'=>5900,'skip'=>true,'version'=>str_repeat('b
 }
 $check(Command::nextPreparationPhase(null,'PAID_PREPARED'));
 $check(Command::nextPreparationPhase('PAID_PREPARED','PAID_PAY_BLOCKED'));
-foreach ([[null,null],[null,'UNPAID_MOODLE_ACKNOWLEDGED'],['PAID_PREPARED','PAID_PREPARED'],
+foreach ([null,'PAY_PENDING','MOODLE_PENDING'] as $phase)
+    $check(Command::nextPreparationPhase($phase,'UNPAID_MOODLE_ACKNOWLEDGED'));
+foreach ([[null,null],['UNPAID_MOODLE_ACKNOWLEDGED','UNPAID_MOODLE_ACKNOWLEDGED'],['PAID_PREPARED','PAID_PREPARED'],
     ['PAID_PAY_BLOCKED','PAID_DESTINATION_STAGED'],['PAID_PAY_BLOCKED','PAID_PREPARED'],
     ['PAID_MOODLE_PENDING','PAID_MOODLE_ACKNOWLEDGED']] as $pair) $check(!Command::nextPreparationPhase(...$pair));
 $check(Command::hash($input,'other',11,101)!==$hash);
@@ -43,4 +45,15 @@ $check(Evidence::verify($req,$json,$sig,$pem,1100)===$a);
 $reject(fn()=>Evidence::verify($req,$json,$sig,$pem,1200));
 $reject(fn()=>Evidence::verify($req,$json.' ',$sig,$pem,1100));
 $b=$req;$b['source_idpag']='102';$reject(fn()=>Evidence::verify($b,$json,$sig,$pem,1100));
+$review=['source'=>['economic_evidence'=>['status'=>'NO_DOCUMENTS','incomplete'=>false,'rows'=>[]],
+    'refund_review'=>false,'charge_check'=>'NO_DIRECT_MATCH','payment_attribution'=>'NO_MATCH'],
+    'review'=>['paid'=>0],'equal_price_review'=>'PAY_OPEN'];
+$check(Command::canConfirmEvidence($review));
+foreach (['charge_check'=>'UNAVAILABLE','payment_attribution'=>'REVIEW','refund_review'=>true] as $k=>$v) {
+    $b=$review;$b['source'][$k]=$v;$check(!Command::canConfirmEvidence($b));
+}
+$b=$review;$b['equal_price_review']='REVIEW';$check(!Command::canConfirmEvidence($b));
+$b=$review;$b['source']['economic_evidence']['incomplete']=true;$check(!Command::canConfirmEvidence($b));
+$b=$review;$b['review']['paid']=5000;$check(!Command::canConfirmEvidence($b));
+$b['source']['payment_attribution']='MATCH';$check(Command::canConfirmEvidence($b));
 echo "PASS $n command and preparation evidence assertions\n";
