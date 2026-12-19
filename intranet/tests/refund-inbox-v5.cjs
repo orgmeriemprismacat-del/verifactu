@@ -8,7 +8,9 @@ const item={enrollment_ids:[1234],manage:true,decide:true,version:1,case_id:'111
  charges:[{method:'Redsys',owner:'Titular',reference:'TPV-1',cents:10000}]};
 const cases=[item,{...item,case_id:'2',reference:'DEV-002',state:'PARTIAL',history:[{action:'PARTIAL',version:2,date:'2026-12-10',actor:'Operador',event:'Parcial'}],confirmed_cents:3500,reserved_cents:6500,dni:'2',course_code:'X'},
  {...item,case_id:'3',reference:'DEV-003',retention_preview_only:process.env.FAC044_FULL_FIXTURE!=='1',state:'DECISION_REQUIRED',decision_lots:[{enrollment:1234,short:'a',cents:6000},{enrollment:1234,short:'b',cents:4000}],authorized_cents:0,dni:'3',course_code:'Y'},
- {...item,case_id:'4',reference:'DEV-004',state:'REVIEW',authorized_cents:4000,reserved_cents:4000,dni:'4',course_code:'Z'}];
+ {...item,case_id:'4',reference:'DEV-004',state:'REVIEW',authorized_cents:4000,reserved_cents:5500,dni:'4',course_code:'Z'},
+ {...item,case_id:'5',reference:'DEV-005',dni:'5',course_code:'REG'},
+ {...item,case_id:'6',reference:'DEV-006',dni:'6',course_code:'INC',origin:'Pagament duplicat'}];
 let html='<!doctype html>'+read('app/pages/gestio-devolucions.php').split('<!doctype html>')[1];
 html=html.replace(/<link rel="stylesheet".*>/,'<style>'+read('public/css/gestio-devolucions.css')+'</style>')
  .replace(/<script defer.*script>/,'').replace('<?= $payload ?>',JSON.stringify(cases).replaceAll('<','\\u003c'));
@@ -33,8 +35,10 @@ const test=async()=>{
  window.fetch=async()=>({status:204});
  await importButton.onclick();
  check(importButton.disabled && intake.closest('details').textContent.includes('verificada i importada'));
- check(!el('inbox').hidden && el('rows').children.length===4 && !el('rows').querySelector('.link b'));
- check(el('cards').children[0].textContent.includes('205,00') && el('cards').children[1].textContent.includes('100,00'));
+ check(!el('inbox').hidden && el('rows').children.length===6 && !el('rows').querySelector('.link b'));
+ check(el('cards').children[0].textContent.includes('405,00') && el('cards').children[1].textContent.includes('115,00'));
+ check(Array.from(el('originFilter').options).some(option=>option.value==='Pagament duplicat'));
+ el('q').value='cur101 DEV-001';el('q').oninput();check(el('rows').children.length===1);
  for(const term of ['12.345.678-Z','cur101']){
    el('q').value=term;el('q').oninput();check(el('rows').children.length===1);
  }
@@ -54,8 +58,16 @@ const test=async()=>{
  check(el('reviewReturn').disabled);
  drop(new File(['proof'],'proof.pdf',{type:'application/pdf'}));
  check(!el('reviewReturn').disabled);
+ let finishReview;
+ window.fetch=(url,options)=>{sent=options;return new Promise(resolve=>finishReview=resolve);};
+ const reviewing=el('reviewReturn').onclick();
+ check(el('close').disabled && el('tabs').children[1].disabled && document.querySelector('[data-command=incident]').disabled);
+ const cancel=new Event('cancel',{cancelable:true});el('modal').dispatchEvent(cancel);check(cancel.defaultPrevented);
+ el('close').onclick();check(el('modal').open);
+ finishReview({ok:true,json:async()=>({approval:'a'.repeat(64),issued:123,remaining:6500,beneficiary:'Prova'})});
+ await reviewing;
+ check(!el('close').disabled);
  window.fetch=async (url,options)=>{sent=options;return {ok:true,json:async()=>({approval:'a'.repeat(64),issued:123,remaining:6500,beneficiary:'Prova'})};};
- await el('reviewReturn').onclick();
  check(sent.body.get('action')==='review_receipt' && sent.body.get('method')==='TRANSFERENCIA' && sent.body.get('cents')==='3500');
  check(el('proofStatus').textContent.includes('65,00'));
  el('redsys').click();
@@ -68,6 +80,10 @@ const test=async()=>{
  el('modal').close();
  await new Promise(resolve=>setTimeout(resolve,80));
  el('rows').querySelector('button').click();
+ check(!el('proof') && !document.querySelector('[data-command]') && el('inside').textContent.includes('Resultat pendent de verificar'));
+ el('modal').close();
+ await new Promise(resolve=>setTimeout(resolve,80));
+ el('q').value='DEV-005';el('q').oninput();el('rows').querySelector('button').click();
  el('receiptMode').value='register';el('receiptMode').onchange();
  check(!el('registrationFields').hidden);
  el('returnDay').value='2026-12-10';el('returnRef').value='R-12';
@@ -101,7 +117,7 @@ const test=async()=>{
  check(el('proofStatus').textContent.includes('sense repetir-lo'));
  el('modal').close();
  await new Promise(resolve=>setTimeout(resolve,80));
- el('rows').querySelector('button').click();
+ el('q').value='DEV-006';el('q').oninput();el('rows').querySelector('button').click();
  sent=null;
  window.fetch=async (url,options)=>{sent=options;return {status:409};};
  document.querySelector('[data-command=incident]').click();

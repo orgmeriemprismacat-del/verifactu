@@ -29,6 +29,16 @@ $partial=IntranetEnrollmentRefundSummary::project([['state'=>'PARTIAL','confirme
 if ($partial['pending_return']!==600 || $partial['pending_decision']!==null || $partial['confirmed']!==400) {
     throw new RuntimeException('Partial return projection');
 }
+$fiscal=IntranetEnrollmentRefundSummary::project([['state'=>'FISCAL_REVIEW','requested_cents'=>0,
+    'authorized_cents'=>0,'confirmed_cents'=>0,'reserved_cents'=>0]+$case],[42=>true],'TEST')[0];
+if (!$fiscal['open'] || $fiscal['label']!=='Revisió fiscal pendent' || $fiscal['pending_return']!==0
+    || $fiscal['pending_decision']!==null) throw new RuntimeException('Fiscal-only case lost');
+$review=IntranetEnrollmentRefundSummary::project([['state'=>'REVIEW','authorized_cents'=>400,
+    'confirmed_cents'=>100,'reserved_cents'=>900]+$case],[42=>true],'TEST')[0];
+if ($review['pending_decision']!==600 || $review['pending_return']!==300) throw new RuntimeException('Mixed review duplicates funds');
+$requested=IntranetEnrollmentRefundSummary::project([['state'=>'REQUESTED','authorized_cents'=>0,
+    'reserved_cents'=>0]+$case],[42=>true],'TEST')[0];
+if ($requested['pending_decision']!==1000 || $requested['pending_return']!==0) throw new RuntimeException('Unapproved request treated as refund');
 foreach ([['confirmed_cents'=>1001],['authorized_cents'=>'10'],['enrollment_ids'=>['42']], ['reserved_cents'=>-1], ['state'=>'NEW']] as $invalid) {
     try {
         IntranetEnrollmentRefundSummary::project([$invalid + $case], [42=>true], 'TEST');

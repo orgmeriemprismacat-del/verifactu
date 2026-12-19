@@ -1,0 +1,39 @@
+// Runs against the actual V5 projection/guard functions, without a DOM engine.
+const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
+const source=fs.readFileSync(__dirname+'/../public/js/gestio-devolucions.js','utf8');
+const item={case_id:'1',reference:'DEV-001',student:'Alumna',dni:'12345678Z',course:'Curs',course_code:'CUR-101',
+ origin:'Baixa',age_days:3,requested_cents:10000,authorized_cents:4000,confirmed_cents:1000,reserved_cents:5500,state:'REVIEW',
+ invoices:[],history:[],charges:[{reference:'TPV-91',method:'Redsys',owner:'Titular',cents:10000}]};
+const cases=[item,{...item,case_id:'2',reference:'DEV-002',state:'DECISION_REQUIRED',authorized_cents:0,confirmed_cents:0,reserved_cents:10000},
+ {...item,case_id:'3',reference:'DEV-003',state:'COMPLETED',authorized_cents:10000,confirmed_cents:10000,reserved_cents:0},
+ {...item,case_id:'4',reference:'DEV-004',state:'REQUESTED',authorized_cents:0,confirmed_cents:0,reserved_cents:0},
+ {...item,case_id:'5',reference:'DEV-005',state:'FISCAL_REVIEW',requested_cents:0,authorized_cents:0,confirmed_cents:0,reserved_cents:0}];
+const controls=[{disabled:false},{disabled:true},{disabled:false}];
+const close={disabled:false},tab={disabled:false};
+const dom={cases:{textContent:JSON.stringify(cases)},modal:{querySelectorAll:()=>[...controls,close,tab]},close,tabs:{querySelectorAll:()=>[tab]}};
+const context={document:{getElementById:id=>dom[id]},assert,controls,close,tab};
+const select=source.slice(source.indexOf("const $ ="),source.indexOf('function choice('));
+const guard=source.slice(source.indexOf('let activeRequest=null;'),source.indexOf('const canLink='));
+vm.runInNewContext("(()=>{"+select+guard+`
+assert.equal(sum(group(7),7),3000);
+assert.equal(sum(group(2),2),22500);
+assert.equal(sum(group(6),6),25500);
+assert.equal(group(6).length,4);
+assert.equal(sum(group(4),4),10000);
+assert.equal(cases[0].undecided,2500);
+assert.ok(cases[0].search.includes('tpv91'));
+const first=beginCaseRequest(cases[0]);
+assert.ok(controls.every(el=>el.disabled)&&close.disabled&&tab.disabled);
+assert.equal(beginCaseRequest(cases[1]),null);
+endCaseRequest(first,true);
+assert.equal(controls[0].disabled,false);
+assert.equal(controls[1].disabled,true);
+assert.equal(close.disabled,false);
+const second=beginCaseRequest(cases[0]);
+endCaseRequest(second,false);
+assert.equal(beginCaseRequest(cases[0]),null);
+assert.equal(staleCases.has(cases[0].case_id),true);
+assert.equal(close.disabled,false);
+assert.equal(activeRequest,null);
+})()`,context);
+console.log('PASS FAC044 independent indicators, original reference and modal request guard');

@@ -2010,6 +2010,27 @@ final class PendingRefundCases
         return $summary;
     }
 
+    /**
+     * Read-only presentation of an existing settlement, not a recovery
+     * endpoint. The case already passed its per-actor ACL in page().
+     * Reuse the canonical projector and UC028 binding; a missing, ambiguous
+     * or inconsistent journal must never be shown as an acknowledged WEB
+     * projection. Do not expose the registration or operation identity.
+     */
+    private function settlementProjectionStatus(string $caseId,array $row): string
+    {
+        try {
+            $registration=$row['registration_id'];
+            $state=$this->projectionForRegistration($registration,false);
+            $case=(new RefundRegistrationJournal())->load($this->db,$registration,false);
+            self::requireValid($case!==null
+                && self::assertProjectionRecoveryBinding($caseId,$state['plan'],$row,$case)===$row['uuid_payment']);
+            return $state['acknowledged']?'ACKNOWLEDGED':'PENDING';
+        } catch (\DomainException|\JsonException|\Prisma\Sif\Exception\SifException $e) {
+            return 'REVIEW';
+        }
+    }
+
     public function page(string $actor,string $after,bool $summary=false): array
     {
         self::requireValid($after==='' || preg_match('/^[a-f0-9-]{36}$/D',$after)===1);
@@ -2041,11 +2062,33 @@ final class PendingRefundCases
                     }
                 }
                 $c['can_resolve']=false;
+                // A bank return and a completed SIF settlement do not imply
+                // that the post-commit WEB projection has been acknowledged.
+                // Each partial is anchored to its own settlement event.
+                $projections=[];
+                $settledCents=0;
+                if ($c['confirmed_cents']>0) {
+                    $settlements=$this->query("SELECT s.case_id,s.registration_id,s.uuid_payment,s.cents,s.version,e.action_name
+                        FROM pending_refund_settlement s JOIN pending_refund_event e
+                            ON e.case_id=s.case_id AND e.version=s.version
+                        WHERE s.case_id=? AND s.version<=? ORDER BY s.version",[$r['case_id'],$r['version']]);
+                    foreach ($settlements as $settlement) {
+                        $settledCents+=self::persistedCents($settlement['cents']);
+                        $projections[(int)$settlement['version']]=$this->settlementProjectionStatus($r['case_id'],$settlement);
+                    }
+                    $c['projection_status']=$settledCents!==$c['confirmed_cents']||in_array('REVIEW',$projections,true)
+                        ?'REVIEW':(in_array('PENDING',$projections,true)?'PENDING':'ACKNOWLEDGED');
+                }
                 $events=$this->query('SELECT * FROM pending_refund_event WHERE case_id=? AND version<=? ORDER BY version DESC',[$r['case_id'],$r['version']]);
                 foreach ($events as $e) {
                     if ((int)$e['version']===$c['version'] && $e['action_name']==='incident') $c['can_resolve']=true;
-                    $c['history'][]=['action'=>$e['action_name'],'version'=>(int)$e['version'],'date'=>$e['created_at'],'actor'=>$e['actor_name'],
+                    $entry=['action'=>$e['action_name'],'version'=>(int)$e['version'],'date'=>$e['created_at'],'actor'=>$e['actor_name'],
                         'event'=>$labels[$e['action_name']].($e['reason']===''?'':' · '.$e['reason'])];
+                    if (in_array($e['action_name'],['PARTIAL','COMPLETED'],true)) {
+                        $entry['projection_status']=$projections[(int)$e['version']]??'REVIEW';
+                        if ($entry['projection_status']==='REVIEW') $c['projection_status']='REVIEW';
+                    }
+                    $c['history'][]=$entry;
                 }
             }
             $bytes+=strlen(json_encode($c,JSON_THROW_ON_ERROR));
