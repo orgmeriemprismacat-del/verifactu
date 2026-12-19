@@ -260,7 +260,7 @@ final class IntranetPaidCourseChangePreparation
                             ||!in_array((string)$terms['FRACCIO'],['','0'],true))
                             throw new DomainException('REVIEW: fractional destination terms need independent approval');
                         $notes=$approval['destination_notes']??null;
-                        if (!is_string($notes)||mb_strlen($notes,'UTF-8')>1500||preg_match('/[<>\x00-\x1f\x7f]/',$notes))
+                        if (!is_string($notes)||mb_strlen($notes,'UTF-8')>1500||preg_match('/[<>\x00-\x08\x0b\x0c\x0e-\x1f\x7f]|\[SIF_/i',$notes))
                             throw new DomainException('REVIEW: approved destination notes unavailable');
                         $price=intdiv($scope['destination_price_cents'],100).'.'.str_pad((string)($scope['destination_price_cents']%100),2,'0',STR_PAD_LEFT);
                         // Staged row has no paid funds, attached invoice, academic access or payment date.

@@ -1,0 +1,41 @@
+<?php
+declare(strict_types=1);
+require_once __DIR__.'/../app/IntranetCourseChangeCommand.php';
+use IntranetCourseChangeCommand as Command;
+use IntranetCourseChangePreparationEvidence as Evidence;
+$n=0;
+$check=static function(bool $ok)use(&$n):void{if(!$ok)throw new RuntimeException('Assertion '.($n+1));++$n;};
+$reject=static function(Closure $f)use($check):void{
+    try{$f();}catch(RuntimeException|DomainException|JsonException){$check(true);return;}throw new RuntimeException('Unsafe intent accepted');
+};
+$d=['version'=>str_repeat('a',64),'kind'=>1,'reason'=>'Canvi','notes'=>'Test','skip'=>false,
+    'price'=>6000,'fee'=>0,'why'=>'','choice'=>'NONE','partial'=>0,'expected'=>[6000,0,5000],'paid'=>3000];
+$input=['target'=>['year'=>'2027','month'=>'01','course'=>'B'],'draft'=>$d];
+$clean=Command::input($input);
+$hash=Command::hash($input,'secretaria',11,101);
+$b=$input;$b['target']=array_reverse($b['target'],true);$b['draft']=array_reverse($d,true);
+$b['draft']['consent']=false;
+$check(Command::hash($b,'secretaria',11,101)===$hash);
+$check(Command::input($b)===$clean);
+foreach (['reason'=>'Altres','price'=>5900,'skip'=>true,'version'=>str_repeat('b',64)] as $k=>$v) {
+    $b=$input;$b['draft'][$k]=$v;$check(Command::hash($b,'secretaria',11,101)!==$hash);
+}
+$check(Command::hash($input,'other',11,101)!==$hash);
+$check(Command::hash($input,'secretaria',12,101)!==$hash);
+$check(Command::hash($input,'secretaria',11,102)!==$hash);
+foreach (['paid'=>'3000','kind'=>9,'notes'=>'[SIF_TEST]','reason'=>'','version'=>'bad','price'=>-1] as $k=>$v) {
+    $b=$input;$b['draft'][$k]=$v;$reject(fn()=>Command::input($b));
+}
+$req=['source_id'=>'11','source_idpag'=>'101','actor'=>'secretaria','operation_key'=>'cc2007:test','input_hash'=>$hash];
+$key=openssl_pkey_new(['private_key_type'=>OPENSSL_KEYTYPE_RSA,'private_key_bits'=>2048]);
+if ($key===false) throw new RuntimeException('OpenSSL test key unavailable');
+$pem=openssl_pkey_get_details($key)['key'];
+$a=['origin'=>11,'source_idpag'=>101,'actor'=>'secretaria','operation_key'=>'cc2007:test','request_input_hash'=>$hash];
+$json=json_encode(['schema'=>'UC071_PREPARATION_APPROVAL_V1','issued'=>1000,'expires'=>1200,'approval'=>$a],JSON_THROW_ON_ERROR);
+openssl_sign("PRISMA/DEV/COURSE_CHANGE/PREPARATION/1\n".$json,$sig,$key,OPENSSL_ALGO_SHA256);
+$sig=base64_encode($sig);
+$check(Evidence::verify($req,$json,$sig,$pem,1100)===$a);
+$reject(fn()=>Evidence::verify($req,$json,$sig,$pem,1200));
+$reject(fn()=>Evidence::verify($req,$json.' ',$sig,$pem,1100));
+$b=$req;$b['source_idpag']='102';$reject(fn()=>Evidence::verify($b,$json,$sig,$pem,1100));
+echo "PASS $n command and preparation evidence assertions\n";

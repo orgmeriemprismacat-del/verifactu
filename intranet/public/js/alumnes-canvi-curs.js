@@ -1,4 +1,4 @@
-/* #2007. Read-only DEV review. No enrollment, payment or SMTP command. */
+/* #2007. DEV review and durable confirmation. Economic authority remains server-side. */
 (function (root) {
     'use strict';
     const kinds = ['No compta','Primer canvi','Darrer canvi','Canvi extraordinari','Despeses de gestió'];
@@ -169,7 +169,7 @@
         sheet('cc-to','Nova factura de destí (orientativa)',lines,plan.target);
         if(split) list.append(E('p','','Els '+money(a.due)+' pendents de cobrament · cal verificar la facturació.'));
     }
-    function mount(body,data,current,read,legacy) {
+    function mount(body,data,current,read,legacy,command,reload) {
         const catalog=data.catalog;
         let s=data.source, t=null, p=null, preflight=null, version=0, preparing=false;
         const editor=block(body,'cc9'), review=block(body,'cc9');
@@ -181,7 +181,36 @@
         const year=field(selectors,'Any','select'), month=field(selectors,'Mes','select'), course=field(selectors,'Curs de destí','select');
         const targetInfo=block(destination,''), historyBox=block(editor,'');
         const evidence=fold(editor,'Detall de la matrícula i evidències WEB / SIF');
-        let snapshot=null;
+        let snapshot=null, confirmation=data.confirmation||null, commanding=false;
+        const requestStates={
+            AWAITING_EVIDENCE:'Sol·licitud confirmada. Pendent de l’evidència independent; encara no s’ha executat el canvi.',
+            UNPAID_NOTICE_PENDING:'Canvi acadèmic registrat. Falta confirmar les comunicacions; no repeteixis el canvi.',
+            COMPLETE:'Canvi completat i verificat.',
+            REVIEW:'Sol·licitud registrada. Cal conciliar els punts pendents abans de continuar.'
+        };
+        function hasRequest() {
+            return confirmation&&confirmation.enabled===true&&!['NONE','UNAVAILABLE'].includes(confirmation.status);
+        }
+        function submitCommand(action,payload,control,feedback) {
+            if(!command||commanding||!current())return;
+            commanding=true; control.disabled=true;
+            feedback.textContent='Verificant la sol·licitud original…';
+            command(action,payload).done(r=>{
+                if(!current()||!body.contains(editor))return;
+                commanding=false;
+                if(!r||r.ok!==true||r.enabled!==true||typeof r.status!=='string') {
+                    control.disabled=false; feedback.textContent='No s’ha pogut verificar el resultat. Recupera la sol·licitud.';return;
+                }
+                confirmation=r;
+                review.hidden=true; editor.hidden=false; review.textContent='';
+                refreshSource(s); calculate(); body.scrollTop=0;
+            }).fail(()=>{
+                commanding=false;
+                if(!current()||!body.contains(editor))return;
+                control.disabled=false;
+                feedback.textContent='No s’ha pogut verificar la resposta. Torna a provar la mateixa sol·licitud o reobre el modal; no n’iniciïs una de nova.';
+            });
+        }
         function refreshSource(source) {
             s=source;
             from.textContent=''; historyBox.textContent='';
@@ -206,11 +235,24 @@
             };
             const withdrawn=s.state==='X';
             const quote=withdrawn && s.withdrawn_quote?.status==='RESERVED_REVIEW';
-            const locked=(!!s.change_progress && s.change_progress!=='UNAVAILABLE') || (withdrawn&&!quote);
+            const locked=(!!s.change_progress && s.change_progress!=='UNAVAILABLE') || (withdrawn&&!quote) || hasRequest();
             if(withdrawn) from.append(E('p','alert alert-warning',quote?
                 'Inscripció donada de baixa. Comparació de tarifes sense reactivar-la ni repetir la baixa. Cal verificar l’origen i autoritzar el traspàs a Gestió de devolucions.':
                 'Inscripció donada de baixa sense expedient individual verificable per preparar el canvi.'));
             if(s.change_progress) from.append(E('p','alert alert-warning',states[s.change_progress]||states.REVIEW));
+            if(hasRequest()) {
+                const state=confirmation.status;
+                const line=E('p',state==='COMPLETE'?'alert alert-success':'alert alert-info',
+                    requestStates[state]||states[state]||states.REVIEW);
+                if(state==='COMPLETE'&&Number.isSafeInteger(confirmation.target_id))line.append(document.createTextNode(' Nova inscripció: '+confirmation.target_id+'.'));
+                from.append(line);
+                if(command&&confirmation.can_resume===true&&state!=='COMPLETE') {
+                    const status=E('p','cc-status');status.setAttribute('role','status');
+                    const resume=button(from,'Reprèn el canvi',()=>submitCommand('resume',{},resume,status),true);
+                    from.append(status);
+                }
+                if(state==='COMPLETE'&&reload)button(from,'Actualitza Consulta alumne',reload);
+            }
             destination.hidden=locked;
             editor.querySelector('.cc-arrow').hidden=locked;
             editor.querySelectorAll('.cc-decision,.cc-submit').forEach(el=>{el.hidden=locked;});
@@ -310,7 +352,7 @@
             if(!course.value)return;
             targetInfo.textContent='Consultant la convocatòria…';
             request(null,r=>{
-                snapshot=r.review_version; refreshSource(r.source); t=r.target; p=r.commercial_preview; preflight=r.equal_price_review;
+                snapshot=r.review_version; confirmation=r.confirmation||confirmation; refreshSource(r.source); t=r.target; p=r.commercial_preview; preflight=r.equal_price_review;
                 targetInfo.textContent='';
                 grid(targetInfo,[['Dates',dates(t),'wide'],['Durada',t.hours?t.hours+' h':'—'],['Tutor/a',t.tutor||'Pendent d’assignar']]);
                 calculate();
@@ -426,7 +468,7 @@
                     msg.textContent='La distribució prevista dels imports no coincideix. Torna a consultar el destí.';
                     return;
                 }
-                refreshSource(r.source); p=r.commercial_preview; t=r.target; preflight=r.equal_price_review;
+                confirmation=r.confirmation||confirmation; refreshSource(r.source); p=r.commercial_preview; t=r.target; preflight=r.equal_price_review;
                 calculate(); review.textContent='';
                 const c=s.original_context;
                 const table=block(review,'cc-compare');
@@ -461,7 +503,13 @@
                 });
                 review.append(E('p','alert alert-info','Revisió transitòria. No s’ha modificat cap inscripció, factura o cobrament ni s’ha enviat cap correu.'));
                 button(review,'Tornar a editar',()=>{review.textContent='';review.hidden=true;editor.hidden=false;body.scrollTop=0;reason.focus();});
-                button(review,'Confirma el canvi · Pendent de validació',null,true).disabled=true;
+                if(command&&confirmation?.enabled===true&&confirmation.status==='NONE') {
+                    const feedback=E('p','cc-status');feedback.setAttribute('role','status');
+                    const target={year:String(t.year),month:t.month,course:t.course};
+                    review.append(E('p','','La confirmació desa la sol·licitud. Els efectes econòmics i acadèmics requereixen comprovacions del servidor.'));
+                    const confirm=button(review,'Confirma la sol·licitud de canvi',()=>submitCommand('confirm',{target,draft:d},confirm,feedback),true);
+                    review.append(feedback);
+                } else button(review,'Confirma el canvi · Pendent de validació',null,true).disabled=true;
                 editor.hidden=true;review.hidden=false;body.scrollTop=0;
             });
         }

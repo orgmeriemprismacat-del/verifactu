@@ -67,10 +67,10 @@
     source.economic_evidence.rows=['A','B'].map(number=>({...f,number,total:'15',lines:[{label:'EE',amount:'15'}],allocations:[{type:'CHARGE',amount:'15'}]}));
     change(course,'AC');pending.shift()();change(kind,'1');
     assert(body.textContent.includes('Canvi a fraccionat')&&!body.querySelector('img'),'safe terms');
-    assert(body.textContent.includes('2 factures cobrades')&&body.textContent.includes('Cal verificar que el concepte'),'two fractions');
+    assert(body.textContent.includes('2 factures cobrades')&&body.textContent.includes('cal verificar que el concepte'),'two fractions');
     source.economic_evidence.rows[1].allocations[0].amount='14';
     change(course,'AD');pending.shift()();change(kind,'1');
-    assert(!body.textContent.includes('Cal verificar que el concepte'),'unreconciled fraction');
+    assert(!body.textContent.includes('cal verificar que el concepte'),'unreconciled fraction');
     for (const phase of ['CANCELLATION','CANCELLED','PAY_PENDING','MOODLE_PENDING','COMPLETE','REVIEW','UNAVAILABLE']) {
         const panel=document.createElement('main');
         const record={...source,refund_review:false,change_progress:phase};
@@ -80,5 +80,17 @@
         if(phase.startsWith('CANCEL')) assert(panel.textContent.includes('baixa'),'cancellation warning');
         if(phase==='MOODLE_PENDING') assert(panel.textContent.includes('No repeteixis'),'Moodle warning');
     }
+    const pendingPanel=document.createElement('main');
+    let commands=[];
+    const cmd=(action,payload)=>({done(fn){commands.push({action,payload,fn});return this;},fail(){return this;}});
+    window.PrismaCourseChange.mount(pendingPanel,{source:{...source,change_progress:null},catalog,
+        confirmation:{enabled:true,status:'AWAITING_EVIDENCE',can_resume:true}},()=>true,request,()=>{},cmd);
+    assert(pendingPanel.querySelector('.cc-to').hidden,'confirmed intent blocks a second change');
+    const resume=Array.from(pendingPanel.querySelectorAll('button')).find(b=>b.textContent==='Reprèn el canvi');
+    assert(resume&&!resume.disabled,'recovery available');
+    resume.click();resume.click();
+    assert(commands.length===1&&commands[0].action==='resume'&&Object.keys(commands[0].payload).length===0,'recover original without posted money');
+    commands[0].fn({ok:true,enabled:true,status:'PAID_DESTINATION_STAGED',can_resume:true,target_id:12});
+    assert(pendingPanel.textContent.includes('Destí preparat')&&pendingPanel.querySelector('.cc-to').hidden,'staged is not completed');
     console.log('PASS course-change-v9-dom');
 }());

@@ -1,0 +1,173 @@
+<?php
+declare(strict_types=1);
+
+namespace Prisma\Sif\Service;
+
+use PDO;
+use Prisma\Sif\Domain\UuidGenerator;
+use Prisma\Sif\Repository\CourseChangeRepository;
+
+/** Private DEV worker for the same operator-confirmed request. No HTTP entry,
+ * no new shared money implementation. A durable NEW attempt is never reset
+ * after an uncertain result. All later calls use the original owner replay. */
+final class TransitionalCourseChangeDriver
+{
+    public function __construct(private TransitionalCourseChangeOwner $owner) {}
+
+    private static function check(bool $ok):void
+    {
+        if (!$ok) throw new \DomainException('REVIEW: original course-change request requires reconciliation');
+    }
+
+    /** Compare the independently approved plan to the confirmed operator
+     * request. A matching commercial estimate alone is never authorization. */
+    public static function assertIntent(array $request,array $job,array $a):void
+    {
+        $i=json_decode((string)($request['reviewed_input']??''),true,16,JSON_THROW_ON_ERROR);
+        $p=json_decode((string)($request['reviewed_amounts']??''),true,16,JSON_THROW_ON_ERROR);
+        $origin=(int)$request['source_id'];$dest=(int)$job['target_id'];
+        self::check(is_array($i)&&is_array($p)&&$origin>0&&$dest>0&&$origin!==$dest
+            &&($a['origin']??null)===$origin&&($a['destination']??null)===$dest
+            &&($a['actor']??null)===$request['actor']&&$job['actor']===$request['actor']
+            &&($a['operation_key']??null)===$request['operation_key']
+            &&($a['request_input_hash']??null)===$request['input_hash']
+            &&is_string($request['input_hash'])&&preg_match('/^[a-f0-9]{64}$/D',$request['input_hash'])===1
+            &&($a['baseline'][$origin]['idpag']??null)===(int)$request['source_idpag']
+            &&(int)$job['old_idpag']===(int)$request['source_idpag']
+            &&($a['baseline'][$dest]['idpag']??null)===(int)$job['new_idpag']
+            &&($a['target_edition']??null)===[$i['target']['year'],$i['target']['month'],$i['target']['course']]
+            &&($a['academic']['reason']??null)===$i['draft']['reason']);
+        // Recompute the immutable request hash rather than trusting a pair of
+        // edited JSON documents. Preserve the same ordered target and draft.
+        $draft=$i['draft'];ksort($draft,SORT_STRING);
+        $input=['target'=>['year'=>$i['target']['year'],'month'=>$i['target']['month'],'course'=>$i['target']['course']],'draft'=>$draft];
+        $hash=hash('sha256',json_encode(['UC071_REQUEST_V1',$request['actor'],$origin,(int)$request['source_idpag'],$input],
+            JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES));
+        self::check(hash_equals($request['input_hash'],$hash));
+        foreach (['price','fee','paid','refund','treatment'] as $field)
+            self::check(array_key_exists($field,$p)&&array_key_exists($field,$a['amounts']??[])
+                &&$p[$field]===$a['amounts'][$field]);
+        self::check($p['paid']>0&&$p['fee']===0&&$p['price']>0
+            &&$p['paid']===$i['draft']['paid']&&$p['price']===$i['draft']['price']&&$p['fee']===$i['draft']['fee']
+            &&$p['destination_paid']+$p['reserved_at_origin']===$p['paid']
+            &&$p['due']===$p['price']+$p['fee']-$p['paid']
+            &&($a['notice_data_sha256']??null)!==null);
+        TransitionalCourseChangeAcademicClosure::assertStageProof($a,$job);
+    }
+
+    /** Pure decision tested independently of transport. A missing event after
+     * an attempt is REVIEW, never a new debit. */
+    public static function nextMode(bool $attempted,?string $eventStatus,string $phase):string
+    {
+        if (!$attempted&&$eventStatus===null&&$phase==='PAID_DESTINATION_STAGED') return 'NEW';
+        if ($attempted&&$eventStatus==='COMPLETED'&&in_array($phase,['PAID_MOODLE_ACKNOWLEDGED','COMPLETE'],true)) return 'TERMINAL';
+        if ($attempted&&$eventStatus==='COMMUNICATION_PENDING'&&$phase==='PAID_MOODLE_ACKNOWLEDGED') return 'NOTICE';
+        if ($attempted&&in_array($eventStatus,['ECONOMIC_PENDING','ACADEMIC_PENDING'],true)
+            &&in_array($phase,['PAID_DESTINATION_STAGED','PAID_MOODLE_PENDING','PAID_MOODLE_ACKNOWLEDGED'],true)) return 'RECOVER';
+        throw new \DomainException('REVIEW: no new attempt after uncertain outcome');
+    }
+
+    private static function one(PDO $db,string $sql,array $args):?array
+    {
+        $q=$db->prepare($sql);self::check($q->execute($args));
+        $rows=$q->fetchAll(PDO::FETCH_ASSOC);self::check(count($rows)<=1);
+        return $rows[0]??null;
+    }
+
+    /** The only public execution entry requires the private, current, signed
+     * original plan. No caller can substitute an unsigned approval closure. */
+    public function advanceSigned(PDO $journal,int $origin,\Closure $openSessions,
+        array $evidenceProviders,array $audit,\Closure $channelProof,\Closure $finishMoodle,
+        \Closure $deliverNotice):array
+    {
+        self::check(getenv('SIF_ENV')==='development'&&$origin>0&&!$journal->inTransaction()
+            &&$journal->getAttribute(PDO::ATTR_ERRMODE)===PDO::ERRMODE_EXCEPTION
+            &&$journal->query("SELECT DATABASE()='web_dev' AND @@autocommit=1")->fetchColumn()==1);
+        $r=self::one($journal,'SELECT operation_key,actor FROM intra_course_change_request_2007 WHERE source_id=?',[$origin]);
+        self::check($r!==null&&is_string($r['operation_key'])&&is_string($r['actor'])&&($audit['actor_id']??null)===$r['actor']);
+        return TransitionalCourseChangeOriginalApproval::withCurrent($r['operation_key'],$r['actor'],
+            fn(\Closure $read):array=>$this->advance($journal,$origin,$openSessions,$read,
+                $evidenceProviders,$audit,$channelProof,$finishMoodle,$deliverNotice));
+    }
+
+    /**
+     * The journal connection is independent from every owner session. Open
+     * sessions must be dedicated nonpersistent DEV connections. The notices
+     * callback is the private WEB adapter (recipient and transport evidence);
+     * its return never authorizes COMPLETE: owner verifies the receipt table.
+     */
+    private function advance(PDO $journal,int $origin,\Closure $openSessions,\Closure $readOriginal,
+        array $evidenceProviders,array $audit,\Closure $channelProof,\Closure $finishMoodle,
+        \Closure $deliverNotice):array
+    {
+        self::check(getenv('SIF_ENV')==='development'&&$origin>0&&!$journal->inTransaction()
+            &&$journal->getAttribute(PDO::ATTR_ERRMODE)===PDO::ERRMODE_EXCEPTION
+            &&in_array($journal->getAttribute(PDO::ATTR_PERSISTENT),[false,0,'0'],true)
+            &&$journal->query("SELECT DATABASE()='web_dev' AND @@autocommit=1")->fetchColumn()==1);
+        $lock='intra-cc-command-2007:'.$origin;
+        $owned=self::one($journal,'SELECT COALESCE(IS_USED_LOCK(?)=CONNECTION_ID(),0) AS ok',[$lock]);
+        self::check((int)($owned['ok']??1)===0);
+        $held=self::one($journal,'SELECT GET_LOCK(?,0) AS ok',[$lock]);
+        self::check((int)($held['ok']??0)===1);
+        $used=[$journal];
+        $open=static function()use($openSessions,&$used):array {
+            $pair=$openSessions();
+            foreach (['sif','web'] as $kind) {
+                $db=$pair[$kind]??null;
+                self::check($db instanceof PDO&&!in_array($db,$used,true)&&!$db->inTransaction()
+                    &&$db->getAttribute(PDO::ATTR_ERRMODE)===PDO::ERRMODE_EXCEPTION
+                    &&in_array($db->getAttribute(PDO::ATTR_PERSISTENT),[false,0,'0'],true)
+                    &&$db->query('SELECT DATABASE()')->fetchColumn()===$kind.'_dev');
+                $used[]=$db;
+            }
+            return $pair;
+        };
+        try {
+            $request=self::one($journal,'SELECT * FROM intra_course_change_request_2007 WHERE source_id=?',[$origin]);
+            $job=self::one($journal,'SELECT * FROM intra_course_change_2007 WHERE source_id=?',[$origin]);
+            self::check($request!==null&&$job!==null&&is_string($request['operation_key']??null)
+                &&($audit['actor_id']??null)===$request['actor']
+                &&(int)$job['target_id']>0&&$job['paid_preparation']!==null&&$job['paid_stage']!==null
+                &&array_key_exists('sif_attempted_at',$request));
+            $key=$request['operation_key'];$actor=$request['actor'];$dest=(int)$job['target_id'];
+            $read=static function(PDO $sif,PDO $web,string $k,string $who)use($readOriginal,$request,$origin,$key,$actor,$dest):array {
+                self::check($k===$key&&$who===$actor&&$sif->inTransaction()&&$web->inTransaction());
+                $fresh=self::one($web,'SELECT * FROM intra_course_change_request_2007 WHERE source_id=? FOR UPDATE',[$origin]);
+                $job=self::one($web,'SELECT * FROM intra_course_change_2007 WHERE source_id=? FOR UPDATE',[$origin]);
+                self::check($fresh!==null&&$job!==null&&$fresh['operation_key']===$key
+                    &&$fresh['input_hash']===$request['input_hash']&&(int)$job['target_id']===$dest);
+                $a=$readOriginal($sif,$web,$k,$who);
+                self::check(is_array($a)&&!array_key_exists('event',$a));
+                self::assertIntent($fresh,$job,$a);
+                return $a;
+            };
+            $pair=$open();
+            $event=(new CourseChangeRepository(new UuidGenerator()))->findByIdempotencyKey($pair['sif'],$key);
+            $mode=self::nextMode($request['sif_attempted_at']!==null,$event['STATUS']??null,$job['phase']);
+            if ($mode==='NEW') {
+                $q=$journal->prepare('UPDATE intra_course_change_request_2007 SET sif_attempted_at=NOW()
+                    WHERE source_id=? AND operation_key=? AND input_hash=? AND sif_attempted_at IS NULL');
+                self::check($q->execute([$origin,$key,$request['input_hash']])&&$q->rowCount()===1);
+                // The CAS is already committed before the first monetary call.
+                return $this->owner->run($pair['sif'],$pair['web'],'NEW',$key,$actor,$origin,$dest,
+                    $read,$evidenceProviders,$audit,$channelProof);
+            }
+            if ($mode==='RECOVER') return $this->owner->resumeCommitted($key,$actor,$origin,$dest,$open,
+                $read,$evidenceProviders,$audit,$channelProof,$finishMoodle);
+            if ($mode==='NOTICE') {
+                // A fresh committed ACK replay, no token returned to HTTP.
+                $context=$this->owner->run($pair['sif'],$pair['web'],'COMMUNICATION_CONTEXT',$key,$actor,$origin,$dest,
+                    $read,$evidenceProviders,$audit,$channelProof,$finishMoodle);
+                self::check(($context['status']??null)==='COMMUNICATION_PENDING'
+                    &&($context['notice_context']['event']??null)===$event['UUID_EVENT']);
+                // The private adapter must reconcile recipient, PAY and receipt.
+                // Its failure leaves communication pending. No new monetary request.
+                $deliverNotice($context['notice_context'],$request);
+            }
+            return $this->owner->completeCommunications($key,$actor,$origin,$dest,$open,$read,$audit);
+        } finally {
+            $released=self::one($journal,'SELECT RELEASE_LOCK(?) AS ok',[$lock]);
+            self::check((int)($released['ok']??0)===1);
+        }
+    }
+}
