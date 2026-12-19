@@ -1,0 +1,25 @@
+// Cross-channel source digest parity and pure JS boundary regressions. No DB/DOM.
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const vm = require('node:vm');
+const repo = path.resolve(__dirname, '../..');
+const read = p => fs.readFileSync(path.join(repo,p),'utf8');
+const select = s => s.match(/SELECT ID,DNI,[\s\S]*?FROM inscripcions i WHERE ID=\?/)[0].replace(/\s+/g,' ');
+assert.equal(select(read('intranet/app/IntranetCancellationCommand.php')),
+    select(read('sif/src/Service/EnrollmentCancellationWebApproval.php')));
+console.log('PASS matching WEB/SIF source column order');
+const context = {window:{}};
+const script = read('intranet/public/js/baixa-curs.js');
+assert(script.includes('window.PrismaBaixa = {init};'));
+// Test-only exposure of the pure helpers, not an additional browser API.
+vm.runInNewContext(script.replace('window.PrismaBaixa = {init};','window.PrismaBaixa = {init,amount,decisionMessage};'),context);
+const {amount,decisionMessage}=context.window.PrismaBaixa;
+let count=0;
+for(const [raw,expected] of [['1',100],['30,00',3000],['0.01',1],['89.99',8999],['90',null],['0',null],['-1',null],['1e1',null],['12.345',null],['',null]]) {
+    assert.equal(amount(raw,9000),expected); count++;
+}
+for(const [choice,refund,valid] of [['KEEP',0,true],['REFUND_TOTAL',9000,true],['REFUND_PARTIAL',3000,true],['REVIEW',0,true],['REFUND_PARTIAL',9000,false],['REFUND_TOTAL',3000,false],['KEEP',100,false],['UNKNOWN',0,false]]) {
+    assert.equal(Boolean(decisionMessage({choice,paid:9000,refund})),valid); count++;
+}
+console.log('PASS '+count+' pure JS checks');

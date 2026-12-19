@@ -234,7 +234,18 @@ namespace {
         CREATE TABLE inscripcions(ID INTEGER,IDPAG INTEGER,PAGAMENT,A_PAGAR,`INSC CURS`,TIPUS_INSC,
             TIPUS_DESC INTEGER,USOC_PAYMENT_MODEL,FRACCIONAT INTEGER,FRACCIO INTEGER,GENERAT TEXT,DATA_BAIXA);
         CREATE TABLE regal(USAT);
-        INSERT INTO inscripcions VALUES(5,12,'90.00','90.00','1','I',1,NULL,0,0,0,NULL)");
+        INSERT INTO inscripcions VALUES(5,12,'90.00','90.00','1','I',1,NULL,0,0,0,NULL);
+        ALTER TABLE inscripcions ADD DNI TEXT DEFAULT 'QA';
+        ALTER TABLE inscripcions ADD `ANY` TEXT DEFAULT '2026';
+        ALTER TABLE inscripcions ADD MES TEXT DEFAULT '12';
+        ALTER TABLE inscripcions ADD CURS TEXT DEFAULT 'EE';
+        ALTER TABLE inscripcions ADD Grup TEXT DEFAULT 'A';
+        ALTER TABLE inscripcions ADD usuari TEXT DEFAULT 'qa';
+        ALTER TABLE inscripcions ADD CORREU TEXT DEFAULT 'qa@example.invalid';
+        ALTER TABLE inscripcions ADD FACTURA_RELACIONADA TEXT;
+        ALTER TABLE inscripcions ADD `DATA PAG` TEXT;
+        ALTER TABLE inscripcions ADD PERENNE TEXT DEFAULT '0';
+        ALTER TABLE inscripcions ADD MOTIU_BAIXA TEXT");
     $owner=str_repeat('c',64);
     $approved+=['actor_id'=>'qa','approved'=>true,'idpag'=>12,'state'=>'1','price_cents'=>9000,'owner_key'=>$owner];
     $d=$approved['decision'];
@@ -244,8 +255,12 @@ namespace {
             'course'=>['TITOL'=>'Prova','DATAI'=>'2026-01-08'],'more'=>false]];
     $digest=hash('sha256',json_encode($intent,JSON_THROW_ON_ERROR));
     $approved['decision']['input_hash']=$digest;
+    $web->beginTransaction();
+    $sourceHash=Service\EnrollmentCancellationWebApproval::lockedSourceDigest($web,5);
+    $web->rollBack();
+    $approved['decision']['source_hash']=$sourceHash;
     $web->prepare("INSERT INTO intra_course_cancellation_2008 VALUES('qa',?,?,?,?,5,'REVIEW')")
-        ->execute([$case['REQUEST_ID'],$digest,str_repeat('b',64),json_encode($intent)]);
+        ->execute([$case['REQUEST_ID'],$digest,$sourceHash,json_encode($intent)]);
     $apply=fn(array $approval,int $protected=9000)=>$execution->applyTransitional($case['REQUEST_ID'],'qa','QA',$web,5,
         fn()=>$approval,
         fn()=>['approved'=>true,'basis'=>'VERIFIED_ACTIVE_OBLIGATION','protected_cents'=>$protected,
@@ -263,7 +278,7 @@ namespace {
         'evidence_ref'=>'approval:2008','obligation_ref'=>'quote','released_cents'=>9000,'protected_cents'=>0,
         'payment_cents'=>9000,'price_cents'=>9000,'state'=>'1','idpag'=>12,'actor_id'=>'qa',
         'enrollment_id'=>5,'request_id'=>$case['REQUEST_ID'],'input_hash'=>$digest,
-        'source_hash'=>str_repeat('b',64),'snapshot_hash'=>$hash,
+        'source_hash'=>$sourceHash,'snapshot_hash'=>$hash,
         'uuid_original'=>$approved['fiscal']['uuid_original'],'uuid_rectifying_invoice'=>'R',
         'classification_event_uuid'=>'approved'];
     foreach (['input_hash'=>'stale','uuid_rectifying_invoice'=>'other','actor_id'=>'other','idpag'=>99,
@@ -282,7 +297,7 @@ namespace {
         catch (DomainException) {}
         checkReservation(!$locked && !$web->inTransaction() && !$db->inTransaction());
     }
-    foreach (['GENERAT'=>1,'FRACCIONAT'=>1,'TIPUS_DESC'=>4,'PAGAMENT'=>'89.00','TIPUS_INSC'=>'P','DATA_BAIXA'=>'2026-12-14'] as $field=>$value) {
+    foreach (['GENERAT'=>1,'FRACCIONAT'=>1,'TIPUS_DESC'=>4,'PAGAMENT'=>'89.00','TIPUS_INSC'=>'P','DATA_BAIXA'=>'2026-12-14','CORREU'=>'other@example.invalid','Grup'=>'B','DNI'=>'OTHER','PERENNE'=>'1','MOTIU_BAIXA'=>'changed'] as $field=>$value) {
         $old=$web->query("SELECT $field FROM inscripcions")->fetchColumn();
         $web->prepare("UPDATE inscripcions SET $field=?")->execute([$value]);
         try { $apply($approved); throw new RuntimeException("Changed WEB $field accepted"); }

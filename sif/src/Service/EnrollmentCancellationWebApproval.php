@@ -59,6 +59,24 @@ final class EnrollmentCancellationWebApproval
         return hash_equals($digest,hash('sha256',json_encode($canonical,JSON_THROW_ON_ERROR)));
     }
 
+    /** Same ordered source projection as IntranetCancellationCommand::SOURCE.
+     * Bind the signed approval to the live academic identity and original
+     * financial metadata before creating a reservation, not just at WEB ACK. */
+    public static function lockedSourceDigest(PDO $web,int $id): string
+    {
+        if (!$web->inTransaction()) throw new \LogicException('Locked WEB transaction required');
+        $stmt=$web->prepare("SELECT ID,DNI,`ANY`,MES,CURS,Grup,usuari,CORREU,GENERAT,`INSC CURS` AS state,
+            IDPAG,DATA_BAIXA,TIPUS_INSC,TIPUS_DESC,USOC_PAYMENT_MODEL,PAGAMENT,A_PAGAR,FRACCIONAT,FRACCIO,
+            FACTURA_RELACIONADA,`DATA PAG` AS paid_at,PERENNE,MOTIU_BAIXA,
+            (SELECT COUNT(*) FROM inscripcions m WHERE m.IDPAG=i.IDPAG) AS members,
+            (SELECT COUNT(*) FROM regal g WHERE g.USAT=i.ID) AS gifts
+            FROM inscripcions i WHERE ID=? FOR UPDATE");
+        $stmt->execute([$id]);
+        $rows=$stmt->fetchAll(PDO::FETCH_ASSOC);
+        if (count($rows)!==1) throw new DomainException('Cancellation source missing or ambiguous');
+        return hash('sha256',json_encode($rows[0],JSON_THROW_ON_ERROR));
+    }
+
     public function read(PDO $sif,string $request,int $id,string $actor): array
     {
         $this->guard($sif);
@@ -79,6 +97,9 @@ final class EnrollmentCancellationWebApproval
             throw new DomainException('Missing or changed WEB cancellation');
         }
         $row=$rows[0];
+        if (!hash_equals($row['source_hash'],self::lockedSourceDigest($this->web,$id))) {
+            throw new DomainException('Cancellation source changed since preparation');
+        }
         $source=TransitionalEnrollmentCommercialEvidence::lockedIndividual($this->web,$id);
         $intent=json_decode($row['decision_json'],true,16,JSON_THROW_ON_ERROR);
         if (!is_array($intent) || !self::matchesIntentDigest($intent,$row['input_hash'])) {

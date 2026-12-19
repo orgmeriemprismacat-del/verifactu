@@ -30,6 +30,9 @@ try {
         || $db->query('SELECT DATABASE()')->fetchColumn() !== 'sif_dev'
         || $web->query('SELECT DATABASE()')->fetchColumn() !== 'web_dev'
         || $db->inTransaction() || $web->inTransaction()) exit(2);
+    // Match the WEB cancellation journal's native PDO and UTC projection.
+    $web->setAttribute(PDO::ATTR_EMULATE_PREPARES, false);
+    $web->exec("SET time_zone='+00:00'");
     $uuid = new UuidGenerator();
     $tx = new TransactionRunner($db);
     $cases = new EnrollmentCancellationCaseRepository($uuid);
