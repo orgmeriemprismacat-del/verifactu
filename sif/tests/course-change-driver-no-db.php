@@ -9,6 +9,14 @@ $check=static function(bool $ok)use(&$n):void{if(!$ok)throw new RuntimeException
 $reject=static function(Closure $f)use($check):void{
     try{$f();}catch(DomainException|JsonException){$check(true);return;}throw new RuntimeException('Unsafe driver state accepted');
 };
+foreach (['NEW','RECOVER','NOTICE','TERMINAL'] as $mode) {
+    foreach ([false,true] as $hasProof) {
+        foreach ([false,true] as $accepted) {
+            $expected=$mode==='TERMINAL'||($mode==='NOTICE'&&$accepted)?'TERMINAL':($hasProof?$mode:'AWAITING_EVIDENCE');
+            $check(Driver::executionMode($mode,$accepted,$hasProof)===$expected);
+        }
+    }
+}
 $check(Driver::nextMode(false,null,'PAID_DESTINATION_STAGED')==='NEW');
 $check(Driver::nextMode(true,'ECONOMIC_PENDING','PAID_DESTINATION_STAGED')==='RECOVER');
 $check(Driver::nextMode(true,'ACADEMIC_PENDING','PAID_MOODLE_PENDING')==='RECOVER');

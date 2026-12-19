@@ -72,12 +72,16 @@ try {
     // Deployment-specific actual evidence and transports. No dummy fallback,
     // unsigned browser parameters, production DB, or general engine edits.
     $path=$root.'/private/course-change-worker.php';
-    if (!is_file($path)||is_link($path)||realpath($path)!==$path) {
-        JsonResponse::send(['ok'=>false,'status'=>'AWAITING_EVIDENCE'],409);return;
+    $providers=[];
+    if (file_exists($path)||is_link($path)) {
+        if (!is_file($path)||is_link($path)||realpath($path)!==$path)
+            throw new LogicException('Invalid private worker path');
+        $providers=require $path;
+        if (!is_array($providers)) throw new LogicException('Worker dependencies unavailable');
     }
-    $providers=require $path;
-    if (!is_array($providers)) throw new LogicException('Worker dependencies unavailable');
-    if (!(($providers['channelProof']??null) instanceof Closure)) throw new LogicException('Worker dependency unavailable');
+    $channelProof=$providers['channelProof']??null;
+    if ($channelProof!==null&&!$channelProof instanceof Closure)
+        throw new LogicException('Worker dependency unavailable');
     $deliverNotice=static fn(array $context,array $request,Closure $resolvePay):array=>
         TransitionalCourseChangePaidNoticeRuntime::deliver($journal,$openWeb(),$context,$request,$resolvePay);
     $open=static fn():array=>['sif'=>ConnectionFactory::make($config),'web'=>$openWeb()];
@@ -87,7 +91,10 @@ try {
     $driver=new TransitionalCourseChangeDriver(new TransitionalCourseChangeOwner(new TransitionalCourseChangeFunds($guard)));
     $audit=(new PaymentAuditContextFactory())->build($config,$actor,[], 'REALLOCATE','INTRANET','UC071_COURSE_CHANGE_TRANSITIONAL');
     $result=$driver->advanceSigned($journal,$p['origin'],$open,$audit,
-        $providers['channelProof'],TransitionalCourseChangeMoodleRuntime::finish(...),$deliverNotice,(array)($providers['payConfig']??$config));
+        $channelProof,TransitionalCourseChangeMoodleRuntime::finish(...),$deliverNotice,(array)($providers['payConfig']??$config));
+    if (($result['status']??null)==='AWAITING_EVIDENCE') {
+        JsonResponse::send(['ok'=>false,'status'=>'AWAITING_EVIDENCE'],409);return;
+    }
     // Do not return private approvals, lots, contact, notices or capabilities.
     JsonResponse::send(['ok'=>true,'status'=>(string)($result['status']??'REVIEW')],200);
 } catch (Throwable $e) {

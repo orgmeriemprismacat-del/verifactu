@@ -68,6 +68,15 @@ final class TransitionalCourseChangeDriver
         throw new \DomainException('REVIEW: no new attempt after uncertain outcome');
     }
 
+    /** Absence of live channel evidence blocks new effects, never an
+     * independently verified, already-accepted terminal receipt. */
+    public static function executionMode(string $mode,bool $noticeAccepted,bool $hasChannelProof):string
+    {
+        self::check(in_array($mode,['NEW','RECOVER','NOTICE','TERMINAL'],true));
+        if ($mode==='TERMINAL'||($mode==='NOTICE'&&$noticeAccepted)) return 'TERMINAL';
+        return $hasChannelProof?$mode:'AWAITING_EVIDENCE';
+    }
+
     private static function one(PDO $db,string $sql,array $args):?array
     {
         $q=$db->prepare($sql);self::check($q->execute($args));
@@ -78,7 +87,7 @@ final class TransitionalCourseChangeDriver
     /** The only public execution entry requires the private, current, signed
      * original plan. No caller can substitute an unsigned approval closure. */
     public function advanceSigned(PDO $journal,int $origin,\Closure $openSessions,
-        array $audit,\Closure $channelProof,\Closure $finishMoodle,
+        array $audit,?\Closure $channelProof,\Closure $finishMoodle,
         \Closure $deliverNotice,array $payConfig=[]):array
     {
         self::check(getenv('SIF_ENV')==='development'&&$origin>0&&!$journal->inTransaction()
@@ -101,7 +110,7 @@ final class TransitionalCourseChangeDriver
      * its return never authorizes COMPLETE: owner verifies the receipt table.
      */
     private function advance(PDO $journal,int $origin,\Closure $openSessions,\Closure $readOriginal,
-        array $evidenceProviders,array $audit,\Closure $channelProof,\Closure $finishMoodle,
+        array $evidenceProviders,array $audit,?\Closure $channelProof,\Closure $finishMoodle,
         \Closure $deliverNotice,array $payConfig=[]):array
     {
         self::check(getenv('SIF_ENV')==='development'&&$origin>0&&!$journal->inTransaction()
@@ -148,6 +157,19 @@ final class TransitionalCourseChangeDriver
             $pair=$open();
             $event=(new CourseChangeRepository(new UuidGenerator()))->findByIdempotencyKey($pair['sif'],$key);
             $mode=self::nextMode($request['sif_attempted_at']!==null,$event['STATUS']??null,$job['phase']);
+            $accepted=false;
+            if ($mode==='NOTICE') {
+                // Transport has already accepted the batch. Do not replay financial
+                // projections or issue PAY again just because a later payment arrived.
+                $notice=self::one($journal,'SELECT event_id,scope_sha256,manifest,revision,progress
+                    FROM intra_course_change_notice_2007 WHERE event_id=?',[$event['UUID_EVENT']]);
+                $accepted=TransitionalCourseChangeNoticeCompletion::acceptedCandidate($event['UUID_EVENT'],$notice);
+            }
+            $mode=self::executionMode($mode,$accepted,$channelProof!==null);
+            if ($mode==='TERMINAL')
+                return $this->owner->completeCommunications($key,$actor,$origin,$dest,$open,$read,$audit);
+            if ($mode==='AWAITING_EVIDENCE') return ['status'=>'AWAITING_EVIDENCE'];
+            self::check($channelProof!==null);
             if ($mode==='NEW') {
                 // Reject already known invalid signed intent before consuming
                 // the one-shot NEW marker; owner repeats under its full locks.
@@ -168,12 +190,6 @@ final class TransitionalCourseChangeDriver
             if ($mode==='RECOVER') return $this->owner->resumeCommitted($key,$actor,$origin,$dest,$open,
                 $read,$evidenceProviders,$audit,$channelProof,$finishMoodle);
             if ($mode==='NOTICE') {
-                // Transport has already accepted the batch. Do not replay financial
-                // projections or issue PAY again just because a later payment arrived.
-                $notice=self::one($journal,'SELECT event_id,scope_sha256,manifest,revision,progress
-                    FROM intra_course_change_notice_2007 WHERE event_id=?',[$event['UUID_EVENT']]);
-                if (TransitionalCourseChangeNoticeCompletion::acceptedCandidate($event['UUID_EVENT'],$notice))
-                    return $this->owner->completeCommunications($key,$actor,$origin,$dest,$open,$read,$audit);
                 // A fresh committed ACK replay, no token returned to HTTP.
                 $context=$this->owner->run($pair['sif'],$pair['web'],'COMMUNICATION_CONTEXT',$key,$actor,$origin,$dest,
                     $read,$evidenceProviders,$audit,$channelProof,$finishMoodle);
