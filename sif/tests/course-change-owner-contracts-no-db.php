@@ -62,6 +62,49 @@ $bad=$a;$bad['invoice_scope_proposal']['manifest']['destination_invoice']=$from;
 $reject(fn()=>$run($bad));
 $bad=$a;$bad['amounts']['price']=2500;$bad['amounts']['due']=-500;$bad['amounts']['treatment']='reserva';
 $reject(fn()=>$run($bad));
+// Same physical receipt can fund the destination and an exact held
+// return. No additional fiscal write is authorized by this partition.
+$surplus=$a;
+$surplus['amounts']=['price'=>2500,'fee'=>0,'paid'=>3000,'due'=>-500,'refund'=>500,'treatment'=>'devolucio-total'];
+$surplus['parts']=[$lot=>2500];$surplus['reserve_parts']=[$lot=>500];
+$surplus['invoice_scope_proposal']=Scope::prepare(11,12,$from,$to,$key,2500,[$lot=>2500],$proof);
+$surplus['case_id']='99999999-9999-4999-8999-999999999999';
+$surplus['actor_name']='Secretaria';$surplus['display']=[];
+$surplus['grants']=[['actor_id'=>'secretaria','manage'=>true,'decide'=>true]];
+$partition=$run($surplus);
+$check($partition['reserve_parts']===[$lot=>500]&&!$partition['decision']);
+$sourceProof=['receipt_attributions_by_lot'=>$proof];
+Funds::assertScopedSurplusAttribution($partition,$sourceProof);$check(true);
+$command=\Prisma\Sif\Service\PendingRefundCourseChange::beforeTransferCommand($event,'secretaria',$surplus);
+$check($command['lots']===[$lot=>['enrollment_id'=>11,'cents'=>500]]);
+$reject(fn()=>Funds::approvedTransfer($surplus,$event,'secretaria',11,12));
+$wrong=$sourceProof;$wrong['receipt_attributions_by_lot'][$lot]['current_invoice_uuid']=$to;
+$reject(fn()=>Funds::assertScopedSurplusAttribution($partition,$wrong));
+$wrong=$sourceProof;$wrong['receipt_attributions_by_lot'][$lot]['remaining_cents']=2999;
+$reject(fn()=>Funds::assertScopedSurplusAttribution($partition,$wrong));
+$bad=$surplus;$bad['invoice_scope_proposal']=Scope::prepare(11,12,$from,$to,$key,2500,[$lot=>2500],
+    [$lot=>array_replace($proof[$lot],['remaining_cents'=>2500])]);
+$reject(fn()=>$run($bad));
+$bad=$surplus;$bad['fiscal_resolved']=false;
+$reject(fn()=>$run($bad));
+$bad=$surplus;$bad['fiscal_action']='RECTIFY_DIFFERENCE';
+$reject(fn()=>$run($bad));
+$pending=$surplus;$pending['amounts']['treatment']='decisio-pendent';$pending['amounts']['refund']=0;
+$check($run($pending)['decision']===true);
+$separate=$surplus;$separate['reserve_parts']=[$lot2=>500];
+$separateProof=[$lot=>array_replace($proof[$lot],['remaining_cents'=>2500]),
+    $lot2=>array_replace($proof[$lot],['remaining_cents'=>500])];
+$separate['invoice_scope_proposal']=Scope::prepare(11,12,$from,$to,$key,2500,[$lot=>2500],$separateProof);
+Funds::assertScopedSurplusAttribution($run($separate),['receipt_attributions_by_lot'=>$separateProof]);$check(true);
+$reject(fn()=>Funds::assertScopedSurplusAttribution($run($separate),['receipt_attributions_by_lot'=>$proof]));
+$bad=$separateProof;$bad[$lot2]['current_invoice_uuid']=$to;
+$reject(fn()=>Funds::assertScopedSurplusAttribution($run($separate),['receipt_attributions_by_lot'=>$bad]));
+// A foreign or later-version reservation must never piggyback on this path.
+$held=[$lot=>500];
+$caseProof=['case_id'=>$surplus['case_id'],'version'=>1,'lots'=>$held,'reserved_cents'=>500];
+$check(Funds::assertRecoveryReservations($partition,$surplus['case_id'],$caseProof,$held,[])===$surplus['case_id']);
+$reject(fn()=>Funds::assertRecoveryReservations($partition,$surplus['case_id'],$caseProof,$held+[$lot2=>1],[]));
+$reject(fn()=>Funds::assertRecoveryReservations($partition,$surplus['case_id'],array_replace($caseProof,['version'=>2]),$held,[]));
 // Only the specifically bound, independently verified replacement
 // earmarks active protection for the atomic course operation.
 $source=['enrollment_id'=>11,'idpag'=>101,'state'=>'1','price_cents'=>5000,'payment_cents'=>3000];

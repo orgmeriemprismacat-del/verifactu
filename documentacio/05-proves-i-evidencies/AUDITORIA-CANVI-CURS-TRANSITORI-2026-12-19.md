@@ -276,3 +276,19 @@ en el flux massiu; requereix prova real de tots els canals.
 La prova sense DB afegeix sis condicions de protecció del reemplaçament
 (vigent, sense evidència, context absent, decisió falsa, destí pagat, retenció
 d'anul·lació). PHP CLI no disponible: no executada. Node PASS 85.
+
+
+### 20/12/2026 — Composició de l'àmbit de factura preexistent amb la reserva de devolució
+
+Defecte: el transport UC071 d'un lot amb factura d'origen/destí prèviament emeses rebutjava qualsevol partició amb reserva, tot i tenir un pla fiscal original signat i un receptor FAC044 pre-dèbit. S'afegeix la composició estricta (DEC-INTRA-CANVI-OWNER-CONTRACTS-20261219), sense variar la fiscalitat ni el motor genèric: import transferit <= preu de destí, pla fiscal resolt NONE, manifest canònic de lots transferits amb residual complet, verificació de l'atribució real dels cèntims reservats a la mateixa factura d'origen, també si són lots diferents. La reserva és FAC044 de l'event original, ACL i versió 1, exacta, sense alienes. Savepoint exterior conjunt i postcondició abans del PREPARE/ACK. Recuperació reusa el segell i la projecció existents, mai reserva o dèbit duplicats.
+
+| Cas | Política candidata |
+|---|---|
+| Factura existent i retorn total del diferencial | Executable només amb dues aprovacions originals, verificació real de documents/abast i reserva exacta |
+| Factura existent i decisió pendent sobre el diferencial | Mateix contracte; FAC044 conserva DECISION_REQUIRED |
+| Retorn i transferència comparteixen lot | Partició exacta de remaining_cents i arrel original |
+| Retorn i transferència usen lots diferents | Lot reservat també ha de pertànyer a la factura d'origen i a l'evidència original |
+| Retenció total/parcial que excedeix la factura de destí | REVIEW; no es crea saldo ni s'imputa una factura nova |
+| Abast diferent, reserva aliena o posterior, import canviat o fiscalitat no resolta | REVIEW, rollback del savepoint, cap efecte nou |
+
+Evidència: 85 particions Node PASS. Afegides 16 assercions candidates de política/no-DB a `sif/tests/course-change-owner-contracts-no-db.php`; PHP CLI i BD no disponibles, **NV**. Cap migració executada, desplegament o flag activat. No s'ha implementat la nova rectificació/emissió, despeses fiscals ni l'executor massiu complet; continua DRAFT / NO GO.

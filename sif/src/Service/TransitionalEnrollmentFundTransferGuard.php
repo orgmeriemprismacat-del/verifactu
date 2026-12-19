@@ -350,7 +350,7 @@ final class TransitionalEnrollmentFundTransferGuard
         $event=$approval['event'];$actor=$approval['actor'];$origin=$approval['origin'];$destination=$approval['destination'];
         $p=TransitionalCourseChangeFunds::approvedPartition($approval,$event,$actor,$origin,$destination);
         $proposal=$p['invoice_scope_proposal']??null;
-        if (!is_array($proposal)||$p['reserve_parts']!==[]||$baseline!==$p['baseline']||($audit['actor_id']??null)!==$actor)
+        if (!is_array($proposal)||$baseline!==$p['baseline']||($audit['actor_id']??null)!==$actor)
             throw new \DomainException('REVIEW: missing scoped course change plan');
         $payload=(new EnrollmentFundTransferPayloadBuilder())->build($p['input']);
         $contract=TransitionalEnrollmentInvoiceScopePlan::writerContract($proposal,$payload);
@@ -379,7 +379,12 @@ final class TransitionalEnrollmentFundTransferGuard
         $captured=$projector->capturePreEffectBaseline($db,$web,$ids);
         if ($captured!=$baseline) throw new \DomainException('REVIEW: changed scoped WEB baseline');
         $queue=new PendingRefundCases($db);
-        if ($queue->reservations($destination)!==[]) throw new \DomainException('REVIEW: destination has a reservation');
+        // Only the original, version-one FAC044 case can coexist with
+        // this debit. No unrelated or extra holds, no release of its reserve.
+        $reservationProof=$p['reserve_parts']===[]?null:
+            TransitionalCourseChangeSurplusEvidence::locked($db,$approval,$p,$actor,$origin,$destination);
+        TransitionalCourseChangeFunds::assertRecoveryReservations($p,$approval['case_id']??null,$reservationProof,
+            $queue->reservations($origin),$queue->reservations($destination));
         $queue->assertAvailableDebit($origin,$p['parts'],function(PDO $locked,int $id)use($commercialEvidence,$destination,$payload,$context,$p,$proposal):array {
             $source=$this->snapshot->read($locked,$id,$commercialEvidence,$destination,'COURSE_CHANGE');
             self::assertCourseChangeBinding($source,$payload,$context);
@@ -387,6 +392,7 @@ final class TransitionalEnrollmentFundTransferGuard
             $actual=TransitionalEnrollmentInvoiceScopePlan::prepare($id,$destination,$m['source_invoice'],$m['destination_invoice'],
                 $payload['idempotency_key'],$m['amount_cents'],$p['parts'],$source['receipt_attributions_by_lot']);
             if ($actual!==$proposal) throw new \DomainException('REVIEW: actual invoice receipt scope changed');
+            TransitionalCourseChangeFunds::assertScopedSurplusAttribution($p,$source);
             return $source;
         });
         self::assertIssuedInvoicePair($db,$proposal,$approval['amounts']['price']);
@@ -404,6 +410,10 @@ final class TransitionalEnrollmentFundTransferGuard
             if ($seal===null||$seal['event_uuid']!==$auditId||$seal['manifest']['movement_uuids']!==$verified['movement_uuids'])
                 throw new \DomainException('REVIEW: scoped seal postcondition failed');
             $plan=$projector->prepareTransfer($db,$verified['movement_uuids'],$baseline,$audit);
+            $after=$p['reserve_parts']===[]?null:
+                TransitionalCourseChangeSurplusEvidence::locked($db,$approval,$p,$actor,$origin,$destination);
+            TransitionalCourseChangeFunds::assertRecoveryReservations($p,$approval['case_id']??null,$after,
+                $queue->reservations($origin),$queue->reservations($destination));
             self::sql($db,'RELEASE SAVEPOINT '.$sp);
             return ['idempotency_reused'=>false,'projection'=>$plan,'audit_event_uuid'=>$auditId];
         } catch (\Throwable $e) { self::abortSavepoint($db,$sp,$e); }

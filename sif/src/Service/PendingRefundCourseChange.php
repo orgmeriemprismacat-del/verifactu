@@ -50,7 +50,7 @@ final class PendingRefundCourseChange
         if (!self::uuid($event) || trim($actor)==='' || ($a['event']??null)!==$event
             || ($a['actor']??null)!==$actor || ($a['origin_kind']??null)!=='COURSE_CHANGE'
             || ($a['approved']??null)!==true || ($a['fiscal_resolved']??null)!==true
-            || ($a['requires_invoice_scope']??null)!==false
+            || !is_bool($a['requires_invoice_scope']??null)
             || !is_int($a['origin']??null) || $a['origin']<=0
             || !is_int($a['destination']??null) || $a['destination']<=0 || $a['origin']===$a['destination']
             || !is_array($a['amounts']??null) || !is_array($a['reserve_parts']??null)
@@ -58,6 +58,10 @@ final class PendingRefundCourseChange
             throw new \DomainException('Unverified course change surplus');
         }
         $plan=self::split($a['amounts']);
+        // The signed scoped partition is mandatory before creating a hold.
+        // Do not accept a generic FAC044 caller supplying only invoice IDs.
+        if ($a['requires_invoice_scope'])
+            TransitionalCourseChangeFunds::approvedPartition($a,$event,$actor,$a['origin'],$a['destination']);
         $lots=[];$sum=0;
         foreach ($a['reserve_parts'] as $lot=>$cents) {
             if (!self::uuid($lot) || !is_int($cents) || $cents<=0 || $cents>$plan['reserved']-$sum)
@@ -115,18 +119,20 @@ final class PendingRefundCourseChange
         // release of the source obligation. Use the existing owner reserve
         // with that exact destination/event bound snapshot instead.
         $destination=$approval['destination'];$origin=$approval['origin'];
-        $payload=(new EnrollmentFundTransferPayloadBuilder())->build(
-            TransitionalCourseChangeFunds::approvedPartition($approval,$event,$actor,$origin,$destination)['input']);
+        $partition=TransitionalCourseChangeFunds::approvedPartition($approval,$event,$actor,$origin,$destination);
+        $payload=(new EnrollmentFundTransferPayloadBuilder())->build($partition['input']);
         $context=['uuid_event'=>$event,'uuid_operation'=>$approval['uuid_operation'],
             'authorization_ref'=>'uc071:'.TransitionalCourseChangeEventBinding::digest($approval),
             'source_enrollment_id'=>$origin,'destination_enrollment_id'=>$destination,
             'source_idpag'=>$approval['baseline'][$origin]['idpag'],'destination_idpag'=>$approval['baseline'][$destination]['idpag']];
         $id=$queue->reserve($command['case_id'],$command['origin_key'],$actor,$command['actor_name'],
             $command['display'],$command['lots'],$command['grants'],$command['decision'],
-            static function(PDO $db,int $enrollment)use($commercialEvidence,$origin,$destination,$payload,$context):array {
+            static function(PDO $db,int $enrollment)use($commercialEvidence,$origin,$destination,$payload,$context,$partition):array {
                 if ($enrollment!==$origin) throw new \DomainException('REVIEW: surplus origin differs');
                 $source=(new TransitionalEnrollmentFundSnapshot())->read($db,$enrollment,$commercialEvidence,$destination,'COURSE_CHANGE');
                 TransitionalEnrollmentFundTransferGuard::assertCourseChangeBinding($source,$payload,$context);
+                if (isset($partition['invoice_scope_proposal']))
+                    TransitionalCourseChangeFunds::assertScopedSurplusAttribution($partition,$source);
                 return $source;
             });
         $current=$queue->reservations($approval['origin']);ksort($current,SORT_STRING);

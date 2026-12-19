@@ -161,8 +161,8 @@ final class TransitionalCourseChangeFunds
             // The scope is part of BOTH independent SIF signatures and the
             // event digest, not a document identifier supplied by the UI.
             $proposal=$a['invoice_scope_proposal']??null;
-            if (!is_array($proposal)||$reserve!==[]||$total>$amounts['price']||($a['fiscal_action']??null)!=='NONE')
-                throw new \DomainException('REVIEW: missing resolved invoice scope or scoped surplus requires fiscal owner');
+            if (!is_array($proposal)||$total>$amounts['price']||($a['fiscal_action']??null)!=='NONE')
+                throw new \DomainException('REVIEW: missing resolved invoice scope or excess beyond issued destination price');
             $contract=TransitionalEnrollmentInvoiceScopePlan::writerContract($proposal,
                 (new EnrollmentFundTransferPayloadBuilder())->build($p['input']));
             $actual=[];$actualRoots=[];
@@ -172,6 +172,13 @@ final class TransitionalCourseChangeFunds
             ksort($actualRoots,SORT_STRING);ksort($roots,SORT_STRING);
             TransitionalEnrollmentFundTransferGuard::assertSamePlan($parts,$actual);
             if ($roots!==$actualRoots) throw new \DomainException('REVIEW: scoped receipt roots differ');
+            // Where a transfer and a return share a receipt, the manifest
+            // must attest its whole pre-effect remaining amount, not merely
+            // the selected debit. Reserved-only lots are checked under lock.
+            foreach ($proposal['manifest']['lots'] as $lot=>$entry) {
+                if ($entry['remaining_cents']!==$parts[$lot]+($reserve[$lot]??0))
+                    throw new \DomainException('REVIEW: scoped receipt partition leaves an unapproved residual');
+            }
             $p['invoice_scope_proposal']=$proposal;
         } elseif (array_key_exists('invoice_scope_proposal',$a)) {
             throw new \DomainException('REVIEW: unexpected invoice scope');
@@ -207,6 +214,33 @@ final class TransitionalCourseChangeFunds
         }
         if (array_diff_key($source['eligible_lots'],$combined)!==[])
             throw new \DomainException('REVIEW: unallocated receipt lot');
+    }
+
+    /** Only the already approved source invoice may retain a scoped
+     * return. Every residual cent remains attributed to its original lot;
+     * FAC044 will independently validate any eventual refund/fiscal action.
+     * This is a structural check of real locked receipt evidence, not a
+     * decision to rectify/reissue an invoice or authorize a refund payment.
+     */
+    public static function assertScopedSurplusAttribution(array $partition,array $source):void
+    {
+        $reserve=$partition['reserve_parts'];
+        if ($reserve===[]) return;
+        $proposal=$partition['invoice_scope_proposal']??null;
+        $invoice=$proposal['manifest']['source_invoice']??null;
+        $attributions=$source['receipt_attributions_by_lot']??null;
+        if (!self::uuid($invoice)||!is_array($attributions))
+            throw new \DomainException('REVIEW: missing scoped surplus receipt evidence');
+        foreach ($reserve as $lot=>$n) {
+            $a=$attributions[$lot]??null;
+            if (!is_array($a)||($a['current_invoice_uuid']??null)!==$invoice
+                ||($a['remaining_cents']??null)!==$n+($partition['parts'][$lot]??0)
+                ||!self::uuid($a['root_movement_uuid']??null)
+                ||!self::uuid($a['uuid_payment']??null)||!self::uuid($a['uuid_factura']??null)
+                ||!is_int($a['line_id']??null)||$a['line_id']<=0
+                ||!is_int($a['root_enrollment_id']??null)||$a['root_enrollment_id']<=0)
+                throw new \DomainException('REVIEW: surplus receipt outside original invoice scope');
+        }
     }
 
     /** Execute the existing unscoped batch writer and PREPARE in the same SIF
@@ -283,6 +317,7 @@ final class TransitionalCourseChangeFunds
         $held=$queue->reservations($origin);
         $source=$snapshot->read($sif,$origin,$commercialEvidence,$destination,'COURSE_CHANGE');
         self::assertSurplusPartition($p,$source,PendingRefundCases::availabilityForLots($source,$held));
+        if (isset($p['invoice_scope_proposal'])) self::assertScopedSurplusAttribution($p,$source);
         self::locked($sif,$web);
         $sp='course2007_surplus_'.bin2hex(random_bytes(8));
         if ($sif->exec('SAVEPOINT '.$sp)===false) throw new \RuntimeException('Course change savepoint unavailable');
@@ -291,9 +326,14 @@ final class TransitionalCourseChangeFunds
             $current=$queue->reservations($origin); ksort($current,SORT_STRING);
             if ($case!==$a['case_id'] || $current!==$p['reserve_parts'])
                 throw new \DomainException('REVIEW: surplus reservation differs');
-            $result=$this->guard->transferBatchAndPrepareProjectionInTransaction($sif,$p['input'],
-                $p['parts'],$p['roots'],$commercialEvidence,$p['baseline'],$audit,$web,
-            self::ownershipContext($a,$origin,$destination));
+            // The same outer savepoint covers FAC044 and either writer.
+            // A scoped return still uses the original exact invoice manifest.
+            $context=self::ownershipContext($a,$origin,$destination);
+            $result=isset($p['invoice_scope_proposal'])
+                ?$this->guard->transferScopedBatchAndPrepareProjectionInTransaction($sif,$web,$a,
+                    $p['baseline'],$audit,$commercialEvidence,$context)
+                :$this->guard->transferBatchAndPrepareProjectionInTransaction($sif,$p['input'],
+                    $p['parts'],$p['roots'],$commercialEvidence,$p['baseline'],$audit,$web,$context);
             if (($result['idempotency_reused']??null)!==false)
                 throw new \DomainException('REVIEW: unexpected monetary replay');
             $current=$queue->reservations($origin); ksort($current,SORT_STRING);
