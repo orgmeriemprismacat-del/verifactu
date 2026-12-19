@@ -44,6 +44,7 @@ try {
     require_once dirname(__DIR__).'/Uc007InvoiceEntryPageTag.php';
     $invoiceEntry=Uc007InvoiceEntryPageTag::render()!=='';
     $write=PendingRefundInbox::writable($actor,$roles);
+    $retention=$write && getenv('INTRA_PENDING_REFUNDS_RETENTION_DEV')==='1';
     $reconcile=$write && getenv('INTRA_PENDING_REFUNDS_RECONCILE_DEV')==='1'
         && getenv('SIF_REFUND_REGISTRATION_UI_ENABLED')==='1';
     $direct=$reconcile && getenv('INTRA_PENDING_REFUNDS_DIRECT_INTAKE_DEV')==='1';
@@ -182,6 +183,20 @@ try {
             echo $bytes;
             exit;
         }
+        if (($cmd['action']??null)==='retain_protected') {
+            if (!$retention || count($cmd)!==5
+                || !is_string($cmd['case_id']??null) || !preg_match('/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/D',$cmd['case_id'])
+                || !is_int($cmd['version']??null) || $cmd['version']<1 || $cmd['version']>4294967295
+                || !is_string($cmd['reason']??null) || trim($cmd['reason'])==='' || mb_strlen($cmd['reason'])>850
+                || ($cmd['selected']??null)!==[]) throw new RuntimeException('Retention unavailable',403);
+            $result=PendingRefundInbox::dispatch($actor,['FAC044_READ','FAC044_WRITE'],
+                ['name'=>$name,'case_id'=>$cmd['case_id'],'version'=>$cmd['version'],
+                    'action'=>'retain_protected','reason'=>$cmd['reason'],'selected'=>[]]);
+            if (!in_array($result['status']??null,['RETAINED','REUSED'],true))
+                throw new RuntimeException('Retention unconfirmed',503);
+            http_response_code(204);
+            exit;
+        }
         if (!is_array($cmd) || !in_array($cmd['action']??null,['start','incident','resolve','authorize','authorize_partial','retain','split','note','change_pending'],true)
             || !is_int($cmd['version']??null) || !is_string($cmd['case_id']??null) || !is_string($cmd['reason']??null)) {
             throw new RuntimeException('Invalid command',409);
@@ -202,6 +217,10 @@ try {
     }
     $cases=PendingRefundInbox::dispatch($actor,['FAC044_READ'],['action'=>'list','view'=>'detail'])['cases']??null;
     if (!is_array($cases)||!array_is_list($cases)) throw new RuntimeException();
+    if (!$retention) {
+        foreach ($cases as &$case) $case['retention_preview_only']=true;
+        unset($case);
+    }
     $payload=json_encode($cases,JSON_THROW_ON_ERROR|JSON_HEX_TAG|JSON_HEX_AMP);
 } catch (Throwable $e) {
     http_response_code(in_array($e->getCode(),[403,409],true)?$e->getCode():503);

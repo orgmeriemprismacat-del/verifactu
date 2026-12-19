@@ -81,4 +81,31 @@ check($acquire($attempted));
 $s->active=true;$s->rollbackOk=false;
 rejects(function()use($finish,&$attempted){$finish($attempted);});
 check($attempted && $f->releases===3); // Never release while txn remains.
-echo "PASS FAC044 runtime owner gate, route grant, exact event and lease cleanup (synthetic)\n";
+// New protected retention HTTP command: a reference, never a proof.
+$decision=['action'=>'retain_protected','case_id'=>$cmd['case_id'],'version'=>3,
+    'name'=>'Gestió','reason'=>'Acord acreditat: RET-1 · Justificació: acord comprovat','selected'=>[]];
+check(Owner::retentionCommand($decision)===[$cmd['case_id'],3,'Gestió',$decision['reason']]);
+foreach (['cents','reserved_cents','proof','lot_uuid','owner_key','actor_id'] as $extra)
+    rejects(fn()=>Owner::retentionCommand($decision+[$extra=>'untrusted']));
+foreach (['reason'=>'Sense prova','version'=>'3','selected'=>[6500],'name'=>'','case_id'=>'bad'] as $field=>$bad)
+    rejects(fn()=>Owner::retentionCommand(array_replace($decision,[$field=>$bad])));
+$remaining=['decide'=>true,'state'=>'DECISION_REQUIRED','origin'=>'Baixa','enrollment_ids'=>[12],
+    'requested_cents'=>10000,'confirmed_cents'=>3500,'authorized_cents'=>3500,
+    'reserved_cents'=>6500,'projection_status'=>'ACKNOWLEDGED'];
+check(Owner::canOfferRetention($remaining));
+check(Owner::canOfferRetention(array_replace($remaining,['origin'=>'Anul·lació de curs'])));
+check(Owner::canOfferRetention(array_replace($remaining,['confirmed_cents'=>0,'authorized_cents'=>0,
+    'reserved_cents'=>10000,'projection_status'=>null])));
+foreach (['decide'=>false,'state'=>'PARTIAL','origin'=>'Canvi de curs','enrollment_ids'=>[12,13],
+    'projection_status'=>'REVIEW','authorized_cents'=>10000,'reserved_cents'=>6499,
+    'resolution'=>'CHANGE_PENDING'] as $field=>$bad)
+    check(!Owner::canOfferRetention(array_replace($remaining,[$field=>$bad])));
+putenv('SIF_PENDING_REFUNDS_RETENTION_DEV=0');
+check(!Owner::retentionAvailable([]));
+rejects(fn()=> $owner->retainProtected($s,$identity,$decision));
+foreach (['SIF_PENDING_REFUNDS_DEV','SIF_PENDING_REFUNDS_WRITE_DEV',
+    'SIF_PENDING_REFUNDS_RUNTIME_OWNER_DEV','SIF_PENDING_REFUNDS_RETENTION_DEV'] as $flag) putenv($flag.'=1');
+putenv('SIF_ENV=development');
+rejects(fn()=> $owner->retainProtected($s,$identity,$decision)); // fence lacks independent capability
+rejects(fn()=> $owner->retainProtected($s,['actor_id'=>'current','roles'=>['FAC044_READ']],$decision));
+echo "PASS FAC044 runtime owner gate, route grant, exact event, protected retention and lease cleanup (synthetic)\n";

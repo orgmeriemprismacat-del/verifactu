@@ -53,12 +53,18 @@ try {
     $recover=in_array($cmd['action']??null,['recover_projection','recover_unlinked_registration'],true);
     $link=($cmd['action']??null)==='link_receipt';
     $direct=($cmd['action']??null)==='create_direct_request';
+    $protectedRetention=($cmd['action']??null)==='retain_protected';
     $owner=null;
-    if (!$registration && !$recover && !$direct && !$link && ($db->beginTransaction()!==true || !$db->inTransaction())) {
+    if (!$registration && !$recover && !$direct && !$link && !$protectedRetention && ($db->beginTransaction()!==true || !$db->inTransaction())) {
         throw new RuntimeException('FAC044 transaction start uncertain');
     }
     $receipt=in_array($cmd['action']??null,['review_receipt','link_receipt','receipt_part'],true);
-    if ($receipt || $registration || $recover || $direct) {
+    if ($protectedRetention) {
+        if (getenv('SIF_PENDING_REFUNDS_RETENTION_DEV')!=='1') throw new DomainException();
+        $owner=PendingRefundRuntimeOwner::load($base);
+        if ($owner===null) throw new DomainException();
+        $result=$owner->retainProtected($db,$identity,$cmd);
+    } elseif ($receipt || $registration || $recover || $direct) {
         $config=RefundRegistrationConfiguration::fromEnvironment($base);
         $policy=$config['refund_registration']??[];
         $allowed=array_map('strtoupper',$policy['write_roles']??[]);
@@ -128,9 +134,16 @@ try {
             $cmd['change_discount_percent']??null);
         $result=['ok'=>true];
     } else {
-        $result=['ok'=>true]+$service->page($actor,$cmd['after']??'',($cmd['view']??'')==='summary');
+        $summary=($cmd['view']??'')==='summary';
+        $result=['ok'=>true]+$service->page($actor,$cmd['after']??'',$summary);
+        if (!$summary && PendingRefundRuntimeOwner::retentionAvailable($base)) {
+            foreach ($result['cases'] as &$case) {
+                if (PendingRefundRuntimeOwner::canOfferRetention($case)) $case['retention_preview_only']=false;
+            }
+            unset($case);
+        }
     }
-    if (!$registration && !$recover && !$direct && !$link && (!$db->inTransaction() || $db->commit()!==true || $db->inTransaction())) {
+    if (!$registration && !$recover && !$direct && !$link && !$protectedRetention && (!$db->inTransaction() || $db->commit()!==true || $db->inTransaction())) {
         throw new RuntimeException('FAC044 commit uncertain; reconcile original action');
     }
     // Never expose internal operation/registration discovery in history recovery.

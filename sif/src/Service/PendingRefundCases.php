@@ -1227,7 +1227,8 @@ final class PendingRefundCases
      * roll back on every exception. No payment, fiscal or protection writer.
      */
     public function transitionWithProtectedRetention(PDO $web,string $actor,string $name,string $id,
-        int $version,string $action,string $reason,array $selected,\Closure $protection,\Closure $receiptApproval):void
+        int $version,string $action,string $reason,array $selected,\Closure $protection,\Closure $receiptApproval,
+        bool $requireSealedReplay=false):void
     {
         $this->transactionRequired();
         self::requireValid(in_array($action,['retain','split'],true));
@@ -1237,7 +1238,7 @@ final class PendingRefundCases
         $guard=function(array $scope,array $before,array $after) use($web,$protection,$receiptApproval):void {
             $evidence=$this->receiptCommercialEvidence($web,
                 static function(PDO $sif,PDO $legacy,array $source) use($protection,$scope):array {
-                    $proof=$protection($sif,$legacy,$source);
+                    $proof=$protection($sif,$legacy,$source,$scope);
                     return self::assertRetentionProof($scope,$source,$proof);
                 },$receiptApproval);
             $held=$this->reservations($scope['enrollment_id']);ksort($held,SORT_STRING);
@@ -1248,7 +1249,7 @@ final class PendingRefundCases
             $this->transactionRequired();
         };
         try {
-            $this->transitionInternal($actor,$name,$id,$version,$action,$reason,$selected,$guard);
+            $this->transitionInternal($actor,$name,$id,$version,$action,$reason,$selected,$guard,null,$requireSealedReplay);
         } finally {
             CourseReceiptOwnershipJournal::assertEvidenceConnections($this->db,$web);
         }
@@ -1445,7 +1446,7 @@ final class PendingRefundCases
     }
 
     private function transitionInternal(string $actor,string $name,string $id,int $version,string $action,
-        string $reason,array $selected,?\Closure $retentionGuard,mixed $changeDiscount=null):void
+        string $reason,array $selected,?\Closure $retentionGuard,mixed $changeDiscount=null,bool $requireSealedReplay=false):void
     {
         $this->transactionRequired();
         $reason = trim($reason);
@@ -1479,7 +1480,12 @@ final class PendingRefundCases
                 && ($action!=='split' || self::splitReplaySelection(json_decode($prior['allocation_json'],true,16,JSON_THROW_ON_ERROR))===$selected)
                 && ($action!=='change_pending' || (is_string($prior['allocation_json'])
                     && self::pendingChangeDiscount(json_decode($prior['allocation_json'],true,8,JSON_THROW_ON_ERROR))===$changeDiscount)));
-            if (in_array($action,['retain','split'],true) && is_string($prior['allocation_json'])) {
+            if ($requireSealedReplay) {
+                // A new protected runtime action must not report a legacy,
+                // unsealed disposition as a verified protected replay.
+                self::requireValid(in_array($action,['retain','split'],true) && is_string($prior['allocation_json']));
+                self::decodeRetentionEvent($id,$prior);
+            } elseif (in_array($action,['retain','split'],true) && is_string($prior['allocation_json'])) {
                 $allocation=json_decode($prior['allocation_json'],true,16,JSON_THROW_ON_ERROR);
                 if (in_array($allocation['schema']??null,['FAC044_RETAIN_V1','FAC044_SPLIT_V2'],true)) {
                     self::decodeRetentionEvent($id,$prior);
@@ -2428,7 +2434,7 @@ final class PendingRefundCases
             } else {
                 $c['manage']=(bool)$r['can_manage'];
                 $c['decide']=(bool)$r['can_decide'];
-                // V5 uses transition(), without the independent retention owner.
+                // Preview unless the HTTP composition confirms a provisioned owner.
                 $c['retention_preview_only']=true;
                 $c['history']=[];
                 if ($c['decide'] && $c['state']==='DECISION_REQUIRED' && ($c['resolution']??null)!=='CHANGE_PENDING') {
@@ -2449,6 +2455,9 @@ final class PendingRefundCases
                         if (($proof['schema']??null)==='FAC044_RETAIN_V1') {
                             $scope=self::decodeRetentionEvent($r['case_id'],$e);
                             $entry['event'].=' · Conservat a origen: '.RefundRegistrationSourceResolver::amount($scope['retained_cents']).' EUR';
+                            // Present only the independently protected amount
+                            // sealed in the event, never requested minus paid.
+                            $c['retained_decision_cents']=$scope['retained_cents'];
                         }
                     }
                     if ($e['action_name']==='change_pending' && is_string($e['allocation_json']??null)) {

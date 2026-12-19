@@ -33,6 +33,37 @@ final class PendingRefundRuntimeOwner
         return new self($fence,$base);
     }
 
+    /** List-time capability only, not a financial approval. Do not remove
+     * the safe read/preview UI if the optional owner is absent. */
+    public static function retentionAvailable(array $base):bool
+    {
+        if (getenv('SIF_PENDING_REFUNDS_RETENTION_DEV')!=='1'
+            || getenv('SIF_PENDING_REFUNDS_WRITE_DEV')!=='1') return false;
+        try {
+            $owner=self::load($base);
+            return $owner!==null && $owner->fence instanceof PendingRefundRetentionEvidenceProvider;
+        } catch (\RuntimeException|\LogicException) {
+            return false;
+        }
+    }
+
+    /** Candidate for the existing protected-retention guard. Page-time
+     * checks never replace fresh server locks, proof, ACL or version. */
+    public static function canOfferRetention(array $case):bool
+    {
+        return ($case['decide']??null)===true && ($case['state']??null)==='DECISION_REQUIRED'
+            && in_array($case['origin']??null,['Baixa','Anul·lació de curs'],true)
+            && ($case['resolution']??null)!=='CHANGE_PENDING'
+            && is_array($case['enrollment_ids']??null) && array_is_list($case['enrollment_ids'])
+            && count($case['enrollment_ids'])===1 && is_int($case['enrollment_ids'][0]) && $case['enrollment_ids'][0]>0
+            && is_int($case['reserved_cents']??null) && $case['reserved_cents']>0
+            && is_int($case['confirmed_cents']??null) && $case['confirmed_cents']>=0
+            && ($case['authorized_cents']??null)===$case['confirmed_cents']
+            && is_int($case['requested_cents']??null)
+            && $case['requested_cents']-$case['confirmed_cents']===$case['reserved_cents']
+            && ($case['confirmed_cents']===0 || ($case['projection_status']??null)==='ACKNOWLEDGED');
+    }
+
     /** All mutations/recovery require current signed INTRA route assertions. */
     public static function assertRouteGrant(array $identity): void
     {
@@ -254,6 +285,99 @@ final class PendingRefundRuntimeOwner
                 $this->finish($sif,$web,$attempted);
             }
         });
+    }
+
+    /** Explicit non-bank disposition of an existing hold. The browser
+     * selects an already accredited agreement; the original owner reads
+     * persistent protection and receipt proof under the same channel lease.
+     * Neither a preview nor the submitted agreement is itself protection. */
+    public function retainProtected(PDO $sif,array $identity,array $cmd):array
+    {
+        self::assertRouteGrant($identity);
+        if (getenv('SIF_ENV')!=='development' || getenv('SIF_PENDING_REFUNDS_DEV')!=='1'
+            || getenv('SIF_PENDING_REFUNDS_WRITE_DEV')!=='1'
+            || getenv('SIF_PENDING_REFUNDS_RUNTIME_OWNER_DEV')!=='1'
+            || getenv('SIF_PENDING_REFUNDS_RETENTION_DEV')!=='1'
+            || !$this->fence instanceof PendingRefundRetentionEvidenceProvider) {
+            throw new \DomainException('FAC044 protected retention unavailable');
+        }
+        [$id,$version,$name,$reason]=self::retentionCommand($cmd);
+        $actor=$identity['actor_id']??null;
+        if (!is_string($actor) || trim($actor)==='') throw new \DomainException('FAC044 decision actor required');
+        self::strict($sif);
+        $web=$this->fence->openWeb(false);
+        self::strict($web);
+        $session=PendingRefundRegistration::devSessionIdentity($sif,$web);
+        $attempted=false;$baseline=null;$decision=null;$source=null;$proof=null;
+        // These checkpoints work on the same pair/lease; never renew it.
+        $held=function()use($sif,$web,$session,&$attempted,&$baseline):void {
+            PendingRefundRegistration::assertDevSessionIdentity($sif,$web,$session);
+            if (!$attempted || $baseline===null || !$web->inTransaction()
+                || !$this->fence->held($sif,$web,$baseline))
+                throw new \RuntimeException('FAC044 retention lease lost');
+        };
+        try {
+            if (!$sif->beginTransaction() || !$web->beginTransaction()
+                || !$sif->inTransaction() || !$web->inTransaction())
+                throw new \RuntimeException('FAC044 retention transaction unavailable');
+            $queue=new PendingRefundCases($sif);
+            $queue->transitionWithProtectedRetention($web,$actor,$name,$id,$version,'retain',$reason,[],
+                function(PDO $s,PDO $w,array $row,array $scope)use($sif,$web,&$attempted,&$baseline,&$decision,&$source,&$proof,$held):array {
+                    if ($s!==$sif || $w!==$web || !$s->inTransaction() || !$w->inTransaction()
+                        || $attempted || ($row['enrollment_id']??null)!==($scope['enrollment_id']??null))
+                        throw new \LogicException('FAC044 retention scope changed');
+                    // The canonical guard already holds FLOW and the original
+                    // case/lot locks. Acquire the independent channel lease
+                    // before reading protection or touching any reserve.
+                    $baseline=[$scope['enrollment_id']=>['idpag'=>$row['idpag'],'before_cents'=>$row['payment_cents']]];
+                    $decision=$scope;$source=$row;
+                    if (!$this->acquire($s,$w,$baseline,$attempted)) throw new \DomainException('FAC044 all-channel fence unavailable');
+                    $held();
+                    if (TransitionalEnrollmentCommercialEvidence::lockedIndividual($w,$scope['enrollment_id'])!==$row)
+                        throw new \DomainException('FAC044 retention baseline changed');
+                    $proof=$this->fence->retentionProtection($s,$w,$row,$scope);
+                    $held();
+                    return $proof;
+                },
+                function(PDO $s,PDO $w,array $scope)use($sif,$web,$held):bool {
+                    if ($s!==$sif || $w!==$web || !$s->inTransaction() || !$w->inTransaction())
+                        throw new \LogicException('FAC044 receipt scope changed');
+                    $held();
+                    $approved=$this->fence->retentionReceiptApproval($s,$w,$scope);
+                    $held();
+                    return $approved;
+                },true);
+            // An exact protected historical replay performed no guarded disposition.
+            // Roll back its read/lock transaction; never issue a second release.
+            if (!$attempted) return ['ok'=>true,'status'=>'REUSED'];
+            if ($proof===null || $decision===null || $source===null || !$sif->inTransaction())
+                throw new \RuntimeException('FAC044 retention decision missing');
+            $held();
+            $current=TransitionalEnrollmentCommercialEvidence::lockedIndividual($web,$decision['enrollment_id']);
+            if ($current!==$source || $this->fence->retentionProtection($sif,$web,$current,$decision)!==$proof)
+                throw new \DomainException('FAC044 retention protection changed');
+            $held();
+            if (!$sif->inTransaction() || !$sif->commit() || $sif->inTransaction())
+                throw new \RuntimeException('FAC044 retention commit uncertain; review original case');
+            $held();
+            return ['ok'=>true,'status'=>'RETAINED'];
+        } finally {
+            $this->finish($sif,$web,$attempted);
+        }
+    }
+
+    /** Only the case, expected version and exact agreed reason are input.
+     * Amounts, lots, beneficiary, evidence object and actor never come from UI. */
+    public static function retentionCommand(array $cmd):array
+    {
+        if (count($cmd)!==6 || ($cmd['action']??null)!=='retain_protected'
+            || !is_string($cmd['case_id']??null) || !CourseReceiptOwnershipJournal::uuid($cmd['case_id'])
+            || !is_int($cmd['version']??null) || $cmd['version']<1 || $cmd['version']>4294967295
+            || !is_string($cmd['name']??null) || trim($cmd['name'])==='' || mb_strlen($cmd['name'])>200
+            || !is_string($cmd['reason']??null) || trim($cmd['reason'])==='' || mb_strlen($cmd['reason'])>850
+            || !PendingRefundCases::hasAgreementReference(trim($cmd['reason']))
+            || ($cmd['selected']??null)!==[]) throw new \DomainException('Invalid FAC044 retention command');
+        return [$cmd['case_id'],$cmd['version'],$cmd['name'],$cmd['reason']];
     }
 
     /** Both the existing receipt-link command and gap reconciliation use

@@ -61,5 +61,33 @@ const command=name=>buttons().find(b=>b.dataset.command===name);
  reset();context.run({...item,origin:'Baixa'});assert.equal(command('change_pending'),undefined);
  reset();context.run({...item,confirmed_cents:3500,projection_status:'ACKNOWLEDGED'});
  assert.equal(command('change_pending'),undefined);
- console.log('PASS FAC044 V5.3 explicit option, typed payload, pending edit, legacy choice and ACL');
+ const retention={...item,origin:'Baixa',version:7,enrollment_ids:[12],requested_cents:10000,
+     confirmed_cents:3500,authorized_cents:3500,reserved_cents:6500,projection_status:'ACKNOWLEDGED',
+     retention_preview_only:false};
+ reset();context.run(retention);
+ assert.equal(command('retain').textContent,'Conservar els diners');
+ command('retain').onclick();
+ await nodes.submitCase.onclick();assert.equal(requests.length,0);
+ nodes.agreement.value='RET-1';
+ await nodes.submitCase.onclick();assert.equal(requests.length,0);
+ nodes.reason.value='Acord comprovat';
+ await nodes.submitCase.onclick();
+ assert.deepEqual(JSON.parse(requests[0].params.body),{
+     case_id:retention.case_id,version:7,action:'retain_protected',selected:[],
+     reason:'Acord acreditat: RET-1 · Justificació: Acord comprovat'});
+ assert.equal(requests[0].params.headers['X-CSRF-Token'],'test');
+ assert.match(nodes.feedback.textContent,/Actualitza/);
+ for(const patch of [{retention_preview_only:true},{retention_preview_only:undefined},
+     {origin:'Canvi de curs'},{enrollment_ids:[12,13]},{reserved_cents:6499},
+     {authorized_cents:10000}]){
+     reset();context.run({...retention,...patch});
+     assert.equal(command('retain').textContent,'Consultar la conservació dels diners');
+     command('retain').onclick();
+     assert.equal(nodes.submitCase,undefined);
+     assert.equal(requests.length,0);
+ }
+ for(const patch of [{decide:false},{resolution:'CHANGE_PENDING'},{projection_status:'REVIEW'}]){
+     reset();context.run({...retention,...patch});assert.equal(command('retain'),undefined);
+ }
+ console.log('PASS FAC044 V5.3 explicit option, pending edit, legacy choice, protected remainder, preview and ACL');
 })().catch(e=>{console.error(e);process.exitCode=1;});

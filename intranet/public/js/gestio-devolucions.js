@@ -390,6 +390,8 @@ function facts(c){
         ['Projecció WEB',projectionLabels[c.projection_status]],
         ['Pagador',c.payer],['Beneficiari',c.beneficiary],
         ['Motiu original',c.reason],['Observacions',c.notes],
+        ['Conservat per acord',Number.isSafeInteger(c.retained_decision_cents)&&c.retained_decision_cents>0?
+            eur(c.retained_decision_cents):null],
         ['Conservat a origen',Number.isSafeInteger(c.kept_at_origin_cents)&&c.kept_at_origin_cents>0?
             eur(c.kept_at_origin_cents):c.authorized_cents>0&&c.requested_cents>c.authorized_cents&&who('split')?
             eur(c.requested_cents-c.authorized_cents):null]
@@ -400,13 +402,20 @@ function bindWorkflow(c) {
     const target=$('workflow');
     if (!editable || c.state==='COMPLETED' || staleCases.has(c.case_id) || !Number.isSafeInteger(c.version)) return;
     const commands=[];
+    const protectedRetention=canDecide(c) && c.retention_preview_only===false && ['Baixa','Anul·lació de curs'].includes(c.origin)
+        && Array.isArray(c.enrollment_ids) && c.enrollment_ids.length===1 && Number.isSafeInteger(c.enrollment_ids[0])
+        && c.enrollment_ids[0]>0 && Number.isSafeInteger(c.reserved_cents) && c.reserved_cents>0
+        && c.authorized_cents===c.confirmed_cents && c.requested_cents-c.confirmed_cents===c.reserved_cents;
     if (c.manage===true) {
         if (c.state==='AUTHORIZED') commands.push(['start','Marcar en tramitació']);
         if (c.g<2) commands.push(['incident','Indicar un problema']);
         if (c.state==='REVIEW' && c.can_resolve===true) commands.push(['resolve','Resoldre la incidència']);
     }
     if (canDecide(c)) {
-        if(c.confirmed_cents===0||c.retention_preview_only) commands.push(['retain',c.retention_preview_only?'Consultar la conservació dels diners':'Conservar els diners']);
+        // The server explicitly advertises a provisioned protection owner.
+        // Old payloads and controls OFF may only consult the simulation.
+        if(c.reserved_cents>0)
+            commands.push(['retain',protectedRetention?'Conservar els diners':'Consultar la conservació dels diners']);
         commands.push(['authorize','Autoritzar el retorn pendent']);
         if(c.origin==='Anul·lació de curs'&&c.confirmed_cents===0) commands.push(['change_pending','Marcar canvi de curs pendent']);
     }
@@ -428,7 +437,7 @@ function bindWorkflow(c) {
         if(action==='incident') button.className='red';
         options.append(button);
         button.onclick=()=>{
-            if(c.retention_preview_only && action==='retain'){
+            if(action==='retain' && !protectedRetention){
                 options.hidden=true;
                 panel.innerHTML='<div class="hint">Només simulació. Els '+eur(c.reserved_cents)+
                     ' continuen reservats fins que es verifiqui l’import que cal conservar a origen.</div>'+
@@ -439,7 +448,7 @@ function bindWorkflow(c) {
             const messages={
                 incident:'Es manté la reserva. Es deixaran pendents els avisos a secretaria@prisma.cat, gestio@prisma.cat i suport.informatic@prisma.cat.',
                 resolve:'La reserva continua vigent. Comprova que el retorn no s’hagi fet abans de tornar-lo a tramitar.',
-                retain:'Es tancarà la decisió i s’alliberarà la reserva. Els diners quedaran a la inscripció.',
+                retain:'La reserva només es reduirà si es verifica una protecció econòmica independent per tota la resta i l’acord acreditat. Els diners continuaran vinculats a la inscripció d’origen. No es farà cap moviment bancari.',
                 authorize:'S’autoritzarà el retorn de '+eur(c.reserved_cents)+'. No es farà cap moviment bancari.',
                 authorize_partial:'Només s’autoritzarà l’import indicat. La resta seguirà reservada i pendent de decidir en aquest expedient. No es farà cap moviment bancari. Quan s’acrediti el retorn autoritzat, es podrà decidir sobre la resta.',
                 change_pending:'Es mantindrà l’expedient obert i la reserva intacta. El canvi s’ha de confirmar i conciliar al nou circuit de Consulta alumne. No es reactiva la matrícula ni es traspassa cap import ara.',
@@ -488,7 +497,8 @@ function bindWorkflow(c) {
                 if ((!['start','change_pending'].includes(action)&&!reason)||(action==='incident'&&!kind)){
                     feedback.textContent='Completa el motiu abans de confirmar.';return;
                 }
-                const command={case_id:c.case_id,version:c.version,action,selected,reason:kind?kind+' · '+reason:reason};
+                const command={case_id:c.case_id,version:c.version,action:action==='retain'?'retain_protected':action,
+                    selected,reason:kind?kind+' · '+reason:reason};
                 if(action==='change_pending'){
                     const option=$('changeDiscount').value;
                     if(!['0','25'].includes(option)){feedback.textContent='Selecciona l’opció acordada.';return;}
